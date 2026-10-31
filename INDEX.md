@@ -1,0 +1,61 @@
+# Metr0niks index
+
+Every document. Add a row when one is added; move retired ones to archive/.
+
+| Path | Title |
+| --- | --- |
+| [.claude/agents/architect.md](.claude/agents/architect.md) |  |
+| [.claude/agents/implementer.md](.claude/agents/implementer.md) |  |
+| [.claude/agents/reviewer.md](.claude/agents/reviewer.md) |  |
+| [.claude/agents/verifier.md](.claude/agents/verifier.md) |  |
+| [.claude/skills/gdd-designer/SKILL.md](.claude/skills/gdd-designer/SKILL.md) | What a GDD is (and isn't) |
+| [BOARD.md](BOARD.md) | Metr0niks board |
+| [CLAUDE.md](CLAUDE.md) | Metr0niks |
+| [archive/gdd-2026-10-20.md](archive/gdd-2026-10-20.md) | Metr0niks GDD |
+| [archive/gdd-2026-10-25-draft.md](archive/gdd-2026-10-25-draft.md) | Metr0niks GDD |
+| [archive/gdd-2026-10-26-draft.md](archive/gdd-2026-10-26-draft.md) | Metr0niks GDD |
+| [archive/gdd-2026-10-26.md](archive/gdd-2026-10-26.md) | Metr0niks GDD |
+| [archive/gdd-2026-10-27.md](archive/gdd-2026-10-27.md) | Metr0niks GDD |
+| [archive/gdd-decisions-2026-10-31.md](archive/gdd-decisions-2026-10-31.md) | Metr0niks GDD decisions, archived 2026-10-31 |
+| [archive/handoff-gdd-prompt-2026-10-25.md](archive/handoff-gdd-prompt-2026-10-25.md) | Handoff prompt: finalize the Metr0niks GDD |
+| [archive/handoff-gdd-prompt.md](archive/handoff-gdd-prompt.md) | Handoff prompt: push the Metr0niks GDD branch and finish the GDD |
+| [archive/level-design-ink.md](archive/level-design-ink.md) | Metr0niks level design: the ink prototype's five zones |
+| [archive/tdd-2026-10-20.md](archive/tdd-2026-10-20.md) | Metr0niks TDD |
+| [archive/tdd-2026-10-26.md](archive/tdd-2026-10-26.md) | Metr0niks TDD |
+| [archive/tdd-2026-10-27.md](archive/tdd-2026-10-27.md) | Metr0niks TDD |
+| [archive/tdd-decisions-2026-10-31.md](archive/tdd-decisions-2026-10-31.md) | Metr0niks TDD decisions, archived 2026-10-31 |
+| [archive/tuning-history-2026-10-29.md](archive/tuning-history-2026-10-29.md) | Metr0niks tuning history |
+| [decisions/2026-10-28-economy-options.md](decisions/2026-10-28-economy-options.md) | Metr0niks economy options, Oct 28 |
+| [decisions/2026-10-28-fun-pass-implementation-plan.md](decisions/2026-10-28-fun-pass-implementation-plan.md) | Metr0niks fun pass implementation plan |
+| [decisions/2026-10-28-fun-pass.md](decisions/2026-10-28-fun-pass.md) | Metr0niks fun pass, Oct 28 |
+| [decisions/gdd-decisions.md](decisions/gdd-decisions.md) | Metr0niks GDD decision history |
+| [decisions/tdd-decisions.md](decisions/tdd-decisions.md) | Metr0niks TDD decision history |
+| [design/gdd-template.md](design/gdd-template.md) | GDD template |
+| [design/gdd.md](design/gdd.md) | Metr0niks GDD |
+| [design/level-design.md](design/level-design.md) | Metr0niks level design: Overpass Sector 4 (five sectors) |
+| [design/open-questions.md](design/open-questions.md) | Metr0niks open questions |
+| [design/proposals.md](design/proposals.md) | Metr0niks proposals |
+| [design/tdd.md](design/tdd.md) | Metr0niks TDD |
+| [feedback/human/2026-10-28-tim-o-animation-review.md](feedback/human/2026-10-28-tim-o-animation-review.md) | Tim-o animation review: kr0's comments |
+| [feedback/synthetic/2026-10-26-gdd-critique.md](feedback/synthetic/2026-10-26-gdd-critique.md) | Metr0niks GDD critique, Oct 26 |
+| [feedback/synthetic/2026-10-28-fun-pass-critique.md](feedback/synthetic/2026-10-28-fun-pass-critique.md) | Metr0niks fun pass critique, Oct 28 |
+| [feedback/synthetic/2026-10-28-ink-enemy-animation-review.md](feedback/synthetic/2026-10-28-ink-enemy-animation-review.md) | Ink enemy animation review: first pass |
+| [feedback/synthetic/2026-10-28-tim-o-animation-review.md](feedback/synthetic/2026-10-28-tim-o-animation-review.md) | Tim-o animation review |
+| [feedback/synthetic/2026-10-29-mobile-ui-critique.md](feedback/synthetic/2026-10-29-mobile-ui-critique.md) | Mobile UI lab critique |
+| [feedback/synthetic/2026-10-29-tim-o-guided-run-review.md](feedback/synthetic/2026-10-29-tim-o-guided-run-review.md) | Tim-o guided run review |
+| [feedback/synthetic/2026-10-29-tim-o-puppet-rig-review.md](feedback/synthetic/2026-10-29-tim-o-puppet-rig-review.md) | Tim-o puppet rig review, rounds 1 and 2 (29 October 2026) |
+| [feedback/synthetic/gdd-review-2026-10-25/SYNTHESIS.md](feedback/synthetic/gdd-review-2026-10-25/SYNTHESIS.md) | Metr0niks GDD review: synthesis |
+| [feedback/synthetic/gdd-review-2026-10-25/adversarial-qa.md](feedback/synthetic/gdd-review-2026-10-25/adversarial-qa.md) | Adversarial QA — Round 1 |
+| [feedback/synthetic/gdd-review-2026-10-25/business-analyst.md](feedback/synthetic/gdd-review-2026-10-25/business-analyst.md) | Production/Business Analyst — Round 1 |
+| [feedback/synthetic/gdd-review-2026-10-25/feasibility-lead.md](feedback/synthetic/gdd-review-2026-10-25/feasibility-lead.md) | Technical Feasibility Lead — Round 1 |
+| [feedback/synthetic/gdd-review-2026-10-25/narrative-critic.md](feedback/synthetic/gdd-review-2026-10-25/narrative-critic.md) | Narrative Critic — Round 1 |
+| [feedback/synthetic/gdd-review-2026-10-25/player-psychologist.md](feedback/synthetic/gdd-review-2026-10-25/player-psychologist.md) | Player Psychologist — Round 1 |
+| [feedback/synthetic/gdd-review-2026-10-25/prototype-reconciliation.md](feedback/synthetic/gdd-review-2026-10-25/prototype-reconciliation.md) | Metr0niks GDD review: reconciliation with the prototype |
+| [feedback/synthetic/gdd-review-2026-10-25/systems-designer.md](feedback/synthetic/gdd-review-2026-10-25/systems-designer.md) | Systems Designer — Round 1 |
+| [research/2026-10-29-action-sprite-studio-runs.md](research/2026-10-29-action-sprite-studio-runs.md) | Action Sprite Studio: what the Tim-o runs were given, and how to run it better |
+| [research/2026-10-29-iso-sprite-workflows.md](research/2026-10-29-iso-sprite-workflows.md) | Frame-by-frame isometric sprites from AI: Scenario, the wider field, and the 3D route |
+| [research/2026-10-29-puppet-rig-workflows.md](research/2026-10-29-puppet-rig-workflows.md) | From AI art to a rigged cut-out puppet: workflows, tools, and what Scenario offers |
+| [research/mech-games-2026-10-26.md](research/mech-games-2026-10-26.md) | What makes mech games fun: research for Metr0niks |
+| [research/mobile-mech-ux-2026-10-29.md](research/mobile-mech-ux-2026-10-29.md) | Mobile mech and shooter UX: what the mobile UI lab borrows |
+| [tuning-runs/README.md](tuning-runs/README.md) | Metr0niks tuning history |
+| [art/characters/tim-o/reference.html](art/characters/tim-o/reference.html) | Tim-o reference (canon only) |
