@@ -59,3 +59,5 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [research/mobile-mech-ux-2026-10-29.md](research/mobile-mech-ux-2026-10-29.md) | Mobile mech and shooter UX: what the mobile UI lab borrows |
 | [tuning-runs/README.md](tuning-runs/README.md) | Metr0niks tuning history |
 | [art/characters/tim-o/reference.html](art/characters/tim-o/reference.html) | Tim-o reference (canon only) |
+| [research/2026-10-31-procedural-voxel-cityscapes.md](research/2026-10-31-procedural-voxel-cityscapes.md) | Procedural voxel cityscapes: performant Unity approaches and five concepts |
+| [art/city-concepts/generate.py](art/city-concepts/generate.py) | Script that draws the five cityscape concept sketches (SVG, plus PNG previews) |

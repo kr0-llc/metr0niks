@@ -10,13 +10,14 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 
 | Thread | Owns files | Status |
 | --- | --- | --- |
-| (none yet) | | |
+| Voxel cityscape exploration | `research/2026-10-31-procedural-voxel-cityscapes.md`, `art/city-concepts/` | Concepts delivered, awaiting kr0's pick |
 
 ## Open questions for kr0
 
 - Level concepts are to be redone in `level-concepts/`.
 - Still open from tuning pass 1: Overtime at levels 1 and 2, the spawn ring, the Redline cost, the Warden's rider damage.
 - GDD-D58 (phones as an exploration) is Proposed.
+- Which cityscape concepts (A to E in `art/city-concepts/`) should become proposals? Suggested: A base, C for Glass Quarter, D for Terminus Yard.
 
 ## Last 5 decisions
 
