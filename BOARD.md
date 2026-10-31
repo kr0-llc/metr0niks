@@ -11,12 +11,14 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 | Thread | Owns files | Status |
 | --- | --- | --- |
 | Voxel cityscape exploration | `research/2026-10-31-procedural-voxel-cityscapes.md`, `art/city-concepts/` | Concepts delivered, awaiting kr0's pick |
+| Unity prototype setup | `unity/`, `decisions/2026-10-31-unity-multiplayer-prototype-plan.md` | Editor link proven (M0); plan awaiting kr0 |
 
 ## Open questions for kr0
 
 - Level concepts are to be redone in `level-concepts/`.
 - Still open from tuning pass 1: Overtime at levels 1 and 2, the spawn ring, the Redline cost, the Warden's rider damage.
 - GDD-D58 (phones as an exploration) is Proposed.
+- Move the build to Unity with client-hosted co-op over Relay? Proposed TDD-D22 to D24 in `decisions/2026-10-31-unity-multiplayer-prototype-plan.md`; M3 also needs the project linked to Unity Cloud.
 - Which cityscape concepts (A to E in `art/city-concepts/`) should become proposals? Suggested: A base, C for Glass Quarter, D for Terminus Yard.
 
 ## Last 5 decisions

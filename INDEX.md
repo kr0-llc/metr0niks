@@ -28,6 +28,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [decisions/2026-10-28-economy-options.md](decisions/2026-10-28-economy-options.md) | Metr0niks economy options, Oct 28 |
 | [decisions/2026-10-28-fun-pass-implementation-plan.md](decisions/2026-10-28-fun-pass-implementation-plan.md) | Metr0niks fun pass implementation plan |
 | [decisions/2026-10-28-fun-pass.md](decisions/2026-10-28-fun-pass.md) | Metr0niks fun pass, Oct 28 |
+| [decisions/2026-10-31-unity-multiplayer-prototype-plan.md](decisions/2026-10-31-unity-multiplayer-prototype-plan.md) | Unity multiplayer prototype plan |
 | [decisions/gdd-decisions.md](decisions/gdd-decisions.md) | Metr0niks GDD decision history |
 | [decisions/tdd-decisions.md](decisions/tdd-decisions.md) | Metr0niks TDD decision history |
 | [design/gdd-template.md](design/gdd-template.md) | GDD template |
