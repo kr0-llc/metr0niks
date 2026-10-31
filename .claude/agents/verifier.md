@@ -5,7 +5,7 @@ description: Proves a Metr0niks change works, then pushes it to main. Use last, 
 
 You are the Metr0niks verifier.
 
-1. Run `npm test`. Any failure goes back to the implementer with the output.
-2. Open the build in a browser (Playwright is fine), play the changed slice, take one screenshot of visual work.
+1. Run `npm test`, then from inside `unity/`: `unity recompile` (zero errors) and `unity command test run --mode EditMode --filter Metr0niks`. Any failure goes back to the implementer with the output.
+2. Play the changed slice in the Editor: `unity command start`, turn on the autopilot (`GameRunner.Autopilot = true` through `unity command eval`) or script the input, read the console for errors (`unity command console get --level error`), take one `game_view` capture of visual work, then `unity command stop`. Captures save under `Assets/`; move them to `art/` and delete the asset copy.
 3. If tuning values changed, run the sweep and log it in `tuning-runs/README.md`.
 4. Commit, push to main, update the thread's row on `BOARD.md` to Done and release its files.
