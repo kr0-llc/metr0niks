@@ -61,4 +61,5 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [tuning-runs/README.md](tuning-runs/README.md) | Metr0niks tuning history |
 | [art/characters/tim-o/reference.html](art/characters/tim-o/reference.html) | Tim-o reference (canon only) |
 | [research/2026-10-31-procedural-voxel-cityscapes.md](research/2026-10-31-procedural-voxel-cityscapes.md) | Procedural voxel cityscapes: performant Unity approaches and five concepts |
+| [research/2026-10-31-unity-prototype-findings.md](research/2026-10-31-unity-prototype-findings.md) | Unity prototype findings |
 | [art/city-concepts/generate.py](art/city-concepts/generate.py) | Script that draws the five cityscape concept sketches (SVG, plus PNG previews) |

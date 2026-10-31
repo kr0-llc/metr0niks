@@ -11,7 +11,7 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 | Thread | Owns files | Status |
 | --- | --- | --- |
 | Voxel cityscape exploration | `research/2026-10-31-procedural-voxel-cityscapes.md`, `art/city-concepts/` | Concepts delivered, awaiting kr0's pick |
-| Unity prototype setup | `unity/`, `decisions/2026-10-31-unity-multiplayer-prototype-plan.md` | Editor link proven (M0); plan awaiting kr0 |
+| Unity prototype | `unity/`, `art/unity-proto/`, `decisions/2026-10-31-unity-multiplayer-prototype-plan.md` | Core loop playable in Unity with four looks; findings in `research/2026-10-31-unity-prototype-findings.md`, awaiting kr0's pick |
 
 ## Open questions for kr0
 
