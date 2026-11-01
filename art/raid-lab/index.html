@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ink Raid Lab · procedural Hardlight Raid districts</title>
+<style>
+  body { margin: 0; background: #f1e6d0; color: #2a2c44; font: 16px/1.45 system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 18px 14px 40px; }
+  h1 { font-size: 1.5em; margin: .2em 0; } h1 b, .brand b { color: #ff4f9a; }
+  h2 { font-size: 1.1em; margin: 1.6em 0 .5em; border-bottom: 2px solid #2a2c44; padding-bottom: .2em; }
+  p { margin: .5em 0; max-width: 46em; }
+  .cta { display: inline-block; margin: .6em 0; padding: 10px 16px; background: #2a2c44; color: #f1e6d0; text-decoration: none; font-weight: 700; border: 2px solid #2a2c44; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  figure { margin: 0; border: 2px solid #2a2c44; background: #fff8ea; }
+  figure img { width: 100%; display: block; }
+  figcaption { padding: 6px 8px; font-size: 14px; }
+  ol, ul { padding-left: 1.3em; max-width: 46em; } li { margin: .25em 0; }
+  .note { font-size: 14px; opacity: .8; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Metr<b>0</b>niks · Ink Raid Lab</h1>
+  <p>Procedurally generated Hardlight Raid districts in the ink style. Every seed builds a new government district that the crew raids from west to east and climbs as it goes, and the same seed gives the same district in Unity and in this web lab.</p>
+  <a class="cta" href="../../level-concepts/ink-raid/index.html">Open the live lab (try seeds, orbit, Netsight)</a>
+
+  <h2>One district, seed 4</h2>
+  <div class="grid">
+    <figure><img src="seed4-overview.jpg" alt="Seed 4 overview"><figcaption>Overview. Left to right: the Undercity market, the avenue under the transit deck, the civic strip, the government podium with the plaza, the vault tower and the extraction pad (pink).</figcaption></figure>
+    <figure><img src="seed4-street.jpg" alt="Seed 4 street"><figcaption>Street level at the insertion point, from behind the crew's two mechs (7 m tall). The tram deck crosses ahead.</figcaption></figure>
+    <figure><img src="seed4-deck.jpg" alt="Seed 4 deck"><figcaption>On the transit deck, after the on-ramp. A patrol walker waits where the skybridge leaves for the podium.</figcaption></figure>
+    <figure><img src="seed4-plaza.jpg" alt="Seed 4 plaza"><figcaption>The plaza: hologram plinth (an uplink), waist-high cover, and the vault's blast door with its cyan scanner.</figcaption></figure>
+    <figure><img src="seed4-netsight.jpg" alt="Seed 4 Netsight"><figcaption>The same district in Netsight. Pink dashes are the route; cyan diamonds are uplinks; orange dots are patrols, turrets and cameras; amber lines show which deck spans each pillar holds up.</figcaption></figure>
+  </div>
+
+  <h2>Other seeds</h2>
+  <div class="grid">
+    <figure><img src="seed11-overview.jpg" alt="Seed 11"><figcaption>Seed 11</figcaption></figure>
+    <figure><img src="seed11-netsight.jpg" alt="Seed 11 Netsight"><figcaption>Seed 11 in Netsight</figcaption></figure>
+    <figure><img src="seed27-overview.jpg" alt="Seed 27"><figcaption>Seed 27</figcaption></figure>
+    <figure><img src="seed90-overview.jpg" alt="Seed 90"><figcaption>Seed 90</figcaption></figure>
+  </div>
+
+  <h2>How a district is built</h2>
+  <ol>
+    <li><b>Rows and streets.</b> The 144 × 144 m district is cut into rows by 8 m streets that run the full width, so every band connects.</li>
+    <li><b>Undercity</b> (west): market shacks two deep, awnings, neon signs and rooftop tanks. The crew drops in on the west edge.</li>
+    <li><b>Avenue and transit deck</b>: a 10 m deck on paired pillars every 12 m, a parked tram, and an on-ramp. Every pillar knows which two spans it holds, so Structural mark can show what falls.</li>
+    <li><b>Civic strip</b>: mid-rise offices, with a skybridge from the deck over the plaza street.</li>
+    <li><b>Podium</b> (east, 14 m up): the plaza with the hologram plinth and cover, the vault tower, towers with rooftop gardens, domes and glass skywalks, and the extraction pad. A grand stair on another street is the loud way in.</li>
+    <li><b>The raid layer</b>: insertion, two uplinks, patrols, turrets, cameras, the vault door, the pad and the route between them. That's what the Netsight map draws.</li>
+  </ol>
+  <p>Every seed is checked automatically: a mech must be able to walk, without jump-jets, from the insertion to every route point, up the grand stair, and to the pad.</p>
+
+  <h2>Not done yet</h2>
+  <ul>
+    <li>Not yet compiled or played in Unity. The Unity scene is <code>RaidLab.unity</code>, and its tests share these seeds' hashes.</li>
+    <li>In Unity it borrows the prototype's Ink look for now. It will switch to the ink PoC's shaders once they're on main.</li>
+    <li>Only one district shape so far (west to east). Rotations, other layouts (a canal or a tower-top raid) and destruction come next.</li>
+  </ul>
+  <p class="note">Mood captures from the web lab (three.js), not Unity renders. The mechs are block stand-ins for scale.</p>
+</main>
+</body>
+</html>
