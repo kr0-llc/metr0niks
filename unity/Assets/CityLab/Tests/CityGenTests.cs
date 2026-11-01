@@ -58,6 +58,19 @@ namespace Metr0niks.CityLab.Tests
         }
 
         [Test]
+        public void EveryConceptBuildsAtEverySizeAndResolution()
+        {
+            foreach (var c in All)
+                foreach (float v in new[] { 1f, 4f })
+                {
+                    var g = CityGen.Generate(CitySpec.Sandbox(c, 3, v));
+                    Assert.AreEqual((int)(128 * v), g.W); Assert.AreEqual((int)(24 * v) + 1, g.H);
+                    Assert.Greater(g.CountSolid(), g.W * g.D, c + " at " + v + " vox/m");
+                    Assert.Greater(CityGen.Generate(CitySpec.Gdd(c, 3, v)).CountSolid(), (int)(216 * v) * (int)(48 * v), c + " GDD at " + v);
+                }
+        }
+
+        [Test]
         public void OneVoxelMakesSixQuads()
         {
             var g = new VoxelGrid(16, 4, 16, 1);

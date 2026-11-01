@@ -11,15 +11,16 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 | Thread | Owns files | Status |
 | --- | --- | --- |
 | Voxel cityscape exploration | `research/2026-10-31-procedural-voxel-cityscapes.md`, `art/city-concepts/` | Concepts delivered, awaiting kr0's pick |
-| City Lab (procedural level explorer POC) | `unity/Assets/CityLab/`, `unity/Assets/Scenes/CityLab.unity`, `art/city-lab/` | Building |
+| City Lab (procedural level explorer POC) | `unity/Assets/CityLab/`, `unity/Assets/Scenes/CityLab.unity`, `art/city-lab/` | Built and reviewed; verifying in Unity |
+| Unity prototype | `unity/`, `art/unity-proto/`, `decisions/2026-10-31-unity-multiplayer-prototype-plan.md` | Core loop playable in Unity with four looks; findings in `research/2026-10-31-unity-prototype-findings.md`, awaiting kr0's pick |
 
 **City Lab plan (architect).** A scene for exploring generated levels; a tool, not a rule change, so no decision row.
 - `CityLab/Gen` (asmdef `Metr0niks.CityLab.Gen`, no engine types): seeded `CityGen` turns one of the five concepts (A to E in `art/city-concepts/`) into boxes in metres, rasterised into a `VoxelGrid` at 1, 2 or 4 voxels per metre; `GreedyMesher` meshes one 16x16 column chunk at a time.
 - `CityLab/Runtime`: `CityLabRunner` draws chunks with the existing `Metr0niks/Voxel` shader and `Looks`, has an orbit camera (iso by default), and an on-screen panel: concept, seed, size (GDD 216x48x8 m or a 128x128x24 m sandbox), resolution, look, and stats (voxels, chunks, triangles, generate and mesh ms). Click blasts a sphere to show chunk remeshing.
 - `CityLab/Tests` (EditMode): same seed gives the same grid, seeds differ, every concept fills cells, map stays in bounds, greedy beats per-face meshing, one voxel gives 6 quads, blast only dirties the chunks it touches.
 - Out of scope: the GDD support rule, collapses, gameplay, and changing `MapGen.cs` or any `Metr0niks/` file.
-
-| Unity prototype | `unity/`, `art/unity-proto/`, `decisions/2026-10-31-unity-multiplayer-prototype-plan.md` | Core loop playable in Unity with four looks; findings in `research/2026-10-31-unity-prototype-findings.md`, awaiting kr0's pick |
+- Overlap: the Unity prototype row claims all of `unity/`. City Lab touches only `unity/Assets/CityLab/` and `Scenes/CityLab.unity`, plus one added scene row in `ProjectSettings/EditorBuildSettings.asset`. It reads `Metr0niks/Runtime` (Looks, Models) and the Voxel shader but changes neither.
+- Review: 14 items in the thread; fixed 1 to 9, 11, 14. Not done: a golden-hash test (10) and a separate ground material (13).
 
 ## Open questions for kr0
 

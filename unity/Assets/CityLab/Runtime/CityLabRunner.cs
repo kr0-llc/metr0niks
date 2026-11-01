@@ -40,7 +40,15 @@ namespace Metr0niks.CityLab
         bool perspective, hidePanel;
         string seedText = "4";
 
+        float savedShadowDistance = -1;
         void Awake() { Instance = this; }
+
+        void OnDestroy()
+        {
+            // the URP asset is shared and saved with the project, so put its shadow distance back
+            if (savedShadowDistance >= 0 && GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) urp.shadowDistance = savedShadowDistance;
+            if (Instance == this) Instance = null;
+        }
 
         void Start()
         {
@@ -60,7 +68,7 @@ namespace Metr0niks.CityLab
             sun = FindFirstObjectByType<Light>();
             if (sun == null || sun.type != LightType.Directional) { sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; }
             sun.shadows = LightShadows.Soft;
-            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) urp.shadowDistance = 250;
+            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) { savedShadowDistance = urp.shadowDistance; urp.shadowDistance = 250; }
 
             cityRoot = new GameObject("city").transform;
             ApplyLook(LookIndex);
@@ -80,7 +88,7 @@ namespace Metr0niks.CityLab
             GenerateMs = sw.Elapsed.TotalMilliseconds;
             SolidCells = Grid.CountSolid();
 
-            foreach (Transform c in cityRoot) Destroy(c.gameObject);
+            foreach (Transform c in cityRoot) { Destroy(c.GetComponent<MeshFilter>().sharedMesh); Destroy(c.gameObject); }
             chunks = new MeshFilter[Grid.ChunksX * Grid.ChunksZ];
             for (int i = 0; i < chunks.Length; i++)
             {
@@ -120,17 +128,21 @@ namespace Metr0niks.CityLab
             return n;
         }
 
+        static readonly System.Collections.Generic.List<Vector3> v = new System.Collections.Generic.List<Vector3>(), n = new System.Collections.Generic.List<Vector3>();
+        static readonly System.Collections.Generic.List<Color32> c = new System.Collections.Generic.List<Color32>();
+        static readonly System.Collections.Generic.List<Vector2> uv = new System.Collections.Generic.List<Vector2>();
+
         static void Upload(Mesh m, MeshBuffers b)
         {
             int nv = b.Vertices;
-            var v = new Vector3[nv]; var n = new Vector3[nv]; var c = new Color32[nv]; var uv = new Vector2[nv];
+            v.Clear(); n.Clear(); c.Clear(); uv.Clear();
             for (int i = 0; i < nv; i++)
             {
-                v[i] = new Vector3(b.Pos[i * 3], b.Pos[i * 3 + 1], b.Pos[i * 3 + 2]);
-                n[i] = new Vector3(b.Nrm[i * 3], b.Nrm[i * 3 + 1], b.Nrm[i * 3 + 2]);
+                v.Add(new Vector3(b.Pos[i * 3], b.Pos[i * 3 + 1], b.Pos[i * 3 + 2]));
+                n.Add(new Vector3(b.Nrm[i * 3], b.Nrm[i * 3 + 1], b.Nrm[i * 3 + 2]));
                 uint k = b.Col[i];
-                c[i] = new Color32((byte)(k >> 24), (byte)(k >> 16), (byte)(k >> 8), (byte)k);
-                uv[i] = new Vector2(b.Uv[i * 2], b.Uv[i * 2 + 1]);
+                c.Add(new Color32((byte)(k >> 24), (byte)(k >> 16), (byte)(k >> 8), (byte)k));
+                uv.Add(new Vector2(b.Uv[i * 2], b.Uv[i * 2 + 1]));
             }
             m.Clear();
             m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetUVs(0, uv);
@@ -140,7 +152,8 @@ namespace Metr0niks.CityLab
         public void ApplyLook(int i)
         {
             LookIndex = (i % Looks.All.Length + Looks.All.Length) % Looks.All.Length;
-            Looks.Apply(Looks.All[LookIndex], voxelMat, groundMat, sun, cam, 200);
+            lookDist = CameraDistance();
+            Looks.Apply(Looks.All[LookIndex], voxelMat, groundMat, sun, cam, lookDist);
             ApplyQuadView();
         }
 
@@ -148,7 +161,7 @@ namespace Metr0niks.CityLab
         {
             // Each greedy quad's UVs run 0..1, so the shader's edge lines outline the merged quads.
             var l = Looks.All[LookIndex];
-            voxelMat.SetFloat("_EdgeAmount", ShowQuads ? .9f : l.EdgeAmount * .35f);
+            voxelMat.SetFloat("_EdgeAmount", ShowQuads ? .9f : 0);   // edges outline merged quads, not voxels, so they are off by default
             voxelMat.SetColor("_EdgeColor", ShowQuads ? new Color(1, .31f, .6f) : l.EdgeColor);
         }
 
@@ -156,7 +169,8 @@ namespace Metr0niks.CityLab
         {
             var kb = Keyboard.current; var mouse = Mouse.current;
             bool overPanel = !hidePanel && mouse != null && PanelRect().Contains(GuiMouse(mouse.position.ReadValue()));
-            if (kb != null)
+            bool typing = GUIUtility.keyboardControl != 0;
+            if (kb != null && !typing)
             {
                 if (kb.tabKey.wasPressedThisFrame) hidePanel = !hidePanel;
                 if (kb.pKey.wasPressedThisFrame) perspective = !perspective;
@@ -187,14 +201,19 @@ namespace Metr0niks.CityLab
             PlaceCamera();
         }
 
+        // Close enough that shadows (250 m), fog and the tilt-shift band all work; far enough to clear the tallest city.
+        float CameraDistance() => perspective ? zoom / Mathf.Tan(17.5f * Mathf.Deg2Rad) : 90;
+        float lookDist = -1;
+
         void PlaceCamera()
         {
             var rot = Quaternion.Euler(pitch, yaw, 0);
             cam.orthographic = !perspective;
             cam.orthographicSize = zoom;
             cam.fieldOfView = 35;
-            float dist = perspective ? zoom / Mathf.Tan(17.5f * Mathf.Deg2Rad) : 300;
+            float dist = CameraDistance();
             cam.transform.SetPositionAndRotation(focus - rot * Vector3.forward * dist, rot);
+            if (Mathf.Abs(dist - lookDist) > 1) ApplyLook(LookIndex);   // keeps the look's depth-of-field band on the city
         }
 
         public bool BlastAt(Vector2 screen)
@@ -207,10 +226,9 @@ namespace Metr0niks.CityLab
             if (d.y < 0 && o.y > top) o += d * ((o.y - top) / -d.y);
             if (!Grid.Raycast(o.x, o.y, o.z, d.x, d.y, d.z, 4000, out int x, out int y, out int z)) return false;
             var sw = Stopwatch.StartNew();
-            Grid.Blast(x + .5f, y + .5f, z + .5f, BlastRadiusM * v);
+            SolidCells -= Grid.Blast(x + .5f, y + .5f, z + .5f, BlastRadiusM * v);
             LastRemeshChunks = RemeshDirty();
             LastRemeshMs = sw.Elapsed.TotalMilliseconds;
-            SolidCells = Grid.CountSolid();
             return true;
         }
 

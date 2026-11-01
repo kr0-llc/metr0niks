@@ -53,36 +53,39 @@ namespace Metr0niks.CityLab
                 G.FillBox(0, 0, 0, G.W, 1, G.D, Palette.Street);
             }
 
-            public int Vox(float m) => Math.Max(1, (int)Math.Round(m * V));
+            public int Vox(float m) => Math.Max(1, Rd(m * V));
+            // half up, the same everywhere (Math.Round goes to even at .5, which made 0.5 m details flicker at 1 vox/m)
+            public static int Rd(float v) => (int)Math.Floor(v + .5f);
 
             // A box in metres: x along, y up from the street, z across. Always at least one voxel thick.
             public void Box(float x, float y, float z, float w, float h, float d, byte c)
             {
-                int x0 = (int)Math.Round(x * V), z0 = (int)Math.Round(z * V), y0 = 1 + (int)Math.Round(y * V);
-                int x1 = Math.Max(x0 + 1, (int)Math.Round((x + w) * V));
-                int y1 = Math.Max(y0 + 1, 1 + (int)Math.Round((y + h) * V));
-                int z1 = Math.Max(z0 + 1, (int)Math.Round((z + d) * V));
+                int x0 = Rd(x * V), z0 = Rd(z * V), y0 = 1 + Rd(y * V);
+                int x1 = Math.Max(x0 + 1, Rd((x + w) * V));
+                int y1 = Math.Max(y0 + 1, 1 + Rd((y + h) * V));
+                int z1 = Math.Max(z0 + 1, Rd((z + d) * V));
                 G.FillBox(x0, y0, z0, x1, y1, z1, c);
             }
 
             // Paints the street layer itself (lane lines, rings, water).
             public void Paint(float x, float z, float w, float d, byte c)
             {
-                int x0 = (int)Math.Round(x * V), z0 = (int)Math.Round(z * V);
-                G.FillBox(x0, 0, z0, Math.Max(x0 + 1, (int)Math.Round((x + w) * V)), 1, Math.Max(z0 + 1, (int)Math.Round((z + d) * V)), c);
+                int x0 = Rd(x * V), z0 = Rd(z * V);
+                G.FillBox(x0, 0, z0, Math.Max(x0 + 1, Rd((x + w) * V)), 1, Math.Max(z0 + 1, Rd((z + d) * V)), c);
             }
 
             // A building: a solid body, a roof cap, and rows of lit windows on its two long faces.
             public void Building(float x, float z, float w, float d, float h, byte body, byte roof, byte window, float litChance)
             {
                 h = Math.Min(h, Hm - .5f);
+                x = Rd(x * V) / V; z = Rd(z * V) / V;   // snap, so windows land on the wall and not in front of it
                 Box(x, 0, z, w, h, d, body);
                 Box(x, h, z, w, .5f, d, roof);
                 if (window == 0) return;
                 for (float y = 1; y < h - .6f; y += 2)
                     for (float u = x + 1; u < x + w - 1; u += 2)
                     {
-                        if (R.Chance(litChance)) Box(u, y, z - .01f, .5f, .5f, .02f, window);          // front face
+                        if (R.Chance(litChance)) Box(u, y, z, .5f, .5f, .02f, window);                  // front face
                         if (R.Chance(litChance)) Box(u, y, z + d - .5f, .5f, .5f, .5f, window);        // back face
                     }
             }

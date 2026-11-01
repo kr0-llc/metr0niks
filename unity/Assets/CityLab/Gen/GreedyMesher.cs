@@ -22,13 +22,17 @@ namespace Metr0niks.CityLab
     // so faces between two chunks are culled and never drawn twice.
     public static class GreedyMesher
     {
+        [System.ThreadStatic] static int[] mask;   // scratch, reused so meshing a chunk barely allocates
+        static readonly float[] c0 = new float[3], c1 = new float[3], c2 = new float[3], c3 = new float[3];
+
         public static void MeshChunk(VoxelGrid g, int chunkX, int chunkZ, MeshBuffers o, bool greedy = true)
         {
             o.Clear();
             int[] org = { chunkX * VoxelGrid.Chunk, 0, chunkZ * VoxelGrid.Chunk };
             int[] dims = { System.Math.Min(VoxelGrid.Chunk, g.W - org[0]), g.H, System.Math.Min(VoxelGrid.Chunk, g.D - org[2]) };
-            int[] mask = new int[VoxelGrid.Chunk * System.Math.Max(VoxelGrid.Chunk, g.H)];
-            int[] q = new int[3], p = new int[3];
+            int need = VoxelGrid.Chunk * System.Math.Max(VoxelGrid.Chunk, g.H);
+            if (mask == null || mask.Length < need) mask = new int[need];
+            int[] q = new int[3], p = new int[3], du3 = new int[3], dv3 = new int[3];
             float s = 1f / g.VoxPerM;
 
             for (int d = 0; d < 3; d++)
@@ -71,7 +75,7 @@ namespace Metr0niks.CityLab
                                 }
                             }
                             p[d] = sl; p[u] = i; p[v] = j;
-                            int[] du3 = new int[3], dv3 = new int[3];
+                            du3[0] = du3[1] = du3[2] = dv3[0] = dv3[1] = dv3[2] = 0;
                             du3[u] = w; dv3[v] = h;
                             Quad(o, org, p, du3, dv3, d, m > 0, (byte)(m > 0 ? m : -m), s);
                             for (int l = 0; l < h; l++)
@@ -86,15 +90,17 @@ namespace Metr0niks.CityLab
         {
             int baseIdx = o.Vertices;
             float x = (org[0] + p[0]) * s, y = (org[1] + p[1]) * s, z = (org[2] + p[2]) * s;
-            float[] c0 = { x, y, z };
-            float[] c1 = { x + du[0] * s, y + du[1] * s, z + du[2] * s };
-            float[] c2 = { x + (du[0] + dv[0]) * s, y + (du[1] + dv[1]) * s, z + (du[2] + dv[2]) * s };
-            float[] c3 = { x + dv[0] * s, y + dv[1] * s, z + dv[2] * s };
+            for (int k = 0; k < 3; k++)
+            {
+                float o0 = k == 0 ? x : k == 1 ? y : z;
+                c0[k] = o0; c1[k] = o0 + du[k] * s; c2[k] = o0 + (du[k] + dv[k]) * s; c3[k] = o0 + dv[k] * s;
+            }
             float nx = axis == 0 ? (positive ? 1 : -1) : 0, ny = axis == 1 ? (positive ? 1 : -1) : 0, nz = axis == 2 ? (positive ? 1 : -1) : 0;
             uint rgb = Palette.Rgb[colour];
             uint col = (rgb << 8) | (Palette.Glows(colour) ? 0u : 0xffu);
-            foreach (var c in new[] { c0, c1, c2, c3 })
+            for (int vi = 0; vi < 4; vi++)
             {
+                var c = vi == 0 ? c0 : vi == 1 ? c1 : vi == 2 ? c2 : c3;
                 o.Pos.Add(c[0]); o.Pos.Add(c[1]); o.Pos.Add(c[2]);
                 o.Nrm.Add(nx); o.Nrm.Add(ny); o.Nrm.Add(nz);
                 o.Col.Add(col);
