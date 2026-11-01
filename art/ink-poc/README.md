@@ -9,6 +9,8 @@
 | `breaker-mesh-thumb.jpg` | Scenario's render of the mesh (grey studio light, so the baked ink texture looks soft; the Unity outline pass supplies the ink lines) | Scenario thumbnail |
 | `captures/` | Game view captures from the Unity PoC | The Remote Control session on kr0's PC |
 
+Summary page with every capture: https://claude.ai/artifact/1Ks6Zm2BDsB3p2geeFAcWA
+
 No Blender was used for the mesh. The GLB's generator string says Blender because Tripo exports through it server-side.
 
 ## Captures
