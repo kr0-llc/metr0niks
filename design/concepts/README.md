@@ -6,7 +6,7 @@
 
 ![Key art for the six concepts](../../art/concepts/contact-sheet.jpg)
 
-*Key art from Scenario (Gemini 3.1), one image per concept: mood only, not Unity renders and not canon.*
+*Key art from Scenario (Gemini 3.1), one image per concept: mood only, not Unity renders and not canon. Phone-friendly summary: [preview page](https://claude.ai/artifact/P5C7gFMfyuayeEuSEZe5Xx).*
 
 ## kr0's answers (2026-11-01)
 
