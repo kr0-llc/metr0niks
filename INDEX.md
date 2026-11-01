@@ -72,6 +72,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [design/concepts/05-redline-transit.md](design/concepts/05-redline-transit.md) | Concept 5: Redline Transit (chase camera, transforming mechs) |
 | [design/concepts/06-cold-boot.md](design/concepts/06-cold-boot.md) | Concept 6: Cold Boot (tactical, cinematic camera) |
 | [art/concepts/prompts.md](art/concepts/prompts.md) | Concept key art: prompts and settings |
+| [art/voxel-boards/README.md](art/voxel-boards/README.md) | Metr0niks voxel art boards: three Hardlight Raid voxel styles (A Street Block, B Grime Micro, C Hardlight) |
+| [feedback/synthetic/2026-11-01-voxel-art-boards.md](feedback/synthetic/2026-11-01-voxel-art-boards.md) | Voxel art boards review |
 | [feedback/synthetic/2026-11-01-six-concepts-review.md](feedback/synthetic/2026-11-01-six-concepts-review.md) | Six concepts review |
 | [research/2026-11-01-design-workflow-notes.md](research/2026-11-01-design-workflow-notes.md) | Design workflow notes: the six-concepts round |
 | [design/concepts/hardlight-netsight.md](design/concepts/hardlight-netsight.md) | Hardlight Raid with Netsight: the chosen direction |
