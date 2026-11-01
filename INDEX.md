@@ -63,3 +63,13 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [research/2026-10-31-procedural-voxel-cityscapes.md](research/2026-10-31-procedural-voxel-cityscapes.md) | Procedural voxel cityscapes: performant Unity approaches and five concepts |
 | [research/2026-10-31-unity-prototype-findings.md](research/2026-10-31-unity-prototype-findings.md) | Unity prototype findings |
 | [art/city-concepts/generate.py](art/city-concepts/generate.py) | Script that draws the five cityscape concept sketches (SVG, plus PNG previews) |
+| [design/concepts/README.md](design/concepts/README.md) | Metr0niks: six design concepts (overview, comparison, backlog) |
+| [design/concepts/01-hardlight-raid.md](design/concepts/01-hardlight-raid.md) | Concept 1: Hardlight Raid (third person) |
+| [design/concepts/02-twin-seat.md](design/concepts/02-twin-seat.md) | Concept 2: Twin Seat (first-person cockpit) |
+| [design/concepts/03-skyline-cut.md](design/concepts/03-skyline-cut.md) | Concept 3: Skyline Cut (2.5D side-on) |
+| [design/concepts/04-netsight.md](design/concepts/04-netsight.md) | Concept 4: Netsight (asymmetric) |
+| [design/concepts/05-redline-transit.md](design/concepts/05-redline-transit.md) | Concept 5: Redline Transit (chase camera, transforming mechs) |
+| [design/concepts/06-cold-boot.md](design/concepts/06-cold-boot.md) | Concept 6: Cold Boot (tactical, cinematic camera) |
+| [art/concepts/prompts.md](art/concepts/prompts.md) | Concept key art: prompts and settings |
+| [feedback/synthetic/2026-11-01-six-concepts-review.md](feedback/synthetic/2026-11-01-six-concepts-review.md) | Six concepts review |
+| [research/2026-11-01-design-workflow-notes.md](research/2026-11-01-design-workflow-notes.md) | Design workflow notes: the six-concepts round |

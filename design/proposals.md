@@ -22,6 +22,10 @@ kr0 approved these on Oct 28 with the GDD-D55 round, so they are GDD rules now a
 
 ## 2. Ideas not adopted
 
+### Six design concepts (2026-11-01)
+
+Six whole-game concepts, each with a different camera, in the cyberpunk crew theme: [design/concepts/](concepts/README.md). None is adopted; kr0 picks two to prototype.
+
 ### Economy
 
 From the [economy options](../decisions/2026-10-28-economy-options.md). kr0 chose call-in supplies and trimmed income (GDD-D54, GDD-D55). Still on the shelf:
