@@ -2,6 +2,10 @@
 
 2026-11-01 · for kr0 · an idea, not a rule. Shared theme and placeholder names are in the [overview](README.md).
 
+![Key art: 02-twin-seat](../../art/concepts/02-twin-seat.jpg)
+
+*Key art from Scenario (Gemini 3.1), a mood image only: not a Unity render and not canon.*
+
 ## Pitch
 
 Two people, one mech. The pilot sits up front and fights through the canopy; the hacker sits behind on a rack of screens and fights the network. Neither can win alone, and the cockpit is the whole interface.
@@ -9,7 +13,7 @@ Two people, one mech. The pilot sits up front and fights through the canopy; the
 ## View and camera
 
 - First person from inside the cockpit for both players, each in their own seat.
-- **Pilot seat:** a wide canopy view of the street, with the mech's arms in the lower corners. All readouts are diegetic: gauges, a heat needle, the ATB bar as a filling capacitor tube, the timing ring projected on the canopy glass.
+- **Pilot seat:** the GDD's split control survives. WASD drives the legs, the mouse turns the torso, and the cockpit turns with the torso, so a leg-heading needle on the dash shows which way you are walking. You can back away while looking forward. A wide canopy view of the street, with the mech's arms in the lower corners. All readouts are diegetic: gauges, a heat needle, the ATB bar as a filling capacitor tube, the timing ring projected on the canopy glass.
 - **Hacker seat:** three monitors and a keyboard deck. One shows the external cameras, one the city's network as a node map, one the mech's systems. A quick glance up shows the back of the pilot's head and the canopy beyond.
 - Head bob and seat shake scale with weight and speed. A hit cracks the canopy glass; the cracks stay until repaired.
 
@@ -26,13 +30,13 @@ The "two people sweating in a tin can" fantasy from submarine and bomber films, 
 
 ## Hacking
 
-The hacker's whole job. The network map is the same city as the street view, drawn as a wireframe of nodes and links. Hacks are short puzzles under time pressure: trace a path, match a pulse to the beat, hold a lock while the government's counter-intrusion "ICE" climbs back. Good hacks pay the pilot directly: an enemy's shield drops, a turret switches sides, the heavy weapon's ATB fills faster from rerouted power.
+The hacker's whole job. The network map is the same city as the street view, drawn as a wireframe of nodes and links. Hacks are short puzzles under time pressure: trace a path, release a lock on the timing ring, hold a lock while the government's counter-intrusion "ICE" climbs back. Good hacks pay the pilot directly: an enemy's shield drops, a turret switches sides, the heavy weapon's ATB fills faster from rerouted power.
 
 The **reactor is shared**: power the hacker spends on the network is power the pilot can't spend on guns. That is the GDD's tradeoff pillar turned into a conversation.
 
 ## Co-op
 
-Built for two. Solo play gives the empty seat to an AI co-pilot with simple voice orders (a backlog item, not the first slice). Four players means two mechs, each with two seats.
+Built for two. Two players on two PCs (one keyboard and mouse can't be shared). Four players, two mechs with two seats each, is a stretch goal.
 
 ## Mech building
 
@@ -46,10 +50,18 @@ Seen from 6 m up through glass, the city is huge. Destruction is local and reada
 
 Riot drones that cling to the canopy (the hacker has to shake them off with a power surge), police walkers, armoured transports, and enemy hackers that try to take over your mech's systems: lights flicker, controls lag, and the hacker has to fight them off.
 
+## Solo story mode
+
+Solo, you are the pilot and the back seat holds a story character: the crew's hacker, voiced, who runs hacks on their own and takes four quick orders on keys 1 to 4 (open, blind, reroute power, overclock). Their dialogue, mistakes and arguments over the shared reactor are the story. Co-op swaps that character for a friend. This makes Twin Seat the most natural home for a story-led solo mode with a relationship at its centre.
+
+## If hacking is only the look
+
+The back seat becomes the **engineer and gunner**: route reactor power between legs, guns and shields, run a rear turret, put out fires, vent heat by hand. The screens show the same city, now as damage reports and targeting feeds. Still two people in one tin can; the hacker look stays in the crew, the cockpit and the radio.
+
 ## What Unity's renderer is doing
 
-- **Camera stacking:** a cockpit overlay camera on top of the world camera, so the cockpit never clips into walls and can use its own field of view and lighting.
-- **Render textures** for the hacker's monitors, showing live feeds from cameras on the mech and the city; **Rendering Layers** decide what each feed sees (the network view sees only node meshes).
+- **The cockpit in the base camera**, drawn with its own field of view through a custom pass, so canopy refraction and depth of field can see the street behind the glass (a stacked overlay camera can't sample the world camera's colour or depth). Camera stacking stays an option for the HUD only.
+- **Render textures** for the hacker's monitors, showing live feeds from cameras on the mech and the city; each feed camera's **culling mask** decides what it sees (the network view sees only node meshes).
 - **Shader Graph** for the canopy: rain streaks, refraction, crack decals, condensation, and the projected timing ring.
 - **Emissive materials and bloom** for a dark cockpit lit only by screens and gauges.
 - **Depth of field** that racks focus between the glass and the street when the pilot looks at a gauge.
@@ -67,20 +79,23 @@ Close-up industrial: scratched plastic, taped cables, CRT-style monitors with ph
 
 ## Keeps and changes from the GDD
 
-| Pillar | Here |
+kr0: no rule is sacred. This says what each GDD pillar became, so the six can be compared.
+
+| GDD pillar | Here |
 | --- | --- |
-| Every part is a tradeoff | Kept, plus the shared reactor between the two seats |
-| The city is a weapon | Kept, but seen from inside; the hacker can also weaponise systems |
-| Drive in real time, hit on the beat | Kept for the pilot; the hacker's puzzles share the beat |
+| Every part is a tradeoff | Kept, plus a seventh slot (the deck) and the shared reactor between the seats |
+| The city is a weapon | Kept, seen from inside; the back seat can also weaponise systems |
+| Hit on the beat (the timing ring) | Kept for the pilot; the back seat plays a different game on the same clock |
 | Scrap only counts if you get out | Kept |
-| Lose the run, keep the garage | Kept |
+| Lose the run, keep the garage | Changed: a failed mission loses the haul; the campaign doesn't reset |
 
 ## Risks and limits
 
-- Asymmetric roles mean solo play needs a good AI partner, or the game is co-op only. That is a big product decision (see the questions in the overview).
+- Nearest games: MechWarrior 5 for the cockpit, Keep Talking and Nobody Explodes and Sea of Thieves for two people running one machine. The difference is a shared reactor that makes the two roles trade power every few seconds.
+- The solo mode needs a written AI partner, which is real work (see Solo story mode).
 - First-person mechs can feel slow and claustrophobic; motion sickness needs care (no camera roll, a stable horizon option).
 - Two very different UIs to build and test.
 
 ## First playable slice
 
-One mech, both seats, one street with three hackable nodes, two enemy types, the shared reactor and a short mission. Playable in hot-seat split screen before online.
+One mech, both seats, one street with three hackable nodes, two enemy types, the shared reactor and a short mission. Playable on two PCs on a LAN before online.

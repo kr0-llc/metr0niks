@@ -1,6 +1,10 @@
-# Concept 4: Netsight (asymmetric: hacker's overhead net view plus a pilot's third person)
+# Concept 4: Netsight (asymmetric)
 
 2026-11-01 · for kr0 · an idea, not a rule. Shared theme and placeholder names are in the [overview](README.md).
+
+![Key art: 04-netsight](../../art/concepts/04-netsight.jpg)
+
+*Key art from Scenario (Gemini 3.1), a mood image only: not a Unity render and not canon.*
 
 ## Pitch
 
@@ -29,7 +33,7 @@ The hacker's whole game, played like a small real-time strategy layer: drag a li
 
 ## Co-op
 
-Two players, asymmetric. A four-player version is two pilots and two hackers, or one hacker supporting three pilots. Solo play: the pilot with an AI hacker who takes simple orders, or the hacker commanding an AI pilot (a tactics game on its own).
+Two players, asymmetric, on two PCs. Four players (one hacker and three pilots) is a stretch goal.
 
 ## Mech building
 
@@ -41,15 +45,23 @@ Collapses are planned from above and executed from below: the hacker sees the su
 
 ## Enemies
 
-Street enemies for the pilot (drones, walkers, enforcers) and network enemies for the hacker (trace programs, ICE walls, an enemy netrunner who hunts the van). If the van is found, the pilot has to break off and defend it.
+Street enemies for the pilot (drones, walkers, enforcers) and network enemies for the hacker (trace programs, ICE walls, an enemy netrunner who hunts the van). The van parks at a spot the hacker picks at the start of the mission and can move once, slowly, between safe spots. If the trace finds it, security converge on it and the pilot has 30 s to get there; if the van is destroyed, the mission fails. While the pilot defends, the hacker fights the trace on the network.
+
+## Solo story mode
+
+Solo, you are the pilot and the hacker is a story character in your ear, voiced, who opens routes and pings threats on their own and takes a radial of orders. A few story missions flip it: you play the hacker in the van while an AI pilot follows simple orders, which is where the plot about the city's surveillance comes out.
+
+## If hacking is only the look
+
+The van becomes a **spotter**: a drone overhead with a camera, marking targets, calling supply drops and an airstrike, and reading the building's structure by scan. Same asymmetry and the same two cameras, without any network fiction.
 
 ## What Unity's renderer is doing
 
-- **Two looks of one scene:** **Rendering Layers** and per-camera **renderer features** draw the hacker's view as wireframe, scan lines and heat signatures, while the pilot's camera draws the full lit city.
+- **Two looks of one scene:** the hacker's camera uses its own renderer from the URP asset's renderer list, with culling masks and Render Objects features, to draw the city as wireframe, scan lines and heat signatures, while the pilot's camera draws the full lit city.
 - **Shader Graph** for the hologram look: edge detection, Fresnel glow, scan sweeps that reveal enemies as they pass.
 - **Custom Render Graph passes** for an x-ray outline of enemies through walls when the hacker pings them, shown on the pilot's screen too.
 - **The pilot's view** uses the full set: Forward+ neon, APV, decals, VFX Graph, bloom.
-- **Split-screen or networked:** two cameras with very different costs; the hologram view is cheap and can run on lower hardware (a laptop, maybe later a tablet as a second screen).
+- **Networked:** two PCs, two cameras with very different costs; the hologram view is cheap and runs on lower hardware such as a laptop.
 
 ## Art direction
 
@@ -63,17 +75,21 @@ Two palettes that must feel like one game: the pilot's dirty, wet, warm street a
 
 ## Keeps and changes from the GDD
 
-| Pillar | Here |
+kr0: no rule is sacred. This says what each GDD pillar became, so the six can be compared.
+
+| GDD pillar | Here |
 | --- | --- |
 | Every part is a tradeoff | Kept for the mech, extended to the hacker's rig and the shared wallet |
 | The city is a weapon | Kept, and split: the hacker plans, the pilot breaks |
-| Drive in real time, hit on the beat | Kept for the pilot |
+| Hit on the beat (the timing ring) | Kept for the pilot; the hacker plays a different game |
 | Scrap only counts if you get out | Kept; the van has to get out too |
-| Lose the run, keep the garage | Kept |
+| Lose the run, keep the garage | Changed: a failed mission loses the haul; the campaign doesn't reset |
 
 ## Risks and limits
 
+- Nearest games: Watch Dogs for hacking a city, Keep Talking and Nobody Explodes for one player guiding another. The difference is that the hacker plans collapses that the pilot carries out.
 - Two games to design and balance; the hacker's side must be fun on its own, not a support chore.
+- This is [Hardlight Raid](01-hardlight-raid.md) plus an asymmetric role; the pilot fights in the same third-person view.
 - Both players need good communication tools (pings, markers, voice).
 - Solo play needs at least one AI role, which is significant work.
 
