@@ -25,7 +25,11 @@ namespace Metr0niks.CityLab
         [System.ThreadStatic] static int[] mask;   // scratch, reused so meshing a chunk barely allocates
         static readonly float[] c0 = new float[3], c1 = new float[3], c2 = new float[3], c3 = new float[3];
 
-        public static void MeshChunk(VoxelGrid g, int chunkX, int chunkZ, MeshBuffers o, bool greedy = true)
+        public static void MeshChunk(VoxelGrid g, int chunkX, int chunkZ, MeshBuffers o, bool greedy = true) =>
+            MeshChunk(g, chunkX, chunkZ, o, Palette.Rgb, Palette.Glows, greedy);
+
+        // The same with another palette (Raid Lab's ink palette): rgb[cell] is 0xRRGGBB, glows(cell) meshes it with alpha 0.
+        public static void MeshChunk(VoxelGrid g, int chunkX, int chunkZ, MeshBuffers o, uint[] rgb, System.Func<byte, bool> glows, bool greedy = true)
         {
             o.Clear();
             int[] org = { chunkX * VoxelGrid.Chunk, 0, chunkZ * VoxelGrid.Chunk };
@@ -77,7 +81,7 @@ namespace Metr0niks.CityLab
                             p[d] = sl; p[u] = i; p[v] = j;
                             du3[0] = du3[1] = du3[2] = dv3[0] = dv3[1] = dv3[2] = 0;
                             du3[u] = w; dv3[v] = h;
-                            Quad(o, org, p, du3, dv3, d, m > 0, (byte)(m > 0 ? m : -m), s);
+                            Quad(o, org, p, du3, dv3, d, m > 0, (byte)(m > 0 ? m : -m), s, rgb, glows);
                             for (int l = 0; l < h; l++)
                                 for (int k = 0; k < w; k++) mask[n + k + l * du] = 0;
                             i += w; n += w;
@@ -86,7 +90,7 @@ namespace Metr0niks.CityLab
             }
         }
 
-        static void Quad(MeshBuffers o, int[] org, int[] p, int[] du, int[] dv, int axis, bool positive, byte colour, float s)
+        static void Quad(MeshBuffers o, int[] org, int[] p, int[] du, int[] dv, int axis, bool positive, byte colour, float s, uint[] palette, System.Func<byte, bool> glows)
         {
             int baseIdx = o.Vertices;
             float x = (org[0] + p[0]) * s, y = (org[1] + p[1]) * s, z = (org[2] + p[2]) * s;
@@ -96,8 +100,8 @@ namespace Metr0niks.CityLab
                 c0[k] = o0; c1[k] = o0 + du[k] * s; c2[k] = o0 + (du[k] + dv[k]) * s; c3[k] = o0 + dv[k] * s;
             }
             float nx = axis == 0 ? (positive ? 1 : -1) : 0, ny = axis == 1 ? (positive ? 1 : -1) : 0, nz = axis == 2 ? (positive ? 1 : -1) : 0;
-            uint rgb = Palette.Rgb[colour];
-            uint col = (rgb << 8) | (Palette.Glows(colour) ? 0u : 0xffu);
+            uint rgb = palette[colour];
+            uint col = (rgb << 8) | (glows(colour) ? 0u : 0xffu);
             for (int vi = 0; vi < 4; vi++)
             {
                 var c = vi == 0 ? c0 : vi == 1 ? c1 : vi == 2 ? c2 : c3;

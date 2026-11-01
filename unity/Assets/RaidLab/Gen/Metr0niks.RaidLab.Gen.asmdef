@@ -1,0 +1,16 @@
+{
+    "name": "Metr0niks.RaidLab.Gen",
+    "rootNamespace": "Metr0niks.RaidLab",
+    "references": [
+        "Metr0niks.CityLab.Gen"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

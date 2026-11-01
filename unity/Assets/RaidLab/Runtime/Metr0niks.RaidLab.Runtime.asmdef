@@ -1,0 +1,21 @@
+{
+    "name": "Metr0niks.RaidLab.Runtime",
+    "rootNamespace": "Metr0niks.RaidLab",
+    "references": [
+        "Metr0niks.CityLab.Gen",
+        "Metr0niks.RaidLab.Gen",
+        "Metr0niks.Runtime",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
