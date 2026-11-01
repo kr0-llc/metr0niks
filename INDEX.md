@@ -79,3 +79,6 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [design/concepts/hardlight-netsight.md](design/concepts/hardlight-netsight.md) | Hardlight Raid with Netsight: the chosen direction |
 | [art/boards-hardlight/README.md](art/boards-hardlight/README.md) | Hardlight Raid art boards |
 | [art/boards-hardlight/index.html](art/boards-hardlight/index.html) | Hardlight Raid art boards: review page |
+| [art/raid-lab/index.html](art/raid-lab/index.html) | Ink Raid Lab captures (procedural Hardlight Raid districts) |
+| [feedback/synthetic/2026-11-01-raid-lab.md](feedback/synthetic/2026-11-01-raid-lab.md) | Reviewer report: Raid Lab |
+| [level-concepts/ink-raid/index.html](level-concepts/ink-raid/index.html) | Ink Raid Lab (web twin of the Unity raid generator) |
