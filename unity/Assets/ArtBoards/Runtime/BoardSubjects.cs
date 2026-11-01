@@ -1,0 +1,685 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Metr0niks.ArtBoards
+{
+    public enum SubjectKind { Hero, Enemy, Building, Ground }
+
+    public sealed class Subject
+    {
+        public string Id, Name, Recast, Line;
+        public SubjectKind Kind;
+        public Faction Faction;
+        public readonly List<Part> Parts = new List<Part>();
+        public int InsetCount = 1;     // how many the game-camera inset shows (a Scuttler pack is 4)
+        public float Perch;            // stands on a roof this high (the rooftop sniper); the roof is scenery, not the enemy
+        public bool TwoUp;             // the main panel shows it twice: from the front and from behind (the Bulwark's open back)
+    }
+
+    // Part-list builder. Every subject faces +Z with its feet on y = 0; its own right hand is +X.
+    public sealed class Parts
+    {
+        public readonly List<Part> List;
+        public Parts(List<Part> list) { List = list; }
+
+        public Parts Add(Shape shape, Mode mode, Vector3 c, Vector3 s, uint rgb, Vector3 rot = default, byte glow = 0, PartFlags f = PartFlags.None, float tip = 0, float minVox = 0, float maxVox = 0)
+        {
+            List.Add(new Part { Shape = shape, Mode = mode, Center = c, Size = s, Rot = Quaternion.Euler(rot), Rgb = rgb, Glow = glow, Flags = f, Tip = tip, MinVoxel = minVox, MaxVoxel = maxVox });
+            return this;
+        }
+
+        public Parts Box(Vector3 c, Vector3 s, uint rgb, Vector3 rot = default, byte glow = 0, PartFlags f = PartFlags.None, float minVox = 0, float maxVox = 0) => Add(Shape.Box, Mode.Add, c, s, rgb, rot, glow, f, 0, minVox, maxVox);
+        public Parts Ball(Vector3 c, Vector3 s, uint rgb, Vector3 rot = default, byte glow = 0, PartFlags f = PartFlags.None, float minVox = 0, float maxVox = 0) => Add(Shape.Sphere, Mode.Add, c, s, rgb, rot, glow, f, 0, minVox, maxVox);
+        public Parts Cyl(Vector3 c, Vector3 s, uint rgb, Vector3 rot = default, byte glow = 0, PartFlags f = PartFlags.None, float minVox = 0, float maxVox = 0) => Add(Shape.Cylinder, Mode.Add, c, s, rgb, rot, glow, f, 0, minVox, maxVox);
+        public Parts Cone(Vector3 c, Vector3 s, float tip, uint rgb, Vector3 rot = default, byte glow = 0, PartFlags f = PartFlags.None) => Add(Shape.Cone, Mode.Add, c, s, rgb, rot, glow, f, tip);
+        public Parts PaintBox(Vector3 c, Vector3 s, uint rgb, Vector3 rot = default, byte glow = 0, PartFlags f = PartFlags.None, float minVox = 0, float maxVox = 0) => Add(Shape.Box, Mode.Paint, c, s, rgb, rot, glow, f, 0, minVox, maxVox);
+        public Parts PaintBall(Vector3 c, Vector3 s, uint rgb, byte glow = 0, PartFlags f = PartFlags.None) => Add(Shape.Sphere, Mode.Paint, c, s, rgb, default, glow, f);
+
+        // A rod from a to b: a box when it runs along an axis, else a cylinder.
+        public Parts Rod(Vector3 a, Vector3 b, float t, uint rgb, byte glow = 0, PartFlags f = PartFlags.None)
+        {
+            var d = b - a; float len = d.magnitude;
+            var mid = (a + b) * .5f;
+            if (Mathf.Abs(d.x) < 1e-4f && Mathf.Abs(d.z) < 1e-4f) return Box(mid, new Vector3(t, len, t), rgb, default, glow, f);
+            if (Mathf.Abs(d.y) < 1e-4f && Mathf.Abs(d.z) < 1e-4f) return Box(mid, new Vector3(len, t, t), rgb, default, glow, f);
+            if (Mathf.Abs(d.x) < 1e-4f && Mathf.Abs(d.y) < 1e-4f) return Box(mid, new Vector3(t, t, len), rgb, default, glow, f);
+            List.Add(new Part { Shape = Shape.Cylinder, Mode = Mode.Add, Center = mid, Size = new Vector3(t, len, t), Rot = Quaternion.FromToRotation(Vector3.up, d), Rgb = rgb, Glow = glow, Flags = f });
+            return this;
+        }
+    }
+
+    public static class BoardSubjects
+    {
+        // Tim-o (art/characters/tim-o/canon/hero-v1.webp and turnaround/four-view.png)
+        public const uint Salmon = 0xEE9F78, Sage = 0x8DB59C, Cream = 0xD9C7A0, GunGrey = 0x4B4E55, GunDark = 0x2E3036, Lens = 0x15181D, Spike = 0x6A6D72;
+        // government
+        public const uint Navy = 0x26304A, PoliceWhite = 0xD5DAE2, GovDark = 0x171A22, Steel = 0x5B6270, Lamp = 0xFF8A1F, Red = 0xFF2A2A, Hazard = 0xD9A93B;
+        // city
+        public const uint Asphalt = 0x2A2D33, Kerb = 0x5F5F5C, Concrete = 0x8A8780, Brick = 0x6E4A3F, Glass = 0x2D4660, Warm = 0xFFC070;
+
+        public static Subject TimO()
+        {
+            var s = new Subject { Id = "tim-o", Name = "Tim-o", Kind = SubjectKind.Hero, Faction = Faction.Crew, Line = "The crew's mech: salvaged, round, one eye" };
+            var b = new Parts(s.Parts);
+            // legs (feet first, so the shins sit on them)
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float x = .2f * side;
+                b.Box(new Vector3(x, .045f, .04f), new Vector3(.27f, .09f, .36f), Salmon, default, 0, PartFlags.Trim);
+                b.PaintBox(new Vector3(x, .045f, .2f), new Vector3(.3f, .1f, .08f), Sage, default);                // toe cap
+                b.Cone(new Vector3(x, .26f, 0), new Vector3(.27f, .36f, .28f), .78f, Salmon);           // shin, flared at the foot
+                b.PaintBox(new Vector3(x, .1f, 0), new Vector3(.3f, .06f, .3f), Sage, default);                   // sage band over the foot
+                b.Ball(new Vector3(x, .43f, .07f), new Vector3(.2f, .19f, .15f), Sage, default, 0, PartFlags.Trim);   // knee pad
+                b.Ball(new Vector3(x + .02f * side, .43f, .15f), new Vector3(.07f, .07f, .03f), Cream, default, 0, PartFlags.None, 0, .05f);
+                b.Box(new Vector3(x, .58f, 0), new Vector3(.2f, .26f, .22f), Salmon);                    // thigh
+                b.Ball(new Vector3(.16f * side, .7f, 0), new Vector3(.13f, .13f, .13f), Cream);          // hip
+            }
+            // pelvis and waist ring
+            b.Ball(new Vector3(0, .79f, 0), new Vector3(.5f, .3f, .4f), Salmon);
+            b.PaintBox(new Vector3(0, .76f, .17f), new Vector3(.22f, .14f, .1f), Sage, default);
+            b.Cyl(new Vector3(0, .91f, 0), new Vector3(.44f, .08f, .38f), Sage, default, 0, PartFlags.Trim);
+            // torso: round salmon ball with the sage swoosh over the top, the sage chin plate and the eye socket
+            b.Ball(new Vector3(0, 1.17f, 0), new Vector3(.68f, .62f, .62f), Salmon, default, 0, PartFlags.Trim);
+            b.PaintBox(new Vector3(.02f, 1.38f, -.02f), new Vector3(.9f, .1f, .9f), Sage, new Vector3(0, 0, -24));
+            b.PaintBox(new Vector3(0, 1.0f, .2f), new Vector3(.44f, .15f, .3f), Sage, default);
+            b.PaintBall(new Vector3(0, 1.28f, .27f), new Vector3(.21f, .2f, .2f), Sage);
+            // the eye: cream ring, dark lens, a white glint
+            b.Cyl(new Vector3(0, 1.28f, .29f), new Vector3(.17f, .06f, .17f), Cream, new Vector3(90, 0, 0), 0, PartFlags.None, 0, .05f);
+            b.Ball(new Vector3(0, 1.28f, .315f), new Vector3(.12f, .12f, .06f), Lens, default, 0, PartFlags.None, 0, .05f);
+            b.Box(new Vector3(.025f, 1.3f, .345f), new Vector3(.03f, .03f, .02f), 0xFFFFFF, default, 60, PartFlags.None, 0, .05f);
+            // at 0.1 m: a round cream ring that glows softly around a 2 x 2 dark lens
+            b.Cyl(new Vector3(0, 1.3f, .27f), new Vector3(.4f, .14f, .4f), Cream, new Vector3(90, 0, 0), 30, PartFlags.None, .1f, .1f);
+            b.Box(new Vector3(0, 1.3f, .33f), new Vector3(.19f, .19f, .14f), Lens, default, 0, PartFlags.None, .1f, .1f);
+            b.Box(new Vector3(0, 1.3f, .31f), new Vector3(.2f, .2f, .1f), Lens, default, 0, PartFlags.None, .2f);   // coarse eye at 0.2 m
+            // small vents
+            b.PaintBox(new Vector3(-.17f, 1.42f, .2f), new Vector3(.08f, .05f, .1f), GunDark, default, 0, PartFlags.None, 0, .05f);
+            // reactor pack: back plate and two tall cylinders with round lights on top
+            b.Box(new Vector3(0, 1.18f, -.3f), new Vector3(.5f, .46f, .18f), Salmon, default, 0, PartFlags.Trim);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                b.Cyl(new Vector3(.15f * side, 1.33f, -.37f), new Vector3(.18f, .52f, .18f), Salmon, default, 0, PartFlags.Trim);
+                b.Cyl(new Vector3(.15f * side, 1.61f, -.37f), new Vector3(.18f, .05f, .18f), Cream, default, 18);
+                b.Cyl(new Vector3(.15f * side, 1.04f, -.37f), new Vector3(.12f, .06f, .12f), GunGrey);
+            }
+            // shoulders and upper arms
+            for (int side = -1; side <= 1; side += 2)
+            {
+                b.Ball(new Vector3(.35f * side, 1.24f, 0), new Vector3(.16f, .16f, .16f), Cream);
+                b.Ball(new Vector3(.43f * side, 1.3f, 0), new Vector3(.25f, .2f, .32f), Sage, default, 0, PartFlags.Trim);
+                b.Cyl(new Vector3(.45f * side, 1.1f, 0), new Vector3(.11f, .26f, .11f), Cream);
+                b.Ball(new Vector3(.46f * side, .97f, .01f), new Vector3(.13f, .13f, .13f), GunGrey);
+            }
+            // right arm (+X, the viewer's left in the canon frame): forearm and minigun
+            b.Box(new Vector3(.47f, .8f, .04f), new Vector3(.23f, .32f, .27f), Salmon, new Vector3(-10, 0, 0), 0, PartFlags.Trim);
+            b.PaintBox(new Vector3(.47f, .74f, .05f), new Vector3(.25f, .14f, .29f), Sage, new Vector3(-10, 0, 0));
+            b.Cyl(new Vector3(.47f, .6f, .08f), new Vector3(.16f, .1f, .16f), GunGrey, new Vector3(-10, 0, 0));
+            for (int i = 0; i < 3; i++)
+            {
+                float a = i * 120 * Mathf.Deg2Rad;
+                b.Cyl(new Vector3(.47f + Mathf.Cos(a) * .035f, .5f, .1f + Mathf.Sin(a) * .035f), new Vector3(.045f, .18f, .045f), GunDark, new Vector3(-10, 0, 0), 0, PartFlags.None, 0, .05f);
+            }
+            b.Cyl(new Vector3(.47f, .5f, .1f), new Vector3(.12f, .18f, .12f), GunDark, new Vector3(-10, 0, 0), 0, PartFlags.None, .1f);
+            // left arm (-X, the viewer's right): forearm, piston and the pile-bunker spike
+            b.Box(new Vector3(-.48f, .82f, .06f), new Vector3(.23f, .34f, .3f), Salmon, new Vector3(-16, 0, 0), 0, PartFlags.Trim);
+            b.PaintBox(new Vector3(-.6f, .82f, .06f), new Vector3(.04f, .22f, .22f), Sage, new Vector3(-16, 0, 0));
+            b.Cyl(new Vector3(-.48f, .62f, .12f), new Vector3(.13f, .16f, .13f), GunGrey, new Vector3(-16, 0, 0));
+            b.Cone(new Vector3(-.48f, .45f, .17f), new Vector3(.11f, .24f, .11f), .1f, Spike, new Vector3(180 - 16, 0, 0));
+            // crew tags (Grime Micro only)
+            b.PaintBox(new Vector3(-.2f, .28f, .14f), new Vector3(.12f, .04f, .03f), StyleFx.Pink, new Vector3(0, 0, 12), 0, PartFlags.Tag);
+            b.PaintBox(new Vector3(-.21f, .22f, .14f), new Vector3(.06f, .04f, .03f), StyleFx.Pink, new Vector3(0, 0, -20), 0, PartFlags.Tag);
+            b.PaintBox(new Vector3(.12f, 1.25f, -.39f), new Vector3(.14f, .04f, .03f), StyleFx.Cyan, new Vector3(0, 0, 30), 0, PartFlags.Tag);
+            OnlyFine(s.Parts, .1f);
+            TimOCoarse(b);
+            return s;
+        }
+
+        // Marks every part so far as used only at voxel sizes up to max (the coarse version takes over above it).
+        static void OnlyFine(List<Part> parts, float max)
+        {
+            parts.RemoveAll(p => p.MinVoxel > max);   // coarse stand-ins in the fine list give way to the hand-placed version
+            for (int i = 0; i < parts.Count; i++)
+            {
+                var p = parts[i];
+                if (p.MaxVoxel <= 0 || p.MaxVoxel > max) p.MaxVoxel = max;
+                parts[i] = p;
+            }
+        }
+
+        // A box over whole 0.2 m cells: x cell k is centred at 0.1 + 0.2k (so odd widths centre on x = 0.1),
+        // y cell j spans 0.2j to 0.2j + 0.2, z cell like x. Used only at 0.2 m.
+        static void Cells(Parts b, int k0, int k1, int j0, int j1, int z0, int z1, uint rgb, Mode mode = Mode.Add, byte glow = 0, PartFlags f = PartFlags.None)
+        {
+            const float c = .2f;
+            var center = new Vector3((k0 + k1 + 1) * .5f * c, (j0 + j1 + 1) * .5f * c, (z0 + z1 + 1) * .5f * c);
+            var size = new Vector3((k1 - k0 + 1) * c * .98f, (j1 - j0 + 1) * c * .98f, (z1 - z0 + 1) * c * .98f);
+            b.Add(Shape.Box, mode, center, size, rgb, default, glow, f, 0, .2f, 0);
+        }
+
+        // Tim-o at 8 voxels tall, placed by hand: the same parts and colours, read at street-block scale.
+        static void TimOCoarse(Parts b)
+        {
+            for (int k = -1; k <= 1; k += 2)
+            {
+                Cells(b, k, k, 0, 0, -1, 1, Salmon, Mode.Add, 0, PartFlags.Trim);       // feet
+                Cells(b, k, k, 0, 0, 1, 1, Sage, Mode.Paint);                            // toe caps
+                Cells(b, k, k, 1, 2, -1, 0, Salmon);                                     // shins
+                Cells(b, k, k, 2, 2, 1, 1, Sage, Mode.Add, 0, PartFlags.Trim);          // knee pads
+            }
+            Cells(b, -1, 1, 3, 3, -1, 0, Salmon);                                        // pelvis
+            Cells(b, -1, 1, 4, 4, -1, 1, Sage, Mode.Add, 0, PartFlags.Trim);            // waist ring
+            Cells(b, -2, 2, 5, 6, -1, 1, Salmon, Mode.Add, 0, PartFlags.Trim);          // torso
+            Cells(b, -1, 1, 7, 7, -1, 1, Sage, Mode.Add, 0, PartFlags.Trim);            // sage cap over the top
+            Cells(b, 1, 2, 6, 6, 1, 1, Sage, Mode.Paint);                                // swoosh beside the eye
+            Cells(b, 0, 0, 6, 6, 1, 1, Lens, Mode.Paint);                                // the eye
+            // arms end at row 3, clear of the legs; the weapons point forward so their sides read
+            for (int k = -3; k <= 3; k += 6)
+            {
+                Cells(b, k, k, 6, 6, -1, 0, Sage, Mode.Add, 0, PartFlags.Trim);         // shoulder pads
+                Cells(b, k, k, 5, 5, 0, 0, Cream);                                       // upper arms
+                Cells(b, k, k, 4, 4, -1, 1, Salmon, Mode.Add, 0, PartFlags.Trim);       // forearms
+                Cells(b, k, k, 3, 3, 0, 1, Sage);                                        // sage cuffs
+            }
+            Cells(b, 3, 3, 3, 3, 2, 3, GunDark);                                         // minigun barrels, forward (right arm, +X)
+            Cells(b, -3, -3, 3, 3, 2, 2, GunGrey);                                       // pile-bunker piston (left arm, -X)
+            Cells(b, -3, -3, 3, 3, 3, 3, Spike);                                         // and its spike tip, forward
+            Cells(b, -1, -1, 4, 6, -2, -2, Salmon, Mode.Add, 0, PartFlags.Trim);        // reactor pack cylinders
+            Cells(b, 1, 1, 4, 6, -2, -2, Salmon, Mode.Add, 0, PartFlags.Trim);
+            Cells(b, 0, 0, 4, 5, -2, -2, Salmon);
+            Cells(b, -1, -1, 7, 7, -2, -2, Cream, Mode.Add, 18);                         // round lights on top
+            Cells(b, 1, 1, 7, 7, -2, -2, Cream, Mode.Add, 18);
+        }
+
+        public static Subject[] Enemies() => new[] { RiotDrone(), PoliceWalker(), RooftopSniper(), TickDrone(), RiotShieldWalker() };
+
+        public static Subject RiotDrone()
+        {
+            var s = new Subject { Id = "riot-drone", Name = "Patrol bot", Recast = "Riot drone", Kind = SubjectKind.Enemy, Faction = Faction.Government,
+                Line = "Hover quad,\norange lamp eye" };
+            var b = new Parts(s.Parts);
+            b.Box(new Vector3(0, 1.15f, 0), new Vector3(.5f, .24f, .62f), Navy, default, 0, PartFlags.Trim);
+            b.PaintBox(new Vector3(0, 1.22f, 0), new Vector3(.52f, .16f, .66f), PoliceWhite);
+            b.Ball(new Vector3(0, 1.14f, .32f), new Vector3(.2f, .14f, .1f), Lamp, default, 120);
+            for (int i = 0; i < 4; i++)
+            {
+                float sx = (i & 1) == 0 ? -1 : 1, sz = (i & 2) == 0 ? -1 : 1;
+                b.Rod(new Vector3(.18f * sx, 1.2f, .2f * sz), new Vector3(.44f * sx, 1.24f, .46f * sz), .06f, Steel, 0, PartFlags.Accent);
+                b.Cyl(new Vector3(.44f * sx, 1.27f, .46f * sz), new Vector3(.36f, .03f, .36f), GovDark, default, 0, PartFlags.Trim);
+                b.Cyl(new Vector3(.44f * sx, 1.3f, .46f * sz), new Vector3(.08f, .06f, .08f), Steel);
+            }
+            b.Ball(new Vector3(0, .98f, .1f), new Vector3(.2f, .18f, .2f), Steel);
+            b.Cyl(new Vector3(0, .98f, .27f), new Vector3(.08f, .2f, .08f), GovDark, new Vector3(90, 0, 0));
+            b.Ball(new Vector3(0, .98f, .38f), new Vector3(.07f, .07f, .07f), Lamp, default, 110);
+            OnlyFine(s.Parts, .1f);
+            RiotDroneCoarse(b);
+            return s;
+        }
+
+        static void WalkerLegs(Parts b, float hx, float hz, float hipY)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                float sx = (i & 1) == 0 ? -1 : 1, sz = (i & 2) == 0 ? -1 : 1;
+                var hip = new Vector3(hx * sx, hipY, hz * sz);
+                var knee = new Vector3((hx + .22f) * sx, hipY - .25f, (hz + .08f) * sz);
+                var foot = new Vector3((hx + .2f) * sx, .1f, (hz + .1f) * sz);
+                b.Ball(hip, new Vector3(.2f, .2f, .2f), Steel);
+                b.Rod(hip, knee, .15f, GovDark);
+                b.Ball(knee, new Vector3(.17f, .17f, .17f), Steel);
+                b.Rod(knee, foot, .17f, Steel, 0, PartFlags.Accent);
+                b.Box(foot - new Vector3(0, .05f, 0), new Vector3(.3f, .1f, .34f), GovDark);
+            }
+        }
+
+        public static Subject PoliceWalker()
+        {
+            var s = new Subject { Id = "police-walker", Name = "Heavy loader", Recast = "Police walker", Kind = SubjectKind.Enemy, Faction = Faction.Government,
+                Line = "Armoured van on legs,\nram plow" };
+            var b = new Parts(s.Parts);
+            WalkerLegs(b, .38f, .5f, .85f);
+            b.Box(new Vector3(0, 1.25f, -.05f), new Vector3(1.0f, .78f, 1.5f), Navy, default, 0, PartFlags.Trim);
+            b.Box(new Vector3(0, 1.72f, -.25f), new Vector3(.86f, .18f, .9f), Navy, default, 0, PartFlags.Trim);
+            b.PaintBox(new Vector3(0, 1.2f, -.05f), new Vector3(1.04f, .16f, 1.3f), PoliceWhite, default, 0, PartFlags.Accent);
+            b.Box(new Vector3(0, 1.45f, .71f), new Vector3(.82f, .26f, .1f), 0x1C2A3A, default, 0, PartFlags.Glass);
+            b.Box(new Vector3(-.17f, 1.85f, -.1f), new Vector3(.3f, .09f, .18f), Lamp, default, 120);
+            b.Box(new Vector3(.17f, 1.85f, -.1f), new Vector3(.3f, .09f, .18f), Red, default, 120);
+            // ram plow
+            b.Box(new Vector3(0, .95f, .85f), new Vector3(1.25f, .52f, .14f), Steel, new Vector3(22, 0, 0), 0, PartFlags.Trim);
+            for (int i = -2; i <= 2; i++)
+                b.PaintBox(new Vector3(i * .24f, .95f, .92f), new Vector3(.09f, .6f, .1f), Hazard, new Vector3(22, 0, 35));
+            b.Rod(new Vector3(-.35f, 1.0f, .55f), new Vector3(-.35f, 1.0f, .8f), .1f, GovDark);
+            b.Rod(new Vector3(.35f, 1.0f, .55f), new Vector3(.35f, 1.0f, .8f), .1f, GovDark);
+            OnlyFine(s.Parts, .1f);
+            PoliceWalkerCoarse(b);
+            return s;
+        }
+
+        public static Subject RooftopSniper()
+        {
+            var s = new Subject { Id = "rooftop-sniper", Name = "Bounty sniper", Recast = "Rooftop sniper", Kind = SubjectKind.Enemy, Faction = Faction.Government, Perch = 3,
+                Line = "Hops roof to roof;\nred beam tells the shot" };
+            var b = new Parts(s.Parts);
+            // two reverse-jointed hopping legs
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var hip = new Vector3(.2f * side, .58f, -.08f);
+                var knee = new Vector3(.24f * side, .36f, .16f);
+                var ankle = new Vector3(.22f * side, .14f, -.14f);
+                b.Ball(hip, new Vector3(.14f, .14f, .14f), Steel);
+                b.Rod(hip, knee, .08f, GovDark);
+                b.Rod(knee, ankle, .07f, Steel, 0, PartFlags.Accent);
+                b.Rod(ankle, new Vector3(.22f * side, .04f, .08f), .06f, GovDark);
+                b.Box(new Vector3(.22f * side, .03f, .06f), new Vector3(.14f, .06f, .3f), GovDark);
+            }
+            // a crouched white-and-navy body with a scope head
+            b.Box(new Vector3(0, .72f, 0), new Vector3(.5f, .3f, .66f), PoliceWhite, default, 0, PartFlags.Trim);
+            b.PaintBox(new Vector3(0, .62f, 0), new Vector3(.54f, .12f, .7f), Navy);
+            b.Box(new Vector3(0, .94f, .1f), new Vector3(.2f, .16f, .32f), GovDark, default, 0, PartFlags.Trim);
+            b.Ball(new Vector3(0, .94f, .28f), new Vector3(.08f, .08f, .05f), Red, default, 127);
+            // the long barrel and the tell beam, angled down at a target below the roof
+            b.Rod(new Vector3(0, .74f, .33f), new Vector3(0, .74f, 1.5f), .07f, Steel);
+            b.Box(new Vector3(0, .74f, 1.53f), new Vector3(.12f, .12f, .1f), GovDark);
+            b.Rod(new Vector3(0, .72f, 1.6f), new Vector3(0, -.4f, 2.9f), .03f, Red, 127, PartFlags.Holo);
+            OnlyFine(s.Parts, .1f);
+            RooftopSniperCoarse(b);
+            return s;
+        }
+
+        // The roof edge the sniper stands on: scenery (map voxels in the game), not part of the enemy.
+        public static Subject Roof(float height)
+        {
+            var s = new Subject { Id = "roof", Name = "Roof", Kind = SubjectKind.Building, Faction = Faction.Neutral };
+            var b = new Parts(s.Parts);
+            b.Box(new Vector3(0, height * .5f, -1.0f), new Vector3(2.6f, height, 2.4f), 0x4A4D55, default, 0, PartFlags.Trim);
+            b.Box(new Vector3(0, height - .05f, -1.0f), new Vector3(2.7f, .1f, 2.5f), Concrete);
+            for (int i = -1; i <= 1; i++) b.PaintBox(new Vector3(i * .8f, height * .55f, .2f), new Vector3(.5f, .7f, .1f), 0x1A1E24, default, 0, PartFlags.Glass);
+            return s;
+        }
+
+        public static Subject TickDrone()
+        {
+            var s = new Subject { Id = "tick-drone", Name = "Scuttler", Recast = "Tick drones", Kind = SubjectKind.Enemy, Faction = Faction.Government, InsetCount = 4,
+                Line = "Fast bombs,\npacks of 4" };
+            var b = new Parts(s.Parts);
+            var lean = new Vector3(14, 0, 0);   // nose down, running
+            // low, splayed legs
+            for (int i = 0; i < 4; i++)
+            {
+                float sx = (i & 1) == 0 ? -1 : 1, sz = (i & 2) == 0 ? -1 : 1;
+                var hip = new Vector3(.2f * sx, .26f, .16f * sz);
+                var knee = new Vector3(.44f * sx, .34f, .32f * sz);
+                var foot = new Vector3(.58f * sx, .02f, (sz > 0 ? .5f : .3f) * sz);
+                b.Rod(hip, knee, .06f, Steel);
+                b.Rod(knee, foot, .06f, GovDark, 0, PartFlags.Accent);
+            }
+            // a round hazard-striped bomb body with a red cap and one strong strobe
+            b.Ball(new Vector3(0, .3f, 0), new Vector3(.62f, .38f, .66f), Hazard, lean, 0, PartFlags.Trim | PartFlags.Accent);
+            for (int k = -1; k <= 1; k += 2) b.PaintBox(new Vector3(0, .3f, k * .13f), new Vector3(.7f, .5f, .07f), GovDark, lean);
+            b.PaintBall(new Vector3(0, .46f, -.02f), new Vector3(.34f, .14f, .34f), Red);
+            b.Ball(new Vector3(0, .53f, -.02f), new Vector3(.16f, .14f, .16f), Red, default, 127);
+            b.Ball(new Vector3(0, .26f, .33f), new Vector3(.1f, .07f, .05f), Lamp, default, 110);
+            // speed cues: three streaks and a puff of street dust behind it
+            for (int i = -1; i <= 1; i++)
+                b.Box(new Vector3(i * .16f, .3f + (i == 0 ? .1f : 0), -.78f - Mathf.Abs(i) * .12f), new Vector3(.03f, .03f, .5f - Mathf.Abs(i) * .15f), 0xC9D2DC, default, 30);
+            b.Ball(new Vector3(.1f, .06f, -.62f), new Vector3(.18f, .1f, .16f), 0x77746E);
+            b.Ball(new Vector3(-.14f, .05f, -.82f), new Vector3(.13f, .08f, .12f), 0x77746E);
+            OnlyFine(s.Parts, .1f);
+            TickDroneCoarse(b);
+            return s;
+        }
+
+        public static Subject RiotShieldWalker()
+        {
+            var s = new Subject { Id = "riot-shield-walker", Name = "Bulwark", Recast = "Riot-shield walker", Kind = SubjectKind.Enemy, Faction = Faction.Government,
+                Line = "Shields its front;\nopen back", TwoUp = true };
+            var b = new Parts(s.Parts);
+            WalkerLegs(b, .32f, .36f, .75f);
+            b.Box(new Vector3(0, 1.08f, -.15f), new Vector3(.86f, .66f, 1.0f), Navy, default, 0, PartFlags.Trim);
+            b.PaintBox(new Vector3(0, 1.05f, -.15f), new Vector3(.9f, .12f, .9f), PoliceWhite, default, 0, PartFlags.Accent);
+            b.Box(new Vector3(0, 1.5f, -.05f), new Vector3(.4f, .2f, .34f), GovDark, default, 0, PartFlags.Trim);
+            b.Box(new Vector3(0, 1.5f, .13f), new Vector3(.3f, .06f, .04f), Lamp, default, 120);
+            // the open back: an exposed glowing power core behind a broken frame
+            b.Box(new Vector3(0, 1.08f, -.68f), new Vector3(.62f, .5f, .08f), GovDark, default, 0, PartFlags.Trim);
+            b.Ball(new Vector3(0, 1.08f, -.67f), new Vector3(.36f, .3f, .14f), Lamp, default, 110);
+            b.Rod(new Vector3(-.2f, .9f, -.7f), new Vector3(-.3f, .7f, -.62f), .05f, Red, 60);
+            b.Rod(new Vector3(.2f, .9f, -.7f), new Vector3(.32f, .74f, -.6f), .05f, Red, 60);
+            b.Rod(new Vector3(-.4f, 1.1f, .2f), new Vector3(-.4f, 1.1f, .62f), .1f, Steel);
+            b.Rod(new Vector3(.4f, 1.1f, .2f), new Vector3(.4f, 1.1f, .62f), .1f, Steel);
+            // the riot slab: a dark frame, a pale face and POLICE across it
+            b.Box(new Vector3(0, .98f, .7f), new Vector3(1.6f, 1.5f, .1f), GovDark, default, 0, PartFlags.Trim);
+            b.Box(new Vector3(0, .98f, .77f), new Vector3(1.44f, 1.34f, .06f), 0x9FB2C8, default, 0, PartFlags.Holo);
+            b.Box(new Vector3(0, 1.38f, .8f), new Vector3(1.44f, .26f, .04f), Navy, default, 0, PartFlags.Holo, .1f);   // coarse styles: a band where the word goes
+            float px = .05f;
+            Text(b, "POLICE", new Vector3(0, 1.38f, .82f), px, Navy, PartFlags.Holo);
+            b.Box(new Vector3(0, .62f, .82f), new Vector3(1.44f, .08f, .04f), Lamp, default, 60, PartFlags.Holo);
+            OnlyFine(s.Parts, .1f);
+            RiotShieldWalkerCoarse(b);
+            return s;
+        }
+
+        // ---- the same enemies at 0.2 m, placed cell by cell so they read at 8 voxels to the mech ----
+
+        static void RiotDroneCoarse(Parts b)
+        {
+            Cells(b, -1, 1, 5, 5, -1, 1, Navy, Mode.Add, 0, PartFlags.Trim);
+            Cells(b, -1, 1, 6, 6, -1, 0, PoliceWhite);
+            Cells(b, 0, 0, 5, 5, 2, 2, Lamp, Mode.Add, 120);                  // lamp eye
+            for (int i = 0; i < 4; i++)
+            {
+                int k = (i & 1) == 0 ? -2 : 2, z = (i & 2) == 0 ? -2 : 2;
+                Cells(b, k, k, 6, 6, z, z, GovDark, Mode.Add, 0, PartFlags.Trim);   // rotors on the corners
+            }
+            Cells(b, 0, 0, 4, 4, 0, 0, Steel);                                  // orb gun
+            Cells(b, 0, 0, 4, 4, 1, 1, Lamp, Mode.Add, 110);
+        }
+
+        static void PoliceWalkerCoarse(Parts b)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                int k = (i & 1) == 0 ? -2 : 2, z = (i & 2) == 0 ? -2 : 2;
+                Cells(b, k, k, 1, 4, z, z, Steel, Mode.Add, 0, PartFlags.Trim);
+                Cells(b, k, k, 0, 0, z, z + 1, GovDark);
+            }
+            Cells(b, -2, 2, 5, 8, -3, 3, Navy, Mode.Add, 0, PartFlags.Trim);    // the van
+            Cells(b, -2, 2, 6, 6, -3, 2, PoliceWhite, Mode.Paint, 0, PartFlags.Accent);
+            Cells(b, -1, 1, 7, 7, 3, 3, 0x1C2A3A, Mode.Paint, 0, PartFlags.Glass);
+            Cells(b, -1, -1, 9, 9, -1, 0, Lamp, Mode.Add, 120);                 // light bar
+            Cells(b, 1, 1, 9, 9, -1, 0, Red, Mode.Add, 120);
+            Cells(b, -3, 3, 2, 4, 4, 4, Steel, Mode.Add, 0, PartFlags.Trim);    // ram plow
+            for (int k = -3; k <= 3; k += 2) Cells(b, k, k, 2, 4, 4, 4, Hazard, Mode.Paint);
+        }
+
+        static void RooftopSniperCoarse(Parts b)
+        {
+            Cells(b, -1, -1, 0, 1, -1, 0, Steel, Mode.Add, 0, PartFlags.Accent);      // hopping legs
+            Cells(b, 1, 1, 0, 1, -1, 0, Steel, Mode.Add, 0, PartFlags.Accent);
+            Cells(b, -1, 1, 2, 2, -1, 1, Navy, Mode.Add, 0, PartFlags.Trim);           // body
+            Cells(b, -1, 1, 3, 3, -1, 0, PoliceWhite);
+            Cells(b, 0, 0, 3, 3, 1, 1, Red, Mode.Add, 127);                             // scope lens
+            Cells(b, 0, 0, 2, 2, 2, 6, Steel);                                          // long barrel
+            Cells(b, 0, 0, 2, 2, 7, 7, Red, Mode.Add, 127, PartFlags.Holo);            // the tell beam, falling away
+            Cells(b, 0, 0, 1, 1, 8, 9, Red, Mode.Add, 127, PartFlags.Holo);
+            Cells(b, 0, 0, 0, 0, 10, 11, Red, Mode.Add, 127, PartFlags.Holo);
+        }
+
+        static void TickDroneCoarse(Parts b)
+        {
+            Cells(b, -1, 1, 1, 1, -1, 1, Hazard, Mode.Add, 0, PartFlags.Trim | PartFlags.Accent);   // the bomb
+            Cells(b, -1, 1, 1, 1, 0, 0, GovDark, Mode.Paint);                                       // stripe
+            Cells(b, 0, 0, 2, 2, 0, 0, Red, Mode.Add, 127);                                          // the strobe
+            Cells(b, 0, 0, 1, 1, 2, 2, Lamp, Mode.Add, 90);                                          // front sensor
+            Cells(b, -2, -2, 0, 0, -1, -1, Steel); Cells(b, 2, 2, 0, 0, -1, -1, Steel);              // splayed legs
+            Cells(b, -2, -2, 0, 0, 2, 2, Steel); Cells(b, 2, 2, 0, 0, 2, 2, Steel);
+            Cells(b, -1, -1, 1, 1, -3, -3, 0xC9D2DC, Mode.Add, 30);                                  // speed streaks
+            Cells(b, 1, 1, 1, 1, -4, -4, 0xC9D2DC, Mode.Add, 30);
+        }
+
+        static void RiotShieldWalkerCoarse(Parts b)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                int k = (i & 1) == 0 ? -2 : 2, z = (i & 2) == 0 ? -3 : -1;
+                Cells(b, k, k, 0, 3, z, z, Steel, Mode.Add, 0, PartFlags.Trim);
+            }
+            Cells(b, -2, 2, 4, 6, -3, 0, Navy, Mode.Add, 0, PartFlags.Trim);
+            Cells(b, -2, 2, 5, 5, -3, 0, PoliceWhite, Mode.Paint, 0, PartFlags.Accent);
+            Cells(b, -1, 1, 7, 7, -2, -1, GovDark, Mode.Add, 0, PartFlags.Trim);
+            Cells(b, 0, 0, 7, 7, 0, 0, Lamp, Mode.Add, 120);
+            Cells(b, -4, 4, 1, 7, 2, 2, GovDark, Mode.Add, 0, PartFlags.Trim);    // the riot slab
+            Cells(b, -3, 3, 2, 6, 2, 2, PoliceWhite, Mode.Paint);                  // police white, not the crew's sage
+            Cells(b, -1, 1, 4, 6, -4, -4, GovDark, Mode.Add, 0, PartFlags.Trim);      // open back: the exposed core
+            Cells(b, 0, 0, 5, 5, -4, -4, Lamp, Mode.Add, 110);
+            Cells(b, -3, 3, 5, 5, 2, 2, Navy, Mode.Paint);                         // band where POLICE goes at finer sizes
+            Cells(b, -3, 3, 2, 2, 2, 2, Lamp, Mode.Paint, 60);
+        }
+
+        // Writes text centred on c, on a face looking +Z, in Add mode so it stands proud of the face.
+        static void Text(Parts b, string text, Vector3 c, float px, uint rgb, PartFlags f, byte glow = 0, Vector3? normal = null)
+        {
+            var n = normal ?? Vector3.forward;
+            var right = Vector3.Cross(n, Vector3.up).normalized;   // the viewer's right, facing the text: -X on a +Z face
+            float w = VoxelFont.Width(text, px);
+            var origin = c - right * (w * .5f) + Vector3.up * (2.5f * px);
+            var tmp = new List<Part>();
+            VoxelFont.Write(tmp, text, origin, right, Vector3.down, n, px, px, rgb, glow, Mode.Add, f);
+            b.List.AddRange(tmp);
+        }
+
+        // ---- buildings ----
+
+        public static Subject[] Buildings() => new[] { Tenement(), GlassTower(), TransitDeck(), Substation(), ContainerYard(), Billboard() };
+
+        public static Subject Tenement()
+        {
+            var s = new Subject { Id = "tenement", Name = "Tenement block", Kind = SubjectKind.Building, Faction = Faction.Crew };
+            var b = new Parts(s.Parts);
+            b.Box(new Vector3(0, 6.25f, 0), new Vector3(6, 12.5f, 5), Brick, default, 0, PartFlags.Trim);
+            b.Box(new Vector3(0, 12.6f, 0), new Vector3(6.3f, .25f, 5.3f), Concrete, default, 0, PartFlags.Trim);
+            b.PaintBox(new Vector3(0, 1.5f, 2.45f), new Vector3(5.6f, 2.6f, .2f), 0x1A1E24, default, 0, PartFlags.Glass);
+            b.Box(new Vector3(0, 3.2f, 2.55f), new Vector3(6.2f, .2f, .5f), Concrete);
+            b.Box(new Vector3(1.4f, 2.6f, 2.56f), new Vector3(1.8f, .45f, .12f), StyleFx.Pink, default, 110, PartFlags.Holo);
+            for (int floor = 0; floor < 3; floor++)
+            {
+                float y = 5.1f + floor * 3.0f;
+                for (int i = 0; i < 4; i++)
+                {
+                    float x = -2.1f + i * 1.4f;
+                    bool on = (StyleFx.Hash(i, floor, 7) & 3) == 0 || (floor == 1 && i == 2);
+                    b.PaintBox(new Vector3(x, y, 2.45f), new Vector3(.9f, 1.5f, .2f), on ? Warm : 0x161A22u, default, (byte)(on ? 70 : 0), PartFlags.Glass);
+                    b.Box(new Vector3(x, y - .82f, 2.53f), new Vector3(1.05f, .1f, .14f), Concrete);
+                    if ((i + floor) % 2 == 0) b.Box(new Vector3(x + .3f, y - .55f, 2.66f), new Vector3(.42f, .3f, .3f), 0xA8A9A6, default, 0, PartFlags.Trim);
+                }
+                for (int i = 0; i < 3; i++)
+                {
+                    float z = -1.6f + i * 1.6f;
+                    bool on = (StyleFx.Hash(i, floor, 11) & 3) == 0;
+                    b.PaintBox(new Vector3(3, y, z), new Vector3(.2f, 1.5f, .9f), on ? Warm : 0x161A22u, default, (byte)(on ? 70 : 0), PartFlags.Glass);
+                }
+                // fire escape on the right
+                b.Box(new Vector3(3.35f, y - 1.0f, 0), new Vector3(.7f, .08f, 3.2f), GunDark);
+                b.Rod(new Vector3(3.68f, y - 1.0f, -1.6f), new Vector3(3.68f, y - .05f, -1.6f), .05f, GunDark);
+                b.Rod(new Vector3(3.68f, y - 1.0f, 1.6f), new Vector3(3.68f, y - .05f, 1.6f), .05f, GunDark);
+                b.Rod(new Vector3(3.68f, y - .05f, -1.6f), new Vector3(3.68f, y - .05f, 1.6f), .05f, GunDark);
+            }
+            b.PaintBox(new Vector3(3, 1.2f, .8f), new Vector3(.2f, 2.3f, 1.0f), 0x2A2F38);   // side door
+            // water tank on legs
+            for (int i = 0; i < 4; i++) b.Rod(new Vector3(1.2f + (i & 1) * .9f, 12.7f, -1.5f + (i >> 1) * .9f), new Vector3(1.2f + (i & 1) * .9f, 13.4f, -1.5f + (i >> 1) * .9f), .08f, GunDark);
+            b.Cyl(new Vector3(1.65f, 14.1f, -1.05f), new Vector3(1.4f, 1.4f, 1.4f), 0x5A4636, default, 0, PartFlags.Trim);
+            b.Cone(new Vector3(1.65f, 14.95f, -1.05f), new Vector3(1.5f, .4f, 1.5f), .1f, 0x3E3128);
+            // tags at street level
+            b.PaintBox(new Vector3(-2.2f, 1.0f, 2.56f), new Vector3(1.2f, .5f, .2f), StyleFx.Pink, new Vector3(0, 0, 8), 0, PartFlags.Tag);
+            b.PaintBox(new Vector3(3.05f, 1.2f, -1.4f), new Vector3(.2f, .6f, 1.3f), StyleFx.Cyan, new Vector3(10, 0, 0), 0, PartFlags.Tag);
+            return s;
+        }
+
+        public static Subject GlassTower()
+        {
+            var s = new Subject { Id = "glass-tower", Name = "Government glass tower", Kind = SubjectKind.Building, Faction = Faction.Government };
+            var b = new Parts(s.Parts);
+            b.Box(new Vector3(0, 1.75f, 0), new Vector3(5.6f, 3.5f, 5.6f), 0x2C313A, default, 0, PartFlags.Trim);       // lobby
+            b.PaintBox(new Vector3(0, 1.4f, 2.8f), new Vector3(3.2f, 2.6f, .2f), 0x8FB4D6, default, 30, PartFlags.Glass);
+            b.Box(new Vector3(0, 9.5f, 0), new Vector3(5, 12, 5), Glass, default, 0, PartFlags.Glass | PartFlags.Trim);  // four 3 m floors
+            for (int f = 0; f <= 4; f++)
+                b.PaintBox(new Vector3(0, 3.5f + f * 3.0f, 0), new Vector3(5.04f, .2f, 5.04f), 0x58606E, default, 0, PartFlags.Accent);
+            for (int i = -2; i <= 2; i++)
+            {
+                b.PaintBox(new Vector3(i * 1.0f, 9.5f, 0), new Vector3(.1f, 12, 5.04f), 0x58606E);
+                b.PaintBox(new Vector3(0, 9.5f, i * 1.0f), new Vector3(5.04f, 12, .1f), 0x58606E);
+            }
+            for (int k = 0; k < 10; k++)
+            {
+                uint h = StyleFx.Hash(k, 3, 9);
+                float y = 5.0f + (h % 4) * 3.0f; float x = -2f + ((h >> 4) % 4) * 1.0f + .5f;
+                bool side = ((h >> 8) & 1) == 0;
+                if (side) b.PaintBox(new Vector3(x, y, 2.5f), new Vector3(.86f, 2.4f, .2f), 0xB9D7FF, default, 45);
+                else b.PaintBox(new Vector3(2.5f, y, x), new Vector3(.2f, 2.4f, .86f), 0xB9D7FF, default, 45);
+            }
+            b.Box(new Vector3(0, 15.8f, 0), new Vector3(4.2f, .6f, 4.2f), 0x2C313A, default, 0, PartFlags.Trim);
+            b.Rod(new Vector3(1.2f, 16.1f, .8f), new Vector3(1.2f, 17.2f, .8f), .1f, Steel);
+            b.Ball(new Vector3(1.2f, 17.3f, .8f), new Vector3(.25f, .25f, .25f), Lamp, default, 127);
+            // the ministry sign over the lobby
+            b.Box(new Vector3(0, 3.1f, 2.95f), new Vector3(3.0f, .45f, .1f), Lamp, default, 90, PartFlags.Holo);
+            return s;
+        }
+
+        public static Subject TransitDeck()
+        {
+            var s = new Subject { Id = "transit-deck", Name = "Transit deck", Kind = SubjectKind.Building, Faction = Faction.Government };
+            var b = new Parts(s.Parts);
+            for (int i = -1; i <= 1; i++)
+            {
+                b.Box(new Vector3(i * 3.2f, 2.5f, 0), new Vector3(.6f, 5.0f, .6f), Concrete, default, 0, PartFlags.Trim);
+                b.Box(new Vector3(i * 3.2f, 5.1f, 0), new Vector3(1.4f, .3f, 1.6f), Concrete, default, 0, PartFlags.Trim);
+            }
+            b.Box(new Vector3(0, 5.5f, 0), new Vector3(8.4f, .5f, 3.0f), 0x77746E, default, 0, PartFlags.Trim);
+            b.PaintBox(new Vector3(0, 5.5f, 1.5f), new Vector3(8.44f, .12f, .1f), Lamp, default, 0, PartFlags.Accent);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                b.Rod(new Vector3(-4.1f, 6.8f, 1.42f * side), new Vector3(4.1f, 6.8f, 1.42f * side), .06f, Steel);
+                for (int i = 0; i <= 8; i++) b.Rod(new Vector3(-4.1f + i * 1.025f, 5.75f, 1.42f * side), new Vector3(-4.1f + i * 1.025f, 6.8f, 1.42f * side), .05f, Steel);
+                b.Box(new Vector3(0, 5.8f, .5f * side), new Vector3(8.4f, .08f, .12f), 0x3A3F48);
+            }
+            // a tram car, 2.6 m tall
+            b.Box(new Vector3(.6f, 7.15f, 0), new Vector3(4.4f, 2.6f, 2.0f), PoliceWhite, default, 0, PartFlags.Trim);
+            b.PaintBox(new Vector3(.6f, 7.55f, 0), new Vector3(4.44f, .9f, 2.04f), 0x1C2A3A, default, 0, PartFlags.Glass);
+            b.PaintBox(new Vector3(.6f, 6.3f, 0), new Vector3(4.44f, .16f, 2.04f), Lamp, default, 0, PartFlags.Accent);
+            b.Rod(new Vector3(.6f, 8.45f, 0), new Vector3(1.2f, 9.1f, 0), .06f, GunDark);
+            b.Box(new Vector3(-1.6f, 5.15f, 1.2f), new Vector3(.3f, .1f, .2f), Lamp, default, 127);
+            b.Box(new Vector3(1.6f, 5.15f, 1.2f), new Vector3(.3f, .1f, .2f), Lamp, default, 127);
+            b.PaintBox(new Vector3(-3.2f, 1.5f, .31f), new Vector3(.5f, .7f, .1f), StyleFx.Pink, new Vector3(0, 0, -10), 0, PartFlags.Tag);
+            return s;
+        }
+
+        public static Subject Substation()
+        {
+            var s = new Subject { Id = "substation", Name = "Substation", Kind = SubjectKind.Building, Faction = Faction.Government };
+            var b = new Parts(s.Parts);
+            b.Box(new Vector3(0, .1f, 0), new Vector3(6.4f, .2f, 5.2f), Concrete, default, 0, PartFlags.Trim);
+            for (int i = 0; i < 2; i++)
+            {
+                float x = -1.6f + i * 1.9f;
+                b.Box(new Vector3(x, 1.0f, -.6f), new Vector3(1.4f, 1.6f, 1.2f), 0x4F5D55, default, 0, PartFlags.Trim);
+                for (int f = -2; f <= 2; f++) b.Box(new Vector3(x + f * .26f, .95f, .05f), new Vector3(.08f, 1.3f, .14f), 0x3E4A43);
+                for (int k = -1; k <= 1; k++)
+                {
+                    b.Cyl(new Vector3(x + k * .4f, 2.05f, -.6f), new Vector3(.14f, .5f, .14f), 0xC9C3B4);
+                    b.Ball(new Vector3(x + k * .4f, 2.32f, -.6f), new Vector3(.12f, .08f, .12f), 0x8A6A3A);
+                }
+                b.PaintBox(new Vector3(x, 1.3f, 0), new Vector3(.4f, .3f, .1f), Hazard);
+            }
+            // lattice tower
+            var tb = new Vector3(2.0f, 0, -1.2f);
+            for (int i = 0; i < 4; i++)
+            {
+                float sx = (i & 1) == 0 ? -1 : 1, sz = (i & 2) == 0 ? -1 : 1;
+                b.Rod(tb + new Vector3(.6f * sx, .2f, .6f * sz), tb + new Vector3(.2f * sx, 5.2f, .2f * sz), .08f, Steel);
+            }
+            for (int k = 0; k < 4; k++)
+            {
+                float y = 1.2f + k * 1.2f, w = .6f - (y - .2f) / 5 * .4f;
+                b.Box(tb + new Vector3(0, y, w), new Vector3(2 * w, .06f, .06f), Steel);
+                b.Box(tb + new Vector3(0, y, -w), new Vector3(2 * w, .06f, .06f), Steel);
+                b.Box(tb + new Vector3(w, y, 0), new Vector3(.06f, .06f, 2 * w), Steel);
+                b.Box(tb + new Vector3(-w, y, 0), new Vector3(.06f, .06f, 2 * w), Steel);
+            }
+            b.Box(tb + new Vector3(0, 4.6f, 0), new Vector3(2.4f, .1f, .1f), Steel);
+            b.Ball(tb + new Vector3(0, 5.35f, 0), new Vector3(.22f, .22f, .22f), Lamp, default, 127);
+            // control hut
+            b.Box(new Vector3(-2.1f, 1.1f, 1.5f), new Vector3(1.6f, 2.0f, 1.4f), Concrete, default, 0, PartFlags.Trim);
+            b.PaintBox(new Vector3(-2.1f, .9f, 2.2f), new Vector3(.6f, 1.4f, .1f), 0x2A2F38);
+            b.Box(new Vector3(-2.1f, 1.95f, 2.25f), new Vector3(.3f, .12f, .1f), Lamp, default, 110);
+            // fence
+            for (int i = 0; i <= 6; i++)
+            {
+                float x = -3.1f + i * 1.033f;
+                b.Rod(new Vector3(x, .2f, 2.5f), new Vector3(x, 1.8f, 2.5f), .05f, Steel);
+            }
+            b.Rod(new Vector3(-3.1f, 1.75f, 2.5f), new Vector3(3.1f, 1.75f, 2.5f), .05f, Steel);
+            b.Rod(new Vector3(-3.1f, .55f, 2.5f), new Vector3(3.1f, .55f, 2.5f), .05f, Steel);
+            for (int i = 0; i < 12; i++) b.Rod(new Vector3(-3.1f + i * .52f, .55f, 2.5f), new Vector3(-3.1f + i * .52f + .52f, 1.75f, 2.5f), .03f, 0x707680);
+            b.PaintBox(new Vector3(1.5f, 1.1f, 2.5f), new Vector3(.9f, .4f, .2f), StyleFx.Cyan, default, 0, PartFlags.Tag);
+            return s;
+        }
+
+        static void Container(Parts b, Vector3 c, float yaw, uint rgb)
+        {
+            var rot = new Vector3(0, yaw, 0);
+            var q = Quaternion.Euler(rot);
+            b.Box(c, new Vector3(2.44f, 2.6f, 6.0f), rgb, rot, 0, PartFlags.Trim);
+            uint rib = StyleFx.Scale(rgb, .72f);
+            for (int i = 0; i < 18; i++)
+            {
+                float z = -2.7f + i * .32f;
+                b.PaintBox(c + q * new Vector3(0, 0, z), new Vector3(2.48f, 2.3f, .1f), rib, rot);
+            }
+            b.PaintBox(c + q * new Vector3(0, 0, 3.0f), new Vector3(2.2f, 2.4f, .1f), rib, rot);
+        }
+
+        public static Subject ContainerYard()
+        {
+            var s = new Subject { Id = "container-yard", Name = "Container yard", Kind = SubjectKind.Building, Faction = Faction.Neutral };
+            var b = new Parts(s.Parts);
+            Container(b, new Vector3(-1.4f, 1.3f, 0), 0, 0x8A3F2C);
+            Container(b, new Vector3(1.25f, 1.3f, .3f), 0, 0x2F6B6B);
+            Container(b, new Vector3(-.1f, 3.9f, -.2f), 0, 0xB8932D);
+            Container(b, new Vector3(4.2f, 1.3f, .6f), 90, 0x3A4A6A);
+            // gantry crane
+            for (int i = 0; i < 4; i++)
+            {
+                float sx = (i & 1) == 0 ? -3.0f : 2.8f, sz = (i & 2) == 0 ? -3.4f : 3.4f;
+                b.Box(new Vector3(sx, 3.6f, sz), new Vector3(.3f, 7.2f, .3f), Hazard, default, 0, PartFlags.Trim);
+            }
+            b.Box(new Vector3(-.1f, 7.3f, -3.4f), new Vector3(6.2f, .4f, .4f), Hazard, default, 0, PartFlags.Trim);
+            b.Box(new Vector3(-.1f, 7.3f, 3.4f), new Vector3(6.2f, .4f, .4f), Hazard, default, 0, PartFlags.Trim);
+            b.Box(new Vector3(.4f, 7.3f, 0), new Vector3(.5f, .4f, 7.2f), Hazard, default, 0, PartFlags.Trim);
+            b.Box(new Vector3(.4f, 6.8f, .2f), new Vector3(.9f, .6f, .9f), GunDark);
+            b.Rod(new Vector3(.4f, 6.5f, .2f), new Vector3(.4f, 5.4f, .2f), .05f, GunDark);
+            b.Box(new Vector3(-3.0f, 6.9f, -3.4f), new Vector3(.3f, .14f, .2f), Lamp, default, 127);
+            b.PaintBox(new Vector3(-1.4f, 1.0f, 3.0f), new Vector3(1.4f, .7f, .2f), StyleFx.Pink, new Vector3(0, 0, 6), 0, PartFlags.Tag);
+            return s;
+        }
+
+        public static Subject Billboard()
+        {
+            var s = new Subject { Id = "billboard", Name = "Billboard frame", Kind = SubjectKind.Building, Faction = Faction.Government };
+            var b = new Parts(s.Parts);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                b.Box(new Vector3(2.0f * side, 3.0f, -.2f), new Vector3(.36f, 6.0f, .36f), Steel, default, 0, PartFlags.Trim);
+                b.Box(new Vector3(2.0f * side, .2f, -.2f), new Vector3(.9f, .4f, .9f), Concrete);
+                b.Rod(new Vector3(2.0f * side, 1.5f, -.2f), new Vector3(.6f * side, 5.9f, -.2f), .1f, Steel);
+            }
+            b.Box(new Vector3(0, 6.05f, .3f), new Vector3(6.6f, .08f, .7f), GunDark);
+            b.Rod(new Vector3(-3.3f, 6.5f, .62f), new Vector3(3.3f, 6.5f, .62f), .04f, Steel);
+            b.Box(new Vector3(0, 7.7f, -.2f), new Vector3(6.6f, 3.2f, .3f), GunDark, default, 0, PartFlags.Trim);
+            b.Box(new Vector3(0, 7.7f, -.02f), new Vector3(6.2f, 2.8f, .08f), Navy, default, 0, PartFlags.Holo);
+            b.Box(new Vector3(0, 6.6f, .04f), new Vector3(6.2f, .2f, .06f), Lamp, default, 90, PartFlags.Holo);
+            Text(b, "ORDER", new Vector3(.8f, 8.5f, .06f), .2f, Lamp, PartFlags.Holo, 110);
+            // the crew's tag under the ad, always on: kr0 with the pink 0 (0.2 m font pixels, so it holds at every style)
+            Text(b, "kr", new Vector3(-.95f, 7.1f, .14f), .2f, 0xE9E4DA, PartFlags.None, 50);
+            Text(b, "0", new Vector3(-2.15f, 7.1f, .14f), .2f, StyleFx.Pink, PartFlags.None, 110);
+            for (int i = -2; i <= 2; i++) b.Box(new Vector3(i * 1.3f, 6.15f, .55f), new Vector3(.22f, .12f, .16f), Lamp, default, 127);
+            return s;
+        }
+
+        // A diorama street tile: asphalt, a kerb strip at the back, a lane line, and puddles.
+        public static Subject Ground(float w, float d, int seed)
+        {
+            var s = new Subject { Id = "ground", Name = "Street", Kind = SubjectKind.Ground, Faction = Faction.Neutral };
+            var b = new Parts(s.Parts);
+            b.Box(new Vector3(0, -.2f, 0), new Vector3(w, .4f, d), Asphalt);
+            b.Box(new Vector3(0, .05f, -d * .5f + .5f), new Vector3(w, .1f, 1.0f), Kerb);
+            b.PaintBox(new Vector3(0, .1f, -d * .5f + 1.0f), new Vector3(w, .02f, .1f), 0x77746E);
+            for (float x = -w * .5f + .3f; x < w * .5f - .6f; x += 1.2f)
+                b.PaintBox(new Vector3(x + .3f, 0, d * .5f - .55f), new Vector3(.6f, .1f, .12f), 0xC9A23A);
+            for (int i = 0; i < 3; i++)
+            {
+                uint h = StyleFx.Hash(seed, i, 5);
+                float px = ((h & 255) / 255f - .5f) * w * .7f, pz = (((h >> 8) & 255) / 255f - .2f) * d * .5f;
+                float r = .5f + ((h >> 16) & 255) / 255f * .7f;
+                b.Add(Shape.Sphere, Mode.Paint, new Vector3(px, -.02f, pz), new Vector3(r * 1.6f, .1f, r), 0x15181D, default, 0, PartFlags.Wet);
+            }
+            return s;
+        }
+    }
+}
