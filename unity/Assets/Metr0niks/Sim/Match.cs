@@ -159,13 +159,15 @@ namespace Metr0niks.Sim
         float HitEnemy(Enemy e, float b, Src src, float x, float y, float z)
         {
             if (e.Hp <= 0) return 0;
+            if (e.Kind == EnemyKind.Bulwark && BulwarkBlocks(e, src, x, y)) return 0;
             var pl = src.By >= 0 && src.By < Players.Count ? Players[src.By] : null;
             float d = b;
             if (src.Kind == HitKind.Light || src.Kind == HitKind.Heavy || src.Kind == HitKind.Shoulder) d *= src.Pow > 0 ? src.Pow : (pl?.DmgMul ?? 1);
             if (src.Kind == HitKind.Heavy && src.Grade != Grade.None) d *= GradeMult(src.Grade);
             if (e.Stag > 0) d *= 1 + T.StaggerTaken;
             if (e.Armored && src.Resist > 0) d *= src.Resist;
-            d = MathF.Round(d);
+            d = MathF.Floor(d + .5f);   // half up like JS Math.round
+            if (src.Grade == Grade.Perfect && e.Frail) d = MathF.Max(d, MathF.Ceiling(e.Hp));   // a Scuttler dies to any Perfect
             if (src.By >= 0) { e.Cr = src.By; e.CrT = Tick; }
             e.LastSrc = src; e.HasSrc = true;
             Damage(e, d, x, y, z);
@@ -176,7 +178,7 @@ namespace Metr0niks.Sim
         float HitMech(Mech q, float b, float x, float y, float z)
         {
             if (q.Hp <= 0) return 0;
-            float d = MathF.Round(b);
+            float d = MathF.Floor(b + .5f);
             q.Taken += MathF.Max(0, MathF.Min(d, q.Hp));
             q.Hp -= d; q.Flash = .08f; q.Calm = 0;
             FloatText(x, y, z + .3f, ((int)d).ToString(), Red);
@@ -198,6 +200,7 @@ namespace Metr0niks.Sim
 
         int CreditOf(Enemy b)
         {
+            if (b.HasSrc && b.LastSrc.Blast) return -1;   // blasts credit nobody (GDD-D48)
             if (b.HasSrc && b.LastSrc.By >= 0) return b.LastSrc.By;
             return b.Cr >= 0 && Tick - b.CrT <= T.CreditWindow * 60 ? b.Cr : -1;
         }
@@ -212,12 +215,14 @@ namespace Metr0niks.Sim
         {
             Run.Kills++;
             var src = b.LastSrc; int by = CreditOf(b); var pl = by >= 0 ? Players[by] : null;
-            uint c = b.Kind == EnemyKind.Sniper ? 0x3FD6E8u : b.Kind == EnemyKind.Loader ? 0xB09634u : 0x8C4638u;
+            uint c = b.Kind == EnemyKind.Sniper ? 0x3FD6E8u : b.Kind == EnemyKind.Loader ? 0xB09634u : b.Kind == EnemyKind.Scuttler ? 0xD6A028u : b.Kind == EnemyKind.Bulwark ? 0x6E7886u : 0x8C4638u;
             float z0 = b.Kind == EnemyKind.Sniper ? b.Z : 0;
             Debris(b.X, b.Y, z0 + .5f, 7, c); Debris(b.X, b.Y, z0 + .5f, 7, 0x3C3E42);
             Sparks(b.X, b.Y, z0 + .6f, 18, 0xFFAA3C); Smoke(b.X, b.Y, z0 + .5f, 8, 0x5A5A5A);
-            AddShake(b.Kind == EnemyKind.Bot ? .1f : .25f);
+            AddShake(b.Kind == EnemyKind.Bot || b.Kind == EnemyKind.Scuttler ? .1f : .25f);
             int n = b.Kind == EnemyKind.Sniper ? T.SniperScrap
+                : b.Kind == EnemyKind.Scuttler ? T.ScuttlerScrapMin + (int)(Rnd() * (T.ScuttlerScrapMax - T.ScuttlerScrapMin + 1))   // draws like sim.js, so the seeded stream matches
+                : b.Kind == EnemyKind.Bulwark ? T.BulwarkScrapMin + (int)(Rnd() * (T.BulwarkScrapMax - T.BulwarkScrapMin + 1))
                 : b.Kind == EnemyKind.Loader ? T.LoaderScrapMin + (int)(Rnd() * (T.LoaderScrapMax - T.LoaderScrapMin + 1))
                 : T.BotScrapMin + (int)(Rnd() * (T.BotScrapMax - T.BotScrapMin + 1));
             float mul = 1, pct = 0;
@@ -236,6 +241,7 @@ namespace Metr0niks.Sim
             if (b.Kind == EnemyKind.Sniper && b.Z > .05f) { var g = GroundNear(b.X, b.Y); sx = g[0]; sy = g[1]; sz = 1.5f; }
             if (b.Kind == EnemyKind.Sniper) Toast("Bounty sniper down", Hazard);
             for (int k = 0; k < n; k++) Scraps.Add(new Scrap { X = sx, Y = sy, Z = sz, Vx = (Rnd() - .5f) * 4, Vy = (Rnd() - .5f) * 4, Vz = 3 + Rnd() * 2, Spin = Rnd() * 6 });
+            ZoneDeath(b);   // a Scuttler shot down blows up where it is
         }
 
         void KillPlayer(Mech p)
@@ -278,6 +284,7 @@ namespace Metr0niks.Sim
                     }
                 if (stop) break;
                 b.X = nx; b.Y = ny;
+                if (b.Kind == EnemyKind.Scuttler && b.Hp > 0 && ScuttlerBump(b)) return;
             }
             Smoke(b.X, b.Y, .5f, 3, 0xC8C8C8);
         }
@@ -629,6 +636,210 @@ namespace Metr0niks.Sim
             };
         }
 
+        // ----- phase 4 zone enemies (GDD-D40): Scuttler packs and the Bulwark. Blasts credit nobody (GDD-D48). -----
+        Enemy NewUnit(EnemyKind kind, float x, float y, bool drop)
+        {
+            bool scut = kind == EnemyKind.Scuttler;
+            float hp = scut ? T.ScuttlerHp : T.BulwarkHp, a = Rnd() * 6.283f;
+            var b = new Enemy
+            {
+                Id = ++nextId, Kind = kind, X = x, Y = y, Z = drop ? T.DropHeight : 0, Dropping = drop,
+                R = scut ? T.ScuttlerRadius : T.BulwarkRadius, H = scut ? T.ScuttlerHeight : T.BulwarkHeight,
+                Hp = hp, MaxHp = hp, Head = a, Aim = a, State = EState.Patrol
+            };
+            if (scut) { b.Frail = true; b.NoPods = true; }
+            else
+            {
+                b.Armored = true; b.ShieldEnd = 0; b.BashT = 0;
+                b.Route = new[] { spawnCells[(int)(Rnd() * spawnCells.Count) % spawnCells.Count], spawnCells[(int)(Rnd() * spawnCells.Count) % spawnCells.Count] }; b.Ri = 0;
+            }
+            return b;
+        }
+
+        // Queue entries this phase adds: a pack lands together, a Bulwark drops alone. Unity has no zones, so PickSpawn.
+        void SpawnZone(EnemyKind kind)
+        {
+            var c = PickSpawn();
+            if (kind == EnemyKind.Pack)
+            {
+                for (int k = 0; k < T.ScuttlerPack; k++)
+                {
+                    float a = (float)k / T.ScuttlerPack * 6.283f + Rnd() * .5f;
+                    var g = GroundNear(c[0] + MathF.Cos(a) * T.ScuttlerSpread, c[1] + MathF.Sin(a) * T.ScuttlerSpread);
+                    Bots.Add(NewUnit(EnemyKind.Scuttler, g[0], g[1], true));
+                }
+            }
+            else Bots.Add(NewUnit(EnemyKind.Bulwark, c[0], c[1], true));
+        }
+
+        // Zone threats swap wave n's slots, then the queue is sorted into the GDD's drop order (stable).
+        void ZoneSlots(List<EnemyKind> q, int n)
+        {
+            foreach (var Z in T.ZoneThreats)
+            {
+                if (Array.IndexOf(Z.Waves, n) < 0) continue;
+                int took = 0;
+                for (int i = q.Count - 1; i >= 0 && took < Z.N; i--) if (q[i] == Z.Take) { q.RemoveAt(i); took++; }
+                if (took == 0) continue;
+                for (int k = 0; k < Math.Max(1, Z.Give); k++) q.Add(Z.Enemy);
+            }
+            var tagged = new List<(EnemyKind k, int j)>();
+            for (int j = 0; j < q.Count; j++) tagged.Add((q[j], j));
+            tagged.Sort((a, b) => { int r = Tune.DropRank(a.k).CompareTo(Tune.DropRank(b.k)); return r != 0 ? r : a.j.CompareTo(b.j); });
+            for (int j = 0; j < q.Count; j++) q[j] = tagged[j].k;
+        }
+
+        // Shared movement: turn toward the goal at `turn` rad/s, drive forward as far as the heading allows.
+        void ZoneMove(Enemy b, float[] goal, float want, float turn, float dt)
+        {
+            float gl = goal != null ? Hyp(goal[0] - b.X, goal[1] - b.Y) : 0;
+            if (gl > .05f)
+            {
+                float th = MathF.Atan2(goal[1] - b.Y, goal[0] - b.X); b.Head = AngTo(b.Head, th, turn, dt);
+                float fw = MathF.Max(0, MathF.Cos(MathF.Atan2(MathF.Sin(th - b.Head), MathF.Cos(th - b.Head))));
+                b.Vx = MathF.Cos(b.Head) * want * fw; b.Vy = MathF.Sin(b.Head) * want * fw;
+            }
+            else { b.Vx *= .8f; b.Vy *= .8f; }
+            b.X += b.Vx * dt; b.Y += b.Vy * dt; b.Step += Hyp(b.Vx, b.Vy) * dt * 3;
+        }
+
+        float[] Wander(Enemy b)
+        {
+            if (b.Wp == null || Hyp(b.Wp[0] - b.X, b.Wp[1] - b.Y) < .6f) { b.Wp = spawnCells[(int)(Rnd() * spawnCells.Count) % spawnCells.Count]; b.WpField = FlowField(b.Wp[0], b.Wp[1], b.WpField); }
+            return StepToward(b.WpField, b.X, b.Y);
+        }
+
+        // Scuttler: runs straight at the nearest mech, flashes 0.4 s within 1.2 m, then blows up. Shot down, it blows up where it
+        // is; knocked into another enemy, it blows up on contact. The blast (10 within 1.5 m to mechs and enemies alike, a
+        // one-voxel chip) credits nobody.
+        void ScuttlerAI(Enemy b, float dt)
+        {
+            var p = NearestPlayer(b.X, b.Y); bool alive = p.Hp > 0; float dist = alive ? Hyp(p.X - b.X, p.Y - b.Y) : 99; float[] goal = null; float want = 0;
+            if (b.State == EState.Flash)
+            {
+                if ((b.T -= dt) <= 0) { ScuttlerBlast(b); return; }
+                ZoneMove(b, null, 0, T.ScuttlerTurn, dt); return;
+            }
+            if (b.State == EState.Patrol)
+            {
+                if (alive && dist < T.ScuttlerSight && Los(b.X, b.Y, p.X, p.Y, T.ScuttlerLos)) b.State = EState.Engage;
+                else { goal = Wander(b); want = T.ScuttlerSpeed * .5f; }
+            }
+            if (b.State == EState.Engage)
+            {
+                if (!alive) { b.State = EState.Patrol; b.Wp = null; }
+                else if (dist < T.ScuttlerTrigger) { b.State = EState.Flash; b.T = T.ScuttlerFlash; Sparks(b.X, b.Y, .5f, 6, 0xFFE678); FloatText(b.X, b.Y, 1.1f, "!", 0xFFB84A); }
+                else { goal = dist < 3 && Los(b.X, b.Y, p.X, p.Y, T.ScuttlerLos) ? new[] { p.X, p.Y } : StepToward(p.Field, b.X, b.Y); want = T.ScuttlerSpeed; }
+            }
+            ZoneMove(b, goal, want, T.ScuttlerTurn, dt); b.Aim = b.Head;
+        }
+
+        void ScuttlerBlast(Enemy b)   // self-destruct: no kill, no scrap
+        {
+            if (b.Blown) return;
+            b.Blown = true; b.Hp = 0; EnemyBlast(b.X, b.Y, b);
+        }
+
+        bool ScuttlerBump(Enemy b)
+        {
+            foreach (var e in Bots)
+            {
+                if (e == b || e.Hp <= 0 || e.Dropping || (e.Kind == EnemyKind.Sniper && e.Z > .05f)) continue;
+                if (Hyp(e.X - b.X, e.Y - b.Y) < b.R + e.R + .05f) { ScuttlerBlast(b); return true; }
+            }
+            return false;
+        }
+
+        void EnemyBlast(float x, float y, Enemy from)
+        {
+            var src = new Src { By = -1, Kind = HitKind.Hazard, Blast = true };
+            Sparks(x, y, .4f, 22, 0xFFBE3C); Smoke(x, y, .4f, 6, 0x968C78); AddShake(.12f);
+            foreach (var q in Players) if (q.Hp > 0 && Hyp(q.X - x, q.Y - y) <= T.ScuttlerBlast) HitMech(q, T.ScuttlerDmg, q.X, q.Y, 1);
+            foreach (var e in Bots.ToArray())
+                if (e != from && e.Hp > 0 && !e.Dropping && !(e.Kind == EnemyKind.Sniper && e.Z > .05f) && Hyp(e.X - x, e.Y - y) <= T.ScuttlerBlast) HitEnemy(e, T.ScuttlerDmg, src, x, y, .5f);
+            // the one-voxel chip: the nearest voxel the blast reaches
+            int bx = 0, by = 0, bz = 0; float bd = 1e9f; bool found = false; int cx = (int)MathF.Floor(x), cy = (int)MathF.Floor(y);
+            for (int z = 0; z < 2; z++)
+                for (int dy = -2; dy <= 2; dy++)
+                    for (int dx = -2; dx <= 2; dx++)
+                    {
+                        int vx = cx + dx, vy = cy + dy; if (World.Get(vx, vy, z) == 0) continue;
+                        float d = Hyp(vx + .5f - x, vy + .5f - y, z + .5f - .3f);
+                        if (d <= T.ScuttlerBlast && d < bd) { bd = d; bx = vx; by = vy; bz = z; found = true; }
+                    }
+            if (found) { int sv = curBy; curBy = -1; HitVoxel(bx + .5f, by + .5f, bz + .5f, T.ScuttlerHole); curBy = sv; }
+        }
+
+        // After KillBot's kill: a Scuttler blows up.
+        void ZoneDeath(Enemy b)
+        {
+            if (b.Kind == EnemyKind.Scuttler && !b.Blown) { b.Blown = true; EnemyBlast(b.X, b.Y, b); }
+        }
+
+        // Bulwark: a loader with a riot shield facing its walk. The shield blocks every hit within 60 degrees of its front
+        // except collapses and non-blast hazards. A Perfect into the shield breaks it for 5 s, and its damage and stagger go through.
+        bool ShieldDown(Enemy b) => b.ShieldEnd > Tick;
+
+        bool BulwarkBlocks(Enemy b, Src src, float x, float y)
+        {
+            if (ShieldDown(b) || b.Dropping) return false;
+            // TODO when the rail ports: sim.js 2099 also lets the rail slug (src.w == "rail") through the shield
+            if (src.Kind == HitKind.Collapse || (src.Kind == HitKind.Hazard && !src.Blast)) return false;
+            float dx = x - b.X, dy = y - b.Y;
+            if (Hyp(dx, dy) < .15f)   // a hit on its centre: from the attacker's side
+            {
+                if (src.By < 0 || src.By >= Players.Count) return false;
+                var q = Players[src.By]; dx = q.X - b.X; dy = q.Y - b.Y;
+            }
+            float a = MathF.Atan2(dy, dx), off = MathF.Abs(MathF.Atan2(MathF.Sin(a - b.Head), MathF.Cos(a - b.Head)));
+            if (off > T.BulwarkArc * MathF.PI / 180) return false;
+            float fx = b.X + MathF.Cos(b.Head) * .7f, fy = b.Y + MathF.Sin(b.Head) * .7f;
+            if (src.Grade == Grade.Perfect)
+            {
+                b.ShieldEnd = Tick + (int)MathF.Round(T.BulwarkBroken * 60);
+                FloatText(b.X, b.Y, 1.9f, "SHIELD BROKEN", Gold); Sparks(fx, fy, .9f, 16, 0xC8DCFF);
+                return false;
+            }
+            Sparks(fx, fy, .9f, 5, 0xC8DCFF);
+            if (Tick - b.BlockCue > 20) { b.BlockCue = Tick; FloatText(b.X, b.Y, 1.7f, "BLOCKED", Grey); }
+            return true;
+        }
+
+        void BulwarkAI(Enemy b, float dt)
+        {
+            var p = NearestPlayer(b.X, b.Y); bool alive = p.Hp > 0; float dist = alive ? Hyp(p.X - b.X, p.Y - b.Y) : 99; float[] goal = null; float want = 0;
+            if (b.BashT > 0) b.BashT -= dt;
+            b.Cd -= dt;
+            bool sees = alive && dist < T.BulwarkSight && Los(b.X, b.Y, p.X, p.Y, T.BulwarkLos);
+            if (b.State == EState.Patrol)
+            {
+                if (sees) { b.State = EState.Engage; b.Lost = 0; }
+                else
+                {
+                    if (b.Wp == null || Hyp(b.Wp[0] - b.X, b.Wp[1] - b.Y) < .8f) { b.Ri = 1 - b.Ri; b.Wp = b.Route[b.Ri]; b.WpField = FlowField(b.Wp[0], b.Wp[1], b.WpField); }
+                    goal = StepToward(b.WpField, b.X, b.Y); want = T.BulwarkSpeed * T.BulwarkPatrol;
+                }
+            }
+            if (b.State == EState.Engage)
+            {
+                b.Lost = sees ? 0 : b.Lost + dt;
+                if (!alive || b.Lost > 3) { b.State = EState.Patrol; b.Wp = null; }
+                else
+                {
+                    float ta = MathF.Atan2(p.Y - b.Y, p.X - b.X), off = MathF.Abs(MathF.Atan2(MathF.Sin(ta - b.Head), MathF.Cos(ta - b.Head)));
+                    if (sees && dist <= T.BulwarkBash && b.Cd <= 0 && off <= T.BulwarkArc * MathF.PI / 180)
+                    {
+                        float ux = (p.X - b.X) / dist, uy = (p.Y - b.Y) / dist;
+                        HitMech(p, T.BulwarkBashDmg, p.X, p.Y, 1); KnockMech(p, ux, uy, T.BulwarkShove);
+                        b.Cd = T.BulwarkBashEvery; b.BashT = .3f; Sparks(p.X, p.Y, 1, 12, 0xC8DCFF); AddShake(.3f);
+                    }
+                    if (dist > b.R + p.R + .5f) { goal = sees && dist < 3 ? new[] { p.X, p.Y } : StepToward(p.Field, b.X, b.Y); want = T.BulwarkSpeed; }
+                    else b.Head = AngTo(b.Head, ta, T.BulwarkTurn, dt);   // up close it only turns, slowly: the flanker's window
+                }
+            }
+            ZoneMove(b, goal, want, T.BulwarkTurn, dt); b.Aim = b.Head;
+        }
+
         List<float[]> Perches()
         {
             var a = new List<float[]>();
@@ -690,6 +901,8 @@ namespace Metr0niks.Sim
                 }
                 return;
             }
+            if (b.Kind == EnemyKind.Scuttler) { ScuttlerAI(b, dt); return; }
+            if (b.Kind == EnemyKind.Bulwark) { BulwarkAI(b, dt); return; }
             bool alive = p.Hp > 0; float dist = alive ? Hyp(p.X - b.X, p.Y - b.Y) : 99;
             bool sees = alive && dist < T.BotSight && Los(b.X, b.Y, p.X, p.Y, .8f);
             float[] goal = null; float want = 0;
@@ -902,7 +1115,7 @@ namespace Metr0niks.Sim
             {
                 if (b.Hp <= 0 || b.Dropping) continue;
                 float d = Hyp(b.X - s.X, b.Y - s.Y, b.Z + .5f - s.Z);
-                if (d < T.MortarRadius) HitEnemy(b, s.Base * (1 - .5f * d / T.MortarRadius), s.Src, b.X, b.Y, b.Z + .8f);
+                if (d < T.MortarRadius) HitEnemy(b, s.Base * (1 - .5f * d / T.MortarRadius), s.Src, s.X, s.Y, b.Z + .8f);   // x,y: the shell centre, so a Bulwark blocks from the front
             }
             Sparks(s.X, s.Y, s.Z + .2f, 18, 0xFFBE5A); Smoke(s.X, s.Y, s.Z + .2f, 6, 0xAAA08C); AddShake(.12f);
             Emit(Ev.Mortar, s.X, s.Y, MathF.Max(0, s.Z), -1);
@@ -973,6 +1186,7 @@ namespace Metr0niks.Sim
 
         Pod PodFor(Enemy b)
         {
+            if (b.NoPods) return null;
             Pod best = null; float bd = 1e9f; bool low = b.Hp < b.MaxHp * .5f;
             foreach (var o in Pods)
             {
@@ -988,9 +1202,12 @@ namespace Metr0niks.Sim
         {
             var w = T.Waves[n - 1]; var R = Run;
             R.Wave = n; R.Breather = 0; R.SpawnT = 0; R.Done = false; R.WaveT = 0; R.Queue.Clear(); R.PodAt.Clear();
-            for (int k = 0; k < w[2]; k++) R.Queue.Enqueue(EnemyKind.Sniper);
-            for (int k = 0; k < w[1]; k++) R.Queue.Enqueue(EnemyKind.Loader);
-            for (int k = 0; k < w[0]; k++) R.Queue.Enqueue(EnemyKind.Bot);
+            var q = new List<EnemyKind>();
+            for (int k = 0; k < w[2]; k++) q.Add(EnemyKind.Sniper);
+            for (int k = 0; k < w[1]; k++) q.Add(EnemyKind.Loader);
+            for (int k = 0; k < w[0]; k++) q.Add(EnemyKind.Bot);
+            ZoneSlots(q, n);
+            foreach (var k in q) R.Queue.Enqueue(k);
             int np = T.PodsPerWave + (Rnd() < T.PodExtra ? 1 : 0);
             for (int k = 0; k < np; k++) R.PodAt.Add(T.PodWindowMin + Rnd() * (T.PodWindowMax - T.PodWindowMin));
             R.PodAt.Sort();
@@ -1011,7 +1228,8 @@ namespace Metr0niks.Sim
                 if ((R.SpawnT -= dt) <= 0)
                 {
                     R.SpawnT = T.WaveStagger; var kind = R.Queue.Dequeue();
-                    Bots.Add(kind == EnemyKind.Sniper ? NewSniper() : kind == EnemyKind.Loader ? NewLoader() : NewBot());
+                    if (kind == EnemyKind.Pack || kind == EnemyKind.Bulwark) SpawnZone(kind);
+                    else Bots.Add(kind == EnemyKind.Sniper ? NewSniper() : kind == EnemyKind.Loader ? NewLoader() : NewBot());
                 }
             }
             else if (Bots.Count == 0)
@@ -1075,7 +1293,7 @@ namespace Metr0niks.Sim
                 void Mix(long v) { h ^= v; h *= 1099511628211; }
                 Mix(Tick); Mix(Rng.State);
                 foreach (var p in Players) { Mix((long)(p.X * 1000)); Mix((long)(p.Y * 1000)); Mix((long)p.Hp); Mix((long)(p.Heat * 100)); }
-                foreach (var b in Bots) { Mix((long)(b.X * 1000)); Mix((long)(b.Y * 1000)); Mix((long)b.Hp); }
+                foreach (var b in Bots) { Mix((long)(b.X * 1000)); Mix((long)(b.Y * 1000)); Mix((long)b.Hp); Mix((long)b.Kind); Mix((long)b.State); Mix(b.ShieldEnd); Mix(b.Blown ? 1 : 0); }
                 int solid = 0; foreach (var v in World.Vox) if (v != 0) solid++;
                 Mix(solid); Mix(Run.Scrap); Mix(Run.Kills);
                 return h;

@@ -2,6 +2,8 @@ namespace Metr0niks.Sim
 {
     // Every number the rules use, copied from tests/reference-sim/sim.js (MetroSim.T) for the slice this
     // prototype covers. One instance per match, so a test or sweep can change a copy without touching the defaults.
+    public sealed class ZoneThreat { public EnemyKind Enemy, Take; public int N, Give; public int[] Waves; }
+
     public sealed class Tune
     {
         // player
@@ -39,6 +41,25 @@ namespace Metr0niks.Sim
         public float SniperHp = 180, SniperRadius = .4f, SniperHeight = 1, SniperDmg = 18, SniperFireEvery = 2.2f, SniperTell = .6f, SniperShotSpeed = 9, SniperSight = 15;
         public float SniperJumpMin = 6, SniperJumpMax = 9, SniperJumpRange = 10, SniperJumpTime = .9f, SniperJumpArc = 2.2f, SniperFallDmg = 60, SniperFallMin = 1.5f, SniperStun = 2, PerchMin = 8;
         public int SniperScrap = 12;
+
+        // Scuttler (zone 1): a pack of four runs at a mech, flashes, blows up
+        public float ScuttlerHp = 18, ScuttlerSpeed = 5, ScuttlerRadius = .3f, ScuttlerHeight = .55f, ScuttlerSight = 12, ScuttlerSpread = 1.2f, ScuttlerTrigger = 1.2f, ScuttlerFlash = .4f;
+        public float ScuttlerBlast = 1.5f, ScuttlerDmg = 10, ScuttlerHole = 1000, ScuttlerTurn = 10, ScuttlerLos = .4f;
+        public int ScuttlerPack = 4, ScuttlerScrapMin = 1, ScuttlerScrapMax = 1;
+
+        // Bulwark (zone 2): a loader with a riot shield
+        public float BulwarkHp = 220, BulwarkSpeed = 1.6f, BulwarkRadius = .6f, BulwarkHeight = 1.4f, BulwarkSight = 10, BulwarkTurn = 1.2f, BulwarkArc = 60;
+        public float BulwarkBash = 3, BulwarkBashDmg = 15, BulwarkShove = 2, BulwarkBashEvery = 2, BulwarkBroken = 5, BulwarkPatrol = .7f, BulwarkLos = .8f;
+        public int BulwarkScrapMin = 10, BulwarkScrapMax = 12;
+
+        // Zone threats (GDD-D40): Unity has no zones, so both count as open. `N` slots of `Take` per listed wave become `Give` of `Enemy`.
+        public ZoneThreat[] ZoneThreats =
+        {
+            new ZoneThreat { Enemy = EnemyKind.Pack, Take = EnemyKind.Bot, N = 2, Give = 1, Waves = new[] { 2, 4, 5 } },
+            new ZoneThreat { Enemy = EnemyKind.Bulwark, Take = EnemyKind.Loader, N = 1, Give = 1, Waves = new[] { 4, 5 } },   // one constant: waves 4 and 5 (kr0, 2026-10-31)
+        };
+        // queue drop order, lower first (GDD Wave pacing): boss, loader and Bulwark, bot, pack
+        public static int DropRank(EnemyKind k) => k == EnemyKind.Sniper ? 0 : k == EnemyKind.Loader || k == EnemyKind.Bulwark ? 1 : k == EnemyKind.Bot ? 3 : k == EnemyKind.Pack ? 4 : 0;
 
         // waves: bots, loaders, snipers per wave
         public int[][] Waves = { new[] { 3, 0, 0 }, new[] { 4, 1, 0 }, new[] { 4, 0, 1 }, new[] { 6, 2, 0 }, new[] { 5, 1, 1 } };

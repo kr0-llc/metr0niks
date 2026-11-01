@@ -80,15 +80,16 @@ namespace Metr0niks
                 seen.Add(b);
                 if (!enemies.TryGetValue(b, out var r))
                 {
-                    r = b.Kind == EnemyKind.Loader ? Models.Loader(transform, Style) : b.Kind == EnemyKind.Sniper ? Models.Sniper(transform, Style) : Models.Bot(transform, Style);
+                    r = b.Kind == EnemyKind.Loader ? Models.Loader(transform, Style) : b.Kind == EnemyKind.Scuttler ? Models.Scuttler(transform, Style) : b.Kind == EnemyKind.Bulwark ? Models.Bulwark(transform, Style) : b.Kind == EnemyKind.Sniper ? Models.Sniper(transform, Style) : Models.Bot(transform, Style);
                     enemies[b] = r;
                 }
                 r.Root.localPosition = Coords.U(b.X, b.Y, b.Z);
                 r.Body.localRotation = Quaternion.Euler(0, Coords.Yaw(b.Kind == EnemyKind.Sniper ? b.Aim : b.Head), 0);
                 if (b.Kind == EnemyKind.Bot) r.Torso.rotation = Quaternion.Euler(0, Coords.Yaw(b.Aim), 0);
                 if (r.LegL != null) { float sw = Mathf.Sin(b.Step * 3) * 25; r.LegL.localRotation = Quaternion.Euler(sw, 0, 0); r.LegR.localRotation = Quaternion.Euler(-sw, 0, 0); }
-                bool tell = b.State == EState.Tell || b.Tell > 0;
-                Flash(r, b.Flash > 0 ? 1 : tell ? .35f + .3f * Mathf.Sin(Time.time * 30) : b.Stag > 0 ? .3f : 0);
+                if (r.Shield != null) r.Shield.gameObject.SetActive(b.ShieldEnd <= m.Tick);
+                bool tell = b.State == EState.Tell || b.Tell > 0, fuse = b.State == EState.Flash;
+                Flash(r, b.Flash > 0 ? 1 : fuse ? .5f + .5f * Mathf.Sin(Time.time * 50) : b.BashT > 0 ? .5f : tell ? .35f + .3f * Mathf.Sin(Time.time * 30) : b.Stag > 0 ? .3f : 0);
                 // telegraphs: a loader's charge lane, a sniper's laser
                 if (tell)
                 {

@@ -10,7 +10,7 @@ namespace Metr0niks
     // mesh choice, not a different rig.
     public sealed class Rig
     {
-        public Transform Root, Body, Torso, LegL, LegR, ArmR, ArmL, Spike, Mortar, Barrel;
+        public Transform Root, Body, Torso, LegL, LegR, ArmR, ArmL, Spike, Mortar, Barrel, Shield;
         public readonly List<Renderer> Renderers = new List<Renderer>();
         public Light Muzzle;
     }
@@ -198,6 +198,30 @@ namespace Metr0niks
             r.Torso = Node(r.Body, "plow", new Vector3(0, .42f, .7f));
             Part(r, r.Torso, "plow", s, Shape.Box, Vector3.zero, new Vector3(1.2f, .56f, .14f), new Color(.85f, .76f, .3f));
             r.Barrel = Part(r, r.Body, "beacon", s, Shape.Round, new Vector3(0, 1.26f, .32f), new Vector3(.14f, .14f, .14f), new Color(1, .5f, .1f), 1.5f);
+            return r;
+        }
+
+        // Scuttler: a small amber crawler; the sim's Flash state pulses it white before the blast.
+        public static Rig Scuttler(Transform parent, ModelStyle s)
+        {
+            var r = new Rig(); var c = new Color(.84f, .63f, .16f);
+            r.Root = Node(parent, "scuttler", Vector3.zero); r.Body = Node(r.Root, "body", Vector3.zero);
+            r.LegL = Node(r.Body, "leg L", new Vector3(-.16f, .2f, 0)); r.LegR = Node(r.Body, "leg R", new Vector3(.16f, .2f, 0));
+            foreach (var leg in new[] { r.LegL, r.LegR }) Part(r, leg, "leg", s, Shape.Box, new Vector3(0, -.1f, 0), new Vector3(.08f, .2f, .3f), Dark);
+            Part(r, r.Body, "shell", s, Shape.Round, new Vector3(0, .34f, 0), new Vector3(.4f, .26f, .5f), c);
+            Part(r, r.Body, "charge", s, Shape.Box, new Vector3(0, .5f, -.05f), new Vector3(.2f, .1f, .24f), new Color(1, .3f, .22f), 1.2f);
+            Part(r, r.Body, "eye", s, Shape.Box, new Vector3(0, .36f, .24f), new Vector3(.2f, .06f, .05f), new Color(1, .35f, .29f), 1.6f);
+            return r;
+        }
+
+        // Bulwark: the loader body with a riot-shield slab on the front arc. The view hides the slab while the shield is broken.
+        public static Rig Bulwark(Transform parent, ModelStyle s)
+        {
+            var r = Loader(parent, s);
+            r.Root.name = "bulwark";
+            r.Shield = Node(r.Body, "shield", new Vector3(0, .8f, 1.0f));
+            Part(r, r.Shield, "slab", s, Shape.Box, Vector3.zero, new Vector3(1.5f, 1.15f, .12f), new Color(.43f, .47f, .53f));
+            Part(r, r.Shield, "window", s, Shape.Box, new Vector3(0, .3f, .07f), new Vector3(.9f, .14f, .04f), Glass, 1f);
             return r;
         }
 

@@ -21,7 +21,7 @@ namespace Metr0niks.Sim
         public HitKind Kind;
         public Grade Grade;
         public float Pow, Resist;
-        public bool Pile;
+        public bool Pile, Blast;   // Blast: a hazard hit that is an explosion (a Scuttler's), which a Bulwark's shield stops
     }
 
     public sealed class Mech
@@ -44,8 +44,8 @@ namespace Metr0niks.Sim
         public bool Alive => Hp > 0;
     }
 
-    public enum EnemyKind { Bot, Loader, Sniper }
-    public enum EState { Patrol, Engage, SeekPod, Tell, Charge, Recover, Perch, Jump, Fall }
+    public enum EnemyKind { Bot, Loader, Sniper, Scuttler, Bulwark, Pack }   // Pack is a queue entry only: four Scuttlers land together
+    public enum EState { Patrol, Engage, SeekPod, Tell, Charge, Recover, Perch, Jump, Fall, Flash }
 
     public sealed class Enemy
     {
@@ -55,6 +55,9 @@ namespace Metr0niks.Sim
         public float Head, Aim, Step, Flash, Slow, Stag;
         public EState State;
         public bool Dropping, Armored;
+        public bool Frail, NoPods, Blown;   // Frail: dies to any Perfect. NoPods: ignores pods. Blown: its blast has gone off
+        public int ShieldEnd, BlockCue = -100;   // Bulwark: shield is broken until this tick; tick of the last BLOCKED cue
+        public float BashT;                      // Bulwark: view timer for the bash swing
         public float Cd, Lost, StrafeT; public int Strafe = 1;
         public float[] Wp; public float[] WpField;
         public float[][] Route; public int Ri;
