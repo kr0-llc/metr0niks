@@ -11,6 +11,7 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 | Thread | Owns files | Status |
 | --- | --- | --- |
 | Voxel cityscape exploration | `research/2026-10-31-procedural-voxel-cityscapes.md`, `art/city-concepts/` | Concepts delivered, awaiting kr0's pick |
+| Six design concepts | `design/concepts/`, `research/2026-11-01-design-workflow-notes.md`, `feedback/synthetic/2026-11-01-six-concepts-review.md`, `art/concepts/` | In progress. Plan: six concepts that each change the camera (third person, first-person cockpit, 2.5D side-on, asymmetric net view, chase, tactical), set in the cyberpunk theme (hacker crew vs. a dystopian government; story slots flagged for kr0's story thread). Each keeps the five GDD pillars as shared DNA and names the URP features it leans on. Then a reviewer pass, a process note (limitations first) and a backlog. Ideas only: no GDD rule changes, nothing in `unity/` |
 | Unity prototype | `unity/`, `art/unity-proto/`, `decisions/2026-10-31-unity-multiplayer-prototype-plan.md` | Core loop playable in Unity with four looks; findings in `research/2026-10-31-unity-prototype-findings.md`, awaiting kr0's pick |
 
 ## Open questions for kr0
