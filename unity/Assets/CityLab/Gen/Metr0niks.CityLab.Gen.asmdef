@@ -1,0 +1,14 @@
+{
+    "name": "Metr0niks.CityLab.Gen",
+    "rootNamespace": "Metr0niks.CityLab",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
