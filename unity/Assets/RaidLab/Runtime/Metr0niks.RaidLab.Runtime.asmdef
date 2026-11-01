@@ -4,6 +4,7 @@
     "references": [
         "Metr0niks.CityLab.Gen",
         "Metr0niks.RaidLab.Gen",
+        "InkPoc.Render",
         "Metr0niks.Runtime",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Core.Runtime",

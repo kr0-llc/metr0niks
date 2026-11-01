@@ -151,7 +151,7 @@ MonoBehaviour:
   Seed: 4
   VoxPerM: 1
   Netsight: 0
-  InkShader: 
+  InkVolume: {fileID: 11400000, guid: 908632b0a311bde4289b91cb64625867, type: 2}
 --- !u!4 &945492877
 Transform:
   m_ObjectHideFlags: 0

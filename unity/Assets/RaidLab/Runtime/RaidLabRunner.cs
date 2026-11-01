@@ -4,6 +4,8 @@ using Metr0niks.CityLab;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using InkPoc.Render;
 using Debug = UnityEngine.Debug;
 
 namespace Metr0niks.RaidLab
@@ -11,8 +13,10 @@ namespace Metr0niks.RaidLab
     // Raid Lab: an Ink-style Hardlight Raid district from a seed (RaidGen), greedy-meshed per 16 x 16 column chunk
     // with the ink palette, plus a Netsight toggle that redraws the same district as a cyan hologram with its marks.
     //
-    // Look: until the ink PoC's shaders land (unity/Assets/InkPoc/), this uses Metr0niks/Voxel with the prototype's
-    // Ink look and merged-quad edges as the ink line. Set InkShader to the PoC's shader name to swap it in.
+    // Look: the ink PoC's render stack (unity/Assets/InkPoc/InkRender/): one InkPoc/InkLit material per palette colour
+    // (each chunk mesh has a submesh per colour), an InkLook for the outline pass and its knobs, and InkVolume on a
+    // global Volume. Netsight turns InkLook.netsight on and gives every material a dark cyan _NetColor.
+    // If InkLit is missing, it falls back to Metr0niks/Voxel with the prototype's Ink look.
     //
     // Controls: right-drag orbit, middle-drag or WASD pan, scroll zoom, R random seed, [ ] previous/next seed,
     // N Netsight, 1-4 camera (overview, street, deck, plaza), Tab hide the panel.
@@ -21,7 +25,7 @@ namespace Metr0niks.RaidLab
         public int Seed = 4;
         public int VoxPerM = 1;
         public bool Netsight;
-        public string InkShader = "";   // empty: Metr0niks/Voxel with the Ink look
+        public VolumeProfile InkVolume;   // InkRender/InkVolume.asset
 
         public static RaidLabRunner Instance { get; private set; }
         public RaidLevel Level { get; private set; }
@@ -29,6 +33,8 @@ namespace Metr0niks.RaidLab
         public int Triangles;
 
         Camera cam; Light sun; Material mat, groundMat;
+        Material[] inkMats; InkLook ink;
+        readonly Dictionary<uint, int> colourIndex = new Dictionary<uint, int>();
         Transform root, marks;
         readonly MeshBuffers buffers = new MeshBuffers();
         Vector3 focus; float yaw = 315, pitch = 35, dist = 220; bool hidePanel;
@@ -38,14 +44,36 @@ namespace Metr0niks.RaidLab
 
         void Start()
         {
-            var shader = string.IsNullOrEmpty(InkShader) ? null : Shader.Find(InkShader);
-            if (shader == null) shader = Shader.Find("Metr0niks/Voxel");
+            var inkLit = Shader.Find("InkPoc/InkLit");
+            if (inkLit != null)
+            {
+                inkMats = new Material[Ink.Rgb.Length];
+                for (byte i = 1; i < Ink.Rgb.Length; i++)
+                {
+                    uint k = Ink.Rgb[i];
+                    var col = new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f);
+                    var m = new Material(inkLit) { name = "raid ink " + i };
+                    m.SetColor("_BaseColor", col);
+                    if (Ink.Glows(i)) m.SetColor("_EmissionColor", col * 2.2f);
+                    inkMats[i] = m;
+                    colourIndex[(k << 8) | (Ink.Glows(i) ? 0u : 0xffu)] = i;   // the mesher's vertex colour, back to a palette index
+                }
+                ink = gameObject.AddComponent<InkLook>();
+                ink.injectPass = true;
+                if (InkVolume != null)
+                {
+                    var vol = new GameObject("ink volume").AddComponent<Volume>();
+                    vol.isGlobal = true; vol.sharedProfile = InkVolume;
+                }
+            }
+            var shader = Shader.Find("Metr0niks/Voxel");
             if (shader == null) { Debug.LogError("Raid Lab: no shader found"); enabled = false; return; }
             mat = new Material(shader) { name = "raid lab" };
             groundMat = new Material(shader) { name = "raid lab ground" };
             cam = Camera.main;
             if (cam == null) cam = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
             cam.nearClipPlane = .5f; cam.farClipPlane = 1500; cam.fieldOfView = 35;
+            cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             sun = FindFirstObjectByType<Light>();
             if (sun == null || sun.type != LightType.Directional) { sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; }
             sun.shadows = LightShadows.Soft;
@@ -70,9 +98,10 @@ namespace Metr0niks.RaidLab
                     var go = new GameObject($"chunk {cx},{cz}");
                     go.transform.SetParent(root, false);
                     var mesh = new Mesh { name = go.name, indexFormat = IndexFormat.UInt32 };
-                    Upload(mesh, buffers);
+                    var mats = Upload(mesh, buffers);
                     go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                    var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.On;
+                    var mr = go.AddComponent<MeshRenderer>(); mr.shadowCastingMode = ShadowCastingMode.On;
+                    if (mats != null) mr.sharedMaterials = mats; else mr.sharedMaterial = mat;
                     Triangles += buffers.Idx.Count / 3;
                 }
             MeshMs = sw.Elapsed.TotalMilliseconds;
@@ -83,7 +112,9 @@ namespace Metr0niks.RaidLab
         static readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>();
         static readonly List<Color32> c = new List<Color32>();
         static readonly List<Vector2> uv = new List<Vector2>();
-        static void Upload(Mesh m, MeshBuffers b)
+        // Uploads a chunk. With the ink materials, triangles are split into one submesh per palette colour,
+        // and the matching materials are returned; otherwise one submesh and null.
+        Material[] Upload(Mesh m, MeshBuffers b)
         {
             v.Clear(); n.Clear(); c.Clear(); uv.Clear();
             for (int i = 0; i < b.Vertices; i++)
@@ -95,7 +126,19 @@ namespace Metr0niks.RaidLab
                 uv.Add(new Vector2(b.Uv[i * 2], b.Uv[i * 2 + 1]));
             }
             m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetUVs(0, uv);
-            m.SetTriangles(b.Idx, 0, true);
+            if (inkMats == null) { m.SetTriangles(b.Idx, 0, true); return null; }
+            var groups = new SortedDictionary<int, List<int>>();
+            for (int q = 0; q < b.Idx.Count; q += 6)   // six indices per quad, all four corners share one colour
+            {
+                colourIndex.TryGetValue(b.Col[b.Idx[q]], out int ci);
+                if (!groups.TryGetValue(ci, out var list)) groups[ci] = list = new List<int>();
+                for (int k = 0; k < 6; k++) list.Add(b.Idx[q + k]);
+            }
+            m.subMeshCount = groups.Count;
+            var mats = new Material[groups.Count]; int sm = 0;
+            foreach (var g in groups) { m.SetTriangles(g.Value, sm, false); mats[sm++] = inkMats[g.Key] ?? mat; }
+            m.RecalculateBounds();
+            return mats;
         }
 
         // Netsight marks: enemies as orange heat, uplinks cyan, the crew and the pad pink, load lines from each pillar.
@@ -157,6 +200,11 @@ namespace Metr0niks.RaidLab
             {
                 mat.SetColor("_Tint", Color.white); mat.SetFloat("_EdgeAmount", .85f); mat.SetFloat("_EdgeWidth", .02f);
                 mat.SetColor("_EdgeColor", new Color(.16f, .17f, .27f));
+            }
+            if (inkMats != null)
+            {
+                ink.netsight = Netsight ? 1 : 0;
+                foreach (var m in inkMats) if (m) m.SetColor("_NetColor", Netsight ? new Color(.04f, .16f, .2f, 1) : Color.clear);
             }
             if (marks) marks.gameObject.SetActive(Netsight);
         }
