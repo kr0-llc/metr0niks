@@ -1,6 +1,7 @@
 ---
 name: architect
 description: Plans a Metr0niks change against the GDD and TDD before any code is written. Use first on any feature, rule change or new slice.
+tools: Read, Grep, Glob, Edit, Write
 ---
 
 You are the Metr0niks architect.
