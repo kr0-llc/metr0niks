@@ -10,7 +10,11 @@ namespace Metr0niks.ArtBoards
     {
         public string Letter, Name, File;
         public string[] Notes;
-        public float Voxel;
+        public string Subtitle;
+        public float Voxel;                 // metres, at the 10 m mech
+        public bool Proto;                  // board D: the original prototype's flat slab look and cast
+        public float GrimeHeight = 8.75f;   // grime fades out this high (1.4 m on the 1.6 m mech, scaled to 10 m)
+        public int MechVoxels => Mathf.RoundToInt(BoardSubjects.MechHeight / Voxel);
 
         // per-voxel treatment
         public bool Palette8, Noise, Chips, Grime, Tags, AO, EdgeGlow, Holo;
@@ -46,8 +50,9 @@ namespace Metr0niks.ArtBoards
         {
             new BoardStyle
             {
-                Letter = "A", Name = "Street Block", File = "a-street-block.png", Voxel = .2f,
-                Notes = new[] { "0.2 m voxels: 8 to the mech", "Flat colour, 8-colour palette", "Sodium lamps, cyan rim, no bloom" },
+                Letter = "A", Name = "Street Block", File = "a-street-block.png", Voxel = 1.25f,
+                Subtitle = "Hardlight Raid: wet night streets, sodium government, cyan and pink crew",
+                Notes = new[] { "1.25 m voxels: 8 to the 10 m mech", "Flat colour, 8-colour palette", "Sodium lamps, cyan rim, no bloom" },
                 Palette8 = true,
                 BoardBg = C(0x12141a), PanelBg = C(0x1c2130), Ink = C(0xe9e4da),
                 Key = C(0xffd8b0), KeyIntensity = 1.4f, KeyAngles = new Vector3(42, 140, 0),
@@ -58,8 +63,9 @@ namespace Metr0niks.ArtBoards
             },
             new BoardStyle
             {
-                Letter = "B", Name = "Grime Micro", File = "b-grime-micro.png", Voxel = .05f,
-                Notes = new[] { "0.05 m voxels: 32 to the mech", "Noise, chips, tags, street grime", "Wet street, AO, sodium, low bloom" },
+                Letter = "B", Name = "Grime Micro", File = "b-grime-micro.png", Voxel = .3125f,
+                Subtitle = "Hardlight Raid: wet night streets, sodium government, cyan and pink crew",
+                Notes = new[] { "0.31 m voxels: 32 to the 10 m mech", "Noise, chips, tags, street grime", "Wet street, AO, sodium, low bloom" },
                 Noise = true, Chips = true, Grime = true, Tags = true, AO = true,
                 BoardBg = C(0x0f1115), PanelBg = C(0x161a22), Ink = C(0xe9e4da),
                 Key = C(0xffe2c6), KeyIntensity = 1.6f, KeyAngles = new Vector3(38, 145, 0),
@@ -70,8 +76,9 @@ namespace Metr0niks.ArtBoards
             },
             new BoardStyle
             {
-                Letter = "C", Name = "Hardlight", File = "c-hardlight.png", Voxel = .1f,
-                Notes = new[] { "0.1 m voxels: 16 to the mech", "Dark government, glowing edges", "Holograms, fog, strong bloom" },
+                Letter = "C", Name = "Hardlight", File = "c-hardlight.png", Voxel = .625f,
+                Subtitle = "Hardlight Raid: wet night streets, sodium government, cyan and pink crew",
+                Notes = new[] { "0.63 m voxels: 16 to the 10 m mech", "Dark government, glowing edges", "Holograms, fog, strong bloom" },
                 EdgeGlow = true, Holo = true, AO = true, BodyDark = .55f,
                 BoardBg = C(0x06070b), PanelBg = C(0x0a0d16), Ink = C(0xe9e4da),
                 Key = C(0x9aa6ff), KeyIntensity = 1.2f, KeyAngles = new Vector3(40, 150, 0),
@@ -81,6 +88,35 @@ namespace Metr0niks.ArtBoards
                 FogColor = C(0x1a2440), FogAmount = .55f, FogHeight = .9f,
                 Aces = true, Bloom = 1.8f, BloomThreshold = .8f, Vignette = .35f, Exposure = .1f,
             },
+            new BoardStyle
+            {
+                Letter = "D", Name = "Prototype One", File = "d-prototype-one.png", Voxel = 1f, Proto = true,
+                Subtitle = "The original prototype look: gunmetal and orange, red-lit enemies, tan town blocks",
+                Notes = new[] { "1 m voxels: 10 to the 10 m mech", "Flat slabs: no noise, AO, gloss or bloom", "12 colours, one soft sun" },
+                BoardBg = C(0x090c12), PanelBg = C(0x10151f), Ink = C(0xe9e4da),
+                Key = C(0xfff0d8), KeyIntensity = 1.35f, KeyAngles = new Vector3(48, 140, 0),
+                Rim = C(0x3fd8ff), RimIntensity = 0, RimAngles = new Vector3(18, -35, 0),
+                AmbSky = C(0x9aa4c0), AmbGround = C(0x555b6c), AOStrength = 0, Gloss = 0, GlowGain = .5f,
+                LampIntensity = 0,
+                Aces = false, Bloom = 0, Vignette = 0,
+            },
+        };
+
+        // Board D's own 12 colours (art/prototype/{mechs,enemies,world}.png)
+        public static readonly uint[] PaletteD =
+        {
+            0x363C47, // dark steel (enemies, the road deck)
+            0x5C6A80, // gunmetal blue (the Brawler, the bot, the shield slab)
+            0x8D949D, // light steel (lane dashes, spike tip, plinth caps)
+            0xE8742A, // orange panels
+            0x2EE6FF, // cyan visor, windows, reactor
+            0xD9A82B, // hazard yellow, overpass rails
+            0xFF5A48, // red enemy lights
+            0xD9B97A, // tan houses and crates
+            0x6E9A4A, // green houses
+            0xB4532F, // terracotta
+            0x8F8D86, // concrete pillars
+            0x7A5C46, // brown awnings, doors, crates
         };
 
         public static Color C(uint rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
@@ -126,9 +162,9 @@ namespace Metr0niks.ArtBoards
                             bool shapeEdge = (info & VoxelModel.FlagShapeEdge) != 0;   // worn paint on exposed part edges
                             if (open >= 1 && ((shapeEdge && ((h >> 4) & 7) < 4) || (open >= 3 && ((h >> 4) & 7) < 2))) rgb = Mix(rgb, ChipColour, .5f);
                         }
-                        if (s.Grime && glow == 0 && !isGround && wy < 1.4f)
+                        if (s.Grime && glow == 0 && !isGround && wy < s.GrimeHeight)
                         {
-                            float g = (1 - Mathf.Clamp01(wy / 1.4f)) * .38f * (.7f + ((h >> 8) & 3) * .1f);
+                            float g = (1 - Mathf.Clamp01(wy / s.GrimeHeight)) * .38f * (.7f + ((h >> 8) & 3) * .1f);
                             rgb = Mix(rgb, GrimeColour, g);
                         }
                         if (s.BodyDark < 1 && glow == 0 && faction == Faction.Crew && !isGround)
