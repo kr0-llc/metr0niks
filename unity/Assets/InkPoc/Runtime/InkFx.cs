@@ -70,7 +70,10 @@ namespace InkPoc
             ps.transform.localRotation = Quaternion.Euler(90, 0, 0);
             var main = ps.main;
             main.startSpeed = new ParticleSystem.MinMaxCurve(7f, 11f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.75f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.5f, 1.1f);
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.angle = 10f;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.65f);
             main.startColor = new ParticleSystem.MinMaxGradient(Ink.Pink, Ink.Hex("ff9ccc"));
             main.gravityModifier = -0.3f;

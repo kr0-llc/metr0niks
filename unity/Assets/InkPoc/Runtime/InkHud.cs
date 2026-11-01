@@ -80,7 +80,7 @@ namespace InkPoc
 
             // minimap, bottom right: a dark glass panel with the hologram inside
             var mp = Img(combatRoot, "Minimap", panel, new Color(0.1f, 0.14f, 0.2f, 0.82f), new Vector2(-40, 40), new Vector2(380, 260), new Vector2(1, 0));
-            var mapGo = new GameObject("Holo", typeof(RectTransform));
+            var mapGo = new GameObject("Holo", typeof(RectTransform), typeof(CanvasRenderer));
             mapGo.transform.SetParent(mp.transform, false);
             var mrt = (RectTransform)mapGo.transform;
             mrt.anchorMin = Vector2.zero; mrt.anchorMax = Vector2.one;

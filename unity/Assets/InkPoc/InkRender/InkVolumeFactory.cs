@@ -24,12 +24,12 @@ namespace InkPoc.Render
             vig.smoothness.Override(0.45f);
             vig.color.Override(new Color(0.09f, 0.07f, 0.18f));
             var grade = p.Add<ColorAdjustments>(true);
-            grade.contrast.Override(6f);
-            grade.saturation.Override(-4f);
+            grade.contrast.Override(12f);
+            grade.saturation.Override(10f);
             grade.colorFilter.Override(new Color(1f, 0.97f, 0.93f));
             var split = p.Add<SplitToning>(true);
             split.shadows.Override(new Color(0.42f, 0.4f, 0.62f));
-            split.highlights.Override(new Color(0.62f, 0.56f, 0.46f));
+            split.highlights.Override(new Color(0.58f, 0.54f, 0.5f));
             split.balance.Override(-15f);
             var tone = p.Add<Tonemapping>(true);
             tone.mode.Override(TonemappingMode.None);

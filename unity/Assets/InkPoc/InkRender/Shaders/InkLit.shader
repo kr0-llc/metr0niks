@@ -7,9 +7,11 @@ Shader "InkPoc/InkLit"
     Properties
     {
         _BaseColor ("Base colour", Color) = (0.8,0.78,0.72,1)
+        _BaseMap ("Base map (optional, e.g. a baked mesh texture)", 2D) = "white" {}
+        _MapSaturation ("Base map saturation", Float) = 1
         [HDR] _EmissionColor ("Emission (HDR, blooms above 1)", Color) = (0,0,0,1)
         _NetColor ("Netsight fill (alpha 0 = none)", Color) = (0,0,0,0)
-        _WashScale ("Wash scale (per metre)", Float) = 0.55
+        _WashScale ("Wash scale (per metre)", Float) = 0.3
         _HatchDensity ("Hatch density multiplier", Float) = 1
         _Flash ("Hit flash", Range(0,1)) = 0
         _FlashColor ("Hit flash colour", Color) = (1,0.31,0.6,1)
@@ -23,6 +25,8 @@ Shader "InkPoc/InkLit"
         #include "InkNoise.hlsl"
         CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor;
+            float4 _BaseMap_ST;
+            half _MapSaturation;
             half4 _EmissionColor;
             half4 _NetColor;
             float _WashScale;
@@ -30,6 +34,7 @@ Shader "InkPoc/InkLit"
             half _Flash;
             half4 _FlashColor;
         CBUFFER_END
+        TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         ENDHLSL
 
         Pass
@@ -55,8 +60,8 @@ Shader "InkPoc/InkLit"
             float4 _InkHatchColor;
             float _InkNetsight;      // 0 street, 1 hologram
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float fog : TEXCOORD2; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float fog : TEXCOORD2; float2 uv : TEXCOORD3; };
 
             Varyings vert (Attributes i)
             {
@@ -66,6 +71,7 @@ Shader "InkPoc/InkLit"
                 o.positionWS = p.positionWS;
                 o.normalWS = TransformObjectToWorldNormal(i.normalOS);
                 o.fog = ComputeFogFactor(p.positionCS.z);
+                o.uv = TRANSFORM_TEX(i.uv, _BaseMap);
                 return o;
             }
 
@@ -75,7 +81,7 @@ Shader "InkPoc/InkLit"
                 float w = fwidth(u);
                 float d = abs(frac(u) - 0.5) * 2;           // 0 on the line centre
                 float stroke = 1 - smoothstep(width, width + w * 1.5, d);
-                return stroke * saturate(1.5 - w * 2.5);
+                return stroke * saturate(1.3 - w * 5.0);
             }
 
             half4 frag (Varyings i) : SV_Target
@@ -84,12 +90,14 @@ Shader "InkPoc/InkLit"
                 float3 n = normalize(i.normalWS);
 
                 // watercolour wash: slow pigment variation, granulation, and darker rims where wash regions meet
-                float3 albedo = _BaseColor.rgb;
+                float3 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
+                tex = lerp(dot(tex, float3(0.299, 0.587, 0.114)).xxx, tex, _MapSaturation);
+                float3 albedo = _BaseColor.rgb * tex;
                 float w = InkFbm3(ws * _WashScale);
-                float rings = frac(w * 3.2);
-                float rim = smoothstep(0.78, 0.95, rings) * (1 - smoothstep(0.95, 1.0, rings));
+                // a wash region dries with a hard dark tide-line on one side and soft pigment inside it
+                float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));
                 float gran = InkNoise3(ws * 9.0);
-                float washMul = (0.86 + 0.28 * w) * (1 - 0.2 * rim) * (0.96 + 0.08 * gran);
+                float washMul = (0.84 + 0.32 * w) * (1 - 0.16 * rim) * (0.96 + 0.08 * gran);
                 albedo *= lerp(1, washMul, _InkWash);
 
                 // two-step toon ramp from the main light, with wobbly hand-painted band edges
@@ -110,8 +118,10 @@ Shader "InkPoc/InkLit"
                 float hs = _InkHatchScale * _HatchDensity;
                 float h1 = HatchLines((huv.x + huv.y) * 0.7071 * hs, 0.16);
                 float h2 = HatchLines((huv.x - huv.y) * 0.7071 * hs * 1.1, 0.14);
-                float hatch = band < 1.0 ? h1 * (band < 0.5 ? 1.0 : 0.55) : 0.0;
-                hatch = max(hatch, band < 0.5 ? h2 : 0.0);
+                // only shadow is hatched (as on the boards); surfaces turned fully away get the cross-hatch too
+                float hatch = band < 0.5 ? h1 : 0.0;
+                hatch = max(hatch, (band < 0.5 && ndl < 0.06) ? h2 * 0.8 : 0.0);
+                hatch *= saturate(1.6 - distance(ws, _WorldSpaceCameraPos) / 28.0); // far hatching only aliases
                 c = lerp(c, _InkHatchColor.rgb, saturate(hatch * _InkHatch));
 
                 // neon and lamp light: stepped pools, so they read as painted light, not gradients

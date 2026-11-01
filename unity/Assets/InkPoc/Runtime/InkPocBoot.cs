@@ -18,6 +18,7 @@ namespace InkPoc
         public InkHud Hud;
         public Camera Cam;
         public Light Moon;
+        public bool ScenarioMeshLoaded;
         readonly List<(LineRenderer ring, Transform follow)> netRings = new List<(LineRenderer, Transform)>();
 
         void Awake()
@@ -28,9 +29,9 @@ namespace InkPoc
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.34f, 0.33f, 0.52f);
-            RenderSettings.fogStartDistance = 40f;
-            RenderSettings.fogEndDistance = 190f;
+            RenderSettings.fogColor = new Color(0.27f, 0.26f, 0.44f);
+            RenderSettings.fogStartDistance = 70f;
+            RenderSettings.fogEndDistance = 280f;
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.3f, 0.3f, 0.45f);
 
@@ -70,11 +71,22 @@ namespace InkPoc
 
             var mech = Breaker.Build(world);
             Pilot = MechPilot.Create(mech, Cam);
+            ScenarioMeshLoaded = mech.AttachScenarioMesh();
+            mech.SetScenarioMesh(ScenarioMeshLoaded); // the Scenario mesh reads closer to the board; F1 swaps to the procedural one
             Pilot.Teleport(new Vector3(-1.5f, 0.3f, -16f), 0f);
+            // the crew light: a warm stepped key that rides with the mech, like the streetlight on the board's hero
+            var key = new GameObject("CrewLight").AddComponent<Light>();
+            key.transform.SetParent(mech.transform, false);
+            key.transform.localPosition = new Vector3(2.5f, 5f, -2.5f);
+            key.type = LightType.Point;
+            key.color = new Color(1f, 0.86f, 0.74f);
+            key.range = 9f;
+            key.intensity = 4f;
+            key.shadows = LightShadows.None;
 
-            Dummy.Walker(world, new Vector3(-2.5f, 0, 9f), mech.transform);
-            Dummy.Walker(world, new Vector3(3.5f, 0, 13f), mech.transform);
-            Dummy.Drone(world, new Vector3(0.5f, 5.5f, 16f), mech.transform);
+            Dummy.Walker(world, new Vector3(-3f, 0, 3f), mech.transform);
+            Dummy.Walker(world, new Vector3(3f, 0, 7f), mech.transform);
+            Dummy.Drone(world, new Vector3(0.5f, 5f, 9f), mech.transform);
             Dummy.Walker(world, new Vector3(-7f, 0, 36f), mech.transform);
 
             Hud = InkHud.Create(Pilot, Block);
@@ -99,9 +111,9 @@ namespace InkPoc
             for (int i = 0; i < 32; i++)
             {
                 float a = i * Mathf.PI * 2f / 32f;
-                lr.SetPosition(i, new Vector3(Mathf.Cos(a) * radius, 0.15f, Mathf.Sin(a) * radius));
+                lr.SetPosition(i, new Vector3(Mathf.Cos(a) * radius * 2.2f, 0.15f, Mathf.Sin(a) * radius * 2.2f)); // sized to read from the overview
             }
-            lr.widthMultiplier = 0.35f;
+            lr.widthMultiplier = 0.9f;
             lr.shadowCastingMode = ShadowCastingMode.Off;
             netRings.Add((lr, follow));
         }
@@ -112,9 +124,11 @@ namespace InkPoc
             if (k != null)
             {
                 if (k.pKey.wasPressedThisFrame) Look.panelFrame = Look.panelFrame > 0 ? 0 : 36;
+                if (k.f1Key.wasPressedThisFrame) Pilot.Mech.SetScenarioMesh(!Pilot.Mech.UseScenarioMesh);
                 if (k.hKey.wasPressedThisFrame) Hud.gameObject.SetActive(!Hud.gameObject.activeSelf);
             }
             Look.netsight = Mathf.SmoothStep(0, 1, Pilot.Netsight);
+            Block.SkylineRoot.gameObject.SetActive(Pilot.Netsight < 0.5f);
             foreach (var (ring, follow) in netRings)
             {
                 ring.enabled = Pilot.Netsight > 0.3f;

@@ -65,6 +65,7 @@ namespace InkPoc
             p.InputOverride = false;
             p.FreeCam = false;
             p.NetsightOn = false;
+            InkPocBoot.I.Hud.gameObject.SetActive(true);
         }
 
         IEnumerator Hold(PilotInput input, float seconds)
@@ -113,12 +114,13 @@ namespace InkPoc
                     yield return Hold(new PilotInput { charge = true }, 0.3f);
                     break;
                 case "closeup":
-                    p.Teleport(new Vector3(2f, 0.3f, 14f), 180f);
+                    InkPocBoot.I.Hud.gameObject.SetActive(false);
+                    p.Teleport(new Vector3(-2.5f, 0.3f, -22f), 165f);
                     yield return Hold(new PilotInput(), 0.8f);
                     p.FreeCam = true;
                     var m = p.transform;
                     p.Cam.fieldOfView = 40f;
-                    p.Cam.transform.position = m.position + m.rotation * new Vector3(-3.6f, 3.2f, 6.4f);
+                    p.Cam.transform.position = m.position + Quaternion.Euler(0, p.CamYaw, 0) * new Vector3(-3.6f, 3.0f, 6.6f);
                     p.Cam.transform.LookAt(m.position + Vector3.up * 2.3f);
                     yield return Hold(new PilotInput(), 0.2f);
                     break;
@@ -128,7 +130,7 @@ namespace InkPoc
                     yield return Hold(new PilotInput(), 1.4f);
                     break;
                 case "plaza":
-                    p.Teleport(new Vector3(6f, 0.3f, 22f), -15f); p.CamPitch = -2f;
+                    p.Teleport(new Vector3(-4f, 0.3f, 22f), 12f); p.CamPitch = -4f;
                     yield return Hold(new PilotInput { move = new Vector2(0, 0.6f) }, 1.0f);
                     break;
             }

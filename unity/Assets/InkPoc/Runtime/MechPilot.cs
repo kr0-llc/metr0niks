@@ -121,7 +121,7 @@ namespace InkPoc
             }
             jetTime -= dt;
             bool jetting = jetTime > 0f;
-            foreach (var f in fumes) { var em = f.emission; em.rateOverTime = jetting ? 90f : (Body.isGrounded ? 0f : 12f); }
+            foreach (var f in fumes) { var em = f.emission; em.rateOverTime = jetting ? 140f : (Body.isGrounded ? 0f : 12f); }
 
             vy -= (jetting ? 9f : 26f) * dt;
             if (Body.isGrounded && vy < 0) vy = -2f;
@@ -131,7 +131,7 @@ namespace InkPoc
             velocity.x = flat.x; velocity.z = flat.z;
 
             if (!FreeCam) UpdateCamera(dt);
-            Aim();
+            if (!FreeCam) Aim();
             Weapons(input, dt);
 
             Mech.velocity = velocity;
@@ -149,7 +149,7 @@ namespace InkPoc
             shake = Mathf.MoveTowards(shake, 0f, 2f * dt);
             var pivot = transform.position + Vector3.up * 3.1f;
             var rot = Quaternion.Euler(CamPitch, CamYaw, 0);
-            var shoulder = Vector3.Lerp(new Vector3(1.9f, 0.5f, -7.2f), new Vector3(1.3f, 0.35f, -3.6f), Ads);
+            var shoulder = Vector3.Lerp(new Vector3(2.7f, 0.5f, -5.9f), new Vector3(2.9f, 0.55f, -3.9f), Ads);
             var pos = pivot + rot * shoulder;
             // pull in if a wall is between the mech and the camera
             var dir = pos - pivot;
@@ -159,11 +159,11 @@ namespace InkPoc
 
             // Netsight: a high, near-isometric overview
             float n = Mathf.SmoothStep(0f, 1f, Netsight);
-            var netRot = Quaternion.Euler(50f, CamYaw + 35f, 0);
-            var netPos = transform.position + new Vector3(0, 0, 14f) - netRot * Vector3.forward * 95f;
+            var netRot = Quaternion.Euler(58f, CamYaw + 35f, 0);
+            var netPos = transform.position + new Vector3(0, 0, 14f) - netRot * Vector3.forward * 150f;
             pos = Vector3.Lerp(pos, netPos, n);
             rot = Quaternion.Slerp(rot, netRot, n);
-            fov = Mathf.Lerp(fov, 34f, n);
+            fov = Mathf.Lerp(fov, 30f, n);
 
             pos += Random.insideUnitSphere * shake * 0.25f;
             Cam.transform.SetPositionAndRotation(pos, rot);

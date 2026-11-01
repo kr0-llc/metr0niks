@@ -11,6 +11,8 @@ namespace InkPoc
         /// Building footprints in XZ, for the holo minimap and Netsight.
         public readonly List<Rect> Footprints = new List<Rect>();
         public readonly List<Light> Neons = new List<Light>();
+        /// The far towers; hidden in Netsight so the overview sees the block.
+        public Transform SkylineRoot;
         readonly System.Random rng = new System.Random(7);
 
         public const float RoadHalf = 7f, WalkHalf = 10f, StreetStart = -34f, PlazaStart = 26f, PlazaEnd = 56f, PlazaHalf = 24f;
@@ -245,19 +247,20 @@ namespace InkPoc
         /// Far towers behind the block so the street doesn't end in empty sky.
         void Skyline()
         {
+            SkylineRoot = Ink.Pivot(Root, "Skyline", Vector3.zero);
             var far = Ink.Mat(Ink.Hex("4b4c6e"));
             var farLit = Ink.Glow(Ink.Hex("f1a0c4"), 0.5f);
             for (int i = 0; i < 18; i++)
             {
                 float x = R(-70, 70), z = R(85, 120), h = R(30, 75), w = R(8, 18);
-                Ink.Box(Root, new Vector3(x, h * 0.5f, z), new Vector3(w, h, R(8, 16)), far);
-                if (i % 3 == 0) Ink.Box(Root, new Vector3(x, h * 0.8f, z - 8.2f), new Vector3(w * 0.3f, 1.2f, 0.2f), farLit);
+                Ink.Box(SkylineRoot, new Vector3(x, h * 0.5f, z), new Vector3(w, h, R(8, 16)), far);
+                if (i % 3 == 0) Ink.Box(SkylineRoot, new Vector3(x, h * 0.8f, z - 8.2f), new Vector3(w * 0.3f, 1.2f, 0.2f), farLit);
             }
             foreach (var side in new[] { -1, 1 })
                 for (int i = 0; i < 6; i++)
                 {
                     float h = R(30, 55);
-                    Ink.Box(Root, new Vector3(side * R(34, 50), h * 0.5f, R(-40, 70)), new Vector3(10, h, 12), far);
+                    Ink.Box(SkylineRoot, new Vector3(side * R(34, 50), h * 0.5f, R(-40, 70)), new Vector3(10, h, 12), far);
                 }
         }
 

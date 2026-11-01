@@ -196,9 +196,72 @@ namespace InkPoc
             ArmR.localRotation = Quaternion.Euler(armPitch + windBack - punch * 20f, -charge * 14f + punch * 6f, 0);
             ArmR.localPosition = new Vector3(1.05f, 0.25f, 0.05f - charge * 0.35f + punch * 0.45f);
             Lance.localPosition = new Vector3(0, 0, 1.15f - charge * 0.35f + Mathf.Pow(punch, 0.5f) * 1.3f);
+            PoseScenarioMesh(bob, stride);
         }
 
         float yawVel;
+
+        // ---- the Scenario image-to-3D mesh (art/ink-poc/breaker.glb): one rigid textured mesh, no rig ----
+        Transform meshPivot;
+        Renderer[] procedural;
+        public bool HasScenarioMesh => meshPivot != null;
+        public bool UseScenarioMesh { get; private set; }
+
+        /// Loads the GLB from Resources, gives every part InkLit with its baked texture, and scales it to the
+        /// procedural mech's height. Returns false if the mesh isn't there (glTFast missing or no file).
+        public bool AttachScenarioMesh(float height = 3.7f)
+        {
+            var prefab = Resources.Load<GameObject>("InkPoc/breaker");
+            if (prefab == null) return false;
+            procedural = GetComponentsInChildren<Renderer>();
+            meshPivot = Ink.Pivot(transform, "ScenarioMesh", Vector3.zero);
+            var inst = Instantiate(prefab, meshPivot, false);
+            foreach (var r in inst.GetComponentsInChildren<Renderer>())
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    Texture tex = null;
+                    if (mats[i] != null)
+                        foreach (var prop in new[] { "baseColorTexture", "_BaseMap", "_MainTex" })
+                            if (mats[i].HasProperty(prop) && mats[i].GetTexture(prop) != null) { tex = mats[i].GetTexture(prop); break; }
+                    var m = new Material(Shader.Find("InkPoc/InkLit"));
+                    m.SetColor("_BaseColor", Color.white);
+                    m.SetTexture("_BaseMap", tex);
+                    m.SetFloat("_MapSaturation", 1.35f);
+                    m.SetFloat("_HatchDensity", 1.4f);
+                    m.SetColor("_NetColor", Ink.Pink);
+                    mats[i] = m;
+                }
+                r.sharedMaterials = mats;
+            }
+            var b = new Bounds(inst.transform.position, Vector3.zero);
+            foreach (var r in inst.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
+            float s = height / Mathf.Max(0.01f, b.size.y);
+            inst.transform.localScale *= s;
+            inst.transform.localPosition = new Vector3(-(b.center.x - transform.position.x) * s, -(b.min.y - transform.position.y) * s, -(b.center.z - transform.position.z) * s);
+            SetScenarioMesh(false);
+            return true;
+        }
+
+        public void SetScenarioMesh(bool on)
+        {
+            if (meshPivot == null) on = false;
+            UseScenarioMesh = on;
+            if (meshPivot != null) meshPivot.gameObject.SetActive(on);
+            if (procedural != null) foreach (var r in procedural) if (r != null) r.enabled = !on;
+        }
+
+        void PoseScenarioMesh(float bob, float stride)
+        {
+            if (!UseScenarioMesh) return;
+            // a rigid mesh can only bob, lean and turn: the whole body faces the aim, the walk is a sway
+            meshPivot.localPosition = new Vector3(0, bob + Mathf.Abs(Mathf.Sin(phase)) * 0.06f * stride, 0);
+            meshPivot.localRotation = Quaternion.Euler(lagPitch * 0.6f, Mathf.DeltaAngle(LegYaw, torsoYawWorld) + MeshYawOffset, Mathf.Sin(phase) * 4f * stride - lagRoll);
+        }
+
+        /// The GLB's facing, in degrees, if Tripo exported it turned.
+        public float MeshYawOffset;
 
         public void Kick() => recoil = 1f;
 

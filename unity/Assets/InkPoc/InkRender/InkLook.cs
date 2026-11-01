@@ -11,13 +11,13 @@ namespace InkPoc.Render
     public class InkLook : MonoBehaviour
     {
         [Header("Outline")]
-        [Range(0.5f, 6f)] public float lineWidth = 1.6f;
+        [Range(0.5f, 6f)] public float lineWidth = 2.3f;
         [Range(0f, 1f)] public float lineBoil = 0.55f;
         [Range(1f, 24f)] public float boilFps = 8f;
         [Range(0f, 1f)] public float lineDarkness = 0.92f;
         public float depthSensitivity = 6f;
         public float normalSensitivity = 1.2f;
-        public float depthThreshold = 0.35f;
+        public float depthThreshold = 0.22f;
         public float normalThreshold = 0.45f;
         public Color lineColor = new Color(0.07f, 0.06f, 0.11f);
 
@@ -26,16 +26,16 @@ namespace InkPoc.Render
         [Range(0f, 1f)] public float litThreshold = 0.42f;
         [Range(0f, 1f)] public float midThreshold = 0.12f;
         [Range(0f, 0.3f)] public float rampWobble = 0.12f;
-        public Color shadowTint = new Color(0.44f, 0.46f, 0.7f);
+        public Color shadowTint = new Color(0.45f, 0.45f, 0.76f);
 
         [Header("Hatching")]
-        [Range(0f, 1f)] public float hatch = 0.55f;
-        public float hatchPerMetre = 7f;
+        [Range(0f, 1f)] public float hatch = 0.7f;
+        public float hatchPerMetre = 4f;
         public Color hatchColor = new Color(0.14f, 0.13f, 0.26f);
 
         [Header("Paper and sky")]
         [Range(0f, 0.4f)] public float paperGrain = 0.12f;
-        [Range(0f, 1f)] public float paperTint = 0.35f;
+        [Range(0f, 1f)] public float paperTint = 0.18f;
         [Range(0f, 0.3f)] public float paperFibre = 0.06f;
         public Color paperColor = new Color(0.98f, 0.94f, 0.86f);
         public Color skyTop = new Color(0.16f, 0.17f, 0.34f);
