@@ -10,3 +10,7 @@
 | `captures/` | Game view captures from the Unity PoC | The Remote Control session on kr0's PC |
 
 No Blender was used for the mesh. The GLB's generator string says Blender because Tripo exports through it server-side.
+
+## Captures
+
+1920x1080 game view captures from `InkPoc.unity`, staged with `InkPoc.InkDemo.Shot(...)`: `01-street-gameplay`, `02-aim-down-sights`, `03-jump-jet` and `04-heavy-strike` (procedural Breaker, to show its animation), `05a-closeup-scenario-mesh`, `05b-closeup-procedural`, `06-hud-timing-ring`, `07-netsight`, `08-plaza`, and the board side-by-sides `09-side-by-side-gameplay`, `10-side-by-side-netsight`, `11-side-by-side-breaker`. There's no clip: Unity Recorder isn't installed.

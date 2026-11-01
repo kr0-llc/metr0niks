@@ -82,3 +82,5 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/raid-lab/index.html](art/raid-lab/index.html) | Ink Raid Lab captures (procedural Hardlight Raid districts) |
 | [feedback/synthetic/2026-11-01-raid-lab.md](feedback/synthetic/2026-11-01-raid-lab.md) | Reviewer report: Raid Lab |
 | [level-concepts/ink-raid/index.html](level-concepts/ink-raid/index.html) | Ink Raid Lab (web twin of the Unity raid generator) |
+| [research/2026-11-01-ink-poc-findings.md](research/2026-11-01-ink-poc-findings.md) | Ink proof of concept in Unity: findings, art workflow, do we need Blender |
+| [art/ink-poc/captures/](art/ink-poc/captures/) | Ink PoC game view captures and board side-by-sides |
