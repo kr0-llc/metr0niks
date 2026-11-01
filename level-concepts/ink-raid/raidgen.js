@@ -68,9 +68,11 @@ export class Grid {
   countSolid() { let n = 0; for (const c of this.cells) if (c) n++; return n; }
 }
 
-export const SIZE = { L: 144, D: 144, H: 64 };   // metres
-export const DECK_Y = 10, POD_Y = 14;           // top of the transit deck and of the podium
-export const CLEAR = 6;                          // metres of headroom a mech needs to walk
+export const SIZE = { L: 192, D: 192, H: 96 };   // metres
+export const DECK_Y = 14, POD_Y = 20;           // top of the transit deck and of the podium
+export const ST = 12;                            // street width
+// The mech is about 10 m tall and 5 m wide (kr0, 2026-11-01): it needs 11 m of headroom and a 5 m square footprint.
+export const CLEAR = 11, FOOT = 2, MAX_DROP = 6;
 
 export function generate(seed, v = 1) {
   const { L, D, H } = SIZE;
@@ -96,58 +98,58 @@ export function generate(seed, v = 1) {
         }
   };
   const windows = (x, y0, z, w, d, h, c, lit) => {
-    for (let y = y0 + 2; y < y0 + h - 2; y += 3)
+    for (let y = y0 + 2; y < y0 + h - 2; y += 4)
       for (let u = x + 1; u < x + w - 1; u += 3) {
         if (R.pct(lit)) box(u, y, z, 1, 2, 1, c);
         if (R.pct(lit)) box(u, y, z + d - 1, 1, 2, 1, c);
       }
   };
 
-  // Rows of blocks along x, split by 8 m east-west streets; every band shares them, so streets run through.
+  // Rows of blocks along x, split by 12 m east-west streets; every band shares them, so streets run through.
   const rows = [], streets = [];
   for (let z = 0; ;) {
-    const depth = R.range(16, 25);
-    if (z + depth + 8 + 14 > D) { rows.push([z, D]); break; }
+    const depth = R.range(22, 33);
+    if (z + depth + ST + 20 > D) { rows.push([z, D]); break; }
     rows.push([z, z + depth]); z += depth;
-    streets.push(z); z += 8;
+    streets.push(z); z += ST;
   }
   const n = streets.length;
   const plazaSt = streets[R.range(1, n - 1)];                       // the skybridge lands here
   const insertSt = R.pct(50) ? streets[0] : streets[n - 1];
   const stairSt = streets.filter(s => s !== plazaSt && s !== insertSt)[0] ?? streets[0];   // the loud way up
 
-  const avA = 36 + R.range(0, 9), deckX = avA + 2, deckW = 12, avB = deckX + deckW + 2;
-  const podX = avB + 14 + R.range(0, 7);
-  const pc = plazaSt + 4;                                           // plaza centre line
+  const avA = 48 + R.range(0, 13), deckX = avA + 2, deckW = 18, avB = deckX + deckW + 2;
+  const podX = avB + 18 + R.range(0, 9);
+  const pc = plazaSt + ST / 2;                                      // plaza centre line
 
   // ---- Undercity: shacks two deep on every row, awnings and neon on the street faces.
   const shackWalls = [P.Cream, P.Rust, P.Ochre, P.Slate, P.Cream];
   for (const [z0, z1] of rows) {
-    const halves = z1 - z0 >= 16 ? [[z0, (z0 + z1) >> 1, -1], [(z0 + z1) >> 1, z1, 1]] : [[z0, z1, 0]];
+    const halves = z1 - z0 >= 20 ? [[z0, (z0 + z1) >> 1, -1], [(z0 + z1) >> 1, z1, 1]] : [[z0, z1, 0]];
     for (const [a, b, face] of halves)
-      for (let x = 0; x < avA - 4;) {
-        const w = Math.min(R.range(5, 11), avA - x), h = R.range(5, 15);
+      for (let x = 0; x < avA - 9;) {                             // a 4 m kerb is left along the avenue
+        const w = Math.min(R.range(7, 14), avA - 4 - x), h = R.range(7, 21);
         const wall = R.pick(shackWalls);
         box(x, 0, a, w, h, b - a, wall);
         box(x, h, a, w, 1, b - a, R.pick([P.Slate, P.Slate, P.Rust, P.AwnTeal]));
         windows(x, 0, a, w, b - a, h, P.WinWarm, 30);
         const fz = face < 0 ? a - 2 : b, streetSide = face < 0 ? a > 0 : face > 0 ? b < D : false;
-        if (streetSide && R.pct(55)) box(x + 1, 3, fz, w - 2, 1, 2, R.pick([P.AwnRed, P.AwnTeal]));
-        if (streetSide && R.pct(25)) box(x + w - 1, 5, face < 0 ? a - 1 : b, 1, R.range(3, 7), 1, R.pick([P.NeonPink, P.NeonCyan]));
-        if (R.pct(30)) box(x + 1, h + 1, a + 1, 2, 2, 2, R.pick([P.Rail, P.Rust]));   // tank or AC unit
-        x += w + (R.pct(20) ? 2 : 0);
+        if (streetSide && R.pct(55)) box(x + 1, 4, fz, w - 2, 1, 2, R.pick([P.AwnRed, P.AwnTeal]));
+        if (streetSide && R.pct(25)) box(x + w - 1, 7, face < 0 ? a - 1 : b, 1, R.range(4, 9), 1, R.pick([P.NeonPink, P.NeonCyan]));
+        if (R.pct(30)) box(x + 1, h + 1, a + 1, 3, 3, 3, R.pick([P.Rail, P.Rust]));   // tank or AC unit
+        x += w + (R.pct(20) ? 3 : 0);
       }
   }
 
-  // ---- The avenue and the transit deck on paired pillars every 12 m; each pair holds the spans either side.
-  for (let z = 0; z < D; z += 6) paint(avA + 7, z, 1, 3, P.Lane);
+  // ---- The avenue and the transit deck on paired pillars every 16 m; each pair holds the spans either side.
+  for (let z = 0; z < D; z += 6) paint(avA + 11, z, 1, 3, P.Lane);
   box(deckX, DECK_Y - 2, 0, deckW, 2, D, P.Deck);
-  box(deckX + 3, DECK_Y - 1, 0, 1, 1, D, P.Rail);
-  box(deckX + deckW - 4, DECK_Y - 1, 0, 1, 1, D, P.Rail);
+  box(deckX + 4, DECK_Y - 1, 0, 1, 1, D, P.Rail);
+  box(deckX + deckW - 5, DECK_Y - 1, 0, 1, 1, D, P.Rail);
   const pillarZ = [];
-  for (let z = 6; z < D - 2; z += 12) {
-    box(deckX + 1, 0, z, 2, DECK_Y - 3, 2, P.Pillar);
-    box(deckX + deckW - 3, 0, z, 2, DECK_Y - 3, 2, P.Pillar);
+  for (let z = 8; z < D - 2; z += 16) {
+    box(deckX + 2, 0, z, 2, DECK_Y - 3, 2, P.Pillar);
+    box(deckX + deckW - 4, 0, z, 2, DECK_Y - 3, 2, P.Pillar);
     box(deckX, DECK_Y - 3, z - 1, deckW, 1, 4, P.Pillar);
     pillarZ.push(z);
   }
@@ -156,151 +158,163 @@ export function generate(seed, v = 1) {
     spans.push({ x: deckX, z0, z1, y: DECK_Y, w: deckW });
   }
   pillarZ.forEach((z, i) => {
-    mark('pillar', deckX + 2, 0, z + 1, { holds: [i, i + 1] });
-    mark('pillar', deckX + deckW - 2, 0, z + 1, { holds: [i, i + 1] });
+    mark('pillar', deckX + 3, 0, z + 1, { holds: [i, i + 1] });
+    mark('pillar', deckX + deckW - 3, 0, z + 1, { holds: [i, i + 1] });
   });
-  const tz = R.range(0, D - 40);
+  const tz = R.range(0, D - 60);
   for (let k = 0; k < 2; k++) {                                     // a parked tram, two cars
-    box(deckX + 2, DECK_Y, tz + k * 20, 4, 4, 18, P.Tram);
-    box(deckX + 2, DECK_Y + 2, tz + k * 20 + 1, 4, 1, 16, P.WinCyan);
+    box(deckX + 3, DECK_Y, tz + k * 28, 5, 5, 26, P.Tram);
+    box(deckX + 3, DECK_Y + 3, tz + k * 28 + 1, 5, 1, 24, P.WinCyan);
   }
 
-  // On-ramp beside the avenue, up to the deck's east edge, 1 m up for every 2 m along.
-  let rz = R.range(4, D - 2 * DECK_Y - 8);
-  // keep the ramp clear of the skybridge over the plaza street (its slab leaves too little headroom over the steps)
-  if (rz < plazaSt + 10 && plazaSt - 2 < rz + 2 * DECK_Y + 4) rz = plazaSt + 10 + 2 * DECK_Y + 4 <= D - 4 ? plazaSt + 10 : plazaSt - 2 - 2 * DECK_Y - 4;
-  for (let i = 0; i < DECK_Y; i++) box(avB, 0, rz + 2 * i, 6, i + 1, 2, P.Pave);
-  box(avB, 0, rz + 2 * DECK_Y, 6, DECK_Y, 4, P.Pave);
-  box(avB - 2, DECK_Y - 2, rz + 2 * DECK_Y, 2, 2, 4, P.Deck);
-  reserved.push([avB, rz, 6, 2 * DECK_Y + 4]);
+  // On-ramp beside the avenue, up to the deck's east edge, 1 m up for every 2 m along, clear of the skybridge
+  // (the bridge's slab would leave too little headroom over the steps).
+  const rampLen = 2 * DECK_Y + 6;
+  let rz = R.range(ST + 4, D - rampLen - 4);
+  if (rz < plazaSt + ST + 2 && plazaSt - 2 < rz + rampLen) rz = plazaSt + ST + 2 + rampLen <= D - 4 ? plazaSt + ST + 2 : plazaSt - 2 - rampLen;
+  for (let i = 0; i < DECK_Y; i++) box(avB, 0, rz + 2 * i, 8, i + 1, 2, P.Pave);
+  box(avB, 0, rz + 2 * DECK_Y, 8, DECK_Y, 6, P.Pave);
+  box(avB - 2, DECK_Y - 2, rz + 2 * DECK_Y, 2, 2, 6, P.Deck);
+  reserved.push([avB, rz - ST, 8, rampLen + ST]);   // the ramp and an apron in front of its foot, so a mech can line up
 
   // Deck parapets, open where the ramp and the skybridge join.
   for (let z = 0; z < D; z++) {
     box(deckX, DECK_Y, z, 1, 1, 1, P.Rail);
-    const gap = (z >= rz + 2 * DECK_Y && z < rz + 2 * DECK_Y + 4) || (z >= plazaSt && z < plazaSt + 8);
+    const gap = (z >= rz + 2 * DECK_Y && z < rz + rampLen) || (z >= plazaSt && z < plazaSt + ST);
     if (!gap) box(deckX + deckW - 1, DECK_Y, z, 1, 1, 1, P.Rail);
   }
 
-  // ---- Skybridge from the deck to the podium over the plaza street, flat, then 4 steps up to the podium.
+  // ---- Skybridge from the deck to the podium over the plaza street, flat, then 6 steps up to the podium.
   for (let x = deckX + deckW; x < podX; x++) {
-    const top = DECK_Y + (x < podX - 8 ? 0 : Math.min(4, ((x - (podX - 8)) >> 1) + 1));
-    box(x, top - 2, plazaSt, 1, 2, 8, P.Deck);
+    const top = DECK_Y + (x < podX - 12 ? 0 : Math.min(POD_Y - DECK_Y, ((x - (podX - 12)) >> 1) + 1));
+    box(x, top - 2, plazaSt, 1, 2, ST, P.Deck);
   }
 
   // ---- Civic strip: mid-rise offices between the avenue and the podium wall.
   for (const [z0, z1] of rows)
-    for (let x = avB; x < podX - 4;) {
-      const w = Math.min(R.range(6, 12), podX - x);
+    for (let x = avB; x < podX - 6;) {
+      const w = Math.min(R.range(8, 16), podX - x);
       if (free(x, z0, w, z1 - z0) && R.pct(85)) {
-        const h = R.range(12, 25), wall = R.pick([P.Slate, P.Indigo, P.Stone]);
+        const h = R.range(18, 37), wall = R.pick([P.Slate, P.Indigo, P.Stone]);
         box(x, 0, z0, w, h, z1 - z0, wall);
         box(x, h, z0, w, 1, z1 - z0, P.Stone);
         windows(x, 0, z0, w, z1 - z0, h, P.WinCyan, 35);
-        if (R.pct(30)) mark('camera', x, Math.min(h, 8), z0);
+        if (R.pct(30)) mark('camera', x, Math.min(h, 12), z0);
       }
       x += w;
     }
 
   // ---- The government podium, with a grand stair cut into its west face on another street.
   box(podX, 0, 0, L - podX, POD_Y, D, P.Podium);
-  for (let i = 0; i < POD_Y; i++) box(podX + 2 * i, i + 1, stairSt, 2, POD_Y - i - 1, 8, 0);
+  for (let i = 0; i < POD_Y; i++) box(podX + 2 * i, i + 1, stairSt, 2, POD_Y - i - 1, ST, 0);
   mark('turret', podX + 2 * POD_Y + 1, POD_Y, stairSt - 2);
-  mark('turret', podX + 2 * POD_Y + 1, POD_Y, stairSt + 9);
+  mark('turret', podX + 2 * POD_Y + 1, POD_Y, stairSt + ST + 1);
 
   // Plaza with the hologram plinth (an uplink), the vault tower east of it, and the extraction pad on the far edge.
-  const plX = podX, plZ = Math.max(2, Math.min(D - 38, pc - 18)), plW = 36, plD = 36;
-  reserved.push([plX, plZ, plW, plD], [podX, stairSt - 1, 2 * POD_Y + 2, 10]);
+  const plW = 48, plD = 48, plX = podX, plZ = Math.max(2, Math.min(D - plD - 2, pc - plD / 2));
+  reserved.push([plX, plZ, plW, plD], [podX, stairSt - 1, 2 * POD_Y + 2, ST + 2]);
   for (let x = plX + 2; x < plX + plW - 2; x++) { box(x, POD_Y - 1, plZ + 2, 1, 1, 1, P.Lane); box(x, POD_Y - 1, plZ + plD - 3, 1, 1, 1, P.Lane); }
-  const hx = plX + 18;
-  box(hx - 4, POD_Y, pc - 4, 8, 1, 8, P.Stone);
-  box(hx - 3, POD_Y + 1, pc - 3, 6, 1, 6, P.Holo);
-  box(hx - 3, POD_Y + 5, pc, 6, 4, 1, P.Holo);
+  const hx = plX + plW / 2;
+  box(hx - 5, POD_Y, pc - 5, 10, 1, 10, P.Stone);
+  box(hx - 4, POD_Y + 1, pc - 4, 8, 1, 8, P.Holo);
+  box(hx - 4, POD_Y + 7, pc, 8, 5, 1, P.Holo);
   mark('uplink', hx, POD_Y + 1, pc);
   mark('turret', plX + 2, POD_Y, plZ + 2); mark('turret', plX + plW - 3, POD_Y, plZ + plD - 3);
   // Cover in the plaza: waist-high planters and barriers either side of the approach, the fight happens here.
-  for (let i = 0; i < 4; i++)
+  for (let i = 0; i < 5; i++)
     for (const side of [-1, 1]) {
       if (!R.pct(75)) continue;
-      const cx = plX + 4 + 8 * i + R.range(0, 3), cz = pc + side * R.range(7, 13), big = R.pct(40);
-      if (Math.abs(cx - hx) < 7 && Math.abs(cz - pc) < 7) continue;
-      box(cx, POD_Y, cz, big ? 4 : 3, big ? 3 : 2, big ? 2 : 3, big ? P.Stone : P.Garden);
-      if (!big && R.pct(60)) ball(cx + 1, POD_Y + 4, cz + 1, 2, P.Tree);
+      const cx = plX + 5 + 9 * i + R.range(0, 3), cz = pc + side * R.range(9, 17), big = R.pct(40);
+      if (Math.abs(cx - hx) < 8 && Math.abs(cz - pc) < 8) continue;
+      box(cx, POD_Y, cz, big ? 5 : 4, big ? 5 : 3, big ? 2 : 4, big ? P.Stone : P.Garden);
+      if (!big && R.pct(60)) ball(cx + 2, POD_Y + 6, cz + 2, 3, P.Tree);
     }
 
-  const vx = plX + plW, vH = R.range(40, 57), vz = Math.max(0, Math.min(D - 20, pc - 10));
-  box(vx, POD_Y, vz, 20, vH - POD_Y, 20, P.Cream);
-  for (let y = POD_Y + 6; y < vH - 2; y += 6) box(vx - 1, y, vz - 1, 22, 1, 22, P.Indigo);   // ink bands
-  box(vx + 4, vH, vz + 4, 12, 3, 12, P.Stone);
-  box(vx + 9, vH + 3, vz + 9, 2, Math.min(6, H - vH - 4), 2, P.Rail);                        // mast
-  box(vx, POD_Y, pc - 3, 1, 8, 6, P.Vault);
-  box(vx - 1, POD_Y + 3, pc + 4, 1, 1, 1, P.NeonCyan);                                       // biometric scanner
+  const vS = 28, vx = plX + plW, vH = R.range(60, 85), vz = Math.max(0, Math.min(D - vS, pc - vS / 2));
+  box(vx, POD_Y, vz, vS, vH - POD_Y, vS, P.Cream);
+  for (let y = POD_Y + 8; y < vH - 2; y += 8) box(vx - 1, y, vz - 1, vS + 2, 1, vS + 2, P.Indigo);   // ink bands
+  box(vx + 6, vH, vz + 6, vS - 12, 3, vS - 12, P.Stone);
+  box(vx + 13, vH + 3, vz + 13, 2, Math.min(8, H - vH - 4), 2, P.Rail);                           // mast
+  box(vx, POD_Y, pc - 4, 1, 12, 8, P.Vault);
+  box(vx - 1, POD_Y + 4, pc + 5, 1, 1, 1, P.NeonCyan);                                            // biometric scanner
   mark('vault', vx - 1, POD_Y, pc);
-  reserved.push([vx, vz, 20, 20]);
+  reserved.push([vx, vz, vS, vS]);
 
-  const padZ = insertSt === streets[0] ? D - 22 : 6, padX = L - 20;
-  for (let x = padX; x < padX + 16; x++) for (let z = padZ; z < padZ + 16; z++) {
-    const e = x === padX + 1 || x === padX + 14 || z === padZ + 1 || z === padZ + 14;
-    const h = (x === padX + 5 || x === padX + 10) && z >= padZ + 4 && z < padZ + 12 || (z === padZ + 7 || z === padZ + 8) && x > padX + 5 && x < padX + 10;
-    if ((e && x > padX && x < padX + 15 && z > padZ && z < padZ + 15) || h) box(x, POD_Y - 1, z, 1, 1, 1, P.PadPaint);
+  const pS = 24, padZ = insertSt === streets[0] ? D - pS - 6 : 6, padX = L - pS - 4;
+  for (let x = padX; x < padX + pS; x++) for (let z = padZ; z < padZ + pS; z++) {
+    const e = (x === padX + 1 || x === padX + pS - 2 || z === padZ + 1 || z === padZ + pS - 2) && x > padX && x < padX + pS - 1 && z > padZ && z < padZ + pS - 1;
+    const h = (x === padX + 8 || x === padX + 15) && z >= padZ + 6 && z < padZ + 18 || (z === padZ + 11 || z === padZ + 12) && x > padX + 8 && x < padX + 15;
+    if (e || h) box(x, POD_Y - 1, z, 1, 1, 1, P.PadPaint);
   }
-  for (const [bx, bz] of [[0, 0], [15, 0], [0, 15], [15, 15]]) box(padX + bx, POD_Y, padZ + bz, 1, 2, 1, P.NeonPink);
-  mark('extract', padX + 8, POD_Y, padZ + 8);
-  reserved.push([padX - 2, padZ - 2, 20, 20]);
+  for (const [bx, bz] of [[0, 0], [pS - 1, 0], [0, pS - 1], [pS - 1, pS - 1]]) box(padX + bx, POD_Y, padZ + bz, 1, 3, 1, P.NeonPink);
+  mark('extract', padX + pS / 2, POD_Y, padZ + pS / 2);
+  reserved.push([padX - 2, padZ - 2, pS + 4, pS + 4]);
   // A walkway from the plaza, past the vault's west face, along to the pad, kept clear of towers.
-  const wz0 = Math.min(pc, padZ), wz1 = Math.max(pc, padZ + 16);
-  reserved.push([vx - 8, wz0, 8, wz1 - wz0], [vx - 8, padZ, padX - vx + 8, 16]);
+  const wz0 = Math.min(pc, padZ), wz1 = Math.max(pc, padZ + pS);
+  reserved.push([vx - ST, wz0, ST, wz1 - wz0], [vx - ST, padZ, padX - vx + ST, pS]);
 
-  // Podium towers on the rows, with 8 m walkways between them, rooftop gardens and glass skywalks.
+  // Podium towers on the rows, with 12 m walkways between them, rooftop gardens and glass skywalks.
   const towerWalls = [P.Stone, P.Cream, P.Indigo, P.Glass];
   for (const [z0, z1] of rows) {
     let prev = null;
-    for (let x = podX + 2; x < L - 6;) {
-      let w = Math.min(R.range(14, 23), L - x);
+    for (let x = podX + 2; x < L - 8;) {
+      let w = Math.min(R.range(18, 31), L - x);
       const d = z1 - z0, bl = blocker(x, z0, w, d);
-      if (bl && bl[0] - x < 12) { x = bl[0] + bl[2] + 2; prev = null; continue; }
+      if (bl && bl[0] - x < 16) { x = bl[0] + bl[2] + 2; prev = null; continue; }
       if (bl) w = bl[0] - x - 2;
-      if (!R.pct(85)) { x += w + 8; prev = null; continue; }
-      const h = Math.min(R.range(POD_Y + 10, POD_Y + 41), H - 4), wall = R.pick(towerWalls);
-      const set = h - POD_Y > 18 ? POD_Y + Math.floor((h - POD_Y) * 3 / 5) : h;
+      if (!R.pct(85)) { x += w + ST; prev = null; continue; }
+      const h = Math.min(R.range(POD_Y + 14, POD_Y + 61), H - 6), wall = R.pick(towerWalls);
+      const set = h - POD_Y > 24 ? POD_Y + Math.floor((h - POD_Y) * 3 / 5) : h;
       box(x, POD_Y, z0, w, set - POD_Y, d, wall);
-      if (set < h) box(x + 2, set, z0 + 2, w - 4, h - set, d - 4, wall);
+      if (set < h) box(x + 3, set, z0 + 3, w - 6, h - set, d - 6, wall);
       windows(x, POD_Y, z0, w, d, set - POD_Y, wall === P.Glass ? P.WinWarm : P.WinCyan, 40);
-      const rx = set < h ? x + 2 : x, rzz = set < h ? z0 + 2 : z0, rw = set < h ? w - 4 : w, rd = set < h ? d - 4 : d;
+      const rx = set < h ? x + 3 : x, rzz = set < h ? z0 + 3 : z0, rw = set < h ? w - 6 : w, rd = set < h ? d - 6 : d;
       const roof = R.range(0, 4);
       if (roof === 0) {                                               // rooftop garden: beds and trees
         box(rx + 1, h, rzz + 1, rw - 2, 1, rd - 2, P.Garden);
-        for (let t = 0; t < 2; t++) { const ex = rx + 3 + R.range(0, Math.max(1, rw - 6)), ez = rzz + 3 + R.range(0, Math.max(1, rd - 6)); box(ex, h + 1, ez, 1, 2, 1, P.Rust); ball(ex, h + 4, ez, 2, P.Tree); }
-      } else if (roof === 1 && rw >= 10 && rd >= 10) ball(rx + (rw >> 1), h, rzz + (rd >> 1), 4, P.Glass, true);   // glass dome
-      else if (roof === 2) box(rx + 2, h, rzz + 2, 3, 4, 3, P.Rail);
-      if (prev && prev.x1 + 8 === x && R.pct(60)) {                   // a glass skywalk over the walkway
-        const sy = Math.min(prev.h, h) - R.range(4, 9);
-        if (sy > POD_Y + 6) { box(prev.x1, sy, z0 + (d >> 1) - 2, 8, 2, 4, P.Glass); mark('glass', prev.x1 + 4, sy, z0 + (d >> 1)); }
+        for (let t = 0; t < 2; t++) { const ex = rx + 4 + R.range(0, Math.max(1, rw - 8)), ez = rzz + 4 + R.range(0, Math.max(1, rd - 8)); box(ex, h + 1, ez, 1, 3, 1, P.Rust); ball(ex, h + 6, ez, 3, P.Tree); }
+      } else if (roof === 1 && rw >= 14 && rd >= 14) ball(rx + (rw >> 1), h, rzz + (rd >> 1), 6, P.Glass, true);   // glass dome
+      else if (roof === 2) box(rx + 3, h, rzz + 3, 4, 6, 4, P.Rail);
+      if (prev && prev.x1 + ST === x && R.pct(60)) {                  // a glass skywalk over the walkway
+        const sy = Math.min(prev.h, h) - R.range(6, 13);
+        if (sy > POD_Y + CLEAR) { box(prev.x1, sy, z0 + (d >> 1) - 3, ST, 3, 6, P.Glass); mark('glass', prev.x1 + ST / 2, sy, z0 + (d >> 1)); }
       }
       prev = { x1: x + w, h: set };
-      x += w + 8;
+      x += w + ST;
     }
   }
 
-  // ---- The raid: insertion, uplinks, patrols and the route the Netsight map draws.
-  const ix = 1, iz = insertSt + 4;
+  // ---- The raid: insertion, uplinks (a deck pillar's panel and the plaza plinth), patrols and the route.
+  const ix = 3, iz = insertSt + ST / 2;
+  // the street uplink is a panel set into the deck pillar nearest the insertion street, so it adds no obstacle
+  const up = pillarZ.reduce((a, z) => Math.abs(z - iz) < Math.abs(a - iz) ? z : a, pillarZ[0]);
+  box(deckX + 2, 3, up, 1, 4, 2, P.NeonCyan);
   mark('insert', ix, 0, iz);
-  mark('uplink', avA + 7, 0, iz);
-  mark('patrol', avA - 10, 0, iz); mark('patrol', avA + 7, 0, rz - 4);
-  mark('patrol', deckX + 8, DECK_Y, pc); mark('patrol', hx + 6, POD_Y, pc + 8);
-  mark('turret', deckX + deckW - 2, DECK_Y, rz + 2 * DECK_Y + 6);
-  const route = [[ix, 0, iz], [avA + 7, 0, iz], [avA + 7, 0, rz + 1], [avB - 1, 0, rz + 1], [avB + 3, DECK_Y, rz + 2 * DECK_Y + 2],
-    [deckX + 9, DECK_Y, rz + 2 * DECK_Y + 2], [deckX + 9, DECK_Y, pc], [podX + 1, POD_Y, pc], [hx - 6, POD_Y, pc], [vx - 2, POD_Y, pc],
-    [vx - 4, POD_Y, padZ + 8], [padX + 8, POD_Y, padZ + 8]];
+  mark('uplink', deckX + 1, 0, up + 1);
+  mark('patrol', avA - 14, 0, iz); mark('patrol', avA + 11, 0, rz - 6);
+  mark('patrol', deckX + 12, DECK_Y, pc); mark('patrol', hx + 8, POD_Y, pc + 10);
+  mark('turret', deckX + deckW - 3, DECK_Y, rz + 2 * DECK_Y + 8);
+  const route = [[ix, 0, iz], [avA + 11, 0, iz], [avA + 11, 0, rz - 6], [avB + 4, 0, rz - 4], [avB + 4, DECK_Y, rz + 2 * DECK_Y + 3],
+    [deckX + 12, DECK_Y, rz + 2 * DECK_Y + 3], [deckX + 12, DECK_Y, pc], [podX + 2, POD_Y, pc], [hx - 8, POD_Y, pc], [vx - 3, POD_Y, pc],
+    [vx - 6, POD_Y, padZ + pS / 2], [padX + pS / 2, POD_Y, padZ + pS / 2]];
 
-  return { seed, v, grid: g, markers, spans, route, stairTop: [podX + 2 * POD_Y + 2, POD_Y, stairSt + 4], stairFoot: [podX - 2, 0, stairSt + 4], tiers: { street: 0, deck: DECK_Y, podium: POD_Y }, bands: { avA, deckX, deckW, avB, podX } };
+  return { seed, v, grid: g, markers, spans, route, stairTop: [podX + 2 * POD_Y + 2, POD_Y, stairSt + ST / 2], stairFoot: [podX - 3, 0, stairSt + ST / 2], stairSt, tiers: { street: 0, deck: DECK_Y, podium: POD_Y }, bands: { avA, deckX, deckW, avB, podX } };
 }
 
-// Mech walk test: breadth-first over standable cells (solid below, CLEAR m of air above), one metre up per step,
-// any drop up to 4 m. Returns the set of reached cells as a Uint8Array over the grid.
+// Mech walk test: breadth-first over standable cells, one metre up per step, any drop up to MAX_DROP.
+// Standable: solid under the centre, CLEAR m of air above it, and across the whole 5 m footprint the air from
+// 1 m above the feet up (so a stair's next step can sit under the mech's feet, but walls and awnings can't).
+// Returns the reached cells as a Uint8Array over the grid.
 export function walkable(g, from) {
-  const v = g.V, clear = CLEAR * v, maxDrop = 4 * v;
+  const v = g.V, clear = CLEAR * v, foot = FOOT * v, maxDrop = MAX_DROP * v;
   const seen = new Uint8Array(g.W * g.H * g.D);
-  const stand = (x, y, z) => g.get(x, y - 1, z) !== 0 && (() => { for (let k = 0; k < clear; k++) if (g.get(x, y + k, z) !== 0) return false; return true; })();
+  const stand = (x, y, z) => {
+    if (g.get(x, y - 1, z) === 0) return false;
+    for (let k = 0; k < clear; k++) if (g.get(x, y + k, z) !== 0) return false;
+    for (let dz = -foot; dz <= foot; dz++) for (let dx = -foot; dx <= foot; dx++)
+      for (let k = v; k < clear; k++) if (g.get(x + dx, y + k, z + dz) !== 0) return false;
+    return true;
+  };
   const q = [];
   const sx = from[0] * v, sz = from[2] * v;
   for (let y = 1; y < g.H; y++) if (stand(sx, y, sz)) { q.push(sx, y, sz); seen[g.idx(sx, y, sz)] = 1; break; }
@@ -310,9 +324,8 @@ export function walkable(g, from) {
       const nx = x + dx, nz = z + dz;
       if (nx < 0 || nz < 0 || nx >= g.W || nz >= g.D) continue;
       for (let ny = Math.min(g.H - 1, y + v); ny >= Math.max(1, y - maxDrop); ny--) {
-        if (!stand(nx, ny, nz)) continue;
-        const k = g.idx(nx, ny, nz);
-        if (!seen[k]) { seen[k] = 1; q.push(nx, ny, nz); }
+        if (g.get(nx, ny - 1, nz) === 0) continue;
+        if (stand(nx, ny, nz)) { const k = g.idx(nx, ny, nz); if (!seen[k]) { seen[k] = 1; q.push(nx, ny, nz); } }
         break;
       }
     }

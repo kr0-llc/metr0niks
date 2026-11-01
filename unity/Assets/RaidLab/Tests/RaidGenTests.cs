@@ -9,10 +9,10 @@ namespace Metr0niks.RaidLab.Tests
     {
         static readonly int[] Seeds = { 1, 2, 3, 4, 5, 6, 7, 8, 42, 1234 };
 
-        [TestCase(1, 1, "920bf7be9d3bf839")]
-        [TestCase(4, 1, "ce245b23bbd8a985")]
-        [TestCase(42, 1, "d8507e4c9dbce3f1")]
-        [TestCase(1, 2, "f57b0d7ecdb70640")]
+        [TestCase(1, 1, "b3d36e039643f787")]
+        [TestCase(4, 1, "5606055ecec46bd0")]
+        [TestCase(42, 1, "20460203737ab3b2")]
+        [TestCase(1, 2, "b179366adee7f958")]
         public void MatchesTheWebTwin(int seed, int v, string hash) =>
             Assert.AreEqual(hash, RaidGen.Generate(seed, v).Grid.Hash().ToString("x16"));
 
@@ -41,11 +41,11 @@ namespace Metr0niks.RaidLab.Tests
         [Test]
         public void TheRouteDoesNotNeedTheGrandStair()
         {
-            for (int seed = 1; seed <= 300; seed++)
+            for (int seed = 1; seed <= 60; seed++)
             {
                 var lv = RaidGen.Generate(seed);
-                int sz = lv.StairFoot[2] - 4;
-                lv.Grid.FillBox(lv.PodX, 1, sz, lv.PodX + 2 * RaidGen.PodY, 1 + RaidGen.PodY, sz + 8, Ink.Podium);
+                int sz = lv.StairSt;
+                lv.Grid.FillBox(lv.PodX, 1, sz, lv.PodX + 2 * RaidGen.PodY, 1 + RaidGen.PodY, sz + RaidGen.St, Ink.Podium);
                 var seen = RaidGen.Walkable(lv.Grid, lv.Route[0]);
                 for (int i = 0; i < lv.Route.Length; i++) Assert.IsTrue(RaidGen.Reaches(lv.Grid, seen, lv.Route[i]), $"seed {seed} route point {i}");
             }

@@ -129,7 +129,7 @@ void main(){
     return m;
   }
 
-  // A blocky mech stand-in, 7 m tall, so the scale reads: legs, torso, shoulder gun, accent colour.
+  // A blocky mech stand-in, 7 m tall before scaling (the crew's are scaled to 10 m), so the scale reads: legs, torso, shoulder gun, accent colour.
   function mech(accent, enemy) {
     const g = new THREE.Group();
     const body = inkify(new THREE.MeshToonMaterial({ color: enemy ? 0xc9c4d6 : 0xf1e6d0, gradientMap: gradient }));
@@ -145,8 +145,8 @@ void main(){
     if (unitsGroup) scene.remove(unitsGroup);
     unitsGroup = new THREE.Group(); unitsGroup.position.set(-SIZE.L / 2, 1 / level.v, -SIZE.D / 2);
     const ins = level.markers.find(m => m.kind === 'insert');
-    [[0xff4f9a, 4, -3], [0x44e0ff, 9, 3]].forEach(([c, dx, dz]) => { const m = mech(c); m.position.set(ins.x + dx, ins.y, ins.z + dz); m.rotation.y = -Math.PI / 2; unitsGroup.add(m); });
-    level.markers.filter(m => m.kind === 'patrol').forEach(p => { const m = mech(0xf08a3a, true); m.position.set(p.x, p.y, p.z); m.rotation.y = Math.PI / 2; m.scale.setScalar(.8); unitsGroup.add(m); });
+    [[0xff4f9a, 5, -3], [0x44e0ff, 12, 3]].forEach(([c, dx, dz]) => { const m = mech(c); m.position.set(ins.x + dx, ins.y, ins.z + dz); m.rotation.y = -Math.PI / 2; m.scale.setScalar(10 / 7); unitsGroup.add(m); });   // 10 m mechs
+    level.markers.filter(m => m.kind === 'patrol').forEach(p => { const m = mech(0xf08a3a, true); m.position.set(p.x, p.y, p.z); m.rotation.y = Math.PI / 2; m.scale.setScalar(1.15); unitsGroup.add(m); });
     scene.add(unitsGroup);
   }
 
@@ -201,11 +201,11 @@ void main(){
   function shot(name) {
     const pz = level.route[6][2], b = level.bands, ins = level.markers.find(m => m.kind === 'insert'), vault = level.markers.find(m => m.kind === 'vault');
     const presets = {
-      overview: [W(-60, 150, SIZE.D + 70), W(SIZE.L * .55, 0, SIZE.D * .45), 35],
-      street: [W(ins.x - 4, 7, ins.z + 2), W(b.avA + 30, 12, ins.z - 1), 55],
-      deck: [W(b.deckX + 9, level.tiers.deck + 8, pz + (pz > SIZE.D / 2 ? -44 : 44)), W(b.deckX + 14, level.tiers.deck + 5, pz), 55],
-      plaza: [W(b.podX - 4, level.tiers.podium + 14, vault.z + 34), W(vault.x + 6, 26, vault.z), 45],
-      netsight: [W(SIZE.L * .5, 210, SIZE.D * 1.05), W(SIZE.L * .5, 0, SIZE.D * .5), 35],
+      overview: [W(-80, 200, SIZE.D + 95), W(SIZE.L * .55, 0, SIZE.D * .45), 35],
+      street: [W(ins.x - 6, 10, ins.z + 2), W(b.avA + 40, 16, ins.z - 1), 55],
+      deck: [W(b.deckX + 12, level.tiers.deck + 11, pz + (pz > SIZE.D / 2 ? -60 : 60)), W(b.deckX + 18, level.tiers.deck + 7, pz), 55],
+      plaza: [W(b.podX - 6, level.tiers.podium + 18, vault.z + 46), W(vault.x + 8, 36, vault.z), 45],
+      netsight: [W(SIZE.L * .5, 280, SIZE.D * 1.05), W(SIZE.L * .5, 0, SIZE.D * .5), 35],
     };
     const [pos, at, fov] = presets[name];
     camera.position.copy(pos); controls.target.copy(at); camera.fov = fov; camera.updateProjectionMatrix(); controls.update();

@@ -36,7 +36,8 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 ### Ink-style raid levels: plan (architect, 2026-11-01)
 
 - **Goal:** explore procedurally generated Hardlight Raid districts in the ink look (kr0, 2026-11-01). An exploration, no GDD rule changes.
-- **Shape:** a 144 x 144 x 64 m district that the raid climbs west to east: Undercity shacks (insertion), avenue under a 10 m transit deck on paired pillars (uplink, on-ramp), civic strip (skybridge), 14 m government podium (plaza with hologram uplink and cover, vault tower, towers with gardens, domes, glass skywalks, extraction pad, grand stair as the loud way). Rows split by 8 m streets that run through every band.
+- **Scale (kr0, 2026-11-01):** mechs are about 10 m tall; the walk test uses 11 m headroom and a 5 m footprint, streets are 12 m, the deck 14 m, the podium 20 m.
+- **Shape:** a 192 x 192 x 96 m district that the raid climbs west to east: Undercity shacks (insertion), avenue under a 10 m transit deck on paired pillars (uplink, on-ramp), civic strip (skybridge), 14 m government podium (plaza with hologram uplink and cover, vault tower, towers with gardens, domes, glass skywalks, extraction pad, grand stair as the loud way). Rows split by 8 m streets that run through every band.
 - **Netsight data:** marks (insertion, uplinks, patrols, turrets, cameras, vault, pad, glass skywalks, pillars with the spans they hold) and a route, drawn by the web lab's Netsight view and the Unity runner's N toggle.
 - **Twin:** `RaidGen.cs` and `raidgen.js` use integer maths and the same SplitMix64 draws, so a seed hashes the same in both; `npm test` and the EditMode tests share four hashes. Change both together.
 - **Tests (one per property):** web twin hashes; same seed same district; a mech walks (1 m steps, 6 m headroom, no jump-jets) from insertion to every route point and up the grand stair on 10 seeds; one insertion, vault and pad, two uplinks; each pillar holds the two spans either side; glow cells mesh with alpha 0.
@@ -60,7 +61,6 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 
 ## Open questions for kr0
 
-- Raid Lab: how big is a mech for level space (6 to 8 m tall, how wide)? The walk test uses 6 m headroom and a 1 m footprint; a 5 m footprint fails at awnings and under-deck beams. It becomes one parameter once decided.
 
 - Hardlight Raid direction: which look (neon noir, ink, painterly cel), and which way the Netsight map works (tactical overlay, uplink nodes, quick-cast minimap)?
 - Voxel art boards (`art/voxel-boards/`): which style, A Street Block, B Grime Micro or C Hardlight? And is the mech 1.6 m (GDD) or 6 to 8 m (Hardlight Raid concept)? See the README there.

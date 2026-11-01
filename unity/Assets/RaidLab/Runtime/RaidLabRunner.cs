@@ -216,10 +216,10 @@ namespace Metr0niks.RaidLab
             var vault = lv.Marks.Find(m => m.Kind == MarkKind.Vault);
             (Vector3 pos, Vector3 at) s = i switch
             {
-                1 => (new Vector3(ins[0] - 4, 7, ins[2] + 2), new Vector3(lv.AvA + 30, 12, ins[2] - 1)),
-                2 => (new Vector3(lv.DeckX + 9, RaidGen.DeckY + 8, pz + (pz > RaidGen.D / 2 ? -44 : 44)), new Vector3(lv.DeckX + 14, RaidGen.DeckY + 5, pz)),
-                3 => (new Vector3(lv.PodX - 4, RaidGen.PodY + 14, vault.Z + 34), new Vector3(vault.X + 6, 26, vault.Z)),
-                _ => (new Vector3(-60, 150, RaidGen.D + 70), new Vector3(RaidGen.L * .55f, 0, RaidGen.D * .45f)),
+                1 => (new Vector3(ins[0] - 6, 10, ins[2] + 2), new Vector3(lv.AvA + 40, 16, ins[2] - 1)),
+                2 => (new Vector3(lv.DeckX + 12, RaidGen.DeckY + 11, pz + (pz > RaidGen.D / 2 ? -60 : 60)), new Vector3(lv.DeckX + 18, RaidGen.DeckY + 7, pz)),
+                3 => (new Vector3(lv.PodX - 6, RaidGen.PodY + 18, vault.Z + 46), new Vector3(vault.X + 8, 36, vault.Z)),
+                _ => (new Vector3(-80, 200, RaidGen.D + 95), new Vector3(RaidGen.L * .55f, 0, RaidGen.D * .45f)),
             };
             focus = s.at;
             var d = s.pos - s.at; dist = d.magnitude;

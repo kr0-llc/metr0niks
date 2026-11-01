@@ -23,6 +23,7 @@ namespace Metr0niks.RaidLab
         public readonly List<Span> Spans = new List<Span>();
         public int[][] Route;                          // waypoints in metres, insertion to extraction
         public int[] StairTop, StairFoot;
+        public int StairSt;                            // z of the street the grand stair is cut into
         public int AvA, DeckX, DeckW, AvB, PodX;       // band edges along x
     }
 
@@ -34,9 +35,11 @@ namespace Metr0niks.RaidLab
     // level-concepts/ink-raid/raidgen.js, so a seed gives the same grid hash in both. Change one, change the other.
     public static class RaidGen
     {
-        public const int L = 144, D = 144, H = 64;   // metres
-        public const int DeckY = 10, PodY = 14;      // top of the transit deck and of the podium
-        public const int Clear = 6;                  // metres of headroom a mech needs to walk
+        public const int L = 192, D = 192, H = 96;   // metres
+        public const int DeckY = 14, PodY = 20;      // top of the transit deck and of the podium
+        public const int St = 12;                    // street width
+        // The mech is about 10 m tall and 5 m wide (kr0, 2026-11-01): it needs 11 m of headroom and a 5 m square footprint.
+        public const int Clear = 11, Foot = 2, MaxDrop = 6;
 
         public static RaidLevel Generate(int seed, int v = 1)
         {
@@ -95,7 +98,7 @@ namespace Metr0niks.RaidLab
 
             void Windows(int x, int y0, int z, int w, int d, int h, byte c, int lit)
             {
-                for (int y = y0 + 2; y < y0 + h - 2; y += 3)
+                for (int y = y0 + 2; y < y0 + h - 2; y += 4)
                     for (int u = x + 1; u < x + w - 1; u += 3)
                     {
                         if (Pct(lit)) Box(u, y, z, 1, 2, 1, c);
@@ -107,61 +110,61 @@ namespace Metr0niks.RaidLab
             {
                 G.FillBox(0, 0, 0, G.W, 1, G.D, Ink.Street);
 
-                // Rows of blocks along x, split by 8 m east-west streets; every band shares them, so streets run through.
+                // Rows of blocks along x, split by 12 m east-west streets; every band shares them, so streets run through.
                 var rows = new List<int[]>(); var streets = new List<int>();
                 for (int z = 0; ;)
                 {
-                    int depth = Range(16, 25);
-                    if (z + depth + 8 + 14 > D) { rows.Add(new[] { z, D }); break; }
+                    int depth = Range(22, 33);
+                    if (z + depth + St + 20 > D) { rows.Add(new[] { z, D }); break; }
                     rows.Add(new[] { z, z + depth }); z += depth;
-                    streets.Add(z); z += 8;
+                    streets.Add(z); z += St;
                 }
                 int n = streets.Count;
                 int plazaSt = streets[Range(1, n - 1)];                       // the skybridge lands here
                 int insertSt = Pct(50) ? streets[0] : streets[n - 1];
                 int stairSt = streets.Find(s => s != plazaSt && s != insertSt); // the loud way up (n >= 3, so one exists)
 
-                int avA = 36 + Range(0, 9), deckX = avA + 2, deckW = 12, avB = deckX + deckW + 2;
-                int podX = avB + 14 + Range(0, 7);
-                int pc = plazaSt + 4;                                          // plaza centre line
-                Lv.AvA = avA; Lv.DeckX = deckX; Lv.DeckW = deckW; Lv.AvB = avB; Lv.PodX = podX;
+                int avA = 48 + Range(0, 13), deckX = avA + 2, deckW = 18, avB = deckX + deckW + 2;
+                int podX = avB + 18 + Range(0, 9);
+                int pc = plazaSt + St / 2;                                     // plaza centre line
+                Lv.AvA = avA; Lv.DeckX = deckX; Lv.DeckW = deckW; Lv.AvB = avB; Lv.PodX = podX; Lv.StairSt = stairSt;
 
                 // ---- Undercity: shacks two deep on every row, awnings and neon on the street faces.
                 byte[] shackWalls = { Ink.Cream, Ink.Rust, Ink.Ochre, Ink.Slate, Ink.Cream };
                 foreach (var row in rows)
                 {
                     int z0 = row[0], z1 = row[1], mid = (z0 + z1) >> 1;
-                    int[][] halves = z1 - z0 >= 16 ? new[] { new[] { z0, mid, -1 }, new[] { mid, z1, 1 } } : new[] { new[] { z0, z1, 0 } };
+                    int[][] halves = z1 - z0 >= 20 ? new[] { new[] { z0, mid, -1 }, new[] { mid, z1, 1 } } : new[] { new[] { z0, z1, 0 } };
                     foreach (var hv in halves)
                     {
                         int a = hv[0], bb = hv[1], face = hv[2];
-                        for (int x = 0; x < avA - 4;)
+                        for (int x = 0; x < avA - 9;)                          // a 4 m kerb is left along the avenue
                         {
-                            int w = Math.Min(Range(5, 11), avA - x), h = Range(5, 15);
+                            int w = Math.Min(Range(7, 14), avA - 4 - x), h = Range(7, 21);
                             byte wall = shackWalls[Range(0, shackWalls.Length)];
                             Box(x, 0, a, w, h, bb - a, wall);
                             Box(x, h, a, w, 1, bb - a, Pick(Ink.Slate, Ink.Slate, Ink.Rust, Ink.AwnTeal));
                             Windows(x, 0, a, w, bb - a, h, Ink.WinWarm, 30);
                             int fz = face < 0 ? a - 2 : bb;
                             bool streetSide = face < 0 ? a > 0 : face > 0 && bb < D;
-                            if (streetSide && Pct(55)) Box(x + 1, 3, fz, w - 2, 1, 2, Pick(Ink.AwnRed, Ink.AwnTeal));
-                            if (streetSide && Pct(25)) { int sz = face < 0 ? a - 1 : bb, sh = Range(3, 7); Box(x + w - 1, 5, sz, 1, sh, 1, Pick(Ink.NeonPink, Ink.NeonCyan)); }
-                            if (Pct(30)) Box(x + 1, h + 1, a + 1, 2, 2, 2, Pick(Ink.Rail, Ink.Rust));   // tank or AC unit
-                            x += w + (Pct(20) ? 2 : 0);
+                            if (streetSide && Pct(55)) Box(x + 1, 4, fz, w - 2, 1, 2, Pick(Ink.AwnRed, Ink.AwnTeal));
+                            if (streetSide && Pct(25)) { int sz = face < 0 ? a - 1 : bb, sh = Range(4, 9); Box(x + w - 1, 7, sz, 1, sh, 1, Pick(Ink.NeonPink, Ink.NeonCyan)); }
+                            if (Pct(30)) Box(x + 1, h + 1, a + 1, 3, 3, 3, Pick(Ink.Rail, Ink.Rust));   // tank or AC unit
+                            x += w + (Pct(20) ? 3 : 0);
                         }
                     }
                 }
 
-                // ---- The avenue and the transit deck on paired pillars every 12 m; each pair holds the spans either side.
-                for (int z = 0; z < D; z += 6) Paint(avA + 7, z, 1, 3, Ink.Lane);
+                // ---- The avenue and the transit deck on paired pillars every 16 m; each pair holds the spans either side.
+                for (int z = 0; z < D; z += 6) Paint(avA + 11, z, 1, 3, Ink.Lane);
                 Box(deckX, DeckY - 2, 0, deckW, 2, D, Ink.Deck);
-                Box(deckX + 3, DeckY - 1, 0, 1, 1, D, Ink.Rail);
-                Box(deckX + deckW - 4, DeckY - 1, 0, 1, 1, D, Ink.Rail);
+                Box(deckX + 4, DeckY - 1, 0, 1, 1, D, Ink.Rail);
+                Box(deckX + deckW - 5, DeckY - 1, 0, 1, 1, D, Ink.Rail);
                 var pillarZ = new List<int>();
-                for (int z = 6; z < D - 2; z += 12)
+                for (int z = 8; z < D - 2; z += 16)
                 {
-                    Box(deckX + 1, 0, z, 2, DeckY - 3, 2, Ink.Pillar);
-                    Box(deckX + deckW - 3, 0, z, 2, DeckY - 3, 2, Ink.Pillar);
+                    Box(deckX + 2, 0, z, 2, DeckY - 3, 2, Ink.Pillar);
+                    Box(deckX + deckW - 4, 0, z, 2, DeckY - 3, 2, Ink.Pillar);
                     Box(deckX, DeckY - 3, z - 1, deckW, 1, 4, Ink.Pillar);
                     pillarZ.Add(z);
                 }
@@ -169,179 +172,189 @@ namespace Metr0niks.RaidLab
                     Lv.Spans.Add(new Span { X = deckX, Z0 = i == 0 ? 0 : pillarZ[i - 1] + 1, Z1 = i == pillarZ.Count ? D : pillarZ[i] + 1, Y = DeckY, W = deckW });
                 for (int i = 0; i < pillarZ.Count; i++)
                 {
-                    AddMark(MarkKind.Pillar, deckX + 2, 0, pillarZ[i] + 1, new[] { i, i + 1 });
-                    AddMark(MarkKind.Pillar, deckX + deckW - 2, 0, pillarZ[i] + 1, new[] { i, i + 1 });
+                    AddMark(MarkKind.Pillar, deckX + 3, 0, pillarZ[i] + 1, new[] { i, i + 1 });
+                    AddMark(MarkKind.Pillar, deckX + deckW - 3, 0, pillarZ[i] + 1, new[] { i, i + 1 });
                 }
-                int tz = Range(0, D - 40);
+                int tz = Range(0, D - 60);
                 for (int k = 0; k < 2; k++)                                    // a parked tram, two cars
                 {
-                    Box(deckX + 2, DeckY, tz + k * 20, 4, 4, 18, Ink.Tram);
-                    Box(deckX + 2, DeckY + 2, tz + k * 20 + 1, 4, 1, 16, Ink.WinCyan);
+                    Box(deckX + 3, DeckY, tz + k * 28, 5, 5, 26, Ink.Tram);
+                    Box(deckX + 3, DeckY + 3, tz + k * 28 + 1, 5, 1, 24, Ink.WinCyan);
                 }
 
-                // On-ramp beside the avenue, up to the deck's east edge, 1 m up for every 2 m along.
-                int rz = Range(4, D - 2 * DeckY - 8);
-                // keep the ramp clear of the skybridge over the plaza street (its slab leaves too little headroom over the steps)
-                if (rz < plazaSt + 10 && plazaSt - 2 < rz + 2 * DeckY + 4) rz = plazaSt + 10 + 2 * DeckY + 4 <= D - 4 ? plazaSt + 10 : plazaSt - 2 - 2 * DeckY - 4;
-                for (int i = 0; i < DeckY; i++) Box(avB, 0, rz + 2 * i, 6, i + 1, 2, Ink.Pave);
-                Box(avB, 0, rz + 2 * DeckY, 6, DeckY, 4, Ink.Pave);
-                Box(avB - 2, DeckY - 2, rz + 2 * DeckY, 2, 2, 4, Ink.Deck);
-                reserved.Add(new[] { avB, rz, 6, 2 * DeckY + 4 });
+                // On-ramp beside the avenue, up to the deck's east edge, 1 m up for every 2 m along, clear of the skybridge
+                // (the bridge's slab would leave too little headroom over the steps).
+                int rampLen = 2 * DeckY + 6;
+                int rz = Range(St + 4, D - rampLen - 4);
+                if (rz < plazaSt + St + 2 && plazaSt - 2 < rz + rampLen) rz = plazaSt + St + 2 + rampLen <= D - 4 ? plazaSt + St + 2 : plazaSt - 2 - rampLen;
+                for (int i = 0; i < DeckY; i++) Box(avB, 0, rz + 2 * i, 8, i + 1, 2, Ink.Pave);
+                Box(avB, 0, rz + 2 * DeckY, 8, DeckY, 6, Ink.Pave);
+                Box(avB - 2, DeckY - 2, rz + 2 * DeckY, 2, 2, 6, Ink.Deck);
+                reserved.Add(new[] { avB, rz - St, 8, rampLen + St });   // the ramp and an apron in front of its foot, so a mech can line up
 
                 // Deck parapets, open where the ramp and the skybridge join.
                 for (int z = 0; z < D; z++)
                 {
                     Box(deckX, DeckY, z, 1, 1, 1, Ink.Rail);
-                    bool gap = (z >= rz + 2 * DeckY && z < rz + 2 * DeckY + 4) || (z >= plazaSt && z < plazaSt + 8);
+                    bool gap = (z >= rz + 2 * DeckY && z < rz + rampLen) || (z >= plazaSt && z < plazaSt + St);
                     if (!gap) Box(deckX + deckW - 1, DeckY, z, 1, 1, 1, Ink.Rail);
                 }
 
-                // ---- Skybridge from the deck to the podium over the plaza street, flat, then 4 steps up to the podium.
+                // ---- Skybridge from the deck to the podium over the plaza street, flat, then 6 steps up to the podium.
                 for (int x = deckX + deckW; x < podX; x++)
                 {
-                    int top = DeckY + (x < podX - 8 ? 0 : Math.Min(4, ((x - (podX - 8)) >> 1) + 1));
-                    Box(x, top - 2, plazaSt, 1, 2, 8, Ink.Deck);
+                    int top = DeckY + (x < podX - 12 ? 0 : Math.Min(PodY - DeckY, ((x - (podX - 12)) >> 1) + 1));
+                    Box(x, top - 2, plazaSt, 1, 2, St, Ink.Deck);
                 }
 
                 // ---- Civic strip: mid-rise offices between the avenue and the podium wall.
                 foreach (var row in rows)
-                    for (int x = avB; x < podX - 4;)
+                    for (int x = avB; x < podX - 6;)
                     {
                         int z0 = row[0], z1 = row[1];
-                        int w = Math.Min(Range(6, 12), podX - x);
+                        int w = Math.Min(Range(8, 16), podX - x);
                         if (Free(x, z0, w, z1 - z0) && Pct(85))
                         {
-                            int h = Range(12, 25); byte wall = Pick(Ink.Slate, Ink.Indigo, Ink.Stone);
+                            int h = Range(18, 37); byte wall = Pick(Ink.Slate, Ink.Indigo, Ink.Stone);
                             Box(x, 0, z0, w, h, z1 - z0, wall);
                             Box(x, h, z0, w, 1, z1 - z0, Ink.Stone);
                             Windows(x, 0, z0, w, z1 - z0, h, Ink.WinCyan, 35);
-                            if (Pct(30)) AddMark(MarkKind.Camera, x, Math.Min(h, 8), z0);
+                            if (Pct(30)) AddMark(MarkKind.Camera, x, Math.Min(h, 12), z0);
                         }
                         x += w;
                     }
 
                 // ---- The government podium, with a grand stair cut into its west face on another street.
                 Box(podX, 0, 0, L - podX, PodY, D, Ink.Podium);
-                for (int i = 0; i < PodY; i++) Box(podX + 2 * i, i + 1, stairSt, 2, PodY - i - 1, 8, 0);
+                for (int i = 0; i < PodY; i++) Box(podX + 2 * i, i + 1, stairSt, 2, PodY - i - 1, St, 0);
                 AddMark(MarkKind.Turret, podX + 2 * PodY + 1, PodY, stairSt - 2);
-                AddMark(MarkKind.Turret, podX + 2 * PodY + 1, PodY, stairSt + 9);
+                AddMark(MarkKind.Turret, podX + 2 * PodY + 1, PodY, stairSt + St + 1);
 
                 // Plaza with the hologram plinth (an uplink), the vault tower east of it, and the extraction pad on the far edge.
-                int plX = podX, plZ = Math.Max(2, Math.Min(D - 38, pc - 18)), plW = 36, plD = 36;
-                reserved.Add(new[] { plX, plZ, plW, plD }); reserved.Add(new[] { podX, stairSt - 1, 2 * PodY + 2, 10 });
+                int plW = 48, plD = 48, plX = podX, plZ = Math.Max(2, Math.Min(D - plD - 2, pc - plD / 2));
+                reserved.Add(new[] { plX, plZ, plW, plD }); reserved.Add(new[] { podX, stairSt - 1, 2 * PodY + 2, St + 2 });
                 for (int x = plX + 2; x < plX + plW - 2; x++) { Box(x, PodY - 1, plZ + 2, 1, 1, 1, Ink.Lane); Box(x, PodY - 1, plZ + plD - 3, 1, 1, 1, Ink.Lane); }
-                int hx = plX + 18;
-                Box(hx - 4, PodY, pc - 4, 8, 1, 8, Ink.Stone);
-                Box(hx - 3, PodY + 1, pc - 3, 6, 1, 6, Ink.Holo);
-                Box(hx - 3, PodY + 5, pc, 6, 4, 1, Ink.Holo);
+                int hx = plX + plW / 2;
+                Box(hx - 5, PodY, pc - 5, 10, 1, 10, Ink.Stone);
+                Box(hx - 4, PodY + 1, pc - 4, 8, 1, 8, Ink.Holo);
+                Box(hx - 4, PodY + 7, pc, 8, 5, 1, Ink.Holo);
                 AddMark(MarkKind.Uplink, hx, PodY + 1, pc);
                 AddMark(MarkKind.Turret, plX + 2, PodY, plZ + 2); AddMark(MarkKind.Turret, plX + plW - 3, PodY, plZ + plD - 3);
                 // Cover in the plaza: waist-high planters and barriers either side of the approach, the fight happens here.
-                for (int i = 0; i < 4; i++)
+                for (int i = 0; i < 5; i++)
                     foreach (int side in new[] { -1, 1 })
                     {
                         if (!Pct(75)) continue;
-                        int cx = plX + 4 + 8 * i + Range(0, 3), cz = pc + side * Range(7, 13); bool big = Pct(40);
-                        if (Math.Abs(cx - hx) < 7 && Math.Abs(cz - pc) < 7) continue;
-                        Box(cx, PodY, cz, big ? 4 : 3, big ? 3 : 2, big ? 2 : 3, big ? Ink.Stone : Ink.Garden);
-                        if (!big && Pct(60)) Ball(cx + 1, PodY + 4, cz + 1, 2, Ink.Tree);
+                        int cx = plX + 5 + 9 * i + Range(0, 3), cz = pc + side * Range(9, 17); bool big = Pct(40);
+                        if (Math.Abs(cx - hx) < 8 && Math.Abs(cz - pc) < 8) continue;
+                        Box(cx, PodY, cz, big ? 5 : 4, big ? 5 : 3, big ? 2 : 4, big ? Ink.Stone : Ink.Garden);
+                        if (!big && Pct(60)) Ball(cx + 2, PodY + 6, cz + 2, 3, Ink.Tree);
                     }
 
-                int vx = plX + plW, vH = Range(40, 57), vz = Math.Max(0, Math.Min(D - 20, pc - 10));
-                Box(vx, PodY, vz, 20, vH - PodY, 20, Ink.Cream);
-                for (int y = PodY + 6; y < vH - 2; y += 6) Box(vx - 1, y, vz - 1, 22, 1, 22, Ink.Indigo);   // ink bands
-                Box(vx + 4, vH, vz + 4, 12, 3, 12, Ink.Stone);
-                Box(vx + 9, vH + 3, vz + 9, 2, Math.Min(6, H - vH - 4), 2, Ink.Rail);                       // mast
-                Box(vx, PodY, pc - 3, 1, 8, 6, Ink.Vault);
-                Box(vx - 1, PodY + 3, pc + 4, 1, 1, 1, Ink.NeonCyan);                                      // biometric scanner
+                int vS = 28, vx = plX + plW, vH = Range(60, 85), vz = Math.Max(0, Math.Min(D - vS, pc - vS / 2));
+                Box(vx, PodY, vz, vS, vH - PodY, vS, Ink.Cream);
+                for (int y = PodY + 8; y < vH - 2; y += 8) Box(vx - 1, y, vz - 1, vS + 2, 1, vS + 2, Ink.Indigo);   // ink bands
+                Box(vx + 6, vH, vz + 6, vS - 12, 3, vS - 12, Ink.Stone);
+                Box(vx + 13, vH + 3, vz + 13, 2, Math.Min(8, H - vH - 4), 2, Ink.Rail);                           // mast
+                Box(vx, PodY, pc - 4, 1, 12, 8, Ink.Vault);
+                Box(vx - 1, PodY + 4, pc + 5, 1, 1, 1, Ink.NeonCyan);                                            // biometric scanner
                 AddMark(MarkKind.Vault, vx - 1, PodY, pc);
-                reserved.Add(new[] { vx, vz, 20, 20 });
+                reserved.Add(new[] { vx, vz, vS, vS });
 
-                int padZ = insertSt == streets[0] ? D - 22 : 6, padX = L - 20;
-                for (int x = padX; x < padX + 16; x++)
-                    for (int z = padZ; z < padZ + 16; z++)
+                int pS = 24, padZ = insertSt == streets[0] ? D - pS - 6 : 6, padX = L - pS - 4;
+                for (int x = padX; x < padX + pS; x++)
+                    for (int z = padZ; z < padZ + pS; z++)
                     {
-                        bool e = x == padX + 1 || x == padX + 14 || z == padZ + 1 || z == padZ + 14;
-                        bool hh = (x == padX + 5 || x == padX + 10) && z >= padZ + 4 && z < padZ + 12 || (z == padZ + 7 || z == padZ + 8) && x > padX + 5 && x < padX + 10;
-                        if ((e && x > padX && x < padX + 15 && z > padZ && z < padZ + 15) || hh) Box(x, PodY - 1, z, 1, 1, 1, Ink.PadPaint);
+                        bool e = (x == padX + 1 || x == padX + pS - 2 || z == padZ + 1 || z == padZ + pS - 2) && x > padX && x < padX + pS - 1 && z > padZ && z < padZ + pS - 1;
+                        bool hh = (x == padX + 8 || x == padX + 15) && z >= padZ + 6 && z < padZ + 18 || (z == padZ + 11 || z == padZ + 12) && x > padX + 8 && x < padX + 15;
+                        if (e || hh) Box(x, PodY - 1, z, 1, 1, 1, Ink.PadPaint);
                     }
-                foreach (var c in new[] { new[] { 0, 0 }, new[] { 15, 0 }, new[] { 0, 15 }, new[] { 15, 15 } }) Box(padX + c[0], PodY, padZ + c[1], 1, 2, 1, Ink.NeonPink);
-                AddMark(MarkKind.Extract, padX + 8, PodY, padZ + 8);
-                reserved.Add(new[] { padX - 2, padZ - 2, 20, 20 });
+                foreach (var c in new[] { new[] { 0, 0 }, new[] { pS - 1, 0 }, new[] { 0, pS - 1 }, new[] { pS - 1, pS - 1 } }) Box(padX + c[0], PodY, padZ + c[1], 1, 3, 1, Ink.NeonPink);
+                AddMark(MarkKind.Extract, padX + pS / 2, PodY, padZ + pS / 2);
+                reserved.Add(new[] { padX - 2, padZ - 2, pS + 4, pS + 4 });
                 // A walkway from the plaza, past the vault's west face, along to the pad, kept clear of towers.
-                int wz0 = Math.Min(pc, padZ), wz1 = Math.Max(pc, padZ + 16);
-                reserved.Add(new[] { vx - 8, wz0, 8, wz1 - wz0 }); reserved.Add(new[] { vx - 8, padZ, padX - vx + 8, 16 });
+                int wz0 = Math.Min(pc, padZ), wz1 = Math.Max(pc, padZ + pS);
+                reserved.Add(new[] { vx - St, wz0, St, wz1 - wz0 }); reserved.Add(new[] { vx - St, padZ, padX - vx + St, pS });
 
-                // Podium towers on the rows, with 8 m walkways between them, rooftop gardens and glass skywalks.
+                // Podium towers on the rows, with 12 m walkways between them, rooftop gardens and glass skywalks.
                 byte[] towerWalls = { Ink.Stone, Ink.Cream, Ink.Indigo, Ink.Glass };
                 foreach (var row in rows)
                 {
                     int z0 = row[0], z1 = row[1];
                     int prevX1 = -1, prevH = 0;
-                    for (int x = podX + 2; x < L - 6;)
+                    for (int x = podX + 2; x < L - 8;)
                     {
-                        int w = Math.Min(Range(14, 23), L - x), d = z1 - z0;
+                        int w = Math.Min(Range(18, 31), L - x), d = z1 - z0;
                         var bl = Blocker(x, z0, w, d);
-                        if (bl != null && bl[0] - x < 12) { x = bl[0] + bl[2] + 2; prevX1 = -1; continue; }
+                        if (bl != null && bl[0] - x < 16) { x = bl[0] + bl[2] + 2; prevX1 = -1; continue; }
                         if (bl != null) w = bl[0] - x - 2;
-                        if (!Pct(85)) { x += w + 8; prevX1 = -1; continue; }
-                        int h = Math.Min(Range(PodY + 10, PodY + 41), H - 4); byte wall = towerWalls[Range(0, towerWalls.Length)];
-                        int set = h - PodY > 18 ? PodY + (h - PodY) * 3 / 5 : h;
+                        if (!Pct(85)) { x += w + St; prevX1 = -1; continue; }
+                        int h = Math.Min(Range(PodY + 14, PodY + 61), H - 6); byte wall = towerWalls[Range(0, towerWalls.Length)];
+                        int set = h - PodY > 24 ? PodY + (h - PodY) * 3 / 5 : h;
                         Box(x, PodY, z0, w, set - PodY, d, wall);
-                        if (set < h) Box(x + 2, set, z0 + 2, w - 4, h - set, d - 4, wall);
+                        if (set < h) Box(x + 3, set, z0 + 3, w - 6, h - set, d - 6, wall);
                         Windows(x, PodY, z0, w, d, set - PodY, wall == Ink.Glass ? Ink.WinWarm : Ink.WinCyan, 40);
-                        int rx = set < h ? x + 2 : x, rzz = set < h ? z0 + 2 : z0, rw = set < h ? w - 4 : w, rd = set < h ? d - 4 : d;
+                        int rx = set < h ? x + 3 : x, rzz = set < h ? z0 + 3 : z0, rw = set < h ? w - 6 : w, rd = set < h ? d - 6 : d;
                         int roof = Range(0, 4);
                         if (roof == 0)                                         // rooftop garden: beds and trees
                         {
                             Box(rx + 1, h, rzz + 1, rw - 2, 1, rd - 2, Ink.Garden);
                             for (int t = 0; t < 2; t++)
                             {
-                                int ex = rx + 3 + Range(0, Math.Max(1, rw - 6)), ez = rzz + 3 + Range(0, Math.Max(1, rd - 6));
-                                Box(ex, h + 1, ez, 1, 2, 1, Ink.Rust); Ball(ex, h + 4, ez, 2, Ink.Tree);
+                                int ex = rx + 4 + Range(0, Math.Max(1, rw - 8)), ez = rzz + 4 + Range(0, Math.Max(1, rd - 8));
+                                Box(ex, h + 1, ez, 1, 3, 1, Ink.Rust); Ball(ex, h + 6, ez, 3, Ink.Tree);
                             }
                         }
-                        else if (roof == 1 && rw >= 10 && rd >= 10) Ball(rx + (rw >> 1), h, rzz + (rd >> 1), 4, Ink.Glass, true);   // glass dome
-                        else if (roof == 2) Box(rx + 2, h, rzz + 2, 3, 4, 3, Ink.Rail);
-                        if (prevX1 >= 0 && prevX1 + 8 == x && Pct(60))         // a glass skywalk over the walkway
+                        else if (roof == 1 && rw >= 14 && rd >= 14) Ball(rx + (rw >> 1), h, rzz + (rd >> 1), 6, Ink.Glass, true);   // glass dome
+                        else if (roof == 2) Box(rx + 3, h, rzz + 3, 4, 6, 4, Ink.Rail);
+                        if (prevX1 >= 0 && prevX1 + St == x && Pct(60))        // a glass skywalk over the walkway
                         {
-                            int sy = Math.Min(prevH, h) - Range(4, 9);
-                            if (sy > PodY + 6) { Box(prevX1, sy, z0 + (d >> 1) - 2, 8, 2, 4, Ink.Glass); AddMark(MarkKind.Glass, prevX1 + 4, sy, z0 + (d >> 1)); }
+                            int sy = Math.Min(prevH, h) - Range(6, 13);
+                            if (sy > PodY + Clear) { Box(prevX1, sy, z0 + (d >> 1) - 3, St, 3, 6, Ink.Glass); AddMark(MarkKind.Glass, prevX1 + St / 2, sy, z0 + (d >> 1)); }
                         }
                         prevX1 = x + w; prevH = set;
-                        x += w + 8;
+                        x += w + St;
                     }
                 }
 
-                // ---- The raid: insertion, uplinks, patrols and the route the Netsight map draws.
-                int ix = 1, iz = insertSt + 4;
+                // ---- The raid: insertion, uplinks (a deck pillar's panel and the plaza plinth), patrols and the route.
+                int ix = 3, iz = insertSt + St / 2;
+                // the street uplink is a panel set into the deck pillar nearest the insertion street, so it adds no obstacle
+                int up = pillarZ[0];
+                foreach (int z in pillarZ) if (Math.Abs(z - iz) < Math.Abs(up - iz)) up = z;
+                Box(deckX + 2, 3, up, 1, 4, 2, Ink.NeonCyan);
                 AddMark(MarkKind.Insert, ix, 0, iz);
-                AddMark(MarkKind.Uplink, avA + 7, 0, iz);
-                AddMark(MarkKind.Patrol, avA - 10, 0, iz); AddMark(MarkKind.Patrol, avA + 7, 0, rz - 4);
-                AddMark(MarkKind.Patrol, deckX + 8, DeckY, pc); AddMark(MarkKind.Patrol, hx + 6, PodY, pc + 8);
-                AddMark(MarkKind.Turret, deckX + deckW - 2, DeckY, rz + 2 * DeckY + 6);
+                AddMark(MarkKind.Uplink, deckX + 1, 0, up + 1);
+                AddMark(MarkKind.Patrol, avA - 14, 0, iz); AddMark(MarkKind.Patrol, avA + 11, 0, rz - 6);
+                AddMark(MarkKind.Patrol, deckX + 12, DeckY, pc); AddMark(MarkKind.Patrol, hx + 8, PodY, pc + 10);
+                AddMark(MarkKind.Turret, deckX + deckW - 3, DeckY, rz + 2 * DeckY + 8);
                 Lv.Route = new[]
                 {
-                    new[] { ix, 0, iz }, new[] { avA + 7, 0, iz }, new[] { avA + 7, 0, rz + 1 }, new[] { avB - 1, 0, rz + 1 },
-                    new[] { avB + 3, DeckY, rz + 2 * DeckY + 2 }, new[] { deckX + 9, DeckY, rz + 2 * DeckY + 2 }, new[] { deckX + 9, DeckY, pc },
-                    new[] { podX + 1, PodY, pc }, new[] { hx - 6, PodY, pc }, new[] { vx - 2, PodY, pc }, new[] { vx - 4, PodY, padZ + 8 },
-                    new[] { padX + 8, PodY, padZ + 8 },
+                    new[] { ix, 0, iz }, new[] { avA + 11, 0, iz }, new[] { avA + 11, 0, rz - 6 }, new[] { avB + 4, 0, rz - 4 },
+                    new[] { avB + 4, DeckY, rz + 2 * DeckY + 3 }, new[] { deckX + 12, DeckY, rz + 2 * DeckY + 3 }, new[] { deckX + 12, DeckY, pc },
+                    new[] { podX + 2, PodY, pc }, new[] { hx - 8, PodY, pc }, new[] { vx - 3, PodY, pc }, new[] { vx - 6, PodY, padZ + pS / 2 },
+                    new[] { padX + pS / 2, PodY, padZ + pS / 2 },
                 };
-                Lv.StairTop = new[] { podX + 2 * PodY + 2, PodY, stairSt + 4 };
-                Lv.StairFoot = new[] { podX - 2, 0, stairSt + 4 };
+                Lv.StairTop = new[] { podX + 2 * PodY + 2, PodY, stairSt + St / 2 };
+                Lv.StairFoot = new[] { podX - 3, 0, stairSt + St / 2 };
             }
         }
 
-        // Mech walk test: breadth-first over standable cells (solid below, Clear m of air above), one metre up per step,
-        // any drop up to 4 m. Returns the reached cells, indexed like the grid.
+        // Mech walk test: breadth-first over standable cells, one metre up per step, any drop up to MaxDrop.
+        // Standable: solid under the centre, Clear m of air above it, and across the whole 5 m footprint the air from
+        // 1 m above the feet up (so a stair's next step can sit under the mech's feet, but walls and awnings can't).
+        // Returns the reached cells, indexed like the grid.
         public static bool[] Walkable(VoxelGrid g, int[] from)
         {
-            int v = (int)g.VoxPerM, clear = Clear * v, maxDrop = 4 * v;
+            int v = (int)g.VoxPerM, clear = Clear * v, foot = Foot * v, maxDrop = MaxDrop * v;
             var seen = new bool[g.W * g.H * g.D];
             bool Stand(int x, int y, int z)
             {
                 if (g.Get(x, y - 1, z) == 0) return false;
                 for (int k = 0; k < clear; k++) if (g.Get(x, y + k, z) != 0) return false;
+                for (int dz = -foot; dz <= foot; dz++)
+                    for (int dx = -foot; dx <= foot; dx++)
+                        for (int k = v; k < clear; k++) if (g.Get(x + dx, y + k, z + dz) != 0) return false;
                 return true;
             }
             var q = new Queue<(int, int, int)>();
@@ -357,9 +370,8 @@ namespace Metr0niks.RaidLab
                     if (nx < 0 || nz < 0 || nx >= g.W || nz >= g.D) continue;
                     for (int ny = Math.Min(g.H - 1, y + v); ny >= Math.Max(1, y - maxDrop); ny--)
                     {
-                        if (!Stand(nx, ny, nz)) continue;
-                        int i = g.Index(nx, ny, nz);
-                        if (!seen[i]) { seen[i] = true; q.Enqueue((nx, ny, nz)); }
+                        if (g.Get(nx, ny - 1, nz) == 0) continue;
+                        if (Stand(nx, ny, nz)) { int i = g.Index(nx, ny, nz); if (!seen[i]) { seen[i] = true; q.Enqueue((nx, ny, nz)); } }
                         break;
                     }
                 }

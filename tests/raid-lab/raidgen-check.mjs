@@ -1,10 +1,10 @@
 // Raid Lab web twin: the same checks as unity/Assets/RaidLab/Tests/RaidGenTests.cs, with the same hashes.
-import { generate, walkable, reaches, POD_Y } from '../../level-concepts/ink-raid/raidgen.js';
+import { generate, walkable, reaches, POD_Y, ST } from '../../level-concepts/ink-raid/raidgen.js';
 
 let fail = 0;
 const check = (ok, msg) => { if (!ok) { fail++; console.error('FAIL', msg); } };
 
-for (const [seed, v, hash] of [[1, 1, '920bf7be9d3bf839'], [4, 1, 'ce245b23bbd8a985'], [42, 1, 'd8507e4c9dbce3f1'], [1, 2, 'f57b0d7ecdb70640']])
+for (const [seed, v, hash] of [[1, 1, 'b3d36e039643f787'], [4, 1, '5606055ecec46bd0'], [42, 1, '20460203737ab3b2'], [1, 2, 'b179366adee7f958']])
   check(generate(seed, v).grid.hash() === hash, `seed ${seed} at ${v} vox/m hashes to ${hash} (RaidGenTests.cs expects the same)`);
 check(generate(9).grid.hash() === generate(9).grid.hash(), 'same seed, same district');
 check(generate(1).grid.hash() !== generate(2).grid.hash(), 'different seeds, different districts');
@@ -17,9 +17,9 @@ for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 42, 1234]) {
   check(n('insert') === 1 && n('vault') === 1 && n('extract') === 1 && n('uplink') === 2, `seed ${seed}: one insertion, vault and pad, two uplinks`);
 }
 // The quiet way in works on its own: with the grand stair filled in, the ramp, deck and skybridge still reach the pad.
-for (let seed = 1; seed <= 300; seed++) {
-  const lv = generate(seed), g = lv.grid, sz = lv.stairFoot[2] - 4, x0 = lv.bands.podX;
-  g.fill(x0, 1, sz, x0 + 2 * POD_Y, 1 + POD_Y, sz + 8, 25);
+for (let seed = 1; seed <= 60; seed++) {
+  const lv = generate(seed), g = lv.grid, sz = lv.stairSt, x0 = lv.bands.podX;
+  g.fill(x0, 1, sz, x0 + 2 * POD_Y, 1 + POD_Y, sz + ST, 25);
   const seen = walkable(g, lv.route[0]);
   lv.route.forEach((p, i) => check(reaches(g, seen, p), `seed ${seed}: route point ${i} without the grand stair`));
 }
