@@ -74,3 +74,6 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/concepts/prompts.md](art/concepts/prompts.md) | Concept key art: prompts and settings |
 | [feedback/synthetic/2026-11-01-six-concepts-review.md](feedback/synthetic/2026-11-01-six-concepts-review.md) | Six concepts review |
 | [research/2026-11-01-design-workflow-notes.md](research/2026-11-01-design-workflow-notes.md) | Design workflow notes: the six-concepts round |
+| [design/concepts/hardlight-netsight.md](design/concepts/hardlight-netsight.md) | Hardlight Raid with Netsight: the chosen direction |
+| [art/boards-hardlight/README.md](art/boards-hardlight/README.md) | Hardlight Raid art boards |
+| [art/boards-hardlight/index.html](art/boards-hardlight/index.html) | Hardlight Raid art boards: review page |
