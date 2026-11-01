@@ -1,0 +1,20 @@
+{
+    "name": "Metr0niks.CityLab.Runtime",
+    "rootNamespace": "Metr0niks.CityLab",
+    "references": [
+        "Metr0niks.CityLab.Gen",
+        "Metr0niks.Runtime",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
