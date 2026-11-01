@@ -12,7 +12,7 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 | --- | --- | --- |
 | Voxel cityscape exploration | `research/2026-10-31-procedural-voxel-cityscapes.md`, `art/city-concepts/` | Concepts delivered, awaiting kr0's pick |
 | Six design concepts | `design/concepts/`, `research/2026-11-01-design-workflow-notes.md`, `feedback/synthetic/2026-11-01-six-concepts-review.md`, `art/concepts/` | Delivered: six concepts with key art, a reviewer pass, workflow notes and a 19-item backlog in `design/concepts/README.md`. Awaiting kr0's pick of two cameras and a hacking way |
-| Unity prototype | `unity/`, `art/unity-proto/`, `decisions/2026-10-31-unity-multiplayer-prototype-plan.md` | Core loop playable in Unity with four looks; findings in `research/2026-10-31-unity-prototype-findings.md`, awaiting kr0's pick |
+| Unity prototype | `unity/`, `art/unity-proto/`, `decisions/2026-10-31-unity-multiplayer-prototype-plan.md` | Scuttler packs and the Bulwark: Done (2026-11-01), files released. Core loop playable with four looks; findings in `research/2026-10-31-unity-prototype-findings.md`, awaiting kr0's pick |
 
 ### Unity prototype: next slice plan (architect, 2026-10-31): Scuttler packs and the Bulwark (GDD-D40, D48)
 
@@ -27,6 +27,8 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 - **Implementer note (2026-10-31):** built to the plan; 14/14 EditMode tests and `npm test` pass, `unity recompile` shows no errors. Not done / differences: (1) the Scuttler "flashes red" is the shared white `_Flash` pulse (no red tint path in the Voxel shader), plus a red eye and charge block on the model; (2) Not played in the Editor, only the sim and views compile and are tested; (3) `CreditOf` now returns nobody for a `Src.Blast` hit (sim.js gives `by: -1` that meaning; the C# `-1` also means "fall, use last hitter"); (4) the Bulwark's patrol stagger/Slow (vent) lines are omitted, there are no vents in Unity.
 
 - **Implementer, review pass (2026-11-01):** fixed M1 to M5, L1 to L3 from `feedback/synthetic/2026-11-01-unity-scuttler-bulwark.md`; 22/22 EditMode tests. `StateHash` now mixes kind, state, shield end and blown. Hit rounding is half up like JS; Scuttler scrap draws `Rnd()` like sim.js. Deferred: L4 (a TODO comment marks the missing rail pass-through in `BulwarkBlocks`), L5 (view pulse readability, check in a play session), and the fun risks (early packs without the Arc caster, Bulwark in both waves 4 and 5, pack chain reactions) for kr0 and the verifier.
+
+- **Verifier (2026-11-01):** Done. `npm test` passes, `unity recompile` clean, 22/22 EditMode tests. Played waves 1 to 5 in the Editor: Scuttler packs of 4 (waves 2, 4, 5) and the Bulwark (waves 4, 5) spawn and fight, no console errors from the run. The autopilot alone died on wave 2 to a pack (seed 4); the rest of the run had the mech armor topped up by eval. Captures in `art/unity-proto/scuttler-bulwark-*.png`. L5 (Scuttler flash readability) still unconfirmed: no flash was on screen in either capture.
 
 ## Open questions for kr0
 

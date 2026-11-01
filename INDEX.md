@@ -43,6 +43,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [feedback/synthetic/2026-10-28-ink-enemy-animation-review.md](feedback/synthetic/2026-10-28-ink-enemy-animation-review.md) | Ink enemy animation review: first pass |
 | [feedback/synthetic/2026-10-28-tim-o-animation-review.md](feedback/synthetic/2026-10-28-tim-o-animation-review.md) | Tim-o animation review |
 | [feedback/synthetic/2026-10-29-mobile-ui-critique.md](feedback/synthetic/2026-10-29-mobile-ui-critique.md) | Mobile UI lab critique |
+| [feedback/synthetic/2026-11-01-unity-scuttler-bulwark.md](feedback/synthetic/2026-11-01-unity-scuttler-bulwark.md) | Unity prototype: Scuttler packs and the Bulwark plan review |
 | [feedback/synthetic/2026-10-29-tim-o-guided-run-review.md](feedback/synthetic/2026-10-29-tim-o-guided-run-review.md) | Tim-o guided run review |
 | [feedback/synthetic/2026-10-29-tim-o-puppet-rig-review.md](feedback/synthetic/2026-10-29-tim-o-puppet-rig-review.md) | Tim-o puppet rig review, rounds 1 and 2 (29 October 2026) |
 | [feedback/synthetic/gdd-review-2026-10-25/SYNTHESIS.md](feedback/synthetic/gdd-review-2026-10-25/SYNTHESIS.md) | Metr0niks GDD review: synthesis |
