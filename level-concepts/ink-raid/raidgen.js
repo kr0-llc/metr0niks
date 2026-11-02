@@ -1,7 +1,7 @@
 // Ink Raid generator: one Hardlight Raid district from a seed, as a voxel grid plus the raid's layout
 // (route, nodes, pillars and the spans they hold) for the Netsight map.
 //
-// This file is the web twin of unity/Assets/RaidLab/Gen/RaidGen.cs. Both use only integer maths and the same
+// This file is the web twin of unity/Assets/Hardlight/Gen/RaidGen.cs. Both use only integer maths and the same
 // SplitMix64 draws in the same order, so a seed gives the same grid hash in Unity and in the browser.
 // Change one, change the other, and update the hashes in tests/raid-lab/raidgen-check.mjs and RaidGenTests.cs.
 //

@@ -8,7 +8,7 @@ namespace InkPoc.Render
     /// use them without any PoC code.
     public static class InkRenderAssets
     {
-        const string Root = "Assets/InkPoc/InkRender/";
+        const string Root = "Assets/Legacy/InkPoc/InkRender/";
 
         // the ink board palette: slate night streets, cream paper, the crew's pink and cyan, enemy white-and-blue
         static readonly (string name, Color baseColor, Color emission)[] Palette =

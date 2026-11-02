@@ -1,12 +1,9 @@
 {
-    "name": "InkPoc.Runtime",
-    "rootNamespace": "InkPoc",
+    "name": "InkPoc.Render",
+    "rootNamespace": "InkPoc.Render",
     "references": [
-        "InkPoc.Render",
-        "Unity.InputSystem",
         "Unity.RenderPipelines.Core.Runtime",
-        "Unity.RenderPipelines.Universal.Runtime",
-        "UnityEngine.UI"
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
@@ -14,7 +11,9 @@
     "overrideReferences": false,
     "precompiledReferences": [],
     "autoReferenced": true,
-    "defineConstraints": [],
+    "defineConstraints": [
+        "METR0NIKS_LEGACY"
+    ],
     "versionDefines": [],
     "noEngineReferences": false
 }

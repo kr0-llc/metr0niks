@@ -2,8 +2,8 @@
   "name": "metr0niks",
   "private": true,
   "scripts": {
-    "test": "node tests/raid-lab/raidgen-check.mjs && node tests/lore/lore-check.mjs && node tests/tools/rag-art-check.mjs && node tests/crew/report-check.mjs && node tests/crew/crew-demo-check.mjs && node tests/art/spec-check.mjs && node tests/tools/gemini-check.mjs && node tests/hardlight/layering-check.mjs && node tests/core/layering-check.mjs && node tests/qa/qa-report-check.mjs",
-    "test:legacy": "node tests/reference-sim/rules-check.js && node tests/reference-sim/map-check.js && node tests/legacy/legacy-check.mjs && node tools/legacy.mjs test",
+    "test": "node tests/legacy/legacy-check.mjs && node tests/raid-lab/raidgen-check.mjs && node tests/lore/lore-check.mjs && node tests/tools/rag-art-check.mjs && node tests/crew/report-check.mjs && node tests/crew/crew-demo-check.mjs && node tests/art/spec-check.mjs && node tests/tools/gemini-check.mjs && node tests/hardlight/layering-check.mjs && node tests/core/layering-check.mjs && node tests/qa/qa-report-check.mjs",
+    "test:legacy": "node tests/reference-sim/rules-check.js && node tests/reference-sim/map-check.js && node tools/legacy.mjs test",
     "legacy": "node tools/legacy.mjs",
     "qa": "node tools/qa/qa.mjs",
     "lore:build": "node tools/rag/build.mjs",

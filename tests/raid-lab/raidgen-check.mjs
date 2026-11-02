@@ -1,4 +1,4 @@
-// Raid Lab web twin: the same checks as unity/Assets/RaidLab/Tests/RaidGenTests.cs, with the same hashes.
+// Raid Lab web twin: the same checks as unity/Assets/Hardlight/Gen/Tests/RaidGenTests.cs, with the same hashes.
 import { generate, walkable, reaches, POD_Y, ST } from '../../level-concepts/ink-raid/raidgen.js';
 
 let fail = 0;

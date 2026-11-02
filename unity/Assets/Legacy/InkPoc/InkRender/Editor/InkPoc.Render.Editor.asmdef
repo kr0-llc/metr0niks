@@ -1,17 +1,22 @@
 {
-    "name": "InkPoc.Render",
+    "name": "InkPoc.Render.Editor",
     "rootNamespace": "InkPoc.Render",
     "references": [
+        "InkPoc.Render",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"
     ],
-    "includePlatforms": [],
+    "includePlatforms": [
+        "Editor"
+    ],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
     "overrideReferences": false,
     "precompiledReferences": [],
     "autoReferenced": true,
-    "defineConstraints": [],
+    "defineConstraints": [
+        "METR0NIKS_LEGACY"
+    ],
     "versionDefines": [],
     "noEngineReferences": false
 }
