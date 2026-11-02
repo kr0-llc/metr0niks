@@ -13,6 +13,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [.claude/skills/game-feel/SKILL.md](.claude/skills/game-feel/SKILL.md) | Game feel skill (vendored, dm-game) |
 | [.claude/skills/game-balance/SKILL.md](.claude/skills/game-balance/SKILL.md) | Game balance skill (vendored, dm-game) |
 | [tools/schemas/README.md](tools/schemas/README.md) | Specialist briefs and reports |
+| [tools/playtest/TESTERS.md](tools/playtest/TESTERS.md) | Metr0niks two-player net test (tester readme) |
 | [lore/README.md](lore/README.md) | Metr0niks lore bible: canon rules, layout, tools |
 | [lore/bible.md](lore/bible.md) | Metr0niks bible (one page, all proposed) |
 | [lore/style.md](lore/style.md) | Metr0niks writing style |
@@ -95,6 +96,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/boards-hardlight/index.html](art/boards-hardlight/index.html) | Hardlight Raid art boards: review page |
 | [art/raid-lab/index.html](art/raid-lab/index.html) | Ink Raid Lab captures (procedural Hardlight Raid districts) |
 | [feedback/synthetic/2026-11-01-raid-lab.md](feedback/synthetic/2026-11-01-raid-lab.md) | Reviewer report: Raid Lab |
+| [feedback/synthetic/2026-11-01-net-poc.md](feedback/synthetic/2026-11-01-net-poc.md) | Net POC review |
 | [level-concepts/ink-raid/index.html](level-concepts/ink-raid/index.html) | Ink Raid Lab (web twin of the Unity raid generator) |
 | [research/2026-11-01-ink-poc-findings.md](research/2026-11-01-ink-poc-findings.md) | Ink proof of concept in Unity: findings, art workflow, do we need Blender |
+| [research/2026-11-01-playtest-pipeline.md](research/2026-11-01-playtest-pipeline.md) | Two-player net test and playtest pipeline |
 | [art/ink-poc/captures/](art/ink-poc/captures/) | Ink PoC game view captures and board side-by-sides |
