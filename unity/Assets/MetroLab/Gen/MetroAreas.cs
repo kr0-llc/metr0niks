@@ -9,8 +9,9 @@ namespace Metr0niks.MetroLab
     public struct Box
     {
         public int X0, Y0, Z0, X1, Y1, Z1; public byte Colour; public bool Macro;
+        public bool Nav;   // a deck: its top carries macro nav nodes (network decks, platforms)
         public Box(int x0, int y0, int z0, int x1, int y1, int z1, byte colour, bool macro = false)
-        { X0 = x0; Y0 = y0; Z0 = z0; X1 = x1; Y1 = y1; Z1 = z1; Colour = colour; Macro = macro; }
+        { X0 = x0; Y0 = y0; Z0 = z0; X1 = x1; Y1 = y1; Z1 = z1; Colour = colour; Macro = macro; Nav = false; }
         public bool Overlaps(Box b, int margin) =>
             X0 - margin < b.X1 && b.X0 < X1 + margin && Z0 - margin < b.Z1 && b.Z0 < Z1 + margin;
     }
@@ -147,6 +148,23 @@ namespace Metr0niks.MetroLab
             if (dir > 0) { av.X0 = xs; av.X1 = xs + len; }
             else { av.X1 = S - xs; av.X0 = av.X1 - len; }
             var pz = p.Plaza = new Plaza { CX = dir > 0 ? av.X1 + Plaza.R : av.X0 - Plaza.R, CZ = av.CentreZ, Domes = domes };
+
+            // Highways: the canyon leg must clear the plaza, its domes and the holo ring; redraw the interchange x
+            // (plan Rng, at most 40 tries), else leave the canyon leg out.
+            if (st.Highways != 0 && st.Legs >= 3 && st.Interchange != 0)
+            {
+                var dms = new List<Dome>();
+                int a0 = dir > 0 ? 180 : 0; int[] sl = domes == 2 ? new[] { 120, 240 } : new[] { 90, 150, 210 };
+                for (int i = 0; i < domes && st.Plaza != 0; i++)
+                {
+                    int ang = a0 + sl[i], d = Plaza.FloorR + domeR[i];
+                    dms.Add(new Dome(pz.CX + d * Geo.Cos(ang) / 4096, pz.CZ + d * Geo.Sin(ang) / 4096, domeR[i]));
+                }
+                var pzc = st.Plaza != 0 ? pz : new Plaza { CX = -10000, CZ = -10000 };
+                int t = 0;
+                while (t < 40 && !MetroNetworks.CanyonClear(xi + Interchange.Size / 2, pzc, dms, av)) { xi = 32 + 8 * rng.Range(0, (S - 64 - Interchange.Size) / 8 + 1); t++; }
+                p.Net.CanyonBlocked = t == 40;
+            }
 
             var ic = p.Interchange = new Interchange { X0 = xi, Z0 = flip ? S - (zi + Interchange.Size) : zi, S = sLen, L = tilt };
             ic.XM = ic.X0 + Interchange.Size / 2;

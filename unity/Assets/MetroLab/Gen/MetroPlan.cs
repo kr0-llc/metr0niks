@@ -32,7 +32,8 @@ namespace Metr0niks.MetroLab
         public readonly MetroSettings Settings;
         public const int Clear = 10, MaxStep = 4;   // macro walk: headroom and climb per 8 m cell
         public const int ArterialW = 24, LocalW = 16;
-        public const byte RAvenue = 1, RWall = 2, RPlaza = 3, RRing = 4, RDome = 5, RInterchange = 6, RTail = 7, RDistrict = 8;
+        public const byte RAvenue = 1, RWall = 2, RPlaza = 3, RRing = 4, RDome = 5, RInterchange = 6, RTail = 7, RDistrict = 8,
+            RHighway = 9, RRail = 10, RSite = 11;
 
         public readonly int Seed;
         public readonly byte[] Kind;
@@ -41,6 +42,8 @@ namespace Metr0niks.MetroLab
         public readonly byte[] Reserve;
         public readonly List<Lot> Lots = new List<Lot> { null };   // index = id
         public readonly List<int> ArtX = new List<int>(), ArtZ = new List<int>(), LocX = new List<int>(), LocZ = new List<int>();
+        public readonly List<int> WideX = new List<int>(), WideZ = new List<int>();   // forced 32 m arterials (highway frontage)
+        public readonly Networks Net = new Networks();
         public readonly List<Box> Boxes = new List<Box>();
         public readonly List<Disc> Discs = new List<Disc>();
         public readonly List<Dome> Domes = new List<Dome>();
@@ -72,13 +75,16 @@ namespace Metr0niks.MetroLab
             int seed = p.Seed;
             var rng = new Rng(unchecked(seed * 31 + 11));
             MetroAreas.Place(p, ref rng);
+            MetroNetworks.Highways(p);
             MetroDistricts.Place(p, ref rng);
             p.PlaceArterials(ref rng);
             p.PlaceLocals(ref rng);
             p.PaintStreets();
             p.PruneStreets();
+            MetroNetworks.Ramps(p);
             p.PlaceLots(ref rng);
             MetroAreas.Detail(p);
+            MetroNetworks.Build(p);
             p.Marks.Insert(0, new Mark(MarkKind.Insert, p.InsertX, 0, p.InsertZ));
             p.BuildNav();
             return p;
@@ -89,7 +95,19 @@ namespace Metr0niks.MetroLab
         void PlaceArterials(ref Rng rng)
         {
             Lines(ref rng, ArtX); Lines(ref rng, ArtZ);
+            Force(ArtX, WideX); Force(ArtZ, WideZ);
         }
+
+        // Highway frontage goes into the arterial list; generated lines within 96 m of it are dropped.
+        static void Force(List<int> art, List<int> wide)
+        {
+            if (wide.Count == 0) return;
+            art.RemoveAll(a => wide.Exists(w => System.Math.Abs(a - w) < 96));
+            art.AddRange(wide); art.Sort();
+        }
+
+        // Width of the arterial starting at `at` (x-lines when xLine): 32 m under a highway, else 24.
+        public int ArtW(int at, bool xLine) => (xLine ? WideX : WideZ).Contains(at) ? 32 : ArterialW;
 
         void Lines(ref Rng rng, List<int> o)
         {
@@ -100,10 +118,10 @@ namespace Metr0niks.MetroLab
         // Locals cut every strip between arterials (and the city edge) down to blocks of at most BlockMax (96) m.
         void PlaceLocals(ref Rng rng)
         {
-            Locals(ref rng, ArtX, LocX); Locals(ref rng, ArtZ, LocZ);
+            Locals(ref rng, ArtX, LocX, true); Locals(ref rng, ArtZ, LocZ, false);
         }
 
-        void Locals(ref Rng rng, List<int> art, List<int> o)
+        void Locals(ref Rng rng, List<int> art, List<int> o, bool xLine)
         {
             int s0 = 0, max = Settings.BlockMax;
             for (int k = 0; k <= art.Count; k++)
@@ -115,15 +133,15 @@ namespace Metr0niks.MetroLab
                     int a = 24 + 8 * rng.Range(0, (hi - 24) / 8 + 1);
                     o.Add(s0 + a); s0 += a + LocalW;
                 }
-                if (k < art.Count) s0 = art[k] + ArterialW;
+                if (k < art.Count) s0 = art[k] + ArtW(art[k], xLine);
             }
         }
 
         void PaintStreets()
         {
             // arterials: x-lines cut the avenue walls and the plaza ring; z-lines run along the avenue, so only the ring
-            foreach (int x in ArtX) PaintLine(x, ArterialW, true, true);
-            foreach (int z in ArtZ) PaintLine(z, ArterialW, false, true);
+            foreach (int x in ArtX) PaintLine(x, ArtW(x, true), true, true);
+            foreach (int z in ArtZ) PaintLine(z, ArtW(z, false), false, true);
             foreach (int x in LocX) PaintLine(x, LocalW, true, false);
             foreach (int z in LocZ) PaintLine(z, LocalW, false, false);
         }
@@ -135,7 +153,7 @@ namespace Metr0niks.MetroLab
                 {
                     int i = alongZ ? k * N + c : c * N + k;
                     byte r = Reserve[i];
-                    bool ok = r == 0 || r == RTail || (arterial && (r == RRing || (r == RWall && alongZ)));
+                    bool ok = r == 0 || r == RTail || r == RHighway || (arterial && (r == RRing || (r == RWall && alongZ)));
                     if (ok) Kind[i] = (byte)CellKind.Street;
                 }
         }
@@ -214,17 +232,17 @@ namespace Metr0niks.MetroLab
                 }
             }
             // filler blocks between the street lines
-            var bx = Blocks(ArtX, LocX); var bz = Blocks(ArtZ, LocZ);
+            var bx = Blocks(ArtX, LocX, true); var bz = Blocks(ArtZ, LocZ, false);
             for (int k = 0; k + 1 < bz.Count; k += 2)
                 for (int m = 0; m + 1 < bx.Count; m += 2)
                     FillBlock(ref rng, bx[m], bz[k], bx[m + 1], bz[k + 1]);
         }
 
         // The open intervals between street lines, as [start, end) pairs.
-        List<int> Blocks(List<int> art, List<int> loc)
+        List<int> Blocks(List<int> art, List<int> loc, bool xLine)
         {
             var lines = new List<(int a, int w)>();
-            foreach (int a in art) lines.Add((a, ArterialW));
+            foreach (int a in art) lines.Add((a, ArtW(a, xLine)));
             foreach (int a in loc) lines.Add((a, LocalW));
             lines.Sort((p, q) => p.a.CompareTo(q.a));
             var o = new List<int>(); int s = 0;
@@ -331,14 +349,20 @@ namespace Metr0niks.MetroLab
         void BuildNav()
         {
             var blocks = new List<Span>[N * N];
+            var decks = new List<int>[N * N];   // deck tops (Nav boxes) over each cell
             void Block(int i, int y0, int y1) { (blocks[i] ??= new List<Span>()).Add(new Span(y0, y1, 0)); }
             foreach (var b in Boxes)
             {
                 if (!b.Macro || b.Y1 <= 0) continue;
-                for (int cz = 0; cz < N; cz++)
+                for (int cz = System.Math.Max(0, b.Z0 / 8 - 1); cz < N && cz * 8 < b.Z1; cz++)
                 {
                     int z = cz * 8 + 4; if (z < b.Z0 || z >= b.Z1) continue;
-                    for (int cx = 0; cx < N; cx++) { int x = cx * 8 + 4; if (x >= b.X0 && x < b.X1) Block(cz * N + cx, b.Y0, b.Y1); }
+                    for (int cx = System.Math.Max(0, b.X0 / 8 - 1); cx < N && cx * 8 < b.X1; cx++)
+                    {
+                        int x = cx * 8 + 4; if (x < b.X0 || x >= b.X1) continue;
+                        Block(cz * N + cx, b.Y0, b.Y1);
+                        if (b.Nav) (decks[cz * N + cx] ??= new List<int>()).Add(b.Y1);
+                    }
                 }
             }
             foreach (var d in Discs)
@@ -359,12 +383,15 @@ namespace Metr0niks.MetroLab
             for (int i = 0; i < N * N; i++)
             {
                 NodeStart[i] = ys.Count;
-                if (Kind[i] == (byte)CellKind.Lot) continue;
+                bool lot = Kind[i] == (byte)CellKind.Lot;
+                if (lot && decks[i] == null) continue;
                 int x = (i % N) * 8 + 4, z = (i / N) * 8 + 4;
                 spans.Clear(); cand.Clear();
-                if (Kind[i] == (byte)CellKind.Deck) Interchange.Spans(2 * x, 2 * z, spans);
-                cand.Add(0);
+                if (Kind[i] == (byte)CellKind.Deck && Settings.Interchange != 0) Interchange.Spans(2 * x, 2 * z, spans);
+                if (!lot) cand.Add(0);
+                else spans.Add(new Span(0, System.Math.Max((int)Roof[i], 1), 0));   // a deck over a building: only its top
                 foreach (var s in spans) cand.Add(s.Top);
+                if (decks[i] != null) cand.AddRange(decks[i]);
                 if (blocks[i] != null) spans.AddRange(blocks[i]);
                 cand.Sort();
                 int last = -1;

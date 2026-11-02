@@ -74,8 +74,8 @@ namespace Metr0niks.MetroLab
             bool StreetLane(int wx, int wz)
             {
                 // dashed centre lines on the arterials
-                foreach (int a in p.ArtX) if (wx >= a + 11 && wx < a + 13) return (wz / 8 & 1) == 0;
-                foreach (int a in p.ArtZ) if (wz >= a + 11 && wz < a + 13) return (wx / 8 & 1) == 0;
+                foreach (int a in p.ArtX) { int m = a + p.ArtW(a, true) / 2; if (wx >= m - 1 && wx < m + 1) return (wz / 8 & 1) == 0; }
+                foreach (int a in p.ArtZ) { int m = a + p.ArtW(a, false) / 2; if (wz >= m - 1 && wz < m + 1) return (wx / 8 & 1) == 0; }
                 return false;
             }
 
@@ -157,6 +157,7 @@ namespace Metr0niks.MetroLab
 
             public void Interchange()
             {
+                if (p.Settings.Interchange == 0) return;
                 var ic = p.Interchange;
                 int ax = System.Math.Max(0, Lo(ic.X0, x0)), bx = System.Math.Min(g.W, Lo(ic.X1, x0));
                 int az = System.Math.Max(0, Lo(ic.Z0, z0)), bz = System.Math.Min(g.D, Lo(ic.Z1, z0));
