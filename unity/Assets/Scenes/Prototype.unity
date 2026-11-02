@@ -149,8 +149,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Metr0niks.Runtime::Metr0niks.GameRunner
   Seed: 4
-  LookIndex: 0
-  Style: 0
+  LookIndex: 4
+  Style: 3
   CameraSize: 9.5
   CameraDistance: 60
 --- !u!4 &945492877
