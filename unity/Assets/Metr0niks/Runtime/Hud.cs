@@ -167,7 +167,7 @@ namespace Metr0niks
             var rs = new GUIStyle(small) { alignment = TextAnchor.LowerRight };
             Shadowed(new Rect(W - 760, H - 120, 730, 100),
                 "<b>Look: " + LookName + "</b>   ·   <b>Mechs: " + StyleName + "</b>\n" +
-                (ShowHelp ? "WASD move · mouse aim · left fire · right hold+release pile-bunker · Space dash · Q mortar\n1-4 looks · Tab mech style · F9 autopilot · Enter new match · P pause · H hide help" : "H help"),
+                (ShowHelp ? "WASD move · mouse aim · left fire · right hold+release pile-bunker · Space dash · Q mortar\n1-5 looks · Tab mech style · F9 autopilot · Enter new match · P pause · H hide help" : "H help"),
                 rs, Ink);
 
             if (outcome != null)

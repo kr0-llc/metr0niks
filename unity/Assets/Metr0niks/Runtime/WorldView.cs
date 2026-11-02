@@ -16,11 +16,17 @@ namespace Metr0niks
         readonly Dictionary<int, GameObject> clusters = new Dictionary<int, GameObject>();
         GameObject ground;
         public float VoxelScale = 1;   // 1 = full cubes; < 1 shrinks each cell (a look option)
+        // Grime Micro: faces also carry the cell's damage and which of their edges are exposed (uv1), for the shader lattice
+        public bool Micro;
+        // measurement hook: milliseconds of every chunk rebuild while Record is on
+        public bool Record;
+        public readonly List<float> RebuildMs = new List<float>();
 
         readonly List<Vector3> verts = new List<Vector3>();
         readonly List<Vector3> norms = new List<Vector3>();
         readonly List<Color32> cols = new List<Color32>();
         readonly List<Vector2> uvs = new List<Vector2>();
+        readonly List<Vector2> uvs1 = new List<Vector2>();
         readonly List<int> tris = new List<int>();
 
         public void Init(World w, Material material, Material groundMat)
@@ -89,7 +95,8 @@ namespace Metr0niks
             {
                 if (!world.RenderDirty[i]) continue;
                 world.RenderDirty[i] = false; budget--;
-                Rebuild(i);
+                if (Record) { var sw = System.Diagnostics.Stopwatch.StartNew(); Rebuild(i); RebuildMs.Add((float)sw.Elapsed.TotalMilliseconds); }
+                else Rebuild(i);
             }
             // falling pieces
             var live = new HashSet<int>();
@@ -137,17 +144,21 @@ namespace Metr0niks
 
         static long Key(int x, int y, int z) => ((long)z << 32) | ((long)y << 16) | (uint)x;
 
-        void Begin() { verts.Clear(); norms.Clear(); cols.Clear(); uvs.Clear(); tris.Clear(); }
+        void Begin() { verts.Clear(); norms.Clear(); cols.Clear(); uvs.Clear(); uvs1.Clear(); tris.Clear(); }
         void End(Mesh m)
         {
             m.Clear();
             m.SetVertices(verts); m.SetNormals(norms); m.SetColors(cols); m.SetUVs(0, uvs); m.SetTriangles(tris, 0);
+            if (Micro) m.SetUVs(1, uvs1);
             m.RecalculateBounds();
         }
 
         // Unity-space face directions for sim neighbours: +x, -x, +z(up), -z, -y(sim south is unity -z)...
         static readonly Vector3[] Dir = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
         static readonly int[,] SimN = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 }, { 0, -1, 0 }, { 0, 1, 0 } };
+
+        // Face f's in-plane neighbours as indexes into Dir (Dir pairs are opposites, so -u is index ^ 1)
+        static readonly int[] FaceUI = { 2, 4, 4, 0, 0, 2 }, FaceVI = { 4, 2, 0, 4, 2, 0 };
 
         void AddCell(int x, int y, int z, uint rgb, bool glow, float dmg, System.Func<int, int, int, bool> solid)
         {
@@ -158,15 +169,30 @@ namespace Metr0niks
             if (dmg > 0) col = Color.Lerp(col, new Color(.15f, .13f, .12f), Mathf.Clamp01(dmg) * .6f);
             col.a = glow ? 0 : 1;
             Color32 c32 = col;
+            // the six neighbours, asked once: they decide which faces show and, for Micro, which face edges are exposed
+            bool micro = Micro;
+            if (micro) for (int k = 0; k < 6; k++) nb[k] = solid(x + SimN[k, 0], y + SimN[k, 1], z + SimN[k, 2]);
             for (int f = 0; f < 6; f++)
             {
-                if (s >= .999f && solid(x + SimN[f, 0], y + SimN[f, 1], z + SimN[f, 2])) continue;
+                if (s >= .999f && (micro ? nb[f] : solid(x + SimN[f, 0], y + SimN[f, 1], z + SimN[f, 2]))) continue;
                 if (f == 3 && z == 0) continue;   // never draw the underside of the street layer
-                Face(o, s, Dir[f], c32, f == 2 ? 1f : f == 3 ? .5f : .82f);
+                Vector2 aux = default;
+                if (micro)
+                {
+                    // bit 0: -u side exposed, 1: +u, 2: -v, 3: +v (a convex edge: the in-plane neighbour is empty)
+                    int ui = FaceUI[f], vi = FaceVI[f], mask = 0;
+                    if (!nb[ui ^ 1]) mask |= 1;
+                    if (!nb[ui]) mask |= 2;
+                    if (!nb[vi ^ 1]) mask |= 4;
+                    if (!nb[vi]) mask |= 8;
+                    aux = new Vector2(Mathf.Clamp01(dmg), mask);
+                }
+                Face(o, s, Dir[f], c32, aux);
             }
         }
+        readonly bool[] nb = new bool[6];
 
-        void Face(Vector3 o, float s, Vector3 n, Color32 c, float shade)
+        void Face(Vector3 o, float s, Vector3 n, Color32 c, Vector2 aux)
         {
             Vector3 u, v, p = o;
             if (n == Vector3.right) { u = Vector3.up; v = Vector3.forward; p += Vector3.right * s; }
@@ -180,6 +206,7 @@ namespace Metr0niks
             verts.Add(p); verts.Add(p + u); verts.Add(p + u + v); verts.Add(p + v);
             for (int k = 0; k < 4; k++) { norms.Add(n); cols.Add(c); }
             uvs.Add(new Vector2(0, 0)); uvs.Add(new Vector2(1, 0)); uvs.Add(new Vector2(1, 1)); uvs.Add(new Vector2(0, 1));
+            if (Micro) { uvs1.Add(aux); uvs1.Add(aux); uvs1.Add(aux); uvs1.Add(aux); }
             tris.Add(b); tris.Add(b + 1); tris.Add(b + 2); tris.Add(b); tris.Add(b + 2); tris.Add(b + 3);
         }
     }

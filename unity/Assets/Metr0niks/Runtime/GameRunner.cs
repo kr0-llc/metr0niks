@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
 using Metr0niks.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -48,6 +51,7 @@ namespace Metr0niks
             fx = new GameObject("fx").AddComponent<Fx>();
             hud = gameObject.AddComponent<Hud>();
             fx.Init(voxelMat);
+            fx.Micro = new MicroDebris();
             NewMatch(Seed);
             ApplyLook(LookIndex);
         }
@@ -57,6 +61,7 @@ namespace Metr0niks
             Seed = seed;
             Match = new Match(seed);
             worldView.VoxelScale = Looks.All[LookIndex].VoxelScale;
+            worldView.Micro = Looks.All[LookIndex].Micro > 0;
             worldView.Init(Match.World, voxelMat, groundMat);
             ents.Style = Style; ents.Init();
             hud.Match = Match; hud.Cam = cam; hud.Clear(); hud.StyleName = Style.ToString();
@@ -71,7 +76,15 @@ namespace Metr0niks
             var l = Looks.All[LookIndex];
             Looks.Apply(l, voxelMat, groundMat, sun, cam, CameraDistance);
             fx.Amount = l.Particles;
-            if (!Mathf.Approximately(worldView.VoxelScale, l.VoxelScale)) { worldView.VoxelScale = l.VoxelScale; worldView.MarkAllDirty(); }
+            fx.MicroOn = l.Micro > 0; fx.Micro.SetAmbient(l.Ambient); if (!fx.MicroOn) fx.Micro.Clear();
+            bool micro = l.Micro > 0;
+            if (!Mathf.Approximately(worldView.VoxelScale, l.VoxelScale) || worldView.Micro != micro) { worldView.VoxelScale = l.VoxelScale; worldView.Micro = micro; worldView.MarkAllDirty(); }
+            // a look can ask for a mech style (Grime Micro asks for Micro); leaving it puts the Micro style back to Blocky
+            if (ents != null)
+            {
+                if (l.Style.HasValue && Style != l.Style.Value) SetStyle(l.Style.Value);
+                else if (!l.Style.HasValue && Style == ModelStyle.Micro) SetStyle(ModelStyle.Blocky);
+            }
             hud.LookName = l.Name;
         }
 
@@ -164,7 +177,8 @@ namespace Metr0niks
                 if (kb.digit2Key.wasPressedThisFrame) ApplyLook(1);
                 if (kb.digit3Key.wasPressedThisFrame) ApplyLook(2);
                 if (kb.digit4Key.wasPressedThisFrame) ApplyLook(3);
-                if (kb.tabKey.wasPressedThisFrame) SetStyle((ModelStyle)(((int)Style + 1) % 3));
+                if (kb.digit5Key.wasPressedThisFrame) ApplyLook(4);
+                if (kb.tabKey.wasPressedThisFrame) SetStyle((ModelStyle)(((int)Style + 1) % 4));
                 if (kb.enterKey.wasPressedThisFrame) NewMatch(Seed + 1);
                 if (kb.pKey.wasPressedThisFrame) paused = !paused;
                 if (kb.hKey.wasPressedThisFrame) hud.ShowHelp = !hud.ShowHelp;
@@ -185,6 +199,53 @@ namespace Metr0niks
             worldView.Tick();
             ents.Tick(Match, acc / Match.Dt);
             Follow();
+            Measuring();
+        }
+
+        // ---- measurement hook (eval / CLI): numbers for the Grime Micro budget ----
+        public string MeasureResult = "";
+        int measureLeft; readonly List<float> frameMs = new List<float>(); int measurePeakDebris; bool measureWasAuto; int measureVsync;
+
+        // Puts a fresh match at the start of `wave` (the same hand-off BeginWave does), turns the autopilot on and
+        // records `frames` frames of unscaled delta time (vsync off). MeasureResult is filled when done.
+        public void BeginMeasure(int seed, int wave, int frames)
+        {
+            NewMatch(seed);
+            for (int i = 0; i < 4000 && Match.State != MatchState.Play; i++) { Match.Step(); Match.Events.Clear(); }
+            typeof(Match).GetMethod("BeginWave", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(Match, new object[] { wave });
+            measureWasAuto = Autopilot; Autopilot = true;
+            measureVsync = QualitySettings.vSyncCount; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
+            frameMs.Clear(); worldView.RebuildMs.Clear(); worldView.Record = true; measurePeakDebris = 0;
+            MeasureResult = ""; measureLeft = frames + 20;   // the first 20 frames warm up and are not counted
+        }
+
+        void Measuring()
+        {
+            if (measureLeft <= 0) return;
+            if (fx.Micro != null) measurePeakDebris = Mathf.Max(measurePeakDebris, fx.Micro.Live);
+            frameMs.Add(Time.unscaledDeltaTime * 1000f);
+            if (--measureLeft > 0) return;
+            frameMs.RemoveRange(0, Mathf.Min(20, frameMs.Count));
+            worldView.Record = false; QualitySettings.vSyncCount = measureVsync; Application.targetFrameRate = 120; Autopilot = measureWasAuto;
+            var sorted = frameMs.OrderBy(x => x).ToList();
+            var rb = worldView.RebuildMs.OrderBy(x => x).ToList();
+            var sb = new StringBuilder();
+            sb.Append("look=" + Looks.All[LookIndex].Name + " wave=" + Match.Run.Wave + " seed=" + Match.Seed + " frames=" + frameMs.Count + " res=" + Screen.width + "x" + Screen.height);
+            sb.Append(" fps=" + (1000f / frameMs.Average()).ToString("F1") + " ms_mean=" + frameMs.Average().ToString("F2") + " ms_median=" + sorted[sorted.Count / 2].ToString("F2") + " ms_p99=" + sorted[(int)(sorted.Count * .99f)].ToString("F2"));
+            sb.Append(" rebuilds=" + rb.Count + (rb.Count > 0 ? " rebuild_ms_median=" + rb[rb.Count / 2].ToString("F3") + " rebuild_ms_max=" + rb[rb.Count - 1].ToString("F3") : ""));
+            sb.Append(" debris_peak=" + measurePeakDebris + " bots=" + Match.Bots.Count);
+            MeasureResult = sb.ToString();
+            Debug.Log("[measure] " + MeasureResult);
+        }
+
+        // Triangles and vertices over every MeshFilter, split into the world (chunks, falling clusters, street) and the rigs.
+        public string MeshReport()
+        {
+            int wt = 0, wv = 0, rt = 0, rv = 0, rigs = 0;
+            foreach (var mf in worldView.GetComponentsInChildren<MeshFilter>()) if (mf.sharedMesh != null) { wt += (int)(mf.sharedMesh.GetIndexCount(0) / 3); wv += mf.sharedMesh.vertexCount; }
+            foreach (var mf in ents.GetComponentsInChildren<MeshFilter>()) if (mf.gameObject.activeInHierarchy && mf.sharedMesh != null && mf.sharedMesh != MeshKit.Cube) { rt += (int)(mf.sharedMesh.GetIndexCount(0) / 3); rv += mf.sharedMesh.vertexCount; }
+            foreach (Transform c in ents.transform) if (c.name != "shots" && c.name != "scrap" && c.name != "line") rigs++;
+            return "look=" + Looks.All[LookIndex].Name + " style=" + Style + " world_tris=" + wt + " world_verts=" + wv + " rig_tris=" + rt + " rig_verts=" + rv + " rig_roots=" + rigs;
         }
 
         void Drain()
@@ -196,7 +257,8 @@ namespace Metr0niks
                 {
                     case Ev.Sparks: fx.Sparks(pos, e.A, Coords.C(e.Color)); break;
                     case Ev.Smoke: fx.Smoke(pos, e.A, Coords.C(e.Color)); break;
-                    case Ev.Debris: fx.Debris(pos, e.A, Coords.C(e.Color)); break;
+                    case Ev.Debris: fx.CellBreak(pos, e.A, Coords.C(e.Color)); break;
+                    case Ev.ClusterLand: fx.CollapseLand(pos, new Color(.55f, .5f, .45f)); break;
                 }
                 hud.OnEvent(e);
             }

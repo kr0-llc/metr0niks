@@ -1,3 +1,4 @@
+using Metr0niks.Micro;
 using Metr0niks.Sim;
 using UnityEngine;
 
@@ -8,6 +9,8 @@ namespace Metr0niks
     {
         ParticleSystem sparks, smoke, debris;
         public float Amount = 1;   // looks can thin or thicken the particles
+        public MicroDebris Micro;  // Grime Micro: breakup as pooled micro cubes instead of the debris particles
+        public bool MicroOn;
 
         public void Init(Material cubeMat)
         {
@@ -74,6 +77,29 @@ namespace Metr0niks
             n = Mathf.CeilToInt(n * Amount);
             var e = new ParticleSystem.EmitParams { startColor = c };
             for (int i = 0; i < n; i++) { e.position = p + Random.insideUnitSphere * .3f; e.velocity = Random.insideUnitSphere * .6f + Vector3.up * .5f; e.startSize = Random.Range(.4f, .8f); e.startLifetime = Random.Range(.8f, 1.6f); smoke.Emit(e, 1); }
+        }
+
+        void LateUpdate() { if (MicroOn && Micro != null) Micro.Draw(Time.time); }
+
+        // A destroyed cell: up to 24 micro cubes from the cell's own hash
+        public void CellBreak(Vector3 unityPos, int n, Color c)
+        {
+            if (!MicroOn) { Debris(unityPos, n, c); return; }
+            var s = Coords.Sim(unityPos);
+            Micro.Spawn(Mathf.FloorToInt(s.x), Mathf.FloorToInt(s.y), Mathf.FloorToInt(Mathf.Max(0, s.z)), c, Mathf.Min(24, n * 6), Time.time);
+        }
+
+        // A collapse landing: about 200 micro cubes around the touchdown
+        public void CollapseLand(Vector3 unityPos, Color c)
+        {
+            if (!MicroOn) return;
+            var s = Coords.Sim(unityPos); int cx = Mathf.FloorToInt(s.x), cy = Mathf.FloorToInt(s.y), left = 200;
+            for (int k = 0; left > 0; k++)
+            {
+                uint h = MicroGrid.Hash(cx + k, cy - k, 9);
+                int n = Mathf.Min(24, left); left -= n;
+                Micro.Spawn(cx + (int)(h & 3) - 1, cy + (int)((h >> 2) & 3) - 1, 0, c, n, Time.time);
+            }
         }
 
         public void Debris(Vector3 p, int n, Color c)
