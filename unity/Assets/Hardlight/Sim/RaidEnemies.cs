@@ -18,6 +18,23 @@ namespace Hardlight.Sim
                 return;
             }
             if (b.Kind == EnemyKind.Drone) droneAI(b, dt); else loaderAI(b, dt);
+            unstick(b, dt);
+        }
+
+        // An enemy that has not moved 2 m in 6 s while hunting (wedged on a parapet, boxed in under the deck) is
+        // dropped in again near the mechs, so a wave can always be finished.
+        void unstick(Enemy b, float dt)
+        {
+            if (b.State != EState.Hunt || !b.Alive) { b.StuckT = 0; b.StuckX = b.X; b.StuckZ = b.Z; return; }
+            if (Dist2(b.X, b.Z, b.StuckX, b.StuckZ) > 4f) { b.StuckT = 0; b.StuckX = b.X; b.StuckZ = b.Z; return; }
+            var p = nearestPlayer(b.X, b.Z);
+            if (p == null || Dist2(p.X, p.Z, b.X, b.Z) < 30 * 30) { b.StuckT = 0; return; }   // holding position near the mech is fine
+            if ((b.StuckT += dt) < 6f) return;
+            int n = pickSpawn(0, b.Kind == EnemyKind.Walker);
+            if (n < 0) return;
+            b.X = b.StuckX = Nav.NX[n]; b.Z = b.StuckZ = Nav.NZ[n]; b.StuckT = 0; b.Vy = 0; b.Dropping = true;
+            b.Y = Nav.NY[n] + (b.Kind == EnemyKind.Drone ? HlTune.DroneHover : 0) + HlTune.DropHeight * 0.6f;
+            Emit(HlEv.EnemySpawn, b.Id, (int)b.Kind, b.X, Nav.NY[n], b.Z, b.Elite ? 1 : 0);
         }
 
         void stepDrop(Enemy b, float dt)
@@ -103,10 +120,23 @@ namespace Hardlight.Sim
             float mx = gx - b.X, mz = gz - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);
             float vx = ml > .1f ? mx / ml * want : 0, vz = ml > .1f ? mz / ml * want : 0;
             b.Vx += (vx - b.Vx) * Math.Min(1, 4 * dt); b.Vz += (vz - b.Vz) * Math.Min(1, 4 * dt);
+            // under a ceiling (the deck) fly below it
+            if (District.Ray(b.X, b.Y, b.Z, 0, 1, 0, 12, out _, out int cy, out _, out _)) alt = Math.Min(alt, cy - 2f);
             float vy = Math.Max(-6, Math.Min(6, (alt - b.Y) * 2));
             float nxp = b.X + b.Vx * dt, nzp = b.Z + b.Vz * dt;
-            if (!DroneSolid(nxp, b.Y, nzp, b.R)) { b.X = nxp; b.Z = nzp; }
-            else if (!DroneSolid(b.X, b.Y + 6 * dt, b.Z, b.R)) { b.Y += 6 * dt; return; }   // climb over what is in the way
+            if (!DroneSolid(nxp, b.Y, nzp, b.R)) { b.X = nxp; b.Z = nzp; b.T = 0; }
+            else if (!DroneSolid(nxp, b.Y, b.Z, b.R)) { b.X = nxp; b.Vz = 0; }                  // slide along what is in the way
+            else if (!DroneSolid(b.X, b.Y, nzp, b.R)) { b.Z = nzp; b.Vx = 0; }
+            else
+            {
+                // boxed in: climb over it, or drop under it when it is a ceiling
+                b.T += dt;
+                float sy = b.T < 1.5f || DroneSolid(b.X, b.Y - 6 * dt, b.Z, b.R) ? 6 * dt : -6 * dt;
+                if (!DroneSolid(b.X, b.Y + sy, b.Z, b.R)) b.Y += sy;
+                else if (!DroneSolid(b.X, b.Y - sy, b.Z, b.R)) b.Y -= sy;
+                if (b.T > 3f) b.T = 0;
+                return;
+            }
             if (!DroneSolid(b.X, b.Y + vy * dt, b.Z, b.R)) b.Y += vy * dt;
         }
 

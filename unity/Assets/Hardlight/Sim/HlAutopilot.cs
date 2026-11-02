@@ -7,7 +7,7 @@ namespace Hardlight.Sim
     public sealed class HlAutopilot
     {
         public readonly int Idx;
-        int routeAt = 1; float stuckT, lastX, lastZ; int strafeSign = 1; float strafeT;
+        int routeAt = 1; float stuckT, lastX, lastZ, progressT, progX, progZ; int strafeSign = 1; float strafeT;
         readonly Nav.Field walk = new Nav.Field(); int walkGoal = -1, walkTick = -1000;
 
         public HlAutopilot(int idx) { Idx = idx; }
@@ -33,7 +33,7 @@ namespace Hardlight.Sim
                 if (p.Heat < 85 || p.Over > 0) b |= PilotInput.Fire;
                 if ((strafeT -= dt) <= 0) { strafeT = 1.6f; strafeSign = -strafeSign; }
                 float ux = dx / d, uz = dz / d;
-                if (tgt.Kind == EnemyKind.Walker && d < HlTune.PileReach + tgt.R + 3 && p.Atb >= HlTune.AtbFill && p.Over <= 0) b |= PilotInput.Heavy;
+                if (tgt.Kind == EnemyKind.Walker && d < HlTune.PileReach + tgt.R + 3 && p.Atb >= HlTune.AtbFill && p.Over <= 0 && p.Ring < 0) b |= PilotInput.Heavy;
                 if (p.Ring >= 0 && p.Ring < HlTune.RingTarget - dt * 0.5f) b |= PilotInput.Heavy;   // hold to the target, release on it
                 if (tgt.Kind == EnemyKind.Walker && tgt.State == EState.Tell && d < 22) { mx = -uz * strafeSign; mz = ux * strafeSign; b |= PilotInput.Dash; }
                 else if (d > 34) { mx = ux; mz = uz; }
@@ -60,11 +60,26 @@ namespace Hardlight.Sim
                 ax = p.X + mx * 40; ay = p.Y + HlTune.EyeHeight; az = p.Z + mz * 40;
                 if (mx == 0 && mz == 0) { ax = p.X + fx * 40; az = p.Z + fz * 40; }
             }
+            // an orb about to land: dash across its line
+            foreach (var o in r.Orbs)
+            {
+                float dx = p.X - o.X, dz = p.Z - o.Z, d2 = dx * dx + dz * dz;
+                if (d2 > 14 * 14 || dx * o.Vx + dz * o.Vz <= 0 || p.DashCd > 0) continue;
+                float vl = (float)Math.Sqrt(o.Vx * o.Vx + o.Vz * o.Vz) + 1e-3f;
+                mx = -o.Vz / vl * strafeSign; mz = o.Vx / vl * strafeSign; b |= PilotInput.Dash;
+                break;
+            }
             // stuck against something: jet over it
             float moved = (p.X - lastX) * (p.X - lastX) + (p.Z - lastZ) * (p.Z - lastZ);
             lastX = p.X; lastZ = p.Z;
             if ((mx != 0 || mz != 0) && moved < 0.0004f) stuckT += dt; else stuckT = 0;
             if (stuckT > 0.6f && p.JetCd <= 0) { b |= PilotInput.Jet; stuckT = 0; }
+            // no progress for 4 s (rocking between two nodes): skip to the next route point
+            if ((progressT += dt) > 4f)
+            {
+                if ((p.X - progX) * (p.X - progX) + (p.Z - progZ) * (p.Z - progZ) < 9f && tgt == null) { routeAt = Math.Min(routeAt + 1, r.Level.Route.Length - 1); b |= PilotInput.Jet; }
+                progressT = 0; progX = p.X; progZ = p.Z;
+            }
             return PilotInput.Make(mx, mz, ax, ay, az, b);
         }
 

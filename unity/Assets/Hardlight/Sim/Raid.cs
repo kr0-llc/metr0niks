@@ -36,6 +36,7 @@ namespace Hardlight.Sim
         public EState State; public float T, Cd, Stag, Flash, StrafeT, Strafe = 1;
         public float KnockT, KVx, KVz, KStruct; public int KnockBy = -1;
         public float Cx, Cz; public bool HitDone;
+        public float StuckT, StuckX, StuckZ;
         public int LastBy = -1; public HitKind LastKind; public Grade LastGrade;
         public float CentreY => Kind == EnemyKind.Drone ? Y : Y + H * 0.5f;
     }
@@ -269,6 +270,7 @@ namespace Hardlight.Sim
             var lv = Level; int x = Nav.NX[n], y = Nav.NY[n];
             switch (band)
             {
+                case 0: return true;                     // anywhere (a redeploy)
                 case 1: return x < lv.AvA;
                 case 2: return x >= lv.AvA && x < lv.AvB && y < RaidGen.DeckY;
                 case 3: return x >= lv.DeckX - 2 && x < lv.AvB + 10 && y >= RaidGen.DeckY;
