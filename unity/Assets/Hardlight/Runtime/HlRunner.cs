@@ -1,0 +1,160 @@
+using System;
+using System.Collections.Generic;
+using Hardlight.Sim;
+using InkPoc.Render;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Hardlight.Runtime
+{
+    // Hardlight Raid's one scene object. Builds the night ink look (InkPoc's InkLook and Volume), the district, the
+    // mech and enemy views, the chase camera and the HUD; runs the sim at a fixed 60 Hz with interpolation; drains its
+    // events to the views (and to SimEvent, for the juicer's feel layer); shows the title card, then the end panel
+    // with Restart. F9 autopilot; ScriptedInput drives player 1 from tests.
+    public sealed class HlRunner : MonoBehaviour
+    {
+        public static HlRunner Instance { get; private set; }
+        public int Seed = HlTune.Seed;
+        public bool Autopilot;
+        public bool SkipTitle;                     // tests and captures start straight in the raid
+        public PilotInput? ScriptedInput;          // overrides the devices for player 1 while set
+        public bool Paused;                        // the sim stands still (the title card, or a test)
+
+        public Raid Raid { get; private set; }
+        public InputLog Log { get; private set; }
+        public event Action<HlEvent> SimEvent;      // every sim event, after the plain views have seen it
+        public float Alpha { get; private set; }
+        public ChaseCamera Chase { get; private set; }
+        public DistrictView DistrictView { get; private set; }
+        public ActorViews Actors { get; private set; }
+        public HlHud Hud { get; private set; }
+        public HlInput Input { get; private set; }
+        public Camera Cam { get; private set; }
+        public double BuildMs { get; private set; }
+
+        HlAutopilot pilot;
+        float acc;
+        readonly PilotInput[] inputs = new PilotInput[1];
+        readonly List<HlEvent> drained = new List<HlEvent>();
+
+        void Awake()
+        {
+            Instance = this;
+            BuildLook();
+            DistrictView = new GameObject("district").AddComponent<DistrictView>();
+            DistrictView.transform.SetParent(transform, false);
+            Actors = new GameObject("actors").AddComponent<ActorViews>();
+            Actors.transform.SetParent(transform, false);
+            Chase = gameObject.AddComponent<ChaseCamera>(); Chase.Cam = Cam;
+            Input = new HlInput { Chase = Chase };
+            Hud = HlHud.Create(); Hud.transform.SetParent(transform, false);
+            Hud.OnRestart = Restart; Hud.OnStart = StartRaid;
+            if (FindAnyObjectByType<EventSystem>() == null)
+            {
+                var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+                es.transform.SetParent(transform, false);
+            }
+            Restart();
+            if (SkipTitle || Application.isBatchMode) StartRaid(); else { Paused = true; Hud.ShowTitle(true); }
+        }
+
+        void OnDestroy() { if (Instance == this) Instance = null; }
+
+        void BuildLook()
+        {
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = new Color(0.3f, 0.29f, 0.48f);
+            RenderSettings.fogStartDistance = 90f; RenderSettings.fogEndDistance = 360f;
+            RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = new Color(0.32f, 0.32f, 0.47f);
+            var moon = new GameObject("Moon").AddComponent<Light>();
+            moon.transform.SetParent(transform, false);
+            moon.transform.rotation = Quaternion.Euler(50f, -38f, 0f);
+            moon.type = LightType.Directional; moon.color = new Color(0.86f, 0.86f, 1f); moon.intensity = 1.1f;
+            moon.shadows = LightShadows.Soft; moon.shadowStrength = 1f;
+            var camGo = new GameObject("HardlightCamera") { tag = "MainCamera" };
+            camGo.transform.SetParent(transform, false);
+            Cam = camGo.AddComponent<Camera>();
+            Cam.clearFlags = CameraClearFlags.SolidColor; Cam.backgroundColor = new Color(0.2f, 0.2f, 0.36f);
+            Cam.nearClipPlane = 0.5f; Cam.farClipPlane = 900f;
+            var cd = camGo.AddComponent<UniversalAdditionalCameraData>();
+            cd.renderPostProcessing = true; cd.antialiasing = AntialiasingMode.None;
+            camGo.AddComponent<AudioListener>();
+            var look = new GameObject("InkLook").AddComponent<InkLook>();
+            look.transform.SetParent(transform, false);
+            look.injectPass = true;
+            var vol = new GameObject("InkVolume").AddComponent<Volume>();
+            vol.transform.SetParent(transform, false);
+            vol.isGlobal = true; vol.priority = 10; vol.sharedProfile = InkVolumeFactory.CreateProfile();
+        }
+
+        public void Restart()
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            Raid = new Raid(Seed, 1);
+            Log = new InputLog(Seed, 1);
+            pilot = new HlAutopilot(0);
+            DistrictView.Init(Raid.District);
+            Actors.Init(Raid);
+            BuildMs = sw.Elapsed.TotalMilliseconds;
+            var m = Raid.Mechs[0];
+            Chase.Yaw = m.Aim * Mathf.Rad2Deg; Chase.Pitch = 12f;
+            acc = 0; Hud.ShowEnd(null);
+            if (!Hud.TitleShown) Paused = false;
+        }
+
+        public void StartRaid()
+        {
+            Paused = false;
+            Hud.ShowTitle(false);
+            if (!Application.isBatchMode) Cursor.lockState = CursorLockMode.Locked;
+        }
+
+        void Update()
+        {
+            var k = Keyboard.current;
+            if (k != null)
+            {
+                if (k.f9Key.wasPressedThisFrame) Autopilot = !Autopilot;
+                if (k.rKey.wasPressedThisFrame && Raid.State != RaidState.Playing) Restart();
+                if (Hud.TitleShown && (k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)) StartRaid();
+            }
+            Input.Poll();
+            if (!Paused && Raid.State == RaidState.Playing)
+            {
+                acc += Mathf.Min(Time.deltaTime, 0.25f);
+                while (acc >= HlTune.Dt && Raid.State == RaidState.Playing) { StepOnce(); acc -= HlTune.Dt; }
+            }
+            Alpha = Mathf.Clamp01(acc / HlTune.Dt);
+            var mv = Actors.Mechs[0];
+            Chase.Follow(Vector3.Lerp(mv.Prev, mv.Cur, Alpha), Raid.District, Time.deltaTime);
+            DistrictView.Render(Alpha);
+            Actors.Render(Alpha);
+            Hud.Tick(Raid, 0, Cam, Input.AimPoint, Autopilot);
+            if (Raid.State != RaidState.Playing) { Hud.ShowEnd(Raid); if (Cursor.lockState == CursorLockMode.Locked) Cursor.lockState = CursorLockMode.None; }
+        }
+
+        // One sim tick: the input (scripted, autopilot or devices), the step, the views' capture, the events.
+        public void StepOnce()
+        {
+            inputs[0] = ScriptedInput ?? (Autopilot ? pilot.Next(Raid) : Input.Read(Raid, 0));
+            Log.Record(inputs);
+            Raid.Step(inputs);
+            Actors.Capture();
+            drained.Clear(); drained.AddRange(Raid.Events); Raid.Events.Clear();
+            foreach (var e in drained)
+            {
+                DistrictView.OnEvent(e);
+                Actors.OnEvent(e);
+                Hud.OnEvent(e);
+                SimEvent?.Invoke(e);
+            }
+        }
+
+        // Runs n ticks now, whatever the frame rate (tests).
+        public void StepTicks(int n) { for (int i = 0; i < n && Raid.State == RaidState.Playing; i++) StepOnce(); }
+    }
+}

@@ -1,0 +1,44 @@
+using Hardlight.Sim;
+using UnityEngine;
+
+namespace Hardlight.Runtime
+{
+    // Third-person chase camera over the right shoulder of a 10 m mech. The mouse orbits it; WASD moves the legs
+    // relative to its heading. If the district blocks the view it pulls in, never closer than MinDistance, and it
+    // widens the lens under the transit deck. (Fading blockers instead of pulling in needs a dither in the ink
+    // shader: the juicer's Shaders folder; see BOARD.md.)
+    public sealed class ChaseCamera : MonoBehaviour
+    {
+        public Camera Cam;
+        public float Yaw = 90f, Pitch = 12f;
+        public float Distance = 21f, MinDistance = 10f, Height = 9.5f, Shoulder = 4.2f;
+        public float Fov = 58f, FovUnderDeck = 70f, Sensitivity = 0.11f;
+        public Vector3 Pivot { get; private set; }
+        float dist, fov, low;
+
+        public void Look(Vector2 delta)
+        {
+            Yaw += delta.x * Sensitivity;
+            Pitch = Mathf.Clamp(Pitch - delta.y * Sensitivity, -25f, 55f);
+        }
+
+        public void Follow(Vector3 mechFeet, District d, float dt)
+        {
+            // under the deck (a ceiling within 12 m over the mech's head) the camera drops to shoulder height and stays
+            // level, so it looks along the avenue instead of into the deck's underside
+            bool under = d != null && d.Ray(mechFeet.x, mechFeet.y + 10.5f, mechFeet.z, 0, 1, 0, 12f, out _, out _, out _, out _);
+            low = Mathf.MoveTowards(low, under ? 1f : 0f, 2.5f * dt);
+            Pivot = mechFeet + Vector3.up * Mathf.Lerp(Height, 7.5f, low);
+            var rot = Quaternion.Euler(Mathf.Lerp(Pitch, Mathf.Min(Pitch, 4f), low), Yaw, 0);
+            var want = Pivot + rot * new Vector3(Shoulder, 0, -Mathf.Lerp(Distance, 17f, low));
+            var dir = want - Pivot; float len = dir.magnitude; dir /= len;
+            float target = len;
+            if (d != null && d.Ray(Pivot.x, Pivot.y, Pivot.z, dir.x, dir.y, dir.z, len, out _, out _, out _, out float hit))
+                target = Mathf.Max(MinDistance, hit - 1.2f);
+            dist = dist <= 0 ? target : target < dist ? target : Mathf.MoveTowards(dist, target, 25f * dt);
+            fov = fov <= 0 ? Fov : Mathf.MoveTowards(fov, under ? FovUnderDeck : Fov, 20f * dt);
+            Cam.fieldOfView = fov;
+            Cam.transform.SetPositionAndRotation(Pivot + dir * dist, rot);
+        }
+    }
+}

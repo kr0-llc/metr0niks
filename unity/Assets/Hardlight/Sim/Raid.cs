@@ -146,7 +146,9 @@ namespace Hardlight.Sim
             else if (p.DashT > 0) p.DashT -= dt;
             else
             {
-                float acc = HlTune.MechSpeed / HlTune.MechAccelTime * (il > 0.01f ? 1f : 1.6f) * (p.Grounded ? 1f : 0.35f);
+                float sp0 = p.Speed;   // out of a dash or a shove: back to top speed at once (sim.js moveMech)
+                if (sp0 > HlTune.MechSpeed && p.Grounded) { p.Vx *= HlTune.MechSpeed / sp0; p.Vz *= HlTune.MechSpeed / sp0; }
+                float acc =HlTune.MechSpeed / HlTune.MechAccelTime * (il > 0.01f ? 1f : 1.6f) * (p.Grounded ? 1f : 0.35f);
                 float tx = ix * top, tz = iz * top, dx = tx - p.Vx, dz = tz - p.Vz, d = (float)Math.Sqrt(dx * dx + dz * dz);
                 if (d <= acc * dt) { p.Vx = tx; p.Vz = tz; } else { p.Vx += dx / d * acc * dt; p.Vz += dz / d * acc * dt; }
             }

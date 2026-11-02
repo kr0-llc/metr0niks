@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace Hardlight.Sim
 {
@@ -6,12 +6,19 @@ namespace Hardlight.Sim
     // nothing here touches Unity physics.
     public sealed partial class Raid
     {
+        // The footprint: the cell under the point and k cells either side (k = 2 for a mech: 5 x 5, the same square as
+        // Raid Lab's walk test, so a body fits wherever a nav node stands).
+        static void Foot(float x, float z, float r, out int x0, out int x1, out int z0, out int z1)
+        {
+            int k = Math.Max(0, (int)Math.Round(r - 0.5f)), cx = (int)Math.Floor(x), cz = (int)Math.Floor(z);
+            x0 = cx - k; x1 = cx + k; z0 = cz - k; z1 = cz + k;
+        }
+
         // The highest floor under a square footprint of half-width r, at most a step above fromY.
         public float FloorAt(float x, float z, float r, float fromY)
         {
             var g = District.Grid;
-            int x0 = (int)Math.Floor(x - r + 0.05f), x1 = (int)Math.Floor(x + r - 0.05f);
-            int z0 = (int)Math.Floor(z - r + 0.05f), z1 = (int)Math.Floor(z + r - 0.05f);
+            Foot(x, z, r, out int x0, out int x1, out int z0, out int z1);
             int top = Math.Min(g.H - 1, (int)Math.Floor(fromY + HlTune.StepUp - 0.001f)), best = 0;
             for (int cz = z0; cz <= z1; cz++)
                 for (int cx = x0; cx <= x1; cx++)
@@ -27,8 +34,7 @@ namespace Hardlight.Sim
         public bool Blocked(float x, float z, float feet, float r, float h)
         {
             var g = District.Grid;
-            int x0 = (int)Math.Floor(x - r + 0.05f), x1 = (int)Math.Floor(x + r - 0.05f);
-            int z0 = (int)Math.Floor(z - r + 0.05f), z1 = (int)Math.Floor(z + r - 0.05f);
+            Foot(x, z, r, out int x0, out int x1, out int z0, out int z1);
             int y0 = Math.Max(0, (int)Math.Floor(feet + 0.05f)), y1 = Math.Min(g.H - 1, (int)Math.Floor(feet + h - 0.05f));
             for (int cz = z0; cz <= z1; cz++)
                 for (int cx = x0; cx <= x1; cx++)

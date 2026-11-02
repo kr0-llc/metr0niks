@@ -1,0 +1,216 @@
+﻿using System.Collections.Generic;
+using Hardlight.Sim;
+using Metr0niks.CityLab;
+using UnityEngine;
+using UnityEngine.Rendering;
+using RInk = Metr0niks.RaidLab.Ink;
+
+namespace Hardlight.Runtime
+{
+    // Draws the district: one greedy mesh per 16 m grid column with a submesh per ink colour (InkPoc/InkLit), remeshed
+    // when the sim marks a column dirty; falling pieces as their own meshes; ink cracks on damaged chunks.
+    // Reads the sim only.
+    public sealed class DistrictView : MonoBehaviour
+    {
+        District district;
+        Material[] inkMats; Material crackMat;
+        readonly Dictionary<uint, int> colourIndex = new Dictionary<uint, int>();
+        readonly Dictionary<int, (GameObject go, Mesh mesh)> columns = new Dictionary<int, (GameObject, Mesh)>();
+        readonly Dictionary<int, Transform> pieces = new Dictionary<int, Transform>();
+        readonly Dictionary<int, (Transform root, int shown)> cracks = new Dictionary<int, (Transform, int)>();
+        readonly MeshBuffers buffers = new MeshBuffers();
+        public int Triangles { get; private set; }
+        public int RemeshPerFrame = 6;
+
+        public void Init(District d)
+        {
+            district = d;
+            if (inkMats == null) BuildMaterials();
+            foreach (var c in columns.Values) { Destroy(c.mesh); Destroy(c.go); }
+            columns.Clear();
+            foreach (var p in pieces.Values) if (p) Destroy(p.gameObject);
+            pieces.Clear();
+            foreach (var c in cracks.Values) if (c.root) Destroy(c.root.gameObject);
+            cracks.Clear();
+            var g = d.Grid; Triangles = 0;
+            for (int cz = 0; cz < g.ChunksZ; cz++)
+                for (int cx = 0; cx < g.ChunksX; cx++) Remesh(cx, cz);
+            for (int i = 0; i < g.Dirty.Length; i++) g.Dirty[i] = false;
+        }
+
+        void BuildMaterials()
+        {
+            var inkLit = Shader.Find("InkPoc/InkLit");
+            inkMats = new Material[RInk.Rgb.Length];
+            for (byte i = 1; i < RInk.Rgb.Length; i++)
+            {
+                uint k = RInk.Rgb[i];
+                var col = new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f);
+                var m = new Material(inkLit) { name = "hardlight ink " + i, enableInstancing = true };
+                m.SetColor("_BaseColor", col);
+                if (RInk.Glows(i)) m.SetColor("_EmissionColor", col * 2.2f);
+                m.SetColor("_NetColor", new Color(0.27f, 0.88f, 1f, 0f));
+                inkMats[i] = m;
+                colourIndex[(k << 8) | (RInk.Glows(i) ? 0u : 0xffu)] = i;
+            }
+            crackMat = new Material(inkLit) { name = "hardlight crack" };
+            crackMat.SetColor("_BaseColor", new Color(0.09f, 0.08f, 0.14f));
+        }
+
+        void Update()
+        {
+            if (district == null) return;
+            var g = district.Grid; int done = 0;
+            for (int i = 0; i < g.Dirty.Length && done < RemeshPerFrame; i++)
+            {
+                if (!g.Dirty[i]) continue;
+                g.Dirty[i] = false; done++;
+                Remesh(i % g.ChunksX, i / g.ChunksX);
+            }
+        }
+
+        void Remesh(int cx, int cz)
+        {
+            var g = district.Grid; int key = cz * g.ChunksX + cx;
+            GreedyMesher.MeshChunk(g, cx, cz, buffers, RInk.Rgb, RInk.Glows);
+            if (!columns.TryGetValue(key, out var col))
+            {
+                if (buffers.Quads == 0) return;
+                var go = new GameObject($"column {cx},{cz}");
+                go.transform.SetParent(transform, false);
+                var mesh = new Mesh { name = go.name, indexFormat = IndexFormat.UInt32 };
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
+                col = (go, mesh); columns[key] = col;
+            }
+            Triangles -= col.mesh.vertexCount / 2;
+            col.go.GetComponent<MeshRenderer>().sharedMaterials = Upload(col.mesh, buffers);
+            Triangles += col.mesh.vertexCount / 2;
+        }
+
+        static readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>();
+        static readonly List<Color32> c = new List<Color32>();
+        static readonly List<Vector2> uv = new List<Vector2>();
+        readonly SortedDictionary<int, List<int>> groups = new SortedDictionary<int, List<int>>();
+
+        Material[] Upload(Mesh m, MeshBuffers b)
+        {
+            m.Clear();
+            v.Clear(); n.Clear(); c.Clear(); uv.Clear();
+            for (int i = 0; i < b.Vertices; i++)
+            {
+                v.Add(new Vector3(b.Pos[i * 3], b.Pos[i * 3 + 1], b.Pos[i * 3 + 2]));
+                n.Add(new Vector3(b.Nrm[i * 3], b.Nrm[i * 3 + 1], b.Nrm[i * 3 + 2]));
+                uint k = b.Col[i];
+                c.Add(new Color32((byte)(k >> 24), (byte)(k >> 16), (byte)(k >> 8), (byte)k));
+                uv.Add(new Vector2(b.Uv[i * 2], b.Uv[i * 2 + 1]));
+            }
+            m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetUVs(0, uv);
+            foreach (var l in groups.Values) l.Clear();
+            for (int q = 0; q < b.Idx.Count; q += 6)
+            {
+                colourIndex.TryGetValue(b.Col[b.Idx[q]], out int ci);
+                if (!groups.TryGetValue(ci, out var list)) groups[ci] = list = new List<int>();
+                for (int k = 0; k < 6; k++) list.Add(b.Idx[q + k]);
+            }
+            int used = 0; foreach (var l in groups.Values) if (l.Count > 0) used++;
+            m.subMeshCount = Mathf.Max(1, used);
+            var mats = new Material[Mathf.Max(1, used)]; int sm = 0;
+            foreach (var gk in groups)
+            {
+                if (gk.Value.Count == 0) continue;
+                m.SetTriangles(gk.Value, sm, false);
+                mats[sm++] = inkMats[Mathf.Clamp(gk.Key, 1, inkMats.Length - 1)];
+            }
+            if (used == 0) mats[0] = inkMats[1];
+            m.RecalculateBounds();
+            return mats;
+        }
+
+        // ---- events from the sim
+
+        public void OnEvent(in HlEvent e)
+        {
+            switch (e.Type)
+            {
+                case HlEv.ChunkFall: SpawnPiece(e.A); break;
+                case HlEv.ChunkLanded: if (pieces.TryGetValue(e.A, out var p)) { if (p) Destroy(p.gameObject); pieces.Remove(e.A); } DropCracks(e.A); break;
+                case HlEv.ChunkBroken: DropCracks(e.A); break;
+                case HlEv.ChunkDamaged: Crack(e.A); break;
+            }
+        }
+
+        void SpawnPiece(int id)
+        {
+            var ch = district.Chunks[id];
+            if (ch.PieceX == null || ch.PieceX.Length == 0) return;
+            int x0 = ch.MinX, y0 = ch.MinY, z0 = ch.MinZ;
+            var tmp = new VoxelGrid(ch.MaxX - x0 + 1, ch.MaxY - y0 + 2, ch.MaxZ - z0 + 1, 1);
+            for (int k = 0; k < ch.PieceX.Length; k++) tmp.Set(ch.PieceX[k] - x0, ch.PieceY[k] - y0 + 1, ch.PieceZ[k] - z0, ch.PieceC[k]);
+            var root = new GameObject($"falling {id}").transform;
+            root.SetParent(transform, false);
+            root.position = new Vector3(x0, y0 - 1, z0);
+            for (int cz = 0; cz < tmp.ChunksZ; cz++)
+                for (int cx = 0; cx < tmp.ChunksX; cx++)
+                {
+                    GreedyMesher.MeshChunk(tmp, cx, cz, buffers, RInk.Rgb, RInk.Glows);
+                    if (buffers.Quads == 0) continue;
+                    var go = new GameObject("part");
+                    go.transform.SetParent(root, false);
+                    var mesh = new Mesh { indexFormat = IndexFormat.UInt32 };
+                    go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var mr = go.AddComponent<MeshRenderer>();
+                    mr.sharedMaterials = Upload(mesh, buffers);
+                }
+            pieces[id] = root;
+            DropCracks(id);
+        }
+
+        // Ink cracks: thin dark strokes on a damaged chunk's faces, one more per sixth of its health lost.
+        void Crack(int id)
+        {
+            var ch = district.Chunks[id];
+            if (ch.State != ChunkState.Standing) return;
+            int want = Mathf.Clamp(Mathf.FloorToInt((1f - ch.Health) * 6f), 0, 6);
+            cracks.TryGetValue(id, out var cr);
+            if (want <= cr.shown) return;
+            if (cr.root == null) { cr.root = new GameObject($"cracks {id}").transform; cr.root.SetParent(transform, false); }
+            var rnd = new System.Random(id * 31 + cr.shown);
+            Vector3 min = new Vector3(ch.MinX, ch.MinY, ch.MinZ), size = new Vector3(ch.MaxX - ch.MinX + 1, ch.MaxY - ch.MinY + 1, ch.MaxZ - ch.MinZ + 1);
+            for (int k = cr.shown; k < want; k++)
+                for (int s = 0; s < 3; s++)
+                {
+                    int face = rnd.Next(4);
+                    var p = min + new Vector3((float)rnd.NextDouble() * size.x, (float)rnd.NextDouble() * size.y, (float)rnd.NextDouble() * size.z);
+                    if (face == 0) p.x = min.x - 0.02f; else if (face == 1) p.x = min.x + size.x + 0.02f; else if (face == 2) p.z = min.z - 0.02f; else p.z = min.z + size.z + 0.02f;
+                    float len = Mathf.Min(4f, 1f + (float)rnd.NextDouble() * Mathf.Max(size.x, size.y) * 0.35f);
+                    var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    Destroy(go.GetComponent<Collider>());
+                    go.transform.SetParent(cr.root, false);
+                    go.transform.position = p;
+                    go.transform.rotation = Quaternion.Euler(0, face < 2 ? 90 : 0, (float)rnd.NextDouble() * 180f);
+                    go.transform.localScale = new Vector3(len, 0.18f, 0.1f);
+                    go.GetComponent<MeshRenderer>().sharedMaterial = crackMat;
+                }
+            cr.shown = want; cracks[id] = cr;
+        }
+
+        void DropCracks(int id)
+        {
+            if (cracks.TryGetValue(id, out var cr)) { if (cr.root) Destroy(cr.root.gameObject); cracks.Remove(id); }
+        }
+
+        // Falling pieces follow the sim's drop, smoothed between ticks.
+        public void Render(float alpha)
+        {
+            if (district == null) return;
+            foreach (var kv in pieces)
+            {
+                var ch = district.Chunks[kv.Key];
+                if (!kv.Value) continue;
+                float drop = ch.State == ChunkState.Falling ? ch.Drop + ch.DropV * HlTune.Dt * alpha : ch.Drop;
+                kv.Value.position = new Vector3(ch.MinX, ch.MinY - 1 - drop, ch.MinZ);
+            }
+        }
+    }
+}

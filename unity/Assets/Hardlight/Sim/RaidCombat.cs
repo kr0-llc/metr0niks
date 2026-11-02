@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace Hardlight.Sim
 {
@@ -166,7 +166,7 @@ namespace Hardlight.Sim
         // ---- knockback: along the torso aim, bent a little toward a standing pillar within reach; a body that hits a
         // chunk on the way puts structural damage into it (game-feel review, item 4)
 
-        void knockBot(Enemy b, float ux, float uz, float dist, float structural, int by)
+        internal void knockBot(Enemy b, float ux, float uz, float dist, float structural, int by)
         {
             float best = HlTune.KnockPullRange * HlTune.KnockPullRange; float px = 0, pz = 0; bool found = false;
             foreach (var c in District.Chunks)

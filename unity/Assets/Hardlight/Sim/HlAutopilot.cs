@@ -50,7 +50,13 @@ namespace Hardlight.Sim
                     if ((w[0] - p.X) * (w[0] - p.X) + (w[2] - p.Z) * (w[2] - p.Z) < 36 && Math.Abs(w[1] + 1 - p.Y) < 3) routeAt++;
                 }
                 var goal = route[Math.Min(routeAt, route.Length - 1)];
-                Steer(r, p, goal[0], goal[1] + 1, goal[2], out mx, out mz);
+                float gx = goal[0], gy = goal[1] + 1, gz = goal[2], sd = 70 * 70;
+                foreach (var s in r.Scraps)   // pick up scrap within reach first
+                {
+                    float d2 = (s.X - p.X) * (s.X - p.X) + (s.Z - p.Z) * (s.Z - p.Z);
+                    if (s.Settled && d2 < sd && Math.Abs(s.Y - p.Y) < 4) { sd = d2; gx = s.X; gy = s.Y; gz = s.Z; }
+                }
+                Steer(r, p, gx, gy, gz, out mx, out mz);
                 ax = p.X + mx * 40; ay = p.Y + HlTune.EyeHeight; az = p.Z + mz * 40;
                 if (mx == 0 && mz == 0) { ax = p.X + fx * 40; az = p.Z + fz * 40; }
             }

@@ -1,0 +1,17 @@
+{
+    "name": "Hardlight.Runtime.Editor",
+    "rootNamespace": "Hardlight.Runtime",
+    "references": [
+        "Hardlight.Runtime",
+        "Hardlight.Sim"
+    ],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
