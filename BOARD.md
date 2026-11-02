@@ -350,6 +350,11 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 - **Specialists:** none in `plan` mode (kr0's token call). game-feel in `build` mode after kr0's playtest; exploit-hunter on Bandwidth farming in the same pass.
 
 - **M3 partial (implementer, 2026-11-02, stopped at the spend limit):** new `Sim/Bandwidth.cs`, `Runtime/NetsightView.cs`, `Shaders/Resources/HlNetsight.shader` and `HlNetMark.shader`, `Tests/HardlightNetsightTests.cs`, `Tests/PlayMode/NetsightPlayTests.cs`, and edits to `PilotInput`, `Raid`, `RaidCombat`, `RaidEnemies`, `District`, `HlTune`, `HlEvents`, `HlRunner`, `HlInput`, `HlHud`, `DistrictView`, `ChaseCamera`. It compiles (zero errors); the Sim patch for the powers was mid-write, so Brownout, Structural mark, brace and the slow-step hash are unverified and the M3 tests have not been run. The next thread starts by running the Hardlight EditMode tests and finishing the M3 Sim against this plan.
+- **M3 built (implementer, 2026-11-02):** the earlier partial turned out complete: the Sim powers, brace, slow-step hash and all tests were already in. Compile clean; Hardlight EditMode 115/115 (9 Netsight tests), PlayMode 8/8 (incl. `Tab_OpensTheOverlay_AndTheSimStepsAtAFifth`; PlayMode needs `--async_tests` then `test status`); `npm test` passes.
+  - Tuned away from the plan: a marked pillar drops to 35 (`PileStructMiss`), not 40, so one heavy of any grade breaks it and the minigun takes 1.6 s, not 2 s.
+  - Not built: juice (held for the juicer), the other four powers, uplink spiking, minimap, networking. No hand playtest and no captures (`art/hardlight/m3-*` is the verifier's).
+  - Sim events for the juicer: `BlackoutStart` (mech, point, radius), `BlackoutEnd`, `ChunkMarked` (chunk id, mech, centre, hp), `PowerDenied` (mech, power); Bandwidth fills from the existing kill, Perfect and chunk-break events.
+
 ### Metro Lab: plan (architect, 2026-11-02)
 
 - **Ask (kr0, 2026-11-02):** "start a level lab with this concept ... generative sprawling metropolis with areas for the avenue canyon, plaza siege, stacked interchange" (ASSET-002, 004, 003; "battles more epic ... ample space for large battles"). A level-generation lab: no Player moment, no GDD rule, no decision row. Scale unit: the 8 m mech (`art/style/hardlight-ink.md`), up to 4 crew, Warden about 28 m.
