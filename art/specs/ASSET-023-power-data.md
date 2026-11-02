@@ -2,7 +2,7 @@
 id: ASSET-023
 name: "Power plant and data centre (megacity concept)"
 category: environment
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.government]
 target: concept
@@ -12,7 +12,7 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 20
 reference_images: [art/boards-hardlight/ink-level.jpg]
-canon: []
+canon: [art/levels/megacity/canon/power-data-v1.jpg]
 updated: 2026-11-02
 ---
 
@@ -38,6 +38,5 @@ Ink-look prompt from the city-planner's art list (see `design/city-planning.md`)
 
 ## kr0's marks
 
-None yet.
-
 - 2026-11-02 r1: fix - the scale needs to be larger.
+- 2026-11-02 r2 (023b): keep

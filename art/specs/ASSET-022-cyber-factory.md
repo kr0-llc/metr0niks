@@ -2,7 +2,7 @@
 id: ASSET-022
 name: "Cybernetic factory (megacity concept)"
 category: environment
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.government]
 target: concept
@@ -12,7 +12,7 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 20
 reference_images: [art/boards-hardlight/ink-level.jpg]
-canon: []
+canon: [art/levels/megacity/canon/cyber-factory-v1.jpg]
 updated: 2026-11-02
 ---
 
@@ -38,6 +38,5 @@ Ink-look prompt from the city-planner's art list (see `design/city-planning.md`)
 
 ## kr0's marks
 
-None yet.
-
 - 2026-11-02 r1: fix - the scale should be even larger. this color and art style is great
+- 2026-11-02 r2 (022b): keep

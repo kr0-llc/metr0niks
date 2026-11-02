@@ -37,3 +37,21 @@ Marked in the review page https://claude.ai/artifact/FzRFsJKBWoUE2rwdtiw5jv (sav
 - Round 2: 018 (add inner-city slums, Manhattan scale), 019 (several Undercity pieces: poverty, trash, many shop types, more scale), 022 and 023 (larger scale), 024 (extra boards: drone ports, large-mech storage; keep the surveillance tower with many lights).
 - Kept names stay proposed in `design/proposals.md` until kr0 makes them lore canon; Glass Spine becomes Xenu Spire.
 - Scale note for Metro Lab: kr0 wants a Manhattan-size city (today 1.5 km); goes to the city planner and architect.
+
+## Round 2 (2 November 2026)
+
+Marked directly in https://claude.ai/artifact/E6CWhEsrmCnuDFSvfUYRE4 (saved in its store), 19:43 to 19:44 UTC.
+
+| Item | Mark | Note |
+| --- | --- | --- |
+| 018b City map, Manhattan scale | keep | |
+| 019a Undercity valley | keep | |
+| 019b Undercity market street | keep | |
+| 019c Undercity vertical slum | keep | |
+| 022b Cybernetic factory, larger | keep | |
+| 023b Power and data district, larger | keep | |
+| 024a Security base | keep | |
+| 024b Drone port | keep | |
+| 024c Mech hangar | keep | |
+
+All nine move to canon in `art/levels/megacity/canon/`.

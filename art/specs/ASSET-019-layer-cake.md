@@ -2,7 +2,7 @@
 id: ASSET-019
 name: "Street under highway and El (megacity concept)"
 category: environment
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.government]
 target: concept
@@ -12,7 +12,7 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 20
 reference_images: [art/boards-hardlight/ink-level.jpg]
-canon: []
+canon: [art/levels/megacity/canon/undercity-valley-v1.jpg, art/levels/megacity/canon/undercity-market-v1.jpg, art/levels/megacity/canon/undercity-stacks-v1.jpg]
 updated: 2026-11-02
 ---
 
@@ -40,6 +40,7 @@ Ink-look prompt from the city-planner's art list (see `design/city-planning.md`)
 
 ## kr0's marks
 
-None yet.
-
 - 2026-11-02 r1: fix - lets add more art for the undercity. these people should live in the very bottom of society. add more poverty, trash on floor, different types of shops. each concept can have multiple pieces of art. this one is not bad but i want more scale.
+- 2026-11-02 r2 (019a): keep
+- 2026-11-02 r2 (019b): keep
+- 2026-11-02 r2 (019c): keep

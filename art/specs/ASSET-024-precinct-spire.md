@@ -2,7 +2,7 @@
 id: ASSET-024
 name: "Police precinct and surveillance spire (megacity concept)"
 category: environment
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.government]
 target: concept
@@ -12,7 +12,7 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 20
 reference_images: [art/boards-hardlight/ink-level.jpg]
-canon: []
+canon: [art/levels/megacity/canon/security-base-v1.jpg, art/levels/megacity/canon/drone-port-v1.jpg, art/levels/megacity/canon/mech-hangar-v1.jpg]
 updated: 2026-11-02
 ---
 
@@ -40,6 +40,7 @@ Ink-look prompt from the city-planner's art list (see `design/city-planning.md`)
 
 ## kr0's marks
 
-None yet.
-
 - 2026-11-02 r1: fix - the insets are fine, lets include additional art for this concept. the scale should be larger. this is where government units will come out of. so drone ports, storage for larger mechs. the art and colors are great. i like the surveillance tower on top with the many flashlights keep that.
+- 2026-11-02 r2 (024a): keep
+- 2026-11-02 r2 (024b): keep
+- 2026-11-02 r2 (024c): keep
