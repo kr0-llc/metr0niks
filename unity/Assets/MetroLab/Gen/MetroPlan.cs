@@ -28,7 +28,7 @@ namespace Metr0niks.MetroLab
     public sealed class MetroPlan
     {
         public const int DefaultSize = 1536, Cell = 8, HeightCap = 416, ChunkM = 64;
-        public readonly int Size, N, Chunks;   // city side in metres (settings), cells and chunks per side
+        public readonly int SizeX, SizeZ, NX, NZ, ChunksX, ChunksZ;   // city length (x) and width (z): metres, cells, chunks
         public readonly MetroSettings Settings;
         public const int Clear = 10, MaxStep = 4;   // macro walk: headroom and climb per 8 m cell
         public const int ArterialW = 24, LocalW = 16;
@@ -51,13 +51,15 @@ namespace Metr0niks.MetroLab
         public readonly List<Area> TramLoops = new List<Area>();
         public Area Depot;                     // X1 == 0 when there is none
         public int JunctionStation = -1;       // the node where Lines 1 and 2 meet
+        public readonly List<(int node, Run hall, int x)> Halls = new List<(int, Run, int)>();   // junction halls on Line 1
         public byte[] Zones;                   // the zone map, one Zone per 128 m tile (null when types are off)
         public readonly List<Box> Boxes = new List<Box>();
         public readonly List<Disc> Discs = new List<Disc>();
         public readonly List<Dome> Domes = new List<Dome>();
         public readonly List<Mark> Marks = new List<Mark>();
         public readonly List<District> Districts = new List<District>();
-        public Avenue Avenue; public Plaza Plaza; public Interchange Interchange;
+        public Avenue Avenue; public Plaza Plaza; public Interchange Interchange;   // the first interchange
+        public readonly List<Interchange> Interchanges = new List<Interchange>();   // one per 3072 m of length
         public int InsertX, InsertZ;
         public int PrunedStreets;   // street cells the insertion flood could not reach, turned into pocket parks
 
@@ -65,21 +67,30 @@ namespace Metr0niks.MetroLab
         public int[] NodeStart; public short[] NodeY;
         public int NodeCount => NodeY.Length;
 
-        public int CellIndex(int x, int z) => (z / Cell) * N + x / Cell;
+        public int CellIndex(int x, int z) => (z / Cell) * NX + x / Cell;
+        public int Cells => NX * NZ;
+
+        // The interchange whose square holds metres (x, z), or null.
+        public Interchange InterchangeAt(int x, int z)
+        {
+            if (Settings.Interchange == 0) return null;
+            foreach (var ic in Interchanges) if (ic.Contains(x, z)) return ic;
+            return null;
+        }
 
         // The zone of the 128 m tile under metres (x, z); None when there is no zone map.
         public Zone ZoneAt(int x, int z)
         {
             if (Zones == null || !InCity(x, z)) return Zone.None;
-            int t = MetroZones.Tiles(this);
-            return (Zone)Zones[(z / MetroZones.Tile) * t + x / MetroZones.Tile];
+            return (Zone)Zones[(z / MetroZones.Tile) * MetroZones.TilesX(this) + x / MetroZones.Tile];
         }
-        public bool InCity(int x, int z) => x >= 0 && z >= 0 && x < Size && z < Size;
+        public bool InCity(int x, int z) => x >= 0 && z >= 0 && x < SizeX && z < SizeZ;
 
         MetroPlan(MetroSettings s)
         {
-            Settings = s; Seed = s.Seed; Size = s.Size; N = Size / Cell; Chunks = Size / ChunkM;
-            Kind = new byte[N * N]; LotId = new int[N * N]; Roof = new short[N * N]; Reserve = new byte[N * N];
+            Settings = s; Seed = s.Seed; SizeX = s.Length; SizeZ = s.Width; NX = SizeX / Cell; NZ = SizeZ / Cell;
+            ChunksX = SizeX / ChunkM; ChunksZ = SizeZ / ChunkM;
+            Kind = new byte[NX * NZ]; LotId = new int[NX * NZ]; Roof = new short[NX * NZ]; Reserve = new byte[NX * NZ];
         }
 
         // Today's plan (Legacy settings).
@@ -116,7 +127,7 @@ namespace Metr0niks.MetroLab
 
         void PlaceArterials(ref Rng rng)
         {
-            Lines(ref rng, ArtX); Lines(ref rng, ArtZ);
+            Lines(ref rng, ArtX, SizeX); Lines(ref rng, ArtZ, SizeZ);
             var fx = new List<int>(WideX); fx.AddRange(ElX);
             Force(ArtX, fx); Force(ArtZ, WideZ);
         }
@@ -133,7 +144,7 @@ namespace Metr0niks.MetroLab
         // Width of the arterial starting at `at` (x-lines when xLine): 32 m under a highway, else 24.
         public int ArtW(int at, bool xLine) => (xLine ? WideX : WideZ).Contains(at) ? 32 : ArterialW;
 
-        void Lines(ref Rng rng, List<int> o)
+        void Lines(ref Rng rng, List<int> o, int Size)
         {
             int lo = Settings.ArtMin, n = (Settings.ArtMax - lo) / 8 + 1;
             for (int p = 64 + 8 * rng.Range(0, 9); p + ArterialW <= Size - 32; p += lo + 8 * rng.Range(0, n)) o.Add(p);
@@ -150,7 +161,7 @@ namespace Metr0niks.MetroLab
             int s0 = 0, max = Settings.BlockMax;
             for (int k = 0; k <= art.Count; k++)
             {
-                int s1 = k < art.Count ? art[k] : Size;
+                int s1 = k < art.Count ? art[k] : (xLine ? SizeX : SizeZ);
                 while (s1 - s0 > max)
                 {
                     int b = s1 - s0, hi = System.Math.Min(max, b - 40);
@@ -173,9 +184,9 @@ namespace Metr0niks.MetroLab
         void PaintLine(int at, int w, bool alongZ, bool arterial)
         {
             for (int c = at / Cell; c < (at + w) / Cell; c++)
-                for (int k = 0; k < N; k++)
+                for (int k = 0; k < (alongZ ? NZ : NX); k++)
                 {
-                    int i = alongZ ? k * N + c : c * N + k;
+                    int i = alongZ ? k * NX + c : c * NX + k;
                     byte r = Reserve[i];
                     bool ok = r == 0 || r == RTail || r == RHighway || r == RRail || (arterial && (r == RRing || (r == RWall && alongZ)));
                     if (ok) Kind[i] = (byte)CellKind.Street;
@@ -193,22 +204,22 @@ namespace Metr0niks.MetroLab
                 if (InsertX >= 0) break;
             }
             if (InsertX < 0) { InsertX = ArtX[0] + 12; InsertZ = ArtZ[0] + 12; }
-            var seen = new bool[N * N];
+            var seen = new bool[NX * NZ];
             var q = new Queue<int>();
             int s = CellIndex(InsertX, InsertZ); seen[s] = true; q.Enqueue(s);
             while (q.Count > 0)
             {
-                int i = q.Dequeue(), cx = i % N, cz = i / N;
+                int i = q.Dequeue(), cx = i % NX, cz = i / NX;
                 for (int d = 0; d < 4; d++)
                 {
                     int nx = cx + (d == 0 ? 1 : d == 1 ? -1 : 0), nz = cz + (d == 2 ? 1 : d == 3 ? -1 : 0);
-                    if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
-                    int j = nz * N + nx;
+                    if (nx < 0 || nz < 0 || nx >= NX || nz >= NZ) continue;
+                    int j = nz * NX + nx;
                     if (seen[j] || Kind[j] == (byte)CellKind.Lot) continue;
                     seen[j] = true; q.Enqueue(j);
                 }
             }
-            for (int i = 0; i < N * N; i++)
+            for (int i = 0; i < NX * NZ; i++)
                 if (Kind[i] == (byte)CellKind.Street && !seen[i]) { Kind[i] = (byte)CellKind.Park; PrunedStreets++; }
         }
 
@@ -222,7 +233,7 @@ namespace Metr0niks.MetroLab
                 var dm = Domes[d];
                 var lot = NewLot(LotKind.Dome, dm.CX - dm.R, dm.CZ - dm.R, dm.CX + dm.R, dm.CZ + dm.R, dm.R);
                 dm.LotId = lot.Id; Domes[d] = dm;
-                for (int i = 0; i < N * N; i++) if (Reserve[i] == RDome) Claim(i, lot);
+                for (int i = 0; i < NX * NZ; i++) if (Reserve[i] == RDome) Claim(i, lot);
             }
             // district sites: one lot each, filled by the old labs' generators
             for (int k = 0; k < Districts.Count; k++)
@@ -231,7 +242,7 @@ namespace Metr0niks.MetroLab
                 var lot = NewLot(LotKind.District, d.X0, d.Z0, d.X1, d.Z1, 0);
                 d.LotId = lot.Id; Districts[k] = d;
                 for (int cz = d.Z0 / 8; cz < d.Z1 / 8; cz++)
-                    for (int cx = d.X0 / 8; cx < d.X1 / 8; cx++) Claim(cz * N + cx, lot);
+                    for (int cx = d.X0 / 8; cx < d.X1 / 8; cx++) Claim(cz * NX + cx, lot);
             }
             // avenue walls: continuous lots between cross streets, 200..400 m
             var av = Avenue;
@@ -249,7 +260,7 @@ namespace Metr0niks.MetroLab
                     for (int cz = zLo / 8; cz < zHi / 8; cz++)
                         for (int cx = x / 8; cx < end / 8; cx++)
                         {
-                            int i = cz * N + cx;
+                            int i = cz * NX + cx;
                             if (Reserve[i] == RWall && Kind[i] == (byte)CellKind.Lot) Claim(i, lot);
                         }
                     x = end;
@@ -271,7 +282,8 @@ namespace Metr0niks.MetroLab
             lines.Sort((p, q) => p.a.CompareTo(q.a));
             var o = new List<int>(); int s = 0;
             foreach (var l in lines) { if (l.a > s) { o.Add(s); o.Add(l.a); } s = l.a + l.w; }
-            if (s < Size) { o.Add(s); o.Add(Size); }
+            int size = xLine ? SizeX : SizeZ;
+            if (s < size) { o.Add(s); o.Add(size); }
             return o;
         }
 
@@ -283,7 +295,7 @@ namespace Metr0niks.MetroLab
             for (int cz = z0 / 8; cz < z1 / 8; cz++)
                 for (int cx = x0 / 8; cx < x1 / 8; cx++)
                 {
-                    int i = cz * N + cx;
+                    int i = cz * NX + cx;
                     if (Free(i)) any = true;
                     if (Reserve[i] != 0 || Kind[i] != (byte)CellKind.Lot) allFree = false;
                 }
@@ -292,7 +304,7 @@ namespace Metr0niks.MetroLab
             if (allFree && rng.Range(0, 100) < st.ParkChance)
             {
                 for (int cz = z0 / 8; cz < z1 / 8; cz++)
-                    for (int cx = x0 / 8; cx < x1 / 8; cx++) Kind[cz * N + cx] = (byte)CellKind.Park;
+                    for (int cx = x0 / 8; cx < x1 / 8; cx++) Kind[cz * NX + cx] = (byte)CellKind.Park;
                 return;
             }
             bool alongX = x1 - x0 >= z1 - z0;
@@ -312,7 +324,7 @@ namespace Metr0niks.MetroLab
                     for (int cz = lz0 / 8; cz < lz1 / 8; cz++)
                         for (int cx = lx0 / 8; cx < lx1 / 8; cx++)
                         {
-                            int i = cz * N + cx;
+                            int i = cz * NX + cx;
                             if (Free(i)) { has = true; ring |= Reserve[i] == RRing; }
                         }
                     if (!has) continue;
@@ -321,7 +333,7 @@ namespace Metr0niks.MetroLab
                     else if (rng.Range(0, 100) < st.TowerChance) { roof = 200 + 8 * rng.Range(0, 16); kind = LotKind.Tower; }
                     else
                     {
-                        int cheb = System.Math.Max(System.Math.Abs((lx0 + lx1) / 2 - Size / 2), System.Math.Abs((lz0 + lz1) / 2 - Size / 2));
+                        int cheb = System.Math.Max(System.Math.Abs((lx0 + lx1) / 2 - SizeX / 2), System.Math.Abs((lz0 + lz1) / 2 - SizeZ / 2) * SizeX / SizeZ);
                         int hi = FillerCap(cheb);
                         roof = 24 + 8 * rng.Range(0, (hi - 24) / 8 + 1); kind = LotKind.Filler;
                     }
@@ -329,7 +341,7 @@ namespace Metr0niks.MetroLab
                     for (int cz = lz0 / 8; cz < lz1 / 8; cz++)
                         for (int cx = lx0 / 8; cx < lx1 / 8; cx++)
                         {
-                            int i = cz * N + cx;
+                            int i = cz * NX + cx;
                             if (Free(i)) Claim(i, lot);
                         }
                 }
@@ -340,7 +352,7 @@ namespace Metr0niks.MetroLab
         // linear (legacy: 160 - 96 * cheb / half) or steep (quadratic, falls fast near the core).
         int FillerCap(int cheb)
         {
-            int half = Size / 2, core = Settings.CoreCap, edge = Settings.EdgeCap;
+            int half = SizeX / 2, core = Settings.CoreCap, edge = Settings.EdgeCap;
             cheb = System.Math.Min(cheb, half);
             if (Settings.Steep == 0) return core - (core - edge) * cheb / half;
             long u = half - cheb;
@@ -372,20 +384,20 @@ namespace Metr0niks.MetroLab
 
         void BuildNav()
         {
-            var blocks = new List<Span>[N * N];
-            var decks = new List<int>[N * N];   // deck tops (Nav boxes) over each cell
+            var blocks = new List<Span>[NX * NZ];
+            var decks = new List<int>[NX * NZ];   // deck tops (Nav boxes) over each cell
             void Block(int i, int y0, int y1) { (blocks[i] ??= new List<Span>()).Add(new Span(y0, y1, 0)); }
             foreach (var b in Boxes)
             {
                 if (!b.Macro || b.Y1 <= 0) continue;
-                for (int cz = System.Math.Max(0, b.Z0 / 8 - 1); cz < N && cz * 8 < b.Z1; cz++)
+                for (int cz = System.Math.Max(0, b.Z0 / 8 - 1); cz < NZ && cz * 8 < b.Z1; cz++)
                 {
                     int z = cz * 8 + 4; if (z < b.Z0 || z >= b.Z1) continue;
-                    for (int cx = System.Math.Max(0, b.X0 / 8 - 1); cx < N && cx * 8 < b.X1; cx++)
+                    for (int cx = System.Math.Max(0, b.X0 / 8 - 1); cx < NX && cx * 8 < b.X1; cx++)
                     {
                         int x = cx * 8 + 4; if (x < b.X0 || x >= b.X1) continue;
-                        Block(cz * N + cx, b.Y0, b.Y1);
-                        if (b.Nav) (decks[cz * N + cx] ??= new List<int>()).Add(b.Y1);
+                        Block(cz * NX + cx, b.Y0, b.Y1);
+                        if (b.Nav) (decks[cz * NX + cx] ??= new List<int>()).Add(b.Y1);
                     }
                 }
             }
@@ -395,23 +407,23 @@ namespace Metr0niks.MetroLab
                 for (int cz = (d.CZ - d.R1) / 8; cz <= (d.CZ + d.R1) / 8; cz++)
                     for (int cx = (d.CX - d.R1) / 8; cx <= (d.CX + d.R1) / 8; cx++)
                     {
-                        if (cx < 0 || cz < 0 || cx >= N || cz >= N) continue;
+                        if (cx < 0 || cz < 0 || cx >= NX || cz >= NZ) continue;
                         long dx = cx * 8 + 4 - d.CX, dz = cz * 8 + 4 - d.CZ, r2 = dx * dx + dz * dz;
-                        if (r2 >= (long)d.R0 * d.R0 && r2 < (long)d.R1 * d.R1) Block(cz * N + cx, d.Y0, d.Y1);
+                        if (r2 >= (long)d.R0 * d.R0 && r2 < (long)d.R1 * d.R1) Block(cz * NX + cx, d.Y0, d.Y1);
                     }
             }
-            NodeStart = new int[N * N + 1];
+            NodeStart = new int[NX * NZ + 1];
             var ys = new List<short>();
             var spans = new List<Span>();
             var cand = new List<int>();
-            for (int i = 0; i < N * N; i++)
+            for (int i = 0; i < NX * NZ; i++)
             {
                 NodeStart[i] = ys.Count;
                 bool lot = Kind[i] == (byte)CellKind.Lot;
                 if (lot && decks[i] == null) continue;
-                int x = (i % N) * 8 + 4, z = (i / N) * 8 + 4;
+                int x = (i % NX) * 8 + 4, z = (i / NX) * 8 + 4;
                 spans.Clear(); cand.Clear();
-                if (Kind[i] == (byte)CellKind.Deck && Settings.Interchange != 0) Interchange.Spans(2 * x, 2 * z, spans);
+                if (Kind[i] == (byte)CellKind.Deck) InterchangeAt(x, z)?.Spans(2 * x, 2 * z, spans);
                 if (!lot) cand.Add(0);
                 else spans.Add(new Span(0, System.Math.Max((int)Roof[i], 1), 0));   // a deck over a building: only its top
                 foreach (var s in spans) cand.Add(s.Top);
@@ -427,7 +439,7 @@ namespace Metr0niks.MetroLab
                     if (ok) { ys.Add((short)y); last = y; }
                 }
             }
-            NodeStart[N * N] = ys.Count;
+            NodeStart[NX * NZ] = ys.Count;
             NodeY = ys.ToArray();
         }
 
@@ -446,8 +458,8 @@ namespace Metr0niks.MetroLab
         {
             ulong h = 1469598103934665603UL;
             void Mix(int v) { unchecked { h ^= (uint)v; h *= 1099511628211UL; } }
-            Mix(Size); Mix(N); Mix(HeightCap);
-            for (int i = 0; i < N * N; i++) { Mix(Kind[i]); Mix(LotId[i]); Mix(Roof[i]); }
+            Mix(SizeX); Mix(NX); Mix(HeightCap);
+            for (int i = 0; i < NX * NZ; i++) { Mix(Kind[i]); Mix(LotId[i]); Mix(Roof[i]); }
             var av = Avenue; Mix(av.X0); Mix(av.Z0); Mix(av.X1); Mix(av.Z1); Mix(av.Dir);
             Mix(Plaza.CX); Mix(Plaza.CZ);
             var ic = Interchange; Mix(ic.X0); Mix(ic.Z0); Mix(ic.S); Mix(ic.L);

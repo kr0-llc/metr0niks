@@ -94,8 +94,8 @@ namespace Metr0niks.MetroLab.Tests
         [Test]
         public void City_Is1536Metres()
         {
-            var p = Plan(4); Assert.AreEqual(1536, p.Size);
-            Assert.AreEqual(p.N * p.N, p.Kind.Length);
+            var p = Plan(4); Assert.AreEqual((1536, 1536), (p.SizeX, p.SizeZ));
+            Assert.AreEqual(p.NX * p.NZ, p.Kind.Length);
         }
 
         [TestCase(1)] [TestCase(4)] [TestCase(42)]
@@ -130,7 +130,7 @@ namespace Metr0niks.MetroLab.Tests
             for (int i = 0; i < p.Kind.Length; i++)
             {
                 if (p.Kind[i] != (byte)CellKind.Lot) continue;
-                int x0 = (i % p.N) * 8, z0 = (i / p.N) * 8;
+                int x0 = (i % p.NX) * 8, z0 = (i / p.NX) * 8;
                 long dx = System.Math.Max(0, System.Math.Max(x0 - pz.CX, pz.CX - (x0 + 8)));
                 long dz = System.Math.Max(0, System.Math.Max(z0 - pz.CZ, pz.CZ - (z0 + 8)));
                 Assert.GreaterOrEqual(dx * dx + dz * dz, 144L * 144, $"lot cell {x0},{z0}");
@@ -200,8 +200,8 @@ namespace Metr0niks.MetroLab.Tests
             for (int i = 0; i < p.Kind.Length; i++)
             {
                 if (p.Kind[i] != (byte)CellKind.Street) continue;
-                int n = p.NodeAt((i % p.N) * 8 + 4, (i / p.N) * 8 + 4, 0);
-                Assert.IsTrue(n >= 0 && seen[n], $"street cell {i % p.N},{i / p.N}");
+                int n = p.NodeAt((i % p.NX) * 8 + 4, (i / p.NX) * 8 + 4, 0);
+                Assert.IsTrue(n >= 0 && seen[n], $"street cell {i % p.NX},{i / p.NX}");
             }
             foreach (var m in p.Marks)
             {

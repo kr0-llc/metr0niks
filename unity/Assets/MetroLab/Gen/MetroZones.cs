@@ -6,6 +6,7 @@ namespace Metr0niks.MetroLab
     public static class MetroZones
     {
         public const int Tile = 128;
-        public static int Tiles(MetroPlan p) => (p.Size + Tile - 1) / Tile;
+        public static int TilesX(MetroPlan p) => (p.SizeX + Tile - 1) / Tile;
+        public static int TilesZ(MetroPlan p) => (p.SizeZ + Tile - 1) / Tile;
     }
 }

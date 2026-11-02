@@ -42,7 +42,7 @@ namespace Metr0niks.MetroLab
         Transform root, skyRoot; GameObject marker;
         readonly Dictionary<int, (GameObject go, Mesh mesh, int tris)> live = new Dictionary<int, (GameObject, Mesh, int)>();
         MeshRenderer[] sky = new MeshRenderer[0];
-        int chunks;   // chunks per side of the current plan
+        int chunks, chunksZ;   // chunks along x and z of the current plan
         readonly HashSet<int> pending = new HashSet<int>(), failed = new HashSet<int>();
         readonly ConcurrentQueue<MeshData> done = new ConcurrentQueue<MeshData>();
         readonly List<double> chunkMs = new List<double>();
@@ -100,7 +100,7 @@ namespace Metr0niks.MetroLab
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(.28f, .28f, .42f);
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = Haze; RenderSettings.fogStartDistance = 180; RenderSettings.fogEndDistance = 1900;
+            RenderSettings.fogColor = Haze; RenderSettings.fogStartDistance = 180; RenderSettings.fogEndDistance = 1900;   // 3 km for bigger cities (Regenerate)
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Haze;
         }
 
@@ -114,9 +114,10 @@ namespace Metr0niks.MetroLab
             Settings.Seed = Seed;
             Plan = MetroPlan.Generate(Settings);
             PlanMs = sw.Elapsed.TotalMilliseconds;
-            chunks = Plan.Chunks;
+            chunks = Plan.ChunksX; chunksZ = Plan.ChunksZ;
             Debug.Log($"Metro Lab: {Plan.Settings} plan {PlanMs:0.0} ms, {Plan.Lots.Count - 1} lots, hash {Plan.PlanHash():x16}");
             BuildSkyline();
+            RenderSettings.fogEndDistance = Mathf.Max(Plan.SizeX, Plan.SizeZ) > MetroPlan.DefaultSize ? 3000 : 1900;
             if (marker) Destroy(marker);
             var av = Plan.Avenue;
             marker = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -127,18 +128,58 @@ namespace Metr0niks.MetroLab
             marker.GetComponent<Renderer>().sharedMaterial = inkMats[Ink.NeonPink];
         }
 
+        // The skyline: one merged mesh per 512 m tile (no window lights) far away; near the camera, per-chunk
+        // skylines with lights, built lazily, stand in for chunks that are not live. Keeps a Manhattan city in budget.
+        public const int Tile = 512; public float NearSky = 1100;
+        MeshRenderer[] tiles = new MeshRenderer[0]; int tilesX, tilesZ;
+        public int SkyTriangles;
+
         void BuildSkyline()
         {
             foreach (Transform t in skyRoot) { var mf = t.GetComponent<MeshFilter>(); if (mf) Destroy(mf.sharedMesh); Destroy(t.gameObject); }
-            sky = new MeshRenderer[chunks * chunks];
-            for (int cz = 0; cz < chunks; cz++)
-                for (int cx = 0; cx < chunks; cx++)
+            sky = new MeshRenderer[chunks * chunksZ];
+            tilesX = (Plan.SizeX + Tile - 1) / Tile; tilesZ = (Plan.SizeZ + Tile - 1) / Tile;
+            tiles = new MeshRenderer[tilesX * tilesZ];
+            for (int tz = 0; tz < tilesZ; tz++)
+                for (int tx = 0; tx < tilesX; tx++)
                 {
-                    var d = MetroMesh.Skyline(Plan, cx, cz);
-                    var go = Spawn($"sky {cx},{cz}", skyRoot, d, Vector3.zero, out _);
+                    var d = MetroMesh.Skyline(Plan, tx * Tile, tz * Tile, Tile, Tile, false);
+                    var go = Spawn($"sky tile {tx},{tz}", skyRoot, d, Vector3.zero, out _);
                     var r = go.GetComponent<MeshRenderer>();
                     r.shadowCastingMode = ShadowCastingMode.Off;
-                    sky[cz * chunks + cx] = r;
+                    tiles[tz * tilesX + tx] = r;
+                }
+        }
+
+        MeshRenderer SkyChunk(int k)
+        {
+            if (sky[k]) return sky[k];
+            int cx = k % chunks, cz = k / chunks;
+            var go = Spawn($"sky {cx},{cz}", skyRoot, MetroMesh.Skyline(Plan, cx, cz), Vector3.zero, out _);
+            var r = go.GetComponent<MeshRenderer>();
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            return sky[k] = r;
+        }
+
+        void Skyline(Vector3 cp)
+        {
+            int built = 0; SkyTriangles = 0;
+            for (int tz = 0; tz < tilesZ; tz++)
+                for (int tx = 0; tx < tilesX; tx++)
+                {
+                    float dx = (tx + .5f) * Tile - cp.x, dz = (tz + .5f) * Tile - cp.z;
+                    bool near = dx * dx + dz * dz < NearSky * NearSky;
+                    var tr = tiles[tz * tilesX + tx];
+                    bool tileOn = ShowSkyline && !near;
+                    if (tr.enabled != tileOn) tr.enabled = tileOn;
+                    for (int cz = tz * Tile / MetroPlan.ChunkM; cz < System.Math.Min(chunksZ, (tz + 1) * Tile / MetroPlan.ChunkM); cz++)
+                        for (int cx = tx * Tile / MetroPlan.ChunkM; cx < System.Math.Min(chunks, (tx + 1) * Tile / MetroPlan.ChunkM); cx++)
+                        {
+                            int k = cz * chunks + cx;
+                            bool on = near && ShowSkyline && !(ShowChunks && live.ContainsKey(k));
+                            if (on && !sky[k] && built < 6) { SkyChunk(k); built++; }
+                            if (sky[k] && sky[k].enabled != on) sky[k].enabled = on;
+                        }
                 }
         }
 
@@ -160,7 +201,7 @@ namespace Metr0niks.MetroLab
         public void Shot(int i)
         {
             var p = Plan; var av = p.Avenue; var pz = p.Plaza; var ic = p.Interchange;
-            float S = p.Size;
+            float S = p.SizeX, SZ = p.SizeZ;
             switch (i)
             {
                 case 1: fly.LookFrom(new Vector3(av.FarX + av.Dir * 30, 22, av.CentreZ - 30), new Vector3(av.NearX, 70, av.CentreZ)); break;
@@ -212,17 +253,13 @@ namespace Metr0niks.MetroLab
             if (drop != null) foreach (int k in drop) { Destroy(live[k].mesh); Destroy(live[k].go); live.Remove(k); }
             // skyline stands in wherever a chunk is not live
             Triangles = 0;
-            for (int k = 0; k < sky.Length; k++)
-            {
-                bool on = ShowSkyline && !(ShowChunks && live.ContainsKey(k));
-                if (sky[k] && sky[k].enabled != on) sky[k].enabled = on;
-            }
+            Skyline(cp);
             foreach (var c in live.Values) { Triangles += c.tris; if (c.go.activeSelf != ShowChunks) c.go.SetActive(ShowChunks); }
             // queue the nearest missing chunks to the worker
             if (worker == null || worker.IsCompleted)
             {
                 var want = new List<(float d, int cx, int cz)>();
-                for (int cz = 0; cz < chunks; cz++)
+                for (int cz = 0; cz < chunksZ; cz++)
                     for (int cx = 0; cx < chunks; cx++)
                     {
                         int key = cz * chunks + cx; float dd = Dist(cx, cz, cp);
@@ -277,7 +314,7 @@ namespace Metr0niks.MetroLab
             if (Plan == null || hidePanel) return;
             GUI.matrix = Matrix4x4.Scale(Vector3.one * Mathf.Max(1, Screen.height / 900f));
             GUILayout.BeginArea(new Rect(10, 10, 380, 150), GUI.skin.box);
-            GUILayout.Label($"Metro Lab  seed {Seed}  {Plan.Size} m   {fpsAvg:0} fps");
+            GUILayout.Label($"Metro Lab  seed {Seed}  {Plan.SizeX} x {Plan.SizeZ} m   {fpsAvg:0} fps");
             GUILayout.Label($"plan {PlanMs:0} ms   chunk {ChunkMedianMs:0.0} ms median, {ChunkMaxMs:0.0} max");
             GUILayout.Label($"{live.Count} live chunks ({pending.Count} queued)   {Triangles:N0} chunk triangles");
             GUILayout.Label("WASD fly, right-drag look, Q/E down/up, Shift x4, scroll speed. 1 overview, 2 avenue, 3 plaza, 4 interchange. [ ] seed, R random, M 8 m marker, K skyline, F2 controls, Tab hide",

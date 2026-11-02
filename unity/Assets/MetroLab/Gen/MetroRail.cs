@@ -23,7 +23,7 @@ namespace Metr0niks.MetroLab
         public static void Plan(MetroPlan p)
         {
             var st = p.Settings; if (st.Rail == 0) return;
-            var net = p.Net; var av = p.Avenue; int S = p.Size;
+            var net = p.Net; var av = p.Avenue; int SX = p.SizeX, SZ = p.SizeZ;
             if (net.Ground < 0) net.Ground = net.Node(NodeKind.Ground, 0, 0, 0);
             var rng = new Rng(unchecked(p.Seed * 1000003 + MetroNetworks.RailId));
             // the viaduct's side, as the avenue detail will draw it (its own Rng's first draw)
@@ -33,45 +33,59 @@ namespace Metr0niks.MetroLab
             int in0 = side == 0 ? vz0 : vz1 - 24, in1 = in0 + 24;   // a station widens the deck toward the avenue's middle
 
             // Line 1: from the far edge along the avenue to the Plaza terminal at its near end
-            NetLine l1 = null;
+            NetLine l1 = null; int termX = -100000;
             if (st.Avenue != 0)
             {
-                l1 = net.Line("Line 1", NetKind.El, true, av.Dir > 0 ? 0 : S);
+                l1 = net.Line("Line 1", NetKind.El, true, av.Dir > 0 ? 0 : SX);
                 int t0, t1;
                 if (av.Dir > 0) { MetroNetworks.Flat(l1, 0, vz0, av.X1 - 8, vz1, Top, true); t0 = av.X1 - 104; t1 = av.X1 - 8; }
-                else { MetroNetworks.Flat(l1, av.X0 + 8, vz0, S, vz1, Top, true); t0 = av.X0 + 8; t1 = av.X0 + 104; }
+                else { MetroNetworks.Flat(l1, av.X0 + 8, vz0, SX, vz1, Top, true); t0 = av.X0 + 8; t1 = av.X0 + 104; }
                 MetroNetworks.Flat(l1, t0, in0, t1, in1, Top, true).Station = true;
-                l1.Nodes.Add(net.Node(NodeKind.Edge, av.Dir > 0 ? 0 : S, Top, (vz0 + vz1) / 2));
+                l1.Nodes.Add(net.Node(NodeKind.Edge, av.Dir > 0 ? 0 : SX, Top, (vz0 + vz1) / 2));
                 l1.Nodes.Add(net.Node(NodeKind.Terminal, (t0 + t1) / 2, Top, (in0 + in1) / 2));
+                termX = (t0 + t1) / 2;
             }
 
-            // Line 2: across the avenue on its own forced arterial, edge to edge, meeting Line 1 at the Junction station
+            // cross lines, perpendicular to Line 1, edge to edge on their own forced arterials. Line 2 crosses the avenue
+            // and meets Line 1 at the Junction station; one more per 1536 m of length (Lines 4, 5, ...)
+            int lines = st.CrossLines > 0 ? st.CrossLines : System.Math.Max(1, SX / 1536);
             NetLine l2 = null; int x2 = -1, jz = -1;
-            if (st.ElLines >= 2)
+            var xs = new List<int>();
+            for (int c = 0; c < lines; c++)
             {
-                for (int t = 0; t < 40 && x2 < 0; t++)
+                int x = -1;
+                for (int t = 0; t < 40 && x < 0; t++)
                 {
-                    // 64 m from the far end, 256 m (one station spacing) from the Plaza terminal at the near end
-                    int lo = av.Dir > 0 ? av.X0 + 64 : av.X0 + 320, hi = av.Dir > 0 ? av.X1 - 328 : av.X1 - 88;
-                    int x = lo + 8 * rng.Range(0, System.Math.Max(1, (hi - lo) / 8 + 1));
-                    if (Line2Clear(p, x)) x2 = x;
-                }
-                if (x2 >= 0)
-                {
-                    l2 = net.Line("Line 2", NetKind.El, false, 0);
-                    MetroNetworks.Flat(l2, x2, 0, x2 + ElW, S, Top, false);
-                    l2.Nodes.Add(net.Node(NodeKind.Edge, x2 + 6, Top, 0)); l2.Nodes.Add(net.Node(NodeKind.Edge, x2 + 6, Top, S));
-                    p.ElX.Add(x2);
-                    if (l1 != null)
+                    int lo, hi;
+                    if (c == 0)
                     {
-                        int j0 = side == 0 ? vz0 : vz1 - 96, j1 = j0 + 96;
-                        MetroNetworks.Flat(l1, x2 - 12, j0, x2 + 36, j1, Top, true).Station = true;
-                        net.Junctions.Add(new Area(x2 - 16, j0 / 8 * 8, x2 + 40, (j1 + 7) / 8 * 8));   // whole cells
-                        jz = (vz0 + vz1) / 2;
-                        int j = net.Node(NodeKind.Junction, x2 + 6, Top, jz);
-                        net.Insert(l1, j); net.Insert(l2, j);
-                        p.JunctionStation = j;
+                        // 64 m from the far end, 256 m (one station spacing) from the Plaza terminal at the near end
+                        lo = av.Dir > 0 ? av.X0 + 64 : av.X0 + 320; hi = av.Dir > 0 ? av.X1 - 328 : av.X1 - 88;
                     }
+                    else { lo = 64; hi = SX - 88; }
+                    int cand = lo + 8 * rng.Range(0, System.Math.Max(1, (hi - lo) / 8 + 1));
+                    if (!Line2Clear(p, cand) || xs.Exists(o => System.Math.Abs(o - cand) < 384)) continue;
+                    if (c > 0 && (System.Math.Abs(cand + 6 - termX) < 256 || !MetroNetworks.CanyonClear(cand + 6, st.Plaza != 0 ? p.Plaza : new Plaza { CX = -10000 }, p.Domes, av))) continue;
+                    x = cand;
+                }
+                if (x < 0) continue;
+                xs.Add(x);
+                var l = net.Line(c == 0 ? "Line 2" : "Line " + (c + 3), NetKind.El, false, 0);
+                MetroNetworks.Flat(l, x, 0, x + ElW, SZ, Top, false);
+                l.Nodes.Add(net.Node(NodeKind.Edge, x + 6, Top, 0)); l.Nodes.Add(net.Node(NodeKind.Edge, x + 6, Top, SZ));
+                p.ElX.Add(x);
+                if (c == 0) { l2 = l; x2 = x; }
+                var main = l1?.Runs[0];
+                if (main != null && x - 16 >= main.X0 && x + 40 <= main.X1)
+                {
+                    int j0 = side == 0 ? vz0 : vz1 - 96, j1 = j0 + 96;
+                    var hall = MetroNetworks.Flat(l1, x - 12, j0, x + 36, j1, Top, true);
+                    hall.Station = true;
+                    net.Junctions.Add(new Area(x - 16, j0 / 8 * 8, x + 40, (j1 + 7) / 8 * 8));   // whole cells
+                    int j = net.Node(NodeKind.Junction, x + 6, Top, (vz0 + vz1) / 2);
+                    net.Insert(l1, j); net.Insert(l, j);
+                    p.Halls.Add((j, hall, x));
+                    if (c == 0) { p.JunctionStation = j; jz = (vz0 + vz1) / 2; }
                 }
             }
 
@@ -81,7 +95,7 @@ namespace Metr0niks.MetroLab
             {
                 for (int t = 0; t < 40 && depotNode < 0; t++)
                 {
-                    int sx = rng.Range(0, 2), z0 = 8 * rng.Range(4, (S - 192 - 32) / 8);
+                    int sx = rng.Range(0, 2), z0 = 8 * rng.Range(4, (SZ - 192 - 32) / 8);
                     int x0 = sx == 0 ? x2 + ElW : x2 - 128, x1 = x0 + 128;
                     if (!DepotClear(p, x0, z0, x1, z0 + 192, x2) || (jz >= 0 && System.Math.Abs(z0 + 96 - jz) < 384)) continue;
                     var d = net.Line("Depot", NetKind.Depot, false, z0);
@@ -97,15 +111,15 @@ namespace Metr0niks.MetroLab
             }
 
             // Line 3, freight: from the depot's far side along x to the edge, if it crosses nothing too close
-            if (depotNode >= 0 && st.ElLines >= 3)
+            if (depotNode >= 0 && st.Freight != 0)
             {
                 bool east = dx0 > x2;
-                int a0 = east ? dx1 : 0, a1 = east ? S : dx0, z0 = dzc - 8;
+                int a0 = east ? dx1 : 0, a1 = east ? SX : dx0, z0 = dzc - 8;
                 if (a1 - a0 >= 16 && Line3Clear(p, a0, z0, a1, z0 + ElW))
                 {
                     var l3 = net.Line("Line 3", NetKind.El, true, east ? dx1 : dx0);
                     MetroNetworks.Flat(l3, a0, z0, a1, z0 + ElW, Top, true);
-                    l3.Nodes.Add(depotNode); l3.Nodes.Add(net.Node(NodeKind.Edge, east ? S : 0, Top, z0 + 6));
+                    l3.Nodes.Add(depotNode); l3.Nodes.Add(net.Node(NodeKind.Edge, east ? SX : 0, Top, z0 + 6));
                 }
             }
 
@@ -117,10 +131,10 @@ namespace Metr0niks.MetroLab
 
         static void Reserve(MetroPlan p, Run r, byte what)
         {
-            for (int cz = System.Math.Max(0, r.Z0 / 8); cz < System.Math.Min(p.N, (r.Z1 + 7) / 8); cz++)
-                for (int cx = System.Math.Max(0, r.X0 / 8); cx < System.Math.Min(p.N, (r.X1 + 7) / 8); cx++)
+            for (int cz = System.Math.Max(0, r.Z0 / 8); cz < System.Math.Min(p.NZ, (r.Z1 + 7) / 8); cz++)
+                for (int cx = System.Math.Max(0, r.X0 / 8); cx < System.Math.Min(p.NX, (r.X1 + 7) / 8); cx++)
                 {
-                    int i = cz * p.N + cx;
+                    int i = cz * p.NX + cx;
                     if (p.Reserve[i] == 0) p.Reserve[i] = what;
                 }
         }
@@ -128,8 +142,8 @@ namespace Metr0niks.MetroLab
         // Line 2 at x: 64 m or more from the interchange square, 80 m from any N-S highway, never across a graded highway.
         static bool Line2Clear(MetroPlan p, int x)
         {
-            var ic = p.Interchange;
-            if (p.Settings.Interchange != 0 && x + 24 > ic.X0 - 64 && x < ic.X1 + 64) return false;
+            if (p.Settings.Interchange != 0)
+                foreach (var ic in p.Interchanges) if (x + 24 > ic.X0 - 64 && x < ic.X1 + 64) return false;
             foreach (var r in p.Net.Runs())
             {
                 if (r.X1 <= x - 64 || r.X0 >= x + 24 + 64) continue;
@@ -141,13 +155,13 @@ namespace Metr0niks.MetroLab
 
         static bool DepotClear(MetroPlan p, int x0, int z0, int x1, int z1, int x2)
         {
-            if (x0 < 32 || x1 > p.Size - 32) return false;
+            if (x0 < 32 || x1 > p.SizeX - 32) return false;
             for (int cz = (z0 - 16) / 8; cz < (z1 + 16) / 8; cz++)
                 for (int cx = (x0 - 16) / 8; cx < (x1 + 16) / 8; cx++)
                 {
-                    if (cx < 0 || cz < 0 || cx >= p.N || cz >= p.N) return false;
+                    if (cx < 0 || cz < 0 || cx >= p.NX || cz >= p.NZ) return false;
                     if (cx * 8 >= x2 && cx * 8 < x2 + 24) continue;   // Line 2's own corridor
-                    if (p.Reserve[cz * p.N + cx] != 0) return false;
+                    if (p.Reserve[cz * p.NX + cx] != 0) return false;
                 }
             foreach (var r in p.Net.Runs()) if (r.Overlaps(x0 - 16, z0 - 16, x1 + 16, z1 + 16) && !(r.X0 == x2 && !r.AlongX)) return false;
             return true;
@@ -158,7 +172,7 @@ namespace Metr0niks.MetroLab
             for (int cz = z0 / 8; cz < (z1 + 7) / 8; cz++)
                 for (int cx = x0 / 8; cx < x1 / 8; cx++)
                 {
-                    byte r = p.Reserve[cz * p.N + cx];
+                    byte r = p.Reserve[cz * p.NX + cx];
                     if (r != 0 && r != MetroPlan.RRail && r != MetroPlan.RHighway) return false;
                 }
             foreach (var r in p.Net.Runs())
@@ -178,7 +192,7 @@ namespace Metr0niks.MetroLab
             var st = p.Settings; if (st.Rail == 0) return;
             var net = p.Net; var av = p.Avenue; var rng = new Rng(unchecked(p.Seed * 1000003 + MetroNetworks.RailId + 1));
             int side = av.ViaductZ0 == av.Z0 + 4 ? 0 : 1, vz0 = av.ViaductZ0, vz1 = av.ViaductZ1;
-            var l1 = net.Lines.Find(l => l.Name == "Line 1"); var l2 = net.Lines.Find(l => l.Name == "Line 2");
+            var l1 = net.Lines.Find(l => l.Name == "Line 1");
             if (l1 != null)
             {
                 // the Plaza terminal's stair runs into the avenue floor, past a red checkpoint
@@ -186,17 +200,16 @@ namespace Metr0niks.MetroLab
                 int sx = av.Dir > 0 ? term.X0 : term.X1 - 8;
                 if (side == 0) Stair(p, tn, sx, term.Z1, sx + 8, term.Z1 + StairLen, false, true);
                 else Stair(p, tn, sx, term.Z0 - StairLen, sx + 8, term.Z0, false, false);
-                // the Junction station's stair runs down Line 2's arterial, beside its deck
-                if (l2 != null && p.JunctionStation >= 0)
+                // each junction hall's stair runs down its cross line's arterial, beside the deck
+                foreach (var (j, hall, x) in p.Halls)
                 {
-                    var jr = l1.Runs[2]; int x2 = l2.Runs[0].X0;
-                    if (side == 0) Stair(p, p.JunctionStation, x2 + 16, jr.Z1, x2 + 24, jr.Z1 + StairLen, false, true);
-                    else Stair(p, p.JunctionStation, x2 + 16, jr.Z0 - StairLen, x2 + 24, jr.Z0, false, false);
+                    if (side == 0) Stair(p, j, x + 16, hall.Z1, x + 24, hall.Z1 + StairLen, false, true);
+                    else Stair(p, j, x + 16, hall.Z0 - StairLen, x + 24, hall.Z0, false, false);
                 }
                 // stations where Line 1 crosses an arterial, spaced from the terminal outward
                 var main = l1.Runs[0];
                 var stations = new List<int> { (term.X0 + term.X1) / 2 };
-                if (p.JunctionStation >= 0) stations.Add(net.Nodes[p.JunctionStation].X);
+                foreach (var h in p.Halls) stations.Add(h.x + 6);
                 var cand = new List<int>(p.ArtX);
                 int tx = stations[0];
                 cand.Sort((a, b) => System.Math.Abs(a - tx).CompareTo(System.Math.Abs(b - tx)));
@@ -215,23 +228,25 @@ namespace Metr0niks.MetroLab
                     net.Insert(l1, n); stations.Add(c); need = Spacing(st, ref rng);
                 }
             }
-            if (l2 != null)
+            // cross line stations over their own arterial, outward from the junction (or from the middle)
+            int SZ = p.SizeZ;
+            foreach (var l2 in net.Lines.ToArray())
             {
-                // Line 2 stations over its own arterial, outward from the junction (or from the middle)
-                int x2 = l2.Runs[0].X0, S = p.Size;
-                var zs = new List<int>();
-                foreach (int n in l2.Nodes) if (net.Nodes[n].Kind == NodeKind.Junction) zs.Add(net.Nodes[n].Z);
-                int origin = p.JunctionStation >= 0 ? net.Nodes[p.JunctionStation].Z : S / 2;
+                if (l2.Kind != NetKind.El || l2.AlongX) continue;
+                int x2 = l2.Runs[0].X0;
+                var zs = new List<int>(); int origin = SZ / 2;
+                foreach (int n in l2.Nodes)
+                    if (net.Nodes[n].Kind == NodeKind.Junction) { zs.Add(net.Nodes[n].Z); if (p.Halls.Exists(h => h.node == n)) origin = net.Nodes[n].Z; }
                 foreach (int dir in new[] { -1, 1 })
                 {
                     int need = Spacing(st, ref rng);
-                    for (int c = origin + dir * need; c >= 112 && c <= S - 112;)
+                    for (int c = origin + dir * need; c >= 112 && c <= SZ - 112;)
                     {
                         bool placed = false;
                         for (int k = 0; k <= 8 && !placed; k++)
                         {
                             int z = (c + dir * 8 * k) / 8 * 8;
-                            if (z < 112 || z > S - 112 || zs.Exists(o => System.Math.Abs(o - z) < 256)) continue;
+                            if (z < 112 || z > SZ - 112 || zs.Exists(o => System.Math.Abs(o - z) < 256)) continue;
                             if (p.Kind[p.CellIndex(x2 + 4, z)] != (byte)CellKind.Street) continue;
                             if (!FreeOfRuns(p, x2, z - 48, x2 + 24, z + 48, Top)) continue;
                             int n = net.Node(NodeKind.Station, x2 + 6, Top, z);
@@ -269,7 +284,7 @@ namespace Metr0niks.MetroLab
         // topAtLow: the station end is the rect's low-coordinate end.
         static bool Stair(MetroPlan p, int station, int x0, int z0, int x1, int z1, bool alongX, bool topAtLow)
         {
-            if (x0 < 0 || z0 < 0 || x1 > p.Size || z1 > p.Size) return false;
+            if (x0 < 0 || z0 < 0 || x1 > p.SizeX || z1 > p.SizeZ) return false;
             for (int z = z0; z < z1; z += 8)
                 for (int x = x0; x < x1; x += 8)
                 {
@@ -293,7 +308,8 @@ namespace Metr0niks.MetroLab
         public static void Metro(MetroPlan p)
         {
             var st = p.Settings; if (st.Metro == 0) return;
-            var av = p.Avenue; var pz = p.Plaza; int S = p.Size;
+            var av = p.Avenue; var pz = p.Plaza; int S = p.SizeX, SZ = p.SizeZ;
+            int tubes = st.MetroLines > 0 ? st.MetroLines : System.Math.Min(4, System.Math.Max(1, System.Math.Max(S, SZ) / 1536));
             var rng = new Rng(unchecked(p.Seed * 1000003 + MetroNetworks.MetroId));
             // M1 under the avenue's axis from the far edge to Central under the plaza
             var m1 = new MetroTube { Name = "M1" };
@@ -311,14 +327,14 @@ namespace Metr0niks.MetroLab
                 m1.Stations.Add((x, cz));
                 Entrances(p, x, cz);
             }
-            if (st.MetroLines >= 2 && m1.Stations.Count >= 3)
+            for (int k = 1; k < tubes && 2 * k < m1.Stations.Count; k++)
             {
-                var (tx, _) = m1.Stations[2];   // the transfer, two stops out from Central
-                var m2 = new MetroTube { Name = "M2", X0 = tx - 4, X1 = tx + 4, Z0 = 0, Z1 = S };
+                var (tx, _) = m1.Stations[2 * k];   // transfers every second stop out from Central
+                var m2 = new MetroTube { Name = "M" + (k + 1), X0 = tx - 4, X1 = tx + 4, Z0 = 0, Z1 = SZ };
                 p.Tubes.Add(m2);
                 m2.Stations.Add((tx, cz));
                 foreach (int d in new[] { -1, 1 })
-                    for (int z = cz + d * sp; z > 32 && z < S - 32; z += d * (sp + 8 * rng.Range(-4, 5)))
+                    for (int z = cz + d * sp; z > 32 && z < SZ - 32; z += d * (sp + 8 * rng.Range(-4, 5)))
                     {
                         m2.Stations.Add((tx, z));
                         Entrances(p, tx, z);
@@ -340,10 +356,10 @@ namespace Metr0niks.MetroLab
 
         static void Entrances(MetroPlan p, int x, int z)
         {
-            var a = NearStreet(p, x, z, 48);
+            var a = NearStreet(p, x, z, 96);   // under the avenue the nearest street is a wall cross street
             if (a.x < 0) return;
             Kiosk(p, a.x, a.z, false);
-            var b = NearStreet(p, x + (a.x < x ? 24 : -24), z + (a.z < z ? 24 : -24), 48);
+            var b = NearStreet(p, x + (a.x < x ? 24 : -24), z + (a.z < z ? 24 : -24), 96);
             if (b.x >= 0 && (System.Math.Abs(b.x - a.x) >= 16 || System.Math.Abs(b.z - a.z) >= 16)) Kiosk(p, b.x, b.z, false);
         }
 
@@ -436,10 +452,10 @@ namespace Metr0niks.MetroLab
             {
                 if (l.Kind != NetKind.El && l.Kind != NetKind.Depot) continue;
                 foreach (var r in l.Runs)
-                    for (int cz = System.Math.Max(0, r.Z0 / 8); cz < System.Math.Min(p.N, (r.Z1 + 7) / 8); cz++)
-                        for (int cx = System.Math.Max(0, r.X0 / 8); cx < System.Math.Min(p.N, (r.X1 + 7) / 8); cx++)
+                    for (int cz = System.Math.Max(0, r.Z0 / 8); cz < System.Math.Min(p.NZ, (r.Z1 + 7) / 8); cz++)
+                        for (int cx = System.Math.Max(0, r.X0 / 8); cx < System.Math.Min(p.NX, (r.X1 + 7) / 8); cx++)
                         {
-                            int i = cz * p.N + cx;
+                            int i = cz * p.NX + cx;
                             if (p.Kind[i] == (byte)CellKind.Lot && p.Roof[i] > Top - 16) p.Roof[i] = Top - 16;
                         }
             }

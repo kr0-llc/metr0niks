@@ -30,9 +30,9 @@ namespace Metr0niks.MetroLab.Tests
         [Test]
         public void Parse_ClampsOutOfRangeKnobs_AndSkipsUnknownKeys()
         {
-            var s = MetroSettings.Parse("seed=5;size=99999;trams=-4;nonsense=3;lotmin=48;lotmax=16");
+            var s = MetroSettings.Parse("seed=5;length=99999;trams=-4;nonsense=3;lotmin=48;lotmax=16");
             Assert.AreEqual(5, s.Seed);
-            Assert.AreEqual(4096, s.Size);
+            Assert.AreEqual(6144, s.Length);
             Assert.AreEqual(0, s.Trams);
             Assert.GreaterOrEqual(s.LotMax, s.LotMin);
         }
@@ -58,14 +58,15 @@ namespace Metr0niks.MetroLab.Tests
                     Assert.DoesNotThrow(() => MetroPlan.Generate(MetroSettings.Preset(i, seed)), $"{MetroSettings.PresetNames[i]} seed {seed}");
         }
 
-        [TestCase(1280)] [TestCase(2048)] [TestCase(2560)] [TestCase(4096)]
-        public void CitySize_SetsThePlanSide(int size)
+        [TestCase(1280, 1280)] [TestCase(2048, 2048)] [TestCase(3072, 2048)] [TestCase(6144, 2304)]
+        public void CitySize_SetsTheLengthAndWidth(int l, int w)
         {
-            var s = MetroSettings.Legacy(4); s.Size = size;
+            var s = MetroSettings.Legacy(4); s.Length = l; s.Width = w;
             var p = MetroPlan.Generate(s);
-            Assert.AreEqual(size, p.Size);
-            Assert.AreEqual(size / 8 * (size / 8), p.Kind.Length);
-            Assert.IsTrue(p.Plaza.CX - Plaza.Zone >= 0 && p.Plaza.CX + Plaza.Zone <= size, "the plaza ring fits");
+            Assert.AreEqual((l, w), (p.SizeX, p.SizeZ));
+            Assert.AreEqual(l / 8 * (w / 8), p.Kind.Length);
+            Assert.IsTrue(p.Plaza.CX - Plaza.Zone >= 0 && p.Plaza.CX + Plaza.Zone <= l, "the plaza ring fits");
+            if (l > 1536) Assert.That(p.Plaza.CX, Is.InRange(l / 3, 2 * l / 3), "one capital, in the middle third");
         }
 
         [Test]
@@ -126,8 +127,11 @@ namespace Metr0niks.MetroLab.Tests
         [Test]
         public void Plan_Default2560_Within600ms()
         {
-            var s = MetroSettings.Default(4); s.Size = 2560;
+            var s = MetroSettings.Default(4); s.Length = 2560; s.Width = 2560;
             Assert.LessOrEqual(PlanMs(s), 600);
         }
+
+        [Test]
+        public void Plan_Manhattan_Within1000ms() => Assert.LessOrEqual(PlanMs(MetroSettings.Manhattan(4)), 1000);
     }
 }

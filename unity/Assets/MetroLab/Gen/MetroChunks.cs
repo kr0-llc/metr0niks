@@ -116,8 +116,8 @@ namespace Metr0niks.MetroLab
 
             bool Other(int cx, int cz, int id)
             {
-                if (cx < 0 || cz < 0 || cx >= p.N || cz >= p.N) return true;
-                return p.LotId[cz * p.N + cx] != id;
+                if (cx < 0 || cz < 0 || cx >= p.NX || cz >= p.NZ) return true;
+                return p.LotId[cz * p.NX + cx] != id;
             }
 
             void Tree(int vx, int vz, int wx, int wz)
@@ -159,7 +159,11 @@ namespace Metr0niks.MetroLab
             public void Interchange()
             {
                 if (p.Settings.Interchange == 0) return;
-                var ic = p.Interchange;
+                foreach (var ic in p.Interchanges) Interchange(ic);
+            }
+
+            void Interchange(Interchange ic)
+            {
                 int ax = System.Math.Max(0, Lo(ic.X0, x0)), bx = System.Math.Min(g.W, Lo(ic.X1, x0));
                 int az = System.Math.Max(0, Lo(ic.Z0, z0)), bz = System.Math.Min(g.D, Lo(ic.Z1, z0));
                 for (int vz = az; vz < bz; vz++)

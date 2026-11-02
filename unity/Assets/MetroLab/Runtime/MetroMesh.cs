@@ -75,13 +75,18 @@ namespace Metr0niks.MetroLab
         }
 
         // Skyline boxes for one chunk footprint: a box per run of lot cells (roof height), per deck slab, plus the ground.
-        public static MeshData Skyline(MetroPlan p, int chx, int chz)
+        public static MeshData Skyline(MetroPlan p, int chx, int chz) =>
+            Skyline(p, chx * MetroPlan.ChunkM, chz * MetroPlan.ChunkM, MetroPlan.ChunkM, MetroPlan.ChunkM, true, chx, chz);
+
+        // Skyline for any rect (a 512 m far tile: no window lights, roofs quantised to 8 m by the plan already).
+        public static MeshData Skyline(MetroPlan p, int x0, int z0, int w, int d0, bool lights, int chx = 0, int chz = 0)
         {
             var bld = new BoxBuilder();
-            int x0 = chx * MetroPlan.ChunkM, z0 = chz * MetroPlan.ChunkM, cells = MetroPlan.ChunkM / MetroPlan.Cell;
-            bld.Add(x0, -1, z0, x0 + MetroPlan.ChunkM, 0, z0 + MetroPlan.ChunkM, Ink.Street);
+            w = System.Math.Min(w, p.SizeX - x0); d0 = System.Math.Min(d0, p.SizeZ - z0);
+            int cells = w / MetroPlan.Cell, rows = d0 / MetroPlan.Cell;
+            bld.Add(x0, -1, z0, x0 + w, 0, z0 + d0, Ink.Street);
             var spans = new List<Span>();
-            for (int cz = 0; cz < cells; cz++)
+            for (int cz = 0; cz < rows; cz++)
             {
                 int z = z0 + cz * 8;
                 for (int cx = 0; cx < cells;)
@@ -100,20 +105,20 @@ namespace Metr0niks.MetroLab
                         }
                         int h = lot.Kind == LotKind.Dome ? lot.Roof * 3 / 4 : System.Math.Min(lot.Roof, p.Roof[i]);
                         bld.Add(x, 0, z, x + run * 8, h, z + 8, lot.Kind == LotKind.Dome ? Ink.Cream : lot.Facade);
-                        if (lot.Kind != LotKind.Dome) Lights(bld, p, lot, x, z, run, h);
+                        if (lot.Kind != LotKind.Dome && lights) Lights(bld, p, lot, x, z, run, h);
                         cx += run; continue;
                     }
                     if (p.Kind[i] == (byte)CellKind.Deck)
                     {
                         spans.Clear();
-                        p.Interchange.Spans(2 * x + 8, 2 * z + 8, spans);
+                        p.InterchangeAt(x + 4, z + 4)?.Spans(2 * x + 8, 2 * z + 8, spans);
                         foreach (var s in spans) { bld.Add(x, s.Bottom, z, x + 8, s.Top, z + 8, Ink.Slate, false); bld.Add(x, s.Top, z, x + 8, s.Top, z + 8, s.Colour == Ink.Deck ? Ink.Pave : s.Colour); }   // pale tops like the chunks
                     }
                     cx++;
                 }
             }
             // the canyon's landmarks reach past the load radius: bridges, viaduct, pillars, neon and the holo ring
-            int cx1 = x0 + MetroPlan.ChunkM, cz1 = z0 + MetroPlan.ChunkM;
+            int cx1 = x0 + w, cz1 = z0 + d0;
             foreach (var b in p.Boxes)
             {
                 bool glow = b.Colour == Ink.NeonPink || b.Colour == Ink.NeonCyan || b.Colour == Ink.Holo;

@@ -15,18 +15,18 @@ namespace Metr0niks.MetroLab
             var seen = new bool[p.NodeCount];
             int s = p.NodeAt(x, z, y);
             if (s < 0) return seen;
-            int N = p.N;
+            int NX = p.NX, NZ = p.NZ;
             var cellOf = new int[p.NodeCount];
-            for (int i = 0; i < N * N; i++) for (int k = p.NodeStart[i]; k < p.NodeStart[i + 1]; k++) cellOf[k] = i;
+            for (int i = 0; i < NX * NZ; i++) for (int k = p.NodeStart[i]; k < p.NodeStart[i + 1]; k++) cellOf[k] = i;
             var q = new Queue<int>(); seen[s] = true; q.Enqueue(s);
             while (q.Count > 0)
             {
-                int n = q.Dequeue(), c = cellOf[n], cx = c % N, cz = c / N, ny = p.NodeY[n];
+                int n = q.Dequeue(), c = cellOf[n], cx = c % NX, cz = c / NX, ny = p.NodeY[n];
                 for (int d = 0; d < 4; d++)
                 {
                     int ax = cx + (d == 0 ? 1 : d == 1 ? -1 : 0), az = cz + (d == 2 ? 1 : d == 3 ? -1 : 0);
-                    if (ax < 0 || az < 0 || ax >= N || az >= N) continue;
-                    int j = az * N + ax;
+                    if (ax < 0 || az < 0 || ax >= NX || az >= NZ) continue;
+                    int j = az * NX + ax;
                     for (int k = p.NodeStart[j]; k < p.NodeStart[j + 1]; k++)
                         if (!seen[k] && System.Math.Abs(p.NodeY[k] - ny) <= MetroPlan.MaxStep) { seen[k] = true; q.Enqueue(k); }
                 }

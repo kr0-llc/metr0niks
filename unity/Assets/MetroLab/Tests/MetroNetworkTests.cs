@@ -258,7 +258,7 @@ namespace Metr0niks.MetroLab.Tests
             int found = 0;
             foreach (int seed in new[] { 1, 2, 3, 4, 5, 6, 7, 8 })
             {
-                var s = MetroSettings.Default(seed); s.ElLines = 3;
+                var s = MetroSettings.Default(seed); s.Freight = 1;
                 var p = MetroPlan.Generate(s); var l3 = p.Net.Lines.Find(l => l.Name == "Line 3");
                 if (l3 == null) continue;
                 found++;
@@ -288,7 +288,7 @@ namespace Metr0niks.MetroLab.Tests
         public void Metro_M1EndsAtCentral_StationsHaveStreetKiosks(int seed)
         {
             var p = Plan(seed);
-            Assert.AreEqual(2, p.Tubes.Count, "M1 and M2");
+            Assert.AreEqual(1, p.Tubes.Count, "one metro line per 1536 m");
             Assert.AreEqual((p.Plaza.CX, p.Plaza.CZ), (p.Tubes[0].Stations[0].x, p.Tubes[0].Stations[0].z), "Central");
             foreach (var t in p.Tubes)
                 for (int i = 1; i < t.Stations.Count; i++)
@@ -315,6 +315,64 @@ namespace Metr0niks.MetroLab.Tests
                     for (int z = a.Z0; z <= a.Z1; z += 8)
                         if (x == a.X0 || x == a.X1 || z == a.Z0 || z == a.Z1)
                             Assert.AreEqual((byte)CellKind.Street, p.Kind[p.CellIndex(x, z)], $"loop cell {x},{z}");
+        }
+
+        // ---- bigger cities (kr0 round 1): District and Manhattan, seeds 1 and 4 ----
+
+        static readonly Dictionary<(int, int), MetroPlan> big = new Dictionary<(int, int), MetroPlan>();
+        static MetroPlan Big(int preset, int seed)
+        {
+            if (!big.TryGetValue((preset, seed), out var p)) big[(preset, seed)] = p = MetroPlan.Generate(MetroSettings.Preset(preset, seed));
+            return p;
+        }
+
+        [TestCase(2, 1)] [TestCase(2, 4)] [TestCase(3, 1)] [TestCase(3, 4)]
+        public void BigCity_OneInterchangePer3072m_JoinedByTheTrunk(int preset, int seed)
+        {
+            var p = Big(preset, seed); var net = p.Net;
+            Assert.AreEqual((p.SizeX + 3071) / 3072, p.Interchanges.Count, "interchanges");
+            Assert.AreEqual(p.Interchanges.Count - 1, net.Lines.FindAll(l => l.Name == "Trunk").Count, "trunk links");
+            foreach (var t in net.Lines.FindAll(l => l.Name == "Trunk"))
+                Assert.AreEqual((NodeKind.Interchange, NodeKind.Interchange), (net.Nodes[t.Nodes[0]].Kind, net.Nodes[t.Nodes[t.Nodes.Count - 1]].Kind));
+            Assert.AreEqual(1, net.Components(), "one network");
+        }
+
+        [TestCase(2, 1)] [TestCase(2, 4)] [TestCase(3, 1)] [TestCase(3, 4)]
+        public void BigCity_LineEnds_Gaps_AndTheWalk(int preset, int seed)
+        {
+            var p = Big(preset, seed); var net = p.Net;
+            foreach (var l in net.Lines)
+            {
+                if (l.Kind == NetKind.Ramp || l.Kind == NetKind.Stair) continue;
+                foreach (int n in new[] { l.Nodes[0], l.Nodes[l.Nodes.Count - 1] })
+                    CollectionAssert.Contains(LineEnds, net.Nodes[n].Kind, $"{l.Name} ends at {net.Nodes[n].Kind}");
+            }
+            var runs = new List<Run>(net.Runs());
+            for (int a = 0; a < runs.Count; a++)
+                for (int b = a + 1; b < runs.Count; b++)
+                {
+                    Run r = runs[a], s = runs[b];
+                    if (r.Line == s.Line || !r.Overlaps(s.X0, s.Z0, s.X1, s.Z1)) continue;
+                    for (int z = System.Math.Max(r.Z0, s.Z0); z < System.Math.Min(r.Z1, s.Z1); z += 8)
+                        for (int x = System.Math.Max(r.X0, s.X0); x < System.Math.Min(r.X1, s.X1); x += 8)
+                            if (!net.Junctions.Exists(j => j.Contains(x + 4, z + 4)))
+                                Assert.GreaterOrEqual(System.Math.Abs(r.Top(x, z) - s.Top(x, z)), 12, $"{net.Lines[r.Line].Name} and {net.Lines[s.Line].Name} at {x},{z}");
+                }
+            var seen = MetroWalk.Macro(p, p.InsertX, p.InsertZ, 0);
+            foreach (var l in net.Lines)
+                foreach (var r in l.Runs)
+                {
+                    if (l.Kind == NetKind.Ramp || l.Kind == NetKind.Stair || (l.Kind == NetKind.El && !r.Station)) continue;
+                    int x = (r.X0 + r.X1) / 2 / 8 * 8 + 4, z = (r.Z0 + r.Z1) / 2 / 8 * 8 + 4;
+                    Assert.IsTrue(Reached(p, seen, x, z, r.Top(x, z)), $"{l.Name} at {x},{z}");
+                }
+        }
+
+        [Test]
+        public void Manhattan_HasACrossLinePer1536m()
+        {
+            var p = Big(3, 4);
+            Assert.GreaterOrEqual(p.Net.Lines.FindAll(l => l.Kind == NetKind.El && !l.AlongX).Count, p.SizeX / 1536 - 1);
         }
 
         [Test]

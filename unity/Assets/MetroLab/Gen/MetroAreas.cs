@@ -128,14 +128,23 @@ namespace Metr0niks.MetroLab
 
         public static void Place(MetroPlan p, ref Rng rng)
         {
-            int S = p.Size; var st = p.Settings;
+            int S = p.SizeX, SZ = p.SizeZ; var st = p.Settings;
             // The avenue and plaza share one band; the interchange sits in the other half of the city.
             bool flip = rng.Range(0, 2) == 1;
             int za = 264 + 8 * rng.Range(0, 21);                       // avenue Z0 before the flip, 264..424
-            int lo = za + 412, zi = lo + 8 * rng.Range(0, (S - 416 - lo) / 8 + 1);
+            int lo = za + 412, zi = lo + 8 * rng.Range(0, (SZ - 416 - lo) / 8 + 1);
             int dir = rng.Range(0, 2) == 0 ? 1 : -1;
             int len = System.Math.Min(768 + 8 * rng.Range(0, 25), (S - 504) / 8 * 8);   // clamps to fit small cities
-            int xs = 32 + 8 * rng.Range(0, (S - 32 - 32 - len - 440) / 8 + 1);
+            int xs;
+            if (S <= DefaultCore)
+                xs = 32 + 8 * rng.Range(0, (S - 32 - 32 - len - 440) / 8 + 1);
+            else
+            {
+                // one capital, in the middle third of the length: the plaza centre lands in [L/3, 2L/3]
+                int pcx = S / 3 + 8 * rng.Range(0, S / 3 / 8 + 1);
+                len = System.Math.Min(len, (dir > 0 ? pcx - Plaza.R - 32 : S - pcx - Plaza.R - 32) / 8 * 8);
+                xs = dir > 0 ? pcx - Plaza.R - len : S - (pcx + Plaza.R + len);
+            }
             int xi = 32 + 8 * rng.Range(0, (S - 64 - Interchange.Size) / 8 + 1);
             int sLen = 96 + 16 * rng.Range(0, 3);
             int tilt = 96 + 16 * rng.Range(0, 3);
@@ -144,7 +153,7 @@ namespace Metr0niks.MetroLab
             for (int i = 0; i < domes; i++) domeR[i] = 40 + 8 * rng.Range(0, 4);
 
             var av = p.Avenue = new Avenue { Dir = dir };
-            av.Z0 = flip ? S - (za + Avenue.Width) : za; av.Z1 = av.Z0 + Avenue.Width;
+            av.Z0 = flip ? SZ - (za + Avenue.Width) : za; av.Z1 = av.Z0 + Avenue.Width;
             if (dir > 0) { av.X0 = xs; av.X1 = xs + len; }
             else { av.X1 = S - xs; av.X0 = av.X1 - len; }
             var pz = p.Plaza = new Plaza { CX = dir > 0 ? av.X1 + Plaza.R : av.X0 - Plaza.R, CZ = av.CentreZ, Domes = domes };
@@ -166,16 +175,23 @@ namespace Metr0niks.MetroLab
                 p.Net.CanyonBlocked = t == 40;
             }
 
-            var ic = p.Interchange = new Interchange { X0 = xi, Z0 = flip ? S - (zi + Interchange.Size) : zi, S = sLen, L = tilt };
-            ic.XM = ic.X0 + Interchange.Size / 2;
-            ic.ZB = ic.Z0 + Interchange.Size / 2 - sLen / 2; ic.ZT = ic.ZB + sLen;
-            ic.SpurX0 = ic.XM - 24; ic.SpurX1 = ic.XM + 24;
-            ic.StubZ0 = ic.ZB - Interchange.RIn - 8;
-            ic.LandZ1 = ic.ZT + Interchange.RIn + 16;
-            ic.TiltZ1 = ic.ZT + Interchange.RIn - 16;
-            ic.TiltZ0 = ic.TiltZ1 - tilt;
-            ic.FlyX0 = ic.XM - 72; ic.FlyX1 = ic.XM - 32;
-            ic.FlyZ0 = ic.ZB - Interchange.ROut + 8; ic.FlyZ1 = ic.ZT + Interchange.RIn + 16;
+            int icz = flip ? SZ - (zi + Interchange.Size) : zi;
+            var ic = p.Interchange = MakeInterchange(xi, icz, sLen, tilt);
+            p.Interchanges.Add(ic);
+            // one more interchange per 3072 m of length, in the same band, each from its own Rng
+            for (int k = 1; k < (S + 3071) / 3072 && st.Interchange != 0; k++)
+            {
+                var r2 = new Rng(unchecked(p.Seed * 1000003 + InterchangeId + 10 * k));
+                int seg = S / ((S + 3071) / 3072);
+                for (int t = 0; t < 40; t++)
+                {
+                    int x = 32 + 8 * r2.Range(0, (S - 64 - Interchange.Size) / 8 + 1);
+                    if (t < 20) x = System.Math.Max(32, System.Math.Min(S - 32 - Interchange.Size, seg * k + 8 * r2.Range(0, System.Math.Max(1, (seg - Interchange.Size) / 8))));
+                    if (p.Interchanges.Exists(o => System.Math.Abs(o.X0 - x) < Interchange.Size + 448)) continue;
+                    p.Interchanges.Add(MakeInterchange(x, icz, sLen, tilt));
+                    break;
+                }
+            }
 
             // Domes ring the plaza away from the avenue (a = the avenue's direction from the plaza centre).
             int a = dir > 0 ? 180 : 0;
@@ -187,11 +203,11 @@ namespace Metr0niks.MetroLab
             }
 
             // Reserve the cells: interchange, avenue (clear then walls), plaza floor and mouth, domes, plaza ring, tails.
-            for (int cz = 0; cz < p.N; cz++)
-                for (int cx = 0; cx < p.N; cx++)
+            for (int cz = 0; cz < p.NZ; cz++)
+                for (int cx = 0; cx < p.NX; cx++)
                 {
-                    int x = cx * 8 + 4, z = cz * 8 + 4, i = cz * p.N + cx;
-                    if (st.Interchange != 0 && ic.Contains(x, z)) { p.Reserve[i] = MetroPlan.RInterchange; p.Kind[i] = (byte)CellKind.Deck; continue; }
+                    int x = cx * 8 + 4, z = cz * 8 + 4, i = cz * p.NX + cx;
+                    if (p.InterchangeAt(x, z) != null) { p.Reserve[i] = MetroPlan.RInterchange; p.Kind[i] = (byte)CellKind.Deck; continue; }
                     if (st.Avenue != 0 && x >= av.X0 && x < av.X1 && z >= av.Z0 && z < av.Z1) { p.Reserve[i] = MetroPlan.RAvenue; p.Kind[i] = (byte)CellKind.Avenue; continue; }
                     if (st.Avenue != 0 && x >= av.X0 && x < av.X1 && z >= av.Z0 - Avenue.WallDepth && z < av.Z1 + Avenue.WallDepth) { p.Reserve[i] = MetroPlan.RWall; continue; }
                     long dx = x - pz.CX, dz = z - pz.CZ, d2 = dx * dx + dz * dz;
@@ -207,7 +223,7 @@ namespace Metr0niks.MetroLab
                     if (System.Math.Abs(dx) < Plaza.Zone && System.Math.Abs(dz) < Plaza.Zone) p.Reserve[i] = MetroPlan.RRing;
                 }
             // Two street tails: from the avenue's far end and from the plaza's far side, out to the city edge.
-            for (int cx = 0; cx < p.N && st.Avenue != 0; cx++)
+            for (int cx = 0; cx < p.NX && st.Avenue != 0; cx++)
             {
                 int x = cx * 8 + 4;
                 bool tail = dir > 0 ? x < av.X0 : x >= av.X1;
@@ -215,7 +231,7 @@ namespace Metr0niks.MetroLab
                 if (!tail && !feed) continue;
                 for (int z = av.CentreZ - 12; z < av.CentreZ + 12; z += 8)
                 {
-                    int i = (z / 8) * p.N + cx;
+                    int i = (z / 8) * p.NX + cx;
                     byte r = p.Reserve[i];
                     if (r == 0 || r == MetroPlan.RRing) { p.Reserve[i] = MetroPlan.RTail; p.Kind[i] = (byte)CellKind.Street; }
                 }
@@ -227,7 +243,9 @@ namespace Metr0niks.MetroLab
         {
             if (p.Settings.Avenue != 0) DetailAvenue(p, new Rng(unchecked(p.Seed * 1000003 + AvenueId)));
             if (p.Settings.Plaza != 0) DetailPlaza(p, new Rng(unchecked(p.Seed * 1000003 + PlazaId)));
-            if (p.Settings.Interchange != 0) DetailInterchange(p, new Rng(unchecked(p.Seed * 1000003 + InterchangeId)));
+            if (p.Settings.Interchange != 0)
+                for (int k = 0; k < p.Interchanges.Count; k++)
+                    DetailInterchange(p, p.Interchanges[k], new Rng(unchecked(p.Seed * 1000003 + InterchangeId + 10 * k)), k == 0);
         }
 
         static void DetailAvenue(MetroPlan p, Rng rng)
@@ -386,9 +404,26 @@ namespace Metr0niks.MetroLab
             p.Marks.Add(new Mark(MarkKind.HoloRing, pz.CX - p.Avenue.Dir * 20, 0, pz.CZ));
         }
 
-        static void DetailInterchange(MetroPlan p, Rng rng)
+        const int DefaultCore = MetroPlan.DefaultSize;
+
+        static Interchange MakeInterchange(int xi, int z0, int sLen, int tilt)
         {
-            var ic = p.Interchange; var B = p.Boxes;
+            var ic = new Interchange { X0 = xi, Z0 = z0, S = sLen, L = tilt };
+            ic.XM = ic.X0 + Interchange.Size / 2;
+            ic.ZB = ic.Z0 + Interchange.Size / 2 - sLen / 2; ic.ZT = ic.ZB + sLen;
+            ic.SpurX0 = ic.XM - 24; ic.SpurX1 = ic.XM + 24;
+            ic.StubZ0 = ic.ZB - Interchange.RIn - 8;
+            ic.LandZ1 = ic.ZT + Interchange.RIn + 16;
+            ic.TiltZ1 = ic.ZT + Interchange.RIn - 16;
+            ic.TiltZ0 = ic.TiltZ1 - tilt;
+            ic.FlyX0 = ic.XM - 72; ic.FlyX1 = ic.XM - 32;
+            ic.FlyZ0 = ic.ZB - Interchange.ROut + 8; ic.FlyZ1 = ic.ZT + Interchange.RIn + 16;
+            return ic;
+        }
+
+        static void DetailInterchange(MetroPlan p, Interchange ic, Rng rng, bool marks)
+        {
+            var B = p.Boxes;
             ic.ArcStep = 26 + rng.Range(0, 10);
             ic.LaneStep = 48 + 8 * rng.Range(0, 3);
             const int R = Interchange.R;
@@ -413,6 +448,7 @@ namespace Metr0niks.MetroLab
             }
             for (int z = ic.TiltZ0 - 24; z > ic.ZB - Interchange.RIn + 8; z -= 48) Pillar(B, ic.XM, z, 0, 68);
             B.Add(new Box(ic.SpurX0, 72, ic.TiltZ0 - 2, ic.SpurX1, 74, ic.TiltZ0, Ink.Rust));   // the snapped joint
+            if (!marks) return;
             for (int k = 0; k < 4; k++)
                 p.Marks.Add(new Mark(MarkKind.Deck, ic.XM, Interchange.Tops[k], (k & 1) == 0 ? ic.ZB - R : ic.ZT + R));
             p.Marks.Add(new Mark(MarkKind.Flyover, (ic.FlyX0 + ic.FlyX1) / 2, 48, ic.ZB - R));

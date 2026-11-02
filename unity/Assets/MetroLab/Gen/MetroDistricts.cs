@@ -34,15 +34,15 @@ namespace Metr0niks.MetroLab
                 var concept = Concepts[rng.Range(0, Concepts.Length)];
                 for (int t = 0; t < 40; t++)
                 {
-                    int x = 32 + 8 * rng.Range(0, (p.Size - 64 - size) / 8 + 1);
-                    int z = 32 + 8 * rng.Range(0, (p.Size - 64 - size) / 8 + 1);
+                    int x = 32 + 8 * rng.Range(0, (p.SizeX - 64 - size) / 8 + 1);
+                    int z = 32 + 8 * rng.Range(0, (p.SizeZ - 64 - size) / 8 + 1);
                     if (!Free(p, x - Margin, z - Margin, x + size + Margin, z + size + Margin, 0)) continue;
                     if (!Free(p, x - 64, z - 64, x + size + 64, z + size + 64, MetroPlan.RInterchange)) continue;   // the areas' 64 m gap
                     var d = new District { Kind = kinds[k], Concept = concept, X0 = x, Z0 = z, Size = size, SourceSeed = unchecked(p.Seed * 1000003 + 800000 + k) };
                     for (int cz = (z - Apron) / 8; cz < (z + size + Apron) / 8; cz++)
                         for (int cx = (x - Apron) / 8; cx < (x + size + Apron) / 8; cx++)
                         {
-                            int i = cz * p.N + cx;
+                            int i = cz * p.NX + cx;
                             bool inside = cx * 8 >= x && cx * 8 < x + size && cz * 8 >= z && cz * 8 < z + size;
                             if (inside) p.Reserve[i] = MetroPlan.RDistrict;
                             else { p.Reserve[i] = MetroPlan.RTail; p.Kind[i] = (byte)CellKind.Street; }   // the street apron, so the site is never sealed in
@@ -56,12 +56,12 @@ namespace Metr0niks.MetroLab
         // No reserved cell in the rect (only = 0), or none of that one reserve (clipped to the city).
         static bool Free(MetroPlan p, int x0, int z0, int x1, int z1, byte only)
         {
-            if (only == 0 && (x0 < 0 || z0 < 0 || x1 > p.Size || z1 > p.Size)) return false;
-            x0 = System.Math.Max(0, x0); z0 = System.Math.Max(0, z0); x1 = System.Math.Min(p.Size, x1); z1 = System.Math.Min(p.Size, z1);
+            if (only == 0 && (x0 < 0 || z0 < 0 || x1 > p.SizeX || z1 > p.SizeZ)) return false;
+            x0 = System.Math.Max(0, x0); z0 = System.Math.Max(0, z0); x1 = System.Math.Min(p.SizeX, x1); z1 = System.Math.Min(p.SizeZ, z1);
             for (int cz = z0 / 8; cz < z1 / 8; cz++)
                 for (int cx = x0 / 8; cx < x1 / 8; cx++)
                 {
-                    byte r = p.Reserve[cz * p.N + cx];
+                    byte r = p.Reserve[cz * p.NX + cx];
                     if (only == 0 ? r != 0 : r == only) return false;
                 }
             return true;

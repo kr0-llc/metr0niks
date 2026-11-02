@@ -105,62 +105,79 @@ namespace Metr0niks.MetroLab
         public static void Highways(MetroPlan p)
         {
             var st = p.Settings; if (st.Highways == 0) return;
-            var net = p.Net; var ic = p.Interchange; int S = p.Size;
+            var net = p.Net; var ic0 = p.Interchange; int SX = p.SizeX, SZ = p.SizeZ;
             net.Ground = net.Node(NodeKind.Ground, 0, 0, 0);
-            bool south = p.Avenue.CentreZ < ic.Z0;   // the avenue lies south of the interchange: the canyon leg heads -z
-            int R = Interchange.ROut, xm = ic.XM;
+            bool south = p.Avenue.CentreZ < ic0.Z0;   // the avenue lies south of the interchanges: canyon legs head -z
+            int R = Interchange.ROut;
             if (st.Interchange == 0)
             {
                 // the T fallback: one level, 24 m: a cross highway edge to edge, a spur away from the avenue
-                int zc = ic.ZB;
+                int zc = ic0.ZB, xm = ic0.XM;
                 net.Hub = net.Node(NodeKind.Junction, xm, Cruise, zc);
                 net.Junctions.Add(new Area(xm - 16, zc - 16, xm + 16, zc + 16));
                 var cross = net.Line("Highway cross", NetKind.Highway, true, xm);
-                Flat(cross, 0, zc - 16, S, zc + 16, Cruise, true);
-                cross.Nodes.Add(net.Node(NodeKind.Edge, 0, Cruise, zc)); cross.Nodes.Add(net.Hub); cross.Nodes.Add(net.Node(NodeKind.Edge, S, Cruise, zc));
+                Flat(cross, 0, zc - 16, SX, zc + 16, Cruise, true);
+                cross.Nodes.Add(net.Node(NodeKind.Edge, 0, Cruise, zc)); cross.Nodes.Add(net.Hub); cross.Nodes.Add(net.Node(NodeKind.Edge, SX, Cruise, zc));
                 var spur = net.Line("Highway spur", NetKind.Highway, false, zc);
-                if (south) Flat(spur, xm - 16, zc + 16, xm + 16, S, Cruise, false); else Flat(spur, xm - 16, 0, xm + 16, zc - 16, Cruise, false);
-                spur.Nodes.Add(net.Hub); spur.Nodes.Add(net.Node(NodeKind.Edge, xm, Cruise, south ? S : 0));
+                if (south) Flat(spur, xm - 16, zc + 16, xm + 16, SZ, Cruise, false); else Flat(spur, xm - 16, 0, xm + 16, zc - 16, Cruise, false);
+                spur.Nodes.Add(net.Hub); spur.Nodes.Add(net.Node(NodeKind.Edge, xm, Cruise, south ? SZ : 0));
                 p.WideZ.Add(zc - 16); p.WideX.Add(xm - 16);
             }
             else
             {
-                net.Hub = net.Node(NodeKind.Interchange, xm, Cruise, (ic.ZB + ic.ZT) / 2);
-                net.Links.Add((net.Hub, net.Ground));   // the helix lanes run down to the street
-                // west: deck 1 (24) at the bottom arc's west end
-                var w = net.Line("Highway west", NetKind.Highway, true, ic.X0);
-                Flat(w, 0, ic.ZB - 16, xm - R + 8, ic.ZB + 16, Cruise, true);
-                Ends(net, w, NodeKind.Edge, 0, Cruise, ic.ZB);
-                p.WideZ.Add(ic.ZB - 16);
-                // east: deck 2 (48) at the top arc's east end, down to 24 over 96 m
-                var e = net.Line("Highway east", NetKind.Highway, true, ic.X1);
-                int ex = xm + R - 8;
-                Graded(e, ex, ic.ZT - 16, ex + 96, ic.ZT + 16, 48, Cruise, true);
-                Flat(e, ex + 96, ic.ZT - 16, S, ic.ZT + 16, Cruise, true);
-                Ends(net, e, NodeKind.Edge, S, Cruise, ic.ZT);
-                p.WideZ.Add(ic.ZT - 16);
-                if (st.Legs >= 3 && !net.CanyonBlocked) { Canyon(p, south); p.WideX.Add(xm - 16); }
-                if (st.Legs >= 4)
+                // interchanges west to east; each one's west leg runs to the edge (the first) or is the trunk to the
+                // previous one (24 m, onto its right lane where that meets deck 1); only the last keeps an east leg
+                var ics = new List<Interchange>(p.Interchanges);
+                ics.Sort((a, b) => a.X0.CompareTo(b.X0));
+                var hubs = new int[ics.Count];
+                for (int k = 0; k < ics.Count; k++)
                 {
-                    // the far leg takes its arc's upper deck (96 north, 72 south): the lower one already carries
-                    // the east or west leg, so the four legs sit on four decks; it drops 2 m a cell to 24
-                    var f = net.Line("Highway far", NetKind.Highway, false, south ? ic.Z1 : ic.Z0);
-                    int yf = south ? 96 : 72, len = (yf - Cruise) * 4;
-                    if (south)
+                    hubs[k] = net.Node(NodeKind.Interchange, ics[k].XM, Cruise, (ics[k].ZB + ics[k].ZT) / 2);
+                    net.Links.Add((hubs[k], net.Ground));   // the helix lanes run down to the street
+                    if (ics[k] == ic0) net.Hub = hubs[k];
+                }
+                p.WideZ.Add(ic0.ZB - 16);
+                for (int k = 0; k < ics.Count; k++)
+                {
+                    var ic = ics[k]; int xm = ic.XM;
+                    var w = net.Line(k == 0 ? "Highway west" : "Trunk", NetKind.Highway, true, ic.X0);
+                    Flat(w, k == 0 ? 0 : ics[k - 1].XM + R - 8, ic.ZB - 16, xm - R + 8, ic.ZB + 16, Cruise, true);
+                    w.Nodes.Add(hubs[k]);
+                    w.Nodes.Add(k == 0 ? net.Node(NodeKind.Edge, 0, Cruise, ic.ZB) : hubs[k - 1]);
+                    if (k == ics.Count - 1)
                     {
-                        int z0 = ic.ZT + R - 8, g1 = System.Math.Min(S, z0 + len);
-                        Graded(f, xm - 16, z0, xm + 16, g1, yf, yf - (g1 - z0) / 4, false);
-                        if (g1 < S) Flat(f, xm - 16, g1, xm + 16, S, Cruise, false);
-                        Ends(net, f, NodeKind.Edge, xm, g1 < S ? Cruise : yf - (g1 - z0) / 4, S);
+                        // east: deck 2 (48) at the top arc's east end, down to 24 over 96 m
+                        var e = net.Line("Highway east", NetKind.Highway, true, ic.X1);
+                        int ex = xm + R - 8;
+                        Graded(e, ex, ic.ZT - 16, ex + 96, ic.ZT + 16, 48, Cruise, true);
+                        Flat(e, ex + 96, ic.ZT - 16, SX, ic.ZT + 16, Cruise, true);
+                        Ends(net, e, hubs[k], NodeKind.Edge, SX, Cruise, ic.ZT);
+                        p.WideZ.Add(ic.ZT - 16);
                     }
-                    else
+                    bool canyon = st.Legs >= 3 && (ic == ic0 ? !net.CanyonBlocked : CanyonClear(xm, p.Settings.Plaza != 0 ? p.Plaza : new Plaza { CX = -10000 }, p.Domes, p.Avenue));
+                    if (canyon) { Canyon(p, ic, hubs[k], south); p.WideX.Add(xm - 16); }
+                    if (st.Legs >= 4)
                     {
-                        int z1 = ic.ZB - R + 8, g0 = System.Math.Max(0, z1 - len);
-                        Graded(f, xm - 16, g0, xm + 16, z1, yf - (z1 - g0) / 4, yf, false);
-                        if (g0 > 0) Flat(f, xm - 16, 0, xm + 16, g0, Cruise, false);
-                        Ends(net, f, NodeKind.Edge, xm, g0 > 0 ? Cruise : yf - (z1 - g0) / 4, 0);
+                        // the far leg takes its arc's upper deck (96 north, 72 south): the lower one already carries
+                        // the east or west leg, so the legs sit on different decks; it drops 2 m a cell to 24
+                        var f = net.Line("Highway far", NetKind.Highway, false, south ? ic.Z1 : ic.Z0);
+                        int yf = south ? 96 : 72, len = (yf - Cruise) * 4;
+                        if (south)
+                        {
+                            int z0 = ic.ZT + R - 8, g1 = System.Math.Min(SZ, z0 + len);
+                            Graded(f, xm - 16, z0, xm + 16, g1, yf, yf - (g1 - z0) / 4, false);
+                            if (g1 < SZ) Flat(f, xm - 16, g1, xm + 16, SZ, Cruise, false);
+                            Ends(net, f, hubs[k], NodeKind.Edge, xm, g1 < SZ ? Cruise : yf - (g1 - z0) / 4, SZ);
+                        }
+                        else
+                        {
+                            int z1 = ic.ZB - R + 8, g0 = System.Math.Max(0, z1 - len);
+                            Graded(f, xm - 16, g0, xm + 16, z1, yf - (z1 - g0) / 4, yf, false);
+                            if (g0 > 0) Flat(f, xm - 16, 0, xm + 16, g0, Cruise, false);
+                            Ends(net, f, hubs[k], NodeKind.Edge, xm, g0 > 0 ? Cruise : yf - (z1 - g0) / 4, 0);
+                        }
+                        if (!p.WideX.Contains(xm - 16)) p.WideX.Add(xm - 16);
                     }
-                    if (!p.WideX.Contains(xm - 16)) p.WideX.Add(xm - 16);
                 }
             }
             // corridors: free cells under every leg are reserved (the frontage arterial paints them)
@@ -169,17 +186,17 @@ namespace Metr0niks.MetroLab
                     for (int cz = r.Z0 / 8; cz < r.Z1 / 8; cz++)
                         for (int cx = r.X0 / 8; cx < r.X1 / 8; cx++)
                         {
-                            if (cx < 0 || cz < 0 || cx >= p.N || cz >= p.N) continue;
-                            int i = cz * p.N + cx;
+                            if (cx < 0 || cz < 0 || cx >= p.NX || cz >= p.NZ) continue;
+                            int i = cz * p.NX + cx;
                             if (p.Reserve[i] == 0) p.Reserve[i] = MetroPlan.RHighway;
                         }
         }
 
         // The canyon leg: from the upper deck of the arc facing the avenue (72 south, 96 north), it holds that height
         // over the avenue band and both walls plus 64 m, then drops 2 m per cell to 24 and runs on to the edge.
-        static void Canyon(MetroPlan p, bool south)
+        static void Canyon(MetroPlan p, Interchange ic, int hub, bool south)
         {
-            var net = p.Net; var ic = p.Interchange; var av = p.Avenue; int S = p.Size, xm = ic.XM, R = Interchange.ROut;
+            var net = p.Net; var av = p.Avenue; int S = p.SizeZ, xm = ic.XM, R = Interchange.ROut;
             int yc = south ? 72 : 96, cells = (yc - Cruise) / 2;
             var c = net.Line("Highway canyon", NetKind.Highway, false, south ? ic.Z0 : ic.Z1);
             if (south)
@@ -189,7 +206,7 @@ namespace Metr0niks.MetroLab
                 Flat(c, xm - 16, hold, xm + 16, z1, yc, false);
                 if (n > 0) Graded(c, xm - 16, g0, xm + 16, hold, yc - 2 * n, yc, false);
                 if (g0 > 0) Flat(c, xm - 16, 0, xm + 16, g0, Cruise, false);
-                Ends(net, c, NodeKind.Edge, xm, g0 > 0 ? Cruise : yc - 2 * n, 0);
+                Ends(net, c, hub, NodeKind.Edge, xm, g0 > 0 ? Cruise : yc - 2 * n, 0);
             }
             else
             {
@@ -198,7 +215,7 @@ namespace Metr0niks.MetroLab
                 Flat(c, xm - 16, z0, xm + 16, hold, yc, false);
                 if (n > 0) Graded(c, xm - 16, hold, xm + 16, g1, yc, yc - 2 * n, false);
                 if (g1 < S) Flat(c, xm - 16, g1, xm + 16, S, Cruise, false);
-                Ends(net, c, NodeKind.Edge, xm, g1 < S ? Cruise : yc - 2 * n, S);
+                Ends(net, c, hub, NodeKind.Edge, xm, g1 < S ? Cruise : yc - 2 * n, S);
             }
         }
 
@@ -210,7 +227,7 @@ namespace Metr0niks.MetroLab
             return System.Math.Abs(xm - (av.X0 + av.Length / 2)) >= 40;
         }
 
-        static void Ends(Networks net, NetLine l, NodeKind far, int x, int y, int z) { l.Nodes.Add(net.Hub); l.Nodes.Add(net.Node(far, x, y, z)); }
+        static void Ends(Networks net, NetLine l, int hub, NodeKind far, int x, int y, int z) { l.Nodes.Add(hub); l.Nodes.Add(net.Node(far, x, y, z)); }
 
         public static Run Flat(NetLine l, int x0, int z0, int x1, int z1, int y, bool alongX)
         {
@@ -275,7 +292,7 @@ namespace Metr0niks.MetroLab
             int land = side < 0 ? r0 - 8 : r1;   // the landing cell, on the same arterial
             int x0, z0, x1, z1;
             if (leg.AlongX) { x0 = a; x1 = a + RampW; z0 = r0; z1 = r1; } else { z0 = a; z1 = a + RampW; x0 = r0; x1 = r1; }
-            if (x0 < 0 || z0 < 0 || x1 > p.Size || z1 > p.Size) return false;
+            if (x0 < 0 || z0 < 0 || x1 > p.SizeX || z1 > p.SizeZ) return false;
             for (int z = z0; z < z1; z += 8)
                 for (int x = x0; x < x1; x += 8)
                     if (!RampCell(p, x, z)) return false;
@@ -382,9 +399,10 @@ namespace Metr0niks.MetroLab
         {
             foreach (var o in p.Net.Runs())
                 if (o.Line != l.Id && o.Contains(x, z) && System.Math.Abs(o.Top(x, z) - top) <= 4) return true;
-            if (p.Settings.Interchange != 0 && p.Interchange.Contains(x, z))
+            var ic = p.InterchangeAt(x, z);
+            if (ic != null)
             {
-                spans.Clear(); p.Interchange.Spans(2 * x, 2 * z, spans);
+                spans.Clear(); ic.Spans(2 * x, 2 * z, spans);
                 foreach (var s in spans) if (System.Math.Abs(s.Top - top) <= 4) return true;
             }
             return false;
