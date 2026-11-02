@@ -14,7 +14,7 @@ namespace Hardlight.Runtime.Dressing
     // juts into a street sits above the mech's 11 m headroom. Pieces hang off a district chunk and vanish with it.
     public sealed class HlDressing : MonoBehaviour
     {
-        public enum Kind : byte { Shutter, BladeSign, FasciaSign, AcUnit, Pipe, Crate, Cable, Graffiti }
+        public enum Kind : byte { Shutter, BladeSign, FasciaSign, AcUnit, Pipe, Crate, Cable, Graffiti, VerticalSign }
 
         public struct Item
         {
@@ -26,7 +26,7 @@ namespace Hardlight.Runtime.Dressing
         public const float Headroom = 11f;          // the mech's clearance; anything jutting into a street is above this
 
         District district;
-        Material litMat, shutterMat, neonMat, cableMat;
+        Material litMat, shutterMat, neonMat, cableMat, haloMat;
         Texture2D glyphs, stripes;
         readonly Dictionary<int, GameObject> regions = new Dictionary<int, GameObject>();
         readonly List<Light> lights = new List<Light>();
@@ -91,31 +91,36 @@ namespace Hardlight.Runtime.Dressing
             int anchor = Chunk(d, x, y + 1, z);
             bool Slot(int kind, int cell) { long key = ((long)kind << 48) ^ ((long)(x / cell) << 32) ^ ((long)(z / cell) << 16) ^ ((long)dir << 8) ^ (y / 4); return taken.Add(key); }
 
-            if ((h & 255) < 70 && Slot(0, 8))
+            if ((h & 255) < 105 && Slot(0, 8))
                 list.Add(new Item { Kind = Kind.Shutter, Chunk = anchor, Pos = face + n * 0.18f + Vector3.up * 2.4f, Size = new Vector3(5.6f, 4.8f, 0.35f), Dir = dir, Colour = HlPalette.Hex(((h >> 8) & 3) == 0 ? "5f6688" : ((h >> 8) & 3) == 1 ? "7a7f9c" : "4b4e6c") });
-            if ((h & 255) < 70 && ((h >> 10) & 3) == 0 && Slot(7, 8))
+            if ((h & 255) < 105 && ((h >> 10) & 1) == 0 && Slot(7, 8))
                 list.Add(new Item { Kind = Kind.Graffiti, Chunk = anchor, Pos = face + n * 0.38f + Vector3.up * (1.6f + ((h >> 12) & 3) * 0.5f), Size = new Vector3(3.6f, 1.8f, 0), Dir = dir, Colour = ((h >> 14) & 1) == 0 ? NeonPink : NeonCyan, Glyph = (int)(h >> 16) & 63 });
-            if (wall >= 16 && ((h >> 3) & 255) < 60 && Slot(1, 10))
+            if (wall >= 16 && ((h >> 3) & 255) < 120 && Slot(1, 7))
             {
                 float tall = 5f + ((h >> 20) & 3) * 1.5f;
                 var pos = face + n * 1.7f + Vector3.up * (Headroom + 1.2f + tall * 0.5f + ((h >> 22) & 3));
                 if (ClearBelow(g, pos, n, pos.y - tall * 0.5f))
                     list.Add(new Item { Kind = Kind.BladeSign, Chunk = Chunk(d, x, y + 12, z), Pos = pos, Size = new Vector3(0.7f, tall, 2.8f), Dir = dir, Colour = Pick(h >> 24), Glyph = (int)(h >> 5) & 63 });
             }
-            if (wall >= 10 && ((h >> 6) & 255) < 55 && Slot(2, 12))
+            if (wall >= 9 && ((h >> 2) & 255) < 95 && Slot(8, 6))
+            {
+                float tall = 6f + ((h >> 21) & 3) * 1.4f;
+                list.Add(new Item { Kind = Kind.VerticalSign, Chunk = Chunk(d, x, y + 5, z), Pos = face + n * 0.35f + Vector3.up * (3.2f + tall * 0.5f + ((h >> 23) & 3) * 0.6f), Size = new Vector3(1.7f, tall, 0.4f), Dir = dir, Colour = Pick(h >> 25), Glyph = (int)(h >> 4) & 63 });
+            }
+            if (wall >= 10 && ((h >> 6) & 255) < 100 && Slot(2, 8))
                 list.Add(new Item { Kind = Kind.FasciaSign, Chunk = Chunk(d, x, y + 6, z), Pos = face + n * 0.32f + Vector3.up * (6.4f + ((h >> 18) & 1) * 1.2f), Size = new Vector3(7f + ((h >> 19) & 3), 1.9f, 0.5f), Dir = dir, Colour = Pick(h >> 27), Glyph = (int)(h >> 9) & 63 });
-            if (wall >= 13 && ((h >> 11) & 255) < 90 && Slot(3, 6))
+            if (wall >= 13 && ((h >> 11) & 255) < 140 && Slot(3, 5))
                 list.Add(new Item { Kind = Kind.AcUnit, Chunk = Chunk(d, x, y + 12, z), Pos = face + n * 0.6f + Vector3.up * (Headroom + 1f + ((h >> 15) & 7) * 1.1f), Size = new Vector3(1.8f, 1.3f, 1.2f), Dir = dir, Colour = HlPalette.Hex("8d90a8") });
-            if (wall >= 12 && ((h >> 13) & 255) < 40 && Slot(4, 10))
+            if (wall >= 12 && ((h >> 13) & 255) < 80 && Slot(4, 7))
                 list.Add(new Item { Kind = Kind.Pipe, Chunk = anchor, Pos = face + n * 0.3f + Vector3.up * (wall * 0.5f), Size = new Vector3(0.45f, wall, 0.45f), Dir = dir, Colour = HlPalette.Hex("3a3c58") });
-            if (((h >> 17) & 255) < 50 && Slot(5, 6))
+            if (((h >> 17) & 255) < 95 && Slot(5, 4))
             {
                 bool bin = ((h >> 25) & 1) == 0;
                 var s = bin ? new Vector3(1.4f, 1.5f, 1.1f) : new Vector3(1.3f, 1.3f, 1.3f);
                 list.Add(new Item { Kind = Kind.Crate, Chunk = anchor, Pos = face + n * (s.z * 0.5f + 0.05f) + Vector3.up * (s.y * 0.5f), Size = s, Dir = dir, Colour = HlPalette.Hex(bin ? "3f6a6a" : "8a7a92") });
             }
             // cables: across the street at 15 to 22 m to the facing wall
-            if (wall >= 18 && ((h >> 19) & 255) < 70 && Slot(6, 12))
+            if (wall >= 18 && ((h >> 19) & 255) < 110 && Slot(6, 8))
             {
                 int cy = y + 15 + (int)((h >> 23) & 7);
                 for (int s = 6; s <= 34; s++)
@@ -150,7 +155,7 @@ namespace Hardlight.Runtime.Dressing
             return true;
         }
 
-        static Color Pick(uint h) { int k = (int)(h % 7); return k < 3 ? NeonPink : k < 6 ? NeonCyan : NeonWarm; }
+        static Color Pick(uint h) { int k = (int)(h % 9); return k < 4 ? NeonPink : k < 8 ? NeonCyan : NeonWarm; }
 
         static int Chunk(District d, int x, int y, int z)
         {
@@ -260,12 +265,13 @@ namespace Hardlight.Runtime.Dressing
 
         static int RegionOf(Vector3 p) => Mathf.Clamp((int)p.x / Region, 0, 99) * 100 + Mathf.Clamp((int)p.z / Region, 0, 99);
 
-        readonly MeshB lit = new MeshB(), shut = new MeshB(), neon = new MeshB();
+        readonly MeshB lit = new MeshB(), shut = new MeshB(), neon = new MeshB(), halo = new MeshB();
+        static readonly Rect Unit = new Rect(0, 0, 1, 1);
 
         void BuildRegion(int key)
         {
             if (regions.TryGetValue(key, out var old) && old) Destroy(old);
-            lit.Clear(); shut.Clear(); neon.Clear();
+            lit.Clear(); shut.Clear(); neon.Clear(); halo.Clear();
             var root = new GameObject("dressing " + key);
             root.transform.SetParent(transform, false);
             regions[key] = root;
@@ -291,12 +297,24 @@ namespace Hardlight.Runtime.Dressing
                             float phase = (it.Glyph % 17) / 17f;
                             neon.Quad(it.Pos + side * (it.Size.x * 0.5f + 0.03f), Quaternion.LookRotation(side, Vector3.up), new Vector3(it.Size.z - 0.3f, it.Size.y - 0.3f, 0), it.Colour, uv, phase);
                             neon.Quad(it.Pos - side * (it.Size.x * 0.5f + 0.03f), Quaternion.LookRotation(-side, Vector3.up), new Vector3(it.Size.z - 0.3f, it.Size.y - 0.3f, 0), it.Colour, uv, phase);
+                            halo.Quad(it.Pos + side * (it.Size.x * 0.5f + 0.1f), Quaternion.LookRotation(side, Vector3.up), new Vector3(it.Size.z + 3.2f, it.Size.y + 3.2f, 0), it.Colour, Unit, phase);
+                            halo.Quad(it.Pos - side * (it.Size.x * 0.5f + 0.1f), Quaternion.LookRotation(-side, Vector3.up), new Vector3(it.Size.z + 3.2f, it.Size.y + 3.2f, 0), it.Colour, Unit, phase);
                             break;
                         }
                     case Kind.FasciaSign:
                         lit.Box(it.Pos, rot, it.Size + new Vector3(0.3f, 0.3f, 0), HlPalette.Hex("1d1b2c"));
                         neon.Quad(it.Pos + n * (it.Size.z * 0.5f + 0.03f), rot, new Vector3(it.Size.x - 0.4f, it.Size.y - 0.35f, 0), it.Colour, Glyph(it.Glyph, Mathf.Clamp(Mathf.RoundToInt(it.Size.x / 1.5f), 3, 7), true), (it.Glyph % 13) / 13f);
+                        halo.Quad(it.Pos + n * (it.Size.z * 0.5f + 0.12f), rot, new Vector3(it.Size.x + 3.4f, it.Size.y + 3.4f, 0), it.Colour, Unit, (it.Glyph % 13) / 13f);
                         break;
+                    case Kind.VerticalSign:
+                        {
+                            lit.Box(it.Pos, rot, it.Size + new Vector3(0.3f, 0.3f, 0), HlPalette.Hex("14121f"));
+                            int rows = Mathf.Clamp(Mathf.RoundToInt(it.Size.y / 1.3f), 3, 7);
+                            float ph = (it.Glyph % 11) / 11f;
+                            neon.Quad(it.Pos + n * (it.Size.z * 0.5f + 0.03f), rot, new Vector3(it.Size.x - 0.3f, it.Size.y - 0.3f, 0), it.Colour, Glyph(it.Glyph, rows, false), ph);
+                            halo.Quad(it.Pos + n * (it.Size.z * 0.5f + 0.12f), rot, new Vector3(it.Size.x + 3.2f, it.Size.y + 3.4f, 0), it.Colour, Unit, ph);
+                            break;
+                        }
                     case Kind.AcUnit:
                         lit.Box(it.Pos, rot, it.Size, it.Colour);
                         lit.Box(it.Pos + n * (it.Size.z * 0.5f + 0.02f), rot, new Vector3(it.Size.x * 0.7f, it.Size.y * 0.7f, 0.05f), HlPalette.Hex("2a2a40"));
@@ -309,6 +327,7 @@ namespace Hardlight.Runtime.Dressing
             Emit(root, "lit", lit, litMat, true);
             Emit(root, "shutters", shut, shutterMat, true);
             Emit(root, "neon", neon, neonMat, false);
+            Emit(root, "halo", halo, haloMat, false);
             foreach (var it in Items)
             {
                 if (it.Kind != Kind.Cable || RegionOf(it.Pos) != key || gone.Contains(it.Chunk) || gone.Contains(it.Chunk2)) continue;
@@ -353,7 +372,10 @@ namespace Hardlight.Runtime.Dressing
             shutterMat = new Material(HlPalette.Lit) { name = "hl shutters" };
             shutterMat.SetColor("_BaseColor", Color.white); shutterMat.SetFloat("_UseVertexColor", 1f); shutterMat.SetTexture("_BaseMap", stripes);
             neonMat = new Material(HlPalette.Neon) { name = "hl neon" };
-            neonMat.SetTexture("_MainTex", glyphs); neonMat.SetColor("_Back", HlPalette.Hex("120f1c")); neonMat.SetFloat("_Intensity", 3.2f); neonMat.SetFloat("_Hum", 0.1f);
+            neonMat.SetTexture("_MainTex", glyphs); neonMat.SetColor("_Back", HlPalette.Hex("120f1c")); neonMat.SetFloat("_Intensity", 4.2f); neonMat.SetFloat("_Hum", 0.1f);
+            var haloShader = Resources.Load<Shader>("HlNeonHalo");
+            if (haloShader == null) haloShader = Shader.Find("Hardlight/NeonHalo");
+            haloMat = new Material(haloShader) { name = "hl halo" }; haloMat.SetFloat("_Intensity", 0.55f);
             cableMat = new Material(HlPalette.Neon) { name = "hl cable" };
             cableMat.SetColor("_Back", HlPalette.Hex("15121e")); cableMat.SetFloat("_Intensity", 1f); cableMat.SetFloat("_Hum", 0f);
         }

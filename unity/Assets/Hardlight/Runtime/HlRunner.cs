@@ -129,17 +129,17 @@ namespace Hardlight.Runtime
         {
             // look 3: pass 2 fixed the hue but washed out. The boards keep an overcast day, with real value structure: slate-blue
             // and indigo walls and alleys, deep blue shadow, lavender haze only far away, heavy black ink, neon that pops.
-            RenderSettings.fogColor = new Color(0.46f, 0.47f, 0.68f);
+            RenderSettings.fogColor = new Color(0.58f, 0.58f, 0.78f);
             RenderSettings.fogStartDistance = 120f; RenderSettings.fogEndDistance = 460f;
             RenderSettings.ambientLight = new Color(0.36f, 0.38f, 0.56f);
-            Cam.backgroundColor = new Color(0.4f, 0.42f, 0.66f);
+            Cam.backgroundColor = new Color(0.5f, 0.5f, 0.74f);
             foreach (var l in GetComponentsInChildren<Light>())
                 if (l.type == LightType.Directional) { l.color = new Color(1f, 0.93f, 0.84f); l.intensity = 1.2f; }
             var ink = FindAnyObjectByType<InkLook>();
             if (ink != null)
             {
-                ink.hatch = 0.6f; ink.hatchPerMetre = 3f; ink.hatchColor = new Color(0.06f, 0.06f, 0.17f);
-                ink.shadowTint = new Color(0.4f, 0.43f, 0.7f);            // the shadow band is a deep blue step of the same colour
+                ink.hatch = 0.5f; ink.hatchPerMetre = 3f; ink.hatchColor = new Color(0.06f, 0.06f, 0.17f);
+                ink.shadowTint = new Color(0.72f, 0.76f, 0.95f);            // the shadow band is a deep blue step of the same colour
                 ink.litThreshold = 0.46f; ink.midThreshold = 0.16f; ink.wash = 0.2f;
                 ink.paperGrain = 0.08f; ink.paperTint = 0.05f; ink.paperFibre = 0.05f;
                 ink.lineColor = new Color(0.015f, 0.012f, 0.04f); ink.lineBoil = 0.5f; ink.lineDarkness = 1f;
@@ -158,12 +158,12 @@ namespace Hardlight.Runtime
             {
                 var p = vol.sharedProfile;
                 if (p.TryGet(out UnityEngine.Rendering.Universal.Bloom bloom)) { bloom.threshold.Override(1.0f); bloom.intensity.Override(1.1f); bloom.scatter.Override(0.55f); bloom.tint.Override(new Color(1f, 0.82f, 0.95f)); }
-                if (p.TryGet(out UnityEngine.Rendering.Universal.ColorAdjustments g)) { g.contrast.Override(26f); g.saturation.Override(10f); g.colorFilter.Override(new Color(0.95f, 0.96f, 1.04f)); }
-                if (p.TryGet(out UnityEngine.Rendering.Universal.Vignette vg)) { vg.intensity.Override(0.34f); vg.color.Override(new Color(0.04f, 0.03f, 0.12f)); }
-                if (p.TryGet(out UnityEngine.Rendering.Universal.SplitToning sp)) { sp.shadows.Override(new Color(0.34f, 0.37f, 0.62f)); sp.highlights.Override(new Color(0.62f, 0.58f, 0.58f)); sp.balance.Override(-10f); }
+                if (p.TryGet(out UnityEngine.Rendering.Universal.ColorAdjustments g)) { g.contrast.Override(16f); g.saturation.Override(6f); g.colorFilter.Override(new Color(0.98f, 0.98f, 1.02f)); }
+                if (p.TryGet(out UnityEngine.Rendering.Universal.Vignette vg)) { vg.intensity.Override(0.28f); vg.color.Override(new Color(0.04f, 0.03f, 0.12f)); }
+                if (p.TryGet(out UnityEngine.Rendering.Universal.SplitToning sp)) { sp.shadows.Override(new Color(0.45f, 0.47f, 0.66f)); sp.highlights.Override(new Color(0.62f, 0.58f, 0.58f)); sp.balance.Override(-10f); }
             }
             // look 3: a street-level, over-the-shoulder lens like the board (buildings close on both sides) instead of one above the rooftops
-            if (Chase != null) { Chase.Distance = 17f; Chase.Height = 7.5f; Chase.Shoulder = 6.2f; Chase.MinDistance = 11f; Chase.Fov = 60f; Chase.FovUnderDeck = 68f; }
+            if (Chase != null) { Chase.Distance = 19f; Chase.Height = 9.5f; Chase.Shoulder = 7f; Chase.MinDistance = 13f; Chase.Fov = 60f; Chase.FovUnderDeck = 68f; }
         }
 
 

@@ -75,3 +75,16 @@ kr0: "the garage currently is a floating area ... i still don't see the game as 
 2. Detail density: the street has glyph signs but no kanji, graffiti walls, cables across the street, or glass skybridge yet; the garage has no wall of parts or people with faces. The crew figures are blocky.
 3. Colour: shadows still lean lilac against the boards' blue-grey; the sun and fog could go a step cooler. The garage bottom third is empty floor under the UI cards.
 4. Enemy shells and the Tripo mech are still heavy at game distance; the boards' mechs are lighter and more orange.
+
+## Look pass 3: value structure, ink weight, neon (juicer, 2026-11-02)
+
+Pass 2 fixed the hue but washed out. Captures `art/hardlight/look3-{street,combat,garage}.png`, side by side `look3-vs-board.png`.
+
+- **Value** (`HlRunner.InkGrade`, `BoardPalette`, `HlInkOutline.shader`): district palette dropped to slate-blue and indigo mids with deep blue shadow bands (shadow tint 0.72 of lit), fog now starts at 120 m (lavender haze only far away), sky top deep blue to lavender at the horizon, skyline bands darker, contrast +16, saturation +6, extra indigo push in the darks and denser hatching.
+- **Ink**: silhouette 6.5 px and interior 1.9 px, darkest ink colour, line weight barely thins with distance (floor 72%), depth and normal thresholds lowered so panel and edge lines show at gameplay range.
+- **Neon** (`HlDressing`, new `HlNeonHalo.shader`): about 1.5x to 2x more signs, new flush vertical glyph signs, pink and cyan favoured, intensity 4.2, additive soft halo quad behind every sign. Also denser shutters, graffiti, AC units, pipes, crates and cables.
+- **Camera**: height 9.5, distance 19, shoulder 7, min 13 (was 11.5/22/7.5/15). A fully street-level lens (7.5 m) put a stippled wall in front of the mech, so it stayed moderate.
+- **Garage**: same grade and ink; the mech is dark against the bay and could take a rim light.
+
+Numbers: compile clean; Hardlight EditMode 251/251; `npm test` passes; Editor 1280x720.
+Not done: glass skybridge, rubble piles, lane marks on asphalt (palette lane colour only); the crew mech reads dark in shadow.
