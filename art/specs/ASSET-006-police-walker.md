@@ -12,7 +12,7 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 40
 reference_images: [art/boards-hardlight/ink-enemies.jpg, art/boards-hardlight/ink-gameplay.jpg]
-canon: [art/characters/police-walker/canon/turnaround-v1.jpg]
+canon: [art/characters/police-walker/canon/turnaround-v2.jpg, art/characters/police-walker/canon/turnaround-v1.jpg]
 updated: 2026-11-02
 ---
 
@@ -50,3 +50,4 @@ Canon: kr0 marked keep on 2026-11-02 (`feedback/human/2026-11-02-megapolis-battl
 | 2026-11-02 | r1 | fix | fix - less van |
 | 2026-11-02 | turn-r3 | keep | keep |
 | 2026-11-02 | turn-r3 | fix | fix |
+| 2026-11-02 | turn-r4 | keep | keep (turnaround-v2, no turret, is the current canon) |

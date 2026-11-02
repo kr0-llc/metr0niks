@@ -66,24 +66,25 @@ Rules: pink and cyan belong to the crew; red belongs to the government (**canon*
 | --- | --- | --- | --- |
 | Tim-o | crew | ASSET-012 | **canon** `art/characters/tim-o/canon/turnaround-ink-v1.jpg` |
 | Breaker | crew | ASSET-013 | `art/drafts/ASSET-013/turn-r1/ASSET-013-turn-r1.jpg` |
-| Runner (canine, transforms) | crew | ASSET-014 | `art/drafts/ASSET-014/turn-r2/ASSET-014-turn-r2.jpg`, transform `art/drafts/ASSET-014/transform-r1/ASSET-014-transform-r1.jpg`, sprint mode `art/drafts/ASSET-014/sprint-r1/ASSET-014-sprint-r1.jpg` |
+| Runner (canine, transforms; **canon**: three sheets in `art/characters/runner/canon/`) | crew | ASSET-014 | `art/drafts/ASSET-014/turn-r2/ASSET-014-turn-r2.jpg`, transform `art/drafts/ASSET-014/transform-r1/ASSET-014-transform-r1.jpg`, sprint mode `art/drafts/ASSET-014/sprint-r1/ASSET-014-sprint-r1.jpg` |
 | Support | crew | ASSET-015 | `art/drafts/ASSET-015/turn-r1/ASSET-015-turn-r1.jpg` |
 | Longshot | crew | ASSET-016 | `art/drafts/ASSET-016/turn-r1/ASSET-016-turn-r1.jpg` |
 | Riot drone (patrol bot) | government | ASSET-005 | `art/drafts/ASSET-005/turn-r4/ASSET-005-turn-r4.jpg` |
-| Police walker (heavy loader) | government | ASSET-006 | **canon** `art/characters/police-walker/canon/turnaround-v1.jpg` |
+| Police walker (heavy loader) | government | ASSET-006 | **canon** `art/characters/police-walker/canon/turnaround-v2.jpg` (no turret) |
 | Rooftop sniper (bounty sniper) | government | ASSET-007 | **canon** `art/characters/rooftop-sniper/canon/turnaround-v1.jpg` |
 | Scuttler | government | ASSET-008 | **canon** `art/characters/scuttler/canon/turnaround-v1.jpg` |
 | Bulwark | government | ASSET-009 | **canon** `art/characters/bulwark/canon/turnaround-v1.jpg` |
-| Warden (boss, quadruped) | government | ASSET-010 | `art/drafts/ASSET-010/turn-r5/ASSET-010-turn-r5.jpg` |
+| Warden (boss, quadruped) | government | ASSET-010 | **canon** `art/characters/warden/canon/turnaround-v1.jpg` |
 | Enforcer | government | ASSET-011 | **canon** `art/characters/enforcer/canon/turnaround-v1.jpg` |
 
 When kr0 keeps a sheet it moves to `art/characters/<name>/canon/` and that character's `reference.html`, and this table points there.
 
 ## Level concept art
 
-- **Under review:** avenue canyon `art/drafts/ASSET-002/ink-r3/ASSET-002-ink-r3.jpg`, plaza siege `art/drafts/ASSET-004/ink-r6/ASSET-004-ink-r6.jpg`, stacked interchange `art/drafts/ASSET-003/ink-r5/ASSET-003-ink-r5.jpg`.
+- **One sprawling metropolis (kr0, 2 November 2026):** the three battle areas are not separate maps. They sit inside one generated megacity among ordinary blocks, with the skyline running to the edge: the avenue canyon (a 120 m avenue between 200 to 400 m towers), the plaza siege (a plaza about 300 m across with towers, domes, a skybridge and room for the 28 m Warden) and the stacked interchange (four curving decks at 24 to 96 m on huge pillars, with a broken span as a ramp). Metro Lab (`unity/Assets/MetroLab/`, scene `MetroLab.unity`) generates it.
+- **Level references (latest):** avenue canyon `art/drafts/ASSET-002/ink-r3/ASSET-002-ink-r3.jpg`, plaza siege `art/drafts/ASSET-004/ink-r6/ASSET-004-ink-r6.jpg`, stacked interchange `art/drafts/ASSET-003/ink-r5/ASSET-003-ink-r5.jpg`. Earlier kept take of the avenue: `art/drafts/ASSET-002/ink-r2/ASSET-002-ink-r2.jpg`.
 - **Level rule (kr0):** units come from the reference sheets, and at most 4 crew mechs fight. Send the unit sheets as reference images with the scene.
-- Battle spaces are wide and layered: long avenues, plazas hundreds of metres across, stacked decks. Haze separates depth layers; the skyline runs to the horizon.
+- Battle spaces are wide and layered; haze separates depth layers.
 
 ## Prompting notes
 
