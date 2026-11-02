@@ -15,7 +15,18 @@ namespace Metr0niks.MetroLab
 
         MetroLabRunner runner;
         Vector2 scroll; string text = ""; float dirtyAt = -1; bool seedLock;
-        readonly HashSet<string> shut = new HashSet<string> { "Zones", "Types", "Look", "Height", "Density" };
+        readonly HashSet<string> shut = new HashSet<string> { "Zones", "Types", "Look", "Height" };
+
+        static int[] order;
+        // Knob indices grouped by group name, groups in order of first appearance (a group's fields need not be adjacent).
+        static int[] Order()
+        {
+            if (order != null) return order;
+            var groups = new List<string>(); var o = new List<int>();
+            for (int i = 1; i < MetroSettings.Fields.Length; i++) { string g = MetroSettings.KnobOf(MetroSettings.Fields[i]).Group; if (!groups.Contains(g)) groups.Add(g); }
+            foreach (string g in groups) for (int i = 1; i < MetroSettings.Fields.Length; i++) if (MetroSettings.KnobOf(MetroSettings.Fields[i]).Group == g) o.Add(i);
+            return order = o.ToArray();
+        }
 
         void Awake() { runner = GetComponent<MetroLabRunner>(); Debug.Assert(runner != null, nameof(runner), this); }
 
@@ -79,9 +90,10 @@ namespace Metr0niks.MetroLab
 
             scroll = GUILayout.BeginScrollView(scroll);
             var st = runner.Settings; bool changed = false; string group = null; bool open = true;
-            for (int i = 1; i < MetroSettings.Fields.Length; i++)
+            foreach (int i in Order())
             {
                 var f = MetroSettings.Fields[i]; var knob = MetroSettings.KnobOf(f);
+                if (knob.Hidden) continue;
                 if (knob.Group != group)
                 {
                     group = knob.Group; open = !shut.Contains(group);
@@ -90,15 +102,16 @@ namespace Metr0niks.MetroLab
                 if (!open) continue;
                 int v = st.Get(i), nv;
                 GUILayout.BeginHorizontal();
-                if (knob.Max == 1 && knob.Min == 0) nv = GUILayout.Toggle(v != 0, " " + f.Name) ? 1 : 0;
+                string label = knob.Label ?? f.Name;
+                if (knob.Max == 1 && knob.Min == 0) nv = GUILayout.Toggle(v != 0, " " + label) ? 1 : 0;
                 else
                 {
-                    GUILayout.Label(f.Name, GUILayout.Width(100));
-                    nv = Mathf.RoundToInt(GUILayout.HorizontalSlider(v, knob.Min, knob.Max, GUILayout.Width(150)));
+                    GUILayout.Label(label, GUILayout.Width(120));
+                    nv = Mathf.RoundToInt(GUILayout.HorizontalSlider(v, st.EffectiveMin(i), knob.Max, GUILayout.Width(130)));   // the slider's floor is the mech-scale guard
                     GUILayout.Label(v.ToString(), GUILayout.Width(40));
                 }
                 GUILayout.EndHorizontal();
-                if (nv != v) { st.Set(i, nv); changed = true; }
+                if (nv != v) { var t = st; t.Set(i, nv); t = t.Clamped(); if (t.Get(i) != v) { st = t; changed = true; } }   // a drag that snaps back is not a change
             }
             GUILayout.EndScrollView();
             GUILayout.EndArea();

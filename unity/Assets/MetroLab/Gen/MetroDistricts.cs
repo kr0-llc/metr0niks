@@ -36,6 +36,7 @@ namespace Metr0niks.MetroLab
                 {
                     int x = 32 + 8 * rng.Range(0, (p.SizeX - 64 - size) / 8 + 1);
                     int z = 32 + 8 * rng.Range(0, (p.SizeZ - 64 - size) / 8 + 1);
+                    if (p.Settings.Types != 0 && p.Scaled && OutsideRing(p, x, z, x + size, z + size) == false) continue;   // keep the inner-city ring for the slums
                     if (!Free(p, x - Margin, z - Margin, x + size + Margin, z + size + Margin, 0)) continue;
                     if (!Free(p, x - 64, z - 64, x + size + 64, z + size + 64, MetroPlan.RInterchange)) continue;   // the areas' 64 m gap
                     var d = new District { Kind = kinds[k], Concept = concept, X0 = x, Z0 = z, Size = size, SourceSeed = unchecked(p.Seed * 1000003 + 800000 + k) };
@@ -51,6 +52,14 @@ namespace Metr0niks.MetroLab
                     break;
                 }
             }
+        }
+
+        // True when the rect lies wholly outside the 600 m slum ring around the plaza (Chebyshev).
+        public static bool OutsideRing(MetroPlan p, int x0, int z0, int x1, int z1)
+        {
+            int cx = p.Settings.Plaza != 0 ? p.Plaza.CX : p.SizeX / 2, cz = p.Settings.Plaza != 0 ? p.Plaza.CZ : p.SizeZ / 2;
+            int dx = System.Math.Max(0, System.Math.Max(x0 - cx, cx - x1)), dz = System.Math.Max(0, System.Math.Max(z0 - cz, cz - z1));
+            return System.Math.Max(dx, dz) >= MetroZones.SlumNear;
         }
 
         // No reserved cell in the rect (only = 0), or none of that one reserve (clipped to the city).

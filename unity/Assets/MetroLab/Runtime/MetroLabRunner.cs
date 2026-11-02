@@ -30,7 +30,7 @@ namespace Metr0niks.MetroLab
         public VolumeProfile InkVolume;   // InkPoc/InkRender/InkVolume.asset
 
         public MetroPlan Plan { get; private set; }
-        public double PlanMs;
+        public double PlanMs, RegenMs;   // the plan alone; the plan plus the 512 m skyline tiles
         public int LiveChunks => live.Count;
         public int Triangles;
         public double ChunkMedianMs, ChunkMaxMs;
@@ -46,7 +46,7 @@ namespace Metr0niks.MetroLab
         readonly HashSet<int> pending = new HashSet<int>(), failed = new HashSet<int>();
         readonly ConcurrentQueue<MeshData> done = new ConcurrentQueue<MeshData>();
         readonly List<double> chunkMs = new List<double>();
-        Task worker; int generation; bool hidePanel;
+        Task worker; int generation; bool hidePanel; MetroControlsPanel panel;
         float fpsAvg = 60;
 
         void Start()
@@ -58,7 +58,7 @@ namespace Metr0niks.MetroLab
             fly = cam.GetComponent<MetroCamera>(); if (fly == null) fly = cam.gameObject.AddComponent<MetroCamera>();
             sun = FindAnyObjectByType<Light>();
             if (sun == null || sun.type != LightType.Directional) { sun = new GameObject("Moon").AddComponent<Light>(); sun.type = LightType.Directional; }
-            if (GetComponent<MetroControlsPanel>() == null) gameObject.AddComponent<MetroControlsPanel>();
+            panel = GetComponent<MetroControlsPanel>(); if (panel == null) panel = gameObject.AddComponent<MetroControlsPanel>();
             if (GetComponent<MetroOverlays>() == null) gameObject.AddComponent<MetroOverlays>();
             SetupLook();
             root = new GameObject("chunks").transform;
@@ -118,8 +118,9 @@ namespace Metr0niks.MetroLab
             Plan = MetroPlan.Generate(Settings);
             PlanMs = sw.Elapsed.TotalMilliseconds;
             chunks = Plan.ChunksX; chunksZ = Plan.ChunksZ;
-            Debug.Log($"Metro Lab: {Plan.Settings} plan {PlanMs:0.0} ms, {Plan.Lots.Count - 1} lots, hash {Plan.PlanHash():x16}");
             BuildSkyline();
+            RegenMs = sw.Elapsed.TotalMilliseconds;
+            Debug.Log($"Metro Lab: {Plan.Settings} plan {PlanMs:0.0} ms, with the far skyline {RegenMs:0.0} ms, {Plan.Lots.Count - 1} lots, hash {Plan.PlanHash():x16}");
             RenderSettings.fogEndDistance = Mathf.Max(Plan.SizeX, Plan.SizeZ) > MetroPlan.DefaultSize ? 3000 : 1900;
             if (marker) Destroy(marker);
             var av = Plan.Avenue;
@@ -134,6 +135,8 @@ namespace Metr0niks.MetroLab
         // The skyline: one merged mesh per 512 m tile (no window lights) far away; near the camera, per-chunk
         // skylines with lights, built lazily, stand in for chunks that are not live. Keeps a Manhattan city in budget.
         public const int Tile = 512; public float NearSky = 1100;
+        public float SkyBudgetMs = 3;   // main-thread milliseconds a frame may spend building chunk skylines
+        public int SkyChunksBuilt;
         MeshRenderer[] tiles = new MeshRenderer[0]; int tilesX, tilesZ;
         public int SkyTriangles;
 
@@ -166,23 +169,26 @@ namespace Metr0niks.MetroLab
 
         void Skyline(Vector3 cp)
         {
-            int built = 0; SkyTriangles = 0;
+            var budget = Stopwatch.StartNew(); SkyTriangles = 0; SkyChunksBuilt = 0;
             for (int tz = 0; tz < tilesZ; tz++)
                 for (int tx = 0; tx < tilesX; tx++)
                 {
                     float dx = (tx + .5f) * Tile - cp.x, dz = (tz + .5f) * Tile - cp.z;
-                    bool near = dx * dx + dz * dz < NearSky * NearSky;
+                    bool near = dx * dx + dz * dz < NearSky * NearSky, far = dx * dx + dz * dz > (NearSky + Tile) * (NearSky + Tile);
                     var tr = tiles[tz * tilesX + tx];
-                    bool tileOn = ShowSkyline && !near;
-                    if (tr.enabled != tileOn) tr.enabled = tileOn;
+                    bool ready = true;   // every chunk of the tile has its own skyline or is live: only then may the tile turn off
                     for (int cz = tz * Tile / MetroPlan.ChunkM; cz < System.Math.Min(chunksZ, (tz + 1) * Tile / MetroPlan.ChunkM); cz++)
                         for (int cx = tx * Tile / MetroPlan.ChunkM; cx < System.Math.Min(chunks, (tx + 1) * Tile / MetroPlan.ChunkM); cx++)
                         {
                             int k = cz * chunks + cx;
                             bool on = near && ShowSkyline && !(ShowChunks && live.ContainsKey(k));
-                            if (on && !sky[k] && built < 6) { SkyChunk(k); built++; }
+                            if (on && !sky[k] && budget.Elapsed.TotalMilliseconds < SkyBudgetMs) { SkyChunk(k); SkyChunksBuilt++; }
+                            if (near && !sky[k] && !(ShowChunks && live.ContainsKey(k))) ready = false;
                             if (sky[k] && sky[k].enabled != on) sky[k].enabled = on;
+                            if (sky[k] && far) { var mf = sky[k].GetComponent<MeshFilter>(); Destroy(mf.sharedMesh); Destroy(sky[k].gameObject); sky[k] = null; }   // out of range: free it
                         }
+                    bool tileOn = ShowSkyline && (!near || !ready);
+                    if (tr.enabled != tileOn) tr.enabled = tileOn;
                 }
         }
 
@@ -225,9 +231,10 @@ namespace Metr0niks.MetroLab
                 if (kb.tabKey.wasPressedThisFrame) hidePanel = !hidePanel;
                 if (kb.mKey.wasPressedThisFrame && marker) marker.SetActive(!marker.activeSelf);
                 if (kb.kKey.wasPressedThisFrame) ShowSkyline = !ShowSkyline;
-                if (kb.rKey.wasPressedThisFrame) { Seed = Random.Range(1, 100000); Regenerate(); }
-                if (kb.leftBracketKey.wasPressedThisFrame) { Seed--; Regenerate(); }
-                if (kb.rightBracketKey.wasPressedThisFrame) { Seed++; Regenerate(); }
+                bool locked = panel != null && panel.SeedLocked;
+                if (!locked && kb.rKey.wasPressedThisFrame) { Seed = Random.Range(1, 100000); Regenerate(); }
+                if (!locked && kb.leftBracketKey.wasPressedThisFrame) { Seed--; Regenerate(); }
+                if (!locked && kb.rightBracketKey.wasPressedThisFrame) { Seed++; Regenerate(); }
             }
             fpsAvg = Mathf.Lerp(fpsAvg, 1 / Mathf.Max(1e-4f, Time.unscaledDeltaTime), .05f);
             Stream();

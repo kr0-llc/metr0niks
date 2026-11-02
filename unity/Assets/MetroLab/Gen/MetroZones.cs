@@ -37,8 +37,7 @@ namespace Metr0niks.MetroLab
                     bool onAvenue = st.Avenue != 0 && x >= av.X0 && x < av.X1 && y >= av.Z0 - Avenue.WallDepth && y < av.Z1 + Avenue.WallDepth;
                     bool nearHalf = System.Math.Abs((av.Dir > 0 ? av.X1 : av.X0) - x) < av.Length / 2;
                     if (onAvenue) best = nearHalf ? Zone.Core : Zone.Xenu;   // the avenue's far half is the Xenu Spire
-                    else if (d < st.CoreR) best = Zone.Core;
-                    else if (Near(runs, x, y, 64) && !NearCluster(p, x, y)) best = Zone.Undercity;    // the band under every viaduct
+                    else if (d < st.CoreR) best = Zone.Core;                    else if (Near(runs, x, y, 64) && !NearCluster(p, x, y)) best = Zone.Undercity;    // the band under every viaduct
                     else
                     {
                         bool edge = i == 0 || j == 0 || i == tx - 1 || j == tz - 1;
@@ -49,7 +48,7 @@ namespace Metr0niks.MetroLab
                         int si = st.WInfra / 2 + (edge ? 30 : 0) + rng.Range(0, 40);
                         int su = st.WUnder / 2 + (edge ? 30 : 0) + rng.Range(0, 40);
                         best = Zone.Xenu; int top = sx;
-                        if (sf > top) { best = Zone.Foundry; top = sf; }
+                        if (sf > top && !TouchesCoreTile(p, i, j)) { best = Zone.Foundry; top = sf; }   // industry never touches the core: never scored there
                         if (ss > top) { best = Zone.Stacks; top = ss; }
                         if (si > top) { best = Zone.Infra; top = si; }
                         if (su > top) best = Zone.Undercity;
@@ -64,10 +63,31 @@ namespace Metr0niks.MetroLab
                         if (z[j * tx + i] == (byte)Zone.Core) continue;
                         z[j * tx + i] = (byte)(s.Kind == SiteKind.Factory ? Zone.Foundry : s.Kind == SiteKind.Base ? Zone.Stacks : Zone.Infra);
                     }
-            // industry never touches the core
-            for (int k = 0; k < z.Length; k++)
-                if (z[k] == (byte)Zone.Foundry && Touches(z, tx, tz, k, Zone.Core, true)) z[k] = (byte)Zone.Stacks;
             Slums(p, ref rng);
+        }
+
+        // Is tile (i, j) core: the plaza's core radius, or the near half of the avenue band? (Before the map exists.)
+        public static bool IsCoreTile(MetroPlan p, int i, int j)
+        {
+            var st = p.Settings; var av = p.Avenue;
+            int x = i * Tile + Tile / 2, y = j * Tile + Tile / 2;
+            bool onAvenue = st.Avenue != 0 && x >= av.X0 && x < av.X1 && y >= av.Z0 - Avenue.WallDepth && y < av.Z1 + Avenue.WallDepth;
+            if (onAvenue) return System.Math.Abs((av.Dir > 0 ? av.X1 : av.X0) - x) < av.Length / 2;
+            return Dist(p, x, y) < st.CoreR;
+        }
+
+        // Does tile (i, j) have a core tile among its 8 neighbours?
+        static bool TouchesCoreTile(MetroPlan p, int i, int j)
+        {
+            int tx = TilesX(p), tz = TilesZ(p);
+            for (int dj = -1; dj <= 1; dj++)
+                for (int di = -1; di <= 1; di++)
+                {
+                    int a = i + di, b = j + dj;
+                    if ((di == 0 && dj == 0) || a < 0 || b < 0 || a >= tx || b >= tz) continue;
+                    if (IsCoreTile(p, a, b)) return true;
+                }
+            return false;
         }
 
         // One Xenu Spire cluster per 2 km of length, spread along the city between the avenue band and the
@@ -137,6 +157,63 @@ namespace Metr0niks.MetroLab
             int minPatches = MinPatches(p);
             int total = 0;
             bool innerDone = false; var bad = new HashSet<int>();   // seeds that could not grow a patch
+
+            // Grows one patch of up to `size` tiles from tile s0 (4-neighbours, no contact with another patch); it must still
+            // touch the core or a Xenu Spire tile, else it is undone.
+            bool Grow(int s0, bool inner, int size)
+            {
+                var orig = new Dictionary<int, byte> { [s0] = z[s0] };
+                var patch = new List<int> { s0 }; var q = new Queue<int>(); q.Enqueue(s0);
+                z[s0] = (byte)Zone.Slum;
+                while (q.Count > 0 && patch.Count < size)
+                {
+                    int k = q.Dequeue(), i = k % tx, j = k / tx;
+                    foreach (var (di, dj) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                    {
+                        int a = i + di, b = j + dj;
+                        if (a < 0 || b < 0 || a >= tx || b >= tz || patch.Count >= size) continue;
+                        int n = b * tx + a;
+                        if (!Eligible(p, n, inner) || TouchesOther(z, tx, tz, n, patch)) continue;
+                        orig[n] = z[n]; z[n] = (byte)Zone.Slum; patch.Add(n); q.Enqueue(n);
+                    }
+                }
+                if (patch.Count < 2) { z[s0] = orig[s0]; bad.Add(s0); return false; }
+                if (!patch.Exists(k => Touches(z, tx, tz, k, Zone.Core, false) || Touches(z, tx, tz, k, Zone.Xenu, false)))
+                {
+                    foreach (int k in patch) z[k] = orig[k];
+                    bad.Add(s0);
+                    return false;
+                }
+                p.Patches.Add(patch); total += patch.Count;
+                return true;
+            }
+
+            // The second base stands one tile off the core: seed a patch in the gap, so a security base faces the slums.
+            int nb = 0;
+            foreach (var s in p.Sites)
+            {
+                if (s.Kind != SiteKind.Base || nb++ != 1) continue;
+                var gap = new List<int>();
+                for (int j = (s.Z0 - 1) / Tile - 1; j <= (s.Z1 - 1) / Tile + 1; j++)
+                    for (int i = s.X0 / Tile - 1; i <= (s.X1 - 1) / Tile + 1; i++)
+                    {
+                        if (i < 0 || j < 0 || i >= tx || j >= tz) continue;
+                        int k = j * tx + i;
+                        bool inside = i >= s.X0 / Tile && i <= (s.X1 - 1) / Tile && j >= s.Z0 / Tile && j <= (s.Z1 - 1) / Tile;
+                        if (inside || !Touches(z, tx, tz, k, Zone.Core, false)) continue;
+                        // beside the base (4-neighbour of a base tile)
+                        bool beside = false;
+                        for (int jj = s.Z0 / Tile; jj <= (s.Z1 - 1) / Tile && !beside; jj++)
+                            for (int ii = s.X0 / Tile; ii <= (s.X1 - 1) / Tile; ii++)
+                                if (System.Math.Abs(ii - i) + System.Math.Abs(jj - j) == 1) { beside = true; break; }
+                        if (beside && Eligible(p, k, Dist(p, i * Tile + Tile / 2, j * Tile + Tile / 2) < SlumNear)) gap.Add(k);
+                    }
+                for (int tries = 0; tries < gap.Count && !p.Patches.Exists(pt => gap.Exists(g => pt.Contains(g))); tries++)
+                {
+                    int k = gap[tries];
+                    Grow(k, Dist(p, (k % tx) * Tile + Tile / 2, (k / tx) * Tile + Tile / 2) < SlumNear, 2 + rng.Range(0, st.PatchMax - 1));
+                }
+            }
             for (int tries = 0; tries < 400 && ((total < target && !innerDone) || p.Patches.Count < minPatches); tries++)
             {
                 // within 600 m until the share is met; then anywhere, for the per-area minimum of patches
@@ -152,31 +229,8 @@ namespace Metr0niks.MetroLab
                     continue;
                 }
                 int s0 = seeds[rng.Range(0, seeds.Count)];
-                var orig = new Dictionary<int, byte> { [s0] = z[s0] };
                 int size = total >= target ? 2 : System.Math.Max(2, System.Math.Min(2 + rng.Range(0, st.PatchMax - 1), target - total));
-                var patch = new List<int> { s0 }; var q = new Queue<int>(); q.Enqueue(s0);
-                z[s0] = (byte)Zone.Slum;
-                while (q.Count > 0 && patch.Count < size)
-                {
-                    int k = q.Dequeue(), i = k % tx, j = k / tx;
-                    foreach (var (di, dj) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
-                    {
-                        int a = i + di, b = j + dj;
-                        if (a < 0 || b < 0 || a >= tx || b >= tz || patch.Count >= size) continue;
-                        int n = b * tx + a;
-                        if (!Eligible(p, n, inner) || TouchesOther(z, tx, tz, n, patch)) continue;
-                        orig[n] = z[n]; z[n] = (byte)Zone.Slum; patch.Add(n); q.Enqueue(n);
-                    }
-                }
-                if (patch.Count < 2) { z[s0] = orig[s0]; bad.Add(s0); continue; }
-                // a patch must still touch the core or a Xenu Spire tile it pressed against
-                if (!patch.Exists(k => Touches(z, tx, tz, k, Zone.Core, false) || Touches(z, tx, tz, k, Zone.Xenu, false)))
-                {
-                    foreach (int k in patch) z[k] = orig[k];
-                    bad.Add(s0);
-                    continue;
-                }
-                p.Patches.Add(patch); total += patch.Count;
+                Grow(s0, inner, size);
             }
             if (total < target) p.SlumShort = true;   // the core, sites and the avenue left too few tiles within 600 m
         }
@@ -208,7 +262,7 @@ namespace Metr0niks.MetroLab
             if (zone == Zone.Core || zone == Zone.Medical || zone == Zone.Slum) return false;
             if (inner != (Dist(p, x0 + Tile / 2, z0 + Tile / 2) < SlumNear)) return false;
             var av = p.Avenue; var pz = p.Plaza;
-            if (p.Settings.Avenue != 0 && x0 < av.X1 && av.X0 < x0 + Tile && z0 < av.Z1 && av.Z0 < z0 + Tile) return false;
+            if (p.Settings.Avenue != 0 && x0 < av.X1 && av.X0 < x0 + Tile && z0 < av.Z1 + Avenue.WallDepth && av.Z0 - Avenue.WallDepth < z0 + Tile) return false;   // the avenue and its walls
             if (p.Settings.Plaza != 0)
             {
                 long dx = System.Math.Max(0, System.Math.Max(x0 - pz.CX, pz.CX - (x0 + Tile))), dz = System.Math.Max(0, System.Math.Max(z0 - pz.CZ, pz.CZ - (z0 + Tile)));

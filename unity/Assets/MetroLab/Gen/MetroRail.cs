@@ -51,6 +51,7 @@ namespace Metr0niks.MetroLab
             int lines = st.CrossLines > 0 ? st.CrossLines : System.Math.Max(1, SX / 1536);
             NetLine l2 = null; int x2 = -1, jz = -1;
             var xs = new List<int>();
+            var crosses = new List<(NetLine line, int x, bool hall)>();   // every cross line, and whether it met Line 1
             for (int c = 0; c < lines; c++)
             {
                 int x = -1;
@@ -70,13 +71,15 @@ namespace Metr0niks.MetroLab
                 }
                 if (x < 0) continue;
                 xs.Add(x);
-                var l = net.Line(c == 0 ? "Line 2" : "Line " + (c + 3), NetKind.El, false, 0);
+                var l = net.Line(c == 0 ? "Line 2" : "Line " + (c + 4), NetKind.El, false, 0);   // Line 3 is freight, Line 4 the loop
                 MetroNetworks.Flat(l, x, 0, x + ElW, SZ, Top, false);
                 l.Nodes.Add(net.Node(NodeKind.Edge, x + 6, Top, 0)); l.Nodes.Add(net.Node(NodeKind.Edge, x + 6, Top, SZ));
                 p.ElX.Add(x);
                 if (c == 0) { l2 = l; x2 = x; }
                 var main = l1?.Runs[0];
-                if (main != null && x - 16 >= main.X0 && x + 40 <= main.X1)
+                bool met = main != null && x - 16 >= main.X0 && x + 40 <= main.X1;
+                crosses.Add((l, x, met));
+                if (met)
                 {
                     int j0 = side == 0 ? vz0 : vz1 - 96, j1 = j0 + 96;
                     var hall = MetroNetworks.Flat(l1, x - 12, j0, x + 36, j1, Top, true);
@@ -88,6 +91,11 @@ namespace Metr0niks.MetroLab
                     if (c == 0) { p.JunctionStation = j; jz = (vz0 + vz1) / 2; }
                 }
             }
+
+            // the Loop line (Line 4): a cross line that falls outside Line 1's span would reach the El only by its stairs, so
+            // a line at 40 m runs edge to edge across the city beyond the core ring, parallel to the avenue, and meets every
+            // cross line at a junction station. Skipped when there is one El line only.
+            if (crosses.Exists(c => !c.hall) && crosses.Count + (l1 != null ? 1 : 0) >= 2) Loop(p, crosses, l1 != null);
 
             // the depot: an elevated yard beside Line 2, 384 m or more along it from the Junction station
             int depotNode = -1, dx0 = 0, dx1 = 0, dzc = 0;
@@ -127,6 +135,61 @@ namespace Metr0niks.MetroLab
             foreach (var l in net.Lines)
                 if (l.Kind == NetKind.El || l.Kind == NetKind.Depot)
                     foreach (var r in l.Runs) Reserve(p, r, MetroPlan.RRail);
+        }
+
+        // The loop's z: the first band, scanning outward from the core ring on the roomier side of the avenue, whose
+        // whole length (and the 96 m junction halls at every cross line) is free ground and clear of highway decks.
+        static void Loop(MetroPlan p, List<(NetLine line, int x, bool hall)> crosses, bool hasL1)
+        {
+            var net = p.Net; var av = p.Avenue; int SX = p.SizeX, SZ = p.SizeZ, ring = p.Settings.CoreR + 64;
+            int sgn0 = av.CentreZ < SZ / 2 ? 1 : -1;
+            foreach (int sgn in new[] { sgn0, -sgn0 })
+                for (int k = 0; k < 160; k++)
+                {
+                    int z = (av.CentreZ + sgn * (ring + 8 * k)) / 8 * 8 - 6;
+                    z = z / 8 * 8;
+                    bool plus = sgn > 0;   // the junction halls reach away from the avenue
+                    int hz0 = plus ? z : z + 16 - 104, hz1 = hz0 + 104;   // whole cells, covering the deck's 12 m
+                    if (z < 64 || z + ElW > SZ - 64 || hz0 < 32 || hz1 > SZ - 32) continue;
+                    if (!BandClear(p, 0, z, SX, z + ElW)) continue;
+                    bool ok = true;
+                    foreach (var c in crosses) if (!BandClear(p, c.x - 16, hz0, c.x + 40, hz1)) { ok = false; break; }
+                    if (!ok) continue;
+                    var l = net.Line("Line 4", NetKind.El, true, 0);
+                    MetroNetworks.Flat(l, 0, z, SX, z + ElW, Top, true);
+                    l.Nodes.Add(net.Node(NodeKind.Edge, 0, Top, z + ElW / 2));
+                    l.Nodes.Add(net.Node(NodeKind.Edge, SX, Top, z + ElW / 2));
+                    foreach (var c in crosses)
+                    {
+                        var hall = MetroNetworks.Flat(l, c.x - 12, hz0, c.x + 36, hz1, Top, true);
+                        hall.Station = true;
+                        net.Junctions.Add(new Area(c.x - 16, hz0, c.x + 40, hz1));
+                        int j = net.Node(NodeKind.Junction, c.x + 6, Top, z + ElW / 2);
+                        net.Insert(l, j); net.Insert(c.line, j);
+                        p.LoopHalls.Add((j, hall, c.x, plus));
+                    }
+                    return;
+                }
+        }
+
+        // Free ground for a deck at 40 m over [x0, x1) x [z0, z1): nothing reserved but El corridors and highway corridors,
+        // and no highway or ramp deck within 16 m of this height (other El decks are the crossings the junctions serve).
+        static bool BandClear(MetroPlan p, int x0, int z0, int x1, int z1)
+        {
+            for (int cz = z0 / 8; cz < (z1 + 7) / 8; cz++)
+                for (int cx = System.Math.Max(0, x0 / 8); cx < System.Math.Min(p.NX, x1 / 8); cx++)
+                {
+                    byte r = p.Reserve[cz * p.NX + cx];
+                    if (r != 0 && r != MetroPlan.RRail && r != MetroPlan.RHighway) return false;
+                }
+            foreach (var r in p.Net.Runs())
+            {
+                if (!r.Overlaps(x0, z0, x1, z1) || p.Net.Lines[r.Line].Kind == NetKind.El) continue;
+                for (int x = System.Math.Max(r.X0, x0); x < System.Math.Min(r.X1, x1); x += 8)
+                    for (int z = System.Math.Max(r.Z0, z0); z < System.Math.Min(r.Z1, z1); z += 8)
+                        if (System.Math.Abs(r.Top(x, z) - Top) < 16) return false;
+            }
+            return true;
         }
 
         static void Reserve(MetroPlan p, Run r, byte what)
@@ -206,13 +269,18 @@ namespace Metr0niks.MetroLab
                     if (side == 0) Stair(p, j, x + 16, hall.Z1, x + 24, hall.Z1 + StairLen, false, true);
                     else Stair(p, j, x + 16, hall.Z0 - StairLen, x + 24, hall.Z0, false, false);
                 }
+                foreach (var (j, hall, x, plus) in p.LoopHalls)
+                {
+                    if (plus) Stair(p, j, x + 16, hall.Z1, x + 24, hall.Z1 + StairLen, false, true);
+                    else Stair(p, j, x + 16, hall.Z0 - StairLen, x + 24, hall.Z0, false, false);
+                }
                 // stations where Line 1 crosses an arterial, spaced from the terminal outward
                 var main = l1.Runs[0];
                 var stations = new List<int> { (term.X0 + term.X1) / 2 };
                 foreach (var h in p.Halls) stations.Add(h.x + 6);
                 var cand = new List<int>(p.ArtX);
                 int tx = stations[0];
-                cand.Sort((a, b) => System.Math.Abs(a - tx).CompareTo(System.Math.Abs(b - tx)));
+                cand.Sort((a, b) => System.Math.Abs(a - tx) != System.Math.Abs(b - tx) ? System.Math.Abs(a - tx).CompareTo(System.Math.Abs(b - tx)) : a.CompareTo(b));
                 int need = Spacing(st, ref rng);
                 foreach (int a in cand)
                 {

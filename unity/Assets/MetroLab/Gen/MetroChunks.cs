@@ -21,8 +21,12 @@ namespace Metr0niks.MetroLab
             f.Districts();
             f.Domes();
             f.Interchange();
-            foreach (var b in p.Boxes) f.Box(b);
-            foreach (var d in p.Discs) f.Disc(d);
+            // only the boxes and discs bucketed to the tiles this window touches, in plan order
+            var idx = new List<int>();
+            p.BoxesIn(x0, z0, x1, z1, idx);
+            foreach (int k in idx) f.Box(p.Boxes[k]);
+            p.DiscsIn(x0, z0, x1, z1, idx);
+            foreach (int k in idx) f.Disc(p.Discs[k]);
             return g;
         }
 
@@ -83,7 +87,8 @@ namespace Metr0niks.MetroLab
             {
                 var lot = p.Lots[p.LotId[i]];
                 if (lot.Kind == LotKind.Dome || lot.Kind == LotKind.District) return;
-                int h = lot.Roof, cap = p.Roof[i];   // the cell's roof: lower than the lot's under the El
+                int cap = p.Roof[i];   // the cell's roof: lower than the lot's under the El, higher on slum shacks
+                int h = lot.Use == Use.Slum || lot.Use == Use.Market ? cap : lot.Roof;
                 int cx = wx / 8, cz = wz / 8;
                 if (lot.Setback)
                 {
