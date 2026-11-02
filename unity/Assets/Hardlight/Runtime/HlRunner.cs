@@ -127,40 +127,42 @@ namespace Hardlight.Runtime
         // a heavier brush on the silhouettes. Look only; the sim never reads any of it.
         void InkGrade()
         {
-            // look 3: pass 2 fixed the hue but washed out. The boards keep an overcast day, with real value structure: slate-blue
-            // and indigo walls and alleys, deep blue shadow, lavender haze only far away, heavy black ink, neon that pops.
-            RenderSettings.fogColor = new Color(0.58f, 0.58f, 0.78f);
-            RenderSettings.fogStartDistance = 120f; RenderSettings.fogEndDistance = 460f;
-            RenderSettings.ambientLight = new Color(0.36f, 0.38f, 0.56f);
-            Cam.backgroundColor = new Color(0.5f, 0.5f, 0.74f);
+            // look 4: measured against the boards (tools in the look-4 note): a quiet slate. Median value 44, mean saturation 33,
+            // near-black ink 11 percent, hue 200 to 240. Colours below are sRGB; the outline pass grades in perceptual space.
+            RenderSettings.fogColor = new Color(0.5f, 0.56f, 0.68f);
+            RenderSettings.fogStartDistance = 110f; RenderSettings.fogEndDistance = 440f;
+            RenderSettings.ambientLight = new Color(0.4f, 0.42f, 0.55f);
+            Cam.backgroundColor = new Color(0.5f, 0.52f, 0.68f);
             foreach (var l in GetComponentsInChildren<Light>())
-                if (l.type == LightType.Directional) { l.color = new Color(1f, 0.93f, 0.84f); l.intensity = 1.2f; }
+                if (l.type == LightType.Directional) { l.color = new Color(1f, 0.94f, 0.86f); l.intensity = 1.2f; }
+            Shader.SetGlobalVector("_HlGrade", new Vector4(0.25f, 0.9f, 0.95f, 0.07f));
+            Shader.SetGlobalVector("_HlHatch", new Vector4(0.17f, 0.06f, 0.32f, 0f));
             var ink = FindAnyObjectByType<InkLook>();
             if (ink != null)
             {
-                ink.hatch = 0.5f; ink.hatchPerMetre = 3f; ink.hatchColor = new Color(0.06f, 0.06f, 0.17f);
-                ink.shadowTint = new Color(0.72f, 0.76f, 0.95f);            // the shadow band is a deep blue step of the same colour
+                ink.hatch = 0.35f; ink.hatchPerMetre = 3f; ink.hatchColor = new Color(0.01f, 0.012f, 0.03f);
+                ink.shadowTint = new Color(0.78f, 0.82f, 0.92f).linear;     // the shadow band is a cool blue-slate step of the same colour (InkLook colours are linear)
                 ink.litThreshold = 0.46f; ink.midThreshold = 0.16f; ink.wash = 0.2f;
-                ink.paperGrain = 0.08f; ink.paperTint = 0.05f; ink.paperFibre = 0.05f;
-                ink.lineColor = new Color(0.015f, 0.012f, 0.04f); ink.lineBoil = 0.5f; ink.lineDarkness = 1f;
-                ink.depthSensitivity = 8f; ink.depthThreshold = 0.14f; ink.normalSensitivity = 1.7f; ink.normalThreshold = 0.28f;
-                ink.skyTop = new Color(0.17f, 0.21f, 0.46f); ink.skyBottom = new Color(0.6f, 0.55f, 0.8f);
+                ink.paperGrain = 0.07f; ink.paperTint = 0.04f; ink.paperFibre = 0.04f;
+                ink.lineColor = new Color(0.003f, 0.0025f, 0.008f); ink.lineBoil = 0.5f; ink.lineDarkness = 1f;
+                ink.depthSensitivity = 8f; ink.depthThreshold = 0.14f; ink.normalSensitivity = 1.7f; ink.normalThreshold = 0.7f;
+                ink.skyTop = new Color(0.4f, 0.46f, 0.62f).linear; ink.skyBottom = new Color(0.64f, 0.67f, 0.79f).linear;
                 ink.Apply();
             }
             var look = FeelLayer != null ? FeelLayer.Look : null;
             if (look != null)
             {
-                look.Silhouette = 6.5f; look.Interior = 1.9f; look.InteriorDarkness = 1f; look.ThinFrom = 70f;
-                look.SkyHaze = new Color(1f, 0.45f, 0.75f, 0.2f);
+                look.Silhouette = 7.5f; look.Interior = 2.0f; look.InteriorDarkness = 1f; look.ThinFrom = 70f;
+                look.SkyHaze = new Color(1f, 0.5f, 0.78f, 0.12f);
             }
             var vol = FindAnyObjectByType<Volume>();
             if (vol != null && vol.sharedProfile != null)
             {
                 var p = vol.sharedProfile;
-                if (p.TryGet(out UnityEngine.Rendering.Universal.Bloom bloom)) { bloom.threshold.Override(1.0f); bloom.intensity.Override(1.1f); bloom.scatter.Override(0.55f); bloom.tint.Override(new Color(1f, 0.82f, 0.95f)); }
-                if (p.TryGet(out UnityEngine.Rendering.Universal.ColorAdjustments g)) { g.contrast.Override(16f); g.saturation.Override(6f); g.colorFilter.Override(new Color(0.98f, 0.98f, 1.02f)); }
-                if (p.TryGet(out UnityEngine.Rendering.Universal.Vignette vg)) { vg.intensity.Override(0.28f); vg.color.Override(new Color(0.04f, 0.03f, 0.12f)); }
-                if (p.TryGet(out UnityEngine.Rendering.Universal.SplitToning sp)) { sp.shadows.Override(new Color(0.45f, 0.47f, 0.66f)); sp.highlights.Override(new Color(0.62f, 0.58f, 0.58f)); sp.balance.Override(-10f); }
+                if (p.TryGet(out UnityEngine.Rendering.Universal.Bloom bloom)) { bloom.threshold.Override(1.0f); bloom.intensity.Override(0.7f); bloom.scatter.Override(0.55f); bloom.tint.Override(new Color(1f, 0.82f, 0.95f)); }
+                if (p.TryGet(out UnityEngine.Rendering.Universal.ColorAdjustments g)) { g.contrast.Override(6f); g.saturation.Override(-8f); g.colorFilter.Override(new Color(0.99f, 0.99f, 1f)); }
+                if (p.TryGet(out UnityEngine.Rendering.Universal.Vignette vg)) { vg.intensity.Override(0.2f); vg.color.Override(new Color(0.05f, 0.05f, 0.14f)); }
+                if (p.TryGet(out UnityEngine.Rendering.Universal.SplitToning sp)) { sp.shadows.Override(new Color(0.5f, 0.5f, 0.5f)); sp.highlights.Override(new Color(0.5f, 0.5f, 0.5f)); sp.balance.Override(0f); }   // neutral: toned darks lifted the ink off black (measured)
             }
             // look 3: a street-level, over-the-shoulder lens like the board (buildings close on both sides) instead of one above the rooftops
             if (Chase != null) { Chase.Distance = 19f; Chase.Height = 9.5f; Chase.Shoulder = 7f; Chase.MinDistance = 13f; Chase.Fov = 60f; Chase.FovUnderDeck = 68f; }
@@ -343,9 +345,12 @@ namespace Hardlight.Runtime
             if (Feed.SyncTarget > 0) SyncProgress = Raid.Tick >= Feed.SyncTarget ? 1f : Mathf.Clamp01((float)Raid.Tick / Feed.SyncTarget); else SyncProgress = 1f;
         }
 
+        /// Called with the tick number straight after each networked sim step (the smoke test logs the state hash from it).
+        public System.Action<int> AfterNetStep;
+
         void FastStep(PilotInput[] f)
         {
-            Log.Record(f); Raid.Step(f); Raid.Events.Clear(); needsViewRebuild = true;
+            Log.Record(f); Raid.Step(f); Raid.Events.Clear(); needsViewRebuild = true; AfterNetStep?.Invoke(Raid.Tick);
             Feed.AfterStep(Raid.Tick, Raid.StateHash);
         }
 
@@ -353,6 +358,7 @@ namespace Hardlight.Runtime
         {
             Log.Record(f);
             Raid.Step(f);
+            AfterNetStep?.Invoke(Raid.Tick);
             Actors.Capture();
             drained.Clear(); drained.AddRange(Raid.Events); Raid.Events.Clear();
             foreach (var e in drained)

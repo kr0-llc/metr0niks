@@ -106,6 +106,15 @@ namespace Hardlight.Runtime
         }
 
         float dbgNext;
+        // Logged from inside the step loop so a copy that steps several ticks a frame still logs every 600th tick.
+        void LogState(int tick)
+        {
+            if (tick % 600 != 0 || tick <= lastLogged || !run.NetLive) return;
+            lastLogged = tick;
+            var m = run.Raid.Mechs[run.LocalIdx];
+            Debug.Log($"HLNET state tick={tick} hash={run.Raid.StateHash()} slot={run.LocalIdx} mechs={run.Raid.Mechs.Count} x={m.X:0.0} z={m.Z:0.0} wave={run.Raid.Wave} scrap={m.Scrap} delay={game.Link.Feed?.DelayTicks}");
+        }
+
         void Drive(NetLink link)
         {
             if (link.Flow != null && link.Flow.State == FlowState.Failed && !endLogged) { endLogged = true; Debug.Log("HLNET failed " + link.Flow.Error + " " + link.Flow.ErrorText); }
@@ -120,16 +129,7 @@ namespace Hardlight.Runtime
                 if (!readyDone) { readyDone = true; game.PushPilot(); if (link.Host != null) link.Host.SetReady(true); else link.Client.SetReady(true); Debug.Log("HLNET in the lobby as slot " + feed.LocalSlot); }
                 if (link.Host != null && !startDone && link.Host.Pilots.Count >= a.Players && link.Host.CanStart) { startDone = true; link.Host.RequestStart(); Debug.Log("HLNET countdown"); }
             }
-            if (feed != null && game.Phase == Phase.Raid && run.NetLive)
-            {
-                int tick = run.Raid.Tick;
-                if (tick >= lastLogged + 600 && tick % 600 == 0)
-                {
-                    lastLogged = tick;
-                    var m = run.Raid.Mechs[run.LocalIdx];
-                    Debug.Log($"HLNET state tick={tick} hash={run.Raid.StateHash()} slot={run.LocalIdx} mechs={run.Raid.Mechs.Count} x={m.X:0.0} z={m.Z:0.0} wave={run.Raid.Wave} scrap={m.Scrap} delay={feed.DelayTicks}");
-                }
-            }
+            if (feed != null && game.Phase == Phase.Raid && run.NetLive && run.AfterNetStep == null) run.AfterNetStep = LogState;
             if (feed != null && Time.unscaledTime > dbgNext) { dbgNext = Time.unscaledTime + 3f; Debug.Log($"HLNET dbg t={Time.unscaledTime:0.0} frames={Time.frameCount} phase={feed.Phase} gamePhase={game.Phase} live={run.NetLive} tick={(run.NetLive ? run.Raid.Tick : -1)} stalled={feed.Stalled} ping={feed.Pilots.Count}"); }
             if (feed != null && feed.Phase == NetPhase.Ended && !endLogged) { endLogged = true; Debug.Log("HLNET ended " + feed.EndReason); }
         }
