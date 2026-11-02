@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Megapolis Battlefields</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Patrick+Hand+SC&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: one sheet of cream paper, three concept panels stacked like comic pages, two drafts side by side in each */
+:root {
+  --paper: #f4ecdc; --sheet: #fbf6ec; --ink: #1b1a24; --wash: #5a5f8a; --slate: #8a93a3;
+  --pink: #ff4f9a; --cyan: #1fb8d6; --rule: #d9cfbc;
+  --display: "Bangers", "Impact", "Arial Narrow", sans-serif;
+  --hand: "Patrick Hand SC", "Comic Sans MS", cursive;
+  --body: "Atkinson Hyperlegible", system-ui, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #15161f; --sheet: #1e2030; --ink: #ece6d8; --wash: #a3a8d6; --slate: #8f98aa; --rule: #34374d; --cyan: #44e0ff; color-scheme: dark } }
+:root[data-theme="dark"] { --paper: #15161f; --sheet: #1e2030; --ink: #ece6d8; --wash: #a3a8d6; --slate: #8f98aa; --rule: #34374d; --cyan: #44e0ff; color-scheme: dark }
+body { background: var(--paper); color: var(--ink); font: 16px/1.55 var(--body); }
+main { max-width: 1180px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 36px; }
+header { display: grid; gap: 10px; }
+.eyebrow { font: 18px var(--hand); letter-spacing: .06em; color: var(--wash); }
+h1 { font: 56px/1 var(--display); letter-spacing: .02em; margin: 0; text-wrap: balance; }
+h1 .z, .z { color: var(--pink); }
+.lede { max-width: 68ch; margin: 0; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 18px; font: 17px var(--hand); color: var(--wash); }
+.facts b { color: var(--ink); font-weight: 400; }
+section.concept { background: var(--sheet); border: 2.5px solid var(--ink); border-radius: 3px; box-shadow: 5px 6px 0 var(--ink);
+  padding: 20px; display: grid; gap: 16px; }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.head h2 { font: 38px/1 var(--display); letter-spacing: .02em; margin: 0; text-wrap: balance; }
+.tag { font: 16px var(--hand); border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 10px; }
+.idea { margin: 0; max-width: 72ch; }
+.drafts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+figure { margin: 0; display: grid; gap: 6px; min-width: 0; }
+figure a { display: block; border: 2px solid var(--ink); line-height: 0; }
+figure img { width: 100%; height: auto; display: block; }
+figcaption { font: 16px var(--hand); color: var(--wash); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px 24px; }
+.notes h3 { font: 20px var(--hand); margin: 0 0 4px; letter-spacing: .04em; }
+.notes h3.good { color: var(--cyan); } .notes h3.fix { color: var(--pink); }
+.notes ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.marks { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; border-top: 1.5px dashed var(--rule); padding-top: 14px; }
+.marks legend { font: 19px var(--hand); float: left; margin-right: 6px; }
+fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.choice input { position: absolute; opacity: 0; }
+.choice span { display: inline-block; font: 18px var(--hand); border: 2px solid var(--ink); border-radius: 3px; padding: 2px 14px; cursor: pointer; }
+.choice input:checked + span { background: var(--ink); color: var(--sheet); }
+.choice input:focus-visible + span { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.marks select, .marks input[type=text] { font: 16px var(--body); color: var(--ink); background: var(--paper); border: 1.5px solid var(--ink); border-radius: 3px; padding: 4px 8px; }
+.marks input[type=text] { flex: 1 1 240px; min-width: 0; }
+.send { background: var(--sheet); border: 2.5px solid var(--ink); box-shadow: 5px 6px 0 var(--pink); padding: 20px; display: grid; gap: 10px; }
+.send h2 { font: 30px var(--display); margin: 0; letter-spacing: .02em; }
+.send pre { white-space: pre-wrap; background: var(--paper); border: 1.5px solid var(--rule); padding: 12px; margin: 0; font: 15px/1.5 ui-monospace, Consolas, monospace; }
+button { font: 19px var(--hand); background: var(--pink); color: #1b1a24; border: 2px solid var(--ink); border-radius: 3px; padding: 4px 16px; cursor: pointer; justify-self: start; }
+button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+details { background: var(--sheet); border: 1.5px solid var(--rule); padding: 14px 18px; }
+details summary { font: 20px var(--hand); cursor: pointer; }
+.retired { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 12px; }
+.retired img { width: 100%; border: 1.5px solid var(--rule); filter: grayscale(.35); }
+.small { font-size: 14px; color: var(--slate); }
+@media (max-width: 520px) { h1 { font-size: 42px; } .head h2 { font-size: 30px; } }
+</style>
+
+<main>
+  <header>
+    <div class="eyebrow">Hardlight Raid · art review · 2 November 2026</div>
+    <h1>Megapolis battlefields</h1>
+    <p class="lede">kr0 asked for bigger, more epic battles: a megapolis with plenty of open space for large fights. These are three different battle spaces in the ink look, two drafts each. Mechs are about 10 m tall and every co-op player has their own mech. They are drafts, not canon. Mark each concept keep, fix or drop, then copy your marks back into the thread.</p>
+    <div class="facts"><span><b>Model</b> Gemini 3.1 Flash Image via Scenario</span><span><b>Refs</b> ink-level, ink-gameplay boards</span><span><b>Spent</b> 120 CU ink + 120 CU retired</span></div>
+  </header>
+
+  <section class="concept" id="avenue">
+    <div class="head"><h2>1 · The avenue canyon</h2><span class="tag">ASSET-002</span><span class="tag">open sightline</span></div>
+    <p class="idea">A 120 m avenue runs straight to the horizon between 200 to 400 m tower walls. The crew pushes up the open asphalt against a government battle line dug in behind barricades, with a heavy walker in the centre. Long range, sparse big cover (overturned trams, barriers).</p>
+    <div class="drafts">
+      <figure><a href="../drafts/ASSET-002/ink-r1/ASSET-002-ink-r1-1.jpg"><img src="../drafts/ASSET-002/ink-r1/ASSET-002-ink-r1-1.jpg" alt="Four rust-tan crew mechs advance up a wide avenue toward a line of white government walkers behind barricades, towers and elevated trams on both sides" loading="lazy"></a><figcaption>a · full bleed, deep perspective</figcaption></figure>
+      <figure><a href="../drafts/ASSET-002/ink-r1/ASSET-002-ink-r1-2.jpg"><img src="../drafts/ASSET-002/ink-r1/ASSET-002-ink-r1-2.jpg" alt="Crew mechs firing and jump-jetting toward a barricaded government line with a heavy walker and a hologram map, trams overturned across the road" loading="lazy"></a><figcaption>b · closer, more crossfire</figcaption></figure>
+    </div>
+    <div class="notes">
+      <div><h3 class="good">Works</h3><ul><li>Reads as huge: the avenue floor is wide open and the towers dwarf the 10 m mechs.</li><li>Four distinct crew silhouettes (minigun, hammer, jump-jet, shield in a).</li><li>Clear front line, a natural lane for a big wave fight.</li></ul></div>
+      <div><h3 class="fix">To fix</h3><ul><li>b: government lasers are pink and cyan, which belong to the crew.</li><li>b draws a comic panel border despite the prompt.</li><li>The world-map hologram is lifted from the ink-level board.</li><li>Neon signs carry made-up glyphs; no real words.</li></ul></div>
+    </div>
+    <div class="marks" data-id="ASSET-002">
+      <fieldset><legend>Mark</legend>
+        <label class="choice"><input type="radio" name="m-002" id="m-002-keep" value="keep"><span>Keep</span></label>
+        <label class="choice"><input type="radio" name="m-002" id="m-002-fix" value="fix"><span>Fix</span></label>
+        <label class="choice"><input type="radio" name="m-002" id="m-002-drop" value="drop"><span>Drop</span></label>
+      </fieldset>
+      <label for="p-002" class="small">Best draft</label><select id="p-002"><option value="">either</option><option>a</option><option>b</option></select>
+      <input type="text" id="n-002" placeholder="Note (what to change)" aria-label="Note for the avenue canyon">
+    </div>
+  </section>
+
+  <section class="concept" id="plaza">
+    <div class="head"><h2>2 · The plaza siege</h2><span class="tag">ASSET-004</span><span class="tag">boss arena</span></div>
+    <p class="idea">A government plaza about 300 m across, ringed by towers and glass domes, with the uplink hologram in the middle. A boss-size four-legged walker holds the square, snipers watch from the rooftops, and a glass skybridge breaks apart overhead. The crew spreads out across the open paving with bomb drones underfoot.</p>
+    <div class="drafts">
+      <figure><a href="../drafts/ASSET-004/ink-r1/ASSET-004-ink-r1-1.jpg"><img src="../drafts/ASSET-004/ink-r1/ASSET-004-ink-r1-1.jpg" alt="A huge white four-legged walker fires across a plaza at crew mechs, a glass skybridge shatters above a hologram map, domes and towers around" loading="lazy"></a><figcaption>a · wide square, skybridge centre</figcaption></figure>
+      <figure><a href="../drafts/ASSET-004/ink-r1/ASSET-004-ink-r1-2.jpg"><img src="../drafts/ASSET-004/ink-r1/ASSET-004-ink-r1-2.jpg" alt="Elevated view of crew mechs fighting a giant white walker by a cyan hologram, a fallen statue plinth as cover, rooftop snipers firing" loading="lazy"></a><figcaption>b · higher view, statue cover</figcaption></figure>
+    </div>
+    <div class="notes">
+      <div><h3 class="good">Works</h3><ul><li>The boss walker owns the space and still leaves room to circle it.</li><li>Collapsing skybridge gives a set-piece moment.</li><li>Fallen plinth (b) and vans read as cover at mech scale.</li></ul></div>
+      <div><h3 class="fix">To fix</h3><ul><li>Rooftop snipers are drawn as human soldiers, not bounty-sniper machines.</li><li>a has a sign that spells a word; b draws a panel border.</li><li>Boss is about twice mech height, not three times.</li><li>a reuses the board's world-map hologram.</li></ul></div>
+    </div>
+    <div class="marks" data-id="ASSET-004">
+      <fieldset><legend>Mark</legend>
+        <label class="choice"><input type="radio" name="m-004" id="m-004-keep" value="keep"><span>Keep</span></label>
+        <label class="choice"><input type="radio" name="m-004" id="m-004-fix" value="fix"><span>Fix</span></label>
+        <label class="choice"><input type="radio" name="m-004" id="m-004-drop" value="drop"><span>Drop</span></label>
+      </fieldset>
+      <label for="p-004" class="small">Best draft</label><select id="p-004"><option value="">either</option><option>a</option><option>b</option></select>
+      <input type="text" id="n-004" placeholder="Note (what to change)" aria-label="Note for the plaza siege">
+    </div>
+  </section>
+
+  <section class="concept" id="interchange">
+    <div class="head"><h2>3 · The stacked interchange</h2><span class="tag">ASSET-003</span><span class="tag">vertical fight</span></div>
+    <p class="idea">A highway interchange of four stacked, curving decks about 50 m wide, with a skyline running to the horizon. A broken span tilts down as a ramp between tiers. The crew holds the middle deck, the government fires from the deck above, and a convoy pushes along the road below. Jump-jets carry the fight between levels.</p>
+    <div class="drafts">
+      <figure><a href="../drafts/ASSET-003/ink-r1/ASSET-003-ink-r1-1.jpg"><img src="../drafts/ASSET-003/ink-r1/ASSET-003-ink-r1-1.jpg" alt="Crew mechs on a curving middle overpass with a broken span tilted to the road below, white walkers firing from the top deck, armoured trucks below" loading="lazy"></a><figcaption>a · decks curve around the viewer</figcaption></figure>
+      <figure><a href="../drafts/ASSET-003/ink-r1/ASSET-003-ink-r1-2.jpg"><img src="../drafts/ASSET-003/ink-r1/ASSET-003-ink-r1-2.jpg" alt="Looping overpasses in front of an endless skyline, a fallen span leaning between decks, a crew mech jump-jetting across while walkers fire from above" loading="lazy"></a><figcaption>b · skyline to the horizon</figcaption></figure>
+    </div>
+    <div class="notes">
+      <div><h3 class="good">Works</h3><ul><li>The strongest sense of a megapolis: layers of road and city in every direction.</li><li>Three tiers give clear high ground, mid ground and a flank.</li><li>The broken span reads as a route, not just debris.</li></ul></div>
+      <div><h3 class="fix">To fix</h3><ul><li>a adds a crew-coloured tank and spider mech; decide if those belong to the crew.</li><li>Decks look narrower than 50 m next to the mechs; room is tighter than the brief.</li><li>b draws a panel border; neon carries made-up glyphs.</li></ul></div>
+    </div>
+    <div class="marks" data-id="ASSET-003">
+      <fieldset><legend>Mark</legend>
+        <label class="choice"><input type="radio" name="m-003" id="m-003-keep" value="keep"><span>Keep</span></label>
+        <label class="choice"><input type="radio" name="m-003" id="m-003-fix" value="fix"><span>Fix</span></label>
+        <label class="choice"><input type="radio" name="m-003" id="m-003-drop" value="drop"><span>Drop</span></label>
+      </fieldset>
+      <label for="p-003" class="small">Best draft</label><select id="p-003"><option value="">either</option><option>a</option><option>b</option></select>
+      <input type="text" id="n-003" placeholder="Note (what to change)" aria-label="Note for the stacked interchange">
+    </div>
+  </section>
+
+  <section class="send" aria-labelledby="send-h">
+    <h2 id="send-h">Your marks</h2>
+    <p class="small" style="margin:0">Marks stay in this browser only. Copy them and paste them into the Metr<span class="z">0</span>niks thread; the art director records them in each spec.</p>
+    <pre id="out">No marks yet.</pre>
+    <button type="button" id="copy">Copy marks</button>
+  </section>
+
+  <details>
+    <summary>Retired: first run in Grime Micro (wrong look for Hardlight Raid)</summary>
+    <p class="small">Generated before kr0 said Hardlight Raid uses the ink look. Kept in each concept's <code>_retired/grime-micro/</code> folder, not for review.</p>
+    <div class="retired">
+      <img src="../drafts/ASSET-002/_retired/grime-micro/ASSET-002-r2-1.jpg" alt="Retired voxel draft of a boulevard battle" loading="lazy">
+      <img src="../drafts/ASSET-003/_retired/grime-micro/ASSET-003-r1-1.jpg" alt="Retired voxel draft of a deck canyon battle" loading="lazy">
+      <img src="../drafts/ASSET-004/_retired/grime-micro/ASSET-004-r1-1.jpg" alt="Retired voxel draft of a basin battle" loading="lazy">
+    </div>
+  </details>
+</main>
+
+<script>
+(() => {
+  const ids = [["ASSET-002", "002", "Avenue canyon"], ["ASSET-004", "004", "Plaza siege"], ["ASSET-003", "003", "Stacked interchange"]];
+  const out = document.getElementById("out");
+  const KEY = "megapolis-marks";
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
+  const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+  const state = load();
+  function render() {
+    const lines = ids.map(([id, n, name]) => {
+      const m = state[n] || {};
+      if (!m.mark && !m.note && !m.pick) return null;
+      return `${id} ${name}: ${m.mark || "no mark"}${m.pick ? ", draft " + m.pick : ""}${m.note ? " - " + m.note : ""}`;
+    }).filter(Boolean);
+    out.textContent = lines.length ? lines.join("\n") : "No marks yet.";
+  }
+  for (const [, n] of ids) {
+    const m = state[n] || (state[n] = {});
+    if (m.mark) { const r = document.getElementById(`m-${n}-${m.mark}`); if (r) r.checked = true; }
+    const pick = document.getElementById(`p-${n}`), note = document.getElementById(`n-${n}`);
+    if (m.pick) pick.value = m.pick; if (m.note) note.value = m.note;
+    document.querySelectorAll(`input[name="m-${n}"]`).forEach(r => r.addEventListener("change", () => { m.mark = r.value; save(state); render(); }));
+    pick.addEventListener("change", () => { m.pick = pick.value; save(state); render(); });
+    note.addEventListener("input", () => { m.note = note.value.trim(); save(state); render(); });
+  }
+  document.getElementById("copy").addEventListener("click", () => {
+    const btn = document.getElementById("copy");
+    navigator.clipboard.writeText(out.textContent).then(() => { btn.textContent = "Copied"; setTimeout(() => btn.textContent = "Copy marks", 1500); })
+      .catch(() => { const r = document.createRange(); r.selectNodeContents(out); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = "Selected: copy it"; });
+  });
+  render();
+})();
+</script>

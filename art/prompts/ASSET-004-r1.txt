@@ -1,0 +1,19 @@
+Concept art, wide cinematic landscape composition, high aerial three-quarter view. A vast sunken concrete stormwater basin about 400 metres across in the heart of a dystopian megapolis at night in the rain, like a giant open amphitheatre: stepped concrete terraces each about 10 metres high descend into a wide flat floor with shallow flood water and scattered rubble; enormous spillway pipe mouths about 20 metres wide open in the basin walls. The basin is ringed by towering tenement arcologies and towers with thousands of small lit windows, hand-painted pink and cyan graffiti on the rim walls, and sodium orange searchlight cones sweeping down from government towers. On the basin floor a large battle: six hand-built crew mechs about 10 metres tall spread out, rounded salmon-peach torsos with pale sage green plates, asymmetric bolt-on parts, a single glowing cyan lens each, pink graffiti tags, each with one big weapon (minigun, pile-bunker arm, rifle), facing a huge four-legged government command walker about twice their height, hard-angled, symmetric, white and gunmetal with blue, with three small sniper platforms on its back and many small orange eye lamps. Swarms of small round hazard-striped bomb drones scurry across the wet floor, and a ring of identical government walkers with orange eyes advances down the terraces. Scale cues: trucks and 6 metre street lamps on the rim road, 2 metre doors in the terrace walls; the mechs are small in the huge bowl but big against the trucks. Reflections in the flood water, rain, tracer fire, sparks, low bloom. Fine voxel art: everything built from small cubes with per-voxel colour noise, chipped light edges, grime darkening near the ground. No text, no signage letters, no logos.
+
+
+Style: - Fine voxels with per-voxel colour noise, light chips on exposed edges, grime darkening upward from the street to about 9 m. Wet glossy streets, ambient occlusion, low bloom. Light does the storytelling: sodium orange for the government, neutral fill on the crew so their colours stay true. Hand-painted pink and cyan crew tags on walls and armour. References: `art/voxel-boards/b-grime-micro.png` (the pick), Tim-o canon in `art/characters/tim-o/canon/` (mech design language).
+Palette:
+| Role | Colour | Hex (*working* except pink) |
+| --- | --- | --- |
+| Brand pink, crew tags, the 0 in kr0 / Metr0niks | pink | `#ff4f9a` |
+| Crew hacker light, Netsight, crew rim | cyan | `#38e1ff` |
+| Crew mech body (Tim-o family) | salmon / peach | `#e8a07e` |
+| Crew mech accents | sage / pale green | `#a9c7a0` |
+| Government lamps, warnings | sodium orange | `#ff9a2e` |
+| Government armour | clinical white and blue (lore), gunmetal on the boards | `#e6ebf0`, `#2f5d8a`, `#3b4048` |
+| Night, shadow | ink blue-black | `#0e1118` |
+| Wet street highlight | cold grey | `#8a94a3` |
+
+Rules: pink and cyan belong to the crew; orange belongs to the government. Open: the lore entry `faction.government` says clinical white, blue and sodium orange, while the voxel boards used gunmetal and orange; kr0 to pick. Never put government orange on a crew mech (the boards drifted Tim-o toward orange: watch for it).
+Never: Real brands, logos or cities. Government orange on crew. Gore. Drafts on a `reference.html`.
+No text, letters or logos anywhere in the image.

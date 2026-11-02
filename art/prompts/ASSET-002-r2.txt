@@ -1,0 +1,18 @@
+Concept art, wide cinematic landscape composition. A vast ceremonial government boulevard in a dystopian megapolis at night in the rain, about 150 metres wide, running straight to a distant vanishing point. Both sides are walled by enormous symmetric ministry towers, 200 to 400 metres tall, clinical white and steel blue panels, endless rows of small lit windows, rows of sodium orange street lamps marching into the distance. A broad median with empty stone plinths and a broken tram line. In the foreground, seen from a high three-quarter angle behind them, four hand-built crew mechs about 10 metres tall advance up the boulevard: rounded salmon-peach torsos with pale sage green armour plates, asymmetric bolt-on parts, visible repairs, a single glowing cyan lens each, hand-painted pink graffiti tags on their shoulders, each carrying one big readable weapon (minigun, pile-bunker arm, long rifle). Far ahead, a line of a dozen identical government walkers and hovering riot drones, hard-angled, symmetric, gunmetal and white with blue, many small orange eye lamps and hazard stripes, with one larger government mech in the centre. Big sparse cover: overturned tram cars, concrete barricade walls, plinths. Scale cues: parked cars, 6 metre street lamps and 2 metre doors at the tower bases; the mechs are tiny against the towers and huge against the cars. Wet glossy asphalt reflecting the lamps, rain streaks, distant tracer fire. Fine voxel art: everything built from small cubes with per-voxel colour noise, chipped light edges, grime darkening near the ground. No text, no signage letters, no logos.
+
+Style: - Fine voxels with per-voxel colour noise, light chips on exposed edges, grime darkening upward from the street to about 9 m. Wet glossy streets, ambient occlusion, low bloom. Light does the storytelling: sodium orange for the government, neutral fill on the crew so their colours stay true. Hand-painted pink and cyan crew tags on walls and armour. References: `art/voxel-boards/b-grime-micro.png` (the pick), Tim-o canon in `art/characters/tim-o/canon/` (mech design language).
+Palette:
+| Role | Colour | Hex (*working* except pink) |
+| --- | --- | --- |
+| Brand pink, crew tags, the 0 in kr0 / Metr0niks | pink | `#ff4f9a` |
+| Crew hacker light, Netsight, crew rim | cyan | `#38e1ff` |
+| Crew mech body (Tim-o family) | salmon / peach | `#e8a07e` |
+| Crew mech accents | sage / pale green | `#a9c7a0` |
+| Government lamps, warnings | sodium orange | `#ff9a2e` |
+| Government armour | clinical white and blue (lore), gunmetal on the boards | `#e6ebf0`, `#2f5d8a`, `#3b4048` |
+| Night, shadow | ink blue-black | `#0e1118` |
+| Wet street highlight | cold grey | `#8a94a3` |
+
+Rules: pink and cyan belong to the crew; orange belongs to the government. Open: the lore entry `faction.government` says clinical white, blue and sodium orange, while the voxel boards used gunmetal and orange; kr0 to pick. Never put government orange on a crew mech (the boards drifted Tim-o toward orange: watch for it).
+Never: Real brands, logos or cities. Government orange on crew. Gore. Drafts on a `reference.html`.
+No text, letters or logos anywhere in the image.

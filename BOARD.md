@@ -179,6 +179,7 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 - Two-player net test (`research/2026-11-01-playtest-pipeline.md`): where should tester builds go? Suggested: an itch.io restricted page (Windows download plus WebGL in the browser). Also: keep using the existing **Kr0** cloud project for Relay, or make a Metr0niks one?
 - Move the build to Unity with client-hosted co-op over Relay? Proposed TDD-D22 to D24 in `decisions/2026-10-31-unity-multiplayer-prototype-plan.md`; M3 also needs the project linked to Unity Cloud.
 - Which cityscape concepts (A to E in `art/city-concepts/`) should become proposals? Suggested: A base, C for Glass Quarter, D for Terminus Yard.
+- Megapolis battlefields for Hardlight Raid (art, ASSET-002 to 004, 2026-11-02): three ink concepts for bigger battles at the 10 m mech, two drafts each: 1 avenue canyon, 2 plaza siege (boss walker, rooftop snipers, collapsing skybridge), 3 stacked interchange. Review and mark keep, fix or drop: https://claude.ai/artifact/Tq2wAWReQ1V4ac17y6g2Ro (repo copy `art/reviews/ASSET-002-004-ink.html`). A first run in Grime Micro is kept under each `_retired/grime-micro/`. Scenario, Gemini 3.1 Flash Image, 240 CU in all.
 
 ## Last 5 decisions
 

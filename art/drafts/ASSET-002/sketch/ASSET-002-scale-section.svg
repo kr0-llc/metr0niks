@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="system-ui, Segoe UI, sans-serif">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e1118"/><stop offset="1" stop-color="#1b2232"/></linearGradient>
+    <pattern id="winGov" patternUnits="userSpaceOnUse" width="5" height="3.5"><rect x="1" y="1" width="2.6" height="1.4" fill="#cfe3f5" opacity="0.55"/></pattern>
+    <pattern id="winTen" patternUnits="userSpaceOnUse" width="4" height="3"><rect x="1" y="0.9" width="1.8" height="1.3" fill="#f2c27a" opacity="0.6"/></pattern>
+    <radialGradient id="sodium"><stop offset="0" stop-color="#ff9a2e" stop-opacity="0.55"/><stop offset="1" stop-color="#ff9a2e" stop-opacity="0"/></radialGradient>
+    <symbol id="crew" viewBox="-6 -10 12 10">
+      <rect x="-2.5" y="-10" width="2" height="2" fill="#a9c7a0"/><rect x="0.5" y="-10" width="2" height="2" fill="#a9c7a0"/>
+      <rect x="-3" y="-4" width="2" height="4" fill="#a9c7a0"/><rect x="1" y="-4" width="2" height="4" fill="#a9c7a0"/>
+      <ellipse cx="0" cy="-6" rx="3.6" ry="2.8" fill="#e8a07e"/>
+      <rect x="-3.4" y="-5.2" width="6.8" height="0.7" fill="#a9c7a0"/>
+      <rect x="3.4" y="-8" width="2.4" height="4.5" rx="0.6" fill="#e8a07e"/><polygon points="4.1,-3.5 5.1,-3.5 4.6,-1.6" fill="#8a94a3"/>
+      <rect x="-5.8" y="-7.5" width="2.2" height="4" fill="#6b7380"/>
+      <rect x="-2.6" y="-6.7" width="1.4" height="0.9" fill="#ff4f9a"/>
+      <circle cx="1.2" cy="-6.8" r="0.75" fill="#38e1ff"/>
+    </symbol>
+    <symbol id="gov" viewBox="-5 -9 10 9">
+      <rect x="-3.6" y="-4.2" width="1.2" height="4.2" fill="#3b4048"/><rect x="2.4" y="-4.2" width="1.2" height="4.2" fill="#3b4048"/>
+      <polygon points="-4,-4 4,-4 4.6,-7.4 3,-9 -3,-9 -4.6,-7.4" fill="#3b4048"/>
+      <rect x="-3.5" y="-8.5" width="7" height="2" fill="#e6ebf0"/>
+      <rect x="-4" y="-4.9" width="8" height="0.6" fill="#ff9a2e"/>
+      <circle cx="-2" cy="-5.8" r="0.4" fill="#ff9a2e"/><circle cx="-0.7" cy="-5.8" r="0.4" fill="#ff9a2e"/><circle cx="0.7" cy="-5.8" r="0.4" fill="#ff9a2e"/><circle cx="2" cy="-5.8" r="0.4" fill="#ff9a2e"/>
+    </symbol>
+    <symbol id="drone" viewBox="-3.5 -2 7 2">
+      <rect x="-3.5" y="-2" width="2" height="0.4" fill="#8a94a3"/><rect x="1.5" y="-2" width="2" height="0.4" fill="#8a94a3"/>
+      <rect x="-1.8" y="-1.6" width="3.6" height="1.3" fill="#e6ebf0"/><circle cx="0" cy="-0.4" r="0.45" fill="#ff9a2e"/>
+    </symbol>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+
+  <text x="40" y="52" font-size="34" font-weight="700" fill="#f1f3f6">Metr<tspan fill="#ff4f9a">0</tspan>niks</text>
+  <text x="215" y="52" font-size="28" fill="#f1f3f6">A. The parade axis</text>
+  <text x="40" y="84" font-size="18" fill="#a9b3c1">One long open boulevard to the horizon. Section across it (left) and plan (right), true metres.</text>
+
+  <!-- Section: 2.2 px per metre, ground at y=780 -->
+  <g transform="translate(60,780) scale(2.2)">
+    <rect x="0" y="-300" width="110" height="300" fill="#1c2230"/>
+    <rect x="0" y="-300" width="110" height="300" fill="url(#winGov)"/>
+    <rect x="0" y="-240" width="110" height="1.6" fill="#2f5d8a"/><rect x="0" y="-180" width="110" height="1.6" fill="#2f5d8a"/><rect x="0" y="-120" width="110" height="1.6" fill="#2f5d8a"/><rect x="0" y="-60" width="110" height="1.6" fill="#2f5d8a"/>
+    <rect x="260" y="-300" width="110" height="300" fill="#1c2230"/>
+    <rect x="260" y="-300" width="110" height="300" fill="url(#winGov)"/>
+    <rect x="260" y="-240" width="110" height="1.6" fill="#2f5d8a"/><rect x="260" y="-180" width="110" height="1.6" fill="#2f5d8a"/><rect x="260" y="-120" width="110" height="1.6" fill="#2f5d8a"/><rect x="260" y="-60" width="110" height="1.6" fill="#2f5d8a"/>
+    <rect x="102" y="-4" width="8" height="4" fill="#0e1118"/><rect x="260" y="-4" width="8" height="4" fill="#0e1118"/>
+    <rect x="-20" y="0" width="420" height="30" fill="#151a23"/>
+    <rect x="110" y="0" width="150" height="0.6" fill="#8a94a3" opacity="0.7"/>
+    <!-- median, plinth, lamps -->
+    <rect x="175" y="-1" width="20" height="1" fill="#3b4048"/>
+    <rect x="180" y="-10" width="10" height="9" fill="#2a2f38"/>
+    <g fill="#5a6270">
+      <rect x="111.5" y="-6" width="0.5" height="6"/><rect x="172" y="-6" width="0.5" height="6"/><rect x="197.5" y="-6" width="0.5" height="6"/><rect x="258" y="-6" width="0.5" height="6"/>
+    </g>
+    <g fill="url(#sodium)"><circle cx="112" cy="-6" r="7"/><circle cx="172" cy="-6" r="7"/><circle cx="198" cy="-6" r="7"/><circle cx="258" cy="-6" r="7"/></g>
+    <!-- cars, tram, barricade -->
+    <rect x="118" y="-1.5" width="1.8" height="1.5" fill="#6b7380"/><rect x="244" y="-1.5" width="1.8" height="1.5" fill="#6b7380"/>
+    <rect x="148" y="-3.2" width="4.5" height="3.2" fill="#56606e" transform="rotate(-12 150 -1.6)"/>
+    <rect x="205" y="-4" width="2" height="4" fill="#4a505a"/><rect x="226" y="-4" width="2" height="4" fill="#4a505a"/>
+    <!-- crew -->
+    <use href="#crew" x="119" y="-10" width="12" height="10"/>
+    <use href="#crew" x="134" y="-10" width="12" height="10"/>
+    <use href="#crew" x="155" y="-10" width="12" height="10"/>
+    <use href="#crew" x="162" y="-10" width="12" height="10"/>
+    <!-- government line and the Enforcer -->
+    <use href="#gov" x="209" y="-9" width="10" height="9"/>
+    <use href="#gov" x="216" y="-9" width="10" height="9"/>
+    <use href="#gov" x="230" y="-15.3" width="17" height="15.3"/>
+    <use href="#gov" x="246" y="-9" width="10" height="9"/>
+    <use href="#drone" x="214" y="-26" width="7" height="2"/><use href="#drone" x="236" y="-32" width="7" height="2"/>
+    <!-- fire -->
+    <line x1="168" y1="-6" x2="210" y2="-6" stroke="#38e1ff" stroke-width="0.3" opacity="0.8"/>
+    <line x1="230" y1="-12" x2="150" y2="-6" stroke="#ff9a2e" stroke-width="0.3" opacity="0.7"/>
+  </g>
+  <!-- section labels -->
+  <line x1="302" y1="805" x2="632" y2="805" stroke="#38e1ff" stroke-width="2"/>
+  <line x1="302" y1="798" x2="302" y2="812" stroke="#38e1ff" stroke-width="2"/><line x1="632" y1="798" x2="632" y2="812" stroke="#38e1ff" stroke-width="2"/>
+  <text x="467" y="836" font-size="20" fill="#38e1ff" text-anchor="middle">150 m boulevard, open sky</text>
+  <text x="181" y="140" font-size="18" fill="#cfd6e0" text-anchor="middle">ministry tower</text>
+  <text x="181" y="162" font-size="18" fill="#cfd6e0" text-anchor="middle">300 m</text>
+  <text x="753" y="140" font-size="18" fill="#cfd6e0" text-anchor="middle">ministry tower</text>
+  <text x="753" y="162" font-size="18" fill="#cfd6e0" text-anchor="middle">300 m</text>
+  <text x="380" y="740" font-size="16" fill="#e8a07e" text-anchor="middle">crew x4</text>
+  <text x="560" y="730" font-size="16" fill="#ffb867" text-anchor="middle">security line + Enforcer</text>
+
+  <!-- Today's street at the same scale -->
+  <g transform="translate(920,780) scale(2.2)">
+    <rect x="0" y="-32" width="20" height="32" fill="#2a2320"/><rect x="0" y="-32" width="20" height="32" fill="url(#winTen)"/>
+    <rect x="32" y="-32" width="20" height="32" fill="#2a2320"/><rect x="32" y="-32" width="20" height="32" fill="url(#winTen)"/>
+    <rect x="-5" y="0" width="62" height="30" fill="#151a23"/>
+    <use href="#crew" x="20" y="-10" width="12" height="10"/>
+  </g>
+  <text x="977" y="836" font-size="16" fill="#ff4f9a" text-anchor="middle">today: Raid Lab 12 m street</text>
+  <text x="977" y="856" font-size="16" fill="#a9b3c1" text-anchor="middle">same scale</text>
+
+  <!-- Plan: 0.33 px per metre -->
+  <g transform="translate(1110,130) scale(0.33)">
+    <rect x="0" y="0" width="700" height="2000" fill="#151a23"/>
+    <g fill="#1f2636" stroke="#2f5d8a" stroke-width="3">
+      <rect x="250" y="0" width="150" height="220"/><rect x="550" y="0" width="150" height="220"/>
+      <rect x="250" y="260" width="150" height="220"/><rect x="550" y="260" width="150" height="220"/>
+      <rect x="250" y="520" width="150" height="220"/><rect x="550" y="520" width="150" height="220"/>
+      <rect x="250" y="780" width="150" height="220"/><rect x="550" y="780" width="150" height="220"/>
+      <rect x="250" y="1040" width="150" height="220"/><rect x="550" y="1040" width="150" height="220"/>
+      <rect x="250" y="1300" width="150" height="220"/><rect x="550" y="1300" width="150" height="220"/>
+    </g>
+    <g fill="#2a2320"><rect x="20" y="0" width="200" height="1560"/><rect x="730" y="0" width="0" height="0"/></g>
+    <rect x="465" y="0" width="20" height="1560" fill="#3b4048"/>
+    <circle cx="475" cy="1790" r="200" fill="#1a2030" stroke="#ff9a2e" stroke-width="4"/>
+    <rect x="410" y="1560" width="130" height="60" fill="#151a23"/>
+    <g fill="none" stroke="#38e1ff" stroke-width="6" stroke-dasharray="24 14">
+      <rect x="400" y="1100" width="150" height="420"/>
+      <circle cx="475" cy="1790" r="170"/>
+    </g>
+    <rect x="30" y="1640" width="192" height="192" fill="none" stroke="#ff4f9a" stroke-width="6"/>
+    <g fill="#ff9a2e"><circle cx="475" cy="700" r="9"/><circle cx="455" cy="720" r="9"/><circle cx="495" cy="720" r="9"/><circle cx="475" cy="1720" r="14"/></g>
+    <g fill="#e8a07e"><circle cx="455" cy="1380" r="9"/><circle cx="495" cy="1390" r="9"/><circle cx="470" cy="1430" r="9"/><circle cx="490" cy="1440" r="9"/></g>
+  </g>
+  <text x="1266" y="118" font-size="16" fill="#cfd6e0" text-anchor="middle">plan, 2 km</text>
+  <g font-size="16" fill="#cfd6e0">
+    <text x="1370" y="260">Axis: 150 m wide,</text>
+    <text x="1370" y="282">1.5 km long, cross</text>
+    <text x="1370" y="304">streets every 260 m</text>
+    <text x="1370" y="350" fill="#38e1ff">Fight spaces (dashed):</text>
+    <text x="1370" y="372" fill="#38e1ff">150 x 420 m blocks of</text>
+    <text x="1370" y="394" fill="#38e1ff">axis, then a 340 m</text>
+    <text x="1370" y="416" fill="#38e1ff">plaza at the end</text>
+    <text x="1370" y="462" fill="#ff4f9a">Pink square: today's</text>
+    <text x="1370" y="484" fill="#ff4f9a">192 m Raid Lab district</text>
+    <text x="1370" y="530">Left: tenement side</text>
+    <text x="1370" y="552">blocks (crew ground)</text>
+    <text x="1370" y="598">Push up the axis toward</text>
+    <text x="1370" y="620">the plaza; long sightlines,</text>
+    <text x="1370" y="642">sparse big cover</text>
+  </g>
+  <text x="40" y="884" font-size="15" fill="#7d8796">Hand scale sketch (art director), not generated art. Section 2.2 px/m, mech 10 m. Draft, not canon.</text>
+</svg>

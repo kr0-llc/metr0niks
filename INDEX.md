@@ -25,6 +25,11 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/README.md](art/README.md) | Metr0niks art workflow: spec, generate, review, canon |
 | [art/bible.md](art/bible.md) | Metr0niks art bible: Grime Micro style, palette, shapes, scale |
 | [art/specs/_template.md](art/specs/_template.md) | Art spec template; specs are `art/specs/ASSET-NNN-*.md` |
+| [art/specs/ASSET-002-megapolis-parade-axis.md](art/specs/ASSET-002-megapolis-parade-axis.md) | Art spec: megapolis battlefield, the avenue canyon (Hardlight Raid, ink) |
+| [art/specs/ASSET-003-megapolis-deck-canyon.md](art/specs/ASSET-003-megapolis-deck-canyon.md) | Art spec: megapolis battlefield, the stacked interchange (Hardlight Raid, ink) |
+| [art/specs/ASSET-004-megapolis-basin.md](art/specs/ASSET-004-megapolis-basin.md) | Art spec: megapolis battlefield, the plaza siege (Hardlight Raid, ink) |
+| [art/reviews/ASSET-002-004-ink.html](art/reviews/ASSET-002-004-ink.html) | Review page: three ink megapolis battle concepts, keep/fix/drop (published https://claude.ai/artifact/Tq2wAWReQ1V4ac17y6g2Ro) |
+| [art/reviews/ASSET-002-004-sketch.html](art/reviews/ASSET-002-004-sketch.html) | Review page: scale sketches in metres for the first megapolis directions |
 | [decisions/lore-decisions.md](decisions/lore-decisions.md) | Metr0niks lore decision history |
 | [.claude/agents/implementer.md](.claude/agents/implementer.md) | Core: implementer (builds with tests) |
 | [.claude/agents/reviewer.md](.claude/agents/reviewer.md) | Core: reviewer (reads the change cold) |
