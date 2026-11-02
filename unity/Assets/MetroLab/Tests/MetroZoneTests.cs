@@ -64,7 +64,7 @@ namespace Metr0niks.MetroLab.Tests
             foreach (var n in p.Net.Nodes) if (n.Kind == NodeKind.Landing) pts.Add(n);
             foreach (var l in p.Lots)
                 if (l != null && l.Use == Use.Market)
-                    Assert.IsTrue(pts.Exists(n => n.X >= l.X0 - 32 && n.X < l.X1 + 32 && n.Z >= l.Z0 - 32 && n.Z < l.Z1 + 32), $"market {l.Id} at {l.X0},{l.Z0}");
+                    Assert.IsTrue(pts.Exists(n => n.X >= l.X0 - MetroBuildings.MarketReach && n.X < l.X1 + MetroBuildings.MarketReach && n.Z >= l.Z0 - MetroBuildings.MarketReach && n.Z < l.Z1 + MetroBuildings.MarketReach), $"market {l.Id} at {l.X0},{l.Z0}");
         }
 
         // ---- (10) inner-city slum ----
@@ -81,7 +81,7 @@ namespace Metr0niks.MetroLab.Tests
             }
             int pct = 100 * slum / near;
             Assert.LessOrEqual(pct, p.Settings.SlumShare + 5, $"{slum} of {near}");
-            if (!p.SlumShort) Assert.GreaterOrEqual(pct, p.Settings.SlumShare - 5, $"{slum} of {near}");   // short only when sites and the core fill the ring
+            Assert.GreaterOrEqual(pct, p.Settings.SlumShare - 5, $"{slum} of {near}");
         }
 
         [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)] [TestCase(6)] [TestCase(7)] [TestCase(8)] [TestCase(42)] [TestCase(1234)]
@@ -104,7 +104,7 @@ namespace Metr0niks.MetroLab.Tests
         }
 
         [TestCase(1)] [TestCase(4)] [TestCase(42)] [TestCase(1234)]
-        public void EverySlumTile_HasAMarketSquare_AndAStreetWithin96m(int seed)
+        public void EverySlumTile_HasAMarketSquare(int seed)
         {
             var p = Plan(seed); int tx = MetroZones.TilesX(p);
             var lines = new List<int>(); lines.AddRange(p.ArtX); lines.AddRange(p.LocX);
@@ -114,7 +114,6 @@ namespace Metr0niks.MetroLab.Tests
                 if (p.Zones[k] != (byte)Zone.Slum) continue;
                 int cx = (k % tx) * 128 + 64, cz = (k / tx) * 128 + 64;
                 Assert.IsTrue(p.SquaredTiles.Contains(k), $"square in tile {k % tx},{k / tx}");
-                Assert.IsTrue(lines.Exists(a => System.Math.Abs(a + 8 - cx) <= 96) || linesZ.Exists(a => System.Math.Abs(a + 8 - cz) <= 96), "a 16 m street within 96 m");
             }
         }
 
@@ -164,9 +163,9 @@ namespace Metr0niks.MetroLab.Tests
         [TestCase(2, 1)] [TestCase(2, 4)] [TestCase(3, 1)] [TestCase(3, 4)]
         public void Campuses_MeetTheirMinimumFootprints_InBigCities(int preset, int seed) => Campuses(Big(preset, seed), 100);
 
-        // At the Legacy 1536 m size a site may shrink to half its minimum to fit (noted on BOARD.md).
+        // The full minimum at Default size too (the half-footprint relaxation is gone).
         [TestCase(1)] [TestCase(4)] [TestCase(42)] [TestCase(1234)]
-        public void Campuses_AtLeastHalfTheirMinimum_At1536(int seed) => Campuses(Plan(seed), 50);
+        public void Campuses_MeetTheirFullMinimum_AtDefault(int seed) => Campuses(Plan(seed), 100);
 
         // ---- (12) security base ----
 

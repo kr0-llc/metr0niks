@@ -97,7 +97,7 @@ namespace Metr0niks.MetroLab
 
     public static class MetroNetworks
     {
-        public const int HighwayId = 910001, RailId = 910002, MetroId = 910003, TramId = 910004;
+        public const int HighwayId = 910001, RailId = 910002, MetroId = 910003, TramId = 910004, CanyonId = 910005;
         public const int LegW = 32, RampW = 16, Cruise = 24;
 
         // ---- step 3: highway legs (before the districts; reserves the corridors and forces the frontage arterials) ----
@@ -255,7 +255,7 @@ namespace Metr0niks.MetroLab
                 var cross = leg.AlongX ? p.ArtX : p.ArtZ;   // perpendicular lines: x-lines cross an E-W leg
                 var wide = leg.AlongX ? p.WideX : p.WideZ;
                 var order = new List<int>(cross);
-                order.Sort((a, b) => System.Math.Abs(a + 12 - leg.OriginA).CompareTo(System.Math.Abs(b + 12 - leg.OriginA)));
+                order.Sort((a, b) => System.Math.Abs(a + 12 - leg.OriginA) != System.Math.Abs(b + 12 - leg.OriginA) ? System.Math.Abs(a + 12 - leg.OriginA).CompareTo(System.Math.Abs(b + 12 - leg.OriginA)) : a.CompareTo(b));
                 int last = int.MinValue, need = 0;
                 foreach (int a in order)
                 {

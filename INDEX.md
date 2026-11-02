@@ -51,6 +51,13 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-023-power-data.md](art/specs/ASSET-023-power-data.md) | Art spec: Power plant and data centre (megacity concept) |
 | [art/specs/ASSET-024-precinct-spire.md](art/specs/ASSET-024-precinct-spire.md) | Art spec: Police precinct and surveillance spire (megacity concept) |
 | [art/specs/ASSET-025-junction-station.md](art/specs/ASSET-025-junction-station.md) | Art spec: Junction station over the avenue (megacity concept) |
+| [art/specs/ASSET-026-renegade-garage.md](art/specs/ASSET-026-renegade-garage.md) | Art spec: Renegade crew garage (point of interest) |
+| [art/specs/ASSET-027-uplink-towers.md](art/specs/ASSET-027-uplink-towers.md) | Art spec: Cloud uplink towers (point of interest) |
+| [art/specs/ASSET-028-black-market.md](art/specs/ASSET-028-black-market.md) | Art spec: Black market under the El (point of interest) |
+| [art/specs/ASSET-029-shop-signs.md](art/specs/ASSET-029-shop-signs.md) | Art spec: Shop signs and awnings (trim sheet) |
+| [art/specs/ASSET-030-billboards.md](art/specs/ASSET-030-billboards.md) | Art spec: Billboards and propaganda (trim sheet) |
+| [art/specs/ASSET-031-trim-kit.md](art/specs/ASSET-031-trim-kit.md) | Art spec: Building trim kit (prop sheet) |
+| [art/specs/ASSET-032-street-dressing.md](art/specs/ASSET-032-street-dressing.md) | Art spec: Street dressing and crew tags (prop sheet) |
 | [art/characters/runner/reference.html](art/characters/runner/reference.html) | Runner (standing, transforming, sprint): canon reference page |
 | [art/characters/warden/reference.html](art/characters/warden/reference.html) | Warden: canon reference page |
 | [art/reviews/hardlight-reference-r3.html](art/reviews/hardlight-reference-r3.html) | Tabbed artboard, round 3 (published https://claude.ai/artifact/F8uDKj1rCLpBJydcgUmspU) |
@@ -70,6 +77,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-014-runner.md](art/specs/ASSET-014-runner.md) | Art spec: Runner 360 reference sheet |
 | [art/specs/ASSET-015-support-frame.md](art/specs/ASSET-015-support-frame.md) | Art spec: Crew support frame 360 reference sheet |
 | [art/specs/ASSET-016-longshot.md](art/specs/ASSET-016-longshot.md) | Art spec: Longshot 360 reference sheet |
+| [feedback/human/lab/](feedback/human/lab/) | Hardlight lab: kr0's dated notes, presets (JSON) and screenshots, written by the lab panel |
 | [feedback/human/2026-11-02-megapolis-battlefields.md](feedback/human/2026-11-02-megapolis-battlefields.md) | kr0's marks on the megapolis battlefields, round 1 |
 | [decisions/lore-decisions.md](decisions/lore-decisions.md) | Metr0niks lore decision history |
 | [.claude/agents/implementer.md](.claude/agents/implementer.md) | Core: implementer (builds with tests) |

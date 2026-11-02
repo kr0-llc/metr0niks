@@ -5,6 +5,8 @@
         "Metr0niks.CityLab.Gen",
         "Metr0niks.RaidLab.Gen",
         "Metr0niks.MetroLab.Gen",
+        "Metr0niks.MetroLab.Runtime",
+        "Metr0niks.MetroLab.Rendering",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

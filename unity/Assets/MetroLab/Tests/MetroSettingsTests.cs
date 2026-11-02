@@ -111,11 +111,11 @@ namespace Metr0niks.MetroLab.Tests
             }
         }
 
-        // ---- Default goldens, recorded on the first green run of step 4 (2026-11-02) ----
+        // ---- Default goldens, re-recorded 2026-11-02 after reviewer round 1 (own canyon stream, bigger Default, density rules) ----
 
-        [TestCase(1, 0xdf6c1980095cf755UL)]
-        [TestCase(4, 0xbae6b5ee499dc174UL)]
-        [TestCase(42, 0xe0fe347afd4f9768UL)]
+        [TestCase(1, 0x6504afcdc703c5d1UL)]
+        [TestCase(4, 0x706317eb42e83514UL)]
+        [TestCase(42, 0xc0e3e9e02c72a337UL)]
         public void Default_PlanHash_MatchesGolden(int seed, ulong golden)
         {
             ulong h = MetroPlan.Generate(MetroSettings.Default(seed)).PlanHash();
@@ -127,7 +127,7 @@ namespace Metr0niks.MetroLab.Tests
         {
             var p = MetroNetworkTests.Plan(4); var j = p.Net.Nodes[p.JunctionStation];
             ulong h = MetroChunks.Chunk(p, j.X / MetroPlan.ChunkM, j.Z / MetroPlan.ChunkM, 2).Hash();
-            Assert.AreEqual(0x17d4abfc6ef2bb17UL, h, $"got 0x{h:x16}UL");
+            Assert.AreEqual(0x7b1a9f3fe4e4604bUL, h, $"got 0x{h:x16}UL");
         }
 
         [Test]
@@ -135,7 +135,7 @@ namespace Metr0niks.MetroLab.Tests
         {
             var p = MetroNetworkTests.Plan(4); var r = p.Net.Lines.Find(l => l.Kind == NetKind.Ramp).Runs[0];
             ulong h = MetroChunks.Chunk(p, (r.X0 + r.X1) / 2 / MetroPlan.ChunkM, (r.Z0 + r.Z1) / 2 / MetroPlan.ChunkM, 2).Hash();
-            Assert.AreEqual(0x45ffef998b49733cUL, h, $"got 0x{h:x16}UL");
+            Assert.AreEqual(0x15dbe56e2d7677d8UL, h, $"got 0x{h:x16}UL");
         }
 
         // ---- budget (plan check 9) ----
@@ -149,14 +149,10 @@ namespace Metr0niks.MetroLab.Tests
         }
 
         [Test]
-        public void Plan_Default1536_Within200ms() => Assert.LessOrEqual(PlanMs(MetroSettings.Default(4)), 200);
+        public void Plan_Legacy1536_Within200ms() => Assert.LessOrEqual(PlanMs(MetroSettings.Legacy(4)), 200);
 
         [Test]
-        public void Plan_Default2560_Within600ms()
-        {
-            var s = MetroSettings.Default(4); s.Length = 2560; s.Width = 2560;
-            Assert.LessOrEqual(PlanMs(s), 600);
-        }
+        public void Plan_Default2560_Within600ms() => Assert.LessOrEqual(PlanMs(MetroSettings.Default(4)), 600);
 
         [Test]
         public void Plan_Manhattan_Within1000ms() => Assert.LessOrEqual(PlanMs(MetroSettings.Manhattan(4)), 1000);
