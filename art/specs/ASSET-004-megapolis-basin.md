@@ -42,6 +42,10 @@ References sent with the prompt: `art/boards-hardlight/ink-level.jpg`, `art/boar
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (Scenario, 2K, 16:9) | asset_qMmmSZG4K8xtBYqiZXDRu8a1, asset_sKzK1231pFhenBjqgt221Sfx | 40 | Retired: generated in Grime Micro before kr0 said Hardlight Raid uses the ink look. Kept in art/drafts/ASSET-004/_retired/grime-micro/ |
 | ink-r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (Scenario, 2K, 16:9) | asset_AHxh1GdTJqwkKY57q4LhrQQm, asset_avTSRqgNmo6niNhfP6T5uNLS | 40 | 2 drafts in art/drafts/ASSET-004/ink-r1/. Review: art/reviews/ASSET-002-004-ink.html |
 
+Scale note: kr0 floated making the mech smaller as the alternative to a larger city. That is kr0's call; the next run keeps the 10 m mech as the scale unit and makes the space bigger.
+
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-02 | ink-r1 | none | we want even larger scale. or we'll just have to make the mech smaller. |

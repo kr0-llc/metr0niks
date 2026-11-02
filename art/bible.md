@@ -1,6 +1,6 @@
 # Metr0niks art bible
 
-The one page every art prompt, spec and review checks against. Working version, 2026-11-02. kr0 picked **Grime Micro** as the style (2026-11-02, from `art/voxel-boards/`); anything below that kr0 has not said is marked *working* and can change on kr0's word.
+The one page every art prompt, spec and review checks against. Working version, 2026-11-02. kr0 picked **Grime Micro** as the voxel prototype's style (2026-11-02, from `art/voxel-boards/`); Hardlight Raid uses the ink look (`art/boards-hardlight/ink-*.jpg`, `prompts.json` looks.ink). The palette, shape language, scale and red-government rule apply to both; anything below that kr0 has not said is marked *working* and can change on kr0's word.
 
 ## Identity
 
@@ -21,17 +21,18 @@ Renegade crews build ~10 m mechs out of scrap to fight a dystopian city governme
 | Crew hacker light, Netsight, crew rim | cyan | `#38e1ff` |
 | Crew mech body (Tim-o family) | salmon / peach | `#e8a07e` |
 | Crew mech accents | sage / pale green | `#a9c7a0` |
-| Government lamps, warnings | sodium orange | `#ff9a2e` |
-| Government armour | clinical white and blue (lore), gunmetal on the boards | `#e6ebf0`, `#2f5d8a`, `#3b4048` |
+| Government units and their lasers (**canon**, kr0 2026-11-02) | red | `#e0283c` *working hex* |
+| Street lamps (light only, not a unit colour) | sodium orange | `#ff9a2e` |
+| Government armour frames | dark gunmetal | `#3b4048` |
 | Night, shadow | ink blue-black | `#0e1118` |
 | Wet street highlight | cold grey | `#8a94a3` |
 
-Rules: pink and cyan belong to the crew; orange belongs to the government. Open: the lore entry `faction.government` says clinical white, blue and sodium orange, while the voxel boards used gunmetal and orange; kr0 to pick. Never put government orange on a crew mech (the boards drifted Tim-o toward orange: watch for it).
+Rules: pink and cyan belong to the crew. **Government units and their lasers are red** (kr0, 2026-11-02, canon; `feedback/human/2026-11-02-megapolis-battlefields.md`): red armour, red lamp eyes, red laser beams, on dark gunmetal frames. Sodium orange stays as street-lamp light, never a unit colour. Never put government red on a crew mech, and never give the government pink or cyan. Open: the lore entry `faction.government` still says clinical white, blue and sodium orange; proposed LORE-D1 waits for kr0.
 
 ## Shape language
 
 - **Crew:** rounded torsos, asymmetric bolt-on parts, visible repairs, one big readable tool per frame, a single lens or eye.
-- **Government:** hard angles, symmetric, matching panels, many small red or orange eyes, hazard bands.
+- **Government:** hard angles, symmetric, matching panels, many small red eyes, hazard bands.
 - **Readability at game zoom:** a mech reads by silhouette and one colour block at 3 to 4 px per metre. Small detail is noise; give enemies lamps so they read in the dark.
 
 ## Scale
@@ -44,4 +45,4 @@ Image models ignore "no text". Generate without words, then add any signage in-e
 
 ## Never
 
-Real brands, logos or cities. Government orange on crew. Gore. Drafts on a `reference.html`.
+Real brands, logos or cities. Government red on crew; pink or cyan on the government. Gore. Drafts on a `reference.html`.
