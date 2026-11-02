@@ -37,6 +37,7 @@ namespace Hardlight.Netplay
             utp = go.AddComponent<UnityTransport>();
             nm = go.AddComponent<NetworkManager>();
             nm.NetworkConfig = new NetworkConfig { NetworkTransport = utp, ConnectionApproval = true, TickRate = 30, EnableSceneManagement = false };
+            utp.DisconnectTimeoutMS = 4000;      // a pilot whose process died is noticed in 4 s, not 30, so the seat is free for a rejoin
             nm.ConnectionApprovalCallback = Approve;
             return nm;
         }
