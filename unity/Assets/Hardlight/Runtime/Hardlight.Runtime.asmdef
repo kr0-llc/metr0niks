@@ -5,6 +5,7 @@
         "Hardlight.Sim",
         "Metr0niks.RaidLab.Gen",
         "Metr0niks.CityLab.Gen",
+        "Hardlight.Net",
         "InkPoc.Render",
         "InkPoc.Runtime",
         "Unity.InputSystem",

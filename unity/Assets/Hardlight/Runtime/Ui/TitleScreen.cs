@@ -8,7 +8,7 @@ namespace Hardlight.Runtime.Ui
     // why and offers a reset; it is never silently swapped.
     public sealed class TitleScreen : MonoBehaviour
     {
-        HlGame game; Button cont; Text bank, error, toast; Button reset; GameObject settingsPanel;
+        HlGame game; Button cont, coop; Text bank, error, toast; Button reset; GameObject settingsPanel;
         bool settings; Button newGame;
         public GameObject Default => cont != null && cont.gameObject.activeInHierarchy ? cont.gameObject : newGame.gameObject;
 
@@ -25,12 +25,13 @@ namespace Hardlight.Runtime.Ui
             var card = HlUi.Img(root, "Card", HlUi.Panel, HlUi.Paper, new Vector2(0, 30), new Vector2(900, 760), new Vector2(0.5f, 0.5f)).rectTransform;
             HlUi.Label(card, "Metr<color=#ff4f9a>0</color>niks", 120, HlUi.Ink0, new Vector2(0, 280), new Vector2(860, 150), TextAnchor.MiddleCenter, true);
             HlUi.Label(card, "HARDLIGHT RAID", 80, PInk.Pink, new Vector2(0, 180), new Vector2(860, 100), TextAnchor.MiddleCenter, true, 3f);
-            cont = HlUi.Button(card, "CONTINUE", new Vector2(0, 60), new Vector2(560, 96), PInk.Pink, () => game.ShowGarage());
-            newGame = HlUi.Button(card, "NEW CAMPAIGN", new Vector2(0, -50), new Vector2(560, 90), HlUi.Dark, () => { game.NewCampaign(); game.ShowGarage(); }, 40);
-            HlUi.Button(card, "SETTINGS", new Vector2(-145, -150), new Vector2(270, 80), HlUi.Dark, () => settings = !settings, 36);
-            HlUi.Button(card, "QUIT", new Vector2(145, -150), new Vector2(270, 80), HlUi.Dark, Quit, 36);
-            bank = HlUi.Label(card, "", 36, HlUi.Ink0, new Vector2(0, -240), new Vector2(860, 50));
-            error = HlUi.Label(card, "", 30, PInk.Pink, new Vector2(0, -300), new Vector2(860, 80));
+            cont = HlUi.Button(card, "CONTINUE", new Vector2(0, 80), new Vector2(560, 96), PInk.Pink, () => game.ShowGarage());
+            newGame = HlUi.Button(card, "NEW CAMPAIGN", new Vector2(0, -20), new Vector2(560, 90), HlUi.Dark, () => { game.NewCampaign(); game.ShowGarage(); }, 40);
+            coop = HlUi.Button(card, "CO-OP · HOST OR JOIN", new Vector2(0, -120), new Vector2(560, 90), HlUi.Dark, () => game.OpenLobby(), 36);
+            HlUi.Button(card, "SETTINGS", new Vector2(-145, -220), new Vector2(270, 80), HlUi.Dark, () => settings = !settings, 36);
+            HlUi.Button(card, "QUIT", new Vector2(145, -220), new Vector2(270, 80), HlUi.Dark, Quit, 36);
+            bank = HlUi.Label(card, "", 36, HlUi.Ink0, new Vector2(0, -290), new Vector2(860, 50));
+            error = HlUi.Label(card, "", 30, PInk.Pink, new Vector2(0, -335), new Vector2(860, 60));
             reset = HlUi.Button(root, "RESET THE SAVE", new Vector2(0, -420), new Vector2(460, 80), PInk.Pink, () => game.ResetBrokenSave(), 36);
             toast = HlUi.Label(root, "", 32, HlUi.Paper, new Vector2(0, 470), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);
         }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Hardlight.Netplay;
 using Hardlight.Sim;
 using InkPoc.Render;
 using UnityEngine;
@@ -26,6 +27,13 @@ namespace Hardlight.Runtime
         public bool LoopMode = true;               // M2: HlGame runs title, garage, raid, report; off = M1's title card and end panel
         public bool CameraFree;                    // the chase camera stands down (title and garage cameras)
         public HlGame Game { get; private set; }
+        // Net play (plan section 2): the runner steps only on frames from the feed; the solo path below is untouched.
+        public INetFeed Feed { get; private set; }         // set while a networked raid is live
+        public bool NetLive => Feed != null && netRaid;
+        public int LocalIdx { get; private set; }          // which mech this machine drives (0 solo and host)
+        public bool InputMuted;                            // pause menu open in net play: the sim cannot stop, the mech stands still
+        public float SyncProgress { get; private set; } = 1f;
+        bool netRaid, needsViewRebuild;
 
         public Raid Raid { get; private set; }
         public InputLog Log { get; private set; }
@@ -119,42 +127,44 @@ namespace Hardlight.Runtime
         // a heavier brush on the silhouettes. Look only; the sim never reads any of it.
         void InkGrade()
         {
-            // look 2 (kr0, 2026-11-02): the boards are a muted overcast day, not night neon. Grey-lavender and slate concrete,
-            // cream paper, flat cel shading, heavy black line, neon only as small pastel accents. Fog and sky are a soft haze.
-            RenderSettings.fogColor = new Color(0.74f, 0.75f, 0.82f);
-            RenderSettings.fogStartDistance = 55f; RenderSettings.fogEndDistance = 300f;
-            RenderSettings.ambientLight = new Color(0.66f, 0.67f, 0.74f);
-            Cam.backgroundColor = new Color(0.76f, 0.75f, 0.86f);
+            // look 3: pass 2 fixed the hue but washed out. The boards keep an overcast day, with real value structure: slate-blue
+            // and indigo walls and alleys, deep blue shadow, lavender haze only far away, heavy black ink, neon that pops.
+            RenderSettings.fogColor = new Color(0.46f, 0.47f, 0.68f);
+            RenderSettings.fogStartDistance = 120f; RenderSettings.fogEndDistance = 460f;
+            RenderSettings.ambientLight = new Color(0.36f, 0.38f, 0.56f);
+            Cam.backgroundColor = new Color(0.4f, 0.42f, 0.66f);
             foreach (var l in GetComponentsInChildren<Light>())
-                if (l.type == LightType.Directional) { l.color = new Color(1f, 0.95f, 0.86f); l.intensity = 1.2f; }
+                if (l.type == LightType.Directional) { l.color = new Color(1f, 0.93f, 0.84f); l.intensity = 1.2f; }
             var ink = FindAnyObjectByType<InkLook>();
             if (ink != null)
             {
-                ink.hatch = 0.4f; ink.hatchPerMetre = 2.8f; ink.hatchColor = new Color(0.34f, 0.33f, 0.46f);
-                ink.shadowTint = new Color(0.82f, 0.82f, 0.93f);          // the shadow band is a slightly cooler step of the same colour
-                ink.litThreshold = 0.46f; ink.midThreshold = 0.14f; ink.wash = 0.22f;
-                ink.paperGrain = 0.1f; ink.paperTint = 0.08f; ink.paperFibre = 0.06f;
-                ink.lineColor = new Color(0.05f, 0.04f, 0.09f); ink.lineBoil = 0.55f;
-                ink.skyTop = new Color(0.56f, 0.62f, 0.8f); ink.skyBottom = new Color(0.86f, 0.82f, 0.9f);
+                ink.hatch = 0.6f; ink.hatchPerMetre = 3f; ink.hatchColor = new Color(0.06f, 0.06f, 0.17f);
+                ink.shadowTint = new Color(0.4f, 0.43f, 0.7f);            // the shadow band is a deep blue step of the same colour
+                ink.litThreshold = 0.46f; ink.midThreshold = 0.16f; ink.wash = 0.2f;
+                ink.paperGrain = 0.08f; ink.paperTint = 0.05f; ink.paperFibre = 0.05f;
+                ink.lineColor = new Color(0.015f, 0.012f, 0.04f); ink.lineBoil = 0.5f; ink.lineDarkness = 1f;
+                ink.depthSensitivity = 8f; ink.depthThreshold = 0.14f; ink.normalSensitivity = 1.7f; ink.normalThreshold = 0.28f;
+                ink.skyTop = new Color(0.17f, 0.21f, 0.46f); ink.skyBottom = new Color(0.6f, 0.55f, 0.8f);
                 ink.Apply();
             }
             var look = FeelLayer != null ? FeelLayer.Look : null;
             if (look != null)
             {
-                look.Silhouette = 5.2f; look.Interior = 1.5f; look.InteriorDarkness = 0.92f; look.ThinFrom = 55f;
-                look.SkyHaze = new Color(1f, 0.74f, 0.86f, 0.12f);
+                look.Silhouette = 6.5f; look.Interior = 1.9f; look.InteriorDarkness = 1f; look.ThinFrom = 70f;
+                look.SkyHaze = new Color(1f, 0.45f, 0.75f, 0.2f);
             }
             var vol = FindAnyObjectByType<Volume>();
             if (vol != null && vol.sharedProfile != null)
             {
                 var p = vol.sharedProfile;
-                if (p.TryGet(out UnityEngine.Rendering.Universal.Bloom bloom)) { bloom.threshold.Override(1.5f); bloom.intensity.Override(0.7f); bloom.scatter.Override(0.45f); bloom.tint.Override(new Color(1f, 0.88f, 0.95f)); }
-                if (p.TryGet(out UnityEngine.Rendering.Universal.ColorAdjustments g)) { g.contrast.Override(8f); g.saturation.Override(-8f); g.colorFilter.Override(new Color(1f, 0.99f, 0.98f)); }
-                if (p.TryGet(out UnityEngine.Rendering.Universal.Vignette vg)) { vg.intensity.Override(0.2f); vg.color.Override(new Color(0.18f, 0.16f, 0.28f)); }
-                if (p.TryGet(out UnityEngine.Rendering.Universal.SplitToning sp)) { sp.shadows.Override(new Color(0.55f, 0.55f, 0.66f)); sp.highlights.Override(new Color(0.62f, 0.6f, 0.56f)); sp.balance.Override(0f); }
+                if (p.TryGet(out UnityEngine.Rendering.Universal.Bloom bloom)) { bloom.threshold.Override(1.0f); bloom.intensity.Override(1.1f); bloom.scatter.Override(0.55f); bloom.tint.Override(new Color(1f, 0.82f, 0.95f)); }
+                if (p.TryGet(out UnityEngine.Rendering.Universal.ColorAdjustments g)) { g.contrast.Override(26f); g.saturation.Override(10f); g.colorFilter.Override(new Color(0.95f, 0.96f, 1.04f)); }
+                if (p.TryGet(out UnityEngine.Rendering.Universal.Vignette vg)) { vg.intensity.Override(0.34f); vg.color.Override(new Color(0.04f, 0.03f, 0.12f)); }
+                if (p.TryGet(out UnityEngine.Rendering.Universal.SplitToning sp)) { sp.shadows.Override(new Color(0.34f, 0.37f, 0.62f)); sp.highlights.Override(new Color(0.62f, 0.58f, 0.58f)); sp.balance.Override(-10f); }
             }
+            // look 3: a street-level, over-the-shoulder lens like the board (buildings close on both sides) instead of one above the rooftops
+            if (Chase != null) { Chase.Distance = 17f; Chase.Height = 7.5f; Chase.Shoulder = 6.2f; Chase.MinDistance = 11f; Chase.Fov = 60f; Chase.FovUnderDeck = 68f; }
         }
-
 
 
         public void Restart() => Restart(null, 1, null);
@@ -166,6 +176,7 @@ namespace Hardlight.Runtime
         public void Restart(Loadout loadout, int level, LevelPlan plan)
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
+            Feed = null; netRaid = false; LocalIdx = 0; InputMuted = false; SyncProgress = 1f;
             Raid = new Raid(Seed, 1, true, HlTune.Seed, HlTune.MechSpeed, loadout != null ? new[] { loadout } : null, level, plan);
             Log = new InputLog(Seed, 1, loadout != null ? new[] { loadout } : null, level, plan);
             pilot = new HlAutopilot(0);
@@ -205,25 +216,26 @@ namespace Hardlight.Runtime
                 if (!LoopMode && Hud.TitleShown && (k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)) StartRaid();
             }
             // devices drive the mech only in a live raid: in a menu a click must reach the UI, not lock the cursor
-            if (!Paused && !CameraFree) Input.Poll();
+            if (!Paused && !CameraFree && !InputMuted) Input.Poll();
             // M3: the overlay is open while player 1 holds Tab (or a script says so); the sim keeps full rate and the mech braces
             bool open = !Paused && !CameraFree && (ScriptedInput.HasValue ? ScriptedInput.Value.Has(PilotInput.Netsight) : Input.NetsightHeld);
             Net.SetOpen(open);
             Chase.Netsight = Mathf.MoveTowards(Chase.Netsight, open ? 1f : 0f, Time.deltaTime / 0.4f);
-            if (!Paused && Raid.State == RaidState.Playing)
+            if (NetLive) StepFrames();
+            else if (!Paused && Raid.State == RaidState.Playing)
             {
                 acc += Mathf.Min(Time.deltaTime, 0.25f);
                 while (acc >= HlTune.Dt && Raid.State == RaidState.Playing) { StepOnce(); acc -= HlTune.Dt; }
             }
             Alpha = Mathf.Clamp01(acc / HlTune.Dt);
-            var mv = Actors.Mechs[0];
+            var mv = Actors.Mechs[LocalIdx];
             // the autopilot has no mouse: the camera swings round behind the torso's aim, as a player's would
-            if (Autopilot && !Paused) Chase.Yaw = Mathf.MoveTowardsAngle(Chase.Yaw, Raid.Mechs[0].Aim * Mathf.Rad2Deg, 120f * Time.deltaTime);
+            if (Autopilot && !Paused) Chase.Yaw = Mathf.MoveTowardsAngle(Chase.Yaw, Raid.Mechs[LocalIdx].Aim * Mathf.Rad2Deg, 120f * Time.deltaTime);
             if (!CameraFree) Chase.Follow(Vector3.Lerp(mv.Prev, mv.Cur, Alpha), Raid.District, Time.deltaTime);
             DistrictView.Render(Alpha);
             Actors.Render(Alpha);
             Net.Render();
-            if (!CameraFree) Hud.Tick(Raid, 0, Cam, Input.AimPoint, Autopilot, Alpha);
+            if (!CameraFree) Hud.Tick(Raid, LocalIdx, Cam, Input.AimPoint, Autopilot, Alpha);
             if (!Paused && Raid.State == RaidState.Playing && !CameraFree) Pacing();
             if (Raid.State != RaidState.Playing)
             {
@@ -269,6 +281,89 @@ namespace Hardlight.Runtime
                 Hud.OnEvent(e);
                 SimEvent?.Invoke(e);
             }
+        }
+
+        // ---- net play (plan section 2). The host's clock decides when a tick happens; this machine steps only on a frame.
+
+        // A networked raid from the host's setup; also the resync and rejoin path (a second Start rebuilds from the log).
+        public void StartNetRaid(RaidSetup s, INetFeed feed)
+        {
+            Feed = feed; LocalIdx = Mathf.Clamp(feed.LocalSlot, 0, s.Players - 1); Seed = s.Seed; netRaid = true; InputMuted = false;
+            Raid = s.Build(); Log = s.NewLog();
+            pilot = new HlAutopilot(LocalIdx);
+            RebuildViews();
+            var m = Raid.Mechs[LocalIdx];
+            Net.Cursor = new Vector3(m.X + 20, m.Y, m.Z);
+            Chase.Yaw = m.Aim * Mathf.Rad2Deg; Chase.Pitch = 12f;
+            acc = 0; Hud.ShowEnd(null); Hud.SetLocalSlot(LocalIdx);
+            FirstContact = -1; LongestGap = 0; lastSeen = 0; pacingLogged = false;
+            SyncProgress = feed.SyncTarget > 0 ? 0f : 1f;
+            feed.LocalSampler = SampleLocal;
+            Paused = false;
+        }
+
+        public void EndNet() { if (Feed != null) Feed.LocalSampler = null; Feed = null; netRaid = false; LocalIdx = 0; InputMuted = false; SyncProgress = 1f; }
+
+        void RebuildViews()
+        {
+            DistrictView.Init(Raid.District); Actors.Init(Raid); Net.Init(Raid, DistrictView); needsViewRebuild = false;
+        }
+
+        // The local pilot's input for the tick the host will close D ticks from now. A muted pilot (menu open) stands still.
+        PilotInput SampleLocal()
+        {
+            if (Raid == null) return default;
+            var m = Raid.Mechs[LocalIdx];
+            if (ScriptedInput.HasValue) return ScriptedInput.Value;
+            if (InputMuted || Raid.State != RaidState.Playing || m.Dead)
+            {
+                Raid.Forward(m.Aim, out float fx, out float fz);
+                return PilotInput.Make(0, 0, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, 0);
+            }
+            return Autopilot ? pilot.Next(Raid) : Input.Read(Raid, LocalIdx);
+        }
+
+        // Every frame the feed has. A long queue (a rejoin, a resync) is fast-forwarded without drawing, in a 300 ms slice
+        // a frame ("Syncing 63%"); the views are rebuilt once from the state it reaches.
+        void StepFrames()
+        {
+            acc = Mathf.Min(acc + Time.deltaTime, HlTune.Dt * 2f);
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            while (Raid.State == RaidState.Playing && Feed.TryNextFrame(out var f))
+            {
+                if (Feed.Backlog > 12)
+                {
+                    FastStep(f);
+                    if (sw.ElapsedMilliseconds > 300) break;
+                    continue;
+                }
+                if (needsViewRebuild) RebuildViews();
+                StepNet(f); acc = Mathf.Max(0f, acc - HlTune.Dt);
+            }
+            if (Feed.SyncTarget > 0) SyncProgress = Raid.Tick >= Feed.SyncTarget ? 1f : Mathf.Clamp01((float)Raid.Tick / Feed.SyncTarget); else SyncProgress = 1f;
+        }
+
+        void FastStep(PilotInput[] f)
+        {
+            Log.Record(f); Raid.Step(f); Raid.Events.Clear(); needsViewRebuild = true;
+            Feed.AfterStep(Raid.Tick, Raid.StateHash);
+        }
+
+        void StepNet(PilotInput[] f)
+        {
+            Log.Record(f);
+            Raid.Step(f);
+            Actors.Capture();
+            drained.Clear(); drained.AddRange(Raid.Events); Raid.Events.Clear();
+            foreach (var e in drained)
+            {
+                DistrictView.OnEvent(e);
+                Actors.OnEvent(e);
+                Net.OnEvent(e);
+                Hud.OnEvent(e);
+                SimEvent?.Invoke(e);
+            }
+            Feed.AfterStep(Raid.Tick, Raid.StateHash);
         }
 
         // Runs n ticks now, whatever the frame rate (tests).

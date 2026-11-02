@@ -24,6 +24,9 @@ namespace Hardlight.Runtime
         float bwPulse, prevBw = -1, chipShake, chipPop1, chipPop2; Vector2 chip1Home, chip2Home;
         int shownCombo = -1, shownWave = int.MinValue, shownScrap = -1, shownBw = -1; bool? shownAuto, shownC1, shownC2;
         public Action OnRestart, OnStart;
+        public Ui.PartnerCard Partner;                    // net play: the partner's card, arrow and brace tag
+        string slotTag = "P1";
+        public void SetLocalSlot(int slot) { slotTag = "P" + (slot + 1); armor.transform.parent.GetComponentInChildren<Text>().text = slotTag + " ARMOR"; }
         public bool TitleShown => titleRoot.gameObject.activeSelf;
 
         public static HlHud Create()
@@ -72,6 +75,7 @@ namespace Hardlight.Runtime
             grade = Label(crosshair, "PERFECT!", shout, 72, PInk.Pink, new Vector2(0, -120), 4f);
             grade.rectTransform.localRotation = Quaternion.Euler(0, 0, -6);
 
+            Partner = Ui.PartnerCard.Create(combatRoot);
             comboRoot = Node(combatRoot, "Combo");
             comboRoot.anchorMin = comboRoot.anchorMax = new Vector2(1, 1); comboRoot.anchoredPosition = new Vector2(-150, -90);
             Label(comboRoot, "COMBO", shout, 60, Color.white, new Vector2(0, 30), 4f);
@@ -153,7 +157,7 @@ namespace Hardlight.Runtime
             armor.fillAmount = m.Armor / m.MaxArmor;
             heat.fillAmount = m.Heat / 100f;
             heat.color = m.Over > 0 ? PInk.Orange : PInk.Pink;
-            heatLabel.text = m.Over > 0 ? "OVERHEAT!" : "P1 HEAT";
+            heatLabel.text = m.Over > 0 ? "OVERHEAT!" : slotTag + " HEAT";
             atb.fillAmount = m.Atb / HlTune.AtbFill;
             atbLabel.text = m.Retract > 0 ? "RETRACTING" : m.Atb >= HlTune.AtbFill ? "HEAVY READY: RMB" : "HEAVY";
             // the ring: 2.4x the crosshair at the press, meets it (1.0) on the 1.0 s target
@@ -211,6 +215,7 @@ namespace Hardlight.Runtime
             bool open = m.InMap;
             if (netTitle.gameObject.activeSelf != open) netTitle.gameObject.SetActive(open);
             crosshair.gameObject.SetActive(!open);
+            if (Partner != null) Partner.Tick(r, idx, cam);
         }
 
         public static string ChipText(int key, string name, float cost, bool ready) =>

@@ -1,4 +1,5 @@
 using System;
+using Hardlight.Netplay;
 using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
 using UnityEngine;
@@ -7,12 +8,12 @@ using PInk = InkPoc.Ink;
 
 namespace Hardlight.Runtime
 {
-    public enum Phase { Title, Garage, Raid, Report }
+    public enum Phase { Title, Garage, Raid, Report, Lobby }
 
     // The M2 loop in the one HardlightRaid scene: Title -> Garage -> Raid -> Report -> Garage. The district stays loaded;
     // the title camera orbits it. Writes the save at the moments EX-1 names: Drop in (the in-raid mark, before the first
     // tick), the death event (before anything else), Extracted (bank, level + 1, wear, mark cleared, in one write).
-    public sealed class HlGame : MonoBehaviour
+    public sealed partial class HlGame : MonoBehaviour
     {
         public static HlGame Instance { get; private set; }
         public static string SaveDirOverride;                     // tests point the save somewhere else (never kr0's file)
@@ -37,7 +38,9 @@ namespace Hardlight.Runtime
         public void SetSeedText(string text) { SeedText = text ?? ""; ApplySeed(); garage.RefreshSeed(); }
 
         HlRunner run;
-        TitleScreen title; GarageScreen garage; ReportScreen report; LoopHud loopHud;
+        TitleScreen title; GarageScreen garage; ReportScreen report; LoopHud loopHud; LobbyScreen lobby; NetOverlay overlay;
+        public NetLink Link { get; private set; }
+        public string PlayLink;                                   // the web play link for invites, once kr0 picks a host
         Transform garageRoot; InkPoc.Breaker garageMech;
         float orbit, endT; bool ended, settingsOpen, confirmAbandon;
         public float MouseSensitivity = 0.11f; public bool InvertY; public float Volume = 1f;
@@ -59,6 +62,8 @@ namespace Hardlight.Runtime
                 if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last raid was left mid-way: it counts as a death."; }
             }
             title = TitleScreen.Create(this); garage = GarageScreen.Create(this); report = ReportScreen.Create(this); loopHud = LoopHud.Create(this, run);
+            Link = NetLink.Create(transform); Link.OnDesync = WriteDesyncReport; lobby = LobbyScreen.Create(this, Link); overlay = NetOverlay.Create(this, Link, run);
+            lobby.Show(false); HlNetBoot.Attach(this, run);
             BuildGarageStage();
             run.SimEvent += OnSim;
             ShowTitle();
@@ -71,7 +76,7 @@ namespace Hardlight.Runtime
         public void ShowTitle()
         {
             garageRoot.gameObject.SetActive(false); Phase = Phase.Title; run.Paused = true; run.CameraFree = true; SetHud(false);
-            title.Show(true); garage.Show(false); report.Show(false);
+            title.Show(true); garage.Show(false); report.Show(false); lobby.Show(false);
             Cursor.lockState = CursorLockMode.None;
         }
 
@@ -80,7 +85,7 @@ namespace Hardlight.Runtime
             if (Campaign == null) NewCampaign();
             if (!SeedIsTyped) RollSeed(); else ApplySeed();     // a fresh roll for this garage visit unless the player typed one
             garageRoot.gameObject.SetActive(true); Phase = Phase.Garage; run.Paused = true; run.CameraFree = true; SetHud(false);
-            title.Show(false); report.Show(false); garage.Show(true); garage.Refresh();
+            title.Show(false); report.Show(false); lobby.Show(false); garage.Show(true); garage.Refresh();
             Cursor.lockState = CursorLockMode.None;
         }
 
@@ -113,7 +118,7 @@ namespace Hardlight.Runtime
             Save(save);                                    // EX-1: the in-raid mark (and the seed) is on disk before the first tick
             run.Restart(Campaign.ToLoadout(), save.Level, LastPlan, seed);
             Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false;
-            title.Show(false); garage.Show(false); report.Show(false); SetHud(true);
+            title.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
             run.CameraFree = false; run.Paused = false;
             if (!Application.isBatchMode) Cursor.lockState = CursorLockMode.Locked;
         }
@@ -135,11 +140,17 @@ namespace Hardlight.Runtime
             if (e.Type == HlEv.RaidLost) EndByDeath();
             else if (e.Type == HlEv.Extracted)
             {
+                // Co-op (kr0-pending, plan 8): a pilot who is down when the team extracts counts the raid as a death; a raid below
+                // the pilot's own level banks and wears but does not climb. Each machine applies its own result.
+                if (run.NetLive && run.Raid.Mechs[run.LocalIdx].Dead) { EndByDeath(); return; }
                 ended = true; LastWasDeath = false;
                 LastClimbComplete = Campaign.ClimbCompleteAfter(Campaign.Save.Level);
-                Campaign.Advance(run.Raid, 0);
+                int lvl0 = Campaign.Save.Level, hi0 = Campaign.Save.Highest;
+                Campaign.Advance(run.Raid, run.LocalIdx);
+                if (run.NetLive && run.Raid.LevelNo < lvl0) { Campaign.Save.Level = lvl0; Campaign.Save.Highest = hi0; LastClimbComplete = false; }
                 LevelAfter = Campaign.Save.Level;
                 Save(Campaign.Save);                       // EX-1: bank, level + 1, wear, mark cleared, in one write
+                OnNetRaidOver();
             }
         }
 
@@ -149,9 +160,10 @@ namespace Hardlight.Runtime
             Campaign.Lose();
             LevelAfter = Campaign.Save.Level;
             Save(Campaign.Save);                           // EX-1: the death is on disk before the sting and the report
+            OnNetRaidOver();
         }
 
-        public void Abandon() { if (Phase == Phase.Raid && !ended) { EndByDeath(); IsPaused = false; confirmAbandon = false; endT = 99; } }
+        public void Abandon() { if (Phase == Phase.Raid && !ended) { bool net = run.NetLive; EndByDeath(); IsPaused = false; confirmAbandon = false; endT = 99; if (net) LeaveNetRaid(); } }
 
         // ---- per frame
 
@@ -163,9 +175,11 @@ namespace Hardlight.Runtime
             {
                 if (k != null && k.escapeKey.wasPressedThisFrame && !ended) SetPaused(!IsPaused);
                 if (ended) { run.Paused = true; if ((endT += Time.unscaledDeltaTime) > 1.6f) ShowReport(); }
+                else if (run.NetLive) { run.Paused = false; run.InputMuted = IsPaused; }      // net play: the sim cannot stop for a menu
                 else run.Paused = IsPaused;
             }
             else { CameraFor(Phase); MenuInput(k); }
+            NetTick();
             AudioListener.volume = Volume;
             run.Chase.Sensitivity = MouseSensitivity; run.Chase.InvertY = InvertY;
         }
@@ -184,12 +198,13 @@ namespace Hardlight.Runtime
             }
             if (k != null && k.escapeKey.wasPressedThisFrame)
             {
-                if (Phase == Phase.Garage) ShowTitle();
+                if (Phase == Phase.Lobby) LeaveLobby();
+                else if (Phase == Phase.Garage) { if (coopGarage) ReturnToLobby(); else ShowTitle(); }
                 else if (Phase == Phase.Report) ShowGarage();
             }
         }
 
-        public GameObject DefaultButton() => Phase == Phase.Title ? title.Default : Phase == Phase.Garage ? garage.Default : Phase == Phase.Report ? report.Default : null;
+        public GameObject DefaultButton() => Phase == Phase.Lobby ? lobby.Default : Phase == Phase.Title ? title.Default : Phase == Phase.Garage ? garage.Default : Phase == Phase.Report ? report.Default : null;
 
         static void StepFocus(UnityEngine.EventSystems.EventSystem es, int dir)
         {
@@ -205,12 +220,12 @@ namespace Hardlight.Runtime
         void OnApplicationFocus(bool focus)
         {
             // losing focus in solo pauses the raid (not in batch, tests or the autopilot)
-            if (!focus && Phase == Phase.Raid && !ended && !Application.isBatchMode && !run.Autopilot && run.ScriptedInput == null) SetPaused(true);
+            if (!focus && Phase == Phase.Raid && !ended && !run.NetLive && !Application.isBatchMode && !run.Autopilot && run.ScriptedInput == null) SetPaused(true);
         }
 
         public void SetPaused(bool p)
         {
-            IsPaused = p; run.Paused = p; confirmAbandon = false; settingsOpen = false;
+            IsPaused = p; if (run.NetLive) run.InputMuted = p; else run.Paused = p; confirmAbandon = false; settingsOpen = false;
             Cursor.lockState = p ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = p;
         }
 
@@ -225,7 +240,7 @@ namespace Hardlight.Runtime
                 var look = GaragePos + Garage.GarageStage.CamLook;
                 cam.transform.SetPositionAndRotation(pos, Quaternion.AngleAxis(Garage.GarageStage.CamYawShift, Vector3.up) * Quaternion.LookRotation(look - pos, Vector3.up));
                 cam.fieldOfView = Garage.GarageStage.CamFov;
-                if (garageMech) garageMech.transform.rotation = Quaternion.Euler(0, 160f + Mathf.Sin(t * 0.35f) * 30f, 0);
+                if (garageMech) garageMech.transform.rotation = Quaternion.Euler(0, 160f + Mathf.Sin(t * 0.35f) * 30f, 0);   // the frame sways on its turntable, front to the lens
                 return;
             }
             // the title and the report: a slow orbit over the district
