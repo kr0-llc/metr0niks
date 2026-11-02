@@ -18,7 +18,7 @@ namespace Hardlight.Runtime
     {
         public sealed class Args
         {
-            public bool Host, HostLan, Autopilot; public string Join = "", Ip = "", SaveDir = "", Name = "", Profile = "", CodeFile = "", Shot = "";
+            public bool Host, HostLan, Autopilot, Solo; public string Join = "", Ip = "", SaveDir = "", Name = "", Profile = "", CodeFile = "", Shot = "";
             public int Players = 2; public float ShotAfter = 20, QuitAfter;
             public bool Any => Host || HostLan || Join.Length > 0 || Ip.Length > 0;
         }
@@ -36,6 +36,7 @@ namespace Hardlight.Runtime
                     case "-hlhostlan": r.HostLan = true; break;
                     case "-hljoin": r.Join = Next(i); i++; break;
                     case "-hlip": r.Ip = Next(i); i++; break;
+                    case "-hlsolo": r.Solo = true; break;      // a single-player raid, for the build smoke test
                     case "-autopilot": r.Autopilot = true; break;
                     case "-hlplayers": int.TryParse(Next(i), out r.Players); i++; break;
                     case "-hlsavedir": r.SaveDir = Next(i); i++; break;
@@ -77,7 +78,7 @@ namespace Hardlight.Runtime
         public static void Attach(HlGame g, HlRunner r)
         {
             var a = cached ?? Parse(Environment.GetCommandLineArgs(), Application.absoluteURL);
-            if (!a.Any && a.QuitAfter <= 0 && a.Shot.Length == 0 && !a.Autopilot) return;
+            if (!a.Any && !a.Solo && a.QuitAfter <= 0 && a.Shot.Length == 0 && !a.Autopilot) return;
             var b = g.gameObject.AddComponent<HlNetBoot>(); b.game = g; b.run = r; b.a = a;
         }
 
@@ -92,6 +93,12 @@ namespace Hardlight.Runtime
         {
             t += Time.unscaledDeltaTime;
             var link = game.Link;
+            if (!started && a.Solo && t > 2f)
+            {
+                started = true; if (game.Campaign == null) game.NewCampaign(); game.DropIn();
+                Debug.Log("HLNET solo raid started");
+            }
+            if (a.Solo && game.Phase == Phase.Raid && run.Raid != null && run.Raid.Tick >= soloNext) { soloNext = run.Raid.Tick + 600; Debug.Log($"HLNET solo tick={run.Raid.Tick} wave={run.Raid.Wave} hash={run.Raid.StateHash()}"); }
             if (!started && t > 2f && link != null)
             {
                 started = true;
@@ -114,6 +121,7 @@ namespace Hardlight.Runtime
             Debug.Log($"HLNET state tick={tick} hash={run.Raid.StateHash()} slot={run.LocalIdx} mechs={run.Raid.Mechs.Count} x={m.X:0.0} z={m.Z:0.0} wave={run.Raid.Wave} scrap={m.Scrap} delay={game.Link.Feed?.DelayTicks}");
         }
 
+        int soloNext;
         void Drive(NetLink link)
         {
             if (link.Flow != null && link.Flow.State == FlowState.Failed && !endLogged) { endLogged = true; Debug.Log("HLNET failed " + link.Flow.Error + " " + link.Flow.ErrorText); }
