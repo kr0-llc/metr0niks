@@ -7,6 +7,8 @@ namespace Hardlight.Runtime.Feel
         None, Minigun, Impact, Ping, Kill, DroneZap, Land, Tell, Charge, Whoosh, Crunch, Clang, MechDown,
         Perfect, Good, Miss, RingHum, Denied, Combo, Overheat, Cooled, Dash, Jet, Crack, Crumble, Creak, Boom,
         Scrap, WaveHorn, WaveClear, Mark, Extract, Lost, DroneCharge, Repair,
+        // M3 juice: appended so the earlier indices never move
+        BrownoutCast, MarkCast, MarkHum, BwTick, PowerBuzz, NetIn, NetOut, UiClick, UiConfirm, UiHover, PodTake,
     }
 
     public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet, RedCharge }
@@ -83,6 +85,14 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.Extracted: return new Cue { Sound = Sfx.Extract, Volume = 0.8f, Pitch = 1f };
                 case HlEv.DroneTell: return new Cue { Sound = Sfx.DroneCharge, Volume = 0.55f, Pitch = 1f, Burst = Burst.RedCharge, Count = 1, World = true, Gap = 0.08f };
                 case HlEv.Repaired: return new Cue { Sound = Sfx.Repair, Volume = 0.6f, Pitch = 1f, Flash = 0.5f };
+                // M3: a cast is a deliberate act, so it gets a sting, a nudge and a small punch; a denial is a short buzz
+                case HlEv.PowerCast: return new Cue { Sound = e.B == 1 ? Sfx.BrownoutCast : Sfx.MarkCast, Volume = 0.9f, Pitch = 1f, Trauma = 0.12f, Punch = -2.5f };
+                case HlEv.PowerDenied: return new Cue { Sound = Sfx.PowerBuzz, Volume = 0.5f, Pitch = 1f, Gap = 0.15f };
+                case HlEv.ChunkMarked: return new Cue { Sound = Sfx.Crack, Volume = 0.6f, Pitch = 0.7f, Burst = Burst.Sparks, Count = 12, Trauma = 0.06f, World = true };
+                case HlEv.BlackoutEnd: return new Cue { Sound = Sfx.Whoosh, Volume = 0.3f, Pitch = 1.5f };
+                // M2: a pod taken, a contract paid
+                case HlEv.PodTaken: return new Cue { Sound = Sfx.PodTake, Volume = 0.7f, Pitch = e.V >= 0 ? 1f : 0.7f };
+                case HlEv.ContractDone: return new Cue { Sound = Sfx.WaveClear, Volume = 0.5f, Pitch = 1.2f };
                 case HlEv.RaidLost: return new Cue { Sound = Sfx.Lost, Volume = 0.8f, Pitch = 1f };
                 default: return default;     // EnemySpawn, Stagger: the drop-in and the tilt read on their own
             }
@@ -110,6 +120,36 @@ namespace Hardlight.Runtime.Feel
         public float Offset(float noise) => MaxOffset * Amount * Clamp(noise, -1f, 1f);
         public float Roll(float noise) => MaxRoll * Amount * Clamp(noise, -1f, 1f);
         static float Clamp(float v, float a, float b) => v < a ? a : v > b ? b : v;
+    }
+
+    // Pure numbers behind the M3 juice, so the tests can read them.
+    public static class PowerFx
+    {
+        public const float BrownoutFadeIn = 0.3f, BrownoutFadeOut = 2f, BreathEase = 0.25f;
+
+        // How strong the street-side Brownout cue is, from the circle's seconds left: 0 once the circle is gone, so the
+        // cue lasts exactly as long as the sim's circle (HlTune.BlackoutTime), fading in fast and out over two seconds.
+        public static float BrownoutAlpha(float remaining, float total)
+        {
+            if (remaining <= 0f) return 0f;
+            float inn = Clamp01((total - remaining) / BrownoutFadeIn), outt = Clamp01(remaining / BrownoutFadeOut);
+            return inn < outt ? inn : outt;
+        }
+
+        // A countdown tick when the circle's remaining time crosses a whole second, for the last three seconds.
+        public static bool TickDue(float prevRemaining, float remaining) =>
+            remaining > 0f && remaining <= 3f && System.Math.Ceiling(prevRemaining) > System.Math.Ceiling(remaining);
+
+        public static bool Gained(float prev, float now) => now - prev > 0.01f;
+
+        // The held-breath audio while Netsight is open: k 0 (street) to 1 (map). Lower pitch (time-stretch) and a low-pass.
+        public static float BreathPitch(float k) => 1f + (0.8f - 1f) * Clamp01(k);
+        public static float BreathCutoff(float k) => 22000f * (float)System.Math.Pow(1100f / 22000f, Clamp01(k));
+        public static float Ease(float cur, float target, float dt) => cur < target ? System.Math.Min(target, cur + dt / BreathEase) : System.Math.Max(target, cur - dt / BreathEase);
+
+        public static float MarkPulse(float t, bool reduced) => reduced ? 0.8f + 0.1f * (float)System.Math.Sin(t * 2f) : 0.65f + 0.35f * (float)System.Math.Sin(t * 6f);
+
+        static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
     }
 
     // One sound or effect per key at most once per gap (a minigun at 11 shots/s must not stack voices).

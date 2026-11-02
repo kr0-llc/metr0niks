@@ -20,6 +20,8 @@ namespace Hardlight.Runtime.Feel
             return clips;
         }
 
+        public static AudioClip Build(Sfx s) => Make(s);
+
         static AudioClip Make(Sfx s)
         {
             float[] d;
@@ -59,6 +61,17 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.Lost: d = Mix(Sweep(1.8f, 220f, 70f, 0.5f, true), NoiseBurst(1.8f, 0.3f, 600f, 1.5f)); break;
                 case Sfx.DroneCharge: d = Mix(Sweep(0.45f, 420f, 1500f, 0.45f, false), Tone(0.06f, 1900f, 0.25f, 30f)); break;
                 case Sfx.Repair: d = Mix(Chord(0.6f, new[] { 523f, 784f, 1046f }, 0.32f), NoiseBurst(0.3f, 0.15f, 5000f, 6f)); break;
+                case Sfx.BrownoutCast: d = Mix(Sweep(0.8f, 520f, 60f, 0.6f, true), NoiseBurst(0.8f, 0.45f, 2200f, 2.5f), Thump(0.6f, 42f, 1f, 0.3f, 600f)); break;
+                case Sfx.MarkCast: d = Mix(Metal(0.55f, 430f, 0.6f), NoiseBurst(0.12f, 0.9f, 7000f, 25f), Thump(0.35f, 70f, 0.9f, 0.4f, 1200f), Tone(0.1f, 1900f, 0.3f, 30f)); break;
+                case Sfx.MarkHum: d = LoopHum(1.2f); break;
+                case Sfx.BwTick: d = Tone(0.05f, 2200f, 0.4f, 60f); break;
+                case Sfx.PowerBuzz: d = Mix(Tone(0.14f, 95f, 0.6f, 6f, true), Tone(0.14f, 101f, 0.4f, 6f, true)); break;
+                case Sfx.NetIn: d = Mix(NoiseBurst(0.35f, 0.6f, 900f, 3f, true), Sweep(0.35f, 150f, 700f, 0.3f, false)); break;
+                case Sfx.NetOut: d = Mix(NoiseBurst(0.3f, 0.6f, 1800f, 5f), Sweep(0.3f, 700f, 160f, 0.3f, true)); break;
+                case Sfx.UiClick: d = Mix(Tone(0.05f, 1200f, 0.4f, 70f), Thump(0.06f, 200f, 0.5f, 0.3f, 3000f)); break;
+                case Sfx.UiConfirm: d = Chord(0.22f, new[] { 784f, 1175f }, 0.4f); break;
+                case Sfx.UiHover: d = Tone(0.03f, 1800f, 0.2f, 120f); break;
+                case Sfx.PodTake: d = Mix(Chord(0.4f, new[] { 659f, 880f, 1319f }, 0.35f), Thump(0.12f, 120f, 0.5f, 0.2f, 2500f)); break;
                 default: d = new float[64]; break;
             }
             Normalise(d, 0.92f);
@@ -201,6 +214,21 @@ namespace Hardlight.Runtime.Feel
                 float a = Lp(600f + 500f * k);
                 lp += a * (saw - lp); bp += a * (lp - bp);
                 d[i] = (lp - bp * 0.5f) * 1.4f * Mathf.Clamp01(t * 20f) * Mathf.Clamp01((len - t) * 6f);
+            }
+            return d;
+        }
+
+        // A seamless loop (every partial completes whole cycles): a low stressed hum, two close tones beating at 1.7 Hz
+        // and a slow-wobbling grind above. The creak a marked pillar makes until it goes.
+        static float[] LoopHum(float len)
+        {
+            var d = Buf(len); int n = d.Length;
+            for (int i = 0; i < n; i++)
+            {
+                float k = i / (float)n, w = 2 * Mathf.PI * k;
+                float v = 0.5f * Mathf.Sin(w * 60f) + 0.4f * Mathf.Sin(w * 62f) + 0.18f * Mathf.Sin(w * 120f + 1f)
+                        + 0.12f * Mathf.Sin(w * 240f) * (0.5f + 0.5f * Mathf.Sin(w * 3f));
+                d[i] = v;
             }
             return d;
         }

@@ -23,6 +23,8 @@ namespace Hardlight.Runtime
         readonly List<Transform> heat = new List<Transform>(), crew = new List<Transform>(), marks = new List<Transform>(), podsM = new List<Transform>();
         Mesh sphere, cube;
         Color bgWas; bool fogWas;
+        float reveal;                                // the hologram eases in over RevealTime instead of popping
+        public const float RevealTime = 0.25f;
 
         public void Init(Raid r, DistrictView d)
         {
@@ -85,6 +87,7 @@ namespace Hardlight.Runtime
             var cam = GetComponentInParent<HlRunner>()?.Cam;
             if (open)
             {
+                reveal = 0f; netMat.SetFloat("_Reveal", 0f);
                 district.Override = netMat;
                 if (cam != null) { bgWas = cam.backgroundColor; cam.backgroundColor = new Color(0.01f, 0.02f, 0.05f); }
                 fogWas = RenderSettings.fog; RenderSettings.fog = false;
@@ -117,6 +120,9 @@ namespace Hardlight.Runtime
         {
             if (!Open || raid == null) return;
             float t = Time.unscaledTime;
+            reveal = Mathf.MoveTowards(reveal, 1f, Time.unscaledDeltaTime / RevealTime);
+            netMat.SetFloat("_Reveal", reveal * reveal * (3f - 2f * reveal));
+            Shader.SetGlobalFloat("_HlCalm", Hardlight.Runtime.Feel.FeelSettings.Reduced ? 1f : 0f);
             int n = 0; foreach (var e in raid.Enemies) if (e.Alive) n++;
             Sync(heat, n, red, sphere, 5f); int k = 0;
             foreach (var e in raid.Enemies) { if (!e.Alive) continue; heat[k].position = new Vector3(e.X, e.CentreY + 2, e.Z); heat[k].localScale = Vector3.one * (e.Kind == EnemyKind.Walker ? 7f : 5f) * (e.Marked ? 1f + 0.15f * Mathf.Sin(t * 10) : 1f); k++; }

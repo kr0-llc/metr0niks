@@ -70,13 +70,15 @@ namespace Hardlight.Runtime.Ui
 
         public static Button Button(Transform parent, string text, Vector2 pos, Vector2 size, Color c, Action click, int fontSize = 44, bool shoutFont = true)
         {
+            bool primary = c == PInk.Pink;     // the pink button is the one that moves you on: it confirms, the dark ones click
             var img = Img(parent, text, Panel, c, pos, size, new Vector2(0.5f, 0.5f));
             img.raycastTarget = true;
             var b = img.gameObject.AddComponent<Button>();
             var cs = b.colors; cs.highlightedColor = new Color(1.15f, 1.15f, 1.15f); cs.selectedColor = new Color(1.25f, 1.2f, 1.1f); cs.pressedColor = new Color(0.8f, 0.8f, 0.8f); cs.colorMultiplier = 1.3f; b.colors = cs;
             var focus = img.gameObject.AddComponent<Outline>(); focus.effectColor = new Color(1f, 0.31f, 0.6f, 0f); focus.effectDistance = new Vector2(5, -5);
             img.gameObject.AddComponent<FocusRing>().Ring = focus;
-            b.onClick.AddListener(() => click());
+            b.onClick.AddListener(() => { Hardlight.Runtime.Feel.UiSfx.Play(primary ? Hardlight.Runtime.Feel.Sfx.UiConfirm : Hardlight.Runtime.Feel.Sfx.UiClick); click(); });
+            img.gameObject.AddComponent<UiHoverTick>();
             Label(img.rectTransform, text, fontSize, shoutFont ? Color.white : Ink0, Vector2.zero, size - new Vector2(24, 8), TextAnchor.MiddleCenter, shoutFont, shoutFont ? 2.5f : 0);
             return b;
         }
@@ -129,5 +131,15 @@ namespace Hardlight.Runtime.Ui
             bool on = es != null && es.currentSelectedGameObject == gameObject;
             var c = Ring.effectColor; c.a = on ? 1f : 0f; Ring.effectColor = c;
         }
+    }
+}
+
+namespace Hardlight.Runtime.Ui
+{
+    // A quiet tick when the pointer or the keyboard focus lands on a button.
+    public sealed class UiHoverTick : UnityEngine.MonoBehaviour, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler
+    {
+        public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData e) => Hardlight.Runtime.Feel.UiSfx.Play(Hardlight.Runtime.Feel.Sfx.UiHover);
+        public void OnSelect(UnityEngine.EventSystems.BaseEventData e) => Hardlight.Runtime.Feel.UiSfx.Play(Hardlight.Runtime.Feel.Sfx.UiHover);
     }
 }

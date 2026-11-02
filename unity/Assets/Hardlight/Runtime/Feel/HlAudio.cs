@@ -12,7 +12,11 @@ namespace Hardlight.Runtime.Feel
         AudioClip[] clips;
         readonly AudioSource[] pool = new AudioSource[Voices];
         readonly float[] started = new float[Voices];
-        AudioSource hum;
+        readonly float[] basePitch = new float[Voices];
+        AudioSource hum, markHum;
+        AudioLowPassFilter lowPass;
+        float breath, breathTarget;      // 0 street, 1 Netsight: the held breath
+        public float Breath => breath;
         uint rng = 12345u;
 
         public void Init()
@@ -20,6 +24,9 @@ namespace Hardlight.Runtime.Feel
             clips = HlSynth.BuildAll();
             for (int i = 0; i < Voices; i++) pool[i] = Voice("voice " + i);
             hum = Voice("ring hum");
+            markHum = Voice("mark hum"); markHum.loop = true; markHum.clip = clips[(int)Sfx.MarkHum];
+            var listener = FindAnyObjectByType<AudioListener>();
+            if (listener != null) { if (!listener.TryGetComponent(out lowPass)) lowPass = listener.gameObject.AddComponent<AudioLowPassFilter>(); lowPass.cutoffFrequency = PowerFx.BreathCutoff(0); }
         }
 
         AudioSource Voice(string name)
@@ -47,10 +54,31 @@ namespace Hardlight.Runtime.Feel
             var s = pool[pick]; started[pick] = Time.unscaledTime;
             s.clip = clips[(int)sfx];
             s.volume = Mathf.Clamp01(volume) * Master;
-            s.pitch = pitch * (fixedPitch ? 1f : 1f + Jitter() * 0.06f);
+            basePitch[pick] = pitch * (fixedPitch ? 1f : 1f + Jitter() * 0.06f);
+            s.pitch = basePitch[pick] * PowerFx.BreathPitch(breath);
             if (at.HasValue) { s.transform.position = at.Value; s.spatialBlend = 0.55f; }
             else { s.transform.localPosition = Vector3.zero; s.spatialBlend = 0f; }
             s.Play();
+        }
+
+        // Netsight open: the world sounds slow and muffle, as if holding a breath. Eases over a quarter second.
+        public void SetBreath(bool held) { breathTarget = held ? 1f : 0f; }
+
+        // The creak of a marked pillar: loops at the pillar until it breaks (null stops it).
+        public void SetMarkHum(Vector3? at, float volume)
+        {
+            if (markHum == null) return;
+            if (!at.HasValue || volume <= 0.001f) { if (markHum.isPlaying) markHum.Stop(); return; }
+            markHum.transform.position = at.Value; markHum.spatialBlend = 0.6f; markHum.volume = Mathf.Clamp01(volume) * Master;
+            if (!markHum.isPlaying) markHum.Play();
+        }
+
+        void Update()
+        {
+            breath = PowerFx.Ease(breath, breathTarget, Time.unscaledDeltaTime);
+            float pk = PowerFx.BreathPitch(breath);
+            for (int i = 0; i < Voices; i++) if (pool[i].isPlaying) pool[i].pitch = basePitch[i] * pk;
+            if (lowPass != null) lowPass.cutoffFrequency = PowerFx.BreathCutoff(breath);
         }
 
         public void StopHum() { if (hum != null && hum.isPlaying) hum.Stop(); }

@@ -17,6 +17,7 @@ namespace Hardlight.Runtime.Feel
         public HlCameraFx CameraFx { get; private set; }
         public HlFeelHud Hud { get; private set; }
         public HlLook Look { get; private set; }
+        public HlPowerFx Power { get; private set; }
         public HlDressing Dressing { get; private set; }
         readonly RateGate gate = new RateGate();
         Raid seenRaid;
@@ -38,6 +39,7 @@ namespace Hardlight.Runtime.Feel
             CameraFx = gameObject.AddComponent<HlCameraFx>(); CameraFx.Init(runner.Cam);
             Hud = HlFeelHud.Create(transform);
             Look = gameObject.AddComponent<HlLook>(); Look.Init(runner);
+            Power = gameObject.AddComponent<HlPowerFx>(); Power.Init(runner, this);
             Dressing = new GameObject("dressing").AddComponent<HlDressing>();
             Dressing.transform.SetParent(transform, false);
             Dressing.Trampled += p => { Bursts.Emit(Burst.Dust, p, 6, Vector3.zero, 1f); Bursts.Emit(Burst.Chips, p + Vector3.up * 0.5f, 5, Vector3.down); };
@@ -51,6 +53,7 @@ namespace Hardlight.Runtime.Feel
         {
             var cue = FeelCues.For(e);
             var raid = runner.Raid;
+            Power.OnSim(e);
             Vector3 at = Where(e, raid);
             Vector3 focus = runner.Chase != null ? runner.Chase.Pivot : at;
             float fall = cue.World ? FeelCues.Falloff(Vector3.Distance(at, focus)) : 1f;
@@ -165,7 +168,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.Knock: case HlEv.KnockImpact: case HlEv.Stagger: case HlEv.Marked:
                     foreach (var en in raid.Enemies) if (en.Id == e.A) return new Vector3(en.X, en.CentreY, en.Z);
                     return Feet(raid);
-                case HlEv.ChunkDamaged: case HlEv.ChunkStage: case HlEv.ChunkBroken: case HlEv.ChunkCreak: case HlEv.ChunkFall: case HlEv.ChunkLanded:
+                case HlEv.ChunkDamaged: case HlEv.ChunkStage: case HlEv.ChunkBroken: case HlEv.ChunkCreak: case HlEv.ChunkFall: case HlEv.ChunkLanded: case HlEv.ChunkMarked:
                     if (e.A >= 0 && e.A < raid.District.Chunks.Count) { var c = raid.District.Chunks[e.A]; return new Vector3(c.CentreX, c.CentreY - c.Drop, c.CentreZ); }
                     return Feet(raid);
                 default: return Feet(raid);
@@ -211,7 +214,7 @@ namespace Hardlight.Runtime.Feel
             if (runner.Raid != seenRaid)
             {
                 seenRaid = runner.Raid;
-                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); Audio.StopHum(); holdT = 0; easeT = 0; RestoreMech();
+                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); Audio.StopHum(); Power.Clear(); holdT = 0; easeT = 0; RestoreMech();
                 Dressing.Build(runner.Raid.District, runner.Seed);
                 if (runner.Chase != null) runner.Chase.Pitch = HlLook.StartPitch;
             }

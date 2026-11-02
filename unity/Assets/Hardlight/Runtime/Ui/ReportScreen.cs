@@ -36,7 +36,8 @@ namespace Hardlight.Runtime.Ui
             contract = HlUi.Label(card, "", 32, HlUi.Ink0, new Vector2(-350, 120), new Vector2(700, 110), TextAnchor.UpperLeft);
             highlights = HlUi.Label(card, "", 30, HlUi.Ink0, new Vector2(370, 120), new Vector2(660, 110), TextAnchor.UpperLeft);
             for (int i = 0; i < cols.Length; i++) cols[i] = HlUi.Label(card, "", 28, HlUi.Ink0, new Vector2(-540 + i * 180, -110), new Vector2(170, 330), TextAnchor.UpperCenter);
-            afford = HlUi.Label(card, "", 30, PInk.Pink, new Vector2(0, -330), new Vector2(1400, 60));
+            // top-anchored under the table and capped to two lines, so it can never run under the button
+            afford = HlUi.Label(card, "", 28, PInk.Pink, new Vector2(0, -312), new Vector2(1400, 64), TextAnchor.UpperCenter);
             cont = HlUi.Button(card, "BACK TO THE GARAGE", new Vector2(0, -400), new Vector2(620, 92), PInk.Pink, Continue, 44);
         }
 
@@ -76,9 +77,22 @@ namespace Hardlight.Runtime.Ui
                 sbs[4].Append(w.Perfect).Append('\n'); sbs[5].Append(w.ScrapKills + w.ScrapCollapse + w.ScrapContract).Append('\n'); sbs[6].Append(w.Time.ToString("0")).Append(" s\n");
             }
             for (int c = 0; c < cols.Length; c++) cols[c].text = sbs[c].ToString();
-            var aff = new StringBuilder();
-            foreach (var p in Parts.All) if (!g.Campaign.Owns(p.Id) && p.Price > 0 && p.Price <= s.Bank) aff.Append(aff.Length > 0 ? ", " : "Affordable now: ").Append(p.Name);
-            afford.text = aff.ToString();
+            var names = new System.Collections.Generic.List<string>();
+            foreach (var p in Parts.All) if (!g.Campaign.Owns(p.Id) && p.Price > 0 && p.Price <= s.Bank) names.Add(p.Name);
+            afford.text = AffordLine(names);
+        }
+
+        public const int MaxAffordNames = 4;
+
+        // "Affordable now: a, b, c, d and 3 more": short enough to stay on two lines above the Back button.
+        public static string AffordLine(System.Collections.Generic.IReadOnlyList<string> names)
+        {
+            if (names.Count == 0) return "";
+            var sb = new StringBuilder("Affordable now: ");
+            int shown = Mathf.Min(names.Count, MaxAffordNames);
+            for (int i = 0; i < shown; i++) sb.Append(i > 0 ? ", " : "").Append(names[i]);
+            if (names.Count > shown) sb.Append(" and ").Append(names.Count - shown).Append(" more");
+            return sb.ToString();
         }
 
         void Update()
