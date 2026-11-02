@@ -138,6 +138,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/raid-lab/index.html](art/raid-lab/index.html) | Ink Raid Lab captures (procedural Hardlight Raid districts) |
 | [feedback/synthetic/2026-11-01-raid-lab.md](feedback/synthetic/2026-11-01-raid-lab.md) | Reviewer report: Raid Lab |
 | [feedback/synthetic/2026-11-01-net-poc.md](feedback/synthetic/2026-11-01-net-poc.md) | Net POC review |
+| [feedback/synthetic/2026-11-02-hardlight-m1-review.md](feedback/synthetic/2026-11-02-hardlight-m1-review.md) | Hardlight Raid M1 review, rounds 1 and 2 (implementer and juicer passes) |
 | [level-concepts/ink-raid/index.html](level-concepts/ink-raid/index.html) | Ink Raid Lab (web twin of the Unity raid generator) |
 | [research/2026-11-01-ink-poc-findings.md](research/2026-11-01-ink-poc-findings.md) | Ink proof of concept in Unity: findings, art workflow, do we need Blender |
 | [research/2026-11-01-playtest-pipeline.md](research/2026-11-01-playtest-pipeline.md) | Two-player net test and playtest pipeline |
