@@ -43,6 +43,7 @@ References sent with the prompt: `art/boards-hardlight/ink-level.jpg`, `art/boar
 | ink-r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (Scenario, 2K, 16:9) | asset_AHxh1GdTJqwkKY57q4LhrQQm, asset_avTSRqgNmo6niNhfP6T5uNLS | 40 | 2 drafts in art/drafts/ASSET-004/ink-r1/. Review: art/reviews/ASSET-002-004-ink.html |
 | ink-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9), ink-r1-1 as reference | asset_k9vD1CqoyXE3dgNUsA6Lf5db | 20 | Larger plaza and armies, but copied the white boss from ink-r1 and the square is not much bigger. Superseded by ink-r3 |
 | ink-r3 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9), ink-level only | asset_JCPTgy3UK9CPUhUFUtVNHDBc | 20 | Red boss over three times mech height, about 20 crew against a red army, snipers on the towers, skybridge breaking. Crew shots are drawn red too. art/drafts/ASSET-004/ink-r3/. Review: art/reviews/ASSET-002-010-round2.html |
+| ink-r4 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9), edit of ink-r3 | asset_wnSeNdnFXGf4mUr5Mm9CiyNy | 20 | kr0's fix: crew shots now pink and cyan, government red only; wider square, haze and rain, taller towers. art/drafts/ASSET-004/ink-r4/. Review: art/reviews/hardlight-reference-r1.html |
 
 Scale note: kr0 floated making the mech smaller as the alternative to a larger city. That is kr0's call; the next run keeps the 10 m mech as the scale unit and makes the space bigger.
 

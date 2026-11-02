@@ -37,6 +37,15 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-009-bulwark.md](art/specs/ASSET-009-bulwark.md) | Art spec: Bulwark reference board (government unit, ink) |
 | [art/specs/ASSET-010-warden.md](art/specs/ASSET-010-warden.md) | Art spec: Warden reference board (government unit, ink) |
 | [art/reviews/ASSET-002-010-round2.html](art/reviews/ASSET-002-010-round2.html) | Review page, round 2: avenue fix, larger plaza and interchange, six government unit boards (published https://claude.ai/artifact/VzDeS6sy8ATqyL7iLDpgD4) |
+| [art/style/hardlight-ink.md](art/style/hardlight-ink.md) | Hardlight ink style guide: line, wash, palette, shape language, scale, 360 sheet standard; indexed by the RAG |
+| [art/reviews/hardlight-reference-r1.html](art/reviews/hardlight-reference-r1.html) | Tabbed artboard: style, crew and enemy 360 sheets, level concepts (published https://claude.ai/artifact/QJagHNsS4Ti134SE2f6ozT) |
+| [art/prompts/_turnaround-template.txt](art/prompts/_turnaround-template.txt) | Prompt template for 360 reference sheets |
+| [art/specs/ASSET-011-enforcer.md](art/specs/ASSET-011-enforcer.md) | Art spec: Enforcer 360 reference sheet |
+| [art/specs/ASSET-012-tim-o-ink.md](art/specs/ASSET-012-tim-o-ink.md) | Art spec: Tim-o ink 360 reference sheet |
+| [art/specs/ASSET-013-breaker.md](art/specs/ASSET-013-breaker.md) | Art spec: Breaker 360 reference sheet |
+| [art/specs/ASSET-014-runner.md](art/specs/ASSET-014-runner.md) | Art spec: Runner 360 reference sheet |
+| [art/specs/ASSET-015-support-frame.md](art/specs/ASSET-015-support-frame.md) | Art spec: Crew support frame 360 reference sheet |
+| [art/specs/ASSET-016-longshot.md](art/specs/ASSET-016-longshot.md) | Art spec: Longshot 360 reference sheet |
 | [feedback/human/2026-11-02-megapolis-battlefields.md](feedback/human/2026-11-02-megapolis-battlefields.md) | kr0's marks on the megapolis battlefields, round 1 |
 | [decisions/lore-decisions.md](decisions/lore-decisions.md) | Metr0niks lore decision history |
 | [.claude/agents/implementer.md](.claude/agents/implementer.md) | Core: implementer (builds with tests) |

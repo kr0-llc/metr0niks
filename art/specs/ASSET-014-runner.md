@@ -1,0 +1,41 @@
+---
+id: ASSET-014
+name: "Runner reference sheet"
+category: mech
+status: review
+owner: art-director
+lore_ids: [faction.crew, frame.runner]
+target: reference
+size: 3168x1344 (kept at 2400x1018 jpg)
+format: jpg
+tool: scenario
+model: model_google-gemini-3-1-flash
+credit_budget: 20
+reference_images: [art/characters/tim-o/sheet.png, art/boards-hardlight/ink-players-b.jpg]
+canon: []
+updated: 2026-11-02
+---
+
+## Why
+
+kr0, 2 November 2026: "lets go ahead and start reference art for everything (enemy units, player units, the level concept art, etc that our rag will use in our workflow so that we can make the art more consistent." and "make sure all enemies get 360 view. look at the timo reference art for examples." One 360 turnaround per unit, per `art/style/hardlight-ink.md`.
+
+## Look
+
+- Fast lean frame: pale grey and cyan armour with pink accents, cyan lens, long legs, big back jets venting pink and cyan, rotary spike launcher and claw.
+- Crew rule: hand-made, asymmetric, rounded; pink and cyan are crew colours; never government red.
+- Sheet standard: five views in a row (front, left side, back, 3/4 front, 3/4 rear), cream paper, ink line and watercolour wash, no text.
+
+## Prompt
+
+The unit description, then `art/prompts/_turnaround-template.txt`. References in order: Tim-o's `sheet.png` (layout, sent as a 2400 px jpg), `art/boards-hardlight/ink-players-b.jpg`.
+
+## Runs
+
+| Run | Date | Tool / model | Asset ids | Credits | Result |
+| --- | --- | --- | --- | --- | --- |
+| turn-r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_8UoMwn54S7PFdCksQ4tH9JeW | 20 | art/drafts/ASSET-014/turn-r1/ASSET-014-turn-r1.jpg. Reads fast and light; jets shown firing in every view. Review: art/reviews/hardlight-reference-r1.html |
+
+## kr0's marks
+
+None yet.

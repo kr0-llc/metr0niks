@@ -37,6 +37,7 @@ The unit: the Rooftop sniper (bounty sniper), a lanky MACHINE, not a human: a cr
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_RP5eMg1GfEgdsrPxfNLpgpJ1 | 20 | art/drafts/ASSET-007/r1/ASSET-007-r1.jpg. A machine, not a soldier (fixes the plaza drafts). Bipedal, not the spider legs asked; perches read as plinths more than roof ledges. Review: art/reviews/ASSET-002-010-round2.html |
+| turn-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_4f7NbDWSgdLj2NPDRNA2wQ1t | 21 | art/drafts/ASSET-007/turn-r2/ASSET-007-turn-r2.jpg. Turnaround keeping the two legs kr0 liked; three-eye head, long rifle, on a rooftop ledge in every view. Review: art/reviews/hardlight-reference-r1.html |
 
 ## kr0's marks
 

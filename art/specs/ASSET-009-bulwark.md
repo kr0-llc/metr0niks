@@ -37,6 +37,7 @@ The unit: the Bulwark (riot-shield walker), a slow heavy walker about 8.8 metres
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_9KpfPCzb8pyfWQZUnDbYtJhF | 20 | art/drafts/ASSET-009/r1/ASSET-009-r1.jpg. Strongest board: the shield front and the open back read at a glance, matching the 60 degree front block. Review: art/reviews/ASSET-002-010-round2.html |
+| turn-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_PJLsyWqv5tknBdbsKfGd9aRB | 21 | art/drafts/ASSET-009/turn-r2/ASSET-009-turn-r2.jpg. Turnaround with the shield wielded in its hand, the body visible around it, and the open back with its red core. Review: art/reviews/hardlight-reference-r1.html |
 
 ## kr0's marks
 

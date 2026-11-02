@@ -39,6 +39,7 @@ The unit: the Riot drone (patrol bot), a hovering quad-rotor security drone abou
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_Q8K8Ze2TErPJ2FzAHaqYNWk6 | 40 | art/drafts/ASSET-005/r1/ASSET-005-r1.jpg. r1 first attempt (riot wording) was blocked by the model's safety filter, 20 CU charged, no image; r1 re-sent as "patrol drone". Side view tilted; the red beams read as searchlights more than shots. Review: art/reviews/ASSET-002-010-round2.html |
+| turn-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_ji2K46tBedHNoZUDEU2LM1vj | 21 | art/drafts/ASSET-005/turn-r2/ASSET-005-turn-r2.jpg. 360 turnaround (front, side, back, 3/4, 3/4 rear) for kr0's tabbed artboard. Consistent design; the rotor count shifts between views (four vs two seen). Review: art/reviews/hardlight-reference-r1.html |
 
 ## kr0's marks
 

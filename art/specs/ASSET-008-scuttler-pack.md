@@ -37,6 +37,7 @@ The unit: the Scuttler (tick drones), a pack of four small crawling bomb robots,
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_T6Vzb8xciV6GT7vvzCgqeDyw | 20 | art/drafts/ASSET-008/r1/ASSET-008-r1.jpg. The shared board prompt gave it a laser gun; a Scuttler is a bomb (GDD-D40), so the gun should go. Review: art/reviews/ASSET-002-010-round2.html |
+| turn-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_s6GbzDv3yuPLVJWGcDctKWQw | 21 | art/drafts/ASSET-008/turn-r2/ASSET-008-turn-r2.jpg. Turnaround with no gun (it is a bomb): red tick shell, one eye, hazard band, rear core. The side view loses the eye and plates. Review: art/reviews/hardlight-reference-r1.html |
 
 ## kr0's marks
 
