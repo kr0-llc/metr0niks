@@ -149,6 +149,28 @@ await t(
   },
 );
 
+await t(
+  'a brief saved with CRLF line endings (Windows checkout) still runs',
+  async () => {
+    const crlf = path.join(tmp, 'crlf.yaml');
+    fs.writeFileSync(
+      crlf,
+      fs
+        .readFileSync(path.join(DIR, 'briefs', 'security-barks.yaml'), 'utf8')
+        .replace(/\n/g, '\r\n'),
+    );
+    const r = await runCrew({
+      briefPath: crlf,
+      brain: offlineBrain,
+      outDir: path.join(tmp, 'crlf'),
+      quiet: true,
+      date: '2026-11-02',
+    });
+    assert.ok(r.ok);
+    assert.equal(r.brief.request_id, '2026-11-02-security-barks');
+  },
+);
+
 await t('parseJson reads fenced replies and rejects prose', async () => {
   assert.deepEqual(parseJson('ok:\n```json\n{"a":1}\n```'), { a: 1 });
   assert.throws(() => parseJson('no json here'));

@@ -452,7 +452,10 @@ export async function runCrew({
   brain: given,
   date = new Date().toISOString().slice(0, 10),
 }) {
-  const brief = parseYamlMap(fs.readFileSync(briefPath, 'utf8'));
+  // Windows checkouts (core.autocrlf) give CRLF; parse as LF or request_id keeps a trailing \r.
+  const brief = parseYamlMap(
+    fs.readFileSync(briefPath, 'utf8').replace(/\r\n/g, '\n'),
+  );
   brief.types = [].concat(brief.types || []);
   brief.support = [].concat(brief.support || []);
   brief.count = Math.min(Number(brief.count) || 5, 40);
