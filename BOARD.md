@@ -11,6 +11,7 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 | Thread | Owns files | Status |
 | --- | --- | --- |
 | Assignment #3 crew submission | Released (files free) | Done (2026-11-02): `submissions/assignment-3-agent-crew/`, a simplified, runnable crew for the course (architect, lore writer, narrative check, verifier; raw Node orchestration, Claude, Gemini or offline brain). Writes salvage item cards and security barks grounded in `lore/`, in the `content/text` format; README names Metr0niks, Mermaid diagram, two sample runs (offline brain: no model key reaches the APIs from cloud threads yet). `npm run crew:run`; `npm test` runs it end to end (`tests/crew/crew-demo-check.mjs`). No `.claude/agents` files touched |
+| Hardlight Raid slice (worktree `Metr0niks-hardlight`) | M1, implementer: `unity/Assets/Hardlight/{Sim,Tests}/`, `unity/Assets/Hardlight/Runtime/` (not `Runtime/Feel/`), `unity/Assets/Scenes/HardlightRaid.unity`. Juicer: `unity/Assets/Hardlight/{Runtime/Feel,Shaders,Audio}/`. Verifier: `art/hardlight/`. Architect: `research/2026-11-02-hardlight-slice-gaps.md` | Planned (architect, 2026-11-02): a separate prototype with its own rules core (kr0: "a different game prototype than the voxel grime micro"). The gap list and milestones M1 to M4 are in the research doc; M1 is ready to build. Picks pending kr0: pure ink look, chase camera, Netsight way A, GDD-style extract prompt. TDD-D26 is Proposed. Read-only: `Metr0niks/`, `RaidLab/`, `InkPoc/`, `CityLab/`, `NetPoc/`, `Prototype.unity` |
 | Crew as the default | Released (files free) | Done (2026-11-02): `.claude/skills/metr0niks-crew/SKILL.md` is the runbook (route per request, run order, hand-offs, launching in cloud threads); `CLAUDE.md` makes it the default for any change to the game; every agent file ends with a Crew section; `npm test` keeps the three in step. Cloud threads cannot call `.claude/agents` by name (confirmed again), so they launch `general-purpose` with the agent file and its tool limit. Gemini key still fails at the cloud proxy (`injection failed`) in a fresh session. Added the Gemini MCP (`@rlabs-inc/gemini-mcp@0.8.1`, kr0's ask) to `.mcp.json`; it reads `GEMINI_API_KEY` and exits at start without a working key |
 | Agent crew and lore bible | Released (files free) | Done (2026-11-02): four specialists in `.claude/agents/` (exploit-hunter, narrative-consistency, game-feel, lore-writer), report schema in `tools/schemas/`, `lore/` with 18 proposed entries seeded from the GDD and concepts (none canon yet), `content/text/`, RAG in `tools/rag/` (`npm run lore:ask`, `lore:get`, `lore:check`), checks in `npm test`; architect plans now end with a **Specialists** line and gameplay plans add **Player moment** and **Fun criteria**; game-feel verdict is the fun gate. CrewAI dropped (TDD-D25). Added the `juicer` agent (2026-11-02, kr0: logic pass then a separate juice pass, now): implementer stops at rules, juicer adds feel in `Runtime`/`Shaders` and proves `Sim/` is untouched by diff hash. Vendored `game-feel` and `game-balance` skills. First specialist audit of the Hardlight direction is the natural next run |
 | Unity skill, art workflow, Gemini lore | Released (files free) | Done (2026-11-02): `metr0niks-unity` skill (folders, C# habits, PlayMode tests, CLI recipes, which official `unity:*` skill each agent loads), wired into architect, implementer, juicer, verifier. Art workflow `art/README.md` + `art/bible.md` + `art/specs/` (first spec ASSET-001 Breaker concept) + `art-director` agent; `npm test` checks specs and that reference pages show canon only. Gemini: `npm run lore:cowrite` (lore-writer co-writing from RAG context) and `npm run art:gemini`; built and tested offline, but the session's Gemini key does not reach the API yet |
@@ -22,6 +23,47 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 | Voxel art boards, follow-up (board D, 10 m mech) | Released (was `unity/Assets/ArtBoards/`, `unity/Assets/Scenes/ArtBoards.unity`, `art/voxel-boards/`) | Done (2026-11-01): four boards in `art/voxel-boards/` at a 10 m mech, round 2 reviewed and verified (85/85 EditMode, `npm test` pass), awaiting kr0's style pick (lean B Grime Micro) |
 | Two-player net POC and playtest builds | Released (was `unity/Assets/NetPoc/`, `unity/Assets/Scenes/NetPoc.unity`, `tools/playtest/`) | Done (2026-11-01): two players each drive a mech in `NetPoc.unity`, joined by a Relay room code (Windows to Windows and a WebGL guest to a Windows host, about 83 ms) or by LAN IP (about 17 ms). `tools/playtest/build.ps1` makes a 76 MB Windows zip and a 54 MB WebGL zip; `smoke.ps1` checks two copies connect. Captures in `art/net-poc/`, notes in `research/2026-11-01-playtest-pipeline.md`. Awaiting kr0: where to share builds |
 | Unity prototype: Grime Micro look | `unity/Assets/Metr0niks/{Runtime,Shaders,Micro,MicroTests}/` (not `Sim/`, not `Tests/SimTests.cs`), `unity/Assets/ArtBoards/Runtime/PartShapes.cs` (moves to `Micro/`), both Runtime asmdefs, `unity/Assets/Scenes/Prototype.unity` (look and style fields only), `art/unity-proto/` | Done (2026-11-02), files released: 109/109 EditMode, `npm test` pass; captures in `art/unity-proto/grime-micro-*.png`; numbers in the findings doc. Verified 2026-11-02 (verifier). Open for kr0 or a follow-up: street reads dark brown with blue puddles and has no lamp pools; enemies are dark and read by red lamps; micro lattice fades at camera size 9.5; HUD still shows 1.6 m numbers; no Scuttler pack capture; armor bar in captures shows an inflated value from the measurement run |
+
+### Hardlight Raid slice: plan (architect, 2026-11-02)
+
+- **Ask (kr0):** a single-level Hardlight Raid prototype: start, garage, play, extract or die, ink look, multiplayer-ready with no networking. Hardlight is **a separate game** from the voxel Grime Micro build (kr0, 2026-11-02): its own rules core, views and scene in `unity/Assets/Hardlight/`; nothing in `Metr0niks/` is edited or referenced. The GDD is only the checklist of parts. No GDD row; TDD-D26 is Proposed.
+- **Milestones** (`research/2026-11-02-hardlight-slice-gaps.md`): **M1** raid core (below); **M2** the loop (title, garage, parts, save, levels, pods, contract, condition, Extract or Overtime, report); **M3** Netsight (Bandwidth, Blackout, Structural mark); **M4** finale and variety (rooftop sniper boss, vault and pad, victory, co-op input draft). Each is planned when the one before it is Done.
+- **M1 `Hardlight/Sim` (asmdef `Hardlight.Sim`, `noEngineReferences`, refs `Metr0niks.RaidLab.Gen` and `Metr0niks.CityLab.Gen` only):**
+  - `HlTune`: GDD numbers, lengths x6.25, mech top speed about 8 m/s.
+  - `HlRng`: SplitMix.
+  - `PilotInput` struct: world move vector quantized to 1/256, aim point, fire, heavy, dash bits.
+  - `District`: Raid Lab seed 4 grid at 1 m, plus breakable chunks of about 8 m per structure. Each pillar is a stack and each `Span` a piece. A support graph where spans rest only on pillars; creak 0.9 s, fall, land with damage.
+  - `Nav`: a baked standable-node layer at 2 m with heights, using Raid Lab's walk rules (11 m clear, 5 m foot, 1 m step, 6 m drop). Flow fields run over it; a broken chunk triggers a local rebake.
+  - `Raid`: the tick, a `Mech` on the grid (ramp and stairs work), minigun hitscan, heat and lockout, jump-jet dash, ATB and the GDD timing ring with grades, knockback, stagger and combo. Riot drone (patrol bot role) and police walker (loader role). Five GDD waves with spawns on far nav nodes, scrap cubes, armour, Dead, and auto-extract after wave 5. Events and `StateHash`.
+  - `InputLog`: record and replay.
+- **M1 `Hardlight/Runtime` (implementer, asmdef refs Hardlight.Sim, RaidLab.Gen, CityLab.Gen, InkPoc.Render, InkPoc.Runtime, Input System, URP):**
+  - `HlRunner`: 60 Hz accumulator, interpolation, event drain, end panel with Restart, F9 autopilot, `ScriptedInput`.
+  - `HlInput` (`IInputSource`): devices into `PilotInput`; the crosshair ray against the grid and an enemy ray-sphere.
+  - `ChaseCamera`: orbit, pull-in on a grid ray.
+  - `DistrictView`: greedy mesh per 16 m chunk, one InkLit material per Ink colour, remesh when a chunk breaks, falling-piece meshes.
+  - `ActorViews`: InkPoc `Breaker` driven by sim state, inked drone and walker shapes.
+  - `HlHud`: InkUiArt panels for armour, heat, ATB, the ring at the crosshair, combo, wave, scrap, toasts. Plus `InkLook` and `InkVolume`.
+- **M1 juicer (`Runtime/Feel`, `Shaders`, `Audio`):** hit-stop and camera punch on a Perfect; grade stamps; ink shard bursts and an inked edge on chunk breaks; a torso-lag reticle; shake; grade sounds on release; minigun, impact and creak sounds. It proves `Sim/` is untouched by diff hash.
+- **M1 tests (EditMode, `Hardlight/Tests`):**
+  - Same seed and inputs give the same `StateHash`. A two-player `InputLog` replays to the same `StateHash`.
+  - A scripted mech walks from insertion up the ramp or grand stair to the podium plaza.
+  - Ring grades: 1.0 s plus or minus 0.086 s Perfect, plus or minus 0.31 s Good, auto-Miss at 1.31 s. The ATB fills in 6 s. Heat locks out at 100 for 3 s.
+  - A chunk breaks at its health and its voxels clear. Breaking both pillar pairs under a span drops it after 0.9 s and it hurts an enemy under it.
+  - Spawns land at least 60 m from mechs on standable nodes. After a collapse, a flow field routes around the rubble.
+  - Camera yaw plus W gives a move vector along the camera's heading.
+- **M1 PlayMode (`Hardlight/Tests/PlayMode`):** in `HardlightRaid.unity`, hold heavy for 60 ticks and release on target: a Perfect event, and the walker is knocked back. A 40-tick release gives a Miss.
+- **Out of scope for M1:** M2 to M4 items; networking; Unity physics and NavMesh in rules; any edit to `Metr0niks/`, `RaidLab/`, `InkPoc/`, `CityLab/`, `NetPoc/` or `ProjectSettings/`; new packages (none).
+- **Player moment:** a 10 m inked mech backpedals down a neon street with its torso on a police walker while the legs dodge drone fire. The ring snaps PERFECT and the walker flies into a deck pillar. One more pillar and the span comes down on the drones.
+- **Fun criteria (game-feel grades):**
+  - The ring reads at the crosshair, and the stamp and sound land within one frame of release.
+  - Legs and torso visibly apart while strafing and backpedalling.
+  - A span drop is visible from the chase camera and kills something.
+  - First contact within 10 s, and no gap over 15 s without an enemy in view.
+  - The mech reads as 10 m and moves at a weight that fits.
+  - The district feels like a climb.
+  - 60 fps at 1080p on wave 5.
+- **Unity:** the implementer loads `unity:unity-cli` and `unity:ui`; the juicer loads `unity:urp-postprocessing` and `unity:audio-setup-mixers`; the reviewer loads `unity:validate-urp-render-graph-renderer-feature` if a render pass changes.
+- **Specialists:** game-feel in `plan` mode now (speed and scale, chunk-size feel, district size) and in `build` mode on M1's captures. narrative-consistency in `plan` mode on the enemy names and the Netsight and Bandwidth terms against `lore/`. exploit-hunter: none for M1; `plan` mode in M2 (economy, save) and M3 (Bandwidth).
 
 ### Two-player net POC and playtest builds: plan (architect, 2026-11-01)
 
@@ -112,6 +154,15 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 - **Verifier (2026-11-01):** Done. `npm test` passes, `unity recompile` clean, 22/22 EditMode tests. Played waves 1 to 5 in the Editor: Scuttler packs of 4 (waves 2, 4, 5) and the Bulwark (waves 4, 5) spawn and fight, no console errors from the run. The autopilot alone died on wave 2 to a pack (seed 4); the rest of the run had the mech armor topped up by eval. Captures in `art/unity-proto/scuttler-bulwark-*.png`. L5 (Scuttler flash readability) still unconfirmed: no flash was on screen in either capture.
 
 ## Open questions for kr0
+
+- Hardlight Raid slice (`research/2026-11-02-hardlight-slice-gaps.md`), each built on a pick that is cheap to swap:
+  - Look: pure ink, as the InkPoc and Raid Lab stack?
+  - Camera: third-person chase with legs and torso separate?
+  - Netsight: way A (Tab, solo 20% time, co-op brace)?
+  - Extract: the GDD's 6 s Extract or Overtime prompt now, with the podium pad as the M4 finale?
+  - Mech speed: about 8 m/s instead of a scaled 27 m/s?
+  - Names: riot drone, police walker, rooftop sniper and tick drones are placeholders.
+  - TDD-D26 (Hardlight's own rules core) is Proposed.
 
 - Gemini key: the cloud proxy fails to inject it for generativelanguage.googleapis.com, so `lore:cowrite` and `art:gemini` have not made a live call yet. Fix in the environment's secrets (or set `GEMINI_API_KEY` locally).
 - Government colours: lore says clinical white, blue and sodium orange; the voxel boards used gunmetal and orange (`art/bible.md`).
