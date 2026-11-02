@@ -72,6 +72,8 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.UiConfirm: d = Chord(0.22f, new[] { 784f, 1175f }, 0.4f); break;
                 case Sfx.UiHover: d = Tone(0.03f, 1800f, 0.2f, 120f); break;
                 case Sfx.PodTake: d = Mix(Chord(0.4f, new[] { 659f, 880f, 1319f }, 0.35f), Thump(0.12f, 120f, 0.5f, 0.2f, 2500f)); break;
+                case Sfx.PodWarn: d = Mix(Tone(0.07f, 1480f, 0.45f, 38f), Thump(0.05f, 180f, 0.4f, 0.25f, 2500f)); break;
+                case Sfx.PodLost: d = Mix(Sweep(0.5f, 900f, 120f, 0.4f, true), NoiseBurst(0.5f, 0.35f, 4500f, 7f)); break;
                 default: d = new float[64]; break;
             }
             Normalise(d, 0.92f);

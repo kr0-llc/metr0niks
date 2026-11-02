@@ -9,6 +9,8 @@ namespace Hardlight.Runtime.Feel
         Scrap, WaveHorn, WaveClear, Mark, Extract, Lost, DroneCharge, Repair,
         // M3 juice: appended so the earlier indices never move
         BrownoutCast, MarkCast, MarkHum, BwTick, PowerBuzz, NetIn, NetOut, UiClick, UiConfirm, UiHover, PodTake,
+        // pod markers: the warning tick and the fizzle of a pod lost at the prompt
+        PodWarn, PodLost,
     }
 
     public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet, RedCharge }
@@ -92,6 +94,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.BlackoutEnd: return new Cue { Sound = Sfx.Whoosh, Volume = 0.3f, Pitch = 1.5f };
                 // M2: a pod taken, a contract paid
                 case HlEv.PodTaken: return new Cue { Sound = Sfx.PodTake, Volume = 0.7f, Pitch = e.V >= 0 ? 1f : 0.7f };
+                case HlEv.PodGone: return new Cue { Sound = Sfx.PodLost, Volume = 0.4f, Pitch = 1f, Gap = 0.12f };
                 case HlEv.ContractDone: return new Cue { Sound = Sfx.WaveClear, Volume = 0.5f, Pitch = 1.2f };
                 case HlEv.RaidLost: return new Cue { Sound = Sfx.Lost, Volume = 0.8f, Pitch = 1f };
                 default: return default;     // EnemySpawn, Stagger: the drop-in and the tilt read on their own

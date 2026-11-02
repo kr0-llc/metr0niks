@@ -1,0 +1,159 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using PInk = InkPoc.Ink;
+
+namespace Hardlight.Runtime.Feel
+{
+    // The drop-pod screen pieces, on a canvas above the HUD cards (order 11) so an arrow is never hidden by a card:
+    //   status line (top right, under the combo): "PODS n - expire at wave clear (k enemies left)"; flashes with the warning
+    //   lost line under it: "n pods lost" for a few seconds after the prompt despawns them
+    //   edge arrows: one per off-screen pod, on the screen edge, pointing at it, with the distance in metres
+    public sealed class HlPodHud : MonoBehaviour
+    {
+        const int MaxArrows = 8;
+        Text line, lost, lostShadow;
+        Image lineBack;
+        RectTransform root;
+        float lostT;
+        struct Arrow { public RectTransform Root, Rot; public Image Fill, Out; public Text Dist; }
+        readonly List<Arrow> arrows = new List<Arrow>();
+        Sprite tri;
+        public bool LostShown => lostT > 0;
+        public string LineText => line != null ? line.text : "";
+
+        public static HlPodHud Create(Transform parent)
+        {
+            var go = new GameObject("HlPodHud");
+            go.transform.SetParent(parent, false);
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 11;
+            var scaler = go.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080); scaler.matchWidthOrHeight = 0.5f;
+            var h = go.AddComponent<HlPodHud>();
+            h.Build();
+            return h;
+        }
+
+        void Build()
+        {
+            root = (RectTransform)transform;
+            tri = Triangle();
+            var back = new GameObject("LineBack", typeof(RectTransform), typeof(Image));
+            back.transform.SetParent(transform, false);
+            lineBack = back.GetComponent<Image>(); lineBack.raycastTarget = false; lineBack.color = new Color(0.10f, 0.09f, 0.16f, 0.62f);
+            var br = lineBack.rectTransform; br.anchorMin = br.anchorMax = br.pivot = new Vector2(1, 1);
+            br.anchoredPosition = new Vector2(-30, -262); br.sizeDelta = new Vector2(820, 50);
+            line = Label("PodLine", 34, new Vector2(-44, -267), TextAnchor.MiddleRight);
+            lostShadow = Label("PodLostShadow", 44, new Vector2(-42, -330), TextAnchor.MiddleRight);
+            lost = Label("PodLost", 44, new Vector2(-44, -328), TextAnchor.MiddleRight);
+            lostShadow.color = PInk.Ink0; lost.color = PInk.Pink;
+            line.text = lost.text = lostShadow.text = "";
+            lineBack.enabled = false;
+        }
+
+        Text Label(string name, int size, Vector2 pos, TextAnchor anchor)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Text));
+            go.transform.SetParent(transform, false);
+            var t = go.GetComponent<Text>();
+            t.font = Resources.Load<Font>(size >= 40 ? "InkPoc/Bangers-Regular" : "InkPoc/PatrickHandSC-Regular");
+            t.fontSize = size; t.alignment = anchor; t.raycastTarget = false; t.color = new Color(0.98f, 0.96f, 0.92f);
+            t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
+            var r = t.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(1, 1);
+            r.anchoredPosition = pos; r.sizeDelta = new Vector2(800, 56);
+            return t;
+        }
+
+        static Sprite Triangle()
+        {
+            const int N = 64;
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float half = 26f * (60f - x) / 52f;
+                    bool inside = x >= 6 && x <= 60 && Mathf.Abs(y - 32) <= half;
+                    px[y * N + x] = inside ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 0);
+                }
+            tex.SetPixels32(px); tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        Arrow MakeArrow()
+        {
+            var a = new Arrow();
+            var go = new GameObject("PodArrow", typeof(RectTransform));
+            go.transform.SetParent(transform, false);
+            a.Root = (RectTransform)go.transform; a.Root.anchorMin = a.Root.anchorMax = Vector2.zero; a.Root.sizeDelta = Vector2.zero;
+            var rot = new GameObject("Rot", typeof(RectTransform)); rot.transform.SetParent(go.transform, false);
+            a.Rot = (RectTransform)rot.transform; a.Rot.sizeDelta = Vector2.zero;
+            a.Out = Tri(a.Rot, "Out", 96, PInk.Ink0); a.Fill = Tri(a.Rot, "Fill", 68, Color.white);
+            var t = new GameObject("Dist", typeof(RectTransform), typeof(Text), typeof(Outline));
+            t.transform.SetParent(go.transform, false);
+            a.Dist = t.GetComponent<Text>();
+            a.Dist.font = Resources.Load<Font>("InkPoc/Bangers-Regular"); a.Dist.fontSize = 34; a.Dist.alignment = TextAnchor.MiddleCenter;
+            a.Dist.raycastTarget = false; a.Dist.rectTransform.sizeDelta = new Vector2(140, 40);
+            var ol = t.GetComponent<Outline>(); ol.effectColor = PInk.Ink0; ol.effectDistance = new Vector2(2.5f, -2.5f);
+            return a;
+        }
+
+        Image Tri(Transform parent, string name, float size, Color c)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var i = go.GetComponent<Image>(); i.sprite = tri; i.color = c; i.raycastTarget = false;
+            i.rectTransform.sizeDelta = new Vector2(size, size);
+            return i;
+        }
+
+        public void ShowLost(string text) { lost.text = lostShadow.text = text; lostT = PodWatch.LostLineTime; lost.color = PInk.Pink; lostShadow.color = PInk.Ink0; }
+
+        public void Clear() { lostT = 0; lost.text = lostShadow.text = ""; line.text = ""; lineBack.enabled = false; HideArrows(0); }
+
+        // text: the status line ("" hides it); pulse 0..1 brightens it; danger tints it pink during the warning.
+        public void SetLine(string text, float pulse, bool danger)
+        {
+            lineBack.enabled = line.enabled = text.Length > 0;
+            line.text = text;
+            line.color = Color.Lerp(new Color(0.98f, 0.96f, 0.92f), PInk.Pink, danger ? pulse : 0f);
+            lineBack.color = new Color(0.10f, 0.09f, 0.16f, danger ? Mathf.Lerp(0.62f, 0.9f, pulse) : 0.62f);
+        }
+
+        // Arrow k at a screen position (pixels), pointing at angle degrees (0 = right), with the distance.
+        public void SetArrow(int k, Vector2 screenPx, float angle, float metres, Color colour, float pulse)
+        {
+            while (arrows.Count <= k && arrows.Count < MaxArrows) arrows.Add(MakeArrow());
+            if (k >= arrows.Count) return;
+            var a = arrows[k];
+            a.Root.gameObject.SetActive(true);
+            float s = root.rect.width / Mathf.Max(1, Screen.width);
+            a.Root.anchoredPosition = screenPx * s;
+            a.Rot.localRotation = Quaternion.Euler(0, 0, angle);
+            colour.a = Mathf.Lerp(0.55f, 1f, pulse);
+            a.Fill.color = colour;
+            a.Dist.color = colour;
+            a.Dist.text = Mathf.RoundToInt(metres) + " m";
+            // the number sits on the centre side of the arrow so it never runs off the edge
+            var inward = -new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad));
+            a.Dist.rectTransform.anchoredPosition = inward * 52f;
+        }
+
+        public void HideArrows(int from)
+        {
+            for (int i = from; i < arrows.Count; i++) if (arrows[i].Root.gameObject.activeSelf) arrows[i].Root.gameObject.SetActive(false);
+        }
+
+        public void Tick(float dt)
+        {
+            if (lostT <= 0) return;
+            lostT -= dt;
+            if (lostT <= 0) { lost.text = lostShadow.text = ""; return; }
+            float a = Mathf.Clamp01(lostT / 1f);
+            var c = PInk.Pink; c.a = a; lost.color = c;
+            var s = PInk.Ink0; s.a = a; lostShadow.color = s;
+        }
+    }
+}

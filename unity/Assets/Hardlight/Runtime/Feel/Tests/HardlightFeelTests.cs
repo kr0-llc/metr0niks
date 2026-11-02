@@ -322,5 +322,187 @@ namespace Hardlight.Tests
             Assert.Less(line.Length, 70);
             Assert.AreEqual("", Hardlight.Runtime.Ui.ReportScreen.AffordLine(new List<string>()));
         }
+
+        // ---- drop-pod markers (kr0, 2026-11-02): beacon, ring, edge arrow, expiry warning
+
+        static Raid FinalWave(int enemiesAlive, int queued, int pods)
+        {
+            var r = new Raid(HlTune.Seed, 1); r.Wave = HlTune.Waves.Length; r.Breather = 0; r.Queue.Clear();
+            r.Enemies.Clear(); r.Pods.Clear();
+            for (int i = 0; i < enemiesAlive; i++) r.Enemies.Add(new Enemy { Id = i + 1, Alive = true });
+            for (int i = 0; i < queued; i++) r.Queue.Add(0);
+            for (int i = 0; i < pods; i++) r.Pods.Add(new Pod { Id = i + 1, Landed = true });
+            return r;
+        }
+
+        [Test]
+        public void PodWarningStartsAtTwoEnemiesLeft()
+        {
+            Assert.IsFalse(PodWatch.Warning(FinalWave(3, 0, 1)));
+            Assert.IsTrue(PodWatch.Warning(FinalWave(2, 0, 1)));
+            Assert.IsTrue(PodWatch.Warning(FinalWave(1, 0, 1)));
+        }
+
+        [Test]
+        public void EnemiesStillQueuedCountAsLeft()
+        {
+            Assert.AreEqual(3, PodWatch.EnemiesLeft(FinalWave(1, 2, 1)));
+            Assert.IsFalse(PodWatch.Warning(FinalWave(1, 2, 1)));
+        }
+
+        [Test]
+        public void NoPodsOnTheFloorMeansNoWarningAndNoLine()
+        {
+            var r = FinalWave(1, 0, 0);
+            Assert.IsFalse(PodWatch.Warning(r));
+            Assert.AreEqual("", PodWatch.Line(r));
+        }
+
+        [Test]
+        public void PodsOnlyExpireAtTheFinalWaveClear()
+        {
+            var r = FinalWave(1, 0, 1); r.Wave = 3;
+            Assert.IsFalse(PodWatch.Expiring(r), "pods stay through the breather after waves 1 to 4");
+            Assert.IsFalse(PodWatch.Warning(r));
+            StringAssert.DoesNotContain("expire", PodWatch.Line(r));
+            r.Wave = HlTune.Waves.Length; r.Overtime = true;
+            Assert.IsFalse(PodWatch.Expiring(r), "the Overtime wave ends the raid, it despawns nothing");
+        }
+
+        [Test]
+        public void TheStatusLineNamesTheCountAndTheEnemiesLeft()
+        {
+            var line = PodWatch.Line(FinalWave(3, 1, 2));
+            StringAssert.Contains("PODS 2", line);
+            StringAssert.Contains("expire at wave clear", line);
+            StringAssert.Contains("4 enemies left", line);
+            StringAssert.Contains("1 enemy left", PodWatch.Line(FinalWave(1, 0, 1)));
+        }
+
+        [Test]
+        public void TheLostLineCountsThePods()
+        {
+            Assert.AreEqual("2 pods lost", PodWatch.LostLine(2));
+            Assert.AreEqual("1 pod lost", PodWatch.LostLine(1));
+        }
+
+        [Test]
+        public void TheWarningFlashesFasterButNeverPastThreeHertz()
+        {
+            Assert.Greater(PodWatch.Rate(true, false), PodWatch.Rate(false, false));
+            Assert.LessOrEqual(PodWatch.WarnRate, 3f, "no strobe");
+        }
+
+        [Test]
+        public void ReducedEffectsKeepTheCalmRateAndHoldTheWarningSteady()
+        {
+            Assert.AreEqual(PodWatch.CalmRate, PodWatch.Rate(true, true));
+            for (float p = 0; p < 1f; p += 0.05f) Assert.AreEqual(0.9f, PodWatch.Pulse(p, true, true), 1e-4f);
+        }
+
+        [Test]
+        public void TheWarningPulseSwingsHarderThanTheCalmBreath()
+        {
+            float lo = 9, hi = -9, clo = 9, chi = -9;
+            for (float p = 0; p < 1f; p += 0.01f)
+            {
+                float w = PodWatch.Pulse(p, true, false), c = PodWatch.Pulse(p, false, false);
+                lo = Mathf.Min(lo, w); hi = Mathf.Max(hi, w); clo = Mathf.Min(clo, c); chi = Mathf.Max(chi, c);
+            }
+            Assert.Greater(hi - lo, (chi - clo) * 2f);
+            Assert.LessOrEqual(hi, 1f + 1e-4f); Assert.GreaterOrEqual(lo, 0f);
+        }
+
+        [Test]
+        public void TheBeaconWidensWithDistanceButIsCapped()
+        {
+            Assert.Greater(PodWatch.ColumnWidth(120f), PodWatch.ColumnWidth(10f));
+            Assert.AreEqual(4f, PodWatch.ColumnWidth(5000f));
+        }
+
+        [Test]
+        public void AnOffScreenPodGetsAnArrowOnTheEdgePointingAtIt()
+        {
+            Assert.IsTrue(PodWatch.EdgeArrow(new Vector3(2400, 540, 30), 1920, 1080, 70, out var pos, out float ang));
+            Assert.AreEqual(1920 - 70, pos.x, 0.01f); Assert.AreEqual(540, pos.y, 0.01f); Assert.AreEqual(0f, ang, 0.01f);
+        }
+
+        [Test]
+        public void APodNearTheEdgeButInViewGetsNoArrow()
+        {
+            // inside the arrow margin but inside the screen: the beacon is visible, so no arrow
+            Assert.IsFalse(PodWatch.EdgeArrow(new Vector3(100, 540, 30), 1920, 1080, 190, out _, out _));
+        }
+
+        [Test]
+        public void AnOnScreenPodGetsNoArrow()
+        {
+            Assert.IsFalse(PodWatch.EdgeArrow(new Vector3(900, 500, 30), 1920, 1080, 70, out _, out _));
+        }
+
+        [Test]
+        public void ABehindThePodPointsTheWayToTurn()
+        {
+            // a pod behind the camera projects mirrored; the arrow must still sit on the edge, on the far side from the mirror image
+            Assert.IsTrue(PodWatch.EdgeArrow(new Vector3(1500, 540, -10), 1920, 1080, 70, out var pos, out _));
+            Assert.Less(pos.x, 960f);
+            Assert.AreEqual(70f, pos.x, 0.01f);
+        }
+
+        [Test]
+        public void EveryArrowStaysInsideTheMargin()
+        {
+            for (int i = 0; i < 360; i += 15)
+            {
+                var d = new Vector2(Mathf.Cos(i * Mathf.Deg2Rad), Mathf.Sin(i * Mathf.Deg2Rad)) * 5000f;
+                PodWatch.EdgeArrow(new Vector3(960 + d.x, 540 + d.y, 10), 1920, 1080, 70, out var pos, out _);
+                Assert.That(pos.x, Is.InRange(69.9f, 1850.1f)); Assert.That(pos.y, Is.InRange(69.9f, 1010.1f));
+            }
+        }
+
+        [Test]
+        public void ALostPodHasItsOwnSoundAndTheWarningTickIsDistinct()
+        {
+            var lost = FeelCues.For(new HlEvent { Type = HlEv.PodGone, A = 1 });
+            Assert.AreEqual(Sfx.PodLost, lost.Sound);
+            Assert.Greater(lost.Gap, 0f, "several pods lost together must not stack into noise");
+            Assert.AreNotEqual(Sfx.PodWarn, Sfx.PodLost);
+            Assert.AreNotEqual(Sfx.PodWarn, Sfx.PodTake);
+        }
+
+        [Test]
+        public void PodTintsAreTheCrewColours()
+        {
+            var cyan = HlPodFx.Tint(PodType.Repair); var pink = HlPodFx.Tint(PodType.Overclock);
+            Assert.Greater(cyan.b, cyan.r, "Field repair is cyan");
+            Assert.Greater(pink.r, pink.g, "Overclock is pink");
+        }
+
+        [Test]
+        public void ThePodHudShowsTheLineAndTheLostWordThenClearsIt()
+        {
+            var go = new GameObject("pod hud test");
+            try
+            {
+                var hud = HlPodHud.Create(go.transform);
+                hud.SetLine("PODS 2 - test", 1f, true);
+                Assert.AreEqual("PODS 2 - test", hud.LineText);
+                hud.SetLine("", 1f, false);
+                Assert.AreEqual("", hud.LineText);
+                hud.ShowLost("2 pods lost");
+                Assert.IsTrue(hud.LostShown);
+                hud.Tick(PodWatch.LostLineTime + 0.1f);
+                Assert.IsFalse(hud.LostShown);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void ThePodBeaconShaderLoads()
+        {
+            Assert.IsNotNull(HlPalette.PodBeacon);
+            Assert.IsTrue(HlPalette.PodBeacon.isSupported);
+            Assert.AreEqual(0, UnityEditor.ShaderUtil.GetShaderMessageCount(HlPalette.PodBeacon), "the shader compiles with no errors");
+        }
     }
 }

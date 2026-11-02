@@ -15,11 +15,13 @@ namespace Hardlight.Runtime.Feel
         public static readonly Color GovPale = Hex("f0d6da");       // the light face of a shell
         public static readonly Color EliteTrim = Hex("ffb02e");     // an Elite walker's trim (still a government unit)
 
-        static Shader lit, neon, shard, outline;
+        static Shader lit, neon, shard, outline, podBeacon;
         public static Shader Lit => lit != null ? lit : lit = Load("HlInkLit", "Hardlight/InkLit");
         public static Shader Neon => neon != null ? neon : neon = Load("HlNeon", "Hardlight/Neon");
         public static Shader Shard => shard != null ? shard : shard = Load("HlShard", "Hardlight/Shard");
         public static Shader Outline => outline != null ? outline : outline = Load("HlInkOutline", "Hardlight/InkOutline");
+
+        public static Shader PodBeacon => podBeacon != null ? podBeacon : podBeacon = Load("HlPodBeacon", "Hardlight/PodBeacon");
 
         static Shader Load(string res, string name)
         {

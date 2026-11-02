@@ -18,6 +18,7 @@ namespace Hardlight.Runtime.Feel
         public HlFeelHud Hud { get; private set; }
         public HlLook Look { get; private set; }
         public HlPowerFx Power { get; private set; }
+        public HlPodFx Pods { get; private set; }
         public HlDressing Dressing { get; private set; }
         readonly RateGate gate = new RateGate();
         Raid seenRaid;
@@ -40,6 +41,7 @@ namespace Hardlight.Runtime.Feel
             Hud = HlFeelHud.Create(transform);
             Look = gameObject.AddComponent<HlLook>(); Look.Init(runner);
             Power = gameObject.AddComponent<HlPowerFx>(); Power.Init(runner, this);
+            Pods = gameObject.AddComponent<HlPodFx>(); Pods.Init(runner, this);
             Dressing = new GameObject("dressing").AddComponent<HlDressing>();
             Dressing.transform.SetParent(transform, false);
             Dressing.Trampled += p => { Bursts.Emit(Burst.Dust, p, 6, Vector3.zero, 1f); Bursts.Emit(Burst.Chips, p + Vector3.up * 0.5f, 5, Vector3.down); };
@@ -54,6 +56,7 @@ namespace Hardlight.Runtime.Feel
             var cue = FeelCues.For(e);
             var raid = runner.Raid;
             Power.OnSim(e);
+            Pods.OnSim(e);
             Vector3 at = Where(e, raid);
             Vector3 focus = runner.Chase != null ? runner.Chase.Pivot : at;
             float fall = cue.World ? FeelCues.Falloff(Vector3.Distance(at, focus)) : 1f;
