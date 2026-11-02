@@ -37,5 +37,11 @@ const coreTypes = typesIn(coreFiles);
 for (const dir of ['Metr0niks/Sim', 'Hardlight/Sim'])
   for (const [t, f] of typesIn(walk(join(root, dir)))) if (coreTypes.has(t)) fail(`${f} declares ${t}, which Core already declares`);
 
+// The two prototypes do not reference each other: Hardlight asmdefs never see Metr0niks.Sim/Runtime/Micro, the voxel ones never see Hardlight.*.
+const asmdefs = (d) => walk0(d).map((f) => [f, JSON.parse(readFileSync(f, 'utf8').replace(/^﻿/, ''))]);
+function walk0(d) { return readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk0(p) : p.endsWith('.asmdef') ? [p] : []; }); }
+for (const [f, a] of asmdefs(join(root, 'Hardlight'))) for (const r of a.references || []) if (/^Metr0niks\.(Sim|Runtime|Micro)$/.test(r)) fail(`${f} references the voxel prototype (${r})`);
+for (const dir of ['Metr0niks', 'ArtBoards']) for (const [f, a] of asmdefs(join(root, dir))) for (const r of a.references || []) if (/^Hardlight\./.test(r)) fail(`${f} references Hardlight (${r})`);
+
 if (bad) process.exit(1);
 console.log(`core layering ok: ${coreTypes.size} Core types, engine-free, no duplicates in the prototype sims`);

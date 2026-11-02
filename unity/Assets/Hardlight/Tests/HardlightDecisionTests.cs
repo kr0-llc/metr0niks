@@ -203,6 +203,17 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void WithoutTheAirDashFeature_ShiftInTheAirDoesNothing()
+        {
+            var r = new Raid(HlTune.Seed, 1, waves: false, rules: RulesProfile.Default.With(p => p.Features = Features.None));
+            var m = r.Mechs[0];
+            Run(r, 5); Run(r, 1, PilotInput.Jet); Run(r, 12);
+            Assert.IsFalse(m.Grounded, "up in the air"); r.Events.Clear();
+            Run(r, 1, PilotInput.Dash, 1f, 0);
+            Assert.AreEqual(0, Count(r, HlEv.Dash), "the profile has no air dash");
+        }
+
+        [Test]
         public void TheAirDash_WithNoMoveInput_GoesTheWayTheLegsFace()
         {
             var r = InAir(); var m = r.Mechs[0];
