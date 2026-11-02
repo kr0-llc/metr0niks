@@ -1,0 +1,14 @@
+{
+    "name": "Metr0niks.Micro",
+    "rootNamespace": "Metr0niks.Micro",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

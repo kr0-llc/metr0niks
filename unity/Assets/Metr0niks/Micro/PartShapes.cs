@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Metr0niks.ArtBoards
+namespace Metr0niks.Micro
 {
     // Art boards build every subject from a list of simple parts (box, sphere, cylinder, cone), voxelize the list
-    // at a style's voxel size, and greedy-mesh the result with one colour per voxel. Nothing here touches the game.
+    // at a style's voxel size, and greedy-mesh the result with one colour per voxel. The game's Grime Micro rig parts (Metr0niks.Runtime) reuse the same voxelizer and mesher.
 
     public enum Shape { Box, Sphere, Cylinder, Cone }
 
