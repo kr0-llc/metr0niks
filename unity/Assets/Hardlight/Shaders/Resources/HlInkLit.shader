@@ -35,7 +35,7 @@ Shader "Hardlight/InkLit"
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-        #include "Assets/InkPoc/InkRender/Shaders/InkNoise.hlsl"
+        #include "Assets/Hardlight/Ink/Shaders/InkNoise.hlsl"
         #include "HlInk.hlsl"
         CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor;

@@ -4,7 +4,7 @@ using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using PInk = InkPoc.Ink;
+using PInk = Hardlight.InkKit.Ink;
 using Metr0niks.Core;
 
 namespace Hardlight.Runtime
@@ -42,7 +42,7 @@ namespace Hardlight.Runtime
         TitleScreen title; GarageScreen garage; ReportScreen report; LoopHud loopHud; LobbyScreen lobby; NetOverlay overlay;
         public NetLink Link { get; private set; }
         public string PlayLink;                                   // the web play link for invites, once kr0 picks a host
-        Transform garageRoot; InkPoc.Breaker garageMech;
+        Transform garageRoot; Hardlight.InkKit.Breaker garageMech;
         float orbit, endT; bool ended, settingsOpen, confirmAbandon;
         public float MouseSensitivity = 0.11f; public bool InvertY; public float Volume = 1f;
         static readonly Vector3 GaragePos = new Vector3(96f, 140f, -160f);
@@ -259,7 +259,7 @@ namespace Hardlight.Runtime
             garageRoot.SetParent(transform, false);
             garageRoot.position = GaragePos;
             Garage.GarageStage.Build(garageRoot);                  // the built ink workshop (kr0 2026-11-02: not a floating platform)
-            garageMech = InkPoc.Breaker.Build(garageRoot);
+            garageMech = Hardlight.InkKit.Breaker.Build(garageRoot);
             garageMech.transform.localScale = Vector3.one * ActorViews.MechScale;
             TripoRig.Attach(garageMech);                          // the Tripo ink look, F1 flips it with the raid's
             garageMech.transform.localPosition = Vector3.zero;

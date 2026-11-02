@@ -4,11 +4,9 @@
     "references": [
         "Hardlight.Sim",
         "Metr0niks.Core",
-        "Metr0niks.RaidLab.Gen",
-        "Metr0niks.CityLab.Gen",
+        "Hardlight.Gen",
         "Hardlight.Net",
-        "InkPoc.Render",
-        "InkPoc.Runtime",
+        "Hardlight.Ink",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime",

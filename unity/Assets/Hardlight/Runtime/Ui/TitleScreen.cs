@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
-using PInk = InkPoc.Ink;
+using PInk = Hardlight.InkKit.Ink;
 using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui

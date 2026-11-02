@@ -1,6 +1,6 @@
 using Hardlight.Sim;
 using UnityEngine;
-using PInk = InkPoc.Ink;
+using PInk = Hardlight.InkKit.Ink;
 
 namespace Hardlight.Runtime
 {

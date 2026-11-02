@@ -3,7 +3,7 @@ using Hardlight.Runtime.Feel;
 using Hardlight.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
-using CityLabGrid = Metr0niks.CityLab.VoxelGrid;
+using CityLabGrid = Hardlight.Gen.VoxelGrid;
 using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Dressing

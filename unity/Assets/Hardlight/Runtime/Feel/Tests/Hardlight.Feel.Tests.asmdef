@@ -5,8 +5,7 @@
         "Hardlight.Sim",
         "Metr0niks.Core",
         "Hardlight.Runtime",
-        "Metr0niks.CityLab.Gen",
-        "Metr0niks.RaidLab.Gen",
+        "Hardlight.Gen",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

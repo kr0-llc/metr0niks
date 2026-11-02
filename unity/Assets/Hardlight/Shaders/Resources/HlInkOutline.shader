@@ -20,7 +20,7 @@ Shader "Hardlight/InkOutline"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareNormalsTexture.hlsl"
-            #include "Assets/InkPoc/InkRender/Shaders/InkNoise.hlsl"
+            #include "Assets/Hardlight/Ink/Shaders/InkNoise.hlsl"
 
             float4 _InkLine;        // x (unused here), y boil 0..1, z boil fps, w line darkness
             float4 _InkEdge;        // x depth sensitivity, y normal sensitivity, z depth threshold, w normal threshold

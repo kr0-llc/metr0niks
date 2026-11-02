@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Hardlight.Sim;
 using UnityEngine;
-using PInk = InkPoc.Ink;
+using PInk = Hardlight.InkKit.Ink;
 using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Feel

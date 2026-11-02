@@ -1,8 +1,8 @@
 using System;
-using InkPoc;
+using Hardlight.InkKit;
 using UnityEngine;
 using UnityEngine.UI;
-using PInk = InkPoc.Ink;
+using PInk = Hardlight.InkKit.Ink;
 
 namespace Hardlight.Runtime.Ui
 {
@@ -10,8 +10,8 @@ namespace Hardlight.Runtime.Ui
     public static class HlUi
     {
         static Font letter, shout; static Sprite panel, border, fill, ring;
-        public static Font Letter => letter ??= Resources.Load<Font>("InkPoc/PatrickHandSC-Regular");
-        public static Font Shout => shout ??= Resources.Load<Font>("InkPoc/Bangers-Regular");
+        public static Font Letter => letter ??= Resources.Load<Font>("Fonts/PatrickHandSC-Regular");
+        public static Font Shout => shout ??= Resources.Load<Font>("Fonts/Bangers-Regular");
         public static Sprite Panel => panel ??= InkUiArt.Panel();
         public static Sprite Border => border ??= InkUiArt.Panel(1f, false);
         public static Sprite Fill => fill ??= InkUiArt.Fill();

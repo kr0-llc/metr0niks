@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using Hardlight.Sim;
-using Metr0niks.CityLab;
+using Hardlight.Gen;
 using UnityEngine;
 using UnityEngine.Rendering;
-using RInk = Metr0niks.RaidLab.Ink;
+using RInk = Hardlight.Gen.Ink;
 using Metr0niks.Core;
 
 namespace Hardlight.Runtime
 {
-    // Draws the district: one greedy mesh per 16 m grid column with a submesh per ink colour (InkPoc/InkLit), remeshed
+    // Draws the district: one greedy mesh per 16 m grid column with a submesh per ink colour (Hardlight/Kit/InkLit), remeshed
     // when the sim marks a column dirty; falling pieces as their own meshes; ink cracks on damaged chunks.
     // Reads the sim only.
     public sealed class DistrictView : MonoBehaviour

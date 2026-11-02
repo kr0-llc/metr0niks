@@ -23,7 +23,7 @@ for (const [name, path] of Object.entries(sims)) {
   const a = read(path);
   if (!a.noEngineReferences) fail(`${name} must set noEngineReferences`);
   if (!(a.references || []).includes('Metr0niks.Core')) continue;   // not migrated yet
-  for (const r of a.references) if (!/^Metr0niks\.(Core|CityLab\.Gen|RaidLab\.Gen)$/.test(r)) fail(`${name} references ${r}`);
+  for (const r of a.references) if (!/^(Metr0niks\.Core|Hardlight\.Gen)$/.test(r)) fail(`${name} references ${r}`);
 }
 
 const coreFiles = walk(join(root, 'Core')).filter((f) => !f.includes('Tests'));

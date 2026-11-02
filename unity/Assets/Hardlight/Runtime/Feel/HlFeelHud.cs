@@ -1,4 +1,4 @@
-using InkPoc;
+using Hardlight.InkKit;
 using UnityEngine;
 using UnityEngine.UI;
 using Metr0niks.Core;
@@ -46,7 +46,7 @@ namespace Hardlight.Runtime.Feel
             torso = Img("Torso", Diamond(), new Vector2(34, 34));
             toast = new GameObject("FeelToast", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
             toast.transform.SetParent(transform, false);
-            toast.font = Resources.Load<Font>("InkPoc/PatrickHandSC-Regular"); toast.fontSize = 34; toast.alignment = TextAnchor.MiddleCenter;
+            toast.font = Resources.Load<Font>("Fonts/PatrickHandSC-Regular"); toast.fontSize = 34; toast.alignment = TextAnchor.MiddleCenter;
             toast.color = new Color(0.98f, 0.96f, 0.92f); toast.raycastTarget = false;
             toast.rectTransform.anchorMin = toast.rectTransform.anchorMax = new Vector2(0.5f, 0); toast.rectTransform.anchoredPosition = new Vector2(0, 90);
             toast.rectTransform.sizeDelta = new Vector2(900, 60);
@@ -67,7 +67,7 @@ namespace Hardlight.Runtime.Feel
 
         public void Stamp(Metr0niks.Core.Grade g)
         {
-            stampCol = g == Metr0niks.Core.Grade.Perfect ? InkPoc.Ink.Pink : g == Metr0niks.Core.Grade.Good ? InkPoc.Ink.Cyan : new Color(0.5f, 0.48f, 0.55f);
+            stampCol = g == Metr0niks.Core.Grade.Perfect ? Hardlight.InkKit.Ink.Pink : g == Metr0niks.Core.Grade.Good ? Hardlight.InkKit.Ink.Cyan : new Color(0.5f, 0.48f, 0.55f);
             stampRot = (R() * 2 - 1) * 14f;
             stamp.rectTransform.sizeDelta = Vector2.one * (g == Metr0niks.Core.Grade.Perfect ? 300 : g == Metr0niks.Core.Grade.Good ? 230 : 160);
             stampT = 0; shockT = g == Metr0niks.Core.Grade.Miss ? -1 : 0;

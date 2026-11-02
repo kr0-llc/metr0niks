@@ -1,5 +1,5 @@
 using UnityEngine;
-using RInk = Metr0niks.RaidLab.Ink;
+using RInk = Hardlight.Gen.Ink;
 
 namespace Hardlight.Runtime.Feel
 {

@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: HlShaderRefs
   m_EditorClassIdentifier: 
   shaders:
-  - {fileID: 4800000, guid: b5e0bab12d929de49a62f3d3b034c2e9, type: 3}
-  - {fileID: 4800000, guid: 707a0f8cafc8e40429ab8a2e3ac9ea34, type: 3}
-  - {fileID: 4800000, guid: 4893fe494bf3530498b7e107e25b2258, type: 3}
+  - {fileID: 4800000, guid: 39d704fd796c0a447bf93b84615e4fdf, type: 3}
+  - {fileID: 4800000, guid: 15a369c83bd40144ebe99ebea051fe32, type: 3}
+  - {fileID: 4800000, guid: e2e2ef3a3f3793f4da7952add560c87c, type: 3}
   - {fileID: 4800000, guid: e0af1776edf3ccc4d83eb4ccf38d4efd, type: 3}
   - {fileID: 4800000, guid: 314efd4c71635b24080996e61643557d, type: 3}
   - {fileID: 4800000, guid: cda510d3840adf045bf77581ef164fde, type: 3}

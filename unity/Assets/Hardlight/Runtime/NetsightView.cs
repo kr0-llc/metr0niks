@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using Hardlight.Sim;
-using InkPoc.Render;
+using Hardlight.InkKit;
 using UnityEngine;
 using UnityEngine.Rendering;
-using PInk = InkPoc.Ink;
+using PInk = Hardlight.InkKit.Ink;
 
 namespace Hardlight.Runtime
 {

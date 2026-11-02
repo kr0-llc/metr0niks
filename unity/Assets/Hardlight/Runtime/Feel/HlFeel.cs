@@ -114,7 +114,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.Repaired: Hud.Repaired(cue.Flash, Mathf.RoundToInt(e.V)); break;
                 case HlEv.MechDead:
                     Hud.Hurt(cue.Flash);
-                    Bursts.Emit(Burst.Kill, at + Vector3.up * 5f, cue.Count, Vector3.zero, 2.4f, InkPoc.Ink.MechPink);
+                    Bursts.Emit(Burst.Kill, at + Vector3.up * 5f, cue.Count, Vector3.zero, 2.4f, Hardlight.InkKit.Ink.MechPink);
                     break;
                 case HlEv.ChunkStage:
                 case HlEv.ChunkBroken:

@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
-using PInk = InkPoc.Ink;
+using PInk = Hardlight.InkKit.Ink;
 
 namespace Hardlight.Runtime
 {
     // The Breaker in Tripo ink meshes: torso, minigun arm, bunker arm and a leg (mirrored for the second) mounted on the
-    // procedural rig's pivots, so InkPoc.Breaker's animation (legs and torso apart, lag, recoil, wind-back and pile strike)
+    // procedural rig's pivots, so Hardlight.InkKit.Breaker's animation (legs and torso apart, lag, recoil, wind-back and pile strike)
     // drives them. The PoC primitives stay under the same rig (hidden) so F1 can flip back. Runs after Breaker's LateUpdate.
     // Sizes are in the rig's own units (the Breaker is 3.7 tall; ActorViews scales it to HlTune.MechHeight).
     [DefaultExecutionOrder(100)]
@@ -22,7 +22,7 @@ namespace Hardlight.Runtime
         static readonly Vector3 LegPivot = new Vector3(0.5f, 0.87f, 0.40f);
         static readonly Vector3 ArmLRest = new Vector3(-1.05f, 0.25f, 0.05f), ArmRRest = new Vector3(1.05f, 0.25f, 0.05f);
 
-        InkPoc.Breaker b;
+        Hardlight.InkKit.Breaker b;
         Renderer[] primitives;
         readonly List<GameObject> parts = new List<GameObject>();
         Transform armL, armR, legL, legR, thighL, thighR, shinL, shinR;
@@ -33,14 +33,14 @@ namespace Hardlight.Runtime
         public bool Built => built;
         public bool Showing => on;
 
-        public static TripoRig Attach(InkPoc.Breaker breaker)
+        public static TripoRig Attach(Hardlight.InkKit.Breaker breaker)
         {
             var r = breaker.gameObject.AddComponent<TripoRig>();
             r.Setup(breaker);
             return r;
         }
 
-        void Setup(InkPoc.Breaker breaker)
+        void Setup(Hardlight.InkKit.Breaker breaker)
         {
             b = breaker;
             primitives = b.GetComponentsInChildren<Renderer>(true);

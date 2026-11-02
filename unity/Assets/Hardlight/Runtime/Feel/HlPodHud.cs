@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
-using PInk = InkPoc.Ink;
+using PInk = Hardlight.InkKit.Ink;
 
 namespace Hardlight.Runtime.Feel
 {
@@ -58,7 +58,7 @@ namespace Hardlight.Runtime.Feel
             var go = new GameObject(name, typeof(RectTransform), typeof(Text));
             go.transform.SetParent(transform, false);
             var t = go.GetComponent<Text>();
-            t.font = Resources.Load<Font>(size >= 40 ? "InkPoc/Bangers-Regular" : "InkPoc/PatrickHandSC-Regular");
+            t.font = Resources.Load<Font>(size >= 40 ? "Fonts/Bangers-Regular" : "Fonts/PatrickHandSC-Regular");
             t.fontSize = size; t.alignment = anchor; t.raycastTarget = false; t.color = new Color(0.98f, 0.96f, 0.92f);
             t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
             var r = t.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(1, 1);
@@ -94,7 +94,7 @@ namespace Hardlight.Runtime.Feel
             var t = new GameObject("Dist", typeof(RectTransform), typeof(Text), typeof(Outline));
             t.transform.SetParent(go.transform, false);
             a.Dist = t.GetComponent<Text>();
-            a.Dist.font = Resources.Load<Font>("InkPoc/Bangers-Regular"); a.Dist.fontSize = 34; a.Dist.alignment = TextAnchor.MiddleCenter;
+            a.Dist.font = Resources.Load<Font>("Fonts/Bangers-Regular"); a.Dist.fontSize = 34; a.Dist.alignment = TextAnchor.MiddleCenter;
             a.Dist.raycastTarget = false; a.Dist.rectTransform.sizeDelta = new Vector2(140, 40);
             var ol = t.GetComponent<Outline>(); ol.effectColor = PInk.Ink0; ol.effectDistance = new Vector2(2.5f, -2.5f);
             return a;

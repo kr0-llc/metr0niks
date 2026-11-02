@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using Hardlight.Sim;
-using Metr0niks.RaidLab;
+using Hardlight.Gen;
 using NUnit.Framework;
 using Metr0niks.Core;
 

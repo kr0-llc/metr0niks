@@ -12,7 +12,7 @@ namespace Hardlight.Runtime
         /// Every shader name Hardlight code requests at run time through Shader.Find (or the InkPoc factories it borrows).
         public static readonly string[] Required =
         {
-            "InkPoc/InkLit", "InkPoc/InkBlob", "InkPoc/InkOutline",
+            "Hardlight/Kit/InkLit", "Hardlight/Kit/InkBlob", "Hardlight/Kit/InkOutline",
             "Hardlight/InkLit", "Hardlight/InkOutline", "Hardlight/Neon", "Hardlight/NeonHalo",
             "Hardlight/NetMark", "Hardlight/Netsight", "Hardlight/PodBeacon", "Hardlight/Shard",
         };

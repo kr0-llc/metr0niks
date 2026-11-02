@@ -4,7 +4,7 @@ using Hardlight.Netplay;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
-using PInk = InkPoc.Ink;
+using PInk = Hardlight.InkKit.Ink;
 
 namespace Hardlight.Runtime.Ui
 {

@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Hardlight.Sim;
-using InkPoc;
+using Hardlight.InkKit;
 using UnityEngine;
 using UnityEngine.UI;
-using PInk = InkPoc.Ink;
+using PInk = Hardlight.InkKit.Ink;
 using Metr0niks.Core;
 
 namespace Hardlight.Runtime
@@ -46,8 +46,8 @@ namespace Hardlight.Runtime
 
         void Build()
         {
-            letter = Resources.Load<Font>("InkPoc/PatrickHandSC-Regular");
-            shout = Resources.Load<Font>("InkPoc/Bangers-Regular");
+            letter = Resources.Load<Font>("Fonts/PatrickHandSC-Regular");
+            shout = Resources.Load<Font>("Fonts/Bangers-Regular");
             panel = InkUiArt.Panel(); border = InkUiArt.Panel(1f, false); ring = InkUiArt.Ring(); ringPlain = InkUiArt.Ring(7f, 0, 4f);
             cross = InkUiArt.Cross(); fill = InkUiArt.Fill();
             var paper = PInk.Hex("fbf6ea");

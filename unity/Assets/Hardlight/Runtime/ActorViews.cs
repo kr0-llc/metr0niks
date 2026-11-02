@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using Hardlight.Sim;
-using InkPoc.Render;
+using Hardlight.InkKit;
 using UnityEngine;
 using UnityEngine.Rendering;
-using PInk = InkPoc.Ink;
+using PInk = Hardlight.InkKit.Ink;
 using Metr0niks.Core;
 
 namespace Hardlight.Runtime
@@ -27,7 +27,7 @@ namespace Hardlight.Runtime
 
         public sealed class MechView
         {
-            public InkPoc.Breaker Breaker; public Vector3 Prev, Cur; public float PrevAim, CurAim;
+            public Hardlight.InkKit.Breaker Breaker; public Vector3 Prev, Cur; public float PrevAim, CurAim;
         }
 
         public void Init(Raid r)
@@ -52,7 +52,7 @@ namespace Hardlight.Runtime
             enemies.Clear();
             foreach (var m in r.Mechs)
             {
-                var b = InkPoc.Breaker.Build(transform);
+                var b = Hardlight.InkKit.Breaker.Build(transform);
                 b.transform.localScale = Vector3.one * MechScale;
                 Decorate(b);
                 foreach (var rend in b.GetComponentsInChildren<Renderer>()) rend.shadowCastingMode = ShadowCastingMode.On;
@@ -65,7 +65,7 @@ namespace Hardlight.Runtime
 
         // Ink detail on the PoC Breaker (rounder shoulders, hydraulic pistons, knee pads, antennae, cyan lamps, a pink stripe),
         // all parented to its own pivots so it moves with the rig and the footprint and pivots are the same.
-        static void Decorate(InkPoc.Breaker b)
+        static void Decorate(Hardlight.InkKit.Breaker b)
         {
             var pinkDeep = PInk.Mat(PInk.MechPinkDeep, PInk.Pink); var dark = PInk.Mat(PInk.Hex("3b3d52"), PInk.Pink);
             var cream = PInk.Mat(PInk.Cream, PInk.Pink); var grey = PInk.Mat(PInk.MechGrey, PInk.Pink);

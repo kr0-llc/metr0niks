@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Hardlight.Netplay;
 using Hardlight.Sim;
-using InkPoc.Render;
+using Hardlight.InkKit;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;

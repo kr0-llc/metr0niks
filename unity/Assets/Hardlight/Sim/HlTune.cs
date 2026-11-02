@@ -29,10 +29,10 @@ namespace Hardlight.Sim
         // ---- mech (GDD player x SpeedK; top speed 8 m/s from the ink PoC's feel)
         public const float MechSpeed = 8f;         // the default; a sweep (6 / 8 / 10) passes its own to new Raid(mechSpeed: ...), which hashes it
         public const float MechAccelTime = 0.5f;   // 0.4 to 0.6 s to top speed
-        // kr0's call (2026-11-02): mechs a little smaller. One knob: the player mech is this fraction of the old 10 m frame (8 m).
+        // kr0's call (2026-11-02): mechs a little smaller, then smaller again (0.8 -> 0.65, 6.5 m, claustrophobia fix C1). One knob: the player mech is this fraction of the old 10 m frame.
         // Everything that derives from the mech's size scales with it (radius, height, eye and chest height, the pile's reach,
         // the muzzle offsets, the enemy shots' hit box on the chest) and the view's model scale follows MechHeight. Enemies keep their size.
-        public const float MechScale = 0.8f;
+        public const float MechScale = 0.65f;
         public const float MechRadius = 2.4f * MechScale, MechHeight = 10f * MechScale, StepUp = 1.01f;   // StepUp is a voxel step: not size-derived
         public const float ChestY = 5f * MechScale;   // where enemy shots and charges aim, above the mech's feet
         public const float WaveRepair = 0.4f;      // M1 stand-in UNTIL M2 PODS: a wave clear restores 40% of max armour (T: one Field repair pod a wave, 40%)

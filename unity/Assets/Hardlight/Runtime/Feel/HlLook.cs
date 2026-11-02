@@ -1,4 +1,4 @@
-using InkPoc.Render;
+using Hardlight.InkKit;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;

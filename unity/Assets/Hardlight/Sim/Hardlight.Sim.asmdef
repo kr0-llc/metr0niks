@@ -3,8 +3,7 @@
     "rootNamespace": "Hardlight.Sim",
     "references": [
         "Metr0niks.Core",
-        "Metr0niks.CityLab.Gen",
-        "Metr0niks.RaidLab.Gen"
+        "Hardlight.Gen"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

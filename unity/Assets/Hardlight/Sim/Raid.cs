@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Metr0niks.RaidLab;
+using Hardlight.Gen;
 using Metr0niks.Core;
 
 namespace Hardlight.Sim
