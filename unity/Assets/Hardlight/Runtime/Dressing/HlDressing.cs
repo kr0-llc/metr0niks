@@ -1,0 +1,401 @@
+using System.Collections.Generic;
+using Hardlight.Runtime.Feel;
+using Hardlight.Sim;
+using UnityEngine;
+using UnityEngine.Rendering;
+using CityLabGrid = Metr0niks.CityLab.VoxelGrid;
+
+namespace Hardlight.Runtime.Dressing
+{
+    // Street dressing after art/boards-hardlight/ink-gameplay.jpg and ink-level.jpg: blade and fascia neon signs
+    // (abstract glyphs, no words), roller shutters with graffiti, AC boxes and pipes, cables slung across streets,
+    // crates and bins at the wall foot, and a few neon light pools. View only: placed from the district grid and the
+    // district seed with a position hash (never the sim's RNG), no colliders, nothing the sim reads. Everything that
+    // juts into a street sits above the mech's 11 m headroom. Pieces hang off a district chunk and vanish with it.
+    public sealed class HlDressing : MonoBehaviour
+    {
+        public enum Kind : byte { Shutter, BladeSign, FasciaSign, AcUnit, Pipe, Crate, Cable, Graffiti }
+
+        public struct Item
+        {
+            public Kind Kind; public int Chunk, Chunk2; public Vector3 Pos; public Vector3 Size; public int Dir; public Color Colour; public int Glyph; public float Sag;
+        }
+
+        public readonly List<Item> Items = new List<Item>();
+        public const int MaxLights = 18, Region = 32;
+        public const float Headroom = 11f;          // the mech's clearance; anything jutting into a street is above this
+
+        District district;
+        Material litMat, shutterMat, neonMat, cableMat;
+        Texture2D glyphs, stripes;
+        readonly Dictionary<int, GameObject> regions = new Dictionary<int, GameObject>();
+        readonly List<Light> lights = new List<Light>();
+        readonly HashSet<int> gone = new HashSet<int>();
+        readonly HashSet<int> dirtyRegions = new HashSet<int>();
+
+        static readonly int[] DX = { 1, -1, 0, 0 }, DZ = { 0, 0, 1, -1 };
+        static readonly Color NeonPink = HlPalette.Hex("ff4f9a"), NeonCyan = HlPalette.Hex("44e0ff"), NeonWarm = HlPalette.Hex("fff0d0");
+
+        // ---- placement (pure: the same district and seed always give the same list; EditMode tests read it)
+
+        public static uint Hash(int a, int b, int c, int d, int seed)
+        {
+            unchecked
+            {
+                uint h = (uint)seed * 0x9E3779B1u;
+                h ^= (uint)a * 0x85EBCA77u; h = (h << 13) | (h >> 19); h *= 5u; h += 0xE6546B64u;
+                h ^= (uint)b * 0xC2B2AE3Du; h = (h << 13) | (h >> 19); h *= 5u; h += 0xE6546B64u;
+                h ^= (uint)c * 0x27D4EB2Fu; h = (h << 13) | (h >> 19); h *= 5u; h += 0xE6546B64u;
+                h ^= (uint)d * 0x165667B1u; h ^= h >> 16; h *= 0x85EBCA6Bu; h ^= h >> 13; h *= 0xC2B2AE35u; h ^= h >> 16;
+                return h;
+            }
+        }
+
+        public static List<Item> Place(District d, int seed)
+        {
+            var list = new List<Item>();
+            var g = d.Grid;
+            var taken = new HashSet<long>();
+            for (int z = 2; z < g.D - 2; z += 2)
+                for (int x = 2; x < g.W - 2; x += 2)
+                    for (int dir = 0; dir < 4; dir++)
+                    {
+                        int nx = x + DX[dir], nz = z + DZ[dir];
+                        // every floor in the neighbour column with full mech headroom over it (street, deck, plaza)
+                        for (int y = 1; y < g.H - 12; y++)
+                        {
+                            if (g.Get(nx, y, nz) != 0 || g.Get(nx, y - 1, nz) == 0) continue;
+                            bool clear = true;
+                            for (int k = 0; k < (int)Headroom && clear; k++) if (g.Get(nx, y + k, nz) != 0) clear = false;
+                            if (!clear) continue;
+                            int wall = 0; while (y + wall < g.H && g.Get(x, y + wall, z) != 0) wall++;
+                            if (wall < 5) continue;
+                            Consider(d, seed, x, y, z, dir, wall, list, taken);
+                        }
+                    }
+            return list;
+        }
+
+        static void Consider(District d, int seed, int x, int y, int z, int dir, int wall, List<Item> list, HashSet<long> taken)
+        {
+            var g = d.Grid;
+            uint h = Hash(x, y, z, dir, seed);
+            // the wall face: half a metre out from the voxel centre, toward the street
+            var n = new Vector3(DX[dir], 0, DZ[dir]);
+            var face = new Vector3(x + 0.5f, y, z + 0.5f) + n * 0.5f;
+            int anchor = Chunk(d, x, y + 1, z);
+            bool Slot(int kind, int cell) { long key = ((long)kind << 48) ^ ((long)(x / cell) << 32) ^ ((long)(z / cell) << 16) ^ ((long)dir << 8) ^ (y / 4); return taken.Add(key); }
+
+            if ((h & 255) < 70 && Slot(0, 8))
+                list.Add(new Item { Kind = Kind.Shutter, Chunk = anchor, Pos = face + n * 0.18f + Vector3.up * 2.4f, Size = new Vector3(5.6f, 4.8f, 0.35f), Dir = dir, Colour = HlPalette.Hex(((h >> 8) & 3) == 0 ? "5f6688" : ((h >> 8) & 3) == 1 ? "7a7f9c" : "4b4e6c") });
+            if ((h & 255) < 70 && ((h >> 10) & 3) == 0 && Slot(7, 8))
+                list.Add(new Item { Kind = Kind.Graffiti, Chunk = anchor, Pos = face + n * 0.38f + Vector3.up * (1.6f + ((h >> 12) & 3) * 0.5f), Size = new Vector3(3.6f, 1.8f, 0), Dir = dir, Colour = ((h >> 14) & 1) == 0 ? NeonPink : NeonCyan, Glyph = (int)(h >> 16) & 63 });
+            if (wall >= 16 && ((h >> 3) & 255) < 60 && Slot(1, 10))
+            {
+                float tall = 5f + ((h >> 20) & 3) * 1.5f;
+                var pos = face + n * 1.7f + Vector3.up * (Headroom + 1.2f + tall * 0.5f + ((h >> 22) & 3));
+                if (ClearBelow(g, pos, n, pos.y - tall * 0.5f))
+                    list.Add(new Item { Kind = Kind.BladeSign, Chunk = Chunk(d, x, y + 12, z), Pos = pos, Size = new Vector3(0.7f, tall, 2.8f), Dir = dir, Colour = Pick(h >> 24), Glyph = (int)(h >> 5) & 63 });
+            }
+            if (wall >= 10 && ((h >> 6) & 255) < 55 && Slot(2, 12))
+                list.Add(new Item { Kind = Kind.FasciaSign, Chunk = Chunk(d, x, y + 6, z), Pos = face + n * 0.32f + Vector3.up * (6.4f + ((h >> 18) & 1) * 1.2f), Size = new Vector3(7f + ((h >> 19) & 3), 1.9f, 0.5f), Dir = dir, Colour = Pick(h >> 27), Glyph = (int)(h >> 9) & 63 });
+            if (wall >= 13 && ((h >> 11) & 255) < 90 && Slot(3, 6))
+                list.Add(new Item { Kind = Kind.AcUnit, Chunk = Chunk(d, x, y + 12, z), Pos = face + n * 0.6f + Vector3.up * (Headroom + 1f + ((h >> 15) & 7) * 1.1f), Size = new Vector3(1.8f, 1.3f, 1.2f), Dir = dir, Colour = HlPalette.Hex("8d90a8") });
+            if (wall >= 12 && ((h >> 13) & 255) < 40 && Slot(4, 10))
+                list.Add(new Item { Kind = Kind.Pipe, Chunk = anchor, Pos = face + n * 0.3f + Vector3.up * (wall * 0.5f), Size = new Vector3(0.45f, wall, 0.45f), Dir = dir, Colour = HlPalette.Hex("3a3c58") });
+            if (((h >> 17) & 255) < 50 && Slot(5, 6))
+            {
+                bool bin = ((h >> 25) & 1) == 0;
+                var s = bin ? new Vector3(1.4f, 1.5f, 1.1f) : new Vector3(1.3f, 1.3f, 1.3f);
+                list.Add(new Item { Kind = Kind.Crate, Chunk = anchor, Pos = face + n * (s.z * 0.5f + 0.05f) + Vector3.up * (s.y * 0.5f), Size = s, Dir = dir, Colour = HlPalette.Hex(bin ? "3f6a6a" : "8a7a92") });
+            }
+            // cables: across the street at 15 to 22 m to the facing wall
+            if (wall >= 18 && ((h >> 19) & 255) < 70 && Slot(6, 12))
+            {
+                int cy = y + 15 + (int)((h >> 23) & 7);
+                for (int s = 6; s <= 34; s++)
+                {
+                    int ox = x + DX[dir] * s, oz = z + DZ[dir] * s;
+                    if (!g.InBounds(ox, cy, oz)) break;
+                    if (g.Get(ox, cy, oz) == 0) continue;
+                    if (s < 8) break;
+                    var a = face + Vector3.up * (cy - y + 0.5f);
+                    var b = new Vector3(ox + 0.5f, cy + 0.5f, oz + 0.5f) - n * 0.5f;
+                    var side = new Vector3(-n.z, 0, n.x);
+                    int strands = 1 + (int)((h >> 28) & 1);
+                    for (int k = 0; k < strands; k++)
+                        list.Add(new Item { Kind = Kind.Cable, Chunk = Chunk(d, x, cy, z), Chunk2 = Chunk(d, ox, cy, oz), Pos = a + side * k * 0.8f, Size = b + side * k * 0.8f + Vector3.up * k * 0.4f, Sag = 1.2f + s * 0.07f + k * 0.6f, Colour = HlPalette.Hex("15121e") });
+                    break;
+                }
+            }
+        }
+
+        // nothing standable under a jutting sign closer than the mech's headroom (a lower roof or ledge would put
+        // the sign in the mech's head)
+        static bool ClearBelow(CityLabGrid g, Vector3 centre, Vector3 n, float bottom)
+        {
+            for (float s = -1.4f; s <= 1.4f; s += 0.7f)
+            {
+                var p = centre + n * s;
+                int x = Mathf.FloorToInt(p.x), z = Mathf.FloorToInt(p.z), y = Mathf.FloorToInt(bottom);
+                if (g.Get(x, y, z) != 0) return false;
+                int k = 0; while (k < (int)Headroom + 1 && y - 1 - k >= 0 && g.Get(x, y - 1 - k, z) == 0) k++;
+                if (k < (int)Headroom + 1 && y - 1 - k >= 0) return false;
+            }
+            return true;
+        }
+
+        static Color Pick(uint h) { int k = (int)(h % 7); return k < 3 ? NeonPink : k < 6 ? NeonCyan : NeonWarm; }
+
+        static int Chunk(District d, int x, int y, int z)
+        {
+            var g = d.Grid;
+            if (!g.InBounds(x, y, z)) return 0;
+            for (int k = 0; k < 4 && y - k >= 0; k++) { int id = d.ChunkOf[g.Index(x, y - k, z)]; if (id != 0) return id; }
+            return 0;
+        }
+
+        // ---- views
+
+        public void Build(District d, int seed)
+        {
+            district = d;
+            if (litMat == null) Materials();
+            foreach (var r in regions.Values) if (r) Destroy(r);
+            regions.Clear(); gone.Clear();
+            foreach (var l in lights) if (l) Destroy(l.gameObject);
+            lights.Clear();
+            Items.Clear(); Items.AddRange(Place(d, seed));
+            var keys = new HashSet<int>();
+            foreach (var it in Items) keys.Add(RegionOf(it.Pos));
+            foreach (var k in keys) BuildRegion(k);
+            // neon pools: the biggest signs throw coloured light on the street (a few, spread out)
+            var used = new HashSet<int>();
+            foreach (var it in Items)
+            {
+                if (lights.Count >= MaxLights) break;
+                if (it.Kind != Kind.BladeSign && it.Kind != Kind.FasciaSign) continue;
+                int cell = ((int)it.Pos.x / 40) * 100 + (int)it.Pos.z / 40;
+                if (!used.Add(cell)) continue;
+                var go = new GameObject("neon pool");
+                go.transform.SetParent(transform, false);
+                go.transform.position = it.Pos + new Vector3(DX[it.Dir], 0, DZ[it.Dir]) * 3f;
+                var l = go.AddComponent<Light>(); l.type = LightType.Point; l.color = it.Colour; l.range = 20f; l.intensity = 2.4f; l.shadows = LightShadows.None;
+                lights.Add(l);
+            }
+        }
+
+        public void OnChunkGone(int chunk)
+        {
+            if (district == null || chunk <= 0 || !gone.Add(chunk)) return;
+            foreach (var it in Items) if (it.Chunk == chunk || it.Chunk2 == chunk) dirtyRegions.Add(RegionOf(it.Pos));
+            foreach (var l in lights) if (l && Chunk(district, (int)l.transform.position.x, (int)l.transform.position.y, (int)l.transform.position.z) == chunk) l.enabled = false;
+        }
+
+        void LateUpdate()
+        {
+            if (dirtyRegions.Count == 0) return;
+            foreach (var k in dirtyRegions) BuildRegion(k);
+            dirtyRegions.Clear();
+        }
+
+        static int RegionOf(Vector3 p) => Mathf.Clamp((int)p.x / Region, 0, 99) * 100 + Mathf.Clamp((int)p.z / Region, 0, 99);
+
+        readonly MeshB lit = new MeshB(), shut = new MeshB(), neon = new MeshB();
+
+        void BuildRegion(int key)
+        {
+            if (regions.TryGetValue(key, out var old) && old) Destroy(old);
+            lit.Clear(); shut.Clear(); neon.Clear();
+            var root = new GameObject("dressing " + key);
+            root.transform.SetParent(transform, false);
+            regions[key] = root;
+            foreach (var it in Items)
+            {
+                if (RegionOf(it.Pos) != key || gone.Contains(it.Chunk) || (it.Chunk2 != 0 && gone.Contains(it.Chunk2))) continue;
+                var n = new Vector3(DX[it.Dir], 0, DZ[it.Dir]);
+                var rot = Quaternion.LookRotation(n, Vector3.up);       // local z points out of the wall
+                switch (it.Kind)
+                {
+                    case Kind.Shutter:
+                        shut.Box(it.Pos, rot, it.Size, it.Colour);
+                        lit.Box(it.Pos + Vector3.up * (it.Size.y * 0.5f + 0.25f) + n * 0.15f, rot, new Vector3(it.Size.x + 0.4f, 0.5f, it.Size.z + 0.3f), HlPalette.Hex("2c2d42"));
+                        break;
+                    case Kind.Graffiti: neon.Quad(it.Pos, rot, it.Size, it.Colour * 0.55f, Glyph(it.Glyph, 3, true), 0.2f); break;
+                    case Kind.BladeSign:
+                        {
+                            lit.Box(it.Pos, rot, it.Size + new Vector3(0, 0.3f, 0.3f), HlPalette.Hex("1d1b2c"));
+                            lit.Box(it.Pos - n * (it.Size.z * 0.5f + 0.1f) + Vector3.up * (it.Size.y * 0.25f), rot, new Vector3(0.3f, 0.3f, 0.6f), HlPalette.Hex("2c2d42"));
+                            int rows = Mathf.Clamp(Mathf.RoundToInt(it.Size.y / 1.6f), 2, 6);
+                            var uv = Glyph(it.Glyph, rows, false);
+                            var side = rot * Vector3.right;
+                            float phase = (it.Glyph % 17) / 17f;
+                            neon.Quad(it.Pos + side * (it.Size.x * 0.5f + 0.03f), Quaternion.LookRotation(side, Vector3.up), new Vector3(it.Size.z - 0.3f, it.Size.y - 0.3f, 0), it.Colour, uv, phase);
+                            neon.Quad(it.Pos - side * (it.Size.x * 0.5f + 0.03f), Quaternion.LookRotation(-side, Vector3.up), new Vector3(it.Size.z - 0.3f, it.Size.y - 0.3f, 0), it.Colour, uv, phase);
+                            break;
+                        }
+                    case Kind.FasciaSign:
+                        lit.Box(it.Pos, rot, it.Size + new Vector3(0.3f, 0.3f, 0), HlPalette.Hex("1d1b2c"));
+                        neon.Quad(it.Pos + n * (it.Size.z * 0.5f + 0.03f), rot, new Vector3(it.Size.x - 0.4f, it.Size.y - 0.35f, 0), it.Colour, Glyph(it.Glyph, Mathf.Clamp(Mathf.RoundToInt(it.Size.x / 1.5f), 3, 7), true), (it.Glyph % 13) / 13f);
+                        break;
+                    case Kind.AcUnit:
+                        lit.Box(it.Pos, rot, it.Size, it.Colour);
+                        lit.Box(it.Pos + n * (it.Size.z * 0.5f + 0.02f), rot, new Vector3(it.Size.x * 0.7f, it.Size.y * 0.7f, 0.05f), HlPalette.Hex("2a2a40"));
+                        break;
+                    case Kind.Pipe: lit.Box(it.Pos, rot, it.Size, it.Colour); break;
+                    case Kind.Crate: lit.Box(it.Pos, Quaternion.Euler(0, rot.eulerAngles.y + (it.Glyph % 9 - 4) * 3f, 0), it.Size, it.Colour); break;
+                    case Kind.Cable: break;
+                }
+            }
+            Emit(root, "lit", lit, litMat, true);
+            Emit(root, "shutters", shut, shutterMat, true);
+            Emit(root, "neon", neon, neonMat, false);
+            foreach (var it in Items)
+            {
+                if (it.Kind != Kind.Cable || RegionOf(it.Pos) != key || gone.Contains(it.Chunk) || gone.Contains(it.Chunk2)) continue;
+                var lr = new GameObject("cable").AddComponent<LineRenderer>();
+                lr.transform.SetParent(root.transform, false);
+                lr.sharedMaterial = cableMat; lr.useWorldSpace = true; lr.generateLightingData = true;
+                lr.shadowCastingMode = ShadowCastingMode.Off; lr.widthMultiplier = 0.16f;
+                lr.startColor = lr.endColor = it.Colour;
+                const int seg = 12; lr.positionCount = seg + 1;
+                for (int s = 0; s <= seg; s++)
+                {
+                    float t = s / (float)seg;
+                    lr.SetPosition(s, Vector3.Lerp(it.Pos, it.Size, t) + Vector3.down * it.Sag * 4f * t * (1 - t));
+                }
+            }
+        }
+
+        static void Emit(GameObject root, string name, MeshB b, Material m, bool shadows)
+        {
+            if (b.V.Count == 0) return;
+            var go = new GameObject(name);
+            go.transform.SetParent(root.transform, false);
+            var mesh = new Mesh { name = root.name + " " + name, indexFormat = IndexFormat.UInt32 };
+            mesh.SetVertices(b.V); mesh.SetNormals(b.N); mesh.SetColors(b.C); mesh.SetUVs(0, b.U); mesh.SetTriangles(b.T, 0);
+            mesh.RecalculateBounds();
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+        }
+
+        // the glyph atlas is 8 x 8 glyphs; a run of n glyphs from cell g, along a row (horizontal) or down a column
+        static Rect Glyph(int g, int n, bool horizontal)
+        {
+            float c = 1f / 8f; int col = g % 8, row = g / 8 % 8;
+            return horizontal ? new Rect(col * c, row * c, n * c, c) : new Rect(col * c, row * c, c, n * c);
+        }
+
+        void Materials()
+        {
+            glyphs = GlyphAtlas(); stripes = Stripes();
+            litMat = new Material(HlPalette.Lit) { name = "hl dressing" };
+            litMat.SetColor("_BaseColor", Color.white); litMat.SetFloat("_UseVertexColor", 1f); litMat.SetFloat("_WashScale", 0.6f);
+            shutterMat = new Material(HlPalette.Lit) { name = "hl shutters" };
+            shutterMat.SetColor("_BaseColor", Color.white); shutterMat.SetFloat("_UseVertexColor", 1f); shutterMat.SetTexture("_BaseMap", stripes);
+            neonMat = new Material(HlPalette.Neon) { name = "hl neon" };
+            neonMat.SetTexture("_MainTex", glyphs); neonMat.SetColor("_Back", HlPalette.Hex("120f1c")); neonMat.SetFloat("_Intensity", 3.2f); neonMat.SetFloat("_Hum", 0.1f);
+            cableMat = new Material(HlPalette.Neon) { name = "hl cable" };
+            cableMat.SetColor("_Back", HlPalette.Hex("15121e")); cableMat.SetFloat("_Intensity", 1f); cableMat.SetFloat("_Hum", 0f);
+        }
+
+        // Abstract neon glyphs: each cell is 2 to 4 strokes on a 4 x 4 lattice, so signs read as signage without
+        // spelling anything (no invented names on screen), plus a thin frame line round the run.
+        static Texture2D GlyphAtlas()
+        {
+            const int S = 512, C = 64;
+            var px = new Color32[S * S];
+            uint h = 0xC0FFEEu;
+            for (int gy = 0; gy < 8; gy++)
+                for (int gx = 0; gx < 8; gx++)
+                {
+                    int strokes = 2 + (int)(Next(ref h) % 3);
+                    for (int s = 0; s < strokes; s++)
+                    {
+                        int ax = (int)(Next(ref h) % 4), ay = (int)(Next(ref h) % 4);
+                        int kind = (int)(Next(ref h) % 4);
+                        int bx = kind == 0 ? ax : kind == 1 ? (int)(Next(ref h) % 4) : Mathf.Clamp(ax + (kind == 2 ? 1 : -1) * (1 + (int)(Next(ref h) % 2)), 0, 3);
+                        int by = kind == 1 ? ay : kind == 0 ? (int)(Next(ref h) % 4) : Mathf.Clamp(ay + 1 + (int)(Next(ref h) % 2), 0, 3);
+                        Line(px, S, gx * C + 14 + ax * 12, gy * C + 14 + ay * 12, gx * C + 14 + bx * 12, gy * C + 14 + by * 12, 3.2f);
+                    }
+                }
+            var tex = new Texture2D(S, S, TextureFormat.R8, true) { name = "hl glyphs", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+            tex.SetPixels32(px); tex.Apply(true, true);
+            return tex;
+        }
+
+        static uint Next(ref uint h) { h ^= h << 13; h ^= h >> 17; h ^= h << 5; return h; }
+
+        static void Line(Color32[] px, int S, int x0, int y0, int x1, int y1, float w)
+        {
+            int minX = Mathf.Min(x0, x1) - 5, maxX = Mathf.Max(x0, x1) + 5, minY = Mathf.Min(y0, y1) - 5, maxY = Mathf.Max(y0, y1) + 5;
+            var a = new Vector2(x0, y0); var ab = new Vector2(x1 - x0, y1 - y0); float L2 = Mathf.Max(1e-3f, ab.sqrMagnitude);
+            for (int y = minY; y <= maxY; y++)
+                for (int x = minX; x <= maxX; x++)
+                {
+                    if (x < 0 || y < 0 || x >= S || y >= S) continue;
+                    var p = new Vector2(x, y);
+                    float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / L2);
+                    float d = Vector2.Distance(p, a + ab * t);
+                    byte v = (byte)(255 * Mathf.Clamp01(w - d + 0.5f));
+                    int i = y * S + x;
+                    if (v > px[i].r) px[i] = new Color32(v, v, v, 255);
+                }
+        }
+
+        // roller shutter slats: two dark grooves per metre
+        static Texture2D Stripes()
+        {
+            var tex = new Texture2D(4, 64, TextureFormat.RGBA32, true) { name = "hl slats", wrapMode = TextureWrapMode.Repeat };
+            var px = new Color32[4 * 64];
+            for (int y = 0; y < 64; y++) { byte v = (byte)((y % 32) < 4 ? 120 : (y % 32) < 6 ? 200 : 255); for (int x = 0; x < 4; x++) px[y * 4 + x] = new Color32(v, v, v, 255); }
+            tex.SetPixels32(px); tex.Apply(true, true);
+            return tex;
+        }
+
+        // ---- a small mesh builder: boxes with metre UVs, glyph quads
+
+        sealed class MeshB
+        {
+            public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>();
+            public readonly List<Color> C = new List<Color>();
+            public readonly List<Vector2> U = new List<Vector2>();
+            public readonly List<int> T = new List<int>();
+            public void Clear() { V.Clear(); N.Clear(); C.Clear(); U.Clear(); T.Clear(); }
+
+            public void Box(Vector3 centre, Quaternion rot, Vector3 size, Color c)
+            {
+                var h = size * 0.5f;
+                Face(centre, rot, Vector3.forward, Vector3.right, Vector3.up, h, size.x, size.y, c);
+                Face(centre, rot, Vector3.back, Vector3.left, Vector3.up, h, size.x, size.y, c);
+                Face(centre, rot, Vector3.right, Vector3.back, Vector3.up, h, size.z, size.y, c);
+                Face(centre, rot, Vector3.left, Vector3.forward, Vector3.up, h, size.z, size.y, c);
+                Face(centre, rot, Vector3.up, Vector3.right, Vector3.back, h, size.x, size.z, c);
+                Face(centre, rot, Vector3.down, Vector3.right, Vector3.forward, h, size.x, size.z, c);
+            }
+
+            void Face(Vector3 centre, Quaternion rot, Vector3 n, Vector3 u, Vector3 v, Vector3 h, float uLen, float vLen, Color c)
+            {
+                var o = Vector3.Scale(n, h); var du = Vector3.Scale(u, h); var dv = Vector3.Scale(v, h);
+                int b = V.Count;
+                V.Add(centre + rot * (o - du - dv)); V.Add(centre + rot * (o + du - dv)); V.Add(centre + rot * (o + du + dv)); V.Add(centre + rot * (o - du + dv));
+                var wn = rot * n; for (int i = 0; i < 4; i++) { N.Add(wn); C.Add(c); }
+                U.Add(new Vector2(0, 0)); U.Add(new Vector2(uLen, 0)); U.Add(new Vector2(uLen, vLen)); U.Add(new Vector2(0, vLen));
+                T.Add(b); T.Add(b + 1); T.Add(b + 2); T.Add(b); T.Add(b + 2); T.Add(b + 3);
+            }
+
+            // a quad facing rot's forward; size.x wide, size.y tall; uv rect into the glyph atlas; alpha = hum phase
+            public void Quad(Vector3 centre, Quaternion rot, Vector3 size, Color c, Rect uv, float phase)
+            {
+                var du = rot * Vector3.right * size.x * 0.5f; var dv = rot * Vector3.up * size.y * 0.5f;
+                int b = V.Count;
+                V.Add(centre - du - dv); V.Add(centre + du - dv); V.Add(centre + du + dv); V.Add(centre - du + dv);
+                var n = rot * Vector3.forward; c.a = phase;
+                for (int i = 0; i < 4; i++) { N.Add(n); C.Add(c); }
+                // vertical runs read top to bottom
+                U.Add(new Vector2(uv.xMin, uv.yMin)); U.Add(new Vector2(uv.xMax, uv.yMin)); U.Add(new Vector2(uv.xMax, uv.yMax)); U.Add(new Vector2(uv.xMin, uv.yMax));
+                T.Add(b); T.Add(b + 1); T.Add(b + 2); T.Add(b); T.Add(b + 2); T.Add(b + 3);
+            }
+        }
+    }
+}

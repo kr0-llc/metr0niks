@@ -1,0 +1,223 @@
+using System;
+using UnityEngine;
+
+namespace Hardlight.Runtime.Feel
+{
+    // Every Hardlight sound, synthesised once at start (no asset files, no packages): noise bursts, filtered
+    // thumps, metal partials, a creak from a slowly bent saw tone. Mono 44.1 kHz. Deterministic (fixed seed).
+    public static class HlSynth
+    {
+        public const int Rate = 44100;
+        static uint seed = 0x9E3779B9u;
+        static float Noise() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return (seed & 0xffffff) / 8388608f - 1f; }
+
+        public static AudioClip[] BuildAll()
+        {
+            seed = 0x9E3779B9u;
+            var n = Enum.GetValues(typeof(Sfx)).Length;
+            var clips = new AudioClip[n];
+            for (int i = 1; i < n; i++) clips[i] = Make((Sfx)i);
+            return clips;
+        }
+
+        static AudioClip Make(Sfx s)
+        {
+            float[] d;
+            switch (s)
+            {
+                case Sfx.Minigun: d = Thump(0.07f, 140f, 0.9f, 0.55f, 9000f); break;
+                case Sfx.Impact: d = Mix(Thump(0.09f, 220f, 0.5f, 0.6f, 5000f), Metal(0.08f, 1800f, 0.25f)); break;
+                case Sfx.Ping: d = Tone(0.15f, 1600f, 0.4f, 30f); break;
+                case Sfx.Kill: d = Mix(Thump(0.45f, 70f, 1f, 0.8f, 2500f), Metal(0.35f, 900f, 0.4f), NoiseBurst(0.5f, 0.6f, 1800f, 6f)); break;
+                case Sfx.DroneZap: d = Sweep(0.18f, 1900f, 380f, 0.5f, true); break;
+                case Sfx.Land: d = Mix(Thump(0.35f, 55f, 1f, 0.4f, 900f), NoiseBurst(0.4f, 0.4f, 700f, 7f)); break;
+                case Sfx.Tell: d = Sweep(0.5f, 300f, 900f, 0.45f, true); break;
+                case Sfx.Charge: d = Mix(Sweep(0.8f, 60f, 110f, 0.7f, true), NoiseBurst(0.8f, 0.3f, 500f, 2f)); break;
+                case Sfx.Whoosh: d = NoiseBurst(0.45f, 0.7f, 1400f, 3f, true); break;
+                case Sfx.Crunch: d = Mix(Thump(0.5f, 60f, 1f, 0.9f, 1500f), NoiseBurst(0.55f, 0.8f, 3000f, 5f), Metal(0.3f, 500f, 0.3f)); break;
+                case Sfx.Clang: d = Mix(Metal(0.4f, 700f, 0.7f), Thump(0.15f, 120f, 0.6f, 0.5f, 2500f)); break;
+                case Sfx.MechDown: d = Mix(Thump(1.6f, 38f, 1f, 0.6f, 600f), NoiseBurst(1.8f, 0.8f, 1200f, 1.6f), Metal(1.2f, 300f, 0.4f)); break;
+                case Sfx.Perfect: d = Mix(Thump(0.55f, 48f, 1f, 1f, 1800f), NoiseBurst(0.3f, 0.6f, 4000f, 12f), Chord(0.7f, new[] { 784f, 988f, 1175f, 1568f }, 0.38f)); break;
+                case Sfx.Good: d = Mix(Thump(0.4f, 60f, 0.9f, 0.8f, 1600f), Chord(0.4f, new[] { 659f, 988f }, 0.3f)); break;
+                case Sfx.Miss: d = Thump(0.3f, 90f, 0.6f, 0.3f, 700f); break;
+                case Sfx.RingHum: d = Sweep(1.0f, 180f, 520f, 0.35f, false); break;
+                case Sfx.Denied: d = Mix(Tone(0.09f, 140f, 0.5f, 18f, true), Tone(0.18f, 110f, 0.4f, 12f, true)); break;
+                case Sfx.Combo: d = Chord(0.25f, new[] { 1046f, 1568f }, 0.45f); break;
+                case Sfx.Overheat: d = Mix(NoiseBurst(0.9f, 0.6f, 6000f, 2f), Sweep(0.4f, 900f, 300f, 0.3f, true)); break;
+                case Sfx.Cooled: d = Tone(0.08f, 1200f, 0.3f, 40f); break;
+                case Sfx.Dash: d = Mix(NoiseBurst(0.35f, 0.7f, 2400f, 5f, true), Thump(0.2f, 80f, 0.5f, 0.5f, 900f)); break;
+                case Sfx.Jet: d = NoiseBurst(0.7f, 0.65f, 3200f, 2.5f, true); break;
+                case Sfx.Crack: d = Mix(NoiseBurst(0.12f, 0.9f, 7000f, 26f), Thump(0.12f, 160f, 0.4f, 0.4f, 3000f)); break;
+                case Sfx.Crumble: d = Mix(NoiseBurst(1.1f, 0.8f, 1600f, 2.6f), Grains(1.1f, 0.5f), Thump(0.5f, 50f, 0.9f, 0.6f, 900f)); break;
+                case Sfx.Creak: d = Creak(0.9f); break;
+                case Sfx.Boom: d = Mix(Thump(1.8f, 32f, 1f, 0.5f, 500f), NoiseBurst(1.9f, 0.85f, 900f, 1.4f), Grains(1.6f, 0.4f)); break;
+                case Sfx.Scrap: d = Chord(0.12f, new[] { 1760f, 2637f }, 0.35f); break;
+                case Sfx.WaveHorn: d = Mix(Horn(0.45f, 392f, 0f), Horn(0.6f, 311f, 0.45f)); break;
+                case Sfx.WaveClear: d = Chord(0.9f, new[] { 523f, 659f, 784f, 1046f }, 0.3f); break;
+                case Sfx.Mark: d = Mix(Tone(0.1f, 1400f, 0.35f, 25f), Tone(0.22f, 1050f, 0.3f, 18f)); break;
+                case Sfx.Extract: d = Chord(1.8f, new[] { 392f, 523f, 659f, 784f, 1046f }, 0.28f); break;
+                case Sfx.Lost: d = Mix(Sweep(1.8f, 220f, 70f, 0.5f, true), NoiseBurst(1.8f, 0.3f, 600f, 1.5f)); break;
+                default: d = new float[64]; break;
+            }
+            Normalise(d, 0.92f);
+            var clip = AudioClip.Create("hl " + s, d.Length, 1, Rate, false);
+            clip.SetData(d, 0);
+            return clip;
+        }
+
+        // ---- generators (all return a buffer of len seconds)
+
+        static float[] Buf(float len) => new float[Mathf.Max(64, (int)(len * Rate))];
+
+        // a pitched-down sine kick plus a short lowpassed noise click
+        static float[] Thump(float len, float f0, float amp, float click, float clickCut)
+        {
+            var d = Buf(len); double ph = 0; float lp = 0, a = Lp(clickCut);
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)Rate, k = t / len;
+                float f = f0 * (1f + 2.5f * Mathf.Exp(-t * 40f));
+                ph += 2 * Math.PI * f / Rate;
+                float env = Mathf.Exp(-k * 5f) * Mathf.Clamp01(t * 800f);
+                lp += a * (Noise() - lp);
+                d[i] = amp * (float)Math.Sin(ph) * env + click * lp * Mathf.Exp(-t * 60f);
+            }
+            return d;
+        }
+
+        // inharmonic partials with a fast decay: struck steel
+        static float[] Metal(float len, float f0, float amp)
+        {
+            var d = Buf(len); float[] r = { 1f, 2.76f, 5.4f, 8.93f };
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)Rate, v = 0;
+                for (int p = 0; p < r.Length; p++) v += Mathf.Sin(2 * Mathf.PI * f0 * r[p] * t) * Mathf.Exp(-t * (6f + p * 5f) / len * 0.4f) / (p + 1);
+                d[i] = amp * v * Mathf.Clamp01(t * 2000f);
+            }
+            return d;
+        }
+
+        static float[] NoiseBurst(float len, float amp, float cut, float decay, bool swell = false)
+        {
+            var d = Buf(len); float lp = 0, lp2 = 0, a = Lp(cut);
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)Rate, k = t / len;
+                lp += a * (Noise() - lp); lp2 += a * (lp - lp2);
+                float env = swell ? Mathf.Sin(Mathf.PI * Mathf.Pow(k, 0.6f)) : Mathf.Exp(-k * decay) * Mathf.Clamp01(t * 400f);
+                d[i] = amp * lp2 * 2f * env;
+            }
+            return d;
+        }
+
+        // falling rubble: random small clicks thinning out
+        static float[] Grains(float len, float amp)
+        {
+            var d = Buf(len); float lp = 0, a = Lp(2500f);
+            for (int i = 0; i < d.Length; i++)
+            {
+                float k = i / (float)d.Length;
+                if (Noise() > 0.9993f - 0.0015f * (1 - k)) lp = Noise();
+                lp *= 0.993f;
+                d[i] = amp * lp * (1 - k);
+            }
+            float s = 0; for (int i = 0; i < d.Length; i++) { s += a * (d[i] - s); d[i] = s * 2f; }
+            return d;
+        }
+
+        static float[] Tone(float len, float f, float amp, float decay, bool square = false)
+        {
+            var d = Buf(len);
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)Rate, v = Mathf.Sin(2 * Mathf.PI * f * t);
+                if (square) v = Mathf.Sign(v) * 0.6f;
+                d[i] = amp * v * Mathf.Exp(-t * decay) * Mathf.Clamp01(t * 1500f);
+            }
+            return d;
+        }
+
+        static float[] Chord(float len, float[] fs, float amp)
+        {
+            var d = Buf(len);
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)Rate, v = 0;
+                for (int p = 0; p < fs.Length; p++)
+                {
+                    float on = p * 0.035f;                 // a quick strum
+                    if (t < on) continue;
+                    float u = t - on;
+                    v += (Mathf.Sin(2 * Mathf.PI * fs[p] * u) + 0.3f * Mathf.Sin(4 * Mathf.PI * fs[p] * u)) * Mathf.Exp(-u * 3.2f / len) * Mathf.Clamp01(u * 900f);
+                }
+                d[i] = amp * v / Mathf.Sqrt(fs.Length);
+            }
+            return d;
+        }
+
+        static float[] Sweep(float len, float f0, float f1, float amp, bool fade)
+        {
+            var d = Buf(len); double ph = 0;
+            for (int i = 0; i < d.Length; i++)
+            {
+                float k = i / (float)d.Length;
+                float f = Mathf.Lerp(f0, f1, k);
+                ph += 2 * Math.PI * f / Rate;
+                float saw = (float)((ph / (2 * Math.PI)) % 1.0) * 2f - 1f;
+                float v = 0.6f * (float)Math.Sin(ph) + 0.25f * saw;
+                float env = fade ? (1 - k) * Mathf.Clamp01(k * 40f) : Mathf.Clamp01(k * 6f) * Mathf.Clamp01((1 - k) * 12f);
+                d[i] = amp * v * env;
+            }
+            return d;
+        }
+
+        static float[] Horn(float len, float f, float start)
+        {
+            var d = Buf(start + len); double ph = 0;
+            for (int i = (int)(start * Rate); i < d.Length; i++)
+            {
+                float u = i / (float)Rate - start;
+                ph += 2 * Math.PI * f / Rate;
+                float saw = (float)((ph / (2 * Math.PI)) % 1.0) * 2f - 1f;
+                d[i] = 0.35f * saw * Mathf.Clamp01(u * 30f) * Mathf.Clamp01((len - u) * 8f);
+            }
+            float s = 0, a = Lp(1400f); for (int i = 0; i < d.Length; i++) { s += a * (d[i] - s); d[i] = s * 1.6f; }
+            return d;
+        }
+
+        // a stressed beam: a low saw whose pitch wanders and catches (stick-slip), through a resonant-ish lowpass
+        static float[] Creak(float len)
+        {
+            var d = Buf(len); double ph = 0; float lp = 0, bp = 0;
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)Rate, k = t / len;
+                float f = 55f + 22f * Mathf.Sin(t * 7.3f) + 14f * Mathf.Sin(t * 23f) + (Mathf.Sin(t * 61f) > 0.6f ? 30f : 0f);
+                ph += 2 * Math.PI * f / Rate;
+                float saw = (float)((ph / (2 * Math.PI)) % 1.0) * 2f - 1f;
+                float a = Lp(600f + 500f * k);
+                lp += a * (saw - lp); bp += a * (lp - bp);
+                d[i] = (lp - bp * 0.5f) * 1.4f * Mathf.Clamp01(t * 20f) * Mathf.Clamp01((len - t) * 6f);
+            }
+            return d;
+        }
+
+        static float Lp(float cut) => 1f - Mathf.Exp(-2f * Mathf.PI * cut / Rate);
+
+        static float[] Mix(params float[][] parts)
+        {
+            int n = 0; foreach (var p in parts) n = Mathf.Max(n, p.Length);
+            var d = new float[n];
+            foreach (var p in parts) for (int i = 0; i < p.Length; i++) d[i] += p[i];
+            return d;
+        }
+
+        static void Normalise(float[] d, float peak)
+        {
+            float m = 1e-4f; foreach (var v in d) m = Mathf.Max(m, Mathf.Abs(v));
+            float k = peak / m;
+            for (int i = 0; i < d.Length; i++) d[i] *= k;
+        }
+    }
+}

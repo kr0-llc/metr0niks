@@ -1,0 +1,250 @@
+using Hardlight.Runtime.Dressing;
+using Hardlight.Sim;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Hardlight.Runtime.Feel
+{
+    // The feel layer (TDD-D16: views only). Listens to HlRunner.SimEvent, looks each event up in FeelCues and plays
+    // it on three layers: sound (HlAudio), visuals (HlBursts, HlFeelHud) and motion (HlCameraFx). Hit-stop is faked:
+    // the struck enemy view, the mech view and the lens hold still for a few frames while the sim runs on, then the
+    // views snap to where the sim already is. Reads sim state, never writes it. F8 toggles reduced effects (saved).
+    public sealed class HlFeel : MonoBehaviour
+    {
+        HlRunner runner;
+        public HlAudio Audio { get; private set; }
+        public HlBursts Bursts { get; private set; }
+        public HlCameraFx CameraFx { get; private set; }
+        public HlFeelHud Hud { get; private set; }
+        public HlLook Look { get; private set; }
+        public HlDressing Dressing { get; private set; }
+        readonly RateGate gate = new RateGate();
+        Raid seenRaid;
+
+        // hit-stop hold
+        float holdT; int holdEnemy = -1; Vector3 holdEnemyPos; Quaternion holdEnemyRot; Vector3 holdMechPos; bool holdMech;
+
+        void Awake()
+        {
+            runner = GetComponent<HlRunner>();
+            FeelSettings.Reduced = PlayerPrefs.GetInt(FeelSettings.Key, 0) == 1;
+            Audio = gameObject.AddComponent<HlAudio>(); Audio.Init();
+            var fx = new GameObject("feel");
+            fx.transform.SetParent(transform, false);
+            Bursts = fx.AddComponent<HlBursts>(); Bursts.Init();
+            CameraFx = gameObject.AddComponent<HlCameraFx>(); CameraFx.Init(runner.Cam);
+            Hud = HlFeelHud.Create(transform);
+            Look = gameObject.AddComponent<HlLook>(); Look.Init(runner);
+            Dressing = new GameObject("dressing").AddComponent<HlDressing>();
+            Dressing.transform.SetParent(transform, false);
+        }
+
+        void OnEnable() { if (runner != null) runner.SimEvent += OnSim; }
+        void Start() { runner.SimEvent -= OnSim; runner.SimEvent += OnSim; }
+        void OnDisable() { if (runner != null) runner.SimEvent -= OnSim; }
+
+        void OnSim(HlEvent e)
+        {
+            var cue = FeelCues.For(e);
+            var raid = runner.Raid;
+            Vector3 at = Where(e, raid);
+            Vector3 focus = runner.Chase != null ? runner.Chase.Pivot : at;
+            float fall = cue.World ? FeelCues.Falloff(Vector3.Distance(at, focus)) : 1f;
+
+            if (cue.Sound != Sfx.None && (cue.Gap <= 0 || gate.Pass((int)cue.Sound, Time.unscaledTime, cue.Gap)))
+                Audio.Play(cue.Sound, cue.Volume * (cue.World ? Mathf.Lerp(0.35f, 1f, fall) : 1f), cue.Pitch, cue.World ? at : (Vector3?)null);
+            if (cue.Trauma > 0) CameraFx.Shake.Add(cue.Trauma * fall);
+            if (cue.Punch != 0) CameraFx.Punch(cue.Punch);
+            Bursts.Scale = FeelSettings.Reduced ? 0.6f : 1f;
+
+            switch (e.Type)
+            {
+                case HlEv.Shot:
+                    {
+                        var m = new Vector3(e.X, e.Y, e.Z); var end = new Vector3(e.X2, e.Y2, e.Z2);
+                        if (gate.Pass(40, Time.unscaledTime, 0.03f)) Bursts.Emit(Burst.Muzzle, m, 1, Vector3.zero);
+                        var dir = (end - m).normalized;
+                        if (cue.Burst != Burst.None && gate.Pass(41, Time.unscaledTime, 0.05f)) { Bursts.Floor(raid.Mechs[0].Y); Bursts.Emit(cue.Burst, end, cue.Count, dir); }
+                        break;
+                    }
+                case HlEv.Heavy:
+                    Audio.StopHum();
+                    Hud.Stamp(e.G);
+                    if (e.G == Grade.Perfect) Hud.Impact();
+                    Bursts.Floor(raid.Mechs[0].Y);
+                    Bursts.Emit(cue.Burst, at, cue.Count, Aim(raid), 1.2f);
+                    if (e.G != Grade.Miss)
+                    {
+                        HitStop(cue.HitStop, Nearest(raid, at, 9f));
+                        CameraFx.PushToward(at - runner.Cam.transform.position, e.G == Grade.Perfect ? 1.4f : 0.7f);
+                    }
+                    break;
+                case HlEv.HeavyDenied: Audio.StopHum(); break;
+                case HlEv.KnockImpact:
+                    HitStop(cue.HitStop, e.A);
+                    Bursts.Emit(Burst.Shards, at, cue.Count, Vector3.zero, 2f);
+                    break;
+                case HlEv.EnemyKilled:
+                    Bursts.Floor(at.y - 4f);
+                    Bursts.Emit(Burst.Kill, at, cue.Count, Vector3.zero, e.B == (int)EnemyKind.Walker ? 1.6f : 1f);
+                    break;
+                case HlEv.MechHit: Hud.Hurt(cue.Flash); break;
+                case HlEv.MechDead:
+                    Hud.Hurt(cue.Flash);
+                    Bursts.Emit(Burst.Kill, at + Vector3.up * 5f, cue.Count, Vector3.zero, 2.4f, InkPoc.Ink.MechPink);
+                    break;
+                case HlEv.ChunkStage:
+                case HlEv.ChunkBroken:
+                case HlEv.ChunkCreak:
+                case HlEv.ChunkFall:
+                case HlEv.ChunkLanded:
+                    ChunkFx(e, cue, raid);
+                    break;
+                default:
+                    if (cue.Burst != Burst.None)
+                    {
+                        var down = e.Type == HlEv.Jet ? at + Vector3.up * 2f : at;
+                        Bursts.Emit(cue.Burst, down, cue.Count, Vector3.zero, e.Type == HlEv.EnemyLanded ? 3f : 2.5f);
+                    }
+                    break;
+            }
+        }
+
+        void ChunkFx(in HlEvent e, in Cue cue, Raid raid)
+        {
+            var d = raid.District;
+            if (e.A < 0 || e.A >= d.Chunks.Count) return;
+            var c = d.Chunks[e.A];
+            var centre = new Vector3(c.CentreX, c.CentreY, c.CentreZ);
+            float size = Mathf.Max(c.MaxX - c.MinX, c.MaxZ - c.MinZ) * 0.5f + 1f;
+            Bursts.Floor(c.MinY - 1f);
+            switch (e.Type)
+            {
+                case HlEv.ChunkStage: Bursts.Emit(Burst.Shards, centre, cue.Count, Vector3.zero, size * 0.5f); break;
+                case HlEv.ChunkBroken:
+                    Bursts.Emit(Burst.Shards, centre, cue.Count + (int)(size * 4), Vector3.zero, size * 0.7f);
+                    Bursts.CrackEdge(d, c);
+                    Dressing.OnChunkGone(e.A);
+                    break;
+                case HlEv.ChunkCreak:
+                    // dust sifting from the underside along the whole piece, the 0.9 s warning before it drops
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var p = new Vector3(Mathf.Lerp(c.MinX, c.MaxX + 1, (i + 0.5f) / 4f), c.MinY, Mathf.Lerp(c.MinZ, c.MaxZ + 1, (i + 0.5f) / 4f));
+                        Bursts.Emit(Burst.Dust, p, cue.Count / 4 + 1, Vector3.down * 0.6f, size * 0.25f);
+                    }
+                    break;
+                case HlEv.ChunkFall:
+                    Bursts.Emit(Burst.Dust, centre, cue.Count, Vector3.down, size * 0.6f);
+                    Dressing.OnChunkGone(e.A);
+                    break;
+                case HlEv.ChunkLanded:
+                    {
+                        var foot = new Vector3(c.CentreX, c.MinY - c.Drop, c.CentreZ);
+                        Bursts.Floor(foot.y - 1f);
+                        Bursts.Emit(Burst.DustRing, foot, cue.Count, Vector3.zero, size);
+                        Bursts.Emit(Burst.Shards, foot + Vector3.up * 2f, 24, Vector3.zero, size * 0.6f);
+                        break;
+                    }
+            }
+        }
+
+        Vector3 Where(in HlEvent e, Raid raid)
+        {
+            switch (e.Type)
+            {
+                case HlEv.Shot: return new Vector3(e.X2, e.Y2, e.Z2);
+                case HlEv.EnemyShot: case HlEv.EnemySpawn: case HlEv.Heavy: case HlEv.ScrapDropped: return new Vector3(e.X, e.Y, e.Z);
+                case HlEv.EnemyHit: case HlEv.EnemyKilled: case HlEv.EnemyLanded: case HlEv.WalkerTell: case HlEv.WalkerCharge:
+                case HlEv.Knock: case HlEv.KnockImpact: case HlEv.Stagger: case HlEv.Marked:
+                    foreach (var en in raid.Enemies) if (en.Id == e.A) return new Vector3(en.X, en.CentreY, en.Z);
+                    return Feet(raid);
+                case HlEv.ChunkDamaged: case HlEv.ChunkStage: case HlEv.ChunkBroken: case HlEv.ChunkCreak: case HlEv.ChunkFall: case HlEv.ChunkLanded:
+                    if (e.A >= 0 && e.A < raid.District.Chunks.Count) { var c = raid.District.Chunks[e.A]; return new Vector3(c.CentreX, c.CentreY - c.Drop, c.CentreZ); }
+                    return Feet(raid);
+                default: return Feet(raid);
+            }
+        }
+
+        Vector3 Feet(Raid raid) { var m = raid.Mechs[0]; return new Vector3(m.X, m.Y, m.Z); }
+        static Vector3 Aim(Raid raid) { var m = raid.Mechs[0]; return new Vector3(Mathf.Sin(m.Aim), 0, Mathf.Cos(m.Aim)); }
+
+        int Nearest(Raid raid, Vector3 at, float within)
+        {
+            int best = -1; float bd = within * within;
+            foreach (var en in raid.Enemies)
+            {
+                if (!en.Alive) continue;
+                float dx = en.X - at.x, dy = en.CentreY - at.y, dz = en.Z - at.z, d = dx * dx + dy * dy + dz * dz;
+                if (d < bd) { bd = d; best = en.Id; }
+            }
+            return best;
+        }
+
+        void HitStop(float seconds, int enemy)
+        {
+            seconds = FeelSettings.HitStop(seconds);
+            if (seconds <= 0) return;
+            holdT = Mathf.Max(holdT, seconds);
+            CameraFx.Hold(seconds);
+            holdEnemy = enemy; holdMech = true;
+            foreach (var v in runner.Actors.EnemyViews) if (v.Id == enemy) { holdEnemyPos = v.transform.position; holdEnemyRot = v.transform.rotation; }
+            var b = runner.Actors.Mechs[0].Breaker;
+            if (b != null) { holdMechPos = b.transform.position; b.enabled = false; }
+        }
+
+        void Update()
+        {
+            var k = Keyboard.current;
+            if (k != null && k.f8Key.wasPressedThisFrame)
+            {
+                FeelSettings.Reduced = !FeelSettings.Reduced;
+                PlayerPrefs.SetInt(FeelSettings.Key, FeelSettings.Reduced ? 1 : 0);
+                Hud.Toast(FeelSettings.Reduced ? "Reduced effects: on (F8)" : "Reduced effects: off (F8)");
+            }
+            if (runner.Raid != seenRaid)
+            {
+                seenRaid = runner.Raid;
+                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); Audio.StopHum(); holdT = 0; RestoreMech();
+                Dressing.Build(runner.Raid.District, runner.Seed);
+                if (runner.Chase != null) runner.Chase.Pitch = HlLook.StartPitch;
+            }
+        }
+
+        void LateUpdate()
+        {
+            if (runner.Raid == null) return;
+            if (holdT > 0)
+            {
+                holdT -= Time.unscaledDeltaTime;
+                foreach (var v in runner.Actors.EnemyViews) if (v.Id == holdEnemy) v.transform.SetPositionAndRotation(holdEnemyPos, holdEnemyRot);
+                if (holdMech && runner.Actors.Mechs.Count > 0 && runner.Actors.Mechs[0].Breaker != null) runner.Actors.Mechs[0].Breaker.transform.position = holdMechPos;
+                if (holdT <= 0) RestoreMech();
+            }
+            Hud.Tick(TorsoScreen(), runner.Raid.State == RaidState.Playing && !runner.Paused && !runner.Raid.Mechs[0].Dead);
+        }
+
+        void RestoreMech()
+        {
+            if (!holdMech) return;
+            holdMech = false; holdEnemy = -1;
+            var m = runner.Raid.Mechs[0];
+            if (runner.Actors.Mechs.Count > 0 && runner.Actors.Mechs[0].Breaker != null && !m.Dead) runner.Actors.Mechs[0].Breaker.enabled = true;
+        }
+
+        // Where the torso points: from the muzzle along the torso's (interpolated) yaw and pitch, as far as the aim point.
+        Vector3? TorsoScreen()
+        {
+            var raid = runner.Raid; var m = raid.Mechs[0];
+            if (runner.Actors.Mechs.Count == 0) return null;
+            var mv = runner.Actors.Mechs[0];
+            float yaw = Mathf.LerpAngle(mv.PrevAim * Mathf.Rad2Deg, mv.CurAim * Mathf.Rad2Deg, runner.Alpha) * Mathf.Deg2Rad;
+            Raid.Muzzle(m, out float mx, out float my, out float mz);
+            var from = new Vector3(mx, my, mz);
+            float dist = Mathf.Max(8f, Vector3.Distance(from, new Vector3(m.AimX, m.AimY, m.AimZ)));
+            float cp = Mathf.Cos(m.AimPitch);
+            var dir = new Vector3(Mathf.Sin(yaw) * cp, Mathf.Sin(m.AimPitch), Mathf.Cos(yaw) * cp);
+            return runner.Cam.WorldToScreenPoint(from + dir * dist);
+        }
+    }
+}

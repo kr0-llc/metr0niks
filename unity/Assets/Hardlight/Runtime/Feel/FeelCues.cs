@@ -1,0 +1,137 @@
+using Hardlight.Sim;
+
+namespace Hardlight.Runtime.Feel
+{
+    public enum Sfx : byte
+    {
+        None, Minigun, Impact, Ping, Kill, DroneZap, Land, Tell, Charge, Whoosh, Crunch, Clang, MechDown,
+        Perfect, Good, Miss, RingHum, Denied, Combo, Overheat, Cooled, Dash, Jet, Crack, Crumble, Creak, Boom,
+        Scrap, WaveHorn, WaveClear, Mark, Extract, Lost,
+    }
+
+    public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet }
+
+    // What the feel layer does for one sim event. Durations are in seconds, trauma is 0..1 (shake is trauma squared).
+    public struct Cue
+    {
+        public Sfx Sound; public float Volume, Pitch;
+        public Burst Burst; public int Count;
+        public float Trauma;         // added camera trauma (scaled by distance for world events)
+        public float HitStop;        // seconds the struck views hold still (faked in the client; the sim runs on)
+        public float Punch;          // FOV punch in degrees (negative zooms in)
+        public float Flash;          // 0..1 one-shot overlay (impact frame or damage edge)
+        public bool World;           // positioned at the event point; trauma falls off with distance
+        public float Gap;            // the same sound plays at most once per Gap seconds
+    }
+
+    // The event-to-cue map: proportional by design. Trivial events are quiet; the Perfect, a landing span and a
+    // dead mech are the loud ones. Pure: no engine calls, so EditMode tests read it directly.
+    public static class FeelCues
+    {
+        public static Cue For(in HlEvent e)
+        {
+            switch (e.Type)
+            {
+                case HlEv.Shot:
+                    return new Cue { Sound = Sfx.Minigun, Volume = 0.32f, Pitch = 1f, Burst = e.B == 2 ? Burst.Chips : e.B == 1 ? Burst.Sparks : Burst.None, Count = e.B == 2 ? 3 : 4, Trauma = 0.012f, World = true, Gap = 0.045f };
+                case HlEv.EnemyHit:
+                    return new Cue { Sound = Sfx.Impact, Volume = 0.22f, Pitch = 1.1f, World = true, Gap = 0.06f };
+                case HlEv.EnemyKilled:
+                    return new Cue { Sound = Sfx.Kill, Volume = 0.8f, Pitch = e.B == (int)EnemyKind.Walker ? 0.8f : 1.1f, Burst = Burst.Kill, Count = e.B == (int)EnemyKind.Walker ? 34 : 22, Trauma = 0.22f, World = true };
+                case HlEv.EnemyShot:
+                    return new Cue { Sound = Sfx.DroneZap, Volume = 0.35f, Pitch = 1f, Burst = Burst.RedFlare, Count = 1, World = true, Gap = 0.05f };
+                case HlEv.EnemyLanded:
+                    return new Cue { Sound = Sfx.Land, Volume = 0.55f, Pitch = 0.9f, Burst = Burst.DustRing, Count = 16, Trauma = 0.12f, World = true };
+                case HlEv.WalkerTell:
+                    return new Cue { Sound = Sfx.Tell, Volume = 0.5f, Pitch = 1f, World = true };
+                case HlEv.WalkerCharge:
+                    return new Cue { Sound = Sfx.Charge, Volume = 0.55f, Pitch = 1f, Burst = Burst.Dust, Count = 6, World = true };
+                case HlEv.Knock:
+                    return new Cue { Sound = Sfx.Whoosh, Volume = 0.6f, Pitch = 0.8f, World = true };
+                case HlEv.KnockImpact:
+                    return new Cue { Sound = Sfx.Crunch, Volume = 0.9f, Pitch = 0.9f, Burst = Burst.Shards, Count = 26, Trauma = 0.38f, HitStop = 0.05f, World = true };
+                case HlEv.MechHit:
+                    return new Cue { Sound = Sfx.Clang, Volume = 0.5f + Clamp01(e.V / 30f) * 0.4f, Pitch = 1f, Trauma = 0.1f + Clamp01(e.V / 30f) * 0.25f, Flash = 0.25f + Clamp01(e.V / 30f) * 0.35f, Gap = 0.08f };
+                case HlEv.MechDead:
+                    return new Cue { Sound = Sfx.MechDown, Volume = 1f, Pitch = 1f, Burst = Burst.Kill, Count = 60, Trauma = 0.8f, Flash = 0.6f };
+                case HlEv.Heavy:
+                    switch (e.G)
+                    {
+                        case Grade.Perfect: return new Cue { Sound = Sfx.Perfect, Volume = 1f, Pitch = 1f, Burst = Burst.Shards, Count = 30, Trauma = 0.55f, HitStop = 0.08f, Punch = -6f, Flash = 1f, World = true };
+                        case Grade.Good: return new Cue { Sound = Sfx.Good, Volume = 0.8f, Pitch = 1f, Burst = Burst.Shards, Count = 14, Trauma = 0.3f, HitStop = 0.04f, Punch = -3f, World = true };
+                        default: return new Cue { Sound = Sfx.Miss, Volume = 0.55f, Pitch = 1f, Burst = Burst.Dust, Count = 5, Trauma = 0.08f, World = true };
+                    }
+                case HlEv.RingStart: return new Cue { Sound = Sfx.RingHum, Volume = 0.3f, Pitch = 1f };
+                case HlEv.HeavyDenied: return new Cue { Sound = Sfx.Denied, Volume = 0.4f, Pitch = 1f, Gap = 0.2f };
+                case HlEv.Combo: return new Cue { Sound = Sfx.Combo, Volume = 0.5f, Pitch = 1f + 0.12f * (e.B - 2) };
+                case HlEv.Overheat: return new Cue { Sound = Sfx.Overheat, Volume = 0.6f, Pitch = 1f, Burst = Burst.Steam, Count = 14 };
+                case HlEv.Cooled: return new Cue { Sound = Sfx.Cooled, Volume = 0.35f, Pitch = 1f };
+                case HlEv.Dash: return new Cue { Sound = Sfx.Dash, Volume = 0.5f, Pitch = 1f, Burst = Burst.Dust, Count = 10, Punch = 3f };
+                case HlEv.Jet: return new Cue { Sound = Sfx.Jet, Volume = 0.55f, Pitch = 1f, Burst = Burst.Jet, Count = 12, Trauma = 0.05f };
+                case HlEv.Landed: return new Cue { Sound = Sfx.Land, Volume = 0.35f + Clamp01(e.V / 25f) * 0.5f, Pitch = 1f, Burst = Burst.DustRing, Count = 10 + (int)(Clamp01(e.V / 25f) * 14), Trauma = Clamp01(e.V / 25f) * 0.3f };
+                case HlEv.ChunkDamaged: return new Cue { Sound = Sfx.Crack, Volume = 0.25f, Pitch = 1.3f, World = true, Gap = 0.09f };
+                case HlEv.ChunkStage: return new Cue { Sound = Sfx.Crack, Volume = 0.75f, Pitch = 0.85f, Burst = Burst.Shards, Count = 12, Trauma = 0.14f, World = true };
+                case HlEv.ChunkBroken: return new Cue { Sound = Sfx.Crumble, Volume = 0.9f, Pitch = 1f, Burst = Burst.Shards, Count = 40, Trauma = 0.32f, World = true };
+                case HlEv.ChunkCreak: return new Cue { Sound = Sfx.Creak, Volume = 0.8f, Pitch = e.B == (int)ChunkKind.Span ? 0.75f : 1f, Burst = Burst.Dust, Count = 18, Trauma = 0.1f, World = true };
+                case HlEv.ChunkFall: return new Cue { Sound = Sfx.Whoosh, Volume = 0.6f, Pitch = 0.6f, Burst = Burst.Dust, Count = 14, World = true };
+                case HlEv.ChunkLanded: return new Cue { Sound = Sfx.Boom, Volume = 1f, Pitch = e.B == (int)ChunkKind.Span ? 0.7f : 1f, Burst = Burst.DustRing, Count = 46, Trauma = 0.35f + Clamp01(e.V / 20f) * 0.35f, World = true };
+                case HlEv.ScrapDropped: return new Cue { Sound = Sfx.Scrap, Volume = 0.2f, Pitch = 0.8f, World = true, Gap = 0.1f };
+                case HlEv.ScrapCollected: return new Cue { Sound = Sfx.Scrap, Volume = 0.35f, Pitch = 1f, Gap = 0.03f };
+                case HlEv.WaveStart: return new Cue { Sound = Sfx.WaveHorn, Volume = 0.55f, Pitch = 1f };
+                case HlEv.WaveCleared: return new Cue { Sound = Sfx.WaveClear, Volume = 0.6f, Pitch = 1f };
+                case HlEv.Marked: return new Cue { Sound = Sfx.Mark, Volume = 0.35f, Pitch = 1f, Gap = 0.25f };
+                case HlEv.Extracted: return new Cue { Sound = Sfx.Extract, Volume = 0.8f, Pitch = 1f };
+                case HlEv.RaidLost: return new Cue { Sound = Sfx.Lost, Volume = 0.8f, Pitch = 1f };
+                default: return default;     // EnemySpawn, Stagger: the drop-in and the tilt read on their own
+            }
+        }
+
+        static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
+
+        // World trauma falls off with distance from the camera's focus: full within 12 m, half at about 50 m.
+        public static float Falloff(float metres) => metres <= 12f ? 1f : 1f / (1f + (metres - 12f) / 38f);
+    }
+
+    // Camera trauma (Squirrel Eiserloh's model): events add trauma, it drains, shake is trauma squared, so small
+    // hits barely move the camera and big ones do. Capped so nothing ever shakes harder than MaxOffset / MaxRoll.
+    public sealed class ShakeBudget
+    {
+        public const float MaxOffset = 0.55f;      // metres
+        public const float MaxRoll = 1.4f;         // degrees
+        public const float Drain = 1.6f;           // trauma per second
+        public float Trauma { get; private set; }
+        public float Scale = 1f;                   // 0.3 with reduced effects
+
+        public void Add(float t) { Trauma = Trauma + t > 1f ? 1f : Trauma + t; if (Trauma < 0) Trauma = 0; }
+        public void Tick(float dt) { Trauma = Trauma - Drain * dt < 0 ? 0 : Trauma - Drain * dt; }
+        public float Amount => Trauma * Trauma * Scale;
+        public float Offset(float noise) => MaxOffset * Amount * Clamp(noise, -1f, 1f);
+        public float Roll(float noise) => MaxRoll * Amount * Clamp(noise, -1f, 1f);
+        static float Clamp(float v, float a, float b) => v < a ? a : v > b ? b : v;
+    }
+
+    // One sound or effect per key at most once per gap (a minigun at 11 shots/s must not stack voices).
+    public sealed class RateGate
+    {
+        readonly float[] last = new float[64];
+        public RateGate() { for (int i = 0; i < last.Length; i++) last[i] = -999f; }
+        public bool Pass(int key, float now, float gap)
+        {
+            key &= 63;
+            if (now - last[key] < gap) return false;
+            last[key] = now; return true;
+        }
+    }
+
+    // The player's reduced-effects choice (F8, saved): softer shake, no hit-stop hold, no impact frame, dim flashes.
+    public static class FeelSettings
+    {
+        public const string Key = "hardlight.reducedEffects";
+        public static bool Reduced;
+        public static float ShakeScale => Reduced ? 0.3f : 1f;
+        public static float HitStop(float s) => Reduced ? 0f : s;
+        public static float Flash(float f) => Reduced ? f * 0.35f : f;
+        public static float Punch(float deg) => Reduced ? deg * 0.5f : deg;
+        public static bool ImpactFrame => !Reduced;
+    }
+}

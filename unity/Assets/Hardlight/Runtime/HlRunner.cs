@@ -35,6 +35,7 @@ namespace Hardlight.Runtime
         public HlInput Input { get; private set; }
         public Camera Cam { get; private set; }
         public double BuildMs { get; private set; }
+        public Feel.HlFeel FeelLayer { get; private set; }
 
         HlAutopilot pilot;
         float acc;
@@ -58,6 +59,7 @@ namespace Hardlight.Runtime
                 var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
                 es.transform.SetParent(transform, false);
             }
+            FeelLayer = gameObject.AddComponent<Feel.HlFeel>();   // juicer hook: the feel layer (Runtime/Feel) subscribes to SimEvent
             Restart();
             if (SkipTitle || Application.isBatchMode) StartRaid(); else { Paused = true; Hud.ShowTitle(true); }
         }

@@ -13,6 +13,7 @@ namespace Hardlight.Runtime
         public float Yaw = 90f, Pitch = 12f;
         public float Distance = 21f, MinDistance = 10f, Height = 9.5f, Shoulder = 4.2f;
         public float Fov = 58f, FovUnderDeck = 70f, Sensitivity = 0.11f;
+        public float WallGap = 2.5f;   // juicer hook: how far the lens keeps off a side wall (blockers stipple out, so it can be small)
         public Vector3 Pivot { get; private set; }
         float dist, fov, low, shoulderNow = -1;
 
@@ -33,8 +34,8 @@ namespace Hardlight.Runtime
             // the shoulder offset shrinks against a wall at the mech's side
             var right = rot * Vector3.right;
             float shoulder = Shoulder;
-            if (d != null && d.Ray(Pivot.x, Pivot.y, Pivot.z, right.x, right.y, right.z, Shoulder + 2.5f, out _, out _, out _, out float side))
-                shoulder = Mathf.Max(0f, side - 2.5f);
+            if (d != null && d.Ray(Pivot.x, Pivot.y, Pivot.z, right.x, right.y, right.z, Shoulder + WallGap, out _, out _, out _, out float side))
+                shoulder = Mathf.Max(0f, side - WallGap);
             shoulderNow = shoulderNow <= -1 ? shoulder : Mathf.MoveTowards(shoulderNow, shoulder, 12f * dt);
             var want = Pivot + rot * new Vector3(shoulderNow, 0, -Mathf.Lerp(Distance, 17f, low));
             var dir = want - Pivot; float len = dir.magnitude; dir /= len;
