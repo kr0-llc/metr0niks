@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace Hardlight.Sim
 {
@@ -135,6 +135,7 @@ namespace Hardlight.Sim
         {
             foreach (var l in District.Landings)
             {
+                collapseScrap(l);
                 foreach (var e in Enemies)
                 {
                     if (!e.Alive || !Under(l, e.X, e.Z, e.R, e.Y, e.Y + e.H)) continue;
@@ -174,11 +175,12 @@ namespace Hardlight.Sim
                 }
                 if (near != null && nd < HlTune.ScrapPick + HlTune.MechRadius)
                 {
-                    near.Scrap++; Scraps.RemoveAt(i);
+                    near.Scrap += s.Worth; Scraps.RemoveAt(i);
+                    var cs = Stats.At(near.Idx, Wave); if (s.Source == RaidStats.SrcCollapse) cs.ScrapCollapse += s.Worth; else cs.ScrapKills += s.Worth;
                     Emit(HlEv.ScrapCollected, near.Idx, near.Scrap, s.X, s.Y, s.Z);
                     continue;
                 }
-                if (near != null && nd < HlTune.ScrapMagnet && s.Settled)
+                if (near != null && nd < near.Stats.Magnet && s.Settled)
                 {
                     float dx = near.X - s.X, dy = near.Y + 4 - s.Y, dz = near.Z - s.Z, l = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
                     s.X += dx / l * HlTune.ScrapPull * dt; s.Y += dy / l * HlTune.ScrapPull * dt; s.Z += dz / l * HlTune.ScrapPull * dt;

@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using System.Collections.Generic;
 
 namespace Hardlight.Sim
 {
@@ -67,7 +68,8 @@ namespace Hardlight.Sim
             p.PileT -= dt; p.Retract = Math.Max(0, p.Retract - dt); p.Cue -= dt;
             if (p.Ring < 0)
             {
-                p.Atb = Math.Min(HlTune.AtbFill, p.Atb + dt * (p.Combo >= HlTune.ComboMax ? 1 + HlTune.ComboAtbAt4 : 1));
+                p.Atb = Math.Min(HlTune.AtbFill, p.Atb + dt * p.Stats.AtbRate * (p.Overclock > 0 ? HlTune.OverclockMul : 1f)
+                    * (Has(Condition.HeatWave) ? HlTune.HeatWaveAtb : 1f) * (p.Combo >= HlTune.ComboMax ? 1 + HlTune.ComboAtbAt4 : 1));
                 if (press)
                 {
                     if (p.Over > 0 || p.Retract > 0 || p.Atb < HlTune.AtbFill) { if (p.Cue <= 0) { p.Cue = .6f; Emit(HlEv.HeavyDenied, p.Idx); } }
@@ -87,12 +89,78 @@ namespace Hardlight.Sim
 
         static readonly float[] LanceHeights = { 2.5f, 6f };
 
+        // ---- Shotgun (Rare, M2): six pellets of 5 in a 0.42 rad cone every 0.55 s, out to about 30 m (sim.js T.shotgun)
+        void fireShotgun(Mech p)
+        {
+            Muzzle(p, out float tx, out float ty, out float tz);
+            float dx = p.AimX - tx, dy = p.AimY - ty, dz = p.AimZ - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            if (d < 4f) { Forward(p.Aim, out dx, out dz); dy = 0; d = 1; }
+            for (int k = 0; k < HlTune.ShotgunPellets; k++)
+            {
+                float sp = HlTune.ShotgunSpread;
+                float ux = dx / d + (Rng.Float() - .5f) * sp, uy = dy / d + (Rng.Float() - .5f) * sp * .5f, uz = dz / d + (Rng.Float() - .5f) * sp;
+                float ul = (float)Math.Sqrt(ux * ux + uy * uy + uz * uz); ux /= ul; uy /= ul; uz /= ul;
+                float best = HlTune.ShotgunRange; Enemy hit = null;
+                foreach (var e in Enemies)
+                    if (e.Alive && RaySphere(tx, ty, tz, ux, uy, uz, e.X, e.CentreY, e.Z, HitRadius(e), out float t) && t < best) { best = t; hit = e; }
+                int kind = 0;
+                if (District.Ray(tx, ty, tz, ux, uy, uz, best, out int hx, out int hy, out int hz, out float wd) && wd < best)
+                { best = wd; hit = null; kind = 2; District.Damage(hx, hy, hz, HlTune.ShotgunStruct, p.Idx); }
+                if (hit != null) { kind = 1; hitEnemy(hit, HlTune.ShotgunDmg, p.Idx, HitKind.Light, Grade.None); }
+                Emit(HlEv.Shot, p.Idx, kind, tx, ty, tz, 1, Grade.None, tx + ux * best, ty + uy * best, tz + uz * best);
+            }
+            addHeat(p, HlTune.ShotgunHeat);
+        }
+
+        // ---- Bunker-buster (Rare, M2): the ATB shot is a hitscan shell along the aim. 70 x grade to what it hits and to
+        // everything in a 6 m blast; 200 / 100 / 50 structural by grade to every chunk the blast reaches; 12 m of recoil
+        // (none with siege treads). sim.js fireBuster, made hitscan.
+        static readonly int[] BlastOffsets = { 0, 0, 0, 3, 0, 0, -3, 0, 0, 0, 3, 0, 0, -3, 0, 0, 0, 3, 0, 0, -3 };
+
+        void fireBuster(Mech p, Grade grade)
+        {
+            // the cannon sits on the right arm: the minigun's left-arm muzzle, mirrored
+            Forward(p.Aim, out float fx, out float fz);
+            float tx = p.X + fx * 4f + fz * 2.8f, tz = p.Z + fz * 4f - fx * 2.8f, ty = p.Y + HlTune.EyeHeight - 1.2f;
+            float dx = p.AimX - tx, dy = p.AimY - ty, dz = p.AimZ - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            if (d < 4f) { dx = fx; dz = fz; dy = 0; d = 1; }
+            float ux = dx / d, uy = dy / d, uz = dz / d, best = HlTune.BusterRange; Enemy hit = null;
+            foreach (var e in Enemies)
+                if (e.Alive && !e.Dropping && RaySphere(tx, ty, tz, ux, uy, uz, e.X, e.CentreY, e.Z, HitRadius(e), out float t) && t < best) { best = t; hit = e; }
+            bool wall = District.Ray(tx, ty, tz, ux, uy, uz, best, out int hx, out int hy, out int hz, out float wd) && wd < best;
+            if (wall) { best = wd; hit = null; }
+            float bx = tx + ux * best, by = ty + uy * best, bz = tz + uz * best;
+            Emit(HlEv.BusterBlast, p.Idx, 0, bx, by, bz, HlTune.BusterBlast, grade, tx, ty, tz);
+            if (hit != null) hitEnemy(hit, HlTune.BusterDmg, p.Idx, HitKind.Heavy, grade);
+            foreach (var e in Enemies)
+            {
+                if (!e.Alive || e == hit) continue;
+                float ex = e.X - bx, ey = e.CentreY - by, ez = e.Z - bz;
+                if (ex * ex + ey * ey + ez * ez <= HlTune.BusterBlast * HlTune.BusterBlast) hitEnemy(e, HlTune.BusterDmg, p.Idx, HitKind.Heavy, grade);
+            }
+            if (wall)
+            {
+                float st = HlTune.BusterStruct(grade);
+                var done = new HashSet<int>();
+                for (int k = 0; k < BlastOffsets.Length; k += 3)
+                {
+                    int cx = hx + BlastOffsets[k], cy = hy + BlastOffsets[k + 1], cz = hz + BlastOffsets[k + 2];
+                    var c = District.ChunkAtCell(cx, cy, cz);
+                    if (c == null || !done.Add(c.Id)) continue;
+                    District.Damage(cx, cy, cz, st, p.Idx);
+                }
+            }
+            if (!p.Stats.Immune) { p.ShoveT = 0.3f; p.ShoveX = -fx * HlTune.BusterRecoil / 0.3f; p.ShoveZ = -fz * HlTune.BusterRecoil / 0.3f; }
+        }
+
         void firePile(Mech p, Grade grade)
         {
             bool perfect = grade == Grade.Perfect;
             p.Atb = 0; p.Ring = -1; p.PileT = 0.4f; p.LastGrade = grade; p.ComboT = 0;
             if (perfect) setCombo(p, Math.Min(HlTune.ComboMax, p.Combo + 1));
-            else if (grade == Grade.Miss) { setCombo(p, 1); p.Retract = HlTune.PileRetract; }
+            else if (grade == Grade.Miss) { setCombo(p, 1); if (p.Stats.Heavy == HeavyKind.Pile) p.Retract = HlTune.PileRetract; }
+            var gs = Stats.At(p.Idx, Wave); if (perfect) gs.Perfect++; else if (grade == Grade.Good) gs.Good++; else gs.Miss++;
+            if (p.Stats.Heavy == HeavyKind.Buster) { fireBuster(p, grade); return; }
             Forward(p.Aim, out float ca, out float sa);
             float reach = HlTune.PileReach;
             Emit(HlEv.Heavy, p.Idx, 0, p.X + ca * reach, p.Y + HlTune.EyeHeight - 1.5f, p.Z + sa * reach, 0, grade);
@@ -128,12 +196,16 @@ namespace Hardlight.Sim
         {
             if (!e.Alive) return 0;
             float d = base_;
+            var by_ = by >= 0 && by < Mechs.Count ? Mechs[by] : null;
+            if (by_ != null && (kind == HitKind.Light || kind == HitKind.Heavy))
+                d *= by_.Stats.DmgMul * (kind == HitKind.Light ? by_.Stats.GunUp : by_.Stats.HeavyUp);   // T: x power, x upgrade
             if (kind == HitKind.Heavy) d *= HlTune.PileMult(grade);
             if (e.Stag > 0) d *= 1 + HlTune.StaggerTaken;
             if (e.Kind == EnemyKind.Walker && kind == HitKind.Light) d *= HlTune.WalkerMinigun;
             d = (float)Math.Round(d);
             if (by >= 0) e.LastBy = by;
             e.LastKind = kind; e.LastGrade = grade;
+            if (by_ != null) Stats.At(by, Wave).Dealt += Math.Max(0, Math.Min(d, e.Hp));
             e.Hp -= d; e.Flash = 0.12f;
             Emit(HlEv.EnemyHit, e.Id, by, e.X, e.CentreY, e.Z, d, grade);
             if (e.Hp <= 0) { killBot(e); return d; }
@@ -154,13 +226,23 @@ namespace Hardlight.Sim
             float n = lo + Rng.Range(0, hi - lo + 1), mul = 1, pct = 0;
             if (b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect) mul *= 2;
             if (b.Elite) mul *= HlTune.EliteScrap;
+            mul *= LevelScale.Scrap(LevelNo);
+            if (Has(Condition.ScrapStorm)) mul *= HlTune.ScrapStormMul;
+            if (Overtime) mul *= HlTune.OvertimeScrap;            // x1.5 on cubes that drop in Overtime
             if (pl != null && pl.Combo > 1) pct += HlTune.ComboStep * (pl.Combo - 1);
             if (b.LastKind == HitKind.Collapse) pct += 0.15f;   // T: the demolition bonus is for collapse and hazard kills only
             int count = (int)Math.Round(n * mul * (1 + pct));
-            if (pl != null) pl.Kills++;
+            if (pl != null)
+            {
+                pl.Kills++;
+                var ks = Stats.At(pl.Idx, Wave);
+                if (b.Kind == EnemyKind.Drone) ks.KillsDrone++; else ks.KillsWalker++;
+                if (b.LastKind == HitKind.Light) ks.KillsLight++; else if (b.LastKind == HitKind.Heavy) ks.KillsHeavy++;
+                else if (b.LastKind == HitKind.Collapse) ks.KillsCollapse++; else ks.KillsKnock++;
+            }
             float sy = b.Kind == EnemyKind.Drone ? b.Y : b.Y + 2;
             for (int k = 0; k < count; k++)
-                Scraps.Add(new ScrapCube { X = b.X, Y = sy, Z = b.Z, Vx = (Rng.Float() - .5f) * 10, Vz = (Rng.Float() - .5f) * 10, Vy = 6 + Rng.Float() * 6 });
+                Scraps.Add(new ScrapCube { X = b.X, Y = sy, Z = b.Z, Vx = (Rng.Float() - .5f) * 10, Vz = (Rng.Float() - .5f) * 10, Vy = 6 + Rng.Float() * 6, Worth = 1, Source = RaidStats.SrcKill });
             Emit(HlEv.EnemyKilled, b.Id, (int)b.Kind, b.X, b.CentreY, b.Z, count, b.LastGrade);
             Emit(HlEv.ScrapDropped, count, 0, b.X, sy, b.Z);
         }

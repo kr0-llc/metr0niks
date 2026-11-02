@@ -40,8 +40,21 @@ namespace Hardlight.Sim
         Marked,          // A enemy (one of the last of a wave)
         Extracted,       // A banked scrap
         RaidLost,        // A wave
-        Repaired,        // A mech, V armour restored (the M1 wave-clear stand-in for M2's repair pods)
+        Repaired,        // A mech, V armour restored (a Field repair pod)
         DroneTell,       // A enemy; X..Z where; V wind-up seconds before its orb leaves
+        // ---- M2
+        ChooseStart,     // V seconds to choose (Extract or Overtime)
+        ChooseEnd,       // A 1 extract, 2 Overtime
+        OvertimeStart,   // the Overtime wave begins
+        PodMarker,       // A pod id, B type (0 repair, 1 overclock); X..Z where it will land; V seconds to landing
+        PodLanded,       // A pod id, B type; X..Z
+        PodTaken,        // A pod id, B type; V taker (mech index, or -1 - enemy id); X..Z
+        PodGone,         // A pod id (despawned at the prompt)
+        ContractStep,    // A progress, B goal
+        ContractDone,    // A scrap paid to each living mech
+        Overclock,       // A mech, V seconds (an Overclock pod)
+        BusterBlast,     // A mech, G grade; X..Z the shell's hit point; V blast radius
+        PodsCleared,     // the floor's pods despawned
     }
 
     public struct HlEvent

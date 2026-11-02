@@ -51,7 +51,7 @@ namespace Hardlight.Sim
             if (b.Kind == EnemyKind.Walker)
                 foreach (var q in Mechs)
                     if (!q.Dead && Math.Abs(q.Y - b.Y) < 4 && Dist2(q.X, q.Z, b.X, b.Z) < (b.R + HlTune.MechRadius) * (b.R + HlTune.MechRadius))
-                        hitMech(q, 10 * (b.Elite ? HlTune.EliteDmg : 1f), 3, q.X, q.Y, q.Z);   // T: 10 x emul(b)
+                        hitMech(q, 10 * b.DmgMul, 3, q.X, q.Y, q.Z);   // T: 10 x emul(b), x the level's damage
         }
 
         // Line of sight between two points through the grid.
@@ -109,7 +109,7 @@ namespace Hardlight.Sim
                 }
                 float ta = (float)Math.Atan2(dx, dz);
                 b.Head = AngTo(b.Head, ta, 4f, dt);
-                b.Cd -= dt;
+                b.Cd -= dt * (b.Overclocked ? 2f : 1f);
                 float off = Math.Abs((float)Math.Atan2(Math.Sin(ta - b.Head), Math.Cos(ta - b.Head)));
                 // a wind-up tell (DroneTell), then the orb goes where the mech is at the end of it
                 if (b.Wind <= 0 && sees && b.Cd <= 0 && off < .2f && dist < HlTune.DroneRange * 1.2f)
@@ -124,10 +124,13 @@ namespace Hardlight.Sim
                     float ox = b.X + (float)Math.Sin(b.Head) * 1.5f, oz = b.Z + (float)Math.Cos(b.Head) * 1.5f, oy = b.Y - .4f;
                     float tx = p.X - ox, ty = p.Y + 5.5f - oy, tz = p.Z - oz, td = (float)Math.Sqrt(tx * tx + ty * ty + tz * tz);
                     float s = HlTune.DroneShotSpeed;
-                    Orbs.Add(new Orb { X = ox, Y = oy, Z = oz, Vx = tx / td * s, Vy = ty / td * s, Vz = tz / td * s, Life = HlTune.DroneShotLife, Dmg = HlTune.DroneShotDmg, From = b.Id });
+                    Orbs.Add(new Orb { X = ox, Y = oy, Z = oz, Vx = tx / td * s, Vy = ty / td * s, Vz = tz / td * s, Life = HlTune.DroneShotLife, Dmg = HlTune.DroneShotDmg * b.DmgMul, From = b.Id });
                     Emit(HlEv.EnemyShot, b.Id, 0, ox, oy, oz);
                 }
             }
+            var pod = podFor(b);                          // a pod it wants beats the hunt (M2)
+            b.PodId = pod != null ? pod.Id : -1;
+            if (pod != null) { gx = pod.X; gz = pod.Z; want = HlTune.DroneSpeed; alt = pod.Y + HlTune.DroneHover; }
             float mx = gx - b.X, mz = gz - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);
             float vx = ml > .1f ? mx / ml * want : 0, vz = ml > .1f ? mz / ml * want : 0;
             b.Vx += (vx - b.Vx) * Math.Min(1, 4 * dt); b.Vz += (vz - b.Vz) * Math.Min(1, 4 * dt);
@@ -157,7 +160,7 @@ namespace Hardlight.Sim
         {
             var p = nearestPlayer(b.X, b.Z);
             b.Cd -= dt;
-            float dmgMul = b.Elite ? HlTune.EliteDmg : 1f;
+            float dmgMul = b.DmgMul;
             if (b.State == EState.Tell)
             {
                 b.Head = AngTo(b.Head, (float)Math.Atan2(b.Cx, b.Cz), 12, dt);
@@ -173,7 +176,7 @@ namespace Hardlight.Sim
                 {
                     b.HitDone = true;
                     hitMech(p, HlTune.WalkerDmg * dmgMul, 1, p.X, p.Y + 5, p.Z);
-                    p.ShoveT = 0.3f; p.ShoveX = b.Cx * HlTune.WalkerShove / 0.3f; p.ShoveZ = b.Cz * HlTune.WalkerShove / 0.3f;
+                    if (!p.Stats.Immune) { p.ShoveT = 0.3f; p.ShoveX = b.Cx * HlTune.WalkerShove / 0.3f; p.ShoveZ = b.Cz * HlTune.WalkerShove / 0.3f; }
                 }
                 if (bl != 0 && District.Ray(b.X, b.Y + 2, b.Z, b.Cx, 0, b.Cz, b.R + 2, out int hx, out int hy, out int hz, out _))
                     District.Damage(hx, hy, hz, 40, -1);   // a ram plows into what it hits

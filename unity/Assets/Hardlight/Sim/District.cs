@@ -37,7 +37,7 @@ namespace Hardlight.Sim
     }
 
     // A landed piece, for the raid to hurt what was under it.
-    public struct Landing { public int Chunk, Rubble; public int MinX, MinZ, MaxX, MaxZ, TopY, BottomY; public int By; }
+    public struct Landing { public int Chunk, Rubble; public int MinX, MinZ, MaxX, MaxZ, TopY, BottomY; public int By, Voxels; }
 
     // The Raid Lab district (seed 4) as a breakable world. Rules only: the grid, the chunks, the support graph,
     // creak, fall and landing. The raid and the views read it; the views remesh the grid columns it marks dirty.
@@ -50,7 +50,19 @@ namespace Hardlight.Sim
         public readonly List<Landing> Landings = new List<Landing>();   // filled by Step, read and cleared by the raid
         public readonly List<int[]> NavDirty = new List<int[]>();       // x0, z0, x1, z1 boxes the nav must rebake
         public readonly List<HlEvent> Events;
-        public int Broken, Fallen;
+        public int Broken, Fallen, SpansFallen;
+        public Action<Chunk> OnBreak, OnFall;                  // the raid's stats and contract hooks
+
+        // Reinforced (M2 condition): chunks hold longer, pillars a little (one Perfect still nearly breaks one).
+        public void Reinforce(float hp, float pillar)
+        {
+            foreach (var c in Chunks)
+            {
+                if (c.Kind == ChunkKind.Ground) continue;
+                float k = c.Kind == ChunkKind.Pillar ? pillar : hp;
+                c.Hp *= k; c.MaxHp *= k;
+            }
+        }
         public const int GroundId = 1;
 
         public District(int seed, List<HlEvent> events)
@@ -251,6 +263,7 @@ namespace Hardlight.Sim
         public void Break(Chunk c)
         {
             c.Hp = 0; c.State = ChunkState.Gone; Broken++;
+            OnBreak?.Invoke(c);
             Emit(HlEv.ChunkBroken, c);
             Clear(c);
             Settle();
@@ -311,6 +324,8 @@ namespace Hardlight.Sim
                 c.PieceC[k] = Grid.Cells[i];
             }
             c.State = ChunkState.Falling; c.Drop = 0; c.DropV = 0; Fallen++;
+            if (c.Kind == ChunkKind.Span) SpansFallen++;
+            OnFall?.Invoke(c);
             Emit(HlEv.ChunkFall, c);
             Clear(c);
             Falling.Add(c.Id);
@@ -355,7 +370,7 @@ namespace Hardlight.Sim
                 }
             }
             NavDirty.Add(new[] { r.MinX - 4, r.MinZ - 4, r.MaxX + 4, r.MaxZ + 4 });
-            Landings.Add(new Landing { Chunk = c.Id, Rubble = r.Id, MinX = r.MinX, MinZ = r.MinZ, MaxX = r.MaxX, MaxZ = r.MaxZ, TopY = r.MaxY + 1, BottomY = r.MinY, By = c.LastBy });
+            Landings.Add(new Landing { Chunk = c.Id, Rubble = r.Id, MinX = r.MinX, MinZ = r.MinZ, MaxX = r.MaxX, MaxZ = r.MaxZ, TopY = r.MaxY + 1, BottomY = r.MinY, By = c.LastBy, Voxels = c.PieceX.Length });
             Emit(HlEv.ChunkLanded, c, land);
             if (r.State == ChunkState.Standing) Settle();
             return true;

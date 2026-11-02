@@ -118,6 +118,13 @@ namespace Hardlight.Runtime
 
         void Update()
         {
+            // A script reload during Play wipes the runner's non-serialized state (the verifier's NullReferenceException at
+            // Input.Poll): stop cleanly instead of throwing every frame.
+            if (Input == null || Raid == null || Hud == null)
+            {
+                Debug.LogWarning("Hardlight: scripts reloaded during Play; stop and press Play again.");
+                enabled = false; return;
+            }
             var k = Keyboard.current;
             if (k != null)
             {

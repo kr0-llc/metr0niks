@@ -10,12 +10,14 @@ namespace Hardlight.Sim
         int routeAt = 1; float stuckT, lastX, lastZ, progressT, progX, progZ; int strafeSign = 1; float strafeT;
         readonly Nav.Field walk = new Nav.Field(); readonly int[] goal1 = new int[1]; int walkGoal = -1, walkTick = -1000;
 
+        public bool ExtractOnChoose = true;               // what the autopilot answers at the Extract or Overtime prompt
         public HlAutopilot(int idx) { Idx = idx; }
 
         public PilotInput Next(Raid r)
         {
             var p = r.Mechs[Idx];
             if (p.Dead) return default;
+            if (r.Choosing) return PilotInput.Make(0, 0, p.AimX, p.AimY, p.AimZ, ExtractOnChoose ? PilotInput.Extract : PilotInput.Overtime);
             float dt = HlTune.Dt;
             Enemy tgt = null; float td = float.MaxValue;
             foreach (var e in r.Enemies)
@@ -65,6 +67,20 @@ namespace Hardlight.Sim
                 Steer(r, p, gx, gy, gz, out mx, out mz);
                 ax = p.X + mx * 40; ay = p.Y + HlTune.EyeHeight; az = p.Z + mz * 40;
                 if (mx == 0 && mz == 0) { ax = p.X + fx * 40; az = p.Z + fz * 40; }
+            }
+            // a pod within 70 m: go and take it (a repair when hurt, an Overclock any time), still shooting
+            Pod podGo = null; float pd = 70 * 70;
+            foreach (var o in r.Pods)
+            {
+                if (o.Type == PodType.Repair && p.Armor > p.MaxArmor * 0.85f) continue;
+                float d2 = (o.X - p.X) * (o.X - p.X) + (o.Z - p.Z) * (o.Z - p.Z);
+                if (d2 < pd && Math.Abs(o.Y - p.Y) < 6) { pd = d2; podGo = o; }
+            }
+            if (podGo != null && !(tgt != null && tgt.Kind == EnemyKind.Walker && tgt.State == EState.Tell))
+            {
+                Steer(r, p, podGo.X, podGo.Y + 1, podGo.Z, out mx, out mz);
+                if (mx == 0 && mz == 0) { float dx = podGo.X - p.X, dz = podGo.Z - p.Z, l = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz)); mx = dx / l; mz = dz / l; }
+                if (tgt == null) { ax = p.X + mx * 40; az = p.Z + mz * 40; }
             }
             // an orb about to land: dash across its line
             foreach (var o in r.Orbs)

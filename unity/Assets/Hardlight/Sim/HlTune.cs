@@ -92,6 +92,45 @@ namespace Hardlight.Sim
         public const int NavStep = 2;
         public const int NavClear = 11, NavFoot = 2, NavMaxUp = 2, NavMaxDrop = 6;
         public const float FlowEvery = 0.5f;
+        // ==== M2, the loop (BOARD.md "Hardlight M2, the loop: plan") ====
+
+        // ---- garage and economy
+        public const float PriceScale = 1.75f;     // GDD prices, upgrades and repairs x this (a Common after the first extract, a Rare after 2 or 3)
+        public const float UpgradeDmg = 0.1f;      // +10% damage per Mk above I (GDD-D23)
+        public const float WearShare = 0.1f;       // wear per extract = this x damage taken / max armour (GDD-D18)
+        public const float MagnetPartRange = 44f;  // the Salvage magnet's pull
+        public const int DeathResetLevel = 1;      // NC-4 / GF-7: a death returns the climb here (kr0 may playtest level - 1)
+        public const int MaxLevel = 5, MaxBank = 1000000;
+
+        // ---- levels, by role (GF-2), per level above 1
+        public const float LvWalkerCount = 0.35f, LvWalkerHp = 0.2f, LvDroneCount = 0.15f, LvDroneHp = 0.1f, LvDmg = 0.08f;   // plan LvDmg 0.15; tuned (BOARD.md sweep)
+        public const float LvScrap = 0.2f;         // EX-2 default (the GDD says +10%)
+        public const int DroneCap = 6;             // drones a wave, whatever the level
+
+        // ---- pods (replace M1's wave-clear repair)
+        public const float PodExtra = 0.4f;        // chance of a second pod a wave (from level 3: always)
+        public const int PodTwoFrom = 1;           // plan: 3 (a 40% second pod before it); tuned to 1 so level 1 is survivable (see BOARD.md)
+        public const float PodWindowLo = 1.5f, PodWindowHi = 6f, PodMarker = 3f, PodFall = 30f;
+        public const float PodPathLo = 25f, PodPathHi = 55f, PodTake = 4.4f;
+        public const float PodRepairOdds = 0.7f, PodHeal = 0.5f, OverclockMul = 2f, OverclockTime = 15f;
+        public const float PodSeekHp = 0.5f;       // a drone goes for a pod below half health
+        public const float PodGrabNear = 0f;       // a healthy drone also grabs a pod nearer to it than to any mech within this; 0 = off (tuned: at 20 m enemies stole about 55%)
+
+        // ---- contracts and conditions
+        public const int ContractSpans = 2, ContractChunks = 12;
+        public const float ContractPay = 35f;      // x the level's scrap scale, to every living mech
+        public const float ReinforcedHp = 1.5f, ReinforcedPillar = 1.15f, ReinforcedCollapseScrap = 2f;
+        public const float HeatWaveDrain = 0.7f, HeatWaveAtb = 1.15f;
+        public const float ScrapStormMul = 1.3f;
+        public const int CollapseScrapVoxels = 150, CollapseScrapMin = 2, CollapseScrapMax = 4;
+
+        // ---- Extract or Overtime
+        public const float ChooseTime = 6f, OvertimeScrap = 1.5f;
+
+        // ---- new weapons
+        public const int ShotgunPellets = 6; public const float ShotgunEvery = 0.55f, ShotgunDmg = 5f, ShotgunSpread = 0.42f, ShotgunRange = 30f, ShotgunHeat = 16f, ShotgunStruct = 1.5f;
+        public const float BusterDmg = 70f, BusterRange = 160f, BusterBlast = 6f, BusterRecoil = 12f;
+        public static float BusterStruct(Grade g) => g == Grade.Perfect ? 200f : g == Grade.Good ? 100f : 50f;
     }
 
     public enum Grade : byte { None, Perfect, Good, Miss }
