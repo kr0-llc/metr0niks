@@ -13,6 +13,7 @@ updated: 2026-11-02
 
 ## Facts
 
+- The State and the megacorps are independent, but the megacorps are open cronies of the State and do not pretend otherwise, unlike the State's smiling propaganda (kr0, 2026-11-02 21:03Z).
 - Its forces are called "security" until the story names them.
 - Proposed name: "The State", for now (kr0, 2026-11-02, answer 5). Not canon until kr0 accepts it; the entry name stays "The government".
 - Its propaganda is pseudo-communist: cooperation is mandatory. A dystopia hiding behind a smile and an illusion of diversity and inclusion (kr0, 2026-11-02).

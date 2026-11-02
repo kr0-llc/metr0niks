@@ -31,3 +31,4 @@ P1, P2, P3 (the Chop Shop, Uplink Crowns, the Night Bazaar): keep.
 ## Follow-up answers
 
 - 2026-11-02 21:03Z, fixer name (Mags or Dao?): "Dao Mandela"
+- 2026-11-02 21:03:47Z, do the megacorps answer to the State?: "the state and mega corps are independent but the mega corps obvious are cronies with the state but they don't pretend to be."

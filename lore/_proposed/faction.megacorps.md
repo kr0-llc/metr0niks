@@ -15,6 +15,7 @@ updated: 2026-11-02
 
 ## Facts
 
+- The State and the megacorps are independent, but the megacorps are open cronies of the State and do not pretend otherwise, unlike the State's smiling propaganda (kr0, 2026-11-02 21:03Z).
 - One faction entry for all megacorps; what any one sells stays ambiguous (kr0, 2026-11-02).
 - Lines of business are like insurance, healthcare, pharmaceuticals and processed food (kr0, 2026-11-02).
 - They also make technology and robots (kr0, 2026-11-02).
@@ -29,5 +30,4 @@ updated: 2026-11-02
 
 ## Open questions
 
-- Do they answer to the State, or does the State answer to them?
 - Is any megacorp friendly to the Krew?
