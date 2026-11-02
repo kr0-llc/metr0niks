@@ -32,6 +32,7 @@ namespace Metr0niks.MetroLab
         public MetroPlan Plan { get; private set; }
         public double PlanMs, RegenMs;   // the plan alone; the plan plus the 512 m skyline tiles
         public int LiveChunks => live.Count;
+        public float Fps => fpsAvg;
         public int Triangles;
         public double ChunkMedianMs, ChunkMaxMs;
 
@@ -58,6 +59,7 @@ namespace Metr0niks.MetroLab
             fly = cam.GetComponent<MetroCamera>(); if (fly == null) fly = cam.gameObject.AddComponent<MetroCamera>();
             sun = FindAnyObjectByType<Light>();
             if (sun == null || sun.type != LightType.Directional) { sun = new GameObject("Moon").AddComponent<Light>(); sun.type = LightType.Directional; }
+            if (GetComponent<MetroStreetLights>() == null) gameObject.AddComponent<MetroStreetLights>();
             panel = GetComponent<MetroControlsPanel>(); if (panel == null) panel = gameObject.AddComponent<MetroControlsPanel>();
             if (GetComponent<MetroOverlays>() == null) gameObject.AddComponent<MetroOverlays>();
             SetupLook();
@@ -87,6 +89,12 @@ namespace Metr0niks.MetroLab
             if (inkLit == null) Debug.LogWarning("Metro Lab: InkPoc/InkLit not found, using URP Lit");
             ink = gameObject.AddComponent<InkLook>();
             ink.injectPass = true;
+            // the ink pass (step C): heavy steady outlines (no boil), flat three-tone washes, hatching on shadow faces, paper grain
+            ink.lineWidth = 3.0f; ink.lineBoil = 0f; ink.lineDarkness = 1f; ink.lineColor = new Color(.03f, .03f, .07f);
+            ink.depthThreshold = .03f; ink.normalThreshold = .25f;
+            ink.wash = 1f; ink.rampWobble = .03f; ink.litThreshold = .46f; ink.midThreshold = .16f;
+            ink.hatch = .85f; ink.hatchPerMetre = 1.1f; ink.hatchColor = new Color(.1f, .1f, .24f);
+            ink.paperGrain = .18f; ink.paperTint = .26f; ink.paperFibre = .08f;
             ink.skyTop = new Color(.07f, .07f, .17f);
             ink.skyBottom = new Color(.27f, .25f, .45f);
             ink.paperColor = new Color(.86f, .84f, .9f);
@@ -96,12 +104,12 @@ namespace Metr0niks.MetroLab
                 inkVol = new GameObject("ink volume").AddComponent<Volume>();
                 inkVol.isGlobal = true; inkVol.sharedProfile = InkVolume;
             }
-            sun.color = new Color(.62f, .68f, 1f); sun.intensity = .55f; sun.shadows = LightShadows.None;   // city-scale walls: a shadow cut-off ring at the shadow distance reads worse than none
+            sun.color = new Color(.7f, .74f, 1f); sun.intensity = .8f; sun.shadows = LightShadows.None;   // city-scale walls: a shadow cut-off ring at the shadow distance reads worse than none
             sun.transform.rotation = Quaternion.Euler(38, 215, 0);
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(.28f, .28f, .42f);
+            RenderSettings.ambientLight = new Color(.36f, .36f, .52f);
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = Haze; RenderSettings.fogStartDistance = 180; RenderSettings.fogEndDistance = 1900;   // 3 km for bigger cities (Regenerate)
+            RenderSettings.fogColor = Haze; RenderSettings.fogStartDistance = 120; RenderSettings.fogEndDistance = 1500;   // 3 km for bigger cities (Regenerate)
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Haze;
         }
 
@@ -121,15 +129,44 @@ namespace Metr0niks.MetroLab
             BuildSkyline();
             RegenMs = sw.Elapsed.TotalMilliseconds;
             Debug.Log($"Metro Lab: {Plan.Settings} plan {PlanMs:0.0} ms, with the far skyline {RegenMs:0.0} ms, {Plan.Lots.Count - 1} lots, hash {Plan.PlanHash():x16}");
-            RenderSettings.fogEndDistance = Mathf.Max(Plan.SizeX, Plan.SizeZ) > MetroPlan.DefaultSize ? 3000 : 1900;
-            if (marker) Destroy(marker);
-            var av = Plan.Avenue;
-            marker = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            marker.name = "8 m mech marker";
-            Destroy(marker.GetComponent<Collider>());
-            marker.transform.position = new Vector3(av.NearX - av.Dir * 40, 4, av.CentreZ + 20);
-            marker.transform.localScale = new Vector3(6, 8, 6);
-            marker.GetComponent<Renderer>().sharedMaterial = inkMats[Ink.NeonPink];
+            RenderSettings.fogEndDistance = Mathf.Max(Plan.SizeX, Plan.SizeZ) > 3000 ? 2300 : 1500;   // indigo haze thickens with distance
+            if (marker == null) marker = BuildMech();
+        }
+
+        // The 8 m scale proxy: an ink blockout of a crew mech (6 m wide, 8 m tall, 4 crew), pink accent. It stands on the
+        // ground where the camera looks (M toggles it), so kr0 can judge streets, gaps and buildings against it.
+        GameObject BuildMech()
+        {
+            var root = new GameObject("8 m mech proxy").transform;
+            void Part(string n, float x, float y, float z, float sx, float sy, float sz, int ink)
+            {
+                var c = GameObject.CreatePrimitive(PrimitiveType.Cube); c.name = n; Destroy(c.GetComponent<Collider>());
+                c.transform.SetParent(root, false); c.transform.localPosition = new Vector3(x, y, z); c.transform.localScale = new Vector3(sx, sy, sz);
+                var r = c.GetComponent<Renderer>(); r.sharedMaterial = inkMats[ink]; r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+            foreach (float sx in new[] { -1.6f, 1.6f }) { Part("leg", sx, 1.6f, 0, 1.6f, 3.2f, 2.0f, Ink.Slate); Part("foot", sx, .3f, .5f, 2.0f, .6f, 3.0f, Ink.Stone); }
+            Part("hip", 0, 3.4f, 0, 4.4f, .8f, 2.6f, Ink.Slate);
+            Part("torso", 0, 5.2f, 0, 4.6f, 3.0f, 3.2f, Ink.Cream);
+            Part("reactor", -1.1f, 5.6f, -2.2f, .9f, 3.2f, .9f, Ink.Stone); Part("reactor", 1.1f, 5.6f, -2.2f, .9f, 3.2f, .9f, Ink.Stone);
+            Part("head", 0, 7.2f, .3f, 2.2f, 1.6f, 2.0f, Ink.Cream);
+            Part("eye", 0, 7.2f, 1.35f, 1.0f, .7f, .2f, Ink.NeonPink);
+            Part("stripe", 0, 5.2f, 1.65f, 4.7f, .5f, .2f, Ink.NeonPink);   // the crew colour
+            foreach (float sx in new[] { -3.2f, 3.2f }) { Part("arm", sx, 5.0f, .4f, 1.4f, 2.8f, 1.6f, Ink.Slate); Part("hand", sx, 3.2f, .8f, 1.6f, 1.2f, 2.2f, Ink.Stone); }
+            Part("shoulder", -3.2f, 6.9f, .4f, 2.0f, .9f, 2.2f, Ink.Indigo); Part("shoulder", 3.2f, 6.9f, .4f, 2.0f, .9f, 2.2f, Ink.NeonPink);
+            return root.gameObject;
+        }
+
+        // Puts the proxy on the street under the screen centre (ground plane), kept inside the city.
+        void PlaceMech()
+        {
+            if (marker == null || !marker.activeSelf || Plan == null) return;
+            var ray = new Ray(cam.transform.position, cam.transform.forward);
+            Vector3 at;
+            if (ray.direction.y < -.02f) { float t = -ray.origin.y / ray.direction.y; at = ray.origin + ray.direction * Mathf.Min(t, 900); at.y = 0; }
+            else { at = cam.transform.position + new Vector3(cam.transform.forward.x, 0, cam.transform.forward.z).normalized * 40; at.y = 0; }
+            at.x = Mathf.Clamp(at.x, 4, Plan.SizeX - 4); at.z = Mathf.Clamp(at.z, 4, Plan.SizeZ - 4);
+            marker.transform.position = at;
+            marker.transform.rotation = Quaternion.Euler(0, cam.transform.eulerAngles.y + 180, 0);
         }
 
         // The skyline: one merged mesh per 512 m tile (no window lights) far away; near the camera, per-chunk
@@ -137,7 +174,7 @@ namespace Metr0niks.MetroLab
         public const int Tile = 512; public float NearSky = 1100;
         public float SkyBudgetMs = 3;   // main-thread milliseconds a frame may spend building chunk skylines
         public int SkyChunksBuilt;
-        MeshRenderer[] tiles = new MeshRenderer[0]; int tilesX, tilesZ;
+        MeshRenderer[] tiles = new MeshRenderer[0]; int tilesX, tilesZ; int[] tileTri = new int[0], skyTri = new int[0];
         public int SkyTriangles;
 
         void BuildSkyline()
@@ -145,7 +182,7 @@ namespace Metr0niks.MetroLab
             foreach (Transform t in skyRoot) { var mf = t.GetComponent<MeshFilter>(); if (mf) Destroy(mf.sharedMesh); Destroy(t.gameObject); }
             sky = new MeshRenderer[chunks * chunksZ];
             tilesX = (Plan.SizeX + Tile - 1) / Tile; tilesZ = (Plan.SizeZ + Tile - 1) / Tile;
-            tiles = new MeshRenderer[tilesX * tilesZ];
+            tiles = new MeshRenderer[tilesX * tilesZ]; tileTri = new int[tilesX * tilesZ]; skyTri = new int[chunks * chunksZ];
             for (int tz = 0; tz < tilesZ; tz++)
                 for (int tx = 0; tx < tilesX; tx++)
                 {
@@ -153,7 +190,7 @@ namespace Metr0niks.MetroLab
                     var go = Spawn($"sky tile {tx},{tz}", skyRoot, d, Vector3.zero, out _);
                     var r = go.GetComponent<MeshRenderer>();
                     r.shadowCastingMode = ShadowCastingMode.Off;
-                    tiles[tz * tilesX + tx] = r;
+                    tiles[tz * tilesX + tx] = r; tileTri[tz * tilesX + tx] = d.Triangles;
                 }
         }
 
@@ -161,7 +198,8 @@ namespace Metr0niks.MetroLab
         {
             if (sky[k]) return sky[k];
             int cx = k % chunks, cz = k / chunks;
-            var go = Spawn($"sky {cx},{cz}", skyRoot, MetroMesh.Skyline(Plan, cx, cz), Vector3.zero, out _);
+            var sd = MetroMesh.Skyline(Plan, cx, cz); skyTri[k] = sd.Triangles;
+            var go = Spawn($"sky {cx},{cz}", skyRoot, sd, Vector3.zero, out _);
             var r = go.GetComponent<MeshRenderer>();
             r.shadowCastingMode = ShadowCastingMode.Off;
             return sky[k] = r;
@@ -185,10 +223,12 @@ namespace Metr0niks.MetroLab
                             if (on && !sky[k] && budget.Elapsed.TotalMilliseconds < SkyBudgetMs) { SkyChunk(k); SkyChunksBuilt++; }
                             if (near && !sky[k] && !(ShowChunks && live.ContainsKey(k))) ready = false;
                             if (sky[k] && sky[k].enabled != on) sky[k].enabled = on;
+                            if (sky[k] && on) SkyTriangles += skyTri[k];
                             if (sky[k] && far) { var mf = sky[k].GetComponent<MeshFilter>(); Destroy(mf.sharedMesh); Destroy(sky[k].gameObject); sky[k] = null; }   // out of range: free it
                         }
                     bool tileOn = ShowSkyline && (!near || !ready);
                     if (tr.enabled != tileOn) tr.enabled = tileOn;
+                    if (tileOn) SkyTriangles += tileTri[tz * tilesX + tx];
                 }
         }
 
@@ -218,6 +258,8 @@ namespace Metr0niks.MetroLab
                 case 3:
                     float sx = ic.X0 - 70 < 0 ? ic.X1 + 70 : ic.X0 - 70;
                     fly.LookFrom(new Vector3(sx, 150, ic.Z0 - 60), new Vector3(ic.XM, 40, (ic.ZB + ic.ZT) / 2f)); break;
+                case 4:   // street level beside the insertion crossing, looking along the street (the 8 m proxy stands ahead)
+                    fly.LookFrom(new Vector3(p.InsertX - 110, 11, p.InsertZ), new Vector3(p.InsertX + 60, 12, p.InsertZ)); break;
                 default: fly.LookFrom(new Vector3(S / 2, 760, -420), new Vector3(S / 2, 0, S * .55f)); break;
             }
         }
@@ -227,7 +269,7 @@ namespace Metr0niks.MetroLab
             var kb = Keyboard.current;
             if (kb != null && GUIUtility.keyboardControl == 0)   // not while typing in the controls panel
             {
-                for (int k = 0; k < 4; k++) if (kb[(Key)((int)Key.Digit1 + k)].wasPressedThisFrame) Shot(k);
+                for (int k = 0; k < 5; k++) if (kb[(Key)((int)Key.Digit1 + k)].wasPressedThisFrame) Shot(k);
                 if (kb.tabKey.wasPressedThisFrame) hidePanel = !hidePanel;
                 if (kb.mKey.wasPressedThisFrame && marker) marker.SetActive(!marker.activeSelf);
                 if (kb.kKey.wasPressedThisFrame) ShowSkyline = !ShowSkyline;
@@ -236,6 +278,7 @@ namespace Metr0niks.MetroLab
                 if (!locked && kb.leftBracketKey.wasPressedThisFrame) { Seed--; Regenerate(); }
                 if (!locked && kb.rightBracketKey.wasPressedThisFrame) { Seed++; Regenerate(); }
             }
+            PlaceMech();
             fpsAvg = Mathf.Lerp(fpsAvg, 1 / Mathf.Max(1e-4f, Time.unscaledDeltaTime), .05f);
             Stream();
         }
@@ -327,7 +370,7 @@ namespace Metr0niks.MetroLab
             GUILayout.Label($"Metro Lab  seed {Seed}  {Plan.SizeX} x {Plan.SizeZ} m   {fpsAvg:0} fps");
             GUILayout.Label($"plan {PlanMs:0} ms   chunk {ChunkMedianMs:0.0} ms median, {ChunkMaxMs:0.0} max");
             GUILayout.Label($"{live.Count} live chunks ({pending.Count} queued)   {Triangles:N0} chunk triangles");
-            GUILayout.Label("WASD fly, right-drag look, Q/E down/up, Shift x4, scroll speed. 1 overview, 2 avenue, 3 plaza, 4 interchange. [ ] seed, R random, M 8 m marker, K skyline, F2 controls, Tab hide",
+            GUILayout.Label("WASD fly, right-drag look, Q/E down/up, Shift x4, scroll speed. 1 overview, 2 avenue, 3 plaza, 4 interchange, 5 street. [ ] seed, R random, M 8 m marker, K skyline, F2 controls, Tab hide",
                 new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 11 });
             GUILayout.EndArea();
         }
