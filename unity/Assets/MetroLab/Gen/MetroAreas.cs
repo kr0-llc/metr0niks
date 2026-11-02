@@ -232,6 +232,7 @@ namespace Metr0niks.MetroLab
             }
             // sky bridges, 16 m wide, between 120 and 320 m, only where both walls stand
             int n = 3 + rng.Range(0, 4), seg = av.Length / n;
+            var bridgeX = new List<int>();
             for (int i = 0; i < n; i++)
             {
                 int bx = av.X0 + i * seg + 8 + 8 * rng.Range(0, System.Math.Max(1, (seg - 32) / 8));
@@ -244,7 +245,7 @@ namespace Metr0niks.MetroLab
                     int yy = System.Math.Min(y, lowRoof / 8 * 8 - 16);
                     B.Add(new Box(bx, yy, av.Z0 - 8, bx + 16, yy + 6, av.Z1 + 8, Ink.Slate, true));
                     B.Add(new Box(bx, yy + 6, av.Z0 - 8, bx + 2, yy + 8, av.Z1 + 8, Ink.NeonPink, true));
-                    av.Bridges++;
+                    bridgeX.Add(bx); av.Bridges++;
                     break;
                 }
             }
@@ -252,14 +253,14 @@ namespace Metr0niks.MetroLab
             for (int bx = av.X0 + 8; av.Bridges < 3 && bx + 16 <= av.X1; bx += 8)
             {
                 bool near = false;
-                foreach (var b in B) if (b.Y0 >= 120 && b.Z0 == av.Z0 - 8 && System.Math.Abs(b.X0 - bx) < 48) near = true;
+                foreach (int x in bridgeX) if (System.Math.Abs(x - bx) < 48) near = true;
                 if (near) continue;
                 int lowRoof = System.Math.Min(WallRoof(p, bx, av.Z0 - 4, bx + 16), WallRoof(p, bx, av.Z1 + 4, bx + 16));
                 if (lowRoof < 200) continue;
                 int yy = System.Math.Min(120 + 8 * rng.Range(0, 26), lowRoof / 8 * 8 - 16);
                 B.Add(new Box(bx, yy, av.Z0 - 8, bx + 16, yy + 6, av.Z1 + 8, Ink.Slate, true));
                 B.Add(new Box(bx, yy + 6, av.Z0 - 8, bx + 2, yy + 8, av.Z1 + 8, Ink.NeonPink, true));
-                av.Bridges++;
+                bridgeX.Add(bx); av.Bridges++;
             }
             // cover: overturned trams (24 x 6 x 8) and barrier rows (12 x 3 x 2), clear of the viaduct strip
             int cz0 = side == 0 ? av.ViaductZ1 + 8 : av.Z0 + 8, cz1 = side == 0 ? av.Z1 - 8 : av.ViaductZ0 - 8;

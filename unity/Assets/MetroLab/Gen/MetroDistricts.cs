@@ -84,10 +84,36 @@ namespace Metr0niks.MetroLab
                     g = CityGen.Generate(new CitySpec { Concept = d.Concept, Seed = d.SourceSeed, LengthM = CityLength, WidthM = CityLength, HeightM = CityHeight, VoxPerM = CityVoxPerM });
                     var map = CityToInk();
                     for (int i = 0; i < g.Cells.Length; i++) g.Cells[i] = map[g.Cells[i]];
+                    Windows(g, d.SourceSeed);
                 }
                 if (cache.Count > 16) cache.Clear();
                 cache[key] = g;
                 return g;
+            }
+        }
+
+        // The city's lit-window lattice on a City site's facades (at x4 CityGen's own windows fall below a voxel):
+        // a 2 m window row on each 4 m floor above the ground floor, panes on two of every three metres, lit by a hash.
+        static void Windows(VoxelGrid g, int seed)
+        {
+            var paint = new List<int>();
+            for (int y = 7; y < g.H - 1; y++)
+                for (int z = 0; z < g.D; z++)
+                    for (int x = 0; x < g.W; x++)
+                    {
+                        int i = g.Index(x, y, z); byte c = g.Cells[i];
+                        int ym = y - 1;
+                        if (c == 0 || Ink.Glows(c) || (ym & 3) < 2 || (x + z) % 3 == 0) continue;
+                        if (g.Get(x, y + 1, z) == 0) continue;   // keep roof edges plain
+                        if (g.Get(x + 1, y, z) != 0 && g.Get(x - 1, y, z) != 0 && g.Get(x, y, z + 1) != 0 && g.Get(x, y, z - 1) != 0) continue;
+                        paint.Add(i);
+                    }
+            foreach (int i in paint)
+            {
+                int x = i % g.W, z = (i / g.W) % g.D, y = i / (g.W * g.D);
+                uint h = unchecked((uint)(seed * 73856093) ^ (uint)((x + z) / 3 * 19349663) ^ (uint)(y / 4 * 83492791));
+                h ^= h >> 13; h = unchecked(h * 0x5bd1e995); h ^= h >> 15;
+                g.Cells[i] = h % 100 < 35 ? (h % 3 == 0 ? Ink.WinCyan : Ink.WinWarm) : Ink.Glass;
             }
         }
 
