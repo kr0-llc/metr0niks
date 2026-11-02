@@ -1,0 +1,318 @@
+using System;
+using System.Collections.Generic;
+using Hardlight.Netplay;
+using Hardlight.Sim;
+using NUnit.Framework;
+
+namespace Hardlight.Tests
+{
+    // The host, the client and the frame protocol over the loopback wire, on a fake clock. Each machine steps its own
+    // Raid only from frames, exactly as the game does.
+    public class NetCoreTests
+    {
+        sealed class Rig
+        {
+            public double T = 100; public LoopbackNet Net; public NetHost Host; public readonly List<NetClient> Cl = new List<NetClient>();
+            public readonly Dictionary<NetPeer, Raid> Raids = new Dictionary<NetPeer, Raid>();
+            public readonly Dictionary<NetPeer, Dictionary<int, ulong>> Hashes = new Dictionary<NetPeer, Dictionary<int, ulong>>();
+            public readonly List<NetPeer> Silent = new List<NetPeer>();      // peers that stop pumping (a frozen machine)
+            public readonly Dictionary<NetPeer, LoopbackTransport> Wires = new Dictionary<NetPeer, LoopbackTransport>();
+            public NetConfig Cfg = new NetConfig();
+            public DesyncReport LastDesync; public int Desyncs;
+            int n1, n2;
+
+            public Rig(NetConfig cfg = null)
+            {
+                if (cfg != null) Cfg = cfg;
+                Net = new LoopbackNet(() => T);
+                var ht = Net.Host(); Host = new NetHost(ht, () => T, Cfg); Wires[Host] = ht;
+                Host.LocalSampler = () => PilotInput.Make(1, 0, 100, 1, 100, (byte)(n1++ % 50 < 10 ? PilotInput.Fire : 0));
+                Host.OnDesync = r => { LastDesync = r; Desyncs++; };
+                Host.SetLocal("Host", 1, 5, Loadout.Starter());
+            }
+
+            public NetClient Add(string token = "tok1", string build = null, int highest = 5, Loadout lo = null)
+            {
+                var ct = Net.Client(Wires[Host]);
+                var c = new NetClient(ct, () => T, token, "Guest " + token, build == null ? Cfg : new NetConfig { Build = build });
+                c.LocalSampler = () => PilotInput.Make(0, 1, 100, 1, 100, (byte)(n2++ % 70 < 20 ? PilotInput.Fire : 0));
+                c.SetLocal("Guest " + token, 1, highest, lo ?? Loadout.Starter());
+                Cl.Add(c); Wires[c] = ct; return c;
+            }
+
+            IEnumerable<NetPeer> All() { yield return Host; foreach (var c in Cl) yield return c; }
+
+            public void Run(double seconds)
+            {
+                for (double end = T + seconds; T < end; )
+                {
+                    T += 1.0 / 60; foreach (var p in new List<NetPeer>(All())) { if (!Silent.Contains(p)) p.Pump(); StepPeer(p); }
+                }
+            }
+
+            public bool RunUntil(Func<bool> done, double max)
+            {
+                for (double end = T + max; T < end; ) { Run(1.0 / 60); if (done()) return true; }
+                return done();
+            }
+
+            void StepPeer(NetPeer p)
+            {
+                if (p.TakeSetup(out var s)) { Raids[p] = s.Build(); if (!Hashes.ContainsKey(p)) Hashes[p] = new Dictionary<int, ulong>(); else Hashes[p].Clear(); }
+                if (!Raids.TryGetValue(p, out var r)) return;
+                while (p.TryNextFrame(out var f))
+                {
+                    r.Step(f); r.Events.Clear();
+                    var rr = r; var pp = p;
+                    p.AfterStep(r.Tick, () => { var h = rr.StateHash(); Hashes[pp][rr.Tick] = h; return h; });
+                }
+            }
+
+            // both in the lobby, ready, and the countdown run: the raid is on
+            public void StartRaid()
+            {
+                Host.SetReady(true); foreach (var c in Cl) c.SetReady(true);
+                Run(0.5); Assert.IsTrue(Host.RequestStart(), "the host can start when all are ready");
+                Assert.IsTrue(RunUntil(() => Host.Phase == NetPhase.Raid && Raids.ContainsKey(Cl[0]), 8), "the countdown ends in a raid");
+            }
+        }
+
+        static void AssertSameHashes(Rig rig, NetPeer a, NetPeer b, int atLeast = 3)
+        {
+            int same = 0;
+            foreach (var kv in rig.Hashes[a]) if (rig.Hashes[b].TryGetValue(kv.Key, out var h)) { Assert.AreEqual(kv.Value, h, "StateHash differs at tick " + kv.Key); same++; }
+            Assert.GreaterOrEqual(same, atLeast, "hashes compared");
+        }
+
+        // ---- messages and buffers
+
+        [Test]
+        public void Messages_PilotInputAndSetupRoundTrip()
+        {
+            var inp = PilotInput.Make(0.5f, -1f, 12.5f, 3f, -7.25f, PilotInput.Fire | PilotInput.Dash).WithPower(Power.Blackout, 10, 2, 30);
+            var back = new R(new W(MsgKind.Input).Input(inp).Done()); Assert.AreEqual(MsgKind.Input, back.Kind); Assert.AreEqual(inp, back.Input());
+            var lo = Loadout.Starter(); lo.Fitted[(int)Parts.Get("magnet").Slot] = "magnet"; lo.Wear["magnet"] = 0.25f; lo.Mk["magnet"] = 2;
+            var s = new RaidSetup { Seed = 4242, DistrictSeed = HlTune.Seed, Level = 3, Players = 2, Plan = LevelPlan.For(4242, 3), Loadouts = new[] { Loadout.Starter(), lo } };
+            var s2 = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
+            Assert.AreEqual(3, s2.Level); Assert.AreEqual(s.Plan.Contract, s2.Plan.Contract); Assert.AreEqual(s.Plan.Twist, s2.Plan.Twist);
+            Assert.AreEqual(lo.Hash(), s2.Loadouts[1].Hash(), "loadout survives the wire");
+        }
+
+        [Test]
+        public void FrameBuffer_KeepsOrderIgnoresDuplicatesAndFlagsAGap()
+        {
+            var b = new FrameBuffer(); var f = new PilotInput[1];
+            Assert.IsTrue(b.Push(0, f)); Assert.IsTrue(b.Push(1, f)); Assert.IsTrue(b.Push(1, f), "a duplicate is ignored");
+            Assert.AreEqual(2, b.Count);
+            Assert.IsFalse(b.Push(5, f)); Assert.IsTrue(b.Gap);
+        }
+
+        [Test]
+        public void LateRule_RepeatsTheHeldInputWithoutANewPower()
+        {
+            var inp = PilotInput.Make(1, 0, 5, 1, 5, PilotInput.Fire).WithPower(Power.Blackout, 1, 1, 1);
+            var rep = LateRule.Repeat(inp);
+            Assert.AreEqual(inp.MoveX, rep.MoveX); Assert.AreEqual(inp.Buttons, rep.Buttons); Assert.AreEqual(0, rep.Power);
+        }
+
+        [Test]
+        public void InputDelay_FollowsTheRoundTripWithinFourToTwelveTicks()
+        {
+            var h = new NetHost(new LoopbackNet(() => 0).Host(), () => 0);
+            Assert.AreEqual(4, h.DelayFor(17)); Assert.AreEqual(4, h.DelayFor(0));
+            Assert.AreEqual(7, h.DelayFor(83)); Assert.AreEqual(12, h.DelayFor(900));
+        }
+
+        // ---- the lobby
+
+        [Test]
+        public void Lobby_GuestIsWelcomedAndSeenByBoth()
+        {
+            var rig = new Rig(); var c = rig.Add();
+            rig.Run(1.0);
+            Assert.IsTrue(c.Welcomed); Assert.AreEqual(1, c.LocalSlot);
+            Assert.AreEqual(2, rig.Host.Pilots.Count); Assert.AreEqual(2, c.Pilots.Count);
+            Assert.AreEqual("Host", c.Pilots[0].Name);
+        }
+
+        [Test]
+        public void Lobby_RaidLevelIsTheHostsPickCappedAtTheLowestHighest()
+        {
+            var rig = new Rig(); rig.Host.SetLocal("Host", 5, 5, null); rig.Host.SetLevel(5);
+            rig.Add(highest: 2); rig.Run(1.0);
+            Assert.AreEqual(2, rig.Host.EffectiveLevel, "a high host does not drag a low friend up");
+            rig.Host.SetLevel(1); Assert.AreEqual(1, rig.Host.EffectiveLevel, "the host can pick lower");
+        }
+
+        [Test]
+        public void Lobby_StartWaitsForEveryoneReady_AndAnUnreadyCancelsTheCountdown()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.Run(0.5);
+            rig.Host.SetReady(true); Assert.IsFalse(rig.Host.CanStart, "the guest is not ready");
+            c.SetReady(true); rig.Run(0.5); Assert.IsTrue(rig.Host.CanStart);
+            rig.Host.RequestStart(); rig.Run(1.0); Assert.Greater(rig.Host.CountdownLeft, 0);
+            c.CancelReady(); rig.Run(0.5);
+            Assert.Less(rig.Host.CountdownLeft, 0, "anyone can cancel the countdown"); Assert.AreEqual(NetPhase.Lobby, rig.Host.Phase);
+        }
+
+        [Test]
+        public void Lobby_ThirdPilotIsTurnedAwayRoomFull()
+        {
+            var rig = new Rig(); rig.Add("a"); rig.Run(0.5); var c = rig.Add("b"); rig.Run(0.5);
+            Assert.AreEqual(NetErr.RoomFull, c.Rejected); Assert.AreEqual(NetPhase.Ended, c.Phase);
+        }
+
+        [Test]
+        public void Lobby_OtherBuildIsRejectedNamingTheHostsBuild()
+        {
+            var rig = new Rig(new NetConfig { Build = "2026-11-02.new" }); var c = rig.Add("a", build: "2026-11-01.old"); rig.Run(0.5);
+            Assert.AreEqual(NetErr.VersionMismatch, c.Rejected); Assert.AreEqual("2026-11-02.new", c.RejectedBuild);
+            StringAssert.Contains("2026-11-02.new", c.Log.Count > 0 ? NetErrors.Text(NetErr.VersionMismatch, c.RejectedBuild, "2026-11-01.old") : "");
+            Assert.AreEqual(1, rig.Host.Pilots.Count, "the host never added them");
+        }
+
+        [Test]
+        public void Lobby_GuestLeavingFreesTheSlot()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.Run(0.5);
+            c.Leave(); rig.Run(0.5);
+            Assert.AreEqual(1, rig.Host.Pilots.Count);
+        }
+
+        [Test]
+        public void Lobby_LoadoutsReachTheRaid_AndSlotOneIsTheGuest()
+        {
+            var lo = Loadout.Starter(); lo.Fitted[(int)Parts.Get("magnet").Slot] = "magnet";
+            var rig = new Rig(); rig.Add(lo: lo); rig.StartRaid();
+            Assert.AreEqual(2, rig.Raids[rig.Host].Mechs.Count);
+            Assert.AreEqual("magnet", rig.Raids[rig.Host].Mechs[1].Loadout.Fitted[(int)Parts.Get("magnet").Slot]);
+            Assert.AreEqual(1, rig.Cl[0].LocalSlot);
+            Assert.AreEqual(rig.Raids[rig.Host].Mechs[1].Loadout.Hash(), rig.Raids[rig.Cl[0]].Mechs[1].Loadout.Hash());
+        }
+
+        // ---- frames
+
+        [Test]
+        public void Frames_TwoRaidsEndWithEqualStateHash()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid();
+            rig.Run(8);
+            Assert.GreaterOrEqual(rig.Raids[rig.Host].Tick, 400);
+            AssertSameHashes(rig, rig.Host, c, 5);
+            Assert.AreEqual(0, rig.Desyncs);
+        }
+
+        [Test]
+        public void Frames_StaySyncedWithDelayJitterAndLoss()
+        {
+            var rig = new Rig(); rig.Net.OneWay = 0.05; rig.Net.Jitter = 0.04; rig.Net.LossChance = 0.15;
+            var c = rig.Add(); rig.StartRaid(); rig.Run(10);
+            AssertSameHashes(rig, rig.Host, c, 6);
+            Assert.AreEqual(0, rig.Desyncs, "late and resent messages never change what the host decided");
+        }
+
+        [Test]
+        public void Frames_ALateInputIsRepeatedNotWaitedFor()
+        {
+            var rig = new Rig(); rig.Net.OneWay = 0.012; var c = rig.Add(); rig.StartRaid(); rig.Run(1.0);
+            rig.Net.OneWay = 0.35;                                     // the link goes slow: inputs now miss their tick
+            int before = rig.Host.ClosedFrames; rig.Run(2.0);
+            Assert.GreaterOrEqual(rig.Host.ClosedFrames - before, 110, "the host clock never waited for the slow guest");
+            rig.Net.OneWay = 0.012; rig.Run(3.0);
+            AssertSameHashes(rig, rig.Host, c, 3);
+        }
+
+        [Test]
+        public void Frames_TheGuestStallsWhenFramesStop_AndRecoversWhenTheyReturn()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(1.0);
+            Assert.IsFalse(c.Stalled);
+            rig.Silent.Add(rig.Host); rig.Run(0.6);
+            Assert.IsTrue(c.Stalled, "no frame for 250 ms reads as Reconnecting");
+            rig.Silent.Clear(); rig.Run(1.0); Assert.IsFalse(c.Stalled);
+        }
+
+        [Test]
+        public void Frames_TheHostsPingReachesTheGuestAndSetsTheDelay()
+        {
+            var rig = new Rig(); rig.Net.OneWay = 0.04; var c = rig.Add(); rig.Run(3.0);
+            Assert.That(c.PingMs, Is.InRange(60, 140));
+            rig.StartRaid(); Assert.GreaterOrEqual(rig.Host.DelayTicks, 6);
+        }
+
+        // ---- leaving
+
+        [Test]
+        public void HostLeft_ACleanQuitTellsTheGuest()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(1);
+            rig.Host.Leave(); rig.Run(0.5);
+            Assert.AreEqual(NetPhase.Ended, c.Phase); Assert.AreEqual(NetErr.HostLeft, c.EndReason);
+        }
+
+        [Test]
+        public void HostLeft_AVanishedHostIsCaughtAfterFiveSeconds()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(1);
+            rig.Silent.Add(rig.Host); rig.Run(4.0); Assert.AreEqual(NetPhase.Raid, c.Phase, "not yet");
+            rig.Run(1.6); Assert.AreEqual(NetErr.HostLeft, c.EndReason);
+        }
+
+        [Test]
+        public void GuestDrop_HostIdlesTheirMechAndTheRaidGoesOn()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(2);
+            rig.Net.Drop(rig.Wires[c]); rig.Run(0.5);
+            Assert.IsFalse(rig.Host.Pilots[1].Connected);
+            Assert.AreEqual(default(PilotInput), rig.Host.LastClosed[1], "a gone pilot stands idle");
+            int t = rig.Host.ClosedFrames; rig.Run(1); Assert.Greater(rig.Host.ClosedFrames, t);
+        }
+
+        [Test]
+        public void Rejoin_AFastForwardFromTheInputLogEqualsTheLiveHash()
+        {
+            var rig = new Rig(); var c = rig.Add("tok-r"); rig.StartRaid(); rig.Run(5);
+            rig.Net.Drop(rig.Wires[c]); rig.Run(3);
+            rig.Cl.Remove(c); rig.Raids.Remove(c);
+            var back = rig.Add("tok-r"); rig.Run(0.2);
+            rig.Run(4);
+            Assert.IsTrue(back.Welcomed); Assert.AreEqual(1, back.LocalSlot, "same pilot, same slot");
+            Assert.IsTrue(rig.Host.Pilots[1].Connected);
+            Assert.GreaterOrEqual(back.SyncTarget, 300, "it fast-forwarded the raid so far");
+            AssertSameHashes(rig, rig.Host, back, 4);
+        }
+
+        [Test]
+        public void Rejoin_ANewPersonCannotJoinARaidInProgress()
+        {
+            var rig = new Rig(); rig.Add("a"); rig.StartRaid();
+            var late = rig.Add("stranger"); rig.Run(1);
+            Assert.AreEqual(NetErr.RaidInProgress, late.Rejected);
+        }
+
+        // ---- desync
+
+        [Test]
+        public void Desync_OneCorruptedStateTripsTheCheckWarnsAndResyncs()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(2.5);
+            var warned = new List<NetErr>(); rig.Host.Note += (e, t) => warned.Add(e);
+            rig.Raids[c].Mechs[1].Armor -= 7;                          // the guest's game drifts
+            rig.Run(3.0);
+            Assert.GreaterOrEqual(rig.Desyncs, 1); CollectionAssert.Contains(warned, NetErr.Desync);
+            Assert.AreEqual(120 * 2, rig.LastDesync.LastInputs.Count, "the report carries the last 120 inputs");
+            Assert.AreEqual(NetPhase.Raid, rig.Host.Phase);
+            rig.Run(4.0);
+            AssertSameHashes(rig, rig.Host, c, 3);                     // the rejoin path put them back in step
+        }
+
+        [Test]
+        public void Desync_ASecondMismatchWithinThirtySecondsEndsTheRoom()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(2.5);
+            rig.Raids[c].Mechs[1].Armor -= 7; rig.Run(3.0); Assert.AreEqual(1, rig.Desyncs);
+            rig.Run(2.0); rig.Raids[c].Mechs[1].Armor -= 7; rig.Run(3.0);
+            Assert.AreEqual(NetPhase.Ended, rig.Host.Phase); Assert.AreEqual(NetErr.DesyncEnd, rig.Host.EndReason);
+        }
+    }
+}

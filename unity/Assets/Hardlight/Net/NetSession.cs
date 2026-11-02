@@ -1,0 +1,209 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading.Tasks;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+using Unity.Services.Authentication;
+using Unity.Services.Core;
+using Unity.Services.Multiplayer;
+using UnityEngine;
+
+namespace Hardlight.Netplay
+{
+    // Relay (over WebSockets, so a browser guest can join a desktop host) and direct LAN UDP, ported from NetPoc's
+    // NetConnect. It is an IFlowBackend: NetFlow decides timeouts and retries, this only starts one operation and
+    // reports how it ended. Raw exception text goes to the log; the player gets a NetErr.
+    public sealed class NetSession : MonoBehaviour, IFlowBackend
+    {
+        public const ushort DefaultPort = 7777;
+        public string Profile = "";
+        public string Code { get; private set; } = "";
+        public bool Online { get; private set; }
+        public INetTransport Transport { get; private set; }
+        ISession session; NetworkManager nm; UnityTransport utp;
+        Task op; Func<NetErr> after; bool cancelled; bool joinedLan, hostedLan;
+
+        public static string ConnectionPayload() => HlBuild.Id + "|" + HlBuild.Protocol;
+
+        NetworkManager Manager()
+        {
+            if (nm != null) return nm;
+            var go = new GameObject("HlNetwork");
+            go.transform.SetParent(transform, false);
+            utp = go.AddComponent<UnityTransport>();
+            nm = go.AddComponent<NetworkManager>();
+            nm.NetworkConfig = new NetworkConfig { NetworkTransport = utp, ConnectionApproval = true, TickRate = 30, EnableSceneManagement = false };
+            nm.ConnectionApprovalCallback = Approve;
+            return nm;
+        }
+
+        // The version check and the room cap at the door: a different build or a third pilot is turned away with a reason
+        // the client turns into the right toast. (Rejoining pilots count as connected again only once they are in.)
+        void Approve(NetworkManager.ConnectionApprovalRequest req, NetworkManager.ConnectionApprovalResponse res)
+        {
+            res.CreatePlayerObject = false;
+            if (req.ClientNetworkId == NetworkManager.ServerClientId) { res.Approved = true; return; }
+            var s = req.Payload != null && req.Payload.Length > 0 ? Encoding.UTF8.GetString(req.Payload) : "";
+            if (s != ConnectionPayload()) { res.Approved = false; res.Reason = "V|" + HlBuild.Id; return; }
+            res.Approved = nm.ConnectedClientsIds.Count < MaxPilots;
+            if (!res.Approved) res.Reason = "FULL";
+        }
+        public int MaxPilots = 2;
+
+        // ---- IFlowBackend
+
+        void Start(Task t, Func<NetErr> afterOk = null) { op = t; after = afterOk; cancelled = false; }
+
+        public void SignIn() => Start(DoSignIn());
+
+        async Task DoSignIn()
+        {
+            if (UnityServices.State != ServicesInitializationState.Initialized)
+            {
+                var opts = new InitializationOptions();
+                // Two copies on one PC must not share a cached player, or the second join is refused.
+                if (string.IsNullOrEmpty(Profile)) Profile = "p" + Guid.NewGuid().ToString("N").Substring(0, 12);
+                opts.SetProfile(Profile);
+                await UnityServices.InitializeAsync(opts);
+            }
+            if (!AuthenticationService.Instance.IsSignedIn) await AuthenticationService.Instance.SignInAnonymouslyAsync();
+        }
+
+        public void CreateSession() => Start(DoCreate());
+
+        async Task DoCreate()
+        {
+            var m = Manager(); utp.UseWebSockets = true;
+            var opts = new SessionOptions { MaxPlayers = MaxPilots, IsPrivate = true }.WithRelayNetwork(new RelayNetworkOptions(RelayProtocol.WSS));
+            opts.SessionProperties["build"] = new SessionProperty(HlBuild.Id, VisibilityPropertyOptions.Public);
+            session = await MultiplayerService.Instance.CreateSessionAsync(opts);
+            Code = session.Code; Online = true;
+            Transport = new NgoTransport(m);
+            Debug.Log("[Hardlight.Net] hosting relay code=" + Code);
+        }
+
+        public void JoinSession(string code) => Start(DoJoin(code));
+
+        async Task DoJoin(string code)
+        {
+            var m = Manager(); utp.UseWebSockets = true;
+            m.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(ConnectionPayload());
+            var opts = new JoinSessionOptions().WithNetworkOptions(new NetworkOptions { RelayProtocol = RelayProtocol.WSS });
+            session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code, opts);
+            Code = code; Online = true;
+            Transport = new NgoTransport(m);
+            Debug.Log("[Hardlight.Net] joined relay code=" + code);
+        }
+
+        public void HostLan(ushort port)
+        {
+            try
+            {
+                var m = Manager(); utp.UseWebSockets = false;
+                // true: what the player typed wins over Unity Transport's own -ip/-port command-line flags.
+                utp.SetConnectionData(true, "0.0.0.0", port, "0.0.0.0");
+                if (!m.StartHost()) throw new Exception("could not open port " + port);
+                Transport = new NgoTransport(m); Online = false; hostedLan = true;
+                Code = string.Join("  or  ", LanAddresses().Select(a => a + ":" + port));
+                op = Task.CompletedTask; after = null; cancelled = false;
+            }
+            catch (Exception e) { op = Task.FromException(e); cancelled = false; }
+        }
+
+        public void JoinLan(string ip, ushort port)
+        {
+            try
+            {
+                var m = Manager(); utp.UseWebSockets = false;
+                m.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(ConnectionPayload());
+                utp.SetConnectionData(true, ip, port);
+                if (!m.StartClient()) throw new Exception("could not start the client");
+                Transport = new NgoTransport(m); Online = false; joinedLan = true; Code = ip + ":" + port;
+                op = Task.CompletedTask; after = null; cancelled = false;
+            }
+            catch (Exception e) { op = Task.FromException(e); cancelled = false; }
+        }
+
+        public OpResult Poll(out NetErr err)
+        {
+            err = NetErr.None;
+            if (op == null) return OpResult.Pending;
+            if (cancelled) { err = NetErr.Timeout; return OpResult.Fail; }
+            if (!op.IsCompleted) return OpResult.Pending;
+            if (op.IsFaulted || op.IsCanceled)
+            {
+                var e = op.Exception?.GetBaseException();
+                Debug.LogWarning("[Hardlight.Net] " + e);
+                err = Classify(e); op = null; return OpResult.Fail;
+            }
+            op = null; return OpResult.Ok;
+        }
+
+        public void Cancel()
+        {
+            cancelled = true; Transport = null;
+            if (nm != null && nm.IsListening) nm.Shutdown();
+        }
+
+        // Turn what the services throw into a cause the player understands.
+        public static NetErr Classify(Exception e)
+        {
+            if (e is SessionException se)
+            {
+                switch (se.Error)
+                {
+                    case SessionError.SessionNotFound: case SessionError.InvalidSessionIdentifier: case SessionError.SessionDeleted: return NetErr.NoSuchRoom;
+                    case SessionError.RateLimitExceeded: case SessionError.Unknown: case SessionError.MultiplayServerError: return NetErr.Transient;
+                    case SessionError.Forbidden: case SessionError.NotAuthorized: return NetErr.RoomFull;   // join refused: full or locked
+                    default: break;
+                }
+            }
+            var m = e?.Message ?? "";
+            if (m.IndexOf("not found", StringComparison.OrdinalIgnoreCase) >= 0 || m.IndexOf("404", StringComparison.Ordinal) >= 0) return NetErr.NoSuchRoom;
+            if (m.IndexOf("full", StringComparison.OrdinalIgnoreCase) >= 0) return NetErr.RoomFull;
+            return NetErr.Transient;      // network failures, 5xx, timeouts inside the SDK: worth the retries
+        }
+
+        // ---- leaving
+
+        // Once the raid starts the room is locked: nobody new can find it.
+        public async void LockRoom()
+        {
+            try { if (session != null && session.IsHost) { var h = session.AsHost(); h.IsLocked = true; await h.SavePropertiesAsync(); } }
+            catch (Exception e) { Debug.LogWarning("[Hardlight.Net] lock: " + e.Message); }
+        }
+
+        public async void CloseSession()
+        {
+            var s = session; session = null; Code = ""; Online = false;
+            try { Transport?.Shutdown(); } catch (Exception) { }
+            Transport = null;
+            try
+            {
+                if (s != null) { if (s.IsHost) await s.AsHost().DeleteAsync(); else await s.LeaveAsync(); }
+            }
+            catch (Exception e) { Debug.LogWarning("[Hardlight.Net] leave: " + e.Message); }
+            if (nm != null && nm.IsListening) nm.Shutdown();
+            joinedLan = hostedLan = false;
+        }
+
+        void OnDestroy() { if (nm != null && nm.IsListening) nm.Shutdown(); }
+
+        public static List<string> LanAddresses()
+        {
+            var list = new List<string>();
+            try
+            {
+                foreach (var a in Dns.GetHostAddresses(Dns.GetHostName()))
+                    if (a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a)) list.Add(a.ToString());
+            }
+            catch (Exception) { }
+            if (list.Count == 0) list.Add("127.0.0.1");
+            return list;
+        }
+    }
+}

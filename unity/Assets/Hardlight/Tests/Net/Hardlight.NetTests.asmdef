@@ -1,0 +1,28 @@
+{
+    "name": "Hardlight.NetTests",
+    "rootNamespace": "Hardlight.Tests",
+    "references": [
+        "Hardlight.Sim",
+        "Hardlight.Net",
+        "Hardlight.Runtime",
+        "Metr0niks.CityLab.Gen",
+        "Metr0niks.RaidLab.Gen",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

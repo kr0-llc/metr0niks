@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using Hardlight.Sim;
+
+namespace Hardlight.Netplay
+{
+    public enum MsgKind : byte
+    {
+        Hello = 1, Reject, Welcome, Lobby, PilotSet, Start, Backlog, Input, Frame, Hash, Bye, Ping, Pong, Cancel,
+    }
+
+    // What the host decides for a raid and every machine builds the same Raid from (plan section 2).
+    public sealed class RaidSetup
+    {
+        public int Seed, DistrictSeed, Level, Players; public LevelPlan Plan; public Loadout[] Loadouts;
+        public Raid Build() => new Raid(Seed, Players, true, DistrictSeed, HlTune.MechSpeed, Loadouts, Level, Plan);
+        public InputLog NewLog() => new InputLog(Seed, Players, Loadouts, Level, Plan);
+    }
+
+    public sealed class PilotInfo
+    {
+        public int Slot; public string Name = ""; public int Level = 1, Highest = 1; public bool Ready, Connected; public int PingMs;
+        public string Summary = ""; public string Token = ""; public Loadout Loadout;
+    }
+
+    // Little binary messages on a byte[]; a tick of input is about 30 bytes a pilot. Engine-free.
+    public sealed class W
+    {
+        readonly MemoryStream ms = new MemoryStream(); readonly BinaryWriter b;
+        public W(MsgKind k) { b = new BinaryWriter(ms, Encoding.UTF8); b.Write((byte)k); }
+        public W B(byte v) { b.Write(v); return this; }
+        public W I(int v) { b.Write(v); return this; }
+        public W S(short v) { b.Write(v); return this; }
+        public W U(ulong v) { b.Write(v); return this; }
+        public W F(float v) { b.Write(v); return this; }
+        public W Bool(bool v) { b.Write(v); return this; }
+        public W Str(string v) { b.Write(v ?? ""); return this; }
+        public W Input(PilotInput p)
+        {
+            b.Write(p.MoveX); b.Write(p.MoveZ); b.Write(p.AimX); b.Write(p.AimY); b.Write(p.AimZ); b.Write(p.Buttons); b.Write(p.Power);
+            b.Write(p.Px); b.Write(p.Py); b.Write(p.Pz); return this;
+        }
+        public W Loadout(Loadout l)
+        {
+            b.Write((byte)l.Fitted.Length);
+            foreach (var id in l.Fitted) b.Write(id ?? "");
+            b.Write((byte)l.Wear.Count); foreach (var kv in l.Wear) { b.Write(kv.Key); b.Write(kv.Value); }
+            b.Write((byte)l.Mk.Count); foreach (var kv in l.Mk) { b.Write(kv.Key); b.Write((byte)kv.Value); }
+            return this;
+        }
+        public W Setup(RaidSetup s)
+        {
+            I(s.Seed).I(s.DistrictSeed).I(s.Level).I(s.Players);
+            Bool(s.Plan != null);
+            if (s.Plan != null) { I(s.Plan.Level).I((int)s.Plan.Contract).I((int)s.Plan.Condition).I((int)s.Plan.Twist); }
+            b.Write((byte)s.Loadouts.Length); foreach (var l in s.Loadouts) Loadout(l ?? Hardlight.Sim.Loadout.Starter());
+            return this;
+        }
+        public byte[] Done() { b.Flush(); return ms.ToArray(); }
+    }
+
+    public sealed class R
+    {
+        readonly BinaryReader b; public readonly MsgKind Kind;
+        public R(byte[] data) { b = new BinaryReader(new MemoryStream(data), Encoding.UTF8); Kind = (MsgKind)b.ReadByte(); }
+        public byte B() => b.ReadByte();
+        public int I() => b.ReadInt32();
+        public short S() => b.ReadInt16();
+        public ulong U() => b.ReadUInt64();
+        public float F() => b.ReadSingle();
+        public bool Bool() => b.ReadBoolean();
+        public string Str() => b.ReadString();
+        public PilotInput Input() => new PilotInput
+        {
+            MoveX = b.ReadInt16(), MoveZ = b.ReadInt16(), AimX = b.ReadInt32(), AimY = b.ReadInt32(), AimZ = b.ReadInt32(),
+            Buttons = b.ReadByte(), Power = b.ReadByte(), Px = b.ReadInt32(), Py = b.ReadInt32(), Pz = b.ReadInt32(),
+        };
+        public Loadout Loadout()
+        {
+            var l = new Loadout();
+            int n = b.ReadByte();
+            for (int i = 0; i < n; i++) { var id = b.ReadString(); if (i < l.Fitted.Length) l.Fitted[i] = id.Length == 0 ? null : id; }
+            n = b.ReadByte(); for (int i = 0; i < n; i++) { var k = b.ReadString(); l.Wear[k] = b.ReadSingle(); }
+            n = b.ReadByte(); for (int i = 0; i < n; i++) { var k = b.ReadString(); l.Mk[k] = b.ReadByte(); }
+            return l;
+        }
+        public RaidSetup Setup()
+        {
+            var s = new RaidSetup { Seed = I(), DistrictSeed = I(), Level = I(), Players = I() };
+            if (Bool()) s.Plan = new LevelPlan { Level = I(), Contract = (Contract)I(), Condition = (Condition)I(), Twist = (Twist)I() };
+            int n = b.ReadByte(); s.Loadouts = new Loadout[n];
+            for (int i = 0; i < n; i++) s.Loadouts[i] = Loadout();
+            return s;
+        }
+    }
+
+    // Frames the client has, in tick order. A gap means a lost message: the caller resyncs.
+    public sealed class FrameBuffer
+    {
+        readonly Queue<PilotInput[]> q = new Queue<PilotInput[]>();
+        public int NextTick;                 // the tick the next pushed frame must carry
+        public int Count => q.Count;
+        public bool Gap { get; private set; }
+        public bool Push(int tick, PilotInput[] frame)
+        {
+            if (tick < NextTick) return true;            // a duplicate: ignore
+            if (tick > NextTick) { Gap = true; return false; }
+            q.Enqueue(frame); NextTick++; return true;
+        }
+        public bool TryPop(out PilotInput[] frame)
+        {
+            if (q.Count == 0) { frame = null; return false; }
+            frame = q.Dequeue(); return true;
+        }
+        public void Reset(int nextTick = 0) { q.Clear(); NextTick = nextTick; Gap = false; }
+    }
+
+    // A tick of the host's late-input rule (plan 2.4): the pilot's own input if it arrived, else the last one repeated
+    // (held move and aim, no new press: a held button is not a new edge, and a power press does not repeat).
+    public static class LateRule
+    {
+        public static PilotInput Repeat(PilotInput last) { last.Power = 0; return last; }
+    }
+}

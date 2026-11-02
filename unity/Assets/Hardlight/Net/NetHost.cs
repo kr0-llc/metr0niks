@@ -1,0 +1,329 @@
+using System;
+using System.Collections.Generic;
+using Hardlight.Sim;
+
+namespace Hardlight.Netplay
+{
+    // The host: owns the seed, the level, the loadouts and the tick clock (plan section 2). It closes one frame per
+    // tick from every pilot's input, broadcasts it and steps its own raid from the same frame like everyone else.
+    public sealed class NetHost : NetPeer
+    {
+        public override bool IsHost => true;
+        public int HostLevel = 1;            // the host's pick; the raid level is capped by the lowest Highest (kr0-pending, plan 8a)
+        public int Seed = 1;
+        public double CountdownLeft = -1;
+        public Action<DesyncReport> OnDesync;     // the runner writes desync-<time>.json
+
+        readonly Dictionary<int, int> slotOf = new Dictionary<int, int>();       // peer -> pilot slot
+        readonly HashSet<int> live = new HashSet<int>();                         // peers that get frames
+        readonly List<Dictionary<int, PilotInput>> pending = new List<Dictionary<int, PilotInput>>();
+        readonly List<PilotInput> last = new List<PilotInput>();
+        readonly List<PilotInput> log = new List<PilotInput>();                   // every closed frame, flat (the InputLog)
+        readonly Dictionary<int, ulong> hostHash = new Dictionary<int, ulong>();
+        readonly Dictionary<long, ulong> clientHash = new Dictionary<long, ulong>();
+        readonly List<double> leftAt = new List<double>();
+        RaidSetup setup; double raidStart, lastLobby, lastPing, lastDelayCheck, lastDesync = -1e9; int closed; bool dirty = true;
+
+        public int ClosedFrames => closed;
+        public IReadOnlyDictionary<int, ulong> HostHashes => hostHash;     // tests compare them with a guest's
+        public PilotInput[] LastClosed;
+        public RaidSetup Setup => setup;
+
+        public NetHost(INetTransport t, Func<double> clock, NetConfig cfg = null) : base(t, clock, cfg)
+        {
+            var me = new PilotInfo { Slot = 0, Name = "Pilot 1", Connected = true, Token = "host", Summary = "Starter" };
+            AddSlot(me);
+            LocalSlot = 0; Phase = NetPhase.Lobby; LastRecv = Clock();
+        }
+
+        void AddSlot(PilotInfo p)
+        {
+            PilotList.Add(p); pending.Add(new Dictionary<int, PilotInput>()); last.Add(default); leftAt.Add(0);
+        }
+
+        // ---- the host's own pilot and the lobby
+
+        public void SetLocal(string name, int level, int highest, Loadout loadout)
+        {
+            var p = PilotList[0]; p.Name = name; p.Level = level; p.Highest = highest; p.Loadout = loadout; p.Summary = Summary(loadout);
+            if (HostLevel > highest) HostLevel = highest;
+            dirty = true;
+        }
+
+        public void SetReady(bool ready) { PilotList[0].Ready = ready; if (!ready) CountdownLeft = -1; dirty = true; }
+
+        public void SetLevel(int level) { HostLevel = Math.Max(1, Math.Min(PilotList[0].Highest, level)); dirty = true; }
+
+        // The raid level: the host's pick, capped at the lowest Highest among the pilots (kr0-pending GDD co-op rule a).
+        public int EffectiveLevel
+        {
+            get
+            {
+                int lv = Math.Max(1, HostLevel);
+                foreach (var p in PilotList) if (p.Connected) lv = Math.Min(lv, Math.Max(1, p.Highest));
+                return Math.Min(lv, HlTune.MaxLevel);
+            }
+        }
+
+        public bool AllReady { get { foreach (var p in PilotList) if (p.Connected && !p.Ready) return false; return true; } }
+
+        public bool CanStart => Phase == NetPhase.Lobby && AllReady && CountdownLeft < 0;
+
+        public bool RequestStart()
+        {
+            if (!CanStart) return false;
+            CountdownLeft = Cfg.Countdown; dirty = true; return true;
+        }
+
+        public void CancelStart() { if (CountdownLeft >= 0) { CountdownLeft = -1; dirty = true; } }
+
+        // ---- the raid
+
+        void BeginRaid()
+        {
+            var conn = new List<PilotInfo>(); foreach (var p in PilotList) if (p.Connected) conn.Add(p);
+            PilotList.Clear(); pending.Clear(); last.Clear(); leftAt.Clear();
+            var peers = new Dictionary<int, int>(slotOf); slotOf.Clear();
+            foreach (var p in conn) { p.Slot = PilotList.Count; p.Ready = false; AddSlot(p); }
+            foreach (var kv in peers) foreach (var p in PilotList) if (p.Token == TokenOfPeer(kv.Key)) slotOf[kv.Key] = p.Slot;
+            Players = PilotList.Count;
+            int lvl = EffectiveLevel;
+            var loadouts = new Loadout[Players];
+            for (int i = 0; i < Players; i++) loadouts[i] = PilotList[i].Loadout ?? Loadout.Starter();
+            setup = new RaidSetup { Seed = Seed, DistrictSeed = HlTune.Seed, Level = lvl, Players = Players, Plan = LevelPlan.For(Seed, lvl), Loadouts = loadouts };
+            int maxRtt = 0; foreach (var p in PilotList) if (p.Slot != 0) maxRtt = Math.Max(maxRtt, p.PingMs);
+            DelayTicks = DelayFor(maxRtt);
+            closed = 0; log.Clear(); hostHash.Clear(); clientHash.Clear(); CountdownLeft = -1;
+            Frames.Reset(); raidStart = Clock(); LastFrameAt = raidStart;
+            PendingSetup = setup; Phase = NetPhase.Raid; SyncTarget = 0;
+            foreach (var kv in slotOf) { SendStart(kv.Key); }
+        }
+
+        string TokenOfPeer(int peer) => tokenOf.TryGetValue(peer, out var t) ? t : "";
+        readonly Dictionary<int, string> tokenOf = new Dictionary<int, string>();
+
+        // input delay from the slowest round trip: a client's input for tick n+D leaves when frame n arrives, so it needs
+        // about one RTT to reach the host before the host closes that tick
+        public int DelayFor(int rttMs) => Math.Max(Cfg.MinDelay, Math.Min(Cfg.MaxDelay, (int)Math.Ceiling(rttMs / 16.667) + 2));
+
+        // Start plus every closed frame so far: the late-join and rejoin path, and the desync resync.
+        void SendStart(int peer)
+        {
+            int slot = slotOf[peer];
+            Send(peer, new W(MsgKind.Start).I(slot).I(DelayTicks).I(closed).Setup(setup).Done());
+            const int chunk = 240;
+            for (int s = 0; s < closed; s += chunk)
+            {
+                int n = Math.Min(chunk, closed - s);
+                var w = new W(MsgKind.Backlog).I(s).I(n);
+                for (int k = 0; k < n * Players; k++) w.Input(log[s * Players + k]);
+                Send(peer, w.Done());
+            }
+            live.Add(peer);
+        }
+
+        PilotInput PendingFor(int slot, int tick)
+        {
+            if (!PilotList[slot].Connected) return default;
+            if (pending[slot].TryGetValue(tick, out var v)) { pending[slot].Remove(tick); last[slot] = v; return v; }
+            return LateRule.Repeat(last[slot]);
+        }
+
+        void CloseFrame()
+        {
+            int n = closed;
+            if (LocalSampler != null) pending[0][n + DelayTicks] = LocalSampler();
+            var f = new PilotInput[Players];
+            for (int s = 0; s < Players; s++) f[s] = PendingFor(s, n);
+            foreach (var d in pending) { if (d.Count > 64) { var old = new List<int>(); foreach (var k in d.Keys) if (k < n) old.Add(k); foreach (var k in old) d.Remove(k); } }
+            log.AddRange(f); closed++; LastClosed = f;
+            Frames.Push(n, f);
+            LastFrameAt = Clock();
+            if (live.Count > 0)
+            {
+                var w = new W(MsgKind.Frame).I(n).B((byte)DelayTicks).B((byte)Players);
+                foreach (var p in f) w.Input(p);
+                var data = w.Done();
+                foreach (var peer in live) Send(peer, data);
+            }
+        }
+
+        // ---- the pump
+
+        public override void Pump()
+        {
+            double now = Clock();
+            while (T.TryPoll(out var ev)) Handle(ev);
+            if (Phase == NetPhase.Ended) return;
+            if (Phase == NetPhase.Lobby)
+            {
+                if (CountdownLeft >= 0)
+                {
+                    if (!AllReady) { CountdownLeft = -1; dirty = true; }
+                    else { CountdownLeft -= Math.Max(0, now - lastLobbyTick); if (CountdownLeft <= 0) { BeginRaid(); lastLobbyTick = now; return; } }
+                }
+                lastLobbyTick = now;
+                if (dirty || now - lastLobby > 1.0) BroadcastLobby(now);
+            }
+            else if (Phase == NetPhase.Raid)
+            {
+                int due = (int)((now - raidStart) * HlTune.Hz);
+                if (due - closed > 8) { raidStart += (due - closed - 8) / (double)HlTune.Hz; due = closed + 8; }
+                while (closed < due) CloseFrame();
+                for (int s = 1; s < PilotList.Count; s++) if (!PilotList[s].Connected && PilotList[s].Token != "" && now - leftAt[s] > Cfg.RejoinWindow) PilotList[s].Token = "";   // the slot's 60 s are up
+            }
+            if (now - lastPing > 1.0)
+            {
+                lastPing = now;
+                foreach (var kv in slotOf) if (PilotList[kv.Value].Connected) Send(kv.Key, new W(MsgKind.Ping).U((ulong)(now * 1000)).I(PilotList[kv.Value].PingMs).Done());
+            }
+            if (Phase == NetPhase.Raid && now - lastDelayCheck > 2.0)
+            {
+                lastDelayCheck = now; int maxRtt = 0;
+                foreach (var p in PilotList) if (p.Slot != 0 && p.Connected) maxRtt = Math.Max(maxRtt, p.PingMs);
+                int d = DelayFor(maxRtt);
+                if (d >= DelayTicks + 2 || d < DelayTicks - 2) DelayTicks = d;
+            }
+        }
+        double lastLobbyTick;
+
+        void BroadcastLobby(double now)
+        {
+            lastLobby = now; dirty = false;
+            var w = new W(MsgKind.Lobby).I(EffectiveLevel).I(HostLevel).I(Seed).F((float)CountdownLeft).B((byte)PilotList.Count);
+            foreach (var p in PilotList) w.I(p.Slot).Str(p.Name).I(p.Level).I(p.Highest).Bool(p.Ready).Bool(p.Connected).I(p.PingMs).Str(p.Summary).Str(p.Token == "host" ? "host" : "");
+            var data = w.Done();
+            foreach (var kv in slotOf) Send(kv.Key, data);
+        }
+
+        void Handle(NetEv ev)
+        {
+            double now = Clock();
+            switch (ev.Kind)
+            {
+                case NetEvKind.Connected: break;       // a Hello follows
+                case NetEvKind.Disconnected: OnGone(ev.Peer, now); break;
+                case NetEvKind.Data:
+                    R r; try { r = new R(ev.Data); } catch (Exception) { return; }
+                    try { OnMessage(ev.Peer, r, now); } catch (Exception e) { Log.Add("bad message: " + e.Message); }
+                    break;
+            }
+        }
+
+        void OnGone(int peer, double now)
+        {
+            if (!slotOf.TryGetValue(peer, out int slot)) return;
+            slotOf.Remove(peer); live.Remove(peer);
+            var p = PilotList[slot];
+            if (Phase == NetPhase.Lobby)
+            {
+                PilotList.RemoveAt(slot); pending.RemoveAt(slot); last.RemoveAt(slot); leftAt.RemoveAt(slot);
+                for (int i = 0; i < PilotList.Count; i++) PilotList[i].Slot = i;
+                var fix = new Dictionary<int, int>(); foreach (var kv in slotOf) fix[kv.Key] = kv.Value > slot ? kv.Value - 1 : kv.Value; slotOf.Clear(); foreach (var kv in fix) slotOf[kv.Key] = kv.Value;
+                CountdownLeft = -1; dirty = true; Say(NetErr.PilotLeft, p.Name);
+            }
+            else if (Phase == NetPhase.Raid)
+            {
+                p.Connected = false; leftAt[slot] = now; Say(NetErr.PilotLeft, p.Name);
+            }
+        }
+
+        void OnMessage(int peer, R r, double now)
+        {
+            if (r.Kind == MsgKind.Hello) { OnHello(peer, r, now); return; }
+            if (!slotOf.TryGetValue(peer, out int slot)) return;
+            var p = PilotList[slot];
+            switch (r.Kind)
+            {
+                case MsgKind.PilotSet:
+                    p.Name = r.Str(); p.Level = r.I(); p.Highest = r.I(); p.Ready = r.Bool(); p.Summary = r.Str(); p.Loadout = r.Loadout();
+                    if (!p.Ready) CountdownLeft = -1;
+                    dirty = true; break;
+                case MsgKind.Cancel: p.Ready = false; CountdownLeft = -1; dirty = true; break;
+                case MsgKind.Input:
+                    {
+                        int tick = r.I(); var inp = r.Input();
+                        if (Phase == NetPhase.Raid && tick >= closed && tick < closed + 64) pending[slot][tick] = inp;   // a late one (tick < closed) is dropped
+                        break;
+                    }
+                case MsgKind.Pong:
+                    {
+                        double sent = r.U() / 1000.0; int ms = (int)Math.Round((now - sent) * 1000);
+                        p.PingMs = p.PingMs == 0 ? ms : (p.PingMs * 3 + ms) / 4; break;
+                    }
+                case MsgKind.Hash: OnClientHash(slot, r.I(), r.U()); break;
+                case MsgKind.Bye: T.Kick(peer); OnGone(peer, now); break;
+            }
+        }
+
+        void OnHello(int peer, R r, double now)
+        {
+            string build = r.Str(); int proto = r.I(); string token = r.Str(), name = r.Str();
+            if (build != BuildId || proto != HlBuild.Protocol) { Send(peer, new W(MsgKind.Reject).I((int)NetErr.VersionMismatch).Str(BuildId).Done()); return; }
+            int slot = -1;
+            for (int i = 1; i < PilotList.Count; i++) if (PilotList[i].Token == token && token != "" && !PilotList[i].Connected) slot = i;
+            if (Phase == NetPhase.Raid || Phase == NetPhase.Ended)
+            {
+                if (slot < 0 || Phase == NetPhase.Ended) { Send(peer, new W(MsgKind.Reject).I((int)(Phase == NetPhase.Ended ? NetErr.HostClosed : NetErr.RaidInProgress)).Str("").Done()); return; }
+                var p = PilotList[slot]; p.Connected = true; slotOf[peer] = slot; tokenOf[peer] = token;
+                Send(peer, new W(MsgKind.Welcome).I(slot).Str(BuildId).Done());
+                SendStart(peer); Say(NetErr.PilotRejoined, p.Name); return;
+            }
+            // lobby: reuse a dropped pilot's slot or take a free one
+            foreach (var kv in slotOf) if (kv.Key == peer) return;          // a repeated Hello
+            if (slot < 0 && PilotList.Count >= Cfg.MaxPilots) { Send(peer, new W(MsgKind.Reject).I((int)NetErr.RoomFull).Str("").Done()); return; }
+            if (slot < 0) { slot = PilotList.Count; AddSlot(new PilotInfo { Slot = slot, Name = name, Token = token, Connected = true }); }
+            else PilotList[slot].Connected = true;
+            slotOf[peer] = slot; tokenOf[peer] = token; dirty = true; CountdownLeft = -1;
+            Send(peer, new W(MsgKind.Welcome).I(slot).Str(BuildId).Done());
+        }
+
+        // ---- hashes (plan 2.5)
+
+        public override void AfterStep(int tick, Func<ulong> hash)
+        {
+            if (tick % Cfg.HashEvery != 0) return;
+            ulong h = hash(); hostHash[tick] = h;
+            for (int s = 1; s < PilotList.Count; s++)
+                if (clientHash.TryGetValue(Key(s, tick), out var ch)) { clientHash.Remove(Key(s, tick)); if (ch != h) Desync(s, tick, h, ch); }
+            if (hostHash.Count > 40) { var old = new List<int>(); foreach (var k in hostHash.Keys) if (k < tick - Cfg.HashEvery * 20) old.Add(k); foreach (var k in old) hostHash.Remove(k); }
+        }
+
+        static long Key(int slot, int tick) => ((long)slot << 32) | (uint)tick;
+
+        void OnClientHash(int slot, int tick, ulong h)
+        {
+            if (tick < 0) { ResendTo(slot); return; }      // a client asked to resync (a gap in its frames)
+            if (hostHash.TryGetValue(tick, out var hh)) { if (hh != h) Desync(slot, tick, hh, h); }
+            else clientHash[Key(slot, tick)] = h;
+        }
+
+        void ResendTo(int slot) { foreach (var kv in slotOf) if (kv.Value == slot) { live.Remove(kv.Key); SendStart(kv.Key); } }
+
+        void Desync(int slot, int tick, ulong hh, ulong ch)
+        {
+            double now = Clock();
+            var rep = new DesyncReport { Tick = tick, Slot = slot, HostHash = hh, ClientHash = ch, Build = HlBuild.Id, Players = Players };
+            int from = Math.Max(0, log.Count - 120 * Players); for (int i = from; i < log.Count; i++) rep.LastInputs.Add(log[i]);
+            OnDesync?.Invoke(rep);
+            if (now - lastDesync < 30.0)
+            {
+                Say(NetErr.DesyncEnd); Leave(NetErr.DesyncEnd); return;     // a second mismatch inside 30 s ends the room
+            }
+            lastDesync = now; Say(NetErr.Desync);
+            ResendTo(slot);
+        }
+
+        // ---- leaving
+
+        public override void Leave(NetErr reason = NetErr.None)
+        {
+            if (Phase == NetPhase.Ended && T == null) return;
+            var why = reason == NetErr.None ? NetErr.HostClosed : reason;
+            var bye = new W(MsgKind.Bye).I((int)why).Done();
+            foreach (var kv in slotOf) Send(kv.Key, bye);
+            End(why == NetErr.HostClosed && Phase == NetPhase.Raid ? NetErr.HostLeft : why);
+            T.Shutdown();
+        }
+    }
+}

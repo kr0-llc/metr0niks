@@ -1,0 +1,24 @@
+using UnityEngine;
+
+namespace Hardlight.Netplay
+{
+    // The build id both machines must share (TDD-D26: determinism holds for one build only). The build script writes
+    // `date.commit` into Resources/HlBuild.txt; in the Editor there is no file, so the id is "dev" and two dev runs match.
+    public static class HlBuild
+    {
+        public const int Protocol = 1;            // bump on any message change
+        static string id;
+        public static string Override;            // tests
+        public static string Id
+        {
+            get
+            {
+                if (Override != null) return Override;
+                if (id != null) return id;
+                string s = null;
+                try { var t = Resources.Load<TextAsset>("HlBuild"); if (t != null) s = t.text.Trim(); } catch (System.Exception) { }
+                return id = string.IsNullOrEmpty(s) ? "dev" : s;
+            }
+        }
+    }
+}
