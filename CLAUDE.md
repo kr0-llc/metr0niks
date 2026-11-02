@@ -41,7 +41,7 @@ The three read-only specialists take a YAML brief and write a JSON report checke
 | `decisions/` | `gdd-decisions.md`, `tdd-decisions.md`, `lore-decisions.md`, and option papers | architect |
 | `lore/` | The lore bible: the one source of truth for the fiction. Canon only by kr0 | kr0, architect; lore-writer in `_proposed/` |
 | `content/text/` | Dialogue, quest, item and codex text, each line grounded in lore ids | lore-writer drafts, kr0 accepts |
-| `tools/` | `rag/` (`npm run lore:ask`, `lore:get`, `lore:check`) and `schemas/` | implementer |
+| `tools/` | `rag/` (`npm run lore:ask`, `lore:get`, `lore:check`, `art:find` for reference sheets and approved concept art) and `schemas/` | implementer |
 | `feedback/human/` | kr0's verdicts | kr0 (agents transcribe) |
 | `feedback/synthetic/` | Reviewer and specialist reports | reviewer, specialists |
 | `research/` | Research notes | anyone |

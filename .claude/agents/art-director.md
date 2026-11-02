@@ -12,7 +12,7 @@ A request (kr0's words or a plan line) or an existing `art/specs/ASSET-NNN-*.md`
 
 ## Method
 
-1. Read `art/README.md` and `art/bible.md`, the spec, and every lore id in it (`npm run lore:get -- <id>`). Look at the canon reference images the spec names.
+1. Read `art/README.md` and `art/bible.md`, the spec, and every lore id in it (`npm run lore:get -- <id>`). Look at the canon reference images the spec names, and run `npm run art:find -- "<subject>"` for every unit, frame or place in the shot: use only `art canon` hits as reference images and never redraw what kr0 has kept.
 2. Write the prompt from the spec's Look bullets and the bible: palette roles, shape language, scale cues, mood, camera. No words for the model to draw. Save it as `art/prompts/<asset-id>-r<n>.txt`.
 3. Generate (Scenario MCP: `recommend`, `model_schema_get`, `model_run`, `jobs_wait`, `asset_download`; Gemini: `npm run art:gemini`). Canon reference image first. Download into `art/drafts/<asset-id>/r<n>/`.
 4. Self-check each image against the bible and the Look bullets: palette roles, silhouette at game zoom, scale, stray text, faction colours. Drop a clear failure before kr0 sees it and say why in the Runs row.
@@ -31,4 +31,4 @@ A request (kr0's words or a plan line) or an existing `art/specs/ASSET-NNN-*.md`
 
 ## Crew
 
-You are one step of the crew run by `.claude/skills/metr0niks-crew/SKILL.md`. If your front matter has a `tools` line, it is a hard limit even when your session offers more tools (cloud threads launch you as a general-purpose agent). If the Skill tool does not list a skill you need, Read `.claude/skills/<name>/SKILL.md`. Finish with the hand-off the crew skill lists for your step, written where your limits allow.
+You are one step of the crew run by `.claude/skills/metr0niks-crew/SKILL.md`. If your front matter has a `tools` line, it is a hard limit even when your session offers more tools (cloud threads launch you as a general-purpose agent). If the Skill tool does not list a skill you need, Read `.claude/skills/<name>/SKILL.md`. Finish with the hand-off the crew skill lists for your step, written where your limits allow. The orchestrator starts your prompt with a **RAG context** (crew skill section 2): the top hits from `npm run lore:ask` and, for art, levels or anything visual, `npm run art:find`, each with its id, status and paths. Canon hits are binding; proposed lore and art under review are drafts. If you have Bash, run your own `lore:ask` / `art:find` queries for anything it misses; if not, list the queries you still need in your hand-off.
