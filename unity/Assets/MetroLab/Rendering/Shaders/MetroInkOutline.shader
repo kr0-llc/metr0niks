@@ -105,7 +105,7 @@ Shader "MetroLab/InkOutline"
                     col *= lerp(float3(1, 1, 1), float3(0.62, 0.6, 0.8), p);
                 }
 
-                float3 lineCol = lerp(_MLineColor.rgb, hazeCol * 0.4, saturate(hz) * 0.6);
+                float3 lineCol = lerp(_MLineColor.rgb, hazeCol * 0.4, saturate(hz) * 0.35);
                 col = lerp(col, lineCol, edge);
 
                 // ---- paper: cream tint and fine grain, static in screen space

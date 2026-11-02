@@ -10,7 +10,7 @@ namespace Metr0niks.MetroLab.Rendering
     public sealed class MetroInkLook : MonoBehaviour
     {
         [Header("Outline (Sobel on depth + normals)")]
-        [Tooltip("Line width in pixels at 1080p, near and far")] public float widthNear = 5f, widthFar = 1f;
+        [Tooltip("Line width in pixels at 1080p, near and far")] public float widthNear = 4.2f, widthFar = 1f;
         [Tooltip("Metres where the line starts thinning and where it reaches the far width")] public float thinFrom = 45f, thinTo = 650f;
         public float depthThreshold = 0.035f;
         public float normalLow = 0.35f, normalHigh = 0.8f;
@@ -41,8 +41,8 @@ namespace Metr0niks.MetroLab.Rendering
         [Header("Haze and sky")]
         public Color hazeLow = new Color(0.30f, 0.28f, 0.50f);
         public Color hazeHigh = new Color(0.12f, 0.12f, 0.30f);
-        public float hazePerMetre = 1f / 1500f;
-        public float hazeHeightGain = 0.9f, hazeHeightMetres = 600f;
+        public float hazePerMetre = 1f / 2400f;
+        public float hazeHeightGain = 0.6f, hazeHeightMetres = 600f;
         public Color skyTop = new Color(0.07f, 0.07f, 0.18f), skyBottom = new Color(0.27f, 0.25f, 0.45f);
 
         [Header("Pass")]

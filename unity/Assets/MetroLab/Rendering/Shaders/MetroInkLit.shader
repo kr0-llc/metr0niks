@@ -81,7 +81,7 @@ Shader "MetroLab/InkLit"
                 float ndl = saturate(dot(n, L.direction));
                 float wob = (InkNoise3(ws * 0.35) - 0.5) * _MRamp.z * 6.0;
                 float band = ndl > _MRamp.x + wob ? 1.0 : (ndl > _MRamp.y + wob ? 0.5 : 0.0);
-                float3 litCol = albedo * lerp(float3(1, 1, 1), L.color, 0.35);
+                float3 litCol = albedo * lerp(float3(1, 1, 1), L.color, 0.35) * 0.86;
                 float3 shadowCol = albedo * _MShadowTint.rgb;
                 float3 c = lerp(shadowCol, litCol, band == 1.0 ? 1.0 : (band == 0.5 ? 0.6 : 0.0));
 
@@ -143,7 +143,8 @@ Shader "MetroLab/InkLit"
                         float seamY = 1 - smoothstep(0.06, 0.06 + fwid * 1.1 + 0.001, min(fy, 1 - fy) * 4.0);
                         float seamU = 1 - smoothstep(0.05, 0.05 + fwid * 1.1 + 0.001, min(fu, 1 - fu) * 8.0);
                         float seam = max(seamY, seamU * 0.7) * (1 - smoothstep(60.0, 220.0, dist)) * (_EmissionColor.r + _EmissionColor.g + _EmissionColor.b < 0.01 ? 1.0 : 0.0);
-                        c = lerp(c, _MLineColor.rgb, seam * 0.5);
+                        c = lerp(c, _MLineColor.rgb, seam * 0.38);
+                        c = lerp(c, float3(1.0, 0.62, 0.30) * albedo * 1.5, 0.22 * (1 - smoothstep(0.0, 16.0, ws.y)));   // sodium bounce from the street on the lower floors
                         float streak = InkNoise2(float2(u * 1.7, ws.y * 0.04 + floor((an.z > an.x ? ws.z : ws.x) * 0.1) * 3.7));
                         c *= 1 - 0.2 * smoothstep(0.6, 0.85, streak) * saturate(1.2 - ws.y / 80.0);
                     }

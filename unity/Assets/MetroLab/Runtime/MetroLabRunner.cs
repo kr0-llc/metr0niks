@@ -113,7 +113,7 @@ namespace Metr0niks.MetroLab
         {
             float lum = c.r * .3f + c.g * .59f + c.b * .11f;
             var grey = new Color(lum * .92f, lum * .92f, lum * 1.08f);
-            return Color.Lerp(c, grey, .55f) * .92f;
+            return Color.Lerp(c, grey, .55f) * .78f;
         }
 
         public Material Material(int colour) => inkMats[colour];
@@ -132,7 +132,7 @@ namespace Metr0niks.MetroLab
             BuildSkyline();
             RegenMs = sw.Elapsed.TotalMilliseconds;
             Debug.Log($"Metro Lab: {Plan.Settings} plan {PlanMs:0.0} ms, with the far skyline {RegenMs:0.0} ms, {Plan.Lots.Count - 1} lots, hash {Plan.PlanHash():x16}");
-            if (ink != null) ink.hazePerMetre = Mathf.Max(Plan.SizeX, Plan.SizeZ) > 3000 ? 1f / 2000f : 1f / 1500f;   // indigo haze thickens with distance (thinner per metre in a bigger city)
+            if (ink != null) ink.hazePerMetre = Mathf.Max(Plan.SizeX, Plan.SizeZ) > 3000 ? 1f / 3200f : 1f / 2400f;   // indigo haze thickens with distance (thinner per metre in a bigger city)
             if (marker == null) marker = BuildMech();
         }
 
