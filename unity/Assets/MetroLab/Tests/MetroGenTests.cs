@@ -353,7 +353,17 @@ namespace Metr0niks.MetroLab.Tests
         public void ChunkHash_CitySite_Vm2_MatchesGolden()
         {
             var p = Plan(4); var d = p.Districts.Find(x => x.Kind == DistrictKind.City);
-            Golden(0x1259ab694594199bUL, MetroChunks.Chunk(p, ChunkOf(d.X0 + 64), ChunkOf(d.Z0 + 64), 2).Hash(), "city site vm 2");
+            Golden(0x020f6c2b2f03820dUL, MetroChunks.Chunk(p, ChunkOf(d.X0 + 64), ChunkOf(d.Z0 + 64), 2).Hash(), "city site vm 2");
+        }
+
+        [Test]
+        public void CitySite_FacadesCarryTheLitWindowLattice()
+        {
+            var d = Plan(4).Districts.Find(x => x.Kind == DistrictKind.City);
+            var g = MetroDistricts.Source(d); int lit = 0, panes = 0;
+            foreach (var c in g.Cells) { if (c == Ink.WinWarm || c == Ink.WinCyan) lit++; if (c == Ink.Glass) panes++; }
+            Assert.Greater(lit, 50, "lit windows");
+            Assert.Greater(panes, lit, "most panes dark, as on every other building");
         }
 
         [Test]
@@ -382,10 +392,10 @@ namespace Metr0niks.MetroLab.Tests
             }
         }
 
-        [Test]
-        public void EveryPlan_HasTwoRaidAndTwoCityDistricts()
+        [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)] [TestCase(6)] [TestCase(7)] [TestCase(8)] [TestCase(42)] [TestCase(1234)]
+        public void EveryPlan_HasTwoRaidAndTwoCityDistricts(int seed)
         {
-            var p = Plan(4);
+            var p = Plan(seed);
             Assert.AreEqual(2, p.Districts.FindAll(d => d.Kind == DistrictKind.Raid).Count);
             Assert.AreEqual(2, p.Districts.FindAll(d => d.Kind == DistrictKind.City).Count);
         }
