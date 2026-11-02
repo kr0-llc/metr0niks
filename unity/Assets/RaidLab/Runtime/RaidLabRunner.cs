@@ -74,7 +74,7 @@ namespace Metr0niks.RaidLab
             if (cam == null) cam = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
             cam.nearClipPlane = .5f; cam.farClipPlane = 1500; cam.fieldOfView = 35;
             cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
-            sun = FindFirstObjectByType<Light>();
+            sun = FindAnyObjectByType<Light>();
             if (sun == null || sun.type != LightType.Directional) { sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; }
             sun.shadows = LightShadows.Soft;
             root = new GameObject("district").transform;
