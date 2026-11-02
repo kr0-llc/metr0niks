@@ -39,7 +39,7 @@ namespace Metr0niks.MetroLab
         Transform root, skyRoot; GameObject marker;
         readonly Dictionary<int, (GameObject go, Mesh mesh, int tris)> live = new Dictionary<int, (GameObject, Mesh, int)>();
         MeshRenderer[] sky = new MeshRenderer[MetroPlan.Chunks * MetroPlan.Chunks];
-        readonly HashSet<int> pending = new HashSet<int>();
+        readonly HashSet<int> pending = new HashSet<int>(), failed = new HashSet<int>();
         readonly ConcurrentQueue<MeshData> done = new ConcurrentQueue<MeshData>();
         readonly List<double> chunkMs = new List<double>();
         Task worker; int generation; bool hidePanel, skyOn = true;
@@ -72,7 +72,8 @@ namespace Metr0niks.MetroLab
                 uint k = Ink.Rgb[i];
                 var col = new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f);
                 var m = new Material(inkLit != null ? inkLit : fallback) { name = "metro ink " + i };
-                m.SetColor("_BaseColor", col);
+                // glow colours: a darker base under strong emission, so tonemapping keeps them saturated, not white
+                m.SetColor("_BaseColor", Ink.Glows(i) ? col * .4f : col);
                 bool neon = i == Ink.NeonPink || i == Ink.NeonCyan || i == Ink.Holo;   // the only saturated light: push it past the haze
                 if (Ink.Glows(i)) { m.SetColor("_EmissionColor", col * (neon ? 5f : 2.6f)); m.EnableKeyword("_EMISSION"); }
                 inkMats[i] = m;
@@ -102,7 +103,7 @@ namespace Metr0niks.MetroLab
         {
             generation++;
             foreach (var c in live.Values) { Destroy(c.mesh); Destroy(c.go); }
-            live.Clear(); pending.Clear(); chunkMs.Clear();
+            live.Clear(); pending.Clear(); chunkMs.Clear(); failed.Clear();
             while (done.TryDequeue(out _)) { }
             var sw = Stopwatch.StartNew();
             Plan = MetroPlan.Generate(Seed);
@@ -189,7 +190,7 @@ namespace Metr0niks.MetroLab
                 if (d.Gen != generation) continue;   // made for an older seed
                 int key = d.CZ * MetroPlan.Chunks + d.CX;
                 pending.Remove(key);
-                if (d.Failed) continue;   // logged by the worker; the key is free to queue again
+                if (d.Failed) { failed.Add(key); continue; }   // logged once by the worker; not retried until Regenerate
                 if (live.ContainsKey(key) || Dist(d.CX, d.CZ, cp) > UnloadRadius) continue;
                 chunkMs.Add(d.Ms);
                 var go = Spawn($"chunk {d.CX},{d.CZ}", root, d, new Vector3(d.CX * MetroPlan.ChunkM, -2, d.CZ * MetroPlan.ChunkM), out var mesh);
@@ -217,7 +218,7 @@ namespace Metr0niks.MetroLab
                     for (int cx = 0; cx < MetroPlan.Chunks; cx++)
                     {
                         int key = cz * MetroPlan.Chunks + cx; float dd = Dist(cx, cz, cp);
-                        if (dd <= LoadRadius && !live.ContainsKey(key) && !pending.Contains(key)) want.Add((dd, cx, cz));
+                        if (dd <= LoadRadius && !live.ContainsKey(key) && !pending.Contains(key) && !failed.Contains(key)) want.Add((dd, cx, cz));
                     }
                 if (want.Count == 0) { UpdateStats(); return; }
                 want.Sort((a, b) => a.d.CompareTo(b.d));

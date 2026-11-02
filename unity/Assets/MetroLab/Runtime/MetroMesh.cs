@@ -107,10 +107,20 @@ namespace Metr0niks.MetroLab
                     {
                         spans.Clear();
                         p.Interchange.Spans(2 * x + 8, 2 * z + 8, spans);
-                        foreach (var s in spans) { bld.Add(x, s.Bottom, z, x + 8, s.Top, z + 8, Ink.Slate); bld.Add(x, s.Top + .05f, z, x + 8, s.Top + .05f, z + 8, s.Colour == Ink.Deck ? Ink.Pave : s.Colour); }   // pale tops like the chunks
+                        foreach (var s in spans) { bld.Add(x, s.Bottom, z, x + 8, s.Top, z + 8, Ink.Slate, false); bld.Add(x, s.Top, z, x + 8, s.Top, z + 8, s.Colour == Ink.Deck ? Ink.Pave : s.Colour); }   // pale tops like the chunks
                     }
                     cx++;
                 }
+            }
+            // the canyon's landmarks reach past the load radius: bridges, viaduct, pillars, neon and the holo ring
+            int cx1 = x0 + MetroPlan.ChunkM, cz1 = z0 + MetroPlan.ChunkM;
+            foreach (var b in p.Boxes)
+            {
+                bool glow = b.Colour == Ink.NeonPink || b.Colour == Ink.NeonCyan || b.Colour == Ink.Holo;
+                if ((!b.Macro && !glow) || b.Y1 <= 0) continue;
+                int bx0 = System.Math.Max(b.X0, x0), bx1 = System.Math.Min(b.X1, cx1), bz0 = System.Math.Max(b.Z0, z0), bz1 = System.Math.Min(b.Z1, cz1);
+                if (bx0 >= bx1 || bz0 >= bz1) continue;
+                bld.Add(bx0, b.Y0, bz0, bx1, b.Y1, bz1, b.Colour);
             }
             var d = bld.Data();
             d.CX = chx; d.CZ = chz;
@@ -170,10 +180,10 @@ namespace Metr0niks.MetroLab
                 }
             }
 
-            public void Add(float x0, float y0, float z0, float x1, float y1, float z1, int colour)
+            public void Add(float x0, float y0, float z0, float x1, float y1, float z1, int colour, bool top = true)
             {
                 if (!groups.TryGetValue(colour, out var t)) groups[colour] = t = new List<int>();
-                Quad(t, new Vector3(x0, y1, z0), new Vector3(x0, y1, z1), new Vector3(x1, y1, z1), new Vector3(x1, y1, z0), Vector3.up);
+                if (top) Quad(t, new Vector3(x0, y1, z0), new Vector3(x0, y1, z1), new Vector3(x1, y1, z1), new Vector3(x1, y1, z0), Vector3.up);
                 if (y1 - y0 < .01f) return;
                 Quad(t, new Vector3(x0, y0, z0), new Vector3(x0, y1, z0), new Vector3(x1, y1, z0), new Vector3(x1, y0, z0), Vector3.back);
                 Quad(t, new Vector3(x1, y0, z1), new Vector3(x1, y1, z1), new Vector3(x0, y1, z1), new Vector3(x0, y0, z1), Vector3.forward);
