@@ -65,6 +65,10 @@ Each thinking agent (architect, writer, narrative check) asks a "brain" for JSON
 
 `--brain auto` (the default) picks the first that is configured. If a model call fails, that one call falls back to the offline brain and the run log says so, so the crew never crashes on a bad key or a network error. Whatever a model returns is checked by code: plan targets must be real lore ids of the right type, `grounded_in` keeps only the ids the plan allowed, and the narrative check's code rules always run.
 
+## One-file version
+
+[`metr0niks-crew.mjs`](metr0niks-crew.mjs) is the same crew in one self-contained file (about 120 lines, with a lore excerpt built in) for the assignment hand-in: `node metr0niks-crew.mjs` runs it anywhere with Node 18+ and writes `salvage-items.json`.
+
 ## Run it
 
 Needs Node 18 or later, nothing to install. From the repo root:
