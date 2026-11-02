@@ -13,6 +13,7 @@ namespace Hardlight.Runtime.Ui
     {
         HlGame game; HlRunner run;
         Text contract, chip, strip, choose, keep, risk, timer;
+        Image card;
         RectTransform chooseRoot, markers;
         readonly List<(Image img, Text t)> pods = new List<(Image, Text)>();
 
@@ -25,8 +26,11 @@ namespace Hardlight.Runtime.Ui
         void Build()
         {
             var root = HlUi.Node(transform, "Loop");
-            contract = HlUi.Label(root, "", 30, HlUi.Paper, new Vector2(-600, 290), new Vector2(560, 50), TextAnchor.MiddleLeft, false, 2f);
-            chip = HlUi.Label(root, "", 28, PInk.Cyan, new Vector2(-600, 250), new Vector2(560, 40), TextAnchor.MiddleLeft, false, 2f);
+            // look 4: the contract and the level line sit on their own cream card under the Netsight card (they used to float over it)
+            card = HlUi.Img(root, "ContractCard", HlUi.Panel, HlUi.Paper, new Vector2(40, -448), new Vector2(470, 104), new Vector2(0, 1));
+            contract = HlUi.Label(card.transform, "", 26, HlUi.Ink0, new Vector2(0, 21), new Vector2(430, 40), TextAnchor.MiddleLeft);
+            chip = HlUi.Label(card.transform, "", 22, HlUi.Dark, new Vector2(0, -21), new Vector2(430, 36), TextAnchor.MiddleLeft);
+            contract.horizontalOverflow = chip.horizontalOverflow = HorizontalWrapMode.Overflow;
             strip = HlUi.Label(root, "", 36, HlUi.Paper, new Vector2(0, 360), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);
             markers = HlUi.Node(root, "Pods");
             chooseRoot = HlUi.Img(root, "Choose", HlUi.Panel, HlUi.Paper, new Vector2(0, -60), new Vector2(1180, 380), new Vector2(0.5f, 0.5f)).rectTransform;
@@ -47,6 +51,7 @@ namespace Hardlight.Runtime.Ui
                 chip.text = $"LEVEL {r.LevelNo} · {LevelPlan.Name(r.Plan.Condition).ToUpperInvariant()} · SEED {r.Seed}";
             }
             else { contract.text = ""; chip.text = ""; }
+            card.gameObject.SetActive(contract.text.Length > 0);
 
             // breather strip: what the next wave brings
             if (r.Breather > 0 && r.Wave < HlTune.Waves.Length && r.Wave > 0)

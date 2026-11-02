@@ -22,6 +22,10 @@ Shader "Hardlight/InkLit"
         _GradeMid ("Grade mid", Color) = (0.78,0.52,0.34,1)
         _GradeLight ("Grade light", Color) = (0.97,0.86,0.7,1)
         _GradeKeep ("Grade keeps saturated pink (0..1)", Range(0,1)) = 0.8
+        _GradeKeepLo ("Grade keep: red-minus-green where it starts", Float) = 0.18
+        _GradeKeepHi ("Grade keep: red-minus-green where it is full", Float) = 0.42
+        _GradeGamma ("Grade: texture luma gamma (below 1 lifts)", Float) = 1
+        _GradeGain ("Grade: texture luma gain", Float) = 1.15
         _Flash ("Hit flash", Range(0,1)) = 0
         _FlashColor ("Hit flash colour", Color) = (1,0.31,0.6,1)
     }
@@ -46,7 +50,7 @@ Shader "Hardlight/InkLit"
             float _SeeThrough;
             float _Grime;
             half _Flash;
-            half4 _GradeDark; half4 _GradeMid; half4 _GradeLight; float _GradeAmount; float _GradeKeep;
+            half4 _GradeDark; half4 _GradeMid; half4 _GradeLight; float _GradeAmount; float _GradeKeep; float _GradeKeepLo; float _GradeKeepHi; float _GradeGamma; float _GradeGain;
             half4 _FlashColor;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -110,9 +114,9 @@ Shader "Hardlight/InkLit"
                 if (_GradeAmount > 0.001)
                 {
                     // the boards' mechs are warm tan and rust with pink lights: map the baked magenta-and-blue ink onto a tan ramp, keep the strongly pink bits
-                    float gl = saturate(dot(tex, float3(0.299, 0.587, 0.114)) * 1.15);
+                    float gl = saturate(pow(max(dot(tex, float3(0.299, 0.587, 0.114)), 0.0001), _GradeGamma) * _GradeGain);
                     float3 gm = gl < 0.5 ? lerp(_GradeDark.rgb, _GradeMid.rgb, gl * 2) : lerp(_GradeMid.rgb, _GradeLight.rgb, (gl - 0.5) * 2);
-                    float keep = smoothstep(0.18, 0.42, tex.r - tex.g) * _GradeKeep;
+                    float keep = smoothstep(_GradeKeepLo, _GradeKeepHi, tex.r - tex.g) * _GradeKeep;
                     tex = lerp(tex, lerp(gm, tex, keep), _GradeAmount);
                 }
                 float3 albedo = _BaseColor.rgb * tex * lerp(float3(1, 1, 1), i.color.rgb, _UseVertexColor);

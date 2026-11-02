@@ -372,7 +372,7 @@ namespace Hardlight.Runtime.Dressing
             shutterMat = new Material(HlPalette.Lit) { name = "hl shutters" };
             shutterMat.SetColor("_BaseColor", Color.white); shutterMat.SetFloat("_UseVertexColor", 1f); shutterMat.SetTexture("_BaseMap", stripes);
             neonMat = new Material(HlPalette.Neon) { name = "hl neon" };
-            neonMat.SetTexture("_MainTex", glyphs); neonMat.SetColor("_Back", HlPalette.Hex("120f1c")); neonMat.SetFloat("_Intensity", 4.2f); neonMat.SetFloat("_Hum", 0.1f);
+            neonMat.SetTexture("_MainTex", glyphs); neonMat.SetColor("_Back", HlPalette.Hex("120f1c")); neonMat.SetFloat("_Intensity", 2.4f); neonMat.SetFloat("_Hum", 0.1f);
             var haloShader = Resources.Load<Shader>("HlNeonHalo");
             if (haloShader == null) haloShader = Shader.Find("Hardlight/NeonHalo");
             haloMat = new Material(haloShader) { name = "hl halo" }; haloMat.SetFloat("_Intensity", 0.55f);

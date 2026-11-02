@@ -135,24 +135,24 @@ namespace Hardlight.Runtime
             Cam.backgroundColor = new Color(0.5f, 0.52f, 0.68f);
             foreach (var l in GetComponentsInChildren<Light>())
                 if (l.type == LightType.Directional) { l.color = new Color(1f, 0.94f, 0.86f); l.intensity = 1.2f; }
-            Shader.SetGlobalVector("_HlGrade", new Vector4(0.25f, 0.9f, 0.95f, 0.07f));
-            Shader.SetGlobalVector("_HlHatch", new Vector4(0.17f, 0.06f, 0.32f, 0f));
+            Shader.SetGlobalVector("_HlGrade", new Vector4(0.25f, 1.05f, 1.0f, 0.09f));
+            Shader.SetGlobalVector("_HlHatch", new Vector4(0.14f, 0.05f, 0.22f, 0f));
             var ink = FindAnyObjectByType<InkLook>();
             if (ink != null)
             {
-                ink.hatch = 0.35f; ink.hatchPerMetre = 3f; ink.hatchColor = new Color(0.01f, 0.012f, 0.03f);
+                ink.hatch = 0.35f; ink.hatchPerMetre = 3f; ink.hatchColor = new Color(0.03f, 0.035f, 0.07f);
                 ink.shadowTint = new Color(0.78f, 0.82f, 0.92f).linear;     // the shadow band is a cool blue-slate step of the same colour (InkLook colours are linear)
                 ink.litThreshold = 0.46f; ink.midThreshold = 0.16f; ink.wash = 0.2f;
                 ink.paperGrain = 0.07f; ink.paperTint = 0.04f; ink.paperFibre = 0.04f;
                 ink.lineColor = new Color(0.003f, 0.0025f, 0.008f); ink.lineBoil = 0.5f; ink.lineDarkness = 1f;
-                ink.depthSensitivity = 8f; ink.depthThreshold = 0.14f; ink.normalSensitivity = 1.7f; ink.normalThreshold = 0.7f;
+                ink.depthSensitivity = 6f; ink.depthThreshold = 0.36f; ink.normalSensitivity = 1.7f; ink.normalThreshold = 0.7f;
                 ink.skyTop = new Color(0.4f, 0.46f, 0.62f).linear; ink.skyBottom = new Color(0.64f, 0.67f, 0.79f).linear;
                 ink.Apply();
             }
             var look = FeelLayer != null ? FeelLayer.Look : null;
             if (look != null)
             {
-                look.Silhouette = 7.5f; look.Interior = 2.0f; look.InteriorDarkness = 1f; look.ThinFrom = 70f;
+                look.Silhouette = 3.8f; look.Interior = 1.2f; look.InteriorDarkness = 1f; look.ThinFrom = 70f;
                 look.SkyHaze = new Color(1f, 0.5f, 0.78f, 0.12f);
             }
             var vol = FindAnyObjectByType<Volume>();

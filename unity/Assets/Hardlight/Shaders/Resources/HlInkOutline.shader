@@ -32,6 +32,8 @@ Shader "Hardlight/InkOutline"
             float4 _InkSkyBottom;
             float _InkNetsight;
             float4 _HlLine;         // x silhouette px, y interior px, z interior darkness, w metres where lines start thinning
+            float4 _HlGrade;        // x S-curve, y saturation, z gain, w lift (perceptual space)
+            float4 _HlHatch;        // x hatch starts below this perceptual luma, y fully dark below, z strength
             float4 _HlSky;          // rgb neon haze over the horizon, a its strength
 
             float EyeDepth(float2 uv) { return LinearEyeDepth(SampleSceneDepth(uv), _ZBufferParams); }
@@ -104,20 +106,25 @@ Shader "Hardlight/InkOutline"
 
                 if (!sky)
                 {
-                    // the boards' value: deep indigo darks, saturated pools, cream in the light
-                    float lum = dot(col, float3(0.299, 0.587, 0.114));
-                    col = lerp(col, smoothstep(0.0, 1.0, col), 0.45);
-                    col = lerp(lum.xxx, col, 1.25);
-                    col = lerp(col, col * float3(0.78, 0.8, 1.08), smoothstep(0.4, 0.0, lum) * 0.5);   // look 3: darks go deep indigo
-                    col = lerp(col, col * float3(1.1, 1.04, 0.92), smoothstep(0.55, 0.95, lum) * 0.5);
-                    // hatching in the shadows: pen strokes in screen space, tight where it is darkest
-                    float dark = smoothstep(0.34, 0.1, lum) * (1.0 - _InkNetsight);
-                    float hs = 7.0 + 3.0 * step(lum, 0.12);
+                    // look 4: graded in perceptual (gamma) space, so the thresholds mean what they say. The board is a quiet slate:
+                    // mid values, muted colour, near-black ink only in lines and the deepest recesses (HlGrade knobs below).
+                    float3 pc = pow(max(col, 0.0), 0.4545);
+                    float plum = dot(pc, float3(0.299, 0.587, 0.114));
+                    pc = lerp(pc, smoothstep(0.0, 1.0, pc), _HlGrade.x);                 // S-curve amount
+                    pc = lerp(plum.xxx, pc, _HlGrade.y);                                   // saturation
+                    pc = lerp(pc, pc * float3(0.9, 0.94, 1.06), smoothstep(0.4, 0.0, plum) * 0.45);   // darks lean slate-blue
+                    pc = lerp(pc, pc * float3(1.06, 1.02, 0.94), smoothstep(0.55, 0.95, plum) * 0.5); // lights lean cream
+                    pc = pc * _HlGrade.z + _HlGrade.w;                                     // gain, lift
+                    pc *= 1.0 - 0.22 * smoothstep(0.6, 1.0, pc);                           // the boards have no pure white: a soft shoulder
+                    // hatching in the deepest shadows only: pen strokes in screen space
+                    float dark = smoothstep(_HlHatch.x, _HlHatch.y, plum) * (1.0 - _InkNetsight);
+                    float hs = 7.0 + 3.0 * step(plum, 0.18);
                     float hd = (pxPos.x + pxPos.y) / hs + InkNoise2(pxPos / 31.0 + t * 1.7) * 1.4;
                     float stroke = 1.0 - smoothstep(0.16, 0.30, abs(frac(hd) - 0.5) * 2.0);
                     float cross = 1.0 - smoothstep(0.14, 0.26, abs(frac((pxPos.x - pxPos.y) / (hs * 1.3) + 0.37) - 0.5) * 2.0);
-                    float hh = max(stroke, cross * step(lum, 0.1));
-                    col = lerp(col, _InkLineColor.rgb * 1.3, hh * dark * 0.6 * saturate(1.6 - cd / 140.0));
+                    float hh = max(stroke, cross * step(plum, _HlHatch.y + 0.04));
+                    pc = lerp(pc, pow(_InkLineColor.rgb, 0.4545) * 1.4, hh * dark * _HlHatch.z * saturate(1.6 - cd / 140.0));
+                    col = pow(max(pc, 0.0), 2.2);
                 }
                 else
                 {

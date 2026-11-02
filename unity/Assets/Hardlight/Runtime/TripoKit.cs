@@ -101,6 +101,18 @@ namespace Hardlight.Runtime
             m.SetFloat("_GradeAmount", CrewGrade);
             m.SetFloat("_MapSaturation", 1f); m.SetFloat("_MapGamma", 1f);
             m.SetColor("_BaseColor", Color.white);
+            m.SetFloat("_GradeGamma", 0.62f); m.SetFloat("_GradeGain", 1.3f);      // look 4: the baked texture is dark; lift it so the tan and rust read in light values
+            m.SetColor("_GradeDark", new Color(0.6f, 0.43f, 0.38f)); m.SetColor("_GradeMid", new Color(0.82f, 0.58f, 0.38f)); m.SetColor("_GradeLight", new Color(0.97f, 0.86f, 0.7f));
+        }
+
+        // The government units: off-white and grey shells (the boards' police robots), the red kept to small accents.
+        public static void GradeGov(Material m)
+        {
+            m.SetFloat("_MapSaturation", 1f); m.SetFloat("_MapGamma", 1f);
+            m.SetFloat("_GradeAmount", 0.9f); m.SetFloat("_GradeKeep", 0.22f); m.SetFloat("_GradeKeepLo", 0.78f); m.SetFloat("_GradeKeepHi", 1.0f);
+            m.SetFloat("_GradeGamma", 0.7f); m.SetFloat("_GradeGain", 1.25f);
+            m.SetColor("_BaseColor", Color.white);
+            m.SetColor("_GradeDark", new Color(0.42f, 0.44f, 0.54f)); m.SetColor("_GradeMid", new Color(0.8f, 0.82f, 0.88f)); m.SetColor("_GradeLight", new Color(0.97f, 0.97f, 0.99f));
         }
 
         // The mesh's bounds after turning it by yaw (unscaled). A fraction (u across, v up, w along +Z) reads off this box.

@@ -88,3 +88,39 @@ Pass 2 fixed the hue but washed out. Captures `art/hardlight/look3-{street,comba
 
 Numbers: compile clean; Hardlight EditMode 251/251; `npm test` passes; Editor 1280x720.
 Not done: glass skybridge, rubble piles, lane marks on asphalt (palette lane colour only); the crew mech reads dark in shadow.
+
+## Look pass 4: measured against the boards (juicer, 2026-11-02)
+
+Passes 2 and 3 swung from pale (`look2-vs-board.png`) to dark indigo (`look3-vs-board.png`) because they were tuned by eye. This pass measured. A script (Pillow and numpy; kept in the scratch dir, not the repo) reports, for a scene region with the UI cut out: luminance percentiles (5/25/50/75/95, gamma-encoded Rec 709 luma, 0 to 100), mean HSV saturation, a 12-bin hue histogram and the share of near-black ink pixels (luma below 12). Board regions: ink-gameplay.jpg scene panel, ink-garage.jpg workshop panel. Game captures: Editor Game view 1280x720, seed 918647040, the same three views every round (garage, street at the insertion, combat at wave 4 averaged over three frames of an autopilot fight).
+
+**Why look 3 was dark (found by measuring):** the outline pass graded in linear space, so its "dark" thresholds (hatching, indigo push, S-curve) hit most of the mid-tones; InkLook colours (line, sky, shadow tint) are linear values, so the line colour was lifted to a dark navy by sRGB encoding and by the split-toning shadows; and the screen-space ink was drawn at a density the voxel city's many small depth edges could not carry (30 to 50 percent of the frame under ink, against the board's 11).
+
+**What changed (views, shaders, UI layout; no `Sim/`, `Net/` or `Runtime/Feel/` file touched)**
+- `HlInkOutline.shader`: the grade runs in perceptual space with knobs `_HlGrade` (S-curve, saturation, gain, lift) and `_HlHatch` (set from `HlRunner.InkGrade`), a soft highlight shoulder (the boards have no pure white), hatching only in the deepest shadow.
+- `HlRunner.InkGrade`: neutral split toning, lighter linear-correct shadow tint, sky and fog as slate-blue, bloom 0.7, depth edge threshold 0.36 and sensitivity 6, silhouette 3.8 px and interior 1.2 px, near-black line colour.
+- Palette (`BoardPalette`): cooler slate-blue (hue 215 to 225, not 240 to 260); neon emission 1.7 (was 3.0) and dressing signs 2.4 (was 4.2) so signs stay pink and cyan instead of clipping to white.
+- Crew mech (`TripoKit.GradeCrew`, `HlInkLit`): the baked texture's luma is lifted (`_GradeGamma`, `_GradeGain`) and the tan ramp is lighter; the live test showed the dark blob came from the normal-edge lines on the Tripo mesh, so `normalThreshold` is 0.7.
+- Government units (`TripoKit.GradeGov`, `EnemyView.Tripo`): the same gradient map with an off-white and grey ramp and the red kept only where the baked texture is strongly red (accents); the Elite tint is a light warm grey, no longer the crew's tan.
+- Garage (`GarageStage`): lavender-grey concrete, slab and steel one to two steps darker, tubes at 1.5x emission, ceiling beams and header no longer cast shadows over the mech, and the line weight eases to 75 percent while the garage shows (restored on hide).
+- HUD (`LoopHud`): CONTRACT and "LEVEL n · condition · SEED" moved onto their own cream card under the Netsight card, left-anchored like the other cards (they overlapped the Bandwidth card).
+
+**Measurement table** (board = 3/33/44/54/73 street, 2/31/45/59/74 garage). Percentiles p5/p25/p50/p75/p95, then mean saturation and ink share. Street and combat compare to ink-gameplay; garage to ink-garage.
+
+| Round | Change | Street p5/25/50/75/95 | Sat | Ink | Combat avg p5/25/50/75/95 | Sat | Ink | Garage p5/25/50/75/95 | Sat | Ink |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| board | | 3/33/44/54/73 | 35 | 11 | same board | 35 | 11 | 2/31/45/59/74 | 30 | 11 |
+| 0 look 3 | | 8/9/13/21/54 | 68 | 48 | 8/9/11/32/55 | 63 | 52 | 8/10/14/38/74 | 57 | 42 |
+| 1 | perceptual grade, neutral split toning | 14/16/32/46/70 | 41 | 0.5 | 14/14/22/44/62 | 42 | 0.8 | 14/15/22/48/97 | 37 | 1.5 |
+| 3 | linear-correct line colour, slate palette | 3/8/32/49/82 | 39 | 30 | 15/33/45/52/86 | 31 | 0.9 | 4/6/20/52/97 | 36 | 39 |
+| 6 | depth threshold 0.32, silhouette 4.2 | 5/30/40/50/77 | 33 | 12 | (view lost) | | | 4/14/51/69/97 | 27 | 24 |
+| 8 | shoulder, neon down, enemy grade | 4/33/42/52/71 | 33 | 12 | 3/31/38/46/68 | 39 | 15 | 3/13/52/64/89 | 28 | 25 |
+| 12 | gain 1.0, lift 0.09, garage lines eased | 4/35/44/55/72 | 32 | 11 | 3/35/43/50/73 | 36 | 12 | 4/46/58/64/79 | 26 | 17 |
+| 13 final | garage palette darker | 4/35/44/55/72 | 31 | 10 | 3/31/39/49/68 | 35 | 16 | 4/40/51/60/79 | 29 | 19 |
+
+(Rounds 2, 4, 5, 7, 9 to 11 were intermediate or lost to the shared Editor reloading the session when another agent edited scripts; they are in the working log, not the table.)
+
+**Final board-vs-game gap:** street, every percentile within 6 percent and ink share 10 versus 11 (saturation 31 versus 35, 10 percent low); combat, p5 to p95 within 12 percent (p50 39 versus 44) with ink 16 versus 11 because a busy fight carries more line; garage p75 and saturation within 3 percent, p50 +13 percent, p95 +7 percent, but p25 40 versus 31 and ink 19 versus 11, so the garage is flatter than the board (the board has deep recesses and black pegboard and tools; ours has fewer black masses and heavy pipes). Hue: the game's mass sits in the 210 to 240 bin (58 to 60 percent combat, 44 garage) against the board's 49 to 50, with more 240 to 270 in the garage (15 versus 10) and more pink than the board in the street (12 versus 7: sign density).
+
+**Crew mech and enemies:** the crew mech now reads warm tan with pink lights and light values in the street, combat and garage; the dark blob was the interior ink on the Tripo normals, not the colour. Drones read off-white and grey with a pink-red trim; a second look with a drone and an Elite close up is worth one more round (the Elite is a light warm grey now, the shade of its trim still amber).
+
+**Numbers:** compile clean; Hardlight EditMode 254/254; PlayMode 15/15; `npm test` passes; 160 to 220 fps in a wave 4 fight at 1249p in the Editor (one low sample of 68 while the other agent's play session was also drawing). Not done: kanji and graffiti on the facades, the glass skybridge, clean pen lines on the interior of the Tripo meshes (the cost of turning their normal edges down is less panel line on the mech), and a darker, more contrasty garage.

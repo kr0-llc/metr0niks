@@ -31,7 +31,8 @@ namespace Hardlight.Runtime
             var a = TripoKit.Get(Kind == EnemyKind.Drone ? TripoPart.Drone : TripoPart.Walker);
             if (a == null) return;
             var mat = TripoKit.MakeMaterial(a, PInk.Orange);
-            if (Elite) mat.SetColor("_BaseColor", new Color(1f, 0.8f, 0.52f));    // an Elite walker is warmer, on top of its 1.3 size
+            TripoKit.GradeGov(mat);
+            if (Elite) mat.SetColor("_BaseColor", new Color(1f, 0.93f, 0.84f));    // an Elite walker is a shade warmer (never the crew's tan), on top of its 1.3 size
             mats.Add(mat);
             tripoRoot = new GameObject("tripo").transform;
             tripoRoot.SetParent(transform, false);

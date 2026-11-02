@@ -12,32 +12,32 @@ namespace Hardlight.Runtime.Dressing
         {
             switch (i)
             {
-                case RInk.Street: return Hex("5a5f84");
-                case RInk.Pave: return Hex("70769a");
+                case RInk.Street: return Hex("4f6482");
+                case RInk.Pave: return Hex("667f9c");
                 case RInk.Cream: return Hex("d8cdb8");
-                case RInk.Stone: return Hex("8b92b8");
-                case RInk.Indigo: return Hex("4a5594");
-                case RInk.Slate: return Hex("6577ac");
+                case RInk.Stone: return Hex("8191b0");
+                case RInk.Indigo: return Hex("4a5f90");
+                case RInk.Slate: return Hex("5f7da6");
                 case RInk.Rust: return Hex("a06c70");
                 case RInk.Ochre: return Hex("b09c80");
                 case RInk.AwnRed: return Hex("d0407a");
                 case RInk.AwnTeal: return Hex("2f9aa8");
                 case RInk.Glass: return Hex("90c0e0");
-                case RInk.Pillar: return Hex("7d84aa");
-                case RInk.Deck: return Hex("565a82");
+                case RInk.Pillar: return Hex("7889a3");
+                case RInk.Deck: return Hex("505f80");
                 case RInk.Rail: return Hex("2a2b48");
                 case RInk.Garden: return Hex("5f8c76");
                 case RInk.Tree: return Hex("3d6258");
-                case RInk.Vault: return Hex("33386a");
+                case RInk.Vault: return Hex("35466a");
                 case RInk.Lane: return Hex("e0dcf0");
-                case RInk.Podium: return Hex("959abe");
+                case RInk.Podium: return Hex("8c9ab6");
                 case RInk.Tram: return Hex("bcc4e0");
                 default: return raw;
             }
         }
 
         // Neon leads the eye but stays an accent; the grade's bloom threshold sits above windows.
-        public static float Glow(byte i) => i == RInk.NeonPink || i == RInk.NeonCyan ? 3.4f : i == RInk.Holo || i == RInk.PadPaint ? 2.4f : 1.4f;
+        public static float Glow(byte i) => i == RInk.NeonPink || i == RInk.NeonCyan ? 1.7f : i == RInk.Holo || i == RInk.PadPaint ? 1.5f : 1.15f;
 
         public static Color Hex(string h) { ColorUtility.TryParseHtmlString("#" + h, out var c); return c; }
     }

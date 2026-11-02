@@ -17,8 +17,8 @@ namespace Hardlight.Runtime.Garage
         Transform r;
         System.Random rng;
         // palette (the boards: grey-lavender and slate concrete, cream, rust and tan salvage, pastel pink and cyan tubes)
-        static readonly Color Concrete = Hex("a9aabf"), ConcreteDark = Hex("85879e"), Slab = Hex("c1c0d0"), Steel = Hex("6c7396"), SteelDark = Hex("454965"),
-            Cream = Hex("e4dccb"), Rust = Hex("b0785a"), Tan = Hex("c9a47a"), Ink = Hex("2b2a3e"), Pink = Hex("ff4f9a"), Cyan = Hex("44e0ff"),
+        static readonly Color Concrete = Hex("6f7a98"), ConcreteDark = Hex("5a6480"), Slab = Hex("6a7390"), Steel = Hex("7a84a8"), SteelDark = Hex("66709a"),
+            Cream = Hex("e4dccb"), Rust = Hex("b0785a"), Tan = Hex("c9a47a"), Ink = Hex("4a4e6a"), Pink = Hex("ff4f9a"), Cyan = Hex("44e0ff"),
             PinkSoft = Hex("f08ab4"), CyanSoft = Hex("7fdcec"), Teal = Hex("5aa6a8"), Yellow = Hex("e8c16a");
 
         public static GarageStage Build(Transform parent)
@@ -29,6 +29,24 @@ namespace Hardlight.Runtime.Garage
             s.r = go.transform; s.rng = new System.Random(7);
             s.Make();
             return s;
+        }
+
+        // look 4: the workshop is busy (shelves, pipes, tools), so the same brush weight reads as a dark mass; lighter lines while it shows
+        float lineSil, lineInt; bool linesEased;
+        void OnEnable()
+        {
+            var look = HlRunner.Instance != null && HlRunner.Instance.FeelLayer != null ? HlRunner.Instance.FeelLayer.Look : null;
+            if (look == null || linesEased) return;
+            lineSil = look.Silhouette; lineInt = look.Interior; linesEased = true;
+            look.Silhouette = lineSil * 0.75f; look.Interior = lineInt * 0.85f;
+        }
+
+        void OnDisable()
+        {
+            if (!linesEased) return;
+            var look = HlRunner.Instance != null && HlRunner.Instance.FeelLayer != null ? HlRunner.Instance.FeelLayer.Look : null;
+            if (look != null) { look.Silhouette = lineSil; look.Interior = lineInt; }
+            linesEased = false;
         }
 
         float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
@@ -64,14 +82,14 @@ namespace Hardlight.Runtime.Garage
         {
             var beam = Mat(Steel); var dark = Mat(SteelDark);
             // a deep header beam across the back, I-beams over the bay
-            Box(r, new Vector3(0, WallH - 1.6f, BackZ - 1.1f), new Vector3(48f, 3.2f, 2.2f), Mat(ConcreteDark));
-            Box(r, new Vector3(LeftX + 1.1f, WallH - 1.6f, 1f), new Vector3(2.2f, 3.2f, 34f), Mat(ConcreteDark));
+            Box(r, new Vector3(0, WallH - 1.6f, BackZ - 1.1f), new Vector3(48f, 3.2f, 2.2f), Mat(ConcreteDark), null, false);
+            Box(r, new Vector3(LeftX + 1.1f, WallH - 1.6f, 1f), new Vector3(2.2f, 3.2f, 34f), Mat(ConcreteDark), null, false);
             for (int i = 0; i < 3; i++)
             {
                 float z = -9f + i * 11f;
-                Box(r, new Vector3(0, WallH - 1.3f, z), new Vector3(48f, 1.0f, 0.6f), dark);                    // web
-                Box(r, new Vector3(0, WallH - 0.7f, z), new Vector3(48f, 0.25f, 2.0f), beam);                  // top flange
-                Box(r, new Vector3(0, WallH - 1.9f, z), new Vector3(48f, 0.25f, 2.0f), beam);                  // bottom flange
+                Box(r, new Vector3(0, WallH - 1.3f, z), new Vector3(48f, 1.0f, 0.6f), dark, null, false);                    // web
+                Box(r, new Vector3(0, WallH - 0.7f, z), new Vector3(48f, 0.25f, 2.0f), beam, null, false);                  // top flange
+                Box(r, new Vector3(0, WallH - 1.9f, z), new Vector3(48f, 0.25f, 2.0f), beam, null, false);                  // bottom flange
             }
             // pipes and a conduit along the header
             Cyl(r, new Vector3(0, WallH - 3.9f, BackZ - 0.9f), 0.35f, 46f, Mat(Hex("7a82a6")), new Vector3(0, 0, 90));
@@ -93,12 +111,12 @@ namespace Hardlight.Runtime.Garage
                 for (int k = 0; k < 4; k++) Box(r, new Vector3(x, 1.2f + k * 3.4f, zg - 0.78f), new Vector3(1.55f, 0.55f, 0.1f), stripe, null, false);   // hazard bands
                 Box(r, new Vector3(x - sx * 0.2f, 6f, zg - 0.8f), new Vector3(0.9f, 1.5f, 0.12f), Mat(Ink), null, false);                         // a control box
             }
-            Box(r, new Vector3(0, h + 0.4f, zg), new Vector3(21f, 1.5f, 1.8f), steel);                                       // the top beam
-            Box(r, new Vector3(0, h + 1.3f, zg), new Vector3(21f, 0.3f, 2.4f), dark);
+            Box(r, new Vector3(0, h + 0.4f, zg), new Vector3(21f, 1.5f, 1.8f), steel, null, false);                                       // the top beam
+            Box(r, new Vector3(0, h + 1.3f, zg), new Vector3(21f, 0.3f, 2.4f), dark, null, false);
             for (int k = -4; k <= 4; k++) Box(r, new Vector3(k * 2.2f, h + 0.4f, zg - 0.92f), new Vector3(0.18f, 1.5f, 0.1f), dark, null, false);
             // the trolley and hoist
-            Box(r, new Vector3(0.6f, h - 0.7f, zg), new Vector3(3.4f, 1.5f, 2.6f), dark);
-            Box(r, new Vector3(0.6f, h - 1.9f, zg), new Vector3(1.6f, 1.2f, 1.6f), Mat(Rust));
+            Box(r, new Vector3(0.6f, h - 0.7f, zg), new Vector3(3.4f, 1.5f, 2.6f), dark, null, false);
+            Box(r, new Vector3(0.6f, h - 1.9f, zg), new Vector3(1.6f, 1.2f, 1.6f), Mat(Rust), null, false);
             Strut(r, new Vector3(0.6f, h - 2.4f, zg), new Vector3(0.6f, 10.2f, zg), 0.14f, Mat(Ink));
             Ball(r, new Vector3(0.6f, 9.9f, zg), Vector3.one * 0.9f, Mat(Ink));
             foreach (int sx in new[] { -1, 1 })
@@ -428,7 +446,7 @@ namespace Hardlight.Runtime.Garage
 
         void Tube(Vector3 a, Vector3 b, Color c, float radius = 0.28f)
         {
-            Box(r, (a + b) * 0.5f, new Vector3(Mathf.Max(0.3f, Mathf.Abs(b.x - a.x) + radius * 2), radius * 2, Mathf.Max(0.3f, Mathf.Abs(b.z - a.z) + radius * 2)), Mat(c, 2.0f), null, false);
+            Box(r, (a + b) * 0.5f, new Vector3(Mathf.Max(0.3f, Mathf.Abs(b.x - a.x) + radius * 2), radius * 2, Mathf.Max(0.3f, Mathf.Abs(b.z - a.z) + radius * 2)), Mat(c, 1.5f), null, false);
             foreach (var e in new[] { a, b }) Box(r, e, new Vector3(radius * 2.6f, radius * 3.4f, radius * 2.6f), Mat(SteelDark), null, false);
             Box(r, (a + b) * 0.5f + new Vector3(0, radius * 2.2f, 0), new Vector3(Mathf.Max(0.3f, Mathf.Abs(b.x - a.x)) + 0.2f, 0.16f, Mathf.Max(0.3f, Mathf.Abs(b.z - a.z)) + 0.2f), Mat(SteelDark), null, false);
         }
