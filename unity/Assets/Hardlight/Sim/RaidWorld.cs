@@ -127,12 +127,13 @@ namespace Hardlight.Sim
                     hitEnemy(e, HlTune.LandEnemyDmg, e.LastBy, HitKind.Collapse, Grade.None);
                 }
                 foreach (var m in Mechs)
-                {
-                    if (m.Dead) continue;
-                    if (Under(l, m.X, m.Z, HlTune.MechRadius, m.Y, m.Y + HlTune.MechHeight)) hitMech(m, HlTune.LandMechDmg, 2, m.X, m.Y, m.Z);
-                    if (Blocked(m.X, m.Z, m.Y, HlTune.MechRadius, HlTune.MechHeight))
-                    { m.Y = FloorAt(m.X, m.Z, HlTune.MechRadius, l.TopY + 1); m.Vy = 0; }
-                }
+                    if (!m.Dead && Under(l, m.X, m.Z, HlTune.MechRadius, m.Y, m.Y + HlTune.MechHeight)) hitMech(m, HlTune.LandMechDmg, 2, m.X, m.Y, m.Z);
+            }
+            // only after every landing of this tick has hurt what it fell on: lift whatever is buried
+            foreach (var l in District.Landings)
+            {
+                foreach (var m in Mechs)
+                    if (!m.Dead && Blocked(m.X, m.Z, m.Y, HlTune.MechRadius, HlTune.MechHeight)) { m.Y = FloorAt(m.X, m.Z, HlTune.MechRadius, l.TopY + 1); m.Vy = 0; }
                 foreach (var e in Enemies)
                     if (e.Alive && e.Kind == EnemyKind.Walker && Blocked(e.X, e.Z, e.Y, e.R, e.H)) e.Y = FloorAt(e.X, e.Z, e.R, l.TopY + 1);
             }

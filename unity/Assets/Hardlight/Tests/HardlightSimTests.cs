@@ -241,6 +241,24 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void SpansLandingOnTheSameTick_EachCrushWhatIsUnderThem()
+        {
+            var r = Quiet(); var lv = r.Level; var (a, b, cap) = Pair(r, 4);
+            var ids = new List<int>();
+            foreach (var c in r.District.Chunks)
+                if (c.Kind == ChunkKind.Span && c.Holds.Contains(cap.Id))
+                {
+                    var w = new Enemy { Id = 800 + ids.Count, Kind = EnemyKind.Walker, X = lv.DeckX + 9.5f, Z = c.CentreZ, Hp = HlTune.WalkerHp, MaxHp = HlTune.WalkerHp, R = HlTune.WalkerRadius, H = HlTune.WalkerHeight, Cd = 99, Stag = 100 };
+                    w.Y = r.FloorAt(w.X, w.Z, w.R, 5); r.Enemies.Add(w); ids.Add(w.Id);
+                }
+            Assert.AreEqual(2, ids.Count);
+            Break(r, a); Break(r, b);
+            int killed = 0;
+            for (int t = 0; t < 300; t++) { r.Step(new[] { Idle(r.Mechs[0]) }); killed += Count(r, HlEv.EnemyKilled, e => ids.Contains(e.A)); r.Events.Clear(); }
+            Assert.AreEqual(2, killed);
+        }
+
+        [Test]
         public void KnockedWalker_HittingAPillar_DamagesIt()
         {
             var r = Quiet(); var (a, _, _) = Pair(r, 2);

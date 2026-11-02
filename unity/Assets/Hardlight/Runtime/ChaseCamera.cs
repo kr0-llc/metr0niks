@@ -14,7 +14,7 @@ namespace Hardlight.Runtime
         public float Distance = 21f, MinDistance = 10f, Height = 9.5f, Shoulder = 4.2f;
         public float Fov = 58f, FovUnderDeck = 70f, Sensitivity = 0.11f;
         public Vector3 Pivot { get; private set; }
-        float dist, fov, low;
+        float dist, fov, low, shoulderNow = -1;
 
         public void Look(Vector2 delta)
         {
@@ -30,11 +30,23 @@ namespace Hardlight.Runtime
             low = Mathf.MoveTowards(low, under ? 1f : 0f, 2.5f * dt);
             Pivot = mechFeet + Vector3.up * Mathf.Lerp(Height, 7.5f, low);
             var rot = Quaternion.Euler(Mathf.Lerp(Pitch, Mathf.Min(Pitch, 4f), low), Yaw, 0);
-            var want = Pivot + rot * new Vector3(Shoulder, 0, -Mathf.Lerp(Distance, 17f, low));
+            // the shoulder offset shrinks against a wall at the mech's side
+            var right = rot * Vector3.right;
+            float shoulder = Shoulder;
+            if (d != null && d.Ray(Pivot.x, Pivot.y, Pivot.z, right.x, right.y, right.z, Shoulder + 2.5f, out _, out _, out _, out float side))
+                shoulder = Mathf.Max(0f, side - 2.5f);
+            shoulderNow = shoulderNow <= -1 ? shoulder : Mathf.MoveTowards(shoulderNow, shoulder, 12f * dt);
+            var want = Pivot + rot * new Vector3(shoulderNow, 0, -Mathf.Lerp(Distance, 17f, low));
             var dir = want - Pivot; float len = dir.magnitude; dir /= len;
             float target = len;
-            if (d != null && d.Ray(Pivot.x, Pivot.y, Pivot.z, dir.x, dir.y, dir.z, len, out _, out _, out _, out float hit))
-                target = Mathf.Max(MinDistance, hit - 1.2f);
+            // a fat ray: the centre and four rays 1.4 m around it, so the lens never sits in a wall face
+            var up = rot * Vector3.up;
+            for (int k = 0; k < 5 && d != null; k++)
+            {
+                var o = Pivot + (k == 1 ? right : k == 2 ? -right : k == 3 ? up : k == 4 ? -up : Vector3.zero) * 1.4f;
+                if (d.Ray(o.x, o.y, o.z, dir.x, dir.y, dir.z, len, out _, out _, out _, out float hit))
+                    target = Mathf.Min(target, Mathf.Max(MinDistance, hit - 1.2f));
+            }
             dist = dist <= 0 ? target : target < dist ? target : Mathf.MoveTowards(dist, target, 25f * dt);
             fov = fov <= 0 ? Fov : Mathf.MoveTowards(fov, under ? FovUnderDeck : Fov, 20f * dt);
             Cam.fieldOfView = fov;
