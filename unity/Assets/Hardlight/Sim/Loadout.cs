@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
@@ -18,14 +19,13 @@ namespace Hardlight.Sim
 
         public ulong Hash()
         {
-            ulong h = 1469598103934665603UL;
-            void U(ulong v) { h ^= v; h *= 1099511628211UL; }
+            var h = StateHasher.Start();
             foreach (var id in Fitted)
             {
-                U((ulong)(id == null ? 0 : id.GetHashCodeStable()));
-                U((ulong)(uint)BitConverter.SingleToInt32Bits(WearOf(id))); U((ulong)MkOf(id));
+                h.U((ulong)(id == null ? 0 : id.GetHashCodeStable()));
+                h.F(WearOf(id)); h.U((ulong)MkOf(id));
             }
-            return h;
+            return h.Value;
         }
     }
 

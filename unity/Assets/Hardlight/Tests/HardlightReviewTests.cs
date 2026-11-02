@@ -1,6 +1,7 @@
 using System;
 using Hardlight.Sim;
 using NUnit.Framework;
+using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {
@@ -50,7 +51,7 @@ namespace Hardlight.Tests
         {
             var r = Quiet(); var m = r.Mechs[0];
             r.Step(new[] { Idle(m, PilotInput.Jet) });
-            Run(r, (int)(HlTune.JetCooldown * HlTune.Hz) + 2, q => Idle(q));   // the cooldown is over, the mech still in the air
+            Run(r, (int)(HlTune.JetCooldown * FixedClock.Hz) + 2, q => Idle(q));   // the cooldown is over, the mech still in the air
             Assert.IsFalse(m.Grounded, "should still be airborne");
             float vy = m.Vy;
             r.Step(new[] { Idle(m, PilotInput.Jet) });
@@ -107,7 +108,7 @@ namespace Hardlight.Tests
             var r = new Raid(HlTune.Seed, 1); var m = r.Mechs[0];
             m.Scrap = 12; r.Scraps.Add(new ScrapCube { X = m.X + 50, Y = 1, Z = m.Z, Settled = true, Worth = 1 });
             r.Breather = 0; r.Wave = HlTune.Waves.Length; r.Queue.Clear();
-            Run(r, (int)(HlTune.ChooseTime * HlTune.Hz) + 5, q => Idle(q));   // M2: wave 5 opens the prompt; its timer extracts
+            Run(r, (int)(HlTune.ChooseTime * FixedClock.Hz) + 5, q => Idle(q));   // M2: wave 5 opens the prompt; its timer extracts
             Assert.AreEqual(RaidState.Extracted, r.State);
             Assert.AreEqual(13, r.Banked);
         }
@@ -264,7 +265,7 @@ namespace Hardlight.Tests
                 r.Events.Clear();
             }
             Assert.That(tell, Is.GreaterThanOrEqualTo(0), "no tell");
-            Assert.AreEqual(HlTune.DroneWindUp, (shot - tell) * HlTune.Dt, 1.5f * HlTune.Dt);
+            Assert.AreEqual(HlTune.DroneWindUp, (shot - tell) * FixedClock.Dt, 1.5f * FixedClock.Dt);
         }
 
         static bool OrbHits(bool dash)

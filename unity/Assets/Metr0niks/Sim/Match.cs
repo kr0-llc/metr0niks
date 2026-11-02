@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Metr0niks.Core;
 
 namespace Metr0niks.Sim
 {
@@ -11,7 +12,7 @@ namespace Metr0niks.Sim
         public const float Dt = 1f / 60f;
         public readonly Tune T;
         public readonly World World;
-        public readonly Rng Rng;
+        public readonly ParkMiller Rng;
         public readonly int Seed;
         public readonly List<Mech> Players = new List<Mech>();
         public readonly List<Enemy> Bots = new List<Enemy>();
@@ -37,7 +38,7 @@ namespace Metr0niks.Sim
         {
             Seed = seed;
             T = tune ?? new Tune();
-            Rng = new Rng(seed);
+            Rng = new ParkMiller(seed);
             World = MapGen.Build(seed);
             for (int i = 0; i < players; i++) Players.Add(NewPlayer(i));
             inputs = new MechInput[players];
@@ -1289,14 +1290,14 @@ namespace Metr0niks.Sim
         {
             unchecked
             {
-                long h = 1469598103934665603;
-                void Mix(long v) { h ^= v; h *= 1099511628211; }
+                var h = StateHasher.Start();
+                void Mix(long v) => h.U((ulong)v);
                 Mix(Tick); Mix(Rng.State);
                 foreach (var p in Players) { Mix((long)(p.X * 1000)); Mix((long)(p.Y * 1000)); Mix((long)p.Hp); Mix((long)(p.Heat * 100)); }
                 foreach (var b in Bots) { Mix((long)(b.X * 1000)); Mix((long)(b.Y * 1000)); Mix((long)b.Hp); Mix((long)b.Kind); Mix((long)b.State); Mix(b.ShieldEnd); Mix(b.Blown ? 1 : 0); }
                 int solid = 0; foreach (var v in World.Vox) if (v != 0) solid++;
                 Mix(solid); Mix(Run.Scrap); Mix(Run.Kills);
-                return h;
+                return (long)h.Value;
             }
         }
     }

@@ -3,6 +3,7 @@
     "rootNamespace": "Hardlight.Netplay",
     "references": [
         "Hardlight.Sim",
+        "Metr0niks.Core",
         "Unity.Netcode.Runtime",
         "Unity.Networking.Transport",
         "Unity.Collections",

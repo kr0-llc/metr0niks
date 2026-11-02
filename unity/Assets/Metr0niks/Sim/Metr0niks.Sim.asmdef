@@ -1,7 +1,9 @@
 {
     "name": "Metr0niks.Sim",
     "rootNamespace": "Metr0niks.Sim",
-    "references": [],
+    "references": [
+        "Metr0niks.Core"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

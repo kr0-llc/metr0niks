@@ -2,6 +2,7 @@ using System;
 using Hardlight.Runtime;
 using Hardlight.Sim;
 using NUnit.Framework;
+using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {
@@ -130,8 +131,8 @@ namespace Hardlight.Tests
                 r.Step(idle);
                 foreach (var e in r.Events)
                 {
-                    if (e.Type == HlEv.EnemyLanded && e.A >= 0 && landedAt < 0 && r.Wave == 1) landedAt = r.Tick * HlTune.Dt;
-                    if (e.Type == HlEv.EnemyShot && firstShot < 0) firstShot = r.Tick * HlTune.Dt;
+                    if (e.Type == HlEv.EnemyLanded && e.A >= 0 && landedAt < 0 && r.Wave == 1) landedAt = r.Tick * FixedClock.Dt;
+                    if (e.Type == HlEv.EnemyShot && firstShot < 0) firstShot = r.Tick * FixedClock.Dt;
                 }
                 r.Events.Clear();
             }
@@ -197,7 +198,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(1, Count(r, HlEv.Dash, e => e.B == 1), "one air dash event");
             Assert.AreEqual(HlTune.DashSpeed, m.Speed, 0.5f); Assert.Greater(m.Vx, HlTune.DashSpeed * 0.9f, "east, the way the stick points");
             Assert.LessOrEqual(m.Vy, vy0 + 1e-3f, "no vertical gain");
-            Run(r, (int)(HlTune.DashTime * HlTune.Hz) + 2, 0, 1f, 0);
+            Run(r, (int)(HlTune.DashTime * FixedClock.Hz) + 2, 0, 1f, 0);
             Assert.Greater(m.X - x0, HlTune.DashSpeed * HlTune.DashTime * 0.8f, "it covered the dash distance");
         }
 
@@ -236,7 +237,7 @@ namespace Hardlight.Tests
         {
             var r = InAir(); var m = r.Mechs[0]; float heat0 = m.Heat;
             Run(r, 1, PilotInput.Dash, 1f, 0);
-            Assert.AreEqual(m.Stats.DashCooldown, m.DashCd, HlTune.Dt * 2, "the same cooldown as a ground dash");
+            Assert.AreEqual(m.Stats.DashCooldown, m.DashCd, FixedClock.Dt * 2, "the same cooldown as a ground dash");
             Assert.AreEqual(heat0 + HlTune.DashHeat * m.Stats.DashHeatMul * m.Stats.HeatMul, m.Heat, 1f, "the dash's heat");
         }
 
@@ -254,7 +255,7 @@ namespace Hardlight.Tests
         {
             var r = InAir(); var m = r.Mechs[0];
             Run(r, 1, PilotInput.Dash, 1f, 0);
-            Run(r, (int)(HlTune.DashTime * HlTune.Hz) + 3, 0, 1f, 0);
+            Run(r, (int)(HlTune.DashTime * FixedClock.Hz) + 3, 0, 1f, 0);
             if (!m.Grounded) Assert.LessOrEqual(m.Speed, HlTune.MechSpeed * m.Stats.TopSpeedMul + 0.5f);
         }
 

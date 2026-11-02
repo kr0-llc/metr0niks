@@ -6,8 +6,6 @@ namespace Hardlight.Sim
     // distance + speed pair is stretched so the distance still lands (dash, walker charge).
     public static class HlTune
     {
-        public const int Hz = 60;
-        public const float Dt = 1f / Hz;
         public const float LenK = 6.25f;           // GDD length -> Hardlight metres
         public const float SpeedK = 1.82f;         // GDD speed -> Hardlight m/s
 

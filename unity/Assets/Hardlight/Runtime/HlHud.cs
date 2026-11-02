@@ -5,6 +5,7 @@ using InkPoc;
 using UnityEngine;
 using UnityEngine.UI;
 using PInk = InkPoc.Ink;
+using Metr0niks.Core;
 
 namespace Hardlight.Runtime
 {
@@ -166,7 +167,7 @@ namespace Hardlight.Runtime
             if (charging)
             {
                 // drawn from the press tick plus the render time since the last tick, so it closes smoothly
-                float rt = m.Ring + alpha * HlTune.Dt;
+                float rt = m.Ring + alpha * FixedClock.Dt;
                 float s = (72f + (30f - 72f) * rt / HlTune.RingTarget) / 30f;
                 timing.rectTransform.localScale = Vector3.one * Mathf.Max(0.2f, s);
                 var g = Raid.gradeRing(rt);

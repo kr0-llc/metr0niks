@@ -3,6 +3,7 @@
     "rootNamespace": "Hardlight.Tests",
     "references": [
         "Hardlight.Sim",
+        "Metr0niks.Core",
         "Hardlight.Net",
         "Hardlight.Runtime",
         "Metr0niks.CityLab.Gen",

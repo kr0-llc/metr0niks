@@ -1,19 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Metr0niks.Core;
 
 namespace Metr0niks.Sim
 {
-    // Park-Miller stream, the same generator as sim.js, so a seed means the same thing in both builds.
-    public sealed class Rng
-    {
-        long seed;
-        public Rng(int s) { seed = Math.Max(1, s % 2147483647); }
-        public float Next() { seed = seed * 16807 % 2147483647; return (seed - 1) / 2147483646f; }
-        public int Range(int min, int maxIncl) => min + (int)(Next() * (maxIncl - min + 1));
-        public float Range(float a, float b) => a + (b - a) * Next();
-        public long State => seed;
-    }
-
     // A seeded slice of Overpass Sector 4: the Underpass plaza under an elevated deck on pillars, brick and
     // concrete blocks with lit windows, container stacks, a water tower on legs and barrier cover.
     // The layout pass is rules first (lots, streets, landmarks); the seed only varies sizes, heights and colours.
@@ -36,7 +26,7 @@ namespace Metr0niks.Sim
 
         public static World Build(int seed)
         {
-            var rng = new Rng(seed * 7919 + 13);
+            var rng = new ParkMiller(seed * 7919 + 13);
             var w = new World(W, D, H);
             w.AddStructure(StructKind.Ground, 0, true);   // structure 0: nothing
 
@@ -90,7 +80,7 @@ namespace Metr0niks.Sim
             return w;
         }
 
-        static void BuildBand(World w, Rng rng, int x0, int y0, int y1, List<int[]> clear)
+        static void BuildBand(World w, ParkMiller rng, int x0, int y0, int y1, List<int[]> clear)
         {
             int x = x0;
             while (x < W - 4)
@@ -112,7 +102,7 @@ namespace Metr0niks.Sim
             }
         }
 
-        static void Block(World w, Rng rng, int x0, int y0, int bw, int bd, int h)
+        static void Block(World w, ParkMiller rng, int x0, int y0, int bw, int bd, int h)
         {
             var hue = Hues[(int)(rng.Next() * Hues.Length) % Hues.Length];
             var s = w.AddStructure(StructKind.Building, hue, true);
@@ -137,7 +127,7 @@ namespace Metr0niks.Sim
             w.Set(dx, y0, 0, Mat.Lamp, s);
         }
 
-        static void Stack(World w, Rng rng, int x, int y, int n)
+        static void Stack(World w, ParkMiller rng, int x, int y, int n)
         {
             for (int k = 0; k < n; k++)
             {

@@ -1,4 +1,5 @@
 using System;
+using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
@@ -18,7 +19,7 @@ namespace Hardlight.Sim
             var p = r.Mechs[Idx];
             if (p.Dead) return default;
             if (r.Choosing) return PilotInput.Make(0, 0, p.AimX, p.AimY, p.AimZ, ExtractOnChoose ? PilotInput.Extract : PilotInput.Overtime);
-            float dt = HlTune.Dt;
+            float dt = FixedClock.Dt;
             Enemy tgt = null; float td = float.MaxValue;
             foreach (var e in r.Enemies)
             {

@@ -1,4 +1,5 @@
 using System;
+using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
@@ -14,7 +15,7 @@ namespace Hardlight.Sim
 
         public static LevelPlan For(int climbSeed, int level)
         {
-            var rng = new HlRng(climbSeed * 92821 + 7);
+            var rng = new SplitMix(climbSeed * 92821 + 7);
             LevelPlan prev = null, p = null;
             for (int l = 1; l <= Math.Max(1, level); l++)
             {

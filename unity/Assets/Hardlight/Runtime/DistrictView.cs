@@ -4,6 +4,7 @@ using Metr0niks.CityLab;
 using UnityEngine;
 using UnityEngine.Rendering;
 using RInk = Metr0niks.RaidLab.Ink;
+using Metr0niks.Core;
 
 namespace Hardlight.Runtime
 {
@@ -219,7 +220,7 @@ namespace Hardlight.Runtime
             {
                 var ch = district.Chunks[kv.Key];
                 if (!kv.Value) continue;
-                float drop = ch.State == ChunkState.Falling ? ch.Drop + ch.DropV * HlTune.Dt * alpha : ch.Drop;
+                float drop = ch.State == ChunkState.Falling ? ch.Drop + ch.DropV * FixedClock.Dt * alpha : ch.Drop;
                 kv.Value.position = new Vector3(ch.MinX, ch.MinY - 1 - drop, ch.MinZ);
             }
         }

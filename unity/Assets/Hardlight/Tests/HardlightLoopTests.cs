@@ -4,6 +4,7 @@ using Hardlight.Runtime;
 using Hardlight.Sim;
 using NUnit.Framework;
 using UnityEngine;
+using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {
@@ -179,7 +180,7 @@ namespace Hardlight.Tests
                 r.Events.Clear();
             }
             Assert.That(marked, Is.GreaterThanOrEqualTo(0), "a pod marker");
-            Assert.AreEqual(HlTune.PodMarker, (landed - marked) * HlTune.Dt, 2 * HlTune.Dt);
+            Assert.AreEqual(HlTune.PodMarker, (landed - marked) * FixedClock.Dt, 2 * FixedClock.Dt);
             int n = r.Nav.NodeAt(p.X, p.Y, p.Z);
             Assert.That(r.Nav.PathMetres(r.Flow, n), Is.InRange(HlTune.PodPathLo - 4, HlTune.PodPathHi + 4));
         }
@@ -302,7 +303,7 @@ namespace Hardlight.Tests
         public void ThePromptTimer_Extracts()
         {
             var r = AtPrompt(); Assert.IsTrue(r.Choosing);
-            Run(r, (int)(HlTune.ChooseTime * HlTune.Hz) + 2);
+            Run(r, (int)(HlTune.ChooseTime * FixedClock.Hz) + 2);
             Assert.AreEqual(RaidState.Extracted, r.State);
         }
 
@@ -329,7 +330,7 @@ namespace Hardlight.Tests
             {
                 var r = Quiet(); r.Overtime = ot;
                 var d = new Enemy { Id = 1, Kind = EnemyKind.Drone, X = 30, Y = 9, Z = 140, Hp = 1, MaxHp = 60, R = 1.6f, H = 2, Cd = 99 };
-                r.Enemies.Add(d); r.Rng = new HlRng(99);
+                r.Enemies.Add(d); r.Rng = new SplitMix(99);
                 r.hitEnemy(d, 4, 0, HitKind.Heavy, Grade.Perfect);   // a Perfect heavy kill pays in full, so the x1.5 shows through the half-scrap rounding
                 return r.Scraps.Count;
             }
@@ -343,7 +344,7 @@ namespace Hardlight.Tests
         {
             var r = AtPrompt(); r.Step(new[] { Idle(r.Mechs[0], PilotInput.Overtime) });
             r.Queue.Clear(); r.Enemies.Clear();
-            Run(r, (int)(HlTune.ExtractDelay * HlTune.Hz) + 5);
+            Run(r, (int)(HlTune.ExtractDelay * FixedClock.Hz) + 5);
             Assert.AreEqual(RaidState.Extracted, r.State);
         }
 

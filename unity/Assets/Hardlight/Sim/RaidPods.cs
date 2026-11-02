@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
@@ -154,10 +155,10 @@ namespace Hardlight.Sim
             return best;
         }
 
-        void HashPods(Action<ulong> U, Action<float> F, Action<bool> B)
+        void HashPods(ref StateHasher h)
         {
-            U((ulong)podIds); U((ulong)podAt.Count); foreach (var a in podAt) F(a);
-            foreach (var o in Pods) { U((ulong)o.Id); U((ulong)o.Type); F(o.X); F(o.Y); F(o.Z); F(o.T); B(o.Landed); }
+            h.U((ulong)podIds); h.U((ulong)podAt.Count); foreach (var a in podAt) h.F(a);
+            foreach (var o in Pods) { h.U((ulong)o.Id); h.U((ulong)o.Type); h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.T); h.B(o.Landed); }
         }
 
         // ---- the contract (M2 plan): progress, a toast at each step, and the pay on completion

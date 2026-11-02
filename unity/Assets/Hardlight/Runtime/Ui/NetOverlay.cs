@@ -3,6 +3,7 @@ using Hardlight.Netplay;
 using UnityEngine;
 using UnityEngine.UI;
 using PInk = InkPoc.Ink;
+using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
@@ -68,6 +69,6 @@ namespace Hardlight.Runtime.Ui
             if (rejoin.gameObject.activeSelf != showRejoin) rejoin.gameObject.SetActive(showRejoin);
         }
 
-        const int HlTuneHz = Hardlight.Sim.HlTune.Hz;
+        const int HlTuneHz = Metr0niks.Core.FixedClock.Hz;
     }
 }

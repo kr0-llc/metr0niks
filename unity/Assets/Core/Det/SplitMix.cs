@@ -1,10 +1,10 @@
-namespace Hardlight.Sim
+namespace Metr0niks.Core
 {
-    // SplitMix64: the raid's one random stream. Identical on every platform; its state goes into StateHash.
-    public struct HlRng
+    // SplitMix64: a raid's one random stream. Identical on every platform; its state goes into the state hash.
+    public struct SplitMix
     {
         public ulong S;
-        public HlRng(int seed) { S = (ulong)(uint)seed * 0x9E3779B97F4A7C15UL + 0x632BE59BD9B4E019UL; }
+        public SplitMix(int seed) { S = (ulong)(uint)seed * 0x9E3779B97F4A7C15UL + 0x632BE59BD9B4E019UL; }
 
         public ulong Next()
         {

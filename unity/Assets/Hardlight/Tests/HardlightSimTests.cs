@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Hardlight.Sim;
 using Metr0niks.RaidLab;
 using NUnit.Framework;
+using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {
@@ -142,7 +143,7 @@ namespace Hardlight.Tests
                 r.Events.Clear();
             }
             Assert.AreEqual(Grade.Miss, g);
-            Assert.AreEqual(1.31f, at * HlTune.Dt, 1.5f * HlTune.Dt);
+            Assert.AreEqual(1.31f, at * FixedClock.Dt, 1.5f * FixedClock.Dt);
         }
 
         [Test]
@@ -171,7 +172,7 @@ namespace Hardlight.Tests
                 shots += Count(r, HlEv.Shot); r.Events.Clear();
             }
             Assert.AreEqual(0, shots);
-            Assert.AreEqual(HlTune.HeatLockout, lockTicks * HlTune.Dt, 2 * HlTune.Dt);
+            Assert.AreEqual(HlTune.HeatLockout, lockTicks * FixedClock.Dt, 2 * FixedClock.Dt);
         }
 
         // ---- destruction
@@ -298,7 +299,7 @@ namespace Hardlight.Tests
             r.Enemies.Add(walker);
             Break(r, a); Break(r, b);
             Assert.AreEqual(ChunkState.Creaking, span.State);
-            Run(r, (int)(HlTune.CreakTime * HlTune.Hz) - 2, q => Idle(q));
+            Run(r, (int)(HlTune.CreakTime * FixedClock.Hz) - 2, q => Idle(q));
             Assert.AreEqual(ChunkState.Creaking, span.State, "still creaking just before 0.9 s");
             bool killed = false;
             for (int t = 0; t < 240 && !killed; t++)
