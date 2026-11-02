@@ -44,6 +44,20 @@ namespace Hardlight.LabTests
             Assert.That(Metr0niks.Core.RulesProfile.Default.RingGood, Is.EqualTo(0.31f));
         }
 
+
+        [UnityTest]
+        public IEnumerator ARunnerRestartKeepsTheLabRulesWavesAndLevel()
+        {
+            yield return Load();
+            panel.Session.Set(LabKnobs.Find("RingGood"), 0.5f); panel.Session.WavesOn = false; panel.Session.Level = 2;
+            panel.Apply();
+            yield return null;
+            runner.Restart();                                  // what HlRunner does on R after a win or a loss
+            Assert.That(runner.Raid.Rules.RingGood, Is.Not.EqualTo(0.5f));
+            yield return null; yield return null;
+            Assert.That(runner.Raid.Rules.RingGood, Is.EqualTo(0.5f)); Assert.That(runner.Raid.WavesOn, Is.False); Assert.That(runner.Raid.LevelNo, Is.EqualTo(2));
+            Assert.That(panel.AppliedKey, Does.EndWith("|2"));
+        }
         [UnityTest]
         public IEnumerator GodModeKeepsTheArmourUp()
         {

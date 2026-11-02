@@ -10,7 +10,8 @@ namespace Hardlight.Lab
     public sealed class LabNote
     {
         public DateTime When; public float SceneTime; public int Tick, Level, Wave, EnemiesAlive;
-        public bool WavesOn = true; public string Preset = "", RulesHash = "", Text = "", Shot = "";
+        public bool WavesOn = true, God; public float TimeScale = 1f; public string Preset = "", RulesHash = "", Text = "", Shot = "";
+        public string Anim = "";                                // "Breaker / Walk (8 m/s) at 0.50 s, speed 1, turn 90" while the viewer is up
         public List<string> Changed = new List<string>();      // "RingGood 0.4 (default 0.31)"
     }
 
@@ -29,6 +30,8 @@ namespace Hardlight.Lab
             sb.Append("- Waves: ").Append(n.WavesOn ? "on" : "off").Append(" · enemies alive: ").Append(n.EnemiesAlive)
               .Append(" · rules hash `").Append(n.RulesHash).Append("`\n");
             sb.Append("- Changed: ").Append(n.Changed.Count == 0 ? "none (defaults)" : string.Join(", ", n.Changed)).Append('\n');
+            sb.Append("- Time scale: ").Append(n.TimeScale.ToString("0.##", Inv)).Append(" · god mode: ").Append(n.God ? "on" : "off").Append('\n');
+            if (!string.IsNullOrEmpty(n.Anim)) sb.Append("- Animation: ").Append(n.Anim).Append('\n');
             if (!string.IsNullOrEmpty(n.Preset)) sb.Append("- Preset: ").Append(n.Preset).Append('\n');
             if (!string.IsNullOrEmpty(n.Shot)) sb.Append("- Shot: ![shot](").Append(n.Shot).Append(")\n");
             sb.Append('\n');

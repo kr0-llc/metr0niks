@@ -137,6 +137,41 @@ namespace Hardlight.LabTests
             Assert.That(t.IndexOf("> first"), Is.LessThan(t.IndexOf("> second")));
         }
 
+
+        [Test]
+        public void EveryKnobAtItsMinAndMaxBuildsARaidThatSteps()
+        {
+            foreach (var k in LabKnobs.All)
+                foreach (float v in new[] { k.Min, k.Max })
+                {
+                    var s = new LabSession(); s.Set(k, v);
+                    Assert.That(s.Get(k), Is.EqualTo(v), k.Key);
+                    var raid = s.Build(HlTune.Seed);
+                    for (int i = 0; i < 30; i++) raid.Step(new PilotInput[1]);
+                }
+            var all = new LabSession();
+            foreach (var k in LabKnobs.All) all.Set(k, k.Max);
+            var big = all.Build(HlTune.Seed);
+            for (int i = 0; i < 300; i++) big.Step(new PilotInput[1]);
+            Assert.That(big.Rules.ComboMax, Is.EqualTo(8)); Assert.That(big.Rules.DroneCap, Is.EqualTo(20));
+        }
+
+        [Test]
+        public void AWaveEditNeverReachesTheDefaultTable()
+        {
+            var s = new LabSession(); s.Set(K("Wave1.Drones"), 9);
+            Assert.That(s.Rules.Waves[0][0], Is.EqualTo(9));
+            Assert.That(RulesProfile.Default.Waves[0][0], Is.EqualTo(3));
+            Assert.That(ReferenceEquals(s.Rules.Waves, RulesProfile.Default.Waves), Is.False);
+            Assert.That(s.Build(HlTune.Seed).Rules.Waves[0][0], Is.EqualTo(9));
+        }
+
+        [Test]
+        public void ANoteCarriesTheAnimationContext()
+        {
+            string t = LabNotes.Format(new LabNote { When = new DateTime(2026, 11, 2), Anim = "Breaker / Jet at 0.50 s, speed 1, turn 90", TimeScale = 0.25f, God = true });
+            Assert.That(t, Does.Contain("Animation: Breaker / Jet at 0.50 s").And.Contain("Time scale: 0.25 · god mode: on"));
+        }
         [Test]
         public void TheRunnerSwapFieldStillExists()
         {
@@ -151,7 +186,7 @@ namespace Hardlight.LabTests
         }
 
         [Test]
-        public void TheLabWritesNothingUnderSim()
+        public void TheLabSourcesDeclareNothingInSimAndNeverEditDefault()
         {
             string lab = Path.Combine(Application.dataPath, "Hardlight", "Lab");
             Assert.That(Directory.Exists(Path.Combine(lab, "Sim")), Is.False);
@@ -163,7 +198,7 @@ namespace Hardlight.LabTests
             }
             // the lab only reads Core: it never assigns to RulesProfile.Default
             foreach (var f in Directory.GetFiles(lab, "*.cs", SearchOption.AllDirectories))
-                Assert.That(System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(f), @"RulesProfile\.Default\.\w+\s*=[^=]"), Is.False, f);
+                Assert.That(System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(f), @"RulesProfile\.Default\.[\w\[\]\.]+\s*=[^=]"), Is.False, f);
         }
     }
 }

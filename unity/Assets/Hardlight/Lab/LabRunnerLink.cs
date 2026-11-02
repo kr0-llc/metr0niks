@@ -15,16 +15,17 @@ namespace Hardlight.Lab
 
         public static bool Available => RaidField != null;
 
-        public static void Rebuild(HlRunner r, LabSession s)
+        public static bool Rebuild(HlRunner r, LabSession s)
         {
+            if (!Available) { Debug.LogError("Lab: HlRunner.Raid has no settable backing field; the lab cannot rebuild with its rules."); return false; }
             r.Restart(null, s.Level, null);
-            if (!Available) { Debug.LogError("Lab: HlRunner.Raid has no settable backing field; the lab cannot rebuild with its rules."); return; }
             var raid = s.Build(r.Seed);
             RaidField.SetValue(r, raid);
             r.DistrictView.Init(raid.District); r.Actors.Init(raid); r.Net.Init(raid, r.DistrictView);
             var m = raid.Mechs[0];
             r.Net.Cursor = new Vector3(m.X + 20, m.Y, m.Z);
             r.Chase.Yaw = m.Aim * Mathf.Rad2Deg; r.Chase.Pitch = 12f;
+            return true;
         }
     }
 }

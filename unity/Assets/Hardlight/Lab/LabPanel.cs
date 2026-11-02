@@ -20,9 +20,12 @@ namespace Hardlight.Lab
         public LabAnim Anim = new LabAnim();
 
         HlRunner runner;
-        bool open, noteOpen, focusNote, hideGui, withShot = true, uiWas, godWas;
+        bool open, noteOpen, focusNote, hideGui, withShot = true, uiWas, godWas, pendingApply;
+        Raid ours;                                      // the Raid this panel built; another one in the runner means the runner restarted on its own (R after an end)
+        public string AppliedKey => appliedKey;
+        string appliedKey = "";
         int tab; Vector2 scroll;
-        string noteText = "", presetName = "my-preset", appliedHash = "", status = "";
+        string noteText = "", presetName = "my-preset", status = "";
         string[] presets = new string[0];
         float timeScale = 1f;
         readonly HashSet<string> folded = new HashSet<string>();
@@ -32,9 +35,12 @@ namespace Hardlight.Lab
         {
             runner = HlRunner.Instance != null ? HlRunner.Instance : FindAnyObjectByType<HlRunner>();
             Debug.Assert(runner != null, "LabPanel needs an HlRunner in the scene", this);
-            appliedHash = Session.RulesHash();
+            appliedKey = Key(); ours = runner.Raid;
             RefreshPresets();
         }
+
+        // What the running raid was built from: the sliders and the level (waves and god mode act live).
+        string Key() => Session.RulesHash() + "|" + Session.Level;
 
         void OnDestroy() { Time.timeScale = 1f; Anim.Despawn(); }
 
@@ -42,19 +48,24 @@ namespace Hardlight.Lab
         void Update()
         {
             if (runner == null || runner.Raid == null) return;
+            // HlRunner restarts with default rules on R after a win or a loss (and on every "r" typed in the note box): take the raid back
+            if (runner.Raid != ours) { Apply(); status = "The raid restarted; lab rules put back"; }
             var k = Keyboard.current;
             if (k != null)
             {
                 if (k.f3Key.wasPressedThisFrame) { open = !open; if (!open) Anim.Despawn(); }
                 if (k.f2Key.wasPressedThisFrame) { noteOpen = !noteOpen; focusNote = noteOpen; }
-                if (k.f5Key.wasPressedThisFrame) Apply();
-                if (k.f6Key.wasPressedThisFrame) SetTimeScale(timeScale < 1f ? 1f : 0.25f);
+                if (!noteOpen && k.f5Key.wasPressedThisFrame) pendingApply = true;
+                if (!noteOpen && k.f6Key.wasPressedThisFrame) SetTimeScale(timeScale < 1f ? 1f : 0.25f);
             }
+            if (pendingApply) { pendingApply = false; Apply(); }
             bool ui = open || noteOpen;
             if (ui != uiWas)
             {
                 uiWas = ui; runner.Paused = ui;
-                Cursor.lockState = ui ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = ui;
+                runner.ScriptedInput = ui ? default(PilotInput) : (PilotInput?)null;      // nothing held carries over a pause
+                bool free = ui || runner.Raid.State != RaidState.Playing;                  // after an end the runner had freed the cursor: keep it free
+                Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free;
             }
             if (open && tab == 1) { if (!Anim.Spawned) PlaceRig(); Anim.Tick(Time.deltaTime); }
             runner.Raid.WavesOn = Session.WavesOn;
@@ -77,11 +88,11 @@ namespace Hardlight.Lab
         // Rebuild the raid with the lab's rules (F5, the Apply button, a level jump).
         public void Apply()
         {
-            LabRunnerLink.Rebuild(runner, Session);
+            if (!LabRunnerLink.Rebuild(runner, Session)) { status = "Apply failed: the runner has no settable Raid (see the Console)"; ours = runner.Raid; return; }
             runner.Paused = open || noteOpen;
-            appliedHash = Session.RulesHash(); godWas = false;
+            appliedKey = Key(); ours = runner.Raid; godWas = false;
             if (open && tab == 1) Anim.Despawn();
-            status = "Applied · rules " + appliedHash.Substring(0, 8);
+            status = "Applied · rules " + Session.RulesHash().Substring(0, 8);
         }
 
         void RefreshPresets() => presets = LabSession.PresetNames(LabPaths.Presets);
@@ -102,19 +113,37 @@ namespace Hardlight.Lab
                 When = now, SceneTime = Time.timeSinceLevelLoad, Tick = r.Tick, Level = r.LevelNo, Wave = r.Wave, WavesOn = Session.WavesOn,
                 Preset = Session.PresetName, RulesHash = Session.RulesHash(), Text = noteText.Trim(), Changed = ChangedList(),
             };
+            n.TimeScale = timeScale; n.God = Session.God;
+            if (Anim.Spawned) n.Anim = $"{Anim.Kind} / {Anim.Clips[Mathf.Clamp(Anim.ClipIndex, 0, Anim.Clips.Length - 1)].Name} at {Anim.ClipTime:0.00} s, speed {Fmt(Anim.Speed)}, turn {Anim.Turn:0}" + (Anim.Playing ? "" : ", paused");
             foreach (var e in r.Enemies) if (e.Alive) n.EnemiesAlive++;
+            Texture2D tex = null;
             if (withShot)
             {
-                hideGui = true; yield return null; yield return new WaitForEndOfFrame();
-                var tex = ScreenCapture.CaptureScreenshotAsTexture();
-                Directory.CreateDirectory(LabPaths.Shots);
-                string file = now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".png";
-                File.WriteAllBytes(Path.Combine(LabPaths.Shots, file), tex.EncodeToPNG());
-                Destroy(tex); hideGui = false; n.Shot = "shots/" + file;
+                try { hideGui = true; yield return null; yield return new WaitForEndOfFrame(); tex = ScreenCapture.CaptureScreenshotAsTexture(); }
+                finally { hideGui = false; }                     // the GUI comes back whatever happens
             }
-            string path = LabNotes.Append(LabPaths.LabDir, n);
-            status = "Note saved: " + Path.GetFileName(path);
-            noteText = ""; noteOpen = false;
+            string err = Write(n, tex, now);
+            if (tex != null) Destroy(tex);
+            if (err == null) { status = "Note saved"; noteText = ""; noteOpen = false; }
+            else status = "Note NOT saved (text kept): " + err;
+        }
+
+        // The file work, apart from the coroutine so a failure is caught and shown in the panel.
+        static string Write(LabNote n, Texture2D tex, DateTime now)
+        {
+            try
+            {
+                if (tex != null)
+                {
+                    Directory.CreateDirectory(LabPaths.Shots);
+                    string file = now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".png";
+                    File.WriteAllBytes(Path.Combine(LabPaths.Shots, file), tex.EncodeToPNG());
+                    n.Shot = "shots/" + file;
+                }
+                LabNotes.Append(LabPaths.LabDir, n);
+                return null;
+            }
+            catch (Exception e) { Debug.LogError("Lab note failed: " + e); return e.Message; }
         }
 
         List<string> ChangedList()
@@ -168,9 +197,14 @@ namespace Hardlight.Lab
         void DrawTune()
         {
             var raid = runner.Raid;
+            GUI.contentColor = Orange;
+            GUILayout.Label("Not yet: spawning an enemy at the crosshair and Clear are not there. The Shift dash, Space jet, mech speed, "
+                + "gun and enemy numbers can be read below but not changed, until the Hardlight lead exposes them. "
+                + "What works now: dash cooldown, heat, air dash, ring and heavy timing, combo, armour, scrap, waves, level scaling.");
+            GUI.contentColor = Color.white;
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Apply (F5)")) Apply();
-            if (GUILayout.Button("Reset sliders")) { Session.ResetAll(); Apply(); }
+            if (GUILayout.Button("Apply (F5)")) pendingApply = true;
+            if (GUILayout.Button("Reset sliders")) { Session.ResetAll(); pendingApply = true; }
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             Session.WavesOn = GUILayout.Toggle(Session.WavesOn, "Waves");
@@ -180,10 +214,10 @@ namespace Hardlight.Lab
             GUILayout.Label($"Level {Session.Level} / {Session.Rules.MaxLevel}", GUILayout.Width(110));
             if (GUILayout.Button("-")) Session.Level = Mathf.Max(1, Session.Level - 1);
             if (GUILayout.Button("+")) Session.Level = Mathf.Min(Session.Rules.MaxLevel, Session.Level + 1);
-            if (GUILayout.Button("Jump")) Apply();
+            if (GUILayout.Button("Jump")) pendingApply = true;
             GUILayout.EndHorizontal();
             string hash = Session.RulesHash();
-            GUILayout.Label($"{Session.ChangedKnobs().Count} sliders changed · rules {hash.Substring(0, 8)}" + (hash != appliedHash ? "  (pending: F5)" : "  (live)")
+            GUILayout.Label($"{Session.ChangedKnobs().Count} sliders changed · rules {hash.Substring(0, 8)}" + (Key() != appliedKey ? "  (pending: F5)" : "  (live)")
                 + $"\ntick {raid.Tick} · wave {raid.Wave} · armour {raid.Mechs[0].Armor:0}");
 
             if (Fold("Presets")) DrawPresets();
@@ -194,7 +228,7 @@ namespace Hardlight.Lab
                 foreach (var (group, names) in LabKnobs.ReadOnly)
                 {
                     if (group != g) continue;
-                    GUILayout.Label("Needs lead's tune knob (step 2); read-only for now:");
+                    GUILayout.Label("Read-only for now (the Hardlight lead has to expose these):");
                     GUI.contentColor = Grey;
                     foreach (var n in names) GUILayout.Label($"   {n}  {Fmt(LabKnobs.TuneValue(n))}");
                     GUI.contentColor = Color.white;
@@ -236,7 +270,7 @@ namespace Hardlight.Lab
             if (GUILayout.Button("Save", GUILayout.Width(60))) { Session.Save(LabPaths.Presets, presetName); RefreshPresets(); status = "Saved preset " + presetName; }
             GUILayout.EndHorizontal();
             foreach (var n in presets)
-                if (GUILayout.Button("Load " + n)) { Session.LoadFile(LabPaths.Presets, n); presetName = n; Apply(); status = "Loaded preset " + n; }
+                if (GUILayout.Button("Load " + n)) { Session.LoadFile(LabPaths.Presets, n); presetName = n; pendingApply = true; status = "Loaded preset " + n; }
         }
 
         void DrawAnim()
