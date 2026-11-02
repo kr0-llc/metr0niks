@@ -43,7 +43,15 @@ namespace Metr0niks.MetroLab
         public readonly List<Lot> Lots = new List<Lot> { null };   // index = id
         public readonly List<int> ArtX = new List<int>(), ArtZ = new List<int>(), LocX = new List<int>(), LocZ = new List<int>();
         public readonly List<int> WideX = new List<int>(), WideZ = new List<int>();   // forced 32 m arterials (highway frontage)
+        public readonly List<int> ElX = new List<int>();                               // forced 24 m arterial under Line 2
         public readonly Networks Net = new Networks();
+        public readonly List<Box> Props = new List<Box>();                              // kiosks, vents, tram rails and masts
+        public readonly List<(int x, int z)> Kiosks = new List<(int, int)>();
+        public readonly List<MetroTube> Tubes = new List<MetroTube>();
+        public readonly List<Area> TramLoops = new List<Area>();
+        public Area Depot;                     // X1 == 0 when there is none
+        public int JunctionStation = -1;       // the node where Lines 1 and 2 meet
+        public byte[] Zones;                   // the zone map, one Zone per 128 m tile (null when types are off)
         public readonly List<Box> Boxes = new List<Box>();
         public readonly List<Disc> Discs = new List<Disc>();
         public readonly List<Dome> Domes = new List<Dome>();
@@ -58,6 +66,14 @@ namespace Metr0niks.MetroLab
         public int NodeCount => NodeY.Length;
 
         public int CellIndex(int x, int z) => (z / Cell) * N + x / Cell;
+
+        // The zone of the 128 m tile under metres (x, z); None when there is no zone map.
+        public Zone ZoneAt(int x, int z)
+        {
+            if (Zones == null || !InCity(x, z)) return Zone.None;
+            int t = MetroZones.Tiles(this);
+            return (Zone)Zones[(z / MetroZones.Tile) * t + x / MetroZones.Tile];
+        }
         public bool InCity(int x, int z) => x >= 0 && z >= 0 && x < Size && z < Size;
 
         MetroPlan(MetroSettings s)
@@ -76,15 +92,21 @@ namespace Metr0niks.MetroLab
             var rng = new Rng(unchecked(seed * 31 + 11));
             MetroAreas.Place(p, ref rng);
             MetroNetworks.Highways(p);
+            MetroRail.Plan(p);
             MetroDistricts.Place(p, ref rng);
             p.PlaceArterials(ref rng);
             p.PlaceLocals(ref rng);
             p.PaintStreets();
             p.PruneStreets();
             MetroNetworks.Ramps(p);
+            MetroRail.Stations(p);
+            MetroRail.Metro(p);
+            MetroRail.Trams(p);
             p.PlaceLots(ref rng);
+            MetroRail.CapRoofs(p);
             MetroAreas.Detail(p);
             MetroNetworks.Build(p);
+            MetroRail.Detail(p);
             p.Marks.Insert(0, new Mark(MarkKind.Insert, p.InsertX, 0, p.InsertZ));
             p.BuildNav();
             return p;
@@ -95,7 +117,8 @@ namespace Metr0niks.MetroLab
         void PlaceArterials(ref Rng rng)
         {
             Lines(ref rng, ArtX); Lines(ref rng, ArtZ);
-            Force(ArtX, WideX); Force(ArtZ, WideZ);
+            var fx = new List<int>(WideX); fx.AddRange(ElX);
+            Force(ArtX, fx); Force(ArtZ, WideZ);
         }
 
         // Highway frontage goes into the arterial list; generated lines within 96 m of it are dropped.
@@ -103,7 +126,8 @@ namespace Metr0niks.MetroLab
         {
             if (wide.Count == 0) return;
             art.RemoveAll(a => wide.Exists(w => System.Math.Abs(a - w) < 96));
-            art.AddRange(wide); art.Sort();
+            foreach (int w in wide) if (!art.Contains(w)) art.Add(w);
+            art.Sort();
         }
 
         // Width of the arterial starting at `at` (x-lines when xLine): 32 m under a highway, else 24.
@@ -153,7 +177,7 @@ namespace Metr0niks.MetroLab
                 {
                     int i = alongZ ? k * N + c : c * N + k;
                     byte r = Reserve[i];
-                    bool ok = r == 0 || r == RTail || r == RHighway || (arterial && (r == RRing || (r == RWall && alongZ)));
+                    bool ok = r == 0 || r == RTail || r == RHighway || r == RRail || (arterial && (r == RRing || (r == RWall && alongZ)));
                     if (ok) Kind[i] = (byte)CellKind.Street;
                 }
         }
@@ -251,7 +275,7 @@ namespace Metr0niks.MetroLab
             return o;
         }
 
-        bool Free(int i) => Kind[i] == (byte)CellKind.Lot && LotId[i] == 0 && (Reserve[i] == 0 || Reserve[i] == RRing);
+        bool Free(int i) => Kind[i] == (byte)CellKind.Lot && LotId[i] == 0 && (Reserve[i] == 0 || Reserve[i] == RRing || Reserve[i] == RRail);
 
         void FillBlock(ref Rng rng, int x0, int z0, int x1, int z1)
         {

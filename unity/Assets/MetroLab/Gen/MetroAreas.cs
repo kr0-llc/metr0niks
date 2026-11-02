@@ -237,11 +237,16 @@ namespace Metr0niks.MetroLab
             // tram viaduct along one side: 12 m wide, deck top at 32, pillars every 48 m
             int side = rng.Range(0, 2);
             av.ViaductZ0 = side == 0 ? av.Z0 + 4 : av.Z1 - 16; av.ViaductZ1 = av.ViaductZ0 + 12;
-            B.Add(new Box(av.X0, 28, av.ViaductZ0, av.X1, 32, av.ViaductZ1, Ink.Deck, true));
-            B.Add(new Box(av.X0, 32, av.ViaductZ0, av.X1, 34, av.ViaductZ0 + 2, Ink.Rail, true));
-            B.Add(new Box(av.X0, 32, av.ViaductZ1 - 2, av.X1, 34, av.ViaductZ1, Ink.Rail, true));
-            for (int x = av.X0 + 24; x < av.X1; x += 48)
-                B.Add(new Box(x - 2, 0, av.ViaductZ0 + 4, x + 2, 28, av.ViaductZ0 + 8, Ink.Pillar, true));
+            bool el = p.Settings.Rail != 0;   // with the El on, Line 1 is the viaduct (raised to 40) and draws itself
+            int vy = el ? 40 : 32;
+            if (!el)
+            {
+                B.Add(new Box(av.X0, 28, av.ViaductZ0, av.X1, 32, av.ViaductZ1, Ink.Deck, true));
+                B.Add(new Box(av.X0, 32, av.ViaductZ0, av.X1, 34, av.ViaductZ0 + 2, Ink.Rail, true));
+                B.Add(new Box(av.X0, 32, av.ViaductZ1 - 2, av.X1, 34, av.ViaductZ1, Ink.Rail, true));
+                for (int x = av.X0 + 24; x < av.X1; x += 48)
+                    B.Add(new Box(x - 2, 0, av.ViaductZ0 + 4, x + 2, 28, av.ViaductZ0 + 8, Ink.Pillar, true));
+            }
             // lamps every 32 m on both kerbs (outside the viaduct strip)
             for (int x = av.X0 + 16; x < av.X1; x += 32)
             {
@@ -306,8 +311,8 @@ namespace Metr0niks.MetroLab
             // trams parked on the viaduct
             for (int x = av.X0 + 40 + 8 * rng.Range(0, 8); x + 24 < av.X1; x += 160 + 8 * rng.Range(0, 12))
             {
-                B.Add(new Box(x, 32, av.ViaductZ0 + 3, x + 24, 38, av.ViaductZ1 - 3, Ink.Tram, true));
-                B.Add(new Box(x, 34, av.ViaductZ0 + 2, x + 24, 36, av.ViaductZ1 - 2, Ink.WinCyan, true));
+                B.Add(new Box(x, vy, av.ViaductZ0 + 3, x + 24, vy + 6, av.ViaductZ1 - 3, Ink.Tram, !el));
+                B.Add(new Box(x, vy + 2, av.ViaductZ0 + 2, x + 24, vy + 4, av.ViaductZ1 - 2, Ink.WinCyan, !el));
             }
             // neon signs on the canyon faces: a panel on each podium, a tall blade on the tower above it
             foreach (var lot in p.Lots)

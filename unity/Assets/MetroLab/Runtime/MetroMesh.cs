@@ -90,7 +90,7 @@ namespace Metr0niks.MetroLab
                     if (p.Kind[i] == (byte)CellKind.Lot && id != 0)
                     {
                         int run = 1;
-                        while (cx + run < cells && p.LotId[i + run] == id) run++;
+                        while (cx + run < cells && p.LotId[i + run] == id && p.Roof[i + run] == p.Roof[i]) run++;
                         var lot = p.Lots[id];
                         if (lot.Kind == LotKind.District)
                         {
@@ -98,7 +98,7 @@ namespace Metr0niks.MetroLab
                                 if (ds.LotId == id) { int t = MetroDistricts.CellTop(ds, x, z); if (t > 1) bld.Add(x, 0, z, x + 8, t - 1, z + 8, ds.Kind == DistrictKind.Raid ? Ink.Stone : Ink.Glass); }
                             cx++; continue;
                         }
-                        int h = lot.Kind == LotKind.Dome ? lot.Roof * 3 / 4 : lot.Roof;
+                        int h = lot.Kind == LotKind.Dome ? lot.Roof * 3 / 4 : System.Math.Min(lot.Roof, p.Roof[i]);
                         bld.Add(x, 0, z, x + run * 8, h, z + 8, lot.Kind == LotKind.Dome ? Ink.Cream : lot.Facade);
                         if (lot.Kind != LotKind.Dome) Lights(bld, p, lot, x, z, run, h);
                         cx += run; continue;

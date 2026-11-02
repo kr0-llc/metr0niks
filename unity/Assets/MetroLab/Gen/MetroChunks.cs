@@ -83,7 +83,7 @@ namespace Metr0niks.MetroLab
             {
                 var lot = p.Lots[p.LotId[i]];
                 if (lot.Kind == LotKind.Dome || lot.Kind == LotKind.District) return;
-                int h = lot.Roof;
+                int h = lot.Roof, cap = p.Roof[i];   // the cell's roof: lower than the lot's under the El
                 int cx = wx / 8, cz = wz / 8;
                 if (lot.Setback)
                 {
@@ -95,6 +95,7 @@ namespace Metr0niks.MetroLab
                     else if (Other(cx + 1, cz, lot.Id) || Other(cx - 1, cz, lot.Id) || Other(cx, cz + 1, lot.Id) || Other(cx, cz - 1, lot.Id))
                         h = h * 2 / 3 / 4 * 4;
                 }
+                if (h > cap) h = cap;
                 int top = VHi(h);
                 // edge columns of the lot carry the facade lattice; neon strips climb one corner
                 bool neon = lot.Neon && wx - lot.X0 < 2 && (wz / 2 & 3) == 1;

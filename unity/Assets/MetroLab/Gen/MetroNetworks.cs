@@ -4,7 +4,7 @@ using Metr0niks.RaidLab;
 
 namespace Metr0niks.MetroLab
 {
-    public enum NetKind : byte { Highway, Ramp, El, Depot }
+    public enum NetKind : byte { Highway, Ramp, El, Depot, Stair }
     public enum NodeKind : byte { Edge, Junction, Interchange, Terminal, Depot, Landing, Station, Ground }
 
     // One straight elevated run: footprint [X0, X1) x [Z0, Z1) in metres (8 m multiples), deck top YA at the
@@ -13,11 +13,12 @@ namespace Metr0niks.MetroLab
     public sealed class Run
     {
         public int X0, Z0, X1, Z1, YA, YB, Line;
-        public bool AlongX, Solid;
-        public int Cells => (AlongX ? X1 - X0 : Z1 - Z0) / 8;
+        public int Step = 8;          // metres per tread along the axis (4 for stairs: 2 m up per 4 m)
+        public bool AlongX, Solid, Station;
+        public int Cells => (AlongX ? X1 - X0 : Z1 - Z0) / Step;
         public bool Flat => YA == YB;
         public int TopAt(int k) => YA == YB ? YA : YA + Geo.FloorDiv((YB - YA) * (2 * k + 1), 2 * Cells);
-        public int Top(int x, int z) => TopAt((AlongX ? x - X0 : z - Z0) / 8);
+        public int Top(int x, int z) => TopAt((AlongX ? x - X0 : z - Z0) / Step);
         public bool Contains(int x, int z) => x >= X0 && x < X1 && z >= Z0 && z < Z1;
         public bool Overlaps(int x0, int z0, int x1, int z1) => x0 < X1 && X0 < x1 && z0 < Z1 && Z0 < z1;
     }
@@ -241,7 +242,7 @@ namespace Metr0niks.MetroLab
                 int last = int.MinValue, need = 0;
                 foreach (int a in order)
                 {
-                    if (wide.Contains(a)) continue;
+                    if (wide.Contains(a) || (leg.AlongX && p.ElX.Contains(a))) continue;
                     int d = System.Math.Abs(a + 12 - leg.OriginA);
                     if (d < 192) continue;
                     if (last != int.MinValue && System.Math.Abs(a - last) < need) continue;
@@ -278,7 +279,8 @@ namespace Metr0niks.MetroLab
             for (int z = z0; z < z1; z += 8)
                 for (int x = x0; x < x1; x += 8)
                     if (!RampCell(p, x, z)) return false;
-            if (!RampCell(p, leg.AlongX ? a : land, leg.AlongX ? land : a)) return false;
+            for (int k = 0; k < RampW; k += 8)
+                if (!RampCell(p, leg.AlongX ? a + k : land, leg.AlongX ? land : a + k)) return false;   // lands on the arterial
             foreach (var r in p.Net.Runs()) if (r.Overlaps(x0 - 8, z0 - 8, x1 + 8, z1 + 8) && r.Line != leg.Id) return false;
             var net = p.Net;
             var ramp = net.Line(leg.Name + " ramp", NetKind.Ramp, !leg.AlongX, side < 0 ? r1 : r0);
@@ -309,7 +311,8 @@ namespace Metr0niks.MetroLab
             foreach (var l in net.Lines)
                 foreach (var r in l.Runs)
                 {
-                    byte body = l.Kind == NetKind.Highway || l.Kind == NetKind.Ramp ? Ink.Slate : Ink.Deck;
+                    bool el = l.Kind == NetKind.El || l.Kind == NetKind.Depot;
+                    byte body = el ? Ink.Deck : Ink.Slate, deckTop = el ? Ink.Deck : Ink.Pave;
                     for (int k = 0, n = r.Flat ? 1 : r.Cells; k < n; k++)
                     {
                         Slice(r, k, r.Flat, out int x0, out int z0, out int x1, out int z1);
@@ -317,8 +320,9 @@ namespace Metr0niks.MetroLab
                         if (top <= 0) continue;
                         int bottom = r.Solid ? 0 : top - 4;
                         if (top - 1 > bottom) B.Add(new Box(x0, bottom, z0, x1, top - 1, z1, body, true));
-                        B.Add(new Box(x0, top - 1, z0, x1, top, z1, Ink.Pave, true) { Nav = true });
+                        B.Add(new Box(x0, top - 1, z0, x1, top, z1, deckTop, true) { Nav = true });
                     }
+                    if (l.Kind == NetKind.El && r.Flat && !r.Station) MetroRail.Tracks(p, r);
                     if (l.Kind == NetKind.Highway && r.Flat)
                     {
                         // a dashed centre stripe and GovRed lamps on one rail every 48 m: the government's empty road
@@ -333,7 +337,7 @@ namespace Metr0niks.MetroLab
                         }
                     }
                     Rails(p, l, r);
-                    if (!r.Solid) Pillars(p, l, r, ref rng);
+                    if (!r.Solid && !(l.Kind == NetKind.El && r.Station)) Pillars(p, l, r, ref rng);
                 }
         }
 
@@ -342,7 +346,7 @@ namespace Metr0niks.MetroLab
         {
             x0 = r.X0; z0 = r.Z0; x1 = r.X1; z1 = r.Z1;
             if (whole) return;
-            if (r.AlongX) { x0 = r.X0 + 8 * k; x1 = x0 + 8; } else { z0 = r.Z0 + 8 * k; z1 = z0 + 8; }
+            if (r.AlongX) { x0 = r.X0 + r.Step * k; x1 = x0 + r.Step; } else { z0 = r.Z0 + r.Step * k; z1 = z0 + r.Step; }
         }
 
         // 2 m parapets on both long sides, broken where another deck joins at about the same height.
@@ -357,7 +361,7 @@ namespace Metr0niks.MetroLab
                     bool on = false; int top = 0, a = 0;
                     if (k < r.Cells)
                     {
-                        top = r.TopAt(k); a = (r.AlongX ? r.X0 : r.Z0) + 8 * k + 4;
+                        top = r.TopAt(k); a = (r.AlongX ? r.X0 : r.Z0) + r.Step * k + r.Step / 2;
                         int c = s == 0 ? (r.AlongX ? r.Z0 : r.X0) - 4 : (r.AlongX ? r.Z1 : r.X1) + 4;
                         int ox = r.AlongX ? a : c, oz = r.AlongX ? c : a;
                         on = top > 4 && !Joined(p, l, ox, oz, top, spans);
@@ -365,11 +369,11 @@ namespace Metr0niks.MetroLab
                     if (on && start >= 0 && (r.Flat || top == startTop)) continue;
                     if (start >= 0)
                     {
-                        int e = (r.AlongX ? r.X0 : r.Z0) + 8 * k, c0 = s == 0 ? (r.AlongX ? r.Z0 : r.X0) : (r.AlongX ? r.Z1 : r.X1) - 2;
+                        int e = (r.AlongX ? r.X0 : r.Z0) + r.Step * k, c0 = s == 0 ? (r.AlongX ? r.Z0 : r.X0) : (r.AlongX ? r.Z1 : r.X1) - 2;
                         p.Boxes.Add(r.AlongX ? new Box(start, startTop, c0, e, startTop + 2, c0 + 2, Ink.Rail) : new Box(c0, startTop, start, c0 + 2, startTop + 2, e, Ink.Rail));
                         start = -1;
                     }
-                    if (on) { start = (r.AlongX ? r.X0 : r.Z0) + 8 * k; startTop = top; }
+                    if (on) { start = (r.AlongX ? r.X0 : r.Z0) + r.Step * k; startTop = top; }
                 }
             }
         }
@@ -390,18 +394,19 @@ namespace Metr0niks.MetroLab
         // the plaza, the interchange ground or a lot).
         static void Pillars(MetroPlan p, NetLine l, Run r, ref Rng rng)
         {
-            int w = l.Kind == NetKind.El ? 4 : 8;
+            int w = l.Kind == NetKind.El || l.Kind == NetKind.Depot ? 4 : 8;
             int a0 = r.AlongX ? r.X0 : r.Z0, a1 = r.AlongX ? r.X1 : r.Z1, cm = r.AlongX ? (r.Z0 + r.Z1) / 2 : (r.X0 + r.X1) / 2;
-            for (int a = a0 + 24; a + 8 <= a1; a += l.Kind == NetKind.El ? 48 : 48 + 8 * rng.Range(0, 3))
+            for (int a = a0 + 24; a + 8 <= a1; a += w == 4 ? 48 : 48 + 8 * rng.Range(0, 3))
             {
                 int x = r.AlongX ? a + 4 : cm, z = r.AlongX ? cm : a + 4;
                 if (!p.InCity(x, z)) continue;
                 var kind = (CellKind)p.Kind[p.CellIndex(x, z)];
-                if (kind != CellKind.Street && kind != CellKind.Park && !(l.Kind == NetKind.El && kind == CellKind.Lot)) continue;
+                bool rail = l.Kind == NetKind.El || l.Kind == NetKind.Depot;
+                if (kind != CellKind.Street && kind != CellKind.Park && !(rail && (kind == CellKind.Lot || kind == CellKind.Avenue))) continue;
                 int top = r.Top(x, z) - 4;
                 if (top < 4) continue;
                 p.Boxes.Add(new Box(x - w / 2, 0, z - w / 2, x + w / 2, top, z + w / 2, Ink.Pillar, true));
-                if (l.Kind == NetKind.El)   // a cross beam under the deck
+                if (w == 4)   // a cross beam under the El deck
                     p.Boxes.Add(r.AlongX ? new Box(x - 2, top - 2, r.Z0, x + 2, top, r.Z1, Ink.Pillar, true) : new Box(r.X0, top - 2, z - 2, r.X1, top, z + 2, Ink.Pillar, true));
             }
         }

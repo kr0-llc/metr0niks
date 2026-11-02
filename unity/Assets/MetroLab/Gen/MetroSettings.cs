@@ -19,7 +19,7 @@ namespace Metr0niks.MetroLab
     public struct MetroSettings : IEquatable<MetroSettings>
     {
         [Knob("City", 0, int.MaxValue)] public int Seed;
-        [Knob("City", 1280, 2560, 256)] public int Size;
+        [Knob("City", 1280, 4096, 256)] public int Size;   // up to Manhattan width (kr0, 2026-11-02)
         [Knob("Areas", 0, 1)] public int Avenue;
         [Knob("Areas", 0, 1)] public int Plaza;
         [Knob("Areas", 0, 1)] public int Interchange;

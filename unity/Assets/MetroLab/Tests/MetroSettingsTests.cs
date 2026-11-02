@@ -30,9 +30,9 @@ namespace Metr0niks.MetroLab.Tests
         [Test]
         public void Parse_ClampsOutOfRangeKnobs_AndSkipsUnknownKeys()
         {
-            var s = MetroSettings.Parse("seed=5;size=9999;trams=-4;nonsense=3;lotmin=48;lotmax=16");
+            var s = MetroSettings.Parse("seed=5;size=99999;trams=-4;nonsense=3;lotmin=48;lotmax=16");
             Assert.AreEqual(5, s.Seed);
-            Assert.AreEqual(2560, s.Size);
+            Assert.AreEqual(4096, s.Size);
             Assert.AreEqual(0, s.Trams);
             Assert.GreaterOrEqual(s.LotMax, s.LotMin);
         }
@@ -58,7 +58,7 @@ namespace Metr0niks.MetroLab.Tests
                     Assert.DoesNotThrow(() => MetroPlan.Generate(MetroSettings.Preset(i, seed)), $"{MetroSettings.PresetNames[i]} seed {seed}");
         }
 
-        [TestCase(1280)] [TestCase(2048)] [TestCase(2560)]
+        [TestCase(1280)] [TestCase(2048)] [TestCase(2560)] [TestCase(4096)]
         public void CitySize_SetsThePlanSide(int size)
         {
             var s = MetroSettings.Legacy(4); s.Size = size;

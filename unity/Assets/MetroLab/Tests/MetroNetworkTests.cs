@@ -27,6 +27,7 @@ namespace Metr0niks.MetroLab.Tests
                 {
                     var k = net.Nodes[n].Kind;
                     if (l.Kind == NetKind.Ramp) Assert.That(k, Is.EqualTo(NodeKind.Junction).Or.EqualTo(NodeKind.Landing), l.Name);
+                    else if (l.Kind == NetKind.Stair) CollectionAssert.Contains(new[] { NodeKind.Station, NodeKind.Terminal, NodeKind.Junction, NodeKind.Landing }, k, l.Name);
                     else CollectionAssert.Contains(LineEnds, k, $"{l.Name} ends at {k}");
                 }
             }
@@ -151,8 +152,8 @@ namespace Metr0niks.MetroLab.Tests
                 ramps++;
                 var land = net.Nodes[l.Nodes[1]];
                 var r = l.Runs[0];
-                int lx = r.AlongX ? (land.X == r.X0 ? r.X0 - 8 : r.X1) : land.X - 4, lz = r.AlongX ? land.Z - 4 : (land.Z == r.Z0 ? r.Z0 - 8 : r.Z1);
-                Assert.AreEqual((byte)CellKind.Street, p.Kind[p.CellIndex(lx + 4, lz + 4)], $"{l.Name} lands at {lx},{lz}");
+                int lx = r.AlongX ? (land.X == r.X0 ? r.X0 - 8 : r.X1) : r.X0, lz = r.AlongX ? r.Z0 : (land.Z == r.Z0 ? r.Z0 - 8 : r.Z1);
+                Assert.AreEqual((byte)CellKind.Street, p.Kind[p.CellIndex(lx, lz)], $"{l.Name} lands at {lx},{lz}");
             }
             Assert.Greater(ramps, 0, "at least one ramp in the city");
         }
@@ -172,6 +173,148 @@ namespace Metr0niks.MetroLab.Tests
         {
             var s = MetroSettings.Default(4); s.Legs = legs;
             Assert.AreEqual(legs, MetroPlan.Generate(s).Net.Lines.FindAll(l => l.Kind == NetKind.Highway).Count);
+        }
+
+        // ---- El rail (step 3) ----
+
+        // (5) stations over streets (or the avenue), 256 m apart on a line; junctions 384 m apart on a line
+        [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)] [TestCase(6)] [TestCase(7)] [TestCase(8)] [TestCase(42)] [TestCase(1234)]
+        public void Stations_OverStreets_256mApart_Junctions384mApart(int seed)
+        {
+            var p = Plan(seed); var net = p.Net;
+            foreach (var l in net.Lines)
+            {
+                if (l.Kind != NetKind.El) continue;
+                var st = new List<int>(); var jn = new List<int>();
+                foreach (int i in l.Nodes)
+                {
+                    var n = net.Nodes[i]; int a = l.AlongX ? n.X : n.Z;
+                    bool stop = n.Kind == NodeKind.Station || n.Kind == NodeKind.Terminal || i == p.JunctionStation;
+                    if (stop)
+                    {
+                        st.Add(a);
+                        if (l.Name == "Line 1" && n.Kind == NodeKind.Station)   // where Line 1 crosses an arterial
+                            Assert.IsTrue(p.ArtX.Exists(x => n.X >= x && n.X < x + p.ArtW(x, true) + 8), $"{l.Name} station at {n.X},{n.Z}");
+                        else
+                        {
+                            var k = (CellKind)p.Kind[p.CellIndex(l.AlongX ? n.X : n.X - 2, n.Z)];
+                            Assert.That(k, Is.EqualTo(CellKind.Street).Or.EqualTo(CellKind.Avenue), $"{l.Name} {n.Kind} at {n.X},{n.Z}");
+                        }
+                    }
+                    if (n.Kind == NodeKind.Junction) jn.Add(a);
+                }
+                foreach (var list in new[] { st, jn })
+                {
+                    list.Sort();
+                    int min = list == st ? 256 : 384;
+                    for (int i = 1; i < list.Count; i++) Assert.GreaterOrEqual(list[i] - list[i - 1], min, $"{l.Name} at {list[i - 1]} and {list[i]}");
+                }
+            }
+        }
+
+        // (7) the macro walk reaches every El platform and the depot deck
+        [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)] [TestCase(6)] [TestCase(7)] [TestCase(8)] [TestCase(42)] [TestCase(1234)]
+        public void MacroWalk_ReachesEveryElPlatform_AndTheDepotDeck(int seed)
+        {
+            var p = Plan(seed); var seen = MetroWalk.Macro(p, p.InsertX, p.InsertZ, 0);
+            foreach (var l in p.Net.Lines)
+                if (l.Kind == NetKind.Depot || l.Kind == NetKind.El)
+                    foreach (var r in l.Runs)
+                    {
+                        if (l.Kind == NetKind.El && !r.Station) continue;
+                        int x = (r.X0 + r.X1) / 2 / 8 * 8 + 4, z = (r.Z0 + r.Z1) / 2 / 8 * 8 + 4;
+                        Assert.IsTrue(Reached(p, seen, x, z, MetroRail.Top), $"{l.Name} platform at {x},{z}");
+                    }
+        }
+
+        [TestCase(1)] [TestCase(4)] [TestCase(42)] [TestCase(1234)]
+        public void Line1_EndsAtThePlazaTerminal_AndMeetsLine2AtTheJunction(int seed)
+        {
+            var p = Plan(seed); var net = p.Net;
+            var l1 = net.Lines.Find(l => l.Name == "Line 1"); var l2 = net.Lines.Find(l => l.Name == "Line 2");
+            Assert.IsNotNull(l1); Assert.IsNotNull(l2);
+            var term = net.Nodes[l1.Nodes[l1.Nodes.Count - 1]];
+            Assert.AreEqual(NodeKind.Terminal, term.Kind);
+            Assert.Less(System.Math.Abs(term.X - p.Plaza.CX), Plaza.R + 96 + 64, "at the plaza mouth");
+            Assert.IsTrue(l1.Nodes.Contains(p.JunctionStation) && l2.Nodes.Contains(p.JunctionStation));
+            Assert.AreEqual(MetroRail.Top, net.Nodes[p.JunctionStation].Y, "one level");
+        }
+
+        [TestCase(1)] [TestCase(4)] [TestCase(42)]
+        public void Depot_Is128By192_At40_JoinedToLine2(int seed)
+        {
+            var p = Plan(seed); var d = p.Net.Lines.Find(l => l.Kind == NetKind.Depot);
+            Assert.IsNotNull(d, "a depot");
+            var r = d.Runs[0];
+            Assert.AreEqual((128, 192, 40), (r.X1 - r.X0, r.Z1 - r.Z0, r.YA));
+            Assert.AreEqual(NodeKind.Junction, p.Net.Nodes[d.Nodes[0]].Kind);
+            Assert.IsTrue(p.Net.Lines.Find(l => l.Name == "Line 2").Nodes.Contains(d.Nodes[0]));
+        }
+
+        [Test]
+        public void Line3_IsOffByDefault_AndRunsFromTheDepotWhenOn()
+        {
+            Assert.IsNull(Plan(4).Net.Lines.Find(l => l.Name == "Line 3"));
+            int found = 0;
+            foreach (int seed in new[] { 1, 2, 3, 4, 5, 6, 7, 8 })
+            {
+                var s = MetroSettings.Default(seed); s.ElLines = 3;
+                var p = MetroPlan.Generate(s); var l3 = p.Net.Lines.Find(l => l.Name == "Line 3");
+                if (l3 == null) continue;
+                found++;
+                Assert.AreEqual(NodeKind.Depot, p.Net.Nodes[l3.Nodes[0]].Kind);
+                Assert.AreEqual(NodeKind.Edge, p.Net.Nodes[l3.Nodes[1]].Kind);
+                Assert.AreEqual(1, p.Net.Components());
+            }
+            Assert.Greater(found, 0, "Line 3 fits in at least one of eight cities");
+        }
+
+        [TestCase(1)] [TestCase(4)] [TestCase(42)]
+        public void BuildingsUnderTheEl_Stop16mBelowTheDeck(int seed)
+        {
+            var p = Plan(seed);
+            foreach (var l in p.Net.Lines)
+                if (l.Kind == NetKind.El || l.Kind == NetKind.Depot)
+                    foreach (var r in l.Runs)
+                        for (int z = r.Z0 / 8 * 8; z < r.Z1; z += 8)
+                            for (int x = r.X0 / 8 * 8; x < r.X1; x += 8)
+                            {
+                                int i = p.CellIndex(x, z);
+                                if (p.Kind[i] == (byte)CellKind.Lot) Assert.LessOrEqual(p.Roof[i], MetroRail.Top - 16, $"{l.Name} at {x},{z}");
+                            }
+        }
+
+        [TestCase(1)] [TestCase(4)] [TestCase(42)]
+        public void Metro_M1EndsAtCentral_StationsHaveStreetKiosks(int seed)
+        {
+            var p = Plan(seed);
+            Assert.AreEqual(2, p.Tubes.Count, "M1 and M2");
+            Assert.AreEqual((p.Plaza.CX, p.Plaza.CZ), (p.Tubes[0].Stations[0].x, p.Tubes[0].Stations[0].z), "Central");
+            foreach (var t in p.Tubes)
+                for (int i = 1; i < t.Stations.Count; i++)
+                {
+                    var (x, z) = t.Stations[i];
+                    Assert.GreaterOrEqual(System.Math.Abs(x - t.Stations[i - 1].x) + System.Math.Abs(z - t.Stations[i - 1].z), 256, t.Name);
+                }
+            foreach (var (x, z) in p.Kiosks)
+            {
+                var k = (CellKind)p.Kind[p.CellIndex(x, z)];
+                Assert.That(k, Is.EqualTo(CellKind.Street).Or.EqualTo(CellKind.Plaza), $"kiosk at {x},{z}");
+            }
+            Assert.GreaterOrEqual(p.Kiosks.Count, 4);
+        }
+
+        [TestCase(1)] [TestCase(4)] [TestCase(42)] [TestCase(1234)]
+        public void TramLoops_AreClosedRingsOfStreet(int seed)
+        {
+            var s = MetroSettings.Default(seed); s.Trams = 3;
+            var p = MetroPlan.Generate(s);
+            Assert.Greater(p.TramLoops.Count, 0);
+            foreach (var a in p.TramLoops)
+                for (int x = a.X0; x <= a.X1; x += 8)
+                    for (int z = a.Z0; z <= a.Z1; z += 8)
+                        if (x == a.X0 || x == a.X1 || z == a.Z0 || z == a.Z1)
+                            Assert.AreEqual((byte)CellKind.Street, p.Kind[p.CellIndex(x, z)], $"loop cell {x},{z}");
         }
 
         [Test]
