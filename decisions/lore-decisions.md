@@ -4,6 +4,7 @@ Newest first. A row records kr0 making a lore entry canon, retiring it, or settl
 
 | ID | Date | Decision | Entries | Status |
 | --- | --- | --- | --- | --- |
-| LORE-D1 | 2026-11-02 | Government colours: replace "clinical white, blue and sodium orange" with red units and red lasers on dark gunmetal, sodium orange as street light only, to match kr0's art canon (art bible, 2026-11-02) | faction.government | Proposed |
+| LORE-D2 | 2026-11-02 | Mech scale: lore/bible.md says 10 m war mechs; kr0 said "lets make the mechs 8m for now" (art bible and style guide updated). Change the bible line to about 8 m and keep enemy sizes as ratios to the mech | lore/bible.md | Proposed |
+| LORE-D1 | 2026-11-02 | Government colours: replace "clinical white, blue and sodium orange" with red units and red lasers on dark gunmetal, sodium orange as street light only, to match kr0's art canon (art bible, 2026-11-02) | faction.government, lore/bible.md (government colours line) | Proposed |
 
 Nothing is canon yet: the 18 seeded entries (2026-11-02) are proposed, drawn from the GDD, the concepts and the Hardlight boards.

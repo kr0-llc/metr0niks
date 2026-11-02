@@ -1,0 +1,21 @@
+request_id: 2026-11-02-unit-codex
+kind: codex
+ask: A short codex entry for each of the 12 units on the Hardlight reference artboard, matching what each sheet draws
+count: 12
+grounding:
+  - faction.crew
+  - faction.government
+  - frame.tim-o
+  - frame.breaker
+  - frame.runner
+  - frame.warden
+  - frame.longshot
+  - enemy.riot-drone
+  - enemy.police-walker
+  - enemy.bounty-sniper
+  - enemy.scuttler
+  - enemy.bulwark
+  - enemy.warden
+  - enemy.enforcer
+context: Codex and artboard (art/reviews/hardlight-reference-r1.html), one entry per unit
+constraints: At most 150 words each, dry and specific (lore/style.md). Crew mechs are 8 m (kr0, 2026-11-02); enemy heights as ratios to 8 m. Runner written for kr0's canine redesign. Support frame is "Support for now" (kr0, 2026-11-02).

@@ -1,0 +1,283 @@
+{
+  "agent": "narrative-consistency",
+  "request_id": "2026-11-02-unit-codex",
+  "date": "2026-11-02",
+  "mode": "audit",
+  "brief": {
+    "question": "Do the 12 proposed unit codex entries and the two proposed enemy entries contradict the lore bible, the 8 m scale and red-government art canon, character motives, or what the GDD rules reward?",
+    "scope": ["content/text/_proposed/2026-11-02-unit-codex.yaml", "lore/_proposed/enemy.riot-drone.md", "lore/_proposed/enemy.police-walker.md", "lore/bible.md", "design/gdd.md#enemies-and-ai", "design/gdd.md#excursion-rules", "art/bible.md", "art/style/hardlight-ink.md"],
+    "change_ref": "content/text/_proposed/2026-11-02-unit-codex.yaml",
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "lore/README.md" },
+    { "path": "lore/bible.md" },
+    { "path": "lore/style.md" },
+    { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml" },
+    { "path": "lore/_proposed/enemy.riot-drone.md" },
+    { "path": "lore/_proposed/enemy.police-walker.md" },
+    { "path": "lore/frames/" },
+    { "path": "lore/enemies/" },
+    { "path": "lore/factions/" },
+    { "path": "lore/characters/char.crew-hacker.md" },
+    { "path": "decisions/lore-decisions.md" },
+    { "path": "design/gdd.md" },
+    { "path": "design/level-design.md" },
+    { "path": "design/concepts/hardlight-netsight.md" },
+    { "path": "art/bible.md" },
+    { "path": "art/style/hardlight-ink.md" },
+    { "path": "art/style/unit-lore.md" },
+    { "path": "BOARD.md" },
+    { "path": "npm run lore:check (0 errors, 1 warning: name Warden shared by frame.warden and enemy.warden)" },
+    { "path": "npm run lore:ask (Runner canine, mech height scale)" }
+  ],
+  "verdict": "concerns",
+  "summary": "Nothing here is canon, so nothing blocks. Fix three things before kr0 marks the artboard: Support is still filed under frame.warden, so the artboard has two Wardens. The lore bible still says 10 m mechs and the government entry still says white, blue and orange. The codex sizes do not fit the GDD Warden or map heights. The Runner and Support texts promise things the rules punish or do not reward.",
+  "findings": [
+    {
+      "id": "NC-1",
+      "severity": "high",
+      "title": "Support is grounded in frame.warden, named Warden, on the same artboard as the Warden boss",
+      "evidence": [
+        { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml", "line": 31, "quote": "Crew frame: Support (kr0, 2026-11-02: just call it support for now; lore id frame.warden)." },
+        { "path": "lore/frames/frame.warden.md", "line": 4, "quote": "name: Warden" },
+        { "path": "lore/enemies/enemy.warden.md", "line": 4, "quote": "name: The Warden" }
+      ],
+      "recommendation": "Record kr0's 'just call it support for now' in lore before the codex ships. lore:check already warns about this clash.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "name_collision",
+        "a": { "path": "lore/frames/frame.warden.md", "line": 4, "quote": "name: Warden", "lore_id": "frame.warden" },
+        "b": { "path": "lore/enemies/enemy.warden.md", "line": 4, "quote": "name: The Warden", "lore_id": "enemy.warden" },
+        "canon_status": { "a": "proposed", "b": "proposed" },
+        "options": [
+          { "text": "Rename frame.warden's name to Support and move Warden into its aliases (the id stays, per lore rule 5)", "proposed": false },
+          { "text": "Add a new proposed frame.support entry, retire frame.warden, and re-ground codex.unit-codex.4", "proposed": true },
+          { "text": "Keep Warden for the crew frame and rename the boss", "proposed": false }
+        ],
+        "blast_radius": {
+          "option_1": ["frame.warden", "content/text/_proposed/2026-11-02-unit-codex.yaml:31,33", "design/concepts/hardlight-netsight.md:53"],
+          "option_2": ["new lore/_proposed/frame.support.md", "lore/_retired/frame.warden.md", "content/text/_proposed/2026-11-02-unit-codex.yaml:31,33", "art/style/unit-lore.md"],
+          "option_3": ["enemy.warden", "enemy.bounty-sniper", "design/gdd.md:34,420,427,429", "design/tdd.md (Warden AI)", "codex.unit-codex.11"]
+        }
+      }
+    },
+    {
+      "id": "NC-2",
+      "severity": "medium",
+      "title": "Lore bible still says 10 m mechs; every codex entry says 8 m",
+      "evidence": [
+        { "path": "lore/bible.md", "line": 7, "quote": "A renegade crew of hackers steals and rebuilds 10 m war mechs to fight a dystopian government (kr0, 2026-11-01)." },
+        { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml", "line": 14, "quote": "The widest shoulders in the crew, on an 8 m frame built to go in first." },
+        { "path": "art/bible.md", "line": 40, "quote": "Mechs ~8 m (kr0, 2 November 2026: \"lets make the mechs 8m for now\"; was 10 m)." }
+      ],
+      "recommendation": "Transcribe kr0's 8 m into the lore bible. The codex is right; the bible is out of date. Note that kr0 said 'for now'.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": { "path": "lore/bible.md", "line": 7, "quote": "A renegade crew of hackers steals and rebuilds 10 m war mechs to fight a dystopian government (kr0, 2026-11-01).", "lore_id": null },
+        "b": { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml", "line": 14, "quote": "The widest shoulders in the crew, on an 8 m frame built to go in first.", "lore_id": "frame.breaker" },
+        "canon_status": { "a": "proposed", "b": "proposed" },
+        "options": [
+          { "text": "Update lore/bible.md premise to 8 m, citing kr0 2026-11-02", "proposed": false },
+          { "text": "Take the metre figure out of the bible and the codex text and keep scale only in art/bible.md, since kr0 said 'for now'", "proposed": false }
+        ],
+        "blast_radius": {
+          "option_1": ["lore/bible.md:7"],
+          "option_2": ["lore/bible.md:7", "codex.unit-codex.1-12 (text and context)", "enemy.riot-drone", "enemy.police-walker"]
+        }
+      }
+    },
+    {
+      "id": "NC-3",
+      "severity": "medium",
+      "title": "Codex makes every government unit red; faction.government and the bible still say white, blue, sodium orange",
+      "evidence": [
+        { "path": "lore/factions/faction.government.md", "line": 17, "quote": "Government colours are clinical white, blue and sodium orange." },
+        { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml", "line": 50, "quote": "A red hull about 5.3 m across, four ducted rotors ringed in black and yellow, one red eye in front and two small lamps underneath." },
+        { "path": "decisions/lore-decisions.md", "line": 7, "quote": "Government colours: replace \"clinical white, blue and sodium orange\" with red units and red lasers on dark gunmetal" }
+      ],
+      "recommendation": "Get LORE-D1 decided before these entries go canon. Also update lore/bible.md:16, which LORE-D1 does not list.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": { "path": "lore/factions/faction.government.md", "line": 17, "quote": "Government colours are clinical white, blue and sodium orange.", "lore_id": "faction.government" },
+        "b": { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml", "line": 50, "quote": "A red hull about 5.3 m across, four ducted rotors ringed in black and yellow, one red eye in front and two small lamps underneath.", "lore_id": "enemy.riot-drone" },
+        "canon_status": { "a": "proposed", "b": "proposed" },
+        "options": [
+          { "text": "Accept LORE-D1 and also fix lore/bible.md:16", "proposed": false },
+          { "text": "Reject LORE-D1 and recolour the codex texts (red is art canon, so the art and the lore would then disagree)", "proposed": false }
+        ],
+        "blast_radius": {
+          "option_1": ["faction.government", "lore/bible.md:16", "decisions/lore-decisions.md (LORE-D1)"],
+          "option_2": ["codex.unit-codex.6-12", "enemy.riot-drone", "enemy.police-walker", "art/bible.md:24,30", "art/style/hardlight-ink.md:30,35,47"]
+        }
+      }
+    },
+    {
+      "id": "NC-4",
+      "severity": "medium",
+      "title": "Codex Warden is 28 m tall; GDD Warden is a 6x6 m body 5 m up, and the map is 8 m high",
+      "evidence": [
+        { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml", "line": 95, "quote": "Twenty-eight metres of red armour on four clawed legs, smoke rolling off the stacks on its back." },
+        { "path": "design/gdd.md", "line": 429, "quote": "a four-legged command walker with a 6×6 m body 5 m up, built for the Terminus Yard's open sky" },
+        { "path": "design/level-design.md", "line": 9, "quote": "The map is 8 m high with an indestructible perimeter, as before." }
+      ],
+      "recommendation": "Say which scale the codex uses. The GDD metres (Warden 5 m up, drone drop 9 m, 8 m map) fit a much smaller mech than 8 m. Hardlight is a separate game (BOARD.md:29), but enemy.warden and the two new entries still quote GDD numbers.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml", "line": 95, "quote": "Twenty-eight metres of red armour on four clawed legs, smoke rolling off the stacks on its back.", "lore_id": "enemy.warden" },
+        "b": { "path": "lore/enemies/enemy.warden.md", "line": 17, "quote": "Four-legged command walker, 6 x 6 m body 5 m up, 1,000 health (GDD-D51, GDD-D57).", "lore_id": "enemy.warden" },
+        "canon_status": { "a": "proposed", "b": "proposed" },
+        "options": [
+          { "text": "Mark GDD sizes in enemy entries as voxel-build values, and keep the art-scale sizes as the fiction", "proposed": true },
+          { "text": "Drop absolute sizes from codex text and keep only ratios to the mech", "proposed": false },
+          { "text": "Split Hardlight enemy facts from voxel-GDD facts in separate entries or sections", "proposed": true }
+        ],
+        "blast_radius": {
+          "option_1": ["enemy.warden", "enemy.riot-drone (9 m drop)", "enemy.police-walker"],
+          "option_2": ["codex.unit-codex.6-12", "art/style/unit-lore.md"],
+          "option_3": ["lore/enemies/*", "lore/_proposed/*", "lore/README.md (convention)"]
+        }
+      }
+    },
+    {
+      "id": "NC-5",
+      "severity": "medium",
+      "title": "Runner 'leaves first', but leaving a match early counts as a death",
+      "evidence": [
+        { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml", "line": 23, "quote": "It reaches the node first and leaves first." },
+        { "path": "design/gdd.md", "line": 54, "quote": "Leaving early, including closing the game mid-match, counts as a death." }
+      ],
+      "recommendation": "Either the line means leaving an engagement, not the raid, or Hardlight needs an extract rule that lets one mech leave early. kr0 picks.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "ludonarrative",
+        "a": { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml", "line": 23, "quote": "It reaches the node first and leaves first.", "lore_id": "frame.runner" },
+        "b": { "path": "design/gdd.md", "line": 54, "quote": "Leaving early, including closing the game mid-match, counts as a death.", "lore_id": null },
+        "canon_status": { "a": "proposed", "b": "not_in_bible" },
+        "options": [
+          { "text": "Reword so Runner breaks off fights first rather than leaves the raid", "proposed": false },
+          { "text": "Keep the line and add a Hardlight per-mech early-extract rule to proposals", "proposed": true }
+        ],
+        "blast_radius": {
+          "option_1": ["codex.unit-codex.3", "art/style/unit-lore.md"],
+          "option_2": ["design/proposals.md", "Hardlight extract rules (TDD-D26 slice)"]
+        }
+      }
+    },
+    {
+      "id": "NC-6",
+      "severity": "medium",
+      "title": "Support 'rarely gets the kill', but the rules pay for kills",
+      "evidence": [
+        { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml", "line": 32, "quote": "Support rarely gets the kill. It is usually the one still standing at extraction." },
+        { "path": "design/gdd.md", "line": 174, "quote": "an enemy credited to you (see Kill credit) while your combo is ×2, ×3 or ×4 drops 10%, 20% or 30% more scrap" }
+      ],
+      "recommendation": "Kill credit drives combo scrap, contracts and stats (gdd.md:85). No rule rewards shielding or a drone. As written, the frame the fiction praises earns the least. Flag this for the Hardlight economy plan.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "ludonarrative",
+        "a": { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml", "line": 32, "quote": "Support rarely gets the kill. It is usually the one still standing at extraction.", "lore_id": "frame.warden" },
+        "b": { "path": "design/gdd.md", "line": 174, "quote": "an enemy credited to you (see Kill credit) while your combo is ×2, ×3 or ×4 drops 10%, 20% or 30% more scrap", "lore_id": null },
+        "canon_status": { "a": "proposed", "b": "not_in_bible" },
+        "options": [
+          { "text": "Propose an assist or shield-block credit for Hardlight so support play earns scrap", "proposed": true },
+          { "text": "Reword the codex so it does not set Support up as the non-killer", "proposed": false }
+        ],
+        "blast_radius": {
+          "option_1": ["design/proposals.md", "Hardlight economy rules"],
+          "option_2": ["codex.unit-codex.4", "art/style/unit-lore.md"]
+        }
+      }
+    },
+    {
+      "id": "NC-7",
+      "severity": "low",
+      "title": "Tim-o codex settles an open question: the frame every crew frame was drawn against",
+      "evidence": [
+        { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml", "line": 5, "quote": "The frame every other crew frame was drawn against: round body, one lens, one big tool per arm." },
+        { "path": "lore/frames/frame.tim-o.md", "line": 18, "quote": "His place in the new story is open: kr0 said new styles need not look like Tim-o." }
+      ],
+      "recommendation": "frame.tim-o has no relation to faction.crew, but the codex grounds it there and gives Tim-o a backstory. Its pink tags and 8 m height come from draft sheet ASSET-012, not from Tim-o's canon art. Mark this as a proposed new fact, or cut it.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "uncited_fact",
+        "a": { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml", "line": 5, "quote": "The frame every other crew frame was drawn against: round body, one lens, one big tool per arm.", "lore_id": "frame.tim-o" },
+        "b": { "path": "lore/frames/frame.tim-o.md", "line": 18, "quote": "His place in the new story is open: kr0 said new styles need not look like Tim-o.", "lore_id": "frame.tim-o" },
+        "canon_status": { "a": "proposed", "b": "proposed" },
+        "options": [
+          { "text": "Add 'prototype crew frame' and used_by faction.crew to frame.tim-o as proposed facts", "proposed": true },
+          { "text": "Cut the first sentence and keep the codex to what the canon art shows", "proposed": false }
+        ],
+        "blast_radius": {
+          "option_1": ["frame.tim-o"],
+          "option_2": ["codex.unit-codex.1", "art/style/unit-lore.md"]
+        }
+      }
+    },
+    {
+      "id": "NC-8",
+      "severity": "low",
+      "title": "Runner canine redesign is attributed to kr0, with no record outside the brief",
+      "evidence": [
+        { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml", "line": 22, "quote": "Crew frame: Runner, written for kr0's canine redesign (2026-11-02); the r1 sheet art/drafts/ASSET-014/turn-r1/ASSET-014-turn-r1.jpg still shows the biped." },
+        { "path": "lore/frames/frame.runner.md", "line": 7, "quote": "summary: \"Placeholder name for a fast crew mech frame from the Hardlight art boards.\"" }
+      ],
+      "recommendation": "Nothing in feedback/human/, BOARD.md or frame.runner records the four-legged form. Transcribe kr0's word or mark the form as proposed.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "uncited_fact",
+        "a": { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml", "line": 22, "quote": "Crew frame: Runner, written for kr0's canine redesign (2026-11-02); the r1 sheet art/drafts/ASSET-014/turn-r1/ASSET-014-turn-r1.jpg still shows the biped.", "lore_id": "frame.runner" },
+        "b": { "path": "lore/frames/frame.runner.md", "line": 7, "quote": "summary: \"Placeholder name for a fast crew mech frame from the Hardlight art boards.\"", "lore_id": "frame.runner" },
+        "canon_status": { "a": "proposed", "b": "proposed" },
+        "options": [
+          { "text": "Transcribe kr0's redesign into feedback/human/ and add it to frame.runner as a fact", "proposed": false },
+          { "text": "Hold codex.unit-codex.3 until the canine sheet exists, and describe the biped meanwhile", "proposed": false }
+        ],
+        "blast_radius": {
+          "option_1": ["feedback/human/", "frame.runner"],
+          "option_2": ["codex.unit-codex.3", "art/style/unit-lore.md"]
+        }
+      }
+    },
+    {
+      "id": "NC-9",
+      "severity": "low",
+      "title": "Codex arms units with weapons the rules never fire, and gives the Bulwark a back weak point the rules do not have",
+      "evidence": [
+        { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml", "line": 86, "quote": "A short gun hangs in the other hand, rarely used." },
+        { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml", "line": 95, "quote": "two rotary cannons hang beneath the hull." },
+        { "path": "design/gdd.md", "line": 416, "quote": "At 3 m it bashes: 15 damage and a 2 m shove, then 2 s before it bashes again." }
+      ],
+      "recommendation": "The GDD Bulwark only bashes, the GDD Warden only shells and stomps, and the rules give no bonus for hits from behind ('red core sits open', line 86). The police-walker entry already flags its turret the same way. Either the art loses these weapons or Hardlight's rules use them.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "ludonarrative",
+        "a": { "path": "content/text/_proposed/2026-11-02-unit-codex.yaml", "line": 86, "quote": "A short gun hangs in the other hand, rarely used.", "lore_id": "enemy.bulwark" },
+        "b": { "path": "design/gdd.md", "line": 416, "quote": "At 3 m it bashes: 15 damage and a 2 m shove, then 2 s before it bashes again.", "lore_id": null },
+        "canon_status": { "a": "proposed", "b": "not_in_bible" },
+        "options": [
+          { "text": "Add these weapons and the rear weak point as Open questions in enemy.bulwark and enemy.warden, like the police-walker turret", "proposed": false },
+          { "text": "Give Hardlight rules for them (Bulwark sidearm, Warden cannons, rear-core bonus) in proposals", "proposed": true },
+          { "text": "Cut the weapon lines from the codex and keep the art as decoration", "proposed": false }
+        ],
+        "blast_radius": {
+          "option_1": ["enemy.bulwark", "enemy.warden"],
+          "option_2": ["design/proposals.md", "Hardlight enemy rules"],
+          "option_3": ["codex.unit-codex.10", "codex.unit-codex.11", "art/style/unit-lore.md"]
+        }
+      }
+    }
+  ],
+  "not_checked": [
+    "Riot drone 'short red bursts' vs GDD orb shots: already an Open question in enemy.riot-drone, not repeated",
+    "Police walker back turret vs 'Does not shoot': already an Open question in enemy.police-walker",
+    "Netsight map draws enemies as orange heat signatures (hardlight-netsight.md:14) against red-government canon; outside scope",
+    "GDD co-op player 1 is orange (gdd.md:94) and Longshot is burnt orange; crew colour rule only reserves pink and cyan",
+    "art/style/unit-lore.md shows each context line twice and not the codex text; a rendering issue, not lore",
+    "Word counts: all 12 codex texts look under 150 words; not counted exactly",
+    "Enforcer has no GDD rule row; consistent with the Hardlight concept, not checked further"
+  ]
+}

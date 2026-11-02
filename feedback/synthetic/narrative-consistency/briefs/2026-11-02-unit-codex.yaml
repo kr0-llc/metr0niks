@@ -1,0 +1,14 @@
+request_id: 2026-11-02-unit-codex
+mode: audit
+question: "Do the 12 proposed unit codex entries and the two proposed enemy entries contradict the lore bible, the 8 m scale and red-government art canon, character motives, or what the GDD rules reward?"
+scope:
+  - content/text/_proposed/2026-11-02-unit-codex.yaml
+  - lore/_proposed/enemy.riot-drone.md
+  - lore/_proposed/enemy.police-walker.md
+  - lore/bible.md
+  - design/gdd.md#enemies-and-ai
+  - design/gdd.md#excursion-rules
+  - art/bible.md
+  - art/style/hardlight-ink.md
+change_ref: content/text/_proposed/2026-11-02-unit-codex.yaml
+budget: { max_findings: 12 }

@@ -36,3 +36,25 @@ kr0's request, as written: "lets go ahead and start reference art for everything
 | ASSET-010 Warden | fix | make more menacing |
 
 What follows: a Hardlight ink style guide the RAG indexes, a 360 turnaround (Tim-o sheet format) for every enemy and crew frame, final fixes on the plaza and interchange, and one tabbed artboard. ASSET-002 ink-r2 is kept as concept art (a kept concept, not a character reference).
+
+## Round 3 (2 November 2026)
+
+Judged: the tabbed artboard https://claude.ai/artifact/QJagHNsS4Ti134SE2f6ozT (`art/reviews/hardlight-reference-r1.html`).
+
+kr0's words, as written: "just call it support for now. lets make the mechs 8m for now. let's include a little bit of lore for each unit as well."
+
+| Asset | Mark | Words |
+| --- | --- | --- |
+| ASSET-012 Tim-o | fix | (none) |
+| ASSET-014 Runner | fix | the runner looks a lot like the sniper. maybe the runner has a more canine form, maybe can transform to sprint fast as a canine mech with boosters. |
+| ASSET-005 Riot drone | fix | four |
+| ASSET-006 Police walker | keep | (none) |
+| ASSET-007 Rooftop sniper | keep | (none) |
+| ASSET-008 Scuttler | fix | it looks two different kinds. given they have different eyes. consolidate and choose an eye. consistency. |
+| ASSET-009 Bulwark | keep | (none) |
+| ASSET-010 Warden | fix | also the legs are inconsistent across poses this is a quadruped |
+| ASSET-002 Avenue canyon | fix | the enemies and crew should come from reference art. |
+| ASSET-004 Plaza siege | fix | the crew is at most 4. the scale is good now. make sure the units come from the reference |
+| ASSET-003 Stacked interchange | fix | the scale is good. crew is at most 4. use units from the references. |
+
+What follows: the support frame is named Support (lore id stays `frame.warden`); mechs are 8 m in the art bible and style guide (LORE-D2 proposed for `lore/bible.md`); police walker, rooftop sniper and Bulwark are canon in `art/characters/`; unit codex drafts in `content/text/_proposed/2026-11-02-unit-codex.yaml` and `art/style/unit-lore.md`.

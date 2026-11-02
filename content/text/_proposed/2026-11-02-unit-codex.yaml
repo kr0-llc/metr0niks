@@ -1,0 +1,107 @@
+- id: codex.unit-codex.1
+  kind: codex
+  speaker: "Codex"
+  context: "Crew frame: Tim-o. Sheet art/drafts/ASSET-012/turn-r1/ASSET-012-turn-r1.jpg. 8 m."
+  text: "The frame every other crew frame was drawn against: round body, one lens, one big tool per arm. Eight metres of salmon hull with a sage band painted on by hand. The minigun on the left arm keeps the street busy; the pile-bunker on the right goes through whatever is still standing. Two tall cylinders on the back hold the reactor pack, scuffed bare where the crew climbs them to reach the hatch. Pink spray tags on the chest and back. Nobody signs them."
+  grounded_in: [frame.tim-o, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-02, 2026-11-02-unit-codex"
+
+- id: codex.unit-codex.2
+  kind: codex
+  speaker: "Codex"
+  context: "Crew frame: Breaker. Sheet art/drafts/ASSET-013/turn-r1/ASSET-013-turn-r1.jpg. 8 m."
+  text: "The widest shoulders in the crew, on an 8 m frame built to go in first. Slate plate under hot pink, then graffiti over both, pink and cyan, layer on layer, some of it older than the paint. A rotary gun on the right arm and a long breaching spike on the left. Two pink lamps sit low on its back so whoever follows it can find it in smoke. The chest plate has been beaten flat and rewelded more times than anyone logged."
+  grounded_in: [frame.breaker, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-02, 2026-11-02-unit-codex"
+
+- id: codex.unit-codex.3
+  kind: codex
+  speaker: "Codex"
+  context: "Crew frame: Runner, written for kr0's canine redesign (2026-11-02); the r1 sheet art/drafts/ASSET-014/turn-r1/ASSET-014-turn-r1.jpg still shows the biped. 8 m standing."
+  text: "Built to be two things. Standing, it is a lean 8 m frame in pale grey and cyan with a rotary gun on one arm. Folded down, it runs on all four limbs like a dog, head low, and the twin boosters on its back burn pink and cyan. In that shape it crosses a block faster than anything security fields. It carries the least armour in the crew and its pilot knows it. The hip bearings wear out so often that spares ride taped inside the hatch. It reaches the node first and leaves first."
+  grounded_in: [frame.runner, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-02, 2026-11-02-unit-codex"
+
+- id: codex.unit-codex.4
+  kind: codex
+  speaker: "Codex"
+  context: "Crew frame: Support (kr0, 2026-11-02: just call it support for now; lore id frame.warden). Sheet art/drafts/ASSET-015/turn-r1/ASSET-015-turn-r1.jpg. 8 m."
+  text: "Called Support until the crew agrees on something better, which it has not. Eight metres of lime and grey plate, the bulkiest hull after Breaker's. The left arm carries a slab shield cut from salvage, scored where it caught shots meant for someone else. A small drone with one green eye hovers off its shoulder and never strays far. A row of pink lamps on its back panel is bright enough to find in the rain. Support rarely gets the kill. It is usually the one still standing at extraction."
+  grounded_in: [frame.warden, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-02, 2026-11-02-unit-codex"
+
+- id: codex.unit-codex.5
+  kind: codex
+  speaker: "Codex"
+  context: "Crew frame: Longshot. Sheet art/drafts/ASSET-016/turn-r1/ASSET-016-turn-r1.jpg. 8 m."
+  text: "Tall, thin, and the only crew frame that would rather not be close. Burnt orange over tan, worn to bare metal at the knees. It holds a twin-barrelled rifle in both hands, longer than its own arm span. One pink lens under a hooded head, and a blade fin rising off the back. Longshot works from two blocks away and is gone before the red lasers find the angle. The stilt legs are the weakest thing about it, and its pilot plans every shot around them."
+  grounded_in: [frame.longshot, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-02, 2026-11-02-unit-codex"
+
+- id: codex.unit-codex.6
+  kind: codex
+  speaker: "Codex"
+  context: "Government: riot drone (GDD patrol bot). Sheet art/drafts/ASSET-005/turn-r2/ASSET-005-turn-r2.jpg. About 5.3 m across."
+  text: "Security's most common sight, and its most common sound. A red hull about 5.3 m across, four ducted rotors ringed in black and yellow, one red eye in front and two small lamps underneath. It hangs over the street, fires short red bursts and backs off when a mech closes in. Lose it for three seconds and it stops looking; it was built to be replaced, not to be clever. The claws folded under it are for landing. Security drops them from rooftop height and they land where they land, sometimes on a mech."
+  grounded_in: [enemy.riot-drone, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-02, 2026-11-02-unit-codex"
+
+- id: codex.unit-codex.7
+  kind: codex
+  speaker: "Codex"
+  context: "Government: police walker (GDD heavy loader). Sheet art/drafts/ASSET-006/turn-r3/ASSET-006-turn-r3.jpg. About 6.5 m."
+  text: "A red armoured walker on four thick legs, about 6.5 m at the hump, built hunched like a bull. The plow on its face is plain steel, scored white by barricades. A slot of small red eyes sits just above it. It finds a mech, lowers the plow, stops for half a breath, then charges in a straight line through whatever is in the way: barriers, windows, containers. Then it stands still while its legs reset, and that is the moment the crew waits for. Light guns barely mark the plate."
+  grounded_in: [enemy.police-walker, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-02, 2026-11-02-unit-codex"
+
+- id: codex.unit-codex.8
+  kind: codex
+  speaker: "Codex"
+  context: "Government: rooftop sniper (GDD bounty sniper). Sheet art/drafts/ASSET-007/turn-r2/ASSET-007-turn-r2.jpg. About 5 m."
+  text: "Thin as a street lamp and about 5 m tall, red plate on a gunmetal frame, hazard stripes on the shoulders. The head is a flat block with three red lenses. The rifle is longer than the body. It stands on a rooftop pad and draws one thin red line on its target before it fires; that line is all the warning anyone gets. It never keeps a roof for long. Take the roof out from under it and it comes down with the rubble, and it gets up slowly."
+  grounded_in: [enemy.bounty-sniper, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-02, 2026-11-02-unit-codex"
+
+- id: codex.unit-codex.9
+  kind: codex
+  speaker: "Codex"
+  context: "Government: Scuttler. Sheet art/drafts/ASSET-008/turn-r2/ASSET-008-turn-r2.jpg. About 2.7 m."
+  text: "They come four at a time. Each is a red ball about 2.7 m high on six short legs, banded black and yellow at the waist, with one red eye in front and a glowing hexagonal vent behind. A Scuttler runs straight at the nearest mech. Close in, the vent flashes, and then there is a hole in the street. It does not care who else is standing in the blast. Shoot one early and it goes off where it is. Knock one into a police walker and it goes off there instead."
+  grounded_in: [enemy.scuttler, enemy.police-walker, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-02, 2026-11-02-unit-codex"
+
+- id: codex.unit-codex.10
+  kind: codex
+  speaker: "Codex"
+  context: "Government: Bulwark. Sheet art/drafts/ASSET-009/turn-r2/ASSET-009-turn-r2.jpg. About 7 m."
+  text: "Most of what you see is the shield: almost as tall as the 7 m walker behind it, striped black and yellow, with a narrow lit slot to look through. A short gun hangs in the other hand, rarely used. It walks the street at a steady pace and turns slowly. Anything that comes at its face meets the shield; anything that gets too close meets its edge. The back is another matter. The armour stops at the shoulders and the red core sits open behind a grille. Security issues every one of them that way."
+  grounded_in: [enemy.bulwark, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-02, 2026-11-02-unit-codex"
+
+- id: codex.unit-codex.11
+  kind: codex
+  speaker: "Codex"
+  context: "Government boss: the Warden. Sheet art/drafts/ASSET-010/turn-r2/ASSET-010-turn-r2.jpg. About 28 m."
+  text: "Twenty-eight metres of red armour on four clawed legs, smoke rolling off the stacks on its back. Under the brow plate sits a cluster of small red eyes; two rotary cannons hang beneath the hull. Three platforms on its crown each carry a sniper, and while any of them is still up the hull shrugs off half of what hits it. It calls shells down the street in straight lines and marks the ground before they land. Hurt, it opens its belly and lets Scuttlers out. The legs are the honest part: four of them, each one breakable, and when the last one goes the whole thing comes down."
+  grounded_in: [enemy.warden, enemy.bounty-sniper, enemy.scuttler, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-02, 2026-11-02-unit-codex"
+
+- id: codex.unit-codex.12
+  kind: codex
+  speaker: "Codex"
+  context: "Government: Enforcer. Sheet art/drafts/ASSET-011/turn-r1/ASSET-011-turn-r1.jpg. About 8 m, the crew's own height."
+  text: "The same height as a crew frame, the same two arms and two legs, issued by the dozen. Eight metres of crimson plate, a single red visor, black and yellow patches on shoulder and knee, a long rifle carried at the ready. Two thrusters on the back pack sit dark until it needs them. No tags, no repairs, no mismatched panels: every Enforcer on a street matches the last one to the bolt. Where a crew frame has dents with stories, an Enforcer has a part number."
+  grounded_in: [enemy.enforcer, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-02, 2026-11-02-unit-codex"
