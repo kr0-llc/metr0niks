@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Metr0niks.CityLab;
 using Metr0niks.RaidLab;
-using InkPoc.Render;
+using Metr0niks.MetroLab.Rendering;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -39,7 +39,7 @@ namespace Metr0niks.MetroLab
         public static readonly Color Haze = new Color(.2f, .2f, .36f);
 
         Camera cam; MetroCamera fly; Light sun;
-        Material[] inkMats; InkLook ink; Volume inkVol;
+        Material[] inkMats; MetroInkLook ink; Volume inkVol;
         Transform root, skyRoot; GameObject marker;
         readonly Dictionary<int, (GameObject go, Mesh mesh, int tris)> live = new Dictionary<int, (GameObject, Mesh, int)>();
         MeshRenderer[] sky = new MeshRenderer[0];
@@ -69,10 +69,11 @@ namespace Metr0niks.MetroLab
             Shot(0);
         }
 
-        // Raid Lab's ink setup, with a night grade: one InkLit material per Ink colour, InkLook, InkVolume.
+        // Metro Lab's ink setup (pass 2): MetroLab/InkLit per Ink colour, MetroInkLook for the Sobel outline, haze and
+        // paper (script-enqueued, the shared renderer asset is untouched), InkVolume for bloom on the neon only.
         void SetupLook()
         {
-            var inkLit = Shader.Find("InkPoc/InkLit");
+            var inkLit = Shader.Find("MetroLab/InkLit");
             inkMats = new Material[MetroInk.Rgb.Length];
             var fallback = Shader.Find("Universal Render Pipeline/Lit");
             for (byte i = 1; i < MetroInk.Rgb.Length; i++)
@@ -80,25 +81,20 @@ namespace Metr0niks.MetroLab
                 uint k = MetroInk.Rgb[i];
                 var col = new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f);
                 var m = new Material(inkLit != null ? inkLit : fallback) { name = "metro ink " + i };
-                // glow colours: a darker base under the emission, so tonemapping keeps them saturated, not white
                 bool neon = i == Ink.NeonPink || i == Ink.NeonCyan || i == Ink.Holo;   // the only saturated light
-                m.SetColor("_BaseColor", MetroInk.Glows(i) ? col * (neon ? .6f : .4f) : col);
-                if (MetroInk.Glows(i)) { m.SetColor("_EmissionColor", col * (neon ? 1.3f : 2.6f)); m.EnableKeyword("_EMISSION"); }   // neon just over 1: blooms, keeps its hue
+                bool window = i == Ink.Glass || i == Ink.WinWarm || i == Ink.WinCyan;
+                if (window) { m.SetFloat("_WindowMode", i == Ink.Glass ? 1 : i == Ink.WinWarm ? 2 : 3); m.SetColor("_BaseColor", col); }   // the shader draws panes, frames and the lit subset
+                else if (MetroInk.Glows(i))
+                {
+                    m.SetColor("_BaseColor", col * (neon ? .6f : .5f));
+                    m.SetColor("_EmissionColor", col * (neon ? 1.3f : 1.1f)); m.EnableKeyword("_EMISSION");   // neon just over 1: blooms, keeps its hue
+                }
+                else m.SetColor("_BaseColor", Wash(col));
                 inkMats[i] = m;
             }
-            if (inkLit == null) Debug.LogWarning("Metro Lab: InkPoc/InkLit not found, using URP Lit");
-            ink = gameObject.AddComponent<InkLook>();
+            if (inkLit == null) Debug.LogWarning("Metro Lab: MetroLab/InkLit not found, using URP Lit");
+            ink = gameObject.GetComponent<MetroInkLook>(); if (ink == null) ink = gameObject.AddComponent<MetroInkLook>();
             ink.injectPass = true;
-            // the ink pass (step C): heavy steady outlines (no boil), flat three-tone washes, hatching on shadow faces, paper grain
-            ink.lineWidth = 3.0f; ink.lineBoil = 0f; ink.lineDarkness = 1f; ink.lineColor = new Color(.03f, .03f, .07f);
-            ink.depthThreshold = .03f; ink.normalThreshold = .25f;
-            ink.wash = 1f; ink.rampWobble = .03f; ink.litThreshold = .46f; ink.midThreshold = .16f;
-            ink.hatch = .85f; ink.hatchPerMetre = 1.1f; ink.hatchColor = new Color(.1f, .1f, .24f);
-            ink.paperGrain = .18f; ink.paperTint = .26f; ink.paperFibre = .08f;
-            ink.skyTop = new Color(.07f, .07f, .17f);
-            ink.skyBottom = new Color(.27f, .25f, .45f);
-            ink.paperColor = new Color(.86f, .84f, .9f);
-            ink.shadowTint = new Color(.3f, .3f, .55f);
             if (InkVolume != null)
             {
                 inkVol = new GameObject("ink volume").AddComponent<Volume>();
@@ -108,9 +104,16 @@ namespace Metr0niks.MetroLab
             sun.transform.rotation = Quaternion.Euler(38, 215, 0);
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(.36f, .36f, .52f);
-            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = Haze; RenderSettings.fogStartDistance = 120; RenderSettings.fogEndDistance = 1500;   // 3 km for bigger cities (Regenerate)
+            RenderSettings.fog = false;   // the indigo haze is drawn by the ink pass from depth and height
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Haze;
+        }
+
+        // Watercolour grade for the facade colours: pulled toward the canon's muted indigo, slate and lilac.
+        static Color Wash(Color c)
+        {
+            float lum = c.r * .3f + c.g * .59f + c.b * .11f;
+            var grey = new Color(lum * .92f, lum * .92f, lum * 1.08f);
+            return Color.Lerp(c, grey, .55f) * .92f;
         }
 
         public Material Material(int colour) => inkMats[colour];
@@ -129,7 +132,7 @@ namespace Metr0niks.MetroLab
             BuildSkyline();
             RegenMs = sw.Elapsed.TotalMilliseconds;
             Debug.Log($"Metro Lab: {Plan.Settings} plan {PlanMs:0.0} ms, with the far skyline {RegenMs:0.0} ms, {Plan.Lots.Count - 1} lots, hash {Plan.PlanHash():x16}");
-            RenderSettings.fogEndDistance = Mathf.Max(Plan.SizeX, Plan.SizeZ) > 3000 ? 2300 : 1500;   // indigo haze thickens with distance
+            if (ink != null) ink.hazePerMetre = Mathf.Max(Plan.SizeX, Plan.SizeZ) > 3000 ? 1f / 2000f : 1f / 1500f;   // indigo haze thickens with distance (thinner per metre in a bigger city)
             if (marker == null) marker = BuildMech();
         }
 
