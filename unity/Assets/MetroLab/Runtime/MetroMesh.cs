@@ -14,6 +14,7 @@ namespace Metr0niks.MetroLab
         public readonly List<int[]> Tris = new List<int[]>();
         public readonly List<int> Colours = new List<int>();
         public double Ms; public int Triangles;
+        public int Gen; public bool Failed;   // the plan generation it was made for; Failed: the worker threw
 
         public void Upload(Mesh m)
         {
@@ -106,7 +107,7 @@ namespace Metr0niks.MetroLab
                     {
                         spans.Clear();
                         p.Interchange.Spans(2 * x + 8, 2 * z + 8, spans);
-                        foreach (var s in spans) bld.Add(x, s.Bottom, z, x + 8, s.Top, z + 8, Ink.Deck);
+                        foreach (var s in spans) { bld.Add(x, s.Bottom, z, x + 8, s.Top, z + 8, Ink.Slate); bld.Add(x, s.Top + .05f, z, x + 8, s.Top + .05f, z + 8, s.Colour == Ink.Deck ? Ink.Pave : s.Colour); }   // pale tops like the chunks
                     }
                     cx++;
                 }
@@ -135,7 +136,7 @@ namespace Metr0niks.MetroLab
                 if (east && Lit(lot, z + 2, y, 3)) b.Add(x1 + o, y, z + 2, x1 + o, y + 3, z + 6, lot.Window, 5);
             }
             if (lot.Neon && west && x == lot.X0 && h > 30)
-                b.Add(x - .3f, 10, z + 3, x - .3f, h - 10, z + 5, (lot.Id & 1) == 0 ? Ink.NeonPink : Ink.NeonCyan, 4);
+                b.Add(x - .3f, 10, z + 2, x - .3f, h - 10, z + 6, (lot.Id & 1) == 0 ? Ink.NeonPink : Ink.NeonCyan, 4);
         }
 
         static bool Other(MetroPlan p, int x, int z, int id) => !MetroPlan.InCity(x, z) || p.LotId[p.CellIndex(x, z)] != id;

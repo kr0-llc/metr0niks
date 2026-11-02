@@ -73,7 +73,8 @@ namespace Metr0niks.MetroLab
                 var col = new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f);
                 var m = new Material(inkLit != null ? inkLit : fallback) { name = "metro ink " + i };
                 m.SetColor("_BaseColor", col);
-                if (Ink.Glows(i)) { m.SetColor("_EmissionColor", col * 2.6f); m.EnableKeyword("_EMISSION"); }
+                bool neon = i == Ink.NeonPink || i == Ink.NeonCyan || i == Ink.Holo;   // the only saturated light: push it past the haze
+                if (Ink.Glows(i)) { m.SetColor("_EmissionColor", col * (neon ? 5f : 2.6f)); m.EnableKeyword("_EMISSION"); }
                 inkMats[i] = m;
             }
             if (inkLit == null) Debug.LogWarning("Metro Lab: InkPoc/InkLit not found, using URP Lit");
@@ -185,8 +186,10 @@ namespace Metr0niks.MetroLab
             // upload finished chunks, at most two a frame
             for (int n = 0; n < 2 && done.TryDequeue(out var d); n++)
             {
+                if (d.Gen != generation) continue;   // made for an older seed
                 int key = d.CZ * MetroPlan.Chunks + d.CX;
                 pending.Remove(key);
+                if (d.Failed) continue;   // logged by the worker; the key is free to queue again
                 if (live.ContainsKey(key) || Dist(d.CX, d.CZ, cp) > UnloadRadius) continue;
                 chunkMs.Add(d.Ms);
                 var go = Spawn($"chunk {d.CX},{d.CZ}", root, d, new Vector3(d.CX * MetroPlan.ChunkM, -2, d.CZ * MetroPlan.ChunkM), out var mesh);
@@ -227,12 +230,20 @@ namespace Metr0niks.MetroLab
                     foreach (var (cx, cz) in batch)
                     {
                         if (gen != generation) return;
-                        var sw = Stopwatch.StartNew();
-                        var g = MetroChunks.Chunk(plan, cx, cz, 2);
-                        double genMs = sw.Elapsed.TotalMilliseconds;
-                        var d = MetroMesh.Build(g, buf);
-                        d.CX = cx; d.CZ = cz; d.Ms = genMs;
-                        if (gen == generation) done.Enqueue(d);
+                        try
+                        {
+                            var sw = Stopwatch.StartNew();
+                            var g = MetroChunks.Chunk(plan, cx, cz, 2);
+                            double genMs = sw.Elapsed.TotalMilliseconds;
+                            var d = MetroMesh.Build(g, buf);
+                            d.CX = cx; d.CZ = cz; d.Ms = genMs; d.Gen = gen;
+                            done.Enqueue(d);
+                        }
+                        catch (System.Exception e)
+                        {
+                            Debug.LogException(e);
+                            done.Enqueue(new MeshData { CX = cx, CZ = cz, Gen = gen, Failed = true });
+                        }
                     }
                 });
             }
