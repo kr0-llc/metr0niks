@@ -127,13 +127,13 @@ namespace Metr0niks.MetroLab
 
         public static void Place(MetroPlan p, ref Rng rng)
         {
-            const int S = MetroPlan.Size;
+            int S = p.Size; var st = p.Settings;
             // The avenue and plaza share one band; the interchange sits in the other half of the city.
             bool flip = rng.Range(0, 2) == 1;
             int za = 264 + 8 * rng.Range(0, 21);                       // avenue Z0 before the flip, 264..424
-            int lo = za + 412, zi = lo + 8 * rng.Range(0, (1120 - lo) / 8 + 1);
+            int lo = za + 412, zi = lo + 8 * rng.Range(0, (S - 416 - lo) / 8 + 1);
             int dir = rng.Range(0, 2) == 0 ? 1 : -1;
-            int len = 768 + 8 * rng.Range(0, 25);
+            int len = System.Math.Min(768 + 8 * rng.Range(0, 25), (S - 504) / 8 * 8);   // clamps to fit small cities
             int xs = 32 + 8 * rng.Range(0, (S - 32 - 32 - len - 440) / 8 + 1);
             int xi = 32 + 8 * rng.Range(0, (S - 64 - Interchange.Size) / 8 + 1);
             int sLen = 96 + 16 * rng.Range(0, 3);
@@ -162,22 +162,23 @@ namespace Metr0niks.MetroLab
             // Domes ring the plaza away from the avenue (a = the avenue's direction from the plaza centre).
             int a = dir > 0 ? 180 : 0;
             int[] slots = domes == 2 ? new[] { 120, 240 } : new[] { 90, 150, 210 };
-            for (int i = 0; i < domes; i++)
+            for (int i = 0; i < domes && st.Plaza != 0; i++)
             {
                 int ang = a + slots[i], d = Plaza.FloorR + domeR[i];
                 p.Domes.Add(new Dome(pz.CX + d * Geo.Cos(ang) / 4096, pz.CZ + d * Geo.Sin(ang) / 4096, domeR[i]));
             }
 
             // Reserve the cells: interchange, avenue (clear then walls), plaza floor and mouth, domes, plaza ring, tails.
-            for (int cz = 0; cz < MetroPlan.N; cz++)
-                for (int cx = 0; cx < MetroPlan.N; cx++)
+            for (int cz = 0; cz < p.N; cz++)
+                for (int cx = 0; cx < p.N; cx++)
                 {
-                    int x = cx * 8 + 4, z = cz * 8 + 4, i = cz * MetroPlan.N + cx;
-                    if (ic.Contains(x, z)) { p.Reserve[i] = MetroPlan.RInterchange; p.Kind[i] = (byte)CellKind.Deck; continue; }
-                    if (x >= av.X0 && x < av.X1 && z >= av.Z0 && z < av.Z1) { p.Reserve[i] = MetroPlan.RAvenue; p.Kind[i] = (byte)CellKind.Avenue; continue; }
-                    if (x >= av.X0 && x < av.X1 && z >= av.Z0 - Avenue.WallDepth && z < av.Z1 + Avenue.WallDepth) { p.Reserve[i] = MetroPlan.RWall; continue; }
+                    int x = cx * 8 + 4, z = cz * 8 + 4, i = cz * p.N + cx;
+                    if (st.Interchange != 0 && ic.Contains(x, z)) { p.Reserve[i] = MetroPlan.RInterchange; p.Kind[i] = (byte)CellKind.Deck; continue; }
+                    if (st.Avenue != 0 && x >= av.X0 && x < av.X1 && z >= av.Z0 && z < av.Z1) { p.Reserve[i] = MetroPlan.RAvenue; p.Kind[i] = (byte)CellKind.Avenue; continue; }
+                    if (st.Avenue != 0 && x >= av.X0 && x < av.X1 && z >= av.Z0 - Avenue.WallDepth && z < av.Z1 + Avenue.WallDepth) { p.Reserve[i] = MetroPlan.RWall; continue; }
                     long dx = x - pz.CX, dz = z - pz.CZ, d2 = dx * dx + dz * dz;
-                    bool mouth = z >= av.Z0 && z < av.Z1 && (dir > 0 ? x >= av.X1 && x < pz.CX : x < av.X0 && x >= pz.CX);
+                    if (st.Plaza == 0) continue;
+                    bool mouth = st.Avenue != 0 && z >= av.Z0 && z < av.Z1 && (dir > 0 ? x >= av.X1 && x < pz.CX : x < av.X0 && x >= pz.CX);
                     if (d2 < (long)Plaza.FloorR * Plaza.FloorR || mouth) { p.Reserve[i] = MetroPlan.RPlaza; p.Kind[i] = (byte)CellKind.Plaza; continue; }
                     foreach (var dm in p.Domes)
                     {
@@ -188,7 +189,7 @@ namespace Metr0niks.MetroLab
                     if (System.Math.Abs(dx) < Plaza.Zone && System.Math.Abs(dz) < Plaza.Zone) p.Reserve[i] = MetroPlan.RRing;
                 }
             // Two street tails: from the avenue's far end and from the plaza's far side, out to the city edge.
-            for (int cx = 0; cx < MetroPlan.N; cx++)
+            for (int cx = 0; cx < p.N && st.Avenue != 0; cx++)
             {
                 int x = cx * 8 + 4;
                 bool tail = dir > 0 ? x < av.X0 : x >= av.X1;
@@ -196,7 +197,7 @@ namespace Metr0niks.MetroLab
                 if (!tail && !feed) continue;
                 for (int z = av.CentreZ - 12; z < av.CentreZ + 12; z += 8)
                 {
-                    int i = (z / 8) * MetroPlan.N + cx;
+                    int i = (z / 8) * p.N + cx;
                     byte r = p.Reserve[i];
                     if (r == 0 || r == MetroPlan.RRing) { p.Reserve[i] = MetroPlan.RTail; p.Kind[i] = (byte)CellKind.Street; }
                 }
@@ -206,9 +207,9 @@ namespace Metr0niks.MetroLab
         // Feature detail: boxes, discs and marks, each area from its own Rng(seed * 1000003 + featureId).
         public static void Detail(MetroPlan p)
         {
-            DetailAvenue(p, new Rng(unchecked(p.Seed * 1000003 + AvenueId)));
-            DetailPlaza(p, new Rng(unchecked(p.Seed * 1000003 + PlazaId)));
-            DetailInterchange(p, new Rng(unchecked(p.Seed * 1000003 + InterchangeId)));
+            if (p.Settings.Avenue != 0) DetailAvenue(p, new Rng(unchecked(p.Seed * 1000003 + AvenueId)));
+            if (p.Settings.Plaza != 0) DetailPlaza(p, new Rng(unchecked(p.Seed * 1000003 + PlazaId)));
+            if (p.Settings.Interchange != 0) DetailInterchange(p, new Rng(unchecked(p.Seed * 1000003 + InterchangeId)));
         }
 
         static void DetailAvenue(MetroPlan p, Rng rng)

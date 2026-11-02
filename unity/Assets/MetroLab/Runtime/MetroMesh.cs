@@ -37,7 +37,7 @@ namespace Metr0niks.MetroLab
             if (colourIndex == null)
             {
                 var d = new Dictionary<uint, int>();
-                for (byte i = 1; i < Ink.Rgb.Length; i++) d[(Ink.Rgb[i] << 8) | (Ink.Glows(i) ? 0u : 0xffu)] = i;
+                for (byte i = 1; i < MetroInk.Rgb.Length; i++) d[(MetroInk.Rgb[i] << 8) | (MetroInk.Glows(i) ? 0u : 0xffu)] = i;
                 colourIndex = d;
             }
             return colourIndex.TryGetValue(k, out int c) ? c : Ink.Stone;
@@ -52,7 +52,7 @@ namespace Metr0niks.MetroLab
             for (int cz = 0; cz < g.ChunksZ; cz++)
                 for (int cx = 0; cx < g.ChunksX; cx++)
                 {
-                    GreedyMesher.MeshChunk(g, cx, cz, b, Ink.Rgb, Ink.Glows);
+                    GreedyMesher.MeshChunk(g, cx, cz, b, MetroInk.Rgb, MetroInk.Glows);
                     int baseV = v.Count;
                     for (int i = 0; i < b.Vertices; i++)
                     {
@@ -149,7 +149,7 @@ namespace Metr0niks.MetroLab
                 b.Add(x - .3f, 10, z + 2, x - .3f, h - 10, z + 6, (lot.Id & 1) == 0 ? Ink.NeonPink : Ink.NeonCyan, 4);
         }
 
-        static bool Other(MetroPlan p, int x, int z, int id) => !MetroPlan.InCity(x, z) || p.LotId[p.CellIndex(x, z)] != id;
+        static bool Other(MetroPlan p, int x, int z, int id) => !p.InCity(x, z) || p.LotId[p.CellIndex(x, z)] != id;
 
         static bool Lit(Lot lot, int u, int y, int side)
         {

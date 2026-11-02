@@ -27,16 +27,18 @@ namespace Metr0niks.MetroLab
     // arterials, locals and lots in that order; each lot or area then details itself from Rng(seed * 1000003 + id).
     public sealed class MetroPlan
     {
-        public const int Size = 1536, Cell = 8, N = Size / Cell, HeightCap = 416, ChunkM = 64, Chunks = Size / ChunkM;
+        public const int DefaultSize = 1536, Cell = 8, HeightCap = 416, ChunkM = 64;
+        public readonly int Size, N, Chunks;   // city side in metres (settings), cells and chunks per side
+        public readonly MetroSettings Settings;
         public const int Clear = 10, MaxStep = 4;   // macro walk: headroom and climb per 8 m cell
         public const int ArterialW = 24, LocalW = 16;
         public const byte RAvenue = 1, RWall = 2, RPlaza = 3, RRing = 4, RDome = 5, RInterchange = 6, RTail = 7, RDistrict = 8;
 
         public readonly int Seed;
-        public readonly byte[] Kind = new byte[N * N];
-        public readonly int[] LotId = new int[N * N];
-        public readonly short[] Roof = new short[N * N];
-        public readonly byte[] Reserve = new byte[N * N];
+        public readonly byte[] Kind;
+        public readonly int[] LotId;
+        public readonly short[] Roof;
+        public readonly byte[] Reserve;
         public readonly List<Lot> Lots = new List<Lot> { null };   // index = id
         public readonly List<int> ArtX = new List<int>(), ArtZ = new List<int>(), LocX = new List<int>(), LocZ = new List<int>();
         public readonly List<Box> Boxes = new List<Box>();
@@ -53,13 +55,21 @@ namespace Metr0niks.MetroLab
         public int NodeCount => NodeY.Length;
 
         public int CellIndex(int x, int z) => (z / Cell) * N + x / Cell;
-        public static bool InCity(int x, int z) => x >= 0 && z >= 0 && x < Size && z < Size;
+        public bool InCity(int x, int z) => x >= 0 && z >= 0 && x < Size && z < Size;
 
-        MetroPlan(int seed) { Seed = seed; }
-
-        public static MetroPlan Generate(int seed)
+        MetroPlan(MetroSettings s)
         {
-            var p = new MetroPlan(seed);
+            Settings = s; Seed = s.Seed; Size = s.Size; N = Size / Cell; Chunks = Size / ChunkM;
+            Kind = new byte[N * N]; LotId = new int[N * N]; Roof = new short[N * N]; Reserve = new byte[N * N];
+        }
+
+        // Today's plan (Legacy settings).
+        public static MetroPlan Generate(int seed) => Generate(MetroSettings.Legacy(seed));
+
+        public static MetroPlan Generate(MetroSettings settings)
+        {
+            var p = new MetroPlan(settings.Clamped());
+            int seed = p.Seed;
             var rng = new Rng(unchecked(seed * 31 + 11));
             MetroAreas.Place(p, ref rng);
             MetroDistricts.Place(p, ref rng);
@@ -81,26 +91,27 @@ namespace Metr0niks.MetroLab
             Lines(ref rng, ArtX); Lines(ref rng, ArtZ);
         }
 
-        static void Lines(ref Rng rng, List<int> o)
+        void Lines(ref Rng rng, List<int> o)
         {
-            for (int p = 64 + 8 * rng.Range(0, 9); p + ArterialW <= Size - 32; p += 128 + 8 * rng.Range(0, 9)) o.Add(p);
+            int lo = Settings.ArtMin, n = (Settings.ArtMax - lo) / 8 + 1;
+            for (int p = 64 + 8 * rng.Range(0, 9); p + ArterialW <= Size - 32; p += lo + 8 * rng.Range(0, n)) o.Add(p);
         }
 
-        // Locals cut every strip between arterials (and the city edge) down to blocks of at most 96 m.
+        // Locals cut every strip between arterials (and the city edge) down to blocks of at most BlockMax (96) m.
         void PlaceLocals(ref Rng rng)
         {
             Locals(ref rng, ArtX, LocX); Locals(ref rng, ArtZ, LocZ);
         }
 
-        static void Locals(ref Rng rng, List<int> art, List<int> o)
+        void Locals(ref Rng rng, List<int> art, List<int> o)
         {
-            int s0 = 0;
+            int s0 = 0, max = Settings.BlockMax;
             for (int k = 0; k <= art.Count; k++)
             {
                 int s1 = k < art.Count ? art[k] : Size;
-                while (s1 - s0 > 96)
+                while (s1 - s0 > max)
                 {
-                    int b = s1 - s0, hi = System.Math.Min(96, b - 40);
+                    int b = s1 - s0, hi = System.Math.Min(max, b - 40);
                     int a = 24 + 8 * rng.Range(0, (hi - 24) / 8 + 1);
                     o.Add(s0 + a); s0 += a + LocalW;
                 }
@@ -182,6 +193,7 @@ namespace Metr0niks.MetroLab
             }
             // avenue walls: continuous lots between cross streets, 200..400 m
             var av = Avenue;
+            if (Settings.Avenue != 0)
             foreach (int zRow in new[] { av.Z0 - 8, av.Z1 })
             {
                 int zLo = zRow < av.Z0 ? av.Z0 - Avenue.WallDepth : av.Z1, zHi = zLo + Avenue.WallDepth;
@@ -209,7 +221,7 @@ namespace Metr0niks.MetroLab
         }
 
         // The open intervals between street lines, as [start, end) pairs.
-        static List<int> Blocks(List<int> art, List<int> loc)
+        List<int> Blocks(List<int> art, List<int> loc)
         {
             var lines = new List<(int a, int w)>();
             foreach (int a in art) lines.Add((a, ArterialW));
@@ -234,7 +246,8 @@ namespace Metr0niks.MetroLab
                     if (Reserve[i] != 0 || Kind[i] != (byte)CellKind.Lot) allFree = false;
                 }
             if (!any) return;
-            if (allFree && rng.Range(0, 100) < 4)
+            var st = Settings;
+            if (allFree && rng.Range(0, 100) < st.ParkChance)
             {
                 for (int cz = z0 / 8; cz < z1 / 8; cz++)
                     for (int cx = x0 / 8; cx < x1 / 8; cx++) Kind[cz * N + cx] = (byte)CellKind.Park;
@@ -248,8 +261,8 @@ namespace Metr0niks.MetroLab
                 int d0 = r == 0 ? 0 : half, d1 = rows == 1 ? dep : r == 0 ? half : dep;
                 for (int s = 0; s < len;)
                 {
-                    int w = 16 + 8 * rng.Range(0, 4);
-                    if (len - s - w < 16) w = len - s;
+                    int w = st.LotMin + 8 * rng.Range(0, (st.LotMax - st.LotMin) / 8 + 1);
+                    if (len - s - w < st.LotMin) w = len - s;
                     int lx0 = alongX ? x0 + s : x0 + d0, lz0 = alongX ? z0 + d0 : z0 + s;
                     int lx1 = alongX ? x0 + s + w : x0 + d1, lz1 = alongX ? z0 + d1 : z0 + s + w;
                     s += w;
@@ -263,11 +276,11 @@ namespace Metr0niks.MetroLab
                     if (!has) continue;
                     int roof; LotKind kind;
                     if (ring) { roof = 160 + 8 * rng.Range(0, 21); kind = LotKind.Ring; }
-                    else if (rng.Range(0, 100) < 5) { roof = 200 + 8 * rng.Range(0, 16); kind = LotKind.Tower; }
+                    else if (rng.Range(0, 100) < st.TowerChance) { roof = 200 + 8 * rng.Range(0, 16); kind = LotKind.Tower; }
                     else
                     {
                         int cheb = System.Math.Max(System.Math.Abs((lx0 + lx1) / 2 - Size / 2), System.Math.Abs((lz0 + lz1) / 2 - Size / 2));
-                        int hi = 160 - 96 * cheb / (Size / 2);
+                        int hi = FillerCap(cheb);
                         roof = 24 + 8 * rng.Range(0, (hi - 24) / 8 + 1); kind = LotKind.Filler;
                     }
                     var lot = NewLot(kind, lx0, lz0, lx1, lz1, roof);
@@ -279,6 +292,17 @@ namespace Metr0niks.MetroLab
                         }
                 }
             }
+        }
+
+        // The filler height cap at Chebyshev distance cheb from the city centre: core cap falling to the edge cap,
+        // linear (legacy: 160 - 96 * cheb / half) or steep (quadratic, falls fast near the core).
+        int FillerCap(int cheb)
+        {
+            int half = Size / 2, core = Settings.CoreCap, edge = Settings.EdgeCap;
+            cheb = System.Math.Min(cheb, half);
+            if (Settings.Steep == 0) return core - (core - edge) * cheb / half;
+            long u = half - cheb;
+            return edge + (int)((core - edge) * u * u / ((long)half * half));
         }
 
         static readonly byte[] Facades = { Ink.Cream, Ink.Stone, Ink.Indigo, Ink.Slate, Ink.Cream, Ink.Ochre, Ink.Indigo, Ink.Stone };
@@ -294,7 +318,7 @@ namespace Metr0niks.MetroLab
             lot.Base = Bases[r.Range(0, Bases.Length)];
             lot.Cap = r.Range(0, 3) == 0 ? Ink.Rust : Ink.Slate;
             lot.Lit = 15 + r.Range(0, 40);
-            lot.Neon = r.Range(0, 100) < 18;
+            lot.Neon = r.Range(0, 100) < Settings.Neon;
             lot.Setback = kind == LotKind.Wall || (lot.Roof >= 120 && x1 - x0 >= 32 && z1 - z0 >= 32);
             Lots.Add(lot);
             return lot;
@@ -381,6 +405,8 @@ namespace Metr0niks.MetroLab
             foreach (var d in Discs) { Mix(d.CX); Mix(d.CZ); Mix(d.R0); Mix(d.R1); Mix(d.Y0); Mix(d.Y1); Mix(d.Colour); }
             foreach (var d in Districts) { Mix((int)d.Kind); Mix((int)d.Concept); Mix(d.X0); Mix(d.Z0); Mix(d.Size); Mix(d.SourceSeed); }
             foreach (var m in Marks) { Mix((int)m.Kind); Mix(m.X); Mix(m.Y); Mix(m.Z); }
+            if (!Settings.IsLegacy)   // new settings mix in only when they differ from Legacy, so today's goldens hold
+                for (int i = 0; i < MetroSettings.Fields.Length; i++) Mix(Settings.Get(i));
             return h;
         }
     }

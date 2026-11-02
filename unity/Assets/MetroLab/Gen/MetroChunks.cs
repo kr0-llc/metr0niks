@@ -55,7 +55,7 @@ namespace Metr0niks.MetroLab
                     for (int vx = 0; vx < g.W; vx++)
                     {
                         int wx = x0 + vx * vm, wz = z0 + vz * vm;
-                        if (!MetroPlan.InCity(wx, wz)) continue;
+                        if (!p.InCity(wx, wz)) continue;
                         int i = p.CellIndex(wx, wz);
                         var kind = (CellKind)p.Kind[i];
                         byte street = kind switch
@@ -115,8 +115,8 @@ namespace Metr0niks.MetroLab
 
             bool Other(int cx, int cz, int id)
             {
-                if (cx < 0 || cz < 0 || cx >= MetroPlan.N || cz >= MetroPlan.N) return true;
-                return p.LotId[cz * MetroPlan.N + cx] != id;
+                if (cx < 0 || cz < 0 || cx >= p.N || cz >= p.N) return true;
+                return p.LotId[cz * p.N + cx] != id;
             }
 
             void Tree(int vx, int vz, int wx, int wz)

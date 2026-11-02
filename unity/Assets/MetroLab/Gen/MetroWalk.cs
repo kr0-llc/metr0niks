@@ -15,7 +15,7 @@ namespace Metr0niks.MetroLab
             var seen = new bool[p.NodeCount];
             int s = p.NodeAt(x, z, y);
             if (s < 0) return seen;
-            const int N = MetroPlan.N;
+            int N = p.N;
             var cellOf = new int[p.NodeCount];
             for (int i = 0; i < N * N; i++) for (int k = p.NodeStart[i]; k < p.NodeStart[i + 1]; k++) cellOf[k] = i;
             var q = new Queue<int>(); seen[s] = true; q.Enqueue(s);
