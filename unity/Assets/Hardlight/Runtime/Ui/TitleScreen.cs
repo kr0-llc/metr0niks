@@ -9,7 +9,8 @@ namespace Hardlight.Runtime.Ui
     public sealed class TitleScreen : MonoBehaviour
     {
         HlGame game; Button cont; Text bank, error, toast; Button reset; GameObject settingsPanel;
-        bool settings;
+        bool settings; Button newGame;
+        public GameObject Default => cont != null && cont.gameObject.activeInHierarchy ? cont.gameObject : newGame.gameObject;
 
         public static TitleScreen Create(HlGame g)
         {
@@ -25,7 +26,7 @@ namespace Hardlight.Runtime.Ui
             HlUi.Label(card, "Metr<color=#ff4f9a>0</color>niks", 120, HlUi.Ink0, new Vector2(0, 280), new Vector2(860, 150), TextAnchor.MiddleCenter, true);
             HlUi.Label(card, "HARDLIGHT RAID", 80, PInk.Pink, new Vector2(0, 180), new Vector2(860, 100), TextAnchor.MiddleCenter, true, 3f);
             cont = HlUi.Button(card, "CONTINUE", new Vector2(0, 60), new Vector2(560, 96), PInk.Pink, () => game.ShowGarage());
-            HlUi.Button(card, "NEW CAMPAIGN", new Vector2(0, -50), new Vector2(560, 90), HlUi.Dark, () => { game.NewCampaign(); game.ShowGarage(); }, 40);
+            newGame = HlUi.Button(card, "NEW CAMPAIGN", new Vector2(0, -50), new Vector2(560, 90), HlUi.Dark, () => { game.NewCampaign(); game.ShowGarage(); }, 40);
             HlUi.Button(card, "SETTINGS", new Vector2(-145, -150), new Vector2(270, 80), HlUi.Dark, () => settings = !settings, 36);
             HlUi.Button(card, "QUIT", new Vector2(145, -150), new Vector2(270, 80), HlUi.Dark, Quit, 36);
             bank = HlUi.Label(card, "", 36, HlUi.Ink0, new Vector2(0, -240), new Vector2(860, 50));

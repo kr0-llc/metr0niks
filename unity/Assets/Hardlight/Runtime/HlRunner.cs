@@ -59,8 +59,15 @@ namespace Hardlight.Runtime
             Hud.OnRestart = Restart; Hud.OnStart = StartRaid;
             if (FindAnyObjectByType<EventSystem>() == null)
             {
-                var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+                // Built inactive so the UI module gets its actions before it enables: a module made in code may have none,
+                // and swapping actions on an enabled module corrupts its action state (Input System errors on Mouse/position).
+                var es = new GameObject("EventSystem");
+                es.SetActive(false);
+                es.AddComponent<EventSystem>();
+                var ui = es.AddComponent<InputSystemUIInputModule>();
+                if (ui.actionsAsset == null || ui.point == null || ui.point.action == null) ui.AssignDefaultActions();
                 es.transform.SetParent(transform, false);
+                es.SetActive(true);
             }
             FeelLayer = gameObject.AddComponent<Feel.HlFeel>();   // juicer hook: the feel layer (Runtime/Feel) subscribes to SimEvent
             if (LoopMode)
@@ -145,7 +152,8 @@ namespace Hardlight.Runtime
                 if (!LoopMode && k.rKey.wasPressedThisFrame && Raid.State != RaidState.Playing) Restart();
                 if (!LoopMode && Hud.TitleShown && (k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)) StartRaid();
             }
-            Input.Poll();
+            // devices drive the mech only in a live raid: in a menu a click must reach the UI, not lock the cursor
+            if (!Paused && !CameraFree) Input.Poll();
             if (!Paused && Raid.State == RaidState.Playing)
             {
                 acc += Mathf.Min(Time.deltaTime, 0.25f);

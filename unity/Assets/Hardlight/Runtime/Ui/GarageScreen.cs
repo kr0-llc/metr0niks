@@ -18,6 +18,7 @@ namespace Hardlight.Runtime.Ui
         HlUi.Bar[] bars; Text derived, plan, bank, hint, msg, desc;
         Button action, upgrade, repair, drop;
         RectTransform tileRoot;
+        public GameObject Default => drop.gameObject;
         static readonly string[] SlotNames = { "CORE", "ARM-R", "ARM-L", "SHOULDER", "LEGS", "REACTOR" };
 
         public static GarageScreen Create(HlGame g)

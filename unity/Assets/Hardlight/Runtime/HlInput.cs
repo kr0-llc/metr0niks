@@ -21,7 +21,10 @@ namespace Hardlight.Runtime
             var k = Keyboard.current; var m = Mouse.current;
             if (m != null)
             {
-                if (m.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) Cursor.lockState = CursorLockMode.Locked;
+                // a click in the raid view takes the mouse (never over a UI element)
+                if (m.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked
+                    && (UnityEngine.EventSystems.EventSystem.current == null || !UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()))
+                    Cursor.lockState = CursorLockMode.Locked;
                 if (Cursor.lockState == CursorLockMode.Locked) Chase.Look(m.delta.ReadValue());
             }
             if (k != null)

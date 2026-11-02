@@ -306,6 +306,49 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
     - pod denial
     - save editing, and quitting to dodge a death
   - game-feel, `plan` mode before the build (garage tradeoffs, the loop's pacing, Overtime risk), then `build` mode on M2's captures and autopilot sweep.
+- **Implementer note (M2, 2026-11-02, branch `hardlight`; commits e8bccff, 034bf81 and the UI fix):** the loop is playable. Title -> Garage -> Drop in -> raid with pods, contract and condition -> Extract or Overtime prompt -> report -> garage, levels 1 to 5, death reset, and a JSON save written in the EX-1 order.
+  - **Clicks (kr0: "i can't seem to click"):**
+    - What was wrong: `HlRunner` polled the raid's input in every phase, and a left click there locks the cursor, so the first click on a menu locked the mouse and every click after it missed the UI.
+    - Also wrong: the EventSystem made in code needs its UI actions assigned before it enables, or the Input System throws errors on the mouse.
+    - Fixed: the raid input is polled only in a live raid; the menus keep the cursor free and visible; the EventSystem is built inactive, gets the default UI actions, then enables.
+    - Also added: every menu keeps a focused button (pink ring) that Enter or Space presses; arrows and Tab move the focus; Esc goes back. The canvases use Expand, so the 1920 x 1080 layout fits any Game view aspect.
+    - Checked in the Editor with the CLI's real simulated pointer: title -> garage -> raid, report -> garage, and the garage tabs and tiles. New PlayMode test `MenuInputPlayTests` (an InputTestFixture mouse click and the keyboard).
+  - **Files:**
+    - Sim (new): `Parts`, `Loadout` (with `MechStats`), `HlCampaign`, `HlSave`, `RaidRules` (`LevelPlan`, `LevelScale`), `RaidPods` (pods, contract, collapse scrap), `RaidStats`.
+    - Sim (edited): `Raid`, `RaidCombat` (shotgun, bunker-buster), `RaidEnemies`, `RaidWorld`, `District` (`Reinforce`, break and fall hooks), `HlTune` (the M2 block), `HlEvents` (appended), `PilotInput` (Extract and Overtime bits), `InputLog` (loadouts, level, plan), `HlAutopilot`.
+    - Runtime: new `HlGame`, `HlSaveStore` and `Ui/{HlUi,TitleScreen,GarageScreen,ReportScreen,LoopHud}`; edits to `HlRunner`, `HlHud`, `HlInput`, `ActorViews` (pods), `ChaseCamera` (invert Y).
+    - Tests: `HardlightLoopTests`, PlayMode `LoopPlayTests` and `MenuInputPlayTests`.
+  - **Tests:** 106/106 Hardlight EditMode (37 new loop tests), 7/7 Hardlight PlayMode, 105/105 under the Metr0niks filter, `npm test` pass, recompile clean. The Play check of title -> garage -> drop in -> prompt -> extract -> report -> garage had 0 console errors, and the bank was on disk at `Extracted`.
+  - **Tuned away from the plan (game-feel and kr0 to judge):**
+    - Pods: 2 a wave from level 1 (plan: a 40% second, always 2 from level 3).
+    - Field repair heals 50% (plan: 40%).
+    - Level damage +8% a level (plan: +15%).
+    - A healthy drone never grabs a pod: only a drone below half health does, and only the pod it is going for (plan: also when nearer to it than to any mech).
+    - Autopilot extract rate, 5 seeds a level: L1 2/5, L3 1/5, L5 0/5 (plan target: about 90% at L1 and 40 to 60% at L5). Enemies still take about 45% of pods at L1 (target 15 to 35%), mostly hurt drones.
+  - **Not built:**
+    - The juicer's M2 items: music, UI sounds, weapon feedback rows. Per kr0, juicing waits.
+    - The visible weapon swap on the frame (no per-weapon barrels).
+    - The report's per-wave chart (M4).
+    - A test that the report total equals the bank change (only the bank-on-disk rule is tested).
+    - Pause on focus loss is solo only and is skipped under the autopilot.
+  - **For the verifier:** my Play checks had written a save to kr0's `persistentDataPath/hardlight`; I deleted it, so kr0 starts a fresh campaign. Tests use temp folders (`HlGame.SaveDirOverride`).
+
+#### Hardlight M3, Netsight: plan (architect, 2026-11-02)
+
+- **Ask (kr0: "wrap up m2, finish up m3 then let me play test before juicing and doing a deep verify pass"):** Netsight way A from `design/concepts/hardlight-netsight.md`, lean, one implementer pass, after M2 is Done. No juicer pass and no specialists before kr0's playtest.
+- **Sim (`Hardlight/Sim`, engine-free):** `Bandwidth.cs`: one per-raid meter 0 to 100, shared by all mechs, hashed. It fills +4 per credited kill, +10 per Perfect heavy, +3 per chunk broken (knobs in `HlTune`).
+  - `PilotInput` gains `Netsight` (held), `Power` (0 none, 1 Brownout, 2 Structural mark) and a map point `Px, Py, Pz`; a power fires on the press tick when the meter covers its cost, else a `PowerDenied` event. Co-op works later because any mech can spend.
+  - **Brownout** (cost 40): a circle of 24 m at the point for 10 s; enemies inside see only 15 m (`DroneSight`/`WalkerSight` clamped), and a drone inside that can't see a mech holds its fire. The sim name is `Blackout`; the screen says "Brownout" until kr0 names it (NC-1).
+  - **Structural mark** (cost 30): the nearest pillar chunk within 12 m of the point is marked; its health drops to the lesser of its current value and 40, so one heavy hit of any grade or about 2 s of minigun breaks it. One mark at a time per pillar. `ChunkMarked` event.
+  - **Solo slowdown is the runner's, not the sim's:** `HlRunner` steps the sim at 20% while the overlay is open and at least one mech is in it with one player. With two players, the mech in the map braces instead (`Mech.Braced`: no move, no fire, half damage taken). `HlEvents` is appended only.
+- **Runtime (implementer):** `NetsightView`: Tab toggles a full-screen hologram over the same chunk meshes, drawn with a copy of `RaidLab/Netsight` and `RaidLab/NetMark` shaders in `Hardlight/Shaders/Resources/` (cyan wireframe district on black, enemies as red heat marks, the crew as pink icons, pillars with amber load lines to the spans they hold, marked pillars flashing). The camera lerps to a high 58-degree overview in 0.4 s; the aim ray gives the map point on the ground or a pillar. `HlHud` adds a Bandwidth bar, two power chips with costs and keys (1 Brownout, 2 Structural mark), and the map cursor. Input through `HlInput` as new `PilotInput` fields; the overlay is a layer in the one scene.
+- **Tests (EditMode, `Hardlight/Tests/HardlightNetsightTests.cs`, one rule each):** a kill, a Perfect and a chunk break fill the meter by their amounts and it caps at 100; a power short of its cost is denied and spends nothing; Brownout clamps sight inside its circle for 10 s and not outside, and a blinded drone holds fire; a marked pillar's health is at most 40 and one Miss-grade heavy breaks it; a mark never raises health; a braced mech takes half damage and does not move; 1,200 ticks of the same `InputLog` give the same `StateHash` whether the runner stepped them at 20% or full speed (the slowdown changes only tick cadence); a two-player log with powers replays to the same hash. PlayMode: Tab in `HardlightRaid.unity` opens the overlay and the sim's tick rate drops to a fifth.
+- **Juicer items held for after kr0's playtest:** the hologram's scanline and boil, a Brownout ring that bleeds ink, a mark's crack glow and creak hum, the Tab whoosh and time-stretch audio, power-cast stings, a Bandwidth fill tick.
+- **Out of scope:** the other four powers, uplink spiking, the crew hacker's voice (NC-7), a minimap (way C), networking, `Metr0niks/`, `RaidLab/`, `InkPoc/`, `ProjectSettings/`, new packages (none).
+- **Player moment:** pinned under the deck at 30% armour by three drones, you hold Tab: the street freezes into cyan lines, the drones glow red, and two pillars carry the span over them. You tap one, the meter drops to 15, you let go, and the next Perfect brings the span down on all three.
+- **Fun criteria (game-feel, `build` mode after kr0's playtest):** the overlay reads enemies, crew and spans in under a second; a power is cast in at most 2 inputs; Bandwidth affords about one power per wave at level 1; the slowdown feels like a held breath, not a pause; the mark plus one heavy is a clear two-step; no Blackout wording on screen.
+- **Claims:** implementer: new `Hardlight/Sim/Bandwidth.cs`, `Hardlight/Runtime/NetsightView.cs`, `Hardlight/Tests/HardlightNetsightTests.cs`, `Tests/PlayMode/NetsightPlayTests.cs`, the two shader copies; edits to `Hardlight/Sim/{Raid,RaidCombat,RaidEnemies,District,HlTune,PilotInput,HlEvents,InputLog}.cs`, `Hardlight/Runtime/{HlRunner,HlInput,HlHud,ChaseCamera}.cs`, `Editor/HardlightSceneSetup.cs`, `Scenes/HardlightRaid.unity`. Verifier: `art/hardlight/m3-*`. Juicer: nothing until kr0 says.
+- **Specialists:** none in `plan` mode (kr0's token call). game-feel in `build` mode after kr0's playtest; exploit-hunter on Bandwidth farming in the same pass.
 
 ### Metro Lab: plan (architect, 2026-11-02)
 
@@ -431,6 +474,8 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
   - EX-2 (level-1 farm): extract level 1, die at once on level 2, repeat. Built default: scrap +20% a level instead of the GDD's +10%, so deeper levels pay better per minute. Other options: a first-extract bonus per level, a climb-complete reward, or accept it for the POC.
   - EX-3 (rerolling the level-1 plan by abandoning): built default: the climb seed is kept after a death that comes before the climb's first extract. The alternative is keeping it only until the first wave clears.
   - EX-6 (saving pods for Overtime): built default: pods on the floor despawn when the Choose prompt opens, and a pod due after its wave clears never drops (the GDD's rule). The alternative is that pods never expire.
+  - M3 power name (NC-1): the sight-cutting power is called "Brownout" on screen as a placeholder, since "Blackout" already names a voxel-game sector condition and a possible run mode. Keep Brownout, rename, or merge the two?
+  - M3 solo Netsight: time runs at 20% while the map is open (way A). Fine for the playtest, or should solo brace like co-op?
 
 - Gemini key: the cloud proxy fails to inject it for generativelanguage.googleapis.com, so `lore:cowrite` and `art:gemini` have not made a live call yet. Fix in the environment's secrets (or set `GEMINI_API_KEY` locally).
 - Government colours: lore says clinical white, blue and sodium orange; the voxel boards used gunmetal and orange (`art/bible.md`).

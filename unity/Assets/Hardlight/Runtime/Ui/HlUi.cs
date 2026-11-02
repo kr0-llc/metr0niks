@@ -24,7 +24,7 @@ namespace Hardlight.Runtime.Ui
             var go = new GameObject(name);
             var c = go.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = order;
             var s = go.AddComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            s.referenceResolution = new Vector2(1920, 1080); s.matchWidthOrHeight = 0.5f;
+            s.referenceResolution = new Vector2(1920, 1080); s.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;   // the whole 1920 x 1080 layout fits any Game view aspect
             go.AddComponent<GraphicRaycaster>();
             return c;
         }
@@ -73,7 +73,9 @@ namespace Hardlight.Runtime.Ui
             var img = Img(parent, text, Panel, c, pos, size, new Vector2(0.5f, 0.5f));
             img.raycastTarget = true;
             var b = img.gameObject.AddComponent<Button>();
-            var cs = b.colors; cs.highlightedColor = new Color(1.15f, 1.15f, 1.15f); cs.pressedColor = new Color(0.8f, 0.8f, 0.8f); b.colors = cs;
+            var cs = b.colors; cs.highlightedColor = new Color(1.15f, 1.15f, 1.15f); cs.selectedColor = new Color(1.25f, 1.2f, 1.1f); cs.pressedColor = new Color(0.8f, 0.8f, 0.8f); cs.colorMultiplier = 1.3f; b.colors = cs;
+            var focus = img.gameObject.AddComponent<Outline>(); focus.effectColor = new Color(1f, 0.31f, 0.6f, 0f); focus.effectDistance = new Vector2(5, -5);
+            img.gameObject.AddComponent<FocusRing>().Ring = focus;
             b.onClick.AddListener(() => click());
             Label(img.rectTransform, text, fontSize, shoutFont ? Color.white : Ink0, Vector2.zero, size - new Vector2(24, 8), TextAnchor.MiddleCenter, shoutFont, shoutFont ? 2.5f : 0);
             return b;
@@ -111,6 +113,21 @@ namespace Hardlight.Runtime.Ui
             bar.Label = Label(track.rectTransform, label, 30, Ink0, new Vector2(-width / 2 + 110, 0), new Vector2(200, 44), TextAnchor.MiddleLeft);
             bar.Value = Label(track.rectTransform, "", 28, Ink0, new Vector2(width / 2 - 110, 0), new Vector2(200, 44), TextAnchor.MiddleRight);
             return bar;
+        }
+    }
+}
+
+namespace Hardlight.Runtime.Ui
+{
+    // The keyboard focus shows as a thick pink ink edge on the selected button.
+    public sealed class FocusRing : UnityEngine.MonoBehaviour
+    {
+        public UnityEngine.UI.Outline Ring;
+        void Update()
+        {
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            bool on = es != null && es.currentSelectedGameObject == gameObject;
+            var c = Ring.effectColor; c.a = on ? 1f : 0f; Ring.effectColor = c;
         }
     }
 }

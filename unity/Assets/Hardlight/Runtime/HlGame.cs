@@ -143,9 +143,41 @@ namespace Hardlight.Runtime
                 if (ended) { run.Paused = true; if ((endT += Time.unscaledDeltaTime) > 1.6f) ShowReport(); }
                 else run.Paused = IsPaused;
             }
-            else CameraFor(Phase);
+            else { CameraFor(Phase); MenuInput(k); }
             AudioListener.volume = Volume;
             run.Chase.Sensitivity = MouseSensitivity; run.Chase.InvertY = InvertY;
+        }
+
+        // Menus: the cursor is free and visible; a button always has focus, so Enter / Space press it; arrows move (uGUI
+        // navigation), Tab and Shift+Tab step through the buttons; Esc goes back (garage to title, report to garage).
+        void MenuInput(Keyboard k)
+        {
+            Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            if (es != null)
+            {
+                var cur = es.currentSelectedGameObject;
+                if (cur == null || !cur.activeInHierarchy) { var d = DefaultButton(); if (d != null) es.SetSelectedGameObject(d); }
+                if (k != null && k.tabKey.wasPressedThisFrame) StepFocus(es, k.shiftKey.isPressed ? -1 : 1);
+            }
+            if (k != null && k.escapeKey.wasPressedThisFrame)
+            {
+                if (Phase == Phase.Garage) ShowTitle();
+                else if (Phase == Phase.Report) ShowGarage();
+            }
+        }
+
+        public GameObject DefaultButton() => Phase == Phase.Title ? title.Default : Phase == Phase.Garage ? garage.Default : Phase == Phase.Report ? report.Default : null;
+
+        static void StepFocus(UnityEngine.EventSystems.EventSystem es, int dir)
+        {
+            var list = new System.Collections.Generic.List<UnityEngine.UI.Selectable>();
+            foreach (var s in UnityEngine.UI.Selectable.allSelectablesArray) if (s.isActiveAndEnabled && s.interactable && s.navigation.mode != UnityEngine.UI.Navigation.Mode.None) list.Add(s);
+            if (list.Count == 0) return;
+            list.Sort((a, b) => { var pa = a.transform.position; var pb = b.transform.position; int y = -pa.y.CompareTo(pb.y); return Mathf.Abs(pa.y - pb.y) > 8 ? y : pa.x.CompareTo(pb.x); });
+            int i = list.FindIndex(s => s.gameObject == es.currentSelectedGameObject);
+            i = ((i < 0 ? 0 : i + dir) % list.Count + list.Count) % list.Count;
+            es.SetSelectedGameObject(list[i].gameObject);
         }
 
         void OnApplicationFocus(bool focus)
@@ -157,7 +189,7 @@ namespace Hardlight.Runtime
         public void SetPaused(bool p)
         {
             IsPaused = p; run.Paused = p; confirmAbandon = false; settingsOpen = false;
-            Cursor.lockState = p ? CursorLockMode.None : CursorLockMode.Locked;
+            Cursor.lockState = p ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = p;
         }
 
         void CameraFor(Phase ph)

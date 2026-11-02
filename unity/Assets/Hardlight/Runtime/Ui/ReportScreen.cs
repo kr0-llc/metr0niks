@@ -14,6 +14,7 @@ namespace Hardlight.Runtime.Ui
         HlGame game; Text title, sub, bank, contract, highlights, afford; Button cont;
         readonly Text[] cols = new Text[7];
         float t; int from, to; bool counting;
+        public GameObject Default => cont.gameObject;
         public const float CountTime = 3.5f;
         public int ShownBank { get; private set; }
 
