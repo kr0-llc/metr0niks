@@ -95,6 +95,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/concepts/prompts.md](art/concepts/prompts.md) | Concept key art: prompts and settings |
 | [art/voxel-boards/README.md](art/voxel-boards/README.md) | Metr0niks voxel art boards for a 10 m mech: A Street Block, B Grime Micro, C Hardlight and D Prototype One (the original prototype look); the four boards are the PNGs beside it, including d-prototype-one.png |
 | [feedback/synthetic/2026-11-01-voxel-art-boards.md](feedback/synthetic/2026-11-01-voxel-art-boards.md) | Voxel art boards review |
+| [feedback/synthetic/2026-11-02-grime-micro-look.md](feedback/synthetic/2026-11-02-grime-micro-look.md) | Unity prototype: Grime Micro look review |
+| [art/unity-proto/](art/unity-proto/) | Unity prototype captures, including the Grime Micro set |
 | [feedback/synthetic/2026-11-01-voxel-boards-round-2.md](feedback/synthetic/2026-11-01-voxel-boards-round-2.md) | Voxel boards round 2 review (board D, the 10 m rescale) |
 | [feedback/synthetic/2026-11-01-six-concepts-review.md](feedback/synthetic/2026-11-01-six-concepts-review.md) | Six concepts review |
 | [research/2026-11-01-design-workflow-notes.md](research/2026-11-01-design-workflow-notes.md) | Design workflow notes: the six-concepts round |
