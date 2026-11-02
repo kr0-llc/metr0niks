@@ -1,4 +1,4 @@
-﻿# Metr0niks board
+# Metr0niks board
 
 Read first, update last. Keep it to one page; trim it with the decision logs.
 
