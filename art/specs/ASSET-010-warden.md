@@ -2,7 +2,7 @@
 id: ASSET-010
 name: "Warden (district boss) reference board"
 category: enemy
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.government, enemy.warden, enemy.bounty-sniper]
 target: reference
@@ -12,7 +12,7 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 40
 reference_images: [art/boards-hardlight/ink-enemies.jpg, art/boards-hardlight/ink-gameplay.jpg]
-canon: []
+canon: [art/characters/warden/canon/turnaround-v1.jpg]
 updated: 2026-11-02
 ---
 
@@ -42,6 +42,8 @@ The unit: the Warden, the district boss, a colossal four-legged command walker a
 | turn-r4 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_cEgqkPbJJGCKCTqZtbnBakqt | 20 | Redesigned from words: a wide low crab hull on four spiked legs, plus two claw arms, eye cluster, smoke stacks, riders. Four views, not five; riders are Enforcer-like. art/drafts/ASSET-010/turn-r4/. Review: art/reviews/hardlight-reference-r2.html |
 | turn-r5 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_ofuhKSdgi4d8E1kXPKU3FWvz | 20 | Claw arms kept; side views now show four legs. The model drew two rows (eight views), a new big-eye face, and seated red pilots instead of snipers. art/drafts/ASSET-010/turn-r5/. Review: art/reviews/hardlight-reference-r3.html |
 
+Canon (round 5, 2026-11-02): `art/characters/warden/canon/turnaround-v1.jpg`.
+
 ## kr0's marks
 
 | Date | Run | Mark | kr0's words |
@@ -49,3 +51,4 @@ The unit: the Warden, the district boss, a colossal four-legged command walker a
 | 2026-11-02 | r1 | fix | fix - make more menacing |
 | 2026-11-02 | turn-r2 | fix | fix - also the legs are inconsistent across poses this is a quadruped |
 | 2026-11-02 | turn-r4 | fix | fix - i like the claw arms, the legs are still no lining up the side view only shows 2 legs. |
+| 2026-11-02 | turn-r5 | keep | keep |

@@ -79,3 +79,21 @@ kr0's words, as written: "start a level lab with this concept. remember we want 
 | ASSET-004 Plaza siege | fix | (none) |
 
 Canon now: Tim-o (ink turnaround), rooftop sniper, Scuttler, Bulwark, Enforcer, police walker (turnaround-v1).
+
+## Round 5 (2 November 2026)
+
+kr0's words, as written:
+
+| Asset | Mark | Words |
+| --- | --- | --- |
+| ASSET-014 Runner | no mark | we need art for both the person standing Turn-R2 was fine, another in transformed form, another in transforming. all 3 art boards are part of the reference here. |
+| ASSET-006 Police walker | keep | |
+| ASSET-007 Rooftop sniper | keep | |
+| ASSET-008 Scuttler | keep | |
+| ASSET-009 Bulwark | keep | |
+| ASSET-011 Enforcer | keep | |
+| ASSET-010 Warden | keep | |
+
+Also: "continue until i can see and explore the sprawling metropolis with the different areas for plaza siege, avenue canyon, and stacked interchange amongst the level. update the level concept in the reference sheets too. we only care about the level in this scene."
+
+Canon now: every government unit (riot drone aside), Tim-o and Runner (three sheets).

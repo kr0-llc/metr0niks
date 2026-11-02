@@ -2,7 +2,7 @@
 id: ASSET-014
 name: "Runner reference sheet"
 category: mech
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.crew, frame.runner]
 target: reference
@@ -12,7 +12,7 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 20
 reference_images: [art/characters/tim-o/sheet.png, art/boards-hardlight/ink-players-b.jpg]
-canon: []
+canon: [art/characters/runner/canon/standing-v1.jpg, art/characters/runner/canon/transforming-v1.jpg, art/characters/runner/canon/sprint-v1.jpg]
 updated: 2026-11-02
 ---
 
@@ -39,9 +39,12 @@ The unit description, then `art/prompts/_turnaround-template.txt`. References in
 | transform-r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_58pgP3CMX8iCiLbj193RtKkY | 20 | Transform sheet: upright, dropping to all fours, sprinting on boosters. art/drafts/ASSET-014/transform-r1/. Review: art/reviews/hardlight-reference-r2.html |
 | sprint-r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_NBYufM66QGWotgY6maR4ZKwN | 21 | 360 of the four-legged sprint mode, matching the upright sheet. art/drafts/ASSET-014/sprint-r1/. Review: art/reviews/hardlight-reference-r3.html |
 
+Canon (round 5, 2026-11-02): `art/characters/runner/canon/standing-v1.jpg`, `art/characters/runner/canon/transforming-v1.jpg`, `art/characters/runner/canon/sprint-v1.jpg`.
+
 ## kr0's marks
 
 | Date | Run | Mark | kr0's words |
 | --- | --- | --- | --- |
 | 2026-11-02 | turn-r1 | fix | fix - the runner looks a lot like the sniper. maybe the runner has a more canine form, maybe can transform to sprint fast as a canine mech with boosters. |
 | 2026-11-02 | turn-r2 | fix | fix - this is a cool concept. |
+| 2026-11-02 | turn-r2, transform-r1, sprint-r1 | keep | no mark - we need art for both the person standing Turn-R2 was fine, another in transformed form, another in transforming. all 3 art boards are part of the reference here. |
