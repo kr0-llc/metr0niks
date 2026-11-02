@@ -31,10 +31,10 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 - **M1 `Hardlight/Sim` (asmdef `Hardlight.Sim`, `noEngineReferences`, refs `Metr0niks.RaidLab.Gen` and `Metr0niks.CityLab.Gen` only):**
   - `HlTune`: GDD numbers, lengths x6.25, mech top speed about 8 m/s.
   - `HlRng`: SplitMix.
-  - `PilotInput` struct: world move vector quantized to 1/256, aim point, fire, heavy, dash bits.
+  - `PilotInput` struct: world move vector quantized to 1/256, aim point, fire, heavy, dash (Shift) and jet (Space) bits.
   - `District`: Raid Lab seed 4 grid at 1 m, plus breakable chunks of about 8 m per structure. Each pillar is a stack and each `Span` a piece. A support graph where spans rest only on pillars; creak 0.9 s, fall, land with damage.
   - `Nav`: a baked standable-node layer at 2 m with heights, using Raid Lab's walk rules (11 m clear, 5 m foot, 1 m step, 6 m drop). Flow fields run over it; a broken chunk triggers a local rebake.
-  - `Raid`: the tick, a `Mech` on the grid (ramp and stairs work), minigun hitscan, heat and lockout, jump-jet dash, ATB and the GDD timing ring with grades, knockback, stagger and combo. Riot drone (patrol bot role) and police walker (loader role). Five GDD waves with spawns on far nav nodes, scrap cubes, armour, Dead, and auto-extract after wave 5. Events and `StateHash`.
+  - `Raid`: the tick, a `Mech` on the grid (ramp and stairs work), minigun hitscan, heat and lockout, a ground dash on Shift (kr0, 2026-11-02) and a jump-jet on Space, ATB and the GDD timing ring with grades, knockback, stagger and combo. Riot drone (patrol bot role) and police walker (loader role). Five GDD waves with spawns on far nav nodes, scrap cubes, armour, Dead, and auto-extract after wave 5. Events and `StateHash`.
   - `InputLog`: record and replay.
 - **M1 `Hardlight/Runtime` (implementer, asmdef refs Hardlight.Sim, RaidLab.Gen, CityLab.Gen, InkPoc.Render, InkPoc.Runtime, Input System, URP):**
   - `HlRunner`: 60 Hz accumulator, interpolation, event drain, end panel with Restart, F9 autopilot, `ScriptedInput`.
