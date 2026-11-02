@@ -18,8 +18,10 @@ export const DOC_SOURCES = [
   { file: 'design/level-design.md', kind: 'rule' },
   { file: 'design/proposals.md', kind: 'proposal' },
   { dir: 'design/concepts', kind: 'concept' },
+  { file: 'art/bible.md', kind: 'style' },
+  { dir: 'art/style', kind: 'style' },
 ];
-const KIND_BOOST = { lore: 1.0, rule: 1.2, content: 1.0, proposal: 0.8, concept: 0.8, 'lore-doc': 1.0 };
+const KIND_BOOST = { lore: 1.0, rule: 1.2, content: 1.0, proposal: 0.8, concept: 0.8, 'lore-doc': 1.0, style: 1.1 };
 const STATUS_BOOST = { canon: 1.5, proposed: 1.0 };
 
 // ---------- tiny YAML subset (front matter and content files) ----------
