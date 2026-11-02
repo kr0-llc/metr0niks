@@ -3,6 +3,7 @@
     "rootNamespace": "Metr0niks.ArtBoards",
     "references": [
         "Metr0niks.Sim",
+        "Metr0niks.Micro",
         "Metr0niks.Runtime",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime",

@@ -1,3 +1,4 @@
+using Metr0niks.Micro;
 using UnityEngine;
 
 namespace Metr0niks.ArtBoards
@@ -183,15 +184,7 @@ namespace Metr0niks.ArtBoards
                     }
         }
 
-        public static uint Hash(int x, int y, int z)
-        {
-            unchecked
-            {
-                uint h = (uint)(x * 73856093) ^ (uint)(y * 19349663) ^ (uint)(z * 83492791);
-                h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
-                return h;
-            }
-        }
+        public static uint Hash(int x, int y, int z) => MicroGrid.Hash(x, y, z);   // one hash, shared with the game's lattice
 
         public static uint Nearest(uint rgb)
         {

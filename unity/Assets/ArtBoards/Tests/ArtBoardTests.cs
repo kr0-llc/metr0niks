@@ -1,3 +1,4 @@
+using Metr0niks.Micro;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -101,6 +102,20 @@ namespace Metr0niks.ArtBoards.Tests
             foreach (var p in t.Parts) if (p.Rgb == BoardSubjects.GunDark && p.Shape == Shape.Cylinder && p.Center.x > 1.9f) barrels++;
             Assert.Greater(barrels, 0, "minigun barrels on his right (+X)");
             Assert.That(Top(t, .3125f), Is.InRange(9.7f, 10.7f), "about 10 m tall");
+        }
+
+        // Grime Micro in the game paints rig parts with MicroPaint, a lean copy of the board's style B pass: the two stay equal.
+        [Test]
+        public void MicroPaintEqualsBoardPaintForStyleB()
+        {
+            var b = BoardStyle.All[1];
+            var parts = BoardSubjects.TimO().Parts;
+            var board = Voxelizer.Build(parts, b.Voxel);
+            var game = Voxelizer.Build(parts, b.Voxel);
+            StyleFx.Apply(board, b, Faction.Crew, false);
+            MicroPaint.Apply(game, b.GrimeHeight);
+            Assert.AreEqual(board.Cells.Length, game.Cells.Length);
+            CollectionAssert.AreEqual(board.Cells, game.Cells, "every voxel painted the same");
         }
 
         // Greedy meshing merges a flat-coloured box into six quads and keeps every face.
