@@ -86,6 +86,41 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
   - **Numbers:** sim build 112 ms (350 ms with meshing), 10,090 triangles, about 0.2 ms per tick, 150 to 200 fps in the Editor. First exchange of fire at about 5 s (sim); the camera-based first contact was 19.9 s in one autopilot run (the Undercity's walls block line of sight). Autopilot dies on waves 2 to 5 over five seeds (drone orbs, 7 each, on 100 armour); with unlimited armour it extracts in 4 to 5 min having taken about 400. Field repair pods are M2, so M1 is hard: `HlTune.MechArmor`, `DroneShotDmg`, `DroneFireEvery` are the knobs for game-feel and kr0.
   - **Not done or different:** GF-3's fade is not built: the camera pulls in (at least 10 m, low and level under the deck, shoulder shrinks at walls, five-ray probe); a fade needs a dither in an ink shader (`Shaders/`, the juicer's). No pause, Netsight, pods or garage beyond a title card (M2, M3). A hunting enemy that has not moved 2 m in 6 s drops in again near the mechs (a walker wedged on the deck parapet stalled a wave). Drones fly straight and use the walkers' flow when out of sight. The Breaker is the procedural one (legs and torso apart); the Scenario mesh is not attached. Off-screen marks can sit over the top-left panel. The Editor rewrote line endings in six `ProjectSettings`/URP settings files (no content change); left unstaged.
   - **Sim events for the juicer:** `HlRunner.SimEvent` (all of a tick's `Raid.Events`, after the plain views) carries `HlEv` Shot, EnemyHit, EnemyKilled, EnemyShot, EnemySpawn, EnemyLanded, WalkerTell, WalkerCharge, Knock, KnockImpact, Stagger, MechHit, MechDead, Heavy (grade in `G`, strike point), RingStart, HeavyDenied, Combo, Overheat, Cooled, Dash, Jet, Landed, ChunkDamaged, ChunkStage, ChunkBroken, ChunkCreak, ChunkFall, ChunkLanded, ScrapDropped, ScrapCollected, WaveStart, WaveCleared, Marked, Extracted, RaidLost. Fields per event are in `Hardlight/Sim/HlEvents.cs`; `HlRunner.Alpha` is the interpolation factor.
+  - **Implementer, review round 1 (2026-11-02, commits 2248aab, 19caa27):** handled `feedback/synthetic/2026-11-02-hardlight-m1-review.md`.
+    - **H1:** a wave clear restores 40% of max armour, capped at max (`HlTune.WaveRepair`, marked "until M2 pods"; new event `Repaired`, appended last in `HlEv`). `DroneShotDmg` stays 7.
+    - **Five-seed autopilot (seeds 4 to 8): 0 of 5 extract.** They die on wave 2 (seeds 5 and 7), wave 3 (4, 8) or wave 4 (6), after 112 to 189 damage with 7 to 87 repaired. Every point of damage comes from drone orbs, 16 to 21 hits a run. In 12 m streets a 5 m mech has little room to strafe out of a drone's line of fire, so the orbs land. With armour unlimited, a Play run extracted at 246 s. This is for game-feel and kr0. The next levers, none of them pulled: `DroneFireEvery`, orb speed or hit radius, M2 pods sooner.
+    - **H2:** one jet per airtime (`Mech.JetReady`, spent by a jet, back on landing; walking off a ledge keeps one). Tests: a second press in the air does not raise Vy; the jet comes back on landing.
+    - **D1:** `MechSpeed` is a per-raid `new Raid(mechSpeed: ...)`, hashed; `HlTune.MechSpeed` is the const default. **D2:** `StateHash` covers every field a rule reads, including chunk `Timer`, `DropV` and `LastBy`, with the not-hashed view fields listed in a comment; it is a same-build guarantee (D3). Test: changing a field it once left out changes the hash.
+    - **G1 to G4:** `District.Ray` has no arrays; HUD strings change only on value change; `InputLog` is one flat list; no small per-call arrays.
+    - **M1 pacing:** every wave first tries a drop a mech can see. Wave 1 lands 40 to 90 m out in sight of the insertion; later waves land 60 to 100 m out, along the path, inside their band. With F9 on, the camera follows the torso aim, so the log measures what a player would see. Play run: **first in-view contact 2.4 s; longest no-enemy-in-view gap 8.4 s while the autopilot lived (died on wave 2), and 30.9 s over a full five-wave run with unlimited armour** (waves 3 and 4, while the last enemies hunt out of sight).
+    - **R items:**
+      - R1: kept TorsoTurn 5 and LegTurn 4.2 with the reason in `HlTune` (a 10 m mech; legs and torso apart).
+      - R2: Elite scrap is 1.5, as in T.
+      - R3: a Good knock still breaches at half (GF-5), but the knocked body now takes no damage and a knock-impact kill gets no demolition bonus, as in T.
+      - R4: drop-in damage is 10 x the Elite factor.
+      - R5: no slow while the ring is up, as in T.
+      - R6: pile reach + 2.4 m mech radius, kept for a 10 m mech.
+      - R7: dash stays at the plan's 22 m/s x 0.4 s = 8.8 m, not T's scaled 11.25 m.
+      - R8: collapse damage 400 to enemies and 30 to mechs, with fall gravity 30, kept so a landing span kills an Elite.
+      - R9: mechs now push each other apart. The tick order otherwise stays as built: players, collapse, flow, wave, bots, separate, orbs, scrap, remove dead.
+      - R10: scrap magnet 3 x 6.25 = 18.75 m.
+    - **D4 for the M4 co-op draft:** `pickSpawn` falls back to `Mechs[0]`, `extract` uses `?? Mechs[0]`, there is no revive, and the runner, HUD and Feel use index 0.
+    - **Tests:** 19 new EditMode tests in `Tests/HardlightReviewTests.cs`:
+      - repair, and its cap at max
+      - jet in the air, and jet reset on landing
+      - per-raid speed
+      - the hash test
+      - extract banks the mech's and the floor's scrap; a loss banks 0
+      - waves 2 to 5 land in their bands
+      - wave 1 lands in sight
+      - Elite 320 health and a 27.5 ram
+      - the last 2 are marked
+      - heavy denied before a full ATB
+      - a Perfect raises the combo
+      - a Perfect kill doubles the scrap
+      - an orb hits for 7
+      - a replay with a broken chunk
+    - **Test counts:** 45/45 implementer EditMode tests, 2/2 PlayMode, 105/105 under the Metr0niks filter. The juicer's `HardlightFeelTests.HitStopEasesOutWithinTwoFrames` fails (0.035 against at most 0.0334, from their commit 40e18b4); not mine to change. Recompile zero errors; Play runs 0 console errors. No `ProjectSettings/` or `Settings/` file staged.
 - **Juicer note (M1, 2026-11-02, branch `hardlight`, 4 commits, not pushed):** feel layer plus the ink look pass against `art/boards-hardlight/ink-*.jpg`. Files: `Hardlight/Runtime/Feel/` (`FeelCues`, `HlSynth`, `HlAudio`, `HlBursts`, `HlCameraFx`, `HlFeelHud`, `HlLook`, `HlPalette`, `HlFeel`, `Tests/` with its own asmdef `Hardlight.Feel.Tests`), `Hardlight/Runtime/Dressing/HlDressing.cs`, `Hardlight/Shaders/Resources/` (`Hardlight/InkLit`, `InkOutline`, `Neon`, `Shard`, `HlInk.hlsl`; copies of InkPoc's, InkPoc untouched). No `Audio/` assets: every sound is synthesised at start (no packages, no mixer asset). **Hooks in implementer files** (one or two lines each): `HlRunner` adds `HlFeel` (`FeelLayer`); `DistrictView` uses `HlPalette.Lit` and the board palette; `ActorViews` draws drones, walkers, tells and orbs in government red (kr0, via the coordinator); `ChaseCamera.WallGap` (how far the lens keeps off a side wall: 1.2 m in Hardlight, default 2.5).
   - **Look:** deep indigo mid-tones (grade saturation -4, contrast 20, paper tint 0.05, darker fog and sky with a low pink neon haze); heavy brush silhouettes (3 px at 1080p, swelling and thinning) and fine 0.9 px interior lines that thin with distance; straighter, sparser hatching; red government units. Street dressing from the grid and seed, never the sim RNG: blade and fascia neon signs with abstract glyphs (no words), roller shutters, graffiti, AC boxes, pipes, crates and bins, cables over streets, 18 neon light pools; anything jutting into a street sits above the mech's 11 m headroom; pieces vanish with their chunk. GF-3: blockers between the lens and the mech turn into a halftone stipple (depth passes cut a clean hole, so the ink line draws the mech through it); the camera pulls in to 15 m at most (was 10). Framing: shoulder 7.5 m, pivot 11.5 m, distance 22 m, start pitch 5 degrees, so the crosshair sits above and right of the mech.
   - **Feedback map** (ms; trauma is 0..1, shake = trauma squared x 0.55 m and 1.4 degrees roll, falling off past 12 m):
