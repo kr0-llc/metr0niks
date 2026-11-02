@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hardlight ink meshes</title>
+<style>
+  :root { --bg:#f6f2ea; --ink:#17141a; --muted:#6a6470; --card:#ffffff; --line:#d9d2c4; --pink:#ff4f9a; --cyan:#38e1ff; --red:#e0283c; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16131a; --ink:#f1ecf3; --muted:#a59fae; --card:#211d27; --line:#3a3442; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui, sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:1.6rem; margin:0 0 4px; }
+  h1 .z { color:var(--pink); }
+  .sub { color:var(--muted); margin:0 0 18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin:0 0 18px; }
+  .card h2 { font-size:1.15rem; margin:0 0 2px; }
+  .meta { color:var(--muted); font-size:.88rem; margin:0 0 10px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .pair figure { margin:0; }
+  .pair img { width:100%; height:auto; display:block; border-radius:8px; border:1px solid var(--line); background:#fff; }
+  figcaption { font-size:.8rem; color:var(--muted); margin-top:3px; }
+  .marks { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin-top:12px; }
+  .marks label { display:inline-flex; gap:5px; align-items:center; min-height:36px; }
+  .marks input[type=text] { flex:1 1 220px; min-height:36px; padding:4px 8px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font:inherit; }
+  .check { margin:8px 0 0; padding-left:18px; color:var(--muted); font-size:.9rem; }
+  a { color:inherit; }
+  .note { font-size:.9rem; color:var(--muted); }
+  @media (max-width:640px) { .pair { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hardlight ink meshes</h1>
+  <p class="sub">ASSET-017 · 2026-11-02 · six Tripo P2 meshes from Gemini ink references, 1,570 CU · drafts, not canon · <a href="README.md">README with pivots</a> · spec <code>art/specs/ASSET-017-hardlight-meshes.md</code></p>
+  <p class="note">Left: the ink reference image. Right: Scenario's render of the mesh in grey studio light, so the baked ink texture looks softer than the reference; the Unity outline pass supplies the black lines. Mark each part keep, fix or drop and write what to change. Marks save in this browser only; paste them back to Claude to go into the spec.</p>
+
+  <section class="card" data-id="breaker-torso">
+    <h2>Breaker torso and cockpit</h2>
+    <p class="meta">14,009 triangles · <a href="breaker-torso.glb">breaker-torso.glb</a> · refs retired: whole-mech first try</p>
+    <div class="pair">
+      <figure><img src="breaker-torso-ref.jpg" alt="Ink reference of the Breaker torso" loading="lazy"><figcaption>reference</figcaption></figure>
+      <figure><img src="breaker-torso-thumb.jpg" alt="Render of the Breaker torso mesh" loading="lazy"><figcaption>mesh</figcaption></figure>
+    </div>
+    <ul class="check"><li>Pink and slate plates, cyan lights, graffiti: yes</li><li>Bare round shoulder sockets, flat pelvis plate: yes, one pauldron bigger than the other (three-quarter source)</li></ul>
+    <div class="marks"><label><input type="radio" name="breaker-torso" value="keep"> keep</label><label><input type="radio" name="breaker-torso" value="fix"> fix</label><label><input type="radio" name="breaker-torso" value="drop"> drop</label><input type="text" placeholder="kr0's note" aria-label="Note for Breaker torso"></div>
+  </section>
+
+  <section class="card" data-id="breaker-arm-minigun">
+    <h2>Breaker arm with minigun</h2>
+    <p class="meta">13,640 triangles · <a href="breaker-arm-minigun.glb">breaker-arm-minigun.glb</a> · bent elbow, six barrels, pink ammo box</p>
+    <div class="pair">
+      <figure><img src="breaker-arm-minigun-ref.jpg" alt="Ink reference of the minigun arm" loading="lazy"><figcaption>reference</figcaption></figure>
+      <figure><img src="breaker-arm-minigun-thumb.jpg" alt="Render of the minigun arm mesh" loading="lazy"><figcaption>mesh</figcaption></figure>
+    </div>
+    <ul class="check"><li>Crew colours and cyan accents: yes</li><li>Arm hangs straight down: no, the elbow is bent and the shoulder cap is offset</li></ul>
+    <div class="marks"><label><input type="radio" name="breaker-arm-minigun" value="keep"> keep</label><label><input type="radio" name="breaker-arm-minigun" value="fix"> fix</label><label><input type="radio" name="breaker-arm-minigun" value="drop"> drop</label><input type="text" placeholder="kr0's note" aria-label="Note for minigun arm"></div>
+  </section>
+
+  <section class="card" data-id="breaker-arm-bunker">
+    <h2>Breaker arm with pile-bunker</h2>
+    <p class="meta">13,266 triangles · <a href="breaker-arm-bunker.glb">breaker-arm-bunker.glb</a> · L shape: vertical sleeve, level bunker housing, grey spike</p>
+    <div class="pair">
+      <figure><img src="breaker-arm-bunker-ref.jpg" alt="Ink reference of the bunker arm" loading="lazy"><figcaption>reference</figcaption></figure>
+      <figure><img src="breaker-arm-bunker-thumb.jpg" alt="Render of the bunker arm mesh" loading="lazy"><figcaption>mesh</figcaption></figure>
+    </div>
+    <ul class="check"><li>Pink housing and steel spike: yes</li><li>Spike points forward, arm hangs straight: the spike is right, the arm is an L</li></ul>
+    <div class="marks"><label><input type="radio" name="breaker-arm-bunker" value="keep"> keep</label><label><input type="radio" name="breaker-arm-bunker" value="fix"> fix</label><label><input type="radio" name="breaker-arm-bunker" value="drop"> drop</label><input type="text" placeholder="kr0's note" aria-label="Note for bunker arm"></div>
+  </section>
+
+  <section class="card" data-id="breaker-leg">
+    <h2>Breaker leg</h2>
+    <p class="meta">13,092 triangles · <a href="breaker-leg.glb">breaker-leg.glb</a> · hip ring, thigh, pink knee plate with cyan lens, shin, foot</p>
+    <div class="pair">
+      <figure><img src="breaker-leg-ref.jpg" alt="Ink reference of the Breaker leg" loading="lazy"><figcaption>reference (seen straight on, slim)</figcaption></figure>
+      <figure><img src="breaker-leg-thumb.jpg" alt="Render of the Breaker leg mesh" loading="lazy"><figcaption>mesh</figcaption></figure>
+    </div>
+    <ul class="check"><li>Straight and vertical, foot flat: yes</li><li>Mesh is 0.29 wide by 0.43 deep (the reference is a front view): check against the torso when mounted</li></ul>
+    <div class="marks"><label><input type="radio" name="breaker-leg" value="keep"> keep</label><label><input type="radio" name="breaker-leg" value="fix"> fix</label><label><input type="radio" name="breaker-leg" value="drop"> drop</label><input type="text" placeholder="kr0's note" aria-label="Note for Breaker leg"></div>
+  </section>
+
+  <section class="card" data-id="police-walker">
+    <h2>Police walker</h2>
+    <p class="meta">14,675 triangles · <a href="police-walker.glb">police-walker.glb</a> · turret-less quadruped, red on gunmetal, wedge plow</p>
+    <div class="pair">
+      <figure><img src="police-walker-ref.jpg" alt="Ink reference of the Police walker" loading="lazy"><figcaption>reference</figcaption></figure>
+      <figure><img src="police-walker-thumb.jpg" alt="Render of the Police walker mesh" loading="lazy"><figcaption>mesh</figcaption></figure>
+    </div>
+    <ul class="check"><li>No pink or cyan, no turret: yes</li><li>Hazard bands on the front legs: the reference shows one band, on one front leg</li></ul>
+    <div class="marks"><label><input type="radio" name="police-walker" value="keep"> keep</label><label><input type="radio" name="police-walker" value="fix"> fix</label><label><input type="radio" name="police-walker" value="drop"> drop</label><input type="text" placeholder="kr0's note" aria-label="Note for Police walker"></div>
+  </section>
+
+  <section class="card" data-id="riot-drone">
+    <h2>Riot drone</h2>
+    <p class="meta">13,477 triangles · <a href="riot-drone.glb">riot-drone.glb</a> · red pod, one lamp eye, four hazard-banded rotors in two stacked pairs</p>
+    <div class="pair">
+      <figure><img src="riot-drone-ref.jpg" alt="Ink reference of the Riot drone" loading="lazy"><figcaption>reference</figcaption></figure>
+      <figure><img src="riot-drone-thumb.jpg" alt="Render of the Riot drone mesh" loading="lazy"><figcaption>mesh</figcaption></figure>
+    </div>
+    <ul class="check"><li>Red on gunmetal, no pink or cyan: yes</li><li>Rotors are part of the one mesh, so a spin would need them split out or faked in the shader</li></ul>
+    <div class="marks"><label><input type="radio" name="riot-drone" value="keep"> keep</label><label><input type="radio" name="riot-drone" value="fix"> fix</label><label><input type="radio" name="riot-drone" value="drop"> drop</label><input type="text" placeholder="kr0's note" aria-label="Note for Riot drone"></div>
+  </section>
+</main>
+<script>
+  (function () {
+    var KEY = 'hardlight-meshes-marks';
+    var data = {};
+    try { data = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
+    document.querySelectorAll('.card').forEach(function (card) {
+      var id = card.dataset.id, d = data[id] || {};
+      card.querySelectorAll('input[type=radio]').forEach(function (r) {
+        r.checked = d.mark === r.value;
+        r.addEventListener('change', function () { data[id] = data[id] || {}; data[id].mark = r.value; save(); });
+      });
+      var t = card.querySelector('input[type=text]');
+      t.value = d.note || '';
+      t.addEventListener('input', function () { data[id] = data[id] || {}; data[id].note = t.value; save(); });
+    });
+  })();
+</script>
+</body>
+</html>

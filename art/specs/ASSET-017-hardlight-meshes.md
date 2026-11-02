@@ -2,7 +2,7 @@
 id: ASSET-017
 name: "Hardlight ink meshes: Breaker parts, Police walker, Riot drone"
 category: mech
-status: spec
+status: review
 owner: art-director
 lore_ids: [faction.crew, frame.breaker, faction.government]
 target: mesh
@@ -20,7 +20,7 @@ updated: 2026-11-02
 
 kr0, 2026-11-02: "we want to make this be more ink aesthetic. use scenario tripo mesh like from metr0nik hardlight proof of concept artboard." Meshes for the Hardlight prototype, built part by part so they mount on the procedural rig's pivots (`research/2026-11-01-ink-poc-findings.md`). Drafts, not canon; kr0 asked to use them in the prototype before marking.
 
-Credit note: `credit_budget` here is the spec-check ceiling (100). kr0's actual allowance for this job is 1,600 CU in total across six Tripo P2 runs (240 CU each, 1,440) and six reference images (about 13 CU each, 78), about 1,520 CU. Each run is one mesh.
+Credit note: `credit_budget` here is the spec-check ceiling (100). kr0's actual allowance for this job was 1,600 CU in total. Actual spend: 1,570 CU, six Tripo P2 runs (240 CU each, 1,440) and ten Gemini 3.1 reference images (13 CU each, 130: six first tries and four redraws). Each Tripo run is one mesh.
 
 ## Look
 
@@ -33,13 +33,19 @@ Credit note: `credit_budget` here is the spec-check ceiling (100). kr0's actual 
 
 ## Prompt
 
-`art/prompts/ASSET-017-breaker-torso-r1.txt`, `-breaker-arm-minigun-r1.txt`, `-breaker-arm-bunker-r1.txt`, `-breaker-leg-r1.txt`, `-police-walker-r1.txt`, `-riot-drone-r1.txt`. Tripo P2 settings from `art/ink-poc/README.md`, with a lower face limit.
+`art/prompts/ASSET-017-breaker-torso-r1.txt`, `-breaker-arm-minigun-r1.txt`, `-breaker-arm-bunker-r1.txt`, `-breaker-leg-r1.txt`, `-police-walker-r1.txt`, `-riot-drone-r1.txt`. Redraws after r1 failed (whole mech, whole mech, biped): `-breaker-torso-r2.txt`, `-breaker-arm-minigun-r2.txt`, `-police-walker-r2.txt`. Tripo P2 settings from `art/ink-poc/README.md`, with face limit 14,000.
 
 ## Runs
 
+Outputs are in `art/hardlight/meshes/` (README with asset ids, triangles and rigger pivots; `review.html` for kr0's marks). Drafts only.
+
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
-| r1 | 2026-11-02 | none | none | 0 | Not run: the art-director thread had no Scenario MCP tools (and no SCENARIO key in the shell), so no reference image or mesh was generated. Prompts are written and ready. |
+| r1 refs | 2026-11-02 | Scenario, Gemini 3.1 (6 images, 1K, 1:1) | hSmJX2LwDQFDaTdjJgUoc915, TxcZp1xBvnStJhyfAfuXaBFq, tzSsP3NtzvnjBU9yEDfsmXMn, Z2Wm55Uy43KBPBsY5aHpFh52, djszHZmiav8r43QiM3vrunux, E5WNoBufVSCDb8uLMtWfsKze | 78 | Kept bunker arm, leg and drone. Dropped torso and minigun arm (drew the whole mech) and the walker (a humanoid biped, not a quadruped). Moved to `_retired/`. |
+| r2 refs | 2026-11-02 | Scenario, Gemini 3.1 (4 images) | rSrT7KSLETHUY5Qyn4LnCrv2 (torso), CGbBmrLfJQ1aFKs2DpFjVNvh (minigun arm), sg25ANAQgAvEzmzddbpooSzJ and yj9fGH7SPckrCfnPtpWjzwGW (walker, two steps) | 52 | Cropped single-part references fixed torso and minigun arm. The walker needed two steps: a crop of the canon turnaround gave the right quadruped but a grey render look; a redraw with the Breaker as style reference gave ink on white. |
+| r1 meshes | 2026-11-02 | Scenario, Tripo P2 image-to-3d, pbr off, detailed texture, face limit 14,000 | s1B4eQXERU4Z76oPPTA6ZXZ5 (torso), eFShfhR3kzGcaB17j2W7rT2L (minigun arm), HLzXCvDQgUiBgNBJAiNhgHU5 (bunker arm), fWpMqdrd2ZYbQRGShKA5zEe8 (leg), 4ixPQEuw964Xv4GnVTNojXfV (walker), wpMiMdrkoHQH597RdAQ2hzW7 (drone) | 1,440 | Six GLBs, 13,092 to 14,675 triangles each, 4096 px texture, about 4 MB each. All six read as the reference in the Scenario render. Total job 1,570 CU, inside the 1,600 allowance. |
+
+Self-check: no failures left before kr0 sees it. Open points are listed on the review page: the bunker arm is an L shape, the minigun arm has a bent elbow, parts are each normalised to 1.0 and need relative scaling, pivots are estimates (README).
 
 ## kr0's marks
 
