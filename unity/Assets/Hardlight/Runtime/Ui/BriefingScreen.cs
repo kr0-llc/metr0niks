@@ -1,5 +1,6 @@
 using System.Text;
 using Hardlight.Sim;
+using Metr0niks.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -47,13 +48,13 @@ namespace Hardlight.Runtime.Ui
             int lvl = c.Save.Level; int s = game.ChosenSeed;
             var p = c.PlanFor(s);
             level.text = $"LEVEL {lvl} OF {Districts.Length} · {DistrictName(lvl).ToUpperInvariant()}";
-            plan.text = $"<b>Contract: {LevelPlan.Name(p.Contract)}</b>\n{LevelPlan.Desc(p.Contract)}\n\n<b>Condition: {LevelPlan.Name(p.Condition)}</b>\n{LevelPlan.Desc(p.Condition)}\n\n<b>Twist</b>\n{LevelPlan.Desc(p.Twist)}";
+            plan.text = $"<b>Contract: {LevelPlan.Name(p.Contract)}</b>\n{LevelPlan.Desc(RulesProfile.Default, p.Contract)}\n\n<b>Condition: {LevelPlan.Name(p.Condition)}</b>\n{LevelPlan.Desc(p.Condition)}\n\n<b>Twist</b>\n{LevelPlan.Desc(p.Twist)}";
             var sb = new StringBuilder("<b>Your frame</b>\n");
             var l = c.ToLoadout();
             for (int i = 0; i < Parts.SlotCount; i++) { var def = Parts.Get(l.Fitted[i]); sb.Append(((Slot)i).ToString()).Append(": ").Append(def != null ? def.Name : "empty").Append('\n'); }
             loadout.text = sb.ToString();
-            rules.text = $"{HlTune.Waves.Length} waves, bosses on 3 and 5. After wave {HlTune.Waves.Length}: extract with your scrap, or push into Overtime for more.\nDying drops the climb back to level 1; the garage and the bank stay.";
-            seed.text = $"<b>REPLAY {HlSeed.Code(s, lvl)}</b>";
+            rules.text = $"{RulesProfile.Default.Waves.Length} waves, bosses on 3 and 5. After wave {RulesProfile.Default.Waves.Length}: extract with your scrap, or push into Overtime for more.\nDying drops the climb back to level 1; the garage and the bank stay.";
+            seed.text = $"<b>REPLAY {SeedCode.Code(s, lvl)}</b>";
         }
     }
 }
