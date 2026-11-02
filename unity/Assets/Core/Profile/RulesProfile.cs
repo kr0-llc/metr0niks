@@ -1,0 +1,74 @@
+using System;
+
+namespace Metr0niks.Core
+{
+    // Whole-rule switches a prototype can turn on. A flag needs a user and a test on each side; a number comes first.
+    [Flags]
+    public enum Features : byte
+    {
+        None = 0,
+        AirDash = 1,   // Shift also dashes in the air, once per airtime (Hardlight; kr0 2026-11-02)
+    }
+
+    // The numbers and switches of the rules every prototype shares. Hardlight's values are the defaults (kr0, TDD-D26:
+    // Hardlight is the reference); a variant starts from Default.With(...) and overrides only what differs. One instance
+    // is passed to a sim when it is built and never changes while the sim runs. Lengths are already in the prototype's
+    // metres, times in seconds. Prototype geometry (chunks, nav, enemy stats and movement) is not here: it stays with its sim.
+    public sealed class RulesProfile
+    {
+        public static readonly RulesProfile Default = new RulesProfile();
+
+        public Features Features = Features.AirDash;
+
+        // ---- timing ring and ATB (GDD T.ring, T.atb)
+        public float AtbFill = 6f;
+        public float RingTarget = 1.0f;            // the ring meets the crosshair this long after the press
+        public float RingPerfect = 0.086f;         // +- s
+        public float RingGood = 0.31f;             // +- s
+        public float RingAutoMiss => RingTarget + RingGood;   // closed without a release
+
+        // ---- heat and combo
+        public float HeatDrain = 20f, HeatLockout = 3f, DashCooldown = 1.3f;
+        public int ComboMax = 4;
+        public float ComboDecay = 16f, ComboStep = 0.1f, ComboAtbAt4 = 0.25f;
+
+        // ---- scrap (kr0 2026-11-02: a normal kill pays half; a Perfect heavy kill pays what a Perfect kill paid before)
+        public float NormalKillScrap = 0.5f, PerfectKillScrap = 2f, CollapseKillBonus = 0.15f;
+        public float ScrapMagnet = 18.75f, MagnetPartRange = 44f;
+        public float OvertimeScrap = 1.5f, ScrapStormMul = 1.3f;
+
+        // ---- waves and levels (GDD T.waves; drones, walkers, elites per wave)
+        public int[][] Waves = { new[] { 3, 0, 0 }, new[] { 4, 1, 0 }, new[] { 4, 0, 1 }, new[] { 6, 2, 0 }, new[] { 5, 1, 1 } };
+        public float WaveStagger = 0.8f, WaveBreather = 3f, ExtractDelay = 1.4f, ChooseTime = 6f;
+        public int DroneCap = 6;
+        public int MaxLevel = 5, DeathResetLevel = 1;   // a death returns the climb to DeathResetLevel (NC-4 / GF-7)
+        public float LvWalkerCount = 0.35f, LvWalkerHp = 0.2f, LvDroneCount = 0.15f, LvDroneHp = 0.1f, LvDmg = 0.08f;   // per level above 1; LvDmg tuned down from the plan's 0.15 (BOARD.md sweep)
+        public float LvScrap = 0.2f;               // EX-2 default (the GDD says +10%)
+
+        // ---- pods
+        public float PodExtra = 0.4f, PodWindowLo = 1.5f, PodWindowHi = 6f, PodRepairOdds = 0.7f, PodHeal = 0.5f;
+        public int PodTwoFrom = 1;                // plan: 3; tuned to 1 so level 1 is survivable (BOARD.md)
+        public float OverclockMul = 2f, OverclockTime = 15f;
+
+        // ---- contracts and conditions
+        public int ContractSpans = 2, ContractChunks = 12;
+        public float ContractPay = 35f, HeatWaveDrain = 0.7f, HeatWaveAtb = 1.15f;
+
+        // ---- garage and economy
+        public float PriceScale = 1.75f, UpgradeDmg = 0.1f, WearShare = 0.1f;
+        public int MaxBank = 1000000;
+        public float MechArmor = 100f;
+
+        public bool Has(Features f) => (Features & f) == f;
+
+        // A copy with edits: RulesProfile.Default.With(p => p.RingGood = 0.4f). Default itself is never edited.
+        public RulesProfile With(Action<RulesProfile> edit)
+        {
+            var copy = (RulesProfile)MemberwiseClone();
+            copy.Waves = new int[Waves.Length][];
+            for (int i = 0; i < Waves.Length; i++) copy.Waves[i] = (int[])Waves[i].Clone();
+            edit(copy);
+            return copy;
+        }
+    }
+}

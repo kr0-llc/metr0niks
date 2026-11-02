@@ -59,20 +59,20 @@ namespace Hardlight.Sim
                 float w = l.WearOf(p.Id);
                 s.Power += Worn(p.Power, 1, w); s.Armor += Worn(p.Armor, 1, w); s.Speed += Worn(p.Speed, 1, w);
                 s.Weight += Worn(p.Weight, -1, w); s.Heat += Worn(p.Heat, -1, w);
-                if (p.Gun.HasValue) { s.Gun = p.Gun.Value; s.GunUp = 1 + HlTune.UpgradeDmg * (l.MkOf(p.Id) - 1); }
-                if (p.Heavy.HasValue) { s.Heavy = p.Heavy.Value; s.HeavyUp = 1 + HlTune.UpgradeDmg * (l.MkOf(p.Id) - 1); }
+                if (p.Gun.HasValue) { s.Gun = p.Gun.Value; s.GunUp = 1 + RulesProfile.Default.UpgradeDmg * (l.MkOf(p.Id) - 1); }
+                if (p.Heavy.HasValue) { s.Heavy = p.Heavy.Value; s.HeavyUp = 1 + RulesProfile.Default.UpgradeDmg * (l.MkOf(p.Id) - 1); }
                 if (p.NoDash) s.NoDash = true; if (p.Immune) s.Immune = true; if (p.Magnet) magnet = true;
                 turn *= p.Turn; torso *= p.Torso; dash *= p.DashMul; dashHeat *= p.DashHeat;
             }
             float wf = 1f / (1f + (s.Weight - 100f) * WeightDrag);
-            s.MaxArmor = (float)Math.Round(HlTune.MechArmor * s.Armor / 100f);
+            s.MaxArmor = (float)Math.Round(RulesProfile.Default.MechArmor * s.Armor / 100f);
             s.TopSpeedMul = s.Speed / 100f * wf; s.AccelMul = s.TopSpeedMul;
             s.LegTurnMul = wf * turn; s.TorsoTurnMul = wf * turn * torso;
             s.DmgMul = s.Power / 100f; s.AtbRate = s.Power / 100f;
-            s.Drain = HlTune.HeatDrain * Math.Max(0.4f, 1f + (100f - s.Heat) * Cool);
+            s.Drain = RulesProfile.Default.HeatDrain * Math.Max(0.4f, 1f + (100f - s.Heat) * Cool);
             s.HeatMul = 1f + (s.Heat - 100f) / (s.Heat > 100f ? 100f : 200f);
-            s.Magnet = magnet ? HlTune.MagnetPartRange : HlTune.ScrapMagnet;
-            s.DashCooldown = HlTune.DashCooldown * dash; s.DashHeatMul = dashHeat;
+            s.Magnet = magnet ? RulesProfile.Default.MagnetPartRange : RulesProfile.Default.ScrapMagnet;
+            s.DashCooldown = RulesProfile.Default.DashCooldown * dash; s.DashHeatMul = dashHeat;
             return s;
         }
 

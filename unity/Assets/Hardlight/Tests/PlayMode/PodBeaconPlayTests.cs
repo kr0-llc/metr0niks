@@ -6,6 +6,7 @@ using Hardlight.Sim;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {
@@ -28,7 +29,7 @@ namespace Hardlight.Tests
             var fx = run.FeelLayer.Pods;
             var raid = run.Raid;
             run.Paused = true;                                   // the test sets the scene by hand; the sim stands still
-            raid.Wave = HlTune.Waves.Length; raid.Breather = 0; raid.Queue.Clear(); raid.Enemies.Clear(); raid.Pods.Clear();
+            raid.Wave = RulesProfile.Default.Waves.Length; raid.Breather = 0; raid.Queue.Clear(); raid.Enemies.Clear(); raid.Pods.Clear();
             var m = raid.Mechs[0];
             for (int i = 0; i < 4; i++) raid.Spawn(0);
             raid.Pods.Add(new Pod { Id = 1, Type = PodType.Repair, X = m.X + 30, Y = m.Y, Z = m.Z, Landed = true });

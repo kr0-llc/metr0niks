@@ -2,6 +2,7 @@ using Hardlight.Sim;
 using UnityEngine;
 using UnityEngine.UI;
 using PInk = InkPoc.Ink;
+using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
@@ -62,7 +63,7 @@ namespace Hardlight.Runtime.Ui
             string name = p < Names.Length && !string.IsNullOrEmpty(Names[p]) ? Names[p] : "Pilot " + (p + 1);
             int ping = p < Pings.Length ? Pings[p] : 0;
             title.text = $"P{p + 1} · {name}" + (ping > 0 ? $" · {ping} ms" : "");
-            armor.fillAmount = m.MaxArmor > 0 ? m.Armor / m.MaxArmor : 0; heat.fillAmount = m.Heat / 100f; atb.fillAmount = m.Atb / HlTune.AtbFill;
+            armor.fillAmount = m.MaxArmor > 0 ? m.Armor / m.MaxArmor : 0; heat.fillAmount = m.Heat / 100f; atb.fillAmount = m.Atb / RulesProfile.Default.AtbFill;
             heat.color = m.Over > 0 ? PInk.Orange : PInk.Pink;
             state.text = m.Dead ? "DOWN" : m.Over > 0 ? "OVERHEAT" : "";
             // off screen: an edge arrow with the distance; on screen: nothing (the mech is there)

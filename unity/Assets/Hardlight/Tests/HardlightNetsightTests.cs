@@ -40,7 +40,7 @@ namespace Hardlight.Tests
             var d = Drone(1, 30, 9, 140, hp: 1); r.Enemies.Add(d);
             r.hitEnemy(d, 4, 0, HitKind.Light, Grade.None);
             Assert.AreEqual(HlTune.BwKill, r.Bandwidth.Value, 1e-4f, "a credited kill");
-            m.Atb = HlTune.AtbFill;
+            m.Atb = RulesProfile.Default.AtbFill;
             for (int t = 0; t < 60; t++) r.Step(new[] { Idle(m, PilotInput.Heavy) });
             r.Step(new[] { Idle(m) });
             Assert.AreEqual(Grade.Perfect, m.LastGrade);

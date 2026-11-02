@@ -159,7 +159,7 @@ namespace Hardlight.Runtime
                 b.firing = m.Firing;
                 b.grounded = m.Grounded;
                 b.jetting = m.JetT > 0;
-                b.charge = m.Ring >= 0 ? Mathf.Clamp01(m.Ring / HlTune.RingTarget) : Mathf.MoveTowards(b.charge, 0, 6 * dt);
+                b.charge = m.Ring >= 0 ? Mathf.Clamp01(m.Ring / RulesProfile.Default.RingTarget) : Mathf.MoveTowards(b.charge, 0, 6 * dt);
                 b.strike = Mathf.Clamp01(m.PileT / 0.4f);
             }
             foreach (var ev in enemies.Values) ev.Render(alpha);

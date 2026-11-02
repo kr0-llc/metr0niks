@@ -3,6 +3,7 @@ using Hardlight.Sim;
 using UnityEngine;
 using UnityEngine.UI;
 using PInk = InkPoc.Ink;
+using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
@@ -54,22 +55,22 @@ namespace Hardlight.Runtime.Ui
             card.gameObject.SetActive(contract.text.Length > 0);
 
             // breather strip: what the next wave brings
-            if (r.Breather > 0 && r.Wave < HlTune.Waves.Length && r.Wave > 0)
+            if (r.Breather > 0 && r.Wave < RulesProfile.Default.Waves.Length && r.Wave > 0)
             {
-                Raid.WaveCounts(r.Wave + 1, r.LevelNo, r.Plan, out int d, out int w, out int e);
+                Raid.WaveCounts(RulesProfile.Default, r.Wave + 1, r.LevelNo, r.Plan, out int d, out int w, out int e);
                 strip.text = $"WAVE {r.Wave + 1} IN {r.Breather:0}: {d} drone{(d == 1 ? "" : "s")}, {w + e} walker{(w + e == 1 ? "" : "s")}{(e > 0 ? " (an Elite)" : "")}";
             }
-            else strip.text = r.Overtime && r.Wave > HlTune.Waves.Length ? "OVERTIME: drops x1.5, clear it to extract" : "";
+            else strip.text = r.Overtime && r.Wave > RulesProfile.Default.Waves.Length ? "OVERTIME: drops x1.5, clear it to extract" : "";
 
             // the prompt
             chooseRoot.gameObject.SetActive(r.Choosing);
             if (r.Choosing)
             {
-                int lv = r.LevelNo, next = lv >= HlTune.MaxLevel ? 1 : lv + 1;
-                Raid.WaveCounts(HlTune.Waves.Length + 1, lv, r.Plan, out int d, out int w, out _);
-                int gain = (int)(m.Scrap * (HlTune.OvertimeScrap - 1f)) + 20;   // about: Overtime's x1.5 on a wave of drops
+                int lv = r.LevelNo, next = lv >= RulesProfile.Default.MaxLevel ? 1 : lv + 1;
+                Raid.WaveCounts(RulesProfile.Default, RulesProfile.Default.Waves.Length + 1, lv, r.Plan, out int d, out int w, out _);
+                int gain = (int)(m.Scrap * (RulesProfile.Default.OvertimeScrap - 1f)) + 20;   // about: Overtime's x1.5 on a wave of drops
                 keep.text = $"<b>ENTER: EXTRACT</b>\nKeep {m.Scrap} · level {lv} to {next}\nArmour {m.Armor:0}/{m.MaxArmor:0}";
-                risk.text = $"<b>F: OVERTIME</b>\nRisk: about +{gain} · lose {m.Scrap} and drop to level {HlTune.DeathResetLevel}\n{d} drones, {w} walkers";
+                risk.text = $"<b>F: OVERTIME</b>\nRisk: about +{gain} · lose {m.Scrap} and drop to level {RulesProfile.Default.DeathResetLevel}\n{d} drones, {w} walkers";
                 timer.text = $"{Mathf.CeilToInt(r.ChooseT)}  (the timer extracts)";
             }
 

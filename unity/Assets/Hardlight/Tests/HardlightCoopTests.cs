@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Hardlight.Sim;
 using NUnit.Framework;
+using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {
@@ -22,7 +23,7 @@ namespace Hardlight.Tests
         // the prompt is open: wave 5 cleared on a quiet field
         static Raid AtPrompt()
         {
-            var r = Two(true); r.Enemies.Clear(); r.Queue.Clear(); r.Wave = HlTune.Waves.Length; r.Breather = 0;
+            var r = Two(true); r.Enemies.Clear(); r.Queue.Clear(); r.Wave = RulesProfile.Default.Waves.Length; r.Breather = 0;
             Step(r); Assert.IsTrue(r.Choosing, "the Extract or Overtime prompt is open");
             return r;
         }
@@ -57,7 +58,7 @@ namespace Hardlight.Tests
         [Test]
         public void Prompt_SoloIsUnchanged()
         {
-            var r = new Raid(HlTune.Seed, 1, true); r.Enemies.Clear(); r.Queue.Clear(); r.Wave = HlTune.Waves.Length; r.Breather = 0;
+            var r = new Raid(HlTune.Seed, 1, true); r.Enemies.Clear(); r.Queue.Clear(); r.Wave = RulesProfile.Default.Waves.Length; r.Breather = 0;
             r.Step(new[] { Idle(r.Mechs[0]) }); Assert.IsTrue(r.Choosing);
             r.Step(new[] { Idle(r.Mechs[0], PilotInput.Overtime) }); Assert.IsTrue(r.Overtime);
         }

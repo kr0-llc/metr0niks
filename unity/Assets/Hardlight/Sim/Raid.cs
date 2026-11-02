@@ -17,7 +17,7 @@ namespace Hardlight.Sim
         public bool Grounded = true, Dead;
         public float Leg, Aim, AimPitch;                  // yaw radians (0 = +z, pi/2 = +x); pitch radians, up positive
         public float AimX, AimY, AimZ;
-        public float Armor = HlTune.MechArmor, MaxArmor = HlTune.MechArmor;
+        public float Armor = RulesProfile.Default.MechArmor, MaxArmor = RulesProfile.Default.MechArmor;
         public float Heat, Over, Cool;
         public float DashT, DashCd, JetT, JetCd, ShoveT, ShoveX, ShoveZ;
         public float Atb, Ring = -1, Retract, PileT, Cue;
@@ -65,6 +65,7 @@ namespace Hardlight.Sim
     // killBot, updateBot, loaderAI, beginWave, updateWave, pickSpawn, extract, lossCheck).
     public sealed partial class Raid
     {
+        public readonly RulesProfile Rules;
         public readonly District District;
         public readonly Nav Nav;
         public readonly List<Mech> Mechs = new List<Mech>();
@@ -99,9 +100,10 @@ namespace Hardlight.Sim
         public float Clock => Tick * FixedClock.Dt;
 
         public Raid(int seed = HlTune.Seed, int players = 1, bool waves = true, int districtSeed = HlTune.Seed, float mechSpeed = HlTune.MechSpeed,
-            Loadout[] loadouts = null, int level = 1, LevelPlan plan = null)
+            Loadout[] loadouts = null, int level = 1, LevelPlan plan = null, RulesProfile rules = null)
         {
-            Seed = seed; MechSpeed = mechSpeed; LevelNo = Math.Max(1, Math.Min(HlTune.MaxLevel, level)); Plan = plan;
+            Rules = rules ?? RulesProfile.Default;
+            Seed = seed; MechSpeed = mechSpeed; LevelNo = Math.Max(1, Math.Min(Rules.MaxLevel, level)); Plan = plan;
             Rng = new SplitMix(seed * 7919 + 13);
             District = new District(districtSeed, Events);
             if (Has(Condition.Reinforced)) District.Reinforce(HlTune.ReinforcedHp, HlTune.ReinforcedPillar);
@@ -156,7 +158,7 @@ namespace Hardlight.Sim
             byte pressed = (byte)(inp.Buttons & ~p.Prev);
             p.Prev = inp.Buttons;
             if (p.Overclock > 0) p.Overclock = Math.Max(0, p.Overclock - dt);
-            if (p.Combo > 1 && (p.ComboT += dt) >= HlTune.ComboDecay) setCombo(p, 1);
+            if (p.Combo > 1 && (p.ComboT += dt) >= Rules.ComboDecay) setCombo(p, 1);
             // M3: Tab held opens the map; the mech braces, solo or co-op (no slowdown)
             p.InMap = inp.Has(PilotInput.Netsight);
             p.Braced = p.InMap;
@@ -172,10 +174,10 @@ namespace Hardlight.Sim
             // heat
             if (p.Over > 0)
             {
-                p.Over -= dt; p.Heat = Math.Max(0, p.Heat - dt * 100f / HlTune.HeatLockout);
+                p.Over -= dt; p.Heat = Math.Max(0, p.Heat - dt * 100f / Rules.HeatLockout);
                 if (p.Over <= 0) { p.Over = 0; Emit(HlEv.Cooled, p.Idx); }
             }
-            else p.Heat = Math.Max(0, p.Heat - p.Stats.Drain * (Has(Condition.HeatWave) ? HlTune.HeatWaveDrain : 1f) * dt);
+            else p.Heat = Math.Max(0, p.Heat - p.Stats.Drain * (Has(Condition.HeatWave) ? Rules.HeatWaveDrain : 1f) * dt);
             p.Cool -= dt;
             p.Firing = inp.Has(PilotInput.Fire) && p.Over <= 0;
             if (p.Firing && p.Cool <= 0)
@@ -208,7 +210,7 @@ namespace Hardlight.Sim
             p.DashCd = Math.Max(0, p.DashCd - dt);
             if (p.Grounded) p.AirDashReady = true;
             bool airDash = !p.Grounded;
-            if ((pressed & PilotInput.Dash) != 0 && !p.Stats.NoDash && p.DashCd <= 0 && p.Over <= 0 && p.ShoveT <= 0 && (p.Grounded || p.AirDashReady))
+            if ((pressed & PilotInput.Dash) != 0 && !p.Stats.NoDash && p.DashCd <= 0 && p.Over <= 0 && p.ShoveT <= 0 && (p.Grounded || (p.AirDashReady && Rules.Has(Features.AirDash))))
             {
                 if (airDash) p.AirDashReady = false;
                 float dx = il > 0.01f ? ix / il : (float)Math.Sin(p.Leg), dz = il > 0.01f ? iz / il : (float)Math.Cos(p.Leg);
@@ -240,7 +242,7 @@ namespace Hardlight.Sim
         void addHeat(Mech p, float h)
         {
             p.Heat = Math.Min(100, p.Heat + h * p.Stats.HeatMul);
-            if (p.Heat >= 100 && p.Over <= 0) { p.Over = HlTune.HeatLockout; Stats.At(p.Idx, Wave).Overheats++; Emit(HlEv.Overheat, p.Idx, 0, p.X, p.Y, p.Z); }
+            if (p.Heat >= 100 && p.Over <= 0) { p.Over = Rules.HeatLockout; Stats.At(p.Idx, Wave).Overheats++; Emit(HlEv.Overheat, p.Idx, 0, p.X, p.Y, p.Z); }
         }
 
         void setCombo(Mech p, int n)
@@ -316,13 +318,13 @@ namespace Hardlight.Sim
 
         // The wave's drop queue at this level (M2 GF-2): walkers +35% and drones +15% a level (drones capped), Scrap storm one
         // more drone, the Wave4Elite twist one more Elite. Wave 6 is Overtime: wave 4 plus one walker, no Elite.
-        public static void WaveCounts(int wave, int level, LevelPlan plan, out int drones, out int walkers, out int elites)
+        public static void WaveCounts(RulesProfile rules, int wave, int level, LevelPlan plan, out int drones, out int walkers, out int elites)
         {
-            bool ot = wave > HlTune.Waves.Length;
-            var w = HlTune.Waves[ot ? 3 : wave - 1];
+            bool ot = wave > rules.Waves.Length;
+            var w = rules.Waves[ot ? 3 : wave - 1];
             walkers = (int)Math.Round(w[1] * LevelScale.WalkerCount(level));
             drones = (int)Math.Round(w[0] * LevelScale.DroneCount(level)) + (plan != null && plan.Condition == Condition.ScrapStorm ? 1 : 0);
-            drones = Math.Min(HlTune.DroneCap, drones);
+            drones = Math.Min(rules.DroneCap, drones);
             elites = w[2] + (plan != null && plan.Twist == Twist.Wave4Elite && wave == 4 ? 1 : 0);
             if (ot) { walkers += 1; elites = 0; }
         }
@@ -330,7 +332,7 @@ namespace Hardlight.Sim
         void beginWave(int n)
         {
             Wave = n; Breather = 0; SpawnT = 0; WaveT = 0; Queue.Clear();
-            WaveCounts(n, LevelNo, Plan, out int drones, out int walkers, out int elites);
+            WaveCounts(Rules, n, LevelNo, Plan, out int drones, out int walkers, out int elites);
             for (int k = 0; k < elites; k++) Queue.Add(2);   // drop order: the boss slot (an Elite walker until M4), walkers, drones
             for (int k = 0; k < walkers; k++) Queue.Add(1);
             for (int k = 0; k < drones; k++) Queue.Add(0);
@@ -339,7 +341,7 @@ namespace Hardlight.Sim
         }
 
         // The band a wave lands in: wave N in band N; Overtime on the podium; the Wave5Elsewhere twist puts wave 5 on the deck.
-        public int BandOf(int wave) => wave > HlTune.Waves.Length ? 5 : wave == 5 && Has(Twist.Wave5Elsewhere) ? 3 : Math.Min(5, Math.Max(1, wave));
+        public int BandOf(int wave) => wave > Rules.Waves.Length ? 5 : wave == 5 && Has(Twist.Wave5Elsewhere) ? 3 : Math.Min(5, Math.Max(1, wave));
 
         void updateWave(float dt)
         {
@@ -350,14 +352,14 @@ namespace Hardlight.Sim
             int alive = 0; foreach (var e in Enemies) if (e.Alive) alive++;
             if (Queue.Count > 0)
             {
-                if ((SpawnT -= dt) <= 0) { SpawnT = HlTune.WaveStagger; byte k = Queue[0]; Queue.RemoveAt(0); Spawn(k); }
+                if ((SpawnT -= dt) <= 0) { SpawnT = Rules.WaveStagger; byte k = Queue[0]; Queue.RemoveAt(0); Spawn(k); }
             }
             else if (alive == 0)
             {
                 Emit(HlEv.WaveCleared, Wave);
-                if (Wave > HlTune.Waves.Length) { Done = true; ExitT = HlTune.ExtractDelay; }       // Overtime cleared
-                else if (Wave == HlTune.Waves.Length) beginChoose();
-                else Breather = HlTune.WaveBreather;
+                if (Wave > Rules.Waves.Length) { Done = true; ExitT = Rules.ExtractDelay; }       // Overtime cleared
+                else if (Wave == Rules.Waves.Length) beginChoose();
+                else Breather = Rules.WaveBreather;
             }
             else if (alive <= HlTune.MarkLast)
                 foreach (var e in Enemies) if (e.Alive && !e.Marked) { e.Marked = true; Emit(HlEv.Marked, e.Id, 0, e.X, e.Y, e.Z); }
@@ -367,9 +369,9 @@ namespace Hardlight.Sim
 
         void beginChoose()
         {
-            Choosing = true; ChooseT = HlTune.ChooseTime; foreach (var q in Mechs) q.Vote = false;
+            Choosing = true; ChooseT = Rules.ChooseTime; foreach (var q in Mechs) q.Vote = false;
             clearPods();                                  // pods on the floor despawn when the prompt opens (EX-6 default)
-            Emit(HlEv.ChooseStart, 0, 0, 0, 0, 0, HlTune.ChooseTime);
+            Emit(HlEv.ChooseStart, 0, 0, 0, 0, 0, Rules.ChooseTime);
         }
 
         void updateChoose(float dt, PilotInput[] inputs)
@@ -386,7 +388,7 @@ namespace Hardlight.Sim
                 if (q.Vote) votes++;
                 if (inp.Has(PilotInput.Extract)) extractNow = true;
             }
-            if (living > 0 && votes == living) { Choosing = false; Overtime = true; Emit(HlEv.ChooseEnd, 2); Emit(HlEv.OvertimeStart, 0); beginWave(HlTune.Waves.Length + 1); return; }
+            if (living > 0 && votes == living) { Choosing = false; Overtime = true; Emit(HlEv.ChooseEnd, 2); Emit(HlEv.OvertimeStart, 0); beginWave(Rules.Waves.Length + 1); return; }
             if (extractNow || (ChooseT -= dt) <= 0) { Choosing = false; Emit(HlEv.ChooseEnd, 1); extract(); }
         }
 

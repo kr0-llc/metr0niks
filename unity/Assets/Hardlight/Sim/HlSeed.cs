@@ -1,4 +1,5 @@
 using System;
+using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
@@ -26,7 +27,7 @@ namespace Hardlight.Sim
         // A level is part of the code because the contract, condition and twist are drawn level by level from the seed.
         public static string Code(int seed, int level) => $"{seed}-L{level}";
 
-        // Blank or whitespace: false (the caller rolls). Otherwise the typed seed; "-Ln" after it (n = 1..HlTune.MaxLevel, any case)
+        // Blank or whitespace: false (the caller rolls). Otherwise the typed seed; "-Ln" after it (n = 1..RulesProfile.Default.MaxLevel, any case)
         // is the level to replay it at (0 when absent). "-5" or "abc-L9" are not codes: they hash like any other text.
         public static bool TryParseCode(string text, out int seed, out int level)
         {
@@ -35,7 +36,7 @@ namespace Hardlight.Sim
             {
                 string t = text.Trim();
                 int i = t.LastIndexOf('-');
-                if (i > 0 && i == t.Length - 3 && (t[i + 1] == 'L' || t[i + 1] == 'l') && t[i + 2] >= '1' && t[i + 2] <= '0' + HlTune.MaxLevel
+                if (i > 0 && i == t.Length - 3 && (t[i + 1] == 'L' || t[i + 1] == 'l') && t[i + 2] >= '1' && t[i + 2] <= '0' + RulesProfile.Default.MaxLevel
                     && TryParse(t.Substring(0, i), out seed))
                 { level = t[i + 2] - '0'; return true; }
             }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
@@ -41,9 +42,9 @@ namespace Hardlight.Sim
         public string Validate()
         {
             if (Version < 1 || Version > CurrentVersion) return $"unknown save version {Version}";
-            if (Bank < 0 || Bank > HlTune.MaxBank) return $"scrap {Bank} is out of range";
-            if (Level < 1 || Level > HlTune.MaxLevel) return $"level {Level} is out of range";
-            if (Highest < 1 || Highest > HlTune.MaxLevel) return $"highest level {Highest} is out of range";
+            if (Bank < 0 || Bank > RulesProfile.Default.MaxBank) return $"scrap {Bank} is out of range";
+            if (Level < 1 || Level > RulesProfile.Default.MaxLevel) return $"level {Level} is out of range";
+            if (Highest < 1 || Highest > RulesProfile.Default.MaxLevel) return $"highest level {Highest} is out of range";
             if (Level > Highest + 1) return $"level {Level} is above the highest reached + 1";
             if (ClimbSeed <= 0 || ClimbSeed > MaxSeed) return "raid seed out of range";
             if (Owned == null || Fitted == null || Fitted.Length != Parts.SlotCount) return "missing parts";

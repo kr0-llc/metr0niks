@@ -126,7 +126,7 @@ namespace Hardlight.Runtime
             int kills = 0; foreach (var m in r.Mechs) kills += m.Kills;
             endBody.text = won
                 ? $"Five waves held. You banked {r.Banked} scrap.\n{kills} kills, {r.District.Broken + r.District.Fallen} pieces of the district down, {r.Clock:0} s."
-                : $"Down on wave {r.Wave} of {HlTune.Waves.Length}. The scrap you carried is lost.\n{kills} kills, {r.Clock:0} s.";
+                : $"Down on wave {r.Wave} of {RulesProfile.Default.Waves.Length}. The scrap you carried is lost.\n{kills} kills, {r.Clock:0} s.";
         }
 
         public void OnEvent(in HlEvent e)
@@ -139,8 +139,8 @@ namespace Hardlight.Runtime
                     gradeT = 0.8f; break;
                 case HlEv.HeavyDenied: Toast("Heavy not charged"); break;
                 case HlEv.Combo: comboPop = 1f; break;
-                case HlEv.WaveStart: Toast(e.A == HlTune.Waves.Length ? "Final wave" : $"Wave {e.A}"); break;
-                case HlEv.WaveCleared: Toast(e.A > HlTune.Waves.Length ? "Overtime cleared: extracting" : e.A == HlTune.Waves.Length ? "Wave 5 cleared" : $"Wave {e.A} cleared"); break;
+                case HlEv.WaveStart: Toast(e.A == RulesProfile.Default.Waves.Length ? "Final wave" : $"Wave {e.A}"); break;
+                case HlEv.WaveCleared: Toast(e.A > RulesProfile.Default.Waves.Length ? "Overtime cleared: extracting" : e.A == RulesProfile.Default.Waves.Length ? "Wave 5 cleared" : $"Wave {e.A} cleared"); break;
                 case HlEv.Overheat: Toast("Overheated: guns locked"); break;
                 case HlEv.ChunkFall: if (e.B == (int)ChunkKind.Span) Toast("Span coming down!"); break;
                 case HlEv.EnemySpawn: if (e.V > 0) Toast("Elite walker inbound"); break;
@@ -159,8 +159,8 @@ namespace Hardlight.Runtime
             heat.fillAmount = m.Heat / 100f;
             heat.color = m.Over > 0 ? PInk.Orange : PInk.Pink;
             heatLabel.text = m.Over > 0 ? "OVERHEAT!" : slotTag + " HEAT";
-            atb.fillAmount = m.Atb / HlTune.AtbFill;
-            atbLabel.text = m.Retract > 0 ? "RETRACTING" : m.Atb >= HlTune.AtbFill ? "HEAVY READY: RMB" : "HEAVY";
+            atb.fillAmount = m.Atb / RulesProfile.Default.AtbFill;
+            atbLabel.text = m.Retract > 0 ? "RETRACTING" : m.Atb >= RulesProfile.Default.AtbFill ? "HEAVY READY: RMB" : "HEAVY";
             // the ring: 2.4x the crosshair at the press, meets it (1.0) on the 1.0 s target
             bool charging = m.Ring >= 0;
             timing.enabled = charging;
@@ -168,13 +168,13 @@ namespace Hardlight.Runtime
             {
                 // drawn from the press tick plus the render time since the last tick, so it closes smoothly
                 float rt = m.Ring + alpha * FixedClock.Dt;
-                float s = (72f + (30f - 72f) * rt / HlTune.RingTarget) / 30f;
+                float s = (72f + (30f - 72f) * rt / RulesProfile.Default.RingTarget) / 30f;
                 timing.rectTransform.localScale = Vector3.one * Mathf.Max(0.2f, s);
-                var g = Raid.gradeRing(rt);
+                var g = Raid.gradeRing(RulesProfile.Default, rt);
                 timing.color = g == Grade.Perfect ? Color.white : g == Grade.Good ? PInk.Cyan : PInk.Pink;
             }
             crossRing.rectTransform.localRotation = Quaternion.Euler(0, 0, Time.time * 20f);
-            crossRing.color = m.Atb >= HlTune.AtbFill ? PInk.Cyan : PInk.Pink;
+            crossRing.color = m.Atb >= RulesProfile.Default.AtbFill ? PInk.Cyan : PInk.Pink;
             gradeT -= dt; grade.gameObject.SetActive(gradeT > 0);
             grade.rectTransform.localScale = Vector3.one * (1f + Mathf.Max(0, gradeT - 0.5f));
             comboPop = Mathf.MoveTowards(comboPop, 0, 3 * dt);
@@ -184,7 +184,7 @@ namespace Hardlight.Runtime
             // strings only when a value changes (reviewer G2)
             int left = alive + r.Queue.Count, waveKey = r.Wave == 0 ? -1 : r.Done ? -2 : r.Wave * 1000 + left;
             if (m.Combo != shownCombo) { shownCombo = m.Combo; comboX.text = "x" + m.Combo; }
-            if (waveKey != shownWave) { shownWave = waveKey; wave.text = r.Wave == 0 ? "GET READY" : r.Done ? "EXTRACTING" : $"WAVE {r.Wave}/{HlTune.Waves.Length}   ·   {left} LEFT"; }
+            if (waveKey != shownWave) { shownWave = waveKey; wave.text = r.Wave == 0 ? "GET READY" : r.Done ? "EXTRACTING" : $"WAVE {r.Wave}/{RulesProfile.Default.Waves.Length}   ·   {left} LEFT"; }
             if (m.Scrap != shownScrap) { shownScrap = m.Scrap; scrap.text = "SCRAP " + m.Scrap; }
             toastT -= dt; toast.gameObject.SetActive(toastT > 0);
             if (autopilot != shownAuto) { shownAuto = autopilot; help.text = autopilot ?"AUTOPILOT (F9 to take over)" : "WASD WALK  ·  MOUSE AIM  ·  LMB MINIGUN  ·  RMB HOLD, RELEASE ON THE RING: HEAVY  ·  SHIFT DASH  ·  SPACE JETS  ·  F9 AUTOPILOT  ·  ESC PAUSE"; }

@@ -29,8 +29,8 @@ namespace Hardlight.Sim
         }
 
         public static string Name(Contract c) => c == Contract.BringItDown ? "Bring it down" : c == Contract.FullCombo ? "Full combo" : "Wrecking crew";
-        public static string Desc(Contract c) => c == Contract.BringItDown ? $"Drop {HlTune.ContractSpans} deck spans" : c == Contract.FullCombo ? $"Reach a x{HlTune.ComboMax} combo" : $"Break {HlTune.ContractChunks} chunks";
-        public static int Goal(Contract c) => c == Contract.BringItDown ? HlTune.ContractSpans : c == Contract.FullCombo ? HlTune.ComboMax : HlTune.ContractChunks;
+        public static string Desc(Contract c) => c == Contract.BringItDown ? $"Drop {RulesProfile.Default.ContractSpans} deck spans" : c == Contract.FullCombo ? $"Reach a x{RulesProfile.Default.ComboMax} combo" : $"Break {RulesProfile.Default.ContractChunks} chunks";
+        public static int Goal(Contract c) => c == Contract.BringItDown ? RulesProfile.Default.ContractSpans : c == Contract.FullCombo ? RulesProfile.Default.ComboMax : RulesProfile.Default.ContractChunks;
         public static string Name(Condition c) => c == Condition.Reinforced ? "Reinforced" : c == Condition.HeatWave ? "Heat wave" : "Scrap storm";
         public static string Desc(Condition c) => c == Condition.Reinforced ? "Chunks hold longer; collapse scrap doubles"
             : c == Condition.HeatWave ? "Heat drains 30% slower; the ATB fills 15% faster" : "Scrap +30%; one more drone a wave";
@@ -41,11 +41,11 @@ namespace Hardlight.Sim
     // Level scaling by role (M2 plan GF-2): every knob in HlTune.
     public static class LevelScale
     {
-        public static float WalkerCount(int l) => 1 + HlTune.LvWalkerCount * (l - 1);
-        public static float DroneCount(int l) => 1 + HlTune.LvDroneCount * (l - 1);
-        public static float WalkerHp(int l) => 1 + HlTune.LvWalkerHp * (l - 1);
-        public static float DroneHp(int l) => 1 + HlTune.LvDroneHp * (l - 1);
-        public static float Dmg(int l) => 1 + HlTune.LvDmg * (l - 1);
-        public static float Scrap(int l) => 1 + HlTune.LvScrap * (l - 1);
+        public static float WalkerCount(int l) => 1 + RulesProfile.Default.LvWalkerCount * (l - 1);
+        public static float DroneCount(int l) => 1 + RulesProfile.Default.LvDroneCount * (l - 1);
+        public static float WalkerHp(int l) => 1 + RulesProfile.Default.LvWalkerHp * (l - 1);
+        public static float DroneHp(int l) => 1 + RulesProfile.Default.LvDroneHp * (l - 1);
+        public static float Dmg(int l) => 1 + RulesProfile.Default.LvDmg * (l - 1);
+        public static float Scrap(int l) => 1 + RulesProfile.Default.LvScrap * (l - 1);
     }
 }

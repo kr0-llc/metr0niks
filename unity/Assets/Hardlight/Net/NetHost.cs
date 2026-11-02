@@ -62,7 +62,7 @@ namespace Hardlight.Netplay
             {
                 int lv = Math.Max(1, HostLevel);
                 foreach (var p in PilotList) if (p.Connected) lv = Math.Min(lv, Math.Max(1, p.Highest));
-                return Math.Min(lv, HlTune.MaxLevel);
+                return Math.Min(lv, RulesProfile.Default.MaxLevel);
             }
         }
 

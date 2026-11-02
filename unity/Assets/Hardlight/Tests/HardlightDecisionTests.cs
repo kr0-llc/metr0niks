@@ -74,7 +74,7 @@ namespace Hardlight.Tests
         {
             var c = Fresh(); c.Save.Bank = 300; c.Buy("shotgun"); c.Save.Level = 3; c.BeginRaid(555); int bank = c.Save.Bank;
             c.Lose();
-            Assert.AreEqual(HlTune.DeathResetLevel, c.Save.Level); Assert.IsTrue(c.Owns("shotgun")); Assert.AreEqual(bank, c.Save.Bank);
+            Assert.AreEqual(RulesProfile.Default.DeathResetLevel, c.Save.Level); Assert.IsTrue(c.Owns("shotgun")); Assert.AreEqual(bank, c.Save.Bank);
             Assert.AreEqual(555, c.Save.ClimbSeed, "Lose leaves the file's last seed alone; the next drop-in rolls or reads a new one");
         }
 
@@ -156,7 +156,7 @@ namespace Hardlight.Tests
         [Test]
         public void ANormalKill_PaysHalfItsScrap()
         {
-            Assert.AreEqual(0.5f, HlTune.NormalKillScrap);
+            Assert.AreEqual(0.5f, RulesProfile.Default.NormalKillScrap);
             var r = Quiet(); var d = Drone(1, 30, 9, 140, hp: 1); r.Enemies.Add(d);
             r.hitEnemy(d, HlTune.GunDmg, 0, HitKind.Light, Grade.None);
             int n = 0; foreach (var e in r.Events) if (e.Type == HlEv.EnemyKilled) n = (int)e.V;

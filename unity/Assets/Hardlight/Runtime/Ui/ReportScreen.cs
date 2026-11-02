@@ -3,6 +3,7 @@ using Hardlight.Sim;
 using UnityEngine;
 using UnityEngine.UI;
 using PInk = InkPoc.Ink;
+using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
@@ -74,7 +75,7 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < waves.Count; i++)
             {
                 var w = waves[i];
-                sbs[0].Append(i >= HlTune.Waves.Length ? "OT" : (i + 1).ToString()).Append('\n');
+                sbs[0].Append(i >= RulesProfile.Default.Waves.Length ? "OT" : (i + 1).ToString()).Append('\n');
                 sbs[1].Append(w.Kills).Append('\n'); sbs[2].Append(w.Dealt.ToString("0")).Append('\n'); sbs[3].Append(w.Taken.ToString("0")).Append('\n');
                 sbs[4].Append(w.Perfect).Append('\n'); sbs[5].Append(w.ScrapKills + w.ScrapCollapse + w.ScrapContract).Append('\n'); sbs[6].Append(w.Time.ToString("0")).Append(" s\n");
             }

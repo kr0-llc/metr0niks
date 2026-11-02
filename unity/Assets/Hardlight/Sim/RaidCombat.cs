@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
@@ -58,10 +59,10 @@ namespace Hardlight.Sim
 
         // ---- heavy: the ATB fills, a press starts the ring, the release grades it (GDD timing ring)
 
-        public static Grade gradeRing(float t)
+        public static Grade gradeRing(RulesProfile rules, float t)
         {
-            float e = Math.Abs(t - HlTune.RingTarget);
-            return e <= HlTune.RingPerfect + 1e-4f ? Grade.Perfect : e <= HlTune.RingGood + 1e-4f ? Grade.Good : Grade.Miss;
+            float e = Math.Abs(t - rules.RingTarget);
+            return e <= rules.RingPerfect + 1e-4f ? Grade.Perfect : e <= rules.RingGood + 1e-4f ? Grade.Good : Grade.Miss;
         }
 
         void updatePile(Mech p, float dt, bool press, bool down)
@@ -69,11 +70,11 @@ namespace Hardlight.Sim
             p.PileT -= dt; p.Retract = Math.Max(0, p.Retract - dt); p.Cue -= dt;
             if (p.Ring < 0)
             {
-                p.Atb = Math.Min(HlTune.AtbFill, p.Atb + dt * p.Stats.AtbRate * (p.Overclock > 0 ? HlTune.OverclockMul : 1f)
-                    * (Has(Condition.HeatWave) ? HlTune.HeatWaveAtb : 1f) * (p.Combo >= HlTune.ComboMax ? 1 + HlTune.ComboAtbAt4 : 1));
+                p.Atb = Math.Min(Rules.AtbFill, p.Atb + dt * p.Stats.AtbRate * (p.Overclock > 0 ? Rules.OverclockMul : 1f)
+                    * (Has(Condition.HeatWave) ? Rules.HeatWaveAtb : 1f) * (p.Combo >= Rules.ComboMax ? 1 + Rules.ComboAtbAt4 : 1));
                 if (press)
                 {
-                    if (p.Over > 0 || p.Retract > 0 || p.Atb < HlTune.AtbFill) { if (p.Cue <= 0) { p.Cue = .6f; Emit(HlEv.HeavyDenied, p.Idx); } }
+                    if (p.Over > 0 || p.Retract > 0 || p.Atb < Rules.AtbFill) { if (p.Cue <= 0) { p.Cue = .6f; Emit(HlEv.HeavyDenied, p.Idx); } }
                     else { p.Ring = 0; Emit(HlEv.RingStart, p.Idx, 0, p.X, p.Y, p.Z); }
                 }
                 return;
@@ -84,8 +85,8 @@ namespace Hardlight.Sim
                 p.Ring = -1; p.Atb = 0; p.Retract = HlTune.PileRetract; p.LastGrade = Grade.Miss; p.ComboT = 0; setCombo(p, 1);
                 Emit(HlEv.Heavy, p.Idx, 0, p.X, p.Y, p.Z, 0, Grade.Miss);
             }
-            else if (!down) firePile(p, gradeRing(p.Ring));
-            else if (p.Ring >= HlTune.RingAutoMiss - 1e-4f) firePile(p, Grade.Miss);   // the ring closed on the target without a release
+            else if (!down) firePile(p, gradeRing(Rules, p.Ring));
+            else if (p.Ring >= Rules.RingAutoMiss - 1e-4f) firePile(p, Grade.Miss);   // the ring closed on the target without a release
         }
 
         static readonly float[] LanceHeights = { 2.5f * HlTune.MechScale, 6f * HlTune.MechScale };
@@ -159,7 +160,7 @@ namespace Hardlight.Sim
         {
             bool perfect = grade == Grade.Perfect;
             p.Atb = 0; p.Ring = -1; p.PileT = 0.4f; p.LastGrade = grade; p.ComboT = 0;
-            if (perfect) { setCombo(p, Math.Min(HlTune.ComboMax, p.Combo + 1)); Bandwidth.Add(HlTune.BwPerfect); }
+            if (perfect) { setCombo(p, Math.Min(Rules.ComboMax, p.Combo + 1)); Bandwidth.Add(HlTune.BwPerfect); }
             else if (grade == Grade.Miss) { setCombo(p, 1); if (p.Stats.Heavy == HeavyKind.Pile) p.Retract = HlTune.PileRetract; }
             var gs = Stats.At(p.Idx, Wave); if (perfect) gs.Perfect++; else if (grade == Grade.Good) gs.Good++; else gs.Miss++;
             if (p.Stats.Heavy == HeavyKind.Buster) { fireBuster(p, grade); return; }
@@ -226,12 +227,12 @@ namespace Hardlight.Sim
             var pl = b.LastBy >= 0 && b.LastBy < Mechs.Count ? Mechs[b.LastBy] : null;
             int lo = b.Kind == EnemyKind.Drone ? HlTune.DroneScrapMin : HlTune.WalkerScrapMin, hi = b.Kind == EnemyKind.Drone ? HlTune.DroneScrapMax : HlTune.WalkerScrapMax;
             float n = lo + Rng.Range(0, hi - lo + 1), mul = 1, pct = 0;
-            if (b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect) mul *= 2; else mul *= HlTune.NormalKillScrap;   // kr0 2026-11-02: only a Perfect heavy kill pays in full
+            if (b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect) mul *= 2; else mul *= Rules.NormalKillScrap;   // kr0 2026-11-02: only a Perfect heavy kill pays in full
             if (b.Elite) mul *= HlTune.EliteScrap;
             mul *= LevelScale.Scrap(LevelNo);
-            if (Has(Condition.ScrapStorm)) mul *= HlTune.ScrapStormMul;
-            if (Overtime) mul *= HlTune.OvertimeScrap;            // x1.5 on cubes that drop in Overtime
-            if (pl != null && pl.Combo > 1) pct += HlTune.ComboStep * (pl.Combo - 1);
+            if (Has(Condition.ScrapStorm)) mul *= Rules.ScrapStormMul;
+            if (Overtime) mul *= Rules.OvertimeScrap;            // x1.5 on cubes that drop in Overtime
+            if (pl != null && pl.Combo > 1) pct += Rules.ComboStep * (pl.Combo - 1);
             if (b.LastKind == HitKind.Collapse) pct += 0.15f;   // T: the demolition bonus is for collapse and hazard kills only
             int count = (int)Math.Round(n * mul * (1 + pct));
             if (pl != null)

@@ -107,8 +107,8 @@ namespace Hardlight.Tests
         {
             var r = new Raid(HlTune.Seed, 1); var m = r.Mechs[0];
             m.Scrap = 12; r.Scraps.Add(new ScrapCube { X = m.X + 50, Y = 1, Z = m.Z, Settled = true, Worth = 1 });
-            r.Breather = 0; r.Wave = HlTune.Waves.Length; r.Queue.Clear();
-            Run(r, (int)(HlTune.ChooseTime * FixedClock.Hz) + 5, q => Idle(q));   // M2: wave 5 opens the prompt; its timer extracts
+            r.Breather = 0; r.Wave = RulesProfile.Default.Waves.Length; r.Queue.Clear();
+            Run(r, (int)(RulesProfile.Default.ChooseTime * FixedClock.Hz) + 5, q => Idle(q));   // M2: wave 5 opens the prompt; its timer extracts
             Assert.AreEqual(RaidState.Extracted, r.State);
             Assert.AreEqual(13, r.Banked);
         }
@@ -206,7 +206,7 @@ namespace Hardlight.Tests
         [Test]
         public void PerfectHeavy_RaisesTheComboByOne()
         {
-            var r = Quiet(); var m = r.Mechs[0]; m.Atb = HlTune.AtbFill;
+            var r = Quiet(); var m = r.Mechs[0]; m.Atb = RulesProfile.Default.AtbFill;
             for (int t = 0; t < 60; t++) r.Step(new[] { Idle(m, PilotInput.Heavy) });
             r.Step(new[] { Idle(m) });
             Assert.AreEqual(Grade.Perfect, m.LastGrade);
@@ -230,7 +230,7 @@ namespace Hardlight.Tests
             var r = Quiet(); var m = r.Mechs[0];
             r.Orbs.Add(new Orb { X = m.X, Y = m.Y + 5, Z = m.Z, Life = 1, Dmg = HlTune.DroneShotDmg });
             r.Step(new[] { Idle(m) });
-            Assert.AreEqual(HlTune.MechArmor - 7, m.Armor, 1e-4f);
+            Assert.AreEqual(RulesProfile.Default.MechArmor - 7, m.Armor, 1e-4f);
         }
 
         [Test]

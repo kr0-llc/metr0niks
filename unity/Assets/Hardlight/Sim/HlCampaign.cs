@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
@@ -9,7 +10,8 @@ namespace Hardlight.Sim
     public sealed class HlCampaign
     {
         public HlSave Save;
-        public HlCampaign(HlSave save) { Save = save; }
+        public readonly RulesProfile Rules;
+        public HlCampaign(HlSave save, RulesProfile rules = null) { Save = save; Rules = rules ?? RulesProfile.Default; }
 
         public LevelPlan Plan => PlanFor(Save.ClimbSeed);
         public LevelPlan PlanFor(int seed) => LevelPlan.For(seed, Save.Level);
@@ -119,8 +121,8 @@ namespace Hardlight.Sim
         public void Advance(Raid raid, int idx)
         {
             var m = raid.Mechs[idx];
-            Save.Bank = Math.Min(HlTune.MaxBank, Save.Bank + m.Scrap);
-            float wear = HlTune.WearShare * m.Taken / Math.Max(1f, m.MaxArmor);
+            Save.Bank = Math.Min(RulesProfile.Default.MaxBank, Save.Bank + m.Scrap);
+            float wear = RulesProfile.Default.WearShare * m.Taken / Math.Max(1f, m.MaxArmor);
             foreach (var id in Save.Fitted)
             {
                 if (id == null || Parts.IsStarter(id)) continue;
@@ -130,18 +132,18 @@ namespace Hardlight.Sim
             var r = Save.Records; r.Extracts++; r.MostBanked = Math.Max(r.MostBanked, m.Scrap);
             if (raid.Overtime) r.Overtimes++;
             foreach (var w in raid.Stats.Players[Math.Min(idx, raid.Stats.Players.Length - 1)]) r.BestCombo = Math.Max(r.BestCombo, w.BestCombo);
-            if (Save.Level >= HlTune.MaxLevel) { r.ClimbsComplete++; Save.Level = 1; }
+            if (Save.Level >= RulesProfile.Default.MaxLevel) { r.ClimbsComplete++; Save.Level = 1; }
             else { Save.Level++; Save.Highest = Math.Max(Save.Highest, Save.Level); }
         }
 
-        public bool ClimbCompleteAfter(int level) => level >= HlTune.MaxLevel;
+        public bool ClimbCompleteAfter(int level) => level >= RulesProfile.Default.MaxLevel;
 
         // A death (or a raid left mid-way): back to DeathResetLevel; the raid's scrap is lost, parts and the bank stay, no wear.
         // The seed is not kept: every drop-in rolls a new one (kr0 2026-11-02, supersedes EX-3).
-        public void Lose(int resetLevel = HlTune.DeathResetLevel)
+        public void Lose(int? resetLevel = null)
         {
             Save.InRaid = false; Save.Records.Deaths++;
-            Save.Level = Math.Max(1, Math.Min(resetLevel, Save.Level));
+            Save.Level = Math.Max(1, Math.Min(resetLevel ?? Rules.DeathResetLevel, Save.Level));
         }
 
         // On load: a raid left without an end event counts as a death.

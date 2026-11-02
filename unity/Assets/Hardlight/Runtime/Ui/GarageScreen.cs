@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using PInk = InkPoc.Ink;
+using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
@@ -115,7 +116,7 @@ namespace Hardlight.Runtime.Ui
             bars[3].Set(a.Weight, b.Weight, MechStats.StatMax, false, $"{a.Weight:0} > {b.Weight:0}");
             bars[4].Set(a.Heat, b.Heat, MechStats.StatMax, false, $"{a.Heat:0} > {b.Heat:0}");
             derived.text = $"Max armour {b.MaxArmor:0} · top speed {HlTune.MechSpeed * b.TopSpeedMul:0.0} m/s · damage x{b.DmgMul:0.00}\n" +
-                           $"ATB {HlTune.AtbFill / b.AtbRate:0.0} s · cooling {b.Drain:0}/s · pull {b.Magnet:0} m";
+                           $"ATB {RulesProfile.Default.AtbFill / b.AtbRate:0.0} s · cooling {b.Drain:0}/s · pull {b.Magnet:0} m";
 
             // the selected part
             var sel = Parts.Get(selected);
@@ -149,7 +150,7 @@ namespace Hardlight.Runtime.Ui
         {
             var c = game.Campaign; var s = c.Save;
             var pl = c.Plan;
-            plan.text = $"<b>NEXT: LEVEL {s.Level}</b>\nContract: <b>{LevelPlan.Name(pl.Contract)}</b>, {LevelPlan.Desc(pl.Contract)} (+{System.Math.Round(HlTune.ContractPay * LevelScale.Scrap(s.Level))})\n" +
+            plan.text = $"<b>NEXT: LEVEL {s.Level}</b>\nContract: <b>{LevelPlan.Name(pl.Contract)}</b>, {LevelPlan.Desc(pl.Contract)} (+{System.Math.Round(RulesProfile.Default.ContractPay * LevelScale.Scrap(s.Level))})\n" +
                         $"Condition: <b>{LevelPlan.Name(pl.Condition)}</b>, {LevelPlan.Desc(pl.Condition)}\nTwist: {LevelPlan.Desc(pl.Twist)}";
             seedLabel.text = game.SeedIsTyped ? $"SEED {game.ChosenSeed} (typed)" : $"SEED {game.ChosenSeed} (random)";
         }

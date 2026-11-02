@@ -116,25 +116,25 @@ namespace Hardlight.Tests
         [Test]
         public void RingGrade_PerfectWithin86Milliseconds()
         {
-            Assert.AreEqual(Grade.Perfect, Raid.gradeRing(1.0f));
-            Assert.AreEqual(Grade.Perfect, Raid.gradeRing(1.0f + 0.086f));
-            Assert.AreEqual(Grade.Perfect, Raid.gradeRing(1.0f - 0.086f));
-            Assert.AreNotEqual(Grade.Perfect, Raid.gradeRing(1.0f + 0.1f));
+            Assert.AreEqual(Grade.Perfect, Raid.gradeRing(RulesProfile.Default, 1.0f));
+            Assert.AreEqual(Grade.Perfect, Raid.gradeRing(RulesProfile.Default, 1.0f + 0.086f));
+            Assert.AreEqual(Grade.Perfect, Raid.gradeRing(RulesProfile.Default, 1.0f - 0.086f));
+            Assert.AreNotEqual(Grade.Perfect, Raid.gradeRing(RulesProfile.Default, 1.0f + 0.1f));
         }
 
         [Test]
         public void RingGrade_GoodWithin310Milliseconds()
         {
-            Assert.AreEqual(Grade.Good, Raid.gradeRing(1.3f));
-            Assert.AreEqual(Grade.Good, Raid.gradeRing(0.7f));
-            Assert.AreEqual(Grade.Miss, Raid.gradeRing(0.66f));
-            Assert.AreEqual(Grade.Miss, Raid.gradeRing(1.33f));
+            Assert.AreEqual(Grade.Good, Raid.gradeRing(RulesProfile.Default, 1.3f));
+            Assert.AreEqual(Grade.Good, Raid.gradeRing(RulesProfile.Default, 0.7f));
+            Assert.AreEqual(Grade.Miss, Raid.gradeRing(RulesProfile.Default, 0.66f));
+            Assert.AreEqual(Grade.Miss, Raid.gradeRing(RulesProfile.Default, 1.33f));
         }
 
         [Test]
         public void Ring_HeldPast131Seconds_IsAnAutoMiss()
         {
-            var r = Quiet(); var m = r.Mechs[0]; m.Atb = HlTune.AtbFill;
+            var r = Quiet(); var m = r.Mechs[0]; m.Atb = RulesProfile.Default.AtbFill;
             Grade g = Grade.None; int at = -1;
             for (int t = 0; t < 120 && at < 0; t++)
             {
@@ -151,9 +151,9 @@ namespace Hardlight.Tests
         {
             var r = Quiet(); var m = r.Mechs[0];
             Run(r, 359, q => Idle(q));
-            Assert.That(m.Atb, Is.LessThan(HlTune.AtbFill));
+            Assert.That(m.Atb, Is.LessThan(RulesProfile.Default.AtbFill));
             Run(r, 2, q => Idle(q));
-            Assert.AreEqual(HlTune.AtbFill, m.Atb, 1e-4f);
+            Assert.AreEqual(RulesProfile.Default.AtbFill, m.Atb, 1e-4f);
         }
 
         [Test]
@@ -172,7 +172,7 @@ namespace Hardlight.Tests
                 shots += Count(r, HlEv.Shot); r.Events.Clear();
             }
             Assert.AreEqual(0, shots);
-            Assert.AreEqual(HlTune.HeatLockout, lockTicks * FixedClock.Dt, 2 * FixedClock.Dt);
+            Assert.AreEqual(RulesProfile.Default.HeatLockout, lockTicks * FixedClock.Dt, 2 * FixedClock.Dt);
         }
 
         // ---- destruction
@@ -416,8 +416,8 @@ namespace Hardlight.Tests
         public void Waves_FollowTheGddTableWithAnEliteInTheBossSlot()
         {
             int[] totals = { 3, 5, 5, 8, 7 };
-            for (int w = 0; w < 5; w++) Assert.AreEqual(totals[w], HlTune.Waves[w][0] + HlTune.Waves[w][1] + HlTune.Waves[w][2]);
-            Assert.AreEqual(1, HlTune.Waves[2][2]); Assert.AreEqual(1, HlTune.Waves[4][2]);
+            for (int w = 0; w < 5; w++) Assert.AreEqual(totals[w], RulesProfile.Default.Waves[w][0] + RulesProfile.Default.Waves[w][1] + RulesProfile.Default.Waves[w][2]);
+            Assert.AreEqual(1, RulesProfile.Default.Waves[2][2]); Assert.AreEqual(1, RulesProfile.Default.Waves[4][2]);
         }
     }
 }

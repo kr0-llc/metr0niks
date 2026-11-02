@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
@@ -9,7 +10,7 @@ namespace Hardlight.Sim
     public enum HeavyKind : byte { Pile, Buster }
 
     // One garage part: the GDD's stat changes (sim.js PARTS, d) and its gameplay switches (hook). Prices are the GDD
-    // cost x HlTune.PriceScale. Mk2 is dropped (Cold-fusion beat it outright, M2 plan GF-5).
+    // cost x RulesProfile.Default.PriceScale. Mk2 is dropped (Cold-fusion beat it outright, M2 plan GF-5).
     public sealed class PartDef
     {
         public string Id, Name, Desc; public Slot Slot; public Rarity Rarity; public int Cost;
@@ -17,7 +18,7 @@ namespace Hardlight.Sim
         public GunKind? Gun; public HeavyKind? Heavy;
         public bool NoDash, Immune, Magnet;
         public float Turn = 1, Torso = 1, DashMul = 1, DashHeat = 1;
-        public int Price => (int)Math.Round(Cost * HlTune.PriceScale);
+        public int Price => (int)Math.Round(Cost * RulesProfile.Default.PriceScale);
         public bool IsWeapon => Gun.HasValue || Heavy.HasValue;
     }
 
@@ -56,7 +57,7 @@ namespace Hardlight.Sim
         public static int UpgradePrice(PartDef p, int mk)
         {
             int[] c = p.Rarity == Rarity.Common ? new[] { 20, 40 } : p.Rarity == Rarity.Rare ? new[] { 35, 70 } : new[] { 60, 120 };
-            return mk < 1 || mk > 2 ? 0 : (int)Math.Round(c[mk - 1] * HlTune.PriceScale);
+            return mk < 1 || mk > 2 ? 0 : (int)Math.Round(c[mk - 1] * RulesProfile.Default.PriceScale);
         }
 
         // Repair All rate by rarity (GDD-D18): ceil(price x wear x rate).

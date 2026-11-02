@@ -28,8 +28,8 @@ namespace Hardlight.Sim
         void planPods(int wave)
         {
             podAt.Clear();
-            int n = 1 + (LevelNo >= HlTune.PodTwoFrom || Rng.Float() < HlTune.PodExtra ? 1 : 0);
-            for (int k = 0; k < n; k++) podAt.Add(HlTune.PodWindowLo + Rng.Float() * (HlTune.PodWindowHi - HlTune.PodWindowLo));
+            int n = 1 + (LevelNo >= Rules.PodTwoFrom || Rng.Float() < Rules.PodExtra ? 1 : 0);
+            for (int k = 0; k < n; k++) podAt.Add(Rules.PodWindowLo + Rng.Float() * (Rules.PodWindowHi - Rules.PodWindowLo));
             podAt.Sort();
         }
 
@@ -75,7 +75,7 @@ namespace Hardlight.Sim
         {
             int n = podNode();
             if (n < 0) return;
-            var o = new Pod { Id = ++podIds, Type = Rng.Float() < HlTune.PodRepairOdds ? PodType.Repair : PodType.Overclock, X = Nav.NX[n], Y = Nav.NY[n], Z = Nav.NZ[n], T = HlTune.PodMarker };
+            var o = new Pod { Id = ++podIds, Type = Rng.Float() < Rules.PodRepairOdds ? PodType.Repair : PodType.Overclock, X = Nav.NX[n], Y = Nav.NY[n], Z = Nav.NZ[n], T = HlTune.PodMarker };
             Pods.Add(o); PodsDropped++;
             Emit(HlEv.PodMarker, o.Id, (int)o.Type, o.X, o.Y, o.Z, o.T);
         }
@@ -113,11 +113,11 @@ namespace Hardlight.Sim
         {
             if (o.Type == PodType.Repair)
             {
-                float got = Math.Min(q.MaxArmor - q.Armor, q.MaxArmor * HlTune.PodHeal);
+                float got = Math.Min(q.MaxArmor - q.Armor, q.MaxArmor * Rules.PodHeal);
                 q.Armor += got;
                 Emit(HlEv.Repaired, q.Idx, 0, q.X, q.Y, q.Z, got);
             }
-            else { q.Overclock = HlTune.OverclockTime; Emit(HlEv.Overclock, q.Idx, 0, q.X, q.Y, q.Z, HlTune.OverclockTime); }
+            else { q.Overclock = Rules.OverclockTime; Emit(HlEv.Overclock, q.Idx, 0, q.X, q.Y, q.Z, Rules.OverclockTime); }
             PodsTakenByMechs++; Stats.At(q.Idx, Wave).PodsTaken++;
             Emit(HlEv.PodTaken, o.Id, (int)o.Type, o.X, o.Y, o.Z, q.Idx);
         }
@@ -125,7 +125,7 @@ namespace Hardlight.Sim
         // An enemy that takes a pod: a repair heals it 40%, an Overclock makes it fire twice as often for the rest of its life.
         void applyPodEnemy(Pod o, Enemy e)
         {
-            if (o.Type == PodType.Repair) e.Hp = Math.Min(e.MaxHp, e.Hp + e.MaxHp * HlTune.PodHeal);
+            if (o.Type == PodType.Repair) e.Hp = Math.Min(e.MaxHp, e.Hp + e.MaxHp * Rules.PodHeal);
             else e.Overclocked = true;
             e.PodId = -1; PodsStolen++;
             var near = nearestPlayer(o.X, o.Z); if (near != null) Stats.At(near.Idx, Wave).PodsStolen++;
@@ -180,7 +180,7 @@ namespace Hardlight.Sim
             Emit(HlEv.ContractStep, p, goal);
             if (p < goal) return;
             ContractDone = true;
-            int pay = (int)Math.Round(HlTune.ContractPay * LevelScale.Scrap(LevelNo));
+            int pay = (int)Math.Round(Rules.ContractPay * LevelScale.Scrap(LevelNo));
             foreach (var q in Mechs) if (!q.Dead) { q.Scrap += pay; Stats.At(q.Idx, Wave).ScrapContract += pay; }
             Emit(HlEv.ContractDone, pay);
         }
