@@ -18,6 +18,7 @@ Claude is the orchestrator. It does not build, review or audit a slice itself: i
 | Audit of a doc, concept or direction | exploit-hunter, narrative-consistency and game-feel, whichever the question touches, in `audit` mode, in parallel | Briefs per `tools/schemas/README.md`; you summarise their verdicts |
 | Dialogue, quest, item or codex text | lore-writer, then narrative-consistency | Everything stays `proposed` until kr0 accepts |
 | New art | art-director | Spec, drafts, review page; kr0 marks keep, fix or drop |
+| City layout in a level lab or level (networks, districts, building types) | city-planner before the architect, then the usual route; city-planner again in review mode on the verifier's captures | It owns `design/city-planning.md`; its checks become EditMode tests |
 | Question, research note, board or doc tidy | none | Answer or edit directly. The crew is for changes to the game |
 
 The architect's **Specialists** line overrides the defaults above for that slice. When the route is unclear, take the larger one and say which you chose.
