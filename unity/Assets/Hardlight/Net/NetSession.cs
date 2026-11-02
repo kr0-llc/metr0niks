@@ -94,7 +94,12 @@ namespace Hardlight.Netplay
             var m = Manager(); utp.UseWebSockets = true;
             m.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(ConnectionPayload());
             var opts = new JoinSessionOptions().WithNetworkOptions(new NetworkOptions { RelayProtocol = RelayProtocol.WSS });
-            session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code, opts);
+            // A pilot whose copy died is still a member of the session until the service times them out: wait for that rather than fail.
+            for (int tries = 0; ; tries++)
+            {
+                try { session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code, opts); break; }
+                catch (SessionException e) when (e.Error == SessionError.SessionConflict && tries < 15 && !cancelled) { await Task.Delay(3000); }
+            }
             Code = code; Online = true;
             Transport = new NgoTransport(m);
             Debug.Log("[Hardlight.Net] joined relay code=" + code);
