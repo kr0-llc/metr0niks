@@ -8,7 +8,7 @@ namespace Hardlight.Sim
     {
         public readonly int Idx;
         int routeAt = 1; float stuckT, lastX, lastZ, progressT, progX, progZ; int strafeSign = 1; float strafeT;
-        readonly Nav.Field walk = new Nav.Field(); int walkGoal = -1, walkTick = -1000;
+        readonly Nav.Field walk = new Nav.Field(); readonly int[] goal1 = new int[1]; int walkGoal = -1, walkTick = -1000;
 
         public HlAutopilot(int idx) { Idx = idx; }
 
@@ -87,7 +87,7 @@ namespace Hardlight.Sim
         public void Steer(Raid r, Mech p, float gx, float gy, float gz, out float mx, out float mz)
         {
             int gn = r.Nav.NodeAt(gx, gy, gz);
-            if (gn != walkGoal || r.Tick - walkTick > 60) { walkGoal = gn; walkTick = r.Tick; r.Nav.Flow(walk, new[] { gn }); }
+            if (gn != walkGoal || r.Tick - walkTick > 60) { walkGoal = gn; walkTick = r.Tick; goal1[0] = gn; r.Nav.Flow(walk, goal1); }
             int n = r.Nav.NodeAt(p.X, p.Y, p.Z), nx = r.Nav.Downhill(walk, n), nn = nx >= 0 ? r.Nav.Downhill(walk, nx) : -1;
             float tx = gx, tz = gz;
             if (nn >= 0) { tx = r.Nav.NX[nn]; tz = r.Nav.NZ[nn]; }

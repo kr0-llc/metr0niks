@@ -40,6 +40,7 @@ namespace Hardlight.Sim
         Marked,          // A enemy (one of the last of a wave)
         Extracted,       // A banked scrap
         RaidLost,        // A wave
+        Repaired,        // A mech, V armour restored (the M1 wave-clear stand-in for M2's repair pods)
     }
 
     public struct HlEvent

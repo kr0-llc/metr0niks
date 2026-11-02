@@ -50,7 +50,7 @@ namespace Hardlight.Sim
             if (b.Kind == EnemyKind.Walker)
                 foreach (var q in Mechs)
                     if (!q.Dead && Math.Abs(q.Y - b.Y) < 4 && Dist2(q.X, q.Z, b.X, b.Z) < (b.R + HlTune.MechRadius) * (b.R + HlTune.MechRadius))
-                        hitMech(q, 10, 3, q.X, q.Y, q.Z);
+                        hitMech(q, 10 * (b.Elite ? HlTune.EliteDmg : 1f), 3, q.X, q.Y, q.Z);   // T: 10 x emul(b)
         }
 
         // Line of sight between two points through the grid.

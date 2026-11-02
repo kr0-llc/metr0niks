@@ -351,6 +351,7 @@ namespace Hardlight.Tests
         {
             var r = new Raid(HlTune.Seed, 1);
             var m = r.Mechs[0];
+            r.Wave = 2;                                   // past wave 1, which drops in sight instead (its own test)
             for (int k = 0; k < 40; k++)
             {
                 int n = r.pickSpawn(1, true);

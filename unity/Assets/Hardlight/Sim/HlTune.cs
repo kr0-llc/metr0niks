@@ -1,4 +1,4 @@
-﻿namespace Hardlight.Sim
+namespace Hardlight.Sim
 {
     // Every Hardlight Raid number, in one place for game-feel and kr0. Units are visual metres and seconds.
     // Source: the GDD and tests/reference-sim/sim.js (T). Lengths are x6.25 (the GDD's 1.6 m mech is a 10 m mech here).
@@ -26,11 +26,14 @@
         public const float LandMechDmg = 30f;
 
         // ---- mech (GDD player x SpeedK; top speed 8 m/s from the ink PoC's feel)
-        public static float MechSpeed = 8f;        // sweep 6 / 8 / 10
+        public const float MechSpeed = 8f;         // the default; a sweep (6 / 8 / 10) passes its own to new Raid(mechSpeed: ...), which hashes it
         public const float MechAccelTime = 0.5f;   // 0.4 to 0.6 s to top speed
         public const float MechRadius = 2.4f, MechHeight = 10f, StepUp = 1.01f;
         public const float MechArmor = 100f;
-        public const float LegTurn = 7f * 0.6f, TorsoTurn = 5f;   // rad/s
+        public const float WaveRepair = 0.4f;      // M1 stand-in UNTIL M2 PODS: a wave clear restores 40% of max armour (T: one Field repair pod a wave, 40%)
+        // rad/s. T has legTurn 7 and torsoTurn 11 for a 1.6 m mech; a 10 m mech turns slower, and the slower torso keeps
+        // legs and torso visibly apart while strafing (fun criterion) and drives the juicer's torso-lag reticle
+        public const float LegTurn = 7f * 0.6f, TorsoTurn = 5f;
         public const float Gravity = 30f;
         public const float DashSpeed = 22f, DashTime = 0.4f, DashCooldown = 1.3f, DashHeat = 10f;
         public const float JetVy = 20f, JetTime = 0.6f, JetGravity = 6f, JetCooldown = 1.2f, JetHeat = 10f, JetPush = 6f;
@@ -65,7 +68,7 @@
         public const float WalkerHp = 160f, WalkerSpeed = 1.3f * SpeedK, WalkerRadius = 2.6f, WalkerHeight = 7f;
         public const float WalkerEngage = 2.2f * LenK, WalkerTell = 0.5f, WalkerCharge = 1.8f, WalkerChargeSpeed = 5f * SpeedK;
         public const float WalkerDmg = 22f, WalkerShove = 1.5f * LenK, WalkerRecover = 0.8f, WalkerCooldown = 1.5f, WalkerMinigun = 0.5f;
-        public const float EliteHp = 2f, EliteDmg = 1.25f, EliteScrap = 2f, EliteSize = 1.3f;
+        public const float EliteHp = 2f, EliteDmg = 1.25f, EliteScrap = 1.5f, EliteSize = 1.3f;
         public const float DropHeight = 45f, DropGravity = 40f;
         public const int DroneScrapMin = 3, DroneScrapMax = 5, WalkerScrapMin = 8, WalkerScrapMax = 10;
 
@@ -73,10 +76,11 @@
         public static readonly int[][] Waves = { new[] { 3, 0, 0 }, new[] { 4, 1, 0 }, new[] { 4, 0, 1 }, new[] { 6, 2, 0 }, new[] { 5, 1, 1 } };   // drones, walkers, elites
         public const float WaveStagger = 0.8f, WaveBreather = 3f, ExtractDelay = 1.4f;
         public const float SpawnFar = 60f, SpawnNear = 36f, SpawnMaxPath = 100f;   // 60 to 100 m along the nav path when the band allows
+        public const float FirstWaveMin = 40f, FirstWaveMax = 90f;                 // wave 1 drops in sight of the insertion (first contact under 10 s)
         public const int MarkLast = 2;             // the last enemies of a wave get marked
 
         // ---- scrap
-        public const float ScrapMagnet = 3f * 4f, ScrapPick = 3f, ScrapPull = 30f;
+        public const float ScrapMagnet = 3f * LenK, ScrapPick = 3f, ScrapPull = 30f;   // T scrapMagnet 3 x 6.25
 
         // ---- nav
         public const int NavStep = 2;

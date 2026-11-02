@@ -103,6 +103,21 @@ namespace Hardlight.Sim
             }
         }
 
+        // Two mechs push each other apart (co-op; T separates mech against mech too).
+        void SeparateMechs()
+        {
+            for (int i = 0; i < Mechs.Count; i++)
+                for (int j = i + 1; j < Mechs.Count; j++)
+                {
+                    var a = Mechs[i]; var b = Mechs[j];
+                    if (a.Dead || b.Dead || Math.Abs(a.Y - b.Y) > 6) continue;
+                    float ax = a.X, az = a.Z, bx = b.X, bz = b.Z;
+                    Push(ref ax, ref az, ref bx, ref bz, 2 * HlTune.MechRadius, 0.5f, null, null);
+                    if (!Blocked(ax, az, a.Y, HlTune.MechRadius, HlTune.MechHeight)) { a.X = ax; a.Z = az; }
+                    if (!Blocked(bx, bz, b.Y, HlTune.MechRadius, HlTune.MechHeight)) { b.X = bx; b.Z = bz; }
+                }
+        }
+
         void Push(ref float ax, ref float az, ref float bx, ref float bz, float min, float share, Enemy ea, Enemy eb)
         {
             float dx = bx - ax, dz = bz - az, d2 = dx * dx + dz * dz;

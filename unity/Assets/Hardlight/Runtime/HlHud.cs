@@ -20,6 +20,7 @@ namespace Hardlight.Runtime
         RectTransform crosshair, comboRoot, titleRoot, endRoot, combatRoot, arrowsRoot;
         readonly List<Image> arrows = new List<Image>();
         float gradeT, toastT, comboPop;
+        int shownCombo = -1, shownWave = int.MinValue, shownScrap = -1; bool? shownAuto;
         public Action OnRestart, OnStart;
         public bool TitleShown => titleRoot.gameObject.activeSelf;
 
@@ -159,12 +160,15 @@ namespace Hardlight.Runtime
             grade.rectTransform.localScale = Vector3.one * (1f + Mathf.Max(0, gradeT - 0.5f));
             comboPop = Mathf.MoveTowards(comboPop, 0, 3 * dt);
             comboRoot.gameObject.SetActive(m.Combo >= 2);
-            comboX.text = "x" + m.Combo; comboRoot.localScale = Vector3.one * (1f + comboPop * 0.35f);
+            comboRoot.localScale = Vector3.one * (1f + comboPop * 0.35f);
             int alive = 0; foreach (var e in r.Enemies) if (e.Alive) alive++;
-            wave.text = r.Wave == 0 ? "GET READY" : r.Done ? "EXTRACTING" : $"WAVE {r.Wave}/{HlTune.Waves.Length}   ·   {alive + r.Queue.Count} LEFT";
-            scrap.text = "SCRAP " + m.Scrap;
+            // strings only when a value changes (reviewer G2)
+            int left = alive + r.Queue.Count, waveKey = r.Wave == 0 ? -1 : r.Done ? -2 : r.Wave * 1000 + left;
+            if (m.Combo != shownCombo) { shownCombo = m.Combo; comboX.text = "x" + m.Combo; }
+            if (waveKey != shownWave) { shownWave = waveKey; wave.text = r.Wave == 0 ? "GET READY" : r.Done ? "EXTRACTING" : $"WAVE {r.Wave}/{HlTune.Waves.Length}   ·   {left} LEFT"; }
+            if (m.Scrap != shownScrap) { shownScrap = m.Scrap; scrap.text = "SCRAP " + m.Scrap; }
             toastT -= dt; toast.gameObject.SetActive(toastT > 0);
-            help.text = autopilot ? "AUTOPILOT (F9 to take over)" : "WASD WALK  ·  MOUSE AIM  ·  LMB MINIGUN  ·  RMB HOLD, RELEASE ON THE RING: HEAVY  ·  SHIFT DASH  ·  SPACE JETS  ·  F9 AUTOPILOT  ·  R RESTART";
+            if (autopilot != shownAuto) { shownAuto = autopilot; help.text = autopilot ?"AUTOPILOT (F9 to take over)" : "WASD WALK  ·  MOUSE AIM  ·  LMB MINIGUN  ·  RMB HOLD, RELEASE ON THE RING: HEAVY  ·  SHIFT DASH  ·  SPACE JETS  ·  F9 AUTOPILOT  ·  R RESTART"; }
             // the crosshair sits where the torso aims
             var sp = cam.WorldToScreenPoint(new Vector3(m.AimX, m.AimY, m.AimZ));
             var canvasRt = (RectTransform)transform;

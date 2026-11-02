@@ -85,6 +85,8 @@ namespace Hardlight.Sim
             else if (p.Ring >= HlTune.RingAutoMiss - 1e-4f) firePile(p, Grade.Miss);   // the ring closed on the target without a release
         }
 
+        static readonly float[] LanceHeights = { 2.5f, 6f };
+
         void firePile(Mech p, Grade grade)
         {
             bool perfect = grade == Grade.Perfect;
@@ -110,7 +112,7 @@ namespace Hardlight.Sim
             // the lance into the world: two heights straight ahead, each chunk once
             float st = perfect ? HlTune.PileStructPerfect : grade == Grade.Good ? HlTune.PileStructGood : HlTune.PileStructMiss;
             int done = -1;
-            foreach (float h in new[] { 2.5f, 6f })
+            foreach (float h in LanceHeights)
             {
                 if (!District.Ray(p.X + ca * HlTune.MechRadius * .5f, p.Y + h, p.Z + sa * HlTune.MechRadius * .5f, ca, 0, sa, reach + HlTune.MechRadius, out int hx, out int hy, out int hz, out _)) continue;
                 var c = District.ChunkAtCell(hx, hy, hz);
@@ -153,7 +155,7 @@ namespace Hardlight.Sim
             if (b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect) mul *= 2;
             if (b.Elite) mul *= HlTune.EliteScrap;
             if (pl != null && pl.Combo > 1) pct += HlTune.ComboStep * (pl.Combo - 1);
-            if (b.LastKind == HitKind.Collapse || b.LastKind == HitKind.Impact) pct += 0.15f;
+            if (b.LastKind == HitKind.Collapse) pct += 0.15f;   // T: the demolition bonus is for collapse and hazard kills only
             int count = (int)Math.Round(n * mul * (1 + pct));
             if (pl != null) pl.Kills++;
             float sy = b.Kind == EnemyKind.Drone ? b.Y : b.Y + 2;
@@ -218,7 +220,6 @@ namespace Hardlight.Sim
                 var c = District.ChunkAtCell(hx, hy, hz);
                 Emit(HlEv.KnockImpact, b.Id, c != null ? c.Id : 0, hx + .5f, hy + .5f, hz + .5f, b.KStruct);
                 District.Damage(hx, hy, hz, b.KStruct, b.KnockBy);
-                hitEnemy(b, 10, b.KnockBy, HitKind.Impact, Grade.None);
             }
             b.KStruct = 0;
         }

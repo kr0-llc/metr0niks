@@ -133,7 +133,7 @@ namespace Hardlight.Sim
             f.Ensure(Count);
             for (int i = 0; i < f.Dist.Length; i++) f.Dist[i] = int.MaxValue;
             heap.Clear();
-            foreach (int gn in goals) if (gn >= 0 && Alive[gn]) { f.Dist[gn] = 0; Push(0, gn); }
+            for (int i = 0; i < goals.Count; i++) { int gn = goals[i]; if (gn >= 0 && Alive[gn]) { f.Dist[gn] = 0; Push(0, gn); } }
             while (heap.Count > 0)
             {
                 var (d, n) = Pop();

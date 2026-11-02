@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Metr0niks.RaidLab;
 
@@ -24,6 +24,7 @@ namespace Hardlight.Sim
         public int Combo = 1; public float ComboT;
         public int Scrap, Kills;
         public bool Firing;
+        public bool JetReady = true;                      // one jet per airtime: spent by a jet, back on landing
         public byte Prev;                                 // last tick's buttons, for presses
         public float Speed => (float)Math.Sqrt(Vx * Vx + Vz * Vz);
     }
@@ -69,13 +70,14 @@ namespace Hardlight.Sim
         public float SpawnT, Breather = 1f, WaveT, ExitT;   // wave 1 drops 1 s after insertion
         public bool Done;
         public int Banked, EnemyIds, Spawned;
+        public readonly float MechSpeed;                  // per raid (a 6 / 8 / 10 m/s sweep passes its own), hashed
 
         public RaidLevel Level => District.Level;
         public float Clock => Tick * HlTune.Dt;
 
-        public Raid(int seed = HlTune.Seed, int players = 1, bool waves = true, int districtSeed = HlTune.Seed)
+        public Raid(int seed = HlTune.Seed, int players = 1, bool waves = true, int districtSeed = HlTune.Seed, float mechSpeed = HlTune.MechSpeed)
         {
-            Seed = seed;
+            Seed = seed; MechSpeed = mechSpeed;
             Rng = new HlRng(seed * 7919 + 13);
             District = new District(districtSeed, Events);
             Nav = new Nav(District.Grid);
@@ -104,7 +106,7 @@ namespace Hardlight.Sim
             if (District.NavDirty.Count > 0 || Tick % (int)(HlTune.FlowEvery * HlTune.Hz) == 0) RefreshFlow();
             if (WavesOn) updateWave(dt);
             for (int i = 0; i < Enemies.Count; i++) if (Enemies[i].Alive) updateBot(Enemies[i], dt);
-            Separate();
+            Separate(); SeparateMechs();
             updateOrbs(dt);
             updateScrap(dt);
             Enemies.RemoveAll(e => !e.Alive);
@@ -142,14 +144,14 @@ namespace Hardlight.Sim
         {
             float ix = inp.MoveXf, iz = inp.MoveZf, il = (float)Math.Sqrt(ix * ix + iz * iz);
             if (il > 1) { ix /= il; iz /= il; il = 1; }
-            float top = HlTune.MechSpeed * (p.Ring >= 0 ? 0.7f : 1f);
+            float top = MechSpeed;
             if (p.ShoveT > 0) { p.ShoveT -= dt; p.Vx = p.ShoveX; p.Vz = p.ShoveZ; }
             else if (p.DashT > 0) p.DashT -= dt;
             else
             {
                 float sp0 = p.Speed;   // out of a dash or a shove: back to top speed at once (sim.js moveMech)
-                if (sp0 > HlTune.MechSpeed && p.Grounded) { p.Vx *= HlTune.MechSpeed / sp0; p.Vz *= HlTune.MechSpeed / sp0; }
-                float acc =HlTune.MechSpeed / HlTune.MechAccelTime * (il > 0.01f ? 1f : 1.6f) * (p.Grounded ? 1f : 0.35f);
+                if (sp0 > MechSpeed && p.Grounded) { p.Vx *= MechSpeed / sp0; p.Vz *= MechSpeed / sp0; }
+                float acc = MechSpeed /HlTune.MechAccelTime * (il > 0.01f ? 1f : 1.6f) * (p.Grounded ? 1f : 0.35f);
                 float tx = ix * top, tz = iz * top, dx = tx - p.Vx, dz = tz - p.Vz, d = (float)Math.Sqrt(dx * dx + dz * dz);
                 if (d <= acc * dt) { p.Vx = tx; p.Vz = tz; } else { p.Vx += dx / d * acc * dt; p.Vz += dz / d * acc * dt; }
             }
@@ -162,9 +164,10 @@ namespace Hardlight.Sim
                 Emit(HlEv.Dash, p.Idx, 0, p.X, p.Y, p.Z);
             }
             p.JetCd = Math.Max(0, p.JetCd - dt);
-            if ((pressed & PilotInput.Jet) != 0 && p.JetCd <= 0 && p.Over <= 0)
+            if (p.Grounded) p.JetReady = true;
+            if ((pressed & PilotInput.Jet) != 0 && p.JetCd <= 0 && p.Over <= 0 && p.JetReady)
             {
-                p.Vy = HlTune.JetVy; p.JetT = HlTune.JetTime; p.JetCd = HlTune.JetCooldown; p.Grounded = false;
+                p.Vy = HlTune.JetVy; p.JetT = HlTune.JetTime; p.JetCd = HlTune.JetCooldown; p.Grounded = false; p.JetReady = false;
                 if (il > 0.01f) { p.Vx += ix * HlTune.JetPush; p.Vz += iz * HlTune.JetPush; }
                 addHeat(p, HlTune.JetHeat);
                 Emit(HlEv.Jet, p.Idx, 0, p.X, p.Y, p.Z);
@@ -175,6 +178,7 @@ namespace Hardlight.Sim
                 p.JetT > 0 ? HlTune.JetGravity : HlTune.Gravity, dt);
             if ((blocked & 1) != 0) p.Vx = 0;
             if ((blocked & 2) != 0) p.Vz = 0;
+            if (wasAir && p.Grounded) p.JetReady = true;
             if (wasAir && p.Grounded) Emit(HlEv.Landed, p.Idx, 0, p.X, p.Y, p.Z, -vyWas);
             float sp = p.Speed;
             if (sp > 0.3f) p.Leg = AngTo(p.Leg, (float)Math.Atan2(p.Vx, p.Vz), HlTune.LegTurn * (p.DashT > 0 ? 3f : 1f), dt);
@@ -239,10 +243,23 @@ namespace Hardlight.Sim
             {
                 Emit(HlEv.WaveCleared, Wave);
                 if (Wave >= HlTune.Waves.Length) { Done = true; ExitT = HlTune.ExtractDelay; }
-                else Breather = HlTune.WaveBreather;
+                else { Breather = HlTune.WaveBreather; waveRepair(); }
             }
             else if (alive <= HlTune.MarkLast)
                 foreach (var e in Enemies) if (e.Alive && !e.Marked) { e.Marked = true; Emit(HlEv.Marked, e.Id, 0, e.X, e.Y, e.Z); }
+        }
+
+        // M1 stand-in UNTIL M2 PODS (reviewer H1): each living mech gets back 40% of its max armour when a wave is cleared,
+        // the heal of the one Field repair pod a wave that T drops.
+        void waveRepair()
+        {
+            foreach (var q in Mechs)
+            {
+                if (q.Dead || q.Armor >= q.MaxArmor) continue;
+                float got = Math.Min(q.MaxArmor - q.Armor, q.MaxArmor * HlTune.WaveRepair);
+                q.Armor += got;
+                Emit(HlEv.Repaired, q.Idx, 0, q.X, q.Y, q.Z, got);
+            }
         }
 
         void extract()
@@ -283,6 +300,24 @@ namespace Hardlight.Sim
 
         public int pickSpawn(int band, bool walks)
         {
+            // wave 1 drops where the insertion can see it: 40 to 90 m out with a clear line from a mech's eye (review M1)
+            if (band == 1 && Wave <= 1)
+            {
+                cands.Clear();
+                for (int n = 0; n < Nav.Count; n++)
+                {
+                    if (!Nav.Alive[n] || !InBand(1, n)) continue;
+                    foreach (var q in Mechs)
+                    {
+                        if (q.Dead) continue;
+                        float d = (float)Math.Sqrt(Dist2(Nav.NX[n], Nav.NZ[n], q.X, q.Z));
+                        if (d < HlTune.FirstWaveMin || d > HlTune.FirstWaveMax || Math.Abs(Nav.NY[n] - q.Y) > 3) continue;
+                        if (!Los(q.X, q.Y + HlTune.EyeHeight, q.Z, Nav.NX[n] + 0.5f, Nav.NY[n] + 5f, Nav.NZ[n] + 0.5f)) continue;
+                        cands.Add(n); break;
+                    }
+                }
+                if (cands.Count > 0) return cands[Rng.Range(0, cands.Count)];
+            }
             for (int pass = 0; pass < 4; pass++)
             {
                 cands.Clear();
@@ -304,7 +339,7 @@ namespace Hardlight.Sim
             return Nav.NodeAt(Mechs[0].X + 40, 1, Mechs[0].Z);
         }
 
-        void Spawn(byte k)
+        internal void Spawn(byte k)
         {
             var kind = k == 0 ? EnemyKind.Drone : EnemyKind.Walker;
             int n = pickSpawn(Math.Min(5, Math.Max(1, Wave)), kind == EnemyKind.Walker);
@@ -355,21 +390,36 @@ namespace Hardlight.Sim
 
         static float Dist2(float ax, float az, float bx, float bz) => (ax - bx) * (ax - bx) + (az - bz) * (az - bz);
 
-        // FNV-1a over everything a rule reads: two raids with the same hash are in the same state.
+        // FNV-1a over every field a rule reads (reviewer D2): two raids with the same hash are in the same state.
+        // Not hashed, because no rule reads them: Mech.Firing, LastGrade, Kills, Cue (a HUD cue timer), AimPitch (view);
+        // Enemy.Flash, LastGrade (views), Orb.From, Raid.Spawned, Banked (counters). It is a same-build guarantee
+        // (System.Math is not bit-identical across runtimes; TDD-D26 is host-authoritative).
         public ulong StateHash()
         {
             ulong h = 1469598103934665603UL;
             void U(ulong v) { h ^= v; h *= 1099511628211UL; }
             void F(float v) => U((ulong)(uint)BitConverter.SingleToInt32Bits(v));
-            U((ulong)Tick); U(Rng.S); U((ulong)State); U((ulong)Wave); U((ulong)Queue.Count); F(SpawnT); F(Breather);
+            void B(bool v) => U(v ? 1UL : 0UL);
+            U((ulong)Tick); U(Rng.S); U((ulong)State); U((ulong)Wave); F(SpawnT); F(Breather); F(WaveT); F(ExitT); B(Done); B(WavesOn);
+            U((ulong)EnemyIds); F(MechSpeed);
+            U((ulong)Queue.Count); foreach (var k in Queue) U(k);
             foreach (var p in Mechs)
             {
-                F(p.X); F(p.Y); F(p.Z); F(p.Vx); F(p.Vz); F(p.Vy); F(p.Leg); F(p.Aim); F(p.Armor); F(p.Heat); F(p.Over);
-                F(p.Atb); F(p.Ring); F(p.DashCd); F(p.JetCd); U((ulong)p.Combo); U((ulong)p.Scrap); U(p.Dead ? 1UL : 0UL);
+                F(p.X); F(p.Y); F(p.Z); F(p.Vx); F(p.Vz); F(p.Vy); B(p.Grounded); B(p.Dead); F(p.Leg); F(p.Aim);
+                F(p.AimX); F(p.AimY); F(p.AimZ); F(p.Armor); F(p.MaxArmor); F(p.Heat); F(p.Over); F(p.Cool);
+                F(p.DashT); F(p.DashCd); F(p.JetT); F(p.JetCd); B(p.JetReady); F(p.ShoveT); F(p.ShoveX); F(p.ShoveZ);
+                F(p.Atb); F(p.Ring); F(p.Retract); F(p.PileT); U((ulong)p.Combo); F(p.ComboT); U((ulong)p.Scrap); U(p.Prev);
             }
-            foreach (var e in Enemies) { U((ulong)e.Id); F(e.X); F(e.Y); F(e.Z); F(e.Hp); F(e.Head); U((ulong)e.State); F(e.T); F(e.Stag); }
-            foreach (var o in Orbs) { F(o.X); F(o.Y); F(o.Z); }
-            foreach (var s in Scraps) { F(s.X); F(s.Y); F(s.Z); }
+            foreach (var e in Enemies)
+            {
+                U((ulong)e.Id); U((ulong)e.Kind); B(e.Elite); B(e.Alive); B(e.Dropping); B(e.Marked);
+                F(e.X); F(e.Y); F(e.Z); F(e.Vx); F(e.Vy); F(e.Vz); F(e.Head); F(e.Hp); F(e.MaxHp); F(e.R); F(e.H);
+                U((ulong)e.State); F(e.T); F(e.Cd); F(e.Stag); F(e.StrafeT); F(e.Strafe);
+                F(e.KnockT); F(e.KVx); F(e.KVz); F(e.KStruct); U((ulong)(e.KnockBy + 1)); F(e.Cx); F(e.Cz); B(e.HitDone);
+                F(e.StuckT); F(e.StuckX); F(e.StuckZ); U((ulong)(e.LastBy + 1)); U((ulong)e.LastKind);
+            }
+            foreach (var o in Orbs) { F(o.X); F(o.Y); F(o.Z); F(o.Vx); F(o.Vy); F(o.Vz); F(o.Life); F(o.Dmg); }
+            foreach (var s in Scraps) { F(s.X); F(s.Y); F(s.Z); F(s.Vx); F(s.Vy); F(s.Vz); B(s.Settled); }
             U(District.Hash());
             return h;
         }

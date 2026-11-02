@@ -383,17 +383,18 @@ namespace Hardlight.Sim
             if (!Grid.Raycast(ox, oy, oz, dx, dy, dz, maxDist, out hx, out hy, out hz)) return false;
             float l = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
             // distance to the hit cell's entry: the slab test on the cell box
-            float tmin = 0, tmax = maxDist;
-            float[] o = { ox, oy, oz }, d = { dx / l, dy / l, dz / l }; int[] h = { hx, hy, hz };
-            for (int a = 0; a < 3; a++)
-            {
-                if (Math.Abs(d[a]) < 1e-6f) continue;
-                float t0 = (h[a] - o[a]) / d[a], t1 = (h[a] + 1 - o[a]) / d[a];
-                if (t0 > t1) { var t = t0; t0 = t1; t1 = t; }
-                tmin = Math.Max(tmin, t0); tmax = Math.Min(tmax, t1);
-            }
+            // no arrays: it runs per shot, per drone per tick and per frame for the crosshair (reviewer G1)
+            float tmin = 0;
+            Slab(ox, dx / l, hx, ref tmin); Slab(oy, dy / l, hy, ref tmin); Slab(oz, dz / l, hz, ref tmin);
             dist = tmin;
             return true;
+        }
+
+        static void Slab(float o, float d, int h, ref float tmin)
+        {
+            if (Math.Abs(d) < 1e-6f) return;
+            float t0 = (h - o) / d, t1 = (h + 1 - o) / d;
+            tmin = Math.Max(tmin, Math.Min(t0, t1));
         }
 
         public ulong Hash()
@@ -404,6 +405,9 @@ namespace Hardlight.Sim
                 h = (h ^ (ulong)c.State) * 1099511628211UL;
                 h = (h ^ (ulong)BitConverter.SingleToInt32Bits(c.Hp)) * 1099511628211UL;
                 h = (h ^ (ulong)BitConverter.SingleToInt32Bits(c.Drop)) * 1099511628211UL;
+                h = (h ^ (ulong)BitConverter.SingleToInt32Bits(c.DropV)) * 1099511628211UL;
+                h = (h ^ (ulong)BitConverter.SingleToInt32Bits(c.Timer)) * 1099511628211UL;
+                h = (h ^ (ulong)(uint)(c.LastBy + 1)) * 1099511628211UL;
             }
             return h;
         }
