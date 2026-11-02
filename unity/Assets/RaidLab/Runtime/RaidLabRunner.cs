@@ -33,7 +33,8 @@ namespace Metr0niks.RaidLab
         public int Triangles;
 
         Camera cam; Light sun; Material mat, groundMat;
-        Material[] inkMats; InkLook ink;
+        Material[] inkMats; InkLook ink; Volume inkVol; Material netMat;
+        readonly List<(MeshRenderer r, Material[] ink)> chunks = new List<(MeshRenderer, Material[])>();
         readonly Dictionary<uint, int> colourIndex = new Dictionary<uint, int>();
         Transform root, marks;
         readonly MeshBuffers buffers = new MeshBuffers();
@@ -62,14 +63,16 @@ namespace Metr0niks.RaidLab
                 ink.injectPass = true;
                 if (InkVolume != null)
                 {
-                    var vol = new GameObject("ink volume").AddComponent<Volume>();
-                    vol.isGlobal = true; vol.sharedProfile = InkVolume;
+                    inkVol = new GameObject("ink volume").AddComponent<Volume>();
+                    inkVol.isGlobal = true; inkVol.sharedProfile = InkVolume;
                 }
             }
             var shader = Shader.Find("Metr0niks/Voxel");
             if (shader == null) { Debug.LogError("Raid Lab: no shader found"); enabled = false; return; }
             mat = new Material(shader) { name = "raid lab" };
             groundMat = new Material(shader) { name = "raid lab ground" };
+            var net = Shader.Find("RaidLab/Netsight");
+            if (net != null) netMat = new Material(net) { name = "raid lab netsight" };
             cam = Camera.main;
             if (cam == null) cam = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
             cam.nearClipPlane = .5f; cam.farClipPlane = 1500; cam.fieldOfView = 35;
@@ -89,7 +92,7 @@ namespace Metr0niks.RaidLab
             GenerateMs = sw.Elapsed.TotalMilliseconds;
             foreach (Transform c in root) { var mf = c.GetComponent<MeshFilter>(); if (mf) Destroy(mf.sharedMesh); Destroy(c.gameObject); }
             sw.Restart();
-            var g = Level.Grid; Triangles = 0;
+            var g = Level.Grid; Triangles = 0; chunks.Clear();
             for (int cz = 0; cz < g.ChunksZ; cz++)
                 for (int cx = 0; cx < g.ChunksX; cx++)
                 {
@@ -102,6 +105,7 @@ namespace Metr0niks.RaidLab
                     go.AddComponent<MeshFilter>().sharedMesh = mesh;
                     var mr = go.AddComponent<MeshRenderer>(); mr.shadowCastingMode = ShadowCastingMode.On;
                     if (mats != null) mr.sharedMaterials = mats; else mr.sharedMaterial = mat;
+                    chunks.Add((mr, mr.sharedMaterials));
                     Triangles += buffers.Idx.Count / 3;
                 }
             MeshMs = sw.Elapsed.TotalMilliseconds;
@@ -141,15 +145,18 @@ namespace Metr0niks.RaidLab
             return mats;
         }
 
-        // Netsight marks: enemies as orange heat, uplinks cyan, the crew and the pad pink, load lines from each pillar.
+        // Netsight marks: enemies as orange heat, uplinks cyan, the crew and the pad pink, amber load lines from each pillar.
+        // They draw over the district (RaidLab/NetMark) and skip the ink grade, which is off in Netsight.
         void BuildMarks()
         {
             if (marks) Destroy(marks.gameObject);
             marks = new GameObject("netsight marks").transform;
             float street = 1f / Level.VoxPerM;
-            var unlit = Shader.Find("Universal Render Pipeline/Unlit");
+            var unlit = Shader.Find("RaidLab/NetMark");
+            if (unlit == null) unlit = Shader.Find("Universal Render Pipeline/Unlit");
             Material M(Color col) { var m = new Material(unlit); m.color = col; return m; }
             var pink = M(new Color(1, .31f, .6f)); var cyan = M(new Color(.27f, .88f, 1)); var orange = M(new Color(1, .54f, .23f)); var white = M(Color.white);
+            var amber = M(new Color(1, .76f, .28f));
             foreach (var mk in Level.Marks)
             {
                 if (mk.Kind == MarkKind.Pillar) continue;
@@ -178,12 +185,12 @@ namespace Metr0niks.RaidLab
                 }
             }
             lines.positionCount = pts.Count; lines.SetPositions(pts.ToArray());
-            lines.widthMultiplier = .3f; lines.sharedMaterial = orange;
+            lines.widthMultiplier = .5f; lines.sharedMaterial = amber;
             var route = new GameObject("route").AddComponent<LineRenderer>();
             route.transform.SetParent(marks, false);
             route.positionCount = Level.Route.Length;
             for (int i = 0; i < Level.Route.Length; i++) route.SetPosition(i, new Vector3(Level.Route[i][0], Level.Route[i][1] + street + 1.5f, Level.Route[i][2]));
-            route.widthMultiplier = .6f; route.sharedMaterial = pink;
+            route.widthMultiplier = 1.2f; route.sharedMaterial = pink;
         }
 
         void ApplyView()
@@ -203,8 +210,17 @@ namespace Metr0niks.RaidLab
             }
             if (inkMats != null)
             {
+                // InkLook.netsight blacks out the sky and turns the outlines cyan, but its lines fade out past
+                // 175 m, so the chunks wear RaidLab/Netsight for the wireframe; the ink grade would dim it all.
                 ink.netsight = Netsight ? 1 : 0;
-                foreach (var m in inkMats) if (m) m.SetColor("_NetColor", Netsight ? new Color(.04f, .16f, .2f, 1) : Color.clear);
+                if (inkVol) inkVol.weight = Netsight ? 0 : 1;
+                foreach (var (r, inkSet) in chunks)
+                {
+                    if (!Netsight || netMat == null) { r.sharedMaterials = inkSet; continue; }
+                    var nets = new Material[inkSet.Length];
+                    for (int i = 0; i < nets.Length; i++) nets[i] = netMat;
+                    r.sharedMaterials = nets;
+                }
             }
             if (marks) marks.gameObject.SetActive(Netsight);
         }
