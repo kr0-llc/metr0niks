@@ -19,6 +19,9 @@ namespace Hardlight.Runtime.Feel
         public HlLook Look { get; private set; }
         public HlPowerFx Power { get; private set; }
         public HlPodFx Pods { get; private set; }
+        public HlBlackoutFx Blackout { get; private set; }
+        public HlDashFx Dash { get; private set; }
+        public HlAmbience Ambience { get; private set; }
         public HlDressing Dressing { get; private set; }
         readonly RateGate gate = new RateGate();
         Raid seenRaid;
@@ -42,6 +45,9 @@ namespace Hardlight.Runtime.Feel
             Look = gameObject.AddComponent<HlLook>(); Look.Init(runner);
             Power = gameObject.AddComponent<HlPowerFx>(); Power.Init(runner, this);
             Pods = gameObject.AddComponent<HlPodFx>(); Pods.Init(runner, this);
+            Blackout = gameObject.AddComponent<HlBlackoutFx>(); Blackout.Init(runner, this);
+            Dash = gameObject.AddComponent<HlDashFx>(); Dash.Init(runner, this);
+            Ambience = gameObject.AddComponent<HlAmbience>(); Ambience.Init(runner, this);
             Dressing = new GameObject("dressing").AddComponent<HlDressing>();
             Dressing.transform.SetParent(transform, false);
             Dressing.Trampled += p => { Bursts.Emit(Burst.Dust, p, 6, Vector3.zero, 1f); Bursts.Emit(Burst.Chips, p + Vector3.up * 0.5f, 5, Vector3.down); };
@@ -90,6 +96,10 @@ namespace Hardlight.Runtime.Feel
                     }
                     break;
                 case HlEv.HeavyDenied: Audio.StopHum(); break;
+                case HlEv.Dash:
+                    if (e.B == 1) Dash.OnAirDash(e);                                        // the jet-flare streak and plume
+                    else if (cue.Burst != Burst.None) Bursts.Emit(cue.Burst, at, cue.Count, Vector3.zero, 2.5f);
+                    break;
                 case HlEv.KnockImpact:
                     HitStop(cue.HitStop, e.A);
                     Bursts.Emit(Burst.Shards, at, cue.Count, Vector3.zero, 2f);
@@ -217,7 +227,7 @@ namespace Hardlight.Runtime.Feel
             if (runner.Raid != seenRaid)
             {
                 seenRaid = runner.Raid;
-                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); Audio.StopHum(); Power.Clear(); holdT = 0; easeT = 0; RestoreMech();
+                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); Audio.StopHum(); Power.Clear(); Blackout.Clear(); Dash.Clear(); holdT = 0; easeT = 0; RestoreMech();
                 Dressing.Build(runner.Raid.District, runner.Seed);
                 if (runner.Chase != null) runner.Chase.Pitch = HlLook.StartPitch;
             }

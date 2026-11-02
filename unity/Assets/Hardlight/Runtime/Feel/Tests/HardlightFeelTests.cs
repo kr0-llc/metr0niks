@@ -504,5 +504,108 @@ namespace Hardlight.Tests
             Assert.IsTrue(HlPalette.PodBeacon.isSupported);
             Assert.AreEqual(0, UnityEditor.ShaderUtil.GetShaderMessageCount(HlPalette.PodBeacon), "the shader compiles with no errors");
         }
+
+        // ---- juice pass 2: Blackout read, air-dash flare, the city bed, extract and pod reads
+
+        [Test]
+        public void TheAirDashHasItsOwnHigherSoundAndAPlume()
+        {
+            var ground = FeelCues.For(new HlEvent { Type = HlEv.Dash, B = 0 }); var air = FeelCues.For(new HlEvent { Type = HlEv.Dash, B = 1 });
+            Assert.AreNotEqual(ground.Sound, air.Sound); Assert.Greater(air.Pitch, ground.Pitch); Assert.AreEqual(Burst.Jet, air.Burst);
+            Assert.Greater(air.Punch, ground.Punch, "a bigger lens kick");
+            var clips = HlSynth.BuildAll();
+            Assert.Greater(clips[(int)Sfx.AirDash].samples, 64);
+        }
+
+        [Test]
+        public void TheFlareLivesAFewTenthsAndThinsOutAfterTheDash()
+        {
+            Assert.AreEqual(1f, DashFlare.Width(0f)); Assert.AreEqual(1f, DashFlare.Width(HlTune.DashTime));
+            Assert.AreEqual(0f, DashFlare.Width(DashFlare.Life), 1e-4f);
+            Assert.Greater(DashFlare.Width(HlTune.DashTime + 0.1f), DashFlare.Width(HlTune.DashTime + 0.25f));
+            Assert.AreEqual(0f, DashFlare.TailCatchUp(HlTune.DashTime)); Assert.AreEqual(1f, DashFlare.TailCatchUp(DashFlare.Life), 1e-4f);
+            Assert.Greater(DashFlare.Life, HlTune.DashTime); Assert.LessOrEqual(DashFlare.Life, 1f);
+        }
+
+        [Test]
+        public void TheBlackoutVignetteGrowsTowardTheCircleAndIsContinuousAtTheEdge()
+        {
+            Assert.AreEqual(0f, BlackoutLook.Vignette(BlackoutLook.NearBand + 5f, 1f, false));
+            float near = BlackoutLook.Vignette(BlackoutLook.NearBand * 0.5f, 1f, false), edgeOut = BlackoutLook.Vignette(0.001f, 1f, false), edgeIn = BlackoutLook.Vignette(-0.001f, 1f, false);
+            Assert.Greater(near, 0f); Assert.Greater(edgeOut, near); Assert.AreEqual(edgeOut, edgeIn, 0.01f, "no jump at the edge");
+            Assert.Greater(BlackoutLook.Vignette(-HlTune.BlackoutRadius * 0.5f, 1f, false), edgeIn, "deeper inside is darker");
+            Assert.LessOrEqual(BlackoutLook.Vignette(-100f, 1f, false), BlackoutLook.MaxVignette + 1e-4f);
+            Assert.Less(BlackoutLook.MaxVignette, 1f, "never opaque");
+        }
+
+        [Test]
+        public void TheBlackoutVignetteFollowsTheCuesFadeAndSoftensWithReducedEffects()
+        {
+            Assert.AreEqual(0f, BlackoutLook.Vignette(-5f, 0f, false));
+            Assert.Less(BlackoutLook.Vignette(-5f, 0.5f, false), BlackoutLook.Vignette(-5f, 1f, false));
+            Assert.Less(BlackoutLook.Vignette(-5f, 1f, true), BlackoutLook.Vignette(-5f, 1f, false));
+            Assert.GreaterOrEqual(BlackoutLook.ScribbleSize(0.1f), 1f);
+            Assert.Greater(BlackoutLook.ScribbleSize(3f, 1.3f), BlackoutLook.ScribbleSize(3f));
+        }
+
+        [Test]
+        public void TheCityBedDucksUnderCombatAndNetsightAndStaysQuiet()
+        {
+            Assert.AreEqual(1f, AmbientMix.Duck(0f, 0f));
+            Assert.Less(AmbientMix.Duck(1f, 0f), 0.5f); Assert.Less(AmbientMix.Duck(0f, 1f), 0.5f);
+            Assert.Less(AmbientMix.Duck(1f, 1f), AmbientMix.Duck(1f, 0f));
+            Assert.Greater(AmbientMix.Duck(1f, 1f), 0f, "ducked, not cut");
+            Assert.LessOrEqual(AmbientMix.CityVolume + AmbientMix.WindVolume, 0.2f);
+            Assert.LessOrEqual(AmbientMix.PulseMax, 0.1f);
+        }
+
+        [Test]
+        public void ThePulseRisesWithTheWaveAndFadesInNetsight()
+        {
+            Assert.AreEqual(0f, AmbientMix.PulseGain(AmbientMix.Intensity(0, 5), 0f));
+            for (int w = 1; w < 6; w++) Assert.Greater(AmbientMix.Intensity(w + 1, 3), AmbientMix.Intensity(w, 3), "wave " + w);
+            Assert.Less(AmbientMix.Intensity(3, 0), AmbientMix.Intensity(3, 4), "quieter with nothing alive");
+            Assert.Greater(AmbientMix.PulseGain(0.8f, 0f), AmbientMix.PulseGain(0.2f, 0f));
+            Assert.Less(AmbientMix.PulseGain(0.8f, 1f), AmbientMix.PulseGain(0.8f, 0f) * 0.25f);
+            Assert.Greater(AmbientMix.PulsePitch(1f), AmbientMix.PulsePitch(0f));
+            Assert.LessOrEqual(AmbientMix.Intensity(10, 9), 1f);
+        }
+
+        [Test]
+        public void SirensComeEveryHalfMinuteOrSoAndTheEasingLingers()
+        {
+            Assert.AreEqual(AmbientMix.SirenGapMin, AmbientMix.SirenGap(0f)); Assert.AreEqual(AmbientMix.SirenGapMax, AmbientMix.SirenGap(1f));
+            Assert.GreaterOrEqual(AmbientMix.SirenGapMin, 15f);
+            float up = AmbientMix.Ease(0f, 1f, 0.1f, 0.4f, 3f), down = AmbientMix.Ease(1f, 0f, 0.1f, 0.4f, 3f);
+            Assert.Greater(up, 1f - down, "rises faster than it falls");
+        }
+
+        [Test]
+        public void TheBedClipsLoopWithoutAClickAndStayInRange()
+        {
+            foreach (HlSynth.Bed b in Enum.GetValues(typeof(HlSynth.Bed)))
+            {
+                var clip = HlSynth.BuildBed(b);
+                try
+                {
+                    var d = new float[clip.samples]; clip.GetData(d, 0);
+                    float peak = 0; bool bad = false; foreach (var v in d) { peak = Mathf.Max(peak, Mathf.Abs(v)); if (float.IsNaN(v)) bad = true; }
+                    Assert.IsFalse(bad, b.ToString()); Assert.LessOrEqual(peak, 1f); Assert.Greater(peak, 0.3f, b + " is audible");
+                    Assert.Less(Mathf.Abs(d[0] - d[d.Length - 1]), 0.25f, b + " seam");
+                    Assert.GreaterOrEqual(clip.length, 1.9f);
+                }
+                finally { UnityEngine.Object.DestroyImmediate(clip); }
+            }
+        }
+
+        [Test]
+        public void ExtractAndAPodPickupLandWithASparkAndANudge()
+        {
+            var ex = FeelCues.For(new HlEvent { Type = HlEv.Extracted });
+            Assert.Less(ex.Punch, 0f); Assert.Greater(ex.Trauma, 0f); Assert.AreEqual(Burst.Sparks, ex.Burst);
+            var mine = FeelCues.For(new HlEvent { Type = HlEv.PodTaken, V = 0 }); var theirs = FeelCues.For(new HlEvent { Type = HlEv.PodTaken, V = -3 });
+            Assert.AreEqual(Burst.Sparks, mine.Burst); Assert.AreEqual(Burst.None, theirs.Burst);
+            Assert.Greater(mine.Pitch, theirs.Pitch);
+        }
     }
 }

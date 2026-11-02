@@ -74,6 +74,11 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.PodTake: d = Mix(Chord(0.4f, new[] { 659f, 880f, 1319f }, 0.35f), Thump(0.12f, 120f, 0.5f, 0.2f, 2500f)); break;
                 case Sfx.PodWarn: d = Mix(Tone(0.07f, 1480f, 0.45f, 38f), Thump(0.05f, 180f, 0.4f, 0.25f, 2500f)); break;
                 case Sfx.PodLost: d = Mix(Sweep(0.5f, 900f, 120f, 0.4f, true), NoiseBurst(0.5f, 0.35f, 4500f, 7f)); break;
+                // juice pass 2. Air dash: a thin rising jet hiss and a bright sweep (the ground dash is a low thud). Blinded enemy:
+                // crackle falling to a dead tone. Far siren: a two-tone wail through a lowpass with a slap echo.
+                case Sfx.AirDash: d = Mix(NoiseBurst(0.42f, 0.8f, 7500f, 3f, true), Sweep(0.34f, 520f, 2300f, 0.35f, true), Tone(0.08f, 3100f, 0.2f, 40f)); break;
+                case Sfx.BlackoutZap: d = Mix(Grains(0.35f, 0.9f), NoiseBurst(0.18f, 0.5f, 6000f, 14f), Sweep(0.3f, 900f, 90f, 0.3f, true)); break;
+                case Sfx.FarSiren: d = Siren(2.8f); break;
                 default: d = new float[64]; break;
             }
             Normalise(d, 0.92f);
@@ -231,6 +236,103 @@ namespace Hardlight.Runtime.Feel
                 float v = 0.5f * Mathf.Sin(w * 60f) + 0.4f * Mathf.Sin(w * 62f) + 0.18f * Mathf.Sin(w * 120f + 1f)
                         + 0.12f * Mathf.Sin(w * 240f) * (0.5f + 0.5f * Mathf.Sin(w * 3f));
                 d[i] = v;
+            }
+            return d;
+        }
+
+        // A distant two-tone wail: alternating 740 and 980 Hz, softened, swelling in and out as a car passes blocks away, with a slap echo.
+        static float[] Siren(float len)
+        {
+            var d = Buf(len); double ph = 0; float lp = 0, a = Lp(1100f);
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)Rate, k = t / len;
+                float f = ((int)(t / 0.62f) & 1) == 0 ? 740f : 980f;
+                ph += 2 * Math.PI * f / Rate;
+                float saw = (float)((ph / (2 * Math.PI)) % 1.0) * 2f - 1f;
+                lp += a * (0.55f * saw + 0.45f * (float)Math.Sin(ph) - lp);
+                d[i] = lp * Mathf.Sin(Mathf.PI * k) * Mathf.Clamp01(k * 30f);
+            }
+            int dl = (int)(0.19f * Rate);
+            for (int i = d.Length - 1; i >= dl; i--) d[i] += d[i - dl] * 0.38f;
+            for (int i = d.Length - 1; i >= dl * 2; i--) d[i] += d[i - dl * 2] * 0.16f;
+            return d;
+        }
+
+        // ---- the quiet city bed (juice pass 2): seamless loops built once, played by HlAmbience
+
+        public enum Bed { Wind, City, Pulse }
+        public const float WindLen = 8f, CityLen = 8f, PulseLen = 2f;
+
+        public static AudioClip BuildBed(Bed b)
+        {
+            uint keep = seed; seed = 0xC0FFEE11u;
+            float[] d;
+            switch (b)
+            {
+                case Bed.Wind: d = WindBed(WindLen); break;
+                case Bed.City: d = CityBed(CityLen); break;
+                default: d = PulseBed(PulseLen); break;
+            }
+            seed = keep;
+            Normalise(d, b == Bed.Pulse ? 0.9f : 0.8f);
+            var clip = AudioClip.Create("hl bed " + b, d.Length, 1, Rate, false);
+            clip.SetData(d, 0);
+            return clip;
+        }
+
+        // Crossfades the last 0.4 s into the first and drops them, so the clip end runs straight into its start.
+        public static float[] MakeLoop(float[] d)
+        {
+            int f = Mathf.Min(d.Length / 4, (int)(0.4f * Rate)), n = d.Length - f;
+            var o = new float[n];
+            Array.Copy(d, o, n);
+            for (int i = 0; i < f; i++) { float w = i / (float)f; o[i] = d[i] * w + d[n + i] * (1f - w); }
+            return o;
+        }
+
+        // gusts: noise through two lowpasses, its loudness swelling on two slow cycles
+        static float[] WindBed(float len)
+        {
+            var raw = Buf(len + 0.4f); float lp = 0, lp2 = 0, a = Lp(520f);
+            for (int i = 0; i < raw.Length; i++)
+            {
+                float t = i / (float)Rate;
+                lp += a * (Noise() - lp); lp2 += a * (lp - lp2);
+                float gust = 0.5f + 0.3f * Mathf.Sin(2 * Mathf.PI * t / len * 2f + 0.7f) + 0.2f * Mathf.Sin(2 * Mathf.PI * t / len * 3f + 2.1f);
+                raw[i] = lp2 * 3.2f * gust;
+            }
+            return MakeLoop(raw);
+        }
+
+        // traffic: a low engine drone plus tyre-hiss swells where cars pass
+        static float[] CityBed(float len)
+        {
+            var raw = Buf(len + 0.4f); float lp = 0, a = Lp(380f);
+            float[] passes = { 0.14f, 0.43f, 0.71f, 0.9f };
+            for (int i = 0; i < raw.Length; i++)
+            {
+                float t = i / (float)Rate, k = t / len;
+                lp += a * (Noise() - lp);
+                float swell = 0f;
+                for (int p = 0; p < passes.Length; p++) { float x = (k - passes[p]) / 0.05f; swell += Mathf.Exp(-x * x); }
+                float drone = 0.5f * Mathf.Sin(2 * Mathf.PI * 55f * t) + 0.3f * Mathf.Sin(2 * Mathf.PI * 82.5f * t) * (0.7f + 0.3f * Mathf.Sin(2 * Mathf.PI * k * 3f)) + 0.12f * Mathf.Sin(2 * Mathf.PI * 165f * t);
+                raw[i] = drone * 0.55f + lp * (1.4f + 3.5f * swell);
+            }
+            return MakeLoop(raw);
+        }
+
+        // the combat pulse: a sub thump on each of four beats (first and third heavier) over a slow low pad. 120 bpm at pitch 1.
+        static float[] PulseBed(float len)
+        {
+            var d = Buf(len); int n = d.Length;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate, k = t / len, beat = Mathf.Repeat(t, 0.5f); int bi = (int)(t / 0.5f);
+                float f = 52f * (1f + 1.6f * Mathf.Exp(-beat * 38f));
+                float thump = Mathf.Sin(2 * Mathf.PI * f * beat) * Mathf.Exp(-beat * 9f) * ((bi & 1) == 0 ? 1f : 0.6f) * Mathf.Clamp01(beat * 600f);
+                float pad = (Mathf.Sin(2 * Mathf.PI * 110f * t) + 0.7f * Mathf.Sin(2 * Mathf.PI * 165f * t)) * (0.5f + 0.5f * Mathf.Cos(2 * Mathf.PI * k)) * 0.16f;
+                d[i] = thump * 0.9f + pad;
             }
             return d;
         }

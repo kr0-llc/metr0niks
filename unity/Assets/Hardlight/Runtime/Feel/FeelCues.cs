@@ -11,6 +11,8 @@ namespace Hardlight.Runtime.Feel
         BrownoutCast, MarkCast, MarkHum, BwTick, PowerBuzz, NetIn, NetOut, UiClick, UiConfirm, UiHover, PodTake,
         // pod markers: the warning tick and the fizzle of a pod lost at the prompt
         PodWarn, PodLost,
+        // juice pass 2: the jet-flare air dash, a blinded enemy static, a far siren in the city bed
+        AirDash, BlackoutZap, FarSiren,
     }
 
     public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet, RedCharge }
@@ -70,7 +72,10 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.Combo: return new Cue { Sound = Sfx.Combo, Volume = 0.5f, Pitch = 1f + 0.12f * (e.B - 2) };
                 case HlEv.Overheat: return new Cue { Sound = Sfx.Overheat, Volume = 0.6f, Pitch = 1f, Burst = Burst.Steam, Count = 14 };
                 case HlEv.Cooled: return new Cue { Sound = Sfx.Cooled, Volume = 0.35f, Pitch = 1f };
-                case HlEv.Dash: return new Cue { Sound = Sfx.Dash, Volume = 0.5f, Pitch = 1f, Burst = Burst.Dust, Count = 10, Punch = 3f };
+                // B = 1 is the air dash (kr0 2026-11-02): a higher, hissing jet flare instead of the ground dash thud, a bigger lens kick, a plume instead of dust
+                case HlEv.Dash:
+                    return e.B == 1 ? new Cue { Sound = Sfx.AirDash, Volume = 0.6f, Pitch = 1.25f, Burst = Burst.Jet, Count = 18, Trauma = 0.06f, Punch = 4.5f }
+                                    : new Cue { Sound = Sfx.Dash, Volume = 0.5f, Pitch = 1f, Burst = Burst.Dust, Count = 10, Punch = 3f };
                 case HlEv.Jet: return new Cue { Sound = Sfx.Jet, Volume = 0.55f, Pitch = 1f, Burst = Burst.Jet, Count = 12, Trauma = 0.05f };
                 case HlEv.Landed: return new Cue { Sound = Sfx.Land, Volume = 0.35f + Clamp01(e.V / 25f) * 0.5f, Pitch = 1f, Burst = Burst.DustRing, Count = 10 + (int)(Clamp01(e.V / 25f) * 14), Trauma = Clamp01(e.V / 25f) * 0.3f };
                 case HlEv.ChunkDamaged: return new Cue { Sound = Sfx.Crack, Volume = 0.25f, Pitch = 1.3f, World = true, Gap = 0.09f };
@@ -84,7 +89,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.WaveStart: return new Cue { Sound = Sfx.WaveHorn, Volume = 0.55f, Pitch = 1f };
                 case HlEv.WaveCleared: return new Cue { Sound = Sfx.WaveClear, Volume = 0.6f, Pitch = 1f };
                 case HlEv.Marked: return new Cue { Sound = Sfx.Mark, Volume = 0.35f, Pitch = 1f, Gap = 0.25f };
-                case HlEv.Extracted: return new Cue { Sound = Sfx.Extract, Volume = 0.8f, Pitch = 1f };
+                case HlEv.Extracted: return new Cue { Sound = Sfx.Extract, Volume = 0.8f, Pitch = 1f, Burst = Burst.Sparks, Count = 40, Trauma = 0.2f, Punch = -5f, Flash = 0.4f };
                 case HlEv.DroneTell: return new Cue { Sound = Sfx.DroneCharge, Volume = 0.55f, Pitch = 1f, Burst = Burst.RedCharge, Count = 1, World = true, Gap = 0.08f };
                 case HlEv.Repaired: return new Cue { Sound = Sfx.Repair, Volume = 0.6f, Pitch = 1f, Flash = 0.5f };
                 // M3: a cast is a deliberate act, so it gets a sting, a nudge and a small punch; a denial is a short buzz
@@ -93,7 +98,8 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.ChunkMarked: return new Cue { Sound = Sfx.Crack, Volume = 0.6f, Pitch = 0.7f, Burst = Burst.Sparks, Count = 12, Trauma = 0.06f, World = true };
                 case HlEv.BlackoutEnd: return new Cue { Sound = Sfx.Whoosh, Volume = 0.3f, Pitch = 1.5f };
                 // M2: a pod taken, a contract paid
-                case HlEv.PodTaken: return new Cue { Sound = Sfx.PodTake, Volume = 0.7f, Pitch = e.V >= 0 ? 1f : 0.7f };
+                // taken by a mech (V >= 0): a pop of sparks and a nudge so the pickup lands; by an enemy (V < 0): the lower, flatter sound only
+                case HlEv.PodTaken: return new Cue { Sound = Sfx.PodTake, Volume = 0.7f, Pitch = e.V >= 0 ? 1f : 0.7f, Burst = e.V >= 0 ? Burst.Sparks : Burst.None, Count = 16, Trauma = e.V >= 0 ? 0.05f : 0f, Punch = e.V >= 0 ? -1.5f : 0f };
                 case HlEv.PodGone: return new Cue { Sound = Sfx.PodLost, Volume = 0.4f, Pitch = 1f, Gap = 0.12f };
                 case HlEv.ContractDone: return new Cue { Sound = Sfx.WaveClear, Volume = 0.5f, Pitch = 1.2f };
                 case HlEv.RaidLost: return new Cue { Sound = Sfx.Lost, Volume = 0.8f, Pitch = 1f };
