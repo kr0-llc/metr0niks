@@ -16,3 +16,23 @@ What follows from them:
 - `faction.government` in `lore/` still says clinical white, blue and sodium orange: proposed LORE-D1 waits for kr0.
 - One ink reference board per government unit (ASSET-005 onward).
 - ASSET-002 re-run with red government units; ASSET-003 and 004 re-run at a larger scale with the 10 m mech kept as the unit. Making the mech smaller is kr0's call.
+
+## Round 2 (2 November 2026)
+
+Judged: review page round 2, https://claude.ai/artifact/VzDeS6sy8ATqyL7iLDpgD4 (`art/reviews/ASSET-002-010-round2.html`).
+
+kr0's request, as written: "lets go ahead and start reference art for everything (enemy units, player units, the level concept art, etc that our rag will use in our workflow so that we can make the art more consistent. i'm open to suggestions. the goal is to define the art style. refer to raidlight ink artboard and timo's art."
+
+| Asset | Mark | Words |
+| --- | --- | --- |
+| ASSET-002 Avenue canyon, fixed | keep | keep as concept art. |
+| ASSET-004 Plaza siege, larger | fix | (none) |
+| ASSET-003 Stacked interchange, larger | fix | the scale is better. make the final fixes |
+| ASSET-005 Riot drone | no mark | we need an artboard for enemy units with tabs for each of the enemies. make sure all enemies get 360 view. look at the timo reference art for examples. |
+| ASSET-006 Police walker | fix | less van |
+| ASSET-007 Rooftop sniper | fix | i like the two legs. |
+| ASSET-008 Scuttler pack | fix | (none) |
+| ASSET-009 Bulwark | fix | the shield should be wielded by the unit. |
+| ASSET-010 Warden | fix | make more menacing |
+
+What follows: a Hardlight ink style guide the RAG indexes, a 360 turnaround (Tim-o sheet format) for every enemy and crew frame, final fixes on the plaza and interchange, and one tabbed artboard. ASSET-002 ink-r2 is kept as concept art (a kept concept, not a character reference).

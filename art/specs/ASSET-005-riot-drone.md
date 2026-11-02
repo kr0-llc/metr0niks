@@ -42,4 +42,6 @@ The unit: the Riot drone (patrol bot), a hovering quad-rotor security drone abou
 
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-02 | r1 | none | no mark - we need an artboard for enemy units with tabs for each of the enemies. make sure all enemies get 360 view. look at the timo reference art for examples. |

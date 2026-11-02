@@ -40,4 +40,6 @@ The unit: the Rooftop sniper (bounty sniper), a lanky MACHINE, not a human: a cr
 
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-02 | r1 | fix | fix - i like the two legs. |

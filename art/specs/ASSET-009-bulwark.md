@@ -40,4 +40,6 @@ The unit: the Bulwark (riot-shield walker), a slow heavy walker about 8.8 metres
 
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-02 | r1 | fix | fix - the shield should be wielded by the unit. |

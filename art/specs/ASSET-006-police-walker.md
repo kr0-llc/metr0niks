@@ -40,4 +40,6 @@ The unit: the Police walker (heavy loader), an armoured riot van body on four he
 
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-02 | r1 | fix | fix - less van |

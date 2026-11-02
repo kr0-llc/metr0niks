@@ -49,3 +49,4 @@ References sent with the prompt: `art/boards-hardlight/ink-level.jpg`, `art/boar
 | Date | Run | Mark | kr0's words |
 | --- | --- | --- | --- |
 | 2026-11-02 | ink-r1 | fix | let's add as canon the government units and their lasers as red. create an art board for each unit that will serve as reference. |
+| 2026-11-02 | ink-r2 | keep | keep - keep as concept art. |

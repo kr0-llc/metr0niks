@@ -51,3 +51,4 @@ Scale note: kr0 floated making the mech smaller as the alternative to a larger c
 | Date | Run | Mark | kr0's words |
 | --- | --- | --- | --- |
 | 2026-11-02 | ink-r1 | none | this is cool. we want even larger scale. |
+| 2026-11-02 | ink-r3 | fix | fix - the scale is better. make the final fixes |

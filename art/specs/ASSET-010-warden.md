@@ -40,4 +40,6 @@ The unit: the Warden, the district boss, a colossal four-legged command walker a
 
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-02 | r1 | fix | fix - make more menacing |

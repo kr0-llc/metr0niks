@@ -40,4 +40,6 @@ The unit: the Scuttler (tick drones), a pack of four small crawling bomb robots,
 
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-02 | r1 | fix | fix |
