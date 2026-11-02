@@ -1,0 +1,10 @@
+# Salvage item cards: what a mech tears out of each security enemy.
+request_id: 2026-11-02-salvage-items
+kind: item
+ask: Salvage parts a crew mech tears out of government security enemies, banked as scrap on extraction
+types:
+  - enemy
+count: 5
+support:
+  - term.scrap
+  - faction.government

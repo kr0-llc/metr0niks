@@ -1,0 +1,12 @@
+# Barks: security radio chatter when a crew mech breaks line of sight.
+request_id: 2026-11-02-security-barks
+kind: bark
+ask: Government security losing sight of a crew mech in the districts of Overpass Sector 4
+types:
+  - place
+  - enemy
+count: 6
+speaker: Security
+context: Raid, after the crew breaks line of sight
+support:
+  - faction.government
