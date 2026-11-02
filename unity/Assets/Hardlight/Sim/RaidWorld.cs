@@ -189,7 +189,7 @@ namespace Hardlight.Sim
                 }
                 if (!s.Settled)
                 {
-                    s.Vy -= HlTune.Gravity * dt;
+                    s.Vy -= Move.Gravity * dt;
                     float nx = s.X + s.Vx * dt, nz = s.Z + s.Vz * dt;
                     if (!District.Solid((int)Math.Floor(nx), (int)Math.Floor(s.Y), (int)Math.Floor(nz))) { s.X = nx; s.Z = nz; }
                     float f = FloorAt(s.X, s.Z, 0.3f, s.Y);

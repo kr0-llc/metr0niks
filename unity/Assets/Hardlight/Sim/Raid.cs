@@ -84,6 +84,7 @@ namespace Hardlight.Sim
         public float SpawnT, Breather = 1f, WaveT, ExitT;   // wave 1 drops 1 s after insertion
         public bool Done;
         public int Banked, EnemyIds, Spawned;
+        public readonly HlMoveTune Move;                  // movement and combat numbers (defaults = HlTune); hashed when changed
         public readonly float MechSpeed;                  // per raid (a 6 / 8 / 10 m/s sweep passes its own), hashed
         public readonly int LevelNo;                      // 1..5 (M2)
         public readonly LevelPlan Plan;                   // contract, condition, twist; null in M1-style raids
@@ -99,11 +100,12 @@ namespace Hardlight.Sim
         public RaidLevel Level => District.Level;
         public float Clock => Tick * FixedClock.Dt;
 
-        public Raid(int seed = HlTune.Seed, int players = 1, bool waves = true, int districtSeed = HlTune.Seed, float mechSpeed = HlTune.MechSpeed,
-            Loadout[] loadouts = null, int level = 1, LevelPlan plan = null, RulesProfile rules = null)
+        public Raid(int seed = HlTune.Seed, int players = 1, bool waves = true, int districtSeed = HlTune.Seed, float? mechSpeed = null,
+            Loadout[] loadouts = null, int level = 1, LevelPlan plan = null, RulesProfile rules = null, HlMoveTune move = null)
         {
             Rules = rules ?? RulesProfile.Default;
-            Seed = seed; MechSpeed = mechSpeed; LevelNo = Math.Max(1, Math.Min(Rules.MaxLevel, level)); Plan = plan;
+            Move = move ?? new HlMoveTune();
+            Seed = seed; MechSpeed = mechSpeed ?? Move.MechSpeed; LevelNo = Math.Max(1, Math.Min(Rules.MaxLevel, level)); Plan = plan;
             Rng = new SplitMix(seed * 7919 + 13);
             District = new District(districtSeed, Events);
             if (Has(Condition.Reinforced)) District.Reinforce(HlTune.ReinforcedHp, HlTune.ReinforcedPillar);
@@ -168,7 +170,7 @@ namespace Hardlight.Sim
             moveMech(p, inp, pressed, dt);
             p.AimX = inp.AimXf; p.AimY = inp.AimYf; p.AimZ = inp.AimZf;
             float ex = p.AimX - p.X, ez = p.AimZ - p.Z;
-            if (ex * ex + ez * ez > 1f) p.Aim = AngTo(p.Aim, (float)Math.Atan2(ex, ez), HlTune.TorsoTurn * p.Stats.TorsoTurnMul * (p.Retract > 0 ? 0.5f : 1f), dt);
+            if (ex * ex + ez * ez > 1f) p.Aim = AngTo(p.Aim, (float)Math.Atan2(ex, ez), Move.TorsoTurn * p.Stats.TorsoTurnMul * (p.Retract > 0 ? 0.5f : 1f), dt);
             float hy = p.AimY - (p.Y + HlTune.EyeHeight);
             p.AimPitch = (float)Math.Atan2(hy, Math.Max(1f, (float)Math.Sqrt(ex * ex + ez * ez)));
             // heat
@@ -183,7 +185,7 @@ namespace Hardlight.Sim
             if (p.Firing && p.Cool <= 0)
             {
                 if (p.Stats.Gun == GunKind.Shotgun) { fireShotgun(p); p.Cool = Math.Max(p.Cool, -dt) + HlTune.ShotgunEvery; }
-                else { fireMinigun(p); p.Cool = Math.Max(p.Cool, -dt) + 1f / HlTune.GunRate; }
+                else { fireMinigun(p); p.Cool = Math.Max(p.Cool, -dt) + 1f / Move.GunRate; }
             }
             updatePile(p, dt, (pressed & PilotInput.Heavy) != 0, inp.Has(PilotInput.Heavy));
         }
@@ -203,7 +205,7 @@ namespace Hardlight.Sim
             {
                 float sp0 = p.Speed;   // out of a dash or a shove: back to top speed at once (sim.js moveMech)
                 if (sp0 > top && p.Grounded) { p.Vx *= top / sp0; p.Vz *= top / sp0; }
-                float acc = top / HlTune.MechAccelTime * (il > 0.01f ? 1f : 1.6f) * (p.Grounded ? 1f : 0.35f);
+                float acc = top / Move.MechAccelTime * (il > 0.01f ? 1f : 1.6f) * (p.Grounded ? 1f : 0.35f);
                 float tx = ix * top, tz = iz * top, dx = tx - p.Vx, dz = tz - p.Vz, d = (float)Math.Sqrt(dx * dx + dz * dz);
                 if (d <= acc * dt) { p.Vx = tx; p.Vz = tz; } else { p.Vx += dx / d * acc * dt; p.Vz += dz / d * acc * dt; }
             }
@@ -214,29 +216,29 @@ namespace Hardlight.Sim
             {
                 if (airDash) p.AirDashReady = false;
                 float dx = il > 0.01f ? ix / il : (float)Math.Sin(p.Leg), dz = il > 0.01f ? iz / il : (float)Math.Cos(p.Leg);
-                p.Vx = dx * HlTune.DashSpeed; p.Vz = dz * HlTune.DashSpeed; p.DashT = HlTune.DashTime; p.DashCd = p.Stats.DashCooldown;
-                addHeat(p, HlTune.DashHeat * p.Stats.DashHeatMul);
+                p.Vx = dx * Move.DashSpeed; p.Vz = dz * Move.DashSpeed; p.DashT = Move.DashTime; p.DashCd = p.Stats.DashCooldown;
+                addHeat(p, Move.DashHeat * p.Stats.DashHeatMul);
                 Emit(HlEv.Dash, p.Idx, airDash ? 1 : 0, p.X, p.Y, p.Z);
             }
             p.JetCd = Math.Max(0, p.JetCd - dt);
             if (p.Grounded) p.JetReady = true;
             if ((pressed & PilotInput.Jet) != 0 && !p.Stats.NoDash && p.JetCd <= 0 && p.Over <= 0 && p.JetReady)
             {
-                p.Vy = HlTune.JetVy; p.JetT = HlTune.JetTime; p.JetCd = HlTune.JetCooldown; p.Grounded = false; p.JetReady = false;
-                if (il > 0.01f) { p.Vx += ix * HlTune.JetPush; p.Vz += iz * HlTune.JetPush; }
-                addHeat(p, HlTune.JetHeat);
+                p.Vy = Move.JetVy; p.JetT = Move.JetTime; p.JetCd = Move.JetCooldown; p.Grounded = false; p.JetReady = false;
+                if (il > 0.01f) { p.Vx += ix * Move.JetPush; p.Vz += iz * Move.JetPush; }
+                addHeat(p, Move.JetHeat);
                 Emit(HlEv.Jet, p.Idx, 0, p.X, p.Y, p.Z);
             }
             if (p.JetT > 0) p.JetT -= dt;
             bool wasAir = !p.Grounded; float vyWas = p.Vy;
             int blocked = MoveBody(ref p.X, ref p.Y, ref p.Z, ref p.Vy, ref p.Grounded, p.Vx * dt, p.Vz * dt, HlTune.MechRadius, HlTune.MechHeight,
-                p.JetT > 0 ? HlTune.JetGravity : HlTune.Gravity, dt);
+                p.JetT > 0 ? Move.JetGravity : Move.Gravity, dt);
             if ((blocked & 1) != 0) p.Vx = 0;
             if ((blocked & 2) != 0) p.Vz = 0;
             if (wasAir && p.Grounded) { p.JetReady = true; p.AirDashReady = true; }
             if (wasAir && p.Grounded) Emit(HlEv.Landed, p.Idx, 0, p.X, p.Y, p.Z, -vyWas);
             float sp = p.Speed;
-            if (sp > 0.3f) p.Leg = AngTo(p.Leg, (float)Math.Atan2(p.Vx, p.Vz), HlTune.LegTurn * p.Stats.LegTurnMul * (p.DashT > 0 ? 3f : 1f), dt);
+            if (sp > 0.3f) p.Leg = AngTo(p.Leg, (float)Math.Atan2(p.Vx, p.Vz), Move.LegTurn * p.Stats.LegTurnMul * (p.DashT > 0 ? 3f : 1f), dt);
         }
 
         void addHeat(Mech p, float h)
@@ -469,18 +471,39 @@ namespace Hardlight.Sim
             var kind = k == 0 ? EnemyKind.Drone : EnemyKind.Walker;
             int n = pickSpawn(BandOf(Wave), kind == EnemyKind.Walker);
             if (n < 0) return;
-            var e = new Enemy { Id = ++EnemyIds, Kind = kind, Elite = k == 2, X = Nav.NX[n], Z = Nav.NZ[n], Dropping = true, Head = (float)Math.PI * 1.5f };
+            dropIn(kind, k == 2, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
+        }
+
+        // Lab hook: drops one enemy in at x, z exactly like a wave spawn (same drop-in, same EnemySpawn and EnemyLanded events,
+        // the next id from EnemyIds, the raid RNG used only for the opening cooldown a normal spawn also rolls). It lands on
+        // the highest floor under x, z. Only walkers come elite (as in the wave queue). Returns the enemy. Only the Lab calls
+        // it: an InputLog replay cannot reproduce it.
+        public Enemy SpawnAt(EnemyKind kind, bool elite, float x, float z)
+        {
+            elite = elite && kind == EnemyKind.Walker;
+            float r = kind == EnemyKind.Drone ? HlTune.DroneRadius : HlTune.WalkerRadius * (elite ? HlTune.EliteSize : 1f);
+            return dropIn(kind, elite, x, z, FloorAt(x, z, r, District.Grid.H));
+        }
+
+        // Lab hook: removes every living enemy at once with no scrap, no kill credit, no stats and no event (there is no
+        // despawn event; views follow the Enemies list). Orbs already in flight keep flying. A replay cannot reproduce it.
+        public void ClearEnemies() => Enemies.Clear();
+
+        Enemy dropIn(EnemyKind kind, bool elite, float x, float z, float floorY)
+        {
+            var e = new Enemy { Id = ++EnemyIds, Kind = kind, Elite = elite, X = x, Z = z, Dropping = true, Head = (float)Math.PI * 1.5f };
             e.DmgMul = LevelScale.Dmg(Rules, LevelNo) * (e.Elite ? HlTune.EliteDmg : 1f);
-            if (kind == EnemyKind.Drone) { e.Hp = HlTune.DroneHp * LevelScale.DroneHp(Rules, LevelNo); e.R = HlTune.DroneRadius; e.H = 2f; e.Y = Nav.NY[n] + HlTune.DroneHover + HlTune.DropHeight * 0.6f; }
+            if (kind == EnemyKind.Drone) { e.Hp = Move.DroneHp * LevelScale.DroneHp(Rules, LevelNo); e.R = HlTune.DroneRadius; e.H = 2f; e.Y = floorY + HlTune.DroneHover + HlTune.DropHeight * 0.6f; }
             else
             {
                 float s = e.Elite ? HlTune.EliteSize : 1f;
-                e.Hp = HlTune.WalkerHp * (e.Elite ? HlTune.EliteHp : 1f) * LevelScale.WalkerHp(Rules, LevelNo); e.R = HlTune.WalkerRadius * s; e.H = HlTune.WalkerHeight * s;
-                e.Y = Nav.NY[n] + HlTune.DropHeight; e.Cd = 1f;
+                e.Hp = Move.WalkerHp * (e.Elite ? HlTune.EliteHp : 1f) * LevelScale.WalkerHp(Rules, LevelNo); e.R = HlTune.WalkerRadius * s; e.H = HlTune.WalkerHeight * s;
+                e.Y = floorY + HlTune.DropHeight; e.Cd = 1f;
             }
             e.MaxHp = e.Hp; e.Cd = Math.Max(e.Cd, 0.6f + Rng.Float());
             Enemies.Add(e); Spawned++;
-            Emit(HlEv.EnemySpawn, e.Id, (int)kind, e.X, Nav.NY[n], e.Z, e.Elite ? 1 : 0);
+            Emit(HlEv.EnemySpawn, e.Id, (int)kind, e.X, floorY, e.Z, e.Elite ? 1 : 0);
+            return e;
         }
 
         // ---- flow toward the mechs, rebaked where the district changed
@@ -547,6 +570,7 @@ namespace Hardlight.Sim
             }
             foreach (var o in Orbs) { h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.Vx); h.F(o.Vy); h.F(o.Vz); h.F(o.Life); h.F(o.Dmg); }
             foreach (var s in Scraps) { h.F(s.X); h.F(s.Y); h.F(s.Z); h.F(s.Vx); h.F(s.Vy); h.F(s.Vz); h.B(s.Settled); h.U((ulong)s.Worth); h.U((ulong)s.Source); }
+            if (!Move.IsDefault) Move.Hash(ref h);
             h.U(District.Hash());
             return h.Value;
         }

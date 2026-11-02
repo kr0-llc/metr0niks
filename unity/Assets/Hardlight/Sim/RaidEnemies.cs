@@ -99,14 +99,14 @@ namespace Hardlight.Sim
                     int n = Nav.NodeAt(b.X, floor, b.Z), nx = Nav.Downhill(Flow, n);
                     if (nx >= 0 && !sees) { gx = Nav.NX[nx]; gz = Nav.NZ[nx]; alt = Math.Max(alt, Nav.NY[nx] + HlTune.DroneHover); }
                     else { gx = p.X; gz = p.Z; }
-                    want = HlTune.DroneSpeed;
+                    want = Move.DroneSpeed;
                 }
                 else
                 {
                     if ((b.StrafeT -= dt) <= 0) { b.StrafeT = 1.5f + Rng.Float() * 2; b.Strafe = -b.Strafe; }
                     float ux = dx / dist, uz = dz / dist, back = dist < range * .55f ? -1 : 0;
                     gx = b.X - uz * b.Strafe * 4 + ux * back * 4; gz = b.Z + ux * b.Strafe * 4 + uz * back * 4;
-                    want = HlTune.DroneSpeed * .6f;
+                    want = Move.DroneSpeed * .6f;
                 }
                 float ta = (float)Math.Atan2(dx, dz);
                 b.Head = AngTo(b.Head, ta, 4f, dt);
@@ -121,17 +121,17 @@ namespace Hardlight.Sim
                 if (b.Wind > 0 && (b.Wind -= dt) <= 0)
                 {
                     b.Wind = 0;
-                    b.Cd = HlTune.DroneFireEvery * (.85f + Rng.Float() * .3f);
+                    b.Cd = Move.DroneFireEvery * (.85f + Rng.Float() * .3f);
                     float ox = b.X + (float)Math.Sin(b.Head) * 1.5f, oz = b.Z + (float)Math.Cos(b.Head) * 1.5f, oy = b.Y - .4f;
                     float tx = p.X - ox, ty = p.Y + HlTune.ChestY + 0.5f * HlTune.MechScale - oy, tz = p.Z - oz, td = (float)Math.Sqrt(tx * tx + ty * ty + tz * tz);
-                    float s = HlTune.DroneShotSpeed;
-                    Orbs.Add(new Orb { X = ox, Y = oy, Z = oz, Vx = tx / td * s, Vy = ty / td * s, Vz = tz / td * s, Life = HlTune.DroneShotLife, Dmg = HlTune.DroneShotDmg * b.DmgMul, From = b.Id });
+                    float s = Move.DroneShotSpeed;
+                    Orbs.Add(new Orb { X = ox, Y = oy, Z = oz, Vx = tx / td * s, Vy = ty / td * s, Vz = tz / td * s, Life = HlTune.DroneShotLife, Dmg = Move.DroneShotDmg * b.DmgMul, From = b.Id });
                     Emit(HlEv.EnemyShot, b.Id, 0, ox, oy, oz);
                 }
             }
             var pod = podFor(b);                          // a pod it wants beats the hunt (M2)
             b.PodId = pod != null ? pod.Id : -1;
-            if (pod != null) { gx = pod.X; gz = pod.Z; want = HlTune.DroneSpeed; alt = pod.Y + HlTune.DroneHover; }
+            if (pod != null) { gx = pod.X; gz = pod.Z; want = Move.DroneSpeed; alt = pod.Y + HlTune.DroneHover; }
             float mx = gx - b.X, mz = gz - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);
             float vx = ml > .1f ? mx / ml * want : 0, vz = ml > .1f ? mz / ml * want : 0;
             b.Vx += (vx - b.Vx) * Math.Min(1, 4 * dt); b.Vz += (vz - b.Vz) * Math.Min(1, 4 * dt);
@@ -172,11 +172,11 @@ namespace Hardlight.Sim
             {
                 b.Head = (float)Math.Atan2(b.Cx, b.Cz);
                 bool g = true;
-                int bl = MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, b.Cx * HlTune.WalkerChargeSpeed * dt, b.Cz * HlTune.WalkerChargeSpeed * dt, b.R, b.H, HlTune.Gravity, dt);
+                int bl = MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, b.Cx * Move.WalkerChargeSpeed * dt, b.Cz * Move.WalkerChargeSpeed * dt, b.R, b.H, Move.Gravity, dt);
                 if (p != null && !b.HitDone && Math.Abs(p.Y - b.Y) < 6 && Dist2(p.X, p.Z, b.X, b.Z) < (b.R + HlTune.MechRadius + .3f) * (b.R + HlTune.MechRadius + .3f))
                 {
                     b.HitDone = true;
-                    hitMech(p, HlTune.WalkerDmg * dmgMul, 1, p.X, p.Y + HlTune.ChestY, p.Z);
+                    hitMech(p, Move.WalkerDmg * dmgMul, 1, p.X, p.Y + HlTune.ChestY, p.Z);
                     if (!p.Stats.Immune) { p.ShoveT = 0.3f; p.ShoveX = b.Cx * HlTune.WalkerShove / 0.3f; p.ShoveZ = b.Cz * HlTune.WalkerShove / 0.3f; }
                 }
                 if (bl != 0 && District.Ray(b.X, b.Y + 2, b.Z, b.Cx, 0, b.Cz, b.R + 2, out int hx, out int hy, out int hz, out _))
@@ -205,18 +205,18 @@ namespace Hardlight.Sim
                 float th = (float)Math.Atan2(mx, mz);
                 b.Head = AngTo(b.Head, th, 3f, dt);
                 float fw = Math.Max(0, (float)Math.Cos(Math.Atan2(Math.Sin(th - b.Head), Math.Cos(th - b.Head))));
-                b.Vx = (float)Math.Sin(b.Head) * HlTune.WalkerSpeed * fw; b.Vz = (float)Math.Cos(b.Head) * HlTune.WalkerSpeed * fw;
+                b.Vx = (float)Math.Sin(b.Head) * Move.WalkerSpeed * fw; b.Vz = (float)Math.Cos(b.Head) * Move.WalkerSpeed * fw;
             }
             else { b.Vx *= .8f; b.Vz *= .8f; }
             bool gr = true;
-            MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref gr, b.Vx * dt, b.Vz * dt, b.R, b.H, HlTune.Gravity, dt);
+            MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref gr, b.Vx * dt, b.Vz * dt, b.R, b.H, Move.Gravity, dt);
         }
 
         // Gravity only, for a walker standing still (its floor may have fallen away).
         void Fall(Enemy b, float dt)
         {
             bool g = true;
-            MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, 0, 0, b.R, b.H, HlTune.Gravity, dt);
+            MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, 0, 0, b.R, b.H, Move.Gravity, dt);
         }
 
         // ---- drone orbs: slow, visible, dodgeable

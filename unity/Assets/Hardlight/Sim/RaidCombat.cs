@@ -24,7 +24,7 @@ namespace Hardlight.Sim
             Muzzle(p, out float tx, out float ty, out float tz);
             float dx = p.AimX - tx, dy = p.AimY - ty, dz = p.AimZ - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
             if (d < 4f) { Forward(p.Aim, out dx, out dz); dy = 0; d = 1; }
-            float sp = HlTune.GunSpread;
+            float sp = Move.GunSpread;
             float ux = dx / d + (Rng.Float() - .5f) * sp, uy = dy / d + (Rng.Float() - .5f) * sp * .5f, uz = dz / d + (Rng.Float() - .5f) * sp;
             float ul = (float)Math.Sqrt(ux * ux + uy * uy + uz * uz); ux /= ul; uy /= ul; uz /= ul;
             float best = HlTune.GunRange; Enemy hit = null;
@@ -39,9 +39,9 @@ namespace Hardlight.Sim
                 best = wd; hit = null; kind = 2;
                 District.Damage(hx, hy, hz, HlTune.GunStruct, p.Idx);
             }
-            if (hit != null) { kind = 1; hitEnemy(hit, HlTune.GunDmg, p.Idx, HitKind.Light, Grade.None); }
+            if (hit != null) { kind = 1; hitEnemy(hit, Move.GunDmg, p.Idx, HitKind.Light, Grade.None); }
             Emit(HlEv.Shot, p.Idx, kind, tx, ty, tz, 0, Grade.None, tx + ux * best, ty + uy * best, tz + uz * best);
-            addHeat(p, HlTune.GunHeat);
+            addHeat(p, Move.GunHeat);
         }
 
         public static float HitRadius(Enemy e) => e.Kind == EnemyKind.Drone ? e.R * 1.4f : e.R * 1.35f;
@@ -158,7 +158,7 @@ namespace Hardlight.Sim
             var gs = Stats.At(p.Idx, Wave); if (perfect) gs.Perfect++; else if (grade == Grade.Good) gs.Good++; else gs.Miss++;
             if (p.Stats.Heavy == HeavyKind.Buster) { fireBuster(p, grade); return; }
             Forward(p.Aim, out float ca, out float sa);
-            float reach = HlTune.PileReach;
+            float reach = Move.PileReach;
             Emit(HlEv.Heavy, p.Idx, 0, p.X + ca * reach, p.Y + HlTune.EyeHeight - 1.5f * HlTune.MechScale, p.Z + sa * reach, 0, grade);
             addHeat(p, HlTune.PileHeat);
             foreach (var b in Enemies)
@@ -169,8 +169,8 @@ namespace Hardlight.Sim
                 if (d > reach + b.R + HlTune.MechRadius) continue;
                 float ang = Math.Abs((float)Math.Atan2(ca * dz - sa * dx, ca * dx + sa * dz));
                 if (d > b.R && ang > HlTune.PileCone + Math.Atan2(b.R, d)) continue;
-                hitEnemy(b, HlTune.PileDmg, p.Idx, HitKind.Heavy, grade);
-                float k = HlTune.PileKnock(grade);
+                hitEnemy(b, Move.PileDmg, p.Idx, HitKind.Heavy, grade);
+                float k = Move.PileKnock(grade);
                 if (b.Alive && k > 0) knockBot(b, ca, sa, k, perfect ? HlTune.KnockStruct : HlTune.KnockStruct * 0.5f, p.Idx);
             }
             // the lance into the world: two heights straight ahead, each chunk once
@@ -195,7 +195,7 @@ namespace Hardlight.Sim
             var by_ = by >= 0 && by < Mechs.Count ? Mechs[by] : null;
             if (by_ != null && (kind == HitKind.Light || kind == HitKind.Heavy))
                 d *= by_.Stats.DmgMul * (kind == HitKind.Light ? by_.Stats.GunUp : by_.Stats.HeavyUp);   // T: x power, x upgrade
-            if (kind == HitKind.Heavy) d *= HlTune.PileMult(grade);
+            if (kind == HitKind.Heavy) d *= Move.PileMult(grade);
             if (e.Stag > 0) d *= 1 + HlTune.StaggerTaken;
             if (e.Kind == EnemyKind.Walker && kind == HitKind.Light) d *= HlTune.WalkerMinigun;
             d = (float)Math.Round(d);
@@ -279,7 +279,7 @@ namespace Hardlight.Sim
             if (b.Kind == EnemyKind.Walker)
             {
                 bool g = true;
-                int bl = MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, dx, dz, b.R, b.H, HlTune.Gravity, dt);
+                int bl = MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, dx, dz, b.R, b.H, Move.Gravity, dt);
                 hitWall = bl != 0;
             }
             else
