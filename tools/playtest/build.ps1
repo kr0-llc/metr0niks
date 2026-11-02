@@ -2,12 +2,14 @@
 #   powershell -File tools/playtest/build.ps1              # Windows zip and WebGL folder
 #   powershell -File tools/playtest/build.ps1 -Only win    # just Windows
 #   powershell -File tools/playtest/build.ps1 -SmokeTest   # also run two copies here and check they connect
+#   powershell -File tools/playtest/build.ps1 -Game hardlight -Only win -SmokeTest   # Hardlight Raid co-op (default game: the NetPoc test)
 # Close the Editor on this project first (batch mode needs the project lock), or run it from a second worktree.
 #   powershell -File tools/playtest/build.ps1 -SmokeTest -Push user/game   # then upload to itch.io with butler
 # Output goes to unity/Builds/ (git-ignored). Nothing is uploaded unless you pass -Push.
 param(
     [ValidateSet('all', 'win', 'webgl')] [string]$Only = 'all',
     [string]$Unity = 'F:\Unity\Installs\6000.6.5f1\Editor\Unity.exe',
+    [ValidateSet('netpoc', 'hardlight')] [string]$Game = 'netpoc',
     [switch]$SmokeTest,
     [string]$Push = ''
 )
@@ -16,17 +18,24 @@ $repo = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $project = Join-Path $repo 'unity'
 $builds = Join-Path $project 'Builds'
 $stamp = Get-Date -Format 'yyyyMMdd-HHmm'
+# -Game hardlight: Hardlight Raid co-op (Hardlight.Runtime.HardlightBuild); the default stays the NetPoc test.
+$hl = $Game -eq 'hardlight'
+$cls = if ($hl) { 'Hardlight.Runtime.HardlightBuild' } else { 'NetPoc.EditorTools.NetPocBuild' }
+$dirName = if ($hl) { 'Hardlight' } else { 'NetPoc' }
+$exeName = if ($hl) { 'Metr0niks-Hardlight.exe' } else { 'Metr0niks-NetPoc.exe' }
+$zipName = if ($hl) { 'Metr0niks-Hardlight' } else { 'Metr0niks-NetTest' }
 $sha = (git -C $repo rev-parse --short HEAD).Trim()
 New-Item -ItemType Directory -Force $builds | Out-Null
 
 function Invoke-UnityBuild($method, $out) {
     $log = Join-Path $builds "build-$method-$stamp.log"
     Write-Host "Building $method -> $out (log: $log)"
-    $p = Start-Process -FilePath $Unity -Wait -PassThru -NoNewWindow -ArgumentList @(
-        '-batchmode', '-quit', '-projectPath', "`"$project`"", '-logFile', "`"$log`"",
-        '-executeMethod', "NetPoc.EditorTools.NetPocBuild.$method", '-buildOutput', "`"$out`"")
+    $unityArgs = @('-batchmode', '-quit', '-projectPath', "`"$project`"", '-logFile', "`"$log`"",
+        '-executeMethod', "$cls.$method", '-buildOutput', "`"$out`"")
+    if ($hl) { $unityArgs += @('-hlBuildId', "$(Get-Date -Format 'yyyy-MM-dd').$sha") }   # the build id both copies must share
+    $p = Start-Process -FilePath $Unity -Wait -PassThru -NoNewWindow -ArgumentList $unityArgs
     if ($p.ExitCode -ne 0) { throw "Unity build $method failed (exit $($p.ExitCode)); see $log" }
-    Select-String -Path $log -Pattern 'NETPOC build' | ForEach-Object { Write-Host $_.Line }
+    Select-String -Path $log -Pattern '(NETPOC|HLBUILD)' | ForEach-Object { Write-Host $_.Line }
 }
 
 # Windows' tar writes zips with forward-slash paths; PowerShell 5.1's Compress-Archive writes backslashes,
@@ -39,31 +48,31 @@ function New-Zip($dir, $zip) {
 }
 
 if ($Only -in 'all', 'win') {
-    $win = Join-Path $builds 'NetPoc-Win64'
+    $win = Join-Path $builds "$dirName-Win64"
     if (Test-Path $win) { Remove-Item -Recurse -Force $win }
     Invoke-UnityBuild 'Windows' $win
     # Debug symbols and the burst debug folder are for us, not testers.
     Get-ChildItem $win -Directory -Filter '*DontShip*' | Remove-Item -Recurse -Force
-    Copy-Item (Join-Path $PSScriptRoot 'TESTERS.md') (Join-Path $win 'READ ME FIRST.txt')
-    $zip = Join-Path $builds "Metr0niks-NetTest-win64-$stamp-$sha.zip"
+    Copy-Item (Join-Path $PSScriptRoot $(if ($hl) { 'TESTERS-HARDLIGHT.md' } else { 'TESTERS.md' })) (Join-Path $win 'READ ME FIRST.txt')
+    $zip = Join-Path $builds "$zipName-win64-$stamp-$sha.zip"
     New-Zip $win $zip
     Write-Host ("Windows zip: {0} ({1:N0} MB)" -f $zip, ((Get-Item $zip).Length / 1MB))
 }
 
 if ($Only -in 'all', 'webgl') {
-    $web = Join-Path $builds 'NetPoc-WebGL'
+    $web = Join-Path $builds "$dirName-WebGL"
     # A local web server (or an open browser tab) left on the old folder blocks deleting it; build beside it instead.
     if (Test-Path $web) {
-        try { Remove-Item -Recurse -Force $web -ErrorAction Stop } catch { $web = Join-Path $builds "NetPoc-WebGL-$stamp" }
+        try { Remove-Item -Recurse -Force $web -ErrorAction Stop } catch { $web = Join-Path $builds "$dirName-WebGL-$stamp" }
     }
     Invoke-UnityBuild 'WebGL' $web
-    $zip = Join-Path $builds "Metr0niks-NetTest-webgl-$stamp-$sha.zip"
+    $zip = Join-Path $builds "$zipName-webgl-$stamp-$sha.zip"
     New-Zip $web $zip
     Write-Host ("WebGL zip (upload as an itch.io HTML5 game, or serve the folder): {0} ({1:N0} MB)" -f $zip, ((Get-Item $zip).Length / 1MB))
 }
 
 if ($SmokeTest) {
-    & (Join-Path $PSScriptRoot 'smoke.ps1') -Exe (Join-Path $builds 'NetPoc-Win64\Metr0niks-NetPoc.exe')
+    & (Join-Path $PSScriptRoot 'smoke.ps1') -Game $Game -Exe (Join-Path $builds (Join-Path "$dirName-Win64" $exeName))
 }
 
 # Opt-in upload to itch.io: -Push USER/GAME (for example kr0/metr0niks-nettest). Runs after the smoke test, so a build
@@ -76,7 +85,7 @@ if ($Push) {
     $version = "$stamp-$sha"
     # Folders, not zips: butler uploads only what changed since the last push.
     $targets = @()
-    if ($Only -in 'all', 'win') { $targets += , @((Join-Path $builds 'NetPoc-Win64'), 'windows') }
+    if ($Only -in 'all', 'win') { $targets += , @((Join-Path $builds "$dirName-Win64"), 'windows') }
     if ($Only -in 'all', 'webgl') { $targets += , @($web, 'html5') }
     foreach ($t in $targets) {
         & $butler push $t[0] "${Push}:$($t[1])" --userversion $version
