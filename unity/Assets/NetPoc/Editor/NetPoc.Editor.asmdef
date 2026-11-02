@@ -1,0 +1,20 @@
+{
+    "name": "NetPoc.Editor",
+    "rootNamespace": "NetPoc.EditorTools",
+    "references": [
+        "NetPoc.Runtime",
+        "Unity.Netcode.Runtime",
+        "Unity.Networking.Transport"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

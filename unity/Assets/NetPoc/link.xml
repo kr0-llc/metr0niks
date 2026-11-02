@@ -1,0 +1,5 @@
+<!-- Keeps the physics colliders the net POC adds from code (CreatePrimitive, AddComponent). The WebGL build strips
+     engine classes nothing in a scene references, and the yard is built at run time. -->
+<linker>
+  <assembly fullname="UnityEngine.PhysicsModule" preserve="all"/>
+</linker>
