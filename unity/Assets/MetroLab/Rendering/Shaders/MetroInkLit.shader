@@ -83,7 +83,7 @@ Shader "MetroLab/InkLit"
                 float band = ndl > _MRamp.x + wob ? 1.0 : (ndl > _MRamp.y + wob ? 0.5 : 0.0);
                 float3 litCol = albedo * lerp(float3(1, 1, 1), L.color, 0.35) * 0.86;
                 float3 shadowCol = albedo * _MShadowTint.rgb;
-                float3 c = lerp(shadowCol, litCol, band == 1.0 ? 1.0 : (band == 0.5 ? 0.6 : 0.0));
+                float3 c = lerp(shadowCol, litCol, band == 1.0 ? 1.0 : (band == 0.5 ? 0.72 : 0.0));
 
                 // ---- windows: sparse lit subset, dark glass, ink frames
                 float winMode = _WindowMode;

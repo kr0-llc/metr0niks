@@ -113,7 +113,7 @@ namespace Metr0niks.MetroLab
         {
             float lum = c.r * .3f + c.g * .59f + c.b * .11f;
             var grey = new Color(lum * .92f, lum * .92f, lum * 1.08f);
-            return Color.Lerp(c, grey, .55f) * .78f;
+            return Color.Lerp(c, grey, .5f) * .9f;
         }
 
         public Material Material(int colour) => inkMats[colour];

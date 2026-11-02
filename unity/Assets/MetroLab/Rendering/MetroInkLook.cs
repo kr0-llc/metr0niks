@@ -22,7 +22,7 @@ namespace Metr0niks.MetroLab.Rendering
         public Color paperColor = new Color(0.96f, 0.93f, 0.86f);
         [Range(0f, 0.4f)] public float paperGrain = 0.10f;
         [Range(0f, 1f)] public float paperTint = 0.22f;
-        public Color shadowTint = new Color(0.5f, 0.5f, 0.76f);
+        public Color shadowTint = new Color(0.64f, 0.64f, 0.88f);
         public float litThreshold = 0.46f, midThreshold = 0.14f, rampWobble = 0.03f;
 
         [Header("Hatching")]
