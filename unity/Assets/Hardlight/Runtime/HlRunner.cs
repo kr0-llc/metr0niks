@@ -155,6 +155,9 @@ namespace Hardlight.Runtime
 
         public void Restart() => Restart(null, 1, null);
 
+        // The same, on a given raid seed (the garage's typed seed or this drop-in's roll). The HUD and the report show it.
+        public void Restart(Loadout loadout, int level, LevelPlan plan, int seed) { Seed = seed; Restart(loadout, level, plan); }
+
         // A new raid with player 1's loadout, the level and its plan (M2), on the same district seed.
         public void Restart(Loadout loadout, int level, LevelPlan plan)
         {

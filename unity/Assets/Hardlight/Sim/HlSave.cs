@@ -20,8 +20,8 @@ namespace Hardlight.Sim
         public List<OwnedPart> Owned = new List<OwnedPart>();
         public string[] Fitted = new string[6];
         public int Level = 1, Highest = 1;
-        public int ClimbSeed = 1;
-        public bool ClimbExtracted;                   // has this climb extracted yet (a death before it keeps the seed, EX-3)
+        public const int MaxSeed = 1 << 30;
+        public int ClimbSeed = 1;                     // the seed of the last (or next) raid, kept so a run can be replayed (kr0 2026-11-02; supersedes EX-3)
         public bool InRaid;                           // set at Drop in, cleared at the end: a file left with it is a death
         public int InRaidLevel;
         public SaveRecords Records = new SaveRecords();
@@ -45,7 +45,7 @@ namespace Hardlight.Sim
             if (Level < 1 || Level > HlTune.MaxLevel) return $"level {Level} is out of range";
             if (Highest < 1 || Highest > HlTune.MaxLevel) return $"highest level {Highest} is out of range";
             if (Level > Highest + 1) return $"level {Level} is above the highest reached + 1";
-            if (ClimbSeed <= 0 || ClimbSeed > 1 << 30) return "climb seed out of range";
+            if (ClimbSeed <= 0 || ClimbSeed > MaxSeed) return "raid seed out of range";
             if (Owned == null || Fitted == null || Fitted.Length != Parts.SlotCount) return "missing parts";
             var seen = new HashSet<string>();
             foreach (var o in Owned)

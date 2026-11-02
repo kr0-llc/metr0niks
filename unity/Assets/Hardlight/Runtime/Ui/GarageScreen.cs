@@ -17,6 +17,7 @@ namespace Hardlight.Runtime.Ui
         readonly List<Button> tabs = new List<Button>(); readonly List<Button> tiles = new List<Button>();
         HlUi.Bar[] bars; Text derived, plan, bank, hint, msg, desc;
         Button action, upgrade, repair, drop;
+        InputField seedField; Text seedLabel;
         RectTransform tileRoot;
         public GameObject Default => drop.gameObject;
         static readonly string[] SlotNames = { "CORE", "ARM-R", "ARM-L", "SHOULDER", "LEGS", "REACTOR" };
@@ -57,6 +58,16 @@ namespace Hardlight.Runtime.Ui
             bank = HlUi.Label(root, "", 48, HlUi.Paper, new Vector2(470, -340), new Vector2(400, 60), TextAnchor.MiddleLeft, true, 2.5f);
             repair = HlUi.Button(root, "REPAIR ALL", new Vector2(780, -340), new Vector2(260, 70), HlUi.Dark, Repair, 30);
             drop = HlUi.Button(root, "DROP IN", new Vector2(640, -440), new Vector2(560, 100), PInk.Pink, () => game.DropIn(), 56);
+            // the raid seed: blank = a fresh random one every drop-in; typed = that seed, so a run can be replayed
+            seedLabel = HlUi.Label(root, "", 28, HlUi.Paper, new Vector2(40, -385), new Vector2(420, 40), TextAnchor.MiddleCenter, false, 1.5f);
+            var sbg = HlUi.Img(root, "SeedField", HlUi.Panel, HlUi.Paper, new Vector2(40, -440), new Vector2(420, 70), new Vector2(0.5f, 0.5f));
+            sbg.raycastTarget = true;
+            var stext = HlUi.Label(sbg.rectTransform, "", 36, HlUi.Ink0, Vector2.zero, new Vector2(390, 60), TextAnchor.MiddleCenter);
+            var sph = HlUi.Label(sbg.rectTransform, "blank = random", 30, new Color(0.35f, 0.33f, 0.45f), Vector2.zero, new Vector2(390, 60), TextAnchor.MiddleCenter);
+            stext.horizontalOverflow = sph.horizontalOverflow = HorizontalWrapMode.Overflow;
+            seedField = sbg.gameObject.AddComponent<InputField>();
+            seedField.textComponent = stext; seedField.placeholder = sph; seedField.characterLimit = 24; seedField.lineType = InputField.LineType.SingleLine;
+            seedField.onValueChanged.AddListener(t => game.SetSeedText(t));
             hint = HlUi.Label(root, "", 30, HlUi.Paper, new Vector2(0, -505), new Vector2(900, 40), TextAnchor.MiddleCenter, false, 1.5f);
         }
 
@@ -105,13 +116,24 @@ namespace Hardlight.Runtime.Ui
             int rep = c.RepairAllPrice();
             repair.interactable = rep > 0 && s.Bank > 0;
             HlUi.SetText(repair, rep > 0 ? $"REPAIR ALL · {rep}" : "NO WEAR");
-            var pl = c.Plan;
-            plan.text = $"<b>NEXT: LEVEL {s.Level}</b>\nContract: <b>{LevelPlan.Name(pl.Contract)}</b>, {LevelPlan.Desc(pl.Contract)} (+{System.Math.Round(HlTune.ContractPay * LevelScale.Scrap(s.Level))})\n" +
-                        $"Condition: <b>{LevelPlan.Name(pl.Condition)}</b>, {LevelPlan.Desc(pl.Condition)}\nTwist: {LevelPlan.Desc(pl.Twist)}";
+            ShowPlan();
             bank.text = $"SCRAP {s.Bank}";
+            if (seedField.text != game.SeedText) seedField.SetTextWithoutNotify(game.SeedText);
             bool first = s.Bank == 0 && s.Records.Extracts == 0;
             hint.text = first ? "Nothing to buy yet: drop in, extract, and spend the scrap here." : "";
             if (first && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(drop.gameObject);
+        }
+
+        // The plan card and the seed label for the seed the next drop-in will use (the field calls this on every keystroke, so it never steals focus).
+        public void RefreshSeed() { ShowPlan(); }
+
+        void ShowPlan()
+        {
+            var c = game.Campaign; var s = c.Save;
+            var pl = c.Plan;
+            plan.text = $"<b>NEXT: LEVEL {s.Level}</b>\nContract: <b>{LevelPlan.Name(pl.Contract)}</b>, {LevelPlan.Desc(pl.Contract)} (+{System.Math.Round(HlTune.ContractPay * LevelScale.Scrap(s.Level))})\n" +
+                        $"Condition: <b>{LevelPlan.Name(pl.Condition)}</b>, {LevelPlan.Desc(pl.Condition)}\nTwist: {LevelPlan.Desc(pl.Twist)}";
+            seedLabel.text = game.SeedIsTyped ? $"SEED {game.ChosenSeed} (typed)" : $"SEED {game.ChosenSeed} (random)";
         }
 
         Button Tile(PartDef p, int row)

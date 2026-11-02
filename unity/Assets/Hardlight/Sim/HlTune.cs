@@ -28,7 +28,12 @@ namespace Hardlight.Sim
         // ---- mech (GDD player x SpeedK; top speed 8 m/s from the ink PoC's feel)
         public const float MechSpeed = 8f;         // the default; a sweep (6 / 8 / 10) passes its own to new Raid(mechSpeed: ...), which hashes it
         public const float MechAccelTime = 0.5f;   // 0.4 to 0.6 s to top speed
-        public const float MechRadius = 2.4f, MechHeight = 10f, StepUp = 1.01f;
+        // kr0's call (2026-11-02): mechs a little smaller. One knob: the player mech is this fraction of the old 10 m frame (8 m).
+        // Everything that derives from the mech's size scales with it (radius, height, eye and chest height, the pile's reach,
+        // the muzzle offsets, the enemy shots' hit box on the chest) and the view's model scale follows MechHeight. Enemies keep their size.
+        public const float MechScale = 0.8f;
+        public const float MechRadius = 2.4f * MechScale, MechHeight = 10f * MechScale, StepUp = 1.01f;   // StepUp is a voxel step: not size-derived
+        public const float ChestY = 5f * MechScale;   // where enemy shots and charges aim, above the mech's feet
         public const float MechArmor = 100f;
         public const float WaveRepair = 0.4f;      // M1 stand-in UNTIL M2 PODS: a wave clear restores 40% of max armour (T: one Field repair pod a wave, 40%)
         // rad/s. T has legTurn 7 and torsoTurn 11 for a 1.6 m mech; a 10 m mech turns slower, and the slower torso keeps
@@ -36,8 +41,10 @@ namespace Hardlight.Sim
         public const float LegTurn = 7f * 0.6f, TorsoTurn = 5f;
         public const float Gravity = 30f;
         public const float DashSpeed = 22f, DashTime = 0.4f, DashCooldown = 1.3f, DashHeat = 10f;
+        // kr0's call (2026-11-02): Shift also dashes in the air, horizontally, no vertical gain; one air dash per airtime (back on landing);
+        // it shares the dash cooldown and adds DashHeat like the ground dash. Jet (Space) stays the vertical boost.
         public const float JetVy = 20f, JetTime = 0.6f, JetGravity = 6f, JetCooldown = 1.2f, JetHeat = 10f, JetPush = 6f;
-        public const float EyeHeight = 7f;         // torso / muzzle height above the feet
+        public const float EyeHeight = 7f * MechScale;   // torso / muzzle height above the feet
 
         // ---- minigun (GDD T.minigun): hitscan in M1
         public const float GunRate = 11f, GunDmg = 4f, GunSpread = 0.045f, GunHeat = 3.2f, GunRange = 220f;
@@ -50,7 +57,7 @@ namespace Hardlight.Sim
         public const float RingPerfect = 0.086f;   // +- s (0.05 x 72 px / 42 px)
         public const float RingGood = 0.31f;       // +- s (0.18 x 72 / 42)
         public const float RingAutoMiss = RingTarget + RingGood;   // 1.31 s: closed without a release
-        public const float PileDmg = 45f, PileHeat = 28f, PileReach = 1.4f * LenK, PileCone = 0.55f, PileRetract = 1.5f;
+        public const float PileDmg = 45f, PileHeat = 28f, PileReach = 1.4f * LenK * MechScale, PileCone = 0.55f, PileRetract = 1.5f;
         public const float PileStructPerfect = 150f, PileStructGood = 75f, PileStructMiss = 35f;
         public static float PileMult(Grade g) => g == Grade.Perfect ? 2f : g == Grade.Good ? 1f : 0.5f;
         public static float PileKnock(Grade g) => g == Grade.Perfect ? 3f * LenK : g == Grade.Good ? 1f * LenK : 0f;
@@ -69,7 +76,7 @@ namespace Hardlight.Sim
         public const float DroneSight = 10f * LenK, DroneRange = 6.5f * LenK, DroneFireEvery = 2.2f;
         public const float DroneShotSpeed = 10f, DroneShotDmg = 7f, DroneShotLife = 5f;
         public const float DroneWindUp = 0.45f;    // the drone holds still and tells before each orb
-        public const float OrbHitR = 2.2f, OrbHitHalfH = 4.5f;   // the orb's hit box round the mech's chest
+        public const float OrbHitR = 2.2f * MechScale, OrbHitHalfH = 4.5f * MechScale;   // the orb's hit box round the mech's chest
         public const float MarkedRange = 18f;      // one of the last of a wave closes in to this (pacing)
         public const float WalkerHp = 160f, WalkerSpeed = 1.3f * SpeedK, WalkerRadius = 2.6f, WalkerHeight = 7f;
         public const float WalkerEngage = 2.2f * LenK, WalkerTell = 0.5f, WalkerCharge = 1.8f, WalkerChargeSpeed = 5f * SpeedK;
@@ -86,6 +93,8 @@ namespace Hardlight.Sim
         public const int MarkLast = 2;             // the last enemies of a wave get marked
 
         // ---- scrap
+        // kr0's call (2026-11-02): a normal kill pays half its scrap; a Perfect heavy kill pays what a Perfect kill paid before (x2 on the base).
+        public const float NormalKillScrap = 0.5f;
         public const float ScrapMagnet = 3f * LenK, ScrapPick = 3f, ScrapPull = 30f;   // T scrapMagnet 3 x 6.25
 
         // ---- nav

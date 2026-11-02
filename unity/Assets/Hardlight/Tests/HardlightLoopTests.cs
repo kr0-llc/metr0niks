@@ -330,7 +330,7 @@ namespace Hardlight.Tests
                 var r = Quiet(); r.Overtime = ot;
                 var d = new Enemy { Id = 1, Kind = EnemyKind.Drone, X = 30, Y = 9, Z = 140, Hp = 1, MaxHp = 60, R = 1.6f, H = 2, Cd = 99 };
                 r.Enemies.Add(d); r.Rng = new HlRng(99);
-                r.hitEnemy(d, 4, 0, HitKind.Light, Grade.None);
+                r.hitEnemy(d, 4, 0, HitKind.Heavy, Grade.Perfect);   // a Perfect heavy kill pays in full, so the x1.5 shows through the half-scrap rounding
                 return r.Scraps.Count;
             }
             int a = Drop(false), b = Drop(true);
@@ -350,14 +350,11 @@ namespace Hardlight.Tests
         // ---- death
 
         [Test]
-        public void ADeath_GoesToTheResetLevel_KeepingPartsAndBank_SeedKeptBeforeTheFirstExtract()
+        public void ADeath_GoesToTheResetLevel_KeepingPartsAndBank()
         {
-            var c = Fresh(300); c.Buy("shotgun"); c.Save.Level = 3; int seed = c.Save.ClimbSeed; int bank = c.Save.Bank;
+            var c = Fresh(300); c.Buy("shotgun"); c.Save.Level = 3; int bank = c.Save.Bank;
             c.Lose();
             Assert.AreEqual(HlTune.DeathResetLevel, c.Save.Level); Assert.IsTrue(c.Owns("shotgun")); Assert.AreEqual(bank, c.Save.Bank);
-            Assert.AreEqual(seed, c.Save.ClimbSeed, "no extract yet: same climb");
-            c.Save.ClimbExtracted = true; c.Lose();
-            Assert.AreNotEqual(seed, c.Save.ClimbSeed, "after an extract: a new climb");
         }
 
         // ---- save

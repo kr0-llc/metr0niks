@@ -44,7 +44,7 @@ namespace Hardlight.Runtime.Ui
             {
                 int goal = LevelPlan.Goal(r.Plan.Contract);
                 contract.text = $"CONTRACT · {LevelPlan.Name(r.Plan.Contract)} {(r.ContractDone ? "DONE" : $"{r.ContractProgress}/{goal}")}";
-                chip.text = $"LEVEL {r.LevelNo} · {LevelPlan.Name(r.Plan.Condition).ToUpperInvariant()}";
+                chip.text = $"LEVEL {r.LevelNo} · {LevelPlan.Name(r.Plan.Condition).ToUpperInvariant()} · SEED {r.Seed}";
             }
             else { contract.text = ""; chip.text = ""; }
 

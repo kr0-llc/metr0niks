@@ -27,6 +27,7 @@ namespace Hardlight.Sim
         public bool InMap, Braced;                        // M3: Tab held; braced = in the map, solo or co-op (no move, no fire, half damage)
         public byte PrevPower;
         public bool JetReady = true;                      // one jet per airtime: spent by a jet, back on landing
+        public bool AirDashReady = true;                  // one air dash per airtime: spent by a dash in the air, back on landing
         public byte Prev;                                 // last tick's buttons, for presses
         public MechStats Stats = MechStats.Of(Loadout.Starter());   // what its loadout gives (M2)
         public Loadout Loadout = Loadout.Starter();
@@ -189,7 +190,11 @@ namespace Hardlight.Sim
             if (il > 1) { ix /= il; iz /= il; il = 1; }
             float top = MechSpeed * p.Stats.TopSpeedMul;
             if (p.ShoveT > 0) { p.ShoveT -= dt; p.Vx = p.ShoveX; p.Vz = p.ShoveZ; }
-            else if (p.DashT > 0) p.DashT -= dt;
+            else if (p.DashT > 0)
+            {
+                p.DashT -= dt;
+                if (p.DashT <= 0 && !p.Grounded && p.Speed > top) { float k = top / p.Speed; p.Vx *= k; p.Vz *= k; }   // an air dash ends back at top speed (the ground does it next tick)
+            }
             else
             {
                 float sp0 = p.Speed;   // out of a dash or a shove: back to top speed at once (sim.js moveMech)
@@ -199,12 +204,15 @@ namespace Hardlight.Sim
                 if (d <= acc * dt) { p.Vx = tx; p.Vz = tz; } else { p.Vx += dx / d * acc * dt; p.Vz += dz / d * acc * dt; }
             }
             p.DashCd = Math.Max(0, p.DashCd - dt);
-            if ((pressed & PilotInput.Dash) != 0 && !p.Stats.NoDash && p.DashCd <= 0 && p.Over <= 0 && p.Grounded && p.ShoveT <= 0)
+            if (p.Grounded) p.AirDashReady = true;
+            bool airDash = !p.Grounded;
+            if ((pressed & PilotInput.Dash) != 0 && !p.Stats.NoDash && p.DashCd <= 0 && p.Over <= 0 && p.ShoveT <= 0 && (p.Grounded || p.AirDashReady))
             {
+                if (airDash) p.AirDashReady = false;
                 float dx = il > 0.01f ? ix / il : (float)Math.Sin(p.Leg), dz = il > 0.01f ? iz / il : (float)Math.Cos(p.Leg);
                 p.Vx = dx * HlTune.DashSpeed; p.Vz = dz * HlTune.DashSpeed; p.DashT = HlTune.DashTime; p.DashCd = p.Stats.DashCooldown;
                 addHeat(p, HlTune.DashHeat * p.Stats.DashHeatMul);
-                Emit(HlEv.Dash, p.Idx, 0, p.X, p.Y, p.Z);
+                Emit(HlEv.Dash, p.Idx, airDash ? 1 : 0, p.X, p.Y, p.Z);
             }
             p.JetCd = Math.Max(0, p.JetCd - dt);
             if (p.Grounded) p.JetReady = true;
@@ -221,7 +229,7 @@ namespace Hardlight.Sim
                 p.JetT > 0 ? HlTune.JetGravity : HlTune.Gravity, dt);
             if ((blocked & 1) != 0) p.Vx = 0;
             if ((blocked & 2) != 0) p.Vz = 0;
-            if (wasAir && p.Grounded) p.JetReady = true;
+            if (wasAir && p.Grounded) { p.JetReady = true; p.AirDashReady = true; }
             if (wasAir && p.Grounded) Emit(HlEv.Landed, p.Idx, 0, p.X, p.Y, p.Z, -vyWas);
             float sp = p.Speed;
             if (sp > 0.3f) p.Leg = AngTo(p.Leg, (float)Math.Atan2(p.Vx, p.Vz), HlTune.LegTurn * p.Stats.LegTurnMul * (p.DashT > 0 ? 3f : 1f), dt);
@@ -525,7 +533,7 @@ namespace Hardlight.Sim
             {
                 F(p.X); F(p.Y); F(p.Z); F(p.Vx); F(p.Vz); F(p.Vy); B(p.Grounded); B(p.Dead); F(p.Leg); F(p.Aim);
                 F(p.AimX); F(p.AimY); F(p.AimZ); F(p.Armor); F(p.MaxArmor); F(p.Heat); F(p.Over); F(p.Cool);
-                F(p.DashT); F(p.DashCd); F(p.JetT); F(p.JetCd); B(p.JetReady); F(p.ShoveT); F(p.ShoveX); F(p.ShoveZ);
+                F(p.DashT); F(p.DashCd); F(p.JetT); F(p.JetCd); B(p.JetReady); B(p.AirDashReady); F(p.ShoveT); F(p.ShoveX); F(p.ShoveZ);
                 F(p.Atb); F(p.Ring); F(p.Retract); F(p.PileT); U((ulong)p.Combo); F(p.ComboT); U((ulong)p.Scrap); U(p.Prev);
                 F(p.Taken); F(p.Overclock); U(p.Loadout.Hash()); B(p.InMap); B(p.Braced); U(p.PrevPower);
             }

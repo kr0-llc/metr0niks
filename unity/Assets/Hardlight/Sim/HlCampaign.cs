@@ -11,7 +11,8 @@ namespace Hardlight.Sim
         public HlSave Save;
         public HlCampaign(HlSave save) { Save = save; }
 
-        public LevelPlan Plan => LevelPlan.For(Save.ClimbSeed, Save.Level);
+        public LevelPlan Plan => PlanFor(Save.ClimbSeed);
+        public LevelPlan PlanFor(int seed) => LevelPlan.For(seed, Save.Level);
         public OwnedPart Owned(string id) { foreach (var o in Save.Owned) if (o.Id == id) return o; return null; }
         public bool Owns(string id) => Owned(id) != null;
         public string FittedIn(Slot s) => Save.Fitted[(int)s];
@@ -95,7 +96,12 @@ namespace Hardlight.Sim
 
         // ---- the climb
 
-        public void BeginRaid() { Save.InRaid = true; Save.InRaidLevel = Save.Level; }
+        // Marks the raid in the file. The seed is saved only if it fits Validate (it always should: HlSeed makes 1..Max).
+        public void BeginRaid(int seed = 0)
+        {
+            Save.InRaid = true; Save.InRaidLevel = Save.Level;
+            if (HlSeed.IsValid(seed)) Save.ClimbSeed = seed;
+        }
 
         // An extract: player idx banks its own wallet, its fitted non-starter parts wear by 0.10 x damage taken / max armour,
         // and the climb goes up a level (EX-7). Extracting level 5 completes the climb: back to level 1, keeping everything.
@@ -109,29 +115,22 @@ namespace Hardlight.Sim
                 if (id == null || Parts.IsStarter(id)) continue;
                 var o = Owned(id); if (o != null) o.Wear = Math.Min(1f, o.Wear + wear);
             }
-            Save.InRaid = false; Save.ClimbExtracted = true;
+            Save.InRaid = false;
             var r = Save.Records; r.Extracts++; r.MostBanked = Math.Max(r.MostBanked, m.Scrap);
             if (raid.Overtime) r.Overtimes++;
             foreach (var w in raid.Stats.Players[Math.Min(idx, raid.Stats.Players.Length - 1)]) r.BestCombo = Math.Max(r.BestCombo, w.BestCombo);
-            if (Save.Level >= HlTune.MaxLevel) { r.ClimbsComplete++; Save.Level = 1; NewClimb(); }
+            if (Save.Level >= HlTune.MaxLevel) { r.ClimbsComplete++; Save.Level = 1; }
             else { Save.Level++; Save.Highest = Math.Max(Save.Highest, Save.Level); }
         }
 
         public bool ClimbCompleteAfter(int level) => level >= HlTune.MaxLevel;
 
         // A death (or a raid left mid-way): back to DeathResetLevel; the raid's scrap is lost, parts and the bank stay, no wear.
-        // The climb seed is kept if the climb has not extracted yet (EX-3 default), else a new climb begins.
+        // The seed is not kept: every drop-in rolls a new one (kr0 2026-11-02, supersedes EX-3).
         public void Lose(int resetLevel = HlTune.DeathResetLevel)
         {
             Save.InRaid = false; Save.Records.Deaths++;
             Save.Level = Math.Max(1, Math.Min(resetLevel, Save.Level));
-            if (Save.ClimbExtracted) NewClimb();
-        }
-
-        void NewClimb()
-        {
-            Save.ClimbSeed = (int)(((uint)Save.ClimbSeed * 1103515245u + 12345u) & 0x3fffffff) | 1;
-            Save.ClimbExtracted = false;
         }
 
         // On load: a raid left without an end event counts as a death.

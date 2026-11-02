@@ -11,7 +11,7 @@ namespace Hardlight.Runtime.Ui
     // and "affordable now" for parts the new bank can buy. A death says "Climb lost: 4 to 1".
     public sealed class ReportScreen : MonoBehaviour
     {
-        HlGame game; Text title, sub, bank, contract, highlights, afford; Button cont;
+        HlGame game; Text title, sub, bank, contract, highlights, afford, seed; Button cont;
         readonly Text[] cols = new Text[7];
         float t; int from, to; bool counting;
         public GameObject Default => cont.gameObject;
@@ -38,6 +38,7 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < cols.Length; i++) cols[i] = HlUi.Label(card, "", 28, HlUi.Ink0, new Vector2(-540 + i * 180, -110), new Vector2(170, 330), TextAnchor.UpperCenter);
             // top-anchored under the table and capped to two lines, so it can never run under the button
             afford = HlUi.Label(card, "", 28, PInk.Pink, new Vector2(0, -312), new Vector2(1400, 64), TextAnchor.UpperCenter);
+            seed = HlUi.Label(card, "", 30, HlUi.Ink0, new Vector2(-520, -400), new Vector2(360, 80), TextAnchor.MiddleLeft);   // left of the button: type it in the garage to replay this raid
             cont = HlUi.Button(card, "BACK TO THE GARAGE", new Vector2(0, -400), new Vector2(620, 92), PInk.Pink, Continue, 44);
         }
 
@@ -54,6 +55,7 @@ namespace Hardlight.Runtime.Ui
                 : $"Level {g.LevelBefore} cleared{(r.Overtime ? " with Overtime" : "")}. Next: level {g.LevelAfter}.";
             from = g.BankBefore; to = s.Bank; t = 0; counting = !died && to != from; ShownBank = counting ? from : to;
             bank.text = $"BANK {ShownBank}";
+            seed.text = SeedLine(g.RaidSeed);
             var pl = g.LastPlan;
             if (pl != null)
             {
@@ -81,6 +83,9 @@ namespace Hardlight.Runtime.Ui
             foreach (var p in Parts.All) if (!g.Campaign.Owns(p.Id) && p.Price > 0 && p.Price <= s.Bank) names.Add(p.Name);
             afford.text = AffordLine(names);
         }
+
+        // "SEED 123456" plus how to replay it.
+        public static string SeedLine(int seed) => $"<b>SEED {seed}</b>\ntype it in the garage to replay";
 
         public const int MaxAffordNames = 4;
 

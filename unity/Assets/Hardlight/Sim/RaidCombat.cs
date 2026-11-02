@@ -12,7 +12,8 @@ namespace Hardlight.Sim
         public static void Muzzle(Mech p, out float x, out float y, out float z)
         {
             Forward(p.Aim, out float fx, out float fz);
-            x = p.X + fx * 4f - fz * 2.8f; z = p.Z + fz * 4f + fx * 2.8f; y = p.Y + HlTune.EyeHeight - 1.2f;
+            const float s = HlTune.MechScale;
+            x = p.X + fx * 4f * s - fz * 2.8f * s; z = p.Z + fz * 4f * s + fx * 2.8f * s; y = p.Y + HlTune.EyeHeight - 1.2f * s;
         }
 
         // ---- minigun: hitscan with GDD spread and heat
@@ -87,7 +88,7 @@ namespace Hardlight.Sim
             else if (p.Ring >= HlTune.RingAutoMiss - 1e-4f) firePile(p, Grade.Miss);   // the ring closed on the target without a release
         }
 
-        static readonly float[] LanceHeights = { 2.5f, 6f };
+        static readonly float[] LanceHeights = { 2.5f * HlTune.MechScale, 6f * HlTune.MechScale };
 
         // ---- Shotgun (Rare, M2): six pellets of 5 in a 0.42 rad cone every 0.55 s, out to about 30 m (sim.js T.shotgun)
         void fireShotgun(Mech p)
@@ -121,7 +122,8 @@ namespace Hardlight.Sim
         {
             // the cannon sits on the right arm: the minigun's left-arm muzzle, mirrored
             Forward(p.Aim, out float fx, out float fz);
-            float tx = p.X + fx * 4f + fz * 2.8f, tz = p.Z + fz * 4f - fx * 2.8f, ty = p.Y + HlTune.EyeHeight - 1.2f;
+            const float sc = HlTune.MechScale;
+            float tx = p.X + fx * 4f * sc + fz * 2.8f * sc, tz = p.Z + fz * 4f * sc - fx * 2.8f * sc, ty = p.Y + HlTune.EyeHeight - 1.2f * sc;
             float dx = p.AimX - tx, dy = p.AimY - ty, dz = p.AimZ - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
             if (d < 4f) { dx = fx; dz = fz; dy = 0; d = 1; }
             float ux = dx / d, uy = dy / d, uz = dz / d, best = HlTune.BusterRange; Enemy hit = null;
@@ -153,7 +155,7 @@ namespace Hardlight.Sim
             if (!p.Stats.Immune) { p.ShoveT = 0.3f; p.ShoveX = -fx * HlTune.BusterRecoil / 0.3f; p.ShoveZ = -fz * HlTune.BusterRecoil / 0.3f; }
         }
 
-        void firePile(Mech p, Grade grade)
+        internal void firePile(Mech p, Grade grade)
         {
             bool perfect = grade == Grade.Perfect;
             p.Atb = 0; p.Ring = -1; p.PileT = 0.4f; p.LastGrade = grade; p.ComboT = 0;
@@ -163,7 +165,7 @@ namespace Hardlight.Sim
             if (p.Stats.Heavy == HeavyKind.Buster) { fireBuster(p, grade); return; }
             Forward(p.Aim, out float ca, out float sa);
             float reach = HlTune.PileReach;
-            Emit(HlEv.Heavy, p.Idx, 0, p.X + ca * reach, p.Y + HlTune.EyeHeight - 1.5f, p.Z + sa * reach, 0, grade);
+            Emit(HlEv.Heavy, p.Idx, 0, p.X + ca * reach, p.Y + HlTune.EyeHeight - 1.5f * HlTune.MechScale, p.Z + sa * reach, 0, grade);
             addHeat(p, HlTune.PileHeat);
             foreach (var b in Enemies)
             {
@@ -224,7 +226,7 @@ namespace Hardlight.Sim
             var pl = b.LastBy >= 0 && b.LastBy < Mechs.Count ? Mechs[b.LastBy] : null;
             int lo = b.Kind == EnemyKind.Drone ? HlTune.DroneScrapMin : HlTune.WalkerScrapMin, hi = b.Kind == EnemyKind.Drone ? HlTune.DroneScrapMax : HlTune.WalkerScrapMax;
             float n = lo + Rng.Range(0, hi - lo + 1), mul = 1, pct = 0;
-            if (b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect) mul *= 2;
+            if (b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect) mul *= 2; else mul *= HlTune.NormalKillScrap;   // kr0 2026-11-02: only a Perfect heavy kill pays in full
             if (b.Elite) mul *= HlTune.EliteScrap;
             mul *= LevelScale.Scrap(LevelNo);
             if (Has(Condition.ScrapStorm)) mul *= HlTune.ScrapStormMul;

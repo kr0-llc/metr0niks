@@ -26,6 +26,16 @@ namespace Hardlight.Runtime
         public int BankBefore, LevelBefore, LevelAfter; public bool LastWasDeath, LastClimbComplete;
         public LevelPlan LastPlan;
 
+        // The raid seed (kr0 2026-11-02): blank = a fresh random seed for every drop-in; text typed in the garage = that seed, every time.
+        // The garage shows the plan this seed gives, so Drop in plays exactly what the card says. RaidSeed is the seed of the current or last raid.
+        public string SeedText = "";
+        public int PendingSeed, RaidSeed;
+        public int ChosenSeed => HlSeed.TryParse(SeedText, out int typed) ? typed : PendingSeed;
+        public bool SeedIsTyped => HlSeed.TryParse(SeedText, out _);
+        public void RollSeed() { PendingSeed = HlSeed.Roll(Environment.TickCount, Guid.NewGuid().GetHashCode()); ApplySeed(); }
+        void ApplySeed() { if (Campaign != null && HlSeed.IsValid(ChosenSeed)) Campaign.Save.ClimbSeed = ChosenSeed; }
+        public void SetSeedText(string text) { SeedText = text ?? ""; ApplySeed(); garage.RefreshSeed(); }
+
         HlRunner run;
         TitleScreen title; GarageScreen garage; ReportScreen report; LoopHud loopHud;
         Transform garageRoot; InkPoc.Breaker garageMech;
@@ -68,6 +78,7 @@ namespace Hardlight.Runtime
         public void ShowGarage()
         {
             if (Campaign == null) NewCampaign();
+            if (!SeedIsTyped) RollSeed(); else ApplySeed();     // a fresh roll for this garage visit unless the player typed one
             Phase = Phase.Garage; run.Paused = true; run.CameraFree = true; SetHud(false);
             title.Show(false); report.Show(false); garage.Show(true); garage.Refresh();
             Cursor.lockState = CursorLockMode.None;
@@ -96,10 +107,11 @@ namespace Hardlight.Runtime
         public void DropIn()
         {
             var save = Campaign.Save;
-            BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = Campaign.Plan;
-            Campaign.BeginRaid();
-            Save(save);                                    // EX-1: the in-raid mark is on disk before the first tick
-            run.Restart(Campaign.ToLoadout(), save.Level, LastPlan);
+            int seed = ChosenSeed; RaidSeed = seed;
+            BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = Campaign.PlanFor(seed);
+            Campaign.BeginRaid(seed);
+            Save(save);                                    // EX-1: the in-raid mark (and the seed) is on disk before the first tick
+            run.Restart(Campaign.ToLoadout(), save.Level, LastPlan, seed);
             Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false;
             title.Show(false); garage.Show(false); report.Show(false); SetHud(true);
             run.CameraFree = false; run.Paused = false;
