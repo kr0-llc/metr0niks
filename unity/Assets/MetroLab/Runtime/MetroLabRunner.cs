@@ -72,10 +72,10 @@ namespace Metr0niks.MetroLab
                 uint k = Ink.Rgb[i];
                 var col = new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f);
                 var m = new Material(inkLit != null ? inkLit : fallback) { name = "metro ink " + i };
-                // glow colours: a darker base under strong emission, so tonemapping keeps them saturated, not white
-                m.SetColor("_BaseColor", Ink.Glows(i) ? col * .4f : col);
-                bool neon = i == Ink.NeonPink || i == Ink.NeonCyan || i == Ink.Holo;   // the only saturated light: push it past the haze
-                if (Ink.Glows(i)) { m.SetColor("_EmissionColor", col * (neon ? 5f : 2.6f)); m.EnableKeyword("_EMISSION"); }
+                // glow colours: a darker base under the emission, so tonemapping keeps them saturated, not white
+                bool neon = i == Ink.NeonPink || i == Ink.NeonCyan || i == Ink.Holo;   // the only saturated light
+                m.SetColor("_BaseColor", Ink.Glows(i) ? col * (neon ? .6f : .4f) : col);
+                if (Ink.Glows(i)) { m.SetColor("_EmissionColor", col * (neon ? 1.3f : 2.6f)); m.EnableKeyword("_EMISSION"); }   // neon just over 1: blooms, keeps its hue
                 inkMats[i] = m;
             }
             if (inkLit == null) Debug.LogWarning("Metro Lab: InkPoc/InkLit not found, using URP Lit");
