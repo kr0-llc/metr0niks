@@ -30,6 +30,14 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-004-megapolis-basin.md](art/specs/ASSET-004-megapolis-basin.md) | Art spec: megapolis battlefield, the plaza siege (Hardlight Raid, ink) |
 | [art/reviews/ASSET-002-004-ink.html](art/reviews/ASSET-002-004-ink.html) | Review page: three ink megapolis battle concepts, keep/fix/drop (published https://claude.ai/artifact/Tq2wAWReQ1V4ac17y6g2Ro) |
 | [art/reviews/ASSET-002-004-sketch.html](art/reviews/ASSET-002-004-sketch.html) | Review page: scale sketches in metres for the first megapolis directions |
+| [art/specs/ASSET-005-riot-drone.md](art/specs/ASSET-005-riot-drone.md) | Art spec: Riot drone reference board (government unit, ink) |
+| [art/specs/ASSET-006-police-walker.md](art/specs/ASSET-006-police-walker.md) | Art spec: Police walker reference board (government unit, ink) |
+| [art/specs/ASSET-007-rooftop-sniper.md](art/specs/ASSET-007-rooftop-sniper.md) | Art spec: Rooftop sniper reference board (government unit, ink) |
+| [art/specs/ASSET-008-scuttler-pack.md](art/specs/ASSET-008-scuttler-pack.md) | Art spec: Scuttler pack reference board (government unit, ink) |
+| [art/specs/ASSET-009-bulwark.md](art/specs/ASSET-009-bulwark.md) | Art spec: Bulwark reference board (government unit, ink) |
+| [art/specs/ASSET-010-warden.md](art/specs/ASSET-010-warden.md) | Art spec: Warden reference board (government unit, ink) |
+| [art/reviews/ASSET-002-010-round2.html](art/reviews/ASSET-002-010-round2.html) | Review page, round 2: avenue fix, larger plaza and interchange, six government unit boards (published https://claude.ai/artifact/VzDeS6sy8ATqyL7iLDpgD4) |
+| [feedback/human/2026-11-02-megapolis-battlefields.md](feedback/human/2026-11-02-megapolis-battlefields.md) | kr0's marks on the megapolis battlefields, round 1 |
 | [decisions/lore-decisions.md](decisions/lore-decisions.md) | Metr0niks lore decision history |
 | [.claude/agents/implementer.md](.claude/agents/implementer.md) | Core: implementer (builds with tests) |
 | [.claude/agents/reviewer.md](.claude/agents/reviewer.md) | Core: reviewer (reads the change cold) |

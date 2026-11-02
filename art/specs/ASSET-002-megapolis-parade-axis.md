@@ -42,6 +42,7 @@ References sent with the prompt: `art/boards-hardlight/ink-level.jpg`, `art/boar
 | sketch | 2026-11-02 | hand (SVG), art director | art/drafts/ASSET-002/sketch/ASSET-002-scale-section.svg | 0 | Scale section and plan in true metres, made while image models were unavailable. Review: art/reviews/ASSET-002-004-sketch.html |
 | r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (Scenario, 2K, 16:9) | asset_Z8svVY9ssjyXSKdG371YeMJW, asset_i7RyDbMLnhoDiMBAkTdXQbxz | 40 | Retired: generated in Grime Micro before kr0 said Hardlight Raid uses the ink look. Kept in art/drafts/ASSET-002/_retired/grime-micro/ |
 | ink-r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (Scenario, 2K, 16:9) | asset_6QCS3CrUP95zeLX2XzkMb29Q, asset_9rBZLSNShA29GAUDhqBUM7TD | 40 | 2 drafts in art/drafts/ASSET-002/ink-r1/. Review: art/reviews/ASSET-002-004-ink.html |
+| ink-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9), edit of ink-r1-1 | asset_q7hixMZwYXSrWLT8wf5FZjvT | 20 | Fix for kr0's mark: government units red with red lasers, ring hologram instead of the world map, no border. art/drafts/ASSET-002/ink-r2/. Review: art/reviews/ASSET-002-010-round2.html |
 
 ## kr0's marks
 

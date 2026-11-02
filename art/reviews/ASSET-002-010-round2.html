@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Megapolis Battlefields II</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Patrick+Hand+SC&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: one sheet of cream paper, three concept panels stacked like comic pages, two drafts side by side in each */
+:root {
+  --paper: #f4ecdc; --sheet: #fbf6ec; --ink: #1b1a24; --wash: #5a5f8a; --slate: #8a93a3;
+  --pink: #ff4f9a; --cyan: #1fb8d6; --rule: #d9cfbc;
+  --display: "Bangers", "Impact", "Arial Narrow", sans-serif;
+  --hand: "Patrick Hand SC", "Comic Sans MS", cursive;
+  --body: "Atkinson Hyperlegible", system-ui, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #15161f; --sheet: #1e2030; --ink: #ece6d8; --wash: #a3a8d6; --slate: #8f98aa; --rule: #34374d; --cyan: #44e0ff; color-scheme: dark } }
+:root[data-theme="dark"] { --paper: #15161f; --sheet: #1e2030; --ink: #ece6d8; --wash: #a3a8d6; --slate: #8f98aa; --rule: #34374d; --cyan: #44e0ff; color-scheme: dark }
+body { background: var(--paper); color: var(--ink); font: 16px/1.55 var(--body); }
+main { max-width: 1180px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 36px; }
+header { display: grid; gap: 10px; }
+.eyebrow { font: 18px var(--hand); letter-spacing: .06em; color: var(--wash); }
+h1 { font: 56px/1 var(--display); letter-spacing: .02em; margin: 0; text-wrap: balance; }
+h1 .z, .z { color: var(--pink); }
+.lede { max-width: 68ch; margin: 0; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 18px; font: 17px var(--hand); color: var(--wash); }
+.facts b { color: var(--ink); font-weight: 400; }
+section.concept { background: var(--sheet); border: 2.5px solid var(--ink); border-radius: 3px; box-shadow: 5px 6px 0 var(--ink);
+  padding: 20px; display: grid; gap: 16px; }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.head h2 { font: 38px/1 var(--display); letter-spacing: .02em; margin: 0; text-wrap: balance; }
+.tag { font: 16px var(--hand); border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 10px; }
+.idea { margin: 0; max-width: 72ch; }
+.drafts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+figure { margin: 0; display: grid; gap: 6px; min-width: 0; }
+figure a { display: block; border: 2px solid var(--ink); line-height: 0; }
+figure img { width: 100%; height: auto; display: block; }
+figcaption { font: 16px var(--hand); color: var(--wash); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px 24px; }
+.notes h3 { font: 20px var(--hand); margin: 0 0 4px; letter-spacing: .04em; }
+.notes h3.good { color: var(--cyan); } .notes h3.fix { color: var(--pink); }
+.notes ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.marks { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; border-top: 1.5px dashed var(--rule); padding-top: 14px; }
+.marks legend { font: 19px var(--hand); float: left; margin-right: 6px; }
+fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.choice input { position: absolute; opacity: 0; }
+.choice span { display: inline-block; font: 18px var(--hand); border: 2px solid var(--ink); border-radius: 3px; padding: 2px 14px; cursor: pointer; }
+.choice input:checked + span { background: var(--ink); color: var(--sheet); }
+.choice input:focus-visible + span { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.marks select, .marks input[type=text] { font: 16px var(--body); color: var(--ink); background: var(--paper); border: 1.5px solid var(--ink); border-radius: 3px; padding: 4px 8px; }
+.marks input[type=text] { flex: 1 1 240px; min-width: 0; }
+.send { background: var(--sheet); border: 2.5px solid var(--ink); box-shadow: 5px 6px 0 var(--pink); padding: 20px; display: grid; gap: 10px; }
+.send h2 { font: 30px var(--display); margin: 0; letter-spacing: .02em; }
+.send pre { white-space: pre-wrap; background: var(--paper); border: 1.5px solid var(--rule); padding: 12px; margin: 0; font: 15px/1.5 ui-monospace, Consolas, monospace; }
+button { font: 19px var(--hand); background: var(--pink); color: #1b1a24; border: 2px solid var(--ink); border-radius: 3px; padding: 4px 16px; cursor: pointer; justify-self: start; }
+button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+details { background: var(--sheet); border: 1.5px solid var(--rule); padding: 14px 18px; }
+details summary { font: 20px var(--hand); cursor: pointer; }
+.retired { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 12px; }
+.retired img { width: 100%; border: 1.5px solid var(--rule); filter: grayscale(.35); }
+.small { font-size: 14px; color: var(--slate); }
+@media (max-width: 520px) { h1 { font-size: 42px; } .head h2 { font-size: 30px; } }
+.boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; }
+.rule { background: var(--sheet); border-left: 6px solid #e0283c; padding: 12px 16px; max-width: 72ch; margin: 0; }
+.old img { opacity: .75; }
+h2.part { font: 34px var(--display); margin: 8px 0 0; letter-spacing: .02em; }
+</style>
+<main>
+<header><div class="eyebrow">Hardlight Raid · art review, round 2 · 2 November 2026</div><h1>Megapolis battlefields II</h1>
+<p class="lede">Your round 1 marks, worked through: the avenue fixed with a red government, the plaza and the interchange re-run at a larger scale, and one reference board per government unit. All drafts, none canon. Mark each keep, fix or drop, then copy your marks back into the thread.</p>
+<div class="facts"><span><b>Model</b> Gemini 3.1 Flash Image via Scenario</span><span><b>Spent</b> 240 CU this round</span><span><b>Mech</b> 10 m, the scale unit</span></div></header>
+<p class="rule"><b>Canon, from you:</b> government units and their lasers are red. Recorded in the art bible: red armour on dark gunmetal, red eyes, red lasers; pink and cyan stay with the crew; sodium orange is street light only. The lore entry for the government still says white, blue and orange, so a lore decision (LORE-D1) waits for you.</p>
+<h2 class="part">Battlefields</h2><section class="concept" id="a002"><div class="head"><h2>Avenue canyon, fixed</h2><span class="tag">ASSET-002</span></div><p class="idea">Your fix: government units and lasers are red now. The world-map hologram became a ring hologram, and the panel border is gone.</p><div class="drafts"><figure class=""><a><img src="../drafts/ASSET-002/ink-r2/ASSET-002-ink-r2.jpg" alt="Crew mechs advance up the avenue; the government line, heavy walker and drones are red and fire red lasers" loading="lazy"></a><figcaption>ink-r2 · red government, same composition</figcaption></figure></div><div class="notes"><div><h3 class="good">Works</h3><ul><li>Red government and red lasers read clearly against the rust-tan crew.</li><li>Composition kept from the draft you marked.</li></ul></div><div><h3 class="fix">To fix</h3><ul><li>Some crew shots are cyan beams, which can blur with the cyan hologram.</li><li>Neon still carries made-up glyphs.</li></ul></div></div><div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-002" id="m-002-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-002" id="m-002-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-002" id="m-002-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-002" placeholder="Note (what to change)" aria-label="Note for Avenue canyon, fixed"></div></section><section class="concept" id="a004"><div class="head"><h2>Plaza siege, larger</h2><span class="tag">ASSET-004</span></div><p class="idea">Re-run for a much larger scale: a wide square, a red boss over three times mech height, about twenty crew mechs against a red army, snipers on the towers. The 10 m mech stays the scale unit; you floated a smaller mech as the alternative, and that call is yours.</p><div class="drafts"><figure class=""><a><img src="../drafts/ASSET-004/ink-r3/ASSET-004-ink-r3.jpg" alt="A colossal red four-legged walker fires red lasers across a vast plaza at about twenty small crew mechs and a red army" loading="lazy"></a><figcaption>ink-r3 · the larger take</figcaption></figure><figure class="old"><a><img src="../drafts/ASSET-004/ink-r2/ASSET-004-ink-r2.jpg" alt="A wider plaza with many small units around a cyan hologram and a white walker" loading="lazy"></a><figcaption>ink-r2 · first try, kept for comparison</figcaption></figure></div><div class="notes"><div><h3 class="good">Works</h3><ul><li>r3 finally feels like an army-scale fight; the boss dominates.</li><li>Snipers are machines on the tower tops.</li></ul></div><div><h3 class="fix">To fix</h3><ul><li>r3: crew shots are drawn red too, which breaks the colour rule.</li><li>r3: the square still reads about 300 to 400 m, with less haze than asked.</li><li>r2: copied the white boss from the old draft.</li></ul></div></div><div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-004" id="m-004-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-004" id="m-004-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-004" id="m-004-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-004" placeholder="Note (what to change)" aria-label="Note for Plaza siege, larger"></div></section><section class="concept" id="a003"><div class="head"><h2>Stacked interchange, larger</h2><span class="tag">ASSET-003</span></div><p class="idea">Re-run for a much larger scale: tiers across the whole frame, a skyline to the horizon, armies and convoys on every deck.</p><div class="drafts"><figure class=""><a><img src="../drafts/ASSET-003/ink-r3/ASSET-003-ink-r3.jpg" alt="A vast interchange with crew mechs crossing a middle deck, red armies and convoys on the upper and lower decks, skyline to the horizon" loading="lazy"></a><figcaption>ink-r3 · the larger take</figcaption></figure><figure class="old"><a><img src="../drafts/ASSET-003/ink-r2/ASSET-003-ink-r2.jpg" alt="A near copy of the earlier interchange draft with red government units" loading="lazy"></a><figcaption>ink-r2 · first try, kept for comparison</figcaption></figure></div><div class="notes"><div><h3 class="good">Works</h3><ul><li>r3 is the widest view yet: the city goes on forever.</li><li>Every tier has a role: crew in the middle, government above, convoys below.</li></ul></div><div><h3 class="fix">To fix</h3><ul><li>r3: trucks are drawn about as big as the mechs; a 10 m mech should stand about three trucks tall.</li><li>r3: cleaner line, less watercolour than the ink look.</li><li>r2: barely changed from the old draft, with a panel border.</li></ul></div></div><div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-003" id="m-003-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-003" id="m-003-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-003" id="m-003-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-003" placeholder="Note (what to change)" aria-label="Note for Stacked interchange, larger"></div></section>
+<h2 class="part">Government unit boards</h2><div class="boards"><section class="concept" id="a005"><div class="head"><h2>Riot drone</h2><span class="tag">ASSET-005</span></div><p class="idea">Patrol bot. Hover quad about 6.6 m across.</p><div class="drafts"><figure class=""><a><img src="../drafts/ASSET-005/r1/ASSET-005-r1.jpg" alt="Red quad-rotor drone in front, side and rear views and beside a 10 m crew mech" loading="lazy"></a><figcaption>board r1</figcaption></figure></div><div class="notes"><div><h3 class="good">Works</h3><ul><li>Clear silhouette: red pod, one eye, four hazard-banded rotors.</li></ul></div><div><h3 class="fix">To fix</h3><ul><li>Side view is tilted.</li><li>Red beams read as searchlights more than shots.</li></ul></div></div><div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-005" id="m-005-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-005" id="m-005-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-005" id="m-005-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-005" placeholder="Note (what to change)" aria-label="Note for Riot drone"></div></section><section class="concept" id="a006"><div class="head"><h2>Police walker</h2><span class="tag">ASSET-006</span></div><p class="idea">Heavy loader. Armoured van on four legs, about 8.1 m.</p><div class="drafts"><figure class=""><a><img src="../drafts/ASSET-006/r1/ASSET-006-r1.jpg" alt="Red armoured van on four legs with a ram plow and roof laser turret, beside a crew mech" loading="lazy"></a><figcaption>board r1</figcaption></figure></div><div class="notes"><div><h3 class="good">Works</h3><ul><li>Ram plow, slit visor and turret all read.</li></ul></div><div><h3 class="fix">To fix</h3><ul><li>Looks more van than walker from the front.</li><li>White headlights.</li></ul></div></div><div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-006" id="m-006-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-006" id="m-006-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-006" id="m-006-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-006" placeholder="Note (what to change)" aria-label="Note for Police walker"></div></section><section class="concept" id="a007"><div class="head"><h2>Rooftop sniper</h2><span class="tag">ASSET-007</span></div><p class="idea">Bounty sniper. A lanky machine about 6.3 m on a roof perch.</p><div class="drafts"><figure class=""><a><img src="../drafts/ASSET-007/r1/ASSET-007-r1.jpg" alt="Lanky red sniper robot with a long rifle and three red eyes, on perches, beside a crew mech" loading="lazy"></a><figcaption>board r1</figcaption></figure></div><div class="notes"><div><h3 class="good">Works</h3><ul><li>A machine, not a soldier.</li><li>Three-eye head and long rifle read at a glance.</li></ul></div><div><h3 class="fix">To fix</h3><ul><li>Two legs, not the spider legs asked.</li><li>Perches look like plinths, not roof ledges.</li></ul></div></div><div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-007" id="m-007-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-007" id="m-007-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-007" id="m-007-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-007" placeholder="Note (what to change)" aria-label="Note for Rooftop sniper"></div></section><section class="concept" id="a008"><div class="head"><h2>Scuttler pack</h2><span class="tag">ASSET-008</span></div><p class="idea">Tick drones. Packs of four 3.4 m crawling bombs.</p><div class="drafts"><figure class=""><a><img src="../drafts/ASSET-008/r1/ASSET-008-r1.jpg" alt="Round red tick-like bomb robot in three views, and a pack of four around a crew mech" loading="lazy"></a><figcaption>board r1</figcaption></figure></div><div class="notes"><div><h3 class="good">Works</h3><ul><li>Round red shell, one eye and the rear core read as a bomb.</li><li>The pack around the mech shows the size well.</li></ul></div><div><h3 class="fix">To fix</h3><ul><li>It has a laser gun; a Scuttler is a bomb, so the gun should go.</li></ul></div></div><div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-008" id="m-008-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-008" id="m-008-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-008" id="m-008-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-008" placeholder="Note (what to change)" aria-label="Note for Scuttler pack"></div></section><section class="concept" id="a009"><div class="head"><h2>Bulwark</h2><span class="tag">ASSET-009</span></div><p class="idea">Riot-shield walker. Slow, 8.8 m, shield in front, open back.</p><div class="drafts"><figure class=""><a><img src="../drafts/ASSET-009/r1/ASSET-009-r1.jpg" alt="Red walker behind a huge red riot shield, side view, open back with a glowing red core, and a crew mech" loading="lazy"></a><figcaption>board r1</figcaption></figure></div><div class="notes"><div><h3 class="good">Works</h3><ul><li>The best board: the shield front and the open back with its core make the mechanic obvious.</li></ul></div><div><h3 class="fix">To fix</h3><ul><li>The shield covers more than a 60 degree front arc would suggest; fine for a reference.</li></ul></div></div><div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-009" id="m-009-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-009" id="m-009-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-009" id="m-009-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-009" placeholder="Note (what to change)" aria-label="Note for Bulwark"></div></section><section class="concept" id="a010"><div class="head"><h2>Warden</h2><span class="tag">ASSET-010</span></div><p class="idea">District boss. Four-legged command walker about 35 m with three sniper platforms.</p><div class="drafts"><figure class=""><a><img src="../drafts/ASSET-010/r1/ASSET-010-r1.jpg" alt="Huge red four-legged walker with three sniper platforms on its back, in front, side and rear views" loading="lazy"></a><figcaption>board r1</figcaption></figure></div><div class="notes"><div><h3 class="good">Works</h3><ul><li>Body, legs and platforms read as one heavy machine.</li></ul></div><div><h3 class="fix">To fix</h3><ul><li>Draws view labels (text).</li><li>The riders are crew-tan, not red; pink lights on the rear.</li><li>The scale view shows crew mechs alone, not beside the Warden.</li></ul></div></div><div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-010" id="m-010-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-010" id="m-010-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-010" id="m-010-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-010" placeholder="Note (what to change)" aria-label="Note for Warden"></div></section></div>
+<section class="send" aria-labelledby="send-h"><h2 id="send-h">Your marks</h2><p class="small" style="margin:0">Marks stay in this browser only. Copy them and paste them into the Metr<span class="z">0</span>niks thread.</p><pre id="out">No marks yet.</pre><button type="button" id="copy">Copy marks</button></section>
+</main>
+<script>
+(() => {
+  const ids = [["ASSET-002", "002", "Avenue canyon, fixed"], ["ASSET-004", "004", "Plaza siege, larger"], ["ASSET-003", "003", "Stacked interchange, larger"], ["ASSET-005", "005", "Riot drone"], ["ASSET-006", "006", "Police walker"], ["ASSET-007", "007", "Rooftop sniper"], ["ASSET-008", "008", "Scuttler pack"], ["ASSET-009", "009", "Bulwark"], ["ASSET-010", "010", "Warden"]];
+  const out = document.getElementById("out");
+  const KEY = "megapolis-marks-round2";
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
+  const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+  const state = load();
+  function render() {
+    const lines = ids.map(([id, n, name]) => {
+      const m = state[n] || {};
+      if (!m.mark && !m.note && !m.pick) return null;
+      return `${id} ${name}: ${m.mark || "no mark"}${m.pick ? ", draft " + m.pick : ""}${m.note ? " - " + m.note : ""}`;
+    }).filter(Boolean);
+    out.textContent = lines.length ? lines.join("\n") : "No marks yet.";
+  }
+  for (const [, n] of ids) {
+    const m = state[n] || (state[n] = {});
+    if (m.mark) { const r = document.getElementById(`m-${n}-${m.mark}`); if (r) r.checked = true; }
+    const pick = document.getElementById(`p-${n}`) || { value: "", addEventListener() {} }, note = document.getElementById(`n-${n}`);
+    if (m.pick) pick.value = m.pick; if (m.note) note.value = m.note;
+    document.querySelectorAll(`input[name="m-${n}"]`).forEach(r => r.addEventListener("change", () => { m.mark = r.value; save(state); render(); }));
+    pick.addEventListener("change", () => { m.pick = pick.value; save(state); render(); });
+    note.addEventListener("input", () => { m.note = note.value.trim(); save(state); render(); });
+  }
+  document.getElementById("copy").addEventListener("click", () => {
+    const btn = document.getElementById("copy");
+    navigator.clipboard.writeText(out.textContent).then(() => { btn.textContent = "Copied"; setTimeout(() => btn.textContent = "Copy marks", 1500); })
+      .catch(() => { const r = document.createRange(); r.selectNodeContents(out); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = "Selected: copy it"; });
+  });
+  render();
+})();
+</script>

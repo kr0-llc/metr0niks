@@ -41,6 +41,8 @@ References sent with the prompt: `art/boards-hardlight/ink-level.jpg`, `art/boar
 | sketch | 2026-11-02 | hand (SVG), art director | art/drafts/ASSET-004/sketch/ASSET-004-scale-section.svg | 0 | Scale section and plan in true metres, made while image models were unavailable. Review: art/reviews/ASSET-002-004-sketch.html |
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (Scenario, 2K, 16:9) | asset_qMmmSZG4K8xtBYqiZXDRu8a1, asset_sKzK1231pFhenBjqgt221Sfx | 40 | Retired: generated in Grime Micro before kr0 said Hardlight Raid uses the ink look. Kept in art/drafts/ASSET-004/_retired/grime-micro/ |
 | ink-r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (Scenario, 2K, 16:9) | asset_AHxh1GdTJqwkKY57q4LhrQQm, asset_avTSRqgNmo6niNhfP6T5uNLS | 40 | 2 drafts in art/drafts/ASSET-004/ink-r1/. Review: art/reviews/ASSET-002-004-ink.html |
+| ink-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9), ink-r1-1 as reference | asset_k9vD1CqoyXE3dgNUsA6Lf5db | 20 | Larger plaza and armies, but copied the white boss from ink-r1 and the square is not much bigger. Superseded by ink-r3 |
+| ink-r3 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9), ink-level only | asset_JCPTgy3UK9CPUhUFUtVNHDBc | 20 | Red boss over three times mech height, about 20 crew against a red army, snipers on the towers, skybridge breaking. Crew shots are drawn red too. art/drafts/ASSET-004/ink-r3/. Review: art/reviews/ASSET-002-010-round2.html |
 
 Scale note: kr0 floated making the mech smaller as the alternative to a larger city. That is kr0's call; the next run keeps the 10 m mech as the scale unit and makes the space bigger.
 
