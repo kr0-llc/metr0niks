@@ -1,0 +1,33 @@
+flowchart TD
+    brief["Brief (YAML)<br/>kind, ask, count, types"] --> A
+
+    subgraph lore["Lore bible"]
+        bible[("lore/*.md<br/>18 entries")]
+        styleDoc[("lore/style.md<br/>names, voice, lengths")]
+        rag["BM25 search<br/>tools/rag"]
+        bible --> rag
+    end
+
+    A["1 · Architect<br/>plans the lines"] -->|plan: target + grounding ids per line| W
+    rag -->|ranked lore entries| A
+    W["2 · Lore writer<br/>drafts the text"] -->|draft lines + grounded_in ids| N
+    bible -->|grounded entries| W
+    styleDoc --> W
+    N["3 · Narrative check<br/>read-only auditor"] -->|findings: line, severity, fix<br/>at most 3 rounds| W
+    styleDoc --> N
+    bible --> N
+    N -->|verdict pass or concerns| V["4 · Verifier<br/>lore lint gate"]
+    V -->|lint errors or block: stop, exit 1| stop(["Stopped, nothing published"])
+    V -->|clean| out
+
+    subgraph out["Output in runs/"]
+        yaml["request_id.yaml<br/>content/text format, status proposed"]
+        report["narrative-check.json + .md<br/>specialist report schema"]
+        log["run-log.md<br/>every hand-off"]
+    end
+
+    yaml -.->|publish flag| proposed["content/text/_proposed/<br/>kr0 accepts or rejects"]
+
+    brain{{"Brain per call:<br/>Claude API, Gemini, or offline rules<br/>(a failed call falls back to offline)"}} -.-> A
+    brain -.-> W
+    brain -.-> N
