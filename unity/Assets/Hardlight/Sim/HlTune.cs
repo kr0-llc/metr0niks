@@ -75,6 +75,9 @@ namespace Hardlight.Sim
         // every point of damage from orbs. After: the numbers below; DroneShotDmg stays T's 7. Results on BOARD.md.
         public const float DroneSight = 10f * LenK, DroneRange = 6.5f * LenK, DroneFireEvery = 2.2f;
         public const float DroneShotSpeed = 10f, DroneShotDmg = 7f, DroneShotLife = 5f;
+        // Opening grace (answers review R2): a wave 1 drone holds fire this many seconds after its own landing, so the first
+        // contact of a raid is a look at the street, not damage (an idle mech died in about 18 s at level 1). 0 = off. Wave 1 only.
+        public const float OpeningGrace = 6f;
         public const float DroneWindUp = 0.45f;    // the drone holds still and tells before each orb
         public const float OrbHitR = 2.2f * MechScale, OrbHitHalfH = 4.5f * MechScale;   // the orb's hit box round the mech's chest
         public const float MarkedRange = 18f;      // one of the last of a wave closes in to this (pacing)

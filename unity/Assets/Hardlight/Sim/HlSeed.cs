@@ -22,6 +22,26 @@ namespace Hardlight.Sim
             return Normalize(h);
         }
 
+        // The replay code the report shows and the garage accepts: the seed and the level it was played at, "1234-L2".
+        // A level is part of the code because the contract, condition and twist are drawn level by level from the seed.
+        public static string Code(int seed, int level) => $"{seed}-L{level}";
+
+        // Blank or whitespace: false (the caller rolls). Otherwise the typed seed; "-Ln" after it (n = 1..HlTune.MaxLevel, any case)
+        // is the level to replay it at (0 when absent). "-5" or "abc-L9" are not codes: they hash like any other text.
+        public static bool TryParseCode(string text, out int seed, out int level)
+        {
+            level = 0;
+            if (text != null)
+            {
+                string t = text.Trim();
+                int i = t.LastIndexOf('-');
+                if (i > 0 && i == t.Length - 3 && (t[i + 1] == 'L' || t[i + 1] == 'l') && t[i + 2] >= '1' && t[i + 2] <= '0' + HlTune.MaxLevel
+                    && TryParse(t.Substring(0, i), out seed))
+                { level = t[i + 2] - '0'; return true; }
+            }
+            return TryParse(text, out seed);
+        }
+
         // Blank or whitespace: false (the caller rolls). Otherwise the typed seed.
         public static bool TryParse(string text, out int seed)
         {

@@ -47,6 +47,7 @@ namespace Hardlight.Sim
             float land = b.Kind == EnemyKind.Drone ? floor + HlTune.DroneHover : floor;
             if (b.Y > land) return;
             b.Y = land; b.Vy = 0; b.Dropping = false;
+            if (Wave == 1 && b.Kind == EnemyKind.Drone) b.Cd = Math.Max(b.Cd, HlTune.OpeningGrace);   // opening grace: its first orb waits (Cd counts down while it hunts)
             Emit(HlEv.EnemyLanded, b.Id, (int)b.Kind, b.X, b.Y, b.Z);
             if (b.Kind == EnemyKind.Walker)
                 foreach (var q in Mechs)

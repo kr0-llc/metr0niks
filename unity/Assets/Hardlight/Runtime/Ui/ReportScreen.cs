@@ -50,12 +50,12 @@ namespace Hardlight.Runtime.Ui
             bool died = g.LastWasDeath;
             title.text = died ? "MECH DESTROYED" : g.LastClimbComplete ? "CLIMB COMPLETE" : "EXTRACTED";
             title.color = died ? PInk.Pink : PInk.Cyan;
-            sub.text = died ? $"Climb lost: {g.LevelBefore} to {g.LevelAfter}. The raid's scrap is gone; parts, upgrades and the bank stay."
+            sub.text = died ? $"{(g.LevelBefore == g.LevelAfter ? $"Back at level {g.LevelAfter}." : $"Climb lost: {g.LevelBefore} to {g.LevelAfter}.")} The raid's scrap is gone; parts, upgrades and the bank stay."
                 : g.LastClimbComplete ? "Level 5 cleared: the climb starts again at level 1, keeping everything."
                 : $"Level {g.LevelBefore} cleared{(r.Overtime ? " with Overtime" : "")}. Next: level {g.LevelAfter}.";
             from = g.BankBefore; to = s.Bank; t = 0; counting = !died && to != from; ShownBank = counting ? from : to;
             bank.text = $"BANK {ShownBank}";
-            seed.text = SeedLine(g.RaidSeed);
+            seed.text = SeedLine(g.RaidSeed, g.LevelBefore);
             var pl = g.LastPlan;
             if (pl != null)
             {
@@ -85,7 +85,7 @@ namespace Hardlight.Runtime.Ui
         }
 
         // "SEED 123456" plus how to replay it.
-        public static string SeedLine(int seed) => $"<b>SEED {seed}</b>\ntype it in the garage to replay";
+        public static string SeedLine(int seed, int level) => $"<b>REPLAY {HlSeed.Code(seed, level)}</b>\ntype it in the garage to replay";
 
         public const int MaxAffordNames = 4;
 

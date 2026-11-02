@@ -13,6 +13,17 @@ namespace Hardlight.Sim
 
         public LevelPlan Plan => PlanFor(Save.ClimbSeed);
         public LevelPlan PlanFor(int seed) => LevelPlan.For(seed, Save.Level);
+
+        // Typed or rolled garage seed. A replay code "1234-L2" sets the seed and the level, so the same code is the same raid
+        // (R1 of the answers review); plain text sets the seed only. Returns false for blank text (the caller keeps its rolled seed).
+        public bool ApplyCode(string text, int rolledSeed)
+        {
+            bool typed = HlSeed.TryParseCode(text, out int seed, out int level);
+            if (!typed) seed = rolledSeed;
+            if (HlSeed.IsValid(seed)) Save.ClimbSeed = seed;
+            if (typed && level > 0) Save.Level = level;
+            return typed;
+        }
         public OwnedPart Owned(string id) { foreach (var o in Save.Owned) if (o.Id == id) return o; return null; }
         public bool Owns(string id) => Owned(id) != null;
         public string FittedIn(Slot s) => Save.Fitted[(int)s];

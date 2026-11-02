@@ -80,7 +80,74 @@ namespace Hardlight.Tests
         [Test]
         public void TheReportLine_NamesTheSeed()
         {
-            StringAssert.Contains("424242", Hardlight.Runtime.Ui.ReportScreen.SeedLine(424242));
+            StringAssert.Contains("424242-L3", Hardlight.Runtime.Ui.ReportScreen.SeedLine(424242, 3));
+        }
+
+        // ---- answers review R1: a replay code is seed and level
+
+        [Test]
+        public void AReplayCode_ParsesSeedAndLevel_AndPlainTextStillWorks()
+        {
+            Assert.IsTrue(HlSeed.TryParseCode(" 1234-L2 ", out int s, out int l)); Assert.AreEqual(1234, s); Assert.AreEqual(2, l);
+            Assert.IsTrue(HlSeed.TryParseCode("77-l5", out s, out l)); Assert.AreEqual(77, s); Assert.AreEqual(5, l);
+            Assert.AreEqual("1234-L2", HlSeed.Code(1234, 2));
+            Assert.IsTrue(HlSeed.TryParseCode("1234", out s, out l)); Assert.AreEqual(1234, s); Assert.AreEqual(0, l, "no level typed");
+            foreach (var bad in new[] { "1234-L6", "1234-L0", "-5", "-L2", "abc-L2x" })
+            { Assert.IsTrue(HlSeed.TryParseCode(bad, out s, out l)); Assert.AreEqual(0, l, bad); Assert.IsTrue(HlSeed.IsValid(s)); }
+            Assert.IsTrue(HlSeed.TryParseCode("alpha-L3", out s, out l)); Assert.AreEqual(3, l, "a word can carry a level too");
+            Assert.IsFalse(HlSeed.TryParseCode("  ", out _, out _));
+        }
+
+        [Test]
+        public void TheSameReplayCode_GivesTheSamePlanAndTheSameStateHash_FromAnyClimbLevel()
+        {
+            string code = HlSeed.Code(1234, 3);
+            ulong Play(int startLevel)
+            {
+                var c = Fresh(); c.Save.Level = startLevel;
+                Assert.IsTrue(c.ApplyCode(code, 99)); Assert.AreEqual(1234, c.Save.ClimbSeed); Assert.AreEqual(3, c.Save.Level);
+                var plan = c.PlanFor(c.Save.ClimbSeed);
+                var r = new Raid(c.Save.ClimbSeed, 1, true, HlTune.Seed, HlTune.MechSpeed, null, c.Save.Level, plan);
+                var ap = new HlAutopilot(0); var inp = new PilotInput[1];
+                for (int t = 0; t < 900; t++) { inp[0] = ap.Next(r); r.Step(inp); r.Events.Clear(); }
+                return r.StateHash() ^ (ulong)((int)plan.Contract * 31 + (int)plan.Condition * 7 + (int)plan.Twist);
+            }
+            Assert.AreEqual(Play(1), Play(5), "the report's code replays the raid whatever level the climb is at now");
+            var d = Fresh(); Assert.IsFalse(d.ApplyCode("", 4321)); Assert.AreEqual(4321, d.Save.ClimbSeed); Assert.AreEqual(1, d.Save.Level, "blank text keeps the rolled seed and the level");
+        }
+
+        // ---- answers review R2: opening grace
+
+        [Test]
+        public void AWave1Drone_HoldsFireForTheOpeningGrace_AfterItsOwnLanding()
+        {
+            var r = new Raid(HlTune.Seed, 1, true); var m = r.Mechs[0];
+            m.Armor = m.MaxArmor = 1000f;
+            var idle = new PilotInput[1]; float landedAt = -1, firstShot = -1;
+            for (int t = 0; t < 60 * 40 && firstShot < 0; t++)
+            {
+                idle[0] = In(m);
+                r.Step(idle);
+                foreach (var e in r.Events)
+                {
+                    if (e.Type == HlEv.EnemyLanded && e.A >= 0 && landedAt < 0 && r.Wave == 1) landedAt = r.Tick * HlTune.Dt;
+                    if (e.Type == HlEv.EnemyShot && firstShot < 0) firstShot = r.Tick * HlTune.Dt;
+                }
+                r.Events.Clear();
+            }
+            Assert.GreaterOrEqual(landedAt, 0f, "a drone landed"); Assert.GreaterOrEqual(firstShot, 0f, "and still shoots in the end");
+            Assert.GreaterOrEqual(firstShot - landedAt, HlTune.OpeningGrace - 0.05f, "no orb inside the grace after the first landing");
+        }
+
+        [Test]
+        public void TheOpeningGrace_IsWave1Only()
+        {
+            var r = new Raid(HlTune.Seed, 1, false); r.Wave = 2;
+            var b = new Enemy { Id = 1, Kind = EnemyKind.Drone, X = r.Mechs[0].X + 20, Y = r.Mechs[0].Y + 30, Z = r.Mechs[0].Z, Hp = 60, MaxHp = 60, R = HlTune.DroneRadius, H = 2, Dropping = true, Cd = 0 };
+            r.Enemies.Add(b);
+            for (int t = 0; t < 600 && b.Dropping; t++) r.Step(new[] { In(r.Mechs[0]) });
+            Assert.IsFalse(b.Dropping, "landed");
+            Assert.Less(b.Cd, HlTune.OpeningGrace - 0.5f, "wave 2 gets no grace");
         }
 
         // ---- 2. scrap
