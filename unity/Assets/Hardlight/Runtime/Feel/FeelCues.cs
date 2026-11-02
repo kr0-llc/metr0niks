@@ -6,10 +6,10 @@ namespace Hardlight.Runtime.Feel
     {
         None, Minigun, Impact, Ping, Kill, DroneZap, Land, Tell, Charge, Whoosh, Crunch, Clang, MechDown,
         Perfect, Good, Miss, RingHum, Denied, Combo, Overheat, Cooled, Dash, Jet, Crack, Crumble, Creak, Boom,
-        Scrap, WaveHorn, WaveClear, Mark, Extract, Lost,
+        Scrap, WaveHorn, WaveClear, Mark, Extract, Lost, DroneCharge, Repair,
     }
 
-    public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet }
+    public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet, RedCharge }
 
     // What the feel layer does for one sim event. Durations are in seconds, trauma is 0..1 (shake is trauma squared).
     public struct Cue
@@ -81,6 +81,8 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.WaveCleared: return new Cue { Sound = Sfx.WaveClear, Volume = 0.6f, Pitch = 1f };
                 case HlEv.Marked: return new Cue { Sound = Sfx.Mark, Volume = 0.35f, Pitch = 1f, Gap = 0.25f };
                 case HlEv.Extracted: return new Cue { Sound = Sfx.Extract, Volume = 0.8f, Pitch = 1f };
+                case HlEv.DroneTell: return new Cue { Sound = Sfx.DroneCharge, Volume = 0.55f, Pitch = 1f, Burst = Burst.RedCharge, Count = 1, World = true, Gap = 0.08f };
+                case HlEv.Repaired: return new Cue { Sound = Sfx.Repair, Volume = 0.6f, Pitch = 1f, Flash = 0.5f };
                 case HlEv.RaidLost: return new Cue { Sound = Sfx.Lost, Volume = 0.8f, Pitch = 1f };
                 default: return default;     // EnemySpawn, Stagger: the drop-in and the tilt read on their own
             }

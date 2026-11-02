@@ -24,7 +24,7 @@ namespace Hardlight.Runtime.Feel
         // hit-stop hold
         float holdT; int holdEnemy = -1; Vector3 holdEnemyPos; Quaternion holdEnemyRot; Vector3 holdMechPos; bool holdMech;
         // after the hold the views ease to where the sim already is over about two frames, instead of popping (up to 0.64 m)
-        public const float HoldEaseOut = 0.035f;
+        public const float HoldEaseOut = 0.03f;
         float easeT; int easeEnemy = -1;
 
         void Awake()
@@ -93,6 +93,8 @@ namespace Hardlight.Runtime.Feel
                     Bursts.Emit(Burst.Kill, at, cue.Count, Vector3.zero, e.B == (int)EnemyKind.Walker ? 1.6f : 1f);
                     break;
                 case HlEv.MechHit: Hud.Hurt(cue.Flash); break;
+                case HlEv.DroneTell: Bursts.Emit(Burst.RedCharge, new Vector3(e.X, e.Y, e.Z), 1, Vector3.zero, Mathf.Max(0.15f, e.V)); break;
+                case HlEv.Repaired: Hud.Repaired(cue.Flash, Mathf.RoundToInt(e.V)); break;
                 case HlEv.MechDead:
                     Hud.Hurt(cue.Flash);
                     Bursts.Emit(Burst.Kill, at + Vector3.up * 5f, cue.Count, Vector3.zero, 2.4f, InkPoc.Ink.MechPink);

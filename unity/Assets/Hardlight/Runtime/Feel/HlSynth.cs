@@ -57,6 +57,8 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.Mark: d = Mix(Tone(0.1f, 1400f, 0.35f, 25f), Tone(0.22f, 1050f, 0.3f, 18f)); break;
                 case Sfx.Extract: d = Chord(1.8f, new[] { 392f, 523f, 659f, 784f, 1046f }, 0.28f); break;
                 case Sfx.Lost: d = Mix(Sweep(1.8f, 220f, 70f, 0.5f, true), NoiseBurst(1.8f, 0.3f, 600f, 1.5f)); break;
+                case Sfx.DroneCharge: d = Mix(Sweep(0.45f, 420f, 1500f, 0.45f, false), Tone(0.06f, 1900f, 0.25f, 30f)); break;
+                case Sfx.Repair: d = Mix(Chord(0.6f, new[] { 523f, 784f, 1046f }, 0.32f), NoiseBurst(0.3f, 0.15f, 5000f, 6f)); break;
                 default: d = new float[64]; break;
             }
             Normalise(d, 0.92f);

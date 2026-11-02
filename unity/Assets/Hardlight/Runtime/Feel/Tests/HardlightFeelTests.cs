@@ -161,6 +161,22 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void DroneTellHasARedChargeAndASound()
+        {
+            var c = FeelCues.For(new HlEvent { Type = HlEv.DroneTell, V = 0.45f });
+            Assert.AreEqual(Burst.RedCharge, c.Burst);
+            Assert.AreNotEqual(Sfx.None, c.Sound);
+        }
+
+        [Test]
+        public void RepairPulsesAndSounds()
+        {
+            var c = FeelCues.For(new HlEvent { Type = HlEv.Repaired, V = 40 });
+            Assert.Greater(c.Flash, 0f);
+            Assert.AreNotEqual(Sfx.None, c.Sound);
+        }
+
+        [Test]
         public void SignsHangAboveTheMechsHeadroom()
         {
             var g = D().Grid;

@@ -14,7 +14,7 @@ namespace Hardlight.Runtime.Feel
     public sealed class HlBursts : MonoBehaviour
     {
         public const int MaxShards = 900, MaxPuffs = 700, MaxStreaks = 400, MaxEdges = 48;
-        ParticleSystem shards, puffs, streaks, glows;
+        ParticleSystem shards, puffs, streaks, glows, charges;
         uint rng = 0xA5A5A5u;
         public float Scale = 1f;          // 0.6 with reduced effects (fewer particles, never bigger)
 
@@ -48,6 +48,9 @@ namespace Hardlight.Runtime.Feel
             var ssol = streaks.sizeOverLifetime; ssol.enabled = true; ssol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 1, 1, 0));
 
             glows = Make("glows", 200, InkVolumeFactory.Blob(Color.white * 3f, 0f, 0.08f), ParticleSystemRenderMode.Billboard, null, 0f);
+            // a drone's wind-up: a red glow that swells for the tell's length, then blinks out as the orb leaves
+            charges = Make("charges", 64, InkVolumeFactory.Blob(Color.white * 3.5f, 0f, 0.12f), ParticleSystemRenderMode.Billboard, null, 0f);
+            var csol = charges.sizeOverLifetime; csol.enabled = true; csol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 0.25f), new Keyframe(0.85f, 1f), new Keyframe(1, 1.3f)));
             var gsol = glows.sizeOverLifetime; gsol.enabled = true; gsol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 1.3f), new Keyframe(1, 0)));
         }
 
@@ -150,6 +153,14 @@ namespace Hardlight.Runtime.Feel
                 case Burst.Muzzle:
                     p.position = at; p.startSize = 1.3f; p.startLifetime = 0.05f; p.startColor = Spark; glows.Emit(p, 1);
                     break;
+                case Burst.RedCharge:
+                    p.position = at; p.startSize = 4.2f; p.startLifetime = size; p.startColor = HlPalette.GovGlow; charges.Emit(p, 1);
+                    for (int i = 0; i < N(8); i++)
+                    {
+                        var o = Sphere() * 4f; p.position = at + o; p.velocity = -o / Mathf.Max(0.15f, size * 0.8f);
+                        p.startSize = 0.3f; p.startLifetime = size * 0.8f; p.startColor = HlPalette.GovGlow; streaks.Emit(p, 1);
+                    }
+                    break;
                 case Burst.RedFlare:
                     p.position = at; p.startSize = 2.2f; p.startLifetime = 0.09f; p.startColor = HlPalette.GovGlow; glows.Emit(p, 1);
                     break;
@@ -244,11 +255,11 @@ namespace Hardlight.Runtime.Feel
         public void Clear()
         {
             if (shards == null) return;
-            shards.Clear(); puffs.Clear(); streaks.Clear(); glows.Clear();
+            shards.Clear(); puffs.Clear(); streaks.Clear(); glows.Clear(); charges.Clear();
             foreach (var (lr, _) in edges) { lr.gameObject.SetActive(false); freeEdges.Push(lr); }
             edges.Clear();
         }
 
-        public int LiveParticles => shards == null ? 0 : shards.particleCount + puffs.particleCount + streaks.particleCount + glows.particleCount;
+        public int LiveParticles => shards == null ? 0 : shards.particleCount + puffs.particleCount + streaks.particleCount + glows.particleCount + charges.particleCount;
     }
 }

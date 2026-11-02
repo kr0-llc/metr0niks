@@ -14,7 +14,7 @@ namespace Hardlight.Runtime.Feel
     {
         Image stamp, shock, impact, edge, torso, tether;
         Text toast;
-        float stampT = -1, shockT = -1, impactT = -1, lastImpact = -99, edgeA, toastT;
+        float stampT = -1, shockT = -1, impactT = -1, lastImpact = -99, edgeA, toastT, repairA;
         float stampRot; Color stampCol;
         uint rng = 777u;
         public const float StampSlam = 0.09f, StampHold = 0.55f, StampFade = 0.2f, ImpactTime = 0.05f, ImpactGap = 0.4f;
@@ -82,9 +82,16 @@ namespace Hardlight.Runtime.Feel
 
         public void Hurt(float a) { edgeA = Mathf.Max(edgeA, FeelSettings.Flash(a)); }
 
+        // wave-clear repair: a cyan pulse round the screen edge and a short line over the help text
+        public void Repaired(float a, int amount)
+        {
+            repairA = Mathf.Max(repairA, FeelSettings.Flash(a));
+            Toast(amount > 0 ? $"Armour repaired +{amount}" : "Armour repaired");
+        }
+
         public void Toast(string s) { toast.text = s; toastT = 1.6f; }
 
-        public void Clear() { stampT = shockT = impactT = -1; edgeA = 0; }
+        public void Clear() { stampT = shockT = impactT = -1; edgeA = 0; repairA = 0; }
 
         // Torso reticle: where the torso points (screen), and where the crosshair is (screen centre).
         public void Tick(Vector3? torsoScreen, bool show)
@@ -121,7 +128,10 @@ namespace Hardlight.Runtime.Feel
                 else { impact.enabled = true; impact.color = new Color(1, 1, 1, impactT < ImpactTime ? 0.9f : 0.9f * (1 - (impactT - ImpactTime) / 0.08f)); }
             }
             edgeA = Mathf.MoveTowards(edgeA, 0, dt / 0.35f);
-            edge.enabled = edgeA > 0.01f; edge.color = new Color(1, 1, 1, edgeA);
+            repairA = Mathf.MoveTowards(repairA, 0, dt / 0.6f);
+            // the same ragged edge sprite: red for damage, tinted cyan for a repair (damage wins if both)
+            edge.enabled = edgeA > 0.01f || repairA > 0.01f;
+            edge.color = edgeA > 0.01f ? new Color(1, 1, 1, edgeA) : new Color(0.2f, 1.2f, 1.15f, repairA);
             toastT -= dt; toast.enabled = toastT > 0;
 
             bool on = show && torsoScreen.HasValue && torsoScreen.Value.z > 0;
