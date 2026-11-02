@@ -405,13 +405,15 @@ namespace Metr0niks.MetroLab
                     cand.Add(new Area(x0 / 8 * 8, z0 / 8 * 8, x1 / 8 * 8, z1 / 8 * 8));
                 }
             for (int i = cand.Count - 1; i > 0; i--) { int k = rng.Range(0, i + 1); var t = cand[i]; cand[i] = cand[k]; cand[k] = t; }
+            for (int pass = 0; pass < 2; pass++)   // residential zones first, then anywhere outside the core
             foreach (var a in cand)
             {
                 if (p.TramLoops.Count >= st.Trams) break;
                 int mx = (a.X0 + a.X1) / 2 - p.Plaza.CX, mz = (a.Z0 + a.Z1) / 2 - p.Plaza.CZ;
                 if (st.Plaza != 0 && System.Math.Max(System.Math.Abs(mx), System.Math.Abs(mz)) < st.CoreR) continue;   // never in the core
                 if (p.TramLoops.Exists(o => o.X0 - 192 < a.X1 && a.X0 - 192 < o.X1 && o.Z0 - 192 < a.Z1 && a.Z0 - 192 < o.Z1)) continue;
-                if (p.Zones != null && !LoopInZone(p, a)) continue;
+                if (p.Zones != null && pass == 0 && !LoopInZone(p, a)) continue;
+                if (p.TramLoops.Contains(a)) continue;
                 if (!LoopIsStreet(p, a)) continue;
                 p.TramLoops.Add(a);
             }

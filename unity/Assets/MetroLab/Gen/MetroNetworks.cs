@@ -419,6 +419,7 @@ namespace Metr0niks.MetroLab
                 int x = r.AlongX ? a + 4 : cm, z = r.AlongX ? cm : a + 4;
                 if (!p.InCity(x, z)) continue;
                 var kind = (CellKind)p.Kind[p.CellIndex(x, z)];
+                if (p.Alleys.Contains(p.CellIndex(x, z))) continue;   // alleys keep their mech headroom
                 bool rail = l.Kind == NetKind.El || l.Kind == NetKind.Depot;
                 if (kind != CellKind.Street && kind != CellKind.Park && !(rail && (kind == CellKind.Lot || kind == CellKind.Avenue))) continue;
                 int top = r.Top(x, z) - 4;

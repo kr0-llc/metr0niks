@@ -111,6 +111,33 @@ namespace Metr0niks.MetroLab.Tests
             }
         }
 
+        // ---- Default goldens, recorded on the first green run of step 4 (2026-11-02) ----
+
+        [TestCase(1, 0xdf6c1980095cf755UL)]
+        [TestCase(4, 0xbae6b5ee499dc174UL)]
+        [TestCase(42, 0xe0fe347afd4f9768UL)]
+        public void Default_PlanHash_MatchesGolden(int seed, ulong golden)
+        {
+            ulong h = MetroPlan.Generate(MetroSettings.Default(seed)).PlanHash();
+            Assert.AreEqual(golden, h, $"got 0x{h:x16}UL");
+        }
+
+        [Test]
+        public void Default_ChunkHash_JunctionStation_Vm2_MatchesGolden()
+        {
+            var p = MetroNetworkTests.Plan(4); var j = p.Net.Nodes[p.JunctionStation];
+            ulong h = MetroChunks.Chunk(p, j.X / MetroPlan.ChunkM, j.Z / MetroPlan.ChunkM, 2).Hash();
+            Assert.AreEqual(0x17d4abfc6ef2bb17UL, h, $"got 0x{h:x16}UL");
+        }
+
+        [Test]
+        public void Default_ChunkHash_HighwayRamp_Vm2_MatchesGolden()
+        {
+            var p = MetroNetworkTests.Plan(4); var r = p.Net.Lines.Find(l => l.Kind == NetKind.Ramp).Runs[0];
+            ulong h = MetroChunks.Chunk(p, (r.X0 + r.X1) / 2 / MetroPlan.ChunkM, (r.Z0 + r.Z1) / 2 / MetroPlan.ChunkM, 2).Hash();
+            Assert.AreEqual(0x45ffef998b49733cUL, h, $"got 0x{h:x16}UL");
+        }
+
         // ---- budget (plan check 9) ----
 
         static double PlanMs(MetroSettings s)

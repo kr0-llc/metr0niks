@@ -59,6 +59,7 @@ namespace Metr0niks.MetroLab
             sun = FindAnyObjectByType<Light>();
             if (sun == null || sun.type != LightType.Directional) { sun = new GameObject("Moon").AddComponent<Light>(); sun.type = LightType.Directional; }
             if (GetComponent<MetroControlsPanel>() == null) gameObject.AddComponent<MetroControlsPanel>();
+            if (GetComponent<MetroOverlays>() == null) gameObject.AddComponent<MetroOverlays>();
             SetupLook();
             root = new GameObject("chunks").transform;
             skyRoot = new GameObject("skyline").transform;
@@ -103,6 +104,8 @@ namespace Metr0niks.MetroLab
             RenderSettings.fogColor = Haze; RenderSettings.fogStartDistance = 180; RenderSettings.fogEndDistance = 1900;   // 3 km for bigger cities (Regenerate)
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Haze;
         }
+
+        public Material Material(int colour) => inkMats[colour];
 
         public void Regenerate()
         {

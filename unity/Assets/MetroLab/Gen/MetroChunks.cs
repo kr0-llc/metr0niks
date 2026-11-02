@@ -107,6 +107,8 @@ namespace Metr0niks.MetroLab
                     if (ym >= h - 2) c = lot.Cap;
                     else if (ym < 6) c = lot.Base;
                     else if (neon && ym < h - 8) c = (lot.Id & 1) == 0 ? Ink.NeonPink : Ink.NeonCyan;
+                    else if (ym >= 2 && ym < 6 && lot.Use >= Use.Mega && lot.Use != Use.Hospital
+                             && Hash(lot.Id, wx / 4, wz / 4) % 200 < (uint)p.Settings.Tags) c = ((wx + wz) & 4) == 0 ? Ink.NeonPink : Ink.NeonCyan;   // crew tags low down
                     else if ((ym & 3) >= 2 && pane != 0)
                         c = Hash(lot.Id, (wx + wz) / 4, ym / 4) % 100 < (uint)lot.Lit ? lot.Window : Ink.Glass;
                     else c = lot.Facade;

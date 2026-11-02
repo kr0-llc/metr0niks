@@ -21,6 +21,7 @@ namespace Metr0niks.MetroLab
         public LotKind Kind;
         public byte Facade, Window, Base, Cap;
         public bool Setback, Neon;
+        public Use Use; public Zone Zone; public bool Campus; public sbyte Shop = -1;   // building type (types on)
     }
 
     // The macro plan: the whole 1536 m city on 8 m cells, no voxels. One Rng(seed * 31 + 11) draws areas,
@@ -53,6 +54,14 @@ namespace Metr0niks.MetroLab
         public int JunctionStation = -1;       // the node where Lines 1 and 2 meet
         public readonly List<(int node, Run hall, int x)> Halls = new List<(int, Run, int)>();   // junction halls on Line 1
         public byte[] Zones;                   // the zone map, one Zone per 128 m tile (null when types are off)
+        public readonly List<Site> Sites = new List<Site>();
+        public readonly List<List<int>> Patches = new List<List<int>>();   // slum patches, as tile indices
+        public readonly List<Area> Squares = new List<Area>();             // slum market squares
+        public readonly HashSet<int> SquaredTiles = new HashSet<int>();
+        public readonly HashSet<int> Alleys = new HashSet<int>();          // alley cells
+        public readonly List<(int x, int z)> HospitalRamps = new List<(int, int)>(), Spires = new List<(int, int)>();
+        int blockIndex;
+        public bool SlumShort;   // the slum share could not be met within 600 m of the plaza
         public readonly List<Box> Boxes = new List<Box>();
         public readonly List<Disc> Discs = new List<Disc>();
         public readonly List<Dome> Domes = new List<Dome>();
@@ -104,6 +113,7 @@ namespace Metr0niks.MetroLab
             MetroAreas.Place(p, ref rng);
             MetroNetworks.Highways(p);
             MetroRail.Plan(p);
+            MetroBuildings.Sites(p);   // before the old labs' district sites, so the big campuses fit at 1536 m
             MetroDistricts.Place(p, ref rng);
             p.PlaceArterials(ref rng);
             p.PlaceLocals(ref rng);
@@ -112,12 +122,16 @@ namespace Metr0niks.MetroLab
             MetroNetworks.Ramps(p);
             MetroRail.Stations(p);
             MetroRail.Metro(p);
+            MetroZones.Build(p);
             MetroRail.Trams(p);
             p.PlaceLots(ref rng);
+            MetroBuildings.Types(p);
+            MetroBuildings.Ramps(p);
             MetroRail.CapRoofs(p);
             MetroAreas.Detail(p);
             MetroNetworks.Build(p);
             MetroRail.Detail(p);
+            MetroBuildings.Draw(p);
             p.Marks.Insert(0, new Mark(MarkKind.Insert, p.InsertX, 0, p.InsertZ));
             p.BuildNav();
             return p;
@@ -200,7 +214,7 @@ namespace Metr0niks.MetroLab
             foreach (int z in ArtZ)
             {
                 foreach (int x in ArtX)
-                    if (Kind[CellIndex(x + 8, z + 8)] == (byte)CellKind.Street) { InsertX = x + 12; InsertZ = z + 12; break; }
+                    if (Kind[CellIndex(x + 8, z + 8)] == (byte)CellKind.Street && Reserve[CellIndex(x + 8, z + 8)] != RSite) { InsertX = x + 12; InsertZ = z + 12; break; }
                 if (InsertX >= 0) break;
             }
             if (InsertX < 0) { InsertX = ArtX[0] + 12; InsertZ = ArtZ[0] + 12; }
@@ -287,7 +301,7 @@ namespace Metr0niks.MetroLab
             return o;
         }
 
-        bool Free(int i) => Kind[i] == (byte)CellKind.Lot && LotId[i] == 0 && (Reserve[i] == 0 || Reserve[i] == RRing || Reserve[i] == RRail);
+        public bool Free(int i) => Kind[i] == (byte)CellKind.Lot && LotId[i] == 0 && (Reserve[i] == 0 || Reserve[i] == RRing || Reserve[i] == RRail);
 
         void FillBlock(ref Rng rng, int x0, int z0, int x1, int z1)
         {
@@ -301,6 +315,7 @@ namespace Metr0niks.MetroLab
                 }
             if (!any) return;
             var st = Settings;
+            if (st.Types != 0 && MetroBuildings.Block(this, blockIndex++, x0, z0, x1, z1, allFree)) return;   // a campus or a slum block
             if (allFree && rng.Range(0, 100) < st.ParkChance)
             {
                 for (int cz = z0 / 8; cz < z1 / 8; cz++)
@@ -363,7 +378,7 @@ namespace Metr0niks.MetroLab
         static readonly byte[] Windows = { Ink.WinWarm, Ink.WinCyan, Ink.WinWarm, Ink.Glass };
         static readonly byte[] Bases = { Ink.Podium, Ink.AwnRed, Ink.AwnTeal, Ink.Stone, Ink.Podium };
 
-        Lot NewLot(LotKind kind, int x0, int z0, int x1, int z1, int roof)
+        public Lot NewLot(LotKind kind, int x0, int z0, int x1, int z1, int roof)
         {
             var lot = new Lot { Id = Lots.Count, Kind = kind, X0 = x0, Z0 = z0, X1 = x1, Z1 = z1, Roof = System.Math.Min(roof, HeightCap) };
             var r = new Rng(unchecked(Seed * 1000003 + lot.Id));   // the lot's own look
@@ -378,7 +393,7 @@ namespace Metr0niks.MetroLab
             return lot;
         }
 
-        void Claim(int i, Lot lot) { LotId[i] = lot.Id; Roof[i] = (short)lot.Roof; Kind[i] = (byte)CellKind.Lot; }
+        public void Claim(int i, Lot lot) { LotId[i] = lot.Id; Roof[i] = (short)lot.Roof; Kind[i] = (byte)CellKind.Lot; }
 
         // ---- macro nav ----
 
@@ -469,7 +484,10 @@ namespace Metr0niks.MetroLab
             foreach (var d in Districts) { Mix((int)d.Kind); Mix((int)d.Concept); Mix(d.X0); Mix(d.Z0); Mix(d.Size); Mix(d.SourceSeed); }
             foreach (var m in Marks) { Mix((int)m.Kind); Mix(m.X); Mix(m.Y); Mix(m.Z); }
             if (!Settings.IsLegacy)   // new settings mix in only when they differ from Legacy, so today's goldens hold
+            {
                 for (int i = 0; i < MetroSettings.Fields.Length; i++) Mix(Settings.Get(i));
+                foreach (var l in Lots) if (l != null) Mix((int)l.Use);
+            }
             return h;
         }
     }

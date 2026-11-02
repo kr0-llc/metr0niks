@@ -127,9 +127,25 @@ namespace Metr0niks.MetroLab
                 if (bx0 >= bx1 || bz0 >= bz1) continue;
                 bld.Add(bx0, b.Y0, bz0, bx1, b.Y1, bz1, b.Colour);
             }
+            // tall round things (chimneys, cooling towers, stacks) as their bounding boxes
+            foreach (var c in p.Discs)
+            {
+                if (!c.Macro || c.Y1 <= 0 || c.R1 < 4) continue;
+                int bx0 = System.Math.Max(c.CX - c.R1, x0), bx1 = System.Math.Min(c.CX + c.R1, cx1), bz0 = System.Math.Max(c.CZ - c.R1, z0), bz1 = System.Math.Min(c.CZ + c.R1, cz1);
+                if (bx0 >= bx1 || bz0 >= bz1) continue;
+                bld.Add(bx0, c.Y0, bz0, bx1, c.Y1, bz1, c.Colour);
+            }
             var d = bld.Data();
             d.CX = chx; d.CZ = chz;
             return d;
+        }
+
+        // An overlay mesh of plain boxes (zone tint, network colours, graph lines, metro x-ray).
+        public static MeshData Boxes(List<(float x0, float y0, float z0, float x1, float y1, float z1, int colour)> boxes)
+        {
+            var bld = new BoxBuilder();
+            foreach (var b in boxes) bld.Add(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1, b.colour);
+            return bld.Data();
         }
 
         // Far windows and neon: lit window strips on the run's outer faces (where the next cell is another lot),
