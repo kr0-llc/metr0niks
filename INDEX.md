@@ -14,6 +14,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [.claude/skills/metr0niks-crew/SKILL.md](.claude/skills/metr0niks-crew/SKILL.md) | Metr0niks crew skill: which agents a request needs, run order, launching them locally and in cloud threads, hand-offs |
 | [.claude/skills/metr0niks-unity/SKILL.md](.claude/skills/metr0niks-unity/SKILL.md) | Metr0niks Unity skill: folders, C# habits, tests, CLI recipes, which unity:* skill to load |
 | [unity/Assets/MetroLab/](unity/Assets/MetroLab/) | Metro Lab: the generated 1.5 km megacity (avenue canyon, plaza siege, stacked interchange); Gen (plan, chunks, walk), Runtime (streaming, skyline, fly camera), Tests; scene `unity/Assets/Scenes/MetroLab.unity` |
+| [design/city-planning.md](design/city-planning.md) | City-planning rules for the generated megacity: networks, junctions, zoning, building types, checks (city-planner, proposed) |
 | `unity/Assets/_Archive/` | Retired Unity scenes and runners (Raid Lab and City Lab scenes, 2026-11-02); their Gen code stays in place |
 | [.claude/skills/game-feel/SKILL.md](.claude/skills/game-feel/SKILL.md) | Game feel skill (vendored, dm-game) |
 | [.claude/skills/game-balance/SKILL.md](.claude/skills/game-balance/SKILL.md) | Game balance skill (vendored, dm-game) |
