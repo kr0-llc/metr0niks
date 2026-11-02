@@ -334,6 +334,8 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 
 #### Hardlight M3, Netsight: plan (architect, 2026-11-02)
 
+- kr0 2026-11-02: name is Blackout on screen; solo braces, no slowdown.
+
 - **Ask (kr0: "wrap up m2, finish up m3 then let me play test before juicing and doing a deep verify pass"):** Netsight way A from `design/concepts/hardlight-netsight.md`, lean, one implementer pass, after M2 is Done. No juicer pass and no specialists before kr0's playtest.
 - **Sim (`Hardlight/Sim`, engine-free):** `Bandwidth.cs`: one per-raid meter 0 to 100, shared by all mechs, hashed. It fills +4 per credited kill, +10 per Perfect heavy, +3 per chunk broken (knobs in `HlTune`).
   - `PilotInput` gains `Netsight` (held), `Power` (0 none, 1 Brownout, 2 Structural mark) and a map point `Px, Py, Pz`; a power fires on the press tick when the meter covers its cost, else a `PowerDenied` event. Co-op works later because any mech can spend.
@@ -475,15 +477,13 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
   - Mech speed: about 8 m/s instead of a scaled 27 m/s?
   - Names: riot drone, police walker, rooftop sniper and tick drones are placeholders. The screen says only "drone" and "walker".
   - TDD-D26 (Hardlight's own rules core) is Proposed.
-  - NC-1: "Blackout" names a Netsight power, a voxel sector condition and a possible run mode. Rename the power, rename the condition, or make them one act at two scales? Nothing on screen says Blackout until you choose.
+  - NC-1: "Blackout" names a Netsight power, a voxel sector condition and a possible run mode. Rename the power, rename the condition, or make them one act at two scales? The power is Blackout on screen and in the sim (kr0, 2026-11-02); only the voxel condition's name is open.
   - NC-3: lore lists Hardlight enemies as aliases of voxel enemies (tick drone of the Scuttler, rooftop sniper of the Bounty sniper). One world with facts tagged by game, split ids, or a separate Hardlight bible?
   - NC-4: M2's "death resets to level 1" contradicts the concept's "the campaign never resets" and its story campaign. Follow the concept, keep the reset as a POC placeholder, or make the reset a separate mode?
   - GF-12: in M2 every climb replays seed 4 after a death. Move the insertion up a band per level, or rotate seeds per level? M2 builds a per-level twist from the climb seed in the meantime.
   - EX-2 (level-1 farm): extract level 1, die at once on level 2, repeat. Built default: scrap +20% a level instead of the GDD's +10%, so deeper levels pay better per minute. Other options: a first-extract bonus per level, a climb-complete reward, or accept it for the POC.
   - EX-3 (rerolling the level-1 plan by abandoning): built default: the climb seed is kept after a death that comes before the climb's first extract. The alternative is keeping it only until the first wave clears.
   - EX-6 (saving pods for Overtime): built default: pods on the floor despawn when the Choose prompt opens, and a pod due after its wave clears never drops (the GDD's rule). The alternative is that pods never expire.
-  - M3 power name (NC-1): the sight-cutting power is called "Brownout" on screen as a placeholder, since "Blackout" already names a voxel-game sector condition and a possible run mode. Keep Brownout, rename, or merge the two?
-  - M3 solo Netsight: time runs at 20% while the map is open (way A). Fine for the playtest, or should solo brace like co-op?
 
 - Gemini key: the cloud proxy fails to inject it for generativelanguage.googleapis.com, so `lore:cowrite` and `art:gemini` have not made a live call yet. Fix in the environment's secrets (or set `GEMINI_API_KEY` locally).
 - Government colours: lore says clinical white, blue and sodium orange; the voxel boards used gunmetal and orange (`art/bible.md`).

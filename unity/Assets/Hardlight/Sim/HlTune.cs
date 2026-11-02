@@ -129,10 +129,9 @@ namespace Hardlight.Sim
 
         // ==== M3, Netsight (BOARD.md "Hardlight M3, Netsight: plan") ====
         public const float BandwidthMax = 100f, BwKill = 4f, BwPerfect = 10f, BwChunk = 3f;
-        public const float BlackoutCost = 40f, BlackoutRadius = 24f, BlackoutTime = 10f, BlackoutSight = 15f;   // the screen says "Brownout"
+        public const float BlackoutCost = 40f, BlackoutRadius = 24f, BlackoutTime = 10f, BlackoutSight = 15f;
         public const float MarkCost = 30f, MarkRange = 12f, MarkHp = PileStructMiss;   // a marked pillar (35, the plan said "at most 40"): one heavy of any grade or 1.6 s of minigun
         public const float BraceDamage = 0.5f;     // co-op: the mech in the map takes half damage and does not move
-        public const float NetsightStep = 0.2f;    // solo: the runner steps the sim at this rate while the overlay is open
 
         // ---- new weapons
         public const int ShotgunPellets = 6; public const float ShotgunEvery = 0.55f, ShotgunDmg = 5f, ShotgunSpread = 0.42f, ShotgunRange = 30f, ShotgunHeat = 16f, ShotgunStruct = 1.5f;

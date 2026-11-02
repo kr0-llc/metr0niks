@@ -40,7 +40,6 @@ namespace Hardlight.Runtime
         public double BuildMs { get; private set; }
         public Feel.HlFeel FeelLayer { get; private set; }
         public NetsightView Net { get; private set; }
-        public float StepRate { get; private set; } = 1f;   // M3: 0.2 while the overlay is open in solo
 
         HlAutopilot pilot;
         float acc;
@@ -200,14 +199,13 @@ namespace Hardlight.Runtime
             }
             // devices drive the mech only in a live raid: in a menu a click must reach the UI, not lock the cursor
             if (!Paused && !CameraFree) Input.Poll();
-            // M3: the overlay is open while player 1 holds Tab (or a script says so); solo, the sim steps at a fifth
+            // M3: the overlay is open while player 1 holds Tab (or a script says so); the sim keeps full rate and the mech braces
             bool open = !Paused && !CameraFree && (ScriptedInput.HasValue ? ScriptedInput.Value.Has(PilotInput.Netsight) : Input.NetsightHeld);
-            StepRate = open && Raid.Mechs.Count == 1 ? HlTune.NetsightStep : 1f;
             Net.SetOpen(open);
             Chase.Netsight = Mathf.MoveTowards(Chase.Netsight, open ? 1f : 0f, Time.deltaTime / 0.4f);
             if (!Paused && Raid.State == RaidState.Playing)
             {
-                acc += Mathf.Min(Time.deltaTime, 0.25f) * StepRate;
+                acc += Mathf.Min(Time.deltaTime, 0.25f);
                 while (acc >= HlTune.Dt && Raid.State == RaidState.Playing) { StepOnce(); acc -= HlTune.Dt; }
             }
             Alpha = Mathf.Clamp01(acc / HlTune.Dt);

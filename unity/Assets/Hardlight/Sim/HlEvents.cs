@@ -56,9 +56,9 @@ namespace Hardlight.Sim
         BusterBlast,     // A mech, G grade; X..Z the shell's hit point; V blast radius
         PodsCleared,     // the floor's pods despawned
         // ---- M3
-        PowerCast,       // A mech, B power (1 Brownout, 2 Structural mark); X..Z the map point; V cost
+        PowerCast,       // A mech, B power (1 Blackout, 2 Structural mark); X..Z the map point; V cost
         PowerDenied,     // A mech, B power; V 0 short of Bandwidth, 1 no pillar in range
-        BlackoutStart,   // A mech; X..Z centre; V radius (the screen says Brownout)
+        BlackoutStart,   // A mech; X..Z centre; V radius 
         BlackoutEnd,     // X, Z centre
         ChunkMarked,     // A chunk, B mech; X..Z; V health after the mark
     }

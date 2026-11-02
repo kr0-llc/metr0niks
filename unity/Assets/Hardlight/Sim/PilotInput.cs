@@ -12,7 +12,7 @@ namespace Hardlight.Sim
         public short MoveX, MoveZ;            // -256..256
         public int AimX, AimY, AimZ;          // 1/16 m
         public byte Buttons;
-        public byte Power;                    // M3: 0 none, 1 Brownout, 2 Structural mark, on the press tick
+        public byte Power;                    // M3: 0 none, 1 Blackout, 2 Structural mark, on the press tick
         public int Px, Py, Pz;                // M3: the map point, 1/16 m
 
         public float MoveXf => MoveX / 256f;

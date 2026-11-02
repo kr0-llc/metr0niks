@@ -140,7 +140,7 @@ namespace Hardlight.Runtime
                 case HlEv.ChunkFall: if (e.B == (int)ChunkKind.Span) Toast("Span coming down!"); break;
                 case HlEv.EnemySpawn: if (e.V > 0) Toast("Elite walker inbound"); break;
                 case HlEv.PowerDenied: Toast(e.V > 0 ? "No pillar under the cursor" : "Not enough Bandwidth"); chipShake = 0.3f; break;
-                case HlEv.PowerCast: Toast(e.B == 1 ? "Brownout" : "Structural mark"); break;
+                case HlEv.PowerCast: Toast(e.B == 1 ? "Blackout" : "Structural mark"); break;
             }
         }
 
@@ -201,7 +201,7 @@ namespace Hardlight.Runtime
             if ((int)bwv != shownBw) { shownBw = (int)bwv; bwLabel.text = $"BANDWIDTH {shownBw}"; }
             bool c1 = bwv >= HlTune.BlackoutCost, c2 = bwv >= HlTune.MarkCost;
             // an affordable power reads bold and bright with READY; one out of reach reads grey with what is missing
-            if (c1 != shownC1) { if (shownC1.HasValue && c1) chipPop1 = 1f; shownC1 = c1; chip1.text = ChipText(1, "BROWNOUT", HlTune.BlackoutCost, c1); chip1.color = c1 ? PInk.Ink0 : PInk.Hex("a39d93"); }
+            if (c1 != shownC1) { if (shownC1.HasValue && c1) chipPop1 = 1f; shownC1 = c1; chip1.text = ChipText(1, "BLACKOUT", HlTune.BlackoutCost, c1); chip1.color = c1 ? PInk.Ink0 : PInk.Hex("a39d93"); }
             if (c2 != shownC2) { if (shownC2.HasValue && c2) chipPop2 = 1f; shownC2 = c2; chip2.text = ChipText(2, "STRUCTURAL MARK", HlTune.MarkCost, c2); chip2.color = c2 ? PInk.Ink0 : PInk.Hex("a39d93"); }
             chipPop1 = Mathf.MoveTowards(chipPop1, 0, 3f * dt); chipPop2 = Mathf.MoveTowards(chipPop2, 0, 3f * dt);
             chipShake = Mathf.MoveTowards(chipShake, 0, dt);

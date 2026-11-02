@@ -24,7 +24,7 @@ namespace Hardlight.Sim
         public int Combo = 1; public float ComboT;
         public int Scrap, Kills;
         public bool Firing;
-        public bool InMap, Braced;                        // M3: Tab held; braced = in the map with a partner (no move, no fire, half damage)
+        public bool InMap, Braced;                        // M3: Tab held; braced = in the map, solo or co-op (no move, no fire, half damage)
         public byte PrevPower;
         public bool JetReady = true;                      // one jet per airtime: spent by a jet, back on landing
         public byte Prev;                                 // last tick's buttons, for presses
@@ -154,9 +154,9 @@ namespace Hardlight.Sim
             p.Prev = inp.Buttons;
             if (p.Overclock > 0) p.Overclock = Math.Max(0, p.Overclock - dt);
             if (p.Combo > 1 && (p.ComboT += dt) >= HlTune.ComboDecay) setCombo(p, 1);
-            // M3: Tab held opens the map; with a partner the mech braces (the solo slowdown is the runner's)
+            // M3: Tab held opens the map; the mech braces, solo or co-op (no slowdown)
             p.InMap = inp.Has(PilotInput.Netsight);
-            p.Braced = p.InMap && Mechs.Count > 1;
+            p.Braced = p.InMap;
             if (p.Braced) { inp.MoveX = inp.MoveZ = 0; inp.Buttons &= unchecked((byte)~(PilotInput.Fire | PilotInput.Heavy | PilotInput.Dash | PilotInput.Jet)); pressed &= unchecked((byte)~(PilotInput.Dash | PilotInput.Jet)); }
             if (inp.Power != 0 && p.PrevPower == 0) castPower(p, (Power)inp.Power, inp.Pxf, inp.Pyf, inp.Pzf);
             p.PrevPower = inp.Power;
@@ -251,7 +251,7 @@ namespace Hardlight.Sim
             if (q.Armor <= 0) { q.Armor = 0; q.Dead = true; q.Ring = -1; Emit(HlEv.MechDead, q.Idx, 0, q.X, q.Y, q.Z); }
         }
 
-        // ---- M3 powers: a press spends the shared meter, else PowerDenied; Brownout blinds a circle, the mark softens a pillar
+        // ---- M3 powers: a press spends the shared meter, else PowerDenied; Blackout blinds a circle, the mark softens a pillar
 
         void castPower(Mech p, Power power, float x, float y, float z)
         {
@@ -287,7 +287,7 @@ namespace Hardlight.Sim
             return false;
         }
 
-        // How far an enemy at (x, z) can see: its usual sight, clamped inside a Brownout.
+        // How far an enemy at (x, z) can see: its usual sight, clamped inside a Blackout.
         public float SightAt(float x, float z, float usual) => InBlackout(x, z) ? Math.Min(usual, HlTune.BlackoutSight) : usual;
 
         Mech nearestPlayer(float x, float z)

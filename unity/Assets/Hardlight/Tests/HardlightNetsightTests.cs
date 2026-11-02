@@ -131,7 +131,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(a.MaxArmor - 20 * HlTune.BraceDamage, a.Armor, 1e-3f);
             var solo = Quiet(); var s = solo.Mechs[0];
             solo.Step(new[] { PilotInput.Make(1, 0, s.X + 40, s.Y + 7, s.Z, PilotInput.Netsight) });
-            Assert.IsFalse(s.Braced, "solo: the map does not brace (the runner slows the sim instead)");
+            Assert.IsTrue(s.Braced, "solo braces too: no slowdown");
         }
 
         [Test]

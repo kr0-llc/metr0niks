@@ -53,7 +53,7 @@ namespace Hardlight.Runtime
                 // the Extract or Overtime prompt (M2): Enter extracts, F takes Overtime (not R: M1 players learned R as Restart)
                 if (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) latched |= PilotInput.Extract;
                 if (k.fKey.wasPressedThisFrame) latched |= PilotInput.Overtime;
-                // the powers (M3): 1 Brownout, 2 Structural mark, on the map point
+                // the powers (M3): 1 Blackout, 2 Structural mark, on the map point
                 if (k.digit1Key.wasPressedThisFrame) power = (byte)Power.Blackout;
                 if (k.digit2Key.wasPressedThisFrame) power = (byte)Power.StructuralMark;
             }
