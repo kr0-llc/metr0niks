@@ -4,13 +4,14 @@ Every document. Add a row when one is added; move retired ones to archive/.
 
 | Path | Title |
 | --- | --- |
-| [.claude/agents/architect.md](.claude/agents/architect.md) |  |
+| [.claude/agents/architect.md](.claude/agents/architect.md) | Core: architect (plans) |
 | [.claude/agents/juicer.md](.claude/agents/juicer.md) | Juicer: feel layer in views only |
 | [.claude/agents/exploit-hunter.md](.claude/agents/exploit-hunter.md) | Specialist: exploit hunter |
 | [.claude/agents/narrative-consistency.md](.claude/agents/narrative-consistency.md) | Specialist: narrative consistency |
 | [.claude/agents/game-feel.md](.claude/agents/game-feel.md) | Specialist: game feel (fun gate) |
 | [.claude/agents/lore-writer.md](.claude/agents/lore-writer.md) | Specialist: lore writer |
 | [.claude/agents/art-director.md](.claude/agents/art-director.md) | Specialist: art director (specs, drafts, review pages) |
+| [.claude/skills/metr0niks-crew/SKILL.md](.claude/skills/metr0niks-crew/SKILL.md) | Metr0niks crew skill: which agents a request needs, run order, launching them locally and in cloud threads, hand-offs |
 | [.claude/skills/metr0niks-unity/SKILL.md](.claude/skills/metr0niks-unity/SKILL.md) | Metr0niks Unity skill: folders, C# habits, tests, CLI recipes, which unity:* skill to load |
 | [.claude/skills/game-feel/SKILL.md](.claude/skills/game-feel/SKILL.md) | Game feel skill (vendored, dm-game) |
 | [.claude/skills/game-balance/SKILL.md](.claude/skills/game-balance/SKILL.md) | Game balance skill (vendored, dm-game) |
@@ -25,9 +26,9 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/bible.md](art/bible.md) | Metr0niks art bible: Grime Micro style, palette, shapes, scale |
 | [art/specs/_template.md](art/specs/_template.md) | Art spec template; specs are `art/specs/ASSET-NNN-*.md` |
 | [decisions/lore-decisions.md](decisions/lore-decisions.md) | Metr0niks lore decision history |
-| [.claude/agents/implementer.md](.claude/agents/implementer.md) |  |
-| [.claude/agents/reviewer.md](.claude/agents/reviewer.md) |  |
-| [.claude/agents/verifier.md](.claude/agents/verifier.md) |  |
+| [.claude/agents/implementer.md](.claude/agents/implementer.md) | Core: implementer (builds with tests) |
+| [.claude/agents/reviewer.md](.claude/agents/reviewer.md) | Core: reviewer (reads the change cold) |
+| [.claude/agents/verifier.md](.claude/agents/verifier.md) | Core: verifier (tests, plays, pushes) |
 | [.claude/skills/gdd-designer/SKILL.md](.claude/skills/gdd-designer/SKILL.md) | What a GDD is (and isn't) |
 | [BOARD.md](BOARD.md) | Metr0niks board |
 | [CLAUDE.md](CLAUDE.md) | Metr0niks |

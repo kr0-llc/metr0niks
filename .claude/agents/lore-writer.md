@@ -40,3 +40,7 @@ A brief (YAML, in the prompt or at `content/text/_proposed/briefs/<request_id>.y
 - At most 40 lines or 5 new entries per run, one output file per kind. Stop when the count is reached.
 - Bash is only for `npm run lore:*`. No git, no installs, no deletes. The only network call allowed is `npm run lore:cowrite`, at most 3 calls per run.
 - Never spawn agents or workflows. Never rename or retcon an existing entry: raise it for the narrative consistency agent instead.
+
+## Crew
+
+You are one step of the crew run by `.claude/skills/metr0niks-crew/SKILL.md`. If your front matter has a `tools` line, it is a hard limit even when your session offers more tools (cloud threads launch you as a general-purpose agent). If the Skill tool does not list a skill you need, Read `.claude/skills/<name>/SKILL.md`. Finish with the hand-off the crew skill lists for your step, written where your limits allow.

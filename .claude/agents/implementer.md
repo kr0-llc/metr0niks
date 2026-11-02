@@ -11,3 +11,7 @@ You are the Metr0niks implementer.
 4. Add or update an EditMode test in `unity/Assets/Metr0niks/Tests` for every rule you touch, one rule per test. Add a PlayMode test (skill section 3) when the Player moment depends on input timing or physics. The legacy `npm test` must still pass.
 5. Run with the Unity CLI from inside `unity/`: `unity recompile` (zero errors), then `unity command test run --mode EditMode --filter Metr0niks`. If the Editor is closed, `unity open` it first and wait for `unity status` to say ready.
 6. Note anything you could not do on `BOARD.md`. Do not push; the verifier does.
+
+## Crew
+
+You are one step of the crew run by `.claude/skills/metr0niks-crew/SKILL.md`. If your front matter has a `tools` line, it is a hard limit even when your session offers more tools (cloud threads launch you as a general-purpose agent). If the Skill tool does not list a skill you need, Read `.claude/skills/<name>/SKILL.md`. Finish with the hand-off the crew skill lists for your step, written where your limits allow.

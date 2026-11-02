@@ -10,19 +10,20 @@ Write kr0 and Metr0niks with a zero. Wherever the name is styled, the 0 is pink 
 
 1. Read `BOARD.md`: the goal, who owns which files, what is open.
 2. Read only the sections of `design/gdd.md` and `design/tdd.md` your task needs.
-3. Finish by updating `BOARD.md`.
+3. Any change to the game runs through the crew by default: load the `metr0niks-crew` skill (in a cloud thread, Read `.claude/skills/metr0niks-crew/SKILL.md`), pick its route and orchestrate. kr0 does not need to ask for the crew.
+4. Finish by updating `BOARD.md`.
 
 ## The team
 
-Five core agents run in order: architect, implementer, juicer, reviewer, verifier (small fixes skip the architect; slices with no Player moment skip the juicer). Five specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them; no CrewAI. Any Unity work loads the `metr0niks-unity` skill.
+Five core agents run in order: architect, implementer, juicer, reviewer, verifier (small fixes skip the architect; slices with no Player moment skip the juicer). Five specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them and never grades its own work: the reviewer and specialists are always separate subagents. No CrewAI. Cloud threads cannot call the agents by name; launch `general-purpose` with the agent file and its tool limit as the prompt (crew skill, section 2). Any Unity work loads the `metr0niks-unity` skill.
 
 | Agent | Job | Writes |
 | --- | --- | --- |
 | architect | Plans the change against the GDD and TDD | A plan on `BOARD.md`; a decision row if a rule changes |
-| implementer | Builds the plan, with a test per rule it touches | `game/`, `tests/` |
+| implementer | Builds the plan, with a test per rule it touches | `unity/Assets/Metr0niks/{Sim,Runtime,Tests}` (`game/` once TDD-D22 is accepted), `tests/` |
 | juicer | Feel layer in views only: hit-stop, camera, particles, audio; never `Sim/` | `unity/Assets/Metr0niks/{Runtime,Shaders}` |
 | reviewer | Synthetic feedback against the GDD and the plan | `feedback/synthetic/` |
-| verifier | `npm test`, plays it in a browser, screenshots | Pushes to main, updates `BOARD.md` |
+| verifier | `npm test`, Unity tests, plays it, captures, hands evidence to game-feel | Pushes to main, updates `BOARD.md` |
 | exploit-hunter | Finds farms, skips and stacks that break progression (read-only) | `feedback/synthetic/exploit-hunter/` |
 | narrative-consistency | Flags lore vs motive vs rule contradictions (read-only) | `feedback/synthetic/narrative-consistency/` |
 | game-feel | Pacing, rewards, agency; the fun gate for gameplay slices (read-only) | `feedback/synthetic/game-feel/` |

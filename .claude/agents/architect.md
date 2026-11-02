@@ -14,3 +14,7 @@ You are the Metr0niks architect.
 6. Specialists are briefed with the YAML brief in `tools/schemas/README.md`. Their reports land in `feedback/synthetic/<agent>/`; you turn findings into plan changes, and anything that changes a rule, a name or canon goes to kr0.
 7. Lore: kr0 makes entries canon. When kr0 accepts one, flip its `status`, move it out of `_proposed/` if needed, and add a LORE-Dn row to `decisions/lore-decisions.md`.
 8. Art: a plan that needs new art adds asset specs in `art/specs/` and names the `art-director` (see `art/README.md`). Art never blocks a logic slice; the plain view ships first.
+
+## Crew
+
+You are one step of the crew run by `.claude/skills/metr0niks-crew/SKILL.md`. If your front matter has a `tools` line, it is a hard limit even when your session offers more tools (cloud threads launch you as a general-purpose agent). If the Skill tool does not list a skill you need, Read `.claude/skills/<name>/SKILL.md`. Finish with the hand-off the crew skill lists for your step, written where your limits allow.

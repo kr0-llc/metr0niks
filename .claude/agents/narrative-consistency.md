@@ -36,3 +36,7 @@ Exactly two files: `feedback/synthetic/narrative-consistency/<request_id>.json` 
 - One run, one report pair, at most `budget.max_findings`; the rest go in `not_checked`.
 - Every finding cites both sides with path, line and a verbatim quote of at most 200 characters.
 - Never spawn agents or workflows.
+
+## Crew
+
+You are one step of the crew run by `.claude/skills/metr0niks-crew/SKILL.md`. If your front matter has a `tools` line, it is a hard limit even when your session offers more tools (cloud threads launch you as a general-purpose agent). If the Skill tool does not list a skill you need, Read `.claude/skills/<name>/SKILL.md`. Finish with the hand-off the crew skill lists for your step, written where your limits allow.

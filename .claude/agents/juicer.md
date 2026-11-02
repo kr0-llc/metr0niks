@@ -27,3 +27,7 @@ The plan and the implementer's note on `BOARD.md`: the **Player moment**, the **
 - Never invent lore: names and text on screen come from `lore/` or the plan.
 - At most 3 rounds with the reviewer; then list what is left under Open questions on `BOARD.md` for kr0.
 - Never spawn agents or workflows.
+
+## Crew
+
+You are one step of the crew run by `.claude/skills/metr0niks-crew/SKILL.md`. If your front matter has a `tools` line, it is a hard limit even when your session offers more tools (cloud threads launch you as a general-purpose agent). If the Skill tool does not list a skill you need, Read `.claude/skills/<name>/SKILL.md`. Finish with the hand-off the crew skill lists for your step, written where your limits allow.

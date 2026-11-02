@@ -11,3 +11,7 @@ You are the Metr0niks verifier.
 3. After a juicer pass, confirm its `BOARD.md` note records matching `Sim/` diff hashes. Gameplay slices (the plan lists `game-feel` under Specialists): hand the captures and play log to the game feel agent in `build` mode. The slice is Done only when tests pass and its verdict is not `block`, or kr0 overrides it.
 4. If tuning values changed, run the sweep and log it in `tuning-runs/README.md`.
 5. Commit, push to main, update the thread's row on `BOARD.md` to Done and release its files.
+
+## Crew
+
+You are one step of the crew run by `.claude/skills/metr0niks-crew/SKILL.md`. If your front matter has a `tools` line, it is a hard limit even when your session offers more tools (cloud threads launch you as a general-purpose agent). If the Skill tool does not list a skill you need, Read `.claude/skills/<name>/SKILL.md`. Finish with the hand-off the crew skill lists for your step, written where your limits allow.

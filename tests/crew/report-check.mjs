@@ -108,4 +108,16 @@ for (const a of [...AGENTS, 'lore-writer']) {
 }
 t('juicer may edit views but is barred from Sim/', () => { assert.ok(tools('juicer.md').includes('Edit')); const b = fs.readFileSync(path.join(ROOT, '.claude/agents/juicer.md'), 'utf8'); assert.match(b, /git diff -- unity\/Assets\/Metr0niks\/Sim \| sha1sum/); assert.ok(!tools('juicer.md').includes('Agent')); });
 t('game-feel has no Bash', () => assert.ok(!tools('game-feel.md').includes('Bash')));
+// The crew runbook, CLAUDE.md and the agent files stay in step.
+const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+const agentNames = fs.readdirSync(path.join(ROOT, '.claude/agents')).filter(f => f.endsWith('.md')).map(f => f.replace(/\.md$/, ''));
+const crew = read('.claude/skills/metr0niks-crew/SKILL.md'), claude = read('CLAUDE.md');
+t('crew skill has front matter named metr0niks-crew', () => assert.match(crew, /^---\nname: metr0niks-crew\n/));
+t('CLAUDE.md makes the crew the default and stays under 100 lines', () => { assert.match(claude, /metr0niks-crew/); assert.ok(claude.split('\n').length <= 100); });
+for (const a of agentNames) {
+  t(`${a} is in the CLAUDE.md team table`, () => assert.match(claude, new RegExp(`^\\| ${a} \\|`, 'm')));
+  t(`${a} is routed by the crew skill`, () => assert.ok(crew.includes(a), `${a} missing from the crew skill`));
+  t(`${a} points to the crew skill and keeps its tool limit in the cloud`, () => { const b = read(`.claude/agents/${a}.md`); assert.match(b, /## Crew/); assert.match(b, /metr0niks-crew/); });
+}
+t('crew skill says how to launch agents in cloud threads', () => { assert.match(crew, /general-purpose/); assert.match(crew, /tools are limited to/); });
 console.log(`report-check: ${n} checks pass`);
