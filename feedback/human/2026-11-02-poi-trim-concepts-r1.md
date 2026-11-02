@@ -27,3 +27,7 @@ P1, P2, P3 (the Chop Shop, Uplink Crowns, the Night Bazaar): keep.
 4. Sign script: i like the idea of chinese mixed with english. this is set in the future. i believe chinglish will be language of this place. so mixture of english and chinese signs. if they have multilingual puns even better.
 5. Government: Just called the The State for now
 6. Megacorps: it's ambiguous what they sell but should be similar to insurance, healthcare, pharmaceuticals, processed food (in this world processed food is the only food after State sanctioned Nutrient+ think soylent green. Megacorp also makes technology and robots.
+
+## Follow-up answers
+
+- 2026-11-02 21:03Z, fixer name (Mags or Dao?): "Dao Mandela"

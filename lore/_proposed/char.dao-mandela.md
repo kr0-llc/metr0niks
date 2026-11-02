@@ -1,25 +1,25 @@
 ---
-id: char.fixer-mags
+id: char.dao-mandela
 type: character
-name: Mags
-aliases: [Dao]
+name: Dao Mandela
+aliases: []
 status: proposed
-summary: "Proposed fixer: runs a Krew garage and keeps a stall in the Night Bazaar. Two name options, Mags or Dao; kr0 picks."
+summary: "Proposed fixer Dao Mandela: runs a Krew garage and keeps a stall in the Night Bazaar."
 relations:
   - { rel: member_of, id: faction.crew }
   - { rel: related_to, id: place.chop-shop }
   - { rel: related_to, id: place.night-bazaar }
 rules: []
-source: "lore-writer, 2026-11-02, poi-trim-lore, from kr0's answer 2 (mechanics and fixers, open to suggestions)"
+source: "lore-writer, 2026-11-02, poi-trim-lore, from kr0's answer 2 (mechanics and fixers, open to suggestions); name from kr0, 2026-11-02 21:03Z"
 updated: 2026-11-02
 ---
 
 ## Facts
 
-- Name options for this one fixer: Mags or Dao (listed as an alias). Same character, same facts. kr0 picks; the other is dropped.
+- Named Dao Mandela by kr0 (2026-11-02 21:03Z).
 - Runs a garage of the Krew and keeps a stall in the Night Bazaar.
 - Sells parts at the stall and rebuilds mechs at the garage; the two are never mentioned in the same breath.
-- Both names fit the city's Chinglish signs (proposed).
+- The name fits the city's Chinglish signs (proposed).
 
 ## Voice
 
@@ -35,5 +35,4 @@ updated: 2026-11-02
 
 ## Open questions
 
-- Name: Mags or Dao.
 - Is the fixer the player's garage contact?
