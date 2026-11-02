@@ -312,6 +312,7 @@ namespace Hardlight.Sim
                 {
                     if (!Nav.Alive[n] || !InBand(band, n)) continue;
                     if (!first && Nav.PathMetres(Flow, n) > HlTune.SpawnMaxPath) continue;
+                    if (walks && Nav.PathMetres(Flow, n) == float.MaxValue) continue;   // a walker must be able to reach a mech (N6)
                     bool near = false, seen = false;
                     foreach (var q in Mechs)
                     {
@@ -399,7 +400,7 @@ namespace Hardlight.Sim
 
         // FNV-1a over every field a rule reads (reviewer D2): two raids with the same hash are in the same state.
         // Not hashed, because no rule reads them: Mech.Firing, LastGrade, Kills, Cue (a HUD cue timer), AimPitch (view);
-        // Enemy.Flash, LastGrade (views), Orb.From, Raid.Spawned, Banked (counters). It is a same-build guarantee
+        // Enemy.Flash (view), Orb.From, Raid.Spawned, Banked (counters). It is a same-build guarantee
         // (System.Math is not bit-identical across runtimes; TDD-D26 is host-authoritative).
         public ulong StateHash()
         {
@@ -423,7 +424,7 @@ namespace Hardlight.Sim
                 F(e.X); F(e.Y); F(e.Z); F(e.Vx); F(e.Vy); F(e.Vz); F(e.Head); F(e.Hp); F(e.MaxHp); F(e.R); F(e.H);
                 U((ulong)e.State); F(e.T); F(e.Cd); F(e.Stag); F(e.StrafeT); F(e.Strafe);
                 F(e.KnockT); F(e.KVx); F(e.KVz); F(e.KStruct); U((ulong)(e.KnockBy + 1)); F(e.Cx); F(e.Cz); B(e.HitDone);
-                F(e.StuckT); F(e.StuckX); F(e.StuckZ); F(e.Wind); U((ulong)(e.LastBy + 1)); U((ulong)e.LastKind);
+                F(e.StuckT); F(e.StuckX); F(e.StuckZ); F(e.Wind); U((ulong)(e.LastBy + 1)); U((ulong)e.LastKind); U((ulong)e.LastGrade);   // killBot reads LastGrade (a Perfect kill doubles scrap)
             }
             foreach (var o in Orbs) { F(o.X); F(o.Y); F(o.Z); F(o.Vx); F(o.Vy); F(o.Vz); F(o.Life); F(o.Dmg); }
             foreach (var s in Scraps) { F(s.X); F(s.Y); F(s.Z); F(s.Vx); F(s.Vy); F(s.Vz); B(s.Settled); }
