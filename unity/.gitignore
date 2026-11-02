@@ -31,3 +31,8 @@
 *.mdb.meta
 sysinfo.txt
 crashlytics-build.properties
+
+# Netcode for GameObjects regenerates this list in every Editor; the net POC uses its own list in Assets/NetPoc/Prefabs
+/[Aa]ssets/DefaultNetworkPrefabs.asset*
+# WebGL builds drop Burst output here
+/[Dd]ata/Plugins/lib_burst_generated*
