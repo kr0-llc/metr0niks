@@ -70,7 +70,7 @@ namespace Hardlight.Runtime
 
         public void ShowTitle()
         {
-            Phase = Phase.Title; run.Paused = true; run.CameraFree = true; SetHud(false);
+            garageRoot.gameObject.SetActive(false); Phase = Phase.Title; run.Paused = true; run.CameraFree = true; SetHud(false);
             title.Show(true); garage.Show(false); report.Show(false);
             Cursor.lockState = CursorLockMode.None;
         }
@@ -79,7 +79,7 @@ namespace Hardlight.Runtime
         {
             if (Campaign == null) NewCampaign();
             if (!SeedIsTyped) RollSeed(); else ApplySeed();     // a fresh roll for this garage visit unless the player typed one
-            Phase = Phase.Garage; run.Paused = true; run.CameraFree = true; SetHud(false);
+            garageRoot.gameObject.SetActive(true); Phase = Phase.Garage; run.Paused = true; run.CameraFree = true; SetHud(false);
             title.Show(false); report.Show(false); garage.Show(true); garage.Refresh();
             Cursor.lockState = CursorLockMode.None;
         }
@@ -106,7 +106,7 @@ namespace Hardlight.Runtime
 
         public void DropIn()
         {
-            var save = Campaign.Save;
+            garageRoot.gameObject.SetActive(false); var save = Campaign.Save;
             int seed = ChosenSeed; RaidSeed = seed;
             BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = Campaign.PlanFor(seed);
             Campaign.BeginRaid(seed);
@@ -120,7 +120,7 @@ namespace Hardlight.Runtime
 
         void ShowReport()
         {
-            Phase = Phase.Report; run.Paused = true; run.CameraFree = true; SetHud(false);
+            garageRoot.gameObject.SetActive(false); Phase = Phase.Report; run.Paused = true; run.CameraFree = true; SetHud(false);
             report.Show(true); report.Open(run.Raid);
             Cursor.lockState = CursorLockMode.None;
         }
@@ -219,9 +219,13 @@ namespace Hardlight.Runtime
             var cam = run.Cam;
             if (ph == Phase.Garage)
             {
-                cam.transform.SetPositionAndRotation(GaragePos + new Vector3(-9f, 8.5f, -22f), Quaternion.Euler(10f, 22f, 0));
-                cam.fieldOfView = 52f;
-                if (garageMech) garageMech.transform.rotation = Quaternion.Euler(0, Time.unscaledTime * 18f + 150f, 0);
+                // the board's three-quarter view, slightly high, with a slow breathing drift so the bay feels alive
+                float t = Time.unscaledTime;
+                var pos = GaragePos + Garage.GarageStage.CamPos + new Vector3(Mathf.Sin(t * 0.21f) * 0.9f, Mathf.Sin(t * 0.17f) * 0.35f, Mathf.Sin(t * 0.13f) * 0.5f);
+                var look = GaragePos + Garage.GarageStage.CamLook;
+                cam.transform.SetPositionAndRotation(pos, Quaternion.AngleAxis(Garage.GarageStage.CamYawShift, Vector3.up) * Quaternion.LookRotation(look - pos, Vector3.up));
+                cam.fieldOfView = Garage.GarageStage.CamFov;
+                if (garageMech) garageMech.transform.rotation = Quaternion.Euler(0, 160f + Mathf.Sin(t * 0.35f) * 30f, 0);
                 return;
             }
             // the title and the report: a slow orbit over the district
@@ -232,22 +236,18 @@ namespace Hardlight.Runtime
             cam.fieldOfView = 45f;
         }
 
-        // the garage: the frame turning on a dark plinth, high over the district (no per-part visuals in M2)
+        // the garage: the frame in a built workshop (Runtime/Garage), high over the district; shown in the Garage phase only
         void BuildGarageStage()
         {
             garageRoot = new GameObject("garage").transform;
             garageRoot.SetParent(transform, false);
             garageRoot.position = GaragePos;
-            var plinth = PInk.Cyl(garageRoot, new Vector3(0, -0.6f, 0), 12f, 1.2f, PInk.Mat(PInk.Hex("23222f")));
-            PInk.Cyl(garageRoot, new Vector3(0, -0.75f, 0), 12.5f, 0.9f, PInk.Glow(PInk.Pink, 2f, PInk.Pink));   // a glowing rim under the dark top
+            Garage.GarageStage.Build(garageRoot);                  // the built ink workshop (kr0 2026-11-02: not a floating platform)
             garageMech = InkPoc.Breaker.Build(garageRoot);
             garageMech.transform.localScale = Vector3.one * ActorViews.MechScale;
             TripoRig.Attach(garageMech);                          // the Tripo ink look, F1 flips it with the raid's
             garageMech.transform.localPosition = Vector3.zero;
             garageMech.enabled = false;                           // a still pose; HlGame turns it
-            var key = new GameObject("garage light").AddComponent<Light>();
-            key.transform.SetParent(garageRoot, false); key.transform.localPosition = new Vector3(-8, 16, -12);
-            key.type = LightType.Point; key.range = 50; key.intensity = 6; key.color = new Color(1f, 0.85f, 0.9f);
         }
 
         // ---- pause and settings (plain IMGUI, not ink)

@@ -56,3 +56,22 @@ Changed (gap items 1, 2, 3, 4, 6):
 - **Facades** (`HlInkLit.shader`): floor lines, pilasters, window grid with some windows lit, on plain walls, faded with distance.
 
 Gap that remains: no kanji decals or graffiti on facades, no glass walkway, no light pools on the ground from signs, rubble and flying shards (Feel), the mech is still a primitive build (no Scenario part meshes), surface wash is still soft noise not dry brush, Netsight and HUD finish belong to the other pass. The flat lilac slab tops of far roofs still read plain.
+
+## Look pass 2: the boards' day look and a built garage (juicer, 2026-11-02)
+
+kr0: "the garage currently is a floating area ... i still don't see the game as capturing the look of the ink art concept." The lead's diagnosis held: the game was saturated night neon (deep indigo, glowing magenta) where the boards are an overcast day. Captures `art/hardlight/look2-{street,combat,garage}.png`, side by side `look2-vs-board.png`.
+
+**What changed (views, shaders, UI layout only; no `Sim/` file touched by this pass)**
+- Grade (`HlRunner.InkGrade`): light lavender-grey fog and sky (haze, not night), cooler flat ambient, cream sun, shadow band raised to 0.82 of the lit tone (two flat tones, hatching lighter), bloom threshold 1.5 so only neon blooms, saturation -8, vignette 0.2, pink sky haze cut to 0.12, silhouette line 5.2 px and interior 1.5 px.
+- District palette (`Dressing/BoardPalette.cs`, used by `DistrictView`): light asphalt, cream and grey-lavender concrete, slate-blue and muted rust and ochre; neon 2.6x instead of 3.2x.
+- Crew mech (`HlInkLit` `_Grade*`, `TripoKit.GradeCrew`): the baked magenta and blue textures go through a tan and rust gradient map with the strongly pink parts kept as light accents. Government units unchanged (red).
+- Garage (`Runtime/Garage/`): the floating plinth is a built bay: cut-away slab, back and left walls, header and I-beams, gantry crane with hoist and slings, two pillars with tags (HACK THE PLANET, NEO SCRAP, KR0, METR0NIKS REFIT BAY), roller shutter, pegboard of tools, shelves of salvage, workbench with plasma cutter, drums, tool chest, tread, floor cables and hanging cables, neon tubes with coloured light pools, four hologram screens, four crew figures. Three-quarter high camera with a slow drift, mech swaying on a turntable. Built only while the Garage phase shows.
+- Garage UI (`GarageScreen`): one cream "REFIT CONFIGURATION" panel at the right (tabs, part cards, buttons, five stat bars, seed, Drop in); next-level card and bank over the workshop floor at the left.
+
+**Numbers:** compile clean; Hardlight EditMode 250/251 (the one failure, `AReplayCode_ParsesSeedAndLevel`, is the implementer's in-flight seed work in `Sim/HlSeed.cs`, not this pass); PlayMode 9/9; `npm test` passes. Autopilot raid, 1080p Editor: 109 to 230 fps at wave 4 with 8 enemies, 130+ at waves 2 and 3 (the autopilot died on wave 4 before wave 5).
+
+**Remaining gap to the boards**
+1. Line character: the boards use clean confident pen lines; ours wobble and the paper grain muddies the frame. A thinner boil and less grain would read closer.
+2. Detail density: the street has glyph signs but no kanji, graffiti walls, cables across the street, or glass skybridge yet; the garage has no wall of parts or people with faces. The crew figures are blocky.
+3. Colour: shadows still lean lilac against the boards' blue-grey; the sun and fog could go a step cooler. The garage bottom third is empty floor under the UI cards.
+4. Enemy shells and the Tripo mech are still heavy at game distance; the boards' mechs are lighter and more orange.

@@ -17,6 +17,11 @@ Shader "Hardlight/InkLit"
         _SeeThrough ("Fade out as a blocker between the camera and the mech (0 for actors)", Float) = 1
         _MapGamma ("Base map gamma (above 1 deepens the light areas of baked ink textures)", Float) = 1
         _Grime ("Grime band at the foot (m)", Float) = 0
+        _GradeAmount ("Crew grade: gradient-map the baked texture (0 off)", Range(0,1)) = 0
+        _GradeDark ("Grade dark", Color) = (0.28,0.19,0.2,1)
+        _GradeMid ("Grade mid", Color) = (0.78,0.52,0.34,1)
+        _GradeLight ("Grade light", Color) = (0.97,0.86,0.7,1)
+        _GradeKeep ("Grade keeps saturated pink (0..1)", Range(0,1)) = 0.8
         _Flash ("Hit flash", Range(0,1)) = 0
         _FlashColor ("Hit flash colour", Color) = (1,0.31,0.6,1)
     }
@@ -41,6 +46,7 @@ Shader "Hardlight/InkLit"
             float _SeeThrough;
             float _Grime;
             half _Flash;
+            half4 _GradeDark; half4 _GradeMid; half4 _GradeLight; float _GradeAmount; float _GradeKeep;
             half4 _FlashColor;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -101,6 +107,14 @@ Shader "Hardlight/InkLit"
                 float3 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
                 tex = lerp(dot(tex, float3(0.299, 0.587, 0.114)).xxx, tex, _MapSaturation);
                 tex = pow(max(tex, 0.0001), _MapGamma);
+                if (_GradeAmount > 0.001)
+                {
+                    // the boards' mechs are warm tan and rust with pink lights: map the baked magenta-and-blue ink onto a tan ramp, keep the strongly pink bits
+                    float gl = saturate(dot(tex, float3(0.299, 0.587, 0.114)) * 1.15);
+                    float3 gm = gl < 0.5 ? lerp(_GradeDark.rgb, _GradeMid.rgb, gl * 2) : lerp(_GradeMid.rgb, _GradeLight.rgb, (gl - 0.5) * 2);
+                    float keep = smoothstep(0.18, 0.42, tex.r - tex.g) * _GradeKeep;
+                    tex = lerp(tex, lerp(gm, tex, keep), _GradeAmount);
+                }
                 float3 albedo = _BaseColor.rgb * tex * lerp(float3(1, 1, 1), i.color.rgb, _UseVertexColor);
                 float w = InkFbm3(ws * _WashScale);
                 float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));

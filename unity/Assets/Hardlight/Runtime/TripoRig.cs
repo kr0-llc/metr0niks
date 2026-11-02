@@ -59,6 +59,7 @@ namespace Hardlight.Runtime
             var net = PInk.Pink;
             var mTor = TripoKit.MakeMaterial(tor, net); var mMini = TripoKit.MakeMaterial(mini, net);
             var mBun = TripoKit.MakeMaterial(bun, net); var mLeg = TripoKit.MakeMaterial(leg, net);
+            TripoKit.GradeCrew(mTor); TripoKit.GradeCrew(mMini); TripoKit.GradeCrew(mBun); TripoKit.GradeCrew(mLeg);
             var yaw = TripoKit.Yaw;
 
             // torso on the pitch pivot, bottom centre just under it where the pelvis plate meets the legs

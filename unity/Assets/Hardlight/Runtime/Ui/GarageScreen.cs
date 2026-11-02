@@ -17,7 +17,7 @@ namespace Hardlight.Runtime.Ui
         readonly List<Button> tabs = new List<Button>(); readonly List<Button> tiles = new List<Button>();
         HlUi.Bar[] bars; Text derived, plan, bank, hint, msg, desc;
         Button action, upgrade, repair, drop;
-        InputField seedField; Text seedLabel;
+        InputField seedField; Text seedLabel; Image hintBack;
         RectTransform tileRoot;
         public GameObject Default => drop.gameObject;
         static readonly string[] SlotNames = { "CORE", "ARM-R", "ARM-L", "SHOULDER", "LEGS", "REACTOR" };
@@ -28,53 +28,70 @@ namespace Hardlight.Runtime.Ui
             var s = c.gameObject.AddComponent<GarageScreen>(); s.game = g; s.Build(); return s;
         }
 
+        // Layout after the board's "REFIT CONFIGURATION" panel (ink-garage.jpg): the workshop fills the left, one cream panel with a
+        // black outline holds the slot tabs, the part cards, the stats and the buttons on the right. Cards along the bottom left carry
+        // the next level and the bank. Reference size 1920 x 1080, centre origin.
+        static readonly Color PanelBack = PInk.Hex("e9e2d0");
+        const float PX = 556f;            // the right panel's centre
+
         void Build()
         {
             var root = HlUi.Node(transform, "Garage");
-            HlUi.Label(root, "THE GARAGE", 72, HlUi.Paper, new Vector2(-590, 470), new Vector2(700, 90), TextAnchor.MiddleLeft, true, 3f);
-            // slot tabs
+            // top-left: the title strip over the workshop
+            var strip = HlUi.Img(root, "TitleStrip", HlUi.Panel, HlUi.Paper, new Vector2(-640, 478), new Vector2(560, 84), new Vector2(0.5f, 0.5f));
+            HlUi.Label(strip.rectTransform, "THE GARAGE", 58, HlUi.Ink0, Vector2.zero, new Vector2(520, 76), TextAnchor.MiddleCenter, true);
+            // the right panel
+            HlUi.Img(root, "PanelBack", HlUi.Panel, PanelBack, new Vector2(PX, 0), new Vector2(770, 1056), new Vector2(0.5f, 0.5f));
+            HlUi.Label(root, "REFIT CONFIGURATION", 44, HlUi.Ink0, new Vector2(PX, 480), new Vector2(740, 56), TextAnchor.MiddleCenter, true);
+            // slot tabs: one row
             for (int i = 0; i < 6; i++)
             {
                 int s = i;
-                tabs.Add(HlUi.Button(root, SlotNames[i], new Vector2(-835 + (i % 3) * 190, 380 - (i / 3) * 76), new Vector2(180, 68), HlUi.Dark, () => { slot = (Slot)s; selected = game.Campaign.FittedIn(slot); Refresh(); }, 30));
+                tabs.Add(HlUi.Button(root, SlotNames[i], new Vector2(PX - 308 + i * 123, 418), new Vector2(117, 60), HlUi.Dark, () => { slot = (Slot)s; selected = game.Campaign.FittedIn(slot); Refresh(); }, 22));
             }
             tileRoot = HlUi.Node(root, "Tiles");
-            desc = HlUi.Label(root, "", 28, HlUi.Paper, new Vector2(-640, -330), new Vector2(560, 120), TextAnchor.UpperLeft, false, 1.5f);
-            action = HlUi.Button(root, "BUY", new Vector2(-780, -440), new Vector2(270, 84), PInk.Pink, Act, 34);
-            upgrade = HlUi.Button(root, "UPGRADE", new Vector2(-500, -440), new Vector2(270, 84), HlUi.Dark, Upgrade, 30);
-            msg = HlUi.Label(root, "", 30, PInk.Pink, new Vector2(-640, -505), new Vector2(560, 40), TextAnchor.MiddleCenter, false, 1.5f);
+            desc = HlUi.Label(root, "", 26, HlUi.Ink0, new Vector2(PX, -50), new Vector2(720, 96), TextAnchor.MiddleLeft, false, 0f);
+            action = HlUi.Button(root, "BUY", new Vector2(PX - 250, -130), new Vector2(230, 70), PInk.Pink, Act, 32);
+            upgrade = HlUi.Button(root, "UPGRADE", new Vector2(PX, -130), new Vector2(230, 70), HlUi.Dark, Upgrade, 28);
+            repair = HlUi.Button(root, "REPAIR ALL", new Vector2(PX + 250, -130), new Vector2(230, 70), HlUi.Dark, Repair, 26);
+            msg = HlUi.Label(root, "", 26, PInk.Pink, new Vector2(PX, -180), new Vector2(720, 28), TextAnchor.MiddleCenter, false, 0f);
 
-            // stats, right
-            var sp = HlUi.Img(root, "Stats", HlUi.Panel, HlUi.Paper, new Vector2(640, 250), new Vector2(560, 470), new Vector2(0.5f, 0.5f)).rectTransform;
-            HlUi.Label(sp, "YOUR FRAME", 40, HlUi.Ink0, new Vector2(0, 200), new Vector2(500, 50), TextAnchor.MiddleCenter, true);
+            // stats: five bars, as the board's POWER ARMOR SPEED WEIGHT HEAT
             string[] names = { "POWER", "ARMOUR", "SPEED", "WEIGHT", "HEAT" };
             bars = new HlUi.Bar[5];
-            for (int i = 0; i < 5; i++) bars[i] = HlUi.MakeBar(sp, names[i], new Vector2(0, 140 - i * 56), 500);
-            derived = HlUi.Label(sp, "", 26, HlUi.Ink0, new Vector2(0, -175), new Vector2(510, 110), TextAnchor.MiddleCenter);
+            for (int i = 0; i < 5; i++)
+            {
+                bars[i] = HlUi.MakeBar(root, names[i], new Vector2(PX, -222 - i * 40), 720);
+                ((RectTransform)bars[i].Now.transform.parent).sizeDelta = new Vector2(720, 36);
+            }
+            derived = HlUi.Label(root, "", 22, HlUi.Ink0, new Vector2(PX, -424), new Vector2(740, 50), TextAnchor.MiddleCenter);
 
-            // next level card, bank, repair, drop in
-            var pc = HlUi.Img(root, "Plan", HlUi.Panel, HlUi.Dark, new Vector2(640, -150), new Vector2(560, 290), new Vector2(0.5f, 0.5f)).rectTransform;
-            plan = HlUi.Label(pc, "", 30, HlUi.Paper, new Vector2(0, 0), new Vector2(510, 270), TextAnchor.MiddleLeft);
-            bank = HlUi.Label(root, "", 48, HlUi.Paper, new Vector2(470, -340), new Vector2(400, 60), TextAnchor.MiddleLeft, true, 2.5f);
-            repair = HlUi.Button(root, "REPAIR ALL", new Vector2(780, -340), new Vector2(260, 70), HlUi.Dark, Repair, 30);
-            drop = HlUi.Button(root, "DROP IN", new Vector2(640, -440), new Vector2(560, 100), PInk.Pink, () => game.DropIn(), 56);
-            // the raid seed: blank = a fresh random one every drop-in; typed = that seed, so a run can be replayed
-            seedLabel = HlUi.Label(root, "", 28, HlUi.Paper, new Vector2(40, -385), new Vector2(420, 40), TextAnchor.MiddleCenter, false, 1.5f);
-            var sbg = HlUi.Img(root, "SeedField", HlUi.Panel, HlUi.Paper, new Vector2(40, -440), new Vector2(420, 70), new Vector2(0.5f, 0.5f));
+            // seed and drop in
+            seedLabel = HlUi.Label(root, "", 24, HlUi.Ink0, new Vector2(PX - 190, -464), new Vector2(330, 30), TextAnchor.MiddleCenter, false, 0f);
+            var sbg = HlUi.Img(root, "SeedField", HlUi.Panel, HlUi.Paper, new Vector2(PX - 190, -498), new Vector2(330, 44), new Vector2(0.5f, 0.5f));
             sbg.raycastTarget = true;
-            var stext = HlUi.Label(sbg.rectTransform, "", 36, HlUi.Ink0, Vector2.zero, new Vector2(390, 60), TextAnchor.MiddleCenter);
-            var sph = HlUi.Label(sbg.rectTransform, "blank = random", 30, new Color(0.35f, 0.33f, 0.45f), Vector2.zero, new Vector2(390, 60), TextAnchor.MiddleCenter);
+            var stext = HlUi.Label(sbg.rectTransform, "", 30, HlUi.Ink0, Vector2.zero, new Vector2(310, 48), TextAnchor.MiddleCenter);
+            var sph = HlUi.Label(sbg.rectTransform, "blank = random", 26, new Color(0.35f, 0.33f, 0.45f), Vector2.zero, new Vector2(310, 48), TextAnchor.MiddleCenter);
             stext.horizontalOverflow = sph.horizontalOverflow = HorizontalWrapMode.Overflow;
             seedField = sbg.gameObject.AddComponent<InputField>();
             seedField.textComponent = stext; seedField.placeholder = sph; seedField.characterLimit = 24; seedField.lineType = InputField.LineType.SingleLine;
             seedField.onValueChanged.AddListener(t => game.SetSeedText(t));
-            hint = HlUi.Label(root, "", 30, HlUi.Paper, new Vector2(0, -505), new Vector2(900, 40), TextAnchor.MiddleCenter, false, 1.5f);
+            drop = HlUi.Button(root, "DROP IN", new Vector2(PX + 180, -486), new Vector2(380, 74), PInk.Pink, () => { if (game.InCoop) game.ReturnToLobby(); else game.DropIn(); }, 50);   // co-op: the garage returns to the lobby, where Ready sends the loadout
+
+            // bottom left: the next level's card and the bank, over the workshop floor
+            var pc = HlUi.Img(root, "Plan", HlUi.Panel, HlUi.Paper, new Vector2(-520, -420), new Vector2(880, 190), new Vector2(0.5f, 0.5f)).rectTransform;
+            plan = HlUi.Label(pc, "", 26, HlUi.Ink0, new Vector2(0, 0), new Vector2(840, 176), TextAnchor.MiddleLeft);
+            var bk = HlUi.Img(root, "Bank", HlUi.Panel, HlUi.Paper, new Vector2(-770, 478 - 100), new Vector2(300, 74), new Vector2(0.5f, 0.5f));
+            bank = HlUi.Label(bk.rectTransform, "", 44, HlUi.Ink0, Vector2.zero, new Vector2(280, 66), TextAnchor.MiddleCenter, true);
+            hintBack = HlUi.Img(root, "HintBack", HlUi.Panel, HlUi.Paper, new Vector2(-520, -300), new Vector2(880, 52), new Vector2(0.5f, 0.5f));
+            hint = HlUi.Label(hintBack.rectTransform, "", 28, HlUi.Ink0, Vector2.zero, new Vector2(850, 46), TextAnchor.MiddleCenter, false, 0f);
         }
 
         public void Show(bool on) { gameObject.SetActive(on); }
 
         public void Refresh()
         {
+            HlUi.SetText(drop, game.InCoop ? "BACK TO LOBBY" : "DROP IN");
             var c = game.Campaign; var s = c.Save;
             if (selected == null && Parts.Starter[(int)slot] != null) selected = c.FittedIn(slot);
             for (int i = 0; i < tabs.Count; i++) tabs[i].GetComponent<Image>().color = i == (int)slot ? PInk.Pink : HlUi.Dark;
@@ -121,6 +138,7 @@ namespace Hardlight.Runtime.Ui
             if (seedField.text != game.SeedText) seedField.SetTextWithoutNotify(game.SeedText);
             bool first = s.Bank == 0 && s.Records.Extracts == 0;
             hint.text = first ? "Nothing to buy yet: drop in, extract, and spend the scrap here." : "";
+            hintBack.gameObject.SetActive(hint.text.Length > 0);
             if (first && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(drop.gameObject);
         }
 
@@ -152,7 +170,7 @@ namespace Hardlight.Runtime.Ui
                 string afford = !owned && s.Bank >= p.Price ? "   <color=#ff4f9a>AFFORDABLE NOW</color>" : "";
                 text = $"<b>{p.Name}</b>   {rarity}\n{state}{extra}{afford}";
             }
-            var b = HlUi.Button(tileRoot, "", new Vector2(-640, 230 - row * 118), new Vector2(560, 108), sel ? PInk.Hex("fff3d6") : HlUi.Paper, () => { selected = id; Refresh(); }, 28, false);
+            var b = HlUi.Button(tileRoot, "", new Vector2(PX, 330 - row * 94), new Vector2(730, 86), sel ? PInk.Hex("fff3d6") : HlUi.Paper, () => { selected = id; Refresh(); }, 24, false);
             var t = b.GetComponentInChildren<Text>(); t.text = text; t.alignment = TextAnchor.MiddleLeft;
             if (fitted) b.GetComponent<Image>().color = sel ? PInk.Hex("ffd6e6") : PInk.Hex("f6dfe8");
             return b;

@@ -54,11 +54,11 @@ namespace Hardlight.Runtime
             for (byte i = 1; i < RInk.Rgb.Length; i++)
             {
                 uint k = RInk.Rgb[i];
-                var col = Feel.HlPalette.District(i, new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f));
+                var col = Dressing.BoardPalette.District(i, new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f));
                 var m = new Material(inkLit) { name = "hardlight ink " + i, enableInstancing = true };
                 m.SetColor("_BaseColor", col);
                 m.SetFloat("_Grime", 7f);
-                if (RInk.Glows(i)) m.SetColor("_EmissionColor", col * Feel.HlPalette.Glow(i));
+                if (RInk.Glows(i)) m.SetColor("_EmissionColor", col * Dressing.BoardPalette.Glow(i));
                 m.SetColor("_NetColor", new Color(0.27f, 0.88f, 1f, 0f));
                 inkMats[i] = m;
                 colourIndex[(k << 8) | (RInk.Glows(i) ? 0u : 0xffu)] = i;

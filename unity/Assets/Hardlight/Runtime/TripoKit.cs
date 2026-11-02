@@ -94,6 +94,15 @@ namespace Hardlight.Runtime
             return m;
         }
 
+        // The crew's mech in the boards' colours: warm tan and rust through a gradient map, pink lights kept (HlInkLit _Grade*).
+        public static float CrewGrade = 0.9f;
+        public static void GradeCrew(Material m)
+        {
+            m.SetFloat("_GradeAmount", CrewGrade);
+            m.SetFloat("_MapSaturation", 1f); m.SetFloat("_MapGamma", 1f);
+            m.SetColor("_BaseColor", Color.white);
+        }
+
         // The mesh's bounds after turning it by yaw (unscaled). A fraction (u across, v up, w along +Z) reads off this box.
         public static Bounds Oriented(TripoAsset a, float yaw)
         {

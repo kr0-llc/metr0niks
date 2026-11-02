@@ -119,39 +119,43 @@ namespace Hardlight.Runtime
         // a heavier brush on the silhouettes. Look only; the sim never reads any of it.
         void InkGrade()
         {
-            RenderSettings.fogColor = new Color(0.2f, 0.13f, 0.3f);
-            RenderSettings.fogStartDistance = 75f; RenderSettings.fogEndDistance = 340f;
-            RenderSettings.ambientLight = new Color(0.3f, 0.29f, 0.46f);
-            Cam.backgroundColor = new Color(0.1f, 0.07f, 0.2f);
+            // look 2 (kr0, 2026-11-02): the boards are a muted overcast day, not night neon. Grey-lavender and slate concrete,
+            // cream paper, flat cel shading, heavy black line, neon only as small pastel accents. Fog and sky are a soft haze.
+            RenderSettings.fogColor = new Color(0.74f, 0.75f, 0.82f);
+            RenderSettings.fogStartDistance = 55f; RenderSettings.fogEndDistance = 300f;
+            RenderSettings.ambientLight = new Color(0.66f, 0.67f, 0.74f);
+            Cam.backgroundColor = new Color(0.76f, 0.75f, 0.86f);
             foreach (var l in GetComponentsInChildren<Light>())
-                if (l.type == LightType.Directional) { l.color = new Color(1f, 0.93f, 0.86f); l.intensity = 1.35f; }
+                if (l.type == LightType.Directional) { l.color = new Color(1f, 0.95f, 0.86f); l.intensity = 1.2f; }
             var ink = FindAnyObjectByType<InkLook>();
             if (ink != null)
             {
-                ink.hatch = 0.6f; ink.hatchPerMetre = 2.8f; ink.hatchColor = new Color(0.07f, 0.05f, 0.16f);
-                ink.shadowTint = new Color(0.3f, 0.3f, 0.58f);
-                ink.litThreshold = 0.46f; ink.midThreshold = 0.14f; ink.wash = 0.3f;
+                ink.hatch = 0.4f; ink.hatchPerMetre = 2.8f; ink.hatchColor = new Color(0.34f, 0.33f, 0.46f);
+                ink.shadowTint = new Color(0.82f, 0.82f, 0.93f);          // the shadow band is a slightly cooler step of the same colour
+                ink.litThreshold = 0.46f; ink.midThreshold = 0.14f; ink.wash = 0.22f;
                 ink.paperGrain = 0.1f; ink.paperTint = 0.08f; ink.paperFibre = 0.06f;
-                ink.lineColor = new Color(0.07f, 0.04f, 0.1f); ink.lineBoil = 0.55f;
-                ink.skyTop = new Color(0.05f, 0.04f, 0.14f); ink.skyBottom = new Color(0.26f, 0.15f, 0.36f);
+                ink.lineColor = new Color(0.05f, 0.04f, 0.09f); ink.lineBoil = 0.55f;
+                ink.skyTop = new Color(0.56f, 0.62f, 0.8f); ink.skyBottom = new Color(0.86f, 0.82f, 0.9f);
                 ink.Apply();
             }
             var look = FeelLayer != null ? FeelLayer.Look : null;
             if (look != null)
             {
-                look.Silhouette = 4.4f; look.Interior = 1.15f; look.InteriorDarkness = 0.85f; look.ThinFrom = 40f;
-                look.SkyHaze = new Color(1f, 0.28f, 0.58f, 0.4f);
+                look.Silhouette = 5.2f; look.Interior = 1.5f; look.InteriorDarkness = 0.92f; look.ThinFrom = 55f;
+                look.SkyHaze = new Color(1f, 0.74f, 0.86f, 0.12f);
             }
             var vol = FindAnyObjectByType<Volume>();
             if (vol != null && vol.sharedProfile != null)
             {
                 var p = vol.sharedProfile;
-                if (p.TryGet(out UnityEngine.Rendering.Universal.Bloom bloom)) { bloom.intensity.Override(1.5f); bloom.tint.Override(new Color(1f, 0.8f, 0.95f)); }
-                if (p.TryGet(out UnityEngine.Rendering.Universal.ColorAdjustments g)) { g.contrast.Override(28f); g.saturation.Override(14f); }
-                if (p.TryGet(out UnityEngine.Rendering.Universal.Vignette vg)) { vg.intensity.Override(0.42f); vg.color.Override(new Color(0.04f, 0.02f, 0.1f)); }
-                if (p.TryGet(out UnityEngine.Rendering.Universal.SplitToning sp)) { sp.shadows.Override(new Color(0.36f, 0.34f, 0.6f)); sp.highlights.Override(new Color(0.66f, 0.58f, 0.5f)); }
+                if (p.TryGet(out UnityEngine.Rendering.Universal.Bloom bloom)) { bloom.threshold.Override(1.5f); bloom.intensity.Override(0.7f); bloom.scatter.Override(0.45f); bloom.tint.Override(new Color(1f, 0.88f, 0.95f)); }
+                if (p.TryGet(out UnityEngine.Rendering.Universal.ColorAdjustments g)) { g.contrast.Override(8f); g.saturation.Override(-8f); g.colorFilter.Override(new Color(1f, 0.99f, 0.98f)); }
+                if (p.TryGet(out UnityEngine.Rendering.Universal.Vignette vg)) { vg.intensity.Override(0.2f); vg.color.Override(new Color(0.18f, 0.16f, 0.28f)); }
+                if (p.TryGet(out UnityEngine.Rendering.Universal.SplitToning sp)) { sp.shadows.Override(new Color(0.55f, 0.55f, 0.66f)); sp.highlights.Override(new Color(0.62f, 0.6f, 0.56f)); sp.balance.Override(0f); }
             }
         }
+
+
 
         public void Restart() => Restart(null, 1, null);
 
