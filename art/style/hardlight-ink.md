@@ -2,13 +2,13 @@
 
 The look of Hardlight Raid, for every agent and art run. Working version, 2 November 2026, built from kr0's picks: the ink boards (`art/boards-hardlight/ink-*.jpg`), Tim-o's art (`art/characters/tim-o/`) and kr0's marks (`feedback/human/2026-11-02-megapolis-battlefields.md`). Rules marked **canon** are kr0's word; the rest is *working* until kr0 marks the reference sheets. The palette and the red-government rule also live in `art/bible.md`; this page is the Hardlight ink detail. Grime Micro is the voxel prototype's look, not this one.
 
-Artboard with every sheet, tabbed by unit: `art/reviews/hardlight-reference-r1.html`.
+Artboard with every sheet, tabbed by unit: `art/reviews/hardlight-reference-r2.html`. Short lore per unit: `art/style/unit-lore.md` (proposed).
 
 ## Pillars
 
 - **A comic drawn on paper.** Every frame looks inked by hand and washed with watercolour on cream paper. Never glossy 3D, never photo detail.
 - **Whose street is this?** Crew machines are hand-made, asymmetric and loved; government machines are issued, symmetric and identical. Colour says the same thing at a glance: crew colours vs government red.
-- **Huge city, readable fight.** Mechs are 10 m; the city dwarfs them. Battles happen in wide spaces with many units, and each unit still reads by silhouette and one colour block.
+- **Huge city, readable fight.** Mechs are 8 m; the city dwarfs them. Battles happen in wide spaces with many units, and each unit still reads by silhouette and one colour block.
 
 ## Line, wash and paper
 
@@ -49,9 +49,9 @@ Rules: pink and cyan belong to the crew; red belongs to the government (**canon*
 
 ## Scale
 
-- Crew mech: 10 m, the scale unit. kr0 floated a smaller mech as the alternative to a bigger city; that is kr0's call.
-- Enemy heights (from the GDD and `art/voxel-boards/b-grime-micro.png`): riot drone 6.6 m across, police walker 8.1 m, rooftop sniper 6.3 m, Scuttler 3.4 m, Bulwark 8.8 m, Enforcer about 10 m, Warden about 35 m.
-- Cues: a door 2 m, a street lamp 6 m, a truck about a third of a mech's height, a tenement floor 3 m, towers 200 to 800 m.
+- Crew mech: **8 m**, the scale unit (kr0, 2 November 2026: "lets make the mechs 8m for now"; it was 10 m). Up to 4 crew mechs in a fight (kr0).
+- Enemy heights keep their ratio to the mech (from the GDD and `art/voxel-boards/b-grime-micro.png`): riot drone about 5.3 m across, police walker about 6.5 m, rooftop sniper about 5 m, Scuttler about 2.7 m, Bulwark about 7 m, Enforcer about 8 m, Warden about 28 m.
+- Cues: a door 2 m, a street lamp 6 m, a mech about two and a half trucks tall, a tenement floor 3 m, towers 200 to 800 m.
 
 ## Reference sheet standard (360 turnaround)
 
@@ -60,29 +60,29 @@ Rules: pink and cyan belong to the crew; red belongs to the government (**canon*
 - References sent with every run, in this order: Tim-o's sheet (layout), the ink board for the faction (`ink-enemies.jpg` or `ink-players-b.jpg`), then the unit's last kept sheet.
 - Prompt template: `art/prompts/_turnaround-template.txt`, with the unit description first.
 
-## Reference sheets (round 1, not canon yet)
+## Reference sheets (round 2; canon where marked)
 
 | Unit | Side | Spec | Sheet |
 | --- | --- | --- | --- |
-| Tim-o | crew | ASSET-012 | `art/drafts/ASSET-012/turn-r1/ASSET-012-turn-r1.jpg` |
+| Tim-o | crew | ASSET-012 | `art/drafts/ASSET-012/turn-r2/ASSET-012-turn-r2.jpg` |
 | Breaker | crew | ASSET-013 | `art/drafts/ASSET-013/turn-r1/ASSET-013-turn-r1.jpg` |
-| Runner | crew | ASSET-014 | `art/drafts/ASSET-014/turn-r1/ASSET-014-turn-r1.jpg` |
-| Support frame (unnamed) | crew | ASSET-015 | `art/drafts/ASSET-015/turn-r1/ASSET-015-turn-r1.jpg` |
+| Runner (canine, transforms) | crew | ASSET-014 | `art/drafts/ASSET-014/turn-r2/ASSET-014-turn-r2.jpg`, transform `art/drafts/ASSET-014/transform-r1/ASSET-014-transform-r1.jpg` |
+| Support | crew | ASSET-015 | `art/drafts/ASSET-015/turn-r1/ASSET-015-turn-r1.jpg` |
 | Longshot | crew | ASSET-016 | `art/drafts/ASSET-016/turn-r1/ASSET-016-turn-r1.jpg` |
-| Riot drone (patrol bot) | government | ASSET-005 | `art/drafts/ASSET-005/turn-r2/ASSET-005-turn-r2.jpg` |
-| Police walker (heavy loader) | government | ASSET-006 | `art/drafts/ASSET-006/turn-r3/ASSET-006-turn-r3.jpg` |
-| Rooftop sniper (bounty sniper) | government | ASSET-007 | `art/drafts/ASSET-007/turn-r2/ASSET-007-turn-r2.jpg` |
-| Scuttler | government | ASSET-008 | `art/drafts/ASSET-008/turn-r2/ASSET-008-turn-r2.jpg` |
-| Bulwark | government | ASSET-009 | `art/drafts/ASSET-009/turn-r2/ASSET-009-turn-r2.jpg` |
-| Warden (boss) | government | ASSET-010 | `art/drafts/ASSET-010/turn-r2/ASSET-010-turn-r2.jpg` |
+| Riot drone (patrol bot) | government | ASSET-005 | `art/drafts/ASSET-005/turn-r3/ASSET-005-turn-r3.jpg` |
+| Police walker (heavy loader) | government | ASSET-006 | **canon** `art/characters/police-walker/canon/turnaround-v1.jpg` |
+| Rooftop sniper (bounty sniper) | government | ASSET-007 | **canon** `art/characters/rooftop-sniper/canon/turnaround-v1.jpg` |
+| Scuttler | government | ASSET-008 | `art/drafts/ASSET-008/turn-r3/ASSET-008-turn-r3.jpg` |
+| Bulwark | government | ASSET-009 | **canon** `art/characters/bulwark/canon/turnaround-v1.jpg` |
+| Warden (boss, quadruped) | government | ASSET-010 | `art/drafts/ASSET-010/turn-r4/ASSET-010-turn-r4.jpg` |
 | Enforcer | government | ASSET-011 | `art/drafts/ASSET-011/turn-r1/ASSET-011-turn-r1.jpg` |
 
 When kr0 keeps a sheet it moves to `art/characters/<name>/canon/` and that character's `reference.html`, and this table points there.
 
 ## Level concept art
 
-- **Kept (kr0):** avenue canyon, `art/drafts/ASSET-002/ink-r2/ASSET-002-ink-r2.jpg`: the reference for a street battle, red government line, crew in the foreground.
-- **Under review:** plaza siege `art/drafts/ASSET-004/ink-r4/ASSET-004-ink-r4.jpg`, stacked interchange `art/drafts/ASSET-003/ink-r4/ASSET-003-ink-r4.jpg`.
+- **Under review:** avenue canyon `art/drafts/ASSET-002/ink-r3/ASSET-002-ink-r3.jpg`, plaza siege `art/drafts/ASSET-004/ink-r5/ASSET-004-ink-r5.jpg`, stacked interchange `art/drafts/ASSET-003/ink-r5/ASSET-003-ink-r5.jpg`.
+- **Level rule (kr0):** units come from the reference sheets, and at most 4 crew mechs fight. Send the unit sheets as reference images with the scene.
 - Battle spaces are wide and layered: long avenues, plazas hundreds of metres across, stacked decks. Haze separates depth layers; the skyline runs to the horizon.
 
 ## Prompting notes
@@ -91,3 +91,5 @@ When kr0 keeps a sheet it moves to `art/characters/<name>/canon/` and that chara
 - An old draft as a reference image pins the composition: drop it when asking for a different scale or design (the police walker stayed a van until the van board was removed).
 - Words like "riot" next to weapons can trip the safety filter; "patrol" and "security" pass.
 - The model still writes view labels on some sheets and tags like "TAG" on graffiti; check every sheet for text.
+- For a scene, send the scene's last draft first, then each unit's sheet, and name each unit by its reference number in the prompt; nine references at 21:9 can hit the token limit, so drop to six or set thinking to MEDIUM.
+- Redesign from words, without the old sheet, when a fix changes the body plan (the van walker, the two-legged Warden).

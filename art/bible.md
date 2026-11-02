@@ -4,7 +4,7 @@ The one page every art prompt, spec and review checks against. Working version, 
 
 ## Identity
 
-Renegade crews build ~10 m mechs out of scrap to fight a dystopian city government, at night, in the rain. The crew's machines look hand-made and loved; the government's look issued and identical. Every frame should answer: whose street is this?
+Renegade crews build ~8 m mechs out of scrap to fight a dystopian city government, at night, in the rain. The crew's machines look hand-made and loved; the government's look issued and identical. Every frame should answer: whose street is this?
 
 ## Style: Grime Micro
 
@@ -37,7 +37,7 @@ Rules: pink and cyan belong to the crew. **Government units and their lasers are
 
 ## Scale
 
-Mechs ~10 m. Doors, street lamps and cars are the scale cues: a door is 2 m, a street lamp 6 m, a tenement floor 3 m.
+Mechs ~8 m (kr0, 2 November 2026: "lets make the mechs 8m for now"; was 10 m). Enemies keep their size ratio to the mech. Doors, street lamps and cars are the scale cues: a door is 2 m, a street lamp 6 m, a tenement floor 3 m.
 
 ## Text in images
 
