@@ -14,7 +14,7 @@ Write kr0 and Metr0niks with a zero. Wherever the name is styled, the 0 is pink 
 
 ## The team
 
-Four agents, defined in `.claude/agents/`. A thread runs them in order; small fixes skip the architect.
+Four core agents run in order (small fixes skip the architect); four specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them; no CrewAI.
 
 | Agent | Job | Writes |
 | --- | --- | --- |
@@ -22,15 +22,24 @@ Four agents, defined in `.claude/agents/`. A thread runs them in order; small fi
 | implementer | Builds the plan, with a test per rule it touches | `game/`, `tests/` |
 | reviewer | Synthetic feedback against the GDD and the plan | `feedback/synthetic/` |
 | verifier | `npm test`, plays it in a browser, screenshots | Pushes to main, updates `BOARD.md` |
+| exploit-hunter | Finds farms, skips and stacks that break progression (read-only) | `feedback/synthetic/exploit-hunter/` |
+| narrative-consistency | Flags lore vs motive vs rule contradictions (read-only) | `feedback/synthetic/narrative-consistency/` |
+| game-feel | Pacing, rewards, agency; the fun gate for gameplay slices (read-only) | `feedback/synthetic/game-feel/` |
+| lore-writer | Drafts dialogue, item and quest text from the lore bible | `lore/_proposed/`, `content/text/_proposed/` |
+
+Specialists take a YAML brief and write a JSON report checked by `npm test` (`tools/schemas/README.md`). A gameplay slice is Done when tests pass and game-feel is not `block`.
 
 ## Folders
 
 | Folder | What lives there | Who writes |
 | --- | --- | --- |
 | `design/` | `gdd.md` (rules only), `tdd.md`, `proposals.md`, `level-design.md`, `gdd-template.md` | architect, with kr0 |
-| `decisions/` | `gdd-decisions.md`, `tdd-decisions.md`, and option papers | architect |
+| `decisions/` | `gdd-decisions.md`, `tdd-decisions.md`, `lore-decisions.md`, and option papers | architect |
+| `lore/` | The lore bible: the one source of truth for the fiction. Canon only by kr0 | kr0, architect; lore-writer in `_proposed/` |
+| `content/text/` | Dialogue, quest, item and codex text, each line grounded in lore ids | lore-writer drafts, kr0 accepts |
+| `tools/` | `rag/` (`npm run lore:ask`, `lore:get`, `lore:check`) and `schemas/` | implementer |
 | `feedback/human/` | kr0's verdicts | kr0 (agents transcribe) |
-| `feedback/synthetic/` | Reviewer reports | reviewer |
+| `feedback/synthetic/` | Reviewer and specialist reports | reviewer, specialists |
 | `research/` | Research notes | anyone |
 | `level-concepts/` | Level concepts (sibling of research/) | architect |
 | `tuning-runs/` | Sweep records (`*.jsonl`) and `README.md`, the tuning history | verifier |
@@ -43,7 +52,7 @@ Every new or retired document gets a row in `INDEX.md`.
 
 ## Decisions
 
-- Rows are `GDD-Dn` or `TDD-Dn`, newest first. Proposed until kr0 accepts or rejects.
+- Rows are `GDD-Dn`, `TDD-Dn` or `LORE-Dn`, newest first. Proposed until kr0 accepts or rejects.
 - Ideas kr0 hasn't adopted go in `design/proposals.md`, never in the GDD.
 - **Trim at each milestone:** fold accepted rows into the GDD/TDD text, keep the 10 newest in each log, move the rest to `archive/`. Trim `tuning-runs/README.md` and `BOARD.md` the same day.
 
@@ -69,7 +78,7 @@ Every new or retired document gets a row in `INDEX.md`.
 ## Ask kr0 first
 
 - Anything outward-facing: deploys, messages outside the project, new repos.
-- Deleting art. Changing a rule in the GDD.
+- Deleting art. Changing a rule in the GDD. Making lore canon.
 
 ## Elsewhere
 

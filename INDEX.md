@@ -5,6 +5,18 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | Path | Title |
 | --- | --- |
 | [.claude/agents/architect.md](.claude/agents/architect.md) |  |
+| [.claude/agents/exploit-hunter.md](.claude/agents/exploit-hunter.md) | Specialist: exploit hunter |
+| [.claude/agents/narrative-consistency.md](.claude/agents/narrative-consistency.md) | Specialist: narrative consistency |
+| [.claude/agents/game-feel.md](.claude/agents/game-feel.md) | Specialist: game feel (fun gate) |
+| [.claude/agents/lore-writer.md](.claude/agents/lore-writer.md) | Specialist: lore writer |
+| [.claude/skills/game-feel/SKILL.md](.claude/skills/game-feel/SKILL.md) | Game feel skill (vendored, dm-game) |
+| [.claude/skills/game-balance/SKILL.md](.claude/skills/game-balance/SKILL.md) | Game balance skill (vendored, dm-game) |
+| [tools/schemas/README.md](tools/schemas/README.md) | Specialist briefs and reports |
+| [lore/README.md](lore/README.md) | Metr0niks lore bible: canon rules, layout, tools |
+| [lore/bible.md](lore/bible.md) | Metr0niks bible (one page, all proposed) |
+| [lore/style.md](lore/style.md) | Metr0niks writing style |
+| [content/text/README.md](content/text/README.md) | Written content: format and grounding |
+| [decisions/lore-decisions.md](decisions/lore-decisions.md) | Metr0niks lore decision history |
 | [.claude/agents/implementer.md](.claude/agents/implementer.md) |  |
 | [.claude/agents/reviewer.md](.claude/agents/reviewer.md) |  |
 | [.claude/agents/verifier.md](.claude/agents/verifier.md) |  |

@@ -10,6 +10,7 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 
 | Thread | Owns files | Status |
 | --- | --- | --- |
+| Agent crew and lore bible | Released (files free) | Done (2026-11-02): four specialists in `.claude/agents/` (exploit-hunter, narrative-consistency, game-feel, lore-writer), report schema in `tools/schemas/`, `lore/` with 18 proposed entries seeded from the GDD and concepts (none canon yet), `content/text/`, RAG in `tools/rag/` (`npm run lore:ask`, `lore:get`, `lore:check`), checks in `npm test`; architect plans now end with a **Specialists** line and gameplay plans add **Player moment** and **Fun criteria**; game-feel verdict is the fun gate. CrewAI dropped (TDD-D25). Vendored `game-feel` and `game-balance` skills. First specialist audit of the Hardlight direction is the natural next run |
 | Voxel cityscape exploration | `research/2026-10-31-procedural-voxel-cityscapes.md`, `art/city-concepts/` | Concepts delivered, awaiting kr0's pick |
 | Ink proof of concept | Released (files free) | Done (2026-11-01): `unity/Assets/Scenes/InkPoc.unity`, playable third-person street block with the ink look (InkLit toon ramp + wash + shadow hatching, Render Graph outline pass with line boil, paper grain, Volume), the Scenario `breaker.glb` re-shaded with InkLit (F1 swaps to the animated procedural Breaker), minigun, timed pile-bunker strike, jump-jets, comic-panel HUD, Netsight (Tab). Reusable look in `unity/Assets/InkPoc/InkRender/`. Captures in `art/ink-poc/captures/`, findings in `research/2026-11-01-ink-poc-findings.md`: about 55 to 60 percent of the way to the boards; no Blender needed for the look, only optional for cutting AI meshes into rigid parts. Added glTFast 6.20.0 to `Packages/manifest.json`. Awaiting kr0 |
 | Six design concepts | `design/concepts/`, `research/2026-11-01-design-workflow-notes.md`, `feedback/synthetic/2026-11-01-six-concepts-review.md`, `art/concepts/`, `art/boards-hardlight/` | kr0 picked Hardlight Raid with a Netsight overview map for powers, one mech per co-op player (`design/concepts/hardlight-netsight.md`). 19 art boards in three looks (neon noir, ink, painterly cel) in `art/boards-hardlight/`. Awaiting kr0's look and map-way pick |
@@ -76,6 +77,7 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 
 ## Open questions for kr0
 
+- Lore: nothing is canon yet. Which seeded names survive, and the Warden clash (crew support frame vs the level-5 boss), wait for the story thread.
 
 - Hardlight Raid direction: which look (neon noir, ink, painterly cel), and which way the Netsight map works (tactical overlay, uplink nodes, quick-cast minimap)?
 - Voxel art boards (`art/voxel-boards/`): which style, A, B, C or the new D Prototype One? kr0's lean (2026-11-01) is B Grime Micro, a preference and not a decision. Taller houses on D? kr0 picked a 10 m mech for the boards, but the sim (`unity/Assets/Metr0niks/Sim`) still has a 1.6 m mech and 1 m voxels, so 10 m is visual only until kr0 changes the world scale (it would touch every speed, range and hitbox). See the README there.
@@ -89,8 +91,8 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 
 ## Last 5 decisions
 
+- TDD-D25 (2026-11-02): agent crew with four read-only/proposal-only specialists, `lore/` as the fiction's source of truth, BM25 RAG; Claude orchestrates, no CrewAI.
 - 2026-10-31: New Metr0niks-only project: four agents, trunk-based, decision logs trimmed to 10, all art checked in, Tim-o canon is the v4 hero frame + exploded sheet.
 - GDD-D57 (2026-10-29): tuning pass 1 (Bulwark wave 5 on level 3, Warden 1,000 hp, combo decay 16 s).
 - GDD-D56 (2026-10-28): Overpass Sector 4, five districts, 216 x 48 x 8 m.
 - GDD-D55 (2026-10-28): rerolls removed, income trimmed, GDD is rules only.
-- GDD-D46 (2026-10-28): voxel first, renderer swappable, rules in the sim.
