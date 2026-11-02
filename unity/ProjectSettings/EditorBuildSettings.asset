@@ -15,7 +15,7 @@ EditorBuildSettings:
     path: Assets/Scenes/HelloMetr0niks.unity
     guid: 19f8c68619696bd45b553e9b74a4eacd
   - enabled: 1
-    path: Assets/Scenes/CityLab.unity
-    guid: b38dfe46d0ae44c5a2eaecbefef86ad4
+    path: Assets/Scenes/MetroLab.unity
+    guid: fc08aa0c63bf2dd489599a3b94f33c62
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
