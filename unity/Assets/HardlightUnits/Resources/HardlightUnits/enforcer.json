@@ -1,0 +1,145 @@
+{
+  "id": "enforcer",
+  "name": "Enforcer",
+  "side": "gov",
+  "sheet": "art/drafts/ASSET-011/turn-r1/ASSET-011-turn-r1.jpg",
+  "size": {
+    "metres": 8,
+    "axis": "y"
+  },
+  "root": "feet",
+  "preview": {
+    "side": "left"
+  },
+  "rig": {
+    "hips": "Hips",
+    "body": "Body",
+    "eye": "Eye",
+    "mark": "Mark",
+    "muzzles": [
+      "Muzzle0"
+    ],
+    "legs": [
+      "LegL",
+      "LegR"
+    ]
+  },
+  "pivots": [
+    {"name":"Hips","pos":[0,4.22,0],
+      "parts": [
+        {"shape":"box","pos":[0,0,0],"size":[1.512,0.63,0.945],"paint":"GovRedDeep"},
+        {"shape":"box","pos":[0,-0.277,0.378],"size":[0.63,0.567,0.252],"euler":[-10,0,0],"paint":"GovRedDeep"},
+        {"shape":"box","pos":[0,0.378,0],"size":[1.197,0.315,0.781],"paint":"GovDark"},
+        {"shape":"box","pos":[0.781,-0.063,0],"size":[0.227,0.693,0.857],"paint":"GovDark"},
+        {"shape":"box","pos":[-0.781,-0.063,0],"size":[0.227,0.693,0.857],"paint":"GovDark"}
+      ]
+    },
+    {"name":"LegL","parent":"Hips","pos":[-0.655,-0.315,0],
+      "parts": [
+        {"shape":"box","pos":[-0.076,-0.781,0.025],"size":[0.781,1.449,0.882],"euler":[0,0,-3],"paint":"GovRedDeep"},
+        {"shape":"box","pos":[0.315,-0.756,0],"size":[0.277,1.26,0.756],"paint":"GovDark"},
+        {"shape":"ball","pos":[0,-1.663,0],"size":[0.655,0.63,0.655],"paint":"GovDark"},
+        {"shape":"box","pos":[0,-1.701,0.378],"size":[0.554,0.554,0.202],"paint":"GovRedDeep"},
+        {"shape":"box","pos":[0,-1.701,0.491],"size":[0.378,0.378,0.05],"paint":"Hazard"},
+        {"shape":"box","pos":[0,-2.646,0.076],"size":[0.756,1.449,0.831],"paint":"GovRedDeep"},
+        {"shape":"box","pos":[0,-2.52,-0.378],"size":[0.529,1.134,0.227],"paint":"GovDark"},
+        {"shape":"box","pos":[0,-2.394,0.504],"size":[0.378,0.756,0.076],"paint":"GovRedDeep"},
+        {"shape":"cyl","pos":[0,-3.465,0],"size":[0.655,0.227,0.655],"paint":"GovDark"},
+        {"shape":"box","pos":[0,-3.679,0.252],"size":[0.781,0.428,1.323],"paint":"GovRedDeep"},
+        {"shape":"box","pos":[0,-3.628,0.831],"size":[0.731,0.328,0.202],"euler":[-25,0,0],"paint":"GovDark"},
+        {"shape":"box","pos":[0,-3.754,-0.328],"size":[0.706,0.202,0.378],"paint":"GovDark"}
+      ]
+    },
+    {"name":"LegR","parent":"Hips","pos":[0.655,-0.315,0],
+      "parts": [
+        {"shape":"box","pos":[0.076,-0.781,0.025],"size":[0.781,1.449,0.882],"euler":[0,0,3],"paint":"GovRedDeep"},
+        {"shape":"box","pos":[-0.315,-0.756,0],"size":[0.277,1.26,0.756],"paint":"GovDark"},
+        {"shape":"ball","pos":[0,-1.663,0],"size":[0.655,0.63,0.655],"paint":"GovDark"},
+        {"shape":"box","pos":[0,-1.701,0.378],"size":[0.554,0.554,0.202],"paint":"GovRedDeep"},
+        {"shape":"box","pos":[0,-1.701,0.491],"size":[0.378,0.378,0.05],"paint":"Hazard"},
+        {"shape":"box","pos":[0,-2.646,0.076],"size":[0.756,1.449,0.831],"paint":"GovRedDeep"},
+        {"shape":"box","pos":[0,-2.52,-0.378],"size":[0.529,1.134,0.227],"paint":"GovDark"},
+        {"shape":"box","pos":[0,-2.394,0.504],"size":[0.378,0.756,0.076],"paint":"GovRedDeep"},
+        {"shape":"cyl","pos":[0,-3.465,0],"size":[0.655,0.227,0.655],"paint":"GovDark"},
+        {"shape":"box","pos":[0,-3.679,0.252],"size":[0.781,0.428,1.323],"paint":"GovRedDeep"},
+        {"shape":"box","pos":[0,-3.628,0.831],"size":[0.731,0.328,0.202],"euler":[-25,0,0],"paint":"GovDark"},
+        {"shape":"box","pos":[0,-3.754,-0.328],"size":[0.706,0.202,0.378],"paint":"GovDark"}
+      ]
+    },
+    {"name":"Body","parent":"Hips","pos":[0,0.567,0],
+      "parts": [
+        {"shape":"box","pos":[0,0.252,0],"size":[1.197,0.63,0.781],"paint":"GovDark"},
+        {"shape":"box","pos":[0,0.151,0.315],"size":[0.756,0.479,0.252],"paint":"GovRedDeep"},
+        {"shape":"box","pos":[0,1.26,0.05],"size":[1.764,1.386,1.134],"paint":"GovRedDeep"},
+        {"shape":"box","pos":[0.403,1.411,0.58],"size":[0.756,0.781,0.126],"euler":[-6,18,0],"paint":"GovRedDeep"},
+        {"shape":"box","pos":[-0.403,1.411,0.58],"size":[0.756,0.781,0.126],"euler":[-6,-18,0],"paint":"GovRedDeep"},
+        {"shape":"box","pos":[0,0.781,0.58],"size":[0.819,0.252,0.126],"paint":"GovDark"},
+        {"shape":"box","pos":[0,2.041,0],"size":[1.008,0.252,0.756],"paint":"GovDark"},
+        {"shape":"ball","pos":[-1.285,1.789,0],"size":[1.26,1.071,1.26],"paint":"GovRedDeep","slot":"trim"},
+        {"shape":"box","pos":[-1.386,1.537,0],"size":[1.033,0.63,1.184],"paint":"GovRedDeep"},
+        {"shape":"box","pos":[-1.411,1.134,0],"size":[0.882,0.529,1.033],"paint":"GovDark"},
+        {"shape":"box","pos":[-1.852,1.197,0],"size":[0.05,0.302,0.63],"paint":"Hazard"},
+        {"shape":"box","pos":[-1.411,1.197,0.529],"size":[0.529,0.302,0.05],"paint":"Hazard"},
+        {"shape":"ball","pos":[1.285,1.789,0],"size":[1.26,1.071,1.26],"paint":"GovRedDeep","slot":"trim"},
+        {"shape":"box","pos":[1.386,1.537,0],"size":[1.033,0.63,1.184],"paint":"GovRedDeep"},
+        {"shape":"box","pos":[1.411,1.134,0],"size":[0.882,0.529,1.033],"paint":"GovDark"},
+        {"shape":"box","pos":[1.852,1.197,0],"size":[0.05,0.302,0.63],"paint":"Hazard"},
+        {"shape":"box","pos":[1.411,1.197,0.529],"size":[0.529,0.302,0.05],"paint":"Hazard"},
+        {"shape":"box","pos":[0,1.323,-0.857],"size":[1.386,1.575,0.693],"paint":"GovRedDeep"},
+        {"shape":"box","pos":[0,1.26,-1.222],"size":[0.63,1.134,0.101],"paint":"GovDark"},
+        {"shape":"box","pos":[-0.479,2.331,-0.756],"size":[0.328,0.945,0.63],"paint":"GovDark"},
+        {"shape":"cyl","pos":[-0.378,0.378,-0.945],"size":[0.454,0.529,0.454],"paint":"GovDark"},
+        {"shape":"cyl","pos":[-0.378,0.088,-0.945],"size":[0.328,0.076,0.328],"paint":"GovRed","glow":true},
+        {"shape":"box","pos":[0.479,2.331,-0.756],"size":[0.328,0.945,0.63],"paint":"GovDark"},
+        {"shape":"cyl","pos":[0.378,0.378,-0.945],"size":[0.454,0.529,0.454],"paint":"GovDark"},
+        {"shape":"cyl","pos":[0.378,0.088,-0.945],"size":[0.328,0.076,0.328],"paint":"GovRed","glow":true}
+      ]
+    },
+    {"name":"Head","parent":"Body","pos":[0,2.494,0.101],
+      "parts": [
+        {"shape":"ball","pos":[0,0.151,0],"size":[1.033,1.159,1.109],"paint":"GovRedDeep"},
+        {"shape":"box","pos":[0,0.63,0.063],"size":[0.202,0.176,0.945],"paint":"GovRedDeep","slot":"trim"},
+        {"shape":"box","pos":[0,0.076,0.428],"size":[0.781,0.214,0.227],"paint":"InkBlack"},
+        {"shape":"box","pos":[0,0.076,0.529],"size":[0.655,0.101,0.076],"paint":"GovRed","glow":true},
+        {"shape":"box","pos":[0,-0.277,0.378],"size":[0.479,0.353,0.302],"paint":"GovDark"},
+        {"shape":"box","pos":[0,-0.378,0.479],"size":[0.05,0.252,0.05],"paint":"GovRedDeep"}
+      ]
+    },
+    {"name":"Eye","parent":"Head","pos":[0,0.076,0.605],
+      "parts": [
+      ]
+    },
+    {"name":"Arms","parent":"Body","pos":[0,0,0],
+      "parts": [
+        {"shape":"capsule","pos":[1.493,0.819,0.063],"size":[0.454,1.349,0.454],"euler":[170.108,34.992,0],"paint":"GovDark"},
+        {"shape":"ball","pos":[1.537,0.378,0.126],"size":[0.454,0.454,0.454],"paint":"InkBlack"},
+        {"shape":"capsule","pos":[1.096,0.416,0.517],"size":[0.58,1.76,0.554],"euler":[86.329,-48.468,0],"paint":"GovRedDeep"},
+        {"shape":"ball","pos":[0.655,0.454,0.907],"size":[0.378,0.353,0.403],"paint":"GovDark"},
+        {"shape":"capsule","pos":[-1.417,0.882,0.346],"size":[0.454,1.481,0.454],"euler":[137.372,5.194,0],"paint":"GovDark"},
+        {"shape":"ball","pos":[-1.386,0.504,0.693],"size":[0.454,0.454,0.454],"paint":"InkBlack"},
+        {"shape":"capsule","pos":[-0.913,0.428,1.102],"size":[0.58,1.839,0.554],"euler":[96.894,49.086,0],"paint":"GovRedDeep"},
+        {"shape":"ball","pos":[-0.441,0.353,1.512],"size":[0.378,0.353,0.403],"paint":"GovDark"}
+      ]
+    },
+    {"name":"Rifle","parent":"Body","pos":[0.63,0.693,0.983],"euler":[12,-60,0],
+      "parts": [
+        {"shape":"box","pos":[0,0,0.504],"size":[0.302,0.529,2.268],"paint":"GovGrey"},
+        {"shape":"box","pos":[0,-0.025,-0.945],"size":[0.227,0.428,0.756],"paint":"GovDark"},
+        {"shape":"box","pos":[0,-0.378,0],"size":[0.202,0.504,0.227],"euler":[15,0,0],"paint":"GovDark"},
+        {"shape":"box","pos":[0,0.378,0.693],"size":[0.176,0.202,1.008],"paint":"GovDark"},
+        {"shape":"cyl","pos":[0,0.378,1.222],"size":[0.202,0.076,0.202],"euler":[90,0,0],"paint":"GovRed","glow":true},
+        {"shape":"box","pos":[0,-0.151,1.323],"size":[0.252,0.328,0.693],"paint":"GovDark"},
+        {"shape":"cyl","pos":[0,0.05,2.268],"size":[0.176,1.386,0.176],"euler":[90,0,0],"paint":"GovDark"},
+        {"shape":"box","pos":[0.157,0,0.441],"size":[0.025,0.076,1.512],"paint":"GovDark"}
+      ]
+    },
+    {"name":"Muzzle0","parent":"Rifle","pos":[0,0.05,2.973],
+      "parts": [
+      ]
+    },
+    {"name":"Mark","parent":"Head","pos":[0,1.26,0],
+      "parts": [
+      ]
+    }
+  ]
+}

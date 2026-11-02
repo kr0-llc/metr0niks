@@ -1,0 +1,25 @@
+{
+    "name": "Hardlight.Units.Tests",
+    "rootNamespace": "Hardlight.Units.Tests",
+    "references": [
+        "Hardlight.Units",
+        "InkPoc.Render",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

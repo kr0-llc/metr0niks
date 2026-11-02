@@ -1,0 +1,145 @@
+{
+  "id": "rooftop-sniper",
+  "name": "Rooftop sniper",
+  "side": "gov",
+  "sheet": "art/characters/rooftop-sniper/canon/turnaround-v1.jpg",
+  "size": {
+    "metres": 5,
+    "axis": "y"
+  },
+  "root": "feet",
+  "preview": {
+    "side": "right"
+  },
+  "rig": {
+    "hips": "Hips",
+    "body": "Body",
+    "eye": "Eye",
+    "mark": "Mark",
+    "muzzles": [
+      "Muzzle0"
+    ],
+    "legs": [
+      "LegL",
+      "LegR"
+    ]
+  },
+  "pivots": [
+    {"name":"Hips","pos":[0,2.691,0],
+      "parts": [
+        {"shape":"box","pos":[0,0,0.041],"size":[0.775,0.342,0.448],"paint":"GovRed"},
+        {"shape":"box","pos":[0,-0.122,0.179],"size":[0.342,0.342,0.204],"euler":[-10,0,0],"paint":"GovRed"},
+        {"shape":"box","pos":[0,0.082,-0.041],"size":[0.571,0.285,0.408],"paint":"GovDark"},
+        {"shape":"ball","pos":[0.342,-0.082,0],"size":[0.261,0.261,0.261],"paint":"GovDark"},
+        {"shape":"ball","pos":[-0.342,-0.082,0],"size":[0.261,0.261,0.261],"paint":"GovDark"}
+      ]
+    },
+    {"name":"LegL","parent":"Hips","pos":[-0.367,-0.122,0],
+      "parts": [
+        {"shape":"cyl","pos":[-0.041,-0.55,0.13],"size":[0.245,1.134,0.245],"euler":[166.053,-17.354,0],"paint":"GovDark"},
+        {"shape":"capsule","pos":[-0.041,-0.518,0.13],"size":[0.359,1.183,0.31],"euler":[163.553,-12.095,0],"paint":"GovRed"},
+        {"shape":"ball","pos":[-0.082,-1.101,0.261],"size":[0.245,0.245,0.245],"paint":"GovDark"},
+        {"shape":"box","pos":[-0.082,-1.06,0.359],"size":[0.245,0.179,0.13],"paint":"GovRed"},
+        {"shape":"box","pos":[-0.13,-1.712,0.041],"size":[0.163,1.304,0.212],"euler":[159.757,-167.471,0],"paint":"GovDark"},
+        {"shape":"box","pos":[-0.13,-1.61,0.024],"size":[0.212,0.679,0.163],"euler":[154.325,-160.56,0],"paint":"GovGrey"},
+        {"shape":"ball","pos":[-0.179,-2.324,-0.179],"size":[0.179,0.179,0.179],"paint":"InkBlack"},
+        {"shape":"box","pos":[-0.22,-2.434,-0.008],"size":[0.114,0.415,0.082],"euler":[122.021,-13.392,0],"paint":"GovDark"},
+        {"shape":"box","pos":[-0.13,-2.434,-0.057],"size":[0.098,0.343,0.065],"euler":[129.883,21.801,0],"paint":"GovDark"},
+        {"shape":"box","pos":[-0.179,-2.434,-0.302],"size":[0.098,0.329,0.065],"euler":[131.987,180,0],"paint":"GovDark"}
+      ]
+    },
+    {"name":"LegR","parent":"Hips","pos":[0.367,-0.122,0],
+      "parts": [
+        {"shape":"cyl","pos":[0.041,-0.55,0.13],"size":[0.245,1.134,0.245],"euler":[166.053,17.354,0],"paint":"GovDark"},
+        {"shape":"capsule","pos":[0.041,-0.518,0.13],"size":[0.359,1.183,0.31],"euler":[163.553,12.095,0],"paint":"GovRed"},
+        {"shape":"ball","pos":[0.082,-1.101,0.261],"size":[0.245,0.245,0.245],"paint":"GovDark"},
+        {"shape":"box","pos":[0.082,-1.06,0.359],"size":[0.245,0.179,0.13],"paint":"GovRed"},
+        {"shape":"box","pos":[0.13,-1.712,0.041],"size":[0.163,1.304,0.212],"euler":[159.757,167.471,0],"paint":"GovDark"},
+        {"shape":"box","pos":[0.13,-1.61,0.024],"size":[0.212,0.679,0.163],"euler":[154.325,160.56,0],"paint":"GovGrey"},
+        {"shape":"ball","pos":[0.179,-2.324,-0.179],"size":[0.179,0.179,0.179],"paint":"InkBlack"},
+        {"shape":"box","pos":[0.22,-2.434,-0.008],"size":[0.114,0.415,0.082],"euler":[122.021,13.392,0],"paint":"GovDark"},
+        {"shape":"box","pos":[0.13,-2.434,-0.057],"size":[0.098,0.343,0.065],"euler":[129.883,-21.801,0],"paint":"GovDark"},
+        {"shape":"box","pos":[0.179,-2.434,-0.302],"size":[0.098,0.329,0.065],"euler":[131.987,180,0],"paint":"GovDark"}
+      ]
+    },
+    {"name":"Body","parent":"Hips","pos":[0,0.245,0],
+      "parts": [
+        {"shape":"box","pos":[0,0.122,0],"size":[0.342,0.114,0.261],"paint":"GovDark"},
+        {"shape":"box","pos":[0,0.285,0],"size":[0.367,0.114,0.261],"paint":"GovGrey"},
+        {"shape":"box","pos":[0,0.448,0],"size":[0.31,0.114,0.261],"paint":"GovDark"},
+        {"shape":"box","pos":[0,0.612,0],"size":[0.334,0.114,0.261],"paint":"GovGrey"},
+        {"shape":"box","pos":[0,0.856,0.016],"size":[0.775,0.489,0.408],"paint":"GovRed"},
+        {"shape":"box","pos":[0,0.815,0.196],"size":[0.342,0.277,0.098],"euler":[-8,0,0],"paint":"GovDark"},
+        {"shape":"box","pos":[0,0.815,0.253],"size":[0.196,0.082,0.033],"paint":"GovRed","glow":true},
+        {"shape":"box","pos":[0,0.75,-0.179],"size":[0.652,0.448,0.179],"euler":[8,0,0],"paint":"GovRed"},
+        {"shape":"box","pos":[0,0.75,-0.269],"size":[0.196,0.245,0.049],"paint":"GovDark"},
+        {"shape":"box","pos":[0,1.06,0],"size":[0.815,0.163,0.375],"paint":"GovDark"},
+        {"shape":"box","pos":[-0.538,1.158,0],"size":[0.391,0.196,0.506],"euler":[0,0,12],"paint":"GovRed","slot":"trim"},
+        {"shape":"box","pos":[-0.652,1.247,0],"size":[0.196,0.082,0.522],"euler":[0,0,12],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.734,1.141,0],"size":[0.049,0.163,0.522],"euler":[0,0,12],"paint":"Hazard"},
+        {"shape":"ball","pos":[-0.228,0.612,-0.245],"size":[0.147,0.147,0.098],"paint":"GovRed","glow":true},
+        {"shape":"box","pos":[0.538,1.158,0],"size":[0.391,0.196,0.506],"euler":[0,0,-12],"paint":"GovRed","slot":"trim"},
+        {"shape":"box","pos":[0.652,1.247,0],"size":[0.196,0.082,0.522],"euler":[0,0,-12],"paint":"Hazard"},
+        {"shape":"box","pos":[0.734,1.141,0],"size":[0.049,0.163,0.522],"euler":[0,0,-12],"paint":"Hazard"},
+        {"shape":"ball","pos":[0.228,0.612,-0.245],"size":[0.147,0.147,0.098],"paint":"GovRed","glow":true},
+        {"shape":"cyl","pos":[0,1.223,0],"size":[0.147,0.057,0.147],"paint":"GovDark"},
+        {"shape":"cyl","pos":[0,1.305,0],"size":[0.139,0.057,0.147],"paint":"GovGrey"},
+        {"shape":"cyl","pos":[0,1.386,0],"size":[0.13,0.057,0.147],"paint":"GovDark"}
+      ]
+    },
+    {"name":"Head","parent":"Body","pos":[0,1.517,0.016],
+      "parts": [
+        {"shape":"box","pos":[0,0,0.049],"size":[0.375,0.489,0.31],"paint":"GovDark"},
+        {"shape":"box","pos":[0,0.326,0],"size":[0.554,0.163,0.652],"paint":"GovRed"},
+        {"shape":"box","pos":[0,0.457,-0.016],"size":[0.408,0.163,0.538],"paint":"GovRed","slot":"trim"},
+        {"shape":"box","pos":[0,0.31,0.31],"size":[0.489,0.147,0.041],"paint":"GovDark"},
+        {"shape":"cyl","pos":[0,0.082,0.204],"size":[0.171,0.049,0.171],"euler":[90,0,0],"paint":"GovRed","glow":true},
+        {"shape":"cyl","pos":[0,-0.122,0.204],"size":[0.171,0.049,0.171],"euler":[90,0,0],"paint":"GovRed","glow":true},
+        {"shape":"cyl","pos":[0.163,-0.024,0.179],"size":[0.106,0.049,0.106],"euler":[90,0,0],"paint":"GovRed","glow":true},
+        {"shape":"cyl","pos":[0,0.082,0.188],"size":[0.228,0.033,0.228],"euler":[90,0,0],"paint":"InkBlack"},
+        {"shape":"cyl","pos":[0,-0.122,0.188],"size":[0.228,0.033,0.228],"euler":[90,0,0],"paint":"InkBlack"},
+        {"shape":"box","pos":[-0.196,-0.016,0],"size":[0.082,0.245,0.163],"paint":"GovGrey"}
+      ]
+    },
+    {"name":"Eye","parent":"Head","pos":[0,0.082,0.245],
+      "parts": [
+      ]
+    },
+    {"name":"Rifle","parent":"Body","pos":[0.31,0.506,0.294],"euler":[16,-52,0],
+      "parts": [
+        {"shape":"box","pos":[0,0,0.082],"size":[0.13,0.212,1.06],"paint":"GovDark"},
+        {"shape":"box","pos":[0,-0.147,-0.041],"size":[0.098,0.245,0.114],"euler":[15,0,0],"paint":"GovDark"},
+        {"shape":"box","pos":[0,-0.016,-0.612],"size":[0.098,0.163,0.489],"paint":"GovGrey"},
+        {"shape":"box","pos":[0,0.163,0.163],"size":[0.082,0.082,0.652],"paint":"InkBlack"},
+        {"shape":"cyl","pos":[0,0.163,0.506],"size":[0.106,0.098,0.106],"euler":[90,0,0],"paint":"InkBlack"},
+        {"shape":"box","pos":[0.069,0.016,0.163],"size":[0.016,0.049,0.408],"paint":"GovRed","glow":true},
+        {"shape":"cyl","pos":[0,0.041,1.59],"size":[0.057,1.957,0.057],"euler":[90,0,0],"paint":"GovDark"},
+        {"shape":"cyl","pos":[0,-0.057,1.59],"size":[0.057,1.957,0.057],"euler":[90,0,0],"paint":"GovDark"},
+        {"shape":"box","pos":[0,-0.008,0.815],"size":[0.098,0.147,0.408],"paint":"GovGrey"},
+        {"shape":"box","pos":[0,-0.008,2.528],"size":[0.098,0.179,0.082],"paint":"InkBlack"}
+      ]
+    },
+    {"name":"Muzzle0","parent":"Rifle","pos":[0,0,2.609],
+      "parts": [
+      ]
+    },
+    {"name":"Arms","parent":"Body","pos":[0,0,0],
+      "parts": [
+        {"shape":"ball","pos":[0.652,1.06,0],"size":[0.196,0.196,0.196],"paint":"InkBlack"},
+        {"shape":"cyl","pos":[0.677,0.836,-0.02],"size":[0.139,0.453,0.139],"euler":[171.918,129.806,0],"paint":"GovDark"},
+        {"shape":"ball","pos":[0.701,0.612,-0.041],"size":[0.163,0.163,0.163],"paint":"InkBlack"},
+        {"shape":"capsule","pos":[0.497,0.518,0.094],"size":[0.212,0.735,0.196],"euler":[111.003,-56.575,0],"paint":"GovRed"},
+        {"shape":"ball","pos":[0.294,0.424,0.228],"size":[0.163,0.147,0.179],"paint":"GovDark"},
+        {"shape":"ball","pos":[-0.652,1.06,0],"size":[0.196,0.196,0.196],"paint":"InkBlack"},
+        {"shape":"cyl","pos":[-0.579,0.783,0.143],"size":[0.139,0.641,0.139],"euler":[149.938,27.216,0],"paint":"GovDark"},
+        {"shape":"ball","pos":[-0.506,0.506,0.285],"size":[0.163,0.163,0.163],"paint":"InkBlack"},
+        {"shape":"capsule","pos":[-0.269,0.342,0.624],"size":[0.212,1.1,0.196],"euler":[111.556,34.946,0],"paint":"GovRed"},
+        {"shape":"ball","pos":[-0.033,0.179,0.962],"size":[0.163,0.147,0.179],"paint":"GovDark"}
+      ]
+    },
+    {"name":"Mark","parent":"Head","pos":[0,0.775,0],
+      "parts": [
+      ]
+    }
+  ]
+}

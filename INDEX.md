@@ -53,6 +53,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-014-runner.md](art/specs/ASSET-014-runner.md) | Art spec: Runner 360 reference sheet |
 | [art/specs/ASSET-015-support-frame.md](art/specs/ASSET-015-support-frame.md) | Art spec: Crew support frame 360 reference sheet |
 | [art/specs/ASSET-016-longshot.md](art/specs/ASSET-016-longshot.md) | Art spec: Longshot 360 reference sheet |
+| [art/specs/ASSET-017-hardlight-unit-models.md](art/specs/ASSET-017-hardlight-unit-models.md) | Art spec: Hardlight in-game unit models (JSON part trees, InkLit, five-view previews) |
+| [art/reviews/hardlight-units-r1.html](art/reviews/hardlight-units-r1.html) | Review page: Hardlight in-game unit models, round 1 (sheet beside model, keep/fix/drop); previews in `art/hardlight-units/`, built by `npm run units:render` (`tools/unit-models/`) |
 | [feedback/human/2026-11-02-megapolis-battlefields.md](feedback/human/2026-11-02-megapolis-battlefields.md) | kr0's marks on the megapolis battlefields, round 1 |
 | [decisions/lore-decisions.md](decisions/lore-decisions.md) | Metr0niks lore decision history |
 | [.claude/agents/implementer.md](.claude/agents/implementer.md) | Core: implementer (builds with tests) |

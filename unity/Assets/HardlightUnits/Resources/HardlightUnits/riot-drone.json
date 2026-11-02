@@ -1,0 +1,207 @@
+{
+  "id": "riot-drone",
+  "name": "Riot drone",
+  "side": "gov",
+  "provisional": true,
+  "sheet": "art/drafts/ASSET-005/turn-r3/ASSET-005-turn-r3.jpg",
+  "size": {
+    "metres": 5.3,
+    "axis": "x"
+  },
+  "root": "hover",
+  "preview": {
+    "side": "right"
+  },
+  "rig": {
+    "body": "Body",
+    "eye": "Eye",
+    "mark": "Mark",
+    "muzzles": [
+      "Muzzle0",
+      "Muzzle1"
+    ],
+    "rotors": [
+      "Rotor0",
+      "Rotor1",
+      "Rotor2",
+      "Rotor3"
+    ],
+    "props": [
+      "Prop0",
+      "Prop1",
+      "Prop2",
+      "Prop3"
+    ]
+  },
+  "pivots": [
+    {"name":"Body","pos":[0,0,0],
+      "parts": [
+        {"shape":"box","pos":[0,0,0],"size":[1.709,1.709,1.591],"paint":"GovRed"},
+        {"shape":"box","pos":[0,0,0],"size":[1.827,1.414,1.414],"paint":"GovRed"},
+        {"shape":"box","pos":[0,0.872,-0.059],"size":[1.237,0.354,1.532],"paint":"GovDark","slot":"trim"},
+        {"shape":"box","pos":[0,0.731,0.778],"size":[1.061,0.259,0.141],"euler":[-20,0,0],"paint":"GovDark","slot":"trim"},
+        {"shape":"box","pos":[0,-0.919,0],"size":[1.414,0.236,1.296],"paint":"GovDark"},
+        {"shape":"cyl","pos":[0,0.236,0.825],"size":[0.778,0.141,0.778],"euler":[90,0,0],"paint":"GovDark"},
+        {"shape":"cyl","pos":[0,0.236,0.872],"size":[0.589,0.071,0.589],"euler":[90,0,0],"paint":"InkBlack"},
+        {"shape":"ball","pos":[0,0.236,0.896],"size":[0.471,0.471,0.236],"paint":"GovRed","glow":true},
+        {"shape":"box","pos":[0,-0.354,0.813],"size":[0.495,0.071,0.047],"paint":"InkBlack"},
+        {"shape":"box","pos":[0,-0.495,0.813],"size":[0.495,0.071,0.047],"paint":"InkBlack"},
+        {"shape":"box","pos":[0,-0.636,0.813],"size":[0.495,0.071,0.047],"paint":"InkBlack"},
+        {"shape":"box","pos":[0,-0.495,0.79],"size":[0.66,0.495,0.047],"paint":"GovDark"},
+        {"shape":"box","pos":[0.707,-0.059,0.731],"size":[0.189,0.589,0.141],"paint":"GovDark"},
+        {"shape":"box","pos":[-0.707,-0.059,0.731],"size":[0.189,0.589,0.141],"paint":"GovDark"},
+        {"shape":"box","pos":[0.707,0.141,0.813],"size":[0.118,0.059,0.035],"paint":"InkBlack"},
+        {"shape":"box","pos":[-0.707,0.141,0.813],"size":[0.118,0.059,0.035],"paint":"InkBlack"},
+        {"shape":"box","pos":[0.707,0,0.813],"size":[0.118,0.059,0.035],"paint":"InkBlack"},
+        {"shape":"box","pos":[-0.707,0,0.813],"size":[0.118,0.059,0.035],"paint":"InkBlack"},
+        {"shape":"box","pos":[0.707,-0.141,0.813],"size":[0.118,0.059,0.035],"paint":"InkBlack"},
+        {"shape":"box","pos":[-0.707,-0.141,0.813],"size":[0.118,0.059,0.035],"paint":"InkBlack"},
+        {"shape":"box","pos":[0,-0.059,-0.813],"size":[0.589,0.495,0.047],"paint":"GovDark"},
+        {"shape":"box","pos":[0,0.118,-0.837],"size":[0.471,0.059,0.035],"paint":"InkBlack"},
+        {"shape":"box","pos":[0,0,-0.837],"size":[0.471,0.059,0.035],"paint":"InkBlack"},
+        {"shape":"box","pos":[0,-0.118,-0.837],"size":[0.471,0.059,0.035],"paint":"InkBlack"},
+        {"shape":"box","pos":[0,-0.236,-0.837],"size":[0.471,0.059,0.035],"paint":"InkBlack"},
+        {"shape":"box","pos":[0,-0.566,-0.813],"size":[0.495,0.377,0.071],"paint":"GovGrey"},
+        {"shape":"box","pos":[0.53,-0.177,-0.813],"size":[0.189,0.589,0.047],"paint":"GovGrey"},
+        {"shape":"ball","pos":[0.177,-0.966,0.566],"size":[0.165,0.165,0.141],"paint":"GovRed","glow":true},
+        {"shape":"ball","pos":[-0.177,-0.966,0.566],"size":[0.165,0.165,0.141],"paint":"GovRed","glow":true},
+        {"shape":"box","pos":[-0.719,-1.149,0.53],"size":[0.165,0.501,0.189],"euler":[145.376,-65.556,0],"paint":"GovRed"},
+        {"shape":"box","pos":[-0.778,-1.591,0.577],"size":[0.141,0.493,0.165],"euler":[163.083,99.462,0],"paint":"GovDark"},
+        {"shape":"box","pos":[0.719,-1.149,0.53],"size":[0.165,0.501,0.189],"euler":[145.376,65.556,0],"paint":"GovRed"},
+        {"shape":"box","pos":[0.778,-1.591,0.577],"size":[0.141,0.493,0.165],"euler":[163.083,-99.462,0],"paint":"GovDark"},
+        {"shape":"box","pos":[-0.719,-1.149,-0.53],"size":[0.165,0.501,0.189],"euler":[145.376,-114.444,0],"paint":"GovRed"},
+        {"shape":"box","pos":[-0.778,-1.591,-0.577],"size":[0.141,0.493,0.165],"euler":[163.083,80.538,0],"paint":"GovDark"},
+        {"shape":"box","pos":[0.719,-1.149,-0.53],"size":[0.165,0.501,0.189],"euler":[145.376,114.444,0],"paint":"GovRed"},
+        {"shape":"box","pos":[0.778,-1.591,-0.577],"size":[0.141,0.493,0.165],"euler":[163.083,-80.538,0],"paint":"GovDark"},
+        {"shape":"box","pos":[-1.255,0.46,0],"size":[0.212,0.743,0.259],"euler":[88.182,-90,0],"paint":"GovDark"},
+        {"shape":"box","pos":[1.255,0.46,0],"size":[0.212,0.743,0.259],"euler":[88.182,90,0],"paint":"GovDark"},
+        {"shape":"box","pos":[-1.255,-0.389,0],"size":[0.212,0.746,0.259],"euler":[95.44,-90,0],"paint":"GovDark"},
+        {"shape":"box","pos":[1.255,-0.389,0],"size":[0.212,0.746,0.259],"euler":[95.44,90,0],"paint":"GovDark"}
+      ]
+    },
+    {"name":"Eye","parent":"Body","pos":[0,0.236,1.013],
+      "parts": [
+      ]
+    },
+    {"name":"Rotor0","parent":"Body","pos":[-1.768,0.471,0],"euler":[4,0,-8],
+      "parts": [
+        {"shape":"box","pos":[0,0,0.778],"size":[0.384,0.306,0.141],"euler":[0,0,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.337,0,0.701],"size":[0.384,0.306,0.141],"euler":[0,25.714,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.608,0,0.485],"size":[0.384,0.306,0.141],"euler":[0,51.429,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.758,0,0.173],"size":[0.384,0.306,0.141],"euler":[0,77.143,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.758,0,-0.173],"size":[0.384,0.306,0.141],"euler":[0,102.857,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.608,0,-0.485],"size":[0.384,0.306,0.141],"euler":[0,128.571,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.337,0,-0.701],"size":[0.384,0.306,0.141],"euler":[0,154.286,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0,0,-0.778],"size":[0.384,0.306,0.141],"euler":[0,180,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.337,0,-0.701],"size":[0.384,0.306,0.141],"euler":[0,205.714,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.608,0,-0.485],"size":[0.384,0.306,0.141],"euler":[0,231.429,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.758,0,-0.173],"size":[0.384,0.306,0.141],"euler":[0,257.143,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.758,0,0.173],"size":[0.384,0.306,0.141],"euler":[0,282.857,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.608,0,0.485],"size":[0.384,0.306,0.141],"euler":[0,308.571,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.337,0,0.701],"size":[0.384,0.306,0.141],"euler":[0,334.286,0],"paint":"Hazard"},
+        {"shape":"cyl","pos":[0,-0.141,0],"size":[1.438,0.047,1.438],"paint":"InkBlack"},
+        {"shape":"cyl","pos":[0,0,0],"size":[0.283,0.283,0.283],"paint":"GovDark"}
+      ]
+    },
+    {"name":"Prop0","parent":"Rotor0","pos":[0,0.071,0],
+      "parts": [
+        {"shape":"box","pos":[0,0,0],"size":[1.414,0.047,0.165],"euler":[8,0,0],"paint":"GovGrey"},
+        {"shape":"box","pos":[0,0,0],"size":[0.165,0.047,1.414],"euler":[0,0,8],"paint":"GovGrey"},
+        {"shape":"ball","pos":[0,0.059,0],"size":[0.189,0.141,0.189],"paint":"GovDark"}
+      ]
+    },
+    {"name":"Rotor1","parent":"Body","pos":[1.768,0.471,0],"euler":[4,0,8],
+      "parts": [
+        {"shape":"box","pos":[0,0,0.778],"size":[0.384,0.306,0.141],"euler":[0,0,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.337,0,0.701],"size":[0.384,0.306,0.141],"euler":[0,25.714,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.608,0,0.485],"size":[0.384,0.306,0.141],"euler":[0,51.429,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.758,0,0.173],"size":[0.384,0.306,0.141],"euler":[0,77.143,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.758,0,-0.173],"size":[0.384,0.306,0.141],"euler":[0,102.857,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.608,0,-0.485],"size":[0.384,0.306,0.141],"euler":[0,128.571,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.337,0,-0.701],"size":[0.384,0.306,0.141],"euler":[0,154.286,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0,0,-0.778],"size":[0.384,0.306,0.141],"euler":[0,180,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.337,0,-0.701],"size":[0.384,0.306,0.141],"euler":[0,205.714,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.608,0,-0.485],"size":[0.384,0.306,0.141],"euler":[0,231.429,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.758,0,-0.173],"size":[0.384,0.306,0.141],"euler":[0,257.143,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.758,0,0.173],"size":[0.384,0.306,0.141],"euler":[0,282.857,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.608,0,0.485],"size":[0.384,0.306,0.141],"euler":[0,308.571,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.337,0,0.701],"size":[0.384,0.306,0.141],"euler":[0,334.286,0],"paint":"Hazard"},
+        {"shape":"cyl","pos":[0,-0.141,0],"size":[1.438,0.047,1.438],"paint":"InkBlack"},
+        {"shape":"cyl","pos":[0,0,0],"size":[0.283,0.283,0.283],"paint":"GovDark"}
+      ]
+    },
+    {"name":"Prop1","parent":"Rotor1","pos":[0,0.071,0],
+      "parts": [
+        {"shape":"box","pos":[0,0,0],"size":[1.414,0.047,0.165],"euler":[8,0,0],"paint":"GovGrey"},
+        {"shape":"box","pos":[0,0,0],"size":[0.165,0.047,1.414],"euler":[0,0,8],"paint":"GovGrey"},
+        {"shape":"ball","pos":[0,0.059,0],"size":[0.189,0.141,0.189],"paint":"GovDark"}
+      ]
+    },
+    {"name":"Rotor2","parent":"Body","pos":[-1.768,-0.424,0],"euler":[4,0,-8],
+      "parts": [
+        {"shape":"box","pos":[0,0,0.778],"size":[0.384,0.306,0.141],"euler":[0,0,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.337,0,0.701],"size":[0.384,0.306,0.141],"euler":[0,25.714,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.608,0,0.485],"size":[0.384,0.306,0.141],"euler":[0,51.429,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.758,0,0.173],"size":[0.384,0.306,0.141],"euler":[0,77.143,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.758,0,-0.173],"size":[0.384,0.306,0.141],"euler":[0,102.857,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.608,0,-0.485],"size":[0.384,0.306,0.141],"euler":[0,128.571,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.337,0,-0.701],"size":[0.384,0.306,0.141],"euler":[0,154.286,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0,0,-0.778],"size":[0.384,0.306,0.141],"euler":[0,180,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.337,0,-0.701],"size":[0.384,0.306,0.141],"euler":[0,205.714,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.608,0,-0.485],"size":[0.384,0.306,0.141],"euler":[0,231.429,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.758,0,-0.173],"size":[0.384,0.306,0.141],"euler":[0,257.143,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.758,0,0.173],"size":[0.384,0.306,0.141],"euler":[0,282.857,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.608,0,0.485],"size":[0.384,0.306,0.141],"euler":[0,308.571,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.337,0,0.701],"size":[0.384,0.306,0.141],"euler":[0,334.286,0],"paint":"Hazard"},
+        {"shape":"cyl","pos":[0,-0.141,0],"size":[1.438,0.047,1.438],"paint":"InkBlack"},
+        {"shape":"cyl","pos":[0,0,0],"size":[0.283,0.283,0.283],"paint":"GovDark"}
+      ]
+    },
+    {"name":"Prop2","parent":"Rotor2","pos":[0,0.071,0],
+      "parts": [
+        {"shape":"box","pos":[0,0,0],"size":[1.414,0.047,0.165],"euler":[8,0,0],"paint":"GovGrey"},
+        {"shape":"box","pos":[0,0,0],"size":[0.165,0.047,1.414],"euler":[0,0,8],"paint":"GovGrey"},
+        {"shape":"ball","pos":[0,0.059,0],"size":[0.189,0.141,0.189],"paint":"GovDark"}
+      ]
+    },
+    {"name":"Rotor3","parent":"Body","pos":[1.768,-0.424,0],"euler":[4,0,8],
+      "parts": [
+        {"shape":"box","pos":[0,0,0.778],"size":[0.384,0.306,0.141],"euler":[0,0,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.337,0,0.701],"size":[0.384,0.306,0.141],"euler":[0,25.714,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.608,0,0.485],"size":[0.384,0.306,0.141],"euler":[0,51.429,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.758,0,0.173],"size":[0.384,0.306,0.141],"euler":[0,77.143,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.758,0,-0.173],"size":[0.384,0.306,0.141],"euler":[0,102.857,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.608,0,-0.485],"size":[0.384,0.306,0.141],"euler":[0,128.571,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0.337,0,-0.701],"size":[0.384,0.306,0.141],"euler":[0,154.286,0],"paint":"Hazard"},
+        {"shape":"box","pos":[0,0,-0.778],"size":[0.384,0.306,0.141],"euler":[0,180,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.337,0,-0.701],"size":[0.384,0.306,0.141],"euler":[0,205.714,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.608,0,-0.485],"size":[0.384,0.306,0.141],"euler":[0,231.429,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.758,0,-0.173],"size":[0.384,0.306,0.141],"euler":[0,257.143,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.758,0,0.173],"size":[0.384,0.306,0.141],"euler":[0,282.857,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.608,0,0.485],"size":[0.384,0.306,0.141],"euler":[0,308.571,0],"paint":"Hazard"},
+        {"shape":"box","pos":[-0.337,0,0.701],"size":[0.384,0.306,0.141],"euler":[0,334.286,0],"paint":"Hazard"},
+        {"shape":"cyl","pos":[0,-0.141,0],"size":[1.438,0.047,1.438],"paint":"InkBlack"},
+        {"shape":"cyl","pos":[0,0,0],"size":[0.283,0.283,0.283],"paint":"GovDark"}
+      ]
+    },
+    {"name":"Prop3","parent":"Rotor3","pos":[0,0.071,0],
+      "parts": [
+        {"shape":"box","pos":[0,0,0],"size":[1.414,0.047,0.165],"euler":[8,0,0],"paint":"GovGrey"},
+        {"shape":"box","pos":[0,0,0],"size":[0.165,0.047,1.414],"euler":[0,0,8],"paint":"GovGrey"},
+        {"shape":"ball","pos":[0,0.059,0],"size":[0.189,0.141,0.189],"paint":"GovDark"}
+      ]
+    },
+    {"name":"Muzzle0","parent":"Body","pos":[0.177,-1.002,0.66],
+      "parts": [
+      ]
+    },
+    {"name":"Muzzle1","parent":"Body","pos":[-0.177,-1.002,0.66],
+      "parts": [
+      ]
+    },
+    {"name":"Mark","parent":"Body","pos":[0,1.768,0],
+      "parts": [
+      ]
+    }
+  ]
+}

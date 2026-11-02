@@ -1,0 +1,19 @@
+{
+  "note": "Hardlight unit paints (ASSET-017). Gov: GovRed, GovRedDeep, GovDark, GovGrey, GovAmber (Elite trim), Hazard (yellow and black stripes). Crew: TimSalmon, TimSage, Pink, Cyan. Shared neutrals: Steel, Iron, InkBlack, Lamp (warm lens).",
+  "colors": [
+    { "key": "GovRed", "hex": "e0283c" },
+    { "key": "GovRedDeep", "hex": "a3203a" },
+    { "key": "GovDark", "hex": "3b4048" },
+    { "key": "GovGrey", "hex": "5d626b" },
+    { "key": "GovAmber", "hex": "e8a33a" },
+    { "key": "Hazard", "hex": "f2c12e" },
+    { "key": "InkBlack", "hex": "25232b" },
+    { "key": "Steel", "hex": "aeaca5" },
+    { "key": "Iron", "hex": "55565d" },
+    { "key": "Lamp", "hex": "fff0c2" },
+    { "key": "TimSalmon", "hex": "eca684" },
+    { "key": "TimSage", "hex": "9db7a1" },
+    { "key": "Pink", "hex": "ff4f9a" },
+    { "key": "Cyan", "hex": "38e1ff" }
+  ]
+}
