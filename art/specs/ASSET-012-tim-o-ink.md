@@ -2,7 +2,7 @@
 id: ASSET-012
 name: "Tim-o ink reference sheet"
 category: mech
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.crew, frame.tim-o]
 target: reference
@@ -12,7 +12,7 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 20
 reference_images: [art/characters/tim-o/sheet.png, art/boards-hardlight/ink-players-b.jpg]
-canon: []
+canon: [art/characters/tim-o/canon/turnaround-ink-v1.jpg]
 updated: 2026-11-02
 ---
 
@@ -37,8 +37,11 @@ The unit description, then `art/prompts/_turnaround-template.txt`. References in
 | turn-r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_apt6Z6xD37A4RwtEM6EmeiyV | 20 | art/drafts/ASSET-012/turn-r1/ASSET-012-turn-r1.jpg. On model with Tim-o canon. The pink tag literally reads "TAG" (model text). Review: art/reviews/hardlight-reference-r1.html |
 | turn-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_wih96PJGvcKoNkkhXLdGhhRK | 21 | Fix: the "TAG" text became a pink fist-in-gear mark, minigun left and spike right in every view. art/drafts/ASSET-012/turn-r2/. Review: art/reviews/hardlight-reference-r2.html |
 
+Canon: kr0 marked keep on 2026-11-02 (`feedback/human/2026-11-02-megapolis-battlefields.md`, round 4). Canon file: `art/characters/tim-o/canon/turnaround-ink-v1.jpg`, from `art/drafts/ASSET-012/turn-r2/ASSET-012-turn-r2.jpg`.
+
 ## kr0's marks
 
 | Date | Run | Mark | kr0's words |
 | --- | --- | --- | --- |
 | 2026-11-02 | turn-r1 | fix | fix |
+| 2026-11-02 | turn-r2 | keep | keep |

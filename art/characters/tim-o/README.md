@@ -74,3 +74,11 @@ kr0 asked for an item lab where every item can be put on Tim-o. `items/` holds 1
 | `items/atlas.webp`, `items/rig.js` | All item parts plus the v2.1 base parts, re-cut at twice the v2.1 store size, with pivots and joints (`window.TIMO_ITEMS`) | built by `../../source/timo_items_atlas.py` | 0 |
 
 Model: GPT Image 2.5 Sunburst, 1536 × 1024, medium, transparent. Prompts: `../../prompts/tim-o-items-v1.txt`. Not yet reviewed by kr0 and not yet in the ink prototype.
+
+## Hardlight ink turnaround (2 November 2026)
+
+kr0 marked the ink 360 sheet keep. It is Tim-o's reference for Hardlight Raid (ink look, 8 m); the four-view turnaround above stays the design reference.
+
+| File | What it is | Scenario asset | Model |
+| --- | --- | --- | --- |
+| `canon/turnaround-ink-v1.jpg` | Ink 360 sheet: front, left side, back, 3/4 front, 3/4 rear (from `art/drafts/ASSET-012/turn-r2/`) | `asset_wih96PJGvcKoNkkhXLdGhhRK` | Gemini 3.1 Flash Image (Scenario) |

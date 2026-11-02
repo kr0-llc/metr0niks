@@ -2,7 +2,7 @@
 id: ASSET-011
 name: "Enforcer reference sheet"
 category: enemy
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.government, enemy.enforcer]
 target: reference
@@ -12,7 +12,7 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 20
 reference_images: [art/characters/tim-o/sheet.png, art/boards-hardlight/ink-enemies.jpg]
-canon: []
+canon: [art/characters/enforcer/canon/turnaround-v1.jpg]
 updated: 2026-11-02
 ---
 
@@ -36,6 +36,10 @@ The unit description, then `art/prompts/_turnaround-template.txt`. References in
 | --- | --- | --- | --- | --- | --- |
 | turn-r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_pgU1CyYoqKBcQuZW84kjWy3Y | 20 | art/drafts/ASSET-011/turn-r1/ASSET-011-turn-r1.jpg. Clean and consistent; reads close to an armoured soldier rather than a mech. Review: art/reviews/hardlight-reference-r1.html |
 
+Canon: kr0 marked keep on 2026-11-02 (`feedback/human/2026-11-02-megapolis-battlefields.md`, round 4). Canon file: `art/characters/enforcer/canon/turnaround-v1.jpg`, from `art/drafts/ASSET-011/turn-r1/ASSET-011-turn-r1.jpg`.
+
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-02 | turn-r1 | keep | keep |

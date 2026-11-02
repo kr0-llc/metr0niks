@@ -47,3 +47,4 @@ Canon: kr0 marked keep on 2026-11-02 (`feedback/human/2026-11-02-megapolis-battl
 | --- | --- | --- | --- |
 | 2026-11-02 | r1 | fix | fix - i like the two legs. |
 | 2026-11-02 | turn-r2 | keep | keep |
+| 2026-11-02 | turn-r2 | keep | keep (round 4, again) |

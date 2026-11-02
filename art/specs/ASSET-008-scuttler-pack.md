@@ -2,7 +2,7 @@
 id: ASSET-008
 name: "Scuttler pack (tick drones) reference board"
 category: enemy
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.government, enemy.scuttler]
 target: reference
@@ -12,7 +12,7 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 40
 reference_images: [art/boards-hardlight/ink-enemies.jpg, art/boards-hardlight/ink-gameplay.jpg]
-canon: []
+canon: [art/characters/scuttler/canon/turnaround-v1.jpg]
 updated: 2026-11-02
 ---
 
@@ -40,9 +40,12 @@ The unit: the Scuttler (tick drones), a pack of four small crawling bomb robots,
 | turn-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_s6GbzDv3yuPLVJWGcDctKWQw | 21 | art/drafts/ASSET-008/turn-r2/ASSET-008-turn-r2.jpg. Turnaround with no gun (it is a bomb): red tick shell, one eye, hazard band, rear core. The side view loses the eye and plates. Review: art/reviews/hardlight-reference-r1.html |
 | turn-r3 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_quZ8fZVwVpKqnzXPjc8SLz99 | 21 | One eye: a single round red lamp in a hooded socket; the back is a closed vented hatch, no glowing core. art/drafts/ASSET-008/turn-r3/. Review: art/reviews/hardlight-reference-r2.html |
 
+Canon: kr0 marked keep on 2026-11-02 (`feedback/human/2026-11-02-megapolis-battlefields.md`, round 4). Canon file: `art/characters/scuttler/canon/turnaround-v1.jpg`, from `art/drafts/ASSET-008/turn-r3/ASSET-008-turn-r3.jpg`.
+
 ## kr0's marks
 
 | Date | Run | Mark | kr0's words |
 | --- | --- | --- | --- |
 | 2026-11-02 | r1 | fix | fix |
 | 2026-11-02 | turn-r2 | fix | fix - it looks two different kinds. given they have different eyes. consolidate and choose an eye. consistency. |
+| 2026-11-02 | turn-r3 | keep | keep |
