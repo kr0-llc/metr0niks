@@ -18,6 +18,15 @@ namespace Metr0niks.Tests
         }
 
         [Test]
+        public void ScriptedMatchKeepsItsStateHash()
+        {
+            // Characterization hash (TDD-D26): recorded before the shared-core move. Update only with a gameplay change that says so.
+            var m = new Match(7);
+            Run(m, 1800, new MechInput { Keys = MechInput.W, L = true, Ax = 10, Ay = 10, Az = .6f });
+            Assert.AreEqual(-2873097419519389251L, m.StateHash());
+        }
+
+        [Test]
         public void HoldingTheTriggerOverheatsAndLocksTheGuns()
         {
             var m = new Match(3);

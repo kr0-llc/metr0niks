@@ -2,7 +2,7 @@
   "name": "metr0niks",
   "private": true,
   "scripts": {
-    "test": "node tests/reference-sim/rules-check.js && node tests/reference-sim/map-check.js && node tests/raid-lab/raidgen-check.mjs && node tests/lore/lore-check.mjs && node tests/tools/rag-art-check.mjs && node tests/crew/report-check.mjs && node tests/crew/crew-demo-check.mjs && node tests/art/spec-check.mjs && node tests/tools/gemini-check.mjs && node tests/hardlight/layering-check.mjs",
+    "test": "node tests/reference-sim/rules-check.js && node tests/reference-sim/map-check.js && node tests/raid-lab/raidgen-check.mjs && node tests/lore/lore-check.mjs && node tests/tools/rag-art-check.mjs && node tests/crew/report-check.mjs && node tests/crew/crew-demo-check.mjs && node tests/art/spec-check.mjs && node tests/tools/gemini-check.mjs && node tests/hardlight/layering-check.mjs && node tests/core/layering-check.mjs",
     "lore:build": "node tools/rag/build.mjs",
     "lore:ask": "node tools/rag/ask.mjs",
     "lore:get": "node tools/rag/get.mjs",
