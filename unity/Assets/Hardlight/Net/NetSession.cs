@@ -101,7 +101,12 @@ namespace Hardlight.Netplay
                 {
                     var last = PlayerPrefs.GetString("hl.lastsession", "").Split('|');
                     if (tries > 0 && last.Length == 2 && last[0] == code)       // still a member: reconnect to the same session instead of joining again
+                    {
+                        // a reconnect asks the service for a fresh allocation on its default (UDP) protocol, which a desktop build can use;
+                        // the web build never gets here with a stale seat (a reload is a new player)
+                        if (Application.platform != RuntimePlatform.WebGLPlayer) utp.UseWebSockets = false;
                         session = await MultiplayerService.Instance.ReconnectToSessionAsync(last[1], new ReconnectSessionOptions());
+                    }
                     else session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code, opts);
                     PlayerPrefs.SetString("hl.lastsession", code + "|" + session.Id);
                     break;
