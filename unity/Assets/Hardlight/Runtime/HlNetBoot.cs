@@ -105,7 +105,6 @@ namespace Hardlight.Runtime
             if (a.QuitAfter > 0 && t > a.QuitAfter) { Debug.Log("HLNET quit"); Application.Quit(); }
         }
 
-        float dbgNext;
         // Logged from inside the step loop so a copy that steps several ticks a frame still logs every 600th tick.
         void LogState(int tick)
         {
@@ -130,7 +129,6 @@ namespace Hardlight.Runtime
                 if (link.Host != null && !startDone && link.Host.Pilots.Count >= a.Players && link.Host.CanStart) { startDone = true; link.Host.RequestStart(); Debug.Log("HLNET countdown"); }
             }
             if (feed != null && game.Phase == Phase.Raid && run.NetLive && run.AfterNetStep == null) run.AfterNetStep = LogState;
-            if (feed != null && Time.unscaledTime > dbgNext) { dbgNext = Time.unscaledTime + 3f; Debug.Log($"HLNET dbg t={Time.unscaledTime:0.0} frames={Time.frameCount} phase={feed.Phase} gamePhase={game.Phase} live={run.NetLive} tick={(run.NetLive ? run.Raid.Tick : -1)} stalled={feed.Stalled} ping={feed.Pilots.Count}"); }
             if (feed != null && feed.Phase == NetPhase.Ended && !endLogged) { endLogged = true; Debug.Log("HLNET ended " + feed.EndReason); }
         }
     }

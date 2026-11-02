@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Netcode;
-using UnityEngine;
 
 namespace Hardlight.Netplay
 {
@@ -23,7 +22,6 @@ namespace Hardlight.Netplay
             if (!host && nm.IsConnectedClient) q.Enqueue(new NetEv { Kind = NetEvKind.Connected, Peer = 0 });
         }
 
-        int dbg, dbg2;
         public bool IsHost => host;
         public int LocalId => (int)nm.LocalClientId;
 
@@ -45,7 +43,6 @@ namespace Hardlight.Netplay
         void OnMessage(ulong sender, FastBufferReader reader)
         {
             reader.ReadValueSafe(out byte[] data);
-            if (dbg < 30) { dbg++; Debug.Log("HLNET dbg recv " + data.Length + " bytes first=" + (data.Length > 0 ? data[0] : -1)); }
             q.Enqueue(new NetEv { Kind = NetEvKind.Data, Peer = (int)sender, Data = data });
         }
 
@@ -57,7 +54,6 @@ namespace Hardlight.Netplay
 
         public void Send(int peer, byte[] data)
         {
-            if (dbg2 < 30) { dbg2++; Debug.Log("HLNET dbg send " + data.Length + " bytes first=" + (data.Length > 0 ? data[0] : -1) + " to " + peer + " listening=" + (nm != null && nm.IsListening)); }
             if (nm == null || !nm.IsListening || nm.CustomMessagingManager == null) return;
             using (var w = new FastBufferWriter(data.Length + 16, Allocator.Temp))
             {

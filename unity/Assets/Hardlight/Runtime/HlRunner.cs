@@ -327,13 +327,17 @@ namespace Hardlight.Runtime
 
         // Every frame the feed has. A long queue (a rejoin, a resync) is fast-forwarded without drawing, in a 300 ms slice
         // a frame ("Syncing 63%"); the views are rebuilt once from the state it reaches.
+        // A hitch of a few frames is stepped normally (with views); only a real gap (a rejoin, a resync, a whole second behind) is
+        // fast-forwarded, because the views are rebuilt afterwards (about half a second) and a lower bar made that rebuild trigger itself.
+        const int FastForwardBacklog = 90;
+
         void StepFrames()
         {
             acc = Mathf.Min(acc + Time.deltaTime, HlTune.Dt * 2f);
             var sw = System.Diagnostics.Stopwatch.StartNew();
             while (Raid.State == RaidState.Playing && Feed.TryNextFrame(out var f))
             {
-                if (Feed.Backlog > 12)
+                if (Feed.Backlog > FastForwardBacklog)
                 {
                     FastStep(f);
                     if (sw.ElapsedMilliseconds > 300) break;
