@@ -325,6 +325,7 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 - **Budget (verifier, on kr0's PC):** C# vm 2 chunk median at most 15 ms, plan at most 200 ms, at most 1.5 M triangles and 60 fps at 1080p in the Editor at each preset. Captures go to `art/metro-lab/unity-seed4-{overview,avenue,plaza,interchange}.png`.
 - **Out of scope:** destruction, enemies, Netsight, a drivable mech, streaming 1 m voxels near the camera, seam-face culling, LOD beyond boxes, moving Raid Lab to 8 m, a web version. `RaidLab/` (its Gen and seed-4 hashes), `level-concepts/ink-raid/`, `tests/raid-lab/`, `CityLab/`, `InkPoc/` and `Hardlight/` are read-only. Follow-ups are in `design/proposals.md`. New docs and folders get `INDEX.md` rows.
 - **Specialists:** none. The slice has no rule, no lore text and no Player moment; the reviewer checks the scale against ASSET-002 to 004. game-feel joins in `plan` mode when Metro Lab gets a playable fight.
+- **Paused 2026-11-02, by kr0, for the Hardlight prototype** ("given our low tokens left until reset, let's focus on the playable hardlight raid prototype"). Stopped early in the implementer step: partial, untested `unity/Assets/MetroLab/Gen/` files sit uncommitted in the worktree `F:\Developer\Metr0niks-metrolab` (branch `metrolab`, Library copied); no scene or tests yet. Its Editor is closed. Resume there.
 
 ### Two-player net POC and playtest builds: plan (architect, 2026-11-01)
 
