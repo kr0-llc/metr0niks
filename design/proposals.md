@@ -54,6 +54,12 @@ The GDD keeps it TBD (GDD-D27); kr0 said on Oct 28 to leave it for now. The draf
 
 - **Phones (GDD-D58, Proposed Oct 29):** the [mobile UI lab](prototypes/mobile-ui-lab.md) has four playable touch layouts. kr0 tries them and picks one: drop phones again (GDD-D29 stands), keep phones as a second platform with one layout, or go phone-first. Adopting phones also needs a phone garage and menus, a left-handed mirror, and possibly analog legs in sim.js (the legs read 8-way WASD today).
 
+- **One enemy roster (GDD-D66, accepted; these edits Proposed 2026-11-02, architect):** kr0 wants one set of enemies in the GDD, shared by every prototype, with no aliases, and kept the names riot drone, police walker, rooftop sniper and tick drone (GDD-D65). Needed, none applied until kr0 says yes:
+  - GDD (`design/gdd.md`, Enemies and AI, and every mention in waves, zones, contracts and bosses): one roster table (id, name, role, base stats, tells). Patrol bot becomes Riot drone, Heavy loader becomes Police walker, Bounty sniper becomes Rooftop sniper, Scuttler becomes Tick drone. Bulwark, Warden and Enforcer stay. Each prototype's section lists which roster ids it uses, never new names.
+  - Lore (nothing is canon, so kr0 decides): empty the `aliases` of `enemy.riot-drone`, `enemy.police-walker`, `enemy.scuttler` and `enemy.bounty-sniper`. Either (a) rename the two ids to `enemy.tick-drone` and `enemy.rooftop-sniper` and amend `lore/README.md` rule 5 to "never rename a canon id" (recommended, since all are proposed), or (b) keep the ids and change only the names. Update links in `lore/bible.md`, `frame.*` and `place.*`, then `npm run lore:check`.
+  - Code and art: `Metr0niks.Core.RosterId` carries the seven roster names; the voxel `EnemyKind` (Bot, Loader, Sniper, Scuttler) maps to it in the migration (stage 5 of [the shared rules core](../decisions/2026-11-02-shared-rules-core.md)); `art/characters/` folder names follow the lore ids.
+  - Still open: the Juggernaut and the Sniper pair (GDD-D51) are not in the roster yet; the voxel sector condition named Blackout collides with the Netsight power (GDD-D67).
+
 ## 4. Dropped, for the record
 
 Not proposals any more; listed so they aren't suggested again without a decision.

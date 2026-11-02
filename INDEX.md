@@ -84,6 +84,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [decisions/2026-10-28-fun-pass-implementation-plan.md](decisions/2026-10-28-fun-pass-implementation-plan.md) | Metr0niks fun pass implementation plan |
 | [decisions/2026-10-28-fun-pass.md](decisions/2026-10-28-fun-pass.md) | Metr0niks fun pass, Oct 28 |
 | [decisions/2026-10-31-unity-multiplayer-prototype-plan.md](decisions/2026-10-31-unity-multiplayer-prototype-plan.md) | Unity multiplayer prototype plan |
+| [decisions/2026-11-02-shared-rules-core.md](decisions/2026-11-02-shared-rules-core.md) | One shared rules core across prototypes, Hardlight as the reference (TDD-D26 plan, Proposed) |
 | [decisions/gdd-decisions.md](decisions/gdd-decisions.md) | Metr0niks GDD decision history |
 | [decisions/tdd-decisions.md](decisions/tdd-decisions.md) | Metr0niks TDD decision history |
 | [design/gdd-template.md](design/gdd-template.md) | GDD template |
