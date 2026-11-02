@@ -1,0 +1,14 @@
+request_id: 2026-11-02-hardlight-slice-plan
+mode: plan
+question: "Will the M1 Hardlight Raid slice feel good at a 10 m mech: is about 8 m/s the right speed and weight, do 8 m chunks give readable and satisfying destruction, is the 192 x 192 x 96 m district the right size, and are the Player moment and Fun criteria reachable and gradable?"
+scope:
+  - BOARD.md#hardlight-raid-slice-plan-architect-2026-11-02
+  - research/2026-11-02-hardlight-slice-gaps.md
+  - design/concepts/hardlight-netsight.md
+  - design/gdd.md#combat
+  - design/gdd.md#enemies-and-ai
+  - unity/Assets/InkPoc/Runtime/MechPilot.cs
+  - level-concepts/ink-raid/raidgen.js
+change_ref: "BOARD.md#hardlight-raid-slice-plan-architect-2026-11-02"
+evidence: []
+budget: { max_findings: 12 }

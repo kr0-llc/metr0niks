@@ -1,0 +1,380 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-02-hardlight-slice-plan",
+  "date": "2026-11-02",
+  "mode": "plan",
+  "brief": {
+    "request_id": "2026-11-02-hardlight-slice-plan",
+    "mode": "plan",
+    "question": "Will the M1 Hardlight Raid slice feel good at a 10 m mech: speed and weight at about 8 m/s, 8 m chunk destruction, the 192 x 192 x 96 m district, and are the Player moment and Fun criteria reachable and gradable?",
+    "scope": [
+      "BOARD.md#hardlight-raid-slice-plan-architect-2026-11-02",
+      "research/2026-11-02-hardlight-slice-gaps.md",
+      "design/concepts/hardlight-netsight.md",
+      "design/gdd.md#combat",
+      "design/gdd.md#enemies-and-ai",
+      "unity/Assets/InkPoc/Runtime/MechPilot.cs",
+      "level-concepts/ink-raid/raidgen.js"
+    ],
+    "change_ref": "BOARD.md#hardlight-raid-slice-plan-architect-2026-11-02",
+    "evidence": [],
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "BOARD.md" },
+    { "path": "research/2026-11-02-hardlight-slice-gaps.md" },
+    { "path": "design/concepts/hardlight-netsight.md" },
+    { "path": "design/gdd.md" },
+    { "path": "unity/Assets/InkPoc/Runtime/MechPilot.cs" },
+    { "path": "unity/Assets/InkPoc/Runtime/StreetBlock.cs" },
+    { "path": "level-concepts/ink-raid/raidgen.js" },
+    { "path": ".claude/skills/game-feel/SKILL.md" },
+    { "path": "tools/schemas/README.md" }
+  ],
+  "verdict": "concerns",
+  "summary": "On paper, M1 can work, but the conversion to 10 m is only half done. Only lengths and the mech's speed are set, so enemy speeds, the dash and the walker charge are undefined or broken. The 8 m/s figure came from InkPoc's 3.4 m mech. The chase camera has no room under the 11 m deck where the Player moment happens. Span drop rules conflict. Nothing in M1 makes the district a climb.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "Only lengths and mech speed are scaled; enemy speeds, dash and walker charge fall out of ratio",
+      "evidence": [
+        { "path": "BOARD.md", "line": 32, "quote": "`HlTune`: GDD numbers, lengths x6.25, mech top speed about 8 m/s." },
+        { "path": "design/gdd.md", "line": 217, "quote": "| Dash | 12 m/s for 0.15 s, 1.3 s cooldown, 10 heat |" },
+        { "path": "design/gdd.md", "line": 412, "quote": "| Patrol bot | 60 health, 2.4 m/s, sees 10 m, range 6.5 m |" },
+        { "path": "design/gdd.md", "line": 413, "quote": "stops within 2.2 m and tells for 0.5 s, then charges for up to 1 s at 5 m/s in a straight line" }
+      ],
+      "recommendation": "Add one rule to HlTune: distances x6.25, every speed x(8/4.4 = 1.82), and for every length-and-speed pair (charge, dash, knockback, drop-in) check that it still lands, by changing its duration rather than its speed. As planned, a 6.25x drone moves at 15 m/s against an 8 m/s mech (unfair). A dash left unscaled covers 1.8 m, a fifth of the mech's height, so it is no dodge, and at 6.25x it becomes a 75 m/s teleport. At 1.82x the walker's charge reaches 9 m from a 13.75 m stop distance, so it never connects.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "any engagement: drone strafe, walker tell and charge, the player's dodge",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "The drones run me down and my dash barely moves me" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "param": "mech top speed", "gdd": "4.4 m/s", "x6.25": "27.5", "x1.82": "8 (plan)" },
+          { "param": "drone (patrol bot) speed", "gdd": "2.4 m/s", "x6.25": "15", "x1.82": "4.4" },
+          { "param": "walker (loader) speed", "gdd": "1.3 m/s", "x6.25": "8.1", "x1.82": "2.4" },
+          { "param": "walker charge reach", "gdd": "5 m (5 m/s x 1 s) vs 2.2 m stop", "x6.25": "31 m vs 13.75 m", "x1.82": "9.1 m vs 13.75 m: never reaches" },
+          { "param": "dash", "gdd": "12 m/s x 0.15 s = 1.8 m (1.1 mech heights)", "x6.25": "75 m/s, 11.25 m", "x1.82": "21.8 m/s, 3.3 m" }
+        ],
+        "knobs": [
+          { "param": "SpeedScale", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "not defined (plan)", "try": "8/4.4 = 1.82 for every speed; lengths stay x6.25" },
+          { "param": "DashSpeed, DashTime", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "12 m/s, 0.15 s (GDD)", "try": "22 m/s for 0.4 s = about 9 m (a footprint and a half; fits a 12 m street)" },
+          { "param": "WalkerChargeTime", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "1 s (GDD)", "try": "1.8 s at 9.1 m/s = 16 m, so it can reach from 13.75 m" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "The 8 m/s figure comes from InkPoc's 3.4 m mech; at 10 m it is a different weight, and nothing grades it",
+      "evidence": [
+        { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 20, "quote": "Mech top speed is the exception: about 8 m/s from InkPoc's feel, since 6.25 x 4.4 m/s would be 27 m/s." },
+        { "path": "unity/Assets/InkPoc/Runtime/MechPilot.cs", "line": 54, "quote": "p.Body.height = 3.4f;" },
+        { "path": "unity/Assets/InkPoc/Runtime/MechPilot.cs", "line": 105, "quote": "float topSpeed = Mathf.Lerp(6.5f, 3.5f, Ads) * (ChargeTime >= 0 ? 0.6f : 1f);" },
+        { "path": "BOARD.md", "line": 62, "quote": "The mech reads as 10 m and moves at a weight that fits." }
+      ],
+      "recommendation": "Treat 8 m/s as a starting point to sweep, not a feel that has been carried over. InkPoc moved 1.9 mech heights a second; Hardlight at 8 m/s moves 0.8, so it will feel heavier and slower than InkPoc did. That can be right for a 10 m mech, but only if the weight cues carry it: acceleration time, a stride cadence matched to ground speed, footfall shake, and human-scale props in frame. Make the criterion one you can measure: 0 to top speed in 0.4 to 0.6 s, no foot sliding, and a sweep over 6, 8 and 10 m/s with an autopilot route time for each.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "moving between fights; backpedalling while the torso tracks a walker",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "It feels like wading; I spend the raid holding W" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "build": "GDD voxel", "mech_height_m": 1.6, "top_speed": 4.4, "heights_per_s": 2.75, "accel": 26 },
+          { "build": "InkPoc", "mech_height_m": 3.4, "top_speed": 6.5, "heights_per_s": 1.9, "accel": 18 },
+          { "build": "Hardlight M1 plan", "mech_height_m": 10, "top_speed": 8, "heights_per_s": 0.8, "accel": "not set" }
+        ],
+        "knobs": [
+          { "param": "MechTopSpeed", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "about 8 m/s (plan)", "try": "sweep 6 / 8 / 10 m/s; log seconds for insertion to podium plaza" },
+          { "param": "MechAccel", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "not set (GDD 26 at 1.6 m)", "try": "14 to 20 m/s^2 (0.4 to 0.6 s to 8 m/s); stopping about 1.5x faster than speeding up" },
+          { "param": "stride and footfall", "file": "unity/Assets/Hardlight/Runtime/Feel/", "now": "not planned", "try": "stride of about 4.5 m locked to ground speed; small camera dip and dust on each footfall" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "high",
+      "title": "The chase camera has no room in 12 m streets or under the 11 m deck, which is where the Player moment happens",
+      "evidence": [
+        { "path": "BOARD.md", "line": 42, "quote": "`ChaseCamera`: orbit, pull-in on a grid ray." },
+        { "path": "level-concepts/ink-raid/raidgen.js", "line": 75, "quote": "export const CLEAR = 11, FOOT = 2, MAX_DROP = 6;" },
+        { "path": "unity/Assets/InkPoc/Runtime/MechPilot.cs", "line": 152, "quote": "var shoulder = Vector3.Lerp(new Vector3(2.7f, 0.5f, -5.9f), new Vector3(2.9f, 0.55f, -3.9f), Ads);" },
+        { "path": "BOARD.md", "line": 60, "quote": "A span drop is visible from the chase camera and kills something." }
+      ],
+      "recommendation": "Plan the camera for 10 m now. If InkPoc's rig (5.9 m behind a 3.4 m mech) is scaled by 3, the camera sits about 17 m back and 9 m up, which does not fit a 12 m street at an angle or the 1 m between the mech's head and the deck's cap beams. Pull-in alone will push the lens into the mech's back. Fade the spans and facades between camera and mech with an ink dither instead of pulling in, set a minimum distance, widen the FOV under the deck, and add an indicator for enemies above or off screen. Add a staged capture of the Player moment (walker, pillar and span from the chase camera) as an M1 PlayMode or verifier shot.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "Player moment: backpedalling under the transit deck, drones on the deck above",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I died to drones I never saw, and the span fell somewhere off screen" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "space": "street width", "m": 12 },
+          { "space": "mech footprint / height", "m": "5 / 10" },
+          { "space": "clearance under pillar cap beam", "m": 11 },
+          { "space": "InkPoc camera rig scaled x3 (10 / 3.4)", "m": "about 17 back, 9 up" }
+        ],
+        "knobs": [
+          { "param": "CamDistance, CamPivotHeight, CamMinDistance", "file": "unity/Assets/Hardlight/Runtime/ChaseCamera.cs", "now": "not set (InkPoc 5.9, 3.1 at 3.4 m)", "try": "14 to 18 m back, pivot about 8.5 m, minimum 8 m; fade occluders rather than pulling in" },
+          { "param": "FOV under cover", "file": "unity/Assets/Hardlight/Runtime/ChaseCamera.cs", "now": "InkPoc 58", "try": "65 to 70 while a deck is overhead" },
+          { "param": "off-screen threat marks", "file": "unity/Assets/Hardlight/Runtime/HlHud.cs", "now": "not planned", "try": "ink arrows at the screen edge for shooters out of frame, plus an up or down tick for another level" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "high",
+      "title": "Span drop rules conflict, and pillar chunk health is undefined, so the minute loop's main payoff has no known cost",
+      "evidence": [
+        { "path": "BOARD.md", "line": 51, "quote": "Breaking both pillar pairs under a span drops it after 0.9 s and it hurts an enemy under it." },
+        { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 31, "quote": "Two broken pillars drop the span between them." },
+        { "path": "BOARD.md", "line": 56, "quote": "The ring snaps PERFECT and the walker flies into a deck pillar. One more pillar and the span comes down on the drones." },
+        { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 28, "quote": "A chunk has health from its size and material. A hit puts its structural share into the chunk under the impact." },
+        { "path": "level-concepts/ink-raid/raidgen.js", "line": 151, "quote": "box(deckX + 2, 0, z, 2, DECK_Y - 3, 2, P.Pillar);" }
+      ],
+      "recommendation": "Pick one rule and write it into the plan and its test. The plan's test needs 4 pillars broken; the research doc and the Player moment say 2. Suggested: a span falls when either end pair is fully broken, so 2 pillars drop the spans on both sides (a big payoff that matches the Player moment). Set pillar chunk health on purpose, not from volume. A 2 x 2 x 11 m pillar holds 44 voxels against 512 in an 8 m facade block, so health by volume makes pillars about 12 times weaker, and stray minigun fire would drop the deck in wave 1. Target: about 1 Perfect or 2 Goods or 6 to 8 s of minigun per pillar, so a solo span drop takes 15 to 25 s of intent.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "drop a span: break the pillars, creak for 0.9 s, the span falls",
+        "dimension": "reward_cadence",
+        "risk": { "type": "frustration", "player_moment": "I broke two pillars and nothing fell; or the deck fell before I meant it to" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "source": "BOARD test", "pillars_to_drop_a_span": 4 },
+          { "source": "research doc and Player moment", "pillars_to_drop_a_span": 2 },
+          { "chunk": "pillar 2 x 2 x 11 m", "voxels": 44 },
+          { "chunk": "facade block 8 x 8 x 8 m", "voxels": 512 }
+        ],
+        "knobs": [
+          { "param": "SpanFallRule", "file": "unity/Assets/Hardlight/Sim/District.cs", "now": "conflicting (2 vs 4 pillars)", "try": "falls when either end pair is gone" },
+          { "param": "PillarChunkHealth", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "from size and material", "try": "a fixed value of about 90 structural (1 Perfect pile-bunker); minigun structural share low enough that 6 to 8 s breaks one" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "high",
+      "title": "No M1 rule lets a knocked walker damage a pillar, so the Player moment can only happen by luck",
+      "evidence": [
+        { "path": "BOARD.md", "line": 37, "quote": "the GDD timing ring with grades, knockback, stagger and combo." },
+        { "path": "design/gdd.md", "line": 281, "quote": "a Perfect knock smashes them through walls, windows and barriers in the way" },
+        { "path": "design/gdd.md", "line": 167, "quote": "It knocks enemies back 3 m on a Perfect, 1 m on a Good and not at all on a Miss." }
+      ],
+      "recommendation": "Add to M1: a knocked body that hits a chunk deals structural damage (a Perfect walker knock is worth about one pillar), and the knock travels along the torso's aim so the player can line it up. Pillars are 2 m wide, about 10 m apart in a pair and 16 m between pairs, and a Perfect knock is 18.75 m (3 m x 6.25), so it often passes between pillars. Give the knock a small 8 to 10 degree pull toward a pillar inside its path, and put a test on it: a Perfect on a walker aimed at a pillar 10 m away breaks that pillar.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "Player moment: PERFECT, the walker flies into a deck pillar",
+        "dimension": "agency",
+        "risk": { "type": "disengagement", "player_moment": "The walker flew past the pillar again; the cool thing in the trailer never happens to me" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 0, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "KnockImpactStructural", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "no rule", "try": "Perfect walker knock = one pillar chunk; Good = half" },
+          { "param": "KnockDirection, KnockAssistDeg", "file": "unity/Assets/Hardlight/Sim/Raid.cs", "now": "not set", "try": "along torso aim; pull up to 8 to 10 deg toward a pillar within the knock length" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "high",
+      "title": "Nothing in M1 makes the district a climb, yet it is a Fun criterion",
+      "evidence": [
+        { "path": "BOARD.md", "line": 63, "quote": "The district feels like a climb." },
+        { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 67, "quote": "Walkable from M1; the route sets later waves' spawns (M2) and the finale at the pad (M4)" },
+        { "path": "BOARD.md", "line": 37, "quote": "Five GDD waves with spawns on far nav nodes, scrap cubes, armour, Dead, and auto-extract after wave 5." }
+      ],
+      "recommendation": "Either move route-anchored waves into M1 (wave 1 in the Undercity, 2 on the avenue, 3 at the on-ramp and deck, 4 on the civic strip, 5 at the podium plaza, each spawning ahead of the furthest mech along the route) or drop the criterion from M1. As planned, the player can fight all five waves at the insertion point and never climb. One rule and one test (wave N spawns in band N) gives the raid a direction and makes the criterion gradable: share of wave time spent in band N.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "waves 1 to 5 across the bands, insertion to podium",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "I stood in the market for five waves; the podium was just scenery" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "curve": [
+          { "measure": "district", "value": "192 x 192 x 96 m, 19 mech lengths across" },
+          { "measure": "straight crossing at 8 m/s", "value": "about 24 s" },
+          { "measure": "deck height / podium height", "value": "14 m / 20 m" }
+        ],
+        "knobs": [
+          { "param": "WaveBand[1..5]", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "far nav nodes anywhere", "try": "Undercity, avenue, deck, civic, podium" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "Far spawns and patrol-until-seen behaviour put the 10 s first-contact and 15 s gap criteria at risk",
+      "evidence": [
+        { "path": "BOARD.md", "line": 52, "quote": "Spawns land at least 60 m from mechs on standable nodes." },
+        { "path": "design/gdd.md", "line": 412, "quote": "Patrols between street cells, engages on sight or when hurt" },
+        { "path": "BOARD.md", "line": 61, "quote": "First contact within 10 s, and no gap over 15 s without an enemy in view." }
+      ],
+      "recommendation": "Spawn in a band of 60 to 100 m measured along the nav path (not the farthest nodes), and drop new enemies in hunting toward the nearest mech instead of patrolling. When 2 or fewer enemies are left in a wave, they hunt and get a HUD mark, so nobody searches 192 x 192 x 96 m for the last drone. HlRunner should log time to first contact and the longest gap with no enemy in view, so the criterion can be graded from the autopilot and not by eye.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "wave start (drop-in) and the last enemy of each wave",
+        "dimension": "downtime",
+        "risk": { "type": "disengagement", "player_moment": "Where is the last one? I have walked the whole district" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "case": "drone hunting from 60 m, mech closing", "seconds": "about 4.8 (8 + 4.4 m/s)" },
+          { "case": "walker from 100 m, mech waits", "seconds": "about 42 at 2.4 m/s" },
+          { "case": "drone sight", "m": "62.5 (10 x 6.25): a 60 m spawn sits at the edge of sight" }
+        ],
+        "knobs": [
+          { "param": "SpawnPathDistMin, SpawnPathDistMax", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "60 m minimum, far nodes", "try": "60 to 100 m along the nav path" },
+          { "param": "StragglerHunt", "file": "unity/Assets/Hardlight/Sim/Raid.cs", "now": "none", "try": "the last 2 of a wave hunt and are marked on the HUD" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "medium",
+      "title": "M1 drops the bosses but keeps their slots, so wave 3 is smaller than wave 2 and wave 5 smaller than wave 4",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 40, "quote": "each excursion is 5 waves: 3 bots; 4 bots and 1 loader; 4 bots and the boss; 6 bots and 2 loaders; 5 bots, 1 loader and the boss." },
+        { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 56, "quote": "Rooftop sniper as the wave-3 and wave-5 boss, with the hard variant on wave 5 (M4)" }
+      ],
+      "recommendation": "Until M4, fill the boss slot with an Elite walker using the GDD's Elite numbers (double health, +25% damage), dropping first with its own tell, so waves 3 and 5 keep a peak. Otherwise the raid's escalation runs 3, 5, 4, 8, 6 and ends on a dip.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "wave 3 and wave 5 drop-in",
+        "dimension": "escalation",
+        "risk": { "type": "disengagement", "player_moment": "The last wave was easier than the one before it" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "wave": 1, "gdd": 3, "m1_plan": 3, "try": 3 },
+          { "wave": 2, "gdd": 5, "m1_plan": 5, "try": 5 },
+          { "wave": 3, "gdd": "5 (boss)", "m1_plan": 4, "try": "5 (Elite walker)" },
+          { "wave": 4, "gdd": 8, "m1_plan": 8, "try": 8 },
+          { "wave": 5, "gdd": "7 (boss)", "m1_plan": 6, "try": "7 (Elite walker)" }
+        ],
+        "knobs": [
+          { "param": "BossSlotStandIn", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "none", "try": "Elite walker: 2x health, +25% damage, drops first" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "medium",
+      "title": "8 m chunks show nothing until they break, so minigun fire on a building gives no feedback",
+      "evidence": [
+        { "path": "BOARD.md", "line": 46, "quote": "hit-stop and camera punch on a Perfect; grade stamps; ink shard bursts and an inked edge on chunk breaks" },
+        { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 99, "quote": "**Chunk look.** 8 m chunks may break in visibly square bites." }
+      ],
+      "recommendation": "Add chunk damage states to the juicer's list: ink crack hatching at 33 and 66 percent, small ink chips from each hit, and a creak or crack sound when a chunk crosses a threshold. A chunk is about the size of the mech's torso, so the time between the first shot and the break is long enough to need feedback along the way, and the cracks also tell the player which pillar is about to go.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "minigun or pile-bunker on a facade or pillar before it breaks",
+        "dimension": "feedback_juice",
+        "risk": { "type": "frustration", "player_moment": "I emptied the gun into that pillar and nothing happened, then it just vanished" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "chunk damage stages", "file": "unity/Assets/Hardlight/Runtime/Feel/", "now": "break only", "try": "hatch at 33 and 66 percent, chip per hit, crack sound at each stage" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-10",
+      "severity": "medium",
+      "title": "One 8 m ground chunk opens a hole lower than the 11 m headroom: a breach the mech cannot walk through",
+      "evidence": [
+        { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 24, "quote": "built for this mech (11 m headroom, 1 m steps, drops up to 6 m, 12 m streets)." },
+        { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 30, "quote": "Chunks link into a support graph: ground, chunks below, neighbours in the same structure; spans are held only by their pillars." }
+      ],
+      "recommendation": "Cut chunks at street level 12 m tall (one mech storey) and about 8 m wide, with 8 m blocks above, so breaking one ground chunk opens a doorway a mech can walk through. The chunk above stays held by its neighbours, which is right, but the hole under it has to be passable. A blown hole you cannot use teaches players that destruction does not open routes.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "breaching a ground floor to cut a route or flank",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I blew a hole in the wall and I am too tall to go through it" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "measure": "chunk height", "m": 8 },
+          { "measure": "walk headroom", "m": 11 },
+          { "measure": "mech height", "m": 10 }
+        ],
+        "knobs": [
+          { "param": "GroundChunkHeight", "file": "unity/Assets/Hardlight/Sim/District.cs", "now": "about 8 m", "try": "12 m at street level, 8 m above" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-11",
+      "severity": "low",
+      "title": "Ring grades on 60 Hz ticks with interpolation; the stamp could lag release by 2 frames",
+      "evidence": [
+        { "path": "BOARD.md", "line": 40, "quote": "`HlRunner`: 60 Hz accumulator, interpolation, event drain, end panel with Restart, F9 autopilot, `ScriptedInput`." },
+        { "path": "BOARD.md", "line": 58, "quote": "The ring reads at the crosshair, and the stamp and sound land within one frame of release." },
+        { "path": "unity/Assets/InkPoc/Runtime/MechPilot.cs", "line": 32, "quote": "public const float PerfectAt = 0.62f, PerfectWindow = 0.08f, ChargeFull = 1.05f;" }
+      ],
+      "recommendation": "Draw the ring from the sim's press tick plus the render clock, not from interpolated state that runs one tick behind, and start the release stamp and sound from the input on the same frame, with the sim's grade confirming it a tick later. The Perfect window (172 ms, about 10 ticks) is wide enough for this. Note that InkPoc's ring hit Perfect at 0.62 s, while Hardlight uses the GDD's 1.0 s, so anyone who played InkPoc will release early at first.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "heavy release",
+        "dimension": "feedback_juice",
+        "risk": { "type": "frustration", "player_moment": "I hit it on the ring and it said Good" },
+        "rubric": { "readable": 2, "responsive": 1, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "ring clock", "file": "unity/Assets/Hardlight/Runtime/HlHud.cs", "now": "not set", "try": "press tick plus unscaled render time, not interpolated sim time" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-12",
+      "severity": "medium",
+      "title": "Five levels on one district with death back to level 1 means replaying seed 4 many times",
+      "evidence": [
+        { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 42, "quote": "Bands stand in for zones: later levels spawn deeper toward the podium (M2)" },
+        { "path": "design/gdd.md", "line": 33, "quote": "Dying loses the match's scrap and sends the campaign back to level 1." }
+      ],
+      "recommendation": "For the M2 plan: move the insertion up the climb each level (level 1 starts in the Undercity, level 5 on the civic strip and ends at the pad), or rotate Raid Lab seeds per level, so a reset to level 1 does not replay the same 20 minutes. This also reuses the climb rule from GF-6. It is out of M1's scope; it is flagged now because it shapes what GF-6 builds.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "losing a raid at level 3 or 4 and starting again",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "Same market, same deck, again" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "InsertionBandPerLevel", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "not planned (M2)", "try": "level L inserts one band further up; or a Raid Lab seed per level" }
+        ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Armour recovery: M1 has no pods or repair across five waves; attrition fairness needs a sweep in build mode.",
+    "Enemy projectile speeds and the torso turn rate: neither number is in the plan, so dodge windows and aim lag cannot be judged.",
+    "Minigun heat curve at scale (3.2 per shot, 20 drain) and time to kill per enemy; GDD numbers carry over unchanged, so they were not re-derived.",
+    "Scrap cubes with no sink in M1 (no garage until M2); reward loop judged in the M2 plan.",
+    "Netsight, Bandwidth and the powers (M3); co-op brace and the solo 20% time step.",
+    "The 60 fps at 1080p on wave 5 claim: a verifier measurement, not a feel call.",
+    "Ink look fidelity to art/boards-hardlight; names (riot drone, police walker) are for narrative-consistency.",
+    "Audio mix and the warning priority (creak, walker tell) beyond the juicer's list."
+  ]
+}

@@ -30,39 +30,54 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 - **Ask (kr0):** a single-level Hardlight Raid prototype: start, garage, play, extract or die, ink look, multiplayer-ready with no networking. Hardlight is **a separate game** from the voxel Grime Micro build (kr0, 2026-11-02): its own rules core, views and scene in `unity/Assets/Hardlight/`; nothing in `Metr0niks/` is edited or referenced. The GDD is only the checklist of parts. No GDD row; TDD-D26 is Proposed.
 - **Milestones** (`research/2026-11-02-hardlight-slice-gaps.md`): **M1** raid core (below); **M2** the loop (title, garage, parts, save, levels, pods, contract, condition, Extract or Overtime, report); **M3** Netsight (Bandwidth, Blackout, Structural mark); **M4** finale and variety (rooftop sniper boss, vault and pad, victory, co-op input draft). Each is planned when the one before it is Done.
 - **M1 `Hardlight/Sim` (asmdef `Hardlight.Sim`, `noEngineReferences`, refs `Metr0niks.RaidLab.Gen` and `Metr0niks.CityLab.Gen` only):**
-  - `HlTune`: GDD numbers, lengths x6.25, mech top speed about 8 m/s.
+  - `HlTune`: GDD numbers, lengths x6.25. Speeds use one `SpeedScale` of 1.82 (8 / 4.4), and durations are set so each length and speed pair still lands (GF-1).
+    - Mech: about 8 m/s, a value to sweep at 6, 8 and 10 m/s, reaching top speed in 0.4 to 0.6 s (GF-2).
+    - Shift dash: about 22 m/s for 0.4 s. Walker charge: about 1.8 s.
   - `HlRng`: SplitMix.
   - `PilotInput` struct: world move vector quantized to 1/256, aim point, fire, heavy, dash (Shift) and jet (Space) bits.
-  - `District`: Raid Lab seed 4 grid at 1 m, plus breakable chunks of about 8 m per structure. Each pillar is a stack and each `Span` a piece. A support graph where spans rest only on pillars; creak 0.9 s, fall, land with damage.
+  - `District`: Raid Lab seed 4 grid at 1 m, plus breakable chunks of about 8 m per structure. Street-level chunks are 12 m tall, so a breach fits the mech (GF-10).
+    - Each pillar is a stack with health set on purpose, not from its volume: about 1 Perfect or 6 to 8 s of minigun (GF-4).
+    - Each `Span` is one piece. It falls when either end pillar pair is gone: creak 0.9 s, fall, land with damage.
+    - Chunks have damage stages at 33% and 66%, which the sim exposes for the views (GF-9).
+    - A knocked body that hits a chunk damages it. The knock follows the torso aim with an 8 to 10 degree pull toward a pillar in that cone (GF-5).
   - `Nav`: a baked standable-node layer at 2 m with heights, using Raid Lab's walk rules (11 m clear, 5 m foot, 1 m step, 6 m drop). Flow fields run over it; a broken chunk triggers a local rebake.
-  - `Raid`: the tick, a `Mech` on the grid (ramp and stairs work), minigun hitscan, heat and lockout, a ground dash on Shift (kr0, 2026-11-02) and a jump-jet on Space, ATB and the GDD timing ring with grades, knockback, stagger and combo. Riot drone (patrol bot role) and police walker (loader role). Five GDD waves with spawns on far nav nodes, scrap cubes, armour, Dead, and auto-extract after wave 5. Events and `StateHash`.
+  - `Raid`: the tick, a `Mech` on the grid (ramp and stairs work), minigun hitscan, heat and lockout, a ground dash on Shift (kr0, 2026-11-02) and a jump-jet on Space, ATB and the GDD timing ring with grades, knockback, stagger and combo. Riot drone (patrol bot role) and police walker (loader role); on screen they read only "drone" and "walker" (NC-2).
+    - Five GDD waves, an Elite walker in each boss slot until M4 (double health, +25% damage; GF-8).
+    - Wave N spawns in band N, from the Undercity up to the podium, so the raid climbs (GF-6).
+    - Spawns are 60 to 100 m away along the nav path, and enemies drop in already hunting. The last 2 of a wave hunt and get a HUD mark (GF-7).
+    - Also: scrap cubes, armour, Dead, and auto-extract after wave 5. Events and `StateHash`.
   - `InputLog`: record and replay.
 - **M1 `Hardlight/Runtime` (implementer, asmdef refs Hardlight.Sim, RaidLab.Gen, CityLab.Gen, InkPoc.Render, InkPoc.Runtime, Input System, URP):**
-  - `HlRunner`: 60 Hz accumulator, interpolation, event drain, end panel with Restart, F9 autopilot, `ScriptedInput`.
-  - `HlInput` (`IInputSource`): devices into `PilotInput`; the crosshair ray against the grid and an enemy ray-sphere.
-  - `ChaseCamera`: orbit, pull-in on a grid ray.
+  - `HlRunner`: 60 Hz accumulator, interpolation, event drain, end panel with Restart, F9 autopilot, `ScriptedInput`. It logs first contact and the longest gap with no enemy in view.
+  - `HlInput` (`IInputSource`): devices into `PilotInput`; the crosshair ray against the grid and an enemy ray-sphere. The ring is drawn from the press tick plus render time; the stamp and sound go off on the input frame (GF-11).
+  - `ChaseCamera` (GF-3): orbit, and occluders fade instead of the camera pulling in. It keeps a minimum distance and widens the FOV under the deck. Shooters off screen or on another level get an edge mark.
   - `DistrictView`: greedy mesh per 16 m chunk, one InkLit material per Ink colour, remesh when a chunk breaks, falling-piece meshes.
   - `ActorViews`: InkPoc `Breaker` driven by sim state, inked drone and walker shapes.
   - `HlHud`: InkUiArt panels for armour, heat, ATB, the ring at the crosshair, combo, wave, scrap, toasts. Plus `InkLook` and `InkVolume`.
-- **M1 juicer (`Runtime/Feel`, `Shaders`, `Audio`):** hit-stop and camera punch on a Perfect; grade stamps; ink shard bursts and an inked edge on chunk breaks; a torso-lag reticle; shake; grade sounds on release; minigun, impact and creak sounds. It proves `Sim/` is untouched by diff hash.
+- **M1 juicer (`Runtime/Feel`, `Shaders`, `Audio`):** hit-stop and camera punch on a Perfect; grade stamps; ink crack hatching at 33% and 66%, chips per hit and a crack sound (GF-9); ink shard bursts and an inked edge on chunk breaks; a torso-lag reticle; shake; grade sounds on release; minigun, impact and creak sounds. It proves `Sim/` is untouched by diff hash.
 - **M1 tests (EditMode, `Hardlight/Tests`):**
   - Same seed and inputs give the same `StateHash`. A two-player `InputLog` replays to the same `StateHash`.
   - A scripted mech walks from insertion up the ramp or grand stair to the podium plaza.
   - Ring grades: 1.0 s plus or minus 0.086 s Perfect, plus or minus 0.31 s Good, auto-Miss at 1.31 s. The ATB fills in 6 s. Heat locks out at 100 for 3 s.
-  - A chunk breaks at its health and its voxels clear. Breaking both pillar pairs under a span drops it after 0.9 s and it hurts an enemy under it.
-  - Spawns land at least 60 m from mechs on standable nodes. After a collapse, a flow field routes around the rubble.
+  - A chunk breaks at its health and its voxels clear, and passes its damage stages on the way.
+  - Breaking one end pillar pair drops the span after 0.9 s, and it hurts an enemy under it. A pillar takes about 1 Perfect or 6 to 8 s of minigun.
+  - A walker knocked into a pillar damages it. A street-level breach is walkable.
+  - Wave N spawns in band N, 60 to 100 m from the mechs along the nav path. After a collapse, a flow field routes around the rubble.
+  - Dash covers about 8.8 m in 0.4 s. The walker's charge reaches its target from its stop distance.
   - Camera yaw plus W gives a move vector along the camera's heading.
 - **M1 PlayMode (`Hardlight/Tests/PlayMode`):** in `HardlightRaid.unity`, hold heavy for 60 ticks and release on target: a Perfect event, and the walker is knocked back. A 40-tick release gives a Miss.
 - **Out of scope for M1:** M2 to M4 items; networking; Unity physics and NavMesh in rules; any edit to `Metr0niks/`, `RaidLab/`, `InkPoc/`, `CityLab/`, `NetPoc/` or `ProjectSettings/`; new packages (none).
-- **Player moment:** a 10 m inked mech backpedals down a neon street with its torso on a police walker while the legs dodge drone fire. The ring snaps PERFECT and the walker flies into a deck pillar. One more pillar and the span comes down on the drones.
+- **Player moment:** a 10 m inked mech backpedals down a neon street with its torso on a police walker while the legs dodge drone fire. The ring snaps PERFECT and the walker smashes into a deck pillar, cracking it. A Perfect on the other pillar of that pair brings the span down on the drones. The verifier stages and captures it from the chase camera.
 - **Fun criteria (game-feel grades):**
   - The ring reads at the crosshair, and the stamp and sound land within one frame of release.
   - Legs and torso visibly apart while strafing and backpedalling.
   - A span drop is visible from the chase camera and kills something.
-  - First contact within 10 s, and no gap over 15 s without an enemy in view.
-  - The mech reads as 10 m and moves at a weight that fits.
-  - The district feels like a climb.
+  - First contact within 10 s, and no gap over 15 s without an enemy in view (from the `HlRunner` log).
+  - The mech reads as 10 m: time to top speed, no foot sliding, a 6/8/10 m/s sweep.
+  - The district feels like a climb: share of each wave's time spent in band N.
+  - Chunks show damage before they break.
   - 60 fps at 1080p on wave 5.
+- **Specialist findings folded in:** GF-1 to GF-11 and NC-2 above. NC-1, NC-3, NC-4 and GF-12 are under Open questions for kr0. NC-5 to NC-12 wait for M2 to M4 or lore drafts: no HUD text says "Blackout", "Breaker" or "police".
 - **Unity:** the implementer loads `unity:unity-cli` and `unity:ui`; the juicer loads `unity:urp-postprocessing` and `unity:audio-setup-mixers`; the reviewer loads `unity:validate-urp-render-graph-renderer-feature` if a render pass changes.
 - **Specialists:** game-feel in `plan` mode now (speed and scale, chunk-size feel, district size) and in `build` mode on M1's captures. narrative-consistency in `plan` mode on the enemy names and the Netsight and Bandwidth terms against `lore/`. exploit-hunter: none for M1; `plan` mode in M2 (economy, save) and M3 (Bandwidth).
 
@@ -181,8 +196,12 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
   - Netsight: way A (Tab, solo 20% time, co-op brace)?
   - Extract: the GDD's 6 s Extract or Overtime prompt now, with the podium pad as the M4 finale?
   - Mech speed: about 8 m/s instead of a scaled 27 m/s?
-  - Names: riot drone, police walker, rooftop sniper and tick drones are placeholders.
+  - Names: riot drone, police walker, rooftop sniper and tick drones are placeholders. The screen says only "drone" and "walker".
   - TDD-D26 (Hardlight's own rules core) is Proposed.
+  - NC-1: "Blackout" names a Netsight power, a voxel sector condition and a possible run mode. Rename the power, rename the condition, or make them one act at two scales? Nothing on screen says Blackout until you choose.
+  - NC-3: lore lists Hardlight enemies as aliases of voxel enemies (tick drone of the Scuttler, rooftop sniper of the Bounty sniper). One world with facts tagged by game, split ids, or a separate Hardlight bible?
+  - NC-4: M2's "death resets to level 1" contradicts the concept's "the campaign never resets" and its story campaign. Follow the concept, keep the reset as a POC placeholder, or make the reset a separate mode?
+  - GF-12: in M2 every climb replays seed 4 after a death. Move the insertion up a band per level, or rotate seeds per level?
 
 - Gemini key: the cloud proxy fails to inject it for generativelanguage.googleapis.com, so `lore:cowrite` and `art:gemini` have not made a live call yet. Fix in the environment's secrets (or set `GEMINI_API_KEY` locally).
 - Government colours: lore says clinical white, blue and sodium orange; the voxel boards used gunmetal and orange (`art/bible.md`).
