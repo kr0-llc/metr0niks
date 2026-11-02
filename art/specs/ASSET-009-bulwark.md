@@ -2,7 +2,7 @@
 id: ASSET-009
 name: "Bulwark (riot-shield walker) reference board"
 category: enemy
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.government, enemy.bulwark]
 target: reference
@@ -12,7 +12,7 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 40
 reference_images: [art/boards-hardlight/ink-enemies.jpg, art/boards-hardlight/ink-gameplay.jpg]
-canon: []
+canon: [art/characters/bulwark/canon/turnaround-v1.jpg]
 updated: 2026-11-02
 ---
 
@@ -39,8 +39,11 @@ The unit: the Bulwark (riot-shield walker), a slow heavy walker about 8.8 metres
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_9KpfPCzb8pyfWQZUnDbYtJhF | 20 | art/drafts/ASSET-009/r1/ASSET-009-r1.jpg. Strongest board: the shield front and the open back read at a glance, matching the 60 degree front block. Review: art/reviews/ASSET-002-010-round2.html |
 | turn-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_PJLsyWqv5tknBdbsKfGd9aRB | 21 | art/drafts/ASSET-009/turn-r2/ASSET-009-turn-r2.jpg. Turnaround with the shield wielded in its hand, the body visible around it, and the open back with its red core. Review: art/reviews/hardlight-reference-r1.html |
 
+Canon: kr0 marked keep on 2026-11-02 (`feedback/human/2026-11-02-megapolis-battlefields.md`, round 3). Canon file: `art/characters/bulwark/canon/turnaround-v1.jpg`, from `art/drafts/ASSET-009/turn-r2/ASSET-009-turn-r2.jpg`.
+
 ## kr0's marks
 
 | Date | Run | Mark | kr0's words |
 | --- | --- | --- | --- |
 | 2026-11-02 | r1 | fix | fix - the shield should be wielded by the unit. |
+| 2026-11-02 | turn-r2 | keep | keep |

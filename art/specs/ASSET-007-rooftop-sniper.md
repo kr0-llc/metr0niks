@@ -2,7 +2,7 @@
 id: ASSET-007
 name: "Rooftop sniper (bounty sniper) reference board"
 category: enemy
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.government, enemy.bounty-sniper]
 target: reference
@@ -12,7 +12,7 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 40
 reference_images: [art/boards-hardlight/ink-enemies.jpg, art/boards-hardlight/ink-gameplay.jpg]
-canon: []
+canon: [art/characters/rooftop-sniper/canon/turnaround-v1.jpg]
 updated: 2026-11-02
 ---
 
@@ -39,8 +39,11 @@ The unit: the Rooftop sniper (bounty sniper), a lanky MACHINE, not a human: a cr
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_RP5eMg1GfEgdsrPxfNLpgpJ1 | 20 | art/drafts/ASSET-007/r1/ASSET-007-r1.jpg. A machine, not a soldier (fixes the plaza drafts). Bipedal, not the spider legs asked; perches read as plinths more than roof ledges. Review: art/reviews/ASSET-002-010-round2.html |
 | turn-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_4f7NbDWSgdLj2NPDRNA2wQ1t | 21 | art/drafts/ASSET-007/turn-r2/ASSET-007-turn-r2.jpg. Turnaround keeping the two legs kr0 liked; three-eye head, long rifle, on a rooftop ledge in every view. Review: art/reviews/hardlight-reference-r1.html |
 
+Canon: kr0 marked keep on 2026-11-02 (`feedback/human/2026-11-02-megapolis-battlefields.md`, round 3). Canon file: `art/characters/rooftop-sniper/canon/turnaround-v1.jpg`, from `art/drafts/ASSET-007/turn-r2/ASSET-007-turn-r2.jpg`.
+
 ## kr0's marks
 
 | Date | Run | Mark | kr0's words |
 | --- | --- | --- | --- |
 | 2026-11-02 | r1 | fix | fix - i like the two legs. |
+| 2026-11-02 | turn-r2 | keep | keep |

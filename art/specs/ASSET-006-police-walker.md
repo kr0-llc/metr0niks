@@ -2,7 +2,7 @@
 id: ASSET-006
 name: "Police walker (heavy loader) reference board"
 category: enemy
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.government]
 target: reference
@@ -12,7 +12,7 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 40
 reference_images: [art/boards-hardlight/ink-enemies.jpg, art/boards-hardlight/ink-gameplay.jpg]
-canon: []
+canon: [art/characters/police-walker/canon/turnaround-v1.jpg]
 updated: 2026-11-02
 ---
 
@@ -40,8 +40,11 @@ The unit: the Police walker (heavy loader), an armoured riot van body on four he
 | turn-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_Kavzt2wWm4XRjLV78bumEgJQ | 21 | art/drafts/ASSET-006/turn-r2/ASSET-006-turn-r2.jpg. Turnaround with the round-1 board as reference: still a van on legs, so the fix (less van) failed. Superseded by turn-r3. Review: art/reviews/hardlight-reference-r1.html |
 | turn-r3 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_A2Go1wKkBiGzSizQ6BDnLy6k | 20 | art/drafts/ASSET-006/turn-r3/ASSET-006-turn-r3.jpg. Turnaround without the van board: a hunched armoured bull with a ram plow, red eye slit, spine light and back turret. kr0's fix (less van) done; the two 3/4 views are stacked small on the right. Review: art/reviews/hardlight-reference-r1.html |
 
+Canon: kr0 marked keep on 2026-11-02 (`feedback/human/2026-11-02-megapolis-battlefields.md`, round 3). Canon file: `art/characters/police-walker/canon/turnaround-v1.jpg`, from `art/drafts/ASSET-006/turn-r3/ASSET-006-turn-r3.jpg`.
+
 ## kr0's marks
 
 | Date | Run | Mark | kr0's words |
 | --- | --- | --- | --- |
 | 2026-11-02 | r1 | fix | fix - less van |
+| 2026-11-02 | turn-r3 | keep | keep |
