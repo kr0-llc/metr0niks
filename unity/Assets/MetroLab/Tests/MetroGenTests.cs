@@ -5,7 +5,8 @@ using NUnit.Framework;
 
 namespace Metr0niks.MetroLab.Tests
 {
-    // Metro Lab generator rules, one per test. Golden hashes were recorded on the first green run (2026-11-02).
+    // Metro Lab generator rules, one per test. Golden hashes were recorded on the first green run (2026-11-02) and
+    // re-recorded after review round 1 changed the geometry (flyover, site aprons, City sites at x4, lamps, neon).
     public class MetroGenTests
     {
         static readonly Dictionary<int, MetroPlan> plans = new Dictionary<int, MetroPlan>();
@@ -18,9 +19,9 @@ namespace Metr0niks.MetroLab.Tests
 
         // ---- hashes ----
 
-        [TestCase(1, 0x758448f2fa7f38f7UL)]
-        [TestCase(4, 0xe1549fa5719a798aUL)]
-        [TestCase(42, 0x89867ffb208454ecUL)]
+        [TestCase(1, 0x024ab7d0025c3dadUL)]
+        [TestCase(4, 0x3c4966bbd7d1aa07UL)]
+        [TestCase(42, 0xb87ee240437fca31UL)]
         public void PlanHash_MatchesGolden(int seed, ulong golden) => Golden(golden, Plan(seed).PlanHash(), $"PlanHash seed {seed}");
 
         [Test]
@@ -34,14 +35,14 @@ namespace Metr0niks.MetroLab.Tests
         public void ChunkHash_AvenueMiddle_Vm2_MatchesGolden()
         {
             var p = Plan(4); var av = p.Avenue;
-            Golden(0x72dc0c4146c65804UL, MetroChunks.Chunk(p, ChunkOf(av.X0 + av.Length / 2), ChunkOf(av.CentreZ), 2).Hash(), "avenue middle vm 2");
+            Golden(0x973364090d3ef95cUL, MetroChunks.Chunk(p, ChunkOf(av.X0 + av.Length / 2), ChunkOf(av.CentreZ), 2).Hash(), "avenue middle vm 2");
         }
 
         [Test]
         public void ChunkHash_BrokenSpan_Vm2_MatchesGolden()
         {
             var p = Plan(4); var ic = p.Interchange;
-            Golden(0x95d9c5bc4825a9d0UL, MetroChunks.Chunk(p, ChunkOf(ic.XM), ChunkOf((ic.TiltZ0 + ic.TiltZ1) / 2), 2).Hash(), "broken span vm 2");
+            Golden(0x962d09aa44a81c18UL, MetroChunks.Chunk(p, ChunkOf(ic.XM), ChunkOf((ic.TiltZ0 + ic.TiltZ1) / 2), 2).Hash(), "broken span vm 2");
         }
 
         [Test]
@@ -276,7 +277,84 @@ namespace Metr0niks.MetroLab.Tests
             Assert.IsFalse(ReachedMark(p, f, p.Marks.Find(m => m.Kind == MarkKind.Deck && m.Y == 24)));
         }
 
+        [TestCase(1)] [TestCase(4)] [TestCase(42)]
+        public void VoxelWalk_Interchange_ReachesTheFlyover(int seed)
+        {
+            var p = Plan(seed); var f = InterchangeFlood(p, false);
+            Assert.IsTrue(ReachedMark(p, f, p.Marks.Find(m => m.Kind == MarkKind.Flyover)));
+        }
+
+        [TestCase(1)] [TestCase(4)] [TestCase(42)]
+        public void Flyover_StacksBetweenDecks1And3_With20mClear(int seed)
+        {
+            var p = Plan(seed); var ic = p.Interchange; var fly = p.Marks.Find(m => m.Kind == MarkKind.Flyover);
+            var spans = new List<Span>(); ic.Spans(2 * fly.X + 1, 2 * fly.Z + 1, spans);
+            spans.Sort((a, b) => a.Top.CompareTo(b.Top));
+            CollectionAssert.AreEqual(new[] { 24, 48, 72 }, spans.ConvertAll(s => s.Top));
+            for (int k = 1; k < spans.Count; k++) Assert.AreEqual(20, spans[k].Bottom - spans[k - 1].Top, "clear between tiers");
+        }
+
+        // ---- counts ----
+
+        [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)] [TestCase(6)] [TestCase(7)] [TestCase(8)] [TestCase(42)] [TestCase(1234)]
+        public void FeatureCounts_AreInThePlansRanges(int seed)
+        {
+            var p = Plan(seed);
+            Assert.That(p.Avenue.Bridges, Is.InRange(3, 6), "sky bridges");
+            Assert.That(p.Avenue.Trams, Is.InRange(6, 10), "trams");
+            Assert.That(p.Plaza.Plinths, Is.InRange(8, 12), "plinths");
+            Assert.That(p.Domes.Count, Is.InRange(2, 3), "domes");
+        }
+
+        [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)] [TestCase(6)] [TestCase(7)] [TestCase(8)] [TestCase(42)] [TestCase(1234)]
+        public void StreetNetwork_IsWholeBeforePruning(int seed)
+        {
+            var p = Plan(seed); int streets = 0;
+            foreach (var k in p.Kind) if (k == (byte)CellKind.Street) streets++;
+            Assert.Less(p.PrunedStreets * 50, streets + p.PrunedStreets, $"{p.PrunedStreets} of {streets + p.PrunedStreets} street cells cut off");
+        }
+
+        [TestCase(1)] [TestCase(4)] [TestCase(42)] [TestCase(1234)]
+        public void MacroWalk_ReachesTheTailsTheMouthAndTheInterchangeGround(int seed)
+        {
+            var p = Plan(seed); var av = p.Avenue; var ic = p.Interchange;
+            var seen = MetroWalk.Macro(p, p.InsertX, p.InsertZ, 0);
+            int farTail = av.Dir > 0 ? av.X0 - 12 : av.X1 + 12, feed = p.Plaza.CX + av.Dir * (Plaza.FloorR + 16);
+            Assert.IsTrue(ReachedNear(p, seen, farTail, av.CentreZ, 0, 0), "avenue tail");
+            Assert.IsTrue(ReachedNear(p, seen, feed, av.CentreZ, 0, 0), "plaza feed street");
+            Assert.IsTrue(ReachedNear(p, seen, av.Dir > 0 ? av.X1 + 4 : av.X0 - 4, av.CentreZ, 0, 0), "plaza mouth");
+            Assert.IsTrue(ReachedNear(p, seen, ic.XM, (ic.ZB + ic.ZT) / 2, 0, 2), "interchange ground");
+        }
+
+        [TestCase(1)] [TestCase(4)] [TestCase(42)]
+        public void VoxelWalk_FromTheApron_ReachesTheMiddleOfEveryDistrict(int seed)
+        {
+            var p = Plan(seed);
+            foreach (var d in p.Districts)
+            {
+                int a = MetroDistricts.Apron, x0 = d.X0 - a, z0 = d.Z0 - a, size = d.Size + 2 * a;
+                var g = MetroChunks.Window(p, x0, z0, x0 + size, z0 + size, Vm, YTop);
+                var f = new MetroWalk.Flood(g, MetroWalk.Rules.For(Vm));
+                Assert.IsTrue(f.Run(2, size / 2 / Vm, 1), $"{d.Kind} start");
+                Assert.IsTrue(f.Reached(size / 2 / Vm, size / 2 / Vm, 24 / Vm, -1), $"{d.Kind} at {d.X0},{d.Z0}: {f.Visited} spots");
+            }
+        }
+
         // ---- districts ----
+
+        [Test]
+        public void ChunkHash_RaidSite_Vm2_MatchesGolden()
+        {
+            var p = Plan(4); var d = p.Districts.Find(x => x.Kind == DistrictKind.Raid);
+            Golden(0x80abdcf13fbd761fUL, MetroChunks.Chunk(p, ChunkOf(d.X0 + 96), ChunkOf(d.Z0 + 96), 2).Hash(), "raid site vm 2");
+        }
+
+        [Test]
+        public void ChunkHash_CitySite_Vm2_MatchesGolden()
+        {
+            var p = Plan(4); var d = p.Districts.Find(x => x.Kind == DistrictKind.City);
+            Golden(0x1259ab694594199bUL, MetroChunks.Chunk(p, ChunkOf(d.X0 + 64), ChunkOf(d.Z0 + 64), 2).Hash(), "city site vm 2");
+        }
 
         [Test]
         public void CityPalette_MapsGlowToGlow_AndSolidToSolid()
