@@ -38,3 +38,5 @@ Ink-look prompt from the city-planner's art list (see `design/city-planning.md`)
 ## kr0's marks
 
 None yet.
+
+- 2026-11-02 r1: fix - lets add more art for the undercity. these people should live in the very bottom of society. add more poverty, trash on floor, different types of shops. each concept can have multiple pieces of art. this one is not bad but i want more scale.

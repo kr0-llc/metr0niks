@@ -38,3 +38,5 @@ Ink-look prompt from the city-planner's art list (see `design/city-planning.md`)
 ## kr0's marks
 
 None yet.
+
+- 2026-11-02 r1: fix - the scale should be even larger. this color and art style is great

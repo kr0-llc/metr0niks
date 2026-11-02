@@ -38,3 +38,5 @@ Ink-look prompt from the city-planner's art list (see `design/city-planning.md`)
 ## kr0's marks
 
 None yet.
+
+- 2026-11-02 r1: fix - the insets are fine, lets include additional art for this concept. the scale should be larger. this is where government units will come out of. so drone ports, storage for larger mechs. the art and colors are great. i like the surveillance tower on top with the many flashlights keep that.
