@@ -36,6 +36,7 @@ powershell -File tools/playtest/build.ps1 -SmokeTest # then run two copies here 
 powershell -File tools/playtest/smoke.ps1 -Lan       # the check without the cloud
 ```
 
+- `build.ps1 -Push user/game` uploads the Windows and WebGL folders to itch.io with butler (channels `windows` and `html5`) after the smoke test. Butler is installed at `%USERPROFILE%butlerbutler.exe` (v15.32.0, from broth.itch.zone). It reads the key from `BUTLER_API_KEY` or a one-time `butler login`; the script never sees it.
 - Builds run Unity in batch mode (`NetPoc.EditorTools.NetPocBuild.Windows` / `.WebGL`), so the Editor must be closed on that checkout, or run it from a second worktree. Player settings for the build (product name, windowed 1280x720, run in background, Gzip WebGL with the decompression fallback for any static host) are set for the build and put back.
 - Each zip is stamped with the date and commit, and carries a `READ ME FIRST.txt` for testers (`tools/playtest/TESTERS.md`): how to host and join, controls, what to report, where the log is.
 - The builds take command-line flags for automation: `-host`, `-join CODE`, `-hostlan`, `-ip ADDR`, `-autopilot`, `-shot PATH`, `-shotafter S`, `-quitafter S`, `-profile NAME`, `-record DIR`. `smoke.ps1 -Record` saves frames from both copies and `NetPoc.EditorTools.NetPocVideo.Stack` turns them into one portrait MP4 (host on top, guest below) with the Editor's own encoder, so no ffmpeg is needed. A WebGL page takes the same as a query string (`?join=ABC123&autopilot`).

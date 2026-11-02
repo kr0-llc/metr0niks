@@ -3,11 +3,13 @@
 #   powershell -File tools/playtest/build.ps1 -Only win    # just Windows
 #   powershell -File tools/playtest/build.ps1 -SmokeTest   # also run two copies here and check they connect
 # Close the Editor on this project first (batch mode needs the project lock), or run it from a second worktree.
-# Output goes to unity/Builds/ (git-ignored). Nothing is uploaded: sharing a link is a separate, deliberate step.
+#   powershell -File tools/playtest/build.ps1 -SmokeTest -Push user/game   # then upload to itch.io with butler
+# Output goes to unity/Builds/ (git-ignored). Nothing is uploaded unless you pass -Push.
 param(
     [ValidateSet('all', 'win', 'webgl')] [string]$Only = 'all',
     [string]$Unity = 'F:\Unity\Installs\6000.6.5f1\Editor\Unity.exe',
-    [switch]$SmokeTest
+    [switch]$SmokeTest,
+    [string]$Push = ''
 )
 $ErrorActionPreference = 'Stop'
 $repo = Resolve-Path (Join-Path $PSScriptRoot '..\..')
@@ -59,4 +61,18 @@ if ($Only -in 'all', 'webgl') {
 
 if ($SmokeTest) {
     & (Join-Path $PSScriptRoot 'smoke.ps1') -Exe (Join-Path $builds 'NetPoc-Win64\Metr0niks-NetPoc.exe')
+}
+
+# Opt-in upload to itch.io: -Push USER/GAME (for example kr0/metr0niks-nettest). Runs after the smoke test, so a build
+# that failed it is never pushed. Push to a restricted (draft or password) page; making it public is kr0's call.
+# butler reads the key from the BUTLER_API_KEY environment variable or from a one-time `butler login`; this script
+# never sees or stores it.
+if ($Push) {
+    $butler = Join-Path $env:USERPROFILE 'butler\butler.exe'
+    if (-not (Test-Path $butler)) { $butler = (Get-Command butler -ErrorAction Stop).Source }
+    $version = "$stamp-$sha"
+    # Folders, not zips: butler uploads only what changed since the last push.
+    if ($Only -in 'all', 'win') { & $butler push (Join-Path $builds 'NetPoc-Win64') "${Push}:windows" --userversion $version }
+    if ($Only -in 'all', 'webgl') { & $butler push (Join-Path $builds 'NetPoc-WebGL') "${Push}:html5" --userversion $version }
+    Write-Host "Pushed $version to $Push. Mark the html5 upload 'This file will be played in the browser' on the itch.io page once."
 }
