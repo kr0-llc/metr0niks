@@ -46,7 +46,7 @@ namespace Hardlight.Runtime
             if (s != null)
             {
                 Campaign = new HlCampaign(s);
-                if (Campaign.ResolveInterrupted()) { Store.Write(s); LoadError = null; Toast = "Your last raid was left mid-way: it counts as a death."; }
+                if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last raid was left mid-way: it counts as a death."; }
             }
             title = TitleScreen.Create(this); garage = GarageScreen.Create(this); report = ReportScreen.Create(this); loopHud = LoopHud.Create(this, run);
             BuildGarageStage();
@@ -73,22 +73,32 @@ namespace Hardlight.Runtime
             Cursor.lockState = CursorLockMode.None;
         }
 
+        // Writes the save; on an IO failure the state stays in memory, the player is told, and the next write point retries.
+        public bool Save(HlSave s)
+        {
+            if (Store.Write(s)) { if (SaveFailed) { SaveFailed = false; Toast = null; } return true; }
+            SaveFailed = true; Toast = "Couldn't save: " + Store.LastError; Debug.LogWarning("[Hardlight] " + Store.LastError);
+            return false;
+        }
+        public bool SaveFailed;
+
         public void NewCampaign()
         {
+            Store.Backup();                                       // the old save is kept as player-0.bak.json
             int seed = Math.Abs(Environment.TickCount) % 1000000 + 1;
             Campaign = new HlCampaign(HlSave.NewCampaign(seed));
-            Store.Write(Campaign.Save);
+            Save(Campaign.Save);
             LoadError = null;
         }
 
-        public void ResetBrokenSave() { Store.Delete(); NewCampaign(); ShowGarage(); }
+        public void ResetBrokenSave() { NewCampaign(); ShowGarage(); }
 
         public void DropIn()
         {
             var save = Campaign.Save;
             BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = Campaign.Plan;
             Campaign.BeginRaid();
-            Store.Write(save);                                    // EX-1: the in-raid mark is on disk before the first tick
+            Save(save);                                    // EX-1: the in-raid mark is on disk before the first tick
             run.Restart(Campaign.ToLoadout(), save.Level, LastPlan);
             Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false;
             title.Show(false); garage.Show(false); report.Show(false); SetHud(true);
@@ -117,7 +127,7 @@ namespace Hardlight.Runtime
                 LastClimbComplete = Campaign.ClimbCompleteAfter(Campaign.Save.Level);
                 Campaign.Advance(run.Raid, 0);
                 LevelAfter = Campaign.Save.Level;
-                Store.Write(Campaign.Save);                       // EX-1: bank, level + 1, wear, mark cleared, in one write
+                Save(Campaign.Save);                       // EX-1: bank, level + 1, wear, mark cleared, in one write
             }
         }
 
@@ -126,7 +136,7 @@ namespace Hardlight.Runtime
             ended = true; LastWasDeath = true; LastClimbComplete = false;
             Campaign.Lose();
             LevelAfter = Campaign.Save.Level;
-            Store.Write(Campaign.Save);                           // EX-1: the death is on disk before the sting and the report
+            Save(Campaign.Save);                           // EX-1: the death is on disk before the sting and the report
         }
 
         public void Abandon() { if (Phase == Phase.Raid && !ended) { EndByDeath(); IsPaused = false; confirmAbandon = false; endT = 99; } }

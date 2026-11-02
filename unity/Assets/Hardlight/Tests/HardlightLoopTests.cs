@@ -467,5 +467,41 @@ namespace Hardlight.Tests
             Assert.AreEqual(preview.MaxArmor, raid.Mechs[0].MaxArmor);
             Assert.IsTrue(raid.Mechs[0].Stats.NoDash && raid.Mechs[0].Stats.Immune);
         }
+
+        [Test]
+        public void NewCampaign_KeepsTheOldSaveAsABak()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "hl-test-" + Guid.NewGuid().ToString("N"));
+            var go = new GameObject("hl-test-game");
+            try
+            {
+                var store = new HlSaveStore(dir);
+                var old = HlSave.NewCampaign(7); old.Bank = 123;
+                Assert.IsTrue(store.Write(old));
+                var oldText = File.ReadAllText(store.Path);
+                var g = go.AddComponent<HlGame>(); g.Store = store;
+                g.NewCampaign();
+                Assert.IsTrue(File.Exists(store.BackupPath));
+                Assert.AreEqual(oldText, File.ReadAllText(store.BackupPath));
+                Assert.AreNotEqual(oldText, File.ReadAllText(store.Path));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+        }
+
+        [Test]
+        public void SaveWrite_IntoAnInvalidDir_ReturnsFalseAndSetsLastError()
+        {
+            var file = Path.Combine(Path.GetTempPath(), "hl-test-" + Guid.NewGuid().ToString("N"));
+            File.WriteAllText(file, "x");                        // a file where the save folder should be: CreateDirectory fails
+            try
+            {
+                var store = new HlSaveStore(file);
+                bool ok = true;
+                Assert.DoesNotThrow(() => ok = store.Write(HlSave.NewCampaign(7)));
+                Assert.IsFalse(ok);
+                Assert.IsNotNull(store.LastError);
+            }
+            finally { File.Delete(file); }
+        }
     }
 }

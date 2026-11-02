@@ -40,12 +40,34 @@ namespace Hardlight.Runtime
             catch (Exception e) { LastError = "the save file can't be read: " + e.Message; return null; }
         }
 
-        public void Write(HlSave s)
+        // Never throws: an IO failure returns false and sets LastError; the caller keeps the state in memory and the next write point retries.
+        public bool Write(HlSave s)
         {
-            Directory.CreateDirectory(Dir);
-            File.WriteAllText(TempPath, JsonUtility.ToJson(s, true));
-            if (File.Exists(Path)) File.Replace(TempPath, Path, null);
-            else File.Move(TempPath, Path);
+            try
+            {
+                Directory.CreateDirectory(Dir);
+                File.WriteAllText(TempPath, JsonUtility.ToJson(s, true));
+                if (File.Exists(Path)) File.Replace(TempPath, Path, null);
+                else File.Move(TempPath, Path);
+                LastError = null;
+                return true;
+            }
+            catch (Exception e) { LastError = "the save can't be written: " + e.Message; return false; }
+        }
+
+        public string BackupPath => System.IO.Path.Combine(Dir, $"player-{Player}.bak.json");
+
+        // Moves the current save to player-<n>.bak.json (replacing an older backup) so a new campaign never destroys it.
+        public bool Backup()
+        {
+            try
+            {
+                if (!File.Exists(Path)) return true;
+                if (File.Exists(BackupPath)) File.Delete(BackupPath);
+                File.Move(Path, BackupPath);
+                return true;
+            }
+            catch (Exception e) { LastError = "the old save can't be backed up: " + e.Message; return false; }
         }
 
         public void Delete()
