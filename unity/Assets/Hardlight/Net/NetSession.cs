@@ -97,8 +97,16 @@ namespace Hardlight.Netplay
             // A pilot whose copy died is still a member of the session until the service times them out: wait for that rather than fail.
             for (int tries = 0; ; tries++)
             {
-                try { session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code, opts); break; }
-                catch (SessionException e) when (e.Error == SessionError.SessionConflict && tries < 15 && !cancelled) { await Task.Delay(3000); }
+                try
+                {
+                    var last = PlayerPrefs.GetString("hl.lastsession", "").Split('|');
+                    if (tries > 0 && last.Length == 2 && last[0] == code)       // still a member: reconnect to the same session instead of joining again
+                        session = await MultiplayerService.Instance.ReconnectToSessionAsync(last[1], new ReconnectSessionOptions());
+                    else session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code, opts);
+                    PlayerPrefs.SetString("hl.lastsession", code + "|" + session.Id);
+                    break;
+                }
+                catch (SessionException e) when ((e.Error == SessionError.SessionConflict || tries > 0) && tries < 15 && !cancelled) { await Task.Delay(3000); }
             }
             Code = code; Online = true;
             Transport = new NgoTransport(m);
