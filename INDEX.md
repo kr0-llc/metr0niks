@@ -42,6 +42,14 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/reviews/ASSET-002-010-round2.html](art/reviews/ASSET-002-010-round2.html) | Review page, round 2: avenue fix, larger plaza and interchange, six government unit boards (published https://claude.ai/artifact/VzDeS6sy8ATqyL7iLDpgD4) |
 | [art/style/hardlight-ink.md](art/style/hardlight-ink.md) | Hardlight ink style guide: line, wash, palette, shape language, scale, 360 sheet standard; indexed by the RAG |
 | [art/style/unit-lore.md](art/style/unit-lore.md) | Short lore (codex) for every Hardlight unit, proposed; indexed by the RAG |
+| [art/specs/ASSET-018-city-map.md](art/specs/ASSET-018-city-map.md) | Art spec: City map board (megacity concept) |
+| [art/specs/ASSET-019-layer-cake.md](art/specs/ASSET-019-layer-cake.md) | Art spec: Street under highway and El (megacity concept) |
+| [art/specs/ASSET-020-hospital.md](art/specs/ASSET-020-hospital.md) | Art spec: Hospital (megacity concept) |
+| [art/specs/ASSET-021-tech-hq.md](art/specs/ASSET-021-tech-hq.md) | Art spec: Tech conglomerate HQ (megacity concept) |
+| [art/specs/ASSET-022-cyber-factory.md](art/specs/ASSET-022-cyber-factory.md) | Art spec: Cybernetic factory (megacity concept) |
+| [art/specs/ASSET-023-power-data.md](art/specs/ASSET-023-power-data.md) | Art spec: Power plant and data centre (megacity concept) |
+| [art/specs/ASSET-024-precinct-spire.md](art/specs/ASSET-024-precinct-spire.md) | Art spec: Police precinct and surveillance spire (megacity concept) |
+| [art/specs/ASSET-025-junction-station.md](art/specs/ASSET-025-junction-station.md) | Art spec: Junction station over the avenue (megacity concept) |
 | [art/characters/runner/reference.html](art/characters/runner/reference.html) | Runner (standing, transforming, sprint): canon reference page |
 | [art/characters/warden/reference.html](art/characters/warden/reference.html) | Warden: canon reference page |
 | [art/reviews/hardlight-reference-r3.html](art/reviews/hardlight-reference-r3.html) | Tabbed artboard, round 3 (published https://claude.ai/artifact/F8uDKj1rCLpBJydcgUmspU) |
