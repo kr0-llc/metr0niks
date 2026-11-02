@@ -394,6 +394,8 @@ kr0 paused this workflow at 22:43Z to save tokens. The next slice was launched a
   7. The interchange underside market and the city edge.
   8. The F2 preset buttons clip at 1080p (`MetroControlsPanel.cs` ~56).
   9. A serialization warning, UAC1001 (`MetroLabRunner.cs:26`).
+- **Decisions (architect, final):** adopt the rule changes in each High and Medium of the city-planner report exactly as written. They include the 256 m run-out, the 32 x 16 m portal, median roofs falling core to slum with core at least 48 m above residential, 70% zone palette, slum tenements no taller than 32 m, a 64 m base ring capped at 48 m, the spire 64 m above everything within 192 m, a 16 m wall, and pink #ff4f9a only on crew tags. Each rule gets an EditMode test. Dressing uses its own Rng stream and leaves Legacy goldens unchanged.
+- **Needs a Windows machine with Unity 6000.6.5f1** for EditMode tests and captures; a repo-only agent can write code and run `npm test`, but cannot run Unity checks.
 - **To restart:** run one Sonnet implementer with the brief from that review, Step 1 (the 5 Highs) and then Step 2 (dressing and fixes), keeping Legacy goldens identical and the perf budget. Then the reviewer, then the verifier with `readability-{before,after}-*` captures at 1920x1080 (`game_view --width 1920 --height 1080`), then the city-planner re-review.
 - **Housekeeping:**
   - The Editor rewrites `unity/ProjectSettings/Packages/com.unity.pipeline/EditorPipelineConfig.json` and `ProjectAuditorSettings.asset`. Leave them out of commits.
