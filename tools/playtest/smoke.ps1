@@ -61,7 +61,7 @@ if ($Game -eq 'hardlight') {
     if ($Chaos) {
         # let the raid get going, drop the guest, bring it back with the same profile (same token) and see it match again
         $until = (Get-Date).AddSeconds(90)
-        while ((Get-Date) -lt $until -and -not ((Get-States $guestLog).ContainsKey(600))) { Start-Sleep 2 }
+        while ((Get-Date) -lt $until -and -not ((Get-States $guestLog).ContainsKey(1200))) { Start-Sleep 2 }
         Write-Host 'Chaos: killing the guest'
         Stop-Process $g -Force -ErrorAction SilentlyContinue; Start-Sleep 4
         $g2 = Start-Guest $guestLog2 ($Seconds - 60) $false
