@@ -18,6 +18,7 @@ Claude is the orchestrator. It does not build, review or audit a slice itself: i
 | Audit of a doc, concept or direction | exploit-hunter, narrative-consistency and game-feel, whichever the question touches, in `audit` mode, in parallel | Briefs per `tools/schemas/README.md`; you summarise their verdicts |
 | Dialogue, quest, item or codex text | lore-writer, then narrative-consistency | Everything stays `proposed` until kr0 accepts |
 | New art | art-director | Spec, drafts, review page; kr0 marks keep, fix or drop |
+| City layout in a level lab or level (networks, districts, building types) | city-planner before the architect, then the usual route; city-planner again in review mode on the verifier's captures | It owns `design/city-planning.md`; its checks become EditMode tests |
 | Question, research note, board or doc tidy | none | Answer or edit directly. The crew is for changes to the game |
 
 The architect's **Specialists** line overrides the defaults above for that slice. When the route is unclear, take the larger one and say which you chose.
@@ -29,6 +30,7 @@ The architect's **Specialists** line overrides the defaults above for that slice
   1. The agent file's body (everything after its front matter), read fresh from `.claude/agents/<agent>.md`.
   2. `Your tools are limited to: <its tools line>. Do not use any other tool, even if it is available.` The `tools` line is a hard limit locally; in the cloud only this sentence enforces it, so never leave it out. The implementer has no line and keeps every tool.
   3. The task: the thread's ask in kr0's words, the plan's `BOARD.md` heading, and the previous agent's hand-off.
+- **RAG context, every launch (local and cloud).** Before launching any agent, run `npm run lore:ask -- "<the task's key terms>" --k 8` and `npm run art:find -- "<subject>" --k 6` for every unit, frame and place the task names (for the city-planner, also `npm run art:find -- "megacity district"`). Paste the hits (id, status, path, and for art the canon paths and reference page) under a `RAG context:` heading at the top of the agent's prompt. Several agents (architect, city-planner, game-feel) have no Bash and cannot query the RAG themselves; this is how they see rules, lore, reference sheets and approved concept art. `art canon` hits are the only art an agent may use as reference.
 - **Skills** in `.claude/skills/` (this one, `metr0niks-unity`, `game-feel`, `game-balance`, `gdd-designer`) are loaded by name locally. In the cloud, read `.claude/skills/<name>/SKILL.md` with the Read tool, and tell subagents to do the same.
 - **Unity steps** (`unity recompile`, EditMode and PlayMode tests, play checks, captures) need kr0's PC. A cloud thread runs them through a Remote Control session on kr0's device, or hands the slice to a local session; it never claims a Unity result it did not see.
 

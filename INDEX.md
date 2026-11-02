@@ -13,6 +13,9 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [.claude/agents/art-director.md](.claude/agents/art-director.md) | Specialist: art director (specs, drafts, review pages) |
 | [.claude/skills/metr0niks-crew/SKILL.md](.claude/skills/metr0niks-crew/SKILL.md) | Metr0niks crew skill: which agents a request needs, run order, launching them locally and in cloud threads, hand-offs |
 | [.claude/skills/metr0niks-unity/SKILL.md](.claude/skills/metr0niks-unity/SKILL.md) | Metr0niks Unity skill: folders, C# habits, tests, CLI recipes, which unity:* skill to load |
+| [unity/Assets/MetroLab/](unity/Assets/MetroLab/) | Metro Lab: the generated megacity, 1.5 km to Manhattan size (avenue canyon, plaza siege, stacked interchanges, highways, El and metro, zones, slums, sites and building types, live F2 controls); Gen (settings, plan, networks, rail, zones, buildings, chunks, walk), Runtime (streaming, skyline, controls, overlays, fly camera), Tests; scene `unity/Assets/Scenes/MetroLab.unity` |
+| [design/city-planning.md](design/city-planning.md) | City-planning rules for the generated megacity: networks, junctions, zoning, building types, checks (city-planner, proposed) |
+| `unity/Assets/_Archive/` | Retired Unity scenes and runners (Raid Lab and City Lab scenes, 2026-11-02); their Gen code stays in place |
 | [.claude/skills/game-feel/SKILL.md](.claude/skills/game-feel/SKILL.md) | Game feel skill (vendored, dm-game) |
 | [.claude/skills/game-balance/SKILL.md](.claude/skills/game-balance/SKILL.md) | Game balance skill (vendored, dm-game) |
 | [tools/schemas/README.md](tools/schemas/README.md) | Specialist briefs and reports |
@@ -39,6 +42,15 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/reviews/ASSET-002-010-round2.html](art/reviews/ASSET-002-010-round2.html) | Review page, round 2: avenue fix, larger plaza and interchange, six government unit boards (published https://claude.ai/artifact/VzDeS6sy8ATqyL7iLDpgD4) |
 | [art/style/hardlight-ink.md](art/style/hardlight-ink.md) | Hardlight ink style guide: line, wash, palette, shape language, scale, 360 sheet standard; indexed by the RAG |
 | [art/style/unit-lore.md](art/style/unit-lore.md) | Short lore (codex) for every Hardlight unit, proposed; indexed by the RAG |
+| [art/levels/megacity/reference.html](art/levels/megacity/reference.html) | Megacity level concepts: canon references (hospital, tech HQ, junction station) |
+| [art/specs/ASSET-018-city-map.md](art/specs/ASSET-018-city-map.md) | Art spec: City map board (megacity concept) |
+| [art/specs/ASSET-019-layer-cake.md](art/specs/ASSET-019-layer-cake.md) | Art spec: Street under highway and El (megacity concept) |
+| [art/specs/ASSET-020-hospital.md](art/specs/ASSET-020-hospital.md) | Art spec: Hospital (megacity concept) |
+| [art/specs/ASSET-021-tech-hq.md](art/specs/ASSET-021-tech-hq.md) | Art spec: Tech conglomerate HQ (megacity concept) |
+| [art/specs/ASSET-022-cyber-factory.md](art/specs/ASSET-022-cyber-factory.md) | Art spec: Cybernetic factory (megacity concept) |
+| [art/specs/ASSET-023-power-data.md](art/specs/ASSET-023-power-data.md) | Art spec: Power plant and data centre (megacity concept) |
+| [art/specs/ASSET-024-precinct-spire.md](art/specs/ASSET-024-precinct-spire.md) | Art spec: Police precinct and surveillance spire (megacity concept) |
+| [art/specs/ASSET-025-junction-station.md](art/specs/ASSET-025-junction-station.md) | Art spec: Junction station over the avenue (megacity concept) |
 | [art/characters/runner/reference.html](art/characters/runner/reference.html) | Runner (standing, transforming, sprint): canon reference page |
 | [art/characters/warden/reference.html](art/characters/warden/reference.html) | Warden: canon reference page |
 | [art/reviews/hardlight-reference-r3.html](art/reviews/hardlight-reference-r3.html) | Tabbed artboard, round 3 (published https://claude.ai/artifact/F8uDKj1rCLpBJydcgUmspU) |
@@ -139,6 +151,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/boards-hardlight/README.md](art/boards-hardlight/README.md) | Hardlight Raid art boards |
 | [art/boards-hardlight/index.html](art/boards-hardlight/index.html) | Hardlight Raid art boards: review page |
 | [art/raid-lab/index.html](art/raid-lab/index.html) | Ink Raid Lab captures (procedural Hardlight Raid districts) |
+| [art/metro-lab/](art/metro-lab/) | Metro Lab verifier captures (Unity, seed 4, 1920 x 1080): overview, avenue canyon, plaza siege, stacked interchange |
 | [feedback/synthetic/2026-11-01-raid-lab.md](feedback/synthetic/2026-11-01-raid-lab.md) | Reviewer report: Raid Lab |
 | [feedback/synthetic/2026-11-01-net-poc.md](feedback/synthetic/2026-11-01-net-poc.md) | Net POC review |
 | [feedback/synthetic/2026-11-02-hardlight-m1-review.md](feedback/synthetic/2026-11-02-hardlight-m1-review.md) | Hardlight Raid M1 review, rounds 1 and 2 (implementer and juicer passes) |

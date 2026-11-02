@@ -20,8 +20,10 @@ export const DOC_SOURCES = [
   { dir: 'design/concepts', kind: 'concept' },
   { file: 'art/bible.md', kind: 'style' },
   { dir: 'art/style', kind: 'style' },
+  { dir: 'art/characters', kind: 'art' },
+  { dir: 'art/levels', kind: 'art' },
 ];
-const KIND_BOOST = { lore: 1.0, rule: 1.2, content: 1.0, proposal: 0.8, concept: 0.8, 'lore-doc': 1.0, style: 1.1 };
+const KIND_BOOST = { lore: 1.0, rule: 1.2, content: 1.0, proposal: 0.8, concept: 0.8, 'lore-doc': 1.0, style: 1.1, art: 1.1 };
 const STATUS_BOOST = { canon: 1.5, proposed: 1.0 };
 
 // ---------- tiny YAML subset (front matter and content files) ----------
@@ -100,15 +102,15 @@ export function splitFrontMatter(text) {
 
 // ---------- loading ----------
 // Windows checkouts (core.autocrlf) give CRLF; parse as LF.
-const readText = p => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+const readText = p => fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
 
-function walk(dir, ext) {
-  const abs = path.join(ROOT, dir);
+function walk(dir, ext, root = ROOT) {
+  const abs = path.join(root, dir);
   if (!fs.existsSync(abs)) return [];
   const out = [];
   for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
     const rel = path.posix.join(dir, e.name);
-    if (e.isDirectory()) out.push(...walk(rel, ext));
+    if (e.isDirectory()) out.push(...walk(rel, ext, root));
     else if (e.name.endsWith(ext)) out.push(rel);
   }
   return out.sort();
@@ -134,6 +136,53 @@ export function loadContent(root = ROOT) {
     for (const it of items) lines.push({ path: rel, ...it });
   }
   return lines;
+}
+
+// ---------- art catalogue ----------
+// One record per art/specs/ASSET-NNN-*.md: id, status, canon paths, the reference page and
+// drafts on disk. Canon specs are the approved art; everything else is a draft under review.
+const IMAGE = /\.(jpe?g|png|webp|gif|glb)$/i;
+
+function walkFiles(root, dir) {
+  const abs = path.join(root, dir);
+  if (!fs.existsSync(abs)) return [];
+  const out = [];
+  for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
+    if (e.name === '_retired') continue;
+    const rel = path.posix.join(dir, e.name);
+    if (e.isDirectory()) out.push(...walkFiles(root, rel)); else if (IMAGE.test(e.name)) out.push(rel);
+  }
+  return out.sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+}
+
+function referencePage(root, canon) {
+  for (const c of canon) {
+    const m = String(c).match(/^(art\/(?:characters|levels)\/[^/]+)\//);
+    if (m && fs.existsSync(path.join(root, m[1], 'reference.html'))) return `${m[1]}/reference.html`;
+  }
+  return null;
+}
+
+function section(body, name) {
+  const m = body.match(new RegExp(`^## ${name}\\s*\\n([\\s\\S]*?)(?=^## |$(?![\\s\\S]))`, 'm'));
+  return m ? m[1].trim() : '';
+}
+
+export function loadArt(root = ROOT) {
+  const out = [];
+  for (const rel of walk('art/specs', '.md', root)) {
+    if (!/\/ASSET-\d+/.test(rel)) continue;
+    const { fm, body } = splitFrontMatter(readText(path.join(root, rel)));
+    if (!fm || !fm.id) continue;
+    const canon = (Array.isArray(fm.canon) ? fm.canon : []).filter(c => c && !String(c).includes('/_retired/'));
+    out.push({
+      path: rel, asset_id: fm.id, name: fm.name || fm.id, art_status: fm.status || 'spec',
+      category: fm.category || '', target: fm.target || '', lore_ids: Array.isArray(fm.lore_ids) ? fm.lore_ids : [],
+      canon, reference: referencePage(root, canon), drafts: walkFiles(root, `art/drafts/${fm.id}`),
+      look: section(body, 'Look'), marks: section(body, "kr0's marks"), why: section(body, 'Why'),
+    });
+  }
+  return out;
 }
 
 // ---------- chunking ----------
@@ -163,8 +212,17 @@ function capped(chunk) {
 
 const slug = s => String(s || 'intro').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-export function buildChunks(root = ROOT, { entries = loadLore(root), content = loadContent(root) } = {}) {
+export function buildChunks(root = ROOT, { entries = loadLore(root), content = loadContent(root), art = loadArt(root) } = {}) {
   const chunks = [];
+  for (const a of art) {
+    const status = a.art_status === 'canon' ? 'canon' : a.art_status === 'retired' ? 'retired' : 'proposed';
+    const text = [`${a.name}. ${a.art_status} ${a.category} ${a.target} art.`,
+      a.lore_ids.length ? `Lore: ${a.lore_ids.join(', ')}.` : '',
+      a.canon.length ? `Canon: ${a.canon.join(', ')}.` : 'No canon image yet.',
+      a.marks ? `kr0's marks: ${a.marks}` : '', a.look, a.why].filter(Boolean).join('\n');
+    chunks.push(...capped({ path: a.path, lore_id: null, status, kind: 'art', chunk_id: `art:${a.asset_id}`, heading: `${a.asset_id} ${a.name}`, line: 1, text,
+      asset_id: a.asset_id, art_status: a.art_status, canon: a.canon, reference: a.reference, drafts: a.drafts, lore_ids: a.lore_ids }));
+  }
   for (const e of entries) {
     const f = e.fm;
     if (!f.id) continue;
@@ -310,7 +368,13 @@ export function checkLore({ entries = loadLore(), content = loadContent() } = {}
 }
 
 export function formatHit(h, i) {
-  const c = h.chunk, tag = c.kind === 'lore' ? `${c.status} ${c.lore_id}` : c.kind;
+  const c = h.chunk, tag = c.kind === 'lore' ? `${c.status} ${c.lore_id}` : c.kind === 'art' && c.asset_id ? `art ${c.art_status} ${c.asset_id}` : c.kind === 'art' ? 'art notes (status: see its spec)' : c.kind;
   const text = c.text.replace(/\s+/g, ' ');
-  return `${i + 1}. [${tag}] ${c.path}:${c.line}  ${c.heading || ''}  (${h.score.toFixed(2)})\n   ${text.length > 240 ? text.slice(0, 240) + '…' : text}`;
+  let out = `${i + 1}. [${tag}] ${c.path}:${c.line}  ${c.heading || ''}  (${h.score.toFixed(2)})\n   ${text.length > 240 ? text.slice(0, 240) + '…' : text}`;
+  if (c.asset_id) {
+    if (c.canon.length) out += `\n   canon: ${c.canon.join(', ')}`;
+    if (c.reference) out += `\n   reference page: ${c.reference}`;
+    if (!c.canon.length && c.drafts.length) out += `\n   drafts (not canon): ${c.drafts.slice(-4).join(', ')}`;
+  }
+  return out;
 }

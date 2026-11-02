@@ -15,7 +15,7 @@ Write kr0 and Metr0niks with a zero. Wherever the name is styled, the 0 is pink 
 
 ## The team
 
-Five core agents run in order: architect, implementer, juicer, reviewer, verifier (small fixes skip the architect; slices with no Player moment skip the juicer). Five specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them and never grades its own work: the reviewer and specialists are always separate subagents. No CrewAI. Cloud threads cannot call the agents by name; launch `general-purpose` with the agent file and its tool limit as the prompt (crew skill, section 2). Any Unity work loads the `metr0niks-unity` skill.
+Five core agents run in order: architect, implementer, juicer, reviewer, verifier (small fixes skip the architect; slices with no Player moment skip the juicer). Six specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them and never grades its own work: the reviewer and specialists are always separate subagents. No CrewAI. Cloud threads cannot call the agents by name; launch `general-purpose` with the agent file and its tool limit as the prompt (crew skill, section 2). Any Unity work loads the `metr0niks-unity` skill.
 
 | Agent | Job | Writes |
 | --- | --- | --- |
@@ -29,6 +29,7 @@ Five core agents run in order: architect, implementer, juicer, reviewer, verifie
 | game-feel | Pacing, rewards, agency; the fun gate for gameplay slices (read-only) | `feedback/synthetic/game-feel/` |
 | lore-writer | Drafts dialogue, item and quest text from the lore bible; may co-write with Gemini (`npm run lore:cowrite`) | `lore/_proposed/`, `content/text/_proposed/` |
 | art-director | Art specs, drafts (Scenario, Gemini) inside a credit budget, review pages; never makes art canon | `art/` |
+| city-planner | City layout rules for generated levels: connected road and rail networks, districts, building types; reviews generated cities | `design/city-planning.md`, `feedback/synthetic/city-planner/` |
 
 The three read-only specialists take a YAML brief and write a JSON report checked by `npm test` (`tools/schemas/README.md`). A gameplay slice is Done when tests pass and game-feel is not `block`.
 
@@ -40,7 +41,7 @@ The three read-only specialists take a YAML brief and write a JSON report checke
 | `decisions/` | `gdd-decisions.md`, `tdd-decisions.md`, `lore-decisions.md`, and option papers | architect |
 | `lore/` | The lore bible: the one source of truth for the fiction. Canon only by kr0 | kr0, architect; lore-writer in `_proposed/` |
 | `content/text/` | Dialogue, quest, item and codex text, each line grounded in lore ids | lore-writer drafts, kr0 accepts |
-| `tools/` | `rag/` (`npm run lore:ask`, `lore:get`, `lore:check`) and `schemas/` | implementer |
+| `tools/` | `rag/` (`npm run lore:ask`, `lore:get`, `lore:check`, `art:find` for reference sheets and approved concept art) and `schemas/` | implementer |
 | `feedback/human/` | kr0's verdicts | kr0 (agents transcribe) |
 | `feedback/synthetic/` | Reviewer and specialist reports | reviewer, specialists |
 | `research/` | Research notes | anyone |

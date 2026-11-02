@@ -85,6 +85,7 @@ When kr0 keeps a sheet it moves to `art/characters/<name>/canon/` and that chara
 - **Level references (latest):** avenue canyon `art/drafts/ASSET-002/ink-r3/ASSET-002-ink-r3.jpg`, plaza siege `art/drafts/ASSET-004/ink-r6/ASSET-004-ink-r6.jpg`, stacked interchange `art/drafts/ASSET-003/ink-r5/ASSET-003-ink-r5.jpg`. Earlier kept take of the avenue: `art/drafts/ASSET-002/ink-r2/ASSET-002-ink-r2.jpg`.
 - **Level rule (kr0):** units come from the reference sheets, and at most 4 crew mechs fight. Send the unit sheets as reference images with the scene.
 - Battle spaces are wide and layered; haze separates depth layers.
+- **Megacity planning and building types (proposed, 2026-11-02):** rules in `design/city-planning.md`. Concepts: city map `art/drafts/ASSET-018/r1/`, street under highway and El `ASSET-019`, hospital `ASSET-020`, tech conglomerate HQ `ASSET-021`, cybernetic factory `ASSET-022`, power plant and data centre `ASSET-023`, police precinct and surveillance spire `ASSET-024`, junction station over the avenue `ASSET-025` (all under `art/drafts/`).
 
 ## Prompting notes
 
