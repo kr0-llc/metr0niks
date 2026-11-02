@@ -97,6 +97,8 @@ export function splitFrontMatter(text) {
 }
 
 // ---------- loading ----------
+// Windows checkouts (core.autocrlf) give CRLF; parse as LF.
+const readText = p => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
 
 function walk(dir, ext) {
   const abs = path.join(ROOT, dir);
@@ -116,7 +118,7 @@ export function loadLore(root = ROOT) {
   const entries = [];
   for (const rel of walk('lore', '.md')) {
     if (LORE_DOCS.includes(rel) || rel.startsWith('lore/_templates/')) continue;
-    const text = fs.readFileSync(path.join(root, rel), 'utf8');
+    const text = readText(path.join(root, rel));
     const { fm, body, bodyLine } = splitFrontMatter(text);
     entries.push({ path: rel, fm: fm || {}, body, bodyLine, hasFrontMatter: !!fm });
   }
@@ -126,7 +128,7 @@ export function loadLore(root = ROOT) {
 export function loadContent(root = ROOT) {
   const lines = [];
   for (const rel of walk('content/text', '.yaml')) {
-    const items = parseYamlList(fs.readFileSync(path.join(root, rel), 'utf8'));
+    const items = parseYamlList(readText(path.join(root, rel)));
     for (const it of items) lines.push({ path: rel, ...it });
   }
   return lines;
@@ -173,13 +175,13 @@ export function buildChunks(root = ROOT, { entries = loadLore(root), content = l
   for (const rel of LORE_DOCS) {
     const abs = path.join(root, rel);
     if (!fs.existsSync(abs)) continue;
-    for (const s of sections(fs.readFileSync(abs, 'utf8'), 1)) chunks.push(...capped({ path: rel, lore_id: null, status: null, kind: 'lore-doc', chunk_id: `${rel}#${slug(s.heading)}`, heading: s.heading, line: s.line, text: s.text }));
+    for (const s of sections(readText(abs), 1)) chunks.push(...capped({ path: rel, lore_id: null, status: null, kind: 'lore-doc', chunk_id: `${rel}#${slug(s.heading)}`, heading: s.heading, line: s.line, text: s.text }));
   }
   const files = DOC_SOURCES.flatMap(src => src.file ? [{ rel: src.file, kind: src.kind }] : walk(src.dir, '.md').map(rel => ({ rel, kind: src.kind })));
   for (const { rel, kind } of files) {
     const abs = path.join(root, rel);
     if (!fs.existsSync(abs)) continue;
-    for (const s of sections(fs.readFileSync(abs, 'utf8'), 1)) chunks.push(...capped({ path: rel, lore_id: null, status: null, kind, chunk_id: `${rel}#${slug(s.heading)}`, heading: s.heading, line: s.line, text: s.text }));
+    for (const s of sections(readText(abs), 1)) chunks.push(...capped({ path: rel, lore_id: null, status: null, kind, chunk_id: `${rel}#${slug(s.heading)}`, heading: s.heading, line: s.line, text: s.text }));
   }
   for (const c of content) {
     chunks.push({ path: c.path, lore_id: null, status: c.status || 'proposed', kind: 'content', chunk_id: `content:${c.id}`, heading: `${c.kind || 'line'} ${c.id}`, line: 1,

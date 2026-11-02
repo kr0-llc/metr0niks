@@ -96,7 +96,7 @@ t('unknown verdict fails', () => { const r = clone(); r.verdict = 'ok'; assert.m
 
 // Agent files keep the limits the hard rules rely on.
 const front = f => {
-  const m = fs.readFileSync(path.join(ROOT, '.claude/agents', f), 'utf8').match(/^---\n([\s\S]*?)\n---/);
+  const m = fs.readFileSync(path.join(ROOT, '.claude/agents', f), 'utf8').replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---/);
   return Object.fromEntries(m[1].split('\n').map(l => l.match(/^(\w+):\s*(.*)$/)).filter(Boolean).map(x => [x[1], x[2]]));
 };
 const tools = f => (front(f).tools || '').split(',').map(s => s.trim()).filter(Boolean);
