@@ -22,7 +22,10 @@ namespace Hardlight.Runtime
         public bool Autopilot;
         public bool SkipTitle;                     // tests and captures start straight in the raid
         public PilotInput? ScriptedInput;          // overrides the devices for player 1 while set
-        public bool Paused;                        // the sim stands still (the title card, or a test)
+        public bool Paused;                        // the sim stands still (the title card, a menu, pause, or a test)
+        public bool LoopMode = true;               // M2: HlGame runs title, garage, raid, report; off = M1's title card and end panel
+        public bool CameraFree;                    // the chase camera stands down (title and garage cameras)
+        public HlGame Game { get; private set; }
 
         public Raid Raid { get; private set; }
         public InputLog Log { get; private set; }
@@ -60,6 +63,13 @@ namespace Hardlight.Runtime
                 es.transform.SetParent(transform, false);
             }
             FeelLayer = gameObject.AddComponent<Feel.HlFeel>();   // juicer hook: the feel layer (Runtime/Feel) subscribes to SimEvent
+            if (LoopMode)
+            {
+                Restart();
+                Paused = true; Hud.ShowTitle(false);
+                Game = gameObject.AddComponent<HlGame>();
+                return;
+            }
             Restart();
             if (SkipTitle || Application.isBatchMode) StartRaid(); else { Paused = true; Hud.ShowTitle(true); }
         }
@@ -93,11 +103,14 @@ namespace Hardlight.Runtime
             vol.isGlobal = true; vol.priority = 10; vol.sharedProfile = InkVolumeFactory.CreateProfile();
         }
 
-        public void Restart()
+        public void Restart() => Restart(null, 1, null);
+
+        // A new raid with player 1's loadout, the level and its plan (M2), on the same district seed.
+        public void Restart(Loadout loadout, int level, LevelPlan plan)
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            Raid = new Raid(Seed, 1);
-            Log = new InputLog(Seed, 1);
+            Raid = new Raid(Seed, 1, true, HlTune.Seed, HlTune.MechSpeed, loadout != null ? new[] { loadout } : null, level, plan);
+            Log = new InputLog(Seed, 1, loadout != null ? new[] { loadout } : null, level, plan);
             pilot = new HlAutopilot(0);
             DistrictView.Init(Raid.District);
             Actors.Init(Raid);
@@ -129,8 +142,8 @@ namespace Hardlight.Runtime
             if (k != null)
             {
                 if (k.f9Key.wasPressedThisFrame) Autopilot = !Autopilot;
-                if (k.rKey.wasPressedThisFrame && Raid.State != RaidState.Playing) Restart();
-                if (Hud.TitleShown && (k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)) StartRaid();
+                if (!LoopMode && k.rKey.wasPressedThisFrame && Raid.State != RaidState.Playing) Restart();
+                if (!LoopMode && Hud.TitleShown && (k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)) StartRaid();
             }
             Input.Poll();
             if (!Paused && Raid.State == RaidState.Playing)
@@ -142,14 +155,14 @@ namespace Hardlight.Runtime
             var mv = Actors.Mechs[0];
             // the autopilot has no mouse: the camera swings round behind the torso's aim, as a player's would
             if (Autopilot && !Paused) Chase.Yaw = Mathf.MoveTowardsAngle(Chase.Yaw, Raid.Mechs[0].Aim * Mathf.Rad2Deg, 120f * Time.deltaTime);
-            Chase.Follow(Vector3.Lerp(mv.Prev, mv.Cur, Alpha), Raid.District, Time.deltaTime);
+            if (!CameraFree) Chase.Follow(Vector3.Lerp(mv.Prev, mv.Cur, Alpha), Raid.District, Time.deltaTime);
             DistrictView.Render(Alpha);
             Actors.Render(Alpha);
-            Hud.Tick(Raid, 0, Cam, Input.AimPoint, Autopilot, Alpha);
-            if (!Paused && Raid.State == RaidState.Playing) Pacing();
+            if (!CameraFree) Hud.Tick(Raid, 0, Cam, Input.AimPoint, Autopilot, Alpha);
+            if (!Paused && Raid.State == RaidState.Playing && !CameraFree) Pacing();
             if (Raid.State != RaidState.Playing)
             {
-                Hud.ShowEnd(Raid);
+                if (!LoopMode) Hud.ShowEnd(Raid);
                 if (Cursor.lockState == CursorLockMode.Locked) Cursor.lockState = CursorLockMode.None;
                 if (!pacingLogged) { pacingLogged = true; Debug.Log($"Hardlight: {Raid.State} on wave {Raid.Wave} at {Raid.Clock:0} s; first contact {FirstContact:0.0} s, longest gap with no enemy in view {LongestGap:0.0} s"); }
             }

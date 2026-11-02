@@ -11,7 +11,10 @@ namespace Hardlight.Sim
         public readonly List<PilotInput> Inputs = new List<PilotInput>();
         public int Ticks => Players == 0 ? 0 : Inputs.Count / Players;
 
-        public InputLog(int seed, int players) { Seed = seed; Players = players; }
+        public Loadout[] Loadouts; public int Level = 1; public LevelPlan Plan;   // what the raid was built with (M2)
+
+        public InputLog(int seed, int players, Loadout[] loadouts = null, int level = 1, LevelPlan plan = null)
+        { Seed = seed; Players = players; Loadouts = loadouts; Level = level; Plan = plan; }
 
         public void Record(PilotInput[] inputs)
         {
@@ -20,7 +23,7 @@ namespace Hardlight.Sim
 
         public Raid Replay(bool waves = true)
         {
-            var r = new Raid(Seed, Players, waves);
+            var r = new Raid(Seed, Players, waves, HlTune.Seed, HlTune.MechSpeed, Loadouts, Level, Plan);
             var frame = new PilotInput[Players];
             for (int t = 0; t < Ticks; t++)
             {

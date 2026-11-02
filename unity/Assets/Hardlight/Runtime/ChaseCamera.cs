@@ -14,13 +14,14 @@ namespace Hardlight.Runtime
         public float Distance = 21f, MinDistance = 10f, Height = 9.5f, Shoulder = 4.2f;
         public float Fov = 58f, FovUnderDeck = 70f, Sensitivity = 0.11f;
         public float WallGap = 2.5f;   // juicer hook: how far the lens keeps off a side wall (blockers stipple out, so it can be small)
+        public bool InvertY;
         public Vector3 Pivot { get; private set; }
         float dist, fov, low, shoulderNow = -1;
 
         public void Look(Vector2 delta)
         {
             Yaw += delta.x * Sensitivity;
-            Pitch = Mathf.Clamp(Pitch - delta.y * Sensitivity, -25f, 55f);
+            Pitch = Mathf.Clamp(Pitch - delta.y * Sensitivity * (InvertY ? -1f : 1f), -25f, 55f);
         }
 
         public void Follow(Vector3 mechFeet, District d, float dt)

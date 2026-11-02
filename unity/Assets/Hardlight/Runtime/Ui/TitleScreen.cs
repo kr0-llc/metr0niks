@@ -1,0 +1,71 @@
+using UnityEngine;
+using UnityEngine.UI;
+using PInk = InkPoc.Ink;
+
+namespace Hardlight.Runtime.Ui
+{
+    // Title: Continue · Level N, New campaign, Settings, Quit, and the banked scrap. A save that fails its check shows
+    // why and offers a reset; it is never silently swapped.
+    public sealed class TitleScreen : MonoBehaviour
+    {
+        HlGame game; Button cont; Text bank, error, toast; Button reset; GameObject settingsPanel;
+        bool settings;
+
+        public static TitleScreen Create(HlGame g)
+        {
+            var c = HlUi.Canvas("HlTitle", 30); c.transform.SetParent(g.transform, false);
+            var s = c.gameObject.AddComponent<TitleScreen>(); s.game = g; s.Build(); return s;
+        }
+
+        void Build()
+        {
+            var root = HlUi.Node(transform, "Title");
+            HlUi.Img(root, "Shade", null, new Color(0.06f, 0.05f, 0.13f, 0.55f), Vector2.zero, new Vector2(4000, 3000), new Vector2(0.5f, 0.5f));
+            var card = HlUi.Img(root, "Card", HlUi.Panel, HlUi.Paper, new Vector2(0, 30), new Vector2(900, 760), new Vector2(0.5f, 0.5f)).rectTransform;
+            HlUi.Label(card, "Metr<color=#ff4f9a>0</color>niks", 120, HlUi.Ink0, new Vector2(0, 280), new Vector2(860, 150), TextAnchor.MiddleCenter, true);
+            HlUi.Label(card, "HARDLIGHT RAID", 80, PInk.Pink, new Vector2(0, 180), new Vector2(860, 100), TextAnchor.MiddleCenter, true, 3f);
+            cont = HlUi.Button(card, "CONTINUE", new Vector2(0, 60), new Vector2(560, 96), PInk.Pink, () => game.ShowGarage());
+            HlUi.Button(card, "NEW CAMPAIGN", new Vector2(0, -50), new Vector2(560, 90), HlUi.Dark, () => { game.NewCampaign(); game.ShowGarage(); }, 40);
+            HlUi.Button(card, "SETTINGS", new Vector2(-145, -150), new Vector2(270, 80), HlUi.Dark, () => settings = !settings, 36);
+            HlUi.Button(card, "QUIT", new Vector2(145, -150), new Vector2(270, 80), HlUi.Dark, Quit, 36);
+            bank = HlUi.Label(card, "", 36, HlUi.Ink0, new Vector2(0, -240), new Vector2(860, 50));
+            error = HlUi.Label(card, "", 30, PInk.Pink, new Vector2(0, -300), new Vector2(860, 80));
+            reset = HlUi.Button(root, "RESET THE SAVE", new Vector2(0, -420), new Vector2(460, 80), PInk.Pink, () => game.ResetBrokenSave(), 36);
+            toast = HlUi.Label(root, "", 32, HlUi.Paper, new Vector2(0, 470), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);
+        }
+
+        public void Show(bool on)
+        {
+            gameObject.SetActive(on);
+            if (!on) return;
+            var s = game.Campaign?.Save;
+            cont.gameObject.SetActive(s != null);
+            if (s != null) HlUi.SetText(cont, $"CONTINUE · LEVEL {s.Level}");
+            bank.text = s != null ? $"Banked scrap: {s.Bank}" : "No campaign yet";
+            error.text = game.LoadError != null ? "The save can't be loaded: " + game.LoadError : "";
+            reset.gameObject.SetActive(game.LoadError != null);
+            toast.text = game.Toast ?? "";
+        }
+
+        void OnGUI()
+        {
+            if (!settings) return;
+            GUI.matrix = Matrix4x4.Scale(Vector3.one * Mathf.Max(1, Screen.height / 900f));
+            GUILayout.BeginArea(new Rect(40, 40, 360, 300), GUI.skin.box);
+            GUILayout.Label("SETTINGS");
+            game.SettingsOpen = true;
+            game.SettingsGui();
+            if (!game.SettingsOpen) settings = false;
+            GUILayout.EndArea();
+        }
+
+        static void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+    }
+}

@@ -30,27 +30,17 @@ namespace Hardlight.Tests
         static Enemy Drone(int id, float x, float y, float z, float hp = HlTune.DroneHp) =>
             new Enemy { Id = id, Kind = EnemyKind.Drone, X = x, Y = y, Z = z, Hp = hp, MaxHp = hp, R = HlTune.DroneRadius, H = 2, Cd = 99, Stag = 100 };
 
-        // ---- H1: the M1 stand-in for repair pods
+        // ---- H1's wave-clear stand-in is gone in M2: pods heal (HardlightLoopTests)
 
         [Test]
-        public void WaveClear_RestoresFortyPercentOfMaxArmour()
+        public void WaveClear_NoLongerRepairs()
         {
             var r = new Raid(HlTune.Seed, 1); var m = r.Mechs[0];
             m.Armor = 30;
             r.Breather = 0; r.Wave = 1; r.Queue.Clear();   // wave 1 running, nothing left to drop, nobody alive
             r.Step(new[] { Idle(m) });
             Assert.AreEqual(1, Count(r, HlEv.WaveCleared));
-            Assert.AreEqual(1, Count(r, HlEv.Repaired));
-            Assert.AreEqual(30 + HlTune.MechArmor * HlTune.WaveRepair, m.Armor, 1e-3f);
-        }
-
-        [Test]
-        public void WaveClear_RepairStopsAtMaxArmour()
-        {
-            var r = new Raid(HlTune.Seed, 1); var m = r.Mechs[0];
-            m.Armor = 90; r.Breather = 0; r.Wave = 1; r.Queue.Clear();
-            r.Step(new[] { Idle(m) });
-            Assert.AreEqual(HlTune.MechArmor, m.Armor, 1e-3f);
+            Assert.AreEqual(30, m.Armor, 1e-3f);
         }
 
         // ---- H2: one jet per airtime
@@ -115,9 +105,9 @@ namespace Hardlight.Tests
         public void Extract_BanksTheScrapOfTheMechsAndTheFloor()
         {
             var r = new Raid(HlTune.Seed, 1); var m = r.Mechs[0];
-            m.Scrap = 12; r.Scraps.Add(new ScrapCube { X = m.X + 50, Y = 1, Z = m.Z, Settled = true });
+            m.Scrap = 12; r.Scraps.Add(new ScrapCube { X = m.X + 50, Y = 1, Z = m.Z, Settled = true, Worth = 1 });
             r.Breather = 0; r.Wave = HlTune.Waves.Length; r.Queue.Clear();
-            Run(r, (int)(HlTune.ExtractDelay * HlTune.Hz) + 5, q => Idle(q));
+            Run(r, (int)(HlTune.ChooseTime * HlTune.Hz) + 5, q => Idle(q));   // M2: wave 5 opens the prompt; its timer extracts
             Assert.AreEqual(RaidState.Extracted, r.State);
             Assert.AreEqual(13, r.Banked);
         }
@@ -179,7 +169,8 @@ namespace Hardlight.Tests
         public void EliteWalker_RamsForAQuarterMore()
         {
             var r = Quiet(); var m = r.Mechs[0];
-            var w = new Enemy { Id = 4, Kind = EnemyKind.Walker, Elite = true, X = m.X + HlTune.WalkerEngage - 1f, Z = m.Z, Hp = 1000, MaxHp = 1000, R = HlTune.WalkerRadius, H = HlTune.WalkerHeight, Cd = 0, Head = -(float)Math.PI / 2 };
+            var w = new Enemy { Id = 4, Kind = EnemyKind.Walker, Elite = true, DmgMul = HlTune.EliteDmg,   // as Spawn sets it (M2: DmgMul carries Elite and level)
+                X = m.X + HlTune.WalkerEngage - 1f, Z = m.Z, Hp = 1000, MaxHp = 1000, R = HlTune.WalkerRadius, H = HlTune.WalkerHeight, Cd = 0, Head = -(float)Math.PI / 2 };
             w.Y = r.FloorAt(w.X, w.Z, w.R, m.Y + 2); r.Enemies.Add(w);
             float dmg = 0;
             for (int t = 0; t < 180 && dmg == 0; t++) { r.Step(new[] { Idle(m) }); foreach (var e in r.Events) if (e.Type == HlEv.MechHit && e.B == 1) dmg = e.V; r.Events.Clear(); }

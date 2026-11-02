@@ -1,0 +1,95 @@
+using System.Text;
+using Hardlight.Sim;
+using UnityEngine;
+using UnityEngine.UI;
+using PInk = InkPoc.Ink;
+
+namespace Hardlight.Runtime.Ui
+{
+    // The report (M2 plan): this raid's scrap counting up into the bank (display only: the bank is already on disk),
+    // skippable and under 6 s; the contract done or failed with its progress; the condition; a per-wave table; highlights;
+    // and "affordable now" for parts the new bank can buy. A death says "Climb lost: 4 to 1".
+    public sealed class ReportScreen : MonoBehaviour
+    {
+        HlGame game; Text title, sub, bank, contract, highlights, afford; Button cont;
+        readonly Text[] cols = new Text[7];
+        float t; int from, to; bool counting;
+        public const float CountTime = 3.5f;
+        public int ShownBank { get; private set; }
+
+        public static ReportScreen Create(HlGame g)
+        {
+            var c = HlUi.Canvas("HlReport", 30); c.transform.SetParent(g.transform, false);
+            var s = c.gameObject.AddComponent<ReportScreen>(); s.game = g; s.Build(); return s;
+        }
+
+        void Build()
+        {
+            var root = HlUi.Node(transform, "Report");
+            HlUi.Img(root, "Shade", null, new Color(0.06f, 0.05f, 0.13f, 0.6f), Vector2.zero, new Vector2(4000, 3000), new Vector2(0.5f, 0.5f));
+            var card = HlUi.Img(root, "Card", HlUi.Panel, HlUi.Paper, new Vector2(0, 10), new Vector2(1500, 920), new Vector2(0.5f, 0.5f)).rectTransform;
+            var click = card.gameObject.AddComponent<Button>(); click.onClick.AddListener(Skip); card.GetComponent<Image>().raycastTarget = true;
+            title = HlUi.Label(card, "", 96, PInk.Cyan, new Vector2(0, 380), new Vector2(1400, 110), TextAnchor.MiddleCenter, true, 4f);
+            sub = HlUi.Label(card, "", 38, HlUi.Ink0, new Vector2(0, 300), new Vector2(1400, 50));
+            bank = HlUi.Label(card, "", 64, HlUi.Ink0, new Vector2(0, 225), new Vector2(1400, 80), TextAnchor.MiddleCenter, true);
+            contract = HlUi.Label(card, "", 32, HlUi.Ink0, new Vector2(-350, 120), new Vector2(700, 110), TextAnchor.UpperLeft);
+            highlights = HlUi.Label(card, "", 30, HlUi.Ink0, new Vector2(370, 120), new Vector2(660, 110), TextAnchor.UpperLeft);
+            for (int i = 0; i < cols.Length; i++) cols[i] = HlUi.Label(card, "", 28, HlUi.Ink0, new Vector2(-540 + i * 180, -110), new Vector2(170, 330), TextAnchor.UpperCenter);
+            afford = HlUi.Label(card, "", 30, PInk.Pink, new Vector2(0, -330), new Vector2(1400, 60));
+            cont = HlUi.Button(card, "BACK TO THE GARAGE", new Vector2(0, -400), new Vector2(620, 92), PInk.Pink, Continue, 44);
+        }
+
+        public void Show(bool on) { gameObject.SetActive(on); }
+
+        public void Open(Raid r)
+        {
+            var g = game; var s = g.Campaign.Save; var m = r.Mechs[0];
+            bool died = g.LastWasDeath;
+            title.text = died ? "MECH DESTROYED" : g.LastClimbComplete ? "CLIMB COMPLETE" : "EXTRACTED";
+            title.color = died ? PInk.Pink : PInk.Cyan;
+            sub.text = died ? $"Climb lost: {g.LevelBefore} to {g.LevelAfter}. The raid's scrap is gone; parts, upgrades and the bank stay."
+                : g.LastClimbComplete ? "Level 5 cleared: the climb starts again at level 1, keeping everything."
+                : $"Level {g.LevelBefore} cleared{(r.Overtime ? " with Overtime" : "")}. Next: level {g.LevelAfter}.";
+            from = g.BankBefore; to = s.Bank; t = 0; counting = !died && to != from; ShownBank = counting ? from : to;
+            bank.text = $"BANK {ShownBank}";
+            var pl = g.LastPlan;
+            if (pl != null)
+            {
+                int goal = LevelPlan.Goal(pl.Contract);
+                contract.text = $"<b>Contract: {LevelPlan.Name(pl.Contract)}</b> {(r.ContractDone ? "<color=#1aa89c>DONE</color>" : "<color=#ff4f9a>FAILED</color>")} ({r.ContractProgress}/{goal})\n" +
+                                $"<b>Condition:</b> {LevelPlan.Name(pl.Condition)}\n{LevelPlan.Desc(pl.Twist)}";
+            }
+            var tot = r.Stats.Total(0);
+            highlights.text = $"<b>Highlights</b>\n{tot.Kills} kills ({tot.KillsHeavy} heavy, {tot.KillsCollapse} by collapse) · best combo x{tot.BestCombo}\n" +
+                              $"{tot.Perfect} Perfect · {tot.Chunks} chunks · {tot.Spans} spans · pods {tot.PodsTaken} (lost {tot.PodsStolen})";
+            // the per-wave table, one column per stat so the numbers line up in a proportional font
+            string[] head = { "WAVE", "KILLS", "DEALT", "TAKEN", "PERFECT", "SCRAP", "TIME" };
+            var sbs = new StringBuilder[cols.Length];
+            for (int c = 0; c < cols.Length; c++) sbs[c] = new StringBuilder("<b>" + head[c] + "</b>\n");
+            var waves = r.Stats.Players[0];
+            for (int i = 0; i < waves.Count; i++)
+            {
+                var w = waves[i];
+                sbs[0].Append(i >= HlTune.Waves.Length ? "OT" : (i + 1).ToString()).Append('\n');
+                sbs[1].Append(w.Kills).Append('\n'); sbs[2].Append(w.Dealt.ToString("0")).Append('\n'); sbs[3].Append(w.Taken.ToString("0")).Append('\n');
+                sbs[4].Append(w.Perfect).Append('\n'); sbs[5].Append(w.ScrapKills + w.ScrapCollapse + w.ScrapContract).Append('\n'); sbs[6].Append(w.Time.ToString("0")).Append(" s\n");
+            }
+            for (int c = 0; c < cols.Length; c++) cols[c].text = sbs[c].ToString();
+            var aff = new StringBuilder();
+            foreach (var p in Parts.All) if (!g.Campaign.Owns(p.Id) && p.Price > 0 && p.Price <= s.Bank) aff.Append(aff.Length > 0 ? ", " : "Affordable now: ").Append(p.Name);
+            afford.text = aff.ToString();
+        }
+
+        void Update()
+        {
+            if (!counting) return;
+            t += Time.unscaledDeltaTime;
+            ShownBank = (int)Mathf.Lerp(from, to, Mathf.SmoothStep(0, 1, t / CountTime));
+            if (t >= CountTime) { counting = false; ShownBank = to; }
+            bank.text = $"BANK {ShownBank}";
+        }
+
+        public void Skip() { if (counting) { counting = false; ShownBank = to; bank.text = $"BANK {ShownBank}"; } }
+        void Continue() { Skip(); game.ShowGarage(); }
+    }
+}

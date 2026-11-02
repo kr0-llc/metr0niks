@@ -29,6 +29,9 @@ namespace Hardlight.Runtime
                 if (k.escapeKey.wasPressedThisFrame) Cursor.lockState = CursorLockMode.None;
                 if (k.leftShiftKey.wasPressedThisFrame || k.rightShiftKey.wasPressedThisFrame) latched |= PilotInput.Dash;
                 if (k.spaceKey.wasPressedThisFrame) latched |= PilotInput.Jet;
+                // the Extract or Overtime prompt (M2): Enter extracts, F takes Overtime (not R: M1 players learned R as Restart)
+                if (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) latched |= PilotInput.Extract;
+                if (k.fKey.wasPressedThisFrame) latched |= PilotInput.Overtime;
             }
             if (m != null && m.rightButton.wasPressedThisFrame) latched |= PilotInput.Heavy;
         }

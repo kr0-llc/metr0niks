@@ -18,7 +18,8 @@ namespace Hardlight.Runtime
         Raid raid;
         public readonly List<MechView> Mechs = new List<MechView>();
         readonly Dictionary<int, EnemyView> enemies = new Dictionary<int, EnemyView>();
-        readonly List<Transform> orbs = new List<Transform>(), scraps = new List<Transform>();
+        readonly List<Transform> orbs = new List<Transform>(), scraps = new List<Transform>(), podCrates = new List<Transform>(), podBeams = new List<Transform>();
+        Material podRepairMat, podClockMat, podBeamMat; Mesh cyl;
         readonly List<(LineRenderer lr, float t)> tracers = new List<(LineRenderer, float)>();
         Material orbMat, scrapMat, tracerMat, markMat;
         Mesh cube, sphere;
@@ -35,6 +36,9 @@ namespace Hardlight.Runtime
             {
                 orbMat = PInk.Glow(Feel.HlPalette.GovGlow, 3f, Feel.HlPalette.GovGlow);   // juicer hook: government shots are red
                 scrapMat = PInk.Glow(PInk.Hex("7ff0ff"), 1.6f, PInk.Cyan);
+                podRepairMat = PInk.Glow(PInk.Cyan, 1.4f, PInk.Cyan); podClockMat = PInk.Glow(PInk.Pink, 1.4f, PInk.Pink);
+                podBeamMat = InkVolumeFactory.Blob(PInk.Cyan * 2f, 0f, 0f);
+                var tc = GameObject.CreatePrimitive(PrimitiveType.Cylinder); cyl = tc.GetComponent<MeshFilter>().sharedMesh; Destroy(tc);
                 tracerMat = InkVolumeFactory.Blob(PInk.Hex("ffd9a8") * 2f, 1f, 0f);
                 markMat = PInk.Glow(PInk.Orange, 2.5f, PInk.Orange);
                 var tmp = GameObject.CreatePrimitive(PrimitiveType.Cube); cube = tmp.GetComponent<MeshFilter>().sharedMesh; Destroy(tmp);
@@ -107,6 +111,19 @@ namespace Hardlight.Runtime
             foreach (var ev in enemies.Values) ev.Render(alpha);
             Sync(orbs, raid.Orbs.Count, orbMat, sphere, 1.1f);
             for (int i = 0; i < raid.Orbs.Count; i++) { var o = raid.Orbs[i]; orbs[i].position = new Vector3(o.X + o.Vx * HlTune.Dt * alpha, o.Y + o.Vy * HlTune.Dt * alpha, o.Z + o.Vz * HlTune.Dt * alpha); }
+            // drop pods (M2): a beam marks where one lands, then the crate falls in over the 3 s marker
+            Sync(podCrates, raid.Pods.Count, podRepairMat, cube, 2.6f);
+            Sync(podBeams, raid.Pods.Count, podBeamMat, cyl, 1f);
+            for (int i = 0; i < raid.Pods.Count; i++)
+            {
+                var o = raid.Pods[i];
+                float fall = o.Landed ? 0f : o.T * o.T * 6f;
+                podCrates[i].position = new Vector3(o.X, o.Y + 1.3f + fall, o.Z);
+                podCrates[i].rotation = Quaternion.Euler(0, Time.time * 40f, 0);
+                podCrates[i].GetComponent<MeshRenderer>().sharedMaterial = o.Type == PodType.Repair ? podRepairMat : podClockMat;
+                podBeams[i].gameObject.SetActive(!o.Landed);
+                podBeams[i].position = new Vector3(o.X, o.Y + 20f, o.Z); podBeams[i].localScale = new Vector3(0.4f, 20f, 0.4f);
+            }
             Sync(scraps, raid.Scraps.Count, scrapMat, cube, 0.7f);
             for (int i = 0; i < raid.Scraps.Count; i++)
             {

@@ -1,0 +1,57 @@
+using System;
+using System.IO;
+using Hardlight.Sim;
+using UnityEngine;
+
+namespace Hardlight.Runtime
+{
+    // One player's save file: persistentDataPath/hardlight/player-<n>.json (n = 0 locally; one file per player for
+    // co-op later). Every write goes to a temp file first and is then renamed over the save (EX-1), so an interrupted
+    // write never replaces the save. A file that fails Validate is reported, never silently swapped.
+    public sealed class HlSaveStore
+    {
+        public readonly string Dir; public readonly int Player;
+        public string Path => System.IO.Path.Combine(Dir, $"player-{Player}.json");
+        public string TempPath => Path + ".tmp";
+        public string LastError { get; private set; }
+
+        public HlSaveStore(string dir = null, int player = 0)
+        {
+            Dir = dir ?? System.IO.Path.Combine(Application.persistentDataPath, "hardlight");
+            Player = player;
+        }
+
+        public bool Exists => File.Exists(Path);
+
+        // Loads the save. Returns null when there is none, or when it fails Validate (LastError says why).
+        public HlSave Load()
+        {
+            LastError = null;
+            if (!File.Exists(Path)) return null;
+            try
+            {
+                var s = JsonUtility.FromJson<HlSave>(File.ReadAllText(Path));
+                if (s == null) { LastError = "the save file is empty"; return null; }
+                s.Migrate();
+                var bad = s.Validate();
+                if (bad != null) { LastError = bad; return null; }
+                return s;
+            }
+            catch (Exception e) { LastError = "the save file can't be read: " + e.Message; return null; }
+        }
+
+        public void Write(HlSave s)
+        {
+            Directory.CreateDirectory(Dir);
+            File.WriteAllText(TempPath, JsonUtility.ToJson(s, true));
+            if (File.Exists(Path)) File.Replace(TempPath, Path, null);
+            else File.Move(TempPath, Path);
+        }
+
+        public void Delete()
+        {
+            if (File.Exists(Path)) File.Delete(Path);
+            if (File.Exists(TempPath)) File.Delete(TempPath);
+        }
+    }
+}

@@ -61,6 +61,6 @@ namespace Hardlight.Sim
 
         // Repair All rate by rarity (GDD-D18): ceil(price x wear x rate).
         public static float RepairRate(Rarity r) => r == Rarity.Common ? 0.25f : r == Rarity.Rare ? 0.5f : 0.75f;
-        public static int RepairPrice(PartDef p, float wear) => wear <= 0 ? 0 : (int)Math.Ceiling(p.Price * wear * RepairRate(p.Rarity));
+        public static int RepairPrice(PartDef p, float wear) => wear <= 0 ? 0 : (int)Math.Ceiling(p.Price * (double)wear * RepairRate(p.Rarity) - 1e-4);
     }
 }

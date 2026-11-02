@@ -1,0 +1,158 @@
+using System.Collections.Generic;
+using Hardlight.Sim;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using PInk = InkPoc.Ink;
+
+namespace Hardlight.Runtime.Ui
+{
+    // The garage (M2 plan): slot tabs, the slot's parts as tiles (price, rarity, wear, Mk, "affordable now"), five stat
+    // bars previewing the selected part (coloured better or worse), the derived numbers, Buy / Fit / Upgrade, Repair All,
+    // the next level's contract, condition and twist, the bank, and Drop in. The frame turns on its plinth behind it.
+    public sealed class GarageScreen : MonoBehaviour
+    {
+        HlGame game;
+        Slot slot = Slot.ArmR; string selected;
+        readonly List<Button> tabs = new List<Button>(); readonly List<Button> tiles = new List<Button>();
+        HlUi.Bar[] bars; Text derived, plan, bank, hint, msg, desc;
+        Button action, upgrade, repair, drop;
+        RectTransform tileRoot;
+        static readonly string[] SlotNames = { "CORE", "ARM-R", "ARM-L", "SHOULDER", "LEGS", "REACTOR" };
+
+        public static GarageScreen Create(HlGame g)
+        {
+            var c = HlUi.Canvas("HlGarage", 30); c.transform.SetParent(g.transform, false);
+            var s = c.gameObject.AddComponent<GarageScreen>(); s.game = g; s.Build(); return s;
+        }
+
+        void Build()
+        {
+            var root = HlUi.Node(transform, "Garage");
+            HlUi.Label(root, "THE GARAGE", 72, HlUi.Paper, new Vector2(-590, 470), new Vector2(700, 90), TextAnchor.MiddleLeft, true, 3f);
+            // slot tabs
+            for (int i = 0; i < 6; i++)
+            {
+                int s = i;
+                tabs.Add(HlUi.Button(root, SlotNames[i], new Vector2(-835 + (i % 3) * 190, 380 - (i / 3) * 76), new Vector2(180, 68), HlUi.Dark, () => { slot = (Slot)s; selected = game.Campaign.FittedIn(slot); Refresh(); }, 30));
+            }
+            tileRoot = HlUi.Node(root, "Tiles");
+            desc = HlUi.Label(root, "", 28, HlUi.Paper, new Vector2(-640, -330), new Vector2(560, 120), TextAnchor.UpperLeft, false, 1.5f);
+            action = HlUi.Button(root, "BUY", new Vector2(-780, -440), new Vector2(270, 84), PInk.Pink, Act, 34);
+            upgrade = HlUi.Button(root, "UPGRADE", new Vector2(-500, -440), new Vector2(270, 84), HlUi.Dark, Upgrade, 30);
+            msg = HlUi.Label(root, "", 30, PInk.Pink, new Vector2(-640, -505), new Vector2(560, 40), TextAnchor.MiddleCenter, false, 1.5f);
+
+            // stats, right
+            var sp = HlUi.Img(root, "Stats", HlUi.Panel, HlUi.Paper, new Vector2(640, 250), new Vector2(560, 470), new Vector2(0.5f, 0.5f)).rectTransform;
+            HlUi.Label(sp, "YOUR FRAME", 40, HlUi.Ink0, new Vector2(0, 200), new Vector2(500, 50), TextAnchor.MiddleCenter, true);
+            string[] names = { "POWER", "ARMOUR", "SPEED", "WEIGHT", "HEAT" };
+            bars = new HlUi.Bar[5];
+            for (int i = 0; i < 5; i++) bars[i] = HlUi.MakeBar(sp, names[i], new Vector2(0, 140 - i * 56), 500);
+            derived = HlUi.Label(sp, "", 26, HlUi.Ink0, new Vector2(0, -175), new Vector2(510, 110), TextAnchor.MiddleCenter);
+
+            // next level card, bank, repair, drop in
+            var pc = HlUi.Img(root, "Plan", HlUi.Panel, HlUi.Dark, new Vector2(640, -150), new Vector2(560, 290), new Vector2(0.5f, 0.5f)).rectTransform;
+            plan = HlUi.Label(pc, "", 30, HlUi.Paper, new Vector2(0, 0), new Vector2(510, 270), TextAnchor.MiddleLeft);
+            bank = HlUi.Label(root, "", 48, HlUi.Paper, new Vector2(470, -340), new Vector2(400, 60), TextAnchor.MiddleLeft, true, 2.5f);
+            repair = HlUi.Button(root, "REPAIR ALL", new Vector2(780, -340), new Vector2(260, 70), HlUi.Dark, Repair, 30);
+            drop = HlUi.Button(root, "DROP IN", new Vector2(640, -440), new Vector2(560, 100), PInk.Pink, () => game.DropIn(), 56);
+            hint = HlUi.Label(root, "", 30, HlUi.Paper, new Vector2(0, -505), new Vector2(900, 40), TextAnchor.MiddleCenter, false, 1.5f);
+        }
+
+        public void Show(bool on) { gameObject.SetActive(on); }
+
+        public void Refresh()
+        {
+            var c = game.Campaign; var s = c.Save;
+            if (selected == null && Parts.Starter[(int)slot] != null) selected = c.FittedIn(slot);
+            for (int i = 0; i < tabs.Count; i++) tabs[i].GetComponent<Image>().color = i == (int)slot ? PInk.Pink : HlUi.Dark;
+            // tiles: the slot's parts (and Empty for a slot with no starter part)
+            foreach (var t in tiles) Destroy(t.gameObject);
+            tiles.Clear();
+            var list = new List<PartDef>();
+            foreach (var p in Parts.All) if (p.Slot == slot) list.Add(p);
+            int row = 0;
+            if (Parts.Starter[(int)slot] == null) tiles.Add(Tile(null, row++));
+            foreach (var p in list) tiles.Add(Tile(p, row++));
+
+            // stat preview: the loadout as it is against the loadout with the selected part fitted
+            var now = c.ToLoadout(); var after = c.ToLoadout();
+            after.Fitted[(int)slot] = selected;
+            if (selected != null && !c.Owns(selected)) after.Wear[selected] = 0;
+            var a = now.Derive(); var b = after.Derive();
+            bars[0].Set(a.Power, b.Power, MechStats.StatMax, true, $"{a.Power:0} > {b.Power:0}");
+            bars[1].Set(a.Armor, b.Armor, MechStats.StatMax, true, $"{a.Armor:0} > {b.Armor:0}");
+            bars[2].Set(a.Speed, b.Speed, MechStats.StatMax, true, $"{a.Speed:0} > {b.Speed:0}");
+            bars[3].Set(a.Weight, b.Weight, MechStats.StatMax, false, $"{a.Weight:0} > {b.Weight:0}");
+            bars[4].Set(a.Heat, b.Heat, MechStats.StatMax, false, $"{a.Heat:0} > {b.Heat:0}");
+            derived.text = $"Max armour {b.MaxArmor:0} · top speed {HlTune.MechSpeed * b.TopSpeedMul:0.0} m/s · damage x{b.DmgMul:0.00}\n" +
+                           $"ATB {HlTune.AtbFill / b.AtbRate:0.0} s · cooling {b.Drain:0}/s · pull {b.Magnet:0} m";
+
+            // the selected part
+            var sel = Parts.Get(selected);
+            desc.text = sel != null ? $"<b>{sel.Name}</b>: {sel.Desc}" : "<b>Empty</b>: nothing fitted, nothing carried.";
+            bool owned = selected == null || c.Owns(selected), fitted = c.FittedIn(slot) == selected;
+            action.interactable = !fitted && (owned || c.CanBuy(selected));
+            HlUi.SetText(action, fitted ? "FITTED" : owned ? "FIT" : c.CanBuy(selected) ? $"BUY · {sel.Price}" : $"NEED {sel.Price}");
+            int up = selected != null ? c.UpgradePrice(selected) : 0; var o = c.Owned(selected ?? "");
+            upgrade.gameObject.SetActive(sel != null && sel.IsWeapon && owned);
+            if (sel != null && sel.IsWeapon && owned)
+            {
+                upgrade.interactable = o != null && o.Mk < 3 && s.Bank >= up;
+                HlUi.SetText(upgrade, o != null && o.Mk >= 3 ? "MK III (MAX)" : $"MK {Roman(o.Mk + 1)} · {up}");
+            }
+            int rep = c.RepairAllPrice();
+            repair.interactable = rep > 0 && s.Bank > 0;
+            HlUi.SetText(repair, rep > 0 ? $"REPAIR ALL · {rep}" : "NO WEAR");
+            var pl = c.Plan;
+            plan.text = $"<b>NEXT: LEVEL {s.Level}</b>\nContract: <b>{LevelPlan.Name(pl.Contract)}</b>, {LevelPlan.Desc(pl.Contract)} (+{System.Math.Round(HlTune.ContractPay * LevelScale.Scrap(s.Level))})\n" +
+                        $"Condition: <b>{LevelPlan.Name(pl.Condition)}</b>, {LevelPlan.Desc(pl.Condition)}\nTwist: {LevelPlan.Desc(pl.Twist)}";
+            bank.text = $"SCRAP {s.Bank}";
+            bool first = s.Bank == 0 && s.Records.Extracts == 0;
+            hint.text = first ? "Nothing to buy yet: drop in, extract, and spend the scrap here." : "";
+            if (first && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(drop.gameObject);
+        }
+
+        Button Tile(PartDef p, int row)
+        {
+            var c = game.Campaign; var s = c.Save;
+            string id = p?.Id;
+            bool owned = p == null || c.Owns(id), fitted = c.FittedIn(slot) == id, sel = selected == id;
+            string text;
+            if (p == null) text = "<b>EMPTY</b>\n" + (fitted ? "FITTED" : "");
+            else
+            {
+                var o = c.Owned(id);
+                string rarity = p.Rarity == Rarity.Common ? "COMMON" : p.Rarity == Rarity.Rare ? "<color=#5fb7ff>RARE</color>" : "<color=#c58bff>EPIC</color>";
+                string state = fitted ? "FITTED" : owned ? "OWNED" : $"{p.Price} scrap";
+                string extra = owned && o != null ? $"{(o.Wear > 0 ? $" · wear {o.Wear * 100:0}%" : "")}{(p.IsWeapon ? $" · Mk {Roman(o.Mk)}" : "")}" : "";
+                string afford = !owned && s.Bank >= p.Price ? "   <color=#ff4f9a>AFFORDABLE NOW</color>" : "";
+                text = $"<b>{p.Name}</b>   {rarity}\n{state}{extra}{afford}";
+            }
+            var b = HlUi.Button(tileRoot, "", new Vector2(-640, 230 - row * 118), new Vector2(560, 108), sel ? PInk.Hex("fff3d6") : HlUi.Paper, () => { selected = id; Refresh(); }, 28, false);
+            var t = b.GetComponentInChildren<Text>(); t.text = text; t.alignment = TextAnchor.MiddleLeft;
+            if (fitted) b.GetComponent<Image>().color = sel ? PInk.Hex("ffd6e6") : PInk.Hex("f6dfe8");
+            return b;
+        }
+
+        void Act()
+        {
+            var c = game.Campaign; string err;
+            if (selected == null || c.Owns(selected)) err = c.Fit(slot, selected);
+            else err = c.Buy(selected);
+            Done(err);
+        }
+
+        void Upgrade() { Done(game.Campaign.Upgrade(selected)); }
+        void Repair() { int spent = game.Campaign.RepairAll(); Done(spent > 0 ? null : "not enough scrap to repair"); }
+
+        void Done(string err)
+        {
+            msg.text = err ?? "";
+            if (err == null) game.Store.Write(game.Campaign.Save);   // a purchase is written at once
+            Refresh();
+        }
+
+        static string Roman(int n) => n == 1 ? "I" : n == 2 ? "II" : "III";
+    }
+}

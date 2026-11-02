@@ -1,0 +1,240 @@
+using System;
+using Hardlight.Runtime.Ui;
+using Hardlight.Sim;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using PInk = InkPoc.Ink;
+
+namespace Hardlight.Runtime
+{
+    public enum Phase { Title, Garage, Raid, Report }
+
+    // The M2 loop in the one HardlightRaid scene: Title -> Garage -> Raid -> Report -> Garage. The district stays loaded;
+    // the title camera orbits it. Writes the save at the moments EX-1 names: Drop in (the in-raid mark, before the first
+    // tick), the death event (before anything else), Extracted (bank, level + 1, wear, mark cleared, in one write).
+    public sealed class HlGame : MonoBehaviour
+    {
+        public static HlGame Instance { get; private set; }
+        public static string SaveDirOverride;                     // tests point the save somewhere else (never kr0's file)
+        public Phase Phase { get; private set; }
+        public HlSaveStore Store;
+        public HlCampaign Campaign;
+        public string LoadError;
+        public bool IsPaused { get; private set; }
+
+        // the last raid, for the report
+        public int BankBefore, LevelBefore, LevelAfter; public bool LastWasDeath, LastClimbComplete;
+        public LevelPlan LastPlan;
+
+        HlRunner run;
+        TitleScreen title; GarageScreen garage; ReportScreen report; LoopHud loopHud;
+        Transform garageRoot; InkPoc.Breaker garageMech;
+        float orbit, endT; bool ended, settingsOpen, confirmAbandon;
+        public float MouseSensitivity = 0.11f; public bool InvertY; public float Volume = 1f;
+        static readonly Vector3 GaragePos = new Vector3(96f, 140f, -160f);
+
+        void Awake() { Instance = this; }
+        void OnDestroy() { if (Instance == this) Instance = null; }
+
+        void Start()
+        {
+            run = GetComponent<HlRunner>();
+            Store = new HlSaveStore(SaveDirOverride);
+            LoadSettings();
+            var s = Store.Load();
+            LoadError = s == null ? Store.LastError : null;
+            if (s != null)
+            {
+                Campaign = new HlCampaign(s);
+                if (Campaign.ResolveInterrupted()) { Store.Write(s); LoadError = null; Toast = "Your last raid was left mid-way: it counts as a death."; }
+            }
+            title = TitleScreen.Create(this); garage = GarageScreen.Create(this); report = ReportScreen.Create(this); loopHud = LoopHud.Create(this, run);
+            BuildGarageStage();
+            run.SimEvent += OnSim;
+            ShowTitle();
+        }
+
+        public string Toast;
+
+        // ---- phases
+
+        public void ShowTitle()
+        {
+            Phase = Phase.Title; run.Paused = true; run.CameraFree = true; SetHud(false);
+            title.Show(true); garage.Show(false); report.Show(false);
+            Cursor.lockState = CursorLockMode.None;
+        }
+
+        public void ShowGarage()
+        {
+            if (Campaign == null) NewCampaign();
+            Phase = Phase.Garage; run.Paused = true; run.CameraFree = true; SetHud(false);
+            title.Show(false); report.Show(false); garage.Show(true); garage.Refresh();
+            Cursor.lockState = CursorLockMode.None;
+        }
+
+        public void NewCampaign()
+        {
+            int seed = Math.Abs(Environment.TickCount) % 1000000 + 1;
+            Campaign = new HlCampaign(HlSave.NewCampaign(seed));
+            Store.Write(Campaign.Save);
+            LoadError = null;
+        }
+
+        public void ResetBrokenSave() { Store.Delete(); NewCampaign(); ShowGarage(); }
+
+        public void DropIn()
+        {
+            var save = Campaign.Save;
+            BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = Campaign.Plan;
+            Campaign.BeginRaid();
+            Store.Write(save);                                    // EX-1: the in-raid mark is on disk before the first tick
+            run.Restart(Campaign.ToLoadout(), save.Level, LastPlan);
+            Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false;
+            title.Show(false); garage.Show(false); report.Show(false); SetHud(true);
+            run.CameraFree = false; run.Paused = false;
+            if (!Application.isBatchMode) Cursor.lockState = CursorLockMode.Locked;
+        }
+
+        void ShowReport()
+        {
+            Phase = Phase.Report; run.Paused = true; run.CameraFree = true; SetHud(false);
+            report.Show(true); report.Open(run.Raid);
+            Cursor.lockState = CursorLockMode.None;
+        }
+
+        void SetHud(bool on) { run.Hud.gameObject.SetActive(on); loopHud.gameObject.SetActive(on); }
+
+        // ---- the save's write points (EX-1)
+
+        void OnSim(HlEvent e)
+        {
+            if (Phase != Phase.Raid || ended) return;
+            if (e.Type == HlEv.RaidLost) EndByDeath();
+            else if (e.Type == HlEv.Extracted)
+            {
+                ended = true; LastWasDeath = false;
+                LastClimbComplete = Campaign.ClimbCompleteAfter(Campaign.Save.Level);
+                Campaign.Advance(run.Raid, 0);
+                LevelAfter = Campaign.Save.Level;
+                Store.Write(Campaign.Save);                       // EX-1: bank, level + 1, wear, mark cleared, in one write
+            }
+        }
+
+        void EndByDeath()
+        {
+            ended = true; LastWasDeath = true; LastClimbComplete = false;
+            Campaign.Lose();
+            LevelAfter = Campaign.Save.Level;
+            Store.Write(Campaign.Save);                           // EX-1: the death is on disk before the sting and the report
+        }
+
+        public void Abandon() { if (Phase == Phase.Raid && !ended) { EndByDeath(); IsPaused = false; confirmAbandon = false; endT = 99; } }
+
+        // ---- per frame
+
+        void Update()
+        {
+            if (run == null || run.Raid == null) return;
+            var k = Keyboard.current;
+            if (Phase == Phase.Raid)
+            {
+                if (k != null && k.escapeKey.wasPressedThisFrame && !ended) SetPaused(!IsPaused);
+                if (ended) { run.Paused = true; if ((endT += Time.unscaledDeltaTime) > 1.6f) ShowReport(); }
+                else run.Paused = IsPaused;
+            }
+            else CameraFor(Phase);
+            AudioListener.volume = Volume;
+            run.Chase.Sensitivity = MouseSensitivity; run.Chase.InvertY = InvertY;
+        }
+
+        void OnApplicationFocus(bool focus)
+        {
+            // losing focus in solo pauses the raid (not in batch, tests or the autopilot)
+            if (!focus && Phase == Phase.Raid && !ended && !Application.isBatchMode && !run.Autopilot && run.ScriptedInput == null) SetPaused(true);
+        }
+
+        public void SetPaused(bool p)
+        {
+            IsPaused = p; run.Paused = p; confirmAbandon = false; settingsOpen = false;
+            Cursor.lockState = p ? CursorLockMode.None : CursorLockMode.Locked;
+        }
+
+        void CameraFor(Phase ph)
+        {
+            var cam = run.Cam;
+            if (ph == Phase.Garage)
+            {
+                cam.transform.SetPositionAndRotation(GaragePos + new Vector3(-9f, 8.5f, -22f), Quaternion.Euler(10f, 22f, 0));
+                cam.fieldOfView = 52f;
+                if (garageMech) garageMech.transform.rotation = Quaternion.Euler(0, Time.unscaledTime * 18f + 150f, 0);
+                return;
+            }
+            // the title and the report: a slow orbit over the district
+            orbit += Time.unscaledDeltaTime * 4f;
+            var c = new Vector3(96f, 10f, 96f);
+            var rot = Quaternion.Euler(28f, orbit, 0);
+            cam.transform.SetPositionAndRotation(c - rot * Vector3.forward * 190f, rot);
+            cam.fieldOfView = 45f;
+        }
+
+        // the garage: the frame turning on a dark plinth, high over the district (no per-part visuals in M2)
+        void BuildGarageStage()
+        {
+            garageRoot = new GameObject("garage").transform;
+            garageRoot.SetParent(transform, false);
+            garageRoot.position = GaragePos;
+            var plinth = PInk.Cyl(garageRoot, new Vector3(0, -0.6f, 0), 12f, 1.2f, PInk.Mat(PInk.Hex("23222f")));
+            PInk.Cyl(garageRoot, new Vector3(0, -0.75f, 0), 12.5f, 0.9f, PInk.Glow(PInk.Pink, 2f, PInk.Pink));   // a glowing rim under the dark top
+            garageMech = InkPoc.Breaker.Build(garageRoot);
+            garageMech.transform.localScale = Vector3.one * ActorViews.MechScale;
+            garageMech.transform.localPosition = Vector3.zero;
+            garageMech.enabled = false;                           // a still pose; HlGame turns it
+            var key = new GameObject("garage light").AddComponent<Light>();
+            key.transform.SetParent(garageRoot, false); key.transform.localPosition = new Vector3(-8, 16, -12);
+            key.type = LightType.Point; key.range = 50; key.intensity = 6; key.color = new Color(1f, 0.85f, 0.9f);
+        }
+
+        // ---- pause and settings (plain IMGUI, not ink)
+
+        void OnGUI()
+        {
+            if (Phase != Phase.Raid || !IsPaused) return;
+            GUI.matrix = Matrix4x4.Scale(Vector3.one * Mathf.Max(1, Screen.height / 900f));
+            GUILayout.BeginArea(new Rect(40, 40, 360, 420), GUI.skin.box);
+            GUILayout.Label("PAUSED");
+            if (settingsOpen) { SettingsGui(); GUILayout.EndArea(); return; }
+            if (GUILayout.Button("Resume")) SetPaused(false);
+            if (GUILayout.Button("Settings")) settingsOpen = true;
+            if (!confirmAbandon) { if (GUILayout.Button("Abandon raid")) confirmAbandon = true; }
+            else
+            {
+                GUILayout.Label("Abandon counts as a death: the raid's scrap is lost and the climb drops back.");
+                if (GUILayout.Button("Abandon")) Abandon();
+                if (GUILayout.Button("Keep fighting")) confirmAbandon = false;
+            }
+            GUILayout.EndArea();
+        }
+
+        public void SettingsGui()
+        {
+            GUILayout.Label($"Master volume {Volume:0.00}"); Volume = GUILayout.HorizontalSlider(Volume, 0, 1);
+            GUILayout.Label($"Mouse sensitivity {MouseSensitivity:0.000}"); MouseSensitivity = GUILayout.HorizontalSlider(MouseSensitivity, 0.03f, 0.3f);
+            InvertY = GUILayout.Toggle(InvertY, "Invert Y");
+            GUILayout.Label("Reduced effects: F8 in the raid");
+            if (GUILayout.Button("Done")) { SaveSettings(); settingsOpen = false; }
+        }
+
+        public bool SettingsOpen { get => settingsOpen; set => settingsOpen = value; }
+
+        void LoadSettings()
+        {
+            Volume = PlayerPrefs.GetFloat("hl.volume", 1f); MouseSensitivity = PlayerPrefs.GetFloat("hl.mouse", 0.11f); InvertY = PlayerPrefs.GetInt("hl.invertY", 0) == 1;
+        }
+
+        public void SaveSettings()
+        {
+            PlayerPrefs.SetFloat("hl.volume", Volume); PlayerPrefs.SetFloat("hl.mouse", MouseSensitivity); PlayerPrefs.SetInt("hl.invertY", InvertY ? 1 : 0); PlayerPrefs.Save();
+        }
+    }
+}

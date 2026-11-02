@@ -72,7 +72,7 @@ namespace Hardlight.Runtime
             Anchor(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -130));
             var sp = Img(combatRoot, "Scrap", panel, paper, new Vector2(-40, 40), new Vector2(300, 90), new Vector2(1, 0));
             scrap = Label(sp.rectTransform, "SCRAP 0", shout, 50, PInk.Ink0, Vector2.zero, 0f);
-            help = Label(combatRoot, "WASD WALK  ·  MOUSE AIM  ·  LMB MINIGUN  ·  RMB HOLD, RELEASE ON THE RING: HEAVY  ·  SHIFT DASH  ·  SPACE JETS  ·  F9 AUTOPILOT  ·  R RESTART",
+            help = Label(combatRoot, "WASD WALK  ·  MOUSE AIM  ·  LMB MINIGUN  ·  RMB HOLD, RELEASE ON THE RING: HEAVY  ·  SHIFT DASH  ·  SPACE JETS  ·  F9 AUTOPILOT  ·  ESC PAUSE",
                 letter, 24, paper, Vector2.zero, 2f);
             Anchor(help.rectTransform, new Vector2(0, 0), new Vector2(44, 24)); help.alignment = TextAnchor.LowerLeft;
             help.rectTransform.pivot = new Vector2(0, 0);
@@ -123,7 +123,7 @@ namespace Hardlight.Runtime
                 case HlEv.HeavyDenied: Toast("Heavy not charged"); break;
                 case HlEv.Combo: comboPop = 1f; break;
                 case HlEv.WaveStart: Toast(e.A == HlTune.Waves.Length ? "Final wave" : $"Wave {e.A}"); break;
-                case HlEv.WaveCleared: Toast(e.A >= HlTune.Waves.Length ? "District cleared: extracting" : $"Wave {e.A} cleared"); break;
+                case HlEv.WaveCleared: Toast(e.A > HlTune.Waves.Length ? "Overtime cleared: extracting" : e.A == HlTune.Waves.Length ? "Wave 5 cleared" : $"Wave {e.A} cleared"); break;
                 case HlEv.Overheat: Toast("Overheated: guns locked"); break;
                 case HlEv.ChunkFall: if (e.B == (int)ChunkKind.Span) Toast("Span coming down!"); break;
                 case HlEv.EnemySpawn: if (e.V > 0) Toast("Elite walker inbound"); break;
@@ -168,7 +168,7 @@ namespace Hardlight.Runtime
             if (waveKey != shownWave) { shownWave = waveKey; wave.text = r.Wave == 0 ? "GET READY" : r.Done ? "EXTRACTING" : $"WAVE {r.Wave}/{HlTune.Waves.Length}   ·   {left} LEFT"; }
             if (m.Scrap != shownScrap) { shownScrap = m.Scrap; scrap.text = "SCRAP " + m.Scrap; }
             toastT -= dt; toast.gameObject.SetActive(toastT > 0);
-            if (autopilot != shownAuto) { shownAuto = autopilot; help.text = autopilot ?"AUTOPILOT (F9 to take over)" : "WASD WALK  ·  MOUSE AIM  ·  LMB MINIGUN  ·  RMB HOLD, RELEASE ON THE RING: HEAVY  ·  SHIFT DASH  ·  SPACE JETS  ·  F9 AUTOPILOT  ·  R RESTART"; }
+            if (autopilot != shownAuto) { shownAuto = autopilot; help.text = autopilot ?"AUTOPILOT (F9 to take over)" : "WASD WALK  ·  MOUSE AIM  ·  LMB MINIGUN  ·  RMB HOLD, RELEASE ON THE RING: HEAVY  ·  SHIFT DASH  ·  SPACE JETS  ·  F9 AUTOPILOT  ·  ESC PAUSE"; }
             // the crosshair sits where the torso aims
             var sp = cam.WorldToScreenPoint(new Vector3(m.AimX, m.AimY, m.AimZ));
             var canvasRt = (RectTransform)transform;

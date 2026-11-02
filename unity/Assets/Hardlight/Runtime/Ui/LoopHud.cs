@@ -1,0 +1,101 @@
+using System.Collections.Generic;
+using Hardlight.Sim;
+using UnityEngine;
+using UnityEngine.UI;
+using PInk = InkPoc.Ink;
+
+namespace Hardlight.Runtime.Ui
+{
+    // The M2 additions to the raid HUD: the contract's progress and a condition chip, pod markers with their countdown
+    // (pinned to the screen edge when a pod is off screen), the breather strip naming the next wave, and the Extract or
+    // Overtime prompt with the stake on each side.
+    public sealed class LoopHud : MonoBehaviour
+    {
+        HlGame game; HlRunner run;
+        Text contract, chip, strip, choose, keep, risk, timer;
+        RectTransform chooseRoot, markers;
+        readonly List<(Image img, Text t)> pods = new List<(Image, Text)>();
+
+        public static LoopHud Create(HlGame g, HlRunner r)
+        {
+            var c = HlUi.Canvas("HlLoopHud", 12); c.transform.SetParent(g.transform, false);
+            var s = c.gameObject.AddComponent<LoopHud>(); s.game = g; s.run = r; s.Build(); return s;
+        }
+
+        void Build()
+        {
+            var root = HlUi.Node(transform, "Loop");
+            contract = HlUi.Label(root, "", 30, HlUi.Paper, new Vector2(-600, 290), new Vector2(560, 50), TextAnchor.MiddleLeft, false, 2f);
+            chip = HlUi.Label(root, "", 28, PInk.Cyan, new Vector2(-600, 250), new Vector2(560, 40), TextAnchor.MiddleLeft, false, 2f);
+            strip = HlUi.Label(root, "", 36, HlUi.Paper, new Vector2(0, 360), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);
+            markers = HlUi.Node(root, "Pods");
+            chooseRoot = HlUi.Img(root, "Choose", HlUi.Panel, HlUi.Paper, new Vector2(0, -60), new Vector2(1180, 380), new Vector2(0.5f, 0.5f)).rectTransform;
+            choose = HlUi.Label(chooseRoot, "EXTRACT OR OVERTIME?", 64, HlUi.Ink0, new Vector2(0, 130), new Vector2(1100, 80), TextAnchor.MiddleCenter, true);
+            keep = HlUi.Label(chooseRoot, "", 34, HlUi.Ink0, new Vector2(-280, 0), new Vector2(520, 170), TextAnchor.MiddleCenter);
+            risk = HlUi.Label(chooseRoot, "", 34, PInk.Pink, new Vector2(280, 0), new Vector2(520, 170), TextAnchor.MiddleCenter);
+            timer = HlUi.Label(chooseRoot, "", 40, HlUi.Ink0, new Vector2(0, -140), new Vector2(1100, 60), TextAnchor.MiddleCenter, true);
+        }
+
+        void Update()
+        {
+            var r = run.Raid; if (r == null || game.Campaign == null) return;
+            var m = r.Mechs[0];
+            if (r.Plan != null)
+            {
+                int goal = LevelPlan.Goal(r.Plan.Contract);
+                contract.text = $"CONTRACT · {LevelPlan.Name(r.Plan.Contract)} {(r.ContractDone ? "DONE" : $"{r.ContractProgress}/{goal}")}";
+                chip.text = $"LEVEL {r.LevelNo} · {LevelPlan.Name(r.Plan.Condition).ToUpperInvariant()}";
+            }
+            else { contract.text = ""; chip.text = ""; }
+
+            // breather strip: what the next wave brings
+            if (r.Breather > 0 && r.Wave < HlTune.Waves.Length && r.Wave > 0)
+            {
+                Raid.WaveCounts(r.Wave + 1, r.LevelNo, r.Plan, out int d, out int w, out int e);
+                strip.text = $"WAVE {r.Wave + 1} IN {r.Breather:0}: {d} drone{(d == 1 ? "" : "s")}, {w + e} walker{(w + e == 1 ? "" : "s")}{(e > 0 ? " (an Elite)" : "")}";
+            }
+            else strip.text = r.Overtime && r.Wave > HlTune.Waves.Length ? "OVERTIME: drops x1.5, clear it to extract" : "";
+
+            // the prompt
+            chooseRoot.gameObject.SetActive(r.Choosing);
+            if (r.Choosing)
+            {
+                int lv = r.LevelNo, next = lv >= HlTune.MaxLevel ? 1 : lv + 1;
+                Raid.WaveCounts(HlTune.Waves.Length + 1, lv, r.Plan, out int d, out int w, out _);
+                int gain = (int)(m.Scrap * (HlTune.OvertimeScrap - 1f)) + 20;   // about: Overtime's x1.5 on a wave of drops
+                keep.text = $"<b>ENTER: EXTRACT</b>\nKeep {m.Scrap} · level {lv} to {next}\nArmour {m.Armor:0}/{m.MaxArmor:0}";
+                risk.text = $"<b>F: OVERTIME</b>\nRisk: about +{gain} · lose {m.Scrap} and drop to level {HlTune.DeathResetLevel}\n{d} drones, {w} walkers";
+                timer.text = $"{Mathf.CeilToInt(r.ChooseT)}  (the timer extracts)";
+            }
+
+            // pods
+            int k = 0; var cam = run.Cam; var size = ((RectTransform)transform).rect.size;
+            foreach (var o in r.Pods)
+            {
+                if (k >= pods.Count)
+                {
+                    var img = HlUi.Img(markers, "Pod", HlUi.Ring, PInk.Cyan, Vector2.zero, new Vector2(54, 54), new Vector2(0.5f, 0.5f));
+                    var t = HlUi.Label(img.rectTransform, "", 26, HlUi.Paper, new Vector2(0, -44), new Vector2(200, 34), TextAnchor.MiddleCenter, false, 1.5f);
+                    pods.Add((img, t));
+                }
+                var (im, tx) = pods[k++];
+                im.gameObject.SetActive(true);
+                im.color = o.Type == PodType.Repair ? PInk.Cyan : PInk.Pink;
+                var vp = cam.WorldToViewportPoint(new Vector3(o.X, o.Y + 3, o.Z));
+                bool on = vp.z > 0 && vp.x > 0.03f && vp.x < 0.97f && vp.y > 0.03f && vp.y < 0.97f;
+                Vector2 pos;
+                if (on) pos = new Vector2((vp.x - 0.5f) * size.x, (vp.y - 0.5f) * size.y);
+                else
+                {
+                    var dir = new Vector2(vp.x - 0.5f, vp.y - 0.5f); if (vp.z < 0) dir = -dir; if (dir.sqrMagnitude < 1e-4f) dir = Vector2.up; dir.Normalize();
+                    float s = Mathf.Min(0.44f * size.x / Mathf.Max(0.01f, Mathf.Abs(dir.x)), 0.42f * size.y / Mathf.Max(0.01f, Mathf.Abs(dir.y)));
+                    pos = dir * s;
+                }
+                im.rectTransform.anchoredPosition = pos;
+                string kind = o.Type == PodType.Repair ? "REPAIR" : "OVERCLOCK";
+                tx.text = o.Landed ? kind : $"{kind} {o.T:0.0}";
+            }
+            for (int i = k; i < pods.Count; i++) pods[i].img.gameObject.SetActive(false);
+        }
+    }
+}

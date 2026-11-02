@@ -16,6 +16,7 @@ namespace Hardlight.Tests
 
         IEnumerator Load()
         {
+            HlGame.SaveDirOverride = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hardlight-play-" + System.Guid.NewGuid().ToString("N"));   // never kr0's save
 #if UNITY_EDITOR
             yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
                 "Assets/Scenes/HardlightRaid.unity", new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
