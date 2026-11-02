@@ -33,7 +33,7 @@ namespace Hardlight.Runtime
             raid = r;
             if (orbMat == null)
             {
-                orbMat = PInk.Glow(PInk.Orange, 3f, PInk.Orange);
+                orbMat = PInk.Glow(Feel.HlPalette.GovGlow, 3f, Feel.HlPalette.GovGlow);   // juicer hook: government shots are red
                 scrapMat = PInk.Glow(PInk.Hex("7ff0ff"), 1.6f, PInk.Cyan);
                 tracerMat = InkVolumeFactory.Blob(PInk.Hex("ffd9a8") * 2f, 1f, 0f);
                 markMat = PInk.Glow(PInk.Orange, 2.5f, PInk.Orange);
@@ -186,14 +186,15 @@ namespace Hardlight.Runtime
 
         void BuildWalker(float h)
         {
-            var white = M(PInk.EnemyWhite); var blue = M(Elite ? PInk.Hex("c8577f") : PInk.EnemyBlue); var dark = M(PInk.Hex("3a4058"));
-            var visor = M(Elite ? PInk.Orange : PInk.Cyan, true);
+            // juicer hook: government units are red (kr0, 2026-11-02); an Elite keeps an amber trim
+            var white = M(Feel.HlPalette.GovRed); var blue = M(Elite ? Feel.HlPalette.EliteTrim : Feel.HlPalette.GovRedDeep); var dark = M(Feel.HlPalette.GovDark);
+            var visor = M(Feel.HlPalette.GovGlow, true);
             var root = PInk.Pivot(transform, "scale", Vector3.zero);
             root.localScale = Vector3.one * (h / 3.2f);
             body = PInk.Pivot(root, "Body", new Vector3(0, 1.9f, 0));
             PInk.Box(body, Vector3.zero, new Vector3(1.9f, 1.4f, 1.4f), white);
             PInk.Box(body, new Vector3(0, -0.55f, 0), new Vector3(1.5f, 0.35f, 1.2f), blue);
-            PInk.Box(body, new Vector3(0, 0.1f, 0.72f), new Vector3(1.2f, 0.7f, 0.1f), M(PInk.Hex("d7dce8")));
+            PInk.Box(body, new Vector3(0, 0.1f, 0.72f), new Vector3(1.2f, 0.7f, 0.1f), M(Feel.HlPalette.GovDark));
             PInk.Box(body, new Vector3(0, -0.2f, 0.95f), new Vector3(1.7f, 0.5f, 0.3f), dark);   // ram plow
             head = PInk.Pivot(body, "Head", new Vector3(0, 0.95f, 0.1f));
             PInk.Box(head, Vector3.zero, new Vector3(1.0f, 0.6f, 0.85f), white);
@@ -206,7 +207,7 @@ namespace Hardlight.Runtime
             }
             legL = Leg(root, -1, white, blue, dark); legR = Leg(root, 1, white, blue, dark);
             tell = PInk.Pivot(body, "tell", new Vector3(0, 1.6f, 0));
-            PInk.Ball(tell, Vector3.zero, Vector3.one * 0.5f, M(PInk.Orange, true));
+            PInk.Ball(tell, Vector3.zero, Vector3.one * 0.5f, M(Feel.HlPalette.GovGlow, true));
             tell.gameObject.SetActive(false);
             Mark(h + 2f);
         }
@@ -223,7 +224,7 @@ namespace Hardlight.Runtime
 
         void BuildDrone(float r)
         {
-            var white = M(PInk.EnemyWhite); var blue = M(PInk.EnemyBlue); var lamp = M(PInk.Orange, true);
+            var white = M(Feel.HlPalette.GovRed); var blue = M(Feel.HlPalette.GovDark); var lamp = M(Feel.HlPalette.GovGlow, true);   // juicer hook: red
             var root = PInk.Pivot(transform, "scale", Vector3.zero);
             root.localScale = Vector3.one * (r * 1.4f);   // drawn at the sim's hit radius (Raid.HitRadius) so it reads at range
             body = PInk.Pivot(root, "Body", Vector3.zero);
@@ -234,7 +235,7 @@ namespace Hardlight.Runtime
             {
                 var arm = PInk.Pivot(body, "Arm", Vector3.zero, new Vector3(0, 45 + i * 90, 0));
                 PInk.Box(arm, new Vector3(0, 0.1f, 1.0f), new Vector3(0.15f, 0.12f, 1.1f), blue);
-                PInk.Cyl(arm, new Vector3(0, 0.2f, 1.55f), 0.8f, 0.05f, M(PInk.Hex("c9d2e6")));
+                PInk.Cyl(arm, new Vector3(0, 0.2f, 1.55f), 0.8f, 0.05f, M(Feel.HlPalette.GovRedDeep));
             }
             PInk.Cyl(body, new Vector3(0, -0.55f, 0.2f), 0.18f, 0.5f, M(PInk.Hex("3a4058")), new Vector3(70, 0, 0));
             Mark(r * 2.2f);

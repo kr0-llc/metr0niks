@@ -40,15 +40,17 @@ namespace Hardlight.Runtime
 
         void BuildMaterials()
         {
-            var inkLit = Shader.Find("InkPoc/InkLit");
+            // juicer hook: the Hardlight ink shader (see-through stipple, grime) and the board palette (Runtime/Feel)
+            var inkLit = Feel.HlPalette.Lit;
             inkMats = new Material[RInk.Rgb.Length];
             for (byte i = 1; i < RInk.Rgb.Length; i++)
             {
                 uint k = RInk.Rgb[i];
-                var col = new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f);
+                var col = Feel.HlPalette.District(i, new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f));
                 var m = new Material(inkLit) { name = "hardlight ink " + i, enableInstancing = true };
                 m.SetColor("_BaseColor", col);
-                if (RInk.Glows(i)) m.SetColor("_EmissionColor", col * 2.2f);
+                m.SetFloat("_Grime", 7f);
+                if (RInk.Glows(i)) m.SetColor("_EmissionColor", col * Feel.HlPalette.Glow(i));
                 m.SetColor("_NetColor", new Color(0.27f, 0.88f, 1f, 0f));
                 inkMats[i] = m;
                 colourIndex[(k << 8) | (RInk.Glows(i) ? 0u : 0xffu)] = i;
