@@ -9,36 +9,60 @@ import { fileURLToPath } from 'node:url';
 import * as offline from './offline.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const rolePrompt = role => fs.readFileSync(path.join(HERE, '..', 'agents', `${role}.md`), 'utf8');
+const rolePrompt = (role) =>
+  fs.readFileSync(path.join(HERE, '..', 'agents', `${role}.md`), 'utf8');
 
 // Pulls the first JSON object out of a model reply (models sometimes wrap it in a code fence).
 export function parseJson(text) {
-  const s = String(text || ''), i = s.indexOf('{'), j = s.lastIndexOf('}');
+  const s = String(text || ''),
+    i = s.indexOf('{'),
+    j = s.lastIndexOf('}');
   if (i < 0 || j <= i) throw new Error('reply had no JSON object');
   return JSON.parse(s.slice(i, j + 1));
 }
 
-export function claudeBrain({ model = process.env.CREW_MODEL || 'claude-sonnet-5-5', fetchImpl = fetch, key = process.env.ANTHROPIC_API_KEY } = {}) {
+export function claudeBrain({
+  model = process.env.CREW_MODEL || 'claude-sonnet-5-5',
+  fetchImpl = fetch,
+  key = process.env.ANTHROPIC_API_KEY,
+} = {}) {
   return {
     name: `claude ${model}`,
     async think(role, input) {
       const res = await fetchImpl('https://api.anthropic.com/v1/messages', {
         method: 'POST',
-        headers: { 'x-api-key': key || 'missing', 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        headers: {
+          'x-api-key': key || 'missing',
+          'anthropic-version': '2023-06-01',
+          'content-type': 'application/json',
+        },
         body: JSON.stringify({
-          model, max_tokens: 4000,
-          system: rolePrompt(role) + '\n\nReply with one JSON object and nothing else.',
+          model,
+          max_tokens: 4000,
+          system:
+            rolePrompt(role) +
+            '\n\nReply with one JSON object and nothing else.',
           messages: [{ role: 'user', content: JSON.stringify(input) }],
         }),
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(`Claude ${res.status}: ${body.error?.message || 'error'}`);
-      return parseJson((body.content || []).filter(b => b.type === 'text').map(b => b.text).join(''));
+      if (!res.ok)
+        throw new Error(
+          `Claude ${res.status}: ${body.error?.message || 'error'}`,
+        );
+      return parseJson(
+        (body.content || [])
+          .filter((b) => b.type === 'text')
+          .map((b) => b.text)
+          .join(''),
+      );
     },
   };
 }
 
-export async function geminiBrain({ model = process.env.GEMINI_MODEL || 'gemini-2.5-pro' } = {}) {
+export async function geminiBrain({
+  model = process.env.GEMINI_MODEL || 'gemini-2.5-pro',
+} = {}) {
   const { generate, textOf } = await import('../../../tools/gemini/client.mjs');
   return {
     name: `gemini ${model}`,
@@ -46,17 +70,28 @@ export async function geminiBrain({ model = process.env.GEMINI_MODEL || 'gemini-
       const r = await generate(model, {
         systemInstruction: { parts: [{ text: rolePrompt(role) }] },
         contents: [{ role: 'user', parts: [{ text: JSON.stringify(input) }] }],
-        generationConfig: { temperature: 0.8, responseMimeType: 'application/json' },
+        generationConfig: {
+          temperature: 0.8,
+          responseMimeType: 'application/json',
+        },
       });
       return parseJson(textOf(r));
     },
   };
 }
 
-export const offlineBrain = { name: 'offline rules', think: async (role, input) => offline[role.replace(/-/g, '_')](input) };
+export const offlineBrain = {
+  name: 'offline rules',
+  think: async (role, input) => offline[role.replace(/-/g, '_')](input),
+};
 
 export async function pickBrain(name = 'auto') {
-  if (name === 'auto') name = process.env.ANTHROPIC_API_KEY ? 'claude' : process.env.GEMINI_API_KEY ? 'gemini' : 'offline';
+  if (name === 'auto')
+    name = process.env.ANTHROPIC_API_KEY
+      ? 'claude'
+      : process.env.GEMINI_API_KEY
+        ? 'gemini'
+        : 'offline';
   if (name === 'claude') return claudeBrain();
   if (name === 'gemini') return geminiBrain();
   if (name === 'offline') return offlineBrain;
