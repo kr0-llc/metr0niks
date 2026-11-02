@@ -43,6 +43,7 @@ References sent with the prompt: `art/boards-hardlight/ink-level.jpg`, `art/boar
 | r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (Scenario, 2K, 16:9) | asset_Z8svVY9ssjyXSKdG371YeMJW, asset_i7RyDbMLnhoDiMBAkTdXQbxz | 40 | Retired: generated in Grime Micro before kr0 said Hardlight Raid uses the ink look. Kept in art/drafts/ASSET-002/_retired/grime-micro/ |
 | ink-r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (Scenario, 2K, 16:9) | asset_6QCS3CrUP95zeLX2XzkMb29Q, asset_9rBZLSNShA29GAUDhqBUM7TD | 40 | 2 drafts in art/drafts/ASSET-002/ink-r1/. Review: art/reviews/ASSET-002-004-ink.html |
 | ink-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9), edit of ink-r1-1 | asset_q7hixMZwYXSrWLT8wf5FZjvT | 20 | Fix for kr0's mark: government units red with red lasers, ring hologram instead of the world map, no border. art/drafts/ASSET-002/ink-r2/. Review: art/reviews/ASSET-002-010-round2.html |
+| ink-r3 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_C883kh3BUeoZdzruT3BZAzQX | 24 | Units from the sheets: Bulwarks, four-rotor drones, Enforcers; 4 crew. The crew drifted off-model (Breaker is rust, not pink). art/drafts/ASSET-002/ink-r3/. Review: art/reviews/hardlight-reference-r2.html |
 
 ## kr0's marks
 
@@ -50,3 +51,4 @@ References sent with the prompt: `art/boards-hardlight/ink-level.jpg`, `art/boar
 | --- | --- | --- | --- |
 | 2026-11-02 | ink-r1 | fix | let's add as canon the government units and their lasers as red. create an art board for each unit that will serve as reference. |
 | 2026-11-02 | ink-r2 | keep | keep - keep as concept art. |
+| 2026-11-02 | ink-r2 | fix | fix - the enemies and crew should come from reference art. |

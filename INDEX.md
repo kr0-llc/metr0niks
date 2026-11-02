@@ -38,6 +38,13 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-010-warden.md](art/specs/ASSET-010-warden.md) | Art spec: Warden reference board (government unit, ink) |
 | [art/reviews/ASSET-002-010-round2.html](art/reviews/ASSET-002-010-round2.html) | Review page, round 2: avenue fix, larger plaza and interchange, six government unit boards (published https://claude.ai/artifact/VzDeS6sy8ATqyL7iLDpgD4) |
 | [art/style/hardlight-ink.md](art/style/hardlight-ink.md) | Hardlight ink style guide: line, wash, palette, shape language, scale, 360 sheet standard; indexed by the RAG |
+| [art/style/unit-lore.md](art/style/unit-lore.md) | Short lore (codex) for every Hardlight unit, proposed; indexed by the RAG |
+| [art/reviews/hardlight-reference-r2.html](art/reviews/hardlight-reference-r2.html) | Tabbed artboard, round 2: fixes, 8 m, lore per unit, canon keeps (published https://claude.ai/artifact/7jrhJgdywMe5fuy18GAMpy) |
+| [art/characters/police-walker/reference.html](art/characters/police-walker/reference.html) | Police walker: canon reference page |
+| [art/characters/rooftop-sniper/reference.html](art/characters/rooftop-sniper/reference.html) | Rooftop sniper: canon reference page |
+| [art/characters/bulwark/reference.html](art/characters/bulwark/reference.html) | Bulwark: canon reference page |
+| [content/text/_proposed/2026-11-02-unit-codex.yaml](content/text/_proposed/2026-11-02-unit-codex.yaml) | Unit codex drafts (lore-writer), proposed |
+| [feedback/synthetic/narrative-consistency/2026-11-02-unit-codex.md](feedback/synthetic/narrative-consistency/2026-11-02-unit-codex.md) | Narrative-consistency report on the unit codex |
 | [art/reviews/hardlight-reference-r1.html](art/reviews/hardlight-reference-r1.html) | Tabbed artboard: style, crew and enemy 360 sheets, level concepts (published https://claude.ai/artifact/QJagHNsS4Ti134SE2f6ozT) |
 | [art/prompts/_turnaround-template.txt](art/prompts/_turnaround-template.txt) | Prompt template for 360 reference sheets |
 | [art/specs/ASSET-011-enforcer.md](art/specs/ASSET-011-enforcer.md) | Art spec: Enforcer 360 reference sheet |

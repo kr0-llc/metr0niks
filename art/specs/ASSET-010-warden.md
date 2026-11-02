@@ -38,9 +38,12 @@ The unit: the Warden, the district boss, a colossal four-legged command walker a
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_Z2C1E4Gee3WuxN2iTteRpx8r | 20 | art/drafts/ASSET-010/r1/ASSET-010-r1.jpg. Fix: the model drew view labels (text), the riders are crew-tan instead of red, the rear has pink lights, and the scale view shows the crew mech alone, not beside the Warden. Review: art/reviews/ASSET-002-010-round2.html |
 | turn-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_x52uETepjHAm1R45TmBXp3ET | 21 | art/drafts/ASSET-010/turn-r2/ASSET-010-turn-r2.jpg. Turnaround, more menacing: hunched spiked walker, eye cluster, smoke stacks, two rotary cannons, red riders. Still draws view labels (text), and pink lights on the rear 3/4. Review: art/reviews/hardlight-reference-r1.html |
+| turn-r3 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_5pz66u8axHK42mkRcoxhG8Mr | 21 | Text gone, but still reads two-legged in the side and back views; superseded by turn-r4. Review: art/reviews/hardlight-reference-r2.html |
+| turn-r4 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_cEgqkPbJJGCKCTqZtbnBakqt | 20 | Redesigned from words: a wide low crab hull on four spiked legs, plus two claw arms, eye cluster, smoke stacks, riders. Four views, not five; riders are Enforcer-like. art/drafts/ASSET-010/turn-r4/. Review: art/reviews/hardlight-reference-r2.html |
 
 ## kr0's marks
 
 | Date | Run | Mark | kr0's words |
 | --- | --- | --- | --- |
 | 2026-11-02 | r1 | fix | fix - make more menacing |
+| 2026-11-02 | turn-r2 | fix | fix - also the legs are inconsistent across poses this is a quadruped |

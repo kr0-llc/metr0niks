@@ -35,7 +35,11 @@ The unit description, then `art/prompts/_turnaround-template.txt`. References in
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | turn-r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_8UoMwn54S7PFdCksQ4tH9JeW | 20 | art/drafts/ASSET-014/turn-r1/ASSET-014-turn-r1.jpg. Reads fast and light; jets shown firing in every view. Review: art/reviews/hardlight-reference-r1.html |
+| turn-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_DqnxfujYvRnVPYpDwDoGtMoX | 20 | Canine redesign: snout head, ear fins, dog legs, booster tail, shoulder jets. art/drafts/ASSET-014/turn-r2/. Review: art/reviews/hardlight-reference-r2.html |
+| transform-r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_58pgP3CMX8iCiLbj193RtKkY | 20 | Transform sheet: upright, dropping to all fours, sprinting on boosters. art/drafts/ASSET-014/transform-r1/. Review: art/reviews/hardlight-reference-r2.html |
 
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-02 | turn-r1 | fix | fix - the runner looks a lot like the sniper. maybe the runner has a more canine form, maybe can transform to sprint fast as a canine mech with boosters. |

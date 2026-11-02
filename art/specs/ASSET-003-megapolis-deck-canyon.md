@@ -44,6 +44,7 @@ References sent with the prompt: `art/boards-hardlight/ink-level.jpg`, `art/boar
 | ink-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9), ink-r1-1 as reference | asset_LXTUEwtezT6qvSCjxAGpE5u6 | 20 | Near copy of ink-r1-1 with red government; scale not larger, panel border. Superseded by ink-r3 |
 | ink-r3 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9), ink-level only | asset_z6Wm9Vkb6ExLUjAqzuYuBAv1 | 20 | Far wider: tiers across the frame, skyline to the horizon, armies and convoys on every deck. Trucks drawn about mech size, so the 10 m scale is off; cleaner line, less watercolour. art/drafts/ASSET-003/ink-r3/. Review: art/reviews/ASSET-002-010-round2.html |
 | ink-r4 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9), edit of ink-r3 | asset_K8YLxJ2DEdxXC7MBbKStgnuK | 20 | kr0's final fixes: mechs now about twice a truck on the middle deck, crew shots pink and cyan, more wash. The top-deck trucks still read large. art/drafts/ASSET-003/ink-r4/. Review: art/reviews/hardlight-reference-r1.html |
+| ink-r5 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_R8i5gGrxcSUdFPhEYQQ2trs9 | 24 | Exactly 4 crew from the sheets (Tim-o, Runner, Breaker, Support); bull police walkers, Bulwarks, drones, Enforcers. art/drafts/ASSET-003/ink-r5/. Review: art/reviews/hardlight-reference-r2.html |
 
 Scale note: kr0 floated making the mech smaller as the alternative to a larger city. That is kr0's call; the next run keeps the 10 m mech as the scale unit and makes the space bigger.
 
@@ -53,3 +54,4 @@ Scale note: kr0 floated making the mech smaller as the alternative to a larger c
 | --- | --- | --- | --- |
 | 2026-11-02 | ink-r1 | none | this is cool. we want even larger scale. |
 | 2026-11-02 | ink-r3 | fix | fix - the scale is better. make the final fixes |
+| 2026-11-02 | ink-r4 | fix | fix - the scale is good. crew is at most 4. use units from the references. |

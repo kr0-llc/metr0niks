@@ -35,7 +35,10 @@ The unit description, then `art/prompts/_turnaround-template.txt`. References in
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | turn-r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_apt6Z6xD37A4RwtEM6EmeiyV | 20 | art/drafts/ASSET-012/turn-r1/ASSET-012-turn-r1.jpg. On model with Tim-o canon. The pink tag literally reads "TAG" (model text). Review: art/reviews/hardlight-reference-r1.html |
+| turn-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_wih96PJGvcKoNkkhXLdGhhRK | 21 | Fix: the "TAG" text became a pink fist-in-gear mark, minigun left and spike right in every view. art/drafts/ASSET-012/turn-r2/. Review: art/reviews/hardlight-reference-r2.html |
 
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-02 | turn-r1 | fix | fix |
