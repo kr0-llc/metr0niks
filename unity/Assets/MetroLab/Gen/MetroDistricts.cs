@@ -1,0 +1,125 @@
+using System.Collections.Generic;
+using Metr0niks.CityLab;
+using Metr0niks.RaidLab;
+
+namespace Metr0niks.MetroLab
+{
+    public enum DistrictKind : byte { Raid, City }
+
+    // A district site: a square of ordinary city filled with an older lab's generator, unchanged:
+    // Raid Lab's ink district (RaidGen, 192 m) or a City Lab concept (CityGen, 128 m, palette mapped to Ink).
+    public struct District
+    {
+        public DistrictKind Kind; public Concept Concept;
+        public int X0, Z0, Size, SourceSeed, LotId;
+        public int X1 => X0 + Size;
+        public int Z1 => Z0 + Size;
+    }
+
+    public static class MetroDistricts
+    {
+        public const int RaidSize = RaidGen.L, CitySize = 128, CityHeight = 48, Margin = 32;
+        static readonly Concept[] Concepts = { Concept.GlassGrid, Concept.OverpassCanyon, Concept.CanalDistricts };
+
+        // Plan step (plan Rng, after the areas): two Raid sites and two City sites on free ground, 32 m from anything reserved.
+        public static void Place(MetroPlan p, ref Rng rng)
+        {
+            var kinds = new[] { DistrictKind.Raid, DistrictKind.City, DistrictKind.Raid, DistrictKind.City };
+            for (int k = 0; k < kinds.Length; k++)
+            {
+                int size = kinds[k] == DistrictKind.Raid ? RaidSize : CitySize;
+                var concept = Concepts[rng.Range(0, Concepts.Length)];
+                for (int t = 0; t < 40; t++)
+                {
+                    int x = 32 + 8 * rng.Range(0, (MetroPlan.Size - 64 - size) / 8 + 1);
+                    int z = 32 + 8 * rng.Range(0, (MetroPlan.Size - 64 - size) / 8 + 1);
+                    if (!Free(p, x - Margin, z - Margin, x + size + Margin, z + size + Margin, 0)) continue;
+                    if (!Free(p, x - 64, z - 64, x + size + 64, z + size + 64, MetroPlan.RInterchange)) continue;   // the areas' 64 m gap
+                    var d = new District { Kind = kinds[k], Concept = concept, X0 = x, Z0 = z, Size = size, SourceSeed = unchecked(p.Seed * 1000003 + 800000 + k) };
+                    for (int cz = z / 8; cz < (z + size) / 8; cz++)
+                        for (int cx = x / 8; cx < (x + size) / 8; cx++) p.Reserve[cz * MetroPlan.N + cx] = MetroPlan.RDistrict;
+                    p.Districts.Add(d);
+                    break;
+                }
+            }
+        }
+
+        // No reserved cell in the rect (only = 0), or none of that one reserve (clipped to the city).
+        static bool Free(MetroPlan p, int x0, int z0, int x1, int z1, byte only)
+        {
+            if (only == 0 && (x0 < 0 || z0 < 0 || x1 > MetroPlan.Size || z1 > MetroPlan.Size)) return false;
+            x0 = System.Math.Max(0, x0); z0 = System.Math.Max(0, z0); x1 = System.Math.Min(MetroPlan.Size, x1); z1 = System.Math.Min(MetroPlan.Size, z1);
+            for (int cz = z0 / 8; cz < z1 / 8; cz++)
+                for (int cx = x0 / 8; cx < x1 / 8; cx++)
+                {
+                    byte r = p.Reserve[cz * MetroPlan.N + cx];
+                    if (only == 0 ? r != 0 : r == only) return false;
+                }
+            return true;
+        }
+
+        // ---- source grids (1 m voxels), made once per source seed and shared; a pure function of the seed ----
+
+        static readonly Dictionary<long, VoxelGrid> cache = new Dictionary<long, VoxelGrid>();
+        static readonly object gate = new object();
+
+        public static VoxelGrid Source(District d)
+        {
+            long key = ((long)d.Kind << 40) ^ ((long)d.Concept << 33) ^ (uint)d.SourceSeed;
+            lock (gate)
+            {
+                if (cache.TryGetValue(key, out var g)) return g;
+                if (d.Kind == DistrictKind.Raid) g = RaidGen.Generate(d.SourceSeed, 1).Grid;
+                else
+                {
+                    g = CityGen.Generate(new CitySpec { Concept = d.Concept, Seed = d.SourceSeed, LengthM = CitySize, WidthM = CitySize, HeightM = CityHeight, VoxPerM = 1 });
+                    var map = CityToInk();
+                    for (int i = 0; i < g.Cells.Length; i++) g.Cells[i] = map[g.Cells[i]];
+                }
+                if (cache.Count > 16) cache.Clear();
+                cache[key] = g;
+                return g;
+            }
+        }
+
+        static byte[] cityToInk;
+
+        // Nearest Ink colour for each City Lab palette entry; glowing entries map to glowing Ink colours.
+        public static byte[] CityToInk()
+        {
+            if (cityToInk != null) return cityToInk;
+            var m = new byte[256];
+            for (int c = 1; c < Palette.Rgb.Length; c++)
+            {
+                bool glow = Palette.Glows((byte)c);
+                int best = 0; long bestD = long.MaxValue;
+                for (byte i = 1; i < Ink.Rgb.Length; i++)
+                {
+                    if (Ink.Glows(i) != glow) continue;
+                    long d = Dist(Palette.Rgb[c], Ink.Rgb[i]);
+                    if (d < bestD) { bestD = d; best = i; }
+                }
+                m[c] = (byte)best;
+            }
+            return cityToInk = m;
+        }
+
+        static long Dist(uint a, uint b)
+        {
+            long dr = (int)((a >> 16) & 255) - (int)((b >> 16) & 255), dg = (int)((a >> 8) & 255) - (int)((b >> 8) & 255), db = (int)(a & 255) - (int)(b & 255);
+            return dr * dr + dg * dg + db * db;
+        }
+
+        // Height in metres of the tallest solid over the 8 m cell at metres (x, z), for the skyline.
+        public static int CellTop(District d, int x, int z)
+        {
+            var g = Source(d);
+            int top = 0;
+            for (int sz = z - d.Z0; sz < z - d.Z0 + 8; sz++)
+                for (int sx = x - d.X0; sx < x - d.X0 + 8; sx++)
+                    for (int v = g.H - 1; v > top; v--)
+                        if (g.Get(sx, v, sz) != 0) { top = v; break; }
+            return top;   // layer v covers metres [v - 1, v)
+        }
+    }
+}

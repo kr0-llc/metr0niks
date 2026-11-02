@@ -91,8 +91,15 @@ namespace Metr0niks.MetroLab
                         int run = 1;
                         while (cx + run < cells && p.LotId[i + run] == id) run++;
                         var lot = p.Lots[id];
+                        if (lot.Kind == LotKind.District)
+                        {
+                            foreach (var ds in p.Districts)
+                                if (ds.LotId == id) { int t = MetroDistricts.CellTop(ds, x, z); if (t > 1) bld.Add(x, 0, z, x + 8, t - 1, z + 8, ds.Kind == DistrictKind.Raid ? Ink.Stone : Ink.Glass); }
+                            cx++; continue;
+                        }
                         int h = lot.Kind == LotKind.Dome ? lot.Roof * 3 / 4 : lot.Roof;
                         bld.Add(x, 0, z, x + run * 8, h, z + 8, lot.Kind == LotKind.Dome ? Ink.Cream : lot.Facade);
+                        if (lot.Kind != LotKind.Dome) Lights(bld, p, lot, x, z, run, h);
                         cx += run; continue;
                     }
                     if (p.Kind[i] == (byte)CellKind.Deck)
@@ -109,11 +116,58 @@ namespace Metr0niks.MetroLab
             return d;
         }
 
+        // Far windows and neon: lit window strips on the run's outer faces (where the next cell is another lot),
+        // one 4 m pane every 6 m on each 8 m floor, lit by a fixed hash; a neon blade climbs neon lots.
+        static void Lights(BoxBuilder b, MetroPlan p, Lot lot, int x, int z, int run, int h)
+        {
+            const float o = .15f;
+            int x1 = x + run * 8;
+            bool south = Other(p, x, z - 8, lot.Id), north = Other(p, x, z + 8, lot.Id);
+            bool west = Other(p, x - 8, z, lot.Id), east = Other(p, x1, z, lot.Id);
+            for (int y = 8; y + 3 < h - 4; y += 8)
+            {
+                for (int u = x + 1; u + 4 <= x1; u += 6)
+                {
+                    if (south && Lit(lot, u, y, 0)) b.Add(u, y, z - o, u + 4, y + 3, z - o, lot.Window, 2);
+                    if (north && Lit(lot, u, y, 1)) b.Add(u, y, z + 8 + o, u + 4, y + 3, z + 8 + o, lot.Window, 3);
+                }
+                if (west && Lit(lot, z + 2, y, 2)) b.Add(x - o, y, z + 2, x - o, y + 3, z + 6, lot.Window, 4);
+                if (east && Lit(lot, z + 2, y, 3)) b.Add(x1 + o, y, z + 2, x1 + o, y + 3, z + 6, lot.Window, 5);
+            }
+            if (lot.Neon && west && x == lot.X0 && h > 30)
+                b.Add(x - .3f, 10, z + 3, x - .3f, h - 10, z + 5, (lot.Id & 1) == 0 ? Ink.NeonPink : Ink.NeonCyan, 4);
+        }
+
+        static bool Other(MetroPlan p, int x, int z, int id) => !MetroPlan.InCity(x, z) || p.LotId[p.CellIndex(x, z)] != id;
+
+        static bool Lit(Lot lot, int u, int y, int side)
+        {
+            unchecked
+            {
+                uint hsh = (uint)(lot.Id * 73856093) ^ (uint)(u * 19349663) ^ (uint)(y * 83492791) ^ (uint)(side * 2654435761u);
+                hsh ^= hsh >> 13; hsh *= 0x5bd1e995; hsh ^= hsh >> 15;
+                return hsh % 100 < (uint)lot.Lit;
+            }
+        }
+
         sealed class BoxBuilder
         {
             readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>();
             readonly List<Vector2> uv = new List<Vector2>();
             readonly SortedDictionary<int, List<int>> groups = new SortedDictionary<int, List<int>>();
+
+            // A single flat quad facing one way: 2 = -z, 3 = +z, 4 = -x, 5 = +x.
+            public void Add(float x0, float y0, float z0, float x1, float y1, float z1, int colour, int face)
+            {
+                if (!groups.TryGetValue(colour, out var t)) groups[colour] = t = new List<int>();
+                switch (face)
+                {
+                    case 2: Quad(t, new Vector3(x0, y0, z0), new Vector3(x0, y1, z0), new Vector3(x1, y1, z0), new Vector3(x1, y0, z0), Vector3.back); break;
+                    case 3: Quad(t, new Vector3(x1, y0, z1), new Vector3(x1, y1, z1), new Vector3(x0, y1, z1), new Vector3(x0, y0, z1), Vector3.forward); break;
+                    case 4: Quad(t, new Vector3(x0, y0, z1), new Vector3(x0, y1, z1), new Vector3(x0, y1, z0), new Vector3(x0, y0, z0), Vector3.left); break;
+                    default: Quad(t, new Vector3(x1, y0, z0), new Vector3(x1, y1, z0), new Vector3(x1, y1, z1), new Vector3(x1, y0, z1), Vector3.right); break;
+                }
+            }
 
             public void Add(float x0, float y0, float z0, float x1, float y1, float z1, int colour)
             {

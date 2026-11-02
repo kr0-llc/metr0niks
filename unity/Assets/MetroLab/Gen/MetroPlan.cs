@@ -30,7 +30,7 @@ namespace Metr0niks.MetroLab
         public const int Size = 1536, Cell = 8, N = Size / Cell, HeightCap = 416, ChunkM = 64, Chunks = Size / ChunkM;
         public const int Clear = 10, MaxStep = 4;   // macro walk: headroom and climb per 8 m cell
         public const int ArterialW = 24, LocalW = 16;
-        public const byte RAvenue = 1, RWall = 2, RPlaza = 3, RRing = 4, RDome = 5, RInterchange = 6, RTail = 7;
+        public const byte RAvenue = 1, RWall = 2, RPlaza = 3, RRing = 4, RDome = 5, RInterchange = 6, RTail = 7, RDistrict = 8;
 
         public readonly int Seed;
         public readonly byte[] Kind = new byte[N * N];
@@ -43,6 +43,7 @@ namespace Metr0niks.MetroLab
         public readonly List<Disc> Discs = new List<Disc>();
         public readonly List<Dome> Domes = new List<Dome>();
         public readonly List<Mark> Marks = new List<Mark>();
+        public readonly List<District> Districts = new List<District>();
         public Avenue Avenue; public Plaza Plaza; public Interchange Interchange;
         public int InsertX, InsertZ;
 
@@ -60,6 +61,7 @@ namespace Metr0niks.MetroLab
             var p = new MetroPlan(seed);
             var rng = new Rng(unchecked(seed * 31 + 11));
             MetroAreas.Place(p, ref rng);
+            MetroDistricts.Place(p, ref rng);
             p.PlaceArterials(ref rng);
             p.PlaceLocals(ref rng);
             p.PaintStreets();
@@ -167,6 +169,15 @@ namespace Metr0niks.MetroLab
                 var lot = NewLot(LotKind.Dome, dm.CX - dm.R, dm.CZ - dm.R, dm.CX + dm.R, dm.CZ + dm.R, dm.R);
                 dm.LotId = lot.Id; Domes[d] = dm;
                 for (int i = 0; i < N * N; i++) if (Reserve[i] == RDome) Claim(i, lot);
+            }
+            // district sites: one lot each, filled by the old labs' generators
+            for (int k = 0; k < Districts.Count; k++)
+            {
+                var d = Districts[k];
+                var lot = NewLot(LotKind.District, d.X0, d.Z0, d.X1, d.Z1, 0);
+                d.LotId = lot.Id; Districts[k] = d;
+                for (int cz = d.Z0 / 8; cz < d.Z1 / 8; cz++)
+                    for (int cx = d.X0 / 8; cx < d.X1 / 8; cx++) Claim(cz * N + cx, lot);
             }
             // avenue walls: continuous lots between cross streets, 200..400 m
             var av = Avenue;
@@ -367,6 +378,7 @@ namespace Metr0niks.MetroLab
             foreach (var d in Domes) { Mix(d.CX); Mix(d.CZ); Mix(d.R); }
             foreach (var b in Boxes) { Mix(b.X0); Mix(b.Y0); Mix(b.Z0); Mix(b.X1); Mix(b.Y1); Mix(b.Z1); Mix(b.Colour); }
             foreach (var d in Discs) { Mix(d.CX); Mix(d.CZ); Mix(d.R0); Mix(d.R1); Mix(d.Y0); Mix(d.Y1); Mix(d.Colour); }
+            foreach (var d in Districts) { Mix((int)d.Kind); Mix((int)d.Concept); Mix(d.X0); Mix(d.Z0); Mix(d.Size); Mix(d.SourceSeed); }
             foreach (var m in Marks) { Mix((int)m.Kind); Mix(m.X); Mix(m.Y); Mix(m.Z); }
             return h;
         }

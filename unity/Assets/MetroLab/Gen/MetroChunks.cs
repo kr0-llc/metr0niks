@@ -18,6 +18,7 @@ namespace Metr0niks.MetroLab
             var g = new VoxelGrid((x1 - x0) / vm, yTop / vm + 1, (z1 - z0) / vm, 1f / vm);
             var f = new Filler(p, g, x0, z0, vm);
             f.Columns();
+            f.Districts();
             f.Domes();
             f.Interchange();
             foreach (var b in p.Boxes) f.Box(b);
@@ -63,6 +64,7 @@ namespace Metr0niks.MetroLab
                             CellKind.Deck => Ink.Street, CellKind.Park => Ink.Garden, _ => Ink.Pave,
                         };
                         if (kind == CellKind.Street && StreetLane(wx, wz)) street = Ink.Lane;
+                        if (kind == CellKind.Plaza && (wx % 16 == 0 || wz % 16 == 0)) street = Ink.Lane;   // paving joints
                         g.Set(vx, 0, vz, street);
                         if (kind == CellKind.Lot && p.LotId[i] != 0) LotColumn(vx, vz, wx, wz, i);
                         else if (kind == CellKind.Park) Tree(vx, vz, wx, wz);
@@ -80,7 +82,7 @@ namespace Metr0niks.MetroLab
             void LotColumn(int vx, int vz, int wx, int wz, int i)
             {
                 var lot = p.Lots[p.LotId[i]];
-                if (lot.Kind == LotKind.Dome) return;
+                if (lot.Kind == LotKind.Dome || lot.Kind == LotKind.District) return;
                 int h = lot.Roof;
                 int cx = wx / 8, cz = wz / 8;
                 if (lot.Setback)
@@ -163,12 +165,50 @@ namespace Metr0niks.MetroLab
                     {
                         spans.Clear();
                         ic.Spans(2 * x0 + (2 * vx + 1) * vm, 2 * z0 + (2 * vz + 1) * vm, spans);
+                        int x2 = 2 * x0 + (2 * vx + 1) * vm, z2 = 2 * z0 + (2 * vz + 1) * vm;
                         foreach (var s in spans)
                         {
                             int lo = VLo(s.Bottom), hi = VHi(s.Top);
-                            for (int v = lo; v < hi; v++) g.Cells[g.Index(vx, v, vz)] = v == hi - 1 ? s.Colour : Ink.Slate;
+                            byte top = s.Colour == Ink.Deck ? Ink.Pave : s.Colour;
+                            for (int v = lo; v < hi; v++) g.Cells[g.Index(vx, v, vz)] = v == hi - 1 ? top : Ink.Slate;
+                            if (s.Top > 6 && hi < g.H && (Edge(ic, x2 + 2 * vm, z2, s.Top) || Edge(ic, x2 - 2 * vm, z2, s.Top) || Edge(ic, x2, z2 + 2 * vm, s.Top) || Edge(ic, x2, z2 - 2 * vm, s.Top)))
+                                g.Cells[g.Index(vx, hi, vz)] = Ink.Rail;
                         }
                     }
+            }
+
+            readonly List<Span> nb = new List<Span>();
+            // True when the column at (x2, z2) half-metres carries no slab within 2 m of this top: the deck ends there.
+            bool Edge(Interchange ic, int x2, int z2, int top)
+            {
+                nb.Clear();
+                ic.Spans(x2, z2, nb);
+                foreach (var s in nb) if (System.Math.Abs(s.Top - top) <= 2) return false;
+                return true;
+            }
+
+            // District sites: copy the old lab's 1 m source grid, sampled at each voxel's centre.
+            public void Districts()
+            {
+                foreach (var d in p.Districts)
+                {
+                    int ax = System.Math.Max(0, Lo(d.X0, x0)), bx = System.Math.Min(g.W, Lo(d.X1, x0));
+                    int az = System.Math.Max(0, Lo(d.Z0, z0)), bz = System.Math.Min(g.D, Lo(d.Z1, z0));
+                    if (ax >= bx || az >= bz) continue;
+                    var src = MetroDistricts.Source(d);
+                    for (int vz = az; vz < bz; vz++)
+                        for (int vx = ax; vx < bx; vx++)
+                        {
+                            int sx = (2 * (x0 + vx * vm - d.X0) + vm) / 2, sz = (2 * (z0 + vz * vm - d.Z0) + vm) / 2;
+                            g.Cells[g.Index(vx, 0, vz)] = src.Get(sx, 0, sz);
+                            for (int v = 1; v < g.H; v++)
+                            {
+                                int sy = 1 + (2 * (v - 1) * vm + vm) / 2;
+                                if (sy >= src.H) break;
+                                g.Cells[g.Index(vx, v, vz)] = src.Cells[src.Index(sx, sy, sz)];
+                            }
+                        }
+                }
             }
 
             public void Box(Box b)

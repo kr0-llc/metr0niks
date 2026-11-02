@@ -264,6 +264,39 @@ namespace Metr0niks.MetroLab
                 placed.Add(b); B.Add(b);
                 i++; av.Barriers++;
             }
+            // trams parked on the viaduct
+            for (int x = av.X0 + 40 + 8 * rng.Range(0, 8); x + 24 < av.X1; x += 160 + 8 * rng.Range(0, 12))
+            {
+                B.Add(new Box(x, 32, av.ViaductZ0 + 3, x + 24, 38, av.ViaductZ1 - 3, Ink.Tram, true));
+                B.Add(new Box(x, 34, av.ViaductZ0 + 2, x + 24, 36, av.ViaductZ1 - 2, Ink.WinCyan, true));
+            }
+            // neon signs on the canyon faces: a panel on each podium, a tall blade on the tower above it
+            foreach (var lot in p.Lots)
+            {
+                if (lot == null || lot.Kind != LotKind.Wall) continue;
+                bool south = lot.Z1 <= av.Z0;
+                byte c = rng.Range(0, 2) == 0 ? Ink.NeonPink : Ink.NeonCyan;
+                int podium = lot.Roof / 3 / 4 * 4, w = lot.X1 - lot.X0;
+                int px = lot.X0 + 4, pw = System.Math.Max(8, w - 8 - 8 * rng.Range(0, 2));
+                int py = 10 + 2 * rng.Range(0, 4);
+                if (podium > py + 8)
+                {
+                    int zf = south ? av.Z0 : av.Z1 - 2;
+                    B.Add(new Box(px, py, zf, px + pw, py + 4, zf + 2, c));
+                }
+                int bxx = lot.X0 + 8 * rng.Range(0, System.Math.Max(1, w / 8 - 1)), by = podium + 12 + 4 * rng.Range(0, 4);
+                int zb = south ? av.Z0 - 8 : av.Z1 + 6;
+                if (by + 30 < lot.Roof) B.Add(new Box(bxx + 2, by, zb, bxx + 6, by + 28, zb + 2, c == Ink.NeonPink ? Ink.NeonCyan : Ink.NeonPink));
+            }
+            // a hologram ring hung over the avenue's middle, facing down its length
+            {
+                int hx = av.X0 + av.Length / 2, hy = 96, r = 36;
+                for (int a = 0; a < 360; a += 6)
+                {
+                    int z = av.CentreZ + r * Geo.Cos(a) / 4096, y = hy + r * Geo.Sin(a) / 4096;
+                    B.Add(new Box(hx, y - 1, z - 1, hx + 2, y + 1, z + 1, Ink.Holo));
+                }
+            }
             p.Marks.Add(new Mark(MarkKind.AvenueNear, av.NearX, 0, av.CentreZ));
             p.Marks.Add(new Mark(MarkKind.AvenueFar, av.FarX, 0, av.CentreZ));
         }
@@ -289,7 +322,6 @@ namespace Metr0niks.MetroLab
         static void DetailPlaza(MetroPlan p, Rng rng)
         {
             var pz = p.Plaza; var D = p.Discs;
-            D.Add(new Disc(pz.CX, pz.CZ, 0, Plaza.R, 0, 0, Ink.Pave));
             D.Add(new Disc(pz.CX, pz.CZ, 138, 142, 0, 0, Ink.Lane));
             D.Add(new Disc(pz.CX, pz.CZ, 18, 20, 0, 0, Ink.Holo));                  // the Holo ring
             D.Add(new Disc(pz.CX, pz.CZ, 0, 12, 0, 4, Ink.Podium, true));           // plinth
