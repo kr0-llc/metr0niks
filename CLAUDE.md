@@ -14,7 +14,7 @@ Write kr0 and Metr0niks with a zero. Wherever the name is styled, the 0 is pink 
 
 ## The team
 
-Five core agents run in order: architect, implementer, juicer, reviewer, verifier (small fixes skip the architect; slices with no Player moment skip the juicer). Four specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them; no CrewAI.
+Five core agents run in order: architect, implementer, juicer, reviewer, verifier (small fixes skip the architect; slices with no Player moment skip the juicer). Five specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them; no CrewAI. Any Unity work loads the `metr0niks-unity` skill.
 
 | Agent | Job | Writes |
 | --- | --- | --- |
@@ -26,9 +26,10 @@ Five core agents run in order: architect, implementer, juicer, reviewer, verifie
 | exploit-hunter | Finds farms, skips and stacks that break progression (read-only) | `feedback/synthetic/exploit-hunter/` |
 | narrative-consistency | Flags lore vs motive vs rule contradictions (read-only) | `feedback/synthetic/narrative-consistency/` |
 | game-feel | Pacing, rewards, agency; the fun gate for gameplay slices (read-only) | `feedback/synthetic/game-feel/` |
-| lore-writer | Drafts dialogue, item and quest text from the lore bible | `lore/_proposed/`, `content/text/_proposed/` |
+| lore-writer | Drafts dialogue, item and quest text from the lore bible; may co-write with Gemini (`npm run lore:cowrite`) | `lore/_proposed/`, `content/text/_proposed/` |
+| art-director | Art specs, drafts (Scenario, Gemini) inside a credit budget, review pages; never makes art canon | `art/` |
 
-Specialists take a YAML brief and write a JSON report checked by `npm test` (`tools/schemas/README.md`). A gameplay slice is Done when tests pass and game-feel is not `block`.
+The three read-only specialists take a YAML brief and write a JSON report checked by `npm test` (`tools/schemas/README.md`). A gameplay slice is Done when tests pass and game-feel is not `block`.
 
 ## Folders
 
@@ -70,7 +71,8 @@ Every new or retired document gets a row in `INDEX.md`.
 
 ## Art
 
-- Art is open: try new workflows and different models. Scenario MCP is configured in `.mcp.json`.
+- Follow `art/README.md`: spec in `art/specs/`, drafts in `art/drafts/`, review page, kr0's marks, then canon. `art/bible.md` is the style.
+- Art is open: try new workflows and different models. Scenario MCP is configured in `.mcp.json`; Gemini via `npm run art:gemini`.
 - Check every asset into `art/`. Move to cloud storage only when the repo size becomes a problem.
 - A character's `reference.html` shows only canon images. Never add drafts to it.
 - Every animation run gets a review page in `art/characters/<name>/reviews/` (frame player, findings, kr0's marks).

@@ -12,7 +12,7 @@ The plan and the implementer's note on `BOARD.md`: the **Player moment**, the **
 
 ## Method
 
-1. Load the `game-feel` skill (`.claude/skills/game-feel/`). Map every player action and significant sim event to visual + audio + motion feedback before you build: the three feedback layers, the perception-action gates, the timing card.
+1. Load the `metr0niks-unity` skill and, as the task needs, `unity:urp-postprocessing`, `unity:validate-urp-render-graph-renderer-feature`, `unity:shader-graph-create-custom-node`, `unity:audio-setup-mixers`. Load the `game-feel` skill (`.claude/skills/game-feel/`). Map every player action and significant sim event to visual + audio + motion feedback before you build: the three feedback layers, the perception-action gates, the timing card.
 2. Feedback is driven by sim events and sim state read-only (TDD-D16). The sim never pauses, slows or waits for an effect; hit-stop is faked in the client.
 3. Proportional: trivial actions quiet, big ones loud. Cap shake and flashes, pool particles, respect a reduced-effects setting, never strobe.
 4. Build in `unity/Assets/Metr0niks/Runtime` and `Shaders` only. Add an EditMode test for any logic the effect has (an effect cap, an event-to-cue map), one rule per test.

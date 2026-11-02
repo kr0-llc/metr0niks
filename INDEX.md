@@ -10,6 +10,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [.claude/agents/narrative-consistency.md](.claude/agents/narrative-consistency.md) | Specialist: narrative consistency |
 | [.claude/agents/game-feel.md](.claude/agents/game-feel.md) | Specialist: game feel (fun gate) |
 | [.claude/agents/lore-writer.md](.claude/agents/lore-writer.md) | Specialist: lore writer |
+| [.claude/agents/art-director.md](.claude/agents/art-director.md) | Specialist: art director (specs, drafts, review pages) |
+| [.claude/skills/metr0niks-unity/SKILL.md](.claude/skills/metr0niks-unity/SKILL.md) | Metr0niks Unity skill: folders, C# habits, tests, CLI recipes, which unity:* skill to load |
 | [.claude/skills/game-feel/SKILL.md](.claude/skills/game-feel/SKILL.md) | Game feel skill (vendored, dm-game) |
 | [.claude/skills/game-balance/SKILL.md](.claude/skills/game-balance/SKILL.md) | Game balance skill (vendored, dm-game) |
 | [tools/schemas/README.md](tools/schemas/README.md) | Specialist briefs and reports |
@@ -18,6 +20,10 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [lore/bible.md](lore/bible.md) | Metr0niks bible (one page, all proposed) |
 | [lore/style.md](lore/style.md) | Metr0niks writing style |
 | [content/text/README.md](content/text/README.md) | Written content: format and grounding |
+| [tools/gemini/cowrite.mjs](tools/gemini/cowrite.mjs) | Gemini co-writing for lore text (`npm run lore:cowrite`) and art drafts (`image.mjs`, `npm run art:gemini`) |
+| [art/README.md](art/README.md) | Metr0niks art workflow: spec, generate, review, canon |
+| [art/bible.md](art/bible.md) | Metr0niks art bible: Grime Micro style, palette, shapes, scale |
+| [art/specs/_template.md](art/specs/_template.md) | Art spec template; specs are `art/specs/ASSET-NNN-*.md` |
 | [decisions/lore-decisions.md](decisions/lore-decisions.md) | Metr0niks lore decision history |
 | [.claude/agents/implementer.md](.claude/agents/implementer.md) |  |
 | [.claude/agents/reviewer.md](.claude/agents/reviewer.md) |  |

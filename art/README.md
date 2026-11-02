@@ -1,0 +1,66 @@
+# Metr0niks art workflow
+
+How a piece of art goes from "we need it" to canon. One path for concepts, characters, enemies, props, UI and textures. The `art-director` agent (`.claude/agents/art-director.md`) runs it; anyone can follow it by hand.
+
+```
+spec  ->  generate  ->  review page  ->  kr0 marks  ->  canon  or  _retired/
+ (1)        (2)            (3)             (4)            (5)
+```
+
+## 1. Spec
+
+Every new asset starts as `art/specs/ASSET-NNN-<slug>.md`, copied from `art/specs/_template.md`:
+
+- `lore_ids`: the lore entries it shows. A new name needs a lore entry first (proposed is fine).
+- `target`: `concept`, `reference`, `sprite`, `texture`, `mesh`, `ui`, `key-art`.
+- `tool` and `credit_budget`: what it may spend. A run stops at the budget.
+- **Look:** at most 8 bullets checked against `art/bible.md` (palette, shape language, scale).
+
+Status moves `spec` -> `drafting` -> `review` -> `canon` or `retired`. `npm test` checks every spec (`tests/art/spec-check.mjs`).
+
+## 2. Generate
+
+| Tool | Use for | How |
+| --- | --- | --- |
+| Scenario MCP (`.mcp.json`) | Characters, mechs, sprites, 3D (`.glb`), anything that must match Tim-o | Team, project and collection ids in `art/characters/tim-o/README.md`. Start with `recommend`, then `model_schema_get` -> `model_run` -> `jobs_wait` -> `asset_download`. First reference image is the canon one. |
+| Gemini image models | Fast mood and concept variations, when a key is available | `npm run art:gemini -- --spec ASSET-NNN` (writes to the asset's drafts folder) |
+| Unity captures | Boards and in-engine looks | `unity command game_view` (see the `metr0niks-unity` skill) |
+
+Rules for every run:
+
+- Save the prompt as `art/prompts/<asset-id>-r<n>.txt` before running it, and paste it under **Prompt** in the spec.
+- Downloads go to `art/drafts/<asset-id>/r<n>/`. Never straight into `canon/` or a `reference.html`.
+- Add a row to the spec's **Runs** table: date, tool and model, Scenario asset ids, credits, one-line result.
+- One run is at most 4 images (or one sheet, or one mesh). Re-run from a note, not by spraying variations.
+- No words in prompts for the model to draw; signage goes in later from `content/text/`.
+
+## 3. Review page
+
+Each run gets a page kr0 can open on a phone:
+
+- Characters: `art/characters/<name>/reviews/<run>/` (frame player for animation, per CLAUDE.md).
+- Everything else: `art/reviews/<asset-id>-r<n>.html`, a contact sheet with the spec's Look bullets as a checklist and a findings list.
+
+The art director self-checks the run against the bible before asking kr0: palette roles, silhouette at game zoom, scale cues, no stray text, no government orange on the crew. Publish it as an Artifact so kr0 can mark it from anywhere.
+
+## 4. kr0's marks
+
+kr0 marks each image keep, fix or drop. Copy the words verbatim into the spec's **kr0's marks** with the date. "Fix" means a new run with the note in the prompt.
+
+## 5. Canon or retired
+
+- **Keep:** move the file into the asset's home (`art/characters/<name>/canon/`, `art/<area>/canon/`), list it under `canon:` in the spec, set `status: canon`. Only now may it go on a `reference.html`.
+- **Drop:** move it to `_retired/` next to where it was. Never delete art without kr0's yes.
+- Into Unity: meshes via glTFast (installed), textures under `unity/Assets/<area>/Art/`, only from canon.
+
+## Folders
+
+| Path | What |
+| --- | --- |
+| `art/bible.md` | Style, palette, shape language, scale. Check every prompt against it |
+| `art/specs/` | One spec per asset, `ASSET-NNN-<slug>.md` |
+| `art/prompts/` | Every prompt sent, by asset and run |
+| `art/drafts/<asset-id>/` | Generated, not yet reviewed |
+| `art/reviews/` | Review pages for non-character assets |
+| `art/characters/<name>/` | Per character: `canon/`, `reviews/`, `reference.html` (canon only) |
+| older folders (`ink-proto/`, `boards-hardlight/`, ...) | Earlier explorations, kept as they are |

@@ -1,0 +1,9 @@
+request_id: 2026-11-02-drone-barks
+kind: bark
+ask: Barks for government security losing sight of a crew mech in the rain
+count: 8
+speaker: Enforcer
+grounding:
+  - enemy.enforcer
+  - faction.government
+context: Raid, after the crew breaks line of sight
