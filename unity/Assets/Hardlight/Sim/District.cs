@@ -22,6 +22,7 @@ namespace Hardlight.Sim
         public int[] PieceX, PieceY, PieceZ; public byte[] PieceC;
         public float Drop, DropV;
         public int LastBy = -1;                                      // the last mech that damaged it
+        public bool Marked;                                          // M3: a Structural mark softened it
         public float CentreX => (MinX + MaxX + 1) * 0.5f;
         public float CentreY => (MinY + MaxY + 1) * 0.5f;
         public float CentreZ => (MinZ + MaxZ + 1) * 0.5f;
@@ -84,6 +85,29 @@ namespace Hardlight.Sim
         }
 
         public int Anchored;
+
+        // The nearest standing pillar whose centre is within range of the point (M3 Structural mark).
+        public Chunk NearestPillar(float x, float y, float z, float range)
+        {
+            Chunk best = null; float bd = range * range;
+            foreach (var c in Chunks)
+            {
+                if (c.Kind != ChunkKind.Pillar || c.State != ChunkState.Standing) continue;
+                float dx = c.CentreX - x, dz = c.CentreZ - z, d2 = dx * dx + dz * dz;
+                if (y > c.MaxY + 6 || y < c.MinY - 6) continue;
+                if (d2 < bd) { bd = d2; best = c; }
+            }
+            return best;
+        }
+
+        // Marks a pillar: its health drops to the lesser of its current value and hp (never rises), one mark at a time.
+        public Chunk MarkPillar(float x, float y, float z, float range, float hp, int by)
+        {
+            var c = NearestPillar(x, y, z, range);
+            if (c == null) return null;
+            if (!c.Marked) { c.Marked = true; c.Hp = Math.Min(c.Hp, hp); c.LastBy = by; }
+            return c;
+        }
 
         // ---- building the chunks
 
@@ -423,6 +447,7 @@ namespace Hardlight.Sim
                 h = (h ^ (ulong)BitConverter.SingleToInt32Bits(c.DropV)) * 1099511628211UL;
                 h = (h ^ (ulong)BitConverter.SingleToInt32Bits(c.Timer)) * 1099511628211UL;
                 h = (h ^ (ulong)(uint)(c.LastBy + 1)) * 1099511628211UL;
+                h = (h ^ (c.Marked ? 1UL : 0UL)) * 1099511628211UL;
             }
             return h;
         }

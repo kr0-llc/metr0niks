@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Hardlight.Sim;
 using Metr0niks.CityLab;
 using UnityEngine;
@@ -21,6 +21,14 @@ namespace Hardlight.Runtime
         readonly MeshBuffers buffers = new MeshBuffers();
         public int Triangles { get; private set; }
         public int RemeshPerFrame = 6;
+        public Material Override;                  // M3: when set, every column draws with it (the Netsight hologram)
+        public void ApplyOverride() { foreach (var k in columns.Keys) ReMat(k); }
+        void ReMat(int key)
+        {
+            var col = columns[key]; var mr = col.go.GetComponent<MeshRenderer>();
+            if (Override == null) { var g = district.Grid; Remesh(key % g.ChunksX, key / g.ChunksX); return; }
+            var mats = mr.sharedMaterials; for (int i = 0; i < mats.Length; i++) mats[i] = Override; mr.sharedMaterials = mats;
+        }
 
         public void Init(District d)
         {
@@ -87,6 +95,7 @@ namespace Hardlight.Runtime
             }
             Triangles -= col.mesh.vertexCount / 2;
             col.go.GetComponent<MeshRenderer>().sharedMaterials = Upload(col.mesh, buffers);
+            if (Override != null) { var mats = col.go.GetComponent<MeshRenderer>().sharedMaterials; for (int i = 0; i < mats.Length; i++) mats[i] = Override; col.go.GetComponent<MeshRenderer>().sharedMaterials = mats; }
             Triangles += col.mesh.vertexCount / 2;
         }
 

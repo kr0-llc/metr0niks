@@ -157,7 +157,7 @@ namespace Hardlight.Sim
         {
             bool perfect = grade == Grade.Perfect;
             p.Atb = 0; p.Ring = -1; p.PileT = 0.4f; p.LastGrade = grade; p.ComboT = 0;
-            if (perfect) setCombo(p, Math.Min(HlTune.ComboMax, p.Combo + 1));
+            if (perfect) { setCombo(p, Math.Min(HlTune.ComboMax, p.Combo + 1)); Bandwidth.Add(HlTune.BwPerfect); }
             else if (grade == Grade.Miss) { setCombo(p, 1); if (p.Stats.Heavy == HeavyKind.Pile) p.Retract = HlTune.PileRetract; }
             var gs = Stats.At(p.Idx, Wave); if (perfect) gs.Perfect++; else if (grade == Grade.Good) gs.Good++; else gs.Miss++;
             if (p.Stats.Heavy == HeavyKind.Buster) { fireBuster(p, grade); return; }
@@ -234,7 +234,7 @@ namespace Hardlight.Sim
             int count = (int)Math.Round(n * mul * (1 + pct));
             if (pl != null)
             {
-                pl.Kills++;
+                pl.Kills++; Bandwidth.Add(HlTune.BwKill);
                 var ks = Stats.At(pl.Idx, Wave);
                 if (b.Kind == EnemyKind.Drone) ks.KillsDrone++; else ks.KillsWalker++;
                 if (b.LastKind == HitKind.Light) ks.KillsLight++; else if (b.LastKind == HitKind.Heavy) ks.KillsHeavy++;

@@ -16,11 +16,12 @@ namespace Hardlight.Runtime
         Font letter, shout;
         Sprite panel, border, ring, ringPlain, cross, fill;
         Image armor, heat, atb, timing, crossRing;
-        Text heatLabel, atbLabel, grade, comboX, wave, scrap, toast, endTitle, endBody, help;
+        Text heatLabel, atbLabel, grade, comboX, wave, scrap, toast, endTitle, endBody, help, bwLabel, chip1, chip2, netTitle;
+        Image bw;
         RectTransform crosshair, comboRoot, titleRoot, endRoot, combatRoot, arrowsRoot;
         readonly List<Image> arrows = new List<Image>();
         float gradeT, toastT, comboPop;
-        int shownCombo = -1, shownWave = int.MinValue, shownScrap = -1; bool? shownAuto;
+        int shownCombo = -1, shownWave = int.MinValue, shownScrap = -1, shownBw = -1; bool? shownAuto, shownC1, shownC2;
         public Action OnRestart, OnStart;
         public bool TitleShown => titleRoot.gameObject.activeSelf;
 
@@ -51,6 +52,13 @@ namespace Hardlight.Runtime
             armor = Bar(p1.rectTransform, "P1 ARMOR", PInk.Pink, -20);
             heat = Bar(p1.rectTransform, "P1 HEAT", PInk.Pink, -80); heatLabel = heat.transform.parent.GetComponentInChildren<Text>();
             atb = Bar(p1.rectTransform, "HEAVY", PInk.Cyan, -140); atbLabel = atb.transform.parent.GetComponentInChildren<Text>();
+            // M3: the shared Netsight meter and the two powers
+            var np = Img(combatRoot, "Net", panel, paper, new Vector2(40, -260), new Vector2(470, 150), new Vector2(0, 1));
+            bw = Bar(np.rectTransform, "BANDWIDTH", PInk.Cyan, -20); bwLabel = bw.transform.parent.GetComponentInChildren<Text>();
+            chip1 = Label(np.rectTransform, "", letter, 26, PInk.Ink0, new Vector2(0, -105), 0f); chip1.rectTransform.anchorMin = chip1.rectTransform.anchorMax = new Vector2(0, 1); chip1.rectTransform.pivot = new Vector2(0, 0.5f); chip1.rectTransform.anchoredPosition = new Vector2(24, -105); chip1.alignment = TextAnchor.MiddleLeft; chip1.rectTransform.sizeDelta = new Vector2(440, 40);
+            chip2 = Label(np.rectTransform, "", letter, 26, PInk.Ink0, new Vector2(0, -135), 0f); chip2.rectTransform.anchorMin = chip2.rectTransform.anchorMax = new Vector2(0, 1); chip2.rectTransform.pivot = new Vector2(0, 0.5f); chip2.rectTransform.anchoredPosition = new Vector2(24, -135); chip2.alignment = TextAnchor.MiddleLeft; chip2.rectTransform.sizeDelta = new Vector2(440, 40);
+            netTitle = Label(combatRoot, "NETSIGHT  ·  mouse moves the cursor  ·  1 BROWNOUT  ·  2 STRUCTURAL MARK  ·  release Tab to fight", shout, 40, PInk.Cyan, Vector2.zero, 3f);
+            Anchor(netTitle.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -200)); netTitle.gameObject.SetActive(false);
 
             arrowsRoot = Node(combatRoot, "Arrows");
             crosshair = Node(combatRoot, "Crosshair");
@@ -127,6 +135,8 @@ namespace Hardlight.Runtime
                 case HlEv.Overheat: Toast("Overheated: guns locked"); break;
                 case HlEv.ChunkFall: if (e.B == (int)ChunkKind.Span) Toast("Span coming down!"); break;
                 case HlEv.EnemySpawn: if (e.V > 0) Toast("Elite walker inbound"); break;
+                case HlEv.PowerDenied: Toast(e.V > 0 ? "No pillar under the cursor" : "Not enough Bandwidth"); break;
+                case HlEv.PowerCast: Toast(e.B == 1 ? "Brownout" : "Structural mark"); break;
             }
         }
 
@@ -175,6 +185,16 @@ namespace Hardlight.Runtime
             if (sp.z > 0 && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), null, out var centre))
                 crosshair.anchoredPosition = centre;
             Arrows(r, m, cam);
+            // M3
+            float bwv = r.Bandwidth.Value;
+            bw.fillAmount = bwv / HlTune.BandwidthMax;
+            if ((int)bwv != shownBw) { shownBw = (int)bwv; bwLabel.text = $"BANDWIDTH {shownBw}"; }
+            bool c1 = bwv >= HlTune.BlackoutCost, c2 = bwv >= HlTune.MarkCost;
+            if (c1 != shownC1) { shownC1 = c1; chip1.text = $"1  BROWNOUT  ({HlTune.BlackoutCost:0})"; chip1.color = c1 ? PInk.Ink0 : PInk.Hex("a39d93"); }
+            if (c2 != shownC2) { shownC2 = c2; chip2.text = $"2  STRUCTURAL MARK  ({HlTune.MarkCost:0})"; chip2.color = c2 ? PInk.Ink0 : PInk.Hex("a39d93"); }
+            bool open = m.InMap;
+            if (netTitle.gameObject.activeSelf != open) netTitle.gameObject.SetActive(open);
+            crosshair.gameObject.SetActive(!open);
         }
 
         // Off-screen marks: enemies that are shooting, charging or marked, pinned to the screen edge.

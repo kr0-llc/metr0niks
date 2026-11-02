@@ -39,6 +39,8 @@ namespace Hardlight.Runtime
         public Camera Cam { get; private set; }
         public double BuildMs { get; private set; }
         public Feel.HlFeel FeelLayer { get; private set; }
+        public NetsightView Net { get; private set; }
+        public float StepRate { get; private set; } = 1f;   // M3: 0.2 while the overlay is open in solo
 
         HlAutopilot pilot;
         float acc;
@@ -54,7 +56,9 @@ namespace Hardlight.Runtime
             Actors = new GameObject("actors").AddComponent<ActorViews>();
             Actors.transform.SetParent(transform, false);
             Chase = gameObject.AddComponent<ChaseCamera>(); Chase.Cam = Cam;
-            Input = new HlInput { Chase = Chase };
+            Net = new GameObject("netsight").AddComponent<NetsightView>();
+            Net.transform.SetParent(transform, false);
+            Input = new HlInput { Chase = Chase, Net = Net };
             Hud = HlHud.Create(); Hud.transform.SetParent(transform, false);
             Hud.OnRestart = Restart; Hud.OnStart = StartRaid;
             if (FindAnyObjectByType<EventSystem>() == null)
@@ -121,6 +125,8 @@ namespace Hardlight.Runtime
             pilot = new HlAutopilot(0);
             DistrictView.Init(Raid.District);
             Actors.Init(Raid);
+            Net.Init(Raid, DistrictView);
+            Net.Cursor = new Vector3(Raid.Mechs[0].X + 20, Raid.Mechs[0].Y, Raid.Mechs[0].Z);
             BuildMs = sw.Elapsed.TotalMilliseconds;
             var m = Raid.Mechs[0];
             Chase.Yaw = m.Aim * Mathf.Rad2Deg; Chase.Pitch = 12f;
@@ -154,9 +160,14 @@ namespace Hardlight.Runtime
             }
             // devices drive the mech only in a live raid: in a menu a click must reach the UI, not lock the cursor
             if (!Paused && !CameraFree) Input.Poll();
+            // M3: the overlay is open while player 1 holds Tab (or a script says so); solo, the sim steps at a fifth
+            bool open = !Paused && !CameraFree && (ScriptedInput.HasValue ? ScriptedInput.Value.Has(PilotInput.Netsight) : Input.NetsightHeld);
+            StepRate = open && Raid.Mechs.Count == 1 ? HlTune.NetsightStep : 1f;
+            Net.SetOpen(open);
+            Chase.Netsight = Mathf.MoveTowards(Chase.Netsight, open ? 1f : 0f, Time.deltaTime / 0.4f);
             if (!Paused && Raid.State == RaidState.Playing)
             {
-                acc += Mathf.Min(Time.deltaTime, 0.25f);
+                acc += Mathf.Min(Time.deltaTime, 0.25f) * StepRate;
                 while (acc >= HlTune.Dt && Raid.State == RaidState.Playing) { StepOnce(); acc -= HlTune.Dt; }
             }
             Alpha = Mathf.Clamp01(acc / HlTune.Dt);
@@ -166,6 +177,7 @@ namespace Hardlight.Runtime
             if (!CameraFree) Chase.Follow(Vector3.Lerp(mv.Prev, mv.Cur, Alpha), Raid.District, Time.deltaTime);
             DistrictView.Render(Alpha);
             Actors.Render(Alpha);
+            Net.Render();
             if (!CameraFree) Hud.Tick(Raid, 0, Cam, Input.AimPoint, Autopilot, Alpha);
             if (!Paused && Raid.State == RaidState.Playing && !CameraFree) Pacing();
             if (Raid.State != RaidState.Playing)
@@ -208,6 +220,7 @@ namespace Hardlight.Runtime
             {
                 DistrictView.OnEvent(e);
                 Actors.OnEvent(e);
+                Net.OnEvent(e);
                 Hud.OnEvent(e);
                 SimEvent?.Invoke(e);
             }

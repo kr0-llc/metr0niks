@@ -15,6 +15,7 @@ namespace Hardlight.Runtime
         public float Fov = 58f, FovUnderDeck = 70f, Sensitivity = 0.11f;
         public float WallGap = 2.5f;   // juicer hook: how far the lens keeps off a side wall (blockers stipple out, so it can be small)
         public bool InvertY;
+        public float Netsight;                     // M3: 0 chase, 1 the high 58-degree overview (lerped by the runner over 0.4 s)
         public Vector3 Pivot { get; private set; }
         float dist, fov, low, shoulderNow = -1;
 
@@ -51,8 +52,16 @@ namespace Hardlight.Runtime
             }
             dist = dist <= 0 ? target : target < dist ? target : Mathf.MoveTowards(dist, target, 25f * dt);
             fov = fov <= 0 ? Fov : Mathf.MoveTowards(fov, under ? FovUnderDeck : Fov, 20f * dt);
+            var pos = Pivot + dir * dist;
+            if (Netsight > 0)
+            {
+                float n = Mathf.SmoothStep(0, 1, Netsight);
+                var nrot = Quaternion.Euler(58f, Yaw, 0);
+                var npos = mechFeet + new Vector3(0, 6, 0) - nrot * Vector3.forward * 150f;
+                pos = Vector3.Lerp(pos, npos, n); rot = Quaternion.Slerp(rot, nrot, n); fov = Mathf.Lerp(fov, 34f, n);
+            }
             Cam.fieldOfView = fov;
-            Cam.transform.SetPositionAndRotation(Pivot + dir * dist, rot);
+            Cam.transform.SetPositionAndRotation(pos, rot);
         }
     }
 }

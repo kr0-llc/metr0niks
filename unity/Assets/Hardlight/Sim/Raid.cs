@@ -24,6 +24,8 @@ namespace Hardlight.Sim
         public int Combo = 1; public float ComboT;
         public int Scrap, Kills;
         public bool Firing;
+        public bool InMap, Braced;                        // M3: Tab held; braced = in the map with a partner (no move, no fire, half damage)
+        public byte PrevPower;
         public bool JetReady = true;                      // one jet per airtime: spent by a jet, back on landing
         public byte Prev;                                 // last tick's buttons, for presses
         public MechStats Stats = MechStats.Of(Loadout.Starter());   // what its loadout gives (M2)
@@ -85,6 +87,8 @@ namespace Hardlight.Sim
         public float ChooseT;
         public int ContractProgress; public bool ContractDone;
         public readonly RaidStats Stats;
+        public readonly Bandwidth Bandwidth = new Bandwidth();   // M3: the shared Netsight meter
+        public readonly List<Blackout> Blackouts = new List<Blackout>();
         public bool Has(Condition c) => Plan != null && Plan.Condition == c;
         public bool Has(Twist t) => Plan != null && Plan.Twist == t;
 
@@ -112,7 +116,7 @@ namespace Hardlight.Sim
                 m.AimX = m.X + 40; m.AimY = m.Y + HlTune.EyeHeight; m.AimZ = m.Z;
                 Mechs.Add(m);
             }
-            District.OnBreak = c => { if (c.LastBy >= 0) Stats.At(c.LastBy, Wave).Chunks++; };
+            District.OnBreak = c => { if (c.LastBy >= 0) { Stats.At(c.LastBy, Wave).Chunks++; Bandwidth.Add(HlTune.BwChunk); } };
             District.OnFall = c => { if (c.Kind == ChunkKind.Span && c.LastBy >= 0) Stats.At(c.LastBy, Wave).Spans++; };
             RefreshFlow();
         }
@@ -130,6 +134,7 @@ namespace Hardlight.Sim
             if (District.NavDirty.Count > 0 || Tick % (int)(HlTune.FlowEvery * HlTune.Hz) == 0) RefreshFlow();
             if (WavesOn) updateWave(dt);
             if (Choosing) updateChoose(dt, inputs);
+            updateBlackouts(dt);
             updatePods(dt);
             updateContract();
             for (int i = 0; i < Enemies.Count; i++) if (Enemies[i].Alive) updateBot(Enemies[i], dt);
@@ -149,6 +154,12 @@ namespace Hardlight.Sim
             p.Prev = inp.Buttons;
             if (p.Overclock > 0) p.Overclock = Math.Max(0, p.Overclock - dt);
             if (p.Combo > 1 && (p.ComboT += dt) >= HlTune.ComboDecay) setCombo(p, 1);
+            // M3: Tab held opens the map; with a partner the mech braces (the solo slowdown is the runner's)
+            p.InMap = inp.Has(PilotInput.Netsight);
+            p.Braced = p.InMap && Mechs.Count > 1;
+            if (p.Braced) { inp.MoveX = inp.MoveZ = 0; inp.Buttons &= unchecked((byte)~(PilotInput.Fire | PilotInput.Heavy | PilotInput.Dash | PilotInput.Jet)); pressed &= unchecked((byte)~(PilotInput.Dash | PilotInput.Jet)); }
+            if (inp.Power != 0 && p.PrevPower == 0) castPower(p, (Power)inp.Power, inp.Pxf, inp.Pyf, inp.Pzf);
+            p.PrevPower = inp.Power;
             moveMech(p, inp, pressed, dt);
             p.AimX = inp.AimXf; p.AimY = inp.AimYf; p.AimZ = inp.AimZf;
             float ex = p.AimX - p.X, ez = p.AimZ - p.Z;
@@ -233,11 +244,51 @@ namespace Hardlight.Sim
         void hitMech(Mech q, float dmg, int how, float x, float y, float z)
         {
             if (q.Dead || dmg <= 0) return;
+            if (q.Braced) dmg *= HlTune.BraceDamage;
             float took = Math.Min(dmg, q.Armor);
             q.Armor -= dmg; q.Taken += took; Stats.At(q.Idx, Wave).Taken += took;
             Emit(HlEv.MechHit, q.Idx, how, x, y, z, dmg);
             if (q.Armor <= 0) { q.Armor = 0; q.Dead = true; q.Ring = -1; Emit(HlEv.MechDead, q.Idx, 0, q.X, q.Y, q.Z); }
         }
+
+        // ---- M3 powers: a press spends the shared meter, else PowerDenied; Brownout blinds a circle, the mark softens a pillar
+
+        void castPower(Mech p, Power power, float x, float y, float z)
+        {
+            float cost = Bandwidth.Cost(power);
+            if (cost <= 0) return;
+            if (power == Power.StructuralMark && District.NearestPillar(x, y, z, HlTune.MarkRange) == null) { Emit(HlEv.PowerDenied, p.Idx, (int)power, x, y, z, 1); return; }
+            if (!Bandwidth.Spend(cost)) { Emit(HlEv.PowerDenied, p.Idx, (int)power, x, y, z, 0); return; }
+            Emit(HlEv.PowerCast, p.Idx, (int)power, x, y, z, cost);
+            if (power == Power.Blackout)
+            {
+                Blackouts.Add(new Blackout { X = x, Z = z, T = HlTune.BlackoutTime });
+                Emit(HlEv.BlackoutStart, p.Idx, 0, x, y, z, HlTune.BlackoutRadius);
+            }
+            else
+            {
+                var c = District.MarkPillar(x, y, z, HlTune.MarkRange, HlTune.MarkHp, p.Idx);
+                if (c != null) Emit(HlEv.ChunkMarked, c.Id, p.Idx, c.CentreX, c.CentreY, c.CentreZ, c.Hp);
+            }
+        }
+
+        void updateBlackouts(float dt)
+        {
+            for (int i = Blackouts.Count - 1; i >= 0; i--)
+            {
+                var b = Blackouts[i]; b.T -= dt;
+                if (b.T <= 0) { Blackouts.RemoveAt(i); Emit(HlEv.BlackoutEnd, 0, 0, b.X, 0, b.Z); } else Blackouts[i] = b;
+            }
+        }
+
+        public bool InBlackout(float x, float z)
+        {
+            foreach (var b in Blackouts) if (Dist2(x, z, b.X, b.Z) <= HlTune.BlackoutRadius * HlTune.BlackoutRadius) return true;
+            return false;
+        }
+
+        // How far an enemy at (x, z) can see: its usual sight, clamped inside a Brownout.
+        public float SightAt(float x, float z, float usual) => InBlackout(x, z) ? Math.Min(usual, HlTune.BlackoutSight) : usual;
 
         Mech nearestPlayer(float x, float z)
         {
@@ -465,6 +516,7 @@ namespace Hardlight.Sim
             void F(float v) => U((ulong)(uint)BitConverter.SingleToInt32Bits(v));
             void B(bool v) => U(v ? 1UL : 0UL);
             U((ulong)Tick); U(Rng.S); U((ulong)State); U((ulong)Wave); F(SpawnT); F(Breather); F(WaveT); F(ExitT); B(Done); B(WavesOn);
+            F(Bandwidth.Value); U((ulong)Blackouts.Count); foreach (var bo in Blackouts) { F(bo.X); F(bo.Z); F(bo.T); }
             U((ulong)EnemyIds); F(MechSpeed); U((ulong)LevelNo); B(Choosing); B(Overtime); F(ChooseT); U((ulong)ContractProgress); B(ContractDone);
             if (Plan != null) { U((ulong)Plan.Contract); U((ulong)Plan.Condition); U((ulong)Plan.Twist); }
             HashPods(U, F, B);
@@ -475,7 +527,7 @@ namespace Hardlight.Sim
                 F(p.AimX); F(p.AimY); F(p.AimZ); F(p.Armor); F(p.MaxArmor); F(p.Heat); F(p.Over); F(p.Cool);
                 F(p.DashT); F(p.DashCd); F(p.JetT); F(p.JetCd); B(p.JetReady); F(p.ShoveT); F(p.ShoveX); F(p.ShoveZ);
                 F(p.Atb); F(p.Ring); F(p.Retract); F(p.PileT); U((ulong)p.Combo); F(p.ComboT); U((ulong)p.Scrap); U(p.Prev);
-                F(p.Taken); F(p.Overclock); U(p.Loadout.Hash());
+                F(p.Taken); F(p.Overclock); U(p.Loadout.Hash()); B(p.InMap); B(p.Braced); U(p.PrevPower);
             }
             foreach (var e in Enemies)
             {

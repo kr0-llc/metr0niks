@@ -88,7 +88,7 @@ namespace Hardlight.Sim
             if (p != null)
             {
                 float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
-                bool sees = dist < HlTune.DroneSight && Los(b.X, b.Y, b.Z, p.X, p.Y + 6, p.Z);
+                bool sees = dist < SightAt(b.X, b.Z, HlTune.DroneSight) && Los(b.X, b.Y, b.Z, p.X, p.Y + 6, p.Z);
                 // one of the last of a wave closes in to MarkedRange instead of holding at range (pacing)
                 float range = b.Marked ? HlTune.MarkedRange : HlTune.DroneRange;
                 if (b.Wind > 0) { want = 0; }                                   // winding up: holds still
@@ -186,7 +186,7 @@ namespace Hardlight.Sim
             if (b.State == EState.Recover) { Fall(b, dt); if ((b.T -= dt) <= 0) b.State = EState.Hunt; return; }
             if (p == null) { Fall(b, dt); return; }
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
-            bool sees = dist < HlTune.DroneSight && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + 5, p.Z);
+            bool sees = dist < SightAt(b.X, b.Z, HlTune.DroneSight) && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + 5, p.Z);
             if (sees && dist < HlTune.WalkerEngage && b.Cd <= 0)
             {
                 b.State = EState.Tell; b.T = HlTune.WalkerTell; b.Cx = dx / dist; b.Cz = dz / dist;

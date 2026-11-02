@@ -7,10 +7,13 @@ namespace Hardlight.Sim
     // point is world metres quantized to 1/16 m, so a replay rebuilds the exact same floats.
     public struct PilotInput : IEquatable<PilotInput>
     {
-        public const byte Fire = 1, Heavy = 2, Dash = 4, Jet = 8, Extract = 16, Overtime = 32;   // Extract (Enter) and Overtime (F): the M2 prompt
+        public const byte Fire = 1, Heavy = 2, Dash = 4, Jet = 8, Extract = 16, Overtime = 32,   // Extract (Enter) and Overtime (F): the M2 prompt
+            Netsight = 64;                    // Tab held: the overlay is open (M3)
         public short MoveX, MoveZ;            // -256..256
         public int AimX, AimY, AimZ;          // 1/16 m
         public byte Buttons;
+        public byte Power;                    // M3: 0 none, 1 Brownout, 2 Structural mark, on the press tick
+        public int Px, Py, Pz;                // M3: the map point, 1/16 m
 
         public float MoveXf => MoveX / 256f;
         public float MoveZf => MoveZ / 256f;
@@ -18,6 +21,8 @@ namespace Hardlight.Sim
         public float AimYf => AimY / 16f;
         public float AimZf => AimZ / 16f;
         public bool Has(byte b) => (Buttons & b) != 0;
+        public float Pxf => Px / 16f; public float Pyf => Py / 16f; public float Pzf => Pz / 16f;
+        public PilotInput WithPower(Power p, float x, float y, float z) { var o = this; o.Power = (byte)p; o.Px = (int)Math.Round(x * 16f); o.Py = (int)Math.Round(y * 16f); o.Pz = (int)Math.Round(z * 16f); return o; }
 
         public static PilotInput Make(float mx, float mz, float ax, float ay, float az, byte buttons)
         {
@@ -31,9 +36,9 @@ namespace Hardlight.Sim
             };
         }
 
-        public bool Equals(PilotInput o) => MoveX == o.MoveX && MoveZ == o.MoveZ && AimX == o.AimX && AimY == o.AimY && AimZ == o.AimZ && Buttons == o.Buttons;
+        public bool Equals(PilotInput o) => MoveX == o.MoveX && MoveZ == o.MoveZ && AimX == o.AimX && AimY == o.AimY && AimZ == o.AimZ && Buttons == o.Buttons && Power == o.Power && Px == o.Px && Py == o.Py && Pz == o.Pz;
         public override bool Equals(object o) => o is PilotInput p && Equals(p);
-        public override int GetHashCode() => (MoveX * 31 + MoveZ) * 31 + AimX ^ AimZ * 17 ^ Buttons;
+        public override int GetHashCode() => (MoveX * 31 + MoveZ) * 31 + AimX ^ AimZ * 17 ^ Buttons ^ (Power << 8) ^ Px * 7 ^ Pz * 13;
     }
 
     public static class HlControls
