@@ -33,7 +33,7 @@ namespace Hardlight.Netplay
         {
             if (nm != null) return nm;
             var go = new GameObject("HlNetwork");
-            go.transform.SetParent(transform, false);
+            // NGO refuses to start a NetworkManager nested under another object in a player build, so it stays a root of its own.
             utp = go.AddComponent<UnityTransport>();
             nm = go.AddComponent<NetworkManager>();
             nm.NetworkConfig = new NetworkConfig { NetworkTransport = utp, ConnectionApproval = true, TickRate = 30, EnableSceneManagement = false };
@@ -191,7 +191,7 @@ namespace Hardlight.Netplay
             joinedLan = hostedLan = false;
         }
 
-        void OnDestroy() { if (nm != null && nm.IsListening) nm.Shutdown(); }
+        void OnDestroy() { if (nm != null) { if (nm.IsListening) nm.Shutdown(); Destroy(nm.gameObject); } }
 
         public static List<string> LanAddresses()
         {
