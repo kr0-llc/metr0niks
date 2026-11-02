@@ -261,7 +261,14 @@ namespace Hardlight.Netplay
             string build = r.Str(); int proto = r.I(); string token = r.Str(), name = r.Str();
             if (build != BuildId || proto != HlBuild.Protocol) { Send(peer, new W(MsgKind.Reject).I((int)NetErr.VersionMismatch).Str(BuildId).Done()); return; }
             int slot = -1;
-            for (int i = 1; i < PilotList.Count; i++) if (PilotList[i].Token == token && token != "" && !PilotList[i].Connected) slot = i;
+            for (int i = 1; i < PilotList.Count; i++) if (PilotList[i].Token == token && token != "") slot = i;
+            if (slot >= 0 && PilotList[slot].Connected)
+            {
+                // the pilot came back before the transport noticed the old connection died: the old one is a ghost, drop it
+                var ghosts = new List<int>(); foreach (var kv in slotOf) if (kv.Value == slot && kv.Key != peer) ghosts.Add(kv.Key);
+                foreach (var g in ghosts) { slotOf.Remove(g); live.Remove(g); tokenOf.Remove(g); T.Kick(g); }
+                PilotList[slot].Connected = false;
+            }
             if (Phase == NetPhase.Raid || Phase == NetPhase.Ended)
             {
                 if (slot < 0 || Phase == NetPhase.Ended) { Send(peer, new W(MsgKind.Reject).I((int)(Phase == NetPhase.Ended ? NetErr.HostClosed : NetErr.RaidInProgress)).Str("").Done()); return; }

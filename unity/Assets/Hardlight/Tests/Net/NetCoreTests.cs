@@ -283,6 +283,15 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void Rejoin_ThePilotComingBackBeforeTheTransportNoticedTheDeathTakesTheirSeat()
+        {
+            var rig = new Rig(); var c = rig.Add("tok-g"); rig.StartRaid(); rig.Run(3);
+            var back = rig.Add("tok-g"); rig.Run(4);      // the old wire was never dropped
+            Assert.IsTrue(back.Welcomed); Assert.AreEqual(1, back.LocalSlot, "same pilot, same seat");
+            Assert.AreEqual(2, rig.Host.Pilots.Count);
+        }
+
+        [Test]
         public void Rejoin_ANewPersonCannotJoinARaidInProgress()
         {
             var rig = new Rig(); rig.Add("a"); rig.StartRaid();

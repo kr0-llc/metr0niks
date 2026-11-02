@@ -37,7 +37,6 @@ namespace Hardlight.Netplay
             utp = go.AddComponent<UnityTransport>();
             nm = go.AddComponent<NetworkManager>();
             nm.NetworkConfig = new NetworkConfig { NetworkTransport = utp, ConnectionApproval = true, TickRate = 30, EnableSceneManagement = false };
-            utp.DisconnectTimeoutMS = 4000;      // a pilot whose process died is noticed in 4 s, not 30, so the seat is free for a rejoin
             nm.ConnectionApprovalCallback = Approve;
             return nm;
         }
@@ -50,7 +49,7 @@ namespace Hardlight.Netplay
             if (req.ClientNetworkId == NetworkManager.ServerClientId) { res.Approved = true; return; }
             var s = req.Payload != null && req.Payload.Length > 0 ? Encoding.UTF8.GetString(req.Payload) : "";
             if (s != ConnectionPayload()) { res.Approved = false; res.Reason = "V|" + HlBuild.Id; return; }
-            res.Approved = nm.ConnectedClientsIds.Count < MaxPilots;
+            res.Approved = nm.ConnectedClientsIds.Count <= MaxPilots;   // one over: a pilot's ghost connection may still be counted; the host's Hello check decides who really is in
             if (!res.Approved) res.Reason = "FULL";
         }
         public int MaxPilots = 2;
