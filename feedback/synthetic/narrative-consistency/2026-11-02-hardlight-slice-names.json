@@ -1,0 +1,373 @@
+{
+  "agent": "narrative-consistency",
+  "request_id": "2026-11-02-hardlight-slice-names",
+  "date": "2026-11-02",
+  "mode": "plan",
+  "brief": {
+    "question": "Do the names and terms the Hardlight Raid slice plan introduces clash with lore/, the voxel GDD or hardlight-netsight.md, and does anything the planned rules reward contradict the fiction?",
+    "scope": ["BOARD.md#hardlight-raid-slice-plan-architect-2026-11-02", "research/2026-11-02-hardlight-slice-gaps.md", "design/concepts/hardlight-netsight.md", "design/concepts/01-hardlight-raid.md#enemies", "design/gdd.md#excursion-rules", "lore/terms/", "lore/enemies/", "lore/frames/frame.breaker.md"],
+    "change_ref": "BOARD.md#hardlight-raid-slice-plan-architect-2026-11-02",
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "BOARD.md" },
+    { "path": "research/2026-11-02-hardlight-slice-gaps.md" },
+    { "path": "design/concepts/hardlight-netsight.md" },
+    { "path": "design/concepts/01-hardlight-raid.md" },
+    { "path": "design/gdd.md" },
+    { "path": "lore/README.md" },
+    { "path": "lore/bible.md" },
+    { "path": "lore/style.md" },
+    { "path": "lore/terms/term.bandwidth.md" },
+    { "path": "lore/terms/term.netsight.md" },
+    { "path": "lore/terms/term.scrap.md" },
+    { "path": "lore/enemies/" },
+    { "path": "lore/frames/" },
+    { "path": "lore/factions/" },
+    { "path": "lore/characters/char.crew-hacker.md" },
+    { "path": "lore/places/" },
+    { "path": "npm run lore:check (1 warning: Warden name shared by frame.warden and enemy.warden)" },
+    { "path": "npm run lore:ask (Blackout, riot drone, police walker, patrol bot, loader, tick drone, rooftop sniper, uplink spiked nodes Bandwidth)" }
+  ],
+  "verdict": "concerns",
+  "summary": "Nothing blocks M1, and every name is a placeholder. M1 adds two enemy names that have no lore entry (riot drone, police walker). Blackout now names a power, a voxel sector condition and a possible mode. The voxel enemy entries now cover Hardlight enemies too, though kr0 calls Hardlight a separate game. M2's reset to level 1 contradicts the chosen concept's story campaign.",
+  "findings": [
+    {
+      "id": "NC-1",
+      "severity": "medium",
+      "title": "Blackout names a Netsight power, a voxel sector condition and a possible roguelite mode",
+      "evidence": [
+        { "path": "design/concepts/hardlight-netsight.md", "line": 20, "quote": "| Blackout | Draw a circle | Lights and cameras die inside it; enemies lose sight past a few metres |" },
+        { "path": "design/gdd.md", "line": 81, "quote": "| Blackout | Night: enemies see 30% less far; you see the street lit within 12 m of your mech, plus muzzle flashes, blasts and slag |" },
+        { "path": "design/concepts/01-hardlight-raid.md", "line": 89, "quote": "A roguelite \"Blackout run\" mode could bring the reset back" }
+      ],
+      "recommendation": "kr0 names it before M3 is planned. Both effects cut enemy sight, so players will read them as the same thing. Either make them clearly one thing in the fiction or give them different names.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "name_collision",
+        "a": { "path": "design/concepts/hardlight-netsight.md", "line": 20, "quote": "| Blackout | Draw a circle | Lights and cameras die inside it; enemies lose sight past a few metres |", "lore_id": "term.netsight" },
+        "b": { "path": "design/gdd.md", "line": 81, "quote": "| Blackout | Night: enemies see 30% less far; you see the street lit within 12 m of your mech, plus muzzle flashes, blasts and slag |", "lore_id": null },
+        "canon_status": { "a": "proposed", "b": "not_in_bible" },
+        "options": [
+          { "text": "Rename the Hardlight power; the voxel condition keeps Blackout", "proposed": false },
+          { "text": "Rename the voxel sector condition; the Hardlight power keeps Blackout", "proposed": false },
+          { "text": "Keep one word for one in-world act (security's grid cut dark), at district scale as a condition and circle scale as a power, in a proposed power.blackout entry", "proposed": true }
+        ],
+        "blast_radius": {
+          "option_1": ["term.netsight", "design/concepts/hardlight-netsight.md", "research/2026-11-02-hardlight-slice-gaps.md", "BOARD.md (M3 line)"],
+          "option_2": ["design/gdd.md:81,439", "design/tdd.md:85,226", "decisions/2026-10-28-fun-pass.md (GDD-D39)", "design/proposals.md:51"],
+          "option_3": ["new lore/_proposed/power.blackout.md", "term.netsight", "design/concepts/01-hardlight-raid.md:89 (rename the mode)"]
+        }
+      }
+    },
+    {
+      "id": "NC-2",
+      "severity": "medium",
+      "title": "M1's two enemies, riot drone and police walker, have no lore entry",
+      "evidence": [
+        { "path": "BOARD.md", "line": 37, "quote": "Riot drone (patrol bot role) and police walker (loader role)." },
+        { "path": "lore/enemies/enemy.enforcer.md", "line": 17, "quote": "- Security tiers in Hardlight Raid: riot drones, armoured police walkers, rooftop snipers, Enforcer mechs, a district boss." },
+        { "path": "lore/style.md", "line": 9, "quote": "- A new proper noun needs a lore entry (proposed is fine) before it appears in any line." }
+      ],
+      "recommendation": "Before HlHud toasts or the end panel show either name, the lore-writer drafts proposed entries for both, or the HUD shows only generic words. The GDD roles they recast (patrol bot, heavy loader) have no entries either.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "uncited_fact",
+        "a": { "path": "BOARD.md", "line": 37, "quote": "Riot drone (patrol bot role) and police walker (loader role).", "lore_id": null },
+        "b": { "path": "lore/enemies/enemy.enforcer.md", "line": 17, "quote": "- Security tiers in Hardlight Raid: riot drones, armoured police walkers, rooftop snipers, Enforcer mechs, a district boss.", "lore_id": "enemy.enforcer" },
+        "canon_status": { "a": "not_in_bible", "b": "proposed" },
+        "options": [
+          { "text": "Lore-writer drafts proposed enemy.riot-drone and enemy.police-walker in lore/_proposed/ before M1 ships text", "proposed": true },
+          { "text": "M1 player-facing text says only 'drone' and 'walker'; the entries wait for the story thread", "proposed": false },
+          { "text": "Record them as Hardlight aliases on new patrol-bot and heavy-loader entries, mirroring how Scuttler carries 'tick drone'", "proposed": true }
+        ],
+        "blast_radius": {
+          "option_1": ["lore/_proposed/enemy.riot-drone.md", "lore/_proposed/enemy.police-walker.md"],
+          "option_2": ["unity/Assets/Hardlight/Runtime (HlHud strings)"],
+          "option_3": ["lore/_proposed/enemy.patrol-bot.md", "lore/_proposed/enemy.heavy-loader.md"]
+        }
+      }
+    },
+    {
+      "id": "NC-3",
+      "severity": "medium",
+      "title": "Voxel enemy entries now also carry Hardlight enemies, though kr0 calls Hardlight a separate game",
+      "evidence": [
+        { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 5, "quote": "**Direction (kr0, 2026-11-02): \"hardlight raid is a different game prototype than the voxel grime micro\".**" },
+        { "path": "lore/enemies/enemy.scuttler.md", "line": 5, "quote": "aliases: [tick drone]" },
+        { "path": "lore/enemies/enemy.scuttler.md", "line": 18, "quote": "- The Freight Yard's zone enemy." },
+        { "path": "lore/enemies/enemy.bounty-sniper.md", "line": 18, "quote": "- Rides the Warden's platforms on level 5." },
+        { "path": "lore/bible.md", "line": 20, "quote": "`place.the-city`, made of vertical districts. `place.overpass-sector-4` from the GDD can be one of them." }
+      ],
+      "recommendation": "kr0 says whether lore/ is one world for both games. Until then, Hardlight text that cites enemy.scuttler or enemy.bounty-sniper pulls in voxel facts (Freight Yard, Warden platforms) that the Hardlight district does not have.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 5, "quote": "**Direction (kr0, 2026-11-02): \"hardlight raid is a different game prototype than the voxel grime micro\".**", "lore_id": null },
+        "b": { "path": "lore/enemies/enemy.scuttler.md", "line": 5, "quote": "aliases: [tick drone]", "lore_id": "enemy.scuttler" },
+        "canon_status": { "a": "not_in_bible", "b": "proposed" },
+        "options": [
+          { "text": "One world: both games share the bible; facts that belong to one game say so (voxel or Hardlight)", "proposed": false },
+          { "text": "Split: Hardlight gets its own ids (tick drone, rooftop sniper) and the voxel entries drop those aliases", "proposed": false },
+          { "text": "The bible becomes Hardlight-only and the voxel-only entries move to a separate section or _retired/", "proposed": false }
+        ],
+        "blast_radius": {
+          "option_1": ["enemy.scuttler", "enemy.bounty-sniper", "enemy.warden", "place.overpass-sector-4", "lore/README.md"],
+          "option_2": ["enemy.scuttler", "enemy.bounty-sniper", "new lore/_proposed/enemy.tick-drone.md", "new lore/_proposed/enemy.rooftop-sniper.md"],
+          "option_3": ["lore/bible.md", "enemy.bulwark", "enemy.scuttler", "enemy.warden", "place.overpass-sector-4", "frame.tim-o"]
+        }
+      }
+    },
+    {
+      "id": "NC-4",
+      "severity": "medium",
+      "title": "M2's reset to level 1 contradicts the chosen concept's no-reset story campaign",
+      "evidence": [
+        { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 80, "quote": "- Flow: title, garage, drop-in, raid, Extract or Overtime prompt, report, garage. A death resets to level 1." },
+        { "path": "design/concepts/01-hardlight-raid.md", "line": 89, "quote": "| Lose the run, keep the garage | Changed: a failed raid loses the haul, but the campaign never resets." },
+        { "path": "design/concepts/01-hardlight-raid.md", "line": 53, "quote": "The campaign is played solo first: a chain of raids with a named pilot, a voiced crew on the radio between and during raids" }
+      ],
+      "recommendation": "The M2 plan should say which one Hardlight follows. A story campaign that sends the crew back to level 1 after each death needs a fiction, or the slice keeps the GDD reset and says it is only a checklist part.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "ludonarrative",
+        "a": { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 80, "quote": "- Flow: title, garage, drop-in, raid, Extract or Overtime prompt, report, garage. A death resets to level 1.", "lore_id": null },
+        "b": { "path": "design/concepts/01-hardlight-raid.md", "line": 89, "quote": "| Lose the run, keep the garage | Changed: a failed raid loses the haul, but the campaign never resets.", "lore_id": null },
+        "canon_status": { "a": "not_in_bible", "b": "not_in_bible" },
+        "options": [
+          { "text": "Follow the concept: a failed raid loses the haul and the campaign keeps its level", "proposed": false },
+          { "text": "Keep the GDD reset for the POC and label it a placeholder rule, not Hardlight's design", "proposed": false },
+          { "text": "Keep the reset as a separate mode, as the concept's 'run' suggests, with the story campaign left intact", "proposed": false }
+        ],
+        "blast_radius": {
+          "option_1": ["research/2026-11-02-hardlight-slice-gaps.md:40,80", "M2 plan on BOARD.md", "Hardlight save rules"],
+          "option_2": ["research/2026-11-02-hardlight-slice-gaps.md:80"],
+          "option_3": ["design/concepts/01-hardlight-raid.md:89", "NC-1 (the mode's name)"]
+        }
+      }
+    },
+    {
+      "id": "NC-5",
+      "severity": "low",
+      "title": "Rooftop sniper is a boss in one entry and an ordinary tier, separate from the boss, in another",
+      "evidence": [
+        { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 56, "quote": "| Bosses | Voxel sim sniper (pattern) | A boss | Rooftop sniper as the wave-3 and wave-5 boss, with the hard variant on wave 5 (M4) |" },
+        { "path": "lore/enemies/enemy.bounty-sniper.md", "line": 7, "quote": "summary: \"A sniper boss that fights from roof edges; the Hardlight recast puts it on a rooftop pad with a red tell beam.\"" },
+        { "path": "lore/enemies/enemy.enforcer.md", "line": 17, "quote": "- Security tiers in Hardlight Raid: riot drones, armoured police walkers, rooftop snipers, Enforcer mechs, a district boss." }
+      ],
+      "recommendation": "Decide before the M4 plan whether Hardlight's sniper is the district boss or a regular tier.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": { "path": "lore/enemies/enemy.bounty-sniper.md", "line": 7, "quote": "summary: \"A sniper boss that fights from roof edges; the Hardlight recast puts it on a rooftop pad with a red tell beam.\"", "lore_id": "enemy.bounty-sniper" },
+        "b": { "path": "lore/enemies/enemy.enforcer.md", "line": 17, "quote": "- Security tiers in Hardlight Raid: riot drones, armoured police walkers, rooftop snipers, Enforcer mechs, a district boss.", "lore_id": "enemy.enforcer" },
+        "canon_status": { "a": "proposed", "b": "proposed" },
+        "options": [
+          { "text": "The sniper is Hardlight's boss; the Enforcer tier list drops 'rooftop snipers'", "proposed": false },
+          { "text": "Rooftop snipers are a tier; the wave-3 and wave-5 boss comes from the concept's district bosses (tower cannon, riot-control walker, gunship)", "proposed": false },
+          { "text": "Both: a regular rooftop sniper tier, plus a named sniper boss under its own id", "proposed": true }
+        ],
+        "blast_radius": {
+          "option_1": ["enemy.enforcer"],
+          "option_2": ["enemy.bounty-sniper", "research/2026-11-02-hardlight-slice-gaps.md:56,90", "M4 plan"],
+          "option_3": ["enemy.bounty-sniper", "new lore/_proposed/enemy.rooftop-sniper.md"]
+        }
+      }
+    },
+    {
+      "id": "NC-6",
+      "severity": "low",
+      "title": "Bandwidth is said to fill from 'spiking the uplinks', but no milestone builds spikes or uplinks",
+      "evidence": [
+        { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 66, "quote": "| **Hardlight: Bandwidth** | None | Shared meter | Fills from Perfects, kills and spiking the uplinks (M3) |" },
+        { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 17, "quote": "| Way B (uplink nodes), way C (quick-cast minimap) |" },
+        { "path": "lore/terms/term.bandwidth.md", "line": 7, "quote": "summary: \"The crew's shared meter that pays for Netsight powers; fills from spiked nodes, Perfect heavy hits and kills.\"" }
+      ],
+      "recommendation": "No lore entry exists for 'uplink'. Way B, which has uplink nodes, is the alternative the plan did not pick. If uplinks are dropped, Bandwidth (the hacker meter) fills only from combat, which leaves the crew's hacker identity with no part in it. The M3 plan should choose.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "uncited_fact",
+        "a": { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 66, "quote": "| **Hardlight: Bandwidth** | None | Shared meter | Fills from Perfects, kills and spiking the uplinks (M3) |", "lore_id": null },
+        "b": { "path": "lore/terms/term.bandwidth.md", "line": 7, "quote": "summary: \"The crew's shared meter that pays for Netsight powers; fills from spiked nodes, Perfect heavy hits and kills.\"", "lore_id": "term.bandwidth" },
+        "canon_status": { "a": "not_in_bible", "b": "proposed" },
+        "options": [
+          { "text": "M3 fills Bandwidth from Perfects and kills only; term.bandwidth drops 'spiked nodes' for now", "proposed": false },
+          { "text": "M3 adds spikeable nodes on Raid Lab marks; use the generic word 'node' per style.md, so no new term is needed", "proposed": false },
+          { "text": "Add a proposed term.uplink and plan the uplinks as Way B's mission type later", "proposed": true }
+        ],
+        "blast_radius": {
+          "option_1": ["term.bandwidth", "research/2026-11-02-hardlight-slice-gaps.md:66"],
+          "option_2": ["research/2026-11-02-hardlight-slice-gaps.md:66", "M3 plan"],
+          "option_3": ["new lore/_proposed/term.uplink.md", "design/concepts/hardlight-netsight.md:34"]
+        }
+      }
+    },
+    {
+      "id": "NC-7",
+      "severity": "low",
+      "title": "Solo Netsight slows time to 20% and leaves out the crew hacker, whose lore role is the solo power",
+      "evidence": [
+        { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 17, "quote": "Tab overlay; solo, the sim runs at 20%; co-op, the mech braces." },
+        { "path": "lore/characters/char.crew-hacker.md", "line": 17, "quote": "- In solo, the hacker can play one crew power on their own each minute." }
+      ],
+      "recommendation": "The same in-world map slows time in solo and makes the mech brace in co-op, and no lore explains either. The M3 plan should say how the hacker fits solo.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "ludonarrative",
+        "a": { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 17, "quote": "Tab overlay; solo, the sim runs at 20%; co-op, the mech braces.", "lore_id": "term.netsight" },
+        "b": { "path": "lore/characters/char.crew-hacker.md", "line": 17, "quote": "- In solo, the hacker can play one crew power on their own each minute.", "lore_id": "char.crew-hacker" },
+        "canon_status": { "a": "proposed", "b": "proposed" },
+        "options": [
+          { "text": "The solo slowdown is the hacker's doing ('the hacker buys you time'), with a bark when Tab opens", "proposed": true },
+          { "text": "Keep the slowdown as pure UX and add the hacker's once-a-minute power in M3", "proposed": false },
+          { "text": "Drop the solo slowdown; in solo the hacker plays powers on map marks the pilot sets", "proposed": false }
+        ],
+        "blast_radius": {
+          "option_1": ["char.crew-hacker", "term.netsight", "content/text/_proposed (barks)"],
+          "option_2": ["M3 plan", "char.crew-hacker"],
+          "option_3": ["research/2026-11-02-hardlight-slice-gaps.md:17,87", "design/concepts/hardlight-netsight.md:33"]
+        }
+      }
+    },
+    {
+      "id": "NC-8",
+      "severity": "low",
+      "title": "The name Breaker comes from image-model board text, which style.md bans from in-world text",
+      "evidence": [
+        { "path": "BOARD.md", "line": 44, "quote": "- `ActorViews`: InkPoc `Breaker` driven by sim state, inked drone and walker shapes." },
+        { "path": "lore/frames/frame.breaker.md", "line": 11, "quote": "source: \"Hardlight art boards, 2026-11-01\"" },
+        { "path": "lore/style.md", "line": 30, "quote": "and any text an image model put on an art board." }
+      ],
+      "recommendation": "Using Breaker as a code or asset name is fine. Keep it off the M2 garage and HUD until kr0 adopts the name, or use a generic frame label.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "tone",
+        "a": { "path": "lore/frames/frame.breaker.md", "line": 11, "quote": "source: \"Hardlight art boards, 2026-11-01\"", "lore_id": "frame.breaker" },
+        "b": { "path": "lore/style.md", "line": 30, "quote": "and any text an image model put on an art board.", "lore_id": null },
+        "canon_status": { "a": "proposed", "b": "not_in_bible" },
+        "options": [
+          { "text": "Breaker stays internal (class and asset names) until the story thread names the frames", "proposed": false },
+          { "text": "kr0 adopts Breaker by a LORE-Dn row, which lifts the board-text ban for that name", "proposed": false },
+          { "text": "Player-facing text uses a generic label such as 'heavy frame'", "proposed": true }
+        ],
+        "blast_radius": {
+          "option_1": ["M2 garage text"],
+          "option_2": ["frame.breaker", "decisions/lore-decisions.md"],
+          "option_3": ["M2 garage text", "frame.breaker aliases"]
+        }
+      }
+    },
+    {
+      "id": "NC-9",
+      "severity": "low",
+      "title": "Blackout and Structural mark have no power entries; lore/powers/ is empty",
+      "evidence": [
+        { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 88, "quote": "- Powers: Bandwidth, Blackout, Structural mark." },
+        { "path": "lore/terms/term.netsight.md", "line": 17, "quote": "- First power list (placeholders): Blackout, Turret hijack, Structural mark, Supply drop, Ping, Decoy." }
+      ],
+      "recommendation": "Before M3 shows any power text, draft proposed power entries so content lines have an id to cite (lore:check rejects lines that cite missing ids).",
+      "routes_to": "architect",
+      "details": {
+        "kind": "uncited_fact",
+        "a": { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 88, "quote": "- Powers: Bandwidth, Blackout, Structural mark.", "lore_id": null },
+        "b": { "path": "lore/terms/term.netsight.md", "line": 17, "quote": "- First power list (placeholders): Blackout, Turret hijack, Structural mark, Supply drop, Ping, Decoy.", "lore_id": "term.netsight" },
+        "canon_status": { "a": "not_in_bible", "b": "proposed" },
+        "options": [
+          { "text": "Lore-writer drafts proposed power.blackout and power.structural-mark when M3 is planned", "proposed": true },
+          { "text": "Powers stay as a list under term.netsight until the story names them; M3 text cites term.netsight", "proposed": false }
+        ],
+        "blast_radius": {
+          "option_1": ["new lore/_proposed/power.blackout.md", "new lore/_proposed/power.structural-mark.md", "term.netsight"],
+          "option_2": ["term.netsight"]
+        }
+      }
+    },
+    {
+      "id": "NC-10",
+      "severity": "low",
+      "title": "The plan says 'police'; the lore calls government forces 'security'",
+      "evidence": [
+        { "path": "BOARD.md", "line": 37, "quote": "Riot drone (patrol bot role) and police walker (loader role)." },
+        { "path": "lore/factions/faction.government.md", "line": 16, "quote": "- Its forces are called \"security\" until the story names them." },
+        { "path": "lore/bible.md", "line": 11, "quote": "The crew is small next to the towers and huge next to the riot police." }
+      ],
+      "recommendation": "The bible also says 'riot police', so the lore disagrees with itself. Pick one word before enemy names reach the HUD.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": { "path": "lore/factions/faction.government.md", "line": 16, "quote": "- Its forces are called \"security\" until the story names them.", "lore_id": "faction.government" },
+        "b": { "path": "lore/bible.md", "line": 11, "quote": "The crew is small next to the towers and huge next to the riot police.", "lore_id": null },
+        "canon_status": { "a": "proposed", "b": "proposed" },
+        "options": [
+          { "text": "'Security' is the forces' name; 'police walker' becomes a security unit name in its entry", "proposed": false },
+          { "text": "Police is a branch of security; faction.government records that", "proposed": true },
+          { "text": "Leave it until the story names the government's forces; HUD uses neither word", "proposed": false }
+        ],
+        "blast_radius": {
+          "option_1": ["faction.government", "BOARD.md:37 wording", "NC-2 entries"],
+          "option_2": ["faction.government", "lore/bible.md"],
+          "option_3": ["HlHud strings"]
+        }
+      }
+    },
+    {
+      "id": "NC-11",
+      "severity": "low",
+      "title": "Raid Lab place names (Undercity, civic strip, podium, vault tower) are used with no place entry",
+      "evidence": [
+        { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 42, "quote": "| Levels and zones | Raid Lab's bands (Undercity, avenue and deck, civic strip, podium) | Level scaling |" },
+        { "path": "lore/places/place.the-city.md", "line": 17, "quote": "- The city is made of vertical districts: street, transit deck, plaza, rooftop gardens (Hardlight Raid concept)." }
+      ],
+      "recommendation": "Fine as level-design labels. If they become zone names on screen (M2) or a finale location (M4 vault), they need a proposed place entry. The seed-4 district itself is unnamed.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "uncited_fact",
+        "a": { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 42, "quote": "| Levels and zones | Raid Lab's bands (Undercity, avenue and deck, civic strip, podium) | Level scaling |", "lore_id": null },
+        "b": { "path": "lore/places/place.the-city.md", "line": 17, "quote": "- The city is made of vertical districts: street, transit deck, plaza, rooftop gardens (Hardlight Raid concept).", "lore_id": "place.the-city" },
+        "canon_status": { "a": "not_in_bible", "b": "proposed" },
+        "options": [
+          { "text": "A proposed place entry for the seed-4 district lists its bands and the vault tower", "proposed": true },
+          { "text": "Bands stay internal labels; on screen they map to place.the-city's layers (street, deck, plaza, rooftops)", "proposed": false }
+        ],
+        "blast_radius": {
+          "option_1": ["new lore/_proposed/place.<district>.md", "place.the-city"],
+          "option_2": ["place.the-city", "M2 HUD text"]
+        }
+      }
+    },
+    {
+      "id": "NC-12",
+      "severity": "low",
+      "title": "'Walker' now names four different enemies",
+      "evidence": [
+        { "path": "BOARD.md", "line": 37, "quote": "Riot drone (patrol bot role) and police walker (loader role)." },
+        { "path": "lore/enemies/enemy.bulwark.md", "line": 5, "quote": "aliases: [riot-shield walker]" },
+        { "path": "design/concepts/01-hardlight-raid.md", "line": 47, "quote": "a district boss per block (a tower-mounted cannon, a riot-control walker, a gunship)." },
+        { "path": "lore/enemies/enemy.warden.md", "line": 7, "quote": "summary: \"The level-5 big boss: a four-legged command walker carrying three Bounty snipers on its back.\"" }
+      ],
+      "recommendation": "With police walker, riot-shield walker, riot-control walker and command walker, the toasts will be hard to tell apart. Give each one its own head noun when they are named.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "name_collision",
+        "a": { "path": "BOARD.md", "line": 37, "quote": "Riot drone (patrol bot role) and police walker (loader role).", "lore_id": null },
+        "b": { "path": "lore/enemies/enemy.bulwark.md", "line": 5, "quote": "aliases: [riot-shield walker]", "lore_id": "enemy.bulwark" },
+        "canon_status": { "a": "not_in_bible", "b": "proposed" },
+        "options": [
+          { "text": "The loader-role enemy gets a name without 'walker'", "proposed": false },
+          { "text": "'Walker' stays a class word and each type gets its own head noun (as with Bulwark)", "proposed": false }
+        ],
+        "blast_radius": {
+          "option_1": ["BOARD.md:37", "research/2026-11-02-hardlight-slice-gaps.md:41,55", "NC-2 entries"],
+          "option_2": ["enemy.bulwark", "enemy.warden", "NC-2 entries"]
+        }
+      }
+    }
+  ],
+  "not_checked": [
+    "lore:check warning: 'Warden' is shared by frame.warden and enemy.warden. This predates the plan, which leaves the Warden out of the slice (gaps line 63).",
+    "Structural mark against the support-graph fiction: the rules are planned only for M3.",
+    "Pod names (Field repair, Overclock, Scrap cache, Strike beacon) and contract and condition names copied from the GDD for M2: none has a lore entry. Check when M2 is planned.",
+    "Art boards in art/boards-hardlight/: not evidence of canon, not read.",
+    "Exploit risk in Bandwidth filling from kills (exploit-hunter, M3)."
+  ]
+}

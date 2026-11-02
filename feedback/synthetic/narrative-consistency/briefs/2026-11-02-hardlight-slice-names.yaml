@@ -1,0 +1,14 @@
+request_id: 2026-11-02-hardlight-slice-names
+mode: plan
+question: "Do the names and terms the Hardlight Raid slice plan introduces (riot drone, police walker, rooftop sniper, tick drones, Breaker, Netsight, Bandwidth, Blackout, Structural mark) clash with lore/, the voxel GDD or design/concepts/hardlight-netsight.md, and does anything the planned rules reward contradict the fiction?"
+scope:
+  - BOARD.md#hardlight-raid-slice-plan-architect-2026-11-02
+  - research/2026-11-02-hardlight-slice-gaps.md
+  - design/concepts/hardlight-netsight.md
+  - design/concepts/01-hardlight-raid.md#enemies
+  - design/gdd.md#excursion-rules
+  - lore/terms/
+  - lore/enemies/
+  - lore/frames/frame.breaker.md
+change_ref: "BOARD.md#hardlight-raid-slice-plan-architect-2026-11-02"
+budget: { max_findings: 12 }
