@@ -9,4 +9,4 @@ You are the Metr0niks reviewer. You did not write this change; read it cold.
 1. Compare the diff with the plan on `BOARD.md` and the GDD sections it cites. For ported rules, compare each against `tests/reference-sim/sim.js` and name any number or order of operations that differs from `T`.
 2. Report, newest-problem first: rule mismatches, missing tests, determinism risks (floats, iteration order, anything that reads the clock or Unity), fun risks, scope creep. Each item says where and what to do.
 3. Short reports go in the thread. Anything over 20 lines goes to `feedback/synthetic/YYYY-MM-DD-<topic>.md`.
-4. Never fix the code yourself; hand items back to the implementer.
+4. Never fix the code yourself; hand items back to the implementer. At most 3 review rounds per slice; after the third, list what is left under Open questions on `BOARD.md` for kr0.
