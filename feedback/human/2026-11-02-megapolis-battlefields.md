@@ -58,3 +58,24 @@ kr0's words, as written: "just call it support for now. lets make the mechs 8m f
 | ASSET-003 Stacked interchange | fix | the scale is good. crew is at most 4. use units from the references. |
 
 What follows: the support frame is named Support (lore id stays `frame.warden`); mechs are 8 m in the art bible and style guide (LORE-D2 proposed for `lore/bible.md`); police walker, rooftop sniper and Bulwark are canon in `art/characters/`; unit codex drafts in `content/text/_proposed/2026-11-02-unit-codex.yaml` and `art/style/unit-lore.md`.
+
+## Round 4 (2 November 2026)
+
+Judged: https://claude.ai/artifact/7jrhJgdywMe5fuy18GAMpy (`art/reviews/hardlight-reference-r2.html`).
+
+kr0's words, as written: "start a level lab with this concept. remember we want generative sprawling metropolis with areas for the avenue canyon, plaza siege, stacked interchange. separately create the in-game assets so that our hard light prototype can advance." (level lab and in-game assets run on other threads)
+
+| Asset | Mark | Words |
+| --- | --- | --- |
+| ASSET-012 Tim-o | keep | (none) |
+| ASSET-014 Runner | fix | this is a cool concept. |
+| ASSET-005 Riot drone | fix | (none) |
+| ASSET-006 Police walker | fix | (none) |
+| ASSET-007 Rooftop sniper | keep | (none) |
+| ASSET-008 Scuttler | keep | (none) |
+| ASSET-009 Bulwark | keep | (none) |
+| ASSET-011 Enforcer | keep | (none) |
+| ASSET-010 Warden | fix | i like the claw arms, the legs are still no lining up the side view only shows 2 legs. |
+| ASSET-004 Plaza siege | fix | (none) |
+
+Canon now: Tim-o (ink turnaround), rooftop sniper, Scuttler, Bulwark, Enforcer, police walker (turnaround-v1).

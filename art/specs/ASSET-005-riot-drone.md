@@ -41,6 +41,7 @@ The unit: the Riot drone (patrol bot), a hovering quad-rotor security drone abou
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_Q8K8Ze2TErPJ2FzAHaqYNWk6 | 40 | art/drafts/ASSET-005/r1/ASSET-005-r1.jpg. r1 first attempt (riot wording) was blocked by the model's safety filter, 20 CU charged, no image; r1 re-sent as "patrol drone". Side view tilted; the red beams read as searchlights more than shots. Review: art/reviews/ASSET-002-010-round2.html |
 | turn-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_ji2K46tBedHNoZUDEU2LM1vj | 21 | art/drafts/ASSET-005/turn-r2/ASSET-005-turn-r2.jpg. 360 turnaround (front, side, back, 3/4, 3/4 rear) for kr0's tabbed artboard. Consistent design; the rotor count shifts between views (four vs two seen). Review: art/reviews/hardlight-reference-r1.html |
 | turn-r3 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_wdb92ehug1LgJRDZsBPr7Nzf | 41 | Four rotors, stacked two a side in front and back views. First attempt failed (internal error, 21 CU charged). The model wrote a line of text across the top; cropped off. The side view still shows one rotor. art/drafts/ASSET-005/turn-r3/. Review: art/reviews/hardlight-reference-r2.html |
+| turn-r4 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_Aj52GvBsLVHSmte4tAv9iRFc | 20 | Side view now shows the near rotor plus two behind; no text. art/drafts/ASSET-005/turn-r4/. Review: art/reviews/hardlight-reference-r3.html |
 
 ## kr0's marks
 
@@ -48,3 +49,4 @@ The unit: the Riot drone (patrol bot), a hovering quad-rotor security drone abou
 | --- | --- | --- | --- |
 | 2026-11-02 | r1 | none | no mark - we need an artboard for enemy units with tabs for each of the enemies. make sure all enemies get 360 view. look at the timo reference art for examples. |
 | 2026-11-02 | turn-r2 | fix | fix - four |
+| 2026-11-02 | turn-r3 | fix | fix |

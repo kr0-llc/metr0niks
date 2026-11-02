@@ -39,6 +39,7 @@ The unit: the Police walker (heavy loader), an armoured riot van body on four he
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_xuLQhGyM13dRw3pz2nXf8LNF | 20 | art/drafts/ASSET-006/r1/ASSET-006-r1.jpg. Reads well at every view; reads more like a van than a walker in the front view; light bar has white headlights. Review: art/reviews/ASSET-002-010-round2.html |
 | turn-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_Kavzt2wWm4XRjLV78bumEgJQ | 21 | art/drafts/ASSET-006/turn-r2/ASSET-006-turn-r2.jpg. Turnaround with the round-1 board as reference: still a van on legs, so the fix (less van) failed. Superseded by turn-r3. Review: art/reviews/hardlight-reference-r1.html |
 | turn-r3 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_A2Go1wKkBiGzSizQ6BDnLy6k | 20 | art/drafts/ASSET-006/turn-r3/ASSET-006-turn-r3.jpg. Turnaround without the van board: a hunched armoured bull with a ram plow, red eye slit, spine light and back turret. kr0's fix (less van) done; the two 3/4 views are stacked small on the right. Review: art/reviews/hardlight-reference-r1.html |
+| turn-r4 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_A6B8Wsmgga8B8DcZ6YdpbXky | 20 | Back turret removed to match the GDD loader, which does not shoot; layout unchanged (3/4 views stacked). Canon stays turnaround-v1 until kr0 marks this. art/drafts/ASSET-006/turn-r4/. Review: art/reviews/hardlight-reference-r3.html |
 
 Canon: kr0 marked keep on 2026-11-02 (`feedback/human/2026-11-02-megapolis-battlefields.md`, round 3). Canon file: `art/characters/police-walker/canon/turnaround-v1.jpg`, from `art/drafts/ASSET-006/turn-r3/ASSET-006-turn-r3.jpg`.
 
@@ -48,3 +49,4 @@ Canon: kr0 marked keep on 2026-11-02 (`feedback/human/2026-11-02-megapolis-battl
 | --- | --- | --- | --- |
 | 2026-11-02 | r1 | fix | fix - less van |
 | 2026-11-02 | turn-r3 | keep | keep |
+| 2026-11-02 | turn-r3 | fix | fix |

@@ -2,7 +2,7 @@
 
 The look of Hardlight Raid, for every agent and art run. Working version, 2 November 2026, built from kr0's picks: the ink boards (`art/boards-hardlight/ink-*.jpg`), Tim-o's art (`art/characters/tim-o/`) and kr0's marks (`feedback/human/2026-11-02-megapolis-battlefields.md`). Rules marked **canon** are kr0's word; the rest is *working* until kr0 marks the reference sheets. The palette and the red-government rule also live in `art/bible.md`; this page is the Hardlight ink detail. Grime Micro is the voxel prototype's look, not this one.
 
-Artboard with every sheet, tabbed by unit: `art/reviews/hardlight-reference-r2.html`. Short lore per unit: `art/style/unit-lore.md` (proposed).
+Artboard with every sheet, tabbed by unit: `art/reviews/hardlight-reference-r3.html`. Short lore per unit: `art/style/unit-lore.md` (proposed).
 
 ## Pillars
 
@@ -64,24 +64,24 @@ Rules: pink and cyan belong to the crew; red belongs to the government (**canon*
 
 | Unit | Side | Spec | Sheet |
 | --- | --- | --- | --- |
-| Tim-o | crew | ASSET-012 | `art/drafts/ASSET-012/turn-r2/ASSET-012-turn-r2.jpg` |
+| Tim-o | crew | ASSET-012 | **canon** `art/characters/tim-o/canon/turnaround-ink-v1.jpg` |
 | Breaker | crew | ASSET-013 | `art/drafts/ASSET-013/turn-r1/ASSET-013-turn-r1.jpg` |
-| Runner (canine, transforms) | crew | ASSET-014 | `art/drafts/ASSET-014/turn-r2/ASSET-014-turn-r2.jpg`, transform `art/drafts/ASSET-014/transform-r1/ASSET-014-transform-r1.jpg` |
+| Runner (canine, transforms) | crew | ASSET-014 | `art/drafts/ASSET-014/turn-r2/ASSET-014-turn-r2.jpg`, transform `art/drafts/ASSET-014/transform-r1/ASSET-014-transform-r1.jpg`, sprint mode `art/drafts/ASSET-014/sprint-r1/ASSET-014-sprint-r1.jpg` |
 | Support | crew | ASSET-015 | `art/drafts/ASSET-015/turn-r1/ASSET-015-turn-r1.jpg` |
 | Longshot | crew | ASSET-016 | `art/drafts/ASSET-016/turn-r1/ASSET-016-turn-r1.jpg` |
-| Riot drone (patrol bot) | government | ASSET-005 | `art/drafts/ASSET-005/turn-r3/ASSET-005-turn-r3.jpg` |
+| Riot drone (patrol bot) | government | ASSET-005 | `art/drafts/ASSET-005/turn-r4/ASSET-005-turn-r4.jpg` |
 | Police walker (heavy loader) | government | ASSET-006 | **canon** `art/characters/police-walker/canon/turnaround-v1.jpg` |
 | Rooftop sniper (bounty sniper) | government | ASSET-007 | **canon** `art/characters/rooftop-sniper/canon/turnaround-v1.jpg` |
-| Scuttler | government | ASSET-008 | `art/drafts/ASSET-008/turn-r3/ASSET-008-turn-r3.jpg` |
+| Scuttler | government | ASSET-008 | **canon** `art/characters/scuttler/canon/turnaround-v1.jpg` |
 | Bulwark | government | ASSET-009 | **canon** `art/characters/bulwark/canon/turnaround-v1.jpg` |
-| Warden (boss, quadruped) | government | ASSET-010 | `art/drafts/ASSET-010/turn-r4/ASSET-010-turn-r4.jpg` |
-| Enforcer | government | ASSET-011 | `art/drafts/ASSET-011/turn-r1/ASSET-011-turn-r1.jpg` |
+| Warden (boss, quadruped) | government | ASSET-010 | `art/drafts/ASSET-010/turn-r5/ASSET-010-turn-r5.jpg` |
+| Enforcer | government | ASSET-011 | **canon** `art/characters/enforcer/canon/turnaround-v1.jpg` |
 
 When kr0 keeps a sheet it moves to `art/characters/<name>/canon/` and that character's `reference.html`, and this table points there.
 
 ## Level concept art
 
-- **Under review:** avenue canyon `art/drafts/ASSET-002/ink-r3/ASSET-002-ink-r3.jpg`, plaza siege `art/drafts/ASSET-004/ink-r5/ASSET-004-ink-r5.jpg`, stacked interchange `art/drafts/ASSET-003/ink-r5/ASSET-003-ink-r5.jpg`.
+- **Under review:** avenue canyon `art/drafts/ASSET-002/ink-r3/ASSET-002-ink-r3.jpg`, plaza siege `art/drafts/ASSET-004/ink-r6/ASSET-004-ink-r6.jpg`, stacked interchange `art/drafts/ASSET-003/ink-r5/ASSET-003-ink-r5.jpg`.
 - **Level rule (kr0):** units come from the reference sheets, and at most 4 crew mechs fight. Send the unit sheets as reference images with the scene.
 - Battle spaces are wide and layered: long avenues, plazas hundreds of metres across, stacked decks. Haze separates depth layers; the skyline runs to the horizon.
 

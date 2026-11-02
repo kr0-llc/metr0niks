@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hardlight Reference Sheets</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Patrick+Hand+SC&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: one sheet of cream paper, three concept panels stacked like comic pages, two drafts side by side in each */
+:root {
+  --paper: #f4ecdc; --sheet: #fbf6ec; --ink: #1b1a24; --wash: #5a5f8a; --slate: #8a93a3;
+  --pink: #ff4f9a; --cyan: #1fb8d6; --rule: #d9cfbc;
+  --display: "Bangers", "Impact", "Arial Narrow", sans-serif;
+  --hand: "Patrick Hand SC", "Comic Sans MS", cursive;
+  --body: "Atkinson Hyperlegible", system-ui, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #15161f; --sheet: #1e2030; --ink: #ece6d8; --wash: #a3a8d6; --slate: #8f98aa; --rule: #34374d; --cyan: #44e0ff; color-scheme: dark } }
+:root[data-theme="dark"] { --paper: #15161f; --sheet: #1e2030; --ink: #ece6d8; --wash: #a3a8d6; --slate: #8f98aa; --rule: #34374d; --cyan: #44e0ff; color-scheme: dark }
+body { background: var(--paper); color: var(--ink); font: 16px/1.55 var(--body); }
+main { max-width: 1180px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 36px; }
+header { display: grid; gap: 10px; }
+.eyebrow { font: 18px var(--hand); letter-spacing: .06em; color: var(--wash); }
+h1 { font: 56px/1 var(--display); letter-spacing: .02em; margin: 0; text-wrap: balance; }
+h1 .z, .z { color: var(--pink); }
+.lede { max-width: 68ch; margin: 0; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 18px; font: 17px var(--hand); color: var(--wash); }
+.facts b { color: var(--ink); font-weight: 400; }
+section.concept { background: var(--sheet); border: 2.5px solid var(--ink); border-radius: 3px; box-shadow: 5px 6px 0 var(--ink);
+  padding: 20px; display: grid; gap: 16px; }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.head h2 { font: 38px/1 var(--display); letter-spacing: .02em; margin: 0; text-wrap: balance; }
+.tag { font: 16px var(--hand); border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 10px; }
+.idea { margin: 0; max-width: 72ch; }
+.drafts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+figure { margin: 0; display: grid; gap: 6px; min-width: 0; }
+figure a { display: block; border: 2px solid var(--ink); line-height: 0; }
+figure img { width: 100%; height: auto; display: block; }
+figcaption { font: 16px var(--hand); color: var(--wash); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px 24px; }
+.notes h3 { font: 20px var(--hand); margin: 0 0 4px; letter-spacing: .04em; }
+.notes h3.good { color: var(--cyan); } .notes h3.fix { color: var(--pink); }
+.notes ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.marks { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; border-top: 1.5px dashed var(--rule); padding-top: 14px; }
+.marks legend { font: 19px var(--hand); float: left; margin-right: 6px; }
+fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.choice input { position: absolute; opacity: 0; }
+.choice span { display: inline-block; font: 18px var(--hand); border: 2px solid var(--ink); border-radius: 3px; padding: 2px 14px; cursor: pointer; }
+.choice input:checked + span { background: var(--ink); color: var(--sheet); }
+.choice input:focus-visible + span { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.marks select, .marks input[type=text] { font: 16px var(--body); color: var(--ink); background: var(--paper); border: 1.5px solid var(--ink); border-radius: 3px; padding: 4px 8px; }
+.marks input[type=text] { flex: 1 1 240px; min-width: 0; }
+.send { background: var(--sheet); border: 2.5px solid var(--ink); box-shadow: 5px 6px 0 var(--pink); padding: 20px; display: grid; gap: 10px; }
+.send h2 { font: 30px var(--display); margin: 0; letter-spacing: .02em; }
+.send pre { white-space: pre-wrap; background: var(--paper); border: 1.5px solid var(--rule); padding: 12px; margin: 0; font: 15px/1.5 ui-monospace, Consolas, monospace; }
+button { font: 19px var(--hand); background: var(--pink); color: #1b1a24; border: 2px solid var(--ink); border-radius: 3px; padding: 4px 16px; cursor: pointer; justify-self: start; }
+button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+details { background: var(--sheet); border: 1.5px solid var(--rule); padding: 14px 18px; }
+details summary { font: 20px var(--hand); cursor: pointer; }
+.retired { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 12px; }
+.retired img { width: 100%; border: 1.5px solid var(--rule); filter: grayscale(.35); }
+.small { font-size: 14px; color: var(--slate); }
+@media (max-width: 520px) { h1 { font-size: 42px; } .head h2 { font-size: 30px; } }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 2.5px solid var(--ink); padding-bottom: 0; }
+.tab { font: 26px var(--display); letter-spacing: .03em; background: var(--paper); color: var(--ink); border: 2.5px solid var(--ink); border-bottom: 0; border-radius: 4px 4px 0 0; padding: 4px 16px 2px; cursor: pointer; margin-bottom: -2.5px; }
+.tab[aria-selected="true"] { background: var(--sheet); }
+.panel { background: var(--sheet); border: 2.5px solid var(--ink); border-top: 0; padding: 18px; display: grid; gap: 16px; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { font: 19px var(--hand); background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; padding: 2px 14px; cursor: pointer; }
+.pill[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+.pill:focus-visible, .tab:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.unit { display: grid; gap: 12px; }
+.uh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.uh h3 { font: 40px/1 var(--display); margin: 0; letter-spacing: .02em; }
+.sub { font: 18px var(--hand); color: var(--wash); }
+.main { margin: 0; border: 2px solid var(--ink); line-height: 0; background: #f4ecdc; }
+.main img { width: 100%; height: auto; }
+.olds { display: flex; flex-wrap: wrap; gap: 10px; grid-column: 1 / -1; }
+.olds figure { width: min(260px, 100%); }
+.olds img { border: 1.5px solid var(--rule); opacity: .8; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.card { border: 2px solid var(--ink); padding: 12px 14px; background: var(--paper); }
+.card h4, .sh { font: 24px var(--display); letter-spacing: .03em; margin: 0 0 4px; }
+.card p { margin: 0; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; font: 17px var(--hand); }
+.swatches i { display: block; height: 52px; border: 2px solid var(--ink); margin-bottom: 4px; }
+.swatches small { color: var(--wash); }
+.lore { margin: 0; padding: 10px 14px; border-left: 4px solid var(--pink); background: var(--paper); max-width: 80ch; } .lore b { font: 18px var(--hand); display: block; }
+.rules { margin: 0; padding-left: 20px; display: grid; gap: 4px; max-width: 75ch; }
+</style>
+<main>
+<header><div class="eyebrow">Hardlight Raid · art reference, round 3 · 2 November 2026</div><h1>Hardlight reference sheets</h1>
+<p class="lede">Round 3: your keeps are canon (Tim-o, sniper, Scuttler, Bulwark, Enforcer); fixes for Runner, drone, police walker, Warden and the plaza. The start of the art style: a 360 sheet for every crew frame and every government unit, the level concepts, and the style rules the RAG now serves to every agent. Built from the ink boards and Tim-o's sheet. Nothing is canon until you mark it; kept sheets move to each character's reference page.</p>
+<div class="facts"><span><b>Sheets</b> 5 crew · 7 enemies · 3 levels</span><span><b>Model</b> Gemini 3.1 Flash Image via Scenario</span><span><b>Spent</b> 103 CU this round</span></div></header>
+<div class="tabs" role="tablist"><button type="button" class="tab" role="tab" data-g="style">Style</button><button type="button" class="tab" role="tab" data-g="crew">Crew</button><button type="button" class="tab" role="tab" data-g="enemies">Enemies</button><button type="button" class="tab" role="tab" data-g="levels">Levels</button></div>
+<section class="panel" id="p-style" hidden>
+<p class="lede">The look of Hardlight Raid, in one page. The full guide is <code>art/style/hardlight-ink.md</code>, which the RAG now indexes, so every agent's art prompt pulls from it.</p>
+<div class="cards">
+<div class="card"><h4>A comic on paper</h4><p>Black ink lines, a little wobbly. Flat watercolour washes, two tones per surface. Cream paper shows through.</p></div>
+<div class="card"><h4>Whose street is this?</h4><p>Crew machines: rounded, asymmetric, hand-built, graffiti. Government machines: hard angles, symmetric, identical.</p></div>
+<div class="card"><h4>Huge city, readable fight</h4><p>Mechs are 8 m and the city dwarfs them. Each unit reads by silhouette and one colour block.</p></div>
+</div>
+<h4 class="sh">Palette</h4>
+<div class="swatches">
+<div><i style="background:#f4ecdc"></i>Paper<br><small>cream</small></div>
+<div><i style="background:#5a5f8a"></i>Night wash<br><small>indigo</small></div>
+<div><i style="background:#8a93a3"></i>Detail<br><small>slate</small></div>
+<div><i style="background:#ff4f9a"></i>Crew<br><small>hot pink</small></div>
+<div><i style="background:#38e1ff"></i>Crew<br><small>cyan</small></div>
+<div><i style="background:#e0283c"></i>Government<br><small>red, canon</small></div>
+<div><i style="background:#3b4048"></i>Gov frame<br><small>gunmetal</small></div>
+<div><i style="background:#ff9a2e"></i>Street light<br><small>sodium</small></div>
+</div>
+<h4 class="sh">Rules</h4>
+<ul class="rules"><li>Crew shoot pink or cyan; the government shoots red. Never red on the crew, never pink or cyan on the government (your canon).</li>
+<li>Every unit gets a 360 sheet: front, side, back, 3/4 front, 3/4 rear, in one row on cream paper, like Tim-o's sheet.</li>
+<li>No words in images; labels go in engine or on the page.</li>
+<li>Mechs are 8 m (your call). Scale cues: door 2 m, lamp 6 m, a mech about two and a half trucks tall, towers 200 to 800 m. At most 4 crew in a fight.</li></ul>
+</section>
+<section class="panel" id="p-crew" hidden><p class="lede">Each co-op player has their own frame. Tim-o is the design anchor.</p><nav class="pills" aria-label="Crew frames"><button type="button" class="pill" data-tok="timo">Tim-o</button><button type="button" class="pill" data-tok="breaker">Breaker</button><button type="button" class="pill" data-tok="runner">Runner</button><button type="button" class="pill" data-tok="support">Support</button><button type="button" class="pill" data-tok="longshot">Longshot</button></nav><article class="unit" data-tok="timo" hidden>
+<header class="uh"><h3>Tim-o</h3><span class="tag">ASSET-012</span><span class="sub">Hero frame · 8 m · CANON</span></header>
+<figure class="main"><img src="../drafts/ASSET-012/turn-r2/ASSET-012-turn-r2.jpg" alt="Tim-o reference: front, side, back, three-quarter front and three-quarter rear views" loading="lazy"></figure>
+<blockquote class="lore"><b>Lore (proposed)</b> The frame every other crew frame was drawn against: round body, one lens, one big tool per arm. Eight metres of salmon hull with a sage band painted on by hand. The minigun on the left arm keeps the street busy; the pile-bunker on the right goes through whatever is still standing. Two tall cylinders on the back hold the reactor pack, scuffed bare where the crew climbs them to reach the hatch. Pink spray tags on the chest and back. Nobody signs them.</blockquote>
+<div class="notes"><div><h4 class="good">Works</h4><ul><li>Kept by you: canon in art/characters/tim-o/canon/turnaround-ink-v1.jpg.</li></ul></div><div><h4 class="fix">To fix</h4><ul><li>None.</li></ul></div></div>
+<div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-012" id="m-012-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-012" id="m-012-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-012" id="m-012-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-012" placeholder="Note (what to change)" aria-label="Note for Tim-o"></div>
+</article><article class="unit" data-tok="breaker" hidden>
+<header class="uh"><h3>Breaker</h3><span class="tag">ASSET-013</span><span class="sub">Heavy brawler · 8 m</span></header>
+<figure class="main"><img src="../drafts/ASSET-013/turn-r1/ASSET-013-turn-r1.jpg" alt="Breaker reference: front, side, back, three-quarter front and three-quarter rear views" loading="lazy"></figure>
+<blockquote class="lore"><b>Lore (proposed)</b> The widest shoulders in the crew, on an 8 m frame built to go in first. Slate plate under hot pink, then graffiti over both, pink and cyan, layer on layer, some of it older than the paint. A rotary gun on the right arm and a long breaching spike on the left. Two pink lamps sit low on its back so whoever follows it can find it in smoke. The chest plate has been beaten flat and rewelded more times than anyone logged.</blockquote>
+<div class="notes"><div><h4 class="good">Works</h4><ul><li>Unchanged; no mark yet.</li></ul></div><div><h4 class="fix">To fix</h4><ul><li>Graffiti carries made-up letters.</li></ul></div></div>
+<div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-013" id="m-013-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-013" id="m-013-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-013" id="m-013-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-013" placeholder="Note (what to change)" aria-label="Note for Breaker"></div>
+</article><article class="unit" data-tok="runner" hidden>
+<header class="uh"><h3>Runner</h3><span class="tag">ASSET-014</span><span class="sub">Canine sprinter · 8 m · your fix</span></header>
+<figure class="main"><img src="../drafts/ASSET-014/sprint-r1/ASSET-014-sprint-r1.jpg" alt="Runner reference: front, side, back, three-quarter front and three-quarter rear views" loading="lazy"></figure>
+<blockquote class="lore"><b>Lore (proposed)</b> Built to be two things. Standing, it is a lean 8 m frame in pale grey and cyan with a rotary gun on one arm. Folded down, it runs on all four limbs like a dog, head low, and the twin boosters on its back burn pink and cyan. In that shape it crosses a block faster than anything security fields. It carries the least armour in the crew and its pilot knows it. The hip bearings wear out so often that spares ride taped inside the hatch. It reaches the node first and leaves first.</blockquote>
+<div class="notes"><div><h4 class="good">Works</h4><ul><li>New: a full 360 of the four-legged sprint mode, matching the upright sheet (small, below) and the transform.</li></ul></div><div><h4 class="fix">To fix</h4><ul><li>Tell me what to change; you called it a cool concept and marked fix.</li></ul></div><div class="olds"><figure class="old"><img src="../drafts/ASSET-014/turn-r2/ASSET-014-turn-r2.jpg" alt="Earlier draft of Runner" loading="lazy"><figcaption>earlier: turn-r2</figcaption></figure><figure class="old"><img src="../drafts/ASSET-014/transform-r1/ASSET-014-transform-r1.jpg" alt="Earlier draft of Runner" loading="lazy"><figcaption>earlier: transform-r1</figcaption></figure></div></div>
+<div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-014" id="m-014-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-014" id="m-014-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-014" id="m-014-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-014" placeholder="Note (what to change)" aria-label="Note for Runner"></div>
+</article><article class="unit" data-tok="support" hidden>
+<header class="uh"><h3>Support</h3><span class="tag">ASSET-015</span><span class="sub">Shield and drone · 8 m</span></header>
+<figure class="main"><img src="../drafts/ASSET-015/turn-r1/ASSET-015-turn-r1.jpg" alt="Support reference: front, side, back, three-quarter front and three-quarter rear views" loading="lazy"></figure>
+<blockquote class="lore"><b>Lore (proposed)</b> Called Support until the crew agrees on something better, which it has not. Eight metres of lime and grey plate, the bulkiest hull after Breaker&#x27;s. The left arm carries a slab shield cut from salvage, scored where it caught shots meant for someone else. A small drone with one green eye hovers off its shoulder and never strays far. A row of pink lamps on its back panel is bright enough to find in the rain. Support rarely gets the kill. It is usually the one still standing at extraction.</blockquote>
+<div class="notes"><div><h4 class="good">Works</h4><ul><li>Unchanged; no mark yet.</li></ul></div><div><h4 class="fix">To fix</h4><ul><li>Shield vanishes in the back views.</li></ul></div></div>
+<div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-015" id="m-015-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-015" id="m-015-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-015" id="m-015-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-015" placeholder="Note (what to change)" aria-label="Note for Support"></div>
+</article><article class="unit" data-tok="longshot" hidden>
+<header class="uh"><h3>Longshot</h3><span class="tag">ASSET-016</span><span class="sub">Long-range frame · 8 m</span></header>
+<figure class="main"><img src="../drafts/ASSET-016/turn-r1/ASSET-016-turn-r1.jpg" alt="Longshot reference: front, side, back, three-quarter front and three-quarter rear views" loading="lazy"></figure>
+<blockquote class="lore"><b>Lore (proposed)</b> Tall, thin, and the only crew frame that would rather not be close. Burnt orange over tan, worn to bare metal at the knees. It holds a twin-barrelled rifle in both hands, longer than its own arm span. One pink lens under a hooded head, and a blade fin rising off the back. Longshot works from two blocks away and is gone before the red lasers find the angle. The stilt legs are the weakest thing about it, and its pilot plans every shot around them.</blockquote>
+<div class="notes"><div><h4 class="good">Works</h4><ul><li>Unchanged; no mark yet.</li></ul></div><div><h4 class="fix">To fix</h4><ul><li>None.</li></ul></div></div>
+<div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-016" id="m-016-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-016" id="m-016-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-016" id="m-016-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-016" placeholder="Note (what to change)" aria-label="Note for Longshot"></div>
+</article></section>
+<section class="panel" id="p-enemies" hidden><p class="lede">Every enemy as a 360 sheet, with your round 2 fixes. Earlier drafts are shown small under each.</p><nav class="pills" aria-label="Government units"><button type="button" class="pill" data-tok="drone">Riot drone</button><button type="button" class="pill" data-tok="walker">Police walker</button><button type="button" class="pill" data-tok="sniper">Rooftop sniper</button><button type="button" class="pill" data-tok="scuttler">Scuttler</button><button type="button" class="pill" data-tok="bulwark">Bulwark</button><button type="button" class="pill" data-tok="enforcer">Enforcer</button><button type="button" class="pill" data-tok="warden">Warden</button></nav><article class="unit" data-tok="drone" hidden>
+<header class="uh"><h3>Riot drone</h3><span class="tag">ASSET-005</span><span class="sub">Patrol bot · about 5.3 m · your fix</span></header>
+<figure class="main"><img src="../drafts/ASSET-005/turn-r4/ASSET-005-turn-r4.jpg" alt="Riot drone reference: front, side, back, three-quarter front and three-quarter rear views" loading="lazy"></figure>
+<blockquote class="lore"><b>Lore (proposed)</b> Security&#x27;s most common sight, and its most common sound. A red hull about 5.3 m across, four ducted rotors ringed in black and yellow, one red eye in front and two small lamps underneath. It hangs over the street, fires short red bursts and backs off when a mech closes in. Lose it for three seconds and it stops looking; it was built to be replaced, not to be clever. The claws folded under it are for landing. Security drops them from rooftop height and they land where they land, sometimes on a mech.</blockquote>
+<div class="notes"><div><h4 class="good">Works</h4><ul><li>Side view now shows the near rotor and two behind; no text.</li></ul></div><div><h4 class="fix">To fix</h4><ul><li>Your fix had no note: tell me if it was something else.</li></ul></div><div class="olds"><figure class="old"><img src="../drafts/ASSET-005/turn-r3/ASSET-005-turn-r3.jpg" alt="Earlier draft of Riot drone" loading="lazy"><figcaption>earlier: turn-r3</figcaption></figure></div></div>
+<div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-005" id="m-005-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-005" id="m-005-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-005" id="m-005-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-005" placeholder="Note (what to change)" aria-label="Note for Riot drone"></div>
+</article><article class="unit" data-tok="walker" hidden>
+<header class="uh"><h3>Police walker</h3><span class="tag">ASSET-006</span><span class="sub">Heavy loader · about 6.5 m · your fix</span></header>
+<figure class="main"><img src="../drafts/ASSET-006/turn-r4/ASSET-006-turn-r4.jpg" alt="Police walker reference: front, side, back, three-quarter front and three-quarter rear views" loading="lazy"></figure>
+<blockquote class="lore"><b>Lore (proposed)</b> A red armoured walker on four thick legs, about 6.5 m at the hump, built hunched like a bull. The plow on its face is plain steel, scored white by barricades. A slot of small red eyes sits just above it. It finds a mech, lowers the plow, stops for half a breath, then charges in a straight line through whatever is in the way: barriers, windows, containers. Then it stands still while its legs reset, and that is the moment the crew waits for. Light guns barely mark the plate.</blockquote>
+<div class="notes"><div><h4 class="good">Works</h4><ul><li>Back turret removed: the GDD loader does not shoot, it charges.</li></ul></div><div><h4 class="fix">To fix</h4><ul><li>The 3/4 views are still stacked small.</li><li>Your fix had no note: was it the turret, the layout, or something else?</li></ul></div><div class="olds"><figure class="old"><img src="../drafts/ASSET-006/turn-r3/ASSET-006-turn-r3.jpg" alt="Earlier draft of Police walker" loading="lazy"><figcaption>earlier: turn-r3</figcaption></figure></div></div>
+<div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-006" id="m-006-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-006" id="m-006-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-006" id="m-006-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-006" placeholder="Note (what to change)" aria-label="Note for Police walker"></div>
+</article><article class="unit" data-tok="sniper" hidden>
+<header class="uh"><h3>Rooftop sniper</h3><span class="tag">ASSET-007</span><span class="sub">Bounty sniper · about 5 m · CANON</span></header>
+<figure class="main"><img src="../drafts/ASSET-007/turn-r2/ASSET-007-turn-r2.jpg" alt="Rooftop sniper reference: front, side, back, three-quarter front and three-quarter rear views" loading="lazy"></figure>
+<blockquote class="lore"><b>Lore (proposed)</b> Thin as a street lamp and about 5 m tall, red plate on a gunmetal frame, hazard stripes on the shoulders. The head is a flat block with three red lenses. The rifle is longer than the body. It stands on a rooftop pad and draws one thin red line on its target before it fires; that line is all the warning anyone gets. It never keeps a roof for long. Take the roof out from under it and it comes down with the rubble, and it gets up slowly.</blockquote>
+<div class="notes"><div><h4 class="good">Works</h4><ul><li>Canon.</li></ul></div><div><h4 class="fix">To fix</h4><ul><li>None.</li></ul></div></div>
+<div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-007" id="m-007-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-007" id="m-007-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-007" id="m-007-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-007" placeholder="Note (what to change)" aria-label="Note for Rooftop sniper"></div>
+</article><article class="unit" data-tok="scuttler" hidden>
+<header class="uh"><h3>Scuttler</h3><span class="tag">ASSET-008</span><span class="sub">Tick drone · about 2.7 m · CANON</span></header>
+<figure class="main"><img src="../drafts/ASSET-008/turn-r3/ASSET-008-turn-r3.jpg" alt="Scuttler reference: front, side, back, three-quarter front and three-quarter rear views" loading="lazy"></figure>
+<blockquote class="lore"><b>Lore (proposed)</b> They come four at a time. Each is a red ball about 2.7 m high on six short legs, banded black and yellow at the waist, with one red eye in front and a glowing hexagonal vent behind. A Scuttler runs straight at the nearest mech. Close in, the vent flashes, and then there is a hole in the street. It does not care who else is standing in the blast. Shoot one early and it goes off where it is. Knock one into a police walker and it goes off there instead.</blockquote>
+<div class="notes"><div><h4 class="good">Works</h4><ul><li>Kept by you: canon in art/characters/scuttler/.</li></ul></div><div><h4 class="fix">To fix</h4><ul><li>None.</li></ul></div></div>
+<div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-008" id="m-008-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-008" id="m-008-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-008" id="m-008-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-008" placeholder="Note (what to change)" aria-label="Note for Scuttler"></div>
+</article><article class="unit" data-tok="bulwark" hidden>
+<header class="uh"><h3>Bulwark</h3><span class="tag">ASSET-009</span><span class="sub">Shield walker · about 7 m · CANON</span></header>
+<figure class="main"><img src="../drafts/ASSET-009/turn-r2/ASSET-009-turn-r2.jpg" alt="Bulwark reference: front, side, back, three-quarter front and three-quarter rear views" loading="lazy"></figure>
+<blockquote class="lore"><b>Lore (proposed)</b> Most of what you see is the shield: almost as tall as the 7 m walker behind it, striped black and yellow, with a narrow lit slot to look through. A short gun hangs in the other hand, rarely used. It walks the street at a steady pace and turns slowly. Anything that comes at its face meets the shield; anything that gets too close meets its edge. The back is another matter. The armour stops at the shoulders and the red core sits open behind a grille. Security issues every one of them that way.</blockquote>
+<div class="notes"><div><h4 class="good">Works</h4><ul><li>Canon.</li></ul></div><div><h4 class="fix">To fix</h4><ul><li>None.</li></ul></div></div>
+<div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-009" id="m-009-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-009" id="m-009-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-009" id="m-009-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-009" placeholder="Note (what to change)" aria-label="Note for Bulwark"></div>
+</article><article class="unit" data-tok="enforcer" hidden>
+<header class="uh"><h3>Enforcer</h3><span class="tag">ASSET-011</span><span class="sub">Government mech · about 8 m · CANON</span></header>
+<figure class="main"><img src="../drafts/ASSET-011/turn-r1/ASSET-011-turn-r1.jpg" alt="Enforcer reference: front, side, back, three-quarter front and three-quarter rear views" loading="lazy"></figure>
+<blockquote class="lore"><b>Lore (proposed)</b> The same height as a crew frame, the same two arms and two legs, issued by the dozen. Eight metres of crimson plate, a single red visor, black and yellow patches on shoulder and knee, a long rifle carried at the ready. Two thrusters on the back pack sit dark until it needs them. No tags, no repairs, no mismatched panels: every Enforcer on a street matches the last one to the bolt. Where a crew frame has dents with stories, an Enforcer has a part number.</blockquote>
+<div class="notes"><div><h4 class="good">Works</h4><ul><li>Kept by you: canon in art/characters/enforcer/.</li></ul></div><div><h4 class="fix">To fix</h4><ul><li>None.</li></ul></div></div>
+<div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-011" id="m-011-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-011" id="m-011-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-011" id="m-011-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-011" placeholder="Note (what to change)" aria-label="Note for Enforcer"></div>
+</article><article class="unit" data-tok="warden" hidden>
+<header class="uh"><h3>Warden</h3><span class="tag">ASSET-010</span><span class="sub">Boss · about 28 m · your fix</span></header>
+<figure class="main"><img src="../drafts/ASSET-010/turn-r5/ASSET-010-turn-r5.jpg" alt="Warden reference: front, side, back, three-quarter front and three-quarter rear views" loading="lazy"></figure>
+<blockquote class="lore"><b>Lore (proposed)</b> Twenty-eight metres of red armour on four clawed legs, smoke rolling off the stacks on its back. Under the brow plate sits a cluster of small red eyes; two rotary cannons hang beneath the hull. Three platforms on its crown each carry a sniper, and while any of them is still up the hull shrugs off half of what hits it. It calls shells down the street in straight lines and marks the ground before they land. Hurt, it opens its belly and lets Scuttlers out. The legs are the honest part: four of them, each one breakable, and when the last one goes the whole thing comes down.</blockquote>
+<div class="notes"><div><h4 class="good">Works</h4><ul><li>Claw arms kept; the side views now show all four legs.</li></ul></div><div><h4 class="fix">To fix</h4><ul><li>The model drew two rows (eight views) and changed the face to one big eye with teeth.</li><li>The riders became seated red pilots, not snipers. Pick this face or the old one (small, below).</li></ul></div><div class="olds"><figure class="old"><img src="../drafts/ASSET-010/turn-r4/ASSET-010-turn-r4.jpg" alt="Earlier draft of Warden" loading="lazy"><figcaption>earlier: turn-r4</figcaption></figure></div></div>
+<div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-010" id="m-010-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-010" id="m-010-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-010" id="m-010-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-010" placeholder="Note (what to change)" aria-label="Note for Warden"></div>
+</article></section>
+<section class="panel" id="p-levels" hidden><p class="lede">The avenue is kept as concept art; the plaza and the interchange carry your fixes.</p><nav class="pills" aria-label="Level concepts"><button type="button" class="pill" data-tok="plaza">Plaza siege</button><button type="button" class="pill" data-tok="avenue">Avenue canyon</button><button type="button" class="pill" data-tok="interchange">Stacked interchange</button></nav><article class="unit" data-tok="plaza" hidden>
+<header class="uh"><h3>Plaza siege</h3><span class="tag">ASSET-004</span><span class="sub">Your fix · ink-r6</span></header>
+<figure class="main"><img src="../drafts/ASSET-004/ink-r6/ASSET-004-ink-r6.jpg" alt="Plaza siege reference: front, side, back, three-quarter front and three-quarter rear views" loading="lazy"></figure>
+
+<div class="notes"><div><h4 class="good">Works</h4><ul><li>Exactly 4 crew, one of each from the sheets (Runner, Tim-o, Breaker, Support); no background crew.</li></ul></div><div><h4 class="fix">To fix</h4><ul><li>The small red spider turrets are not on any sheet yet.</li></ul></div><div class="olds"><figure class="old"><img src="../drafts/ASSET-004/ink-r5/ASSET-004-ink-r5.jpg" alt="Earlier draft of Plaza siege" loading="lazy"><figcaption>earlier: ink-r5</figcaption></figure></div></div>
+<div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-004" id="m-004-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-004" id="m-004-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-004" id="m-004-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-004" placeholder="Note (what to change)" aria-label="Note for Plaza siege"></div>
+</article><article class="unit" data-tok="avenue" hidden>
+<header class="uh"><h3>Avenue canyon</h3><span class="tag">ASSET-002</span><span class="sub">ink-r3 · no mark this round</span></header>
+<figure class="main"><img src="../drafts/ASSET-002/ink-r3/ASSET-002-ink-r3.jpg" alt="Avenue canyon reference: front, side, back, three-quarter front and three-quarter rear views" loading="lazy"></figure>
+
+<div class="notes"><div><h4 class="good">Works</h4><ul><li>Unchanged.</li></ul></div><div><h4 class="fix">To fix</h4><ul><li>Crew drifted off-model.</li></ul></div></div>
+<div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-002" id="m-002-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-002" id="m-002-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-002" id="m-002-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-002" placeholder="Note (what to change)" aria-label="Note for Avenue canyon"></div>
+</article><article class="unit" data-tok="interchange" hidden>
+<header class="uh"><h3>Stacked interchange</h3><span class="tag">ASSET-003</span><span class="sub">ink-r5 · no mark this round</span></header>
+<figure class="main"><img src="../drafts/ASSET-003/ink-r5/ASSET-003-ink-r5.jpg" alt="Stacked interchange reference: front, side, back, three-quarter front and three-quarter rear views" loading="lazy"></figure>
+
+<div class="notes"><div><h4 class="good">Works</h4><ul><li>Unchanged.</li></ul></div><div><h4 class="fix">To fix</h4><ul><li>Top-deck trucks read large.</li></ul></div></div>
+<div class="marks"><fieldset><legend>Mark</legend><label class="choice"><input type="radio" name="m-003" id="m-003-keep" value="keep"><span>Keep</span></label><label class="choice"><input type="radio" name="m-003" id="m-003-fix" value="fix"><span>Fix</span></label><label class="choice"><input type="radio" name="m-003" id="m-003-drop" value="drop"><span>Drop</span></label></fieldset><input type="text" id="n-003" placeholder="Note (what to change)" aria-label="Note for Stacked interchange"></div>
+</article></section>
+<section class="send" aria-labelledby="send-h"><h2 id="send-h">Your marks</h2><p class="small" style="margin:0">Marks stay in this browser only. Copy them and paste them into the Metr<span class="z">0</span>niks thread.</p><pre id="out">No marks yet.</pre><button type="button" id="copy">Copy marks</button></section>
+</main>
+<script>
+(() => {
+  const ids = [["ASSET-012", "012", "Tim-o"], ["ASSET-013", "013", "Breaker"], ["ASSET-014", "014", "Runner"], ["ASSET-015", "015", "Support"], ["ASSET-016", "016", "Longshot"], ["ASSET-005", "005", "Riot drone"], ["ASSET-006", "006", "Police walker"], ["ASSET-007", "007", "Rooftop sniper"], ["ASSET-008", "008", "Scuttler"], ["ASSET-009", "009", "Bulwark"], ["ASSET-011", "011", "Enforcer"], ["ASSET-010", "010", "Warden"], ["ASSET-004", "004", "Plaza siege"], ["ASSET-002", "002", "Avenue canyon"], ["ASSET-003", "003", "Stacked interchange"]];
+  const groups = { style: [], crew: ["timo", "breaker", "runner", "support", "longshot"], enemies: ["drone", "walker", "sniper", "scuttler", "bulwark", "enforcer", "warden"], levels: ["plaza", "avenue", "interchange"] };
+  const tabs = [...document.querySelectorAll(".tab")];
+  function show(group, tok) {
+    tabs.forEach(t => t.setAttribute("aria-selected", t.dataset.g === group));
+    document.querySelectorAll(".panel").forEach(p => p.hidden = p.id !== "p-" + group);
+    const panel = document.getElementById("p-" + group);
+    if (groups[group].length) {
+      tok = groups[group].includes(tok) ? tok : groups[group][0];
+      panel.querySelectorAll(".unit").forEach(u => u.hidden = u.dataset.tok !== tok);
+      panel.querySelectorAll(".pill").forEach(p => p.setAttribute("aria-pressed", p.dataset.tok === tok));
+    }
+  }
+  tabs.forEach(t => t.addEventListener("click", () => show(t.dataset.g)));
+  document.querySelectorAll(".pill").forEach(p => p.addEventListener("click", () => show(p.closest(".panel").id.slice(2), p.dataset.tok)));
+  const h = (location.hash || "").slice(1);
+  const g = Object.keys(groups).find(k => k === h || groups[k].includes(h));
+  show(g || "enemies", h);
+
+  const out = document.getElementById("out"), KEY = "hardlight-reference-r3";
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
+  const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+  const state = load();
+  function render() {
+    const lines = ids.map(([id, n, name]) => { const m = state[n] || {}; if (!m.mark && !m.note) return null;
+      return `${id} ${name}: ${m.mark || "no mark"}${m.note ? " - " + m.note : ""}`; }).filter(Boolean);
+    out.textContent = lines.length ? lines.join("\n") : "No marks yet.";
+  }
+  for (const [, n] of ids) {
+    const m = state[n] || (state[n] = {});
+    if (m.mark) { const r = document.getElementById(`m-${n}-${m.mark}`); if (r) r.checked = true; }
+    const note = document.getElementById(`n-${n}`); if (m.note) note.value = m.note;
+    document.querySelectorAll(`input[name="m-${n}"]`).forEach(r => r.addEventListener("change", () => { m.mark = r.value; save(state); render(); }));
+    note.addEventListener("input", () => { m.note = note.value.trim(); save(state); render(); });
+  }
+  document.getElementById("copy").addEventListener("click", () => {
+    const btn = document.getElementById("copy");
+    navigator.clipboard.writeText(out.textContent).then(() => { btn.textContent = "Copied"; setTimeout(() => btn.textContent = "Copy marks", 1500); })
+      .catch(() => { const r = document.createRange(); r.selectNodeContents(out); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = "Selected: copy it"; });
+  });
+  render();
+})();
+</script>
