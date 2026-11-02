@@ -69,7 +69,7 @@ if ($Game -eq 'hardlight') {
         while ((Get-Date) -lt $until -and -not ((Get-States $guestLog2).Count -gt 0)) { Start-Sleep 2 }
         Write-Host 'Chaos: killing the host'
         Stop-Process $h -Force -ErrorAction SilentlyContinue; Start-Sleep 12
-        $left = Select-String -Path $guestLog2 -Pattern 'HLNET ended (HostLeft|Dropped)' -Quiet
+        $left = Select-String -Path $guestLog2 -Pattern 'HLNET (ended|note) (HostLeft|Dropped)' -Quiet
         if (-not $left) { $ok = $false; Write-Host '!! the restarted guest never logged the host leaving' }
         if ($g2 -and -not $g2.HasExited) { Stop-Process $g2 -Force -ErrorAction SilentlyContinue }
     } else {

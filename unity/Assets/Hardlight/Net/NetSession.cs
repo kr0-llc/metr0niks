@@ -37,6 +37,7 @@ namespace Hardlight.Netplay
             utp = go.AddComponent<UnityTransport>();
             nm = go.AddComponent<NetworkManager>();
             nm.NetworkConfig = new NetworkConfig { NetworkTransport = utp, ConnectionApproval = true, TickRate = 30, EnableSceneManagement = false };
+            utp.MaxPacketQueueSize = 4096;       // the guest builds the raid on one frame (seconds); the default 128 overflows and drops frames
             nm.ConnectionApprovalCallback = Approve;
             return nm;
         }
@@ -173,7 +174,7 @@ namespace Hardlight.Netplay
         // Once the raid starts the room is locked: nobody new can find it.
         public async void LockRoom()
         {
-            try { if (session != null && session.IsHost) { var h = session.AsHost(); h.IsLocked = true; await h.SavePropertiesAsync(); } }
+            try { if (session != null && session.IsHost) { var h = session.AsHost(); h.IsPrivate = true; await h.SavePropertiesAsync();   // unlisted, but not locked: a dropped pilot must still be able to join by code to rejoin } }
             catch (Exception e) { Debug.LogWarning("[Hardlight.Net] lock: " + e.Message); }
         }
 
