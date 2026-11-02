@@ -1,0 +1,55 @@
+{
+  "agent": "narrative-consistency",
+  "request_id": "2026-11-02-salvage-items",
+  "date": "2026-11-02",
+  "mode": "build",
+  "brief": {
+    "request_id": "2026-11-02-salvage-items",
+    "kind": "item",
+    "ask": "Salvage parts a crew mech tears out of government security enemies, banked as scrap on extraction",
+    "types": [
+      "enemy"
+    ],
+    "count": 5,
+    "support": [
+      "term.scrap",
+      "faction.government"
+    ]
+  },
+  "inputs_read": [
+    {
+      "path": "submissions/assignment-3-agent-crew/runs/2026-11-02-salvage-items/2026-11-02-salvage-items.yaml"
+    },
+    {
+      "path": "lore/style.md"
+    },
+    {
+      "path": "lore id enemy.enforcer"
+    },
+    {
+      "path": "lore id term.scrap"
+    },
+    {
+      "path": "lore id faction.government"
+    },
+    {
+      "path": "lore id enemy.scuttler"
+    },
+    {
+      "path": "lore id enemy.bulwark"
+    },
+    {
+      "path": "lore id enemy.warden"
+    },
+    {
+      "path": "lore id enemy.bounty-sniper"
+    }
+  ],
+  "verdict": "pass",
+  "summary": "5 item lines after 3 round(s); 0 open findings. All grounding is proposed lore, so every line stays proposed until kr0 accepts it.",
+  "findings": [],
+  "not_checked": [
+    "Voice against a speaker Voice section (no speaker entry has one yet)",
+    "Lines already in content/text/"
+  ]
+}

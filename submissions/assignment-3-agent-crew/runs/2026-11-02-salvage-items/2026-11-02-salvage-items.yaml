@@ -1,0 +1,40 @@
+- id: item.salvage-items.1
+  kind: item
+  speaker: ""
+  context: "Salvage card: Enforcer armour plate"
+  text: "Armour plate torn from an Enforcer. Government mechs that mirror the crew's own. Banked as Scrap only if you get out."
+  grounded_in: [enemy.enforcer, term.scrap, faction.government]
+  status: proposed
+  source: "metr0niks crew (offline rules), 2026-11-02-salvage-items"
+- id: item.salvage-items.2
+  kind: item
+  speaker: ""
+  context: "Salvage card: Scuttler fuse cap"
+  text: "Fuse cap torn from a Scuttler. A small crawling bomb that comes in packs of four and blows up next to mechs. Banked as Scrap only if you get out."
+  grounded_in: [enemy.scuttler, term.scrap, faction.government]
+  status: proposed
+  source: "metr0niks crew (offline rules), 2026-11-02-salvage-items"
+- id: item.salvage-items.3
+  kind: item
+  speaker: ""
+  context: "Salvage card: Bulwark shield plate"
+  text: "Shield plate torn from a Bulwark. A slow walker behind a riot shield that blocks hits from the front. Banked as Scrap only if you get out."
+  grounded_in: [enemy.bulwark, term.scrap, faction.government]
+  status: proposed
+  source: "metr0niks crew (offline rules), 2026-11-02-salvage-items"
+- id: item.salvage-items.4
+  kind: item
+  speaker: ""
+  context: "Salvage card: Warden command relay"
+  text: "Command relay torn from a Warden. A four-legged command walker carrying three Bounty snipers on its back. Banked as Scrap only if you get out."
+  grounded_in: [enemy.warden, term.scrap, faction.government]
+  status: proposed
+  source: "metr0niks crew (offline rules), 2026-11-02-salvage-items"
+- id: item.salvage-items.5
+  kind: item
+  speaker: ""
+  context: "Salvage card: Bounty sniper scope lens"
+  text: "Scope lens torn from a Bounty sniper. A sniper boss that fights from roof edges. Banked as Scrap only if you get out."
+  grounded_in: [enemy.bounty-sniper, term.scrap, faction.government]
+  status: proposed
+  source: "metr0niks crew (offline rules), 2026-11-02-salvage-items"

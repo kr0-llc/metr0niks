@@ -1,0 +1,50 @@
+{
+  "lines": [
+    {
+      "target": "enemy.enforcer",
+      "grounding": [
+        "enemy.enforcer",
+        "term.scrap",
+        "faction.government"
+      ],
+      "angle": "Show Enforcer through one concrete detail: Government mechs that mirror the crew's own; in solo story, a rival Enforcer is a set-piec"
+    },
+    {
+      "target": "enemy.scuttler",
+      "grounding": [
+        "enemy.scuttler",
+        "term.scrap",
+        "faction.government"
+      ],
+      "angle": "Show Scuttler through one concrete detail: A small crawling bomb that comes in packs of four and blows up next to mechs"
+    },
+    {
+      "target": "enemy.bulwark",
+      "grounding": [
+        "enemy.bulwark",
+        "term.scrap",
+        "faction.government"
+      ],
+      "angle": "Show Bulwark through one concrete detail: A slow walker behind a riot shield that blocks hits from the front and bashes mechs back"
+    },
+    {
+      "target": "enemy.warden",
+      "grounding": [
+        "enemy.warden",
+        "term.scrap",
+        "faction.government"
+      ],
+      "angle": "Show The Warden through one concrete detail: The level-5 big boss: a four-legged command walker carrying three Bounty snipers on its ba"
+    },
+    {
+      "target": "enemy.bounty-sniper",
+      "grounding": [
+        "enemy.bounty-sniper",
+        "term.scrap",
+        "faction.government"
+      ],
+      "angle": "Show Bounty sniper through one concrete detail: A sniper boss that fights from roof edges; the Hardlight recast puts it on a rooftop pad w"
+    }
+  ],
+  "notes": "5 lines over 5 targets, ranked by lore search."
+}

@@ -1,0 +1,48 @@
+- id: bark.security-barks.1
+  kind: bark
+  speaker: "Security"
+  context: "Raid, after the crew breaks line of sight"
+  text: "Lost visual in Overpass Sector 4. Resume sweep."
+  grounded_in: [place.overpass-sector-4, faction.government]
+  status: proposed
+  source: "metr0niks crew (offline rules), 2026-11-02-security-barks"
+- id: bark.security-barks.2
+  kind: bark
+  speaker: "Security"
+  context: "Raid, after the crew breaks line of sight"
+  text: "All units: target dark in the city."
+  grounded_in: [place.the-city, faction.government]
+  status: proposed
+  source: "metr0niks crew (offline rules), 2026-11-02-security-barks"
+- id: bark.security-barks.3
+  kind: bark
+  speaker: "Security"
+  context: "Raid, after the crew breaks line of sight"
+  text: "Enforcer team, widen the arc."
+  grounded_in: [enemy.enforcer, faction.government]
+  status: proposed
+  source: "metr0niks crew (offline rules), 2026-11-02-security-barks"
+- id: bark.security-barks.4
+  kind: bark
+  speaker: "Security"
+  context: "Raid, after the crew breaks line of sight"
+  text: "Thermal is cold. Scuttlers, fan out."
+  grounded_in: [enemy.scuttler, faction.government]
+  status: proposed
+  source: "metr0niks crew (offline rules), 2026-11-02-security-barks"
+- id: bark.security-barks.5
+  kind: bark
+  speaker: "Security"
+  context: "Raid, after the crew breaks line of sight"
+  text: "Bulwark unit, hold. Await thermal."
+  grounded_in: [enemy.bulwark, faction.government]
+  status: proposed
+  source: "metr0niks crew (offline rules), 2026-11-02-security-barks"
+- id: bark.security-barks.6
+  kind: bark
+  speaker: "Security"
+  context: "Raid, after the crew breaks line of sight"
+  text: "Command to Warden: report last contact."
+  grounded_in: [enemy.warden, faction.government]
+  status: proposed
+  source: "metr0niks crew (offline rules), 2026-11-02-security-barks"

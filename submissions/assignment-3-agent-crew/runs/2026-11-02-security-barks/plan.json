@@ -1,0 +1,53 @@
+{
+  "lines": [
+    {
+      "target": "place.overpass-sector-4",
+      "grounding": [
+        "place.overpass-sector-4",
+        "faction.government"
+      ],
+      "angle": "Show Overpass Sector 4 through one concrete detail: The GDD's one map: five districts from the Underpass to the Terminus Yard, 216 x 48 x 8 m"
+    },
+    {
+      "target": "place.the-city",
+      "grounding": [
+        "place.the-city",
+        "faction.government"
+      ],
+      "angle": "Show The city through one concrete detail: The city the game is set in, split into districts. Overpass Sector 4 can be one of them"
+    },
+    {
+      "target": "enemy.enforcer",
+      "grounding": [
+        "enemy.enforcer",
+        "faction.government"
+      ],
+      "angle": "Show Enforcer through one concrete detail: Government mechs that mirror the crew's own; in solo story, a rival Enforcer is a set-piec"
+    },
+    {
+      "target": "enemy.scuttler",
+      "grounding": [
+        "enemy.scuttler",
+        "faction.government"
+      ],
+      "angle": "Show Scuttler through one concrete detail: A small crawling bomb that comes in packs of four and blows up next to mechs"
+    },
+    {
+      "target": "enemy.bulwark",
+      "grounding": [
+        "enemy.bulwark",
+        "faction.government"
+      ],
+      "angle": "Show Bulwark through one concrete detail: A slow walker behind a riot shield that blocks hits from the front and bashes mechs back"
+    },
+    {
+      "target": "enemy.warden",
+      "grounding": [
+        "enemy.warden",
+        "faction.government"
+      ],
+      "angle": "Show The Warden through one concrete detail: The level-5 big boss: a four-legged command walker carrying three Bounty snipers on its ba"
+    }
+  ],
+  "notes": "6 lines over 6 targets, ranked by lore search."
+}

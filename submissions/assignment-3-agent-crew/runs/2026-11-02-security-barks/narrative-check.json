@@ -1,0 +1,57 @@
+{
+  "agent": "narrative-consistency",
+  "request_id": "2026-11-02-security-barks",
+  "date": "2026-11-02",
+  "mode": "build",
+  "brief": {
+    "request_id": "2026-11-02-security-barks",
+    "kind": "bark",
+    "ask": "Government security losing sight of a crew mech in the districts of Overpass Sector 4",
+    "types": [
+      "place",
+      "enemy"
+    ],
+    "count": 6,
+    "speaker": "Security",
+    "context": "Raid, after the crew breaks line of sight",
+    "support": [
+      "faction.government"
+    ]
+  },
+  "inputs_read": [
+    {
+      "path": "submissions/assignment-3-agent-crew/runs/2026-11-02-security-barks/2026-11-02-security-barks.yaml"
+    },
+    {
+      "path": "lore/style.md"
+    },
+    {
+      "path": "lore id place.overpass-sector-4"
+    },
+    {
+      "path": "lore id faction.government"
+    },
+    {
+      "path": "lore id place.the-city"
+    },
+    {
+      "path": "lore id enemy.enforcer"
+    },
+    {
+      "path": "lore id enemy.scuttler"
+    },
+    {
+      "path": "lore id enemy.bulwark"
+    },
+    {
+      "path": "lore id enemy.warden"
+    }
+  ],
+  "verdict": "pass",
+  "summary": "6 bark lines after 1 round(s); 0 open findings. All grounding is proposed lore, so every line stays proposed until kr0 accepts it.",
+  "findings": [],
+  "not_checked": [
+    "Voice against a speaker Voice section (no speaker entry has one yet)",
+    "Lines already in content/text/"
+  ]
+}
