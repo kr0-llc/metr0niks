@@ -140,6 +140,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/boards-hardlight/README.md](art/boards-hardlight/README.md) | Hardlight Raid art boards |
 | [art/boards-hardlight/index.html](art/boards-hardlight/index.html) | Hardlight Raid art boards: review page |
 | [art/raid-lab/index.html](art/raid-lab/index.html) | Ink Raid Lab captures (procedural Hardlight Raid districts) |
+| [art/metro-lab/](art/metro-lab/) | Metro Lab verifier captures (Unity, seed 4, 1920 x 1080): overview, avenue canyon, plaza siege, stacked interchange |
 | [feedback/synthetic/2026-11-01-raid-lab.md](feedback/synthetic/2026-11-01-raid-lab.md) | Reviewer report: Raid Lab |
 | [feedback/synthetic/2026-11-01-net-poc.md](feedback/synthetic/2026-11-01-net-poc.md) | Net POC review |
 | [feedback/synthetic/2026-11-02-hardlight-m1-review.md](feedback/synthetic/2026-11-02-hardlight-m1-review.md) | Hardlight Raid M1 review, rounds 1 and 2 (implementer and juicer passes) |
