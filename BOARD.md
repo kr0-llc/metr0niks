@@ -379,6 +379,28 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 - **Claims:** new `unity/Assets/Hardlight/Net/` (asmdef `Hardlight.Net`), `unity/Assets/Hardlight/Tests/Net/`, `HlRunner` / `HlGame` / `HlHud` seams, `tools/playtest/` (`-Game hardlight`). Steps 1 to 6 in the plan; nothing started.
 - **Specialists:** exploit-hunter (audit) on co-op scrap, pods, level-cap carry; game-feel after step 6.
 
+### Metro Lab city readability: PAUSED (handoff, 2026-11-02 22:44Z)
+
+kr0 paused this workflow at 22:43Z to save tokens. The next slice was launched and stopped before it changed any file. Nothing is half-done, and main is green at 836f320.
+
+- **Done and on main:** scale and density, the 8 m mech proxy (M), F2 density controls with mech guards, ink pass 2 (Metro Lab's own shaders), and the verifier PASS at 1080p (see the notes above). The city-planner review is at `feedback/synthetic/city-planner/2026-11-02-metro-lab-captures.md` (5 High, 8 Medium, 3 Low).
+- **Not started, all of the next slice:**
+  1. H1: network ends become fog run-outs, tunnel portals or red State checkpoints.
+  2. H2: per-zone height caps and roof and wall palettes.
+  3. H3: a real slum (8-24 m shacks, 8 m alleys, markets against the core).
+  4. H4: the security base gets a low-rise ring, a spire at least 64 m above its neighbours, walls, turrets and red floods.
+  5. H5: colour roles (pink for crew tags only, cyan for holograms and transit, magenta for megacorp ads, red State propaganda).
+  6. Dress the city per zone with the trim kit (ASSET-031), Chinglish signs (ASSET-029 r2), State propaganda (030a), megacorp ads (030b) and a rare kr0 sign.
+  7. The interchange underside market and the city edge.
+  8. The F2 preset buttons clip at 1080p (`MetroControlsPanel.cs` ~56).
+  9. A serialization warning, UAC1001 (`MetroLabRunner.cs:26`).
+- **To restart:** run one Sonnet implementer with the brief from that review, Step 1 (the 5 Highs) and then Step 2 (dressing and fixes), keeping Legacy goldens identical and the perf budget. Then the reviewer, then the verifier with `readability-{before,after}-*` captures at 1920x1080 (`game_view --width 1920 --height 1080`), then the city-planner re-review.
+- **Housekeeping:**
+  - The Editor rewrites `unity/ProjectSettings/Packages/com.unity.pipeline/EditorPipelineConfig.json` and `ProjectAuditorSettings.asset`. Leave them out of commits.
+  - The Editor is on port 7801 with MetroLab.unity open.
+- **Art waiting on kr0's marks:** POI and trim round 2 at https://claude.ai/artifact/FQUUu4HqWQ7qq7MTTmS3yD (026b, 027, 028a-c, 029, 030a/b, 032). Read the marks with ArtifactData `list` on collection `marks`.
+- **Lore still open:** who leads the State.
+
 ### Metro Lab: plan (architect, 2026-11-02)
 
 - **Ask (kr0, 2026-11-02):** "start a level lab with this concept ... generative sprawling metropolis with areas for the avenue canyon, plaza siege, stacked interchange" (ASSET-002, 004, 003; "battles more epic ... ample space for large battles"). A level-generation lab: no Player moment, no GDD rule, no decision row. Scale unit: the 8 m mech (`art/style/hardlight-ink.md`), up to 4 crew, Warden about 28 m.
