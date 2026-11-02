@@ -14,12 +14,17 @@ updated: 2026-11-02
 ## Facts
 
 - Its forces are called "security" until the story names them.
+- Proposed name: "The State", for now (kr0, 2026-11-02, answer 5). Not canon until kr0 accepts it; the entry name stays "The government".
+- Its propaganda is pseudo-communist: cooperation is mandatory. A dystopia hiding behind a smile and an illusion of diversity and inclusion (kr0, 2026-11-02).
+- Censorship keeps people believing things are OK; it runs through Uplink Crowns (`place.uplink-crowns`, proposed).
+- State-sanctioned food is Nutrient+ (`term.nutrient-plus`, proposed).
+- Propaganda is red constructivist, a separate look from the clinical white, blue and sodium orange of its districts.
 - Government colours are clinical white, blue and sodium orange.
 - Raids target government districts and systems: power, surveillance, transit (Hardlight Raid concept).
 
 ## Wants and fears
 
-- Open question: its ideology and who leads it.
+- Open question: who leads it.
 
 ## Open questions
 
