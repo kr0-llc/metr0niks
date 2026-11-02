@@ -12,7 +12,7 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 | --- | --- | --- |
 | Metro Lab (generative metropolis) | Implementer: `unity/Assets/MetroLab/{Gen,Runtime,Tests}/`, `unity/Assets/Scenes/MetroLab.unity`. Verifier: `art/metro-lab/`. Reviewer: `feedback/synthetic/2026-11-02-metro-lab.md`. Read-only: `RaidLab/`, `level-concepts/ink-raid/`, `tests/raid-lab/`, `art/raid-lab/`, `CityLab/`, `InkPoc/`, `Hardlight/` | Planned (architect, 2026-11-02; Unity only, no web twin, kr0 06:25Z): a 1.5 km city from a seed with the avenue canyon, plaza siege and stacked interchange (ASSET-002 to 004) and ordinary blocks between them; a macro plan for the whole city plus 64 m voxel chunks made on demand; Unity only (kr0: "we don't need support for web. make it work on unity."), golden hashes in EditMode tests; an 8 m mech walk test. Built on kr0's PC (worktree) so it compiles and tests as it goes. Route: architect, implementer, reviewer, verifier (no juicer, no Player moment). Plan below |
 | Assignment #3 crew submission | Released (files free) | Done (2026-11-02): `submissions/assignment-3-agent-crew/`, a simplified, runnable crew for the course (architect, lore writer, narrative check, verifier; raw Node orchestration, Claude, Gemini or offline brain). Writes salvage item cards and security barks grounded in `lore/`, in the `content/text` format; README names Metr0niks, Mermaid diagram, two sample runs (offline brain: no model key reaches the APIs from cloud threads yet). `npm run crew:run`; `npm test` runs it end to end (`tests/crew/crew-demo-check.mjs`). No `.claude/agents` files touched |
-| Hardlight Raid slice (worktree `Metr0niks-hardlight`) | M1, implementer: `unity/Assets/Hardlight/{Sim,Tests}/`, `unity/Assets/Hardlight/Runtime/` (not `Runtime/Feel/`), `unity/Assets/Scenes/HardlightRaid.unity`. Juicer: `unity/Assets/Hardlight/{Runtime/Feel,Shaders,Audio}/`. Verifier: `art/hardlight/`. Architect: `research/2026-11-02-hardlight-slice-gaps.md` | M1 built (implementer, 2026-11-02, branch `hardlight`): playable `HardlightRaid.unity`, 26 + 2 tests green. Juicer done (2026-11-02): feel layer, ink look pass, street dressing, red government units, 43 + 2 tests green; next the reviewer and verifier. Planned (architect, 2026-11-02): a separate prototype with its own rules core (kr0: "a different game prototype than the voxel grime micro"). The gap list and milestones M1 to M4 are in the research doc; M1 is ready to build. Picks pending kr0: pure ink look, chase camera, Netsight way A, GDD-style extract prompt. TDD-D26 is Proposed. Read-only: `Metr0niks/`, `RaidLab/`, `InkPoc/`, `CityLab/`, `NetPoc/`, `Prototype.unity` |
+| Hardlight Raid slice (worktree `Metr0niks-hardlight`) | M1, implementer: `unity/Assets/Hardlight/{Sim,Tests}/`, `unity/Assets/Hardlight/Runtime/` (not `Runtime/Feel/`), `unity/Assets/Scenes/HardlightRaid.unity`. Juicer: `unity/Assets/Hardlight/{Runtime/Feel,Shaders,Audio}/`. Verifier: `art/hardlight/`. Architect: `research/2026-11-02-hardlight-slice-gaps.md`. M2 claims (from M1 Done) are listed in the M2 plan | M1 built (implementer, 2026-11-02, branch `hardlight`): playable `HardlightRaid.unity`, 26 + 2 tests green. Juicer done (2026-11-02): feel layer, ink look pass, street dressing, red government units, 43 + 2 tests green; next the reviewer and verifier. Planned (architect, 2026-11-02): a separate prototype with its own rules core (kr0: "a different game prototype than the voxel grime micro"). The gap list and milestones M1 to M4 are in the research doc; M1 is ready to build. Picks pending kr0: pure ink look, chase camera, Netsight way A, GDD-style extract prompt. TDD-D26 is Proposed. Read-only: `Metr0niks/`, `RaidLab/`, `InkPoc/`, `CityLab/`, `NetPoc/`, `Prototype.unity` |
 | Crew as the default | Released (files free) | Done (2026-11-02): `.claude/skills/metr0niks-crew/SKILL.md` is the runbook (route per request, run order, hand-offs, launching in cloud threads); `CLAUDE.md` makes it the default for any change to the game; every agent file ends with a Crew section; `npm test` keeps the three in step. Cloud threads cannot call `.claude/agents` by name (confirmed again), so they launch `general-purpose` with the agent file and its tool limit. Gemini key still fails at the cloud proxy (`injection failed`) in a fresh session. Added the Gemini MCP (`@rlabs-inc/gemini-mcp@0.8.1`, kr0's ask) to `.mcp.json`; it reads `GEMINI_API_KEY` and exits at start without a working key |
 | Agent crew and lore bible | Released (files free) | Done (2026-11-02): four specialists in `.claude/agents/` (exploit-hunter, narrative-consistency, game-feel, lore-writer), report schema in `tools/schemas/`, `lore/` with 18 proposed entries seeded from the GDD and concepts (none canon yet), `content/text/`, RAG in `tools/rag/` (`npm run lore:ask`, `lore:get`, `lore:check`), checks in `npm test`; architect plans now end with a **Specialists** line and gameplay plans add **Player moment** and **Fun criteria**; game-feel verdict is the fun gate. CrewAI dropped (TDD-D25). Added the `juicer` agent (2026-11-02, kr0: logic pass then a separate juice pass, now): implementer stops at rules, juicer adds feel in `Runtime`/`Shaders` and proves `Sim/` is untouched by diff hash. Vendored `game-feel` and `game-balance` skills. First specialist audit of the Hardlight direction is the natural next run |
 | Unity skill, art workflow, Gemini lore | Released (files free) | Done (2026-11-02): `metr0niks-unity` skill (folders, C# habits, PlayMode tests, CLI recipes, which official `unity:*` skill each agent loads), wired into architect, implementer, juicer, verifier. Art workflow `art/README.md` + `art/bible.md` + `art/specs/` (first spec ASSET-001 Breaker concept) + `art-director` agent; `npm test` checks specs and that reference pages show canon only. Gemini: `npm run lore:cowrite` (lore-writer co-writing from RAG context) and `npm run art:gemini`; built and tested offline, but the session's Gemini key does not reach the API yet |
@@ -157,6 +157,112 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
   - **Captures** (`art/hardlight/`, 1280x720 Game view). Same camera before and after, at the insertion with the old chase numbers: `juice-before-{street,avenue,back}.png` and `juice-after-{street,avenue,back}.png`. Framing at one spot, old against new chase numbers: `framing-before.png`, `framing-after.png`. Feel: `feel-walker.png` (red walker and drone), `feel-perfect.png` (stamp, shock ring, impact frame), `feel-perfect-after.png`, `feel-shards.png` (shards and dust, stamp gone), `feel-span-creak.png`, `feel-span-landed.png`, `feel-wave5.png`.
   - **Sim untouched:** `git diff -- unity/Assets/Hardlight/Sim | sha1sum` is `da39a3ee5e6b4b0d3255bfef95601890afd80709` before and after (empty diff); `git ls-files -s unity/Assets/Hardlight/Sim | sha1sum` is `5f6fc7aee4457e41e2f9f3eb4f8182e4b83b58cf` before and after.
   - **Open:** in the 12 m streets the side wall still limits the shoulder, so the mech sits left of centre rather than in the board's lower-left corner (kr0's larger-city scale change, planned separately, should help); the 4x4 halftone stipple reads heavy when a big wall sits right in front of the lens; dust puffs are ink blobs with a rim, comic clouds that can look like rings in a crowd; shards are cubes, not shaped fragments; the Breaker and the enemies keep InkPoc's InkLit, so they never stipple (they never need to); 1080p fps waits for a 1920x1080 Game view in the verifier's run; the Editor rewrote line endings in the same `ProjectSettings` files plus `com.unity.pipeline/EditorPipelineConfig.json` (from the CLI's run-in-background toggle, now restored), left unstaged.
+
+#### Hardlight M2, the loop: plan (architect, 2026-11-02)
+
+- **Ask (kr0: "let's get to m2 fast"):** start the game, use the garage, raid, extract or die, and keep progress, in one implementer pass.
+  - **Start:** after M1 is Done (reviewer round 2 and the verifier). M2 owns M1's files from then on.
+  - **Death reset (NC-4):** a POC placeholder. Death returns you to level 1 on a new climb seed and loses the raid's scrap; parts, upgrades and banked scrap stay.
+  - **Out of scope:** the larger city relative to the mech (kr0, a separate scale task). M2 reads every distance from `HlTune`, so that change needs no M2 rework. Government units and lasers stay canon red.
+- **Sim: parts and loadout** (`Hardlight/Sim`, engine-free):
+  - `Parts.cs` holds 15 parts with GDD prices and stat changes. Lengths are x6.25 and speeds use `SpeedScale`.
+  - `Loadout.cs` derives per-mech stats with the GDD formulas: base power 100, armour 100, speed 100, weight 60, heat 100; the starters bring weight to 100. It covers top speed, max armour, damage and ATB as power / 100, heat gain and drain, the dash type, the magnet, weapon ids, upgrade levels and wear.
+  - `new Raid(..., loadouts, level, plan)` takes it, and `StateHash` hashes it.
+
+    | Slot | Parts |
+    | --- | --- |
+    | Arm-R | Minigun (starter); Shotgun (Rare 25: 6 pellets of 5 every 0.55 s, about 50 m, 16 heat) |
+    | Arm-L | Pile-bunker (starter); Bunker-buster (Rare 90: hitscan shell, 70 damage, 200 structural in a 6 m blast, 12 m recoil, torso turns 25% slower) |
+    | Shoulder | Empty; Cryo-vent heatsink (Rare 30); Salvage magnet (Common 20, 44 m pull) |
+    | Legs | Jump-jets (starter: Shift dash and Space jet); Strider servo-legs (Rare 50: dash recharges in 0.7 s for half the heat); Siege treads (Rare 70: no dash or jet, immune to the walker's shove) |
+    | Core | Empty; Composite frame (Common 15); Ablative slag-plating (Rare 80) |
+    | Reactor | Mk1 (starter); Mk2 (Rare 60); Cold-fusion cell (Epic 140) |
+
+- **Sim: campaign and save:**
+  - `HlCampaign` handles buy, fit (swapping to an owned part is free), and upgrades from Mk I to III: +10% damage a level, costing 20/40, 35/70 or 60/120 by rarity, for the four weapons.
+  - Wear: on extract, each fitted non-starter part gains 0.10 x damage taken / max armour. Wear cuts that part's helpful stat changes by the same share. A death adds no wear.
+  - Repair All works in slot order, at ceil(price x wear x 0.25, 0.5 or 0.75 by rarity), and skips a part the scrap can't cover.
+  - Advance (extract banks the scrap, then level + 1). Lose (death). A minimal victory: extracting level 5 shows "Climb complete" and restarts at level 1, keeping everything.
+  - `PlanFor(level)` draws each level's contract and condition from the climb seed on its own RNG, with no repeat on consecutive levels.
+  - `HlSave` is versioned JSON data with Validate and Migrate. Fields: banked scrap, owned parts with wear and Mk, the fitted build, level, climb seed, highest level, records, and an in-raid mark (a raid left mid-way counts as a death on the next load).
+- **Sim: raid rules** (edits to `Raid`, `RaidCombat`, `RaidEnemies`, `HlTune`, `PilotInput`; `HlEvents` is appended only):
+  - **Levels:** for each level above 1, enemy counts +25% (rounded), health +15%, damage +15%, scrap +10%.
+  - **Pods** (`RaidPods.cs`) replace the `WaveRepair` stand-in, which is removed. Each wave drops one pod, plus a second at 40%, 1.5 to 6 s into the wave. It lands on a standable node at least 25 m from every mech, after a 3 s marker. 70% are Field repair (restores 40% of max armour) and 30% Overclock (ATB fills x2 for 15 s). A mech takes one within 4.4 m and wins a tie. Drones go for a pod below 50% health or when it is nearer to them than to any mech; walkers take one only by walking over it.
+  - **Contracts and conditions** (`RaidRules.cs`):
+    - Contracts: Bring it down (2 spans), Full combo (x4), Wrecking crew (12 chunks). Each pays 15 x the level's scrap scale to every living mech's raid scrap.
+    - Conditions: Reinforced (chunk health x1.5), Heat wave (drain -30%), Scrap storm (scrap +30%, one more drone a wave).
+  - **Choose and Overtime:**
+    - When wave 5 clears, a `Choose` state runs 6 s. Extract is Enter or R; Overtime is F. These are new `PilotInput` bits, and player 0's input decides. The timer running out extracts.
+    - Overtime is the level's wave 4 plus one walker, with no Elite, spawning in band 5 with drops x1.5. Clearing it extracts; dying in it is a normal death.
+  - **Stats** (`RaidStats.cs`), per player per wave:
+    - kills by enemy and source (light, heavy, collapse, knock), and damage dealt and taken
+    - Perfects, Goods and Misses, and best combo
+    - chunks broken and spans dropped
+    - pods taken and pods taken by enemies
+    - scrap by source, overheats, and wave time
+  - They go out on `WaveCleared` and on the end event.
+- **Runtime** (implementer):
+  - **`HlGame`** runs the state machine in the one `HardlightRaid.unity` scene: Title, Garage, Raid, Report, and back to Garage. The district stays loaded; the title camera orbits it.
+  - **`HlSaveStore`** keeps `persistentDataPath/hardlight/player-<n>.json` (n = 0 locally, one file per player for co-op later) and settings in PlayerPrefs.
+  - **Ink-styled screens** (uGUI built in code with InkUiArt panels, like `HlHud`):
+    - Title: Continue · Level N, New campaign, Settings, Quit, banked scrap.
+    - Garage:
+      - the slot tabs, and a 2 or 3 tile part list with price, rarity, wear and Mk
+      - five stat bars that preview the selected part's change, plus max armour, top speed, damage, ATB time and cooling
+      - Upgrade and Repair All
+      - the next level's contract and condition, banked scrap, Drop in
+      - the Breaker turning on a dark plinth, with no per-part visuals
+    - The Choose prompt, showing armour, raid scrap and the countdown.
+    - The report: scrap counting up from this raid into the bank (skippable, under 6 s), contract done or failed with progress, the condition, a per-wave table, and highlights.
+    - HUD additions: pod markers and countdown, contract progress, a condition chip, and a breather wave strip.
+  - **Plain IMGUI** (not ink): Pause (Esc, or losing focus in solo; the runner stops stepping; Resume, Settings, Abandon = death after a confirm) and Settings (master, music and effects volume; mouse sensitivity; invert Y; reduced effects, the existing F8).
+  - On-screen names stay "drone" and "walker", and the mech is "your frame", never "Breaker" (NC-8).
+- **Juicer** (`Runtime/Feel`):
+  - Music, synthesised in `HlSynth`: title and garage loop, combat, breather, Overtime layer, extract sting, death sting.
+  - Sounds and feel: UI clicks, buy and can't-afford; pod countdown, landing and pickup; Choose countdown ticks; report count-up ticks; contract complete; a weight feel per build (footfall pitch and shake by weight).
+- **Tests, EditMode** (`Hardlight/Tests/HardlightLoopTests.cs`), one rule each:
+  - **Parts and stats:** the starter build sits at the baselines (weight 100, 8 m/s, 100 armour). Slag-plating gives 160 armour and the formula's speed. Mk2 fills the ATB in 6 / 1.15 s.
+  - **Garage:** a part can't be bought short of scrap, and swapping back is free. Mk II deals x1.1 and nothing goes past Mk III.
+  - **Wear and repair:** extract wear follows the formula and skips starter parts; a death adds none. Wear scales the helpful changes. The repair price is right, and Repair All skips a part it can't cover.
+  - **Levels and plan:** level 3 scaling is correct. The plan is deterministic and doesn't repeat a contract or condition on consecutive levels.
+  - **Pods:** the count, the timing window, at least 25 m from mechs, the 3 s marker, the mech-wins tie, a drone seeking a pod below 50%, Field repair restoring 40%, Overclock doubling ATB.
+  - **Contracts and conditions:** each contract pays its scaled amount, and each condition applies.
+  - **Choose and Overtime:** the timer extracts; F builds wave 4 plus a walker; drops are x1.5; clearing Overtime extracts.
+  - **Death and save:** a death means level 1, raid scrap lost, parts kept and a new seed. The save round-trips, Validate rejects bad data, and the in-raid mark becomes a death on load.
+  - **Stats and replay:** the stats match a scripted run. A replay with a non-starter loadout and a condition gives the same hash.
+  - **Runtime:** the garage preview equals the derived stats, and the report total equals the change in the bank.
+- **Tests, PlayMode** (`Tests/PlayMode/LoopPlayTests.cs`):
+  - Title, garage, buy a part, drop in, scripted extract, report, garage: the bank and level 2 show.
+  - Pause stops sim ticks.
+  - Esc mid-raid then Abandon gives a death.
+- **Player moment:** you clear wave 5 at 18% armour holding 140 scrap, with 6 s to choose. You press F, survive Overtime on the podium for x1.5, and back in the garage the slag plating is finally affordable. You feel its weight on the next drop.
+- **Fun criteria (game-feel):**
+  - The first purchase comes within 2 extracts.
+  - Every part moves at least two stat bars, one up and one down.
+  - The Choose prompt shows the risk (armour and scrap).
+  - Death to the next drop takes at most 3 clicks and 20 s.
+  - Enemies take at least one pod in some raids, so pods are a race.
+  - Autopilot extraction falls from level 1 to level 5.
+  - The report is under 6 s and skippable.
+- **Out of scope for M2:** turrets, the per-wave chart, call-ins, Scrap cache and Strike beacon pods (M4), per-part visuals, Netsight (M3), co-op revive, networking, the city scale change, `ProjectSettings/`, and new packages (none).
+- **Unity:** the implementer loads `unity:unity-cli` and `unity:ui` (uGUI); the juicer loads `unity:audio-setup-mixers` only if a mixer is added (still synthesised, no assets).
+- **Claims** (from M1 Done):
+  - Implementer:
+    - new in `Hardlight/Sim/`: `{Parts,Loadout,HlCampaign,HlSave,RaidPods,RaidRules,RaidStats}.cs`
+    - edits in `Hardlight/Sim/`: `{Raid,RaidCombat,RaidEnemies,HlTune,PilotInput,HlEvents,InputLog,HlAutopilot}.cs`
+    - new in `Hardlight/Runtime/`: `{HlGame,HlSaveStore}.cs` and `Hardlight/Runtime/Ui/`
+    - edits in `Hardlight/Runtime/`: `{HlRunner,HlHud,ActorViews}.cs` and `Editor/HardlightSceneSetup.cs`
+    - tests: `Hardlight/Tests/HardlightLoopTests.cs` and `Hardlight/Tests/PlayMode/LoopPlayTests.cs`
+    - the scene: `Scenes/HardlightRaid.unity`
+  - Juicer: `Hardlight/Runtime/Feel/**` and `Hardlight/Shaders/**`.
+  - Verifier: `art/hardlight/m2-*`.
+- **Specialists:**
+  - exploit-hunter, `plan` mode, before the build, on the economy and save:
+    - farming level 1, and abusing Overtime
+    - loops through repair, wear and Mk levels
+    - pod denial
+    - save editing, and quitting to dodge a death
+  - game-feel, `plan` mode before the build (garage tradeoffs, the loop's pacing, Overtime risk), then `build` mode on M2's captures and autopilot sweep.
 
 ### Metro Lab: plan (architect, 2026-11-02)
 
