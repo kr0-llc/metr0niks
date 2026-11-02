@@ -191,6 +191,77 @@ namespace Hardlight.Tests
             foreach (int i in cells) Assert.AreEqual(0, d.Grid.Cells[i]);
         }
 
+        [Test]
+        public void ChunkDamage_PassesItsStagesAt66And33Percent()
+        {
+            var r = Quiet(); var d = r.District; var p = FirstPillar(r);
+            int i = p.Cells[0], x = i % d.Grid.W, z = (i / d.Grid.W) % d.Grid.D, y = i / (d.Grid.W * d.Grid.D);
+            var stages = new List<int>();
+            for (int k = 0; k < 9 && p.State == ChunkState.Standing; k++)
+            {
+                d.Damage(x, y, z, HlTune.PillarHp / 9f + 0.01f, 0);
+                foreach (var e in r.Events) if (e.Type == HlEv.ChunkStage) stages.Add(e.B);
+                r.Events.Clear();
+            }
+            CollectionAssert.AreEqual(new[] { 1, 2 }, stages);
+        }
+
+        [Test]
+        public void Pillar_TakesOnePerfectOrSixToEightSecondsOfMinigun()
+        {
+            Assert.That(HlTune.PileStructPerfect, Is.GreaterThanOrEqualTo(HlTune.PillarHp));
+            Assert.That(HlTune.PileStructGood, Is.LessThan(HlTune.PillarHp));
+            float seconds = HlTune.PillarHp / (HlTune.GunRate * HlTune.GunStruct);
+            Assert.That(seconds, Is.InRange(6f, 8f));
+        }
+
+        [Test]
+        public void StreetLevelBreach_IsWalkable()
+        {
+            var r = Quiet(); var d = r.District;
+            Chunk block = null;
+            foreach (var c in d.Chunks)
+            {
+                if (c.Kind != ChunkKind.Block || c.MinY != 1 || c.MaxY > HlTune.StreetBand || c.MaxX - c.MinX < 10 || c.MaxZ - c.MinZ < 10) continue;
+                bool above = false;
+                foreach (int o in c.Links) if (o != District.GroundId && d.Chunks[o].MinY > c.MaxY) above = true;
+                if (!above && c.Cells.Count > 600) { block = c; break; }
+            }
+            Assert.NotNull(block, "no free-standing street block");
+            Break(r, block);
+            Run(r, 60, q => Idle(q));
+            bool node = false;
+            for (int n = 0; n < r.Nav.Count; n++)
+                if (r.Nav.Alive[n] && r.Nav.NY[n] == 1 && r.Nav.NX[n] > block.MinX + 1 && r.Nav.NX[n] < block.MaxX - 1 && r.Nav.NZ[n] > block.MinZ + 1 && r.Nav.NZ[n] < block.MaxZ - 1) node = true;
+            Assert.IsTrue(node, $"no standable node inside the breach {block.MinX}..{block.MaxX}, {block.MinZ}..{block.MaxZ}");
+        }
+
+        [Test]
+        public void WalkerCharge_ReachesTheMechFromItsStopDistance()
+        {
+            Assert.That(HlTune.WalkerChargeSpeed * HlTune.WalkerCharge, Is.GreaterThanOrEqualTo(HlTune.WalkerEngage));
+            var r = Quiet(); var m = r.Mechs[0];
+            var w = new Enemy { Id = 3, Kind = EnemyKind.Walker, X = m.X + HlTune.WalkerEngage - 1f, Z = m.Z, Hp = 1000, MaxHp = 1000, R = HlTune.WalkerRadius, H = HlTune.WalkerHeight, Cd = 0, Head = -(float)Math.PI / 2 };
+            w.Y = r.FloorAt(w.X, w.Z, w.R, m.Y + 2); r.Enemies.Add(w);
+            bool rammed = false;
+            for (int t = 0; t < 180 && !rammed; t++) { r.Step(new[] { Idle(m) }); rammed = Count(r, HlEv.MechHit, e => e.B == 1) > 0; r.Events.Clear(); }
+            Assert.IsTrue(rammed);
+        }
+
+        [Test]
+        public void Knock_BendsAtMostNineDegreesTowardAPillar()
+        {
+            var r = Quiet(); var (a, _, _) = Pair(r, 2);
+            // the pillar 20 degrees right of an aim along +z, 15 m away
+            double off = 20 * Math.PI / 180;
+            var w = new Enemy { Id = 8, Kind = EnemyKind.Walker, X = a.CentreX - (float)(Math.Sin(off) * 15), Z = a.CentreZ - (float)(Math.Cos(off) * 15), Hp = 1000, MaxHp = 1000, R = HlTune.WalkerRadius, H = HlTune.WalkerHeight, Cd = 99 };
+            w.Y = 1; r.Enemies.Add(w);
+            r.knockBot(w, 0, 1, 10, 0, 0);
+            HlEvent k = default; foreach (var e in r.Events) if (e.Type == HlEv.Knock) k = e;
+            double bent = Math.Atan2(k.X2, k.Z2) * 180 / Math.PI;
+            Assert.AreEqual(HlTune.KnockPullDeg, bent, 0.01);
+        }
+
         static (Chunk a, Chunk b, Chunk cap) Pair(Raid r, int k)
         {
             foreach (var c in r.District.Chunks)
@@ -287,6 +358,7 @@ namespace Hardlight.Tests
                 Assert.IsTrue(r.Nav.Stand(r.Nav.NX[n], r.Nav.NY[n], r.Nav.NZ[n]), "not standable");
                 float d = (float)Math.Sqrt((r.Nav.NX[n] - m.X) * (r.Nav.NX[n] - m.X) + (r.Nav.NZ[n] - m.Z) * (r.Nav.NZ[n] - m.Z));
                 Assert.That(d, Is.GreaterThanOrEqualTo(HlTune.SpawnFar));
+                Assert.That(r.Nav.PathMetres(r.Flow, n), Is.LessThanOrEqualTo(HlTune.SpawnMaxPath), "60 to 100 m along the nav path");
                 Assert.IsTrue(r.InBand(1, n), "wave 1 lands in the Undercity");
             }
         }

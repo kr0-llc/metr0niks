@@ -171,7 +171,7 @@ namespace Hardlight.Runtime
         {
             var ch = district.Chunks[id];
             if (ch.State != ChunkState.Standing) return;
-            int want = Mathf.Clamp(Mathf.FloorToInt((1f - ch.Health) * 6f), 0, 6);
+            int want = ch.Stage * 2;   // the sim's damage stages: two groups of strokes at 66% health, four at 33%
             cracks.TryGetValue(id, out var cr);
             if (want <= cr.shown) return;
             if (cr.root == null) { cr.root = new GameObject($"cracks {id}").transform; cr.root.SetParent(transform, false); }

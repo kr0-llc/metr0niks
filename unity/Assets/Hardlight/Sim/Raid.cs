@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Metr0niks.RaidLab;
 
@@ -66,7 +66,7 @@ namespace Hardlight.Sim
         // waves
         public int Wave;
         public readonly List<byte> Queue = new List<byte>();   // 0 drone, 1 walker, 2 elite walker
-        public float SpawnT, Breather = 2f, WaveT, ExitT;
+        public float SpawnT, Breather = 1f, WaveT, ExitT;   // wave 1 drops 1 s after insertion
         public bool Done;
         public int Banked, EnemyIds, Spawned;
 

@@ -26,6 +26,8 @@ namespace Hardlight.Sim
         public float CentreY => (MinY + MaxY + 1) * 0.5f;
         public float CentreZ => (MinZ + MaxZ + 1) * 0.5f;
         public float Health => MaxHp > 0 ? Hp / MaxHp : 1f;
+        // Damage stages for the views: 0 whole, 1 once a third is gone, 2 once two thirds are gone.
+        public int Stage => Health <= 1f / 3f + 1e-5f ? 2 : Health <= 2f / 3f + 1e-5f ? 1 : 0;
 
         internal void Grow(int x, int y, int z)
         {
@@ -238,9 +240,10 @@ namespace Hardlight.Sim
         {
             var c = ChunkAtCell(x, y, z);
             if (c == null || c.Kind == ChunkKind.Ground || c.State != ChunkState.Standing || amount <= 0) return false;
+            int stage = c.Stage;
             c.Hp -= amount; c.LastBy = by;
             Emit(HlEv.ChunkDamaged, c, amount);
-            if (c.Hp > 0) return false;
+            if (c.Hp > 0) { if (c.Stage != stage) Events.Add(new HlEvent { Type = HlEv.ChunkStage, A = c.Id, B = c.Stage, X = c.CentreX, Y = c.CentreY, Z = c.CentreZ }); return false; }
             Break(c);
             return true;
         }

@@ -225,7 +225,7 @@ namespace Hardlight.Runtime
         {
             var white = M(PInk.EnemyWhite); var blue = M(PInk.EnemyBlue); var lamp = M(PInk.Orange, true);
             var root = PInk.Pivot(transform, "scale", Vector3.zero);
-            root.localScale = Vector3.one * (r / 1.0f);
+            root.localScale = Vector3.one * (r * 1.4f);   // drawn at the sim's hit radius (Raid.HitRadius) so it reads at range
             body = PInk.Pivot(root, "Body", Vector3.zero);
             PInk.Ball(body, Vector3.zero, new Vector3(1.3f, 0.8f, 1.3f), white);
             PInk.Cyl(body, new Vector3(0, -0.1f, 0), 1.35f, 0.18f, blue);

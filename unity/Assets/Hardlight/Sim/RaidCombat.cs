@@ -168,20 +168,23 @@ namespace Hardlight.Sim
 
         internal void knockBot(Enemy b, float ux, float uz, float dist, float structural, int by)
         {
-            float best = HlTune.KnockPullRange * HlTune.KnockPullRange; float px = 0, pz = 0; bool found = false;
+            // the nearest standing pillar inside a 30 degree cone around the aim pulls the knock up to 9 degrees its way
+            float best = HlTune.KnockPullRange * HlTune.KnockPullRange, turn = 0; bool found = false;
+            float cone = (float)Math.Cos(HlTune.KnockPullCone * Math.PI / 180);
             foreach (var c in District.Chunks)
             {
                 if (c.Kind != ChunkKind.Pillar || c.State != ChunkState.Standing) continue;
                 if (c.MaxY + 1 < b.Y || c.MinY > b.Y + b.H) continue;
                 float dx = c.CentreX - b.X, dz = c.CentreZ - b.Z, d2 = dx * dx + dz * dz;
-                if (d2 >= best || dx * ux + dz * uz <= 0.3f * (float)Math.Sqrt(d2)) continue;
-                best = d2; px = dx; pz = dz; found = true;
+                if (d2 >= best || d2 < 1e-4f || (dx * ux + dz * uz) / (float)Math.Sqrt(d2) < cone) continue;
+                best = d2; found = true;
+                turn = (float)Math.Atan2(ux * dz - uz * dx, ux * dx + uz * dz);   // signed angle from the aim to the pillar
             }
             if (found)
             {
-                float l = (float)Math.Sqrt(px * px + pz * pz);
-                ux += px / l * HlTune.KnockPull; uz += pz / l * HlTune.KnockPull;
-                float ul = (float)Math.Sqrt(ux * ux + uz * uz); ux /= ul; uz /= ul;
+                float max = HlTune.KnockPullDeg * (float)Math.PI / 180, a = Math.Max(-max, Math.Min(max, turn));
+                float c0 = (float)Math.Cos(a), s0 = (float)Math.Sin(a);
+                float nx = ux * c0 - uz * s0, nz = ux * s0 + uz * c0; ux = nx; uz = nz;
             }
             b.KnockT = HlTune.KnockTime; b.KVx = ux * dist / HlTune.KnockTime; b.KVz = uz * dist / HlTune.KnockTime;
             b.KStruct = structural; b.KnockBy = by;

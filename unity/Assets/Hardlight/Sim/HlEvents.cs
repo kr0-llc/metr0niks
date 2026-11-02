@@ -28,6 +28,7 @@ namespace Hardlight.Sim
         Jet,             // A mech
         Landed,          // A mech (touched ground after a jet or a drop), V fall speed
         ChunkDamaged,    // A chunk, B kind, V damage
+        ChunkStage,      // A chunk, B the new damage stage (1 at 66% health, 2 at 33%)
         ChunkBroken,     // A chunk, B kind
         ChunkCreak,      // A chunk, B kind
         ChunkFall,       // A chunk, B kind

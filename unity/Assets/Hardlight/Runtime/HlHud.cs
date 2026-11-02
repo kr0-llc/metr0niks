@@ -131,7 +131,7 @@ namespace Hardlight.Runtime
 
         void Toast(string s) { toast.text = s; toastT = 2.2f; }
 
-        public void Tick(Raid r, int idx, Camera cam, Vector3 aim, bool autopilot)
+        public void Tick(Raid r, int idx, Camera cam, Vector3 aim, bool autopilot, float alpha = 0)
         {
             var m = r.Mechs[idx];
             float dt = Time.deltaTime;
@@ -146,9 +146,12 @@ namespace Hardlight.Runtime
             timing.enabled = charging;
             if (charging)
             {
-                float s = (72f + (30f - 72f) * m.Ring / HlTune.RingTarget) / 30f;
+                // drawn from the press tick plus the render time since the last tick, so it closes smoothly
+                float rt = m.Ring + alpha * HlTune.Dt;
+                float s = (72f + (30f - 72f) * rt / HlTune.RingTarget) / 30f;
                 timing.rectTransform.localScale = Vector3.one * Mathf.Max(0.2f, s);
-                timing.color = Raid.gradeRing(m.Ring) == Grade.Perfect ? Color.white : Raid.gradeRing(m.Ring) == Grade.Good ? PInk.Cyan : PInk.Pink;
+                var g = Raid.gradeRing(rt);
+                timing.color = g == Grade.Perfect ? Color.white : g == Grade.Good ? PInk.Cyan : PInk.Pink;
             }
             crossRing.rectTransform.localRotation = Quaternion.Euler(0, 0, Time.time * 20f);
             crossRing.color = m.Atb >= HlTune.AtbFill ? PInk.Cyan : PInk.Pink;

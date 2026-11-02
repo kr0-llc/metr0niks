@@ -103,6 +103,7 @@ namespace Hardlight.Runtime
             var m = Raid.Mechs[0];
             Chase.Yaw = m.Aim * Mathf.Rad2Deg; Chase.Pitch = 12f;
             acc = 0; Hud.ShowEnd(null);
+            FirstContact = -1; LongestGap = 0; lastSeen = 0; pacingLogged = false;
             if (!Hud.TitleShown) Paused = false;
         }
 
@@ -133,8 +134,34 @@ namespace Hardlight.Runtime
             Chase.Follow(Vector3.Lerp(mv.Prev, mv.Cur, Alpha), Raid.District, Time.deltaTime);
             DistrictView.Render(Alpha);
             Actors.Render(Alpha);
-            Hud.Tick(Raid, 0, Cam, Input.AimPoint, Autopilot);
-            if (Raid.State != RaidState.Playing) { Hud.ShowEnd(Raid); if (Cursor.lockState == CursorLockMode.Locked) Cursor.lockState = CursorLockMode.None; }
+            Hud.Tick(Raid, 0, Cam, Input.AimPoint, Autopilot, Alpha);
+            if (!Paused && Raid.State == RaidState.Playing) Pacing();
+            if (Raid.State != RaidState.Playing)
+            {
+                Hud.ShowEnd(Raid);
+                if (Cursor.lockState == CursorLockMode.Locked) Cursor.lockState = CursorLockMode.None;
+                if (!pacingLogged) { pacingLogged = true; Debug.Log($"Hardlight: {Raid.State} on wave {Raid.Wave} at {Raid.Clock:0} s; first contact {FirstContact:0.0} s, longest gap with no enemy in view {LongestGap:0.0} s"); }
+            }
+        }
+
+        // ---- pacing (game-feel): seconds to the first enemy in view, and the longest stretch with none in view
+        public float FirstContact { get; private set; } = -1;
+        public float LongestGap { get; private set; }
+        float lastSeen; bool pacingLogged;
+
+        void Pacing()
+        {
+            var o = Cam.transform.position; bool any = false;
+            foreach (var e in Raid.Enemies)
+            {
+                if (!e.Alive || e.Dropping) continue;
+                var vp = Cam.WorldToViewportPoint(new Vector3(e.X, e.CentreY, e.Z));
+                if (vp.z <= 0 || vp.z > 220 || vp.x < 0 || vp.x > 1 || vp.y < 0 || vp.y > 1) continue;
+                if (Raid.Los(o.x, o.y, o.z, e.X, e.CentreY, e.Z)) { any = true; break; }
+            }
+            float t = Raid.Clock;
+            if (any) { if (FirstContact < 0) FirstContact = t; lastSeen = t; }
+            LongestGap = Mathf.Max(LongestGap, t - (FirstContact < 0 ? 0 : lastSeen));
         }
 
         // One sim tick: the input (scripted, autopilot or devices), the step, the views' capture, the events.

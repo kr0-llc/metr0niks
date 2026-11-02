@@ -53,8 +53,8 @@
         public static float PileKnock(Grade g) => g == Grade.Perfect ? 3f * LenK : g == Grade.Good ? 1f * LenK : 0f;
         public const float KnockTime = 0.3f;
         public const float KnockStruct = 90f;      // a knocked body that hits a chunk
-        public const float KnockPull = 0.35f;      // share of the knock bent toward a pillar within reach
-        public const float KnockPullRange = 14f;
+        public const float KnockPullDeg = 9f;      // the knock bends up to this many degrees toward a pillar in its cone
+        public const float KnockPullRange = 22f, KnockPullCone = 30f;
         public const float StaggerTime = 1f, StaggerTaken = 0.5f;
         public const int ComboMax = 4; public const float ComboDecay = 16f, ComboStep = 0.1f, ComboAtbAt4 = 0.25f;
 
@@ -65,15 +65,15 @@
         public const float WalkerHp = 160f, WalkerSpeed = 1.3f * SpeedK, WalkerRadius = 2.6f, WalkerHeight = 7f;
         public const float WalkerEngage = 2.2f * LenK, WalkerTell = 0.5f, WalkerCharge = 1.8f, WalkerChargeSpeed = 5f * SpeedK;
         public const float WalkerDmg = 22f, WalkerShove = 1.5f * LenK, WalkerRecover = 0.8f, WalkerCooldown = 1.5f, WalkerMinigun = 0.5f;
-        public const float EliteHp = 1.8f, EliteDmg = 1.25f, EliteScrap = 2f, EliteSize = 1.3f;
+        public const float EliteHp = 2f, EliteDmg = 1.25f, EliteScrap = 2f, EliteSize = 1.3f;
         public const float DropHeight = 45f, DropGravity = 40f;
         public const int DroneScrapMin = 3, DroneScrapMax = 5, WalkerScrapMin = 8, WalkerScrapMax = 10;
 
         // ---- waves (GDD T.waves; the boss slot holds an Elite walker until M4)
         public static readonly int[][] Waves = { new[] { 3, 0, 0 }, new[] { 4, 1, 0 }, new[] { 4, 0, 1 }, new[] { 6, 2, 0 }, new[] { 5, 1, 1 } };   // drones, walkers, elites
         public const float WaveStagger = 0.8f, WaveBreather = 3f, ExtractDelay = 1.4f;
-        public const float SpawnFar = 60f, SpawnNear = 36f, SpawnMaxPath = 150f;
-        public const int MarkLast = 3;             // the last enemies of a wave get marked
+        public const float SpawnFar = 60f, SpawnNear = 36f, SpawnMaxPath = 100f;   // 60 to 100 m along the nav path when the band allows
+        public const int MarkLast = 2;             // the last enemies of a wave get marked
 
         // ---- scrap
         public const float ScrapMagnet = 3f * 4f, ScrapPick = 3f, ScrapPull = 30f;
