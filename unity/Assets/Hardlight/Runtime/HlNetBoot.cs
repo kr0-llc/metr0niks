@@ -105,6 +105,7 @@ namespace Hardlight.Runtime
             if (a.QuitAfter > 0 && t > a.QuitAfter) { Debug.Log("HLNET quit"); Application.Quit(); }
         }
 
+        float dbgNext;
         void Drive(NetLink link)
         {
             if (link.Flow != null && link.Flow.State == FlowState.Failed && !endLogged) { endLogged = true; Debug.Log("HLNET failed " + link.Flow.Error + " " + link.Flow.ErrorText); }
@@ -129,6 +130,7 @@ namespace Hardlight.Runtime
                     Debug.Log($"HLNET state tick={tick} hash={run.Raid.StateHash()} slot={run.LocalIdx} mechs={run.Raid.Mechs.Count} x={m.X:0.0} z={m.Z:0.0} wave={run.Raid.Wave} scrap={m.Scrap} delay={feed.DelayTicks}");
                 }
             }
+            if (feed != null && Time.unscaledTime > dbgNext) { dbgNext = Time.unscaledTime + 3f; Debug.Log($"HLNET dbg t={Time.unscaledTime:0.0} frames={Time.frameCount} phase={feed.Phase} gamePhase={game.Phase} live={run.NetLive} tick={(run.NetLive ? run.Raid.Tick : -1)} stalled={feed.Stalled} ping={feed.Pilots.Count}"); }
             if (feed != null && feed.Phase == NetPhase.Ended && !endLogged) { endLogged = true; Debug.Log("HLNET ended " + feed.EndReason); }
         }
     }
