@@ -11,7 +11,7 @@ namespace Hardlight.Tests
     public class HardlightDecisionTests
     {
         static Raid Quiet() => new Raid(HlTune.Seed, 1, waves: false);
-        static HlCampaign Fresh() => new HlCampaign(HlSave.NewCampaign(7));
+        static Campaign Fresh() => new Campaign(CampaignSave.NewCampaign(7));
 
         static PilotInput In(Mech m, byte b = 0, float mx = 0, float mz = 0)
         {
@@ -29,21 +29,21 @@ namespace Hardlight.Tests
         public void ARolledSeed_AlwaysFitsTheSaveRange_AndDiffersWithTheEntropy()
         {
             var seen = new System.Collections.Generic.HashSet<int>();
-            for (int i = 0; i < 500; i++) { int s = HlSeed.Roll(i * 977, i * 31 + 5); Assert.IsTrue(HlSeed.IsValid(s)); seen.Add(s); }
+            for (int i = 0; i < 500; i++) { int s = SeedCode.Roll(i * 977, i * 31 + 5); Assert.IsTrue(SeedCode.IsValid(s)); seen.Add(s); }
             Assert.That(seen.Count, Is.GreaterThan(490), "fresh seeds, not a short cycle");
-            Assert.AreNotEqual(HlSeed.Roll(1, 2), HlSeed.Roll(1, 3));
+            Assert.AreNotEqual(SeedCode.Roll(1, 2), SeedCode.Roll(1, 3));
         }
 
         [Test]
         public void ABlankSeedField_MeansRandom_AndTypedTextIsAStableSeed()
         {
-            Assert.IsFalse(HlSeed.TryParse("", out _)); Assert.IsFalse(HlSeed.TryParse("   ", out _)); Assert.IsFalse(HlSeed.TryParse(null, out _));
-            Assert.IsTrue(HlSeed.TryParse(" 4242 ", out int n)); Assert.AreEqual(4242, n);
-            Assert.IsTrue(HlSeed.TryParse("alpha", out int a)); Assert.IsTrue(HlSeed.TryParse("alpha", out int a2));
-            Assert.AreEqual(a, a2); Assert.IsTrue(HlSeed.IsValid(a));
-            Assert.IsTrue(HlSeed.TryParse("99999999999999999999", out int big)); Assert.IsTrue(HlSeed.IsValid(big));
-            Assert.IsTrue(HlSeed.TryParse("0", out int zero)); Assert.IsTrue(HlSeed.IsValid(zero), "0 is not a valid seed, so it is hashed");
-            Assert.IsTrue(HlSeed.TryParse("-5", out int neg)); Assert.IsTrue(HlSeed.IsValid(neg));
+            Assert.IsFalse(SeedCode.TryParse("", out _)); Assert.IsFalse(SeedCode.TryParse("   ", out _)); Assert.IsFalse(SeedCode.TryParse(null, out _));
+            Assert.IsTrue(SeedCode.TryParse(" 4242 ", out int n)); Assert.AreEqual(4242, n);
+            Assert.IsTrue(SeedCode.TryParse("alpha", out int a)); Assert.IsTrue(SeedCode.TryParse("alpha", out int a2));
+            Assert.AreEqual(a, a2); Assert.IsTrue(SeedCode.IsValid(a));
+            Assert.IsTrue(SeedCode.TryParse("99999999999999999999", out int big)); Assert.IsTrue(SeedCode.IsValid(big));
+            Assert.IsTrue(SeedCode.TryParse("0", out int zero)); Assert.IsTrue(SeedCode.IsValid(zero), "0 is not a valid seed, so it is hashed");
+            Assert.IsTrue(SeedCode.TryParse("-5", out int neg)); Assert.IsTrue(SeedCode.IsValid(neg));
         }
 
         [Test]
@@ -55,7 +55,7 @@ namespace Hardlight.Tests
             for (int s = 2; s < 40 && !differs; s++) differs = c.PlanFor(s).Contract != c.PlanFor(1).Contract || c.PlanFor(s).Condition != c.PlanFor(1).Condition;
             Assert.IsTrue(differs, "other seeds give other contracts and conditions");
             c.BeginRaid(31337);
-            Assert.AreEqual(31337, c.Save.ClimbSeed); Assert.IsNull(c.Save.Validate(), "the saved seed fits Validate");
+            Assert.AreEqual(31337, c.Save.ClimbSeed); Assert.IsNull(c.Save.Validate(RulesProfile.Default), "the saved seed fits Validate");
             ulong H(int seed) { var r = new Raid(seed, 1); var ap = new HlAutopilot(0); var inp = new PilotInput[1]; for (int t = 0; t < 600; t++) { inp[0] = ap.Next(r); r.Step(inp); r.Events.Clear(); } return r.StateHash(); }
             Assert.AreEqual(H(77), H(77), "the same seed replays");
             Assert.AreNotEqual(H(77), H(78));
@@ -65,8 +65,8 @@ namespace Hardlight.Tests
         public void ASeedThatDoesNotFitValidate_IsNotSaved()
         {
             var c = Fresh(); c.BeginRaid(77);
-            c.BeginRaid(0); c.BeginRaid(-3); c.BeginRaid(HlSave.MaxSeed + 1);
-            Assert.AreEqual(77, c.Save.ClimbSeed); Assert.IsNull(c.Save.Validate());
+            c.BeginRaid(0); c.BeginRaid(-3); c.BeginRaid(CampaignSave.MaxSeed + 1);
+            Assert.AreEqual(77, c.Save.ClimbSeed); Assert.IsNull(c.Save.Validate(RulesProfile.Default));
         }
 
         [Test]
@@ -89,20 +89,20 @@ namespace Hardlight.Tests
         [Test]
         public void AReplayCode_ParsesSeedAndLevel_AndPlainTextStillWorks()
         {
-            Assert.IsTrue(HlSeed.TryParseCode(" 1234-L2 ", out int s, out int l)); Assert.AreEqual(1234, s); Assert.AreEqual(2, l);
-            Assert.IsTrue(HlSeed.TryParseCode("77-l5", out s, out l)); Assert.AreEqual(77, s); Assert.AreEqual(5, l);
-            Assert.AreEqual("1234-L2", HlSeed.Code(1234, 2));
-            Assert.IsTrue(HlSeed.TryParseCode("1234", out s, out l)); Assert.AreEqual(1234, s); Assert.AreEqual(0, l, "no level typed");
+            Assert.IsTrue(SeedCode.TryParseCode(RulesProfile.Default, " 1234-L2 ", out int s, out int l)); Assert.AreEqual(1234, s); Assert.AreEqual(2, l);
+            Assert.IsTrue(SeedCode.TryParseCode(RulesProfile.Default, "77-l5", out s, out l)); Assert.AreEqual(77, s); Assert.AreEqual(5, l);
+            Assert.AreEqual("1234-L2", SeedCode.Code(1234, 2));
+            Assert.IsTrue(SeedCode.TryParseCode(RulesProfile.Default, "1234", out s, out l)); Assert.AreEqual(1234, s); Assert.AreEqual(0, l, "no level typed");
             foreach (var bad in new[] { "1234-L6", "1234-L0", "-5", "-L2", "abc-L2x" })
-            { Assert.IsTrue(HlSeed.TryParseCode(bad, out s, out l)); Assert.AreEqual(0, l, bad); Assert.IsTrue(HlSeed.IsValid(s)); }
-            Assert.IsTrue(HlSeed.TryParseCode("alpha-L3", out s, out l)); Assert.AreEqual(3, l, "a word can carry a level too");
-            Assert.IsFalse(HlSeed.TryParseCode("  ", out _, out _));
+            { Assert.IsTrue(SeedCode.TryParseCode(RulesProfile.Default, bad, out s, out l)); Assert.AreEqual(0, l, bad); Assert.IsTrue(SeedCode.IsValid(s)); }
+            Assert.IsTrue(SeedCode.TryParseCode(RulesProfile.Default, "alpha-L3", out s, out l)); Assert.AreEqual(3, l, "a word can carry a level too");
+            Assert.IsFalse(SeedCode.TryParseCode(RulesProfile.Default, "  ", out _, out _));
         }
 
         [Test]
         public void TheSameReplayCode_GivesTheSamePlanAndTheSameStateHash_FromAnyClimbLevel()
         {
-            string code = HlSeed.Code(1234, 3);
+            string code = SeedCode.Code(1234, 3);
             ulong Play(int startLevel)
             {
                 var c = Fresh(); c.Save.Level = startLevel;

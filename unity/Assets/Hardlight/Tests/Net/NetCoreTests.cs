@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Hardlight.Netplay;
 using Hardlight.Sim;
 using NUnit.Framework;
+using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {

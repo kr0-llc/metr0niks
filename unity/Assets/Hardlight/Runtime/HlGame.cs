@@ -5,6 +5,7 @@ using Hardlight.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using PInk = InkPoc.Ink;
+using Metr0niks.Core;
 
 namespace Hardlight.Runtime
 {
@@ -19,7 +20,7 @@ namespace Hardlight.Runtime
         public static string SaveDirOverride;                     // tests point the save somewhere else (never kr0's file)
         public Phase Phase { get; private set; }
         public HlSaveStore Store;
-        public HlCampaign Campaign;
+        public Campaign Campaign;
         public string LoadError;
         public bool IsPaused { get; private set; }
 
@@ -31,9 +32,9 @@ namespace Hardlight.Runtime
         // The garage shows the plan this seed gives, so Drop in plays exactly what the card says. RaidSeed is the seed of the current or last raid.
         public string SeedText = "";
         public int PendingSeed, RaidSeed;
-        public int ChosenSeed => HlSeed.TryParseCode(SeedText, out int typed, out _) ? typed : PendingSeed;
-        public bool SeedIsTyped => HlSeed.TryParseCode(SeedText, out _, out _);
-        public void RollSeed() { PendingSeed = HlSeed.Roll(Environment.TickCount, Guid.NewGuid().GetHashCode()); ApplySeed(); }
+        public int ChosenSeed => SeedCode.TryParseCode(RulesProfile.Default, SeedText, out int typed, out _) ? typed : PendingSeed;
+        public bool SeedIsTyped => SeedCode.TryParseCode(RulesProfile.Default, SeedText, out _, out _);
+        public void RollSeed() { PendingSeed = SeedCode.Roll(Environment.TickCount, Guid.NewGuid().GetHashCode()); ApplySeed(); }
         void ApplySeed() { if (Campaign != null) Campaign.ApplyCode(SeedText, PendingSeed); }   // a replay code also sets the level
         public void SetSeedText(string text) { SeedText = text ?? ""; ApplySeed(); garage.RefreshSeed(); }
 
@@ -58,7 +59,7 @@ namespace Hardlight.Runtime
             LoadError = s == null ? Store.LastError : null;
             if (s != null)
             {
-                Campaign = new HlCampaign(s);
+                Campaign = new Campaign(s);
                 if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last raid was left mid-way: it counts as a death."; }
             }
             title = TitleScreen.Create(this); garage = GarageScreen.Create(this); report = ReportScreen.Create(this); loopHud = LoopHud.Create(this, run);
@@ -90,7 +91,7 @@ namespace Hardlight.Runtime
         }
 
         // Writes the save; on an IO failure the state stays in memory, the player is told, and the next write point retries.
-        public bool Save(HlSave s)
+        public bool Save(CampaignSave s)
         {
             if (Store.Write(s)) { if (SaveFailed) { SaveFailed = false; Toast = null; } return true; }
             SaveFailed = true; Toast = "Couldn't save: " + Store.LastError; Debug.LogWarning("[Hardlight] " + Store.LastError);
@@ -102,7 +103,7 @@ namespace Hardlight.Runtime
         {
             Store.Backup();                                       // the old save is kept as player-0.bak.json
             int seed = Math.Abs(Environment.TickCount) % 1000000 + 1;
-            Campaign = new HlCampaign(HlSave.NewCampaign(seed));
+            Campaign = new Campaign(CampaignSave.NewCampaign(seed));
             Save(Campaign.Save);
             LoadError = null;
         }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Metr0niks.Core;
 
 namespace Metr0niks.Sim
 {
@@ -12,7 +13,6 @@ namespace Metr0niks.Sim
         public bool L, R;
     }
 
-    public enum Grade { None, Perfect, Good, Miss }
     public enum HitKind { Light, Heavy, Shoulder, Collapse, Hazard, Enemy, Pod }
 
     public struct Src
@@ -83,7 +83,6 @@ namespace Metr0niks.Sim
 
     public sealed class Scrap { public float X, Y, Z, Vx, Vy, Vz, T, Spin; }
 
-    public enum PodType { Repair, Overclock }
 
     public sealed class Pod
     {

@@ -1,6 +1,7 @@
 using InkPoc;
 using UnityEngine;
 using UnityEngine.UI;
+using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Feel
 {
@@ -64,12 +65,12 @@ namespace Hardlight.Runtime.Feel
 
         float R() { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; return (rng & 0xffff) / 65535f; }
 
-        public void Stamp(Hardlight.Sim.Grade g)
+        public void Stamp(Metr0niks.Core.Grade g)
         {
-            stampCol = g == Hardlight.Sim.Grade.Perfect ? InkPoc.Ink.Pink : g == Hardlight.Sim.Grade.Good ? InkPoc.Ink.Cyan : new Color(0.5f, 0.48f, 0.55f);
+            stampCol = g == Metr0niks.Core.Grade.Perfect ? InkPoc.Ink.Pink : g == Metr0niks.Core.Grade.Good ? InkPoc.Ink.Cyan : new Color(0.5f, 0.48f, 0.55f);
             stampRot = (R() * 2 - 1) * 14f;
-            stamp.rectTransform.sizeDelta = Vector2.one * (g == Hardlight.Sim.Grade.Perfect ? 300 : g == Hardlight.Sim.Grade.Good ? 230 : 160);
-            stampT = 0; shockT = g == Hardlight.Sim.Grade.Miss ? -1 : 0;
+            stamp.rectTransform.sizeDelta = Vector2.one * (g == Metr0niks.Core.Grade.Perfect ? 300 : g == Metr0niks.Core.Grade.Good ? 230 : 160);
+            stampT = 0; shockT = g == Metr0niks.Core.Grade.Miss ? -1 : 0;
             shock.color = stampCol;
         }
 

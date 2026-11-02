@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Metr0niks.Core;
 
-namespace Hardlight.Sim
+namespace Metr0niks.Core
 {
     [Serializable]
     public sealed class OwnedPart { public string Id; public float Wear; public int Mk = 1; }
@@ -11,9 +10,9 @@ namespace Hardlight.Sim
     public sealed class SaveRecords { public int Extracts, Deaths, BestCombo, Overtimes, ClimbsComplete; public int MostBanked; }
 
     // One player's campaign file (versioned JSON data; the Runtime's HlSaveStore writes it with a temp file and a rename).
-    // Public fields only so Unity's JsonUtility reads and writes it; the rules live in HlCampaign.
+    // Public fields only so Unity's JsonUtility reads and writes it; the rules live in Campaign.
     [Serializable]
-    public sealed class HlSave
+    public sealed class CampaignSave
     {
         public const int CurrentVersion = 1;
         public int Version = CurrentVersion;
@@ -27,9 +26,9 @@ namespace Hardlight.Sim
         public int InRaidLevel;
         public SaveRecords Records = new SaveRecords();
 
-        public static HlSave NewCampaign(int climbSeed)
+        public static CampaignSave NewCampaign(int climbSeed)
         {
-            var s = new HlSave { ClimbSeed = climbSeed };
+            var s = new CampaignSave { ClimbSeed = climbSeed };
             for (int i = 0; i < Parts.SlotCount; i++)
             {
                 s.Fitted[i] = Parts.Starter[i];
@@ -39,12 +38,12 @@ namespace Hardlight.Sim
         }
 
         // Rejects every bad range (EX-8). Returns null when the file is fine, else what is wrong.
-        public string Validate()
+        public string Validate(RulesProfile rules)
         {
             if (Version < 1 || Version > CurrentVersion) return $"unknown save version {Version}";
-            if (Bank < 0 || Bank > RulesProfile.Default.MaxBank) return $"scrap {Bank} is out of range";
-            if (Level < 1 || Level > RulesProfile.Default.MaxLevel) return $"level {Level} is out of range";
-            if (Highest < 1 || Highest > RulesProfile.Default.MaxLevel) return $"highest level {Highest} is out of range";
+            if (Bank < 0 || Bank > rules.MaxBank) return $"scrap {Bank} is out of range";
+            if (Level < 1 || Level > rules.MaxLevel) return $"level {Level} is out of range";
+            if (Highest < 1 || Highest > rules.MaxLevel) return $"highest level {Highest} is out of range";
             if (Level > Highest + 1) return $"level {Level} is above the highest reached + 1";
             if (ClimbSeed <= 0 || ClimbSeed > MaxSeed) return "raid seed out of range";
             if (Owned == null || Fitted == null || Fitted.Length != Parts.SlotCount) return "missing parts";

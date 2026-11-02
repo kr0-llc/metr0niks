@@ -2,16 +2,16 @@ using System;
 using System.Collections.Generic;
 using Metr0niks.Core;
 
-namespace Hardlight.Sim
+namespace Metr0niks.Core
 {
     // The climb's rules over one player's save (M2 plan): buy, fit (swapping to an owned part is free), Mk upgrades,
     // wear and Repair All, Advance on an extract, Lose on a death, and each level's plan. Engine-free; the Runtime
     // writes the save at the moments EX-1 names (Drop in, the death event, Extracted).
-    public sealed class HlCampaign
+    public sealed class Campaign
     {
-        public HlSave Save;
+        public CampaignSave Save;
         public readonly RulesProfile Rules;
-        public HlCampaign(HlSave save, RulesProfile rules = null) { Save = save; Rules = rules ?? RulesProfile.Default; }
+        public Campaign(CampaignSave save, RulesProfile rules = null) { Save = save; Rules = rules ?? RulesProfile.Default; }
 
         public LevelPlan Plan => PlanFor(Save.ClimbSeed);
         public LevelPlan PlanFor(int seed) => LevelPlan.For(seed, Save.Level);
@@ -20,9 +20,9 @@ namespace Hardlight.Sim
         // (R1 of the answers review); plain text sets the seed only. Returns false for blank text (the caller keeps its rolled seed).
         public bool ApplyCode(string text, int rolledSeed)
         {
-            bool typed = HlSeed.TryParseCode(text, out int seed, out int level);
+            bool typed = SeedCode.TryParseCode(Rules, text, out int seed, out int level);
             if (!typed) seed = rolledSeed;
-            if (HlSeed.IsValid(seed)) Save.ClimbSeed = seed;
+            if (SeedCode.IsValid(seed)) Save.ClimbSeed = seed;
             if (typed && level > 0) Save.Level = level;
             return typed;
         }
@@ -40,7 +40,7 @@ namespace Hardlight.Sim
 
         // ---- the garage
 
-        public bool CanBuy(string id) { var p = Parts.Get(id); return p != null && !Owns(id) && Save.Bank >= p.Price; }
+        public bool CanBuy(string id) { var p = Parts.Get(id); return p != null && !Owns(id) && Save.Bank >= Parts.Price(p, Rules); }
 
         // Buys a part and fits it. Returns null, or why not.
         public string Buy(string id)
@@ -48,8 +48,9 @@ namespace Hardlight.Sim
             var p = Parts.Get(id);
             if (p == null) return "unknown part";
             if (Owns(id)) return "already owned";
-            if (Save.Bank < p.Price) return "not enough scrap";
-            Save.Bank -= p.Price;
+            int price = Parts.Price(p, Rules);
+            if (Save.Bank < price) return "not enough scrap";
+            Save.Bank -= price;
             Save.Owned.Add(new OwnedPart { Id = id });
             Save.Fitted[(int)p.Slot] = id;
             return null;
@@ -66,7 +67,7 @@ namespace Hardlight.Sim
             return null;
         }
 
-        public int UpgradePrice(string id) { var p = Parts.Get(id); var o = Owned(id); return p == null || o == null || !p.IsWeapon || o.Mk >= 3 ? 0 : Parts.UpgradePrice(p, o.Mk); }
+        public int UpgradePrice(string id) { var p = Parts.Get(id); var o = Owned(id); return p == null || o == null || !p.IsWeapon || o.Mk >= 3 ? 0 : Parts.UpgradePrice(p, o.Mk, Rules); }
 
         public string Upgrade(string id)
         {
@@ -74,13 +75,13 @@ namespace Hardlight.Sim
             if (p == null || o == null) return "not owned";
             if (!p.IsWeapon) return "only weapons upgrade";
             if (o.Mk >= 3) return "already Mk III";
-            int price = Parts.UpgradePrice(p, o.Mk);
+            int price = Parts.UpgradePrice(p, o.Mk, Rules);
             if (Save.Bank < price) return "not enough scrap";
             Save.Bank -= price; o.Mk++;
             return null;
         }
 
-        public int RepairPrice(string id) { var p = Parts.Get(id); var o = Owned(id); return p == null || o == null ? 0 : Parts.RepairPrice(p, o.Wear); }
+        public int RepairPrice(string id) { var p = Parts.Get(id); var o = Owned(id); return p == null || o == null ? 0 : Parts.RepairPrice(p, o.Wear, Rules); }
 
         public int RepairAllPrice()
         {
@@ -109,34 +110,33 @@ namespace Hardlight.Sim
 
         // ---- the climb
 
-        // Marks the raid in the file. The seed is saved only if it fits Validate (it always should: HlSeed makes 1..Max).
+        // Marks the raid in the file. The seed is saved only if it fits Validate (it always should: SeedCode makes 1..Max).
         public void BeginRaid(int seed = 0)
         {
             Save.InRaid = true; Save.InRaidLevel = Save.Level;
-            if (HlSeed.IsValid(seed)) Save.ClimbSeed = seed;
+            if (SeedCode.IsValid(seed)) Save.ClimbSeed = seed;
         }
 
-        // An extract: player idx banks its own wallet, its fitted non-starter parts wear by 0.10 x damage taken / max armour,
-        // and the climb goes up a level (EX-7). Extracting level 5 completes the climb: back to level 1, keeping everything.
-        public void Advance(Raid raid, int idx)
+        // An extract: the player banks its wallet, its fitted non-starter parts wear by WearShare x damage taken / max armour,
+        // and the climb goes up a level (EX-7). Extracting the last level completes the climb: back to level 1, keeping everything.
+        public void Advance(RaidResult res)
         {
-            var m = raid.Mechs[idx];
-            Save.Bank = Math.Min(RulesProfile.Default.MaxBank, Save.Bank + m.Scrap);
-            float wear = RulesProfile.Default.WearShare * m.Taken / Math.Max(1f, m.MaxArmor);
+            Save.Bank = Math.Min(Rules.MaxBank, Save.Bank + res.Scrap);
+            float wear = Rules.WearShare * res.Taken / Math.Max(1f, res.MaxArmor);
             foreach (var id in Save.Fitted)
             {
                 if (id == null || Parts.IsStarter(id)) continue;
                 var o = Owned(id); if (o != null) o.Wear = Math.Min(1f, o.Wear + wear);
             }
             Save.InRaid = false;
-            var r = Save.Records; r.Extracts++; r.MostBanked = Math.Max(r.MostBanked, m.Scrap);
-            if (raid.Overtime) r.Overtimes++;
-            foreach (var w in raid.Stats.Players[Math.Min(idx, raid.Stats.Players.Length - 1)]) r.BestCombo = Math.Max(r.BestCombo, w.BestCombo);
-            if (Save.Level >= RulesProfile.Default.MaxLevel) { r.ClimbsComplete++; Save.Level = 1; }
+            var r = Save.Records; r.Extracts++; r.MostBanked = Math.Max(r.MostBanked, res.Scrap);
+            if (res.Overtime) r.Overtimes++;
+            r.BestCombo = Math.Max(r.BestCombo, res.BestCombo);
+            if (Save.Level >= Rules.MaxLevel) { r.ClimbsComplete++; Save.Level = 1; }
             else { Save.Level++; Save.Highest = Math.Max(Save.Highest, Save.Level); }
         }
 
-        public bool ClimbCompleteAfter(int level) => level >= RulesProfile.Default.MaxLevel;
+        public bool ClimbCompleteAfter(int level) => level >= Rules.MaxLevel;
 
         // A death (or a raid left mid-way): back to DeathResetLevel; the raid's scrap is lost, parts and the bank stay, no wear.
         // The seed is not kept: every drop-in rolls a new one (kr0 2026-11-02, supersedes EX-3).
@@ -152,5 +152,13 @@ namespace Hardlight.Sim
             if (!Save.InRaid) return false;
             Lose(); return true;
         }
+    }
+
+    // What a finished raid hands the campaign for one player.
+    public struct RaidResult
+    {
+        public int Scrap, BestCombo;
+        public float Taken, MaxArmor;
+        public bool Overtime;
     }
 }

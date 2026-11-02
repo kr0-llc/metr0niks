@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Hardlight.Sim;
+using Metr0niks.Core;
 
 namespace Hardlight.Netplay
 {
@@ -55,7 +56,7 @@ namespace Hardlight.Netplay
             I(s.Seed).I(s.DistrictSeed).I(s.Level).I(s.Players);
             Bool(s.Plan != null);
             if (s.Plan != null) { I(s.Plan.Level).I((int)s.Plan.Contract).I((int)s.Plan.Condition).I((int)s.Plan.Twist); }
-            b.Write((byte)s.Loadouts.Length); foreach (var l in s.Loadouts) Loadout(l ?? Hardlight.Sim.Loadout.Starter());
+            b.Write((byte)s.Loadouts.Length); foreach (var l in s.Loadouts) Loadout(l ?? Metr0niks.Core.Loadout.Starter());
             return this;
         }
         public byte[] Done() { b.Flush(); return ms.ToArray(); }

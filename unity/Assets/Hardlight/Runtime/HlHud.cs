@@ -170,7 +170,7 @@ namespace Hardlight.Runtime
                 float rt = m.Ring + alpha * FixedClock.Dt;
                 float s = (72f + (30f - 72f) * rt / RulesProfile.Default.RingTarget) / 30f;
                 timing.rectTransform.localScale = Vector3.one * Mathf.Max(0.2f, s);
-                var g = Raid.gradeRing(RulesProfile.Default, rt);
+                var g = TimingRing.Judge(RulesProfile.Default, rt);
                 timing.color = g == Grade.Perfect ? Color.white : g == Grade.Good ? PInk.Cyan : PInk.Pink;
             }
             crossRing.rectTransform.localRotation = Quaternion.Euler(0, 0, Time.time * 20f);

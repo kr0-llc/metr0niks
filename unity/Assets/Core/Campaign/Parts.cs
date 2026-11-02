@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Metr0niks.Core;
 
-namespace Hardlight.Sim
+namespace Metr0niks.Core
 {
     public enum Slot : byte { Core, ArmR, ArmL, Shoulder, Legs, Reactor }
     public enum Rarity : byte { Common, Rare, Epic }
@@ -10,7 +9,7 @@ namespace Hardlight.Sim
     public enum HeavyKind : byte { Pile, Buster }
 
     // One garage part: the GDD's stat changes (sim.js PARTS, d) and its gameplay switches (hook). Prices are the GDD
-    // cost x RulesProfile.Default.PriceScale. Mk2 is dropped (Cold-fusion beat it outright, M2 plan GF-5).
+    // cost x RulesProfile.PriceScale (Parts.Price). Mk2 is dropped (Cold-fusion beat it outright, M2 plan GF-5).
     public sealed class PartDef
     {
         public string Id, Name, Desc; public Slot Slot; public Rarity Rarity; public int Cost;
@@ -18,7 +17,6 @@ namespace Hardlight.Sim
         public GunKind? Gun; public HeavyKind? Heavy;
         public bool NoDash, Immune, Magnet;
         public float Turn = 1, Torso = 1, DashMul = 1, DashHeat = 1;
-        public int Price => (int)Math.Round(Cost * RulesProfile.Default.PriceScale);
         public bool IsWeapon => Gun.HasValue || Heavy.HasValue;
     }
 
@@ -54,14 +52,16 @@ namespace Hardlight.Sim
         public static int SlotCount => 6;
 
         // Upgrade prices by rarity for Mk I -> II and Mk II -> III (GDD-D23), x PriceScale.
-        public static int UpgradePrice(PartDef p, int mk)
+        public static int Price(PartDef p, RulesProfile rules) => (int)Math.Round(p.Cost * rules.PriceScale);
+
+        public static int UpgradePrice(PartDef p, int mk, RulesProfile rules)
         {
             int[] c = p.Rarity == Rarity.Common ? new[] { 20, 40 } : p.Rarity == Rarity.Rare ? new[] { 35, 70 } : new[] { 60, 120 };
-            return mk < 1 || mk > 2 ? 0 : (int)Math.Round(c[mk - 1] * RulesProfile.Default.PriceScale);
+            return mk < 1 || mk > 2 ? 0 : (int)Math.Round(c[mk - 1] * rules.PriceScale);
         }
 
         // Repair All rate by rarity (GDD-D18): ceil(price x wear x rate).
         public static float RepairRate(Rarity r) => r == Rarity.Common ? 0.25f : r == Rarity.Rare ? 0.5f : 0.75f;
-        public static int RepairPrice(PartDef p, float wear) => wear <= 0 ? 0 : (int)Math.Ceiling(p.Price * (double)wear * RepairRate(p.Rarity) - 1e-4);
+        public static int RepairPrice(PartDef p, float wear, RulesProfile rules) => wear <= 0 ? 0 : (int)Math.Ceiling(Price(p, rules) * (double)wear * RepairRate(p.Rarity) - 1e-4);
     }
 }

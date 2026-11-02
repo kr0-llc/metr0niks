@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Hardlight.Sim;
+using Metr0niks.Core;
 
 namespace Hardlight.Netplay
 {
@@ -89,7 +90,7 @@ namespace Hardlight.Netplay
         public static string Summary(Loadout l)
         {
             if (l == null) return "Starter";
-            var s = l.Derive();
+            var s = l.Derive(RulesProfile.Default);
             return s.Gun + " / " + s.Heavy;
         }
     }

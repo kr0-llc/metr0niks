@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Metr0niks.Core;
 
-namespace Hardlight.Sim
+namespace Metr0niks.Core
 {
     // What one mech drops in with: the fitted part per slot, each part's wear and each weapon's Mk.
     public sealed class Loadout
@@ -15,7 +14,7 @@ namespace Hardlight.Sim
 
         public float WearOf(string id) => id != null && !Parts.IsStarter(id) && Wear.TryGetValue(id, out var w) ? Math.Max(0, Math.Min(1, w)) : 0;
         public int MkOf(string id) => id != null && Mk.TryGetValue(id, out var m) ? Math.Max(1, Math.Min(3, m)) : 1;
-        public MechStats Derive() => MechStats.Of(this);
+        public MechStats Derive(RulesProfile rules) => MechStats.Of(this, rules);
 
         public ulong Hash()
         {
@@ -48,7 +47,7 @@ namespace Hardlight.Sim
 
         public const float StatMax = 200f, WeightDrag = 0.004f, Cool = 0.015f;
 
-        public static MechStats Of(Loadout l)
+        public static MechStats Of(Loadout l, RulesProfile rules)
         {
             var s = new MechStats { Power = 100, Armor = 100, Speed = 100, Weight = 60, Heat = 100, Gun = GunKind.Minigun, Heavy = HeavyKind.Pile };
             float turn = 1, torso = 1, dash = 1, dashHeat = 1; bool magnet = false;
@@ -59,20 +58,20 @@ namespace Hardlight.Sim
                 float w = l.WearOf(p.Id);
                 s.Power += Worn(p.Power, 1, w); s.Armor += Worn(p.Armor, 1, w); s.Speed += Worn(p.Speed, 1, w);
                 s.Weight += Worn(p.Weight, -1, w); s.Heat += Worn(p.Heat, -1, w);
-                if (p.Gun.HasValue) { s.Gun = p.Gun.Value; s.GunUp = 1 + RulesProfile.Default.UpgradeDmg * (l.MkOf(p.Id) - 1); }
-                if (p.Heavy.HasValue) { s.Heavy = p.Heavy.Value; s.HeavyUp = 1 + RulesProfile.Default.UpgradeDmg * (l.MkOf(p.Id) - 1); }
+                if (p.Gun.HasValue) { s.Gun = p.Gun.Value; s.GunUp = 1 + rules.UpgradeDmg * (l.MkOf(p.Id) - 1); }
+                if (p.Heavy.HasValue) { s.Heavy = p.Heavy.Value; s.HeavyUp = 1 + rules.UpgradeDmg * (l.MkOf(p.Id) - 1); }
                 if (p.NoDash) s.NoDash = true; if (p.Immune) s.Immune = true; if (p.Magnet) magnet = true;
                 turn *= p.Turn; torso *= p.Torso; dash *= p.DashMul; dashHeat *= p.DashHeat;
             }
             float wf = 1f / (1f + (s.Weight - 100f) * WeightDrag);
-            s.MaxArmor = (float)Math.Round(RulesProfile.Default.MechArmor * s.Armor / 100f);
+            s.MaxArmor = (float)Math.Round(rules.MechArmor * s.Armor / 100f);
             s.TopSpeedMul = s.Speed / 100f * wf; s.AccelMul = s.TopSpeedMul;
             s.LegTurnMul = wf * turn; s.TorsoTurnMul = wf * turn * torso;
             s.DmgMul = s.Power / 100f; s.AtbRate = s.Power / 100f;
-            s.Drain = RulesProfile.Default.HeatDrain * Math.Max(0.4f, 1f + (100f - s.Heat) * Cool);
+            s.Drain = rules.HeatDrain * Math.Max(0.4f, 1f + (100f - s.Heat) * Cool);
             s.HeatMul = 1f + (s.Heat - 100f) / (s.Heat > 100f ? 100f : 200f);
-            s.Magnet = magnet ? RulesProfile.Default.MagnetPartRange : RulesProfile.Default.ScrapMagnet;
-            s.DashCooldown = RulesProfile.Default.DashCooldown * dash; s.DashHeatMul = dashHeat;
+            s.Magnet = magnet ? rules.MagnetPartRange : rules.ScrapMagnet;
+            s.DashCooldown = rules.DashCooldown * dash; s.DashHeatMul = dashHeat;
             return s;
         }
 

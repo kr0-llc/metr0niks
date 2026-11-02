@@ -3,6 +3,7 @@
     "rootNamespace": "Metr0niks",
     "references": [
         "Metr0niks.Sim",
+        "Metr0niks.Core",
         "Metr0niks.Micro",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Core.Runtime",

@@ -1,3 +1,5 @@
+using Metr0niks.Core;
+
 namespace Hardlight.Sim
 {
     // Hardlight's own numbers: its geometry, mech, weapons and enemies. The rule numbers every prototype shares live in
@@ -121,6 +123,4 @@ namespace Hardlight.Sim
         public const float BusterDmg = 70f, BusterRange = 160f, BusterBlast = 6f, BusterRecoil = 12f;
         public static float BusterStruct(Grade g) => g == Grade.Perfect ? 200f : g == Grade.Good ? 100f : 50f;
     }
-
-    public enum Grade : byte { None, Perfect, Good, Miss }
 }

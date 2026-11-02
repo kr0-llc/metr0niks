@@ -116,19 +116,19 @@ namespace Hardlight.Tests
         [Test]
         public void RingGrade_PerfectWithin86Milliseconds()
         {
-            Assert.AreEqual(Grade.Perfect, Raid.gradeRing(RulesProfile.Default, 1.0f));
-            Assert.AreEqual(Grade.Perfect, Raid.gradeRing(RulesProfile.Default, 1.0f + 0.086f));
-            Assert.AreEqual(Grade.Perfect, Raid.gradeRing(RulesProfile.Default, 1.0f - 0.086f));
-            Assert.AreNotEqual(Grade.Perfect, Raid.gradeRing(RulesProfile.Default, 1.0f + 0.1f));
+            Assert.AreEqual(Grade.Perfect, TimingRing.Judge(RulesProfile.Default, 1.0f));
+            Assert.AreEqual(Grade.Perfect, TimingRing.Judge(RulesProfile.Default, 1.0f + 0.086f));
+            Assert.AreEqual(Grade.Perfect, TimingRing.Judge(RulesProfile.Default, 1.0f - 0.086f));
+            Assert.AreNotEqual(Grade.Perfect, TimingRing.Judge(RulesProfile.Default, 1.0f + 0.1f));
         }
 
         [Test]
         public void RingGrade_GoodWithin310Milliseconds()
         {
-            Assert.AreEqual(Grade.Good, Raid.gradeRing(RulesProfile.Default, 1.3f));
-            Assert.AreEqual(Grade.Good, Raid.gradeRing(RulesProfile.Default, 0.7f));
-            Assert.AreEqual(Grade.Miss, Raid.gradeRing(RulesProfile.Default, 0.66f));
-            Assert.AreEqual(Grade.Miss, Raid.gradeRing(RulesProfile.Default, 1.33f));
+            Assert.AreEqual(Grade.Good, TimingRing.Judge(RulesProfile.Default, 1.3f));
+            Assert.AreEqual(Grade.Good, TimingRing.Judge(RulesProfile.Default, 0.7f));
+            Assert.AreEqual(Grade.Miss, TimingRing.Judge(RulesProfile.Default, 0.66f));
+            Assert.AreEqual(Grade.Miss, TimingRing.Judge(RulesProfile.Default, 1.33f));
         }
 
         [Test]

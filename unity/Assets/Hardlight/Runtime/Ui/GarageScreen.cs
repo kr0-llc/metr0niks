@@ -109,7 +109,7 @@ namespace Hardlight.Runtime.Ui
             var now = c.ToLoadout(); var after = c.ToLoadout();
             after.Fitted[(int)slot] = selected;
             if (selected != null && !c.Owns(selected)) after.Wear[selected] = 0;
-            var a = now.Derive(); var b = after.Derive();
+            var a = now.Derive(c.Rules); var b = after.Derive(c.Rules);
             bars[0].Set(a.Power, b.Power, MechStats.StatMax, true, $"{a.Power:0} > {b.Power:0}");
             bars[1].Set(a.Armor, b.Armor, MechStats.StatMax, true, $"{a.Armor:0} > {b.Armor:0}");
             bars[2].Set(a.Speed, b.Speed, MechStats.StatMax, true, $"{a.Speed:0} > {b.Speed:0}");
@@ -123,7 +123,7 @@ namespace Hardlight.Runtime.Ui
             desc.text = sel != null ? $"<b>{sel.Name}</b>: {sel.Desc}" : "<b>Empty</b>: nothing fitted, nothing carried.";
             bool owned = selected == null || c.Owns(selected), fitted = c.FittedIn(slot) == selected;
             action.interactable = !fitted && (owned || c.CanBuy(selected));
-            HlUi.SetText(action, fitted ? "FITTED" : owned ? "FIT" : c.CanBuy(selected) ? $"BUY · {sel.Price}" : $"NEED {sel.Price}");
+            HlUi.SetText(action, fitted ? "FITTED" : owned ? "FIT" : c.CanBuy(selected) ? $"BUY · {Parts.Price(sel, c.Rules)}" : $"NEED {Parts.Price(sel, c.Rules)}");
             int up = selected != null ? c.UpgradePrice(selected) : 0; var o = c.Owned(selected ?? "");
             upgrade.gameObject.SetActive(sel != null && sel.IsWeapon && owned);
             if (sel != null && sel.IsWeapon && owned)
@@ -150,7 +150,7 @@ namespace Hardlight.Runtime.Ui
         {
             var c = game.Campaign; var s = c.Save;
             var pl = c.Plan;
-            plan.text = $"<b>NEXT: LEVEL {s.Level}</b>\nContract: <b>{LevelPlan.Name(pl.Contract)}</b>, {LevelPlan.Desc(pl.Contract)} (+{System.Math.Round(RulesProfile.Default.ContractPay * LevelScale.Scrap(s.Level))})\n" +
+            plan.text = $"<b>NEXT: LEVEL {s.Level}</b>\nContract: <b>{LevelPlan.Name(pl.Contract)}</b>, {LevelPlan.Desc(RulesProfile.Default, pl.Contract)} (+{System.Math.Round(RulesProfile.Default.ContractPay * LevelScale.Scrap(RulesProfile.Default, s.Level))})\n" +
                         $"Condition: <b>{LevelPlan.Name(pl.Condition)}</b>, {LevelPlan.Desc(pl.Condition)}\nTwist: {LevelPlan.Desc(pl.Twist)}";
             seedLabel.text = game.SeedIsTyped ? $"SEED {game.ChosenSeed} (typed)" : $"SEED {game.ChosenSeed} (random)";
         }
@@ -166,9 +166,9 @@ namespace Hardlight.Runtime.Ui
             {
                 var o = c.Owned(id);
                 string rarity = p.Rarity == Rarity.Common ? "COMMON" : p.Rarity == Rarity.Rare ? "<color=#5fb7ff>RARE</color>" : "<color=#c58bff>EPIC</color>";
-                string state = fitted ? "FITTED" : owned ? "OWNED" : $"{p.Price} scrap";
+                string state = fitted ? "FITTED" : owned ? "OWNED" : $"{Parts.Price(p, c.Rules)} scrap";
                 string extra = owned && o != null ? $"{(o.Wear > 0 ? $" · wear {o.Wear * 100:0}%" : "")}{(p.IsWeapon ? $" · Mk {Roman(o.Mk)}" : "")}" : "";
-                string afford = !owned && s.Bank >= p.Price ? "   <color=#ff4f9a>AFFORDABLE NOW</color>" : "";
+                string afford = !owned && s.Bank >= Parts.Price(p, c.Rules) ? "   <color=#ff4f9a>AFFORDABLE NOW</color>" : "";
                 text = $"<b>{p.Name}</b>   {rarity}\n{state}{extra}{afford}";
             }
             var b = HlUi.Button(tileRoot, "", new Vector2(PX, 330 - row * 94), new Vector2(730, 86), sel ? PInk.Hex("fff3d6") : HlUi.Paper, () => { selected = id; Refresh(); }, 24, false);

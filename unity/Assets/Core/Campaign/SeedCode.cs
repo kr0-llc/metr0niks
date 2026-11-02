@@ -1,17 +1,17 @@
 using System;
 using Metr0niks.Core;
 
-namespace Hardlight.Sim
+namespace Metr0niks.Core
 {
     // The raid seed (kr0, 2026-11-02): every drop-in rolls a fresh seed unless the player typed one. The seed drives the
     // raid's RNG (what drops where, when) and the level's contract, condition and twist; the district stays the Raid Lab.
-    // A seed is always 1..Max, so it fits HlSave.Validate. Typed text: digits in range are used as they are, anything
+    // A seed is always 1..Max, so it fits CampaignSave.Validate. Typed text: digits in range are used as they are, anything
     // else (words, long numbers) is hashed to a stable seed, so "alpha" always plays the same raid.
-    public static class HlSeed
+    public static class SeedCode
     {
         public const int Max = (1 << 30) - 1;
 
-        public static bool IsValid(int seed) => seed > 0 && seed <= HlSave.MaxSeed;
+        public static bool IsValid(int seed) => seed > 0 && seed <= CampaignSave.MaxSeed;
 
         public static int Normalize(ulong v) => (int)(v % Max) + 1;
 
@@ -27,16 +27,16 @@ namespace Hardlight.Sim
         // A level is part of the code because the contract, condition and twist are drawn level by level from the seed.
         public static string Code(int seed, int level) => $"{seed}-L{level}";
 
-        // Blank or whitespace: false (the caller rolls). Otherwise the typed seed; "-Ln" after it (n = 1..RulesProfile.Default.MaxLevel, any case)
+        // Blank or whitespace: false (the caller rolls). Otherwise the typed seed; "-Ln" after it (n = 1..rules.MaxLevel, any case)
         // is the level to replay it at (0 when absent). "-5" or "abc-L9" are not codes: they hash like any other text.
-        public static bool TryParseCode(string text, out int seed, out int level)
+        public static bool TryParseCode(RulesProfile rules, string text, out int seed, out int level)
         {
             level = 0;
             if (text != null)
             {
                 string t = text.Trim();
                 int i = t.LastIndexOf('-');
-                if (i > 0 && i == t.Length - 3 && (t[i + 1] == 'L' || t[i + 1] == 'l') && t[i + 2] >= '1' && t[i + 2] <= '0' + RulesProfile.Default.MaxLevel
+                if (i > 0 && i == t.Length - 3 && (t[i + 1] == 'L' || t[i + 1] == 'l') && t[i + 2] >= '1' && t[i + 2] <= '0' + rules.MaxLevel
                     && TryParse(t.Substring(0, i), out seed))
                 { level = t[i + 2] - '0'; return true; }
             }

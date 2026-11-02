@@ -4,8 +4,6 @@ using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
-    public enum PodType : byte { Repair, Overclock }
-
     public sealed class Pod
     {
         public int Id; public PodType Type;
@@ -27,10 +25,7 @@ namespace Hardlight.Sim
 
         void planPods(int wave)
         {
-            podAt.Clear();
-            int n = 1 + (LevelNo >= Rules.PodTwoFrom || Rng.Float() < Rules.PodExtra ? 1 : 0);
-            for (int k = 0; k < n; k++) podAt.Add(Rules.PodWindowLo + Rng.Float() * (Rules.PodWindowHi - Rules.PodWindowLo));
-            podAt.Sort();
+            PodRules.PlanTimes(Rules, LevelNo, ref Rng, podAt);
         }
 
         public int PodsDue => podAt.Count;
@@ -75,7 +70,7 @@ namespace Hardlight.Sim
         {
             int n = podNode();
             if (n < 0) return;
-            var o = new Pod { Id = ++podIds, Type = Rng.Float() < Rules.PodRepairOdds ? PodType.Repair : PodType.Overclock, X = Nav.NX[n], Y = Nav.NY[n], Z = Nav.NZ[n], T = HlTune.PodMarker };
+            var o = new Pod { Id = ++podIds, Type = PodRules.RollType(Rules, ref Rng), X = Nav.NX[n], Y = Nav.NY[n], Z = Nav.NZ[n], T = HlTune.PodMarker };
             Pods.Add(o); PodsDropped++;
             Emit(HlEv.PodMarker, o.Id, (int)o.Type, o.X, o.Y, o.Z, o.T);
         }
@@ -173,14 +168,14 @@ namespace Hardlight.Sim
                 case Contract.WreckingCrew: p = District.Broken; break;
                 case Contract.FullCombo: foreach (var q in Mechs) p = Math.Max(p, q.Combo); if (p <= 1) p = 0; break;
             }
-            int goal = LevelPlan.Goal(Plan.Contract);
+            int goal = LevelPlan.Goal(Rules, Plan.Contract);
             p = Math.Min(p, goal);
             if (p <= ContractProgress) return;
             ContractProgress = p;
             Emit(HlEv.ContractStep, p, goal);
             if (p < goal) return;
             ContractDone = true;
-            int pay = (int)Math.Round(Rules.ContractPay * LevelScale.Scrap(LevelNo));
+            int pay = (int)Math.Round(Rules.ContractPay * LevelScale.Scrap(Rules, LevelNo));
             foreach (var q in Mechs) if (!q.Dead) { q.Scrap += pay; Stats.At(q.Idx, Wave).ScrapContract += pay; }
             Emit(HlEv.ContractDone, pay);
         }

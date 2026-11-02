@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Metr0niks.RaidLab;
 using Metr0niks.Core;
@@ -31,7 +31,7 @@ namespace Hardlight.Sim
         public bool JetReady = true;                      // one jet per airtime: spent by a jet, back on landing
         public bool AirDashReady = true;                  // one air dash per airtime: spent by a dash in the air, back on landing
         public byte Prev;                                 // last tick's buttons, for presses
-        public MechStats Stats = MechStats.Of(Loadout.Starter());   // what its loadout gives (M2)
+        public MechStats Stats = MechStats.Of(Loadout.Starter(), RulesProfile.Default);   // what its loadout gives (M2)
         public Loadout Loadout = Loadout.Starter();
         public float Taken, Overclock;                    // damage taken this raid (wear); Overclock pod time left
         public float Speed => (float)Math.Sqrt(Vx * Vx + Vz * Vz);
@@ -116,7 +116,7 @@ namespace Hardlight.Sim
             {
                 var m = new Mech { Idx = i, X = ix, Z = ins[2] + i * 7 - (players - 1) * 3.5f, Leg = (float)Math.PI / 2, Aim = (float)Math.PI / 2 };
                 if (loadouts != null && i < loadouts.Length && loadouts[i] != null) m.Loadout = loadouts[i];
-                m.Stats = m.Loadout.Derive(); m.Armor = m.MaxArmor = m.Stats.MaxArmor;
+                m.Stats = m.Loadout.Derive(Rules); m.Armor = m.MaxArmor = m.Stats.MaxArmor;
                 m.Y = FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
                 m.AimX = m.X + 40; m.AimY = m.Y + HlTune.EyeHeight; m.AimZ = m.Z;
                 Mechs.Add(m);
@@ -158,7 +158,7 @@ namespace Hardlight.Sim
             byte pressed = (byte)(inp.Buttons & ~p.Prev);
             p.Prev = inp.Buttons;
             if (p.Overclock > 0) p.Overclock = Math.Max(0, p.Overclock - dt);
-            if (p.Combo > 1 && (p.ComboT += dt) >= Rules.ComboDecay) setCombo(p, 1);
+            if (p.Combo > 1 && Combo.Expired(Rules, p.ComboT += dt)) setCombo(p, 1);
             // M3: Tab held opens the map; the mech braces, solo or co-op (no slowdown)
             p.InMap = inp.Has(PilotInput.Netsight);
             p.Braced = p.InMap;
@@ -174,10 +174,10 @@ namespace Hardlight.Sim
             // heat
             if (p.Over > 0)
             {
-                p.Over -= dt; p.Heat = Math.Max(0, p.Heat - dt * 100f / Rules.HeatLockout);
+                p.Over -= dt; p.Heat = Heat.DrainedWhileLocked(Rules, p.Heat, dt);
                 if (p.Over <= 0) { p.Over = 0; Emit(HlEv.Cooled, p.Idx); }
             }
-            else p.Heat = Math.Max(0, p.Heat - p.Stats.Drain * (Has(Condition.HeatWave) ? Rules.HeatWaveDrain : 1f) * dt);
+            else p.Heat = Heat.Drained(Rules, p.Heat, p.Stats.Drain, Has(Condition.HeatWave), dt);
             p.Cool -= dt;
             p.Firing = inp.Has(PilotInput.Fire) && p.Over <= 0;
             if (p.Firing && p.Cool <= 0)
@@ -316,23 +316,11 @@ namespace Hardlight.Sim
 
         // ---- waves (sim.js beginWave / updateWave): a queue released one stagger apart, cleared when empty and nobody is alive
 
-        // The wave's drop queue at this level (M2 GF-2): walkers +35% and drones +15% a level (drones capped), Scrap storm one
-        // more drone, the Wave4Elite twist one more Elite. Wave 6 is Overtime: wave 4 plus one walker, no Elite.
-        public static void WaveCounts(RulesProfile rules, int wave, int level, LevelPlan plan, out int drones, out int walkers, out int elites)
-        {
-            bool ot = wave > rules.Waves.Length;
-            var w = rules.Waves[ot ? 3 : wave - 1];
-            walkers = (int)Math.Round(w[1] * LevelScale.WalkerCount(level));
-            drones = (int)Math.Round(w[0] * LevelScale.DroneCount(level)) + (plan != null && plan.Condition == Condition.ScrapStorm ? 1 : 0);
-            drones = Math.Min(rules.DroneCap, drones);
-            elites = w[2] + (plan != null && plan.Twist == Twist.Wave4Elite && wave == 4 ? 1 : 0);
-            if (ot) { walkers += 1; elites = 0; }
-        }
-
+        // The wave's drop queue at this level: see WaveTable.Counts (M2 GF-2).
         void beginWave(int n)
         {
             Wave = n; Breather = 0; SpawnT = 0; WaveT = 0; Queue.Clear();
-            WaveCounts(Rules, n, LevelNo, Plan, out int drones, out int walkers, out int elites);
+            WaveTable.Counts(Rules, n, LevelNo, Plan, out int drones, out int walkers, out int elites);
             for (int k = 0; k < elites; k++) Queue.Add(2);   // drop order: the boss slot (an Elite walker until M4), walkers, drones
             for (int k = 0; k < walkers; k++) Queue.Add(1);
             for (int k = 0; k < drones; k++) Queue.Add(0);
@@ -482,12 +470,12 @@ namespace Hardlight.Sim
             int n = pickSpawn(BandOf(Wave), kind == EnemyKind.Walker);
             if (n < 0) return;
             var e = new Enemy { Id = ++EnemyIds, Kind = kind, Elite = k == 2, X = Nav.NX[n], Z = Nav.NZ[n], Dropping = true, Head = (float)Math.PI * 1.5f };
-            e.DmgMul = LevelScale.Dmg(LevelNo) * (e.Elite ? HlTune.EliteDmg : 1f);
-            if (kind == EnemyKind.Drone) { e.Hp = HlTune.DroneHp * LevelScale.DroneHp(LevelNo); e.R = HlTune.DroneRadius; e.H = 2f; e.Y = Nav.NY[n] + HlTune.DroneHover + HlTune.DropHeight * 0.6f; }
+            e.DmgMul = LevelScale.Dmg(Rules, LevelNo) * (e.Elite ? HlTune.EliteDmg : 1f);
+            if (kind == EnemyKind.Drone) { e.Hp = HlTune.DroneHp * LevelScale.DroneHp(Rules, LevelNo); e.R = HlTune.DroneRadius; e.H = 2f; e.Y = Nav.NY[n] + HlTune.DroneHover + HlTune.DropHeight * 0.6f; }
             else
             {
                 float s = e.Elite ? HlTune.EliteSize : 1f;
-                e.Hp = HlTune.WalkerHp * (e.Elite ? HlTune.EliteHp : 1f) * LevelScale.WalkerHp(LevelNo); e.R = HlTune.WalkerRadius * s; e.H = HlTune.WalkerHeight * s;
+                e.Hp = HlTune.WalkerHp * (e.Elite ? HlTune.EliteHp : 1f) * LevelScale.WalkerHp(Rules, LevelNo); e.R = HlTune.WalkerRadius * s; e.H = HlTune.WalkerHeight * s;
                 e.Y = Nav.NY[n] + HlTune.DropHeight; e.Cd = 1f;
             }
             e.MaxHp = e.Hp; e.Cd = Math.Max(e.Cd, 0.6f + Rng.Float());

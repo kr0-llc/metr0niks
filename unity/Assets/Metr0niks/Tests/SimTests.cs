@@ -1,5 +1,6 @@
 using Metr0niks.Sim;
 using NUnit.Framework;
+using Metr0niks.Core;
 
 namespace Metr0niks.Tests
 {
