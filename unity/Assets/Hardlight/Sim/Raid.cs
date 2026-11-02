@@ -26,6 +26,7 @@ namespace Hardlight.Sim
         public bool Firing;
         public bool InMap, Braced;                        // M3: Tab held; braced = in the map, solo or co-op (no move, no fire, half damage)
         public byte PrevPower;
+        public bool Vote;                                 // co-op (kr0-pending, plan 8c): this pilot has asked for Overtime at the open prompt
         public bool JetReady = true;                      // one jet per airtime: spent by a jet, back on landing
         public bool AirDashReady = true;                  // one air dash per airtime: spent by a dash in the air, back on landing
         public byte Prev;                                 // last tick's buttons, for presses
@@ -365,16 +366,27 @@ namespace Hardlight.Sim
 
         void beginChoose()
         {
-            Choosing = true; ChooseT = HlTune.ChooseTime;
+            Choosing = true; ChooseT = HlTune.ChooseTime; foreach (var q in Mechs) q.Vote = false;
             clearPods();                                  // pods on the floor despawn when the prompt opens (EX-6 default)
             Emit(HlEv.ChooseStart, 0, 0, 0, 0, 0, HlTune.ChooseTime);
         }
 
         void updateChoose(float dt, PilotInput[] inputs)
         {
-            var inp = inputs != null && inputs.Length > 0 ? inputs[0] : default;
-            if (inp.Has(PilotInput.Overtime)) { Choosing = false; Overtime = true; Emit(HlEv.ChooseEnd, 2); Emit(HlEv.OvertimeStart, 0); beginWave(HlTune.Waves.Length + 1); return; }
-            if (inp.Has(PilotInput.Extract) || (ChooseT -= dt) <= 0) { Choosing = false; Emit(HlEv.ChooseEnd, 1); extract(); }
+            // Co-op (kr0-pending, plan 8c): Extract takes any living pilot's press; Overtime needs every living pilot's vote.
+            // Solo is as before: the one pilot's press decides (Overtime wins a tie).
+            bool extractNow = false; int living = 0, votes = 0;
+            for (int i = 0; i < Mechs.Count; i++)
+            {
+                var q = Mechs[i]; if (q.Dead) continue;
+                var inp = inputs != null && i < inputs.Length ? inputs[i] : default;
+                living++;
+                if (inp.Has(PilotInput.Overtime)) q.Vote = true;
+                if (q.Vote) votes++;
+                if (inp.Has(PilotInput.Extract)) extractNow = true;
+            }
+            if (living > 0 && votes == living) { Choosing = false; Overtime = true; Emit(HlEv.ChooseEnd, 2); Emit(HlEv.OvertimeStart, 0); beginWave(HlTune.Waves.Length + 1); return; }
+            if (extractNow || (ChooseT -= dt) <= 0) { Choosing = false; Emit(HlEv.ChooseEnd, 1); extract(); }
         }
 
         void extract()
@@ -535,7 +547,7 @@ namespace Hardlight.Sim
                 F(p.AimX); F(p.AimY); F(p.AimZ); F(p.Armor); F(p.MaxArmor); F(p.Heat); F(p.Over); F(p.Cool);
                 F(p.DashT); F(p.DashCd); F(p.JetT); F(p.JetCd); B(p.JetReady); B(p.AirDashReady); F(p.ShoveT); F(p.ShoveX); F(p.ShoveZ);
                 F(p.Atb); F(p.Ring); F(p.Retract); F(p.PileT); U((ulong)p.Combo); F(p.ComboT); U((ulong)p.Scrap); U(p.Prev);
-                F(p.Taken); F(p.Overclock); U(p.Loadout.Hash()); B(p.InMap); B(p.Braced); U(p.PrevPower);
+                F(p.Taken); F(p.Overclock); U(p.Loadout.Hash()); B(p.InMap); B(p.Braced); U(p.PrevPower); B(p.Vote);
             }
             foreach (var e in Enemies)
             {
