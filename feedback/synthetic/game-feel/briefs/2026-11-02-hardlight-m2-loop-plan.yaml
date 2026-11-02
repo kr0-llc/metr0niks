@@ -1,0 +1,15 @@
+request_id: 2026-11-02-hardlight-m2-loop-plan
+mode: plan
+question: "Will the M2 loop feel good: title-to-raid time, garage readability and meaningful part tradeoffs, reward cadence across levels 1 to 5 on one district, pods, contract and condition visibility, the Extract or Overtime moment, the report, and is death-to-level-1 fun on a POC?"
+scope:
+  - BOARD.md#hardlight-m2-the-loop-plan-architect-2026-11-02
+  - BOARD.md#hardlight-raid-slice-plan-architect-2026-11-02
+  - feedback/synthetic/2026-11-02-hardlight-m1-review.md
+  - research/2026-11-02-hardlight-slice-gaps.md
+  - unity/Assets/Hardlight/Sim/HlTune.cs
+  - design/gdd.md#excursion-rules
+  - design/gdd.md#parts-list
+  - design/gdd.md#garage-and-drop-pods
+change_ref: BOARD.md#hardlight-m2-the-loop-plan-architect-2026-11-02
+evidence: []
+budget: { max_findings: 12 }

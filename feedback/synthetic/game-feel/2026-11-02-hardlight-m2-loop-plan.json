@@ -1,0 +1,345 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-02-hardlight-m2-loop-plan",
+  "date": "2026-11-02",
+  "mode": "plan",
+  "brief": {
+    "request_id": "2026-11-02-hardlight-m2-loop-plan",
+    "mode": "plan",
+    "question": "Will the M2 loop feel good: title-to-raid time, garage readability and meaningful part tradeoffs, reward cadence across levels 1 to 5 on one district, pods, contract and condition visibility, the Extract or Overtime moment, the report, and is death-to-level-1 fun on a POC?",
+    "scope": [
+      "BOARD.md#hardlight-m2-the-loop-plan-architect-2026-11-02",
+      "BOARD.md#hardlight-raid-slice-plan-architect-2026-11-02",
+      "feedback/synthetic/2026-11-02-hardlight-m1-review.md",
+      "research/2026-11-02-hardlight-slice-gaps.md",
+      "unity/Assets/Hardlight/Sim/HlTune.cs",
+      "design/gdd.md#excursion-rules",
+      "design/gdd.md#parts-list",
+      "design/gdd.md#garage-and-drop-pods"
+    ],
+    "change_ref": "BOARD.md#hardlight-m2-the-loop-plan-architect-2026-11-02",
+    "evidence": [],
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "BOARD.md" },
+    { "path": "feedback/synthetic/2026-11-02-hardlight-m1-review.md" },
+    { "path": "research/2026-11-02-hardlight-slice-gaps.md" },
+    { "path": "unity/Assets/Hardlight/Sim/HlTune.cs" },
+    { "path": "design/gdd.md" },
+    { "path": "feedback/synthetic/game-feel/2026-11-02-hardlight-slice-plan.json" },
+    { "path": ".claude/skills/game-feel/SKILL.md" },
+    { "path": "tools/schemas/README.md" },
+    { "path": "tools/schemas/specialist-report.schema.json" }
+  ],
+  "verdict": "concerns",
+  "summary": "The loop shape is right and fast (2 clicks to a raid, 3 back after a death, report under 6 s). Three things undercut it: one level-1 extract (about 166 scrap) buys any part and one climb empties the shop; levels 1 to 5 only multiply easy drones while heals stay flat and drop to chance; the two new weapons have no fire or hit feedback and a bunker-buster drops pillars on any grade.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "One level-1 extract buys any part; one climb empties the shop",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 79, "quote": "public const int DroneScrapMin = 3, DroneScrapMax = 5, WalkerScrapMin = 8, WalkerScrapMax = 10;" },
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 82, "quote": "public static readonly int[][] Waves = { new[] { 3, 0, 0 }, new[] { 4, 1, 0 }, new[] { 4, 0, 1 }, new[] { 6, 2, 0 }, new[] { 5, 1, 1 } };" },
+        { "path": "BOARD.md", "line": 237, "quote": "back in the garage the slag plating is finally affordable" },
+        { "path": "BOARD.md", "line": 239, "quote": "The first purchase comes within 2 extracts." }
+      ],
+      "recommendation": "Level 1 drops about 151 scrap in cubes plus a 15 contract, before Perfect, combo and collapse bonuses. That buys slag plating (80) or even the Cold-fusion cell (140) after the first extract, so the Player moment's 'finally affordable' cannot happen and the first-purchase criterion is met trivially. Every M2 sink (10 parts 580, four weapons to Mk III 330) totals 910; a first climb pays about 1,400, so the garage is finished during level 4 of climb 1 and 'keep the garage' has nothing left to give after it. Since Hardlight is its own game, add one PriceScale in Parts.cs (try 1.75 to 2 on parts and upgrades) and set the target as: a Common after extract 1, a Rare after 2 or 3, the Epic around level 4, shop empty near the end of climb 2. Grade it with the autopilot sweep, logging scrap picked up per level (pickup rate is unknown). The report's last line and the garage tiles should flag 'affordable now', so the Player moment registers.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "first garage visit after an extract, and the climb as a whole",
+        "dimension": "reward_cadence",
+        "risk": { "type": "disengagement", "player_moment": "I bought the best reactor after my first raid, and by level 4 there was nothing left to want" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "level": 1, "count_x": 1.0, "scrap_x": 1.0, "raid_scrap_est": 166, "cumulative": 166, "can_buy": "any single part (CF 140)" },
+          { "level": 2, "count_x": 1.25, "scrap_x": 1.1, "raid_scrap_est": 217, "cumulative": 383, "can_buy": "two Rares" },
+          { "level": 3, "count_x": 1.5, "scrap_x": 1.2, "raid_scrap_est": 274, "cumulative": 657, "can_buy": "most of the shop" },
+          { "level": 4, "count_x": 1.75, "scrap_x": 1.3, "raid_scrap_est": 337, "cumulative": 994, "can_buy": "everything (sinks 910)" },
+          { "level": 5, "count_x": 2.0, "scrap_x": 1.4, "raid_scrap_est": 406, "cumulative": 1400, "can_buy": "only repairs left" }
+        ],
+        "knobs": [
+          { "param": "PriceScale (new)", "file": "unity/Assets/Hardlight/Sim/Parts.cs", "now": "1 (GDD prices)", "try": "1.75 to 2 on parts and upgrades; sweep scrap per level first" },
+          { "param": "Report and garage 'affordable now' mark", "file": "unity/Assets/Hardlight/Runtime/Ui/", "now": "not planned", "try": "last report line lists newly affordable parts; tiles carry a pink 'can buy' tag" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "Levels scale easy drones up while heals stay flat and become a coin flip: L1 trivial, L5 an orb curtain",
+      "evidence": [
+        { "path": "BOARD.md", "line": 188, "quote": "**Levels:** for each level above 1, enemy counts +25% (rounded), health +15%, damage +15%, scrap +10%." },
+        { "path": "BOARD.md", "line": 189, "quote": "Each wave drops one pod, plus a second at 40%, 1.5 to 6 s into the wave. It lands on a standable node at least 25 m from every mech, after a 3 s marker." },
+        { "path": "feedback/synthetic/2026-11-02-hardlight-m1-review.md", "line": 115, "quote": "From 40 m an orb takes 4 s, so any sidestep beats it, and drone threat is now only at close range." },
+        { "path": "BOARD.md", "line": 244, "quote": "Autopilot extraction falls from level 1 to level 5." }
+      ],
+      "recommendation": "M1 healed a guaranteed 40% per wave clear. M2 pods give the same 39% on average, but 22% of waves bring no repair at all, enemies can steal the rest, and the pod lands at wave start when armour is highest. Meanwhile level 5 doubles counts and adds +60% health and damage: enemy health to clear rises about 2.8x, potential orb damage per second in wave 4 about 3.2x (5.5 orbs a second), and fully kitted the mech gains about 1.4x damage. With drones now trivial one on one (N3), level 1 may be a stroll and level 5 a wall of crossing orbs no sidestep beats. Before the build: grow walkers and Elites faster than drones (walkers are the readable threat and the pillar-knock targets), cap drones per wave, and scale pod count with level. Turn the criterion into numbers: autopilot extract rate per level (target about 90% at L1 falling to 40 to 60% at L5) and raid length per level (L5 must not pass about 7 min).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "waves 4 and 5 at levels 1 and 5",
+        "dimension": "escalation",
+        "risk": { "type": "frustration", "player_moment": "Level 1 was a walk, then level 5 was orbs from every side and no pod for two waves" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "measure": "enemy health per raid", "L1": 2600, "L5": 7296, "ratio": 2.8 },
+          { "measure": "wave 4 drones", "L1": 6, "L5": 12, "ratio": 2.0 },
+          { "measure": "wave 4 orbs per second if all fire", "L1": 2.7, "L5": 5.5, "ratio": 2.0 },
+          { "measure": "orb damage", "L1": 7, "L5": 11.2, "ratio": 1.6 },
+          { "measure": "expected repair per wave (% max)", "M1": "40 fixed", "M2": "39 avg, 0 in 22% of waves" },
+          { "measure": "mech damage, kitted (Mk III, Cold-fusion)", "L1": 1.0, "L5": 1.44, "ratio": 1.44 }
+        ],
+        "knobs": [
+          { "param": "per-level count growth by role", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "+25% all", "try": "drones +15% capped at 8 a wave, walkers +35%, one Elite walker in wave 4 from L3" },
+          { "param": "PodsPerWave by level", "file": "unity/Assets/Hardlight/Sim/RaidPods.cs", "now": "1 + 40% chance", "try": "1 + 40% at L1-2, 2 + 30% at L3+; or guarantee one Field repair in waves 4 and 5" },
+          { "param": "pod drop window", "file": "unity/Assets/Hardlight/Sim/RaidPods.cs", "now": "1.5 to 6 s into the wave", "try": "keep one early pod, put the 40% one at 40 to 70% of the wave's enemies killed" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "high",
+      "title": "Shotgun and bunker-buster have no fire, hit or reticle feedback planned, and the mech still shows the minigun",
+      "evidence": [
+        { "path": "BOARD.md", "line": 221, "quote": "Sounds and feel: UI clicks, buy and can't-afford; pod countdown, landing and pickup; Choose countdown ticks; report count-up ticks; contract complete" },
+        { "path": "BOARD.md", "line": 213, "quote": "the Breaker turning on a dark plinth, with no per-part visuals" },
+        { "path": "BOARD.md", "line": 175, "quote": "Bunker-buster (Rare 90: hitscan shell, 70 damage, 200 structural in a 6 m blast, 12 m recoil, torso turns 25% slower)" }
+      ],
+      "recommendation": "The two new weapons are the purchases that change how a raid plays, and the juicer's list gives them nothing: no shot sound, muzzle, pellet tracers, shell trail, 6 m blast, recoil kick or Perfect stamp for the cannon. As written they inherit the minigun's thump-click and chips, or stay silent: a feedback lie on the most expensive buys. Add both to the juicer's M2 list (shotgun: one heavy boom per 0.55 s, a pellet fan, wide chips; bunker-buster: the ring and stamps as the pile-bunker, a shell streak, a blast ring the size of the 6 m radius, a 12 m slide with dust). 'No per-part visuals' can stand for armour and reactors, but the arm weapons need at least a swapped barrel silhouette in the raid and on the plinth.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "first shot after buying a weapon",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "I paid 90 for the cannon and it sounds like my old gun" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 0, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "Shotgun and BunkerBuster cues", "file": "unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs", "now": "none planned", "try": "own row each in the feedback map; shells reuse the Perfect and Good stamps" },
+          { "param": "Arm weapon silhouettes", "file": "unity/Assets/Hardlight/Runtime/ActorViews.cs", "now": "minigun always", "try": "swap the barrel mesh by weapon id, raid and plinth" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "Bunker-buster drops pillars on any grade; shotgun outranges the drones it is weak against",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 21, "quote": "public const float PillarHp = 150f;" },
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 54, "quote": "public const float PileStructPerfect = 150f, PileStructGood = 75f, PileStructMiss = 35f;" },
+        { "path": "BOARD.md", "line": 174, "quote": "Shotgun (Rare 25: 6 pellets of 5 every 0.55 s, about 50 m, 16 heat)" },
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 69, "quote": "public const float DroneSight = 10f * LenK, DroneRange = 6.5f * LenK, DroneFireEvery = 2.2f;" }
+      ],
+      "recommendation": "200 structural in a 6 m blast beats a 150 pillar even on a Miss, and can reach both pillars of a 2 m pair at once, so the bunker-buster turns 'Bring it down' and the span drop (M1's Player moment) into a free action and makes the timing ring irrelevant to demolition. Scale its structural by grade like the pile (Perfect 200, Good 100, Miss 50) and keep the blast under the pair spacing. The shotgun's cost is range, but at 50 m it outranges the drones' 40.6 m hold, at about 60 dps against the minigun's 44, so its only tradeoff is heat. Set its spread so at 40 m about half the pellets miss a drone, or cut its range to about 30 m, so it is a close-in walker tool against heat and range.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "dropping a span with a bought weapon",
+        "dimension": "agency",
+        "risk": { "type": "disengagement", "player_moment": "With the cannon I never bother timing anything; every shot drops the deck" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "weapon": "pile Perfect / Good / Miss", "structural": "150 / 75 / 35", "pillar_hp": 150 },
+          { "weapon": "bunker-buster (plan)", "structural": "200 any grade, 6 m blast", "pillar_hp": 150 },
+          { "weapon": "minigun", "dps": 44, "range_m": 220 },
+          { "weapon": "shotgun", "dps": 60, "range_m": 50, "drone_hold_m": 40.6 }
+        ],
+        "knobs": [
+          { "param": "BusterStruct by grade", "file": "unity/Assets/Hardlight/Sim/Parts.cs", "now": "200 flat", "try": "200 / 100 / 50 for Perfect / Good / Miss" },
+          { "param": "BusterBlast", "file": "unity/Assets/Hardlight/Sim/Parts.cs", "now": "6 m", "try": "4 m, or structural only to the chunk hit plus half to neighbours" },
+          { "param": "ShotgunRange or spread", "file": "unity/Assets/Hardlight/Sim/Parts.cs", "now": "50 m", "try": "30 m, or a spread that halves hits on a drone at 40 m" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "Garage bars read direction, not better or worse; magnet moves one bar; Cold-fusion beats Mk2 outright",
+      "evidence": [
+        { "path": "BOARD.md", "line": 240, "quote": "Every part moves at least two stat bars, one up and one down." },
+        { "path": "design/gdd.md", "line": 297, "quote": "power +20, speed +6, weight +10, heat −12" },
+        { "path": "design/gdd.md", "line": 295, "quote": "power +15, speed +6, weight +8, heat +10" },
+        { "path": "design/gdd.md", "line": 287, "quote": "Salvage magnet | Common · 20 | weight +6" }
+      ],
+      "recommendation": "Weight and heat going up are costs, so 'one up and one down' passes parts that are all gain or all cost in feel. Colour each bar's change by good (cyan) and bad (pink) and grade 'one better, one worse', with derived top speed in m/s as the honest number for weight. The magnet changes only weight, so its gain (44 m pull) needs a text line or it reads as a pure cost. Cold-fusion (8.15 m/s, power 120, heat -12) beats Mk2 (8.2 m/s, power 115, heat +10) on everything but 0.05 m/s, and a level-1 extract buys it (GF-1), so Mk2 is a dead tile and the reactor slot has no choice. Swap Mk2 for Mk3 (Epic 120, power +30, hot) so the slot is hot-and-strong against cool-and-dear, or give Cold-fusion a real cost.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "garage, comparing reactor and shoulder tiles",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "Every bar went up so I bought it; the reactor choice was obvious" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "build": "starter", "power": 100, "armour": 100, "top_speed_ms": 8.0 },
+          { "build": "+ Mk2", "power": 115, "heat": "+10", "top_speed_ms": 8.2 },
+          { "build": "+ Cold-fusion", "power": 120, "heat": "-12", "top_speed_ms": 8.15 },
+          { "build": "+ Slag plating", "armour": 160, "top_speed_ms": 5.5 },
+          { "build": "+ Composite", "armour": 85, "top_speed_ms": 9.2 }
+        ],
+        "knobs": [
+          { "param": "Reactor slot list", "file": "unity/Assets/Hardlight/Sim/Parts.cs", "now": "Mk1, Mk2, Cold-fusion", "try": "Mk1, Mk3 (Epic 120), Cold-fusion; or Cold-fusion power +12" },
+          { "param": "Bar colouring", "file": "unity/Assets/Hardlight/Runtime/Ui/", "now": "up or down", "try": "cyan = better, pink = worse, per stat sign" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "The Choose prompt hides the real stake (the climb) and what Overtime brings; pods in Overtime unstated",
+      "evidence": [
+        { "path": "BOARD.md", "line": 214, "quote": "The Choose prompt, showing armour, raid scrap and the countdown." },
+        { "path": "BOARD.md", "line": 195, "quote": "Overtime is the level's wave 4 plus one walker, with no Elite, spawning in band 5 with drops x1.5." },
+        { "path": "BOARD.md", "line": 194, "quote": "When wave 5 clears, a `Choose` state runs 6 s. Extract is Enter or R; Overtime is F." },
+        { "path": "BOARD.md", "line": 82, "quote": "R or RESTART on the end panel" }
+      ],
+      "recommendation": "Overtime at level 1 pays about +75 on about 150 (wave 4 plus a walker, x1.5) and risks only the raid's scrap; at level 4 it risks the whole climb. That asymmetry is the interesting part, and the prompt should show it in one glance: 'Keep: 152 scrap, level 4 -> 5' against 'Risk it: about +75 | lose 152 and drop to level 1', plus the wave's contents (6 drones, 3 walkers) and armour as a bar. State that Overtime drops its pod(s) like any wave; at the Player moment's 18% armour, Overtime with no pod is two or three orbs from a reset. M1 players learned R as Restart; Extract on R is safe, but a Restart habit reads as Extract, so drop R and keep Enter, or show the keys big.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "wave 5 clear, the 6 s Choose",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "I pressed F at level 4 not realising it would cost me the whole climb" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "level": 1, "raid_scrap": 166, "overtime_gain_est": 76, "loss_on_death": "166 scrap, no level lost" },
+          { "level": 4, "raid_scrap": 337, "overtime_gain_est": 150, "loss_on_death": "337 scrap and levels 4 -> 1" }
+        ],
+        "knobs": [
+          { "param": "Choose panel lines", "file": "unity/Assets/Hardlight/Runtime/Ui/", "now": "armour, raid scrap, countdown", "try": "add level stake, estimated Overtime gain, wave contents" },
+          { "param": "Overtime pods", "file": "unity/Assets/Hardlight/Sim/RaidPods.cs", "now": "unstated", "try": "Overtime drops pods like a wave; one guaranteed Field repair" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "Death to level 1 on one unchanging district makes a late death a long, low-tension replay",
+      "evidence": [
+        { "path": "BOARD.md", "line": 164, "quote": "Death returns you to level 1 on a new climb seed and loses the raid's scrap; parts, upgrades and banked scrap stay." },
+        { "path": "BOARD.md", "line": 45, "quote": "Wave N spawns in band N, from the Undercity up to the podium, so the raid climbs (GF-6)." }
+      ],
+      "recommendation": "The GDD reset works when zones change between levels; here every level is the same district and the same five bands. A death at level 4 means about 12 min of levels 1 to 3 again, with a mech that GF-1 has already maxed, so level 1 is a stomp (disengagement, not challenge). For a POC, keep the GDD rule as the default but put the reset level in one knob so kr0 can try 'level - 1' or 'highest - 2' in playtests, and make the stake visible: the death report says 'Climb lost: level 4 -> 1' and counts the raid scrap down. Pair it with GF-10 so a re-climb looks different. kr0's NC-4 answer decides the rule.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "death on level 4, then level 1 again",
+        "dimension": "downtime",
+        "risk": { "type": "disengagement", "player_moment": "I died on level 4 and now I have to stroll through level 1 again" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 1 },
+        "knobs": [
+          { "param": "DeathResetLevel (new)", "file": "unity/Assets/Hardlight/Sim/HlCampaign.cs", "now": "1 (POC placeholder)", "try": "1 default; playtest level - 1 and highest - 2" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "medium",
+      "title": "Pods have a minimum distance but no maximum or sight rule; a race can start out of view on another level",
+      "evidence": [
+        { "path": "BOARD.md", "line": 189, "quote": "It lands on a standable node at least 25 m from every mech, after a 3 s marker." },
+        { "path": "BOARD.md", "line": 243, "quote": "Enemies take at least one pod in some raids, so pods are a race." }
+      ],
+      "recommendation": "On a 192 m district with five bands, 'at least 25 m' allows a pod 150 m away behind the Undercity walls or two levels up, so the 3 s race is lost before it is seen. Land pods 25 to 55 m along the nav path, prefer a node in sight of a mech and in the current wave's band, and give the marker the same edge arrow as off-screen shooters, with the countdown on it. Toast an enemy steal with where it happened so a loss is readable. The race criterion should also log pods taken by mechs vs enemies per raid (target 15 to 35% stolen).",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "pod marker, 1.5 to 6 s into a wave",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "A drone took a repair I never saw land" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "PodMinDist, PodMaxPath", "file": "unity/Assets/Hardlight/Sim/RaidPods.cs", "now": "25 m, none", "try": "25 m, 55 m along the path, in sight first, current band" },
+          { "param": "Pod edge marker", "file": "unity/Assets/Hardlight/Runtime/HlHud.cs", "now": "marker and countdown", "try": "edge arrow with countdown when off screen" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "medium",
+      "title": "Reinforced loses its upside and breaks the one-Perfect pillar; contracts pay a tenth of a raid",
+      "evidence": [
+        { "path": "BOARD.md", "line": 192, "quote": "Conditions: Reinforced (chunk health x1.5), Heat wave (drain -30%), Scrap storm (scrap +30%, one more drone a wave)." },
+        { "path": "design/gdd.md", "line": 76, "quote": "| Reinforced | Chunks break at 30% instead of 20%; collapse scrap doubles |" },
+        { "path": "BOARD.md", "line": 191, "quote": "Each pays 15 x the level's scrap scale to every living mech's raid scrap." }
+      ],
+      "recommendation": "The plan drops Reinforced's 'collapse scrap doubles', so two of three conditions are pure penalties. x1.5 on pillars makes them 225, so a Perfect (150) no longer breaks one and the signature move fails for a whole level. Keep pillars at 1 Perfect plus a little (say 1.15x) under Reinforced and bring back double collapse scrap so it pays to demolish anyway. Give Heat wave a small upside (overheat ends with a free vent, or combo decays slower) or accept it as the one hard draw. Contracts pay 15 of about 166 at level 1, less than the cheapest part, so they never change a decision; try 30 to 40 in M2 (or after a PriceScale per GF-1 keep it at about 20% of a raid). Announce the condition on drop-in and toast each contract step ('Spans 1 of 2'), not just a chip.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "garage preview and drop-in announcement",
+        "dimension": "reward_cadence",
+        "risk": { "type": "disengagement", "player_moment": "Reinforced just meant my Perfect stopped working, and the contract was worth nothing" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "Reinforced pillar factor, collapse scrap", "file": "unity/Assets/Hardlight/Sim/RaidRules.cs", "now": "chunks x1.5, no scrap", "try": "pillars x1.15, other chunks x1.5, collapse scrap x2" },
+          { "param": "ContractPay", "file": "unity/Assets/Hardlight/Sim/RaidRules.cs", "now": "15 x scale", "try": "30 to 40 x scale, or 20% of the level's expected scrap" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-10",
+      "severity": "medium",
+      "title": "Levels 1 to 5 replay the same district, bands and wave shapes; only numbers change",
+      "evidence": [
+        { "path": "BOARD.md", "line": 188, "quote": "**Levels:** for each level above 1, enemy counts +25% (rounded), health +15%, damage +15%, scrap +10%." },
+        { "path": "research/2026-11-02-hardlight-slice-gaps.md", "line": 45, "quote": "Bands stand in for zones from M1 (wave N in band N). Levels 1 to 5 on the district with GDD scaling (M2)." }
+      ],
+      "recommendation": "A climb is five 4 to 7 min raids on one map with one route, so the run feels like one raid five times (GF-12 from the M1 review). The contract and condition help, but each level needs one thing you can see at the drop: a different insertion band or route direction per level, a walker-heavy or Elite level, or a different span set marked as the contract target. Cheap version: a per-level twist table drawn from the climb seed (insertion point, which band hosts wave 5, Elite on/off), shown on the garage's next-level card.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "drop-in of levels 2 to 5",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "Level 3 was level 2 with more drones" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "LevelTwist table (new)", "file": "unity/Assets/Hardlight/Sim/HlCampaign.cs", "now": "none", "try": "per level from the climb seed: insertion band, wave-5 band, Elite in wave 4" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-11",
+      "severity": "low",
+      "title": "Title to raid is fast; the first garage visit must not read as a locked shop, and time-to-fight needs a number",
+      "evidence": [
+        { "path": "BOARD.md", "line": 207, "quote": "Title: Continue · Level N, New campaign, Settings, Quit, banked scrap." },
+        { "path": "BOARD.md", "line": 242, "quote": "Death to the next drop takes at most 3 clicks and 20 s." }
+      ],
+      "recommendation": "Title, garage, Drop in is 2 clicks, and M1 has first contact at 2.4 s, which meets kr0's 'start game, see garage, play'. Two gaps: a first-run garage with 0 scrap shows ten unaffordable tiles; open it on the fitted build with Drop in focused and one line 'Extract to earn scrap; cheapest part 15'. And add a criterion the verifier logs: launch to first enemy in view under 30 s and 2 clicks. Wear and repair (about 4 scrap for slag after a 100-damage raid) are near invisible at these sizes; fine for M2, but don't grade them as a sink.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "first launch: title, first garage, drop",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "The garage was a wall of things I couldn't buy, so I wasn't sure what to do" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "First-run garage focus", "file": "unity/Assets/Hardlight/Runtime/Ui/", "now": "not specified", "try": "Drop in focused, one hint line, unaffordable tiles dimmed not hidden" }
+        ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "How any of this feels: no capture, play log or sweep exists for M2 (plan mode, on paper only).",
+    "Pickup rate of scrap cubes per raid; GF-1 assumes all cubes are picked up and ignores Perfect, combo, collapse and Overtime bonuses.",
+    "Drone pod-seeking behaviour while hovering at 8 m, and walker pod pickup.",
+    "Music cues and their transitions (title, combat, breather, Overtime layer, stings).",
+    "Pause and Settings flow beyond the Esc and focus rule.",
+    "Siege treads losing the jump-jet on the climb route (walkable by ramps per M1, but not checked for the deck parapet).",
+    "Save, quit-to-dodge and farming level 1: exploit-hunter's brief.",
+    "N2 (19.9 s gap) from the M1 review: build mode on M1 captures."
+  ]
+}

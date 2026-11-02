@@ -162,38 +162,60 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 
 - **Ask (kr0: "let's get to m2 fast"):** start the game, use the garage, raid, extract or die, and keep progress, in one implementer pass.
   - **Start:** after M1 is Done (reviewer round 2 and the verifier). M2 owns M1's files from then on.
-  - **Death reset (NC-4):** a POC placeholder. Death returns you to level 1 on a new climb seed and loses the raid's scrap; parts, upgrades and banked scrap stay.
+  - **Death reset (NC-4):** a POC placeholder. Death returns you to `DeathResetLevel` (a setting, default 1, so kr0 can playtest "level - 1"; GF-7) and loses the raid's scrap; parts, upgrades and banked scrap stay. The climb seed is new, except after a death that comes before the climb's first extract (EX-3 default).
+  - **Folded in:** specialist reports `feedback/synthetic/{game-feel,exploit-hunter}/2026-11-02-hardlight-m2-loop-plan.md` (GF-1 to GF-11; EX-1, EX-4, EX-5, EX-7, EX-8). EX-2, EX-3 and EX-6 are under Open questions for kr0, and their recommended defaults are built.
   - **Out of scope:** the larger city relative to the mech (kr0, a separate scale task). M2 reads every distance from `HlTune`, so that change needs no M2 rework. Government units and lasers stay canon red.
 - **Sim: parts and loadout** (`Hardlight/Sim`, engine-free):
-  - `Parts.cs` holds 15 parts with GDD prices and stat changes. Lengths are x6.25 and speeds use `SpeedScale`.
+  - `Parts.cs` holds 15 parts with the GDD's stat changes, and GDD prices x `HlTune.PriceScale` (1.75; upgrades and repairs follow it). The target is a Common after the first extract, a Rare after 2 or 3, and the Epics near level 4 (GF-1). Lengths are x6.25 and speeds use `SpeedScale`.
   - `Loadout.cs` derives per-mech stats with the GDD formulas: base power 100, armour 100, speed 100, weight 60, heat 100; the starters bring weight to 100. It covers top speed, max armour, damage and ATB as power / 100, heat gain and drain, the dash type, the magnet, weapon ids, upgrade levels and wear.
   - `new Raid(..., loadouts, level, plan)` takes it, and `StateHash` hashes it.
 
     | Slot | Parts |
     | --- | --- |
-    | Arm-R | Minigun (starter); Shotgun (Rare 25: 6 pellets of 5 every 0.55 s, about 50 m, 16 heat) |
-    | Arm-L | Pile-bunker (starter); Bunker-buster (Rare 90: hitscan shell, 70 damage, 200 structural in a 6 m blast, 12 m recoil, torso turns 25% slower) |
+    | Arm-R | Minigun (starter); Shotgun (Rare 25: 6 pellets of 5 every 0.55 s, about 30 m (GF-4), 16 heat) |
+    | Arm-L | Pile-bunker (starter); Bunker-buster (Rare 90: hitscan shell, 70 damage, 200, 100 or 50 structural by grade in a 6 m blast (GF-4), 12 m recoil, torso turns 25% slower) |
     | Shoulder | Empty; Cryo-vent heatsink (Rare 30); Salvage magnet (Common 20, 44 m pull) |
     | Legs | Jump-jets (starter: Shift dash and Space jet); Strider servo-legs (Rare 50: dash recharges in 0.7 s for half the heat); Siege treads (Rare 70: no dash or jet, immune to the walker's shove) |
     | Core | Empty; Composite frame (Common 15); Ablative slag-plating (Rare 80) |
-    | Reactor | Mk1 (starter); Mk2 (Rare 60); Cold-fusion cell (Epic 140) |
+    | Reactor | Mk1 (starter); Mk3 (Epic 120: top power and speed, runs hot); Cold-fusion cell (Epic 140: less power, runs cool). Mk2 is dropped: Cold-fusion beat it outright (GF-5) |
 
 - **Sim: campaign and save:**
   - `HlCampaign` handles buy, fit (swapping to an owned part is free), and upgrades from Mk I to III: +10% damage a level, costing 20/40, 35/70 or 60/120 by rarity, for the four weapons.
   - Wear: on extract, each fitted non-starter part gains 0.10 x damage taken / max armour. Wear cuts that part's helpful stat changes by the same share. A death adds no wear.
   - Repair All works in slot order, at ceil(price x wear x 0.25, 0.5 or 0.75 by rarity), and skips a part the scrap can't cover.
-  - Advance (extract banks the scrap, then level + 1). Lose (death). A minimal victory: extracting level 5 shows "Climb complete" and restarts at level 1, keeping everything.
-  - `PlanFor(level)` draws each level's contract and condition from the climb seed on its own RNG, with no repeat on consecutive levels.
-  - `HlSave` is versioned JSON data with Validate and Migrate. Fields: banked scrap, owned parts with wear and Mk, the fitted build, level, climb seed, highest level, records, and an in-raid mark (a raid left mid-way counts as a death on the next load).
+  - Advance (extract banks each mech's own wallet, `Mechs[i].Scrap`, into player i's save, wears player i's parts, then level + 1; `Banked` is for display only; EX-7). Lose (death). A minimal victory: extracting level 5 shows "Climb complete" and restarts at level 1, keeping everything.
+  - `PlanFor(level)` draws each level's contract, condition and one **twist** from the climb seed on its own RNG, with no repeat on consecutive levels. The twist is one of: insertion one band further on, wave 5 lands in another band, or an Elite in wave 4. It shows on the garage's next-level card (GF-10).
+  - `HlSave` is versioned JSON data with Validate and Migrate. Fields: banked scrap, owned parts with wear and Mk, the fitted build, level, climb seed, highest level, whether the climb has extracted yet, records, and an in-raid mark (a raid left mid-way counts as a death on the next load).
+    - **Validate rejects** (EX-8): unknown part ids, a fitted part that isn't owned, Mk outside 1 to 3, wear outside 0 to 1, scrap below 0 or over 1,000,000, a level outside 1 to 5 or above highest + 1, a seed out of range.
+    - **Write order** (EX-1), all through a temp file and then a rename:
+      - At Drop in, the in-raid mark is written before the first tick.
+      - At the death event, the death is written before the sting.
+      - At `Extracted`, one write holds the bank, level + 1, wear, and the cleared mark. The report's count-up is display only.
+    - A file that fails Validate is never silently swapped for an older one without the mark: the title shows the error and offers a reset.
 - **Sim: raid rules** (edits to `Raid`, `RaidCombat`, `RaidEnemies`, `HlTune`, `PilotInput`; `HlEvents` is appended only):
-  - **Levels:** for each level above 1, enemy counts +25% (rounded), health +15%, damage +15%, scrap +10%.
-  - **Pods** (`RaidPods.cs`) replace the `WaveRepair` stand-in, which is removed. Each wave drops one pod, plus a second at 40%, 1.5 to 6 s into the wave. It lands on a standable node at least 25 m from every mech, after a 3 s marker. 70% are Field repair (restores 40% of max armour) and 30% Overclock (ATB fills x2 for 15 s). A mech takes one within 4.4 m and wins a tie. Drones go for a pod below 50% health or when it is nearer to them than to any mech; walkers take one only by walking over it.
+  - **Levels, by role** (GF-2), for each level above 1 (all knobs in `HlTune`):
+    - Walkers: count +35% and health +20%; the same health growth for Elites.
+    - Drones: count +15%, capped at 6 a wave; health +10%.
+    - Every enemy: damage +15%.
+    - Scrap: +20% a level (EX-2 default; the GDD says +10%).
+    - Graded by the autopilot extract rate per level: about 90% at level 1, 40 to 60% at level 5, and level 5 under 7 min.
+  - **Pods** (`RaidPods.cs`) replace the `WaveRepair` stand-in, which is removed.
+    - **Count and timing:** each wave drops one pod, plus a second at 40% (from level 3, a second always). Each lands 1.5 to 6 s into the wave, after a 3 s marker. A pod due after its wave clears never drops.
+    - **Placement** (GF-8, EX-5): 25 to 55 m along the nav path from a mech, in the current band, in sight when it can be. Only on nodes the flow field links to a mech on foot, with no jet, so a treads build can reach every pod.
+    - **On screen:** an edge arrow and the countdown when the pod is off screen.
+    - **Types:** 70% Field repair (restores 40% of max armour), 30% Overclock (ATB fills x2 for 15 s).
+    - **Taking:** a mech takes one within 4.4 m and wins a tie. Drones go for a pod below 50% health or when it is nearer to them than to any mech; walkers take one only by walking over it.
+    - **Choose and Overtime:** pods still on the floor despawn when the Choose prompt opens (EX-6 default). Overtime drops pods like any wave.
+    - **Measure:** the share of pods enemies steal is logged; target 15 to 35%.
+  - **Collapse scrap** (EX-4): a landed piece over a size threshold scatters 2 to 4 cubes.
   - **Contracts and conditions** (`RaidRules.cs`):
-    - Contracts: Bring it down (2 spans), Full combo (x4), Wrecking crew (12 chunks). Each pays 15 x the level's scrap scale to every living mech's raid scrap.
-    - Conditions: Reinforced (chunk health x1.5), Heat wave (drain -30%), Scrap storm (scrap +30%, one more drone a wave).
+    - Contracts: Bring it down (2 spans), Full combo (x4), Wrecking crew (12 chunks). Each pays 35 x the level's scrap scale, about 20% of a raid, to every living mech's raid scrap, with a toast at each step (GF-9).
+    - Reinforced: chunk health x1.5 but pillars only x1.15, so one Perfect still nearly breaks one; collapse scrap x2.
+    - Heat wave: drain -30%, ATB +15%, so it pays for heavy play.
+    - Scrap storm: scrap +30%, one more drone a wave (inside the cap).
   - **Choose and Overtime:**
-    - When wave 5 clears, a `Choose` state runs 6 s. Extract is Enter or R; Overtime is F. These are new `PilotInput` bits, and player 0's input decides. The timer running out extracts.
-    - Overtime is the level's wave 4 plus one walker, with no Elite, spawning in band 5 with drops x1.5. Clearing it extracts; dying in it is a normal death.
+    - When wave 5 clears, a `Choose` state runs 6 s. Extract is Enter (not R: M1 players learned R as Restart); Overtime is F. These are new `PilotInput` bits, and player 0's input decides. The timer running out extracts (GF-6).
+    - Overtime is the level's wave 4 plus one walker, with no Elite, spawning in band 5. Its x1.5 applies to cubes as they drop, so wave-5 cubes picked up during Overtime stay x1. Clearing it extracts; dying in it is a normal death.
   - **Stats** (`RaidStats.cs`), per player per wave:
     - kills by enemy and source (light, heavy, collapse, knock), and damage dealt and taken
     - Perfects, Goods and Misses, and best combo
@@ -207,42 +229,62 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
   - **Ink-styled screens** (uGUI built in code with InkUiArt panels, like `HlHud`):
     - Title: Continue · Level N, New campaign, Settings, Quit, banked scrap.
     - Garage:
-      - the slot tabs, and a 2 or 3 tile part list with price, rarity, wear and Mk
-      - five stat bars that preview the selected part's change, plus max armour, top speed, damage, ATB time and cooling
+      - the slot tabs, and a 2 or 3 tile part list with price, rarity, wear, Mk, and an **affordable now** mark (GF-1)
+      - five stat bars that preview the selected part's change, coloured better or worse rather than up or down, plus max armour, top speed, damage, ATB time, cooling and pull radius (GF-5)
       - Upgrade and Repair All
-      - the next level's contract and condition, banked scrap, Drop in
+      - the next level's contract, condition and twist, banked scrap, Drop in
       - the Breaker turning on a dark plinth, with no per-part visuals
-    - The Choose prompt, showing armour, raid scrap and the countdown.
-    - The report: scrap counting up from this raid into the bank (skippable, under 6 s), contract done or failed with progress, the condition, a per-wave table, and highlights.
+      - At 0 scrap on the first visit, Drop in has focus and a one-line hint shows (GF-11).
+    - The Choose prompt (GF-6): armour, the countdown, and the stake on each side.
+      - Extract: "Keep 152 · level 4 to 5".
+      - Overtime: "Risk: about +75 · lose 152 and drop to level 1", with what Overtime brings (for example "6 drones, 3 walkers").
+    - The report: scrap counting up from this raid into the bank (skippable, under 6 s), contract done or failed with progress, the condition, a per-wave table, highlights, and "affordable now" for parts the new bank can buy. A death says "Climb lost: 4 to 1" (GF-7).
     - HUD additions: pod markers and countdown, contract progress, a condition chip, and a breather wave strip.
   - **Plain IMGUI** (not ink): Pause (Esc, or losing focus in solo; the runner stops stepping; Resume, Settings, Abandon = death after a confirm) and Settings (master, music and effects volume; mouse sensitivity; invert Y; reduced effects, the existing F8).
   - On-screen names stay "drone" and "walker", and the mech is "your frame", never "Breaker" (NC-8).
 - **Juicer** (`Runtime/Feel`):
   - Music, synthesised in `HlSynth`: title and garage loop, combat, breather, Overtime layer, extract sting, death sting.
-  - Sounds and feel: UI clicks, buy and can't-afford; pod countdown, landing and pickup; Choose countdown ticks; report count-up ticks; contract complete; a weight feel per build (footfall pitch and shake by weight).
+  - Sounds and feel: UI clicks, buy and can't-afford; pod countdown, landing and pickup; Choose countdown ticks; report count-up ticks; contract steps and complete; a weight feel per build (footfall pitch and shake by weight).
+  - New weapons each get their own feedback-map row (GF-3):
+    - shotgun: a wide muzzle bloom, pellet sparks fanned on hits, a boom
+    - bunker-buster: shell flash and recoil kick, a blast ring with debris sized by grade, a heavy report
+  - The weapon swap shows on the frame: barrel silhouettes per weapon on the Breaker, through a one-line hook in `ActorViews`.
 - **Tests, EditMode** (`Hardlight/Tests/HardlightLoopTests.cs`), one rule each:
-  - **Parts and stats:** the starter build sits at the baselines (weight 100, 8 m/s, 100 armour). Slag-plating gives 160 armour and the formula's speed. Mk2 fills the ATB in 6 / 1.15 s.
+  - **Parts and stats:** the starter build sits at the baselines (weight 100, 8 m/s, 100 armour). Slag-plating gives 160 armour and the formula's speed. Mk3 fills the ATB in 6 / 1.3 s. Prices are x `PriceScale`. Bunker-buster structural damage is 200, 100 or 50 by grade.
   - **Garage:** a part can't be bought short of scrap, and swapping back is free. Mk II deals x1.1 and nothing goes past Mk III.
   - **Wear and repair:** extract wear follows the formula and skips starter parts; a death adds none. Wear scales the helpful changes. The repair price is right, and Repair All skips a part it can't cover.
-  - **Levels and plan:** level 3 scaling is correct. The plan is deterministic and doesn't repeat a contract or condition on consecutive levels.
-  - **Pods:** the count, the timing window, at least 25 m from mechs, the 3 s marker, the mech-wins tie, a drone seeking a pod below 50%, Field repair restoring 40%, Overclock doubling ATB.
-  - **Contracts and conditions:** each contract pays its scaled amount, and each condition applies.
-  - **Choose and Overtime:** the timer extracts; F builds wave 4 plus a walker; drops are x1.5; clearing Overtime extracts.
-  - **Death and save:** a death means level 1, raid scrap lost, parts kept and a new seed. The save round-trips, Validate rejects bad data, and the in-raid mark becomes a death on load.
+  - **Levels and plan:** level 3 role scaling is correct, and the drone cap holds. The plan and twist are deterministic and don't repeat a contract or condition on consecutive levels.
+  - **Pods:**
+    - the count (two from level 3), the timing window, no drop after the wave clears
+    - 25 to 55 m along the path, reachable on foot by a treads build, never on a deck island
+    - the 3 s marker, the mech-wins tie, a drone seeking a pod below 50%
+    - Field repair restoring 40%, Overclock doubling ATB
+    - floor pods despawning at Choose
+  - **Contracts and conditions:** each contract pays 35 scaled. Each condition applies, including Reinforced's pillar x1.15 and doubled collapse scrap. A landed piece scatters cubes.
+  - **Choose and Overtime:** the timer extracts; Enter extracts and R doesn't; F builds wave 4 plus a walker; x1.5 applies only to cubes dropped in Overtime; clearing Overtime extracts.
+  - **Death:** a death goes to `DeathResetLevel` with raid scrap lost and parts kept. The seed is kept if the climb has no extract yet, and new otherwise.
+  - **Save:**
+    - It round-trips, and Validate rejects each bad range.
+    - A raid dropped without an end event loads as a death.
+    - The bank is on disk at `Extracted`, before the report's count-up ends.
+    - A temp file left by an interrupted write never replaces the save.
+    - Two mechs bank their own wallets into their own files.
   - **Stats and replay:** the stats match a scripted run. A replay with a non-starter loadout and a condition gives the same hash.
   - **Runtime:** the garage preview equals the derived stats, and the report total equals the change in the bank.
 - **Tests, PlayMode** (`Tests/PlayMode/LoopPlayTests.cs`):
   - Title, garage, buy a part, drop in, scripted extract, report, garage: the bank and level 2 show.
   - Pause stops sim ticks.
   - Esc mid-raid then Abandon gives a death.
-- **Player moment:** you clear wave 5 at 18% armour holding 140 scrap, with 6 s to choose. You press F, survive Overtime on the podium for x1.5, and back in the garage the slag plating is finally affordable. You feel its weight on the next drop.
+- **Player moment:** on level 2 you clear wave 5 at 18% armour holding 120 scrap. The bank holds 70 and the slag plating costs 140. The prompt reads "Keep 120 · level 2 to 3" against "Risk: about +60 · lose 120 and drop to level 1". You press F, survive Overtime on the podium, and the report's count-up stops past 140 with "affordable now" lit on the plating. You feel its weight on the next drop.
 - **Fun criteria (game-feel):**
-  - The first purchase comes within 2 extracts.
-  - Every part moves at least two stat bars, one up and one down.
-  - The Choose prompt shows the risk (armour and scrap).
+  - A Common after the first extract, a Rare after 2 or 3, the Epics near level 4.
+  - Every part moves at least two stat bars, coloured better and worse.
+  - The Choose prompt shows the stake (keep against risk, level change, what Overtime brings).
+  - Launch to the first enemy in view in under 30 s and 2 clicks.
   - Death to the next drop takes at most 3 clicks and 20 s.
-  - Enemies take at least one pod in some raids, so pods are a race.
-  - Autopilot extraction falls from level 1 to level 5.
+  - Enemies steal 15 to 35% of pods.
+  - Autopilot extraction is about 90% at level 1 and 40 to 60% at level 5, with level 5 under 7 min.
+  - The shotgun and bunker-buster each look, sound and read differently from the starters.
   - The report is under 6 s and skippable.
 - **Out of scope for M2:** turrets, the per-wave chart, call-ins, Scrap cache and Strike beacon pods (M4), per-part visuals, Netsight (M3), co-op revive, networking, the city scale change, `ProjectSettings/`, and new packages (none).
 - **Unity:** the implementer loads `unity:unity-cli` and `unity:ui` (uGUI); the juicer loads `unity:audio-setup-mixers` only if a mixer is added (still synthesised, no assets).
@@ -384,7 +426,10 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
   - NC-1: "Blackout" names a Netsight power, a voxel sector condition and a possible run mode. Rename the power, rename the condition, or make them one act at two scales? Nothing on screen says Blackout until you choose.
   - NC-3: lore lists Hardlight enemies as aliases of voxel enemies (tick drone of the Scuttler, rooftop sniper of the Bounty sniper). One world with facts tagged by game, split ids, or a separate Hardlight bible?
   - NC-4: M2's "death resets to level 1" contradicts the concept's "the campaign never resets" and its story campaign. Follow the concept, keep the reset as a POC placeholder, or make the reset a separate mode?
-  - GF-12: in M2 every climb replays seed 4 after a death. Move the insertion up a band per level, or rotate seeds per level?
+  - GF-12: in M2 every climb replays seed 4 after a death. Move the insertion up a band per level, or rotate seeds per level? M2 builds a per-level twist from the climb seed in the meantime.
+  - EX-2 (level-1 farm): extract level 1, die at once on level 2, repeat. Built default: scrap +20% a level instead of the GDD's +10%, so deeper levels pay better per minute. Other options: a first-extract bonus per level, a climb-complete reward, or accept it for the POC.
+  - EX-3 (rerolling the level-1 plan by abandoning): built default: the climb seed is kept after a death that comes before the climb's first extract. The alternative is keeping it only until the first wave clears.
+  - EX-6 (saving pods for Overtime): built default: pods on the floor despawn when the Choose prompt opens, and a pod due after its wave clears never drops (the GDD's rule). The alternative is that pods never expire.
 
 - Gemini key: the cloud proxy fails to inject it for generativelanguage.googleapis.com, so `lore:cowrite` and `art:gemini` have not made a live call yet. Fix in the environment's secrets (or set `GEMINI_API_KEY` locally).
 - Government colours: lore says clinical white, blue and sodium orange; the voxel boards used gunmetal and orange (`art/bible.md`).
