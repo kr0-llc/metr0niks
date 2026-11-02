@@ -126,3 +126,26 @@ Scope: commits 2248aab, 19caa27, f707414, aab5406, 322991c (implementer) and 40e
 - The feel layer reacts to `DroneTell` and `Repaired` with views and sound only.
 
 Open after round 2: N2 and N3 go to game-feel and kr0. N1, N4, N5, N6 are Low and go back to the implementer and juicer. One review round is left; after it, whatever remains goes under Open questions on `BOARD.md` for kr0.
+
+---
+
+# M2 round 1 (2026-11-02), read at 7e51f34
+
+Scope: `git diff 4839bdb..7e51f34`, only what could break kr0's playtest or the save: the EX-1 write order, per-mech banking, pod reachability, the prompt keys, the death reset, and the title -> garage -> raid -> report loop. Style and Low items skipped.
+
+**Verdict:** the loop holds. No High. Two Medium items, both on the save file, that kr0 could hit in a playtest.
+
+| # | Sev | Where | Problem | Action |
+| --- | --- | --- | --- | --- |
+| M2-1 | Medium | `TitleScreen` NEW CAMPAIGN -> `HlGame.NewCampaign` -> `Store.Write` | Overwrites the existing save with no confirmation and no backup, whether it is kr0's live campaign (one stray click or Enter on the title loses the climb) or a file that failed Validate (the plan says a bad file is never silently swapped; here the user chose it, but the evidence is gone). | Implementer: on NEW CAMPAIGN when a file exists, rename it to `player-0.bak.json` (or ask "Replace level N, bank B?") before writing. Same in `ResetBrokenSave`. |
+| M2-2 | Medium | `HlSaveStore.Write` (unguarded); called from `DropIn`, `OnSim` Extracted, `EndByDeath`, `NewCampaign` | An IO failure (locked file, full disk, a sync client holding `player-0.json`, `File.Replace` quirks) throws. At `Extracted` it throws inside `HlRunner.StepOnce`'s event loop: `ended` is already true so the report still shows, but the bank is not on disk and the player is never told; the remaining `SimEvent` listeners for that tick are skipped. At `DropIn` it throws from the button handler after the in-raid mark is set in memory. | Implementer: catch in `Write`, set `LastError`, toast it in `HlGame`, and keep the state in memory so the next write point retries. Add a test with a read-only `SaveDirOverride`. |
+
+## Checked and fine
+
+- EX-1 order: the in-raid mark is written in `DropIn` before `run.Restart` and the first tick; `RaidLost` -> `Lose` -> one write; `Extracted` -> `Advance` -> one write holding bank, level + 1, wear and the cleared mark. The report counts up from `BankBefore` to the bank already on disk. `Write` goes through `.tmp` then `File.Replace`/`Move`; a leftover temp never replaces the save (tested).
+- `Validate` covers version, bank 0..MaxBank, level and highest 1..5, level <= highest + 1, seed, unknown or duplicate or unowned or wrong-slot parts, Mk 1..3, wear 0..1 and NaN. `Migrate` turns JsonUtility's `""` back into null. A failed file shows the error and RESET THE SAVE; CONTINUE is hidden.
+- A raid left mid-way loads as a death (`ResolveInterrupted`, written at once). Death: level to 1, scrap lost, no wear, seed kept before the climb's first extract. Climb complete: level 1, new seed, everything kept.
+- Per-mech banking: `extract()` gives floor cubes (with `Worth`) to the nearest mech; `Advance(raid, idx)` banks `Mechs[idx].Scrap` and wears that player's fitted non-starter parts; tested for two mechs and two files.
+- Prompt keys: Enter or numpad Enter latches `Extract`, F latches `Overtime`, read on the next tick; `updateChoose` checks Overtime first, then Extract or the 6 s timer. Latches are cleared each tick so a stray Enter in the garage cannot carry into the raid. A death from an orb still in flight during the prompt is an ordinary death, not a softlock. Esc pauses the sim and the timer. The autopilot answers Extract.
+- Pods: `podNode` only takes nodes with a finite flow distance of 25 to 55 m from a mech, and nav nodes next to a 2 m riser are not standable, so a treads build can walk to every pod. A wave with no candidate drops nothing and moves on.
+- Loop: Title -> Garage (auto-creates a campaign if none) -> Drop in -> raid -> `ended` 1.6 s -> Report -> Garage; Esc steps back from Garage and Report; Abandon counts as a death. Raid input is polled only in a live raid, so menu clicks reach the UI. A script reload during Play disables the runner with a warning instead of throwing per frame.
