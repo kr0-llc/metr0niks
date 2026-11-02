@@ -31,11 +31,17 @@ namespace Hardlight.Sim
                 ax = tgt.X; ay = tgt.CentreY; az = tgt.Z;
                 float dx = tgt.X - p.X, dz = tgt.Z - p.Z, d = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz));
                 if (p.Heat < 85 || p.Over > 0) b |= PilotInput.Fire;
-                if ((strafeT -= dt) <= 0) { strafeT = 1.6f; strafeSign = -strafeSign; }
+                // strafe across the line of fire (orbs are aimed where the mech is, not where it will be); turn back at a wall
+                if ((strafeT -= dt) <= 0 || (strafeT < 2.4f && p.Speed < 2f)) { strafeT = 3f; strafeSign = -strafeSign; }
                 float ux = dx / d, uz = dz / d;
                 if (tgt.Kind == EnemyKind.Walker && d < HlTune.PileReach + tgt.R + 3 && p.Atb >= HlTune.AtbFill && p.Over <= 0 && p.Ring < 0) b |= PilotInput.Heavy;
                 if (p.Ring >= 0 && p.Ring < HlTune.RingTarget - dt * 0.5f) b |= PilotInput.Heavy;   // hold to the target, release on it
                 if (tgt.Kind == EnemyKind.Walker && tgt.State == EState.Tell && d < 22) { mx = -uz * strafeSign; mz = ux * strafeSign; b |= PilotInput.Dash; }
+                else if (tgt.Kind == EnemyKind.Drone)
+                {
+                    float back = d < 20 ? -0.5f : d > 60 ? 0.5f : 0f;
+                    mx = -uz * strafeSign + ux * back; mz = ux * strafeSign + uz * back;
+                }
                 else if (d > 34) { mx = ux; mz = uz; }
                 else if (tgt.Kind == EnemyKind.Walker && p.Atb >= HlTune.AtbFill) { mx = ux; mz = uz; }
                 else { mx = -uz * strafeSign * .8f - ux * (d < 18 ? .6f : 0); mz = ux * strafeSign * .8f - uz * (d < 18 ? .6f : 0); }

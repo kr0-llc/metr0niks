@@ -133,6 +133,8 @@ namespace Hardlight.Runtime
             }
             Alpha = Mathf.Clamp01(acc / HlTune.Dt);
             var mv = Actors.Mechs[0];
+            // the autopilot has no mouse: the camera swings round behind the torso's aim, as a player's would
+            if (Autopilot && !Paused) Chase.Yaw = Mathf.MoveTowardsAngle(Chase.Yaw, Raid.Mechs[0].Aim * Mathf.Rad2Deg, 120f * Time.deltaTime);
             Chase.Follow(Vector3.Lerp(mv.Prev, mv.Cur, Alpha), Raid.District, Time.deltaTime);
             DistrictView.Render(Alpha);
             Actors.Render(Alpha);

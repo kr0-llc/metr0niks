@@ -300,21 +300,27 @@ namespace Hardlight.Sim
 
         public int pickSpawn(int band, bool walks)
         {
-            // wave 1 drops where the insertion can see it: 40 to 90 m out with a clear line from a mech's eye (review M1)
-            if (band == 1 && Wave <= 1)
+            // first choice: a drop a mech can see (review M1, pacing). Wave 1 lands 40 to 90 m out in sight of the
+            // insertion; later waves 60 to 100 m out (and along the path) inside their band, when the band is in sight.
+            if (band >= 1)
             {
+                bool first = band == 1 && Wave <= 1;
+                float lo = first ? HlTune.FirstWaveMin : HlTune.SpawnFar, hi = first ? HlTune.FirstWaveMax : HlTune.SpawnMaxPath;
                 cands.Clear();
                 for (int n = 0; n < Nav.Count; n++)
                 {
-                    if (!Nav.Alive[n] || !InBand(1, n)) continue;
+                    if (!Nav.Alive[n] || !InBand(band, n)) continue;
+                    if (!first && Nav.PathMetres(Flow, n) > HlTune.SpawnMaxPath) continue;
+                    bool near = false, seen = false;
                     foreach (var q in Mechs)
                     {
                         if (q.Dead) continue;
                         float d = (float)Math.Sqrt(Dist2(Nav.NX[n], Nav.NZ[n], q.X, q.Z));
-                        if (d < HlTune.FirstWaveMin || d > HlTune.FirstWaveMax || Math.Abs(Nav.NY[n] - q.Y) > 3) continue;
-                        if (!Los(q.X, q.Y + HlTune.EyeHeight, q.Z, Nav.NX[n] + 0.5f, Nav.NY[n] + 5f, Nav.NZ[n] + 0.5f)) continue;
-                        cands.Add(n); break;
+                        if (d < lo) { near = true; break; }
+                        if (d > hi || seen) continue;
+                        if (Los(q.X, q.Y + HlTune.EyeHeight, q.Z, Nav.NX[n] + 0.5f, Nav.NY[n] + 5f, Nav.NZ[n] + 0.5f)) seen = true;
                     }
+                    if (seen && !near) cands.Add(n);
                 }
                 if (cands.Count > 0) return cands[Rng.Range(0, cands.Count)];
             }
