@@ -63,7 +63,7 @@ namespace Metr0niks.MetroLab
                             CellKind.Street => Ink.Street, CellKind.Avenue => Ink.Street, CellKind.Plaza => Ink.Pave,
                             CellKind.Deck => Ink.Street, CellKind.Park => Ink.Garden, _ => Ink.Pave,
                         };
-                        if (kind == CellKind.Street && StreetLane(wx, wz)) street = Ink.Lane;
+                        if ((kind == CellKind.Street || kind == CellKind.Deck) && StreetLane(wx, wz)) street = Ink.Lane;   // arterials run on under the interchange
                         if (kind == CellKind.Plaza && (wx % 16 == 0 || wz % 16 == 0)) street = Ink.Lane;   // paving joints
                         g.Set(vx, 0, vz, street);
                         if (kind == CellKind.Lot && p.LotId[i] != 0) LotColumn(vx, vz, wx, wz, i);

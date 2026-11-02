@@ -18,7 +18,10 @@ namespace Metr0niks.MetroLab
 
     public static class MetroDistricts
     {
-        public const int RaidSize = RaidGen.L, CitySize = 128, CityHeight = 48, Margin = 32;
+        public const int RaidSize = RaidGen.L, CitySize = 128, Margin = 32, Apron = 16;
+        // City Lab concepts were drawn for the 1.6 m prototype mech: generate them at a quarter size with 4 voxels per
+        // metre, then stamp 1 voxel = 1 m, so the 128 x 128 x 48 grid is the concept at x4 (streets 12 to 16 m).
+        public const float CityLength = 32, CityHeight = 12, CityVoxPerM = 4;
         static readonly Concept[] Concepts = { Concept.GlassGrid, Concept.OverpassCanyon, Concept.CanalDistricts };
 
         // Plan step (plan Rng, after the areas): two Raid sites and two City sites on free ground, 32 m from anything reserved.
@@ -36,8 +39,14 @@ namespace Metr0niks.MetroLab
                     if (!Free(p, x - Margin, z - Margin, x + size + Margin, z + size + Margin, 0)) continue;
                     if (!Free(p, x - 64, z - 64, x + size + 64, z + size + 64, MetroPlan.RInterchange)) continue;   // the areas' 64 m gap
                     var d = new District { Kind = kinds[k], Concept = concept, X0 = x, Z0 = z, Size = size, SourceSeed = unchecked(p.Seed * 1000003 + 800000 + k) };
-                    for (int cz = z / 8; cz < (z + size) / 8; cz++)
-                        for (int cx = x / 8; cx < (x + size) / 8; cx++) p.Reserve[cz * MetroPlan.N + cx] = MetroPlan.RDistrict;
+                    for (int cz = (z - Apron) / 8; cz < (z + size + Apron) / 8; cz++)
+                        for (int cx = (x - Apron) / 8; cx < (x + size + Apron) / 8; cx++)
+                        {
+                            int i = cz * MetroPlan.N + cx;
+                            bool inside = cx * 8 >= x && cx * 8 < x + size && cz * 8 >= z && cz * 8 < z + size;
+                            if (inside) p.Reserve[i] = MetroPlan.RDistrict;
+                            else { p.Reserve[i] = MetroPlan.RTail; p.Kind[i] = (byte)CellKind.Street; }   // the street apron, so the site is never sealed in
+                        }
                     p.Districts.Add(d);
                     break;
                 }
@@ -72,7 +81,7 @@ namespace Metr0niks.MetroLab
                 if (d.Kind == DistrictKind.Raid) g = RaidGen.Generate(d.SourceSeed, 1).Grid;
                 else
                 {
-                    g = CityGen.Generate(new CitySpec { Concept = d.Concept, Seed = d.SourceSeed, LengthM = CitySize, WidthM = CitySize, HeightM = CityHeight, VoxPerM = 1 });
+                    g = CityGen.Generate(new CitySpec { Concept = d.Concept, Seed = d.SourceSeed, LengthM = CityLength, WidthM = CityLength, HeightM = CityHeight, VoxPerM = CityVoxPerM });
                     var map = CityToInk();
                     for (int i = 0; i < g.Cells.Length; i++) g.Cells[i] = map[g.Cells[i]];
                 }

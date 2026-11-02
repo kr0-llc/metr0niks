@@ -68,6 +68,7 @@ namespace Metr0niks.MetroLab
         public int X0, Z0;
         public int XM, ZB, ZT, S;          // stadium centre line, arc centres and straight length
         public int SpurX0, SpurX1, StubZ0, TiltZ0, TiltZ1, LandZ1, L;
+        public int FlyX0, FlyX1, FlyZ0, FlyZ1;   // the flyover: deck-2 level road crossing the infield and over decks 1 and 3
         public int ArcStep, LaneStep;      // pillar spacing: degrees on the arcs, metres on the lanes
         public int X1 => X0 + Size;
         public int Z1 => Z0 + Size;
@@ -99,6 +100,9 @@ namespace Metr0niks.MetroLab
                     Slab(o, h, Ink.Deck); Slab(o, h + 48, Ink.Deck);
                 }
             }
+            // the flyover at 48 runs from deck 2 across the infield and out over the bottom arc,
+            // between deck 1 (24) and deck 3 (72) with 20 m clear above and below
+            if (x2 >= 2 * FlyX0 && x2 < 2 * FlyX1 && z2 >= 2 * FlyZ0 && z2 < 2 * FlyZ1) Slab(o, 48, Ink.Deck);
             if (x2 >= 2 * SpurX0 && x2 < 2 * SpurX1)
             {
                 if (z2 >= 2 * StubZ0 && z2 < 2 * TiltZ0) Slab(o, 72, Ink.Deck);
@@ -152,6 +156,8 @@ namespace Metr0niks.MetroLab
             ic.LandZ1 = ic.ZT + Interchange.RIn + 16;
             ic.TiltZ1 = ic.ZT + Interchange.RIn - 16;
             ic.TiltZ0 = ic.TiltZ1 - tilt;
+            ic.FlyX0 = ic.XM - 72; ic.FlyX1 = ic.XM - 32;
+            ic.FlyZ0 = ic.ZB - Interchange.ROut + 8; ic.FlyZ1 = ic.ZT + Interchange.RIn + 16;
 
             // Domes ring the plaza away from the avenue (a = the avenue's direction from the plaza centre).
             int a = dir > 0 ? 180 : 0;
@@ -221,8 +227,8 @@ namespace Metr0niks.MetroLab
             for (int x = av.X0 + 16; x < av.X1; x += 32)
             {
                 int zs = side == 0 ? av.ViaductZ1 + 2 : av.Z0 + 2, zn = side == 0 ? av.Z1 - 4 : av.ViaductZ0 - 4;
-                B.Add(new Box(x, 0, zs, x + 2, 6, zs + 2, Ink.Slate)); B.Add(new Box(x, 6, zs, x + 2, 8, zs + 2, Ink.NeonCyan));
-                B.Add(new Box(x, 0, zn, x + 2, 6, zn + 2, Ink.Slate)); B.Add(new Box(x, 6, zn, x + 2, 8, zn + 2, Ink.NeonCyan));
+                B.Add(new Box(x, 0, zs, x + 2, 4, zs + 2, Ink.Slate)); B.Add(new Box(x, 4, zs, x + 2, 6, zs + 2, Ink.NeonCyan));
+                B.Add(new Box(x, 0, zn, x + 2, 4, zn + 2, Ink.Slate)); B.Add(new Box(x, 4, zn, x + 2, 6, zn + 2, Ink.NeonCyan));
             }
             // sky bridges, 16 m wide, between 120 and 320 m, only where both walls stand
             int n = 3 + rng.Range(0, 4), seg = av.Length / n;
@@ -241,6 +247,19 @@ namespace Metr0niks.MetroLab
                     av.Bridges++;
                     break;
                 }
+            }
+            // never fewer than three: walk the canyon for more spots where both walls stand, 48 m from any other bridge
+            for (int bx = av.X0 + 8; av.Bridges < 3 && bx + 16 <= av.X1; bx += 8)
+            {
+                bool near = false;
+                foreach (var b in B) if (b.Y0 >= 120 && b.Z0 == av.Z0 - 8 && System.Math.Abs(b.X0 - bx) < 48) near = true;
+                if (near) continue;
+                int lowRoof = System.Math.Min(WallRoof(p, bx, av.Z0 - 4, bx + 16), WallRoof(p, bx, av.Z1 + 4, bx + 16));
+                if (lowRoof < 200) continue;
+                int yy = System.Math.Min(120 + 8 * rng.Range(0, 26), lowRoof / 8 * 8 - 16);
+                B.Add(new Box(bx, yy, av.Z0 - 8, bx + 16, yy + 6, av.Z1 + 8, Ink.Slate, true));
+                B.Add(new Box(bx, yy + 6, av.Z0 - 8, bx + 2, yy + 8, av.Z1 + 8, Ink.NeonPink, true));
+                av.Bridges++;
             }
             // cover: overturned trams (24 x 6 x 8) and barrier rows (12 x 3 x 2), clear of the viaduct strip
             int cz0 = side == 0 ? av.ViaductZ1 + 8 : av.Z0 + 8, cz1 = side == 0 ? av.Z1 - 8 : av.ViaductZ0 - 8;
@@ -277,9 +296,9 @@ namespace Metr0niks.MetroLab
                 bool south = lot.Z1 <= av.Z0;
                 byte c = rng.Range(0, 2) == 0 ? Ink.NeonPink : Ink.NeonCyan;
                 int podium = lot.Roof / 3 / 4 * 4, w = lot.X1 - lot.X0;
-                int px = lot.X0 + 4, pw = System.Math.Max(8, w - 8 - 8 * rng.Range(0, 2));
+                int px = lot.X0 + 4, pw = System.Math.Max(16, w - 8 - 8 * rng.Range(0, 2));
                 int py = 10 + 2 * rng.Range(0, 4);
-                if (podium > py + 8)
+                if (podium > py + 8 && w >= 24)
                 {
                     int zf = south ? av.Z0 : av.Z1 - 2;
                     B.Add(new Box(px, py, zf, px + pw, py + 4, zf + 2, c));
@@ -290,12 +309,13 @@ namespace Metr0niks.MetroLab
             }
             // a hologram ring hung over the avenue's middle, facing down its length
             {
-                int hx = av.X0 + av.Length / 2, hy = 96, r = 36;
-                for (int a = 0; a < 360; a += 6)
-                {
-                    int z = av.CentreZ + r * Geo.Cos(a) / 4096, y = hy + r * Geo.Sin(a) / 4096;
-                    B.Add(new Box(hx, y - 1, z - 1, hx + 2, y + 1, z + 1, Ink.Holo));
-                }
+                int hx = av.X0 + av.Length / 2, hy = 96;
+                foreach (int r in new[] { 36, 24 })
+                    for (int a = 0; a < 360; a += r == 36 ? 5 : 7)
+                    {
+                        int z = av.CentreZ + r * Geo.Cos(a) / 4096, y = hy + r * Geo.Sin(a) / 4096;
+                        B.Add(new Box(hx, y - 2, z - 2, hx + 4, y + 2, z + 2, Ink.Holo));
+                    }
             }
             p.Marks.Add(new Mark(MarkKind.AvenueNear, av.NearX, 0, av.CentreZ));
             p.Marks.Add(new Mark(MarkKind.AvenueFar, av.FarX, 0, av.CentreZ));
@@ -350,8 +370,11 @@ namespace Metr0niks.MetroLab
             for (int a = 180 + ic.ArcStep / 2; a < 360; a += ic.ArcStep)
             {
                 int x = ic.XM + R * Geo.Cos(a) / 4096, z = ic.ZB + R * Geo.Sin(a) / 4096;
-                Pillar(B, x, z, 0, 20); Pillar(B, x, z, 24, 68);
+                Pillar(B, x, z, 0, 20);
+                if (x + 4 > ic.FlyX0 && x - 4 < ic.FlyX1) { Pillar(B, x, z, 24, 44); Pillar(B, x, z, 48, 68); }   // through the flyover
+                else Pillar(B, x, z, 24, 68);
             }
+            for (int z = ic.ZB - Interchange.RIn + 24; z < ic.ZT + Interchange.RIn - 16; z += 48) Pillar(B, (ic.FlyX0 + ic.FlyX1) / 2, z, 0, 44);
             for (int a = ic.ArcStep / 2; a < 180; a += ic.ArcStep)
             {
                 int x = ic.XM + R * Geo.Cos(a) / 4096, z = ic.ZT + R * Geo.Sin(a) / 4096;
@@ -367,6 +390,7 @@ namespace Metr0niks.MetroLab
             B.Add(new Box(ic.SpurX0, 72, ic.TiltZ0 - 2, ic.SpurX1, 74, ic.TiltZ0, Ink.Rust));   // the snapped joint
             for (int k = 0; k < 4; k++)
                 p.Marks.Add(new Mark(MarkKind.Deck, ic.XM, Interchange.Tops[k], (k & 1) == 0 ? ic.ZB - R : ic.ZT + R));
+            p.Marks.Add(new Mark(MarkKind.Flyover, (ic.FlyX0 + ic.FlyX1) / 2, 48, ic.ZB - R));
             p.Marks.Add(new Mark(MarkKind.BrokenTop, ic.XM, 72, ic.TiltZ0 - 8));
             p.Marks.Add(new Mark(MarkKind.BrokenFoot, ic.XM, 48, ic.TiltZ1 + 4));
         }

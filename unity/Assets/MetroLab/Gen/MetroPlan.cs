@@ -6,7 +6,7 @@ namespace Metr0niks.MetroLab
 {
     public enum CellKind : byte { Lot = 0, Street = 1, Avenue = 2, Plaza = 3, Deck = 4, Park = 5 }
     public enum LotKind : byte { Filler, Tower, Wall, Ring, Dome, District }
-    public enum MarkKind : byte { Insert, AvenueNear, AvenueFar, Projector, HoloRing, Deck, BrokenTop, BrokenFoot }
+    public enum MarkKind : byte { Insert, AvenueNear, AvenueFar, Projector, HoloRing, Deck, BrokenTop, BrokenFoot, Flyover }
 
     public struct Mark
     {
@@ -46,6 +46,7 @@ namespace Metr0niks.MetroLab
         public readonly List<District> Districts = new List<District>();
         public Avenue Avenue; public Plaza Plaza; public Interchange Interchange;
         public int InsertX, InsertZ;
+        public int PrunedStreets;   // street cells the insertion flood could not reach, turned into pocket parks
 
         // Nav nodes, CSR by cell: the walkable layers (metres) of cell i are NodeY[NodeStart[i] .. NodeStart[i + 1]).
         public int[] NodeStart; public short[] NodeY;
@@ -155,7 +156,7 @@ namespace Metr0niks.MetroLab
                 }
             }
             for (int i = 0; i < N * N; i++)
-                if (Kind[i] == (byte)CellKind.Street && !seen[i]) Kind[i] = (byte)CellKind.Park;
+                if (Kind[i] == (byte)CellKind.Street && !seen[i]) { Kind[i] = (byte)CellKind.Park; PrunedStreets++; }
         }
 
         // ---- lots ----
