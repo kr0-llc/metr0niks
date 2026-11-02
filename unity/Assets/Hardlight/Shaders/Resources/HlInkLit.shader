@@ -102,6 +102,32 @@ Shader "Hardlight/InkLit"
                 // grime: the foot of a wall is darker and dirtier (the boards' streets), fading out over _Grime metres
                 if (_Grime > 0 && abs(n.y) < 0.5) albedo *= lerp(0.62 + 0.12 * gran, 1.0, saturate((ws.y - 1.0) / _Grime + (w - 0.5) * 0.6));
 
+                // facade ink detail: floor lines, pilasters and a window grid on plain walls (not on set dressing, which carries
+                // its own vertex colours), faded out with distance so far towers stay clean
+                float3 winGlow = 0;
+                if (_UseVertexColor < 0.5 && abs(n.y) < 0.5 && _EmissionColor.r + _EmissionColor.g + _EmissionColor.b < 0.02)
+                {
+                    float u = abs(n.x) > abs(n.z) ? ws.z : ws.x;
+                    float fv = ws.y / 3.6;
+                    float fu = u / 4.2;
+                    float2 cellId = floor(float2(fu, fv));
+                    float cr = InkNoise2(cellId * 1.91 + 3.0);
+                    float2 f = frac(float2(fu, fv));
+                    float fw = fwidth(fu) + fwidth(fv);
+                    float fade = saturate(1.5 - distance(ws, _WorldSpaceCameraPos) / 70.0);
+                    float above = smoothstep(3.2, 4.0, ws.y);
+                    float floorLine = 1 - smoothstep(0.02, 0.02 + fw * 1.5, f.y);
+                    float pilaster = (1 - smoothstep(0.015, 0.015 + fw * 1.5, abs(f.x - 0.5 * step(0.5, cr)) )) * step(0.35, cr);
+                    float2 win = abs(f - float2(0.5, 0.58));
+                    float inWin = (1 - smoothstep(0.26, 0.26 + fw * 1.5, win.x)) * (1 - smoothstep(0.2, 0.2 + fw * 1.5, win.y)) * step(0.28, cr);
+                    float frame = inWin * smoothstep(0.2, 0.26, max(win.x * 0.9, win.y * 1.2));
+                    float3 ink = float3(0.08, 0.07, 0.15);
+                    albedo = lerp(albedo, albedo * float3(0.42, 0.45, 0.66), inWin * above * fade * 0.8);
+                    float k7 = frac(cr * 7.3);
+                    winGlow = inWin * above * fade * step(0.87, k7) * (k7 > 0.95 ? float3(1.0, 0.31, 0.6) : (k7 > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * 1.1;
+                    albedo = lerp(albedo, ink, saturate((floorLine * 0.75 + pilaster * 0.45 + frame * 0.6) * above * fade));
+                }
+
                 Light L = GetMainLight(TransformWorldToShadowCoord(ws));
                 float ndl = saturate(dot(n, L.direction));
                 float lit = ndl * L.shadowAttenuation;
@@ -139,7 +165,7 @@ Shader "Hardlight/InkLit"
                 }
                 #endif
 
-                c += _EmissionColor.rgb;
+                c += _EmissionColor.rgb + winGlow;
                 c = lerp(c, _FlashColor.rgb * 1.5, _Flash);
                 c = MixFog(c, i.fog);
 

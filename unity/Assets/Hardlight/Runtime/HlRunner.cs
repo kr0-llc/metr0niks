@@ -74,6 +74,7 @@ namespace Hardlight.Runtime
                 es.SetActive(true);
             }
             FeelLayer = gameObject.AddComponent<Feel.HlFeel>();   // juicer hook: the feel layer (Runtime/Feel) subscribes to SimEvent
+            InkGrade();
             if (LoopMode)
             {
                 Restart();
@@ -112,6 +113,45 @@ namespace Hardlight.Runtime
             var vol = new GameObject("InkVolume").AddComponent<Volume>();
             vol.transform.SetParent(transform, false);
             vol.isGlobal = true; vol.priority = 10; vol.sharedProfile = InkVolumeFactory.CreateProfile();
+        }
+
+        // The ink pass over the feel layer's defaults (it runs after HlLook.Init): the boards' palette is deep indigo
+        // darks with magenta haze in the distance, cream light, saturated pink and cyan pools, hatching in the shadow and
+        // a heavier brush on the silhouettes. Look only; the sim never reads any of it.
+        void InkGrade()
+        {
+            RenderSettings.fogColor = new Color(0.2f, 0.13f, 0.3f);
+            RenderSettings.fogStartDistance = 75f; RenderSettings.fogEndDistance = 340f;
+            RenderSettings.ambientLight = new Color(0.3f, 0.29f, 0.46f);
+            Cam.backgroundColor = new Color(0.1f, 0.07f, 0.2f);
+            foreach (var l in GetComponentsInChildren<Light>())
+                if (l.type == LightType.Directional) { l.color = new Color(1f, 0.93f, 0.86f); l.intensity = 1.35f; }
+            var ink = FindAnyObjectByType<InkLook>();
+            if (ink != null)
+            {
+                ink.hatch = 0.6f; ink.hatchPerMetre = 2.8f; ink.hatchColor = new Color(0.07f, 0.05f, 0.16f);
+                ink.shadowTint = new Color(0.3f, 0.3f, 0.58f);
+                ink.litThreshold = 0.46f; ink.midThreshold = 0.14f; ink.wash = 0.3f;
+                ink.paperGrain = 0.1f; ink.paperTint = 0.08f; ink.paperFibre = 0.06f;
+                ink.lineColor = new Color(0.07f, 0.04f, 0.1f); ink.lineBoil = 0.55f;
+                ink.skyTop = new Color(0.05f, 0.04f, 0.14f); ink.skyBottom = new Color(0.26f, 0.15f, 0.36f);
+                ink.Apply();
+            }
+            var look = FeelLayer != null ? FeelLayer.Look : null;
+            if (look != null)
+            {
+                look.Silhouette = 4.4f; look.Interior = 1.15f; look.InteriorDarkness = 0.85f; look.ThinFrom = 40f;
+                look.SkyHaze = new Color(1f, 0.28f, 0.58f, 0.4f);
+            }
+            var vol = FindAnyObjectByType<Volume>();
+            if (vol != null && vol.sharedProfile != null)
+            {
+                var p = vol.sharedProfile;
+                if (p.TryGet(out UnityEngine.Rendering.Universal.Bloom bloom)) { bloom.intensity.Override(1.5f); bloom.tint.Override(new Color(1f, 0.8f, 0.95f)); }
+                if (p.TryGet(out UnityEngine.Rendering.Universal.ColorAdjustments g)) { g.contrast.Override(28f); g.saturation.Override(14f); }
+                if (p.TryGet(out UnityEngine.Rendering.Universal.Vignette vg)) { vg.intensity.Override(0.42f); vg.color.Override(new Color(0.04f, 0.02f, 0.1f)); }
+                if (p.TryGet(out UnityEngine.Rendering.Universal.SplitToning sp)) { sp.shadows.Override(new Color(0.36f, 0.34f, 0.6f)); sp.highlights.Override(new Color(0.66f, 0.58f, 0.5f)); }
+            }
         }
 
         public void Restart() => Restart(null, 1, null);

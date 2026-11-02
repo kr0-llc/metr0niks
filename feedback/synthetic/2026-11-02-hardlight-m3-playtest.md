@@ -43,3 +43,16 @@ Build: `hardlight` at 4088a43 (M2 + M3). Scene `HardlightRaid.unity`, Editor pla
 8. **Effects.** Hit, kill and rubble effects are small and clean; the boards show chunky flying shards and pink/cyan jet plumes. `Runtime/Feel/HlBursts.cs`, `HlShard.shader`.
 9. **HUD finish.** HUD is close; fonts are good, but the report and top-left cards use even borders and tight text where the board panels have chunkier hand-drawn edges. `Runtime/Ui/HlUi.cs`, `InkUiArt`.
 10. **Netsight.** Close to the board (cyan grid, amber links); markers are large flat discs where the board uses small icons, and the overlay skips the board's paper-map frame. `NetsightView.cs`, `HlNetsight.shader`.
+
+## Ink pass (juicer, look only)
+
+Captures `art/hardlight/ink-pass-{street,combat,garage}.png` against `m3-playtest-street.png` and `-combat.png`. Editor 270 to 365 fps with autopilot; EditMode 132/132, PlayMode 8/8; Sim untouched.
+
+Changed (gap items 1, 2, 3, 4, 6):
+- **Line weight** (`HlInkOutline.shader`, silhouette 4.4 px, interior 1.15 px via `HlRunner.InkGrade`): heavier tapering brush on silhouettes with a third wider ring, bristle-streak dry brush where pressure is light, fine interior creases.
+- **Colour and value**: S-curve, saturation lift, indigo shadows, cream highlights in the outline pass; deep indigo fog with magenta haze, warmer moon, stronger hatch and bloom, vignette; hatching and cross-hatching in screen-space shadow.
+- **Sky**: two layers of skyline silhouettes (far hazed, near dark) with lit pink, cyan and amber windows behind the street.
+- **Forms** (`ActorViews.cs`): walker and drone rebuilt with round shells, domes, pauldrons, pistons, twin eye lamps, antennae; Breaker gains pauldrons, pistons, knee pads, masts, lamps. Same footprint and pivots.
+- **Facades** (`HlInkLit.shader`): floor lines, pilasters, window grid with some windows lit, on plain walls, faded with distance.
+
+Gap that remains: no kanji decals or graffiti on facades, no glass walkway, no light pools on the ground from signs, rubble and flying shards (Feel), the mech is still a primitive build (no Scenario part meshes), surface wash is still soft noise not dry brush, Netsight and HUD finish belong to the other pass. The flat lilac slab tops of far roofs still read plain.

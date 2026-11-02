@@ -52,10 +52,50 @@ namespace Hardlight.Runtime
             {
                 var b = InkPoc.Breaker.Build(transform);
                 b.transform.localScale = Vector3.one * MechScale;
+                Decorate(b);
                 foreach (var rend in b.GetComponentsInChildren<Renderer>()) rend.shadowCastingMode = ShadowCastingMode.On;
                 var p = new Vector3(m.X, m.Y, m.Z);
                 Mechs.Add(new MechView { Breaker = b, Prev = p, Cur = p, PrevAim = m.Aim, CurAim = m.Aim });
                 b.transform.position = p;
+            }
+        }
+
+        // Ink detail on the PoC Breaker (rounder shoulders, hydraulic pistons, knee pads, antennae, cyan lamps, a pink stripe),
+        // all parented to its own pivots so it moves with the rig and the footprint and pivots are the same.
+        static void Decorate(InkPoc.Breaker b)
+        {
+            var pinkDeep = PInk.Mat(PInk.MechPinkDeep, PInk.Pink); var dark = PInk.Mat(PInk.Hex("3b3d52"), PInk.Pink);
+            var cream = PInk.Mat(PInk.Cream, PInk.Pink); var grey = PInk.Mat(PInk.MechGrey, PInk.Pink);
+            var lampC = PInk.Glow(PInk.Cyan, 2.4f, PInk.Cyan); var lampP = PInk.Glow(PInk.Pink, 2.4f, PInk.Pink);
+            var body = b.TorsoPitch.Find("Body");
+            if (body != null)
+            {
+                foreach (var s in new[] { -1, 1 })
+                {
+                    PInk.Ball(body, new Vector3(s * 1.0f, 0.55f, 0), new Vector3(0.95f, 0.75f, 1.1f), pinkDeep);   // round pauldron over the box
+                    PInk.Cyl(body, new Vector3(s * 1.0f, 0.95f, 0.1f), 0.1f, 0.5f, dark, new Vector3(0, 0, s * 8));   // shoulder piston
+                    PInk.Ball(body, new Vector3(s * 0.98f, 0.95f, 0.4f), Vector3.one * 0.14f, s < 0 ? lampP : lampC);
+                    PInk.Box(body, new Vector3(s * 0.3f, 0.82f, 0.55f), new Vector3(0.38f, 0.1f, 0.4f), dark, new Vector3(-12, 0, 0));   // brow plate
+                    PInk.Cyl(body, new Vector3(s * 0.38f, 0.95f, -0.85f), 0.2f, 0.4f, grey);                      // exhaust stack
+                }
+                PInk.Cyl(body, new Vector3(0.62f, 1.25f, -0.5f), 0.04f, 1.1f, dark, new Vector3(8, 0, -6));     // whip antenna
+                PInk.Ball(body, new Vector3(0.66f, 1.8f, -0.55f), Vector3.one * 0.1f, lampP);
+                PInk.Cyl(body, new Vector3(-0.5f, 1.05f, -0.45f), 0.03f, 0.7f, dark, new Vector3(-6, 0, 8));    // short mast
+                PInk.Box(body, new Vector3(0, -0.1f, 0.8f), new Vector3(1.1f, 0.07f, 0.04f), lampC);            // chest strip
+                PInk.Box(body, new Vector3(-0.2f, 0.42f, 0.78f), new Vector3(0.7f, 0.05f, 0.04f), cream, new Vector3(0, 0, -10));   // hand-painted stripe
+            }
+            foreach (var th in new[] { b.Hips.Find("ThighL"), b.Hips.Find("ThighR") })
+            {
+                if (th == null) continue;
+                float s = th.localPosition.x < 0 ? -1 : 1;
+                PInk.Cyl(th, new Vector3(s * 0.04f, -0.42f, 0.3f), 0.1f, 0.85f, dark);                        // hydraulic piston
+                PInk.Cyl(th, new Vector3(s * 0.04f, -0.2f, 0.3f), 0.16f, 0.3f, grey);
+                var shin = th.Find("Shin");
+                if (shin != null)
+                {
+                    PInk.Ball(shin, new Vector3(0, 0.0f, 0.2f), new Vector3(0.52f, 0.46f, 0.38f), pinkDeep);   // knee pad
+                    PInk.Cyl(shin, new Vector3(0, -0.4f, -0.33f), 0.09f, 0.7f, dark);                         // rear piston
+                }
             }
         }
 
@@ -203,24 +243,40 @@ namespace Hardlight.Runtime
 
         void BuildWalker(float h)
         {
-            // juicer hook: government units are red (kr0, 2026-11-02); an Elite keeps an amber trim
+            // juicer hook: government units are red (kr0, 2026-11-02); an Elite keeps an amber trim.
+            // Ink pass: a rounded shell with chamfered plates, rounded shoulders, hydraulic pistons, twin eye lamps, antennae.
             var white = M(Feel.HlPalette.GovRed); var blue = M(Elite ? Feel.HlPalette.EliteTrim : Feel.HlPalette.GovRedDeep); var dark = M(Feel.HlPalette.GovDark);
-            var visor = M(Feel.HlPalette.GovGlow, true);
+            var pale = M(Feel.HlPalette.GovPale); var visor = M(Feel.HlPalette.GovGlow, true);
             var root = PInk.Pivot(transform, "scale", Vector3.zero);
             root.localScale = Vector3.one * (h / 3.2f);
             body = PInk.Pivot(root, "Body", new Vector3(0, 1.9f, 0));
-            PInk.Box(body, Vector3.zero, new Vector3(1.9f, 1.4f, 1.4f), white);
-            PInk.Box(body, new Vector3(0, -0.55f, 0), new Vector3(1.5f, 0.35f, 1.2f), blue);
-            PInk.Box(body, new Vector3(0, 0.1f, 0.72f), new Vector3(1.2f, 0.7f, 0.1f), M(Feel.HlPalette.GovDark));
-            PInk.Box(body, new Vector3(0, -0.2f, 0.95f), new Vector3(1.7f, 0.5f, 0.3f), dark);   // ram plow
+            PInk.Ball(body, Vector3.zero, new Vector3(2.0f, 1.55f, 1.5f), white);                         // rounded shell
+            PInk.Cyl(body, new Vector3(0, -0.5f, 0), 1.6f, 0.3f, blue);                                   // waist band
+            PInk.Box(body, new Vector3(0, 0.12f, 0.68f), new Vector3(1.25f, 0.7f, 0.14f), dark, new Vector3(-8, 0, 0));   // chest plate
+            for (int i = 0; i < 3; i++) PInk.Box(body, new Vector3(0, 0.0f - i * 0.14f, 0.77f), new Vector3(0.9f - i * 0.15f, 0.04f, 0.04f), pale);   // vents
+            PInk.Box(body, new Vector3(-0.55f, 0.55f, 0.55f), new Vector3(0.45f, 0.35f, 0.2f), blue, new Vector3(-20, 20, 0));   // riveted panel
+            PInk.Box(body, new Vector3(0, -0.2f, 0.95f), new Vector3(1.7f, 0.5f, 0.3f), dark);            // ram plow
+            PInk.Box(body, new Vector3(0, -0.02f, 1.1f), new Vector3(1.55f, 0.12f, 0.1f), pale);          // plow edge
+            foreach (var s in new[] { -1, 1 }) PInk.Cyl(body, new Vector3(s * 0.6f, -0.2f, 0.55f), 0.1f, 0.6f, dark, new Vector3(90, 0, 0));   // plow pistons
+            PInk.Cyl(body, new Vector3(0.45f, 0.1f, -0.85f), 0.45f, 1.0f, dark);                          // back tank
+            PInk.Cyl(body, new Vector3(-0.45f, 0.1f, -0.85f), 0.45f, 1.0f, blue);
             head = PInk.Pivot(body, "Head", new Vector3(0, 0.95f, 0.1f));
-            PInk.Box(head, Vector3.zero, new Vector3(1.0f, 0.6f, 0.85f), white);
-            PInk.Box(head, new Vector3(0, 0.02f, 0.43f), new Vector3(0.8f, 0.2f, 0.06f), visor);
+            PInk.Ball(head, Vector3.zero, new Vector3(1.1f, 0.75f, 0.95f), white);                        // dome head
+            PInk.Cyl(head, new Vector3(0, -0.3f, 0), 0.7f, 0.18f, dark);                                  // neck ring
+            PInk.Box(head, new Vector3(0, 0.02f, 0.4f), new Vector3(0.82f, 0.18f, 0.08f), dark);          // visor slot
+            foreach (var s in new[] { -1, 1 }) PInk.Ball(head, new Vector3(s * 0.26f, 0.02f, 0.44f), new Vector3(0.22f, 0.16f, 0.1f), visor);   // twin eyes
+            PInk.Cyl(head, new Vector3(0.3f, 0.65f, -0.1f), 0.04f, 0.9f, dark, new Vector3(0, 0, -8));    // antennae
+            PInk.Ball(head, new Vector3(0.36f, 1.1f, -0.1f), Vector3.one * 0.12f, visor);
+            PInk.Cyl(head, new Vector3(-0.28f, 0.55f, -0.1f), 0.03f, 0.55f, dark, new Vector3(0, 0, 10));
             foreach (var s in new[] { -1, 1 })
             {
-                PInk.Box(body, new Vector3(s * 1.15f, 0.3f, 0), new Vector3(0.55f, 0.6f, 0.8f), white);
-                PInk.Ball(body, new Vector3(s * 1.15f, -0.1f, 0), Vector3.one * 0.45f, blue);
-                PInk.Box(body, new Vector3(s * 1.2f, -0.6f, 0.25f), new Vector3(0.45f, 0.8f, 0.5f), white);
+                PInk.Ball(body, new Vector3(s * 1.2f, 0.4f, 0), new Vector3(0.8f, 0.75f, 0.85f), white);      // round pauldron
+                PInk.Cyl(body, new Vector3(s * 1.2f, 0.85f, 0), 0.12f, 0.3f, dark);
+                PInk.Cyl(body, new Vector3(s * 1.2f, -0.25f, 0.1f), 0.32f, 0.7f, blue);                       // upper arm
+                PInk.Cyl(body, new Vector3(s * 1.34f, -0.3f, 0.12f), 0.1f, 0.6f, dark);                       // arm piston
+                PInk.Ball(body, new Vector3(s * 1.25f, -0.62f, 0.2f), Vector3.one * 0.4f, dark);              // elbow
+                PInk.Box(body, new Vector3(s * 1.25f, -0.95f, 0.3f), new Vector3(0.45f, 0.6f, 0.5f), white, new Vector3(-8, 0, 0));
+                PInk.Ball(body, new Vector3(s * 1.25f, -1.3f, 0.45f), Vector3.one * 0.36f, blue);             // fist
             }
             legL = Leg(root, -1, white, blue, dark); legR = Leg(root, 1, white, blue, dark);
             tell = PInk.Pivot(body, "tell", new Vector3(0, 1.6f, 0));
@@ -232,29 +288,42 @@ namespace Hardlight.Runtime
         Transform Leg(Transform root, int s, Material white, Material blue, Material dark)
         {
             var hip = PInk.Pivot(root, "Leg", new Vector3(s * 0.55f, 1.25f, 0));
-            PInk.Ball(hip, Vector3.zero, Vector3.one * 0.42f, blue);
-            PInk.Box(hip, new Vector3(0, -0.45f, 0), new Vector3(0.4f, 0.7f, 0.45f), dark);
-            PInk.Box(hip, new Vector3(0, -0.95f, 0.05f), new Vector3(0.55f, 0.55f, 0.6f), white);
-            PInk.Box(hip, new Vector3(0, -1.2f, 0.15f), new Vector3(0.65f, 0.12f, 0.85f), blue);
+            PInk.Ball(hip, Vector3.zero, Vector3.one * 0.5f, blue);
+            PInk.Cyl(hip, new Vector3(0, -0.42f, 0), 0.38f, 0.75f, dark);                                 // thigh
+            PInk.Cyl(hip, new Vector3(s * 0.2f, -0.45f, 0.22f), 0.09f, 0.75f, blue);                      // piston
+            PInk.Ball(hip, new Vector3(0, -0.8f, 0.08f), new Vector3(0.5f, 0.45f, 0.5f), blue);           // knee
+            PInk.Box(hip, new Vector3(0, -1.0f, 0.05f), new Vector3(0.52f, 0.5f, 0.55f), white, new Vector3(-6, 0, 0));
+            PInk.Box(hip, new Vector3(0, -1.2f, 0.18f), new Vector3(0.68f, 0.14f, 0.9f), blue);
+            PInk.Ball(hip, new Vector3(0, -1.18f, 0.6f), new Vector3(0.5f, 0.2f, 0.3f), dark);            // toe cap
             return hip;
         }
 
         void BuildDrone(float r)
         {
             var white = M(Feel.HlPalette.GovRed); var blue = M(Feel.HlPalette.GovDark); var lamp = M(Feel.HlPalette.GovGlow, true);   // juicer hook: red
+            var deep = M(Feel.HlPalette.GovRedDeep); var pale = M(Feel.HlPalette.GovPale);
             var root = PInk.Pivot(transform, "scale", Vector3.zero);
             root.localScale = Vector3.one * (r * 1.4f);   // drawn at the sim's hit radius (Raid.HitRadius) so it reads at range
             body = PInk.Pivot(root, "Body", Vector3.zero);
-            PInk.Ball(body, Vector3.zero, new Vector3(1.3f, 0.8f, 1.3f), white);
-            PInk.Cyl(body, new Vector3(0, -0.1f, 0), 1.35f, 0.18f, blue);
-            PInk.Ball(body, new Vector3(0, -0.05f, 0.6f), Vector3.one * 0.3f, lamp);
+            PInk.Ball(body, new Vector3(0, 0.05f, 0), new Vector3(1.3f, 0.85f, 1.3f), white);           // dome shell
+            PInk.Cyl(body, new Vector3(0, -0.12f, 0), 1.45f, 0.2f, blue);                                  // skirt
+            PInk.Cyl(body, new Vector3(0, -0.02f, 0), 1.2f, 0.06f, pale);                                  // pale seam
+            PInk.Ball(body, new Vector3(0, -0.05f, 0.58f), new Vector3(0.38f, 0.3f, 0.3f), lamp);          // lens
+            PInk.Cyl(body, new Vector3(0, -0.05f, 0.5f), 0.5f, 0.1f, blue, new Vector3(90, 0, 0));          // lens collar
+            PInk.Cyl(body, new Vector3(0.2f, 0.55f, -0.1f), 0.03f, 0.7f, blue, new Vector3(0, 0, -10));     // antennae
+            PInk.Ball(body, new Vector3(0.25f, 0.9f, -0.1f), Vector3.one * 0.08f, lamp);
+            PInk.Cyl(body, new Vector3(-0.25f, 0.5f, -0.1f), 0.025f, 0.45f, blue, new Vector3(0, 0, 12));
             for (int i = 0; i < 4; i++)
             {
                 var arm = PInk.Pivot(body, "Arm", Vector3.zero, new Vector3(0, 45 + i * 90, 0));
-                PInk.Box(arm, new Vector3(0, 0.1f, 1.0f), new Vector3(0.15f, 0.12f, 1.1f), blue);
-                PInk.Cyl(arm, new Vector3(0, 0.2f, 1.55f), 0.8f, 0.05f, M(Feel.HlPalette.GovRedDeep));
+                PInk.Box(arm, new Vector3(0, 0.1f, 0.95f), new Vector3(0.18f, 0.14f, 1.0f), blue);
+                PInk.Cyl(arm, new Vector3(0, 0.0f, 0.8f), 0.07f, 0.28f, deep, new Vector3(0, 0, 90));      // strut
+                PInk.Cyl(arm, new Vector3(0, 0.12f, 1.5f), 0.22f, 0.16f, deep);                            // motor
+                PInk.Cyl(arm, new Vector3(0, 0.22f, 1.5f), 0.85f, 0.04f, deep);                            // rotor disc
             }
-            PInk.Cyl(body, new Vector3(0, -0.55f, 0.2f), 0.18f, 0.5f, M(PInk.Hex("3a4058")), new Vector3(70, 0, 0));
+            for (int i = 0; i < 3; i++)                                                                     // landing legs
+                PInk.Cyl(body, new Vector3(Mathf.Cos(i * 2.09f) * 0.35f, -0.5f, Mathf.Sin(i * 2.09f) * 0.35f), 0.04f, 0.5f, blue, new Vector3(Mathf.Sin(i * 2.09f) * 14f, 0, -Mathf.Cos(i * 2.09f) * 14f));
+            PInk.Cyl(body, new Vector3(0, -0.55f, 0.2f), 0.18f, 0.5f, M(PInk.Hex("3a4058")), new Vector3(70, 0, 0));   // gun
             Mark(r * 2.2f);
         }
 

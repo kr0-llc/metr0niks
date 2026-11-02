@@ -76,11 +76,13 @@ Shader "Hardlight/InkOutline"
                 float cd = EyeDepth(suv);
                 // brush pressure: the heavy line swells and thins along its length; both lines thin with distance
                 float far = 1.0 / (1.0 + max(0.0, cd - _HlLine.w) / 45.0);
-                float press = lerp(1.0, 0.55 + 0.9 * InkNoise2(pxPos / 70.0 + t * 2.3), _InkLine.y);
+                float press = lerp(1.0, 0.45 + 1.25 * InkNoise2(pxPos / 55.0 + t * 2.3), _InkLine.y);
                 float2 rSil = px * max(0.6, _HlLine.x * press * far);
                 float2 rIn = px * max(0.5, _HlLine.y * lerp(1.0, far, 0.5));
 
-                float sil = max(DepthEdge(suv, rSil, cd), DepthEdge(suv, rSil * 0.5, cd));
+                float sil = max(DepthEdge(suv, rSil, cd), max(DepthEdge(suv, rSil * 0.5, cd), DepthEdge(suv, rSil * 1.6, cd) * 0.85));
+                // dry brush: the thick stroke breaks into bristle streaks where the pressure is light
+                sil *= lerp(1.0, smoothstep(0.06, 0.28, InkNoise2(float2(pxPos.x / 3.0, pxPos.y / 9.0) + t * 3.1)), 0.3 * _InkLine.y * saturate(2.0 - press));
                 float inner = NormalEdge(suv, rIn) * _HlLine.z;
                 // dry-brush breaks on the fine lines only
                 inner *= lerp(1.0, smoothstep(0.12, 0.32, InkNoise2(pxPos / 6.0 + t * 5.0)), 0.45 * _InkLine.y);
@@ -98,6 +100,46 @@ Shader "Hardlight/InkOutline"
                     float bloomRim = frac(w * 3.0);
                     skyCol *= 1 - 0.14 * smoothstep(0.8, 0.95, bloomRim);
                     col = lerp(skyCol, float3(0, 0, 0), _InkNetsight);
+                }
+
+                if (!sky)
+                {
+                    // the boards' value: deep indigo darks, saturated pools, cream in the light
+                    float lum = dot(col, float3(0.299, 0.587, 0.114));
+                    col = lerp(col, smoothstep(0.0, 1.0, col), 0.45);
+                    col = lerp(lum.xxx, col, 1.18);
+                    col = lerp(col, col * float3(0.78, 0.76, 1.12), smoothstep(0.34, 0.0, lum) * 0.6);
+                    col = lerp(col, col * float3(1.1, 1.04, 0.92), smoothstep(0.55, 0.95, lum) * 0.5);
+                    // hatching in the shadows: pen strokes in screen space, tight where it is darkest
+                    float dark = smoothstep(0.26, 0.08, lum) * (1.0 - _InkNetsight);
+                    float hs = 7.0 + 3.0 * step(lum, 0.12);
+                    float hd = (pxPos.x + pxPos.y) / hs + InkNoise2(pxPos / 31.0 + t * 1.7) * 1.4;
+                    float stroke = 1.0 - smoothstep(0.16, 0.30, abs(frac(hd) - 0.5) * 2.0);
+                    float cross = 1.0 - smoothstep(0.14, 0.26, abs(frac((pxPos.x - pxPos.y) / (hs * 1.3) + 0.37) - 0.5) * 2.0);
+                    float hh = max(stroke, cross * step(lum, 0.1));
+                    col = lerp(col, _InkLineColor.rgb * 1.3, hh * dark * 0.45 * saturate(1.4 - cd / 90.0));
+                }
+                else
+                {
+                    // layered towers behind the street: two skyline bands, the far one hazed, the near one dark with lit windows
+                    float3 wpos = ComputeWorldSpacePosition(uv, UNITY_NEAR_CLIP_VALUE, UNITY_MATRIX_I_VP);
+                    float3 dir = normalize(wpos - _WorldSpaceCameraPos);
+                    float az = atan2(dir.x, dir.z);
+                    float el = dir.y;
+                    float3 hazeCol = lerp(_InkSkyBottom.rgb, _HlSky.rgb, 0.35);
+                    float colF = floor(az * 22.0), colN = floor(az * 41.0 + 7.0);
+                    float hF = 0.07 + 0.16 * InkNoise2(float2(colF, 3.0)) + 0.10 * step(0.82, InkNoise2(float2(colF, 9.0)));
+                    float hN = 0.025 + 0.12 * InkNoise2(float2(colN, 5.0)) + 0.07 * step(0.8, InkNoise2(float2(colN, 1.0)));
+                    float far = step(el, hF) * step(0.0, el + 0.05);
+                    float nearB = step(el, hN) * step(0.0, el + 0.05);
+                    col = lerp(col, lerp(hazeCol, _InkSkyBottom.rgb, 0.35) * 0.78, far * (1.0 - _InkNetsight));
+                    float3 nearCol = _InkLineColor.rgb * 1.5 + _InkSkyBottom.rgb * 0.18;
+                    col = lerp(col, nearCol, nearB * (1.0 - _InkNetsight));
+                    float2 wc = float2(az * 41.0 * 9.0, el * 190.0);
+                    float2 cell = floor(wc);
+                    float lit = step(0.9, InkNoise2(cell * 1.37 + 4.0)) * step(0.35, frac(wc.x)) * step(0.35, frac(wc.y));
+                    float3 winCol = lerp(float3(1.0, 0.82, 0.55), lerp(float3(1.0, 0.31, 0.6), float3(0.27, 0.88, 1.0), step(0.5, InkNoise2(cell + 9.0))), step(0.5, InkNoise2(cell * 0.7 + 2.0)));
+                    col = lerp(col, winCol, lit * nearB * (1.0 - _InkNetsight) * 0.9);
                 }
 
                 float3 lineCol = lerp(_InkLineColor.rgb, _InkNetLineColor.rgb, _InkNetsight);
