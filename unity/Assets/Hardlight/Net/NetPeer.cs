@@ -82,7 +82,7 @@ namespace Hardlight.Netplay
         public bool TakeSetup(out RaidSetup s) { s = PendingSetup; PendingSetup = null; return s != null; }
         public bool TryNextFrame(out PilotInput[] f) => Frames.TryPop(out f);
 
-        protected void Say(NetErr e, string a = "", string b = "") { Log.Add(e + ":" + a); if (!Quiet) Note?.Invoke(e, NetErrors.Text(e, a, b)); }
+        protected void Say(NetErr e, string a = "", string b = "") { Log.Add(e + ":" + a); UnityEngine.Debug.Log("HLNET note " + e + " " + a); if (!Quiet) Note?.Invoke(e, NetErrors.Text(e, a, b)); }
         protected void End(NetErr why) { Phase = NetPhase.Ended; EndReason = why; }
         protected void Send(int peer, byte[] data) => T.Send(peer, data);
 

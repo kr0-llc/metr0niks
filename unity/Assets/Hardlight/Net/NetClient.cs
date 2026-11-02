@@ -62,7 +62,7 @@ namespace Hardlight.Netplay
             if (ev.Kind != NetEvKind.Data) return;
             R r; try { r = new R(ev.Data); } catch (Exception) { return; }
             LastRecv = now;
-            try { OnMessage(r, now); } catch (Exception e) { Log.Add("bad message: " + e.Message); }
+            try { OnMessage(r, now); } catch (Exception e) { Log.Add("bad message: " + e.Message); UnityEngine.Debug.LogWarning("HLNET bad message: " + e); }
         }
 
         void OnMessage(R r, double now)

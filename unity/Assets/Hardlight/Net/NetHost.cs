@@ -205,7 +205,7 @@ namespace Hardlight.Netplay
                 case NetEvKind.Disconnected: OnGone(ev.Peer, now); break;
                 case NetEvKind.Data:
                     R r; try { r = new R(ev.Data); } catch (Exception) { return; }
-                    try { OnMessage(ev.Peer, r, now); } catch (Exception e) { Log.Add("bad message: " + e.Message); }
+                    try { OnMessage(ev.Peer, r, now); } catch (Exception e) { Log.Add("bad message: " + e.Message); UnityEngine.Debug.LogWarning("HLNET bad message: " + e); }
                     break;
             }
         }
