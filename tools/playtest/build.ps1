@@ -52,7 +52,10 @@ if ($Only -in 'all', 'win') {
 
 if ($Only -in 'all', 'webgl') {
     $web = Join-Path $builds 'NetPoc-WebGL'
-    if (Test-Path $web) { Remove-Item -Recurse -Force $web }
+    # A local web server (or an open browser tab) left on the old folder blocks deleting it; build beside it instead.
+    if (Test-Path $web) {
+        try { Remove-Item -Recurse -Force $web -ErrorAction Stop } catch { $web = Join-Path $builds "NetPoc-WebGL-$stamp" }
+    }
     Invoke-UnityBuild 'WebGL' $web
     $zip = Join-Path $builds "Metr0niks-NetTest-webgl-$stamp-$sha.zip"
     New-Zip $web $zip
@@ -72,7 +75,12 @@ if ($Push) {
     if (-not (Test-Path $butler)) { $butler = (Get-Command butler -ErrorAction Stop).Source }
     $version = "$stamp-$sha"
     # Folders, not zips: butler uploads only what changed since the last push.
-    if ($Only -in 'all', 'win') { & $butler push (Join-Path $builds 'NetPoc-Win64') "${Push}:windows" --userversion $version }
-    if ($Only -in 'all', 'webgl') { & $butler push (Join-Path $builds 'NetPoc-WebGL') "${Push}:html5" --userversion $version }
+    $targets = @()
+    if ($Only -in 'all', 'win') { $targets += , @((Join-Path $builds 'NetPoc-Win64'), 'windows') }
+    if ($Only -in 'all', 'webgl') { $targets += , @($web, 'html5') }
+    foreach ($t in $targets) {
+        & $butler push $t[0] "${Push}:$($t[1])" --userversion $version
+        if ($LASTEXITCODE -ne 0) { throw "butler push of the $($t[1]) build failed (exit $LASTEXITCODE)" }
+    }
     Write-Host "Pushed $version to $Push. Mark the html5 upload 'This file will be played in the browser' on the itch.io page once."
 }
