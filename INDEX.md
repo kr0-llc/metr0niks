@@ -110,3 +110,4 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [research/2026-11-01-ink-poc-findings.md](research/2026-11-01-ink-poc-findings.md) | Ink proof of concept in Unity: findings, art workflow, do we need Blender |
 | [research/2026-11-01-playtest-pipeline.md](research/2026-11-01-playtest-pipeline.md) | Two-player net test and playtest pipeline |
 | [art/ink-poc/captures/](art/ink-poc/captures/) | Ink PoC game view captures and board side-by-sides |
+| [submissions/assignment-3-agent-crew/README.md](submissions/assignment-3-agent-crew/README.md) | Assignment #3 submission: a runnable four-agent crew (architect, lore writer, narrative check, verifier) that writes lore-grounded item and bark text; Mermaid diagram, sample runs |
