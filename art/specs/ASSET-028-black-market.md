@@ -10,7 +10,7 @@ size: 2752x1536 (kept at 2400 px jpg)
 format: jpg
 tool: scenario
 model: model_google-gemini-3-1-flash
-credit_budget: 20
+credit_budget: 80
 reference_images: [art/boards-hardlight/ink-level.jpg]
 canon: []
 updated: 2026-11-02
@@ -35,7 +35,14 @@ Ink-look prompt with `art/boards-hardlight/ink-level.jpg` as the reference; name
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_u8Z12Rypfjav1xq9GRdNbLkd | 20 | art/drafts/ASSET-028/r1/ASSET-028-black-market-r1.jpg. Container stalls under the rail viaduct, mech parts for sale, food steam, crew mech on guard; model-drawn caption cropped off. |
+| r2a | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_m5JAErenZykF2QgE227c7oLg | 20 | art/drafts/ASSET-028/r2/ASSET-028a-market-street-r2.jpg. Street view in the crowd with canon Tim-o; Chinglish signs. Review: https://claude.ai/artifact/FQUUu4HqWQ7qq7MTTmS3yD |
+| r2b | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_Wsr3o4AJ9XTK5XVahtjgNHXE | 20 | art/drafts/ASSET-028/r2/ASSET-028b-market-aerial-r2.jpg. Aerial view of the container maze under the El with canon Runner. Review: https://claude.ai/artifact/FQUUu4HqWQ7qq7MTTmS3yD |
+| r2c | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_N9NjMj2c95hg9UJSMooDm5ic | 20 | art/drafts/ASSET-028/r2/ASSET-028c-parts-stall-r2.jpg. Inside a fixer's parts container, mech waiting outside. Review: https://claude.ai/artifact/FQUUu4HqWQ7qq7MTTmS3yD |
 
 ## kr0's marks
 
-None yet.
+From `feedback/human/2026-11-02-poi-trim-concepts-r1.md`.
+
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-02 | r1 | fix | use reference art for mechs always. give additional views of the black market. |

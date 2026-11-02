@@ -10,7 +10,7 @@ size: 2752x1536 (kept at 2400 px jpg)
 format: jpg
 tool: scenario
 model: model_google-gemini-3-1-flash
-credit_budget: 20
+credit_budget: 40
 reference_images: [art/boards-hardlight/ink-level.jpg]
 canon: []
 updated: 2026-11-02
@@ -35,7 +35,12 @@ Ink-look prompt with `art/boards-hardlight/ink-level.jpg` as the reference; name
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_ta4DrrJxnEaxcddvckRydW3P | 20 | art/drafts/ASSET-029/r1/ASSET-029-shop-signs-r1.jpg. Ten neon shop signs with pictograms, blade signs, cloth and corrugated awnings; model labels on the sheet, palette bar cropped. |
+| r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_RHirXizHKdN7wsG5MWnfxoe7 | 20 | art/drafts/ASSET-029/r2/ASSET-029-underbelly-signs-r2.jpg. Twelve Chinglish underbelly signs (cyber cafe, VR escape room, adult VR parlour, hugging lounge, hostess club, karaoke, capsule hotel, mahjong, noodle, cyber clinic, pawn) and a kr0 sign. Review: https://claude.ai/artifact/FQUUu4HqWQ7qq7MTTmS3yD |
 
 ## kr0's marks
 
-None yet.
+From `feedback/human/2026-11-02-poi-trim-concepts-r1.md`.
+
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-02 | r1 | fix | these are good. add a kr0 sign as an easter egg. lets add even more to this. include shady underbelly shops like vr sex shops, cybercafes, vr escape rooms, hugging lounge, hostess clubs, etc. |

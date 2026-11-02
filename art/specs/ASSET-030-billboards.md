@@ -10,7 +10,7 @@ size: 2752x1536 (kept at 2400 px jpg)
 format: jpg
 tool: scenario
 model: model_google-gemini-3-1-flash
-credit_budget: 20
+credit_budget: 60
 reference_images: [art/boards-hardlight/ink-level.jpg]
 canon: []
 updated: 2026-11-02
@@ -35,7 +35,13 @@ Ink-look prompt with `art/boards-hardlight/ink-level.jpg` as the reference; name
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_GUqbMe6mk9UJ61yhoA9FWtD3 | 20 | art/drafts/ASSET-030/r1/ASSET-030-billboards-r1.jpg. Government red propaganda (eye, walker, fist) and megacorp ads (implant arm, drink can, corporate face), rooftop frames, a torn tagged board; some model-drawn words, palette bar cropped. |
+| r2a | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_RkLYNuVprqMGjqYboxRcNCBY | 20 | art/drafts/ASSET-030/r2/ASSET-030a-state-propaganda-r2.jpg. State propaganda, red constructivist: Unity is mandatory, The State feeds all, Cooperation is security, Labor is glory; walker poster dropped. Review: https://claude.ai/artifact/FQUUu4HqWQ7qq7MTTmS3yD |
+| r2b | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_C5qk35kXPHjHNqUFqNsPHnm7 | 20 | art/drafts/ASSET-030/r2/ASSET-030b-megacorp-ads-r2.jpg. Megacorp ads: Nutrient+, insurance, health plan, pills, helper bot, arm upgrade, home camera, pirate-broadcast glitch. Review: https://claude.ai/artifact/FQUUu4HqWQ7qq7MTTmS3yD |
 
 ## kr0's marks
 
-None yet.
+From `feedback/human/2026-11-02-poi-trim-concepts-r1.md`.
+
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-02 | r1 | fix | one of the posters looks too much like starwars. the propoganda is pseudo communist. cooperation is mandatory. dystopian hiding behind a smile and illusion of diversity and inclusion. add a seperate section for megacorp advertisements. |
