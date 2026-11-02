@@ -13,6 +13,9 @@ Shader "Hardlight/InkLit"
         _WashScale ("Wash scale (per metre)", Float) = 0.3
         _HatchDensity ("Hatch density multiplier", Float) = 1
         _UseVertexColor ("Multiply by vertex colour", Float) = 0
+        _MapSaturation ("Base map saturation (baked ink textures)", Float) = 1
+        _SeeThrough ("Fade out as a blocker between the camera and the mech (0 for actors)", Float) = 1
+        _MapGamma ("Base map gamma (above 1 deepens the light areas of baked ink textures)", Float) = 1
         _Grime ("Grime band at the foot (m)", Float) = 0
         _Flash ("Hit flash", Range(0,1)) = 0
         _FlashColor ("Hit flash colour", Color) = (1,0.31,0.6,1)
@@ -33,6 +36,9 @@ Shader "Hardlight/InkLit"
             float _WashScale;
             float _HatchDensity;
             float _UseVertexColor;
+            float _MapSaturation;
+            float _MapGamma;
+            float _SeeThrough;
             float _Grime;
             half _Flash;
             half4 _FlashColor;
@@ -89,10 +95,12 @@ Shader "Hardlight/InkLit"
             half4 frag (Varyings i) : SV_Target
             {
                 float3 ws = i.positionWS;
-                HlClipColour(ws, i.positionCS.xy);
+                if (_SeeThrough > 0.5) HlClipColour(ws, i.positionCS.xy);
                 float3 n = normalize(i.normalWS);
 
                 float3 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
+                tex = lerp(dot(tex, float3(0.299, 0.587, 0.114)).xxx, tex, _MapSaturation);
+                tex = pow(max(tex, 0.0001), _MapGamma);
                 float3 albedo = _BaseColor.rgb * tex * lerp(float3(1, 1, 1), i.color.rgb, _UseVertexColor);
                 float w = InkFbm3(ws * _WashScale);
                 float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));
@@ -222,7 +230,7 @@ Shader "Hardlight/InkLit"
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; };
             Varyings vert (Attributes i) { Varyings o; o.positionWS = TransformObjectToWorld(i.positionOS.xyz); o.positionCS = TransformWorldToHClip(o.positionWS); return o; }
-            half frag (Varyings i) : SV_Target { HlClipDepth(i.positionWS); return 0; }
+            half frag (Varyings i) : SV_Target { if (_SeeThrough > 0.5) HlClipDepth(i.positionWS); return 0; }
             ENDHLSL
         }
 
@@ -240,7 +248,7 @@ Shader "Hardlight/InkLit"
             Varyings vert (Attributes i) { Varyings o; o.positionWS = TransformObjectToWorld(i.positionOS.xyz); o.positionCS = TransformWorldToHClip(o.positionWS); o.normalWS = TransformObjectToWorldNormal(i.normalOS); return o; }
             half4 frag (Varyings i) : SV_Target
             {
-                HlClipDepth(i.positionWS);
+                if (_SeeThrough > 0.5) HlClipDepth(i.positionWS);
                 float3 n = normalize(i.normalWS);
                 #if defined(_GBUFFER_NORMALS_OCT)
                     float2 oct = PackNormalOctQuadEncode(n);

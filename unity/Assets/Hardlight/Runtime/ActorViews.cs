@@ -34,6 +34,7 @@ namespace Hardlight.Runtime
             raid = r;
             if (orbMat == null)
             {
+                TripoKit.Prewarm();
                 orbMat = PInk.Glow(Feel.HlPalette.GovGlow, 3f, Feel.HlPalette.GovGlow);   // juicer hook: government shots are red
                 scrapMat = PInk.Glow(PInk.Hex("7ff0ff"), 1.6f, PInk.Cyan);
                 podRepairMat = PInk.Glow(PInk.Cyan, 1.4f, PInk.Cyan); podClockMat = PInk.Glow(PInk.Pink, 1.4f, PInk.Pink);
@@ -54,6 +55,7 @@ namespace Hardlight.Runtime
                 b.transform.localScale = Vector3.one * MechScale;
                 Decorate(b);
                 foreach (var rend in b.GetComponentsInChildren<Renderer>()) rend.shadowCastingMode = ShadowCastingMode.On;
+                TripoRig.Attach(b);                       // the Tripo ink meshes on the same rig; F1 flips back to the primitives
                 var p = new Vector3(m.X, m.Y, m.Z);
                 Mechs.Add(new MechView { Breaker = b, Prev = p, Cur = p, PrevAim = m.Aim, CurAim = m.Aim });
                 b.transform.position = p;
@@ -116,6 +118,17 @@ namespace Hardlight.Runtime
             List<int> gone = null;
             foreach (var kv in enemies) { bool alive = false; foreach (var e in raid.Enemies) if (e.Id == kv.Key) { alive = true; break; } if (!alive) (gone ??= new List<int>()).Add(kv.Key); }
             if (gone != null) foreach (int id in gone) { if (enemies[id]) Destroy(enemies[id].gameObject); enemies.Remove(id); }
+        }
+
+        void Update()
+        {
+            var k = UnityEngine.InputSystem.Keyboard.current;
+            if (k != null && k.f1Key.wasPressedThisFrame)
+            {
+                TripoKit.Toggle();
+                var hud = HlRunner.Instance != null && HlRunner.Instance.FeelLayer != null ? HlRunner.Instance.FeelLayer.Hud : null;
+                if (hud != null) hud.Toast(TripoKit.Enabled ? "Tripo ink meshes (F1)" : "Primitive rigs (F1)");
+            }
         }
 
         public void OnEvent(in HlEvent e)
@@ -215,12 +228,12 @@ namespace Hardlight.Runtime
 
     // An inked enemy: the police walker (white and blue, cyan visor) or the riot drone (white disc, orange lamp),
     // after the PoC's dummies, sized to the sim. Flashes on hits, tilts in a stagger, a mark ring when it is one of the last.
-    public sealed class EnemyView : MonoBehaviour
+    public sealed partial class EnemyView : MonoBehaviour, ITripoView
     {
         public int Id; public EnemyKind Kind; public bool Elite;
         Vector3 prev, cur; float prevHead, curHead;
         public Enemy Last;
-        Transform body, head, legL, legR, mark, tell;
+        Transform body, head, legL, legR, mark, tell, primRoot;
         readonly List<Material> mats = new List<Material>();
         float phase;
 
@@ -237,6 +250,7 @@ namespace Hardlight.Runtime
             var v = go.AddComponent<EnemyView>();
             v.Id = e.Id; v.Kind = e.Kind; v.Elite = e.Elite;
             if (e.Kind == EnemyKind.Drone) v.BuildDrone(e.R); else v.BuildWalker(e.H);
+            v.TripoInit(e);
             v.cur = v.prev = new Vector3(e.X, e.Y, e.Z); v.curHead = v.prevHead = e.Head;
             return v;
         }
@@ -247,7 +261,7 @@ namespace Hardlight.Runtime
             // Ink pass: a rounded shell with chamfered plates, rounded shoulders, hydraulic pistons, twin eye lamps, antennae.
             var white = M(Feel.HlPalette.GovRed); var blue = M(Elite ? Feel.HlPalette.EliteTrim : Feel.HlPalette.GovRedDeep); var dark = M(Feel.HlPalette.GovDark);
             var pale = M(Feel.HlPalette.GovPale); var visor = M(Feel.HlPalette.GovGlow, true);
-            var root = PInk.Pivot(transform, "scale", Vector3.zero);
+            var root = PInk.Pivot(transform, "scale", Vector3.zero); primRoot = root;
             root.localScale = Vector3.one * (h / 3.2f);
             body = PInk.Pivot(root, "Body", new Vector3(0, 1.9f, 0));
             PInk.Ball(body, Vector3.zero, new Vector3(2.0f, 1.55f, 1.5f), white);                         // rounded shell
@@ -302,7 +316,7 @@ namespace Hardlight.Runtime
         {
             var white = M(Feel.HlPalette.GovRed); var blue = M(Feel.HlPalette.GovDark); var lamp = M(Feel.HlPalette.GovGlow, true);   // juicer hook: red
             var deep = M(Feel.HlPalette.GovRedDeep); var pale = M(Feel.HlPalette.GovPale);
-            var root = PInk.Pivot(transform, "scale", Vector3.zero);
+            var root = PInk.Pivot(transform, "scale", Vector3.zero); primRoot = root;
             root.localScale = Vector3.one * (r * 1.4f);   // drawn at the sim's hit radius (Raid.HitRadius) so it reads at range
             body = PInk.Pivot(root, "Body", Vector3.zero);
             PInk.Ball(body, new Vector3(0, 0.05f, 0), new Vector3(1.3f, 0.85f, 1.3f), white);           // dome shell
@@ -356,7 +370,8 @@ namespace Hardlight.Runtime
             foreach (var m in mats) m.SetFloat("_Flash", flash * 0.8f);
             float t = Time.time + Id;
             float stag = e.Stag > 0 ? 1 : 0;
-            if (Kind == EnemyKind.Drone)
+            if (tripoOn) RenderTripo(e, t, stag);
+            else if (Kind == EnemyKind.Drone)
                 body.localRotation = Quaternion.Euler(Mathf.Sin(t * 1.3f) * 6f + stag * 25f + (e.KnockT > 0 ? 30 : 0), 0, Mathf.Cos(t * 1.1f) * 6f);
             else
             {

@@ -1,0 +1,145 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Hardlight.Runtime
+{
+    public enum TripoPart { Torso, Minigun, Bunker, Leg, Walker, Drone }
+
+    // A view that has a Tripo-mesh look and a primitive look; F1 flips them all (ActorViews.Update).
+    public interface ITripoView { void ApplyTripo(bool on); }
+
+    public sealed class TripoAsset { public string Name; public Mesh Mesh; public Texture Tex; public bool HadTexture; }
+
+    // The Scenario Tripo ink meshes (art/hardlight/meshes, ASSET-017) in the views. The GLBs sit in Resources/Meshes and glTFast
+    // imports them as prefabs, as InkPoc loads breaker.glb. Each is one rigid mesh with its ink baked into a 4096 px texture; this
+    // takes the mesh and the texture, shrinks the texture to 2048 and compresses it, and mounts the mesh on a pivot: the pivot is
+    // given as fractions of the mesh's own bounds (the README's u, v, w), the mesh is turned to face +Z and scaled to the rig.
+    // Shaded by Hardlight/InkLit with the texture as albedo, so the outline pass, hatching and grade apply as for everything else.
+    public static class TripoKit
+    {
+        public static bool Enabled = true;                 // default Tripo; F1 flips it
+        public const int TextureSize = 2048;
+
+        static readonly string[] files = { "breaker-torso", "breaker-arm-minigun", "breaker-arm-bunker", "breaker-leg", "police-walker", "riot-drone" };
+        // Total yaw about Y that turns each mesh to face +Z in Unity: 90 degrees is the GLB's scene node (Tripo's -90 about Y in
+        // glTF), then each mesh's own forward axis (README table; glTF yaw reads with the opposite sign after glTFast's handedness flip).
+        public static readonly float[] Yaw = { 90f, 90f, 180f, 90f, 0f, 90f };
+        static readonly TripoAsset[] cache = new TripoAsset[6];
+        static readonly bool[] tried = new bool[6];
+        static readonly List<ITripoView> views = new List<ITripoView>();
+
+        public static bool Available(TripoPart p) => Get(p) != null;
+
+        // Loads all six now (about 2.5 s in the Editor), so no first walker or drone spawns mid-raid with a hitch.
+        public static void Prewarm() { foreach (TripoPart p in System.Enum.GetValues(typeof(TripoPart))) Get(p); }
+
+        public static TripoAsset Get(TripoPart p)
+        {
+            int i = (int)p;
+            // a scene change unloads unused assets; the mesh and texture are kept alive by flags, and reloaded if something got through
+            if (cache[i] != null && cache[i].Mesh != null && (cache[i].Tex != null || !cache[i].HadTexture)) return cache[i];
+            if (cache[i] == null && tried[i]) return null;
+            tried[i] = true; cache[i] = null;
+            var prefab = Resources.Load<GameObject>("Meshes/" + files[i]);
+            if (prefab == null) return null;
+            var mf = prefab.GetComponentInChildren<MeshFilter>(true);
+            var mr = prefab.GetComponentInChildren<MeshRenderer>(true);
+            if (mf == null || mr == null || mf.sharedMesh == null) return null;
+            Texture tex = null;
+            var src = mr.sharedMaterial;
+            if (src != null)
+                foreach (var prop in new[] { "baseColorTexture", "_BaseMap", "_MainTex" })
+                    if (src.HasProperty(prop) && src.GetTexture(prop) != null) { tex = src.GetTexture(prop); break; }
+            mf.sharedMesh.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+            var shrunk = Shrink(tex, TextureSize);
+            if (shrunk != null) shrunk.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+            cache[i] = new TripoAsset { Name = files[i], Mesh = mf.sharedMesh, Tex = shrunk, HadTexture = shrunk != null };
+            return cache[i];
+        }
+
+        // 4096 px RGB24 is 64 MB with mips; 2048 DXT1 is under 3 MB and reads the same at game distance.
+        static Texture Shrink(Texture src, int size)
+        {
+            if (src == null || src.width <= size) return src;
+            var rt = RenderTexture.GetTemporary(size, size, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var prev = RenderTexture.active;
+            try
+            {
+                Graphics.Blit(src, rt);
+                RenderTexture.active = rt;
+                var t = new Texture2D(size, size, TextureFormat.RGBA32, true, false) { name = src.name + " " + size, anisoLevel = 4 };
+                t.ReadPixels(new Rect(0, 0, size, size), 0, 0);
+                t.Apply(true);
+                t.Compress(true);
+                t.Apply(false, true);
+                return t;
+            }
+            finally { RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt); }
+        }
+
+        public static float Saturation = 1.35f, Gamma = 1.45f, Hatch = 0.9f, Brightness = 1.2f;   // the baked ink is pale; the night grade wants it deeper
+
+        public static Material MakeMaterial(TripoAsset a, Color net)
+        {
+            var m = new Material(Feel.HlPalette.Lit) { name = "tripo " + a.Name };
+            m.SetTexture("_BaseMap", a.Tex);
+            m.SetColor("_BaseColor", new Color(Brightness, Brightness, Brightness, 1f));
+            m.SetColor("_NetColor", net);
+            m.SetFloat("_HatchDensity", Hatch);
+            m.SetFloat("_MapSaturation", Saturation);
+            m.SetFloat("_MapGamma", Gamma);
+            m.SetFloat("_SeeThrough", 0f);          // actors are what the stipple keeps in view, never what it fades
+            m.enableInstancing = true;
+            return m;
+        }
+
+        // The mesh's bounds after turning it by yaw (unscaled). A fraction (u across, v up, w along +Z) reads off this box.
+        public static Bounds Oriented(TripoAsset a, float yaw)
+        {
+            var rot = Quaternion.Euler(0, yaw, 0);
+            var c = a.Mesh.bounds.center; var e = a.Mesh.bounds.extents;
+            var b = new Bounds(rot * c, Vector3.zero);
+            for (int i = 0; i < 8; i++)
+                b.Encapsulate(rot * (c + new Vector3((i & 1) == 0 ? -e.x : e.x, (i & 2) == 0 ? -e.y : e.y, (i & 4) == 0 ? -e.z : e.z)));
+            return b;
+        }
+
+        public static Vector3 Frac(Bounds b, Vector3 uvw) => b.min + Vector3.Scale(b.size, uvw);
+
+        // A mesh child of parent whose point uvw (fractions of its bounds, facing +Z) sits at target (parent space) at the given scale.
+        public static GameObject Mount(Transform parent, TripoAsset a, float yaw, float scale, Vector3 uvw, Vector3 target, Material m, string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+            go.transform.localScale = Vector3.one * scale;
+            go.transform.localPosition = target - scale * Frac(Oriented(a, yaw), uvw);
+            go.AddComponent<MeshFilter>().sharedMesh = a.Mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = m; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;
+            return go;
+        }
+
+        // Where another fraction of a mounted mesh lands, in the same parent space.
+        public static Vector3 Point(TripoAsset a, float yaw, float scale, Vector3 uvw, Vector3 target, Vector3 other)
+        {
+            var o = Oriented(a, yaw);
+            return target + scale * (Frac(o, other) - Frac(o, uvw));
+        }
+
+        // ---- the F1 switch
+
+        public static void Register(ITripoView v) { if (!views.Contains(v)) views.Add(v); }
+        public static void Unregister(ITripoView v) { views.Remove(v); }
+        public static int ViewCount => views.Count;
+
+        public static void Set(bool on)
+        {
+            Enabled = on;
+            for (int i = views.Count - 1; i >= 0; i--) { if (i < views.Count) views[i].ApplyTripo(on); }
+        }
+
+        public static void Toggle() => Set(!Enabled);
+    }
+}

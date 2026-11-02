@@ -242,6 +242,7 @@ namespace Hardlight.Runtime
             PInk.Cyl(garageRoot, new Vector3(0, -0.75f, 0), 12.5f, 0.9f, PInk.Glow(PInk.Pink, 2f, PInk.Pink));   // a glowing rim under the dark top
             garageMech = InkPoc.Breaker.Build(garageRoot);
             garageMech.transform.localScale = Vector3.one * ActorViews.MechScale;
+            TripoRig.Attach(garageMech);                          // the Tripo ink look, F1 flips it with the raid's
             garageMech.transform.localPosition = Vector3.zero;
             garageMech.enabled = false;                           // a still pose; HlGame turns it
             var key = new GameObject("garage light").AddComponent<Light>();
