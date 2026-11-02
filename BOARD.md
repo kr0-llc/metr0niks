@@ -370,6 +370,13 @@ Start the new build in `game/` from scratch, using `design/gdd.md` as the rules 
 - **Queued Hardlight changes from kr0's answers (accepted, not part of the refactor; the Hardlight lead lands them as separate commits):** a new seed every game and a seed box on New campaign (GDD-D60); normal kills pay half, Perfect kills as before (GDD-D61); pod markers, a countdown ring and an expiry flash (GDD-D62); Shift dashes in the air and mechs at 80% with the district geometry re-tuned (GDD-D64).
 - **Out of scope:** new rules, canon lore, GDD text edits, networking, new packages (none). **Player moment:** none. **Specialists:** none for the refactor; narrative-consistency (`plan`) on the roster edits after kr0's yes.
 
+### Hardlight multiplayer: plan (architect, 2026-11-02) - Proposed for kr0
+
+- **Ask (kr0):** bring the multiplayer prototype into Hardlight with a streamlined, robust host and share flow. Full plan: `decisions/2026-11-02-hardlight-multiplayer-plan.md`.
+- **Net model:** host-authoritative input relay (clients send `PilotInput`, host broadcasts per-tick frames, input delay, `StateHash` check every 60 ticks, rejoin by `InputLog` fast-forward). One HOST button gives a 6-character code with Copy code and Copy invite; JOIN takes any pasted text; LAN fallback; retries, timeouts, toasts, same-build check, lobby with Ready.
+- **Claims:** new `unity/Assets/Hardlight/Net/` (asmdef `Hardlight.Net`), `unity/Assets/Hardlight/Tests/Net/`, `HlRunner` / `HlGame` / `HlHud` seams, `tools/playtest/` (`-Game hardlight`). Steps 1 to 6 in the plan; nothing started.
+- **Specialists:** exploit-hunter (audit) on co-op scrap, pods, level-cap carry; game-feel after step 6.
+
 ### Metro Lab: plan (architect, 2026-11-02)
 
 - **Ask (kr0, 2026-11-02):** "start a level lab with this concept ... generative sprawling metropolis with areas for the avenue canyon, plaza siege, stacked interchange" (ASSET-002, 004, 003; "battles more epic ... ample space for large battles"). A level-generation lab: no Player moment, no GDD rule, no decision row. Scale unit: the 8 m mech (`art/style/hardlight-ink.md`), up to 4 crew, Warden about 28 m.
