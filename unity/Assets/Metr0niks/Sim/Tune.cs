@@ -1,3 +1,5 @@
+using Metr0niks.Core;
+
 namespace Metr0niks.Sim
 {
     // Every number the rules use, copied from tests/reference-sim/sim.js (MetroSim.T) for the slice this
@@ -84,5 +86,12 @@ namespace Metr0niks.Sim
         public float ChunkBreakAt = .8f;
 
         public Tune Clone() => (Tune)MemberwiseClone();
+
+        // The numbers this tune shares with the other prototypes, as a Core profile (everything else keeps Core's defaults).
+        public RulesProfile ToRules() => RulesProfile.Default.With(r =>
+        {
+            r.AtbFill = AtbFill; r.OverclockMul = OverclockMult; r.HeatLockout = HeatLockout;
+            r.ComboMax = ComboMax; r.ComboDecay = ComboDecay; r.ComboStep = ComboStep; r.ComboAtbAt4 = ComboAtbAt4;
+        });
     }
 }

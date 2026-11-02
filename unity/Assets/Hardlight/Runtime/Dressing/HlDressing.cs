@@ -4,6 +4,7 @@ using Hardlight.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
 using CityLabGrid = Metr0niks.CityLab.VoxelGrid;
+using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Dressing
 {

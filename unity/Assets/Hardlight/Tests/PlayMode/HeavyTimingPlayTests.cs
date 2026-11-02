@@ -5,6 +5,7 @@ using Hardlight.Sim;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {
@@ -36,7 +37,7 @@ namespace Hardlight.Tests
             var w = new Enemy { Id = 500, Kind = EnemyKind.Walker, X = m.X + metres, Z = m.Z, Hp = 1000, MaxHp = 1000, R = HlTune.WalkerRadius, H = HlTune.WalkerHeight, Cd = 99, Head = -Mathf.PI / 2 };
             w.Y = r.FloorAt(w.X, w.Z, w.R, m.Y + 2);
             r.Enemies.Add(w);
-            m.Atb = HlTune.AtbFill;
+            m.Atb = RulesProfile.Default.AtbFill;
             return w;
         }
 

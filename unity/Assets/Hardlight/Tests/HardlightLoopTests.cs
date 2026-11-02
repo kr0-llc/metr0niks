@@ -4,6 +4,7 @@ using Hardlight.Runtime;
 using Hardlight.Sim;
 using NUnit.Framework;
 using UnityEngine;
+using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {
@@ -23,22 +24,22 @@ namespace Hardlight.Tests
         static int Count(Raid r, HlEv type) { int n = 0; foreach (var e in r.Events) if (e.Type == type) n++; return n; }
         static Loadout With(params string[] ids) { var l = Loadout.Starter(); foreach (var id in ids) l.Fitted[(int)Parts.Get(id).Slot] = id; return l; }
         static LevelPlan PlanOf(Contract c, Condition k, Twist t, int level = 1) => new LevelPlan { Level = level, Contract = c, Condition = k, Twist = t };
-        static HlCampaign Fresh(int bank = 0) { var s = HlSave.NewCampaign(7); s.Bank = bank; return new HlCampaign(s); }
+        static Campaign Fresh(int bank = 0) { var s = CampaignSave.NewCampaign(7); s.Bank = bank; return new Campaign(s); }
 
         // ---- parts and stats
 
         [Test]
         public void StarterBuild_SitsOnTheBaselines()
         {
-            var s = Loadout.Starter().Derive();
+            var s = Loadout.Starter().Derive(RulesProfile.Default);
             Assert.AreEqual(100f, s.Weight); Assert.AreEqual(100f, s.MaxArmor); Assert.AreEqual(1f, s.TopSpeedMul, 1e-5f);
-            Assert.AreEqual(1f, s.DmgMul, 1e-5f); Assert.AreEqual(HlTune.HeatDrain, s.Drain, 1e-4f);
+            Assert.AreEqual(1f, s.DmgMul, 1e-5f); Assert.AreEqual(RulesProfile.Default.HeatDrain, s.Drain, 1e-4f);
         }
 
         [Test]
         public void SlagPlating_Gives160ArmourAndTheFormulaSpeed()
         {
-            var s = With("slag").Derive();
+            var s = With("slag").Derive(RulesProfile.Default);
             Assert.AreEqual(160f, s.MaxArmor);
             Assert.AreEqual(0.8f / (1f + 40f * MechStats.WeightDrag), s.TopSpeedMul, 1e-5f);
         }
@@ -46,21 +47,21 @@ namespace Hardlight.Tests
         [Test]
         public void ReactorMk3_FillsTheAtbIn6Over1point3Seconds()
         {
-            Assert.AreEqual(HlTune.AtbFill / 1.3f, HlTune.AtbFill / With("mk3").Derive().AtbRate, 1e-4f);
+            Assert.AreEqual(RulesProfile.Default.AtbFill / 1.3f, RulesProfile.Default.AtbFill / With("mk3").Derive(RulesProfile.Default).AtbRate, 1e-4f);
         }
 
         [Test]
         public void Prices_AreTheGddCostTimesPriceScale()
         {
-            foreach (var p in Parts.All) Assert.AreEqual((int)Math.Round(p.Cost * HlTune.PriceScale), p.Price, p.Id);
-            Assert.AreEqual(44, Parts.Get("shotgun").Price);
+            foreach (var p in Parts.All) Assert.AreEqual((int)Math.Round(p.Cost * RulesProfile.Default.PriceScale), Parts.Price(p, RulesProfile.Default), p.Id);
+            Assert.AreEqual(44, Parts.Price(Parts.Get("shotgun"), RulesProfile.Default));
         }
 
         [Test]
         public void BunkerBuster_StructuralDamageIs200100Or50ByGrade()
         {
             Assert.AreEqual(200f, HlTune.BusterStruct(Grade.Perfect)); Assert.AreEqual(100f, HlTune.BusterStruct(Grade.Good)); Assert.AreEqual(50f, HlTune.BusterStruct(Grade.Miss));
-            var r = Quiet(With("buster")); var m = r.Mechs[0]; m.Atb = HlTune.AtbFill;
+            var r = Quiet(With("buster")); var m = r.Mechs[0]; m.Atb = RulesProfile.Default.AtbFill;
             var aim = PilotInput.Make(0, 0, m.X + 6, m.Y + 5, m.Z + 30, 0);   // into the shack row beside the street
             for (int t = 0; t < 60; t++) { aim.Buttons = PilotInput.Heavy; r.Step(new[] { aim }); }
             r.Events.Clear(); aim.Buttons = 0; r.Step(new[] { aim });
@@ -85,7 +86,7 @@ namespace Hardlight.Tests
         {
             var c = Fresh(1000);
             Assert.IsNull(c.Upgrade("minigun"));
-            Assert.AreEqual(1.1f, c.ToLoadout().Derive().GunUp, 1e-5f);
+            Assert.AreEqual(1.1f, c.ToLoadout().Derive(RulesProfile.Default).GunUp, 1e-5f);
             Assert.IsNull(c.Upgrade("minigun"));
             Assert.AreEqual("already Mk III", c.Upgrade("minigun"));
             Assert.AreEqual(3, c.Owned("minigun").Mk);
@@ -99,7 +100,7 @@ namespace Hardlight.Tests
             var c = Fresh(200); c.Buy("shotgun");
             var r = Quiet(c.ToLoadout()); var m = r.Mechs[0]; m.Taken = 50;
             c.Advance(r, 0);
-            Assert.AreEqual(HlTune.WearShare * 50f / 100f, c.Owned("shotgun").Wear, 1e-5f);
+            Assert.AreEqual(RulesProfile.Default.WearShare * 50f / 100f, c.Owned("shotgun").Wear, 1e-5f);
             Assert.AreEqual(0f, c.Owned("pile").Wear);
         }
 
@@ -115,7 +116,7 @@ namespace Hardlight.Tests
         public void Wear_ScalesOnlyTheHelpfulChanges()
         {
             var l = With("slag"); l.Wear["slag"] = 0.5f;
-            var s = l.Derive();
+            var s = l.Derive(RulesProfile.Default);
             Assert.AreEqual(130f, s.Armor, 1e-4f);    // +60 armour at half
             Assert.AreEqual(80f, s.Speed, 1e-4f);     // -20 speed stays whole
         }
@@ -137,12 +138,12 @@ namespace Hardlight.Tests
         [Test]
         public void Level3_ScalesEachRole_AndTheDroneCapHolds()
         {
-            Raid.WaveCounts(4, 3, null, out int d, out int w, out int e);
+            WaveTable.Counts(RulesProfile.Default, 4, 3, null, out int d, out int w, out int e);
             Assert.AreEqual((int)Math.Round(2 * 1.7f), w);
-            Assert.AreEqual(HlTune.DroneCap, d);       // 6 x 1.3 = 7.8, capped
-            Assert.AreEqual(1f + 2 * HlTune.LvWalkerHp, LevelScale.WalkerHp(3), 1e-5f);
+            Assert.AreEqual(RulesProfile.Default.DroneCap, d);       // 6 x 1.3 = 7.8, capped
+            Assert.AreEqual(1f + 2 * RulesProfile.Default.LvWalkerHp, LevelScale.WalkerHp(RulesProfile.Default, 3), 1e-5f);
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, HlTune.MechSpeed, null, 3); r.Wave = 1; r.Spawn(0);
-            Assert.AreEqual(HlTune.DroneHp * LevelScale.DroneHp(3), r.Enemies[0].MaxHp, 1e-3f);
+            Assert.AreEqual(HlTune.DroneHp * LevelScale.DroneHp(RulesProfile.Default, 3), r.Enemies[0].MaxHp, 1e-3f);
         }
 
         [Test]
@@ -164,7 +165,7 @@ namespace Hardlight.Tests
         {
             var r = new Raid(HlTune.Seed, 1); r.Breather = 0.001f;
             r.Step(new[] { Idle(r.Mechs[0]) });
-            Assert.AreEqual(1, r.Wave); Assert.AreEqual(HlTune.PodTwoFrom <= 1 ? 2 : 1, r.PodsDue, "PodTwoFrom is 1 (tuned)");
+            Assert.AreEqual(1, r.Wave); Assert.AreEqual(RulesProfile.Default.PodTwoFrom <= 1 ? 2 : 1, r.PodsDue, "PodTwoFrom is 1 (tuned)");
         }
 
         [Test]
@@ -179,7 +180,7 @@ namespace Hardlight.Tests
                 r.Events.Clear();
             }
             Assert.That(marked, Is.GreaterThanOrEqualTo(0), "a pod marker");
-            Assert.AreEqual(HlTune.PodMarker, (landed - marked) * HlTune.Dt, 2 * HlTune.Dt);
+            Assert.AreEqual(HlTune.PodMarker, (landed - marked) * FixedClock.Dt, 2 * FixedClock.Dt);
             int n = r.Nav.NodeAt(p.X, p.Y, p.Z);
             Assert.That(r.Nav.PathMetres(r.Flow, n), Is.InRange(HlTune.PodPathLo - 4, HlTune.PodPathHi + 4));
         }
@@ -199,7 +200,7 @@ namespace Hardlight.Tests
             var d = new Enemy { Id = 5, Kind = EnemyKind.Drone, X = m.X + 1, Y = m.Y + HlTune.DroneHover, Z = m.Z, Hp = 10, MaxHp = 60, R = 1.6f, H = 2, Cd = 99, Stag = 99, PodId = 77 };
             r.Enemies.Add(d);
             r.Step(new[] { Idle(m) });
-            Assert.AreEqual(20 + HlTune.MechArmor * HlTune.PodHeal, m.Armor, 1e-3f);
+            Assert.AreEqual(20 + RulesProfile.Default.MechArmor * RulesProfile.Default.PodHeal, m.Armor, 1e-3f);
             Assert.AreEqual(0, r.PodsStolen);
         }
 
@@ -216,7 +217,7 @@ namespace Hardlight.Tests
         public void Pods_OnTheFloorDespawnWhenThePromptOpens()
         {
             var r = new Raid(HlTune.Seed, 1); LandPod(r, PodType.Repair, 30f);
-            r.Breather = 0; r.Wave = HlTune.Waves.Length; r.Queue.Clear();
+            r.Breather = 0; r.Wave = RulesProfile.Default.Waves.Length; r.Queue.Clear();
             r.Step(new[] { Idle(r.Mechs[0]) });
             Assert.IsTrue(r.Choosing); Assert.AreEqual(0, r.Pods.Count);
         }
@@ -241,12 +242,12 @@ namespace Hardlight.Tests
             int broken = 0;
             foreach (var c in r.District.Chunks)
             {
-                if (c.Kind != ChunkKind.Block || c.State != ChunkState.Standing || broken >= HlTune.ContractChunks) continue;
+                if (c.Kind != ChunkKind.Block || c.State != ChunkState.Standing || broken >= RulesProfile.Default.ContractChunks) continue;
                 r.District.Break(c); broken++;
             }
             r.Step(new[] { Idle(r.Mechs[0]) });
             Assert.IsTrue(r.ContractDone);
-            Assert.AreEqual((int)Math.Round(HlTune.ContractPay * LevelScale.Scrap(3)), r.Mechs[0].Scrap);
+            Assert.AreEqual((int)Math.Round(RulesProfile.Default.ContractPay * LevelScale.Scrap(RulesProfile.Default, 3)), r.Mechs[0].Scrap);
         }
 
         [Test]
@@ -266,14 +267,14 @@ namespace Hardlight.Tests
         {
             var r = Quiet(null, 1, PlanOf(Contract.FullCombo, Condition.HeatWave, Twist.Wave4Elite)); var m = r.Mechs[0];
             m.Heat = 50; Run(r, 60);
-            Assert.AreEqual(50 - HlTune.HeatDrain * HlTune.HeatWaveDrain, m.Heat, 0.2f);
+            Assert.AreEqual(50 - RulesProfile.Default.HeatDrain * RulesProfile.Default.HeatWaveDrain, m.Heat, 0.2f);
         }
 
         [Test]
         public void ScrapStorm_AddsADroneAWave()
         {
-            Raid.WaveCounts(1, 1, null, out int d0, out _, out _);
-            Raid.WaveCounts(1, 1, PlanOf(Contract.FullCombo, Condition.ScrapStorm, Twist.Wave4Elite), out int d1, out _, out _);
+            WaveTable.Counts(RulesProfile.Default, 1, 1, null, out int d0, out _, out _);
+            WaveTable.Counts(RulesProfile.Default, 1, 1, PlanOf(Contract.FullCombo, Condition.ScrapStorm, Twist.Wave4Elite), out int d1, out _, out _);
             Assert.AreEqual(d0 + 1, d1);
         }
 
@@ -293,7 +294,7 @@ namespace Hardlight.Tests
         static Raid AtPrompt(int scrap = 0)
         {
             var r = new Raid(HlTune.Seed, 1); r.Mechs[0].Scrap = scrap;
-            r.Breather = 0; r.Wave = HlTune.Waves.Length; r.Queue.Clear();
+            r.Breather = 0; r.Wave = RulesProfile.Default.Waves.Length; r.Queue.Clear();
             r.Step(new[] { Idle(r.Mechs[0]) });
             return r;
         }
@@ -302,7 +303,7 @@ namespace Hardlight.Tests
         public void ThePromptTimer_Extracts()
         {
             var r = AtPrompt(); Assert.IsTrue(r.Choosing);
-            Run(r, (int)(HlTune.ChooseTime * HlTune.Hz) + 2);
+            Run(r, (int)(RulesProfile.Default.ChooseTime * FixedClock.Hz) + 2);
             Assert.AreEqual(RaidState.Extracted, r.State);
         }
 
@@ -317,9 +318,9 @@ namespace Hardlight.Tests
         public void F_StartsOvertime_Wave4PlusAWalker_NoElite()
         {
             var r = AtPrompt(); r.Step(new[] { Idle(r.Mechs[0], PilotInput.Overtime) });
-            Assert.IsTrue(r.Overtime); Assert.AreEqual(HlTune.Waves.Length + 1, r.Wave);
+            Assert.IsTrue(r.Overtime); Assert.AreEqual(RulesProfile.Default.Waves.Length + 1, r.Wave);
             int dr = 0, wa = 0, el = 0; foreach (var q in r.Queue) { if (q == 0) dr++; else if (q == 1) wa++; else el++; }
-            Assert.AreEqual(HlTune.Waves[3][0], dr + 0, "drones"); Assert.AreEqual(HlTune.Waves[3][1] + 1, wa); Assert.AreEqual(0, el);
+            Assert.AreEqual(RulesProfile.Default.Waves[3][0], dr + 0, "drones"); Assert.AreEqual(RulesProfile.Default.Waves[3][1] + 1, wa); Assert.AreEqual(0, el);
         }
 
         [Test]
@@ -329,12 +330,12 @@ namespace Hardlight.Tests
             {
                 var r = Quiet(); r.Overtime = ot;
                 var d = new Enemy { Id = 1, Kind = EnemyKind.Drone, X = 30, Y = 9, Z = 140, Hp = 1, MaxHp = 60, R = 1.6f, H = 2, Cd = 99 };
-                r.Enemies.Add(d); r.Rng = new HlRng(99);
+                r.Enemies.Add(d); r.Rng = new SplitMix(99);
                 r.hitEnemy(d, 4, 0, HitKind.Heavy, Grade.Perfect);   // a Perfect heavy kill pays in full, so the x1.5 shows through the half-scrap rounding
                 return r.Scraps.Count;
             }
             int a = Drop(false), b = Drop(true);
-            Assert.AreEqual((int)Math.Round(a * HlTune.OvertimeScrap), b, 1);
+            Assert.AreEqual((int)Math.Round(a * RulesProfile.Default.OvertimeScrap), b, 1);
             Assert.That(b, Is.GreaterThan(a));
         }
 
@@ -343,7 +344,7 @@ namespace Hardlight.Tests
         {
             var r = AtPrompt(); r.Step(new[] { Idle(r.Mechs[0], PilotInput.Overtime) });
             r.Queue.Clear(); r.Enemies.Clear();
-            Run(r, (int)(HlTune.ExtractDelay * HlTune.Hz) + 5);
+            Run(r, (int)(RulesProfile.Default.ExtractDelay * FixedClock.Hz) + 5);
             Assert.AreEqual(RaidState.Extracted, r.State);
         }
 
@@ -354,7 +355,7 @@ namespace Hardlight.Tests
         {
             var c = Fresh(300); c.Buy("shotgun"); c.Save.Level = 3; int bank = c.Save.Bank;
             c.Lose();
-            Assert.AreEqual(HlTune.DeathResetLevel, c.Save.Level); Assert.IsTrue(c.Owns("shotgun")); Assert.AreEqual(bank, c.Save.Bank);
+            Assert.AreEqual(RulesProfile.Default.DeathResetLevel, c.Save.Level); Assert.IsTrue(c.Owns("shotgun")); Assert.AreEqual(bank, c.Save.Bank);
         }
 
         // ---- save
@@ -375,14 +376,14 @@ namespace Hardlight.Tests
         [Test]
         public void Validate_RejectsEachBadRange()
         {
-            Func<Action<HlSave>, string> bad = f => { var s = HlSave.NewCampaign(7); f(s); return s.Validate(); };
+            Func<Action<CampaignSave>, string> bad = f => { var s = CampaignSave.NewCampaign(7); f(s); return s.Validate(RulesProfile.Default); };
             Assert.IsNull(bad(s => { }));
             Assert.IsNotNull(bad(s => s.Owned.Add(new OwnedPart { Id = "laser" })));
             Assert.IsNotNull(bad(s => s.Fitted[(int)Slot.Core] = "slag"));
             Assert.IsNotNull(bad(s => s.Owned[0].Mk = 4));
             Assert.IsNotNull(bad(s => s.Owned[0].Wear = 1.5f));
             Assert.IsNotNull(bad(s => s.Bank = -1));
-            Assert.IsNotNull(bad(s => s.Bank = HlTune.MaxBank + 1));
+            Assert.IsNotNull(bad(s => s.Bank = RulesProfile.Default.MaxBank + 1));
             Assert.IsNotNull(bad(s => s.Level = 6));
             Assert.IsNotNull(bad(s => { s.Level = 4; s.Highest = 2; }));
             Assert.IsNotNull(bad(s => s.ClimbSeed = 0));
@@ -393,9 +394,9 @@ namespace Hardlight.Tests
         {
             var c = Fresh(50); c.Save.Level = 3; c.Save.Highest = 3; c.BeginRaid();
             var store = new HlSaveStore(TempDir()); store.Write(c.Save);
-            var loaded = new HlCampaign(store.Load());
+            var loaded = new Campaign(store.Load());
             Assert.IsTrue(loaded.ResolveInterrupted());
-            Assert.AreEqual(HlTune.DeathResetLevel, loaded.Save.Level); Assert.IsFalse(loaded.Save.InRaid);
+            Assert.AreEqual(RulesProfile.Default.DeathResetLevel, loaded.Save.Level); Assert.IsFalse(loaded.Save.InRaid);
         }
 
         [Test]
@@ -460,7 +461,7 @@ namespace Hardlight.Tests
         public void TheGaragePreview_EqualsTheDerivedStats()
         {
             var c = Fresh(500); c.Buy("treads");
-            var preview = c.ToLoadout().Derive(); var raid = Quiet(c.ToLoadout());
+            var preview = c.ToLoadout().Derive(RulesProfile.Default); var raid = Quiet(c.ToLoadout());
             Assert.AreEqual(preview.MaxArmor, raid.Mechs[0].MaxArmor);
             Assert.IsTrue(raid.Mechs[0].Stats.NoDash && raid.Mechs[0].Stats.Immune);
         }
@@ -473,7 +474,7 @@ namespace Hardlight.Tests
             try
             {
                 var store = new HlSaveStore(dir);
-                var old = HlSave.NewCampaign(7); old.Bank = 123;
+                var old = CampaignSave.NewCampaign(7); old.Bank = 123;
                 Assert.IsTrue(store.Write(old));
                 var oldText = File.ReadAllText(store.Path);
                 var g = go.AddComponent<HlGame>(); g.Store = store;
@@ -494,7 +495,7 @@ namespace Hardlight.Tests
             {
                 var store = new HlSaveStore(file);
                 bool ok = true;
-                Assert.DoesNotThrow(() => ok = store.Write(HlSave.NewCampaign(7)));
+                Assert.DoesNotThrow(() => ok = store.Write(CampaignSave.NewCampaign(7)));
                 Assert.IsFalse(ok);
                 Assert.IsNotNull(store.LastError);
             }

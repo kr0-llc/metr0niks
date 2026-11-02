@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Hardlight.Sim;
+using Metr0niks.Core;
 
 namespace Hardlight.Netplay
 {
@@ -32,7 +33,7 @@ namespace Hardlight.Netplay
         void SendSet()
         {
             if (!Welcomed || Phase != NetPhase.Lobby) return;
-            Send(0, new W(MsgKind.PilotSet).Str(Name).I(Level).I(Highest).Bool(Ready).Str(Summary(Loadout)).Loadout(Loadout ?? Hardlight.Sim.Loadout.Starter()).Done());
+            Send(0, new W(MsgKind.PilotSet).Str(Name).I(Level).I(Highest).Bool(Ready).Str(Summary(Loadout)).Loadout(Loadout ?? Metr0niks.Core.Loadout.Starter()).Done());
         }
 
         public void CancelReady() { Ready = false; if (Welcomed) Send(0, new W(MsgKind.Cancel).Done()); }

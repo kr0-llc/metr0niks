@@ -4,6 +4,7 @@ using InkPoc.Render;
 using UnityEngine;
 using UnityEngine.Rendering;
 using PInk = InkPoc.Ink;
+using Metr0niks.Core;
 
 namespace Hardlight.Runtime
 {
@@ -158,12 +159,12 @@ namespace Hardlight.Runtime
                 b.firing = m.Firing;
                 b.grounded = m.Grounded;
                 b.jetting = m.JetT > 0;
-                b.charge = m.Ring >= 0 ? Mathf.Clamp01(m.Ring / HlTune.RingTarget) : Mathf.MoveTowards(b.charge, 0, 6 * dt);
+                b.charge = m.Ring >= 0 ? Mathf.Clamp01(m.Ring / RulesProfile.Default.RingTarget) : Mathf.MoveTowards(b.charge, 0, 6 * dt);
                 b.strike = Mathf.Clamp01(m.PileT / 0.4f);
             }
             foreach (var ev in enemies.Values) ev.Render(alpha);
             Sync(orbs, raid.Orbs.Count, orbMat, sphere, 1.1f);
-            for (int i = 0; i < raid.Orbs.Count; i++) { var o = raid.Orbs[i]; orbs[i].position = new Vector3(o.X + o.Vx * HlTune.Dt * alpha, o.Y + o.Vy * HlTune.Dt * alpha, o.Z + o.Vz * HlTune.Dt * alpha); }
+            for (int i = 0; i < raid.Orbs.Count; i++) { var o = raid.Orbs[i]; orbs[i].position = new Vector3(o.X + o.Vx * FixedClock.Dt * alpha, o.Y + o.Vy * FixedClock.Dt * alpha, o.Z + o.Vz * FixedClock.Dt * alpha); }
             // drop pods (M2): a beam marks where one lands, then the crate falls in over the 3 s marker
             Sync(podCrates, raid.Pods.Count, podRepairMat, cube, 2.6f);
             Sync(podBeams, raid.Pods.Count, podBeamMat, cyl, 1f);

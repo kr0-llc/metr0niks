@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using PInk = InkPoc.Ink;
+using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
@@ -76,7 +77,7 @@ namespace Hardlight.Runtime.Ui
             seedField = sbg.gameObject.AddComponent<InputField>();
             seedField.textComponent = stext; seedField.placeholder = sph; seedField.characterLimit = 24; seedField.lineType = InputField.LineType.SingleLine;
             seedField.onValueChanged.AddListener(t => game.SetSeedText(t));
-            drop = HlUi.Button(root, "DROP IN", new Vector2(PX + 180, -486), new Vector2(380, 74), PInk.Pink, () => { if (game.InCoop) game.ReturnToLobby(); else game.DropIn(); }, 50);   // co-op: the garage returns to the lobby, where Ready sends the loadout
+            drop = HlUi.Button(root, "DROP IN", new Vector2(PX + 180, -486), new Vector2(380, 74), PInk.Pink, () => { if (game.InCoop) game.ReturnToLobby(); else game.ShowBriefing(); }, 50);   // co-op: the garage returns to the lobby, where Ready sends the loadout
 
             // bottom left: the next level's card and the bank, over the workshop floor
             var pc = HlUi.Img(root, "Plan", HlUi.Panel, HlUi.Paper, new Vector2(-520, -420), new Vector2(880, 190), new Vector2(0.5f, 0.5f)).rectTransform;
@@ -108,21 +109,21 @@ namespace Hardlight.Runtime.Ui
             var now = c.ToLoadout(); var after = c.ToLoadout();
             after.Fitted[(int)slot] = selected;
             if (selected != null && !c.Owns(selected)) after.Wear[selected] = 0;
-            var a = now.Derive(); var b = after.Derive();
+            var a = now.Derive(c.Rules); var b = after.Derive(c.Rules);
             bars[0].Set(a.Power, b.Power, MechStats.StatMax, true, $"{a.Power:0} > {b.Power:0}");
             bars[1].Set(a.Armor, b.Armor, MechStats.StatMax, true, $"{a.Armor:0} > {b.Armor:0}");
             bars[2].Set(a.Speed, b.Speed, MechStats.StatMax, true, $"{a.Speed:0} > {b.Speed:0}");
             bars[3].Set(a.Weight, b.Weight, MechStats.StatMax, false, $"{a.Weight:0} > {b.Weight:0}");
             bars[4].Set(a.Heat, b.Heat, MechStats.StatMax, false, $"{a.Heat:0} > {b.Heat:0}");
             derived.text = $"Max armour {b.MaxArmor:0} · top speed {HlTune.MechSpeed * b.TopSpeedMul:0.0} m/s · damage x{b.DmgMul:0.00}\n" +
-                           $"ATB {HlTune.AtbFill / b.AtbRate:0.0} s · cooling {b.Drain:0}/s · pull {b.Magnet:0} m";
+                           $"ATB {RulesProfile.Default.AtbFill / b.AtbRate:0.0} s · cooling {b.Drain:0}/s · pull {b.Magnet:0} m";
 
             // the selected part
             var sel = Parts.Get(selected);
             desc.text = sel != null ? $"<b>{sel.Name}</b>: {sel.Desc}" : "<b>Empty</b>: nothing fitted, nothing carried.";
             bool owned = selected == null || c.Owns(selected), fitted = c.FittedIn(slot) == selected;
             action.interactable = !fitted && (owned || c.CanBuy(selected));
-            HlUi.SetText(action, fitted ? "FITTED" : owned ? "FIT" : c.CanBuy(selected) ? $"BUY · {sel.Price}" : $"NEED {sel.Price}");
+            HlUi.SetText(action, fitted ? "FITTED" : owned ? "FIT" : c.CanBuy(selected) ? $"BUY · {Parts.Price(sel, c.Rules)}" : $"NEED {Parts.Price(sel, c.Rules)}");
             int up = selected != null ? c.UpgradePrice(selected) : 0; var o = c.Owned(selected ?? "");
             upgrade.gameObject.SetActive(sel != null && sel.IsWeapon && owned);
             if (sel != null && sel.IsWeapon && owned)
@@ -149,7 +150,7 @@ namespace Hardlight.Runtime.Ui
         {
             var c = game.Campaign; var s = c.Save;
             var pl = c.Plan;
-            plan.text = $"<b>NEXT: LEVEL {s.Level}</b>\nContract: <b>{LevelPlan.Name(pl.Contract)}</b>, {LevelPlan.Desc(pl.Contract)} (+{System.Math.Round(HlTune.ContractPay * LevelScale.Scrap(s.Level))})\n" +
+            plan.text = $"<b>NEXT: LEVEL {s.Level}</b>\nContract: <b>{LevelPlan.Name(pl.Contract)}</b>, {LevelPlan.Desc(RulesProfile.Default, pl.Contract)} (+{System.Math.Round(RulesProfile.Default.ContractPay * LevelScale.Scrap(RulesProfile.Default, s.Level))})\n" +
                         $"Condition: <b>{LevelPlan.Name(pl.Condition)}</b>, {LevelPlan.Desc(pl.Condition)}\nTwist: {LevelPlan.Desc(pl.Twist)}";
             seedLabel.text = game.SeedIsTyped ? $"SEED {game.ChosenSeed} (typed)" : $"SEED {game.ChosenSeed} (random)";
         }
@@ -165,9 +166,9 @@ namespace Hardlight.Runtime.Ui
             {
                 var o = c.Owned(id);
                 string rarity = p.Rarity == Rarity.Common ? "COMMON" : p.Rarity == Rarity.Rare ? "<color=#5fb7ff>RARE</color>" : "<color=#c58bff>EPIC</color>";
-                string state = fitted ? "FITTED" : owned ? "OWNED" : $"{p.Price} scrap";
+                string state = fitted ? "FITTED" : owned ? "OWNED" : $"{Parts.Price(p, c.Rules)} scrap";
                 string extra = owned && o != null ? $"{(o.Wear > 0 ? $" · wear {o.Wear * 100:0}%" : "")}{(p.IsWeapon ? $" · Mk {Roman(o.Mk)}" : "")}" : "";
-                string afford = !owned && s.Bank >= p.Price ? "   <color=#ff4f9a>AFFORDABLE NOW</color>" : "";
+                string afford = !owned && s.Bank >= Parts.Price(p, c.Rules) ? "   <color=#ff4f9a>AFFORDABLE NOW</color>" : "";
                 text = $"<b>{p.Name}</b>   {rarity}\n{state}{extra}{afford}";
             }
             var b = HlUi.Button(tileRoot, "", new Vector2(PX, 330 - row * 94), new Vector2(730, 86), sel ? PInk.Hex("fff3d6") : HlUi.Paper, () => { selected = id; Refresh(); }, 24, false);

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Hardlight.Sim;
 using UnityEngine;
+using Metr0niks.Core;
 
 namespace Hardlight.Runtime
 {
@@ -24,16 +25,16 @@ namespace Hardlight.Runtime
         public bool Exists => File.Exists(Path);
 
         // Loads the save. Returns null when there is none, or when it fails Validate (LastError says why).
-        public HlSave Load()
+        public CampaignSave Load()
         {
             LastError = null;
             if (!File.Exists(Path)) return null;
             try
             {
-                var s = JsonUtility.FromJson<HlSave>(File.ReadAllText(Path));
+                var s = JsonUtility.FromJson<CampaignSave>(File.ReadAllText(Path));
                 if (s == null) { LastError = "the save file is empty"; return null; }
                 s.Migrate();
-                var bad = s.Validate();
+                var bad = s.Validate(RulesProfile.Default);
                 if (bad != null) { LastError = bad; return null; }
                 return s;
             }
@@ -41,7 +42,7 @@ namespace Hardlight.Runtime
         }
 
         // Never throws: an IO failure returns false and sets LastError; the caller keeps the state in memory and the next write point retries.
-        public bool Write(HlSave s)
+        public bool Write(CampaignSave s)
         {
             try
             {

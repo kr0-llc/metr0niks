@@ -7,6 +7,7 @@ using Hardlight.Sim;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {

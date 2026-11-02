@@ -1,5 +1,6 @@
 using Metr0niks.Sim;
 using NUnit.Framework;
+using Metr0niks.Core;
 
 namespace Metr0niks.Tests
 {
@@ -15,6 +16,15 @@ namespace Metr0niks.Tests
             var inp = new MechInput { Keys = MechInput.W, L = true, Ax = 10, Ay = 10, Az = .6f };
             Run(a, 600, inp); Run(b, 600, inp);
             Assert.AreEqual(a.StateHash(), b.StateHash());
+        }
+
+        [Test]
+        public void ScriptedMatchKeepsItsStateHash()
+        {
+            // Characterization hash (TDD-D26): recorded before the shared-core move. Update only with a gameplay change that says so.
+            var m = new Match(7);
+            Run(m, 1800, new MechInput { Keys = MechInput.W, L = true, Ax = 10, Ay = 10, Az = .6f });
+            Assert.AreEqual(-2873097419519389251L, m.StateHash());
         }
 
         [Test]

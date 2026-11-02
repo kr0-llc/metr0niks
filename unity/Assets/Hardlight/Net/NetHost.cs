@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Hardlight.Sim;
+using Metr0niks.Core;
 
 namespace Hardlight.Netplay
 {
@@ -61,7 +62,7 @@ namespace Hardlight.Netplay
             {
                 int lv = Math.Max(1, HostLevel);
                 foreach (var p in PilotList) if (p.Connected) lv = Math.Min(lv, Math.Max(1, p.Highest));
-                return Math.Min(lv, HlTune.MaxLevel);
+                return Math.Min(lv, RulesProfile.Default.MaxLevel);
             }
         }
 
@@ -167,8 +168,8 @@ namespace Hardlight.Netplay
             }
             else if (Phase == NetPhase.Raid)
             {
-                int due = (int)((now - raidStart) * HlTune.Hz);
-                if (due - closed > 8) { raidStart += (due - closed - 8) / (double)HlTune.Hz; due = closed + 8; }
+                int due = (int)((now - raidStart) * FixedClock.Hz);
+                if (due - closed > 8) { raidStart += (due - closed - 8) / (double)FixedClock.Hz; due = closed + 8; }
                 while (closed < due) CloseFrame();
                 for (int s = 1; s < PilotList.Count; s++) if (!PilotList[s].Connected && PilotList[s].Token != "" && now - leftAt[s] > Cfg.RejoinWindow) PilotList[s].Token = "";   // the slot's 60 s are up
             }

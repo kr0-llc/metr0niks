@@ -5,6 +5,7 @@ using Hardlight.Runtime.Feel;
 using Hardlight.Sim;
 using NUnit.Framework;
 using UnityEngine;
+using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {
@@ -327,7 +328,7 @@ namespace Hardlight.Tests
 
         static Raid FinalWave(int enemiesAlive, int queued, int pods)
         {
-            var r = new Raid(HlTune.Seed, 1); r.Wave = HlTune.Waves.Length; r.Breather = 0; r.Queue.Clear();
+            var r = new Raid(HlTune.Seed, 1); r.Wave = RulesProfile.Default.Waves.Length; r.Breather = 0; r.Queue.Clear();
             r.Enemies.Clear(); r.Pods.Clear();
             for (int i = 0; i < enemiesAlive; i++) r.Enemies.Add(new Enemy { Id = i + 1, Alive = true });
             for (int i = 0; i < queued; i++) r.Queue.Add(0);
@@ -365,7 +366,7 @@ namespace Hardlight.Tests
             Assert.IsFalse(PodWatch.Expiring(r), "pods stay through the breather after waves 1 to 4");
             Assert.IsFalse(PodWatch.Warning(r));
             StringAssert.DoesNotContain("expire", PodWatch.Line(r));
-            r.Wave = HlTune.Waves.Length; r.Overtime = true;
+            r.Wave = RulesProfile.Default.Waves.Length; r.Overtime = true;
             Assert.IsFalse(PodWatch.Expiring(r), "the Overtime wave ends the raid, it despawns nothing");
         }
 

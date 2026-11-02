@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Metr0niks.Core;
 
 namespace Metr0niks.Sim
 {
@@ -10,8 +11,9 @@ namespace Metr0niks.Sim
     {
         public const float Dt = 1f / 60f;
         public readonly Tune T;
+        readonly RulesProfile rules;                  // the shared-rule numbers of T (Core)
         public readonly World World;
-        public readonly Rng Rng;
+        public readonly ParkMiller Rng;
         public readonly int Seed;
         public readonly List<Mech> Players = new List<Mech>();
         public readonly List<Enemy> Bots = new List<Enemy>();
@@ -37,7 +39,8 @@ namespace Metr0niks.Sim
         {
             Seed = seed;
             T = tune ?? new Tune();
-            Rng = new Rng(seed);
+            rules = T.ToRules();
+            Rng = new ParkMiller(seed);
             World = MapGen.Build(seed);
             for (int i = 0; i < players; i++) Players.Add(NewPlayer(i));
             inputs = new MechInput[players];
@@ -113,7 +116,7 @@ namespace Metr0niks.Sim
         void UpdatePlayer(Mech p, float dt, MechInput inp)
         {
             curBy = p.Idx;
-            if (p.Combo > 1 && (p.ComboT += dt) >= T.ComboDecay) SetCombo(p, 1);
+            if (p.Combo > 1 && Combo.Expired(rules, p.ComboT += dt)) SetCombo(p, 1);
             if (MoveMech(p, inp, dt)) { AddHeat(p, T.DashHeat); Smoke(p.X, p.Y, .2f, 6, 0x78C8DC); Emit(Ev.Dash, p.X, p.Y, 0, p.Idx); }
             p.Calm += dt;
             p.Ax = inp.Ax; p.Ay = inp.Ay; p.Az = inp.Az;
@@ -121,7 +124,7 @@ namespace Metr0niks.Sim
             bool qd = (inp.Keys & MechInput.Q) != 0; UpdateShoulder(p, dt, qd && !p.QPrev); p.QPrev = qd;
             if (p.Over > 0)
             {
-                p.Over -= dt; p.Heat = MathF.Max(0, p.Heat - dt * 100 / T.HeatLockout);
+                p.Over -= dt; p.Heat = Heat.DrainedWhileLocked(rules, p.Heat, dt);
                 if (Rnd() < .3f) Smoke(p.X, p.Y, 1.4f, 1, 0xC8C8C8);
                 if (p.Over <= 0) { p.Over = 0; Toast("Cooled down", Green); }
             }
@@ -227,7 +230,7 @@ namespace Metr0niks.Sim
                 : T.BotScrapMin + (int)(Rnd() * (T.BotScrapMax - T.BotScrapMin + 1));
             float mul = 1, pct = 0;
             if (src.Kind == HitKind.Heavy && src.Grade == Grade.Perfect && src.Pile) mul *= 2;   // killed by a Perfect pile-bunker hit
-            if (pl != null && pl.Combo > 1) pct += T.ComboStep * (pl.Combo - 1);
+            if (pl != null) pct += Combo.ScrapBonus(rules, pl.Combo);
             if (src.Kind == HitKind.Collapse || src.Kind == HitKind.Hazard) pct += T.Demolition;
             n = (int)MathF.Round(n * mul * (1 + pct));
             if (pl != null)
@@ -304,7 +307,7 @@ namespace Metr0niks.Sim
         {
             float m = GradeMult(grade), ca = MathF.Cos(p.Aim), sa = MathF.Sin(p.Aim); bool perfect = grade == Grade.Perfect;
             p.Atb = 0; p.Ring = -1; p.PileT = T.PileExt; p.PileRes = grade; p.ComboT = 0;
-            if (perfect) SetCombo(p, Math.Min(T.ComboMax, p.Combo + 1)); else if (grade == Grade.Miss) SetCombo(p, 1);
+            if (perfect) SetCombo(p, Combo.AfterPerfect(rules, p.Combo)); else if (grade == Grade.Miss) SetCombo(p, 1);
             var src = new Src { By = p.Idx, Kind = HitKind.Heavy, Grade = grade, Pow = p.DmgMul, Pile = true };
             if (grade == Grade.Miss) p.Retract = T.PileRetract;
             FloatText(p.X, p.Y, 2.1f, perfect ? "PERFECT" : grade.ToString(), perfect ? Gold : grade == Grade.Good ? Green : Red);
@@ -344,10 +347,10 @@ namespace Metr0niks.Sim
             p.PileT -= dt; p.Retract = MathF.Max(0, p.Retract - dt); p.Cue -= dt;
             if (p.Ring < 0)
             {
-                p.Atb = MathF.Min(T.AtbFill, p.Atb + dt * p.AtbRate * (p.Oc > 0 ? T.OverclockMult : 1) * (p.Combo >= T.ComboMax ? 1 + T.ComboAtbAt4 : 1));
+                p.Atb = Atb.Fill(rules, p.Atb, dt, p.AtbRate, p.Oc > 0, false, p.Combo);
                 if (press)
                 {
-                    if (p.Over > 0 || p.Retract > 0 || p.Atb < T.AtbFill)
+                    if (p.Over > 0 || p.Retract > 0 || !Atb.Ready(rules, p.Atb))
                     { if (p.Cue <= 0) { p.Cue = .6f; FloatText(p.X, p.Y, 1.9f, p.Retract > 0 ? "retracting" : "charging", Grey); } }
                     else p.Ring = 0;
                 }
@@ -1289,14 +1292,14 @@ namespace Metr0niks.Sim
         {
             unchecked
             {
-                long h = 1469598103934665603;
-                void Mix(long v) { h ^= v; h *= 1099511628211; }
+                var h = StateHasher.Start();
+                void Mix(long v) => h.U((ulong)v);
                 Mix(Tick); Mix(Rng.State);
                 foreach (var p in Players) { Mix((long)(p.X * 1000)); Mix((long)(p.Y * 1000)); Mix((long)p.Hp); Mix((long)(p.Heat * 100)); }
                 foreach (var b in Bots) { Mix((long)(b.X * 1000)); Mix((long)(b.Y * 1000)); Mix((long)b.Hp); Mix((long)b.Kind); Mix((long)b.State); Mix(b.ShieldEnd); Mix(b.Blown ? 1 : 0); }
                 int solid = 0; foreach (var v in World.Vox) if (v != 0) solid++;
                 Mix(solid); Mix(Run.Scrap); Mix(Run.Kills);
-                return h;
+                return (long)h.Value;
             }
         }
     }

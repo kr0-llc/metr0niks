@@ -9,6 +9,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using Metr0niks.Core;
 
 namespace Hardlight.Runtime
 {
@@ -227,9 +228,9 @@ namespace Hardlight.Runtime
             else if (!Paused && Raid.State == RaidState.Playing)
             {
                 acc += Mathf.Min(Time.deltaTime, 0.25f);
-                while (acc >= HlTune.Dt && Raid.State == RaidState.Playing) { StepOnce(); acc -= HlTune.Dt; }
+                while (acc >= FixedClock.Dt && Raid.State == RaidState.Playing) { StepOnce(); acc -= FixedClock.Dt; }
             }
-            Alpha = Mathf.Clamp01(acc / HlTune.Dt);
+            Alpha = Mathf.Clamp01(acc / FixedClock.Dt);
             var mv = Actors.Mechs[LocalIdx];
             // the autopilot has no mouse: the camera swings round behind the torso's aim, as a player's would
             if (Autopilot && !Paused) Chase.Yaw = Mathf.MoveTowardsAngle(Chase.Yaw, Raid.Mechs[LocalIdx].Aim * Mathf.Rad2Deg, 120f * Time.deltaTime);
@@ -333,7 +334,7 @@ namespace Hardlight.Runtime
 
         void StepFrames()
         {
-            acc = Mathf.Min(acc + Time.deltaTime, HlTune.Dt * 2f);
+            acc = Mathf.Min(acc + Time.deltaTime, FixedClock.Dt * 2f);
             var sw = System.Diagnostics.Stopwatch.StartNew();
             while (Raid.State == RaidState.Playing && Feed.TryNextFrame(out var f))
             {
@@ -344,7 +345,7 @@ namespace Hardlight.Runtime
                     continue;
                 }
                 if (needsViewRebuild) RebuildViews();
-                StepNet(f); acc = Mathf.Max(0f, acc - HlTune.Dt);
+                StepNet(f); acc = Mathf.Max(0f, acc - FixedClock.Dt);
             }
             if (Feed.SyncTarget > 0) SyncProgress = Raid.Tick >= Feed.SyncTarget ? 1f : Mathf.Clamp01((float)Raid.Tick / Feed.SyncTarget); else SyncProgress = 1f;
         }

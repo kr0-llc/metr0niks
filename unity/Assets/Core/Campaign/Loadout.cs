@@ -1,0 +1,80 @@
+using System;
+using System.Collections.Generic;
+
+namespace Metr0niks.Core
+{
+    // What one mech drops in with: the fitted part per slot, each part's wear and each weapon's Mk.
+    public sealed class Loadout
+    {
+        public readonly string[] Fitted = (string[])Parts.Starter.Clone();
+        public readonly Dictionary<string, float> Wear = new Dictionary<string, float>();
+        public readonly Dictionary<string, int> Mk = new Dictionary<string, int>();
+
+        public static Loadout Starter() => new Loadout();
+
+        public float WearOf(string id) => id != null && !Parts.IsStarter(id) && Wear.TryGetValue(id, out var w) ? Math.Max(0, Math.Min(1, w)) : 0;
+        public int MkOf(string id) => id != null && Mk.TryGetValue(id, out var m) ? Math.Max(1, Math.Min(3, m)) : 1;
+        public MechStats Derive(RulesProfile rules) => MechStats.Of(this, rules);
+
+        public ulong Hash()
+        {
+            var h = StateHasher.Start();
+            foreach (var id in Fitted)
+            {
+                h.U((ulong)(id == null ? 0 : id.GetHashCodeStable()));
+                h.F(WearOf(id)); h.U((ulong)MkOf(id));
+            }
+            return h.Value;
+        }
+    }
+
+    static class StableHash
+    {
+        public static int GetHashCodeStable(this string s) { unchecked { int h = 23; foreach (char c in s) h = h * 31 + c; return h; } }
+    }
+
+    // The gameplay numbers a loadout gives, with the GDD formulas (sim.js statsOf / deriveStats): base power 100, armour
+    // 100, speed 100, weight 60, heat 100; the starters bring weight to 100, so the starter build lands on the baselines.
+    // A worn part gives (1 - wear) of each helpful change (power, armour, speed up; weight, heat down).
+    public sealed class MechStats
+    {
+        public float Power, Armor, Speed, Weight, Heat;                 // the five stat bars
+        public float MaxArmor, TopSpeedMul, AccelMul, LegTurnMul, TorsoTurnMul, DmgMul, AtbRate, Drain, HeatMul;
+        public GunKind Gun; public HeavyKind Heavy;
+        public bool NoDash, Immune;
+        public float Magnet, DashCooldown, DashHeatMul;
+        public float GunUp = 1, HeavyUp = 1;                            // Mk upgrades: +10% damage a level
+
+        public const float StatMax = 200f, WeightDrag = 0.004f, Cool = 0.015f;
+
+        public static MechStats Of(Loadout l, RulesProfile rules)
+        {
+            var s = new MechStats { Power = 100, Armor = 100, Speed = 100, Weight = 60, Heat = 100, Gun = GunKind.Minigun, Heavy = HeavyKind.Pile };
+            float turn = 1, torso = 1, dash = 1, dashHeat = 1; bool magnet = false;
+            for (int i = 0; i < l.Fitted.Length; i++)
+            {
+                var p = Parts.Get(l.Fitted[i]);
+                if (p == null) continue;
+                float w = l.WearOf(p.Id);
+                s.Power += Worn(p.Power, 1, w); s.Armor += Worn(p.Armor, 1, w); s.Speed += Worn(p.Speed, 1, w);
+                s.Weight += Worn(p.Weight, -1, w); s.Heat += Worn(p.Heat, -1, w);
+                if (p.Gun.HasValue) { s.Gun = p.Gun.Value; s.GunUp = 1 + rules.UpgradeDmg * (l.MkOf(p.Id) - 1); }
+                if (p.Heavy.HasValue) { s.Heavy = p.Heavy.Value; s.HeavyUp = 1 + rules.UpgradeDmg * (l.MkOf(p.Id) - 1); }
+                if (p.NoDash) s.NoDash = true; if (p.Immune) s.Immune = true; if (p.Magnet) magnet = true;
+                turn *= p.Turn; torso *= p.Torso; dash *= p.DashMul; dashHeat *= p.DashHeat;
+            }
+            float wf = 1f / (1f + (s.Weight - 100f) * WeightDrag);
+            s.MaxArmor = (float)Math.Round(rules.MechArmor * s.Armor / 100f);
+            s.TopSpeedMul = s.Speed / 100f * wf; s.AccelMul = s.TopSpeedMul;
+            s.LegTurnMul = wf * turn; s.TorsoTurnMul = wf * turn * torso;
+            s.DmgMul = s.Power / 100f; s.AtbRate = s.Power / 100f;
+            s.Drain = rules.HeatDrain * Math.Max(0.4f, 1f + (100f - s.Heat) * Cool);
+            s.HeatMul = 1f + (s.Heat - 100f) / (s.Heat > 100f ? 100f : 200f);
+            s.Magnet = magnet ? rules.MagnetPartRange : rules.ScrapMagnet;
+            s.DashCooldown = rules.DashCooldown * dash; s.DashHeatMul = dashHeat;
+            return s;
+        }
+
+        static float Worn(float v, int helpSign, float wear) => wear > 0 && v * helpSign > 0 ? v * (1 - wear) : v;
+    }
+}

@@ -2,6 +2,7 @@ using System;
 using Hardlight.Netplay;
 using Hardlight.Sim;
 using UnityEngine;
+using Metr0niks.Core;
 
 namespace Hardlight.Runtime
 {
@@ -29,7 +30,7 @@ namespace Hardlight.Runtime
             if (Campaign == null) NewCampaign();
             if (!SeedIsTyped) RollSeed(); else ApplySeed();
             garageRoot.gameObject.SetActive(false); Phase = Phase.Lobby; coopGarage = false; run.Paused = true; run.CameraFree = true; SetHud(false);
-            title.Show(false); report.Show(false); garage.Show(false); lobby.Show(true);
+            title.Show(false); briefing.Show(false); report.Show(false); garage.Show(false); lobby.Show(true);
             Cursor.lockState = CursorLockMode.None;
         }
 
@@ -69,7 +70,7 @@ namespace Hardlight.Runtime
             Save(save);                                    // EX-1: the in-raid mark is on disk before the first tick
             run.StartNetRaid(setup, feed);
             Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false; netEndHandled = false; netLeaveAt = 0; coopGarage = false;
-            title.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
+            title.Show(false); briefing.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
             run.CameraFree = false; run.Paused = false;
             run.Hud.Partner.Names = Names(feed);
             if (feed.IsHost) Link.Session.LockRoom();      // the room is locked and unlisted once the raid starts

@@ -79,6 +79,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-016-longshot.md](art/specs/ASSET-016-longshot.md) | Art spec: Longshot 360 reference sheet |
 | [feedback/human/lab/](feedback/human/lab/) | Hardlight lab: kr0's dated notes, presets (JSON) and screenshots, written by the lab panel |
 | [feedback/human/2026-11-02-megapolis-battlefields.md](feedback/human/2026-11-02-megapolis-battlefields.md) | kr0's marks on the megapolis battlefields, round 1 |
+| [feedback/human/lab/](feedback/human/lab/README.md) | kr0's Hardlight lab notes (one file a day), screenshots and slider presets, written by the lab scene |
 | [decisions/lore-decisions.md](decisions/lore-decisions.md) | Metr0niks lore decision history |
 | [.claude/agents/implementer.md](.claude/agents/implementer.md) | Core: implementer (builds with tests) |
 | [.claude/agents/reviewer.md](.claude/agents/reviewer.md) | Core: reviewer (reads the change cold) |
@@ -104,7 +105,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [decisions/2026-10-28-fun-pass-implementation-plan.md](decisions/2026-10-28-fun-pass-implementation-plan.md) | Metr0niks fun pass implementation plan |
 | [decisions/2026-10-28-fun-pass.md](decisions/2026-10-28-fun-pass.md) | Metr0niks fun pass, Oct 28 |
 | [decisions/2026-10-31-unity-multiplayer-prototype-plan.md](decisions/2026-10-31-unity-multiplayer-prototype-plan.md) | Unity multiplayer prototype plan |
-| [decisions/2026-11-02-shared-rules-core.md](decisions/2026-11-02-shared-rules-core.md) | One shared rules core across prototypes, Hardlight as the reference (TDD-D26 plan, Proposed) |
+| [decisions/2026-11-02-shared-rules-core.md](decisions/2026-11-02-shared-rules-core.md) | One shared rules core across prototypes, Hardlight as the default (TDD-D26, Accepted, built through stage 6) |
 | [decisions/gdd-decisions.md](decisions/gdd-decisions.md) | Metr0niks GDD decision history |
 | [decisions/tdd-decisions.md](decisions/tdd-decisions.md) | Metr0niks TDD decision history |
 | [design/gdd-template.md](design/gdd-template.md) | GDD template |

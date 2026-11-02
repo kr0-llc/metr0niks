@@ -4,6 +4,7 @@
     "references": [
         "Metr0niks.Micro",
         "Metr0niks.Sim",
+        "Metr0niks.Core",
         "Metr0niks.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

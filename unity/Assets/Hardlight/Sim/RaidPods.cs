@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
-    public enum PodType : byte { Repair, Overclock }
-
     public sealed class Pod
     {
         public int Id; public PodType Type;
@@ -26,10 +25,7 @@ namespace Hardlight.Sim
 
         void planPods(int wave)
         {
-            podAt.Clear();
-            int n = 1 + (LevelNo >= HlTune.PodTwoFrom || Rng.Float() < HlTune.PodExtra ? 1 : 0);
-            for (int k = 0; k < n; k++) podAt.Add(HlTune.PodWindowLo + Rng.Float() * (HlTune.PodWindowHi - HlTune.PodWindowLo));
-            podAt.Sort();
+            PodRules.PlanTimes(Rules, LevelNo, ref Rng, podAt);
         }
 
         public int PodsDue => podAt.Count;
@@ -74,7 +70,7 @@ namespace Hardlight.Sim
         {
             int n = podNode();
             if (n < 0) return;
-            var o = new Pod { Id = ++podIds, Type = Rng.Float() < HlTune.PodRepairOdds ? PodType.Repair : PodType.Overclock, X = Nav.NX[n], Y = Nav.NY[n], Z = Nav.NZ[n], T = HlTune.PodMarker };
+            var o = new Pod { Id = ++podIds, Type = PodRules.RollType(Rules, ref Rng), X = Nav.NX[n], Y = Nav.NY[n], Z = Nav.NZ[n], T = HlTune.PodMarker };
             Pods.Add(o); PodsDropped++;
             Emit(HlEv.PodMarker, o.Id, (int)o.Type, o.X, o.Y, o.Z, o.T);
         }
@@ -112,11 +108,11 @@ namespace Hardlight.Sim
         {
             if (o.Type == PodType.Repair)
             {
-                float got = Math.Min(q.MaxArmor - q.Armor, q.MaxArmor * HlTune.PodHeal);
+                float got = Math.Min(q.MaxArmor - q.Armor, q.MaxArmor * Rules.PodHeal);
                 q.Armor += got;
                 Emit(HlEv.Repaired, q.Idx, 0, q.X, q.Y, q.Z, got);
             }
-            else { q.Overclock = HlTune.OverclockTime; Emit(HlEv.Overclock, q.Idx, 0, q.X, q.Y, q.Z, HlTune.OverclockTime); }
+            else { q.Overclock = Rules.OverclockTime; Emit(HlEv.Overclock, q.Idx, 0, q.X, q.Y, q.Z, Rules.OverclockTime); }
             PodsTakenByMechs++; Stats.At(q.Idx, Wave).PodsTaken++;
             Emit(HlEv.PodTaken, o.Id, (int)o.Type, o.X, o.Y, o.Z, q.Idx);
         }
@@ -124,7 +120,7 @@ namespace Hardlight.Sim
         // An enemy that takes a pod: a repair heals it 40%, an Overclock makes it fire twice as often for the rest of its life.
         void applyPodEnemy(Pod o, Enemy e)
         {
-            if (o.Type == PodType.Repair) e.Hp = Math.Min(e.MaxHp, e.Hp + e.MaxHp * HlTune.PodHeal);
+            if (o.Type == PodType.Repair) e.Hp = Math.Min(e.MaxHp, e.Hp + e.MaxHp * Rules.PodHeal);
             else e.Overclocked = true;
             e.PodId = -1; PodsStolen++;
             var near = nearestPlayer(o.X, o.Z); if (near != null) Stats.At(near.Idx, Wave).PodsStolen++;
@@ -154,10 +150,10 @@ namespace Hardlight.Sim
             return best;
         }
 
-        void HashPods(Action<ulong> U, Action<float> F, Action<bool> B)
+        void HashPods(ref StateHasher h)
         {
-            U((ulong)podIds); U((ulong)podAt.Count); foreach (var a in podAt) F(a);
-            foreach (var o in Pods) { U((ulong)o.Id); U((ulong)o.Type); F(o.X); F(o.Y); F(o.Z); F(o.T); B(o.Landed); }
+            h.U((ulong)podIds); h.U((ulong)podAt.Count); foreach (var a in podAt) h.F(a);
+            foreach (var o in Pods) { h.U((ulong)o.Id); h.U((ulong)o.Type); h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.T); h.B(o.Landed); }
         }
 
         // ---- the contract (M2 plan): progress, a toast at each step, and the pay on completion
@@ -172,14 +168,14 @@ namespace Hardlight.Sim
                 case Contract.WreckingCrew: p = District.Broken; break;
                 case Contract.FullCombo: foreach (var q in Mechs) p = Math.Max(p, q.Combo); if (p <= 1) p = 0; break;
             }
-            int goal = LevelPlan.Goal(Plan.Contract);
+            int goal = LevelPlan.Goal(Rules, Plan.Contract);
             p = Math.Min(p, goal);
             if (p <= ContractProgress) return;
             ContractProgress = p;
             Emit(HlEv.ContractStep, p, goal);
             if (p < goal) return;
             ContractDone = true;
-            int pay = (int)Math.Round(HlTune.ContractPay * LevelScale.Scrap(LevelNo));
+            int pay = (int)Math.Round(Rules.ContractPay * LevelScale.Scrap(Rules, LevelNo));
             foreach (var q in Mechs) if (!q.Dead) { q.Scrap += pay; Stats.At(q.Idx, Wave).ScrapContract += pay; }
             Emit(HlEv.ContractDone, pay);
         }

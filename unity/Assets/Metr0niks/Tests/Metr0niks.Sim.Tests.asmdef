@@ -3,6 +3,7 @@
     "rootNamespace": "Metr0niks.Tests",
     "references": [
         "Metr0niks.Sim",
+        "Metr0niks.Core",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

@@ -1,6 +1,7 @@
 using System;
 using Hardlight.Sim;
 using NUnit.Framework;
+using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {
@@ -39,7 +40,7 @@ namespace Hardlight.Tests
             var d = Drone(1, 30, 9, 140, hp: 1); r.Enemies.Add(d);
             r.hitEnemy(d, 4, 0, HitKind.Light, Grade.None);
             Assert.AreEqual(HlTune.BwKill, r.Bandwidth.Value, 1e-4f, "a credited kill");
-            m.Atb = HlTune.AtbFill;
+            m.Atb = RulesProfile.Default.AtbFill;
             for (int t = 0; t < 60; t++) r.Step(new[] { Idle(m, PilotInput.Heavy) });
             r.Step(new[] { Idle(m) });
             Assert.AreEqual(Grade.Perfect, m.LastGrade);
@@ -69,7 +70,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(HlTune.BlackoutCost, 100 - r.Bandwidth.Value, 1e-4f);
             Assert.AreEqual(HlTune.BlackoutSight, r.SightAt(cx + 10, cz, HlTune.DroneSight), "inside");
             Assert.AreEqual(HlTune.DroneSight, r.SightAt(cx + HlTune.BlackoutRadius + 2, cz, HlTune.DroneSight), "outside");
-            for (int t = 0; t < (int)(HlTune.BlackoutTime * HlTune.Hz) - 4; t++) r.Step(new[] { Idle(m) });
+            for (int t = 0; t < (int)(HlTune.BlackoutTime * FixedClock.Hz) - 4; t++) r.Step(new[] { Idle(m) });
             Assert.AreEqual(1, r.Blackouts.Count, "still on just before 10 s");
             for (int t = 0; t < 6; t++) r.Step(new[] { Idle(m) });
             Assert.AreEqual(0, r.Blackouts.Count); Assert.AreEqual(HlTune.DroneSight, r.SightAt(cx, cz, HlTune.DroneSight));

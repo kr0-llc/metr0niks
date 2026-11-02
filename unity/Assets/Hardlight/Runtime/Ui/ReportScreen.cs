@@ -3,6 +3,7 @@ using Hardlight.Sim;
 using UnityEngine;
 using UnityEngine.UI;
 using PInk = InkPoc.Ink;
+using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
@@ -59,7 +60,7 @@ namespace Hardlight.Runtime.Ui
             var pl = g.LastPlan;
             if (pl != null)
             {
-                int goal = LevelPlan.Goal(pl.Contract);
+                int goal = LevelPlan.Goal(RulesProfile.Default, pl.Contract);
                 contract.text = $"<b>Contract: {LevelPlan.Name(pl.Contract)}</b> {(r.ContractDone ? "<color=#1aa89c>DONE</color>" : "<color=#ff4f9a>FAILED</color>")} ({r.ContractProgress}/{goal})\n" +
                                 $"<b>Condition:</b> {LevelPlan.Name(pl.Condition)}\n{LevelPlan.Desc(pl.Twist)}";
             }
@@ -74,18 +75,18 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < waves.Count; i++)
             {
                 var w = waves[i];
-                sbs[0].Append(i >= HlTune.Waves.Length ? "OT" : (i + 1).ToString()).Append('\n');
+                sbs[0].Append(i >= RulesProfile.Default.Waves.Length ? "OT" : (i + 1).ToString()).Append('\n');
                 sbs[1].Append(w.Kills).Append('\n'); sbs[2].Append(w.Dealt.ToString("0")).Append('\n'); sbs[3].Append(w.Taken.ToString("0")).Append('\n');
                 sbs[4].Append(w.Perfect).Append('\n'); sbs[5].Append(w.ScrapKills + w.ScrapCollapse + w.ScrapContract).Append('\n'); sbs[6].Append(w.Time.ToString("0")).Append(" s\n");
             }
             for (int c = 0; c < cols.Length; c++) cols[c].text = sbs[c].ToString();
             var names = new System.Collections.Generic.List<string>();
-            foreach (var p in Parts.All) if (!g.Campaign.Owns(p.Id) && p.Price > 0 && p.Price <= s.Bank) names.Add(p.Name);
+            foreach (var p in Parts.All) if (!g.Campaign.Owns(p.Id) && Parts.Price(p, g.Campaign.Rules) is var price && price > 0 && price <= s.Bank) names.Add(p.Name);
             afford.text = AffordLine(names);
         }
 
         // "SEED 123456" plus how to replay it.
-        public static string SeedLine(int seed, int level) => $"<b>REPLAY {HlSeed.Code(seed, level)}</b>\ntype it in the garage to replay";
+        public static string SeedLine(int seed, int level) => $"<b>REPLAY {SeedCode.Code(seed, level)}</b>\ntype it in the garage to replay";
 
         public const int MaxAffordNames = 4;
 

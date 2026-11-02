@@ -5,6 +5,7 @@ using Hardlight.Sim;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {
@@ -42,7 +43,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(Phase.Raid, game.Phase);
             Assert.IsTrue(game.Campaign.Save.InRaid);
             yield return null;
-            var r = run.Raid; r.Mechs[0].Scrap = 30; r.Enemies.Clear(); r.Queue.Clear(); r.Wave = HlTune.Waves.Length; r.Breather = 0;
+            var r = run.Raid; r.Mechs[0].Scrap = 30; r.Enemies.Clear(); r.Queue.Clear(); r.Wave = RulesProfile.Default.Waves.Length; r.Breather = 0;
             run.StepTicks(1);
             Assert.IsTrue(r.Choosing);
             var m = r.Mechs[0];
@@ -80,7 +81,7 @@ namespace Hardlight.Tests
             game.SetPaused(true);
             game.Abandon();
             Assert.IsTrue(game.LastWasDeath);
-            Assert.AreEqual(HlTune.DeathResetLevel, game.Campaign.Save.Level);
+            Assert.AreEqual(RulesProfile.Default.DeathResetLevel, game.Campaign.Save.Level);
             Assert.IsFalse(game.Campaign.Save.InRaid);
             float t = 0; while (game.Phase != Phase.Report && t < 5) { t += Time.unscaledDeltaTime; yield return null; }
             Assert.AreEqual(Phase.Report, game.Phase);

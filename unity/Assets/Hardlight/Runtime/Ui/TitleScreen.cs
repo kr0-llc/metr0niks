@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using PInk = InkPoc.Ink;
+using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
@@ -53,7 +54,7 @@ namespace Hardlight.Runtime.Ui
         {
             if (!settings) return;
             GUI.matrix = Matrix4x4.Scale(Vector3.one * Mathf.Max(1, Screen.height / 900f));
-            GUILayout.BeginArea(new Rect(40, 40, 360, 300), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(40, 40, 360, 350), GUI.skin.box);
             GUILayout.Label("SETTINGS");
             game.SettingsOpen = true;
             game.SettingsGui();
