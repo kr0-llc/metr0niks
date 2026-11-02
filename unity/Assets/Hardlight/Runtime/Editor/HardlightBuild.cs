@@ -26,6 +26,13 @@ namespace Hardlight.Runtime
             var resizable = PlayerSettings.resizableWindow; var w = PlayerSettings.defaultScreenWidth; var h = PlayerSettings.defaultScreenHeight;
             var background = PlayerSettings.runInBackground; var compression = PlayerSettings.WebGL.compressionFormat; var fallback = PlayerSettings.WebGL.decompressionFallback;
             bool ok = false;
+            var missingShaders = HlShaderRefs.Missing();
+            if (missingShaders.Length > 0)
+            {
+                Debug.LogError("HLBUILD shaders missing from Resources/HlShaderRefs.asset: " + string.Join(", ", missingShaders));
+                if (Application.isBatchMode) EditorApplication.Exit(1);
+                return;
+            }
             try
             {
                 File.WriteAllText(IdPath, id); AssetDatabase.ImportAsset(IdPath);

@@ -56,9 +56,9 @@ namespace Hardlight.Netplay
 
         // ---- IFlowBackend
 
-        void Start(Task t, Func<NetErr> afterOk = null) { op = t; after = afterOk; cancelled = false; }
+        void Begin(Task t, Func<NetErr> afterOk = null) { op = t; after = afterOk; cancelled = false; }
 
-        public void SignIn() => Start(DoSignIn());
+        public void SignIn() => Begin(DoSignIn());
 
         async Task DoSignIn()
         {
@@ -73,7 +73,7 @@ namespace Hardlight.Netplay
             if (!AuthenticationService.Instance.IsSignedIn) await AuthenticationService.Instance.SignInAnonymouslyAsync();
         }
 
-        public void CreateSession() => Start(DoCreate());
+        public void CreateSession() => Begin(DoCreate());
 
         async Task DoCreate()
         {
@@ -86,7 +86,7 @@ namespace Hardlight.Netplay
             Debug.Log("[Hardlight.Net] hosting relay code=" + Code);
         }
 
-        public void JoinSession(string code) => Start(DoJoin(code));
+        public void JoinSession(string code) => Begin(DoJoin(code));
 
         async Task DoJoin(string code)
         {
