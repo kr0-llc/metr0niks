@@ -113,12 +113,12 @@ namespace NetPoc.Tests
         public void GuestsCanSpawnBothNetworkPrefabs()
         {
             // A prefab missing from the serialized list is silently skipped on the guest (the shared score vanished).
-            var list = AssetDatabase.LoadAssetAtPath<NetworkPrefabsList>("Assets/NetPoc/Prefabs/NetPocPrefabs.asset");
+            var list = AssetDatabase.LoadAssetAtPath<NetworkPrefabsList>("Assets/Legacy/NetPoc/Prefabs/NetPocPrefabs.asset");
             Assert.IsNotNull(list);
-            Assert.IsTrue(list.Contains(AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>("Assets/NetPoc/Prefabs/NetMech.prefab")));
-            Assert.IsTrue(list.Contains(AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>("Assets/NetPoc/Prefabs/NetMatch.prefab")));
-            var guid = AssetDatabase.AssetPathToGUID("Assets/NetPoc/Prefabs/NetPocPrefabs.asset");
-            StringAssert.Contains(guid, File.ReadAllText("Assets/Scenes/NetPoc.unity"), "the scene's NetworkManager uses the list");
+            Assert.IsTrue(list.Contains(AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>("Assets/Legacy/NetPoc/Prefabs/NetMech.prefab")));
+            Assert.IsTrue(list.Contains(AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>("Assets/Legacy/NetPoc/Prefabs/NetMatch.prefab")));
+            var guid = AssetDatabase.AssetPathToGUID("Assets/Legacy/NetPoc/Prefabs/NetPocPrefabs.asset");
+            StringAssert.Contains(guid, File.ReadAllText("Assets/Legacy/Scenes/NetPoc.unity"), "the scene's NetworkManager uses the list");
         }
     }
 }

@@ -23,7 +23,7 @@ namespace Metr0niks.Micro.Tests
             Models.Mat = savedMat;
         }
 
-        static string ShaderText() => File.ReadAllText(Path.Combine(Application.dataPath, "Metr0niks/Shaders/Voxel.shader"));
+        static string ShaderText() => File.ReadAllText(Path.Combine(Application.dataPath, "Legacy/Metr0niks/Shaders/Voxel.shader"));
 
         static Rig Build(string kind, Transform root, ModelStyle style = ModelStyle.Micro)
         {

@@ -1,0 +1,14 @@
+{
+    "name": "Legacy.Proof",
+    "rootNamespace": "",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": ["METR0NIKS_LEGACY"],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

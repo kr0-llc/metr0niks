@@ -14,7 +14,9 @@
     "overrideReferences": false,
     "precompiledReferences": [],
     "autoReferenced": false,
-    "defineConstraints": [],
+    "defineConstraints": [
+        "METR0NIKS_LEGACY"
+    ],
     "versionDefines": [],
     "noEngineReferences": false
 }

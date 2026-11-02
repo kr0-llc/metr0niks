@@ -168,7 +168,7 @@ namespace Metr0niks.ArtBoards.Tests
             float size = go.AddComponent<Metr0niks.GameRunner>().CameraSize;
             Object.DestroyImmediate(go);
             Assert.AreEqual(size, ArtBoardRunner.GameOrthoSize);
-            var src = File.ReadAllText("Assets/Metr0niks/Runtime/GameRunner.cs");
+            var src = File.ReadAllText("Assets/Legacy/Metr0niks/Runtime/GameRunner.cs");
             var m = Regex.Match(src, @"cam\.transform\.rotation = Quaternion\.Euler\((\d+), (\d+), 0\)");
             Assert.IsTrue(m.Success, "GameRunner still sets the camera rotation inline");
             Assert.AreEqual(ArtBoardRunner.GamePitch, float.Parse(m.Groups[1].Value));

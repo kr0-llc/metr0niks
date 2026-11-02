@@ -13,8 +13,8 @@ namespace NetPoc.EditorTools
     /// Run from the menu or the CLI: `unity command eval --code 'NetPoc.EditorTools.NetPocSetup.Rebuild()'`.
     public static class NetPocSetup
     {
-        const string Root = "Assets/NetPoc";
-        public const string ScenePath = "Assets/Scenes/NetPoc.unity";
+        const string Root = "Assets/Legacy/NetPoc";
+        public const string ScenePath = "Assets/Legacy/Scenes/NetPoc.unity";
 
         [MenuItem("Metr0niks/Net POC/Rebuild scene and prefab")]
         public static void Rebuild()
