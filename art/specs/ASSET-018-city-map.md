@@ -34,6 +34,7 @@ Ink-look prompt from the city-planner's art list (see `design/city-planning.md`)
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_x6NeKX7cmaeACfyEcdCwJRcr | 20 | art/drafts/ASSET-018/r1/. Reads as a planned city; lines connect. No text. |
+| r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_uohK4CBQjXsUC4r5nbmctMsN | 20 | art/drafts/ASSET-018/r2/. Island megacity at Manhattan scale with large inner-city slum districts; no text. Review: https://claude.ai/artifact/E6CWhEsrmCnuDFSvfUYRE4 |
 
 ## kr0's marks
 

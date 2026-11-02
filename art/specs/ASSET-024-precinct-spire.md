@@ -34,6 +34,9 @@ Ink-look prompt from the city-planner's art list (see `design/city-planning.md`)
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_gQR1A9X193cJpD9sKqGgL54q | 20 | art/drafts/ASSET-024/r1/. One inset; palette bar cropped off. |
+| r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_58Spb2fYAyFkUv787NKEJMXp | 20 | art/drafts/ASSET-024/r2/. Security base: spire with red searchlights, drone pads, hangars with walkers marching out. Review: https://claude.ai/artifact/E6CWhEsrmCnuDFSvfUYRE4 |
+| r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_WvMjzvNokgdh6jCxs1QdgLBY | 20 | art/drafts/ASSET-024/r2/. Drone port deck under the spire. Review: https://claude.ai/artifact/E6CWhEsrmCnuDFSvfUYRE4 |
+| r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_3QQErmxE2XgdEoRRMeWQesZT | 20 | art/drafts/ASSET-024/r2/. Mech hangar interior, walkers in cradles, a Warden under construction. Review: https://claude.ai/artifact/E6CWhEsrmCnuDFSvfUYRE4 |
 
 ## kr0's marks
 

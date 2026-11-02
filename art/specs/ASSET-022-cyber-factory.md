@@ -34,6 +34,7 @@ Ink-look prompt from the city-planner's art list (see `design/city-planning.md`)
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_EoVmPD8LzYRyBhqTaBFa4hfP | 20 | art/drafts/ASSET-022/r1/. Strong; yard lit red-orange. |
+| r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_9cytCP9EgdCAso2KfdsdMBJA | 20 | art/drafts/ASSET-022/r2/. Factory complex at kilometre scale, two hologram arm signs. Review: https://claude.ai/artifact/E6CWhEsrmCnuDFSvfUYRE4 |
 
 ## kr0's marks
 

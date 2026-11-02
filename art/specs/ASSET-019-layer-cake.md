@@ -34,6 +34,9 @@ Ink-look prompt from the city-planner's art list (see `design/city-planning.md`)
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_XAxryM5q64AqyyQ64qjNySaW | 20 | art/drafts/ASSET-019/r1/. Strong; the reference for the layered street. |
+| r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_yRmjsQdJXUPSQStXqojAwvz7 | 20 | art/drafts/ASSET-019/r2/. Undercity valley under the viaduct canopy, trash rivers, fires. Review: https://claude.ai/artifact/E6CWhEsrmCnuDFSvfUYRE4 |
+| r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_ppm4Z3734L9iXik7qcNPiA49 | 20 | art/drafts/ASSET-019/r2/. Undercity market street: noodles, scrap limbs, clinic, pawn, water seller, trash. Review: https://claude.ai/artifact/E6CWhEsrmCnuDFSvfUYRE4 |
+| r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_zcZGs2jo8GPEHy9C9sb1SBNx | 20 | art/drafts/ASSET-019/r2/. Vertical slum stacked against a megablock, trash chute, fires. Review: https://claude.ai/artifact/E6CWhEsrmCnuDFSvfUYRE4 |
 
 ## kr0's marks
 

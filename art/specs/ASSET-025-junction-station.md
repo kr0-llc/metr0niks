@@ -2,7 +2,7 @@
 id: ASSET-025
 name: "Junction station over the avenue (megacity concept)"
 category: environment
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.government]
 target: concept
@@ -12,7 +12,7 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 20
 reference_images: [art/boards-hardlight/ink-level.jpg]
-canon: []
+canon: [art/levels/megacity/canon/junction-station-v1.jpg]
 updated: 2026-11-02
 ---
 
@@ -36,7 +36,5 @@ Ink-look prompt from the city-planner's art list (see `design/city-planning.md`)
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_PbjXyzuYoFiruUdJ53DLfDeW | 20 | art/drafts/ASSET-025/r1/. Strong. |
 
 ## kr0's marks
-
-None yet.
 
 - 2026-11-02 r1: keep

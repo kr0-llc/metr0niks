@@ -79,7 +79,7 @@ The plan lays a **zone map** of 128 m tiles over the city after the networks and
 | Zone (proposed names) | Where and why | Height band | Wealth / surveillance |
 | --- | --- | --- | --- |
 | Government core (Ministry Core) | Plaza, avenue walls, ring: d below the core radius (default 384 m) | 160 to 416 m | High / highest: red lamps, spires every 128 m |
-| Corporate spires (Glass Spine) | Along the avenue's far half, the Cross line and next to highway ramps; d 300 to 650 | 120 to 416 m, towers 200+ | Highest wealth / high |
+| Corporate spires (Xenu Spire) | Along the avenue's far half, the Cross line and next to highway ramps; d 300 to 650 | 120 to 416 m, towers 200+ | Highest wealth / high |
 | Industrial belt (Foundry Belt) | Next to the highway legs and the depot, on the side away from the core; d over 500 | 24 to 96 m, chimneys to 160 | Low / medium (corporate security) |
 | Residential stacks (The Stacks) | Between corporate and industry, within 256 m of an El or metro station | 64 to 240 m megablocks | Low to middle / medium |
 | Medical | One campus per 768 m of city side, on an arterial within 384 m of a highway ramp | 48 to 160 m | Middle / medium |

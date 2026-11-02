@@ -34,6 +34,7 @@ Ink-look prompt from the city-planner's art list (see `design/city-planning.md`)
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_7uy6qU1TqaENAjwPEw276jyG | 20 | art/drafts/ASSET-023/r1/. Detail insets; palette bar cropped off. |
+| r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_rEF496xqREM3hXwsVxC2zhQT | 20 | art/drafts/ASSET-023/r2/. Infrastructure district: rows of cooling towers, data halls, pylons to the horizon; one tower has stray letters. Review: https://claude.ai/artifact/E6CWhEsrmCnuDFSvfUYRE4 |
 
 ## kr0's marks
 
