@@ -211,7 +211,12 @@ namespace InkPoc
         /// procedural mech's height. Returns false if the mesh isn't there (glTFast missing or no file).
         public bool AttachScenarioMesh(float height = 3.7f)
         {
-            var prefab = Resources.Load<GameObject>("InkPoc/breaker");
+#if UNITY_EDITOR
+            // breaker.glb is out of Resources (it was 65 MB in every build); the legacy scene still finds it in the Editor.
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Legacy/InkPoc/Retired/breaker.glb");
+#else
+            GameObject prefab = null;
+#endif
             if (prefab == null) return false;
             procedural = GetComponentsInChildren<Renderer>();
             meshPivot = Ink.Pivot(transform, "ScenarioMesh", Vector3.zero);

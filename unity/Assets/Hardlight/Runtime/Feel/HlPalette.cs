@@ -16,18 +16,12 @@ namespace Hardlight.Runtime.Feel
         public static readonly Color EliteTrim = Hex("ffb02e");     // an Elite walker's trim (still a government unit)
 
         static Shader lit, neon, shard, outline, podBeacon;
-        public static Shader Lit => lit != null ? lit : lit = Load("HlInkLit", "Hardlight/InkLit");
-        public static Shader Neon => neon != null ? neon : neon = Load("HlNeon", "Hardlight/Neon");
-        public static Shader Shard => shard != null ? shard : shard = Load("HlShard", "Hardlight/Shard");
-        public static Shader Outline => outline != null ? outline : outline = Load("HlInkOutline", "Hardlight/InkOutline");
+        public static Shader Lit => lit != null ? lit : lit = HlShaderRefs.Find("Hardlight/InkLit");
+        public static Shader Neon => neon != null ? neon : neon = HlShaderRefs.Find("Hardlight/Neon");
+        public static Shader Shard => shard != null ? shard : shard = HlShaderRefs.Find("Hardlight/Shard");
+        public static Shader Outline => outline != null ? outline : outline = HlShaderRefs.Find("Hardlight/InkOutline");
 
-        public static Shader PodBeacon => podBeacon != null ? podBeacon : podBeacon = Load("HlPodBeacon", "Hardlight/PodBeacon");
-
-        static Shader Load(string res, string name)
-        {
-            var s = Resources.Load<Shader>(res);
-            return s != null ? s : Shader.Find(name);
-        }
+        public static Shader PodBeacon => podBeacon != null ? podBeacon : podBeacon = HlShaderRefs.Find("Hardlight/PodBeacon");
 
         // Raid Lab ink index -> the Hardlight board colour. Neon and windows keep their hue.
         public static Color District(byte i, Color raw)

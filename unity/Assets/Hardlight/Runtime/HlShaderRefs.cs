@@ -17,10 +17,23 @@ namespace Hardlight.Runtime
             "Hardlight/NetMark", "Hardlight/Netsight", "Hardlight/PodBeacon", "Hardlight/Shard",
         };
 
+        static HlShaderRefs cached;
+        static HlShaderRefs Refs => cached != null ? cached : cached = Resources.Load<HlShaderRefs>("HlShaderRefs");
+
+        /// A Hardlight shader by its name, from the refs asset (the one thing in Resources that holds them), so nothing
+        /// else needs a Resources folder; Shader.Find is the fallback for the Editor and for built-in shaders.
+        public static Shader Find(string shaderName)
+        {
+            var r = Refs;
+            if (r != null && r.shaders != null)
+                foreach (var s in r.shaders) if (s != null && s.name == shaderName) return s;
+            return Shader.Find(shaderName);
+        }
+
         /// Names in Required that the asset in Resources does not hold (empty when the build will have them all).
         public static string[] Missing()
         {
-            var refs = Resources.Load<HlShaderRefs>("HlShaderRefs");
+            var refs = Refs;
             var missing = new System.Collections.Generic.List<string>();
             foreach (var n in Required)
             {
