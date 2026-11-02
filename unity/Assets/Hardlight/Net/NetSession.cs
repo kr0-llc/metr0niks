@@ -174,7 +174,7 @@ namespace Hardlight.Netplay
         // Once the raid starts the room is locked: nobody new can find it.
         public async void LockRoom()
         {
-            try { if (session != null && session.IsHost) { var h = session.AsHost(); h.IsPrivate = true; await h.SavePropertiesAsync();   // unlisted, but not locked: a dropped pilot must still be able to join by code to rejoin } }
+            try { if (session != null && session.IsHost) { var h = session.AsHost(); h.IsPrivate = true; await h.SavePropertiesAsync(); } }   // unlisted, not locked: a dropped pilot must still be able to join by code to rejoin
             catch (Exception e) { Debug.LogWarning("[Hardlight.Net] lock: " + e.Message); }
         }
 
