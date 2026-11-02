@@ -63,8 +63,14 @@ namespace Hardlight.Sim
 
         // ---- enemies (GDD bot / loader roles)
         public const float DroneHp = 60f, DroneSpeed = 2.4f * SpeedK, DroneRadius = 1.6f, DroneHover = 8f;
-        public const float DroneSight = 10f * LenK, DroneRange = 6.5f * LenK, DroneFireEvery = 1.25f;
-        public const float DroneShotSpeed = 8.5f * SpeedK, DroneShotDmg = 7f, DroneShotLife = 4f;
+        // Drone fire, prototype tuning (coordinator for kr0, 2026-11-02, reversible). Before: fire every 1.25 s (T), orbs at
+        // 8.5 x 1.82 = 15.5 m/s, hit box 3.2 m round x 5.2 m half-height, no tell; the autopilot extracted 0 of seeds 4-8,
+        // every point of damage from orbs. After: the numbers below; DroneShotDmg stays T's 7. Results on BOARD.md.
+        public const float DroneSight = 10f * LenK, DroneRange = 6.5f * LenK, DroneFireEvery = 2.2f;
+        public const float DroneShotSpeed = 10f, DroneShotDmg = 7f, DroneShotLife = 5f;
+        public const float DroneWindUp = 0.45f;    // the drone holds still and tells before each orb
+        public const float OrbHitR = 2.2f, OrbHitHalfH = 4.5f;   // the orb's hit box round the mech's chest
+        public const float MarkedRange = 18f;      // one of the last of a wave closes in to this (pacing)
         public const float WalkerHp = 160f, WalkerSpeed = 1.3f * SpeedK, WalkerRadius = 2.6f, WalkerHeight = 7f;
         public const float WalkerEngage = 2.2f * LenK, WalkerTell = 0.5f, WalkerCharge = 1.8f, WalkerChargeSpeed = 5f * SpeedK;
         public const float WalkerDmg = 22f, WalkerShove = 1.5f * LenK, WalkerRecover = 0.8f, WalkerCooldown = 1.5f, WalkerMinigun = 0.5f;

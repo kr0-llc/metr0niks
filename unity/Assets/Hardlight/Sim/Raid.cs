@@ -38,6 +38,7 @@ namespace Hardlight.Sim
         public float KnockT, KVx, KVz, KStruct; public int KnockBy = -1;
         public float Cx, Cz; public bool HitDone;
         public float StuckT, StuckX, StuckZ;
+        public float Wind;                                // a drone's wind-up before an orb (s left)
         public int LastBy = -1; public HitKind LastKind; public Grade LastGrade;
         public float CentreY => Kind == EnemyKind.Drone ? Y : Y + H * 0.5f;
     }
@@ -302,7 +303,7 @@ namespace Hardlight.Sim
         {
             // first choice: a drop a mech can see (review M1, pacing). Wave 1 lands 40 to 90 m out in sight of the
             // insertion; later waves 60 to 100 m out (and along the path) inside their band, when the band is in sight.
-            if (band >= 1)
+            if (band >= 0)   // band 0: a redeploy, anywhere in sight
             {
                 bool first = band == 1 && Wave <= 1;
                 float lo = first ? HlTune.FirstWaveMin : HlTune.SpawnFar, hi = first ? HlTune.FirstWaveMax : HlTune.SpawnMaxPath;
@@ -422,7 +423,7 @@ namespace Hardlight.Sim
                 F(e.X); F(e.Y); F(e.Z); F(e.Vx); F(e.Vy); F(e.Vz); F(e.Head); F(e.Hp); F(e.MaxHp); F(e.R); F(e.H);
                 U((ulong)e.State); F(e.T); F(e.Cd); F(e.Stag); F(e.StrafeT); F(e.Strafe);
                 F(e.KnockT); F(e.KVx); F(e.KVz); F(e.KStruct); U((ulong)(e.KnockBy + 1)); F(e.Cx); F(e.Cz); B(e.HitDone);
-                F(e.StuckT); F(e.StuckX); F(e.StuckZ); U((ulong)(e.LastBy + 1)); U((ulong)e.LastKind);
+                F(e.StuckT); F(e.StuckX); F(e.StuckZ); F(e.Wind); U((ulong)(e.LastBy + 1)); U((ulong)e.LastKind);
             }
             foreach (var o in Orbs) { F(o.X); F(o.Y); F(o.Z); F(o.Vx); F(o.Vy); F(o.Vz); F(o.Life); F(o.Dmg); }
             foreach (var s in Scraps) { F(s.X); F(s.Y); F(s.Z); F(s.Vx); F(s.Vy); F(s.Vz); B(s.Settled); }

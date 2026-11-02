@@ -41,6 +41,7 @@ namespace Hardlight.Sim
         Extracted,       // A banked scrap
         RaidLost,        // A wave
         Repaired,        // A mech, V armour restored (the M1 wave-clear stand-in for M2's repair pods)
+        DroneTell,       // A enemy; X..Z where; V wind-up seconds before its orb leaves
     }
 
     public struct HlEvent

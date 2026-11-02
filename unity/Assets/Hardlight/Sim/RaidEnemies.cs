@@ -28,7 +28,8 @@ namespace Hardlight.Sim
             if (b.State != EState.Hunt || !b.Alive) { b.StuckT = 0; b.StuckX = b.X; b.StuckZ = b.Z; return; }
             if (Dist2(b.X, b.Z, b.StuckX, b.StuckZ) > 4f) { b.StuckT = 0; b.StuckX = b.X; b.StuckZ = b.Z; return; }
             var p = nearestPlayer(b.X, b.Z);
-            if (p == null || Dist2(p.X, p.Z, b.X, b.Z) < 30 * 30) { b.StuckT = 0; return; }   // holding position near the mech is fine
+            // holding position near the mech is fine, but only in sight of it (not on the deck right over its head)
+            if (p == null || (Dist2(p.X, p.Z, b.X, b.Z) < 30 * 30 && Los(b.X, b.CentreY, b.Z, p.X, p.Y + 6, p.Z))) { b.StuckT = 0; return; }
             if ((b.StuckT += dt) < 6f) return;
             int n = pickSpawn(0, b.Kind == EnemyKind.Walker);
             if (n < 0) return;
@@ -88,7 +89,10 @@ namespace Hardlight.Sim
             {
                 float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
                 bool sees = dist < HlTune.DroneSight && Los(b.X, b.Y, b.Z, p.X, p.Y + 6, p.Z);
-                if (!sees || dist > HlTune.DroneRange)
+                // one of the last of a wave closes in to MarkedRange instead of holding at range (pacing)
+                float range = b.Marked ? HlTune.MarkedRange : HlTune.DroneRange;
+                if (b.Wind > 0) { want = 0; }                                   // winding up: holds still
+                else if (!sees || dist > range)
                 {
                     // close in: down the walkers' flow field while it leads somewhere, straight at the mech otherwise
                     int n = Nav.NodeAt(b.X, floor, b.Z), nx = Nav.Downhill(Flow, n);
@@ -99,7 +103,7 @@ namespace Hardlight.Sim
                 else
                 {
                     if ((b.StrafeT -= dt) <= 0) { b.StrafeT = 1.5f + Rng.Float() * 2; b.Strafe = -b.Strafe; }
-                    float ux = dx / dist, uz = dz / dist, back = dist < HlTune.DroneRange * .55f ? -1 : 0;
+                    float ux = dx / dist, uz = dz / dist, back = dist < range * .55f ? -1 : 0;
                     gx = b.X - uz * b.Strafe * 4 + ux * back * 4; gz = b.Z + ux * b.Strafe * 4 + uz * back * 4;
                     want = HlTune.DroneSpeed * .6f;
                 }
@@ -107,8 +111,15 @@ namespace Hardlight.Sim
                 b.Head = AngTo(b.Head, ta, 4f, dt);
                 b.Cd -= dt;
                 float off = Math.Abs((float)Math.Atan2(Math.Sin(ta - b.Head), Math.Cos(ta - b.Head)));
-                if (sees && b.Cd <= 0 && off < .2f && dist < HlTune.DroneRange * 1.2f)
+                // a wind-up tell (DroneTell), then the orb goes where the mech is at the end of it
+                if (b.Wind <= 0 && sees && b.Cd <= 0 && off < .2f && dist < HlTune.DroneRange * 1.2f)
                 {
+                    b.Wind = HlTune.DroneWindUp;
+                    Emit(HlEv.DroneTell, b.Id, 0, b.X, b.Y, b.Z, HlTune.DroneWindUp);
+                }
+                if (b.Wind > 0 && (b.Wind -= dt) <= 0)
+                {
+                    b.Wind = 0;
                     b.Cd = HlTune.DroneFireEvery * (.85f + Rng.Float() * .3f);
                     float ox = b.X + (float)Math.Sin(b.Head) * 1.5f, oz = b.Z + (float)Math.Cos(b.Head) * 1.5f, oy = b.Y - .4f;
                     float tx = p.X - ox, ty = p.Y + 5.5f - oy, tz = p.Z - oz, td = (float)Math.Sqrt(tx * tx + ty * ty + tz * tz);
@@ -218,7 +229,7 @@ namespace Hardlight.Sim
                     {
                         if (q.Dead) continue;
                         float dx = o.X - q.X, dz = o.Z - q.Z, dy = o.Y - (q.Y + 5f);
-                        if (dx * dx + dz * dz < 3.2f * 3.2f && Math.Abs(dy) < 5.2f) { hitMech(q, o.Dmg, 0, o.X, o.Y, o.Z); dead = true; break; }
+                        if (dx * dx + dz * dz < HlTune.OrbHitR * HlTune.OrbHitR && Math.Abs(dy) < HlTune.OrbHitHalfH) { hitMech(q, o.Dmg, 0, o.X, o.Y, o.Z); dead = true; break; }
                     }
                 if (dead) Orbs.RemoveAt(i); else Orbs[i] = o;
             }

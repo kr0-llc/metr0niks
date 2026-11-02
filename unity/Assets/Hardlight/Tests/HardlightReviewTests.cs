@@ -251,5 +251,61 @@ namespace Hardlight.Tests
             Assert.That(r.District.Broken, Is.GreaterThan(0), "the minigun should break a chunk");
             Assert.AreEqual(r.StateHash(), log.Replay(waves: false).StateHash());
         }
+            // ---- drone fire tuning (dodgeable orbs, a tell) and the last enemies closing in
+
+        static Enemy Watcher(Raid r, float dx, bool marked = false)
+        {
+            var m = r.Mechs[0];
+            var d = new Enemy { Id = 50, Kind = EnemyKind.Drone, X = m.X + dx, Y = m.Y + HlTune.DroneHover, Z = m.Z, Hp = 999, MaxHp = 999, R = HlTune.DroneRadius, H = 2, Cd = 0, Marked = marked, Head = -(float)Math.PI / 2 };
+            r.Enemies.Add(d);
+            return d;
+        }
+
+        [Test]
+        public void Drone_TellsForTheWindUpBeforeEachOrb()
+        {
+            var r = Quiet(); Watcher(r, 30);
+            int tell = -1, shot = -1;
+            for (int t = 0; t < 240 && shot < 0; t++)
+            {
+                r.Step(new[] { Idle(r.Mechs[0]) });
+                foreach (var e in r.Events) { if (e.Type == HlEv.DroneTell && tell < 0) tell = t; if (e.Type == HlEv.EnemyShot) shot = t; }
+                r.Events.Clear();
+            }
+            Assert.That(tell, Is.GreaterThanOrEqualTo(0), "no tell");
+            Assert.AreEqual(HlTune.DroneWindUp, (shot - tell) * HlTune.Dt, 1.5f * HlTune.Dt);
+        }
+
+        static bool OrbHits(bool dash)
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            float ox = m.X + 30, oy = m.Y + 9, oz = m.Z, tx = m.X - ox, ty = m.Y + 5.5f - oy, tz = 0, l = (float)Math.Sqrt(tx * tx + ty * ty);
+            r.Orbs.Add(new Orb { X = ox, Y = oy, Z = oz, Vx = tx / l * HlTune.DroneShotSpeed, Vy = ty / l * HlTune.DroneShotSpeed, Vz = 0, Life = HlTune.DroneShotLife, Dmg = HlTune.DroneShotDmg });
+            for (int t = 0; t < 300; t++)
+            {
+                // the dash goes across the orb's line (+z, along the street's width is short, so it is -x/+z mixed: here +z)
+                r.Step(new[] { Idle(m, dash && t == 0 ? PilotInput.Dash : (byte)0, 0, dash && t < 2 ? 1 : 0) });
+                foreach (var e in r.Events) if (e.Type == HlEv.MechHit) return true;
+                r.Events.Clear();
+            }
+            return false;
+        }
+
+        [Test]
+        public void ADashAcrossItsLine_BeatsAnOrbFrom30m()
+        {
+            Assert.IsTrue(OrbHits(false), "an orb at a mech that stands still hits");
+            Assert.IsFalse(OrbHits(true), "a dash across its line beats it");
+        }
+
+        [Test]
+        public void AMarkedDrone_ClosesInOnTheMech()
+        {
+            var r = Quiet(); var d = Watcher(r, 45, marked: true); var m = r.Mechs[0];
+            Run(r, 60 * 10, q => Idle(q));
+            float dist = (float)Math.Sqrt((d.X - m.X) * (d.X - m.X) + (d.Z - m.Z) * (d.Z - m.Z));
+            Assert.That(dist, Is.LessThan(HlTune.MarkedRange + 4f));
+            Assert.That(HlTune.MarkedRange, Is.LessThan(HlTune.DroneRange));
+        }
     }
 }
