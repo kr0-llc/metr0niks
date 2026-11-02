@@ -1,0 +1,53 @@
+using System;
+
+namespace Hardlight.Sim
+{
+    // What one pilot asks for on one tick. Engine-free and small, so a tick of input can be logged, replayed and,
+    // later, sent over the network. The move vector is world-space (x east, z north) quantized to 1/256; the aim
+    // point is world metres quantized to 1/16 m, so a replay rebuilds the exact same floats.
+    public struct PilotInput : IEquatable<PilotInput>
+    {
+        public const byte Fire = 1, Heavy = 2, Dash = 4, Jet = 8;
+        public short MoveX, MoveZ;            // -256..256
+        public int AimX, AimY, AimZ;          // 1/16 m
+        public byte Buttons;
+
+        public float MoveXf => MoveX / 256f;
+        public float MoveZf => MoveZ / 256f;
+        public float AimXf => AimX / 16f;
+        public float AimYf => AimY / 16f;
+        public float AimZf => AimZ / 16f;
+        public bool Has(byte b) => (Buttons & b) != 0;
+
+        public static PilotInput Make(float mx, float mz, float ax, float ay, float az, byte buttons)
+        {
+            float l = (float)Math.Sqrt(mx * mx + mz * mz);
+            if (l > 1f) { mx /= l; mz /= l; }
+            return new PilotInput
+            {
+                MoveX = (short)Math.Round(mx * 256f), MoveZ = (short)Math.Round(mz * 256f),
+                AimX = (int)Math.Round(ax * 16f), AimY = (int)Math.Round(ay * 16f), AimZ = (int)Math.Round(az * 16f),
+                Buttons = buttons,
+            };
+        }
+
+        public bool Equals(PilotInput o) => MoveX == o.MoveX && MoveZ == o.MoveZ && AimX == o.AimX && AimY == o.AimY && AimZ == o.AimZ && Buttons == o.Buttons;
+        public override bool Equals(object o) => o is PilotInput p && Equals(p);
+        public override int GetHashCode() => (MoveX * 31 + MoveZ) * 31 + AimX ^ AimZ * 17 ^ Buttons;
+    }
+
+    public static class HlControls
+    {
+        // WASD relative to the chase camera: the camera's yaw (degrees, 0 = looking north +z, 90 = east +x)
+        // turns (right, forward) into a world move vector. Returns (x, z), length at most 1.
+        public static (float x, float z) MoveFromCamera(float yawDeg, float right, float forward)
+        {
+            double a = yawDeg * Math.PI / 180.0;
+            float s = (float)Math.Sin(a), c = (float)Math.Cos(a);
+            float x = right * c + forward * s, z = -right * s + forward * c;
+            float l = (float)Math.Sqrt(x * x + z * z);
+            if (l > 1f) { x /= l; z /= l; }
+            return (x, z);
+        }
+    }
+}

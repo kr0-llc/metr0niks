@@ -1,0 +1,408 @@
+using System;
+using System.Collections.Generic;
+using Metr0niks.CityLab;
+using Metr0niks.RaidLab;
+
+namespace Hardlight.Sim
+{
+    public enum ChunkKind : byte { Ground, Block, Pillar, Cap, Span, Rubble }
+    public enum ChunkState : byte { Standing, Creaking, Falling, Gone }
+
+    // One breakable piece of the district: a 12 m street block, an 8 m upper block, a deck pillar, the cap beam on a
+    // pillar pair, a deck span between two pairs, or rubble left by a landed piece.
+    public sealed class Chunk
+    {
+        public int Id; public ChunkKind Kind; public ChunkState State;
+        public float Hp, MaxHp, Timer;
+        public readonly List<int> Cells = new List<int>();          // grid indices while standing
+        public readonly List<int> Holds = new List<int>();          // Cap: its two pillars. Span: its end caps
+        public readonly List<int> Links = new List<int>();          // touching chunks (built once; rubble adds its own)
+        public int MinX = int.MaxValue, MinY = int.MaxValue, MinZ = int.MaxValue, MaxX = -1, MaxY = -1, MaxZ = -1;
+        // a falling piece: its voxels (x, y, z, colour) at the moment it let go, and how far it has dropped
+        public int[] PieceX, PieceY, PieceZ; public byte[] PieceC;
+        public float Drop, DropV;
+        public int LastBy = -1;                                      // the last mech that damaged it
+        public float CentreX => (MinX + MaxX + 1) * 0.5f;
+        public float CentreY => (MinY + MaxY + 1) * 0.5f;
+        public float CentreZ => (MinZ + MaxZ + 1) * 0.5f;
+        public float Health => MaxHp > 0 ? Hp / MaxHp : 1f;
+
+        internal void Grow(int x, int y, int z)
+        {
+            if (x < MinX) MinX = x; if (y < MinY) MinY = y; if (z < MinZ) MinZ = z;
+            if (x > MaxX) MaxX = x; if (y > MaxY) MaxY = y; if (z > MaxZ) MaxZ = z;
+        }
+    }
+
+    // A landed piece, for the raid to hurt what was under it.
+    public struct Landing { public int Chunk, Rubble; public int MinX, MinZ, MaxX, MaxZ, TopY, BottomY; public int By; }
+
+    // The Raid Lab district (seed 4) as a breakable world. Rules only: the grid, the chunks, the support graph,
+    // creak, fall and landing. The raid and the views read it; the views remesh the grid columns it marks dirty.
+    public sealed class District
+    {
+        public readonly RaidLevel Level;
+        public readonly VoxelGrid Grid;
+        public readonly ushort[] ChunkOf;                 // per grid cell; 0 empty, 1 the ground
+        public readonly List<Chunk> Chunks = new List<Chunk>();
+        public readonly List<Landing> Landings = new List<Landing>();   // filled by Step, read and cleared by the raid
+        public readonly List<int[]> NavDirty = new List<int[]>();       // x0, z0, x1, z1 boxes the nav must rebake
+        public readonly List<HlEvent> Events;
+        public int Broken, Fallen;
+        public const int GroundId = 1;
+
+        public District(int seed, List<HlEvent> events)
+        {
+            Events = events ?? new List<HlEvent>();
+            Level = RaidGen.Generate(seed, 1);
+            Grid = Level.Grid;
+            ChunkOf = new ushort[Grid.Cells.Length];
+            Chunks.Add(new Chunk { Id = 0, State = ChunkState.Gone });
+            Chunks.Add(new Chunk { Id = GroundId, Kind = ChunkKind.Ground });
+            Carve();
+            Link();
+            Settle();
+            // the generator's own overhangs (awnings, signs, crowns) hold as built: anchor whatever floats at the start
+            foreach (var c in Chunks)
+                if (c.State == ChunkState.Creaking) { c.State = ChunkState.Standing; c.Links.Add(GroundId); Chunks[GroundId].Links.Add(c.Id); Anchored++; }
+            Events.Clear();
+            Settle();
+        }
+
+        public int Anchored;
+
+        // ---- building the chunks
+
+        void Carve()
+        {
+            var g = Grid; var lv = Level;
+            int dx0 = lv.DeckX, dx1 = lv.DeckX + lv.DeckW;
+            int deckBase = 1 + RaidGen.DeckY - 2;     // grid row of the deck slab's underside (13)
+            int capRow = deckBase - 1;                // the cap beam over each pillar pair (12)
+            // pillar pairs from the marks: one mark per pillar, its Z is the pillar's z + 1
+            var pairZ = new List<int>();
+            foreach (var m in lv.Marks) if (m.Kind == MarkKind.Pillar && !pairZ.Contains(m.Z - 1)) pairZ.Add(m.Z - 1);
+            pairZ.Sort();
+            var capId = new int[pairZ.Count]; var pilA = new int[pairZ.Count]; var pilB = new int[pairZ.Count];
+            for (int i = 0; i < pairZ.Count; i++)
+            {
+                capId[i] = New(ChunkKind.Cap, HlTune.CapHp);
+                pilA[i] = New(ChunkKind.Pillar, HlTune.PillarHp);
+                pilB[i] = New(ChunkKind.Pillar, HlTune.PillarHp);
+                var cap = Chunks[capId[i]]; cap.Holds.Add(pilA[i]); cap.Holds.Add(pilB[i]);
+            }
+            var spanId = new int[lv.Spans.Count];
+            for (int i = 0; i < spanId.Length; i++)
+            {
+                spanId[i] = New(ChunkKind.Span, HlTune.SpanHp);
+                // span i lies between pair i - 1 and pair i
+                if (i - 1 >= 0) Chunks[spanId[i]].Holds.Add(capId[i - 1]);
+                if (i < capId.Length) Chunks[spanId[i]].Holds.Add(capId[i]);
+            }
+            var blocks = new Dictionary<long, int>();
+            for (int y = 0; y < g.H; y++)
+                for (int z = 0; z < g.D; z++)
+                    for (int x = 0; x < g.W; x++)
+                    {
+                        int i = g.Index(x, y, z);
+                        if (g.Cells[i] == 0) continue;
+                        int id;
+                        if (y == 0) { ChunkOf[i] = GroundId; continue; }
+                        if (x >= dx0 && x < dx1 && y >= deckBase)
+                        {
+                            int s = 0;
+                            while (s < lv.Spans.Count - 1 && z >= lv.Spans[s].Z1) s++;
+                            id = spanId[s];
+                        }
+                        else if (x >= dx0 && x < dx1 && (id = PairAt(pairZ, x, y, z, dx0, dx1, capRow, capId, pilA, pilB)) > 0) { }
+                        else
+                        {
+                            bool street = y <= HlTune.StreetBand;
+                            int s = street ? HlTune.StreetChunk : HlTune.UpperChunk;
+                            int by = street ? 0 : 1 + (y - HlTune.StreetBand - 1) / s;
+                            long key = ((long)(x / s) * 1000 + by) * 1000 + z / s + (street ? 0 : 1L << 40);
+                            if (!blocks.TryGetValue(key, out id)) { id = New(ChunkKind.Block, 0); blocks[key] = id; }
+                        }
+                        ChunkOf[i] = (ushort)id;
+                        var c = Chunks[id]; c.Cells.Add(i); c.Grow(x, y, z);
+                    }
+            foreach (var c in Chunks)
+                if (c.Kind == ChunkKind.Block)
+                    c.Hp = c.MaxHp = Math.Max(HlTune.BlockHpMin, Math.Min(HlTune.BlockHpMax, c.Cells.Count * HlTune.BlockHpPerVoxel));
+        }
+
+        static int PairAt(List<int> pairZ, int x, int y, int z, int dx0, int dx1, int capRow, int[] capId, int[] pilA, int[] pilB)
+        {
+            for (int p = 0; p < pairZ.Count; p++)
+            {
+                int pz = pairZ[p];
+                if (y == capRow && z >= pz - 1 && z < pz + 3) return capId[p];
+                if (y < capRow && z >= pz && z < pz + 2)
+                {
+                    if (x >= dx0 + 2 && x < dx0 + 4) return pilA[p];
+                    if (x >= dx1 - 4 && x < dx1 - 2) return pilB[p];
+                }
+            }
+            return 0;
+        }
+
+        int New(ChunkKind k, float hp)
+        {
+            var c = new Chunk { Id = Chunks.Count, Kind = k, Hp = hp, MaxHp = hp };
+            Chunks.Add(c);
+            if (Chunks.Count >= ushort.MaxValue) throw new InvalidOperationException("too many chunks");
+            return c.Id;
+        }
+
+        // Touching chunks, once: every pair of face neighbours in different chunks.
+        void Link()
+        {
+            var g = Grid; var seen = new HashSet<long>();
+            for (int y = 0; y < g.H; y++)
+                for (int z = 0; z < g.D; z++)
+                    for (int x = 0; x < g.W; x++)
+                    {
+                        int a = ChunkOf[g.Index(x, y, z)];
+                        if (a == 0) continue;
+                        if (x + 1 < g.W) Pair(seen, a, ChunkOf[g.Index(x + 1, y, z)]);
+                        if (y + 1 < g.H) Pair(seen, a, ChunkOf[g.Index(x, y + 1, z)]);
+                        if (z + 1 < g.D) Pair(seen, a, ChunkOf[g.Index(x, y, z + 1)]);
+                    }
+        }
+
+        void Pair(HashSet<long> seen, int a, int b)
+        {
+            if (b == 0 || a == b) return;
+            int lo = Math.Min(a, b), hi = Math.Max(a, b);
+            if (!seen.Add(((long)lo << 20) | (uint)hi)) return;
+            Chunks[a].Links.Add(b); Chunks[b].Links.Add(a);
+        }
+
+        // ---- support: what still reaches the ground
+
+        readonly Queue<int> q = new Queue<int>();
+        bool[] grounded = new bool[0];
+
+        static bool Carries(Chunk c) => c.State == ChunkState.Standing;
+        // Spans and cap beams only stand on their own rule; they do not hold, or get held by, plain neighbours.
+        static bool Structural(Chunk c) => c.Kind == ChunkKind.Span || c.Kind == ChunkKind.Cap;
+
+        // Finds every standing chunk that no longer reaches the ground and starts its creak. A cap beam stands while
+        // either of its pillars stands; a span falls when either end's pillar pair is gone (game-feel review, item 3).
+        public void Settle()
+        {
+            if (grounded.Length < Chunks.Count) grounded = new bool[Chunks.Count + 64];
+            Array.Clear(grounded, 0, grounded.Length);
+            grounded[GroundId] = true; q.Clear(); q.Enqueue(GroundId);
+            while (q.Count > 0)
+            {
+                var c = Chunks[q.Dequeue()];
+                foreach (int n in c.Links)
+                {
+                    var o = Chunks[n];
+                    if (grounded[n] || !Carries(o) || Structural(o)) continue;
+                    grounded[n] = true; q.Enqueue(n);
+                }
+            }
+            foreach (var c in Chunks)
+                if (c.Kind == ChunkKind.Cap && Carries(c))
+                    foreach (int p in c.Holds) if (grounded[p]) { grounded[c.Id] = true; break; }
+            foreach (var c in Chunks)
+                if (c.Kind == ChunkKind.Span && Carries(c))
+                {
+                    bool all = c.Holds.Count > 0;
+                    foreach (int p in c.Holds) if (!grounded[p]) all = false;
+                    grounded[c.Id] = all;
+                }
+            foreach (var c in Chunks)
+            {
+                if (c.Kind == ChunkKind.Ground || !Carries(c) || grounded[c.Id]) continue;
+                c.State = ChunkState.Creaking; c.Timer = HlTune.CreakTime;
+                Emit(HlEv.ChunkCreak, c);
+            }
+        }
+
+        public bool IsGrounded(int id) => id < grounded.Length && grounded[id];
+
+        // ---- damage and breaking
+
+        public Chunk ChunkAtCell(int x, int y, int z)
+        {
+            if (!Grid.InBounds(x, y, z)) return null;
+            int id = ChunkOf[Grid.Index(x, y, z)];
+            return id == 0 ? null : Chunks[id];
+        }
+
+        // Puts structural damage into the chunk that owns cell (x, y, z). Returns true if that broke it.
+        public bool Damage(int x, int y, int z, float amount, int by)
+        {
+            var c = ChunkAtCell(x, y, z);
+            if (c == null || c.Kind == ChunkKind.Ground || c.State != ChunkState.Standing || amount <= 0) return false;
+            c.Hp -= amount; c.LastBy = by;
+            Emit(HlEv.ChunkDamaged, c, amount);
+            if (c.Hp > 0) return false;
+            Break(c);
+            return true;
+        }
+
+        public void Break(Chunk c)
+        {
+            c.Hp = 0; c.State = ChunkState.Gone; Broken++;
+            Emit(HlEv.ChunkBroken, c);
+            Clear(c);
+            Settle();
+        }
+
+        void Clear(Chunk c)
+        {
+            foreach (int i in c.Cells)
+            {
+                Grid.Cells[i] = 0; ChunkOf[i] = 0;
+                int x = i % Grid.W, z = (i / Grid.W) % Grid.D;
+                MarkDirty(x, z);
+            }
+            c.Cells.Clear();
+            NavDirty.Add(new[] { c.MinX - 4, c.MinZ - 4, c.MaxX + 4, c.MaxZ + 4 });
+        }
+
+        void MarkDirty(int x, int z)
+        {
+            var g = Grid; int C = VoxelGrid.Chunk;
+            g.Dirty[g.ChunkOf(x, z)] = true;
+            if (x % C == 0 && x > 0) g.Dirty[g.ChunkOf(x - 1, z)] = true;
+            if (x % C == C - 1 && x < g.W - 1) g.Dirty[g.ChunkOf(x + 1, z)] = true;
+            if (z % C == 0 && z > 0) g.Dirty[g.ChunkOf(x, z - 1)] = true;
+            if (z % C == C - 1 && z < g.D - 1) g.Dirty[g.ChunkOf(x, z + 1)] = true;
+        }
+
+        // ---- creak, fall, land
+
+        public readonly List<int> Falling = new List<int>();
+
+        public void Step(float dt)
+        {
+            for (int k = 0; k < Chunks.Count; k++)
+            {
+                var c = Chunks[k];
+                if (c.State != ChunkState.Creaking) continue;
+                if ((c.Timer -= dt) > 0) continue;
+                LetGo(c);
+            }
+            for (int k = Falling.Count - 1; k >= 0; k--)
+            {
+                var c = Chunks[Falling[k]];
+                c.DropV += HlTune.FallGravity * dt;
+                c.Drop += c.DropV * dt;
+                if (TryLand(c)) Falling.RemoveAt(k);
+            }
+        }
+
+        void LetGo(Chunk c)
+        {
+            int n = c.Cells.Count;
+            c.PieceX = new int[n]; c.PieceY = new int[n]; c.PieceZ = new int[n]; c.PieceC = new byte[n];
+            for (int k = 0; k < n; k++)
+            {
+                int i = c.Cells[k];
+                c.PieceX[k] = i % Grid.W; c.PieceZ[k] = (i / Grid.W) % Grid.D; c.PieceY[k] = i / (Grid.W * Grid.D);
+                c.PieceC[k] = Grid.Cells[i];
+            }
+            c.State = ChunkState.Falling; c.Drop = 0; c.DropV = 0; Fallen++;
+            Emit(HlEv.ChunkFall, c);
+            Clear(c);
+            Falling.Add(c.Id);
+            Settle();
+        }
+
+        // A piece lands on the first whole metre where any of its voxels would sit on something solid.
+        bool TryLand(Chunk c)
+        {
+            int d = (int)Math.Floor(c.Drop), land = -1;
+            for (int s = 0; s <= d && land < 0; s++)
+                for (int k = 0; k < c.PieceX.Length; k++)
+                {
+                    int y = c.PieceY[k] - s - 1;
+                    if (y < 0) { land = s; break; }
+                    if (Grid.Get(c.PieceX[k], y, c.PieceZ[k]) == 0) continue;
+                    // a span shears off the pair still standing at its other end and drops past it
+                    if (c.Kind == ChunkKind.Span) { var o = Chunks[ChunkOf[Grid.Index(c.PieceX[k], y, c.PieceZ[k])]]; if (o.Kind == ChunkKind.Cap || o.Kind == ChunkKind.Pillar) continue; }
+                    land = s; break;
+                }
+            if (land < 0) return false;
+            c.Drop = land; c.State = ChunkState.Gone;
+            var r = Chunks[New(ChunkKind.Rubble, 0)];
+            for (int k = 0; k < c.PieceX.Length; k++)
+            {
+                int x = c.PieceX[k], y = c.PieceY[k] - land, z = c.PieceZ[k];
+                if (!Grid.InBounds(x, y, z) || Grid.Get(x, y, z) != 0) continue;
+                int i = Grid.Index(x, y, z);
+                Grid.Cells[i] = c.PieceC[k] == 0 ? Ink.Stone : c.PieceC[k];
+                ChunkOf[i] = (ushort)r.Id; r.Cells.Add(i); r.Grow(x, y, z); MarkDirty(x, z);
+            }
+            r.Hp = r.MaxHp = Math.Max(HlTune.BlockHpMin, Math.Min(HlTune.BlockHpMax, r.Cells.Count * HlTune.BlockHpPerVoxel));
+            if (r.Cells.Count == 0) r.State = ChunkState.Gone;
+            else
+            {
+                var seen = new HashSet<int>();
+                foreach (int i in r.Cells)
+                {
+                    int x = i % Grid.W, z = (i / Grid.W) % Grid.D, y = i / (Grid.W * Grid.D);
+                    LinkCell(r, seen, x + 1, y, z); LinkCell(r, seen, x - 1, y, z); LinkCell(r, seen, x, y - 1, z);
+                    LinkCell(r, seen, x, y + 1, z); LinkCell(r, seen, x, y, z + 1); LinkCell(r, seen, x, y, z - 1);
+                }
+            }
+            NavDirty.Add(new[] { r.MinX - 4, r.MinZ - 4, r.MaxX + 4, r.MaxZ + 4 });
+            Landings.Add(new Landing { Chunk = c.Id, Rubble = r.Id, MinX = r.MinX, MinZ = r.MinZ, MaxX = r.MaxX, MaxZ = r.MaxZ, TopY = r.MaxY + 1, BottomY = r.MinY, By = c.LastBy });
+            Emit(HlEv.ChunkLanded, c, land);
+            if (r.State == ChunkState.Standing) Settle();
+            return true;
+        }
+
+        void LinkCell(Chunk r, HashSet<int> seen, int x, int y, int z)
+        {
+            if (!Grid.InBounds(x, y, z)) return;
+            int o = ChunkOf[Grid.Index(x, y, z)];
+            if (o == 0 || o == r.Id || !seen.Add(o)) return;
+            r.Links.Add(o); Chunks[o].Links.Add(r.Id);
+        }
+
+        void Emit(HlEv t, Chunk c, float v = 0) =>
+            Events.Add(new HlEvent { Type = t, A = c.Id, B = (int)c.Kind, X = c.CentreX, Y = c.CentreY, Z = c.CentreZ, V = v });
+
+        // ---- queries
+
+        public bool Solid(int x, int y, int z) => Grid.Get(x, y, z) != 0;
+
+        // First solid cell along a ray in metres (the grid is 1 m). True if one is hit within maxDist.
+        public bool Ray(float ox, float oy, float oz, float dx, float dy, float dz, float maxDist, out int hx, out int hy, out int hz, out float dist)
+        {
+            dist = 0;
+            if (!Grid.Raycast(ox, oy, oz, dx, dy, dz, maxDist, out hx, out hy, out hz)) return false;
+            float l = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            // distance to the hit cell's entry: the slab test on the cell box
+            float tmin = 0, tmax = maxDist;
+            float[] o = { ox, oy, oz }, d = { dx / l, dy / l, dz / l }; int[] h = { hx, hy, hz };
+            for (int a = 0; a < 3; a++)
+            {
+                if (Math.Abs(d[a]) < 1e-6f) continue;
+                float t0 = (h[a] - o[a]) / d[a], t1 = (h[a] + 1 - o[a]) / d[a];
+                if (t0 > t1) { var t = t0; t0 = t1; t1 = t; }
+                tmin = Math.Max(tmin, t0); tmax = Math.Min(tmax, t1);
+            }
+            dist = tmin;
+            return true;
+        }
+
+        public ulong Hash()
+        {
+            ulong h = 1469598103934665603UL;
+            foreach (var c in Chunks)
+            {
+                h = (h ^ (ulong)c.State) * 1099511628211UL;
+                h = (h ^ (ulong)BitConverter.SingleToInt32Bits(c.Hp)) * 1099511628211UL;
+                h = (h ^ (ulong)BitConverter.SingleToInt32Bits(c.Drop)) * 1099511628211UL;
+            }
+            return h;
+        }
+    }
+}

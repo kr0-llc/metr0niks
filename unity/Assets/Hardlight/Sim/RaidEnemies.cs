@@ -1,0 +1,197 @@
+using System;
+
+namespace Hardlight.Sim
+{
+    // Riot drones (the GDD patrol bot's role) and police walkers (the heavy loader's role). They hunt the nearest mech
+    // from the moment they land (game-feel review, item 8). sim.js updateBot, loaderAI.
+    public sealed partial class Raid
+    {
+        void updateBot(Enemy b, float dt)
+        {
+            b.Flash -= dt;
+            if (b.Dropping) { stepDrop(b, dt); return; }
+            if (b.KnockT > 0) { stepKnock(b, dt); return; }
+            if (b.Stag > 0)
+            {
+                b.Stag = Math.Max(0, b.Stag - dt);
+                if (b.Kind == EnemyKind.Walker) { Fall(b, dt); }
+                return;
+            }
+            if (b.Kind == EnemyKind.Drone) droneAI(b, dt); else loaderAI(b, dt);
+        }
+
+        void stepDrop(Enemy b, float dt)
+        {
+            b.Vy -= HlTune.DropGravity * dt;
+            if (b.Kind == EnemyKind.Drone) b.Vy = Math.Max(b.Vy, -25f);
+            b.Y += b.Vy * dt;
+            float floor = FloorAt(b.X, b.Z, b.Kind == EnemyKind.Drone ? 1f : b.R, b.Y);
+            float land = b.Kind == EnemyKind.Drone ? floor + HlTune.DroneHover : floor;
+            if (b.Y > land) return;
+            b.Y = land; b.Vy = 0; b.Dropping = false;
+            Emit(HlEv.EnemyLanded, b.Id, (int)b.Kind, b.X, b.Y, b.Z);
+            if (b.Kind == EnemyKind.Walker)
+                foreach (var q in Mechs)
+                    if (!q.Dead && Math.Abs(q.Y - b.Y) < 4 && Dist2(q.X, q.Z, b.X, b.Z) < (b.R + HlTune.MechRadius) * (b.R + HlTune.MechRadius))
+                        hitMech(q, 10, 3, q.X, q.Y, q.Z);
+        }
+
+        // Line of sight between two points through the grid.
+        public bool Los(float ax, float ay, float az, float bx, float by, float bz)
+        {
+            float dx = bx - ax, dy = by - ay, dz = bz - az, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            if (d < 0.5f) return true;
+            return !District.Grid.Raycast(ax, ay, az, dx, dy, dz, d - 0.5f, out _, out _, out _);
+        }
+
+        public bool DroneSolid(float x, float y, float z, float r)
+        {
+            int x0 = (int)Math.Floor(x - r * .7f), x1 = (int)Math.Floor(x + r * .7f), y0 = (int)Math.Floor(y - .8f), y1 = (int)Math.Floor(y + .8f);
+            int z0 = (int)Math.Floor(z - r * .7f), z1 = (int)Math.Floor(z + r * .7f);
+            var g = District.Grid;
+            for (int cy = y0; cy <= y1; cy++)
+                for (int cz = z0; cz <= z1; cz++)
+                    for (int cx = x0; cx <= x1; cx++)
+                    {
+                        if (cx < 0 || cz < 0 || cx >= g.W || cz >= g.D || cy < 0) return true;
+                        if (g.Get(cx, cy, cz) != 0) return true;
+                    }
+            return false;
+        }
+
+        // ---- riot drone: flies at hover height, closes to range, strafes, fires slow orbs the mech can sidestep
+
+        void droneAI(Enemy b, float dt)
+        {
+            var p = nearestPlayer(b.X, b.Z);
+            float gx = b.X, gz = b.Z, want = 0;
+            float floor = FloorAt(b.X, b.Z, 1f, b.Y);
+            float alt = Math.Max(floor + 4f, (p != null ? p.Y : floor) + HlTune.DroneHover);
+            if (p != null)
+            {
+                float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
+                bool sees = dist < HlTune.DroneSight && Los(b.X, b.Y, b.Z, p.X, p.Y + 6, p.Z);
+                if (!sees || dist > HlTune.DroneRange)
+                {
+                    // close in: down the walkers' flow field while it leads somewhere, straight at the mech otherwise
+                    int n = Nav.NodeAt(b.X, floor, b.Z), nx = Nav.Downhill(Flow, n);
+                    if (nx >= 0 && !sees) { gx = Nav.NX[nx]; gz = Nav.NZ[nx]; alt = Math.Max(alt, Nav.NY[nx] + HlTune.DroneHover); }
+                    else { gx = p.X; gz = p.Z; }
+                    want = HlTune.DroneSpeed;
+                }
+                else
+                {
+                    if ((b.StrafeT -= dt) <= 0) { b.StrafeT = 1.5f + Rng.Float() * 2; b.Strafe = -b.Strafe; }
+                    float ux = dx / dist, uz = dz / dist, back = dist < HlTune.DroneRange * .55f ? -1 : 0;
+                    gx = b.X - uz * b.Strafe * 4 + ux * back * 4; gz = b.Z + ux * b.Strafe * 4 + uz * back * 4;
+                    want = HlTune.DroneSpeed * .6f;
+                }
+                float ta = (float)Math.Atan2(dx, dz);
+                b.Head = AngTo(b.Head, ta, 4f, dt);
+                b.Cd -= dt;
+                float off = Math.Abs((float)Math.Atan2(Math.Sin(ta - b.Head), Math.Cos(ta - b.Head)));
+                if (sees && b.Cd <= 0 && off < .2f && dist < HlTune.DroneRange * 1.2f)
+                {
+                    b.Cd = HlTune.DroneFireEvery * (.85f + Rng.Float() * .3f);
+                    float ox = b.X + (float)Math.Sin(b.Head) * 1.5f, oz = b.Z + (float)Math.Cos(b.Head) * 1.5f, oy = b.Y - .4f;
+                    float tx = p.X - ox, ty = p.Y + 5.5f - oy, tz = p.Z - oz, td = (float)Math.Sqrt(tx * tx + ty * ty + tz * tz);
+                    float s = HlTune.DroneShotSpeed;
+                    Orbs.Add(new Orb { X = ox, Y = oy, Z = oz, Vx = tx / td * s, Vy = ty / td * s, Vz = tz / td * s, Life = HlTune.DroneShotLife, Dmg = HlTune.DroneShotDmg, From = b.Id });
+                    Emit(HlEv.EnemyShot, b.Id, 0, ox, oy, oz);
+                }
+            }
+            float mx = gx - b.X, mz = gz - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);
+            float vx = ml > .1f ? mx / ml * want : 0, vz = ml > .1f ? mz / ml * want : 0;
+            b.Vx += (vx - b.Vx) * Math.Min(1, 4 * dt); b.Vz += (vz - b.Vz) * Math.Min(1, 4 * dt);
+            float vy = Math.Max(-6, Math.Min(6, (alt - b.Y) * 2));
+            float nxp = b.X + b.Vx * dt, nzp = b.Z + b.Vz * dt;
+            if (!DroneSolid(nxp, b.Y, nzp, b.R)) { b.X = nxp; b.Z = nzp; }
+            else if (!DroneSolid(b.X, b.Y + 6 * dt, b.Z, b.R)) { b.Y += 6 * dt; return; }   // climb over what is in the way
+            if (!DroneSolid(b.X, b.Y + vy * dt, b.Z, b.R)) b.Y += vy * dt;
+        }
+
+        // ---- police walker: hunts down the flow field, tells for 0.5 s, then rams in a straight line (sim.js loaderAI)
+
+        void loaderAI(Enemy b, float dt)
+        {
+            var p = nearestPlayer(b.X, b.Z);
+            b.Cd -= dt;
+            float dmgMul = b.Elite ? HlTune.EliteDmg : 1f;
+            if (b.State == EState.Tell)
+            {
+                b.Head = AngTo(b.Head, (float)Math.Atan2(b.Cx, b.Cz), 12, dt);
+                if ((b.T -= dt) <= 0) { b.State = EState.Charge; b.T = HlTune.WalkerCharge; b.HitDone = false; Emit(HlEv.WalkerCharge, b.Id, 0, b.X, b.Y, b.Z); }
+                Fall(b, dt); return;
+            }
+            if (b.State == EState.Charge)
+            {
+                b.Head = (float)Math.Atan2(b.Cx, b.Cz);
+                bool g = true;
+                int bl = MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, b.Cx * HlTune.WalkerChargeSpeed * dt, b.Cz * HlTune.WalkerChargeSpeed * dt, b.R, b.H, HlTune.Gravity, dt);
+                if (p != null && !b.HitDone && Math.Abs(p.Y - b.Y) < 6 && Dist2(p.X, p.Z, b.X, b.Z) < (b.R + HlTune.MechRadius + .3f) * (b.R + HlTune.MechRadius + .3f))
+                {
+                    b.HitDone = true;
+                    hitMech(p, HlTune.WalkerDmg * dmgMul, 1, p.X, p.Y + 5, p.Z);
+                    p.ShoveT = 0.3f; p.ShoveX = b.Cx * HlTune.WalkerShove / 0.3f; p.ShoveZ = b.Cz * HlTune.WalkerShove / 0.3f;
+                }
+                if (bl != 0 && District.Ray(b.X, b.Y + 2, b.Z, b.Cx, 0, b.Cz, b.R + 2, out int hx, out int hy, out int hz, out _))
+                    District.Damage(hx, hy, hz, 40, -1);   // a ram plows into what it hits
+                if (b.HitDone || bl != 0 || (b.T -= dt) <= 0) { b.State = EState.Recover; b.T = HlTune.WalkerRecover; b.Cd = HlTune.WalkerCooldown; }
+                return;
+            }
+            if (b.State == EState.Recover) { Fall(b, dt); if ((b.T -= dt) <= 0) b.State = EState.Hunt; return; }
+            if (p == null) { Fall(b, dt); return; }
+            float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
+            bool sees = dist < HlTune.DroneSight && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + 5, p.Z);
+            if (sees && dist < HlTune.WalkerEngage && b.Cd <= 0)
+            {
+                b.State = EState.Tell; b.T = HlTune.WalkerTell; b.Cx = dx / dist; b.Cz = dz / dist;
+                Emit(HlEv.WalkerTell, b.Id, 0, b.X, b.Y, b.Z); return;
+            }
+            float gx = p.X, gz = p.Z;
+            if (!sees || dist > 12)
+            {
+                int n = Nav.NodeAt(b.X, b.Y, b.Z), nx = Nav.Downhill(Flow, n);
+                if (nx >= 0) { gx = Nav.NX[nx]; gz = Nav.NZ[nx]; }
+            }
+            float mx = gx - b.X, mz = gz - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);
+            if (ml > .05f)
+            {
+                float th = (float)Math.Atan2(mx, mz);
+                b.Head = AngTo(b.Head, th, 3f, dt);
+                float fw = Math.Max(0, (float)Math.Cos(Math.Atan2(Math.Sin(th - b.Head), Math.Cos(th - b.Head))));
+                b.Vx = (float)Math.Sin(b.Head) * HlTune.WalkerSpeed * fw; b.Vz = (float)Math.Cos(b.Head) * HlTune.WalkerSpeed * fw;
+            }
+            else { b.Vx *= .8f; b.Vz *= .8f; }
+            bool gr = true;
+            MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref gr, b.Vx * dt, b.Vz * dt, b.R, b.H, HlTune.Gravity, dt);
+        }
+
+        // Gravity only, for a walker standing still (its floor may have fallen away).
+        void Fall(Enemy b, float dt)
+        {
+            bool g = true;
+            MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, 0, 0, b.R, b.H, HlTune.Gravity, dt);
+        }
+
+        // ---- drone orbs: slow, visible, dodgeable
+
+        void updateOrbs(float dt)
+        {
+            for (int i = Orbs.Count - 1; i >= 0; i--)
+            {
+                var o = Orbs[i];
+                o.X += o.Vx * dt; o.Y += o.Vy * dt; o.Z += o.Vz * dt; o.Life -= dt;
+                bool dead = o.Life <= 0 || District.Solid((int)Math.Floor(o.X), (int)Math.Floor(o.Y), (int)Math.Floor(o.Z));
+                if (!dead)
+                    foreach (var q in Mechs)
+                    {
+                        if (q.Dead) continue;
+                        float dx = o.X - q.X, dz = o.Z - q.Z, dy = o.Y - (q.Y + 5f);
+                        if (dx * dx + dz * dz < 3.2f * 3.2f && Math.Abs(dy) < 5.2f) { hitMech(q, o.Dmg, 0, o.X, o.Y, o.Z); dead = true; break; }
+                    }
+                if (dead) Orbs.RemoveAt(i); else Orbs[i] = o;
+            }
+        }
+    }
+}

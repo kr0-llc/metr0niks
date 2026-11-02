@@ -1,0 +1,79 @@
+using System;
+
+namespace Hardlight.Sim
+{
+    // A pilot made of rules, for F9, captures and whole-loop checks. Reads the raid, writes a PilotInput like a player
+    // would: climbs the route, aims at the nearest enemy it can see, fires, times the heavy on walkers, dashes and jets.
+    public sealed class HlAutopilot
+    {
+        public readonly int Idx;
+        int routeAt = 1; float stuckT, lastX, lastZ; int strafeSign = 1; float strafeT;
+        readonly Nav.Field walk = new Nav.Field(); int walkGoal = -1, walkTick = -1000;
+
+        public HlAutopilot(int idx) { Idx = idx; }
+
+        public PilotInput Next(Raid r)
+        {
+            var p = r.Mechs[Idx];
+            if (p.Dead) return default;
+            float dt = HlTune.Dt;
+            Enemy tgt = null; float td = float.MaxValue;
+            foreach (var e in r.Enemies)
+            {
+                if (!e.Alive || e.Dropping) continue;
+                float dx = e.X - p.X, dz = e.Z - p.Z, d = (float)Math.Sqrt(dx * dx + dz * dz) + (e.Marked ? -20 : 0);
+                if (d < td && d < 110 && r.Los(p.X, p.Y + HlTune.EyeHeight, p.Z, e.X, e.CentreY, e.Z)) { td = d; tgt = e; }
+            }
+            float mx = 0, mz = 0, ax, ay, az; byte b = 0;
+            Raid.Forward(p.Leg, out float fx, out float fz);
+            if (tgt != null)
+            {
+                ax = tgt.X; ay = tgt.CentreY; az = tgt.Z;
+                float dx = tgt.X - p.X, dz = tgt.Z - p.Z, d = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz));
+                if (p.Heat < 85 || p.Over > 0) b |= PilotInput.Fire;
+                if ((strafeT -= dt) <= 0) { strafeT = 1.6f; strafeSign = -strafeSign; }
+                float ux = dx / d, uz = dz / d;
+                if (tgt.Kind == EnemyKind.Walker && d < HlTune.PileReach + tgt.R + 3 && p.Atb >= HlTune.AtbFill && p.Over <= 0) b |= PilotInput.Heavy;
+                if (p.Ring >= 0 && p.Ring < HlTune.RingTarget - dt * 0.5f) b |= PilotInput.Heavy;   // hold to the target, release on it
+                if (tgt.Kind == EnemyKind.Walker && tgt.State == EState.Tell && d < 22) { mx = -uz * strafeSign; mz = ux * strafeSign; b |= PilotInput.Dash; }
+                else if (d > 34) { mx = ux; mz = uz; }
+                else if (tgt.Kind == EnemyKind.Walker && p.Atb >= HlTune.AtbFill) { mx = ux; mz = uz; }
+                else { mx = -uz * strafeSign * .8f - ux * (d < 18 ? .6f : 0); mz = ux * strafeSign * .8f - uz * (d < 18 ? .6f : 0); }
+            }
+            else
+            {
+                // climb: down a flow field toward the next route point
+                var route = r.Level.Route;
+                if (routeAt < route.Length - 1)
+                {
+                    var w = route[routeAt];
+                    if ((w[0] - p.X) * (w[0] - p.X) + (w[2] - p.Z) * (w[2] - p.Z) < 36 && Math.Abs(w[1] + 1 - p.Y) < 3) routeAt++;
+                }
+                var goal = route[Math.Min(routeAt, route.Length - 1)];
+                Steer(r, p, goal[0], goal[1] + 1, goal[2], out mx, out mz);
+                ax = p.X + mx * 40; ay = p.Y + HlTune.EyeHeight; az = p.Z + mz * 40;
+                if (mx == 0 && mz == 0) { ax = p.X + fx * 40; az = p.Z + fz * 40; }
+            }
+            // stuck against something: jet over it
+            float moved = (p.X - lastX) * (p.X - lastX) + (p.Z - lastZ) * (p.Z - lastZ);
+            lastX = p.X; lastZ = p.Z;
+            if ((mx != 0 || mz != 0) && moved < 0.0004f) stuckT += dt; else stuckT = 0;
+            if (stuckT > 0.6f && p.JetCd <= 0) { b |= PilotInput.Jet; stuckT = 0; }
+            return PilotInput.Make(mx, mz, ax, ay, az, b);
+        }
+
+        // Down a flow field to a point (refreshed once a second): the direction to walk.
+        public void Steer(Raid r, Mech p, float gx, float gy, float gz, out float mx, out float mz)
+        {
+            int gn = r.Nav.NodeAt(gx, gy, gz);
+            if (gn != walkGoal || r.Tick - walkTick > 60) { walkGoal = gn; walkTick = r.Tick; r.Nav.Flow(walk, new[] { gn }); }
+            int n = r.Nav.NodeAt(p.X, p.Y, p.Z), nx = r.Nav.Downhill(walk, n), nn = nx >= 0 ? r.Nav.Downhill(walk, nx) : -1;
+            float tx = gx, tz = gz;
+            if (nn >= 0) { tx = r.Nav.NX[nn]; tz = r.Nav.NZ[nn]; }
+            else if (nx >= 0) { tx = r.Nav.NX[nx]; tz = r.Nav.NZ[nx]; }
+            float dx = tx - p.X, dz = tz - p.Z, l = (float)Math.Sqrt(dx * dx + dz * dz);
+            if (l < 0.3f) { mx = mz = 0; return; }
+            mx = dx / l; mz = dz / l;
+        }
+    }
+}

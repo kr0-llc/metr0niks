@@ -1,0 +1,88 @@
+﻿namespace Hardlight.Sim
+{
+    // Every Hardlight Raid number, in one place for game-feel and kr0. Units are visual metres and seconds.
+    // Source: the GDD and tests/reference-sim/sim.js (T). Lengths are x6.25 (the GDD's 1.6 m mech is a 10 m mech here).
+    // Speeds use one factor, SpeedK = 8 / 4.4 = 1.82 (game-feel plan review, 2026-11-02), and the time of any
+    // distance + speed pair is stretched so the distance still lands (dash, walker charge).
+    public static class HlTune
+    {
+        public const int Hz = 60;
+        public const float Dt = 1f / Hz;
+        public const float LenK = 6.25f;           // GDD length -> Hardlight metres
+        public const float SpeedK = 1.82f;         // GDD speed -> Hardlight m/s
+
+        // ---- district
+        public const int Seed = 4;                 // Raid Lab seed 4
+        public const int StreetChunk = 12;         // street-level chunks (the mech fits through its own breach)
+        public const int UpperChunk = 8;           // upper building walls
+        public const int StreetBand = 12;          // grid rows 1..12 count as street level
+        public const float CreakTime = 0.9f;       // an unsupported chunk creaks, then falls
+        public const float FallGravity = 30f;
+        public const float PillarHp = 150f;        // about one Perfect heavy, or 6 to 8 s of minigun
+        public const float CapHp = 900f;
+        public const float SpanHp = 2400f;
+        public const float BlockHpPerVoxel = 1.2f, BlockHpMin = 120f, BlockHpMax = 700f;
+        public const float LandEnemyDmg = 400f;    // a landing piece crushes what is under it
+        public const float LandMechDmg = 30f;
+
+        // ---- mech (GDD player x SpeedK; top speed 8 m/s from the ink PoC's feel)
+        public static float MechSpeed = 8f;        // sweep 6 / 8 / 10
+        public const float MechAccelTime = 0.5f;   // 0.4 to 0.6 s to top speed
+        public const float MechRadius = 2.4f, MechHeight = 10f, StepUp = 1.01f;
+        public const float MechArmor = 100f;
+        public const float LegTurn = 7f * 0.6f, TorsoTurn = 5f;   // rad/s
+        public const float Gravity = 30f;
+        public const float DashSpeed = 22f, DashTime = 0.4f, DashCooldown = 1.3f, DashHeat = 10f;
+        public const float JetVy = 20f, JetTime = 0.6f, JetGravity = 6f, JetCooldown = 1.2f, JetHeat = 10f, JetPush = 6f;
+        public const float EyeHeight = 7f;         // torso / muzzle height above the feet
+
+        // ---- minigun (GDD T.minigun): hitscan in M1
+        public const float GunRate = 11f, GunDmg = 4f, GunSpread = 0.045f, GunHeat = 3.2f, GunRange = 220f;
+        public const float GunStruct = 2f;         // structural share of one bullet
+        public const float HeatDrain = 20f, HeatLockout = 3f;
+
+        // ---- heavy: pile-bunker on the GDD timing ring (T.ring, T.atb, T.pile)
+        public const float AtbFill = 6f;
+        public const float RingTarget = 1.0f;      // the ring meets the crosshair 1.0 s after the press
+        public const float RingPerfect = 0.086f;   // +- s (0.05 x 72 px / 42 px)
+        public const float RingGood = 0.31f;       // +- s (0.18 x 72 / 42)
+        public const float RingAutoMiss = RingTarget + RingGood;   // 1.31 s: closed without a release
+        public const float PileDmg = 45f, PileHeat = 28f, PileReach = 1.4f * LenK, PileCone = 0.55f, PileRetract = 1.5f;
+        public const float PileStructPerfect = 150f, PileStructGood = 75f, PileStructMiss = 35f;
+        public static float PileMult(Grade g) => g == Grade.Perfect ? 2f : g == Grade.Good ? 1f : 0.5f;
+        public static float PileKnock(Grade g) => g == Grade.Perfect ? 3f * LenK : g == Grade.Good ? 1f * LenK : 0f;
+        public const float KnockTime = 0.3f;
+        public const float KnockStruct = 90f;      // a knocked body that hits a chunk
+        public const float KnockPull = 0.35f;      // share of the knock bent toward a pillar within reach
+        public const float KnockPullRange = 14f;
+        public const float StaggerTime = 1f, StaggerTaken = 0.5f;
+        public const int ComboMax = 4; public const float ComboDecay = 16f, ComboStep = 0.1f, ComboAtbAt4 = 0.25f;
+
+        // ---- enemies (GDD bot / loader roles)
+        public const float DroneHp = 60f, DroneSpeed = 2.4f * SpeedK, DroneRadius = 1.6f, DroneHover = 8f;
+        public const float DroneSight = 10f * LenK, DroneRange = 6.5f * LenK, DroneFireEvery = 1.25f;
+        public const float DroneShotSpeed = 8.5f * SpeedK, DroneShotDmg = 7f, DroneShotLife = 4f;
+        public const float WalkerHp = 160f, WalkerSpeed = 1.3f * SpeedK, WalkerRadius = 2.6f, WalkerHeight = 7f;
+        public const float WalkerEngage = 2.2f * LenK, WalkerTell = 0.5f, WalkerCharge = 1.8f, WalkerChargeSpeed = 5f * SpeedK;
+        public const float WalkerDmg = 22f, WalkerShove = 1.5f * LenK, WalkerRecover = 0.8f, WalkerCooldown = 1.5f, WalkerMinigun = 0.5f;
+        public const float EliteHp = 1.8f, EliteDmg = 1.25f, EliteScrap = 2f, EliteSize = 1.3f;
+        public const float DropHeight = 45f, DropGravity = 40f;
+        public const int DroneScrapMin = 3, DroneScrapMax = 5, WalkerScrapMin = 8, WalkerScrapMax = 10;
+
+        // ---- waves (GDD T.waves; the boss slot holds an Elite walker until M4)
+        public static readonly int[][] Waves = { new[] { 3, 0, 0 }, new[] { 4, 1, 0 }, new[] { 4, 0, 1 }, new[] { 6, 2, 0 }, new[] { 5, 1, 1 } };   // drones, walkers, elites
+        public const float WaveStagger = 0.8f, WaveBreather = 3f, ExtractDelay = 1.4f;
+        public const float SpawnFar = 60f, SpawnNear = 36f, SpawnMaxPath = 150f;
+        public const int MarkLast = 3;             // the last enemies of a wave get marked
+
+        // ---- scrap
+        public const float ScrapMagnet = 3f * 4f, ScrapPick = 3f, ScrapPull = 30f;
+
+        // ---- nav
+        public const int NavStep = 2;
+        public const int NavClear = 11, NavFoot = 2, NavMaxUp = 2, NavMaxDrop = 6;
+        public const float FlowEvery = 0.5f;
+    }
+
+    public enum Grade : byte { None, Perfect, Good, Miss }
+}

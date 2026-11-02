@@ -1,0 +1,373 @@
+using System;
+using System.Collections.Generic;
+using Metr0niks.RaidLab;
+
+namespace Hardlight.Sim
+{
+    public enum RaidState : byte { Playing, Extracted, Lost }
+    public enum EnemyKind : byte { Drone, Walker }
+    public enum EState : byte { Hunt, Tell, Charge, Recover }
+    public enum HitKind : byte { Light, Heavy, Collapse, Impact }
+
+    public sealed class Mech
+    {
+        public int Idx;
+        public float X, Y, Z, Vx, Vz, Vy;
+        public bool Grounded = true, Dead;
+        public float Leg, Aim, AimPitch;                  // yaw radians (0 = +z, pi/2 = +x); pitch radians, up positive
+        public float AimX, AimY, AimZ;
+        public float Armor = HlTune.MechArmor, MaxArmor = HlTune.MechArmor;
+        public float Heat, Over, Cool;
+        public float DashT, DashCd, JetT, JetCd, ShoveT, ShoveX, ShoveZ;
+        public float Atb, Ring = -1, Retract, PileT, Cue;
+        public Grade LastGrade;
+        public int Combo = 1; public float ComboT;
+        public int Scrap, Kills;
+        public bool Firing;
+        public byte Prev;                                 // last tick's buttons, for presses
+        public float Speed => (float)Math.Sqrt(Vx * Vx + Vz * Vz);
+    }
+
+    public sealed class Enemy
+    {
+        public int Id; public EnemyKind Kind; public bool Elite, Alive = true, Dropping, Marked;
+        public float X, Y, Z, Vx, Vz, Vy, Head;
+        public float Hp, MaxHp, R, H;
+        public EState State; public float T, Cd, Stag, Flash, StrafeT, Strafe = 1;
+        public float KnockT, KVx, KVz, KStruct; public int KnockBy = -1;
+        public float Cx, Cz; public bool HitDone;
+        public int LastBy = -1; public HitKind LastKind; public Grade LastGrade;
+        public float CentreY => Kind == EnemyKind.Drone ? Y : Y + H * 0.5f;
+    }
+
+    public struct Orb { public float X, Y, Z, Vx, Vy, Vz, Life, Dmg; public int From; }
+    public struct ScrapCube { public float X, Y, Z, Vx, Vy, Vz; public bool Settled; }
+
+    // The Hardlight raid: one district, one or more mechs each driven by its own PilotInput, enemies in five waves,
+    // scrap, and the end (extract after wave 5, or every mech dead). A fixed 60 Hz tick, one seeded RNG, no engine
+    // calls: the same seed and inputs always give the same StateHash. Ported from tests/reference-sim/sim.js;
+    // functions keep its names (moveMech, updatePlayer, fireMinigun, updatePile, firePile, hitEnemy, knockBot,
+    // killBot, updateBot, loaderAI, beginWave, updateWave, pickSpawn, extract, lossCheck).
+    public sealed partial class Raid
+    {
+        public readonly District District;
+        public readonly Nav Nav;
+        public readonly List<Mech> Mechs = new List<Mech>();
+        public readonly List<Enemy> Enemies = new List<Enemy>();
+        public readonly List<Orb> Orbs = new List<Orb>();
+        public readonly List<ScrapCube> Scraps = new List<ScrapCube>();
+        public readonly List<HlEvent> Events = new List<HlEvent>();
+        public HlRng Rng;
+        public int Tick, Seed;
+        public RaidState State;
+        public bool WavesOn = true;
+
+        // waves
+        public int Wave;
+        public readonly List<byte> Queue = new List<byte>();   // 0 drone, 1 walker, 2 elite walker
+        public float SpawnT, Breather = 2f, WaveT, ExitT;
+        public bool Done;
+        public int Banked, EnemyIds, Spawned;
+
+        public RaidLevel Level => District.Level;
+        public float Clock => Tick * HlTune.Dt;
+
+        public Raid(int seed = HlTune.Seed, int players = 1, bool waves = true, int districtSeed = HlTune.Seed)
+        {
+            Seed = seed;
+            Rng = new HlRng(seed * 7919 + 13);
+            District = new District(districtSeed, Events);
+            Nav = new Nav(District.Grid);
+            WavesOn = waves;
+            var ins = Level.Route[0];
+            for (int i = 0; i < Math.Max(1, players); i++)
+            {
+                var m = new Mech { Idx = i, X = ins[0] + 6, Z = ins[2] + i * 7 - (players - 1) * 3.5f, Leg = (float)Math.PI / 2, Aim = (float)Math.PI / 2 };
+                m.Y = FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
+                m.AimX = m.X + 40; m.AimY = m.Y + HlTune.EyeHeight; m.AimZ = m.Z;
+                Mechs.Add(m);
+            }
+            RefreshFlow();
+        }
+
+        // One fixed tick. inputs[i] drives Mechs[i]; missing entries are an idle pilot.
+        public void Step(PilotInput[] inputs)
+        {
+            if (State != RaidState.Playing) return;
+            Tick++;
+            float dt = HlTune.Dt;
+            for (int i = 0; i < Mechs.Count; i++)
+                updatePlayer(Mechs[i], dt, inputs != null && i < inputs.Length ? inputs[i] : default);
+            District.Step(dt);
+            ApplyLandings();
+            if (District.NavDirty.Count > 0 || Tick % (int)(HlTune.FlowEvery * HlTune.Hz) == 0) RefreshFlow();
+            if (WavesOn) updateWave(dt);
+            for (int i = 0; i < Enemies.Count; i++) if (Enemies[i].Alive) updateBot(Enemies[i], dt);
+            Separate();
+            updateOrbs(dt);
+            updateScrap(dt);
+            Enemies.RemoveAll(e => !e.Alive);
+            lossCheck();
+        }
+
+        // ---- the mech (sim.js updatePlayer / moveMech)
+
+        void updatePlayer(Mech p, float dt, PilotInput inp)
+        {
+            if (p.Dead) return;
+            byte pressed = (byte)(inp.Buttons & ~p.Prev);
+            p.Prev = inp.Buttons;
+            if (p.Combo > 1 && (p.ComboT += dt) >= HlTune.ComboDecay) setCombo(p, 1);
+            moveMech(p, inp, pressed, dt);
+            p.AimX = inp.AimXf; p.AimY = inp.AimYf; p.AimZ = inp.AimZf;
+            float ex = p.AimX - p.X, ez = p.AimZ - p.Z;
+            if (ex * ex + ez * ez > 1f) p.Aim = AngTo(p.Aim, (float)Math.Atan2(ex, ez), HlTune.TorsoTurn * (p.Retract > 0 ? 0.5f : 1f), dt);
+            float hy = p.AimY - (p.Y + HlTune.EyeHeight);
+            p.AimPitch = (float)Math.Atan2(hy, Math.Max(1f, (float)Math.Sqrt(ex * ex + ez * ez)));
+            // heat
+            if (p.Over > 0)
+            {
+                p.Over -= dt; p.Heat = Math.Max(0, p.Heat - dt * 100f / HlTune.HeatLockout);
+                if (p.Over <= 0) { p.Over = 0; Emit(HlEv.Cooled, p.Idx); }
+            }
+            else p.Heat = Math.Max(0, p.Heat - HlTune.HeatDrain * dt);
+            p.Cool -= dt;
+            p.Firing = inp.Has(PilotInput.Fire) && p.Over <= 0;
+            if (p.Firing && p.Cool <= 0) { fireMinigun(p); p.Cool = Math.Max(p.Cool, -dt) + 1f / HlTune.GunRate; }
+            updatePile(p, dt, (pressed & PilotInput.Heavy) != 0, inp.Has(PilotInput.Heavy));
+        }
+
+        void moveMech(Mech p, PilotInput inp, byte pressed, float dt)
+        {
+            float ix = inp.MoveXf, iz = inp.MoveZf, il = (float)Math.Sqrt(ix * ix + iz * iz);
+            if (il > 1) { ix /= il; iz /= il; il = 1; }
+            float top = HlTune.MechSpeed * (p.Ring >= 0 ? 0.7f : 1f);
+            if (p.ShoveT > 0) { p.ShoveT -= dt; p.Vx = p.ShoveX; p.Vz = p.ShoveZ; }
+            else if (p.DashT > 0) p.DashT -= dt;
+            else
+            {
+                float acc = HlTune.MechSpeed / HlTune.MechAccelTime * (il > 0.01f ? 1f : 1.6f) * (p.Grounded ? 1f : 0.35f);
+                float tx = ix * top, tz = iz * top, dx = tx - p.Vx, dz = tz - p.Vz, d = (float)Math.Sqrt(dx * dx + dz * dz);
+                if (d <= acc * dt) { p.Vx = tx; p.Vz = tz; } else { p.Vx += dx / d * acc * dt; p.Vz += dz / d * acc * dt; }
+            }
+            p.DashCd = Math.Max(0, p.DashCd - dt);
+            if ((pressed & PilotInput.Dash) != 0 && p.DashCd <= 0 && p.Over <= 0 && p.Grounded && p.ShoveT <= 0)
+            {
+                float dx = il > 0.01f ? ix / il : (float)Math.Sin(p.Leg), dz = il > 0.01f ? iz / il : (float)Math.Cos(p.Leg);
+                p.Vx = dx * HlTune.DashSpeed; p.Vz = dz * HlTune.DashSpeed; p.DashT = HlTune.DashTime; p.DashCd = HlTune.DashCooldown;
+                addHeat(p, HlTune.DashHeat);
+                Emit(HlEv.Dash, p.Idx, 0, p.X, p.Y, p.Z);
+            }
+            p.JetCd = Math.Max(0, p.JetCd - dt);
+            if ((pressed & PilotInput.Jet) != 0 && p.JetCd <= 0 && p.Over <= 0)
+            {
+                p.Vy = HlTune.JetVy; p.JetT = HlTune.JetTime; p.JetCd = HlTune.JetCooldown; p.Grounded = false;
+                if (il > 0.01f) { p.Vx += ix * HlTune.JetPush; p.Vz += iz * HlTune.JetPush; }
+                addHeat(p, HlTune.JetHeat);
+                Emit(HlEv.Jet, p.Idx, 0, p.X, p.Y, p.Z);
+            }
+            if (p.JetT > 0) p.JetT -= dt;
+            bool wasAir = !p.Grounded; float vyWas = p.Vy;
+            int blocked = MoveBody(ref p.X, ref p.Y, ref p.Z, ref p.Vy, ref p.Grounded, p.Vx * dt, p.Vz * dt, HlTune.MechRadius, HlTune.MechHeight,
+                p.JetT > 0 ? HlTune.JetGravity : HlTune.Gravity, dt);
+            if ((blocked & 1) != 0) p.Vx = 0;
+            if ((blocked & 2) != 0) p.Vz = 0;
+            if (wasAir && p.Grounded) Emit(HlEv.Landed, p.Idx, 0, p.X, p.Y, p.Z, -vyWas);
+            float sp = p.Speed;
+            if (sp > 0.3f) p.Leg = AngTo(p.Leg, (float)Math.Atan2(p.Vx, p.Vz), HlTune.LegTurn * (p.DashT > 0 ? 3f : 1f), dt);
+        }
+
+        void addHeat(Mech p, float h)
+        {
+            p.Heat = Math.Min(100, p.Heat + h);
+            if (p.Heat >= 100 && p.Over <= 0) { p.Over = HlTune.HeatLockout; Emit(HlEv.Overheat, p.Idx, 0, p.X, p.Y, p.Z); }
+        }
+
+        void setCombo(Mech p, int n)
+        {
+            if (p.Combo == n) return;
+            p.Combo = n;
+            Emit(HlEv.Combo, p.Idx, n);
+        }
+
+        void hitMech(Mech q, float dmg, int how, float x, float y, float z)
+        {
+            if (q.Dead || dmg <= 0) return;
+            q.Armor -= dmg;
+            Emit(HlEv.MechHit, q.Idx, how, x, y, z, dmg);
+            if (q.Armor <= 0) { q.Armor = 0; q.Dead = true; q.Ring = -1; Emit(HlEv.MechDead, q.Idx, 0, q.X, q.Y, q.Z); }
+        }
+
+        Mech nearestPlayer(float x, float z)
+        {
+            Mech best = null; float bd = float.MaxValue;
+            foreach (var q in Mechs)
+            {
+                if (q.Dead) continue;
+                float d = (q.X - x) * (q.X - x) + (q.Z - z) * (q.Z - z);
+                if (d < bd) { bd = d; best = q; }
+            }
+            return best;
+        }
+
+        // ---- waves (sim.js beginWave / updateWave): a queue released one stagger apart, cleared when empty and nobody is alive
+
+        void beginWave(int n)
+        {
+            Wave = n; Breather = 0; SpawnT = 0; WaveT = 0; Queue.Clear();
+            var w = HlTune.Waves[n - 1];
+            for (int k = 0; k < w[2]; k++) Queue.Add(2);   // drop order: the boss slot (an Elite walker until M4), walkers, drones
+            for (int k = 0; k < w[1]; k++) Queue.Add(1);
+            for (int k = 0; k < w[0]; k++) Queue.Add(0);
+            Emit(HlEv.WaveStart, n);
+        }
+
+        void updateWave(float dt)
+        {
+            if (Done) { if ((ExitT -= dt) <= 0) extract(); return; }
+            if (Breather > 0) { if ((Breather -= dt) <= 0) beginWave(Wave + 1); return; }
+            WaveT += dt;
+            int alive = 0; foreach (var e in Enemies) if (e.Alive) alive++;
+            if (Queue.Count > 0)
+            {
+                if ((SpawnT -= dt) <= 0) { SpawnT = HlTune.WaveStagger; byte k = Queue[0]; Queue.RemoveAt(0); Spawn(k); }
+            }
+            else if (alive == 0)
+            {
+                Emit(HlEv.WaveCleared, Wave);
+                if (Wave >= HlTune.Waves.Length) { Done = true; ExitT = HlTune.ExtractDelay; }
+                else Breather = HlTune.WaveBreather;
+            }
+            else if (alive <= HlTune.MarkLast)
+                foreach (var e in Enemies) if (e.Alive && !e.Marked) { e.Marked = true; Emit(HlEv.Marked, e.Id, 0, e.X, e.Y, e.Z); }
+        }
+
+        void extract()
+        {
+            foreach (var s in Scraps) { var q = nearestPlayer(s.X, s.Z) ?? Mechs[0]; q.Scrap++; }
+            Scraps.Clear();
+            Banked = 0; foreach (var q in Mechs) Banked += q.Scrap;
+            State = RaidState.Extracted;
+            Emit(HlEv.Extracted, Banked);
+        }
+
+        void lossCheck()
+        {
+            if (State != RaidState.Playing) return;
+            foreach (var q in Mechs) if (!q.Dead) return;
+            State = RaidState.Lost; Banked = 0;
+            Emit(HlEv.RaidLost, Wave);
+        }
+
+        // ---- spawns: wave N lands in band N of the climb (Undercity, avenue, deck, civic strip, podium), on a standable
+        // node at least SpawnFar from every mech when one is in reach, else at least SpawnNear (game-feel review, items 5, 8)
+
+        public bool InBand(int band, int n)
+        {
+            var lv = Level; int x = Nav.NX[n], y = Nav.NY[n];
+            switch (band)
+            {
+                case 1: return x < lv.AvA;
+                case 2: return x >= lv.AvA && x < lv.AvB && y < RaidGen.DeckY;
+                case 3: return x >= lv.DeckX - 2 && x < lv.AvB + 10 && y >= RaidGen.DeckY;
+                case 4: return x >= lv.AvB && x < lv.PodX && y < RaidGen.PodY;
+                default: return x >= lv.PodX - 4;
+            }
+        }
+
+        readonly List<int> cands = new List<int>();
+
+        public int pickSpawn(int band, bool walks)
+        {
+            for (int pass = 0; pass < 4; pass++)
+            {
+                cands.Clear();
+                for (int n = 0; n < Nav.Count; n++)
+                {
+                    if (!Nav.Alive[n]) continue;
+                    if (pass < 3 && !InBand(band, n)) continue;
+                    float near = float.MaxValue;
+                    foreach (var q in Mechs) if (!q.Dead) near = Math.Min(near, Dist2(Nav.NX[n], Nav.NZ[n], q.X, q.Z));
+                    near = (float)Math.Sqrt(near);
+                    if (near < (pass == 0 ? HlTune.SpawnFar : HlTune.SpawnNear)) continue;
+                    if (pass < 2 && Nav.PathMetres(Flow, n) > HlTune.SpawnMaxPath + (pass == 0 ? 0 : 40)) continue;
+                    if (walks && Nav.PathMetres(Flow, n) == float.MaxValue && pass < 3) continue;
+                    if (pass == 3 && near > HlTune.SpawnFar + 40) continue;
+                    cands.Add(n);
+                }
+                if (cands.Count > 0) return cands[Rng.Range(0, cands.Count)];
+            }
+            return Nav.NodeAt(Mechs[0].X + 40, 1, Mechs[0].Z);
+        }
+
+        void Spawn(byte k)
+        {
+            var kind = k == 0 ? EnemyKind.Drone : EnemyKind.Walker;
+            int n = pickSpawn(Math.Min(5, Math.Max(1, Wave)), kind == EnemyKind.Walker);
+            if (n < 0) return;
+            var e = new Enemy { Id = ++EnemyIds, Kind = kind, Elite = k == 2, X = Nav.NX[n], Z = Nav.NZ[n], Dropping = true, Head = (float)Math.PI * 1.5f };
+            if (kind == EnemyKind.Drone) { e.Hp = HlTune.DroneHp; e.R = HlTune.DroneRadius; e.H = 2f; e.Y = Nav.NY[n] + HlTune.DroneHover + HlTune.DropHeight * 0.6f; }
+            else
+            {
+                float s = e.Elite ? HlTune.EliteSize : 1f;
+                e.Hp = HlTune.WalkerHp * (e.Elite ? HlTune.EliteHp : 1f); e.R = HlTune.WalkerRadius * s; e.H = HlTune.WalkerHeight * s;
+                e.Y = Nav.NY[n] + HlTune.DropHeight; e.Cd = 1f;
+            }
+            e.MaxHp = e.Hp; e.Cd = Math.Max(e.Cd, 0.6f + Rng.Float());
+            Enemies.Add(e); Spawned++;
+            Emit(HlEv.EnemySpawn, e.Id, (int)kind, e.X, Nav.NY[n], e.Z, e.Elite ? 1 : 0);
+        }
+
+        // ---- flow toward the mechs, rebaked where the district changed
+
+        public readonly Nav.Field Flow = new Nav.Field();
+        readonly List<int> goals = new List<int>();
+
+        void RefreshFlow()
+        {
+            foreach (var b in District.NavDirty) Nav.Rebake(b[0], b[1], b[2], b[3]);
+            District.NavDirty.Clear();
+            goals.Clear();
+            foreach (var q in Mechs) if (!q.Dead) goals.Add(Nav.NodeAt(q.X, q.Y, q.Z));
+            Nav.Flow(Flow, goals);
+        }
+
+        // ---- helpers
+
+        internal void Emit(HlEv t, int a, int b = 0, float x = 0, float y = 0, float z = 0, float v = 0, Grade g = Grade.None,
+            float x2 = 0, float y2 = 0, float z2 = 0) =>
+            Events.Add(new HlEvent { Type = t, A = a, B = b, X = x, Y = y, Z = z, V = v, G = g, X2 = x2, Y2 = y2, Z2 = z2 });
+
+        public static float AngTo(float a, float target, float rate, float dt)
+        {
+            float d = target - a;
+            while (d > Math.PI) d -= (float)(2 * Math.PI);
+            while (d < -Math.PI) d += (float)(2 * Math.PI);
+            float m = rate * dt;
+            a += Math.Abs(d) <= m ? d : Math.Sign(d) * m;
+            if (a > Math.PI) a -= (float)(2 * Math.PI); else if (a < -Math.PI) a += (float)(2 * Math.PI);
+            return a;
+        }
+
+        static float Dist2(float ax, float az, float bx, float bz) => (ax - bx) * (ax - bx) + (az - bz) * (az - bz);
+
+        // FNV-1a over everything a rule reads: two raids with the same hash are in the same state.
+        public ulong StateHash()
+        {
+            ulong h = 1469598103934665603UL;
+            void U(ulong v) { h ^= v; h *= 1099511628211UL; }
+            void F(float v) => U((ulong)(uint)BitConverter.SingleToInt32Bits(v));
+            U((ulong)Tick); U(Rng.S); U((ulong)State); U((ulong)Wave); U((ulong)Queue.Count); F(SpawnT); F(Breather);
+            foreach (var p in Mechs)
+            {
+                F(p.X); F(p.Y); F(p.Z); F(p.Vx); F(p.Vz); F(p.Vy); F(p.Leg); F(p.Aim); F(p.Armor); F(p.Heat); F(p.Over);
+                F(p.Atb); F(p.Ring); F(p.DashCd); F(p.JetCd); U((ulong)p.Combo); U((ulong)p.Scrap); U(p.Dead ? 1UL : 0UL);
+            }
+            foreach (var e in Enemies) { U((ulong)e.Id); F(e.X); F(e.Y); F(e.Z); F(e.Hp); F(e.Head); U((ulong)e.State); F(e.T); F(e.Stag); }
+            foreach (var o in Orbs) { F(o.X); F(o.Y); F(o.Z); }
+            foreach (var s in Scraps) { F(s.X); F(s.Y); F(s.Z); }
+            U(District.Hash());
+            return h;
+        }
+    }
+}
