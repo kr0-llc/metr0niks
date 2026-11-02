@@ -5,6 +5,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | Path | Title |
 | --- | --- |
 | [.claude/agents/architect.md](.claude/agents/architect.md) |  |
+| [.claude/agents/juicer.md](.claude/agents/juicer.md) | Juicer: feel layer in views only |
 | [.claude/agents/exploit-hunter.md](.claude/agents/exploit-hunter.md) | Specialist: exploit hunter |
 | [.claude/agents/narrative-consistency.md](.claude/agents/narrative-consistency.md) | Specialist: narrative consistency |
 | [.claude/agents/game-feel.md](.claude/agents/game-feel.md) | Specialist: game feel (fun gate) |

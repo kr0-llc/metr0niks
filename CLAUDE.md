@@ -14,12 +14,13 @@ Write kr0 and Metr0niks with a zero. Wherever the name is styled, the 0 is pink 
 
 ## The team
 
-Four core agents run in order (small fixes skip the architect); four specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them; no CrewAI.
+Five core agents run in order: architect, implementer, juicer, reviewer, verifier (small fixes skip the architect; slices with no Player moment skip the juicer). Four specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them; no CrewAI.
 
 | Agent | Job | Writes |
 | --- | --- | --- |
 | architect | Plans the change against the GDD and TDD | A plan on `BOARD.md`; a decision row if a rule changes |
 | implementer | Builds the plan, with a test per rule it touches | `game/`, `tests/` |
+| juicer | Feel layer in views only: hit-stop, camera, particles, audio; never `Sim/` | `unity/Assets/Metr0niks/{Runtime,Shaders}` |
 | reviewer | Synthetic feedback against the GDD and the plan | `feedback/synthetic/` |
 | verifier | `npm test`, plays it in a browser, screenshots | Pushes to main, updates `BOARD.md` |
 | exploit-hunter | Finds farms, skips and stacks that break progression (read-only) | `feedback/synthetic/exploit-hunter/` |
