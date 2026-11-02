@@ -157,7 +157,7 @@ await t(
       crlf,
       fs
         .readFileSync(path.join(DIR, 'briefs', 'security-barks.yaml'), 'utf8')
-        .replace(/\n/g, '\r\n'),
+        .replace(/\r?\n/g, '\r\n'),
     );
     const r = await runCrew({
       briefPath: crlf,
