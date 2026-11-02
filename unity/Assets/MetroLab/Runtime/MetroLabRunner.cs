@@ -1,0 +1,270 @@
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading.Tasks;
+using Metr0niks.CityLab;
+using Metr0niks.RaidLab;
+using InkPoc.Render;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using Debug = UnityEngine.Debug;
+
+namespace Metr0niks.MetroLab
+{
+    // Metro Lab: the whole generated megacity from a seed. The plan (MetroPlan) is built once; vm 2 voxel chunks
+    // stream around the camera (a worker Task generates and meshes, at most two uploads a frame), and a skyline of
+    // plain boxes from the plan stands in for every chunk that is not loaded, so the city runs to the edge.
+    //
+    // Look: Raid Lab's ink stack (InkPoc/InkLit per Ink colour, InkLook for the outline pass, InkVolume on a
+    // global Volume) at night: indigo sky and haze, neon accents. Controls: see MetroCamera; [ ] seed, R random,
+    // M the 8 m scale marker, K skyline on/off, Tab hide the panel.
+    public sealed class MetroLabRunner : MonoBehaviour
+    {
+        public int Seed = 4;
+        public float LoadRadius = 320, UnloadRadius = 384;
+        public VolumeProfile InkVolume;   // InkPoc/InkRender/InkVolume.asset
+
+        public MetroPlan Plan { get; private set; }
+        public double PlanMs;
+        public int LiveChunks => live.Count;
+        public int Triangles;
+        public double ChunkMedianMs, ChunkMaxMs;
+
+        public static readonly Color Haze = new Color(.2f, .2f, .36f);
+
+        Camera cam; MetroCamera fly; Light sun;
+        Material[] inkMats; InkLook ink; Volume inkVol;
+        Transform root, skyRoot; GameObject marker;
+        readonly Dictionary<int, (GameObject go, Mesh mesh, int tris)> live = new Dictionary<int, (GameObject, Mesh, int)>();
+        MeshRenderer[] sky = new MeshRenderer[MetroPlan.Chunks * MetroPlan.Chunks];
+        readonly HashSet<int> pending = new HashSet<int>();
+        readonly ConcurrentQueue<MeshData> done = new ConcurrentQueue<MeshData>();
+        readonly List<double> chunkMs = new List<double>();
+        Task worker; int generation; bool hidePanel, skyOn = true;
+        float fpsAvg = 60;
+
+        void Start()
+        {
+            cam = Camera.main;
+            if (cam == null) cam = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
+            cam.nearClipPlane = .5f; cam.farClipPlane = 4000; cam.fieldOfView = 50;
+            cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            fly = cam.GetComponent<MetroCamera>(); if (fly == null) fly = cam.gameObject.AddComponent<MetroCamera>();
+            sun = FindAnyObjectByType<Light>();
+            if (sun == null || sun.type != LightType.Directional) { sun = new GameObject("Moon").AddComponent<Light>(); sun.type = LightType.Directional; }
+            SetupLook();
+            root = new GameObject("chunks").transform;
+            skyRoot = new GameObject("skyline").transform;
+            Regenerate();
+            Shot(0);
+        }
+
+        // Raid Lab's ink setup, with a night grade: one InkLit material per Ink colour, InkLook, InkVolume.
+        void SetupLook()
+        {
+            var inkLit = Shader.Find("InkPoc/InkLit");
+            inkMats = new Material[Ink.Rgb.Length];
+            var fallback = Shader.Find("Universal Render Pipeline/Lit");
+            for (byte i = 1; i < Ink.Rgb.Length; i++)
+            {
+                uint k = Ink.Rgb[i];
+                var col = new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f);
+                var m = new Material(inkLit != null ? inkLit : fallback) { name = "metro ink " + i };
+                m.SetColor("_BaseColor", col);
+                if (Ink.Glows(i)) { m.SetColor("_EmissionColor", col * 2.6f); m.EnableKeyword("_EMISSION"); }
+                inkMats[i] = m;
+            }
+            if (inkLit == null) Debug.LogWarning("Metro Lab: InkPoc/InkLit not found, using URP Lit");
+            ink = gameObject.AddComponent<InkLook>();
+            ink.injectPass = true;
+            ink.skyTop = new Color(.07f, .07f, .17f);
+            ink.skyBottom = new Color(.27f, .25f, .45f);
+            ink.paperColor = new Color(.86f, .84f, .9f);
+            ink.shadowTint = new Color(.3f, .3f, .55f);
+            if (InkVolume != null)
+            {
+                inkVol = new GameObject("ink volume").AddComponent<Volume>();
+                inkVol.isGlobal = true; inkVol.sharedProfile = InkVolume;
+            }
+            sun.color = new Color(.62f, .68f, 1f); sun.intensity = .55f; sun.shadows = LightShadows.None;   // city-scale walls: a shadow cut-off ring at the shadow distance reads worse than none
+            sun.transform.rotation = Quaternion.Euler(38, 215, 0);
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(.28f, .28f, .42f);
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = Haze; RenderSettings.fogStartDistance = 180; RenderSettings.fogEndDistance = 1900;
+            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Haze;
+        }
+
+        public void Regenerate()
+        {
+            generation++;
+            foreach (var c in live.Values) { Destroy(c.mesh); Destroy(c.go); }
+            live.Clear(); pending.Clear(); chunkMs.Clear();
+            while (done.TryDequeue(out _)) { }
+            var sw = Stopwatch.StartNew();
+            Plan = MetroPlan.Generate(Seed);
+            PlanMs = sw.Elapsed.TotalMilliseconds;
+            Debug.Log($"Metro Lab: seed {Seed} plan {PlanMs:0.0} ms, {Plan.Lots.Count - 1} lots, hash {Plan.PlanHash():x16}");
+            BuildSkyline();
+            if (marker) Destroy(marker);
+            var av = Plan.Avenue;
+            marker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            marker.name = "8 m mech marker";
+            Destroy(marker.GetComponent<Collider>());
+            marker.transform.position = new Vector3(av.NearX - av.Dir * 40, 4, av.CentreZ + 20);
+            marker.transform.localScale = new Vector3(6, 8, 6);
+            marker.GetComponent<Renderer>().sharedMaterial = inkMats[Ink.NeonPink];
+        }
+
+        void BuildSkyline()
+        {
+            foreach (Transform t in skyRoot) { var mf = t.GetComponent<MeshFilter>(); if (mf) Destroy(mf.sharedMesh); Destroy(t.gameObject); }
+            for (int cz = 0; cz < MetroPlan.Chunks; cz++)
+                for (int cx = 0; cx < MetroPlan.Chunks; cx++)
+                {
+                    var d = MetroMesh.Skyline(Plan, cx, cz);
+                    var go = Spawn($"sky {cx},{cz}", skyRoot, d, Vector3.zero, out _);
+                    var r = go.GetComponent<MeshRenderer>();
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                    sky[cz * MetroPlan.Chunks + cx] = r;
+                }
+        }
+
+        GameObject Spawn(string name, Transform parent, MeshData d, Vector3 pos, out Mesh mesh)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            mesh = new Mesh { name = name };
+            d.Upload(mesh);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            var mats = new Material[d.Colours.Count];
+            for (int i = 0; i < mats.Length; i++) mats[i] = inkMats[d.Colours[i]];
+            mr.sharedMaterials = mats;
+            return go;
+        }
+
+        public void Shot(int i)
+        {
+            var p = Plan; var av = p.Avenue; var pz = p.Plaza; var ic = p.Interchange;
+            const float S = MetroPlan.Size;
+            switch (i)
+            {
+                case 1: fly.LookFrom(new Vector3(av.FarX + av.Dir * 30, 22, av.CentreZ - 30), new Vector3(av.NearX, 70, av.CentreZ)); break;
+                case 2: fly.LookFrom(new Vector3(pz.CX - av.Dir * 104, 34, pz.CZ - 84), new Vector3(pz.CX + av.Dir * 40, 22, pz.CZ + 30)); break;
+                case 3:
+                    float sx = ic.X0 - 70 < 0 ? ic.X1 + 70 : ic.X0 - 70;
+                    fly.LookFrom(new Vector3(sx, 150, ic.Z0 - 60), new Vector3(ic.XM, 40, (ic.ZB + ic.ZT) / 2f)); break;
+                default: fly.LookFrom(new Vector3(S / 2, 760, -420), new Vector3(S / 2, 0, S * .55f)); break;
+            }
+        }
+
+        void Update()
+        {
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                for (int k = 0; k < 4; k++) if (kb[(Key)((int)Key.Digit1 + k)].wasPressedThisFrame) Shot(k);
+                if (kb.tabKey.wasPressedThisFrame) hidePanel = !hidePanel;
+                if (kb.mKey.wasPressedThisFrame && marker) marker.SetActive(!marker.activeSelf);
+                if (kb.kKey.wasPressedThisFrame) skyOn = !skyOn;
+                if (kb.rKey.wasPressedThisFrame) { Seed = Random.Range(1, 100000); Regenerate(); }
+                if (kb.leftBracketKey.wasPressedThisFrame) { Seed--; Regenerate(); }
+                if (kb.rightBracketKey.wasPressedThisFrame) { Seed++; Regenerate(); }
+            }
+            fpsAvg = Mathf.Lerp(fpsAvg, 1 / Mathf.Max(1e-4f, Time.unscaledDeltaTime), .05f);
+            Stream();
+        }
+
+        void Stream()
+        {
+            var cp = cam.transform.position;
+            // upload finished chunks, at most two a frame
+            for (int n = 0; n < 2 && done.TryDequeue(out var d); n++)
+            {
+                int key = d.CZ * MetroPlan.Chunks + d.CX;
+                pending.Remove(key);
+                if (live.ContainsKey(key) || Dist(d.CX, d.CZ, cp) > UnloadRadius) continue;
+                chunkMs.Add(d.Ms);
+                var go = Spawn($"chunk {d.CX},{d.CZ}", root, d, new Vector3(d.CX * MetroPlan.ChunkM, -2, d.CZ * MetroPlan.ChunkM), out var mesh);
+                go.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
+                live[key] = (go, mesh, d.Triangles);
+            }
+            // unload far chunks
+            List<int> drop = null;
+            foreach (var kv in live)
+                if (Dist(kv.Key % MetroPlan.Chunks, kv.Key / MetroPlan.Chunks, cp) > UnloadRadius) (drop ??= new List<int>()).Add(kv.Key);
+            if (drop != null) foreach (int k in drop) { Destroy(live[k].mesh); Destroy(live[k].go); live.Remove(k); }
+            // skyline stands in wherever a chunk is not live
+            Triangles = 0;
+            for (int k = 0; k < sky.Length; k++)
+            {
+                bool on = skyOn && !live.ContainsKey(k);
+                if (sky[k] && sky[k].enabled != on) sky[k].enabled = on;
+            }
+            foreach (var c in live.Values) Triangles += c.tris;
+            // queue the nearest missing chunks to the worker
+            if (worker == null || worker.IsCompleted)
+            {
+                var want = new List<(float d, int cx, int cz)>();
+                for (int cz = 0; cz < MetroPlan.Chunks; cz++)
+                    for (int cx = 0; cx < MetroPlan.Chunks; cx++)
+                    {
+                        int key = cz * MetroPlan.Chunks + cx; float dd = Dist(cx, cz, cp);
+                        if (dd <= LoadRadius && !live.ContainsKey(key) && !pending.Contains(key)) want.Add((dd, cx, cz));
+                    }
+                if (want.Count == 0) { UpdateStats(); return; }
+                want.Sort((a, b) => a.d.CompareTo(b.d));
+                var batch = new List<(int, int)>();
+                for (int k = 0; k < want.Count && k < 6; k++) { batch.Add((want[k].cx, want[k].cz)); pending.Add(want[k].cz * MetroPlan.Chunks + want[k].cx); }
+                var plan = Plan; int gen = generation;
+                worker = Task.Run(() =>
+                {
+                    var buf = new MeshBuffers();
+                    foreach (var (cx, cz) in batch)
+                    {
+                        if (gen != generation) return;
+                        var sw = Stopwatch.StartNew();
+                        var g = MetroChunks.Chunk(plan, cx, cz, 2);
+                        double genMs = sw.Elapsed.TotalMilliseconds;
+                        var d = MetroMesh.Build(g, buf);
+                        d.CX = cx; d.CZ = cz; d.Ms = genMs;
+                        if (gen == generation) done.Enqueue(d);
+                    }
+                });
+            }
+            UpdateStats();
+        }
+
+        void UpdateStats()
+        {
+            if (chunkMs.Count == 0) return;
+            var s = new List<double>(chunkMs); s.Sort();
+            ChunkMedianMs = s[s.Count / 2]; ChunkMaxMs = s[s.Count - 1];
+        }
+
+        static float Dist(int cx, int cz, Vector3 p)
+        {
+            float x = (cx + .5f) * MetroPlan.ChunkM - p.x, z = (cz + .5f) * MetroPlan.ChunkM - p.z;
+            return Mathf.Sqrt(x * x + z * z);
+        }
+
+        void OnGUI()
+        {
+            if (Plan == null || hidePanel) return;
+            GUI.matrix = Matrix4x4.Scale(Vector3.one * Mathf.Max(1, Screen.height / 900f));
+            GUILayout.BeginArea(new Rect(10, 10, 380, 150), GUI.skin.box);
+            GUILayout.Label($"Metro Lab  seed {Seed}   {fpsAvg:0} fps");
+            GUILayout.Label($"plan {PlanMs:0} ms   chunk {ChunkMedianMs:0.0} ms median, {ChunkMaxMs:0.0} max");
+            GUILayout.Label($"{live.Count} live chunks ({pending.Count} queued)   {Triangles:N0} chunk triangles");
+            GUILayout.Label("WASD fly, right-drag look, Q/E down/up, Shift x4, scroll speed. 1 overview, 2 avenue, 3 plaza, 4 interchange. [ ] seed, R random, M 8 m marker, K skyline, Tab hide",
+                new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 11 });
+            GUILayout.EndArea();
+        }
+
+        void OnDestroy() { generation++; }
+    }
+}
