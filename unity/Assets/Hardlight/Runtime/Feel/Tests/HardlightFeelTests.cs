@@ -145,6 +145,22 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheMechsFootTramplesACrateItReaches()
+        {
+            var crate = new HlDressing.Item { Kind = HlDressing.Kind.Crate, Pos = new Vector3(10, 1.65f, 10), Size = new Vector3(1.3f, 1.3f, 1.3f) };
+            Assert.IsTrue(HlDressing.Tramples(new Vector3(12.5f, 1f, 10f), crate));
+            Assert.IsFalse(HlDressing.Tramples(new Vector3(16f, 1f, 10f), crate));
+            Assert.IsFalse(HlDressing.Tramples(new Vector3(10f, 14f, 10f), crate));   // the mech on the deck above
+        }
+
+        [Test]
+        public void HitStopEasesOutWithinTwoFrames()
+        {
+            Assert.Greater(HlFeel.HoldEaseOut, 0f);
+            Assert.LessOrEqual(HlFeel.HoldEaseOut, 2f / 60f + 1e-4f);
+        }
+
+        [Test]
         public void SignsHangAboveTheMechsHeadroom()
         {
             var g = D().Grid;

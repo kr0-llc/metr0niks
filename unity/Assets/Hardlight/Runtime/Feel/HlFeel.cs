@@ -23,6 +23,9 @@ namespace Hardlight.Runtime.Feel
 
         // hit-stop hold
         float holdT; int holdEnemy = -1; Vector3 holdEnemyPos; Quaternion holdEnemyRot; Vector3 holdMechPos; bool holdMech;
+        // after the hold the views ease to where the sim already is over about two frames, instead of popping (up to 0.64 m)
+        public const float HoldEaseOut = 0.035f;
+        float easeT; int easeEnemy = -1;
 
         void Awake()
         {
@@ -37,6 +40,7 @@ namespace Hardlight.Runtime.Feel
             Look = gameObject.AddComponent<HlLook>(); Look.Init(runner);
             Dressing = new GameObject("dressing").AddComponent<HlDressing>();
             Dressing.transform.SetParent(transform, false);
+            Dressing.Trampled += p => { Bursts.Emit(Burst.Dust, p, 6, Vector3.zero, 1f); Bursts.Emit(Burst.Chips, p + Vector3.up * 0.5f, 5, Vector3.down); };
         }
 
         void OnEnable() { if (runner != null) runner.SimEvent += OnSim; }
@@ -205,7 +209,7 @@ namespace Hardlight.Runtime.Feel
             if (runner.Raid != seenRaid)
             {
                 seenRaid = runner.Raid;
-                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); Audio.StopHum(); holdT = 0; RestoreMech();
+                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); Audio.StopHum(); holdT = 0; easeT = 0; RestoreMech();
                 Dressing.Build(runner.Raid.District, runner.Seed);
                 if (runner.Chase != null) runner.Chase.Pitch = HlLook.StartPitch;
             }
@@ -219,8 +223,21 @@ namespace Hardlight.Runtime.Feel
                 holdT -= Time.unscaledDeltaTime;
                 foreach (var v in runner.Actors.EnemyViews) if (v.Id == holdEnemy) v.transform.SetPositionAndRotation(holdEnemyPos, holdEnemyRot);
                 if (holdMech && runner.Actors.Mechs.Count > 0 && runner.Actors.Mechs[0].Breaker != null) runner.Actors.Mechs[0].Breaker.transform.position = holdMechPos;
-                if (holdT <= 0) RestoreMech();
+                if (holdT <= 0) { easeT = HoldEaseOut; easeEnemy = holdEnemy; RestoreMech(); }
             }
+            else if (easeT > 0)
+            {
+                easeT -= Time.unscaledDeltaTime;
+                float k = Mathf.SmoothStep(0f, 1f, 1f - Mathf.Clamp01(easeT / HoldEaseOut));
+                foreach (var v in runner.Actors.EnemyViews)
+                    if (v.Id == easeEnemy) v.transform.SetPositionAndRotation(Vector3.Lerp(holdEnemyPos, v.transform.position, k), Quaternion.Slerp(holdEnemyRot, v.transform.rotation, k));
+                if (runner.Actors.Mechs.Count > 0 && runner.Actors.Mechs[0].Breaker != null)
+                {
+                    var t = runner.Actors.Mechs[0].Breaker.transform;
+                    t.position = Vector3.Lerp(holdMechPos, t.position, k);
+                }
+            }
+            if (runner.Actors.Mechs.Count > 0) { var mv = runner.Actors.Mechs[0]; Dressing.Tick(Vector3.Lerp(mv.Prev, mv.Cur, runner.Alpha)); }
             Hud.Tick(TorsoScreen(), runner.Raid.State == RaidState.Playing && !runner.Paused && !runner.Raid.Mechs[0].Dead);
         }
 

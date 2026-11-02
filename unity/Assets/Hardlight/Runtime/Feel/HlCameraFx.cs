@@ -13,6 +13,7 @@ namespace Hardlight.Runtime.Feel
         float punch, punchV;                 // FOV offset (degrees), spring
         Vector3 push; float pushT;           // a short shove of the lens toward the strike
         float holdT; Vector3 holdPos; Quaternion holdRot; float holdFov; bool holding;
+        float easeT;                         // after a hold the lens eases back to the chase pose (HlFeel.HoldEaseOut)
         Vector3 savedPos; Quaternion savedRot; float savedFov; bool saved;
         float seedT;
 
@@ -40,7 +41,7 @@ namespace Hardlight.Runtime.Feel
             holding = true; holdT = Mathf.Max(holdT, s);
         }
 
-        public void Clear() { Shake.Add(-1f); punch = punchV = 0; pushT = 0; holdT = 0; holding = false; }
+        public void Clear() { Shake.Add(-1f); punch = punchV = 0; pushT = 0; holdT = 0; holding = false; easeT = 0; }
 
         void Update()
         {
@@ -51,7 +52,8 @@ namespace Hardlight.Runtime.Feel
             float k = 260f, c = 22f;
             punchV += (-k * punch - c * punchV) * dt; punch += punchV * dt;
             pushT = Mathf.Max(0, pushT - dt);
-            if (holding) { holdT -= dt; if (holdT <= 0) holding = false; }
+            if (holding) { holdT -= dt; if (holdT <= 0) { holding = false; easeT = HlFeel.HoldEaseOut; } }
+            else if (easeT > 0) easeT -= dt;
             seedT += dt;
         }
 
@@ -61,6 +63,11 @@ namespace Hardlight.Runtime.Feel
             var t = cam.transform;
             savedPos = t.position; savedRot = t.rotation; savedFov = cam.fieldOfView; saved = true;
             Vector3 pos = holding ? holdPos : savedPos; Quaternion rot = holding ? holdRot : savedRot; float fov = holding ? holdFov : savedFov;
+            if (!holding && easeT > 0)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, 1f - Mathf.Clamp01(easeT / HlFeel.HoldEaseOut));
+                pos = Vector3.Lerp(holdPos, savedPos, k); rot = Quaternion.Slerp(holdRot, savedRot, k); fov = Mathf.Lerp(holdFov, savedFov, k);
+            }
             float a = Shake.Amount;
             if (a > 0.0001f)
             {

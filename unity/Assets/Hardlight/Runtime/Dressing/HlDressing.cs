@@ -32,6 +32,11 @@ namespace Hardlight.Runtime.Dressing
         readonly List<Light> lights = new List<Light>();
         readonly HashSet<int> gone = new HashSet<int>();
         readonly HashSet<int> dirtyRegions = new HashSet<int>();
+        // crates and bins stand at the wall foot, inside the mech's walk band: each is its own object, and the mech
+        // tramples it (gone, with a puff of dust) as soon as its 5 x 5 m foot reaches it, so feet never pass through
+        readonly List<(Transform t, Item it)> crates = new List<(Transform, Item)>();
+        public const float MechHalfFoot = 2.5f;
+        public event System.Action<Vector3> Trampled;
 
         static readonly int[] DX = { 1, -1, 0, 0 }, DZ = { 0, 0, 1, -1 };
         static readonly Color NeonPink = HlPalette.Hex("ff4f9a"), NeonCyan = HlPalette.Hex("44e0ff"), NeonWarm = HlPalette.Hex("fff0d0");
@@ -165,10 +170,13 @@ namespace Hardlight.Runtime.Dressing
             regions.Clear(); gone.Clear();
             foreach (var l in lights) if (l) Destroy(l.gameObject);
             lights.Clear();
+            foreach (var c in crates) if (c.t) Destroy(c.t.gameObject);
+            crates.Clear();
             Items.Clear(); Items.AddRange(Place(d, seed));
             var keys = new HashSet<int>();
             foreach (var it in Items) keys.Add(RegionOf(it.Pos));
             foreach (var k in keys) BuildRegion(k);
+            BuildCrates();
             // neon pools: the biggest signs throw coloured light on the street (a few, spread out)
             var used = new HashSet<int>();
             foreach (var it in Items)
@@ -190,6 +198,57 @@ namespace Hardlight.Runtime.Dressing
             if (district == null || chunk <= 0 || !gone.Add(chunk)) return;
             foreach (var it in Items) if (it.Chunk == chunk || it.Chunk2 == chunk) dirtyRegions.Add(RegionOf(it.Pos));
             foreach (var l in lights) if (l && Chunk(district, (int)l.transform.position.x, (int)l.transform.position.y, (int)l.transform.position.z) == chunk) l.enabled = false;
+            foreach (var c in crates) if (c.it.Chunk == chunk && c.t) c.t.gameObject.SetActive(false);
+        }
+
+        // True when the mech's square foot (feet at mechFeet, 10 m tall) overlaps a crate standing at the wall foot.
+        public static bool Tramples(Vector3 mechFeet, in Item crate)
+        {
+            float half = Mathf.Max(crate.Size.x, crate.Size.z) * 0.5f;
+            float reach = MechHalfFoot + half + 0.3f;
+            if (Mathf.Abs(mechFeet.x - crate.Pos.x) > reach || Mathf.Abs(mechFeet.z - crate.Pos.z) > reach) return false;
+            float bottom = crate.Pos.y - crate.Size.y * 0.5f, top = crate.Pos.y + crate.Size.y * 0.5f;
+            return mechFeet.y < top && mechFeet.y + 10f > bottom;
+        }
+
+        // Called by the feel layer each frame with every mech's interpolated feet.
+        public void Tick(Vector3 mechFeet)
+        {
+            for (int i = 0; i < crates.Count; i++)
+            {
+                var (t, it) = crates[i];
+                if (t == null || !t.gameObject.activeSelf || !Tramples(mechFeet, it)) continue;
+                t.gameObject.SetActive(false);
+                Trampled?.Invoke(it.Pos);
+            }
+        }
+
+        readonly Dictionary<(Vector3, Color), Mesh> crateMeshes = new Dictionary<(Vector3, Color), Mesh>();
+
+        void BuildCrates()
+        {
+            var root = new GameObject("crates").transform;
+            root.SetParent(transform, false);
+            var b = new MeshB();
+            foreach (var it in Items)
+            {
+                if (it.Kind != Kind.Crate) continue;
+                if (!crateMeshes.TryGetValue((it.Size, it.Colour), out var mesh))
+                {
+                    b.Clear(); b.Box(Vector3.zero, Quaternion.identity, it.Size, it.Colour);
+                    mesh = new Mesh { name = "hl crate" };
+                    mesh.SetVertices(b.V); mesh.SetNormals(b.N); mesh.SetColors(b.C); mesh.SetUVs(0, b.U); mesh.SetTriangles(b.T, 0); mesh.RecalculateBounds();
+                    crateMeshes[(it.Size, it.Colour)] = mesh;
+                }
+                var go = new GameObject("crate");
+                go.transform.SetParent(root, false);
+                var n = new Vector3(DX[it.Dir], 0, DZ[it.Dir]);
+                go.transform.SetPositionAndRotation(it.Pos, Quaternion.Euler(0, Quaternion.LookRotation(n, Vector3.up).eulerAngles.y + (it.Glyph % 9 - 4) * 3f, 0));
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = litMat;
+                crates.Add((go.transform, it));
+            }
+            regions[-1] = root.gameObject;
         }
 
         void LateUpdate()
@@ -243,7 +302,7 @@ namespace Hardlight.Runtime.Dressing
                         lit.Box(it.Pos + n * (it.Size.z * 0.5f + 0.02f), rot, new Vector3(it.Size.x * 0.7f, it.Size.y * 0.7f, 0.05f), HlPalette.Hex("2a2a40"));
                         break;
                     case Kind.Pipe: lit.Box(it.Pos, rot, it.Size, it.Colour); break;
-                    case Kind.Crate: lit.Box(it.Pos, Quaternion.Euler(0, rot.eulerAngles.y + (it.Glyph % 9 - 4) * 3f, 0), it.Size, it.Colour); break;
+                    case Kind.Crate: break;     // its own object (BuildCrates), so the mech can trample it
                     case Kind.Cable: break;
                 }
             }
