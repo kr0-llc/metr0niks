@@ -3,6 +3,16 @@
     "scenario": {
       "type": "http",
       "url": "https://mcp.scenario.com/mcp"
+    },
+    "gemini": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@rlabs-inc/gemini-mcp@0.8.1"],
+      "env": {
+        "GEMINI_API_KEY": "${GEMINI_API_KEY:-proxy-injected}",
+        "GEMINI_MODEL": "gemini-3-flash-preview",
+        "GEMINI_OUTPUT_DIR": "${GEMINI_OUTPUT_DIR:-art/drafts/gemini-mcp}"
+      }
     }
   }
 }
