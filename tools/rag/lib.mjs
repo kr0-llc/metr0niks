@@ -102,15 +102,15 @@ export function splitFrontMatter(text) {
 
 // ---------- loading ----------
 // Windows checkouts (core.autocrlf) give CRLF; parse as LF.
-const readText = p => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+const readText = p => fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
 
-function walk(dir, ext) {
-  const abs = path.join(ROOT, dir);
+function walk(dir, ext, root = ROOT) {
+  const abs = path.join(root, dir);
   if (!fs.existsSync(abs)) return [];
   const out = [];
   for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
     const rel = path.posix.join(dir, e.name);
-    if (e.isDirectory()) out.push(...walk(rel, ext));
+    if (e.isDirectory()) out.push(...walk(rel, ext, root));
     else if (e.name.endsWith(ext)) out.push(rel);
   }
   return out.sort();
@@ -143,16 +143,16 @@ export function loadContent(root = ROOT) {
 // drafts on disk. Canon specs are the approved art; everything else is a draft under review.
 const IMAGE = /\.(jpe?g|png|webp|gif|glb)$/i;
 
-function walkFiles(dir) {
-  const abs = path.join(ROOT, dir);
+function walkFiles(root, dir) {
+  const abs = path.join(root, dir);
   if (!fs.existsSync(abs)) return [];
   const out = [];
   for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
     if (e.name === '_retired') continue;
     const rel = path.posix.join(dir, e.name);
-    if (e.isDirectory()) out.push(...walkFiles(rel)); else if (IMAGE.test(e.name)) out.push(rel);
+    if (e.isDirectory()) out.push(...walkFiles(root, rel)); else if (IMAGE.test(e.name)) out.push(rel);
   }
-  return out.sort();
+  return out.sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 }
 
 function referencePage(root, canon) {
@@ -170,15 +170,15 @@ function section(body, name) {
 
 export function loadArt(root = ROOT) {
   const out = [];
-  for (const rel of walk('art/specs', '.md')) {
+  for (const rel of walk('art/specs', '.md', root)) {
     if (!/\/ASSET-\d+/.test(rel)) continue;
     const { fm, body } = splitFrontMatter(readText(path.join(root, rel)));
     if (!fm || !fm.id) continue;
-    const canon = (Array.isArray(fm.canon) ? fm.canon : []).filter(Boolean);
+    const canon = (Array.isArray(fm.canon) ? fm.canon : []).filter(c => c && !String(c).includes('/_retired/'));
     out.push({
       path: rel, asset_id: fm.id, name: fm.name || fm.id, art_status: fm.status || 'spec',
       category: fm.category || '', target: fm.target || '', lore_ids: Array.isArray(fm.lore_ids) ? fm.lore_ids : [],
-      canon, reference: referencePage(root, canon), drafts: walkFiles(`art/drafts/${fm.id}`),
+      canon, reference: referencePage(root, canon), drafts: walkFiles(root, `art/drafts/${fm.id}`),
       look: section(body, 'Look'), marks: section(body, "kr0's marks"), why: section(body, 'Why'),
     });
   }
@@ -219,9 +219,9 @@ export function buildChunks(root = ROOT, { entries = loadLore(root), content = l
     const text = [`${a.name}. ${a.art_status} ${a.category} ${a.target} art.`,
       a.lore_ids.length ? `Lore: ${a.lore_ids.join(', ')}.` : '',
       a.canon.length ? `Canon: ${a.canon.join(', ')}.` : 'No canon image yet.',
-      a.look, a.marks ? `kr0's marks: ${a.marks}` : '', a.why].filter(Boolean).join('\n').slice(0, MAX_CHUNK);
-    chunks.push({ path: a.path, lore_id: null, status, kind: 'art', chunk_id: `art:${a.asset_id}`, heading: `${a.asset_id} ${a.name}`, line: 1, text,
-      asset_id: a.asset_id, art_status: a.art_status, canon: a.canon, reference: a.reference, drafts: a.drafts, lore_ids: a.lore_ids });
+      a.marks ? `kr0's marks: ${a.marks}` : '', a.look, a.why].filter(Boolean).join('\n');
+    chunks.push(...capped({ path: a.path, lore_id: null, status, kind: 'art', chunk_id: `art:${a.asset_id}`, heading: `${a.asset_id} ${a.name}`, line: 1, text,
+      asset_id: a.asset_id, art_status: a.art_status, canon: a.canon, reference: a.reference, drafts: a.drafts, lore_ids: a.lore_ids }));
   }
   for (const e of entries) {
     const f = e.fm;
@@ -368,7 +368,7 @@ export function checkLore({ entries = loadLore(), content = loadContent() } = {}
 }
 
 export function formatHit(h, i) {
-  const c = h.chunk, tag = c.kind === 'lore' ? `${c.status} ${c.lore_id}` : c.kind === 'art' && c.asset_id ? `art ${c.art_status} ${c.asset_id}` : c.kind;
+  const c = h.chunk, tag = c.kind === 'lore' ? `${c.status} ${c.lore_id}` : c.kind === 'art' && c.asset_id ? `art ${c.art_status} ${c.asset_id}` : c.kind === 'art' ? 'art notes (status: see its spec)' : c.kind;
   const text = c.text.replace(/\s+/g, ' ');
   let out = `${i + 1}. [${tag}] ${c.path}:${c.line}  ${c.heading || ''}  (${h.score.toFixed(2)})\n   ${text.length > 240 ? text.slice(0, 240) + '…' : text}`;
   if (c.asset_id) {

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { ROOT, loadArt, buildChunks, buildIndex, search, formatHit } from '../../tools/rag/lib.mjs';
 
 let n = 0;
@@ -38,10 +39,17 @@ t('canon-only art search returns only approved art', () => {
   assert.ok(hits.length >= 3);
   for (const c of hits) assert.equal(c.status, 'canon', c.chunk_id);
 });
-t('drafts are listed but never as canon, and _retired is skipped', () => {
-  const a = art.find(x => x.asset_id === 'ASSET-002');
-  assert.ok(a.drafts.length);
-  assert.ok(a.drafts.every(d => !d.includes('_retired')));
+t('_retired drafts and canon paths are skipped; drafts sort by run number', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rag-art-'));
+  const w = (p, c = 'x') => { fs.mkdirSync(path.dirname(path.join(tmp, p)), { recursive: true }); fs.writeFileSync(path.join(tmp, p), c); };
+  w('art/specs/ASSET-900-x.md', '---\nid: ASSET-900\nname: X\nstatus: canon\ncanon: [art/levels/x/canon/a.jpg, art/levels/x/_retired/old.jpg]\n---\n## Look\n\n- x\n');
+  for (const f of ['r2/a.jpg', 'r10/a.jpg', '_retired/b.jpg']) w(`art/drafts/ASSET-900/${f}`);
+  w('art/levels/x/canon/a.jpg'); w('art/levels/x/reference.html');
+  const [a] = loadArt(tmp);
+  assert.deepEqual(a.canon, ['art/levels/x/canon/a.jpg']);
+  assert.deepEqual(a.drafts, ['art/drafts/ASSET-900/r2/a.jpg', 'art/drafts/ASSET-900/r10/a.jpg']);
+  assert.equal(a.reference, 'art/levels/x/reference.html');
+  fs.rmSync(tmp, { recursive: true, force: true });
 });
 t('printed hits show canon paths and the reference page', () => {
   const h = search(index, 'Bulwark shield reference', { k: 1, kinds: ['art'] })[0];

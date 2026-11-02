@@ -7,7 +7,7 @@
     "lore:ask": "node tools/rag/ask.mjs",
     "lore:get": "node tools/rag/get.mjs",
     "lore:check": "node tools/rag/check.mjs",
-    "art:find": "node tools/rag/ask.mjs --kind art,style",
+    "art:find": "node tools/rag/ask.mjs --only art,style",
     "lore:cowrite": "node tools/gemini/cowrite.mjs",
     "art:gemini": "node tools/gemini/image.mjs",
     "art:check": "node tests/art/spec-check.mjs",
