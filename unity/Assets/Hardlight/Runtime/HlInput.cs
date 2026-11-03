@@ -36,7 +36,7 @@ namespace Hardlight.Runtime
                     if (px != 0 || pz != 0)
                     {
                         var (wx, wz) = HlControls.MoveFromCamera(Chase.Yaw, px, pz);
-                        var pan = Chase.NetPan + new Vector2(wx, wz) * (70f * Chase.NetZoom * Time.unscaledDeltaTime);
+                        var pan = Chase.NetPan + new Vector2(wx, wz) * (110f * Chase.NetZoom * Time.unscaledDeltaTime);
                         Chase.NetPan = Vector2.ClampMagnitude(pan, ChaseCamera.NetPanMax);
                     }
                 }

@@ -83,11 +83,12 @@ namespace Hardlight.Sim
         public const int DroneScrapMin = 3, DroneScrapMax = 5, WalkerScrapMin = 8, WalkerScrapMax = 10;
 
         // ---- waves (GDD T.waves; the boss slot holds an Elite walker until M4)
-        public const float SpawnFar = 60f, SpawnNear = 36f, SpawnMaxPath = 100f;   // 60 to 100 m along the nav path when the band allows
+        public const float SpawnFar = 90f, SpawnNear = 54f, SpawnMaxPath = 150f;   // 90 to 150 m along the nav path when the band allows (x1.5 with the bigger district, kr0 2026-11-03)
         public const float FirstWaveMin = 40f, FirstWaveMax = 90f;                 // wave 1 drops in sight of the insertion (first contact under 10 s)
         public const float CloseInAfter = 20f;      // seconds after the last drop that every enemy still alive is marked and closes in (dead air, QA pass 2026-11-03)
-        public const float StragRange = 35f, StragAfter = 15f;   // a marked walker, Bulwark, sniper or boss this far from every mech for this long is dropped in again near them
-        public const float StragNear = 22f, StragStall = 25f;   // QA-1: a marked walker, Bulwark or sniper that has not come within StragNear of any mech for StragStall seconds is dropped in again near them, even inside StragRange
+        public const float StragRange = 55f, StragAfter = 15f;   // a marked walker, Bulwark, sniper or boss this far from every mech for this long is dropped in again near them
+        public const float StragNear = 35f, StragStall = 25f;   // QA-1: a marked walker, Bulwark or sniper that has not come within StragNear of any mech for StragStall seconds is dropped in again near them, even inside StragRange
+        public const float StragDropLo = 42f, StragDropHi = 72f;   // a straggler is dropped in again this far from a mech (was 28 to 48 in the 192 m district)
         public const int MarkLast = 2;             // the last enemies of a wave get marked
 
         // ---- scrap
@@ -106,7 +107,7 @@ namespace Hardlight.Sim
 
         // ---- pods (replace M1's wave-clear repair)
         public const float PodMarker = 3f, PodFall = 30f;
-        public const float PodPathLo = 25f, PodPathHi = 55f, PodTake = 4.4f;
+        public const float PodPathLo = 40f, PodPathHi = 85f, PodTake = 4.4f;   // x1.5 with the bigger district
         public const float PodSeekHp = 0.5f;       // a drone goes for a pod below half health
         public const float PodGrabNear = 0f;       // a healthy drone also grabs a pod nearer to it than to any mech within this; 0 = off (tuned: at 20 m enemies stole about 55%)
 

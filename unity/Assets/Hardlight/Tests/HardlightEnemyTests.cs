@@ -734,16 +734,16 @@ namespace Hardlight.Tests
         {
             var r = Quiet(); var m = Plaza(r); var s = Perched(r);
             m.X = s.X - 8f; m.Z = s.Z; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
-            float peak = s.Y, mid = float.NaN; bool left = false;
+            float peak = s.Y, mid = float.NaN, midExpect = float.NaN; bool left = false;   // a long hop is several legs in the 1.8x district: the arc is checked on the first one
             for (int i = 0; i < 400; i++)
             {
                 r.Step(new[] { Stand(m) });
-                if (s.State == EState.Jump && s.Crouch <= 0f && s.T > 0) { left = true; peak = Math.Max(peak, s.Y); if (float.IsNaN(mid) && s.T <= HlRoster.SniperHopTime * 0.5f) mid = s.Y; }
+                if (s.State == EState.Jump && s.Crouch <= 0f && s.T > 0) { left = true; peak = Math.Max(peak, s.Y); if (float.IsNaN(mid) && s.T <= HlRoster.SniperHopTime * 0.5f) { mid = s.Y; midExpect = (s.Ay + s.Aux) * 0.5f + HlRoster.SniperHopArc; } }
                 if (left && s.State != EState.Jump) break;
             }
             Assert.IsTrue(left);
             Assert.Greater(peak, Math.Max(s.Ay, s.Aux) + 1f, "it rises above both roofs");
-            Assert.AreEqual((s.Ay + s.Aux) * 0.5f + HlRoster.SniperHopArc, mid, 0.6f, "the apex is the arc above the straight line");
+            Assert.AreEqual(midExpect, mid, 0.6f, "the apex is the arc above the straight line");
         }
 
         [Test]

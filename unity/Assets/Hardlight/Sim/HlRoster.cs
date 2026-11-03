@@ -5,25 +5,25 @@ namespace Hardlight.Sim
     // The roster beyond the riot drone and the police walker (GDD-D66, GDD-D71): rooftop sniper, tick drone, Bulwark and the
     // wave-3 boss. Hardlight's numbers for them, in its metres and seconds: the GDD's lengths are x HlTune.LenK, its speeds x
     // HlTune.SpeedK. How many of each a wave holds is the profile's roster table (Core RulesProfile.Roster and Bosses).
-    // The district is small (a 12 m street) and the mech is 6.5 m, so a boss is 2 to 3 mech heights, not a skyline monster.
+    // The district was small (a 12 m street, now 20 m with a 26 m avenue lane) and the mech is 6.5 m, so a boss is 2 to 3 mech heights, not a skyline monster.
     public static class HlRoster
     {
         // ---- rooftop sniper: perches on a chunk top with a line of sight, a long laser tell, one hard shot
         public const float SniperHp = 110f, SniperRadius = 1.82f, SniperHeight = 5.04f;   // 1.4x the first cut: kr0 found it too small
-        public const float SniperSight = 80f;                  // 15 GDD metres, cut to the district
-        public const float SniperRangeLo = 22f, SniperRangeHi = 68f;   // a perch is picked this far from the mech it hunts
+        public const float SniperSight = 120f;                 // 15 GDD metres, cut to the district
+        public const float SniperRangeLo = 33f, SniperRangeHi = 102f;   // a perch is picked this far from the mech it hunts
         public const float SniperWind = 1.5f, SniperLockAt = 0.35f; // the laser tracks the mech, then locks this long before the shot
         public const float SniperEvery = 4.0f, SniperDmg = 20f, SniperHitR = 2.6f;   // a mech that has not left the locked point is hit
         public const float SniperHopMin = 7f, SniperHopMax = 10f;  // seconds on a perch before it hops (the GDD: 6 to 9)
-        public const float SniperBlindHop = 2f, SniperNearHop = 20f;
-        public const float SniperHopTime = 0.8f, SniperHopArc = 5f;     // one leap: a quick parabola, 0.8 s in the air
-        public const float SniperCrouch = 0.45f, SniperChain = 0.12f, SniperLeapMax = 26f, SniperLeapRise = 10f;   // crouch tell before the first leap; the squat between chained leaps; the longest leap and the highest climb of one
+        public const float SniperBlindHop = 2f, SniperNearHop = 30f;
+        public const float SniperHopTime = 1.1f, SniperHopArc = 5f;     // one leap: a quick parabola, 1.1 s in the air (0.8 s in the 192 m district; 20 m streets need longer leaps)
+        public const float SniperCrouch = 0.45f, SniperChain = 0.12f, SniperLeapMax = 38f, SniperLeapRise = 10f;   // crouch tell before the first leap; the squat between chained leaps; the longest leap and the highest climb of one
         public const float SniperFallMin = 3f, SniperFallDmg = 60f, SniperStun = 2f;   // a fall of this many metres hurts and stuns
         public const float SniperRetry = 1f;                   // seconds between perch searches when it has none
         public const float SniperCommitAfter = 15f, SniperRedeployAfter = 30f;   // QA-1: one of the last enemies with no shot this long commits to the street; still blind this long it is dropped in again
         public const int SniperMaxHops = 2;                    // QA-1: a sniper that has relocated this many times without a shot commits to the street
-        public const float SniperMarkedGiveUp = 4f, SniperMarkedHi = 40f;   // a marked sniper (one of the last, or a dragged-out wave) comes down after 4 s without sight and only perches within 40 m
-        public const float SniperGiveUp = 12f, SniperStreetLo = 24f, SniperStreetHi = 60f;   // no sight and no roof for this long: it comes down to the street, in sight of a mech
+        public const float SniperMarkedGiveUp = 4f, SniperMarkedHi = 60f;   // a marked sniper (one of the last, or a dragged-out wave) comes down after 4 s without sight and only perches within 40 m
+        public const float SniperGiveUp = 12f, SniperStreetLo = 36f, SniperStreetHi = 90f;   // no sight and no roof for this long: it comes down to the street, in sight of a mech
         public const int SniperScrapMin = 6, SniperScrapMax = 8;
         public const float BwSniper = 6f;
 

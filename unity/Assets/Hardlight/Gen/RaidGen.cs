@@ -24,19 +24,25 @@ namespace Hardlight.Gen
         public int[] StairTop, StairFoot;
         public int StairSt;                            // z of the street the grand stair is cut into
         public int AvA, DeckX, DeckW, AvB, PodX;       // band edges along x
+        public int[] Streets;                          // z where each east-west street starts (St wide), west to east it runs the whole length
+        public int PlazaSt, InsertSt, RampX, RampZ;    // the plaza street, the insertion street, the on-ramp foot
     }
 
     // Ink Raid generator: one Hardlight Raid district from a seed. The raid climbs the district from west to east:
     //   Undercity (market shacks) -> Avenue under the transit deck -> Civic strip -> Government podium
     //   insertion on the west edge   uplink, on-ramp up to the deck   skybridge      plaza, vault, extraction pad
     //
-    // Integer maths only, and the same SplitMix64 draws in the same order as the web twin,
-    // level-concepts/ink-raid/raidgen.js, so a seed gives the same grid hash in both. Change one, change the other.
+    // Integer maths only and SplitMix64 draws. This copy no longer matches the web twin, level-concepts/ink-raid/raidgen.js
+    // (kr0, 2026-11-03: "make the hardlight level less dense and physically bigger. we need more room for the mech, enemy,
+    // runners to run"): the footprint is about 1.8x on each side, the avenue and the side streets take a 6.5 m mech, walkers,
+    // Bulwarks and the 16 m boss side by side, and there are fewer, bigger buildings. The twin stays as the Raid Lab built it.
     public static class RaidGen
     {
-        public const int L = 192, D = 192, H = 96;   // metres
+        public const int L = 400, D = 336, H = 96;   // metres (was 192 x 192)
         public const int DeckY = 14, PodY = 20;      // top of the transit deck and of the podium
-        public const int St = 12;                    // street width
+        public const int St = 20;                    // side street width (was 12): three mech widths, 16 m clear under an awning
+        public const int DeckW = 34;                 // the transit deck (was 18): 26 m clear between its pillar rows (4 mech widths)
+        public const int RampW = 14;                 // the on-ramp (was 8)
         // The mech is about 10 m tall and 5 m wide (kr0, 2026-11-01): it needs 11 m of headroom and a 5 m square footprint.
         public const int Clear = 11, Foot = 2, MaxDrop = 6;
 
@@ -109,26 +115,32 @@ namespace Hardlight.Gen
             {
                 G.FillBox(0, 0, 0, G.W, 1, G.D, Ink.Street);
 
-                // Rows of blocks along x, split by 12 m east-west streets; every band shares them, so streets run through.
+                // Rows of blocks along x, split by 20 m east-west streets; every band shares them, so streets run through.
+                // Five or six rows that fill D exactly (the old loop could leave a last row 100 m deep).
                 var rows = new List<int[]>(); var streets = new List<int>();
-                for (int z = 0; ;)
+                int nr = Range(5, 7), each = (D - (nr - 1) * St) / nr;
+                for (int z = 0, i = 0; i < nr; i++)
                 {
-                    int depth = Range(22, 33);
-                    if (z + depth + St + 20 > D) { rows.Add(new[] { z, D }); break; }
-                    rows.Add(new[] { z, z + depth }); z += depth;
-                    streets.Add(z); z += St;
+                    int depth = i == nr - 1 ? D - z : each + Range(-2, 3);
+                    rows.Add(new[] { z, z + depth });
+                    if (i < nr - 1) { z += depth; streets.Add(z); z += St; }
                 }
                 int n = streets.Count;
                 int plazaSt = streets[Range(1, n - 1)];                       // the skybridge lands here
                 int insertSt = Pct(50) ? streets[0] : streets[n - 1];
                 int stairSt = streets.Find(s => s != plazaSt && s != insertSt); // the loud way up (n >= 3, so one exists)
 
-                int avA = 48 + Range(0, 13), deckX = avA + 2, deckW = 18, avB = deckX + deckW + 2;
-                int podX = avB + 18 + Range(0, 9);
+                // Bands along x: undercity | west lane | deck pillars | ramp | east lane | civic strip | podium.
+                int avA = 80 + Range(0, 17), deckX = avA + 14, deckW = DeckW, rampX = deckX + deckW;   // the ramp runs flush to the deck edge
+                int avB = rampX + RampW + 20;   // the east lane beside the ramp
+                int podX = avB + 44 + Range(0, 9);
                 int pc = plazaSt + St / 2;                                     // plaza centre line
+                int dmid = deckX + deckW / 2;                                  // the centre lane under the deck
                 Lv.AvA = avA; Lv.DeckX = deckX; Lv.DeckW = deckW; Lv.AvB = avB; Lv.PodX = podX; Lv.StairSt = stairSt;
+                Lv.Streets = streets.ToArray(); Lv.PlazaSt = plazaSt; Lv.InsertSt = insertSt; Lv.RampX = rampX;
 
-                // ---- Undercity: shacks two deep on every row, awnings and neon on the street faces.
+                // ---- Undercity: fewer, bigger shacks, two deep on every row, awnings and neon on the street faces. An empty lot or
+                // a 14 to 24 m yard between neighbours is an alley a mech can use; no 3 m gaps, no slots a mech cannot enter.
                 byte[] shackWalls = { Ink.Cream, Ink.Rust, Ink.Ochre, Ink.Slate, Ink.Cream };
                 foreach (var row in rows)
                 {
@@ -136,26 +148,27 @@ namespace Hardlight.Gen
                     int[][] halves = z1 - z0 >= 20 ? new[] { new[] { z0, mid, -1 }, new[] { mid, z1, 1 } } : new[] { new[] { z0, z1, 0 } };
                     foreach (var hv in halves)
                     {
-                        int a = hv[0], bb = hv[1], face = hv[2];
-                        for (int x = 0; x < avA - 9;)                          // a 4 m kerb is left along the avenue
+                        int a = hv[0], bb = hv[1], face = hv[2]; bool edge = face < 0 && a == 0 || face > 0 && bb == D;   // the half that backs onto the map edge
+                        for (int x = 0; x < avA - 4 - 16;)                     // a 4 m kerb is left along the avenue
                         {
-                            int w = Math.Min(Range(7, 14), avA - 4 - x), h = Range(7, 21);
+                            int w = Math.Min(Range(18, 33), avA - 4 - x), h = Range(7, 21);
+                            if (!edge && Pct(25)) { x += w; continue; }        // an empty lot (never on the map-edge wall: it would be a closed courtyard)
                             byte wall = shackWalls[Range(0, shackWalls.Length)];
                             Box(x, 0, a, w, h, bb - a, wall);
                             Box(x, h, a, w, 1, bb - a, Pick(Ink.Slate, Ink.Slate, Ink.Rust, Ink.AwnTeal));
                             Windows(x, 0, a, w, bb - a, h, Ink.WinWarm, 30);
                             int fz = face < 0 ? a - 2 : bb;
                             bool streetSide = face < 0 ? a > 0 : face > 0 && bb < D;
-                            if (streetSide && Pct(55)) Box(x + 1, 4, fz, w - 2, 1, 2, Pick(Ink.AwnRed, Ink.AwnTeal));
-                            if (streetSide && Pct(25)) { int sz = face < 0 ? a - 1 : bb, sh = Range(4, 9); Box(x + w - 1, 7, sz, 1, sh, 1, Pick(Ink.NeonPink, Ink.NeonCyan)); }
+                            if (streetSide && Pct(30)) Box(x + 1, 4, fz, w - 2, 1, 2, Pick(Ink.AwnRed, Ink.AwnTeal));
+                            if (streetSide && Pct(20)) { int sz = face < 0 ? a - 1 : bb, sh = Range(4, 9); Box(x + w - 1, 7, sz, 1, sh, 1, Pick(Ink.NeonPink, Ink.NeonCyan)); }
                             if (Pct(30)) Box(x + 1, h + 1, a + 1, 3, 3, 3, Pick(Ink.Rail, Ink.Rust));   // tank or AC unit
-                            x += w + (Pct(20) ? 3 : 0);
+                            x += w + (!edge && Pct(30) ? Range(14, 25) : 0);
                         }
                     }
                 }
 
                 // ---- The avenue and the transit deck on paired pillars every 16 m; each pair holds the spans either side.
-                for (int z = 0; z < D; z += 6) Paint(avA + 11, z, 1, 3, Ink.Lane);
+                for (int z = 0; z < D; z += 8) Paint(dmid, z, 1, 4, Ink.Lane);
                 Box(deckX, DeckY - 2, 0, deckW, 2, D, Ink.Deck);
                 Box(deckX + 4, DeckY - 1, 0, 1, 1, D, Ink.Rail);
                 Box(deckX + deckW - 5, DeckY - 1, 0, 1, 1, D, Ink.Rail);
@@ -181,15 +194,15 @@ namespace Hardlight.Gen
                     Box(deckX + 3, DeckY + 3, tz + k * 28 + 1, 5, 1, 24, Ink.WinCyan);
                 }
 
-                // On-ramp beside the avenue, up to the deck's east edge, 1 m up for every 2 m along, clear of the skybridge
-                // (the bridge's slab would leave too little headroom over the steps).
-                int rampLen = 2 * DeckY + 6;
+                // On-ramp beside the deck's east edge, 1 m up for every 2 m along, clear of the skybridge (the bridge slab would
+                // leave too little headroom over the steps). 14 m wide and a 12 m landing, so two mechs pass.
+                int rampLen = 2 * DeckY + 12;
                 int rz = Range(St + 4, D - rampLen - 4);
                 if (rz < plazaSt + St + 2 && plazaSt - 2 < rz + rampLen) rz = plazaSt + St + 2 + rampLen <= D - 4 ? plazaSt + St + 2 : plazaSt - 2 - rampLen;
-                for (int i = 0; i < DeckY; i++) Box(avB, 0, rz + 2 * i, 8, i + 1, 2, Ink.Pave);
-                Box(avB, 0, rz + 2 * DeckY, 8, DeckY, 6, Ink.Pave);
-                Box(avB - 2, DeckY - 2, rz + 2 * DeckY, 2, 2, 6, Ink.Deck);
-                reserved.Add(new[] { avB, rz - St, 8, rampLen + St });   // the ramp and an apron in front of its foot, so a mech can line up
+                for (int i = 0; i < DeckY; i++) Box(rampX, 0, rz + 2 * i, RampW, i + 1, 2, Ink.Pave);
+                Box(rampX, 0, rz + 2 * DeckY, RampW, DeckY, 12, Ink.Pave);
+                Box(rampX - 2, DeckY - 2, rz + 2 * DeckY, 2, 2, 12, Ink.Deck);   // the deck edge over the last 2 m of the landing
+                int rampTopZ = rz + 2 * DeckY + 6; Lv.RampZ = rz;
 
                 // Deck parapets, open where the ramp and the skybridge join.
                 for (int z = 0; z < D; z++)
@@ -206,13 +219,14 @@ namespace Hardlight.Gen
                     Box(x, top - 2, plazaSt, 1, 2, St, Ink.Deck);
                 }
 
-                // ---- Civic strip: mid-rise offices between the avenue and the podium wall.
+                // ---- Civic strip: mid-rise offices between the avenue and the podium wall, with open lots between them.
                 foreach (var row in rows)
                     for (int x = avB; x < podX - 6;)
                     {
                         int z0 = row[0], z1 = row[1];
-                        int w = Math.Min(Range(8, 16), podX - x);
-                        if (Free(x, z0, w, z1 - z0) && Pct(85))
+                        int w = Math.Min(Range(18, 33), podX - x);
+                        if (podX - x - w < 18) w = podX - x;                    // no sliver of lot left against the podium wall
+                        if (Free(x, z0, w, z1 - z0) && Pct(65))
                         {
                             int h = Range(18, 37); byte wall = Pick(Ink.Slate, Ink.Indigo, Ink.Stone);
                             Box(x, 0, z0, w, h, z1 - z0, wall);
@@ -230,42 +244,44 @@ namespace Hardlight.Gen
                 AddMark(MarkKind.Turret, podX + 2 * PodY + 1, PodY, stairSt + St + 1);
 
                 // Plaza with the hologram plinth (an uplink), the vault tower east of it, and the extraction pad on the far edge.
-                int plW = 48, plD = 48, plX = podX, plZ = Math.Max(2, Math.Min(D - plD - 2, pc - plD / 2));
+                int plW = 80, plD = 80, plX = podX, plZ = Math.Max(2, Math.Min(D - plD - 2, pc - plD / 2));
                 reserved.Add(new[] { plX, plZ, plW, plD }); reserved.Add(new[] { podX, stairSt - 1, 2 * PodY + 2, St + 2 });
                 for (int x = plX + 2; x < plX + plW - 2; x++) { Box(x, PodY - 1, plZ + 2, 1, 1, 1, Ink.Lane); Box(x, PodY - 1, plZ + plD - 3, 1, 1, 1, Ink.Lane); }
                 int hx = plX + plW / 2;
-                Box(hx - 5, PodY, pc - 5, 10, 1, 10, Ink.Stone);
-                Box(hx - 4, PodY + 1, pc - 4, 8, 1, 8, Ink.Holo);
-                Box(hx - 4, PodY + 7, pc, 8, 5, 1, Ink.Holo);
+                Box(hx - 7, PodY, pc - 7, 14, 1, 14, Ink.Stone);
+                Box(hx - 6, PodY + 1, pc - 6, 12, 1, 12, Ink.Holo);
+                Box(hx - 6, PodY + 7, pc, 12, 5, 1, Ink.Holo);
                 AddMark(MarkKind.Uplink, hx, PodY + 1, pc);
                 AddMark(MarkKind.Turret, plX + 2, PodY, plZ + 2); AddMark(MarkKind.Turret, plX + plW - 3, PodY, plZ + plD - 3);
-                // Cover in the plaza: waist-high planters and barriers either side of the approach, the fight happens here.
-                for (int i = 0; i < 5; i++)
+                // Cover in the plaza: a few waist-high planters and barriers either side of the approach, the fight happens here.
+                // Few and apart: the boss charges across this floor.
+                for (int i = 0; i < 4; i++)
                     foreach (int side in new[] { -1, 1 })
                     {
-                        if (!Pct(75)) continue;
-                        int cx = plX + 5 + 9 * i + Range(0, 3), cz = pc + side * Range(9, 17); bool big = Pct(40);
-                        if (Math.Abs(cx - hx) < 8 && Math.Abs(cz - pc) < 8) continue;
-                        Box(cx, PodY, cz, big ? 5 : 4, big ? 5 : 3, big ? 2 : 4, big ? Ink.Stone : Ink.Garden);
+                        if (!Pct(60)) continue;
+                        int cx = plX + 10 + 17 * i + Range(0, 4), cz = pc + side * Range(16, 30); bool big = Pct(40);
+                        if (Math.Abs(cx - hx) < 14 && Math.Abs(cz - pc) < 14) continue;
+                        Box(cx, PodY, cz, big ? 6 : 5, big ? 5 : 3, big ? 3 : 5, big ? Ink.Stone : Ink.Garden);
                         if (!big && Pct(60)) Ball(cx + 2, PodY + 6, cz + 2, 3, Ink.Tree);
                     }
 
-                int vS = 28, vx = plX + plW, vH = Range(60, 85), vz = Math.Max(0, Math.Min(D - vS, pc - vS / 2));
+                int vS = 36, vx = plX + plW, vH = Range(60, 85), vz = Math.Max(0, Math.Min(D - vS, pc - vS / 2));
                 Box(vx, PodY, vz, vS, vH - PodY, vS, Ink.Cream);
                 for (int y = PodY + 8; y < vH - 2; y += 8) Box(vx - 1, y, vz - 1, vS + 2, 1, vS + 2, Ink.Indigo);   // ink bands
-                Box(vx + 6, vH, vz + 6, vS - 12, 3, vS - 12, Ink.Stone);
-                Box(vx + 13, vH + 3, vz + 13, 2, Math.Min(8, H - vH - 4), 2, Ink.Rail);                           // mast
-                Box(vx, PodY, pc - 4, 1, 12, 8, Ink.Vault);
-                Box(vx - 1, PodY + 4, pc + 5, 1, 1, 1, Ink.NeonCyan);                                            // biometric scanner
+                Box(vx + 8, vH, vz + 8, vS - 16, 3, vS - 16, Ink.Stone);
+                Box(vx + vS / 2 - 1, vH + 3, vz + vS / 2 - 1, 2, Math.Min(8, H - vH - 4), 2, Ink.Rail);          // mast
+                Box(vx, PodY, pc - 6, 1, 14, 12, Ink.Vault);
+                Box(vx - 1, PodY + 4, pc + 7, 1, 1, 1, Ink.NeonCyan);                                            // biometric scanner
                 AddMark(MarkKind.Vault, vx - 1, PodY, pc);
                 reserved.Add(new[] { vx, vz, vS, vS });
 
-                int pS = 24, padZ = insertSt == streets[0] ? D - pS - 6 : 6, padX = L - pS - 4;
+                int pS = 36, padZ = insertSt == streets[0] ? D - pS - 6 : 6, padX = L - pS - 4, po = (pS - 24) / 2;
                 for (int x = padX; x < padX + pS; x++)
                     for (int z = padZ; z < padZ + pS; z++)
                     {
-                        bool e = (x == padX + 1 || x == padX + pS - 2 || z == padZ + 1 || z == padZ + pS - 2) && x > padX && x < padX + pS - 1 && z > padZ && z < padZ + pS - 1;
-                        bool hh = (x == padX + 8 || x == padX + 15) && z >= padZ + 6 && z < padZ + 18 || (z == padZ + 11 || z == padZ + 12) && x > padX + 8 && x < padX + 15;
+                        int lx = x - padX - po, lz = z - padZ - po;       // the 24 m pad paint, centred on the bigger pad
+                        bool e = (lx == 1 || lx == 22 || lz == 1 || lz == 22) && lx > 0 && lx < 23 && lz > 0 && lz < 23;
+                        bool hh = (lx == 8 || lx == 15) && lz >= 6 && lz < 18 || (lz == 11 || lz == 12) && lx > 8 && lx < 15;
                         if (e || hh) Box(x, PodY - 1, z, 1, 1, 1, Ink.PadPaint);
                     }
                 foreach (var c in new[] { new[] { 0, 0 }, new[] { pS - 1, 0 }, new[] { 0, pS - 1 }, new[] { pS - 1, pS - 1 } }) Box(padX + c[0], PodY, padZ + c[1], 1, 3, 1, Ink.NeonPink);
@@ -275,7 +291,7 @@ namespace Hardlight.Gen
                 int wz0 = Math.Min(pc, padZ), wz1 = Math.Max(pc, padZ + pS);
                 reserved.Add(new[] { vx - St, wz0, St, wz1 - wz0 }); reserved.Add(new[] { vx - St, padZ, padX - vx + St, pS });
 
-                // Podium towers on the rows, with 12 m walkways between them, rooftop gardens and glass skywalks.
+                // Podium towers on the rows, with 20 m walkways between them, rooftop gardens and glass skywalks.
                 byte[] towerWalls = { Ink.Stone, Ink.Cream, Ink.Indigo, Ink.Glass };
                 foreach (var row in rows)
                 {
@@ -283,11 +299,11 @@ namespace Hardlight.Gen
                     int prevX1 = -1, prevH = 0;
                     for (int x = podX + 2; x < L - 8;)
                     {
-                        int w = Math.Min(Range(18, 31), L - x), d = z1 - z0;
+                        int w = Math.Min(Range(30, 53), L - x), d = z1 - z0;
                         var bl = Blocker(x, z0, w, d);
-                        if (bl != null && bl[0] - x < 16) { x = bl[0] + bl[2] + 2; prevX1 = -1; continue; }
+                        if (bl != null && bl[0] - x < 28) { x = bl[0] + bl[2] + 2; prevX1 = -1; continue; }
                         if (bl != null) w = bl[0] - x - 2;
-                        if (!Pct(85)) { x += w + St; prevX1 = -1; continue; }
+                        if (!Pct(70)) { x += w + St; prevX1 = -1; continue; }
                         int h = Math.Min(Range(PodY + 14, PodY + 61), H - 6); byte wall = towerWalls[Range(0, towerWalls.Length)];
                         int set = h - PodY > 24 ? PodY + (h - PodY) * 3 / 5 : h;
                         Box(x, PodY, z0, w, set - PodY, d, wall);
@@ -324,19 +340,23 @@ namespace Hardlight.Gen
                 Box(deckX + 2, 3, up, 1, 4, 2, Ink.NeonCyan);
                 AddMark(MarkKind.Insert, ix, 0, iz);
                 AddMark(MarkKind.Uplink, deckX + 1, 0, up + 1);
-                AddMark(MarkKind.Patrol, avA - 14, 0, iz); AddMark(MarkKind.Patrol, avA + 11, 0, rz - 6);
-                AddMark(MarkKind.Patrol, deckX + 12, DeckY, pc); AddMark(MarkKind.Patrol, hx + 8, PodY, pc + 10);
-                AddMark(MarkKind.Turret, deckX + deckW - 3, DeckY, rz + 2 * DeckY + 8);
+                int cross = Gap(rz - 10);                                      // a z between two pillar pairs, in front of the ramp foot
+                AddMark(MarkKind.Patrol, avA - 24, 0, iz); AddMark(MarkKind.Patrol, dmid, 0, cross);
+                AddMark(MarkKind.Patrol, dmid, DeckY, pc); AddMark(MarkKind.Patrol, hx + 12, PodY, pc + 14);
+                AddMark(MarkKind.Turret, rampX + RampW - 3, DeckY, rz + 2 * DeckY + 10);
                 Lv.Route = new[]
                 {
-                    new[] { ix, 0, iz }, new[] { avA + 11, 0, iz }, new[] { avA + 11, 0, rz - 6 }, new[] { avB + 4, 0, rz - 4 },
-                    new[] { avB + 4, DeckY, rz + 2 * DeckY + 3 }, new[] { deckX + 12, DeckY, rz + 2 * DeckY + 3 }, new[] { deckX + 12, DeckY, pc },
-                    new[] { podX + 2, PodY, pc }, new[] { hx - 8, PodY, pc }, new[] { vx - 3, PodY, pc }, new[] { vx - 6, PodY, padZ + pS / 2 },
+                    new[] { ix, 0, iz }, new[] { dmid, 0, iz }, new[] { dmid, 0, cross }, new[] { rampX + RampW / 2, 0, cross },
+                    new[] { rampX + RampW / 2, DeckY, rampTopZ }, new[] { dmid, DeckY, rampTopZ }, new[] { dmid, DeckY, pc },
+                    new[] { podX + 2, PodY, pc }, new[] { hx - 12, PodY, pc }, new[] { vx - 3, PodY, pc }, new[] { vx - 6, PodY, padZ + pS / 2 },
                     new[] { padX + pS / 2, PodY, padZ + pS / 2 },
                 };
                 Lv.StairTop = new[] { podX + 2 * PodY + 2, PodY, stairSt + St / 2 };
                 Lv.StairFoot = new[] { podX - 3, 0, stairSt + St / 2 };
             }
+
+            // The middle of the gap between two pillar pairs nearest z (pairs stand at z = 8, 24, 40 ...).
+            static int Gap(int z) => 16 + 16 * Math.Max(0, (z - 8) >> 4);
         }
 
         // Mech walk test: breadth-first over standable cells, one metre up per step, any drop up to MaxDrop.

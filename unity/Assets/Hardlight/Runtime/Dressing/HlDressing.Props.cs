@@ -13,7 +13,7 @@ namespace Hardlight.Runtime.Dressing
     // material. A prop sits above the mech's headroom (AC, bridge) or at the wall foot (dumpster, the mech tramples it like a crate).
     public sealed partial class HlDressing
     {
-        public const int MaxAc = 90, MaxBridges = 6, MaxDumpsters = 28;
+        public const int MaxAc = 90, MaxBridges = 6, MaxDumpsters = 14;
         public int AcCount, BridgeCount, DumpsterCount;
         readonly HashSet<Vector3> tripoAc = new HashSet<Vector3>();
         readonly List<(GameObject go, int chunk, int chunk2)> props = new List<(GameObject, int, int)>();
@@ -38,10 +38,12 @@ namespace Hardlight.Runtime.Dressing
             if (ac != null)
             {
                 acMat = PropMat(ac, acMat, 1.25f);
-                var n = 0;
+                var n = 0; int seen = 0, total = 0;
+                foreach (var it0 in Items) if (it0.Kind == Kind.AcUnit) total++;
+                int stride = Mathf.Max(1, Mathf.CeilToInt(total / (float)MaxAc));   // every stride-th unit, so they spread over the whole district and not just its first rows
                 foreach (var it in Items)
                 {
-                    if (it.Kind != Kind.AcUnit || n >= MaxAc) continue;
+                    if (it.Kind != Kind.AcUnit || n >= MaxAc || seen++ % stride != 0) continue;
                     var dir = new Vector3(DX[it.Dir], 0, DZ[it.Dir]);
                     // a pair of units on a bracket, 2.4 m wide, back flat on the wall (the mesh faces +Z after its yaw)
                     var root = new GameObject("ac unit");
@@ -117,7 +119,7 @@ namespace Hardlight.Runtime.Dressing
             var a = TripoKit.Get(TripoPart.Dumpster);
             if (a == null || dumpsters >= MaxDumpsters) return false;
             uint h = Hash((int)(it.Pos.x * 4), (int)it.Pos.y, (int)(it.Pos.z * 4), 31, 5);
-            if (h % 4 != 0) return false;
+            if (h % 8 != 0) return false;
             dumpMat = PropMat(a, dumpMat, 1.25f);
             float width = 2.6f; int tilt = (int)(h >> 4) % 11 - 5;
             big.Size = new Vector3(width, 1.6f, width * 0.85f);

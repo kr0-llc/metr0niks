@@ -20,10 +20,15 @@ namespace Hardlight.Sim
         public int Count => NX.Count;
         public int LiveCount { get; private set; }
 
+        // The 8 neighbours of every node, filled on first use and refilled when a rebake touches the node's column or the next one (the flow field
+        // asks for them 16 times a node; with 33 000 nodes in the 1.8x district that was a 30 ms hitch twice a second).
+        int[] nb = new int[0], nbStamp = new int[0]; readonly int[] colStamp;
+
         public Nav(VoxelGrid grid)
         {
             g = grid; NW = g.W / S; ND = g.D / S;
             Cols = new List<int>[NW * ND];
+            colStamp = new int[NW * ND]; for (int i = 0; i < colStamp.Length; i++) colStamp[i] = 1;
             for (int i = 0; i < Cols.Length; i++) Cols[i] = new List<int>(2);
             Rebake(0, 0, g.W - 1, g.D - 1);
         }
@@ -48,6 +53,8 @@ namespace Hardlight.Sim
         public void Rebake(int x0, int z0, int x1, int z1)
         {
             int c0 = Math.Max(0, x0 / S), c1 = Math.Min(NW - 1, x1 / S), r0 = Math.Max(0, z0 / S), r1 = Math.Min(ND - 1, z1 / S);
+            for (int sz = Math.Max(0, r0 - 1); sz <= Math.Min(ND - 1, r1 + 1); sz++)
+                for (int sx = Math.Max(0, c0 - 1); sx <= Math.Min(NW - 1, c1 + 1); sx++) colStamp[sz * NW + sx]++;
             for (int cz = r0; cz <= r1; cz++)
                 for (int cx = c0; cx <= c1; cx++)
                 {
@@ -62,7 +69,7 @@ namespace Hardlight.Sim
                         int id;
                         if (free.Count > 0) { id = free.Pop(); NX[id] = x; NY[id] = y; NZ[id] = z; Alive[id] = true; }
                         else { id = NX.Count; NX.Add(x); NY.Add(y); NZ.Add(z); Alive.Add(true); }
-                        col.Add(id); LiveCount++;
+                        col.Add(id); LiveCount++; if (id < nbStamp.Length) nbStamp[id] = 0;   // a reused id: its neighbours are not the old ones
                     }
                 }
         }
@@ -101,6 +108,24 @@ namespace Hardlight.Sim
         // (up at most NavMaxUp, down at most NavMaxDrop), closest in height.
         public int Neighbour(int n, int dir)
         {
+            if (n * 8 + 7 >= nb.Length) { Array.Resize(ref nb, Math.Max(nb.Length * 2, (n + 1024) * 8)); Array.Resize(ref nbStamp, nb.Length / 8); }
+            int cs = colStamp[(NZ[n] / S) * NW + NX[n] / S];
+            if (nbStamp[n] != cs)
+            {
+                for (int k = 0; k < 4; k++) nb[n * 8 + k] = Find(n, k);
+                for (int k = 4; k < 8; k++)
+                {   // no corner cutting: both straight neighbours must exist
+                    int m = Find(n, k);
+                    if (m >= 0 && (nb[n * 8 + (DX[k] > 0 ? 0 : 1)] < 0 || nb[n * 8 + (DZ[k] > 0 ? 2 : 3)] < 0)) m = -1;
+                    nb[n * 8 + k] = m;
+                }
+                nbStamp[n] = cs;
+            }
+            return nb[n * 8 + dir];
+        }
+
+        int Find(int n, int dir)
+        {
             int cx = NX[n] / S + DX[dir], cz = NZ[n] / S + DZ[dir];
             if (cx < 0 || cz < 0 || cx >= NW || cz >= ND) return -1;
             int best = -1, bd = int.MaxValue, y = NY[n];
@@ -110,10 +135,6 @@ namespace Hardlight.Sim
                 if (dy > HlTune.NavMaxUp || dy < -HlTune.NavMaxDrop) continue;
                 int d = Math.Abs(dy);
                 if (d < bd) { bd = d; best = m; }
-            }
-            if (best >= 0 && dir >= 4)
-            {   // no corner cutting: both straight neighbours must exist
-                if (Neighbour(n, DX[dir] > 0 ? 0 : 1) < 0 || Neighbour(n, DZ[dir] > 0 ? 2 : 3) < 0) return -1;
             }
             return best;
         }
@@ -126,25 +147,35 @@ namespace Hardlight.Sim
             public void Ensure(int n) { if (Dist.Length < n) Dist = new int[n + 1024]; }
         }
 
-        readonly List<(int d, int n)> heap = new List<(int, int)>();
+        // Dial's algorithm: the edge costs are 10 and 14, so 15 circular buckets hold the whole frontier and a pass is linear in the nodes
+        // (the heap version took 12 ms on the 33 000 nodes of the 1.8x district; these are the same distances).
+        readonly List<int>[] buckets = MakeBuckets();
+        static List<int>[] MakeBuckets() { var b = new List<int>[15]; for (int i = 0; i < b.Length; i++) b[i] = new List<int>(512); return b; }
 
         public void Flow(Field f, IList<int> goals)
         {
             f.Ensure(Count);
-            for (int i = 0; i < f.Dist.Length; i++) f.Dist[i] = int.MaxValue;
-            heap.Clear();
-            for (int i = 0; i < goals.Count; i++) { int gn = goals[i]; if (gn >= 0 && Alive[gn]) { f.Dist[gn] = 0; Push(0, gn); } }
-            while (heap.Count > 0)
+            var dist = f.Dist;
+            for (int i = 0; i < dist.Length; i++) dist[i] = int.MaxValue;
+            foreach (var b in buckets) b.Clear();
+            int pending = 0;
+            for (int i = 0; i < goals.Count; i++) { int gn = goals[i]; if (gn >= 0 && Alive[gn] && dist[gn] != 0) { dist[gn] = 0; buckets[0].Add(gn); pending++; } }
+            for (int d = 0; pending > 0; d++)
             {
-                var (d, n) = Pop();
-                if (d > f.Dist[n]) continue;
-                for (int k = 0; k < 8; k++)
+                var bucket = buckets[d % 15];
+                for (int i = 0; i < bucket.Count; i++)
                 {
-                    int m = Neighbour(n, k);
-                    if (m < 0) continue;
-                    int nd = d + Cost[k];
-                    if (nd < f.Dist[m]) { f.Dist[m] = nd; Push(nd, m); }
+                    int n = bucket[i]; pending--;
+                    if (dist[n] != d) continue;      // reached cheaper since it was queued
+                    for (int k = 0; k < 8; k++)
+                    {
+                        int m = Neighbour(n, k);
+                        if (m < 0) continue;
+                        int nd = d + Cost[k];
+                        if (nd < dist[m]) { dist[m] = nd; buckets[nd % 15].Add(m); pending++; }
+                    }
                 }
+                bucket.Clear();
             }
         }
 
@@ -162,27 +193,5 @@ namespace Hardlight.Sim
         }
 
         public float PathMetres(Field f, int n) => n < 0 || n >= f.Dist.Length || f.Dist[n] == int.MaxValue ? float.MaxValue : f.Dist[n] * S / 10f;
-
-        void Push(int d, int n)
-        {
-            heap.Add((d, n)); int i = heap.Count - 1;
-            while (i > 0) { int p = (i - 1) >> 1; if (heap[p].d <= heap[i].d) break; (heap[p], heap[i]) = (heap[i], heap[p]); i = p; }
-        }
-
-        (int, int) Pop()
-        {
-            var top = heap[0]; int last = heap.Count - 1;
-            heap[0] = heap[last]; heap.RemoveAt(last);
-            int i = 0;
-            while (true)
-            {
-                int l = 2 * i + 1, r = l + 1, m = i;
-                if (l < heap.Count && heap[l].d < heap[m].d) m = l;
-                if (r < heap.Count && heap[r].d < heap[m].d) m = r;
-                if (m == i) break;
-                (heap[m], heap[i]) = (heap[i], heap[m]); i = m;
-            }
-            return top;
-        }
     }
 }

@@ -57,9 +57,38 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
+        // Clutter stays off the walking lanes (kr0, 2026-11-03: "they collide with things"): crates, bins and dumpsters stand at a wall
+        // foot only where the street across from that wall is open for LaneWidth metres plus the prop, so a mech, a walker, a Bulwark
+        // and the boss always have a clear corridor down every street. Counts are capped; the chance is low enough that the cap is a safety.
+        public const float LaneWidth = 16f;
+        public const int MaxStartRubble = 20;
+        public const int CrateChance = 36, MaxCrates = 170;
+        static int crateCount;
+
+        // Free metres from the wall face across the street along direction dir, at the height of a crate (stops at the first solid cell).
+        public static int FreeRun(CityLabGrid g, int x, int y, int z, int dir, int max = 40)
+        {
+            int s = 1;
+            for (; s <= max; s++)
+            {
+                int px = x + DX[dir] * s, pz = z + DZ[dir] * s;
+                if (!g.InBounds(px, y, pz) || g.Get(px, y, pz) != 0 || g.Get(px, y + 1, pz) != 0 || g.Get(px, y + 2, pz) != 0) break;
+            }
+            return s - 1;
+        }
+
+        // True when a wall (any solid cell from one to three metres up) stands within r metres of the cell: the edge of the street, not its lane.
+        public static bool NearWall(CityLabGrid g, int x, int y, int z, int r)
+        {
+            for (int dz = -r; dz <= r; dz++)
+                for (int dx = -r; dx <= r; dx++)
+                    if (g.Get(x + dx, y + 1, z + dz) != 0 || g.Get(x + dx, y + 2, z + dz) != 0) return true;
+            return false;
+        }
+
         public static List<Item> Place(District d, int seed)
         {
-            var list = new List<Item>();
+            var list = new List<Item>(); crateCount = 0;
             var g = d.Grid;
             var taken = new HashSet<long>();
             for (int z = 2; z < g.D - 2; z += 2)
@@ -119,8 +148,9 @@ namespace Hardlight.Runtime.Dressing
                 list.Add(new Item { Kind = Kind.AcUnit, Chunk = Chunk(d, x, y + 12, z), Pos = face + n * 0.6f + Vector3.up * (Headroom + 1f + ((h >> 15) & 7) * 1.1f), Size = new Vector3(1.8f, 1.3f, 1.2f), Dir = dir, Colour = HlPalette.Hex("8d90a8") });
             if (wall >= 12 && ((h >> 13) & 255) < 80 && Slot(4, 7))
                 list.Add(new Item { Kind = Kind.Pipe, Chunk = anchor, Pos = face + n * 0.3f + Vector3.up * (wall * 0.5f), Size = new Vector3(0.45f, wall, 0.45f), Dir = dir, Colour = HlPalette.Hex("3a3c58") });
-            if (((h >> 17) & 255) < 95 && Slot(5, 4))
+            if (((h >> 17) & 255) < CrateChance && crateCount < MaxCrates && FreeRun(g, x, y, z, dir) >= LaneWidth + 2 && Slot(5, 6))
             {
+                crateCount++;
                 bool bin = ((h >> 25) & 1) == 0;
                 var s = bin ? new Vector3(1.4f, 1.5f, 1.1f) : new Vector3(1.3f, 1.3f, 1.3f);
                 list.Add(new Item { Kind = Kind.Crate, Chunk = anchor, Pos = face + n * (s.z * 0.5f + 0.05f) + Vector3.up * (s.y * 0.5f), Size = s, Dir = dir, Colour = HlPalette.Hex(bin ? "3f6a6a" : "8a7a92") });
@@ -266,8 +296,8 @@ namespace Hardlight.Runtime.Dressing
                             var at = pos + new Vector3(GX[dr], 0, GZ[dr]) * 0.36f; at.y += 0.02f;
                             if (GX[dr] != 0) b.Flat(at, 0f, 0.3f, 1f, kerb); else b.Flat(at, 0f, 1f, 0.3f, kerb);
                         }
-                        // a rubble pile, about one in 80 m of ground, every pile in its own 24 m cell
-                        if (r > 988 && rubbleCount < 48 && c == InkStreet && rubbleCells.Add((x / 24) * 1000 + z / 24)) AddRubble(new Vector3(x + 0.5f, y + 1f, z + 0.5f), 3.2f + ((h >> 12) & 7) * 0.2f, (h >> 3) % 360);
+                        // a rubble pile at the kerb (never mid-street), every pile in its own 40 m cell, at most MaxStartRubble
+                        if (r > 996 && rubbleCount < MaxStartRubble && c == InkStreet && NearWall(g, x, y, z, 3) && rubbleCells.Add((x / 40) * 1000 + z / 40)) AddRubble(new Vector3(x + 0.5f, y + 1f, z + 0.5f), 3.2f + ((h >> 12) & 7) * 0.2f, (h >> 3) % 360);
                     }
             Emit(root.gameObject, "decals", b, litMat, false);
         }

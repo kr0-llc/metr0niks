@@ -117,7 +117,7 @@ namespace Hardlight.Runtime
             camGo.transform.SetParent(transform, false);
             Cam = camGo.AddComponent<Camera>();
             Cam.clearFlags = CameraClearFlags.SolidColor; Cam.backgroundColor = new Color(0.2f, 0.2f, 0.36f);
-            Cam.nearClipPlane = 0.5f; Cam.farClipPlane = 900f;
+            Cam.nearClipPlane = 0.5f; Cam.farClipPlane = 1300f;
             var cd = camGo.AddComponent<UniversalAdditionalCameraData>();
             cd.renderPostProcessing = true; cd.antialiasing = AntialiasingMode.None;
             camGo.AddComponent<AudioListener>();
@@ -137,7 +137,7 @@ namespace Hardlight.Runtime
             // look 4: measured against the boards (tools in the look-4 note): a quiet slate. Median value 44, mean saturation 33,
             // near-black ink 11 percent, hue 200 to 240. Colours below are sRGB; the outline pass grades in perceptual space.
             RenderSettings.fogColor = new Color(0.43f, 0.47f, 0.63f);      // look 6: a deeper haze tint, so the far end of the street steps back instead of washing to white
-            RenderSettings.fogStartDistance = 120f; RenderSettings.fogEndDistance = 520f;
+            RenderSettings.fogStartDistance = 160f; RenderSettings.fogEndDistance = 680f;   // the district is 384 x 336 m (was 192 x 192)
             RenderSettings.ambientLight = new Color(0.4f, 0.42f, 0.55f);
             Cam.backgroundColor = new Color(0.5f, 0.52f, 0.68f);
             foreach (var l in GetComponentsInChildren<Light>())

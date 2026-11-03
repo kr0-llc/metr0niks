@@ -72,11 +72,11 @@ namespace Hardlight.Sim
             if (b.Kind == EnemyKind.Drone || b.Kind == EnemyKind.Tick) { b.Strag = 0; return false; }
             if (p == null || Dist2(p.X, p.Z, b.X, b.Z) < HlTune.StragRange * HlTune.StragRange) { b.Strag = Math.Max(0, b.Strag - dt); return false; }
             if ((b.Strag += dt) < HlTune.StragAfter) return false;
-            redeploy(b, b.Kind == EnemyKind.Boss ? pickBossSpawn() : pickNear(true));
+            redeploy(b, b.Kind == EnemyKind.Boss ? pickBossNear() : pickNear(true));   // the boss too: a band drop 90 m or more out is a straggler again before it arrives (district 1.8x, 2026-11-03)
             return b.Dropping;
         }
 
-        // QA-1: a straggler is dropped in again close to the mechs (28 to 48 m, in sight of one, reachable on foot); with no such spot, the usual redeploy.
+        // QA-1: a straggler is dropped in again close to the mechs (StragDropLo to StragDropHi m, in sight of one, reachable on foot); with no such spot, the usual redeploy.
         int pickNear(bool walks)
         {
             cands.Clear();
@@ -87,7 +87,7 @@ namespace Hardlight.Sim
                 {
                     if (q.Dead) continue;
                     float d2 = Dist2(Nav.NX[n], Nav.NZ[n], q.X, q.Z);
-                    if (d2 < 28f * 28f || d2 > 48f * 48f) continue;
+                    if (d2 < HlTune.StragDropLo * HlTune.StragDropLo || d2 > HlTune.StragDropHi * HlTune.StragDropHi) continue;
                     if (Los(q.X, q.Y + HlTune.EyeHeight, q.Z, Nav.NX[n] + 0.5f, Nav.NY[n] + 5f, Nav.NZ[n] + 0.5f)) { cands.Add(n); break; }
                 }
             }

@@ -87,5 +87,19 @@ namespace Hardlight.Sim
             }
             return first;
         }
+
+        // The boss dropped in again close to a mech (the straggler recall): a node pickNear finds whose footprint and full height are clear.
+        int pickBossNear()
+        {
+            int first = -1;
+            for (int tries = 0; tries < 12; tries++)
+            {
+                int n = pickNear(true);
+                if (n < 0) continue;
+                if (first < 0) first = n;
+                if (!Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, HlRoster.BossHeight)) return n;
+            }
+            return first;
+        }
     }
 }
