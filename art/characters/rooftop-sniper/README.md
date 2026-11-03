@@ -1,6 +1,6 @@
 # Rooftop sniper
 
-Government unit for Hardlight Raid. GDD bounty sniper · about 5 m at the 8 m mech scale. Canon since 2 November 2026 (kr0 marked keep). Style rules: `art/style/hardlight-ink.md`; spec: `art/specs/ASSET-007-rooftop-sniper.md`; lore: see `lore/enemies/` and `art/style/unit-lore.md`.
+Government unit for Hardlight Raid. Rooftop sniper · about 5 m at the 8 m mech scale. Canon since 2 November 2026 (kr0 marked keep). Style rules: `art/style/hardlight-ink.md`; spec: `art/specs/ASSET-007-rooftop-sniper.md`; lore: see `lore/enemies/` and `art/style/unit-lore.md`.
 
 | File | What it is |
 | --- | --- |

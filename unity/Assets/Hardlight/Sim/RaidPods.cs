@@ -56,7 +56,7 @@ namespace Hardlight.Sim
                 if (taker != null) { applyPod(o, taker); Pods.RemoveAt(i); continue; }
                 foreach (var e in Enemies)
                 {
-                    if (!e.Alive || e.Dropping) continue;
+                    if (!e.Alive || e.Dropping || e.Off > 0) continue;   // a shut-off enemy takes no pod
                     if (e.Kind == EnemyKind.Drone && e.PodId != o.Id) continue;   // a drone only takes the pod it is going for
                     if (e.Kind == EnemyKind.Sniper || e.Kind == EnemyKind.Tick) continue;   // a sniper holds its roof, a tick has no hands
                     float reach = e.Armored ? e.R : HlTune.PodTake;

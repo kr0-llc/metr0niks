@@ -349,7 +349,7 @@ namespace Hardlight.Runtime
 
         // the card pictogram's tint on cream paper: a darker take on the power's map colour so it reads on the card
         public static Color CardTint(Power p) =>
-            p == Power.Blackout ? new Color(0.1f, 0.7f, 0.85f) : p == Power.StructuralMark ? new Color(0.96f, 0.62f, 0.1f) : p == Power.Ping ? new Color(0.5f, 0.55f, 0.65f)
+            p == Power.Blackout ? new Color(0.1f, 0.7f, 0.85f) : p == Power.Ping ? new Color(0.5f, 0.55f, 0.65f)
             : p == Power.Decoy ? new Color(1f, 0.31f, 0.6f) : new Color(0.25f, 0.75f, 0.35f);
 
         public static string ChipText(int key, string name, float cost, bool ready) =>

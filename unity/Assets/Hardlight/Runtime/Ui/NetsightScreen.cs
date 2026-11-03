@@ -379,15 +379,7 @@ namespace Hardlight.Runtime.Ui
             }
             Trim(pods, k);
             k = 0;
-            foreach (var c in raid.District.Chunks)
-            {
-                if (!c.Marked || c.State != ChunkState.Standing) continue;
-                var mk = Get(pillars, k++, c.Id, now);
-                Place(mk, new Vector3(c.CentreX, c.MaxY + 6f, c.CentreZ), 52f * (1f + 0.08f * Mathf.Sin(now * 12f)), MarkAmber, now);
-                mk.Icon.sprite = NetsightArt.Pillar();
-                mk.Label.gameObject.SetActive(true); mk.Label.color = MarkAmber; mk.Label.text = "MARKED";
-            }
-            Trim(pillars, k);
+            Trim(pillars, k);   // the Structural mark was removed (GDD-D74): no pillar markers any more
             k = 0;
             foreach (var d in raid.Decoys)
             {

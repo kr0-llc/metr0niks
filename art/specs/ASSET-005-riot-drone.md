@@ -1,6 +1,6 @@
 ---
 id: ASSET-005
-name: "Riot drone (patrol bot) reference board"
+name: "Riot drone reference board"
 category: enemy
 status: review
 owner: art-director
@@ -30,7 +30,7 @@ kr0, 2026-11-02, on ASSET-002: "let's add as canon the government units and thei
 
 (sent as the "patrol drone" re-send; first attempt in the prompt file was blocked)
 
-The unit: the Riot drone (patrol bot), a hovering quad-rotor security drone about 6.6 metres across, a squat armoured central pod with one large red lamp eye, four ducted rotors on stubby arms, a twin laser gun slung underneath, about half the height of the crew mech when hovering beside it. A character reference sheet in the INK LOOK of the reference images: hand-inked black linework with slightly wobbly pen lines, flat watercolour washes on a cream paper sheet with visible paper grain, chunky readable shapes. The sheet shows ONE government security unit of a cyberpunk city, drawn four times in a row on the cream paper with soft shadow puddles under each: a front view, a side view, a rear view, and on the right a scale view standing next to a chunky rust-tan crew mech exactly 10 metres tall (rounded armour, pink glowing lens) drawn at the same scale. Government colour rule: the unit has red armour panels on a dark gunmetal frame, glowing red lamp eyes, black and yellow hazard bands, hard angles, symmetric matching panels, issued and identical, no pink and no cyan anywhere on the unit. Its weapon fires a bright red laser beam, shown once in the side view. A single clean sheet: no text, no labels, no captions, no title, no numbers, no letters, no logos, no arrows.
+The unit: the Riot drone, a hovering quad-rotor security drone about 6.6 metres across, a squat armoured central pod with one large red lamp eye, four ducted rotors on stubby arms, a twin laser gun slung underneath, about half the height of the crew mech when hovering beside it. A character reference sheet in the INK LOOK of the reference images: hand-inked black linework with slightly wobbly pen lines, flat watercolour washes on a cream paper sheet with visible paper grain, chunky readable shapes. The sheet shows ONE government security unit of a cyberpunk city, drawn four times in a row on the cream paper with soft shadow puddles under each: a front view, a side view, a rear view, and on the right a scale view standing next to a chunky rust-tan crew mech exactly 10 metres tall (rounded armour, pink glowing lens) drawn at the same scale. Government colour rule: the unit has red armour panels on a dark gunmetal frame, glowing red lamp eyes, black and yellow hazard bands, hard angles, symmetric matching panels, issued and identical, no pink and no cyan anywhere on the unit. Its weapon fires a bright red laser beam, shown once in the side view. A single clean sheet: no text, no labels, no captions, no title, no numbers, no letters, no logos, no arrows.
 
 `art/prompts/ASSET-005-riot-drone-r1.txt`. References: `art/boards-hardlight/ink-enemies.jpg`, `art/boards-hardlight/ink-gameplay.jpg`.
 

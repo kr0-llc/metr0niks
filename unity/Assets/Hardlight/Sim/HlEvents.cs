@@ -58,11 +58,10 @@ namespace Hardlight.Sim
         BusterBlast,     // A mech, G grade; X..Z the shell's hit point; V blast radius
         PodsCleared,     // the floor's pods despawned
         // ---- M3
-        PowerCast,       // A mech, B power (1 Blackout, 2 Structural mark, 3 Ping, 4 Decoy, 5 Supply); X..Z the map point; V cost
+        PowerCast,       // A mech, B power (1 Blackout, 2 retired, 3 Ping, 4 Decoy, 5 Supply); X..Z the map point; V cost
         PowerDenied,     // A mech, B power; V 0 short of Bandwidth, 1 no pillar in range
-        BlackoutStart,   // A mech; X..Z centre; V radius 
+        BlackoutStart,   // A mech; X..Z centre; V radius
         BlackoutEnd,     // X, Z centre
-        ChunkMarked,     // A chunk, B mech; X..Z; V health after the mark
         // ---- Pack A items
         MortarLaunch,    // A mech, B shell (0, 1); X..Z the pod; X2..Z2 where it will land; V flight seconds
         MortarImpact,    // A mech, B shell; X..Z the point; V splash radius
@@ -110,6 +109,10 @@ namespace Hardlight.Sim
         // ---- refusals (QA fix round 1): a press that did nothing says so
         DashDenied,      // A mech, B why: 1 cooldown, 2 overheated, 3 no air dash left; V seconds of cooldown left
         JetDenied,       // A mech, B why: 1 cooldown, 2 overheated, 3 jets spent until landing; V seconds of cooldown left
+        // ---- Blackout shut-off (GDD-D76); appended at the end, never renumber
+        EnemyOff,        // A enemy, B kind; X..Z where it stands; V seconds it will stay shut off
+        EnemyOn,         // A enemy, B kind; X..Z (it rebooted)
+        DroneDown,       // A enemy; X..Z where the shut-off drone landed
     }
 
     public struct HlEvent

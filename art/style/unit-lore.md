@@ -20,11 +20,11 @@ Crew frame: Breaker. Sheet art/drafts/ASSET-013/turn-r1/ASSET-013-turn-r1.jpg. 8
 
 Crew frame: Runner, written for kr0's canine redesign (2026-11-02); the r1 sheet art/drafts/ASSET-014/turn-r1/ASSET-014-turn-r1.jpg still shows the biped. 8 m standing.
 
-## Crew frame: Support
+## Crew frame: Tender
 
-*Crew frame: Support (kr0, 2026-11-02: just call it support for now; lore id frame.warden). Sheet art/drafts/ASSET-015/turn-r1/ASSET-015-turn-r1.jpg. 8 m.* Lore: frame.warden, faction.crew.
+*Crew frame: Tender (a support frame; kr0, 2026-11-03; lore id frame.tender). Sheet art/drafts/ASSET-015/turn-r1/ASSET-015-turn-r1.jpg. 8 m.* Lore: frame.tender, faction.crew.
 
-Crew frame: Support (kr0, 2026-11-02: just call it support for now; lore id frame.warden). Sheet art/drafts/ASSET-015/turn-r1/ASSET-015-turn-r1.jpg. 8 m.
+Crew frame: Tender (a support frame; kr0, 2026-11-03; lore id frame.tender). Sheet art/drafts/ASSET-015/turn-r1/ASSET-015-turn-r1.jpg. 8 m.
 
 ## Crew frame: Longshot
 
@@ -32,29 +32,29 @@ Crew frame: Support (kr0, 2026-11-02: just call it support for now; lore id fram
 
 Crew frame: Longshot. Sheet art/drafts/ASSET-016/turn-r1/ASSET-016-turn-r1.jpg. 8 m.
 
-## Government: riot drone (GDD patrol bot)
+## Government: riot drone
 
-*Government: riot drone (GDD patrol bot). Sheet art/drafts/ASSET-005/turn-r2/ASSET-005-turn-r2.jpg. About 5.3 m across.* Lore: enemy.riot-drone, faction.government.
+*Government: riot drone. Sheet art/drafts/ASSET-005/turn-r2/ASSET-005-turn-r2.jpg. About 5.3 m across.* Lore: enemy.riot-drone, faction.government.
 
-Government: riot drone (GDD patrol bot). Sheet art/drafts/ASSET-005/turn-r2/ASSET-005-turn-r2.jpg. About 5.3 m across.
+Government: riot drone. Sheet art/drafts/ASSET-005/turn-r2/ASSET-005-turn-r2.jpg. About 5.3 m across.
 
-## Government: police walker (GDD heavy loader)
+## Government: police walker
 
-*Government: police walker (GDD heavy loader). Sheet art/drafts/ASSET-006/turn-r3/ASSET-006-turn-r3.jpg. About 6.5 m.* Lore: enemy.police-walker, faction.government.
+*Government: police walker. Sheet art/drafts/ASSET-006/turn-r3/ASSET-006-turn-r3.jpg. About 6.5 m.* Lore: enemy.police-walker, faction.government.
 
-Government: police walker (GDD heavy loader). Sheet art/drafts/ASSET-006/turn-r3/ASSET-006-turn-r3.jpg. About 6.5 m.
+Government: police walker. Sheet art/drafts/ASSET-006/turn-r3/ASSET-006-turn-r3.jpg. About 6.5 m.
 
-## Government: rooftop sniper (GDD bounty sniper)
+## Government: rooftop sniper
 
-*Government: rooftop sniper (GDD bounty sniper). Sheet art/drafts/ASSET-007/turn-r2/ASSET-007-turn-r2.jpg. About 5 m.* Lore: enemy.bounty-sniper, faction.government.
+*Government: rooftop sniper. Sheet art/drafts/ASSET-007/turn-r2/ASSET-007-turn-r2.jpg. About 5 m.* Lore: enemy.rooftop-sniper, faction.government.
 
-Government: rooftop sniper (GDD bounty sniper). Sheet art/drafts/ASSET-007/turn-r2/ASSET-007-turn-r2.jpg. About 5 m.
+Government: rooftop sniper. Sheet art/drafts/ASSET-007/turn-r2/ASSET-007-turn-r2.jpg. About 5 m.
 
-## Government: Scuttler
+## Government: Tick drone
 
-*Government: Scuttler. Sheet art/drafts/ASSET-008/turn-r2/ASSET-008-turn-r2.jpg. About 2.7 m.* Lore: enemy.scuttler, enemy.police-walker, faction.government.
+*Government: Tick drone. Sheet art/drafts/ASSET-008/turn-r2/ASSET-008-turn-r2.jpg. About 2.7 m.* Lore: enemy.tick-drone, enemy.police-walker, faction.government.
 
-Government: Scuttler. Sheet art/drafts/ASSET-008/turn-r2/ASSET-008-turn-r2.jpg. About 2.7 m.
+Government: Tick drone. Sheet art/drafts/ASSET-008/turn-r2/ASSET-008-turn-r2.jpg. About 2.7 m.
 
 ## Government: Bulwark
 
@@ -64,7 +64,7 @@ Government: Bulwark. Sheet art/drafts/ASSET-009/turn-r2/ASSET-009-turn-r2.jpg. A
 
 ## Government boss: the Warden
 
-*Government boss: the Warden. Sheet art/drafts/ASSET-010/turn-r2/ASSET-010-turn-r2.jpg. About 28 m.* Lore: enemy.warden, enemy.bounty-sniper, enemy.scuttler, faction.government.
+*Government boss: the Warden. Sheet art/drafts/ASSET-010/turn-r2/ASSET-010-turn-r2.jpg. About 28 m.* Lore: enemy.warden, enemy.rooftop-sniper, enemy.tick-drone, faction.government.
 
 Government boss: the Warden. Sheet art/drafts/ASSET-010/turn-r2/ASSET-010-turn-r2.jpg. About 28 m.
 

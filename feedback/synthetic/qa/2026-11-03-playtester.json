@@ -1,0 +1,338 @@
+{
+ "persona": "playtester",
+ "request_id": "2026-11-03-playtester",
+ "date": "2026-11-03",
+ "runs_read": [
+  "feedback/synthetic/qa/runs/ace-4-L1.json",
+  "feedback/synthetic/qa/runs/ace-4-L3.json",
+  "feedback/synthetic/qa/runs/ace-4-L5.json",
+  "feedback/synthetic/qa/runs/ace-5-L1.json",
+  "feedback/synthetic/qa/runs/ace-5-L3.json",
+  "feedback/synthetic/qa/runs/ace-5-L5.json",
+  "feedback/synthetic/qa/runs/ace-6-L1.json",
+  "feedback/synthetic/qa/runs/ace-6-L3.json",
+  "feedback/synthetic/qa/runs/ace-6-L5.json",
+  "feedback/synthetic/qa/runs/ace-7-L1.json",
+  "feedback/synthetic/qa/runs/ace-7-L3.json",
+  "feedback/synthetic/qa/runs/ace-7-L5.json",
+  "feedback/synthetic/qa/runs/ace-8-L1.json",
+  "feedback/synthetic/qa/runs/ace-8-L3.json",
+  "feedback/synthetic/qa/runs/ace-8-L5.json",
+  "feedback/synthetic/qa/runs/ace-9-L1.json",
+  "feedback/synthetic/qa/runs/ace-9-L3.json",
+  "feedback/synthetic/qa/runs/ace-9-L5.json",
+  "feedback/synthetic/qa/runs/kiter-4-L1.json",
+  "feedback/synthetic/qa/runs/kiter-4-L3.json",
+  "feedback/synthetic/qa/runs/kiter-4-L5.json",
+  "feedback/synthetic/qa/runs/kiter-5-L1.json",
+  "feedback/synthetic/qa/runs/kiter-5-L3.json",
+  "feedback/synthetic/qa/runs/kiter-5-L5.json",
+  "feedback/synthetic/qa/runs/kiter-6-L1.json",
+  "feedback/synthetic/qa/runs/kiter-6-L3.json",
+  "feedback/synthetic/qa/runs/kiter-6-L5.json",
+  "feedback/synthetic/qa/runs/kiter-7-L1.json",
+  "feedback/synthetic/qa/runs/kiter-7-L3.json",
+  "feedback/synthetic/qa/runs/kiter-7-L5.json",
+  "feedback/synthetic/qa/runs/kiter-8-L1.json",
+  "feedback/synthetic/qa/runs/kiter-8-L3.json",
+  "feedback/synthetic/qa/runs/kiter-8-L5.json",
+  "feedback/synthetic/qa/runs/kiter-9-L1.json",
+  "feedback/synthetic/qa/runs/kiter-9-L3.json",
+  "feedback/synthetic/qa/runs/kiter-9-L5.json",
+  "art/hardlight/playtest/2026-11-03/01-title.jpg",
+  "art/hardlight/playtest/2026-11-03/02-garage.jpg",
+  "art/hardlight/playtest/2026-11-03/03-briefing.jpg",
+  "art/hardlight/playtest/2026-11-03/04-raid-hud-pods.jpg",
+  "art/hardlight/playtest/2026-11-03/05-ping-refused-no-bandwidth.jpg",
+  "art/hardlight/playtest/2026-11-03/06-ping-wave.jpg",
+  "art/hardlight/playtest/2026-11-03/07-netsight-zoomed-out-pinged.jpg",
+  "art/hardlight/playtest/2026-11-03/08-netsight-panned.jpg",
+  "art/hardlight/playtest/2026-11-03/09-netsight-full-bandwidth.jpg",
+  "art/hardlight/playtest/2026-11-03/10-far-enemies-40-80m.jpg",
+  "art/hardlight/playtest/2026-11-03/11-far-enemies-street.jpg",
+  "art/hardlight/playtest/2026-11-03/12-boss-phase1.jpg",
+  "art/hardlight/playtest/2026-11-03/13-boss-climb-camera.jpg",
+  "art/hardlight/playtest/2026-11-03/14-camera-hides-mech.jpg",
+  "art/hardlight/playtest/2026-11-03/15-sniper-laser-far.jpg",
+  "art/hardlight/playtest/2026-11-03/16-hud-pod-label-overlap.jpg",
+  "art/hardlight/playtest/2026-11-03/17-camera-in-wall.jpg",
+  "art/hardlight/playtest/2026-11-03/18-tick-swarm-overheat.jpg",
+  "art/hardlight/playtest/2026-11-03/19-tick-latch-ring.jpg",
+  "art/hardlight/playtest/2026-11-03/20-bulwark-shield-q-card-clipped.jpg",
+  "art/hardlight/playtest/2026-11-03/21-pod-expiry-text-perfect.jpg",
+  "art/hardlight/playtest/2026-11-03/22-extract-or-overtime.jpg",
+  "art/hardlight/playtest/2026-11-03/23-report-screen.jpg"
+ ],
+ "other_inputs_read": [
+  ".claude/agents/playtester.md",
+  "tools/qa/README.md",
+  "unity/Assets/Hardlight/Sim/HlRoster.cs",
+  "unity/Assets/Hardlight/Sim/HlTune.cs",
+  "unity/Assets/Hardlight/Sim/HlAutopilot.cs",
+  "unity/Assets/Hardlight/Tests/QA/QaKiter.cs"
+ ],
+ "verdict": {
+  "fun": 3,
+  "clarity": 3,
+  "overall": "concerns",
+  "basis": "numbers_and_captures"
+ },
+ "summary": "L1 about right (ace extracts 4/6; kiter lives 240 s in 3/6). L3 and L5 too hard for the bot (1/6, 0/6). A pure mover dies to drone orbs (15/18 kiter deaths) but 85-97% of ace damage was telegraphed, so humans avoid more. UI: camera hides the mech, Q card clipped, pod labels overlap, tip panel stays.",
+ "bugs": [
+  {
+   "id": "QA-1",
+   "severity": "high",
+   "title": "Level 5 can end in under a minute: sniper locks plus collapse in wave 2",
+   "repro": [
+    "ace seed 4 L5: dead at 51 s in wave 2",
+    "ace seed 8 L5: dead at 58 s in wave 2"
+   ],
+   "expected": "Wave 2 of level 5 survivable by a competent pilot",
+   "actual": "Sniper lock, orbs and collapse take about 100 armour in under a minute",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs/ace-4-L5.json",
+     "quote": "outcome = dead, durationSec = 51.433, endWave = 2, collapse = 60"
+    }
+   ],
+   "routes_to": "architect"
+  },
+  {
+   "id": "QA-2",
+   "severity": "high",
+   "title": "Street collapse costs 30 per hit, in pairs, with no warning the player can read",
+   "repro": [
+    "ace L3 seeds 4-7 took 30 collapse damage each",
+    "ace L5 seeds 4 and 7 took 60"
+   ],
+   "expected": "Collapse is avoidable or small",
+   "actual": "6 of 12 ace runs at L3 and L5 lost 30 or 60 armour to collapse",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs/ace-7-L5.json",
+     "quote": "damageTakenBySource.collapse = 60"
+    }
+   ],
+   "routes_to": "implementer"
+  },
+  {
+   "id": "QA-3",
+   "severity": "medium",
+   "title": "Enemies alive but nothing happening for up to 177 s",
+   "repro": [
+    "ace seed 9 L5: longestQuietGapWithEnemiesSec = 177",
+    "ace seed 9 L1: 120 s, timeout at 600 s"
+   ],
+   "expected": "Waves end or the fight comes to the player",
+   "actual": "Perched or marked enemies hold; 4 of 18 ace runs timed out",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs/ace-9-L5.json",
+     "quote": "outcome = timeout, longestQuietGapWithEnemiesSec = 177.183"
+    }
+   ],
+   "routes_to": "architect"
+  },
+  {
+   "id": "QA-4",
+   "severity": "medium",
+   "title": "A pure mover is punished only by drone orbs; later enemies never tested it",
+   "repro": [
+    "kiter seeds 4-9 L1, L3, L5"
+   ],
+   "expected": "Moving alone does not win",
+   "actual": "Orbs were 100% of kiter damage and 15 of 18 runs died, but waves cannot end without kills so only wave 1 was met",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs/kiter-4-L3.json",
+     "quote": "outcome = dead, durationSec = 47.65, endWave = 1, armourLostBy.orb = 97.44"
+    }
+   ],
+   "routes_to": "architect"
+  },
+  {
+   "id": "QA-5",
+   "severity": "medium",
+   "title": "The boss dies in about 25 seconds to the autopilot on the tank build",
+   "repro": [
+    "scenario wave3-boss variant, god on, tank, autopilot, timescale 2"
+   ],
+   "expected": "A boss fight lasts a minute or more",
+   "actual": "boss 0 in the state log at t=30",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03/12-boss-phase1.jpg",
+     "quote": "Red boss at 9 LEFT early; the t=30 state log reports boss: 0"
+    }
+   ],
+   "routes_to": "architect"
+  },
+  {
+   "id": "QA-6",
+   "severity": "low",
+   "title": "Tick damage is heat, not armour, so the recorder cannot score it",
+   "repro": [
+    "all kiter and ace runs: no near-tick armour loss"
+   ],
+   "expected": "A heat-from-ticks field",
+   "actual": "tickShakes = 0 and no tick cause in armourLostBy",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs/ace-6-L3.json",
+     "quote": "policy.tickShakes = 0"
+    }
+   ],
+   "routes_to": "implementer"
+  }
+ ],
+ "ux_confusions": [
+  {
+   "id": "UX-1",
+   "where": "Raid camera",
+   "what": "The camera clips into walls and hides the mech and the enemies; only an X-ray circle shows.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03/17-camera-in-wall.jpg",
+     "quote": "Mech hidden behind a building, X-ray circle, laser line across the view"
+    }
+   ]
+  },
+  {
+   "id": "UX-2",
+   "where": "Raid HUD, Q ability card",
+   "what": "The Q card (FLASH-VENT, SIEGE MORTAR) is covered by the SCRAP counter.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03/20-bulwark-shield-q-card-clipped.jpg",
+     "quote": "Q card at bottom right is cut by the SCRAP box"
+    }
+   ]
+  },
+  {
+   "id": "UX-3",
+   "where": "Pod labels",
+   "what": "World labels (REPAIR, OVERCLOCK with timers) overlap the Bandwidth line, the power cards and the Scrap box.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03/16-hud-pod-label-overlap.jpg",
+     "quote": "OVERCLOCK 0.6 printed over the Decoy card; REPAIR 19 over the Bandwidth text"
+    }
+   ]
+  },
+  {
+   "id": "UX-4",
+   "where": "First Raid tip",
+   "what": "The tip panel stays through the whole raid and covers the mid-right of the view.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03/21-pod-expiry-text-perfect.jpg",
+     "quote": "FIRST RAID panel still shown at wave 5"
+    }
+   ]
+  },
+  {
+   "id": "UX-5",
+   "where": "Garage and report, resume code",
+   "what": "Copy resume code is dark on dark and the code is cut off; the Netsight hand heading is clipped.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03/23-report-screen.jpg",
+     "quote": "COPY RESUME CODE button nearly unreadable; code shows HL1-...AA..."
+    }
+   ]
+  },
+  {
+   "id": "UX-6",
+   "where": "Far enemies",
+   "what": "Enemies at 40 m and more are grey smudges; kinds cannot be told apart.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03/10-far-enemies-40-80m.jpg",
+     "quote": "A grey blob in the street at 40 m"
+    }
+   ]
+  },
+  {
+   "id": "UX-7",
+   "where": "Boss HUD",
+   "what": "No boss health or phase bar; only the wave count shows.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03/12-boss-phase1.jpg",
+     "quote": "Top bar reads WAVE 3/5, 9 LEFT with a boss on screen"
+    }
+   ]
+  },
+  {
+   "id": "UX-8",
+   "where": "Netsight",
+   "what": "Works (hand cards, Bandwidth, WASD pan, minus zoom). Default zoom hides most enemies and the legend covers the right of the map.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03/09-netsight-full-bandwidth.jpg",
+     "quote": "13 LEFT in the title bar; one enemy cluster visible on the map"
+    }
+   ]
+  }
+ ],
+ "best_moment": {
+  "what": "The Extract or Overtime prompt: what you keep, level change, the Overtime risk, a timer.",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-03/22-extract-or-overtime.jpg",
+    "quote": "ENTER: EXTRACT, Keep 120, level 2 to 3; F: OVERTIME, Risk: lose 120"
+   }
+  ]
+ },
+ "worst_moment": {
+  "what": "A fight where the camera sits inside a wall: no mech, no enemy, only geometry and a laser line.",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-03/17-camera-in-wall.jpg",
+    "quote": "Mech not visible; X-ray circle over a building"
+   }
+  ]
+ },
+ "top_fixes": [
+  {
+   "fix": "Fix the chase camera: collision pull-in and a mech silhouette when occluded",
+   "why": "The first checklist item (see mech, reticle and threat) fails in fights",
+   "routes_to": "juicer",
+   "refs": [
+    "UX-1"
+   ]
+  },
+  {
+   "fix": "Warn before a street collapse and cut its damage; hold snipers out of level 5 wave 2",
+   "why": "Collapse and sniper locks end level 5 runs in under a minute",
+   "routes_to": "architect",
+   "refs": [
+    "QA-1",
+    "QA-2"
+   ]
+  },
+  {
+   "fix": "Clean the bottom HUD: Q card, pod labels, resume code button, tip panel timeout",
+   "why": "Four overlaps and one unreadable button in the main play view",
+   "routes_to": "implementer",
+   "refs": [
+    "UX-2",
+    "UX-3",
+    "UX-4",
+    "UX-5"
+   ]
+  }
+ ],
+ "not_checked": [
+  "Boss phase changes and slam",
+  "Tick detonation",
+  "Sniper leap",
+  "Bulwark from behind",
+  "Outline flicker over time (stills only)",
+  "Mouse-wheel zoom (injected input did not register)",
+  "Co-op",
+  "Sound",
+  "Real mouse feel",
+  "Tick heat as a damage source"
+ ]
+}

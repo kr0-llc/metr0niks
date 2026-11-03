@@ -1,0 +1,59 @@
+{
+ "name": "pt-boss",
+ "level": 3,
+ "wave": 3,
+ "loadout": "tank",
+ "bandwidth": 50,
+ "camera": "far",
+ "flags": {
+  "god": true,
+  "infinite": [
+   "heat"
+  ]
+ },
+ "commands": [
+  "timescale 2"
+ ],
+ "script": [
+  {
+   "t": 2,
+   "cmd": "screenshot boss-t02"
+  },
+  {
+   "t": 6,
+   "cmd": "screenshot boss-t06"
+  },
+  {
+   "t": 12,
+   "cmd": "screenshot boss-t12"
+  },
+  {
+   "t": 20,
+   "cmd": "screenshot boss-t20"
+  },
+  {
+   "t": 30,
+   "cmd": "screenshot boss-t30"
+  },
+  {
+   "t": 45,
+   "cmd": "screenshot boss-t45"
+  },
+  {
+   "t": 60,
+   "cmd": "screenshot boss-t60"
+  },
+  {
+   "t": 80,
+   "cmd": "screenshot boss-t80"
+  },
+  {
+   "t": 30,
+   "cmd": "log state"
+  },
+  {
+   "t": 60,
+   "cmd": "log state"
+  }
+ ]
+}

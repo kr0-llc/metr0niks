@@ -1,0 +1,50 @@
+{
+ "name": "pt-tick",
+ "level": 3,
+ "wave": 2,
+ "loadout": "brawler",
+ "flags": {
+  "god": true
+ },
+ "spawns": [
+  "tick 10 ahead 30"
+ ],
+ "script": [
+  {
+   "t": 1,
+   "cmd": "screenshot tick-t01"
+  },
+  {
+   "t": 3,
+   "cmd": "screenshot tick-t03"
+  },
+  {
+   "t": 5,
+   "cmd": "screenshot tick-t05"
+  },
+  {
+   "t": 7,
+   "cmd": "screenshot tick-t07"
+  },
+  {
+   "t": 9,
+   "cmd": "screenshot tick-t09"
+  },
+  {
+   "t": 11,
+   "cmd": "screenshot tick-t11"
+  },
+  {
+   "t": 14,
+   "cmd": "screenshot tick-t14"
+  },
+  {
+   "t": 18,
+   "cmd": "screenshot tick-t18"
+  },
+  {
+   "t": 9,
+   "cmd": "log state"
+  }
+ ]
+}

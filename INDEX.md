@@ -39,7 +39,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-005-riot-drone.md](art/specs/ASSET-005-riot-drone.md) | Art spec: Riot drone reference board (government unit, ink) |
 | [art/specs/ASSET-006-police-walker.md](art/specs/ASSET-006-police-walker.md) | Art spec: Police walker reference board (government unit, ink) |
 | [art/specs/ASSET-007-rooftop-sniper.md](art/specs/ASSET-007-rooftop-sniper.md) | Art spec: Rooftop sniper reference board (government unit, ink) |
-| [art/specs/ASSET-008-scuttler-pack.md](art/specs/ASSET-008-scuttler-pack.md) | Art spec: Scuttler pack reference board (government unit, ink) |
+| [art/specs/ASSET-008-scuttler-pack.md](art/specs/ASSET-008-scuttler-pack.md) | Art spec: Tick drone pack reference board (government unit, ink) |
 | [art/specs/ASSET-009-bulwark.md](art/specs/ASSET-009-bulwark.md) | Art spec: Bulwark reference board (government unit, ink) |
 | [art/specs/ASSET-010-warden.md](art/specs/ASSET-010-warden.md) | Art spec: Warden reference board (government unit, ink) |
 | [art/reviews/ASSET-002-010-round2.html](art/reviews/ASSET-002-010-round2.html) | Review page, round 2: avenue fix, larger plaza and interchange, six government unit boards (published https://claude.ai/artifact/VzDeS6sy8ATqyL7iLDpgD4) |
@@ -65,7 +65,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/characters/runner/reference.html](art/characters/runner/reference.html) | Runner (standing, transforming, sprint): canon reference page |
 | [art/characters/warden/reference.html](art/characters/warden/reference.html) | Warden: canon reference page |
 | [art/reviews/hardlight-reference-r3.html](art/reviews/hardlight-reference-r3.html) | Tabbed artboard, round 3 (published https://claude.ai/artifact/F8uDKj1rCLpBJydcgUmspU) |
-| [art/characters/scuttler/reference.html](art/characters/scuttler/reference.html) | Scuttler: canon reference page |
+| [art/characters/tick-drone/reference.html](art/characters/tick-drone/reference.html) | Tick drone: canon reference page |
 | [art/characters/enforcer/reference.html](art/characters/enforcer/reference.html) | Enforcer: canon reference page |
 | [art/reviews/hardlight-reference-r2.html](art/reviews/hardlight-reference-r2.html) | Tabbed artboard, round 2: fixes, 8 m, lore per unit, canon keeps (published https://claude.ai/artifact/7jrhJgdywMe5fuy18GAMpy) |
 | [art/characters/police-walker/reference.html](art/characters/police-walker/reference.html) | Police walker: canon reference page |
@@ -96,6 +96,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [archive/gdd-2026-10-26.md](archive/gdd-2026-10-26.md) | Metr0niks GDD |
 | [archive/gdd-2026-10-27.md](archive/gdd-2026-10-27.md) | Metr0niks GDD |
 | [archive/gdd-decisions-2026-10-31.md](archive/gdd-decisions-2026-10-31.md) | Metr0niks GDD decisions, archived 2026-10-31 |
+| [archive/board-2026-11-03.md](archive/board-2026-11-03.md) | Metr0niks board, full detail archived 2026-11-03 |
+| [archive/gdd-decisions-2026-11-03.md](archive/gdd-decisions-2026-11-03.md) | Metr0niks GDD decisions, archived 2026-11-03 |
 | [archive/handoff-gdd-prompt-2026-10-25.md](archive/handoff-gdd-prompt-2026-10-25.md) | Handoff prompt: finalize the Metr0niks GDD |
 | [archive/handoff-gdd-prompt.md](archive/handoff-gdd-prompt.md) | Handoff prompt: push the Metr0niks GDD branch and finish the GDD |
 | [archive/level-design-ink.md](archive/level-design-ink.md) | Metr0niks level design: the ink prototype's five zones |
@@ -109,6 +111,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [decisions/2026-10-28-fun-pass.md](decisions/2026-10-28-fun-pass.md) | Metr0niks fun pass, Oct 28 |
 | [decisions/2026-10-31-unity-multiplayer-prototype-plan.md](decisions/2026-10-31-unity-multiplayer-prototype-plan.md) | Unity multiplayer prototype plan |
 | [decisions/2026-11-02-shared-rules-core.md](decisions/2026-11-02-shared-rules-core.md) | One shared rules core across prototypes, Hardlight as the default (TDD-D26, Accepted, built through stage 6) |
+| [design/legacy/voxel-gdd.md](design/legacy/voxel-gdd.md) | Metr0niks voxel GDD (legacy), frozen 2026-11-03 |
 | [decisions/gdd-decisions.md](decisions/gdd-decisions.md) | Metr0niks GDD decision history |
 | [decisions/tdd-decisions.md](decisions/tdd-decisions.md) | Metr0niks TDD decision history |
 | [design/gdd-template.md](design/gdd-template.md) | GDD template |
@@ -123,7 +126,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [feedback/synthetic/2026-10-28-ink-enemy-animation-review.md](feedback/synthetic/2026-10-28-ink-enemy-animation-review.md) | Ink enemy animation review: first pass |
 | [feedback/synthetic/2026-10-28-tim-o-animation-review.md](feedback/synthetic/2026-10-28-tim-o-animation-review.md) | Tim-o animation review |
 | [feedback/synthetic/2026-10-29-mobile-ui-critique.md](feedback/synthetic/2026-10-29-mobile-ui-critique.md) | Mobile UI lab critique |
-| [feedback/synthetic/2026-11-01-unity-scuttler-bulwark.md](feedback/synthetic/2026-11-01-unity-scuttler-bulwark.md) | Unity prototype: Scuttler packs and the Bulwark plan review |
+| [feedback/synthetic/2026-11-01-unity-scuttler-bulwark.md](feedback/synthetic/2026-11-01-unity-scuttler-bulwark.md) | Unity prototype: Tick drone packs and the Bulwark plan review |
 | [feedback/synthetic/2026-10-29-tim-o-guided-run-review.md](feedback/synthetic/2026-10-29-tim-o-guided-run-review.md) | Tim-o guided run review |
 | [feedback/synthetic/2026-10-29-tim-o-puppet-rig-review.md](feedback/synthetic/2026-10-29-tim-o-puppet-rig-review.md) | Tim-o puppet rig review, rounds 1 and 2 (29 October 2026) |
 | [feedback/synthetic/gdd-review-2026-10-25/SYNTHESIS.md](feedback/synthetic/gdd-review-2026-10-25/SYNTHESIS.md) | Metr0niks GDD review: synthesis |

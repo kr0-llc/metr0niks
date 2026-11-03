@@ -6,7 +6,7 @@ namespace Hardlight.Sim
     // The rooftop sniper (GDD-D66; the GDD's Bounty sniper). It stands on top of a chunk with a line of sight to a mech, tells with a
     // red laser that tracks the mech and then locks, and fires one hard shot at the locked point. It hops to another perch when a mech
     // comes close, when it has had no sight for a while, or on a timer; if its perch chunk breaks it falls (damage and a stun) and then
-    // looks for a new one. Counters: break the perch, a Blackout (it sees only BlackoutSight inside the circle), a Ping (revealed and
+    // looks for a new one. Counters: break the perch, a Blackout (it shuts off on its perch), a Ping (revealed and
     // marked), a dash across the locked point. sim.js: the Bounty sniper has no port; the numbers are the GDD's, cut to the district.
     public sealed partial class Raid
     {
@@ -100,7 +100,7 @@ namespace Hardlight.Sim
             float ex = b.X, ey = b.Y + b.H * 0.8f, ez = b.Z;
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
             float cy = p.Y + HlTune.ChestY;
-            bool sees = dist < SightAt(b.X, b.Z, HlRoster.SniperSight) && Los(ex, ey, ez, p.X, cy, p.Z);
+            bool sees = dist < HlRoster.SniperSight && Los(ex, ey, ez, p.X, cy, p.Z);
             b.Head = AngTo(b.Head, (float)Math.Atan2(dx, dz), 6f, dt);
             b.Cd -= dt * (b.Overclocked ? 2f : 1f); b.JumpIn -= dt;
             if (sees) b.T = 0; else b.T += dt;                                   // T: seconds without sight of a mech

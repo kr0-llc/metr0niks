@@ -61,7 +61,6 @@ namespace Hardlight.Runtime.Feel
 
         public void OnSim(in HlEvent e)
         {
-            if (e.Type == HlEv.ChunkMarked) AddCrack(e.A);
             // a cast stamps the street too: a ring of dust in the power's colour and a spatter of ink drops where the footprint lands (the map's splat is NetsightScreen)
             if (e.Type == HlEv.PowerCast && feel != null && feel.Bursts != null && runner != null && runner.Raid != null)
             {
@@ -118,7 +117,7 @@ namespace Hardlight.Runtime.Feel
             for (int i = cracks.Count - 1; i >= 0; i--)
             {
                 var k = cracks[i]; var c = d.Chunks[k.Chunk];
-                if (!c.Marked || c.State == ChunkState.Falling || c.State == ChunkState.Gone)
+                if (c.State == ChunkState.Falling || c.State == ChunkState.Gone)
                 {
                     foreach (var l in k.Lines) Destroy(l.gameObject);
                     cracks.RemoveAt(i); continue;

@@ -4,7 +4,7 @@ Everything on this page is proposed until kr0's story thread lands; nothing here
 
 ## Premise
 
-A renegade crew of hackers steals and rebuilds 10 m war mechs to fight a dystopian government (kr0, 2026-11-01). They raid government districts in co-op, each player in their own mech, and tear the block down on the way out (Hardlight Raid). The hacker identity shows up as the crew's look and as the Netsight hologram map where crew powers are played.
+Metr0polis is a dystopian megacity run by the State and its open cronies, the megacorps. In the favelas and the underbelly, renegades and punks band together and scrap mechs out of what the city throws away, so they can fight back against the State's and the megacorps' oppression (kr0, 2026-11-03). They raid State and megacorp districts in co-op, each player in their own mech, and tear the block down on the way out (Hardlight Raid). The hacker identity shows up as the crew's look and as the Netsight hologram map where the crew's abilities are played.
 
 ## Tone
 
@@ -13,7 +13,7 @@ Cyberpunk night: wet streets, neon, the crew's graffiti and rewired machines aga
 ## The sides
 
 - The crew (`faction.crew`): pink and cyan, stolen and rewired.
-- The government (`faction.government`) and its security forces: clinical white, blue and sodium orange.
+- The State (`faction.government`), the megacorps (`faction.megacorps`) and their security forces: clinical white, blue and sodium orange.
 
 ## The city
 
@@ -28,3 +28,4 @@ Open: comes from kr0's story thread.
 - The crew's name, leader and why they fight.
 - The government's name, ideology and face.
 - Which placeholder names survive (Breaker, Runner, Warden, Longshot, Tim-o).
+- Settled, still proposed (LORE-D3): the level-5 boss keeps Warden; the support frame is Tender.

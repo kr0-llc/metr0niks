@@ -2,7 +2,7 @@
 id: enemy.riot-drone
 type: enemy
 name: Riot drone
-aliases: [patrol bot]
+aliases: []
 status: proposed
 summary: "Security's basic flier: a red four-rotor drone with one red eye."
 relations:
@@ -14,7 +14,7 @@ updated: 2026-11-02
 
 ## Facts
 
-- The GDD calls it the patrol bot; the Hardlight Raid concept and the art call it the riot drone.
+- Called the riot drone in the Hardlight Raid concept and the art.
 - About 5.3 m across at the 8 m mech scale (kr0, 2026-11-02; was 6.6 m at 10 m).
 - Red hull on a dark gunmetal frame, four ducted rotors ringed in black and yellow hazard bands, one red eye in front, two small red lamps underneath, folding claw legs (sheet `art/drafts/ASSET-005/turn-r2/ASSET-005-turn-r2.jpg`).
 - Engages on sight, strafes and backs off when a mech closes in, gives up after 3 s without sight (GDD Enemies and AI).

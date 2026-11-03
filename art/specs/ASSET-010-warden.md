@@ -4,7 +4,7 @@ name: "Warden (district boss) reference board"
 category: enemy
 status: canon
 owner: art-director
-lore_ids: [faction.government, enemy.warden, enemy.bounty-sniper]
+lore_ids: [faction.government, enemy.warden, enemy.rooftop-sniper]
 target: reference
 size: 2752x1536 (kept at 1920x1072 jpg)
 format: jpg

@@ -9,10 +9,13 @@ namespace Hardlight.Sim
         void updateBot(Enemy b, float dt)
         {
             b.Flash -= dt;
+            float realDt = dt;                                  // the circle runs in real time, whatever a Cryo slow does to the enemy's own clock
             if (b.Ping > 0) b.Ping = Math.Max(0, b.Ping - dt);
             if (b.SlowT > 0) { b.SlowT = Math.Max(0, b.SlowT - dt); dt *= HlTune.VentSlow; }   // Cryo flash-vent: its whole clock runs slow
             if (b.Dropping) { stepDrop(b, dt); return; }
+            if (b.Off > 0 && (b.Off -= realDt) <= 0) reboot(b);   // the circle is over: wake with the grace and the charge reset
             if (b.KnockT > 0) { stepKnock(b, dt); return; }
+            if (b.Off > 0) { stepOff(b, dt); return; }          // shut off: no AI, no orbs, no charge, no pod; only gravity and a stagger timer
             if (b.Stag > 0)
             {
                 b.Stag = Math.Max(0, b.Stag - dt);
@@ -65,6 +68,7 @@ namespace Hardlight.Sim
                     if (!q.Dead && Math.Abs(q.Y - b.Y) < 4 && Dist2(q.X, q.Z, b.X, b.Z) < (b.R + HlTune.MechRadius) * (b.R + HlTune.MechRadius))
                         hitMech(q, 10 * b.DmgMul, 3, q.X, q.Y, q.Z);   // T: 10 x emul(b), x the level's damage
             if (b.Roster) landRoster(b);
+            if (Blackouts.Count > 0) blackoutOnLand(b);
         }
 
         // Line of sight between two points through the grid.
@@ -110,7 +114,7 @@ namespace Hardlight.Sim
             else if (p != null)
             {
                 float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
-                bool sees = dist < SightAt(b.X, b.Z, HlTune.DroneSight) && Los(b.X, b.Y, b.Z, p.X, p.Y + 6, p.Z);
+                bool sees = dist < HlTune.DroneSight && Los(b.X, b.Y, b.Z, p.X, p.Y + 6, p.Z);
                 // one of the last of a wave closes in to MarkedRange instead of holding at range (pacing)
                 float range = b.Marked ? HlTune.MarkedRange : HlTune.DroneRange;
                 if (b.Wind > 0) { want = 0; }                                   // winding up: holds still
@@ -223,7 +227,7 @@ namespace Hardlight.Sim
             }
             if (p == null) { Fall(b, dt); return; }
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
-            bool sees = dist < SightAt(b.X, b.Z, HlTune.DroneSight) && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + HlTune.ChestY, p.Z);
+            bool sees = dist < HlTune.DroneSight && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + HlTune.ChestY, p.Z);
             if (sees && dist < HlTune.WalkerEngage && b.Cd <= 0)
             {
                 b.State = EState.Tell; b.T = HlTune.WalkerTell; b.Cx = dx / dist; b.Cz = dz / dist;

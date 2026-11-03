@@ -8,12 +8,12 @@ grounding:
   - frame.tim-o
   - frame.breaker
   - frame.runner
-  - frame.warden
+  - frame.tender
   - frame.longshot
   - enemy.riot-drone
   - enemy.police-walker
-  - enemy.bounty-sniper
-  - enemy.scuttler
+  - enemy.rooftop-sniper
+  - enemy.tick-drone
   - enemy.bulwark
   - enemy.warden
   - enemy.enforcer
