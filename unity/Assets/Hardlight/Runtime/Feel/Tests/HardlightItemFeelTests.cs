@@ -93,7 +93,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheSoundCountStaysUnderTheRateGateKeys()
         {
-            Assert.LessOrEqual(Enum.GetValues(typeof(Sfx)).Length, 64);
+            Assert.LessOrEqual(Enum.GetValues(typeof(Sfx)).Length, 128);   // RateGate has 128 slots
         }
     }
 }

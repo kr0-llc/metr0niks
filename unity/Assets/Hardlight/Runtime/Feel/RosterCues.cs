@@ -1,0 +1,59 @@
+using Hardlight.Sim;
+
+namespace Hardlight.Runtime.Feel
+{
+    // The event-to-cue map for the roster (GDD-D66): rooftop sniper, tick drone, Bulwark and the boss. Pure, like FeelCues, which reaches
+    // it through ItemCues for the events it does not know. Proportional by design: a tick latching is a small clamp, a sniper's shot is a
+    // loud crack with a flash, a shield block is a clang, a boss's slam is the loudest thing in the raid.
+    public static class RosterCues
+    {
+        // True for the bodies that die heavy (walker-sized): the kill thud and burst are bigger.
+        public static bool Big(int kind) => kind == (int)EnemyKind.Walker || kind == (int)EnemyKind.Bulwark || kind == (int)EnemyKind.Boss;
+
+        public static Cue For(in HlEvent e)
+        {
+            switch (e.Type)
+            {
+                case HlEv.SniperTell:
+                    return e.B == 0 ? new Cue { Sound = Sfx.SniperLaser, Volume = 0.6f, Pitch = 1f, Burst = Burst.RedCharge, Count = 1, World = true } : default;
+                case HlEv.SniperLock:
+                    return new Cue { Sound = Sfx.SniperLock, Volume = 0.8f, Pitch = 1f, Flash = 0.12f, World = true };
+                case HlEv.SniperShot:
+                    return new Cue { Sound = Sfx.SniperCrack, Volume = 1f, Pitch = 1f, Burst = e.B == 1 ? Burst.RedFlare : Burst.Sparks, Count = e.B == 1 ? 6 : 10, Trauma = e.B == 1 ? 0.3f : 0.06f, Flash = e.B == 1 ? 0.3f : 0f, World = true };
+                case HlEv.SniperHop:
+                    return new Cue { Sound = Sfx.Whoosh, Volume = 0.45f, Pitch = 1.4f, Burst = Burst.Dust, Count = 8, World = true };
+                case HlEv.SniperFell:
+                    return new Cue { Sound = Sfx.Land, Volume = 0.8f, Pitch = 0.8f, Burst = Burst.DustRing, Count = 20, Trauma = 0.2f, World = true };
+                case HlEv.TickLatched:
+                    return new Cue { Sound = Sfx.TickLatch, Volume = 0.6f, Pitch = 1f, Burst = Burst.Sparks, Count = 5, Trauma = 0.04f, Gap = 0.05f };
+                case HlEv.TickShaken:
+                    return new Cue { Sound = Sfx.TickShake, Volume = 0.5f, Pitch = e.V >= 1f ? 0.8f : 1.2f, Burst = Burst.Sparks, Count = 6, Gap = 0.05f, World = true };
+                case HlEv.ShieldBlock:
+                    return new Cue { Sound = Sfx.ShieldBlock, Volume = 0.5f, Pitch = 1f, Burst = Burst.Sparks, Count = 3, Gap = 0.06f, World = true };
+                case HlEv.ShieldBreak:
+                    return new Cue { Sound = Sfx.ShieldBreak, Volume = 0.95f, Pitch = 1f, Burst = Burst.Shards, Count = 28, Trauma = 0.4f, HitStop = 0.06f, Punch = -4f, Flash = 0.4f, World = true };
+                case HlEv.ShieldUp:
+                    return new Cue { Sound = Sfx.ShieldUp, Volume = 0.55f, Pitch = 1f, World = true };
+                case HlEv.BulwarkTell:
+                    return new Cue { Sound = Sfx.Tell, Volume = 0.5f, Pitch = 0.7f, World = true };
+                case HlEv.BulwarkBash:
+                    return new Cue { Sound = Sfx.BulwarkBash, Volume = 0.9f, Pitch = 1f, Burst = Burst.DustRing, Count = 14, Trauma = e.B == 1 ? 0.35f : 0.15f, World = true };
+                case HlEv.BossPhase:
+                    return e.B >= 2 ? new Cue { Sound = Sfx.BossPhase, Volume = 1f, Pitch = 1f, Burst = Burst.Steam, Count = 24, Trauma = 0.45f, Flash = 0.35f, Punch = 4f, World = true } : default;
+                case HlEv.BossTell:
+                    return e.B == 1 ? new Cue { Sound = Sfx.Charge, Volume = 0.8f, Pitch = 0.6f, World = true }
+                         : e.B == 2 ? new Cue { Sound = Sfx.BossSlamTell, Volume = 0.9f, Pitch = 1f, Trauma = 0.12f, World = true }
+                         : new Cue { Sound = Sfx.BossRoar, Volume = 1f, Pitch = 1f, Burst = Burst.RedFlare, Count = 3, Trauma = 0.35f, Punch = 3f, World = true };
+                case HlEv.BossSlam:
+                    return new Cue { Sound = Sfx.BossSlam, Volume = 1f, Pitch = 1f, Burst = Burst.DustRing, Count = 60, Trauma = 0.7f, HitStop = 0.08f, Punch = -6f, Flash = 0.5f, World = true };
+                case HlEv.BossWeak:
+                    return new Cue { Sound = Sfx.BossWeak, Volume = 0.8f, Pitch = 1f, Burst = Burst.Sparks, Count = 20, World = true };
+                case HlEv.BossCall:
+                    return new Cue { Sound = Sfx.BossRoar, Volume = 0.7f, Pitch = 1.3f, Burst = Burst.DustRing, Count = 16, Trauma = 0.2f, World = true };
+                case HlEv.BossDown:
+                    return new Cue { Sound = Sfx.BossDown, Volume = 1f, Pitch = 1f, Burst = Burst.Kill, Count = 120, Trauma = 0.9f, HitStop = 0.08f, Punch = -8f, Flash = 0.8f, World = true };
+                default: return default;
+            }
+        }
+    }
+}

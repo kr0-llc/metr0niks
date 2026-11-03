@@ -18,6 +18,9 @@ namespace Hardlight.Runtime.Feel
         PingCast, DecoyCast, SupplyCast,
         // Pack A items (plan A2): appended so the earlier indices never move
         RailShot, PlasmaBeam, MortarLaunch, MortarBoom, VentBlast, WinchFire, WinchTear, NaniteTick, CratePick,
+        // the roster (GDD-D66): rooftop sniper, tick drone, Bulwark, boss; appended so the earlier indices never move
+        SniperLaser, SniperLock, SniperCrack, TickLatch, TickShake, ShieldBlock, ShieldBreak, ShieldUp, BulwarkBash,
+        BossPhase, BossRoar, BossSlamTell, BossSlam, BossWeak, BossDown,
     }
 
     public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet, RedCharge }
@@ -49,7 +52,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.EnemyHit:
                     return new Cue { Sound = Sfx.Impact, Volume = 0.22f, Pitch = 1.1f, World = true, Gap = 0.06f };
                 case HlEv.EnemyKilled:
-                    return new Cue { Sound = Sfx.Kill, Volume = 0.8f, Pitch = e.B == (int)EnemyKind.Walker ? 0.8f : 1.1f, Burst = Burst.Kill, Count = e.B == (int)EnemyKind.Walker ? 34 : 22, Trauma = 0.22f, World = true };
+                    return new Cue { Sound = Sfx.Kill, Volume = 0.8f, Pitch = RosterCues.Big(e.B) ? 0.8f : 1.1f, Burst = Burst.Kill, Count = RosterCues.Big(e.B) ? 34 : 22, Trauma = 0.22f, World = true };
                 case HlEv.EnemyShot:
                     return new Cue { Sound = Sfx.DroneZap, Volume = 0.35f, Pitch = 1f, Burst = Burst.RedFlare, Count = 1, World = true, Gap = 0.05f };
                 case HlEv.EnemyLanded:
@@ -170,11 +173,11 @@ namespace Hardlight.Runtime.Feel
     // One sound or effect per key at most once per gap (a minigun at 11 shots/s must not stack voices).
     public sealed class RateGate
     {
-        readonly float[] last = new float[64];
+        readonly float[] last = new float[128];   // one slot per Sfx; the roster took the count past 64 (GDD-D66)
         public RateGate() { for (int i = 0; i < last.Length; i++) last[i] = -999f; }
         public bool Pass(int key, float now, float gap)
         {
-            key &= 63;
+            key &= 127;
             if (now - last[key] < gap) return false;
             last[key] = now; return true;
         }
