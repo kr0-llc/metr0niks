@@ -63,4 +63,23 @@ kr0 marks each image keep, fix or drop directly in the review page: every review
 | `art/drafts/<asset-id>/` | Generated, not yet reviewed |
 | `art/reviews/` | Review pages for non-character assets |
 | `art/characters/<name>/` | Per character: `canon/`, `reviews/`, `reference.html` (canon only) |
-| older folders (`ink-proto/`, `boards-hardlight/`, ...) | Earlier explorations, kept as they are |
+| `art/CANON.md` | **Start here.** Generated map of every canon file, by asset and lore id (`npm run index:build`) |
+| `art/style/` | `hardlight-ink.md` (the look) and `unit-lore.md` (lore per unit); indexed by the RAG |
+| `art/levels/megacity/` | Megacity level concepts: `canon/` and a reference page |
+| `art/hardlight/` | Evidence from the build: captures, playtest shots, `meshes/` (Scenario/Tripo meshes and refs). Not reference art |
+
+### Older and other folders
+
+Not canon. Use `art/CANON.md` for reference; open these only for history.
+
+| Folder | What it is | Kind |
+| --- | --- | --- |
+| `ink/`, `pitch/`, `screenshots/`, `ink-proto/`, `board/` | **Originals** from the studio: the six ink boards, the pitch boards, ink prototype screenshots, its sprite sheets and audio, and the first pitch art (`board/img/orig-*`) | Original reference |
+| `boards-hardlight/` | Hardlight Raid mood boards in three looks (neon, ink, cel), 2026-11-01. The ink ones are the look target | Reference (mood) |
+| `concepts/` | Key art for the six game concepts, 2026-11-01 | History |
+| `ink-poc/` | Ink look proof of concept in Unity, captures and the Breaker mesh | History |
+| `raid-lab/`, `metro-lab/` | Level lab captures (Metro Lab is the one level lab) | Evidence |
+| `voxel-boards/`, `city-concepts/`, `prototype/`, `unity-proto/`, `net-poc/`, `unity-proof/` | The frozen voxel game and early Unity/netcode experiments | Legacy |
+| `drafts/`, `prompts/`, `source/` | Generated drafts by asset, every prompt sent, and the Python helpers | Working files |
+
+Archived (not deleted): [archive/art/](../archive/art/README.md).

@@ -10,6 +10,8 @@
     "lore:ask": "node tools/rag/ask.mjs",
     "lore:get": "node tools/rag/get.mjs",
     "lore:check": "node tools/rag/check.mjs",
+    "index:build": "node tools/rag/index.mjs",
+    "index:check": "node tools/rag/index.mjs --check",
     "art:find": "node tools/rag/ask.mjs --only art,style",
     "lore:cowrite": "node tools/gemini/cowrite.mjs",
     "art:gemini": "node tools/gemini/image.mjs",

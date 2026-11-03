@@ -64,7 +64,11 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-032-street-dressing.md](art/specs/ASSET-032-street-dressing.md) | Art spec: Street dressing and crew tags (prop sheet) |
 | [art/characters/runner/reference.html](art/characters/runner/reference.html) | Runner (standing, transforming, sprint): canon reference page |
 | [art/characters/warden/reference.html](art/characters/warden/reference.html) | Warden: canon reference page |
-| [art/reviews/hardlight-reference-r3.html](art/reviews/hardlight-reference-r3.html) | Tabbed artboard, round 3 (published https://claude.ai/artifact/F8uDKj1rCLpBJydcgUmspU) |
+| [art/reviews/hardlight-reference-r3.html](art/reviews/hardlight-reference-r3.html) | Tabbed artboard, round 3; the live page has since gained Concepts, Sounds, Ink and Originals tabs (published https://claude.ai/artifact/F8uDKj1rCLpBJydcgUmspU) |
+| [art/CANON.md](art/CANON.md) | Generated map of every canon art file by asset and lore id: the front door for reference art |
+| [lore/INDEX.md](lore/INDEX.md) | Generated index of every lore entry: id, name, status, summary |
+| [tools/rag/index.mjs](tools/rag/index.mjs) | `npm run index:build` regenerates `art/CANON.md` and `lore/INDEX.md`; `index:check` flags stale |
+| [archive/art/README.md](archive/art/README.md) | Art archived from `art/` on 2026-11-03: City Lab previews and early themes |
 | [art/characters/tick-drone/reference.html](art/characters/tick-drone/reference.html) | Tick drone: canon reference page |
 | [art/characters/enforcer/reference.html](art/characters/enforcer/reference.html) | Enforcer: canon reference page |
 | [art/reviews/hardlight-reference-r2.html](art/reviews/hardlight-reference-r2.html) | Tabbed artboard, round 2: fixes, 8 m, lore per unit, canon keeps (published https://claude.ai/artifact/7jrhJgdywMe5fuy18GAMpy) |
