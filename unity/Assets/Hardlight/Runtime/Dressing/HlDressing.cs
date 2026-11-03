@@ -476,8 +476,9 @@ namespace Hardlight.Runtime.Dressing
             cableMat.SetColor("_Back", HlPalette.Hex("15121e")); cableMat.SetFloat("_Intensity", 1f); cableMat.SetFloat("_Hum", 0f);
         }
 
-        // Abstract neon glyphs: each cell is 2 to 4 strokes on a 4 x 4 lattice, so signs read as signage without
-        // spelling anything (no invented names on screen), plus a thin frame line round the run.
+        // Sign glyphs (look 6): kanji-like characters built from radicals (box, sun, cross, king, tree, water, roof, person, dots, three
+        // bars, fire, field) laid out single, left-right or top-bottom, so signs read as signage without spelling a word. Drawn once into a
+        // small R8 atlas at start (8 x 8 cells of 64 px) and cached; a run of cells is one sign.
         static Texture2D GlyphAtlas()
         {
             const int S = 512, C = 64;
@@ -486,19 +487,39 @@ namespace Hardlight.Runtime.Dressing
             for (int gy = 0; gy < 8; gy++)
                 for (int gx = 0; gx < 8; gx++)
                 {
-                    int strokes = 2 + (int)(Next(ref h) % 3);
-                    for (int s = 0; s < strokes; s++)
-                    {
-                        int ax = (int)(Next(ref h) % 4), ay = (int)(Next(ref h) % 4);
-                        int kind = (int)(Next(ref h) % 4);
-                        int bx = kind == 0 ? ax : kind == 1 ? (int)(Next(ref h) % 4) : Mathf.Clamp(ax + (kind == 2 ? 1 : -1) * (1 + (int)(Next(ref h) % 2)), 0, 3);
-                        int by = kind == 1 ? ay : kind == 0 ? (int)(Next(ref h) % 4) : Mathf.Clamp(ay + 1 + (int)(Next(ref h) % 2), 0, 3);
-                        Line(px, S, gx * C + 14 + ax * 12, gy * C + 14 + ay * 12, gx * C + 14 + bx * 12, gy * C + 14 + by * 12, 3.2f);
-                    }
+                    int layout = (int)(Next(ref h) % 4);               // 0 single, 1 left-right, 2 top-bottom, 3 single with a tick
+                    float m = 9f, size = C - 2 * m;
+                    float ox = gx * C + m, oy = gy * C + m;
+                    if (layout == 0 || layout == 3) Radical(px, S, ox, oy, size, size, (int)(Next(ref h) % 12), 3.4f);
+                    else if (layout == 1) { Radical(px, S, ox, oy, size * 0.46f, size, (int)(Next(ref h) % 12), 3.2f); Radical(px, S, ox + size * 0.52f, oy, size * 0.48f, size, (int)(Next(ref h) % 12), 3.2f); }
+                    else { Radical(px, S, ox, oy + size * 0.5f, size, size * 0.5f, (int)(Next(ref h) % 12), 3.2f); Radical(px, S, ox, oy, size, size * 0.5f, (int)(Next(ref h) % 12), 3.2f); }
+                    if (layout == 3) Line(px, S, Mathf.RoundToInt(ox + size * 0.9f), Mathf.RoundToInt(oy + size * 0.95f), Mathf.RoundToInt(ox + size * 0.96f), Mathf.RoundToInt(oy + size * 0.82f), 2.6f);
                 }
             var tex = new Texture2D(S, S, TextureFormat.R8, true) { name = "hl glyphs", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
             tex.SetPixels32(px); tex.Apply(true, true);
             return tex;
+        }
+
+        // One radical in the box (x, y, w, h) of the atlas; v runs top (0) to bottom (1) so the glyph is upright on screen.
+        static void Radical(Color32[] px, int S, float x, float y, float w, float h, int kind, float t)
+        {
+            void L(float ax, float ay, float bx, float by) =>
+                Line(px, S, Mathf.RoundToInt(x + ax * w), Mathf.RoundToInt(y + (1f - ay) * h), Mathf.RoundToInt(x + bx * w), Mathf.RoundToInt(y + (1f - by) * h), t);
+            switch (kind)
+            {
+                case 0: L(0.1f, 0.15f, 0.9f, 0.15f); L(0.9f, 0.15f, 0.9f, 0.85f); L(0.9f, 0.85f, 0.1f, 0.85f); L(0.1f, 0.85f, 0.1f, 0.15f); break;                          // mouth
+                case 1: L(0.15f, 0.1f, 0.85f, 0.1f); L(0.85f, 0.1f, 0.85f, 0.9f); L(0.85f, 0.9f, 0.15f, 0.9f); L(0.15f, 0.9f, 0.15f, 0.1f); L(0.15f, 0.5f, 0.85f, 0.5f); break;   // sun
+                case 2: L(0.05f, 0.5f, 0.95f, 0.5f); L(0.5f, 0.05f, 0.5f, 0.95f); break;                                                                                  // ten
+                case 3: L(0.15f, 0.12f, 0.85f, 0.12f); L(0.2f, 0.5f, 0.8f, 0.5f); L(0.1f, 0.88f, 0.9f, 0.88f); L(0.5f, 0.12f, 0.5f, 0.88f); break;                         // king
+                case 4: L(0.08f, 0.38f, 0.92f, 0.38f); L(0.5f, 0.05f, 0.5f, 0.95f); L(0.5f, 0.45f, 0.1f, 0.9f); L(0.5f, 0.45f, 0.9f, 0.9f); break;                         // tree
+                case 5: L(0.5f, 0.05f, 0.5f, 0.85f); L(0.5f, 0.85f, 0.35f, 0.75f); L(0.45f, 0.35f, 0.08f, 0.8f); L(0.55f, 0.35f, 0.92f, 0.8f); L(0.1f, 0.3f, 0.35f, 0.4f); break;   // water
+                case 6: L(0.5f, 0.05f, 0.5f, 0.2f); L(0.08f, 0.3f, 0.92f, 0.3f); L(0.08f, 0.3f, 0.08f, 0.45f); L(0.92f, 0.3f, 0.92f, 0.45f); L(0.2f, 0.65f, 0.8f, 0.65f); L(0.5f, 0.55f, 0.5f, 0.95f); break;   // roof
+                case 7: L(0.35f, 0.08f, 0.35f, 0.95f); L(0.35f, 0.1f, 0.1f, 0.4f); L(0.7f, 0.3f, 0.95f, 0.3f); L(0.7f, 0.6f, 0.95f, 0.6f); break;                          // person
+                case 8: L(0.12f, 0.5f, 0.2f, 0.75f); L(0.36f, 0.5f, 0.4f, 0.85f); L(0.62f, 0.5f, 0.6f, 0.85f); L(0.88f, 0.5f, 0.8f, 0.75f); L(0.1f, 0.2f, 0.9f, 0.2f); break;   // fire dots
+                case 9: L(0.25f, 0.15f, 0.75f, 0.15f); L(0.2f, 0.5f, 0.8f, 0.5f); L(0.08f, 0.88f, 0.92f, 0.88f); break;                                                    // three
+                case 10: L(0.5f, 0.05f, 0.5f, 0.35f); L(0.2f, 0.3f, 0.1f, 0.5f); L(0.8f, 0.3f, 0.9f, 0.5f); L(0.5f, 0.45f, 0.1f, 0.95f); L(0.5f, 0.45f, 0.9f, 0.95f); break;   // fire
+                default: L(0.12f, 0.12f, 0.88f, 0.12f); L(0.88f, 0.12f, 0.88f, 0.88f); L(0.88f, 0.88f, 0.12f, 0.88f); L(0.12f, 0.88f, 0.12f, 0.12f); L(0.12f, 0.5f, 0.88f, 0.5f); L(0.5f, 0.12f, 0.5f, 0.88f); break;   // field
+            }
         }
 
         static uint Next(ref uint h) { h ^= h << 13; h ^= h >> 17; h ^= h << 5; return h; }
