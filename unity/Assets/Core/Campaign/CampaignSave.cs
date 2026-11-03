@@ -59,7 +59,7 @@ namespace Metr0niks.Core
                 if (o.Wear < 0 || o.Wear > 1 || float.IsNaN(o.Wear)) return $"{o.Id} wear out of range";
             }
             foreach (var id in Salvaged ?? new List<string>()) { var sp = Parts.Get(id); if (sp == null || sp.Source != PartSource.Crate) return $"salvaged part {id} is not a crate part"; }
-            if (!Loadout.HandValid(Hand)) return "the Netsight hand must be three different powers, 1 to 5";
+            if (!Loadout.HandValid(Hand)) return "the Netsight hand must be Blackout, Decoy and Supply in some order";
             for (int i = 0; i < Fitted.Length; i++)
             {
                 var id = Fitted[i];
@@ -76,7 +76,7 @@ namespace Metr0niks.Core
         public void Migrate()
         {
             if (Version < CurrentVersion) Version = CurrentVersion;
-            if (Hand == null || Hand.Length == 0) Hand = Loadout.DefaultHand();   // saves from before the hand
+            if (!Loadout.HandValid(Hand)) Hand = Loadout.MigrateHand(Hand);   // saves from before the hand, or with a removed power (Structural mark, Ping)
             if (Salvaged == null) Salvaged = new List<string>();
             for (int i = 0; i < Fitted.Length; i++) if (Fitted[i] == "") Fitted[i] = null;
             // a part that moved slot (the plasma cutter went from Arm-R to Arm-L, 2026-11-02): fit it where it belongs, the starter back where it was

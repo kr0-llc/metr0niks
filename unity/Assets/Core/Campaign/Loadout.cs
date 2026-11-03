@@ -11,16 +11,27 @@ namespace Metr0niks.Core
         public readonly Dictionary<string, int> Mk = new Dictionary<string, int>();
 
         // The Netsight hand (netsight redesign, 2026-11-02): three of the five powers, by id (1 Blackout, 2 Structural mark,
-        // 3 Ping, 4 Decoy, 5 Supply; the sim's Power enum). Slot keys 1 to 3 cast them. Default = Blackout, Structural mark, Ping.
+        // 3 Ping, 4 Decoy, 5 Supply; the sim's Power enum). Slot keys 1 to 3 cast them. Default = Blackout, Decoy, Supply (see HandPowers).
         public const int HandSize = 3, PowerCount = 5;
-        public static byte[] DefaultHand() => new byte[] { 1, 2, 3 };
+        // QA fix round 1 (kr0): Structural mark (2) is gone and Ping (3) moved to the R key, outside the hand. The hand is Blackout, Decoy and Supply
+        // (ids 1, 4, 5) until more powers exist; the ids keep their numbers. An old saved hand migrates through MigrateHand.
+        public static readonly byte[] HandPowers = { 1, 4, 5 };
+        public static bool InHandSet(int id) => id == 1 || id == 4 || id == 5;
+        public static byte[] DefaultHand() => new byte[] { 1, 4, 5 };
+        public static byte[] MigrateHand(byte[] old)
+        {
+            var res = new System.Collections.Generic.List<byte>();
+            if (old != null) foreach (var b in old) if (InHandSet(b) && !res.Contains(b) && res.Count < HandSize) res.Add(b);
+            foreach (var b in HandPowers) if (res.Count < HandSize && !res.Contains(b)) res.Add(b);   // a removed power is replaced by the next one not yet in hand
+            return res.ToArray();
+        }
         public byte[] Hand = DefaultHand();
         public static bool HandValid(byte[] h)
         {
             if (h == null || h.Length != HandSize) return false;
             for (int i = 0; i < HandSize; i++)
             {
-                if (h[i] < 1 || h[i] > PowerCount) return false;
+                if (!InHandSet(h[i])) return false;
                 for (int j = 0; j < i; j++) if (h[j] == h[i]) return false;
             }
             return true;
@@ -41,7 +52,7 @@ namespace Metr0niks.Core
                 h.F(WearOf(id)); h.U((ulong)MkOf(id));
             }
             // The default hand adds nothing, so a loadout that never touched its hand hashes as it always did.
-            if (HandValid(Hand) && (Hand[0] != 1 || Hand[1] != 2 || Hand[2] != 3)) { h.U(0xA7D); foreach (var b in Hand) h.U(b); }
+            if (HandValid(Hand) && (Hand[0] != 1 || Hand[1] != 4 || Hand[2] != 5)) { h.U(0xA7D); foreach (var b in Hand) h.U(b); }
             return h.Value;
         }
     }

@@ -120,10 +120,12 @@ namespace Hardlight.Sim
         // The hand's other three powers. Ping: enemies in the radius are revealed and marked, and take PingDmg times damage while it lasts.
         // Decoy: a hologram that drones and walkers inside DecoyRange walk toward (and do not shoot or charge at the mechs) for DecoyTime.
         // Supply: a pod lands at the point (nearest nav node); enemies race for it like any pod.
-        public const float PingCost = 20f, PingRadius = 30f, PingTime = 8f, PingDmg = 1.25f;
+        public const float PingCost = 20f, PingTime = 8f, PingDmg = 1.25f;
+        // Ping moved to the R key (kr0, QA fix round 1): it marks every enemy within PingRange (a km: the whole district) and has a short cooldown. PingSlot is the PilotInput.Power code for R.
+        public const float PingRange = 1000f, PingCooldown = 3f, PingWaveRadius = 170f, PingWaveTime = 1.5f;   // the last two are the view's: how far and how long the ring wave runs
+        public const byte PingSlot = 4;
         public const float DecoyCost = 25f, DecoyTime = 8f, DecoyRange = 60f, DecoyStop = 4f;
         public const float SupplyCost = 50f;
-        public const float MarkCost = 30f, MarkRange = 12f, MarkHp = PileStructMiss;   // a marked pillar (35, the plan said "at most 40"): one heavy of any grade or 1.6 s of minigun
         public const float BraceDamage = 0.5f;     // co-op: the mech in the map takes half damage and does not move
 
         // ---- new weapons

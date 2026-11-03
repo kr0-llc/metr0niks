@@ -17,7 +17,7 @@ namespace Hardlight.Runtime
     {
         public bool Open { get; private set; }
         public Vector3 Cursor;                       // the map point, world metres (set by HlInput)
-        public Chunk CursorPillar;                   // the pillar the cursor would mark, if any
+        public Chunk CursorPillar => null;           // Structural mark was removed (kr0, QA fix round 1): nothing snaps
         public NetsightScreen Map { get; private set; }   // the paper-map layer (null until Init)
 
         Raid raid; DistrictView district; InkLook ink;
@@ -99,13 +99,12 @@ namespace Hardlight.Runtime
             if (e.Type == HlEv.PowerCast)
             {
                 var p = (Power)e.B; var at = new Vector3(e.X, raid.FloorAt(e.X, e.Z, 1, 40) + 0.8f, e.Z);
-                float rad = p == Power.StructuralMark ? 4f : Mathf.Max(3f, RadiusOf(p));
+                float rad = Mathf.Max(3f, RadiusOf(p));
                 Map.Cast(p, at, rad);
-                if (p == Power.Ping) footprints.Add(new Footprint { X = e.X, Z = e.Z, End = Time.unscaledTime + HlTune.PingTime, P = p });
-                else if (p == Power.Supply) footprints.Add(new Footprint { X = e.X, Z = e.Z, End = Time.unscaledTime + 4f, P = p });
+                if (p == Power.Supply) footprints.Add(new Footprint { X = e.X, Z = e.Z, End = Time.unscaledTime + 4f, P = p });
             }
             else if (e.Type == HlEv.PowerDenied && runner != null && e.A == runner.LocalIdx)
-                Map.Denied(e.B, e.V > 0, Mathf.Max(0f, Bandwidth.Cost((Power)e.B) - raid.Bandwidth.Value));
+                Map.Denied(e.B, false, Mathf.Max(0f, Bandwidth.Cost((Power)e.B) - raid.Bandwidth.Value));
         }
 
         public void SetOpen(bool open, bool force = false)
@@ -167,17 +166,6 @@ namespace Hardlight.Runtime
             netMat.SetFloat("_Reveal", reveal * reveal * (3f - 2f * reveal));
             Shader.SetGlobalFloat("_HlCalm", calm ? 1f : 0f);
             var cam = runner != null && runner.Cam != null ? runner.Cam : Camera.main; if (cam == null) return;
-            // amber pulse on each marked pillar (the pictogram sits over it)
-            int pm = 0; foreach (var c in raid.District.Chunks) if (c.Marked && c.State == ChunkState.Standing) pm++;
-            SyncMarks(pm); int k = 0;
-            foreach (var c in raid.District.Chunks)
-            {
-                if (!c.Marked || c.State != ChunkState.Standing) continue;
-                float f = 0.6f + 0.4f * Mathf.Sin(t * 12);
-                marks[k].position = new Vector3(c.CentreX, c.CentreY, c.CentreZ); marks[k].localScale = new Vector3(3.2f, c.MaxY - c.MinY + 1.5f, 3.2f) * (calm ? 0.8f : f); k++;
-            }
-            // the cursor: snapped to a pillar in mark range
-            CursorPillar = raid.District.NearestPillar(Cursor.x, Cursor.y, Cursor.z, HlTune.MarkRange);
             for (int i = 0; i < Loadout.HandSize; i++) handNow[i] = HandPower(i);
             dashUsed = 0;
             float phase = calm ? 0f : t * 1.6f;
@@ -222,16 +210,10 @@ namespace Hardlight.Runtime
             {
                 var p = handNow[i]; float rad = RadiusOf(p);
                 inside[i] = 0;
-                if (p == Power.StructuralMark)
-                {
-                    if (CursorPillar != null) Dash(ColourOf(p)).Ring(new Vector3(CursorPillar.CentreX, CursorPillar.MaxY + 1.5f, CursorPillar.CentreZ), 3.2f, DashWidth * 1.3f, 1.4f, 1f, phase);
-                    else Dash(ColourOf(p) * 0.7f).Ring(c, HlTune.MarkRange, DashWidth * 0.7f, 1.6f, 2.4f, -phase);
-                    continue;
-                }
                 if (rad <= 0f) continue;
                 var d = Dash(ColourOf(p));
                 if (p == Power.Supply) d.Square(c, rad, DashWidth, 1.5f, 1f, phase); else d.Ring(c, rad, DashWidth, DashLen, DashGap, phase);
-                if (p == Power.Blackout || p == Power.Ping)
+                if (p == Power.Blackout)
                     foreach (var e in raid.Enemies) if (e.Alive) { float dx = e.X - Cursor.x, dz = e.Z - Cursor.z; if (dx * dx + dz * dz <= rad * rad) inside[i]++; }
             }
         }
@@ -255,16 +237,8 @@ namespace Hardlight.Runtime
                 var f = footprints[i];
                 if (now >= f.End) { footprints.RemoveAt(i); continue; }
                 float y = raid.FloorAt(f.X, f.Z, 1, 40) + 0.9f; var c = new Vector3(f.X, y, f.Z);
-                if (f.P == Power.Ping)
-                {
-                    Dash(PingColour).Ring(c, HlTune.PingRadius, DashWidth, DashLen, DashGap, phase);
-                    Map.Label(c + new Vector3(0, 0, HlTune.PingRadius), "PING  " + Mathf.CeilToInt(f.End - now) + "s", PingColour);
-                }
-                else
-                {
-                    Dash(SupplyColour).Square(c, 3f, DashWidth, 1.5f, 1f, phase);
-                    Map.Label(c + new Vector3(0, 0, 3f), "SUPPLY DROP", SupplyColour);
-                }
+                Dash(SupplyColour).Square(c, 3f, DashWidth, 1.5f, 1f, phase);
+                Map.Label(c + new Vector3(0, 0, 3f), "SUPPLY DROP", SupplyColour);
             }
         }
 
@@ -277,7 +251,7 @@ namespace Hardlight.Runtime
         }
 
         public static Color ColourOf(Power p) => p == Power.Blackout ? new Color(0.27f, 0.88f, 1f) : p == Power.StructuralMark ? new Color(1f, 0.76f, 0.28f) : p == Power.Ping ? Color.white : p == Power.Decoy ? DecoyColour : SupplyColour;
-        public static float RadiusOf(Power p) => p == Power.Blackout ? HlTune.BlackoutRadius : p == Power.Ping ? HlTune.PingRadius : p == Power.Decoy ? HlTune.DecoyStop : p == Power.Supply ? 3f : 0f;
+        public static float RadiusOf(Power p) => p == Power.Blackout ? HlTune.BlackoutRadius : p == Power.Decoy ? HlTune.DecoyStop : p == Power.Supply ? 3f : 0f;
 
         public static string Name(Power p) => p == Power.Blackout ? "BLACKOUT" : p == Power.StructuralMark ? "STRUCTURAL MARK" : p == Power.Ping ? "PING" : p == Power.Decoy ? "DECOY" : p == Power.Supply ? "SUPPLY" : "";
         public static string Verb(Power p) => p == Power.Blackout ? "blind a circle" : p == Power.StructuralMark ? "weaken a pillar" : p == Power.Ping ? "reveal and mark" : p == Power.Decoy ? "lure enemies" : p == Power.Supply ? "drop a pod" : "";

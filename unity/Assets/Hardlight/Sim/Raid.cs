@@ -20,7 +20,7 @@ namespace Hardlight.Sim
         public float AimX, AimY, AimZ;
         public float Armor = RulesProfile.Default.MechArmor, MaxArmor = RulesProfile.Default.MechArmor;
         public float Heat, Over, Cool;
-        public float DashT, DashCd, JetT, JetCd, ShoveT, ShoveX, ShoveZ, DashCue, JetCue;   // DashCue, JetCue: view-only timers that rate-limit the denied events (not hashed)
+        public float PingCd, DashT, DashCd, JetT, JetCd, ShoveT, ShoveX, ShoveZ, DashCue, JetCue;   // DashCue, JetCue: view-only timers that rate-limit the denied events (not hashed)
         public float Atb, Ring = -1, Retract, PileT, Cue;
         public Grade LastGrade;
         public int Combo = 1; public float ComboT;
@@ -192,6 +192,7 @@ namespace Hardlight.Sim
             p.InMap = inp.Has(PilotInput.Netsight);
             p.Braced = p.InMap;
             if (p.Braced) { inp.MoveX = inp.MoveZ = 0; inp.Buttons &= unchecked((byte)~(PilotInput.Fire | PilotInput.Heavy | PilotInput.Dash | PilotInput.Jet | PilotInput.Ability)); pressed &= unchecked((byte)~(PilotInput.Dash | PilotInput.Jet | PilotInput.Ability)); }
+            p.PingCd = Math.Max(0, p.PingCd - dt);
             if (inp.Power != 0 && p.PrevPower == 0) castSlot(p, inp.Power, inp.Pxf, inp.Pyf, inp.Pzf);
             p.PrevPower = inp.Power;
             moveMech(p, inp, pressed, dt);
@@ -315,9 +316,10 @@ namespace Hardlight.Sim
         // pilot's hand holds in that slot.
         void castSlot(Mech p, int slot, float x, float y, float z)
         {
+            if (slot == HlTune.PingSlot) { castPing(p); return; }   // R: the always-available Ping, in the map or out of it
             if (!p.InMap || slot < 1 || slot > Loadout.HandSize) return;
             var hand = p.Loadout.Hand;
-            if (!Loadout.HandValid(hand)) hand = Loadout.DefaultHand();
+            if (!Loadout.HandValid(hand)) hand = Loadout.MigrateHand(hand);
             castPower(p, (Power)hand[slot - 1], x, y, z);
         }
 
@@ -325,7 +327,6 @@ namespace Hardlight.Sim
         {
             float cost = Bandwidth.Cost(power);
             if (cost <= 0) return;
-            if (power == Power.StructuralMark && District.NearestPillar(x, y, z, HlTune.MarkRange) == null) { Emit(HlEv.PowerDenied, p.Idx, (int)power, x, y, z, 1); return; }
             if (!Bandwidth.Spend(cost)) { Emit(HlEv.PowerDenied, p.Idx, (int)power, x, y, z, 0); return; }
             Emit(HlEv.PowerCast, p.Idx, (int)power, x, y, z, cost);
             if (power == Power.Blackout)
@@ -333,24 +334,27 @@ namespace Hardlight.Sim
                 Blackouts.Add(new Blackout { X = x, Z = z, T = HlTune.BlackoutTime });
                 Emit(HlEv.BlackoutStart, p.Idx, 0, x, y, z, HlTune.BlackoutRadius);
             }
-            else if (power == Power.StructuralMark)
-            {
-                var c = District.MarkPillar(x, y, z, HlTune.MarkRange, HlTune.MarkHp, p.Idx);
-                if (c != null) Emit(HlEv.ChunkMarked, c.Id, p.Idx, c.CentreX, c.CentreY, c.CentreZ, c.Hp);
-            }
-            else if (power == Power.Ping)
-            {
-                int n = 0;
-                foreach (var e in Enemies)
-                    if (e.Alive && Dist2(e.X, e.Z, x, z) <= HlTune.PingRadius * HlTune.PingRadius) { e.Ping = HlTune.PingTime; n++; Emit(HlEv.Pinged, e.Id, p.Idx, e.X, e.CentreY, e.Z, HlTune.PingTime); }
-                Emit(HlEv.PingStart, p.Idx, n, x, y, z, HlTune.PingRadius);
-            }
             else if (power == Power.Decoy)
             {
                 Decoys.Add(new Decoy { X = x, Y = y, Z = z, T = HlTune.DecoyTime, By = p.Idx });
                 Emit(HlEv.DecoyStart, p.Idx, 0, x, y, z, HlTune.DecoyTime);
             }
             else if (power == Power.Supply) supplyDrop(x, y, z);
+        }
+
+        // Ping (R): marks and reveals every living enemy within PingRange of the mech (the whole district) for PingTime; a marked enemy takes
+        // PingDmg times damage. Costs PingCost Bandwidth and has a PingCooldown. The view sends a ring wave out and reveals each enemy as it reaches it.
+        void castPing(Mech p)
+        {
+            if (p.Dead) return;
+            if (p.PingCd > 0) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Ping, p.X, p.Y, p.Z, 2); return; }
+            if (!Bandwidth.Spend(HlTune.PingCost)) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Ping, p.X, p.Y, p.Z, 0); return; }
+            p.PingCd = HlTune.PingCooldown;
+            Emit(HlEv.PowerCast, p.Idx, (int)Power.Ping, p.X, p.Y, p.Z, HlTune.PingCost);
+            int n = 0;
+            foreach (var e in Enemies)
+                if (e.Alive && Dist2(e.X, e.Z, p.X, p.Z) <= HlTune.PingRange * HlTune.PingRange) { e.Ping = HlTune.PingTime; n++; Emit(HlEv.Pinged, e.Id, p.Idx, e.X, e.CentreY, e.Z, HlTune.PingTime); }
+            Emit(HlEv.PingStart, p.Idx, n, p.X, p.Y, p.Z, HlTune.PingRange);
         }
 
         // Supply: a pod (rolled like any pod) lands on the nav node nearest the point, with the usual marker, so the race is on.
@@ -711,6 +715,7 @@ namespace Hardlight.Sim
                 h.F(p.Atb); h.F(p.Ring); h.F(p.Retract); h.F(p.PileT); h.U((ulong)p.Combo); h.F(p.ComboT); h.U((ulong)p.Scrap); h.U(p.Prev);
                 h.F(p.Taken); h.F(p.Overclock); h.U(p.Loadout.Hash()); h.B(p.InMap); h.B(p.Braced); h.U(p.PrevPower); h.B(p.Vote);
                 if (p.Stats.Active != ActiveKind.None) h.F(p.AbilCd);
+                if (p.PingCd > 0) { h.U(0x91C); h.F(p.PingCd); }
                 if (p.Stats.Nanite) { h.F(p.UnhitT); h.F(p.NaniteAcc); }
                 if (p.Stats.Heavy == HeavyKind.Plasma) { h.U(0xBEA); h.F(p.BeamE); h.F(p.BeamCool); h.B(p.BeamLock); h.B(p.Beaming); }
                 if (p.CratePart != 0) h.U((ulong)p.CratePart);

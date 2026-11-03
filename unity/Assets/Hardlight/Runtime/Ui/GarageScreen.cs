@@ -19,7 +19,7 @@ namespace Hardlight.Runtime.Ui
         HlUi.Bar[] bars; Text derived, plan, bank, hint, msg, desc;
         Button action, upgrade, repair, drop;
         // The Netsight hand: five power cards, three of them in the hand (slot keys 1 to 3). Click a card in the hand to pick its slot, then a power to put there.
-        readonly Button[] powerCards = new Button[Loadout.PowerCount]; Text handHint; int handSlot;
+        readonly Button[] powerCards = new Button[Loadout.HandPowers.Length]; Text handHint; int handSlot;
         InputField seedField; Text seedLabel; Image hintBack;
         RectTransform tileRoot;
         public GameObject Default => drop.gameObject;
@@ -87,10 +87,10 @@ namespace Hardlight.Runtime.Ui
             // the Netsight hand picker, above the plan card: five powers, pick three
             var hc = HlUi.Img(root, "Hand", HlUi.Panel, HlUi.Paper, new Vector2(-520, -300), new Vector2(880, 150), new Vector2(0.5f, 0.5f)).rectTransform;
             handHint = HlUi.Label(hc, "", 22, HlUi.Ink0, new Vector2(0, 62), new Vector2(850, 30), TextAnchor.MiddleLeft, false, 0f);
-            for (int i = 0; i < Loadout.PowerCount; i++)
+            for (int i = 0; i < Loadout.HandPowers.Length; i++)
             {
-                int pw = i + 1;
-                powerCards[i] = HlUi.Button(hc, "", new Vector2(-340 + i * 170, -14), new Vector2(164, 108), HlUi.Paper, () => PickPower(pw), 19, false);
+                int pw = Loadout.HandPowers[i];
+                powerCards[i] = HlUi.Button(hc, "", new Vector2(-260 + i * 260, -14), new Vector2(244, 108), HlUi.Paper, () => PickPower(pw), 19, false);
             }
             var bk = HlUi.Img(root, "Bank", HlUi.Panel, HlUi.Paper, new Vector2(-770, 478 - 100), new Vector2(300, 74), new Vector2(0.5f, 0.5f));
             bank = HlUi.Label(bk.rectTransform, "", 44, HlUi.Ink0, Vector2.zero, new Vector2(280, 66), TextAnchor.MiddleCenter, true);
@@ -168,11 +168,11 @@ namespace Hardlight.Runtime.Ui
 
         void ShowHand()
         {
-            var hand = game.Campaign.Save.Hand; if (!Loadout.HandValid(hand)) { game.Campaign.SetHand(0, 1); hand = game.Campaign.Save.Hand; }
-            handHint.text = $"<b>NETSIGHT HAND</b>: pick 3 of 5. Tab opens the map; keys 1 to 3 cast. Slot {handSlot + 1} is picked.";
+            var hand = game.Campaign.Save.Hand; if (!Loadout.HandValid(hand)) { game.Campaign.Save.Hand = Loadout.MigrateHand(hand); hand = game.Campaign.Save.Hand; }
+            handHint.text = $"<b>NETSIGHT HAND</b>: three powers for the map. Tab opens it; keys 1 to 3 cast. Ping is always on R. Slot {handSlot + 1} is picked.";
             for (int i = 0; i < powerCards.Length; i++)
             {
-                var p = (Power)(i + 1); int at = System.Array.IndexOf(hand, (byte)p);
+                var p = (Power)Loadout.HandPowers[i]; int at = System.Array.IndexOf(hand, (byte)p);
                 var t = powerCards[i].GetComponentInChildren<Text>();
                 t.text = (at >= 0 ? $"<color=#ff4f9a><b>[{at + 1}]</b></color> " : "") + $"<b>{NetsightView.Name(p)}</b>\n{Bandwidth.Cost(p):0} Bandwidth\n{NetsightView.Verb(p)}";
                 powerCards[i].GetComponent<Image>().color = at == handSlot ? PInk.Hex("ffd6e6") : at >= 0 ? PInk.Hex("fff3d6") : PInk.Hex("cfc9bb");

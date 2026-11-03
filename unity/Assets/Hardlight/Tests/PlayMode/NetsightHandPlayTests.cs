@@ -65,7 +65,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(1, raid.Blackouts.Count, "key 1 cast the slot-1 power");
             Assert.AreEqual(100f - HlTune.BlackoutCost, raid.Bandwidth.Value, 0.5f);
             // put Supply in slot 1 and cast again
-            raid.Mechs[0].Loadout.Hand = new byte[] { (byte)Power.Supply, (byte)Power.Decoy, (byte)Power.Ping };
+            raid.Mechs[0].Loadout.Hand = new byte[] { (byte)Power.Supply, (byte)Power.Decoy, (byte)Power.Blackout };
             int pods = raid.Pods.Count;
             yield return Tap(kb.digit1Key);
             yield return Ticks(raid, 4);

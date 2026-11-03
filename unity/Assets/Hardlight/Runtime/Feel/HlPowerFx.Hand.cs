@@ -30,6 +30,10 @@ namespace Hardlight.Runtime.Feel
             m.SetColor("_BaseColor", c); return m;
         }
 
+        float waveR;
+        // A pinged enemy shows once the wave front has reached it (no wave running: at once)
+        bool Revealed(Enemy e, Vector3 c) { if (sweeps.Count == 0) return true; float dx = e.X - c.x, dz = e.Z - c.z; return dx * dx + dz * dz <= waveR * waveR; }
+
         void HandInit()
         {
             if (pingMarkMat != null) return;
@@ -48,7 +52,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.PingStart:
                 {
                     var lr = Line("ping sweep", sweepMat, 0.9f, true); lr.positionCount = HandSeg; lr.startColor = lr.endColor = Amber;
-                    sweeps.Add(new Sweep { Ring = lr, C = new Vector3(e.X, runner.Raid.FloorAt(e.X, e.Z, 1, 40) + 0.8f, e.Z), Radius = e.V });
+                    sweeps.Add(new Sweep { Ring = lr, C = new Vector3(e.X, runner.Raid.FloorAt(e.X, e.Z, 1, 40) + 0.8f, e.Z), Radius = Mathf.Min(e.V, HlTune.PingWaveRadius) });   // the sim marks the whole district at once; the ring runs out to the wave radius and each mark shows as the front reaches it
                     break;
                 }
                 case HlEv.DecoyEnd:
@@ -94,21 +98,23 @@ namespace Hardlight.Runtime.Feel
         void HandTick(float t, float dt)
         {
             var raid = runner.Raid; HandInit();
-            // Ping: the expanding sonar ring (0.7 s), then the marks on whatever it caught
+            // Ping: the ink ring wave runs out from the mech (PingWaveTime), and each mark shows as the front reaches its enemy
+            waveR = 0f; Vector3 waveC = sweeps.Count > 0 ? sweeps[sweeps.Count - 1].C : Vector3.zero;
             for (int i = sweeps.Count - 1; i >= 0; i--)
             {
-                var s = sweeps[i]; s.T += dt; float u = Mathf.Clamp01(s.T / 0.7f);
+                var s = sweeps[i]; s.T += dt; float u = Mathf.Clamp01(s.T / HlTune.PingWaveTime);
                 if (u >= 1f) { Destroy(s.Ring.gameObject); sweeps.RemoveAt(i); continue; }
-                float r = s.Radius * (1f - (1f - u) * (1f - u));
+                float r = s.Radius * u;
+                waveR = Mathf.Max(waveR, r);
                 for (int k = 0; k < HandSeg; k++) { float a = k * Mathf.PI * 2 / HandSeg; s.Ring.SetPosition(k, s.C + new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r)); }
                 sweepMat.SetFloat("_Intensity", 2.8f * (1f - u)); s.Ring.widthMultiplier = 1.2f * (1f - u * 0.6f);
             }
-            int n = 0; foreach (var e in raid.Enemies) if (e.Alive && e.Ping > 0) n++;
+            int n = 0; foreach (var e in raid.Enemies) if (e.Alive && e.Ping > 0 && Revealed(e, waveC)) n++;
             ActivePingMarks = n; Pool(pingMarks, n, pingMarkMat, diamond, "ping mark");
             int k2 = 0;
             foreach (var e in raid.Enemies)
             {
-                if (!e.Alive || e.Ping <= 0) continue;
+                if (!e.Alive || e.Ping <= 0 || !Revealed(e, waveC)) continue;
                 float life = Mathf.Clamp01(e.Ping / HlTune.PingTime);
                 float pulse = FeelSettings.Reduced ? 1f : 0.85f + 0.15f * Mathf.Sin(t * 9f + e.Id);
                 var tr = pingMarks[k2++];

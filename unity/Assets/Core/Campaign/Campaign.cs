@@ -44,8 +44,8 @@ namespace Metr0niks.Core
         // Puts power 1..5 in hand slot 0..2. A power already in another slot swaps places, so the hand never repeats. Returns null or why not.
         public string SetHand(int slot, int power)
         {
-            if (slot < 0 || slot >= Loadout.HandSize || power < 1 || power > Loadout.PowerCount) return "no such slot or power";
-            if (!Loadout.HandValid(Save.Hand)) Save.Hand = Loadout.DefaultHand();
+            if (slot < 0 || slot >= Loadout.HandSize || !Loadout.InHandSet(power)) return "no such slot or power";
+            if (!Loadout.HandValid(Save.Hand)) Save.Hand = Loadout.MigrateHand(Save.Hand);
             int at = Array.IndexOf(Save.Hand, (byte)power);
             if (at >= 0) Save.Hand[at] = Save.Hand[slot];
             Save.Hand[slot] = (byte)power;

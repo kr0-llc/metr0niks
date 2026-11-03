@@ -30,7 +30,7 @@ namespace Hardlight.Tests
         [Test]
         public void EveryPowerHasAPictogramAColourAndAVerb()
         {
-            foreach (Power p in new[] { Power.Blackout, Power.StructuralMark, Power.Ping, Power.Decoy, Power.Supply })
+            foreach (Power p in new[] { Power.Blackout, Power.Ping, Power.Decoy, Power.Supply })
             {
                 Assert.IsNotNull(NetsightArt.Of(p)); Assert.IsNotEmpty(NetsightView.Verb(p)); Assert.IsNotEmpty(NetsightView.Name(p));
                 Assert.AreNotEqual(Color.clear, NetsightView.ColourOf(p)); Assert.AreNotEqual(Color.clear, HlHud.CardTint(p));
