@@ -33,6 +33,10 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.BeamOff: return e.B == 1 ? new Cue { Sound = Sfx.Denied, Volume = 0.4f, Pitch = 0.7f } : default;   // it ran dry
                 case HlEv.AbilityReady: return new Cue { Sound = Sfx.Ping, Volume = 0.4f, Pitch = 1.3f };
                 case HlEv.AbilityDenied: return new Cue { Sound = Sfx.Denied, Volume = 0.4f, Pitch = e.B == 2 ? 0.8f : 1f, Gap = 0.2f };
+                // Blackout (GDD-D76): a power-down groan as the lamp goes, a bright chime on the reboot, a heavy thud for a drone that lands dead
+                case HlEv.EnemyOff: return new Cue { Sound = Sfx.Denied, Volume = 0.35f, Pitch = 0.55f, World = true, Gap = 0.1f };
+                case HlEv.EnemyOn: return new Cue { Sound = Sfx.Ping, Volume = 0.4f, Pitch = 1.9f, World = true, Gap = 0.1f };
+                case HlEv.DroneDown: return new Cue { Sound = Sfx.Land, Volume = 0.85f, Pitch = 0.7f, Trauma = 0.22f, World = true };
                 default: return RosterCues.For(e);
             }
         }

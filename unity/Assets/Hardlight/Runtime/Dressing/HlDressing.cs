@@ -13,7 +13,7 @@ namespace Hardlight.Runtime.Dressing
     // crates and bins at the wall foot, and a few neon light pools. View only: placed from the district grid and the
     // district seed with a position hash (never the sim's RNG), no colliders, nothing the sim reads. Everything that
     // juts into a street sits above the mech's 11 m headroom. Pieces hang off a district chunk and vanish with it.
-    public sealed class HlDressing : MonoBehaviour
+    public sealed partial class HlDressing : MonoBehaviour
     {
         public enum Kind : byte { Shutter, BladeSign, FasciaSign, AcUnit, Pipe, Crate, Cable, Graffiti, VerticalSign, Trim }
 
@@ -190,6 +190,7 @@ namespace Hardlight.Runtime.Dressing
             var keys = new HashSet<int>();
             foreach (var it in Items) keys.Add(RegionOf(it.Pos));
             foreach (var k in keys) BuildRegion(k);
+            BuildProps(d, seed);
             BuildCrates();
             BuildGround(d, seed);
             // neon pools: the biggest signs throw coloured light on the street (a few, spread out)
@@ -301,6 +302,7 @@ namespace Hardlight.Runtime.Dressing
             foreach (var it in Items) if (it.Chunk == chunk || it.Chunk2 == chunk) dirtyRegions.Add(RegionOf(it.Pos));
             foreach (var l in lights) if (l && Chunk(district, (int)l.transform.position.x, (int)l.transform.position.y, (int)l.transform.position.z) == chunk) l.enabled = false;
             foreach (var c in crates) if (c.it.Chunk == chunk && c.t) c.t.gameObject.SetActive(false);
+            HidePropsOf(chunk);
         }
 
         // True when the mech's square foot (feet at mechFeet, 10 m tall) overlaps a crate standing at the wall foot.
@@ -329,6 +331,7 @@ namespace Hardlight.Runtime.Dressing
 
         void BuildCrates()
         {
+            dumpsters = 0;
             var root = new GameObject("crates").transform;
             root.SetParent(transform, false);
             var b = new MeshB();
@@ -345,6 +348,7 @@ namespace Hardlight.Runtime.Dressing
                 var go = new GameObject("crate");
                 go.transform.SetParent(root, false);
                 var n = new Vector3(DX[it.Dir], 0, DZ[it.Dir]);
+                if (TryDumpster(go, it, n, out var big)) { crates.Add((go.transform, big)); continue; }
                 go.transform.SetPositionAndRotation(it.Pos, Quaternion.Euler(0, Quaternion.LookRotation(n, Vector3.up).eulerAngles.y + (it.Glyph % 9 - 4) * 3f, 0));
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 go.AddComponent<MeshRenderer>().sharedMaterial = litMat;
@@ -413,6 +417,7 @@ namespace Hardlight.Runtime.Dressing
                             break;
                         }
                     case Kind.AcUnit:
+                        if (tripoAc.Contains(it.Pos)) break;       // the Scenario mesh stands there instead (HlDressing.Props.cs)
                         lit.Box(it.Pos, rot, it.Size, it.Colour);
                         lit.Box(it.Pos + n * (it.Size.z * 0.5f + 0.02f), rot, new Vector3(it.Size.x * 0.7f, it.Size.y * 0.7f, 0.05f), HlPalette.Hex("2a2a40"));
                         break;
