@@ -74,6 +74,7 @@ Every new or retired document gets a row in `INDEX.md`.
 
 ## Art
 
+- Reference art: start at `art/CANON.md`; lore: `lore/INDEX.md`. Both are generated (`npm run index:build`); rebuild when a spec or lore entry changes.
 - Follow `art/README.md`: spec in `art/specs/`, drafts in `art/drafts/`, review page, kr0's marks, then canon. `art/bible.md` is the style.
 - Art is open: try new workflows and different models. Scenario MCP and the Gemini MCP (`@rlabs-inc/gemini-mcp`, needs `GEMINI_API_KEY`) are in `.mcp.json`; also `npm run art:gemini`.
 - Check every asset into `art/`. Move to cloud storage only when the repo size becomes a problem.

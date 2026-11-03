@@ -116,7 +116,7 @@ function walk(dir, ext, root = ROOT) {
   return out.sort();
 }
 
-const LORE_DOCS = ['lore/README.md', 'lore/bible.md', 'lore/style.md'];
+const LORE_DOCS = ['lore/README.md', 'lore/INDEX.md', 'lore/bible.md', 'lore/style.md'];
 
 export function loadLore(root = ROOT) {
   const entries = [];
