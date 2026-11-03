@@ -106,6 +106,7 @@ namespace Hardlight.Runtime.Ui
                     float s = Mathf.Min(0.44f * size.x / Mathf.Max(0.01f, Mathf.Abs(dir.x)), 0.42f * size.y / Mathf.Max(0.01f, Mathf.Abs(dir.y)));
                     pos = dir * s;
                 }
+                pos.y = Mathf.Max(pos.y, -size.y * 0.5f + 330f);   // the tag and its label stay above the hand cards and the Bandwidth line (QA 2026-11-03)
                 im.rectTransform.anchoredPosition = pos;
                 float fade = Mathf.InverseLerp(6f, 12f, Mathf.Sqrt((o.X - m.X) * (o.X - m.X) + (o.Z - m.Z) * (o.Z - m.Z)));
                 if (on && pos.magnitude < 120f) fade = Mathf.Min(fade, 0.2f);

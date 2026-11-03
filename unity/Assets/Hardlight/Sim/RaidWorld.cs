@@ -145,7 +145,13 @@ namespace Hardlight.Sim
                     hitEnemy(e, HlTune.LandEnemyDmg, e.LastBy, HitKind.Collapse, Grade.None);
                 }
                 foreach (var m in Mechs)
-                    if (!m.Dead && Under(l, m.X, m.Z, HlTune.MechRadius, m.Y, m.Y + HlTune.MechHeight)) hitMech(m, HlTune.LandMechDmg, 2, m.X, m.Y, m.Z);
+                    if (!m.Dead && Under(l, m.X, m.Z, HlTune.MechRadius, m.Y, m.Y + HlTune.MechHeight))
+                    {
+                        // two spans landing together hurt once: every landing does LandMechDmg, so the first is the largest
+                        if (m.LandCd > 0) continue;
+                        m.LandCd = HlTune.LandMechWindow;
+                        hitMech(m, HlTune.LandMechDmg, 2, m.X, m.Y, m.Z);
+                    }
             }
             // only after every landing of this tick has hurt what it fell on: lift whatever is buried
             foreach (var l in District.Landings)

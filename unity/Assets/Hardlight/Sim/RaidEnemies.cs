@@ -23,6 +23,7 @@ namespace Hardlight.Sim
                 else if (b.Kind != EnemyKind.Drone) { Fall(b, dt); }
                 return;
             }
+            if (stragglerRecall(b, dt)) return;
             switch (b.Kind)
             {
                 case EnemyKind.Drone: droneAI(b, dt); break;
@@ -45,11 +46,28 @@ namespace Hardlight.Sim
             // holding position near the mech is fine, but only in sight of it (not on the deck right over its head)
             if (p == null || (Dist2(p.X, p.Z, b.X, b.Z) < 30 * 30 && Los(b.X, b.CentreY, b.Z, p.X, p.Y + 6f * HlTune.MechScale, p.Z))) { b.StuckT = 0; return; }
             if ((b.StuckT += dt) < 6f) return;
-            int n = pickSpawn(0, b.Kind != EnemyKind.Drone);
+            redeploy(b, pickSpawn(0, b.Kind != EnemyKind.Drone));
+        }
+
+        void redeploy(Enemy b, int n)
+        {
             if (n < 0) return;
-            b.X = b.StuckX = Nav.NX[n]; b.Z = b.StuckZ = Nav.NZ[n]; b.StuckT = 0; b.Vy = 0; b.Dropping = true;
+            b.X = b.StuckX = Nav.NX[n]; b.Z = b.StuckZ = Nav.NZ[n]; b.StuckT = 0; b.Strag = 0; b.Vy = 0; b.Dropping = true;
             b.Y = Nav.NY[n] + (b.Kind == EnemyKind.Drone ? HlTune.DroneHover : 0) + HlTune.DropHeight * 0.6f;
             Emit(HlEv.EnemySpawn, b.Id, (int)b.Kind, b.X, Nav.NY[n], b.Z, b.Elite ? 1 : 0);
+        }
+
+        // The straggler rule (QA 2026-11-03: marked walkers, Bulwarks, snipers and a parked boss hunted from 40 to 80 m for minutes, 4 of 18 ace runs
+        // hit the cap). A marked ground enemy that has stayed farther than StragRange from every mech for StragAfter seconds is dropped in again
+        // near the mechs, whether or not it is "moving". Drones and ticks fly or sprint and close on their own. Returns true when it redeployed.
+        internal bool stragglerRecall(Enemy b, float dt)
+        {
+            if (!b.Marked || b.Kind == EnemyKind.Drone || b.Kind == EnemyKind.Tick || b.State != EState.Hunt && b.Kind != EnemyKind.Sniper) { b.Strag = 0; return false; }
+            var p = nearestPlayer(b.X, b.Z);
+            if (p == null || Dist2(p.X, p.Z, b.X, b.Z) < HlTune.StragRange * HlTune.StragRange) { b.Strag = Math.Max(0, b.Strag - dt); return false; }
+            if ((b.Strag += dt) < HlTune.StragAfter) return false;
+            redeploy(b, b.Kind == EnemyKind.Boss ? pickBossSpawn() : pickSpawn(0, true));
+            return b.Dropping;
         }
 
         void stepDrop(Enemy b, float dt)

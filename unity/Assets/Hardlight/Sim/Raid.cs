@@ -37,6 +37,7 @@ namespace Hardlight.Sim
         public float BeamE = -1, BeamCool; public bool BeamLock, Beaming;   // plasma cutter (heavy arm): energy seconds left (-1 = not yet filled), time to the next hit, locked out until full, beam on
         public float AbilCd, UnhitT, NaniteAcc;           // Pack A: shoulder active cooldown; seconds since damage and the repair not yet reported (Nanite core)
         public int CratePart;                             // Pack A: the salvage crate this pilot carries, as a Parts.All index + 1 (0 none)
+        public float LandCd;                              // seconds left in which a further landing does not hurt (the largest hit of a pair counts)
         public float Taken, Overclock;                    // damage taken this raid (wear); Overclock pod time left
         public float Speed => (float)Math.Sqrt(Vx * Vx + Vz * Vz);
     }
@@ -51,6 +52,7 @@ namespace Hardlight.Sim
         public float KnockT, KVx, KVz, KStruct; public int KnockBy = -1;
         public float Cx, Cz; public bool HitDone;
         public float StuckT, StuckX, StuckZ;
+        public float Strag;                               // seconds marked and far from every mech (the straggler recall)
         public float Wind;                                // a drone's wind-up before an orb (s left)
         public float Off;                                 // Blackout (GDD-D76): seconds shut off (cannot move, fire, charge, plant or take a pod); hashed only when > 0
         public bool OffFall;                              // a shut-off drone still falling to the floor
@@ -199,6 +201,7 @@ namespace Hardlight.Sim
             p.Braced = p.InMap;
             if (p.Braced) { inp.MoveX = inp.MoveZ = 0; inp.Buttons &= unchecked((byte)~(PilotInput.Fire | PilotInput.Heavy | PilotInput.Dash | PilotInput.Jet | PilotInput.Ability)); pressed &= unchecked((byte)~(PilotInput.Dash | PilotInput.Jet | PilotInput.Ability)); }
             p.PingCd = Math.Max(0, p.PingCd - dt);
+            if (p.LandCd > 0) p.LandCd = Math.Max(0, p.LandCd - dt);
             if (inp.Power != 0 && p.PrevPower == 0) castSlot(p, inp.Power, inp.Pxf, inp.Pyf, inp.Pzf);
             p.PrevPower = inp.Power;
             moveMech(p, inp, pressed, dt);
@@ -782,14 +785,14 @@ namespace Hardlight.Sim
                 h.F(p.Atb); h.F(p.Ring); h.F(p.Retract); h.F(p.PileT); h.U((ulong)p.Combo); h.F(p.ComboT); h.U((ulong)p.Scrap); h.U(p.Prev);
                 h.F(p.Taken); h.F(p.Overclock); h.U(p.Loadout.Hash()); h.B(p.InMap); h.B(p.Braced); h.U(p.PrevPower); h.B(p.Vote);
                 if (p.Stats.Active != ActiveKind.None) h.F(p.AbilCd);
-                if (p.PingCd > 0) { h.U(0x91C); h.F(p.PingCd); }
+                if (p.PingCd > 0) { h.U(0x91C); h.F(p.PingCd); } if (p.LandCd > 0) { h.U(0x1A4D); h.F(p.LandCd); }
                 if (p.Stats.Nanite) { h.F(p.UnhitT); h.F(p.NaniteAcc); }
                 if (p.Stats.Heavy == HeavyKind.Plasma) { h.U(0xBEA); h.F(p.BeamE); h.F(p.BeamCool); h.B(p.BeamLock); h.B(p.Beaming); }
                 if (p.CratePart != 0) h.U((ulong)p.CratePart);
             }
             foreach (var e in Enemies)
             {
-                h.U((ulong)e.Id); h.U((ulong)e.Kind); h.B(e.Elite); h.B(e.Alive); h.B(e.Dropping); h.B(e.Marked); if (e.Ping > 0) { h.U(0x91); h.F(e.Ping); }
+                h.U((ulong)e.Id); h.U((ulong)e.Kind); h.B(e.Elite); h.B(e.Alive); h.B(e.Dropping); h.B(e.Marked); if (e.Ping > 0) { h.U(0x91); h.F(e.Ping); } if (e.Strag > 0) { h.U(0x5C3); h.F(e.Strag); }
                 h.F(e.X); h.F(e.Y); h.F(e.Z); h.F(e.Vx); h.F(e.Vy); h.F(e.Vz); h.F(e.Head); h.F(e.Hp); h.F(e.MaxHp); h.F(e.R); h.F(e.H);
                 h.U((ulong)e.State); h.F(e.T); h.F(e.Cd); h.F(e.Stag); h.F(e.StrafeT); h.F(e.Strafe);
                 h.F(e.KnockT); h.F(e.KVx); h.F(e.KVz); h.F(e.KStruct); h.U((ulong)(e.KnockBy + 1)); h.F(e.Cx); h.F(e.Cz); h.B(e.HitDone);

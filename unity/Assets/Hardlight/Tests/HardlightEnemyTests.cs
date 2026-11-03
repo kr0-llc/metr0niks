@@ -393,6 +393,43 @@ namespace Hardlight.Tests
         // ================================================================== the boss
 
         [Test]
+        public void Boss_Has900Hp_AndTakesMostDamageThroughItsWeakPoints()
+        {
+            Assert.AreEqual(900f, HlRoster.BossHp);
+            var r = QuietLevel(3); var b = BossAt(r, out _); b.Hp = b.MaxHp = 10000f; b.Weak = 0;
+            float closed = r.hitEnemy(b, 100f, 0, HitKind.Impact, Grade.None);
+            b.Weak = 3f;
+            float open = r.hitEnemy(b, 100f, 0, HitKind.Impact, Grade.None);
+            Assert.AreEqual(60f, closed, 0.5f, "outside a window: x0.6");
+            Assert.AreEqual(200f, open, 0.5f, "inside a window: x2");
+        }
+
+        [Test]
+        public void AMarkedEnemyFarFromEveryMech_IsDroppedInAgain_AfterTheStragglerDelay()
+        {
+            var r = QuietLevel(3); var m = r.Mechs[0];
+            var far = Put(r, EnemyKind.Walker, m.X + 60f, m.Z); far.Marked = true;
+            var near = Put(r, EnemyKind.Walker, m.X + 20f, m.Z); near.Marked = true;
+            var unmarked = Put(r, EnemyKind.Walker, m.X + 60f, m.Z + 5f);
+            float t = 0, dt = 1f / FixedClock.Hz;
+            while (t < HlTune.StragAfter - 0.5f) { Assert.IsFalse(r.stragglerRecall(far, dt)); Assert.IsFalse(r.stragglerRecall(near, dt)); Assert.IsFalse(r.stragglerRecall(unmarked, dt)); t += dt; }
+            Assert.IsFalse(far.Dropping, "not yet");
+            while (t < HlTune.StragAfter + 1f && !far.Dropping) { r.stragglerRecall(far, dt); t += dt; }
+            Assert.IsTrue(far.Dropping, "dropped in again");
+            Assert.IsTrue(Has(r, HlEv.EnemySpawn));
+            Assert.IsFalse(near.Dropping); Assert.IsFalse(unmarked.Dropping);
+        }
+
+        [Test]
+        public void Boss_IsDroppedInAgain_WhenMarkedAndParkedFarAway()
+        {
+            var r = QuietLevel(3); var b = BossAt(r, out var m, 70f); b.Marked = true;
+            bool dropped = false;
+            for (float t = 0; t < HlTune.StragAfter + 2f && !dropped; t += 1f / FixedClock.Hz) dropped = r.stragglerRecall(b, 1f / FixedClock.Hz);
+            Assert.IsTrue(dropped);
+        }
+
+        [Test]
         public void Boss_IsTwoAndAHalfMechHeights_AndFitsAStreet()
         {
             Assert.AreEqual(2.5f, HlRoster.BossHeight / HlTune.MechHeight, 0.01f);
@@ -463,7 +500,7 @@ namespace Hardlight.Tests
             float closed = r.hitEnemy(b, 8, 0, HitKind.Light, Grade.None);
             b.Weak = 3f;
             float open = r.hitEnemy(b, 8, 0, HitKind.Light, Grade.None);
-            Assert.AreEqual(Math.Round(8 * HlTune.WalkerMinigun), closed); Assert.AreEqual(8 * HlRoster.BossWeakMul, open);
+            Assert.AreEqual(Math.Round(8 * HlTune.WalkerMinigun * HlRoster.BossOutsideMul), closed); Assert.AreEqual(8 * HlRoster.BossWeakMul, open);
         }
 
         [Test]
@@ -553,7 +590,7 @@ namespace Hardlight.Tests
                 var r = new Raid(seed, 1, true, HlTune.Seed, null, null, 3, LevelPlan.For(seed, 3));
                 var ap = new HlAutopilot(0); var inp = new PilotInput[1];
                 bool p1 = false, p2 = false, p3 = false, down = false; float p3At = 0; log.Clear();
-                for (int t = 0; t < 60 * 330 && r.State == RaidState.Playing && !down && !(p3 && r.Clock > p3At + 15f); t++)   // stop 15 s into phase 3: the Editor runs this slowly
+                for (int t = 0; t < 60 * 600 && r.State == RaidState.Playing && !down && !(p3 && r.Clock > p3At + 15f); t++)   // stop 15 s into phase 3: the Editor runs this slowly
                 {
                     inp[0] = ap.Next(r); r.Step(inp);
                     foreach (var e in r.Events)

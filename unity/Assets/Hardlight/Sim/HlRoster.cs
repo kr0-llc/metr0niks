@@ -49,14 +49,14 @@ namespace Hardlight.Sim
         public const float BwBulwark = 6f;
 
         // ---- the boss (Juggernaut-style, 2.5 mech heights): charge, pillar-grab slam, enraged tick swarm
-        public const float BossHp = 600f, BossRadius = 3.7f, BossHeight = 2.5f * HlTune.MechHeight;
+        public const float BossHp = 900f, BossRadius = 3.7f, BossHeight = 2.5f * HlTune.MechHeight;
         public const float BossSpeed = 1.2f * HlTune.SpeedK, BossTurn = 2.2f;
         public const float BossPhase2 = 2f / 3f, BossPhase3 = 1f / 3f;      // health shares at which phases 2 and 3 begin
         public const float BossTell = 0.9f, BossCharge = 1.8f, BossChargeSpeed = 6f * HlTune.SpeedK, BossRecover = 1.0f, BossCooldown = 2.5f;
         public const float BossDmg = 28f, BossShove = 9f, BossPlow = 200f;   // a ram plows chunks (a pillar holds 150)
         public const float BossTellRange = 22f;             // it starts a charge inside this range, in sight
         public const float BossSlamTell = 1.3f, BossSlamEvery = 8f, BossSlamReach = 30f, BossSlamMechRange = 28f, BossStompR = 9f, BossStompDmg = 18f;
-        public const float BossWeakTime = 4.5f, BossWeakMul = 2f;           // after a slam: weak points open, hits count double and ignore armour
+        public const float BossWeakTime = 4.5f, BossWeakMul = 2f, BossOutsideMul = 0.6f;   // outside the windows the boss takes x0.6: the weak points are the main route           // after a slam: weak points open, hits count double and ignore armour
         public const float BossRoar = 1.0f, BossSwarmEvery = 15f;
         public const int BossSwarmSize = 5, BossSwarmMax = 8;
         public const float BossEnrageSpeed = 1.25f, BossEnrageCooldown = 0.6f;   // multipliers in phase 3
