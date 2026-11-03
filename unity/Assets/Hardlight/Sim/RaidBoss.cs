@@ -83,10 +83,15 @@ namespace Hardlight.Sim
                 Emit(HlEv.BossTell, b.Id, 1, b.X, b.Y, b.Z, HlRoster.BossTell);
                 return;
             }
+            if (dist > 45f && BossIsolated(b))
+            {   // QA run 3: no route this body fits leads to the mechs from here (the walker route runs under a deck or an overhang): drop in again near them
+                if ((b.Iso += dt) >= 1.5f) { b.Iso = 0; redeploy(b, pickBossNear()); if (b.Dropping) return; }
+            }
+            else b.Iso = Math.Max(0, b.Iso - dt);
             float gx = p.X, gz = p.Z;
             if (!sees || dist > 14)
             {
-                int n = Nav.NodeAt(b.X, b.Y, b.Z), nx = Nav.Downhill(Flow, n);
+                int nx = NextNode(b);
                 if (nx >= 0) { gx = Nav.NX[nx]; gz = Nav.NZ[nx]; }
             }
             float mx = gx - b.X, mz = gz - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);

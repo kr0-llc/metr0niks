@@ -83,7 +83,7 @@ namespace Hardlight.Sim
         public const int DroneScrapMin = 3, DroneScrapMax = 5, WalkerScrapMin = 8, WalkerScrapMax = 10;
 
         // ---- waves (GDD T.waves; the boss slot holds an Elite walker until M4)
-        public const float SpawnFar = 90f, SpawnNear = 54f, SpawnMaxPath = 150f;   // 90 to 150 m along the nav path when the band allows (x1.5 with the bigger district, kr0 2026-11-03)
+        public const float SpawnFar = 70f, SpawnNear = 46f, SpawnMaxPath = 115f;   // 60 to 100 m along the nav path when the band allows (was 90 to 150: on the 400 x 336 m district a moving player met the first walker after ~60 s, QA run 3 QA-3; target 25 to 35 s)
         public const float FirstWaveMin = 40f, FirstWaveMax = 90f;                 // wave 1 drops in sight of the insertion (first contact under 10 s)
         public const float CloseInAfter = 20f;      // seconds after the last drop that every enemy still alive is marked and closes in (dead air, QA pass 2026-11-03)
         public const float StragRange = 55f, StragAfter = 15f;   // a marked walker, Bulwark, sniper or boss this far from every mech for this long is dropped in again near them

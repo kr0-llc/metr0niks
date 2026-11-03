@@ -97,7 +97,7 @@ namespace Hardlight.Sim
                 gx = p.X; gz = p.Z;
                 if (!sees || dist > 12)
                 {
-                    int n = Nav.NodeAt(b.X, b.Y, b.Z), nx = Nav.Downhill(Flow, n);
+                    int nx = NextNode(b);
                     if (nx >= 0) { gx = Nav.NX[nx]; gz = Nav.NZ[nx]; }
                 }
             }

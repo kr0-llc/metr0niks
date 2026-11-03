@@ -22,7 +22,7 @@ namespace Hardlight.Tests.QA
             catch (Exception) { return new Cfg(); }
         }
 
-        class Track { public Enemy E; public float Px, Pz, WinX, WinZ, WinT, FirstArrive = -1, Travel; public int Teleports; public List<JObj> Snags = new List<JObj>(); public bool InSnag; public float Frac40; }
+        class Track { public Enemy E; public float Px, Pz, WinX, WinZ, WinT, FirstArrive = -1, Travel; public int Teleports; public List<JObj> Snags = new List<JObj>(), Tele = new List<JObj>(); public bool InSnag; public float Frac40; }
 
         [Test, Timeout(3000000)]
         public void SnagPass([Values("bait", "kite")] string mode)
@@ -59,7 +59,7 @@ namespace Hardlight.Tests.QA
                     {
                         var e = q.E; if (!e.Alive) continue;
                         float jx = e.X - q.Px, jz = e.Z - q.Pz, jump = (float)Math.Sqrt(jx * jx + jz * jz);
-                        if (jump > 10f && t > 1f) { q.Teleports++; q.Snags.Add(new JObj().Put("t", t).Put("x", q.Px).Put("z", q.Pz).Put("y", e.Y).Put("mechDist", -1f).Put("mechX", m.X).Put("mechZ", m.Z)); }
+                        if (jump > 10f && t > 1f) { q.Teleports++; q.Tele.Add(new JObj().Put("t", t).Put("x", q.Px).Put("z", q.Pz).Put("toX", e.X).Put("toZ", e.Z)); }   // an unstick or a recall, not a wedge
                         else q.Travel += jump;
                         q.Px = e.X; q.Pz = e.Z;
                         float md = (float)Math.Sqrt((e.X - m.X) * (e.X - m.X) + (e.Z - m.Z) * (e.Z - m.Z));
@@ -73,7 +73,7 @@ namespace Hardlight.Tests.QA
                 foreach (var q in tr)
                 {
                     snagged += q.Snags.Count > 0 ? 1 : 0; teles += q.Teleports; arrived += q.FirstArrive >= 0 ? 1 : 0;
-                    list.Add(new JObj().Put("kind", q.E.Kind.ToString()).Put("alive", q.E.Alive).Put("arriveSec", q.FirstArrive).Put("travelM", q.Travel).Put("teleports", q.Teleports).Put("snags", q.Snags));
+                    list.Add(new JObj().Put("kind", q.E.Kind.ToString()).Put("alive", q.E.Alive).Put("arriveSec", q.FirstArrive).Put("travelM", q.Travel).Put("teleports", q.Teleports).Put("snags", q.Snags).Put("teleportLog", q.Tele));
                 }
                 var o = new JObj().Put("mode", mode).Put("seed", seed).Put("level", level).Put("simSec", t).Put("enemies", tr.Count).Put("arrived", arrived).Put("snagged", snagged).Put("teleports", teles).Put("detail", list);
                 File.WriteAllText(Path.Combine(dir, $"snag-{mode}-{seed}-L{level}.json"), QaJson.Write(o));

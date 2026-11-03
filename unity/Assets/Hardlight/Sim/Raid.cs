@@ -52,6 +52,7 @@ namespace Hardlight.Sim
         public float KnockT, KVx, KVz, KStruct; public int KnockBy = -1;
         public float Cx, Cz; public bool HitDone;
         public float StuckT, StuckX, StuckZ;
+        public float Iso;                                 // seconds a boss has stood where no route it fits leads to a mech (QA run 3)
         public float Strag;                               // seconds marked and far from every mech (the straggler recall)
         public float Wind;                                // a drone's wind-up before an orb (s left)
         public float Off;                                 // Blackout (GDD-D76): seconds shut off (cannot move, fire, charge, plant or take a pod); hashed only when > 0
@@ -659,9 +660,25 @@ namespace Hardlight.Sim
                     if (pass == 3 && near > HlTune.SpawnFar + 40) continue;
                     cands.Add(n);
                 }
-                if (cands.Count > 0) return cands[Rng.Range(0, cands.Count)];
+                if (cands.Count > 0) return pass >= 2 ? nearestShare(cands) : cands[Rng.Range(0, cands.Count)];
             }
             return Nav.NodeAt(Mechs[0].X + 40, 1, Mechs[0].Z);
+        }
+
+        // The band is far from the mechs (the district is 400 x 336 m, QA run 3: first walker contact after ~100 s): inside it, drop on the nearest quarter of the
+        // candidates to a mech, so a wave comes in at the band's near edge and not from the far corner. The band still decides where.
+        int nearestShare(List<int> c)
+        {
+            int keep = Math.Max(1, c.Count / 4);
+            var key = new float[c.Count]; var idx = new int[c.Count];
+            for (int i = 0; i < c.Count; i++)
+            {
+                float d = float.MaxValue; int n = c[i];
+                foreach (var q in Mechs) if (!q.Dead) d = Math.Min(d, Dist2(Nav.NX[n], Nav.NZ[n], q.X, q.Z));
+                key[i] = d; idx[i] = n;
+            }
+            Array.Sort(key, idx);
+            return idx[Rng.Range(0, keep)];
         }
 
         // Queue codes: 0 riot drone, 1 police walker, 2 Elite walker, 3 rooftop sniper, 4 tick drone, 5 Bulwark, 6 boss.
@@ -746,6 +763,50 @@ namespace Hardlight.Sim
             goals.Clear();
             foreach (var q in Mechs) if (!q.Dead) goals.Add(Nav.NodeAt(q.X, q.Y, q.Z));
             Nav.Flow(Flow, goals);
+            bool bs = false;
+            foreach (var e in Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) { bs = true; break; }
+            if (bs) { Nav.Flow(FlowBoss, goals, Nav.FitBoss); bossFlowTick = Tick; }
+        }
+
+        // The boss follows a field over nodes it fits (QA run 3: it is 7.4 m wide and 16 m tall, the walker nodes are baked for 5 m and 11 m); where that field has no
+        // answer it falls back to the walker field. The Bulwark's body is the walker's footprint and height, so it keeps the walker field.
+        public readonly Nav.Field FlowBoss = new Nav.Field();
+        // True when the boss's node has no route to a mech over nodes the boss fits (an overhang, a deck or a gap in the way).
+        int bossFlowTick = -1;
+        internal bool BossIsolated(Enemy b)
+        {
+            int n = Nav.NodeAt(b.X, b.Y, b.Z);
+            return n >= 0 && n < FlowBoss.Dist.Length && FlowBoss.Dist[n] == int.MaxValue;
+        }
+        // A drop-in node the boss fits and can walk to a mech from (the field is refreshed so a drop before the first boss still has one).
+        internal bool BossRouteOk(int n)
+        {
+            if (n < 0) return false;
+            if (bossFlowTick != Tick) { Nav.Flow(FlowBoss, goals, Nav.FitBoss); bossFlowTick = Tick; }
+            return n < FlowBoss.Dist.Length && FlowBoss.Dist[n] != int.MaxValue;
+        }
+        internal int NextNode(Enemy b)
+        {
+            int n = Nav.NodeAt(b.X, b.Y, b.Z);
+            var wide = b.Kind == EnemyKind.Boss ? FlowBoss : null;
+            if (wide == null) return Nav.Downhill(Flow, n);
+            if (n >= 0 && n < wide.Dist.Length && wide.Dist[n] == int.MaxValue)
+            {   // standing on a node it does not fit (dropped in a tight spot, or nudged there): walk to the nearest node it does fit
+                int best = -1; float bd = float.MaxValue; int cx = (int)Math.Floor(b.X / Nav.S), cz = (int)Math.Floor(b.Z / Nav.S);
+                for (int dz = -3; dz <= 3; dz++)
+                    for (int dx = -3; dx <= 3; dx++)
+                    {
+                        int ax = cx + dx, az = cz + dz; if (ax < 0 || az < 0 || ax >= Nav.NW || az >= Nav.ND) continue;
+                        foreach (int m in Nav.Cols[az * Nav.NW + ax])
+                        {
+                            if (m >= wide.Dist.Length || wide.Dist[m] == int.MaxValue || Math.Abs(Nav.NY[m] - b.Y) > 3) continue;
+                            float d = Dist2(Nav.NX[m], Nav.NZ[m], b.X, b.Z); if (d < bd) { bd = d; best = m; }
+                        }
+                    }
+                if (best >= 0) return best;
+            }
+            int nx = Nav.Downhill(wide, n);
+            return nx >= 0 ? nx : Nav.Downhill(Flow, n);
         }
 
         // ---- helpers
@@ -796,7 +857,7 @@ namespace Hardlight.Sim
             }
             foreach (var e in Enemies)
             {
-                h.U((ulong)e.Id); h.U((ulong)e.Kind); h.B(e.Elite); h.B(e.Alive); h.B(e.Dropping); h.B(e.Marked); if (e.Ping > 0) { h.U(0x91); h.F(e.Ping); } if (e.Strag > 0) { h.U(0x5C3); h.F(e.Strag); }
+                h.U((ulong)e.Id); h.U((ulong)e.Kind); h.B(e.Elite); h.B(e.Alive); h.B(e.Dropping); h.B(e.Marked); if (e.Iso > 0) { h.U(0x150); h.F(e.Iso); } if (e.Ping > 0) { h.U(0x91); h.F(e.Ping); } if (e.Strag > 0) { h.U(0x5C3); h.F(e.Strag); }
                 h.F(e.X); h.F(e.Y); h.F(e.Z); h.F(e.Vx); h.F(e.Vy); h.F(e.Vz); h.F(e.Head); h.F(e.Hp); h.F(e.MaxHp); h.F(e.R); h.F(e.H);
                 h.U((ulong)e.State); h.F(e.T); h.F(e.Cd); h.F(e.Stag); h.F(e.StrafeT); h.F(e.Strafe);
                 h.F(e.KnockT); h.F(e.KVx); h.F(e.KVz); h.F(e.KStruct); h.U((ulong)(e.KnockBy + 1)); h.F(e.Cx); h.F(e.Cz); h.B(e.HitDone);

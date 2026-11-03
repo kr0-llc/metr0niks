@@ -55,6 +55,7 @@ namespace Hardlight.Sim
             int c0 = Math.Max(0, x0 / S), c1 = Math.Min(NW - 1, x1 / S), r0 = Math.Max(0, z0 / S), r1 = Math.Min(ND - 1, z1 / S);
             for (int sz = Math.Max(0, r0 - 1); sz <= Math.Min(ND - 1, r1 + 1); sz++)
                 for (int sx = Math.Max(0, c0 - 1); sx <= Math.Min(NW - 1, c1 + 1); sx++) colStamp[sz * NW + sx]++;
+            BumpWide(c0, r0, c1, r1);
             for (int cz = r0; cz <= r1; cz++)
                 for (int cx = c0; cx <= c1; cx++)
                 {
@@ -152,7 +153,59 @@ namespace Hardlight.Sim
         readonly List<int>[] buckets = MakeBuckets();
         static List<int>[] MakeBuckets() { var b = new List<int>[15]; for (int i = 0; i < b.Length; i++) b[i] = new List<int>(512); return b; }
 
-        public void Flow(Field f, IList<int> goals)
+        // ---- wide bodies (QA run 3, 2026-11-03: the boss wedged in 10 of 18 drops). The nodes above are baked for a 5 m, 11 m tall walker;
+        // the boss (R 3.7, 16 m tall) were routed through gaps and under overhangs they do not fit. A wide flow field only walks nodes whose
+        // footprint and height are clear for the body plus FitMargin; it is checked lazily per node and rechecked when a rebake lands within reach.
+        public const int FitNone = 0, FitBoss = 2;
+        public const float BossMargin = 1.2f;   // a cell of slack each side past the body's own cell footprint (RaidWorld.Foot): the body drifts off a node centre by a few cm and its footprint shifts a cell
+        public const float GoalFree = 12f;                             // nodes this close to a goal are always walkable, so a mech in a tight spot can still be reached
+        readonly byte[][] fitV = { new byte[0], new byte[0], new byte[0] };
+        int[] fitStamp = new int[0]; int[] wideStamp; int wideClock = 1;
+
+        public bool Fits(int n, int cls)
+        {
+            if (cls == FitNone) return true;
+            if (n >= fitStamp.Length) { int len = Math.Max(n + 1024, fitStamp.Length * 2); Array.Resize(ref fitStamp, len); for (int i = 1; i < 3; i++) Array.Resize(ref fitV[i], len); }
+            if (wideStamp == null) { wideStamp = new int[NW * ND]; }
+            int col = (NZ[n] / S) * NW + NX[n] / S, st = wideStamp[col];
+            if (fitStamp[n] != st + 1 || fitV[cls][n] == 0)
+            {
+                if (fitStamp[n] != st + 1) { fitV[1][n] = 0; fitV[2][n] = 0; fitStamp[n] = st + 1; }
+                float r = HlRoster.BossRadius + BossMargin, h = HlRoster.BossHeight;
+                int k = Math.Max(0, (int)Math.Round(r - 0.5f)), x0 = NX[n] - k, x1 = NX[n] + k, z0 = NZ[n] - k, z1 = NZ[n] + k;
+                int y0 = NY[n] + 1, y1 = Math.Min(g.H - 1, (int)Math.Floor(NY[n] + h - 0.05f));
+                bool ok = true;
+                for (int cz = z0; cz <= z1 && ok; cz++)
+                    for (int cx = x0; cx <= x1 && ok; cx++)
+                    {
+                        if (cx < 0 || cz < 0 || cx >= g.W || cz >= g.D) { ok = false; break; }
+                        for (int y = y0; y <= y1; y++) if (g.Get(cx, y, cz) != 0) { ok = false; break; }
+                    }
+                fitV[cls][n] = (byte)(ok ? 1 : 2);
+            }
+            return fitV[cls][n] == 1;
+        }
+
+        bool NearGoal(int m, IList<int> goals)
+        {
+            for (int i = 0; i < goals.Count; i++)
+            {
+                int gn = goals[i]; if (gn < 0) continue;
+                float dx = NX[m] - NX[gn], dz = NZ[m] - NZ[gn];
+                if (dx * dx + dz * dz <= GoalFree * GoalFree && Math.Abs(NY[m] - NY[gn]) <= 8) return true;
+            }
+            return false;
+        }
+
+        void BumpWide(int c0, int r0, int c1, int r1)
+        {
+            if (wideStamp == null) return;
+            wideClock++;
+            for (int sz = Math.Max(0, r0 - 3); sz <= Math.Min(ND - 1, r1 + 3); sz++)
+                for (int sx = Math.Max(0, c0 - 3); sx <= Math.Min(NW - 1, c1 + 3); sx++) wideStamp[sz * NW + sx] = wideClock;
+        }
+
+        public void Flow(Field f, IList<int> goals, int fit = FitNone)
         {
             f.Ensure(Count);
             var dist = f.Dist;
@@ -170,7 +223,7 @@ namespace Hardlight.Sim
                     for (int k = 0; k < 8; k++)
                     {
                         int m = Neighbour(n, k);
-                        if (m < 0) continue;
+                        if (m < 0 || (fit != FitNone && !Fits(m, fit) && !NearGoal(m, goals))) continue;
                         int nd = d + Cost[k];
                         if (nd < dist[m]) { dist[m] = nd; buckets[nd % 15].Add(m); pending++; }
                     }
