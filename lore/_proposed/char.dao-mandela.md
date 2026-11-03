@@ -11,10 +11,13 @@ relations:
   - { rel: related_to, id: place.night-bazaar }
 rules: []
 source: "lore-writer, 2026-11-02, poi-trim-lore, from kr0's answer 2 (mechanics and fixers, open to suggestions); name from kr0, 2026-11-02 21:03Z"
-updated: 2026-11-02
+updated: 2026-11-03
 ---
 
 ## Facts
+
+- kr0, 2026-11-03 (UI review marks): a genius Afro-Brazilian with Chinese roots; black hair in cornrows; grew up in the favelas on the city's outskirts; knows everything about building mechs and can find any part you need.
+- Works the garage counter in Hardlight: buys scrap, sells parts, hands out the contract (UI review, garage pick B, 2026-11-03).
 
 - Named Dao Mandela by kr0 (2026-11-02 21:03Z).
 - Runs a garage of the Krew and keeps a stall in the Night Bazaar.
