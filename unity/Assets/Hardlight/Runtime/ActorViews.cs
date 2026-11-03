@@ -55,6 +55,7 @@ namespace Hardlight.Runtime
                 var b = Hardlight.InkKit.Breaker.Build(transform);
                 b.transform.localScale = Vector3.one * MechScale;
                 Decorate(b);
+                ItemViews.Mount(b, m.Loadout);            // Pack A parts on the rig: rail, cutter, winch, mortar, vent, Nanite core, Mk2
                 foreach (var rend in b.GetComponentsInChildren<Renderer>()) rend.shadowCastingMode = ShadowCastingMode.On;
                 TripoRig.Attach(b);                       // the Tripo ink meshes on the same rig; F1 flips back to the primitives
                 var p = new Vector3(m.X, m.Y, m.Z);

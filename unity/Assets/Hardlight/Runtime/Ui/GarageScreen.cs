@@ -120,10 +120,10 @@ namespace Hardlight.Runtime.Ui
 
             // the selected part
             var sel = Parts.Get(selected);
-            desc.text = sel != null ? $"<b>{sel.Name}</b>: {sel.Desc}" : "<b>Empty</b>: nothing fitted, nothing carried.";
+            desc.text = sel != null ? ItemInfo.Describe(sel, c) : "<b>Empty</b>: nothing fitted, nothing carried.";
             bool owned = selected == null || c.Owns(selected), fitted = c.FittedIn(slot) == selected;
             action.interactable = !fitted && (owned || c.CanBuy(selected));
-            HlUi.SetText(action, fitted ? "FITTED" : owned ? "FIT" : c.CanBuy(selected) ? $"BUY · {Parts.Price(sel, c.Rules)}" : $"NEED {Parts.Price(sel, c.Rules)}");
+            HlUi.SetText(action, fitted ? "FITTED" : owned ? "FIT" : !c.Unlocked(selected) ? "LOCKED" : c.CanBuy(selected) ? $"BUY · {Parts.Price(sel, c.Rules)}" : $"NEED {Parts.Price(sel, c.Rules)}");
             int up = selected != null ? c.UpgradePrice(selected) : 0; var o = c.Owned(selected ?? "");
             upgrade.gameObject.SetActive(sel != null && sel.IsWeapon && owned);
             if (sel != null && sel.IsWeapon && owned)
@@ -166,9 +166,9 @@ namespace Hardlight.Runtime.Ui
             {
                 var o = c.Owned(id);
                 string rarity = p.Rarity == Rarity.Common ? "COMMON" : p.Rarity == Rarity.Rare ? "<color=#5fb7ff>RARE</color>" : "<color=#c58bff>EPIC</color>";
-                string state = fitted ? "FITTED" : owned ? "OWNED" : $"{Parts.Price(p, c.Rules)} scrap";
+                string state = fitted ? "FITTED" : owned ? "OWNED" : !c.Unlocked(id) ? "<color=#ffb347>LOCKED</color> · " + ItemInfo.SourceText(p, c.Rules) : $"{Parts.Price(p, c.Rules)} scrap";
                 string extra = owned && o != null ? $"{(o.Wear > 0 ? $" · wear {o.Wear * 100:0}%" : "")}{(p.IsWeapon ? $" · Mk {Roman(o.Mk)}" : "")}" : "";
-                string afford = !owned && s.Bank >= Parts.Price(p, c.Rules) ? "   <color=#ff4f9a>AFFORDABLE NOW</color>" : "";
+                string afford = !owned && c.Unlocked(id) && s.Bank >= Parts.Price(p, c.Rules) ? "   <color=#ff4f9a>AFFORDABLE NOW</color>" : "";
                 text = $"<b>{p.Name}</b>   {rarity}\n{state}{extra}{afford}";
             }
             var b = HlUi.Button(tileRoot, "", new Vector2(PX, 330 - row * 94), new Vector2(730, 86), sel ? PInk.Hex("fff3d6") : HlUi.Paper, () => { selected = id; Refresh(); }, 24, false);

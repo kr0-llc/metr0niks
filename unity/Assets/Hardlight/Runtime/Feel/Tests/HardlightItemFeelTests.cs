@@ -1,0 +1,99 @@
+using System;
+using Hardlight.InkKit;
+using Hardlight.Runtime;
+using Hardlight.Runtime.Feel;
+using Hardlight.Sim;
+using NUnit.Framework;
+using UnityEngine;
+using Metr0niks.Core;
+
+namespace Hardlight.Tests
+{
+    // Pack A's views (plan A2, item 3): the cue map, the synth, the parts on the rig, the garage text. One rule per test.
+    public class HardlightItemFeelTests
+    {
+        static HlEvent Shot(float v, int b = 1) => new HlEvent { Type = HlEv.Shot, V = v, B = b };
+
+        [Test]
+        public void TheRailAndThePlasmaHaveTheirOwnShotSounds_TheMinigunAndShotgunKeepTheirs()
+        {
+            Assert.AreEqual(Sfx.RailShot, FeelCues.For(Shot(3f)).Sound);
+            Assert.AreEqual(Sfx.PlasmaBeam, FeelCues.For(Shot(2f)).Sound);
+            Assert.AreEqual(Sfx.Minigun, FeelCues.For(Shot(0f)).Sound);
+            Assert.AreEqual(Sfx.Minigun, FeelCues.For(Shot(1f)).Sound);
+        }
+
+        [Test]
+        public void TheRailIsTheLoudShot_ThePlasmaIsAQuietBuzz()
+        {
+            var rail = FeelCues.For(Shot(3f)); var plasma = FeelCues.For(Shot(2f));
+            Assert.Greater(rail.Trauma, plasma.Trauma * 5f); Assert.Greater(rail.Volume, plasma.Volume * 2f);
+            Assert.Greater(plasma.Gap, 0f, "14 shots a second must not stack voices");
+        }
+
+        [Test]
+        public void EveryPackAEventMakesASound_AndTheBigOnesShakeTheCamera()
+        {
+            foreach (var t in new[] { HlEv.MortarLaunch, HlEv.MortarImpact, HlEv.VentDump, HlEv.WinchHook, HlEv.NaniteRepair, HlEv.CrateDropped, HlEv.CratePicked, HlEv.AbilityReady, HlEv.AbilityDenied })
+                Assert.AreNotEqual(Sfx.None, FeelCues.For(new HlEvent { Type = t, B = 1, V = 5 }).Sound, t.ToString());
+            Assert.Greater(FeelCues.For(new HlEvent { Type = HlEv.MortarImpact }).Trauma, FeelCues.For(new HlEvent { Type = HlEv.MortarLaunch }).Trauma);
+            Assert.Greater(FeelCues.For(new HlEvent { Type = HlEv.WinchHook, B = 4 }).HitStop, 0f, "tearing a pillar out holds the frame");
+            Assert.AreEqual(0f, FeelCues.For(new HlEvent { Type = HlEv.WinchHook, B = 1 }).HitStop);
+        }
+
+        [Test]
+        public void EveryNewSoundBuildsANonSilentClip()
+        {
+            foreach (var s in new[] { Sfx.RailShot, Sfx.PlasmaBeam, Sfx.MortarLaunch, Sfx.MortarBoom, Sfx.VentBlast, Sfx.WinchFire, Sfx.WinchTear, Sfx.NaniteTick, Sfx.CratePick })
+            {
+                var clip = HlSynth.Build(s); var d = new float[clip.samples]; clip.GetData(d, 0);
+                float peak = 0; foreach (var v in d) peak = Mathf.Max(peak, Mathf.Abs(v));
+                Assert.Greater(peak, 0.5f, s.ToString());
+            }
+        }
+
+        [Test]
+        public void EveryPackAPartAddsToTheRig_AndTheNewGunsReplaceTheMinigunBarrels()
+        {
+            foreach (var id in new[] { "rail", "plasma", "winch", "mortar", "vent", "nanite", "mk2" })
+            {
+                var root = new GameObject("rig"); var b = Breaker.Build(root.transform);
+                int before = b.GetComponentsInChildren<Renderer>(true).Length;
+                var l = Loadout.Starter(); l.Fitted[(int)Parts.Get(id).Slot] = id;
+                ItemViews.Mount(b, l);
+                Assert.Greater(b.GetComponentsInChildren<Renderer>(true).Length, before, id);
+                if (id == "rail" || id == "plasma") Assert.IsFalse(b.Barrels.GetChild(0).gameObject.activeSelf, id + " hides the rotary barrels");
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void TheStarterLoadoutLeavesTheRigAlone()
+        {
+            var root = new GameObject("rig"); var b = Breaker.Build(root.transform);
+            int before = b.GetComponentsInChildren<Renderer>(true).Length;
+            ItemViews.Mount(b, Loadout.Starter());
+            Assert.AreEqual(before, b.GetComponentsInChildren<Renderer>(true).Length);
+            UnityEngine.Object.DestroyImmediate(root);
+        }
+
+        [Test]
+        public void TheGarageShowsVerbLaneCostAndSource_AndSaysWhenAPartIsLocked()
+        {
+            var c = new Campaign(CampaignSave.NewCampaign(7));
+            var rail = Parts.Get("rail"); var text = ItemInfo.Describe(rail, c);
+            StringAssert.Contains(rail.Verb, text); StringAssert.Contains("Timing / Swarm", text);
+            StringAssert.Contains(Parts.Price(rail, c.Rules).ToString(), text); StringAssert.Contains("Blueprint: extract level 3", text);
+            StringAssert.Contains("LOCKED", text);
+            StringAssert.DoesNotContain("LOCKED", ItemInfo.Describe(Parts.Get("plasma"), c));
+            StringAssert.Contains("Salvage crate", ItemInfo.Describe(Parts.Get("nanite"), c));
+            StringAssert.Contains("Shop from level 2", ItemInfo.Describe(Parts.Get("mk2"), c));
+        }
+
+        [Test]
+        public void TheSoundCountStaysUnderTheRateGateKeys()
+        {
+            Assert.LessOrEqual(Enum.GetValues(typeof(Sfx)).Length, 64);
+        }
+    }
+}

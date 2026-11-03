@@ -80,6 +80,18 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.AirDash: d = Mix(NoiseBurst(0.42f, 0.8f, 7500f, 3f, true), Sweep(0.34f, 520f, 2300f, 0.35f, true), Tone(0.08f, 3100f, 0.2f, 40f)); break;
                 case Sfx.BlackoutZap: d = Mix(Grains(0.35f, 0.9f), NoiseBurst(0.18f, 0.5f, 6000f, 14f), Sweep(0.3f, 900f, 90f, 0.3f, true)); break;
                 case Sfx.FarSiren: d = Siren(2.8f); break;
+                // Pack A (plan A2). Rail: a hard crack and a falling whine. Plasma: a short buzz (14 a second, so keep it small).
+                // Mortar: a thump and a hiss going up; the landing is a deep boom. Vent: a long cold hiss. Winch: a metal clank and a
+                // rising whirr; the tear is a low groan and a crack. Nanite: two soft chimes. Crate pick-up: a bright chord. The crate landing, the ready ping and the denial reuse Land, Ping and Denied.
+                case Sfx.RailShot: d = Mix(Thump(0.35f, 60f, 1f, 0.9f, 7000f), Sweep(0.25f, 3400f, 300f, 0.55f, true), NoiseBurst(0.12f, 0.5f, 9000f, 18f)); break;
+                case Sfx.PlasmaBeam: d = Mix(Tone(0.06f, 520f, 0.35f, 28f, true), NoiseBurst(0.06f, 0.4f, 8000f, 20f)); break;
+                case Sfx.MortarLaunch: d = Mix(Thump(0.5f, 70f, 1f, 0.7f, 1500f), NoiseBurst(0.4f, 0.55f, 2200f, 6f), Sweep(0.35f, 180f, 640f, 0.25f, true)); break;
+                case Sfx.MortarBoom: d = Mix(Thump(1.2f, 38f, 1f, 0.7f, 800f), NoiseBurst(1.1f, 0.8f, 1400f, 3f), Grains(0.9f, 0.4f)); break;
+                case Sfx.VentBlast: d = Mix(NoiseBurst(0.7f, 0.9f, 9000f, 3.5f), Sweep(0.5f, 2600f, 600f, 0.3f, true), Tone(0.1f, 1800f, 0.2f, 20f)); break;
+                case Sfx.WinchFire: d = Mix(Metal(0.18f, 700f, 0.5f), Sweep(0.25f, 300f, 1200f, 0.3f, false), Thump(0.12f, 120f, 0.6f, 0.7f, 3000f)); break;
+                case Sfx.WinchTear: d = Mix(Thump(0.9f, 45f, 1f, 0.8f, 1200f), Creak(0.7f), NoiseBurst(0.7f, 0.7f, 2500f, 4f)); break;
+                case Sfx.NaniteTick: d = Mix(Tone(0.12f, 1900f, 0.3f, 25f), Tone(0.1f, 2400f, 0.2f, 30f)); break;
+                case Sfx.CratePick: d = Mix(Chord(0.5f, new[] { 659f, 988f, 1318f }, 0.35f), Sweep(0.2f, 600f, 1800f, 0.2f, false)); break;
                 default: d = new float[64]; break;
             }
             Normalise(d, 0.92f);

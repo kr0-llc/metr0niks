@@ -6,6 +6,7 @@
         "Metr0niks.Core",
         "Hardlight.Runtime",
         "Hardlight.Gen",
+        "Hardlight.Ink",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

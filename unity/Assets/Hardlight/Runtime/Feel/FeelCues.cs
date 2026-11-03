@@ -14,6 +14,8 @@ namespace Hardlight.Runtime.Feel
         PodWarn, PodLost,
         // juice pass 2: the jet-flare air dash, a blinded enemy static, a far siren in the city bed
         AirDash, BlackoutZap, FarSiren,
+        // Pack A items (plan A2): appended so the earlier indices never move
+        RailShot, PlasmaBeam, MortarLaunch, MortarBoom, VentBlast, WinchFire, WinchTear, NaniteTick, CratePick,
     }
 
     public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet, RedCharge }
@@ -40,6 +42,7 @@ namespace Hardlight.Runtime.Feel
             switch (e.Type)
             {
                 case HlEv.Shot:
+                    if (e.V >= 2f) return ItemCues.Shot(e);       // plasma (V 2) and rail (V 3); the shotgun is V 1
                     return new Cue { Sound = Sfx.Minigun, Volume = 0.32f, Pitch = 1f, Burst = e.B == 2 ? Burst.Chips : e.B == 1 ? Burst.Sparks : Burst.None, Count = e.B == 2 ? 3 : 4, Trauma = 0.012f, World = true, Gap = 0.045f };
                 case HlEv.EnemyHit:
                     return new Cue { Sound = Sfx.Impact, Volume = 0.22f, Pitch = 1.1f, World = true, Gap = 0.06f };
@@ -104,7 +107,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.PodGone: return new Cue { Sound = Sfx.PodLost, Volume = 0.4f, Pitch = 1f, Gap = 0.12f };
                 case HlEv.ContractDone: return new Cue { Sound = Sfx.WaveClear, Volume = 0.5f, Pitch = 1.2f };
                 case HlEv.RaidLost: return new Cue { Sound = Sfx.Lost, Volume = 0.8f, Pitch = 1f };
-                default: return default;     // EnemySpawn, Stagger: the drop-in and the tilt read on their own
+                default: return ItemCues.For(e);     // EnemySpawn, Stagger: the drop-in and the tilt read on their own; Pack A's events are in ItemCues
             }
         }
 

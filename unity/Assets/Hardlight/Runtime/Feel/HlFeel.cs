@@ -23,6 +23,7 @@ namespace Hardlight.Runtime.Feel
         public HlBlackoutFx Blackout { get; private set; }
         public HlDashFx Dash { get; private set; }
         public HlAmbience Ambience { get; private set; }
+        public ItemFx Items { get; private set; }
         public HlDressing Dressing { get; private set; }
         readonly RateGate gate = new RateGate();
         Raid seenRaid;
@@ -49,6 +50,7 @@ namespace Hardlight.Runtime.Feel
             Blackout = gameObject.AddComponent<HlBlackoutFx>(); Blackout.Init(runner, this);
             Dash = gameObject.AddComponent<HlDashFx>(); Dash.Init(runner, this);
             Ambience = gameObject.AddComponent<HlAmbience>(); Ambience.Init(runner, this);
+            Items = gameObject.AddComponent<ItemFx>(); Items.Init(runner, this);
             Dressing = new GameObject("dressing").AddComponent<HlDressing>();
             Dressing.transform.SetParent(transform, false);
             Dressing.Trampled += p => { Bursts.Emit(Burst.Dust, p, 6, Vector3.zero, 1f); Bursts.Emit(Burst.Chips, p + Vector3.up * 0.5f, 5, Vector3.down); };
@@ -64,6 +66,7 @@ namespace Hardlight.Runtime.Feel
             var raid = runner.Raid;
             Power.OnSim(e);
             Pods.OnSim(e);
+            Items.OnSim(e, cue);
             Vector3 at = Where(e, raid);
             Vector3 focus = runner.Chase != null ? runner.Chase.Pivot : at;
             float fall = cue.World ? FeelCues.Falloff(Vector3.Distance(at, focus)) : 1f;
@@ -178,6 +181,7 @@ namespace Hardlight.Runtime.Feel
             {
                 case HlEv.Shot: return new Vector3(e.X2, e.Y2, e.Z2);
                 case HlEv.EnemyShot: case HlEv.EnemySpawn: case HlEv.Heavy: case HlEv.ScrapDropped: return new Vector3(e.X, e.Y, e.Z);
+                case HlEv.MortarLaunch: case HlEv.MortarImpact: case HlEv.WinchHook: case HlEv.CrateDropped: case HlEv.CratePicked: return new Vector3(e.X, e.Y, e.Z);
                 case HlEv.EnemyHit: case HlEv.EnemyKilled: case HlEv.EnemyLanded: case HlEv.WalkerTell: case HlEv.WalkerCharge:
                 case HlEv.Knock: case HlEv.KnockImpact: case HlEv.Stagger: case HlEv.Marked:
                     foreach (var en in raid.Enemies) if (en.Id == e.A) return new Vector3(en.X, en.CentreY, en.Z);
