@@ -34,6 +34,9 @@ namespace Hardlight.Runtime
         bool split;
         Vector3 socketL, socketR, bunkerAt, miniAt, barrelAt;
         float kickPhase;
+        // look 6: held-pose flinch on a hit (snap, hold 0.08 s, ease out) and squash and stretch on jet and landing
+        float flinchT = -1f, flinchSign = 1f, squash, stretch = 1f; bool wasGrounded = true; Vector3 baseScale;
+        public void Flinch() { flinchT = 0f; flinchSign = -flinchSign; }
         bool built, on;
 
         public bool Built => built;
@@ -143,6 +146,21 @@ namespace Hardlight.Runtime
 
         void LateUpdate()
         {
+            if (baseScale == Vector3.zero) baseScale = b.transform.localScale;
+            float dt = Time.deltaTime;
+            if (b.grounded && !wasGrounded) squash = 1f;
+            wasGrounded = b.grounded;
+            squash = Mathf.MoveTowards(squash, 0f, dt * 4f);
+            stretch = Mathf.MoveTowards(stretch, b.jetting ? 1.07f : 1f, dt * 0.6f);
+            float sy = stretch - squash * 0.12f, sxz = 1f / Mathf.Sqrt(sy);
+            b.transform.localScale = new Vector3(baseScale.x * sxz, baseScale.y * sy, baseScale.z * sxz);
+            if (flinchT >= 0f)
+            {
+                flinchT += dt;
+                float k = flinchT < 0.08f ? 1f : 1f - Mathf.Clamp01((flinchT - 0.08f) / 0.3f);
+                if (flinchT > 0.38f) flinchT = -1f;
+                b.TorsoPitch.localRotation *= Quaternion.Euler(-10f * k, 0, flinchSign * 4f * k);
+            }
             if (!on) return;
             // arms follow the rig's: the shoulder sits at the socket plus whatever the rig moved the arm by
             armL.localPosition = socketL + (b.ArmL.localPosition - ArmLRest);
