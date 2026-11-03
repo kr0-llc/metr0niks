@@ -103,7 +103,7 @@ namespace Metr0niks.MetroLab
                                 if (ds.LotId == id) { int t = MetroDistricts.CellTop(ds, x, z); if (t > 1) bld.Add(x, 0, z, x + 8, t - 1, z + 8, ds.Kind == DistrictKind.Raid ? Ink.Stone : Ink.Glass); }
                             cx++; continue;
                         }
-                        int h = lot.Kind == LotKind.Dome ? lot.Roof * 3 / 4 : System.Math.Min(lot.Roof, p.Roof[i]);
+                        int h = lot.Kind == LotKind.Dome ? lot.Roof * 3 / 4 : lot.Use == Use.Slum || lot.Use == Use.Market ? p.Roof[i] : System.Math.Min(lot.Roof, p.Roof[i]);
                         bld.Add(x, 0, z, x + run * 8, h, z + 8, lot.Kind == LotKind.Dome ? Ink.Cream : lot.Facade);
                         if (lot.Kind != LotKind.Dome && lights) Lights(bld, p, lot, x, z, run, h);
                         cx += run; continue;
@@ -119,8 +119,11 @@ namespace Metr0niks.MetroLab
             }
             // the canyon's landmarks reach past the load radius: bridges, viaduct, pillars, neon and the holo ring
             int cx1 = x0 + w, cz1 = z0 + d0;
-            foreach (var b in p.Boxes)
+            var idx = new List<int>();
+            p.BoxesIn(x0, z0, cx1, cz1, idx);
+            foreach (int bk in idx)
             {
+                var b = p.Boxes[bk];
                 bool glow = b.Colour == Ink.NeonPink || b.Colour == Ink.NeonCyan || b.Colour == Ink.Holo;
                 if ((!b.Macro && !glow) || b.Y1 <= 0) continue;
                 int bx0 = System.Math.Max(b.X0, x0), bx1 = System.Math.Min(b.X1, cx1), bz0 = System.Math.Max(b.Z0, z0), bz1 = System.Math.Min(b.Z1, cz1);
@@ -128,8 +131,10 @@ namespace Metr0niks.MetroLab
                 bld.Add(bx0, b.Y0, bz0, bx1, b.Y1, bz1, b.Colour);
             }
             // tall round things (chimneys, cooling towers, stacks) as their bounding boxes
-            foreach (var c in p.Discs)
+            p.DiscsIn(x0, z0, cx1, cz1, idx);
+            foreach (int dk in idx)
             {
+                var c = p.Discs[dk];
                 if (!c.Macro || c.Y1 <= 0 || c.R1 < 4) continue;
                 int bx0 = System.Math.Max(c.CX - c.R1, x0), bx1 = System.Math.Min(c.CX + c.R1, cx1), bz0 = System.Math.Max(c.CZ - c.R1, z0), bz1 = System.Math.Min(c.CZ + c.R1, cz1);
                 if (bx0 >= bx1 || bz0 >= bz1) continue;

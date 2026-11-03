@@ -87,6 +87,18 @@ When kr0 keeps a sheet it moves to `art/characters/<name>/canon/` and that chara
 - Battle spaces are wide and layered; haze separates depth layers.
 - **Megacity planning and building types (proposed, 2026-11-02):** rules in `design/city-planning.md`. Concepts: city map `art/drafts/ASSET-018/r1/`, street under highway and El `ASSET-019`, hospital `ASSET-020`, tech conglomerate HQ `ASSET-021`, cybernetic factory `ASSET-022`, power plant and data centre `ASSET-023`, police precinct and surveillance spire `ASSET-024`, junction station over the avenue `ASSET-025` (all under `art/drafts/`).
 
+## Signs and lettering
+
+Proposed until kr0 accepts it (kr0's answers, 2026-11-02, `feedback/human/2026-11-02-poi-trim-concepts-r1.md`).
+
+- Signs are Chinglish: English mixed with Chinese characters. Multilingual puns are welcome.
+- State propaganda (`faction.government`) is red constructivist, with smiles and slogans like "Unity is mandatory". The smile hides the dystopia; keep it cheerful and diverse-looking.
+- Megacorp ads (`faction.megacorps`) are glossy cyan and magenta, drawn as their own section, never mixed with State posters.
+- Crew tags (`faction.crew`) are pink and cyan.
+- Final sign text is set in engine. Image-model lettering is reference only and never canon.
+- A kr0 easter-egg sign is allowed. Write it kr0, with the 0 pink (#ff4f9a).
+- Avoid anything that reads as a real film poster or brand.
+
 ## Prompting notes
 
 - Gemini 3.1 Flash Image on Scenario holds the ink look well with two or three reference images.

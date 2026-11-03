@@ -6,6 +6,7 @@
         "Metr0niks.CityLab.Gen",
         "Metr0niks.RaidLab.Gen",
         "InkPoc.Render",
+        "Metr0niks.MetroLab.Rendering",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"

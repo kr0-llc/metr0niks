@@ -10,6 +10,8 @@ namespace Metr0niks.MetroLab
     public sealed class KnobAttribute : Attribute
     {
         public readonly int Min, Max, Step; public readonly string Group;
+        public string Label;       // panel label when the field name reads badly
+        public bool Hidden;        // not shown in the panel (the knob has no effect yet)
         public KnobAttribute(string group, int min, int max, int step = 1) { Group = group; Min = min; Max = max; Step = step; }
     }
 
@@ -25,20 +27,22 @@ namespace Metr0niks.MetroLab
         [Knob("Areas", 0, 1)] public int Plaza;
         [Knob("Areas", 0, 1)] public int Interchange;
         [Knob("Zones", 192, 512, 32)] public int CoreR;
-        [Knob("Zones", 0, 100)] public int WCore;
+        [Knob("Zones", 0, 100, Hidden = true)] public int WCore;
         [Knob("Zones", 0, 100)] public int WCorp;
         [Knob("Zones", 0, 100)] public int WIndustry;
         [Knob("Zones", 0, 100)] public int WStacks;
-        [Knob("Zones", 0, 100)] public int WMedical;
+        [Knob("Zones", 0, 100, Hidden = true)] public int WMedical;
         [Knob("Zones", 0, 100)] public int WUnder;
         [Knob("Zones", 0, 100)] public int WInfra;
         [Knob("Areas", 0, 4)] public int Districts;
         [Knob("Highways", 0, 1)] public int Highways;
         [Knob("Highways", 2, 4)] public int Legs;
         [Knob("Highways", 384, 768, 64)] public int RampSpacing;
-        [Knob("Streets", 128, 256, 8)] public int ArtMin;
-        [Knob("Streets", 128, 256, 8)] public int ArtMax;
-        [Knob("Streets", 64, 128, 8)] public int BlockMax;
+        [Knob("Streets", 128, 384, 8, Label = "Arterial spacing min")] public int ArtMin;
+        [Knob("Streets", 128, 384, 8, Label = "Arterial spacing max")] public int ArtMax;
+        [Knob("Streets", 64, 256, 8, Label = "Block size")] public int BlockMax;   // longest block side before a local street cuts it
+        [Knob("Streets", 24, 64, 8, Label = "Street width")] public int ArtW;      // arterials; frontage under a highway is wider with Mech
+        [Knob("Streets", 16, 40, 8, Label = "Local street width")] public int LocalW;
         [Knob("Rail", 0, 1)] public int Rail;
         [Knob("Rail", 0, 4)] public int CrossLines;   // El cross lines; 0 = one per 1536 m of L
         [Knob("Rail", 0, 1)] public int Freight;      // Line 3
@@ -64,9 +68,14 @@ namespace Metr0niks.MetroLab
         [Knob("Height", 0, 1)] public int Steep;
         [Knob("Density", 0, 20)] public int TowerChance;
         [Knob("Density", 0, 15)] public int ParkChance;
-        [Knob("Density", 16, 48, 8)] public int LotMin;
-        [Knob("Density", 16, 48, 8)] public int LotMax;
+        [Knob("Density", 16, 96, 8, Label = "Lot width min")] public int LotMin;   // the lot rect along the street, building gap included
+        [Knob("Density", 16, 96, 8, Label = "Lot width max")] public int LotMax;
         [Knob("Density", 0, 1)] public int Alleys;
+        [Knob("Density", 0, 16, 8, Label = "Setback")] public int Setback;          // building to street edge, metres
+        [Knob("Density", 0, 32, 8, Label = "Building gap")] public int FootGap;     // between neighbouring buildings, metres
+        [Knob("Density", 0, 30, 1, Label = "Open space")] public int OpenSpace;     // percent of lots left as plazas, yards, rubble, courtyards
+        [Knob("Density", 0, 256, 32, Label = "Tower spacing")] public int TowerGap;  // tower to tower, metres
+        [Knob("Density", 0, 1, 1, Label = "Mech-scale guards")] public int Mech;     // clamps widths and gaps to the 6 m mech
         [Knob("Look", 96, 384, 32)] public int SpireSpacing;
         [Knob("Look", 0, 50)] public int Neon;
         [Knob("Look", 0, 100)] public int Tags;
@@ -79,14 +88,15 @@ namespace Metr0niks.MetroLab
 
         public static MetroSettings Default(int seed = 4) => new MetroSettings
         {
-            Seed = seed, Length = MetroPlan.DefaultSize, Width = MetroPlan.DefaultSize, Avenue = 1, Plaza = 1, Interchange = 1,
+            Seed = seed, Length = 2560, Width = 2560, Avenue = 1, Plaza = 1, Interchange = 1,
             CoreR = 384, WCore = 50, WCorp = 50, WIndustry = 50, WStacks = 50, WMedical = 50, WUnder = 50, WInfra = 50,
-            Districts = 4, Highways = 1, Legs = 4, RampSpacing = 448, ArtMin = 128, ArtMax = 192, BlockMax = 96,
+            Districts = 4, Highways = 1, Legs = 4, RampSpacing = 448, ArtMin = 256, ArtMax = 352, BlockMax = 192, ArtW = 40, LocalW = 24,
             Rail = 1, CrossLines = 0, Freight = 0, StationSpacing = 320, Depot = 1, Metro = 1, MetroLines = 0, MetroSpacing = 320, Trams = 1,
             Types = 1, TMinistry = 50, TPolice = 50, TSpire = 50, THq = 50, TData = 50, TFactory = 50, TPower = 50,
             THospital = 50, TMega = 50, TMarket = 50,
-            CoreCap = 416, EdgeCap = 64, Steep = 0, TowerChance = 5, ParkChance = 4, LotMin = 16, LotMax = 40, Alleys = 1,
-            SpireSpacing = 128, Neon = 18, Tags = 50, SlumShare = 20, PatchMax = 6, Trash = 6, ShopKinds = 8, CampusScale = 100, Bases = 100,
+            CoreCap = 416, EdgeCap = 64, Steep = 0, TowerChance = 5, ParkChance = 4, LotMin = 48, LotMax = 80, Alleys = 1,
+            Setback = 8, FootGap = 16, OpenSpace = 12, TowerGap = 96, Mech = 1,
+            SpireSpacing = 128, Neon = 18, Tags = 50, SlumShare = 16, PatchMax = 6, Trash = 6, ShopKinds = 8, CampusScale = 100, Bases = 100,
         };
 
         // Today's plan: no networks, no zones or types, fillers capped at 160 m in the centre.
@@ -94,6 +104,8 @@ namespace Metr0niks.MetroLab
         {
             var s = Default(seed);
             s.Highways = 0; s.Rail = 0; s.Metro = 0; s.Trams = 0; s.Types = 0; s.CoreCap = 160;
+            s.Length = MetroPlan.LegacySize; s.Width = MetroPlan.LegacySize; s.ArtMin = 128; s.ArtMax = 192; s.BlockMax = 96; s.ArtW = 24; s.LocalW = 16;
+            s.LotMin = 16; s.LotMax = 40; s.Setback = 0; s.FootGap = 0; s.OpenSpace = 0; s.TowerGap = 0; s.Mech = 0;
             return s;
         }
 
@@ -101,15 +113,17 @@ namespace Metr0niks.MetroLab
         {
             var s = Default(seed);
             s.CoreR = 512; s.WCore = 80; s.WCorp = 80; s.WStacks = 70; s.WIndustry = 20; s.CoreCap = 416; s.EdgeCap = 120;
-            s.TowerChance = 15; s.ParkChance = 1; s.LotMax = 32; s.ArtMin = 128; s.ArtMax = 160; s.BlockMax = 80; s.Neon = 35;
+            s.TowerChance = 15; s.ParkChance = 1; s.LotMin = 32 + 16; s.LotMax = 64; s.ArtMin = 224; s.ArtMax = 288; s.BlockMax = 160; s.Neon = 35;
+            s.OpenSpace = 8; s.TowerGap = 64;
             return s;
         }
 
         public static MetroSettings Sprawl(int seed = 4)
         {
             var s = Default(seed);
-            s.Length = 2048; s.Width = 2048; s.CoreR = 256; s.SlumShare = 30; s.WUnder = 90; s.WStacks = 70; s.WCorp = 30; s.CoreCap = 240; s.EdgeCap = 32; s.Steep = 1;
-            s.ArtMin = 192; s.ArtMax = 256; s.BlockMax = 128; s.TowerChance = 2; s.ParkChance = 8; s.Trams = 3; s.Tags = 90;
+            s.Length = 3072; s.Width = 3072; s.CoreR = 256; s.SlumShare = 20; s.WUnder = 90; s.WStacks = 70; s.WCorp = 30; s.CoreCap = 240; s.EdgeCap = 32; s.Steep = 1;
+            s.ArtMin = 288; s.ArtMax = 384; s.BlockMax = 224; s.TowerChance = 2; s.ParkChance = 8; s.Trams = 3; s.Tags = 90;
+            s.OpenSpace = 20; s.Setback = 16; s.TowerGap = 192; s.LotMin = 48; s.LotMax = 96;
             return s;
         }
 
@@ -117,19 +131,19 @@ namespace Metr0niks.MetroLab
         {
             var s = Default(seed);
             s.WIndustry = 100; s.WInfra = 90; s.WCorp = 30; s.WStacks = 30; s.TFactory = 100; s.TData = 90; s.TPower = 100;
-            s.Freight = 1; s.CampusScale = 150; s.EdgeCap = 48; s.LotMin = 32; s.LotMax = 48; s.Neon = 8;
+            s.Freight = 1; s.CampusScale = 150; s.EdgeCap = 48; s.LotMin = 64; s.LotMax = 96; s.Neon = 8; s.OpenSpace = 14; s.BlockMax = 224; s.ArtMin = 288; s.ArtMax = 384;
             return s;
         }
 
         // kr0 round 1: bigger cities. District: two interchanges; Manhattan: an island strip, length-wise.
-        public static MetroSettings District(int seed = 4) { var s = Default(seed); s.Length = 3072; s.Width = 2048; return s; }
-        public static MetroSettings Manhattan(int seed = 4) { var s = Default(seed); s.Length = 6144; s.Width = 2304; s.SlumShare = 25; return s; }
+        public static MetroSettings District(int seed = 4) { var s = Default(seed); s.Length = 3584; s.Width = 2560; return s; }
+        public static MetroSettings Manhattan(int seed = 4) { var s = Default(seed); s.Length = 6144; s.Width = 2560; return s; }
 
         public static readonly string[] PresetNames = { "Legacy", "Default", "District", "Manhattan", "Dense core", "Sprawl", "Industrial" };
 
         public static MetroSettings Preset(int i, int seed) => i switch
         {
-            0 => Legacy(seed), 2 => District(seed), 3 => Manhattan(seed), 4 => DenseCore(seed), 5 => Sprawl(seed), 6 => Industrial(seed), _ => Default(seed),
+            0 => Legacy(seed), 2 => District(seed), 3 => Manhattan(seed), 4 => DenseCore(seed).Clamped(), 5 => Sprawl(seed).Clamped(), 6 => Industrial(seed).Clamped(), _ => Default(seed),
         };
 
         // ---- fields, in declaration order ----
@@ -155,11 +169,39 @@ namespace Metr0niks.MetroLab
             object box = this; Fields[field].SetValue(box, value); this = (MetroSettings)box;
         }
 
+        // Mech-scale guards (a mech is 6 m wide): an arterial lane is at least 4 widths, a local street 3 and two
+        // non-slum buildings stand at least 2 widths apart. Cells are 8 m, so 24, 24 and 16.
+        public const int MechWidth = 6, MechArterial = 4 * MechWidth, MechLocal = (3 * MechWidth + 7) / 8 * 8, MechGap = (2 * MechWidth + 7) / 8 * 8;
+
+        // The lowest value a slider may take for this field under the current guards.
+        public int EffectiveMin(int field)
+        {
+            int m = KnobOf(Fields[field]).Min;
+            if (Mech == 0) return m;
+            switch (Fields[field].Name)
+            {
+                case "ArtW": return Math.Max(m, MechArterial);
+                case "LocalW": return Math.Max(m, MechLocal);
+                case "FootGap": return Math.Max(m, MechGap);
+                case "ArtMin": return Math.Max(m, ArtW + 2 * MechGap + 2 * MechLocal + 64);
+                case "LotMin": return Math.Max(m, FootGap + Setback + 24);
+                case "BlockMax": return Math.Max(m, 96);
+                default: return m;
+            }
+        }
+
         // Clamps every knob into range and keeps paired knobs in order.
         public MetroSettings Clamped()
         {
             var s = this;
             for (int i = 0; i < Fields.Length; i++) s.Set(i, s.Get(i));
+            if (s.Mech != 0)
+            {
+                s.ArtW = Math.Max(s.ArtW, MechArterial); s.LocalW = Math.Max(s.LocalW, MechLocal); s.FootGap = Math.Max(s.FootGap, MechGap);
+                s.ArtMin = Math.Max(s.ArtMin, s.ArtW + 2 * MechGap + 2 * MechLocal + 64);
+                s.LotMin = Math.Max(s.LotMin, s.FootGap + s.Setback + 24);   // a 24 m building at least
+                s.BlockMax = Math.Max(s.BlockMax, 96);
+            }
             if (s.ArtMax < s.ArtMin) s.ArtMax = s.ArtMin;
             if (s.LotMax < s.LotMin) s.LotMax = s.LotMin;
             return s;
