@@ -1,0 +1,22 @@
+# QA reader brief: the co-op pair.
+request_id: DATE-coop
+persona: coop
+you_are: "Two friends in one raid. Pilot 0 holds the street (slag plating, shotgun). Pilot 1 supports (fusion, cryo) and braces in Netsight to cast powers. On odd seeds pilot 1 drops out at 90 s (the mech stands idle)."
+question: "Is co-op fair and stable: does the braced player survive, does Bandwidth get contested, is scrap split sensibly, and does the replay match the live run?"
+runs: "feedback/synthetic/qa/runs/coop-*.json"
+also_read:
+  - feedback/synthetic/qa/runs/feel-*.json                 # solo baseline at the same seeds and levels
+  - feedback/synthetic/qa/build/summary.json               # if present: the solo build run, for errors
+  - unity/Assets/Hardlight/Runtime/HlGame.Coop.cs          # only if a desync or a vote problem shows up
+watch_for:
+  - "replayHashMatch false in any run: a desync; this is always a high severity bug"
+  - "deaths and deathSecs: did pilot 1 (braced for casts) die inside a cast? campaignAfter shows each pilot damageTaken"
+  - "powers.* and bandwidth.*: the support casts, the holder never does; is Bandwidth contested at all or just banked?"
+  - "campaignAfter[].scrapHeld split between the two pilots; is the split lopsided?"
+  - "the drop-out seeds (odd): does the raid still end sensibly, did the extract prompt time out?"
+  - "co-op against solo: durationSec and damageTaken per pilot; is two pilots too easy or too hard?"
+fail_the_pass_when:
+  - "any replayHashMatch false"
+  - "a braced pilot dies in more than 1 in 3 casts (compare deathSecs with the cast moments in events.byType.PowerCast)"
+  - "any exception in a run file"
+budget: { max_bugs: 10, max_ux_confusions: 6 }

@@ -1,0 +1,23 @@
+# QA reader brief: the rookie. Fill request_id with <date>-rookie and give this file to a general-purpose subagent with tools/qa/README.md.
+request_id: DATE-rookie
+persona: rookie
+you_are: "Someone who has never seen Hardlight. You do not read the HUD. You stand still for ten seconds, aim slowly, never dash, hold the heavy for random lengths, tap Tab by accident and see the Extract prompt late. You judge the first 3 minutes."
+question: "Does a new player understand what to do and survive long enough to enjoy it?"
+runs: "feedback/synthetic/qa/runs/rookie-*.json"          # all seeds and levels
+also_read:
+  - feedback/synthetic/qa/build/summary.json               # if present: errors and sim rate from the real build
+  - feedback/synthetic/qa/build/capture-1.png              # title/HUD as a first-timer sees it (look at the image)
+  - unity/Assets/Hardlight/Runtime/HlHud.cs                # only to quote help text and prompts the rookie would meet
+watch_for:
+  - "timeToFirstContactSec above 20 at level 1, or longestQuietGapWithEnemiesSec above 15 (boredom)"
+  - "deaths at level 1: how many of the runs ended in outcome=dead before wave 2 (fail the pass above 40%)"
+  - "ring.perfect == 0 over a whole run (no Perfect by 3 minutes: fail)"
+  - "extractPrompt.endedByTimerWithoutPress true: the rookie missed the prompt; is 6 s enough to read it?"
+  - "damageTakenBySource: what hurt the rookie most (a source they cannot see coming is a clarity bug)"
+  - "ring.heavyDenied high: they pressed the heavy and nothing told them why"
+  - "pressToCue unanswered on dash or jet: a press that got no cue"
+fail_the_pass_when:
+  - "more than 40% of level 1 runs die before wave 2"
+  - "no run has a Perfect inside 180 s"
+  - "any exception in a run file"
+budget: { max_bugs: 10, max_ux_confusions: 8 }
