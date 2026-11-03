@@ -13,6 +13,9 @@ MonoBehaviour:
   m_Name: HlMeshRefs
   m_EditorClassIdentifier: Hardlight.Runtime::Hardlight.Runtime.HlMeshRefs
   entries:
+  - name: ac-unit
+    mesh: {fileID: 1147090539022637623, guid: 55bc02e21fe8ba64c966e0cd73c54cfc, type: 3}
+    texture: {fileID: 2800000, guid: b4a459c1ca21a1141ae1a87d47bf1d78, type: 3}
   - name: breaker-arm-bunker
     mesh: {fileID: 2762052555386950305, guid: 07bdab69b144b6246b84e7fbc979a2fe, type: 3}
     texture: {fileID: 2800000, guid: 8f0ea08c1ecabf94e8637d2ed64bea54, type: 3}
@@ -37,6 +40,9 @@ MonoBehaviour:
   - name: breaker-torso
     mesh: {fileID: 4534428278056968427, guid: 70b2c18b28346b24ba5347cd817777b8, type: 3}
     texture: {fileID: 2800000, guid: 31be31c3c6203024ca3312791ecf1f45, type: 3}
+  - name: dumpster-crates
+    mesh: {fileID: -4559653857912482781, guid: a0efe627574d0764baa22584b846acfd, type: 3}
+    texture: {fileID: 2800000, guid: ad65e161744c17342b9ddc9957faa156, type: 3}
   - name: police-walker
     mesh: {fileID: 3950374478700280670, guid: 5afc2971b93924d48989abe8ea0b1119, type: 3}
     texture: {fileID: 2800000, guid: 545d17df8002c6542998c07850625b67, type: 3}
@@ -46,6 +52,9 @@ MonoBehaviour:
   - name: rubble-pile
     mesh: {fileID: -7517933313533200780, guid: 1151e635366099c4abf3efd2671b923b, type: 3}
     texture: {fileID: 2800000, guid: c2ee58ea0487cf04b86c34413d31a957, type: 3}
+  - name: skybridge
+    mesh: {fileID: 361466045991183332, guid: ed75e87e3db7223449d4518c4331a71e, type: 3}
+    texture: {fileID: 2800000, guid: 8b72ce30067e71948acd689d70ab69c2, type: 3}
   - name: walker-body
     mesh: {fileID: -4505346478424756092, guid: 89fa4b74c986f0747907d36d4571272b, type: 3}
     texture: {fileID: 2800000, guid: 4f8cc07b5525f624cb7001bd6c651912, type: 3}
