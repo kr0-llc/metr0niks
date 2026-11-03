@@ -1,0 +1,265 @@
+{
+  "runs_read": [
+    "feedback/synthetic/qa/runs/feel-4-L1.json",
+    "feedback/synthetic/qa/runs/feel-4-L3.json",
+    "feedback/synthetic/qa/runs/feel-4-L5.json",
+    "feedback/synthetic/qa/runs/feel-5-L1.json",
+    "feedback/synthetic/qa/runs/feel-5-L3.json",
+    "feedback/synthetic/qa/runs/feel-5-L5.json",
+    "feedback/synthetic/qa/runs/feel-6-L1.json",
+    "feedback/synthetic/qa/runs/feel-6-L3.json",
+    "feedback/synthetic/qa/runs/feel-6-L5.json",
+    "feedback/synthetic/qa/runs/feel-7-L1.json",
+    "feedback/synthetic/qa/runs/feel-7-L3.json",
+    "feedback/synthetic/qa/runs/feel-7-L5.json",
+    "feedback/synthetic/qa/runs/feel-8-L1.json",
+    "feedback/synthetic/qa/runs/feel-8-L3.json",
+    "feedback/synthetic/qa/runs/feel-8-L5.json",
+    "feedback/synthetic/qa/runs/feel-9-L1.json",
+    "feedback/synthetic/qa/runs/feel-9-L3.json",
+    "feedback/synthetic/qa/runs/feel-9-L5.json",
+    "feedback/synthetic/qa/build/summary.json",
+    "feedback/synthetic/qa/build/capture-1.png",
+    "feedback/synthetic/qa/build/capture-2.png",
+    "feedback/synthetic/qa/build/native.png",
+    "feedback/synthetic/qa/build/ui-run/08-offscreen-arrows-overlap.png",
+    "feedback/synthetic/qa/runs/optimizer-5-L3.json",
+    "feedback/synthetic/qa/runs/optimizer-7-L5.json"
+  ],
+  "other_inputs_read": [
+    "unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs",
+    "unity/Assets/Hardlight/Runtime/Feel/ItemCues.cs",
+    "unity/Assets/Hardlight/Runtime/Feel/RosterCues.cs",
+    "unity/Assets/Hardlight/Runtime/HlHud.cs"
+  ],
+  "verdict": {
+    "fun": 3,
+    "clarity": 3,
+    "overall": "block",
+    "basis": "numbers_and_captures"
+  },
+  "summary": "Two fail conditions hit: Dash and Jet presses that do nothing give no cue (22% of dashes, 20% of jets), and the plasma cutter's BeamOn, BeamOff and BeamReady have no cue or HUD meter. Presses that do answer take 1 tick. Perfect is common on autopilot (83%); the real build ran 60.3 ticks/s with no errors.",
+  "bugs": [
+    {
+      "id": "QA-9",
+      "severity": "medium",
+      "title": "A refused Dash or Jet (cooldown, overheat, no air dash) is silent: 192 of 859 dashes, 25 of 128 jets",
+      "repro": [
+        "feel seed 8, level 1 (23 of 87 dashes unanswered)"
+      ],
+      "expected": "A refused press gets a short denied cue, as the heavy does.",
+      "actual": "The sim emits no event when the press is refused, so FeelCues has nothing to play.",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/feel-8-L1.json",
+          "quote": "feelTiming.pressToCue.dashPressToCueTicks = {\"answered\":64,\"unanswered\":23,\"mean\":1,\"max\":1}"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/feel-7-L5.json",
+          "quote": "feelTiming.pressToCue.dashPressToCueTicks = {\"answered\":0,\"unanswered\":20,\"mean\":0,\"max\":0}"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/Raid.cs",
+          "quote": "if ((pressed & PilotInput.Dash) != 0 && !p.Stats.NoDash && p.DashCd <= 0 && p.Over <= 0 && ...) { ... Emit(HlEv.Dash"
+        }
+      ],
+      "routes_to": "implementer"
+    },
+    {
+      "id": "QA-10",
+      "severity": "medium",
+      "title": "Plasma cutter: no cue for beam start, energy cutoff (BeamOff) or recharge (BeamReady), and no energy meter on the HUD",
+      "repro": [
+        "optimizer seed 5, level 3 (103 BeamOn, 103 BeamOff, 0 BeamReady, 15 heavyDenied)"
+      ],
+      "expected": "The player can see how much beam is left and hears the cutoff.",
+      "actual": "No view references BeamOn, BeamOff, BeamReady or Raid.BeamFrac; the heavy bar reads Atb, which a plasma build never fills.",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-5-L3.json",
+          "quote": "events.byType.BeamOff = 103"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-5-L3.json",
+          "quote": "ring.heavyDenied = 15"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Runtime/HlHud.cs",
+          "quote": "atb.fillAmount = m.Atb / RulesProfile.Default.AtbFill;"
+        }
+      ],
+      "routes_to": "juicer"
+    },
+    {
+      "id": "QA-11",
+      "severity": "low",
+      "title": "Held fire while heat-locked gets one cue at the lockout, then nothing: 18976 ticks over 17 of 18 runs",
+      "repro": [
+        "feel seed 5, level 3 (1598 ticks held while locked)"
+      ],
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/feel-5-L3.json",
+          "quote": "feelTiming.fireHeldWhileHeatLockedTicks = 1598"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Runtime/HlHud.cs",
+          "quote": "heatLabel.text = m.Over > 0 ? \"OVERHEAT!\" : slotTag + \" HEAT\";"
+        }
+      ],
+      "routes_to": "juicer"
+    },
+    {
+      "id": "QA-12",
+      "severity": "low",
+      "title": "Event spikes: 73 events in one tick, and 44 to 53 ticks with 8 or more events at levels 3 and 5",
+      "repro": [
+        "feel seed 4, level 3 (73 in one tick)",
+        "feel seed 5, level 3 (53 ticks with 8+)"
+      ],
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/feel-4-L3.json",
+          "quote": "events.maxInOneTick = 73"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/feel-5-L3.json",
+          "quote": "events.ticksWith8OrMore = 53"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/feel-9-L5.json",
+          "quote": "events.ticksWith8OrMore = 50"
+        }
+      ],
+      "routes_to": "juicer"
+    }
+  ],
+  "ux_confusions": [
+    {
+      "id": "UX-1",
+      "where": "HUD in the raid",
+      "what": "The off-screen enemy arrow and its distance (\"19 M\") draw on top of the HEAVY bar; the OVERCLOCK tag overlaps the HEAT bar; the repair label runs into the help line.",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/build/capture-1.png",
+          "quote": "Pink arrow \"19 M\" over \"HEAVY READY: RMB\"; \"OVERCLOCK\" beside the HEAT bar"
+        },
+        {
+          "path": "feedback/synthetic/qa/build/ui-run/08-offscreen-arrows-overlap.png",
+          "quote": "Arrows \"5 M\" and \"4 M\" sit on the Blackout card; \"REPAIR\" overlaps the help text"
+        }
+      ]
+    },
+    {
+      "id": "UX-2",
+      "where": "Mech readability",
+      "what": "The player mech is half under the Bandwidth panel in every raid capture, so heat, dash and damage reads on the mech itself are hard.",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/build/native.png",
+          "quote": "Only the mech's upper half shows above the BANDWIDTH bar"
+        },
+        {
+          "path": "feedback/synthetic/qa/build/capture-2.png",
+          "quote": "Mech head at the bottom edge behind the bar"
+        }
+      ]
+    },
+    {
+      "id": "UX-3",
+      "where": "Dead air",
+      "what": "Quiet stretches with enemies alive reach 42 s on a level 3 run and 15 to 25 s on level 1.",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/feel-4-L3.json",
+          "quote": "longestQuietGapWithEnemiesSec = 41.967"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/feel-7-L1.json",
+          "quote": "longestQuietGapWithEnemiesSec = 25.05"
+        }
+      ]
+    },
+    {
+      "id": "UX-4",
+      "where": "Pacing across waves",
+      "what": "Wave lengths vary from 7 s to 103 s inside a run, so rhythm varies; at levels 3 and 5 most runs end by wave 2.",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/feel-4-L1.json",
+          "quote": "waves.2.durationSec = 102.75"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/feel-5-L1.json",
+          "quote": "waves.0.durationSec = 6.817"
+        }
+      ]
+    }
+  ],
+  "best_moment": {
+    "what": "Feel seed 8, level 1: 18 Perfects with 0 misses and an extract; the ring answered in 1 tick.",
+    "evidence": [
+      {
+        "path": "feedback/synthetic/qa/runs/feel-8-L1.json",
+        "quote": "ring.perfect = 18"
+      },
+      {
+        "path": "feedback/synthetic/qa/runs/feel-8-L1.json",
+        "quote": "ring.miss = 0"
+      },
+      {
+        "path": "feedback/synthetic/qa/runs/feel-8-L1.json",
+        "quote": "feelTiming.pressToCue.heavyPressToCueTicks = {\"answered\":18,\"unanswered\":0,\"mean\":1,\"max\":1}"
+      }
+    ]
+  },
+  "worst_moment": {
+    "what": "Feel seed 7, level 5: 20 of 20 dashes unanswered before death at 74 s.",
+    "evidence": [
+      {
+        "path": "feedback/synthetic/qa/runs/feel-7-L5.json",
+        "quote": "feelTiming.pressToCue.dashPressToCueTicks = {\"answered\":0,\"unanswered\":20,\"mean\":0,\"max\":0}"
+      },
+      {
+        "path": "feedback/synthetic/qa/runs/feel-7-L5.json",
+        "quote": "durationSec = 73.783"
+      }
+    ]
+  },
+  "top_fixes": [
+    {
+      "fix": "Emit a refused-press event for Dash and Jet (cooldown, overheat, shoved) and give it a short denied tick and a HUD flash.",
+      "why": "22% of dashes and 20% of jets get no answer.",
+      "routes_to": "implementer",
+      "refs": [
+        "QA-9"
+      ]
+    },
+    {
+      "fix": "Add the plasma cue set (BeamOn hum, BeamOff cutoff, BeamReady chirp) and an energy meter in the heavy bar.",
+      "why": "103 BeamOff events in one run, no cue or meter.",
+      "routes_to": "juicer",
+      "refs": [
+        "QA-10"
+      ]
+    },
+    {
+      "fix": "Move the off-screen arrows and the mech clear of the Bandwidth panel, and cap event voices per tick.",
+      "why": "Captures show overlaps; one tick carries up to 73 events.",
+      "routes_to": "juicer",
+      "refs": [
+        "UX-1",
+        "UX-2",
+        "QA-12"
+      ]
+    }
+  ],
+  "not_checked": [
+    "Audio levels and voice caps (only event counts)",
+    "Display and mouse latency (the sim answers in 1 tick; render frames are not measured)",
+    "capture-3 and capture-4 were covered by another window and removed"
+  ],
+  "persona": "feel",
+  "request_id": "2026-11-03-feel",
+  "date": "2026-11-03"
+}

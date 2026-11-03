@@ -89,6 +89,7 @@ namespace Hardlight.Tests.QA
                     case HlEv.Overheat: heatLockouts++; break;
                     case HlEv.HeavyDenied: heavyDenied++; Answer(e.A, 0, tick); break;
                     case HlEv.RingStart: Answer(e.A, 0, tick); break;
+                    case HlEv.BeamOn: Answer(e.A, 0, tick); break;   // the plasma cutter answers a heavy press with its beam, not a ring (QA pass 2026-11-03)
                     case HlEv.Dash: Answer(e.A, 1, tick); break;
                     case HlEv.Jet: Answer(e.A, 2, tick); break;
                     case HlEv.ScrapDropped: scrapDropped += e.A; break;

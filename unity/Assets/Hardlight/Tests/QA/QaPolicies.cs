@@ -78,7 +78,7 @@ namespace Hardlight.Tests.QA
     public sealed class OptimizerPolicy : IQaPolicy
     {
         readonly HlAutopilot ap; readonly int idx; readonly bool powers;
-        int castStep = -1; Power castPower; float cx, cy, cz;
+        int castStep = -1; Power castPower; int castSlot; float cx, cy, cz;
         public OptimizerPolicy(int idx, bool powers = true) { this.idx = idx; this.powers = powers; ap = new HlAutopilot(idx); }
 
         public PilotInput Next(Raid r)
@@ -91,7 +91,7 @@ namespace Hardlight.Tests.QA
             {
                 // inside a cast: map open, then the press tick, then release
                 var o = PilotInput.Make(0, 0, i.AimXf, i.AimYf, i.AimZf, PilotInput.Netsight);
-                if (castStep == 30) o = o.WithPower(castPower, cx, cy, cz);
+                if (castStep == 30) o = o.WithSlot(castSlot, cx, cy, cz);   // the hand slot that holds the power (QA pass 2026-11-03: Ping, Decoy and Supply are cast too)
                 castStep = castStep >= 32 ? -1 : castStep + 1;
                 return o;
             }
@@ -114,26 +114,37 @@ namespace Hardlight.Tests.QA
             return false;
         }
 
+        int SlotOf(Mech p, Power w)
+        {
+            var h = p.Loadout.Hand; if (!Loadout.HandValid(h)) h = Loadout.DefaultHand();
+            for (int k = 0; k < h.Length; k++) if (h[k] == (byte)w) return k + 1;
+            return 0;
+        }
+
+        bool Pick(Mech p, Power w, float x, float y, float z) { int s = SlotOf(p, w); if (s == 0) return false; castPower = w; castSlot = s; cx = x; cy = y; cz = z; return true; }
+
         bool PlanCast(Raid r, Mech p)
         {
             float bw = r.Bandwidth.Value;
-            if (bw >= HlTune.BlackoutCost)
+            float sx = 0, sz = 0; int n = 0; bool sniper = false;
+            foreach (var e in r.Enemies)
             {
-                // a cluster of three or more within 28 m: centre the circle on it
-                float sx = 0, sz = 0; int n = 0;
-                foreach (var e in r.Enemies)
-                {
-                    if (!e.Alive || e.Dropping) continue;
-                    float dx = e.X - p.X, dz = e.Z - p.Z;
-                    if (dx * dx + dz * dz < 28f * 28f) { sx += e.X; sz += e.Z; n++; }
-                }
-                if (n >= 3) { castPower = Power.Blackout; cx = sx / n; cz = sz / n; cy = p.Y; return true; }
+                if (!e.Alive || e.Dropping) continue;
+                if (e.Kind == EnemyKind.Sniper) sniper = true;
+                float dx = e.X - p.X, dz = e.Z - p.Z;
+                if (dx * dx + dz * dz < 28f * 28f) { sx += e.X; sz += e.Z; n++; }
             }
+            // a cluster of three or more within 28 m: centre the circle on it
+            if (bw >= HlTune.BlackoutCost && n >= 3 && Pick(p, Power.Blackout, sx / n, p.Y, sz / n)) return true;
             if (bw >= HlTune.MarkCost + 40f)
             {
                 var c = r.District.NearestPillar(p.X, p.Y, p.Z, HlTune.MarkRange);
-                if (c != null) { castPower = Power.StructuralMark; cx = c.CentreX; cy = c.CentreY; cz = c.CentreZ; return true; }
+                if (c != null && Pick(p, Power.StructuralMark, c.CentreX, c.CentreY, c.CentreZ)) return true;
             }
+            float arm = p.Armor / Math.Max(1f, p.MaxArmor);
+            if (bw >= HlTune.PingCost + 20f && (sniper || n >= 4) && Pick(p, Power.Ping, n > 0 ? sx / n : p.X, p.Y, n > 0 ? sz / n : p.Z)) return true;
+            if (bw >= HlTune.DecoyCost + 20f && arm < 0.5f && n >= 2 && Pick(p, Power.Decoy, p.X + (sx / n - p.X) * 0.6f, p.Y, p.Z + (sz / n - p.Z) * 0.6f)) return true;
+            if (bw >= HlTune.SupplyCost + 30f && arm < 0.6f && Pick(p, Power.Supply, p.X, p.Y, p.Z)) return true;
             return false;
         }
     }
