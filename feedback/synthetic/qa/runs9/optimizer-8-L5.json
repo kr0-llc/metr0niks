@@ -1,0 +1,195 @@
+{
+  "persona": "optimizer",
+  "plays": "Perfect-chasing autopilot plus a heavy on every near enemy; pod-greedy; casts Blackout on clusters and Marks on pillars. Garage picks a build by seed and spends the rest on upgrades.",
+  "seed": 8,
+  "level": 5,
+  "players": 1,
+  "plan": {
+    "contract": "BringItDown",
+    "condition": "ScrapStorm",
+    "twist": "Wave5Elsewhere"
+  },
+  "garage": [
+    {
+      "pilot": 0,
+      "entryBank": 520,
+      "bankAfterGarage": 48,
+      "fitted": ["shotgun@Mk3", "pile@Mk3", "cryo", "strider", "mk1"]
+    }
+  ],
+  "outcome": "dead",
+  "endWave": 2,
+  "overtime": false,
+  "durationSec": 207.05,
+  "wallMs": 1740.27,
+  "ticks": 12423,
+  "timeToFirstContactSec": 20.8,
+  "longestQuietGapSec": 38.767,
+  "longestQuietGapWithEnemiesSec": 38.767,
+  "deaths": 1,
+  "deathSecs": [207.05],
+  "damageTakenBySource": {
+    "shot": 124.08,
+    "ram": 29.04,
+    "collapse": 0,
+    "dropIn": 0
+  },
+  "damageTaken": 153.12,
+  "damageDealt": 1217,
+  "kills": {
+    "total": 14,
+    "drone": 9,
+    "walker": 5,
+    "byWeapon": {
+      "shotgun": 14
+    },
+    "byGrade": {
+      "none": 14
+    },
+    "byHitKind": {
+      "light": 14,
+      "heavy": 0,
+      "collapse": 0,
+      "knock": 0
+    }
+  },
+  "ring": {
+    "perfect": 5,
+    "good": 0,
+    "miss": 0,
+    "perfectRate": 1,
+    "heavyDenied": 0,
+    "peakCombo": 4
+  },
+  "scrap": {
+    "dropped": 64,
+    "fromKills": 64,
+    "held": 52,
+    "banked": 0,
+    "perMinute": 15.069,
+    "fromKillsCredited": 52,
+    "fromCollapse": 0,
+    "fromContract": 0
+  },
+  "pods": {
+    "spawned": 4,
+    "taken": 2,
+    "stolenByEnemies": 2,
+    "despawnedUntaken": 0
+  },
+  "bandwidth": {
+    "earned": 23,
+    "spent": 0,
+    "secondsAtCap": 0,
+    "creditsWhileAtCap": 0,
+    "final": 23
+  },
+  "powers": {
+    "blackoutCast": 0,
+    "markCast": 0,
+    "blackoutDeniedNoBandwidth": 0,
+    "markDeniedNoBandwidth": 0,
+    "markDeniedNoPillar": 0
+  },
+  "heatLockouts": 3,
+  "chunksBroken": 0,
+  "spansDropped": 0,
+  "waves": [
+    {
+      "wave": 1,
+      "startSec": 1.017,
+      "durationSec": 117.883,
+      "cleared": true
+    },
+    {
+      "wave": 2,
+      "startSec": 121.917,
+      "durationSec": 85.133,
+      "cleared": false
+    }
+  ],
+  "extractPrompt": {
+    "pressedExtract": false,
+    "endedByTimerWithoutPress": false,
+    "overtimeWavesStarted": 0
+  },
+  "events": {
+    "total": 2797,
+    "perMinute": 810.529,
+    "perMinuteWithoutShots": 342.816,
+    "maxInOneTick": 13,
+    "ticksWith8OrMore": 125,
+    "byType": {
+      "Shot": 1614,
+      "EnemyHit": 187,
+      "EnemyKilled": 14,
+      "EnemyShot": 137,
+      "EnemySpawn": 33,
+      "EnemyLanded": 54,
+      "WalkerTell": 5,
+      "WalkerCharge": 5,
+      "MechHit": 7,
+      "MechDead": 1,
+      "Heavy": 5,
+      "RingStart": 5,
+      "Combo": 6,
+      "Overheat": 3,
+      "Cooled": 3,
+      "Dash": 56,
+      "ChunkDamaged": 268,
+      "ScrapDropped": 14,
+      "ScrapCollected": 52,
+      "WaveStart": 2,
+      "WaveCleared": 1,
+      "Marked": 16,
+      "RaidLost": 1,
+      "Repaired": 2,
+      "DroneTell": 137,
+      "PodMarker": 4,
+      "PodLanded": 4,
+      "PodTaken": 4,
+      "SniperTell": 31,
+      "SniperLock": 19,
+      "SniperShot": 18,
+      "SniperHop": 32,
+      "SniperCrouch": 22,
+      "SniperLand": 31,
+      "DashDenied": 4
+    }
+  },
+  "feelTiming": {
+    "tickMs": 16.667,
+    "pressToCue": {
+      "heavyPressToCueTicks": {
+        "answered": 5,
+        "unanswered": 0,
+        "mean": 1,
+        "max": 1
+      },
+      "dashPressToCueTicks": {
+        "answered": 56,
+        "unanswered": 4,
+        "mean": 1,
+        "max": 1
+      },
+      "jetPressToCueTicks": {
+        "answered": 0,
+        "unanswered": 0,
+        "mean": 0,
+        "max": 0
+      }
+    },
+    "fireHeldWhileHeatLockedTicks": 505
+  },
+  "stateHash": "3c2e9d7ace7e87f2",
+  "campaignAfter": [
+    {
+      "pilot": 0,
+      "bank": 48,
+      "level": 1,
+      "scrapHeld": 52,
+      "damageTaken": 152.04
+    }
+  ],
+  "exception": null
+}

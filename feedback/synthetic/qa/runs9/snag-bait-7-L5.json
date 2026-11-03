@@ -1,0 +1,128 @@
+{
+  "mode": "bait",
+  "seed": 7,
+  "level": 5,
+  "simSec": 239.986,
+  "enemies": 8,
+  "arrived": 6,
+  "snagged": 2,
+  "teleports": 2,
+  "detail": [
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 48.899,
+      "travelM": 2477.546,
+      "teleports": 0,
+      "snags": [],
+      "teleportLog": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 101.174,
+      "travelM": 1115.842,
+      "teleports": 0,
+      "snags": [],
+      "teleportLog": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 39.45,
+      "travelM": 1104.094,
+      "teleports": 0,
+      "snags": [],
+      "teleportLog": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 515.722,
+      "teleports": 2,
+      "snags": [
+        {
+          "t": 196.08,
+          "x": 39,
+          "z": 302.739,
+          "y": 1,
+          "mechDist": 33.192,
+          "mechX": 47,
+          "mechZ": 334.952
+        },
+        {
+          "t": 231.388,
+          "x": 39,
+          "z": 302.739,
+          "y": 1,
+          "mechDist": 33.192,
+          "mechX": 47,
+          "mechZ": 334.952
+        }
+      ],
+      "teleportLog": [
+        {
+          "t": 196.13,
+          "x": 39,
+          "z": 302.739,
+          "toX": 15,
+          "toZ": 245
+        },
+        {
+          "t": 231.654,
+          "x": 39,
+          "z": 302.739,
+          "toX": 15,
+          "toZ": 259
+        }
+      ]
+    },
+    {
+      "kind": "Bulwark",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 460.096,
+      "teleports": 0,
+      "snags": [],
+      "teleportLog": []
+    },
+    {
+      "kind": "Bulwark",
+      "alive": true,
+      "arriveSec": 77.869,
+      "travelM": 1503.404,
+      "teleports": 0,
+      "snags": [],
+      "teleportLog": []
+    },
+    {
+      "kind": "Boss",
+      "alive": true,
+      "arriveSec": 34.583,
+      "travelM": 253.379,
+      "teleports": 0,
+      "snags": [
+        {
+          "t": 165.187,
+          "x": 38.999,
+          "z": 308.996,
+          "y": 1,
+          "mechDist": 27.161,
+          "mechX": 47,
+          "mechZ": 334.952
+        }
+      ],
+      "teleportLog": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 58.633,
+      "travelM": 573.579,
+      "teleports": 0,
+      "snags": [],
+      "teleportLog": []
+    }
+  ]
+}

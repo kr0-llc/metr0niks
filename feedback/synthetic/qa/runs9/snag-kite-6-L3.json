@@ -1,0 +1,122 @@
+{
+  "mode": "kite",
+  "seed": 6,
+  "level": 3,
+  "simSec": 239.986,
+  "enemies": 8,
+  "arrived": 7,
+  "snagged": 0,
+  "teleports": 5,
+  "detail": [
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 520.088,
+      "teleports": 1,
+      "snags": [],
+      "teleportLog": [
+        {
+          "t": 155.34,
+          "x": 135.969,
+          "z": 101,
+          "toX": 121,
+          "toZ": 151
+        }
+      ]
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 211.426,
+      "travelM": 554.35,
+      "teleports": 0,
+      "snags": [],
+      "teleportLog": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 120.978,
+      "travelM": 595.259,
+      "teleports": 0,
+      "snags": [],
+      "teleportLog": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 216.425,
+      "travelM": 558.52,
+      "teleports": 0,
+      "snags": [],
+      "teleportLog": []
+    },
+    {
+      "kind": "Bulwark",
+      "alive": true,
+      "arriveSec": 201.911,
+      "travelM": 429.246,
+      "teleports": 0,
+      "snags": [],
+      "teleportLog": []
+    },
+    {
+      "kind": "Bulwark",
+      "alive": true,
+      "arriveSec": 161.988,
+      "travelM": 448.895,
+      "teleports": 0,
+      "snags": [],
+      "teleportLog": []
+    },
+    {
+      "kind": "Boss",
+      "alive": true,
+      "arriveSec": 51.983,
+      "travelM": 515.154,
+      "teleports": 3,
+      "snags": [],
+      "teleportLog": [
+        {
+          "t": 3.017,
+          "x": 5.811,
+          "z": 273.493,
+          "toX": 129,
+          "toZ": 223
+        },
+        {
+          "t": 132.229,
+          "x": 136.919,
+          "z": 205.674,
+          "toX": 147,
+          "toZ": 199
+        },
+        {
+          "t": 175.501,
+          "x": 142.246,
+          "z": 148.001,
+          "toX": 19,
+          "toZ": 53
+        }
+      ]
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 212.009,
+      "travelM": 531.051,
+      "teleports": 1,
+      "snags": [],
+      "teleportLog": [
+        {
+          "t": 187.832,
+          "x": 154.022,
+          "z": 101,
+          "toX": 165,
+          "toZ": 31
+        }
+      ]
+    }
+  ]
+}

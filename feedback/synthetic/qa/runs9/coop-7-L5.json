@@ -1,0 +1,235 @@
+{
+  "persona": "coop",
+  "plays": "Two mechs: pilot 0 holds the street (slag plating, shotgun, no powers); pilot 1 supports (fusion, cryo) and braces in Netsight to cast. On odd seeds pilot 1 drops out at 90 s.",
+  "seed": 7,
+  "level": 5,
+  "players": 2,
+  "plan": {
+    "contract": "FullCombo",
+    "condition": "Reinforced",
+    "twist": "Wave5Elsewhere"
+  },
+  "garage": [
+    {
+      "pilot": 0,
+      "entryBank": 520,
+      "bankAfterGarage": 336,
+      "fitted": ["slag", "shotgun", "pile", "jets", "mk1"]
+    },
+    {
+      "pilot": 1,
+      "entryBank": 520,
+      "bankAfterGarage": 135,
+      "fitted": ["minigun", "pile", "cryo", "strider", "fusion"]
+    }
+  ],
+  "outcome": "dead",
+  "endWave": 3,
+  "overtime": false,
+  "durationSec": 237.117,
+  "wallMs": 3784.211,
+  "ticks": 14227,
+  "timeToFirstContactSec": 5.7,
+  "longestQuietGapSec": 56.583,
+  "longestQuietGapWithEnemiesSec": 56.583,
+  "deaths": 2,
+  "deathSecs": [200.4, 237.117],
+  "damageTakenBySource": {
+    "shot": 135.96,
+    "ram": 126.72,
+    "collapse": 15.84,
+    "dropIn": 0
+  },
+  "damageTaken": 278.52,
+  "damageDealt": 4760,
+  "kills": {
+    "total": 31,
+    "drone": 10,
+    "walker": 21,
+    "byWeapon": {
+      "minigun": 15,
+      "pile": 11,
+      "shotgun": 5
+    },
+    "byGrade": {
+      "none": 20,
+      "perfect": 11
+    },
+    "byHitKind": {
+      "light": 20,
+      "heavy": 11,
+      "collapse": 0,
+      "knock": 0
+    }
+  },
+  "ring": {
+    "perfect": 13,
+    "good": 0,
+    "miss": 0,
+    "perfectRate": 1,
+    "heavyDenied": 0,
+    "peakCombo": 4
+  },
+  "scrap": {
+    "dropped": 221,
+    "fromKills": 197,
+    "held": 300,
+    "banked": 0,
+    "perMinute": 75.912,
+    "fromKillsCredited": 172,
+    "fromCollapse": 2,
+    "fromContract": 126
+  },
+  "pods": {
+    "spawned": 6,
+    "taken": 3,
+    "stolenByEnemies": 1,
+    "despawnedUntaken": 0
+  },
+  "bandwidth": {
+    "earned": 100,
+    "spent": 0,
+    "secondsAtCap": 12.717,
+    "creditsWhileAtCap": 3,
+    "final": 100
+  },
+  "powers": {
+    "blackoutCast": 0,
+    "markCast": 0,
+    "blackoutDeniedNoBandwidth": 0,
+    "markDeniedNoBandwidth": 0,
+    "markDeniedNoPillar": 0
+  },
+  "heatLockouts": 20,
+  "chunksBroken": 0,
+  "spansDropped": 1,
+  "waves": [
+    {
+      "wave": 1,
+      "startSec": 1.017,
+      "durationSec": 28.483,
+      "cleared": true
+    },
+    {
+      "wave": 2,
+      "startSec": 32.517,
+      "durationSec": 122.933,
+      "cleared": true
+    },
+    {
+      "wave": 3,
+      "startSec": 158.467,
+      "durationSec": 78.65,
+      "cleared": false
+    }
+  ],
+  "extractPrompt": {
+    "pressedExtract": false,
+    "endedByTimerWithoutPress": false,
+    "overtimeWavesStarted": 0
+  },
+  "events": {
+    "total": 3810,
+    "perMinute": 964.082,
+    "perMinuteWithoutShots": 559.977,
+    "maxInOneTick": 53,
+    "ticksWith8OrMore": 143,
+    "byType": {
+      "Shot": 1597,
+      "EnemyHit": 1019,
+      "EnemyKilled": 31,
+      "EnemyShot": 125,
+      "EnemySpawn": 53,
+      "EnemyLanded": 60,
+      "WalkerTell": 22,
+      "WalkerCharge": 21,
+      "Stagger": 4,
+      "MechHit": 17,
+      "MechDead": 2,
+      "Heavy": 13,
+      "RingStart": 13,
+      "Combo": 10,
+      "Overheat": 20,
+      "Cooled": 19,
+      "Dash": 43,
+      "ChunkDamaged": 170,
+      "ChunkBroken": 4,
+      "ChunkCreak": 6,
+      "ChunkFall": 6,
+      "ChunkLanded": 6,
+      "ScrapDropped": 35,
+      "ScrapCollected": 174,
+      "WaveStart": 3,
+      "WaveCleared": 2,
+      "Marked": 25,
+      "RaidLost": 1,
+      "Repaired": 2,
+      "DroneTell": 129,
+      "PodMarker": 6,
+      "PodLanded": 6,
+      "PodTaken": 4,
+      "ContractStep": 3,
+      "ContractDone": 1,
+      "Overclock": 1,
+      "SniperTell": 9,
+      "SniperLock": 7,
+      "SniperShot": 6,
+      "SniperHop": 16,
+      "TickLatched": 16,
+      "TickShaken": 14,
+      "BossPhase": 4,
+      "BossTell": 19,
+      "BossSlam": 2,
+      "BossWeak": 2,
+      "BossCall": 2,
+      "TickBeep": 8,
+      "TickBoom": 2,
+      "SniperCrouch": 7,
+      "SniperLand": 16,
+      "DashDenied": 27
+    }
+  },
+  "feelTiming": {
+    "tickMs": 16.667,
+    "pressToCue": {
+      "heavyPressToCueTicks": {
+        "answered": 13,
+        "unanswered": 0,
+        "mean": 1,
+        "max": 1
+      },
+      "dashPressToCueTicks": {
+        "answered": 43,
+        "unanswered": 28,
+        "mean": 1,
+        "max": 1
+      },
+      "jetPressToCueTicks": {
+        "answered": 0,
+        "unanswered": 0,
+        "mean": 0,
+        "max": 0
+      }
+    },
+    "fireHeldWhileHeatLockedTicks": 3316
+  },
+  "stateHash": "31f4a16293104bf7",
+  "campaignAfter": [
+    {
+      "pilot": 0,
+      "bank": 336,
+      "level": 1,
+      "scrapHeld": 192,
+      "damageTaken": 186.4
+    },
+    {
+      "pilot": 1,
+      "bank": 135,
+      "level": 1,
+      "scrapHeld": 108,
+      "damageTaken": 90
+    }
+  ],
+  "replayHashMatch": true,
+  "exception": null
+}

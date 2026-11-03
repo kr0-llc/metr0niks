@@ -1,0 +1,218 @@
+{
+  "mode": "kite",
+  "seed": 9,
+  "level": 1,
+  "simSec": 239.986,
+  "enemies": 8,
+  "arrived": 8,
+  "snagged": 0,
+  "teleports": 18,
+  "detail": [
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 92.372,
+      "travelM": 488.712,
+      "teleports": 2,
+      "snags": [],
+      "teleportLog": [
+        {
+          "t": 116.86,
+          "x": 15.943,
+          "z": 198,
+          "toX": 63,
+          "toZ": 229
+        },
+        {
+          "t": 166.92,
+          "x": 10.466,
+          "z": 198.002,
+          "toX": 9,
+          "toZ": 237
+        }
+      ]
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 77.635,
+      "travelM": 442.757,
+      "teleports": 2,
+      "snags": [],
+      "teleportLog": [
+        {
+          "t": 116.66,
+          "x": 10.778,
+          "z": 198,
+          "toX": 81,
+          "toZ": 177
+        },
+        {
+          "t": 130.162,
+          "x": 66.036,
+          "z": 179.913,
+          "toX": 49,
+          "toZ": 133
+        }
+      ]
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 24.5,
+      "travelM": 454.997,
+      "teleports": 3,
+      "snags": [],
+      "teleportLog": [
+        {
+          "t": 130.646,
+          "x": 13.127,
+          "z": 198,
+          "toX": 65,
+          "toZ": 205
+        },
+        {
+          "t": 166.887,
+          "x": 15.673,
+          "z": 198,
+          "toX": 77,
+          "toZ": 181
+        },
+        {
+          "t": 178.417,
+          "x": 66.024,
+          "z": 181.865,
+          "toX": 15,
+          "toZ": 121
+        }
+      ]
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 172.902,
+      "travelM": 426.509,
+      "teleports": 2,
+      "snags": [],
+      "teleportLog": [
+        {
+          "t": 142.409,
+          "x": 114.02,
+          "z": 169.781,
+          "toX": 39,
+          "toZ": 131
+        },
+        {
+          "t": 185.049,
+          "x": 12.22,
+          "z": 163.553,
+          "toX": 5,
+          "toZ": 133
+        }
+      ]
+    },
+    {
+      "kind": "Bulwark",
+      "alive": true,
+      "arriveSec": 42.883,
+      "travelM": 363.769,
+      "teleports": 1,
+      "snags": [],
+      "teleportLog": [
+        {
+          "t": 124.729,
+          "x": 17.299,
+          "z": 198.009,
+          "toX": 61,
+          "toZ": 195
+        }
+      ]
+    },
+    {
+      "kind": "Bulwark",
+      "alive": true,
+      "arriveSec": 98.273,
+      "travelM": 369.986,
+      "teleports": 3,
+      "snags": [],
+      "teleportLog": [
+        {
+          "t": 106.042,
+          "x": 14.352,
+          "z": 202.549,
+          "toX": 53,
+          "toZ": 217
+        },
+        {
+          "t": 148.575,
+          "x": 13.481,
+          "z": 198,
+          "toX": 45,
+          "toZ": 149
+        },
+        {
+          "t": 184.832,
+          "x": 14.901,
+          "z": 167.993,
+          "toX": 79,
+          "toZ": 209
+        }
+      ]
+    },
+    {
+      "kind": "Boss",
+      "alive": true,
+      "arriveSec": 32.05,
+      "travelM": 450.827,
+      "teleports": 3,
+      "snags": [],
+      "teleportLog": [
+        {
+          "t": 115.694,
+          "x": 12.675,
+          "z": 203.848,
+          "toX": 15,
+          "toZ": 235
+        },
+        {
+          "t": 148.075,
+          "x": 7.294,
+          "z": 199.021,
+          "toX": 79,
+          "toZ": 175
+        },
+        {
+          "t": 161.321,
+          "x": 67.018,
+          "z": 176.597,
+          "toX": 31,
+          "toZ": 139
+        }
+      ]
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 96.523,
+      "travelM": 442.352,
+      "teleports": 2,
+      "snags": [],
+      "teleportLog": [
+        {
+          "t": 116.494,
+          "x": 21.058,
+          "z": 198.002,
+          "toX": 43,
+          "toZ": 141
+        },
+        {
+          "t": 162.988,
+          "x": 12.094,
+          "z": 167.987,
+          "toX": 33,
+          "toZ": 131
+        }
+      ]
+    }
+  ]
+}

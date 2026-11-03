@@ -1,0 +1,108 @@
+{
+  "mode": "bait",
+  "seed": 7,
+  "level": 1,
+  "simSec": 239.986,
+  "enemies": 8,
+  "arrived": 4,
+  "snagged": 0,
+  "teleports": 3,
+  "detail": [
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 543.863,
+      "teleports": 0,
+      "snags": [],
+      "teleportLog": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 540.63,
+      "teleports": 1,
+      "snags": [],
+      "teleportLog": [
+        {
+          "t": 93.055,
+          "x": 128.431,
+          "z": 98.735,
+          "toX": 115,
+          "toZ": 263
+        }
+      ]
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 228.205,
+      "travelM": 562.519,
+      "teleports": 0,
+      "snags": [],
+      "teleportLog": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 231.804,
+      "travelM": 554.374,
+      "teleports": 0,
+      "snags": [],
+      "teleportLog": []
+    },
+    {
+      "kind": "Bulwark",
+      "alive": true,
+      "arriveSec": 152.773,
+      "travelM": 365.215,
+      "teleports": 1,
+      "snags": [],
+      "teleportLog": [
+        {
+          "t": 106.408,
+          "x": 123.511,
+          "z": 107.171,
+          "toX": 103,
+          "toZ": 243
+        }
+      ]
+    },
+    {
+      "kind": "Bulwark",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 442.983,
+      "teleports": 0,
+      "snags": [],
+      "teleportLog": []
+    },
+    {
+      "kind": "Boss",
+      "alive": true,
+      "arriveSec": 37.55,
+      "travelM": 247.674,
+      "teleports": 1,
+      "snags": [],
+      "teleportLog": [
+        {
+          "t": 110.759,
+          "x": 123.278,
+          "z": 320.772,
+          "toX": 87,
+          "toZ": 283
+        }
+      ]
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 550.25,
+      "teleports": 0,
+      "snags": [],
+      "teleportLog": []
+    }
+  ]
+}
