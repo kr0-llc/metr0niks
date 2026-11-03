@@ -1,0 +1,5 @@
+r2 (kr0 marked all 7 fix). Model Gemini 3.1 via Scenario, 1K. References: Breaker asset_XQNsW5qHa5erV8ZB9HBViExg + the item card.
+Slot rules in every prompt: picture-left arm = Arm-R light gun (default minigun); picture-right arm = Arm-L heavy (default pile-bunker); shoulder = active; chest = core; back = reactor (rear view flips the sides).
+rail: rail replaces minigun, pile-bunker stays, no minigun. winch: winch replaces pile-bunker, minigun stays. plasma card: heavy arm weapon with cyan energy cell, pink-white flame; plasma mounted: replaces pile-bunker.
+vent: shoulder module with frost plume. nanite: glass-window core mid-chest, tiny repair hands in a cyan-pink energy field. reactor: rear three-quarter, caged hot core, two exhaust stacks.
+mortar: 16:9 two-panel sheet, one shoulder, raised rotating turret ring clear of the head, ring fixed, barrels turned between panels, cyan double arrow.

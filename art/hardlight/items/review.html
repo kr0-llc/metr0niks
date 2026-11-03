@@ -17,7 +17,10 @@
   .card h2 { font-size:1.15rem; margin:0 0 2px; }
   .meta { color:var(--muted); font-size:.88rem; margin:0 0 10px; }
   .pair { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:10px; }
-  .pair.one { grid-template-columns:minmax(0,5fr) minmax(0,7fr); }
+  .pair.wide { grid-template-columns:minmax(0,3fr) minmax(0,9fr); }
+  .knote { margin:10px 0 0; padding:6px 10px; border-left:4px solid var(--pink); background:var(--bg); font-size:.92rem; }
+  .knote:empty { display:none; }
+  .knote b { color:var(--pink); }
   .pair figure { margin:0; }
   .pair img { width:100%; height:auto; display:block; border-radius:8px; border:1px solid var(--line); background:#fff; }
   figcaption { font-size:.8rem; color:var(--muted); margin-top:3px; }
@@ -33,64 +36,83 @@
   .toolbar span { color:var(--muted); font-size:.9rem; }
   a { color:inherit; }
   .note { font-size:.9rem; color:var(--muted); }
-  @media (max-width:700px) { .pair, .pair.one { grid-template-columns:1fr; } }
+  @media (max-width:700px) { .pair, .pair.wide { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
 <main>
   <h1>Hardlight Pack A items</h1>
-  <p class="sub">ASSET-027 · 2026-11-02 · 7 item cards and 4 mounted views, Gemini 3.1 via Scenario · drafts, not canon · spec <code>art/specs/ASSET-027-hardlight-items.md</code></p>
-  <p class="note">Left: the item card (the part alone, three-quarter view; the small grey mech marks where it mounts). Right: the part on the Breaker (weapons only). Rule text is read from the built rules in <code>unity/Assets/Core/Campaign/Parts.cs</code> and <code>unity/Assets/Hardlight/Sim/HlTune.cs</code> (commit 69b9aa2). Mark each item keep, fix or drop; marks save in this browser only. "Copy marks" gives one line per item to paste back to Claude.</p>
-  <div class="toolbar"><button type="button" id="copy">Copy marks</button><span id="copied" aria-live="polite"></span></div>
+  <p class="sub">ASSET-027 · 2026-11-02 · 7 item cards and 7 mounted views (round 2: redone to the slot rules after kr0’s marks), Gemini 3.1 via Scenario · drafts, not canon · spec <code>art/specs/ASSET-027-hardlight-items.md</code></p>
+  <p class="note">Left: the item card (the part alone, three-quarter view; the small grey mech marks where it mounts). Right: the part on the Breaker, obeying the slots (Arm-R light gun, default minigun; Arm-L heavy, default pile-bunker; Shoulder active; Core in the chest; Reactor on the back). Rule text is read from the built rules in <code>unity/Assets/Core/Campaign/Parts.cs</code> and <code>unity/Assets/Hardlight/Sim/HlTune.cs</code> (commit 69b9aa2). Mark each item keep, fix or drop and add a note; every click saves to this page, and I read the marks from it.</p>
+  <div class="toolbar"><span id="copied" aria-live="polite"></span></div>
   <div id="items"></div>
 </main>
 <script>
   var ITEMS = [
-    { id:'rail-rifle', name:'Rail rifle', card:'rail-rifle-card.jpg', mounted:'rail-rifle-mounted.jpg',
-      verb:'Line them up: one slug through every enemy in the line.', slot:'Arm-R light gun', cost:'weight +22, heat +15 (24 per shot), speed -4, power +15; 110 scrap', rarity:'Epic',
-      source:'Blueprint, first extract of level 3', lane:'Timing and Swarm', number:'34 damage slug every 1.1 s', numnote:'through every enemy in line and up to 3 voxels; about 31 m range',
-      check:['Long barrel and cyan coil readable as the rail at game zoom', 'Mounted: the barrel reads as the arm weapon, not a hand-held rifle (the draft mirrors the minigun to the other side)'] },
-    { id:'plasma-cutter', name:'Plasma cutter', card:'plasma-cutter-card.jpg', mounted:'plasma-cutter-mounted.jpg',
-      verb:'Hold it on a pillar and cut it down in about a second.', slot:'Arm-R light gun', cost:'heat +20, weight +12, power +5; 45 scrap; about 5 m range', rarity:'Rare',
-      source:'Shop, from the start (level 1)', lane:'City', number:'4x structure damage', numnote:'14 shots a second at 3.2 damage; ignores loader armour',
-      check:['Pink-white flame is the signature; stubby nozzle reads as short range', 'Mounted: the torch is larger than the arm it sits on; fix or accept as a kitbash']},
-    { id:'siege-mortar', name:'Twin-pod siege mortar', card:'siege-mortar-card.jpg', mounted:'siege-mortar-mounted.jpg',
-      verb:'Q: two shells on the cursor, then take the street down.', slot:'Shoulder active (Q)', cost:'weight +24, speed -4, power +5, 18 heat a volley; 100 scrap; 7 s cooldown; range 4 to 14 m', rarity:'Epic',
-      source:'Blueprint, first extract of level 3', lane:'City and Swarm', number:'30 damage at the centre, 15 at the edge', numnote:'each shell blasts a 3x3x3 hole in the buildings',
-      check:['Twin tilted pods on a shoulder saddle: the plan’s silhouette', 'Mounted: sits on the right shoulder, clear of the head']},
-    { id:'cryo-flash-vent', name:'Cryo flash-vent', card:'cryo-flash-vent-card.jpg', mounted:null,
-      verb:'Q: dump all heat, even in a lockout, and freeze the crowd around you.', slot:'Shoulder active (Q)', cost:'no passive weapon; weight +10; 10 s recharge; 40 scrap', rarity:'Rare',
-      source:'Shop, from the start (level 1)', lane:'Heat and Swarm', number:'4 m freeze, enemies at 40% speed for 3 s', numnote:'sets heat to 0 and ends a lockout; 8 damage',
-      check:['Pale cyan frost plume reads as cold, not steam', 'Grey mech silhouette is a flat fill here (the others are line drawings)']},
-    { id:'nanite-core', name:'Nanite repair core', card:'nanite-core-card.jpg', mounted:null,
-      verb:'Stay out of the fight for 3 s and the armour grows back.', slot:'Core', cost:'weight +10, heat +8; 95 scrap', rarity:'Epic',
-      source:'Salvage crate carried by the Elite', lane:'Heat', number:'2 armour per second after 3 s unhit', numnote:'wear stays what the damage made',
-      check:['Pink nanite swarm in a glass window, tiny repair arms', 'The sphere reads as a core module; there is no chest-plate mount drawn on the mech']},
-    { id:'reactor-mk2', name:'Reactor Mk2', card:'reactor-mk2-card.jpg', mounted:null,
-      verb:'More power and a faster ATB: the heavy comes round sooner.', slot:'Reactor', cost:'weight +8, heat +10 (runs hot); 60 scrap', rarity:'Rare',
-      source:'Shop, once level 2 is reached', lane:'Heat and Timing', number:'power +15, speed +6', numnote:'shortens the ATB fill and raises every weapon’s damage',
-      check:['Hot glowing core behind a caged window, exhaust stacks steaming', 'Reads as a power plant, not a battery']},
-    { id:'mag-winch', name:'Industrial mag-winch', card:'mag-winch-card.jpg', mounted:'mag-winch-mounted.jpg',
-      verb:'Reel a drone into your guns; a Perfect rips a pillar’s base out.', slot:'Arm-L heavy (ATB ring)', cost:'weight +16; 55 scrap; 8 m range (10 m on a Perfect)', rarity:'Rare',
-      source:'Blueprint, first extract of level 2', lane:'Timing and City', number:'8 m cable, 20 damage', numnote:'a wall or a walker reels you in instead; Perfect tears a pillar out',
-      check:['Cable drum and magnet hook read at a glance', 'Mounted: the drum covers the whole forearm and the pile-bunker is gone from that side']}
+    { id:"rail-rifle", name:"Rail rifle", card:"rail-rifle-card.jpg", mounted:"rail-rifle-mounted.jpg", wide:false,
+      verb:"Line them up: one slug through every enemy in the line.", slot:"Arm-R light gun (replaces the minigun; the Arm-L heavy stays)", cost:"weight +22, heat +15 (24 per shot), speed -4, power +15; 110 scrap", rarity:"Epic",
+      source:"Blueprint, first extract of level 3", lane:"Timing and Swarm", number:"34 damage slug every 1.1 s", numnote:"through every enemy in line and up to 3 voxels; about 31 m range",
+      check:["Long barrel and cyan coil readable as the rail at game zoom", "Mounted (r2): the rail replaces the minigun on Arm-R and the pile-bunker is still on Arm-L; no minigun in the picture"] },
+    { id:"plasma-cutter", name:"Plasma cutter", card:"plasma-cutter-card.jpg", mounted:"plasma-cutter-mounted.jpg", wide:false,
+      verb:"Hold RMB on a pillar and cut it down in about a second, until the energy bar runs dry and it needs a recharge.", slot:"Arm-L heavy (hold RMB; replaces the pile-bunker; minigun stays on Arm-R)", cost:"heat +20, weight +12, power +5; 45 scrap; about 5 m range", rarity:"Rare",
+      source:"Shop, from the start (level 1)", lane:"City", number:"4x structure damage", numnote:"a sustained beam, 14 hits a second at 3.2 damage; ignores loader armour; drains an energy bar while held, then a recharge",
+      check:["Card (r2): a heavy arm weapon with a glowing energy cell on top; the pink-white flame is kept", "Mounted (r2): on Arm-L in place of the pile-bunker, minigun untouched on Arm-R"] },
+    { id:"siege-mortar", name:"Twin-pod siege mortar", card:"siege-mortar-card.jpg", mounted:"siege-mortar-mounted.jpg", wide:true,
+      verb:"Q: two shells on the cursor, then take the street down. The shoulder turret rotates 360 degrees, clear of the head.", slot:"Shoulder active (Q): rotating turret ring, fires through 360 degrees", cost:"weight +24, speed -4, power +5, 18 heat a volley; 100 scrap; 7 s cooldown; range 4 to 14 m", rarity:"Epic",
+      source:"Blueprint, first extract of level 3", lane:"City and Swarm", number:"30 damage at the centre, 15 at the edge", numnote:"each shell blasts a 3x3x3 hole in the buildings",
+      check:["Mounted (r2): a raised turret ring on the shoulder, floating clear of the head; the two frames show the barrels turned from forward to sideways-back", "Both default weapons stay: minigun Arm-R, pile-bunker Arm-L"] },
+    { id:"cryo-flash-vent", name:"Cryo flash-vent", card:"cryo-flash-vent-card.jpg", mounted:"cryo-flash-vent-mounted.jpg", wide:false,
+      verb:"Q: dump all heat, even in a lockout, and freeze the crowd around you.", slot:"Shoulder active (Q)", cost:"no passive weapon; weight +10; 10 s recharge; 40 scrap", rarity:"Rare",
+      source:"Shop, from the start (level 1)", lane:"Heat and Swarm", number:"4 m freeze, enemies at 40% speed for 3 s", numnote:"sets heat to 0 and ends a lockout; 8 damage",
+      check:["Mounted (r2): a vent module on the shoulder plate with a frost plume; both default weapons stay (the model drew it on the Arm-L side shoulder and shifted the plates to tan)", "Pale cyan frost plume reads as cold, not steam"] },
+    { id:"nanite-core", name:"Nanite repair core", card:"nanite-core-card.jpg", mounted:"nanite-core-mounted.jpg", wide:false,
+      verb:"Stay out of the fight for 3 s and the armour grows back: animated repair hands work out into the energy field.", slot:"Core (middle of the chest)", cost:"weight +10, heat +8; 95 scrap", rarity:"Epic",
+      source:"Salvage crate carried by the Elite", lane:"Heat", number:"2 armour per second after 3 s unhit", numnote:"wear stays what the damage made",
+      check:["Card kept: the little repair hands are the detail to keep", "Mounted (r2): the core in a glass window in the middle of the chest, the little hands reaching into a cyan and pink energy field and patching the plates; both default weapons stay"] },
+    { id:"reactor-mk2", name:"Reactor Mk2", card:"reactor-mk2-card.jpg", mounted:"reactor-mk2-mounted.jpg", wide:false,
+      verb:"More power and a faster ATB: the heavy comes round sooner.", slot:"Reactor (on the back)", cost:"weight +8, heat +10 (runs hot); 60 scrap", rarity:"Rare",
+      source:"Shop, once level 2 is reached", lane:"Heat and Timing", number:"power +15, speed +6", numnote:"shortens the ATB fill and raises every weapon’s damage",
+      check:["Mounted (r2): rear three-quarter, hot caged core and two steaming exhaust stacks on the back; seen from behind the minigun arm is on the right of the picture", "Reads as a power plant, not a battery"] },
+    { id:"mag-winch", name:"Industrial mag-winch", card:"mag-winch-card.jpg", mounted:"mag-winch-mounted.jpg", wide:false,
+      verb:"Reel a drone into your guns; a Perfect rips a pillar’s base out.", slot:"Arm-L heavy (ATB ring; replaces the pile-bunker; minigun stays on Arm-R)", cost:"weight +16; 55 scrap; 8 m range (10 m on a Perfect)", rarity:"Rare",
+      source:"Blueprint, first extract of level 2", lane:"Timing and City", number:"8 m cable, 20 damage", numnote:"a wall or a walker reels you in instead; Perfect tears a pillar out",
+      check:["Cable drum and magnet hook read at a glance", "Mounted (r2): the winch sits on Arm-L where the pile-bunker was, minigun untouched on Arm-R"] },
   ];
   (function () {
-    var KEY = 'hardlight-items-marks';
-    var data = {};
-    try { data = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
-    function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
-    var root = document.getElementById('items');
+    var data = {}, db = null, timers = {};
+    var status = document.getElementById('copied');
+    var copyBtn = document.getElementById('copy'); if (copyBtn) copyBtn.hidden = true;
+    function setStatus(t) { if (status) status.textContent = t; }
     function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+    function setUI(id) {
+      var d = data[id] || {};
+      document.querySelectorAll('section.card[data-id="' + id + '"] input[type=radio]').forEach(function (r) { r.checked = r.value === d.mark; });
+      var t = document.querySelector('section.card[data-id="' + id + '"] input[type=text]');
+      if (t && document.activeElement !== t) t.value = d.note || '';
+      var kn = document.querySelector('section.card[data-id="' + id + '"] .knote');
+      if (kn) { kn.innerHTML = d.note ? '<b>kr0’s note:</b> ' + esc(d.note) : ''; }
+      var tag = document.querySelector('section.card[data-id="' + id + '"] .saved');
+      if (tag) tag.textContent = d.mark ? 'Saved: ' + d.mark : '';
+    }
+    function save(id) {
+      if (!db) { setStatus("Marks can't be saved here (open the page on claude.ai while signed in)."); return; }
+      clearTimeout(timers[id]);
+      timers[id] = setTimeout(function () {
+        var d = data[id] || {};
+        db.doc('marks/' + id).set({ mark: d.mark || '', note: d.note || '', at: new Date().toISOString() })
+          .then(function () { setStatus('All marks saved to this page.'); setUI(id); })
+          .catch(function (e) { setStatus("Couldn't save (" + ((e && e.code) || 'error') + '). Your marks stay on screen; try again.'); });
+      }, 400);
+    }
+    var root = document.getElementById('items');
     ITEMS.forEach(function (it) {
       var s = document.createElement('section');
       s.className = 'card'; s.dataset.id = it.id;
       s.innerHTML =
         '<h2>' + esc(it.name) + '</h2>' +
         '<p class="meta">ITEM-' + it.id + ' · ' + esc(it.slot) + ' · ' + esc(it.rarity) + '</p>' +
-        '<div class="pair"><figure><img src="' + it.card + '" alt="Item card: ' + esc(it.name) + '" loading="lazy"><figcaption>item card</figcaption></figure>' +
-        (it.mounted ? '<figure><img src="' + it.mounted + '" alt="' + esc(it.name) + ' mounted on the Breaker" loading="lazy"><figcaption>mounted on the Breaker</figcaption></figure>'
-                    : '<figure><p class="note">No mounted view: this is a ' + (it.slot === 'Core' || it.slot === 'Reactor' ? 'module inside the torso' : 'shoulder module') + ' and the brief asks for mounted views of the four weapons only.</p></figure>') +
+        '<div class="pair' + (it.wide ? ' wide' : '') + '"><figure><img src="' + it.card + '" alt="Item card: ' + esc(it.name) + '" loading="lazy"><figcaption>item card</figcaption></figure>' +
+        '<figure><img src="' + it.mounted + '" alt="' + esc(it.name) + ' mounted on the Breaker" loading="lazy"><figcaption>mounted on the Breaker (round 2)</figcaption></figure>' +
         '</div>' +
         '<table class="rules"><tr><th>Verb</th><td>' + esc(it.verb) + '</td></tr>' +
         '<tr><th>Slot</th><td>' + esc(it.slot) + '</td></tr>' +
@@ -101,27 +123,27 @@
         '<tr><th>The number</th><td><span class="num">' + esc(it.number) + '</span> ' + esc(it.numnote) + '</td></tr></table>' +
         '<ul class="note">' + it.check.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' +
         '<div class="marks">' + ['keep', 'fix', 'drop'].map(function (v) { return '<label><input type="radio" name="' + it.id + '" value="' + v + '"> ' + v + '</label>'; }).join('') +
-        '<input type="text" placeholder="kr0’s note" aria-label="Note for ' + esc(it.name) + '"></div>';
+        '<input type="text" placeholder="kr0’s note" aria-label="Note for ' + esc(it.name) + '"> <span class="saved note"></span></div><p class="knote note"></p>';
       root.appendChild(s);
-      var d = data[it.id] || {};
       s.querySelectorAll('input[type=radio]').forEach(function (r) {
-        r.checked = d.mark === r.value;
-        r.addEventListener('change', function () { data[it.id] = data[it.id] || {}; data[it.id].mark = r.value; save(); });
+        r.addEventListener('change', function () { data[it.id] = data[it.id] || {}; data[it.id].mark = r.value; setUI(it.id); save(it.id); });
       });
       var t = s.querySelector('input[type=text]');
-      t.value = d.note || '';
-      t.addEventListener('input', function () { data[it.id] = data[it.id] || {}; data[it.id].note = t.value; save(); });
+      t.addEventListener('input', function () { data[it.id] = data[it.id] || {}; data[it.id].note = t.value.trim(); save(it.id); });
     });
-    document.getElementById('copy').addEventListener('click', function () {
-      var lines = ITEMS.map(function (it) {
-        var d = data[it.id] || {};
-        return 'ITEM-' + it.id + ': ' + (d.mark || 'unmarked') + ' - ' + (d.note || '');
-      }).join('\n');
-      var out = document.getElementById('copied');
-      function done(ok) { out.textContent = ok ? 'Copied.' : 'Copy failed: select the text below.'; if (!ok) { var ta = document.createElement('textarea'); ta.value = lines; ta.rows = 8; ta.style.width = '100%'; document.querySelector('main').appendChild(ta); } }
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(lines).then(function () { done(true); }, function () { done(false); });
-      else done(false);
-    });
+    setStatus('Connecting so your marks save to the page...');
+    (async function () {
+      var d = window.claude && await window.claude.use('db');
+      if (!d) { setStatus('Saving is off in this view. Open the page on claude.ai while signed in to mark.'); return; }
+      db = d;
+      var timer = setTimeout(function () { setStatus("Saved marks can't be reached yet; new marks still save."); }, 10000);
+      db.collection('marks').onSnapshot(function (snap) {
+        clearTimeout(timer);
+        snap.docs.forEach(function (doc) { var v = doc.data() || {}; data[doc.id] = { mark: v.mark || '', note: v.note || '' }; setUI(doc.id); });
+        var done = snap.docs.filter(function (x) { return (x.data() || {}).mark; }).length;
+        setStatus('Marks save as you click. ' + done + ' of ' + ITEMS.length + ' marked.');
+      }, function (e) { clearTimeout(timer); setStatus('Saved marks are unavailable (' + ((e && e.code) || 'error') + ').'); });
+    })();
   })();
 </script>
 </body>
