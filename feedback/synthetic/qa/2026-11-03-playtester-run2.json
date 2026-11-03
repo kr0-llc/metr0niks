@@ -1,0 +1,330 @@
+{
+ "persona": "playtester",
+ "request_id": "2026-11-03-playtester-run2",
+ "date": "2026-11-03",
+ "runs_read": [
+  "feedback/synthetic/qa/runs2\\ace-4-L1.json",
+  "feedback/synthetic/qa/runs2\\ace-4-L3.json",
+  "feedback/synthetic/qa/runs2\\ace-4-L5.json",
+  "feedback/synthetic/qa/runs2\\ace-5-L1.json",
+  "feedback/synthetic/qa/runs2\\ace-5-L3.json",
+  "feedback/synthetic/qa/runs2\\ace-5-L5.json",
+  "feedback/synthetic/qa/runs2\\ace-6-L1.json",
+  "feedback/synthetic/qa/runs2\\ace-6-L3.json",
+  "feedback/synthetic/qa/runs2\\ace-6-L5.json",
+  "feedback/synthetic/qa/runs2\\ace-7-L1.json",
+  "feedback/synthetic/qa/runs2\\ace-7-L3.json",
+  "feedback/synthetic/qa/runs2\\ace-7-L5.json",
+  "feedback/synthetic/qa/runs2\\ace-8-L1.json",
+  "feedback/synthetic/qa/runs2\\ace-8-L3.json",
+  "feedback/synthetic/qa/runs2\\ace-8-L5.json",
+  "feedback/synthetic/qa/runs2\\ace-9-L1.json",
+  "feedback/synthetic/qa/runs2\\ace-9-L3.json",
+  "feedback/synthetic/qa/runs2\\ace-9-L5.json",
+  "feedback/synthetic/qa/runs2\\kiter-4-L1.json",
+  "feedback/synthetic/qa/runs2\\kiter-4-L3.json",
+  "feedback/synthetic/qa/runs2\\kiter-4-L5.json",
+  "feedback/synthetic/qa/runs2\\kiter-5-L1.json",
+  "feedback/synthetic/qa/runs2\\kiter-5-L3.json",
+  "feedback/synthetic/qa/runs2\\kiter-5-L5.json",
+  "feedback/synthetic/qa/runs2\\kiter-6-L1.json",
+  "feedback/synthetic/qa/runs2\\kiter-6-L3.json",
+  "feedback/synthetic/qa/runs2\\kiter-6-L5.json",
+  "feedback/synthetic/qa/runs2\\kiter-7-L1.json",
+  "feedback/synthetic/qa/runs2\\kiter-7-L3.json",
+  "feedback/synthetic/qa/runs2\\kiter-7-L5.json",
+  "feedback/synthetic/qa/runs2\\kiter-8-L1.json",
+  "feedback/synthetic/qa/runs2\\kiter-8-L3.json",
+  "feedback/synthetic/qa/runs2\\kiter-8-L5.json",
+  "feedback/synthetic/qa/runs2\\kiter-9-L1.json",
+  "feedback/synthetic/qa/runs2\\kiter-9-L3.json",
+  "feedback/synthetic/qa/runs2\\kiter-9-L5.json",
+  "art/hardlight/playtest/2026-11-03-run2\\01-title.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\02-garage-resume-code.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\03-briefing.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\04-raid-hud.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\05-raid-pods-strip.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\06-netsight-open.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\07-netsight-hand-pan-pinged.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\08-netsight-zoomed-out-no-hand.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\09-ping-wave.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\10-ping-marked.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\11-blackout-cast-drones-black.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\12-blackout-drones-falling.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\13-far-enemies-40-80m.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\14-tick-latched.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\15-tick-detonation-ring.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\16-sniper-lasers.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\17-sniper-airborne.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\18-bulwark.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\19-boss-intro.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\20-boss-camera-in-wall.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\21-collapse-dust.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\22-props-skybridge-ac.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\23-extract-or-overtime.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\24-report-screen.jpg",
+  "art/hardlight/playtest/2026-11-03-run2\\25-release-build.jpg",
+  "feedback/synthetic/qa/2026-11-03-playtester.md",
+  "feedback/synthetic/qa/2026-11-03-playtester.json"
+ ],
+ "other_inputs_read": [
+  ".claude/agents/playtester.md",
+  ".claude/agents/game-feel.md",
+  ".claude/skills/game-feel/SKILL.md",
+  "unity/Assets/Hardlight/Sim/HlRoster.cs",
+  "unity/Assets/Hardlight/Sim/HlTune.cs",
+  "unity/Assets/Hardlight/Tests/QA/HardlightQAKiterTests.cs"
+ ],
+ "verdict": {
+  "fun": 3,
+  "clarity": 4,
+  "overall": "concerns",
+  "basis": "numbers_and_captures"
+ },
+ "summary": "NO-GO for itch until one blocker is fixed: a wave can stall 7 min with no damage (ace seed 5 L1). L1 hard for the bot (1/6, was 4/6), L3 1/6, L5 1/6 (seed 8 dies at 56 s). Kiter unchanged: orbs only. Blackout and Ping read well; Netsight hand vanishes on pan, no boss bar.",
+ "bugs": [
+  {
+   "id": "QA-1",
+   "severity": "high",
+   "title": "A wave can stall for 7 minutes: perched snipers hop and never engage",
+   "repro": [
+    "ace seed 5 L1: wave 4 uncleared from 177 s to the 600 s cap, 0 damage taken, 9 sniper hops"
+   ],
+   "expected": "Stragglers come to the player or die within about 30 s",
+   "actual": "Longest quiet gap with enemies alive 158 s; the raid times out",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs2/ace-5-L1.json",
+     "quote": "outcome = timeout, endWave = 4, longestQuietGapWithEnemiesSec = 158.27, SniperHop = 9"
+    }
+   ],
+   "routes_to": "implementer"
+  },
+  {
+   "id": "QA-2",
+   "severity": "high",
+   "title": "Level 5 wave 2 can still end in under a minute: orbs plus sniper lock",
+   "repro": [
+    "ace seed 8 L5: dead at 56 s in wave 2 (run 1 seed 8: 58 s)"
+   ],
+   "expected": "Wave 2 of level 5 survivable by a competent pilot",
+   "actual": "Orbs 55 and sniper lock 26 armour lost before the first wave ends",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs2/ace-8-L5.json",
+     "quote": "outcome = dead, endWave = 2, durationSec = 55.5, orb = 55, sniper-lock = 26"
+    }
+   ],
+   "routes_to": "architect"
+  },
+  {
+   "id": "QA-3",
+   "severity": "medium",
+   "title": "Level 1 got harder for the ace: 1 of 6 extract, walker rams are the top damage",
+   "repro": [
+    "ace seeds 4 to 9 L1: 4 dead in wave 5, 1 timeout, 1 extract (run 1: 4 extract)"
+   ],
+   "expected": "Level 1 teaches; a competent pilot extracts most runs",
+   "actual": "Walker ram 44 armour per run, all telegraphed; the bot is not a human, so confirm by hand",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs2/ace-8-L1.json",
+     "quote": "outcome = dead, endWave = 5, walker-ram = 73, orb = 63"
+    }
+   ],
+   "routes_to": "architect"
+  },
+  {
+   "id": "QA-4",
+   "severity": "medium",
+   "title": "Boss proximity and street collapse hits are not telegraphed",
+   "repro": [
+    "ace seeds 4, 5, 9 L5: near-boss 54 to 60 armour, dodgeable share 0.31 to 0.42; seed 9 collapse 120"
+   ],
+   "expected": "A tell before each big hit",
+   "actual": "Armour lost with no telegraph the tick before",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs2/ace-9-L5.json",
+     "quote": "dodgeableShare = 0.311, near-boss = 60, collapse = 120"
+    }
+   ],
+   "routes_to": "juicer"
+  },
+  {
+   "id": "QA-5",
+   "severity": "medium",
+   "title": "Ticks cost heat, never armour: the ace shakes off every latch",
+   "repro": [
+    "ace L3 seeds 4 to 9: 5.8 TickLatched and 5.8 TickShaken per run on average",
+    "dev scenario r2-tick: one detonation took heat 0 to 59"
+   ],
+   "expected": "A latched tick is a threat that costs something visible",
+   "actual": "A lockout is the only cost; armour never drops",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs2/ace-6-L3.json",
+     "quote": "TickLatched = 12, TickShaken = 12"
+    }
+   ],
+   "routes_to": "architect"
+  },
+  {
+   "id": "QA-6",
+   "severity": "low",
+   "title": "Dead time with enemies alive: 24 to 56 s median quiet gap",
+   "repro": [
+    "ace seeds 4 to 9: L1 median 56 s, L3 30 s, L5 24 s"
+   ],
+   "expected": "Escalation without long quiet gaps",
+   "actual": "Marked or perched enemies take a long time to come",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs2/ace-4-L1.json",
+     "quote": "longestQuietGapWithEnemiesSec = 55"
+    }
+   ],
+   "routes_to": "implementer"
+  }
+ ],
+ "ux_confusions": [
+  {
+   "id": "UX-1",
+   "where": "Netsight",
+   "what": "Hand cards are tied to the mech marker and vanish when you pan or zoom out; no Bandwidth number; no Blackout radius ring at the zoomed cursor; a real mouse cast not confirmed.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03-run2/08-netsight-zoomed-out-no-hand.jpg",
+     "quote": "Zoomed out: no hand cards, no Bandwidth, no radius, only a small cursor diamond"
+    }
+   ]
+  },
+  {
+   "id": "UX-2",
+   "where": "Boss fight",
+   "what": "No boss health or phase bar, and the weak window is not echoed by the HUD: only '9 LEFT'.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03-run2/19-boss-intro.jpg",
+     "quote": "Boss mech large in the street; HUD shows WAVE 3/5, 9 LEFT only"
+    }
+   ]
+  },
+  {
+   "id": "UX-3",
+   "where": "Raid camera",
+   "what": "The camera still fills the frame with a wall (dev cam far) or the mech's fist (chase).",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03-run2/20-boss-camera-in-wall.jpg",
+     "quote": "Building face fills the view, mech not visible, crosshair on the wall"
+    }
+   ]
+  },
+  {
+   "id": "UX-4",
+   "where": "Garage",
+   "what": "The Netsight hand heading runs under the panel below it and 'PICKED.' is cut off.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03-run2/02-garage-resume-code.jpg",
+     "quote": "NETSIGHT HAND: THREE POWERS... clipped by the next panel; PICKED. cut"
+    }
+   ]
+  },
+  {
+   "id": "UX-5",
+   "where": "Raid HUD pods line",
+   "what": "A translucent grey strip behind 'PODS 2' crosses the right of every raid frame and the Netsight map.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03-run2/05-raid-pods-strip.jpg",
+     "quote": "Grey band across the right third behind the PODS 2 label"
+    }
+   ]
+  },
+  {
+   "id": "UX-6",
+   "where": "Netsight labels",
+   "what": "Labels pile up: PINGED 8s over SNIPER and WALKER, REPAIR printed twice; the legend covers the map's right edge.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03-run2/07-netsight-hand-pan-pinged.jpg",
+     "quote": "SNIPER PINGED 8s and WALKER PINGED 8s overlap; REPAIR READY / REPAIR doubled"
+    }
+   ]
+  },
+  {
+   "id": "UX-7",
+   "where": "Title and key line",
+   "what": "The Resume box is a default grey IMGUI box overlapping the panel edge; the key line shows HOUSE AIM for MOUSE AIM at small size.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03-run2/01-title.jpg",
+     "quote": "Grey RESUME FROM CODE box at the lower right, partly over the cream panel"
+    }
+   ]
+  }
+ ],
+ "best_moment": {
+  "what": "Blackout on a drone pack: banner wind-up, drones turn solid black, then drop.",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-03-run2/12-blackout-drones-falling.jpg",
+    "quote": "Black drone silhouettes falling past the rooftop line"
+   }
+  ]
+ },
+ "worst_moment": {
+  "what": "A seven-minute wave 4 with one sniper hopping and nothing to shoot, then a boss frame filled by a wall.",
+  "evidence": [
+   {
+    "path": "feedback/synthetic/qa/runs2/ace-5-L1.json",
+    "quote": "wave 4 cleared = false, durationSec = 423.4"
+   },
+   {
+    "path": "art/hardlight/playtest/2026-11-03-run2/20-boss-camera-in-wall.jpg",
+    "quote": "Wall fills the view"
+   }
+  ]
+ },
+ "top_fixes": [
+  {
+   "fix": "Fix the stalled wave: cap sniper hops, shorten SniperGiveUp and make stragglerRecall bring perched snipers down",
+   "why": "The one itch blocker: a wave that never ends with no damage",
+   "routes_to": "implementer",
+   "refs": [
+    "QA-1",
+    "QA-6"
+   ]
+  },
+  {
+   "fix": "Dock the Netsight hand and a Bandwidth bar to the screen edge and always draw the cast radius",
+   "why": "Powers are the new core loop and cannot be read or cast once you pan",
+   "routes_to": "juicer",
+   "refs": [
+    "UX-1",
+    "UX-6"
+   ]
+  },
+  {
+   "fix": "Add a boss health and phase bar, a WEAK flash, and ground markers before slams and collapses",
+   "why": "Boss damage is untelegraphed (dodgeable share 0.3 to 0.4) and the player has no agency over phases",
+   "routes_to": "juicer",
+   "refs": [
+    "UX-2",
+    "QA-4"
+   ]
+  }
+ ],
+ "not_checked": [
+  "Mouse-wheel zoom and a real mouse Netsight cast (injected input)",
+  "Bulwark from behind (autopilot killed it in one second)",
+  "Co-op",
+  "Sound and hit-stop (stills only)",
+  "Outline flicker over time",
+  "A clean sniper-leap still (confirmed by events and one frame)",
+  "Boss weak-window HUD",
+  "Release build past 35 s"
+ ]
+}

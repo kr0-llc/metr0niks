@@ -1,0 +1,58 @@
+{
+ "name": "r2-tick",
+ "level": 3,
+ "wave": 2,
+ "loadout": "brawler",
+ "flags": {
+  "god": true
+ },
+ "spawns": [
+  "tick 6 ahead 25"
+ ],
+ "script": [
+  {
+   "t": 0.5,
+   "cmd": "log state"
+  },
+  {
+   "t": 1.5,
+   "cmd": "screenshot r2-tick-1_5"
+  },
+  {
+   "t": 2.5,
+   "cmd": "screenshot r2-tick-2_5"
+  },
+  {
+   "t": 3.5,
+   "cmd": "screenshot r2-tick-3_5"
+  },
+  {
+   "t": 4.5,
+   "cmd": "screenshot r2-tick-4_5"
+  },
+  {
+   "t": 5.5,
+   "cmd": "screenshot r2-tick-5_5"
+  },
+  {
+   "t": 7,
+   "cmd": "screenshot r2-tick-7"
+  },
+  {
+   "t": 9,
+   "cmd": "screenshot r2-tick-9"
+  },
+  {
+   "t": 12,
+   "cmd": "screenshot r2-tick-12"
+  },
+  {
+   "t": 3,
+   "cmd": "log state"
+  },
+  {
+   "t": 6,
+   "cmd": "log state"
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "name": "r2-bo2",
+ "level": 2,
+ "hand": [
+  1,
+  4,
+  5
+ ],
+ "flags": {
+  "god": true
+ },
+ "script": [
+  {
+   "t": 3,
+   "cmd": "bandwidth 100"
+  },
+  {
+   "t": 3,
+   "cmd": "spawn drone 4 ahead 14"
+  },
+  {
+   "t": 3.2,
+   "cmd": "spawn walker 2 ahead 16"
+  },
+  {
+   "t": 3.6,
+   "cmd": "screenshot r2-bo2-a"
+  },
+  {
+   "t": 3.8,
+   "cmd": "cast blackout ahead 15"
+  },
+  {
+   "t": 4.1,
+   "cmd": "screenshot r2-bo2-b"
+  },
+  {
+   "t": 4.5,
+   "cmd": "screenshot r2-bo2-c"
+  },
+  {
+   "t": 5.2,
+   "cmd": "screenshot r2-bo2-d"
+  },
+  {
+   "t": 6.5,
+   "cmd": "screenshot r2-bo2-e"
+  },
+  {
+   "t": 6.5,
+   "cmd": "log state"
+  }
+ ]
+}

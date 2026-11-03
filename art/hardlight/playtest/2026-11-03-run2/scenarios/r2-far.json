@@ -1,0 +1,56 @@
+{
+ "name": "r2-far",
+ "level": 3,
+ "wave": 2,
+ "loadout": "starter",
+ "flags": {
+  "god": true,
+  "freeze": true
+ },
+ "script": [
+  {
+   "t": 0.1,
+   "cmd": "clear queue"
+  },
+  {
+   "t": 0.2,
+   "cmd": "spawn drone ahead 40"
+  },
+  {
+   "t": 0.2,
+   "cmd": "spawn walker ahead 40"
+  },
+  {
+   "t": 0.2,
+   "cmd": "spawn sniper ahead 60"
+  },
+  {
+   "t": 0.2,
+   "cmd": "spawn tick ahead 50"
+  },
+  {
+   "t": 0.2,
+   "cmd": "spawn bulwark ahead 80"
+  },
+  {
+   "t": 0.2,
+   "cmd": "spawn walker ahead 80"
+  },
+  {
+   "t": 0.2,
+   "cmd": "spawn drone ahead 80"
+  },
+  {
+   "t": 0.3,
+   "cmd": "log state"
+  },
+  {
+   "t": 1.5,
+   "cmd": "screenshot r2-far-1_5"
+  },
+  {
+   "t": 3,
+   "cmd": "screenshot r2-far-3"
+  }
+ ]
+}

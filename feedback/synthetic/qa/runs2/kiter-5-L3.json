@@ -1,0 +1,187 @@
+{
+  "persona": "kiter",
+  "plays": "Never fires: moves all the time, breaks line of sight from drones and snipers, dashes across orbs, sniper locks and wound-up rams, shakes latched ticks with a dash, jets out of melee. Starter kit; a run ends at the cap if it lives.",
+  "seed": 5,
+  "level": 3,
+  "players": 1,
+  "plan": {
+    "contract": "WreckingCrew",
+    "condition": "HeatWave",
+    "twist": "DeeperInsertion"
+  },
+  "garage": [
+    {
+      "pilot": 0,
+      "entryBank": 260,
+      "bankAfterGarage": 260,
+      "fitted": ["minigun", "pile", "jets", "mk1"]
+    }
+  ],
+  "outcome": "dead",
+  "endWave": 1,
+  "overtime": false,
+  "durationSec": 78.717,
+  "wallMs": 2776.245,
+  "ticks": 4723,
+  "timeToFirstContactSec": 54.517,
+  "longestQuietGapSec": 54.5,
+  "longestQuietGapWithEnemiesSec": 53.483,
+  "deaths": 1,
+  "deathSecs": [78.717],
+  "damageTakenBySource": {
+    "shot": 105.56,
+    "ram": 0,
+    "collapse": 0,
+    "dropIn": 0
+  },
+  "damageTaken": 105.56,
+  "damageDealt": 0,
+  "kills": {
+    "total": 0,
+    "drone": 0,
+    "walker": 0,
+    "byWeapon": {},
+    "byGrade": {},
+    "byHitKind": {
+      "light": 0,
+      "heavy": 0,
+      "collapse": 0,
+      "knock": 0
+    }
+  },
+  "ring": {
+    "perfect": 0,
+    "good": 0,
+    "miss": 0,
+    "perfectRate": null,
+    "heavyDenied": 0,
+    "peakCombo": 1
+  },
+  "scrap": {
+    "dropped": 0,
+    "fromKills": 0,
+    "held": 0,
+    "banked": 0,
+    "perMinute": 0,
+    "fromKillsCredited": 0,
+    "fromCollapse": 0,
+    "fromContract": 0
+  },
+  "pods": {
+    "spawned": 2,
+    "taken": 2,
+    "stolenByEnemies": 0,
+    "despawnedUntaken": 0
+  },
+  "bandwidth": {
+    "earned": 0,
+    "spent": 0,
+    "secondsAtCap": 0,
+    "creditsWhileAtCap": 0,
+    "final": 0
+  },
+  "powers": {
+    "blackoutCast": 0,
+    "markCast": 0,
+    "blackoutDeniedNoBandwidth": 0,
+    "markDeniedNoBandwidth": 0,
+    "markDeniedNoPillar": 0
+  },
+  "heatLockouts": 0,
+  "chunksBroken": 0,
+  "spansDropped": 0,
+  "waves": [
+    {
+      "wave": 1,
+      "startSec": 1.017,
+      "durationSec": 77.7,
+      "cleared": false
+    }
+  ],
+  "extractPrompt": {
+    "pressedExtract": false,
+    "endedByTimerWithoutPress": false,
+    "overtimeWavesStarted": 0
+  },
+  "events": {
+    "total": 194,
+    "perMinute": 147.872,
+    "perMinuteWithoutShots": 147.872,
+    "maxInOneTick": 4,
+    "ticksWith8OrMore": 0,
+    "byType": {
+      "EnemyShot": 64,
+      "EnemySpawn": 5,
+      "EnemyLanded": 5,
+      "MechHit": 13,
+      "MechDead": 1,
+      "Dash": 26,
+      "Landed": 1,
+      "WaveStart": 1,
+      "Marked": 4,
+      "RaidLost": 1,
+      "Repaired": 2,
+      "DroneTell": 65,
+      "PodMarker": 2,
+      "PodLanded": 2,
+      "PodTaken": 2
+    }
+  },
+  "feelTiming": {
+    "tickMs": 16.667,
+    "pressToCue": {
+      "heavyPressToCueTicks": {
+        "answered": 0,
+        "unanswered": 0,
+        "mean": 0,
+        "max": 0
+      },
+      "dashPressToCueTicks": {
+        "answered": 26,
+        "unanswered": 0,
+        "mean": 1,
+        "max": 1
+      },
+      "jetPressToCueTicks": {
+        "answered": 0,
+        "unanswered": 0,
+        "mean": 0,
+        "max": 0
+      }
+    },
+    "fireHeldWhileHeatLockedTicks": 0
+  },
+  "stateHash": "46910f355cf1fd8b",
+  "campaignAfter": [
+    {
+      "pilot": 0,
+      "bank": 260,
+      "level": 1,
+      "scrapHeld": 0,
+      "damageTaken": 100
+    }
+  ],
+  "policy": {
+    "seconds": 78.719,
+    "secondsMoving": 78.719,
+    "movingShare": 1,
+    "dashes": 26,
+    "jets": 0,
+    "tickShakes": 0,
+    "orbDodges": 26,
+    "sniperLockDodges": 0,
+    "ramDodges": 0,
+    "slamDodges": 0,
+    "armourLostTelegraphed": 97.44,
+    "armourLostUntelegraphed": 0,
+    "dodgeableShare": 1,
+    "armourLostBy": {
+      "orb": 97.44
+    },
+    "secondsWithRangedLosBroken": 13.767,
+    "secondsWithRangedLosOpen": 62.533,
+    "secondsWithEnemyUnder40m": 46.433,
+    "closestApproachM": 8.977
+  },
+  "exception": null
+}

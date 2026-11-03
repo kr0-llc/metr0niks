@@ -1,0 +1,46 @@
+{
+ "name": "r2-ping",
+ "level": 3,
+ "wave": 2,
+ "loadout": "starter",
+ "hand": [
+  1,
+  4,
+  5
+ ],
+ "bandwidth": 100,
+ "flags": {
+  "god": true,
+  "freeze": true
+ },
+ "script": [
+  {
+   "t": 0.1,
+   "cmd": "clear queue"
+  },
+  {
+   "t": 0.2,
+   "cmd": "spawn walker ahead 45"
+  },
+  {
+   "t": 0.2,
+   "cmd": "spawn drone ahead 60"
+  },
+  {
+   "t": 0.2,
+   "cmd": "spawn bulwark ahead 75"
+  },
+  {
+   "t": 0.2,
+   "cmd": "spawn sniper ahead 80"
+  },
+  {
+   "t": 0.2,
+   "cmd": "spawn tick ahead 40"
+  },
+  {
+   "t": 0.2,
+   "cmd": "spawn drone 2 ahead 55"
+  }
+ ]
+}

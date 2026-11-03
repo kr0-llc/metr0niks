@@ -1,0 +1,23 @@
+{
+ "name": "r2-report",
+ "level": 2,
+ "wave": 5,
+ "rscrap": 120,
+ "flags": {
+  "god": true
+ },
+ "script": [
+  {
+   "t": 2,
+   "cmd": "clear queue"
+  },
+  {
+   "t": 2,
+   "cmd": "killall"
+  },
+  {
+   "t": 4,
+   "cmd": "screenshot r2-report-choose"
+  }
+ ]
+}

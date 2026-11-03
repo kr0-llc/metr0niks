@@ -1,0 +1,47 @@
+{
+ "name": "r2-bulwark2",
+ "level": 3,
+ "wave": 4,
+ "loadout": "starter",
+ "flags": {
+  "god": true
+ },
+ "script": [
+  {
+   "t": 0.5,
+   "cmd": "clear queue"
+  },
+  {
+   "t": 0.6,
+   "cmd": "spawn bulwark 1 ahead 14"
+  },
+  {
+   "t": 1.0,
+   "cmd": "log state"
+  },
+  {
+   "t": 1.2,
+   "cmd": "tp 40 142"
+  },
+  {
+   "t": 2,
+   "cmd": "screenshot r2-bulwark2-2"
+  },
+  {
+   "t": 4,
+   "cmd": "screenshot r2-bulwark2-4"
+  },
+  {
+   "t": 6,
+   "cmd": "screenshot r2-bulwark2-6"
+  },
+  {
+   "t": 9,
+   "cmd": "screenshot r2-bulwark2-9"
+  },
+  {
+   "t": 12,
+   "cmd": "log state"
+  }
+ ]
+}

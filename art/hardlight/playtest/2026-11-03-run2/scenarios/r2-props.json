@@ -1,0 +1,43 @@
+{
+ "name": "r2-props",
+ "level": 3,
+ "wave": 1,
+ "flags": {
+  "god": true,
+  "freeze": true
+ },
+ "script": [
+  {
+   "t": 1,
+   "cmd": "cam far"
+  },
+  {
+   "t": 1.5,
+   "cmd": "screenshot r2-props-far"
+  },
+  {
+   "t": 2,
+   "cmd": "cam topdown"
+  },
+  {
+   "t": 2.5,
+   "cmd": "screenshot r2-props-top"
+  },
+  {
+   "t": 3,
+   "cmd": "cam shoulder"
+  },
+  {
+   "t": 3.5,
+   "cmd": "screenshot r2-props-shoulder"
+  },
+  {
+   "t": 4,
+   "cmd": "cam chase"
+  },
+  {
+   "t": 4.5,
+   "cmd": "screenshot r2-props-chase"
+  }
+ ]
+}

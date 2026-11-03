@@ -1,0 +1,70 @@
+{
+ "name": "r2-blackout",
+ "level": 2,
+ "hand": [
+  1,
+  4,
+  5
+ ],
+ "flags": {
+  "god": true
+ },
+ "script": [
+  {
+   "t": 0.5,
+   "cmd": "log state"
+  },
+  {
+   "t": 3,
+   "cmd": "bandwidth 100"
+  },
+  {
+   "t": 3,
+   "cmd": "spawn walker 3 ahead 30"
+  },
+  {
+   "t": 3,
+   "cmd": "spawn drone 4 ahead 30"
+  },
+  {
+   "t": 3.1,
+   "cmd": "screenshot r2-blackout-0-before"
+  },
+  {
+   "t": 3.4,
+   "cmd": "cast blackout ahead 30"
+  },
+  {
+   "t": 3.8,
+   "cmd": "screenshot r2-blackout-3_8"
+  },
+  {
+   "t": 4.4,
+   "cmd": "screenshot r2-blackout-4_4"
+  },
+  {
+   "t": 5.5,
+   "cmd": "screenshot r2-blackout-5_5"
+  },
+  {
+   "t": 8,
+   "cmd": "screenshot r2-blackout-8"
+  },
+  {
+   "t": 12.5,
+   "cmd": "screenshot r2-blackout-12_5"
+  },
+  {
+   "t": 14,
+   "cmd": "screenshot r2-blackout-14"
+  },
+  {
+   "t": 5,
+   "cmd": "log state"
+  },
+  {
+   "t": 14,
+   "cmd": "log state"
+  }
+ ]
+}

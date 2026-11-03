@@ -1,0 +1,108 @@
+{
+ "name": "r2-boss",
+ "level": 3,
+ "wave": 3,
+ "loadout": "tank",
+ "bandwidth": 50,
+ "camera": "far",
+ "flags": {
+  "god": true,
+  "infinite": [
+   "heat"
+  ]
+ },
+ "script": [
+  {
+   "t": 0.5,
+   "cmd": "log state"
+  },
+  {
+   "t": 3,
+   "cmd": "screenshot r2-boss-3"
+  },
+  {
+   "t": 8,
+   "cmd": "screenshot r2-boss-8"
+  },
+  {
+   "t": 14,
+   "cmd": "screenshot r2-boss-14"
+  },
+  {
+   "t": 20,
+   "cmd": "screenshot r2-boss-20"
+  },
+  {
+   "t": 26,
+   "cmd": "screenshot r2-boss-26"
+  },
+  {
+   "t": 32,
+   "cmd": "screenshot r2-boss-32"
+  },
+  {
+   "t": 40,
+   "cmd": "screenshot r2-boss-40"
+  },
+  {
+   "t": 50,
+   "cmd": "screenshot r2-boss-50"
+  },
+  {
+   "t": 60,
+   "cmd": "screenshot r2-boss-60"
+  },
+  {
+   "t": 75,
+   "cmd": "screenshot r2-boss-75"
+  },
+  {
+   "t": 90,
+   "cmd": "screenshot r2-boss-90"
+  },
+  {
+   "t": 5,
+   "cmd": "log state"
+  },
+  {
+   "t": 10,
+   "cmd": "log state"
+  },
+  {
+   "t": 15,
+   "cmd": "log state"
+  },
+  {
+   "t": 20,
+   "cmd": "log state"
+  },
+  {
+   "t": 25,
+   "cmd": "log state"
+  },
+  {
+   "t": 30,
+   "cmd": "log state"
+  },
+  {
+   "t": 40,
+   "cmd": "log state"
+  },
+  {
+   "t": 50,
+   "cmd": "log state"
+  },
+  {
+   "t": 60,
+   "cmd": "log state"
+  },
+  {
+   "t": 75,
+   "cmd": "log state"
+  },
+  {
+   "t": 90,
+   "cmd": "log state"
+  }
+ ]
+}

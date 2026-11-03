@@ -1,0 +1,62 @@
+{
+ "name": "r2-sniper",
+ "level": 3,
+ "wave": 2,
+ "loadout": "runner",
+ "flags": {
+  "god": true
+ },
+ "spawns": [
+  "sniper 2 ahead 55"
+ ],
+ "script": [
+  {
+   "t": 0.5,
+   "cmd": "log state"
+  },
+  {
+   "t": 2,
+   "cmd": "screenshot r2-sniper-2"
+  },
+  {
+   "t": 5,
+   "cmd": "screenshot r2-sniper-5"
+  },
+  {
+   "t": 8,
+   "cmd": "screenshot r2-sniper-8"
+  },
+  {
+   "t": 11,
+   "cmd": "screenshot r2-sniper-11"
+  },
+  {
+   "t": 14,
+   "cmd": "screenshot r2-sniper-14"
+  },
+  {
+   "t": 18,
+   "cmd": "screenshot r2-sniper-18"
+  },
+  {
+   "t": 22,
+   "cmd": "screenshot r2-sniper-22"
+  },
+  {
+   "t": 26,
+   "cmd": "screenshot r2-sniper-26"
+  },
+  {
+   "t": 32,
+   "cmd": "screenshot r2-sniper-32"
+  },
+  {
+   "t": 12,
+   "cmd": "log state"
+  },
+  {
+   "t": 24,
+   "cmd": "log state"
+  }
+ ]
+}

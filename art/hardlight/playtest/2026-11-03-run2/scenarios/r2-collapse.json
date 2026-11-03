@@ -1,0 +1,42 @@
+{
+ "name": "r2-collapse",
+ "level": 3,
+ "wave": 4,
+ "loadout": "demolition",
+ "flags": {
+  "god": true
+ },
+ "spawns": [
+  "bulwark 2 ahead 35"
+ ],
+ "script": [
+  {
+   "t": 0.5,
+   "cmd": "log state"
+  },
+  {
+   "t": 3,
+   "cmd": "screenshot r2-collapse-3"
+  },
+  {
+   "t": 8,
+   "cmd": "screenshot r2-collapse-8"
+  },
+  {
+   "t": 14,
+   "cmd": "screenshot r2-collapse-14"
+  },
+  {
+   "t": 20,
+   "cmd": "screenshot r2-collapse-20"
+  },
+  {
+   "t": 28,
+   "cmd": "screenshot r2-collapse-28"
+  },
+  {
+   "t": 28,
+   "cmd": "log state"
+  }
+ ]
+}
