@@ -96,6 +96,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [archive/gdd-2026-10-26.md](archive/gdd-2026-10-26.md) | Metr0niks GDD |
 | [archive/gdd-2026-10-27.md](archive/gdd-2026-10-27.md) | Metr0niks GDD |
 | [archive/gdd-decisions-2026-10-31.md](archive/gdd-decisions-2026-10-31.md) | Metr0niks GDD decisions, archived 2026-10-31 |
+| [archive/board-2026-11-03.md](archive/board-2026-11-03.md) | Metr0niks board, full detail archived 2026-11-03 |
+| [archive/gdd-decisions-2026-11-03.md](archive/gdd-decisions-2026-11-03.md) | Metr0niks GDD decisions, archived 2026-11-03 |
 | [archive/handoff-gdd-prompt-2026-10-25.md](archive/handoff-gdd-prompt-2026-10-25.md) | Handoff prompt: finalize the Metr0niks GDD |
 | [archive/handoff-gdd-prompt.md](archive/handoff-gdd-prompt.md) | Handoff prompt: push the Metr0niks GDD branch and finish the GDD |
 | [archive/level-design-ink.md](archive/level-design-ink.md) | Metr0niks level design: the ink prototype's five zones |
@@ -109,6 +111,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [decisions/2026-10-28-fun-pass.md](decisions/2026-10-28-fun-pass.md) | Metr0niks fun pass, Oct 28 |
 | [decisions/2026-10-31-unity-multiplayer-prototype-plan.md](decisions/2026-10-31-unity-multiplayer-prototype-plan.md) | Unity multiplayer prototype plan |
 | [decisions/2026-11-02-shared-rules-core.md](decisions/2026-11-02-shared-rules-core.md) | One shared rules core across prototypes, Hardlight as the default (TDD-D26, Accepted, built through stage 6) |
+| [design/legacy/voxel-gdd.md](design/legacy/voxel-gdd.md) | Metr0niks voxel GDD (legacy), frozen 2026-11-03 |
 | [decisions/gdd-decisions.md](decisions/gdd-decisions.md) | Metr0niks GDD decision history |
 | [decisions/tdd-decisions.md](decisions/tdd-decisions.md) | Metr0niks TDD decision history |
 | [design/gdd-template.md](design/gdd-template.md) | GDD template |
