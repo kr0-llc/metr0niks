@@ -54,6 +54,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-023-power-data.md](art/specs/ASSET-023-power-data.md) | Art spec: Power plant and data centre (megacity concept) |
 | [art/specs/ASSET-024-precinct-spire.md](art/specs/ASSET-024-precinct-spire.md) | Art spec: Police precinct and surveillance spire (megacity concept) |
 | [art/specs/ASSET-025-junction-station.md](art/specs/ASSET-025-junction-station.md) | Art spec: Junction station over the avenue (megacity concept) |
+| [art/specs/ASSET-027-hardlight-items.md](art/specs/ASSET-027-hardlight-items.md) | Art spec: Hardlight Pack A items (7 cards, 4 mounted views); review page `art/hardlight/items/review.html` |
 | [art/characters/runner/reference.html](art/characters/runner/reference.html) | Runner (standing, transforming, sprint): canon reference page |
 | [art/characters/warden/reference.html](art/characters/warden/reference.html) | Warden: canon reference page |
 | [art/reviews/hardlight-reference-r3.html](art/reviews/hardlight-reference-r3.html) | Tabbed artboard, round 3 (published https://claude.ai/artifact/F8uDKj1rCLpBJydcgUmspU) |
