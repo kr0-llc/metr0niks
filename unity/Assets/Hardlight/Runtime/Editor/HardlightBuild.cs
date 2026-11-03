@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -38,6 +39,8 @@ namespace Hardlight.Runtime
             var resizable = PlayerSettings.resizableWindow; var w = PlayerSettings.defaultScreenWidth; var h = PlayerSettings.defaultScreenHeight;
             var background = PlayerSettings.runInBackground; var compression = PlayerSettings.WebGL.compressionFormat; var fallback = PlayerSettings.WebGL.decompressionFallback;
             bool ok = false;
+            var buildTarget = target == BuildTarget.WebGL ? NamedBuildTarget.WebGL : NamedBuildTarget.Standalone;
+            var stripping = PlayerSettings.GetManagedStrippingLevel(buildTarget);
             var missingShaders = HlShaderRefs.Missing();
             if (missingShaders.Length > 0)
             {
@@ -51,6 +54,7 @@ namespace Hardlight.Runtime
                 PlayerSettings.productName = "Metr0niks Hardlight Raid"; PlayerSettings.companyName = "kr0";
                 PlayerSettings.fullScreenMode = FullScreenMode.Windowed; PlayerSettings.resizableWindow = true;
                 PlayerSettings.defaultScreenWidth = 1280; PlayerSettings.defaultScreenHeight = 720;
+                PlayerSettings.SetManagedStrippingLevel(buildTarget, ManagedStrippingLevel.Medium);   // smaller managed code; the LAN smoke test proves Netcode survives it
                 PlayerSettings.runInBackground = true;       // a copy that is not focused must keep stepping (two copies on one PC)
                 PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip; PlayerSettings.WebGL.decompressionFallback = true;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -67,6 +71,7 @@ namespace Hardlight.Runtime
             {
                 PlayerSettings.productName = product; PlayerSettings.companyName = company; PlayerSettings.fullScreenMode = fullscreen;
                 PlayerSettings.resizableWindow = resizable; PlayerSettings.defaultScreenWidth = w; PlayerSettings.defaultScreenHeight = h;
+                PlayerSettings.SetManagedStrippingLevel(buildTarget, stripping);
                 PlayerSettings.runInBackground = background; PlayerSettings.WebGL.compressionFormat = compression; PlayerSettings.WebGL.decompressionFallback = fallback;
                 if (File.Exists(IdPath)) { AssetDatabase.DeleteAsset(IdPath); }
                 AssetDatabase.SaveAssets();
