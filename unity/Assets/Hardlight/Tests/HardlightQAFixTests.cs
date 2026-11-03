@@ -98,5 +98,23 @@ namespace Hardlight.Tests
             m.BeamE = -1; Assert.AreEqual(1f, Raid.BeamFrac(m), 1e-5f);
             m.BeamE = HlTune.PlasmaCap * 0.25f; Assert.AreEqual(0.25f, Raid.BeamFrac(m), 1e-5f);
         }
+
+        [Test]
+        public void TheNetsightCamera_PansAndZoomsOutFurther_WithoutTouchingTheSim()
+        {
+            var go = new GameObject("net cam test"); var camGo = new GameObject("cam test cam");
+            try
+            {
+                var cam = camGo.AddComponent<Camera>(); var cc = go.AddComponent<ChaseCamera>(); cc.Cam = cam; cc.Netsight = 1f;
+                var feet = new Vector3(100, 0, 100);
+                cc.Follow(feet, null, 0.016f); var home = cam.transform.position;
+                cc.NetPan = new Vector2(30, -20); cc.Follow(feet, null, 0.016f);
+                Assert.AreEqual(30f, cam.transform.position.x - home.x, 0.01f); Assert.AreEqual(-20f, cam.transform.position.z - home.z, 0.01f);
+                cc.NetPan = Vector2.zero; cc.NetZoom = 2f; cc.Follow(feet, null, 0.016f);
+                Assert.Greater(Vector3.Distance(cam.transform.position, feet + Vector3.up * 6), Vector3.Distance(home, feet + Vector3.up * 6) * 1.9f, "zoomed out to twice the overview distance");
+                Assert.GreaterOrEqual(ChaseCamera.NetZoomMax, 2f);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(camGo); }
+        }
     }
 }

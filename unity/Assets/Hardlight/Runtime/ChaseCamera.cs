@@ -44,6 +44,11 @@ namespace Hardlight.Runtime
         public float WallGap = 2.5f;   // juicer hook: how far the lens keeps off a side wall (blockers stipple out, so it can be small)
         public bool InvertY;
         public CameraView View;                    // set from Settings; the maths below read the view's numbers, never the aim (HlInput.Aim casts from this camera)
+        // Netsight pan and zoom (view only; the sim never sees them, and the cursor ray still gives the map point): WASD pans the map camera in
+        // metres from the mech, the wheel zooms the overview out (up to NetZoomMax x its 150 m) or in. Reset when the map opens.
+        public Vector2 NetPan; public float NetZoom = 1f;
+        public const float NetZoomMin = 0.5f, NetZoomMax = 2.4f, NetPanMax = 140f;
+        public void NetsightView_Reset() { NetPan = Vector2.zero; }
         public float Netsight;                     // M3: 0 chase, 1 the high 58-degree overview (lerped by the runner over 0.4 s)
         public Vector3 Pivot { get; private set; }
         float dist, fov, low, shoulderNow = -1;
@@ -91,7 +96,7 @@ namespace Hardlight.Runtime
             {
                 float n = Mathf.SmoothStep(0, 1, Netsight);
                 var nrot = Quaternion.Euler(58f, Yaw, 0);
-                var npos = mechFeet + new Vector3(0, 6, 0) - nrot * Vector3.forward * 150f;
+                var npos = mechFeet + new Vector3(NetPan.x, 6, NetPan.y) - nrot * Vector3.forward * (150f * NetZoom);
                 pos = Vector3.Lerp(pos, npos, n); rot = Quaternion.Slerp(rot, nrot, n); fov = Mathf.Lerp(fov, 34f, n);
             }
             Cam.fieldOfView = fov;
