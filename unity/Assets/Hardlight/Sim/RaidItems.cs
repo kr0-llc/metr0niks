@@ -32,7 +32,7 @@ namespace Hardlight.Sim
             p.Cue -= dt; p.BeamCool -= dt;
             if (held && p.Over <= 0 && !p.BeamLock && p.BeamE > 0)
             {
-                if (!p.Beaming) { p.Beaming = true; Emit(HlEv.BeamOn, p.Idx, 0, p.X, p.Y, p.Z, p.BeamE); }
+                if (!p.Beaming) { p.Beaming = true; Emit(HlEv.BeamOn, p.Idx, 0, p.X, p.Y, p.Z, p.BeamE); shakeTicks(p, 1, Grade.None); }   // lighting the beam smashes the ticks riding the mech
                 p.BeamE = Math.Max(0, p.BeamE - dt);
                 if (p.BeamCool <= 0) { firePlasma(p); p.BeamCool = Math.Max(p.BeamCool, -dt) + 1f / HlTune.PlasmaRate; }
                 if (p.BeamE <= 0) { p.BeamLock = true; p.Beaming = false; Emit(HlEv.BeamOff, p.Idx, 1, p.X, p.Y, p.Z, 0); }
@@ -60,6 +60,7 @@ namespace Hardlight.Sim
             HeavyMuzzle(p, out float tx, out float ty, out float tz);
             float dx = p.AimX - tx, dy = p.AimY - ty, dz = p.AimZ - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
             if (d < 4f) { Forward(p.Aim, out dx, out dz); dy = 0; d = 1; }
+            if (pointBlank(p)) shootTicks(p);
             float sp = HlTune.PlasmaSpread;
             float ux = dx / d + (Rng.Float() - .5f) * sp, uy = dy / d + (Rng.Float() - .5f) * sp * .5f, uz = dz / d + (Rng.Float() - .5f) * sp;
             float ul = (float)Math.Sqrt(ux * ux + uy * uy + uz * uz); ux /= ul; uy /= ul; uz /= ul;
@@ -89,6 +90,7 @@ namespace Hardlight.Sim
             Muzzle(p, out float tx, out float ty, out float tz);
             float dx = p.AimX - tx, dy = p.AimY - ty, dz = p.AimZ - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
             if (d < 4f) { Forward(p.Aim, out dx, out dz); dy = 0; d = 1; }
+            if (pointBlank(p)) shootTicks(p);
             float ux = dx / d, uy = dy / d, uz = dz / d;
             float end = HlTune.RailRange, travelled = 0;
             var ids = new int[3]; var sums = new float[3];
@@ -214,6 +216,7 @@ namespace Hardlight.Sim
             if (locked) Emit(HlEv.Cooled, p.Idx);
             float r2 = HlTune.VentRadius * HlTune.VentRadius, dmg = HlTune.VentDmg * p.Stats.DmgMul * p.Stats.ActiveUp;
             float cy = p.Y + HlTune.MechHeight * 0.5f;
+            shakeTicks(p, 0, Grade.None);   // the vent throws the ticks off (and the burst below then catches them)
             foreach (var e in Enemies)
             {
                 if (!e.Alive || e.Dropping) continue;

@@ -11,7 +11,7 @@ namespace Hardlight.Runtime
     // the sim's Enemy (Wind, Ax..Az); changes no rule.
     public sealed class SniperView : MonoBehaviour
     {
-        EnemyView host; Transform gun, lamp; LineRenderer beam, ring; Material lampMat;
+        EnemyView host; Transform root, gun, lamp; float baseScale, landT, squat; bool wasAir; LineRenderer beam, ring; Material lampMat;
         const float RifleLen = 4.2f, Tip = 3.8f;
 
         public static SniperView Attach(EnemyView host, Enemy e)
@@ -24,7 +24,7 @@ namespace Hardlight.Runtime
         {
             var gm = host.RM(RosterLook.Gunmetal); var red = host.RM(Pal.GovRed); var deep = host.RM(Pal.GovRedDeep);
             var haz = host.RM(RosterLook.Hazard); var eye = host.RM(Pal.GovGlow, true);
-            var root = PInk.Pivot(transform, "scale", Vector3.zero); root.localScale = Vector3.one * (e.H / 3.6f);
+            root = PInk.Pivot(transform, "scale", Vector3.zero); baseScale = e.H / 3.6f; root.localScale = Vector3.one * baseScale;
             PInk.Cyl(root, new Vector3(0, 0.08f, 0), 3.0f, 0.16f, gm);                                              // the roof pad it stands on
             foreach (var s in new[] { -1, 1 })                                                                         // two lanky legs, knees bent back
             {
@@ -58,10 +58,26 @@ namespace Hardlight.Runtime
             ring = RosterLook.Line(transform, "lock ring", 0.2f, 28, true);
         }
 
+        // Crouch, leap, land: it squats (the tell), stretches in the air, and squashes on the landing before it stands again.
+        void Leap(Enemy e)
+        {
+            bool jumping = e.State == EState.Jump, air = jumping && e.Crouch <= 0f;
+            if (wasAir && !air) landT = 0.28f;
+            wasAir = air;
+            landT = Mathf.Max(0f, landT - Time.deltaTime);
+            float want = 0f;                                                  // + stretched, - squashed
+            if (jumping && e.Crouch > 0f) want = -0.38f;                      // crouching
+            else if (air) want = 0.16f;                                       // in the air
+            else if (landT > 0f) want = -0.3f * landT / 0.28f;               // the landing squash fades
+            squat = Mathf.Lerp(squat, want, Time.deltaTime * (want < squat ? 22f : 12f));
+            root.localScale = new Vector3(1f - squat * 0.45f, 1f + squat, 1f - squat * 0.45f) * baseScale;
+        }
+
         void LateUpdate()
         {
             var e = host.Last; if (e == null) return;
             lamp.localScale = Vector3.one * (0.14f + 0.05f * Mathf.Sin(Time.time * 3f + e.Id));
+            Leap(e);
             bool winding = e.Wind > 0 && !e.Dropping && e.State != EState.Jump;
             bool locked = winding && e.Wind <= HlRoster.SniperLockAt;
             // the rifle swings up or down at what it is aiming at; at rest it points a little down the street

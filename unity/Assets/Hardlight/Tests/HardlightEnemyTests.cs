@@ -120,7 +120,7 @@ namespace Hardlight.Tests
             for (int i = 0; i < 120 && !hopped; i++) { r.Step(new[] { Stand(m) }); hopped = Has(r, HlEv.SniperHop); }
             Assert.IsTrue(hopped, "a mech inside SniperNearHop sends it hopping");
             Assert.AreEqual(EState.Jump, s.State);
-            Run(r, (int)(HlRoster.SniperHopTime * 60) + 5);
+            Run(r, (int)((HlRoster.SniperCrouch + HlRoster.SniperHopTime * 4) * 60) + 5);
             Assert.AreEqual(EState.Hunt, s.State); Assert.AreNotEqual(was, s.Perch, "on a different chunk");
         }
 
@@ -130,9 +130,12 @@ namespace Hardlight.Tests
             var r = Quiet(); var m = Plaza(r); var s = Perched(r);
             var perch = r.District.Chunks[s.Perch]; float hp = s.Hp, y0 = s.Y;
             r.District.Break(perch);
+            foreach (var c in r.District.Chunks)   // the sniper is big now: a neighbouring roof within a short drop under its feet would catch it, so that goes too
+                if (c.State == ChunkState.Standing && c.MaxY + 1 >= y0 - HlRoster.SniperFallMin && s.X > c.MinX - HlRoster.SniperRadius && s.X < c.MaxX + 1 + HlRoster.SniperRadius && s.Z > c.MinZ - HlRoster.SniperRadius && s.Z < c.MaxZ + 1 + HlRoster.SniperRadius) r.District.Break(c);
             bool fell = false;
-            for (int i = 0; i < 240 && !fell; i++) { r.Step(new[] { Stand(m) }); fell = Has(r, HlEv.SniperFell); }
-            Assert.IsTrue(fell, "it hit the street");
+            var trace = new System.Text.StringBuilder();
+            for (int i = 0; i < 240 && !fell; i++) { r.Step(new[] { Stand(m) }); fell = Has(r, HlEv.SniperFell); foreach (var e in r.Events) if (e.A == s.Id || e.Type == HlEv.ChunkFall || e.Type == HlEv.ChunkBroken) trace.Append(i + ":" + e.Type + " "); if (i % 20 == 0) trace.Append("[y" + s.Y.ToString("0.0") + " " + s.State + "] "); r.Events.Clear(); }
+            Assert.IsTrue(fell, "it hit the street: state " + s.State + " y " + s.Y + " from " + y0 + " perch " + s.Perch + " fallFrom " + s.FallFrom + " stag " + s.Stag + " hp " + s.Hp + "/" + hp + " " + trace);
             Assert.Less(s.Y, y0 - HlRoster.SniperFallMin);
             Assert.That(s.Hp, Is.LessThanOrEqualTo(hp - HlRoster.SniperFallDmg + 0.5f), "the fall hurt");
             Assert.Greater(s.Stag, 0f, "and stunned it"); Assert.AreEqual(-1, s.Perch);
@@ -290,7 +293,7 @@ namespace Hardlight.Tests
         {
             var r = Quiet(); var b = Wall(r, out _); b.Head += (float)Math.PI;     // turned its back
             float d = r.hitEnemy(b, 8, 0, HitKind.Light, Grade.None);
-            Assert.AreEqual(Math.Round(8 * HlTune.WalkerMinigun), d, "it takes the armoured half");
+            Assert.AreEqual(Math.Round(8 * HlTune.WalkerMinigun * HlRoster.BulwarkBackMul), d, "it takes the armoured half, and the back is the weak side");
         }
 
         [Test]
@@ -569,6 +572,227 @@ namespace Hardlight.Tests
 #endif
             }
             Assert.IsTrue(all, "some seed of six reaches the boss and takes it through all three phases; last log: " + log);
+        }
+    
+        // ================================================================== kr0's first play: ticks, the sniper's leaps, a relentless Bulwark
+
+        static Enemy Rider(Raid r, Mech m, int idShift = 0) { var t = Tick(r, m.X, m.Z); t.Latch = 0; t.T = 0; t.Id += idShift; return t; }
+
+        [Test]
+        public void Tick_LatchedForTheFuse_Detonates_HurtsTheMech_AndLeavesNoScrap()
+        {
+            var r = Quiet(); var m = Plaza(r); var t = Rider(r, m); r.Scraps.Clear();
+            float armor = m.Armor; int kills = m.Kills;
+            Run(r, (int)(HlRoster.TickFuse * 60) - 6);
+            Assert.IsTrue(t.Alive, "not before the fuse is out"); Assert.AreEqual(0, Count(r, HlEv.TickBoom));
+            Run(r, 12);
+            Assert.IsFalse(t.Alive); Assert.AreEqual(1, Count(r, HlEv.TickBoom));
+            Assert.AreEqual(armor - HlRoster.TickBlastDmg * t.DmgMul, m.Armor, 0.01f, "a modest blast: about 6");
+            Assert.AreEqual(0, r.Scraps.Count, "no scrap"); Assert.AreEqual(kills, m.Kills, "and no kill credit");
+            Assert.AreEqual(0, Count(r, HlEv.EnemyKilled));
+        }
+
+        [Test]
+        public void Tick_BeepsInTheLastSecondOrSoBeforeItGoesOff_NotBefore()
+        {
+            var r = Quiet(); var m = Plaza(r); Rider(r, m);
+            Run(r, (int)((HlRoster.TickFuse - HlRoster.TickBeepFrom) * 60) - 3);
+            Assert.AreEqual(0, Count(r, HlEv.TickBeep), "quiet while the fuse is long");
+            Run(r, (int)(HlRoster.TickBeepFrom * 60) - 3);
+            int beeps = Count(r, HlEv.TickBeep);
+            Assert.That(beeps, Is.InRange(3, 5), "three or four beeps");
+            foreach (var e in r.Events) if (e.Type == HlEv.TickBeep) Assert.LessOrEqual(e.V, HlRoster.TickBeepFrom + 0.02f);
+        }
+
+        [Test]
+        public void Tick_AJumpJetBurstShakesRidingTicksOff()
+        {
+            var r = Quiet(); var m = Plaza(r); var a = Rider(r, m);
+            r.Step(new[] { Stand(m, PilotInput.Jet) });
+            Assert.AreEqual(-1, a.Latch); Assert.AreEqual(1, Count(r, HlEv.TickShaken)); Assert.AreEqual(0f, First(r, HlEv.TickShaken).V);
+            Assert.Greater(a.Stag, 0f);
+        }
+
+        [Test]
+        public void Tick_APlasmaBeamStartingSmashesRidingTicks_AndTheWinchDoesToo()
+        {
+            var r = Quiet("plasma"); var m = Plaza(r); var a = Rider(r, m);
+            r.Step(new[] { Stand(m, PilotInput.Heavy) });
+            Assert.IsFalse(a.Alive, "lighting the beam smashed it");
+            var r2 = Quiet("winch"); var m2 = Plaza(r2); var b = Rider(r2, m2);
+            r2.firePile(m2, Grade.Good);
+            Assert.IsFalse(b.Alive, "so does the winch's heavy");
+        }
+
+        [Test]
+        public void Tick_TheCryoVentThrowsRidingTicksOff()
+        {
+            var r = Quiet("vent"); var m = Plaza(r); var a = Rider(r, m);
+            r.Step(new[] { Stand(m, PilotInput.Ability) });
+            Assert.AreEqual(-1, a.Latch); Assert.AreEqual(1, Count(r, HlEv.TickShaken));
+        }
+
+        [Test]
+        public void Tick_APlasmaBeamAimedAtYourOwnBodyKillsRidingTicks()
+        {
+            var r = Quiet("plasma"); var m = Plaza(r);
+            r.Step(new[] { Stand(m, PilotInput.Heavy) });                      // the beam is on, aimed down the street
+            var a = Rider(r, m); r.Events.Clear();
+            for (int i = 0; i < 6 && a.Alive; i++) r.Step(new[] { At(m.X + 1f, m.Y + HlTune.EyeHeight, m.Z, PilotInput.Heavy) });   // turned on itself
+            Assert.IsFalse(a.Alive); Assert.AreEqual(2f, First(r, HlEv.TickShaken).V, "shot point-blank");
+        }
+
+        [Test]
+        public void Tick_ARailSlugAimedAtYourOwnBodyKillsRidingTicks_AndOneAimedAwayDoesNot()
+        {
+            var r = Quiet("rail"); var m = Plaza(r); var a = Rider(r, m);
+            r.Step(new[] { Stand(m, PilotInput.Fire) });
+            Assert.IsTrue(a.Alive, "a slug down the street leaves it");
+            Run(r, 90);
+            r.Step(new[] { At(m.X + 1f, m.Y + HlTune.EyeHeight, m.Z, PilotInput.Fire) });
+            Assert.IsFalse(a.Alive, "a slug at your own feet clears it");
+        }
+
+        [Test]
+        public void Sniper_IsAboutOnePointFourTimesBigger()
+        {
+            Assert.AreEqual(1.3f * 1.4f, HlRoster.SniperRadius, 0.02f); Assert.AreEqual(3.6f * 1.4f, HlRoster.SniperHeight, 0.02f);
+            var r = Quiet(); Plaza(r); r.Spawn(3); var s = r.Enemies[0];
+            Assert.AreEqual(HlRoster.SniperRadius, s.R, 0.001f); Assert.AreEqual(HlRoster.SniperHeight, s.H, 0.001f);
+        }
+
+        // Drives a perched sniper through a hop and returns the events in order.
+        static List<HlEv> HopOf(Raid r, Mech m, Enemy s, out int airTicks, out bool shotInAir)
+        {
+            m.X = s.X - 8f; m.Z = s.Z; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
+            var seq = new List<HlEv>(); airTicks = 0; shotInAir = false; bool started = false;
+            for (int i = 0; i < 600; i++)
+            {
+                r.Step(new[] { Stand(m) });
+                foreach (var e in r.Events) if (e.Type == HlEv.SniperCrouch || e.Type == HlEv.SniperHop || e.Type == HlEv.SniperLand) { seq.Add(e.Type); started = true; }
+                bool air = s.State == EState.Jump && s.Crouch <= 0f && started;
+                if (air) { airTicks++; if (s.Wind > 0 || Has(r, HlEv.SniperTell) || Has(r, HlEv.SniperShot)) shotInAir = true; }
+                r.Events.Clear();
+                if (started && s.State != EState.Jump) break;
+            }
+            return seq;
+        }
+
+        [Test]
+        public void Sniper_Relocates_ByACrouchThenAQuickLeapThenALanding_NotAGlide()
+        {
+            var r = Quiet(); var m = Plaza(r); var s = Perched(r);
+            var seq = HopOf(r, m, s, out int air, out bool shot);
+            Assert.AreEqual(HlEv.SniperCrouch, seq[0], "the crouch is the tell");
+            Assert.AreEqual(HlEv.SniperHop, seq[1]); Assert.AreEqual(HlEv.SniperLand, seq[seq.Count - 1]);
+            int legs = 0; foreach (var e in seq) if (e == HlEv.SniperHop) legs++;
+            Assert.AreEqual(legs * HlRoster.SniperHopTime * 60f, air, 4f * legs, "about 0.8 s in the air per leap");
+            Assert.IsFalse(shot, "it never shoots airborne");
+            Assert.AreEqual(EState.Hunt, s.State);
+        }
+
+        [Test]
+        public void Sniper_ALeapIsABallisticArc_UpAndOverAndDown()
+        {
+            var r = Quiet(); var m = Plaza(r); var s = Perched(r);
+            m.X = s.X - 8f; m.Z = s.Z; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
+            float peak = s.Y, mid = float.NaN; bool left = false;
+            for (int i = 0; i < 400; i++)
+            {
+                r.Step(new[] { Stand(m) });
+                if (s.State == EState.Jump && s.Crouch <= 0f && s.T > 0) { left = true; peak = Math.Max(peak, s.Y); if (float.IsNaN(mid) && s.T <= HlRoster.SniperHopTime * 0.5f) mid = s.Y; }
+                if (left && s.State != EState.Jump) break;
+            }
+            Assert.IsTrue(left);
+            Assert.Greater(peak, Math.Max(s.Ay, s.Aux) + 1f, "it rises above both roofs");
+            Assert.AreEqual((s.Ay + s.Aux) * 0.5f + HlRoster.SniperHopArc, mid, 0.6f, "the apex is the arc above the straight line");
+        }
+
+        [Test]
+        public void Sniper_AFarPerchIsReachedByMoreThanOneLeap_EachNoLongerThanTheLeapMax()
+        {
+            var r = Quiet(); var m = Plaza(r); var s = Perched(r);
+            Chunk far = null; float best = 0;
+            foreach (var c in r.District.Chunks)
+            {
+                if (c.State != ChunkState.Standing || (c.Kind != ChunkKind.Block && c.Kind != ChunkKind.Span) || c.MaxY + 1 < 6 || c.MaxY + 1 - s.Y > HlRoster.SniperLeapRise) continue;
+                float d = (c.CentreX - s.X) * (c.CentreX - s.X) + (c.CentreZ - s.Z) * (c.CentreZ - s.Z);
+                float lim = 2f * HlRoster.SniperLeapMax - 2f; if (d > best && d < lim * lim) { best = d; far = c; }
+            }
+            Assert.NotNull(far); Assert.Greater(Math.Sqrt(best), HlRoster.SniperLeapMax + 5f, "a perch out of one leap's reach");
+            s.State = EState.Jump; s.Crouch = 0.01f; s.FinX = far.CentreX; s.FinZ = far.CentreZ; s.FinY = far.MaxY + 1; s.Perch = far.Id;
+            int legs = 0;
+            for (int i = 0; i < 1200 && s.State == EState.Jump; i++)
+            {
+                r.Step(new[] { Stand(m) });
+                foreach (var e in r.Events) if (e.Type == HlEv.SniperHop)
+                {
+                    legs++;
+                    float len = (float)Math.Sqrt((e.X2 - e.X) * (e.X2 - e.X) + (e.Z2 - e.Z) * (e.Z2 - e.Z));
+                    Assert.LessOrEqual(len, HlRoster.SniperLeapMax + 0.5f, "leg " + legs + " from " + e.X + "," + e.Y + "," + e.Z + " to " + e.X2 + "," + e.Y2 + "," + e.Z2 + " final " + s.FinX + "," + s.FinY + "," + s.FinZ);
+                }
+                r.Events.Clear();
+            }
+            Assert.GreaterOrEqual(legs, 2, "several leaps over other roofs");
+        }
+
+        [Test]
+        public void Sniper_IsHittableWhileInTheAir()
+        {
+            var r = Quiet(); var m = Plaza(r); var s = Perched(r);
+            m.X = s.X - 8f; m.Z = s.Z; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
+            for (int i = 0; i < 200 && !(s.State == EState.Jump && s.Crouch <= 0f && s.T > 0.3f); i++) r.Step(new[] { Stand(m) });
+            Assert.AreEqual(EState.Jump, s.State); float hp = s.Hp;
+            Assert.Greater(r.hitEnemy(s, 10f, 0, HitKind.Heavy, Grade.Good), 0f); Assert.Less(s.Hp, hp);
+        }
+
+        [Test]
+        public void Bulwark_TurnsAtHalfTheFirstCut_AndSlowerStillMidCharge()
+        {
+            Assert.LessOrEqual(HlRoster.BulwarkTurn, 0.35f + 1e-4f);
+            Assert.Less(HlRoster.BulwarkTellTurn, HlRoster.BulwarkTurn);
+            var r = Quiet(); var m = Plaza(r);
+            var b = Put(r, EnemyKind.Bulwark, m.X + 30f, m.Z); b.Cd = 999;
+            b.State = EState.Tell; b.T = 99f; b.Cx = 0; b.Cz = -1; b.Head = 0;   // winding up a bash at something behind it
+            Run(r, 60);
+            float turned = Math.Abs((float)Math.Atan2(Math.Sin(b.Head), Math.Cos(b.Head)));
+            Assert.AreEqual(HlRoster.BulwarkTellTurn, turned, 0.04f, "the wind-up barely turns");
+        }
+
+        [Test]
+        public void Bulwark_KeepsWalkingAtAMechWhileItRecovers_AndWhileItStillTurns()
+        {
+            var r = Quiet(); var m = Plaza(r);
+            var b = Put(r, EnemyKind.Bulwark, m.X + 30f, m.Z); b.Cd = 999; Face(b, m.X, m.Z);
+            b.State = EState.Recover; b.T = 99f; float x0 = b.X;
+            Run(r, 60);
+            Assert.Less(b.X, x0 - 0.5f, "it kept coming through the recovery");
+            var r2 = Quiet(); var m2 = Plaza(r2);
+            var c = Put(r2, EnemyKind.Bulwark, m2.X + 30f, m2.Z); c.Cd = 999; c.Head = (float)Math.Atan2(m2.X - c.X, m2.Z - c.Z) + 1.2f;   // 70 degrees off
+            float x1 = c.X, z1 = c.Z; Run(r2, 30);
+            Assert.Greater(Math.Abs(c.X - x1) + Math.Abs(c.Z - z1), 0.05f, "it moves on while it turns round");
+        }
+
+        [Test]
+        public void Bulwark_BashesAgainSoonerThanBefore()
+        {
+            Assert.LessOrEqual(HlRoster.BashCooldown, 1f); Assert.LessOrEqual(HlRoster.BashRecover, 0.5f + 1e-4f);
+        }
+
+        [Test]
+        public void Bulwark_TheBackIsTheWeakSide_HitsFromBehindDoOneAndAHalfTimes()
+        {
+            var r = Quiet(); var m = Plaza(r);
+            var b = Put(r, EnemyKind.Bulwark, m.X + 14f, m.Z); b.Shield = 1000f; b.State = EState.Hunt;      // shield down so only the angle differs
+            Face(b, m.X, m.Z);
+            float front = r.hitEnemy(b, 20f, 0, HitKind.Light, Grade.None, true); b.Hp = b.MaxHp;
+            b.Head += (float)Math.PI;                                                                          // back to the mech
+            float back = r.hitEnemy(b, 20f, 0, HitKind.Light, Grade.None, true);
+            Assert.AreEqual(Math.Round(20f * HlRoster.BulwarkBackMul), back, 0.01f);
+            Assert.Greater(back, front);
+            Face(b, m.X, m.Z); b.Head += 1.2f;                                                                 // side on, about 70 degrees
+            b.Hp = b.MaxHp; float side = r.hitEnemy(b, 20f, 0, HitKind.Light, Grade.None, true);
+            Assert.AreEqual(front, side, 0.01f, "the side is not the weak side");
         }
     }
 }

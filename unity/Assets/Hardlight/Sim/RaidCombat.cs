@@ -156,13 +156,13 @@ namespace Hardlight.Sim
             if (perfect) { setCombo(p, Combo.AfterPerfect(Rules, p.Combo)); Bandwidth.Add(HlTune.BwPerfect); }
             else if (grade == Grade.Miss) { setCombo(p, 1); if (p.Stats.Heavy == HeavyKind.Pile || p.Stats.Heavy == HeavyKind.Winch) p.Retract = HlTune.PileRetract; }
             var gs = Stats.At(p.Idx, Wave); if (perfect) gs.Perfect++; else if (grade == Grade.Good) gs.Good++; else gs.Miss++;
+            shakeTicks(p, 1, grade);   // any heavy smashes the ticks riding this mech first (pile, winch, bunker-buster)
             if (p.Stats.Heavy == HeavyKind.Buster) { fireBuster(p, grade); return; }
             if (p.Stats.Heavy == HeavyKind.Winch) { fireWinch(p, grade); return; }
             Forward(p.Aim, out float ca, out float sa);
             float reach = Move.PileReach;
             Emit(HlEv.Heavy, p.Idx, 0, p.X + ca * reach, p.Y + HlTune.EyeHeight - 1.5f * HlTune.MechScale, p.Z + sa * reach, 0, grade);
             addHeat(p, HlTune.PileHeat);
-            shakeTicks(p, 1, grade);   // ticks riding this mech are smashed off first
             foreach (var b in Enemies)
             {
                 if (!b.Alive || b.Dropping) continue;
@@ -199,6 +199,7 @@ namespace Hardlight.Sim
             if (by_ != null && (kind == HitKind.Light || kind == HitKind.Heavy))
                 d *= by_.Stats.DmgMul * (kind == HitKind.Light ? by_.Stats.GunUp : by_.Stats.HeavyUp);   // T: x power, x upgrade
             if (kind == HitKind.Heavy) d *= Move.PileMult(grade);
+            if (e.Kind == EnemyKind.Bulwark && hitFromBehind(e, by)) d *= HlRoster.BulwarkBackMul;   // the back is the weak side
             if (e.Stag > 0) d *= 1 + HlTune.StaggerTaken;
             if (e.Ping > 0) d *= HlTune.PingDmg;   // a pinged enemy is marked: it takes more from every hit
             bool weak = e.Kind == EnemyKind.Boss && e.Weak > 0;   // a boss's weak points are open: hits count double and ignore its armour

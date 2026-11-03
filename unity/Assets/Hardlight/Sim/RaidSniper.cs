@@ -175,26 +175,80 @@ namespace Hardlight.Sim
         }
         readonly List<int> perchNodes = new List<int>();
 
-        // Leap to another perch in sight of the mech. False when there is none.
+        // Leap to another perch in sight of the mech. False when there is none. It crouches first (the tell), then leaps; a perch
+        // further than SniperLeapMax is reached by several leaps over other roofs. In the air or crouching it does not shoot, and any hit lands.
         bool tryHop(Enemy b, Mech p)
         {
             gatherPerches(p, b.Perch);
             if (perches.Count == 0) return false;
             var to = perches[Rng.Range(0, perches.Count)];
-            Emit(HlEv.SniperHop, b.Id, 0, b.X, b.Y, b.Z, HlRoster.SniperHopTime, Metr0niks.Core.Grade.None, to.X, to.Y, to.Z);
-            b.State = EState.Jump; b.T = HlRoster.SniperHopTime; b.Wind = 0; b.Vy = 0; b.FallFrom = 0;
-            b.Ax = b.X; b.Ay = b.Y; b.Az = b.Z; b.Cx = to.X; b.Cz = to.Z; b.Aux = to.Y; b.Perch = to.Chunk;
+            b.State = EState.Jump; b.Wind = 0; b.Vy = 0; b.FallFrom = 0; b.T = 0; b.Perch = to.Chunk;
+            b.FinX = to.X; b.FinY = to.Y; b.FinZ = to.Z;
+            b.Crouch = HlRoster.SniperCrouch;
+            Emit(HlEv.SniperCrouch, b.Id, 0, b.X, b.Y, b.Z, HlRoster.SniperCrouch, Metr0niks.Core.Grade.None, to.X, to.Y, to.Z);
             return true;
+        }
+
+        // Where the next leap lands: the final perch when it is within reach, else the roof within reach that gets nearest to it.
+        void planLeg(Enemy b)
+        {
+            float dFin = (float)Math.Sqrt(Dist2(b.X, b.Z, b.FinX, b.FinZ));
+            b.Cx = b.FinX; b.Cz = b.FinZ; b.Aux = b.FinY;
+            if (dFin <= HlRoster.SniperLeapMax && b.FinY - b.Y <= HlRoster.SniperLeapRise) return;
+            float best = dFin - 6f, lm2 = HlRoster.SniperLeapMax * HlRoster.SniperLeapMax; bool found = false;
+            foreach (var c in District.Chunks)
+            {
+                if (c.State != ChunkState.Standing || (c.Kind != ChunkKind.Block && c.Kind != ChunkKind.Span) || c.MaxY + 1 < 6) continue;
+                if (Dist2(c.CentreX, c.CentreZ, b.X, b.Z) > lm2 || Dist2(c.CentreX, c.CentreZ, b.X, b.Z) < 36f) continue;
+                if (c.MaxY + 1 - b.Y > HlRoster.SniperLeapRise) continue;
+                float dd = (float)Math.Sqrt(Dist2(c.CentreX, c.CentreZ, b.FinX, b.FinZ));
+                if (dd >= best || !standOn(c, out var o)) continue;
+                best = dd; found = true; b.Cx = o.X; b.Cz = o.Z; b.Aux = o.Y;
+            }
+            if (!found) { b.Cx = b.FinX; b.Cz = b.FinZ; b.Aux = b.FinY; }   // no roof on the way: the one long leap
+        }
+
+        // The centre-most spot on a chunk's top where the sniper has room to stand.
+        bool standOn(Chunk c, out Perch o)
+        {
+            o = default;
+            int top = c.MaxY + 1; var g = District.Grid;
+            for (int k = 0; k < PerchDx.Length; k++)
+            {
+                int px = (int)Math.Floor(c.CentreX) + PerchDx[k], pz = (int)Math.Floor(c.CentreZ) + PerchDz[k];
+                if (!g.InBounds(px, c.MaxY, pz) || District.ChunkOf[g.Index(px, c.MaxY, pz)] != c.Id) continue;
+                float fx = px + 0.5f, fz = pz + 0.5f;
+                if (Blocked(fx, fz, top, HlRoster.SniperRadius, HlRoster.SniperHeight) || FloorAt(fx, fz, HlRoster.SniperRadius, top) != top) continue;
+                o = new Perch { Chunk = c.Id, X = fx, Y = top, Z = fz };
+                return true;
+            }
+            return false;
+        }
+
+        void launchLeg(Enemy b)
+        {
+            planLeg(b);
+            b.Ax = b.X; b.Ay = b.Y; b.Az = b.Z; b.T = HlRoster.SniperHopTime;
+            Emit(HlEv.SniperHop, b.Id, 0, b.X, b.Y, b.Z, HlRoster.SniperHopTime, Metr0niks.Core.Grade.None, b.Cx, b.Aux, b.Cz);
         }
 
         void stepHop(Enemy b, float dt)
         {
+            if (b.Crouch > 0)                                                   // squatting for the leap: the tell
+            {
+                if ((b.Crouch -= dt) > 0) return;
+                b.Crouch = 0; launchLeg(b); return;
+            }
             b.T -= dt;
             float f = 1f - Math.Max(0f, b.T) / HlRoster.SniperHopTime;
             b.X = b.Ax + (b.Cx - b.Ax) * f; b.Z = b.Az + (b.Cz - b.Az) * f;
-            b.Y = b.Ay + (b.Aux - b.Ay) * f + HlRoster.SniperHopArc * (float)Math.Sin(Math.PI * f);
+            b.Y = b.Ay + (b.Aux - b.Ay) * f + 4f * HlRoster.SniperHopArc * f * (1f - f);   // a parabola: up, over, down
             if (b.T > 0) return;
-            b.X = b.Cx; b.Z = b.Cz; b.Y = b.Aux; b.State = EState.Hunt; b.Vy = 0;
+            b.X = b.Cx; b.Z = b.Cz; b.Y = b.Aux; b.Vy = 0;
+            bool last = Dist2(b.X, b.Z, b.FinX, b.FinZ) < 0.25f;
+            Emit(HlEv.SniperLand, b.Id, last ? 1 : 0, b.X, b.Y, b.Z);
+            if (!last) { b.Crouch = HlRoster.SniperChain; return; }               // another roof on the way: a short squat, then the next leap
+            b.State = EState.Hunt;
             b.JumpIn = Rng.Range(HlRoster.SniperHopMin, HlRoster.SniperHopMax);
             b.Cd = Math.Max(b.Cd, 0.8f);
             Emit(HlEv.EnemyLanded, b.Id, (int)b.Kind, b.X, b.Y, b.Z);

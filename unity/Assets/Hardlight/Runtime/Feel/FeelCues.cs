@@ -21,6 +21,8 @@ namespace Hardlight.Runtime.Feel
         // the roster (GDD-D66): rooftop sniper, tick drone, Bulwark, boss; appended so the earlier indices never move
         SniperLaser, SniperLock, SniperCrack, TickLatch, TickShake, ShieldBlock, ShieldBreak, ShieldUp, BulwarkBash,
         BossPhase, BossRoar, BossSlamTell, BossSlam, BossWeak, BossDown,
+        // kr0's first play: the tick's fuse and blast, the sniper's leap and landing; appended so the earlier indices never move
+        TickBeep, TickBoom, SniperLeap, SniperLand,
     }
 
     public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet, RedCharge }

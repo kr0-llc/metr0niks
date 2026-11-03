@@ -9,13 +9,15 @@ namespace Hardlight.Sim
     public static class HlRoster
     {
         // ---- rooftop sniper: perches on a chunk top with a line of sight, a long laser tell, one hard shot
-        public const float SniperHp = 110f, SniperRadius = 1.3f, SniperHeight = 3.6f;
+        public const float SniperHp = 110f, SniperRadius = 1.82f, SniperHeight = 5.04f;   // 1.4x the first cut: kr0 found it too small
         public const float SniperSight = 80f;                  // 15 GDD metres, cut to the district
         public const float SniperRangeLo = 22f, SniperRangeHi = 68f;   // a perch is picked this far from the mech it hunts
         public const float SniperWind = 1.5f, SniperLockAt = 0.35f; // the laser tracks the mech, then locks this long before the shot
         public const float SniperEvery = 4.0f, SniperDmg = 20f, SniperHitR = 2.6f;   // a mech that has not left the locked point is hit
         public const float SniperHopMin = 7f, SniperHopMax = 10f;  // seconds on a perch before it hops (the GDD: 6 to 9)
-        public const float SniperBlindHop = 2f, SniperNearHop = 20f, SniperHopTime = 0.9f, SniperHopArc = 6f;
+        public const float SniperBlindHop = 2f, SniperNearHop = 20f;
+        public const float SniperHopTime = 0.8f, SniperHopArc = 5f;     // one leap: a quick parabola, 0.8 s in the air
+        public const float SniperCrouch = 0.45f, SniperChain = 0.12f, SniperLeapMax = 26f, SniperLeapRise = 10f;   // crouch tell before the first leap; the squat between chained leaps; the longest leap and the highest climb of one
         public const float SniperFallMin = 3f, SniperFallDmg = 60f, SniperStun = 2f;   // a fall of this many metres hurts and stuns
         public const float SniperRetry = 1f;                   // seconds between perch searches when it has none
         public const float SniperGiveUp = 12f, SniperStreetLo = 24f, SniperStreetHi = 60f;   // no sight and no roof for this long: it comes down to the street, in sight of a mech
@@ -28,6 +30,7 @@ namespace Hardlight.Sim
         public const float TickLatchRange = 3.2f;              // centre distance to the mech at which it latches
         public const float TickHeat = 5f;                      // heat per second, each latched tick (a mech drains 20)
         public const float TickShakeDist = 7f, TickShakeStun = 0.9f;   // a dash flings a latched tick this far and stuns it
+        public const float TickFuse = 3f, TickBlastDmg = 6f, TickBeepFrom = 1.2f, TickPointBlank = 4f, TickBeepEvery = 0.3f;   // latched this long and it detonates (modest damage, no scrap); it beeps for the last TickBeepFrom seconds
         public const float TickImpactMul = 3f;                 // Cryo vent and mortar splash (Impact hits) hurt it three times over
         public const float TickPackSpread = 2.4f, TickPackGap = 0.1f;   // metres between the ticks of a landing pack; seconds between their drops
         public const float TickDropHeight = 14f;
@@ -36,10 +39,11 @@ namespace Hardlight.Sim
 
         // ---- Bulwark: a slow walker behind a frontal shield, with a shoving bash
         public const float BulwarkHp = 220f, BulwarkRadius = 2.7f, BulwarkHeight = 7.2f;
-        public const float BulwarkSpeed = 1.1f * HlTune.SpeedK, BulwarkTurn = 0.7f;   // m/s and rad/s: slow to turn, so flanking works
+        public const float BulwarkSpeed = 1.1f * HlTune.SpeedK, BulwarkTurn = 0.35f, BulwarkTellTurn = 0.15f;   // m/s and rad/s: slow to turn (half the first cut, slower still in a bash wind-up), so getting behind it works
+        public const float BulwarkBackMul = 1.5f, BulwarkKeepWalk = 0.3f;   // hits from behind (outside its front half) do x1.5; it keeps this share of its speed while it is still turning
         public const float ShieldHalfAngle = 60f;              // degrees either side of its heading: the shield blocks inside it
         public const float ShieldBreak = 5f;                   // seconds the shield stays down after a Perfect or a collapse
-        public const float BashRange = 6.5f, BashTell = 0.55f, BashHitR = 7.0f, BashDmg = 15f, BashShove = 9f, BashRecover = 0.8f, BashCooldown = 2f, BashStruct = 100f;
+        public const float BashRange = 6.5f, BashTell = 0.55f, BashHitR = 7.0f, BashDmg = 15f, BashShove = 9f, BashRecover = 0.5f, BashCooldown = 0.9f, BashStruct = 100f;
         public const int BulwarkScrapMin = 10, BulwarkScrapMax = 12;
         public const float BwBulwark = 6f;
 
