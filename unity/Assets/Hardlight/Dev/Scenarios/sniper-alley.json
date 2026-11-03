@@ -1,0 +1,5 @@
+{
+  "name": "sniper-alley",
+  "note": "Level 2, wave 2: three rooftop snipers 55 m ahead on top of the wave's own. Runner build to test dodging laser locks.",
+  "level": 2, "wave": 2, "loadout": "runner", "spawns": ["sniper 3 ahead 55"]
+}

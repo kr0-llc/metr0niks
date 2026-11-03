@@ -1,0 +1,88 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+
+namespace Metr0niks.Core
+{
+    // The resume code (kr0 2026-11-03: no run saves while testing; a short string to copy and paste instead). "HL1-" plus the
+    // base64url of a compact binary: a version byte, then level, highest, bank, the raid seed, the records, the six fitted parts,
+    // every owned part (index in Parts.All, wear to 1/255, Mk), the Netsight hand and the salvaged crate parts, ending in an
+    // FNV-1a 32-bit checksum of everything before it. Blueprint unlocks are not stored: they follow from Highest and the records.
+    // An in-raid mark is never stored (a code is a garage state). Decode builds a CampaignSave and runs Validate on it.
+    // Part indexes are positions in Parts.All: reordering the list means a new version.
+    public static class CampaignCode
+    {
+        public const string Prefix = "HL1-";
+        const byte Version = 1;
+
+        public static string Encode(CampaignSave s)
+        {
+            if (s.Level > 255 || s.Highest > 255) throw new ArgumentException("level out of range");
+            var ms = new MemoryStream(); var w = new BinaryWriter(ms);
+            w.Write(Version);
+            w.Write((byte)s.Level); w.Write((byte)s.Highest); w.Write(s.Bank); w.Write(s.ClimbSeed);
+            var r = s.Records ?? new SaveRecords();
+            w.Write(r.Extracts); w.Write(r.Deaths); w.Write(r.BestCombo); w.Write(r.Overtimes); w.Write(r.ClimbsComplete); w.Write(r.MostBanked);
+            for (int i = 0; i < Parts.SlotCount; i++) w.Write((byte)(Parts.IndexOf(s.Fitted[i]) + 1));
+            w.Write((byte)s.Owned.Count);
+            foreach (var o in s.Owned) { w.Write((byte)Parts.IndexOf(o.Id)); w.Write((byte)Math.Round(Math.Max(0f, Math.Min(1f, o.Wear)) * 255f)); w.Write((byte)o.Mk); }
+            var hand = Loadout.HandValid(s.Hand) ? s.Hand : Loadout.DefaultHand();
+            foreach (var b in hand) w.Write(b);
+            var salv = s.Salvaged ?? new List<string>();
+            w.Write((byte)salv.Count); foreach (var id in salv) w.Write((byte)Parts.IndexOf(id));
+            w.Flush();
+            var body = ms.ToArray();
+            var all = new byte[body.Length + 4]; Array.Copy(body, all, body.Length);
+            uint sum = Fnv(body, body.Length);
+            for (int i = 0; i < 4; i++) all[body.Length + i] = (byte)(sum >> (8 * i));
+            return Prefix + Convert.ToBase64String(all).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        }
+
+        // Returns null and the save, or the reason the text is no good (shown to the player as typed).
+        public static string Decode(string text, RulesProfile rules, out CampaignSave save)
+        {
+            save = null;
+            if (string.IsNullOrWhiteSpace(text)) return "Paste a resume code first.";
+            var t = new StringBuilder(); foreach (char c in text) if (!char.IsWhiteSpace(c)) t.Append(c);
+            var code = t.ToString();
+            if (!code.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)) return "That is not a resume code (it starts with HL1-).";
+            byte[] all;
+            try
+            {
+                var b64 = code.Substring(Prefix.Length).Replace('-', '+').Replace('_', '/');
+                b64 = b64.PadRight((b64.Length + 3) / 4 * 4, '=');
+                all = Convert.FromBase64String(b64);
+            }
+            catch (FormatException) { return "The code has a character that does not belong; copy it again whole."; }
+            if (all.Length < 6) return "The code is too short; copy it again whole.";
+            uint want = 0; for (int i = 0; i < 4; i++) want |= (uint)all[all.Length - 4 + i] << (8 * i);
+            if (Fnv(all, all.Length - 4) != want) return "The code's checksum does not match: part of it is missing or changed.";
+            try
+            {
+                var r = new BinaryReader(new MemoryStream(all, 0, all.Length - 4));
+                if (r.ReadByte() != Version) return "That code is from a different version of the game.";
+                var s = new CampaignSave { Level = r.ReadByte(), Highest = r.ReadByte(), Bank = r.ReadInt32(), ClimbSeed = r.ReadInt32() };
+                s.Records = new SaveRecords { Extracts = r.ReadInt32(), Deaths = r.ReadInt32(), BestCombo = r.ReadInt32(), Overtimes = r.ReadInt32(), ClimbsComplete = r.ReadInt32(), MostBanked = r.ReadInt32() };
+                for (int i = 0; i < Parts.SlotCount; i++) { int ix = r.ReadByte() - 1; s.Fitted[i] = ix < 0 ? null : Part(ix); }
+                int n = r.ReadByte(); s.Owned = new List<OwnedPart>();
+                for (int i = 0; i < n; i++) s.Owned.Add(new OwnedPart { Id = Part(r.ReadByte()), Wear = r.ReadByte() / 255f, Mk = r.ReadByte() });
+                s.Hand = new[] { r.ReadByte(), r.ReadByte(), r.ReadByte() };
+                int m = r.ReadByte(); s.Salvaged = new List<string>(); for (int i = 0; i < m; i++) s.Salvaged.Add(Part(r.ReadByte()));
+                if (r.BaseStream.Position != r.BaseStream.Length) return "The code has extra data; copy it again whole.";
+                var bad = s.Validate(rules);
+                if (bad != null) return "The code is not a valid campaign: " + bad + ".";
+                save = s; return null;
+            }
+            catch (Exception e) when (e is EndOfStreamException || e is ArgumentException || e is IndexOutOfRangeException) { return "The code is damaged; copy it again whole."; }
+        }
+
+        static string Part(int index)
+        {
+            if (index < 0 || index >= Parts.All.Length) throw new ArgumentException("unknown part");
+            return Parts.All[index].Id;
+        }
+
+        static uint Fnv(byte[] b, int len) { uint h = 2166136261u; for (int i = 0; i < len; i++) { h ^= b[i]; h *= 16777619u; } return h; }
+    }
+}

@@ -18,6 +18,9 @@ namespace Hardlight.Runtime
     {
         public static HlGame Instance { get; private set; }
         public static string SaveDirOverride;                     // tests point the save somewhere else (never kr0's file)
+        // kr0 2026-11-03: no run saves while testing. The campaign lives in memory and moves between sessions as a resume code
+        // (CampaignCode); HlSaveStore and its write points stay, behind this flag. Settings (PlayerPrefs) always persist.
+        public static bool PersistCampaign = false;
         public Phase Phase { get; private set; }
         public HlSaveStore Store;
         public Campaign Campaign;
@@ -57,8 +60,8 @@ namespace Hardlight.Runtime
             run = GetComponent<HlRunner>();
             Store = new HlSaveStore(SaveDirOverride);
             LoadSettings();
-            var s = Store.Load();
-            LoadError = s == null ? Store.LastError : null;
+            var s = PersistCampaign ? Store.Load() : null;
+            LoadError = s == null && PersistCampaign ? Store.LastError : null;
             if (s != null)
             {
                 Campaign = new Campaign(s);
@@ -95,6 +98,7 @@ namespace Hardlight.Runtime
         // Writes the save; on an IO failure the state stays in memory, the player is told, and the next write point retries.
         public bool Save(CampaignSave s)
         {
+            if (!PersistCampaign) return true;                    // memory only: the resume code carries the campaign
             if (Store.Write(s)) { if (SaveFailed) { SaveFailed = false; Toast = null; } return true; }
             SaveFailed = true; Toast = "Couldn't save: " + Store.LastError; Debug.LogWarning("[Hardlight] " + Store.LastError);
             return false;
@@ -103,11 +107,41 @@ namespace Hardlight.Runtime
 
         public void NewCampaign()
         {
-            Store.Backup();                                       // the old save is kept as player-0.bak.json
+            if (PersistCampaign) Store.Backup();                  // the old save is kept as player-0.bak.json
             int seed = Math.Abs(Environment.TickCount) % 1000000 + 1;
             Campaign = new Campaign(CampaignSave.NewCampaign(seed));
             Save(Campaign.Save);
             LoadError = null;
+        }
+
+        // ---- the resume code (kr0 2026-11-03)
+
+        public static string ShortCode(string c) => c == null ? "" : c.Length <= 26 ? c : c.Substring(0, 22) + "...";
+        public void CopyResumeCode() { var c = ResumeCode(); if (c != null) GUIUtility.systemCopyBuffer = c; }
+        public string ResumeCode() => Campaign != null ? CampaignCode.Encode(Campaign.Save) : null;
+
+        /// Loads a campaign from a pasted code. Returns null on success, else the reason (shown to the player).
+        public string ResumeFromCode(string text)
+        {
+            var err = CampaignCode.Decode(text, RulesProfile.Default, out var save);
+            if (err != null) return err;
+            Campaign = new Campaign(save); LoadError = null; SeedText = ""; RollSeed();
+            Toast = "Campaign loaded from the code: level " + save.Level + ", " + save.Bank + " scrap.";
+            return null;
+        }
+
+        /// Redraws whatever is on screen from the campaign and the raid (the dev console calls it after every change).
+        public void RefreshUi()
+        {
+            if (run == null) return;
+            switch (Phase)
+            {
+                case Phase.Title: title.Show(true); break;
+                case Phase.Garage: garage.Refresh(); break;
+                case Phase.Briefing: briefing.Show(true); break;
+                case Phase.Report: report.Open(run.Raid); report.Skip(); break;
+                case Phase.Raid: run.RefreshMechViews(); break;
+            }
         }
 
         public void ResetBrokenSave() { NewCampaign(); ShowGarage(); }

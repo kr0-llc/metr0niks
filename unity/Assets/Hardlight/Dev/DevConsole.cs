@@ -1,0 +1,589 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using Hardlight.Runtime;
+using Hardlight.Sim;
+using Metr0niks.Core;
+using UnityEngine;
+
+namespace Hardlight.Dev
+{
+    // The dev and playtest command engine. One line is one command; "a; b" runs both. Every command works between ticks
+    // (the console, the Unity CLI and a build flag all call it outside Raid.Step; timed script steps run in the runner's
+    // BeforeStep hook), so it always lands on a tick boundary. A command that changes the game is refused in a networked session.
+    // Nothing here touches kr0's save: the first command that could write it moves the session to a temp folder (EnsureSandbox).
+    public sealed class DevConsole
+    {
+        public readonly DevContext Ctx;
+        public readonly DevSession Session;
+        readonly List<Cmd> cmds = new List<Cmd>();
+        public readonly List<string> History = new List<string>();
+
+        sealed class Cmd { public string Name, Args, Help; public Func<string[], string> Run; public bool Mutates = true; }
+
+        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+        public static readonly string[] CameraNames = { "chase", "far", "shoulder", "topdown" };
+
+        // Loadout presets by Slot order: Core, Arm-R, Arm-L, Shoulder, Legs, Reactor (null = the starter part).
+        public static readonly Dictionary<string, string[]> Presets = new Dictionary<string, string[]>
+        {
+            { "starter",    new string[] { null, "minigun", "pile", null, "jets", "mk1" } },
+            { "tank",       new string[] { "slag", "shotgun", "buster", "cryo", "treads", "mk3" } },
+            { "sniper",     new string[] { "composite", "rail", "winch", "magnet", "strider", "fusion" } },
+            { "demolition", new string[] { "slag", "minigun", "plasma", "mortar", "treads", "mk3" } },
+            { "runner",     new string[] { "composite", "minigun", "pile", "vent", "strider", "fusion" } },
+            { "brawler",    new string[] { "nanite", "shotgun", "buster", "cryo", "strider", "mk2" } },
+        };
+
+        public DevConsole(DevContext ctx, DevSession session = null)
+        {
+            Ctx = ctx; Session = session ?? new DevSession();
+            Register();
+        }
+
+        // ---- running
+
+        public string Run(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return "";
+            var sb = new StringBuilder();
+            foreach (var part in text.Split(new[] { ';', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var line = part.Trim(); if (line.Length == 0) continue;
+                if (sb.Length > 0) sb.Append('\n');
+                sb.Append(Exec(line));
+            }
+            return sb.ToString();
+        }
+
+        public string Exec(string line)
+        {
+            var a = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            if (a.Length == 0) return "";
+            var name = a[0].ToLowerInvariant();
+            foreach (var c in cmds)
+            {
+                if (c.Name != name) continue;
+                if (c.Mutates && Ctx.Net) return "error: dev commands are off in a networked session";
+                try { var res = c.Run(a); if (c.Mutates) Ctx.Game?.RefreshUi(); return res; }   // the screen shows the change at once
+                catch (Exception e) { return "error: " + e.Message; }
+            }
+            return "error: unknown command '" + name + "' (try: help)";
+        }
+
+        public IEnumerable<string> CommandNames() { foreach (var c in cmds) yield return c.Name; }
+
+        void Add(string name, string args, string help, Func<string[], string> run, bool mutates = true) =>
+            cmds.Add(new Cmd { Name = name, Args = args, Help = help, Run = run, Mutates = mutates });
+
+        // ---- the commands
+
+        void Register()
+        {
+            Add("help", "", "list the commands", a => Help(), false);
+            Add("level", "N", "set the climb level 1..5 (in a raid: and restart it)", a => SetLevel(Int(a, 1), Ctx.Game != null && Ctx.Game.Phase == Phase.Raid));
+            Add("wave", "N", "jump the raid to wave N (6 = Overtime), clearing the current wave", a => Wave(Int(a, 1)));
+            Add("seed", "S", "set the raid seed (a number, a word, or a code like 1234-L2); takes effect on restart", a => SetSeed(Rest(a, 1)));
+            Add("restart", "", "drop in again on the current seed and level", a => Restart());
+            Add("scrap", "N", "set the banked scrap (the garage wallet)", a => SetBank(Int(a, 1)));
+            Add("rscrap", "N", "set the scrap this raid carries", a => RaidScrap(Int(a, 1)));
+            Add("bandwidth", "N", "set the Netsight Bandwidth 0..100", a => Bandwidth(Num(a, 1)));
+            Add("heat", "N", "set the mech's heat 0..100", a => Heat(Num(a, 1)));
+            Add("armor", "N", "set the mech's armour (above the max raises the max)", a => Armor(Num(a, 1)));
+            Add("atb", "full|empty", "fill or empty the heavy's ATB", a => Atb(Arg(a, 1)));
+            Add("give", "PART", "own and fit a part (minigun shotgun rail pile buster winch plasma cryo vent mortar magnet jets strider treads composite slag nanite mk1 mk2 mk3 fusion)", a => Give(Arg(a, 1)));
+            Add("fit", "SLOT PART", "fit a part in core|armr|arml|shoulder|legs|reactor (owning it for free)", a => Fit(Arg(a, 1), Arg(a, 2)));
+            Add("loadout", "PRESET", "fit a whole build: " + string.Join(" ", new List<string>(Presets.Keys).ToArray()), a => Preset(Arg(a, 1)));
+            Add("hand", "P1 P2 P3", "set the Netsight hand: blackout mark ping decoy supply (or 1..5)", a => Hand(a));
+            Add("god", "on|off", "no damage taken", a => Flag("god", OnOff(a, 1)));
+            Add("noclip", "on|off", "move through chunks and fly (Space up, Ctrl down)", a => Flag("noclip", OnOff(a, 1)));
+            Add("freeze", "on|off", "enemies do not act", a => Flag("freeze", OnOff(a, 1)));
+            Add("infinite", "heat|bandwidth|ammo on|off", "heat stays 0 / Bandwidth stays full / cutter energy and shoulder cooldown never run out", a => Flag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)));
+            Add("timescale", "X", "step the sim faster or slower (0.05..8); the tick itself stays 60 Hz", a => TimeScale(Num(a, 1)));
+            Add("spawn", "KIND [elite] [n] [at X Z | ahead M]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead)", a => Spawn(a));
+            Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", a => Clear(a));
+            Add("killall", "", "kill every living enemy with credit (scrap, Bandwidth, stats)", a => KillAll());
+            Add("boss", "", "drop the boss 40 m ahead", a => Spawn(new[] { "spawn", "boss", "ahead", "40" }));
+            Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", a => Tp(a));
+            Add("cam", "chase|far|shoulder|topdown", "switch the camera view", a => Cam(Arg(a, 1)));
+            Add("netsight", "open|close", "open or close the Netsight map", a => Netsight(Arg(a, 1)));
+            Add("hud", "on|off", "show or hide the HUD", a => Hud(OnOff(a, 1)));
+            Add("screenshot", "[name]", "save a PNG to the -hlshots folder (default Temp/shots)", a => Shot(a.Length > 1 ? a[1] : null), false);
+            Add("log", "state", "one JSON line of the key raid state", a => Arg(a, 1).ToLowerInvariant() == "state" ? LogState() : "error: log state", false);
+            Add("code", "", "print the resume code for the current campaign (also on the garage and report screens)", a => Code(), false);
+            Add("resume", "CODE", "load a campaign from a resume code (not during a raid)", a => Resume(Rest(a, 1)));
+            Add("scenario", "FILE", "load a scenario JSON (a path, or a name in Assets/Hardlight/Dev/Scenarios)", a => RunScenario(Arg(a, 1)));
+        }
+
+        string Help()
+        {
+            var sb = new StringBuilder("Hardlight dev commands (a; b runs both):");
+            foreach (var c in cmds) sb.Append("\n  ").Append(c.Name).Append(c.Args.Length > 0 ? " " + c.Args : "").Append(" - ").Append(c.Help);
+            return sb.ToString();
+        }
+
+        // ---- argument helpers
+
+        static string Arg(string[] a, int i) { if (i >= a.Length) throw new Exception("missing argument; try: help"); return a[i]; }
+        static string Rest(string[] a, int i) { if (i >= a.Length) throw new Exception("missing argument; try: help"); return string.Join(" ", a, i, a.Length - i); }
+        static float Num(string[] a, int i)
+        {
+            if (!float.TryParse(Arg(a, i), NumberStyles.Float, Inv, out float v) || float.IsNaN(v) || float.IsInfinity(v)) throw new Exception("'" + a[i] + "' is not a number");
+            return v;
+        }
+        static int Int(string[] a, int i) => (int)Math.Round(Num(a, i));
+        static bool OnOff(string[] a, int i)
+        {
+            switch (Arg(a, i).ToLowerInvariant())
+            {
+                case "on": case "1": case "true": return true;
+                case "off": case "0": case "false": return false;
+                default: throw new Exception("expected on or off");
+            }
+        }
+
+        Raid NeedRaid()
+        {
+            var r = Ctx.Raid; if (r == null) throw new Exception("no raid is running");
+            var g = Ctx.Game; if (g != null && g.Phase != Phase.Raid) throw new Exception("drop into a raid first (restart)");
+            return r;
+        }
+        Raid LooseRaid() { var r = Ctx.Raid; if (r == null) throw new Exception("no raid is running"); return r; }
+
+        string Code()
+        {
+            var g = NeedGame(); var c = g.ResumeCode(); if (c == null) throw new Exception("no campaign yet (start one)");
+            Debug.Log("HLDEV code " + c); return c;
+        }
+
+        string Resume(string code)
+        {
+            var g = NeedGame();
+            if (g.Phase == Phase.Raid) throw new Exception("leave the raid first");
+            EnsureSandbox();
+            var err = g.ResumeFromCode(code); if (err != null) throw new Exception(err);
+            if (g.Phase == Phase.Title) g.ShowGarage();
+            return "resumed: level " + g.Campaign.Save.Level + ", bank " + g.Campaign.Save.Bank;
+        }
+        Mech NeedMech() { NeedRaid(); var m = Ctx.Mech; if (m == null) throw new Exception("no mech"); return m; }
+        HlGame NeedGame() { var g = Ctx.Game; if (g == null) throw new Exception("needs the running game (not available here)"); return g; }
+
+        // The first command that could write the save moves this session to a temp folder, so kr0's file is never touched.
+        public void EnsureSandbox()
+        {
+            if (Session.Sandboxed) return;
+            var g = Ctx.Game; if (g == null) return;
+            Session.Sandboxed = true;
+            if (HlGame.SaveDirOverride != null) return;     // a launch flag or a test already did it
+            var dir = Path.Combine(Path.GetTempPath(), "hardlight-dev-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            HlGame.SaveDirOverride = dir;
+            g.Store = new HlSaveStore(dir);
+        }
+
+        // ---- level, wave, seed, restart
+
+        public string SetLevel(int n, bool restart)
+        {
+            var g = NeedGame(); EnsureSandbox();
+            if (g.Campaign == null) g.NewCampaign();
+            n = Math.Max(1, Math.Min(g.Campaign.Rules.MaxLevel, n));
+            g.Campaign.Save.Level = n; g.Campaign.Save.Highest = Math.Max(g.Campaign.Save.Highest, n);
+            return restart ? "level " + n + "; " + Restart() : "level " + n;
+        }
+
+        string Wave(int n)
+        {
+            var r = NeedRaid();
+            if (r.State != RaidState.Playing) throw new Exception("the raid is over; restart first");
+            n = Math.Max(1, Math.Min(r.Rules.Waves.Length + 1, n));
+            r.DevJumpWave(n);
+            return "wave " + n + (n > r.Rules.Waves.Length ? " (Overtime)" : "");
+        }
+
+        public string SetSeed(string text)
+        {
+            var g = NeedGame();
+            g.SetSeedText(text);
+            return "seed " + text + " (restart to play it)";
+        }
+
+        public string Restart()
+        {
+            var g = Ctx.Game; var run = Ctx.Run;
+            if (g != null)
+            {
+                EnsureSandbox();
+                if (g.Campaign == null) g.NewCampaign();
+                if (!g.SeedIsTyped && g.PendingSeed <= 0) g.RollSeed();
+                g.DropIn();
+            }
+            else if (run != null) run.Restart();
+            else throw new Exception("needs the running game");
+            ApplySession();
+            var r = Ctx.Raid;
+            return "restarted: level " + r.LevelNo + ", seed " + r.Seed;
+        }
+
+        // Puts the session's switches on the current raid (a restart builds a new one). Refused in a networked session.
+        public void ApplySession()
+        {
+            var r = Ctx.Raid; if (r == null || Ctx.Net) return;
+            r.Dev = Session.Flags; r.Dev.FlyY = 0;
+        }
+
+        // ---- numbers
+
+        public string SetBank(int n)
+        {
+            var g = NeedGame(); EnsureSandbox();
+            if (g.Campaign == null) g.NewCampaign();
+            g.Campaign.Save.Bank = Math.Max(0, Math.Min(g.Campaign.Rules.MaxBank, n));
+            return "bank " + g.Campaign.Save.Bank;
+        }
+
+        public string RaidScrap(int n) { var m = NeedMech(); m.Scrap = Math.Max(0, n); return "raid scrap " + m.Scrap; }
+        public string Bandwidth(float v) { var r = NeedRaid(); r.Bandwidth.Value = Mathf.Clamp(v, 0f, HlTune.BandwidthMax); return "bandwidth " + F(r.Bandwidth.Value); }
+        string Heat(float v) { var m = NeedMech(); m.Heat = Mathf.Clamp(v, 0f, 100f); return "heat " + F(m.Heat); }
+        string Armor(float v)
+        {
+            var m = NeedMech(); v = Math.Max(1f, v);
+            if (v > m.MaxArmor) m.MaxArmor = v;
+            m.Armor = v; if (m.Dead) m.Dead = false;
+            return "armor " + F(m.Armor) + " / " + F(m.MaxArmor);
+        }
+        string Atb(string what)
+        {
+            var m = NeedMech(); var r = Ctx.Raid;
+            if (what == "full") m.Atb = r.Rules.AtbFill; else if (what == "empty") m.Atb = 0; else throw new Exception("atb full or atb empty");
+            return "atb " + what;
+        }
+
+        string TimeScale(float x)
+        {
+            var run = Ctx.Run; if (run == null) throw new Exception("needs the running game");
+            run.StepRate = Mathf.Clamp(x, 0.05f, 8f);
+            return "step rate x" + F(run.StepRate) + " (view only; the sim tick stays 60 Hz)";
+        }
+
+        // ---- parts
+
+        static Loadout Clone(Loadout o)
+        {
+            var l = new Loadout();
+            for (int i = 0; i < l.Fitted.Length; i++) l.Fitted[i] = o.Fitted[i];
+            l.Hand = (byte[])o.Hand.Clone();
+            foreach (var kv in o.Wear) l.Wear[kv.Key] = kv.Value;
+            foreach (var kv in o.Mk) l.Mk[kv.Key] = kv.Value;
+            return l;
+        }
+
+        // The campaign when the game is running (made on first use), else null.
+        Campaign Camp()
+        {
+            var g = Ctx.Game; if (g == null) return null;
+            if (g.Campaign == null) { EnsureSandbox(); g.NewCampaign(); }
+            return g.Campaign;
+        }
+
+        // Fits id (null = the slot's starter) in the slot: in the campaign when the game is running (the part is owned for free), else on the mech.
+        Loadout FitPart(Slot slot, string id)
+        {
+            var camp = Camp();
+            if (camp != null)
+            {
+                EnsureSandbox();
+                if (id != null && !camp.Owns(id)) camp.Save.Owned.Add(new OwnedPart { Id = id });
+                camp.Save.Fitted[(int)slot] = id ?? Parts.Starter[(int)slot];
+                return camp.ToLoadout();
+            }
+            var l = Clone(NeedMech().Loadout); l.Fitted[(int)slot] = id ?? Parts.Starter[(int)slot];
+            return l;
+        }
+
+        string Refit(Loadout l, string what)
+        {
+            var r = Ctx.Raid; var m = Ctx.Mech;
+            if (r != null && m != null) r.DevSetLoadout(m, l);
+            return what;
+        }
+
+        string Give(string id)
+        {
+            var p = Parts.Get(id); if (p == null) throw new Exception("no part '" + id + "'");
+            return Refit(FitPart(p.Slot, id), "fitted " + p.Name + " in " + p.Slot);
+        }
+
+        static Slot ParseSlot(string s)
+        {
+            switch (s.ToLowerInvariant())
+            {
+                case "core": case "0": return Slot.Core;
+                case "armr": case "arm-r": case "gun": case "1": return Slot.ArmR;
+                case "arml": case "arm-l": case "heavy": case "2": return Slot.ArmL;
+                case "shoulder": case "3": return Slot.Shoulder;
+                case "legs": case "4": return Slot.Legs;
+                case "reactor": case "5": return Slot.Reactor;
+                default: throw new Exception("no slot '" + s + "' (core armr arml shoulder legs reactor)");
+            }
+        }
+
+        string Fit(string slotName, string id)
+        {
+            var slot = ParseSlot(slotName);
+            var p = Parts.Get(id); if (p == null) throw new Exception("no part '" + id + "'");
+            if (p.Slot != slot) throw new Exception(p.Name + " goes in " + p.Slot + ", not " + slot);
+            return Refit(FitPart(slot, id), "fitted " + p.Name + " in " + slot);
+        }
+
+        public string Preset(string name)
+        {
+            if (!Presets.TryGetValue(name.ToLowerInvariant(), out var ids)) throw new Exception("no preset '" + name + "' (" + string.Join(" ", new List<string>(Presets.Keys).ToArray()) + ")");
+            Loadout l = null;
+            if (Camp() != null) for (int i = 0; i < ids.Length; i++) l = FitPart((Slot)i, ids[i]);   // the campaign accumulates
+            else { l = Clone(NeedMech().Loadout); for (int i = 0; i < ids.Length; i++) l.Fitted[i] = ids[i] ?? Parts.Starter[i]; }
+            return Refit(l, "loadout " + name.ToLowerInvariant());
+        }
+
+        static int PowerId(string s)
+        {
+            switch (s.ToLowerInvariant())
+            {
+                case "blackout": case "1": return 1;
+                case "mark": case "structural": case "structuralmark": case "2": return 2;
+                case "ping": case "3": return 3;
+                case "decoy": case "4": return 4;
+                case "supply": case "5": return 5;
+                default: throw new Exception("no power '" + s + "' (blackout mark ping decoy supply)");
+            }
+        }
+
+        string Hand(string[] a)
+        {
+            if (a.Length != 4) throw new Exception("hand needs three different powers");
+            return SetHand(new[] { (byte)PowerId(a[1]), (byte)PowerId(a[2]), (byte)PowerId(a[3]) });
+        }
+
+        public string SetHand(byte[] hand)
+        {
+            if (!Loadout.HandValid(hand)) throw new Exception("the hand must be three different powers, 1 to 5");
+            var camp = Camp();
+            if (camp != null) { EnsureSandbox(); camp.Save.Hand = (byte[])hand.Clone(); }
+            var m = Ctx.Mech; if (m != null && Ctx.Raid != null) m.Loadout.Hand = (byte[])hand.Clone();
+            return "hand " + hand[0] + " " + hand[1] + " " + hand[2];
+        }
+
+        // ---- switches
+
+        public string Flag(string name, bool on)
+        {
+            var r = LooseRaid(); var m = Ctx.Mech;
+            var f = r.Dev;
+            switch (name)
+            {
+                case "god": f.God = on; break;
+                case "noclip":
+                    if (f.NoClip && !on && m != null) { r.DevTeleport(m, m.X, m.Z, r.FloorAt(m.X, m.Z, HlTune.MechRadius, m.Y)); }
+                    f.NoClip = on; f.FlyY = 0; break;
+                case "freeze": f.Freeze = on; break;
+                case "infheat": f.InfHeat = on; break;
+                case "infbandwidth": f.InfBandwidth = on; break;
+                case "infammo": f.InfAmmo = on; break;
+                default: throw new Exception("infinite heat|bandwidth|ammo, or god, noclip, freeze");
+            }
+            r.Dev = f; Session.Flags = f;
+            return name.Replace("inf", "infinite ") + " " + (on ? "on" : "off");
+        }
+
+        // ---- enemies
+
+        static bool KindOf(string s, out EnemyKind k) => Enum.TryParse(s, true, out k) && Enum.IsDefined(typeof(EnemyKind), k) && !char.IsDigit(s[0]);
+
+        public string Spawn(string[] a)
+        {
+            var r = NeedRaid(); var m = NeedMech();
+            if (!KindOf(Arg(a, 1), out var kind)) throw new Exception("kind: drone walker sniper tick bulwark boss");
+            bool elite = false, at = false; int n = 1; float x = 0, z = 0, ahead = 25f;
+            for (int i = 2; i < a.Length; i++)
+            {
+                var t = a[i].ToLowerInvariant();
+                if (t == "elite") elite = true;
+                else if (t == "at") { x = Num(a, i + 1); z = Num(a, i + 2); at = true; i += 2; }
+                else if (t == "ahead") { ahead = Num(a, i + 1); i += 1; }
+                else if (int.TryParse(t, NumberStyles.Integer, Inv, out int c)) n = Math.Max(1, Math.Min(40, c));
+                else throw new Exception("unexpected '" + a[i] + "'");
+            }
+            Raid.Forward(m.Aim, out float fx, out float fz);
+            if (!at) { x = m.X + fx * ahead; z = m.Z + fz * ahead; }
+            for (int k = 0; k < n; k++)
+            {
+                float off = (k - (n - 1) / 2f) * 3.5f;      // a row across the line of sight
+                r.SpawnAt(kind, elite, x + fz * off, z - fx * off);
+            }
+            return "spawned " + n + " " + (elite && kind == EnemyKind.Walker ? "elite " : "") + kind.ToString().ToLowerInvariant() + " at " + F(x) + ", " + F(z);
+        }
+
+        string Clear(string[] a)
+        {
+            var r = NeedRaid(); int n = r.Enemies.FindAll(e => e.Alive).Count;
+            r.ClearEnemies();
+            bool q = a.Length > 1 && a[1].ToLowerInvariant() == "queue";
+            if (q) r.Queue.Clear();
+            return "cleared " + n + " enemies" + (q ? " and the wave queue" : "");
+        }
+
+        string KillAll() { var r = NeedRaid(); return "killed " + r.DevKillAll() + " (credited)"; }
+
+        string Tp(string[] a)
+        {
+            var r = NeedRaid(); var m = NeedMech();
+            var w = Arg(a, 1).ToLowerInvariant();
+            if (w == "pod")
+            {
+                Pod best = null; float bd = float.MaxValue;
+                foreach (var p in r.Pods) { float d = (p.X - m.X) * (p.X - m.X) + (p.Z - m.Z) * (p.Z - m.Z); if (d < bd) { bd = d; best = p; } }
+                if (best == null) throw new Exception("no pod on the floor");
+                r.DevTeleport(m, best.X, best.Z); return "at pod " + best.Id + " (" + F(m.X) + ", " + F(m.Z) + ")";
+            }
+            if (w == "enemy")
+            {
+                Enemy best = null; float bd = float.MaxValue;
+                foreach (var e in r.Enemies) { if (!e.Alive) continue; float d = (e.X - m.X) * (e.X - m.X) + (e.Z - m.Z) * (e.Z - m.Z); if (d < bd) { bd = d; best = e; } }
+                if (best == null) throw new Exception("no enemy alive");
+                float dx = m.X - best.X, dz = m.Z - best.Z, l = Mathf.Max(0.001f, Mathf.Sqrt(dx * dx + dz * dz));
+                r.DevTeleport(m, best.X + dx / l * 14f, best.Z + dz / l * 14f); return "14 m from enemy " + best.Id + " (" + F(m.X) + ", " + F(m.Z) + ")";
+            }
+            float x = Num(a, 1), z = Num(a, 2);
+            r.DevTeleport(m, x, z, a.Length > 3 ? Num(a, 3) : (float?)null);
+            return "at " + F(m.X) + ", " + F(m.Y) + ", " + F(m.Z);
+        }
+
+        // ---- view
+
+        string Cam(string name)
+        {
+            int i = Array.IndexOf(CameraNames, name.ToLowerInvariant());
+            if (i < 0) throw new Exception("cam chase|far|shoulder|topdown");
+            if (Ctx.Game != null) Ctx.Game.CameraIndex = i;
+            else if (Ctx.Run != null) Ctx.Run.Chase.View = (CameraView)i;
+            else throw new Exception("needs the running game");
+            return "camera " + CameraNames[i];
+        }
+
+        string Netsight(string what)
+        {
+            var run = Ctx.Run; if (run == null) throw new Exception("needs the running game");
+            if (what == "open") run.Input.OpenNetsight(); else if (what == "close") run.Input.CloseNetsight(); else throw new Exception("netsight open|close");
+            return "netsight " + what;
+        }
+
+        string Hud(bool on)
+        {
+            var run = Ctx.Run; if (run == null) throw new Exception("needs the running game");
+            run.Hud.gameObject.SetActive(on);
+            var loop = UnityEngine.Object.FindFirstObjectByType<Hardlight.Runtime.Ui.LoopHud>(FindObjectsInactive.Include);
+            if (loop != null) loop.gameObject.SetActive(on);
+            return "hud " + (on ? "on" : "off");
+        }
+
+        public string ShotsDir()
+        {
+            if (!string.IsNullOrEmpty(Session.ShotsDir)) return Session.ShotsDir;
+            return Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "shots"));
+        }
+
+        string Shot(string name)
+        {
+            var dir = ShotsDir(); Directory.CreateDirectory(dir);
+            if (string.IsNullOrEmpty(name)) name = "shot-" + DateTime.Now.ToString("HHmmss-fff", Inv);
+            foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
+            if (!name.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) name += ".png";
+            var path = Path.Combine(dir, name);
+            ScreenCapture.CaptureScreenshot(path);     // written at the end of the frame
+            return "screenshot " + path;
+        }
+
+        // ---- state
+
+        static string F(float v) => v.ToString("0.##", Inv);
+        static string B(bool v) => v ? "true" : "false";
+
+        public string StateJson()
+        {
+            var r = Ctx.Raid; var m = Ctx.Mech; var g = Ctx.Game;
+            if (r == null) return "{\"raid\":false}";
+            var sb = new StringBuilder("{");
+            sb.Append("\"tick\":").Append(r.Tick).Append(",\"clock\":").Append(F(r.Clock))
+              .Append(",\"state\":\"").Append(r.State).Append("\",\"phase\":\"").Append(g != null ? g.Phase.ToString() : "none")
+              .Append("\",\"level\":").Append(r.LevelNo).Append(",\"seed\":").Append(r.Seed).Append(",\"wave\":").Append(r.Wave)
+              .Append(",\"choosing\":").Append(B(r.Choosing)).Append(",\"overtime\":").Append(B(r.Overtime))
+              .Append(",\"queue\":").Append(r.Queue.Count);
+            int alive = 0; var kinds = (EnemyKind[])Enum.GetValues(typeof(EnemyKind)); var by = new int[kinds.Length];
+            foreach (var e in r.Enemies) if (e.Alive) { alive++; by[(int)e.Kind]++; }
+            sb.Append(",\"enemies\":{\"alive\":").Append(alive);
+            foreach (var k in kinds) sb.Append(",\"").Append(k.ToString().ToLowerInvariant()).Append("\":").Append(by[(int)k]);
+            sb.Append("},\"pods\":").Append(r.Pods.Count).Append(",\"bandwidth\":").Append(F(r.Bandwidth.Value));
+            if (m != null)
+                sb.Append(",\"mech\":{\"x\":").Append(F(m.X)).Append(",\"y\":").Append(F(m.Y)).Append(",\"z\":").Append(F(m.Z))
+                  .Append(",\"armor\":").Append(F(m.Armor)).Append(",\"maxArmor\":").Append(F(m.MaxArmor)).Append(",\"heat\":").Append(F(m.Heat))
+                  .Append(",\"overheated\":").Append(B(m.Over > 0)).Append(",\"atb\":").Append(F(m.Atb)).Append(",\"scrap\":").Append(m.Scrap)
+                  .Append(",\"kills\":").Append(m.Kills).Append(",\"dead\":").Append(B(m.Dead)).Append('}');
+            if (g != null && g.Campaign != null) sb.Append(",\"bank\":").Append(g.Campaign.Save.Bank);
+            var d = r.Dev;
+            sb.Append(",\"flags\":{\"god\":").Append(B(d.God)).Append(",\"noclip\":").Append(B(d.NoClip)).Append(",\"freeze\":").Append(B(d.Freeze))
+              .Append(",\"infHeat\":").Append(B(d.InfHeat)).Append(",\"infBandwidth\":").Append(B(d.InfBandwidth)).Append(",\"infAmmo\":").Append(B(d.InfAmmo)).Append('}');
+            sb.Append(",\"hash\":\"").Append(r.StateHash().ToString("x16", Inv)).Append("\"}");
+            return sb.ToString();
+        }
+
+        string LogState() { var j = StateJson(); Debug.Log("HLDEV state " + j); return j; }
+
+        // ---- scenarios
+
+        // Where a scenario is looked for: the path as given, then the Dev/Scenarios folder in the project (Editor).
+        public static string ResolveScenario(string name)
+        {
+            if (File.Exists(name)) return Path.GetFullPath(name);
+            var n = name.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? name : name + ".json";
+            var inProject = Path.Combine(Application.dataPath, "Hardlight", "Dev", "Scenarios", n);
+            if (File.Exists(inProject)) return inProject;
+            if (File.Exists(n)) return Path.GetFullPath(n);
+            return null;
+        }
+
+        public string RunScenarioFile(string name) => RunScenario(name);
+
+        string RunScenario(string name)
+        {
+            var path = ResolveScenario(name); if (path == null) throw new Exception("no scenario file '" + name + "'");
+            var s = DevScenario.Parse(File.ReadAllText(path));
+            return "scenario " + (string.IsNullOrEmpty(s.name) ? Path.GetFileNameWithoutExtension(path) : s.name) + ":\n" + s.Apply(this);
+        }
+
+        // ---- timed script steps (a scenario's "script"): run by the host in the runner's BeforeStep hook, i.e. on a tick boundary
+
+        readonly List<DevScenario.Step> pending = new List<DevScenario.Step>();
+        float scriptStart;
+        public int PendingSteps => pending.Count;
+
+        public void StartScript(List<DevScenario.Step> steps)
+        {
+            pending.Clear(); if (steps == null) return;
+            pending.AddRange(steps); pending.Sort((x, y) => x.t.CompareTo(y.t));
+            var r = Ctx.Raid; scriptStart = r != null ? r.Clock : 0f;
+        }
+
+        public void RunScript(Raid raid)
+        {
+            if (pending.Count == 0 || raid == null) return;
+            float now = raid.Clock - scriptStart;
+            while (pending.Count > 0 && pending[0].t <= now)
+            {
+                var step = pending[0]; pending.RemoveAt(0);
+                var res = Run(step.cmd);
+                Debug.Log("HLDEV script t=" + F(step.t) + " '" + step.cmd + "' -> " + res);
+            }
+        }
+    }
+}

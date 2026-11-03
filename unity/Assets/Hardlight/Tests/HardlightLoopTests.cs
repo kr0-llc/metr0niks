@@ -470,6 +470,44 @@ namespace Hardlight.Tests
         [Test]
         public void NewCampaign_KeepsTheOldSaveAsABak()
         {
+            HlGame.PersistCampaign = true;                       // 2026-11-03: saving is off by default; this EX-1 rule is tested with it on
+            try { NewCampaignBakBody(); } finally { HlGame.PersistCampaign = false; }
+        }
+
+        [Test]
+        public void WithPersistenceOff_TheGameLoopWritesNoSaveFile()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "hl-test-" + Guid.NewGuid().ToString("N"));
+            var go = new GameObject("hl-test-game");
+            try
+            {
+                Assert.IsFalse(HlGame.PersistCampaign, "off by default");
+                var g = go.AddComponent<HlGame>(); g.Store = new HlSaveStore(dir);
+                g.NewCampaign();
+                Assert.IsTrue(g.Save(g.Campaign.Save), "a save call is a no-op that succeeds");
+                Assert.IsFalse(Directory.Exists(dir) && Directory.GetFiles(dir).Length > 0, "nothing on disk");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+        }
+
+        [Test]
+        public void ResumeFromCode_LoadsTheCampaignAndRefusesABadCode()
+        {
+            var go = new GameObject("hl-test-game");
+            try
+            {
+                var g = go.AddComponent<HlGame>();
+                var src = CampaignSave.NewCampaign(8); src.Bank = 250; src.Level = 2; src.Highest = 2;
+                Assert.IsNull(g.ResumeFromCode(CampaignCode.Encode(src)));
+                Assert.AreEqual(250, g.Campaign.Save.Bank); Assert.AreEqual(2, g.Campaign.Save.Level);
+                Assert.AreEqual(CampaignCode.Encode(g.Campaign.Save), g.ResumeCode(), "the code is the campaign");
+                Assert.IsNotNull(g.ResumeFromCode("HL1-nonsense")); Assert.AreEqual(250, g.Campaign.Save.Bank, "a bad code changes nothing");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        static void NewCampaignBakBody()
+        {
             var dir = Path.Combine(Path.GetTempPath(), "hl-test-" + Guid.NewGuid().ToString("N"));
             var go = new GameObject("hl-test-game");
             try

@@ -33,6 +33,12 @@ namespace Hardlight.Runtime
         public bool NetLive => Feed != null && netRaid;
         public int LocalIdx { get; private set; }          // which mech this machine drives (0 solo and host)
         public bool InputMuted;                            // pause menu open in net play: the sim cannot stop, the mech stands still
+        // Dev tools hooks (Hardlight/Dev, Editor and development builds): Held stops the sim and the devices while the console is open;
+        // StepRate scales the solo step rate (the sim keeps its 60 Hz tick, it just gets stepped more or less often); BeforeStep runs
+        // between ticks, so a scripted command always lands on a tick boundary. All three stay at their defaults in a normal game.
+        public bool Held;
+        public float StepRate = 1f;
+        public Action<Raid> BeforeStep;
         public float SyncProgress { get; private set; } = 1f;
         bool netRaid, needsViewRebuild;
 
@@ -196,6 +202,9 @@ namespace Hardlight.Runtime
             if (!Hud.TitleShown) Paused = false;
         }
 
+        /// Rebuilds the mech and enemy views from the raid (a loadout changed mid-raid). Sim state is untouched.
+        public void RefreshMechViews() { if (Raid != null) Actors.Init(Raid); }
+
         public void StartRaid()
         {
             Paused = false;
@@ -220,16 +229,16 @@ namespace Hardlight.Runtime
                 if (!LoopMode && Hud.TitleShown && (k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)) StartRaid();
             }
             // devices drive the mech only in a live raid: in a menu a click must reach the UI, not lock the cursor
-            if (!Paused && !CameraFree && !InputMuted) Input.Poll();
+            if (!Paused && !Held && !CameraFree && !InputMuted) Input.Poll();
             // M3: Tab toggles the overlay (or a script says so); the sim keeps full rate and the mech braces. It closes when the raid ends or the mech dies.
             if (Raid.State != RaidState.Playing || Raid.Mechs[LocalIdx].Dead) Input.CloseNetsight();
             bool open = !Paused && !CameraFree && (ScriptedInput.HasValue ? ScriptedInput.Value.Has(PilotInput.Netsight) : Input.NetsightHeld);
             Net.SetOpen(open);
             Chase.Netsight = Mathf.MoveTowards(Chase.Netsight, open ? 1f : 0f, Time.deltaTime / 0.4f);
             if (NetLive) StepFrames();
-            else if (!Paused && Raid.State == RaidState.Playing)
+            else if (!Paused && !Held && Raid.State == RaidState.Playing)
             {
-                acc += Mathf.Min(Time.deltaTime, 0.25f);
+                acc += Mathf.Min(Time.deltaTime, 0.25f) * StepRate;
                 while (acc >= FixedClock.Dt && Raid.State == RaidState.Playing) { StepOnce(); acc -= FixedClock.Dt; }
             }
             Alpha = Mathf.Clamp01(acc / FixedClock.Dt);
@@ -273,6 +282,7 @@ namespace Hardlight.Runtime
         // One sim tick: the input (scripted, autopilot or devices), the step, the views' capture, the events.
         public void StepOnce()
         {
+            BeforeStep?.Invoke(Raid);
             inputs[0] = ScriptedInput ?? (Autopilot ? pilot.Next(Raid) : Input.Read(Raid, 0));
             Log.Record(inputs);
             Raid.Step(inputs);

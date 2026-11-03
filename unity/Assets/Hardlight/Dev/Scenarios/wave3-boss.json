@@ -1,0 +1,5 @@
+{
+  "name": "wave3-boss",
+  "note": "Level 3, wave 3: the first boss (it takes the Elite's slot). Tank build, half a Bandwidth meter, far chase camera.",
+  "level": 3, "wave": 3, "loadout": "tank", "bandwidth": 50, "camera": "far"
+}

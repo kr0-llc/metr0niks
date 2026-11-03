@@ -1,0 +1,75 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Hardlight.Runtime;
+using UnityEngine;
+
+namespace Hardlight.Dev
+{
+    // The playtester's entry point. This assembly exists in the Editor and in development builds only (see the asmdef), so a
+    // release build has no console at all. Three ways in:
+    //   the console:   backquote in the Editor or a development build
+    //   the Unity CLI: unity command eval "Hardlight.Dev.HlDev.Run(\"god on; wave 3\")"
+    //   launch flags:  -hlscenario file.json   -hldev "level 3; wave 2; god on"   -hlshots DIR
+    // Anything that could write a save first moves the session to a temp folder, so kr0's save is never touched.
+    public static class HlDev
+    {
+        public static readonly DevSession Session = new DevSession();
+        static DevConsole console;
+        public static DevConsole Console => console ??= new DevConsole(DevContext.Live(), Session);
+
+        /// Runs one or more commands ("a; b") and returns what they said. Safe to call from `unity command eval`.
+        public static string Run(string commands)
+        {
+            var res = Console.Run(commands);
+            if (!string.IsNullOrEmpty(res)) Debug.Log("HLDEV " + res);
+            return res;
+        }
+
+        // ---- launch flags
+
+        public sealed class Args { public string Scenario = "", Dev = "", Shots = ""; public bool Any => Scenario.Length > 0 || Dev.Length > 0; }
+
+        public static Args Parse(IList<string> a)
+        {
+            var r = new Args();
+            string Next(int i) => i + 1 < a.Count ? a[i + 1] : "";
+            for (int i = 0; i < a.Count; i++)
+                switch (a[i].ToLowerInvariant())
+                {
+                    case "-hlscenario": r.Scenario = Next(i); i++; break;
+                    case "-hldev": r.Dev = Next(i); i++; break;
+                    case "-hlshots": r.Shots = Next(i); i++; break;
+                }
+            return r;
+        }
+
+        public static Args Launch { get; private set; } = new Args();
+
+        // Before the scene loads, so HlGame.Start already sees the temporary save folder: a dev launch never reads or writes kr0's save.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Early()
+        {
+            try
+            {
+                Launch = Parse(Environment.GetCommandLineArgs());
+                if (Launch.Shots.Length > 0) Session.ShotsDir = Launch.Shots;
+                if (Launch.Any && HlGame.SaveDirOverride == null)
+                {
+                    HlGame.SaveDirOverride = Path.Combine(Path.GetTempPath(), "hardlight-dev-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+                    Session.Sandboxed = true;
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("[Hardlight.Dev] launch flags: " + e.Message); }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void SpawnHost()
+        {
+            if (UnityEngine.Object.FindFirstObjectByType<DevHost>() != null) return;
+            var go = new GameObject("HlDevHost") { hideFlags = HideFlags.HideInHierarchy };
+            UnityEngine.Object.DontDestroyOnLoad(go);
+            go.AddComponent<DevHost>();
+        }
+    }
+}

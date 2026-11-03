@@ -159,6 +159,7 @@ namespace Hardlight.Sim
             if (State != RaidState.Playing) return;
             Tick++;
             float dt = FixedClock.Dt;
+            if (Dev.Any) devPre();
             for (int i = 0; i < Mechs.Count; i++)
                 updatePlayer(Mechs[i], dt, inputs != null && i < inputs.Length ? inputs[i] : default);
             District.Step(dt);
@@ -171,11 +172,12 @@ namespace Hardlight.Sim
             updateShells(dt);
             updateCrates(dt);
             updateContract();
-            for (int i = 0; i < Enemies.Count; i++) if (Enemies[i].Alive) updateBot(Enemies[i], dt);
+            for (int i = 0; i < Enemies.Count; i++) if (Enemies[i].Alive && !(Dev.Freeze && !Enemies[i].Dropping)) updateBot(Enemies[i], dt);
             Separate(); SeparateMechs();
             updateOrbs(dt);
             updateScrap(dt);
             Enemies.RemoveAll(e => !e.Alive);
+            if (Dev.Any) devPre();   // a spend or a heat spike this tick is topped up before anyone reads it
             lossCheck();
         }
 
@@ -275,7 +277,7 @@ namespace Hardlight.Sim
             p.JetCue -= dt;
             if (p.JetT > 0) p.JetT -= dt;
             bool wasAir = !p.Grounded; float vyWas = p.Vy;
-            int blocked = MoveBody(ref p.X, ref p.Y, ref p.Z, ref p.Vy, ref p.Grounded, p.Vx * dt, p.Vz * dt, HlTune.MechRadius, HlTune.MechHeight,
+            int blocked = Dev.NoClip ? devFly(p, dt) : MoveBody(ref p.X, ref p.Y, ref p.Z, ref p.Vy, ref p.Grounded, p.Vx * dt, p.Vz * dt, HlTune.MechRadius, HlTune.MechHeight,
                 p.JetT > 0 ? Move.JetGravity : Move.Gravity, dt);
             if ((blocked & 1) != 0) p.Vx = 0;
             if ((blocked & 2) != 0) p.Vz = 0;
@@ -301,7 +303,7 @@ namespace Hardlight.Sim
 
         void hitMech(Mech q, float dmg, int how, float x, float y, float z)
         {
-            if (q.Dead || dmg <= 0) return;
+            if (q.Dead || dmg <= 0 || Dev.God) return;
             q.UnhitT = 0;
             if (q.Braced) dmg *= HlTune.BraceDamage;
             float took = Math.Min(dmg, q.Armor);
@@ -736,6 +738,7 @@ namespace Hardlight.Sim
             if (Shells.Count > 0) { h.U((ulong)Shells.Count); foreach (var sh in Shells) { h.F(sh.X); h.F(sh.Y); h.F(sh.Z); h.F(sh.T); h.U((ulong)sh.By); h.U((ulong)sh.Idx); } }
             if (Crates.Count > 0) { h.U((ulong)Crates.Count); foreach (var cr in Crates) { h.U((ulong)cr.Id); h.U((ulong)cr.Part); h.F(cr.X); h.F(cr.Y); h.F(cr.Z); } }
             if (!Move.IsDefault) Move.Hash(ref h);
+            if (Dev.Any) Dev.Hash(ref h);   // dev switches only: a normal raid hashes as it always did
             h.U(District.Hash());
             return h.Value;
         }

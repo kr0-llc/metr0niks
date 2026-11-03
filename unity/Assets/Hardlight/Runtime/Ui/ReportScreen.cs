@@ -12,7 +12,7 @@ namespace Hardlight.Runtime.Ui
     // and "affordable now" for parts the new bank can buy. A death says "Climb lost: 4 to 1".
     public sealed class ReportScreen : MonoBehaviour
     {
-        HlGame game; Text title, sub, bank, contract, highlights, afford, seed; Button cont;
+        HlGame game; Text title, sub, bank, contract, highlights, afford, seed, codeText; Button cont;
         readonly Text[] cols = new Text[7];
         float t; int from, to; bool counting;
         public GameObject Default => cont.gameObject;
@@ -40,6 +40,8 @@ namespace Hardlight.Runtime.Ui
             // top-anchored under the table and capped to two lines, so it can never run under the button
             afford = HlUi.Label(card, "", 28, PInk.Pink, new Vector2(0, -312), new Vector2(1400, 64), TextAnchor.UpperCenter);
             seed = HlUi.Label(card, "", 30, HlUi.Ink0, new Vector2(-520, -400), new Vector2(360, 80), TextAnchor.MiddleLeft);   // left of the button: type it in the garage to replay this raid
+            HlUi.Button(card, "COPY RESUME CODE", new Vector2(520, -385), new Vector2(380, 56), HlUi.Dark, () => { game.CopyResumeCode(); codeText.text = "copied " + HlGame.ShortCode(game.ResumeCode()); }, 22, false);
+            codeText = HlUi.Label(card, "", 20, HlUi.Ink0, new Vector2(520, -428), new Vector2(380, 30));
             cont = HlUi.Button(card, "BACK TO THE GARAGE", new Vector2(0, -400), new Vector2(620, 92), PInk.Pink, Continue, 44);
         }
 
@@ -56,6 +58,7 @@ namespace Hardlight.Runtime.Ui
                 : $"Level {g.LevelBefore} cleared{(r.Overtime ? " with Overtime" : "")}. Next: level {g.LevelAfter}.";
             from = g.BankBefore; to = s.Bank; t = 0; counting = !died && to != from; ShownBank = counting ? from : to;
             bank.text = $"BANK {ShownBank}";
+            codeText.text = HlGame.ShortCode(game.ResumeCode());
             seed.text = SeedLine(g.RaidSeed, g.LevelBefore);
             var pl = g.LastPlan;
             if (pl != null)
