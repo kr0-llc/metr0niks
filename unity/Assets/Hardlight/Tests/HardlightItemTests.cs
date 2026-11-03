@@ -84,7 +84,19 @@ namespace Hardlight.Tests
             return false;
         }
 
-        // ---- plasma cutter
+        // ---- plasma cutter (Arm-L heavy: hold RMB for a beam on an energy meter)
+
+        static PilotInput Beam(float x, float y, float z, byte extra = 0) => At(x, y, z, (byte)(PilotInput.Heavy | extra));
+
+        [Test]
+        public void Plasma_IsAnArmLHeavy_AndTheArmRGunStaysTheMinigun()
+        {
+            var d = Parts.Get("plasma");
+            Assert.AreEqual((Slot.ArmL, HeavyKind.Plasma), (d.Slot, d.Heavy.Value)); Assert.IsNull(d.Gun);
+            var r = Quiet("plasma");
+            Assert.AreEqual(HeavyKind.Plasma, r.Mechs[0].Stats.Heavy); Assert.AreEqual(GunKind.Minigun, r.Mechs[0].Stats.Gun);
+            Assert.AreEqual("minigun", r.Mechs[0].Loadout.Fitted[(int)Slot.ArmR]);
+        }
 
         [Test]
         public void Plasma_CutsAPillarInUnderTwoSeconds()
@@ -92,7 +104,7 @@ namespace Hardlight.Tests
             var r = Quiet("plasma"); var m = r.Mechs[0]; var c = StreetPillar(r);
             Assert.IsTrue(Stand(r, c, 14f, out float ax, out float ay, out float az), "a spot with a clear line to a street pillar");
             int ticks = 0;
-            while (c.State == ChunkState.Standing && ticks < 150) { r.Step(new[] { At(ax, ay, az, PilotInput.Fire) }); ticks++; if (m.Over > 0) break; }
+            while (c.State == ChunkState.Standing && ticks < 150) { r.Step(new[] { Beam(ax, ay, az) }); ticks++; if (m.Over > 0) break; }
             Assert.AreEqual(ChunkState.Gone, c.State, $"cut down within the lockout; ticks {ticks}");
             Assert.Less(ticks * FixedClock.Dt, 2f);
         }
@@ -109,7 +121,7 @@ namespace Hardlight.Tests
             var r = Quiet("plasma"); var m = r.Mechs[0];
             float yaw = ClearYaw(r, m, 40f); Along(m, yaw, 15f, out float wx, out float wy, out float wz);
             var w = Walker(r, wx, wy - HlTune.WalkerHeight / 2, wz);
-            r.Step(new[] { At(wx, wy, wz, PilotInput.Fire) });
+            r.Step(new[] { Beam(wx, wy, wz) });
             float plasma = First(r, HlEv.EnemyHit).V;
             Assert.AreEqual(Math.Round(HlTune.PlasmaDmg * r.Mechs[0].Stats.DmgMul), plasma, "full damage to the walker");
             var r2 = Quiet(); var m2 = r2.Mechs[0]; yaw = ClearYaw(r2, m2, 40f); Along(m2, yaw, 15f, out wx, out wy, out wz);
@@ -126,18 +138,122 @@ namespace Hardlight.Tests
                 var r = Quiet("plasma"); var m = r.Mechs[0];
                 float yaw = ClearYaw(r, m, dist + 20f); Along(m, yaw, dist, out float x, out float y, out float z);
                 Drone(r, x, y, z);
-                r.Step(new[] { At(x, y, z, PilotInput.Fire) });
+                r.Step(new[] { Beam(x, y, z) });
                 Assert.AreEqual(hits, Count(r, HlEv.EnemyHit) > 0, $"target at {dist} m");
             }
         }
 
         [Test]
-        public void Plasma_FiresFourteenAShot_AndFillsHeatFasterThanTheMinigun()
+        public void Plasma_HitsFourteenASecondWhileHeld_AndStaysOffTheOverheatLine()
         {
-            var a = Quiet("plasma"); var b = Quiet(); int shots = 0;
-            for (int i = 0; i < 60; i++) { a.Step(new[] { At(a.Mechs[0].X + 30, a.Mechs[0].Y + 5, a.Mechs[0].Z, PilotInput.Fire) }); shots += Count(a, HlEv.Shot); a.Events.Clear(); b.Step(new[] { At(b.Mechs[0].X + 30, b.Mechs[0].Y + 5, b.Mechs[0].Z, PilotInput.Fire) }); }
-            Assert.That(shots, Is.InRange(13, 15), "14 shots a second");
-            Assert.Greater(a.Mechs[0].Heat + (a.Mechs[0].Over > 0 ? 100 : 0), b.Mechs[0].Heat, "hotter than the minigun after a second");
+            var a = Quiet("plasma"); int shots = 0;
+            for (int i = 0; i < 60; i++) { a.Step(new[] { Beam(a.Mechs[0].X + 30, a.Mechs[0].Y + 5, a.Mechs[0].Z) }); shots += Count(a, HlEv.Shot); a.Events.Clear(); }
+            Assert.That(shots, Is.InRange(13, 15), "14 hits a second");
+            for (int i = 0; i < 180; i++) a.Step(new[] { Beam(a.Mechs[0].X + 30, a.Mechs[0].Y + 5, a.Mechs[0].Z) });
+            Assert.AreEqual(0f, a.Mechs[0].Over, "a full meter of beam does not overheat the mech on its own");
+        }
+
+        [Test]
+        public void Plasma_DrainsInAboutFourSeconds_ThenLocksOut()
+        {
+            var r = Quiet("plasma"); var m = r.Mechs[0]; int ticks = 0, shotsAfter = 0; bool off = false;
+            var aim = Beam(m.X + 30, m.Y + 5, m.Z);
+            while (!m.BeamLock && ticks < 600) { r.Step(new[] { aim }); ticks++; foreach (var e in r.Events) if (e.Type == HlEv.BeamOff && e.B == 1) off = true; r.Events.Clear(); }
+            Assert.That(ticks * FixedClock.Dt, Is.InRange(HlTune.PlasmaCap - 0.1f, HlTune.PlasmaCap + 0.1f), "about 4 s from full");
+            Assert.IsTrue(off, "BeamOff with the dry flag"); Assert.IsFalse(m.Beaming);
+            for (int i = 0; i < 30; i++) { r.Step(new[] { aim }); shotsAfter += Count(r, HlEv.Shot); r.Events.Clear(); }
+            Assert.AreEqual(0, shotsAfter, "locked out: holding the button fires nothing");
+        }
+
+        [Test]
+        public void Plasma_RechargesAtOneAndAHalfTimesTheDrain_ThenTheLockoutEnds()
+        {
+            var r = Quiet("plasma"); var m = r.Mechs[0]; var aim = Beam(m.X + 30, m.Y + 5, m.Z);
+            for (int i = 0; i < 600 && !m.BeamLock; i++) r.Step(new[] { aim });
+            r.Events.Clear(); int ticks = 0, ready = 0;
+            while (m.BeamLock && ticks < 600) { r.Step(new[] { At(m.X + 30, m.Y + 5, m.Z) }); ticks++; ready += Count(r, HlEv.BeamReady); r.Events.Clear(); }
+            Assert.AreEqual(1, ready, "one tick cue when it is ready");
+            Assert.That(ticks * FixedClock.Dt, Is.InRange(HlTune.PlasmaCap / HlTune.PlasmaRecharge - 0.1f, HlTune.PlasmaCap / HlTune.PlasmaRecharge + 0.1f), "about 2.7 s from empty");
+            Assert.AreEqual(1.5f, HlTune.PlasmaRecharge, "1.5x the drain of 1 s a second");
+            int shots = 0; for (int i = 0; i < 10; i++) { r.Step(new[] { aim }); shots += Count(r, HlEv.Shot); }
+            Assert.Greater(shots, 0, "it fires again once recharged");
+        }
+
+        [Test]
+        public void Plasma_LettingGoEarly_DoesNotLockOut_AndRefillsTheMeter()
+        {
+            var r = Quiet("plasma"); var m = r.Mechs[0]; var aim = Beam(m.X + 30, m.Y + 5, m.Z);
+            for (int i = 0; i < 90; i++) r.Step(new[] { aim });   // 1.5 s of beam
+            Assert.AreEqual(HlTune.PlasmaCap - 1.5f, m.BeamE, 0.05f); Assert.IsFalse(m.BeamLock);
+            for (int i = 0; i < 60; i++) r.Step(new[] { At(m.X + 30, m.Y + 5, m.Z) });   // 1 s off: 1.5 s of beam back
+            Assert.AreEqual(HlTune.PlasmaCap, m.BeamE, 0.05f); Assert.IsFalse(m.BeamLock);
+            Assert.AreEqual(1f, Raid.BeamFrac(m), 0.02f);
+        }
+
+        [Test]
+        public void Plasma_HasNoAtbRing_AndTheMinigunStillFiresBesideIt()
+        {
+            var r = Quiet("plasma"); var m = r.Mechs[0]; m.Atb = 1000f;
+            r.Step(new[] { Beam(m.X + 30, m.Y + 5, m.Z, PilotInput.Fire) });
+            Assert.AreEqual(0, Count(r, HlEv.RingStart), "RMB is the beam, not the ring"); Assert.That(m.Ring, Is.LessThan(0f));
+            r.Events.Clear();
+            var kinds = new HashSet<float>();
+            for (int i = 0; i < 30; i++) { r.Step(new[] { Beam(m.X + 30, m.Y + 5, m.Z, PilotInput.Fire) }); foreach (var e in r.Events) if (e.Type == HlEv.Shot) kinds.Add(e.V); r.Events.Clear(); }
+            Assert.IsTrue(kinds.Contains(0f) && kinds.Contains(2f), "minigun rounds (0) and beam hits (2) together");
+        }
+
+        [Test]
+        public void Plasma_AnOverheatedMechCannotHoldTheBeam()
+        {
+            var r = Quiet("plasma"); var m = r.Mechs[0]; m.Over = 2f; int shots = 0;
+            for (int i = 0; i < 20; i++) { r.Step(new[] { Beam(m.X + 30, m.Y + 5, m.Z) }); shots += Count(r, HlEv.Shot); r.Events.Clear(); }
+            Assert.AreEqual(0, shots);
+        }
+
+        [Test]
+        public void Plasma_BurnsAnEnemyInRangeDown()
+        {
+            var r = Quiet("plasma"); var m = r.Mechs[0];
+            float yaw = ClearYaw(r, m, 40f); Along(m, yaw, 12f, out float x, out float y, out float z);
+            var w = Post(r, x, y, z); w.Hp = w.MaxHp = 30;   // a walker standing still: a drone would drift out of the beam
+            for (int i = 0; i < 60 && w.Alive; i++) r.Step(new[] { Beam(x, y, z) });
+            Assert.IsFalse(w.Alive, "30 hp burns away within a second");
+        }
+
+        // ---- the other arm keeps its default
+
+        [Test]
+        public void Rail_FittedOnArmR_KeepsThePileBunkerOnArmL()
+        {
+            var r = Quiet("rail"); var m = r.Mechs[0];
+            Assert.AreEqual((GunKind.Rail, HeavyKind.Pile), (m.Stats.Gun, m.Stats.Heavy)); Assert.AreEqual("pile", m.Loadout.Fitted[(int)Slot.ArmL]);
+            m.Atb = 1000f;
+            r.Step(new[] { At(m.X + 30, m.Y + 5, m.Z, PilotInput.Heavy) });
+            Assert.AreEqual(1, Count(r, HlEv.RingStart), "the pile-bunker's ATB ring still opens");
+        }
+
+        [Test]
+        public void Winch_FittedOnArmL_KeepsTheMinigunOnArmR()
+        {
+            var r = Quiet("winch"); var m = r.Mechs[0];
+            Assert.AreEqual((GunKind.Minigun, HeavyKind.Winch), (m.Stats.Gun, m.Stats.Heavy)); Assert.AreEqual("minigun", m.Loadout.Fitted[(int)Slot.ArmR]);
+            r.Step(new[] { At(m.X + 30, m.Y + 5, m.Z, PilotInput.Fire) });
+            Assert.AreEqual(0f, First(r, HlEv.Shot).V, "the minigun still fires (gun id 0)");
+        }
+
+        [Test]
+        public void Mortar_FiresAnywhereAroundTheMech_NotJustWhereTheHeadFaces()
+        {
+            foreach (var yawOff in new[] { 0f, (float)Math.PI / 2, (float)Math.PI, -(float)Math.PI / 2 })
+            {
+                var r = Quiet("mortar"); var m = r.Mechs[0];
+                m.Aim = 0f;   // the torso looks +z; the cursor goes around the whole circle
+                float tx = m.X + (float)Math.Sin(yawOff) * 20f, tz = m.Z + (float)Math.Cos(yawOff) * 20f;
+                r.Step(new[] { At(tx, m.Y, tz, PilotInput.Ability) });   // the shell does not wait for the torso to turn
+                Assert.AreEqual(2, Count(r, HlEv.MortarLaunch), $"fires at {yawOff} rad from the torso");
+                var l = First(r, HlEv.MortarLaunch);
+                Assert.AreEqual(tx, l.X2, 0.2f); Assert.AreEqual(tz, l.Z2, 0.2f);
+            }
         }
 
         // ---- rail rifle
@@ -464,7 +580,7 @@ namespace Hardlight.Tests
         [Test]
         public void ARaidWithEveryNewPart_ReplaysToTheSameHash()
         {
-            var l = With("plasma", "winch", "mortar", "nanite", "mk2");
+            var l = With("plasma", "mortar", "nanite", "mk2");
             Assert.AreEqual(Play(Level3(l), 1500), Play(Level3(l), 1500));
             var l2 = With("rail", "winch", "vent", "nanite", "mk2");
             Assert.AreEqual(Play(Level3(l2), 1500), Play(Level3(l2), 1500));
@@ -474,8 +590,11 @@ namespace Hardlight.Tests
         public void TheAutopilotUsesTheNewWeapons()
         {
             var seen = new Dictionary<HlEv, int>(); var shots = new Dictionary<float, int>();
-            Play(Level3(With("plasma", "winch", "mortar")), 2400, seen, shots);
+            Play(Level3(With("plasma", "mortar")), 2400, seen, shots);
             Assert.That(shots.ContainsKey(2f) && shots[2f] > 10, "plasma fired");
+            Assert.Greater(seen.ContainsKey(HlEv.MortarLaunch) ? seen[HlEv.MortarLaunch] : 0, 0, "the mortar fired");
+            seen.Clear(); shots.Clear();
+            Play(Level3(With("winch", "mortar")), 2400, seen, shots);
             Assert.Greater(seen.ContainsKey(HlEv.WinchHook) ? seen[HlEv.WinchHook] : 0, 0, "the winch fired");
             Assert.Greater(seen.ContainsKey(HlEv.MortarLaunch) ? seen[HlEv.MortarLaunch] : 0, 0, "the mortar fired");
             seen.Clear(); shots.Clear();

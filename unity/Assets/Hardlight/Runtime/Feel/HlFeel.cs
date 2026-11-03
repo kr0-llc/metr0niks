@@ -110,7 +110,7 @@ namespace Hardlight.Runtime.Feel
                     break;
                 case HlEv.EnemyKilled:
                     Bursts.Floor(at.y - 4f);
-                    Bursts.Emit(Burst.Kill, at, cue.Count, Vector3.zero, e.B == (int)EnemyKind.Walker ? 1.6f : 1f);
+                    Bursts.Emit(Burst.Kill, at, cue.Count, Vector3.zero, RosterCues.Big(e.B) ? 1.6f : 1f);
                     break;
                 case HlEv.MechHit: Hud.Hurt(cue.Flash); break;
                 case HlEv.DroneTell: Bursts.Emit(Burst.RedCharge, new Vector3(e.X, e.Y, e.Z), 1, Vector3.zero, Mathf.Max(0.15f, e.V)); break;

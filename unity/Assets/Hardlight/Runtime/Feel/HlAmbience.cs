@@ -28,6 +28,9 @@ namespace Hardlight.Runtime.Feel
         // Its tempo (the clip's pitch): 120 bpm at rest, up to 156 at full intensity.
         public static float PulsePitch(float intensity) => 1f + 0.3f * Mathf.Clamp01(intensity);
 
+        // A bed's final volume: its level, the combat/Netsight duck, the master, and the music's AmbienceDuck.
+        public static float Bed(float volume, float duck, float master) => volume * duck * master * Mathf.Clamp01(HlAmbience.AmbienceDuck);
+
         public static float SirenGap(float u) => Mathf.Lerp(SirenGapMin, SirenGapMax, Mathf.Clamp01(u));
 
         // Smoothing: quick to rise, slow to fall (combat lingers a moment after the last enemy dies).
@@ -46,6 +49,8 @@ namespace Hardlight.Runtime.Feel
         float combat, nextSiren = 12f;
         uint rng = 99173u;
         public bool PulseOn = true;
+        // Multiplies the three beds' volume (1 = untouched); the music lowers it to sit over the city.
+        public static float AmbienceDuck { get; set; } = 1f;
 
         public float Combat => combat;
         public float CityGain { get; private set; }
@@ -94,10 +99,10 @@ namespace Hardlight.Runtime.Feel
             combat = AmbientMix.Ease(combat, target, dt, 0.4f, 3f);
             float duck = AmbientMix.Duck(combat, breath);
             float pk = PowerFx.BreathPitch(breath);
-            CityGain = AmbientMix.CityVolume * duck * master; city.volume = CityGain; city.pitch = pk;
-            wind.volume = AmbientMix.WindVolume * duck * master; wind.pitch = pk;
+            CityGain = AmbientMix.Bed(AmbientMix.CityVolume, duck, master); city.volume = CityGain; city.pitch = pk;
+            wind.volume = AmbientMix.Bed(AmbientMix.WindVolume, duck, master); wind.pitch = pk;
             float inten = live ? AmbientMix.Intensity(wave, alive) : 0f;
-            PulseGainNow = PulseOn ? AmbientMix.PulseGain(inten, breath) * master : 0f;
+            PulseGainNow = PulseOn ? AmbientMix.PulseGain(inten, breath) * master * Mathf.Clamp01(AmbienceDuck) : 0f;
             pulse.volume = Mathf.MoveTowards(pulse.volume, PulseGainNow, dt * 0.08f);                 // never a sudden thump
             pulse.pitch = AmbientMix.PulsePitch(inten) * pk;
             // a far siren, now and then, from a random bearing, only while the street is calm enough to hear it

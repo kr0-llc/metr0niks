@@ -14,6 +14,16 @@ namespace Metr0niks.Core.Tests
         }
 
         [Test]
+        public void With_CopiesTheRosterAndBossTablesToo()
+        {
+            int snipers = RulesProfile.Default.Roster[1][0], bossWave = RulesProfile.Default.Bosses[0][0];
+            var v = RulesProfile.Default.With(p => { p.Roster[1][0] = 9; p.Bosses[0][0] = 9; });
+            Assert.AreEqual(9, v.Roster[1][0]); Assert.AreEqual(9, v.Bosses[0][0]);
+            Assert.AreEqual(snipers, RulesProfile.Default.Roster[1][0], "the roster is copied, not shared");
+            Assert.AreEqual(bossWave, RulesProfile.Default.Bosses[0][0], "so are the boss rows");
+        }
+
+        [Test]
         public void Features_AreOffUntilSetAndWithCanSwitchThem()
         {
             var off = RulesProfile.Default.With(p => p.Features = Features.None);

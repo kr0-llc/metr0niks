@@ -79,6 +79,29 @@ namespace Hardlight.Sim
         DecoyStart,      // A mech; X..Z the hologram; V seconds
         DecoyEnd,        // X..Z
         SupplyDropped,   // A pod id, B type; X..Z where it will land; V seconds to landing (PodMarker also fires)
+        // ---- the roster (GDD-D66, HlRoster)
+        SniperTell,      // A enemy, B 0 the laser comes on / 1 it lost the mech and cancelled; X..Z its eye; V seconds of wind-up
+        SniperLock,      // A enemy; X..Z its eye; X2..Z2 the point the laser locked on
+        SniperShot,      // A enemy, B 1 hit a mech / 0 missed or blocked; X..Z its eye; X2..Z2 where the shot ended; V damage
+        SniperHop,       // A enemy; X..Z where it leaps from; X2..Z2 the new perch; V seconds in the air
+        SniperFell,      // A enemy; X..Z; V fall damage (its perch broke under it)
+        TickLatched,     // A enemy, B mech; X..Z
+        TickShaken,      // A enemy, B mech, V 0 flung off by a dash / 1 smashed by a heavy; X..Z
+        ShieldBlock,     // A Bulwark, B mech (-1 none); X..Z
+        ShieldBreak,     // A Bulwark; V seconds down
+        ShieldUp,        // A Bulwark (the shield is back)
+        BulwarkTell,     // A enemy; X..Z
+        BulwarkBash,     // A enemy, B 1 hit a mech; X..Z
+        BossPhase,       // A boss, B the phase (1 to 3); V health share
+        BossTell,        // A boss, B 1 charge / 2 slam (X2..Z2 the pillar it grabs) / 3 swarm call; X..Z; V seconds
+        BossSlam,        // A boss, B pillars it tore out; X..Z the target pillar
+        BossWeak,        // A boss; V seconds its weak points stay open
+        BossCall,        // A boss, B ticks it called; X..Z
+        BossDown,        // A boss; X..Z; V the phase it died in
+        // ---- the plasma cutter's beam (heavy arm, held RMB)
+        BeamOn,          // A mech; X..Z the mech; V energy seconds left
+        BeamOff,         // A mech; B 1 the meter ran dry (lockout), 0 released; V energy seconds left
+        BeamReady,       // A mech (the meter is full again and the lockout is over)
     }
 
     public struct HlEvent

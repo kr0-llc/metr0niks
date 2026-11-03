@@ -1,0 +1,28 @@
+# QA reader brief: the feel critic.
+request_id: DATE-feel
+persona: feel
+you_are: "A player who notices response, rhythm and clutter. You judge whether every press gets an answer, whether the action has a rhythm, and whether the screen or the sound gets crowded."
+question: "Does every input get a cue within 3 frames, is the pacing varied, and are there moments of dead air or event overload?"
+runs: "feedback/synthetic/qa/runs/feel-*.json"
+also_read:
+  - feedback/synthetic/qa/build/summary.json               # sim rate and errors from the real build
+  - feedback/synthetic/qa/build/capture-1.png              # look at all four captures: HUD clarity, readability of enemies, rim light, clutter
+  - feedback/synthetic/qa/build/capture-2.png
+  - feedback/synthetic/qa/build/capture-3.png
+  - feedback/synthetic/qa/build/capture-4.png
+  - unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs        # only to check an event has a cue (every HlEv in events.byType should)
+  - unity/Assets/Hardlight/Runtime/Feel/HlAudio.cs         # only to quote voice caps and mix rules
+watch_for:
+  - "feelTiming.pressToCue: heavy, dash and jet answered/unanswered and the max delay in ticks (1 tick = 16.7 ms; 3 frames is the limit); the sim answers in 0 or 1 tick, so a larger number is a sim delay and unanswered presses are silent denials"
+  - "feelTiming.fireHeldWhileHeatLockedTicks: the player held fire while locked out: is there a cue?"
+  - "events.maxInOneTick and ticksWith8OrMore: how crowded one tick gets (audio voices, particles); events.perMinuteWithoutShots for rhythm"
+  - "longestQuietGapSec and longestQuietGapWithEnemiesSec: dead air"
+  - "waves[].durationSec: do waves escalate or all take the same time?"
+  - "ring.peakCombo, ring.perfect, kills.byGrade: how often the best feedback (a Perfect) actually happens"
+  - "events.byType: an event type with a big count and no cue in FeelCues.cs is an unheard event"
+  - "the captures: is the player mech readable, is the ring visible, what does the HUD say"
+fail_the_pass_when:
+  - "any press unanswered by a cue (a denied dash with no feedback counts)"
+  - "a missing cue for an event in events.byType"
+  - "any response over 3 frames"
+budget: { max_bugs: 10, max_ux_confusions: 8 }

@@ -96,6 +96,24 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.WinchTear: d = Mix(Thump(0.9f, 45f, 1f, 0.8f, 1200f), Creak(0.7f), NoiseBurst(0.7f, 0.7f, 2500f, 4f)); break;
                 case Sfx.NaniteTick: d = Mix(Tone(0.12f, 1900f, 0.3f, 25f), Tone(0.1f, 2400f, 0.2f, 30f)); break;
                 case Sfx.CratePick: d = Mix(Chord(0.5f, new[] { 659f, 988f, 1318f }, 0.35f), Sweep(0.2f, 600f, 1800f, 0.2f, false)); break;
+                // The roster. Sniper: a rising whine for the laser, a sharp ping at the lock, a cracking shot. Tick: a metal clamp on, a clatter off.
+                // Bulwark: a clang on the shield, a shattering break, a rising clank when it returns, a heavy thud for the bash. Boss: an alarm drop at
+                // a new phase, a low roar, a groan rising for the slam tell, a huge boom for the slam, a shimmering chord for the weak point, a long fall.
+                case Sfx.SniperLaser: d = Mix(Sweep(0.9f, 700f, 2300f, 0.26f, false), Tone(0.9f, 90f, 0.2f, 1.5f)); break;
+                case Sfx.SniperLock: d = Mix(Tone(0.14f, 2600f, 0.5f, 22f), Tone(0.14f, 3300f, 0.3f, 26f)); break;
+                case Sfx.SniperCrack: d = Mix(NoiseBurst(0.25f, 1f, 9000f, 14f), Thump(0.5f, 50f, 1f, 1f, 6000f), Sweep(0.18f, 5000f, 300f, 0.5f, true)); break;
+                case Sfx.TickLatch: d = Mix(Metal(0.12f, 1900f, 0.5f), Tone(0.05f, 900f, 0.4f, 40f, true)); break;
+                case Sfx.TickShake: d = Mix(Metal(0.2f, 1100f, 0.4f), NoiseBurst(0.18f, 0.4f, 4000f, 8f)); break;
+                case Sfx.ShieldBlock: d = Mix(Metal(0.35f, 520f, 0.7f), Thump(0.1f, 160f, 0.5f, 0.5f, 3000f)); break;
+                case Sfx.ShieldBreak: d = Mix(NoiseBurst(0.7f, 0.9f, 6000f, 5f), Metal(0.6f, 340f, 0.8f), Thump(0.5f, 70f, 1f, 0.8f, 2500f)); break;
+                case Sfx.ShieldUp: d = Mix(Sweep(0.3f, 200f, 700f, 0.3f, false), Metal(0.25f, 800f, 0.4f)); break;
+                case Sfx.BulwarkBash: d = Mix(Thump(0.5f, 55f, 1f, 0.9f, 1800f), NoiseBurst(0.3f, 0.6f, 2200f, 6f), Metal(0.2f, 300f, 0.3f)); break;
+                case Sfx.BossPhase: d = Mix(Sweep(0.8f, 140f, 60f, 0.7f, true), Chord(0.7f, new[] { 220f, 233f, 330f }, 0.3f), NoiseBurst(0.6f, 0.4f, 1500f, 3f)); break;
+                case Sfx.BossRoar: d = Mix(Sweep(1.2f, 90f, 45f, 0.8f, true), NoiseBurst(1.2f, 0.7f, 900f, 2f, true)); break;
+                case Sfx.BossSlamTell: d = Mix(Sweep(1.2f, 70f, 190f, 0.6f, true), Creak(1.0f)); break;
+                case Sfx.BossSlam: d = Mix(Thump(1.4f, 36f, 1f, 1f, 1000f), NoiseBurst(1.2f, 0.9f, 1400f, 3f), Grains(1.0f, 0.5f), Metal(0.6f, 200f, 0.4f)); break;
+                case Sfx.BossWeak: d = Mix(Chord(0.8f, new[] { 880f, 1318f, 1760f }, 0.35f), Sweep(0.4f, 400f, 2000f, 0.25f, false)); break;
+                case Sfx.BossDown: d = Mix(Thump(2.2f, 32f, 1f, 1f, 800f), NoiseBurst(2.0f, 0.8f, 1200f, 1.5f), Grains(1.6f, 0.6f), Chord(1.0f, new[] { 196f, 147f }, 0.3f)); break;
                 default: d = new float[64]; break;
             }
             Normalise(d, 0.92f);

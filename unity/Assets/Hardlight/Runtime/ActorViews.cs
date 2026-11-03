@@ -252,8 +252,8 @@ namespace Hardlight.Runtime
             go.transform.SetParent(parent, false);
             var v = go.AddComponent<EnemyView>();
             v.Id = e.Id; v.Kind = e.Kind; v.Elite = e.Elite;
-            if (e.Kind == EnemyKind.Drone) v.BuildDrone(e.R); else v.BuildWalker(e.H);
-            v.TripoInit(e);
+            if (e.Kind == EnemyKind.Drone) v.BuildDrone(e.R); else if (e.Kind == EnemyKind.Walker) v.BuildWalker(e.H); else v.BuildRoster(e);   // the rest of the roster: Runtime/EnemyViews
+            if (e.Kind <= EnemyKind.Walker) v.TripoInit(e);
             v.cur = v.prev = new Vector3(e.X, e.Y, e.Z); v.curHead = v.prevHead = e.Head;
             return v;
         }

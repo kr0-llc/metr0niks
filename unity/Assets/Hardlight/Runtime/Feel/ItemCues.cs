@@ -31,7 +31,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.CratePicked: return new Cue { Sound = Sfx.CratePick, Volume = 0.85f, Pitch = 1f, Flash = 0.25f, Punch = -2f };
                 case HlEv.AbilityReady: return new Cue { Sound = Sfx.Ping, Volume = 0.4f, Pitch = 1.3f };
                 case HlEv.AbilityDenied: return new Cue { Sound = Sfx.Denied, Volume = 0.4f, Pitch = e.B == 2 ? 0.8f : 1f, Gap = 0.2f };
-                default: return default;
+                default: return RosterCues.For(e);
             }
         }
     }

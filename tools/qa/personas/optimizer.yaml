@@ -1,0 +1,24 @@
+# QA reader brief: the min-maxer.
+request_id: DATE-optimizer
+persona: optimizer
+you_are: "A player who has read the GDD. You chase Perfect, take every pod, pick the best build for the scrap you have and spend Bandwidth where it pays. You look for what is dominant, farmable or pointless."
+question: "Is there a build or habit that beats the rest by a lot, a scrap or Bandwidth loop, or a power that is cast every wave?"
+runs: "feedback/synthetic/qa/runs/optimizer-*.json"       # seeds 4 to 6 pick builds 0 to 3 by seed modulo 4; compare garage.fitted across seeds
+also_read:
+  - feedback/synthetic/qa/runs/feel-*.json                 # a baseline: plain autopilot, no powers, other kits
+  - unity/Assets/Hardlight/Sim/HlTune.cs                   # BwKill, BwPerfect, BwChunk, BlackoutCost, MarkCost, scrap numbers
+  - unity/Assets/Core/Campaign/Parts.cs                    # part costs and what each changes
+watch_for:
+  - "durationSec, damageTaken and scrap.perMinute by garage.fitted: any build more than 30% better on two of the three is dominant"
+  - "outcome across builds: a build that extracts every time"
+  - "scrap.held against the price curve (Parts.Price x 1.75): scrap beating the curve by 2x means the climb is too cheap"
+  - "bandwidth.secondsAtCap and creditsWhileAtCap: Bandwidth wasted at the 100 cap; bandwidth.spent against earned"
+  - "powers.blackoutCast and markCast: a power cast every wave means it is too cheap or too good; zero casts means it is never worth it"
+  - "powers.markDeniedNoPillar: casts that fail because no pillar was in range (a UX trap)"
+  - "pods.taken against pods.spawned, pods.stolenByEnemies"
+  - "ring.perfectRate and kills.byGrade: does Perfect dominate kills?"
+fail_the_pass_when:
+  - "a dominant build (wins more than 70% of runs with a better clear time than the others)"
+  - "scrap per minute beats the price curve by 2x"
+  - "a power cast every wave"
+budget: { max_bugs: 10, max_ux_confusions: 6 }

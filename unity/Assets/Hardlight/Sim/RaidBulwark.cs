@@ -1,0 +1,125 @@
+using System;
+using Metr0niks.Core;
+
+namespace Hardlight.Sim
+{
+    // The Bulwark (GDD-D40, GDD-D66): a slow walker behind a riot shield that faces its heading. The shield blocks everything that
+    // arrives within ShieldHalfAngle of its front: the minigun, shotgun, rail, plasma, a heavy that is not Perfect, and blasts
+    // that land in front of it. It is slow to turn, so a second mech or a strafing one gets behind it. A Perfect heavy breaks the
+    // shield for ShieldBreak seconds from any side (the hit's damage goes through from the front), and so does a collapse landing on it.
+    // At BashRange it tells for BashTell, then bashes: damage, a shove, and a blow into whatever chunk is in front of it.
+    public sealed partial class Raid
+    {
+        // Where the last blast or hit that is not a mech's shot came from, for the shield (set around a splash, cleared after).
+        bool hasSrc; float srcX, srcZ;
+
+        // True when the shield stops this hit (no damage, no stagger). May break the shield as a side effect.
+        bool shieldStops(Enemy e, int by, HitKind kind, Grade grade)
+        {
+            if (e.Shield > 0) return false;                                   // already broken
+            bool perfect = kind == HitKind.Heavy && grade == Grade.Perfect;
+            if (kind == HitKind.Collapse) { breakShield(e); return false; }   // debris landing on it breaks it; the damage goes through
+            float sx, sz;
+            if (hasSrc) { sx = srcX; sz = srcZ; }
+            else if (by >= 0 && by < Mechs.Count) { sx = Mechs[by].X; sz = Mechs[by].Z; }
+            else return false;                                                 // no known direction (a slag pool, a stray): not blocked
+            if (perfect) { breakShield(e); return false; }
+            if (!InFront(e, sx, sz)) return false;
+            Emit(HlEv.ShieldBlock, e.Id, by, e.X, e.CentreY, e.Z);
+            return true;
+        }
+
+        void breakShield(Enemy e)
+        {
+            if (e.Shield > 0) return;
+            e.Shield = HlRoster.ShieldBreak;
+            Emit(HlEv.ShieldBreak, e.Id, 0, e.X, e.CentreY, e.Z, HlRoster.ShieldBreak);
+        }
+
+        // True when (x, z) lies inside the shield's arc in front of the enemy's heading.
+        public static bool InFront(Enemy e, float x, float z)
+        {
+            float dx = x - e.X, dz = z - e.Z, l = (float)Math.Sqrt(dx * dx + dz * dz);
+            if (l < 1e-3f) return true;
+            return (dx * (float)Math.Sin(e.Head) + dz * (float)Math.Cos(e.Head)) / l >= (float)Math.Cos(HlRoster.ShieldHalfAngle * Math.PI / 180);
+        }
+
+        void bulwarkAI(Enemy b, float dt)
+        {
+            b.Cd -= dt;
+            if (b.Shield > 0 && (b.Shield -= dt) <= 0) { b.Shield = 0; Emit(HlEv.ShieldUp, b.Id, 0, b.X, b.CentreY, b.Z); }
+            if (b.State == EState.Tell)
+            {
+                b.Head = AngTo(b.Head, (float)Math.Atan2(b.Cx, b.Cz), 2f, dt);
+                Fall(b, dt);
+                if ((b.T -= dt) <= 0) { bash(b); b.State = EState.Recover; b.T = HlRoster.BashRecover; b.Cd = HlRoster.BashCooldown; }
+                return;
+            }
+            if (b.State == EState.Recover) { Fall(b, dt); if ((b.T -= dt) <= 0) b.State = EState.Hunt; return; }
+            float gx, gz;
+            var p = nearestPlayer(b.X, b.Z);
+            if (DecoyFor(b.X, b.Z, out var dec))                                // a Decoy: it walks at the hologram and does not bash
+            {
+                float lx = dec.X - b.X, lz = dec.Z - b.Z;
+                if ((float)Math.Sqrt(lx * lx + lz * lz) <= HlTune.DecoyStop) { b.Vx *= .8f; b.Vz *= .8f; walk(b, dt, 0, 0, false); return; }
+                gx = dec.X; gz = dec.Z;
+            }
+            else
+            {
+                if (p == null) { Fall(b, dt); return; }
+                float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
+                bool sees = dist < SightAt(b.X, b.Z, HlTune.DroneSight) && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + HlTune.ChestY, p.Z);
+                float off = Math.Abs((float)Math.Atan2(Math.Sin(Math.Atan2(dx, dz) - b.Head), Math.Cos(Math.Atan2(dx, dz) - b.Head)));
+                if (sees && dist < HlRoster.BashRange && b.Cd <= 0 && off < 0.6f)
+                {
+                    b.State = EState.Tell; b.T = HlRoster.BashTell; b.Cx = dx / dist; b.Cz = dz / dist;
+                    Emit(HlEv.BulwarkTell, b.Id, 0, b.X, b.Y, b.Z);
+                    return;
+                }
+                gx = p.X; gz = p.Z;
+                if (!sees || dist > 12)
+                {
+                    int n = Nav.NodeAt(b.X, b.Y, b.Z), nx = Nav.Downhill(Flow, n);
+                    if (nx >= 0) { gx = Nav.NX[nx]; gz = Nav.NZ[nx]; }
+                }
+            }
+            walk(b, dt, gx - b.X, gz - b.Z, true);
+        }
+
+        // Turn toward (mx, mz) at its slow rate and walk forward in proportion to how well it faces it.
+        void walk(Enemy b, float dt, float mx, float mz, bool move)
+        {
+            float ml = (float)Math.Sqrt(mx * mx + mz * mz);
+            if (move && ml > .05f)
+            {
+                float th = (float)Math.Atan2(mx, mz);
+                b.Head = AngTo(b.Head, th, HlRoster.BulwarkTurn, dt);
+                float fw = Math.Max(0, (float)Math.Cos(Math.Atan2(Math.Sin(th - b.Head), Math.Cos(th - b.Head))));
+                b.Vx = (float)Math.Sin(b.Head) * HlRoster.BulwarkSpeed * fw; b.Vz = (float)Math.Cos(b.Head) * HlRoster.BulwarkSpeed * fw;
+            }
+            else { b.Vx *= .8f; b.Vz *= .8f; }
+            bool g = true;
+            MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, b.Vx * dt, b.Vz * dt, b.R, b.H, Move.Gravity, dt);
+        }
+
+        // The bash: a blow in the shield's arc. A mech inside BashHitR and the arc takes the damage and a shove; the chunk in front takes BashStruct.
+        void bash(Enemy b)
+        {
+            float fx = (float)Math.Sin(b.Head), fz = (float)Math.Cos(b.Head);
+            bool hit = false;
+            foreach (var q in Mechs)
+            {
+                if (q.Dead || Math.Abs(q.Y - b.Y) > 4) continue;
+                float dx = q.X - b.X, dz = q.Z - b.Z, d = (float)Math.Sqrt(dx * dx + dz * dz);
+                if (d > HlRoster.BashHitR || !InFront(b, q.X, q.Z)) continue;
+                hitMech(q, HlRoster.BashDmg * b.DmgMul, 1, q.X, q.Y + HlTune.ChestY, q.Z); hit = true;
+                if (!q.Stats.Immune) { q.ShoveT = 0.3f; q.ShoveX = fx * HlRoster.BashShove / 0.3f; q.ShoveZ = fz * HlRoster.BashShove / 0.3f; }
+            }
+            Emit(HlEv.BulwarkBash, b.Id, hit ? 1 : 0, b.X + fx * b.R, b.Y + b.H * 0.4f, b.Z + fz * b.R);
+            // the blow into the world: low and high, so a pillar in front of it takes it
+            for (int k = 0; k < 2; k++)
+                if (District.Ray(b.X, b.Y + (k == 0 ? 1.5f : b.H * 0.6f), b.Z, fx, 0, fz, b.R + 3.5f, out int hx, out int hy, out int hz, out _))
+                { District.Damage(hx, hy, hz, HlRoster.BashStruct, -1); break; }
+        }
+    }
+}

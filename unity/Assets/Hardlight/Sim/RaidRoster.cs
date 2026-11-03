@@ -1,0 +1,91 @@
+using System;
+using System.Collections.Generic;
+using Metr0niks.Core;
+
+namespace Hardlight.Sim
+{
+    // What the rooftop sniper, tick drone, Bulwark and boss share (HlRoster): scrap and Bandwidth by kind, the landing hook,
+    // what dies with a boss, and where a boss may land. The enemies themselves are in RaidSniper, RaidTick, RaidBulwark
+    // and RaidBoss.
+    public sealed partial class Raid
+    {
+        // A tick pack mid-drop: how many are still to land, the pack's centre and which one is next (hashed while it lasts).
+        int packLeft, packIdx; float packX, packY, packZ;
+
+        static void ScrapRange(EnemyKind kind, out int lo, out int hi)
+        {
+            switch (kind)
+            {
+                case EnemyKind.Drone: lo = HlTune.DroneScrapMin; hi = HlTune.DroneScrapMax; break;
+                case EnemyKind.Sniper: lo = HlRoster.SniperScrapMin; hi = HlRoster.SniperScrapMax; break;
+                case EnemyKind.Tick: lo = HlRoster.TickScrapMin; hi = HlRoster.TickScrapMax; break;
+                case EnemyKind.Bulwark: lo = HlRoster.BulwarkScrapMin; hi = HlRoster.BulwarkScrapMax; break;
+                case EnemyKind.Boss: lo = HlRoster.BossScrapMin; hi = HlRoster.BossScrapMax; break;
+                default: lo = HlTune.WalkerScrapMin; hi = HlTune.WalkerScrapMax; break;
+            }
+        }
+
+        public static float KillBandwidth(EnemyKind kind)
+        {
+            switch (kind)
+            {
+                case EnemyKind.Drone: return HlTune.BwDrone;
+                case EnemyKind.Sniper: return HlRoster.BwSniper;
+                case EnemyKind.Tick: return HlRoster.BwTick;
+                case EnemyKind.Bulwark: return HlRoster.BwBulwark;
+                case EnemyKind.Boss: return HlRoster.BwBoss;
+                default: return HlTune.BwWalker;
+            }
+        }
+
+        // A drop-in touched down (stepDrop): the sniper learns its perch, the boss begins phase 1.
+        void landRoster(Enemy b)
+        {
+            if (b.Kind == EnemyKind.Sniper)
+            {
+                b.Perch = chunkUnder(b);
+                b.JumpIn = Rng.Range(HlRoster.SniperHopMin, HlRoster.SniperHopMax);
+            }
+            else if (b.Kind == EnemyKind.Boss)
+            {
+                b.Phase = 1; b.Aux = HlRoster.BossSlamEvery * 0.5f;
+                Emit(HlEv.BossPhase, b.Id, 1, b.X, b.Y, b.Z, b.Hp / b.MaxHp);
+            }
+        }
+
+        // The chunk a body stands on (its feet's cell), or -1 for none.
+        int chunkUnder(Enemy b)
+        {
+            var c = District.ChunkAtCell((int)Math.Floor(b.X), (int)Math.Floor(b.Y - 0.5f), (int)Math.Floor(b.Z));
+            return c != null ? c.Id : -1;
+        }
+
+        // What dies with an enemy of the roster (called by killBot): a boss takes the tick swarm it called with it.
+        void rosterDown(Enemy b)
+        {
+            if (b.Kind == EnemyKind.Sniper) { b.Wind = 0; return; }
+            if (b.Kind != EnemyKind.Boss) return;
+            foreach (var t in Enemies)
+            {
+                if (!t.Alive || t.Owner != b.Id) continue;
+                t.Alive = false; t.Hp = 0;
+                Emit(HlEv.EnemyKilled, t.Id, (int)t.Kind, t.X, t.CentreY, t.Z, 0, Grade.None);
+            }
+            Emit(HlEv.BossDown, b.Id, 0, b.X, b.CentreY, b.Z, b.Phase);
+        }
+
+        // A node the boss fits on: wave placement tries a few picks for one whose 7 m footprint and full height are clear.
+        int pickBossSpawn()
+        {
+            int first = -1;
+            for (int tries = 0; tries < 12; tries++)
+            {
+                int n = pickSpawn(BandOf(Wave), true);
+                if (n < 0) continue;
+                if (first < 0) first = n;
+                if (!Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, HlRoster.BossHeight)) return n;
+            }
+            return first;
+        }
+    }
+}

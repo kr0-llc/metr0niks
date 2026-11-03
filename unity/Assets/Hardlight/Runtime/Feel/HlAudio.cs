@@ -19,6 +19,11 @@ namespace Hardlight.Runtime.Feel
         float breath, breathTarget;      // 0 street, 1 Netsight: the held breath
         public float Breath => breath;
         uint rng = 12345u;
+        static IClipBank bank;
+
+        // A real clip bank replaces the synthesised clip for any Sfx it has; null clears it and the synth plays as before.
+        public static void SetClipBank(IClipBank b) { bank = b; }
+        AudioClip ClipFor(Sfx sfx) => bank != null && bank.TryGet(sfx, out var c) && c != null ? c : clips[(int)sfx];
 
         public void Init()
         {
@@ -44,7 +49,7 @@ namespace Hardlight.Runtime.Feel
         public void Play(Sfx sfx, float volume, float pitch, Vector3? at)
         {
             if (sfx == Sfx.None || clips == null) return;
-            if (sfx == Sfx.RingHum) { hum.clip = clips[(int)sfx]; hum.volume = volume * Master; hum.pitch = 1; hum.spatialBlend = 0; hum.Play(); return; }
+            if (sfx == Sfx.RingHum) { hum.clip = ClipFor(sfx); hum.volume = volume * Master; hum.pitch = 1; hum.spatialBlend = 0; hum.Play(); return; }
             bool fixedPitch = sfx == Sfx.Perfect || sfx == Sfx.Good || sfx == Sfx.Miss || sfx == Sfx.Combo;
             int pick = 0; float oldest = float.MaxValue;
             for (int i = 0; i < Voices; i++)
@@ -53,7 +58,7 @@ namespace Hardlight.Runtime.Feel
                 if (started[i] < oldest) { oldest = started[i]; pick = i; }
             }
             var s = pool[pick]; started[pick] = Time.unscaledTime;
-            s.clip = clips[(int)sfx];
+            s.clip = ClipFor(sfx);
             s.volume = Mathf.Clamp01(volume) * Master;
             basePitch[pick] = pitch * (fixedPitch ? 1f : 1f + Jitter() * 0.06f);
             s.pitch = basePitch[pick] * PowerFx.BreathPitch(breath);

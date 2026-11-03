@@ -35,6 +35,13 @@ namespace Hardlight.Tests
             for (int i = 0; i < 3; i++) yield return null;
         }
 
+        // Wait for the sim, not for frames: in batch mode a frame can be shorter than a tick, so a fixed frame count may see no step at all.
+        static IEnumerator Ticks(Raid raid, int n)
+        {
+            int t0 = raid.Tick, guard = 0;
+            while (raid.Tick < t0 + n && guard++ < 2000) yield return null;
+        }
+
         IEnumerator Tap(UnityEngine.InputSystem.Controls.KeyControl key)
         {
             Press(key); yield return null; yield return null;
@@ -49,22 +56,22 @@ namespace Hardlight.Tests
             Assert.IsFalse(run.Net.Open);
             yield return Tap(kb.tabKey);
             Assert.IsTrue(run.Net.Open, "Tab opens the overlay");
-            for (int i = 0; i < 10; i++) yield return null;
+            yield return Ticks(raid, 4);
             Assert.IsTrue(run.Net.Open, "and it stays open after the key is let go (no hold)");
             Assert.IsTrue(raid.Mechs[0].Braced, "the mech braces while it is open");
             // slot 1 of the default hand is Blackout
             yield return Tap(kb.digit1Key);
-            for (int i = 0; i < 6; i++) yield return null;
+            yield return Ticks(raid, 4);
             Assert.AreEqual(1, raid.Blackouts.Count, "key 1 cast the slot-1 power");
             Assert.AreEqual(100f - HlTune.BlackoutCost, raid.Bandwidth.Value, 0.5f);
             // put Supply in slot 1 and cast again
             raid.Mechs[0].Loadout.Hand = new byte[] { (byte)Power.Supply, (byte)Power.Decoy, (byte)Power.Ping };
             int pods = raid.Pods.Count;
             yield return Tap(kb.digit1Key);
-            for (int i = 0; i < 6; i++) yield return null;
+            yield return Ticks(raid, 4);
             Assert.AreEqual(pods + 1, raid.Pods.Count, "the hand decides what slot 1 casts");
             yield return Tap(kb.tabKey);
-            for (int i = 0; i < 4; i++) yield return null;
+            yield return Ticks(raid, 4);
             Assert.IsFalse(run.Net.Open, "Tab again closes it");
             // a slot key with the overlay closed does nothing
             float bw = raid.Bandwidth.Value;

@@ -12,6 +12,9 @@ Shader "Hardlight/Netsight"
         _Reveal ("Reveal (0 off, 1 on; eased by NetsightView)", Range(0,1)) = 1
         _Scan ("Scanline strength", Range(0,1)) = 0.35
         _Boil ("Line boil", Range(0,1)) = 0.5
+        _Ground ("Ground tint", Color) = (0.03, 0.1, 0.12, 1)
+        _GridCell ("Ground grid cell (m)", Float) = 8
+        _GridTop ("Ground grid below this height (m)", Float) = 2.2
     }
     SubShader
     {
@@ -25,12 +28,12 @@ Shader "Hardlight/Netsight"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
-            half4 _NetCyan, _Base;
-            float _LinePx, _Reveal, _Scan, _Boil;
+            half4 _NetCyan, _Base, _Ground;
+            float _LinePx, _Reveal, _Scan, _Boil, _GridCell, _GridTop;
             CBUFFER_END
             float _HlCalm;     // global, set by NetsightView: 1 with reduced effects (no boil, no sweep)
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; float2 uv : TEXCOORD1; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; float2 uv : TEXCOORD1; float3 positionWS : TEXCOORD2; };
             float Hash21 (float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
             Varyings vert (Attributes i)
             {
@@ -38,6 +41,7 @@ Shader "Hardlight/Netsight"
                 o.positionCS = TransformObjectToHClip(i.positionOS.xyz);
                 o.normalWS = TransformObjectToWorldNormal(i.normalOS);
                 o.uv = i.uv;
+                o.positionWS = TransformObjectToWorld(i.positionOS.xyz);
                 return o;
             }
             half4 frag (Varyings i) : SV_Target
@@ -57,7 +61,16 @@ Shader "Hardlight/Netsight"
                 float sweepY = frac(tm * 0.25) * _ScreenParams.y;
                 float band = (1 - calm) * exp(-pow((row - sweepY) / 28.0, 2.0)) * _Scan;
                 float3 c = _Base.rgb + _NetCyan.rgb * (0.06 + 0.1 * saturate(n.y * 0.5 + 0.5));
-                c += _NetCyan.rgb * edge * 1.1;
+                // the ground: a tinted wash with a faint survey grid, heavier every fourth cell (the paper map's ground)
+                float gnd = step(0.85, n.y) * step(i.positionWS.y, _GridTop);
+                float2 gp = i.positionWS.xz / _GridCell;
+                float2 gw = max(fwidth(gp) * 1.2, 1e-4);
+                float2 gl = 1 - smoothstep(0.0, gw, abs(frac(gp - 0.5) - 0.5));
+                float2 gq = gp * 0.25;
+                float2 gm = 1 - smoothstep(0.0, gw * 0.375, abs(frac(gq - 0.5) - 0.5));
+                float grid = max(gl.x, gl.y) * 0.22 + max(gm.x, gm.y) * 0.3;
+                c = lerp(c, _Ground.rgb + _NetCyan.rgb * grid, gnd * 0.92);
+                c += _NetCyan.rgb * edge * 1.1 * (1 - gnd * 0.6);
                 c = c * bars + _NetCyan.rgb * band * 0.35;
                 c *= _Reveal;
                 return half4(c, 1);
