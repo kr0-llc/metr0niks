@@ -79,7 +79,7 @@ namespace Hardlight.Runtime.Ui
             img.gameObject.AddComponent<FocusRing>().Ring = focus;
             b.onClick.AddListener(() => { Hardlight.Runtime.Feel.UiSfx.Play(primary ? Hardlight.Runtime.Feel.Sfx.UiConfirm : Hardlight.Runtime.Feel.Sfx.UiClick); click(); });
             img.gameObject.AddComponent<UiHoverTick>();
-            Label(img.rectTransform, text, fontSize, shoutFont ? Color.white : Ink0, Vector2.zero, size - new Vector2(24, 8), TextAnchor.MiddleCenter, shoutFont, shoutFont ? 2.5f : 0);
+            Label(img.rectTransform, text, fontSize, (shoutFont || c == Dark) ? Color.white : Ink0, Vector2.zero, size - new Vector2(24, 8), TextAnchor.MiddleCenter, shoutFont, shoutFont ? 2.5f : 0);
             return b;
         }
 

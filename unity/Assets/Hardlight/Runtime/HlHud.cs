@@ -31,7 +31,7 @@ namespace Hardlight.Runtime
         public const float HandScale = 0.72f, HandStep = 212f, HandY = 58f, NetY = 148f;
         public const float HudBottom = 240f, HudTopLeftW = 540f, HudTopLeftH = 260f;   // px at 1080 p: the strip the hand covers, and the P1 panel's corner (pod arrows keep out of both)
         Image bw;
-        RectTransform tipRoot, abilRoot, pingRoot; bool tipDismissed; Image abilFill, pingFill; Text abilName, abilState, pingState;
+        RectTransform tipRoot, abilRoot, pingRoot; bool tipDismissed, tipForce; Image abilFill, pingFill; Text abilName, abilState, pingState;
         RectTransform crosshair, comboRoot, titleRoot, endRoot, combatRoot, arrowsRoot;
         readonly List<Image> arrows = new List<Image>();
         float gradeT, toastT, comboPop;
@@ -139,7 +139,7 @@ namespace Hardlight.Runtime
             Anchor(wave.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -60));
             toast = Label(combatRoot, "", letter, 46, paper, Vector2.zero, 3f);
             Anchor(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -130));
-            var sp = Img(combatRoot, "Scrap", panel, paper, new Vector2(-40, 40), new Vector2(300, 90), new Vector2(1, 0));
+            var sp = Img(combatRoot, "Scrap", panel, paper, new Vector2(-40, 165), new Vector2(300, 80), new Vector2(1, 0));   // above the Q card (QA 2026-11-03)
             scrap = Label(sp.rectTransform, "SCRAP 0", shout, 50, PInk.Ink0, Vector2.zero, 0f);
             help = Label(combatRoot, "WASD WALK  ·  MOUSE AIM  ·  LMB MINIGUN  ·  RMB HOLD, RELEASE ON THE RING: HEAVY  ·  SHIFT DASH  ·  SPACE JETS  ·  F9 AUTOPILOT  ·  ESC PAUSE",
                 letter, 24, paper, Vector2.zero, 2f);
@@ -195,7 +195,7 @@ namespace Hardlight.Runtime
                 case HlEv.BeamOff: if (e.B == 1) Toast("Beam dry: recharging"); break;
                 case HlEv.Extracted: FirstRaidTip.MarkDone(); tipRoot.gameObject.SetActive(false); break;
                 case HlEv.Combo: comboPop = 1f; break;
-                case HlEv.WaveStart: if (e.A == 1) tipDismissed = false; Toast(e.A == RulesProfile.Default.Waves.Length ? "Final wave" : $"Wave {e.A}"); break;
+                case HlEv.WaveStart: if (e.A == 1) { tipDismissed = false; tipForce = false; } Toast(e.A == RulesProfile.Default.Waves.Length ? "Final wave" : $"Wave {e.A}"); break;
                 case HlEv.WaveCleared: Toast(e.A > RulesProfile.Default.Waves.Length ? "Overtime cleared: extracting" : e.A == RulesProfile.Default.Waves.Length ? "Wave 5 cleared" : $"Wave {e.A} cleared"); break;
                 case HlEv.Overheat: Toast("Overheated: guns locked"); break;
                 case HlEv.ChunkFall: if (e.B == (int)ChunkKind.Span) Toast("Span coming down!"); break;
@@ -309,9 +309,10 @@ namespace Hardlight.Runtime
                     bwNext.text = $"{NetsightView.Name((Power)hand[nextI])} in <b>{pts}</b> more  ·  {Mathf.CeilToInt(nextNeed / HlTune.BwDrone)} drones or {Mathf.CeilToInt(nextNeed / HlTune.BwPerfect)} Perfect";
                 }
             }
-            { var kb = Keyboard.current; if (kb != null && kb.hKey.wasPressedThisFrame) tipDismissed = true; }
+            int tipKills = 0; foreach (var mm in r.Mechs) tipKills += mm.Kills;
+            { var kb = Keyboard.current; if (kb != null && kb.hKey.wasPressedThisFrame) { if (tipRoot.gameObject.activeSelf) { tipDismissed = true; tipForce = false; } else { tipDismissed = false; tipForce = true; } } }   // H toggles
             float bwv0 = r.Bandwidth.Value;
-            bool showTip = r.State == RaidState.Playing && !m.InMap && FirstRaidTip.ShouldShow(tipDismissed, r.Clock);
+            bool showTip = r.State == RaidState.Playing && !m.InMap && (tipForce || FirstRaidTip.ShouldShow(tipDismissed, r.Clock, tipKills > 0));
             if (tipRoot.gameObject.activeSelf != showTip) tipRoot.gameObject.SetActive(showTip);
             { // the R chip: Ping, ready when the meter covers it and the cooldown is over
                 float cost = HlTune.PingCost; bool okBw = bwv0 + 1e-4f >= cost, okCd = m.PingCd <= 0, ready = okBw && okCd;

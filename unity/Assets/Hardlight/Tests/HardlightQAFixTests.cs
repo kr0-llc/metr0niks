@@ -85,6 +85,8 @@ namespace Hardlight.Tests
                 Assert.IsTrue(FirstRaidTip.ShouldShow(false, 5f));
                 Assert.IsFalse(FirstRaidTip.ShouldShow(true, 5f), "dismissed with H");
                 Assert.IsFalse(FirstRaidTip.ShouldShow(false, FirstRaidTip.ShowSeconds + 1f), "fades after a while");
+                Assert.IsFalse(FirstRaidTip.ShouldShow(false, 5f, true), "the first kill hides it");
+                Assert.AreEqual(12f, FirstRaidTip.ShowSeconds);
                 FirstRaidTip.MarkDone();
                 Assert.IsFalse(FirstRaidTip.ShouldShow(false, 5f), "an extract ends it for good");
             }
