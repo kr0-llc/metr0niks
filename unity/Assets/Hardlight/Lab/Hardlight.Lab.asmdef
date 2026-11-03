@@ -1,0 +1,20 @@
+{
+    "name": "Hardlight.Lab",
+    "rootNamespace": "Hardlight.Lab",
+    "references": [
+        "Hardlight.Sim",
+        "Hardlight.Runtime",
+        "Metr0niks.Core",
+        "Hardlight.Ink",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -20,8 +20,8 @@ namespace Metr0niks.MetroLab
     // use from its zone, minimum counts are topped up, and the drawing adds each type's silhouette cues.
     public static class MetroBuildings
     {
-        public const int SiteId = 930001, TypeId = 700000, BlockId = 600000, SpireId = 930002;
-        public const int AlleyEvery = 32, Square = 32;
+        public const int SiteId = 930001, TypeId = 700000, BlockId = 600000, SpireId = 930002, SquareId = 1000000, OpenId = 1100000;   // blocks of ids, each indexed inside its block
+        public const int AlleyEvery = 32, Square = 32, MarketReach = 48;   // a market lot is within MarketReach of a ramp or stair landing
 
         // Per 2.4 km2 (the Legacy area), rounded up.
         public static int Units(MetroPlan p) => (int)(((long)p.SizeX * p.SizeZ + 2359295) / 2359296);
@@ -56,18 +56,27 @@ namespace Metr0niks.MetroLab
 
         static void Place(MetroPlan p, SiteKind k, ref Rng rng)
         {
+            int nBase = 0; foreach (var o in p.Sites) if (o.Kind == SiteKind.Base) nBase++;
+            if (Try(p, k, ref rng, nBase) || k != SiteKind.Base || nBase >= 2) return;
+            Try(p, k, ref rng, 2);   // the first two bases have a placement rule of their own; if it cannot be met a base still goes on the core's edge
+        }
+
+        static bool Try(MetroPlan p, SiteKind k, ref Rng rng, int nBase)
+        {
             var (w0, w1, d0, d1) = Footprint(k);
             for (int t = 0; t < 240; t++)
             {
-                // the first 80 tries keep the zone rules; then the minimum footprint; then down to half of it
-                int shrink = t < 120 ? 100 : t < 180 ? 75 : 50;
-                int w = Scale(p, (w0 + 8 * rng.Range(0, (w1 - w0) / 8 + 1)) * (t < 40 ? 100 : shrink) / 100);
-                int d = Scale(p, (d0 + 8 * rng.Range(0, (d1 - d0) / 8 + 1)) * (t < 40 ? 100 : shrink) / 100);
-                if (t >= 40) { w = Scale(p, w0 * shrink / 100); d = Scale(p, d0 * shrink / 100); }
+                // the first 40 tries draw a size between the minimum and maximum footprint; then the minimum, never less.
+                // The kind's hard rule (factory away from the core, base on the core's edge) holds on every try; the soft
+                // zone preference (beside a highway, at the edge) holds for the first 80.
+                int w = Scale(p, w0 + 8 * rng.Range(0, (w1 - w0) / 8 + 1));
+                int d = Scale(p, d0 + 8 * rng.Range(0, (d1 - d0) / 8 + 1));
+                if (t >= 40) { w = Scale(p, w0); d = Scale(p, d0); }
                 if (w + 96 > p.SizeX || d + 96 > p.SizeZ) continue;
                 int x = 48 + 8 * rng.Range(0, (p.SizeX - 96 - w) / 8 + 1), z = 48 + 8 * rng.Range(0, (p.SizeZ - 96 - d) / 8 + 1);
                 int m = t < 120 ? 32 : 16;
                 if (!Free(p, x - m, z - m, x + w + m, z + d + m)) continue;
+                if (!HardRule(p, k, nBase, x, z, x + w, z + d)) continue;
                 if (t < 80 && !Fits(p, k, x, z, x + w, z + d)) continue;
                 var s = new Site { Kind = k, X0 = x, Z0 = z, X1 = x + w, Z1 = z + d };
                 for (int cz = (z - 16) / 8; cz < (z + d + 16) / 8; cz++)
@@ -79,8 +88,9 @@ namespace Metr0niks.MetroLab
                         p.Kind[i] = (byte)CellKind.Street;   // the yard and its apron are street: units deploy straight out
                     }
                 p.Sites.Add(s);
-                return;
+                return true;
             }
+            return false;
         }
 
         static bool Free(MetroPlan p, int x0, int z0, int x1, int z1)
@@ -107,6 +117,37 @@ namespace Metr0niks.MetroLab
             }
         }
 
+        // True when any 128 m tile in the inclusive range is a core tile.
+        static bool AnyCore(MetroPlan p, int tx0, int tz0, int tx1, int tz1)
+        {
+            int tx = MetroZones.TilesX(p), tz = MetroZones.TilesZ(p);
+            for (int j = System.Math.Max(0, tz0); j <= System.Math.Min(tz - 1, tz1); j++)
+                for (int i = System.Math.Max(0, tx0); i <= System.Math.Min(tx - 1, tx1); i++)
+                    if (MetroZones.IsCoreTile(p, i, j)) return true;
+            return false;
+        }
+
+        // The rule a site always keeps (design/city-planning.md section 4): a factory is more than 500 m from the plaza
+        // and never on or beside a core tile; the first base touches the core, the second sits one tile off it (so a
+        // slum patch can fill the gap and face it), the rest sit on the core's edge. Other kinds have no hard rule.
+        static bool HardRule(MetroPlan p, SiteKind k, int nBase, int x0, int z0, int x1, int z1)
+        {
+            int T = MetroZones.Tile, i0 = x0 / T, j0 = z0 / T, i1 = (x1 - 1) / T, j1 = (z1 - 1) / T;
+            switch (k)
+            {
+                case SiteKind.Factory:
+                    return MetroZones.Dist(p, (x0 + x1) / 2, (z0 + z1) / 2) > 500 && !AnyCore(p, i0 - 1, j0 - 1, i1 + 1, j1 + 1) && (!p.Scaled || MetroDistricts.OutsideRing(p, x0, z0, x1, z1));
+                case SiteKind.Base:
+                    if (AnyCore(p, i0, j0, i1, j1)) return false;
+                    if (nBase == 0) return AnyCore(p, i0 - 1, j0 - 1, i1 + 1, j1 + 1);
+                    if (nBase == 1) return !AnyCore(p, i0 - 1, j0 - 1, i1 + 1, j1 + 1) && AnyCore(p, i0 - 2, j0 - 2, i1 + 2, j1 + 2);
+                    return true;
+                case SiteKind.Power: case SiteKind.Data:
+                    return !p.Scaled || MetroDistricts.OutsideRing(p, x0, z0, x1, z1);   // the inner ring is for the slums, the core and the bases
+                default: return true;
+            }
+        }
+
         static bool NearHighway(MetroPlan p, int x0, int z0, int x1, int z1, int m)
         {
             foreach (var l in p.Net.Lines)
@@ -122,14 +163,38 @@ namespace Metr0niks.MetroLab
             var zone = p.ZoneAt((x0 + x1) / 2, (z0 + z1) / 2);
             var br = new Rng(unchecked(p.Seed * 1000003 + BlockId + index));
             if (zone == Zone.Slum || zone == Zone.Undercity) { SlumBlock(p, ref br, zone, x0, z0, x1, z1); return true; }
-            int w = x1 - x0, d = z1 - z0;
-            if (!allFree || w < 48 || d < 48 || w > 160 || d > 160) return false;
+            int w = x1 - x0, d = z1 - z0, sb = p.Settings.Setback, big = p.Scaled ? p.Settings.BlockMax + 8 : 160;
+            bool usable = allFree;   // a hospital block may touch a ring or a rail corridor, but every cell must be free
+            if (!usable && p.Scaled && w >= 112 && d >= 112 && w <= big && d <= big)
+            {
+                usable = true;
+                for (int cz = z0 / 8; cz < z1 / 8 && usable; cz++)
+                    for (int cx = x0 / 8; cx < x1 / 8; cx++) if (!p.Free(cz * p.NX + cx)) { usable = false; break; }
+            }
+            if (!usable || w < 48 || d < 48 || w > big || d > big) return false;
             int chance = zone switch { Zone.Core => 40, Zone.Xenu => 50, Zone.Stacks => 45, Zone.Infra => 20, Zone.Foundry => 20, _ => 0 };
-            if (br.Range(0, 100) >= chance) return false;
-            var lot = p.NewLot(LotKind.Filler, x0, z0, x1, z1, 24);
+            bool roll = br.Range(0, 100) < chance;
+            // hospitals need a 96 m footprint on a quiet block: the first blocks that can hold one (not core, undercity or beside a slum) are campuses
+            bool hospital = p.Scaled && p.Settings.THospital > 0 && p.HospitalBlocks < 2 * HospitalWant(p) && zone != Zone.Core && zone != Zone.Undercity && zone != Zone.Slum && zone != Zone.Medical
+                && w - 2 * sb >= HospitalMin && d - 2 * sb >= HospitalMin && !BesideSlumRect(p, x0, z0, x1, z1);
+            // the Ministry's block: the first core block that can hold a 56 m footprint is always a campus
+            bool guarantee = p.Scaled && !p.CoreCampus && zone == Zone.Core && MetroZones.Dist(p, (x0 + x1) / 2, (z0 + z1) / 2) < p.Settings.CoreR && w - 2 * sb >= 72 && d - 2 * sb >= 72;
+            if (!allFree) roll = false;   // only the hospital block may take cells beside a ring or corridor
+            if (!roll && !guarantee && !hospital) return false;
+            if (!allFree && !hospital) return false;
+            if (guarantee) p.CoreCampus = true;
+            else if (hospital) p.HospitalBlocks++;
+            if (p.Scaled && (w - 2 * sb < 24 || d - 2 * sb < 24)) return false;
+            var lot = p.NewLot(LotKind.Filler, x0 + sb, z0 + sb, x1 - sb, z1 - sb, 24);   // the campus building sits sb inside the block
             lot.Campus = true;
             for (int cz = z0 / 8; cz < z1 / 8; cz++)
-                for (int cx = x0 / 8; cx < x1 / 8; cx++) { int i = cz * p.NX + cx; if (p.Free(i)) p.Claim(i, lot); }
+                for (int cx = x0 / 8; cx < x1 / 8; cx++)
+                {
+                    int i = cz * p.NX + cx;
+                    if (!p.Free(i)) continue;
+                    if (cx * 8 + 4 >= lot.X0 && cx * 8 + 4 < lot.X1 && cz * 8 + 4 >= lot.Z0 && cz * 8 + 4 < lot.Z1) p.Claim(i, lot);
+                    else if (p.Scaled) p.Kind[i] = (byte)CellKind.Open;
+                }
             return true;
         }
 
@@ -151,12 +216,25 @@ namespace Metr0niks.MetroLab
                     p.Squares.Add(new Area(sx, sz, sx + Square, sz + Square));
                     p.SquaredTiles.Add(tile);
                 }
+            // with Mech scale, a 24 m street (LocalW) runs through the middle of every big slum block, along its long side,
+            // so every slum tile keeps one lane a mech can walk end to end; the alleys stay 8 m, crew only
+            if (p.Settings.Mech != 0 && System.Math.Max(x1 - x0, z1 - z0) >= 96 && System.Math.Min(x1 - x0, z1 - z0) >= 64)
+            {
+                int sw = p.LocalW; bool alongX = x1 - x0 >= z1 - z0;
+                int a0 = alongX ? z0 + (z1 - z0 - sw) / 16 * 8 : x0 + (x1 - x0 - sw) / 16 * 8;
+                for (int cz = z0 / 8; cz < z1 / 8; cz++)
+                    for (int cx = x0 / 8; cx < x1 / 8; cx++)
+                    {
+                        int across = alongX ? cz * 8 : cx * 8;
+                        if (across >= a0 && across < a0 + sw && p.Free(cz * p.NX + cx)) p.Kind[cz * p.NX + cx] = (byte)CellKind.Street;
+                    }
+            }
             for (int cz = z0 / 8; cz < z1 / 8; cz++)
                 for (int cx = x0 / 8; cx < x1 / 8; cx++)
                 {
                     int lx = cx * 8 - x0, lz = cz * 8 - z0, i = cz * p.NX + cx;
                     bool alley = (lx % AlleyEvery == 24 && cx * 8 + 8 < x1) || (lz % AlleyEvery == 24 && cz * 8 + 8 < z1);
-                    if (alley && p.Free(i)) { p.Kind[i] = (byte)CellKind.Street; p.Alleys.Add(i); }
+                    if (alley && p.Settings.Alleys != 0 && p.Free(i)) { p.Kind[i] = (byte)CellKind.Street; p.Alleys.Add(i); }
                 }
             for (int bz = z0; bz < z1; bz += AlleyEvery)
                 for (int bx = x0; bx < x1; bx += AlleyEvery)
@@ -192,22 +270,22 @@ namespace Metr0niks.MetroLab
                 lot.Zone = p.ZoneAt((lot.X0 + lot.X1) / 2, (lot.Z0 + lot.Z1) / 2);
                 if (lot.Use == Use.Slum && lot.Zone == Zone.Undercity && st.TMarket > 0 && NearAny(landings, lot, 32)) lot.Use = Use.Market;
                 if (lot.Campus)
-                    lot.Use = lot.Zone == Zone.Xenu && st.THq > 0 ? Use.Hq : (lot.Zone == Zone.Stacks || lot.Zone == Zone.Infra) && st.TMega > 0 ? Use.Mega : Use.Ordinary;
+                    lot.Use = lot.Zone == Zone.Xenu && st.THq > 0 && (!p.Scaled || MinDim(lot, 48)) ? Use.Hq : (lot.Zone == Zone.Stacks || lot.Zone == Zone.Infra) && st.TMega > 0 ? Use.Mega : Use.Ordinary;
             }
             // exactly one Ministry tower, inside the core radius: the biggest campus or lot there
             if (st.TMinistry > 0)
             {
-                var m = Best(p, l => MetroZones.Dist(p, (l.X0 + l.X1) / 2, (l.Z0 + l.Z1) / 2) < st.CoreR && l.Kind != LotKind.Wall && l.Use == Use.Ordinary, l => Size(l) + (l.Campus ? 100000 : 0));
+                var m = Best(p, l => MetroZones.Dist(p, (l.X0 + l.X1) / 2, (l.Z0 + l.Z1) / 2) < st.CoreR && l.Kind != LotKind.Wall && l.Use == Use.Ordinary && MinDim(l, 56) && Owns(p, l), l => Size(l) + (l.Campus ? 100000 : 0));
                 if (m != null) m.Use = Use.Ministry;
             }
             // hospitals: one per 768 m of the longer side, on an arterial near a ramp, never in a slum or the Undercity
             if (st.THospital > 0)
             {
-                int want = System.Math.Max(u, System.Math.Max(p.SizeX, p.SizeZ) / 768);
+                int want = HospitalWant(p);
                 for (int h = 0; h < want; h++)
                 {
                     var c = Best(p, l => (l.Use == Use.Ordinary || l.Use == Use.Mega || l.Use == Use.Hq) && l.Kind == LotKind.Filler && !OverSlum(p, l)
-                        && l.Zone != Zone.Undercity && l.Zone != Zone.Core && Size(l) >= 64 * 64 && System.Math.Min(l.X1 - l.X0, l.Z1 - l.Z0) >= 64,
+                        && l.Zone != Zone.Undercity && l.Zone != Zone.Core && !BesideSlum(p, l) && MinDim(l, HospitalMin) && Owns(p, l),
                         l => (l.Campus ? 100000 : 0) - Nearest(landings, l) * 10 + Size(l) / 100);
                     if (c == null) break;
                     c.Use = Use.Hospital; c.Zone = Zone.Medical;
@@ -215,13 +293,15 @@ namespace Metr0niks.MetroLab
                 }
             }
             FillSquares(p);
-            TopUp(p, Use.Hq, st.THq, 2 * u, l => l.Zone == Zone.Xenu, l => Size(l));
-            TopUp(p, Use.Hq, st.THq, 2 * u, l => l.Zone != Zone.Core && l.Zone != Zone.Slum && l.Zone != Zone.Undercity && Size(l) >= 48 * 48, l => Size(l));
+            TopUp(p, Use.Hq, st.THq, 2 * u, l => l.Zone == Zone.Xenu && MinDim(l, 48), l => Size(l));
+            TopUp(p, Use.Hq, st.THq, 2 * u, l => l.Zone != Zone.Core && l.Zone != Zone.Slum && l.Zone != Zone.Undercity && MinDim(l, 48), l => Size(l));
             TopUp(p, Use.Mega, st.TMega, 3 * u, l => l.Zone == Zone.Stacks && Size(l) >= 48 * 48, l => Size(l));
             TopUp(p, Use.Mega, st.TMega, 3 * u, l => l.Zone != Zone.Core && l.Zone != Zone.Slum && Size(l) >= 40 * 40, l => Size(l));
             TopUp(p, Use.Post, st.TPolice, 2 * u, l => (l.Zone == Zone.Stacks || l.Zone == Zone.Undercity) && Size(l) >= 24 * 32, l => -System.Math.Abs(Size(l) - 32 * 48));
             TopUp(p, Use.Post, st.TPolice, 2 * u, l => l.Zone != Zone.Core && Size(l) >= 16 * 24, l => -System.Math.Abs(Size(l) - 32 * 48));
             TopUp(p, Use.Market, st.TMarket, 3 * u, l => l.Use == Use.Slum && NearAny(landings, l, 32), l => -Nearest(landings, l));
+            // not enough slum lots at a stair foot or ramp: an ordinary small lot beside one becomes a market hall
+            TopUp(p, Use.Market, st.TMarket, 3 * u, l => l.Use == Use.Ordinary && l.Kind == LotKind.Filler && !l.Campus && l.Zone != Zone.Core && l.Zone != Zone.Xenu && l.Zone != Zone.Medical && NearAny(landings, l, MarketReach) && Size(l) <= 64 * 64, l => -Nearest(landings, l));
             foreach (var lot in p.Lots) if (lot != null && lot.Kind != LotKind.Dome && lot.Kind != LotKind.District) Shape(p, lot);
         }
 
@@ -251,7 +331,8 @@ namespace Metr0niks.MetroLab
                             {
                                 int i = cz * p.NX + cx; var kind = (CellKind)p.Kind[i];
                                 var lo = kind == CellKind.Lot && p.LotId[i] != 0 ? p.Lots[p.LotId[i]] : null;
-                                bool slumLot = lo != null && (lo.Use == Use.Slum || (lo.Use == Use.Ordinary && lo.Kind == LotKind.Filler && !lo.Campus));
+                                bool slumLot = (lo != null && (lo.Use == Use.Slum || (lo.Use == Use.Ordinary && lo.Kind == LotKind.Filler && !lo.Campus)))
+                                    || (kind == CellKind.Lot && p.LotId[i] == 0 && p.Reserve[i] == 0);   // an unclaimed cell goes with them
                                 if (slumLot) slumCells++;
                                 else if (kind != CellKind.Street || p.Reserve[i] == MetroPlan.RSite) { ok = false; break; }
                                 else opens = true;
@@ -272,6 +353,36 @@ namespace Metr0niks.MetroLab
                         break;
                     }
             }
+        }
+
+        public const int HospitalMin = 96;
+        public static int HospitalWant(MetroPlan p) => System.Math.Max(Units(p), System.Math.Max(p.SizeX, p.SizeZ) / 768);
+
+        static bool BesideSlumRect(MetroPlan p, int x0, int z0, int x1, int z1)
+        {
+            for (int z = z0 / MetroZones.Tile * MetroZones.Tile - MetroZones.Tile; z < z1 + MetroZones.Tile; z += MetroZones.Tile)
+                for (int x = x0 / MetroZones.Tile * MetroZones.Tile - MetroZones.Tile; x < x1 + MetroZones.Tile; x += MetroZones.Tile)
+                    if (p.ZoneAt(x, z) == Zone.Slum) return true;
+            return false;
+        }
+
+        // Every cell of the lot's rect belongs to it (no site, street or other lot cut into it).
+        static bool Owns(MetroPlan p, Lot l)
+        {
+            for (int z = l.Z0; z < l.Z1; z += 8)
+                for (int x = l.X0; x < l.X1; x += 8)
+                    if (!p.InCity(x, z) || p.LotId[p.CellIndex(x, z)] != l.Id) return false;
+            return true;
+        }
+        static bool MinDim(Lot l, int m) => System.Math.Min(l.X1 - l.X0, l.Z1 - l.Z0) >= m;
+
+        // A slum tile within one 128 m tile of the lot (a hospital never stands next to one).
+        static bool BesideSlum(MetroPlan p, Lot l)
+        {
+            for (int z = l.Z0 / MetroZones.Tile * MetroZones.Tile - MetroZones.Tile; z < l.Z1 + MetroZones.Tile; z += MetroZones.Tile)
+                for (int x = l.X0 / MetroZones.Tile * MetroZones.Tile - MetroZones.Tile; x < l.X1 + MetroZones.Tile; x += MetroZones.Tile)
+                    if (p.ZoneAt(x, z) == Zone.Slum) return true;
+            return false;
         }
 
         static int Size(Lot l) => (l.X1 - l.X0) * (l.Z1 - l.Z0);
@@ -421,7 +532,7 @@ namespace Metr0niks.MetroLab
                     int len = System.Math.Min(96, alongX ? w : d);
                     if (len < 48) continue;
                     int ox = side == 2 ? lot.X0 - 4 : side == 3 ? lot.X1 + 4 : lot.X0 + 4, oz = side == 0 ? lot.Z0 - 4 : side == 1 ? lot.Z1 + 4 : lot.Z0 + 4;
-                    if (!p.InCity(ox, oz) || p.Kind[p.CellIndex(ox, oz)] != (byte)CellKind.Street) continue;
+                    if (!p.InCity(ox, oz) || (p.Kind[p.CellIndex(ox, oz)] != (byte)CellKind.Street && p.Kind[p.CellIndex(ox, oz)] != (byte)CellKind.Open)) continue;
                     int x0 = alongX ? lot.X0 : side == 2 ? lot.X0 : lot.X1 - 16, z0 = alongX ? (side == 0 ? lot.Z0 : lot.Z1 - 16) : lot.Z0;
                     int x1 = alongX ? lot.X0 + len : x0 + 16, z1 = alongX ? z0 + 16 : lot.Z0 + len;
                     for (int cz = z0 / 8; cz < z1 / 8; cz++)
@@ -466,7 +577,7 @@ namespace Metr0niks.MetroLab
                     case Use.Hospital: Hospital(p, lot); break;
                     case Use.Post:
                         {
-                            int x = (lot.X0 + lot.X1) / 2, z = (lot.Z0 + lot.Z1) / 2, y = lot.Roof;
+                            int x = (lot.X0 + lot.X1) / 2, z = (lot.Z0 + lot.Z1) / 2, y = Capped(p, lot, x, z);
                             B.Add(new Box(x - 6, y, z - 6, x + 6, y + 2, z + 6, Ink.Pave, true));
                             B.Add(new Box(x - 1, y + 2, z - 1, x + 1, y + 10, z + 1, Ink.Slate));
                             B.Add(new Box(x - 1, y + 10, z - 1, x + 1, y + 12, z + 1, MetroInk.GovRed));
@@ -476,19 +587,28 @@ namespace Metr0niks.MetroLab
                     case Use.Slum: case Use.Market: Shop(p, lot); break;
                 }
             }
-            foreach (var s in p.Sites)
+            for (int si = 0; si < p.Sites.Count; si++)
             {
+                var s = p.Sites[si];
                 switch (s.Kind)
                 {
-                    case SiteKind.Factory: Factory(p, s); break;
-                    case SiteKind.Power: Power(p, s); break;
-                    case SiteKind.Data: Data(p, s); break;
-                    default: Base(p, s); break;
+                    case SiteKind.Factory: Factory(p, s, si); break;
+                    case SiteKind.Power: Power(p, s, si); break;
+                    case SiteKind.Data: Data(p, s, si); break;
+                    default: Base(p, s, si); break;
                 }
             }
             Squares(p);
             Cables(p);
             Spires(p);
+        }
+
+        // The lot's roof at metres (x, z): lower than the lot's own under the El, so cues never poke through a deck.
+        static int Capped(MetroPlan p, Lot l, int x, int z)
+        {
+            if (!p.InCity(x, z)) return l.Roof;
+            int i = p.CellIndex(x, z);
+            return p.LotId[i] == l.Id ? System.Math.Min(l.Roof, p.Roof[i]) : l.Roof;
         }
 
         static void Ring(List<Box> B, int x0, int z0, int x1, int z1, int y, byte c, int step)
@@ -512,7 +632,7 @@ namespace Metr0niks.MetroLab
 
         static void Hq(MetroPlan p, Lot l)
         {
-            var B = p.Boxes; int y = l.Roof;
+            var B = p.Boxes; int y = Capped(p, l, (l.X0 + l.X1) / 2, (l.Z0 + l.Z1) / 2);
             Ring(B, l.X0 + 8, l.Z0 + 8, l.X1 - 8, l.Z1 - 8, y, Ink.Holo, 4);           // the hologram crown
             Ring(B, l.X0 + 8, l.Z0 + 8, l.X1 - 8, l.Z1 - 8, y + 6, Ink.Holo, 8);
             B.Add(new Box(l.X0, 8, l.Z0 - 2, l.X0 + System.Math.Min(32, l.X1 - l.X0), 14, l.Z0, (l.Id & 1) == 0 ? Ink.NeonPink : Ink.NeonCyan));   // podium ad
@@ -520,7 +640,7 @@ namespace Metr0niks.MetroLab
 
         static void Hospital(MetroPlan p, Lot l)
         {
-            var B = p.Boxes; int cx = (l.X0 + l.X1) / 2, cz = (l.Z0 + l.Z1) / 2, y = l.Roof;
+            var B = p.Boxes; int cx = (l.X0 + l.X1) / 2, cz = (l.Z0 + l.Z1) / 2, y = Capped(p, l, cx, cz);
             p.Discs.Add(new Disc(cx, cz, 12, 16, y, y + 1, Ink.NeonCyan));   // the helipad ring (a ring glyph, never a red cross)
             B.Add(new Box(cx - 20, 18, l.Z0 - 2, cx + 20, 22, l.Z0, Ink.NeonCyan));
             for (int x = l.X0 + 4; x < l.X1 - 4; x += 12) B.Add(new Box(x, 0, l.Z0 - 8, x + 6, 4, l.Z0 - 4, Ink.Rust));   // shacks queue at the gate
@@ -557,7 +677,7 @@ namespace Metr0niks.MetroLab
             var B = p.Boxes; int n = p.Settings.Trash;
             foreach (var a in p.Squares)
             {
-                var r = new Rng(unchecked(p.Seed * 1000003 + 940000 + a.X0 * 7 + a.Z0));
+                var r = new Rng(unchecked(p.Seed * 1000003 + SquareId + p.Squares.IndexOf(a)));
                 for (int i = 0; i < n; i++)
                 {
                     int x = a.X0 + 2 + 2 * r.Range(0, 12), z = a.Z0 + 2 + 2 * r.Range(0, 12), h = 4 + 2 * r.Range(0, 3);
@@ -571,7 +691,8 @@ namespace Metr0niks.MetroLab
         static void Cables(MetroPlan p)
         {
             int k = 0;
-            foreach (int i in p.Alleys)
+            var alleys = new List<int>(p.Alleys); alleys.Sort();
+            foreach (int i in alleys)
             {
                 if (k++ % 3 != 0) continue;
                 int x = (i % p.NX) * 8, z = (i / p.NX) * 8, y = 14 + 2 * (int)(Hash(i, 3, 5) % 3);
@@ -579,9 +700,9 @@ namespace Metr0niks.MetroLab
             }
         }
 
-        static void Factory(MetroPlan p, Site s)
+        static void Factory(MetroPlan p, Site s, int si)
         {
-            var B = p.Boxes; var r = new Rng(unchecked(p.Seed * 1000003 + 950000 + s.X0));
+            var B = p.Boxes; var r = new Rng(unchecked(p.Seed * 1000003 + 950000 + si));
             int w = s.X1 - s.X0, d = s.Z1 - s.Z0;
             int halls = System.Math.Max(2, (w - 32) / 64);
             for (int h = 0; h < halls; h++)
@@ -616,9 +737,9 @@ namespace Metr0niks.MetroLab
         }
 
         // Hyperboloid cooling towers (stacked rings, waist at 2/3 height), a reactor dome, halls and a switchyard.
-        static void Power(MetroPlan p, Site s)
+        static void Power(MetroPlan p, Site s, int si)
         {
-            var B = p.Boxes; var r = new Rng(unchecked(p.Seed * 1000003 + 960000 + s.X0));
+            var B = p.Boxes; var r = new Rng(unchecked(p.Seed * 1000003 + 960000 + si));
             int w = s.X1 - s.X0, d = s.Z1 - s.Z0;
             int towers = 3 + r.Range(0, 2), rb = System.Math.Max(24, System.Math.Min(w, d) / 7);
             for (int t = 0; t < towers; t++)
@@ -642,9 +763,9 @@ namespace Metr0niks.MetroLab
             for (int x = s.X0 + 16; x < s.X1 - 16; x += 24) B.Add(new Box(x, 0, s.Z0 + 4, x + 2, 24, s.Z0 + 6, Ink.Pillar));   // pylons
         }
 
-        static void Data(MetroPlan p, Site s)
+        static void Data(MetroPlan p, Site s, int si)
         {
-            var B = p.Boxes; var r = new Rng(unchecked(p.Seed * 1000003 + 970000 + s.X0));
+            var B = p.Boxes; var r = new Rng(unchecked(p.Seed * 1000003 + 970000 + si));
             int halls = System.Math.Min(6, System.Math.Max(3, (s.Z1 - s.Z0 - 32) / 56)), pitch = (s.Z1 - s.Z0 - 32) / halls;
             for (int h = 0; h < halls; h++)
             {
@@ -661,9 +782,9 @@ namespace Metr0niks.MetroLab
 
         // The security base: a command bunker with the searchlight spire, a drone hive with launch cradles, a row of
         // mech hangar bays (one heavy 40 m door for the Warden) opening onto an apron and a gate to the street.
-        static void Base(MetroPlan p, Site s)
+        static void Base(MetroPlan p, Site s, int si)
         {
-            var B = p.Boxes; var r = new Rng(unchecked(p.Seed * 1000003 + 980000 + s.X0));
+            var B = p.Boxes; var r = new Rng(unchecked(p.Seed * 1000003 + 980000 + si));
             int w = s.X1 - s.X0, d = s.Z1 - s.Z0;
             // bunker with a sloped skirt, the spire on its roof
             int bx = s.X0 + 16, bz = s.Z1 - 80, bh = 48 + 8 * r.Range(0, 4);
@@ -714,6 +835,54 @@ namespace Metr0niks.MetroLab
             B.Add(new Box(s.GateX + 16, 0, s.Z0, s.GateX + 18, 8, s.Z0 + 2, MetroInk.GovRed));
         }
 
+        // Props on the open lots, each from Rng(seed * 1000003 + OpenId + index): lamps and a planter on a plaza, cars on a
+        // parking yard, stacked containers on a freight yard, low heaps on a rubble lot. Visual only (not macro, no nav).
+        public static void OpenProps(MetroPlan p)
+        {
+            var B = p.Boxes;
+            for (int k = 0; k < p.OpenLots.Count; k++)
+            {
+                var (a, kind) = p.OpenLots[k];
+                var r = new Rng(unchecked(p.Seed * 1000003 + OpenId + k));
+                int w = a.X1 - a.X0, d = a.Z1 - a.Z0;
+                if (w < 24 || d < 24) continue;
+                switch (kind)
+                {
+                    case OpenKind.Plaza:
+                        foreach (var (x, z) in new[] { (a.X0 + 6, a.Z0 + 6), (a.X1 - 8, a.Z0 + 6), (a.X0 + 6, a.Z1 - 8), (a.X1 - 8, a.Z1 - 8) })
+                        {
+                            B.Add(new Box(x, 0, z, x + 2, 10, z + 2, Ink.Slate));
+                            B.Add(new Box(x - 1, 10, z - 1, x + 3, 12, z + 3, MetroInk.Sodium));   // a sodium lamp
+                        }
+                        B.Add(new Box((a.X0 + a.X1) / 2 - 6, 0, (a.Z0 + a.Z1) / 2 - 6, (a.X0 + a.X1) / 2 + 6, 2, (a.Z0 + a.Z1) / 2 + 6, Ink.Stone));   // a planter
+                        B.Add(new Box((a.X0 + a.X1) / 2 - 4, 2, (a.Z0 + a.Z1) / 2 - 4, (a.X0 + a.X1) / 2 + 4, 6, (a.Z0 + a.Z1) / 2 + 4, Ink.Tree));
+                        break;
+                    case OpenKind.Parking:
+                        for (int z = a.Z0 + 8; z + 6 <= a.Z1 - 8; z += 16)
+                            for (int x = a.X0 + 8; x + 12 <= a.X1 - 8; x += 16)
+                                if (r.Range(0, 100) < 70)
+                                    B.Add(new Box(x, 0, z, x + 10, 3, z + 5, (x / 16 + z / 16 & 1) == 0 ? Ink.Slate : r.Range(0, 4) == 0 ? Ink.Rust : Ink.Indigo));
+                        break;
+                    case OpenKind.Freight:
+                        for (int z = a.Z0 + 8; z + 6 <= a.Z1 - 8; z += 20)
+                            for (int x = a.X0 + 8; x + 12 <= a.X1 - 8; x += 16)
+                            {
+                                if (r.Range(0, 100) >= 75) continue;
+                                int h = r.Range(0, 3) == 0 ? 12 : 6;
+                                B.Add(new Box(x, 0, z, x + 12, h, z + 6, (x / 16 + z / 20 & 1) == 0 ? Ink.Rust : Ink.Ochre));
+                            }
+                        break;
+                    case OpenKind.Rubble:
+                        for (int n = 0; n < 8; n++)
+                        {
+                            int x = a.X0 + 4 + 2 * r.Range(0, (w - 16) / 2), z = a.Z0 + 4 + 2 * r.Range(0, (d - 16) / 2), s = 4 + 2 * r.Range(0, 4);
+                            B.Add(new Box(x, 0, z, x + s + 2, 2 + 2 * r.Range(0, 3), z + s, (n & 1) == 0 ? Ink.Stone : Ink.Rust));
+                        }
+                        break;
+                }
+            }
+        }
+
         // Surveillance spires on street corners: spacing SpireSpacing in the core, doubling per ring outward.
         static void Spires(MetroPlan p)
         {
@@ -730,7 +899,7 @@ namespace Metr0niks.MetroLab
                     cand.Add((x, z, sp));
                 }
             for (int i = cand.Count - 1; i > 0; i--) { int k = r.Range(0, i + 1); var t = cand[i]; cand[i] = cand[k]; cand[k] = t; }
-            cand.Sort((a, b) => a.sp.CompareTo(b.sp));
+            cand.Sort((a, b) => a.sp != b.sp ? a.sp.CompareTo(b.sp) : a.x != b.x ? a.x.CompareTo(b.x) : a.z.CompareTo(b.z));
             int min = 6 * Units(p);
             foreach (var (x, z, sp) in cand)
             {

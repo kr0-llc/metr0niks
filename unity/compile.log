@@ -1,0 +1,850 @@
+VBCSCompilerPreWarmer: watching VBCSCompiler (PID 60572)
+VBCSCompilerPreWarmer: pre-warm launched (dotnet PID 60352)
+VBCSCompiler prewarm took 18.01 ms
+[Licensing::Module] Trying to connect to existing licensing client channel...
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-kr0" at "2026-11-02T22:48:35.7030753Z"
+Built from '6000.6/staging' branch; Version is '6000.6.5f1 (3ff58d469c8a) revision 4191629'; Using compiler version '194234433'; Build Type 'Release'
+OS: 'Windows 10  (10.0.19045) 64bit Professional' Language: 'en' Physical Memory: 32693 MB
+BatchMode: 1, IsHumanControllingUs: 0, StartBugReporterOnCrash: 0, Is64bit: 1
+System  architecture: x64
+Process architecture: x64
+Date: 2026-11-02T22:48:35Z
+
+COMMAND LINE ARGUMENTS:
+F:\Unity\Installs\6000.6.5f1\Editor\Unity.exe
+-batchmode
+-nographics
+-projectPath
+F:/Developer/Metr0niks-hardlight-build/unity
+-logFile
+F:/Developer/Metr0niks-hardlight-build/unity/compile.log
+-quit
+Successfully changed project path to: F:/Developer/Metr0niks-hardlight-build/unity
+F:/Developer/Metr0niks-hardlight-build/unity
+[UnityMemory] Configuration Parameters - Can be set up in boot.config
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-nav-mesh-worker=65536"
+    "memorysetup-temp-allocator-size-audio-worker=65536"
+    "memorysetup-temp-allocator-size-cloud-worker=32768"
+    "memorysetup-temp-allocator-size-gfx=262144"
+    "memorysetup-remapper-allocator-initial-capacity=32768"
+    "memorysetup-temp-allocator-size-preload-manager=33554432"
+    "memorysetup-allocator-temp-initial-block-size-main=262144"
+    "memorysetup-allocator-temp-initial-block-size-worker=262144"
+    "memorysetup-temp-allocator-size-job-worker=262144"
+    "memorysetup-temp-allocator-size-background-worker=32768"
+    "memorysetup-bucket-allocator-granularity=16"
+    "memorysetup-bucket-allocator-bucket-count=8"
+    "memorysetup-bucket-allocator-block-size=33554432"
+    "memorysetup-bucket-allocator-block-count=8"
+    "memorysetup-main-allocator-block-size=16777216"
+    "memorysetup-thread-allocator-block-size=16777216"
+    "memorysetup-main-allocator-mimalloc-enabled=1"
+    "memorysetup-gfx-main-allocator-block-size=16777216"
+    "memorysetup-gfx-thread-allocator-block-size=16777216"
+    "memorysetup-cache-allocator-block-size=4194304"
+    "memorysetup-typetree-allocator-block-size=2097152"
+    "memorysetup-profiler-bucket-allocator-granularity=16"
+    "memorysetup-profiler-bucket-allocator-bucket-count=8"
+    "memorysetup-profiler-bucket-allocator-block-size=33554432"
+    "memorysetup-profiler-bucket-allocator-block-count=8"
+    "memorysetup-profiler-allocator-block-size=16777216"
+    "memorysetup-profiler-editor-allocator-block-size=1048576"
+    "memorysetup-temp-allocator-size-main=16777216"
+    "memorysetup-job-temp-allocator-block-size=2097152"
+    "memorysetup-job-temp-allocator-block-size-background=1048576"
+    "memorysetup-job-temp-allocator-reduction-small-platforms=262144"
+Logging is directed to a specific file, skipping project log.
+Player connection [57280]  Target information:
+
+Player connection [57280]  * "[IP] 172.20.16.1 [Port] 55507 [Flags] 2 [Guid] 1309527483 [EditorId] 1309527483 [Version] 1048832 [Id] WindowsEditor(7,kr0) [Debug] 1 [PackageName] WindowsEditor [ProjectName] Editor" 
+
+Player connection [57280]  * "[IP] 192.168.86.208 [Port] 55507 [Flags] 2 [Guid] 1309527483 [EditorId] 1309527483 [Version] 1048832 [Id] WindowsEditor(7,kr0) [Debug] 1 [PackageName] WindowsEditor [ProjectName] Editor" 
+
+Player connection [57280] Host joined multi-casting on [225.0.0.222:54997]...
+Player connection [57280] Host joined alternative multi-casting on [225.0.0.222:34997]...
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+[Licensing::Client] Code 10 while verifying Licensing Client signature (process Id: 54788, path: "F:/Unity/Installs/6000.6.5f1/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client.exe")
+[Licensing::Module] LicensingClient has failed validation; ignoring
+[Licensing::Client] Handshaking with LicensingClient:
+  Version:                 1.18.3+d7ffd15
+  Session Id:              829e82ccf11b49f39e6e139c62ade9c4
+  Correlation Id:          b705754dac4d350918c9dc43b3ec2a05
+  External correlation Id: 6671648674609311130
+  Machine Id:              uCYwNNBm49Z7Dmzt4G3Jw4IsPJo=
+[Licensing::Module] Successfully connected to LicensingClient on channel: "LicenseClient-kr0" (connect: 0.00s, validation: 0.00s, handshake: 0.04s)
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-kr0-notifications" at "2026-11-02T22:48:35.7444795Z"
+[Licensing::Module] Error: Access token is unavailable; failed to update
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] License group:
+  Id: F4-ZUWJ-DCJH-8P62-3PP9-XXXX
+  Product: Unity Personal
+  Type: ULF
+  Expiration: Unlimited
+[Licensing::Module] License group:
+  Id: 2475593323049-UnityPersXXXX
+  Product: Unity Personal
+  Type: Assigned
+  Expiration: Unlimited
+[Licensing::Client] Successfully updated license, isAsync: True, time: 0.00
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] License group:
+  Id: F4-ZUWJ-DCJH-8P62-3PP9-XXXX
+  Product: Unity Personal
+  Type: ULF
+  Expiration: Unlimited
+[Licensing::Module] License group:
+  Id: 2475593323049-UnityPersXXXX
+  Product: Unity Personal
+  Type: Assigned
+  Expiration: Unlimited
+[Licensing::Module] Licensing Background thread has ended after 0.05s
+[Package Manager] Connected to IPC stream "Upm-108016" after 0.3 seconds.
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] License group:
+  Id: F4-ZUWJ-DCJH-8P62-3PP9-XXXX
+  Product: Unity Personal
+  Type: ULF
+  Expiration: Unlimited
+[Licensing::Module] License group:
+  Id: 2475593323049-UnityPersXXXX
+  Product: Unity Personal
+  Type: Assigned
+  Expiration: Unlimited
+Library Redirect Path: Library/
+Initialising UDS system complete:
+  - System type: Client
+  - Resource namespace: 054a4f445c15d2d7519ae7e440130421
+  - Shared memory size: 1073741824
+  - Command buffer id: 1052576
+  - Command buffer size: 8192
+  - Hashmap size: 4194304
+  - Service connected: false
+Launching Unity Data Store - F:/Unity/Installs/6000.6.5f1/Editor/Data/Tools/Unity.DataStore.exe 
+Unity Data Store artifact dir = Library/DataStore, working dir = F:/Developer/Metr0niks-hardlight-build/unityUnity Data Store running and initialised
+[Physics::Module] Selected backend (deferred post-plugins).
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+Initialize engine version: 6000.6.5f1 (3ff58d469c8a)
+[EntityIdStore] init: VM path (explicit commit), pageSize=4096, blockCount=1048576, entitiesPerBlock=256, slots reserved=4294967296 bytes
+[Subsystems] Discovering subsystems at path F:/Unity/Installs/6000.6.5f1/Editor/Data/Resources/UnitySubsystems
+[Subsystems] Discovering subsystems at path F:/Developer/Metr0niks-hardlight-build/unity/Assets
+Forcing GfxDevice: Null
+GfxDevice: creating device client; kGfxThreadingModeNonThreaded
+NullGfxDevice:
+    Version:  NULL 1.0 [1.0]
+    Renderer: Null Device
+    Vendor:   Unity Technologies
+Initialize mono
+Mono path[0] = 'F:/Unity/Installs/6000.6.5f1/Editor/Data/Managed'
+Mono path[1] = 'F:/Unity/Installs/6000.6.5f1/Editor/Data/BCLExtensions/runtime/netstandard2.1'
+Mono path[2] = 'F:/Unity/Installs/6000.6.5f1/Editor/Data/MonoBleedingEdge/lib/mono/unityjit-win32'
+Mono config path = 'F:/Unity/Installs/6000.6.5f1/Editor/Data/MonoBleedingEdge/etc'
+Using monoOptions --debugger-agent=transport=dt_socket,embedding=1,server=y,suspend=n,address=127.0.0.1:56016
+CodeReloadManager initialized
+ImportWorker Server TCP listen port: 0
+AcceleratorClientConnectionCallback - disconnected - :0
+Begin MonoManager ReloadAssembly
+Registering precompiled unity dll's ...
+Register platform support module: F:/Unity/Installs/6000.6.5f1/Editor/Data/PlaybackEngines/WebGLSupport/UnityEditor.WebGL.Extensions.dll
+Register platform support module: F:/Unity/Installs/6000.6.5f1/Editor/Data/PlaybackEngines/WindowsStandaloneSupport/UnityEditor.WindowsStandalone.Extensions.dll
+Registered in 0.001697 seconds.
+Native extension for WindowsStandalone target not found
+Native extension for WebGL target not found
+Package Manager log level set to [2]
+ScheduleIndexationOnStartup MainProcess:False IndexOnStartup:False
+Scripting: successfully reloaded assembly
+- Finished resetting the current domain, in  0.641 seconds
+Domain Reload Profiling: 1239ms
+	BeginReloadAssembly (160ms)
+		CreateAndSetChildDomain (10ms)
+	RebuildCommonClasses (5ms)
+	RebuildNativeTypeToScriptingClass (16ms)
+	initialDomainReloadingComplete (66ms)
+	LoadAllAssembliesAndSetupDomain (351ms)
+		LoadAssemblies (151ms)
+		TypeCache.Refresh (239ms)
+			TypeCache.ScanAssembly (224ms)
+		AnalyzeDomain (1ms)
+	FinalizeReload (642ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (3ms)
+			BeforeProcessingInitializeOnLoad (103ms)
+			ProcessInitializeOnLoadAttributes (116ms)
+			ProcessInitializeOnLoadMethodAttributes (205ms)
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] License group:
+  Id: F4-ZUWJ-DCJH-8P62-3PP9-XXXX
+  Product: Unity Personal
+  Type: ULF
+  Expiration: Unlimited
+[Licensing::Module] License group:
+  Id: 2475593323049-UnityPersXXXX
+  Product: Unity Personal
+  Type: Assigned
+  Expiration: Unlimited
+Application.AssetDatabase Initial Refresh Start
+[Package Manager] Restoring resolved packages state from cache
+[Licensing::Client] Successfully resolved entitlement details
+[Package Manager] Registered 72 packages:
+  Packages from [https://packages.unity.com]:
+    com.unity.cloud.gltfast@6.20.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.cloud.gltfast@11ddc2436f97)
+    com.unity.ai.navigation@2.0.15 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.ai.navigation@a9c5744fc1de)
+    com.unity.collab-proxy@2.13.6 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.collab-proxy@4628d2ba6ea4)
+    com.unity.ide.rider@3.0.38 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.ide.rider@1f60b3138684)
+    com.unity.ide.visualstudio@2.0.26 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.ide.visualstudio@a99d56dec63f)
+    com.unity.inputsystem@1.20.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.inputsystem@7a4e1a2a8194)
+    com.unity.netcode.gameobjects@2.13.3 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.netcode.gameobjects@277a288a1cea)
+    com.unity.services.multiplayer@2.4.1 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.services.multiplayer@cf2613f41536)
+    com.unity.visualscripting@1.9.12 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.visualscripting@4edfcc09512f)
+    com.unity.pipeline@0.9.1-exp.1 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.pipeline@363b8bb9e91d)
+    com.unity.nuget.mono-cecil@1.11.6 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.nuget.mono-cecil@ecb9724e46ff)
+    com.unity.nuget.newtonsoft-json@3.2.2 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.nuget.newtonsoft-json@4dfd81071c64)
+    com.unity.services.qos@1.5.1 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.services.qos@49c69eeeb35e)
+    com.unity.services.core@1.18.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.services.core@3464cb68d709)
+    com.unity.services.wire@1.6.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.services.wire@0986c357ead1)
+    com.unity.services.deployment@1.7.2 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.services.deployment@c07c64f9804b)
+    com.unity.services.authentication@3.8.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.services.authentication@6613d5ec6ae8)
+    com.unity.searcher@4.9.5 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.searcher@a463122f2c00)
+    com.unity.profiling.core@1.0.3 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.profiling.core@8a49f7027d06)
+    com.unity.services.deployment.api@1.1.3 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.services.deployment.api@9becf6da0f1a)
+  Built-in packages:
+    com.unity.render-pipelines.universal@17.6.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.render-pipelines.universal@2309ae255609)
+    com.unity.test-framework@1.8.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.test-framework@80f691d4262b)
+    com.unity.timeline@6.6.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.timeline@4891807c6bd8)
+    com.unity.ugui@2.6.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.ugui@42f0bd825000)
+    com.unity.modules.accessibility@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.accessibility)
+    com.unity.modules.adaptiveperformance@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.adaptiveperformance)
+    com.unity.modules.ai@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.ai)
+    com.unity.modules.androidjni@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.androidjni)
+    com.unity.modules.animation@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.animation)
+    com.unity.modules.assetbundle@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.assetbundle)
+    com.unity.modules.audio@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.audio)
+    com.unity.modules.cloth@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.cloth)
+    com.unity.modules.director@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.director)
+    com.unity.modules.imageconversion@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.imageconversion)
+    com.unity.modules.imgui@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.imgui)
+    com.unity.modules.jsonserialize@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.jsonserialize)
+    com.unity.modules.particlesystem@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.particlesystem)
+    com.unity.modules.physics@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.physics)
+    com.unity.modules.physics2d@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.physics2d)
+    com.unity.modules.physicscore2d@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.physicscore2d)
+    com.unity.modules.screencapture@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.screencapture)
+    com.unity.modules.terrain@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.terrain)
+    com.unity.modules.terrainphysics@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.terrainphysics)
+    com.unity.modules.tetgen@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.tetgen)
+    com.unity.modules.tilemap@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.tilemap)
+    com.unity.modules.timelinefoundation@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.timelinefoundation)
+    com.unity.modules.ui@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.ui)
+    com.unity.modules.uielements@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.uielements)
+    com.unity.modules.umbra@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.umbra)
+    com.unity.modules.unityanalytics@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.unityanalytics)
+    com.unity.modules.unitywebrequest@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.unitywebrequest)
+    com.unity.modules.unitywebrequestassetbundle@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.unitywebrequestassetbundle)
+    com.unity.modules.unitywebrequestaudio@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.unitywebrequestaudio)
+    com.unity.modules.unitywebrequesttexture@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.unitywebrequesttexture)
+    com.unity.modules.unitywebrequestwww@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.unitywebrequestwww)
+    com.unity.modules.vectorgraphics@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.vectorgraphics)
+    com.unity.modules.vehicles@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.vehicles)
+    com.unity.modules.video@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.video)
+    com.unity.modules.wind@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.wind)
+    com.unity.modules.xr@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.xr)
+    com.unity.modules.subsystems@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.subsystems)
+    com.unity.modules.hierarchycore@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.modules.hierarchycore)
+    com.unity.ext.nunit@2.1.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.ext.nunit@0198eae3b53e)
+    com.unity.render-pipelines.core@17.6.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.render-pipelines.core@285af6b8c83f)
+    com.unity.shadergraph@17.6.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.shadergraph@58bcb150677d)
+    com.unity.render-pipelines.universal-config@17.6.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.render-pipelines.universal-config@561422b74439)
+    com.unity.transport@6.6.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.transport@1b9b1e9062a8)
+    com.unity.collections@6.6.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.collections@10fff0607388)
+    com.unity.burst@2.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.burst@626e66ab421b)
+    com.unity.mathematics@1.4.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.mathematics@8306a64d0cd6)
+    com.unity.graph-authoring@1.0.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.graph-authoring@cfd2588851ee)
+    com.unity.test-framework.performance@6.6.0 (location: F:\Developer\Metr0niks-hardlight-build\unity\Library\PackageCache\com.unity.test-framework.performance@54c5bd86aedb)
+[Subsystems] No new subsystems found in resolved package list.
+[Package Manager] Done registering packages in 0.03 seconds
+[ScriptCompilation] Requested script compilation because: AssetDatabase observed changes in script compilation related files
+Starting: F:\Unity\Installs\6000.6.5f1\Editor\Data\Tools\BuildPipeline\bee_backend.exe --ipc --defer-dag-verification --dagfile="Library/Bee/1900b0aE.dag" --continue-on-failure --profile="Library/Bee/backend1.traceevents" ScriptAssemblies
+WorkingDir: F:/Developer/Metr0niks-hardlight-build/unity
+warn: Unity.ILPP.Runner.PostProcessingAssemblyLoadContext[0]
+      Assembly system.runtime.interopservices.windowsruntime has duplicate hint path. Ignoring "F:\Unity\Installs\6000.6.5f1\Editor\Data\NetStandard\Extensions\2.0.0\System.Runtime.InteropServices.WindowsRuntime.dll" in favor of "F:\Unity\Installs\6000.6.5f1\Editor\Data\UnityReferenceAssemblies\unity-4.8-api\Facades\System.Runtime.InteropServices.WindowsRuntime.dll"
+warn: Unity.ILPP.Runner.PostProcessingAssemblyLoadContext[0]
+      Assembly system.componentmodel.composition has duplicate hint path. Ignoring "F:\Unity\Installs\6000.6.5f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\System.ComponentModel.Composition.dll" in favor of "F:\Unity\Installs\6000.6.5f1\Editor\Data\UnityReferenceAssemblies\unity-4.8-api\System.ComponentModel.Composition.dll"
+DisplayProgressbar: Compiling Scripts
+ExitCode: 0 Duration: 2s989ms
+[1419/1902  0s] ILPP-Configuration Library/ilpp-configuration.nevergeneratedoutput
+[1870/1902  0s] Csc Library/Bee/artifacts/1900b0aE.dag/Hardlight.Runtime.dll (+2 others)
+Assets\Hardlight\Runtime\Ui\PartnerCard.cs(19,72): warning CS0108: 'PartnerCard.tag' hides inherited member 'Component.tag'. Use the new keyword if hiding was intended.
+
+Assets\Hardlight\Runtime\NetsightView.cs(18,22): warning UAC1001: Field 'CursorPillar' type 'Hardlight.Sim.Chunk' is skipped by serialization (missing the [Serializable] attribute). Refer to the Serialization rules analyzer reference. (https://docs.unity3d.com/6000.6/Documentation/Manual/script-serialization-analyzer.html#uac1001)
+
+Assets\Hardlight\Runtime\ActorViews.cs(236,22): warning UAC1001: Field 'Last' type 'Hardlight.Sim.Enemy' is skipped by serialization (missing the [Serializable] attribute). Refer to the Serialization rules analyzer reference. (https://docs.unity3d.com/6000.6/Documentation/Manual/script-serialization-analyzer.html#uac1001)
+
+Assets\Hardlight\Runtime\HlGame.cs(22,28): warning UAC1001: Field 'Store' type 'Hardlight.Runtime.HlSaveStore' is skipped by serialization (missing the [Serializable] attribute). Refer to the Serialization rules analyzer reference. (https://docs.unity3d.com/6000.6/Documentation/Manual/script-serialization-analyzer.html#uac1001)
+
+Assets\Hardlight\Runtime\HlGame.cs(23,25): warning UAC1001: Field 'Campaign' type 'Metr0niks.Core.Campaign' is skipped by serialization (missing the [Serializable] attribute). Refer to the Serialization rules analyzer reference. (https://docs.unity3d.com/6000.6/Documentation/Manual/script-serialization-analyzer.html#uac1001)
+
+Assets\Hardlight\Runtime\HlGame.cs(29,26): warning UAC1001: Field 'LastPlan' type 'Metr0niks.Core.LevelPlan' is skipped by serialization (missing the [Serializable] attribute). Refer to the Serialization rules analyzer reference. (https://docs.unity3d.com/6000.6/Documentation/Manual/script-serialization-analyzer.html#uac1001)
+
+Assets\Hardlight\Runtime\HlRunner.cs(26,28): warning UAC1001: Field 'ScriptedInput' type 'Hardlight.Sim.PilotInput?' is skipped by serialization (missing the [Serializable] attribute). Refer to the Serialization rules analyzer reference. (https://docs.unity3d.com/6000.6/Documentation/Manual/script-serialization-analyzer.html#uac1001)
+[1871/1902  0s] Csc Library/Bee/artifacts/1900b0aE.dag/Hardlight.Runtime.Editor.dll (+2 others)
+[1872/1902  0s] Csc Library/Bee/artifacts/1900b0aE.dag/Hardlight.Feel.Tests.dll (+2 others)
+[1873/1902  0s] Csc Library/Bee/artifacts/1900b0aE.dag/Hardlight.NetTests.dll (+2 others)
+[1874/1902  0s] Csc Library/Bee/artifacts/1900b0aE.dag/Hardlight.PlayModeTests.dll (+2 others)
+Assets\Hardlight\Tests\PlayMode\LoopPlayTests.cs(26,19): warning CS0618: 'Object.FindFirstObjectByType<T>()' is obsolete: 'FindFirstObjectByType has been deprecated because it relies on instance ID ordering. Use FindAnyObjectByType instead, which does not depend on ordering.'
+
+Assets\Hardlight\Tests\PlayMode\NetPlayTests.cs(46,19): warning CS0618: 'Object.FindFirstObjectByType<T>()' is obsolete: 'FindFirstObjectByType has been deprecated because it relies on instance ID ordering. Use FindAnyObjectByType instead, which does not depend on ordering.'
+
+Assets\Hardlight\Tests\PlayMode\HeavyTimingPlayTests.cs(26,22): warning CS0618: 'Object.FindFirstObjectByType<T>()' is obsolete: 'FindFirstObjectByType has been deprecated because it relies on instance ID ordering. Use FindAnyObjectByType instead, which does not depend on ordering.'
+
+Assets\Hardlight\Tests\PlayMode\MenuInputPlayTests.cs(41,64): warning CS0618: 'FindObjectsSortMode' is obsolete: 'FindObjectsSortMode has been deprecated. Use the FindObjectsByType overloads that do not take a FindObjectsSortMode parameter.'
+
+Assets\Hardlight\Tests\PlayMode\MenuInputPlayTests.cs(41,31): warning CS0618: 'Object.FindObjectsByType<T>(FindObjectsSortMode)' is obsolete: 'FindObjectsByType with FindObjectsSortMode parameter has been deprecated. Use FindObjectsByType<T>() or FindObjectsByType<T>(FindObjectsInactive) instead. InstanceID will be replaced in the future with EntityId and previous sort order cannot be maintained.'
+
+Assets\Hardlight\Tests\PlayMode\PodBeaconPlayTests.cs(26,51): warning CS0618: 'Object.FindFirstObjectByType<T>()' is obsolete: 'FindFirstObjectByType has been deprecated because it relies on instance ID ordering. Use FindAnyObjectByType instead, which does not depend on ordering.'
+
+Assets\Hardlight\Tests\PlayMode\NetsightPlayTests.cs(23,51): warning CS0618: 'Object.FindFirstObjectByType<T>()' is obsolete: 'FindFirstObjectByType has been deprecated because it relies on instance ID ordering. Use FindAnyObjectByType instead, which does not depend on ordering.'
+[1875/1902  0s] Csc Library/Bee/artifacts/1900b0aE.dag/Hardlight.Tests.dll (+2 others)
+Assets\Hardlight\Tests\HardlightReviewTests.cs(274,95): warning CS0219: The variable 'tz' is assigned but its value is never used
+[1876/1902  0s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Hardlight.Runtime.Editor.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Hardlight.Runtime.Editor.dll, with 147 defines and 323 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Netcode.Editor.CodeGen.INetworkMessageILPP, Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP, Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP, Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP, Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+1 processor(s) skipped this assembly
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running Unity.Netcode.Editor.CodeGen.INetworkMessageILPP
+
+running Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP
+
+running Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP
+
+running Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP
+
+running Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor
+[1877/1902  0s] CopyFiles Library/ScriptAssemblies/Hardlight.Runtime.Editor.dll
+[1878/1902  0s] CopyFiles Library/ScriptAssemblies/Hardlight.Runtime.Editor.pdb
+[1879/1902  0s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Hardlight.Runtime.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Hardlight.Runtime.dll, with 149 defines and 322 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Netcode.Editor.CodeGen.INetworkMessageILPP, Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP, Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP, Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP, Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+1 processor(s) skipped this assembly
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running Unity.Netcode.Editor.CodeGen.INetworkMessageILPP
+
+running Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP
+
+running Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP
+
+running Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP
+
+running Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor
+[1880/1902  0s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Hardlight.Feel.Tests.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Hardlight.Feel.Tests.dll, with 147 defines and 305 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Netcode.Editor.CodeGen.INetworkMessageILPP, Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP, Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP, Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP, Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+1 processor(s) skipped this assembly
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running Unity.Netcode.Editor.CodeGen.INetworkMessageILPP
+
+running Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP
+
+running Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP
+
+running Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP
+
+running Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor
+[1881/1902  0s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Hardlight.PlayModeTests.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Hardlight.PlayModeTests.dll, with 149 defines and 297 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Netcode.Editor.CodeGen.INetworkMessageILPP, Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP, Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP, Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP, Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+1 processor(s) skipped this assembly
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running Unity.Netcode.Editor.CodeGen.INetworkMessageILPP
+
+running Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP
+
+running Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP
+
+running Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP
+
+running Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor
+[1882/1902  0s] CopyFiles Library/ScriptAssemblies/Hardlight.Runtime.pdb
+[1883/1902  0s] CopyFiles Library/ScriptAssemblies/Hardlight.Feel.Tests.pdb
+[1884/1902  0s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Hardlight.NetTests.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Hardlight.NetTests.dll, with 147 defines and 306 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Netcode.Editor.CodeGen.INetworkMessageILPP, Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP, Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP, Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP, Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+1 processor(s) skipped this assembly
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running Unity.Netcode.Editor.CodeGen.INetworkMessageILPP
+
+running Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP
+
+running Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP
+
+running Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP
+
+running Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor
+[1885/1902  0s] CopyFiles Library/ScriptAssemblies/Hardlight.PlayModeTests.pdb
+[1886/1902  0s] CopyFiles Library/ScriptAssemblies/Hardlight.NetTests.pdb
+[1887/1902  0s] CopyFiles Library/ScriptAssemblies/Hardlight.PlayModeTests.dll
+[1888/1902  0s] CopyFiles Library/ScriptAssemblies/Hardlight.Feel.Tests.dll
+[1889/1902  0s] CopyFiles Library/ScriptAssemblies/Hardlight.NetTests.dll
+[1890/1902  0s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Hardlight.Tests.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Hardlight.Tests.dll, with 147 defines and 305 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Netcode.Editor.CodeGen.INetworkMessageILPP, Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP, Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP, Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP, Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+1 processor(s) skipped this assembly
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running Unity.Netcode.Editor.CodeGen.INetworkMessageILPP
+
+running Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP
+
+running Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP
+
+running Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP
+
+running Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor
+[1891/1902  0s] CopyFiles Library/ScriptAssemblies/Hardlight.Tests.pdb
+[1892/1902  0s] CopyFiles Library/ScriptAssemblies/Hardlight.Runtime.dll
+[1893/1902  0s] CopyFiles Library/ScriptAssemblies/Hardlight.Tests.dll
+[1894/1902  1s] Csc Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp.dll (+2 others)
+[1895/1902  0s] Csc Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp-Editor.dll (+2 others)
+[1896/1902  0s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Assembly-CSharp.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp.dll, with 149 defines and 404 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Netcode.Editor.CodeGen.INetworkMessageILPP, Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP, Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP, Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP, Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+1 processor(s) skipped this assembly
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running Unity.Netcode.Editor.CodeGen.INetworkMessageILPP
+
+running Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP
+
+running Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP
+
+running Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP
+
+running Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor
+[1897/1902  0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp.pdb
+[1898/1902  0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp.dll
+[1899/1902  0s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Assembly-CSharp-Editor.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp-Editor.dll, with 147 defines and 427 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Netcode.Editor.CodeGen.INetworkMessageILPP, Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP, Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP, Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP, Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+1 processor(s) skipped this assembly
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running Unity.Netcode.Editor.CodeGen.INetworkMessageILPP
+
+running Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP
+
+running Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP
+
+running Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP
+
+running Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor
+[1900/1902  0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp-Editor.pdb
+[1901/1902  0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp-Editor.dll
+*** Tundra build success (2.95 seconds), 33 items updated, 1902 evaluated
+Assets\Hardlight\Runtime\Ui\PartnerCard.cs(19,72): warning CS0108: 'PartnerCard.tag' hides inherited member 'Component.tag'. Use the new keyword if hiding was intended.
+Assets\Hardlight\Runtime\NetsightView.cs(18,22): warning UAC1001: Field 'CursorPillar' type 'Hardlight.Sim.Chunk' is skipped by serialization (missing the [Serializable] attribute). Refer to the Serialization rules analyzer reference. (https://docs.unity3d.com/6000.6/Documentation/Manual/script-serialization-analyzer.html#uac1001)
+Assets\Hardlight\Runtime\ActorViews.cs(236,22): warning UAC1001: Field 'Last' type 'Hardlight.Sim.Enemy' is skipped by serialization (missing the [Serializable] attribute). Refer to the Serialization rules analyzer reference. (https://docs.unity3d.com/6000.6/Documentation/Manual/script-serialization-analyzer.html#uac1001)
+Assets\Hardlight\Runtime\HlGame.cs(22,28): warning UAC1001: Field 'Store' type 'Hardlight.Runtime.HlSaveStore' is skipped by serialization (missing the [Serializable] attribute). Refer to the Serialization rules analyzer reference. (https://docs.unity3d.com/6000.6/Documentation/Manual/script-serialization-analyzer.html#uac1001)
+Assets\Hardlight\Runtime\HlGame.cs(23,25): warning UAC1001: Field 'Campaign' type 'Metr0niks.Core.Campaign' is skipped by serialization (missing the [Serializable] attribute). Refer to the Serialization rules analyzer reference. (https://docs.unity3d.com/6000.6/Documentation/Manual/script-serialization-analyzer.html#uac1001)
+Assets\Hardlight\Runtime\HlGame.cs(29,26): warning UAC1001: Field 'LastPlan' type 'Metr0niks.Core.LevelPlan' is skipped by serialization (missing the [Serializable] attribute). Refer to the Serialization rules analyzer reference. (https://docs.unity3d.com/6000.6/Documentation/Manual/script-serialization-analyzer.html#uac1001)
+Assets\Hardlight\Runtime\HlRunner.cs(26,28): warning UAC1001: Field 'ScriptedInput' type 'Hardlight.Sim.PilotInput?' is skipped by serialization (missing the [Serializable] attribute). Refer to the Serialization rules analyzer reference. (https://docs.unity3d.com/6000.6/Documentation/Manual/script-serialization-analyzer.html#uac1001)
+Assets\Hardlight\Tests\PlayMode\LoopPlayTests.cs(26,19): warning CS0618: 'Object.FindFirstObjectByType<T>()' is obsolete: 'FindFirstObjectByType has been deprecated because it relies on instance ID ordering. Use FindAnyObjectByType instead, which does not depend on ordering.'
+Assets\Hardlight\Tests\PlayMode\NetPlayTests.cs(46,19): warning CS0618: 'Object.FindFirstObjectByType<T>()' is obsolete: 'FindFirstObjectByType has been deprecated because it relies on instance ID ordering. Use FindAnyObjectByType instead, which does not depend on ordering.'
+Assets\Hardlight\Tests\PlayMode\HeavyTimingPlayTests.cs(26,22): warning CS0618: 'Object.FindFirstObjectByType<T>()' is obsolete: 'FindFirstObjectByType has been deprecated because it relies on instance ID ordering. Use FindAnyObjectByType instead, which does not depend on ordering.'
+Assets\Hardlight\Tests\PlayMode\MenuInputPlayTests.cs(41,64): warning CS0618: 'FindObjectsSortMode' is obsolete: 'FindObjectsSortMode has been deprecated. Use the FindObjectsByType overloads that do not take a FindObjectsSortMode parameter.'
+Assets\Hardlight\Tests\PlayMode\MenuInputPlayTests.cs(41,31): warning CS0618: 'Object.FindObjectsByType<T>(FindObjectsSortMode)' is obsolete: 'FindObjectsByType with FindObjectsSortMode parameter has been deprecated. Use FindObjectsByType<T>() or FindObjectsByType<T>(FindObjectsInactive) instead. InstanceID will be replaced in the future with EntityId and previous sort order cannot be maintained.'
+Assets\Hardlight\Tests\PlayMode\PodBeaconPlayTests.cs(26,51): warning CS0618: 'Object.FindFirstObjectByType<T>()' is obsolete: 'FindFirstObjectByType has been deprecated because it relies on instance ID ordering. Use FindAnyObjectByType instead, which does not depend on ordering.'
+Assets\Hardlight\Tests\PlayMode\NetsightPlayTests.cs(23,51): warning CS0618: 'Object.FindFirstObjectByType<T>()' is obsolete: 'FindFirstObjectByType has been deprecated because it relies on instance ID ordering. Use FindAnyObjectByType instead, which does not depend on ordering.'
+Assets\Hardlight\Tests\HardlightReviewTests.cs(274,95): warning CS0219: The variable 'tz' is assigned but its value is never used
+AssetDatabase: script compilation time: 4.023438s
+Begin MonoManager ReloadAssembly
+Symbol file LoadedFromMemory is not a mono symbol file
+'Packages/com.unity.render-pipelines.core/Editor/Deprecated.cs' contains partial class of Unity.Object, exactly 1 of the partial classes needs to be in a file with the same filename. This is to know the one that can be referenced from ie. GameObjects
+'Packages/com.unity.render-pipelines.core/Editor/Deprecated.cs' contains partial class of Unity.Object, exactly 1 of the partial classes needs to be in a file with the same filename. This is to know the one that can be referenced from ie. GameObjects
+'Assets/Hardlight/Runtime/ActorViews.cs' contains partial class of Unity.Object, exactly 1 of the partial classes needs to be in a file with the same filename. This is to know the one that can be referenced from ie. GameObjects
+'Assets/Hardlight/Runtime/EnemyView.Tripo.cs' contains partial class of Unity.Object, exactly 1 of the partial classes needs to be in a file with the same filename. This is to know the one that can be referenced from ie. GameObjects
+Importing 'GUID: b4f6c147b06b83548b858cc9549acf0a - Path: Assets/MetroLab/Rendering' with importer (DefaultImporter)
+Imported 'GUID: b4f6c147b06b83548b858cc9549acf0a' -> (Import Result ID: 'f085d369bcfb81195da6ec69e9194d72') in 0.015 seconds [static dependencies only]. Details - ImportResultOutputID=353855c31c4cf23ff2d06a64eb0cf8df DependenciesID=119afa7bbd54ef93ef4338adc3fa5731 StaticDependenciesID=a10731a372a453bbc38e21a7be3524ac 
+Importing 'GUID: 50cd87de90353aa4fb6eeb7bc5d3dc43 - Path: Assets/MetroLab/Rendering/Shaders' with importer (DefaultImporter)
+Imported 'GUID: 50cd87de90353aa4fb6eeb7bc5d3dc43' -> (Import Result ID: 'f95c279ccdac8f245e39a74c770804db') in 0.001 seconds [static dependencies only]. Details - ImportResultOutputID=ff4fe511126aed26a64a63ccd85703db DependenciesID=0793157d71e9a093c3cb27acf2aba3f2 StaticDependenciesID=8d3fe807853cf20f10d18a49f38d3dab 
+Importing 'GUID: 4cee95dbcc194f42b594844f848218bd - Path: Assets/Hardlight/Resources/HlAudio' with importer (DefaultImporter)
+Imported 'GUID: 4cee95dbcc194f42b594844f848218bd' -> (Import Result ID: 'e8fc7f6a6a771735df6495405a0fbe1f') in 0.001 seconds [static dependencies only]. Details - ImportResultOutputID=1fdaade692105f67fc18578c7ff842c3 DependenciesID=ec093902681b01b278aeefd002e36eb2 StaticDependenciesID=15cae6b4f9f9f2f7c01ac2b982d36f54 
+Importing 'GUID: 494c08e9a7eb4846af921d14f97e5970 - Path: Assets/Hardlight/Resources/HlAudio/Music' with importer (DefaultImporter)
+Imported 'GUID: 494c08e9a7eb4846af921d14f97e5970' -> (Import Result ID: '3d040f3ca2f9e13a8798a1b563b68e8a') in 0.001 seconds [static dependencies only]. Details - ImportResultOutputID=acd855f2e991bd462b3d33a012626127 DependenciesID=b1d7d56ff95454c07880bebb7aa3353b StaticDependenciesID=6bd2b7b98e2a62de70473c16add5e52f 
+Importing 'GUID: 9a7079dd4c074f0795175b755d708608 - Path: Assets/Hardlight/Resources/HlAudio/Sfx' with importer (DefaultImporter)
+Imported 'GUID: 9a7079dd4c074f0795175b755d708608' -> (Import Result ID: 'f225f9cd3f479a50e5cd333f3428bcea') in 0.000 seconds [static dependencies only]. Details - ImportResultOutputID=d409f29a60682b83dae18541e96d87fa DependenciesID=dfc64a666194be0f2dab2f0c55e02e7f StaticDependenciesID=c842a5b777453f2668f4c91042b17f43 
+Importing 'GUID: 8a71812ac86784447b00250eb02484d7 - Path: Assets/MetroLab/Runtime/Metr0niks.MetroLab.Runtime.asmdef' with importer (AssemblyDefinitionImporter)
+Imported 'GUID: 8a71812ac86784447b00250eb02484d7' -> (Import Result ID: 'dedfcf2a04853aa3e85e5d23e3291b1a') in 0.002 seconds [static dependencies only]. Details - ImportResultOutputID=9276ab4015cc4654be846e6d92a32cbf DependenciesID=5d668fc96f7d9b47e64a8ca0f3b307aa StaticDependenciesID=7a80c9cbf6e98606f0eacc602ee5e7f4 
+Importing 'GUID: cbd7da919fa986a44947186a02de2d1d - Path: Assets/MetroLab/Rendering/Metr0niks.MetroLab.Rendering.asmdef' with importer (AssemblyDefinitionImporter)
+Imported 'GUID: cbd7da919fa986a44947186a02de2d1d' -> (Import Result ID: 'd1c6832a2392d60d0f2a0d002f035768') in 0.001 seconds [static dependencies only]. Details - ImportResultOutputID=d546c480f8b7e897f4367bf6137ef267 DependenciesID=f3e71068af25d2cad1bd327388cc6dac StaticDependenciesID=73680b0e54371c30f5a14ba242f75e8d 
+Importing 'GUID: 1c896b1cc2646a14ebe41e5116b6333a - Path: Assets/MetroLab/Tests/Metr0niks.MetroLab.Tests.asmdef' with importer (AssemblyDefinitionImporter)
+Imported 'GUID: 1c896b1cc2646a14ebe41e5116b6333a' -> (Import Result ID: '947aa3b467f3181c43a7da2125decd0b') in 0.001 seconds [static dependencies only]. Details - ImportResultOutputID=43c8f1dceda0c1a46797d4b68d75fa6d DependenciesID=c500325a7a5d00c62b9f69e0d165b013 StaticDependenciesID=465acf8feba20d4904690cbc6d0d6567 
+Refreshing native plugins compatible for Editor in 67.46 ms, found 4 plugins.
+Native extension for WindowsStandalone target not found
+Native extension for WebGL target not found
+Start HTTP server: port:7803
+Pipeline: Descriptor written to F:\Developer\Metr0niks-hardlight-build\unity\Library\Pipeline\.unity-pipeline-port
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
+Scripting: successfully reloaded assembly
+- Finished resetting the current domain, in  1.728 seconds
+Domain Reload Profiling: 4242ms
+	BeginReloadAssembly (441ms)
+		DisableScriptedObjects (59ms)
+		CreateAndSetChildDomain (157ms)
+	RebuildCommonClasses (9ms)
+	RebuildNativeTypeToScriptingClass (16ms)
+	initialDomainReloadingComplete (108ms)
+	LoadAllAssembliesAndSetupDomain (1939ms)
+		LoadAssemblies (1250ms)
+		TypeCache.Refresh (438ms)
+			TypeCache.ScanAssembly (406ms)
+		AnalyzeDomain (169ms)
+			BuildScriptInfoCaches (154ms)
+			ResolveRequiredComponents (12ms)
+	FinalizeReload (1729ms)
+		SetupLoadedEditorAssemblies (0ms)
+			BeforeProcessingInitializeOnLoad (138ms)
+			ProcessInitializeOnLoadAttributes (469ms)
+			ProcessInitializeOnLoadMethodAttributes (355ms)
+			AfterProcessingInitializeOnLoad (3ms)
+			EditorAssembliesLoaded (5ms)
+		AwakeInstancesAfterBackupRestoration (29ms)
+Starting new worker id: 0 with log in F:/Developer/Metr0niks-hardlight-build/unity/Logs/AssetImportWorkerHW0.log
+Importing 'GUID: 199776a10d89e024e9da7d8a81618cb3 - Path: Assets/MetroLab/Rendering/Shaders/MetroInkNoise.hlsl' with importer (ShaderIncludeImporter)
+Imported 'GUID: 199776a10d89e024e9da7d8a81618cb3' -> (Import Result ID: '48db89baf901dd14b6395cb6d64de94c') in 0.003 seconds [static dependencies only]. Details - ImportResultOutputID=4f56c51d53c9359c6b7fafd3693de1af DependenciesID=7d403ecd201cb0927ed7ced0214c90e0 StaticDependenciesID=272bf1f8dc75c4e2acebe55ea9f48d1d 
+Importing 'GUID: 208afbcd6ad6e9941a570ce50a8c1100 - Path: Assets/MetroLab/Rendering/Shaders/MetroInkOutline.shader' with importer (ShaderImporter)
+Launched and connected shader compiler UnityShaderCompiler.exe after 0.21 seconds
+Imported 'GUID: 208afbcd6ad6e9941a570ce50a8c1100' -> (Import Result ID: 'e8e0833e8f5e94bcb28057e8ba1cd3dc') in 0.492 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=b7949ba3925359b15efd60f5f2d8d6f8 DependenciesID=18689cafef54c33a1f493ee7d34db862 StaticDependenciesID=061adab6020e5360d431af43c12e7de7 
+Importing 'GUID: 212375c9e5ced8049ba78478f825dd77 - Path: Assets/MetroLab/Rendering/Shaders/MetroInkLit.shader' with importer (ShaderImporter)
+Imported 'GUID: 212375c9e5ced8049ba78478f825dd77' -> (Import Result ID: '5943d567500ca1f2a5f13a349df247f9') in 0.171 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=63662f0248aa60ad88edf7ef59c49173 DependenciesID=179a11580bc992da0891c10dc8e6e17e StaticDependenciesID=0a5cfc75af38bb917e80813959e7d380 
+Importing 'GUID: d19f4f8a13b6edb48b986a47ec96402e - Path: Packages/com.unity.render-pipelines.core/Runtime/PathTracing/Shaders/LightmapShadowMaskIntegration.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "LightmapShadowMaskIntegration.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: d19f4f8a13b6edb48b986a47ec96402e' -> (Import Result ID: 'dafd590d2391337a465ae69593d8302f') in 0.241 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=87431ef3e18644b7c43cfcb1371ea08d DependenciesID=ee798b4147c0523a2e71470313c50ac2 StaticDependenciesID=9fd4e9b2e1ad89e7cbffc601eff4d03f 
+Importing 'GUID: 737a1597422c12547a8714d76a9406ec - Path: Packages/com.unity.render-pipelines.core/Runtime/PathTracing/Shaders/LightmapGBufferDebug.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "LightmapGBufferDebug.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: 737a1597422c12547a8714d76a9406ec' -> (Import Result ID: 'bc136651d20dd1689538d95b62660551') in 0.025 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=62fe39ae6f08f106b858ebaaec45c120 DependenciesID=1600f23823fe288b7c7b48b48247b012 StaticDependenciesID=b513b01e29d0aa4d28825e4d4fb57fb4 
+Importing 'GUID: f32463968f29423cad25aee15a14b9f1 - Path: Packages/com.unity.render-pipelines.core/Runtime/Lighting/SurfaceCache/PunctualLightSampling.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "PunctualLightSampling.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: f32463968f29423cad25aee15a14b9f1' -> (Import Result ID: '8d83dfe3433e86936dab6b3cc28f3590') in 0.092 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=86a6fadd6b8c04e32f272c919d8b6f6e DependenciesID=58f005c3f91e9c75e0df9594c7a90504 StaticDependenciesID=b63d74c4e924df89cb98a36e44fc1845 
+Importing 'GUID: 1451d029813b192429211be28181beab - Path: Packages/com.unity.render-pipelines.core/Runtime/PathTracing/Shaders/LightmapNormalIntegration.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "LightmapNormalIntegration.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: 1451d029813b192429211be28181beab' -> (Import Result ID: 'dc54081b245ff2614a6b72294cfba5d4') in 0.016 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=586feb4eadefcf330fe3445b7cc6434b DependenciesID=68347bfc4726871fddd7602ea36ecc4e StaticDependenciesID=5afd8eadeec03e368f74c3a5603c453d 
+Importing 'GUID: 94a070d33e408384bafc1dea4a565df9 - Path: Packages/com.unity.render-pipelines.core/Editor/Lighting/ProbeVolume/RenderingLayerMask/TraceRenderingLayerMask.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "TraceRenderingLayerMask.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: 94a070d33e408384bafc1dea4a565df9' -> (Import Result ID: '575939a214356f3a3f01041ff9827388') in 0.032 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=7cee2528048de00e3c9b431884713e23 DependenciesID=a6ed24f2bdf656ec38a057ecda6cbb30 StaticDependenciesID=25a592d065c9c4788553066128367c57 
+Importing 'GUID: 94a39d12848d8d64ca962a72b74e7c50 - Path: Packages/com.unity.render-pipelines.core/Runtime/Lighting/SurfaceCache/Estimation.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "Estimation.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: 94a39d12848d8d64ca962a72b74e7c50' -> (Import Result ID: '8e45f7d94b264b900cc2730fdef51d27') in 0.030 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=dd35c9d903e39c961e4da30bd9dcd33b DependenciesID=e6c861d322a0d590d8ce34ef14e8dddb StaticDependenciesID=ffb0a11028fb7b99287455d15347e1d8 
+Importing 'GUID: f5ba4d424d4566249b3d94cf81a3e916 - Path: Packages/com.unity.render-pipelines.core/Runtime/PathTracing/Shaders/LightmapDirectDirectionalAndEnvironmentIntegration.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "LightmapDirectDirectionalAndEnvironmentIntegration.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: f5ba4d424d4566249b3d94cf81a3e916' -> (Import Result ID: 'ac570b1ad1a0d15bb78c8fe79a717808') in 0.030 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=3a58bd89af571e0a56d0266235abba16 DependenciesID=a22589d805b7065ceeedf78b7d14a453 StaticDependenciesID=d4bdfd2147f181839dcd88d16b4cc45b 
+Importing 'GUID: 7624adbeb148b5c48ab5ab660cc2602a - Path: Packages/com.unity.render-pipelines.core/Runtime/PathTracing/Shaders/LightmapIndirectIntegration.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "LightmapIndirectIntegration.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: 7624adbeb148b5c48ab5ab660cc2602a' -> (Import Result ID: 'ca673a6f48fbbe294e92f6d684b68f42') in 0.025 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=9adeacf15a9e92caba530c19c5f5cd4c DependenciesID=297bf8aafbeb932047eefeb5897dc7c5 StaticDependenciesID=637eaa30376abb268136eb146f59c034 
+Importing 'GUID: 5951703b3d165764c95c653e98350884 - Path: Packages/com.unity.render-pipelines.core/Runtime/PathTracing/Shaders/LightmapDirectBRDFIntegration.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "LightmapDirectBRDFIntegration.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: 5951703b3d165764c95c653e98350884' -> (Import Result ID: '14df58ef7ebbaaebd2bf09fc5a3d77a4') in 0.027 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=55b5d10cd11a3d0af18dfbedf5c22acf DependenciesID=f9a0e9b816bf14fde7432fa650b99e99 StaticDependenciesID=059ad849da4bff5dcc29e3cff7813344 
+Importing 'GUID: 99ac6221b6ecd7b479be13e8b9866300 - Path: Packages/com.unity.render-pipelines.core/Tests/Editor/PathTracing/Shaders/TerrainRayMarchingTest.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "TerrainRayMarchingTest.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: 99ac6221b6ecd7b479be13e8b9866300' -> (Import Result ID: '9b37bfb5414eb660b920e65ad2bad84d') in 0.025 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=27a34ed6b20eb255a59fb4210f44099d DependenciesID=d833b4f93c226fb18d49e9e10158fdcd StaticDependenciesID=dc53200b7c0c8c0e6f9de4f99348b559 
+Importing 'GUID: e9f4de6d1e07fb94f9a60d35b618f724 - Path: Packages/com.unity.render-pipelines.core/Runtime/PathTracing/Shaders/LightmapGBufferIntegration.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "LightmapGBufferIntegration.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: e9f4de6d1e07fb94f9a60d35b618f724' -> (Import Result ID: '9ffa545e96aae3c6e29881f51419ab9a') in 0.016 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=46566f2b2504bb390fccb5862c368fe5 DependenciesID=85b3e050e00a15de08993832dd66c34d StaticDependenciesID=3c625e26646b7228663e0de2b2c1d69b 
+Importing 'GUID: 5a2a534753fbdb44e96c3c78b5a6999d - Path: Packages/com.unity.render-pipelines.core/Editor/Lighting/ProbeVolume/DynamicGI/DynamicGISkyOcclusion.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "DynamicGISkyOcclusion.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: 5a2a534753fbdb44e96c3c78b5a6999d' -> (Import Result ID: 'bf5b3e5548e2ffd4fdb7056be02f26f4') in 0.031 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=bebec64320e903413d9a8da75e5f5441 DependenciesID=d273d3b64aa2c822b845b25725a1a2f8 StaticDependenciesID=72ee5fda06862b709c15f6cbb7db6f05 
+Importing 'GUID: 5bbebdef5916845478fcef13fa10d89f - Path: Packages/com.unity.render-pipelines.core/Runtime/PathTracing/Shaders/LightmapDirectStochasticLightIntegration.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "LightmapDirectStochasticLightIntegration.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: 5bbebdef5916845478fcef13fa10d89f' -> (Import Result ID: 'fcf461e6f2b64cce73fb4faed66e98e6') in 0.021 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=c1148ad01ee8f2c7d260756c504d1b09 DependenciesID=c7464506e0286a5c69e90f9f5fce0cbe StaticDependenciesID=471ca71b6b19c4611a46691a7356c8a6 
+Importing 'GUID: 1c410815c01ce1d4d82c645c0cd45747 - Path: Packages/com.unity.render-pipelines.core/Runtime/PathTracing/Shaders/LightmapAOIntegration.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "LightmapAOIntegration.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: 1c410815c01ce1d4d82c645c0cd45747' -> (Import Result ID: '8c1c7645e5cc8b646aabf2f04f595921') in 0.019 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=406e03dc11817505b76c631603f27e12 DependenciesID=98b147760644f634d8b186738246461b StaticDependenciesID=219d1b7269d01f2442d424f53e04d073 
+Importing 'GUID: 2c32233d92a2d0745930664c087c5c9a - Path: Packages/com.unity.render-pipelines.core/Runtime/PathTracing/Shaders/ProbeIntegrationValidity.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "ProbeIntegrationValidity.urtshader", keywords = <no keywords>
+    finished in 0.00 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: 2c32233d92a2d0745930664c087c5c9a' -> (Import Result ID: 'f304ce5c6411a50ce6c11793c2bb5da5') in 0.023 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=fb54b03892440bf6d8b82fd7c8a33ee7 DependenciesID=843170b4bdecc3603c848a6de38b8657 StaticDependenciesID=89ce6b5e76d568c473e42bb2e82d857d 
+Importing 'GUID: ace95ac84e213794891b4bd7c9b3c158 - Path: Packages/com.unity.render-pipelines.core/Runtime/PathTracing/Shaders/LightmapValidityIntegration.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "LightmapValidityIntegration.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: ace95ac84e213794891b4bd7c9b3c158' -> (Import Result ID: '579cb5a692a4ee99bbdd3a078d35d67b') in 0.015 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=c6767c8b4dc26605e605e05a666a0bb0 DependenciesID=e78c29d4b5cd9561c22a4bfe65c91c92 StaticDependenciesID=af3a8789fbe725883be9c99ebb7cf5e2 
+Importing 'GUID: 5ecdabd800f05984696f22ba95284516 - Path: Packages/com.unity.render-pipelines.core/Runtime/PathTracing/Shaders/ProbeIntegrationIndirect.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "ProbeIntegrationIndirect.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: 5ecdabd800f05984696f22ba95284516' -> (Import Result ID: 'e70ffe0bd62848296026d6d2e7892bb3') in 0.028 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=a2f5d4e03340cfd910ee43d60ab3c23c DependenciesID=4a36ca2c907309e3d5b3e56b91ed4110 StaticDependenciesID=1ad901001e2e557153e1de5753d25220 
+Importing 'GUID: 6e0b547bab30a804c8123974120d583f - Path: Packages/com.unity.render-pipelines.core/Tests/Runtime/PathTracing/PathIteratorTest.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "PathIteratorTest.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: 6e0b547bab30a804c8123974120d583f' -> (Import Result ID: '99b318b44eac12f79e9511661b1f2e97') in 0.023 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=62e299ab8a06b453a7a131612b3d654e DependenciesID=79e4a317806d92a68dfef6296a690206 StaticDependenciesID=e24ea404bb4dabe55ffbcaa7b840b299 
+Importing 'GUID: de3013e16d99f2746ab1735ec06a660b - Path: Packages/com.unity.render-pipelines.core/Runtime/PathTracing/Shaders/ProbeIntegrationOcclusion.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "ProbeIntegrationOcclusion.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: de3013e16d99f2746ab1735ec06a660b' -> (Import Result ID: '8d753e35be2f6a79c1dfadc6e7b7c9b5') in 0.020 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=cdbfcddb4045b11792cc5535fb3017dd DependenciesID=3a46bc25ea02d852bec7aa64274ef0b9 StaticDependenciesID=d23a0c4a2896e547ad436f2fd232bb27 
+Importing 'GUID: fe7f1a959d1d3f544a208b7e8805e6cd - Path: Packages/com.unity.render-pipelines.core/Runtime/PathTracing/Shaders/ProbeIntegrationDirectDirectionalAndEnvironment.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "ProbeIntegrationDirectDirectionalAndEnvironment.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: fe7f1a959d1d3f544a208b7e8805e6cd' -> (Import Result ID: 'ffe11fd31ea4fdea4cdc99650ad5d08e') in 0.017 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=f65bb11e4d99da6ad313ec12077e7212 DependenciesID=6229bd0d7cd9116e7d6452bc32698d04 StaticDependenciesID=b8525778ccd6bf87644fae631483c773 
+Importing 'GUID: 1f9bfe60b4ad75943a5281839c1a4e5c - Path: Packages/com.unity.render-pipelines.core/Runtime/PathTracing/Shaders/ProbeIntegrationDirectStochasticLight.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "ProbeIntegrationDirectStochasticLight.urtshader", keywords = <no keywords>
+    finished in 0.00 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: 1f9bfe60b4ad75943a5281839c1a4e5c' -> (Import Result ID: '698cf050f634306416e1add19458de45') in 0.020 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=f207a5c01257b99decff595fee37001f DependenciesID=69d31a82659dcfa72e5cff4dc4de8813 StaticDependenciesID=bb23e9aed0fe8778db1283cad6c57003 
+Importing 'GUID: ff2cbab5da58bf04d82c5f34037ed123 - Path: Packages/com.unity.render-pipelines.core/Editor/Lighting/ProbeVolume/VirtualOffset/TraceVirtualOffset.urtshader' with importer (ScriptedImporter : Unity.Rendering.LightTransport.Editor:UnityEditor.Rendering.UnifiedRayTracing:UnifiedRTShaderImporter)
+
+Compiling Ray Tracing Shader "TraceVirtualOffset.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+Imported 'GUID: ff2cbab5da58bf04d82c5f34037ed123' -> (Import Result ID: '28ca2e1c0db21ff748f09a55335a4be3') in 0.026 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=28dbe8e0bd20faddbac957b0d2a2b25b DependenciesID=56a7bc9a254cc8cf556d2d71427255f5 StaticDependenciesID=577fb2ca56f9c9cef1dba593cc7f61b6 
+Importing 'GUID: 207730fb22714322aac0c4be6d5cdbe1 - Path: Assets/Hardlight/Resources/HlAudio/Sfx/sfx-ui-confirm.mp3' with importer (AudioImporter)
+Imported 'GUID: 207730fb22714322aac0c4be6d5cdbe1' -> (Import Result ID: 'aa394dff4efdcb1faa15eefbc9601ff9') in 0.048 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=288782aa899c011a7fbd19b2085535e0 DependenciesID=5d226e80514b8eab7afa01bac69157ed StaticDependenciesID=8c1092b565ee0113ffc20abde0a78ebd 
+Importing 'GUID: 91a886081f134447bb49ef1ccf2c44ab - Path: Assets/Hardlight/Resources/HlAudio/Sfx/sfx-blackout.mp3' with importer (AudioImporter)
+Imported 'GUID: 91a886081f134447bb49ef1ccf2c44ab' -> (Import Result ID: '4c204a79e91063257cb17a69ea9426eb') in 0.060 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=8ae1eb67b8720c3b82ae250c83f4b0b3 DependenciesID=84331d42cee5d257ab9befce2b52c76e StaticDependenciesID=28f13b6b794b43c71fd3aae6f19c4be6 
+Importing 'GUID: 12709c7261604e0c9fe8d01c314a1a9e - Path: Assets/Hardlight/Resources/HlAudio/Music/music-defeat.mp3' with importer (AudioImporter)
+Imported 'GUID: 12709c7261604e0c9fe8d01c314a1a9e' -> (Import Result ID: 'bc4f12e64793eaad6fa597f733f369a8') in 0.257 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=5148ba9c6c9c0d0a08ce3a3740271ef3 DependenciesID=cf74ce2a42a6b98e3b13477e926b001d StaticDependenciesID=a2426dc7df36873f229dffa6be19ae52 
+Importing 'GUID: a29a01415eee47b89422761376799478 - Path: Assets/Hardlight/Resources/HlAudio/Sfx/sfx-kill.mp3' with importer (AudioImporter)
+Imported 'GUID: a29a01415eee47b89422761376799478' -> (Import Result ID: 'd3093be771fbe12e4470ebfc91c5e427') in 0.103 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=fb220d1264162d7aa6bebff9d3c12f8d DependenciesID=48952eafefcd6ac9b9736cc159787901 StaticDependenciesID=0edb6384b5f7e9883eea34bf918e43cc 
+Importing 'GUID: 63e1cca91fa0491a9c3a5c56508d6f98 - Path: Assets/Hardlight/Resources/HlAudio/Music/music-menu.mp3' with importer (AudioImporter)
+Worker ready: AssetImportWorkerHW0 0
+Imported 'GUID: 63e1cca91fa0491a9c3a5c56508d6f98' -> (Import Result ID: 'da4eb0c298516f68b56b12f268244c1e') in 0.801 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=632e71b63fcaf2e7a11c0ffa6d839064 DependenciesID=5f896c75cece6c95769bba612a94535b StaticDependenciesID=3a8d8066a6a3cec592c38d46d68fcddd 
+Importing 'GUID: a37b66f9552442d38659b6fe94a9a737 - Path: Assets/Hardlight/Resources/HlAudio/Sfx/sfx-pod-take.mp3' with importer (AudioImporter)
+Imported 'GUID: a37b66f9552442d38659b6fe94a9a737' -> (Import Result ID: '7f23e8a3f11ff2b4da312bf3d774d3de') in 0.044 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=811be8419b52f1b1ca299a7d3b4b83e3 DependenciesID=440b89ec8061ee585b0a5ad450318b23 StaticDependenciesID=ca4ea84a0573f856f86a370c13dc13a2 
+Importing 'GUID: c3c0304fdb1647a3bb0ddb11be23d3f3 - Path: Assets/Hardlight/Resources/HlAudio/Sfx/sfx-boom.mp3' with importer (AudioImporter)
+Imported 'GUID: c3c0304fdb1647a3bb0ddb11be23d3f3' -> (Import Result ID: '35186d4deaf34afa9d314d754af10a2b') in 0.072 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=8913ac8938327205a9b4234227c6bf2b DependenciesID=f1391b5818a493bd33f785ac94ec9f19 StaticDependenciesID=0d6cde2f38237926efcb57714157857d 
+Importing 'GUID: 3400c62a0f3f4ed2a44099eb462793c4 - Path: Assets/Hardlight/Resources/HlAudio/Music/music-garage.mp3' with importer (AudioImporter)
+Imported 'GUID: 3400c62a0f3f4ed2a44099eb462793c4' -> (Import Result ID: '1841106f73312a414e6f8556c349ae44') in 1.006 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=ce87858ec190d83184106c5fd52073a8 DependenciesID=1dfab3105851aef2a31a4e21b009b492 StaticDependenciesID=38c3408be17a61e074652333eee17793 
+Importing 'GUID: d4f7fb4e0ad240ffb53e594ccd46e483 - Path: Assets/Hardlight/Resources/HlAudio/Sfx/sfx-minigun.mp3' with importer (AudioImporter)
+Imported 'GUID: d4f7fb4e0ad240ffb53e594ccd46e483' -> (Import Result ID: 'aae79945f0f385da4ad3a93ce1d4e4fa') in 0.052 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=195dc04f6a99993b4a9b25917e59d679 DependenciesID=724f5ef1192a2eccf4efd85ce50bed3e StaticDependenciesID=4dfb66f02a5a84e425484941c85eed29 
+Importing 'GUID: 5502d439b5914ac3abe349486a88b573 - Path: Assets/Hardlight/Resources/HlAudio/Sfx/sfx-drone-zap.mp3' with importer (AudioImporter)
+Imported 'GUID: 5502d439b5914ac3abe349486a88b573' -> (Import Result ID: '9388bb746fd0d7ce787e4d9ceaa8895b') in 0.039 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=6d9c4fc6adaee3cb2bea3e800fc958c0 DependenciesID=6f05dd5e3c3f944ac17133739385c232 StaticDependenciesID=3c3248b52af56a15e96e9e595e64ae76 
+Importing 'GUID: a5ddaae5a8634f9b9b64eed66f5c9a60 - Path: Assets/Hardlight/Resources/HlAudio/Music/music-boss.mp3' with importer (AudioImporter)
+Imported 'GUID: a5ddaae5a8634f9b9b64eed66f5c9a60' -> (Import Result ID: 'baca8c9083e2c604717e5be8d93ff5b5') in 0.977 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=fb44f331aaaa91f92f5bd0ae1a1bf1e2 DependenciesID=fb99d40bf16dab6fb78bea7066b9bbe3 StaticDependenciesID=df7212c18d5ff1bf20353c7ed6f4e276 
+Importing 'GUID: 063a983be57d4aebb6ba2b211113446e - Path: Assets/Hardlight/Resources/HlAudio/Music/music-victory.mp3' with importer (AudioImporter)
+Imported 'GUID: 063a983be57d4aebb6ba2b211113446e' -> (Import Result ID: '8455698f7e41593ff78dfb19ca789b59') in 0.428 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=ef075ff6f12c9f2ac2cca212aeaab30a DependenciesID=4406b661736226809df7b54fb47d79ce StaticDependenciesID=50c27276e1239af41704df33e1ee5739 
+Importing 'GUID: 96ba7abdc9f14fe6be33e538d5b22db1 - Path: Assets/Hardlight/Resources/HlAudio/Sfx/sfx-dash.mp3' with importer (AudioImporter)
+Imported 'GUID: 96ba7abdc9f14fe6be33e538d5b22db1' -> (Import Result ID: 'e984bb1338cd43e32641155902cb5767') in 0.043 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=8e180a9b746f968a2123595734b7039e DependenciesID=81e308962fbb95ddedbae63102d0c107 StaticDependenciesID=f3aaf18eb11696ef4552f3b0cbc72380 
+Importing 'GUID: 886acac4faeb419c95c321168e7efeb6 - Path: Assets/Hardlight/Resources/HlAudio/Sfx/sfx-clang.mp3' with importer (AudioImporter)
+Imported 'GUID: 886acac4faeb419c95c321168e7efeb6' -> (Import Result ID: 'd6ce7aa66a47eda7da272f23e499d49d') in 0.059 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=b686eea54ffb8e26f09507237b3a48b9 DependenciesID=ecdfe0d86725e2d3b5d0b9c88c59c8a5 StaticDependenciesID=51eabaeab73d201372f9544aad3f00c4 
+Importing 'GUID: a89f824596e145bf92555bbfcf3430be - Path: Assets/Hardlight/Resources/HlAudio/Sfx/sfx-wave-horn.mp3' with importer (AudioImporter)
+Imported 'GUID: a89f824596e145bf92555bbfcf3430be' -> (Import Result ID: 'be242be2ef7bbd1a6ccbdd13cf6c6bff') in 0.061 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=5137a8ea1c4d0cdc3d2fe4e690d81e03 DependenciesID=1a56d8f8cfc056fb08e497ed5960f898 StaticDependenciesID=9d8f402654fa272e79dd17b54c476a9e 
+Importing 'GUID: e8b1cc739633418a8124c496296fcd4f - Path: Assets/Hardlight/Resources/HlAudio/Music/music-overtime.mp3' with importer (AudioImporter)
+Imported 'GUID: e8b1cc739633418a8124c496296fcd4f' -> (Import Result ID: '4e652435a2ee86f4ef7480a9b955b8e3') in 0.735 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=74fcb9d1435daa0b025274da47d83e88 DependenciesID=dd7cc66e2513ba1a7d4abcf2eaa97c8c StaticDependenciesID=8af5c47ffd3c95684defe87c4dd22b01 
+Importing 'GUID: f8c9630620f24f9db62decee68094283 - Path: Assets/Hardlight/Resources/HlAudio/Sfx/sfx-far-siren.mp3' with importer (AudioImporter)
+Imported 'GUID: f8c9630620f24f9db62decee68094283' -> (Import Result ID: '99d8862582e1a6b215d9835907e4f1c2') in 0.276 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=8646a063cdfa5915e0dae7e5db3d3b32 DependenciesID=f705a18058fafc183188960fbb630c93 StaticDependenciesID=03d87769f080439d62b00455e007e0cb 
+Importing 'GUID: 8964b1a5f7d84da288dd044172efd523 - Path: Assets/Hardlight/Resources/HlAudio/Sfx/sfx-land.mp3' with importer (AudioImporter)
+Imported 'GUID: 8964b1a5f7d84da288dd044172efd523' -> (Import Result ID: 'c6457b70a2016989713159dc81f99d7e') in 0.054 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=e40b669006d85893db3fd2fbcca7fec6 DependenciesID=1a4fa82a6026669cf99570e080d75e5e StaticDependenciesID=60404516c1d98edbf8015b412e9a385e 
+Importing 'GUID: 8afeabb80ade4f99b2667194bca99d56 - Path: Assets/Hardlight/Resources/HlAudio/Music/music-briefing.mp3' with importer (AudioImporter)
+Imported 'GUID: 8afeabb80ade4f99b2667194bca99d56' -> (Import Result ID: '272a373675d44b12aa82e7a19579800d') in 0.491 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=87f557bc24a03eb56af0896b76a3a9f1 DependenciesID=76ee407affd345b2975a68908a4e4e39 StaticDependenciesID=7e4a56e94fd3ab2dc90b2a5c79b1ea1e 
+Importing 'GUID: 2b33f76113c6436d98703ff868373553 - Path: Assets/Hardlight/Resources/HlAudio/Sfx/sfx-impact.mp3' with importer (AudioImporter)
+Imported 'GUID: 2b33f76113c6436d98703ff868373553' -> (Import Result ID: '36a2b88eda5693d0873744b95c6524b0') in 0.037 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=6ed59c59cb57895f709fa319e17fea89 DependenciesID=5f7a218a107e7e4343fe6083c6dcc06b StaticDependenciesID=4669aa10cbc2288f309fe96378d49892 
+Importing 'GUID: 6c7e59e72bc640418dfa52c933335f21 - Path: Assets/Hardlight/Resources/HlAudio/Music/music-netsight.mp3' with importer (AudioImporter)
+Imported 'GUID: 6c7e59e72bc640418dfa52c933335f21' -> (Import Result ID: 'f3d779423bdc9784939ccc5a41d53c43') in 0.674 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=b0aaf9138d7e30a072dae65e94678606 DependenciesID=66559347bb93c205089f9ee7f8cfce8f StaticDependenciesID=846abbce60583662e24b8ddf23d9781a 
+Importing 'GUID: 9ce0b3e1af254cc09436504dc808be39 - Path: Assets/Hardlight/Resources/HlAudio/Music/music-extract.mp3' with importer (AudioImporter)
+Imported 'GUID: 9ce0b3e1af254cc09436504dc808be39' -> (Import Result ID: '9ffe19638625e4da768f3a8add84d266') in 0.199 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=e0422db2b898650151283db379732712 DependenciesID=e44724a66410c0545f8432d208153562 StaticDependenciesID=63b4be6365ef3266236dc94e9e5afc96 
+Importing 'GUID: bc704c8fe54a4819a38e691c63c38fe5 - Path: Assets/Hardlight/Resources/HlAudio/Music/music-final-level.mp3' with importer (AudioImporter)
+Imported 'GUID: bc704c8fe54a4819a38e691c63c38fe5' -> (Import Result ID: 'd3d8967813af630c476cb85f19890c83') in 0.939 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=d02565ce539604c3e25f87319523d3e8 DependenciesID=53b345be1ad01ddee0c14c683338e60d StaticDependenciesID=fc3b9f201ff26bd1d4cca14748b62c2a 
+Importing 'GUID: bd52e92b2e7a4dd9b693d596a76fa1cc - Path: Assets/Hardlight/Resources/HlAudio/Sfx/sfx-scuttler.mp3' with importer (AudioImporter)
+Imported 'GUID: bd52e92b2e7a4dd9b693d596a76fa1cc' -> (Import Result ID: '9c16502515056d632865033c763e8973') in 0.059 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=1dde62e7c175fb38a9180652d7b4329e DependenciesID=e2195f3d2fe38ebf168216db36434f81 StaticDependenciesID=f9ada998756bbc94a28d478d94be3957 
+Importing 'GUID: 2e84df63603a422cac8da720e143e04d - Path: Assets/Hardlight/Resources/HlAudio/Music/music-raid-early.mp3' with importer (AudioImporter)
+Imported 'GUID: 2e84df63603a422cac8da720e143e04d' -> (Import Result ID: '951f804413ddf88d97de81dc332e0b31') in 0.965 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=cf3b1eef1f55639367eb6340c14d028a DependenciesID=f06021df4a3f8372e25b5e07a120c875 StaticDependenciesID=f1feda21a51e660f37d899a236078ece 
+Importing 'GUID: ae6866a416104842b9d23707ab1412af - Path: Assets/Hardlight/Resources/HlAudio/Music/music-raid-mid.mp3' with importer (AudioImporter)
+Imported 'GUID: ae6866a416104842b9d23707ab1412af' -> (Import Result ID: 'a84fceeee26172e3162dbebee9d6d6ad') in 0.970 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=d6caf8e6cb5c7faa1f32c57d8a009b74 DependenciesID=be0e17fbcbe586bdabfac84d7444c4a0 StaticDependenciesID=3c8d848770920dcbb33e6f46026a04b7 
+Launched and connected shader compiler UnityShaderCompiler.exe after 0.01 seconds
+Launched and connected shader compiler UnityShaderCompiler.exe after 0.01 seconds
+Launched and connected shader compiler UnityShaderCompiler.exe after 0.01 seconds
+Launched and connected shader compiler UnityShaderCompiler.exe after 0.01 seconds
+Launched and connected shader compiler UnityShaderCompiler.exe after 0.01 seconds
+Launched and connected shader compiler UnityShaderCompiler.exe after 0.02 seconds
+Launched and connected shader compiler UnityShaderCompiler.exe after 0.02 seconds
+Launched and connected shader compiler UnityShaderCompiler.exe after 0.02 seconds
+Launched and connected shader compiler UnityShaderCompiler.exe after 0.02 seconds
+Launched and connected shader compiler UnityShaderCompiler.exe after 0.01 seconds
+Refreshing native plugins compatible for Editor in 3.65 ms, found 4 plugins.
+
+Asset Pipeline Refresh (id=21aad9a8193a1734680a3e63eb03d43e): Total: 21.334 seconds - Initiated by InitialRefreshV2(ForceSynchronousImport)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=59 (actual=59, local cache=0, cache server=0)
+		Asset DB Process Time: managed=8 ms, native=14196 ms
+		Asset DB Callback time: managed=257 ms, native=139 ms
+		Scripting: domain reloads=1, domain reload time=2610 ms, compile time=4026 ms, other=96 ms
+		Project Asset Count: scripts=2072, non-scripts=2648
+		Asset File Changes: new=0, changed=1, moved=0, deleted=0
+		Scan Filter Count: 0
+	InvokePackagesCallback: 32.409ms
+	ApplyChangesToAssetFolders: 0.867ms
+	Scan: 607.655ms
+	Collect global state as custom dependencies: 23.868ms
+	OnSourceAssetsModified: 0.573ms
+	CategorizeScriptCompilationAssets: 61.838ms
+	ProcessAssetsWithTransientArtifactChanges: 120.213ms
+	CategorizeAssets: 74.921ms
+	CompileScripts: 4026.072ms
+	ImportOutOfDateAssets: 12792.045ms (1809.347ms without children)
+		ImportManagerImport: 10964.113ms (6.073ms without children)
+			UpdateCategorizedAssets: 1.905ms
+		ReloadNativeAssets: 0.063ms
+		UnloadImportedAssets: 4.045ms
+		ReloadImportedAssets: 0.595ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 0.903ms
+		ImportSchedulerStart: 13.561ms
+	PostProcessAllAssets: 360.760ms
+		RaytracingShaderImportPostprocess 47.581ms
+		ComputeShaderImportPostprocess 35.089ms
+		ShaderAssetModifiedCallback 18.919ms
+		VCAutoAddAssetPostprocess 0.880ms
+		XRBuildSystem.XRAssetImported 0.605ms
+		PostProcessCallbackCreateDeferredMaterials 0.098ms
+		BlockShaderImporter.PostprocessAllAssets 0.071ms
+		MonoPostProcessAllAssets: 256.309ms
+			AssetPostprocessorProxy.OnPostprocessAllAssets 32.058ms
+			AssetPostprocessor.OnPostprocessAllAssets 30.308ms
+			StyleCatalogPostProcessor.OnPostprocessAllAssets 25.789ms
+			NetworkPrefabProcessor.OnPostprocessAllAssets 23.912ms
+			UniversalRenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 14.279ms
+			BuilderAssetPostprocessor.OnPostprocessAllAssets 8.979ms
+			ShaderGraphAssetPostProcessor.OnPostprocessAllAssets 2.629ms
+			WindowAssetPostprocessingWatcher.OnPostprocessAllAssets 1.804ms
+			AssetChangedListener.OnPostprocessAllAssets 1.762ms
+			SpeedTree9Postprocessor.OnPostprocessAllAssets 1.577ms
+			RetainedModeAssetPostprocessor.OnPostprocessAllAssets 1.190ms
+			EditModeScopePostprocessor.OnPostprocessAllAssets 1.180ms
+			MaterialPostprocessor.OnPostprocessAllAssets 0.883ms
+			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 0.699ms
+			PostProcessor.OnPostprocessAllAssets 0.622ms
+			InputActionAssetPostprocessor.OnPostprocessAllAssets 0.542ms
+			ShaderReflectionAssetPostProcessor.OnPostprocessAllAssets 0.532ms
+			ArtifactBrowserPostProcessor.OnPostprocessAllAssets 0.491ms
+			AssetEvents.OnPostprocessAllAssets 0.487ms
+			InputActionJsonNameModifierAssetProcessor.OnPostprocessAllAssets 0.458ms
+			TextAssetPostProcessor.OnPostprocessAllAssets 0.441ms
+			UVCSAssetPostprocessor.OnPostprocessAllAssets 0.432ms
+			ReferencedClipsPostProcessor.OnPostprocessAllAssets 0.414ms
+			AudioMixerPostprocessor.OnPostprocessAllAssets 0.345ms
+			ConfigAssetsTracker.OnPostprocessAllAssets 0.265ms
+			TMPro_TexturePostProcessor.OnPostprocessAllAssets 0.245ms
+			TerrainToolbarOverlayPostProcessor.OnPostprocessAllAssets 0.186ms
+			AssetDatabaseCallbacks.OnPostprocessAllAssets 0.179ms
+			AssetReloadNotifier.OnPostprocessAllAssets 0.168ms
+			SamplePostprocessor.OnPostprocessAllAssets 0.145ms
+			SpeedTreePostProcessor.OnPostprocessAllAssets 0.136ms
+			ScenarioDriftAssetsTracker.OnPostprocessAllAssets 0.129ms
+			ProjectSettingsPostprocessor.OnPostprocessAllAssets 0.126ms
+			ThemePostprocessor.OnPostprocessAllAssets 0.124ms
+			SyncVS.PostprocessSyncProject 0.094ms
+			AudioContainerPostProcessor.OnPostprocessAllAssets 0.081ms
+	PostAssetChangesProfiler: 5.374ms
+	UnloadStreamsBegin: 1.560ms
+	PersistCurrentRevisions: 0.400ms
+	GenerateScriptTypeHashes: 2.431ms
+	GenerateScriptTypeSerializationHashes: 4.146ms
+	Untracked: 3203.901ms
+
+Application.AssetDatabase Initial Refresh End
+Shader Hidden/ChartRasterizerHardware is not supported: GPU does not support conservative rasterization
+Shader Hidden/ChartRasterizerHardware is not supported: GPU does not support conservative rasterization
+Scanning for USB devices : 7.434ms
+Initializing Unity extensions:
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+[MODES] Loading mode Default (0) for mode-current-id-unity
+Unloading 117 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 9612 unused Assets / (11.1 MB). Loaded Objects now: 10471.
+Memory consumption went from 494.2 MB to 483.1 MB.
+Total: 13.083000 ms (FindLiveObjects: 0.569300 ms CreateObjectMapping: 0.291300 ms MarkObjects: 7.540700 ms  DeleteObjects: 4.441800 ms)
+
+Batchmode quit successfully invoked - shutting down!
+Pipeline Server stopped
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input Polling Thread exited.
+Input System module state changed to: Shutdown.
+[Licensing::IpcConnector] LicenseClient-kr0-notifications channel disconnected successfully.
+[Licensing::IpcConnector] LicenseClient-kr0 channel disconnected successfully.
+Lingering sessions upon destruction of worker manager
+Unity Data Store service was successfully shut down
+UDS shutting down local client system
+Shut down UDS service system complete
+AcceleratorClientConnectionCallback - disconnected - :0
+Cleanup mono
+CodeReloadManager destroyed
+abort_threads: Failed aborting id: 0000000000019174, mono_thread_manage will ignore it
+
+abort_threads: Failed aborting id: 0000000000009628, mono_thread_manage will ignore it
+
+abort_threads: Failed aborting id: 0000000000019174, mono_thread_manage will ignore it
+
+abort_threads: Failed aborting id: 0000000000009628, mono_thread_manage will ignore it
+
+debugger-agent: Unable to listen on 3488
+Exiting batchmode successfully now!
+[ExitDontLaunchBugReporter] Exiting without the bug reporter. Application will exit with return code 0
