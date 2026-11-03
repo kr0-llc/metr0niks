@@ -137,9 +137,13 @@ Shader "Hardlight/InkOutline"
                     float colF = floor(az * 22.0), colN = floor(az * 41.0 + 7.0);
                     float hF = 0.07 + 0.16 * InkNoise2(float2(colF, 3.0)) + 0.10 * step(0.82, InkNoise2(float2(colF, 9.0)));
                     float hN = 0.025 + 0.12 * InkNoise2(float2(colN, 5.0)) + 0.07 * step(0.8, InkNoise2(float2(colN, 1.0)));
+                    float colM = floor(az * 31.0 + 3.0);
+                    float hM = 0.045 + 0.15 * InkNoise2(float2(colM, 7.0)) + 0.08 * step(0.85, InkNoise2(float2(colM, 2.0)));
+                    float midB = step(el, hM) * step(0.0, el + 0.05);
                     float far = step(el, hF) * step(0.0, el + 0.05);
                     float nearB = step(el, hN) * step(0.0, el + 0.05);
-                    col = lerp(col, lerp(hazeCol, _InkSkyTop.rgb, 0.45) * 0.72, far * (1.0 - _InkNetsight));
+                    col = lerp(col, lerp(hazeCol, _InkSkyTop.rgb, 0.3) * 0.86, far * (1.0 - _InkNetsight));                               // far band: pale haze
+                    col = lerp(col, lerp(hazeCol, _InkSkyTop.rgb, 0.6) * 0.62 * float3(1.04, 0.97, 1.0), midB * (1.0 - _InkNetsight));    // mid band: a step darker, a touch of mauve between the bands
                     float3 nearCol = _InkLineColor.rgb * 2.5 + _InkSkyTop.rgb * 0.5;
                     col = lerp(col, nearCol, nearB * (1.0 - _InkNetsight));
                     float2 wc = float2(az * 41.0 * 9.0, el * 190.0);

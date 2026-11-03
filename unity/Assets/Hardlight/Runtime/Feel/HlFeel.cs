@@ -170,6 +170,7 @@ namespace Hardlight.Runtime.Feel
                         Bursts.Floor(foot.y - 1f);
                         Bursts.Emit(Burst.DustRing, foot, cue.Count, Vector3.zero, size);
                         Bursts.Emit(Burst.Shards, foot + Vector3.up * 2f, 24, Vector3.zero, size * 0.6f);
+                        Dressing.RubbleAt(foot, size);          // look 5: the fallen piece leaves rubble
                         break;
                     }
             }
