@@ -313,6 +313,38 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ASpan_CreaksForAtLeast1_2Seconds_BeforeItLetsGo()
+        {
+            var r = Quiet(); var (a, b, cap) = Pair(r, 2);
+            Chunk span = null;
+            foreach (var c in r.District.Chunks) if (c.Kind == ChunkKind.Span && c.Holds.Contains(cap.Id) && c.Holds.Count == 2) { span = c; break; }
+            Assert.NotNull(span);
+            Break(r, a); Break(r, b);
+            Assert.AreEqual(ChunkState.Creaking, span.State);
+            Assert.GreaterOrEqual(span.Timer, 1.2f - 1e-4f);
+            Run(r, (int)(1.1f * FixedClock.Hz), q => Idle(q));
+            Assert.AreEqual(ChunkState.Creaking, span.State, "still creaking at 1.1 s");
+        }
+
+        [Test]
+        public void TwoLandingsOnAMech_HurtItOnce_TheLargestHit()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            int x = (int)Math.Floor(m.X), z = (int)Math.Floor(m.Z), y = (int)Math.Floor(m.Y);
+            for (int k = 0; k < 2; k++) r.District.Landings.Add(new Landing { MinX = x - 2, MaxX = x + 2, MinZ = z - 2, MaxZ = z + 2, BottomY = y, TopY = y + 6, By = -1 });
+            float before = m.Armor;
+            r.Step(new[] { Idle(m) });
+            Assert.AreEqual(HlTune.LandMechDmg, before - m.Armor, 0.01f, "one landing's damage, not two");
+            r.District.Landings.Add(new Landing { MinX = x - 2, MaxX = x + 2, MinZ = z - 2, MaxZ = z + 2, BottomY = y, TopY = y + 6, By = -1 });
+            r.Step(new[] { Idle(m) });
+            Assert.AreEqual(HlTune.LandMechDmg, before - m.Armor, 0.01f, "a landing right after the first adds nothing");
+            Run(r, (int)((HlTune.LandMechWindow + 0.2f) * FixedClock.Hz), q => Idle(q));
+            r.District.Landings.Add(new Landing { MinX = x - 2, MaxX = x + 2, MinZ = z - 2, MaxZ = z + 2, BottomY = y, TopY = y + 6, By = -1 });
+            r.Step(new[] { Idle(m) });
+            Assert.AreEqual(2 * HlTune.LandMechDmg, before - m.Armor, 0.01f, "a later collapse hurts again");
+        }
+
+        [Test]
         public void SpansLandingOnTheSameTick_EachCrushWhatIsUnderThem()
         {
             var r = Quiet(); var lv = r.Level; var (a, b, cap) = Pair(r, 4);

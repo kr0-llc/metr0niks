@@ -230,7 +230,7 @@ namespace Hardlight.Sim
             foreach (var c in Chunks)
             {
                 if (c.Kind == ChunkKind.Ground || !Carries(c) || grounded[c.Id]) continue;
-                c.State = ChunkState.Creaking; c.Timer = HlTune.CreakTime;
+                c.State = ChunkState.Creaking; c.Timer = c.Kind == ChunkKind.Span ? Math.Max(HlTune.CreakTime, HlTune.SpanCreakTime) : HlTune.CreakTime;
                 Emit(HlEv.ChunkCreak, c);
             }
         }

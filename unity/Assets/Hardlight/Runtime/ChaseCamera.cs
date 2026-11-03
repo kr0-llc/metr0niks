@@ -42,6 +42,7 @@ namespace Hardlight.Runtime
         public float Distance = 21f, MinDistance = 10f, Height = 9.5f, Shoulder = 4.2f;
         public float Fov = 58f, FovUnderDeck = 70f, Sensitivity = 0.11f;
         public float WallGap = 2.5f;   // juicer hook: how far the lens keeps off a side wall (blockers stipple out, so it can be small)
+        public float HardMin = 4f;     // the closest the lens may pull in to the pivot when a wall is right behind the mech
         public bool InvertY;
         public CameraView View;                    // set from Settings; the maths below read the view's numbers, never the aim (HlInput.Aim casts from this camera)
         // Netsight pan and zoom (view only; the sim never sees them, and the cursor ray still gives the map point): WASD pans the map camera in
@@ -80,16 +81,22 @@ namespace Hardlight.Runtime
             shoulderNow = shoulderNow <= -1 ? shoulder : Mathf.MoveTowards(shoulderNow, shoulder, 12f * dt);
             var want = Pivot + rot * new Vector3(shoulderNow, 0, -Mathf.Lerp(vp.Distance, Mathf.Min(vp.Distance, 17f), low));
             var dir = want - Pivot; float len = dir.magnitude; dir /= len;
-            float target = len;
-            // a fat ray: the centre and four rays 1.4 m around it, so the lens never sits in a wall face
+            float target = len, hard = len;
+            // a fat ray: the centre and four rays 1.4 m around it, so the lens never sits in a wall face. The floor is HardMin (not the
+            // view's MinDistance: a 15 m floor put the lens inside walls, QA 2026-11-03); blockers the lens clears still stipple out.
             var up = rot * Vector3.up;
             for (int k = 0; k < 5 && d != null; k++)
             {
                 var o = Pivot + (k == 1 ? right : k == 2 ? -right : k == 3 ? up : k == 4 ? -up : Vector3.zero) * 1.4f;
                 if (d.Ray(o.x, o.y, o.z, dir.x, dir.y, dir.z, len, out _, out _, out _, out float hit))
-                    target = Mathf.Min(target, Mathf.Max(vp.MinDistance, hit - 1.2f));
+                {
+                    target = Mathf.Min(target, Mathf.Max(HardMin, hit - 1.2f));
+                    hard = Mathf.Min(hard, Mathf.Max(HardMin, hit - 0.5f));
+                }
             }
-            dist = dist <= 0 ? target : target < dist ? target : Mathf.MoveTowards(dist, target, 25f * dt);
+            // out: eased; in: eased too, but never past the hard limit (so it cannot pop through a wall, and cannot sit inside one)
+            dist = dist <= 0 ? target : target < dist ? Mathf.MoveTowards(dist, target, 70f * dt) : Mathf.MoveTowards(dist, target, 25f * dt);
+            dist = Mathf.Min(dist, hard);
             fov = fov <= 0 ? vp.Fov : Mathf.MoveTowards(fov, under ? Mathf.Max(FovUnderDeck, vp.Fov) : vp.Fov, 20f * dt);
             var pos = Pivot + dir * dist;
             if (Netsight > 0)

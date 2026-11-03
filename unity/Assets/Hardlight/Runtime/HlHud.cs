@@ -31,7 +31,7 @@ namespace Hardlight.Runtime
         public const float HandScale = 0.72f, HandStep = 212f, HandY = 58f, NetY = 148f;
         public const float HudBottom = 240f, HudTopLeftW = 540f, HudTopLeftH = 260f;   // px at 1080 p: the strip the hand covers, and the P1 panel's corner (pod arrows keep out of both)
         Image bw;
-        RectTransform tipRoot, abilRoot, pingRoot; bool tipDismissed; Image abilFill, pingFill; Text abilName, abilState, pingState;
+        RectTransform tipRoot, abilRoot, pingRoot; bool tipDismissed, tipForce; Image pingCard, netPip; Image abilFill, pingFill; Text abilName, abilState, pingState;
         RectTransform crosshair, comboRoot, titleRoot, endRoot, combatRoot, arrowsRoot;
         readonly List<Image> arrows = new List<Image>();
         float gradeT, toastT, comboPop;
@@ -111,7 +111,7 @@ namespace Hardlight.Runtime
             { var t = Label(tipRoot, FirstRaidTip.Text, letter, 30, PInk.Ink0, Vector2.zero, 0f); t.rectTransform.sizeDelta = new Vector2(520, 230); t.alignment = TextAnchor.MiddleCenter; t.horizontalOverflow = HorizontalWrapMode.Wrap; }
             tipRoot.gameObject.SetActive(false);
             // the shoulder active's chip, right of the hand: key, name, cooldown fill and state (only when a part is fitted in the Shoulder slot)
-            var ac = Img(combatRoot, "Ability", panel, CardIdle, new Vector2(3 * HandStep + 20, HandY), new Vector2(276, 118), new Vector2(0.5f, 0)); abilRoot = ac.rectTransform; abilRoot.localScale = Vector3.one * HandScale;
+            var ac = Img(combatRoot, "Ability", panel, CardIdle, new Vector2(270, HandY), new Vector2(276, 118), new Vector2(0.5f, 0)); abilRoot = ac.rectTransform; abilRoot.localScale = Vector3.one * HandScale;
             { var kb = Img(abilRoot, "Key", Hardlight.Runtime.Ui.NetsightArt.Disc(), PInk.Ink0, new Vector2(8, -8), new Vector2(34, 34), new Vector2(0, 1)); Label(kb.rectTransform, "Q", shout, 26, Color.white, Vector2.zero, 0f); }
             abilName = Label(abilRoot, "", letter, 25, PInk.Ink0, Vector2.zero, 0f); SideText(abilName, new Vector2(0, 1), new Vector2(210, 30), new Vector2(54, -12), TextAnchor.MiddleLeft);
             abilState = Label(abilRoot, "", letter, 24, PInk.Pink, Vector2.zero, 0f); SideText(abilState, new Vector2(0, 1), new Vector2(210, 28), new Vector2(54, -50), TextAnchor.MiddleLeft);
@@ -120,7 +120,7 @@ namespace Hardlight.Runtime
               var f = abilFill.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = f.offsetMax = Vector2.zero; abilFill.type = Image.Type.Filled; abilFill.fillMethod = Image.FillMethod.Horizontal; }
             abilRoot.gameObject.SetActive(false);
             // Ping on R, left of the hand: always there (it is not in the Netsight hand any more)
-            var pc = Img(combatRoot, "PingChip", panel, CardIdle, new Vector2(-3 * HandStep - 20, HandY), new Vector2(276, 118), new Vector2(0.5f, 0)); pingRoot = pc.rectTransform; pingRoot.localScale = Vector3.one * HandScale;
+            var pc = Img(combatRoot, "PingChip", panel, CardIdle, new Vector2(-270, HandY), new Vector2(276, 118), new Vector2(0.5f, 0)); pingCard = pc; pingRoot = pc.rectTransform; pingRoot.localScale = Vector3.one * HandScale;
             { var kb = Img(pingRoot, "Key", Hardlight.Runtime.Ui.NetsightArt.Disc(), PInk.Ink0, new Vector2(8, -8), new Vector2(34, 34), new Vector2(0, 1)); Label(kb.rectTransform, "R", shout, 26, Color.white, Vector2.zero, 0f); }
             { var n = Label(pingRoot, "PING", letter, 25, PInk.Ink0, Vector2.zero, 0f); SideText(n, new Vector2(0, 1), new Vector2(210, 30), new Vector2(54, -12), TextAnchor.MiddleLeft); }
             { var v = Label(pingRoot, "reveal and mark all", letter, 20, PInk.Hex("5b564e"), Vector2.zero, 0f); SideText(v, new Vector2(0, 1), new Vector2(210, 26), new Vector2(54, -40), TextAnchor.MiddleLeft); }
@@ -135,11 +135,17 @@ namespace Hardlight.Runtime
             comboX = Label(comboRoot, "x2", shout, 110, Color.white, new Vector2(0, -50), 5f);
             comboRoot.localRotation = Quaternion.Euler(0, 0, 4);
 
+            // kr0: the Bandwidth powers show only in Netsight. The main HUD keeps a small hint, with a pip that lights when a hand power is affordable.
+            np.gameObject.SetActive(false);
+            for (int i = 0; i < Loadout.HandSize; i++) handCard[i].gameObject.SetActive(false);
+            var hint = Img(combatRoot, "NetHint", panel, paper, new Vector2(0, HandY), new Vector2(250, 52), new Vector2(0.5f, 0));
+            netPip = Img(hint.rectTransform, "Pip", Hardlight.Runtime.Ui.NetsightArt.Disc(), PInk.Hex("a39d93"), new Vector2(26, 0), new Vector2(22, 22), new Vector2(0, 0.5f));
+            { var t = Label(hint.rectTransform, "TAB NETSIGHT", letter, 26, PInk.Ink0, Vector2.zero, 0f); t.rectTransform.sizeDelta = new Vector2(200, 44); t.rectTransform.anchoredPosition = new Vector2(20, 0); }
             wave = Label(combatRoot, "", shout, 52, paper, Vector2.zero, 3f);
             Anchor(wave.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -60));
             toast = Label(combatRoot, "", letter, 46, paper, Vector2.zero, 3f);
             Anchor(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -130));
-            var sp = Img(combatRoot, "Scrap", panel, paper, new Vector2(-40, 40), new Vector2(300, 90), new Vector2(1, 0));
+            var sp = Img(combatRoot, "Scrap", panel, paper, new Vector2(-40, 165), new Vector2(300, 80), new Vector2(1, 0));   // above the Q card (QA 2026-11-03)
             scrap = Label(sp.rectTransform, "SCRAP 0", shout, 50, PInk.Ink0, Vector2.zero, 0f);
             help = Label(combatRoot, "WASD WALK  ·  MOUSE AIM  ·  LMB MINIGUN  ·  RMB HOLD, RELEASE ON THE RING: HEAVY  ·  SHIFT DASH  ·  SPACE JETS  ·  F9 AUTOPILOT  ·  ESC PAUSE",
                 letter, 24, paper, Vector2.zero, 2f);
@@ -196,7 +202,7 @@ namespace Hardlight.Runtime
                 case HlEv.BeamOff: if (e.B == 1) Toast("Beam dry: recharging"); break;
                 case HlEv.Extracted: FirstRaidTip.MarkDone(); tipRoot.gameObject.SetActive(false); break;
                 case HlEv.Combo: comboPop = 1f; break;
-                case HlEv.WaveStart: if (e.A == 1) tipDismissed = false; Toast(e.A == RulesProfile.Default.Waves.Length ? "Final wave" : $"Wave {e.A}"); break;
+                case HlEv.WaveStart: if (e.A == 1) { tipDismissed = false; tipForce = false; } Toast(e.A == RulesProfile.Default.Waves.Length ? "Final wave" : $"Wave {e.A}"); break;
                 case HlEv.WaveCleared: Toast(e.A > RulesProfile.Default.Waves.Length ? "Overtime cleared: extracting" : e.A == RulesProfile.Default.Waves.Length ? "Wave 5 cleared" : $"Wave {e.A} cleared"); break;
                 case HlEv.Overheat: Toast("Overheated: guns locked"); break;
                 case HlEv.ChunkFall: if (e.B == (int)ChunkKind.Span) Toast("Span coming down!"); break;
@@ -298,6 +304,7 @@ namespace Hardlight.Runtime
                 rt.anchoredPosition = new Vector2((i - 1) * HandStep + sh, HandY);
                 rt.localScale = Vector3.one * HandScale * (1f + 0.12f * handPop[i] + 0.03f * bwPulse);
             }
+            { bool any = false; for (int i = 0; i < Loadout.HandSize; i++) if (bwv + 1e-4f >= Bandwidth.Cost((Power)hand[i])) any = true; netPip.color = any ? PInk.Pink : PInk.Hex("a39d93"); netPip.rectTransform.localScale = Vector3.one * (any ? 1f + 0.15f * Mathf.Sin(Time.unscaledTime * 6f) : 1f); }
             // "next cast in": the cheapest card still short, how many points it needs and what that is in kills (a drone gives BwDrone, a walker BwWalker, a Perfect BwPerfect)
             int nextKey = nextI < 0 ? -1 : nextI * 1000 + Mathf.CeilToInt(nextNeed);
             if (nextKey != shownNext)
@@ -310,14 +317,15 @@ namespace Hardlight.Runtime
                     bwNext.text = $"{NetsightView.Name((Power)hand[nextI])} in <b>{pts}</b> more  ·  {Mathf.CeilToInt(nextNeed / HlTune.BwDrone)} drones or {Mathf.CeilToInt(nextNeed / HlTune.BwPerfect)} Perfect";
                 }
             }
-            { var kb = Keyboard.current; if (kb != null && kb.hKey.wasPressedThisFrame) tipDismissed = true; }
+            int tipKills = 0; foreach (var mm in r.Mechs) tipKills += mm.Kills;
+            { var kb = Keyboard.current; if (kb != null && kb.hKey.wasPressedThisFrame) { if (tipRoot.gameObject.activeSelf) { tipDismissed = true; tipForce = false; } else { tipDismissed = false; tipForce = true; } } }   // H toggles
             float bwv0 = r.Bandwidth.Value;
-            bool showTip = r.State == RaidState.Playing && !m.InMap && FirstRaidTip.ShouldShow(tipDismissed, r.Clock);
+            bool showTip = r.State == RaidState.Playing && !m.InMap && (tipForce || FirstRaidTip.ShouldShow(tipDismissed, r.Clock, tipKills > 0));
             if (tipRoot.gameObject.activeSelf != showTip) tipRoot.gameObject.SetActive(showTip);
             { // the R chip: Ping, ready when the meter covers it and the cooldown is over
                 float cost = HlTune.PingCost; bool okBw = bwv0 + 1e-4f >= cost, okCd = m.PingCd <= 0, ready = okBw && okCd;
                 pingState.text = !okCd ? $"cooling {m.PingCd:0.0} s" : okBw ? "READY  " + cost.ToString("0") : $"need {Mathf.CeilToInt(cost - bwv0)} more";
-                pingState.color = ready ? PInk.Pink : PInk.Hex("5b564e");
+                pingState.color = ready ? PInk.Pink : PInk.Hex("5b564e"); pingCard.color = ready ? CardReady : CardIdle;
                 pingFill.fillAmount = !okCd ? 1f - Mathf.Clamp01(m.PingCd / HlTune.PingCooldown) : Mathf.Clamp01(bwv0 / cost); pingFill.color = ready ? PInk.Pink : PInk.Cyan;
                 pingRoot.GetComponent<Image>().color = ready ? CardReady : CardIdle;
             }

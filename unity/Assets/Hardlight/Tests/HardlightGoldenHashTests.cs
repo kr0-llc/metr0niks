@@ -14,7 +14,7 @@ namespace Hardlight.Tests
         // Level1Solo re-recorded 2026-11-03 (GDD-D71): the wave table now holds the roster and one drone fewer from wave 2, so the 30 s run (wave 2 lands at about 13 s) meets a rooftop sniper
         // and a tick pack; the Editor value, since Mono and a console build differ in System.Math. Level3Pair stops inside wave 1, which is unchanged.
         // Both re-recorded 2026-11-03 (QA fix round 1, then the roster fixes: tick fuse, sniper leaps, Bulwark pacing): the raid now hashes TailT (seconds the wave tail has dragged on) and a marked sniper hops and comes down sooner, so stragglers close in.
-        const ulong Level1Solo = 1442810185276686400UL, Level3Pair = 13441307415414255284UL;
+        const ulong Level1Solo = 13294443792282349496UL, Level3Pair = 3197482364324559350UL;
 
         static ulong Play(Raid r, int ticks)
         {
