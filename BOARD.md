@@ -70,3 +70,5 @@ Sim and tests pushed in 91e77c5, **not compiled or run in Unity** (no CLI in the
 - GDD-D72 (2026-11-02, kr0): Tab toggles Netsight; camera views in Settings; mech 6.5 m.
 - GDD-D59 to D67 (2026-11-02, kr0): death reset for the prototype, new seed every game, half scrap on normal kills, pods expire, one enemy roster, names kept.
 - TDD-D26 (2026-11-02, kr0): one shared rules core with Hardlight as the reference.
+
+- 2026-11-03 implementer (blackout-fix): 91e77c5 compiled with zero CS errors; EditMode Hardlight+Core green except two items owned elsewhere (FastForward perf is 1.8 ms/tick on this loaded machine; Autopilot_AtLevelThree boss test fails after the fix2 merge, boss HP 900 and x0.6 outside weak windows). Golden hashes re-recorded (Blackout shutoff, GDD-D74 to D77). Shut-off enemies render lights out (ActorViews.ShowOff). Dev console: `cast blackout ahead 30`, `log state` shows `enemies.off`; scenario `blackout-cast`: 8 of 9 off at 5 s, 1 at 9 s (landing cap), 0 at 14 s. Sim events for the juicer: EnemyOff, EnemyOn, DroneDown, BlackoutStart.

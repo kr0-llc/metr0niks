@@ -333,6 +333,9 @@ namespace Hardlight.Sim
             castPower(p, (Power)hand[slot - 1], x, y, z);
         }
 
+        /// <summary>Dev console only: cast a power at a point without opening the map (spends Bandwidth like a real cast).</summary>
+        public void DevCast(Mech p, Power power, float x, float y, float z) => castPower(p, power, x, y, z);
+
         void castPower(Mech p, Power power, float x, float y, float z)
         {
             float cost = Bandwidth.Cost(power);

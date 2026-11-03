@@ -97,6 +97,7 @@ namespace Hardlight.Dev
             Add("fit", "SLOT PART", "fit a part in core|armr|arml|shoulder|legs|reactor (owning it for free)", a => Fit(Arg(a, 1), Arg(a, 2)));
             Add("loadout", "PRESET", "fit a whole build: " + string.Join(" ", new List<string>(Presets.Keys).ToArray()), a => Preset(Arg(a, 1)));
             Add("hand", "P1 P2 P3", "set the Netsight hand: any three of blackout decoy supply (ids 1, 4, 5)", a => Hand(a));
+            Add("cast", "POWER [ahead M]", "cast blackout, decoy or supply at a point ahead of the mech (default 30 m), spending Bandwidth", a => Cast(a));
             Add("god", "on|off", "no damage taken", a => Flag("god", OnOff(a, 1)));
             Add("noclip", "on|off", "move through chunks and fly (Space up, Ctrl down)", a => Flag("noclip", OnOff(a, 1)));
             Add("freeze", "on|off", "enemies do not act", a => Flag("freeze", OnOff(a, 1)));
@@ -351,11 +352,10 @@ namespace Hardlight.Dev
             switch (s.ToLowerInvariant())
             {
                 case "blackout": case "1": return 1;
-                case "mark": case "structural": case "structuralmark": case "2": return 2;
                 case "ping": case "3": return 3;
                 case "decoy": case "4": return 4;
                 case "supply": case "5": return 5;
-                default: throw new Exception("no power '" + s + "' (blackout mark ping decoy supply)");
+                default: throw new Exception("no power '" + s + "' (blackout ping decoy supply)");
             }
         }
 
@@ -399,6 +399,16 @@ namespace Hardlight.Dev
         // ---- enemies
 
         static bool KindOf(string s, out EnemyKind k) => Enum.TryParse(s, true, out k) && Enum.IsDefined(typeof(EnemyKind), k) && !char.IsDigit(s[0]);
+
+        string Cast(string[] a)
+        {
+            var r = NeedRaid(); var m = NeedMech();
+            var power = (Power)PowerId(Arg(a, 1)); float ahead = 30f;
+            if (a.Length > 3 && a[2].ToLowerInvariant() == "ahead") ahead = Num(a, 3);
+            Raid.Forward(m.Aim, out float fx, out float fz);
+            r.DevCast(m, power, m.X + fx * ahead, m.Y, m.Z + fz * ahead);
+            return "cast " + power + " " + F(ahead) + " m ahead; bandwidth " + F(r.Bandwidth.Value);
+        }
 
         public string Spawn(string[] a)
         {
@@ -520,8 +530,9 @@ namespace Hardlight.Dev
               .Append(",\"choosing\":").Append(B(r.Choosing)).Append(",\"overtime\":").Append(B(r.Overtime))
               .Append(",\"queue\":").Append(r.Queue.Count);
             int alive = 0; var kinds = (EnemyKind[])Enum.GetValues(typeof(EnemyKind)); var by = new int[kinds.Length];
+            int off = 0; foreach (var e in r.Enemies) if (e.Alive && e.Off > 0) off++;
             foreach (var e in r.Enemies) if (e.Alive) { alive++; by[(int)e.Kind]++; }
-            sb.Append(",\"enemies\":{\"alive\":").Append(alive);
+            sb.Append(",\"enemies\":{\"alive\":").Append(alive).Append(",\"off\":").Append(off);
             foreach (var k in kinds) sb.Append(",\"").Append(k.ToString().ToLowerInvariant()).Append("\":").Append(by[(int)k]);
             sb.Append("},\"pods\":").Append(r.Pods.Count).Append(",\"bandwidth\":").Append(F(r.Bandwidth.Value));
             if (m != null)

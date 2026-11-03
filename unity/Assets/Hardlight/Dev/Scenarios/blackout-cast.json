@@ -1,0 +1,15 @@
+{
+  "name": "blackout-cast",
+  "note": "God on. At 3 s: 3 walkers and 3 drones 30 m ahead, Bandwidth 100, Blackout cast there; log state at 4 s (enemies off) and 16 s (rebooted). Run solo: -hlsolo -hlscenario blackout-cast.",
+  "level": 2, "hand": [1, 4, 5],
+  "flags": { "god": true },
+  "script": [
+    { "t": 3, "cmd": "bandwidth 100" },
+    { "t": 3, "cmd": "spawn walker 3 ahead 30" },
+    { "t": 3, "cmd": "spawn drone 3 ahead 30" },
+    { "t": 3.2, "cmd": "cast blackout ahead 30" },
+    { "t": 5, "cmd": "log state" },
+    { "t": 9, "cmd": "log state" },
+    { "t": 14, "cmd": "log state" }
+  ]
+}
