@@ -39,7 +39,7 @@ namespace Hardlight.Tests.QA
             // Pack A (QA pass 2026-11-03): blueprints unlock only from level 4 on, so these buy for real at level 5
             new[] { "rail", "vent", "mk2" }, new[] { "plasma", "mortar" }, new[] { "winch", "nanite", "mk2" }, new[] { "rail", "mortar", "mk3" },
         };
-        static readonly byte[][] Hands = { new byte[] { 1, 2, 3 }, new byte[] { 1, 4, 5 }, new byte[] { 3, 2, 5 }, new byte[] { 1, 3, 4 } };   // the Netsight hand by seed
+        static readonly byte[][] Hands = { new byte[] { 1, 4, 5 }, new byte[] { 4, 1, 5 }, new byte[] { 5, 4, 1 }, new byte[] { 1, 5, 4 } };   // the Netsight hand by seed
         public static string[] BuildFor(int seed) => Builds[Math.Abs(seed) % Builds.Length];
         public override void Garage(Campaign c, int mech, int seed)
         {

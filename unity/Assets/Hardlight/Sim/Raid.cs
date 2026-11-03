@@ -20,7 +20,7 @@ namespace Hardlight.Sim
         public float AimX, AimY, AimZ;
         public float Armor = RulesProfile.Default.MechArmor, MaxArmor = RulesProfile.Default.MechArmor;
         public float Heat, Over, Cool;
-        public float DashT, DashCd, JetT, JetCd, ShoveT, ShoveX, ShoveZ;
+        public float PingCd, DashT, DashCd, JetT, JetCd, ShoveT, ShoveX, ShoveZ, DashCue, JetCue;   // DashCue, JetCue: view-only timers that rate-limit the denied events (not hashed)
         public float Atb, Ring = -1, Retract, PileT, Cue;
         public Grade LastGrade;
         public int Combo = 1; public float ComboT;
@@ -105,7 +105,7 @@ namespace Hardlight.Sim
         // waves
         public int Wave;
         public readonly List<byte> Queue = new List<byte>();   // 0 drone, 1 walker, 2 elite walker
-        public float SpawnT, Breather = 1f, WaveT, ExitT;   // wave 1 drops 1 s after insertion
+        public float SpawnT, Breather = 1f, WaveT, ExitT, TailT;   // TailT: seconds the queue has been empty with enemies still alive   // wave 1 drops 1 s after insertion
         public bool Done;
         public int Banked, EnemyIds, Spawned;
         public int CarrierId, CrateIds;                   // Pack A: the Elite that carries the salvage crate (0 none yet); crate ids
@@ -195,6 +195,7 @@ namespace Hardlight.Sim
             p.InMap = inp.Has(PilotInput.Netsight);
             p.Braced = p.InMap;
             if (p.Braced) { inp.MoveX = inp.MoveZ = 0; inp.Buttons &= unchecked((byte)~(PilotInput.Fire | PilotInput.Heavy | PilotInput.Dash | PilotInput.Jet | PilotInput.Ability)); pressed &= unchecked((byte)~(PilotInput.Dash | PilotInput.Jet | PilotInput.Ability)); }
+            p.PingCd = Math.Max(0, p.PingCd - dt);
             if (inp.Power != 0 && p.PrevPower == 0) castSlot(p, inp.Power, inp.Pxf, inp.Pyf, inp.Pzf);
             p.PrevPower = inp.Power;
             moveMech(p, inp, pressed, dt);
@@ -254,6 +255,12 @@ namespace Hardlight.Sim
                 Emit(HlEv.Dash, p.Idx, airDash ? 1 : 0, p.X, p.Y, p.Z);
                 shakeTicks(p, 0, Grade.None);   // a dash flings the ticks off
             }
+            else if ((pressed & PilotInput.Dash) != 0 && !p.Stats.NoDash && p.ShoveT <= 0 && p.DashCue <= 0)
+            {
+                p.DashCue = 0.5f;
+                Emit(HlEv.DashDenied, p.Idx, p.Over > 0 ? 2 : p.DashCd > 0 ? 1 : 3, p.X, p.Y, p.Z, p.DashCd);
+            }
+            p.DashCue -= dt;
             p.JetCd = Math.Max(0, p.JetCd - dt);
             if (p.Grounded) p.JetReady = true;
             if ((pressed & PilotInput.Jet) != 0 && !p.Stats.NoDash && p.JetCd <= 0 && p.Over <= 0 && p.JetReady)
@@ -264,6 +271,12 @@ namespace Hardlight.Sim
                 Emit(HlEv.Jet, p.Idx, 0, p.X, p.Y, p.Z);
                 shakeTicks(p, 0, Grade.None);   // a jump-jet burst shakes the ticks off, like a dash
             }
+            else if ((pressed & PilotInput.Jet) != 0 && !p.Stats.NoDash && p.JetCue <= 0)
+            {
+                p.JetCue = 0.5f;
+                Emit(HlEv.JetDenied, p.Idx, p.Over > 0 ? 2 : p.JetCd > 0 ? 1 : 3, p.X, p.Y, p.Z, p.JetCd);
+            }
+            p.JetCue -= dt;
             if (p.JetT > 0) p.JetT -= dt;
             bool wasAir = !p.Grounded; float vyWas = p.Vy;
             int blocked = Dev.NoClip ? devFly(p, dt) : MoveBody(ref p.X, ref p.Y, ref p.Z, ref p.Vy, ref p.Grounded, p.Vx * dt, p.Vz * dt, HlTune.MechRadius, HlTune.MechHeight,
@@ -307,9 +320,10 @@ namespace Hardlight.Sim
         // pilot's hand holds in that slot.
         void castSlot(Mech p, int slot, float x, float y, float z)
         {
+            if (slot == HlTune.PingSlot) { castPing(p); return; }   // R: the always-available Ping, in the map or out of it
             if (!p.InMap || slot < 1 || slot > Loadout.HandSize) return;
             var hand = p.Loadout.Hand;
-            if (!Loadout.HandValid(hand)) hand = Loadout.DefaultHand();
+            if (!Loadout.HandValid(hand)) hand = Loadout.MigrateHand(hand);
             castPower(p, (Power)hand[slot - 1], x, y, z);
         }
 
@@ -317,7 +331,6 @@ namespace Hardlight.Sim
         {
             float cost = Bandwidth.Cost(power);
             if (cost <= 0) return;
-            if (power == Power.StructuralMark && District.NearestPillar(x, y, z, HlTune.MarkRange) == null) { Emit(HlEv.PowerDenied, p.Idx, (int)power, x, y, z, 1); return; }
             if (!Bandwidth.Spend(cost)) { Emit(HlEv.PowerDenied, p.Idx, (int)power, x, y, z, 0); return; }
             Emit(HlEv.PowerCast, p.Idx, (int)power, x, y, z, cost);
             if (power == Power.Blackout)
@@ -325,24 +338,27 @@ namespace Hardlight.Sim
                 Blackouts.Add(new Blackout { X = x, Z = z, T = HlTune.BlackoutTime });
                 Emit(HlEv.BlackoutStart, p.Idx, 0, x, y, z, HlTune.BlackoutRadius);
             }
-            else if (power == Power.StructuralMark)
-            {
-                var c = District.MarkPillar(x, y, z, HlTune.MarkRange, HlTune.MarkHp, p.Idx);
-                if (c != null) Emit(HlEv.ChunkMarked, c.Id, p.Idx, c.CentreX, c.CentreY, c.CentreZ, c.Hp);
-            }
-            else if (power == Power.Ping)
-            {
-                int n = 0;
-                foreach (var e in Enemies)
-                    if (e.Alive && Dist2(e.X, e.Z, x, z) <= HlTune.PingRadius * HlTune.PingRadius) { e.Ping = HlTune.PingTime; n++; Emit(HlEv.Pinged, e.Id, p.Idx, e.X, e.CentreY, e.Z, HlTune.PingTime); }
-                Emit(HlEv.PingStart, p.Idx, n, x, y, z, HlTune.PingRadius);
-            }
             else if (power == Power.Decoy)
             {
                 Decoys.Add(new Decoy { X = x, Y = y, Z = z, T = HlTune.DecoyTime, By = p.Idx });
                 Emit(HlEv.DecoyStart, p.Idx, 0, x, y, z, HlTune.DecoyTime);
             }
             else if (power == Power.Supply) supplyDrop(x, y, z);
+        }
+
+        // Ping (R): marks and reveals every living enemy within PingRange of the mech (the whole district) for PingTime; a marked enemy takes
+        // PingDmg times damage. Costs PingCost Bandwidth and has a PingCooldown. The view sends a ring wave out and reveals each enemy as it reaches it.
+        void castPing(Mech p)
+        {
+            if (p.Dead) return;
+            if (p.PingCd > 0) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Ping, p.X, p.Y, p.Z, 2); return; }
+            if (!Bandwidth.Spend(HlTune.PingCost)) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Ping, p.X, p.Y, p.Z, 0); return; }
+            p.PingCd = HlTune.PingCooldown;
+            Emit(HlEv.PowerCast, p.Idx, (int)Power.Ping, p.X, p.Y, p.Z, HlTune.PingCost);
+            int n = 0;
+            foreach (var e in Enemies)
+                if (e.Alive && Dist2(e.X, e.Z, p.X, p.Z) <= HlTune.PingRange * HlTune.PingRange) { e.Ping = HlTune.PingTime; n++; Emit(HlEv.Pinged, e.Id, p.Idx, e.X, e.CentreY, e.Z, HlTune.PingTime); }
+            Emit(HlEv.PingStart, p.Idx, n, p.X, p.Y, p.Z, HlTune.PingRange);
         }
 
         // Supply: a pod (rolled like any pod) lands on the nav node nearest the point, with the usual marker, so the race is on.
@@ -421,7 +437,7 @@ namespace Hardlight.Sim
         // The wave's drop queue at this level: see WaveTable.Counts (M2 GF-2).
         void beginWave(int n)
         {
-            Wave = n; Breather = 0; SpawnT = 0; WaveT = 0; Queue.Clear();
+            Wave = n; Breather = 0; SpawnT = 0; WaveT = 0; TailT = 0; Queue.Clear();
             WaveTable.Counts(Rules, n, LevelNo, Plan, out int drones, out int walkers, out int elites);
             WaveTable.Roster(Rules, n, LevelNo, out int snipers, out int ticks, out int bulwarks);
             bool boss = WaveTable.HasBoss(Rules, n, LevelNo);   // a boss takes the place of one Elite (GDD-D71)
@@ -463,7 +479,7 @@ namespace Hardlight.Sim
                 else if (Wave == Rules.Waves.Length) beginChoose();
                 else Breather = Rules.WaveBreather;
             }
-            else if (alive <= HlTune.MarkLast)
+            else if (alive <= HlTune.MarkLast || (TailT += dt) >= HlTune.CloseInAfter)   // the last few, or any straggler once the wave has dragged on: mark them so they close in
                 foreach (var e in Enemies) if (e.Alive && !e.Marked) { e.Marked = true; Emit(HlEv.Marked, e.Id, 0, e.X, e.Y, e.Z); }
         }
 
@@ -688,7 +704,7 @@ namespace Hardlight.Sim
         public ulong StateHash()
         {
             var h = StateHasher.Start();
-            h.U((ulong)Tick); h.U(Rng.S); h.U((ulong)State); h.U((ulong)Wave); h.F(SpawnT); h.F(Breather); h.F(WaveT); h.F(ExitT); h.B(Done); h.B(WavesOn);
+            h.U((ulong)Tick); h.U(Rng.S); h.U((ulong)State); h.U((ulong)Wave); h.F(SpawnT); h.F(Breather); h.F(WaveT); h.F(ExitT); if (TailT > 0) { h.U(0x7A1); h.F(TailT); } h.B(Done); h.B(WavesOn);
             h.F(Bandwidth.Value); h.U((ulong)Blackouts.Count); foreach (var bo in Blackouts) { h.F(bo.X); h.F(bo.Z); h.F(bo.T); }
             if (Decoys.Count > 0) { h.U(0xDEC0); h.U((ulong)Decoys.Count); foreach (var d in Decoys) { h.F(d.X); h.F(d.Y); h.F(d.Z); h.F(d.T); } }
             h.U((ulong)EnemyIds); h.F(MechSpeed); h.U((ulong)LevelNo); h.B(Choosing); h.B(Overtime); h.F(ChooseT); h.U((ulong)ContractProgress); h.B(ContractDone);
@@ -703,6 +719,7 @@ namespace Hardlight.Sim
                 h.F(p.Atb); h.F(p.Ring); h.F(p.Retract); h.F(p.PileT); h.U((ulong)p.Combo); h.F(p.ComboT); h.U((ulong)p.Scrap); h.U(p.Prev);
                 h.F(p.Taken); h.F(p.Overclock); h.U(p.Loadout.Hash()); h.B(p.InMap); h.B(p.Braced); h.U(p.PrevPower); h.B(p.Vote);
                 if (p.Stats.Active != ActiveKind.None) h.F(p.AbilCd);
+                if (p.PingCd > 0) { h.U(0x91C); h.F(p.PingCd); }
                 if (p.Stats.Nanite) { h.F(p.UnhitT); h.F(p.NaniteAcc); }
                 if (p.Stats.Heavy == HeavyKind.Plasma) { h.U(0xBEA); h.F(p.BeamE); h.F(p.BeamCool); h.B(p.BeamLock); h.B(p.Beaming); }
                 if (p.CratePart != 0) h.U((ulong)p.CratePart);

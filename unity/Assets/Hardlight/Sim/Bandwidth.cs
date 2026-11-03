@@ -3,7 +3,7 @@ using System;
 namespace Hardlight.Sim
 {
     // The sim's names; the ids are what the saved hand holds (Loadout.Hand), so never renumber.
-    public enum Power : byte { None, Blackout, StructuralMark, Ping, Decoy, Supply }
+    public enum Power : byte { None, Blackout, StructuralMark /* removed, id kept */, Ping /* on the R key, not in the hand */, Decoy, Supply }
 
     // One per-raid Netsight meter, 0 to 100, shared by every mech: fills on credited kills, Perfects and chunk breaks,
     // and any mech can spend it on a power (M3 plan). Hashed by the raid.
@@ -18,8 +18,7 @@ namespace Hardlight.Sim
             switch (p)
             {
                 case Power.Blackout: return HlTune.BlackoutCost;
-                case Power.StructuralMark: return HlTune.MarkCost;
-                case Power.Ping: return HlTune.PingCost;
+                                case Power.Ping: return HlTune.PingCost;
                 case Power.Decoy: return HlTune.DecoyCost;
                 case Power.Supply: return HlTune.SupplyCost;
                 default: return 0f;

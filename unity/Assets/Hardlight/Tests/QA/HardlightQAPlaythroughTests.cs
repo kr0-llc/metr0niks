@@ -15,7 +15,7 @@ namespace Hardlight.Tests.QA
     {
         // The Editor is already running, so env vars of the calling shell do not reach it: tools/qa/qa.mjs writes
         // tools/qa/.qa-config.json ({"seeds":[4,5,6],"levels":[1,3],"outDir":"..."}). HLQA_* env vars win when the Editor was started with them.
-        [Serializable] class Cfg { public int[] seeds; public int[] levels; public string outDir; }
+        [Serializable] class Cfg { public int[] seeds; public int[] levels; public string outDir; public string personas; }
         static Cfg LoadCfg()
         {
             try
@@ -50,6 +50,8 @@ namespace Hardlight.Tests.QA
         public void Playthrough([Values("rookie", "optimizer", "coop", "feel")] string persona, [Values(1, 3, 5)] int level)
         {
             if (Array.IndexOf(Ints("HLQA_LEVELS", 1, 3), level) < 0) Assert.Ignore("level not selected by HLQA_LEVELS");
+            var only = Environment.GetEnvironmentVariable("HLQA_PERSONAS"); if (string.IsNullOrWhiteSpace(only)) only = LoadCfg().personas;   // e.g. "rookie,optimizer"; empty = all
+            if (!string.IsNullOrWhiteSpace(only) && Array.IndexOf(only.Split(','), persona) < 0) Assert.Ignore("persona not selected by HLQA_PERSONAS");
             var who = QaRunner.Find(persona); var dir = OutDir();
             foreach (int seed in Ints("HLQA_SEEDS", 4, 5, 6))
             {

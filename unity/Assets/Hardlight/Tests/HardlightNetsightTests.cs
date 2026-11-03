@@ -16,7 +16,7 @@ namespace Hardlight.Tests
             return PilotInput.Make(0, 0, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, b);
         }
 
-        static int Count(Raid r, HlEv type) { int n = 0; foreach (var e in r.Events) if (e.Type == type) n++; return n; }
+        static int Count(Raid r, HlEv type, System.Predicate<HlEvent> also = null) { int n = 0; foreach (var e in r.Events) if (e.Type == type && (also == null || also(e))) n++; return n; }
 
         static Enemy Drone(int id, float x, float y, float z, float hp = HlTune.DroneHp) =>
             new Enemy { Id = id, Kind = EnemyKind.Drone, X = x, Y = y, Z = z, Hp = hp, MaxHp = hp, R = HlTune.DroneRadius, H = 2, Cd = 0 };
@@ -107,33 +107,6 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void AMarkedPillar_IsAtMost40_AndOneMissGradeHeavyBreaksIt()
-        {
-            var r = Quiet(); var m = r.Mechs[0]; r.Bandwidth.Value = 100;
-            var p = FirstPillar(r);
-            Cast(r, Power.StructuralMark, p.CentreX + 3, p.CentreY, p.CentreZ);
-            Assert.AreEqual(1, Count(r, HlEv.ChunkMarked)); Assert.IsTrue(p.Marked);
-            Assert.That(p.Hp, Is.LessThanOrEqualTo(HlTune.MarkHp));
-            Assert.That(HlTune.PileStructMiss, Is.GreaterThanOrEqualTo(p.Hp), "a Miss-grade heavy's structural damage covers a marked pillar");
-            int i = p.Cells[0], W = r.District.Grid.W, D = r.District.Grid.D;
-            r.District.Damage(i % W, i / (W * D), (i / W) % D, HlTune.PileStructMiss, 0);
-            Assert.AreEqual(ChunkState.Gone, p.State);
-            Assert.That(HlTune.GunRate * HlTune.GunStruct * 2f, Is.GreaterThanOrEqualTo(HlTune.MarkHp), "or about 2 s of minigun");
-        }
-
-        [Test]
-        public void AMark_NeverRaisesHealth()
-        {
-            var r = Quiet(); r.Bandwidth.Value = 100;
-            var p = FirstPillar(r); p.Hp = 12;
-            Cast(r, Power.StructuralMark, p.CentreX, p.CentreY, p.CentreZ);
-            Assert.AreEqual(12f, p.Hp);
-            r.Bandwidth.Value = 100; p.Hp = 30;
-            Cast(r, Power.StructuralMark, p.CentreX, p.CentreY, p.CentreZ);   // a second mark on the same pillar changes nothing
-            Assert.AreEqual(30f, p.Hp);
-        }
-
-        [Test]
         public void ABracedMech_TakesHalfDamageAndDoesNotMove()
         {
             var r = Quiet(2); var a = r.Mechs[0]; var b = r.Mechs[1];
@@ -179,13 +152,13 @@ namespace Hardlight.Tests
             {
                 inp[0] = a.Next(r); inp[1] = b.Next(r);
                 if (t == 100) { inp[1].Buttons |= PilotInput.Netsight; inp[1] = inp[1].WithSlot(2, 70, 1, 130); }
-                if (t == 300) { inp[0].Buttons |= PilotInput.Netsight; inp[0] = inp[0].WithSlot(1, r.Mechs[0].X + 25, r.Mechs[0].Y, r.Mechs[0].Z); }
+                if (t == 700) { inp[0].Buttons |= PilotInput.Netsight; inp[0] = inp[0].WithSlot(1, r.Mechs[0].X + 25, r.Mechs[0].Y, r.Mechs[0].Z); }
                 log.Record(inp); r.Step(inp); r.Events.Clear();
             }
             // the replay starts from the same preset meter (a Replay() alone would start it at 0 and deny both casts)
             var back = new Raid(HlTune.Seed, 2); back.Bandwidth.Value = 100; var frame = new PilotInput[2];
             for (int t = 0; t < log.Ticks; t++) { frame[0] = log.Inputs[t * 2]; frame[1] = log.Inputs[t * 2 + 1]; back.Step(frame); }
-            Assert.That(back.Blackouts.Count + CountMarked(back), Is.GreaterThan(0), "a power fired");
+            Assert.That(back.Blackouts.Count + back.Decoys.Count, Is.GreaterThan(0), "a power fired");
             Assert.AreEqual(r.StateHash(), back.StateHash());
         }
 
@@ -206,30 +179,34 @@ namespace Hardlight.Tests
         public void ASlotKey_CastsThePowerThatSlotHolds()
         {
             var r = Quiet(); var m = r.Mechs[0]; r.Bandwidth.Value = 100;
-            Hand(r, Power.Supply, Power.Decoy, Power.Ping);
+            Hand(r, Power.Supply, Power.Decoy, Power.Blackout);
             CastSlot(r, 2, m.X + 20, m.Y, m.Z);
             Assert.AreEqual(1, r.Decoys.Count, "slot 2 held Decoy");
             Assert.AreEqual(100f - HlTune.DecoyCost, r.Bandwidth.Value, 1e-4f);
-            CastSlot(r, 4, m.X + 20, m.Y, m.Z);
-            Assert.AreEqual(1, r.Decoys.Count, "there is no slot 4");
+            CastSlot(r, 5, m.X + 20, m.Y, m.Z);
+            Assert.AreEqual(1, r.Decoys.Count, "there is no slot 5");
         }
 
         [Test]
         public void EachPower_HasItsCost()
         {
-            Assert.AreEqual(40f, Bandwidth.Cost(Power.Blackout)); Assert.AreEqual(30f, Bandwidth.Cost(Power.StructuralMark));
+            Assert.AreEqual(40f, Bandwidth.Cost(Power.Blackout)); Assert.AreEqual(0f, Bandwidth.Cost(Power.StructuralMark), "Structural mark was removed");
             Assert.AreEqual(20f, Bandwidth.Cost(Power.Ping)); Assert.AreEqual(25f, Bandwidth.Cost(Power.Decoy)); Assert.AreEqual(50f, Bandwidth.Cost(Power.Supply));
         }
 
+        // R (slot 4) casts Ping with no map open
+        static void PressPing(Raid r, bool open = false) => CastSlot(r, HlTune.PingSlot, 0, 0, 0, 0, open);
+
         [Test]
-        public void Ping_RevealsAndMarksEnemiesInItsRadius_ForEightSeconds()
+        public void Ping_OnR_RevealsAndMarksEveryEnemyInTheDistrict_ForEightSeconds_WithTheMapShut()
         {
             var r = Quiet(); var m = r.Mechs[0]; r.Bandwidth.Value = 100;
-            var near = Drone(1, m.X + 20, m.Y + HlTune.DroneHover, m.Z); var far = Drone(2, m.X + 20 + HlTune.PingRadius + 10, m.Y + HlTune.DroneHover, m.Z);
+            var near = Drone(1, m.X + 20, m.Y + HlTune.DroneHover, m.Z); var far = Drone(2, m.X + 150, m.Y + HlTune.DroneHover, m.Z);
             r.Enemies.Add(near); r.Enemies.Add(far);
-            Cast(r, Power.Ping, m.X + 20, m.Y, m.Z);
+            PressPing(r);
             Assert.AreEqual(100f - HlTune.PingCost, r.Bandwidth.Value, 1e-4f);
-            Assert.That(near.Ping, Is.GreaterThan(HlTune.PingTime - 0.1f), "inside the radius it is revealed"); Assert.AreEqual(0f, far.Ping, "outside it is not");
+            Assert.That(near.Ping, Is.GreaterThan(HlTune.PingTime - 0.1f)); Assert.That(far.Ping, Is.GreaterThan(HlTune.PingTime - 0.1f), "150 m away is still in the km");
+            Assert.AreEqual(1, Count(r, HlEv.PingStart, e => e.B == 2));
             // a marked enemy takes PingDmg times the damage
             var a = Drone(3, 0, 0, 0, hp: 1000); a.Ping = 1; var b = Drone(4, 0, 0, 0, hp: 1000);
             r.Enemies.Add(a); r.Enemies.Add(b);
@@ -240,9 +217,34 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void Ping_AlsoWorksInsideTheMap_AndIsRefusedOnItsCooldownAndWithoutBandwidth()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; r.Bandwidth.Value = 100;
+            r.Enemies.Add(Drone(1, m.X + 20, m.Y + HlTune.DroneHover, m.Z));
+            PressPing(r, true); Assert.AreEqual(1, Count(r, HlEv.PowerCast, e => e.B == (int)Power.Ping), "cast with the map open");
+            r.Events.Clear(); PressPing(r);
+            Assert.AreEqual(1, Count(r, HlEv.PowerDenied, e => e.V >= 2), "the cooldown holds a second press");
+            Assert.AreEqual(100f - HlTune.PingCost, r.Bandwidth.Value, 1e-4f, "and costs nothing");
+            for (int t = 0; t < (int)((HlTune.PingCooldown + 0.2f) * FixedClock.Hz); t++) r.Step(new[] { Idle(m) });
+            r.Bandwidth.Value = 5; r.Events.Clear(); PressPing(r);
+            Assert.AreEqual(1, Count(r, HlEv.PowerDenied, e => e.V < 2), "not enough Bandwidth");
+        }
+
+        [Test]
+        public void PingIsNotInTheHand_AndTheRemovedPowersMigrateToTheNextOne()
+        {
+            Assert.IsFalse(Loadout.HandValid(new byte[] { 1, 2, 3 }), "Structural mark and Ping are not hand powers");
+            CollectionAssert.AreEqual(new byte[] { 1, 4, 5 }, Loadout.MigrateHand(new byte[] { 1, 2, 3 }));
+            CollectionAssert.AreEqual(new byte[] { 4, 5, 1 }, Loadout.MigrateHand(new byte[] { 3, 4, 5 }));
+            CollectionAssert.AreEqual(new byte[] { 5, 4, 1 }, Loadout.MigrateHand(new byte[] { 5, 4, 2 }), "a valid-looking hand with one removed power keeps the rest");
+            var save = CampaignSave.NewCampaign(5); save.Hand = new byte[] { 2, 3, 5 }; save.Migrate();
+            Assert.IsNull(save.Validate(RulesProfile.Default)); CollectionAssert.AreEqual(new byte[] { 5, 1, 4 }, save.Hand);
+        }
+
+        [Test]
         public void Decoy_PullsADroneToTheHologram_AndItHoldsItsFire()
         {
-            var r = Quiet(); var m = r.Mechs[0]; r.Bandwidth.Value = 100; Hand(r, Power.Decoy, Power.Blackout, Power.Ping);
+            var r = Quiet(); var m = r.Mechs[0]; r.Bandwidth.Value = 100; Hand(r, Power.Decoy, Power.Blackout, Power.Supply);
             var d = Drone(1, m.X + 30, m.Y + HlTune.DroneHover, m.Z); d.Head = -(float)Math.PI / 2; r.Enemies.Add(d);
             float dx = m.X + 30, dz = m.Z + 40;     // the hologram is 40 m to the side of the drone, away from the mech
             Cast(r, Power.Decoy, dx, m.Y, dz);
@@ -258,7 +260,7 @@ namespace Hardlight.Tests
         [Test]
         public void Supply_DropsAPodAtThePoint_WithAMarker()
         {
-            var r = Quiet(); var m = r.Mechs[0]; r.Bandwidth.Value = 100; Hand(r, Power.Supply, Power.Blackout, Power.Ping);
+            var r = Quiet(); var m = r.Mechs[0]; r.Bandwidth.Value = 100; Hand(r, Power.Supply, Power.Blackout, Power.Decoy);
             int n0 = r.Pods.Count;
             Cast(r, Power.Supply, m.X + 12, m.Y, m.Z);
             Assert.AreEqual(n0 + 1, r.Pods.Count); Assert.AreEqual(100f - HlTune.SupplyCost, r.Bandwidth.Value, 1e-4f);
@@ -289,9 +291,9 @@ namespace Hardlight.Tests
         [Test]
         public void TheHand_IsHashed_AndADefaultHandHashesAsBefore()
         {
-            var a = Loadout.Starter(); var b = Loadout.Starter(); b.Hand = new byte[] { 3, 4, 5 };
+            var a = Loadout.Starter(); var b = Loadout.Starter(); b.Hand = new byte[] { 4, 1, 5 };
             Assert.AreNotEqual(a.Hash(), b.Hash(), "a different hand is a different loadout");
-            var c = Loadout.Starter(); c.Hand = new byte[] { 1, 2, 3 };
+            var c = Loadout.Starter(); c.Hand = new byte[] { 1, 4, 5 };
             Assert.AreEqual(a.Hash(), c.Hash());
             var r1 = new Raid(HlTune.Seed, 1, true, HlTune.Seed, HlTune.MechSpeed, new[] { a }); var r2 = new Raid(HlTune.Seed, 1, true, HlTune.Seed, HlTune.MechSpeed, new[] { b });
             Assert.AreNotEqual(r1.StateHash(), r2.StateHash());
@@ -301,31 +303,30 @@ namespace Hardlight.Tests
         public void TheSave_ValidatesTheHand_AndAnOldSaveGetsTheDefault()
         {
             var s = CampaignSave.NewCampaign(5);
-            Assert.IsNull(s.Validate(RulesProfile.Default)); CollectionAssert.AreEqual(new byte[] { 1, 2, 3 }, s.Hand);
-            s.Hand = new byte[] { 1, 1, 2 }; Assert.IsNotNull(s.Validate(RulesProfile.Default), "a repeat");
-            s.Hand = new byte[] { 1, 2, 6 }; Assert.IsNotNull(s.Validate(RulesProfile.Default), "an unknown power");
-            s.Hand = new byte[] { 1, 2 }; Assert.IsNotNull(s.Validate(RulesProfile.Default), "wrong size");
+            Assert.IsNull(s.Validate(RulesProfile.Default)); CollectionAssert.AreEqual(new byte[] { 1, 4, 5 }, s.Hand);
+            s.Hand = new byte[] { 1, 1, 4 }; Assert.IsNotNull(s.Validate(RulesProfile.Default), "a repeat");
+            s.Hand = new byte[] { 1, 4, 6 }; Assert.IsNotNull(s.Validate(RulesProfile.Default), "an unknown power");
+            s.Hand = new byte[] { 1, 4 }; Assert.IsNotNull(s.Validate(RulesProfile.Default), "wrong size");
             // a save written before the hand has no Hand field: it reads as the default hand and validates
             var json = UnityEngine.JsonUtility.ToJson(CampaignSave.NewCampaign(5));
             json = System.Text.RegularExpressions.Regex.Replace(json, "\"Hand\":\\[[^\\]]*\\],?", "");
             StringAssert.DoesNotContain("Hand", json);
             var old = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); old.Migrate();
-            CollectionAssert.AreEqual(new byte[] { 1, 2, 3 }, old.Hand); Assert.IsNull(old.Validate(RulesProfile.Default));
+            CollectionAssert.AreEqual(new byte[] { 1, 4, 5 }, old.Hand); Assert.IsNull(old.Validate(RulesProfile.Default));
         }
 
         [Test]
         public void SetHand_SwapsARepeat_AndTheHandReachesTheLoadout()
         {
             var c = new Campaign(CampaignSave.NewCampaign(5));
-            Assert.IsNull(c.SetHand(2, 5));
-            CollectionAssert.AreEqual(new byte[] { 1, 2, 5 }, c.Save.Hand);
+            Assert.IsNull(c.SetHand(2, 4));
+            CollectionAssert.AreEqual(new byte[] { 1, 5, 4 }, c.Save.Hand, "picking a power already in hand swaps the two");
             Assert.IsNull(c.SetHand(0, 5));
-            CollectionAssert.AreEqual(new byte[] { 5, 2, 1 }, c.Save.Hand, "picking a power already in hand swaps the two");
-            Assert.IsNotNull(c.SetHand(3, 1)); Assert.IsNotNull(c.SetHand(0, 0));
-            CollectionAssert.AreEqual(new byte[] { 5, 2, 1 }, c.ToLoadout().Hand);
+            CollectionAssert.AreEqual(new byte[] { 5, 1, 4 }, c.Save.Hand);
+            Assert.IsNotNull(c.SetHand(3, 1)); Assert.IsNotNull(c.SetHand(0, 0)); Assert.IsNotNull(c.SetHand(0, 2), "Structural mark is gone"); Assert.IsNotNull(c.SetHand(0, 3), "and Ping is on R");
+            CollectionAssert.AreEqual(new byte[] { 5, 1, 4 }, c.ToLoadout().Hand);
         }
 
-        static int CountMarked(Raid r) { int n = 0; foreach (var c in r.District.Chunks) if (c.Marked) n++; return n; }
 
         void Unused()
         {

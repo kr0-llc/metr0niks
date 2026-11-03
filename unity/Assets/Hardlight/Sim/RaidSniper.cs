@@ -16,10 +16,10 @@ namespace Hardlight.Sim
         static readonly int[] PerchDx = { 0, 3, -3, 0, 0, 3, 3, -3, -3 }, PerchDz = { 0, 0, 0, 3, -3, 3, -3, 3, -3 };
 
         // Every perch within the sniper's range of the mech that has a line of sight to it, apart from `exclude`'s chunk.
-        void gatherPerches(Mech target, int excludeChunk)
+        void gatherPerches(Mech target, int excludeChunk, float hi = HlRoster.SniperRangeHi)
         {
             perches.Clear();
-            float lo2 = HlRoster.SniperRangeLo * HlRoster.SniperRangeLo, hi2 = HlRoster.SniperRangeHi * HlRoster.SniperRangeHi;
+            float lo2 = HlRoster.SniperRangeLo * HlRoster.SniperRangeLo, hi2 = hi * hi;
             float cx = target.X, cz = target.Z, cy = target.Y + HlTune.ChestY, r = HlRoster.SniperRadius, h = HlRoster.SniperHeight;
             var g = District.Grid;
             foreach (var c in District.Chunks)
@@ -29,7 +29,7 @@ namespace Hardlight.Sim
                 int top = c.MaxY + 1;
                 if (top < 6) continue;                                         // a roof, not a street-level slab
                 float dx = c.CentreX - cx, dz = c.CentreZ - cz, d2 = dx * dx + dz * dz;
-                if (d2 > (HlRoster.SniperRangeHi + 6) * (HlRoster.SniperRangeHi + 6) || d2 < (HlRoster.SniperRangeLo - 6) * (HlRoster.SniperRangeLo - 6)) continue;
+                if (d2 > (hi + 6) * (hi + 6) || d2 < (HlRoster.SniperRangeLo - 6) * (HlRoster.SniperRangeLo - 6)) continue;
                 int best = -1; float bestDot = -2f, bx = 0, bz = 0;
                 for (int k = 0; k < PerchDx.Length; k++)
                 {
@@ -106,13 +106,13 @@ namespace Hardlight.Sim
             if (sees) b.T = 0; else b.T += dt;                                   // T: seconds without sight of a mech
             bool winding = b.Wind > 0, near = dist < HlRoster.SniperNearHop;
             b.Retry -= dt;
-            bool wantHop = b.Perch < 0 ? b.JumpIn <= 0 : (near || b.T >= HlRoster.SniperBlindHop || (b.JumpIn <= 0 && !winding));
+            bool wantHop = b.Perch < 0 ? b.JumpIn <= 0 : (near || b.T >= HlRoster.SniperBlindHop || (b.JumpIn <= 0 && !winding) || (b.Marked && !winding && dist > HlRoster.SniperMarkedHi));
             if (wantHop && b.Retry <= 0)
             {
                 if (tryHop(b, p)) return;
                 b.Retry = HlRoster.SniperRetry;
             }
-            if (b.T >= HlRoster.SniperGiveUp && comeDown(b, p)) return;     // no sight and no roof to hop to: it fights from the street
+            if (b.T >= (b.Marked ? HlRoster.SniperMarkedGiveUp : HlRoster.SniperGiveUp) && comeDown(b, p)) return;     // no sight and no roof to hop to: it fights from the street
             if (!winding)
             {
                 if (sees && b.Cd <= 0)
@@ -166,7 +166,7 @@ namespace Hardlight.Sim
                 if (d2 < lo2 || d2 > hi2) continue;
                 if (Los(Nav.NX[n] + 0.5f, Nav.NY[n] + HlRoster.SniperHeight * 0.8f, Nav.NZ[n] + 0.5f, p.X, p.Y + HlTune.ChestY, p.Z)) perchNodes.Add(n);
             }
-            if (perchNodes.Count == 0) { b.T = HlRoster.SniperGiveUp - 3f; return false; }   // nothing in sight of the mech: look again in 3 s
+            if (perchNodes.Count == 0) { b.T = (b.Marked ? HlRoster.SniperMarkedGiveUp : HlRoster.SniperGiveUp) - (b.Marked ? 1f : 3f); return false; }   // nothing in sight of the mech: look again in 3 s (1 s when marked)
             int pick = perchNodes[Rng.Range(0, perchNodes.Count)];
             b.X = Nav.NX[pick]; b.Z = Nav.NZ[pick]; b.Y = Nav.NY[pick] + HlTune.DropHeight * 0.4f;
             b.Dropping = true; b.Vy = 0; b.Perch = -1; b.Wind = 0; b.T = 0; b.FallFrom = 0; b.JumpIn = HlRoster.SniperRetry; b.State = EState.Hunt;
@@ -179,7 +179,7 @@ namespace Hardlight.Sim
         // further than SniperLeapMax is reached by several leaps over other roofs. In the air or crouching it does not shoot, and any hit lands.
         bool tryHop(Enemy b, Mech p)
         {
-            gatherPerches(p, b.Perch);
+            gatherPerches(p, b.Perch, b.Marked ? HlRoster.SniperMarkedHi : HlRoster.SniperRangeHi);
             if (perches.Count == 0) return false;
             var to = perches[Rng.Range(0, perches.Count)];
             b.State = EState.Jump; b.Wind = 0; b.Vy = 0; b.FallFrom = 0; b.T = 0; b.Perch = to.Chunk;

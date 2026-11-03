@@ -43,7 +43,7 @@ let ok = false;
 // The Editor is already running, so HLQA_* env vars reach it through a small config file.
 const CFG = path.join(ROOT, 'tools/qa/.qa-config.json');
 const nums = v => v ? v.split(',').map(x => parseInt(x, 10)).filter(Number.isFinite) : undefined;
-fs.writeFileSync(CFG, JSON.stringify({ seeds: nums(process.env.HLQA_SEEDS), levels: nums(process.env.HLQA_LEVELS), outDir: process.env.HLQA_OUT }));
+fs.writeFileSync(CFG, JSON.stringify({ seeds: nums(process.env.HLQA_SEEDS), levels: nums(process.env.HLQA_LEVELS), outDir: process.env.HLQA_OUT, personas: process.env.HLQA_PERSONAS }));
 try {
   const rc = unity('recompile', '--timeout', '600'); if (rc.stdout) process.stdout.write(rc.stdout);
   const t0 = Date.now();

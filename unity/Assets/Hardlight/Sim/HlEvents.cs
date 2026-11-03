@@ -107,6 +107,9 @@ namespace Hardlight.Sim
         TickBoom,        // A enemy, B mech; X..Z; V damage: a tick rode a mech for TickFuse seconds and blew up (it dies, no scrap)
         SniperCrouch,    // A enemy; X..Z; V seconds of crouch before the leap; X2..Z2 where the leap lands
         SniperLand,      // A enemy, B 1 final landing on the perch / 0 a landing between leaps; X..Z
+        // ---- refusals (QA fix round 1): a press that did nothing says so
+        DashDenied,      // A mech, B why: 1 cooldown, 2 overheated, 3 no air dash left; V seconds of cooldown left
+        JetDenied,       // A mech, B why: 1 cooldown, 2 overheated, 3 jets spent until landing; V seconds of cooldown left
     }
 
     public struct HlEvent

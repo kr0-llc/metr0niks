@@ -172,7 +172,8 @@ namespace Hardlight.Runtime
                 if (p.TryGet(out UnityEngine.Rendering.Universal.SplitToning sp)) { sp.shadows.Override(new Color(0.5f, 0.5f, 0.5f)); sp.highlights.Override(new Color(0.5f, 0.5f, 0.5f)); sp.balance.Override(0f); }   // neutral: toned darks lifted the ink off black (measured)
             }
             // look 3: a street-level, over-the-shoulder lens like the board (buildings close on both sides) instead of one above the rooftops
-            if (Chase != null) { Chase.Distance = 19f; Chase.Height = 9.5f; Chase.Shoulder = 7f; Chase.MinDistance = 13f; Chase.Fov = 60f; Chase.FovUnderDeck = 68f; }
+            if (Chase != null) { Chase.Distance = 19f; Chase.Height = 7.5f;   // 9.5 put the mech's feet behind the hand cards (QA fix round 1)
+             Chase.Shoulder = 7f; Chase.MinDistance = 13f; Chase.Fov = 60f; Chase.FovUnderDeck = 68f; }
         }
 
 

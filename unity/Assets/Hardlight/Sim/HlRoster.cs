@@ -20,6 +20,7 @@ namespace Hardlight.Sim
         public const float SniperCrouch = 0.45f, SniperChain = 0.12f, SniperLeapMax = 26f, SniperLeapRise = 10f;   // crouch tell before the first leap; the squat between chained leaps; the longest leap and the highest climb of one
         public const float SniperFallMin = 3f, SniperFallDmg = 60f, SniperStun = 2f;   // a fall of this many metres hurts and stuns
         public const float SniperRetry = 1f;                   // seconds between perch searches when it has none
+        public const float SniperMarkedGiveUp = 4f, SniperMarkedHi = 40f;   // a marked sniper (one of the last, or a dragged-out wave) comes down after 4 s without sight and only perches within 40 m
         public const float SniperGiveUp = 12f, SniperStreetLo = 24f, SniperStreetHi = 60f;   // no sight and no roof for this long: it comes down to the street, in sight of a mech
         public const int SniperScrapMin = 6, SniperScrapMax = 8;
         public const float BwSniper = 6f;
