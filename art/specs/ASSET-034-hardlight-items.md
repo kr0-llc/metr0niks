@@ -1,5 +1,5 @@
 ---
-id: ASSET-027
+id: ASSET-034
 name: "Hardlight Pack A items: seven item cards and four mounted views"
 category: item
 status: review
@@ -32,7 +32,7 @@ Credit note: `credit_budget` here is the spec-check ceiling (100). kr0 set a 300
 
 ## Prompt
 
-Shared style: `art/prompts/ASSET-027-items-style.txt`. Each image sent the Breaker reference `asset_XQNsW5qHa5erV8ZB9HBViExg` (cards: plus the rail card `asset_A5komNZAXNe29wUqvVhktB8L` after the first; mounted: plus that item's card) with the part description from the plan row. Aspect 3:4 (cards) and 4:3 (mounted), 1K.
+Shared style: `art/prompts/ASSET-034-items-style.txt`. Each image sent the Breaker reference `asset_XQNsW5qHa5erV8ZB9HBViExg` (cards: plus the rail card `asset_A5komNZAXNe29wUqvVhktB8L` after the first; mounted: plus that item's card) with the part description from the plan row. Aspect 3:4 (cards) and 4:3 (mounted), 1K.
 
 ## Runs
 
