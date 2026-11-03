@@ -27,7 +27,7 @@ export function validateQaReport(r, file = 'report', { checkFiles = true } = {})
   if (!new RegExp(P.request_id.pattern).test(r.request_id || '') || !new RegExp('-' + r.persona + '(-run[0-9]+)?$').test(String(r.request_id))) e.push('request_id must be YYYY-MM-DD-<persona>');
   if (!new RegExp(P.date.pattern).test(r.date || '') || !String(r.request_id).startsWith(r.date)) e.push('date must be YYYY-MM-DD and match request_id');
   if (!Array.isArray(r.runs_read) || !r.runs_read.length) e.push('runs_read needs at least one path');
-  else if (checkFiles) for (const p of [...r.runs_read, ...(r.other_inputs_read || [])]) if (!fs.existsSync(path.join(ROOT, p))) e.push(`read file does not exist: ${p}`);
+  else if (checkFiles) for (const p of [...r.runs_read, ...(r.other_inputs_read || [])]) if (!fs.existsSync(path.join(ROOT, String(p).replace(/\\/g, '/')))) e.push(`read file does not exist: ${p}`);
   const v = r.verdict;
   if (!isObj(v)) e.push('verdict must be an object');
   else {
