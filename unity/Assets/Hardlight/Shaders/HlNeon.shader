@@ -70,7 +70,7 @@ Shader "Hardlight/Neon"
                     float ring2 = smoothstep(0.115 - aa, 0.115 + aa, d) * (1.0 - smoothstep(0.13 - aa, 0.13 + aa, d)) * 0.55;
                     float3 col = glow;
                     float3 field = _Back.rgb + col * (0.2 + 0.12 * bl);
-                    float3 core = lerp(col, float3(1.0, 0.93, 0.82) * 1.05, 0.5);
+                    float3 core = lerp(col, float3(1.0, 0.93, 0.82) * 0.95, 0.32);
                     c = lerp(field, core, g);
                     c = lerp(c, col * 0.95, saturate(ring + ring2));
                     keep = saturate(g + ring + ring2 + 0.45);
