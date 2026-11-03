@@ -128,9 +128,11 @@ Shader "Hardlight/InkLit"
                 // grime: the foot of a wall is darker and dirtier (the boards' streets), fading out over _Grime metres
                 if (_Grime > 0 && abs(n.y) < 0.5) albedo *= lerp(0.62 + 0.12 * gran, 1.0, saturate((ws.y - 1.0) / _Grime + (w - 0.5) * 0.6));
 
-                // facade ink detail: floor lines, pilasters and a window grid on plain walls (not on set dressing, which carries
-                // its own vertex colours), faded out with distance so far towers stay clean
+                // facade ink detail (look 7): floor lines, panel seams, pilasters, window panes with mullions, sills, vents and AC boxes,
+                // grime streaks running down from sills and units; plain walls only (set dressing carries its own vertex colours)
                 float3 winGlow = 0;
+                float distC = distance(ws, _WorldSpaceCameraPos);
+                float3 ink = float3(0.08, 0.07, 0.15);
                 if (_UseVertexColor < 0.5 && abs(n.y) < 0.5 && _EmissionColor.r + _EmissionColor.g + _EmissionColor.b < 0.02)
                 {
                     float u = abs(n.x) > abs(n.z) ? ws.z : ws.x;
@@ -138,20 +140,75 @@ Shader "Hardlight/InkLit"
                     float fu = u / 4.2;
                     float2 cellId = floor(float2(fu, fv));
                     float cr = InkNoise2(cellId * 1.91 + 3.0);
+                    float cr2 = InkHash12(cellId * 2.37 + 11.0);
                     float2 f = frac(float2(fu, fv));
                     float fw = fwidth(fu) + fwidth(fv);
-                    float fade = saturate(1.5 - distance(ws, _WorldSpaceCameraPos) / 70.0);
-                    float above = smoothstep(3.2, 4.0, ws.y);
+                    float fade = saturate(1.6 - distC / 110.0);
+                    float above = smoothstep(2.6, 3.6, ws.y);
                     float floorLine = 1 - smoothstep(0.02, 0.02 + fw * 1.5, f.y);
                     float pilaster = (1 - smoothstep(0.015, 0.015 + fw * 1.5, abs(f.x - 0.5 * step(0.5, cr)) )) * step(0.35, cr);
                     float2 win = abs(f - float2(0.5, 0.58));
                     float inWin = (1 - smoothstep(0.26, 0.26 + fw * 1.5, win.x)) * (1 - smoothstep(0.2, 0.2 + fw * 1.5, win.y)) * step(0.28, cr);
                     float frame = inWin * smoothstep(0.2, 0.26, max(win.x * 0.9, win.y * 1.2));
-                    float3 ink = float3(0.08, 0.07, 0.15);
+                    float mull = inWin * (1 - smoothstep(0.012, 0.012 + fw * 1.5, abs(f.x - 0.5))) * 0.7 + inWin * (1 - smoothstep(0.012, 0.012 + fw * 1.5, abs(f.y - 0.58))) * 0.5;
+                    float sill = (1 - smoothstep(0.012, 0.012 + fw * 1.5, abs(f.y - 0.36))) * step(win.x, 0.3) * step(0.28, cr);
+                    // brick-ish panel seams on the plain bays: courses every 0.6 m with staggered joints
+                    float2 bp = float2(u / 1.1, ws.y / 0.55);
+                    bp.x += 0.5 * fmod(floor(bp.y), 2.0);
+                    float2 bf = abs(frac(bp) - 0.5) * 2;
+                    float bw = fwidth(bp.x) + fwidth(bp.y);
+                    float brick = (1 - smoothstep(0.0, 0.05 + bw * 1.5, min(1 - bf.x, 1 - bf.y))) * step(cr2, 0.55) * (1 - inWin) * saturate(1.4 - bw * 3.0);
+                    // vents: slatted rectangle on some blank cells; AC box under some windows
+                    float2 vp = f - float2(0.5, 0.22);
+                    float inVent = step(abs(vp.x), 0.16) * step(abs(vp.y), 0.1) * step(0.78, cr2) * (1 - inWin);
+                    float slats = inVent * step(0.5, frac(f.y * 22.0));
+                    float inAc = step(abs(f.x - 0.5), 0.2) * step(abs(f.y - 0.22), 0.09) * step(0.9, frac(cr * 5.3)) * step(0.28, cr);
+                    // grime streaks: tall thin noise below sills and units, stretched down the wall
+                    float streakN = InkNoise2(float2(u * 3.1, ws.y * 0.35) + cellId.x * 1.7);
+                    float below = smoothstep(0.38, 0.0, f.y) * step(0.28, cr);
+                    float streak = smoothstep(0.55, 0.85, streakN) * (below + 0.25 * step(0.9, cr2));
                     albedo = lerp(albedo, albedo * float3(0.42, 0.45, 0.66), inWin * above * fade * 0.8);
+                    albedo *= 1 - 0.34 * streak * above * fade;
+                    albedo = lerp(albedo, albedo * float3(0.72, 0.74, 0.86), saturate(inVent + inAc) * above * fade);
                     float k7 = frac(cr * 7.3);
-                    winGlow = inWin * above * fade * step(0.87, k7) * (k7 > 0.95 ? float3(1.0, 0.31, 0.6) : (k7 > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * 1.1;
-                    albedo = lerp(albedo, ink, saturate((floorLine * 0.75 + pilaster * 0.45 + frame * 0.6) * above * fade));
+                    winGlow = inWin * above * fade * step(0.84, k7) * (k7 > 0.95 ? float3(1.0, 0.31, 0.6) : (k7 > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * 1.0;
+                    float lines = floorLine * 0.75 + pilaster * 0.45 + frame * 0.65 + mull * 0.5 + sill * 0.55 + brick * 0.22 + slats * 0.55 + inAc * 0.3;
+                    albedo = lerp(albedo, ink, saturate(lines * above * fade));
+                }
+
+                // ground ink (look 7): slab seams, voronoi cracks and manholes on the street plane
+                if (_UseVertexColor < 0.5 && n.y > 0.7 && ws.y < 0.7)
+                {
+                    float2 g = ws.xz;
+                    float gfade = saturate(1.5 - distC / 80.0);
+                    float2 sl = g / 7.0; float2 fs = 1 - abs(frac(sl) - 0.5) * 2;
+                    float gw = fwidth(sl.x) + fwidth(sl.y);
+                    float seam = (1 - smoothstep(0.0, 0.01 + gw * 1.5, min(fs.x, fs.y))) * 0.5;
+                    float2 vc = g / 4.2; float2 vi = floor(vc); float2 vf = frac(vc);
+                    float d1 = 8, d2 = 8;
+                    for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++)
+                    {
+                        float2 o = float2(ox, oy);
+                        float2 pt = o + float2(InkHash12(vi + o), InkHash12(vi + o + 17.0));
+                        float dd = distance(vf, pt);
+                        if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) d2 = dd;
+                    }
+                    float crack = (1 - smoothstep(0.0, 0.035 + fwidth(vc.x) * 2.0, d2 - d1)) * smoothstep(0.58, 0.72, InkNoise2(g * 0.23 + 5.0)) * saturate(1.4 - fwidth(vc.x) * 6.0);
+                    float2 mc = floor(g / 15.0); float mh = InkHash12(mc + 3.0);
+                    float2 mp = (mc + 0.2 + 0.6 * float2(mh, InkHash12(mc + 8.0))) * 15.0;
+                    float md = distance(g, mp);
+                    float mfw = fwidth(md);
+                    float manhole = step(0.62, mh) * (((1 - smoothstep(0.05, 0.05 + mfw * 1.5, abs(md - 0.78))) + (1 - smoothstep(0.04, 0.04 + mfw * 1.5, abs(md - 0.55))) * 0.7)
+                        + step(md, 0.55) * 0.25 * step(0.5, frac((g.x + g.y) * 4.0)));
+                    albedo = lerp(albedo, albedo * float3(0.78, 0.8, 0.92), step(md, 0.78) * step(0.62, mh) * gfade);
+                    albedo = lerp(albedo, ink, saturate((seam + crack * 0.9 + manhole * 0.8) * gfade));
+                }
+
+                // dry-brush wash: long soft streaks on every surface, so flat blocks read hand-painted
+                {
+                    float3 sp = abs(n.y) > 0.7 ? float3(ws.x * 0.5, ws.z * 0.5, 0.3) : float3((ws.x + ws.z) * 0.45, ws.y * 0.09, 0.7);
+                    float dry = InkNoise3(sp * float3(1.0, 1.0, 1.0)) * 0.6 + InkNoise3(sp * float3(3.1, 3.1, 1.0) + 7.0) * 0.4;
+                    albedo *= 1 + (dry - 0.5) * 0.28 * _InkWash;
                 }
 
                 Light L = GetMainLight(TransformWorldToShadowCoord(ws));
@@ -170,7 +227,7 @@ Shader "Hardlight/InkLit"
                 float hs = _InkHatchScale * _HatchDensity;
                 float h1 = HatchLines((huv.x + huv.y) * 0.7071 * hs, 0.16);
                 float h2 = HatchLines((huv.x - huv.y) * 0.7071 * hs * 1.1, 0.14);
-                float hatch = band < 0.5 ? h1 : 0.0;
+                float hatch = band < 0.5 ? h1 : (band < 0.99 ? h1 * 0.4 : 0.0);   // look 7: density follows value, a light single hatch in the mid-tone
                 hatch = max(hatch, (band < 0.5 && ndl < 0.06) ? h2 * 0.8 : 0.0);
                 hatch *= saturate(1.6 - distance(ws, _WorldSpaceCameraPos) / 26.0);
                 c = lerp(c, _InkHatchColor.rgb, saturate(hatch * _InkHatch));

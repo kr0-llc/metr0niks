@@ -396,15 +396,15 @@ namespace Hardlight.Runtime.Dressing
                             var uv = Glyph(it.Glyph, rows, false);
                             var side = rot * Vector3.right;
                             float phase = (it.Glyph % 17) / 17f;
-                            neon.Quad(it.Pos + side * (it.Size.x * 0.5f + 0.03f), Quaternion.LookRotation(side, Vector3.up), new Vector3(it.Size.z - 0.3f, it.Size.y - 0.3f, 0), it.Colour, uv, phase);
-                            neon.Quad(it.Pos - side * (it.Size.x * 0.5f + 0.03f), Quaternion.LookRotation(-side, Vector3.up), new Vector3(it.Size.z - 0.3f, it.Size.y - 0.3f, 0), it.Colour, uv, phase);
+                            neon.Quad(it.Pos + side * (it.Size.x * 0.5f + 0.03f), Quaternion.LookRotation(side, Vector3.up), new Vector3(it.Size.z - 0.3f, it.Size.y - 0.3f, 0), it.Colour, uv, phase, true);
+                            neon.Quad(it.Pos - side * (it.Size.x * 0.5f + 0.03f), Quaternion.LookRotation(-side, Vector3.up), new Vector3(it.Size.z - 0.3f, it.Size.y - 0.3f, 0), it.Colour, uv, phase, true);
                             halo.Quad(it.Pos + side * (it.Size.x * 0.5f + 0.1f), Quaternion.LookRotation(side, Vector3.up), new Vector3(it.Size.z + 3.2f, it.Size.y + 3.2f, 0), it.Colour, Unit, phase);
                             halo.Quad(it.Pos - side * (it.Size.x * 0.5f + 0.1f), Quaternion.LookRotation(-side, Vector3.up), new Vector3(it.Size.z + 3.2f, it.Size.y + 3.2f, 0), it.Colour, Unit, phase);
                             break;
                         }
                     case Kind.FasciaSign:
                         lit.Box(it.Pos, rot, it.Size + new Vector3(0.3f, 0.3f, 0), HlPalette.Hex("1d1b2c"));
-                        neon.Quad(it.Pos + n * (it.Size.z * 0.5f + 0.03f), rot, new Vector3(it.Size.x - 0.4f, it.Size.y - 0.35f, 0), it.Colour, Glyph(it.Glyph, Mathf.Clamp(Mathf.RoundToInt(it.Size.x / 1.5f), 3, 7), true), (it.Glyph % 13) / 13f);
+                        neon.Quad(it.Pos + n * (it.Size.z * 0.5f + 0.03f), rot, new Vector3(it.Size.x - 0.4f, it.Size.y - 0.35f, 0), it.Colour, Glyph(it.Glyph, Mathf.Clamp(Mathf.RoundToInt(it.Size.x / 1.5f), 3, 7), true), (it.Glyph % 13) / 13f, true);
                         halo.Quad(it.Pos + n * (it.Size.z * 0.5f + 0.12f), rot, new Vector3(it.Size.x + 3.4f, it.Size.y + 3.4f, 0), it.Colour, Unit, (it.Glyph % 13) / 13f);
                         break;
                     case Kind.VerticalSign:
@@ -412,7 +412,7 @@ namespace Hardlight.Runtime.Dressing
                             lit.Box(it.Pos, rot, it.Size + new Vector3(0.3f, 0.3f, 0), HlPalette.Hex("14121f"));
                             int rows = Mathf.Clamp(Mathf.RoundToInt(it.Size.y / 1.3f), 3, 7);
                             float ph = (it.Glyph % 11) / 11f;
-                            neon.Quad(it.Pos + n * (it.Size.z * 0.5f + 0.03f), rot, new Vector3(it.Size.x - 0.3f, it.Size.y - 0.3f, 0), it.Colour, Glyph(it.Glyph, rows, false), ph);
+                            neon.Quad(it.Pos + n * (it.Size.z * 0.5f + 0.03f), rot, new Vector3(it.Size.x - 0.3f, it.Size.y - 0.3f, 0), it.Colour, Glyph(it.Glyph, rows, false), ph, true);
                             halo.Quad(it.Pos + n * (it.Size.z * 0.5f + 0.12f), rot, new Vector3(it.Size.x + 3.2f, it.Size.y + 3.4f, 0), it.Colour, Unit, ph);
                             break;
                         }
@@ -454,7 +454,7 @@ namespace Hardlight.Runtime.Dressing
             var go = new GameObject(name);
             go.transform.SetParent(root.transform, false);
             var mesh = new Mesh { name = root.name + " " + name, indexFormat = IndexFormat.UInt32 };
-            mesh.SetVertices(b.V); mesh.SetNormals(b.N); mesh.SetColors(b.C); mesh.SetUVs(0, b.U); mesh.SetTriangles(b.T, 0);
+            mesh.SetVertices(b.V); mesh.SetNormals(b.N); mesh.SetColors(b.C); mesh.SetUVs(0, b.U); if (b.U1.Count > 0) { while (b.U1.Count < b.V.Count) b.U1.Add(Vector3.zero); mesh.SetUVs(1, b.U1); } mesh.SetTriangles(b.T, 0);
             mesh.RecalculateBounds();
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
@@ -563,8 +563,10 @@ namespace Hardlight.Runtime.Dressing
             public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>();
             public readonly List<Color> C = new List<Color>();
             public readonly List<Vector2> U = new List<Vector2>();
+            public readonly List<Vector3> U1 = new List<Vector3>();
             public readonly List<int> T = new List<int>();
-            public void Clear() { V.Clear(); N.Clear(); C.Clear(); U.Clear(); T.Clear(); }
+            public void Clear() { V.Clear(); N.Clear(); C.Clear(); U.Clear(); U1.Clear(); T.Clear(); }
+            void Pad() { while (U1.Count < V.Count) U1.Add(Vector3.zero); }
 
             public void Box(Vector3 centre, Quaternion rot, Vector3 size, Color c)
             {
@@ -600,15 +602,28 @@ namespace Hardlight.Runtime.Dressing
             }
 
             // a quad facing rot's forward; size.x wide, size.y tall; uv rect into the glyph atlas; alpha = hum phase
-            public void Quad(Vector3 centre, Quaternion rot, Vector3 size, Color c, Rect uv, float phase)
+            public void Quad(Vector3 centre, Quaternion rot, Vector3 size, Color c, Rect uv, float phase, bool panel = false)
             {
+                Pad();
                 var du = rot * Vector3.right * size.x * 0.5f; var dv = rot * Vector3.up * size.y * 0.5f;
                 int b = V.Count;
                 V.Add(centre - du - dv); V.Add(centre + du - dv); V.Add(centre + du + dv); V.Add(centre - du + dv);
                 var n = rot * Vector3.forward; c.a = phase;
                 for (int i = 0; i < 4; i++) { N.Add(n); C.Add(c); }
                 // vertical runs read top to bottom
-                U.Add(new Vector2(uv.xMin, uv.yMin)); U.Add(new Vector2(uv.xMax, uv.yMin)); U.Add(new Vector2(uv.xMax, uv.yMax)); U.Add(new Vector2(uv.xMin, uv.yMax));
+                if (panel)
+                {
+                    // the glyph run sits in the middle 84 percent of the panel; the frame takes the rest (HlNeon.shader)
+                    Vector2 At(float px, float py) => new Vector2(uv.xMin + ((px - 0.5f) / 0.84f + 0.5f) * uv.width, uv.yMin + ((py - 0.5f) / 0.84f + 0.5f) * uv.height);
+                    U.Add(At(0, 0)); U.Add(At(1, 0)); U.Add(At(1, 1)); U.Add(At(0, 1));
+                    float a = size.x / Mathf.Max(0.01f, size.y);
+                    U1.Add(new Vector3(0, 0, a)); U1.Add(new Vector3(1, 0, a)); U1.Add(new Vector3(1, 1, a)); U1.Add(new Vector3(0, 1, a));
+                }
+                else
+                {
+                    U.Add(new Vector2(uv.xMin, uv.yMin)); U.Add(new Vector2(uv.xMax, uv.yMin)); U.Add(new Vector2(uv.xMax, uv.yMax)); U.Add(new Vector2(uv.xMin, uv.yMax));
+                    for (int i = 0; i < 4; i++) U1.Add(Vector3.zero);
+                }
                 T.Add(b); T.Add(b + 1); T.Add(b + 2); T.Add(b); T.Add(b + 2); T.Add(b + 3);
             }
         }
