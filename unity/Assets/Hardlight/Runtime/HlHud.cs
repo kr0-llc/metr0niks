@@ -198,17 +198,11 @@ namespace Hardlight.Runtime
             refuseFlash = Mathf.MoveTowards(refuseFlash, 0, 3f * dt);
             heat.color = Color.Lerp(m.Over > 0 ? PInk.Orange : PInk.Pink, Color.white, refuseFlash);   // a refused dash or jet flashes the heat bar
             heatLabel.text = m.Over > 0 ? "OVERHEAT!" : slotTag + " HEAT";
-            if (m.Stats.Heavy == HeavyKind.Plasma)   // the plasma cutter's heavy arm is a beam on an energy meter, not the ATB (QA fix round 1)
-            {
-                atb.fillAmount = Raid.BeamFrac(m);
-                atbLabel.text = m.BeamLock ? "BEAM RECHARGING" : m.Beaming ? "BEAM" : Raid.BeamFrac(m) >= 1f ? "BEAM READY: HOLD RMB" : "BEAM";
-                atb.color = m.BeamLock ? PInk.Orange : PInk.Cyan;
-            }
-            else
-            {
-                atb.fillAmount = m.Atb / RulesProfile.Default.AtbFill; atb.color = PInk.Cyan;
-                atbLabel.text = m.Retract > 0 ? "RETRACTING" : m.Atb >= RulesProfile.Default.AtbFill ? "HEAVY READY: RMB" : "HEAVY";
-            }
+            bool beam = m.Stats.Heavy == HeavyKind.Plasma;   // the plasma cutter: the heavy bar is its energy
+            atb.fillAmount = beam ? Raid.BeamFrac(m) : m.Atb / RulesProfile.Default.AtbFill;
+            atb.color = beam ? (m.BeamLock ? new Color(1f, 0.25f, 0.2f) : Raid.BeamFrac(m) < 0.25f ? PInk.Orange : PInk.Cyan) : PInk.Cyan;
+            atbLabel.text = beam ? (m.BeamLock ? "PLASMA: RECHARGING" : m.Beaming ? "PLASMA: BURNING" : "PLASMA: HOLD RMB")
+                : m.Retract > 0 ? "RETRACTING" : m.Atb >= RulesProfile.Default.AtbFill ? "HEAVY READY: RMB" : "HEAVY";
             // the ring: 2.4x the crosshair at the press, meets it (1.0) on the 1.0 s target
             bool charging = m.Ring >= 0;
             timing.enabled = charging;
@@ -222,7 +216,7 @@ namespace Hardlight.Runtime
                 timing.color = g == Grade.Perfect ? Color.white : g == Grade.Good ? PInk.Cyan : PInk.Pink;
             }
             crossRing.rectTransform.localRotation = Quaternion.Euler(0, 0, Time.time * 20f);
-            crossRing.color = m.Atb >= RulesProfile.Default.AtbFill ? PInk.Cyan : PInk.Pink;
+            crossRing.color = (beam ? !m.BeamLock : m.Atb >= RulesProfile.Default.AtbFill) ? PInk.Cyan : PInk.Pink;
             gradeT -= dt; grade.gameObject.SetActive(gradeT > 0);
             grade.rectTransform.localScale = Vector3.one * (1f + Mathf.Max(0, gradeT - 0.5f));
             comboPop = Mathf.MoveTowards(comboPop, 0, 3 * dt);

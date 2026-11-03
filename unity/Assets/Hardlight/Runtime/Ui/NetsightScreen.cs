@@ -17,7 +17,7 @@ namespace Hardlight.Runtime.Ui
     {
         public static readonly Color Paper = new Color(0.984f, 0.965f, 0.918f), Ink = new Color(0.08f, 0.07f, 0.12f), EnemyRed = new Color(1f, 0.3f, 0.26f), CrewPink = new Color(1f, 0.31f, 0.6f),
             PodCyan = new Color(0.27f, 0.88f, 1f), MarkAmber = new Color(1f, 0.76f, 0.28f), Wash = new Color(0.02f, 0.07f, 0.09f);
-        public const float OpenTime = 0.3f, CloseTime = 0.18f, PopTime = 0.28f, StampTime = 1.3f, DeniedTime = 0.5f;
+        public const float OpenTime = 0.3f, CloseTime = 0.18f, PopTime = 0.28f, StampTime = 2.2f, DeniedTime = 0.5f;
 
         Canvas canvas; Font letter, shout;
         RectTransform root, markers, fx, flapTop, flapBottom, flapLeft, flapRight, wipe, compass, compassN; CanvasGroup mapGroup, paperGroup;
