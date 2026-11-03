@@ -17,7 +17,8 @@ namespace Hardlight.Tests
         // Both re-recorded 2026-11-03 for kr0's "make the hardlight level less dense and physically bigger. we need more room for the mech, enemy, runners to run":
         // the district is 400 x 336 m with 20 m streets (was 192 x 192, 12 m), so every raid hashes new geometry, nav and spawn bands; the spawn,
         // pod, straggler and sniper distances scaled (HlTune, HlRoster) and the boss recall drops it in near a mech. No other rule changed.
-        const ulong Level1Solo = 2030402620648398904UL, Level3Pair = 14830953275296618371UL;
+        // Level3Pair re-recorded 2026-11-03 (QA run 3 fixes): the boss flow field, nearer spawn bands (HlTune.Spawn*) and the nearest-quarter drop pick change where wave enemies land.
+        const ulong Level1Solo = 2030402620648398904UL, Level3Pair = 6573021507571666987UL;
 
         static ulong Play(Raid r, int ticks)
         {
