@@ -210,7 +210,7 @@ namespace Hardlight.Runtime.Ui
         }
 
         public static Sprite Of(Hardlight.Sim.Power p) =>
-            p == Hardlight.Sim.Power.Blackout ? Blackout() : p == Hardlight.Sim.Power.StructuralMark ? Mark() : p == Hardlight.Sim.Power.Ping ? Ping()
+            p == Hardlight.Sim.Power.Blackout ? Blackout() : p == Hardlight.Sim.Power.Ping ? Ping()
             : p == Hardlight.Sim.Power.Decoy ? MechHolo() : p == Hardlight.Sim.Power.Supply ? Supply() : Disc();
     }
 }

@@ -250,10 +250,10 @@ namespace Hardlight.Runtime
             return (Power)h[slot];
         }
 
-        public static Color ColourOf(Power p) => p == Power.Blackout ? new Color(0.27f, 0.88f, 1f) : p == Power.StructuralMark ? new Color(1f, 0.76f, 0.28f) : p == Power.Ping ? Color.white : p == Power.Decoy ? DecoyColour : SupplyColour;
+        public static Color ColourOf(Power p) => p == Power.Blackout ? new Color(0.27f, 0.88f, 1f) : p == Power.Ping ? Color.white : p == Power.Decoy ? DecoyColour : SupplyColour;
         public static float RadiusOf(Power p) => p == Power.Blackout ? HlTune.BlackoutRadius : p == Power.Decoy ? HlTune.DecoyStop : p == Power.Supply ? 3f : 0f;
 
-        public static string Name(Power p) => p == Power.Blackout ? "BLACKOUT" : p == Power.StructuralMark ? "STRUCTURAL MARK" : p == Power.Ping ? "PING" : p == Power.Decoy ? "DECOY" : p == Power.Supply ? "SUPPLY" : "";
-        public static string Verb(Power p) => p == Power.Blackout ? "blind a circle" : p == Power.StructuralMark ? "weaken a pillar" : p == Power.Ping ? "reveal and mark" : p == Power.Decoy ? "lure enemies" : p == Power.Supply ? "drop a pod" : "";
+        public static string Name(Power p) => p == Power.Blackout ? "BLACKOUT" : p == Power.Ping ? "PING" : p == Power.Decoy ? "DECOY" : p == Power.Supply ? "SUPPLY" : "";
+        public static string Verb(Power p) => p == Power.Blackout ? "blind a circle" : p == Power.Ping ? "reveal and mark" : p == Power.Decoy ? "lure enemies" : p == Power.Supply ? "drop a pod" : "";
     }
 }

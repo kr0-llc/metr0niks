@@ -116,7 +116,9 @@ namespace Hardlight.Sim
         // ==== M3, Netsight (BOARD.md "Hardlight M3, Netsight: plan") ====
         // Bandwidth pacing (netsight redesign, GDD-D63 reworked): no passive fill; a raid earns about 130 to 190 in all, so 2 to 4 casts.
         public const float BandwidthMax = 100f, BwPerfect = 10f, BwWalker = 5f, BwDrone = 2f, BwChunk = 2f;
-        public const float BlackoutCost = 40f, BlackoutRadius = 24f, BlackoutTime = 10f, BlackoutSight = 15f;
+        public const float BlackoutCost = 40f, BlackoutRadius = 24f, BlackoutTime = 10f;
+        // GDD-D76/D77: a shut-off enemy cannot act. Bosses shut off for a fraction of the circle, once per circle; a late entrant for the circle's remaining time (at least BlackoutMinOff); an enemy that lands inside for at most BlackoutLandCap; all reboot with BlackoutGrace before they may fire.
+        public const float BossBlackoutFrac = 0.3f, BlackoutMinOff = 0.5f, BlackoutLandCap = 3f, BlackoutGrace = 0.6f;
         // The hand's other three powers. Ping: enemies in the radius are revealed and marked, and take PingDmg times damage while it lasts.
         // Decoy: a hologram that drones and walkers inside DecoyRange walk toward (and do not shoot or charge at the mechs) for DecoyTime.
         // Supply: a pod lands at the point (nearest nav node); enemies race for it like any pod.

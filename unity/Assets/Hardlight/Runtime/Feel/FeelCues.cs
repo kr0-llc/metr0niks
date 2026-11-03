@@ -107,7 +107,6 @@ namespace Hardlight.Runtime.Feel
                 // M3: a cast is a deliberate act, so it gets a sting, a nudge and a small punch; a denial is a short buzz
                 case HlEv.PowerCast: return new Cue { Sound = e.B == 1 ? Sfx.BrownoutCast : e.B == 3 ? Sfx.PingCast : e.B == 4 ? Sfx.DecoyCast : e.B == 5 ? Sfx.SupplyCast : Sfx.MarkCast, Volume = 0.9f, Pitch = 1f, Trauma = 0.12f, Punch = -2.5f };
                 case HlEv.PowerDenied: return new Cue { Sound = Sfx.PowerBuzz, Volume = 0.5f, Pitch = 1f, Gap = 0.15f };
-                case HlEv.ChunkMarked: return new Cue { Sound = Sfx.Crack, Volume = 0.6f, Pitch = 0.7f, Burst = Burst.Sparks, Count = 12, Trauma = 0.06f, World = true };
                 case HlEv.BlackoutEnd: return new Cue { Sound = Sfx.Whoosh, Volume = 0.3f, Pitch = 1.5f };
                 // M2: a pod taken, a contract paid
                 // taken by a mech (V >= 0): a pop of sparks and a nudge so the pickup lands; by an enemy (V < 0): the lower, flatter sound only
