@@ -130,8 +130,8 @@ namespace Hardlight.Runtime
         {
             // look 4: measured against the boards (tools in the look-4 note): a quiet slate. Median value 44, mean saturation 33,
             // near-black ink 11 percent, hue 200 to 240. Colours below are sRGB; the outline pass grades in perceptual space.
-            RenderSettings.fogColor = new Color(0.5f, 0.56f, 0.68f);
-            RenderSettings.fogStartDistance = 110f; RenderSettings.fogEndDistance = 440f;
+            RenderSettings.fogColor = new Color(0.43f, 0.47f, 0.63f);      // look 6: a deeper haze tint, so the far end of the street steps back instead of washing to white
+            RenderSettings.fogStartDistance = 120f; RenderSettings.fogEndDistance = 520f;
             RenderSettings.ambientLight = new Color(0.4f, 0.42f, 0.55f);
             Cam.backgroundColor = new Color(0.5f, 0.52f, 0.68f);
             foreach (var l in GetComponentsInChildren<Light>())
