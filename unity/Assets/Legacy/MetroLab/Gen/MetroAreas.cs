@@ -171,7 +171,8 @@ namespace Metr0niks.MetroLab
                 }
                 var pzc = st.Plaza != 0 ? pz : new Plaza { CX = -10000, CZ = -10000 };
                 int t = 0;
-                while (t < 40 && !MetroNetworks.CanyonClear(xi + Interchange.Size / 2, pzc, dms, av)) { xi = 32 + 8 * rng.Range(0, (S - 64 - Interchange.Size) / 8 + 1); t++; }
+                var redraw = new Rng(unchecked(p.Seed * 1000003 + MetroNetworks.CanyonId));   // its own stream: the plan's draws never depend on the highway knobs
+                while (t < 40 && !MetroNetworks.CanyonClear(xi + Interchange.Size / 2, pzc, dms, av)) { xi = 32 + 8 * redraw.Range(0, (S - 64 - Interchange.Size) / 8 + 1); t++; }
                 p.Net.CanyonBlocked = t == 40;
             }
 

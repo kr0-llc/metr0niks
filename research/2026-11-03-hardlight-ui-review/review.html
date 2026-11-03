@@ -1,0 +1,340 @@
+<title>Hardlight UI Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Patrick+Hand+SC&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: one long review sheet. Each screen = current capture + critique, then three 16:9 mockups, then kr0's pick and note. Single dark ink-night theme on purpose (the game's own palette). */
+:root{
+  --night:#1d1b2e; --night2:#2a2740; --paper:#f4ecdc; --paper2:#e9e2d0; --ink:#17151f;
+  --pink:#ff4f9a; --cyan:#38e1ff; --red:#e0283c; --amber:#ffb340; --mute:#a7a2c2; --fg:#efeaf7;
+  --disp:"Bangers","Impact",sans-serif; --hand:"Patrick Hand SC","Comic Sans MS",cursive; --body:"Atkinson Hyperlegible",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--night);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--disp);font-weight:400;font-size:clamp(40px,7vw,72px);letter-spacing:.02em;line-height:.95;margin:0}
+h1 .z{color:var(--pink)}
+h2{font-family:var(--disp);font-weight:400;font-size:34px;letter-spacing:.03em;margin:0;text-wrap:balance}
+h3{font-family:var(--hand);font-size:19px;margin:0 0 6px;color:var(--cyan);letter-spacing:.04em}
+p{margin:0 0 10px;max-width:72ch}
+.lede{color:var(--mute);max-width:70ch;margin-top:10px}
+.sticky{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--night);border-bottom:2px solid var(--ink);padding-block:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--night)}
+.sticky nav{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
+.sticky a{font-family:var(--hand);color:var(--fg);text-decoration:none;font-size:14px;padding:2px 8px;border:1.5px solid #4a4566;border-radius:3px}
+.sticky a.done{border-color:var(--pink);color:var(--pink)}
+.count{font-family:var(--hand);font-size:15px;color:var(--cyan);white-space:nowrap}
+.principles{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:22px 0 8px}
+.pr{background:var(--night2);border:2px solid var(--ink);padding:12px 14px;border-radius:4px;min-width:0}
+.pr b{font-family:var(--hand);font-size:17px;color:var(--paper);display:block;margin-bottom:4px;letter-spacing:.03em}
+.pr p{font-size:14px;color:var(--mute);margin:0}
+section.scr{margin-top:56px;border-top:3px solid var(--ink);padding-top:22px;scroll-margin-top:60px}
+.head{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.tag{font-family:var(--hand);font-size:14px;color:var(--night);background:var(--amber);padding:0 8px;border-radius:2px}
+.tag.lo{background:var(--mute)}
+.now{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;margin-top:14px}
+@media (max-width:760px){.now{grid-template-columns:1fr}}
+.now img{border:2px solid var(--ink);border-radius:3px;display:block;width:100%}
+.cap{font-size:12px;color:var(--mute);margin-top:4px}
+ul{margin:0 0 10px;padding-left:18px}
+li{margin-bottom:4px}
+li::marker{color:var(--pink)}
+.simp{background:var(--paper);color:var(--ink);padding:10px 14px;border-radius:3px;margin-top:6px;font-size:14px}
+.simp b{font-family:var(--hand);font-size:16px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+@media (max-width:900px){.opts{grid-template-columns:1fr}}
+.opt{min-width:0;display:flex;flex-direction:column;gap:6px}
+.opt .lab{font-family:var(--disp);font-size:24px;letter-spacing:.03em;display:flex;gap:8px;align-items:baseline}
+.opt .lab span{font-family:var(--hand);font-size:15px;color:var(--mute);letter-spacing:0}
+.opt p{font-size:13.5px;color:#d4cfe4;margin:0}
+.opt.picked .m{outline:4px solid var(--pink);outline-offset:2px}
+/* ---- mockup frame: everything inside scales with container width ---- */
+.m{position:relative;aspect-ratio:16/9;max-width:100%;background:#2b2c4a;overflow:hidden;border:2px solid var(--ink);border-radius:3px;container-type:inline-size;font-family:var(--hand);color:var(--ink)}
+.m .bg{position:absolute;inset:0;background-size:cover;background-position:center}
+.m .dim{position:absolute;inset:0;background:rgba(22,20,40,.45)}
+.m .x{position:absolute;box-sizing:border-box}
+.pp{background:var(--paper);border:.35cqw solid var(--ink);border-radius:.6cqw;box-shadow:.5cqw .5cqw 0 rgba(0,0,0,.35)}
+.pd{background:#2c2a3e;border:.3cqw solid var(--ink);color:var(--paper)}
+.bt{background:var(--pink);border:.35cqw solid var(--ink);color:#fff;font-family:var(--disp);text-align:center;display:flex;align-items:center;justify-content:center;text-shadow:.15cqw .15cqw 0 var(--ink);letter-spacing:.04em}
+.bt.dk{background:#2c2a3e}
+.bt.cy{background:var(--cyan);color:var(--ink);text-shadow:none}
+.dp{font-family:var(--disp);letter-spacing:.04em}
+.c{text-align:center}
+.f1{font-size:1.4cqw}.f2{font-size:1.9cqw}.f3{font-size:2.6cqw}.f4{font-size:3.6cqw}.f5{font-size:5.5cqw}.f6{font-size:8cqw}
+.wt{color:#fff}.pk{color:var(--pink)}.cy{color:var(--cyan)}.rd{color:var(--red)}.am{color:var(--amber)}.pa{color:var(--paper)}
+.bar{background:#fff;border:.25cqw solid var(--ink);border-radius:1cqw;overflow:hidden}
+.bar i{display:block;height:100%}
+.bub{background:#fff;border:.3cqw solid var(--ink);border-radius:1.4cqw;padding:.6cqw 1cqw;font-size:1.6cqw;line-height:1.2}
+.port{border:.35cqw solid var(--ink);border-radius:.5cqw;background:linear-gradient(160deg,#ffcf9e,#d98a6a);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.port::after{content:"";width:60%;height:75%;background:var(--ink);border-radius:50% 50% 10% 10%;opacity:.85}
+.port.cyb{background:linear-gradient(160deg,#9ff0ff,#4aa7c9)}
+.port.pkb{background:linear-gradient(160deg,#ffb3d2,#d9548e)}
+.card{background:var(--paper);border:.3cqw solid var(--ink);border-radius:.5cqw;overflow:hidden;display:flex;flex-direction:column}
+.card img{width:100%;height:62%;object-fit:cover;background:#efe6d2}
+.card .n{font-size:1.25cqw;padding:.2cqw .5cqw;line-height:1.1}
+.r-rare{box-shadow:inset 0 -.6cqw 0 #4f8dff}.r-epic{box-shadow:inset 0 -.6cqw 0 #b45cff}.r-com{box-shadow:inset 0 -.6cqw 0 #8a93a3}
+.hot{border-radius:50%;border:.35cqw solid var(--pink);background:rgba(255,79,154,.25);display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--disp);font-size:1.3cqw;text-shadow:.1cqw .1cqw 0 var(--ink)}
+.hot.on{background:var(--pink)}
+.chip{font-size:1.3cqw;padding:.1cqw .5cqw;border:.2cqw solid var(--ink);border-radius:.4cqw;background:#fff;display:inline-block;margin:.1cqw}
+.chip.up{background:var(--cyan)}.chip.dn{background:var(--pink);color:#fff}
+.stamp{font-family:var(--disp);border:.5cqw solid currentColor;padding:.2cqw 1cqw;transform:rotate(-8deg);letter-spacing:.06em}
+.mapbg{background-color:var(--paper);background-image:linear-gradient(#cdbf9f 0.15cqw,transparent 0.15cqw),linear-gradient(90deg,#cdbf9f 0.15cqw,transparent 0.15cqw);background-size:4cqw 4cqw}
+.blk{background:#d8ccb1;border:.25cqw solid var(--ink)}
+.dot{border-radius:50%;border:.2cqw solid var(--ink)}
+.street{background:linear-gradient(180deg,#3a3d66 0%,#5a5f8a 45%,#2f3152 46%,#25263f 100%)}
+.mech{background:#d9b48a;border:.35cqw solid var(--ink);border-radius:30% 30% 12% 12%}
+.note-ex{font-size:12px;color:var(--mute)}
+/* ---- marks ---- */
+.marks{margin-top:16px;background:var(--night2);border:2px solid var(--ink);border-radius:4px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.marks .grp{display:flex;gap:6px;flex-wrap:wrap}
+.marks button{font-family:var(--hand);font-size:16px;padding:4px 12px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:3px;cursor:pointer}
+.marks button[aria-pressed="true"]{background:var(--pink);color:#fff}
+.marks button.k[aria-pressed="true"]{background:var(--cyan);color:var(--ink)}
+.marks button.d[aria-pressed="true"]{background:var(--red);color:#fff}
+.marks button:focus-visible,textarea:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.marks textarea{flex:1 1 280px;min-width:0;min-height:44px;font-family:var(--body);font-size:14px;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:3px;padding:6px 8px}
+.marks .st{font-family:var(--hand);font-size:14px;color:var(--mute);min-width:60px}
+.marks .lbl{font-family:var(--hand);font-size:15px;color:var(--mute)}
+.people{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px}
+.person{background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:4px;padding:12px 14px;min-width:0}
+.person h4{font-family:var(--disp);font-size:26px;font-weight:400;margin:0;letter-spacing:.03em}
+.person .role{font-family:var(--hand);color:#6b5a8a;font-size:15px;margin-bottom:6px}
+.person q{display:block;font-style:italic;margin:6px 0;color:#3b3550}
+.person .marks{background:#e9e2d0;border-color:#cfc5ad}
+.person .marks .lbl,.person .marks .st{color:#5b5470}
+.flow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;font-family:var(--hand);font-size:16px}
+.flow span{background:var(--paper);color:var(--ink);padding:3px 10px;border:2px solid var(--ink);border-radius:3px}
+.flow i{color:var(--pink);font-style:normal}
+@media (prefers-reduced-motion:no-preference){.opt .m{transition:outline-color .15s}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Hardlight UI <span class="z">review</span></h1>
+    <p class="lede">Every screen in the Hardlight prototype as it stands on main (3 Nov 2026), what is wrong with it, how to make it simpler, and three ways to draw it. Pick one option per screen, or mark keep, fix or drop on the ideas, and leave a note. Your marks save straight from this page. The mockups are layout sketches, not final art; backdrops are ASSET-026 garage concept art and old captures.</p>
+  </header>
+  <div class="sticky"><nav id="nav"></nav><span class="count" id="count">0 marked</span></div>
+
+  <section class="scr" id="rules" style="margin-top:24px">
+    <div class="head"><h2>Six rules for the whole UI</h2></div>
+    <p class="lede">These apply to every option below. Mark each one so the lead knows what to build against.</p>
+    <div class="principles" id="principles"></div>
+  </section>
+
+  <div id="screens"></div>
+
+  <section class="scr" id="crew">
+    <div class="head"><h2>The people who live in the garage</h2><span class="tag">new</span></div>
+    <p class="lede">Today the garage has signage and an empty mech; nobody lives there. The idea: three people, each owning one job, so the menu becomes places you visit instead of tabs. All names and roles below are proposed, not canon. Dao Mandela is your name from 2 Nov; the other two need names from you.</p>
+    <div class="flow"><span>Rack: fit parts</span><i>with</i><span>the mechanic</span><span>Counter: buy, sell, contract</span><i>with</i><span>Dao Mandela</span><span>Holo-table: Netsight hand</span><i>with</i><span>the hacker</span></div>
+    <div class="people" id="people"></div>
+  </section>
+</div>
+
+<script>
+const IMG = {title:"img/cur-title.jpg",garage:"img/cur-garage.jpg",hud:"img/cur-hud.jpg",net:"img/cur-netsight.jpg",report:"img/cur-report.jpg",hand:"img/cur-hand.jpg",gin:"img/ref-garage-int.jpg",gex:"img/ref-garage.jpg"};
+const CARD = n => "img/card-"+n+".jpg";
+const X = (cls,x,y,w,h,inner="",st="") => `<div class="x ${cls}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%;${st}">${inner}</div>`;
+const BG = (src,dim=.45) => `<div class="bg" style="background-image:url('${src}')"></div><div class="dim" style="background:rgba(22,20,40,${dim})"></div>`;
+const STREET = `<div class="bg street"></div>`+X("",8,30,18,40,"","background:#3c3f6a;border:.3cqw solid #17151f")+X("",74,22,22,50,"","background:#34375e;border:.3cqw solid #17151f")+X("",30,40,6,10,"","background:#ff4f9a;opacity:.6;filter:blur(.4cqw)")+X("",80,30,5,8,"","background:#38e1ff;opacity:.6;filter:blur(.4cqw)")+X("mech",40,48,12,34)+X("dot",64,52,3,5,"","background:#e0283c")+X("dot",22,58,2.4,4,"","background:#e0283c");
+const LOGO = (sz="f6",x=6,y=10,w=60) => X("dp "+sz,x,y,w,14,`<span class="wt" style="-webkit-text-stroke:.25cqw #17151f">METR</span><span class="pk" style="-webkit-text-stroke:.25cqw #17151f">0</span><span class="wt" style="-webkit-text-stroke:.25cqw #17151f">NIKS</span>`);
+const XH = (x=50,y=48) => X("",x-3,y-5,6,10,"","border:.4cqw solid #38e1ff;border-radius:50%");
+const BARS = (x,y,w) => X("bar",x,y,w,2.6,`<i style="width:72%;background:#ff4f9a"></i>`)+X("bar",x,y+3.6,w,1.6,`<i style="width:40%;background:#ffb340"></i>`);
+const HAND = (x=33,y=82,w=34) => [0,1,2].map(i=>X("pp c f1",x+i*(w/3),y,w/3-1,12,`<b class="dp f2">${i+1} ${["BLACKOUT","MARK","PING"][i]}</b><br>${[40,30,20][i]}`, i==2?"opacity:.55":"")).join("");
+
+const SCREENS = [
+{id:"title",name:"Title",img:IMG.title,cap:"Current title (m3 playtest capture).",
+ crit:["A centred cream card hides the one thing worth showing: the city.","Five buttons with near-equal weight; CONTINUE is the only one most sessions need.","The logo's 0 is drawn as a round O in pink. It reads as METRONIKS, which breaks the brand rule (a zero, in pink).","\"Banked scrap: 0\" is garage information; it means nothing before you have played.","CO-OP sits as a peer of CONTINUE although single-player comes first."],
+ simp:"One big action (CONTINUE or START), everything else small text. Show the city. Fix the 0 to a slashed or dotted zero.",
+ opts:[
+  {k:"A",t:"Poster",d:"No card. Logo bottom-left over the orbiting city, one pink CONTINUE, the rest as quiet text links.",
+   m:()=>BG(IMG.gex,.35)+LOGO("f6",5,52,70)+X("bt f3",5.5,70,26,9,"CONTINUE · LEVEL 1")+X("pa f2",6,83,60,6,"New campaign &nbsp;·&nbsp; Co-op &nbsp;·&nbsp; Settings &nbsp;·&nbsp; Quit")},
+  {k:"B",t:"Garage cold open",d:"Skip the title. Boot into the garage: the logo is a neon sign on the bay wall, Dao says hello, and the menu is a clipboard on the counter.",
+   m:()=>BG(IMG.gin,.2)+X("dp f5 c",30,4,40,12,`<span class="pk">METR0NIKS</span>`,"text-shadow:0 0 1.5cqw #ff4f9a;color:#fff")+X("pp",70,46,26,46,`<div class="dp f3 c" style="margin-top:1cqw">CLIPBOARD</div><div class="f2" style="padding:0 1.5cqw;line-height:1.6">▸ <b>Continue · lvl 1</b><br>New campaign<br>Co-op<br>Settings · Quit</div>`)+X("bub",44,62,24,10,"\"Back already? Bring it in.\"")},
+  {k:"C",t:"Comic cover",d:"A comic-book cover: masthead logo, issue number = level, the menu as cover blurbs. Leans hardest into the ink pillar.",
+   m:()=>BG(IMG.gex,.1)+X("",0,0,100,22,"","background:#f4ecdc;border-bottom:.5cqw solid #17151f")+LOGO("f6",3,2,70)+X("dp f2",78,3,20,16,"ISSUE #1<br>LEVEL 1<br>5 WAVES","text-align:right")+X("bt f3",62,60,32,10,"CONTINUE THE RAID!","transform:rotate(-3deg)")+X("pp f2 c",62,74,32,16,"New campaign · Co-op<br>Settings · Quit")}
+ ]},
+{id:"garage",name:"Garage",img:IMG.garage,cap:"Current garage (look 6). Right panel = refit form; bottom-left = Netsight hand and plan cards.",
+ crit:["The right half of the screen is a spreadsheet: 6 tabs, a part list, a description box, 3 buttons, 5 stat bars, 2 lines of derived numbers, a seed field and DROP IN.","The mech is small and pushed left; the best-looking thing in the scene is hidden behind the form.","Five stats (Power, Armour, Speed, Weight, Heat) plus derived numbers are more than a player can weigh; most items change two of them.","Seed input, contract, condition, twist and Netsight hand all compete in the same view.","Nobody lives here. Signage (HACK THE PLANET, NEO SCRAP) tries to carry the place alone.","CORE and SHOULDER open to an EMPTY tile with no hint what goes there."],
+ simp:"The garage is a place, not a form. The mech is the menu: click a body part to change it. Three stats at most. The seed moves to a small \"Replay a seed\" link. DROP IN always bottom-right.",
+ opts:[
+  {k:"A",t:"Mech as menu",d:"The mech fills the view with six hotspots on its body (sketched here on the concept art's Tim-o). Clicking one slides a card drawer up from the bottom (next section). Top-left: scrap. Bottom-right: DROP IN.",
+   m:()=>BG(IMG.gin,.15)+X("hot on",33,52,4,7,"R")+X("hot",14,52,4,7,"L")+X("hot",23,30,4,7,"S")+X("hot",23,45,4,7,"C")+X("hot",23,74,4,7,"G")+X("hot",30,36,4,7,"⚡")+X("bub",38,48,18,8,"RIGHT ARM · Minigun")+X("pp dp f3 c",3,4,18,9,"SCRAP 290")+X("bt f4",74,84,23,12,"DROP IN")+X("pa f1",3,90,40,6,"Replay a seed ·  Level 1 · Bring it down")},
+  {k:"B",t:"Workbench split",d:"Mech left on the gantry, a parts rack on the right drawn as item cards with their art, Dao at the counter with one line of advice. Closest to today, but visual.",
+   m:()=>BG(IMG.gin,.2)+X("pp",52,6,45,72,`<div class="dp f3 c">THE RACK · ARM-R</div>`)+["minigun","plasma-cutter","rail-rifle","siege-mortar","mag-winch","reactor-mk2"].map((n,i)=>X("card r-"+(i==2?"epic":i==0?"com":"rare"),54+(i%3)*14.3,18+Math.floor(i/3)*29,13,27,`<img src="${CARD(n=="minigun"?"rail-rifle":n)}" alt=""><div class="n">${["Minigun","Plasma cutter","Rail rifle","Mortar","Mag-winch","Reactor II"][i]}<br>${["FITTED","79","192","110","59","64"][i]}</div>`)).join("")+X("port",52,80,7,16)+X("bub",60,81,22,9,"\"That arm is forty percent arm.\"")+X("bt f3",84,84,13,11,"DROP IN")},
+  {k:"C",t:"Three stations",d:"The camera moves between three spots in the bay: Rack (parts, with the mechanic), Holo-table (Netsight hand, with the hacker), Counter (buy, sell, contract, with Dao). Keys 1 2 3 or click. Each screen holds one job.",
+   m:()=>BG(IMG.gin,.25)+X("pd dp f3 c",0,0,100,10,`<span class="pk">1 RACK</span> &nbsp; · &nbsp; 2 HOLO-TABLE &nbsp; · &nbsp; 3 COUNTER`,"display:flex;align-items:center;justify-content:center")+X("",40,58,20,16,"","border:.4cqw solid #38e1ff;border-radius:1cqw;box-shadow:0 0 2cqw #38e1ff")+X("port",8,60,7,16)+X("bub",16,62,20,9,"Mechanic: \"Which arm?\"")+X("port cyb",44,36,7,16)+X("port pkb",80,58,7,16)+X("bt f4",74,84,23,12,"DROP IN")}
+ ]},
+{id:"item",name:"Picking an item",img:IMG.garage,cap:"Today: tab → tile → read description → read 5 bars → BUY or FIT. Clicking a tile previews but does not fit.",
+ crit:["Choosing a part takes five reads: tab, tile, description, stat bars, button label.","Rarity is a word in a colour; price, ownership, wear and Mk level share one grey line.","Item art exists (rail rifle, plasma cutter, mortar, winch, reactor cards) but the garage shows none of it.","The preview is invisible on the mech: you only see numbers change.","The verb (what it does in a fight) is the most useful line and it is the smallest."],
+ simp:"Flow in three beats: point at a body part, see the cards for that slot with art, hover to see it on the mech and two delta chips, click once to fit (or buy and fit). Everything else, like wear, Mk and lore, goes on the card back.",
+ opts:[
+  {k:"A",t:"Card fan",d:"Cards fan up from the bottom for the chosen slot. Hover ghosts the part onto the mech and shows +/− chips. One button whose label says the action: FIT, BUY 44, NEED 30 MORE.",
+   m:()=>BG(IMG.gin,.2)+X("",17,40,14,22,"","border:.4cqw dashed #38e1ff;border-radius:1cqw;box-shadow:0 0 1.5cqw #38e1ff")+["rail-rifle","plasma-cutter","siege-mortar","mag-winch"].map((n,i)=>X("card r-"+(i==0?"epic":"rare"),18+i*16,62-(i==1?6:0),14,34,`<img src="${CARD(n)}" alt=""><div class="n"><b>${["Rail rifle","Plasma cutter","Shotgun","Minigun"][i]}</b><br>${["192","79","44","FITTED"][i]}</div>`,(i==1?"transform:rotate(-2deg);border-color:#ff4f9a":"")+";")).join("")+X("",66,30,30,20,`<span class="chip up">DMG +4× walls</span><span class="chip up">ignores armour</span><span class="chip dn">range short</span>`)+X("bt f3",82,62,15,10,"BUY 79")},
+  {k:"B",t:"Side by side",d:"Two big cards: what is fitted now vs what you are looking at. Each stat that changes gets an arrow; stats that do not change are hidden. One line says what it does in a fight.",
+   m:()=>BG(IMG.gin,.5)+X("card r-com",8,12,30,74,`<img src="${CARD("rail-rifle")}" alt="" style="filter:grayscale(1)"><div class="n f2"><b>NOW · Minigun</b><br>Fast light rounds, runs hot</div>`)+X("dp f6 c pa",40,38,10,20,"→")+X("card r-rare",52,12,30,74,`<img src="${CARD("plasma-cutter")}" alt=""><div class="n f2"><b>Plasma cutter · RARE</b><br>Cuts walkers and pillars up close</div>`)+X("",84,20,14,50,`<span class="chip up">Walls ×4</span><br><span class="chip up">Armour pierce</span><br><span class="chip dn">Range 30 m</span>`)+X("bt f3",84,76,14,11,"BUY 79")},
+  {k:"C",t:"Dao's ledger",d:"The list is Dao's handwritten ledger: price stamps, a sticky note per item in Dao's voice, BUY is a rubber stamp. Most flavour, slower to compare.",
+   m:()=>BG(IMG.gin,.5)+X("pp",10,8,58,84,`<div class="dp f3" style="padding:1cqw 2cqw;border-bottom:.3cqw solid #17151f">LEDGER · RIGHT ARM</div>`+["Minigun · fitted","Shotgun ............ 44","Plasma cutter ....... 79","Rail rifle .......... 192"].map((l,i)=>`<div class="f2" style="padding:.6cqw 2cqw;border-bottom:.2cqw dashed #cdbf9f;${i==2?'background:#ffe0ef':''}">${l}</div>`).join(""),"background-image:repeating-linear-gradient(#f4ecdc 0 3.8cqw,#e3d6bb 3.8cqw 4cqw)")+X("stamp f4 pk c",46,64,20,12,"BOUGHT")+X("bub",70,20,26,18,"\"Plasma cutter. Ignores their plating. Doesn't ignore your heat.\"")+X("port",72,42,9,20)}
+ ]},
+{id:"briefing",name:"Briefing",img:null,cap:"No capture yet. From code: cream card, MISSION BRIEFING, contract, condition, twist, \"Your frame\" list of six slots, a rules paragraph, REPLAY code, DEPLOY, BACK.",
+ crit:["It repeats the garage: the plan card already shows contract, condition and twist; the frame list repeats the refit.","Two confirms in a row: DROP IN in the garage, then DEPLOY here.","The rules paragraph (5 waves, bosses, extract, death resets) is the same every raid.","Solo only; co-op skips it, so the two modes start differently."],
+ simp:"Fold the briefing into the drop. DROP IN goes straight to a short splash that tells you three things (district, contract, condition) while the raid loads. The rules paragraph lives in Pause.",
+ opts:[
+  {k:"A",t:"Drop splash",d:"No screen to click through. A 2 to 3 s comic panel while the raid loads: district name huge, contract and condition as two stickers. Same in co-op.",
+   m:()=>STREET+X("",0,0,100,100,"","background:rgba(244,236,220,.0)")+X("pp",6,10,88,30,`<div class="dp f6" style="padding:0 2cqw">UNDERPASS</div><div class="f2" style="padding:0 2cqw">LEVEL 1 OF 5</div>`)+X("pp f2",10,62,36,14,`<b>CONTRACT</b> Bring it down: drop 2 spans`,"transform:rotate(-2deg);padding:1cqw")+X("pd f2",54,64,36,12,`<b class="am">CONDITION</b> Scrap storm +30%`,"transform:rotate(2deg);padding:1cqw")},
+  {k:"B",t:"Paper map",d:"A one-page map of the district in the Netsight paper style: insertion arrow, the spans the contract wants, the extract pad. Teaches the level before you drop. DEPLOY is the only button.",
+   m:()=>X("mapbg",0,0,100,100)+X("blk",12,14,18,26)+X("blk",36,10,26,20)+X("blk",70,18,18,40)+X("blk",14,56,30,26)+X("blk",52,50,14,34)+X("",30,44,40,1.2,"","background:#ffb340")+X("dp f3 pk",4,84,30,10,"▲ INSERT")+X("dp f2 am",40,38,30,6,"SPANS ×2")+X("pp f2",68,66,28,20,`<b>Bring it down</b><br>Scrap storm<br>Wave 5 on the deck`,"padding:1cqw")+X("bt f3",72,88,24,9,"DEPLOY")},
+  {k:"C",t:"Dao's pitch",d:"Dao's portrait and two speech bubbles carry the contract in Dao's voice. A condition stamp. DEPLOY. Gives the fixer a reason to exist every raid.",
+   m:()=>BG(IMG.gin,.55)+X("port",6,26,24,60)+X("bub",34,20,46,16,`\"Underpass. Two deck spans. Bring them down and there's 35 extra in it.\"`)+X("bub",34,42,36,12,`\"Storm's kicking up scrap. Grab what you can.\"`)+X("stamp f3 am c",72,62,22,10,"SCRAP STORM")+X("bt f4",64,80,32,12,"DEPLOY")}
+ ]},
+{id:"hud",name:"In-raid HUD",img:IMG.hud,cap:"Current HUD (look 6): four stacked cards top-left, wave top-centre, pods strip right, scrap bottom-right, help line bottom-left.",
+ crit:["The top-left stack (armour, heat, heavy, Bandwidth, two power lines, contract, level, condition, seed) covers about a quarter of the screen and sits on the street you are fighting in.","\"P1\" on every bar in solo. Armour and heat are the same pink.","The static help line says MINIGUN whatever you fitted and leaves out Tab, Enter and F.","The seed and condition are not combat information.","Power cards appear twice when the hand is up: once top-left as text, once bottom-centre as cards.","The pod strip is a long dark bar that crosses the right third of the view."],
+ simp:"Two zones only. Your mech's state lives at the bottom (or around the crosshair); the objective lives at the top centre in one line. Everything else appears only when it changes. Seed and condition go to Pause.",
+ opts:[
+  {k:"A",t:"Bottom strip",d:"Armour and heat bottom-left as two short bars with icons, the hand bottom-centre with Bandwidth as pips above it, scrap bottom-right. Top-centre: wave and contract on one line. Top-left is empty.",
+   m:()=>STREET+XH()+X("dp f3 c wt",28,3,44,7,"WAVE 4/5 · 5 LEFT &nbsp;<span class='f2 am'>SPANS 1/2</span>","text-shadow:.2cqw .2cqw 0 #17151f")+BARS(3,86,20)+X("dp f2 wt",3,80,10,5,"♥ ⚠")+HAND(33,84,34)+X("",33,80,34,2.6,["","","","","",""].map((_,i)=>`<span style="display:inline-block;width:1.6cqw;height:1.6cqw;margin-right:.4cqw;border-radius:50%;border:.2cqw solid #17151f;background:${i<4?'#38e1ff':'#fff'}"></span>`).join(""))+X("pp dp f3 c",82,86,15,9,"SCRAP 56")},
+  {k:"B",t:"Around the reticle",d:"Armour is the left arc and heat the right arc around the crosshair; the inner ring lights when the heavy is ready. Your eyes never leave the aim. Edges stay almost clean.",
+   m:()=>STREET+X("",42,34,16,28,"","border-radius:50%;border:.9cqw solid transparent;border-left-color:#ff4f9a;border-right-color:#ffb340")+X("",46,41,8,14,"","border-radius:50%;border:.5cqw solid #38e1ff;box-shadow:0 0 1cqw #38e1ff")+X("dp f3 c wt",30,3,40,7,"WAVE 4/5 · 5 LEFT","text-shadow:.2cqw .2cqw 0 #17151f")+HAND(33,84,34)+X("dp f2 wt",82,88,16,6,"SCRAP 56","text-align:right;text-shadow:.2cqw .2cqw 0 #17151f")},
+  {k:"C",t:"Comic gutter",d:"The whole HUD lives in a thin cream panel border along the bottom, like the gutter between comic panels. The play area is one framed panel. Most on-style; costs some screen height.",
+   m:()=>`<div class="bg street" style="inset:2% 2% 18% 2%;border:.6cqw solid #17151f"></div>`+X("",0,0,100,2,"","background:#f4ecdc")+X("",0,0,2,100,"","background:#f4ecdc")+X("",98,0,2,100,"","background:#f4ecdc")+X("",0,82,100,18,"","background:#f4ecdc;border-top:.4cqw solid #17151f")+X("mech",42,40,10,28)+XH(50,42)+X("dp f3",3,84,30,6,"ARMOUR")+X("bar",3,91,24,3,`<i style="width:72%;background:#ff4f9a"></i>`)+X("bar",28,91,8,3,`<i style="width:40%;background:#ffb340"></i>`)+HAND(40,84,34)+X("dp f3",78,86,20,8,"WAVE 4/5 · 56 ⚙","text-align:right")}
+ ]},
+{id:"netsight",name:"Netsight",img:IMG.net,cap:"Current Netsight (hologram, commit cb55f32). The lead is pushing a paper-map redesign; options below build on that.",
+ crit:["The cyan hologram throws away the ink look exactly when the player is making the biggest decision.","The banner sentence (mouse moves the cursor · 1 2 3 cast your hand · Tab or Esc to close) is long and overlaps the map.","The labels at the cursor are default Unity text, off-style and hard to read.","The full combat HUD stays on, so the map fights the HUD for space.","Esc closes the map and opens Pause in the same press."],
+ simp:"When the map is open, hide everything except the hand and Bandwidth. Show cost and result at the cursor (\"3 inside\"). One input hint: hold Tab, press 1 2 3. Esc only closes the map.",
+ opts:[
+  {k:"A",t:"Paper map",d:"Matches the lead's redesign: top-down cream map, ink blocks, government units as small red pictograms with facing cones, crew in pink. Preview disc at the cursor with a count. HUD gone except the hand.",
+   m:()=>X("mapbg",0,0,100,100)+X("blk",8,10,20,30)+X("blk",34,8,22,22)+X("blk",62,12,30,30)+X("blk",10,54,28,24)+X("blk",62,52,20,26)+X("",42,40,18,32,"","border-radius:50%;border:.5cqw dashed #38e1ff;background:rgba(56,225,255,.15)")+["48,48","52,58","46,62"].map(p=>{const[a,b]=p.split(",");return X("",a,b,1.8,3.2,"","background:#e0283c;border:.2cqw solid #17151f;transform:rotate(45deg)")}).join("")+X("",40,60,2.4,4,"","background:#ff4f9a;border:.2cqw solid #17151f")+X("pp f2",62,34,20,8,"BLACKOUT · 3 inside","padding:.5cqw 1cqw")+HAND(33,84,34)},
+  {k:"B",t:"Inset map",d:"The map opens as a round inset over the live street, top-right, so you still see the fight. Hold Tab to grow it to half the screen. Good for co-op when the partner is still shooting.",
+   m:()=>STREET+X("mapbg",58,6,38,62,X("blk",15,15,30,30)+X("blk",55,50,30,30)+X("",38,30,30,40,"","border-radius:50%;border:.5cqw dashed #38e1ff"),"border-radius:50%;border:.5cqw solid #17151f;overflow:hidden;position:absolute")+X("dp f2 wt",60,70,34,6,"HOLD TAB · 1 2 3","text-shadow:.2cqw .2cqw 0 #17151f;text-align:center")+HAND(33,84,34)},
+  {k:"C",t:"Ink x-ray",d:"No separate map. The world stays, buildings turn to hatched outlines, enemies show through walls as red silhouettes, pillars show load cracks. Cast where you look. Keeps you in the street.",
+   m:()=>`<div class="bg" style="background:#efe6d2"></div>`+X("",8,30,18,40,"","border:.35cqw solid #17151f;background:repeating-linear-gradient(45deg,transparent 0 1cqw,rgba(23,21,31,.25) 1cqw 1.2cqw)")+X("",74,22,22,50,"","border:.35cqw solid #17151f;background:repeating-linear-gradient(45deg,transparent 0 1cqw,rgba(23,21,31,.25) 1cqw 1.2cqw)")+X("dot",80,40,4,7,"","background:#e0283c;opacity:.8")+X("dot",14,46,3,5,"","background:#e0283c;opacity:.8")+X("mech",42,46,10,30)+X("",40,30,22,28,"","border-radius:50%;border:.5cqw dashed #38e1ff")+X("",86,22,1,50,"","background:#ffb340")+HAND(33,84,34)}
+ ]},
+{id:"extract",name:"Extract or Overtime",img:null,cap:"No capture yet. From code: centre card \"EXTRACT OR OVERTIME?\", left ENTER: EXTRACT with keep, level and armour; right F: OVERTIME with risk; a countdown that extracts.",
+ crit:["This is the best decision in the loop, and it is a wall of numbers: keep, level a to b, armour x/y, risk +n, lose n, drop to level 1, enemy counts.","Keys Enter and F are far apart and unrelated.","The timer is a small number at the bottom although it decides for you."],
+ simp:"Two choices, one number each: BANK 290 or RISK IT for about +140. Show the timer as the card shrinking or a fuse. Mention the death rule once.",
+ opts:[
+  {k:"A",t:"Two stamps",d:"Two big stamped buttons. Left cyan: EXTRACT, bank 290. Right pink: OVERTIME, +140, lose it all if you die. A fuse burns along the bottom.",
+   m:()=>STREET+X("",0,0,100,100,"","background:rgba(22,20,40,.55)")+X("pp c",8,22,38,52,`<div class="dp f5 cy" style="margin-top:2cqw;-webkit-text-stroke:.15cqw #17151f">EXTRACT</div><div class="dp f6">290</div><div class="f2">Enter</div>`)+X("pp c",54,22,38,52,`<div class="dp f5 pk" style="margin-top:2cqw">OVERTIME</div><div class="dp f6">+140?</div><div class="f2">F · die and lose it all</div>`,"transform:rotate(1.5deg)")+X("",8,82,64,1.8,"","background:#ffb340;box-shadow:0 0 1cqw #ffb340")},
+  {k:"B",t:"Greed dial",d:"One dial: needle on BANK now. Each Overtime wave would move it right; the dial shows how much more and how much you would lose. Teaches risk visually, but is one more thing to learn.",
+   m:()=>STREET+X("",0,0,100,100,"","background:rgba(22,20,40,.55)")+X("pp",22,12,56,70,"","border-radius:50% 50% 1cqw 1cqw")+X("",30,22,40,48,"","border-radius:50% 50% 0 0;border:1.6cqw solid;border-color:#38e1ff #ff4f9a transparent #38e1ff;border-bottom:none")+X("",49.4,34,1.2,24,"","background:#17151f;transform:rotate(-40deg);transform-origin:bottom")+X("dp f3 c",24,64,52,8,"BANK 290 · NEXT WAVE +140")+X("f2 c pa",22,86,56,6,"Enter bank · F push")},
+  {k:"C",t:"Radio call",d:"Dao on the radio, portrait in the corner, two lines of dialogue and two key prompts. The fight scene stays visible and the decision feels in-world.",
+   m:()=>STREET+X("port",4,58,14,34)+X("bub",20,60,46,14,"\"That's 290 in the bag. Another wave's worth maybe 140. Your call, pilot.\"")+X("bt cy f3",20,80,20,10,"ENTER · BANK")+X("bt f3",44,80,22,10,"F · ONE MORE")}
+ ]},
+{id:"report",name:"Raid report",img:IMG.report,cap:"Current report (m3 playtest capture).",
+ crit:["A seven-column wave table is the visual centre; it reads as a spreadsheet.","BANK 290 is good and should be the hero, but it shares the card with a dozen lines.","Contract FAILED is a small pink word inside a sentence.","\"Affordable now\" is a run-on list cut off by the button; it is the best hook back into the garage and it is unreadable.","Highlights are two dense lines of numbers with no best moment."],
+ simp:"Three things: what you banked, your best moment, what you can buy now. The wave table goes behind a \"details\" fold.",
+ opts:[
+  {k:"A",t:"Comic page",d:"Three panels: BANK 290 counting up, the best moment (\"x4 combo, 15 Perfect\"), the contract stamped DONE or FAILED. Details fold below.",
+   m:()=>BG(IMG.gex,.6)+X("pp c",4,8,40,60,`<div class="dp f3" style="margin-top:2cqw">EXTRACTED</div><div class="dp f6">290</div><div class="f2">banked</div>`)+X("pp c",47,8,49,28,`<div class="dp f4" style="margin-top:1cqw">BEST: COMBO ×4</div><div class="f2">15 Perfect · 29 kills</div>`)+X("pp",47,40,49,28,X("stamp f4 rd c",22,22,56,50,"FAILED 0/2"))+X("bt f3",58,78,38,12,"TO THE GARAGE")+X("pa f2",4,80,40,8,"▸ wave details")},
+  {k:"B",t:"Dao's receipt",d:"A scrap receipt: line items (kills, Perfects, contract bonus, pods) adding up to the bank, then three item cards you can now afford with a button that opens the garage on that item.",
+   m:()=>BG(IMG.gin,.6)+X("pp",6,6,36,88,`<div class="dp f3 c" style="margin-top:1cqw">RECEIPT</div><div class="f2" style="padding:0 2cqw;line-height:1.7">Kills ×29 .......... 180<br>Perfect ×15 ......... 75<br>Contract ............. 0<br>Pods ×5 ............. 35<br><b>BANK ............. 290</b></div>`,"border-style:dashed")+["plasma-cutter","siege-mortar","mag-winch"].map((n,i)=>X("card r-rare",48+i*16.5,14,15,44,`<img src="${CARD(n)}" alt=""><div class="n">${["Plasma cutter","Mortar","Mag-winch"][i]}<br>can buy</div>`)).join("")+X("bt f3",48,70,48,12,"SPEND IT")},
+  {k:"C",t:"Wave strip",d:"Five small panels in a row, one per wave, each with one number (scrap) and one icon for its best moment, then the bank. Keeps the per-wave story without a table.",
+   m:()=>BG(IMG.gex,.6)+[0,1,2,3,4].map(i=>X("pp c",3+i*19,12,17,40,`<div class="dp f3">W${i+1}</div><div class="dp f4">${[7,43,58,109,27][i]}</div><div class="f1">${["first blood","2 Perfect","3 Perfect","combo ×4","extract"][i]}</div>`,`transform:rotate(${[-1,1,-.5,1.5,-1][i]}deg)`)).join("")+X("dp f6 c pa",20,58,60,16,"BANK 290")+X("bt f3",34,80,32,11,"TO THE GARAGE")}
+ ]},
+{id:"pause",name:"Pause and settings",img:null,cap:"No capture. From code: a grey default Unity box top-left (PAUSED, Resume, Settings, Abandon raid) and a settings box with volume, music, sensitivity, invert Y and four camera views.",
+ crit:["Default grey Unity skin: the only screens that look like a debug tool.","Sliders show raw decimals (0.000).","No controls list anywhere except the wrong help line in the HUD.","Reduced effects is a hidden F8 key instead of a setting.","Abandon's warning is good copy; keep it."],
+ simp:"Draw Pause in the same ink paper as everything else. Pause is where the information the HUD dropped goes: contract, condition, seed, controls.",
+ opts:[
+  {k:"A",t:"Ink card",d:"A centred paper card: Resume, Settings, Abandon; under it a controls card for the parts you have fitted, and the contract, condition and seed.",
+   m:()=>STREET+X("",0,0,100,100,"","background:rgba(22,20,40,.6)")+X("pp c",30,8,40,48,`<div class="dp f5" style="margin-top:1cqw">PAUSED</div>`)+X("bt f3",36,24,28,8,"RESUME")+X("bt dk f2",36,34,28,7,"SETTINGS")+X("bt dk f2",36,43,28,7,"ABANDON RAID")+X("pp f1",30,62,40,30,`<div style="padding:1cqw;line-height:1.5">WASD walk · LMB plasma cutter · RMB heavy on the ring<br>Shift dash · Space jets · Tab Netsight · 1 2 3 cast<br><b>Contract</b> Bring it down 1/2 · <b>Storm</b> · Seed 918647040</div>`)},
+  {k:"B",t:"Side drawer",d:"The game dims and a tall paper drawer slides in from the left with tabs: Raid, Sound, Controls, Camera, Accessibility (reduced effects lives here). Settings and pause are one place.",
+   m:()=>STREET+X("",0,0,100,100,"","background:rgba(22,20,40,.45)")+X("pp",0,0,40,100,`<div class="dp f4" style="padding:1.5cqw 2cqw">PAUSED</div><div class="f2" style="padding:0 2cqw;line-height:1.8"><b class="pk">▸ Raid</b><br>Sound<br>Controls<br>Camera<br>Accessibility</div>`,"border-radius:0")+X("bar",44,30,30,3,`<i style="width:70%;background:#ff4f9a"></i>`)+X("dp f2 pa",44,24,30,5,"MUSIC 70%")+X("bar",44,46,30,3,`<i style="width:40%;background:#38e1ff"></i>`)+X("dp f2 pa",44,40,30,5,"MOUSE 40%")},
+  {k:"C",t:"Pilot's notebook",d:"Pause is a page from the pilot's notebook: sketched controls, today's contract taped in, settings as tick boxes. Most personality, least standard.",
+   m:()=>STREET+X("pp",14,6,72,88,`<div class="dp f4" style="padding:1.5cqw 3cqw">PILOT'S NOTES</div><div class="f2" style="padding:0 3cqw;line-height:1.7">☐ Reduced effects &nbsp; ☑ Music<br>Mouse ━━━●━━━ <br>Camera: chase ▸</div>`,"background-image:repeating-linear-gradient(#f4ecdc 0 3.8cqw,#c7d6ea 3.8cqw 4cqw)")+X("pp f2",56,48,26,22,`<b>CONTRACT</b><br>Bring it down 1/2`,"transform:rotate(4deg);padding:1cqw;background:#fff6a8")+X("bt f3",20,78,22,10,"RESUME")}
+ ]},
+{id:"lobby",name:"Co-op lobby",low:true,img:null,cap:"No capture. From code: CO-OP RAID card with Host, paste-anything Join, LAN, room code, two pilot cards, Ready, raid level, Start.",
+ crit:["Three faces of one big card (entry, working, room) with LAN fields always on show.","The lobby sends you to the garage and back with BACK TO LOBBY, so co-op has two loadout places.","Lowest priority: single-player comes first. Kept here so the style stays consistent later."],
+ simp:"Host or Join, nothing else on the first face; LAN behind a link. Once in a room, the lobby is the garage with both mechs on the gantries.",
+ opts:[
+  {k:"A",t:"Two buttons",d:"First face is HOST or a paste box. In the room: the big code, two pilot cards, READY. LAN behind a small link.",
+   m:()=>BG(IMG.gex,.55)+X("pp c",20,10,60,80,`<div class="dp f4" style="margin-top:1.5cqw">CO-OP</div>`)+X("bt f3",28,32,44,11,"HOST A RAID")+X("pp f2",28,50,30,10,"paste code…","background:#fff;padding:1cqw")+X("bt f2",60,50,12,10,"JOIN")+X("f1 c",28,74,44,6,"Same network? LAN")},
+  {k:"B",t:"Shared garage",d:"The room is the garage: your mech and your partner's on two gantries, each with a READY light above it. The code sits on a sign by the shutter.",
+   m:()=>BG(IMG.gin,.2)+X("dp f3 c",12,12,22,8,"YOU · READY","color:#38e1ff;text-shadow:.2cqw .2cqw 0 #17151f")+X("dp f3 c",64,12,22,8,"KAI · …","color:#fff;text-shadow:.2cqw .2cqw 0 #17151f")+X("pp dp f3 c",40,4,20,10,"KX4 9P2")+X("bt f3",40,84,20,10,"START")},
+  {k:"C",t:"Radio channel",d:"The lobby is a pirate radio channel: the code is the frequency, pilots \"tune in\" as lines on a band. On-theme with the Krew's broadcasts.",
+   m:()=>`<div class="bg" style="background:#1d1b2e"></div>`+X("dp f6 c pk",10,10,80,18,"KX4·9P2","text-shadow:0 0 1.5cqw #ff4f9a")+X("",10,40,80,20,"","background:repeating-linear-gradient(90deg,#38e1ff 0 .3cqw,transparent .3cqw 2cqw);opacity:.6")+X("pp f2",10,66,38,10,"P1 · you · READY","padding:1cqw")+X("pp f2",52,66,38,10,"P2 · tuning in…","padding:1cqw;opacity:.7")}
+ ]}
+];
+
+const PRINCIPLES = [
+ ["p-onestyle","One look everywhere","Every screen in ink and cream paper, including Pause, Settings and the Netsight labels (today default Unity grey)."],
+ ["p-twozones","Two HUD zones","Mech state at the bottom or around the reticle, objective one line top centre. Nothing permanent in the corners."],
+ ["p-ondemand","Show it when it changes","Combo, pods, toasts, threat marks appear on change and fade. Seed, condition and controls move to Pause."],
+ ["p-threestats","Three stats, not five","Armour, Speed, Heat as bars; Power and Weight fold into them. Items show only the stats they change, as chips."],
+ ["p-place","The garage is a place","Click the mech's body, walk to stations, talk to people. No form with tabs."],
+ ["p-zero","Fix the zero","The logo's 0 must read as a zero (slashed or dotted) in pink; today it reads as METRONIKS."]
+];
+
+const PEOPLE = [
+ ["dao","Dao Mandela","Fixer · the counter","Buys your scrap, sells parts, hands out the contract. Dry, counts everything in scrap, never raises their voice (lore, proposed).","Parts are cheap. Silence costs extra.","port"],
+ ["mech","The mechanic (name open)","Rigger · the rack and gantry","Fits parts, repairs wear, upgrades Mk I to III. Always up on the gantry welding; reacts to what you fit (\"Rail rifle? Finally.\"). Could be the one who built your mech.","Which arm am I swapping, pilot?","port pkb"],
+ ["hack","The hacker (name open)","Voice on the radio · holo-table","Already in lore as the voice in solo raids. In the garage they run the holo-table where you pick the Netsight hand of 3, and they are the radio voice for the extract call.","Three tricks. Pick the ones you'll actually use.","port cyb"],
+ ["how","How they show up","Cost vs life","A: comic portraits that pop in a corner with one line when you act (cheap, no 3D). B: ink figures in the 3D bay with idle loops (Tripo meshes; costly). C: both, portraits for talk and silhouettes in the bay.","","port"]
+];
+
+/* ---------- render ---------- */
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function marksRow(id, kind){
+  const picks = kind==="pick" ? `<span class="lbl">Pick</span><div class="grp">${["A","B","C"].map(k=>`<button data-id="${id}" data-f="pick" data-v="${k}" aria-pressed="false">${k}</button>`).join("")}</div>` : "";
+  return `<div class="marks" data-for="${id}">${picks}<span class="lbl">${kind==="pick"?"or":"Mark"}</span><div class="grp">
+   <button class="k" data-id="${id}" data-f="mark" data-v="keep" aria-pressed="false">keep</button>
+   <button data-id="${id}" data-f="mark" data-v="fix" aria-pressed="false">fix</button>
+   <button class="d" data-id="${id}" data-f="mark" data-v="drop" aria-pressed="false">drop</button></div>
+   <textarea id="note-${id}" data-id="${id}" placeholder="Note for this ${kind==="pick"?"screen":"idea"} (mix options, rename, anything)" aria-label="Note"></textarea>
+   <span class="st" id="st-${id}"></span></div>`;
+}
+document.getElementById("principles").innerHTML = PRINCIPLES.map(([id,t,d])=>`<div class="pr"><b>${t}</b><p>${d}</p>${marksRow(id,"mark")}</div>`).join("");
+document.getElementById("screens").innerHTML = SCREENS.map(s=>`
+<section class="scr" id="${s.id}">
+  <div class="head"><h2>${s.name}</h2>${s.low?'<span class="tag lo">co-op · later</span>':''}</div>
+  <div class="now">
+    <div>${s.img?`<img src="${s.img}" alt="Current ${esc(s.name)} screen" loading="lazy">`:`<div class="m" style="display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:2.4cqw;text-align:center;padding:4cqw">No capture of this screen yet</div>`}<div class="cap">${s.cap}</div></div>
+    <div><h3>What is wrong</h3><ul>${s.crit.map(c=>`<li>${c}</li>`).join("")}</ul><div class="simp"><b>Simplify:</b> ${s.simp}</div></div>
+  </div>
+  <div class="opts">${s.opts.map(o=>`<div class="opt" data-opt="${s.id}-${o.k}"><div class="lab">${o.k}<span>${o.t}</span></div><div class="m" role="img" aria-label="Option ${o.k}: ${esc(o.t)}">${o.m()}</div><p>${o.d}</p></div>`).join("")}</div>
+  ${marksRow(s.id,"pick")}
+</section>`).join("");
+document.getElementById("people").innerHTML = PEOPLE.map(([id,n,r,d,q,p])=>`<div class="person"><div style="display:flex;gap:10px;align-items:center"><div class="m" style="width:64px;aspect-ratio:3/4;border:none;background:none"><div class="x ${p}" style="inset:0;width:100%;height:100%"></div></div><div><h4>${n}</h4><div class="role">${r}</div></div></div><p style="font-size:14px">${d}</p>${q?`<q>${q}</q>`:""}${id==="how"?marksRowPick(id):marksRow("crew-"+id,"mark")}</div>`).join("");
+function marksRowPick(id){ return marksRow("crew-"+id,"pick"); }
+document.getElementById("nav").innerHTML = [["rules","Rules"],...SCREENS.map(s=>[s.id,s.name]),["crew","Garage people"]].map(([id,n])=>`<a href="#${id}" data-nav="${id}">${n}</a>`).join("");
+
+/* ---------- marks: db ---------- */
+const state = {}; let db = null;
+function paint(id){
+  const v = state[id]||{};
+  document.querySelectorAll(`button[data-id="${id}"]`).forEach(b=>b.setAttribute("aria-pressed", String(v[b.dataset.f]===b.dataset.v)));
+  const ta = document.getElementById("note-"+id); if (ta && document.activeElement!==ta && v.note!==undefined) ta.value = v.note;
+  document.querySelectorAll(`[data-opt^="${id}-"]`).forEach(o=>o.classList.toggle("picked", o.dataset.opt===id+"-"+v.pick));
+  const n = document.querySelector(`[data-nav="${id}"]`); if(n) n.classList.toggle("done", !!(v.pick||v.mark||v.note));
+  const total = Object.values(state).filter(x=>x.pick||x.mark||(x.note&&x.note.trim())).length;
+  document.getElementById("count").textContent = total+" marked";
+}
+function status(id,t){ const s=document.getElementById("st-"+id); if(s) s.textContent=t; }
+async function save(id){
+  const v = state[id]; status(id,"Saving…");
+  if(!db){ status(id,"Not saved: open on claude.ai signed in"); return; }
+  try{ await db.doc("marks/"+id).set({...v, id, updatedAt:new Date().toISOString()}); status(id,"Saved"); }
+  catch(e){ status(id,"Not saved: "+(e&&e.code||"error")); }
+}
+document.addEventListener("click",e=>{
+  const b = e.target.closest("button[data-id]"); if(!b) return;
+  const id=b.dataset.id, f=b.dataset.f, v=b.dataset.v; state[id]=state[id]||{};
+  state[id][f] = state[id][f]===v ? null : v; paint(id); save(id);
+});
+const timers={};
+document.addEventListener("input",e=>{
+  const t=e.target; if(t.tagName!=="TEXTAREA"||!t.dataset.id) return;
+  const id=t.dataset.id; state[id]=state[id]||{}; state[id].note=t.value; status(id,"…");
+  clearTimeout(timers[id]); timers[id]=setTimeout(()=>{paint(id);save(id);},700);
+});
+(async()=>{
+  try{
+    if(!window.claude||!claude.use) return;
+    db = await claude.use("db"); if(!db) return;
+    const t=setTimeout(()=>{},10000);
+    db.collection("marks").onSnapshot(snap=>{
+      clearTimeout(t);
+      snap.docs.forEach(d=>{ const v=d.data()||{}; state[d.id]={pick:v.pick||null,mark:v.mark||null,note:v.note||""}; paint(d.id); });
+    },()=>clearTimeout(t));
+  }catch(_){}
+})();
+</script>

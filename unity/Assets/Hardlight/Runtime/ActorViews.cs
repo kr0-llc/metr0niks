@@ -136,6 +136,7 @@ namespace Hardlight.Runtime
         public void OnEvent(in HlEvent e)
         {
             if (e.Type == HlEv.Shot) Tracer(new Vector3(e.X, e.Y, e.Z), new Vector3(e.X2, e.Y2, e.Z2));
+            else if (e.Type == HlEv.MechHit && e.A < Mechs.Count && Mechs[e.A].Breaker && (e.V >= 6f || e.B != 0)) Mechs[e.A].Breaker.GetComponent<TripoRig>()?.Flinch();
             else if (e.Type == HlEv.MechDead && e.A < Mechs.Count && Mechs[e.A].Breaker)
             {
                 var t = Mechs[e.A].Breaker.transform; t.localRotation = Quaternion.Euler(0, t.eulerAngles.y, 70); // knocked over; the juicer owns the wreck

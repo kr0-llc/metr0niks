@@ -9,7 +9,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Runtime
 {
-    public enum Phase { Title, Garage, Raid, Report, Lobby }
+    public enum Phase { Title, Garage, Briefing, Raid, Report, Lobby }
 
     // The M2 loop in the one HardlightRaid scene: Title -> Garage -> Raid -> Report -> Garage. The district stays loaded;
     // the title camera orbits it. Writes the save at the moments EX-1 names: Drop in (the in-raid mark, before the first
@@ -39,13 +39,14 @@ namespace Hardlight.Runtime
         public void SetSeedText(string text) { SeedText = text ?? ""; ApplySeed(); garage.RefreshSeed(); }
 
         HlRunner run;
-        TitleScreen title; GarageScreen garage; ReportScreen report; LoopHud loopHud; LobbyScreen lobby; NetOverlay overlay;
+        TitleScreen title; BriefingScreen briefing; Feel.HlMusic music; GarageScreen garage; ReportScreen report; LoopHud loopHud; LobbyScreen lobby; NetOverlay overlay;
         public NetLink Link { get; private set; }
         public string PlayLink;                                   // the web play link for invites, once kr0 picks a host
         Transform garageRoot; Hardlight.InkKit.Breaker garageMech;
         float orbit, endT; bool ended, settingsOpen, confirmAbandon;
-        public float MouseSensitivity = 0.11f; public bool InvertY; public float Volume = 1f;
+        public float MouseSensitivity = 0.11f; public bool InvertY; public float Volume = 1f, Music = Feel.HlMusic.DefaultVolume;
         public int CameraIndex;                           // Settings: the camera view (CameraView), saved as hl.camera
+        public bool RaidEnded => ended;
         static readonly Vector3 GaragePos = new Vector3(96f, 140f, -160f);
 
         void Awake() { Instance = this; }
@@ -63,7 +64,7 @@ namespace Hardlight.Runtime
                 Campaign = new Campaign(s);
                 if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last raid was left mid-way: it counts as a death."; }
             }
-            title = TitleScreen.Create(this); garage = GarageScreen.Create(this); report = ReportScreen.Create(this); loopHud = LoopHud.Create(this, run);
+            title = TitleScreen.Create(this); briefing = BriefingScreen.Create(this); briefing.Show(false); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); report = ReportScreen.Create(this); loopHud = LoopHud.Create(this, run);
             Link = NetLink.Create(transform); Link.OnDesync = WriteDesyncReport; lobby = LobbyScreen.Create(this, Link); overlay = NetOverlay.Create(this, Link, run);
             lobby.Show(false); HlNetBoot.Attach(this, run);
             BuildGarageStage();
@@ -78,7 +79,7 @@ namespace Hardlight.Runtime
         public void ShowTitle()
         {
             garageRoot.gameObject.SetActive(false); Phase = Phase.Title; run.Paused = true; run.CameraFree = true; SetHud(false);
-            title.Show(true); garage.Show(false); report.Show(false); lobby.Show(false);
+            title.Show(true); briefing.Show(false); garage.Show(false); report.Show(false); lobby.Show(false);
             Cursor.lockState = CursorLockMode.None;
         }
 
@@ -87,7 +88,7 @@ namespace Hardlight.Runtime
             if (Campaign == null) NewCampaign();
             if (!SeedIsTyped) RollSeed(); else ApplySeed();     // a fresh roll for this garage visit unless the player typed one
             garageRoot.gameObject.SetActive(true); Phase = Phase.Garage; run.Paused = true; run.CameraFree = true; SetHud(false);
-            title.Show(false); report.Show(false); lobby.Show(false); garage.Show(true); garage.Refresh();
+            title.Show(false); briefing.Show(false); report.Show(false); lobby.Show(false); garage.Show(true); garage.Refresh();
             Cursor.lockState = CursorLockMode.None;
         }
 
@@ -111,6 +112,15 @@ namespace Hardlight.Runtime
 
         public void ResetBrokenSave() { NewCampaign(); ShowGarage(); }
 
+        // The mission briefing between the garage and the raid (kr0 2026-11-02). Nothing is written here: DropIn still writes the in-raid mark.
+        public void ShowBriefing()
+        {
+            if (Campaign == null) NewCampaign();
+            garageRoot.gameObject.SetActive(true); Phase = Phase.Briefing; run.Paused = true; run.CameraFree = true; SetHud(false);
+            title.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); briefing.Show(true);
+            Cursor.lockState = CursorLockMode.None;
+        }
+
         public void DropIn()
         {
             garageRoot.gameObject.SetActive(false); var save = Campaign.Save;
@@ -120,14 +130,14 @@ namespace Hardlight.Runtime
             Save(save);                                    // EX-1: the in-raid mark (and the seed) is on disk before the first tick
             run.Restart(Campaign.ToLoadout(), save.Level, LastPlan, seed);
             Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false;
-            title.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
+            title.Show(false); briefing.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
             run.CameraFree = false; run.Paused = false;
             if (!Application.isBatchMode) Cursor.lockState = CursorLockMode.Locked;
         }
 
         void ShowReport()
         {
-            garageRoot.gameObject.SetActive(false); Phase = Phase.Report; run.Paused = true; run.CameraFree = true; SetHud(false);
+            garageRoot.gameObject.SetActive(false); Phase = Phase.Report; run.Paused = true; run.CameraFree = true; SetHud(false); briefing.Show(false);
             report.Show(true); report.Open(run.Raid);
             Cursor.lockState = CursorLockMode.None;
         }
@@ -202,11 +212,12 @@ namespace Hardlight.Runtime
             {
                 if (Phase == Phase.Lobby) LeaveLobby();
                 else if (Phase == Phase.Garage) { if (coopGarage) ReturnToLobby(); else ShowTitle(); }
+                else if (Phase == Phase.Briefing) ShowGarage();
                 else if (Phase == Phase.Report) ShowGarage();
             }
         }
 
-        public GameObject DefaultButton() => Phase == Phase.Lobby ? lobby.Default : Phase == Phase.Title ? title.Default : Phase == Phase.Garage ? garage.Default : Phase == Phase.Report ? report.Default : null;
+        public GameObject DefaultButton() => Phase == Phase.Lobby ? lobby.Default : Phase == Phase.Title ? title.Default : Phase == Phase.Garage ? garage.Default : Phase == Phase.Briefing ? briefing.Default : Phase == Phase.Report ? report.Default : null;
 
         static void StepFocus(UnityEngine.EventSystems.EventSystem es, int dir)
         {
@@ -234,7 +245,7 @@ namespace Hardlight.Runtime
         void CameraFor(Phase ph)
         {
             var cam = run.Cam;
-            if (ph == Phase.Garage)
+            if (ph == Phase.Garage || ph == Phase.Briefing)
             {
                 // the board's three-quarter view, slightly high, with a slow breathing drift so the bay feels alive
                 float t = Time.unscaledTime;
@@ -291,6 +302,7 @@ namespace Hardlight.Runtime
         public void SettingsGui()
         {
             GUILayout.Label($"Master volume {Volume:0.00}"); Volume = GUILayout.HorizontalSlider(Volume, 0, 1);
+            GUILayout.Label(Music <= 0.001f ? "Music off" : $"Music volume {Music:0.00}"); Music = GUILayout.HorizontalSlider(Music, 0, 1);
             GUILayout.Label($"Mouse sensitivity {MouseSensitivity:0.000}"); MouseSensitivity = GUILayout.HorizontalSlider(MouseSensitivity, 0.03f, 0.3f);
             InvertY = GUILayout.Toggle(InvertY, "Invert Y");
             GUILayout.Label("Camera view");
@@ -303,13 +315,13 @@ namespace Hardlight.Runtime
 
         void LoadSettings()
         {
-            Volume = PlayerPrefs.GetFloat("hl.volume", 1f); MouseSensitivity = PlayerPrefs.GetFloat("hl.mouse", 0.11f); InvertY = PlayerPrefs.GetInt("hl.invertY", 0) == 1;
+            Volume = PlayerPrefs.GetFloat("hl.volume", 1f); Music = PlayerPrefs.GetFloat(Feel.HlMusic.Key, Feel.HlMusic.DefaultVolume); MouseSensitivity = PlayerPrefs.GetFloat("hl.mouse", 0.11f); InvertY = PlayerPrefs.GetInt("hl.invertY", 0) == 1;
             CameraIndex = CameraViews.Load();
         }
 
         public void SaveSettings()
         {
-            PlayerPrefs.SetFloat("hl.volume", Volume); PlayerPrefs.SetFloat("hl.mouse", MouseSensitivity); PlayerPrefs.SetInt("hl.invertY", InvertY ? 1 : 0); CameraViews.Save(CameraIndex); PlayerPrefs.Save();
+            PlayerPrefs.SetFloat("hl.volume", Volume); PlayerPrefs.SetFloat(Feel.HlMusic.Key, Music); PlayerPrefs.SetFloat("hl.mouse", MouseSensitivity); PlayerPrefs.SetInt("hl.invertY", InvertY ? 1 : 0); CameraViews.Save(CameraIndex); PlayerPrefs.Save();
         }
     }
 }

@@ -63,7 +63,27 @@ namespace Hardlight.Tests
             Assert.AreEqual(Phase.Garage, game.Phase, "the title's button took the click");
             Assert.AreEqual(CursorLockMode.None, Cursor.lockState, "the cursor stays free in a menu");
             yield return Click(Find("DROP IN"));
-            Assert.AreEqual(Phase.Raid, game.Phase, "the garage's Drop in took the click");
+            Assert.AreEqual(Phase.Briefing, game.Phase, "the garage's Drop in opens the mission briefing");
+            Assert.IsFalse(game.Campaign.Save.InRaid, "nothing is marked in-raid until DEPLOY");
+            yield return Click(Find("DEPLOY"));
+            Assert.AreEqual(Phase.Raid, game.Phase, "the briefing's Deploy took the click");
+            Assert.IsTrue(game.Campaign.Save.InRaid);
+        }
+
+        [UnityTest]
+        public IEnumerator Briefing_EscAndBack_ReturnToTheGarage_AndMusicSettingSaves()
+        {
+            yield return Load();
+            game.NewCampaign(); game.ShowGarage(); game.ShowBriefing();
+            Assert.AreEqual(Phase.Briefing, game.Phase);
+            PressAndRelease(keyboard.escapeKey);
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.AreEqual(Phase.Garage, game.Phase);
+            game.ShowBriefing(); yield return Click(Find("BACK TO THE GARAGE"));
+            Assert.AreEqual(Phase.Garage, game.Phase);
+            game.Music = 0f; game.SaveSettings();
+            Assert.AreEqual(0f, PlayerPrefs.GetFloat("hl.music", 1f), "music off survives a restart");
+            game.Music = Hardlight.Runtime.Feel.HlMusic.DefaultVolume; game.SaveSettings();
         }
 
         [UnityTest]

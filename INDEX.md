@@ -54,7 +54,14 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-023-power-data.md](art/specs/ASSET-023-power-data.md) | Art spec: Power plant and data centre (megacity concept) |
 | [art/specs/ASSET-024-precinct-spire.md](art/specs/ASSET-024-precinct-spire.md) | Art spec: Police precinct and surveillance spire (megacity concept) |
 | [art/specs/ASSET-025-junction-station.md](art/specs/ASSET-025-junction-station.md) | Art spec: Junction station over the avenue (megacity concept) |
-| [art/specs/ASSET-027-hardlight-items.md](art/specs/ASSET-027-hardlight-items.md) | Art spec: Hardlight Pack A items (7 cards, 4 mounted views); review page `art/hardlight/items/review.html` |
+| [art/specs/ASSET-034-hardlight-items.md](art/specs/ASSET-034-hardlight-items.md) | Art spec: Hardlight Pack A items (7 cards, 4 mounted views); review page `art/hardlight/items/review.html` |
+| [art/specs/ASSET-026-renegade-garage.md](art/specs/ASSET-026-renegade-garage.md) | Art spec: Renegade crew garage (point of interest) |
+| [art/specs/ASSET-027-uplink-towers.md](art/specs/ASSET-027-uplink-towers.md) | Art spec: Cloud uplink towers (point of interest) |
+| [art/specs/ASSET-028-black-market.md](art/specs/ASSET-028-black-market.md) | Art spec: Black market under the El (point of interest) |
+| [art/specs/ASSET-029-shop-signs.md](art/specs/ASSET-029-shop-signs.md) | Art spec: Shop signs and awnings (trim sheet) |
+| [art/specs/ASSET-030-billboards.md](art/specs/ASSET-030-billboards.md) | Art spec: Billboards and propaganda (trim sheet) |
+| [art/specs/ASSET-031-trim-kit.md](art/specs/ASSET-031-trim-kit.md) | Art spec: Building trim kit (prop sheet) |
+| [art/specs/ASSET-032-street-dressing.md](art/specs/ASSET-032-street-dressing.md) | Art spec: Street dressing and crew tags (prop sheet) |
 | [art/characters/runner/reference.html](art/characters/runner/reference.html) | Runner (standing, transforming, sprint): canon reference page |
 | [art/characters/warden/reference.html](art/characters/warden/reference.html) | Warden: canon reference page |
 | [art/reviews/hardlight-reference-r3.html](art/reviews/hardlight-reference-r3.html) | Tabbed artboard, round 3 (published https://claude.ai/artifact/F8uDKj1rCLpBJydcgUmspU) |
@@ -74,6 +81,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-014-runner.md](art/specs/ASSET-014-runner.md) | Art spec: Runner 360 reference sheet |
 | [art/specs/ASSET-015-support-frame.md](art/specs/ASSET-015-support-frame.md) | Art spec: Crew support frame 360 reference sheet |
 | [art/specs/ASSET-016-longshot.md](art/specs/ASSET-016-longshot.md) | Art spec: Longshot 360 reference sheet |
+| [feedback/human/lab/](feedback/human/lab/README.md) | Hardlight lab: the Showroom (assets and animations) and the combat sandbox; kr0's dated notes, presets (JSON) and screenshots |
 | [feedback/human/2026-11-02-megapolis-battlefields.md](feedback/human/2026-11-02-megapolis-battlefields.md) | kr0's marks on the megapolis battlefields, round 1 |
 | [decisions/lore-decisions.md](decisions/lore-decisions.md) | Metr0niks lore decision history |
 | [.claude/agents/implementer.md](.claude/agents/implementer.md) | Core: implementer (builds with tests) |
@@ -163,5 +171,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [research/2026-11-01-ink-poc-findings.md](research/2026-11-01-ink-poc-findings.md) | Ink proof of concept in Unity: findings, art workflow, do we need Blender |
 | [research/2026-11-01-playtest-pipeline.md](research/2026-11-01-playtest-pipeline.md) | Two-player net test and playtest pipeline |
 | [research/2026-11-02-hardlight-slice-gaps.md](research/2026-11-02-hardlight-slice-gaps.md) | Hardlight Raid slice (a separate prototype): GDD parts as a checklist, what exists, the POC per part, milestones M1 to M4 |
+| [research/2026-11-03-metro-lab-approach-review.md](research/2026-11-03-metro-lab-approach-review.md) | Metro Lab architecture read: keep plan-then-chunks; districts first, graph networks, hybrid geometry, POI pass, retire Legacy |
+| [research/2026-11-03-hardlight-ui-review/HANDOFF.md](research/2026-11-03-hardlight-ui-review/HANDOFF.md) | Hardlight UI review: critique, 3 options per screen, garage people; review page source and handoff |
 | [art/ink-poc/captures/](art/ink-poc/captures/) | Ink PoC game view captures and board side-by-sides |
 | [submissions/assignment-3-agent-crew/README.md](submissions/assignment-3-agent-crew/README.md) | Assignment #3 submission: a runnable four-agent crew (architect, lore writer, narrative check, verifier) that writes lore-grounded item and bark text; Mermaid diagram, sample runs |

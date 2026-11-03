@@ -1,0 +1,275 @@
+{
+  "runs_read": [
+    "feedback/synthetic/qa/runs/optimizer-4-L1.json",
+    "feedback/synthetic/qa/runs/optimizer-4-L3.json",
+    "feedback/synthetic/qa/runs/optimizer-4-L5.json",
+    "feedback/synthetic/qa/runs/optimizer-5-L1.json",
+    "feedback/synthetic/qa/runs/optimizer-5-L3.json",
+    "feedback/synthetic/qa/runs/optimizer-5-L5.json",
+    "feedback/synthetic/qa/runs/optimizer-6-L1.json",
+    "feedback/synthetic/qa/runs/optimizer-6-L3.json",
+    "feedback/synthetic/qa/runs/optimizer-6-L5.json",
+    "feedback/synthetic/qa/runs/optimizer-7-L1.json",
+    "feedback/synthetic/qa/runs/optimizer-7-L3.json",
+    "feedback/synthetic/qa/runs/optimizer-7-L5.json",
+    "feedback/synthetic/qa/runs/optimizer-8-L1.json",
+    "feedback/synthetic/qa/runs/optimizer-8-L3.json",
+    "feedback/synthetic/qa/runs/optimizer-8-L5.json",
+    "feedback/synthetic/qa/runs/optimizer-9-L1.json",
+    "feedback/synthetic/qa/runs/optimizer-9-L3.json",
+    "feedback/synthetic/qa/runs/optimizer-9-L5.json",
+    "feedback/synthetic/qa/runs/feel-4-L1.json",
+    "feedback/synthetic/qa/runs/feel-4-L3.json",
+    "feedback/synthetic/qa/runs/feel-4-L5.json",
+    "feedback/synthetic/qa/runs/feel-5-L1.json",
+    "feedback/synthetic/qa/runs/feel-5-L3.json",
+    "feedback/synthetic/qa/runs/feel-5-L5.json",
+    "feedback/synthetic/qa/runs/feel-6-L1.json",
+    "feedback/synthetic/qa/runs/feel-6-L3.json",
+    "feedback/synthetic/qa/runs/feel-6-L5.json",
+    "feedback/synthetic/qa/runs/feel-7-L1.json",
+    "feedback/synthetic/qa/runs/feel-7-L3.json",
+    "feedback/synthetic/qa/runs/feel-7-L5.json",
+    "feedback/synthetic/qa/runs/feel-8-L1.json",
+    "feedback/synthetic/qa/runs/feel-8-L3.json",
+    "feedback/synthetic/qa/runs/feel-8-L5.json",
+    "feedback/synthetic/qa/runs/feel-9-L1.json",
+    "feedback/synthetic/qa/runs/feel-9-L3.json",
+    "feedback/synthetic/qa/runs/feel-9-L5.json"
+  ],
+  "other_inputs_read": [
+    "unity/Assets/Hardlight/Sim/HlTune.cs",
+    "unity/Assets/Core/Campaign/Parts.cs",
+    "unity/Assets/Hardlight/Tests/QA/QaRunner.cs"
+  ],
+  "verdict": {
+    "fun": 3,
+    "clarity": 3,
+    "overall": "block",
+    "basis": "numbers"
+  },
+  "summary": "Fail condition hit: Blackout or Mark is cast more than once per wave in several runs (7 Blackouts in 5 waves). The economy is bimodal: a clean extract banks 531 to 934 scrap, a death loses it all. Buster + cryo extracted at L3 and L5 where the Pack A builds all died; one seed per build, so a lead, not proof.",
+  "bugs": [
+    {
+      "id": "QA-5",
+      "severity": "medium",
+      "title": "A power is cast more than once a wave (Blackout 7 in 5 waves; Mark 8 in 4)",
+      "repro": [
+        "optimizer seed 4, level 3 (Blackout)",
+        "optimizer seed 6, level 3 (hand Ping, Mark, Supply: Mark)"
+      ],
+      "expected": "At most about one cast per wave.",
+      "actual": "Bandwidth spent is 80 to 90% of Bandwidth earned.",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-4-L3.json",
+          "quote": "powers.blackoutCast = 7"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-4-L3.json",
+          "quote": "endWave = 5"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-6-L3.json",
+          "quote": "powers.markCast = 8"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-4-L3.json",
+          "quote": "bandwidth.spent = 280"
+        }
+      ],
+      "routes_to": "architect"
+    },
+    {
+      "id": "QA-6",
+      "severity": "medium",
+      "title": "Buster + cryo extracts 3 of 3; the other builds extract 1 of 10 at levels 3 and 5",
+      "repro": [
+        "optimizer seed 9, levels 1, 3, 5 (seed 9 maps to buster + cryo; level 1 has no spend)"
+      ],
+      "expected": "No build clearly ahead.",
+      "actual": "Its clear times are the slowest (363 and 378 s), so the 70% rule is not met; seed and plan are confounded.",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-9-L5.json",
+          "quote": "outcome = \"extracted\""
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-9-L5.json",
+          "quote": "garage.0.fitted = [\"minigun@Mk3\",\"buster@Mk3\",\"cryo\",\"jets\",\"mk1\"]"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-8-L5.json",
+          "quote": "outcome = \"dead\""
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-5-L5.json",
+          "quote": "outcome = \"dead\""
+        }
+      ],
+      "routes_to": "architect"
+    },
+    {
+      "id": "QA-7",
+      "severity": "medium",
+      "title": "Pack A builds underperform at level 5: rail, plasma, mortar and winch builds die in wave 2 to 4",
+      "repro": [
+        "optimizer seeds 4 to 7, level 5"
+      ],
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-4-L5.json",
+          "quote": "garage.0.fitted = [\"rail@Mk2\",\"pile@Mk2\",\"vent\",\"jets\",\"mk2\"]"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-4-L5.json",
+          "quote": "endWave = 4"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-5-L5.json",
+          "quote": "garage.0.fitted = [\"minigun@Mk3\",\"plasma@Mk2\",\"mortar\",\"jets\",\"mk1\"]"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-6-L5.json",
+          "quote": "durationSec = 60.083"
+        }
+      ],
+      "routes_to": "architect"
+    },
+    {
+      "id": "QA-8",
+      "severity": "low",
+      "title": "The Nanite core cannot be bought (Crate-only), so no run fitted it",
+      "repro": [
+        "optimizer seed 6, levels 3 and 5: \"nanite\" in the build is skipped by CanBuy"
+      ],
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-6-L5.json",
+          "quote": "garage.0.fitted = [\"minigun@Mk3\",\"winch@Mk3\",\"jets\",\"mk2\"]"
+        },
+        {
+          "path": "unity/Assets/Core/Campaign/Parts.cs",
+          "quote": "Id = \"nanite\", ... Source = PartSource.Crate"
+        }
+      ],
+      "routes_to": "kr0"
+    }
+  ],
+  "ux_confusions": [
+    {
+      "id": "UX-1",
+      "where": "Netsight hand",
+      "what": "Ping, Decoy and Supply are cast rarely even by a pilot who holds them (Ping 0 to 6, Decoy 0 to 2, Supply 0 to 1 per run): little reason to pick them over Blackout and Mark.",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-6-L3.json",
+          "quote": "events.byType.PingStart = 6"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-7-L5.json",
+          "quote": "events.byType.DecoyStart = 2"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-9-L3.json",
+          "quote": "events.byType.SupplyDropped = 1"
+        }
+      ]
+    },
+    {
+      "id": "UX-2",
+      "where": "Bandwidth meter",
+      "what": "Winners waste meter at the cap: 115 s at 100 with 13 credits lost while 4 Blackouts were cast; non-casting runs waste more.",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-9-L5.json",
+          "quote": "bandwidth.secondsAtCap = 114.633"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-9-L5.json",
+          "quote": "bandwidth.creditsWhileAtCap = 13"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/feel-8-L1.json",
+          "quote": "bandwidth.secondsAtCap = 155.717"
+        }
+      ]
+    },
+    {
+      "id": "UX-3",
+      "where": "Pods",
+      "what": "Enemies take 37% of pods across optimizer runs (7 of 11 in one), so the pod-greedy player often arrives second.",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-9-L5.json",
+          "quote": "pods.stolenByEnemies = 7"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/optimizer-9-L5.json",
+          "quote": "pods.spawned = 11"
+        }
+      ]
+    }
+  ],
+  "best_moment": {
+    "what": "Optimizer seed 9, level 3: the boss down with buster Perfects, 33 Perfects and a clean extract with 795 scrap.",
+    "evidence": [
+      {
+        "path": "feedback/synthetic/qa/runs/optimizer-9-L3.json",
+        "quote": "ring.perfect = 33"
+      },
+      {
+        "path": "feedback/synthetic/qa/runs/optimizer-9-L3.json",
+        "quote": "scrap.held = 795"
+      }
+    ]
+  },
+  "worst_moment": {
+    "what": "Optimizer seed 8, level 5: a Mk3 shotgun build is dead at 144 s in wave 2, 11 sniper shots fired at it.",
+    "evidence": [
+      {
+        "path": "feedback/synthetic/qa/runs/optimizer-8-L5.json",
+        "quote": "durationSec = 144.167"
+      },
+      {
+        "path": "feedback/synthetic/qa/runs/optimizer-8-L5.json",
+        "quote": "events.byType.SniperShot = 11"
+      }
+    ]
+  },
+  "top_fixes": [
+    {
+      "fix": "Decide the cast budget: raise Blackout and Mark Bandwidth costs or slow the fill so a pilot casts about once a wave, or accept the rate and move the fail condition.",
+      "why": "Bandwidth spent is 80 to 90% of earned and Blackout is cast 7 times in 5 waves.",
+      "routes_to": "architect",
+      "refs": [
+        "QA-5"
+      ]
+    },
+    {
+      "fix": "Run a seed sweep (at least 6 seeds per build) on buster + cryo before any rebalance, then tune rail, plasma, mortar and winch against it.",
+      "why": "One seed per build cannot separate a dominant build from an easy seed.",
+      "routes_to": "architect",
+      "refs": [
+        "QA-6",
+        "QA-7"
+      ]
+    },
+    {
+      "fix": "Decide whether a loss should bank part of the haul: a clean extract banks 531 to 934, a death 0.",
+      "why": "Winners snowball and losers cannot catch up (held 53 to 422 lost in the dead runs).",
+      "routes_to": "kr0",
+      "refs": [
+        "QA-6"
+      ]
+    }
+  ],
+  "not_checked": [
+    "The 2x price-curve test: Parts.Price x 1.75 was read, but the entry bank (130 per level) is the runner's guess, so scrap per minute against price is not a clean test",
+    "Per-weapon kill credit for rail and plasma (the recorder files rail kills under minigun)",
+    "Seeds 8 and 9 reuse builds 0 and 1, so builds 2 to 7 have one seed each"
+  ],
+  "persona": "optimizer",
+  "request_id": "2026-11-03-optimizer",
+  "date": "2026-11-03"
+}

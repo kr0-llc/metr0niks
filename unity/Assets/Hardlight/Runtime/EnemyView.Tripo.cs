@@ -12,7 +12,13 @@ namespace Hardlight.Runtime
     {
         public static float WalkerLength = 1.0f, DroneSpan = 4.0f;    // multiples of the sim's height (walker) and radius (drone)
 
+        public static float WalkerBodyScale = 1.0f, WalkerLegScale = 0.62f, WalkerHipDrop = 0.55f, GaitSwing = 24f;
+        public const float Twos = 1f / 12f;           // ink motion: poses are held, so enemies animate on twos
+        static readonly Vector3 WalkerSeat = new Vector3(0.5f, 0.30f, 0.40f), LegHip = new Vector3(0.28f, 0.92f, 0.19f);
+        static readonly Vector3[] WalkerSockets = { new Vector3(0.20f, 0.30f, 0.65f), new Vector3(0.80f, 0.30f, 0.65f), new Vector3(0.20f, 0.30f, 0.15f), new Vector3(0.80f, 0.30f, 0.15f) };
         Transform tripoRoot, tBody, tTell;
+        readonly Transform[] tLegs = new Transform[4]; readonly Vector3[] tLegAt = new Vector3[4];
+        bool walkerSplit; float nextTick, heldPhase; Vector3 heldPos; Quaternion heldRot = Quaternion.identity;
         bool tripoOn, tripoBuilt;
         float tH;
 
@@ -44,10 +50,36 @@ namespace Hardlight.Runtime
             }
             else
             {
-                // pivot a little above the middle, so a lean tips the nose, not the whole walker about its feet
-                tBody = PInk.Pivot(tripoRoot, "Body", new Vector3(0, tH * 0.4f, 0));
-                TripoKit.Mount(tBody, a, yaw, tH * WalkerLength, new Vector3(0.5f, 0f, 0.5f), new Vector3(0, -tH * 0.4f, 0), mat, "tripo walker");
-                tTell = PInk.Pivot(tBody, "tell", new Vector3(0, tH * 0.62f, 0));
+                var wb = TripoKit.Get(TripoPart.WalkerBody); var wl = TripoKit.Get(TripoPart.WalkerLeg);
+                if (wb != null && wl != null)
+                {
+                    // v2: hull and four legs (ASSET-033). The hull rides on its hips; each leg hangs from a socket and swings in a diagonal gait.
+                    var mb = TripoKit.MakeMaterial(wb, PInk.Orange); var ml = TripoKit.MakeMaterial(wl, PInk.Orange);
+                    TripoKit.GradeGov(mb); TripoKit.GradeGov(ml);
+                    mb.SetFloat("_GradeKeep", 0.08f); ml.SetFloat("_GradeKeep", 0.05f);      // off-white and slate with only a little red kept (the boards' police robots)
+                    if (Elite) { mb.SetColor("_BaseColor", new Color(1f, 0.93f, 0.84f)); ml.SetColor("_BaseColor", new Color(1f, 0.93f, 0.84f)); }
+                    mats.Add(mb); mats.Add(ml);
+                    float yb = TripoKit.Yaw[(int)TripoPart.WalkerBody], yl = TripoKit.Yaw[(int)TripoPart.WalkerLeg];
+                    float sB = tH * WalkerBodyScale, sL = tH * WalkerLegScale;
+                    tBody = PInk.Pivot(tripoRoot, "Body", new Vector3(0, tH * WalkerHipDrop, 0));
+                    TripoKit.Mount(tBody, wb, yb, sB, WalkerSeat, Vector3.zero, mb, "tripo walker body");
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var at = TripoKit.Point(wb, yb, sB, WalkerSeat, Vector3.zero, WalkerSockets[i]);
+                        var piv = PInk.Pivot(tBody, "leg" + i, at);
+                        if (i % 2 == 0) piv.localScale = new Vector3(-1, 1, 1);        // left-hand legs are the mirror
+                        TripoKit.Mount(piv, wl, yl, sL, LegHip, Vector3.zero, ml, "tripo walker leg");
+                        tLegs[i] = piv; tLegAt[i] = at;
+                    }
+                    walkerSplit = true;
+                }
+                else
+                {
+                    // v1: one rigid mesh; pivot a little above the middle, so a lean tips the nose, not the whole walker about its feet
+                    tBody = PInk.Pivot(tripoRoot, "Body", new Vector3(0, tH * 0.4f, 0));
+                    TripoKit.Mount(tBody, a, yaw, tH * WalkerLength, new Vector3(0.5f, 0f, 0.5f), new Vector3(0, -tH * 0.4f, 0), mat, "tripo walker");
+                }
+                tTell = PInk.Pivot(tBody, "tell", new Vector3(0, tH * (walkerSplit ? 0.35f : 0.62f), 0));
                 PInk.Ball(tTell, Vector3.zero, Vector3.one * tH * 0.16f, M(Feel.HlPalette.GovGlow, true));
                 tTell.gameObject.SetActive(false);
             }
@@ -63,10 +95,17 @@ namespace Hardlight.Runtime
 
         void RenderTripo(Enemy e, float t, float stag)
         {
+            // animate on twos: the pose is recomputed twelve times a second and held between (a hit snaps to its pose and holds)
+            bool tick = Time.time >= nextTick;
+            if (tick) nextTick = Time.time + Twos;
             if (Kind == EnemyKind.Drone)
             {
-                tBody.localPosition = new Vector3(0, Mathf.Sin(t * 2.1f) * tH * 0.12f, 0);
-                tBody.localRotation = Quaternion.Euler(Mathf.Sin(t * 1.3f) * 6f + stag * 25f + (e.KnockT > 0 ? 30 : 0), 0, Mathf.Cos(t * 1.1f) * 6f);
+                if (tick)
+                {
+                    heldPos = new Vector3(0, Mathf.Sin(t * 2.1f) * tH * 0.12f, 0);
+                    heldRot = Quaternion.Euler(Mathf.Sin(t * 1.3f) * 6f + stag * 25f + (e.KnockT > 0 ? 30 : 0), 0, Mathf.Cos(t * 1.1f) * 6f);
+                }
+                tBody.localPosition = heldPos; tBody.localRotation = heldRot;
                 return;
             }
             float speed = new Vector2(e.Vx, e.Vz).magnitude;
@@ -74,8 +113,25 @@ namespace Hardlight.Runtime
             phase += speed * Time.deltaTime * 0.9f;
             float walk = Mathf.Clamp01(speed / 2f);
             float lean = e.State == EState.Tell ? -12f : e.State == EState.Charge ? 18f : 0f;
-            tBody.localPosition = new Vector3(0, tH * 0.4f + Mathf.Abs(Mathf.Sin(phase)) * tH * 0.035f * walk, 0);
-            tBody.localRotation = Quaternion.Euler(lean - stag * 22f + Mathf.Sin(t * 9f) * stag * 6f + Mathf.Cos(phase * 2f) * 2f * walk, 0, Mathf.Sin(phase) * 3.5f * walk);
+            float baseY = tH * (walkerSplit ? WalkerHipDrop : 0.4f);
+            if (tick)
+            {
+                heldPhase = phase;
+                heldPos = new Vector3(0, baseY + Mathf.Abs(Mathf.Sin(phase)) * tH * 0.035f * walk, 0);
+                heldRot = Quaternion.Euler(lean - stag * 22f + Mathf.Sin(t * 9f) * stag * 6f + Mathf.Cos(phase * 2f) * 2f * walk, 0, Mathf.Sin(phase) * 3.5f * walk);
+            }
+            tBody.localPosition = heldPos; tBody.localRotation = heldRot;
+            if (walkerSplit)
+            {
+                // diagonal gait: front-left with rear-right, front-right with rear-left; a leg swings about its hip and lifts on the forward half
+                for (int i = 0; i < 4; i++)
+                {
+                    float ph = heldPhase * 1.6f + (i == 0 || i == 3 ? 0f : Mathf.PI);
+                    float sw = Mathf.Sin(ph) * GaitSwing * walk;
+                    tLegs[i].localRotation = Quaternion.Euler(sw, 0, 0);
+                    tLegs[i].localPosition = tLegAt[i] + Vector3.up * Mathf.Max(0f, Mathf.Cos(ph)) * tH * 0.05f * walk;
+                }
+            }
             tTell.gameObject.SetActive(e.State == EState.Tell || e.State == EState.Charge);
         }
     }

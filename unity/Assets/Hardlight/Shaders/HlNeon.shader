@@ -52,7 +52,9 @@ Shader "Hardlight/Neon"
                 HlClipColour(i.positionWS, i.positionCS.xy);
                 float m = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).r;
                 float hum = 1.0 - _Hum * (0.5 + 0.5 * sin(_Time.y * 1.7 + i.color.a * 40.0));
-                float3 c = lerp(_Back.rgb, i.color.rgb * _Intensity * hum, m);
+                float3 glow = i.color.rgb * _Intensity * hum;
+                glow *= min(1.0, 1.18 / max(max(glow.r, max(glow.g, glow.b)), 0.001));     // look 5: signs stay flat pink or cyan; a clamp keeps them from blooming to white blobs
+                float3 c = lerp(_Back.rgb, glow, m);
                 // fog only on the backing; the neon cuts through the haze like on the boards
                 c = lerp(MixFog(c, i.fog), c, m);
                 return half4(c, 1);

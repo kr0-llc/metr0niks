@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace Hardlight.Runtime
 {
-    public enum TripoPart { Torso, Minigun, Bunker, Leg, Walker, Drone }
+    public enum TripoPart { Torso, Minigun, Bunker, Leg, Walker, Drone, Thigh, Shin, Housing, Barrels, WalkerBody, WalkerLeg, Rubble }
 
     // A view that has a Tripo-mesh look and a primitive look; F1 flips them all (ActorViews.Update).
     public interface ITripoView { void ApplyTripo(bool on); }
@@ -21,12 +21,13 @@ namespace Hardlight.Runtime
         public static bool Enabled = true;                 // default Tripo; F1 flips it
         public const int TextureSize = 2048;
 
-        static readonly string[] files = { "breaker-torso", "breaker-arm-minigun", "breaker-arm-bunker", "breaker-leg", "police-walker", "riot-drone" };
+        static readonly string[] files = { "breaker-torso", "breaker-arm-minigun", "breaker-arm-bunker", "breaker-leg", "police-walker", "riot-drone",
+            "breaker-thigh", "breaker-shin", "breaker-minigun-housing", "breaker-barrels", "walker-body", "walker-leg", "rubble-pile" };
         // Total yaw about Y that turns each mesh to face +Z in Unity: 90 degrees is the GLB's scene node (Tripo's -90 about Y in
         // glTF), then each mesh's own forward axis (README table; glTF yaw reads with the opposite sign after glTFast's handedness flip).
-        public static readonly float[] Yaw = { 90f, 90f, 180f, 90f, 0f, 90f };
-        static readonly TripoAsset[] cache = new TripoAsset[6];
-        static readonly bool[] tried = new bool[6];
+        public static readonly float[] Yaw = { 90f, 90f, 180f, 90f, 0f, 90f, 90f, 90f, 0f, 180f, 0f, 0f, 0f };   // v2 parts (ASSET-033): code yaw = 90 - README yaw (the v1 rule), tuned on import
+        static readonly TripoAsset[] cache = new TripoAsset[13];
+        static readonly bool[] tried = new bool[13];
         static readonly List<ITripoView> views = new List<ITripoView>();
 
         public static bool Available(TripoPart p) => Get(p) != null;

@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="16" result="Failed(Child)" total="16" passed="15" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-02 22:50:31Z" end-time="2026-11-02 22:51:18Z" duration="47.6432252">
+  <test-suite type="TestSuite" id="1029" name="unity" fullname="unity" runstate="Runnable" testcasecount="16" result="Failed" site="Child" start-time="2026-11-02 22:50:31Z" end-time="2026-11-02 22:51:18Z" duration="47.643225" total="16" passed="15" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1052" name="Hardlight.PlayModeTests.dll" fullname="F:/Developer/Metr0niks-hardlight-build/unity/Library/ScriptAssemblies/Hardlight.PlayModeTests.dll" runstate="Runnable" testcasecount="16" result="Failed" site="Child" start-time="2026-11-02 22:50:31Z" end-time="2026-11-02 22:51:18Z" duration="47.634419" total="16" passed="15" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="114764" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1053" name="Hardlight" fullname="Hardlight" runstate="Runnable" testcasecount="16" result="Failed" site="Child" start-time="2026-11-02 22:50:31Z" end-time="2026-11-02 22:51:18Z" duration="47.633842" total="16" passed="15" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1054" name="Tests" fullname="Hardlight.Tests" runstate="Runnable" testcasecount="16" result="Failed" site="Child" start-time="2026-11-02 22:50:31Z" end-time="2026-11-02 22:51:18Z" duration="47.633466" total="16" passed="15" failed="1" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestFixture" id="1030" name="HeavyTimingPlayTests" fullname="Hardlight.Tests.HeavyTimingPlayTests" classname="Hardlight.Tests.HeavyTimingPlayTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-02 22:50:31Z" end-time="2026-11-02 22:50:34Z" duration="3.901677" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1031" name="HoldSixtyTicksAndRelease_IsAPerfectThatKnocksTheWalkerBack" fullname="Hardlight.Tests.HeavyTimingPlayTests.HoldSixtyTicksAndRelease_IsAPerfectThatKnocksTheWalkerBack" methodname="HoldSixtyTicksAndRelease_IsAPerfectThatKnocksTheWalkerBack" classname="Hardlight.Tests.HeavyTimingPlayTests" runstate="Runnable" seed="1899774865" result="Passed" start-time="2026-11-02 22:50:31Z" end-time="2026-11-02 22:50:33Z" duration="2.574503" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1032" name="ReleaseAfterFortyTicks_IsAMiss" fullname="Hardlight.Tests.HeavyTimingPlayTests.ReleaseAfterFortyTicks_IsAMiss" methodname="ReleaseAfterFortyTicks_IsAMiss" classname="Hardlight.Tests.HeavyTimingPlayTests" runstate="Runnable" seed="2018775139" result="Passed" start-time="2026-11-02 22:50:33Z" end-time="2026-11-02 22:50:34Z" duration="1.314048" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1033" name="LoopPlayTests" fullname="Hardlight.Tests.LoopPlayTests" classname="Hardlight.Tests.LoopPlayTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 22:50:34Z" end-time="2026-11-02 22:50:42Z" duration="7.279635" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1036" name="Abandon_MidRaid_IsADeath" fullname="Hardlight.Tests.LoopPlayTests.Abandon_MidRaid_IsADeath" methodname="Abandon_MidRaid_IsADeath" classname="Hardlight.Tests.LoopPlayTests" runstate="Runnable" seed="1720732410" result="Passed" start-time="2026-11-02 22:50:34Z" end-time="2026-11-02 22:50:36Z" duration="1.949852" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1035" name="Pause_StopsTheSimTicks" fullname="Hardlight.Tests.LoopPlayTests.Pause_StopsTheSimTicks" methodname="Pause_StopsTheSimTicks" classname="Hardlight.Tests.LoopPlayTests" runstate="Runnable" seed="844182722" result="Passed" start-time="2026-11-02 22:50:36Z" end-time="2026-11-02 22:50:38Z" duration="1.906857" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1034" name="TitleGarageBuyDropInExtractReport_BankAndLevel2Show" fullname="Hardlight.Tests.LoopPlayTests.TitleGarageBuyDropInExtractReport_BankAndLevel2Show" methodname="TitleGarageBuyDropInExtractReport_BankAndLevel2Show" classname="Hardlight.Tests.LoopPlayTests" runstate="Runnable" seed="531785070" result="Passed" start-time="2026-11-02 22:50:38Z" end-time="2026-11-02 22:50:42Z" duration="3.420449" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Hardlight: Extracted on wave 5 at 0 s; first contact -1.0 s, longest gap with no enemy in view 0.3 s
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1037" name="MenuInputPlayTests" fullname="Hardlight.Tests.MenuInputPlayTests" classname="Hardlight.Tests.MenuInputPlayTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 22:50:42Z" end-time="2026-11-02 22:50:46Z" duration="4.575571" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1038" name="AMouseClick_OnTheTitle_ThenTheGarage_ReachesTheRaid" fullname="Hardlight.Tests.MenuInputPlayTests.AMouseClick_OnTheTitle_ThenTheGarage_ReachesTheRaid" methodname="AMouseClick_OnTheTitle_ThenTheGarage_ReachesTheRaid" classname="Hardlight.Tests.MenuInputPlayTests" runstate="Runnable" seed="791831870" result="Passed" start-time="2026-11-02 22:50:42Z" end-time="2026-11-02 22:50:44Z" duration="2.065037" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1039" name="Briefing_EscAndBack_ReturnToTheGarage_AndMusicSettingSaves" fullname="Hardlight.Tests.MenuInputPlayTests.Briefing_EscAndBack_ReturnToTheGarage_AndMusicSettingSaves" methodname="Briefing_EscAndBack_ReturnToTheGarage_AndMusicSettingSaves" classname="Hardlight.Tests.MenuInputPlayTests" runstate="Runnable" seed="1271423165" result="Passed" start-time="2026-11-02 22:50:44Z" end-time="2026-11-02 22:50:45Z" duration="1.269340" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1040" name="Enter_PressesTheFocusedButton_AndEscGoesBack" fullname="Hardlight.Tests.MenuInputPlayTests.Enter_PressesTheFocusedButton_AndEscGoesBack" methodname="Enter_PressesTheFocusedButton_AndEscGoesBack" classname="Hardlight.Tests.MenuInputPlayTests" runstate="Runnable" seed="1012917537" result="Passed" start-time="2026-11-02 22:50:45Z" end-time="2026-11-02 22:50:46Z" duration="1.231132" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1041" name="NetPlayTests" fullname="Hardlight.Tests.NetPlayTests" classname="Hardlight.Tests.NetPlayTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-11-02 22:50:46Z" end-time="2026-11-02 22:51:14Z" duration="27.274048" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1044" name="Guest_DropAndRejoin_RunnerFastForwardsToTheHostsHash" fullname="Hardlight.Tests.NetPlayTests.Guest_DropAndRejoin_RunnerFastForwardsToTheHostsHash" methodname="Guest_DropAndRejoin_RunnerFastForwardsToTheHostsHash" classname="Hardlight.Tests.NetPlayTests" runstate="Runnable" seed="1291968653" result="Passed" start-time="2026-11-02 22:50:46Z" end-time="2026-11-02 22:50:57Z" duration="10.797169" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[HLNET note Dropped 
+HLNET note PilotLeft kr0
+HLNET note PilotRejoined kr0
+]]></output>
+            </test-case>
+            <test-case id="1045" name="Guest_HostVanishes_NotDeadBanksNothingAndInRaidClears" fullname="Hardlight.Tests.NetPlayTests.Guest_HostVanishes_NotDeadBanksNothingAndInRaidClears" methodname="Guest_HostVanishes_NotDeadBanksNothingAndInRaidClears" classname="Hardlight.Tests.NetPlayTests" runstate="Runnable" seed="295827800" result="Passed" start-time="2026-11-02 22:50:57Z" end-time="2026-11-02 22:51:01Z" duration="4.153818" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[HLNET note HostLeft 
+]]></output>
+            </test-case>
+            <test-case id="1043" name="Host_AbandonIsADeathAndThePartnerSeesHerLeave" fullname="Hardlight.Tests.NetPlayTests.Host_AbandonIsADeathAndThePartnerSeesHerLeave" methodname="Host_AbandonIsADeathAndThePartnerSeesHerLeave" classname="Hardlight.Tests.NetPlayTests" runstate="Runnable" seed="1077624348" result="Passed" start-time="2026-11-02 22:51:01Z" end-time="2026-11-02 22:51:05Z" duration="3.273120" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[HLNET note HostLeft 
+]]></output>
+            </test-case>
+            <test-case id="1042" name="Host_LobbyToRaid_TwoMechsAndEqualHashesOnBothMachines" fullname="Hardlight.Tests.NetPlayTests.Host_LobbyToRaid_TwoMechsAndEqualHashesOnBothMachines" methodname="Host_LobbyToRaid_TwoMechsAndEqualHashesOnBothMachines" classname="Hardlight.Tests.NetPlayTests" runstate="Runnable" seed="820214925" result="Passed" start-time="2026-11-02 22:51:05Z" end-time="2026-11-02 22:51:12Z" duration="7.118650" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1047" name="Hud_TheGuestIsCyanAndTheHostOrange" fullname="Hardlight.Tests.NetPlayTests.Hud_TheGuestIsCyanAndTheHostOrange" methodname="Hud_TheGuestIsCyanAndTheHostOrange" classname="Hardlight.Tests.NetPlayTests" runstate="Runnable" seed="1855204587" result="Passed" start-time="2026-11-02 22:51:12Z" end-time="2026-11-02 22:51:12Z" duration="0.001766" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1046" name="Solo_DropInStillWorksWithoutAnyNetwork" fullname="Hardlight.Tests.NetPlayTests.Solo_DropInStillWorksWithoutAnyNetwork" methodname="Solo_DropInStillWorksWithoutAnyNetwork" classname="Hardlight.Tests.NetPlayTests" runstate="Runnable" seed="1845041293" result="Passed" start-time="2026-11-02 22:51:12Z" end-time="2026-11-02 22:51:14Z" duration="1.927215" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1048" name="NetsightPlayTests" fullname="Hardlight.Tests.NetsightPlayTests" classname="Hardlight.Tests.NetsightPlayTests" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-11-02 22:51:14Z" end-time="2026-11-02 22:51:16Z" duration="1.957752" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-case id="1049" name="Tab_OpensTheOverlay_AndTheSimKeepsFullRate_AndTheMechBraces" fullname="Hardlight.Tests.NetsightPlayTests.Tab_OpensTheOverlay_AndTheSimKeepsFullRate_AndTheMechBraces" methodname="Tab_OpensTheOverlay_AndTheSimKeepsFullRate_AndTheMechBraces" classname="Hardlight.Tests.NetsightPlayTests" runstate="Runnable" seed="306714686" result="Failed" start-time="2026-11-02 22:51:14Z" end-time="2026-11-02 22:51:16Z" duration="1.953924" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <failure>
+                <message><![CDATA[  ticks per second 0 against 47
+  Expected: in range (0.8,1.25)
+  But was:  0.0f
+]]></message>
+                <stack-trace><![CDATA[at Hardlight.Tests.NetsightPlayTests+<Tab_OpensTheOverlay_AndTheSimKeepsFullRate_AndTheMechBraces>d__0.MoveNext () [0x0034f] in F:\Developer\Metr0niks-hardlight-build\unity\Assets\Hardlight\Tests\PlayMode\NetsightPlayTests.cs:39
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__8.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@80f691d4262b\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:52
+]]></stack-trace>
+              </failure>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1050" name="PodBeaconPlayTests" fullname="Hardlight.Tests.PodBeaconPlayTests" classname="Hardlight.Tests.PodBeaconPlayTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-02 22:51:16Z" end-time="2026-11-02 22:51:18Z" duration="2.643092" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1051" name="PodsGetBeacons_TheWarningStartsAtTwoLeft_AndALostPodFizzles" fullname="Hardlight.Tests.PodBeaconPlayTests.PodsGetBeacons_TheWarningStartsAtTwoLeft_AndALostPodFizzles" methodname="PodsGetBeacons_TheWarningStartsAtTwoLeft_AndALostPodFizzles" classname="Hardlight.Tests.PodBeaconPlayTests" runstate="Runnable" seed="2048717420" result="Passed" start-time="2026-11-02 22:51:16Z" end-time="2026-11-02 22:51:18Z" duration="2.642234" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: C:/Users/Kelvin Rojas/AppData/LocalLow/DefaultCompany/unity\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

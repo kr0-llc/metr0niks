@@ -33,12 +33,13 @@ namespace Hardlight.Runtime.Garage
 
         // look 4: the workshop is busy (shelves, pipes, tools), so the same brush weight reads as a dark mass; lighter lines while it shows
         float lineSil, lineInt; bool linesEased;
-        void OnEnable()
+        // look 6: eased every frame (the runner's InkGrade and the feel layer set the weights after OnEnable, which left the bay at full weight)
+        void LateUpdate()
         {
             var look = HlRunner.Instance != null && HlRunner.Instance.FeelLayer != null ? HlRunner.Instance.FeelLayer.Look : null;
-            if (look == null || linesEased) return;
-            lineSil = look.Silhouette; lineInt = look.Interior; linesEased = true;
-            look.Silhouette = lineSil * 0.75f; look.Interior = lineInt * 0.85f;
+            if (look == null) return;
+            if (!linesEased) { lineSil = look.Silhouette; lineInt = look.Interior; linesEased = true; }
+            look.Silhouette = Mathf.Min(lineSil, 3.8f) * 0.55f; look.Interior = Mathf.Min(lineInt, 1.2f) * 0.5f;
         }
 
         void OnDisable()

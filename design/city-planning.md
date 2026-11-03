@@ -14,7 +14,8 @@ All numbers use the **8 m mech** as the unit. The macro walk is unchanged: 8 m c
 
 | Preset | L x W | Area | Note |
 | --- | --- | --- | --- |
-| Legacy size (default) | 1536 x 1536 | 2.4 km² | Today's size; with every new system off it is today's city and goldens |
+| Legacy size | 1536 x 1536 | 2.4 km² | Today's size; with every new system off it is today's city and goldens |
+| **Default** (kr0, 2 Nov: "the scale could be larger") | 2560 x 2560 | 6.6 km² | Room for a 6 m mech and 4 crew; the 600 m slum ring, core, bases and campuses fit without relaxed rules |
 | District | 3072 x 2048 | 6.3 km² | Two interchanges |
 | Manhattan | 6144 x 2304 | 14.2 km² | A Manhattan-like island strip (Manhattan itself is about 21.6 x 3.7 km); three interchanges |
 
@@ -51,7 +52,7 @@ Every highway and rail line is a **path of nodes** and may end only at: the city
 | Metro line | 6 m tunnel | -24 | any | any | Stations every 256 to 384 m, 2 street kiosks each |
 | Tram loop | 8, arterial median | 0 | flat | 24 | Wire masts every 24 m |
 
-**Highways.** Four legs leave each stacked interchange, one per deck, so it is a real 4-level junction: **West** leaves deck 1 (24 m) at the bottom arc's west end; **East** leaves deck 2 (48 m) at the top arc's east end and ramps to 24; the **canyon leg** (facing the avenue band) leaves the upper deck of its arc (72 or 96 m), holds that height over the avenue and both walls plus 64 m, piercing the wall towers through a 32 x 16 m portal, then ramps to 24; the **far leg** leaves the lower deck and settles at 24. Each leg runs to the city edge or, at larger sizes, becomes the **trunk** to the next interchange. Ramp pairs every 384 to 512 m, the first at least 192 m from the interchange. The ground under any highway is a 32 m arterial (the frontage road). No highway over the plaza disc or the plaza zone (288 m half-size) or along the avenue: interchange placement redraws x (at most 40 tries) until the canyon leg is at least 216 m from the plaza centre; failing that, the canyon leg bends (R 104) and ends at the west or east leg in a T junction at 24 m.
+**Highways.** Four legs leave each stacked interchange, one per deck, so it is a real 4-level junction: **West** leaves deck 1 (24 m) at the bottom arc's west end; **East** leaves deck 2 (48 m) at the top arc's east end and ramps to 24; the **canyon leg** (facing the avenue band) leaves the upper deck of its arc (72 or 96 m), holds that height over the avenue and both walls plus 64 m, piercing the wall towers through a 32 x 16 m portal, then ramps to 24; the **far leg** leaves the lower deck and settles at 24. Each leg runs to the city edge or, at larger sizes, becomes the **trunk** to the next interchange. Ramp pairs every 384 to 512 m, the first at least 192 m from the interchange. The ground under any highway is a 40 m arterial (the frontage road; 32 m in Legacy). No highway over the plaza disc or the plaza zone (288 m half-size) or along the avenue: interchange placement redraws x (at most 40 tries) until the canyon leg is at least 216 m from the plaza centre; failing that, the canyon leg bends (R 104) and ends at the west or east leg in a T junction at 24 m.
 
 **El rail.**
 - **Line 1, the Avenue line:** the avenue viaduct raised to 40, from the city edge along the avenue's tail and down the canyon to the **Plaza terminal** spanning the plaza mouth (buffer stops, a red government checkpoint at the stairs). The only rail into the core.
@@ -84,8 +85,8 @@ A **zone map** of 128 m tiles is laid after the networks and before the lots. Ea
 **Inner-city slum rules.** The Undercity is the bottom of society: poverty, trash, many small shops. Slums sit inside the city, not only at its edge.
 - **Share:** 15 to 25 percent of the tiles with d under 600 (default 20); at least one patch per 1.5 km² of city.
 - **Patches:** 2 to 6 tiles (256 to 768 m across), each touching at least one core or Xenu Spire tile (the contrast is the point) but never the plaza disc, the avenue floor or a hospital.
-- **Density:** lots 8 to 24 m, 80 to 90 percent of ground built; 8 m alleys every 32 m; tenements 16 to 64 m with shacks stacked on roofs; cables, laundry and signs only above 12 m so the alleys keep mech headroom.
-- **Room to fight:** a 16 m local every 96 m through each patch, and a 32 x 32 m market square (trash heaps 4 to 8 m tall and burning barrels as cover) in every tile.
+- **Density (unchanged by the scale pass):** lots 8 to 24 m, 80 to 90 percent of ground built; 8 m alleys every 32 m; tenements 16 to 64 m with shacks stacked on roofs; cables, laundry and signs only above 12 m so the alleys keep mech headroom.
+- **Room to fight:** a 24 m street through the middle of every big slum block (every slum tile keeps one; alleys stay 8 m, crew only), and a 32 x 32 m market square (trash heaps 4 to 8 m tall and burning barrels as cover) in every tile.
 - **Shops:** each stall or ground-floor front draws one of 8 kinds: noodle bar, chop shop (second-hand cyber limbs), pawn and scrap dealer, pharmacy stall, water seller, signal and repair booth, bar, shrine. Each kind has its own awning colour and sign shape (no words).
 - **Light:** almost no sodium lamps (the government does not light it); WinWarm windows, pink and cyan crew tags, neon only on shops.
 
@@ -146,12 +147,14 @@ Every lot gets a **use** from its zone's table. Footprints and heights in 8 m mu
 
 ## 7. Generation controls
 
-Live knobs in the Metro Lab panel. A plan knob regenerates the plan and flushes chunks; a view knob only redraws. The panel shows a copyable **settings string** (seed plus non-default knobs) and presets: Default (1536 m, new systems on), Legacy (1536 m, new systems off: today's city), District, Manhattan, Dense core, Sprawl, Industrial.
+**Scale and density for an 8 m, 6 m wide mech (kr0 and the coordinator, 2 Nov).** Streets: arterials 40 m (guard: at least 4 mech widths, 24 m), locals 24 m (guard 3 widths, 18 m, so 24 on the 8 m grid), frontage 40 m, slum alleys 8 m. Blocks 128 to 192 m (arterials 256 to 352 m apart); lots 48 to 80 m along the street, which is a building of 24 to 64 m plus a 16 m gap; setback 8 m from the street; building gap 16 m (guard: at least 2 mech widths, 12 m, so 16 on the grid, non-slum lots; slum, avenue walls and districts exempt); 12 percent of non-slum lots stay open (plaza, parking yard, freight yard, rubble lot, courtyard); towers at least 96 m apart. Ground coverage by buildings per zone group, measured by `MetroStats` (gross of the zone including streets; blocks only in brackets): core and corporate 33 percent (59), residential 32 (60), industrial 31 (52), slum 29 (86); Legacy-scale before: 41 (92), 31 (86), 41 (93), 32 (79). Targets were at most 50, 55 and 45 percent gross. The `Mech` knob turns the guards on (Default and every preset but Legacy); the panel's sliders take the guards as their floor and the plan clamps whatever a settings string asks for.
+
+Live knobs in the Metro Lab panel. A plan knob regenerates the plan and flushes chunks; a view knob only redraws. The panel shows a copyable **settings string** (seed plus non-default knobs) and presets: Default (2560 m, new systems on), Legacy (1536 m, new systems off: today's city), District (3584 x 2560), Manhattan (6144 x 2560), Dense core, Sprawl (3072 square), Industrial.
 
 | Knob | Range | Default |
 | --- | --- | --- |
 | Seed | 0 to 2,147,483,647, reroll and lock | 4 |
-| City length L / width W | L 1280 to 6144 m, W 1280 to 3072 m, steps of 256 | 1536 / 1536 |
+| City length L / width W | L 1280 to 6144 m, W 1280 to 3072 m, steps of 256 | 2560 / 2560 |
 | Areas: avenue, plaza, interchange | on or off each (dependants fall back: Line 1 ends at a plain terminal, highways meet at a T) | on |
 | District mix | Weight 0 to 100 per zone; core radius 192 to 512 m | 50 each; 384 |
 | Inner-city slum share | 0 to 40 percent of tiles with d under 600; patch size 2 to 6 tiles | 20; 2 to 6 |
@@ -164,7 +167,10 @@ Live knobs in the Metro Lab panel. A plan knob regenerates the plan and flushes 
 | Security bases | 0.5 to 2 per 2.4 km² | 1 |
 | Building-type weights | 0 to 100 per type (0 removes it; its minimum relaxes) | 50 |
 | Height gradient | Core cap 160 to 416 m; edge cap 24 to 160 m; linear or steep | 416; 64; linear |
-| Tower chance / density | 0 to 20 percent / park chance 0 to 15 percent, lot width 16 to 48 m | 5 / 4, 16 to 40 |
+| Tower chance / density | 0 to 20 percent / park chance 0 to 15 percent, lot width 16 to 96 m | 5 / 4, 48 to 80 |
+| Street width / local width / block size | arterial 24 to 64 m / local 16 to 40 m / block 64 to 256 m | 40 / 24 / 192 |
+| Setback / building gap / open space / tower spacing | 0 to 16 m / 0 to 32 m / 0 to 30 percent / 0 to 256 m | 8 / 16 / 12 / 96 |
+| Mech-scale guards | on or off | on (Legacy off) |
 | Surveillance, neon, tags | Spire spacing 96 to 384 m in the core; neon 0 to 50 percent; crew tag gradient 0 to 100 | 128; 18; 50 |
 | Trash and shops (slum, Undercity) | Trash heaps per tile 0 to 12; shop kinds 4 to 8 | 6; 8 |
 | Overlays (view) | Network colours, zone tint, type labels, network graph in Netsight cyan | off |

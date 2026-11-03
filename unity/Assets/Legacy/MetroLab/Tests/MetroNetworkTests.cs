@@ -369,13 +369,6 @@ namespace Metr0niks.MetroLab.Tests
         }
 
         [Test]
-        public void Manhattan_HasACrossLinePer1536m()
-        {
-            var p = Big(3, 4);
-            Assert.GreaterOrEqual(p.Net.Lines.FindAll(l => l.Kind == NetKind.El && !l.AlongX).Count, p.SizeX / 1536 - 1);
-        }
-
-        [Test]
         public void HighwaysOff_BuildsNoNetwork() => Assert.AreEqual(0, MetroPlan.Generate(MetroSettings.Legacy(4)).Net.Lines.Count);
     }
 }

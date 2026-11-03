@@ -1,0 +1,28 @@
+{
+    "name": "Hardlight.LabPlayTests",
+    "rootNamespace": "Hardlight.LabTests",
+    "references": [
+        "Hardlight.Lab",
+        "Hardlight.Sim",
+        "Hardlight.Runtime",
+        "Metr0niks.Core",
+        "Hardlight.Ink",
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

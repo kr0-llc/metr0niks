@@ -1,0 +1,178 @@
+{
+  "persona": "rookie",
+  "plays": "Stands still 10 s, aims slowly, never dashes, random-length heavy holds, taps Tab without casting, reads the Extract prompt late. Buys nothing.",
+  "seed": 8,
+  "level": 3,
+  "players": 1,
+  "plan": {
+    "contract": "BringItDown",
+    "condition": "HeatWave",
+    "twist": "Wave4Elite"
+  },
+  "garage": [
+    {
+      "pilot": 0,
+      "entryBank": 260,
+      "bankAfterGarage": 260,
+      "fitted": ["minigun", "pile", "jets", "mk1"]
+    }
+  ],
+  "outcome": "dead",
+  "endWave": 1,
+  "overtime": false,
+  "durationSec": 51.75,
+  "wallMs": 617.104,
+  "ticks": 3105,
+  "timeToFirstContactSec": 10.1,
+  "longestQuietGapSec": 10.083,
+  "longestQuietGapWithEnemiesSec": 9.067,
+  "deaths": 1,
+  "deathSecs": [51.75],
+  "damageTakenBySource": {
+    "shot": 101.5,
+    "ram": 0,
+    "collapse": 0,
+    "dropIn": 0
+  },
+  "damageTaken": 101.5,
+  "damageDealt": 360,
+  "kills": {
+    "total": 4,
+    "drone": 4,
+    "walker": 0,
+    "byWeapon": {
+      "minigun": 4
+    },
+    "byGrade": {
+      "none": 4
+    },
+    "byHitKind": {
+      "light": 4,
+      "heavy": 0,
+      "collapse": 0,
+      "knock": 0
+    }
+  },
+  "ring": {
+    "perfect": 0,
+    "good": 1,
+    "miss": 5,
+    "perfectRate": 0,
+    "heavyDenied": 0,
+    "peakCombo": 1
+  },
+  "scrap": {
+    "dropped": 11,
+    "fromKills": 11,
+    "held": 6,
+    "banked": 0,
+    "perMinute": 6.957,
+    "fromKillsCredited": 6,
+    "fromCollapse": 0,
+    "fromContract": 0
+  },
+  "pods": {
+    "spawned": 2,
+    "taken": 0,
+    "stolenByEnemies": 2,
+    "despawnedUntaken": 0
+  },
+  "bandwidth": {
+    "earned": 8,
+    "spent": 0,
+    "secondsAtCap": 0,
+    "creditsWhileAtCap": 0,
+    "final": 8
+  },
+  "powers": {
+    "blackoutCast": 0,
+    "markCast": 0,
+    "blackoutDeniedNoBandwidth": 0,
+    "markDeniedNoBandwidth": 0,
+    "markDeniedNoPillar": 0
+  },
+  "heatLockouts": 3,
+  "chunksBroken": 0,
+  "spansDropped": 0,
+  "waves": [
+    {
+      "wave": 1,
+      "startSec": 1.017,
+      "durationSec": 50.3,
+      "cleared": true
+    }
+  ],
+  "extractPrompt": {
+    "pressedExtract": false,
+    "endedByTimerWithoutPress": false,
+    "overtimeWavesStarted": 0
+  },
+  "events": {
+    "total": 561,
+    "perMinute": 650.435,
+    "perMinuteWithoutShots": 413.913,
+    "maxInOneTick": 6,
+    "ticksWith8OrMore": 0,
+    "byType": {
+      "Shot": 204,
+      "EnemyHit": 90,
+      "EnemyKilled": 4,
+      "EnemyShot": 44,
+      "EnemySpawn": 5,
+      "EnemyLanded": 5,
+      "MechHit": 13,
+      "MechDead": 1,
+      "Heavy": 6,
+      "RingStart": 7,
+      "Overheat": 3,
+      "Cooled": 3,
+      "ChunkDamaged": 109,
+      "ChunkStage": 1,
+      "ScrapDropped": 4,
+      "ScrapCollected": 6,
+      "WaveStart": 1,
+      "WaveCleared": 1,
+      "Marked": 2,
+      "RaidLost": 1,
+      "DroneTell": 45,
+      "PodMarker": 2,
+      "PodLanded": 2,
+      "PodTaken": 2
+    }
+  },
+  "feelTiming": {
+    "tickMs": 16.667,
+    "pressToCue": {
+      "heavyPressToCueTicks": {
+        "answered": 7,
+        "unanswered": 0,
+        "mean": 1,
+        "max": 1
+      },
+      "dashPressToCueTicks": {
+        "answered": 0,
+        "unanswered": 0,
+        "mean": 0,
+        "max": 0
+      },
+      "jetPressToCueTicks": {
+        "answered": 0,
+        "unanswered": 2,
+        "mean": 0,
+        "max": 0
+      }
+    },
+    "fireHeldWhileHeatLockedTicks": 283
+  },
+  "stateHash": "33a9fe7b9f8a8bd4",
+  "campaignAfter": [
+    {
+      "pilot": 0,
+      "bank": 260,
+      "level": 1,
+      "scrapHeld": 6,
+      "damageTaken": 100
+    }
+  ],
+  "exception": null
+}

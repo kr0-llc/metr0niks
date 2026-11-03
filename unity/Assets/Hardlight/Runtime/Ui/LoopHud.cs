@@ -76,8 +76,17 @@ namespace Hardlight.Runtime.Ui
 
             // pods
             int k = 0; var cam = run.Cam; var size = ((RectTransform)transform).rect.size;
-            foreach (var o in r.Pods)
+            // look 6: only the nearest two pods are tagged, and a tag fades out near the mech (under 6 m) or over the middle of the screen
+            int n1 = -1, n2 = -1; float d1 = float.MaxValue, d2 = float.MaxValue;
+            for (int pi = 0; pi < r.Pods.Count; pi++)
             {
+                var po = r.Pods[pi]; float dd = (po.X - m.X) * (po.X - m.X) + (po.Z - m.Z) * (po.Z - m.Z);
+                if (dd < d1) { n2 = n1; d2 = d1; n1 = pi; d1 = dd; } else if (dd < d2) { n2 = pi; d2 = dd; }
+            }
+            for (int pi = 0; pi < r.Pods.Count; pi++)
+            {
+                if (pi != n1 && pi != n2) continue;
+                var o = r.Pods[pi];
                 if (k >= pods.Count)
                 {
                     var img = HlUi.Img(markers, "Pod", HlUi.Ring, PInk.Cyan, Vector2.zero, new Vector2(54, 54), new Vector2(0.5f, 0.5f));
@@ -98,6 +107,10 @@ namespace Hardlight.Runtime.Ui
                     pos = dir * s;
                 }
                 im.rectTransform.anchoredPosition = pos;
+                float fade = Mathf.InverseLerp(6f, 12f, Mathf.Sqrt((o.X - m.X) * (o.X - m.X) + (o.Z - m.Z) * (o.Z - m.Z)));
+                if (on && pos.magnitude < 120f) fade = Mathf.Min(fade, 0.2f);
+                var ic = im.color; ic.a = Mathf.Lerp(0.15f, 1f, fade); im.color = ic;
+                var tc = tx.color; tc.a = fade; tx.color = tc;
                 string kind = o.Type == PodType.Repair ? "REPAIR" : "OVERCLOCK";
                 tx.text = o.Landed ? kind : $"{kind} {o.T:0.0}";
             }
