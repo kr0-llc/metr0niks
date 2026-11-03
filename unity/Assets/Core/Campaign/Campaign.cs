@@ -34,11 +34,23 @@ namespace Metr0niks.Core
         {
             var l = new Loadout();
             for (int i = 0; i < Parts.SlotCount; i++) l.Fitted[i] = Save.Fitted[i];
+            if (Loadout.HandValid(Save.Hand)) l.Hand = (byte[])Save.Hand.Clone();
             foreach (var o in Save.Owned) { l.Wear[o.Id] = o.Wear; l.Mk[o.Id] = o.Mk; }
             return l;
         }
 
         // ---- the garage
+
+        // Puts power 1..5 in hand slot 0..2. A power already in another slot swaps places, so the hand never repeats. Returns null or why not.
+        public string SetHand(int slot, int power)
+        {
+            if (slot < 0 || slot >= Loadout.HandSize || power < 1 || power > Loadout.PowerCount) return "no such slot or power";
+            if (!Loadout.HandValid(Save.Hand)) Save.Hand = Loadout.DefaultHand();
+            int at = Array.IndexOf(Save.Hand, (byte)power);
+            if (at >= 0) Save.Hand[at] = Save.Hand[slot];
+            Save.Hand[slot] = (byte)power;
+            return null;
+        }
 
         // Is the part on sale yet? Starter parts and Shop parts once the highest level reached is SourceLevel; a Blueprint once
         // that level has been extracted (the highest level reached is above it; the last level needs a finished climb); a Crate

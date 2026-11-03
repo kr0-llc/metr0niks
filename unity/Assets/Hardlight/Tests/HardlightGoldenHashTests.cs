@@ -10,7 +10,8 @@ namespace Hardlight.Tests
     {
         // Re-recorded 2026-11-02 because the mech went from 0.8 to 0.65 of the M1 frame (HlTune.MechScale, kr0: 6.5 m): radius, height, eye and chest
         // height, pile reach and muzzle offsets all derive from it, so every scripted run moves. Nothing else changed in this record.
-        const ulong Level1Solo = 14798208935499134303UL, Level3Pair = 11418108193484757506UL;
+        // Re-recorded again the same day for the Netsight Bandwidth rework (GDD-D72): drone kill 2, walker kill 5, chunk 2 instead of a flat 4 / 3.
+        const ulong Level1Solo = 17304859054923838815UL, Level3Pair = 2873527114850818562UL;
 
         static ulong Play(Raid r, int ticks)
         {

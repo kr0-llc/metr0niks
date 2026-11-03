@@ -42,6 +42,7 @@ namespace Hardlight.Sim
     public sealed class Enemy
     {
         public int Id; public EnemyKind Kind; public bool Elite, Alive = true, Dropping, Marked;
+        public float Ping;                                // Netsight Ping: seconds left revealed and marked (takes PingDmg times damage)
         public float X, Y, Z, Vx, Vz, Vy, Head;
         public float Hp, MaxHp, R, H;
         public EState State; public float T, Cd, Stag, Flash, StrafeT, Strafe = 1;
@@ -105,6 +106,7 @@ namespace Hardlight.Sim
         public readonly RaidStats Stats;
         public readonly Bandwidth Bandwidth = new Bandwidth();   // M3: the shared Netsight meter
         public readonly List<Blackout> Blackouts = new List<Blackout>();
+        public readonly List<Decoy> Decoys = new List<Decoy>();
         public bool Has(Condition c) => Plan != null && Plan.Condition == c;
         public bool Has(Twist t) => Plan != null && Plan.Twist == t;
 
@@ -152,7 +154,7 @@ namespace Hardlight.Sim
             if (District.NavDirty.Count > 0 || Tick % (int)(HlTune.FlowEvery * FixedClock.Hz) == 0) RefreshFlow();
             if (WavesOn) updateWave(dt);
             if (Choosing) updateChoose(dt, inputs);
-            updateBlackouts(dt);
+            updateBlackouts(dt); updateDecoys(dt);
             updatePods(dt);
             updateShells(dt);
             updateCrates(dt);
@@ -178,7 +180,7 @@ namespace Hardlight.Sim
             p.InMap = inp.Has(PilotInput.Netsight);
             p.Braced = p.InMap;
             if (p.Braced) { inp.MoveX = inp.MoveZ = 0; inp.Buttons &= unchecked((byte)~(PilotInput.Fire | PilotInput.Heavy | PilotInput.Dash | PilotInput.Jet | PilotInput.Ability)); pressed &= unchecked((byte)~(PilotInput.Dash | PilotInput.Jet | PilotInput.Ability)); }
-            if (inp.Power != 0 && p.PrevPower == 0) castPower(p, (Power)inp.Power, inp.Pxf, inp.Pyf, inp.Pzf);
+            if (inp.Power != 0 && p.PrevPower == 0) castSlot(p, inp.Power, inp.Pxf, inp.Pyf, inp.Pzf);
             p.PrevPower = inp.Power;
             moveMech(p, inp, pressed, dt);
             p.AimX = inp.AimXf; p.AimY = inp.AimYf; p.AimZ = inp.AimZf;
@@ -284,6 +286,16 @@ namespace Hardlight.Sim
 
         // ---- M3 powers: a press spends the shared meter, else PowerDenied; Blackout blinds a circle, the mark softens a pillar
 
+        // A slot key (1 to 3) cast at the map point. It counts only while the overlay is open (the Netsight bit); the power is whatever the
+        // pilot's hand holds in that slot.
+        void castSlot(Mech p, int slot, float x, float y, float z)
+        {
+            if (!p.InMap || slot < 1 || slot > Loadout.HandSize) return;
+            var hand = p.Loadout.Hand;
+            if (!Loadout.HandValid(hand)) hand = Loadout.DefaultHand();
+            castPower(p, (Power)hand[slot - 1], x, y, z);
+        }
+
         void castPower(Mech p, Power power, float x, float y, float z)
         {
             float cost = Bandwidth.Cost(power);
@@ -296,11 +308,65 @@ namespace Hardlight.Sim
                 Blackouts.Add(new Blackout { X = x, Z = z, T = HlTune.BlackoutTime });
                 Emit(HlEv.BlackoutStart, p.Idx, 0, x, y, z, HlTune.BlackoutRadius);
             }
-            else
+            else if (power == Power.StructuralMark)
             {
                 var c = District.MarkPillar(x, y, z, HlTune.MarkRange, HlTune.MarkHp, p.Idx);
                 if (c != null) Emit(HlEv.ChunkMarked, c.Id, p.Idx, c.CentreX, c.CentreY, c.CentreZ, c.Hp);
             }
+            else if (power == Power.Ping)
+            {
+                int n = 0;
+                foreach (var e in Enemies)
+                    if (e.Alive && Dist2(e.X, e.Z, x, z) <= HlTune.PingRadius * HlTune.PingRadius) { e.Ping = HlTune.PingTime; n++; Emit(HlEv.Pinged, e.Id, p.Idx, e.X, e.CentreY, e.Z, HlTune.PingTime); }
+                Emit(HlEv.PingStart, p.Idx, n, x, y, z, HlTune.PingRadius);
+            }
+            else if (power == Power.Decoy)
+            {
+                Decoys.Add(new Decoy { X = x, Y = y, Z = z, T = HlTune.DecoyTime, By = p.Idx });
+                Emit(HlEv.DecoyStart, p.Idx, 0, x, y, z, HlTune.DecoyTime);
+            }
+            else if (power == Power.Supply) supplyDrop(x, y, z);
+        }
+
+        // Supply: a pod (rolled like any pod) lands on the nav node nearest the point, with the usual marker, so the race is on.
+        void supplyDrop(float x, float y, float z)
+        {
+            int n = Nav.NodeAt(x, y, z);
+            if (n < 0 || !Nav.Alive[n]) n = nearestNode(x, z);
+            if (n < 0) return;
+            var o = new Pod { Id = ++podIds, Type = PodRules.RollType(Rules, ref Rng), X = Nav.NX[n], Y = Nav.NY[n], Z = Nav.NZ[n], T = HlTune.PodMarker };
+            Pods.Add(o); PodsDropped++;
+            Emit(HlEv.PodMarker, o.Id, (int)o.Type, o.X, o.Y, o.Z, o.T);
+            Emit(HlEv.SupplyDropped, o.Id, (int)o.Type, o.X, o.Y, o.Z, o.T);
+        }
+
+        int nearestNode(float x, float z)
+        {
+            int best = -1; float bd = float.MaxValue;
+            for (int n = 0; n < Nav.Count; n++)
+            {
+                if (!Nav.Alive[n]) continue;
+                float d = Dist2(Nav.NX[n], Nav.NZ[n], x, z);
+                if (d < bd) { bd = d; best = n; }
+            }
+            return best;
+        }
+
+        void updateDecoys(float dt)
+        {
+            for (int i = Decoys.Count - 1; i >= 0; i--)
+            {
+                var d = Decoys[i]; d.T -= dt;
+                if (d.T <= 0) { Decoys.RemoveAt(i); Emit(HlEv.DecoyEnd, 0, 0, d.X, d.Y, d.Z); } else Decoys[i] = d;
+            }
+        }
+
+        // The decoy an enemy at (x, z) walks toward: the nearest one inside DecoyRange.
+        public bool DecoyFor(float x, float z, out Decoy found)
+        {
+            found = default; float bd = HlTune.DecoyRange * HlTune.DecoyRange; bool any = false;
+            foreach (var d in Decoys) { float q = Dist2(x, z, d.X, d.Z); if (q <= bd) { bd = q; found = d; any = true; } }
+            return any;
         }
 
         void updateBlackouts(float dt)
@@ -566,6 +632,7 @@ namespace Hardlight.Sim
             var h = StateHasher.Start();
             h.U((ulong)Tick); h.U(Rng.S); h.U((ulong)State); h.U((ulong)Wave); h.F(SpawnT); h.F(Breather); h.F(WaveT); h.F(ExitT); h.B(Done); h.B(WavesOn);
             h.F(Bandwidth.Value); h.U((ulong)Blackouts.Count); foreach (var bo in Blackouts) { h.F(bo.X); h.F(bo.Z); h.F(bo.T); }
+            if (Decoys.Count > 0) { h.U(0xDEC0); h.U((ulong)Decoys.Count); foreach (var d in Decoys) { h.F(d.X); h.F(d.Y); h.F(d.Z); h.F(d.T); } }
             h.U((ulong)EnemyIds); h.F(MechSpeed); h.U((ulong)LevelNo); h.B(Choosing); h.B(Overtime); h.F(ChooseT); h.U((ulong)ContractProgress); h.B(ContractDone);
             if (Plan != null) { h.U((ulong)Plan.Contract); h.U((ulong)Plan.Condition); h.U((ulong)Plan.Twist); }
             HashPods(ref h);
@@ -583,7 +650,7 @@ namespace Hardlight.Sim
             }
             foreach (var e in Enemies)
             {
-                h.U((ulong)e.Id); h.U((ulong)e.Kind); h.B(e.Elite); h.B(e.Alive); h.B(e.Dropping); h.B(e.Marked);
+                h.U((ulong)e.Id); h.U((ulong)e.Kind); h.B(e.Elite); h.B(e.Alive); h.B(e.Dropping); h.B(e.Marked); if (e.Ping > 0) { h.U(0x91); h.F(e.Ping); }
                 h.F(e.X); h.F(e.Y); h.F(e.Z); h.F(e.Vx); h.F(e.Vy); h.F(e.Vz); h.F(e.Head); h.F(e.Hp); h.F(e.MaxHp); h.F(e.R); h.F(e.H);
                 h.U((ulong)e.State); h.F(e.T); h.F(e.Cd); h.F(e.Stag); h.F(e.StrafeT); h.F(e.Strafe);
                 h.F(e.KnockT); h.F(e.KVx); h.F(e.KVz); h.F(e.KStruct); h.U((ulong)(e.KnockBy + 1)); h.F(e.Cx); h.F(e.Cz); h.B(e.HitDone);

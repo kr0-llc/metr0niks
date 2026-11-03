@@ -198,6 +198,7 @@ namespace Hardlight.Sim
                 d *= by_.Stats.DmgMul * (kind == HitKind.Light ? by_.Stats.GunUp : by_.Stats.HeavyUp);   // T: x power, x upgrade
             if (kind == HitKind.Heavy) d *= Move.PileMult(grade);
             if (e.Stag > 0) d *= 1 + HlTune.StaggerTaken;
+            if (e.Ping > 0) d *= HlTune.PingDmg;   // a pinged enemy is marked: it takes more from every hit
             if (e.Kind == EnemyKind.Walker && kind == HitKind.Light && !ignoreArmor) d *= HlTune.WalkerMinigun;
             d = (float)Math.Round(d);
             if (by >= 0) e.LastBy = by;
@@ -231,7 +232,7 @@ namespace Hardlight.Sim
             });
             if (pl != null)
             {
-                pl.Kills++; Bandwidth.Add(HlTune.BwKill);
+                pl.Kills++; Bandwidth.Add(b.Kind == EnemyKind.Walker ? HlTune.BwWalker : HlTune.BwDrone);
                 var ks = Stats.At(pl.Idx, Wave);
                 if (b.Kind == EnemyKind.Drone) ks.KillsDrone++; else ks.KillsWalker++;
                 if (b.LastKind == HitKind.Light) ks.KillsLight++; else if (b.LastKind == HitKind.Heavy) ks.KillsHeavy++;

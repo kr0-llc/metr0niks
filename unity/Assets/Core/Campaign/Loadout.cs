@@ -10,6 +10,22 @@ namespace Metr0niks.Core
         public readonly Dictionary<string, float> Wear = new Dictionary<string, float>();
         public readonly Dictionary<string, int> Mk = new Dictionary<string, int>();
 
+        // The Netsight hand (netsight redesign, 2026-11-02): three of the five powers, by id (1 Blackout, 2 Structural mark,
+        // 3 Ping, 4 Decoy, 5 Supply; the sim's Power enum). Slot keys 1 to 3 cast them. Default = Blackout, Structural mark, Ping.
+        public const int HandSize = 3, PowerCount = 5;
+        public static byte[] DefaultHand() => new byte[] { 1, 2, 3 };
+        public byte[] Hand = DefaultHand();
+        public static bool HandValid(byte[] h)
+        {
+            if (h == null || h.Length != HandSize) return false;
+            for (int i = 0; i < HandSize; i++)
+            {
+                if (h[i] < 1 || h[i] > PowerCount) return false;
+                for (int j = 0; j < i; j++) if (h[j] == h[i]) return false;
+            }
+            return true;
+        }
+
         public static Loadout Starter() => new Loadout();
 
         public float WearOf(string id) => id != null && !Parts.IsStarter(id) && Wear.TryGetValue(id, out var w) ? Math.Max(0, Math.Min(1, w)) : 0;
@@ -24,6 +40,8 @@ namespace Metr0niks.Core
                 h.U((ulong)(id == null ? 0 : id.GetHashCodeStable()));
                 h.F(WearOf(id)); h.U((ulong)MkOf(id));
             }
+            // The default hand adds nothing, so a loadout that never touched its hand hashes as it always did.
+            if (HandValid(Hand) && (Hand[0] != 1 || Hand[1] != 2 || Hand[2] != 3)) { h.U(0xA7D); foreach (var b in Hand) h.U(b); }
             return h.Value;
         }
     }

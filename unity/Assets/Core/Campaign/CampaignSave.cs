@@ -25,6 +25,7 @@ namespace Metr0niks.Core
         public bool InRaid;                           // set at Drop in, cleared at the end: a file left with it is a death
         public int InRaidLevel;
         public SaveRecords Records = new SaveRecords();
+        public byte[] Hand = Loadout.DefaultHand();   // the Netsight hand, three power ids (Loadout.Hand); an old save without it reads as the default
         public List<string> Salvaged = new List<string>();   // Crate-source parts a salvage crate has unlocked
 
         public static CampaignSave NewCampaign(int climbSeed)
@@ -58,6 +59,7 @@ namespace Metr0niks.Core
                 if (o.Wear < 0 || o.Wear > 1 || float.IsNaN(o.Wear)) return $"{o.Id} wear out of range";
             }
             foreach (var id in Salvaged ?? new List<string>()) { var sp = Parts.Get(id); if (sp == null || sp.Source != PartSource.Crate) return $"salvaged part {id} is not a crate part"; }
+            if (!Loadout.HandValid(Hand)) return "the Netsight hand must be three different powers, 1 to 5";
             for (int i = 0; i < Fitted.Length; i++)
             {
                 var id = Fitted[i];
@@ -74,6 +76,7 @@ namespace Metr0niks.Core
         public void Migrate()
         {
             if (Version < CurrentVersion) Version = CurrentVersion;
+            if (Hand == null || Hand.Length == 0) Hand = Loadout.DefaultHand();   // saves from before the hand
             if (Salvaged == null) Salvaged = new List<string>();
             for (int i = 0; i < Fitted.Length; i++) if (Fitted[i] == "") Fitted[i] = null;
         }

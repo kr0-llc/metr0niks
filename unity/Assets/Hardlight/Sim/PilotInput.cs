@@ -8,12 +8,13 @@ namespace Hardlight.Sim
     public struct PilotInput : IEquatable<PilotInput>
     {
         public const byte Fire = 1, Heavy = 2, Dash = 4, Jet = 8, Extract = 16, Overtime = 32,   // Extract (Enter) and Overtime (F): the M2 prompt
-            Netsight = 64,                    // Tab held: the overlay is open (M3)
+            Netsight = 64,                   // the overlay is open (the view toggles it with Tab; the sim reads the state and braces the mech)
             Ability = 128;                    // Q: the shoulder active (siege mortar, flash-vent); read on the press
         public short MoveX, MoveZ;            // -256..256
         public int AimX, AimY, AimZ;          // 1/16 m
         public byte Buttons;
-        public byte Power;                    // M3: 0 none, 1 Blackout, 2 Structural mark, on the press tick
+        public byte Power;                    // Netsight hand slot pressed this tick: 0 none, 1 to 3 = keys 1 to 3 (named Power until the views move to Slot)
+        public byte Slot => Power;
         public int Px, Py, Pz;                // M3: the map point, 1/16 m
 
         public float MoveXf => MoveX / 256f;
@@ -23,6 +24,7 @@ namespace Hardlight.Sim
         public float AimZf => AimZ / 16f;
         public bool Has(byte b) => (Buttons & b) != 0;
         public float Pxf => Px / 16f; public float Pyf => Py / 16f; public float Pzf => Pz / 16f;
+        public PilotInput WithSlot(int slot, float x, float y, float z) { var o = this; o.Power = (byte)slot; o.Px = (int)Math.Round(x * 16f); o.Py = (int)Math.Round(y * 16f); o.Pz = (int)Math.Round(z * 16f); return o; }
         public PilotInput WithPower(Power p, float x, float y, float z) { var o = this; o.Power = (byte)p; o.Px = (int)Math.Round(x * 16f); o.Py = (int)Math.Round(y * 16f); o.Pz = (int)Math.Round(z * 16f); return o; }
 
         public static PilotInput Make(float mx, float mz, float ax, float ay, float az, byte buttons)

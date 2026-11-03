@@ -58,7 +58,7 @@ namespace Hardlight.Sim
         BusterBlast,     // A mech, G grade; X..Z the shell's hit point; V blast radius
         PodsCleared,     // the floor's pods despawned
         // ---- M3
-        PowerCast,       // A mech, B power (1 Blackout, 2 Structural mark); X..Z the map point; V cost
+        PowerCast,       // A mech, B power (1 Blackout, 2 Structural mark, 3 Ping, 4 Decoy, 5 Supply); X..Z the map point; V cost
         PowerDenied,     // A mech, B power; V 0 short of Bandwidth, 1 no pillar in range
         BlackoutStart,   // A mech; X..Z centre; V radius 
         BlackoutEnd,     // X, Z centre
@@ -73,6 +73,12 @@ namespace Hardlight.Sim
         NaniteRepair,    // A mech, B 1 on the first tick after the delay; V armour restored since the last event
         CrateDropped,    // A crate, B part index in Parts.All; X..Z where the Elite fell
         CratePicked,     // A mech, B part index; X..Z
+        // ---- Netsight hand (the powers' other three)
+        PingStart,       // A mech, B enemies caught; X..Z centre; V radius
+        Pinged,          // A enemy, B mech; X..Z where it stands; V seconds
+        DecoyStart,      // A mech; X..Z the hologram; V seconds
+        DecoyEnd,        // X..Z
+        SupplyDropped,   // A pod id, B type; X..Z where it will land; V seconds to landing (PodMarker also fires)
     }
 
     public struct HlEvent

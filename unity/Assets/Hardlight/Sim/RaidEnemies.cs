@@ -9,6 +9,7 @@ namespace Hardlight.Sim
         void updateBot(Enemy b, float dt)
         {
             b.Flash -= dt;
+            if (b.Ping > 0) b.Ping = Math.Max(0, b.Ping - dt);
             if (b.SlowT > 0) { b.SlowT = Math.Max(0, b.SlowT - dt); dt *= HlTune.VentSlow; }   // Cryo flash-vent: its whole clock runs slow
             if (b.Dropping) { stepDrop(b, dt); return; }
             if (b.KnockT > 0) { stepKnock(b, dt); return; }
@@ -87,7 +88,16 @@ namespace Hardlight.Sim
             float gx = b.X, gz = b.Z, want = 0;
             float floor = FloorAt(b.X, b.Z, 1f, b.Y);
             float alt = Math.Max(floor + 4f, (p != null ? p.Y : floor) + HlTune.DroneHover);
-            if (p != null)
+            bool lured = DecoyFor(b.X, b.Z, out var dec);       // a Decoy beats the hunt: it flies at the hologram and holds its fire
+            if (lured)
+            {
+                b.Wind = 0;
+                float lx = dec.X - b.X, lz = dec.Z - b.Z, ll = (float)Math.Sqrt(lx * lx + lz * lz);
+                if (ll > HlTune.DecoyStop) { gx = dec.X; gz = dec.Z; want = Move.DroneSpeed; }
+                b.Head = AngTo(b.Head, (float)Math.Atan2(lx, lz), 4f, dt);
+                alt = Math.Max(alt, dec.Y + HlTune.DroneHover);
+            }
+            else if (p != null)
             {
                 float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
                 bool sees = dist < SightAt(b.X, b.Z, HlTune.DroneSight) && Los(b.X, b.Y, b.Z, p.X, p.Y + 6, p.Z);
@@ -186,6 +196,21 @@ namespace Hardlight.Sim
                 return;
             }
             if (b.State == EState.Recover) { Fall(b, dt); if ((b.T -= dt) <= 0) b.State = EState.Hunt; return; }
+            if (DecoyFor(b.X, b.Z, out var dec))            // a Decoy: it walks at the hologram and does not tell or charge
+            {
+                float lx = dec.X - b.X, lz = dec.Z - b.Z, ll = (float)Math.Sqrt(lx * lx + lz * lz);
+                if (ll > HlTune.DecoyStop)
+                {
+                    float th = (float)Math.Atan2(lx, lz);
+                    b.Head = AngTo(b.Head, th, 3f, dt);
+                    float fw = Math.Max(0, (float)Math.Cos(Math.Atan2(Math.Sin(th - b.Head), Math.Cos(th - b.Head))));
+                    b.Vx = (float)Math.Sin(b.Head) * Move.WalkerSpeed * fw; b.Vz = (float)Math.Cos(b.Head) * Move.WalkerSpeed * fw;
+                }
+                else { b.Vx *= .8f; b.Vz *= .8f; }
+                bool gd = true;
+                MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref gd, b.Vx * dt, b.Vz * dt, b.R, b.H, Move.Gravity, dt);
+                return;
+            }
             if (p == null) { Fall(b, dt); return; }
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
             bool sees = dist < SightAt(b.X, b.Z, HlTune.DroneSight) && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + HlTune.ChestY, p.Z);

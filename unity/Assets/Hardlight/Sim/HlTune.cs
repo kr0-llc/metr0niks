@@ -29,7 +29,7 @@ namespace Hardlight.Sim
         // ---- mech (GDD player x SpeedK; top speed 8 m/s from the ink PoC's feel)
         public const float MechSpeed = 8f;         // the default; a sweep (6 / 8 / 10) passes its own to new Raid(mechSpeed: ...), which hashes it
         public const float MechAccelTime = 0.5f;   // 0.4 to 0.6 s to top speed
-        // kr0's call (2026-11-02): mechs a little smaller, then smaller again (0.8 -> 0.65, 6.5 m). One knob: the player mech is this fraction of the old 10 m frame (8 m).
+        // kr0's call (2026-11-02): mechs a little smaller, then smaller again (0.8 -> 0.65, 6.5 m, claustrophobia fix C1). One knob: the player mech is this fraction of the old 10 m frame.
         // Everything that derives from the mech's size scales with it (radius, height, eye and chest height, the pile's reach,
         // the muzzle offsets, the enemy shots' hit box on the chest) and the view's model scale follows MechHeight. Enemies keep their size.
         public const float MechScale = 0.65f;
@@ -113,8 +113,15 @@ namespace Hardlight.Sim
         // ---- Extract or Overtime
 
         // ==== M3, Netsight (BOARD.md "Hardlight M3, Netsight: plan") ====
-        public const float BandwidthMax = 100f, BwKill = 4f, BwPerfect = 10f, BwChunk = 3f;
+        // Bandwidth pacing (netsight redesign, GDD-D63 reworked): no passive fill; a raid earns about 130 to 190 in all, so 2 to 4 casts.
+        public const float BandwidthMax = 100f, BwPerfect = 10f, BwWalker = 5f, BwDrone = 2f, BwChunk = 2f;
         public const float BlackoutCost = 40f, BlackoutRadius = 24f, BlackoutTime = 10f, BlackoutSight = 15f;
+        // The hand's other three powers. Ping: enemies in the radius are revealed and marked, and take PingDmg times damage while it lasts.
+        // Decoy: a hologram that drones and walkers inside DecoyRange walk toward (and do not shoot or charge at the mechs) for DecoyTime.
+        // Supply: a pod lands at the point (nearest nav node); enemies race for it like any pod.
+        public const float PingCost = 20f, PingRadius = 30f, PingTime = 8f, PingDmg = 1.25f;
+        public const float DecoyCost = 25f, DecoyTime = 8f, DecoyRange = 60f, DecoyStop = 4f;
+        public const float SupplyCost = 50f;
         public const float MarkCost = 30f, MarkRange = 12f, MarkHp = PileStructMiss;   // a marked pillar (35, the plan said "at most 40"): one heavy of any grade or 1.6 s of minigun
         public const float BraceDamage = 0.5f;     // co-op: the mech in the map takes half damage and does not move
 
@@ -123,8 +130,8 @@ namespace Hardlight.Sim
         public const float BusterDmg = 70f, BusterRange = 160f, BusterBlast = 6f, BusterRecoil = 12f;
         public static float BusterStruct(Grade g) => g == Grade.Perfect ? 200f : g == Grade.Good ? 100f : 50f;
 
-        // ---- Pack A items (plan A2). GDD lengths x Len (LenK x MechScale: the mech is 1.6 m in the GDD and MechHeight here, so Len follows the mech's size).
-        // Structure numbers are chunk health (a pillar is 150): one plasma second is 112, a rail slug at most 60 a chunk, a mortar volley 160.
+        // ---- Pack A items (plan A2). GDD lengths x Len (LenK x MechScale: the mech is 1.6 m in the GDD and MechHeight here, so Len follows the mech's size). Structure numbers are
+        // chunk health (a pillar is 150): one plasma second is 112, a rail slug at most 60 a chunk, a mortar volley 160.
         public const float Len = LenK * MechScale;
         public const float PlasmaRate = 14f, PlasmaDmg = 3.2f, PlasmaRange = 5f * Len, PlasmaSpread = 0.03f, PlasmaHeat = 4f, PlasmaStruct = 8f;   // 4x the minigun's 2 a shot
         public const float RailEvery = 1.1f, RailDmg = 34f, RailRange = 31f * Len, RailHeat = 24f, RailVoxels = 3, RailStructVoxel = 30f, RailStructCap = 60f;
