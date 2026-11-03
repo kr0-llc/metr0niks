@@ -58,6 +58,28 @@ namespace Hardlight.LabTests
             Assert.That(runner.Raid.Rules.RingGood, Is.EqualTo(0.5f)); Assert.That(runner.Raid.WavesOn, Is.False); Assert.That(runner.Raid.LevelNo, Is.EqualTo(2));
             Assert.That(panel.AppliedKey, Does.EndWith("|2"));
         }
+
+        [UnityTest]
+        public IEnumerator ATuneAndASpawnReachTheLiveRaidAndItsViews()
+        {
+            yield return Load();
+            panel.Session.Set(LabKnobs.Find("DashSpeed"), 40f); panel.Session.Set(LabKnobs.Find("WalkerHp"), 321f); panel.Session.WavesOn = false;
+            panel.Apply();
+            yield return null;
+            Assert.That(runner.Raid.Move.DashSpeed, Is.EqualTo(40f)); Assert.That(Hardlight.Sim.HlMoveTune.Default.DashSpeed, Is.EqualTo(Hardlight.Sim.HlTune.DashSpeed));
+            panel.Spawner.Kind = Hardlight.Sim.EnemyKind.Walker; panel.Spawner.Elite = true; panel.Spawner.Count = 2;
+            int made = panel.Spawner.Spawn(runner.Raid);
+            Assert.That(made, Is.GreaterThan(0));
+            Assert.That(runner.Raid.Enemies.Count, Is.EqualTo(made));
+            Assert.That(runner.Raid.Enemies[0].Hp, Is.EqualTo(321f * Hardlight.Sim.HlTune.EliteHp * Metr0niks.Core.LevelScale.WalkerHp(runner.Raid.Rules, 1)).Within(0.01f));
+            for (int i = 0; i < 20; i++) yield return null;                    // the views pick the enemies up from the sim
+            Assert.That(new System.Collections.Generic.List<Hardlight.Runtime.EnemyView>(runner.Actors.EnemyViews).Count, Is.EqualTo(made));
+            panel.Spawner.Clear(runner.Raid);
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.That(runner.Raid.Enemies.Count, Is.EqualTo(0));
+            Assert.That(panel.Spawner.Total, Is.EqualTo(made));
+            panel.Apply(); Assert.That(panel.Spawner.Total, Is.EqualTo(0), "the spawn count is per raid");
+        }
         [UnityTest]
         public IEnumerator GodModeKeepsTheArmourUp()
         {

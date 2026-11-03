@@ -6,6 +6,7 @@
         "Hardlight.Runtime",
         "Metr0niks.Core",
         "Hardlight.Ink",
+        "Hardlight.Gen",
         "Unity.InputSystem"
     ],
     "includePlatforms": [],
