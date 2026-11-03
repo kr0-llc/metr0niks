@@ -289,11 +289,11 @@ namespace Hardlight.Tests
         // ---- 4. mechs a little smaller
 
         [Test]
-        public void TheMech_IsSixtyFivePercent_OneKnob()
+        public void TheMech_IsEightyPercent_OneKnob()
         {
-            Assert.AreEqual(0.65f, HlTune.MechScale);
-            Assert.AreEqual(6.5f, HlTune.MechHeight, 1e-4f); Assert.AreEqual(2.4f * 0.65f, HlTune.MechRadius, 1e-4f);
-            Assert.AreEqual(7f * 0.65f, HlTune.EyeHeight, 1e-4f); Assert.AreEqual(1.4f * HlTune.LenK * 0.65f, HlTune.PileReach, 1e-4f);
+            Assert.AreEqual(0.8f, HlTune.MechScale);
+            Assert.AreEqual(8f, HlTune.MechHeight, 1e-4f); Assert.AreEqual(2.4f * 0.8f, HlTune.MechRadius, 1e-4f);
+            Assert.AreEqual(7f * 0.8f, HlTune.EyeHeight, 1e-4f); Assert.AreEqual(1.4f * HlTune.LenK * 0.8f, HlTune.PileReach, 1e-4f);
             Assert.AreEqual(HlTune.MechHeight / ActorViews.BreakerHeight, ActorViews.MechScale, 1e-4f, "the view's model follows MechHeight");
         }
 
