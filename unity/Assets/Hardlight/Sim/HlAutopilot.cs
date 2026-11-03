@@ -23,8 +23,8 @@ namespace Hardlight.Sim
             Enemy tgt = null; float td = float.MaxValue;
             foreach (var e in r.Enemies)
             {
-                if (!e.Alive || e.Dropping) continue;
-                float dx = e.X - p.X, dz = e.Z - p.Z, d = (float)Math.Sqrt(dx * dx + dz * dz) + (e.Marked ? -20 : 0);
+                if (!e.Alive || e.Dropping || e.Latch >= 0) continue;   // a tick on our back is shaken off, not shot
+                float dx = e.X - p.X, dz = e.Z - p.Z, d = (float)Math.Sqrt(dx * dx + dz * dz) + (e.Marked ? -20 : 0) + (e.Kind == EnemyKind.Sniper ? -45 : 0);   // a sniper first: it is the one that shoots from out of reach
                 if (d < td && d < 110 && r.Los(p.X, p.Y + HlTune.EyeHeight, p.Z, e.X, e.CentreY, e.Z)) { td = d; tgt = e; }
             }
             float mx = 0, mz = 0, ax, ay, az; byte b = 0;
@@ -34,23 +34,29 @@ namespace Hardlight.Sim
                 ax = tgt.X; ay = tgt.CentreY; az = tgt.Z;
                 float dx = tgt.X - p.X, dz = tgt.Z - p.Z, d = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz));
                 var gun = p.Stats.Gun;
-                if (p.Heat < 85 || p.Over > 0) b |= PilotInput.Fire;
+                bool wall = tgt.Kind == EnemyKind.Bulwark && tgt.Shield <= 0 && Raid.InFront(tgt, p.X, p.Z);   // its shield faces us: the guns are wasted
+                if ((p.Heat < 85 || p.Over > 0) && !wall) b |= PilotInput.Fire;
                 // strafe across the line of fire (orbs are aimed where the mech is, not where it will be); turn back at a wall
                 if ((strafeT -= dt) <= 0 || (strafeT < 2.4f && p.Speed < 2f)) { strafeT = 3f; strafeSign = -strafeSign; }
                 float ux = dx / d, uz = dz / d;
-                bool heavyOk = p.Stats.Heavy == HeavyKind.Winch ? d < HlTune.WinchRange - 6f : tgt.Kind == EnemyKind.Walker && d < r.Move.PileReach + tgt.R + 3;
+                bool heavyOk = p.Stats.Heavy == HeavyKind.Winch ? d < HlTune.WinchRange - 6f : tgt.Armored && d < r.Move.PileReach + tgt.R + 3;
                 bool beam = p.Stats.Heavy == HeavyKind.Plasma;
-                if (beam) { if (d < HlTune.PlasmaRange * 0.95f && !p.BeamLock) b |= PilotInput.Heavy; }   // hold the beam on whatever is close
+                if (beam) { if (!wall && d < HlTune.PlasmaRange * 0.95f && !p.BeamLock) b |= PilotInput.Heavy; }   // hold the beam on whatever is close
                 else if (heavyOk && p.Atb >= RulesProfile.Default.AtbFill && p.Over <= 0 && p.Ring < 0) b |= PilotInput.Heavy;
                 if (!beam && p.Ring >= 0 && p.Ring < RulesProfile.Default.RingTarget - dt * 0.5f) b |= PilotInput.Heavy;   // hold to the target, release on it
-                if (tgt.Kind == EnemyKind.Walker && tgt.State == EState.Tell && d < 22) { mx = -uz * strafeSign; mz = ux * strafeSign; b |= PilotInput.Dash; }
-                else if (tgt.Kind == EnemyKind.Drone)
+                if (tgt.Armored && (tgt.State == EState.Tell || tgt.State == EState.Charge) && d < 22) { mx = -uz * strafeSign; mz = ux * strafeSign; b |= PilotInput.Dash; }
+                else if (tgt.Kind == EnemyKind.Drone || tgt.Kind == EnemyKind.Sniper || tgt.Kind == EnemyKind.Tick)
                 {
                     float back = d < 20 ? -0.5f : d > 60 ? 0.5f : 0f;
                     mx = -uz * strafeSign + ux * back; mz = ux * strafeSign + uz * back;
                 }
+                else if (wall && d < 40)
+                {   // flank a Bulwark: circle it at about 9 m, faster than it can turn, until its shield is not on us
+                    float sign = tgt.Id % 2 == 0 ? 1f : -1f, radial = Math.Max(-0.7f, Math.Min(0.7f, (d - 9f) * 0.1f));
+                    mx = -uz * sign + ux * radial; mz = ux * sign + uz * radial;
+                }
                 else if (d > 34) { mx = ux; mz = uz; }
-                else if (tgt.Kind == EnemyKind.Walker && p.Atb >= RulesProfile.Default.AtbFill) { mx = ux; mz = uz; }
+                else if (tgt.Armored && p.Atb >= RulesProfile.Default.AtbFill) { mx = ux; mz = uz; }
                 else { mx = -uz * strafeSign * .8f - ux * (d < 18 ? .6f : 0); mz = ux * strafeSign * .8f - uz * (d < 18 ? .6f : 0); }
                 if (beam && d > HlTune.PlasmaRange * 0.8f && !p.BeamLock) { mx = ux; mz = uz; }   // the cutter is short range: close in
                 if (p.Stats.Active == ActiveKind.Mortar && p.AbilCd <= 0 && p.Over <= 0 && d >= HlTune.MortarMin + 3f && d <= HlTune.MortarMax - 5f) b |= PilotInput.Ability;
@@ -106,6 +112,32 @@ namespace Hardlight.Sim
                 Steer(r, p, podGo.X, podGo.Y + 1, podGo.Z, out mx, out mz);
                 if (mx == 0 && mz == 0) { float dx = podGo.X - p.X, dz = podGo.Z - p.Z, l = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz)); mx = dx / l; mz = dz / l; }
                 if (tgt == null) { ax = p.X + mx * 40; az = p.Z + mz * 40; }
+            }
+            // a rooftop sniper's laser about to lock: dash across its line (the shot goes to where the mech was)
+            foreach (var e in r.Enemies)
+            {
+                if (!e.Alive || e.Kind != EnemyKind.Sniper || e.Wind <= 0 || e.Wind > HlRoster.SniperLockAt + 0.1f || p.DashCd > 0 || p.Over > 0) continue;
+                float dx = p.X - e.X, dz = p.Z - e.Z, l = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz));
+                mx = -dz / l * strafeSign; mz = dx / l * strafeSign; b |= PilotInput.Dash;
+                break;
+            }
+            // any walker, Bulwark or boss winding up a ram or a bash close by: dash across its line, whoever is being shot at
+            foreach (var e in r.Enemies)
+            {
+                if (!e.Alive || !e.Armored || (e.State != EState.Tell && e.State != EState.Charge) || p.DashCd > 0 || p.Over > 0) continue;
+                float dx = p.X - e.X, dz = p.Z - e.Z, l = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz));
+                if (l > 24f) continue;
+                mx = -dz / l * strafeSign; mz = dx / l * strafeSign; b |= PilotInput.Dash;
+                break;
+            }
+            // ticks riding on the back: a dash flings them off, a heavy smashes them
+            int riding = 0;
+            foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Tick && e.Latch == Idx) riding++;
+            if (riding > 0)
+            {
+                if (p.Ring < 0 && p.DashCd <= 0 && p.Over <= 0) { if (mx == 0 && mz == 0) { mx = fx; mz = fz; } if ((p.Prev & PilotInput.Dash) == 0) b |= PilotInput.Dash; }   // a press needs a release first
+                else if (p.Ring < 0 && p.Atb >= RulesProfile.Default.AtbFill && p.Over <= 0) b |= PilotInput.Heavy;
+                if (p.Ring >= 0 && p.Ring < RulesProfile.Default.RingTarget - dt * 0.5f) b |= PilotInput.Heavy;
             }
             // an orb about to land: dash across its line
             foreach (var o in r.Orbs)
