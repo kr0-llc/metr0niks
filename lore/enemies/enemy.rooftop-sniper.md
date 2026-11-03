@@ -1,8 +1,8 @@
 ---
-id: enemy.bounty-sniper
+id: enemy.rooftop-sniper
 type: enemy
-name: Bounty sniper
-aliases: [rooftop sniper]
+name: Rooftop sniper
+aliases: []
 status: proposed
 summary: "A sniper boss that fights from roof edges; the Hardlight recast puts it on a rooftop pad with a red tell beam."
 relations: 
@@ -14,7 +14,7 @@ updated: 2026-11-02
 
 ## Facts
 
-- Level 1's wave 3 boss is always the Bounty sniper, to teach it (GDD-D51).
+- Level 1's wave 3 boss is always the Rooftop sniper, to teach it (GDD-D51).
 - Rides the Warden's platforms on level 5.
 
 ## Open questions

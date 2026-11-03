@@ -1,10 +1,10 @@
 ---
 id: ASSET-015
-name: "Support reference sheet"
+name: "Tender (support frame) reference sheet"
 category: mech
 status: review
 owner: art-director
-lore_ids: [faction.crew, frame.warden]
+lore_ids: [faction.crew, frame.tender]
 target: reference
 size: 3168x1344 (kept at 2400x1018 jpg)
 format: jpg
@@ -22,7 +22,7 @@ kr0, 2 November 2026: "lets go ahead and start reference art for everything (ene
 
 ## Look
 
-- Sturdy support frame: lime and olive scrap armour, lime lens, tread-panel shield, shoulder drone pod with a helper drone. Its board name "Warden" clashes with the GDD boss.
+- Sturdy support frame: lime and olive scrap armour, lime lens, tread-panel shield, shoulder drone pod with a helper drone. Named Tender (kr0, 2026-11-03) so the level-5 boss keeps the name Warden.
 - Crew rule: hand-made, asymmetric, rounded; pink and cyan are crew colours; never government red.
 - Sheet standard: five views in a row (front, left side, back, 3/4 front, 3/4 rear), cream paper, ink line and watercolour wash, no text.
 

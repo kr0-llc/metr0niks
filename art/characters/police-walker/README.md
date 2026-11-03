@@ -1,6 +1,6 @@
 # Police walker
 
-Government unit for Hardlight Raid. GDD heavy loader · about 6.5 m at the 8 m mech scale. Canon since 2 November 2026 (kr0 marked keep). Style rules: `art/style/hardlight-ink.md`; spec: `art/specs/ASSET-006-police-walker.md`; lore: see `lore/enemies/` and `art/style/unit-lore.md`.
+Government unit for Hardlight Raid. Police walker · about 6.5 m at the 8 m mech scale. Canon since 2 November 2026 (kr0 marked keep). Style rules: `art/style/hardlight-ink.md`; spec: `art/specs/ASSET-006-police-walker.md`; lore: see `lore/enemies/` and `art/style/unit-lore.md`.
 
 | File | What it is |
 | --- | --- |

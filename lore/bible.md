@@ -28,3 +28,4 @@ Open: comes from kr0's story thread.
 - The crew's name, leader and why they fight.
 - The government's name, ideology and face.
 - Which placeholder names survive (Breaker, Runner, Warden, Longshot, Tim-o).
+- Settled, still proposed (LORE-D3): the level-5 boss keeps Warden; the support frame is Tender.

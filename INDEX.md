@@ -39,7 +39,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-005-riot-drone.md](art/specs/ASSET-005-riot-drone.md) | Art spec: Riot drone reference board (government unit, ink) |
 | [art/specs/ASSET-006-police-walker.md](art/specs/ASSET-006-police-walker.md) | Art spec: Police walker reference board (government unit, ink) |
 | [art/specs/ASSET-007-rooftop-sniper.md](art/specs/ASSET-007-rooftop-sniper.md) | Art spec: Rooftop sniper reference board (government unit, ink) |
-| [art/specs/ASSET-008-scuttler-pack.md](art/specs/ASSET-008-scuttler-pack.md) | Art spec: Scuttler pack reference board (government unit, ink) |
+| [art/specs/ASSET-008-scuttler-pack.md](art/specs/ASSET-008-scuttler-pack.md) | Art spec: Tick drone pack reference board (government unit, ink) |
 | [art/specs/ASSET-009-bulwark.md](art/specs/ASSET-009-bulwark.md) | Art spec: Bulwark reference board (government unit, ink) |
 | [art/specs/ASSET-010-warden.md](art/specs/ASSET-010-warden.md) | Art spec: Warden reference board (government unit, ink) |
 | [art/reviews/ASSET-002-010-round2.html](art/reviews/ASSET-002-010-round2.html) | Review page, round 2: avenue fix, larger plaza and interchange, six government unit boards (published https://claude.ai/artifact/VzDeS6sy8ATqyL7iLDpgD4) |
@@ -65,7 +65,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/characters/runner/reference.html](art/characters/runner/reference.html) | Runner (standing, transforming, sprint): canon reference page |
 | [art/characters/warden/reference.html](art/characters/warden/reference.html) | Warden: canon reference page |
 | [art/reviews/hardlight-reference-r3.html](art/reviews/hardlight-reference-r3.html) | Tabbed artboard, round 3 (published https://claude.ai/artifact/F8uDKj1rCLpBJydcgUmspU) |
-| [art/characters/scuttler/reference.html](art/characters/scuttler/reference.html) | Scuttler: canon reference page |
+| [art/characters/tick-drone/reference.html](art/characters/tick-drone/reference.html) | Tick drone: canon reference page |
 | [art/characters/enforcer/reference.html](art/characters/enforcer/reference.html) | Enforcer: canon reference page |
 | [art/reviews/hardlight-reference-r2.html](art/reviews/hardlight-reference-r2.html) | Tabbed artboard, round 2: fixes, 8 m, lore per unit, canon keeps (published https://claude.ai/artifact/7jrhJgdywMe5fuy18GAMpy) |
 | [art/characters/police-walker/reference.html](art/characters/police-walker/reference.html) | Police walker: canon reference page |
@@ -126,7 +126,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [feedback/synthetic/2026-10-28-ink-enemy-animation-review.md](feedback/synthetic/2026-10-28-ink-enemy-animation-review.md) | Ink enemy animation review: first pass |
 | [feedback/synthetic/2026-10-28-tim-o-animation-review.md](feedback/synthetic/2026-10-28-tim-o-animation-review.md) | Tim-o animation review |
 | [feedback/synthetic/2026-10-29-mobile-ui-critique.md](feedback/synthetic/2026-10-29-mobile-ui-critique.md) | Mobile UI lab critique |
-| [feedback/synthetic/2026-11-01-unity-scuttler-bulwark.md](feedback/synthetic/2026-11-01-unity-scuttler-bulwark.md) | Unity prototype: Scuttler packs and the Bulwark plan review |
+| [feedback/synthetic/2026-11-01-unity-scuttler-bulwark.md](feedback/synthetic/2026-11-01-unity-scuttler-bulwark.md) | Unity prototype: Tick drone packs and the Bulwark plan review |
 | [feedback/synthetic/2026-10-29-tim-o-guided-run-review.md](feedback/synthetic/2026-10-29-tim-o-guided-run-review.md) | Tim-o guided run review |
 | [feedback/synthetic/2026-10-29-tim-o-puppet-rig-review.md](feedback/synthetic/2026-10-29-tim-o-puppet-rig-review.md) | Tim-o puppet rig review, rounds 1 and 2 (29 October 2026) |
 | [feedback/synthetic/gdd-review-2026-10-25/SYNTHESIS.md](feedback/synthetic/gdd-review-2026-10-25/SYNTHESIS.md) | Metr0niks GDD review: synthesis |

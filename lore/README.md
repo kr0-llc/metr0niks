@@ -8,7 +8,7 @@ The single source of truth for the fiction: who, where, what and why. `design/gd
 2. kr0 makes an entry canon, the same way kr0 accepts a GDD rule. The architect flips `status`, moves the file out of `_proposed/` if it was there, and adds a LORE-Dn row to `decisions/lore-decisions.md`.
 3. Retired entries move to `_retired/` with `status: retired` and keep their id, so old references still resolve. Retired entries never come back from the RAG.
 4. Art boards, mood images and image-model text are never canon. Names on them start as `proposed` entries.
-5. Ids are stable: never reuse or rename one. Rename the `name` and add the old one to `aliases`.
+5. Ids are stable once canon: never reuse or rename a canon id. Proposed ids may be renamed by the architect on kr0's yes, with every reference updated.
 
 ## Layout
 

@@ -4,7 +4,7 @@ name: "Megapolis battlefield: the stacked interchange (Hardlight Raid, ink)"
 category: environment
 status: review
 owner: art-director
-lore_ids: [place.the-city, faction.crew, faction.government, enemy.scuttler]
+lore_ids: [place.the-city, faction.crew, faction.government, enemy.tick-drone]
 target: concept
 size: 2752x1536 (kept at 1920x1072 jpg)
 format: jpg

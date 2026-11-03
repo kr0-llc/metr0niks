@@ -45,12 +45,12 @@ Rules: pink and cyan belong to the crew; red belongs to the government (**canon*
 
 - Hard angles, symmetric, matching panels, many small red lamp eyes, black and yellow hazard bands.
 - Red armour on dark gunmetal frames; lasers are thin bright red beams.
-- Menace scales with rank: drones and Scuttlers are blunt and simple, walkers are heavy and animal-like, the Enforcer is a cold mirror of a crew mech, the Warden is a predatory giant.
+- Menace scales with rank: drones and Tick drones are blunt and simple, walkers are heavy and animal-like, the Enforcer is a cold mirror of a crew mech, the Warden is a predatory giant.
 
 ## Scale
 
 - Crew mech: **8 m**, the scale unit (kr0, 2 November 2026: "lets make the mechs 8m for now"; it was 10 m). Up to 4 crew mechs in a fight (kr0).
-- Enemy heights keep their ratio to the mech (from the GDD and `art/voxel-boards/b-grime-micro.png`): riot drone about 5.3 m across, police walker about 6.5 m, rooftop sniper about 5 m, Scuttler about 2.7 m, Bulwark about 7 m, Enforcer about 8 m, Warden about 28 m.
+- Enemy heights keep their ratio to the mech (from the GDD and `art/voxel-boards/b-grime-micro.png`): riot drone about 5.3 m across, police walker about 6.5 m, rooftop sniper about 5 m, Tick drone about 2.7 m, Bulwark about 7 m, Enforcer about 8 m, Warden about 28 m.
 - Cues: a door 2 m, a street lamp 6 m, a mech about two and a half trucks tall, a tenement floor 3 m, towers 200 to 800 m.
 
 ## Reference sheet standard (360 turnaround)
@@ -67,12 +67,12 @@ Rules: pink and cyan belong to the crew; red belongs to the government (**canon*
 | Tim-o | crew | ASSET-012 | **canon** `art/characters/tim-o/canon/turnaround-ink-v1.jpg` |
 | Breaker | crew | ASSET-013 | `art/drafts/ASSET-013/turn-r1/ASSET-013-turn-r1.jpg` |
 | Runner (canine, transforms; **canon**: three sheets in `art/characters/runner/canon/`) | crew | ASSET-014 | `art/drafts/ASSET-014/turn-r2/ASSET-014-turn-r2.jpg`, transform `art/drafts/ASSET-014/transform-r1/ASSET-014-transform-r1.jpg`, sprint mode `art/drafts/ASSET-014/sprint-r1/ASSET-014-sprint-r1.jpg` |
-| Support | crew | ASSET-015 | `art/drafts/ASSET-015/turn-r1/ASSET-015-turn-r1.jpg` |
+| Tender | crew | ASSET-015 | `art/drafts/ASSET-015/turn-r1/ASSET-015-turn-r1.jpg` |
 | Longshot | crew | ASSET-016 | `art/drafts/ASSET-016/turn-r1/ASSET-016-turn-r1.jpg` |
-| Riot drone (patrol bot) | government | ASSET-005 | `art/drafts/ASSET-005/turn-r4/ASSET-005-turn-r4.jpg` |
-| Police walker (heavy loader) | government | ASSET-006 | **canon** `art/characters/police-walker/canon/turnaround-v2.jpg` (no turret) |
-| Rooftop sniper (bounty sniper) | government | ASSET-007 | **canon** `art/characters/rooftop-sniper/canon/turnaround-v1.jpg` |
-| Scuttler | government | ASSET-008 | **canon** `art/characters/scuttler/canon/turnaround-v1.jpg` |
+| Riot drone | government | ASSET-005 | `art/drafts/ASSET-005/turn-r4/ASSET-005-turn-r4.jpg` |
+| Police walker | government | ASSET-006 | **canon** `art/characters/police-walker/canon/turnaround-v2.jpg` (no turret) |
+| Rooftop sniper | government | ASSET-007 | **canon** `art/characters/rooftop-sniper/canon/turnaround-v1.jpg` |
+| Tick drone | government | ASSET-008 | **canon** `art/characters/tick-drone/canon/turnaround-v1.jpg` |
 | Bulwark | government | ASSET-009 | **canon** `art/characters/bulwark/canon/turnaround-v1.jpg` |
 | Warden (boss, quadruped) | government | ASSET-010 | **canon** `art/characters/warden/canon/turnaround-v1.jpg` |
 | Enforcer | government | ASSET-011 | **canon** `art/characters/enforcer/canon/turnaround-v1.jpg` |

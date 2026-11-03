@@ -2,7 +2,7 @@
 id: enemy.police-walker
 type: enemy
 name: Police walker
-aliases: [heavy loader, armoured police walker]
+aliases: []
 status: proposed
 summary: "A hunched red four-legged walker that charges with a ram plow."
 relations:
@@ -15,7 +15,7 @@ updated: 2026-11-02
 
 ## Facts
 
-- The GDD calls it the heavy loader; the Hardlight Raid concept calls it the armoured police walker.
+- The Hardlight Raid concept calls it the armoured police walker.
 - About 6.5 m tall at the 8 m mech scale (kr0, 2026-11-02; was 8.1 m at 10 m).
 - A hunched armoured bull on four thick legs: red plate on dark gunmetal, a steel ram plow on its face, a slot of small red eyes above the plow, a red light strip down its back, hazard bands on the forelegs (sheet `art/drafts/ASSET-006/turn-r3/ASSET-006-turn-r3.jpg`).
 - Tells for 0.5 s, then charges in a straight line, plowing barriers, windows and containers; recovers for 0.8 s after (GDD Enemies and AI).
