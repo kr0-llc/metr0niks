@@ -85,9 +85,13 @@ namespace Hardlight.Sim
             }
             if (dist > 45f && BossIsolated(b))
             {   // QA run 3: no route this body fits leads to the mechs from here (the walker route runs under a deck or an overhang): drop in again near them
-                if ((b.Iso += dt) >= 1.5f) { b.Iso = 0; redeploy(b, pickBossNear()); if (b.Dropping) return; }
+                if ((b.Iso += dt) >= 1.5f)
+                {   // only to a spot with a route, and not again for 10 s: a mech under a deck has none, and the boss must not hop around it
+                    int to = pickBossNear(); b.Iso = -10f;
+                    if (BossRouteOk(to)) { redeploy(b, to); if (b.Dropping) return; }
+                }
             }
-            else b.Iso = Math.Max(0, b.Iso - dt);
+            else b.Iso = Math.Min(0f, b.Iso) < 0 ? Math.Min(0f, b.Iso + dt) : Math.Max(0, b.Iso - dt);
             float gx = p.X, gz = p.Z;
             if (!sees || dist > 14)
             {
