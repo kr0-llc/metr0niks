@@ -13,7 +13,7 @@ namespace Hardlight.Tests
         // Re-recorded again the same day for the Netsight Bandwidth rework (GDD-D72): drone kill 2, walker kill 5, chunk 2 instead of a flat 4 / 3.
         // Level1Solo re-recorded 2026-11-03 (GDD-D71): the wave table now holds the roster and one drone fewer from wave 2, so the 30 s run (wave 2 lands at about 13 s) meets a rooftop sniper
         // and a tick pack; the Editor value, since Mono and a console build differ in System.Math. Level3Pair stops inside wave 1, which is unchanged.
-        const ulong Level1Solo = 10960656401844534369UL, Level3Pair = 2873527114850818562UL;
+        const ulong Level1Solo = 9395706491558910135UL, Level3Pair = 2873527114850818562UL;
 
         static ulong Play(Raid r, int ticks)
         {
