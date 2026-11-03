@@ -88,7 +88,6 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.WinchHook:
                     {
                         var from = MuzzleOf(e.A, at);
-                        AddStreak(from, at, cableMat, Mathf.Max(0.1f, 0.3f), 0.35f);
                         if (e.B != 0) feel.Bursts.Emit(Burst.Sparks, at, 14, (from - at).normalized, 1.2f);
                         if (e.B == 4)
                         {

@@ -94,5 +94,25 @@ namespace Hardlight.Tests
             }
             Debug.Log($"HLPROPS bridgesFound={bridges} dump={(dump != null)}");
         }
+            [UnityTest]
+        public IEnumerator Blackout_ShutOffEnemiesFizzAndRebootFlashes_AndCapture()
+        {
+            yield return Load();
+            var r = run.Raid; var m = r.Mechs[0];
+            var walker = r.SpawnAt(Hardlight.Sim.EnemyKind.Walker, false, m.X + 16f, m.Z + 2f);
+            var drone = r.SpawnAt(Hardlight.Sim.EnemyKind.Drone, false, m.X + 12f, m.Z - 5f);
+            run.StepTicks(120);
+            r.Blackouts.Add(new Hardlight.Sim.Blackout { Id = 9, X = m.X + 14f, Z = m.Z, T = 8f, Hit = new System.Collections.Generic.List<int>() });
+            run.StepTicks(75);
+            for (int i = 0; i < 12; i++) yield return null;
+            run.CameraFree = true;
+            var look = new Vector3(drone.X, drone.Y + 2f, drone.Z);
+            run.Cam.transform.position = look + new Vector3(-9f, 6f, -14f);
+            run.Cam.transform.rotation = Quaternion.LookRotation(new Vector3(m.X + 13f, m.Y + 3f, m.Z) - run.Cam.transform.position, Vector3.up);
+            run.Cam.fieldOfView = 55f;
+            yield return null; yield return null;
+            Debug.Log($"HLPROPS blackout walkerOff={walker.Off:0.0} droneOff={drone.Off:0.0}");
+            yield return Capture("polish-blackout");
+        }
     }
 }

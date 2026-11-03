@@ -364,6 +364,7 @@ namespace Hardlight.Runtime
         }
 
         bool shownOff; MaterialPropertyBlock offBlock;
+        float rebootT, spin, spinRate = 720f;     // Blackout: a flash when it comes back on; a shut-off drone's rotors spin down (a slow turn of the whole body)
 
         // Lights out: no emission and a desaturated map while the sim says the enemy is shut off (EnemyOff to EnemyOn).
         void ShowOff(bool off)
@@ -389,6 +390,7 @@ namespace Hardlight.Runtime
             transform.position = Vector3.Lerp(prev, cur, alpha);
             transform.rotation = Quaternion.Euler(0, Mathf.LerpAngle(prevHead, curHead, alpha) * Mathf.Rad2Deg, 0);
             float flash = Mathf.Clamp01(e.Flash / 0.12f);
+            if (rebootT > 0f) { rebootT -= Time.deltaTime; flash = Mathf.Max(flash, Mathf.Clamp01(rebootT / 0.3f)); }
             foreach (var m in mats) m.SetFloat("_Flash", flash * 0.8f);
             float t = Time.time + Id;
             float stag = e.Stag > 0 ? 1 : 0;
@@ -406,6 +408,13 @@ namespace Hardlight.Runtime
                 body.localRotation = Quaternion.Euler(lean - stag * 22f + Mathf.Sin(t * 9f) * stag * 6f, 0, 0);
                 tell.gameObject.SetActive(e.State == EState.Tell || e.State == EState.Charge);
             }
+            if (shownOff && e.Off <= 0f) rebootT = 0.3f;          // it came back on: one cream flash
+            if (Kind == EnemyKind.Drone && e.Off > 0f)
+            {
+                spinRate = Mathf.MoveTowards(spinRate, 0f, 260f * Time.deltaTime); spin += spinRate * Time.deltaTime;   // spin down, sag nose-first
+                transform.rotation = transform.rotation * Quaternion.Euler(Mathf.Min(1f, e.Off) * 16f, spin, 0f);
+            }
+            else if (Kind == EnemyKind.Drone) { spinRate = 720f; spin = 0f; }
             ShowOff(e.Off > 0);   // Blackout (GDD-D74): a shut-off enemy reads as lights out
             mark.gameObject.SetActive(e.Marked);
             if (e.Marked) mark.localRotation = Quaternion.Euler(0, Time.time * 120f, 0);
