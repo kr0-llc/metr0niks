@@ -15,6 +15,10 @@ namespace Hardlight.Runtime
         public static float TorsoScale = 2.24f, MinigunScale = 1.55f, BunkerScale = 1.7f, LegScale = 1.9f;
         public static Vector3 TorsoAt = new Vector3(0, -0.25f, 0);
         public static float LegX = 0.4f;
+        // v2 split parts (ASSET-033): scales in rig units, pivots as fractions of each mesh's bounds
+        public static float LegWiden = 1.3f, ThighScale = 1.0f, ShinScale = 0.92f, HousingScale = 1.55f, BarrelScale = 1.05f;
+        static readonly Vector3 ThighHip = new Vector3(0.5f, 0.92f, 0.45f), ShinKnee = new Vector3(0.5f, 0.93f, 0.45f);
+        static readonly Vector3 HousingShoulder = new Vector3(0.5f, 0.70f, 0.10f), HousingMuzzle = new Vector3(0.5f, 0.50f, 1.0f), BarrelSeat = new Vector3(0.5f, 0.5f, 0.12f);
 
         static readonly Vector3 TorsoPivot = new Vector3(0.5f, 0f, 0.45f);
         static readonly Vector3 SocketL = new Vector3(0.08f, 0.58f, 0.55f), SocketR = new Vector3(0.92f, 0.58f, 0.55f);
@@ -26,8 +30,10 @@ namespace Hardlight.Runtime
         Renderer[] primitives;
         readonly List<GameObject> parts = new List<GameObject>();
         Transform armL, armR, legL, legR, thighL, thighR, shinL, shinR;
-        Transform bunkerMesh, miniMesh;
-        Vector3 socketL, socketR, bunkerAt, miniAt;
+        Transform bunkerMesh, miniMesh, barrelPivot;
+        bool split;
+        Vector3 socketL, socketR, bunkerAt, miniAt, barrelAt;
+        float kickPhase;
         bool built, on;
 
         public bool Built => built;
@@ -69,22 +75,54 @@ namespace Hardlight.Runtime
 
             // arms: a pivot at each shoulder socket that copies the rig's arm pose (recoil, wind-back), the mesh hung from its shoulder
             armL = PInk.Pivot(b.TorsoPitch, "tripo armL", socketL);
-            miniMesh = TripoKit.Mount(armL, mini, yaw[1], MinigunScale, MinigunPivot, Vector3.zero, mMini, "tripo minigun").transform;
+            var hou = TripoKit.Get(TripoPart.Housing); var bar = TripoKit.Get(TripoPart.Barrels);
+            split = hou != null && bar != null && TripoKit.Get(TripoPart.Thigh) != null && TripoKit.Get(TripoPart.Shin) != null;
+            if (split)
+            {
+                var mHou = TripoKit.MakeMaterial(hou, net); var mBar = TripoKit.MakeMaterial(bar, net);
+                TripoKit.GradeCrew(mHou); TripoKit.GradeCrew(mBar);
+                miniMesh = TripoKit.Mount(armL, hou, yaw[(int)TripoPart.Housing], HousingScale, HousingShoulder, Vector3.zero, mHou, "tripo minigun housing").transform;
+                var muzzle = TripoKit.Point(hou, yaw[(int)TripoPart.Housing], HousingScale, HousingShoulder, Vector3.zero, HousingMuzzle);
+                barrelPivot = PInk.Pivot(armL, "tripo barrels", muzzle);
+                TripoKit.Mount(barrelPivot, bar, yaw[(int)TripoPart.Barrels], BarrelScale, BarrelSeat, Vector3.zero, mBar, "tripo barrel cluster");
+                barrelAt = muzzle;
+            }
+            else miniMesh = TripoKit.Mount(armL, mini, yaw[1], MinigunScale, MinigunPivot, Vector3.zero, mMini, "tripo minigun").transform;
             miniAt = miniMesh.localPosition; parts.Add(armL.gameObject);
             armR = PInk.Pivot(b.TorsoPitch, "tripo armR", socketR);
             bunkerMesh = TripoKit.Mount(armR, bun, yaw[2], BunkerScale, BunkerPivot, Vector3.zero, mBun, "tripo bunker").transform;
             bunkerAt = bunkerMesh.localPosition; parts.Add(armR.gameObject);
 
-            // legs: hip pivots under the pelvis, the right one mirrored
+            // legs: v2 puts a thigh on each rig hip pivot and a shin on each rig Shin pivot, so the knee folds with the rig's walk cycle;
+            // v1's one rigid leg (hip plus half the knee) stays as the fallback
             thighL = b.Hips.Find("ThighL"); thighR = b.Hips.Find("ThighR");
             shinL = thighL != null ? thighL.Find("Shin") : null; shinR = thighR != null ? thighR.Find("Shin") : null;
             if (thighL == null || thighR == null || shinL == null || shinR == null) return;
-            legL = PInk.Pivot(b.Hips, "tripo legL", new Vector3(-LegX, -0.1f, 0));
-            TripoKit.Mount(legL, leg, yaw[3], LegScale, LegPivot, Vector3.zero, mLeg, "tripo leg");
-            legR = PInk.Pivot(b.Hips, "tripo legR", new Vector3(LegX, -0.1f, 0));
-            legR.localScale = new Vector3(-1, 1, 1);
-            TripoKit.Mount(legR, leg, yaw[3], LegScale, LegPivot, Vector3.zero, mLeg, "tripo leg");
-            parts.Add(legL.gameObject); parts.Add(legR.gameObject);
+            var thi = TripoKit.Get(TripoPart.Thigh); var shn = TripoKit.Get(TripoPart.Shin);
+            if (split && thi != null && shn != null)
+            {
+                var mThi = TripoKit.MakeMaterial(thi, net); var mShn = TripoKit.MakeMaterial(shn, net);
+                TripoKit.GradeCrew(mThi); TripoKit.GradeCrew(mShn);
+                foreach (var side in new[] { -1, 1 })
+                {
+                    var th = side < 0 ? thighL : thighR; var sh = side < 0 ? shinL : shinR;
+                    var hp = PInk.Pivot(th, "tripo thigh", Vector3.zero); var sp = PInk.Pivot(sh, "tripo shin", Vector3.zero);
+                    hp.localScale = new Vector3(side * LegWiden, 1, LegWiden * 0.95f); sp.localScale = new Vector3(side * LegWiden, 1, LegWiden * 0.95f);    // wider legs, mirrored on the right (a hero mech stands on stout legs)
+                    TripoKit.Mount(hp, thi, yaw[(int)TripoPart.Thigh], ThighScale, ThighHip, Vector3.zero, mThi, "tripo thigh mesh");
+                    TripoKit.Mount(sp, shn, yaw[(int)TripoPart.Shin], ShinScale, ShinKnee, Vector3.zero, mShn, "tripo shin mesh");
+                    parts.Add(hp.gameObject); parts.Add(sp.gameObject);
+                }
+            }
+            else
+            {
+                split = false;
+                legL = PInk.Pivot(b.Hips, "tripo legL", new Vector3(-LegX, -0.1f, 0));
+                TripoKit.Mount(legL, leg, yaw[3], LegScale, LegPivot, Vector3.zero, mLeg, "tripo leg");
+                legR = PInk.Pivot(b.Hips, "tripo legR", new Vector3(LegX, -0.1f, 0));
+                legR.localScale = new Vector3(-1, 1, 1);
+                TripoKit.Mount(legR, leg, yaw[3], LegScale, LegPivot, Vector3.zero, mLeg, "tripo leg");
+                parts.Add(legL.gameObject); parts.Add(legR.gameObject);
+            }
             built = true;
         }
 
@@ -109,17 +147,32 @@ namespace Hardlight.Runtime
             // arms follow the rig's: the shoulder sits at the socket plus whatever the rig moved the arm by
             armL.localPosition = socketL + (b.ArmL.localPosition - ArmLRest);
             armL.localRotation = b.ArmL.localRotation;
-            // the barrels cannot spin (they are baked in), so a firing gun shudders instead
-            Vector3 shake = b.firing ? new Vector3(Mathf.Sin(Time.time * 97f), Mathf.Sin(Time.time * 83f + 1f), 0) * 0.02f : Vector3.zero;
-            miniMesh.localPosition = miniAt + shake;
+            if (split)
+            {
+                // the barrel cluster takes the rig's spin (spun up while firing, spun down over a few tenths of a second); each shot kicks the gun
+                // back 0.06 m: snap to the pose, hold it two frames, then ease out (no blend in)
+                barrelPivot.localRotation = b.Barrels.localRotation;
+                float kick = 0f;
+                if (b.firing)
+                {
+                    kickPhase += Time.deltaTime * 11f; kickPhase -= Mathf.Floor(kickPhase);
+                    kick = kickPhase < 0.18f ? 1f : Mathf.Pow(1f - (kickPhase - 0.18f) / 0.82f, 2f);
+                }
+                var back = Vector3.back * kick * 0.06f;
+                miniMesh.localPosition = miniAt + back; barrelPivot.localPosition = barrelAt + back;
+            }
+            else
+            {
+                Vector3 shake = b.firing ? new Vector3(Mathf.Sin(Time.time * 97f), Mathf.Sin(Time.time * 83f + 1f), 0) * 0.02f : Vector3.zero;
+                miniMesh.localPosition = miniAt + shake;
+            }
 
             armR.localPosition = socketR + (b.ArmR.localPosition - ArmRRest);
             armR.localRotation = b.ArmR.localRotation;
             // the pile: the rig drives its lance out along the arm, so the whole bunker mesh slides with it
             bunkerMesh.localPosition = bunkerAt + Vector3.forward * (b.Lance.localPosition.z - 1.15f) * 0.9f;
 
-            PoseLeg(legL, thighL, shinL);
-            PoseLeg(legR, thighR, shinR);
+            if (!split) { PoseLeg(legL, thighL, shinL); PoseLeg(legR, thighR, shinR); }
         }
 
         // A rigid leg takes the hip swing plus half the knee bend, so the foot stays near level and the stride still reads.

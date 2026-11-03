@@ -19,9 +19,21 @@ MonoBehaviour:
   - name: breaker-arm-minigun
     mesh: {fileID: 6042906235054645618, guid: e8efd7300d6412141add69fb7ef0dcfa, type: 3}
     texture: {fileID: 2800000, guid: 100afcb6b56aafa41ac56e3af905684d, type: 3}
+  - name: breaker-barrels
+    mesh: {fileID: -6585099070510351253, guid: ca4d9bacb7180ca4e9666ccaf86daf9e, type: 3}
+    texture: {fileID: 2800000, guid: dced564062d9ed64f8d7c0fa82a14f5c, type: 3}
   - name: breaker-leg
     mesh: {fileID: -9202920410950674263, guid: 64017d1ce5a7b8a4882ed61d332cc732, type: 3}
     texture: {fileID: 2800000, guid: f6ccc219aad06414bb5085d2396d3f9f, type: 3}
+  - name: breaker-minigun-housing
+    mesh: {fileID: 2998150779646032428, guid: d03c16c26eaf6c4449c26201b319c87b, type: 3}
+    texture: {fileID: 2800000, guid: 7e4b18f127e67d64cb0ffb0ffd869700, type: 3}
+  - name: breaker-shin
+    mesh: {fileID: 138726049382059859, guid: e2f970b61bbc96344bedadcb3fc64f55, type: 3}
+    texture: {fileID: 2800000, guid: b529c31239a67914e9fbe8bf9ff12a5e, type: 3}
+  - name: breaker-thigh
+    mesh: {fileID: -917208379181277724, guid: e441b020f452f3d4b8daac67e6c3e40d, type: 3}
+    texture: {fileID: 2800000, guid: ca0caa7ea3f160d499eb963b5756cc15, type: 3}
   - name: breaker-torso
     mesh: {fileID: 4534428278056968427, guid: 70b2c18b28346b24ba5347cd817777b8, type: 3}
     texture: {fileID: 2800000, guid: 31be31c3c6203024ca3312791ecf1f45, type: 3}
@@ -31,3 +43,12 @@ MonoBehaviour:
   - name: riot-drone
     mesh: {fileID: 2173968152054434366, guid: 226272ee2b7856849955d2422c0ee2ef, type: 3}
     texture: {fileID: 2800000, guid: 37dddaaba6bf37e4abf4b043f4b943a5, type: 3}
+  - name: rubble-pile
+    mesh: {fileID: -7517933313533200780, guid: 1151e635366099c4abf3efd2671b923b, type: 3}
+    texture: {fileID: 2800000, guid: c2ee58ea0487cf04b86c34413d31a957, type: 3}
+  - name: walker-body
+    mesh: {fileID: -4505346478424756092, guid: 89fa4b74c986f0747907d36d4571272b, type: 3}
+    texture: {fileID: 2800000, guid: 4f8cc07b5525f624cb7001bd6c651912, type: 3}
+  - name: walker-leg
+    mesh: {fileID: -4066820905958108111, guid: 0c166c4f65ddeb945a28656aebfcaf07, type: 3}
+    texture: {fileID: 2800000, guid: db144b4a9e505dd4a855c079ad136c98, type: 3}
