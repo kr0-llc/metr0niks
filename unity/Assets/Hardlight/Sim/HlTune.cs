@@ -87,6 +87,7 @@ namespace Hardlight.Sim
         public const float FirstWaveMin = 40f, FirstWaveMax = 90f;                 // wave 1 drops in sight of the insertion (first contact under 10 s)
         public const float CloseInAfter = 20f;      // seconds after the last drop that every enemy still alive is marked and closes in (dead air, QA pass 2026-11-03)
         public const float StragRange = 35f, StragAfter = 15f;   // a marked walker, Bulwark, sniper or boss this far from every mech for this long is dropped in again near them
+        public const float StragNear = 22f, StragStall = 25f;   // QA-1: a marked walker, Bulwark or sniper that has not come within StragNear of any mech for StragStall seconds is dropped in again near them, even inside StragRange
         public const int MarkLast = 2;             // the last enemies of a wave get marked
 
         // ---- scrap

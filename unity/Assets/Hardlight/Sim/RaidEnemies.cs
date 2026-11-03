@@ -52,7 +52,7 @@ namespace Hardlight.Sim
         void redeploy(Enemy b, int n)
         {
             if (n < 0) return;
-            b.X = b.StuckX = Nav.NX[n]; b.Z = b.StuckZ = Nav.NZ[n]; b.StuckT = 0; b.Strag = 0; b.Vy = 0; b.Dropping = true;
+            b.X = b.StuckX = Nav.NX[n]; b.Z = b.StuckZ = Nav.NZ[n]; b.StuckT = 0; b.Strag = 0; b.Away = 0; b.Vy = 0; b.Dropping = true;
             b.Y = Nav.NY[n] + (b.Kind == EnemyKind.Drone ? HlTune.DroneHover : 0) + HlTune.DropHeight * 0.6f;
             Emit(HlEv.EnemySpawn, b.Id, (int)b.Kind, b.X, Nav.NY[n], b.Z, b.Elite ? 1 : 0);
         }
@@ -62,12 +62,36 @@ namespace Hardlight.Sim
         // near the mechs, whether or not it is "moving". Drones and ticks fly or sprint and close on their own. Returns true when it redeployed.
         internal bool stragglerRecall(Enemy b, float dt)
         {
-            if (!b.Marked || b.Kind == EnemyKind.Drone || b.Kind == EnemyKind.Tick || b.State != EState.Hunt && b.Kind != EnemyKind.Sniper) { b.Strag = 0; return false; }
+            if (!b.Marked || b.Latch >= 0 || b.State != EState.Hunt && b.Kind != EnemyKind.Sniper) { b.Strag = 0; b.Away = 0; return false; }
             var p = nearestPlayer(b.X, b.Z);
+            if (b.Kind != EnemyKind.Boss && p != null)       // QA-1: a Bulwark circling at 30 m under a kiting mech stalled a wave for 7 minutes, inside StragRange
+            {
+                if (Dist2(p.X, p.Z, b.X, b.Z) < HlTune.StragNear * HlTune.StragNear) b.Away = 0;
+                else if ((b.Away += dt) >= HlTune.StragStall) { b.Away = 0; redeploy(b, pickNear(b.Kind != EnemyKind.Drone)); if (b.Dropping) return true; }
+            }
+            if (b.Kind == EnemyKind.Drone || b.Kind == EnemyKind.Tick) { b.Strag = 0; return false; }
             if (p == null || Dist2(p.X, p.Z, b.X, b.Z) < HlTune.StragRange * HlTune.StragRange) { b.Strag = Math.Max(0, b.Strag - dt); return false; }
             if ((b.Strag += dt) < HlTune.StragAfter) return false;
-            redeploy(b, b.Kind == EnemyKind.Boss ? pickBossSpawn() : pickSpawn(0, true));
+            redeploy(b, b.Kind == EnemyKind.Boss ? pickBossSpawn() : pickNear(true));
             return b.Dropping;
+        }
+
+        // QA-1: a straggler is dropped in again close to the mechs (28 to 48 m, in sight of one, reachable on foot); with no such spot, the usual redeploy.
+        int pickNear(bool walks)
+        {
+            cands.Clear();
+            for (int n = 0; n < Nav.Count; n++)
+            {
+                if (!Nav.Alive[n] || (walks && Nav.PathMetres(Flow, n) == float.MaxValue)) continue;
+                foreach (var q in Mechs)
+                {
+                    if (q.Dead) continue;
+                    float d2 = Dist2(Nav.NX[n], Nav.NZ[n], q.X, q.Z);
+                    if (d2 < 28f * 28f || d2 > 48f * 48f) continue;
+                    if (Los(q.X, q.Y + HlTune.EyeHeight, q.Z, Nav.NX[n] + 0.5f, Nav.NY[n] + 5f, Nav.NZ[n] + 0.5f)) { cands.Add(n); break; }
+                }
+            }
+            return cands.Count > 0 ? cands[Rng.Range(0, cands.Count)] : pickSpawn(0, walks);
         }
 
         void stepDrop(Enemy b, float dt)

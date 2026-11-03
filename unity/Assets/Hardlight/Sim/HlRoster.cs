@@ -20,6 +20,8 @@ namespace Hardlight.Sim
         public const float SniperCrouch = 0.45f, SniperChain = 0.12f, SniperLeapMax = 26f, SniperLeapRise = 10f;   // crouch tell before the first leap; the squat between chained leaps; the longest leap and the highest climb of one
         public const float SniperFallMin = 3f, SniperFallDmg = 60f, SniperStun = 2f;   // a fall of this many metres hurts and stuns
         public const float SniperRetry = 1f;                   // seconds between perch searches when it has none
+        public const float SniperCommitAfter = 15f, SniperRedeployAfter = 30f;   // QA-1: one of the last enemies with no shot this long commits to the street; still blind this long it is dropped in again
+        public const int SniperMaxHops = 2;                    // QA-1: a sniper that has relocated this many times without a shot commits to the street
         public const float SniperMarkedGiveUp = 4f, SniperMarkedHi = 40f;   // a marked sniper (one of the last, or a dragged-out wave) comes down after 4 s without sight and only perches within 40 m
         public const float SniperGiveUp = 12f, SniperStreetLo = 24f, SniperStreetHi = 60f;   // no sight and no roof for this long: it comes down to the street, in sight of a mech
         public const int SniperScrapMin = 6, SniperScrapMax = 8;
@@ -47,6 +49,7 @@ namespace Hardlight.Sim
         public const float BashRange = 6.5f, BashTell = 0.55f, BashHitR = 7.0f, BashDmg = 15f, BashShove = 9f, BashRecover = 0.5f, BashCooldown = 0.9f, BashStruct = 100f;
         public const int BulwarkScrapMin = 10, BulwarkScrapMax = 12;
         public const float BwBulwark = 6f;
+        public const float BulwarkCrackEvery = 8f;            // QA-1: a marked Bulwark (one of the last) cracks its own shield for ShieldBreak seconds every 8 s, so a kiter cannot stall the wave behind it
 
         // ---- the boss (Juggernaut-style, 2.5 mech heights): charge, pillar-grab slam, enraged tick swarm
         public const float BossHp = 900f, BossRadius = 3.7f, BossHeight = 2.5f * HlTune.MechHeight;

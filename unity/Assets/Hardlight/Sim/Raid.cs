@@ -65,6 +65,7 @@ namespace Hardlight.Sim
         public int Perch = -1;                            // sniper: the chunk it stands on (-1 none)
         public float Ax, Ay, Az;                          // sniper: the laser's aim point while winding, the hop's start while jumping; boss: the slam's target
         public float JumpIn, FallFrom, Aux, Retry;             // sniper: seconds to its next hop, the height it began falling from, the hop's destination height; boss: slam timer
+        public int Hops; public float Idle, Away; public bool Street;   // sniper: leaps since its last shot, seconds as one of the last enemies since its last shot, committed to the street (QA-1)
         public int Latch = -1;                            // tick: the mech it rides (-1 free); its T counts the seconds latched toward the fuse
         public float Crouch, FinX, FinY, FinZ;            // sniper: seconds left in the crouch before a leap; where the whole relocation ends (a long one is several leaps)
         public float Shield;                              // Bulwark: seconds the shield stays broken (0 = up)

@@ -58,6 +58,7 @@ namespace Hardlight.Sim
         void bulwarkAI(Enemy b, float dt)
         {
             b.Cd -= dt;
+            if (b.Marked && b.Shield <= 0 && (b.Idle += dt) >= HlRoster.BulwarkCrackEvery) { b.Idle = 0; breakShield(b); }   // QA-1
             if (b.Shield > 0 && (b.Shield -= dt) <= 0) { b.Shield = 0; Emit(HlEv.ShieldUp, b.Id, 0, b.X, b.CentreY, b.Z); }
             if (b.State == EState.Tell)
             {

@@ -106,7 +106,15 @@ namespace Hardlight.Sim
             if (sees) b.T = 0; else b.T += dt;                                   // T: seconds without sight of a mech
             bool winding = b.Wind > 0, near = dist < HlRoster.SniperNearHop;
             b.Retry -= dt;
-            bool wantHop = b.Perch < 0 ? b.JumpIn <= 0 : (near || b.T >= HlRoster.SniperBlindHop || (b.JumpIn <= 0 && !winding) || (b.Marked && !winding && dist > HlRoster.SniperMarkedHi));
+            // QA-1: it must commit. Two leaps without a shot, or 15 s as one of the last enemies without one, and it comes down to the street and closes in.
+            if (b.Marked && !winding) b.Idle += dt;
+            if (b.Hops >= HlRoster.SniperMaxHops || b.Idle >= HlRoster.SniperCommitAfter) b.Street = true;
+            if (b.Street && !winding && !sees)
+            {
+                if (b.Perch < 0 && b.Idle >= HlRoster.SniperRedeployAfter) { b.Idle = 0; b.Hops = 0; b.Street = false; redeploy(b, pickSpawn(0, true)); return; }
+                if (b.Perch >= 0 && b.Retry <= 0) { if (comeDown(b, p)) return; b.Retry = HlRoster.SniperRetry; }
+            }
+            bool wantHop = !b.Street && (b.Perch < 0 ? b.JumpIn <= 0 : (near || b.T >= HlRoster.SniperBlindHop || (b.JumpIn <= 0 && !winding) || (b.Marked && !winding && dist > HlRoster.SniperMarkedHi)));
             if (wantHop && b.Retry <= 0)
             {
                 if (tryHop(b, p)) return;
@@ -141,7 +149,7 @@ namespace Hardlight.Sim
             if (District.Ray(ex, ey, ez, ux, uy, uz, len, out _, out _, out _, out float wd) && wd < len - 0.5f) end = wd;
             float tx = ex + ux * end, ty = ey + uy * end, tz = ez + uz * end;
             bool hit = false, blocked = end < len;
-            float dmg = HlRoster.SniperDmg * b.DmgMul;
+            b.Hops = 0; b.Idle = 0; b.Street = false; float dmg = HlRoster.SniperDmg * b.DmgMul;
             if (!blocked)
                 foreach (var q in Mechs)
                 {
@@ -169,7 +177,7 @@ namespace Hardlight.Sim
             if (perchNodes.Count == 0) { b.T = (b.Marked ? HlRoster.SniperMarkedGiveUp : HlRoster.SniperGiveUp) - (b.Marked ? 1f : 3f); return false; }   // nothing in sight of the mech: look again in 3 s (1 s when marked)
             int pick = perchNodes[Rng.Range(0, perchNodes.Count)];
             b.X = Nav.NX[pick]; b.Z = Nav.NZ[pick]; b.Y = Nav.NY[pick] + HlTune.DropHeight * 0.4f;
-            b.Dropping = true; b.Vy = 0; b.Perch = -1; b.Wind = 0; b.T = 0; b.FallFrom = 0; b.JumpIn = HlRoster.SniperRetry; b.State = EState.Hunt;
+            b.Dropping = true; b.Vy = 0; b.Perch = -1; b.Retry = 0; b.Wind = 0; b.T = 0; b.FallFrom = 0; b.JumpIn = HlRoster.SniperRetry; b.State = EState.Hunt;
             Emit(HlEv.EnemySpawn, b.Id, (int)b.Kind, b.X, Nav.NY[pick], b.Z, 0);
             return true;
         }
@@ -182,7 +190,7 @@ namespace Hardlight.Sim
             gatherPerches(p, b.Perch, b.Marked ? HlRoster.SniperMarkedHi : HlRoster.SniperRangeHi);
             if (perches.Count == 0) return false;
             var to = perches[Rng.Range(0, perches.Count)];
-            b.State = EState.Jump; b.Wind = 0; b.Vy = 0; b.FallFrom = 0; b.T = 0; b.Perch = to.Chunk;
+            b.Hops++; b.State = EState.Jump; b.Wind = 0; b.Vy = 0; b.FallFrom = 0; b.T = 0; b.Perch = to.Chunk;
             b.FinX = to.X; b.FinY = to.Y; b.FinZ = to.Z;
             b.Crouch = HlRoster.SniperCrouch;
             Emit(HlEv.SniperCrouch, b.Id, 0, b.X, b.Y, b.Z, HlRoster.SniperCrouch, Metr0niks.Core.Grade.None, to.X, to.Y, to.Z);
