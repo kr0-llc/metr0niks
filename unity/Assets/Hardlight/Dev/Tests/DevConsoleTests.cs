@@ -115,13 +115,13 @@ namespace Hardlight.Tests.Dev
         }
         [Test] public void Hand_SetsTheNetsightHandByName()
         {
-            var r = NewRaid(); Console(r).Run("hand supply ping blackout");
-            CollectionAssert.AreEqual(new byte[] { 5, 3, 1 }, r.Mechs[0].Loadout.Hand);
+            var r = NewRaid(); Console(r).Run("hand supply decoy blackout");
+            CollectionAssert.AreEqual(new byte[] { 5, 4, 1 }, r.Mechs[0].Loadout.Hand);
         }
         [Test] public void Hand_RefusesARepeatedPower()
         {
-            var r = NewRaid(); var res = Console(r).Run("hand ping ping blackout");
-            StringAssert.StartsWith("error:", res); CollectionAssert.AreEqual(new byte[] { 1, 2, 3 }, r.Mechs[0].Loadout.Hand);
+            var r = NewRaid(); var res = Console(r).Run("hand decoy decoy blackout");
+            StringAssert.StartsWith("error:", res); CollectionAssert.AreEqual(new byte[] { 1, 4, 5 }, r.Mechs[0].Loadout.Hand);
         }
 
         // ---- switches

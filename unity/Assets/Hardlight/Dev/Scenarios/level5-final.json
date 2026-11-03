@@ -1,5 +1,5 @@
 {
   "name": "level5-final",
-  "note": "Level 5, wave 5: the final boss wave with a full tank build, 800 banked scrap and the Blackout, Mark and Ping hand.",
-  "level": 5, "wave": 5, "scrap": 800, "loadout": "tank", "hand": [1, 2, 3], "bandwidth": 60
+  "note": "Level 5, wave 5: the final boss wave with a full tank build, 800 banked scrap and the Blackout, Decoy and Supply hand.",
+  "level": 5, "wave": 5, "scrap": 800, "loadout": "tank", "hand": [1, 4, 5], "bandwidth": 60
 }
