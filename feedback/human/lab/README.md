@@ -4,8 +4,8 @@ Two scenes. Menu `Hardlight/Play Lab` opens the **Showroom**; `Hardlight/Play Co
 
 ## Showroom (assets and animations, no raid)
 - A plain stage in the game's ink look: flat floor with a faint grid and rings, one pedestal, an 8 m scale pole (a tick a metre), a dark-grey backdrop.
-- Left column: Assets (the assembled Breaker, riot drone, police walker, Elite walker, and every Tripo mesh part: torso, legs, thigh, shin, arms, minigun housing, barrels, walker body and leg, rubble pile), each with its source file, triangles, vertices and size in metres. Animations (named states from the game's own numbers), View, Notes.
-- Keys: Up/Down asset, Left/Right animation, Space play or hold, comma/period one frame, [ ] speed, drag to orbit, wheel to zoom, middle drag or WASD to pan, F refocus, R auto-rotate, T Tripo meshes on/off, Tab hide the panel, H help, F2 note, F12 screenshot, F10 combat sandbox.
+- Left column (about 26% of the width, UI Toolkit): the Assets list and the Animations list are both on screen, then play, frame step, speed buttons, scrub and turn bars, View buttons (Spin, Tripo, Pole, Grid), and Note, Shot, Sandbox, Hide. Assets: the assembled Breaker, riot drone, police walker, Elite walker, and every Tripo mesh part, each with its source files, triangles, vertices and size in metres. A held pose is marked exact or approximate (the Breaker gait runs on its own clock).
+- Keys: Up/Down asset, Left/Right animation, Space play or hold, comma/period one frame, [ ] speed, drag to orbit, wheel to zoom, middle drag or WASD to pan, F refocus, R auto-rotate (off at start), T Tripo meshes (assembled rigs only), Tab hide the panel, F2 note, F12 screenshot, F10 combat sandbox (an unsaved note is kept as a draft and F10 asks twice).
 - A note records the asset (and its file), the animation and clip time, speed, camera yaw, pitch and zoom, and an optional screenshot (`shots/`).
 - Not there: wireframe view.
 

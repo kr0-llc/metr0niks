@@ -9,8 +9,8 @@ namespace Hardlight.Lab
     public sealed class ShowroomCamera : MonoBehaviour
     {
         public Vector3 Target = new Vector3(0, 4f, 0);
-        public float Yaw = 35f, Pitch = 14f, Distance = 26f;
-        public bool AutoRotate = true; public float AutoSpeed = 14f;      // degrees a second
+        public float Yaw = 215f, Pitch = 14f, Distance = 26f;
+        public bool AutoRotate = false; public float AutoSpeed = 14f;      // degrees a second
         public bool PointerOverUi, KeysBlocked;                           // set by the app each frame
         public float MinDistance = 2f, MaxDistance = 140f;
 

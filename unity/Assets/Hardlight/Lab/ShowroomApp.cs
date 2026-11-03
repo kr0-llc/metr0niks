@@ -10,6 +10,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.UIElements;
 
 namespace Hardlight.Lab
 {
@@ -18,24 +19,28 @@ namespace Hardlight.Lab
     public sealed class ShowroomApp : MonoBehaviour
     {
         public static ShowroomApp Instance { get; private set; }
+        public static string Draft = "";                 // an unsaved note survives a scene change (F10)
+        public const float FrontYaw = 215f;              // camera yaw that sees a +Z-facing asset from its front, 35 degrees round
 
         public List<ShowEntry> Entries { get; private set; }
         public int Selected { get; private set; }
         public readonly LabAnim Anim = new LabAnim();
         public ShowroomCamera Cam { get; private set; }
         public Camera Camera { get; private set; }
+        public ShowroomUi Ui { get; private set; }
         public ShowStats Stats { get; private set; }
         public ShowStats Native { get; private set; }
-        public bool PanelShown = true, NoteOpen, FullHelp, WithShot = true, ShowGrid = true, ShowScale = true;
-        public string Status = ""; public int OnGuiCalls;
-        public const float PanelW = 400f, BarH = 30f, PedestalTop = 0.15f;
+        public bool PanelShown = true, WithShot = true, ShowGrid = true, ShowScale = true;
+        public string Status = "";
+        public bool Busy { get; private set; }
+        public const float PedestalTop = 0.15f;
+
+        bool noteOpen, focusNote;
+        public bool NoteOpen { get => noteOpen; set { if (value && !noteOpen) focusNote = true; noteOpen = value; } }
 
         GameObject partGo, gridRoot, scaleRoot;
         Material outlineMat; HlInkPass pass;
-        bool hideGui;
-        string noteText = "";
-        Vector2 scroll;
-        float focusNote;
+        bool uiOwnsPointer; float leaveArmedUntil;
 
         // ---- build
         void Awake()
@@ -45,7 +50,10 @@ namespace Hardlight.Lab
             BuildStage();
             Entries = ShowroomCatalogue.Build();
             Anim.DrawPedestal = false;
+            Ui = new ShowroomUi(this);
+            Ui.RebuildAssets(Entries);
             Select(0);
+            if (!string.IsNullOrEmpty(Draft)) { NoteOpen = true; Status = "Your unsaved note draft is back."; }
         }
 
         void OnDestroy()
@@ -54,6 +62,7 @@ namespace Hardlight.Lab
             RenderPipelineManager.beginCameraRendering -= Enqueue;
             if (outlineMat != null) CoreUtils.Destroy(outlineMat);
             Anim.Despawn();
+            Ui?.Dispose();
         }
 
         // The look the raid builds (HlRunner.BuildLook and InkGrade, then HlLook's outline pass), on a plain dark-grey backdrop.
@@ -190,8 +199,11 @@ namespace Hardlight.Lab
             partGo = null; Stats = default; Native = default;
         }
 
+        // Show an asset. The camera is put on its front 3/4 and the rig starts facing +Z with its legs and torso already there, so
+        // nothing turns round. The current clip carries over when the new rig has one of the same name.
         public void Select(int i)
         {
+            string keep = Entries != null && Anim.Spawned ? Anim.CurrentClip.Name : null;
             Selected = (i % Entries.Count + Entries.Count) % Entries.Count;
             ClearShown();
             var e = Entries[Selected];
@@ -200,7 +212,8 @@ namespace Hardlight.Lab
             {
                 Anim.Kind = e.Rig; Anim.Elite = e.Elite; Anim.ClipIndex = 0;
                 Anim.Spawn(Vector3.zero, Camera);
-                Anim.Turn = 180f;                                  // facing the camera's start side
+                Anim.Turn = 0f;
+                if (keep != null) { var cl = Anim.Clips; for (int c = 0; c < cl.Length; c++) if (cl[c].Name == keep) { Anim.ClipIndex = c; break; } }
                 Anim.Tick(0f);
                 root = Anim.Root.transform;
             }
@@ -212,7 +225,10 @@ namespace Hardlight.Lab
             }
             if (root != null) Stats = ShowroomCatalogue.Measure(root.gameObject);
             Frame();
+            Cam.Yaw = FrontYaw;
+            Ui?.RebuildClips(Anim.Clips, e.Animated);
             Status = e.Name;
+            if (Ui != null && Ui.AssetRows.Count > Selected) Ui.Assets.ScrollTo(Ui.AssetRows[Selected]);
         }
 
         void Frame()
@@ -226,8 +242,14 @@ namespace Hardlight.Lab
         {
             if (!Entries[Selected].Animated) return;
             int n = Anim.Clips.Length;
-            Anim.ClipIndex = (i % n + n) % n; Anim.ClipTime = 0; Anim.Playing = true;
+            Anim.ClipIndex = (i % n + n) % n; Anim.ClipTime = 0;
+            Ui.Clips.ScrollTo(Ui.ClipRows[Anim.ClipIndex]);
         }
+
+        public void TogglePlay() { if (Anim.Playing) Anim.Playing = false; else Anim.Play(); }
+
+        // Tripo meshes on or off is for the assembled rigs; a single mesh part is the same either way.
+        public void ToggleTripo() { if (Entries[Selected].Animated) SetTripo(!TripoKit.Enabled); }
 
         public void SetTripo(bool on)
         {
@@ -235,59 +257,92 @@ namespace Hardlight.Lab
             if (Entries[Selected].Animated && Anim.Root != null) Stats = ShowroomCatalogue.Measure(Anim.Root);
         }
 
+        public void ToggleNote() { NoteOpen = !NoteOpen; }
+
         // ---- per frame
         void Update()
         {
             var k = Keyboard.current; var mouse = Mouse.current;
-            float sc = LabUi.Scale(Screen.height);
-            bool overUi = false;
             if (mouse != null)
             {
-                var p = mouse.position.ReadValue();
-                overUi = (PanelShown && p.x < PanelW * sc) || p.y < BarH * sc || NoteOpen;
+                var pos = mouse.position.ReadValue();
+                bool down = mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame || mouse.middleButton.wasPressedThisFrame;
+                bool held = mouse.leftButton.isPressed || mouse.rightButton.isPressed || mouse.middleButton.isPressed;
+                if (down || !held) uiOwnsPointer = Ui.OverUi(pos);        // a drag belongs to whoever it started on
             }
-            Cam.PointerOverUi = overUi; Cam.KeysBlocked = NoteOpen;
+            bool typing = Ui.Typing;
+            Cam.PointerOverUi = uiOwnsPointer; Cam.KeysBlocked = typing || NoteOpen;
             if (k != null)
             {
-                if (k.f2Key.wasPressedThisFrame) { NoteOpen = !NoteOpen; focusNote = NoteOpen ? 1 : 0; }
-                if (k.f12Key.wasPressedThisFrame && !hideGui) StartCoroutine(Shoot(null));
+                if (k.f2Key.wasPressedThisFrame) ToggleNote();
+                if (k.f12Key.wasPressedThisFrame) RequestShot();
                 if (k.f10Key.wasPressedThisFrame) OpenSandbox();
-                if (!NoteOpen)
+                if (NoteOpen && k.escapeKey.wasPressedThisFrame) NoteOpen = false;
+                if (!typing && !NoteOpen)
                 {
                     if (k.upArrowKey.wasPressedThisFrame) Select(Selected - 1);
                     if (k.downArrowKey.wasPressedThisFrame) Select(Selected + 1);
                     if (k.leftArrowKey.wasPressedThisFrame) SelectClip(Anim.ClipIndex - 1);
                     if (k.rightArrowKey.wasPressedThisFrame) SelectClip(Anim.ClipIndex + 1);
-                    if (k.spaceKey.wasPressedThisFrame) { if (Anim.Playing) Anim.Playing = false; else Anim.Playing = true; }
+                    if (k.spaceKey.wasPressedThisFrame) TogglePlay();
                     if (k.leftBracketKey.wasPressedThisFrame) Anim.Speed = Mathf.Clamp(Anim.Speed / 1.25f, 0.1f, 2f);
                     if (k.rightBracketKey.wasPressedThisFrame) Anim.Speed = Mathf.Clamp(Anim.Speed * 1.25f, 0.1f, 2f);
                     if (k.commaKey.wasPressedThisFrame) Anim.Step(-1);
                     if (k.periodKey.wasPressedThisFrame) Anim.Step(1);
                     if (k.tabKey.wasPressedThisFrame) PanelShown = !PanelShown;
-                    if (k.hKey.wasPressedThisFrame) FullHelp = !FullHelp;
                     if (k.fKey.wasPressedThisFrame) Cam.Refocus();
                     if (k.rKey.wasPressedThisFrame) Cam.AutoRotate = !Cam.AutoRotate;
-                    if (k.tKey.wasPressedThisFrame) SetTripo(!TripoKit.Enabled);
+                    if (k.tKey.wasPressedThisFrame) ToggleTripo();
                 }
-                else if (k.escapeKey.wasPressedThisFrame) NoteOpen = false;
             }
+            if (focusNote && NoteOpen) { Ui.FocusNote(); focusNote = false; }
             gridRoot.SetActive(ShowGrid); scaleRoot.SetActive(ShowScale);
+            ApplyRect();
             Anim.Tick(Time.deltaTime);
+            Ui.Refresh();
         }
 
+        // The 3D view takes what the panel and the key bar leave: the asset is centred there, not behind the panel.
+        void ApplyRect()
+        {
+            float bar = Ui.PanelScale * ShowroomUi.HelpH / Ui.TargetHeight;
+            float left = PanelShown ? ShowroomUi.ColumnFraction : 0f;
+            Camera.rect = new Rect(left, bar, 1f - left, 1f - bar);
+        }
+
+        // Leaving for the sandbox: an unsaved note stays as a draft, and asks for a second press first.
         public void OpenSandbox()
         {
+            if (!string.IsNullOrEmpty(Draft) && Time.unscaledTime > leaveArmedUntil)
+            {
+                leaveArmedUntil = Time.unscaledTime + 5f;
+                Status = "You have an unsaved note. It is kept as a draft. Press F10 again to leave.";
+                return;
+            }
             if (!LabScenes.Load(LabScenes.Sandbox)) Status = "The combat sandbox scene is missing: run the menu Hardlight > Build Lab Scene, or add it to the build";
         }
 
         // ---- text for the notes and the panel
+        public string InfoText()
+        {
+            var e = Entries[Selected];
+            var files = new System.Collections.Generic.List<string>(); foreach (var f in e.SourceFiles) files.Add(Path.GetFileName(f));
+            string s = "Source: " + string.Join(" + ", files);
+            if (Stats.Ok) s += $"\n{Stats.Tris:N0} tris, {Stats.Verts:N0} verts, {Size(Stats.Bounds.size)}";
+            if (!e.Assembled && Native.Ok) s += $"\nNative {Size(Native.Bounds.size)}, shown at {ShowroomCatalogue.PartFitMetres:0} m";
+            return s;
+        }
+
+        static string Size(Vector3 s) => string.Format(CultureInfo.InvariantCulture, "{0:0.0} x {1:0.0} x {2:0.0} m", s.x, s.y, s.z);
+
         public string AnimText()
         {
             var e = Entries[Selected];
             if (!e.Animated || !Anim.Spawned) return "";
             var c = Anim.CurrentClip;
             return $"{Anim.Kind}{(Anim.Elite ? " (elite)" : "")} / {c.Name} at {Anim.ClipTime.ToString("0.00", CultureInfo.InvariantCulture)} s of {c.Length.ToString("0.#", CultureInfo.InvariantCulture)}, "
-                + $"speed {Anim.Speed.ToString("0.##", CultureInfo.InvariantCulture)}, turn {Anim.Turn:0}, {(Anim.Playing ? "playing" : "held")}, {(Anim.Loop ? "loop" : "once")}";
+                + $"speed {Anim.Speed.ToString("0.##", CultureInfo.InvariantCulture)}, turn {Anim.Turn:0}, {(Anim.Playing ? "playing" : "held")}, {(Anim.Loop ? "loop" : "once")}"
+                + (!Anim.Playing && !c.Exact ? " (held pose approximate)" : "");
         }
 
         public string CameraText() => string.Format(CultureInfo.InvariantCulture, "yaw {0:0}, pitch {1:0}, zoom {2:0.0} m, target ({3:0.0}, {4:0.0}, {5:0.0})",
@@ -304,12 +359,16 @@ namespace Hardlight.Lab
         }
 
         // ---- screenshots and notes
+        public void RequestShot() { if (!Busy) StartCoroutine(Shoot(null)); }
+
         IEnumerator Shoot(LabNote note)
         {
+            Busy = true;
             string file = "showroom-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".png";
             Texture2D tex = null;
-            try { hideGui = true; yield return null; yield return new WaitForEndOfFrame(); tex = ScreenCapture.CaptureScreenshotAsTexture(); }
-            finally { hideGui = false; }
+            Ui.Root.style.display = DisplayStyle.None;                   // the picture is of the asset, not the menu
+            try { yield return null; yield return new WaitForEndOfFrame(); tex = ScreenCapture.CaptureScreenshotAsTexture(); }
+            finally { Ui.Root.style.display = DisplayStyle.Flex; }
             string err = null;
             try
             {
@@ -319,132 +378,52 @@ namespace Hardlight.Lab
             }
             catch (Exception ex) { Debug.LogError("Showroom capture failed: " + ex); err = ex.Message; }
             if (tex != null) Destroy(tex);
+            Busy = false;
             if (err != null) Status = (note != null ? "Note NOT saved (text kept): " : "Screenshot failed: ") + err;
-            else { Status = note != null ? "Note saved with a screenshot" : "Saved shots/" + file; if (note != null) { noteText = ""; NoteOpen = false; } }
+            else { Status = note != null ? "Note saved with a screenshot" : "Saved shots/" + file; if (note != null) { Draft = ""; Ui.SetNote(""); NoteOpen = false; } }
         }
 
-        void SaveNote()
+        public void SaveNote()
         {
-            var n = MakeNote(noteText.Trim());
-            if (WithShot) { StartCoroutine(Shoot(n)); return; }
-            try { LabNotes.Append(LabPaths.LabDir, n); Status = "Note saved"; noteText = ""; NoteOpen = false; }
+            var n = MakeNote((Draft ?? "").Trim());
+            if (WithShot) { if (!Busy) StartCoroutine(Shoot(n)); return; }
+            try { LabNotes.Append(LabPaths.LabDir, n); Status = "Note saved"; Draft = ""; Ui.SetNote(""); NoteOpen = false; }
             catch (Exception ex) { Debug.LogError("Showroom note failed: " + ex); Status = "Note NOT saved (text kept): " + ex.Message; }
         }
 
-        // ---- IMGUI
-        void OnGUI()
+        // The whole menu drawn over the 3D view at a given size, saved as a PNG (for review and tests): the panel is drawn to its own
+        // RenderTexture, the camera to another, and the two are laid together here.
+        public IEnumerator CaptureComposite(int w, int h, string path)
         {
-            OnGuiCalls++;
-            if (hideGui || Entries == null) return;
-            LabUi.Begin(out float w, out float h);
-            if (PanelShown) DrawPanel(new Rect(0, 0, PanelW, h - BarH));
-            if (ShowScale) DrawScaleLabels(h);
-            if (FullHelp) DrawFullHelp(w, h);
-            if (NoteOpen) DrawNote(new Rect(Mathf.Max(PanelShown ? PanelW + 10 : 10, w / 2 - 320), h - BarH - 290, 640, 280));
-            GUI.Box(new Rect(0, h - BarH, w, BarH), GUIContent.none, LabUi.Bar);
-            GUI.Label(new Rect(0, h - BarH, w, BarH), "H help · Up/Down asset · Left/Right animation · Space play · , . frame · [ ] speed · drag orbit · wheel zoom · F focus · R spin · Tab panel · F2 note · F12 shot · F10 sandbox", LabUi.Help);
-        }
-
-        void DrawPanel(Rect r)
-        {
-            GUILayout.BeginArea(r, GUI.skin.box);
-            scroll = GUILayout.BeginScrollView(scroll);
-            GUILayout.Label("Metr<color=#ff4f9a>0</color>niks Showroom", LabUi.Heading);
-            GUILayout.Label("Hardlight assets, as the game draws them. No raid, no enemies.", LabUi.Small);
-
-            GUILayout.Label("ASSETS", LabUi.Heading);
-            for (int i = 0; i < Entries.Count; i++) if (LabUi.Select(i == Selected, Entries[i].Name)) Select(i);
-            var e = Entries[Selected];
-            GUILayout.Space(6);
-            GUILayout.Label("<b>" + e.Name + "</b>", GUI.skin.label);
-            GUILayout.Label("Source: " + e.Source, LabUi.Small);
-            if (Stats.Ok)
-                GUILayout.Label($"Visible: {Stats.Tris:N0} triangles, {Stats.Verts:N0} vertices\nSize shown: {Size(Stats.Bounds.size)}", LabUi.Small);
-            if (!e.Assembled && Native.Ok)
-                GUILayout.Label($"Native mesh: {Native.Tris:N0} triangles, {Native.Verts:N0} vertices, {Size(Native.Bounds.size)} (shown scaled to {ShowroomCatalogue.PartFitMetres:0} m)", LabUi.Small);
-
-            GUILayout.Label("ANIMATIONS", LabUi.Heading);
-            if (!e.Animated) GUILayout.Label("This is one static mesh. Pick one of the first four entries to see animation.", LabUi.Small);
-            else DrawAnim();
-
-            GUILayout.Label("VIEW", LabUi.Heading);
-            Cam.AutoRotate = LabUi.Check(Cam.AutoRotate, "Auto-rotate (R)");
-            bool tripo = LabUi.Check(TripoKit.Enabled, "Tripo meshes (T); off shows the primitive rigs");
-            if (tripo != TripoKit.Enabled) SetTripo(tripo);
-            ShowGrid = LabUi.Check(ShowGrid, "Grid and rings");
-            ShowScale = LabUi.Check(ShowScale, "Scale pole (8 m, a tick a metre)");
-            if (GUILayout.Button("Refocus (F)")) Cam.Refocus();
-            GUILayout.Label(CameraText(), LabUi.Small);
-
-            GUILayout.Label("NOTES", LabUi.Heading);
-            if (GUILayout.Button("Write a note (F2)")) { NoteOpen = true; focusNote = 1; }
-            if (GUILayout.Button("Screenshot (F12)") && !hideGui) StartCoroutine(Shoot(null));
-            if (GUILayout.Button("Combat sandbox (F10)")) OpenSandbox();
-            if (Status.Length > 0) GUILayout.Label(Status, LabUi.Small);
-            GUILayout.Space(12);
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
-        }
-
-        void DrawAnim()
-        {
-            var clips = Anim.Clips;
-            for (int i = 0; i < clips.Length; i++) if (LabUi.Select(i == Anim.ClipIndex, clips[i].Name)) SelectClip(i);
-            GUILayout.Space(4);
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button(Anim.Playing ? "Pause (Space)" : "Play (Space)")) Anim.Playing = !Anim.Playing;
-            if (GUILayout.Button("< frame")) Anim.Step(-1);
-            if (GUILayout.Button("frame >")) Anim.Step(1);
-            GUILayout.EndHorizontal();
-            Anim.Loop = LabUi.Check(Anim.Loop, "Loop");
-            var c = Anim.CurrentClip;
-            GUILayout.Label($"Time {Anim.ClipTime:0.00} / {c.Length:0.#} s" + (Anim.Playing ? "" : "   (held)"), GUI.skin.label);
-            float t = GUILayout.HorizontalSlider(Anim.ClipTime, 0f, c.Length - 0.001f);
-            if (!Mathf.Approximately(t, Anim.ClipTime)) Anim.Hold(t);
-            GUILayout.Label($"Speed {Anim.Speed:0.##}x   ([ ] to change)", GUI.skin.label);
-            Anim.Speed = GUILayout.HorizontalSlider(Anim.Speed, 0.1f, 2f);
-            GUILayout.Label($"Turn {Anim.Turn:0} degrees", GUI.skin.label);
-            Anim.Turn = GUILayout.HorizontalSlider(Anim.Turn, 0f, 360f);
-        }
-
-        static string Size(Vector3 s) => string.Format(CultureInfo.InvariantCulture, "{0:0.0} x {1:0.0} x {2:0.0} m", s.x, s.y, s.z);
-
-        void DrawNote(Rect r)
-        {
-            GUILayout.BeginArea(r, GUI.skin.box);
-            GUILayout.Label($"Note on <b>{Entries[Selected].Name}</b>\n{AnimText()}", LabUi.Small);
-            GUI.SetNextControlName("note");
-            noteText = GUILayout.TextArea(noteText, GUILayout.Height(120));
-            if (focusNote > 0) { GUI.FocusControl("note"); focusNote = 0; }
-            WithShot = LabUi.Check(WithShot, "Include a screenshot");
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Save to feedback/human/lab")) SaveNote();
-            if (GUILayout.Button("Cancel (Esc)")) NoteOpen = false;
-            GUILayout.EndHorizontal();
-            GUILayout.EndArea();
-        }
-
-        void DrawFullHelp(float w, float h)
-        {
-            var r = new Rect(PanelShown ? PanelW + 20 : 20, 20, 520, 340);
-            GUILayout.BeginArea(r, GUI.skin.box);
-            GUILayout.Label("Showroom keys", LabUi.Heading);
-            GUILayout.Label("Mouse: drag (left or right) orbits, wheel zooms, middle drag pans.\nW A S D move the view, Q and E down and up, F refocuses on the asset.\n"
-                + "Up and Down pick the asset. Left and Right pick the animation. Space plays or holds. Comma and period step one frame (1/30 s). [ and ] change speed.\n"
-                + "R toggles auto-rotate, T toggles Tripo meshes, Tab hides the panel, H closes this.\nF2 writes a note, F12 saves a screenshot, F10 opens the combat sandbox.", GUI.skin.label);
-            GUILayout.EndArea();
-        }
-
-        // 1, 2, 4 and 8 m on the pole
-        void DrawScaleLabels(float h)
-        {
-            float k = LabUi.Scale(Screen.height);
-            foreach (int m in new[] { 1, 2, 4, 8 })
+            var camRt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32); var uiRt = new RenderTexture(w, h, 0, RenderTextureFormat.ARGB32);
+            var ps = Ui.Settings;
+            ps.targetTexture = uiRt; ps.clearColor = true; ps.colorClearValue = new Color(0, 0, 0, 0);
+            Camera.targetTexture = camRt;
+            for (int i = 0; i < 6; i++) yield return null;
+            var prev = RenderTexture.active;
+            var cam = Read(camRt, w, h); var ui = Read(uiRt, w, h);
+            RenderTexture.active = prev;
+            var cp = cam.GetPixels32(); var up = ui.GetPixels32();
+            for (int i = 0; i < cp.Length; i++)
             {
-                var sp = Camera.WorldToScreenPoint(PolePos + new Vector3(0.9f, m, 0));
-                if (sp.z <= 0) continue;
-                GUI.Label(new Rect(sp.x / k, h - sp.y / k - 12, 140, 26), m + " m", LabUi.Small);
+                var u = up[i]; float a = u.a / 255f;
+                cp[i] = new Color32((byte)Mathf.Min(255, u.r + cp[i].r * (1f - a)), (byte)Mathf.Min(255, u.g + cp[i].g * (1f - a)), (byte)Mathf.Min(255, u.b + cp[i].b * (1f - a)), 255);
             }
+            cam.SetPixels32(cp); cam.Apply();
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.WriteAllBytes(path, cam.EncodeToPNG());
+            Destroy(cam); Destroy(ui);
+            ps.targetTexture = null; ps.clearColor = false; Camera.targetTexture = null;
+            camRt.Release(); uiRt.Release(); Destroy(camRt); Destroy(uiRt);
+            yield return null;
+        }
+
+        static Texture2D Read(RenderTexture rt, int w, int h)
+        {
+            RenderTexture.active = rt;
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            t.ReadPixels(new Rect(0, 0, w, h), 0, 0); t.Apply();
+            return t;
         }
     }
 }

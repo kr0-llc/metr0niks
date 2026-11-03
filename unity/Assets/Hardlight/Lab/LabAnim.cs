@@ -13,7 +13,7 @@ namespace Hardlight.Lab
     public sealed class LabAnim
     {
         public enum RigKind { Mech, Drone, Walker }
-        public sealed class Clip { public string Name; public float Length; public Action<LabAnim, float> Pose; }
+        public sealed class Clip { public string Name; public float Length; public Action<LabAnim, float> Pose; public bool Exact; }   // Exact: the pose is a function of the clip time; else part of it (a gait) runs on the rig's own clock
 
         public RigKind Kind = RigKind.Mech;
         public bool Playing = true, Elite, Loop = true, DrawPedestal = true;
@@ -22,10 +22,11 @@ namespace Hardlight.Lab
         public int ClipIndex;
         public bool Spawned => root != null;
         public GameObject Root => root;
+        public Breaker Rig => breaker;
         public Clip[] Clips => Kind == RigKind.Mech ? MechClips : Kind == RigKind.Drone ? DroneClips : WalkerClips;
 
         GameObject root; Breaker breaker; EnemyView enemyView; Enemy enemy;
-        float lastTime = -1f;
+        float lastTime = -1f, lastTurn = float.NaN;
         const float MechVelK = 2f;      // the same conversion ActorViews.Render uses
 
         static HlMoveTune D => HlMoveTune.Default;                     // clip names and speeds read the tune, never a typed number
@@ -42,7 +43,7 @@ namespace Hardlight.Lab
             new Clip { Name = "Backpedal", Length = 2, Pose = (a, t) => M(a, b => Walk(b, Vel(a, D.MechSpeed, b.aimYaw + 180f))) },
             new Clip { Name = "Strafe", Length = 2, Pose = (a, t) => M(a, b => Walk(b, Vel(a, D.MechSpeed, b.aimYaw + 90f))) },
             new Clip { Name = "Minigun", Length = 2, Pose = (a, t) => M(a, b => { Walk(b, Vector3.zero); b.firing = true; }) },
-            new Clip { Name = "Heavy: charge, strike", Length = 2, Pose = (a, t) => M(a, b =>
+            new Clip { Name = "Heavy: charge, strike", Exact = true, Length = 2, Pose = (a, t) => M(a, b =>
                 {
                     Walk(b, Vector3.zero);
                     b.charge = t < 1f ? t : 0f;                                           // the ring closes over RingTarget (1 s)
@@ -61,22 +62,22 @@ namespace Hardlight.Lab
 
         public static readonly Clip[] DroneClips =
         {
-            new Clip { Name = "Hover", Length = 2, Pose = (a, t) => E(a, e => { }) },
+            new Clip { Name = "Hover", Exact = true, Length = 2, Pose = (a, t) => E(a, e => { }) },
             new Clip { Name = "Strafe", Length = 2, Pose = (a, t) => E(a, e => e.Vx = D.DroneSpeed * a.Speed) },
-            new Clip { Name = "Stagger", Length = 2, Pose = (a, t) => E(a, e => e.Stag = 1) },
-            new Clip { Name = "Knocked back", Length = 2, Pose = (a, t) => E(a, e => e.KnockT = 1) },
-            new Clip { Name = "Hit flash", Length = 1, Pose = (a, t) => E(a, e => e.Flash = Mathf.Max(0f, 0.12f * (1f - t))) },
+            new Clip { Name = "Stagger", Exact = true, Length = 2, Pose = (a, t) => E(a, e => e.Stag = 1) },
+            new Clip { Name = "Knocked back", Exact = true, Length = 2, Pose = (a, t) => E(a, e => e.KnockT = 1) },
+            new Clip { Name = "Hit flash", Exact = true, Length = 1, Pose = (a, t) => E(a, e => e.Flash = Mathf.Max(0f, 0.12f * (1f - t))) },
         };
 
         public static readonly Clip[] WalkerClips =
         {
-            new Clip { Name = "Idle", Length = 2, Pose = (a, t) => E(a, e => { }) },
+            new Clip { Name = "Idle", Exact = true, Length = 2, Pose = (a, t) => E(a, e => { }) },
             new Clip { Name = "Walk", Length = 2, Pose = (a, t) => E(a, e => e.Vx = D.WalkerSpeed * a.Speed) },
-            new Clip { Name = "Tell (wind-up)", Length = 2, Pose = (a, t) => E(a, e => e.State = EState.Tell) },
+            new Clip { Name = "Tell (wind-up)", Exact = true, Length = 2, Pose = (a, t) => E(a, e => e.State = EState.Tell) },
             new Clip { Name = "Charge", Length = 2, Pose = (a, t) => E(a, e => { e.State = EState.Charge; e.Vx = D.WalkerChargeSpeed * a.Speed; }) },
-            new Clip { Name = "Recover", Length = 2, Pose = (a, t) => E(a, e => e.State = EState.Recover) },
-            new Clip { Name = "Stagger", Length = 2, Pose = (a, t) => E(a, e => e.Stag = 1) },
-            new Clip { Name = "Hit flash", Length = 1, Pose = (a, t) => E(a, e => e.Flash = Mathf.Max(0f, 0.12f * (1f - t))) },
+            new Clip { Name = "Recover", Exact = true, Length = 2, Pose = (a, t) => E(a, e => e.State = EState.Recover) },
+            new Clip { Name = "Stagger", Exact = true, Length = 2, Pose = (a, t) => E(a, e => e.Stag = 1) },
+            new Clip { Name = "Hit flash", Exact = true, Length = 1, Pose = (a, t) => E(a, e => e.Flash = Mathf.Max(0f, 0.12f * (1f - t))) },
         };
 
         // On a pedestal at `at`, facing the camera (the raid gives the floor height).
@@ -125,6 +126,9 @@ namespace Hardlight.Lab
 
         public Clip CurrentClip => Clips[Mathf.Clamp(ClipIndex, 0, Clips.Length - 1)];
 
+        // Play; at the end of a clip that does not loop it starts again from 0.
+        public void Play() { if (!Loop && ClipTime >= CurrentClip.Length - 0.01f) ClipTime = 0; Playing = true; }
+
         // Hold the pose at a time (the frame step and the scrub bar).
         public void Hold(float t) { Playing = false; ClipTime = Mathf.Clamp(t, 0f, CurrentClip.Length - 0.001f); }
         public void Step(int frames, float fps = 30f) { float len = CurrentClip.Length; Hold(((ClipTime + frames / fps) % len + len) % len); }
@@ -140,7 +144,7 @@ namespace Hardlight.Lab
                 if (ClipTime >= clip.Length) { if (Loop) ClipTime %= clip.Length; else { ClipTime = clip.Length - 0.001f; Playing = false; } }
             }
             float shownTime = lastTime; lastTime = ClipTime;
-            bool changed = Playing || ClipTime != shownTime;
+            bool changed = Playing || ClipTime != shownTime || Turn != lastTurn; lastTurn = Turn;
             if (breaker)
             {
                 breaker.enabled = changed;                       // paused = the pose freezes (the rig animates in its own LateUpdate); a scrub lets it run one frame

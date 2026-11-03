@@ -32,13 +32,13 @@ namespace Hardlight.Lab
         {
             var l = new List<ShowEntry>
             {
-                new ShowEntry { Name = "Breaker mech (as the game draws it)", Assembled = true, Rig = LabAnim.RigKind.Mech,
+                new ShowEntry { Name = "Breaker mech (game view)", Assembled = true, Rig = LabAnim.RigKind.Mech,
                     Source = "Hardlight/Ink/Kit/Breaker.cs + Hardlight/Runtime/TripoRig.cs + " + MeshDir + "breaker-torso.glb" },
-                new ShowEntry { Name = "Riot drone (as the game draws it)", Assembled = true, Rig = LabAnim.RigKind.Drone,
+                new ShowEntry { Name = "Riot drone (game view)", Assembled = true, Rig = LabAnim.RigKind.Drone,
                     Source = "Hardlight/Runtime/ActorViews.cs + Hardlight/Runtime/EnemyView.Tripo.cs + " + MeshDir + "riot-drone.glb" },
-                new ShowEntry { Name = "Police walker (as the game draws it)", Assembled = true, Rig = LabAnim.RigKind.Walker,
+                new ShowEntry { Name = "Police walker (game view)", Assembled = true, Rig = LabAnim.RigKind.Walker,
                     Source = "Hardlight/Runtime/ActorViews.cs + Hardlight/Runtime/EnemyView.Tripo.cs + " + MeshDir + "walker-body.glb" },
-                new ShowEntry { Name = "Elite police walker (as the game draws it)", Assembled = true, Rig = LabAnim.RigKind.Walker, Elite = true,
+                new ShowEntry { Name = "Elite police walker (game view)", Assembled = true, Rig = LabAnim.RigKind.Walker, Elite = true,
                     Source = "Hardlight/Runtime/ActorViews.cs + Hardlight/Runtime/EnemyView.Tripo.cs + " + MeshDir + "walker-body.glb" },
             };
             foreach (TripoPart p in System.Enum.GetValues(typeof(TripoPart)))

@@ -6,6 +6,9 @@
         "Hardlight.Sim",
         "Hardlight.Runtime",
         "Metr0niks.Core",
+        "Hardlight.Ink",
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

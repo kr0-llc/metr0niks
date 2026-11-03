@@ -69,13 +69,32 @@ namespace Hardlight.LabTests
         }
 
         [Test]
-        public void TheUiFontIsAtLeast18PixelsAndTheColumnFitsEveryAspect()
+        public void OnlyTheClipsThatAreAFunctionOfTimeClaimAnExactHeldPose()
         {
-            foreach (int h in new[] { 720, 768, 1080, 1440, 2160 }) Assert.That(LabUi.FontPx(h), Is.GreaterThanOrEqualTo(18), "height " + h);
-            Assert.That(LabUi.FontPx(1080), Is.GreaterThanOrEqualTo(20)); Assert.That(LabUi.FontPx(2160), Is.GreaterThan(LabUi.FontPx(1080)));
-            foreach (var (w, h) in new[] { (1280, 720), (1366, 768), (1920, 1080), (2560, 1080), (3440, 1440), (3840, 2160) })
-                Assert.That(ShowroomApp.PanelW * LabUi.Scale(h), Is.LessThanOrEqualTo(w * 0.45f), $"{w}x{h}");
-            Assert.That(LabUi.Base * LabUi.Scale(1080), Is.GreaterThanOrEqualTo(18f));
+            Assert.That(System.Array.Find(LabAnim.MechClips, c => c.Name.StartsWith("Heavy")).Exact, Is.True);
+            Assert.That(System.Array.Find(LabAnim.MechClips, c => c.Name.StartsWith("Walk")).Exact, Is.False, "the Breaker gait runs on its own clock");
+            Assert.That(System.Array.Find(LabAnim.WalkerClips, c => c.Name == "Walk").Exact, Is.False);
+            Assert.That(System.Array.Find(LabAnim.WalkerClips, c => c.Name.StartsWith("Tell")).Exact, Is.True);
+        }
+
+        [Test]
+        public void PlayAtTheEndOfAClipThatDoesNotLoopStartsItAgain()
+        {
+            var a = new LabAnim { Loop = false };
+            a.ClipTime = a.CurrentClip.Length - 0.001f; a.Playing = false;
+            a.Play();
+            Assert.That(a.Playing, Is.True); Assert.That(a.ClipTime, Is.EqualTo(0f));
+            a.ClipTime = 1f; a.Playing = false; a.Play();
+            Assert.That(a.ClipTime, Is.EqualTo(1f), "mid-clip it carries on from where it was");
+        }
+
+        [Test]
+        public void StepAndHoldWrapAndClampInsideTheClip()
+        {
+            var a = new LabAnim(); float len = a.CurrentClip.Length;
+            a.Hold(0f); a.Step(-1);
+            Assert.That(a.ClipTime, Is.InRange(len - 0.1f, len)); Assert.That(a.Playing, Is.False);
+            a.Hold(99f); Assert.That(a.ClipTime, Is.LessThan(len));
         }
 
         [Test]
