@@ -1,5 +1,5 @@
 ---
-id: ASSET-026
+id: ASSET-033
 name: "Hardlight meshes v2, tranche A: split Breaker parts, walker parts, rubble"
 category: mech
 status: review
@@ -32,7 +32,7 @@ Credit note: `credit_budget` here is the spec-check ceiling (100). kr0 approved 
 
 ## Prompt
 
-`art/prompts/ASSET-026-<name>-r1.txt` for breaker-thigh, breaker-shin, breaker-minigun-housing, breaker-barrels, walker-body, walker-leg, rubble-pile. The walker-body redraw was sent with an extended prompt (hull only, delete every leg, seen from below); its text is not saved as a file. Tripo P2: pbr off, detailed texture, original-image alignment, delight off, align image, auto size, face limits 6,000 (thigh, shin, housing), 3,000 (barrels, rubble), 5,000 (walker leg), 8,000 (walker body).
+`art/prompts/ASSET-033-<name>-r1.txt` for breaker-thigh, breaker-shin, breaker-minigun-housing, breaker-barrels, walker-body, walker-leg, rubble-pile. The walker-body redraw was sent with an extended prompt (hull only, delete every leg, seen from below); its text is not saved as a file. Tripo P2: pbr off, detailed texture, original-image alignment, delight off, align image, auto size, face limits 6,000 (thigh, shin, housing), 3,000 (barrels, rubble), 5,000 (walker leg), 8,000 (walker body).
 
 ## Runs
 

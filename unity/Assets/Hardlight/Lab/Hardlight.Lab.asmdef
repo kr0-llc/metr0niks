@@ -5,9 +5,7 @@
         "Hardlight.Sim",
         "Hardlight.Runtime",
         "Metr0niks.Core",
-        "Metr0niks.RaidLab.Gen",
-        "Metr0niks.CityLab.Gen",
-        "InkPoc.Runtime",
+        "Hardlight.Ink",
         "Unity.InputSystem"
     ],
     "includePlatforms": [],

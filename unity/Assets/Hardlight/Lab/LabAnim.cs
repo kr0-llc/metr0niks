@@ -1,4 +1,5 @@
 using System;
+using Hardlight.InkKit;
 using Hardlight.Runtime;
 using Hardlight.Sim;
 using UnityEngine;
@@ -7,7 +8,7 @@ namespace Hardlight.Lab
 {
     // The animation viewer. Hardlight's rigs have no animation clips: the Breaker and the enemy views animate from state (velocity,
     // charge, an enemy's State and Stag). So a "clip" here is a named state, looped over a short time that the scrub bar moves.
-    // The real view classes draw it (InkPoc.Breaker + TripoRig, EnemyView) on a pedestal; nothing in them is changed.
+    // The real view classes draw it (Breaker + TripoRig, EnemyView) on a pedestal; nothing in them is changed.
     // Playback speed scales the driven numbers (stride, timers); the Breaker's own idle bob follows Time.timeScale.
     public sealed class LabAnim
     {
@@ -21,13 +22,13 @@ namespace Hardlight.Lab
         public bool Spawned => root != null;
         public Clip[] Clips => Kind == RigKind.Mech ? MechClips : Kind == RigKind.Drone ? DroneClips : WalkerClips;
 
-        GameObject root; InkPoc.Breaker breaker; EnemyView enemyView; Enemy enemy;
+        GameObject root; Breaker breaker; EnemyView enemyView; Enemy enemy;
         float lastTime = -1f;
         const float MechVelK = 2f;      // the same conversion ActorViews.Render uses
 
-        static void M(LabAnim a, Action<InkPoc.Breaker> f) { if (a.breaker) f(a.breaker); }
+        static void M(LabAnim a, Action<Breaker> f) { if (a.breaker) f(a.breaker); }
         static Vector3 Vel(LabAnim a, float v, float yawDeg) => Quaternion.Euler(0, yawDeg, 0) * Vector3.forward * (v * a.Speed / ActorViews.MechScale * MechVelK);
-        static void Walk(InkPoc.Breaker b, Vector3 v) { b.velocity = v; b.grounded = true; b.jetting = false; b.firing = false; b.charge = b.strike = 0; }
+        static void Walk(Breaker b, Vector3 v) { b.velocity = v; b.grounded = true; b.jetting = false; b.firing = false; b.charge = b.strike = 0; }
 
         public static readonly Clip[] MechClips =
         {
@@ -88,7 +89,7 @@ namespace Hardlight.Lab
             ClipIndex = Mathf.Clamp(ClipIndex, 0, Clips.Length - 1);
             if (Kind == RigKind.Mech)
             {
-                breaker = InkPoc.Breaker.Build(root.transform);
+                breaker = Breaker.Build(root.transform);
                 breaker.transform.localScale = Vector3.one * ActorViews.MechScale;
                 breaker.StrideLength = 3f; breaker.aimYaw = Turn;
                 TripoRig.Attach(breaker);
