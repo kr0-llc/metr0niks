@@ -220,7 +220,8 @@ namespace Hardlight.Runtime
             }
             // devices drive the mech only in a live raid: in a menu a click must reach the UI, not lock the cursor
             if (!Paused && !CameraFree && !InputMuted) Input.Poll();
-            // M3: the overlay is open while player 1 holds Tab (or a script says so); the sim keeps full rate and the mech braces
+            // M3: Tab toggles the overlay (or a script says so); the sim keeps full rate and the mech braces. It closes when the raid ends or the mech dies.
+            if (Raid.State != RaidState.Playing || Raid.Mechs[LocalIdx].Dead) Input.CloseNetsight();
             bool open = !Paused && !CameraFree && (ScriptedInput.HasValue ? ScriptedInput.Value.Has(PilotInput.Netsight) : Input.NetsightHeld);
             Net.SetOpen(open);
             Chase.Netsight = Mathf.MoveTowards(Chase.Netsight, open ? 1f : 0f, Time.deltaTime / 0.4f);

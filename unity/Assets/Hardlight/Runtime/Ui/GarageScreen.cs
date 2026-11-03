@@ -18,6 +18,8 @@ namespace Hardlight.Runtime.Ui
         readonly List<Button> tabs = new List<Button>(); readonly List<Button> tiles = new List<Button>();
         HlUi.Bar[] bars; Text derived, plan, bank, hint, msg, desc;
         Button action, upgrade, repair, drop;
+        // The Netsight hand: five power cards, three of them in the hand (slot keys 1 to 3). Click a card in the hand to pick its slot, then a power to put there.
+        readonly Button[] powerCards = new Button[Loadout.PowerCount]; Text handHint; int handSlot;
         InputField seedField; Text seedLabel; Image hintBack;
         RectTransform tileRoot;
         public GameObject Default => drop.gameObject;
@@ -80,11 +82,19 @@ namespace Hardlight.Runtime.Ui
             drop = HlUi.Button(root, "DROP IN", new Vector2(PX + 180, -486), new Vector2(380, 74), PInk.Pink, () => { if (game.InCoop) game.ReturnToLobby(); else game.DropIn(); }, 50);   // co-op: the garage returns to the lobby, where Ready sends the loadout
 
             // bottom left: the next level's card and the bank, over the workshop floor
-            var pc = HlUi.Img(root, "Plan", HlUi.Panel, HlUi.Paper, new Vector2(-520, -420), new Vector2(880, 190), new Vector2(0.5f, 0.5f)).rectTransform;
-            plan = HlUi.Label(pc, "", 26, HlUi.Ink0, new Vector2(0, 0), new Vector2(840, 176), TextAnchor.MiddleLeft);
+            var pc = HlUi.Img(root, "Plan", HlUi.Panel, HlUi.Paper, new Vector2(-520, -452), new Vector2(880, 150), new Vector2(0.5f, 0.5f)).rectTransform;
+            plan = HlUi.Label(pc, "", 22, HlUi.Ink0, new Vector2(0, 0), new Vector2(850, 140), TextAnchor.MiddleLeft);
+            // the Netsight hand picker, above the plan card: five powers, pick three
+            var hc = HlUi.Img(root, "Hand", HlUi.Panel, HlUi.Paper, new Vector2(-520, -300), new Vector2(880, 150), new Vector2(0.5f, 0.5f)).rectTransform;
+            handHint = HlUi.Label(hc, "", 22, HlUi.Ink0, new Vector2(0, 62), new Vector2(850, 30), TextAnchor.MiddleLeft, false, 0f);
+            for (int i = 0; i < Loadout.PowerCount; i++)
+            {
+                int pw = i + 1;
+                powerCards[i] = HlUi.Button(hc, "", new Vector2(-340 + i * 170, -14), new Vector2(164, 108), HlUi.Paper, () => PickPower(pw), 19, false);
+            }
             var bk = HlUi.Img(root, "Bank", HlUi.Panel, HlUi.Paper, new Vector2(-770, 478 - 100), new Vector2(300, 74), new Vector2(0.5f, 0.5f));
             bank = HlUi.Label(bk.rectTransform, "", 44, HlUi.Ink0, Vector2.zero, new Vector2(280, 66), TextAnchor.MiddleCenter, true);
-            hintBack = HlUi.Img(root, "HintBack", HlUi.Panel, HlUi.Paper, new Vector2(-520, -300), new Vector2(880, 52), new Vector2(0.5f, 0.5f));
+            hintBack = HlUi.Img(root, "HintBack", HlUi.Panel, HlUi.Paper, new Vector2(-520, -190), new Vector2(880, 52), new Vector2(0.5f, 0.5f));
             hint = HlUi.Label(hintBack.rectTransform, "", 28, HlUi.Ink0, Vector2.zero, new Vector2(850, 46), TextAnchor.MiddleCenter, false, 0f);
         }
 
@@ -134,7 +144,7 @@ namespace Hardlight.Runtime.Ui
             int rep = c.RepairAllPrice();
             repair.interactable = rep > 0 && s.Bank > 0;
             HlUi.SetText(repair, rep > 0 ? $"REPAIR ALL · {rep}" : "NO WEAR");
-            ShowPlan();
+            ShowPlan(); ShowHand();
             bank.text = $"SCRAP {s.Bank}";
             if (seedField.text != game.SeedText) seedField.SetTextWithoutNotify(game.SeedText);
             bool first = s.Bank == 0 && s.Records.Extracts == 0;
@@ -145,6 +155,29 @@ namespace Hardlight.Runtime.Ui
 
         // The plan card and the seed label for the seed the next drop-in will use (the field calls this on every keystroke, so it never steals focus).
         public void RefreshSeed() { ShowPlan(); }
+
+        // Click a power in the hand to pick its slot; click any other power to put it in that slot (a power already in hand swaps with it).
+        void PickPower(int power)
+        {
+            var c = game.Campaign;
+            int at = System.Array.IndexOf(c.Save.Hand, (byte)power);
+            if (at >= 0) handSlot = at;
+            else { if (c.SetHand(handSlot, power) == null) game.Store.Write(c.Save); }
+            ShowHand();
+        }
+
+        void ShowHand()
+        {
+            var hand = game.Campaign.Save.Hand; if (!Loadout.HandValid(hand)) { game.Campaign.SetHand(0, 1); hand = game.Campaign.Save.Hand; }
+            handHint.text = $"<b>NETSIGHT HAND</b>: pick 3 of 5. Tab opens the map; keys 1 to 3 cast. Slot {handSlot + 1} is picked.";
+            for (int i = 0; i < powerCards.Length; i++)
+            {
+                var p = (Power)(i + 1); int at = System.Array.IndexOf(hand, (byte)p);
+                var t = powerCards[i].GetComponentInChildren<Text>();
+                t.text = (at >= 0 ? $"<color=#ff4f9a><b>[{at + 1}]</b></color> " : "") + $"<b>{NetsightView.Name(p)}</b>\n{Bandwidth.Cost(p):0} Bandwidth\n{NetsightView.Verb(p)}";
+                powerCards[i].GetComponent<Image>().color = at == handSlot ? PInk.Hex("ffd6e6") : at >= 0 ? PInk.Hex("fff3d6") : PInk.Hex("cfc9bb");
+            }
+        }
 
         void ShowPlan()
         {

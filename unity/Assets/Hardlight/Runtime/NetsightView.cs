@@ -3,14 +3,16 @@ using Hardlight.Sim;
 using Hardlight.InkKit;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Metr0niks.Core;
 using PInk = Hardlight.InkKit.Ink;
 
 namespace Hardlight.Runtime
 {
-    // Netsight (M3, way A): while Tab is held the district turns into a cyan hologram on black (the same chunk meshes
+    // Netsight (M3, way A; Tab toggles it since the 2026-11-02 redesign): while the overlay is open the district turns into a cyan hologram on black (the same chunk meshes
     // drawn with Hardlight/Netsight), enemies are red heat marks, the crew pink icons, each standing pillar carries amber
     // load lines to the spans it holds, a marked pillar flashes, a Brownout shows as a ring, and the map cursor sits on
-    // the ground or a pillar. Reads the sim only; the powers go through PilotInput.
+    // the ground or a pillar. The hand (three of the five powers) shows at the cursor as one footprint ring per power with its slot
+    // key; a Ping lights the enemies it caught and a Decoy shows as a spinning pink hologram. Reads the sim only; the powers go through PilotInput.
     public sealed class NetsightView : MonoBehaviour
     {
         public bool Open { get; private set; }
@@ -20,7 +22,11 @@ namespace Hardlight.Runtime
         Raid raid; DistrictView district; InkLook ink;
         Material netMat, red, pink, amber, cyan, white;
         Transform root; LineRenderer loads; LineRenderer cursorRing, blackoutRing;
-        readonly List<Transform> heat = new List<Transform>(), crew = new List<Transform>(), marks = new List<Transform>(), podsM = new List<Transform>();
+        readonly LineRenderer[] handRings = new LineRenderer[Loadout.HandSize];
+        readonly List<Transform> heat = new List<Transform>(), crew = new List<Transform>(), marks = new List<Transform>(), podsM = new List<Transform>(), pinged = new List<Transform>(), decoyM = new List<Transform>();
+        public static readonly Color PingColour = new Color(1f, 0.76f, 0.28f), DecoyColour = new Color(1f, 0.31f, 0.6f);
+        readonly int[] inside = new int[Loadout.HandSize];       // enemies inside each hand footprint at the cursor (the preview's count)
+        HlRunner runner; Material pingMat, decoyMat;
         Mesh sphere, cube;
         Color bgWas; bool fogWas;
         float reveal;                                // the hologram eases in over RevealTime instead of popping
@@ -31,8 +37,9 @@ namespace Hardlight.Runtime
             raid = r; district = d;
             if (netMat == null)
             {
-                netMat = new Material(Shader.Find("Hardlight/Netsight")) { name = "hardlight netsight" };
-                var unlit = Shader.Find("Hardlight/NetMark");
+                runner = GetComponentInParent<HlRunner>();
+                netMat = new Material(HlShaderRefs.Find("Hardlight/Netsight")) { name = "hardlight netsight" };
+                var unlit = HlShaderRefs.Find("Hardlight/NetMark");
                 Material M(Color c) { var m = new Material(unlit) { name = "netmark" }; m.SetColor("_BaseColor", c); return m; }
                 red = M(new Color(1f, 0.2f, 0.18f)); pink = M(PInk.Pink); amber = M(new Color(1f, 0.76f, 0.28f)); cyan = M(new Color(0.27f, 0.88f, 1f)); white = M(Color.white);
                 var t = GameObject.CreatePrimitive(PrimitiveType.Sphere); sphere = t.GetComponent<MeshFilter>().sharedMesh; Destroy(t);
@@ -40,6 +47,8 @@ namespace Hardlight.Runtime
                 ink = FindAnyObjectByType<InkLook>();
                 root = new GameObject("netsight marks").transform; root.SetParent(transform, false);
                 loads = Line("load lines", amber, 0.5f); cursorRing = Line("cursor", white, 0.6f); blackoutRing = Line("brownout", cyan, 0.8f);
+                for (int i = 0; i < handRings.Length; i++) handRings[i] = Line("hand " + (i + 1), white, 0.35f);
+                pingMat = M(PingColour); decoyMat = M(DecoyColour);
             }
             BuildLoadLines();
             SetOpen(false, true);
@@ -141,10 +150,78 @@ namespace Hardlight.Runtime
             // the cursor: a ring on the ground, snapped to a pillar in mark range (white ring tight round it)
             CursorPillar = raid.District.NearestPillar(Cursor.x, Cursor.y, Cursor.z, HlTune.MarkRange);
             Ring(cursorRing, CursorPillar != null ? new Vector3(CursorPillar.CentreX, CursorPillar.MaxY + 1.5f, CursorPillar.CentreZ) : Cursor + Vector3.up * 0.8f, CursorPillar != null ? 3f : 5f);
+            // the hand's footprints at the cursor, one ring per power, and what the cursor would catch
+            DrawHand();
+            // enemies a Ping caught glow amber on top of their heat mark; a Decoy is a spinning pink hologram
+            int np = 0; foreach (var e in raid.Enemies) if (e.Alive && e.Ping > 0) np++;
+            Sync(pinged, np, pingMat, sphere, 8f); k = 0;
+            foreach (var e in raid.Enemies) { if (!e.Alive || e.Ping <= 0) continue; pinged[k].position = new Vector3(e.X, e.CentreY + 2, e.Z); pinged[k].localScale = Vector3.one * (e.Kind == EnemyKind.Walker ? 10f : 8f) * (0.9f + 0.1f * Mathf.Sin(t * 8)); k++; }
+            Sync(decoyM, raid.Decoys.Count, decoyMat, cube, 7f); k = 0;
+            foreach (var d in raid.Decoys) { decoyM[k].position = new Vector3(d.X, d.Y + 10, d.Z); decoyM[k].rotation = Quaternion.Euler(45, -t * 90, 45); k++; }
             // the newest Brownout as a ring
             if (raid.Blackouts.Count > 0) { var b = raid.Blackouts[raid.Blackouts.Count - 1]; blackoutRing.enabled = true; Ring(blackoutRing, new Vector3(b.X, raid.FloorAt(b.X, b.Z, 1, 40) + 1f, b.Z), HlTune.BlackoutRadius); }
             else blackoutRing.enabled = false;
         }
+
+        // The hand's footprints: Blackout and Ping are circles of their radius, Decoy is the radius enemies stop at, Supply a small square for the pod,
+        // Structural mark the pillar ring already drawn. Each ring takes its power's colour; the labels (slot key, name, cost) are drawn in OnGUI.
+        public Power HandPower(int slot)
+        {
+            if (runner == null) runner = GetComponentInParent<HlRunner>();
+            if (runner == null || raid == null || runner.LocalIdx >= raid.Mechs.Count) return (Power)Loadout.DefaultHand()[slot];
+            var h = raid.Mechs[runner.LocalIdx].Loadout.Hand; if (!Loadout.HandValid(h)) h = Loadout.DefaultHand();
+            return (Power)h[slot];
+        }
+
+        public static Color ColourOf(Power p) => p == Power.Blackout ? new Color(0.27f, 0.88f, 1f) : p == Power.StructuralMark ? new Color(1f, 0.76f, 0.28f) : p == Power.Ping ? Color.white : p == Power.Decoy ? DecoyColour : new Color(0.55f, 1f, 0.6f);
+        public static float RadiusOf(Power p) => p == Power.Blackout ? HlTune.BlackoutRadius : p == Power.Ping ? HlTune.PingRadius : p == Power.Decoy ? HlTune.DecoyStop : p == Power.Supply ? 3f : 0f;
+
+        void DrawHand()
+        {
+            var c = Cursor + Vector3.up * 0.6f;
+            for (int i = 0; i < handRings.Length; i++)
+            {
+                var p = HandPower(i); float rad = RadiusOf(p);
+                handRings[i].enabled = rad > 0f;
+                inside[i] = 0;
+                if (rad <= 0f) continue;
+                handRings[i].startColor = handRings[i].endColor = ColourOf(p);
+                if (p == Power.Supply) Square(handRings[i], c, rad); else Ring(handRings[i], c, rad);
+                if (p == Power.Blackout || p == Power.Ping)
+                    foreach (var e in raid.Enemies) if (e.Alive) { float dx = e.X - Cursor.x, dz = e.Z - Cursor.z; if (dx * dx + dz * dz <= rad * rad) inside[i]++; }
+            }
+        }
+
+        static void Square(LineRenderer lr, Vector3 c, float h)
+        {
+            lr.loop = true; lr.positionCount = 4;
+            lr.SetPosition(0, c + new Vector3(-h, 0, -h)); lr.SetPosition(1, c + new Vector3(-h, 0, h)); lr.SetPosition(2, c + new Vector3(h, 0, h)); lr.SetPosition(3, c + new Vector3(h, 0, -h));
+        }
+
+        // Slot labels next to the cursor: "1  BLACKOUT 40  (3 inside)", dim when the meter is short.
+        void OnGUI()
+        {
+            if (!Open || raid == null || reveal < 0.6f) return;
+            var cam = runner != null && runner.Cam != null ? runner.Cam : Camera.main; if (cam == null) return;
+            var sp = cam.WorldToScreenPoint(Cursor);
+            if (sp.z <= 0) return;
+            float scale = Mathf.Max(1f, Screen.height / 900f);
+            GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
+            float x = sp.x / scale + 36f, y = (Screen.height - sp.y) / scale - 30f;
+            var style = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold };
+            for (int i = 0; i < Loadout.HandSize; i++)
+            {
+                var p = HandPower(i); float cost = Bandwidth.Cost(p);
+                bool can = raid.Bandwidth.Value + 1e-4f >= cost;
+                string text = $"{i + 1}  {Name(p)}  {cost:0}" + (inside[i] > 0 ? $"   ({inside[i]} inside)" : "");
+                var col = ColourOf(p); col.a = can ? 1f : 0.45f;
+                style.normal.textColor = Color.black; GUI.Label(new Rect(x + 1, y + i * 20 + 1, 420, 22), text, style);
+                style.normal.textColor = col; GUI.Label(new Rect(x, y + i * 20, 420, 22), text, style);
+            }
+        }
+
+        public static string Name(Power p) => p == Power.Blackout ? "BLACKOUT" : p == Power.StructuralMark ? "STRUCTURAL MARK" : p == Power.Ping ? "PING" : p == Power.Decoy ? "DECOY" : p == Power.Supply ? "SUPPLY" : "";
+        public static string Verb(Power p) => p == Power.Blackout ? "blind a circle" : p == Power.StructuralMark ? "weaken a pillar" : p == Power.Ping ? "reveal and mark" : p == Power.Decoy ? "lure enemies" : p == Power.Supply ? "drop a pod" : "";
 
         static void Ring(LineRenderer lr, Vector3 c, float r)
         {

@@ -12,7 +12,7 @@ namespace Hardlight.Runtime.Feel
     //   Structural mark: a pulsing crack glow up the pillar and a creak hum until it breaks.
     //   Bandwidth: a tick on every gain, pitched up as the meter fills.
     //   Netsight: the Tab whoosh in and out and the held-breath audio (slower, low-passed) while it is open.
-    public sealed class HlPowerFx : MonoBehaviour
+    public sealed partial class HlPowerFx : MonoBehaviour
     {
         sealed class Dome { public LineRenderer Ground, Rim, Statics; public Material Mat; public float PrevT = -1, Puff; }
         sealed class Crack { public int Chunk; public LineRenderer[] Lines; }
@@ -54,7 +54,7 @@ namespace Hardlight.Runtime.Feel
             foreach (var d in domes) { Destroy(d.Ground.gameObject); Destroy(d.Rim.gameObject); Destroy(d.Statics.gameObject); Destroy(d.Mat); }
             domes.Clear();
             foreach (var c in cracks) foreach (var l in c.Lines) Destroy(l.gameObject);
-            cracks.Clear();
+            cracks.Clear(); HandClear();
             prevBw = runner != null && runner.Raid != null ? runner.Raid.Bandwidth.Value : -1;
             if (feel != null && feel.Audio != null) feel.Audio.SetMarkHum(null, 0);
         }
@@ -62,6 +62,7 @@ namespace Hardlight.Runtime.Feel
         public void OnSim(in HlEvent e)
         {
             if (e.Type == HlEv.ChunkMarked) AddCrack(e.A);
+            HandOnSim(e);
         }
 
         // ---- Structural mark: jagged cracks climbing all four faces of the pillar
@@ -195,7 +196,7 @@ namespace Hardlight.Runtime.Feel
             if (runner == null || runner.Raid == null || feel.Audio == null) return;
             float t = Time.unscaledTime;
             TickBrownouts(t);
-            TickCracks(t);
+            TickCracks(t); HandTick(t, Time.deltaTime);
             float bw = runner.Raid.Bandwidth.Value;
             if (prevBw >= 0 && PowerFx.Gained(prevBw, bw) && t - lastTick > 0.07f)
             {

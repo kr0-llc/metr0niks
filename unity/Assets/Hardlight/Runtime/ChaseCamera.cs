@@ -3,6 +3,34 @@ using UnityEngine;
 
 namespace Hardlight.Runtime
 {
+    // The camera views (kr0, 2026-11-02: "make different camera views something I can change in settings"). Chase is today's.
+    // The others derive from the chase numbers, so a look pass that retunes Distance and Height retunes them all. Saved as hl.camera.
+    public enum CameraView : byte { Chase, FarChase, Shoulder, TopDown }
+
+    public struct ViewParams { public float Distance, MinDistance, Height, Shoulder, Fov, PitchMin, PitchMax; }
+
+    public static class CameraViews
+    {
+        public const string Key = "hl.camera";
+        public static readonly string[] Names = { "Chase", "Far chase", "Shoulder", "Top-down" };
+        public const float PitchLo = -25f, PitchHi = 55f;
+
+        public static ViewParams For(CameraView v, float distance, float minDistance, float height, float shoulder, float fov)
+        {
+            var p = new ViewParams { Distance = distance, MinDistance = minDistance, Height = height, Shoulder = shoulder, Fov = fov, PitchMin = PitchLo, PitchMax = PitchHi };
+            switch (v)
+            {
+                case CameraView.FarChase: p.Distance = distance * 1.3f; p.Height = height + 4f; p.MinDistance = minDistance * 1.3f; break;                  // +30% back, +4 m up
+                case CameraView.Shoulder: p.Distance = distance * 0.6f; p.Height = height * 0.8f; p.Shoulder = shoulder + 2.4f; p.MinDistance = minDistance * 0.6f; break;   // closer, offset right
+                case CameraView.TopDown: p.Distance = distance * 1.6f; p.Height = 4f; p.Shoulder = 0f; p.Fov = fov - 8f; p.MinDistance = minDistance * 1.4f; p.PitchMin = 40f; p.PitchMax = 68f; break;   // a tactical view from above
+            }
+            return p;
+        }
+
+        public static int Load() => Mathf.Clamp(PlayerPrefs.GetInt(Key, 0), 0, Names.Length - 1);
+        public static void Save(int i) { PlayerPrefs.SetInt(Key, Mathf.Clamp(i, 0, Names.Length - 1)); }
+    }
+
     // Third-person chase camera over the right shoulder of a 10 m mech. The mouse orbits it; WASD moves the legs
     // relative to its heading. If the district blocks the view it pulls in, never closer than MinDistance, and it
     // widens the lens under the transit deck. (Fading blockers instead of pulling in needs a dither in the ink
@@ -15,6 +43,7 @@ namespace Hardlight.Runtime
         public float Fov = 58f, FovUnderDeck = 70f, Sensitivity = 0.11f;
         public float WallGap = 2.5f;   // juicer hook: how far the lens keeps off a side wall (blockers stipple out, so it can be small)
         public bool InvertY;
+        public CameraView View;                    // set from Settings; the maths below read the view's numbers, never the aim (HlInput.Aim casts from this camera)
         public float Netsight;                     // M3: 0 chase, 1 the high 58-degree overview (lerped by the runner over 0.4 s)
         public Vector3 Pivot { get; private set; }
         float dist, fov, low, shoulderNow = -1;
@@ -22,24 +51,29 @@ namespace Hardlight.Runtime
         public void Look(Vector2 delta)
         {
             Yaw += delta.x * Sensitivity;
-            Pitch = Mathf.Clamp(Pitch - delta.y * Sensitivity * (InvertY ? -1f : 1f), -25f, 55f);
+            var vp = Params();
+            Pitch = Mathf.Clamp(Pitch - delta.y * Sensitivity * (InvertY ? -1f : 1f), vp.PitchMin, vp.PitchMax);
         }
+
+        public ViewParams Params() => CameraViews.For(View, Distance, MinDistance, Height, Shoulder, Fov);
 
         public void Follow(Vector3 mechFeet, District d, float dt)
         {
+            var vp = Params();
+            Pitch = Mathf.Clamp(Pitch, vp.PitchMin, vp.PitchMax);
             // under the deck (a ceiling within 12 m over the mech's head) the camera drops to shoulder height and stays
             // level, so it looks along the avenue instead of into the deck's underside
             bool under = d != null && d.Ray(mechFeet.x, mechFeet.y + 10.5f, mechFeet.z, 0, 1, 0, 12f, out _, out _, out _, out _);
             low = Mathf.MoveTowards(low, under ? 1f : 0f, 2.5f * dt);
-            Pivot = mechFeet + Vector3.up * Mathf.Lerp(Height, 7.5f, low);
-            var rot = Quaternion.Euler(Mathf.Lerp(Pitch, Mathf.Min(Pitch, 4f), low), Yaw, 0);
+            Pivot = mechFeet + Vector3.up * Mathf.Lerp(vp.Height, Mathf.Min(vp.Height, 7.5f), low);
+            var rot = Quaternion.Euler(Mathf.Lerp(Pitch, Mathf.Min(Pitch, 4f), low), Yaw, 0);   // under a deck every view drops to a level look
             // the shoulder offset shrinks against a wall at the mech's side
             var right = rot * Vector3.right;
-            float shoulder = Shoulder;
-            if (d != null && d.Ray(Pivot.x, Pivot.y, Pivot.z, right.x, right.y, right.z, Shoulder + WallGap, out _, out _, out _, out float side))
+            float shoulder = vp.Shoulder;
+            if (d != null && d.Ray(Pivot.x, Pivot.y, Pivot.z, right.x, right.y, right.z, vp.Shoulder + WallGap, out _, out _, out _, out float side))
                 shoulder = Mathf.Max(0f, side - WallGap);
             shoulderNow = shoulderNow <= -1 ? shoulder : Mathf.MoveTowards(shoulderNow, shoulder, 12f * dt);
-            var want = Pivot + rot * new Vector3(shoulderNow, 0, -Mathf.Lerp(Distance, 17f, low));
+            var want = Pivot + rot * new Vector3(shoulderNow, 0, -Mathf.Lerp(vp.Distance, Mathf.Min(vp.Distance, 17f), low));
             var dir = want - Pivot; float len = dir.magnitude; dir /= len;
             float target = len;
             // a fat ray: the centre and four rays 1.4 m around it, so the lens never sits in a wall face
@@ -48,10 +82,10 @@ namespace Hardlight.Runtime
             {
                 var o = Pivot + (k == 1 ? right : k == 2 ? -right : k == 3 ? up : k == 4 ? -up : Vector3.zero) * 1.4f;
                 if (d.Ray(o.x, o.y, o.z, dir.x, dir.y, dir.z, len, out _, out _, out _, out float hit))
-                    target = Mathf.Min(target, Mathf.Max(MinDistance, hit - 1.2f));
+                    target = Mathf.Min(target, Mathf.Max(vp.MinDistance, hit - 1.2f));
             }
             dist = dist <= 0 ? target : target < dist ? target : Mathf.MoveTowards(dist, target, 25f * dt);
-            fov = fov <= 0 ? Fov : Mathf.MoveTowards(fov, under ? FovUnderDeck : Fov, 20f * dt);
+            fov = fov <= 0 ? vp.Fov : Mathf.MoveTowards(fov, under ? Mathf.Max(FovUnderDeck, vp.Fov) : vp.Fov, 20f * dt);
             var pos = Pivot + dir * dist;
             if (Netsight > 0)
             {

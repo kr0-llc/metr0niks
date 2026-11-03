@@ -14,6 +14,8 @@ namespace Hardlight.Runtime.Feel
         PodWarn, PodLost,
         // juice pass 2: the jet-flare air dash, a blinded enemy static, a far siren in the city bed
         AirDash, BlackoutZap, FarSiren,
+        // Netsight hand: the casts of Ping, Decoy and Supply (appended so the earlier indices never move)
+        PingCast, DecoyCast, SupplyCast,
         // Pack A items (plan A2): appended so the earlier indices never move
         RailShot, PlasmaBeam, MortarLaunch, MortarBoom, VentBlast, WinchFire, WinchTear, NaniteTick, CratePick,
     }
@@ -97,7 +99,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.DroneTell: return new Cue { Sound = Sfx.DroneCharge, Volume = 0.55f, Pitch = 1f, Burst = Burst.RedCharge, Count = 1, World = true, Gap = 0.08f };
                 case HlEv.Repaired: return new Cue { Sound = Sfx.Repair, Volume = 0.6f, Pitch = 1f, Flash = 0.5f };
                 // M3: a cast is a deliberate act, so it gets a sting, a nudge and a small punch; a denial is a short buzz
-                case HlEv.PowerCast: return new Cue { Sound = e.B == 1 ? Sfx.BrownoutCast : Sfx.MarkCast, Volume = 0.9f, Pitch = 1f, Trauma = 0.12f, Punch = -2.5f };
+                case HlEv.PowerCast: return new Cue { Sound = e.B == 1 ? Sfx.BrownoutCast : e.B == 3 ? Sfx.PingCast : e.B == 4 ? Sfx.DecoyCast : e.B == 5 ? Sfx.SupplyCast : Sfx.MarkCast, Volume = 0.9f, Pitch = 1f, Trauma = 0.12f, Punch = -2.5f };
                 case HlEv.PowerDenied: return new Cue { Sound = Sfx.PowerBuzz, Volume = 0.5f, Pitch = 1f, Gap = 0.15f };
                 case HlEv.ChunkMarked: return new Cue { Sound = Sfx.Crack, Volume = 0.6f, Pitch = 0.7f, Burst = Burst.Sparks, Count = 12, Trauma = 0.06f, World = true };
                 case HlEv.BlackoutEnd: return new Cue { Sound = Sfx.Whoosh, Volume = 0.3f, Pitch = 1.5f };

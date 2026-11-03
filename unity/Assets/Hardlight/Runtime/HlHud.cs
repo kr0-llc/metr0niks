@@ -17,13 +17,17 @@ namespace Hardlight.Runtime
         Font letter, shout;
         Sprite panel, border, ring, ringPlain, cross, fill;
         Image armor, heat, atb, timing, crossRing;
-        Text heatLabel, atbLabel, grade, comboX, wave, scrap, toast, endTitle, endBody, help, bwLabel, chip1, chip2, netTitle;
+        Text heatLabel, atbLabel, grade, comboX, wave, scrap, toast, endTitle, endBody, help, bwLabel, netTitle;
+        // the Netsight hand: three cards bottom centre (slot key, name, cost, verb, READY)
+        readonly Image[] handCard = new Image[Loadout.HandSize]; readonly Text[] handText = new Text[Loadout.HandSize];
+        readonly byte[] shownPower = new byte[Loadout.HandSize]; readonly bool?[] shownReady = new bool?[Loadout.HandSize]; readonly float[] handPop = new float[Loadout.HandSize];
+        public static readonly Color CardReady = new Color(1f, 0.95f, 0.8f), CardIdle = new Color(0.62f, 0.6f, 0.56f);
         Image bw;
         RectTransform crosshair, comboRoot, titleRoot, endRoot, combatRoot, arrowsRoot;
         readonly List<Image> arrows = new List<Image>();
         float gradeT, toastT, comboPop;
-        float bwPulse, prevBw = -1, chipShake, chipPop1, chipPop2; Vector2 chip1Home, chip2Home;
-        int shownCombo = -1, shownWave = int.MinValue, shownScrap = -1, shownBw = -1; bool? shownAuto, shownC1, shownC2;
+        float bwPulse, prevBw = -1, chipShake;
+        int shownCombo = -1, shownWave = int.MinValue, shownScrap = -1, shownBw = -1; bool? shownAuto;
         public Action OnRestart, OnStart;
         public Ui.PartnerCard Partner;                    // net play: the partner's card, arrow and brace tag
         string slotTag = "P1";
@@ -58,15 +62,19 @@ namespace Hardlight.Runtime
             heat = Bar(p1.rectTransform, "P1 HEAT", PInk.Pink, -80); heatLabel = heat.transform.parent.GetComponentInChildren<Text>();
             atb = Bar(p1.rectTransform, "HEAVY", PInk.Cyan, -140); atbLabel = atb.transform.parent.GetComponentInChildren<Text>();
             // M3: the shared Netsight meter and the two powers
-            var np = Img(combatRoot, "Net", panel, paper, new Vector2(40, -260), new Vector2(470, 180), new Vector2(0, 1));
+            var np = Img(combatRoot, "Net", panel, paper, new Vector2(40, -260), new Vector2(470, 100), new Vector2(0, 1));
             bw = Bar(np.rectTransform, "BANDWIDTH", PInk.Cyan, -20); bwLabel = bw.transform.parent.GetComponentInChildren<Text>();
-            chip1 = Label(np.rectTransform, "", letter, 26, PInk.Ink0, new Vector2(0, -105), 0f); chip1.rectTransform.anchorMin = chip1.rectTransform.anchorMax = new Vector2(0, 1); chip1.rectTransform.pivot = new Vector2(0, 0.5f); chip1.rectTransform.anchoredPosition = new Vector2(24, -105); chip1.alignment = TextAnchor.MiddleLeft; chip1.rectTransform.sizeDelta = new Vector2(440, 40);
-            chip2 = Label(np.rectTransform, "", letter, 26, PInk.Ink0, new Vector2(0, -135), 0f); chip2.rectTransform.anchorMin = chip2.rectTransform.anchorMax = new Vector2(0, 1); chip2.rectTransform.pivot = new Vector2(0, 0.5f); chip2.rectTransform.anchoredPosition = new Vector2(24, -135); chip2.alignment = TextAnchor.MiddleLeft; chip2.rectTransform.sizeDelta = new Vector2(440, 40);
-            netTitle = Label(combatRoot, "NETSIGHT  ·  mouse moves the cursor  ·  1 BROWNOUT  ·  2 STRUCTURAL MARK  ·  release Tab to fight", shout, 40, PInk.Cyan, Vector2.zero, 3f);
+            for (int i = 0; i < Loadout.HandSize; i++)
+            {
+                var card = Img(combatRoot, "Hand" + (i + 1), panel, CardIdle, new Vector2((i - 1) * 268, 70), new Vector2(256, 104), new Vector2(0.5f, 0));
+                var tx = Label(card.rectTransform, "", letter, 23, PInk.Ink0, Vector2.zero, 0f);
+                tx.rectTransform.sizeDelta = new Vector2(240, 100); tx.horizontalOverflow = HorizontalWrapMode.Wrap;
+                handCard[i] = card; handText[i] = tx;
+            }
+            netTitle = Label(combatRoot, "NETSIGHT  ·  mouse moves the cursor  ·  1 2 3 CAST YOUR HAND  ·  TAB OR ESC TO CLOSE", shout, 40, PInk.Cyan, Vector2.zero, 3f);
             // wrapped to 860 px so it sits between the two left cards and the combo, never over the Heavy bar
             netTitle.fontSize = 34; netTitle.horizontalOverflow = HorizontalWrapMode.Wrap; netTitle.rectTransform.sizeDelta = new Vector2(860, 110);
             Anchor(netTitle.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -200)); netTitle.gameObject.SetActive(false);
-            chip1Home = chip1.rectTransform.anchoredPosition; chip2Home = chip2.rectTransform.anchoredPosition;
 
             arrowsRoot = Node(combatRoot, "Arrows");
             crosshair = Node(combatRoot, "Crosshair");
@@ -145,7 +153,7 @@ namespace Hardlight.Runtime
                 case HlEv.ChunkFall: if (e.B == (int)ChunkKind.Span) Toast("Span coming down!"); break;
                 case HlEv.EnemySpawn: if (e.V > 0) Toast("Elite walker inbound"); break;
                 case HlEv.PowerDenied: Toast(e.V > 0 ? "No pillar under the cursor" : "Not enough Bandwidth"); chipShake = 0.3f; break;
-                case HlEv.PowerCast: Toast(e.B == 1 ? "Blackout" : "Structural mark"); break;
+                case HlEv.PowerCast: { var pw = (Power)e.B; var nm = NetsightView.Name(pw); Toast(nm.Substring(0, 1) + nm.Substring(1).ToLowerInvariant()); break; }
             }
         }
 
@@ -204,15 +212,26 @@ namespace Hardlight.Runtime
             bw.color = Color.Lerp(PInk.Cyan, Color.white, bwPulse);
             bw.rectTransform.parent.localScale = Vector3.one * (1f + 0.04f * bwPulse);
             if ((int)bwv != shownBw) { shownBw = (int)bwv; bwLabel.text = $"BANDWIDTH {shownBw}"; }
-            bool c1 = bwv >= HlTune.BlackoutCost, c2 = bwv >= HlTune.MarkCost;
-            // an affordable power reads bold and bright with READY; one out of reach reads grey with what is missing
-            if (c1 != shownC1) { if (shownC1.HasValue && c1) chipPop1 = 1f; shownC1 = c1; chip1.text = ChipText(1, "BLACKOUT", HlTune.BlackoutCost, c1); chip1.color = c1 ? PInk.Ink0 : PInk.Hex("a39d93"); }
-            if (c2 != shownC2) { if (shownC2.HasValue && c2) chipPop2 = 1f; shownC2 = c2; chip2.text = ChipText(2, "STRUCTURAL MARK", HlTune.MarkCost, c2); chip2.color = c2 ? PInk.Ink0 : PInk.Hex("a39d93"); }
-            chipPop1 = Mathf.MoveTowards(chipPop1, 0, 3f * dt); chipPop2 = Mathf.MoveTowards(chipPop2, 0, 3f * dt);
+            // the hand: an affordable power reads bold and bright with READY; one out of reach reads grey with its cost
+            var hand = m.Loadout.Hand; if (!Loadout.HandValid(hand)) hand = Loadout.DefaultHand();
             chipShake = Mathf.MoveTowards(chipShake, 0, dt);
             float sh = Mathf.Sin(Time.unscaledTime * 70f) * 10f * (chipShake / 0.3f);
-            chip1.rectTransform.anchoredPosition = chip1Home + new Vector2(sh, 0); chip2.rectTransform.anchoredPosition = chip2Home + new Vector2(sh, 0);
-            chip1.rectTransform.localScale = Vector3.one * (1f + 0.12f * chipPop1); chip2.rectTransform.localScale = Vector3.one * (1f + 0.12f * chipPop2);
+            for (int i = 0; i < Loadout.HandSize; i++)
+            {
+                var pw = (Power)hand[i]; float cost = Bandwidth.Cost(pw); bool ready = bwv + 1e-4f >= cost;
+                if (shownPower[i] != hand[i] || shownReady[i] != ready)
+                {
+                    if (shownReady[i].HasValue && ready && shownPower[i] == hand[i]) handPop[i] = 1f;
+                    shownPower[i] = hand[i]; shownReady[i] = ready;
+                    handText[i].text = HandText(i + 1, pw, ready);
+                    handText[i].color = ready ? PInk.Ink0 : PInk.Hex("5b564e");
+                }
+                handPop[i] = Mathf.MoveTowards(handPop[i], 0, 3f * dt);
+                handCard[i].color = Color.Lerp(ready ? CardReady : CardIdle, Color.white, bwPulse * 0.6f);
+                var rt = handCard[i].rectTransform;
+                rt.anchoredPosition = new Vector2((i - 1) * 268 + sh, 70);
+                rt.localScale = Vector3.one * (1f + 0.12f * handPop[i] + 0.03f * bwPulse);
+            }
             bool open = m.InMap;
             if (netTitle.gameObject.activeSelf != open) netTitle.gameObject.SetActive(open);
             crosshair.gameObject.SetActive(!open);
@@ -221,6 +240,10 @@ namespace Hardlight.Runtime
 
         public static string ChipText(int key, string name, float cost, bool ready) =>
             ready ? $"<b>{key}  {name}</b>  ({cost:0})  <color=#ff4f9a><b>READY</b></color>" : $"{key}  {name}  ({cost:0})";
+
+        // One hand card: "[1] PING  20", the verb, and READY once the shared meter covers it.
+        public static string HandText(int key, Power p, bool ready) =>
+            $"<b>{key}  {NetsightView.Name(p)}</b>  {Bandwidth.Cost(p):0}\n{NetsightView.Verb(p)}\n" + (ready ? "<color=#ff4f9a><b>READY</b></color>" : "<color=#5b564e>short on Bandwidth</color>");
 
         // Off-screen marks: enemies that are shooting, charging or marked, pinned to the screen edge.
         void Arrows(Raid r, Mech m, Camera cam)

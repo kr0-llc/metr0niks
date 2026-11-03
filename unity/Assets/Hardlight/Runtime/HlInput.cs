@@ -15,24 +15,27 @@ namespace Hardlight.Runtime
         byte latched;
         public Vector3 AimPoint { get; private set; }
         public bool AimOnEnemy { get; private set; }
-        public bool NetsightHeld { get; private set; }       // M3: Tab
+        public bool NetsightOpen { get; private set; }       // Tab toggles it (kr0, 2026-11-02: no hold)
+        public bool NetsightHeld => NetsightOpen;            // the older name
+        public void CloseNetsight() { NetsightOpen = false; }
         public NetsightView Net;                             // the overlay (for the cursor)
-        byte power;                                          // a power pressed since the last tick
+        byte slot;                                           // a hand slot (1 to 3) pressed since the last tick
         Raid raidForCursor;
 
         public void Poll()
         {
             var k = Keyboard.current; var m = Mouse.current;
+            if (k != null && k.tabKey.wasPressedThisFrame) NetsightOpen = !NetsightOpen;   // Tab toggles the overlay: press to open, press to close
+            if (k != null && k.escapeKey.wasPressedThisFrame) NetsightOpen = false;
             if (m != null)
             {
                 // a click in the raid view takes the mouse (never over a UI element)
                 if (m.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked
                     && (UnityEngine.EventSystems.EventSystem.current == null || !UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()))
                     Cursor.lockState = CursorLockMode.Locked;
-                NetsightHeld = k != null && k.tabKey.isPressed;
                 if (Cursor.lockState == CursorLockMode.Locked)
                 {
-                    if (NetsightHeld && Net != null)
+                    if (NetsightOpen && Net != null)
                     {
                         // in the map the mouse moves the cursor over the ground, relative to the camera's heading
                         var d = m.delta.ReadValue() * 0.12f;
@@ -53,9 +56,13 @@ namespace Hardlight.Runtime
                 // the Extract or Overtime prompt (M2): Enter extracts, F takes Overtime (not R: M1 players learned R as Restart)
                 if (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) latched |= PilotInput.Extract;
                 if (k.fKey.wasPressedThisFrame) latched |= PilotInput.Overtime;
-                // the powers (M3): 1 Blackout, 2 Structural mark, on the map point
-                if (k.digit1Key.wasPressedThisFrame) power = (byte)Power.Blackout;
-                if (k.digit2Key.wasPressedThisFrame) power = (byte)Power.StructuralMark;
+                // the hand: with the overlay open, keys 1 to 3 cast the power in that slot at the map cursor
+                if (NetsightOpen)
+                {
+                    if (k.digit1Key.wasPressedThisFrame) slot = 1;
+                    if (k.digit2Key.wasPressedThisFrame) slot = 2;
+                    if (k.digit3Key.wasPressedThisFrame) slot = 3;
+                }
             }
             if (m != null && m.rightButton.wasPressedThisFrame) latched |= PilotInput.Heavy;
         }
@@ -79,11 +86,11 @@ namespace Hardlight.Runtime
             }
             var (mx, mz) = HlControls.MoveFromCamera(Chase.Yaw, right, fwd);
             raidForCursor = raid;
-            if (NetsightHeld) b |= PilotInput.Netsight;
+            if (NetsightOpen) b |= PilotInput.Netsight;
             AimPoint = Aim(raid, raid.Mechs[idx]);
             var inp = PilotInput.Make(mx, mz, AimPoint.x, AimPoint.y, AimPoint.z, b);
-            if (power != 0 && Net != null) { inp = inp.WithPower((Power)power, Net.Cursor.x, Net.Cursor.y, Net.Cursor.z); }
-            power = 0;
+            if (slot != 0 && Net != null) { inp = inp.WithSlot(slot, Net.Cursor.x, Net.Cursor.y, Net.Cursor.z); }
+            slot = 0;
             return inp;
         }
 

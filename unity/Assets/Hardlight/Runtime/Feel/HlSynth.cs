@@ -80,6 +80,10 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.AirDash: d = Mix(NoiseBurst(0.42f, 0.8f, 7500f, 3f, true), Sweep(0.34f, 520f, 2300f, 0.35f, true), Tone(0.08f, 3100f, 0.2f, 40f)); break;
                 case Sfx.BlackoutZap: d = Mix(Grains(0.35f, 0.9f), NoiseBurst(0.18f, 0.5f, 6000f, 14f), Sweep(0.3f, 900f, 90f, 0.3f, true)); break;
                 case Sfx.FarSiren: d = Siren(2.8f); break;
+                // Netsight hand. Ping: a sonar chirp that rings out. Decoy: a rising hologram shimmer. Supply: a low call-in thump with a bright chord.
+                case Sfx.PingCast: d = Mix(Tone(0.5f, 1320f, 0.5f, 5f), Tone(0.5f, 1980f, 0.25f, 6f), Sweep(0.35f, 700f, 1900f, 0.3f, false)); break;
+                case Sfx.DecoyCast: d = Mix(Sweep(0.5f, 300f, 1200f, 0.4f, false), Grains(0.45f, 0.5f), Tone(0.12f, 2400f, 0.2f, 30f)); break;
+                case Sfx.SupplyCast: d = Mix(Thump(0.5f, 55f, 1f, 0.35f, 500f), Chord(0.5f, new[] { 523f, 784f, 1046f }, 0.28f), NoiseBurst(0.2f, 0.3f, 3500f, 8f)); break;
                 // Pack A (plan A2). Rail: a hard crack and a falling whine. Plasma: a short buzz (14 a second, so keep it small).
                 // Mortar: a thump and a hiss going up; the landing is a deep boom. Vent: a long cold hiss. Winch: a metal clank and a
                 // rising whirr; the tear is a low groan and a crack. Nanite: two soft chimes. Crate pick-up: a bright chord. The crate landing, the ready ping and the denial reuse Land, Ping and Denied.

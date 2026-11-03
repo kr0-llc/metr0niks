@@ -45,6 +45,7 @@ namespace Hardlight.Runtime
         Transform garageRoot; Hardlight.InkKit.Breaker garageMech;
         float orbit, endT; bool ended, settingsOpen, confirmAbandon;
         public float MouseSensitivity = 0.11f; public bool InvertY; public float Volume = 1f;
+        public int CameraIndex;                           // Settings: the camera view (CameraView), saved as hl.camera
         static readonly Vector3 GaragePos = new Vector3(96f, 140f, -160f);
 
         void Awake() { Instance = this; }
@@ -182,7 +183,7 @@ namespace Hardlight.Runtime
             else { CameraFor(Phase); MenuInput(k); }
             NetTick();
             AudioListener.volume = Volume;
-            run.Chase.Sensitivity = MouseSensitivity; run.Chase.InvertY = InvertY;
+            run.Chase.Sensitivity = MouseSensitivity; run.Chase.InvertY = InvertY; run.Chase.View = (CameraView)CameraIndex;
         }
 
         // Menus: the cursor is free and visible; a button always has focus, so Enter / Space press it; arrows move (uGUI
@@ -292,6 +293,8 @@ namespace Hardlight.Runtime
             GUILayout.Label($"Master volume {Volume:0.00}"); Volume = GUILayout.HorizontalSlider(Volume, 0, 1);
             GUILayout.Label($"Mouse sensitivity {MouseSensitivity:0.000}"); MouseSensitivity = GUILayout.HorizontalSlider(MouseSensitivity, 0.03f, 0.3f);
             InvertY = GUILayout.Toggle(InvertY, "Invert Y");
+            GUILayout.Label("Camera view");
+            CameraIndex = GUILayout.SelectionGrid(CameraIndex, CameraViews.Names, 2);
             GUILayout.Label("Reduced effects: F8 in the raid");
             if (GUILayout.Button("Done")) { SaveSettings(); settingsOpen = false; }
         }
@@ -301,11 +304,12 @@ namespace Hardlight.Runtime
         void LoadSettings()
         {
             Volume = PlayerPrefs.GetFloat("hl.volume", 1f); MouseSensitivity = PlayerPrefs.GetFloat("hl.mouse", 0.11f); InvertY = PlayerPrefs.GetInt("hl.invertY", 0) == 1;
+            CameraIndex = CameraViews.Load();
         }
 
         public void SaveSettings()
         {
-            PlayerPrefs.SetFloat("hl.volume", Volume); PlayerPrefs.SetFloat("hl.mouse", MouseSensitivity); PlayerPrefs.SetInt("hl.invertY", InvertY ? 1 : 0); PlayerPrefs.Save();
+            PlayerPrefs.SetFloat("hl.volume", Volume); PlayerPrefs.SetFloat("hl.mouse", MouseSensitivity); PlayerPrefs.SetInt("hl.invertY", InvertY ? 1 : 0); CameraViews.Save(CameraIndex); PlayerPrefs.Save();
         }
     }
 }
