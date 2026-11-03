@@ -14,7 +14,10 @@ namespace Hardlight.Tests
         // Level1Solo re-recorded 2026-11-03 (GDD-D71): the wave table now holds the roster and one drone fewer from wave 2, so the 30 s run (wave 2 lands at about 13 s) meets a rooftop sniper
         // and a tick pack; the Editor value, since Mono and a console build differ in System.Math. Level3Pair stops inside wave 1, which is unchanged.
         // Both re-recorded 2026-11-03 (QA fix round 1, then the roster fixes: tick fuse, sniper leaps, Bulwark pacing): the raid now hashes TailT (seconds the wave tail has dragged on) and a marked sniper hops and comes down sooner, so stragglers close in.
-        const ulong Level1Solo = 13294443792282349496UL, Level3Pair = 3197482364324559350UL;
+        // Both re-recorded 2026-11-03 for kr0's "make the hardlight level less dense and physically bigger. we need more room for the mech, enemy, runners to run":
+        // the district is 400 x 336 m with 20 m streets (was 192 x 192, 12 m), so every raid hashes new geometry, nav and spawn bands; the spawn,
+        // pod, straggler and sniper distances scaled (HlTune, HlRoster) and the boss recall drops it in near a mech. No other rule changed.
+        const ulong Level1Solo = 2030402620648398904UL, Level3Pair = 14830953275296618371UL;
 
         static ulong Play(Raid r, int ticks)
         {
