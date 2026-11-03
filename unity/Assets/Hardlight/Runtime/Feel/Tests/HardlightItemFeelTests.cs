@@ -62,7 +62,9 @@ namespace Hardlight.Tests
                 var l = Loadout.Starter(); l.Fitted[(int)Parts.Get(id).Slot] = id;
                 ItemViews.Mount(b, l);
                 Assert.Greater(b.GetComponentsInChildren<Renderer>(true).Length, before, id);
-                if (id == "rail" || id == "plasma") Assert.IsFalse(b.Barrels.GetChild(0).gameObject.activeSelf, id + " hides the rotary barrels");
+                if (id == "rail") Assert.IsFalse(b.Barrels.GetChild(0).gameObject.activeSelf, id + " hides the rotary barrels");
+                if (id == "plasma" || id == "winch") Assert.IsFalse(b.Lance.GetChild(0).gameObject.activeSelf, id + " replaces the pile-bunker's lance");
+                if (id == "plasma") Assert.IsTrue(b.Barrels.GetChild(0).gameObject.activeSelf, "the Arm-R minigun keeps its barrels");
                 UnityEngine.Object.DestroyImmediate(root);
             }
         }

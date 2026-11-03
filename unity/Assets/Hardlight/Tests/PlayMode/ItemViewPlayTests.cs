@@ -1,0 +1,164 @@
+using System.Collections;
+using System.IO;
+using Hardlight.InkKit;
+using Hardlight.Runtime;
+using Hardlight.Sim;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using Metr0niks.Core;
+
+namespace Hardlight.Tests
+{
+    // The Pack A items on the mech in the real scene (kr0's board marks, 2026-11-02): the item sits on the slot it belongs to, the
+    // cutter's cell and flame follow the beam, the mortar turret turns to the aim all the way round, the Nanite hands work while it repairs.
+    // With a folder named in <temp>/hl-item-capture.txt, each test also writes its capture there (items2-{plasma,winch,rail,mortar,nanite}.png).
+    public class ItemViewPlayTests
+    {
+        HlRunner run; HlGame game; Breaker rig;
+
+        IEnumerator Load(string part)
+        {
+            HlGame.SaveDirOverride = Path.Combine(Path.GetTempPath(), "hardlight-play-" + System.Guid.NewGuid().ToString("N"));   // never kr0's save
+#if UNITY_EDITOR
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Scenes/HardlightRaid.unity", new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
+#endif
+            yield return null; yield return null;
+            run = Object.FindFirstObjectByType<HlRunner>(); game = HlGame.Instance;
+            Assert.NotNull(game, "the scene runs the loop");
+            game.NewCampaign();
+            var p = Parts.Get(part);
+            game.Campaign.Save.Owned.Add(new OwnedPart { Id = part }); game.Campaign.Save.Fitted[(int)p.Slot] = part;
+            game.ShowGarage(); game.DropIn();
+            yield return null;
+            run.Raid.WavesOn = false; run.Raid.Enemies.Clear(); run.Raid.Queue.Clear(); run.Paused = true; run.CameraFree = true;
+            rig = run.Actors.Mechs[0].Breaker;
+            Aim(); run.StepTicks(40);
+            for (int i = 0; i < 20; i++) yield return null;
+        }
+
+        [TearDown] public void After() { HlGame.SaveDirOverride = null; if (run != null) run.ScriptedInput = null; }
+
+        PilotInput Input(byte buttons = 0, float yawOffset = 0f)
+        {
+            var m = run.Raid.Mechs[0]; float a = Mathf.PI / 2 + yawOffset;   // east by default
+            return PilotInput.Make(0, 0, m.X + Mathf.Sin(a) * 40f, m.Y + HlTune.EyeHeight, m.Z + Mathf.Cos(a) * 40f, buttons);
+        }
+        void Aim(byte buttons = 0, float yawOffset = 0f) { run.ScriptedInput = Input(buttons, yawOffset); }
+
+        // The camera in the torso's own frame, in the rig's units (the Breaker is 3.7 tall, scaled to the mech).
+        void Look(Vector3 from, Vector3 at, float fov = 38f)
+        {
+            var t = rig.TorsoYaw; var cam = run.Cam;
+            cam.transform.position = t.TransformPoint(from); cam.transform.rotation = Quaternion.LookRotation(t.TransformPoint(at) - cam.transform.position, Vector3.up);
+            cam.fieldOfView = fov;
+        }
+
+        IEnumerator Frames(int n) { for (int i = 0; i < n; i++) yield return null; }
+
+        IEnumerator Capture(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            var marker = Path.Combine(Path.GetTempPath(), "hl-item-capture.txt");   // the folder to write to, when a verifier wants the pictures
+            if (!File.Exists(marker)) yield break;
+            var dir = File.ReadAllText(marker).Trim();
+            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
+            Object.Destroy(tex);
+        }
+
+        static bool Shown(Transform t) => t != null && t.gameObject.activeInHierarchy;
+
+        [UnityTest]
+        public IEnumerator Plasma_SitsOnTheHeavyArm_TheCellDrainsAndTheFlameBurnsWhileHeld()
+        {
+            yield return Load("plasma");
+            var r = rig.GetComponent<ItemRig>(); Assert.NotNull(r, "the cutter has a rig");
+            Assert.IsFalse(rig.Lance.GetChild(0).gameObject.activeSelf, "it replaces the pile-bunker's lance");
+            Assert.IsTrue(rig.Barrels.GetChild(0).gameObject.activeSelf, "the Arm-R minigun keeps its barrels");
+            Assert.IsTrue(r.CellFill.IsChildOf(rig.ArmR), "the cell is on the heavy arm");
+            Assert.AreEqual(1f, r.CellFill.localScale.z, 0.02f, "a full cell");
+            Assert.IsFalse(Shown(r.Flame), "no flame until it is held");
+            Aim(PilotInput.Heavy); run.StepTicks(120);   // 2 s of beam
+            yield return new WaitForSeconds(0.4f);
+            Assert.IsTrue(Shown(r.Flame), "the flame burns while held");
+            Assert.That(r.CellFill.localScale.z, Is.InRange(0.3f, 0.7f), "half the cell is gone after 2 s of 4");
+            Look(new Vector3(5.2f, 1.4f, 8.5f), new Vector3(0.6f, -0.1f, 1.2f));
+            yield return Capture("items2-plasma");
+            Aim(); run.StepTicks(30);
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsFalse(Shown(r.Flame), "the flame goes out on release");
+            Aim(PilotInput.Heavy); run.StepTicks(280);   // dry: locked out (4 s of beam, then 2.7 s of refill before it can burn again)
+            yield return Frames(12);
+            Assert.IsTrue(run.Raid.Mechs[0].BeamLock); Assert.IsFalse(Shown(r.Flame));
+            Assert.Less(r.CellFill.localScale.z, 0.9f, "the cell refills while it is locked out");
+        }
+
+        [UnityTest]
+        public IEnumerator Winch_ReplacesThePileBunkerOnTheHeavyArm_AndTheMinigunStays()
+        {
+            yield return Load("winch");
+            Assert.IsFalse(rig.Lance.GetChild(0).gameObject.activeSelf, "the old lance is gone");
+            Assert.IsTrue(rig.Barrels.GetChild(0).gameObject.activeSelf, "the Arm-R minigun keeps its barrels");
+            int onLance = 0; foreach (Transform c in rig.Lance) if (c.gameObject.activeSelf) onLance++;
+            Assert.Greater(onLance, 0, "the hook boom rides the lance's slide");
+            Look(new Vector3(5.2f, 1.4f, 8.5f), new Vector3(0.6f, -0.1f, 1.2f));
+            yield return Capture("items2-winch");
+        }
+
+        [UnityTest]
+        public IEnumerator Rail_ReplacesTheMinigunOnTheLightArm_AndThePileBunkerStays()
+        {
+            yield return Load("rail");
+            Assert.IsFalse(rig.Barrels.GetChild(0).gameObject.activeSelf, "the rotary barrels are replaced");
+            Assert.IsTrue(rig.Lance.GetChild(0).gameObject.activeSelf, "the Arm-L pile-bunker keeps its lance");
+            Look(new Vector3(-5.2f, 1.4f, 8.5f), new Vector3(-0.6f, -0.1f, 1.4f));
+            yield return Capture("items2-rail");
+        }
+
+        [UnityTest]
+        public IEnumerator Mortar_TurretTurnsToTheAimAllTheWayRound_AboveTheShoulder()
+        {
+            yield return Load("mortar");
+            var r = rig.GetComponent<ItemRig>(); Assert.NotNull(r.TurretYaw);
+            var body = rig.TorsoPitch.Find("Body");
+            Assert.IsTrue(r.TurretYaw.IsChildOf(body));
+            Assert.Greater(body.InverseTransformPoint(r.TurretYaw.position).y, 1.1f, "it sits above the shoulder, off the cockpit");
+            foreach (float off in new[] { 0f, Mathf.PI, -Mathf.PI / 2 })
+            {
+                Aim(0, off);   // the cursor moves; the turret follows without the sim stepping
+                yield return new WaitForSeconds(0.9f); if (rig == null) Assert.Fail($"the rig vanished: phase {game.Phase}, raid {run.Raid.State}");
+                var m = run.Raid.Mechs[0];
+                float want = Mathf.Atan2(m.AimX - m.X, m.AimZ - m.Z) * Mathf.Rad2Deg;
+                Assert.AreEqual(0f, Mathf.DeltaAngle(r.TurretYaw.eulerAngles.y, want), 2f, $"the turret points at the cursor {off} rad round");
+            }
+            Aim(0, 0); run.StepTicks(30); yield return new WaitForSeconds(0.9f);
+            Look(new Vector3(-6.4f, 3.3f, 4.2f), new Vector3(-0.8f, 1.4f, 0f));
+            yield return Capture("items2-mortar");
+        }
+
+        [UnityTest]
+        public IEnumerator Nanite_HandsSwayAtIdle_AndWorkTheFieldWhileItRepairs()
+        {
+            yield return Load("nanite");
+            var r = rig.GetComponent<ItemRig>(); Assert.NotNull(r.Field);
+            var m = run.Raid.Mechs[0];
+            Assert.IsTrue(r.Field.IsChildOf(rig.TorsoPitch.Find("Body")), "the window is on the chest");
+            Assert.That(Mathf.Abs(rig.TorsoPitch.Find("Body").InverseTransformPoint(r.Field.position).x), Is.LessThan(0.05f), "in the middle");
+            Look(new Vector3(0.5f, 0.2f, 5.0f), new Vector3(0f, -0.1f, 0.8f), 30f);
+            yield return Frames(10);
+            float idleA = r.HandBase[0].localEulerAngles.z; yield return Frames(20); float idleB = r.HandBase[0].localEulerAngles.z;
+            Assert.AreNotEqual(idleA, idleB, "the hands sway at idle");
+            m.Armor = m.MaxArmor * 0.5f; m.UnhitT = 0;
+            Aim(); run.StepTicks(230);   // 3 s unhit, then repairing
+            Assert.Greater(m.Armor, m.MaxArmor * 0.5f, "it is repairing");
+            yield return new WaitForSeconds(0.8f);
+            Look(new Vector3(0.5f, 0.2f, 5.0f), new Vector3(0f, -0.1f, 0.8f), 30f);
+            var fieldMat = r.FieldMat; Assert.NotNull(fieldMat);
+            float glowWork = fieldMat.GetColor("_EmissionColor").g;
+            yield return Capture("items2-nanite");
+            Assert.Greater(glowWork, 3f, "the field burns brighter while it works");
+        }
+    }
+}

@@ -118,7 +118,8 @@ namespace Hardlight.Runtime.Feel
         Vector3 MuzzleOf(int mech, Vector3 fallback)
         {
             var raid = runner.Raid; if (mech < 0 || mech >= raid.Mechs.Count) return fallback;
-            Raid.Muzzle(raid.Mechs[mech], out float x, out float y, out float z);
+            var m = raid.Mechs[mech]; float x, y, z;
+            if (m.Stats.Heavy == Metr0niks.Core.HeavyKind.Winch) Raid.HeavyMuzzle(m, out x, out y, out z); else Raid.Muzzle(m, out x, out y, out z);   // the winch's cable leaves the heavy arm
             return new Vector3(x, y, z);
         }
 

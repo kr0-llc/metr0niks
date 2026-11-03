@@ -37,7 +37,7 @@ namespace Hardlight.Runtime
         // look 6: held-pose flinch on a hit (snap, hold 0.08 s, ease out) and squash and stretch on jet and landing
         float flinchT = -1f, flinchSign = 1f, squash, stretch = 1f; bool wasGrounded = true; Vector3 baseScale;
         public void Flinch() { flinchT = 0f; flinchSign = -flinchSign; }
-        bool built, on;
+        bool built, on, hideMini, hideBunker;
 
         public bool Built => built;
         public bool Showing => on;
@@ -134,6 +134,15 @@ namespace Hardlight.Runtime
             on = show && built;
             if (primitives != null) foreach (var r in primitives) if (r != null) r.enabled = !on;
             foreach (var p in parts) if (p != null) p.SetActive(on);
+            RefreshArms();
+        }
+
+        // A fitted rail rifle or heavy replaces the weapon on its arm (ItemViews): that arm's Tripo mesh goes, the rig's own arm is shown instead.
+        public void ReplaceArms(bool minigun, bool bunker) { hideMini = minigun; hideBunker = bunker; RefreshArms(); }
+        void RefreshArms()
+        {
+            if (miniMesh != null) miniMesh.gameObject.SetActive(on && !hideMini);
+            if (bunkerMesh != null) bunkerMesh.gameObject.SetActive(on && !hideBunker);
         }
 
         // Rebuild after the tuning statics change (Editor nudging).
