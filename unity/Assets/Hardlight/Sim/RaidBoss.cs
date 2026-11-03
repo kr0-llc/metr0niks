@@ -1,0 +1,206 @@
+using System;
+using Metr0niks.Core;
+
+namespace Hardlight.Sim
+{
+    // The wave-3 boss (GDD-D51 Juggernaut, GDD-D71), scaled to this district: 2.5 mech heights, a 7 m body that fits a street. It takes
+    // the Elite's slot from level 3 (RulesProfile.Bosses). Three phases, set by its health:
+    //   1  armoured charge: a tell, then a plowing run; half damage from the minigun and shotgun.
+    //   2  (two thirds health) pillar-grab slam: it picks a pillar near a mech, tells, and tears out that pillar and its partner, which
+    //      drops the span they hold through the usual collapse rules. Weak points open after each slam: hits count double, armour ignored.
+    //   3  (one third health) enraged: faster, shorter cooldowns, and it calls a tick swarm now and every BossSwarmEvery seconds.
+    // It never takes pods, ignores a Decoy, is not knocked back, and a Perfect heavy staggers it as usual (which cancels a charge or a slam).
+    public sealed partial class Raid
+    {
+        int[] capOf;   // pillar chunk id -> the cap beam that stands on it (0 none); built on first use, never changes
+
+        void ensureCaps()
+        {
+            if (capOf != null) return;
+            capOf = new int[District.Chunks.Count];
+            foreach (var c in District.Chunks)
+                if (c.Kind == ChunkKind.Cap) foreach (int pid in c.Holds) if (pid < capOf.Length) capOf[pid] = c.Id;
+        }
+
+        void bossAI(Enemy b, float dt)
+        {
+            if (b.Phase == 0) { b.Phase = 1; }
+            if (b.Weak > 0) b.Weak = Math.Max(0, b.Weak - dt);
+            float hp = b.Hp / b.MaxHp;
+            if (b.Phase < 3 && hp <= HlRoster.BossPhase3) enterPhase(b, 3, hp);
+            else if (b.Phase < 2 && hp <= HlRoster.BossPhase2) enterPhase(b, 2, hp);
+            bool rage = b.Phase >= 3;
+            float sm = rage ? HlRoster.BossEnrageSpeed : 1f;
+            b.Cd -= dt; b.Aux -= dt; b.Swarm -= dt;
+            if (b.State == EState.Tell)
+            {
+                b.Head = AngTo(b.Head, (float)Math.Atan2(b.Cx, b.Cz), 12, dt);
+                if ((b.T -= dt) <= 0) { b.State = EState.Charge; b.T = HlRoster.BossCharge; b.HitDone = false; b.Retry = 0; Emit(HlEv.WalkerCharge, b.Id, 0, b.X, b.Y, b.Z); }
+                Fall(b, dt); return;
+            }
+            if (b.State == EState.Charge) { bossCharge(b, dt, sm, rage); return; }
+            if (b.State == EState.Recover) { Fall(b, dt); if ((b.T -= dt) <= 0) b.State = EState.Hunt; return; }
+            if (b.State == EState.Roar)
+            {
+                Fall(b, dt);
+                if ((b.T -= dt) <= 0) { callSwarm(b); b.State = EState.Hunt; }
+                return;
+            }
+            if (b.State == EState.Slam)
+            {
+                float tx = b.Ax - b.X, tz = b.Az - b.Z;
+                b.Head = AngTo(b.Head, (float)Math.Atan2(tx, tz), 4f, dt);
+                Fall(b, dt);
+                if ((b.T -= dt) <= 0) doSlam(b);
+                return;
+            }
+            var p = nearestPlayer(b.X, b.Z);
+            if (p == null) { Fall(b, dt); return; }
+            float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
+            bool sees = dist < SightAt(b.X, b.Z, HlTune.DroneSight * 1.2f) && Math.Abs(p.Y - b.Y) < 6 && Los(b.X, b.Y + b.H * .5f, b.Z, p.X, p.Y + HlTune.ChestY, p.Z);
+            if (rage && b.Swarm <= 0 && swarmAlive(b) < HlRoster.BossSwarmMax)
+            {
+                b.State = EState.Roar; b.T = HlRoster.BossRoar;
+                Emit(HlEv.BossTell, b.Id, 3, b.X, b.Y, b.Z, HlRoster.BossRoar);
+                return;
+            }
+            if (b.Phase >= 2 && b.Aux <= 0)
+            {
+                var pillar = slamTarget(b, p);
+                if (pillar != null)
+                {
+                    b.State = EState.Slam; b.T = HlRoster.BossSlamTell; b.Perch = pillar.Id;
+                    b.Ax = pillar.CentreX; b.Ay = pillar.CentreY; b.Az = pillar.CentreZ;
+                    Emit(HlEv.BossTell, b.Id, 2, b.X, b.Y, b.Z, HlRoster.BossSlamTell, Grade.None, b.Ax, b.Ay, b.Az);
+                    return;
+                }
+                b.Aux = 0.5f;   // nothing to grab yet: look again shortly
+            }
+            if (sees && dist < HlRoster.BossTellRange && b.Cd <= 0)
+            {
+                b.State = EState.Tell; b.T = HlRoster.BossTell; b.Cx = dx / dist; b.Cz = dz / dist;
+                Emit(HlEv.WalkerTell, b.Id, 0, b.X, b.Y, b.Z);
+                Emit(HlEv.BossTell, b.Id, 1, b.X, b.Y, b.Z, HlRoster.BossTell);
+                return;
+            }
+            float gx = p.X, gz = p.Z;
+            if (!sees || dist > 14)
+            {
+                int n = Nav.NodeAt(b.X, b.Y, b.Z), nx = Nav.Downhill(Flow, n);
+                if (nx >= 0) { gx = Nav.NX[nx]; gz = Nav.NZ[nx]; }
+            }
+            float mx = gx - b.X, mz = gz - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);
+            if (ml > .05f)
+            {
+                float th = (float)Math.Atan2(mx, mz);
+                b.Head = AngTo(b.Head, th, HlRoster.BossTurn, dt);
+                float fw = Math.Max(0, (float)Math.Cos(Math.Atan2(Math.Sin(th - b.Head), Math.Cos(th - b.Head))));
+                b.Vx = (float)Math.Sin(b.Head) * HlRoster.BossSpeed * sm * fw; b.Vz = (float)Math.Cos(b.Head) * HlRoster.BossSpeed * sm * fw;
+            }
+            else { b.Vx *= .8f; b.Vz *= .8f; }
+            bool g = true;
+            MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, b.Vx * dt, b.Vz * dt, b.R, b.H, Move.Gravity, dt);
+        }
+
+        void enterPhase(Enemy b, int phase, float hp)
+        {
+            b.Phase = phase;
+            if (phase == 2) b.Aux = 1f;
+            if (phase == 3) { b.Swarm = 0; b.Cd = Math.Min(b.Cd, 0.5f); }
+            Emit(HlEv.BossPhase, b.Id, phase, b.X, b.Y, b.Z, hp);
+        }
+
+        // The plowing run: it keeps its heading, rams a mech once, and breaks what is in its way (up to three blows) without stopping.
+        void bossCharge(Enemy b, float dt, float sm, bool rage)
+        {
+            b.Head = (float)Math.Atan2(b.Cx, b.Cz);
+            bool g = true; float speed = HlRoster.BossChargeSpeed * sm;
+            int bl = MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, b.Cx * speed * dt, b.Cz * speed * dt, b.R, b.H, Move.Gravity, dt);
+            float reach = b.R + HlTune.MechRadius + .3f;
+            foreach (var q in Mechs)
+            {
+                if (q.Dead || b.HitDone || Math.Abs(q.Y - b.Y) > 8 || Dist2(q.X, q.Z, b.X, b.Z) >= reach * reach) continue;
+                b.HitDone = true;
+                hitMech(q, HlRoster.BossDmg * b.DmgMul, 1, q.X, q.Y + HlTune.ChestY, q.Z);
+                if (!q.Stats.Immune) { q.ShoveT = 0.3f; q.ShoveX = b.Cx * HlRoster.BossShove / 0.3f; q.ShoveZ = b.Cz * HlRoster.BossShove / 0.3f; }
+            }
+            if (bl != 0)
+            {
+                for (int k = 0; k < 2; k++)
+                    if (District.Ray(b.X, b.Y + (k == 0 ? 2f : b.H * 0.4f), b.Z, b.Cx, 0, b.Cz, b.R + 2f, out int hx, out int hy, out int hz, out _))
+                    { District.Damage(hx, hy, hz, HlRoster.BossPlow, -1); break; }
+                b.Retry++;
+            }
+            if (b.HitDone || b.Retry >= 3 || (b.T -= dt) <= 0)
+            {
+                b.State = EState.Recover; b.T = HlRoster.BossRecover; b.Cd = HlRoster.BossCooldown * (rage ? HlRoster.BossEnrageCooldown : 1f);
+            }
+        }
+
+        // The standing pillar the boss will tear out: within reach of the boss, nearest to a mech within threatening range, its cap beam
+        // still up, and never one that holds the span the boss is standing on.
+        Chunk slamTarget(Enemy b, Mech p)
+        {
+            ensureCaps();
+            var uc = District.ChunkAtCell((int)Math.Floor(b.X), (int)Math.Floor(b.Y - 0.5f), (int)Math.Floor(b.Z));
+            var under = uc != null && uc.Kind == ChunkKind.Span ? uc : null;
+            Chunk best = null; float bd = HlRoster.BossSlamMechRange * HlRoster.BossSlamMechRange, reach2 = HlRoster.BossSlamReach * HlRoster.BossSlamReach;
+            foreach (var c in District.Chunks)
+            {
+                if (c.Kind != ChunkKind.Pillar || c.State != ChunkState.Standing || c.Id >= capOf.Length || capOf[c.Id] == 0) continue;
+                if (District.Chunks[capOf[c.Id]].State != ChunkState.Standing) continue;
+                if (Dist2(c.CentreX, c.CentreZ, b.X, b.Z) > reach2) continue;
+                if (under != null && under.Holds.Contains(capOf[c.Id])) continue;
+                float md = Dist2(c.CentreX, c.CentreZ, p.X, p.Z);
+                if (md < bd) { bd = md; best = c; }
+            }
+            return best;
+        }
+
+        // The blow lands: the pillar and its partner under the same cap beam are torn out (the cap loses its support and creaks, and the
+        // spans it holds follow), the ground shakes under the boss, and its weak points open.
+        void doSlam(Enemy b)
+        {
+            ensureCaps();
+            int broken = 0;
+            var t = b.Perch >= 0 && b.Perch < District.Chunks.Count ? District.Chunks[b.Perch] : null;
+            if (t != null && t.Kind == ChunkKind.Pillar && t.Id < capOf.Length && capOf[t.Id] != 0)
+                foreach (int pid in District.Chunks[capOf[t.Id]].Holds)
+                {
+                    var pc = District.Chunks[pid];
+                    if (pc.State != ChunkState.Standing) continue;
+                    pc.LastBy = -1; District.Break(pc); broken++;
+                }
+            foreach (var q in Mechs)
+                if (!q.Dead && Math.Abs(q.Y - b.Y) < 6 && Dist2(q.X, q.Z, b.X, b.Z) < HlRoster.BossStompR * HlRoster.BossStompR)
+                    hitMech(q, HlRoster.BossStompDmg * b.DmgMul, 1, q.X, q.Y, q.Z);
+            b.Perch = -1; b.Aux = HlRoster.BossSlamEvery; b.Weak = HlRoster.BossWeakTime;
+            b.State = EState.Recover; b.T = HlRoster.BossRecover * 2f; b.Cd = Math.Max(b.Cd, HlRoster.BossCooldown * 0.5f);
+            Emit(HlEv.BossSlam, b.Id, broken, b.Ax, b.Ay, b.Az);
+            Emit(HlEv.BossWeak, b.Id, 0, b.X, b.CentreY, b.Z, HlRoster.BossWeakTime);
+        }
+
+        int swarmAlive(Enemy b)
+        {
+            int n = 0;
+            foreach (var t in Enemies) if (t.Alive && t.Owner == b.Id) n++;
+            return n;
+        }
+
+        // The enraged boss calls ticks down round itself, up to BossSwarmMax alive at once.
+        void callSwarm(Enemy b)
+        {
+            int n = Math.Min(HlRoster.BossSwarmSize, HlRoster.BossSwarmMax - swarmAlive(b));
+            for (int i = 0; i < n; i++)
+            {
+                float a = i * 6.2831853f / n + b.Id, rr = b.R + 3.5f;
+                float x = b.X + (float)Math.Cos(a) * rr, z = b.Z + (float)Math.Sin(a) * rr;
+                float floor = FloorAt(x, z, HlRoster.TickRadius, b.Y + 6f);
+                if (Blocked(x, z, floor, HlRoster.TickRadius, HlRoster.TickHeight)) { x = b.X; z = b.Z; floor = b.Y; }
+                dropIn(EnemyKind.Tick, false, x, z, floor).Owner = b.Id;
+            }
+            b.Swarm = HlRoster.BossSwarmEvery;
+            Emit(HlEv.BossCall, b.Id, n, b.X, b.Y, b.Z);
+        }
+    }
+}

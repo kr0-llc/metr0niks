@@ -1,0 +1,203 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hardlight.Sim
+{
+    // The rooftop sniper (GDD-D66; the GDD's Bounty sniper). It stands on top of a chunk with a line of sight to a mech, tells with a
+    // red laser that tracks the mech and then locks, and fires one hard shot at the locked point. It hops to another perch when a mech
+    // comes close, when it has had no sight for a while, or on a timer; if its perch chunk breaks it falls (damage and a stun) and then
+    // looks for a new one. Counters: break the perch, a Blackout (it sees only BlackoutSight inside the circle), a Ping (revealed and
+    // marked), a dash across the locked point. sim.js: the Bounty sniper has no port; the numbers are the GDD's, cut to the district.
+    public sealed partial class Raid
+    {
+        // Where a sniper could stand: a chunk top with its footprint on solid ground and the body's height clear above it.
+        struct Perch { public int Chunk; public float X, Y, Z; }
+        readonly List<Perch> perches = new List<Perch>();
+        static readonly int[] PerchDx = { 0, 3, -3, 0, 0, 3, 3, -3, -3 }, PerchDz = { 0, 0, 0, 3, -3, 3, -3, 3, -3 };
+
+        // Every perch within the sniper's range of the mech that has a line of sight to it, apart from `exclude`'s chunk.
+        void gatherPerches(Mech target, int excludeChunk)
+        {
+            perches.Clear();
+            float lo2 = HlRoster.SniperRangeLo * HlRoster.SniperRangeLo, hi2 = HlRoster.SniperRangeHi * HlRoster.SniperRangeHi;
+            float cx = target.X, cz = target.Z, cy = target.Y + HlTune.ChestY, r = HlRoster.SniperRadius, h = HlRoster.SniperHeight;
+            var g = District.Grid;
+            foreach (var c in District.Chunks)
+            {
+                if (c.State != ChunkState.Standing || c.Id == excludeChunk) continue;
+                if (c.Kind != ChunkKind.Block && c.Kind != ChunkKind.Span) continue;
+                int top = c.MaxY + 1;
+                if (top < 6) continue;                                         // a roof, not a street-level slab
+                float dx = c.CentreX - cx, dz = c.CentreZ - cz, d2 = dx * dx + dz * dz;
+                if (d2 > (HlRoster.SniperRangeHi + 6) * (HlRoster.SniperRangeHi + 6) || d2 < (HlRoster.SniperRangeLo - 6) * (HlRoster.SniperRangeLo - 6)) continue;
+                int best = -1; float bestDot = -2f, bx = 0, bz = 0;
+                for (int k = 0; k < PerchDx.Length; k++)
+                {
+                    int px = (int)Math.Floor(c.CentreX) + PerchDx[k], pz = (int)Math.Floor(c.CentreZ) + PerchDz[k];
+                    if (!g.InBounds(px, c.MaxY, pz) || District.ChunkOf[g.Index(px, c.MaxY, pz)] != c.Id) continue;   // the cell under its feet is this chunk's
+                    float fx = px + 0.5f, fz = pz + 0.5f;
+                    if (Blocked(fx, fz, top, r, h) || FloorAt(fx, fz, r, top) != top) continue;                     // room to stand, and flat
+                    float ex = cx - fx, ez = cz - fz, el = (float)Math.Sqrt(ex * ex + ez * ez);
+                    if (el * el < lo2 || el * el > hi2) continue;
+                    if (!Los(fx, top + h * 0.8f, fz, cx, cy, cz)) continue;
+                    float dot = el > 1e-3f ? (PerchDx[k] * ex + PerchDz[k] * ez) / el : 0f;                          // the roof edge nearest the mech
+                    if (dot > bestDot) { bestDot = dot; best = k; bx = fx; bz = fz; }
+                }
+                if (best >= 0) perches.Add(new Perch { Chunk = c.Id, X = bx, Y = top, Z = bz });
+            }
+        }
+
+        // A random living mech to hunt, picked on the raid's one RNG.
+        Mech sniperTarget()
+        {
+            int living = 0; foreach (var q in Mechs) if (!q.Dead) living++;
+            if (living == 0) return null;
+            int pick = Rng.Range(0, living);
+            foreach (var q in Mechs) if (!q.Dead && pick-- == 0) return q;
+            return null;
+        }
+
+        // Wave placement: on a roof edge in sight of a living mech; with none to be found, from the street.
+        void spawnSniper()
+        {
+            var t = sniperTarget();
+            if (t == null) return;
+            gatherPerches(t, -1);
+            if (perches.Count > 0)
+            {
+                var p = perches[Rng.Range(0, perches.Count)];
+                dropIn(EnemyKind.Sniper, false, p.X, p.Z, p.Y);
+                return;
+            }
+            int n = pickSpawn(BandOf(Wave), true);
+            if (n >= 0) dropIn(EnemyKind.Sniper, false, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
+        }
+
+        // Gravity on a body that does not walk. Tracks the height it began a fall from; on touching down after a real fall
+        // it takes the fall damage and a stun, and its perch is forgotten.
+        void sniperBody(Enemy b, float dt)
+        {
+            float y0 = b.Y; bool g = true;
+            MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, 0, 0, b.R, b.H, Move.Gravity, dt);
+            if (!g) { b.FallFrom = Math.Max(b.FallFrom, y0); return; }
+            if (b.FallFrom <= 0) return;
+            float drop = b.FallFrom - b.Y; b.FallFrom = 0;
+            int credit = b.Perch >= 0 && b.Perch < District.Chunks.Count ? District.Chunks[b.Perch].LastBy : -1;
+            b.Perch = -1; b.Wind = 0; b.JumpIn = HlRoster.SniperRetry;
+            if (drop < HlRoster.SniperFallMin) return;
+            Emit(HlEv.SniperFell, b.Id, 0, b.X, b.Y, b.Z, HlRoster.SniperFallDmg);
+            b.Stag = HlRoster.SniperStun;
+            hitEnemy(b, HlRoster.SniperFallDmg, credit, HitKind.Collapse, Metr0niks.Core.Grade.None);
+        }
+
+        void sniperAI(Enemy b, float dt)
+        {
+            if (b.State == EState.Jump) { stepHop(b, dt); return; }
+            sniperBody(b, dt);
+            if (b.FallFrom > 0 || b.Stag > 0) { b.Wind = 0; return; }   // falling, or just landed hard
+            var p = nearestPlayer(b.X, b.Z);
+            if (p == null) return;
+            float ex = b.X, ey = b.Y + b.H * 0.8f, ez = b.Z;
+            float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
+            float cy = p.Y + HlTune.ChestY;
+            bool sees = dist < SightAt(b.X, b.Z, HlRoster.SniperSight) && Los(ex, ey, ez, p.X, cy, p.Z);
+            b.Head = AngTo(b.Head, (float)Math.Atan2(dx, dz), 6f, dt);
+            b.Cd -= dt * (b.Overclocked ? 2f : 1f); b.JumpIn -= dt;
+            if (sees) b.T = 0; else b.T += dt;                                   // T: seconds without sight of a mech
+            bool winding = b.Wind > 0, near = dist < HlRoster.SniperNearHop;
+            b.Retry -= dt;
+            bool wantHop = b.Perch < 0 ? b.JumpIn <= 0 : (near || b.T >= HlRoster.SniperBlindHop || (b.JumpIn <= 0 && !winding));
+            if (wantHop && b.Retry <= 0)
+            {
+                if (tryHop(b, p)) return;
+                b.Retry = HlRoster.SniperRetry;
+            }
+            if (b.T >= HlRoster.SniperGiveUp && comeDown(b, p)) return;     // no sight and no roof to hop to: it fights from the street
+            if (!winding)
+            {
+                if (sees && b.Cd <= 0)
+                {
+                    b.Wind = HlRoster.SniperWind; b.Ax = p.X; b.Ay = cy; b.Az = p.Z;
+                    Emit(HlEv.SniperTell, b.Id, 0, ex, ey, ez, HlRoster.SniperWind);
+                }
+                return;
+            }
+            if (!sees) { b.Wind = 0; b.Cd = 0.6f; Emit(HlEv.SniperTell, b.Id, 1, ex, ey, ez, 0); return; }   // lost it: the laser goes dark
+            float was = b.Wind; b.Wind -= dt;
+            if (b.Wind > HlRoster.SniperLockAt) { b.Ax = p.X; b.Ay = cy; b.Az = p.Z; }                            // the laser still follows the mech
+            else if (was > HlRoster.SniperLockAt) Emit(HlEv.SniperLock, b.Id, 0, ex, ey, ez, 0, Metr0niks.Core.Grade.None, b.Ax, b.Ay, b.Az);
+            if (b.Wind > 0) return;
+            b.Wind = 0;
+            b.Cd = HlRoster.SniperEvery * (0.9f + Rng.Float() * 0.2f);
+            fireSniper(b, ex, ey, ez);
+        }
+
+        // One shot at the locked point. A wall in the way stops it. A mech still inside SniperHitR of the point is hit.
+        void fireSniper(Enemy b, float ex, float ey, float ez)
+        {
+            float dx = b.Ax - ex, dy = b.Ay - ey, dz = b.Az - ez, len = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            if (len < 1e-3f) return;
+            float ux = dx / len, uy = dy / len, uz = dz / len, end = len;
+            if (District.Ray(ex, ey, ez, ux, uy, uz, len, out _, out _, out _, out float wd) && wd < len - 0.5f) end = wd;
+            float tx = ex + ux * end, ty = ey + uy * end, tz = ez + uz * end;
+            bool hit = false, blocked = end < len;
+            float dmg = HlRoster.SniperDmg * b.DmgMul;
+            if (!blocked)
+                foreach (var q in Mechs)
+                {
+                    if (q.Dead) continue;
+                    float mx = q.X - tx, my = q.Y + HlTune.ChestY - ty, mz = q.Z - tz;
+                    if (mx * mx + my * my + mz * mz > HlRoster.SniperHitR * HlRoster.SniperHitR) continue;
+                    hitMech(q, dmg, 0, tx, ty, tz); hit = true;
+                }
+            Emit(HlEv.SniperShot, b.Id, hit ? 1 : 0, ex, ey, ez, dmg, Metr0niks.Core.Grade.None, tx, ty, tz);
+        }
+
+        // A sniper that has gone SniperGiveUp seconds without sight of a mech and has no roof to hop to drops into the street at a spot a mech can
+        // see, so a wave can always be finished (the GDD: a sniper that finds no roof fights from the street). False when there is no such spot.
+        bool comeDown(Enemy b, Mech p)
+        {
+            perchNodes.Clear();
+            float lo2 = HlRoster.SniperStreetLo * HlRoster.SniperStreetLo, hi2 = HlRoster.SniperStreetHi * HlRoster.SniperStreetHi;
+            for (int n = 0; n < Nav.Count; n++)
+            {
+                if (!Nav.Alive[n] || Math.Abs(Nav.NY[n] - p.Y) > 6) continue;
+                float d2 = Dist2(Nav.NX[n], Nav.NZ[n], p.X, p.Z);
+                if (d2 < lo2 || d2 > hi2) continue;
+                if (Los(Nav.NX[n] + 0.5f, Nav.NY[n] + HlRoster.SniperHeight * 0.8f, Nav.NZ[n] + 0.5f, p.X, p.Y + HlTune.ChestY, p.Z)) perchNodes.Add(n);
+            }
+            if (perchNodes.Count == 0) { b.T = HlRoster.SniperGiveUp - 3f; return false; }   // nothing in sight of the mech: look again in 3 s
+            int pick = perchNodes[Rng.Range(0, perchNodes.Count)];
+            b.X = Nav.NX[pick]; b.Z = Nav.NZ[pick]; b.Y = Nav.NY[pick] + HlTune.DropHeight * 0.4f;
+            b.Dropping = true; b.Vy = 0; b.Perch = -1; b.Wind = 0; b.T = 0; b.FallFrom = 0; b.JumpIn = HlRoster.SniperRetry; b.State = EState.Hunt;
+            Emit(HlEv.EnemySpawn, b.Id, (int)b.Kind, b.X, Nav.NY[pick], b.Z, 0);
+            return true;
+        }
+        readonly List<int> perchNodes = new List<int>();
+
+        // Leap to another perch in sight of the mech. False when there is none.
+        bool tryHop(Enemy b, Mech p)
+        {
+            gatherPerches(p, b.Perch);
+            if (perches.Count == 0) return false;
+            var to = perches[Rng.Range(0, perches.Count)];
+            Emit(HlEv.SniperHop, b.Id, 0, b.X, b.Y, b.Z, HlRoster.SniperHopTime, Metr0niks.Core.Grade.None, to.X, to.Y, to.Z);
+            b.State = EState.Jump; b.T = HlRoster.SniperHopTime; b.Wind = 0; b.Vy = 0; b.FallFrom = 0;
+            b.Ax = b.X; b.Ay = b.Y; b.Az = b.Z; b.Cx = to.X; b.Cz = to.Z; b.Aux = to.Y; b.Perch = to.Chunk;
+            return true;
+        }
+
+        void stepHop(Enemy b, float dt)
+        {
+            b.T -= dt;
+            float f = 1f - Math.Max(0f, b.T) / HlRoster.SniperHopTime;
+            b.X = b.Ax + (b.Cx - b.Ax) * f; b.Z = b.Az + (b.Cz - b.Az) * f;
+            b.Y = b.Ay + (b.Aux - b.Ay) * f + HlRoster.SniperHopArc * (float)Math.Sin(Math.PI * f);
+            if (b.T > 0) return;
+            b.X = b.Cx; b.Z = b.Cz; b.Y = b.Aux; b.State = EState.Hunt; b.Vy = 0;
+            b.JumpIn = Rng.Range(HlRoster.SniperHopMin, HlRoster.SniperHopMax);
+            b.Cd = Math.Max(b.Cd, 0.8f);
+            Emit(HlEv.EnemyLanded, b.Id, (int)b.Kind, b.X, b.Y, b.Z);
+        }
+    }
+}

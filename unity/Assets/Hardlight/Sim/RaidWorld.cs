@@ -90,10 +90,11 @@ namespace Hardlight.Sim
                 for (int j = i + 1; j < Enemies.Count; j++)
                 {
                     var b = Enemies[j];
-                    if (!b.Alive || b.Dropping || a.Kind != b.Kind) continue;
+                    if (!b.Alive || b.Dropping || !(a.Kind == b.Kind || (a.Armored && b.Armored))) continue;
+                    if (a.Kind == EnemyKind.Sniper || a.Latch >= 0 || b.Latch >= 0) continue;   // perched snipers hold still; latched ticks ride a mech
                     Push(ref a.X, ref a.Z, ref b.X, ref b.Z, a.R + b.R, 0.5f, a, b);
                 }
-                if (a.Kind != EnemyKind.Walker) continue;
+                if (!a.Armored) continue;
                 foreach (var m in Mechs)
                 {
                     if (m.Dead || Math.Abs(m.Y - a.Y) > 6) continue;

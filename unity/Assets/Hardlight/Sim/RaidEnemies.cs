@@ -16,10 +16,19 @@ namespace Hardlight.Sim
             if (b.Stag > 0)
             {
                 b.Stag = Math.Max(0, b.Stag - dt);
-                if (b.Kind == EnemyKind.Walker) { Fall(b, dt); }
+                if (b.Kind == EnemyKind.Sniper) { b.Wind = 0; sniperBody(b, dt); }   // a stunned sniper's shot is cancelled; its perch may still go
+                else if (b.Kind != EnemyKind.Drone) { Fall(b, dt); }
                 return;
             }
-            if (b.Kind == EnemyKind.Drone) droneAI(b, dt); else loaderAI(b, dt);
+            switch (b.Kind)
+            {
+                case EnemyKind.Drone: droneAI(b, dt); break;
+                case EnemyKind.Sniper: sniperAI(b, dt); return;      // it holds a perch: nothing to unstick
+                case EnemyKind.Tick: tickAI(b, dt); if (b.Latch >= 0) return; break;   // a tick wedged somewhere is dropped in again like a walker
+                case EnemyKind.Bulwark: bulwarkAI(b, dt); break;
+                case EnemyKind.Boss: bossAI(b, dt); break;
+                default: loaderAI(b, dt); break;
+            }
             unstick(b, dt);
         }
 
@@ -33,7 +42,7 @@ namespace Hardlight.Sim
             // holding position near the mech is fine, but only in sight of it (not on the deck right over its head)
             if (p == null || (Dist2(p.X, p.Z, b.X, b.Z) < 30 * 30 && Los(b.X, b.CentreY, b.Z, p.X, p.Y + 6f * HlTune.MechScale, p.Z))) { b.StuckT = 0; return; }
             if ((b.StuckT += dt) < 6f) return;
-            int n = pickSpawn(0, b.Kind == EnemyKind.Walker);
+            int n = pickSpawn(0, b.Kind != EnemyKind.Drone);
             if (n < 0) return;
             b.X = b.StuckX = Nav.NX[n]; b.Z = b.StuckZ = Nav.NZ[n]; b.StuckT = 0; b.Vy = 0; b.Dropping = true;
             b.Y = Nav.NY[n] + (b.Kind == EnemyKind.Drone ? HlTune.DroneHover : 0) + HlTune.DropHeight * 0.6f;
@@ -51,10 +60,11 @@ namespace Hardlight.Sim
             b.Y = land; b.Vy = 0; b.Dropping = false;
             if (Wave == 1 && b.Kind == EnemyKind.Drone) b.Cd = Math.Max(b.Cd, HlTune.OpeningGrace);   // opening grace: its first orb waits (Cd counts down while it hunts)
             Emit(HlEv.EnemyLanded, b.Id, (int)b.Kind, b.X, b.Y, b.Z);
-            if (b.Kind == EnemyKind.Walker)
+            if (b.Armored)
                 foreach (var q in Mechs)
                     if (!q.Dead && Math.Abs(q.Y - b.Y) < 4 && Dist2(q.X, q.Z, b.X, b.Z) < (b.R + HlTune.MechRadius) * (b.R + HlTune.MechRadius))
                         hitMech(q, 10 * b.DmgMul, 3, q.X, q.Y, q.Z);   // T: 10 x emul(b), x the level's damage
+            if (b.Roster) landRoster(b);
         }
 
         // Line of sight between two points through the grid.

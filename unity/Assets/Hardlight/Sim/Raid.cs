@@ -6,8 +6,9 @@ using Metr0niks.Core;
 namespace Hardlight.Sim
 {
     public enum RaidState : byte { Playing, Extracted, Lost }
-    public enum EnemyKind : byte { Drone, Walker }
-    public enum EState : byte { Hunt, Tell, Charge, Recover }
+    // Drone and Walker are the riot drone and the police walker; the rest of the roster (GDD-D66) is appended so the earlier numbers never move.
+    public enum EnemyKind : byte { Drone, Walker, Sniper, Tick, Bulwark, Boss }
+    public enum EState : byte { Hunt, Tell, Charge, Recover, Jump, Slam, Roar }
     public enum HitKind : byte { Light, Heavy, Collapse, Impact }
 
     public sealed class Mech
@@ -56,7 +57,17 @@ namespace Hardlight.Sim
         public bool Overclocked;                          // took an Overclock pod: fires twice as often
         public int PodId = -1;                            // the pod a drone is going for
         public int LastBy = -1; public HitKind LastKind; public Grade LastGrade;
+        // ---- the rest of the roster (HlRoster); all zero for drones and walkers, so their hashes do not move
+        public int Perch = -1;                            // sniper: the chunk it stands on (-1 none)
+        public float Ax, Ay, Az;                          // sniper: the laser's aim point while winding, the hop's start while jumping; boss: the slam's target
+        public float JumpIn, FallFrom, Aux, Retry;             // sniper: seconds to its next hop, the height it began falling from, the hop's destination height; boss: slam timer
+        public int Latch = -1;                            // tick: the mech it rides (-1 free)
+        public float Shield;                              // Bulwark: seconds the shield stays broken (0 = up)
+        public int Phase, Owner;                          // boss: 1..3; tick: the boss that called it (0 none)
+        public float Weak, Swarm;                         // boss: seconds its weak points stay open; seconds to the next tick swarm
+        public bool Armored => Kind == EnemyKind.Walker || Kind == EnemyKind.Bulwark || Kind == EnemyKind.Boss;
         public float CentreY => Kind == EnemyKind.Drone ? Y : Y + H * 0.5f;
+        public bool Roster => Kind >= EnemyKind.Sniper;
     }
 
     // A mortar shell in flight (Pack A): lands at X, Y, Z when T runs out.
@@ -238,6 +249,7 @@ namespace Hardlight.Sim
                 p.Vx = dx * Move.DashSpeed; p.Vz = dz * Move.DashSpeed; p.DashT = Move.DashTime; p.DashCd = p.Stats.DashCooldown;
                 addHeat(p, Move.DashHeat * p.Stats.DashHeatMul);
                 Emit(HlEv.Dash, p.Idx, airDash ? 1 : 0, p.X, p.Y, p.Z);
+                shakeTicks(p, 0, Grade.None);   // a dash flings the ticks off
             }
             p.JetCd = Math.Max(0, p.JetCd - dt);
             if (p.Grounded) p.JetReady = true;
@@ -407,9 +419,17 @@ namespace Hardlight.Sim
         {
             Wave = n; Breather = 0; SpawnT = 0; WaveT = 0; Queue.Clear();
             WaveTable.Counts(Rules, n, LevelNo, Plan, out int drones, out int walkers, out int elites);
-            for (int k = 0; k < elites; k++) Queue.Add(2);   // drop order: the boss slot (an Elite walker until M4), walkers, drones
+            WaveTable.Roster(Rules, n, LevelNo, out int snipers, out int ticks, out int bulwarks);
+            bool boss = WaveTable.HasBoss(Rules, n, LevelNo);   // a boss takes the place of one Elite (GDD-D71)
+            if (boss && elites > 0) elites--;
+            // drop order (GDD Wave pacing): the boss slot, then Bulwarks and walkers, snipers, drones, and last the tick pack (it lands together)
+            if (boss) Queue.Add(6);
+            for (int k = 0; k < elites; k++) Queue.Add(2);
+            for (int k = 0; k < bulwarks; k++) Queue.Add(5);
             for (int k = 0; k < walkers; k++) Queue.Add(1);
+            for (int k = 0; k < snipers; k++) Queue.Add(3);
             for (int k = 0; k < drones; k++) Queue.Add(0);
+            for (int k = 0; k < ticks; k++) Queue.Add(4);
             planPods(n);
             Emit(HlEv.WaveStart, n);
         }
@@ -426,7 +446,11 @@ namespace Hardlight.Sim
             int alive = 0; foreach (var e in Enemies) if (e.Alive) alive++;
             if (Queue.Count > 0)
             {
-                if ((SpawnT -= dt) <= 0) { SpawnT = Rules.WaveStagger; byte k = Queue[0]; Queue.RemoveAt(0); Spawn(k); }
+                if ((SpawnT -= dt) <= 0)
+                {
+                    SpawnT = Rules.WaveStagger; byte k = Queue[0]; Queue.RemoveAt(0); Spawn(k);
+                    if (k == 4 && Queue.Count > 0 && Queue[0] == 4) SpawnT = HlRoster.TickPackGap;   // a tick pack lands together
+                }
             }
             else if (alive == 0)
             {
@@ -550,12 +574,29 @@ namespace Hardlight.Sim
             return Nav.NodeAt(Mechs[0].X + 40, 1, Mechs[0].Z);
         }
 
+        // Queue codes: 0 riot drone, 1 police walker, 2 Elite walker, 3 rooftop sniper, 4 tick drone, 5 Bulwark, 6 boss.
         internal void Spawn(byte k)
         {
-            var kind = k == 0 ? EnemyKind.Drone : EnemyKind.Walker;
-            int n = pickSpawn(BandOf(Wave), kind == EnemyKind.Walker);
+            if (k == 3) { spawnSniper(); return; }
+            if (k == 4) { spawnTick(); return; }
+            var kind = k == 0 ? EnemyKind.Drone : k == 5 ? EnemyKind.Bulwark : k == 6 ? EnemyKind.Boss : EnemyKind.Walker;
+            int n = kind == EnemyKind.Boss ? pickBossSpawn() : pickSpawn(BandOf(Wave), kind != EnemyKind.Drone);
             if (n < 0) return;
             dropIn(kind, k == 2, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
+        }
+
+        // The size of a body, in the sim's metres.
+        public static void BodyOf(EnemyKind kind, bool elite, out float r, out float h)
+        {
+            switch (kind)
+            {
+                case EnemyKind.Drone: r = HlTune.DroneRadius; h = 2f; break;
+                case EnemyKind.Sniper: r = HlRoster.SniperRadius; h = HlRoster.SniperHeight; break;
+                case EnemyKind.Tick: r = HlRoster.TickRadius; h = HlRoster.TickHeight; break;
+                case EnemyKind.Bulwark: r = HlRoster.BulwarkRadius; h = HlRoster.BulwarkHeight; break;
+                case EnemyKind.Boss: r = HlRoster.BossRadius; h = HlRoster.BossHeight; break;
+                default: r = HlTune.WalkerRadius * (elite ? HlTune.EliteSize : 1f); h = HlTune.WalkerHeight * (elite ? HlTune.EliteSize : 1f); break;
+            }
         }
 
         // Lab hook: drops one enemy in at x, z exactly like a wave spawn (same drop-in, same EnemySpawn and EnemyLanded events,
@@ -565,7 +606,7 @@ namespace Hardlight.Sim
         public Enemy SpawnAt(EnemyKind kind, bool elite, float x, float z)
         {
             elite = elite && kind == EnemyKind.Walker;
-            float r = kind == EnemyKind.Drone ? HlTune.DroneRadius : HlTune.WalkerRadius * (elite ? HlTune.EliteSize : 1f);
+            BodyOf(kind, elite, out float r, out _);
             return dropIn(kind, elite, x, z, FloorAt(x, z, r, District.Grid.H));
         }
 
@@ -577,8 +618,20 @@ namespace Hardlight.Sim
         {
             var e = new Enemy { Id = ++EnemyIds, Kind = kind, Elite = elite, X = x, Z = z, Dropping = true, Head = (float)Math.PI * 1.5f };
             e.DmgMul = LevelScale.Dmg(Rules, LevelNo) * (e.Elite ? HlTune.EliteDmg : 1f);
-            if (e.Elite && CarrierId == 0) CarrierId = e.Id;   // the first Elite of the raid carries the salvage crate (Pack A)
+            if ((e.Elite || kind == EnemyKind.Boss) && CarrierId == 0) CarrierId = e.Id;   // the first Elite or boss of the raid carries the salvage crate (Pack A)
             if (kind == EnemyKind.Drone) { e.Hp = Move.DroneHp * LevelScale.DroneHp(Rules, LevelNo); e.R = HlTune.DroneRadius; e.H = 2f; e.Y = floorY + HlTune.DroneHover + HlTune.DropHeight * 0.6f; }
+            else if (kind >= EnemyKind.Sniper)
+            {
+                BodyOf(kind, false, out e.R, out e.H);
+                switch (kind)
+                {
+                    case EnemyKind.Sniper: e.Hp = HlRoster.SniperHp * LevelScale.WalkerHp(Rules, LevelNo); e.Y = floorY + HlTune.DropHeight * 0.6f; e.Head = 0; break;
+                    case EnemyKind.Tick: e.Hp = HlRoster.TickHp * LevelScale.DroneHp(Rules, LevelNo); e.Y = floorY + HlRoster.TickDropHeight; break;
+                    case EnemyKind.Bulwark: e.Hp = HlRoster.BulwarkHp * LevelScale.WalkerHp(Rules, LevelNo); e.Y = floorY + HlTune.DropHeight; break;
+                    default: e.Hp = HlRoster.BossHp * LevelScale.WalkerHp(Rules, LevelNo); e.Y = floorY + HlTune.DropHeight; break;
+                }
+                e.Cd = 1f;
+            }
             else
             {
                 float s = e.Elite ? HlTune.EliteSize : 1f;
@@ -658,7 +711,9 @@ namespace Hardlight.Sim
                 h.F(e.KnockT); h.F(e.KVx); h.F(e.KVz); h.F(e.KStruct); h.U((ulong)(e.KnockBy + 1)); h.F(e.Cx); h.F(e.Cz); h.B(e.HitDone);
                 h.F(e.StuckT); h.F(e.StuckX); h.F(e.StuckZ); h.F(e.Wind); h.F(e.DmgMul); h.U((ulong)(e.PodId + 1)); h.B(e.Overclocked); h.U((ulong)(e.LastBy + 1)); h.U((ulong)e.LastKind); h.U((ulong)e.LastGrade);   // killBot reads LastGrade (a Perfect kill doubles scrap)
                 if (e.SlowT > 0) h.F(e.SlowT);
+                if (e.Roster) { h.U(0x4A5); h.U((ulong)(e.Perch + 1)); h.F(e.Ax); h.F(e.Ay); h.F(e.Az); h.F(e.JumpIn); h.F(e.FallFrom); h.F(e.Aux); h.F(e.Retry); h.U((ulong)(e.Latch + 1)); h.F(e.Shield); h.U((ulong)e.Phase); h.U((ulong)e.Owner); h.F(e.Weak); h.F(e.Swarm); }
             }
+            if (packLeft > 0) { h.U(0x7AC); h.U((ulong)packLeft); h.F(packX); h.F(packZ); }
             foreach (var o in Orbs) { h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.Vx); h.F(o.Vy); h.F(o.Vz); h.F(o.Life); h.F(o.Dmg); }
             foreach (var s in Scraps) { h.F(s.X); h.F(s.Y); h.F(s.Z); h.F(s.Vx); h.F(s.Vy); h.F(s.Vz); h.B(s.Settled); h.U((ulong)s.Worth); h.U((ulong)s.Source); }
             if (Shells.Count > 0) { h.U((ulong)Shells.Count); foreach (var sh in Shells) { h.F(sh.X); h.F(sh.Y); h.F(sh.Z); h.F(sh.T); h.U((ulong)sh.By); h.U((ulong)sh.Idx); } }

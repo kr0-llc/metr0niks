@@ -1,0 +1,61 @@
+using Metr0niks.Core;
+
+namespace Hardlight.Sim
+{
+    // The roster beyond the riot drone and the police walker (GDD-D66, GDD-D71): rooftop sniper, tick drone, Bulwark and the
+    // wave-3 boss. Hardlight's numbers for them, in its metres and seconds: the GDD's lengths are x HlTune.LenK, its speeds x
+    // HlTune.SpeedK. How many of each a wave holds is the profile's roster table (Core RulesProfile.Roster and Bosses).
+    // The district is small (a 12 m street) and the mech is 6.5 m, so a boss is 2 to 3 mech heights, not a skyline monster.
+    public static class HlRoster
+    {
+        // ---- rooftop sniper: perches on a chunk top with a line of sight, a long laser tell, one hard shot
+        public const float SniperHp = 110f, SniperRadius = 1.3f, SniperHeight = 3.6f;
+        public const float SniperSight = 80f;                  // 15 GDD metres, cut to the district
+        public const float SniperRangeLo = 22f, SniperRangeHi = 68f;   // a perch is picked this far from the mech it hunts
+        public const float SniperWind = 1.5f, SniperLockAt = 0.35f; // the laser tracks the mech, then locks this long before the shot
+        public const float SniperEvery = 4.0f, SniperDmg = 20f, SniperHitR = 2.6f;   // a mech that has not left the locked point is hit
+        public const float SniperHopMin = 7f, SniperHopMax = 10f;  // seconds on a perch before it hops (the GDD: 6 to 9)
+        public const float SniperBlindHop = 2f, SniperNearHop = 20f, SniperHopTime = 0.9f, SniperHopArc = 6f;
+        public const float SniperFallMin = 3f, SniperFallDmg = 60f, SniperStun = 2f;   // a fall of this many metres hurts and stuns
+        public const float SniperRetry = 1f;                   // seconds between perch searches when it has none
+        public const float SniperGiveUp = 12f, SniperStreetLo = 24f, SniperStreetHi = 60f;   // no sight and no roof for this long: it comes down to the street, in sight of a mech
+        public const int SniperScrapMin = 6, SniperScrapMax = 8;
+        public const float BwSniper = 6f;
+
+        // ---- tick drone: a fast swarm that latches onto the mech and adds heat until shaken off
+        public const float TickHp = 18f, TickRadius = 1.0f, TickHeight = 1.3f;
+        public const float TickSpeed = 6f * HlTune.SpeedK, TickSight = 12f * HlTune.LenK;
+        public const float TickLatchRange = 3.2f;              // centre distance to the mech at which it latches
+        public const float TickHeat = 5f;                      // heat per second, each latched tick (a mech drains 20)
+        public const float TickShakeDist = 7f, TickShakeStun = 0.9f;   // a dash flings a latched tick this far and stuns it
+        public const float TickImpactMul = 3f;                 // Cryo vent and mortar splash (Impact hits) hurt it three times over
+        public const float TickPackSpread = 2.4f, TickPackGap = 0.1f;   // metres between the ticks of a landing pack; seconds between their drops
+        public const float TickDropHeight = 14f;
+        public const int TickScrapMin = 2, TickScrapMax = 3;
+        public const float BwTick = 1f;
+
+        // ---- Bulwark: a slow walker behind a frontal shield, with a shoving bash
+        public const float BulwarkHp = 220f, BulwarkRadius = 2.7f, BulwarkHeight = 7.2f;
+        public const float BulwarkSpeed = 1.1f * HlTune.SpeedK, BulwarkTurn = 0.7f;   // m/s and rad/s: slow to turn, so flanking works
+        public const float ShieldHalfAngle = 60f;              // degrees either side of its heading: the shield blocks inside it
+        public const float ShieldBreak = 5f;                   // seconds the shield stays down after a Perfect or a collapse
+        public const float BashRange = 6.5f, BashTell = 0.55f, BashHitR = 7.0f, BashDmg = 15f, BashShove = 9f, BashRecover = 0.8f, BashCooldown = 2f, BashStruct = 100f;
+        public const int BulwarkScrapMin = 10, BulwarkScrapMax = 12;
+        public const float BwBulwark = 6f;
+
+        // ---- the boss (Juggernaut-style, 2.5 mech heights): charge, pillar-grab slam, enraged tick swarm
+        public const float BossHp = 600f, BossRadius = 3.7f, BossHeight = 2.5f * HlTune.MechHeight;
+        public const float BossSpeed = 1.2f * HlTune.SpeedK, BossTurn = 2.2f;
+        public const float BossPhase2 = 2f / 3f, BossPhase3 = 1f / 3f;      // health shares at which phases 2 and 3 begin
+        public const float BossTell = 0.9f, BossCharge = 1.8f, BossChargeSpeed = 6f * HlTune.SpeedK, BossRecover = 1.0f, BossCooldown = 2.5f;
+        public const float BossDmg = 28f, BossShove = 9f, BossPlow = 200f;   // a ram plows chunks (a pillar holds 150)
+        public const float BossTellRange = 22f;             // it starts a charge inside this range, in sight
+        public const float BossSlamTell = 1.3f, BossSlamEvery = 8f, BossSlamReach = 30f, BossSlamMechRange = 28f, BossStompR = 9f, BossStompDmg = 18f;
+        public const float BossWeakTime = 4.5f, BossWeakMul = 2f;           // after a slam: weak points open, hits count double and ignore armour
+        public const float BossRoar = 1.0f, BossSwarmEvery = 15f;
+        public const int BossSwarmSize = 5, BossSwarmMax = 8;
+        public const float BossEnrageSpeed = 1.25f, BossEnrageCooldown = 0.6f;   // multipliers in phase 3
+        public const int BossScrapMin = 18, BossScrapMax = 22;
+        public const float BossScrapMul = 2f, BwBoss = 40f;
+    }
+}

@@ -244,6 +244,7 @@ namespace Hardlight.Sim
             var by = s.By >= 0 && s.By < Mechs.Count ? Mechs[s.By] : null;
             float mul = by != null ? by.Stats.DmgMul * by.Stats.ActiveUp : 1f, r = HlTune.MortarSplash;
             Emit(HlEv.MortarImpact, s.By, s.Idx, s.X, s.Y, s.Z, r);
+            hasSrc = true; srcX = s.X; srcZ = s.Z;   // a Bulwark's shield reads a blast from where it lands, not from the mech
             foreach (var e in Enemies)
             {
                 if (!e.Alive || e.Dropping) continue;
@@ -252,6 +253,7 @@ namespace Hardlight.Sim
                 float k = Math.Min(1f, d / r);
                 hitEnemy(e, (HlTune.MortarCentre + (HlTune.MortarEdge - HlTune.MortarCentre) * k) * mul, s.By, HitKind.Impact, Grade.None);
             }
+            hasSrc = false;
             int cx0 = (int)Math.Floor(s.X), cy0 = (int)Math.Floor(s.Y - 0.05f), cz0 = (int)Math.Floor(s.Z);
             var done = new HashSet<int>();
             for (int k = 0; k < BlastOffsets.Length; k += 3)

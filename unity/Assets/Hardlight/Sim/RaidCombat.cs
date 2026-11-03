@@ -162,6 +162,7 @@ namespace Hardlight.Sim
             float reach = Move.PileReach;
             Emit(HlEv.Heavy, p.Idx, 0, p.X + ca * reach, p.Y + HlTune.EyeHeight - 1.5f * HlTune.MechScale, p.Z + sa * reach, 0, grade);
             addHeat(p, HlTune.PileHeat);
+            shakeTicks(p, 1, grade);   // ticks riding this mech are smashed off first
             foreach (var b in Enemies)
             {
                 if (!b.Alive || b.Dropping) continue;
@@ -172,7 +173,7 @@ namespace Hardlight.Sim
                 if (d > b.R && ang > HlTune.PileCone + Math.Atan2(b.R, d)) continue;
                 hitEnemy(b, Move.PileDmg, p.Idx, HitKind.Heavy, grade);
                 float k = Move.PileKnock(grade);
-                if (b.Alive && k > 0) knockBot(b, ca, sa, k, perfect ? HlTune.KnockStruct : HlTune.KnockStruct * 0.5f, p.Idx);
+                if (b.Alive && k > 0 && b.Kind != EnemyKind.Boss) knockBot(b, ca, sa, k, perfect ? HlTune.KnockStruct : HlTune.KnockStruct * 0.5f, p.Idx);
             }
             // the lance into the world: two heights straight ahead, each chunk once
             float st = perfect ? HlTune.PileStructPerfect : grade == Grade.Good ? HlTune.PileStructGood : HlTune.PileStructMiss;
@@ -192,6 +193,7 @@ namespace Hardlight.Sim
         public float hitEnemy(Enemy e, float base_, int by, HitKind kind, Grade grade, bool ignoreArmor = false)
         {
             if (!e.Alive) return 0;
+            if (e.Kind == EnemyKind.Bulwark && shieldStops(e, by, kind, grade)) return 0;   // behind the shield: no damage, no stagger
             float d = base_;
             var by_ = by >= 0 && by < Mechs.Count ? Mechs[by] : null;
             if (by_ != null && (kind == HitKind.Light || kind == HitKind.Heavy))
@@ -199,7 +201,10 @@ namespace Hardlight.Sim
             if (kind == HitKind.Heavy) d *= Move.PileMult(grade);
             if (e.Stag > 0) d *= 1 + HlTune.StaggerTaken;
             if (e.Ping > 0) d *= HlTune.PingDmg;   // a pinged enemy is marked: it takes more from every hit
-            if (e.Kind == EnemyKind.Walker && kind == HitKind.Light && !ignoreArmor) d *= HlTune.WalkerMinigun;
+            bool weak = e.Kind == EnemyKind.Boss && e.Weak > 0;   // a boss's weak points are open: hits count double and ignore its armour
+            if (e.Armored && kind == HitKind.Light && !ignoreArmor && !weak) d *= HlTune.WalkerMinigun;
+            if (weak) d *= HlRoster.BossWeakMul;
+            if (e.Kind == EnemyKind.Tick && kind == HitKind.Impact) d *= HlRoster.TickImpactMul;   // Cryo vent and mortar splash
             d = (float)Math.Round(d);
             if (by >= 0) e.LastBy = by;
             e.LastKind = kind; e.LastGrade = grade;
@@ -210,7 +215,7 @@ namespace Hardlight.Sim
             if (grade == Grade.Perfect && kind == HitKind.Heavy)
             {
                 e.Stag = HlTune.StaggerTime;
-                if (e.State == EState.Tell || e.State == EState.Charge) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; }
+                if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; }
                 Emit(HlEv.Stagger, e.Id, by, e.X, e.CentreY, e.Z);
             }
             return d;
@@ -220,25 +225,26 @@ namespace Hardlight.Sim
         {
             b.Alive = false; b.Hp = 0;
             var pl = b.LastBy >= 0 && b.LastBy < Mechs.Count ? Mechs[b.LastBy] : null;
-            int lo = b.Kind == EnemyKind.Drone ? HlTune.DroneScrapMin : HlTune.WalkerScrapMin, hi = b.Kind == EnemyKind.Drone ? HlTune.DroneScrapMax : HlTune.WalkerScrapMax;
+            ScrapRange(b.Kind, out int lo, out int hi);
             int count = ScrapPayout.Cubes(Rules, new ScrapPayout.Kill
             {
                 Rolled = lo + Rng.Range(0, hi - lo + 1),
                 PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect,
-                EliteMul = b.Elite ? HlTune.EliteScrap : 1f,
+                EliteMul = b.Elite ? HlTune.EliteScrap : b.Kind == EnemyKind.Boss ? HlRoster.BossScrapMul : 1f,
                 Level = LevelNo, ScrapStorm = Has(Condition.ScrapStorm), Overtime = Overtime,
                 Combo = pl != null ? pl.Combo : 1,
                 CollapseKill = b.LastKind == HitKind.Collapse,   // T: the demolition bonus is for collapse and hazard kills only
             });
             if (pl != null)
             {
-                pl.Kills++; Bandwidth.Add(b.Kind == EnemyKind.Walker ? HlTune.BwWalker : HlTune.BwDrone);
+                pl.Kills++; Bandwidth.Add(KillBandwidth(b.Kind));
                 var ks = Stats.At(pl.Idx, Wave);
-                if (b.Kind == EnemyKind.Drone) ks.KillsDrone++; else ks.KillsWalker++;
+                if (b.Kind == EnemyKind.Drone || b.Kind == EnemyKind.Tick) ks.KillsDrone++; else ks.KillsWalker++;
                 if (b.LastKind == HitKind.Light) ks.KillsLight++; else if (b.LastKind == HitKind.Heavy) ks.KillsHeavy++;
                 else if (b.LastKind == HitKind.Collapse) ks.KillsCollapse++; else ks.KillsKnock++;
             }
             float sy = b.Kind == EnemyKind.Drone ? b.Y : b.Y + 2;
+            if (b.Kind >= EnemyKind.Sniper) rosterDown(b);
             for (int k = 0; k < count; k++)
                 Scraps.Add(new ScrapCube { X = b.X, Y = sy, Z = b.Z, Vx = (Rng.Float() - .5f) * 10, Vz = (Rng.Float() - .5f) * 10, Vy = 6 + Rng.Float() * 6, Worth = 1, Source = RaidStats.SrcKill });
             Emit(HlEv.EnemyKilled, b.Id, (int)b.Kind, b.X, b.CentreY, b.Z, count, b.LastGrade);
@@ -279,7 +285,7 @@ namespace Hardlight.Sim
         {
             b.KnockT -= dt;
             float dx = b.KVx * dt, dz = b.KVz * dt; bool hitWall;
-            if (b.Kind == EnemyKind.Walker)
+            if (b.Kind != EnemyKind.Drone)
             {
                 bool g = true;
                 int bl = MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, dx, dz, b.R, b.H, Move.Gravity, dt);

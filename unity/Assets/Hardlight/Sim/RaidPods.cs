@@ -58,7 +58,8 @@ namespace Hardlight.Sim
                 {
                     if (!e.Alive || e.Dropping) continue;
                     if (e.Kind == EnemyKind.Drone && e.PodId != o.Id) continue;   // a drone only takes the pod it is going for
-                    float reach = e.Kind == EnemyKind.Walker ? e.R : HlTune.PodTake;
+                    if (e.Kind == EnemyKind.Sniper || e.Kind == EnemyKind.Tick) continue;   // a sniper holds its roof, a tick has no hands
+                    float reach = e.Armored ? e.R : HlTune.PodTake;
                     float dy = e.Kind == EnemyKind.Drone ? e.Y - HlTune.DroneHover - o.Y : e.Y - o.Y;
                     if (Math.Abs(dy) > 6 || Dist2(e.X, e.Z, o.X, o.Z) > reach * reach) continue;
                     applyPodEnemy(o, e); Pods.RemoveAt(i); break;
