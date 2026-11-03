@@ -15,7 +15,7 @@ Write kr0 and Metr0niks with a zero. Wherever the name is styled, the 0 is pink 
 
 ## The team
 
-Five core agents run in order: architect, implementer, juicer, reviewer, verifier (small fixes skip the architect; slices with no Player moment skip the juicer). Seven specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them and never grades its own work: the reviewer and specialists are always separate subagents. No CrewAI. Cloud threads cannot call the agents by name; launch `general-purpose` with the agent file and its tool limit as the prompt (crew skill, section 2). Any Unity work loads the `metr0niks-unity` skill.
+Five core agents run in order: architect, implementer, juicer, reviewer, verifier (small fixes skip the architect; slices with no Player moment skip the juicer). Eight specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them and never grades its own work: the reviewer and specialists are always separate subagents. No CrewAI. Cloud threads cannot call the agents by name; launch `general-purpose` with the agent file and its tool limit as the prompt (crew skill, section 2). Any Unity work loads the `metr0niks-unity` skill.
 
 | Agent | Job | Writes |
 | --- | --- | --- |
@@ -30,6 +30,7 @@ Five core agents run in order: architect, implementer, juicer, reviewer, verifie
 | lore-writer | Drafts dialogue, item and quest text from the lore bible; may co-write with Gemini (`npm run lore:cowrite`) | `lore/_proposed/`, `content/text/_proposed/` |
 | art-director | Art specs, drafts (Scenario, Gemini) inside a credit budget, review pages; never makes art canon | `art/` |
 | city-planner | City layout rules for generated levels: connected road and rail networks, districts, building types; reviews generated cities | `design/city-planning.md`, `feedback/synthetic/city-planner/` |
+| tech-artist | Unity visuals: URP shaders, renderer features, outlines, hatching, materials, animation playback; reviews the look against canon art, builds only claimed files, never `Sim/` | `feedback/synthetic/tech-artist/`; claimed `unity/Assets/*/{Shaders,Ink,Runtime}` |
 | playtester | Plays single player like a skilled human (kiter, ace, hands-on screenshot passes, dev console scenarios); difficulty and UI/UX report, read-only on code | `feedback/synthetic/qa/`, `art/hardlight/playtest/` |
 
 The three read-only specialists take a YAML brief and write a JSON report checked by `npm test` (`tools/schemas/README.md`). A gameplay slice is Done when tests pass and game-feel is not `block`.

@@ -19,6 +19,7 @@ Claude is the orchestrator. It does not build, review or audit a slice itself: i
 | Dialogue, quest, item or codex text | lore-writer, then narrative-consistency | Everything stays `proposed` until kr0 accepts |
 | New art | art-director | Spec, drafts, review page; kr0 marks keep, fix or drop |
 | City layout in a level lab or level (networks, districts, building types) | city-planner before the architect, then the usual route; city-planner again in review mode on the verifier's captures | It owns `design/city-planning.md`; its checks become EditMode tests |
+| Look of the game (shaders, outlines, hatching, materials, animation feel) | tech-artist in `review` mode; then the usual route with tech-artist as the builder of claimed look files, art-director checks captures against canon | Reviews are read-only; edits only in files the plan claims |
 | Play test a Hardlight build (difficulty, feel, UI/UX), after a verified push and before kr0 plays | playtester (kiter, ace and hands-on passes, dev console scenarios); findings go to the implementer and juicer |
 | Question, research note, board or doc tidy | none | Answer or edit directly. The crew is for changes to the game |
 
