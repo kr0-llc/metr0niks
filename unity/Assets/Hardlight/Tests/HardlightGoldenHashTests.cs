@@ -8,7 +8,9 @@ namespace Hardlight.Tests
     // a rule or the order of an operation changes the hash. Update a constant only with a gameplay change that says so.
     public class HardlightGoldenHashTests
     {
-        const ulong Level1Solo = 2365176554984259573UL, Level3Pair = 4409061988355065450UL;
+        // Re-recorded 2026-11-02 because the mech went from 0.8 to 0.65 of the M1 frame (HlTune.MechScale, kr0: 6.5 m): radius, height, eye and chest
+        // height, pile reach and muzzle offsets all derive from it, so every scripted run moves. Nothing else changed in this record.
+        const ulong Level1Solo = 14798208935499134303UL, Level3Pair = 11418108193484757506UL;
 
         static ulong Play(Raid r, int ticks)
         {
