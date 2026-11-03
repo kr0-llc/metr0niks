@@ -14,7 +14,7 @@ Shader "Hardlight/NetMark"
         {
             Name "NetMark"
             Tags { "LightMode"="UniversalForward" }
-            ZTest Always ZWrite On Cull Back
+            ZTest Always ZWrite On Cull Off
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag

@@ -1,0 +1,468 @@
+using System.Collections.Generic;
+using Hardlight.Sim;
+using Hardlight.InkKit;
+using UnityEngine;
+using UnityEngine.UI;
+using PInk = Hardlight.InkKit.Ink;
+using Metr0niks.Core;
+
+namespace Hardlight.Runtime.Ui
+{
+    // The Netsight overlay's paper-map layer (Netsight redesign, the juicer's pass): a screen-space canvas under the HUD that turns the
+    // hologram into the board's tactical map. Cream paper frame with ink border, corner marks, a title strip, a compass and a legend;
+    // a dark wash with a hatch and a vignette in place of the black void; pictogram markers for crew, enemies, pods and marked pillars;
+    // the cursor reticle with the hand's cost chips, a denied flash, ink-splat stamps for casts, and a fixed hint strip at the bottom.
+    // Views only: it draws what NetsightView hands it and reads nothing it may change.
+    public sealed class NetsightScreen : MonoBehaviour
+    {
+        public static readonly Color Paper = new Color(0.984f, 0.965f, 0.918f), Ink = new Color(0.08f, 0.07f, 0.12f), EnemyRed = new Color(1f, 0.3f, 0.26f), CrewPink = new Color(1f, 0.31f, 0.6f),
+            PodCyan = new Color(0.27f, 0.88f, 1f), MarkAmber = new Color(1f, 0.76f, 0.28f), Wash = new Color(0.02f, 0.07f, 0.09f);
+        public const float OpenTime = 0.3f, CloseTime = 0.18f, PopTime = 0.28f, StampTime = 1.3f, DeniedTime = 0.5f;
+
+        Canvas canvas; Font letter, shout;
+        RectTransform root, markers, fx, flapTop, flapBottom, flapLeft, flapRight, wipe, compass, compassN; CanvasGroup mapGroup, paperGroup;
+        Image wipeBand, reticle, hatch, vignette; Text titleText, hintText, deniedText;
+        Sprite panel, ringSprite;
+        float t; bool target;                                   // 0 closed .. 1 open
+        float deniedT; int deniedPower; string deniedWhy = "";
+        string titleShown = "";
+        public bool Visible => t > 0f;
+        public float Openness => t;
+
+        sealed class Marker
+        {
+            public RectTransform Rt; public Image Icon, Tick, Ring, Crown; public Text Label; public Image[] Pips; public int Id = int.MinValue; public float Born;
+        }
+        readonly List<Marker> crew = new List<Marker>(), foes = new List<Marker>(), pods = new List<Marker>(), pillars = new List<Marker>(), holos = new List<Marker>();
+        readonly List<Text> labels = new List<Text>(); int labelsUsed;
+        sealed class Chip { public RectTransform Rt; public Image Bg, Icon; public Text Text; }
+        readonly Chip[] chips = new Chip[Loadout.HandSize];
+        sealed class Stamp { public RectTransform Rt; public Image Img, Core; public float T0 = -99, Size; public Color Colour; public Vector3 World; public float Radius; }
+        readonly List<Stamp> stamps = new List<Stamp>();
+        Camera cam;
+
+        // ---- build
+
+        public static NetsightScreen Create(Transform parent, Font letter, Font shout)
+        {
+            var go = new GameObject("netsight screen");
+            go.transform.SetParent(parent, false);
+            var c = go.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 5;
+            var sc = go.AddComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            sc.referenceResolution = new Vector2(1920, 1080); sc.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            var s = go.AddComponent<NetsightScreen>(); s.canvas = c; s.letter = letter; s.shout = shout;
+            s.Build();
+            return s;
+        }
+
+        static RectTransform Node(Transform p, string name)
+        {
+            var go = new GameObject(name, typeof(RectTransform)); go.transform.SetParent(p, false);
+            var rt = (RectTransform)go.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; return rt;
+        }
+
+        // a stretched or anchored rectangle (a paper strip, an ink line)
+        static Image Strip(Transform p, string name, Vector2 aMin, Vector2 aMax, Vector2 oMin, Vector2 oMax, Color c, Sprite s = null)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image)); go.transform.SetParent(p, false);
+            var rt = (RectTransform)go.transform; rt.anchorMin = aMin; rt.anchorMax = aMax; rt.offsetMin = oMin; rt.offsetMax = oMax;
+            var img = go.GetComponent<Image>(); img.sprite = s; img.color = c; img.raycastTarget = false;
+            return img;
+        }
+
+        static Image Box(Transform p, string name, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, Color c, Sprite s = null)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image)); go.transform.SetParent(p, false);
+            var rt = (RectTransform)go.transform; rt.anchorMin = rt.anchorMax = anchor; rt.pivot = pivot; rt.anchoredPosition = pos; rt.sizeDelta = size;
+            var img = go.GetComponent<Image>(); img.sprite = s; img.color = c; img.raycastTarget = false;
+            img.type = s != null && s.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+            return img;
+        }
+
+        Text Words(Transform p, string text, Font f, int size, Color c, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 box, TextAnchor align, bool outline)
+        {
+            var go = new GameObject("Text", typeof(RectTransform), typeof(Text)); go.transform.SetParent(p, false);
+            var rt = (RectTransform)go.transform; rt.anchorMin = rt.anchorMax = anchor; rt.pivot = pivot; rt.anchoredPosition = pos; rt.sizeDelta = box;
+            var tx = go.GetComponent<Text>(); tx.text = text; tx.font = f; tx.fontSize = size; tx.color = c; tx.alignment = align; tx.supportRichText = true;
+            tx.horizontalOverflow = HorizontalWrapMode.Overflow; tx.verticalOverflow = VerticalWrapMode.Overflow; tx.raycastTarget = false;
+            if (outline) { var o = go.AddComponent<Outline>(); o.effectColor = Ink; o.effectDistance = new Vector2(2f, -2f); }
+            return tx;
+        }
+
+        void Build()
+        {
+            panel = InkUiArt.Panel(); ringSprite = InkUiArt.Ring(6f, 0, 3f);
+            root = Node(transform, "root");
+            // ground: hatch and vignette over the street, under the markers
+            var map = Node(root, "map"); mapGroup = map.gameObject.AddComponent<CanvasGroup>();
+            hatch = Strip(map, "hatch", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.27f, 0.88f, 1f, 0.06f), NetsightArt.Hatch()); hatch.type = Image.Type.Tiled;
+            vignette = Strip(map, "vignette", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(Wash.r, Wash.g, Wash.b, 0.92f), NetsightArt.Vignette());
+            fx = Node(map, "stamps"); markers = Node(map, "markers");
+            // the paper frame: four flaps that fold in
+            paperGroup = root.gameObject.AddComponent<CanvasGroup>();
+            var frame = Node(root, "frame");
+            flapTop = Node(frame, "top"); flapBottom = Node(frame, "bottom"); flapLeft = Node(frame, "left"); flapRight = Node(frame, "right");
+            var ink = Ink; var paper = Paper;
+            Strip(flapTop, "paper", new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -22), Vector2.zero, paper);
+            Strip(flapTop, "line", new Vector2(0, 1), new Vector2(1, 1), new Vector2(22, -27), new Vector2(-22, -22), ink);
+            Strip(flapBottom, "paper", Vector2.zero, new Vector2(1, 0), Vector2.zero, new Vector2(0, 44), paper);
+            Strip(flapBottom, "line", Vector2.zero, new Vector2(1, 0), new Vector2(22, 44), new Vector2(-22, 49), ink);
+            Strip(flapLeft, "paper", Vector2.zero, new Vector2(0, 1), new Vector2(0, 44), new Vector2(22, -22), paper);
+            Strip(flapLeft, "line", Vector2.zero, new Vector2(0, 1), new Vector2(22, 49), new Vector2(27, -27), ink);
+            Strip(flapRight, "paper", new Vector2(1, 0), Vector2.one, new Vector2(-22, 44), new Vector2(0, -22), paper);
+            Strip(flapRight, "line", new Vector2(1, 0), Vector2.one, new Vector2(-27, 49), new Vector2(-22, -27), ink);
+            // corner marks in pink, just inside the border
+            var pk = PInk.Pink;
+            foreach (var (ax, ay) in new[] { (0, 0), (1, 0), (0, 1), (1, 1) })
+            {
+                var host = ay == 1 ? (ax == 0 ? flapTop : flapTop) : (ax == 0 ? flapBottom : flapBottom);
+                float sx = ax == 0 ? 1 : -1, sy = ay == 0 ? 1 : -1;
+                Vector2 anchor = new Vector2(ax, ay), pivot = new Vector2(ax, ay);
+                float inX = 36f * sx, inY = (ay == 0 ? 55f : -34f);
+                Box(host, "corner h", anchor, pivot, new Vector2(inX, inY), new Vector2(48, 6), pk);
+                Box(host, "corner v", anchor, pivot, new Vector2(inX, inY), new Vector2(6, 48), pk);
+            }
+            // title strip: a cream tab hanging from the top border
+            var tab = Box(flapTop, "title", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(820, 70), paper, panel);
+            titleText = Words(tab.transform, "NETSIGHT", shout, 44, Ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -2), new Vector2(800, 70), TextAnchor.MiddleCenter, false);
+            Box(tab.transform, "dot l", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(26, 0), new Vector2(14, 14), PInk.Pink, NetsightArt.Disc());
+            Box(tab.transform, "dot r", new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-26, 0), new Vector2(14, 14), PInk.Pink, NetsightArt.Disc());
+            // the hint strip: fixed, in the bottom border, never over the map
+            hintText = Words(flapBottom, "<b>MOUSE</b> moves the cursor      <b>1  2  3</b> cast your hand      <b>TAB</b> or <b>ESC</b> closes", letter, 26, Ink,
+                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(1500, 34), TextAnchor.MiddleCenter, false);
+            // compass and legend on the right edge, under the combo readout
+            Box(flapTop, "compass disc", new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(540, -84), new Vector2(112, 112), Paper, NetsightArt.Disc());
+            var cmp = Box(flapTop, "compass", new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(540, -84), new Vector2(92, 92), Ink, NetsightArt.Compass());
+            compass = cmp.rectTransform;
+            compassN = Words(compass, "N", shout, 30, Ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 62), new Vector2(40, 36), TextAnchor.MiddleCenter, true).rectTransform;
+            compassN.GetComponent<Text>().color = PInk.Pink;
+            BuildLegend(flapRight);
+            // the ink wipe: a band that sweeps across as the map opens and closes
+            wipe = Node(root, "wipe"); wipe.anchorMin = wipe.anchorMax = new Vector2(0.5f, 0.5f); wipe.sizeDelta = new Vector2(380, 3000);
+            wipeBand = wipe.gameObject.AddComponent<Image>(); wipeBand.color = new Color(Ink.r, Ink.g, Ink.b, 0.94f); wipeBand.raycastTarget = false;
+            Box(wipe, "edge", new Vector2(1, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(14, 3000), PInk.Pink);
+            // the reticle, the cost chips and the denied text
+            reticle = Box(markers, "reticle", Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(92, 92), Color.white, NetsightArt.Reticle());
+            for (int i = 0; i < chips.Length; i++)
+            {
+                var bg = Box(markers, "chip " + (i + 1), Vector2.zero, new Vector2(0, 0.5f), Vector2.zero, new Vector2(330, 36), Paper, panel);
+                var icon = Box(bg.transform, "icon", new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(26, 26), Color.white);
+                var tx = Words(bg.transform, "", letter, 23, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(40, 1), new Vector2(285, 34), TextAnchor.MiddleLeft, false);
+                chips[i] = new Chip { Rt = bg.rectTransform, Bg = bg, Icon = icon, Text = tx };
+            }
+            deniedText = Words(markers, "", shout, 34, EnemyRed, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(500, 40), TextAnchor.MiddleCenter, true);
+            root.gameObject.SetActive(false);
+        }
+
+        void BuildLegend(RectTransform host)
+        {
+            var rows = new (Sprite s, Color c, string text)[]
+            {
+                (NetsightArt.Mech(), CrewPink, "CREW  ·  P1, P2"), (NetsightArt.Drone(), EnemyRed, "DRONE"), (NetsightArt.Walker(), EnemyRed, "WALKER"),
+                (NetsightArt.Crown(), MarkAmber, "ELITE  (crown)"), (NetsightArt.Crate(), PodCyan, "POD  ·  landing or ready"), (NetsightArt.Pillar(), MarkAmber, "MARKED PILLAR"),
+                (NetsightArt.MechHolo(), CrewPink, "DECOY  ·  hologram"),
+            };
+            float h = 56 + rows.Length * 36 + 40;
+            var card = Box(host, "legend", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -390), new Vector2(300, h), Paper, panel);
+            Words(card.transform, "LEGEND", shout, 32, Ink, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(280, 40), TextAnchor.MiddleCenter, false);
+            for (int i = 0; i < rows.Length; i++)
+            {
+                float y = -56 - i * 36 - 16;
+                Box(card.transform, "icon", new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(34, y), new Vector2(30, 30), rows[i].c, rows[i].s);
+                Words(card.transform, rows[i].text, letter, 22, Ink, new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(62, y), new Vector2(230, 30), TextAnchor.MiddleLeft, false);
+            }
+            Words(card.transform, "<color=#1aa6c9><b>- - -</b></color>  dashes: Blackout, Ping, Decoy", letter, 20, Ink, new Vector2(0, 0), new Vector2(0, 0.5f), new Vector2(20, 22), new Vector2(270, 28), TextAnchor.MiddleLeft, false);
+        }
+
+        // ---- open and close
+
+        public void SetOpen(bool open, bool snap = false)
+        {
+            target = open;
+            if (snap) { t = open ? 1f : 0f; Apply(); }
+            else if (open && t <= 0f) { t = 0.001f; }
+        }
+
+        static float OutBack(float x) { x = Mathf.Clamp01(x) - 1f; return 1f + 2.4f * x * x * x + 1.4f * x * x; }
+
+        void Update()
+        {
+            float dt = Time.unscaledDeltaTime;
+            t = Mathf.MoveTowards(t, target ? 1f : 0f, dt / (target ? OpenTime : CloseTime));
+            Apply();
+        }
+
+        // The paper unfolds (each flap slides in from its edge with a little overshoot), the ink band wipes across, the map fades in behind it.
+        void Apply()
+        {
+            bool on = t > 0f;
+            if (root.gameObject.activeSelf != on) root.gameObject.SetActive(on);
+            if (!on) return;
+            bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;
+            float e = calm ? t : OutBack(t);
+            flapTop.anchoredPosition = new Vector2(0, (1f - e) * 120f);
+            flapBottom.anchoredPosition = new Vector2(0, -(1f - e) * 120f);
+            flapLeft.anchoredPosition = new Vector2(-(1f - e) * 120f, 0);
+            flapRight.anchoredPosition = new Vector2((1f - e) * 120f, 0);
+            paperGroup.alpha = Mathf.Clamp01(t * 4f);
+            mapGroup.alpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t * 1.6f - 0.25f));
+            // the band: sweeps left to right while opening, right to left while closing; skipped with reduced effects
+            bool wiping = !calm && t > 0f && t < 1f;
+            wipe.gameObject.SetActive(wiping);
+            if (wiping)
+            {
+                float p = target ? t : 1f - t;                  // 0..1 progress of the sweep
+                float ax = Mathf.Lerp(-0.12f, 1.12f, p);
+                wipe.anchorMin = wipe.anchorMax = new Vector2(target ? ax : 1f - ax, 0.5f); wipe.anchoredPosition = Vector2.zero;
+                wipe.localScale = new Vector3(target ? 1f : -1f, 1f, 1f);
+            }
+            if (compass != null && cam != null)
+            {
+                float yaw = cam.transform.eulerAngles.y;
+                compass.localRotation = Quaternion.Euler(0, 0, yaw);
+                compassN.localRotation = Quaternion.Euler(0, 0, -yaw);
+            }
+        }
+
+        // ---- events from the sim, forwarded by NetsightView
+
+        public void Cast(Power p, Vector3 world, float radius)
+        {
+            var s = NextStamp();
+            s.T0 = Time.unscaledTime; s.World = world; s.Radius = radius; s.Colour = NetsightView.ColourOf(p);
+        }
+
+        public void Denied(int power, bool noPillar, float need)
+        {
+            deniedT = DeniedTime; deniedPower = power;
+            deniedWhy = noPillar ? "NO PILLAR IN RANGE" : $"NEED {Mathf.CeilToInt(need)} MORE BANDWIDTH";
+        }
+
+        Stamp NextStamp()
+        {
+            foreach (var s in stamps) if (Time.unscaledTime - s.T0 > StampTime) return s;
+            if (stamps.Count >= 8) { var oldest = stamps[0]; foreach (var s in stamps) if (s.T0 < oldest.T0) oldest = s; return oldest; }
+            var img = Box(fx, "splat", Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(100, 100), Color.white, NetsightArt.Splat());
+            var core = Box(img.transform, "core", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(100, 100), Color.white, NetsightArt.Splat());
+            { var cr = core.rectTransform; cr.anchorMin = Vector2.zero; cr.anchorMax = Vector2.one; cr.offsetMin = cr.offsetMax = Vector2.zero; cr.localScale = new Vector3(0.74f, 0.74f, 1f); cr.localRotation = Quaternion.Euler(0, 0, 40f); }
+            var st = new Stamp { Rt = img.rectTransform, Img = img, Core = core }; stamps.Add(st); return st;
+        }
+
+        // ---- per-frame drawing (called by NetsightView.Render)
+
+        Vector2 ToCanvas(Vector3 sp) => new Vector2(sp.x, sp.y) / Mathf.Max(0.01f, canvas.scaleFactor);
+
+        bool Project(Vector3 world, out Vector2 pos)
+        {
+            var sp = cam.WorldToScreenPoint(world); pos = ToCanvas(sp);
+            return sp.z > 0f && sp.x > -80 && sp.y > -80 && sp.x < Screen.width + 80 && sp.y < Screen.height + 80;
+        }
+
+        public void Begin(Camera c, string title)
+        {
+            cam = c; labelsUsed = 0;
+            if (title != titleShown) { titleShown = title; titleText.text = title; }
+        }
+
+        public void Label(Vector3 world, string text, Color col, float dy = 0f)
+        {
+            if (!Project(world, out var p)) return;
+            while (labels.Count <= labelsUsed)
+                labels.Add(Words(markers, "", letter, 22, Color.white, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(400, 30), TextAnchor.MiddleCenter, true));
+            var tx = labels[labelsUsed++]; tx.gameObject.SetActive(true); tx.text = text; tx.color = col; tx.rectTransform.anchoredPosition = p + new Vector2(0, dy);
+        }
+
+        Marker Get(List<Marker> pool, int i, int id, float t)
+        {
+            while (pool.Count <= i) pool.Add(MakeMarker());
+            var m = pool[i]; if (m.Id != id) { m.Id = id; m.Born = t; }
+            if (!m.Rt.gameObject.activeSelf) m.Rt.gameObject.SetActive(true);
+            return m;
+        }
+
+        Marker MakeMarker()
+        {
+            var m = new Marker();
+            var go = new GameObject("marker", typeof(RectTransform)); go.transform.SetParent(markers, false);
+            m.Rt = (RectTransform)go.transform; m.Rt.anchorMin = m.Rt.anchorMax = Vector2.zero; m.Rt.sizeDelta = Vector2.zero;
+            m.Ring = Box(m.Rt, "ring", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(70, 70), MarkAmber, ringSprite);
+            m.Tick = Box(m.Rt, "tick", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(20, 20), Color.white, NetsightArt.Tick());
+            m.Icon = Box(m.Rt, "icon", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(48, 48), Color.white);
+            m.Crown = Box(m.Rt, "crown", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 30), new Vector2(26, 26), MarkAmber, NetsightArt.Crown());
+            m.Label = Words(m.Rt, "", letter, 21, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1), new Vector2(0, -26), new Vector2(240, 28), TextAnchor.UpperCenter, true);
+            m.Pips = new Image[4];
+            for (int i = 0; i < 4; i++) m.Pips[i] = Box(m.Rt, "pip", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-15 + i * 10, -26), new Vector2(8, 8), Color.white, NetsightArt.Disc());
+            return m;
+        }
+
+        // place a marker: pop-in scale (overshoot), tint, size, optional heading in radians (world yaw, 0 = +z) as a wedge round the icon
+        void Place(Marker m, Vector3 world, float size, Color tint, float now, float heading = float.NaN)
+        {
+            if (!Project(world, out var p)) { m.Rt.gameObject.SetActive(false); m.Id = int.MinValue; return; }
+            m.Rt.anchoredPosition = p;
+            float age = (now - m.Born) / PopTime;
+            float s = age >= 1f ? 1f : (Hardlight.Runtime.Feel.FeelSettings.Reduced ? Mathf.Clamp01(age) : OutBack(age));
+            m.Rt.localScale = Vector3.one * Mathf.Max(0.01f, s);
+            m.Icon.rectTransform.sizeDelta = new Vector2(size, size); m.Icon.color = tint;
+            m.Ring.gameObject.SetActive(false); m.Crown.gameObject.SetActive(false); m.Label.gameObject.SetActive(false);
+            foreach (var pip in m.Pips) pip.gameObject.SetActive(false);
+            m.Label.rectTransform.anchoredPosition = new Vector2(0, -size * 0.5f - 2f);
+            if (float.IsNaN(heading)) m.Tick.gameObject.SetActive(false);
+            else
+            {
+                var a = cam.WorldToScreenPoint(world); var b = cam.WorldToScreenPoint(world + new Vector3(Mathf.Sin(heading), 0, Mathf.Cos(heading)) * 3f);
+                var d = new Vector2(b.x - a.x, b.y - a.y);
+                if (d.sqrMagnitude < 1e-3f) { m.Tick.gameObject.SetActive(false); return; }
+                d.Normalize();
+                m.Tick.gameObject.SetActive(true); m.Tick.color = tint;
+                m.Tick.rectTransform.anchoredPosition = d * (size * 0.5f + 9f);
+                m.Tick.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f);
+            }
+        }
+
+        static void Trim(List<Marker> pool, int used) { for (int i = used; i < pool.Count; i++) if (pool[i].Rt.gameObject.activeSelf) { pool[i].Rt.gameObject.SetActive(false); pool[i].Id = int.MinValue; } }
+
+        /// Crew, enemies, pods, marked pillars and decoys as pictograms (reads the raid, changes nothing).
+        public void DrawMarkers(Raid raid, int localIdx)
+        {
+            float now = Time.unscaledTime;
+            int k = 0;
+            foreach (var m in raid.Mechs)
+            {
+                if (m.Dead) continue;
+                var mk = Get(crew, k++, 1000 + m.Idx, now);
+                Place(mk, new Vector3(m.X, m.Y + 12f, m.Z), 58f, CrewPink, now, m.Aim);
+                mk.Icon.sprite = NetsightArt.Mech();
+                mk.Label.gameObject.SetActive(true); mk.Label.color = CrewPink;
+                mk.Label.text = m.Idx == localIdx ? "P" + (m.Idx + 1) + "  (YOU)" : "P" + (m.Idx + 1);
+                float frac = Mathf.Clamp01(m.Armor / Mathf.Max(1f, m.MaxArmor));
+                for (int i = 0; i < 4; i++)
+                {
+                    var pip = mk.Pips[i]; pip.gameObject.SetActive(true);
+                    pip.rectTransform.anchoredPosition = new Vector2(-15 + i * 10, -34f);
+                    pip.color = frac > i / 4f + 0.001f ? (frac < 0.3f ? EnemyRed : Color.white) : new Color(1, 1, 1, 0.22f);
+                }
+                mk.Label.rectTransform.anchoredPosition = new Vector2(0, -42f);
+            }
+            Trim(crew, k);
+            k = 0;
+            foreach (var e in raid.Enemies)
+            {
+                if (!e.Alive) continue;
+                var mk = Get(foes, k++, e.Id, now);
+                int kind = (int)e.Kind;      // 0 drone, 1 walker; the roster packs add 2 sniper, 3 tick, 4 bulwark, 5 boss (read by number so this view does not need them to build)
+                bool heavy = kind == 1 || kind == 2 || kind == 4 || kind == 5, roster = kind >= 2;
+                float size = kind == 5 ? 66f : heavy ? (e.Elite ? 56f : 46f) : kind == 3 ? 30f : 38f;
+                var tint = e.Ping > 0 ? MarkAmber : EnemyRed;
+                if (e.Marked) size *= 1f + 0.12f * Mathf.Sin(now * 10f);
+                Place(mk, new Vector3(e.X, e.CentreY + 3f, e.Z), size, tint, now, e.Head);
+                mk.Icon.sprite = heavy ? NetsightArt.Walker() : NetsightArt.Drone();
+                if (e.Ping > 0) { mk.Ring.gameObject.SetActive(true); mk.Ring.color = MarkAmber; mk.Ring.rectTransform.sizeDelta = Vector2.one * (size + 22f); mk.Ring.rectTransform.localRotation = Quaternion.Euler(0, 0, now * 40f); }
+                if (e.Elite) { mk.Crown.gameObject.SetActive(true); mk.Crown.rectTransform.anchoredPosition = new Vector2(0, size * 0.5f + 8f); }
+                if (e.Elite || e.Ping > 0 || roster)
+                {
+                    mk.Label.gameObject.SetActive(true); mk.Label.color = tint;
+                    mk.Label.text = (roster ? KindName(kind) + "  " : e.Elite ? "ELITE  " : "") + (e.Ping > 0 ? "PINGED " + Mathf.CeilToInt(e.Ping) + "s" : "");
+                }
+            }
+            Trim(foes, k);
+            k = 0;
+            foreach (var o in raid.Pods)
+            {
+                var mk = Get(pods, k++, o.Id, now);
+                Place(mk, new Vector3(o.X, o.Y + 3f, o.Z), 40f, PodCyan, now);
+                mk.Icon.sprite = NetsightArt.Crate();
+                mk.Label.gameObject.SetActive(true); mk.Label.color = PodCyan;
+                string kind = o.Type == Metr0niks.Core.PodType.Repair ? "REPAIR" : "OVERCLOCK";
+                mk.Label.text = o.Landed || o.T <= 0f ? kind + "  ·  READY" : kind + "  ·  LANDS " + Mathf.CeilToInt(o.T) + "s";
+                if (!o.Landed && o.T > 0f) { mk.Ring.gameObject.SetActive(true); mk.Ring.color = PodCyan; mk.Ring.rectTransform.sizeDelta = Vector2.one * (62f + 10f * Mathf.Sin(now * 8f)); }
+            }
+            Trim(pods, k);
+            k = 0;
+            foreach (var c in raid.District.Chunks)
+            {
+                if (!c.Marked || c.State != ChunkState.Standing) continue;
+                var mk = Get(pillars, k++, c.Id, now);
+                Place(mk, new Vector3(c.CentreX, c.MaxY + 6f, c.CentreZ), 52f * (1f + 0.08f * Mathf.Sin(now * 12f)), MarkAmber, now);
+                mk.Icon.sprite = NetsightArt.Pillar();
+                mk.Label.gameObject.SetActive(true); mk.Label.color = MarkAmber; mk.Label.text = "MARKED";
+            }
+            Trim(pillars, k);
+            k = 0;
+            foreach (var d in raid.Decoys)
+            {
+                var mk = Get(holos, k++, 2000 + k, now);
+                Place(mk, new Vector3(d.X, d.Y + 12f, d.Z), 52f, CrewPink, now);
+                mk.Icon.sprite = NetsightArt.MechHolo();
+                mk.Label.gameObject.SetActive(true); mk.Label.color = CrewPink; mk.Label.text = "DECOY  " + Mathf.CeilToInt(d.T) + "s";
+            }
+            Trim(holos, k);
+        }
+
+        static string KindName(int k) => k == 2 ? "SNIPER" : k == 3 ? "TICK" : k == 4 ? "BULWARK" : k == 5 ? "BOSS" : "";
+
+        /// The reticle at the cursor and the hand's cost chips beside it; the denied flash (a red shake, the chip and the reason) after a refused cast.
+        public void DrawCursor(Vector3 cursorWorld, bool snapped, Power[] hand, int[] inside, float bandwidth)
+        {
+            float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
+            deniedT = Mathf.Max(0f, deniedT - dt);
+            bool visible = Project(cursorWorld, out var p);
+            reticle.gameObject.SetActive(visible);
+            deniedText.gameObject.SetActive(visible && deniedT > 0f);
+            for (int i = 0; i < chips.Length; i++) chips[i].Rt.gameObject.SetActive(visible);
+            if (!visible) return;
+            float denied = deniedT / DeniedTime;
+            bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;
+            var shake = denied > 0f && !calm ? new Vector2(Mathf.Sin(now * 90f) * 9f * denied, 0f) : Vector2.zero;
+            reticle.rectTransform.anchoredPosition = p + shake;
+            reticle.rectTransform.localRotation = Quaternion.Euler(0, 0, denied > 0f ? 0f : now * 25f);
+            float breathe = 1f + 0.05f * Mathf.Sin(now * 5f);
+            reticle.rectTransform.localScale = Vector3.one * (snapped ? 0.85f : breathe) * (1f + 0.25f * denied);
+            reticle.color = denied > 0f ? Color.Lerp(Color.white, EnemyRed, Mathf.Clamp01(denied * 2f)) : snapped ? MarkAmber : Color.white;
+            deniedText.rectTransform.anchoredPosition = p + new Vector2(0, 62f + (1f - denied) * 14f);
+            deniedText.text = deniedWhy; var dc = EnemyRed; dc.a = Mathf.Clamp01(denied * 2.5f); deniedText.color = dc;
+            for (int i = 0; i < chips.Length; i++)
+            {
+                var pw = hand[i]; float cost = Bandwidth.Cost(pw); bool can = bandwidth + 1e-4f >= cost;
+                var ch = chips[i];
+                ch.Rt.anchoredPosition = p + new Vector2(62f, 40f - i * 42f);
+                ch.Icon.sprite = NetsightArt.Of(pw); ch.Icon.color = can ? NetsightView.ColourOf(pw) : new Color(0.5f, 0.5f, 0.5f);
+                bool flash = denied > 0f && (int)pw == deniedPower;
+                ch.Bg.color = flash ? Color.Lerp(Paper, EnemyRed, Mathf.Clamp01(denied * 1.5f)) : can ? Paper : new Color(0.62f, 0.6f, 0.56f);
+                ch.Rt.anchoredPosition += flash && !calm ? new Vector2(Mathf.Sin(now * 80f) * 7f * denied, 0f) : Vector2.zero;
+                string n = $"<b>{i + 1}</b>  {NetsightView.Name(pw)}  <b>{cost:0}</b>";
+                if (inside[i] > 0) n += $"   <color=#d6246e>{inside[i]} inside</color>";
+                else if (!can) n += $"   <color=#5b564e>need {Mathf.CeilToInt(cost - bandwidth)}</color>";
+                if (ch.Text.text != n) ch.Text.text = n;
+                ch.Text.color = can ? Ink : new Color(0.3f, 0.28f, 0.26f);
+            }
+        }
+
+        /// Ink splats where powers were cast: stamp down at 1.25x, settle, fade over StampTime.
+        public void DrawStamps()
+        {
+            float now = Time.unscaledTime;
+            foreach (var s in stamps)
+            {
+                float age = now - s.T0;
+                bool on = age >= 0f && age < StampTime && cam != null;
+                if (s.Rt.gameObject.activeSelf != on) s.Rt.gameObject.SetActive(on);
+                if (!on) continue;
+                var a = cam.WorldToScreenPoint(s.World); var b = cam.WorldToScreenPoint(s.World + cam.transform.right * s.Radius);
+                if (a.z <= 0) { s.Rt.gameObject.SetActive(false); continue; }
+                float size = Mathf.Clamp(Vector2.Distance(a, b) * 2f / Mathf.Max(0.01f, canvas.scaleFactor), 70f, 900f);
+                float punch = Hardlight.Runtime.Feel.FeelSettings.Reduced ? 1f : 1f + 0.25f * Mathf.Clamp01(1f - age / 0.14f);
+                s.Rt.anchoredPosition = ToCanvas(a); s.Rt.sizeDelta = Vector2.one * size * punch;
+                s.Rt.localRotation = Quaternion.Euler(0, 0, s.T0 * 57f);
+                float fade = 1f - Mathf.SmoothStep(0.25f, 1f, age / StampTime);
+                s.Img.color = new Color(Ink.r, Ink.g, Ink.b, 0.6f * fade);                       // the ink blot
+                var col = s.Colour; col.a = 0.7f * fade; s.Core.color = col;                     // the power colour pressed into it
+            }
+        }
+
+        public void End()
+        {
+            for (int i = labelsUsed; i < labels.Count; i++) if (labels[i].gameObject.activeSelf) labels[i].gameObject.SetActive(false);
+        }
+    }
+}

@@ -62,6 +62,13 @@ namespace Hardlight.Runtime.Feel
         public void OnSim(in HlEvent e)
         {
             if (e.Type == HlEv.ChunkMarked) AddCrack(e.A);
+            // a cast stamps the street too: a ring of dust in the power's colour and a spatter of ink drops where the footprint lands (the map's splat is NetsightScreen)
+            if (e.Type == HlEv.PowerCast && feel != null && feel.Bursts != null && runner != null && runner.Raid != null)
+            {
+                var at = new Vector3(e.X, runner.Raid.FloorAt(e.X, e.Z, 1, 40) + 0.6f, e.Z);
+                feel.Bursts.Emit(Burst.DustRing, at, 22, Vector3.up, 1.3f, NetsightView.ColourOf((Power)e.B));
+                feel.Bursts.Emit(Burst.Sparks, at, 14, Vector3.up, 1.1f, InkDark);
+            }
             HandOnSim(e);
         }
 

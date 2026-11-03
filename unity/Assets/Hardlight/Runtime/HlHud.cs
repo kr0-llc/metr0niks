@@ -17,9 +17,13 @@ namespace Hardlight.Runtime
         Font letter, shout;
         Sprite panel, border, ring, ringPlain, cross, fill;
         Image armor, heat, atb, timing, crossRing;
-        Text heatLabel, atbLabel, grade, comboX, wave, scrap, toast, endTitle, endBody, help, bwLabel, netTitle;
-        // the Netsight hand: three cards bottom centre (slot key, name, cost, verb, READY)
-        readonly Image[] handCard = new Image[Loadout.HandSize]; readonly Text[] handText = new Text[Loadout.HandSize];
+        Text heatLabel, atbLabel, grade, comboX, wave, scrap, toast, endTitle, endBody, help, bwLabel, bwNext;
+        public Font Letter => letter; public Font Shout => shout;      // the Netsight map layer draws with the HUD's fonts
+        // the Netsight hand: three cards bottom centre (pictogram, key, name, cost, verb, state, fill); the Bandwidth bar above them carries a tick at each cost
+        readonly Image[] handCard = new Image[Loadout.HandSize], cardIcon = new Image[Loadout.HandSize], cardFill = new Image[Loadout.HandSize];
+        readonly Text[] cardName = new Text[Loadout.HandSize], cardCost = new Text[Loadout.HandSize], cardVerb = new Text[Loadout.HandSize], cardState = new Text[Loadout.HandSize], cardKey = new Text[Loadout.HandSize];
+        readonly RectTransform[] bwTick = new RectTransform[Loadout.HandSize], bwTickLabel = new RectTransform[Loadout.HandSize];
+        readonly int[] shownNeed = new int[Loadout.HandSize]; int shownNext = int.MinValue;
         readonly byte[] shownPower = new byte[Loadout.HandSize]; readonly bool?[] shownReady = new bool?[Loadout.HandSize]; readonly float[] handPop = new float[Loadout.HandSize];
         public static readonly Color CardReady = new Color(1f, 0.95f, 0.8f), CardIdle = new Color(0.62f, 0.6f, 0.56f);
         Image bw;
@@ -61,20 +65,34 @@ namespace Hardlight.Runtime
             armor = Bar(p1.rectTransform, "P1 ARMOR", PInk.Pink, -20);
             heat = Bar(p1.rectTransform, "P1 HEAT", PInk.Pink, -80); heatLabel = heat.transform.parent.GetComponentInChildren<Text>();
             atb = Bar(p1.rectTransform, "HEAVY", PInk.Cyan, -140); atbLabel = atb.transform.parent.GetComponentInChildren<Text>();
-            // M3: the shared Netsight meter and the two powers
-            var np = Img(combatRoot, "Net", panel, paper, new Vector2(40, -260), new Vector2(470, 100), new Vector2(0, 1));
-            bw = Bar(np.rectTransform, "BANDWIDTH", PInk.Cyan, -20); bwLabel = bw.transform.parent.GetComponentInChildren<Text>();
+            // M3: the shared Netsight meter above the hand, and the hand's three cards (pictogram, key, cost, verb, state, fill)
+            var np = Img(combatRoot, "Net", panel, paper, new Vector2(0, 196), new Vector2(880, 112), new Vector2(0.5f, 0));
+            bw = Bar(np.rectTransform, "BANDWIDTH", PInk.Cyan, -40); bwLabel = bw.transform.parent.GetComponentInChildren<Text>();
+            var bwTrack = (RectTransform)bw.rectTransform.parent; bwTrack.sizeDelta = new Vector2(840, 54);
+            bwNext = Label(bwTrack, "", letter, 28, PInk.Ink0, Vector2.zero, 0f);
+            { var r = bwNext.rectTransform; r.anchorMin = r.anchorMax = new Vector2(1, 0.5f); r.pivot = new Vector2(1, 0.5f); r.anchoredPosition = new Vector2(-18, 2); r.sizeDelta = new Vector2(520, 50); bwNext.alignment = TextAnchor.MiddleRight; }
             for (int i = 0; i < Loadout.HandSize; i++)
             {
-                var card = Img(combatRoot, "Hand" + (i + 1), panel, CardIdle, new Vector2((i - 1) * 268, 70), new Vector2(256, 104), new Vector2(0.5f, 0));
-                var tx = Label(card.rectTransform, "", letter, 23, PInk.Ink0, Vector2.zero, 0f);
-                tx.rectTransform.sizeDelta = new Vector2(240, 100); tx.horizontalOverflow = HorizontalWrapMode.Wrap;
-                handCard[i] = card; handText[i] = tx;
+                var tk = Img(bwTrack, "tick" + (i + 1), null, PInk.Ink0, Vector2.zero, new Vector2(4, 18), new Vector2(0, 0)); bwTick[i] = tk.rectTransform;
+                var tl = Label(bwTrack, (i + 1).ToString(), shout, 26, PInk.Ink0, Vector2.zero, 0f);
+                var tr = tl.rectTransform; tr.anchorMin = tr.anchorMax = new Vector2(0, 0.5f); tr.sizeDelta = new Vector2(30, 30); bwTickLabel[i] = tr;
             }
-            netTitle = Label(combatRoot, "NETSIGHT  ·  mouse moves the cursor  ·  1 2 3 CAST YOUR HAND  ·  TAB OR ESC TO CLOSE", shout, 40, PInk.Cyan, Vector2.zero, 3f);
-            // wrapped to 860 px so it sits between the two left cards and the combo, never over the Heavy bar
-            netTitle.fontSize = 34; netTitle.horizontalOverflow = HorizontalWrapMode.Wrap; netTitle.rectTransform.sizeDelta = new Vector2(860, 110);
-            Anchor(netTitle.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -200)); netTitle.gameObject.SetActive(false);
+            for (int i = 0; i < Loadout.HandSize; i++)
+            {
+                var card = Img(combatRoot, "Hand" + (i + 1), panel, CardIdle, new Vector2((i - 1) * 288, 70), new Vector2(276, 118), new Vector2(0.5f, 0));
+                var crt = card.rectTransform;
+                cardIcon[i] = Img(crt, "Icon", null, Color.white, new Vector2(16, 6), new Vector2(64, 64), new Vector2(0, 0.5f));
+                var kb = Img(crt, "Key", Hardlight.Runtime.Ui.NetsightArt.Disc(), PInk.Ink0, new Vector2(8, -8), new Vector2(34, 34), new Vector2(0, 1));
+                cardKey[i] = Label(kb.rectTransform, (i + 1).ToString(), shout, 26, Color.white, Vector2.zero, 0f);
+                cardName[i] = Label(crt, "", letter, 25, PInk.Ink0, new Vector2(86, -12), 0f); SideText(cardName[i], new Vector2(0, 1), new Vector2(150, 30), new Vector2(86, -10), TextAnchor.MiddleLeft); cardName[i].resizeTextForBestFit = true; cardName[i].resizeTextMinSize = 14; cardName[i].resizeTextMaxSize = 25; cardName[i].horizontalOverflow = HorizontalWrapMode.Overflow;
+                cardCost[i] = Label(crt, "", shout, 32, PInk.Pink, Vector2.zero, 0f); SideText(cardCost[i], new Vector2(1, 1), new Vector2(60, 36), new Vector2(-10, -8), TextAnchor.MiddleRight);
+                cardVerb[i] = Label(crt, "", letter, 20, PInk.Hex("5b564e"), Vector2.zero, 0f); SideText(cardVerb[i], new Vector2(0, 1), new Vector2(190, 26), new Vector2(86, -40), TextAnchor.MiddleLeft);
+                cardState[i] = Label(crt, "", letter, 24, PInk.Pink, Vector2.zero, 0f); SideText(cardState[i], new Vector2(0, 1), new Vector2(190, 28), new Vector2(86, -70), TextAnchor.MiddleLeft);
+                var track = Img(crt, "FillTrack", null, new Color(0.08f, 0.07f, 0.12f, 0.28f), new Vector2(0, 12), new Vector2(250, 10), new Vector2(0.5f, 0));
+                cardFill[i] = Img(track.rectTransform, "Fill", fill, PInk.Cyan, Vector2.zero, Vector2.zero, new Vector2(0, 0));
+                { var f = cardFill[i].rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = f.offsetMax = Vector2.zero; cardFill[i].type = Image.Type.Filled; cardFill[i].fillMethod = Image.FillMethod.Horizontal; }
+                handCard[i] = card;
+            }
 
             arrowsRoot = Node(combatRoot, "Arrows");
             crosshair = Node(combatRoot, "Crosshair");
@@ -216,27 +234,64 @@ namespace Hardlight.Runtime
             var hand = m.Loadout.Hand; if (!Loadout.HandValid(hand)) hand = Loadout.DefaultHand();
             chipShake = Mathf.MoveTowards(chipShake, 0, dt);
             float sh = Mathf.Sin(Time.unscaledTime * 70f) * 10f * (chipShake / 0.3f);
+            float nextNeed = float.MaxValue; int nextI = -1;
             for (int i = 0; i < Loadout.HandSize; i++)
             {
                 var pw = (Power)hand[i]; float cost = Bandwidth.Cost(pw); bool ready = bwv + 1e-4f >= cost;
                 if (shownPower[i] != hand[i] || shownReady[i] != ready)
                 {
                     if (shownReady[i].HasValue && ready && shownPower[i] == hand[i]) handPop[i] = 1f;
+                    if (shownPower[i] != hand[i])
+                    {
+                        cardName[i].text = pw == Power.StructuralMark ? "STRUCT. MARK" : NetsightView.Name(pw); cardVerb[i].text = NetsightView.Verb(pw); cardCost[i].text = cost.ToString("0");
+                        cardIcon[i].sprite = Hardlight.Runtime.Ui.NetsightArt.Of(pw); cardIcon[i].color = CardTint(pw); shownNeed[i] = -1;
+                        float x = 6f + cost / HlTune.BandwidthMax * 828f;
+                        bwTick[i].anchoredPosition = new Vector2(x - 2f, 4f); bwTickLabel[i].anchoredPosition = new Vector2(x, 44);
+                    }
                     shownPower[i] = hand[i]; shownReady[i] = ready;
-                    handText[i].text = HandText(i + 1, pw, ready);
-                    handText[i].color = ready ? PInk.Ink0 : PInk.Hex("5b564e");
+                    cardName[i].color = ready ? PInk.Ink0 : PInk.Hex("5b564e");
+                    if (ready) { cardState[i].text = "READY"; cardState[i].color = PInk.Pink; shownNeed[i] = 0; }
                 }
+                int need = Mathf.CeilToInt(cost - bwv);
+                if (!ready && shownNeed[i] != need) { shownNeed[i] = need; cardState[i].text = $"charging  ·  {need} more"; cardState[i].color = PInk.Hex("5b564e"); }
+                cardFill[i].fillAmount = Mathf.Clamp01(bwv / cost); cardFill[i].color = ready ? PInk.Pink : PInk.Cyan;
+                cardIcon[i].color = ready ? CardTint(pw) : Color.Lerp(CardTint(pw), new Color(0.55f, 0.53f, 0.5f), 0.7f);
+                if (!ready && cost - bwv < nextNeed) { nextNeed = cost - bwv; nextI = i; }
                 handPop[i] = Mathf.MoveTowards(handPop[i], 0, 3f * dt);
                 handCard[i].color = Color.Lerp(ready ? CardReady : CardIdle, Color.white, bwPulse * 0.6f);
                 var rt = handCard[i].rectTransform;
-                rt.anchoredPosition = new Vector2((i - 1) * 268 + sh, 70);
+                rt.anchoredPosition = new Vector2((i - 1) * 288 + sh, 70);
                 rt.localScale = Vector3.one * (1f + 0.12f * handPop[i] + 0.03f * bwPulse);
             }
+            // "next cast in": the cheapest card still short, how many points it needs and what that is in kills (a drone gives BwDrone, a walker BwWalker, a Perfect BwPerfect)
+            int nextKey = nextI < 0 ? -1 : nextI * 1000 + Mathf.CeilToInt(nextNeed);
+            if (nextKey != shownNext)
+            {
+                shownNext = nextKey;
+                if (nextI < 0) bwNext.text = "<b>ALL THREE READY</b>";
+                else
+                {
+                    int pts = Mathf.CeilToInt(nextNeed);
+                    bwNext.text = $"{NetsightView.Name((Power)hand[nextI])} in <b>{pts}</b> more  ·  {Mathf.CeilToInt(nextNeed / HlTune.BwDrone)} drones or {Mathf.CeilToInt(nextNeed / HlTune.BwPerfect)} Perfect";
+                }
+            }
             bool open = m.InMap;
-            if (netTitle.gameObject.activeSelf != open) netTitle.gameObject.SetActive(open);
+            help.gameObject.SetActive(!open); wave.gameObject.SetActive(!open);          // the map's frame carries the wave and the hint strip
             crosshair.gameObject.SetActive(!open);
             if (Partner != null) Partner.Tick(r, idx, cam);
         }
+
+        // a text laid out inside a card: anchored to a corner, its top edge `pos.y` from the card's top, aligned to the side it hangs from
+        static void SideText(Text t, Vector2 anchor, Vector2 size, Vector2 pos, TextAnchor align)
+        {
+            var r = t.rectTransform; r.anchorMin = r.anchorMax = anchor; r.pivot = new Vector2(anchor.x, 1f); r.anchoredPosition = pos; r.sizeDelta = size; t.alignment = align;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+        }
+
+        // the card pictogram's tint on cream paper: a darker take on the power's map colour so it reads on the card
+        public static Color CardTint(Power p) =>
+            p == Power.Blackout ? new Color(0.1f, 0.7f, 0.85f) : p == Power.StructuralMark ? new Color(0.96f, 0.62f, 0.1f) : p == Power.Ping ? new Color(0.5f, 0.55f, 0.65f)
+            : p == Power.Decoy ? new Color(1f, 0.31f, 0.6f) : new Color(0.25f, 0.75f, 0.35f);
 
         public static string ChipText(int key, string name, float cost, bool ready) =>
             ready ? $"<b>{key}  {name}</b>  ({cost:0})  <color=#ff4f9a><b>READY</b></color>" : $"{key}  {name}  ({cost:0})";
