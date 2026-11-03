@@ -537,5 +537,38 @@ namespace Hardlight.Tests
         {
             foreach (var k in QueueOf(1, 1)) Assert.AreEqual(0, k);
         }
+
+        // ================================================================== the autopilot against the roster
+
+        [Test]
+        public void Autopilot_AtLevelThree_ReachesTheBoss_AndTheLogShowsAllThreePhases()
+        {
+            var log = new System.Text.StringBuilder(); bool all = false;
+            for (int seed = 1; seed <= 10 && !all; seed++)
+            {
+                var r = new Raid(seed, 1, true, HlTune.Seed, null, null, 3, LevelPlan.For(seed, 3));
+                var ap = new HlAutopilot(0); var inp = new PilotInput[1];
+                bool p1 = false, p2 = false, p3 = false, down = false; log.Clear();
+                for (int t = 0; t < 60 * 420 && r.State == RaidState.Playing && !down; t++)
+                {
+                    inp[0] = ap.Next(r); r.Step(inp);
+                    foreach (var e in r.Events)
+                    {
+                        if (e.Type == HlEv.BossPhase) { log.Append($"[boss phase {e.B} at {r.Clock:0} s, {e.V:P0} health] "); if (e.B == 1) p1 = true; else if (e.B == 2) p2 = true; else p3 = true; }
+                        if (e.Type == HlEv.BossSlam) log.Append($"[slam: {e.B} pillars at {r.Clock:0} s] ");
+                        if (e.Type == HlEv.BossCall) log.Append($"[calls {e.B} ticks at {r.Clock:0} s] ");
+                        if (e.Type == HlEv.BossDown) { down = true; log.Append($"[boss down at {r.Clock:0} s in phase {e.V:0}] "); }
+                    }
+                    r.Events.Clear();
+                }
+                all = p1 && p2 && p3;
+#if UNITY_2017_1_OR_NEWER
+                if (all) UnityEngine.Debug.Log($"[autopilot level 3, seed {seed}] {log}");
+#else
+                if (all) System.Console.WriteLine($"[autopilot level 3, seed {seed}] {log}");
+#endif
+            }
+            Assert.IsTrue(all, "some seed of ten reaches the boss and takes it through all three phases; last log: " + log);
+        }
     }
 }
