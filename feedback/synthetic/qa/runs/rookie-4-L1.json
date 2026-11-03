@@ -20,71 +20,73 @@
   "outcome": "dead",
   "endWave": 4,
   "overtime": false,
-  "durationSec": 233.317,
-  "wallMs": 8878.849,
-  "ticks": 13999,
+  "durationSec": 243.117,
+  "wallMs": 7441.262,
+  "ticks": 14587,
   "timeToFirstContactSec": 10.833,
-  "longestQuietGapSec": 24.683,
-  "longestQuietGapWithEnemiesSec": 24.683,
+  "longestQuietGapSec": 22.433,
+  "longestQuietGapWithEnemiesSec": 22.433,
   "deaths": 1,
-  "deathSecs": [233.317],
+  "deathSecs": [243.117],
   "damageTakenBySource": {
-    "shot": 63,
-    "ram": 66,
+    "shot": 75,
+    "ram": 85,
     "collapse": 0,
     "dropIn": 0
   },
-  "damageTaken": 129,
-  "damageDealt": 1354,
+  "damageTaken": 160,
+  "damageDealt": 1958,
   "kills": {
-    "total": 13,
-    "drone": 11,
-    "walker": 2,
+    "total": 27,
+    "drone": 13,
+    "walker": 14,
     "byWeapon": {
-      "minigun": 12,
-      "pile": 1
+      "minigun": 18,
+      "pile": 9
     },
     "byGrade": {
-      "good": 1,
-      "none": 12
+      "good": 5,
+      "miss": 2,
+      "none": 18,
+      "perfect": 2
     },
     "byHitKind": {
-      "light": 12,
-      "heavy": 1,
+      "light": 18,
+      "heavy": 9,
       "collapse": 0,
       "knock": 0
     }
   },
   "ring": {
-    "perfect": 5,
+    "perfect": 4,
     "good": 12,
-    "miss": 17,
-    "perfectRate": 0.147,
+    "miss": 20,
+    "perfectRate": 0.111,
     "heavyDenied": 0,
     "peakCombo": 2
   },
   "scrap": {
-    "dropped": 35,
-    "fromKills": 35,
-    "held": 28,
+    "dropped": 94,
+    "fromKills": 94,
+    "held": 90,
     "banked": 0,
-    "perMinute": 7.201,
-    "fromKillsCredited": 28,
+    "perMinute": 22.212,
+    "fromKillsCredited": 90,
     "fromCollapse": 0,
     "fromContract": 0
   },
   "pods": {
     "spawned": 8,
-    "taken": 3,
+    "taken": 5,
     "stolenByEnemies": 3,
     "despawnedUntaken": 0
   },
   "bandwidth": {
-    "earned": 82,
+    "earned": 99,
     "spent": 0,
     "secondsAtCap": 0,
     "creditsWhileAtCap": 0,
-    "final": 82
+    "final": 99
   },
   "powers": {
     "blackoutCast": 0,
@@ -93,8 +95,8 @@
     "markDeniedNoBandwidth": 0,
     "markDeniedNoPillar": 0
   },
-  "heatLockouts": 8,
-  "chunksBroken": 0,
+  "heatLockouts": 9,
+  "chunksBroken": 1,
   "spansDropped": 0,
   "waves": [
     {
@@ -106,19 +108,19 @@
     {
       "wave": 2,
       "startSec": 45.15,
-      "durationSec": 110.95,
+      "durationSec": 80.4,
       "cleared": true
     },
     {
       "wave": 3,
-      "startSec": 159.117,
-      "durationSec": 55.017,
+      "startSec": 128.567,
+      "durationSec": 62.133,
       "cleared": true
     },
     {
       "wave": 4,
-      "startSec": 217.15,
-      "durationSec": 16.167,
+      "startSec": 193.717,
+      "durationSec": 49.4,
       "cleared": false
     }
   ],
@@ -128,54 +130,65 @@
     "overtimeWavesStarted": 0
   },
   "events": {
-    "total": 1711,
-    "perMinute": 440.003,
-    "perMinuteWithoutShots": 276.191,
-    "maxInOneTick": 7,
-    "ticksWith8OrMore": 0,
+    "total": 2013,
+    "perMinute": 496.798,
+    "perMinuteWithoutShots": 313.677,
+    "maxInOneTick": 27,
+    "ticksWith8OrMore": 5,
     "byType": {
-      "Shot": 637,
-      "EnemyHit": 445,
-      "EnemyKilled": 13,
-      "EnemyShot": 103,
-      "EnemySpawn": 22,
-      "EnemyLanded": 22,
-      "WalkerTell": 7,
-      "WalkerCharge": 7,
+      "Shot": 742,
+      "EnemyHit": 467,
+      "EnemyKilled": 27,
+      "EnemyShot": 68,
+      "EnemySpawn": 29,
+      "EnemyLanded": 32,
+      "WalkerTell": 11,
+      "WalkerCharge": 11,
       "Knock": 1,
+      "KnockImpact": 1,
       "MechHit": 12,
       "MechDead": 1,
-      "Heavy": 34,
-      "RingStart": 34,
-      "Combo": 10,
-      "Overheat": 8,
-      "Cooled": 7,
-      "Jet": 3,
+      "Heavy": 36,
+      "RingStart": 36,
+      "Combo": 8,
+      "Overheat": 9,
+      "Cooled": 9,
+      "Jet": 2,
       "Landed": 6,
-      "ChunkDamaged": 152,
-      "ChunkStage": 1,
-      "ScrapDropped": 13,
-      "ScrapCollected": 28,
+      "ChunkDamaged": 221,
+      "ChunkStage": 2,
+      "ChunkBroken": 1,
+      "ScrapDropped": 27,
+      "ScrapCollected": 90,
       "WaveStart": 4,
       "WaveCleared": 3,
-      "Marked": 6,
+      "Marked": 8,
       "RaidLost": 1,
-      "Repaired": 2,
-      "DroneTell": 103,
+      "Repaired": 3,
+      "DroneTell": 71,
       "PodMarker": 8,
       "PodLanded": 8,
-      "PodTaken": 6,
+      "PodTaken": 8,
       "ContractStep": 1,
-      "Overclock": 1,
+      "Overclock": 2,
       "CrateDropped": 1,
-      "CratePicked": 1
+      "CratePicked": 1,
+      "SniperTell": 15,
+      "SniperLock": 4,
+      "SniperShot": 2,
+      "SniperHop": 3,
+      "TickLatched": 6,
+      "TickShaken": 6,
+      "ShieldBlock": 5,
+      "BulwarkTell": 2,
+      "BulwarkBash": 2
     }
   },
   "feelTiming": {
     "tickMs": 16.667,
     "pressToCue": {
       "heavyPressToCueTicks": {
-        "answered": 34,
+        "answered": 36,
         "unanswered": 0,
         "mean": 1,
         "max": 1
@@ -187,22 +200,22 @@
         "max": 0
       },
       "jetPressToCueTicks": {
-        "answered": 3,
-        "unanswered": 12,
+        "answered": 2,
+        "unanswered": 14,
         "mean": 1,
         "max": 1
       }
     },
-    "fireHeldWhileHeatLockedTicks": 767
+    "fireHeldWhileHeatLockedTicks": 728
   },
-  "stateHash": "5d57ed40bda3590f",
+  "stateHash": "c9cf429bff1f2d68",
   "campaignAfter": [
     {
       "pilot": 0,
       "bank": 0,
       "level": 1,
-      "scrapHeld": 28,
-      "damageTaken": 121
+      "scrapHeld": 90,
+      "damageTaken": 154
     }
   ],
   "exception": null
