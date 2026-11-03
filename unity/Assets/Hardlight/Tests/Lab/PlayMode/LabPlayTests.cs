@@ -66,7 +66,7 @@ namespace Hardlight.LabTests
             panel.Session.Set(LabKnobs.Find("DashSpeed"), 40f); panel.Session.Set(LabKnobs.Find("WalkerHp"), 321f); panel.Session.WavesOn = false;
             panel.Apply();
             yield return null;
-            Assert.That(runner.Raid.Move.DashSpeed, Is.EqualTo(40f)); Assert.That(Hardlight.Sim.HlMoveTune.Default.DashSpeed, Is.EqualTo(22f));
+            Assert.That(runner.Raid.Move.DashSpeed, Is.EqualTo(40f)); Assert.That(Hardlight.Sim.HlMoveTune.Default.DashSpeed, Is.EqualTo(Hardlight.Sim.HlTune.DashSpeed));
             panel.Spawner.Kind = Hardlight.Sim.EnemyKind.Walker; panel.Spawner.Elite = true; panel.Spawner.Count = 2;
             int made = panel.Spawner.Spawn(runner.Raid);
             Assert.That(made, Is.GreaterThan(0));

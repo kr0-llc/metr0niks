@@ -35,7 +35,7 @@ namespace Hardlight.Lab
         {
             var l = new List<Knob>();
             // Movement
-            F(l, "Movement", "DashCooldown", 0f, 4f); F(l, "Movement", "HeatDrain", 5f, 60f); F(l, "Movement", "HeatLockout", 0f, 8f);
+            F(l, "Movement", "DashCooldown", 0f, 4f); F(l, "Movement", "HeatDrain", 5f, 60f); F(l, "Movement", "HeatLockout", 0.5f, 8f);
             F(l, "Movement", "MechArmor", 20f, 1000f);
             l.Add(new Knob
             {

@@ -12,6 +12,7 @@ namespace Hardlight.Lab
         public DateTime When; public float SceneTime; public int Tick, Level, Wave, EnemiesAlive;
         public bool WavesOn = true, God; public float TimeScale = 1f; public string Preset = "", RulesHash = "", Text = "", Shot = "";
         public int Spawned, SpawnedDrones, SpawnedWalkers, SpawnedElites;   // lab spawns into this raid (SpawnAt); wave enemies are not counted
+        public bool TunePending;                                   // the sliders differ from the live raid (not applied yet)
         public string Anim = "";                                // "Breaker / Walk (8 m/s) at 0.50 s, speed 1, turn 90" while the viewer is up
         public List<string> Changed = new List<string>();      // "RingGood 0.4 (default 0.31)"
     }
@@ -32,6 +33,7 @@ namespace Hardlight.Lab
               .Append(" · rules hash `").Append(n.RulesHash).Append("`\n");
             sb.Append("- Changed: ").Append(n.Changed.Count == 0 ? "none (defaults)" : string.Join(", ", n.Changed)).Append('\n');
             sb.Append("- Time scale: ").Append(n.TimeScale.ToString("0.##", Inv)).Append(" · god mode: ").Append(n.God ? "on" : "off").Append('\n');
+            if (n.TunePending) sb.Append("- TUNE PENDING, NOT APPLIED: the sliders differ from the raid being played (the Changed list below is what the sliders say, not what ran)").Append('\n');
             sb.Append("- Lab spawns this raid: ").Append(n.Spawned).Append(" (drones ").Append(n.SpawnedDrones).Append(", walkers ").Append(n.SpawnedWalkers).Append(", elites ").Append(n.SpawnedElites).Append(")\n");
             if (!string.IsNullOrEmpty(n.Anim)) sb.Append("- Animation: ").Append(n.Anim).Append('\n');
             if (!string.IsNullOrEmpty(n.Preset)) sb.Append("- Preset: ").Append(n.Preset).Append('\n');

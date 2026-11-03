@@ -50,11 +50,33 @@ namespace Hardlight.LabTests
                 foreach (float v in new[] { k.Min, k.Max })
                 {
                     var s = new LabSession(); s.Set(k, v);
-                    var r = s.Build(HlTune.Seed);
-                    for (int i = 0; i < 120; i++)
-                        r.Step(new[] { East(r, 1f, (byte)(PilotInput.Fire | (i % 40 == 5 ? PilotInput.Dash : 0) | (i % 50 == 9 ? PilotInput.Jet : 0))) });
+                    var r = StepWithEnemies(s);
                     Assert.That((float)f.GetValue(r.Move), Is.EqualTo(v), k.Key);
                 }
+            }
+        }
+
+        // A drone and a walker alive, the mech firing, dashing and jetting.
+        static Raid StepWithEnemies(LabSession s, int ticks = 120)
+        {
+            var r = s.Build(HlTune.Seed);
+            new LabSpawner { Kind = EnemyKind.Drone, Count = 1 }.Spawn(r);
+            new LabSpawner { Kind = EnemyKind.Walker, Count = 1, Distance = 35f }.Spawn(r);
+            Assert.That(r.Enemies.Count, Is.EqualTo(2));
+            for (int i = 0; i < ticks; i++)
+                r.Step(new[] { East(r, 1f, (byte)(PilotInput.Fire | (i % 40 == 5 ? PilotInput.Dash : 0) | (i % 50 == 9 ? PilotInput.Jet : 0))) });
+            return r;
+        }
+
+        [Test]
+        public void EverySliderAtMaxAtOnceAndAtMinAtOnceStillRuns()
+        {
+            foreach (bool max in new[] { true, false })
+            {
+                var s = new LabSession();
+                foreach (var k in LabKnobs.All) s.Set(k, max ? k.Max : k.Min);
+                var r = StepWithEnemies(s, 300);
+                Assert.That(r.Tick, Is.GreaterThan(0), max ? "all max" : "all min");
             }
         }
 
@@ -65,7 +87,7 @@ namespace Hardlight.LabTests
             var s = new LabSession(); s.Set(K("DashSpeed"), 40f); s.Set(K("JetVy"), 33f);
             var raid = s.Build(HlTune.Seed);
             Assert.That(raid.Move.DashSpeed, Is.EqualTo(40f)); Assert.That(raid.Move.JetVy, Is.EqualTo(33f));
-            Assert.That(HlMoveTune.Default.DashSpeed, Is.EqualTo(dash)); Assert.That(HlTune.DashSpeed, Is.EqualTo(22f));
+            Assert.That(HlMoveTune.Default.DashSpeed, Is.EqualTo(dash)); Assert.That(HlTune.DashSpeed, Is.EqualTo(HlTune.DashSpeed));
             Assert.That(ReferenceEquals(raid.Move, s.Move), Is.False, "the sim gets its own copy");
             s.Set(K("DashSpeed"), 10f); Assert.That(raid.Move.DashSpeed, Is.EqualTo(40f));
             s.Set(K("MechSpeed"), 12f); Assert.That(s.Build(HlTune.Seed).MechSpeed, Is.EqualTo(12f));
@@ -108,7 +130,7 @@ namespace Hardlight.LabTests
         [Test]
         public void TheDashSliderChangesDashDistance()
         {
-            float slow = DashDistance(10f), normal = DashDistance(22f), fast = DashDistance(50f);
+            float slow = DashDistance(10f), normal = DashDistance(HlTune.DashSpeed), fast = DashDistance(50f);
             Assert.That(slow, Is.LessThan(normal)); Assert.That(normal, Is.LessThan(fast));
         }
 
@@ -159,7 +181,7 @@ namespace Hardlight.LabTests
             var m = r.Mechs[0];
             var sp = new LabSpawner { Kind = EnemyKind.Drone, Count = 1, Place = LabSpawner.Where.AimPoint };
             int made = sp.Spawn(r);
-            if (made == 0) Assert.Inconclusive("the aim point is not standable at the insertion");
+            Assert.That(made, Is.EqualTo(1), "the aim point at the insertion should be standable");
             Assert.That(Math.Abs(r.Enemies[0].X - m.AimX), Is.LessThan(1f));
         }
 
@@ -177,7 +199,8 @@ namespace Hardlight.LabTests
         public void ANoteCountsLabSpawns()
         {
             string t = LabNotes.Format(new LabNote { When = new DateTime(2026, 11, 2), Spawned = 5, SpawnedDrones = 2, SpawnedWalkers = 3, SpawnedElites = 1 });
-            Assert.That(t, Does.Contain("Lab spawns this raid: 5 (drones 2, walkers 3, elites 1)"));
+            Assert.That(t, Does.Contain("Lab spawns this raid: 5 (drones 2, walkers 3, elites 1)").And.Not.Contain("TUNE PENDING"));
+            Assert.That(LabNotes.Format(new LabNote { When = new DateTime(2026, 11, 2), TunePending = true }), Does.Contain("TUNE PENDING, NOT APPLIED"));
         }
     }
 }

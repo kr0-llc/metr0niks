@@ -119,7 +119,7 @@ namespace Hardlight.Lab
                 When = now, SceneTime = Time.timeSinceLevelLoad, Tick = r.Tick, Level = r.LevelNo, Wave = r.Wave, WavesOn = Session.WavesOn,
                 Preset = Session.PresetName, RulesHash = Session.RulesHash(), Text = noteText.Trim(), Changed = ChangedList(),
             };
-            n.TimeScale = timeScale; n.God = Session.God;
+            n.TimeScale = timeScale; n.God = Session.God; n.TunePending = Key() != appliedKey;
             n.Spawned = Spawner.Total; n.SpawnedDrones = Spawner.Drones; n.SpawnedWalkers = Spawner.Walkers; n.SpawnedElites = Spawner.Elites;
             if (Anim.Spawned) n.Anim = $"{Anim.Kind} / {Anim.Clips[Mathf.Clamp(Anim.ClipIndex, 0, Anim.Clips.Length - 1)].Name} at {Anim.ClipTime:0.00} s, speed {Fmt(Anim.Speed)}, turn {Anim.Turn:0}" + (Anim.Playing ? "" : ", paused");
             foreach (var e in r.Enemies) if (e.Alive) n.EnemiesAlive++;
@@ -282,7 +282,8 @@ namespace Hardlight.Lab
         void DrawSpawn()
         {
             var sp = Spawner;
-            GUILayout.Label("Drops enemies in like a wave does. F7 spawns, F4 clears. They appear once the game runs (the sim is paused while this panel is open). "
+            GUILayout.Label("Drops enemies in like a wave does. F7 spawns, F4 clears. They appear at once but hold in their drop until this panel closes (the sim is paused while it is open). "
+                + "Turn Waves off on the Tune tab for a sandbox with only what you spawn. With waves on, Clear removes enemies without kills, which can end the current wave. "
                 + "Spawned and cleared enemies are not in the input log, so a raid with them cannot replay.");
             int kind = GUILayout.Toolbar(sp.Kind == EnemyKind.Drone ? 0 : 1, new[] { "Drone", "Walker" });
             sp.Kind = kind == 0 ? EnemyKind.Drone : EnemyKind.Walker;
