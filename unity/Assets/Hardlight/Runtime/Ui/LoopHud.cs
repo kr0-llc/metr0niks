@@ -24,6 +24,8 @@ namespace Hardlight.Runtime.Ui
             var s = c.gameObject.AddComponent<LoopHud>(); s.game = g; s.run = r; s.Build(); return s;
         }
 
+        readonly System.Collections.Generic.List<Vector2> placedTags = new System.Collections.Generic.List<Vector2>();
+
         void Build()
         {
             var root = HlUi.Node(transform, "Loop");
@@ -75,7 +77,7 @@ namespace Hardlight.Runtime.Ui
             }
 
             // pods
-            int k = 0; var cam = run.Cam; var size = ((RectTransform)transform).rect.size;
+            int k = 0; var cam = run.Cam; var size = ((RectTransform)transform).rect.size; placedTags.Clear();
             // look 6: only the nearest two pods are tagged, and a tag fades out near the mech (under 6 m) or over the middle of the screen
             int n1 = -1, n2 = -1; float d1 = float.MaxValue, d2 = float.MaxValue;
             for (int pi = 0; pi < r.Pods.Count; pi++)
@@ -107,6 +109,7 @@ namespace Hardlight.Runtime.Ui
                     pos = dir * s;
                 }
                 pos.y = Mathf.Max(pos.y, -size.y * 0.5f + 330f);   // the tag and its label stay above the hand cards and the Bandwidth line (QA 2026-11-03)
+                pos = PodTagLayout.Resolve(pos, size, -size.y * 0.5f + 330f, placedTags); placedTags.Add(pos);   // and off the contract card and the other tag (QA run 3, UX-4)
                 im.rectTransform.anchoredPosition = pos;
                 float fade = Mathf.InverseLerp(6f, 12f, Mathf.Sqrt((o.X - m.X) * (o.X - m.X) + (o.Z - m.Z) * (o.Z - m.Z)));
                 if (on && pos.magnitude < 120f) fade = Mathf.Min(fade, 0.2f);

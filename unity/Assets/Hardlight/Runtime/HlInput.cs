@@ -23,6 +23,20 @@ namespace Hardlight.Runtime
         byte slot;                                           // a hand slot (1 to 3) pressed since the last tick
         Raid raidForCursor;
 
+        // The map cursor stays on the district (generated size, not a constant); the pan may go a small margin past its edge.
+        public const float PanMargin = 24f;
+        public static Vector3 ClampCursor(Vector3 c, Raid raid)
+        {
+            float w = raid != null ? raid.District.Grid.W : Hardlight.Gen.RaidGen.L, d = raid != null ? raid.District.Grid.D : Hardlight.Gen.RaidGen.D;
+            c.x = Mathf.Clamp(c.x, 1, w - 1); c.z = Mathf.Clamp(c.z, 1, d - 1); return c;
+        }
+        public static Vector2 ClampPan(Vector2 pan, Vector2 mechXZ, Raid raid)
+        {
+            float w = raid != null ? raid.District.Grid.W : Hardlight.Gen.RaidGen.L, d = raid != null ? raid.District.Grid.D : Hardlight.Gen.RaidGen.D;
+            float x = Mathf.Clamp(mechXZ.x + pan.x, -PanMargin, w + PanMargin), z = Mathf.Clamp(mechXZ.y + pan.y, -PanMargin, d + PanMargin);
+            return new Vector2(x - mechXZ.x, z - mechXZ.y);
+        }
+
         public void Poll()
         {
             var k = Keyboard.current; var m = Mouse.current;
@@ -37,7 +51,7 @@ namespace Hardlight.Runtime
                     {
                         var (wx, wz) = HlControls.MoveFromCamera(Chase.Yaw, px, pz);
                         var pan = Chase.NetPan + new Vector2(wx, wz) * (110f * Chase.NetZoom * Time.unscaledDeltaTime);
-                        Chase.NetPan = Vector2.ClampMagnitude(pan, ChaseCamera.NetPanMax);
+                        Chase.NetPan = ClampPan(pan, Chase.MechFeetXZ, raidForCursor);
                     }
                 }
                 if (m != null)
@@ -63,7 +77,7 @@ namespace Hardlight.Runtime
                         var d = m.delta.ReadValue() * 0.12f;
                         var (cx, cz) = HlControls.MoveFromCamera(Chase.Yaw, d.x, d.y);
                         var c = Net.Cursor + new Vector3(cx, 0, cz);
-                        c.x = Mathf.Clamp(c.x, 1, 190); c.z = Mathf.Clamp(c.z, 1, 190);
+                        c = ClampCursor(c, raidForCursor);
                         c.y = raidForCursor != null ? raidForCursor.FloorAt(c.x, c.z, 1f, 40) : c.y;
                         Net.Cursor = c;
                     }

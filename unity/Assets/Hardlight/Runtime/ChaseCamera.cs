@@ -63,8 +63,10 @@ namespace Hardlight.Runtime
 
         public ViewParams Params() => CameraViews.For(View, Distance, MinDistance, Height, Shoulder, Fov);
 
+        public Vector2 MechFeetXZ;   // the followed mech's feet, for clamping the map pan
         public void Follow(Vector3 mechFeet, District d, float dt)
         {
+            MechFeetXZ = new Vector2(mechFeet.x, mechFeet.z);
             var vp = Params();
             Pitch = Mathf.Clamp(Pitch, vp.PitchMin, vp.PitchMax);
             // under the deck (a ceiling within 12 m over the mech's head) the camera drops to shoulder height and stays
