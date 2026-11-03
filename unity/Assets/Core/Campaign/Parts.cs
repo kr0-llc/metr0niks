@@ -5,8 +5,8 @@ namespace Metr0niks.Core
 {
     public enum Slot : byte { Core, ArmR, ArmL, Shoulder, Legs, Reactor }
     public enum Rarity : byte { Common, Rare, Epic }
-    public enum GunKind : byte { Minigun, Shotgun, Plasma, Rail }
-    public enum HeavyKind : byte { Pile, Buster, Winch }
+    public enum GunKind : byte { Minigun, Shotgun, Rail = 3 }                     // Arm-R, the light gun (Plasma left for the heavy slot, 2026-11-02)
+    public enum HeavyKind : byte { Pile, Buster, Winch, Plasma }                  // Arm-L, the heavy (RMB); Plasma is a held beam on an energy meter, no ATB ring
     public enum ActiveKind : byte { None, Mortar, FlashVent }          // the shoulder's Q
     public enum PartSource : byte { Shop, Blueprint, Crate }            // how a part reaches the garage (plan A2, item 6)
     // Five synergy lanes (plan A2, item 4): a build leans on three or more parts of one lane.
@@ -34,7 +34,7 @@ namespace Metr0niks.Core
         {
             new PartDef { Id = "minigun", Name = "Minigun", Slot = Slot.ArmR, Rarity = Rarity.Common, Cost = 0, Weight = 14, Gun = GunKind.Minigun, Desc = "A fast stream of light rounds. Heats up quickly." },
             new PartDef { Id = "shotgun", Name = "Shotgun", Slot = Slot.ArmR, Rarity = Rarity.Rare, Cost = 25, Power = 10, Weight = 18, Heat = 15, Gun = GunKind.Shotgun, Lanes = Lanes.Swarm, Desc = "Six pellets in a wide blast every 0.55 s. Brutal inside 30 m, weak past it, hot." },
-            new PartDef { Id = "plasma", Name = "Plasma cutter", Slot = Slot.ArmR, Rarity = Rarity.Rare, Cost = 45, Power = 5, Weight = 12, Heat = 20, Gun = GunKind.Plasma, Lanes = Lanes.City, Verb = "Hold it on a pillar and cut it down in about a second", Desc = "14 shots a second, 3.2 damage, short range. Ignores loader armour and does four times the structure damage. Fills heat fast." },
+            new PartDef { Id = "plasma", Name = "Plasma cutter", Slot = Slot.ArmL, Rarity = Rarity.Rare, Cost = 45, Power = 5, Weight = 12, Heat = 20, Heavy = HeavyKind.Plasma, Lanes = Lanes.City, Verb = "Hold right click to cut a pillar down in about a second", Desc = "Heavy arm: hold RMB for a beam, 14 hits a second, 3.2 damage, short range. Ignores loader armour and does four times the structure damage. About 4 s of energy, then a lockout until it recharges; no ATB ring while it is fitted." },
             new PartDef { Id = "rail", Name = "Rail rifle", Slot = Slot.ArmR, Rarity = Rarity.Epic, Cost = 110, Power = 15, Weight = 22, Speed = -4, Heat = 15, Gun = GunKind.Rail, Source = PartSource.Blueprint, SourceLevel = 3, Lanes = Lanes.Timing | Lanes.Swarm, Verb = "Line them up: one slug through every enemy in the line", Desc = "One 34 damage slug every 1.1 s through every enemy in line and up to 3 voxels. Full damage to loaders. 24 heat a shot." },
             new PartDef { Id = "pile", Name = "Pile-bunker", Slot = Slot.ArmL, Rarity = Rarity.Common, Cost = 0, Weight = 14, Heavy = HeavyKind.Pile, Lanes = Lanes.Timing, Desc = "Melee spike on the ATB ring. Miss and it takes 1.5 s to retract." },
             new PartDef { Id = "buster", Name = "Bunker-buster", Slot = Slot.ArmL, Rarity = Rarity.Rare, Cost = 90, Power = 20, Weight = 34, Speed = -5, Heat = 10, Heavy = HeavyKind.Buster, Torso = 0.75f, Lanes = Lanes.City, Desc = "The ATB shot is a 70 damage shell that blasts a 6 m hole. Recoil shoves you back; the torso turns 25% slower." },

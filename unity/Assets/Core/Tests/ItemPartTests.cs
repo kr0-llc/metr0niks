@@ -21,8 +21,8 @@ namespace Metr0niks.Core.Tests
         [Test]
         public void PackA_HasTheGddNumbers()
         {
-            var plasma = Parts.Get("plasma"); Assert.AreEqual((Slot.ArmR, Rarity.Rare, 45), (plasma.Slot, plasma.Rarity, plasma.Cost));
-            Assert.AreEqual((5f, 12f, 20f), (plasma.Power, plasma.Weight, plasma.Heat)); Assert.AreEqual(GunKind.Plasma, plasma.Gun);
+            var plasma = Parts.Get("plasma"); Assert.AreEqual((Slot.ArmL, Rarity.Rare, 45), (plasma.Slot, plasma.Rarity, plasma.Cost));
+            Assert.AreEqual((5f, 12f, 20f), (plasma.Power, plasma.Weight, plasma.Heat)); Assert.AreEqual(HeavyKind.Plasma, plasma.Heavy); Assert.IsNull(plasma.Gun, "the cutter is a heavy now, not a light gun");
             var rail = Parts.Get("rail"); Assert.AreEqual((Slot.ArmR, Rarity.Epic, 110), (rail.Slot, rail.Rarity, rail.Cost));
             Assert.AreEqual((15f, 22f, -4f, 15f), (rail.Power, rail.Weight, rail.Speed, rail.Heat)); Assert.AreEqual(GunKind.Rail, rail.Gun);
             var winch = Parts.Get("winch"); Assert.AreEqual((Slot.ArmL, Rarity.Rare, 55), (winch.Slot, winch.Rarity, winch.Cost));
@@ -67,10 +67,21 @@ namespace Metr0niks.Core.Tests
         }
 
         [Test]
+        public void ASaveWithThePlasmaCutterOnArmR_MovesItToArmL()
+        {
+            var s = CampaignSave.NewCampaign(7); s.Owned.Add(new OwnedPart { Id = "plasma" });
+            s.Fitted[(int)Slot.ArmR] = "plasma";
+            s.Migrate();
+            Assert.AreEqual("plasma", s.Fitted[(int)Slot.ArmL]); Assert.AreEqual("minigun", s.Fitted[(int)Slot.ArmR]);
+            Assert.IsNull(s.Validate(P), "the migrated save is valid");
+        }
+
+        [Test]
         public void TheStatsReachTheLoadout()
         {
             MechStats Of(string id) { var l = Loadout.Starter(); l.Fitted[(int)Parts.Get(id).Slot] = id; return l.Derive(P); }
-            Assert.AreEqual(GunKind.Plasma, Of("plasma").Gun); Assert.AreEqual(GunKind.Rail, Of("rail").Gun);
+            Assert.AreEqual(HeavyKind.Plasma, Of("plasma").Heavy); Assert.AreEqual(GunKind.Minigun, Of("plasma").Gun, "the cutter leaves the Arm-R minigun alone"); Assert.AreEqual(GunKind.Rail, Of("rail").Gun);
+            Assert.AreEqual(HeavyKind.Pile, Of("rail").Heavy, "the rail rifle leaves the Arm-L pile-bunker alone"); Assert.AreEqual(GunKind.Minigun, Of("winch").Gun, "the winch leaves the Arm-R minigun alone");
             Assert.AreEqual(HeavyKind.Winch, Of("winch").Heavy);
             Assert.AreEqual(ActiveKind.Mortar, Of("mortar").Active); Assert.AreEqual(ActiveKind.FlashVent, Of("vent").Active);
             Assert.IsTrue(Of("nanite").Nanite); Assert.IsFalse(Loadout.Starter().Derive(P).Nanite);

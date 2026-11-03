@@ -133,7 +133,9 @@ namespace Hardlight.Sim
         // ---- Pack A items (plan A2). GDD lengths x Len (LenK x MechScale: the mech is 1.6 m in the GDD and MechHeight here, so Len follows the mech's size). Structure numbers are
         // chunk health (a pillar is 150): one plasma second is 112, a rail slug at most 60 a chunk, a mortar volley 160.
         public const float Len = LenK * MechScale;
-        public const float PlasmaRate = 14f, PlasmaDmg = 3.2f, PlasmaRange = 5f * Len, PlasmaSpread = 0.03f, PlasmaHeat = 4f, PlasmaStruct = 8f;   // 4x the minigun's 2 a shot
+        public const float PlasmaRate = 14f, PlasmaDmg = 3.2f, PlasmaRange = 5f * Len, PlasmaSpread = 0.03f, PlasmaHeat = 1f, PlasmaStruct = 8f;   // 4x the minigun's 2 a hit
+        // The cutter is a held beam on the heavy arm: PlasmaCap seconds of beam from full, then a lockout until the meter has refilled at PlasmaRecharge seconds of beam a second (~2.7 s from empty).
+        public const float PlasmaCap = 4f, PlasmaRecharge = 1.5f;
         public const float RailEvery = 1.1f, RailDmg = 34f, RailRange = 31f * Len, RailHeat = 24f, RailVoxels = 3, RailStructVoxel = 30f, RailStructCap = 60f;
         public const float WinchDmg = 20f, WinchRange = 8f * Len, WinchRangePerfect = 10f * Len, WinchStandoff = 7f, WinchReelMax = 36f, WinchTime = 0.3f;
         public const float WinchStruct = 20f, WinchStructPerfect = 120f;   // a Perfect on a pillar tears it out whatever its health

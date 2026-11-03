@@ -79,6 +79,10 @@ namespace Hardlight.Sim
         DecoyStart,      // A mech; X..Z the hologram; V seconds
         DecoyEnd,        // X..Z
         SupplyDropped,   // A pod id, B type; X..Z where it will land; V seconds to landing (PodMarker also fires)
+        // ---- the plasma cutter's beam (heavy arm, held RMB)
+        BeamOn,          // A mech; X..Z the mech; V energy seconds left
+        BeamOff,         // A mech; B 1 the meter ran dry (lockout), 0 released; V energy seconds left
+        BeamReady,       // A mech (the meter is full again and the lockout is over)
     }
 
     public struct HlEvent

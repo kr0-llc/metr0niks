@@ -33,6 +33,7 @@ namespace Hardlight.Sim
         public byte Prev;                                 // last tick's buttons, for presses
         public MechStats Stats = MechStats.Of(Loadout.Starter(), RulesProfile.Default);   // what its loadout gives (M2)
         public Loadout Loadout = Loadout.Starter();
+        public float BeamE = -1, BeamCool; public bool BeamLock, Beaming;   // plasma cutter (heavy arm): energy seconds left (-1 = not yet filled), time to the next hit, locked out until full, beam on
         public float AbilCd, UnhitT, NaniteAcc;           // Pack A: shoulder active cooldown; seconds since damage and the repair not yet reported (Nanite core)
         public int CratePart;                             // Pack A: the salvage crate this pilot carries, as a Parts.All index + 1 (0 none)
         public float Taken, Overclock;                    // damage taken this raid (wear); Overclock pod time left
@@ -201,11 +202,11 @@ namespace Hardlight.Sim
             if (p.Firing && p.Cool <= 0)
             {
                 if (p.Stats.Gun == GunKind.Shotgun) { fireShotgun(p); p.Cool = Math.Max(p.Cool, -dt) + HlTune.ShotgunEvery; }
-                else if (p.Stats.Gun == GunKind.Plasma) { firePlasma(p); p.Cool = Math.Max(p.Cool, -dt) + 1f / HlTune.PlasmaRate; }
                 else if (p.Stats.Gun == GunKind.Rail) { fireRail(p); p.Cool = Math.Max(p.Cool, -dt) + HlTune.RailEvery; }
                 else { fireMinigun(p); p.Cool = Math.Max(p.Cool, -dt) + 1f / Move.GunRate; }
             }
-            updatePile(p, dt, (pressed & PilotInput.Heavy) != 0, inp.Has(PilotInput.Heavy));
+            if (p.Stats.Heavy == HeavyKind.Plasma) updateBeam(p, dt, (pressed & PilotInput.Heavy) != 0, inp.Has(PilotInput.Heavy));   // the cutter has no ATB ring
+            else updatePile(p, dt, (pressed & PilotInput.Heavy) != 0, inp.Has(PilotInput.Heavy));
         }
 
         void moveMech(Mech p, PilotInput inp, byte pressed, float dt)
@@ -646,6 +647,7 @@ namespace Hardlight.Sim
                 h.F(p.Taken); h.F(p.Overclock); h.U(p.Loadout.Hash()); h.B(p.InMap); h.B(p.Braced); h.U(p.PrevPower); h.B(p.Vote);
                 if (p.Stats.Active != ActiveKind.None) h.F(p.AbilCd);
                 if (p.Stats.Nanite) { h.F(p.UnhitT); h.F(p.NaniteAcc); }
+                if (p.Stats.Heavy == HeavyKind.Plasma) { h.U(0xBEA); h.F(p.BeamE); h.F(p.BeamCool); h.B(p.BeamLock); h.B(p.Beaming); }
                 if (p.CratePart != 0) h.U((ulong)p.CratePart);
             }
             foreach (var e in Enemies)

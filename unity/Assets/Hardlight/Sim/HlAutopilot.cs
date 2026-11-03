@@ -34,13 +34,15 @@ namespace Hardlight.Sim
                 ax = tgt.X; ay = tgt.CentreY; az = tgt.Z;
                 float dx = tgt.X - p.X, dz = tgt.Z - p.Z, d = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz));
                 var gun = p.Stats.Gun;
-                if ((p.Heat < 85 || p.Over > 0) && !(gun == GunKind.Plasma && d > HlTune.PlasmaRange * 0.95f)) b |= PilotInput.Fire;
+                if (p.Heat < 85 || p.Over > 0) b |= PilotInput.Fire;
                 // strafe across the line of fire (orbs are aimed where the mech is, not where it will be); turn back at a wall
                 if ((strafeT -= dt) <= 0 || (strafeT < 2.4f && p.Speed < 2f)) { strafeT = 3f; strafeSign = -strafeSign; }
                 float ux = dx / d, uz = dz / d;
                 bool heavyOk = p.Stats.Heavy == HeavyKind.Winch ? d < HlTune.WinchRange - 6f : tgt.Kind == EnemyKind.Walker && d < r.Move.PileReach + tgt.R + 3;
-                if (heavyOk && p.Atb >= RulesProfile.Default.AtbFill && p.Over <= 0 && p.Ring < 0) b |= PilotInput.Heavy;
-                if (p.Ring >= 0 && p.Ring < RulesProfile.Default.RingTarget - dt * 0.5f) b |= PilotInput.Heavy;   // hold to the target, release on it
+                bool beam = p.Stats.Heavy == HeavyKind.Plasma;
+                if (beam) { if (d < HlTune.PlasmaRange * 0.95f && !p.BeamLock) b |= PilotInput.Heavy; }   // hold the beam on whatever is close
+                else if (heavyOk && p.Atb >= RulesProfile.Default.AtbFill && p.Over <= 0 && p.Ring < 0) b |= PilotInput.Heavy;
+                if (!beam && p.Ring >= 0 && p.Ring < RulesProfile.Default.RingTarget - dt * 0.5f) b |= PilotInput.Heavy;   // hold to the target, release on it
                 if (tgt.Kind == EnemyKind.Walker && tgt.State == EState.Tell && d < 22) { mx = -uz * strafeSign; mz = ux * strafeSign; b |= PilotInput.Dash; }
                 else if (tgt.Kind == EnemyKind.Drone)
                 {
@@ -50,7 +52,7 @@ namespace Hardlight.Sim
                 else if (d > 34) { mx = ux; mz = uz; }
                 else if (tgt.Kind == EnemyKind.Walker && p.Atb >= RulesProfile.Default.AtbFill) { mx = ux; mz = uz; }
                 else { mx = -uz * strafeSign * .8f - ux * (d < 18 ? .6f : 0); mz = ux * strafeSign * .8f - uz * (d < 18 ? .6f : 0); }
-                if (gun == GunKind.Plasma && d > HlTune.PlasmaRange * 0.8f) { mx = ux; mz = uz; }   // the cutter is short range: close in
+                if (beam && d > HlTune.PlasmaRange * 0.8f && !p.BeamLock) { mx = ux; mz = uz; }   // the cutter is short range: close in
                 if (p.Stats.Active == ActiveKind.Mortar && p.AbilCd <= 0 && p.Over <= 0 && d >= HlTune.MortarMin + 3f && d <= HlTune.MortarMax - 5f) b |= PilotInput.Ability;
             }
             else
@@ -77,6 +79,12 @@ namespace Hardlight.Sim
                 Steer(r, p, gx, gy, gz, out mx, out mz);
                 ax = p.X + mx * 40; ay = p.Y + HlTune.EyeHeight; az = p.Z + mz * 40;
                 if (mx == 0 && mz == 0) { ax = p.X + fx * 40; az = p.Z + fz * 40; }
+                if (p.Stats.Heavy == HeavyKind.Plasma && !p.BeamLock && p.Over <= 0)
+                {   // the cutter: hold the beam on a pillar that stands in its range along the way
+                    Raid.HeavyMuzzle(p, out float tx, out float ty, out float tz);
+                    float ddx = ax - tx, ddy = ay - ty, ddz = az - tz, dd = Math.Max(0.1f, (float)Math.Sqrt(ddx * ddx + ddy * ddy + ddz * ddz));
+                    if (r.District.Ray(tx, ty, tz, ddx / dd, ddy / dd, ddz / dd, HlTune.PlasmaRange * 0.95f, out int hx, out int hy, out int hz, out _) && r.District.ChunkAtCell(hx, hy, hz)?.Kind == ChunkKind.Pillar) b |= PilotInput.Heavy;
+                }
             }
             // the flash-vent: in a lockout, about to lock, or with three or more enemies close
             if (p.Stats.Active == ActiveKind.FlashVent && p.AbilCd <= 0)

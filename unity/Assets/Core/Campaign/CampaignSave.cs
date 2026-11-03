@@ -79,6 +79,14 @@ namespace Metr0niks.Core
             if (Hand == null || Hand.Length == 0) Hand = Loadout.DefaultHand();   // saves from before the hand
             if (Salvaged == null) Salvaged = new List<string>();
             for (int i = 0; i < Fitted.Length; i++) if (Fitted[i] == "") Fitted[i] = null;
+            // a part that moved slot (the plasma cutter went from Arm-R to Arm-L, 2026-11-02): fit it where it belongs, the starter back where it was
+            for (int i = 0; i < Fitted.Length; i++)
+            {
+                var mp = Parts.Get(Fitted[i]);
+                if (mp == null || (int)mp.Slot == i) continue;
+                if (Fitted[(int)mp.Slot] == Parts.Starter[(int)mp.Slot]) Fitted[(int)mp.Slot] = mp.Id;
+                Fitted[i] = Parts.Starter[i];
+            }
         }
     }
 }

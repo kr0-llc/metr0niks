@@ -4,7 +4,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
-    // Pack A (plan A2): the plasma cutter and rail rifle (light guns), the mag-winch (heavy, on the ATB ring), the siege mortar and
+    // Pack A (plan A2): the rail rifle (Arm-R light gun), the plasma cutter (Arm-L heavy, a held beam on an energy meter), the mag-winch (Arm-L heavy, on the ATB ring), the siege mortar and
     // Cryo flash-vent (the shoulder's Q), the Nanite core, and the Elite's salvage crate. The Reactor Mk2 is only stats (power
     // shortens the ATB fill: Core). Numbers: HlTune "Pack A items". No new RNG draw outside the plasma's spread, so a raid
     // without these parts plays and hashes exactly as before.
@@ -20,11 +20,44 @@ namespace Hardlight.Sim
             if (st.Nanite) updateNanite(p, dt);
         }
 
-        // ---- plasma cutter: a short hitscan beam, 14 a second; ignores walker armour; 4x the minigun's structure damage a shot
+        // ---- plasma cutter (heavy arm, hold RMB): a short hitscan beam, 14 hits a second, on an energy meter. PlasmaCap seconds from full,
+        // then it locks out until the meter has refilled at PlasmaRecharge seconds a second. It ignores walker armour and does 4x the
+        // minigun's structure damage a hit. No ATB ring while it is fitted; the Arm-R gun is untouched.
+
+        public static float BeamFrac(Mech p) => p.BeamE < 0 ? 1f : Math.Min(1f, p.BeamE / HlTune.PlasmaCap);
+
+        void updateBeam(Mech p, float dt, bool press, bool held)
+        {
+            if (p.BeamE < 0) p.BeamE = HlTune.PlasmaCap;
+            p.Cue -= dt; p.BeamCool -= dt;
+            if (held && p.Over <= 0 && !p.BeamLock && p.BeamE > 0)
+            {
+                if (!p.Beaming) { p.Beaming = true; Emit(HlEv.BeamOn, p.Idx, 0, p.X, p.Y, p.Z, p.BeamE); }
+                p.BeamE = Math.Max(0, p.BeamE - dt);
+                if (p.BeamCool <= 0) { firePlasma(p); p.BeamCool = Math.Max(p.BeamCool, -dt) + 1f / HlTune.PlasmaRate; }
+                if (p.BeamE <= 0) { p.BeamLock = true; p.Beaming = false; Emit(HlEv.BeamOff, p.Idx, 1, p.X, p.Y, p.Z, 0); }
+                return;
+            }
+            if (p.Beaming) { p.Beaming = false; Emit(HlEv.BeamOff, p.Idx, 0, p.X, p.Y, p.Z, p.BeamE); }
+            else if (press && (p.BeamLock || p.Over > 0) && p.Cue <= 0) { p.Cue = .6f; Emit(HlEv.HeavyDenied, p.Idx); }
+            if (p.BeamE < HlTune.PlasmaCap)
+            {
+                p.BeamE = Math.Min(HlTune.PlasmaCap, p.BeamE + HlTune.PlasmaRecharge * dt);
+                if (p.BeamLock && p.BeamE >= HlTune.PlasmaCap) { p.BeamLock = false; Emit(HlEv.BeamReady, p.Idx); }
+            }
+        }
+
+        // The nozzle: on the heavy arm, the side the bunker-buster fires from.
+        public static void HeavyMuzzle(Mech p, out float x, out float y, out float z)
+        {
+            Forward(p.Aim, out float fx, out float fz);
+            const float s = HlTune.MechScale;
+            x = p.X + fx * 4f * s + fz * 2.8f * s; z = p.Z + fz * 4f * s - fx * 2.8f * s; y = p.Y + HlTune.EyeHeight - 1.2f * s;
+        }
 
         void firePlasma(Mech p)
         {
-            Muzzle(p, out float tx, out float ty, out float tz);
+            HeavyMuzzle(p, out float tx, out float ty, out float tz);
             float dx = p.AimX - tx, dy = p.AimY - ty, dz = p.AimZ - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
             if (d < 4f) { Forward(p.Aim, out dx, out dz); dy = 0; d = 1; }
             float sp = HlTune.PlasmaSpread;
@@ -42,7 +75,8 @@ namespace Hardlight.Sim
                 best = wd; hit = null; kind = 2;
                 District.Damage(hx, hy, hz, HlTune.PlasmaStruct, p.Idx);
             }
-            if (hit != null) { kind = 1; hitEnemy(hit, HlTune.PlasmaDmg, p.Idx, HitKind.Light, Grade.None, true); }
+            // a light hit scales with the Arm-R gun's Mk; the cutter is a heavy, so swap that for its own Mk
+            if (hit != null) { kind = 1; hitEnemy(hit, HlTune.PlasmaDmg * p.Stats.HeavyUp / p.Stats.GunUp, p.Idx, HitKind.Light, Grade.None, true); }
             Emit(HlEv.Shot, p.Idx, kind, tx, ty, tz, 2, Grade.None, tx + ux * best, ty + uy * best, tz + uz * best);
             addHeat(p, HlTune.PlasmaHeat);
         }
