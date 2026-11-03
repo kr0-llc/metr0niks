@@ -1,0 +1,42 @@
+{
+ "name": "pt-bulwark",
+ "level": 3,
+ "wave": 4,
+ "loadout": "demolition",
+ "flags": {
+  "god": true
+ },
+ "spawns": [
+  "bulwark 2 ahead 35"
+ ],
+ "script": [
+  {
+   "t": 2,
+   "cmd": "screenshot bulwark-t02"
+  },
+  {
+   "t": 5,
+   "cmd": "screenshot bulwark-t05"
+  },
+  {
+   "t": 8,
+   "cmd": "screenshot bulwark-t08"
+  },
+  {
+   "t": 12,
+   "cmd": "screenshot bulwark-t12"
+  },
+  {
+   "t": 16,
+   "cmd": "screenshot bulwark-t16"
+  },
+  {
+   "t": 22,
+   "cmd": "screenshot bulwark-t22"
+  },
+  {
+   "t": 30,
+   "cmd": "screenshot bulwark-t30"
+  }
+ ]
+}

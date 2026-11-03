@@ -78,6 +78,7 @@ namespace Hardlight.Tests.QA
     public sealed class OptimizerPolicy : IQaPolicy
     {
         readonly HlAutopilot ap; readonly int idx; readonly bool powers;
+        public Func<Raid, Mech, bool> CastGate;   // playtester: the ace casts only when this says it is safe to brace
         int castStep = -1; Power castPower; int castSlot; float cx, cy, cz;
         public OptimizerPolicy(int idx, bool powers = true) { this.idx = idx; this.powers = powers; ap = new HlAutopilot(idx); }
 
@@ -98,7 +99,7 @@ namespace Hardlight.Tests.QA
             byte b = i.Buttons;
             if (p.Ring < 0 && p.Over <= 0 && p.Retract <= 0 && p.Atb >= RulesProfile.Default.AtbFill && NearEnemy(r, p)) b |= PilotInput.Heavy;
             var o2 = PilotInput.Make(i.MoveXf, i.MoveZf, i.AimXf, i.AimYf, i.AimZf, b);
-            if (powers && r.Tick % 30 == idx && PlanCast(r, p)) { castStep = 0; }
+            if (powers && r.Tick % 30 == idx && (CastGate == null || CastGate(r, p)) && PlanCast(r, p)) { castStep = 0; }
             return o2;
         }
 

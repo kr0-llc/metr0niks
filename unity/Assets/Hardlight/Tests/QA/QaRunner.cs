@@ -80,7 +80,7 @@ namespace Hardlight.Tests.QA
 
     public static class QaRunner
     {
-        public static readonly QaPersona[] Personas = { new RookiePersona(), new OptimizerPersona(), new CoopPersona(), new FeelPersona() };
+        public static readonly QaPersona[] Personas = { new RookiePersona(), new OptimizerPersona(), new CoopPersona(), new FeelPersona(), new KiterPersona(), new AcePersona() };
         public const float MaxSeconds = 900f;                                   // a run that lasts longer than this is a timeout
 
         // What a player is assumed to carry into level L (scrap banked from the earlier levels; level 1 starts empty).
@@ -128,6 +128,7 @@ namespace Hardlight.Tests.QA
                     after.Add(new JObj().Put("pilot", i).Put("bank", camps[i].Save.Bank).Put("level", camps[i].Save.Level).Put("scrapHeld", raid.Mechs[i].Scrap).Put("damageTaken", raid.Mechs[i].Taken));
                 }
                 body.Put("campaignAfter", after);
+                if (pilots[0] is IQaReport rep) body.Put("policy", rep.Report());
                 if (persona.VerifyReplay)
                 {
                     ulong live = raid.StateHash(), again = log.Replay().StateHash();

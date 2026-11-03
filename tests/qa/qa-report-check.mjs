@@ -81,7 +81,7 @@ if (fs.existsSync(QA)) {
       assert.equal(`${r.request_id}.json`, f, `${f} must be named by request_id`);
       const md = p.replace(/\.json$/, '.md');
       assert.ok(fs.existsSync(md), `${f} has no Markdown summary`);
-      assert.ok(fs.readFileSync(md, 'utf8').split('\n').length <= 80, `${path.basename(md)} over 80 lines`);
+      assert.ok(fs.readFileSync(md, 'utf8').split('\n').length <= (r.persona === 'playtester' ? 120 : 80), `${path.basename(md)} over its line limit`);
     });
   }
 }

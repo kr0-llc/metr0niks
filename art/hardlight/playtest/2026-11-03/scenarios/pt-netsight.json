@@ -1,0 +1,35 @@
+{
+ "name": "pt-netsight",
+ "level": 2,
+ "wave": 3,
+ "hand": [
+  1,
+  4,
+  5
+ ],
+ "bandwidth": 100,
+ "netsight": true,
+ "flags": {
+  "infinite": [
+   "bandwidth"
+  ]
+ },
+ "spawns": [
+  "walker 3 ahead 40",
+  "drone 3 ahead 50"
+ ],
+ "script": [
+  {
+   "t": 1,
+   "cmd": "screenshot netsight-t01"
+  },
+  {
+   "t": 3,
+   "cmd": "screenshot netsight-t03"
+  },
+  {
+   "t": 6,
+   "cmd": "screenshot netsight-t06"
+  }
+ ]
+}

@@ -1,0 +1,58 @@
+{
+ "name": "pt-pods",
+ "level": 2,
+ "wave": 5,
+ "flags": {
+  "god": true
+ },
+ "script": [
+  {
+   "t": 3,
+   "cmd": "screenshot pods-t03"
+  },
+  {
+   "t": 8,
+   "cmd": "screenshot pods-t08"
+  },
+  {
+   "t": 11,
+   "cmd": "screenshot pods-t11"
+  },
+  {
+   "t": 13,
+   "cmd": "screenshot pods-t13"
+  },
+  {
+   "t": 20,
+   "cmd": "screenshot pods-t20"
+  },
+  {
+   "t": 28,
+   "cmd": "screenshot pods-t28"
+  },
+  {
+   "t": 12,
+   "cmd": "tp pod"
+  },
+  {
+   "t": 30,
+   "cmd": "clear queue"
+  },
+  {
+   "t": 30,
+   "cmd": "killall"
+  },
+  {
+   "t": 31,
+   "cmd": "screenshot pods-after-t31"
+  },
+  {
+   "t": 33,
+   "cmd": "screenshot pods-after-t33"
+  },
+  {
+   "t": 36,
+   "cmd": "screenshot pods-after-t36"
+  }
+ ]
+}

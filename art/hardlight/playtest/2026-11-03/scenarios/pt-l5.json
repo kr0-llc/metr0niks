@@ -1,0 +1,45 @@
+{
+ "name": "pt-l5",
+ "level": 5,
+ "wave": 5,
+ "scrap": 800,
+ "loadout": "tank",
+ "hand": [
+  1,
+  4,
+  5
+ ],
+ "bandwidth": 60,
+ "flags": {
+  "god": true
+ },
+ "commands": [
+  "timescale 2"
+ ],
+ "script": [
+  {
+   "t": 2,
+   "cmd": "screenshot l5-t02"
+  },
+  {
+   "t": 8,
+   "cmd": "screenshot l5-t08"
+  },
+  {
+   "t": 16,
+   "cmd": "screenshot l5-t16"
+  },
+  {
+   "t": 30,
+   "cmd": "screenshot l5-t30"
+  },
+  {
+   "t": 50,
+   "cmd": "screenshot l5-t50"
+  },
+  {
+   "t": 80,
+   "cmd": "screenshot l5-t80"
+  }
+ ]
+}

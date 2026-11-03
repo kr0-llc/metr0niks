@@ -1,0 +1,50 @@
+{
+ "name": "pt-sniper",
+ "level": 2,
+ "wave": 2,
+ "loadout": "runner",
+ "flags": {
+  "god": true
+ },
+ "spawns": [
+  "sniper 3 ahead 55"
+ ],
+ "script": [
+  {
+   "t": 1,
+   "cmd": "screenshot sniper-t01"
+  },
+  {
+   "t": 3,
+   "cmd": "screenshot sniper-t03"
+  },
+  {
+   "t": 5,
+   "cmd": "screenshot sniper-t05"
+  },
+  {
+   "t": 7,
+   "cmd": "screenshot sniper-t07"
+  },
+  {
+   "t": 9,
+   "cmd": "screenshot sniper-t09"
+  },
+  {
+   "t": 12,
+   "cmd": "screenshot sniper-t12"
+  },
+  {
+   "t": 16,
+   "cmd": "screenshot sniper-t16"
+  },
+  {
+   "t": 22,
+   "cmd": "screenshot sniper-t22"
+  },
+  {
+   "t": 10,
+   "cmd": "log state"
+  }
+ ]
+}
