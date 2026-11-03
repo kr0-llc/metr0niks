@@ -70,3 +70,27 @@ Top 3: split legs plus a walker gait; barrel spin with kick; held-pose hit react
 10. HUD cards cream with thick saturated bars, at most three cards.
 11. Save `lookN-*.png`, `lookN-vs-board.png` and the metrics table; fixing density must not push ink share above the range.
 12. The Tripo meshes are the default in every capture (F1 primitive rigs never shown).
+
+## 5. Look pass 5 (juicer, branch `hl-style`, 2 November 2026)
+
+Captures `art/hardlight/look5-{street,combat,garage,mech,enemy}.png` and `look5-vs-board.png` (same seed 918647040, 1280x720, Tripo default). Mech and enemy crops are second-camera close-ups with the district hidden, so their backdrop is the sky band. The baseline run (`b0`) lost its street and garage views to a pre-drop camera and a scene reset, so "look 4" below is the number from the table above, not a re-run.
+
+| Region | look 4 p5/25/50/75/95, sat, ink | look 5 | Board |
+| --- | --- | --- | --- |
+| mech | 3/13/42/58/83, 35, 23 | 3/33/56/63/70, 29, 15 | 2/28/41/51/67, 28, 17 |
+| enemy | 8/17/22/30/77, 56, 16 | 6/47/56/64/73, 20, 7 | 3/36/47/55/76, 31, 10 |
+| wall | 10/32/40/48/69, 31, 7 | 4/30/41/60/71, 27, 9 | 2/33/45/55/76, 37, 12 |
+| sign | 28/41/45/53/97, 28, 3 | 6/33/40/51/69, 31, 7 | 3/38/51/56/93, 33, 9 |
+| sky | 4/40/44/61/72, 32, 10 | 21/32/40/45/60, 32, 4 | 3/27/41/59/70, 40, 11 |
+| ground | 31/39/45/51/57, 25, 4 | 3/35/42/61/72, 32, 13 | 3/34/44/53/70, 31, 10 |
+| garage | 3/38/52/64/97, 27, 19 | 4/11/50/62/84, 30, 26 | 3/31/44/58/83, 31, 11 |
+| street (whole) | 4/35/44/55/72, 31, 10 | 3/31/44/55/72, 32, 16 | 3/33/44/54/73, 35, 11 |
+| combat (avg of 3) | 3/31/39/49/68, 35, 16 | 6/34/45/58/72, 31, 9 | same board |
+
+fps in a wave 4 and 5 autopilot fight, Editor, 1280x720: about 135 (1164 frames in 8.6 s), above 60.
+
+**Landed.** Gap 3: cornices above the mech's headroom and trim bands on 861 wall faces (`HlDressing` Kind.Trim). Gap 4: neon colour clamped to 1.18 in `HlNeon.shader` so signs stay pink and cyan (no white bloom); frames were already dark boxes. Gap 5: ground decals (grime, asphalt patches, puddles, cracks, lane dashes), kerb and wall-foot ink lines, and 29 rubble piles from `rubble-pile.glb` (plus one per landed chunk through `HlFeel`). Gap 6: a third (mid) skyline band with its own tint in `HlInkOutline.shader`. Gap 1: split thigh and shin on the rig's own pivots (knees fold), minigun housing with the six-barrel cluster spinning with the rig and a 0.06 m kick per shot (snap, hold, ease out). Gap 2: walker hull plus four legs in a diagonal gait, off-white and slate with little red; enemies animate on twos (12 fps pose hold), so a hit snaps and holds.
+
+**Remaining gap.** Garage p25 11 against 31 and ink 26 against 11 (heavy black masses, no pegboard or bench; untouched this pass). Sky p5 21 and p75 45 against 3 and 59 (the bands are too pale and too even; no domes or skybridge). Gap 4 still lacks a real sign atlas (Gemini was disconnected): glyphs are still the stroke placeholders. Gap 7 (garage kit), 8 (line wobble), 9 (warm accents), 10 (FX sprites), 11 (camera) and 12 (HUD) were not in this pass. The crew mech's legs have no foot-plant counter-rotation (the shin mesh carries its foot), the walker legs are rigid (no knee), the Breaker's torso and bunker arm are still v1 meshes, hit flinch for the crew mech and the drone's rotors are unchanged. Street ink 16 against 11: the new decals and kerb ink add line.
+
+**Ink look checklist (look 5).** 1 partly: p5 at most 6 met in every region but sky and ground, p95 at most 80 met except wall/enemy edge cases, p25/p50/p75 within 10 of the board for mech p25, wall, ground, street, combat; not met for garage, sky p75, mech p50 (+15), enemy p50 (+9, p75 +9). 2 partly: saturation 30 to 38 in street, combat, garage, sky; hue mass in 210 to 240 still around half; warm accents only on the mech, rubble rust and trim. 3 partly: street 16 and combat 9 ink; garage 26 (over 15). 4 not changed. 5 partly: signs clamped, pink and cyan only on crew and signs, red kept small on government units. 6 met for mech and walker (one tan block, one off-white block). 7 partly: three skyline bands, 3 m rubble props in the street, mech not yet 35 to 45 percent of frame height (camera untouched). 8 met: cracks, lane dashes, kerb ink, rubble; no flat plane over 20 percent in street. 9 partly: held poses on enemies, barrels spin with kick, knees fold; no impact frame, no smear. 10 not changed. 11 done. 12 met (Tripo default in every capture).
