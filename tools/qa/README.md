@@ -66,3 +66,8 @@ The orchestrator (or the verifier) reads the four reports, de-duplicates, copies
 | `tools/qa/qa.mjs` | what `npm run qa` runs |
 | `tools/schemas/qa-report.schema.json`, `tests/qa/qa-report-check.mjs` | the report contract and its check |
 | `feedback/synthetic/qa/` | `runs/`, `build/`, and the reports |
+
+## 5. Dev tools for scenario set-up
+
+The playtester (and a human) can start any situation from the dev console, the Unity CLI (`Hardlight.Dev.HlDev.Run("...")`) or build flags (`-hlscenario`, `-hldev`, `-hlshots`). Commands, scenarios, the resume code and the development build (`tools/playtest/build.ps1 -Dev`) are listed in the "Dev tools" section of `.claude/agents/playtester.md`; the code is `unity/Assets/Hardlight/Dev/` and its tests are `Hardlight.Tests.Dev`. Dev switches are off by default, never hashed unless on, refused in networked sessions, and the dev assembly is compiled out of release builds. The headless QA runner does not use them (its runs stay deterministic).
+

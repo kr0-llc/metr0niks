@@ -1,6 +1,7 @@
 # Builds the Metr0niks two-player net test for people without the Unity Editor.
 #   powershell -File tools/playtest/build.ps1              # Windows zip and WebGL folder
 #   powershell -File tools/playtest/build.ps1 -Only win    # just Windows
+#   powershell -File tools/playtest/build.ps1 -Only win -Dev   # a DEVELOPMENT build with the Hardlight dev console (backquote, -hlscenario, -hldev); output Builds/Hardlight-Dev-Win64, never for testers
 #   powershell -File tools/playtest/build.ps1 -SmokeTest   # also run two copies here and check they connect
 #   powershell -File tools/playtest/build.ps1 -Game hardlight -Only win -SmokeTest   # Hardlight Raid co-op (the default game; -Game netpoc is the legacy Net PoC and needs `npm run legacy on`)
 # Close the Editor on this project first (batch mode needs the project lock), or run it from a second worktree.
@@ -11,6 +12,7 @@ param(
     [string]$Unity = 'F:\Unity\Installs\6000.6.5f1\Editor\Unity.exe',
     [ValidateSet('netpoc', 'hardlight')] [string]$Game = 'hardlight',
     [switch]$SmokeTest,
+    [switch]$Dev,
     [string]$Push = ''
 )
 $ErrorActionPreference = 'Stop'
@@ -21,9 +23,9 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmm'
 # -Game hardlight: Hardlight Raid co-op (Hardlight.Runtime.HardlightBuild); the default game now.
 $hl = $Game -eq 'hardlight'
 $cls = if ($hl) { 'Hardlight.Runtime.HardlightBuild' } else { 'NetPoc.EditorTools.NetPocBuild' }
-$dirName = if ($hl) { 'Hardlight' } else { 'NetPoc' }
+$dirName = if ($hl) { if ($Dev) { 'Hardlight-Dev' } else { 'Hardlight' } } else { 'NetPoc' }
 $exeName = if ($hl) { 'Metr0niks-Hardlight.exe' } else { 'Metr0niks-NetPoc.exe' }
-$zipName = if ($hl) { 'Metr0niks-Hardlight' } else { 'Metr0niks-NetTest' }
+$zipName = if ($hl) { if ($Dev) { 'Metr0niks-Hardlight-DEV' } else { 'Metr0niks-Hardlight' } } else { 'Metr0niks-NetTest' }
 $sha = (git -C $repo rev-parse --short HEAD).Trim()
 New-Item -ItemType Directory -Force $builds | Out-Null
 
@@ -33,6 +35,7 @@ function Invoke-UnityBuild($method, $out) {
     $unityArgs = @('-batchmode', '-quit', '-projectPath', "`"$project`"", '-logFile', "`"$log`"",
         '-executeMethod', "$cls.$method", '-buildOutput', "`"$out`"")
     if ($hl) { $unityArgs += @('-hlBuildId', "$(Get-Date -Format 'yyyy-MM-dd').$sha") }   # the build id both copies must share
+    if ($hl -and $Dev) { $unityArgs += '-hlDevBuild' }                                      # a development build: the dev console is compiled in (a release build has none)
     $p = Start-Process -FilePath $Unity -Wait -PassThru -NoNewWindow -ArgumentList $unityArgs
     if ($p.ExitCode -ne 0) { throw "Unity build $method failed (exit $($p.ExitCode)); see $log" }
     Select-String -Path $log -Pattern '(NETPOC|HLBUILD)' | ForEach-Object { Write-Host $_.Line }

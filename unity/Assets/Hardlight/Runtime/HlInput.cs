@@ -18,6 +18,7 @@ namespace Hardlight.Runtime
         public bool NetsightOpen { get; private set; }       // Tab toggles it (kr0, 2026-11-02: no hold)
         public bool NetsightHeld => NetsightOpen;            // the older name
         public void CloseNetsight() { NetsightOpen = false; }
+        public void OpenNetsight() { NetsightOpen = true; }   // dev tools: the same as Tab
         public NetsightView Net;                             // the overlay (for the cursor)
         byte slot;                                           // a hand slot (1 to 3) pressed since the last tick
         Raid raidForCursor;

@@ -1,0 +1,11 @@
+{
+  "name": "pods-expiring",
+  "note": "Level 2, last wave (5), god on. At 12 s the mech jumps to the nearest pod (if one has dropped); at 30 s the wave is wiped so the Extract or Overtime prompt opens and every pod still on the floor despawns. Watch the pod markers and their timers.",
+  "level": 2, "wave": 5,
+  "flags": { "god": true },
+  "script": [
+    { "t": 12, "cmd": "tp pod" },
+    { "t": 30, "cmd": "clear queue" },
+    { "t": 30, "cmd": "killall" }
+  ]
+}

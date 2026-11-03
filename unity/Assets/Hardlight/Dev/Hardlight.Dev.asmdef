@@ -1,0 +1,23 @@
+{
+    "name": "Hardlight.Dev",
+    "rootNamespace": "Hardlight.Dev",
+    "references": [
+        "Hardlight.Sim",
+        "Metr0niks.Core",
+        "Hardlight.Gen",
+        "Hardlight.Runtime",
+        "Hardlight.Net",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_EDITOR || DEVELOPMENT_BUILD"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

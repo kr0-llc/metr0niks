@@ -11,6 +11,7 @@ namespace Hardlight.Runtime.Ui
     {
         HlGame game; Button cont, coop; Text bank, error, toast; Button reset; GameObject settingsPanel;
         bool settings; Button newGame;
+        string resumeText = "", resumeError = "";
         public GameObject Default => cont != null && cont.gameObject.activeInHierarchy ? cont.gameObject : newGame.gameObject;
 
         public static TitleScreen Create(HlGame g)
@@ -52,8 +53,28 @@ namespace Hardlight.Runtime.Ui
 
         void OnGUI()
         {
-            if (!settings) return;
-            GUI.matrix = Matrix4x4.Scale(Vector3.one * Mathf.Max(1, Screen.height / 900f));
+            float scale = Mathf.Max(1, Screen.height / 900f);
+            GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
+            if (!settings)
+            {
+                // Resume from code (kr0 2026-11-03): paste a code from the garage or report screen, check it, load it
+                float w = Screen.width / scale, h = Screen.height / scale;
+                GUILayout.BeginArea(new Rect(w - 480, h - 190, 460, 170), GUI.skin.box);
+                GUILayout.Label("RESUME FROM CODE");
+                resumeText = GUILayout.TextField(resumeText, 600);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Paste")) { resumeText = GUIUtility.systemCopyBuffer ?? ""; resumeError = ""; }
+                if (GUILayout.Button("Load"))
+                {
+                    var err = game.ResumeFromCode(resumeText);
+                    if (err == null) { resumeError = ""; resumeText = ""; game.ShowGarage(); }
+                    else resumeError = err;
+                }
+                GUILayout.EndHorizontal();
+                if (resumeError.Length > 0) { var c = GUI.color; GUI.color = new Color(1f, 0.31f, 0.6f); GUILayout.Label(resumeError); GUI.color = c; }
+                GUILayout.EndArea();
+                return;
+            }
             GUILayout.BeginArea(new Rect(40, 40, 360, 430), GUI.skin.box);
             GUILayout.Label("SETTINGS");
             game.SettingsOpen = true;

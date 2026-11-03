@@ -1,0 +1,5 @@
+{
+  "name": "bulwark-street",
+  "note": "Level 3, wave 4: two extra Bulwarks 35 m ahead. Demolition build (plasma cutter, mortar) to test dropping the street on a shield.",
+  "level": 3, "wave": 4, "loadout": "demolition", "spawns": ["bulwark 2 ahead 35"]
+}

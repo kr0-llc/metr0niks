@@ -16,7 +16,7 @@ namespace Hardlight.Runtime.Ui
         HlGame game;
         Slot slot = Slot.ArmR; string selected;
         readonly List<Button> tabs = new List<Button>(); readonly List<Button> tiles = new List<Button>();
-        HlUi.Bar[] bars; Text derived, plan, bank, hint, msg, desc;
+        HlUi.Bar[] bars; Text derived, plan, bank, hint, msg, desc, codeText;
         Button action, upgrade, repair, drop;
         // The Netsight hand: five power cards, three of them in the hand (slot keys 1 to 3). Click a card in the hand to pick its slot, then a power to put there.
         readonly Button[] powerCards = new Button[Loadout.PowerCount]; Text handHint; int handSlot;
@@ -94,6 +94,8 @@ namespace Hardlight.Runtime.Ui
             }
             var bk = HlUi.Img(root, "Bank", HlUi.Panel, HlUi.Paper, new Vector2(-770, 478 - 100), new Vector2(300, 74), new Vector2(0.5f, 0.5f));
             bank = HlUi.Label(bk.rectTransform, "", 44, HlUi.Ink0, Vector2.zero, new Vector2(280, 66), TextAnchor.MiddleCenter, true);
+            HlUi.Button(root, "COPY RESUME CODE", new Vector2(-770, 300), new Vector2(300, 56), HlUi.Dark, () => { game.CopyResumeCode(); codeText.text = "copied " + HlGame.ShortCode(game.ResumeCode()); }, 22, false);
+            codeText = HlUi.Label(root, "", 20, HlUi.Ink0, new Vector2(-770, 252), new Vector2(300, 36));
             hintBack = HlUi.Img(root, "HintBack", HlUi.Panel, HlUi.Paper, new Vector2(-520, -190), new Vector2(880, 52), new Vector2(0.5f, 0.5f));
             hint = HlUi.Label(hintBack.rectTransform, "", 28, HlUi.Ink0, Vector2.zero, new Vector2(850, 46), TextAnchor.MiddleCenter, false, 0f);
         }
@@ -146,6 +148,7 @@ namespace Hardlight.Runtime.Ui
             HlUi.SetText(repair, rep > 0 ? $"REPAIR ALL · {rep}" : "NO WEAR");
             ShowPlan(); ShowHand();
             bank.text = $"SCRAP {s.Bank}";
+            codeText.text = HlGame.ShortCode(game.ResumeCode());
             if (seedField.text != game.SeedText) seedField.SetTextWithoutNotify(game.SeedText);
             bool first = s.Bank == 0 && s.Records.Extracts == 0;
             hint.text = first ? "Nothing to buy yet: drop in, extract, and spend the scrap here." : "";
@@ -162,7 +165,7 @@ namespace Hardlight.Runtime.Ui
             var c = game.Campaign;
             int at = System.Array.IndexOf(c.Save.Hand, (byte)power);
             if (at >= 0) handSlot = at;
-            else { if (c.SetHand(handSlot, power) == null) game.Store.Write(c.Save); }
+            else { if (c.SetHand(handSlot, power) == null) game.Save(c.Save); }
             ShowHand();
         }
 
@@ -224,7 +227,7 @@ namespace Hardlight.Runtime.Ui
         void Done(string err)
         {
             msg.text = err ?? "";
-            if (err == null) game.Store.Write(game.Campaign.Save);   // a purchase is written at once
+            if (err == null) game.Save(game.Campaign.Save);   // a purchase is written at once
             Refresh();
         }
 

@@ -1,0 +1,5 @@
+{
+  "name": "tick-swarm",
+  "note": "Level 3, wave 2: ten extra ticks 30 m ahead. Brawler build (shotgun, flash-vent range) to test shaking latched ticks off.",
+  "level": 3, "wave": 2, "loadout": "brawler", "spawns": ["tick 10 ahead 30"]
+}

@@ -35,6 +35,7 @@ namespace Hardlight.Runtime
             SetBuildScenes();
             var dir = Arg("-buildOutput") ?? defaultDir;
             var id = Arg("-hlBuildId") ?? DateTime.Now.ToString("yyyy-MM-dd") + ".local";
+            bool dev = Array.IndexOf(Environment.GetCommandLineArgs(), "-hlDevBuild") >= 0;
             var product = PlayerSettings.productName; var company = PlayerSettings.companyName; var fullscreen = PlayerSettings.fullScreenMode;
             var resizable = PlayerSettings.resizableWindow; var w = PlayerSettings.defaultScreenWidth; var h = PlayerSettings.defaultScreenHeight;
             var background = PlayerSettings.runInBackground; var compression = PlayerSettings.WebGL.compressionFormat; var fallback = PlayerSettings.WebGL.decompressionFallback;
@@ -60,10 +61,10 @@ namespace Hardlight.Runtime
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = new[] { Scene }, locationPathName = string.IsNullOrEmpty(exe) ? dir : Path.Combine(dir, exe),
-                    target = target, options = BuildOptions.None,
+                    target = target, options = dev ? BuildOptions.Development : BuildOptions.None,   // -hlDevBuild: a development build carries the dev console (Hardlight/Dev); a release build compiles it out
                 });
                 var s = report.summary;
-                Debug.Log($"HLBUILD {target}: {s.result}, {s.totalSize / (1024 * 1024)} MB, {s.totalErrors} errors, {s.totalTime.TotalSeconds:F0} s, id {id} -> {dir}");
+                Debug.Log($"HLBUILD {target}{(dev ? " (development, with the dev console)" : "")}: {s.result}, {s.totalSize / (1024 * 1024)} MB, {s.totalErrors} errors, {s.totalTime.TotalSeconds:F0} s, id {id} -> {dir}");
                 ok = s.result == BuildResult.Succeeded;
                 LogBreakdown(report);
             }

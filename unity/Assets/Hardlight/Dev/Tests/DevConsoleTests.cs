@@ -1,0 +1,414 @@
+using System.Collections.Generic;
+using System.IO;
+using Hardlight.Dev;
+using Hardlight.Sim;
+using Metr0niks.Core;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Hardlight.Tests.Dev
+{
+    // One rule per test. A bare Raid stands in for the game, so these run in EditMode with no scene and no save.
+    public class DevConsoleTests
+    {
+        static Raid NewRaid(bool waves = true, int level = 1) => new Raid(77, 1, waves, HlTune.Seed, HlTune.MechSpeed, null, level);
+        static DevConsole Console(Raid r) => new DevConsole(DevContext.Of(r), new DevSession());
+        static void Step(Raid r, int ticks, PilotInput? input = null)
+        {
+            var inp = new PilotInput[1];
+            for (int i = 0; i < ticks; i++) { inp[0] = input ?? Idle(r); r.Step(inp); r.Events.Clear(); }
+        }
+        static PilotInput Idle(Raid r) { var m = r.Mechs[0]; return PilotInput.Make(0, 0, m.X + 40, m.Y + 7, m.Z, 0); }
+        static PilotInput Walk(Raid r, float mx, float mz) { var m = r.Mechs[0]; return PilotInput.Make(mx, mz, m.X + 40 * Mathf.Sign(mx == 0 ? 1 : mx), m.Y + 7, m.Z, 0); }
+
+        // ---- help and parsing
+
+        [Test]
+        public void Help_ListsEveryCommandOnItsOwnLine()
+        {
+            var c = Console(NewRaid());
+            var help = c.Run("help");
+            foreach (var name in c.CommandNames()) StringAssert.Contains("\n  " + name, "\n" + help.Replace("Hardlight dev commands (a; b runs both):", ""));
+            foreach (var must in new[] { "level", "wave", "seed", "restart", "scrap", "rscrap", "bandwidth", "heat", "armor", "atb", "give", "fit", "loadout", "hand", "god", "noclip", "infinite", "freeze", "timescale", "spawn", "clear", "killall", "boss", "tp", "cam", "netsight", "hud", "screenshot", "log", "scenario" })
+                CollectionAssert.Contains(new List<string>(c.CommandNames()), must);
+        }
+
+        [Test]
+        public void UnknownCommand_SaysSoAndChangesNothing()
+        {
+            var r = NewRaid(); ulong before = r.StateHash();
+            StringAssert.StartsWith("error: unknown command", Console(r).Run("frobnicate 3"));
+            Assert.AreEqual(before, r.StateHash());
+        }
+
+        [Test]
+        public void SemicolonRunsEachCommandInOrder()
+        {
+            var r = NewRaid(); var res = Console(r).Run("bandwidth 30; heat 20");
+            Assert.AreEqual(30f, r.Bandwidth.Value); Assert.AreEqual(20f, r.Mechs[0].Heat); StringAssert.Contains("\n", res);
+        }
+
+        // ---- numbers
+
+        [Test] public void Wave_JumpsTheRaidAndClearsTheCurrentWave()
+        {
+            var r = NewRaid(); Step(r, 200); Assert.Greater(r.Enemies.Count, 0, "wave 1 is on the field");
+            StringAssert.StartsWith("wave 3", Console(r).Run("wave 3"));
+            Assert.AreEqual(3, r.Wave); Assert.AreEqual(0, r.Enemies.Count); Assert.Greater(r.Queue.Count, 0, "wave 3's queue is loaded");
+            Step(r, 5); Assert.Greater(r.Enemies.Count, 0, "and it starts dropping in");
+        }
+        [Test] public void Wave_PastTheLastIsOvertime()
+        {
+            var r = NewRaid(); Console(r).Run("wave 6");
+            Assert.IsTrue(r.Overtime); Assert.AreEqual(6, r.Wave);
+        }
+        [Test] public void Wave_OutOfAPromptStopsTheChoosePrompt()
+        {
+            var r = NewRaid(); r.Choosing = true; Console(r).Run("wave 2");
+            Assert.IsFalse(r.Choosing); Assert.AreEqual(2, r.Wave);
+        }
+        [Test] public void RScrap_SetsTheRaidWallet() { var r = NewRaid(); Console(r).Run("rscrap 345"); Assert.AreEqual(345, r.Mechs[0].Scrap); }
+        [Test] public void Bandwidth_SetsAndClampsTheMeter()
+        {
+            var r = NewRaid(); var c = Console(r);
+            c.Run("bandwidth 42"); Assert.AreEqual(42f, r.Bandwidth.Value);
+            c.Run("bandwidth 900"); Assert.AreEqual(HlTune.BandwidthMax, r.Bandwidth.Value);
+        }
+        [Test] public void Heat_SetsTheMechsHeat() { var r = NewRaid(); Console(r).Run("heat 64"); Assert.AreEqual(64f, r.Mechs[0].Heat); }
+        [Test] public void Armor_SetsArmourAndRaisesTheMaxAboveIt()
+        {
+            var r = NewRaid(); var m = r.Mechs[0]; var c = Console(r);
+            c.Run("armor 30"); Assert.AreEqual(30f, m.Armor);
+            c.Run("armor 5000"); Assert.AreEqual(5000f, m.Armor); Assert.AreEqual(5000f, m.MaxArmor);
+        }
+        [Test] public void Atb_FullFillsTheHeavy() { var r = NewRaid(); Console(r).Run("atb full"); Assert.IsTrue(Atb.Ready(r.Rules, r.Mechs[0].Atb)); }
+
+        // ---- parts
+
+        [Test] public void Give_FitsThePartInItsSlot()
+        {
+            var r = NewRaid(); Console(r).Run("give shotgun");
+            Assert.AreEqual("shotgun", r.Mechs[0].Loadout.Fitted[(int)Slot.ArmR]); Assert.AreEqual(GunKind.Shotgun, r.Mechs[0].Stats.Gun);
+        }
+        [Test] public void Fit_RefusesAPartForAnotherSlot()
+        {
+            var r = NewRaid(); var res = Console(r).Run("fit legs shotgun");
+            StringAssert.StartsWith("error:", res); Assert.AreEqual("minigun", r.Mechs[0].Loadout.Fitted[(int)Slot.ArmR]);
+        }
+        [Test] public void Fit_PutsThePartInTheNamedSlot()
+        {
+            var r = NewRaid(); Console(r).Run("fit reactor mk3");
+            Assert.AreEqual("mk3", r.Mechs[0].Loadout.Fitted[(int)Slot.Reactor]);
+        }
+        [Test] public void Loadout_PresetFitsAllSixSlotsAndRederivesStats()
+        {
+            var r = NewRaid(); var armorBefore = r.Mechs[0].MaxArmor; Console(r).Run("loadout tank");
+            var ids = DevConsole.Presets["tank"];
+            for (int i = 0; i < ids.Length; i++) Assert.AreEqual(ids[i] ?? Parts.Starter[i], r.Mechs[0].Loadout.Fitted[i], "slot " + i);
+            Assert.Greater(r.Mechs[0].MaxArmor, armorBefore, "slag plating adds armour");
+        }
+        [Test] public void Loadout_EveryPresetNamesRealPartsInTheirSlots()
+        {
+            foreach (var kv in DevConsole.Presets)
+                for (int i = 0; i < kv.Value.Length; i++)
+                    if (kv.Value[i] != null) Assert.AreEqual((Slot)i, Parts.Get(kv.Value[i]).Slot, kv.Key + " slot " + i);
+        }
+        [Test] public void Hand_SetsTheNetsightHandByName()
+        {
+            var r = NewRaid(); Console(r).Run("hand supply ping blackout");
+            CollectionAssert.AreEqual(new byte[] { 5, 3, 1 }, r.Mechs[0].Loadout.Hand);
+        }
+        [Test] public void Hand_RefusesARepeatedPower()
+        {
+            var r = NewRaid(); var res = Console(r).Run("hand ping ping blackout");
+            StringAssert.StartsWith("error:", res); CollectionAssert.AreEqual(new byte[] { 1, 2, 3 }, r.Mechs[0].Loadout.Hand);
+        }
+
+        // ---- switches
+
+        [Test] public void Flags_AreOffByDefault() { Assert.IsFalse(NewRaid().Dev.Any); }
+
+        [Test] public void FlagsOff_KeepTheStateHashOfAnUntouchedRaid()
+        {
+            var a = NewRaid(); var b = NewRaid(); var c = Console(b);
+            c.Run("god on; freeze on; infinite heat on; god off; freeze off; infinite heat off");
+            Step(a, 300); Step(b, 300);
+            Assert.AreEqual(a.StateHash(), b.StateHash());
+        }
+
+        [Test] public void AFlagOn_ChangesTheStateHash()
+        {
+            var a = NewRaid(); var b = NewRaid(); Console(b).Run("god on");
+            Assert.AreNotEqual(a.StateHash(), b.StateHash());
+        }
+
+        [Test] public void God_TakesNoDamageFromAWalkerRam()
+        {
+            float Run(bool god)
+            {
+                var r = NewRaid(false); var c = Console(r); if (god) c.Run("god on");
+                c.Run("spawn walker elite 2 ahead 10");
+                Step(r, 1500);
+                return r.Mechs[0].Taken;
+            }
+            Assert.Greater(Run(false), 0f, "without god the walkers hurt");
+            Assert.AreEqual(0f, Run(true), "with god nothing lands");
+        }
+
+        static bool FindWall(Raid r, out float wallX, out float z)
+        {
+            var g = r.District.Grid; var m = r.Mechs[0];
+            for (int dz = 0; dz < 150; dz += 3)
+                foreach (int sign in new[] { 1, -1 })
+                {
+                    float zz = Mathf.Clamp(m.Z + sign * dz, 3, g.D - 3);
+                    float y = r.FloorAt(40, zz, HlTune.MechRadius, 40);
+                    for (float x = 20; x < g.W - 10; x += 1f)
+                        if (r.Blocked(x, zz, y, HlTune.MechRadius, HlTune.MechHeight) && !r.Blocked(x - 8, zz, y, HlTune.MechRadius, HlTune.MechHeight)
+                            && !r.Blocked(x - 4, zz, y, HlTune.MechRadius, HlTune.MechHeight))
+                        { wallX = x; z = zz; return true; }
+                }
+            wallX = z = 0; return false;
+        }
+
+        [Test] public void NoClip_PassesThroughAWallThatStopsTheMechOtherwise()
+        {
+            var probe = NewRaid(false);
+            Assert.IsTrue(FindWall(probe, out float wallX, out float z), "the district has a wall to walk into");
+            float Walk0(bool noclip)
+            {
+                var r = NewRaid(false); var c = Console(r);
+                if (noclip) c.Run("noclip on");
+                r.DevTeleport(r.Mechs[0], wallX - 6f, z); r.Mechs[0].Aim = Mathf.PI / 2;
+                Step(r, 140, PilotInput.Make(1, 0, wallX + 40, r.Mechs[0].Y + 7, z, 0));
+                return r.Mechs[0].X;
+            }
+            Assert.Less(Walk0(false), wallX, "a normal mech is stopped by the wall");
+            Assert.Greater(Walk0(true), wallX + 1f, "a noclip mech walks through it");
+        }
+
+        [Test] public void NoClip_FlyInputClimbsAndHoldsHeight()
+        {
+            var r = NewRaid(false); Console(r).Run("noclip on");
+            float y0 = r.Mechs[0].Y; r.Dev.FlyY = 1f; Step(r, 60);
+            Assert.Greater(r.Mechs[0].Y, y0 + 10f, "Space climbs");
+            r.Dev.FlyY = 0f; float y1 = r.Mechs[0].Y; Step(r, 60);
+            Assert.AreEqual(y1, r.Mechs[0].Y, 0.01f, "no gravity while noclip is on");
+        }
+
+        [Test] public void NoClip_OffPutsTheMechBackOnTheFloor()
+        {
+            var r = NewRaid(false); var c = Console(r); c.Run("noclip on"); r.Dev.FlyY = 1f; Step(r, 30); r.Dev.FlyY = 0;
+            c.Run("noclip off"); Step(r, 120);
+            Assert.IsTrue(r.Mechs[0].Grounded); Assert.IsFalse(r.Dev.NoClip);
+        }
+
+        [Test] public void Freeze_StopsEnemiesFromMoving()
+        {
+            (float, float) Run(bool freeze)
+            {
+                var r = NewRaid(false); var c = Console(r); if (freeze) c.Run("freeze on");
+                c.Run("spawn walker ahead 40"); Step(r, 150);
+                var e = r.Enemies[0]; float x0 = e.X, z0 = e.Z; Step(r, 240);
+                return (e.X - x0, e.Z - z0);
+            }
+            var free = Run(false); var frozen = Run(true);
+            Assert.Greater(Mathf.Abs(free.Item1) + Mathf.Abs(free.Item2), 1f, "a free walker advances");
+            Assert.AreEqual(0f, frozen.Item1, 1e-4f); Assert.AreEqual(0f, frozen.Item2, 1e-4f);
+        }
+
+        [Test] public void InfiniteHeat_KeepsHeatAtZero()
+        {
+            var r = NewRaid(false); var c = Console(r); c.Run("infinite heat on");
+            var fire = PilotInput.Make(0, 0, r.Mechs[0].X + 40, r.Mechs[0].Y + 7, r.Mechs[0].Z, PilotInput.Fire);
+            Step(r, 600, fire);
+            Assert.AreEqual(0f, r.Mechs[0].Heat); Assert.AreEqual(0f, r.Mechs[0].Over);
+            Assert.Greater(Mathf.Max(0, r.Mechs[0].Stats.Drain), 0f);
+        }
+
+        [Test] public void InfiniteBandwidth_KeepsTheMeterFullAfterACast()
+        {
+            var r = NewRaid(false); var c = Console(r); c.Run("infinite bandwidth on");
+            var m = r.Mechs[0];
+            var open = PilotInput.Make(0, 0, m.X + 20, m.Y, m.Z, PilotInput.Netsight);
+            Step(r, 2, open);
+            Step(r, 1, open.WithSlot(1, m.X + 20, m.Y, m.Z));
+            Assert.AreEqual(HlTune.BandwidthMax, r.Bandwidth.Value);
+            Assert.AreEqual(1, r.Blackouts.Count, "the cast went through");
+        }
+
+        [Test] public void InfiniteAmmo_KeepsThePlasmaCutterFull()
+        {
+            var r = NewRaid(false); var c = Console(r); c.Run("give plasma; infinite ammo on");
+            var m = r.Mechs[0]; var beam = PilotInput.Make(0, 0, m.X + 6, m.Y + 7, m.Z, PilotInput.Heavy);
+            Step(r, 400, beam);
+            Assert.AreEqual(HlTune.PlasmaCap, m.BeamE, 0.01f); Assert.IsFalse(m.BeamLock);
+        }
+
+        // ---- enemies
+
+        [Test] public void Spawn_DropsTheKindAheadOfTheMech()
+        {
+            var r = NewRaid(false); var m = r.Mechs[0]; Console(r).Run("spawn sniper 2 ahead 30");
+            Assert.AreEqual(2, r.Enemies.Count);
+            foreach (var e in r.Enemies) { Assert.AreEqual(EnemyKind.Sniper, e.Kind); Assert.AreEqual(m.X + 30f, e.X, 1.5f); }
+        }
+        [Test] public void Spawn_EliteWalkerAtAPoint()
+        {
+            var r = NewRaid(false); Console(r).Run("spawn walker elite at 60 90");
+            Assert.AreEqual(1, r.Enemies.Count); Assert.IsTrue(r.Enemies[0].Elite); Assert.AreEqual(60f, r.Enemies[0].X, 0.01f); Assert.AreEqual(90f, r.Enemies[0].Z, 0.01f);
+        }
+        [Test] public void Spawn_UnknownKindIsRefused() { var r = NewRaid(false); StringAssert.StartsWith("error:", Console(r).Run("spawn dragon")); Assert.AreEqual(0, r.Enemies.Count); }
+        [Test] public void Boss_DropsTheBoss() { var r = NewRaid(false); Console(r).Run("boss"); Assert.AreEqual(EnemyKind.Boss, r.Enemies[0].Kind); }
+        [Test] public void Clear_RemovesEnemiesWithNoCredit()
+        {
+            var r = NewRaid(false); var c = Console(r); c.Run("spawn drone 3"); c.Run("clear");
+            Assert.AreEqual(0, r.Enemies.Count); Assert.AreEqual(0, r.Mechs[0].Kills); Assert.AreEqual(0, r.Scraps.Count);
+        }
+        [Test] public void Clear_QueueAlsoEmptiesTheWave()
+        {
+            var r = NewRaid(); Step(r, 100); Assert.Greater(r.Queue.Count, 0); Console(r).Run("clear queue"); Assert.AreEqual(0, r.Queue.Count);
+        }
+        [Test] public void KillAll_GivesKillCreditAndScrap()
+        {
+            var r = NewRaid(false); var c = Console(r); c.Run("spawn walker 2"); Step(r, 120);
+            var bw = r.Bandwidth.Value; c.Run("killall"); Step(r, 1);
+            Assert.AreEqual(2, r.Mechs[0].Kills); Assert.Greater(r.Scraps.Count, 0); Assert.Greater(r.Bandwidth.Value, bw); Assert.AreEqual(0, r.Enemies.Count);
+        }
+        [Test] public void Tp_PutsTheMechAtThePoint()
+        {
+            var r = NewRaid(false); Console(r).Run("tp 100 60");
+            Assert.AreEqual(100f, r.Mechs[0].X, 0.01f); Assert.AreEqual(60f, r.Mechs[0].Z, 0.01f); Assert.IsTrue(r.Mechs[0].Grounded);
+        }
+        [Test] public void Tp_EnemyStopsFourteenMetresFromTheNearestOne()
+        {
+            var r = NewRaid(false); var c = Console(r); c.Run("spawn walker at 120 120; tp enemy");
+            var m = r.Mechs[0]; var e = r.Enemies[0];
+            Assert.AreEqual(14f, Mathf.Sqrt((m.X - e.X) * (m.X - e.X) + (m.Z - e.Z) * (m.Z - e.Z)), 0.1f);
+        }
+
+        // ---- state, networking, scenarios
+
+        [Test] public void LogState_IsOneJsonLineWithTheKeyFields()
+        {
+            var r = NewRaid(); Step(r, 50); var json = Console(r).Run("log state");
+            Assert.IsFalse(json.Contains("\n")); var o = JsonUtility.FromJson<StateProbe>(json);
+            Assert.AreEqual(r.Tick, o.tick); Assert.AreEqual(r.Wave, o.wave); Assert.AreEqual(r.LevelNo, o.level);
+            StringAssert.Contains("\"armor\":", json); StringAssert.Contains("\"flags\":", json);
+        }
+        [System.Serializable] class StateProbe { public int tick, wave, level; }
+
+        [Test] public void NetworkedSession_RefusesEveryChangingCommand()
+        {
+            var r = NewRaid(); var ctx = DevContext.Of(r); ctx.NetLocked = true; var c = new DevConsole(ctx, new DevSession());
+            ulong before = r.StateHash();
+            foreach (var line in new[] { "god on", "noclip on", "freeze on", "infinite heat on", "wave 3", "spawn drone", "armor 9", "give shotgun", "tp 50 50" })
+                StringAssert.Contains("networked", c.Run(line), line);
+            Assert.IsFalse(r.Dev.Any); Assert.AreEqual(before, r.StateHash());
+            Assert.IsFalse(c.Run("log state").StartsWith("error"), "reading is still fine");
+        }
+
+        [Test] public void Session_ReappliesTheSwitchesToANewRaid()
+        {
+            var a = NewRaid(); var session = new DevSession(); var c = new DevConsole(DevContext.Of(a), session); c.Run("god on; freeze on");
+            var b = NewRaid(); var c2 = new DevConsole(DevContext.Of(b), session); c2.ApplySession();
+            Assert.IsTrue(b.Dev.God); Assert.IsTrue(b.Dev.Freeze); Assert.IsFalse(b.Dev.NoClip);
+        }
+
+        [Test] public void Script_RunsAStepOnceItsTimeComes()
+        {
+            var r = NewRaid(false); var c = Console(r);
+            c.StartScript(new List<DevScenario.Step> { new DevScenario.Step { t = 1f, cmd = "god on" }, new DevScenario.Step { t = 2f, cmd = "freeze on" } });
+            Step(r, 50); c.RunScript(r); Assert.IsFalse(r.Dev.God, "not yet");
+            Step(r, 20); c.RunScript(r); Assert.IsTrue(r.Dev.God); Assert.IsFalse(r.Dev.Freeze);
+            Step(r, 60); c.RunScript(r); Assert.IsTrue(r.Dev.Freeze); Assert.AreEqual(0, c.PendingSteps);
+        }
+
+        [Test] public void Scenario_JsonRoundTrips()
+        {
+            var s = new DevScenario
+            {
+                name = "x", level = 4, wave = 2, seed = "1234-L4", scrap = 90, rscrap = 12, loadout = "sniper", bandwidth = 77f, camera = "topdown", netsight = true,
+                hand = new List<int> { 5, 4, 3 }, spawns = new List<string> { "drone 3 ahead 20" }, fit = new List<string> { "arml plasma" }, commands = new List<string> { "heat 10" },
+                script = new List<DevScenario.Step> { new DevScenario.Step { t = 3.5f, cmd = "spawn boss" } },
+            };
+            s.flags.god = true; s.flags.infinite.Add("heat");
+            var back = DevScenario.Parse(s.ToJson());
+            Assert.AreEqual(s.ToJson(), back.ToJson());
+            Assert.AreEqual(4, back.level); Assert.AreEqual("1234-L4", back.seed); CollectionAssert.AreEqual(new[] { 5, 4, 3 }, back.hand);
+            Assert.IsTrue(back.flags.god); CollectionAssert.AreEqual(new[] { "heat" }, back.flags.infinite);
+            Assert.AreEqual(3.5f, back.script[0].t); Assert.AreEqual("spawn boss", back.script[0].cmd);
+        }
+
+        [Test] public void Scenario_FieldsLeftOutKeepTheirDefaults()
+        {
+            var s = DevScenario.Parse("{\"wave\":2}");
+            Assert.AreEqual(2, s.wave); Assert.AreEqual(0, s.level); Assert.AreEqual(-1, s.scrap); Assert.AreEqual(-1f, s.bandwidth); Assert.IsNotNull(s.flags); Assert.AreEqual(0, s.spawns.Count);
+        }
+
+        [Test] public void Scenario_AppliesToARaid()
+        {
+            var r = NewRaid(false); var c = Console(r);
+            var s = DevScenario.Parse("{\"wave\":3,\"bandwidth\":88,\"rscrap\":40,\"loadout\":\"tank\",\"hand\":[5,4,1],\"flags\":{\"god\":true,\"infinite\":[\"heat\"]},\"spawns\":[\"sniper 2 ahead 40\"]}");
+            var log = s.Apply(c);
+            r.WavesOn = true;
+            Assert.AreEqual(3, r.Wave); Assert.AreEqual(88f, r.Bandwidth.Value); Assert.AreEqual(40, r.Mechs[0].Scrap);
+            Assert.AreEqual("slag", r.Mechs[0].Loadout.Fitted[(int)Slot.Core]); CollectionAssert.AreEqual(new byte[] { 5, 4, 1 }, r.Mechs[0].Loadout.Hand);
+            Assert.IsTrue(r.Dev.God); Assert.IsTrue(r.Dev.InfHeat);
+            Assert.AreEqual(2, r.Enemies.FindAll(e => e.Kind == EnemyKind.Sniper).Count, log);
+            StringAssert.DoesNotContain("error", log);
+        }
+
+        [Test] public void Scenario_NeedingTheGameSaysItSkippedThem()
+        {
+            var r = NewRaid(false); var log = DevScenario.Parse("{\"level\":4,\"seed\":\"abc\"}").Apply(Console(r));
+            StringAssert.Contains("level: skipped", log); StringAssert.Contains("seed: skipped", log);
+        }
+
+        static string ScenarioDir => Path.Combine(Application.dataPath, "Hardlight", "Dev", "Scenarios");
+
+        [Test] public void SavedScenarios_AllExistAndUseOnlyRealThings()
+        {
+            var want = new[] { "wave3-boss", "sniper-alley", "tick-swarm", "bulwark-street", "netsight-full-bandwidth", "pods-expiring", "level5-final" };
+            var cmdNames = new List<string>(Console(NewRaid()).CommandNames());
+            foreach (var n in want)
+            {
+                var file = Path.Combine(ScenarioDir, n + ".json");
+                Assert.IsTrue(File.Exists(file), n);
+                var s = DevScenario.Parse(File.ReadAllText(file));
+                Assert.AreEqual(n, s.name, n);
+                if (s.loadout.Length > 0) Assert.IsTrue(DevConsole.Presets.ContainsKey(s.loadout), n + " loadout");
+                if (s.hand.Count > 0) Assert.IsTrue(Loadout.HandValid(new[] { (byte)s.hand[0], (byte)s.hand[1], (byte)s.hand[2] }), n + " hand");
+                if (s.camera.Length > 0) CollectionAssert.Contains(DevConsole.CameraNames, s.camera, n + " camera");
+                if (s.level > 0) Assert.LessOrEqual(s.level, RulesProfile.Default.MaxLevel, n);
+                foreach (var sp in s.spawns)
+                {
+                    var r = NewRaid(false); StringAssert.DoesNotContain("error", Console(r).Run("spawn " + sp), n + " spawn " + sp);
+                }
+                foreach (var st in s.script) CollectionAssert.Contains(cmdNames, st.cmd.Split(' ')[0], n + " script " + st.cmd);
+                foreach (var cm in s.commands) CollectionAssert.Contains(cmdNames, cm.Split(' ')[0], n + " command " + cm);
+            }
+        }
+
+        // ---- a release build has no console
+
+        [Test] public void DevAssembly_ExistsInTheEditorAndDevelopmentBuildsOnly()
+        {
+            var asmdef = File.ReadAllText(Path.Combine(Application.dataPath, "Hardlight", "Dev", "Hardlight.Dev.asmdef"));
+            StringAssert.Contains("UNITY_EDITOR || DEVELOPMENT_BUILD", asmdef, "a release player compiles it out");
+            // and nothing that ships references it: only the dev tests do
+            foreach (var f in Directory.GetFiles(Application.dataPath, "*.asmdef", SearchOption.AllDirectories))
+            {
+                if (f.Replace('\\', '/').Contains("/Hardlight/Dev/")) continue;
+                Assert.IsFalse(File.ReadAllText(f).Contains("\"Hardlight.Dev\""), f + " must not reference the dev assembly");
+            }
+        }
+
+        [Test] public void ReleaseBuilds_DoNotSetTheDevelopmentFlag()
+        {
+            var cs = File.ReadAllText(Path.Combine(Application.dataPath, "Hardlight", "Runtime", "Editor", "HardlightBuild.cs"));
+            StringAssert.Contains("BuildOptions.Development", cs, "-hlDevBuild makes a development build");
+            StringAssert.Contains("-hlDevBuild", cs);
+        }
+    }
+}
