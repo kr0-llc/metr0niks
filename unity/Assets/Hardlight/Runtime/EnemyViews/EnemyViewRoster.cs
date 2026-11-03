@@ -45,7 +45,7 @@ namespace Hardlight.Runtime
             var lr = new GameObject(name).AddComponent<LineRenderer>();
             lr.transform.SetParent(parent, false);
             lr.useWorldSpace = true; lr.loop = loop; lr.positionCount = points; lr.widthMultiplier = width;
-            lr.sharedMaterial = PInk.Glow(Feel.HlPalette.GovGlow, 4f, Feel.HlPalette.GovGlow);
+            lr.sharedMaterial = PInk.Glow(new Color(1f, 0.1f, 0.14f), 2.2f, Feel.HlPalette.GovGlow);   // a deep red, not a white-hot pink
             lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             lr.gameObject.SetActive(false);
             return lr;
