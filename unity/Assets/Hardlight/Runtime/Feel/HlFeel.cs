@@ -26,6 +26,7 @@ namespace Hardlight.Runtime.Feel
         public ItemFx Items { get; private set; }
         public PolishFx Polish { get; private set; }
         public RosterFx Roster { get; private set; }
+        public GroundTells Tells { get; private set; }
         public HlDressing Dressing { get; private set; }
         readonly RateGate gate = new RateGate();
         Raid seenRaid;
@@ -55,6 +56,7 @@ namespace Hardlight.Runtime.Feel
             Items = gameObject.AddComponent<ItemFx>(); Items.Init(runner, this);
             Polish = gameObject.AddComponent<PolishFx>(); Polish.Init(runner, this);
             Roster = gameObject.AddComponent<RosterFx>(); Roster.Init(runner, this);
+            Tells = gameObject.AddComponent<GroundTells>(); Tells.Init(runner);
             Dressing = new GameObject("dressing").AddComponent<HlDressing>();
             Dressing.transform.SetParent(transform, false);
             Dressing.Trampled += p => { Bursts.Emit(Burst.Dust, p, 6, Vector3.zero, 1f); Bursts.Emit(Burst.Chips, p + Vector3.up * 0.5f, 5, Vector3.down); };
@@ -73,6 +75,7 @@ namespace Hardlight.Runtime.Feel
             Items.OnSim(e, cue);
             Polish.OnSim(e);
             Roster.OnSim(e);
+            Tells.OnSim(e);
             if (RosterExtras.HoldsFrame(e.Type)) HitStop(cue.HitStop, e.A);          // the shield plate shattering, the boss's slam and fall: a held beat (capped like the rest)
             Vector3 at = Where(e, raid);
             Vector3 focus = runner.Chase != null ? runner.Chase.Pivot : at;

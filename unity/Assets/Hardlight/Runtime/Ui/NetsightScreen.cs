@@ -17,6 +17,7 @@ namespace Hardlight.Runtime.Ui
     {
         public static readonly Color Paper = new Color(0.984f, 0.965f, 0.918f), Ink = new Color(0.08f, 0.07f, 0.12f), EnemyRed = new Color(1f, 0.3f, 0.26f), CrewPink = new Color(1f, 0.31f, 0.6f),
             PodCyan = new Color(0.27f, 0.88f, 1f), MarkAmber = new Color(1f, 0.76f, 0.28f), Wash = new Color(0.02f, 0.07f, 0.09f);
+        const float DockX = 60f, DockY = 96f, DockStep = 44f;   // the hand and Bandwidth dock: pinned to the screen's bottom-left, above the hint strip, whatever the map does
         public const float OpenTime = 0.3f, CloseTime = 0.18f, PopTime = 0.28f, StampTime = 2.2f, DeniedTime = 0.5f;
 
         Canvas canvas; Font letter, shout;
@@ -36,6 +37,7 @@ namespace Hardlight.Runtime.Ui
         readonly List<Marker> crew = new List<Marker>(), foes = new List<Marker>(), pods = new List<Marker>(), pillars = new List<Marker>(), holos = new List<Marker>();
         readonly List<Text> labels = new List<Text>(); int labelsUsed;
         sealed class Chip { public RectTransform Rt; public Image Bg, Icon; public Text Text; }
+        Image bwBg, bwFill; Text bwText; readonly Image[] previews = new Image[Loadout.HandSize];   // the pinned Bandwidth card and the screen-space radius rings at the cursor
         readonly Chip[] chips = new Chip[Loadout.HandSize];
         sealed class Stamp { public RectTransform Rt; public Image Img, Core; public float T0 = -99, Size; public Color Colour; public Vector3 World; public float Radius; }
         readonly List<Stamp> stamps = new List<Stamp>();
@@ -150,6 +152,10 @@ namespace Hardlight.Runtime.Ui
                 var tx = Words(bg.transform, "", letter, 23, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(40, 1), new Vector2(285, 34), TextAnchor.MiddleLeft, false);
                 chips[i] = new Chip { Rt = bg.rectTransform, Bg = bg, Icon = icon, Text = tx };
             }
+            bwBg = Box(markers, "bandwidth", Vector2.zero, new Vector2(0, 0.5f), new Vector2(DockX, DockY + 3 * DockStep), new Vector2(330, 36), Paper, panel);
+            bwFill = Box(bwBg.transform, "fill", Vector2.zero, Vector2.zero, new Vector2(8, 5), new Vector2(314, 6), PInk.Pink);
+            bwText = Words(bwBg.transform, "", letter, 23, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(12, 4), new Vector2(305, 30), TextAnchor.MiddleLeft, false);
+            for (int i = 0; i < previews.Length; i++) previews[i] = Box(markers, "preview " + (i + 1), Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(100, 100), Color.white, ringSprite);
             deniedText = Words(markers, "", shout, 34, EnemyRed, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(500, 40), TextAnchor.MiddleCenter, true);
             root.gameObject.SetActive(false);
         }
@@ -401,8 +407,9 @@ namespace Hardlight.Runtime.Ui
             bool visible = Project(cursorWorld, out var p);
             reticle.gameObject.SetActive(visible);
             deniedText.gameObject.SetActive(visible && deniedT > 0f);
-            for (int i = 0; i < chips.Length; i++) chips[i].Rt.gameObject.SetActive(visible);
-            if (!visible) return;
+            DrawBandwidth(bandwidth);
+            DrawPreviews(cursorWorld, hand, visible, p, now);
+            if (!visible) p = new Vector2(DockX, DockY);   // off screen: the reticle and denied text hide, the pinned hand below does not
             float denied = deniedT / DeniedTime;
             bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;
             var shake = denied > 0f && !calm ? new Vector2(Mathf.Sin(now * 90f) * 9f * denied, 0f) : Vector2.zero;
@@ -417,7 +424,8 @@ namespace Hardlight.Runtime.Ui
             {
                 var pw = hand[i]; float cost = Bandwidth.Cost(pw); bool can = bandwidth + 1e-4f >= cost;
                 var ch = chips[i];
-                ch.Rt.anchoredPosition = p + new Vector2(62f, 40f - i * 42f);
+                ch.Rt.gameObject.SetActive(true);
+                ch.Rt.anchoredPosition = new Vector2(DockX, DockY + (Loadout.HandSize - 1 - i) * DockStep);
                 ch.Icon.sprite = NetsightArt.Of(pw); ch.Icon.color = can ? NetsightView.ColourOf(pw) : new Color(0.5f, 0.5f, 0.5f);
                 bool flash = denied > 0f && (int)pw == deniedPower;
                 ch.Bg.color = flash ? Color.Lerp(Paper, EnemyRed, Mathf.Clamp01(denied * 1.5f)) : can ? Paper : new Color(0.62f, 0.6f, 0.56f);
@@ -427,6 +435,34 @@ namespace Hardlight.Runtime.Ui
                 else if (!can) n += $"   <color=#5b564e>need {Mathf.CeilToInt(cost - bandwidth)}</color>";
                 if (ch.Text.text != n) ch.Text.text = n;
                 ch.Text.color = can ? Ink : new Color(0.3f, 0.28f, 0.26f);
+            }
+        }
+
+        // The Bandwidth card pinned above the hand: the number, and a pink stripe for how full it is.
+        void DrawBandwidth(float bandwidth)
+        {
+            float max = HlTune.BandwidthMax;
+            bwFill.rectTransform.sizeDelta = new Vector2(314f * Mathf.Clamp01(bandwidth / max), 6f);
+            string s = $"BANDWIDTH   <b>{bandwidth:0}</b> / {max:0}";
+            if (bwText.text != s) bwText.text = s;
+        }
+
+        // The hand's radius, as a dashed-look ring in screen space at the cursor: it stays readable zoomed far out (at least 44 px wide) and tints with the power.
+        void DrawPreviews(Vector3 cursorWorld, Power[] hand, bool visible, Vector2 p, float now)
+        {
+            bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;
+            var a = cam.WorldToScreenPoint(cursorWorld);
+            for (int i = 0; i < previews.Length; i++)
+            {
+                float rad = NetsightView.RadiusOf(hand[i]);
+                bool on = visible && rad > 0f && a.z > 0f;
+                if (previews[i].gameObject.activeSelf != on) previews[i].gameObject.SetActive(on);
+                if (!on) continue;
+                var b = cam.WorldToScreenPoint(cursorWorld + cam.transform.right * rad);
+                float size = Mathf.Max(44f, Vector2.Distance(a, b) * 2f / Mathf.Max(0.01f, canvas.scaleFactor));
+                var c = NetsightView.ColourOf(hand[i]); c.a = 0.9f; previews[i].color = c;
+                previews[i].rectTransform.anchoredPosition = p; previews[i].rectTransform.sizeDelta = Vector2.one * size;
+                previews[i].rectTransform.localRotation = Quaternion.Euler(0, 0, calm ? 0f : now * 12f * (i + 1));
             }
         }
 

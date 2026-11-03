@@ -31,6 +31,7 @@ namespace Hardlight.Runtime
         public const float HandScale = 0.72f, HandStep = 212f, HandY = 58f, NetY = 148f;
         public const float HudBottom = 240f, HudTopLeftW = 540f, HudTopLeftH = 260f;   // px at 1080 p: the strip the hand covers, and the P1 panel's corner (pod arrows keep out of both)
         Image bw;
+        RectTransform bossRoot; Image bossFill, bossTrack; Text bossWeak; readonly Image[] bossPip = new Image[3]; float bossShown = -1; int bossPhaseShown = -1;   // the boss bar (QA UX-2)
         RectTransform tipRoot, abilRoot, pingRoot; bool tipDismissed, tipForce; Image pingCard, netPip; Image abilFill, pingFill; Text abilName, abilState, pingState;
         RectTransform crosshair, comboRoot, titleRoot, endRoot, combatRoot, arrowsRoot;
         readonly List<Image> arrows = new List<Image>();
@@ -143,6 +144,23 @@ namespace Hardlight.Runtime
             { var t = Label(hint.rectTransform, "TAB NETSIGHT", letter, 26, PInk.Ink0, Vector2.zero, 0f); t.rectTransform.sizeDelta = new Vector2(200, 44); t.rectTransform.anchoredPosition = new Vector2(20, 0); }
             wave = Label(combatRoot, "", shout, 52, paper, Vector2.zero, 3f);
             Anchor(wave.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -60));
+            // the boss bar, top centre under the wave line: health, a notch at each phase change, three phase pips and a WEAK POINT flash while a window is open (QA UX-2)
+            {
+                var bp = Img(combatRoot, "Boss", panel, paper, new Vector2(0, -222), new Vector2(820, 74), new Vector2(0.5f, 1)); bossRoot = bp.rectTransform; bossTrack = bp;
+                var lbl = Label(bossRoot, "BOSS", shout, 34, PInk.Ink0, new Vector2(-352, 2), 0f); lbl.rectTransform.sizeDelta = new Vector2(120, 50);
+                var tr = Img(bossRoot, "Track", null, new Color(0.08f, 0.07f, 0.12f, 0.35f), new Vector2(40, 0), new Vector2(660, 30), new Vector2(0.5f, 0.5f));
+                bossFill = Img(tr.rectTransform, "Fill", fill, PInk.Pink, Vector2.zero, Vector2.zero, new Vector2(0, 0));
+                { var f = bossFill.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = f.offsetMax = Vector2.zero; bossFill.type = Image.Type.Filled; bossFill.fillMethod = Image.FillMethod.Horizontal; }
+                foreach (float share in new[] { HlRoster.BossPhase3, HlRoster.BossPhase2 })
+                {
+                    var n = Img(tr.rectTransform, "Notch", null, PInk.Ink0, new Vector2(660f * share, 0), new Vector2(5, 44), new Vector2(0, 0.5f));
+                    n.rectTransform.anchorMin = n.rectTransform.anchorMax = new Vector2(0, 0.5f); n.rectTransform.anchoredPosition = new Vector2(660f * share, 0);
+                }
+                for (int i = 0; i < 3; i++) bossPip[i] = Img(bossRoot, "Phase" + (i + 1), Hardlight.Runtime.Ui.NetsightArt.Disc(), PInk.Hex("a39d93"), new Vector2(-352 + 32 + i * 28, -26), new Vector2(18, 18), new Vector2(0.5f, 0.5f));
+                bossWeak = Label(bossRoot, "WEAK POINT", shout, 54, PInk.Pink, new Vector2(0, -78), 4f); bossWeak.rectTransform.anchorMin = bossWeak.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                bossWeak.rectTransform.anchoredPosition = new Vector2(40, -62);
+                bossRoot.gameObject.SetActive(false); bossWeak.gameObject.SetActive(false);
+            }
             toast = Label(combatRoot, "", letter, 46, paper, Vector2.zero, 3f);
             Anchor(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -130));
             var sp = Img(combatRoot, "Scrap", panel, paper, new Vector2(-40, 165), new Vector2(300, 80), new Vector2(1, 0));   // above the Q card (QA 2026-11-03)
@@ -212,6 +230,26 @@ namespace Hardlight.Runtime
             }
         }
 
+        // The boss bar: shown only while a boss is alive. The fill is its health share; the notches mark the phase changes; the pips show the phase; a WEAK POINT flash
+        // (and a white-hot fill) runs while the weak-point window is open, so the player sees when hits count double.
+        void TickBossBar(Raid r)
+        {
+            Enemy boss = null;
+            foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) { boss = e; break; }
+            bool on = boss != null;
+            if (bossRoot.gameObject.activeSelf != on) bossRoot.gameObject.SetActive(on);
+            if (!on) { bossShown = -1; bossPhaseShown = -1; bossWeak.gameObject.SetActive(false); return; }
+            float share = Mathf.Clamp01(boss.Hp / Mathf.Max(1f, boss.MaxHp));
+            bossFill.fillAmount = share;
+            if (boss.Phase != bossPhaseShown) { bossPhaseShown = boss.Phase; for (int i = 0; i < 3; i++) bossPip[i].color = i + 1 < boss.Phase ? PInk.Hex("5b564e") : i + 1 == boss.Phase || (boss.Phase == 0 && i == 0) ? PInk.Pink : PInk.Hex("a39d93"); }
+            bool weak = boss.Weak > 0f;
+            bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;
+            float blink = weak ? (calm ? 1f : 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 18f)) : 0f;
+            if (bossWeak.gameObject.activeSelf != weak) bossWeak.gameObject.SetActive(weak);
+            if (weak) { bossWeak.color = Color.Lerp(PInk.Pink, Color.white, blink); bossWeak.rectTransform.localScale = Vector3.one * (calm ? 1f : 1f + 0.08f * blink); }
+            bossFill.color = weak ? Color.Lerp(PInk.Pink, Color.white, blink) : PInk.Pink;
+        }
+
         void Toast(string s) { toast.text = s; toastT = 2.2f; }
 
         public void Tick(Raid r, int idx, Camera cam, Vector3 aim, bool autopilot, float alpha = 0)
@@ -254,6 +292,7 @@ namespace Hardlight.Runtime
             if (waveKey != shownWave) { shownWave = waveKey; wave.text = r.Wave == 0 ? "GET READY" : r.Done ? "EXTRACTING" : $"WAVE {r.Wave}/{RulesProfile.Default.Waves.Length}   ·   {left} LEFT"; }
             if (m.Scrap != shownScrap) { shownScrap = m.Scrap; scrap.text = "SCRAP " + m.Scrap; }
             toastT -= dt; toast.gameObject.SetActive(toastT > 0);
+            TickBossBar(r);
             if (autopilot != shownAuto) { shownAuto = autopilot; help.text = autopilot ?"AUTOPILOT (F9 to take over)" : "WASD WALK  ·  MOUSE AIM  ·  LMB MINIGUN  ·  RMB HOLD, RELEASE ON THE RING: HEAVY  ·  SHIFT DASH  ·  SPACE JETS  ·  F9 AUTOPILOT  ·  ESC PAUSE"; }
             // the crosshair sits where the torso aims
             var sp = cam.WorldToScreenPoint(new Vector3(m.AimX, m.AimY, m.AimZ));
