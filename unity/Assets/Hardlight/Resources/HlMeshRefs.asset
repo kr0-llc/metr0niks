@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8415b426549c37438df781fc316d582, type: 3}
+  m_Name: HlMeshRefs
+  m_EditorClassIdentifier: Hardlight.Runtime::Hardlight.Runtime.HlMeshRefs
+  entries:
+  - name: breaker-arm-bunker
+    mesh: {fileID: 2762052555386950305, guid: 07bdab69b144b6246b84e7fbc979a2fe, type: 3}
+    texture: {fileID: 2800000, guid: 8f0ea08c1ecabf94e8637d2ed64bea54, type: 3}
+  - name: breaker-arm-minigun
+    mesh: {fileID: 6042906235054645618, guid: e8efd7300d6412141add69fb7ef0dcfa, type: 3}
+    texture: {fileID: 2800000, guid: 100afcb6b56aafa41ac56e3af905684d, type: 3}
+  - name: breaker-leg
+    mesh: {fileID: -9202920410950674263, guid: 64017d1ce5a7b8a4882ed61d332cc732, type: 3}
+    texture: {fileID: 2800000, guid: f6ccc219aad06414bb5085d2396d3f9f, type: 3}
+  - name: breaker-torso
+    mesh: {fileID: 4534428278056968427, guid: 70b2c18b28346b24ba5347cd817777b8, type: 3}
+    texture: {fileID: 2800000, guid: 31be31c3c6203024ca3312791ecf1f45, type: 3}
+  - name: police-walker
+    mesh: {fileID: 3950374478700280670, guid: 5afc2971b93924d48989abe8ea0b1119, type: 3}
+    texture: {fileID: 2800000, guid: 545d17df8002c6542998c07850625b67, type: 3}
+  - name: riot-drone
+    mesh: {fileID: 2173968152054434366, guid: 226272ee2b7856849955d2422c0ee2ef, type: 3}
+    texture: {fileID: 2800000, guid: 37dddaaba6bf37e4abf4b043f4b943a5, type: 3}

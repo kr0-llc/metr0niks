@@ -11,8 +11,8 @@ namespace Hardlight.Runtime
 
     public sealed class TripoAsset { public string Name; public Mesh Mesh; public Texture Tex; public bool HadTexture; }
 
-    // The Scenario Tripo ink meshes (art/hardlight/meshes, ASSET-017) in the views. The GLBs sit in Resources/Meshes and glTFast
-    // imports them as prefabs, as InkPoc loads breaker.glb. Each is one rigid mesh with its ink baked into a 4096 px texture; this
+    // The Scenario Tripo ink meshes (art/hardlight/meshes, ASSET-017) in the views. The GLBs sit in Art/Meshes (glTFast imports them)
+    // and Resources/HlMeshRefs.asset points at each mesh and a 2048 px texture. Each is one rigid mesh with its ink baked into a 4096 px texture; this
     // takes the mesh and the texture, shrinks the texture to 2048 and compresses it, and mounts the mesh on a pivot: the pivot is
     // given as fractions of the mesh's own bounds (the README's u, v, w), the mesh is turned to face +Z and scaled to the rig.
     // Shaded by Hardlight/InkLit with the texture as albedo, so the outline pass, hatching and grade apply as for everything else.
@@ -41,20 +41,26 @@ namespace Hardlight.Runtime
             if (cache[i] != null && cache[i].Mesh != null && (cache[i].Tex != null || !cache[i].HadTexture)) return cache[i];
             if (cache[i] == null && tried[i]) return null;
             tried[i] = true; cache[i] = null;
-            var prefab = Resources.Load<GameObject>("Meshes/" + files[i]);
-            if (prefab == null) return null;
-            var mf = prefab.GetComponentInChildren<MeshFilter>(true);
-            var mr = prefab.GetComponentInChildren<MeshRenderer>(true);
-            if (mf == null || mr == null || mf.sharedMesh == null) return null;
-            Texture tex = null;
-            var src = mr.sharedMaterial;
-            if (src != null)
-                foreach (var prop in new[] { "baseColorTexture", "_BaseMap", "_MainTex" })
-                    if (src.HasProperty(prop) && src.GetTexture(prop) != null) { tex = src.GetTexture(prop); break; }
-            mf.sharedMesh.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+            Mesh mesh; Texture tex = null;
+            if (HlMeshRefs.TryGet(files[i], out var refMesh, out var refTex)) { mesh = refMesh; tex = refTex; }
+            else
+            {
+                // A model not yet in HlMeshRefs (Hardlight > Build > Rebuild Mesh Refs): the prefab from a GLB left in Resources/Meshes.
+                var prefab = Resources.Load<GameObject>("Meshes/" + files[i]);
+                if (prefab == null) return null;
+                var mf = prefab.GetComponentInChildren<MeshFilter>(true);
+                var mr = prefab.GetComponentInChildren<MeshRenderer>(true);
+                if (mf == null || mr == null || mf.sharedMesh == null) return null;
+                mesh = mf.sharedMesh;
+                var src = mr.sharedMaterial;
+                if (src != null)
+                    foreach (var prop in new[] { "baseColorTexture", "_BaseMap", "_MainTex" })
+                        if (src.HasProperty(prop) && src.GetTexture(prop) != null) { tex = src.GetTexture(prop); break; }
+            }
+            mesh.hideFlags |= HideFlags.DontUnloadUnusedAsset;
             var shrunk = Shrink(tex, TextureSize);
             if (shrunk != null) shrunk.hideFlags |= HideFlags.DontUnloadUnusedAsset;
-            cache[i] = new TripoAsset { Name = files[i], Mesh = mf.sharedMesh, Tex = shrunk, HadTexture = shrunk != null };
+            cache[i] = new TripoAsset { Name = files[i], Mesh = mesh, Tex = shrunk, HadTexture = shrunk != null };
             return cache[i];
         }
 

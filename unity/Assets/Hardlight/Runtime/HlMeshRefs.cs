@@ -1,0 +1,29 @@
+using System;
+using UnityEngine;
+
+namespace Hardlight.Runtime
+{
+    // The Tripo meshes the views use, by direct reference. The GLBs live outside Resources (Hardlight/Art/Meshes) and this asset
+    // (Resources/HlMeshRefs.asset, written by Hardlight > Build > Rebuild Mesh Refs) points at each GLB's Mesh and at a 2048 px
+    // texture extracted from its 4096 px one, so a build carries one mesh and one block-compressed texture per model instead of
+    // the whole imported prefab with its uncompressed 4096 px texture (64 MB each).
+    public class HlMeshRefs : ScriptableObject
+    {
+        [Serializable] public class Entry { public string name; public Mesh mesh; public Texture2D texture; }
+
+        public Entry[] entries = new Entry[0];
+
+        static HlMeshRefs cached;
+        public static HlMeshRefs Instance => cached != null ? cached : cached = Resources.Load<HlMeshRefs>("HlMeshRefs");
+
+        public static bool TryGet(string name, out Mesh mesh, out Texture2D texture)
+        {
+            mesh = null; texture = null;
+            var r = Instance;
+            if (r == null || r.entries == null) return false;
+            foreach (var e in r.entries)
+                if (e != null && e.name == name && e.mesh != null) { mesh = e.mesh; texture = e.texture; return true; }
+            return false;
+        }
+    }
+}

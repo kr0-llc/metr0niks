@@ -38,7 +38,6 @@ namespace Hardlight.Runtime
             var resizable = PlayerSettings.resizableWindow; var w = PlayerSettings.defaultScreenWidth; var h = PlayerSettings.defaultScreenHeight;
             var background = PlayerSettings.runInBackground; var compression = PlayerSettings.WebGL.compressionFormat; var fallback = PlayerSettings.WebGL.decompressionFallback;
             bool ok = false;
-            var compressed = new System.Collections.Generic.List<string>();
             var missingShaders = HlShaderRefs.Missing();
             if (missingShaders.Length > 0)
             {
@@ -48,7 +47,6 @@ namespace Hardlight.Runtime
             }
             try
             {
-                CompressMeshTextures(compressed);
                 File.WriteAllText(IdPath, id); AssetDatabase.ImportAsset(IdPath);
                 PlayerSettings.productName = "Metr0niks Hardlight Raid"; PlayerSettings.companyName = "kr0";
                 PlayerSettings.fullScreenMode = FullScreenMode.Windowed; PlayerSettings.resizableWindow = true;
@@ -71,31 +69,9 @@ namespace Hardlight.Runtime
                 PlayerSettings.resizableWindow = resizable; PlayerSettings.defaultScreenWidth = w; PlayerSettings.defaultScreenHeight = h;
                 PlayerSettings.runInBackground = background; PlayerSettings.WebGL.compressionFormat = compression; PlayerSettings.WebGL.decompressionFallback = fallback;
                 if (File.Exists(IdPath)) { AssetDatabase.DeleteAsset(IdPath); }
-                foreach (var p in compressed) AssetDatabase.ImportAsset(p, ImportAssetOptions.ForceUpdate);   // back to the source texture state
                 AssetDatabase.SaveAssets();
             }
             if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
-        }
-
-        // The Tripo meshes carry one 4096 px texture each, imported uncompressed (RGBA32, 64 MB apiece). For the player they ship
-        // block-compressed (BC7, 16 MB, same resolution): the sub-asset textures are compressed in memory before BuildPlayer and the
-        // models are reimported afterwards, so the Editor and the source assets are untouched.
-        static void CompressMeshTextures(System.Collections.Generic.List<string> touched)
-        {
-            long before = 0, after = 0;
-            foreach (var guid in AssetDatabase.FindAssets("t:GameObject", new[] { "Assets/Hardlight/Resources/Meshes" }))
-            {
-                var path = AssetDatabase.GUIDToAssetPath(guid); bool any = false;
-                foreach (var o in AssetDatabase.LoadAllAssetsAtPath(path))
-                {
-                    if (!(o is Texture2D t) || t.format != TextureFormat.RGBA32 && t.format != TextureFormat.RGB24) continue;
-                    before += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(t);
-                    EditorUtility.CompressTexture(t, TextureFormat.BC7, TextureCompressionQuality.Normal);
-                    after += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(t); any = true;
-                }
-                if (any) touched.Add(path);
-            }
-            Debug.Log($"HLBUILD mesh textures compressed: {touched.Count} models, {before / (1024 * 1024)} MB -> {after / (1024 * 1024)} MB");
         }
 
         // Where the bytes go: the size by asset type and the 25 biggest assets, so a size budget can be read from the log.
