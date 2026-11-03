@@ -45,6 +45,15 @@ Sim events for the juicer: `EnemyOff` (A enemy, B kind, XYZ, V seconds), `EnemyO
 | Shared rules core (TDD-D26) | `unity/Assets/Core/**` | Accepted by kr0, built through stage 6: `decisions/2026-11-02-shared-rules-core.md` |
 | Metro Lab (generative metropolis) | `unity/Assets/MetroLab/**` | Paused. Expansion, scale and ink pass Done (2026-11-02, EditMode 532/532) |
 
+## Blackout slice status (2026-11-03)
+
+Sim and tests pushed in 91e77c5, **not compiled or run in Unity** (no CLI in the authoring environment). Reviewer round 1 (`feedback/synthetic/2026-11-03-blackout-shutoff-review.md`): no compile error found by reading; rules match GDD-D74 to D77.
+
+- **Blocker for a green run:** re-record `Level1Solo` and `Level3Pair` in `HardlightGoldenHashTests.cs:17` (and check `NetCoreTests`) after `unity recompile` and the new tests pass. Reason: the district hash dropped the mark term and a Perfect pays Bandwidth only on a hit.
+- **Check first if a test fails:** `HardlightBlackoutTests.cs:234-241` (pod control case may need a horizontal pickup check) and the tight exact-position tests at `:69-81`, `:129-141`.
+- **Juicer next:** off glyph on every enemy kind, boss resist cue, drone fall 1.2 to 1.8 s, music duck, 2 s reboot warning; stale text: `NetsightScreen.cs:162` "MARKED PILLAR", `HlEvents.cs:62`, `HlBlackoutFx.cs:38`, dead `AddCrack`, `HardlightNetsightTests.cs:26`.
+- **Still to build:** Netsight ability upgrades and garage hand picker (GDD-D75); Night sector condition (own slice).
+
 ## Open for kr0
 
 - Audience, player fantasy and what makes it fun; the story's names and whether the climb ever stops resetting; accessibility beyond reduced effects (`design/open-questions.md`).
