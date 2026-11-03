@@ -1,0 +1,106 @@
+{
+  "mode": "kite",
+  "seed": 4,
+  "level": 1,
+  "simSec": 239.986,
+  "enemies": 8,
+  "arrived": 3,
+  "snagged": 3,
+  "teleports": 3,
+  "detail": [
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 558.931,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 546.51,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 236.503,
+      "travelM": 558.508,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 558.47,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Bulwark",
+      "alive": true,
+      "arriveSec": 119.544,
+      "travelM": 410.768,
+      "teleports": 1,
+      "snags": [
+        {
+          "t": 133.628,
+          "x": 122.385,
+          "z": 288.975,
+          "y": 28,
+          "mechDist": -1,
+          "mechX": 65.293,
+          "mechZ": 285.094
+        }
+      ]
+    },
+    {
+      "kind": "Bulwark",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 419.37,
+      "teleports": 1,
+      "snags": [
+        {
+          "t": 133.728,
+          "x": 125.953,
+          "z": 144.157,
+          "y": 28,
+          "mechDist": -1,
+          "mechX": 64.493,
+          "mechZ": 285.076
+        }
+      ]
+    },
+    {
+      "kind": "Boss",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 437.471,
+      "teleports": 1,
+      "snags": [
+        {
+          "t": 109.359,
+          "x": 100.989,
+          "z": 77.002,
+          "y": 42,
+          "mechDist": -1,
+          "mechX": 115.602,
+          "mechZ": 332.996
+        }
+      ]
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 101.14,
+      "travelM": 578.072,
+      "teleports": 0,
+      "snags": []
+    }
+  ]
+}

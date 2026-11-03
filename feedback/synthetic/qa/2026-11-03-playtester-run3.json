@@ -1,0 +1,277 @@
+{
+ "persona": "playtester",
+ "request_id": "2026-11-03-playtester-run3",
+ "date": "2026-11-03",
+ "runs_read": [
+  "feedback/synthetic/qa/runs3/kiter-4-L1.json",
+  "feedback/synthetic/qa/runs3/kiter-5-L1.json",
+  "feedback/synthetic/qa/runs3/kiter-6-L1.json",
+  "feedback/synthetic/qa/runs3/kiter-7-L1.json",
+  "feedback/synthetic/qa/runs3/kiter-8-L1.json",
+  "feedback/synthetic/qa/runs3/kiter-9-L1.json",
+  "feedback/synthetic/qa/runs3/kiter-4-L3.json",
+  "feedback/synthetic/qa/runs3/kiter-5-L3.json",
+  "feedback/synthetic/qa/runs3/kiter-6-L3.json",
+  "feedback/synthetic/qa/runs3/kiter-7-L3.json",
+  "feedback/synthetic/qa/runs3/kiter-8-L3.json",
+  "feedback/synthetic/qa/runs3/kiter-9-L3.json",
+  "feedback/synthetic/qa/runs3/kiter-4-L5.json",
+  "feedback/synthetic/qa/runs3/kiter-5-L5.json",
+  "feedback/synthetic/qa/runs3/kiter-6-L5.json",
+  "feedback/synthetic/qa/runs3/kiter-7-L5.json",
+  "feedback/synthetic/qa/runs3/kiter-8-L5.json",
+  "feedback/synthetic/qa/runs3/kiter-9-L5.json",
+  "feedback/synthetic/qa/runs3/snag-bait-4-L1.json",
+  "feedback/synthetic/qa/runs3/snag-bait-5-L1.json",
+  "feedback/synthetic/qa/runs3/snag-bait-6-L1.json",
+  "feedback/synthetic/qa/runs3/snag-bait-7-L1.json",
+  "feedback/synthetic/qa/runs3/snag-bait-8-L1.json",
+  "feedback/synthetic/qa/runs3/snag-bait-9-L1.json",
+  "feedback/synthetic/qa/runs3/snag-bait-4-L3.json",
+  "feedback/synthetic/qa/runs3/snag-bait-5-L3.json",
+  "feedback/synthetic/qa/runs3/snag-bait-6-L3.json",
+  "feedback/synthetic/qa/runs3/snag-bait-7-L3.json",
+  "feedback/synthetic/qa/runs3/snag-bait-8-L3.json",
+  "feedback/synthetic/qa/runs3/snag-bait-9-L3.json",
+  "feedback/synthetic/qa/runs3/snag-bait-4-L5.json",
+  "feedback/synthetic/qa/runs3/snag-bait-5-L5.json",
+  "feedback/synthetic/qa/runs3/snag-bait-6-L5.json",
+  "feedback/synthetic/qa/runs3/snag-bait-7-L5.json",
+  "feedback/synthetic/qa/runs3/snag-bait-8-L5.json",
+  "feedback/synthetic/qa/runs3/snag-bait-9-L5.json",
+  "feedback/synthetic/qa/runs3/snag-kite-4-L1.json",
+  "feedback/synthetic/qa/runs3/snag-kite-5-L1.json",
+  "feedback/synthetic/qa/runs3/snag-kite-6-L1.json",
+  "feedback/synthetic/qa/runs3/snag-kite-7-L1.json",
+  "feedback/synthetic/qa/runs3/snag-kite-8-L1.json",
+  "feedback/synthetic/qa/runs3/snag-kite-9-L1.json",
+  "feedback/synthetic/qa/runs3/snag-kite-4-L3.json",
+  "feedback/synthetic/qa/runs3/snag-kite-5-L3.json",
+  "feedback/synthetic/qa/runs3/snag-kite-6-L3.json",
+  "feedback/synthetic/qa/runs3/snag-kite-7-L3.json",
+  "feedback/synthetic/qa/runs3/snag-kite-8-L3.json",
+  "feedback/synthetic/qa/runs3/snag-kite-9-L3.json",
+  "feedback/synthetic/qa/runs3/snag-kite-4-L5.json",
+  "feedback/synthetic/qa/runs3/snag-kite-5-L5.json",
+  "feedback/synthetic/qa/runs3/snag-kite-6-L5.json",
+  "feedback/synthetic/qa/runs3/snag-kite-7-L5.json",
+  "feedback/synthetic/qa/runs3/snag-kite-8-L5.json",
+  "feedback/synthetic/qa/runs3/snag-kite-9-L5.json",
+  "art/hardlight/playtest/2026-11-03-run3/01-netsight-open-start.jpg",
+  "art/hardlight/playtest/2026-11-03-run3/02-netsight-wheel-injected-no-zoom.jpg",
+  "art/hardlight/playtest/2026-11-03-run3/03-netsight-pan-ne.jpg",
+  "art/hardlight/playtest/2026-11-03-run3/04-netsight-pan-into-void.jpg",
+  "art/hardlight/playtest/2026-11-03-run3/05-netsight-avenue-close.jpg",
+  "art/hardlight/playtest/2026-11-03-run3/06-netsight-whole-district.jpg",
+  "art/hardlight/playtest/2026-11-03-run3/07-boss-under-deck-no-mech-visible.jpg",
+  "art/hardlight/playtest/2026-11-03-run3/08-boss-pod-label-doubled.jpg",
+  "art/hardlight/playtest/2026-11-03-run3/09-street-walker-12m-facade.jpg",
+  "art/hardlight/playtest/2026-11-03-run3/10-street-pod-label-over-contract.jpg",
+  "art/hardlight/playtest/2026-11-03-run3/11-street-far-view-facades.jpg",
+  "art/hardlight/playtest/2026-11-03-run3/12-bulwark-street-topdown-cam.jpg",
+  "art/hardlight/playtest/2026-11-03-run3/13-street-shoulder-cam.jpg",
+  "feedback/synthetic/qa/2026-11-03-playtester-run2.md"
+ ],
+ "other_inputs_read": [
+  ".claude/agents/playtester.md",
+  "unity/Assets/Hardlight/Runtime/HlInput.cs",
+  "unity/Assets/Hardlight/Runtime/ChaseCamera.cs",
+  "unity/Assets/Hardlight/Sim/RaidEnemies.cs",
+  "unity/Assets/Hardlight/Tests/QA/QaSnagTests.cs"
+ ],
+ "verdict": {
+  "fun": 3,
+  "clarity": 4,
+  "overall": "concerns",
+  "basis": "numbers_and_captures"
+ },
+ "summary": "Bigger district is not easier to kite (kiter L1 4/6 alive, L3 0/6 med 139 s, L5 0/6 med 74 s; orbs only). Walkers and Bulwark path fine; the boss wedged 6 s+ in 10 of 18 drops. Netsight reads well. NO-GO until the Netsight cast cursor clamp of 190 m is fixed.",
+ "bugs": [
+  {
+   "id": "QA-1",
+   "severity": "medium",
+   "title": "The boss wedges on the new map (10 of 18 bait drops)",
+   "repro": [
+    "snag pass bait, seeds 4-9, levels 1/3/5: boss hunting, 6 s with under 1.5 m of travel, 25 m or more from the mech"
+   ],
+   "expected": "The boss walks to the mech",
+   "actual": "Wedged in the same cells (about 88,168 / 104,80 / 144,272); only 2, 1 and 4 of 6 reach the mech in 240 s",
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs3/snag-bait-4-L1.json",
+     "quote": "Boss snags at x 88-104, y 1 (see detail[].snags)"
+    }
+   ],
+   "routes_to": "implementer"
+  },
+  {
+   "id": "QA-2",
+   "severity": "medium",
+   "title": "Bulwarks wedge on 5 of 36 bait drops, twice on the deck level",
+   "repro": [
+    "snag pass bait, all seeds and levels; deck wedges near 104,256 and 116,334 at y 15"
+   ],
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs3/snag-bait-5-L3.json",
+     "quote": "Bulwark snag at y 15 near 104,256"
+    }
+   ],
+   "routes_to": "implementer"
+  },
+  {
+   "id": "QA-3",
+   "severity": "low",
+   "title": "A pure mover meets almost nothing: walkers take about 100 s to arrive",
+   "repro": [
+    "snag pass bait: median walker arrival L1 107 s, L3 101 s, L5 88 s; kiter damage is 100 % orbs"
+   ],
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs3/kiter-4-L1.json",
+     "quote": "policy.armourLostBy = {orb: 63}, dodgeableShare = 1"
+    }
+   ],
+   "routes_to": "architect"
+  },
+  {
+   "id": "QA-4",
+   "severity": "low",
+   "title": "Kiter at level 5 dies faster than in run 2 (median 74 s vs 128 s)",
+   "repro": [
+    "kiter seeds 4-9 level 5: 44, 74, 40, 41, 120, 183 s"
+   ],
+   "evidence": [
+    {
+     "path": "feedback/synthetic/qa/runs3/kiter-5-L5.json",
+     "quote": "outcome = dead, endWave = 1"
+    }
+   ],
+   "routes_to": "architect"
+  }
+ ],
+ "ux_confusions": [
+  {
+   "id": "UX-1",
+   "where": "Netsight cast cursor",
+   "what": "The cursor is clamped to 1-190 m in x and z on a 400x336 m district, so casts east of x 190 or south of z 190 (more than half the map) cannot be aimed. Found in code, not confirmed in Play.",
+   "evidence": [
+    {
+     "path": "unity/Assets/Hardlight/Runtime/HlInput.cs",
+     "line": 66,
+     "quote": "c.x = Mathf.Clamp(c.x, 1, 190); c.z = Mathf.Clamp(c.z, 1, 190);"
+    }
+   ]
+  },
+  {
+   "id": "UX-2",
+   "where": "Netsight pan",
+   "what": "WASD pan goes past the district edge into a black void with only a cursor diamond and edge arrows.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03-run3/04-netsight-pan-into-void.jpg",
+     "quote": "a black screen with one blue diamond and arrows 87 M and 67 M"
+    }
+   ]
+  },
+  {
+   "id": "UX-3",
+   "where": "Netsight zoom",
+   "what": "An injected mouse wheel did not zoom (frame equals the start frame); - and = do. Probably the injection; a human must try the wheel.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03-run3/02-netsight-wheel-injected-no-zoom.jpg",
+     "quote": "identical framing to 01 after three wheel notches"
+    }
+   ]
+  },
+  {
+   "id": "UX-4",
+   "where": "Raid HUD pod labels",
+   "what": "REPAIR 0.2 prints over the CONTRACT card and REPAIR is doubled (REPAIRPAIR).",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03-run3/10-street-pod-label-over-contract.jpg",
+     "quote": "REPAIR 0.2 overprinted on CONTRACT Wrecking crew 0/12"
+    }
+   ]
+  },
+  {
+   "id": "UX-5",
+   "where": "Raid HUD and Netsight",
+   "what": "The translucent grey strip behind PODS 2 is still there; the Netsight legend covers the east edge of the map.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03-run3/06-netsight-whole-district.jpg",
+     "quote": "LEGEND card over the right edge of the map, grey strip under POD 1"
+    }
+   ]
+  },
+  {
+   "id": "UX-6",
+   "where": "Far camera under the deck",
+   "what": "The mech is not visible under the deck; only the reticle and signs show.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-03-run3/07-boss-under-deck-no-mech-visible.jpg",
+     "quote": "reticle in the centre, no mech silhouette, boss off screen"
+    }
+   ]
+  }
+ ],
+ "best_moment": {
+  "what": "The zoomed-out whole-district Netsight map with the 2 INSIDE cast preview.",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-03-run3/06-netsight-whole-district.jpg",
+    "quote": "whole district, red enemy icons, 1 BLACKOUT 40 2 INSIDE"
+   }
+  ]
+ },
+ "worst_moment": {
+  "what": "Panning Netsight off the map into black with nothing to orient by.",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-03-run3/04-netsight-pan-into-void.jpg",
+    "quote": "empty black map area with a lone cursor"
+   }
+  ]
+ },
+ "top_fixes": [
+  {
+   "fix": "Clamp the Netsight cursor to the district (RaidGen.L, RaidGen.D) in HlInput.cs",
+   "why": "More than half the map cannot be cast on; the itch blocker",
+   "routes_to": "implementer",
+   "refs": [
+    "UX-1"
+   ]
+  },
+  {
+   "fix": "Clamp the Netsight pan to the district bounds or draw its edge",
+   "why": "The player loses the map in a black void",
+   "routes_to": "implementer",
+   "refs": [
+    "UX-2"
+   ]
+  },
+  {
+   "fix": "Fix the boss and Bulwark wedge cells (nav clearance near 88,168 / 104,80 / 144,272)",
+   "why": "The boss wedged in 10 of 18 drops and arrives late",
+   "routes_to": "implementer",
+   "refs": [
+    "QA-1",
+    "QA-2"
+   ]
+  }
+ ],
+ "not_checked": [
+  "Ace pass this run",
+  "mouse wheel zoom",
+  "a real mouse Netsight cast",
+  "a still of a wedged boss",
+  "flicker over time",
+  "sound",
+  "co-op",
+  "the release build"
+ ]
+}

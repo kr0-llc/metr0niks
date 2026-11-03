@@ -1,0 +1,76 @@
+{
+  "mode": "bait",
+  "seed": 4,
+  "level": 1,
+  "simSec": 239.986,
+  "enemies": 8,
+  "arrived": 4,
+  "snagged": 0,
+  "teleports": 0,
+  "detail": [
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 222.023,
+      "travelM": 767.346,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 554.355,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 217.124,
+      "travelM": 529.113,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 224.473,
+      "travelM": 540.616,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Bulwark",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 483.84,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Bulwark",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 448.149,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Boss",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 349.396,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 57.983,
+      "travelM": 517.384,
+      "teleports": 0,
+      "snags": []
+    }
+  ]
+}

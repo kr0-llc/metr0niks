@@ -1,0 +1,2 @@
+{"name":"r3-boss","level":3,"wave":3,"loadout":"tank","bandwidth":50,"flags":{"god":true},"camera":"topdown",
+"script":[{"t":0.5,"cmd":"log state"},{"t":4,"cmd":"screenshot o-04"},{"t":15,"cmd":"screenshot o-15"},{"t":30,"cmd":"screenshot o-30"},{"t":50,"cmd":"screenshot o-50"},{"t":70,"cmd":"screenshot o-70"},{"t":71,"cmd":"log state"}]}

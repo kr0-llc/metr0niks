@@ -1,0 +1,113 @@
+{
+  "mode": "kite",
+  "seed": 8,
+  "level": 1,
+  "simSec": 239.986,
+  "enemies": 8,
+  "arrived": 6,
+  "snagged": 1,
+  "teleports": 3,
+  "detail": [
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 36.216,
+      "travelM": 560.708,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 56.066,
+      "travelM": 559.796,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 47.483,
+      "travelM": 547.09,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 157.222,
+      "travelM": 585.618,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Bulwark",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 448.674,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Bulwark",
+      "alive": true,
+      "arriveSec": 166.737,
+      "travelM": 436.789,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Boss",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 442.185,
+      "teleports": 3,
+      "snags": [
+        {
+          "t": 123.429,
+          "x": 169,
+          "z": 121.965,
+          "y": 28,
+          "mechDist": -1,
+          "mechX": 204.117,
+          "mechZ": 207.831
+        },
+        {
+          "t": 136.677,
+          "x": 101,
+          "z": 221.001,
+          "y": 28,
+          "mechDist": -1,
+          "mechX": 168.294,
+          "mechZ": 170.125
+        },
+        {
+          "t": 155.223,
+          "x": 100.987,
+          "z": 101,
+          "y": 1,
+          "mechDist": 72.57,
+          "mechX": 158.083,
+          "mechZ": 145.793
+        },
+        {
+          "t": 157.372,
+          "x": 100.987,
+          "z": 101,
+          "y": 28,
+          "mechDist": -1,
+          "mechX": 167.724,
+          "mechZ": 137.093
+        }
+      ]
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 50.699,
+      "travelM": 546.883,
+      "teleports": 0,
+      "snags": []
+    }
+  ]
+}

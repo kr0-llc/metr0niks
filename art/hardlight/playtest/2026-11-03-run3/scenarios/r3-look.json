@@ -1,0 +1,4 @@
+{"name":"r3-look","level":3,"wave":4,"loadout":"tank","flags":{"god":true,"freeze":true},
+"spawns":["walker 1 ahead 12","bulwark 1 ahead 40","drone 2 ahead 70","walker 2 ahead 90","sniper 1 ahead 60","tick 2 ahead 25"],
+"script":[{"t":1.5,"cmd":"screenshot l-01"},{"t":1.7,"cmd":"screenshot l-02"},{"t":1.9,"cmd":"screenshot l-03"},{"t":3,"cmd":"cam shoulder"},{"t":4,"cmd":"screenshot l-04-shoulder"},{"t":5,"cmd":"cam chase"},{"t":5.5,"cmd":"tp 40 60"},{"t":7,"cmd":"screenshot l-05-other-street"},{"t":8,"cmd":"cam far"},{"t":9,"cmd":"screenshot l-06-far"}]}
+

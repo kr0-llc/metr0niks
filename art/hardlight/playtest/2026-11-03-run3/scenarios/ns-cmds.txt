@@ -1,0 +1,36 @@
+wait 8
+wait 3
+shot n-01-open
+wheel -120
+wait 0.3
+wheel -120
+wait 0.3
+wheel -120
+wait 0.6
+shot n-02-zoomed-out-1
+wheel -120
+wheel -120
+wheel -120
+wait 0.8
+shot n-03-zoomed-out-max
+hold d 2500
+wait 0.4
+shot n-04-pan-east
+hold w 2500
+wait 0.4
+shot n-05-pan-north-east
+wheel 120
+wheel 120
+wheel 120
+wheel 120
+wait 0.8
+shot n-06-zoom-in-panned
+hold a 4000
+hold s 3000
+wait 0.4
+shot n-07-pan-west-south
+wheel 120
+wheel 120
+wait 0.6
+shot n-08-zoom-near
+quit

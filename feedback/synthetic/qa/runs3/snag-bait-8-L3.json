@@ -1,0 +1,86 @@
+{
+  "mode": "bait",
+  "seed": 8,
+  "level": 3,
+  "simSec": 239.986,
+  "enemies": 8,
+  "arrived": 6,
+  "snagged": 1,
+  "teleports": 1,
+  "detail": [
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 561.971,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 232.704,
+      "travelM": 555.671,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 38.633,
+      "travelM": 1829.793,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 210.259,
+      "travelM": 728.958,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Bulwark",
+      "alive": true,
+      "arriveSec": 80.386,
+      "travelM": 749.754,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Bulwark",
+      "alive": true,
+      "arriveSec": 28.833,
+      "travelM": 931.357,
+      "teleports": 0,
+      "snags": []
+    },
+    {
+      "kind": "Boss",
+      "alive": true,
+      "arriveSec": -1,
+      "travelM": 497.707,
+      "teleports": 1,
+      "snags": [
+        {
+          "t": 19.8,
+          "x": 141.034,
+          "z": 228.313,
+          "y": 28,
+          "mechDist": -1,
+          "mechX": 9,
+          "mechZ": 278
+        }
+      ]
+    },
+    {
+      "kind": "Walker",
+      "alive": true,
+      "arriveSec": 43.433,
+      "travelM": 1466.615,
+      "teleports": 0,
+      "snags": []
+    }
+  ]
+}

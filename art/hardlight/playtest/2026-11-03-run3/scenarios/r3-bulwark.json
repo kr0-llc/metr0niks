@@ -1,0 +1,2 @@
+{"name":"r3-bulwark","level":3,"wave":4,"loadout":"demolition","flags":{"god":true},"spawns":["bulwark 2 ahead 35"],"camera":"topdown",
+"script":[{"t":0.5,"cmd":"log state"},{"t":3,"cmd":"screenshot b-03"},{"t":10,"cmd":"screenshot b-10"},{"t":20,"cmd":"screenshot b-20"},{"t":35,"cmd":"screenshot b-35"},{"t":50,"cmd":"screenshot b-50"},{"t":51,"cmd":"log state"}]}

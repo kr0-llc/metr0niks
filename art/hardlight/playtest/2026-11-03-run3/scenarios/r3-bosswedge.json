@@ -1,0 +1,2 @@
+{"name":"r3-bosswedge","level":5,"wave":5,"loadout":"tank","flags":{"god":true,"freeze":false},"commands":["clear queue","tp 88 100","spawn boss at 88 168"],"camera":"far",
+"script":[{"t":1,"cmd":"log state"},{"t":2,"cmd":"screenshot w-02"},{"t":8,"cmd":"screenshot w-08"},{"t":16,"cmd":"screenshot w-16"},{"t":30,"cmd":"screenshot w-30"},{"t":31,"cmd":"log state"}]}

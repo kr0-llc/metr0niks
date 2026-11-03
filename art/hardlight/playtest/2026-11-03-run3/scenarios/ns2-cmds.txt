@@ -1,0 +1,19 @@
+wait 8
+key - 80
+key - 80
+key - 80
+key - 80
+key - 80
+wait 1
+shot n2-01-zoom-key-out
+key = 80
+key = 80
+key = 80
+key = 80
+key = 80
+key = 80
+key = 80
+key = 80
+wait 1
+shot n2-02-zoom-key-in
+quit
