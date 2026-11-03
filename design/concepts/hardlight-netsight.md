@@ -7,7 +7,7 @@
 - **Hardlight Raid** is the game: third-person co-op mech raids into government districts that end in demolition.
 - **From Netsight:** the holographic view, used as an **overview map where crew powers are played**.
 - **In co-op every player gets a mech.** Nobody sits in the van; the hologram map is something every pilot can open.
-- Look at **different ways it could look**, including the **ink style** from the old ink prototype (its art is in `art/ink/`, copied from kr0-game-studio).
+- Look at **different ways it could look**, including the **ink style** from the old ink prototype (its art is in `art/ink/canon/`, copied from kr0-game-studio).
 
 ## The Netsight map
 

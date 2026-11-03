@@ -168,6 +168,18 @@ function section(body, name) {
   return m ? m[1].trim() : '';
 }
 
+// Tags: `tags:` on the spec applies to the whole asset; `canon_tags:` is a list of "path | tag tag tag" strings, one per canon file.
+const tagList = v => (Array.isArray(v) ? v : typeof v === 'string' && v ? v.split(/[\s,]+/) : []).map(s => String(s).trim().toLowerCase()).filter(Boolean);
+export function canonTags(items, canon = []) {
+  const out = {};
+  for (const it of Array.isArray(items) ? items : []) {
+    const [file, rest = ''] = String(it).split('|').map(s => s.trim());
+    if (file) out[file] = tagList(rest);
+  }
+  for (const c of canon) if (!(c in out)) out[c] = [];
+  return out;
+}
+
 export function loadArt(root = ROOT) {
   const out = [];
   for (const rel of walk('art/specs', '.md', root)) {
@@ -178,7 +190,7 @@ export function loadArt(root = ROOT) {
     out.push({
       path: rel, asset_id: fm.id, name: fm.name || fm.id, art_status: fm.status || 'spec',
       category: fm.category || '', target: fm.target || '', lore_ids: Array.isArray(fm.lore_ids) ? fm.lore_ids : [],
-      canon, reference: referencePage(root, canon), drafts: walkFiles(root, `art/drafts/${fm.id}`),
+      canon, tags: tagList(fm.tags), canon_tags: canonTags(fm.canon_tags, canon), reference: referencePage(root, canon), drafts: walkFiles(root, `art/drafts/${fm.id}`),
       look: section(body, 'Look'), marks: section(body, "kr0's marks"), why: section(body, 'Why'),
     });
   }
@@ -219,9 +231,11 @@ export function buildChunks(root = ROOT, { entries = loadLore(root), content = l
     const text = [`${a.name}. ${a.art_status} ${a.category} ${a.target} art.`,
       a.lore_ids.length ? `Lore: ${a.lore_ids.join(', ')}.` : '',
       a.canon.length ? `Canon: ${a.canon.join(', ')}.` : 'No canon image yet.',
+      a.tags.length ? `Tags: ${a.tags.join(' ')}.` : '',
+      ...a.canon.filter(c => a.canon_tags[c]?.length).map(c => `${path.posix.basename(c)} tags: ${a.canon_tags[c].join(' ')}.`),
       a.marks ? `kr0's marks: ${a.marks}` : '', a.look, a.why].filter(Boolean).join('\n');
     chunks.push(...capped({ path: a.path, lore_id: null, status, kind: 'art', chunk_id: `art:${a.asset_id}`, heading: `${a.asset_id} ${a.name}`, line: 1, text,
-      asset_id: a.asset_id, art_status: a.art_status, canon: a.canon, reference: a.reference, drafts: a.drafts, lore_ids: a.lore_ids }));
+      asset_id: a.asset_id, art_status: a.art_status, canon: a.canon, tags: a.tags, canon_tags: a.canon_tags, reference: a.reference, drafts: a.drafts, lore_ids: a.lore_ids }));
   }
   for (const e of entries) {
     const f = e.fm;
@@ -372,7 +386,8 @@ export function formatHit(h, i) {
   const text = c.text.replace(/\s+/g, ' ');
   let out = `${i + 1}. [${tag}] ${c.path}:${c.line}  ${c.heading || ''}  (${h.score.toFixed(2)})\n   ${text.length > 240 ? text.slice(0, 240) + '…' : text}`;
   if (c.asset_id) {
-    if (c.canon.length) out += `\n   canon: ${c.canon.join(', ')}`;
+    if (c.canon.length) out += `\n   canon: ${c.canon.map(f => (c.canon_tags?.[f]?.length ? `${f} [${c.canon_tags[f].join(' ')}]` : f)).join(', ')}`;
+    if (c.tags?.length) out += `\n   tags: ${c.tags.join(' ')}`;
     if (c.reference) out += `\n   reference page: ${c.reference}`;
     if (!c.canon.length && c.drafts.length) out += `\n   drafts (not canon): ${c.drafts.slice(-4).join(', ')}`;
   }

@@ -3,13 +3,13 @@ id: enemy.rooftop-sniper
 type: enemy
 name: Rooftop sniper
 aliases: []
-status: proposed
+status: canon
 summary: "A sniper boss that fights from roof edges; the Hardlight recast puts it on a rooftop pad with a red tell beam."
 relations: 
   - { rel: serves, id: faction.government }
 rules: [GDD-D51]
 source: "GDD, 2026-10-28; voxel boards recast"
-updated: 2026-11-02
+updated: 2026-11-03
 ---
 
 ## Facts

@@ -3,13 +3,13 @@ id: enemy.riot-drone
 type: enemy
 name: Riot drone
 aliases: []
-status: proposed
+status: canon
 summary: "Security's basic flier: a red four-rotor drone with one red eye."
 relations:
   - { rel: serves, id: faction.government }
 rules: [design/gdd.md#enemies-and-ai, art/style/hardlight-ink.md#reference-sheets-round-1-not-canon-yet]
 source: "lore-writer, 2026-11-02, 2026-11-02-unit-codex"
-updated: 2026-11-02
+updated: 2026-11-03
 ---
 
 ## Facts

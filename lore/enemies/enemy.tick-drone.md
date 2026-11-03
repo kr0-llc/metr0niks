@@ -3,13 +3,13 @@ id: enemy.tick-drone
 type: enemy
 name: Tick drone
 aliases: []
-status: proposed
+status: canon
 summary: "A small crawling bomb that comes in packs of four and blows up next to mechs."
 relations: 
   - { rel: serves, id: faction.government }
 rules: [GDD-D40]
 source: "GDD; voxel boards recast as tick drones"
-updated: 2026-11-02
+updated: 2026-11-03
 ---
 
 ## Facts

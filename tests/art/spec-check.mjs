@@ -29,6 +29,8 @@ export function checkSpec(rel, text, loreIds, exists = p => fs.existsSync(path.j
   if (fm.status === 'canon' && !canon.length) e.push('status canon needs files under canon:');
   if (fm.status !== 'canon' && canon.length) e.push('canon files listed but status is not canon');
   for (const c of canon) { if (!exists(c)) e.push(`canon file missing: ${c}`); if (/\/(drafts|_retired)\//.test(c)) e.push(`canon file in drafts or _retired: ${c}`); }
+  for (const it of Array.isArray(fm.canon_tags) ? fm.canon_tags : []) { const f = String(it).split('|')[0].trim(); if (!canon.includes(f)) e.push(`canon_tags names a file not under canon: ${f}`); }
+  if (fm.tags !== undefined && !(Array.isArray(fm.tags) && fm.tags.every(x => /^[a-z0-9][a-z0-9-]*$/.test(String(x))))) e.push('tags must be a list of lowercase words (a-z, 0-9, hyphen)');
   for (const s of SECTIONS) if (!new RegExp(`^## ${s}\\s*$`, 'm').test(body)) e.push(`missing section ## ${s}`);
   if (fm.status === 'canon' && /^## kr0's marks\s*\n+None yet/m.test(body)) e.push("canon without kr0's marks");
   return e.map(m => `${rel}: ${m}`);

@@ -65,6 +65,9 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/characters/runner/reference.html](art/characters/runner/reference.html) | Runner (standing, transforming, sprint): canon reference page |
 | [art/characters/warden/reference.html](art/characters/warden/reference.html) | Warden: canon reference page |
 | [art/reviews/hardlight-reference-r3.html](art/reviews/hardlight-reference-r3.html) | Tabbed artboard, round 3; the live page has since gained Concepts, Sounds, Ink and Originals tabs (published https://claude.ai/artifact/F8uDKj1rCLpBJydcgUmspU) |
+| [art/specs/ASSET-040-ink-prototype-boards.md](art/specs/ASSET-040-ink-prototype-boards.md) | Art spec: ink prototype boards from the studio handoff (canon, tagged) |
+| [art/specs/ASSET-041-tim-o-handoff-refs.md](art/specs/ASSET-041-tim-o-handoff-refs.md) | Art spec: Tim-o handoff references, sheet, poster and hero (canon, tagged) |
+| [feedback/human/2026-11-03-handoff-art-marks.md](feedback/human/2026-11-03-handoff-art-marks.md) | kr0's marks on the handoff art and answers to the open questions |
 | [art/CANON.md](art/CANON.md) | Generated map of every canon art file by asset and lore id: the front door for reference art |
 | [lore/INDEX.md](lore/INDEX.md) | Generated index of every lore entry: id, name, status, summary |
 | [tools/rag/index.mjs](tools/rag/index.mjs) | `npm run index:build` regenerates `art/CANON.md` and `lore/INDEX.md`; `index:check` flags stale |

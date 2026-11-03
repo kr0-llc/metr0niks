@@ -3,14 +3,14 @@ id: enemy.police-walker
 type: enemy
 name: Police walker
 aliases: []
-status: proposed
+status: canon
 summary: "A hunched red four-legged walker that charges with a ram plow."
 relations:
   - { rel: serves, id: faction.government }
   - { rel: related_to, id: enemy.bulwark }
 rules: [design/gdd.md#enemies-and-ai, art/style/hardlight-ink.md#reference-sheets-round-1-not-canon-yet]
 source: "lore-writer, 2026-11-02, 2026-11-02-unit-codex"
-updated: 2026-11-02
+updated: 2026-11-03
 ---
 
 ## Facts

@@ -13,6 +13,8 @@ model: ""
 credit_budget: 20
 reference_images: []
 canon: []
+tags: []          # lowercase words for the RAG
+canon_tags: []    # one "path | tag tag tag" per canon file
 updated: 2026-11-02
 ---
 

@@ -14,6 +14,7 @@ Every new asset starts as `art/specs/ASSET-NNN-<slug>.md`, copied from `art/spec
 - `lore_ids`: the lore entries it shows. A new name needs a lore entry first (proposed is fine).
 - `target`: `concept`, `reference`, `sprite`, `texture`, `mesh`, `ui`, `key-art`.
 - `tool` and `credit_budget`: what it may spend. A run stops at the budget.
+- `tags` (optional): lowercase words for the RAG, e.g. `[ink, handoff, enemies]`. `canon_tags` (optional): one `"path | tag tag tag"` line per canon file. `npm run art:find` matches and prints them, and `art/CANON.md` lists them.
 - **Look:** at most 8 bullets checked against `art/bible.md` (palette, shape language, scale).
 
 Status moves `spec` -> `drafting` -> `review` -> `canon` or `retired`. `npm test` checks every spec (`tests/art/spec-check.mjs`).
@@ -74,7 +75,7 @@ Not canon. Use `art/CANON.md` for reference; open these only for history.
 
 | Folder | What it is | Kind |
 | --- | --- | --- |
-| `ink/`, `pitch/`, `screenshots/`, `ink-proto/`, `board/` | **Originals** from the studio: the six ink boards, the pitch boards, ink prototype screenshots, its sprite sheets and audio, and the first pitch art (`board/img/orig-*`) | Original reference |
+| `ink/canon/`, `pitch/`, `screenshots/`, `ink-proto/`, `board/` | **Originals** (`ink/canon/` is canon, ASSET-040) from the studio: the six ink boards, the pitch boards, ink prototype screenshots, its sprite sheets and audio, and the first pitch art (`board/img/orig-*`) | Original reference |
 | `boards-hardlight/` | Hardlight Raid mood boards in three looks (neon, ink, cel), 2026-11-01. The ink ones are the look target | Reference (mood) |
 | `concepts/` | Key art for the six game concepts, 2026-11-01 | History |
 | `ink-poc/` | Ink look proof of concept in Unity, captures and the Breaker mesh | History |
