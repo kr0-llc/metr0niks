@@ -1,4 +1,5 @@
 using Hardlight.Sim;
+using UnityEngine;
 
 namespace Hardlight.Runtime.Feel
 {
@@ -21,7 +22,15 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.SniperShot:
                     return new Cue { Sound = Sfx.SniperCrack, Volume = 1f, Pitch = 1f, Burst = e.B == 1 ? Burst.RedFlare : Burst.Sparks, Count = e.B == 1 ? 6 : 10, Trauma = e.B == 1 ? 0.3f : 0.06f, Flash = e.B == 1 ? 0.3f : 0f, World = true };
                 case HlEv.SniperHop:
-                    return new Cue { Sound = Sfx.Whoosh, Volume = 0.45f, Pitch = 1.4f, Burst = Burst.Dust, Count = 8, World = true };
+                    return new Cue { Sound = Sfx.SniperLeap, Volume = 0.6f, Pitch = 1f, Burst = Burst.Dust, Count = 10, World = true };
+                case HlEv.SniperCrouch:
+                    return new Cue { Burst = Burst.Dust, Count = 3, World = true };
+                case HlEv.SniperLand:
+                    return new Cue { Sound = Sfx.SniperLand, Volume = e.B == 1 ? 0.7f : 0.5f, Pitch = 1f, Burst = Burst.DustRing, Count = e.B == 1 ? 12 : 8, Trauma = e.B == 1 ? 0.06f : 0.03f, World = true };
+                case HlEv.TickBeep:
+                    return new Cue { Sound = Sfx.TickBeep, Volume = 0.5f, Pitch = 1f + 0.5f * (1f - Mathf.Clamp01(e.V / HlRoster.TickBeepFrom)), Gap = 0.05f, World = true };
+                case HlEv.TickBoom:
+                    return new Cue { Sound = Sfx.TickBoom, Volume = 0.85f, Pitch = 1f, Burst = Burst.RedFlare, Count = 14, Trauma = 0.2f, Flash = 0.15f, World = true };
                 case HlEv.SniperFell:
                     return new Cue { Sound = Sfx.Land, Volume = 0.8f, Pitch = 0.8f, Burst = Burst.DustRing, Count = 20, Trauma = 0.2f, World = true };
                 case HlEv.TickLatched:

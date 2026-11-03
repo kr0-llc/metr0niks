@@ -113,6 +113,10 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.BossSlamTell: d = Mix(Sweep(1.2f, 70f, 190f, 0.6f, true), Creak(1.0f)); break;
                 case Sfx.BossSlam: d = Mix(Thump(1.4f, 36f, 1f, 1f, 1000f), NoiseBurst(1.2f, 0.9f, 1400f, 3f), Grains(1.0f, 0.5f), Metal(0.6f, 200f, 0.4f)); break;
                 case Sfx.BossWeak: d = Mix(Chord(0.8f, new[] { 880f, 1318f, 1760f }, 0.35f), Sweep(0.4f, 400f, 2000f, 0.25f, false)); break;
+                case Sfx.TickBeep: d = Mix(Tone(0.07f, 2200f, 0.5f, 30f), Tone(0.07f, 1100f, 0.25f, 30f)); break;
+                case Sfx.TickBoom: d = Mix(Thump(0.35f, 80f, 0.9f, 0.8f, 2500f), NoiseBurst(0.22f, 0.7f, 5000f, 9f), Metal(0.25f, 900f, 0.3f)); break;
+                case Sfx.SniperLeap: d = Mix(Sweep(0.35f, 180f, 700f, 0.4f, false), NoiseBurst(0.3f, 0.35f, 2500f, 8f), Thump(0.1f, 90f, 0.5f, 0.6f, 1500f)); break;
+                case Sfx.SniperLand: d = Mix(Thump(0.3f, 60f, 0.9f, 0.8f, 1400f), NoiseBurst(0.18f, 0.5f, 1800f, 12f), Metal(0.15f, 420f, 0.3f)); break;
                 case Sfx.BossDown: d = Mix(Thump(2.2f, 32f, 1f, 1f, 800f), NoiseBurst(2.0f, 0.8f, 1200f, 1.5f), Grains(1.6f, 0.6f), Chord(1.0f, new[] { 196f, 147f }, 0.3f)); break;
                 default: d = new float[64]; break;
             }

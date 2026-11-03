@@ -67,7 +67,7 @@ namespace Hardlight.Sim
 
         void latch(Enemy b, Mech p)
         {
-            b.Latch = p.Idx; b.Vx = b.Vz = 0;
+            b.Latch = p.Idx; b.Vx = b.Vz = 0; b.T = 0;
             Emit(HlEv.TickLatched, b.Id, p.Idx, b.X, b.Y, b.Z);
         }
 
@@ -82,6 +82,38 @@ namespace Hardlight.Sim
             b.Y = p.Y + HlTune.ChestY - b.H * 0.5f + (b.Id % 3) * 0.35f;
             b.Head = a; b.Vy = 0;
             if (p.Over <= 0) addHeat(p, HlRoster.TickHeat * dt);
+            float was = b.T; b.T += dt;
+            float from = HlRoster.TickFuse - HlRoster.TickBeepFrom;
+            if (b.T >= from && b.T < HlRoster.TickFuse && (int)((b.T - from) / HlRoster.TickBeepEvery) > (was >= from ? (int)((was - from) / HlRoster.TickBeepEvery) : -1))
+                Emit(HlEv.TickBeep, b.Id, p.Idx, b.X, b.Y, b.Z, HlRoster.TickFuse - b.T);   // the tell: it beeps, faster as the end nears
+            if (b.T >= HlRoster.TickFuse) detonate(b, p);   // it has been on long enough: it goes off
+        }
+
+        // A latched tick blows up: modest damage to the mech it rides, and the tick is gone with no scrap, no kill and no credit.
+        void detonate(Enemy b, Mech p)
+        {
+            b.Alive = false; b.Hp = 0; b.Latch = -1;
+            Emit(HlEv.TickBoom, b.Id, p.Idx, b.X, b.Y, b.Z, HlRoster.TickBlastDmg * b.DmgMul);
+            hitMech(p, HlRoster.TickBlastDmg * b.DmgMul, 2, b.X, b.Y, b.Z);
+        }
+
+        // True when the mech's aim point is on its own body: a shot or beam aimed that close is aimed at the ticks riding it.
+        static bool pointBlank(Mech p)
+        {
+            float dx = p.AimX - p.X, dz = p.AimZ - p.Z;
+            return dx * dx + dz * dz < HlRoster.TickPointBlank * HlRoster.TickPointBlank;
+        }
+
+        // A plasma burst or a rail slug fired point-blank kills every tick riding this mech.
+        void shootTicks(Mech p)
+        {
+            foreach (var e in Enemies)
+            {
+                if (!e.Alive || e.Kind != EnemyKind.Tick || e.Latch != p.Idx) continue;
+                e.Latch = -1;
+                Emit(HlEv.TickShaken, e.Id, p.Idx, e.X, e.Y, e.Z, 2);
+                hitEnemy(e, 999f, p.Idx, HitKind.Light, Grade.None, true);
+            }
         }
 
         // A dash (how 0) flings every tick riding this mech off and stuns it; a heavy (how 1) smashes them with the pile's damage.

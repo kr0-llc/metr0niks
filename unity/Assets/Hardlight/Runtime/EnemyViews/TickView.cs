@@ -51,9 +51,13 @@ namespace Hardlight.Runtime
             body.localPosition = new Vector3(0, 0.55f + Mathf.Abs(Mathf.Sin(gait * 2f)) * 0.06f * Mathf.Clamp01(speed / 3f), 0);
             body.localRotation = Quaternion.Euler(e.Stag > 0 ? 70f : 0f, 0, Mathf.Sin(gait * 2f) * 3f);          // shaken off: it lies on its back for a moment
             // orange on the hunt, a fast red strobe while it rides a mech (this is the cue to dash or smash it off)
-            bool strobe = latched && Mathf.Sin(Time.time * 18f + e.Id) > 0f;
+            // and for the last TickBeepFrom seconds before it goes off, a hard blink that speeds up and swells with the beeps (the tell: dash, jet or smash it off)
+            float fuse = latched ? Mathf.Clamp01((e.T - (HlRoster.TickFuse - HlRoster.TickBeepFrom)) / HlRoster.TickBeepFrom) : 0f;
+            bool strobe = latched && Mathf.Sin(Time.time * (18f + 50f * fuse) + e.Id) > 0f;
             eye.sharedMaterial = latched ? (strobe ? eyeLatched : eyeHunt) : eyeHunt;
-            eye.transform.localScale = Vector3.one * (latched ? 0.3f : 0.22f);
+            eye.transform.localScale = Vector3.one * (latched ? 0.3f + 0.35f * fuse : 0.22f);
+            float swell = 1f + 0.22f * fuse * (0.5f + 0.5f * Mathf.Sin(Time.time * (30f + 60f * fuse)));
+            body.localScale = Vector3.one * swell;
         }
     }
 }

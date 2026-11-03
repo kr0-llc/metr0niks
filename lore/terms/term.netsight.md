@@ -14,8 +14,9 @@ updated: 2026-11-02
 
 ## Facts
 
-- First power list (placeholders): Blackout, Turret hijack, Structural mark, Supply drop, Ping, Decoy.
-- Powers are paid for with Bandwidth.
+- First power list (placeholders): Blackout, Turret hijack, Supply drop, Ping, Decoy.
+- Abilities are paid for with Bandwidth. The crew carries a hand of three, picked and upgraded at the garage (kr0, 2026-11-03).
+- Blackout cuts the network in a circle: enemies inside shut off, drones fall from the sky; bosses resist (kr0, 2026-11-03).
 
 ## Open questions
 

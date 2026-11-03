@@ -86,7 +86,7 @@ namespace Hardlight.Sim
         SniperHop,       // A enemy; X..Z where it leaps from; X2..Z2 the new perch; V seconds in the air
         SniperFell,      // A enemy; X..Z; V fall damage (its perch broke under it)
         TickLatched,     // A enemy, B mech; X..Z
-        TickShaken,      // A enemy, B mech, V 0 flung off by a dash / 1 smashed by a heavy; X..Z
+        TickShaken,      // A enemy, B mech, V 0 flung off by a dash, jet or vent / 1 smashed by a heavy or the beam starting / 2 shot point-blank; X..Z
         ShieldBlock,     // A Bulwark, B mech (-1 none); X..Z
         ShieldBreak,     // A Bulwark; V seconds down
         ShieldUp,        // A Bulwark (the shield is back)
@@ -102,6 +102,11 @@ namespace Hardlight.Sim
         BeamOn,          // A mech; X..Z the mech; V energy seconds left
         BeamOff,         // A mech; B 1 the meter ran dry (lockout), 0 released; V energy seconds left
         BeamReady,       // A mech (the meter is full again and the lockout is over)
+        // ---- roster changes after kr0's first play
+        TickBeep,        // A enemy, B mech; X..Z; V seconds left on the fuse: the short beeps of the last TickBeepFrom seconds, three or four of them
+        TickBoom,        // A enemy, B mech; X..Z; V damage: a tick rode a mech for TickFuse seconds and blew up (it dies, no scrap)
+        SniperCrouch,    // A enemy; X..Z; V seconds of crouch before the leap; X2..Z2 where the leap lands
+        SniperLand,      // A enemy, B 1 final landing on the perch / 0 a landing between leaps; X..Z
         // ---- refusals (QA fix round 1): a press that did nothing says so
         DashDenied,      // A mech, B why: 1 cooldown, 2 overheated, 3 no air dash left; V seconds of cooldown left
         JetDenied,       // A mech, B why: 1 cooldown, 2 overheated, 3 jets spent until landing; V seconds of cooldown left

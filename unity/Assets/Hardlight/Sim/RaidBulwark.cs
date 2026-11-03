@@ -29,6 +29,17 @@ namespace Hardlight.Sim
             return true;
         }
 
+        // True when the hit came from behind the Bulwark: outside its front half-plane. Where it came from is read as shieldStops reads it.
+        bool hitFromBehind(Enemy e, int by)
+        {
+            float sx, sz;
+            if (hasSrc) { sx = srcX; sz = srcZ; }
+            else if (by >= 0 && by < Mechs.Count) { sx = Mechs[by].X; sz = Mechs[by].Z; }
+            else return false;
+            float dx = sx - e.X, dz = sz - e.Z;
+            return dx * (float)Math.Sin(e.Head) + dz * (float)Math.Cos(e.Head) < 0f;
+        }
+
         void breakShield(Enemy e)
         {
             if (e.Shield > 0) return;
@@ -50,12 +61,18 @@ namespace Hardlight.Sim
             if (b.Shield > 0 && (b.Shield -= dt) <= 0) { b.Shield = 0; Emit(HlEv.ShieldUp, b.Id, 0, b.X, b.CentreY, b.Z); }
             if (b.State == EState.Tell)
             {
-                b.Head = AngTo(b.Head, (float)Math.Atan2(b.Cx, b.Cz), 2f, dt);
+                b.Head = AngTo(b.Head, (float)Math.Atan2(b.Cx, b.Cz), HlRoster.BulwarkTellTurn, dt);   // mid-charge it barely turns
                 Fall(b, dt);
                 if ((b.T -= dt) <= 0) { bash(b); b.State = EState.Recover; b.T = HlRoster.BashRecover; b.Cd = HlRoster.BashCooldown; }
                 return;
             }
-            if (b.State == EState.Recover) { Fall(b, dt); if ((b.T -= dt) <= 0) b.State = EState.Hunt; return; }
+            if (b.State == EState.Recover)                                       // after the blow it keeps coming: it walks at the nearest mech while it recovers
+            {
+                var q = nearestPlayer(b.X, b.Z);
+                if (q != null) walk(b, dt, q.X - b.X, q.Z - b.Z, true); else Fall(b, dt);
+                if ((b.T -= dt) <= 0) b.State = EState.Hunt;
+                return;
+            }
             float gx, gz;
             var p = nearestPlayer(b.X, b.Z);
             if (DecoyFor(b.X, b.Z, out var dec))                                // a Decoy: it walks at the hologram and does not bash
@@ -94,7 +111,8 @@ namespace Hardlight.Sim
             {
                 float th = (float)Math.Atan2(mx, mz);
                 b.Head = AngTo(b.Head, th, HlRoster.BulwarkTurn, dt);
-                float fw = Math.Max(0, (float)Math.Cos(Math.Atan2(Math.Sin(th - b.Head), Math.Cos(th - b.Head))));
+                float err = Math.Abs((float)Math.Atan2(Math.Sin(th - b.Head), Math.Cos(th - b.Head)));
+                float fw = err < 1.8f ? Math.Max(HlRoster.BulwarkKeepWalk, (float)Math.Cos(err)) : 0f;   // it never stops pressing forward while it turns
                 b.Vx = (float)Math.Sin(b.Head) * HlRoster.BulwarkSpeed * fw; b.Vz = (float)Math.Cos(b.Head) * HlRoster.BulwarkSpeed * fw;
             }
             else { b.Vx *= .8f; b.Vz *= .8f; }

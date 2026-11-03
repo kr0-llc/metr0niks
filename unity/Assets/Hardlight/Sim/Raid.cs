@@ -61,7 +61,8 @@ namespace Hardlight.Sim
         public int Perch = -1;                            // sniper: the chunk it stands on (-1 none)
         public float Ax, Ay, Az;                          // sniper: the laser's aim point while winding, the hop's start while jumping; boss: the slam's target
         public float JumpIn, FallFrom, Aux, Retry;             // sniper: seconds to its next hop, the height it began falling from, the hop's destination height; boss: slam timer
-        public int Latch = -1;                            // tick: the mech it rides (-1 free)
+        public int Latch = -1;                            // tick: the mech it rides (-1 free); its T counts the seconds latched toward the fuse
+        public float Crouch, FinX, FinY, FinZ;            // sniper: seconds left in the crouch before a leap; where the whole relocation ends (a long one is several leaps)
         public float Shield;                              // Bulwark: seconds the shield stays broken (0 = up)
         public int Phase, Owner;                          // boss: 1..3; tick: the boss that called it (0 none)
         public float Weak, Swarm;                         // boss: seconds its weak points stay open; seconds to the next tick swarm
@@ -268,6 +269,7 @@ namespace Hardlight.Sim
                 if (il > 0.01f) { p.Vx += ix * Move.JetPush; p.Vz += iz * Move.JetPush; }
                 addHeat(p, Move.JetHeat);
                 Emit(HlEv.Jet, p.Idx, 0, p.X, p.Y, p.Z);
+                shakeTicks(p, 0, Grade.None);   // a jump-jet burst shakes the ticks off, like a dash
             }
             else if ((pressed & PilotInput.Jet) != 0 && !p.Stats.NoDash && p.JetCue <= 0)
             {
@@ -730,7 +732,7 @@ namespace Hardlight.Sim
                 h.F(e.KnockT); h.F(e.KVx); h.F(e.KVz); h.F(e.KStruct); h.U((ulong)(e.KnockBy + 1)); h.F(e.Cx); h.F(e.Cz); h.B(e.HitDone);
                 h.F(e.StuckT); h.F(e.StuckX); h.F(e.StuckZ); h.F(e.Wind); h.F(e.DmgMul); h.U((ulong)(e.PodId + 1)); h.B(e.Overclocked); h.U((ulong)(e.LastBy + 1)); h.U((ulong)e.LastKind); h.U((ulong)e.LastGrade);   // killBot reads LastGrade (a Perfect kill doubles scrap)
                 if (e.SlowT > 0) h.F(e.SlowT);
-                if (e.Roster) { h.U(0x4A5); h.U((ulong)(e.Perch + 1)); h.F(e.Ax); h.F(e.Ay); h.F(e.Az); h.F(e.JumpIn); h.F(e.FallFrom); h.F(e.Aux); h.F(e.Retry); h.U((ulong)(e.Latch + 1)); h.F(e.Shield); h.U((ulong)e.Phase); h.U((ulong)e.Owner); h.F(e.Weak); h.F(e.Swarm); }
+                if (e.Roster) { h.U(0x4A5); h.U((ulong)(e.Perch + 1)); h.F(e.Ax); h.F(e.Ay); h.F(e.Az); h.F(e.JumpIn); h.F(e.FallFrom); h.F(e.Aux); h.F(e.Retry); h.U((ulong)(e.Latch + 1)); h.F(e.Shield); h.U((ulong)e.Phase); h.U((ulong)e.Owner); h.F(e.Weak); h.F(e.Swarm); h.F(e.Crouch); h.F(e.FinX); h.F(e.FinY); h.F(e.FinZ); }
             }
             if (packLeft > 0) { h.U(0x7AC); h.U((ulong)packLeft); h.F(packX); h.F(packZ); }
             foreach (var o in Orbs) { h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.Vx); h.F(o.Vy); h.F(o.Vz); h.F(o.Life); h.F(o.Dmg); }

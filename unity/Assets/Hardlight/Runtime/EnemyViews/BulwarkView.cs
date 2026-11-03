@@ -11,7 +11,7 @@ namespace Hardlight.Runtime
     // The bash tell pulls the plate back; the blow thrusts it forward. Read from the sim's Enemy.
     public sealed class BulwarkView : MonoBehaviour
     {
-        EnemyView host; Transform plate, core; Material coreMat; float lift = 1f, thrust; float wasShield;
+        EnemyView host; Transform plate, core; Material coreMat; float lift = 1f, thrust; float wasShield, lastHead, lean;
 
         public static BulwarkView Attach(EnemyView host, Enemy e)
         {
@@ -50,6 +50,12 @@ namespace Hardlight.Runtime
             // the core brightens and pulses when the shield is down: the back and the sides are the way in
             float pulse = 1f + (broken ? 0.45f : 0.12f) * Mathf.Sin(Time.time * (broken ? 12f : 3f));
             core.localScale = Vector3.one * 1.1f * pulse;
+            // it is slow to turn: the whole slab leans into the turn, more the harder it is turning, so a mech can see it is still coming round
+            float dh = Mathf.DeltaAngle(lastHead * Mathf.Rad2Deg, e.Head * Mathf.Rad2Deg) * Mathf.Deg2Rad; lastHead = e.Head;
+            float turning = Mathf.Clamp(dh / Mathf.Max(0.001f, Time.deltaTime) / HlRoster.BulwarkTurn, -1.5f, 1.5f);
+            lean = Mathf.Lerp(lean, turning * 7f, Time.deltaTime * 6f);
+            plate.localRotation *= Quaternion.Euler(0, 0, -lean);
+            core.localPosition = new Vector3(lean * 0.05f, core.localPosition.y, core.localPosition.z);
         }
     }
 }
