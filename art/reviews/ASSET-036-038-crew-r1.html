@@ -1,0 +1,49 @@
+<title>Garage Crew Sheets</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: one column of wide turnaround sheets, each with its brief, findings and keep/fix/drop marks. Single dark ink-night theme. */
+:root{--night:#1d1b2e;--night2:#2a2740;--paper:#f4ecdc;--ink:#17151f;--pink:#ff4f9a;--cyan:#38e1ff;--red:#e0283c;--mute:#a7a2c2;--fg:#efeaf7;--disp:"Bangers",Impact,sans-serif;--body:"Atkinson Hyperlegible",system-ui,sans-serif;color-scheme:dark}
+body{background:var(--night);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1100px;margin:0 auto;padding-block:28px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--disp);font-weight:400;font-size:clamp(36px,6vw,60px);margin:0;letter-spacing:.02em}
+h1 span{color:var(--pink)}
+h2{font-family:var(--disp);font-weight:400;font-size:32px;margin:0;letter-spacing:.03em}
+.lede{color:var(--mute);max-width:70ch}
+.count{font-family:var(--disp);color:var(--cyan);font-size:20px}
+section{margin-top:40px;border-top:3px solid var(--ink);padding-top:18px}
+img{display:block;width:100%;border:2px solid var(--ink);border-radius:3px;margin-top:10px;background:var(--paper)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:10px}
+@media (max-width:700px){.cols{grid-template-columns:1fr}}
+.brief{background:var(--paper);color:var(--ink);padding:10px 14px;border-radius:3px;font-size:14px}
+ul{margin:0;padding-left:18px}li::marker{color:var(--pink)}
+.marks{margin-top:12px;background:var(--night2);border:2px solid var(--ink);border-radius:4px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.marks button{font-family:var(--body);font-size:15px;padding:4px 12px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:3px;cursor:pointer}
+.marks button[aria-pressed="true"].k{background:var(--cyan)}.marks button[aria-pressed="true"].f{background:var(--pink);color:#fff}.marks button[aria-pressed="true"].d{background:var(--red);color:#fff}
+.marks button:focus-visible,textarea:focus-visible{outline:3px solid #ffb340;outline-offset:2px}
+textarea{flex:1 1 280px;min-width:0;min-height:44px;font-family:var(--body);font-size:14px;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:3px;padding:6px 8px}
+.st{color:var(--mute);font-size:13px}
+.todo{background:var(--night2);border:2px dashed #4a4566;padding:12px 14px;border-radius:4px;color:var(--mute)}
+</style>
+<div class="wrap">
+<h1>Garage crew <span>sheets</span> · round 1</h1>
+<p class="lede">Turnaround sheets for the three people who live in the Hardlight garage, drawn from your notes of 3 Nov. Mark each keep, fix or drop and say what to change; marks save in this page. Keep makes the sheet canon for that character. <span class="count" id="count">0 marked</span></p>
+<div id="items"></div>
+<section><h2>Still to come</h2><p class="todo">A second take on Dao and Spooky J, and the Netsight-in-ink concept (what a cyberpunk hologram looks like in the ink style). Scenario allowed one image about every 55 minutes today, so these were not run. Prompts are ready in art/prompts/ASSET-036-r2, 037-r2 and 039.</p></section>
+</div>
+<script>
+const ITEMS=[
+ {id:"dao-r1",asset:"ASSET-036",name:"Dao Mandela",img:"img/dao-r1.jpg",brief:"Genius Afro-Brazilian with Chinese roots, black cornrows, grew up in the favelas, knows everything about building mechs, finds any part.",find:["Cornrows, olive work jacket, parts satchel with wrenches, headlamp, pink Krew patch.","He reads young and lean; the Afro-Brazilian side is understated (lighter skin than the brief suggests). Fix if you want it stronger.","No text in the image; five views on cream paper like Tim-o's sheet."]},
+ {id:"spooky-r1",asset:"ASSET-037",name:"Spooky J",img:"img/spooky-r1.jpg",brief:"Robotics genius from the inner city, degrees in mechatronics and AI, thrown out of academia, afro with many grey hairs.",find:["Afro, canvas apron, goggles, tool belt with a multimeter, soldering pen, pink rag.","The grey shows in the beard but the afro is mostly black. A fix would add grey streaks.","Older and steady; reads as an engineer more than a grease monkey."]},
+ {id:"dz33-r1a",asset:"ASSET-038",name:"Dz33 · take A",img:"img/dz33-r1a.jpg",brief:"Short blonde all-American girl, great at hacking, knows AI, no known past, dad is a megacorp CEO.",find:["Blonde bob, hoodie, headset, glowing cyan wrist rig, laptop slung on her back.","The laptop lid shows a logo close to a real brand's apple. Not usable as is."]},
+ {id:"dz33-r1b",asset:"ASSET-038",name:"Dz33 · take B",img:"img/dz33-r1b.jpg",brief:"Same prompt, second sample.",find:["Same outfit; the laptop has pink cat stickers instead of a logo. Cleaner of the two.","Short and a bit guarded in her stance, which fits no-one-knows-her-past."]}
+];
+const state={};let db=null;
+document.getElementById("items").innerHTML=ITEMS.map(i=>`<section><h2>${i.name}</h2><img src="${i.img}" alt="${i.name} turnaround sheet, five views" loading="lazy"><div class="cols"><div class="brief"><b>${i.asset} · your brief:</b> ${i.brief}</div><ul>${i.find.map(f=>`<li>${f}</li>`).join("")}</ul></div>
+<div class="marks"><button class="k" data-id="${i.id}" data-v="keep" aria-pressed="false">keep</button><button class="f" data-id="${i.id}" data-v="fix" aria-pressed="false">fix</button><button class="d" data-id="${i.id}" data-v="drop" aria-pressed="false">drop</button><textarea id="note-${i.id}" data-id="${i.id}" placeholder="What to change" aria-label="Note for ${i.name}"></textarea><span class="st" id="st-${i.id}"></span></div></section>`).join("");
+function paint(id){const v=state[id]||{};document.querySelectorAll(`button[data-id="${id}"]`).forEach(b=>b.setAttribute("aria-pressed",String(v.mark===b.dataset.v)));const t=document.getElementById("note-"+id);if(t&&document.activeElement!==t&&v.note!=null)t.value=v.note;document.getElementById("count").textContent=Object.values(state).filter(x=>x.mark||(x.note&&x.note.trim())).length+" marked";}
+async function save(id){const s=document.getElementById("st-"+id);s.textContent="Saving…";if(!db){s.textContent="Not saved: open on claude.ai signed in";return}try{await db.doc("marks/"+id).set({...state[id],id,updatedAt:new Date().toISOString()});s.textContent="Saved"}catch(e){s.textContent="Not saved: "+(e&&e.code||"error")}}
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(!b)return;const id=b.dataset.id;state[id]=state[id]||{};state[id].mark=state[id].mark===b.dataset.v?null:b.dataset.v;paint(id);save(id)});
+const tm={};document.addEventListener("input",e=>{const t=e.target;if(!t.dataset.id)return;const id=t.dataset.id;state[id]=state[id]||{};state[id].note=t.value;clearTimeout(tm[id]);tm[id]=setTimeout(()=>{paint(id);save(id)},700)});
+(async()=>{try{if(!window.claude||!claude.use)return;db=await claude.use("db");if(!db)return;db.collection("marks").onSnapshot(s=>s.docs.forEach(d=>{const v=d.data()||{};state[d.id]={mark:v.mark||null,note:v.note||""};paint(d.id)}),()=>{})}catch(_){}})();
+</script>
