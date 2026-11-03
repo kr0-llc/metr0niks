@@ -28,7 +28,7 @@ namespace Hardlight.Runtime
         Transform armL, armR, legL, legR, thighL, thighR, shinL, shinR;
         Transform bunkerMesh, miniMesh;
         Vector3 socketL, socketR, bunkerAt, miniAt;
-        bool built, on;
+        bool built, on, hideMini, hideBunker;
 
         public bool Built => built;
         public bool Showing => on;
@@ -93,6 +93,15 @@ namespace Hardlight.Runtime
             on = show && built;
             if (primitives != null) foreach (var r in primitives) if (r != null) r.enabled = !on;
             foreach (var p in parts) if (p != null) p.SetActive(on);
+            RefreshArms();
+        }
+
+        // A fitted rail rifle or heavy replaces the weapon on its arm (ItemViews): that arm's Tripo mesh goes, the rig's own arm is shown instead.
+        public void ReplaceArms(bool minigun, bool bunker) { hideMini = minigun; hideBunker = bunker; RefreshArms(); }
+        void RefreshArms()
+        {
+            if (miniMesh != null) miniMesh.gameObject.SetActive(on && !hideMini);
+            if (bunkerMesh != null) bunkerMesh.gameObject.SetActive(on && !hideBunker);
         }
 
         // Rebuild after the tuning statics change (Editor nudging).

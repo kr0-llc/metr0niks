@@ -29,6 +29,8 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.NaniteRepair: return new Cue { Sound = Sfx.NaniteTick, Volume = e.B == 1 ? 0.45f : 0.28f, Pitch = 1f, Gap = 0.4f };
                 case HlEv.CrateDropped: return new Cue { Sound = Sfx.Land, Volume = 0.7f, Pitch = 0.8f, Trauma = 0.12f, World = true };
                 case HlEv.CratePicked: return new Cue { Sound = Sfx.CratePick, Volume = 0.85f, Pitch = 1f, Flash = 0.25f, Punch = -2f };
+                case HlEv.BeamReady: return new Cue { Sound = Sfx.Ping, Volume = 0.45f, Pitch = 1.7f };            // the cutter's meter is full: a high tick
+                case HlEv.BeamOff: return e.B == 1 ? new Cue { Sound = Sfx.Denied, Volume = 0.4f, Pitch = 0.7f } : default;   // it ran dry
                 case HlEv.AbilityReady: return new Cue { Sound = Sfx.Ping, Volume = 0.4f, Pitch = 1.3f };
                 case HlEv.AbilityDenied: return new Cue { Sound = Sfx.Denied, Volume = 0.4f, Pitch = e.B == 2 ? 0.8f : 1f, Gap = 0.2f };
                 default: return RosterCues.For(e);
