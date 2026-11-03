@@ -98,15 +98,37 @@ namespace Hardlight.Tests
             Assert.AreEqual(r.StateHash(), log.Replay().StateHash());
         }
 
-        [Test]
-        public void FastForward_CostPerTickLeavesAFiveMinuteRaidUnderTheBudget()
+        // The budget is relative, not absolute: a calibration loop (plain float work, no allocation) is timed in this process just before, so a
+        // machine under load (several Editors open) slows the loop and the raid alike. Warm up first, then take the median of several runs.
+        static double CalibrationMs()
+        {
+            var sw = Stopwatch.StartNew(); float acc = 0.1f;
+            for (int i = 0; i < 2_000_000; i++) acc = acc * 1.0000001f + (float)System.Math.Sqrt(i + acc);
+            if (acc == 0.123f) UnityEngine.Debug.Log(acc);   // keep the loop alive
+            return sw.Elapsed.TotalMilliseconds;
+        }
+
+        static double RaidMsPerTick(int ticks)
         {
             var r = new Raid(HlTune.Seed, 2); var ap0 = new HlAutopilot(0); var ap1 = new HlAutopilot(1); var f = new PilotInput[2];
             var sw = Stopwatch.StartNew();
-            for (int t = 0; t < 1200; t++) { f[0] = ap0.Next(r); f[1] = ap1.Next(r); r.Step(f); r.Events.Clear(); }
-            double msPerTick = sw.Elapsed.TotalMilliseconds / 1200;
-            UnityEngine.Debug.Log($"[Hardlight.Net] Raid.Step with 2 mechs: {msPerTick:0.000} ms a tick; a 5-minute raid (18000 ticks) fast-forwards in about {msPerTick * 18000 / 1000:0.0} s in the Editor");
-            Assert.Less(msPerTick, 1.0, "even the Editor must stay far inside real time");
+            for (int t = 0; t < ticks; t++) { f[0] = ap0.Next(r); f[1] = ap1.Next(r); r.Step(f); r.Events.Clear(); }
+            return sw.Elapsed.TotalMilliseconds / ticks;
+        }
+
+        [Test]
+        public void FastForward_CostPerTickLeavesAFiveMinuteRaidUnderTheBudget()
+        {
+            RaidMsPerTick(300); CalibrationMs();   // warm up the JIT and the caches
+            var runs = new double[5]; var cal = new double[5];
+            for (int i = 0; i < runs.Length; i++) { cal[i] = CalibrationMs(); runs[i] = RaidMsPerTick(1200); }
+            System.Array.Sort(runs); System.Array.Sort(cal);
+            double msPerTick = runs[2], calMs = cal[2];
+            // On an idle machine the loop takes about calUnit ms and a tick under 1 ms; the budget is 1 ms scaled by how much slower the loop is now.
+            const double calUnit = 4.0;
+            double budget = 1.0 * System.Math.Max(1.0, calMs / calUnit);
+            UnityEngine.Debug.Log($"[Hardlight.Net] Raid.Step with 2 mechs: median {msPerTick:0.000} ms a tick (calibration {calMs:0.0} ms, budget {budget:0.000} ms); a 5-minute raid (18000 ticks) fast-forwards in about {msPerTick * 18000 / 1000:0.0} s in the Editor");
+            Assert.Less(msPerTick, budget, "even the Editor must stay far inside real time (budget scaled by the in-process calibration loop)");
         }
     }
 }
