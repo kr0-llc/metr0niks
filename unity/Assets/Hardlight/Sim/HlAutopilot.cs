@@ -24,7 +24,7 @@ namespace Hardlight.Sim
             foreach (var e in r.Enemies)
             {
                 if (!e.Alive || e.Dropping || e.Latch >= 0) continue;   // a tick on our back is shaken off, not shot
-                float dx = e.X - p.X, dz = e.Z - p.Z, d = (float)Math.Sqrt(dx * dx + dz * dz) + (e.Marked ? -20 : 0) + (e.Kind == EnemyKind.Sniper ? -45 : 0);   // a sniper first: it is the one that shoots from out of reach
+                float dx = e.X - p.X, dz = e.Z - p.Z, d = (float)Math.Sqrt(dx * dx + dz * dz) + (e.Marked ? -20 : 0) + (e.Kind == EnemyKind.Sniper ? -45 : 0) + (e.Kind == EnemyKind.Boss ? (e.Weak > 0 ? -90 : -25) : 0);   // the boss: first when its weak points are open   // a sniper first: it is the one that shoots from out of reach
                 if (d < td && d < 110 && r.Los(p.X, p.Y + HlTune.EyeHeight, p.Z, e.X, e.CentreY, e.Z)) { td = d; tgt = e; }
             }
             float mx = 0, mz = 0, ax, ay, az; byte b = 0;
@@ -35,7 +35,8 @@ namespace Hardlight.Sim
                 float dx = tgt.X - p.X, dz = tgt.Z - p.Z, d = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz));
                 var gun = p.Stats.Gun;
                 bool wall = tgt.Kind == EnemyKind.Bulwark && tgt.Shield <= 0 && Raid.InFront(tgt, p.X, p.Z);   // its shield faces us: the guns are wasted
-                if ((p.Heat < 85 || p.Over > 0) && !wall) b |= PilotInput.Fire;
+                bool weakOpen = tgt.Kind == EnemyKind.Boss && tgt.Weak > 0;   // hits count double and ignore armour: empty the gun into it
+                if ((p.Heat < (weakOpen ? 96 : 85) || p.Over > 0) && !wall) b |= PilotInput.Fire;
                 // strafe across the line of fire (orbs are aimed where the mech is, not where it will be); turn back at a wall
                 if ((strafeT -= dt) <= 0 || (strafeT < 2.4f && p.Speed < 2f)) { strafeT = 3f; strafeSign = -strafeSign; }
                 float ux = dx / d, uz = dz / d;
@@ -45,6 +46,11 @@ namespace Hardlight.Sim
                 else if (heavyOk && p.Atb >= RulesProfile.Default.AtbFill && p.Over <= 0 && p.Ring < 0) b |= PilotInput.Heavy;
                 if (!beam && p.Ring >= 0 && p.Ring < RulesProfile.Default.RingTarget - dt * 0.5f) b |= PilotInput.Heavy;   // hold to the target, release on it
                 if (tgt.Armored && (tgt.State == EState.Tell || tgt.State == EState.Charge) && d < 22) { mx = -uz * strafeSign; mz = ux * strafeSign; b |= PilotInput.Dash; }
+                else if (weakOpen)
+                {   // close to heavy range and hold it there: the window is short
+                    float want = r.Move.PileReach + tgt.R - 1.5f, k = d > want + 1f ? 1f : d < want - 2f ? -0.6f : 0f;
+                    mx = ux * k - uz * strafeSign * .35f; mz = uz * k + ux * strafeSign * .35f;
+                }
                 else if (tgt.Kind == EnemyKind.Drone || tgt.Kind == EnemyKind.Sniper || tgt.Kind == EnemyKind.Tick)
                 {
                     float back = d < 20 ? -0.5f : d > 60 ? 0.5f : 0f;
@@ -128,6 +134,21 @@ namespace Hardlight.Sim
                 float dx = p.X - e.X, dz = p.Z - e.Z, l = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz));
                 if (l > 24f) continue;
                 mx = -dz / l * strafeSign; mz = dx / l * strafeSign; b |= PilotInput.Dash;
+                break;
+            }
+            // the boss tearing out a pillar: get clear of its stomp and of the pillar and the span that comes down with it
+            foreach (var e in r.Enemies)
+            {
+                if (!e.Alive || e.Kind != EnemyKind.Boss || e.State != EState.Slam) continue;
+                float bx = p.X - e.X, bz = p.Z - e.Z, bl = Math.Max(0.1f, (float)Math.Sqrt(bx * bx + bz * bz));
+                float qx = p.X - e.Ax, qz = p.Z - e.Az, ql = Math.Max(0.1f, (float)Math.Sqrt(qx * qx + qz * qz));
+                float clearB = HlRoster.BossStompR + 5f, clearQ = 13f;
+                if (bl < clearB || ql < clearQ)
+                {
+                    mx = bx / bl * (bl < clearB ? 1f : 0.2f) + qx / ql * (ql < clearQ ? 1f : 0f); mz = bz / bl * (bl < clearB ? 1f : 0.2f) + qz / ql * (ql < clearQ ? 1f : 0f);
+                    float ml = Math.Max(0.1f, (float)Math.Sqrt(mx * mx + mz * mz)); mx /= ml; mz /= ml;
+                    if (p.DashCd <= 0 && p.Over <= 0 && (p.Prev & PilotInput.Dash) == 0 && bl < 8f) b |= PilotInput.Dash;
+                }
                 break;
             }
             // ticks riding on the back: a dash flings them off, a heavy smashes them
