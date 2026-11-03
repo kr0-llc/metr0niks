@@ -108,3 +108,19 @@ Captures `art/hardlight/look6-{street,combat,garage,mech,enemy}.png`, `look6-vs-
 | sign crop | 6/33/40/51/69, 31, 7 | 8/40/47/63/86, 26, 6 | 3/38/51/56/93, 33, 9 |
 
 Cause of the garage regression: `GarageStage` eased the line weights once in `OnEnable`, before the runner's `InkGrade` and the feel layer set theirs, so the bay drew at full weight (ink 26). It now eases every frame (silhouette 55 percent, interior 50 percent). Landed: crew-mech hit flinch (snap, hold 0.08 s, ease out; `TripoRig.Flinch`, from `MechHit`) and jet stretch with landing squash; 12 procedural kanji-like sign glyphs (radicals in single, left-right or top-bottom layouts, cached R8 atlas) under the neon clamp; pod tags capped to the nearest two and faded within 6 m of the mech or over the screen centre; deeper fog tint and a later fog end so the far end of the street steps back instead of washing white. Remaining: street p95 97 (signs and sky still peak above the board's 73), the mech and enemy crops are not like-for-like, the combat ink 16 is above 11, and the flinch and squash are verified only by compile and the PlayMode run, not by a close-up capture.
+
+## 7. Look pass 7 (juicer, branch `look7`, 3 November 2026)
+
+Captures `art/hardlight/look7-{street,avenue,plaza,mech,enemy}.png` and `look7-vs-board.png` (street and a combat frame beside the gameplay board). Seed 918647040, 1280x720. The avenue and plaza files are two further combat frames (the layout work owns the geometry and camera spots); mech is the lab close-up; enemy is a wave-5 combat frame because the lab enemy close-up failed to find a target. The mech and enemy crops were not re-measured, so only whole-frame rows are given.
+
+| View | look 6 p5/25/50/75/95, sat, ink | look 7 | Board |
+| --- | --- | --- | --- |
+| street | 4/36/46/61/97, 29, 9 | 4/32/43/58/97, 31, 12 | 3/33/44/54/73, 35, 11 |
+| combat (avg of 3) | 3/30/39/53/72, 32, 16 | 4/31/43/54/79, 39, 13 | 3/33/44/54/73, 35, 11 |
+| garage | 4/45/51/61/80, 27, 10 | 4/39/47/61/97, 31, 12 | 3/31/44/58/83, 31, 11 |
+
+fps in the wave 4 and 5 autopilot fight, Editor: about 190 (1700 frames in 8.7 s), above 60.
+
+**Landed.** Sign panels (HlNeon, second UV channel): ink frame with an inner rule, tinted lit field, cream-cored glyphs, soft glow from a blurred atlas sample. Facade shader (HlInkLit): window panes with mullions and sills, brick courses, slatted vents, AC boxes, grime streaks running down from sills, distance fade 110 m. Ground: slab seams, voronoi cracks and manholes in the shader. Dry-brush streak wash on every surface and a light mid-tone hatch (density follows value). Skyline: ink rooflines, a lit-window grid on the mid band, a banded cloud wash. Grade: saturation 1.05 to 1.34, stronger S-curve, more screen-space hatching. Outline thinning and far taper untouched. Scenario was not used (0 CU): the MCP needs a project id from kr0 (Metr0nik is the likely one).
+
+**Remaining.** p95 97 (sign cores and the HUD cards), the mech and enemy canon materials (no grade change this pass), no lane paint on the ground (layout owns the street axes), the glyph atlas is still procedural radicals.
