@@ -15,7 +15,7 @@ namespace Hardlight.Runtime.Dressing
     // juts into a street sits above the mech's 11 m headroom. Pieces hang off a district chunk and vanish with it.
     public sealed class HlDressing : MonoBehaviour
     {
-        public enum Kind : byte { Shutter, BladeSign, FasciaSign, AcUnit, Pipe, Crate, Cable, Graffiti, VerticalSign }
+        public enum Kind : byte { Shutter, BladeSign, FasciaSign, AcUnit, Pipe, Crate, Cable, Graffiti, VerticalSign, Trim }
 
         public struct Item
         {
@@ -92,6 +92,11 @@ namespace Hardlight.Runtime.Dressing
             int anchor = Chunk(d, x, y + 1, z);
             bool Slot(int kind, int cell) { long key = ((long)kind << 48) ^ ((long)(x / cell) << 32) ^ ((long)(z / cell) << 16) ^ ((long)dir << 8) ^ (y / 4); return taken.Add(key); }
 
+            // look 5: cornice above the mech's headroom, and a trim band over the shutters (the boards' walls are never plain boxes)
+            if (wall >= 12 && ((h >> 5) & 255) < 200 && Slot(8, 2))
+                list.Add(new Item { Kind = Kind.Trim, Chunk = anchor, Pos = face + n * 0.3f + Vector3.up * (wall - 0.35f), Size = new Vector3(2.2f, 0.7f, 0.8f), Dir = dir, Colour = TrimTone(h) });
+            if (wall >= 7 && ((h >> 7) & 255) < 150 && Slot(9, 2))
+                list.Add(new Item { Kind = Kind.Trim, Chunk = anchor, Pos = face + n * 0.08f + Vector3.up * (5.5f + ((h >> 20) & 1) * 4f), Size = new Vector3(2.1f, 0.3f, 0.3f), Dir = dir, Colour = TrimTone(h >> 3) * 0.8f });
             if ((h & 255) < 105 && Slot(0, 8))
                 list.Add(new Item { Kind = Kind.Shutter, Chunk = anchor, Pos = face + n * 0.18f + Vector3.up * 2.4f, Size = new Vector3(5.6f, 4.8f, 0.35f), Dir = dir, Colour = HlPalette.Hex(((h >> 8) & 3) == 0 ? "5f6688" : ((h >> 8) & 3) == 1 ? "7a7f9c" : "4b4e6c") });
             if ((h & 255) < 105 && ((h >> 10) & 1) == 0 && Slot(7, 8))
@@ -156,6 +161,9 @@ namespace Hardlight.Runtime.Dressing
             return true;
         }
 
+        static readonly string[] Trims = { "cfc4ad", "9a8fb0", "a8786f", "6f7da0", "c8a878" };
+        static Color TrimTone(uint h) => HlPalette.Hex(Trims[(int)((h >> 9) % (uint)Trims.Length)]);
+
         static Color Pick(uint h) { int k = (int)(h % 9); return k < 4 ? NeonPink : k < 8 ? NeonCyan : NeonWarm; }
 
         static int Chunk(District d, int x, int y, int z)
@@ -183,6 +191,7 @@ namespace Hardlight.Runtime.Dressing
             foreach (var it in Items) keys.Add(RegionOf(it.Pos));
             foreach (var k in keys) BuildRegion(k);
             BuildCrates();
+            BuildGround(d, seed);
             // neon pools: the biggest signs throw coloured light on the street (a few, spread out)
             var used = new HashSet<int>();
             foreach (var it in Items)
@@ -197,6 +206,93 @@ namespace Hardlight.Runtime.Dressing
                 var l = go.AddComponent<Light>(); l.type = LightType.Point; l.color = it.Colour; l.range = 20f; l.intensity = 2.4f; l.shadows = LightShadows.None;
                 lights.Add(l);
             }
+        }
+
+
+        // ---- look 5: the ground that reads (asphalt tone patches, grime, cracks, puddles, kerb ink) and the rubble piles
+        static readonly int[] GX = { 1, -1, 0, 0 }, GZ = { 0, 0, 1, -1 };
+        Material rubbleMat; Transform rubbleRoot; int rubbleCount;
+        public int RubbleCount => rubbleCount;
+        const byte InkStreet = 1, InkPave = 2, InkDeck = 13;
+
+        void BuildGround(District d, int seed)
+        {
+            var g = d.Grid;
+            var root = new GameObject("ground decals").transform; root.SetParent(transform, false);
+            regions[-2] = root.gameObject;
+            var b = new MeshB();
+            var grime = HlPalette.Hex("3d4866"); var patch = HlPalette.Hex("5a6e90"); var puddle = HlPalette.Hex("7f9fc2"); var crack = HlPalette.Hex("141425"); var kerb = HlPalette.Hex("1c1d33");
+            var paint = HlPalette.Hex("e2d8bc");
+            rubbleRoot = new GameObject("rubble").transform; rubbleRoot.SetParent(transform, false); regions[-3] = rubbleRoot.gameObject; rubbleCount = 0;
+            var rubbleCells = new HashSet<int>();
+            int maxY = Mathf.Min(g.H - 12, 60);
+            for (int z = 1; z < g.D - 1; z++)
+                for (int x = 1; x < g.W - 1; x++)
+                    for (int y = 0; y < maxY; y++)
+                    {
+                        byte c = g.Get(x, y, z);
+                        if (c == 0 || g.Get(x, y + 1, z) != 0) continue;
+                        if (c != InkStreet && c != InkPave && c != InkDeck) continue;
+                        bool open = true; for (int k = 1; k < 12 && open; k++) if (g.Get(x, y + 1 + k, z) != 0) open = false;
+                        if (!open) continue;
+                        uint h = Hash(x, y, z, 77, seed);
+                        var pos = new Vector3(x + 0.5f, y + 1f + 0.03f, z + 0.5f);
+                        int r = (int)(h % 1000);
+                        float jx = ((h >> 10) & 255) / 255f - 0.5f, jz = ((h >> 18) & 255) / 255f - 0.5f;
+                        if (c == InkStreet || c == InkDeck)
+                        {
+                            if (r < 28) b.Flat(pos + new Vector3(jx, 0, jz), (h >> 4) % 180, 2.2f + (h >> 6) % 4, 1.6f + (h >> 8) % 3, grime);
+                            else if (r < 40) b.Flat(pos + new Vector3(jx, 0.005f, jz), ((h >> 4) & 1) * 90f, 3f, 2f, patch);
+                            else if (r < 47) b.Flat(pos + new Vector3(jx, 0.01f, jz), (h >> 4) % 90, 2.6f, 1.5f, puddle);
+                            else if (r < 70)
+                            {
+                                // a crack: three or four strokes zigzagging across the road
+                                float yaw = (h >> 5) % 180; var p = pos; int n = 3 + (int)((h >> 9) & 1);
+                                for (int s = 0; s < n; s++)
+                                {
+                                    float len = 1.1f + ((h >> (11 + s)) & 3) * 0.4f;
+                                    b.Flat(p + new Vector3(0, 0.012f, 0), yaw, 0.11f, len, crack);
+                                    p += Quaternion.Euler(0, yaw, 0) * Vector3.forward * len * 0.9f;
+                                    yaw += (((h >> (3 + s * 2)) & 3) - 1.5f) * 40f;
+                                }
+                            }
+                            else if (r < 78 && c == InkStreet) b.Flat(pos + new Vector3(jx, 0.015f, jz), 90f, 0.35f, 2.4f, paint);   // a worn lane dash
+                        }
+                        // kerb and wall-foot ink: a dark line along the edge where the ground meets a wall or a step
+                        for (int dr = 0; dr < 4; dr++)
+                        {
+                            if (g.Get(x + GX[dr], y + 1, z + GZ[dr]) == 0) continue;
+                            var at = pos + new Vector3(GX[dr], 0, GZ[dr]) * 0.36f; at.y += 0.02f;
+                            if (GX[dr] != 0) b.Flat(at, 0f, 0.3f, 1f, kerb); else b.Flat(at, 0f, 1f, 0.3f, kerb);
+                        }
+                        // a rubble pile, about one in 80 m of ground, every pile in its own 24 m cell
+                        if (r > 988 && rubbleCount < 48 && c == InkStreet && rubbleCells.Add((x / 24) * 1000 + z / 24)) AddRubble(new Vector3(x + 0.5f, y + 1f, z + 0.5f), 3.2f + ((h >> 12) & 7) * 0.2f, (h >> 3) % 360);
+                    }
+            Emit(root.gameObject, "decals", b, litMat, false);
+        }
+
+        void AddRubble(Vector3 at, float width, float yaw)
+        {
+            var a = TripoKit.Get(TripoPart.Rubble);
+            if (a == null || rubbleRoot == null) return;
+            if (rubbleMat == null)
+            {
+                rubbleMat = TripoKit.MakeMaterial(a, Hardlight.InkKit.Ink.Orange);
+                TripoKit.GradeGov(rubbleMat);
+                rubbleMat.SetFloat("_GradeAmount", 0.8f);
+            }
+            TripoKit.Mount(rubbleRoot, a, yaw, width, new Vector3(0.5f, 0f, 0.5f), at, rubbleMat, "rubble pile");
+            rubbleCount++;
+        }
+
+        // A chunk that broke or landed leaves a pile where it came down (the nearest ground below it).
+        public void RubbleAt(Vector3 centre, float size)
+        {
+            if (district == null || rubbleCount >= 64) return;
+            var g = district.Grid; int x = Mathf.Clamp((int)centre.x, 0, g.W - 1), z = Mathf.Clamp((int)centre.z, 0, g.D - 1);
+            int y = Mathf.Clamp((int)centre.y, 0, g.H - 1);
+            while (y > 0 && g.Get(x, y, z) == 0) y--;
+            AddRubble(new Vector3(centre.x, y + 1f, centre.z), Mathf.Clamp(size * 0.35f, 2.4f, 5.5f), (x * 37 + z * 11) % 360);
         }
 
         public void OnChunkGone(int chunk)
@@ -321,6 +417,7 @@ namespace Hardlight.Runtime.Dressing
                         lit.Box(it.Pos + n * (it.Size.z * 0.5f + 0.02f), rot, new Vector3(it.Size.x * 0.7f, it.Size.y * 0.7f, 0.05f), HlPalette.Hex("2a2a40"));
                         break;
                     case Kind.Pipe: lit.Box(it.Pos, rot, it.Size, it.Colour); break;
+                    case Kind.Trim: lit.Box(it.Pos, rot, it.Size, it.Colour); break;
                     case Kind.Crate: break;     // its own object (BuildCrates), so the mech can trample it
                     case Kind.Cable: break;
                 }
@@ -461,6 +558,18 @@ namespace Hardlight.Runtime.Dressing
                 V.Add(centre + rot * (o - du - dv)); V.Add(centre + rot * (o + du - dv)); V.Add(centre + rot * (o + du + dv)); V.Add(centre + rot * (o - du + dv));
                 var wn = rot * n; for (int i = 0; i < 4; i++) { N.Add(wn); C.Add(c); }
                 U.Add(new Vector2(0, 0)); U.Add(new Vector2(uLen, 0)); U.Add(new Vector2(uLen, vLen)); U.Add(new Vector2(0, vLen));
+                T.Add(b); T.Add(b + 1); T.Add(b + 2); T.Add(b); T.Add(b + 2); T.Add(b + 3);
+            }
+
+            // a flat decal on the ground: w by d metres, turned by yaw degrees, facing up
+            public void Flat(Vector3 centre, float yaw, float w, float d, Color c)
+            {
+                var rot = Quaternion.Euler(0, yaw, 0);
+                var du = rot * Vector3.right * w * 0.5f; var dv = rot * Vector3.forward * d * 0.5f;
+                int b = V.Count;
+                V.Add(centre - du - dv); V.Add(centre - du + dv); V.Add(centre + du + dv); V.Add(centre + du - dv);
+                for (int i = 0; i < 4; i++) { N.Add(Vector3.up); C.Add(c); }
+                U.Add(new Vector2(0, 0)); U.Add(new Vector2(0, d)); U.Add(new Vector2(w, d)); U.Add(new Vector2(w, 0));
                 T.Add(b); T.Add(b + 1); T.Add(b + 2); T.Add(b); T.Add(b + 2); T.Add(b + 3);
             }
 
