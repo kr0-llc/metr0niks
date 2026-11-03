@@ -59,6 +59,7 @@ namespace Hardlight.Lab
                 if (!noteOpen && k.f5Key.wasPressedThisFrame) pendingApply = true;
                 if (!noteOpen && k.f7Key.wasPressedThisFrame) DoSpawn();
                 if (!noteOpen && k.f4Key.wasPressedThisFrame) DoClear();
+                if (!noteOpen && k.f10Key.wasPressedThisFrame) { if (!LabScenes.Load(LabScenes.Showroom)) status = "The Showroom scene is missing: run the menu Hardlight > Build Showroom Scene"; }
                 if (!noteOpen && k.f6Key.wasPressedThisFrame) SetTimeScale(timeScale < 1f ? 1f : 0.25f);
             }
             if (pendingApply) { pendingApply = false; Apply(); }
@@ -166,10 +167,8 @@ namespace Hardlight.Lab
         void OnGUI()
         {
             if (runner == null || hideGui) return;
-            float k = Mathf.Max(1f, Screen.height / 1000f);
-            GUI.matrix = Matrix4x4.Scale(new Vector3(k, k, 1));
-            float w = Screen.width / k, h = Screen.height / k;
-            if (!open && !noteOpen) GUI.Label(new Rect(10, 6, 700, 22), "LAB  F3 panel · F2 note · F5 apply · F6 slow-mo · F7 spawn · F4 clear" + (status.Length > 0 ? "   " + status : ""));
+            LabUi.Begin(out float w, out float h);
+            if (!open && !noteOpen) GUI.Label(new Rect(10, 6, 900, 30), "LAB  F3 panel · F2 note · F5 apply · F6 slow-mo · F7 spawn · F4 clear · F10 showroom" + (status.Length > 0 ? "   " + status : ""));
             if (open) DrawPanel(new Rect(8, 8, 430, h - 16));
             if (noteOpen) DrawNote(new Rect(w / 2 - 300, h - 270, 600, 250));
         }
@@ -181,7 +180,7 @@ namespace Hardlight.Lab
             GUI.SetNextControlName("note");
             noteText = GUILayout.TextArea(noteText, GUILayout.Height(140));
             if (focusNote) { GUI.FocusControl("note"); focusNote = false; }
-            withShot = GUILayout.Toggle(withShot, "Screenshot");
+            withShot = LabUi.Check(withShot, "Screenshot");
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Save to feedback/human/lab")) StartCoroutine(SaveNote());
             if (GUILayout.Button("Cancel (F2)")) noteOpen = false;
@@ -213,8 +212,8 @@ namespace Hardlight.Lab
             if (GUILayout.Button("Reset sliders")) { Session.ResetAll(); pendingApply = true; }
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            Session.WavesOn = GUILayout.Toggle(Session.WavesOn, "Waves");
-            Session.God = GUILayout.Toggle(Session.God, "God mode");
+            Session.WavesOn = LabUi.Check(Session.WavesOn, "Waves");
+            Session.God = LabUi.Check(Session.God, "God mode");
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             GUILayout.Label($"Level {Session.Level} / {Session.Rules.MaxLevel}", GUILayout.Width(110));
@@ -255,7 +254,7 @@ namespace Hardlight.Lab
             float v = Session.Get(k);
             GUI.contentColor = changed ? Orange : Color.white;
             GUILayout.BeginHorizontal();
-            if (k.IsFlag) Session.Set(k, GUILayout.Toggle(v >= 0.5f, k.Key) ? 1f : 0f);
+            if (k.IsFlag) Session.Set(k, LabUi.Check(v >= 0.5f, k.Key) ? 1f : 0f);
             else
             {
                 GUILayout.Label(k.Key, GUILayout.Width(140));
@@ -287,7 +286,7 @@ namespace Hardlight.Lab
                 + "Spawned and cleared enemies are not in the input log, so a raid with them cannot replay.");
             int kind = GUILayout.Toolbar(sp.Kind == EnemyKind.Drone ? 0 : 1, new[] { "Drone", "Walker" });
             sp.Kind = kind == 0 ? EnemyKind.Drone : EnemyKind.Walker;
-            GUI.enabled = sp.Kind == EnemyKind.Walker; sp.Elite = GUILayout.Toggle(sp.Elite && sp.Kind == EnemyKind.Walker, "Elite (walkers only)"); GUI.enabled = true;
+            GUI.enabled = sp.Kind == EnemyKind.Walker; sp.Elite = LabUi.Check(sp.Elite && sp.Kind == EnemyKind.Walker, "Elite (walkers only)"); GUI.enabled = true;
             sp.Count = Mathf.RoundToInt(Slider("Count", sp.Count, 1, 12));
             int place = GUILayout.Toolbar((int)sp.Place, new[] { "Ahead of the mech", "At the aim point" });
             sp.Place = (LabSpawner.Where)place;
@@ -304,7 +303,7 @@ namespace Hardlight.Lab
         {
             int kind = GUILayout.Toolbar((int)Anim.Kind, new[] { "Breaker", "Drone", "Walker" });
             if (kind != (int)Anim.Kind) { Anim.Kind = (LabAnim.RigKind)kind; Anim.ClipIndex = 0; Anim.Despawn(); }
-            if (Anim.Kind == LabAnim.RigKind.Walker) { bool e = GUILayout.Toggle(Anim.Elite, "Elite"); if (e != Anim.Elite) { Anim.Elite = e; Anim.Despawn(); } }
+            if (Anim.Kind == LabAnim.RigKind.Walker) { bool e = LabUi.Check(Anim.Elite, "Elite"); if (e != Anim.Elite) { Anim.Elite = e; Anim.Despawn(); } }
             if (GUILayout.Button("Place in front of the camera")) PlaceRig();
             var clips = Anim.Clips;
             GUILayout.Label("Clips (named states; the rigs animate from state):");

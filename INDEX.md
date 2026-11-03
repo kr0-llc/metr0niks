@@ -81,9 +81,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-014-runner.md](art/specs/ASSET-014-runner.md) | Art spec: Runner 360 reference sheet |
 | [art/specs/ASSET-015-support-frame.md](art/specs/ASSET-015-support-frame.md) | Art spec: Crew support frame 360 reference sheet |
 | [art/specs/ASSET-016-longshot.md](art/specs/ASSET-016-longshot.md) | Art spec: Longshot 360 reference sheet |
-| [feedback/human/lab/](feedback/human/lab/) | Hardlight lab: kr0's dated notes, presets (JSON) and screenshots, written by the lab panel |
+| [feedback/human/lab/](feedback/human/lab/README.md) | Hardlight lab: the Showroom (assets and animations) and the combat sandbox; kr0's dated notes, presets (JSON) and screenshots |
 | [feedback/human/2026-11-02-megapolis-battlefields.md](feedback/human/2026-11-02-megapolis-battlefields.md) | kr0's marks on the megapolis battlefields, round 1 |
-| [feedback/human/lab/](feedback/human/lab/README.md) | kr0's Hardlight lab notes (one file a day), screenshots and slider presets, written by the lab scene |
 | [decisions/lore-decisions.md](decisions/lore-decisions.md) | Metr0niks lore decision history |
 | [.claude/agents/implementer.md](.claude/agents/implementer.md) | Core: implementer (builds with tests) |
 | [.claude/agents/reviewer.md](.claude/agents/reviewer.md) | Core: reviewer (reads the change cold) |

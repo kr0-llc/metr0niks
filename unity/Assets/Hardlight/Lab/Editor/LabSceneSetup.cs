@@ -5,11 +5,11 @@ using UnityEngine;
 
 namespace Hardlight.Lab
 {
-    // Builds Assets/Scenes/HardlightLab.unity: the raid's HlRunner (no title card, no loop) plus the LabPanel.
-    // Hardlight > Play Lab opens it and enters Play mode.
+    // Builds the two lab scenes. Hardlight > Play Lab opens the Showroom (assets and animations, no raid); Play Combat Sandbox opens
+    // the raid with the sliders and the spawn tool. Each scene file holds only its one app object, which builds the rest on Play.
     public static class LabSceneSetup
     {
-        public const string ScenePath = "Assets/Scenes/HardlightLab.unity";
+        public const string ScenePath = "Assets/Scenes/HardlightLab.unity", ShowroomPath = "Assets/Scenes/HardlightShowroom.unity";
 
         [MenuItem("Hardlight/Build Lab Scene")]
         public static void Build()
@@ -22,11 +22,25 @@ namespace Hardlight.Lab
             Debug.Log("Hardlight Lab: saved " + ScenePath);
         }
 
-        [MenuItem("Hardlight/Play Lab")]
-        public static void Play()
+        [MenuItem("Hardlight/Build Showroom Scene")]
+        public static void BuildShowroom()
         {
-            if (!System.IO.File.Exists(ScenePath)) Build();
-            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) EditorSceneManager.OpenScene(ScenePath);
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            new GameObject("Showroom").AddComponent<ShowroomApp>();
+            EditorSceneManager.SaveScene(scene, ShowroomPath);
+            Debug.Log("Hardlight Lab: saved " + ShowroomPath);
+        }
+
+        [MenuItem("Hardlight/Play Lab")]
+        public static void Play() => PlayScene(ShowroomPath, BuildShowroom);
+
+        [MenuItem("Hardlight/Play Combat Sandbox")]
+        public static void PlaySandbox() => PlayScene(ScenePath, Build);
+
+        static void PlayScene(string path, System.Action build)
+        {
+            if (!System.IO.File.Exists(path)) build();
+            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) EditorSceneManager.OpenScene(path);
             EditorApplication.isPlaying = true;
         }
     }

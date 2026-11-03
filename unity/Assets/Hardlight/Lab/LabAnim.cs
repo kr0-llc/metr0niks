@@ -16,16 +16,20 @@ namespace Hardlight.Lab
         public sealed class Clip { public string Name; public float Length; public Action<LabAnim, float> Pose; }
 
         public RigKind Kind = RigKind.Mech;
-        public bool Playing = true, Elite;
+        public bool Playing = true, Elite, Loop = true, DrawPedestal = true;
+        public Material PedestalMat;
         public float ClipTime, Speed = 1f, Turn;       // ClipTime in seconds
         public int ClipIndex;
         public bool Spawned => root != null;
+        public GameObject Root => root;
         public Clip[] Clips => Kind == RigKind.Mech ? MechClips : Kind == RigKind.Drone ? DroneClips : WalkerClips;
 
         GameObject root; Breaker breaker; EnemyView enemyView; Enemy enemy;
         float lastTime = -1f;
         const float MechVelK = 2f;      // the same conversion ActorViews.Render uses
 
+        static HlMoveTune D => HlMoveTune.Default;                     // clip names and speeds read the tune, never a typed number
+        static string N(float v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
         static void M(LabAnim a, Action<Breaker> f) { if (a.breaker) f(a.breaker); }
         static Vector3 Vel(LabAnim a, float v, float yawDeg) => Quaternion.Euler(0, yawDeg, 0) * Vector3.forward * (v * a.Speed / ActorViews.MechScale * MechVelK);
         static void Walk(Breaker b, Vector3 v) { b.velocity = v; b.grounded = true; b.jetting = false; b.firing = false; b.charge = b.strike = 0; }
@@ -33,10 +37,10 @@ namespace Hardlight.Lab
         public static readonly Clip[] MechClips =
         {
             new Clip { Name = "Idle", Length = 2, Pose = (a, t) => M(a, b => Walk(b, Vector3.zero)) },
-            new Clip { Name = "Walk (8 m/s)", Length = 2, Pose = (a, t) => M(a, b => Walk(b, Vel(a, HlTune.MechSpeed, b.aimYaw))) },
-            new Clip { Name = "Dash (22 m/s)", Length = 2, Pose = (a, t) => M(a, b => Walk(b, Vel(a, HlTune.DashSpeed, b.aimYaw))) },
-            new Clip { Name = "Backpedal", Length = 2, Pose = (a, t) => M(a, b => Walk(b, Vel(a, HlTune.MechSpeed, b.aimYaw + 180f))) },
-            new Clip { Name = "Strafe", Length = 2, Pose = (a, t) => M(a, b => Walk(b, Vel(a, HlTune.MechSpeed, b.aimYaw + 90f))) },
+            new Clip { Name = $"Walk ({N(D.MechSpeed)} m/s)", Length = 2, Pose = (a, t) => M(a, b => Walk(b, Vel(a, D.MechSpeed, b.aimYaw))) },
+            new Clip { Name = $"Dash ({N(D.DashSpeed)} m/s)", Length = 2, Pose = (a, t) => M(a, b => Walk(b, Vel(a, D.DashSpeed, b.aimYaw))) },
+            new Clip { Name = "Backpedal", Length = 2, Pose = (a, t) => M(a, b => Walk(b, Vel(a, D.MechSpeed, b.aimYaw + 180f))) },
+            new Clip { Name = "Strafe", Length = 2, Pose = (a, t) => M(a, b => Walk(b, Vel(a, D.MechSpeed, b.aimYaw + 90f))) },
             new Clip { Name = "Minigun", Length = 2, Pose = (a, t) => M(a, b => { Walk(b, Vector3.zero); b.firing = true; }) },
             new Clip { Name = "Heavy: charge, strike", Length = 2, Pose = (a, t) => M(a, b =>
                 {
@@ -44,7 +48,7 @@ namespace Hardlight.Lab
                     b.charge = t < 1f ? t : 0f;                                           // the ring closes over RingTarget (1 s)
                     b.strike = t >= 1f && t < 1.4f ? 1f - (t - 1f) / 0.4f : 0f;           // PileT / 0.4
                 }) },
-            new Clip { Name = "Jet", Length = 2, Pose = (a, t) => M(a, b => { Walk(b, new Vector3(0, HlTune.JetVy * a.Speed / ActorViews.MechScale * MechVelK, 0)); b.grounded = false; b.jetting = true; }) },
+            new Clip { Name = $"Jet ({N(D.JetVy)} m/s up)", Length = 2, Pose = (a, t) => M(a, b => { Walk(b, new Vector3(0, D.JetVy * a.Speed / ActorViews.MechScale * MechVelK, 0)); b.grounded = false; b.jetting = true; }) },
             new Clip { Name = "Fall", Length = 2, Pose = (a, t) => M(a, b => { Walk(b, new Vector3(0, -12f, 0)); b.grounded = false; }) },
         };
 
@@ -58,7 +62,7 @@ namespace Hardlight.Lab
         public static readonly Clip[] DroneClips =
         {
             new Clip { Name = "Hover", Length = 2, Pose = (a, t) => E(a, e => { }) },
-            new Clip { Name = "Strafe", Length = 2, Pose = (a, t) => E(a, e => e.Vx = HlTune.DroneSpeed * a.Speed) },
+            new Clip { Name = "Strafe", Length = 2, Pose = (a, t) => E(a, e => e.Vx = D.DroneSpeed * a.Speed) },
             new Clip { Name = "Stagger", Length = 2, Pose = (a, t) => E(a, e => e.Stag = 1) },
             new Clip { Name = "Knocked back", Length = 2, Pose = (a, t) => E(a, e => e.KnockT = 1) },
             new Clip { Name = "Hit flash", Length = 1, Pose = (a, t) => E(a, e => e.Flash = Mathf.Max(0f, 0.12f * (1f - t))) },
@@ -67,24 +71,30 @@ namespace Hardlight.Lab
         public static readonly Clip[] WalkerClips =
         {
             new Clip { Name = "Idle", Length = 2, Pose = (a, t) => E(a, e => { }) },
-            new Clip { Name = "Walk", Length = 2, Pose = (a, t) => E(a, e => e.Vx = HlTune.WalkerSpeed * a.Speed) },
+            new Clip { Name = "Walk", Length = 2, Pose = (a, t) => E(a, e => e.Vx = D.WalkerSpeed * a.Speed) },
             new Clip { Name = "Tell (wind-up)", Length = 2, Pose = (a, t) => E(a, e => e.State = EState.Tell) },
-            new Clip { Name = "Charge", Length = 2, Pose = (a, t) => E(a, e => { e.State = EState.Charge; e.Vx = HlTune.WalkerChargeSpeed * a.Speed; }) },
+            new Clip { Name = "Charge", Length = 2, Pose = (a, t) => E(a, e => { e.State = EState.Charge; e.Vx = D.WalkerChargeSpeed * a.Speed; }) },
             new Clip { Name = "Recover", Length = 2, Pose = (a, t) => E(a, e => e.State = EState.Recover) },
             new Clip { Name = "Stagger", Length = 2, Pose = (a, t) => E(a, e => e.Stag = 1) },
             new Clip { Name = "Hit flash", Length = 1, Pose = (a, t) => E(a, e => e.Flash = Mathf.Max(0f, 0.12f * (1f - t))) },
         };
 
-        // On a pedestal at `at`, facing the camera.
-        public void Spawn(Raid raid, Vector3 at, Camera cam)
+        // On a pedestal at `at`, facing the camera (the raid gives the floor height).
+        public void Spawn(Raid raid, Vector3 at, Camera cam) { at.y = raid.FloorAt(at.x, at.z, 1f, 40); Spawn(at, cam); }
+
+        // The same with the floor height given: at.y is where the pedestal's foot stands. The Showroom has no raid.
+        public void Spawn(Vector3 at, Camera cam)
         {
             Despawn();
-            at.y = raid.FloorAt(at.x, at.z, 1f, 40);
             root = new GameObject("lab pedestal");
             root.transform.position = at;
-            var ped = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            UnityEngine.Object.Destroy(ped.GetComponent<Collider>());
-            ped.transform.SetParent(root.transform, false); ped.transform.localScale = new Vector3(14f, 0.15f, 14f);
+            if (DrawPedestal)
+            {
+                var ped = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Kill(ped.GetComponent<Collider>());
+                ped.transform.SetParent(root.transform, false); ped.transform.localScale = new Vector3(14f, 0.15f, 14f);
+                if (PedestalMat != null) ped.GetComponent<Renderer>().sharedMaterial = PedestalMat;
+            }
             Turn = Mathf.Atan2(cam.transform.position.x - at.x, cam.transform.position.z - at.z) * Mathf.Rad2Deg;
             ClipIndex = Mathf.Clamp(ClipIndex, 0, Clips.Length - 1);
             if (Kind == RigKind.Mech)
@@ -109,18 +119,31 @@ namespace Hardlight.Lab
             ClipTime = 0; Playing = true;
         }
 
-        public void Despawn() { if (root) UnityEngine.Object.Destroy(root); root = null; breaker = null; enemyView = null; enemy = null; }
+        static void Kill(UnityEngine.Object o) { if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o); }
+
+        public void Despawn() { if (root) Kill(root); root = null; breaker = null; enemyView = null; enemy = null; }
+
+        public Clip CurrentClip => Clips[Mathf.Clamp(ClipIndex, 0, Clips.Length - 1)];
+
+        // Hold the pose at a time (the frame step and the scrub bar).
+        public void Hold(float t) { Playing = false; ClipTime = Mathf.Clamp(t, 0f, CurrentClip.Length - 0.001f); }
+        public void Step(int frames, float fps = 30f) { float len = CurrentClip.Length; Hold(((ClipTime + frames / fps) % len + len) % len); }
 
         // Every frame, before the views' own LateUpdate / Render.
         public void Tick(float dt)
         {
             if (!Spawned) return;
-            var clip = Clips[Mathf.Clamp(ClipIndex, 0, Clips.Length - 1)];
-            if (Playing) ClipTime = (ClipTime + dt * Speed) % clip.Length;
+            var clip = CurrentClip;
+            if (Playing)
+            {
+                ClipTime += dt * Speed;
+                if (ClipTime >= clip.Length) { if (Loop) ClipTime %= clip.Length; else { ClipTime = clip.Length - 0.001f; Playing = false; } }
+            }
             float shownTime = lastTime; lastTime = ClipTime;
+            bool changed = Playing || ClipTime != shownTime;
             if (breaker)
             {
-                breaker.enabled = Playing;                       // paused = the pose freezes (the rig animates in its own LateUpdate)
+                breaker.enabled = changed;                       // paused = the pose freezes (the rig animates in its own LateUpdate); a scrub lets it run one frame
                 breaker.aimYaw = Turn; clip.Pose(this, ClipTime);
                 breaker.transform.position = root.transform.position + Vector3.up * 0.15f;
             }
@@ -128,7 +151,7 @@ namespace Hardlight.Lab
             {
                 clip.Pose(this, ClipTime);
                 enemy.Head = Turn * Mathf.Deg2Rad;
-                if (Playing || ClipTime != shownTime) { enemyView.Capture(enemy); enemyView.Render(1f); }   // paused: frozen, but a scrub still shows
+                if (changed) { enemyView.Capture(enemy); enemyView.Render(1f); }
             }
         }
     }
