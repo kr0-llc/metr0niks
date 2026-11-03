@@ -608,5 +608,52 @@ namespace Hardlight.Tests
             Assert.AreEqual(Burst.Sparks, mine.Burst); Assert.AreEqual(Burst.None, theirs.Burst);
             Assert.Greater(mine.Pitch, theirs.Pitch);
         }
+
+        sealed class FakeBank : IClipBank
+        {
+            public Sfx Only; public AudioClip Clip;
+            public bool TryGet(Sfx sfx, out AudioClip clip) { clip = Clip; return sfx == Only; }
+        }
+
+        // A fresh player each time, so the voice pool has no history: the one voice that got a clip is the one that played.
+        static AudioClip PlayedClip(Sfx sfx)
+        {
+            var go = new GameObject("audio");
+            try
+            {
+                var a = go.AddComponent<HlAudio>(); a.Init();
+                a.Play(sfx, 0.5f, 1f, null);
+                foreach (var src in a.GetComponentsInChildren<AudioSource>()) if (src.name.StartsWith("voice ") && src.clip != null) return src.clip;
+                return null;
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void ClipBankReplacesOnlyItsSfxAndClearingRestoresSynth()
+        {
+            var real = AudioClip.Create("real", 800, 1, 8000, false);
+            try
+            {
+                HlAudio.SetClipBank(new FakeBank { Only = Sfx.Perfect, Clip = real });
+                Assert.AreSame(real, PlayedClip(Sfx.Perfect));
+                Assert.AreNotSame(real, PlayedClip(Sfx.Miss));
+                HlAudio.SetClipBank(null);
+                Assert.AreNotSame(real, PlayedClip(Sfx.Perfect));
+            }
+            finally { HlAudio.SetClipBank(null); UnityEngine.Object.DestroyImmediate(real); }
+        }
+
+        [Test]
+        public void AmbienceDuckScalesTheBedVolume()
+        {
+            try
+            {
+                HlAmbience.AmbienceDuck = 1f; float full = AmbientMix.Bed(AmbientMix.CityVolume, 1f, 1f);
+                HlAmbience.AmbienceDuck = 0.5f; float half = AmbientMix.Bed(AmbientMix.CityVolume, 1f, 1f);
+                Assert.AreEqual(full * 0.5f, half, 1e-5f);
+            }
+            finally { HlAmbience.AmbienceDuck = 1f; }
+        }
     }
 }
