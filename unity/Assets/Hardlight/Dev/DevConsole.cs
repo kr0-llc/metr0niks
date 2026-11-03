@@ -96,7 +96,7 @@ namespace Hardlight.Dev
             Add("give", "PART", "own and fit a part (minigun shotgun rail pile buster winch plasma cryo vent mortar magnet jets strider treads composite slag nanite mk1 mk2 mk3 fusion)", a => Give(Arg(a, 1)));
             Add("fit", "SLOT PART", "fit a part in core|armr|arml|shoulder|legs|reactor (owning it for free)", a => Fit(Arg(a, 1), Arg(a, 2)));
             Add("loadout", "PRESET", "fit a whole build: " + string.Join(" ", new List<string>(Presets.Keys).ToArray()), a => Preset(Arg(a, 1)));
-            Add("hand", "P1 P2 P3", "set the Netsight hand: blackout mark ping decoy supply (or 1..5)", a => Hand(a));
+            Add("hand", "P1 P2 P3", "set the Netsight hand: any three of blackout decoy supply (ids 1, 4, 5)", a => Hand(a));
             Add("god", "on|off", "no damage taken", a => Flag("god", OnOff(a, 1)));
             Add("noclip", "on|off", "move through chunks and fly (Space up, Ctrl down)", a => Flag("noclip", OnOff(a, 1)));
             Add("freeze", "on|off", "enemies do not act", a => Flag("freeze", OnOff(a, 1)));
@@ -367,7 +367,7 @@ namespace Hardlight.Dev
 
         public string SetHand(byte[] hand)
         {
-            if (!Loadout.HandValid(hand)) throw new Exception("the hand must be three different powers, 1 to 5");
+            if (!Loadout.HandValid(hand)) throw new Exception("the hand must be three different hand powers (blackout, decoy, supply)");
             var camp = Camp();
             if (camp != null) { EnsureSandbox(); camp.Save.Hand = (byte[])hand.Clone(); }
             var m = Ctx.Mech; if (m != null && Ctx.Raid != null) m.Loadout.Hand = (byte[])hand.Clone();
