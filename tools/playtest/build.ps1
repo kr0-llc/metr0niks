@@ -2,14 +2,14 @@
 #   powershell -File tools/playtest/build.ps1              # Windows zip and WebGL folder
 #   powershell -File tools/playtest/build.ps1 -Only win    # just Windows
 #   powershell -File tools/playtest/build.ps1 -SmokeTest   # also run two copies here and check they connect
-#   powershell -File tools/playtest/build.ps1 -Game hardlight -Only win -SmokeTest   # Hardlight Raid co-op (default game: the NetPoc test)
+#   powershell -File tools/playtest/build.ps1 -Game hardlight -Only win -SmokeTest   # Hardlight Raid co-op (the default game; -Game netpoc is the legacy Net PoC and needs `npm run legacy on`)
 # Close the Editor on this project first (batch mode needs the project lock), or run it from a second worktree.
 #   powershell -File tools/playtest/build.ps1 -SmokeTest -Push user/game   # then upload to itch.io with butler
 # Output goes to unity/Builds/ (git-ignored). Nothing is uploaded unless you pass -Push.
 param(
     [ValidateSet('all', 'win', 'webgl')] [string]$Only = 'all',
     [string]$Unity = 'F:\Unity\Installs\6000.6.5f1\Editor\Unity.exe',
-    [ValidateSet('netpoc', 'hardlight')] [string]$Game = 'netpoc',
+    [ValidateSet('netpoc', 'hardlight')] [string]$Game = 'hardlight',
     [switch]$SmokeTest,
     [string]$Push = ''
 )
@@ -18,7 +18,7 @@ $repo = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $project = Join-Path $repo 'unity'
 $builds = Join-Path $project 'Builds'
 $stamp = Get-Date -Format 'yyyyMMdd-HHmm'
-# -Game hardlight: Hardlight Raid co-op (Hardlight.Runtime.HardlightBuild); the default stays the NetPoc test.
+# -Game hardlight: Hardlight Raid co-op (Hardlight.Runtime.HardlightBuild); the default game now.
 $hl = $Game -eq 'hardlight'
 $cls = if ($hl) { 'Hardlight.Runtime.HardlightBuild' } else { 'NetPoc.EditorTools.NetPocBuild' }
 $dirName = if ($hl) { 'Hardlight' } else { 'NetPoc' }

@@ -13,9 +13,11 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [.claude/agents/art-director.md](.claude/agents/art-director.md) | Specialist: art director (specs, drafts, review pages) |
 | [.claude/skills/metr0niks-crew/SKILL.md](.claude/skills/metr0niks-crew/SKILL.md) | Metr0niks crew skill: which agents a request needs, run order, launching them locally and in cloud threads, hand-offs |
 | [.claude/skills/metr0niks-unity/SKILL.md](.claude/skills/metr0niks-unity/SKILL.md) | Metr0niks Unity skill: folders, C# habits, tests, CLI recipes, which unity:* skill to load |
-| [unity/Assets/MetroLab/](unity/Assets/MetroLab/) | Metro Lab: the generated megacity, 1.5 km to Manhattan size (avenue canyon, plaza siege, stacked interchanges, highways, El and metro, zones, slums, sites and building types, live F2 controls); Gen (settings, plan, networks, rail, zones, buildings, chunks, walk), Runtime (streaming, skyline, controls, overlays, fly camera), Tests; scene `unity/Assets/Scenes/MetroLab.unity` |
+| [unity/Assets/Legacy/](unity/Assets/Legacy/) | The voxel game and the old labs (Metr0niks, ArtBoards, CityLab, RaidLab, InkPoc, MetroLab, NetPoc, `_Archive`, `Proof`, their scenes), frozen behind the `METR0NIKS_LEGACY` define (`npm run legacy on|off`, `npm run test:legacy`); TDD-D27 |
+| [unity/Assets/Hardlight/Gen/](unity/Assets/Hardlight/Gen/) | Hardlight's own generator (`Hardlight.Gen`, copied from CityLab and RaidLab, golden hashes unchanged) and, in `Hardlight/Ink/`, the ink render and kit (`Hardlight.Ink`, namespace `Hardlight.InkKit`, copied from InkPoc); `Hardlight/Art/Meshes` holds the Tripo GLBs and `Resources/HlMeshRefs.asset` points at them |
+| [unity/Assets/Legacy/MetroLab/](unity/Assets/Legacy/MetroLab/) | Metro Lab: the generated megacity, 1.5 km to Manhattan size (avenue canyon, plaza siege, stacked interchanges, highways, El and metro, zones, slums, sites and building types, live F2 controls); Gen (settings, plan, networks, rail, zones, buildings, chunks, walk), Runtime (streaming, skyline, controls, overlays, fly camera), Tests; scene `unity/Assets/Legacy/Scenes/MetroLab.unity` |
 | [design/city-planning.md](design/city-planning.md) | City-planning rules for the generated megacity: networks, junctions, zoning, building types, checks (city-planner, proposed) |
-| `unity/Assets/_Archive/` | Retired Unity scenes and runners (Raid Lab and City Lab scenes, 2026-11-02); their Gen code stays in place |
+| `unity/Assets/Legacy/_Archive/` | Retired Unity scenes and runners (Raid Lab and City Lab scenes, 2026-11-02); moved under Legacy the same day |
 | [.claude/skills/game-feel/SKILL.md](.claude/skills/game-feel/SKILL.md) | Game feel skill (vendored, dm-game) |
 | [.claude/skills/game-balance/SKILL.md](.claude/skills/game-balance/SKILL.md) | Game balance skill (vendored, dm-game) |
 | [tools/schemas/README.md](tools/schemas/README.md) | Specialist briefs and reports |
@@ -24,6 +26,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [lore/bible.md](lore/bible.md) | Metr0niks bible (one page, all proposed) |
 | [lore/style.md](lore/style.md) | Metr0niks writing style |
 | [content/text/README.md](content/text/README.md) | Written content: format and grounding |
+| [tools/legacy.mjs](tools/legacy.mjs) | Switches the legacy code on or off (`npm run legacy on|off|status`) and runs its EditMode suites (`npm run test:legacy`) |
 | [tools/gemini/cowrite.mjs](tools/gemini/cowrite.mjs) | Gemini co-writing for lore text (`npm run lore:cowrite`) and art drafts (`image.mjs`, `npm run art:gemini`) |
 | [art/README.md](art/README.md) | Metr0niks art workflow: spec, generate, review, canon |
 | [art/bible.md](art/bible.md) | Metr0niks art bible: Grime Micro style, palette, shapes, scale |

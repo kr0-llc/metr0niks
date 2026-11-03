@@ -11,7 +11,7 @@
 #   ticks 600, 1800 and 3600, both mechs move, no exceptions; with -Chaos the restarted guest matches the host again and logs
 #   the host leaving when the host dies. Both copies keep their save in a temp folder, never kr0's file. Captures go to art/net-hl/.
 param(
-    [ValidateSet('netpoc', 'hardlight')] [string]$Game = 'netpoc',
+    [ValidateSet('netpoc', 'hardlight')] [string]$Game = 'hardlight',
     [string]$Exe = $(if ($Game -eq 'hardlight') { (Join-Path $PSScriptRoot '..\..\unity\Builds\Hardlight-Win64\Metr0niks-Hardlight.exe') } else { (Join-Path $PSScriptRoot '..\..\unity\Builds\NetPoc-Win64\Metr0niks-NetPoc.exe') }),
     [string]$Out = (Join-Path $PSScriptRoot '..\..\unity\Builds\smoke'),
     [switch]$Lan,

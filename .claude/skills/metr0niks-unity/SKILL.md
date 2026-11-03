@@ -11,11 +11,12 @@ Unity 6.6, URP 17.6, project in `unity/`. Our own text: the ideas come from the 
 
 | Folder | What | Who | Rule |
 | --- | --- | --- | --- |
-| `Assets/Metr0niks/Sim` | Rules, tuning (`Tune.cs`) | implementer | No `UnityEngine`. Deterministic: seeded RNG, fixed tick, no `Time.deltaTime`, no `Random` from Unity |
-| `Assets/Metr0niks/Runtime` | Views, input, camera, feel | implementer (plain view), juicer (feel) | Reads sim state and events; never writes a rule (TDD-D16) |
-| `Assets/Metr0niks/Shaders` | URP shaders, render features | juicer | Render Graph only |
-| `Assets/Metr0niks/Tests` | EditMode tests (+ `PlayMode/` when added) | implementer, juicer | One rule per test |
-| `Assets/<Lab>/` | Labs and boards (RaidLab, CityLab, InkPoc) | whoever the plan names | May read `Metr0niks/` but never edit it |
+| `Assets/Core` | Shared rules (`Metr0niks.Core`, `RulesProfile`) and their tests | implementer | No `UnityEngine`, deterministic; both games read it |
+| `Assets/Hardlight/Sim` | Hardlight rules | implementer | Engine-free, references only Core and `Hardlight.Gen`; keep the names of `tests/reference-sim/sim.js` where they exist |
+| `Assets/Hardlight/Gen`, `Ink` | District generator (`Hardlight.Gen`, engine-free) and ink render and kit (`Hardlight.Ink`, namespace `Hardlight.InkKit`) | implementer, juicer | Hardlight owns them; the Legacy copies stay frozen |
+| `Assets/Hardlight/{Net,Runtime,Tests}` | Netplay, views, input, feel, UI; EditMode and PlayMode tests | implementer, juicer | Views read sim state and events and never write a rule (TDD-D16); asmdefs reference only Core, `Hardlight.*` and Unity packages |
+| `Assets/Hardlight/{Shaders,Art,Resources}` | URP shaders, GLBs, the few things that must be in Resources | juicer | No new `Resources.Load`: shaders through `HlShaderRefs.Find`, meshes through `HlMeshRefs` (GLB in `Art/Meshes`, then Hardlight > Build > Rebuild Mesh Refs); nothing large in a `Resources` folder |
+| `Assets/Legacy/**` | The voxel game and old labs (Metr0niks, ArtBoards, MetroLab, NetPoc, CityLab, RaidLab, InkPoc) | nobody by default | Frozen and off in the default compile (`METR0NIKS_LEGACY`): `npm run legacy on` to work on it, `npm run test:legacy` to test it; nothing outside Legacy references it |
 
 No new packages and no `ProjectSettings/` changes unless the plan says so and names the package.
 
@@ -27,7 +28,7 @@ No new packages and no `ProjectSettings/` changes unless the plan says so and na
 - **Events, not polling.** Views subscribe to sim events in `OnEnable` and unsubscribe in `OnDisable`.
 - **Small components.** One job each; a view that grows past ~300 lines splits.
 - **No async frameworks.** Plain coroutines or `Awaitable` (Unity 6). UniTask and VContainer are not in the project; do not add them.
-- **Names.** Namespaces `Metr0niks.Sim`, `Metr0niks.Runtime`; asmdefs per folder so Sim cannot see UnityEngine.
+- **Names.** Namespaces `Hardlight.Sim`, `Hardlight.Runtime`; asmdefs per folder so Sim cannot see UnityEngine.
 
 ## 3. Tests
 
@@ -55,7 +56,7 @@ No new packages and no `ProjectSettings/` changes unless the plan says so and na
 | --- | --- |
 | Editor up? | `unity status` (open with `unity open`, wait for ready) |
 | Compile | `unity recompile` (zero errors) |
-| Tests | `unity command test run --mode EditMode --filter Metr0niks` (PlayMode: `--mode PlayMode`) |
+| Tests | `unity command test run --mode EditMode --filter Hardlight` (PlayMode: `--mode PlayMode --async_tests true`, then `unity command test status`) |
 | Play | `unity command start` / `unity command stop` |
 | Poke state | `unity command eval` on the `GameRunner` instance, e.g. set `Autopilot = true` |
 | Errors | `unity command console get --level error` |

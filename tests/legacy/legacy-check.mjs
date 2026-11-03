@@ -20,6 +20,11 @@ for (const [f, a] of asmdefs(root)) {
 }
 for (const old of ['Metr0niks', 'ArtBoards', 'MetroLab', 'NetPoc', 'CityLab', 'RaidLab', 'InkPoc', '_Archive'])
   if (existsSync(join(root, old)) && walk(join(root, old)).some((f) => f.endsWith('.cs') || f.endsWith('.asmdef'))) fail(`${root}/${old} still has code outside Legacy`);
+// Everything in a Resources folder ships in every build, Legacy or not: keep them small (the Tripo GLBs and breaker.glb were 64 MB each).
+for (const f of walk(root)) {
+  if (!/[\/]Resources[\/]/.test(f) || f.endsWith('.meta')) continue;
+  if (statSync(f).size > 2 * 1024 * 1024) fail(`${f} is in a Resources folder and over 2 MB (it ships in every build)`);
+}
 if (!existsSync('tools/legacy.mjs')) fail('tools/legacy.mjs is missing');
 
 if (bad) process.exit(1);
