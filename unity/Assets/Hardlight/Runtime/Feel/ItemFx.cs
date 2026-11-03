@@ -26,6 +26,7 @@ namespace Hardlight.Runtime.Feel
         readonly List<Arc> arcs = new List<Arc>();
         readonly List<Ring> rings = new List<Ring>();
         readonly List<Transform> crates = new List<Transform>(), beams = new List<Transform>();
+        float lastSmoke;
         static readonly Color Green = new Color(0.36f, 1f, 0.54f);
 
         struct Streak { public LineRenderer Lr; public float T, Life, Width; }
@@ -58,6 +59,7 @@ namespace Hardlight.Runtime.Feel
                     if (e.V >= 3f)
                     {
                         AddStreak(at, to, railMat, 0.9f, 0.22f);
+                        AddStreak(at, to, railMat, 0.2f, 0.9f);        // a thin hard tracer that lingers after the flash
                         Kick(e.A);
                         feel.CameraFx.PushToward(at - runner.Cam.transform.position, 0.5f);
                         feel.Bursts.Emit(Burst.Muzzle, at, 3, (to - at).normalized, 2.2f, PInk.Cyan);
@@ -177,6 +179,7 @@ namespace Hardlight.Runtime.Feel
                 if (a.T <= 0) { Destroy(a.Tr.gameObject); arcs.RemoveAt(i); continue; }
                 float u = 1f - a.T / a.Life;
                 a.Tr.position = Vector3.Lerp(a.A, a.B, u) + Vector3.up * (a.Height * 4f * u * (1f - u)); arcs[i] = a;
+                if (Time.unscaledTime - lastSmoke > 0.04f) { lastSmoke = Time.unscaledTime; feel.Bursts.Emit(Burst.Steam, a.Tr.position, 1, Vector3.zero, 0.4f); }   // the shell's smoke trail
             }
             for (int i = rings.Count - 1; i >= 0; i--)
             {
