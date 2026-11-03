@@ -204,7 +204,7 @@ namespace Hardlight.Sim
             if (e.Ping > 0) d *= HlTune.PingDmg;   // a pinged enemy is marked: it takes more from every hit
             bool weak = e.Kind == EnemyKind.Boss && e.Weak > 0;   // a boss's weak points are open: hits count double and ignore its armour
             if (e.Armored && kind == HitKind.Light && !ignoreArmor && !weak) d *= HlTune.WalkerMinigun;
-            if (weak) d *= HlRoster.BossWeakMul;
+            if (weak) d *= HlRoster.BossWeakMul; else if (e.Kind == EnemyKind.Boss) d *= HlRoster.BossOutsideMul;
             if (e.Kind == EnemyKind.Tick && kind == HitKind.Impact) d *= HlRoster.TickImpactMul;   // Cryo vent and mortar splash
             d = (float)Math.Round(d);
             if (by >= 0) e.LastBy = by;

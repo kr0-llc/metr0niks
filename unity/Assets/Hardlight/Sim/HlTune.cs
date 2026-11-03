@@ -17,6 +17,7 @@ namespace Hardlight.Sim
         public const int StreetChunk = 12;         // street-level chunks (the mech fits through its own breach)
         public const int UpperChunk = 8;           // upper building walls
         public const int StreetBand = 12;          // grid rows 1..12 count as street level
+        public const float SpanCreakTime = 1.2f, LandMechWindow = 0.75f;   // a span warns for at least this long; landings inside this window hurt a mech once (the largest hit)
         public const float CreakTime = 0.9f;       // an unsupported chunk creaks, then falls
         public const float FallGravity = 30f;
         public const float PillarHp = 150f;        // about one Perfect heavy, or 6 to 8 s of minigun
@@ -85,6 +86,7 @@ namespace Hardlight.Sim
         public const float SpawnFar = 60f, SpawnNear = 36f, SpawnMaxPath = 100f;   // 60 to 100 m along the nav path when the band allows
         public const float FirstWaveMin = 40f, FirstWaveMax = 90f;                 // wave 1 drops in sight of the insertion (first contact under 10 s)
         public const float CloseInAfter = 20f;      // seconds after the last drop that every enemy still alive is marked and closes in (dead air, QA pass 2026-11-03)
+        public const float StragRange = 35f, StragAfter = 15f;   // a marked walker, Bulwark, sniper or boss this far from every mech for this long is dropped in again near them
         public const int MarkLast = 2;             // the last enemies of a wave get marked
 
         // ---- scrap
