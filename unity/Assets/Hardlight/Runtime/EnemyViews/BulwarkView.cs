@@ -54,7 +54,7 @@ namespace Hardlight.Runtime
             float dh = Mathf.DeltaAngle(lastHead * Mathf.Rad2Deg, e.Head * Mathf.Rad2Deg) * Mathf.Deg2Rad; lastHead = e.Head;
             float turning = Mathf.Clamp(dh / Mathf.Max(0.001f, Time.deltaTime) / HlRoster.BulwarkTurn, -1.5f, 1.5f);
             lean = Mathf.Lerp(lean, turning * 7f, Time.deltaTime * 6f);
-            plate.localRotation *= Quaternion.Euler(0, 0, -lean);
+            plate.localRotation *= Quaternion.Euler(thrust * 9f, 0, -lean);                                   // the wind-up rocks the plate back, the blow pitches it forward
             core.localPosition = new Vector3(lean * 0.05f, core.localPosition.y, core.localPosition.z);
         }
     }

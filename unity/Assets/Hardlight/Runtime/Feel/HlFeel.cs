@@ -24,6 +24,7 @@ namespace Hardlight.Runtime.Feel
         public HlDashFx Dash { get; private set; }
         public HlAmbience Ambience { get; private set; }
         public ItemFx Items { get; private set; }
+        public RosterFx Roster { get; private set; }
         public HlDressing Dressing { get; private set; }
         readonly RateGate gate = new RateGate();
         Raid seenRaid;
@@ -51,6 +52,7 @@ namespace Hardlight.Runtime.Feel
             Dash = gameObject.AddComponent<HlDashFx>(); Dash.Init(runner, this);
             Ambience = gameObject.AddComponent<HlAmbience>(); Ambience.Init(runner, this);
             Items = gameObject.AddComponent<ItemFx>(); Items.Init(runner, this);
+            Roster = gameObject.AddComponent<RosterFx>(); Roster.Init(runner, this);
             Dressing = new GameObject("dressing").AddComponent<HlDressing>();
             Dressing.transform.SetParent(transform, false);
             Dressing.Trampled += p => { Bursts.Emit(Burst.Dust, p, 6, Vector3.zero, 1f); Bursts.Emit(Burst.Chips, p + Vector3.up * 0.5f, 5, Vector3.down); };
@@ -67,6 +69,8 @@ namespace Hardlight.Runtime.Feel
             Power.OnSim(e);
             Pods.OnSim(e);
             Items.OnSim(e, cue);
+            Roster.OnSim(e);
+            if (RosterExtras.HoldsFrame(e.Type)) HitStop(cue.HitStop, e.A);          // the shield plate shattering, the boss's slam and fall: a held beat (capped like the rest)
             Vector3 at = Where(e, raid);
             Vector3 focus = runner.Chase != null ? runner.Chase.Pivot : at;
             float fall = cue.World ? FeelCues.Falloff(Vector3.Distance(at, focus)) : 1f;
