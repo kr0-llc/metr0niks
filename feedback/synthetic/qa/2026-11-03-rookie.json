@@ -1,0 +1,263 @@
+{
+  "runs_read": [
+    "feedback/synthetic/qa/runs/rookie-4-L1.json",
+    "feedback/synthetic/qa/runs/rookie-4-L3.json",
+    "feedback/synthetic/qa/runs/rookie-4-L5.json",
+    "feedback/synthetic/qa/runs/rookie-5-L1.json",
+    "feedback/synthetic/qa/runs/rookie-5-L3.json",
+    "feedback/synthetic/qa/runs/rookie-5-L5.json",
+    "feedback/synthetic/qa/runs/rookie-6-L1.json",
+    "feedback/synthetic/qa/runs/rookie-6-L3.json",
+    "feedback/synthetic/qa/runs/rookie-6-L5.json",
+    "feedback/synthetic/qa/runs/rookie-7-L1.json",
+    "feedback/synthetic/qa/runs/rookie-7-L3.json",
+    "feedback/synthetic/qa/runs/rookie-7-L5.json",
+    "feedback/synthetic/qa/runs/rookie-8-L1.json",
+    "feedback/synthetic/qa/runs/rookie-8-L3.json",
+    "feedback/synthetic/qa/runs/rookie-8-L5.json",
+    "feedback/synthetic/qa/runs/rookie-9-L1.json",
+    "feedback/synthetic/qa/runs/rookie-9-L3.json",
+    "feedback/synthetic/qa/runs/rookie-9-L5.json",
+    "feedback/synthetic/qa/build/summary.json",
+    "feedback/synthetic/qa/build/ui-run/02-garage.png",
+    "feedback/synthetic/qa/build/ui-run/03-briefing.png",
+    "feedback/synthetic/qa/build/ui-run/04-raid-start.png",
+    "feedback/synthetic/qa/build/ui-run/05-standing-still-armour.png",
+    "feedback/synthetic/qa/build/ui-run/06-report-mech-destroyed.png",
+    "feedback/synthetic/qa/build/ui-run/07-pause-overlay.png",
+    "feedback/synthetic/qa/build/capture-1.png",
+    "feedback/synthetic/qa/build/native.png"
+  ],
+  "other_inputs_read": [
+    "unity/Assets/Hardlight/Runtime/HlHud.cs",
+    "unity/Assets/Hardlight/Runtime/HlGame.cs"
+  ],
+  "verdict": {
+    "fun": 2,
+    "clarity": 2,
+    "overall": "concerns",
+    "basis": "numbers_and_captures"
+  },
+  "summary": "No rookie run finished level 1 (0 of 6; dead in wave 2 to 4, 74 to 250 s). In the real build, 31 s of standing still ended in death at 48 s with 0 kills. Death forfeits every scrap held, so a bad first run buys nothing. The brief's fail conditions do not trigger, but this is the first thing a new player meets.",
+  "bugs": [
+    {
+      "id": "QA-1",
+      "severity": "high",
+      "title": "A level 1 death banks nothing: the first part stays out of reach for the player who needs it",
+      "repro": [
+        "rookie seeds 4 to 9, level 1: every run ends dead with bank 0 after; scrap held 17 to 90 is lost"
+      ],
+      "expected": "A failed first raid leaves something to spend (the shotgun costs 44).",
+      "actual": "Held scrap is dropped on death; the bank stays 0.",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/rookie-4-L1.json",
+          "quote": "scrap.held = 90"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/rookie-4-L1.json",
+          "quote": "campaignAfter.0.bank = 0"
+        },
+        {
+          "path": "feedback/synthetic/qa/build/ui-run/06-report-mech-destroyed.png",
+          "quote": "Report: \"Back at level 1. The raid's scrap is gone; parts, upgrades and the bank stay.\" BANK 0"
+        },
+        {
+          "path": "feedback/synthetic/qa/build/ui-run/02-garage.png",
+          "quote": "Garage lists \"Shotgun RARE 44 scrap\" and \"Nothing to buy yet\" at scrap 0"
+        }
+      ],
+      "routes_to": "architect"
+    },
+    {
+      "id": "QA-2",
+      "severity": "high",
+      "title": "A player who idles for the first 30 s dies in wave 1 (real build: 48 s, 0 kills)",
+      "repro": [
+        "Windows build f9f5e0d: New campaign, Deploy, no input for 31 s, then F9: Mech destroyed at 48 s"
+      ],
+      "expected": "The first wave is survivable while the player finds the controls.",
+      "actual": "Armour was nearly gone 31 s in; the report reads WAVE 1, KILLS 0, TAKEN 100, TIME 48 s.",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/build/ui-run/05-standing-still-armour.png",
+          "quote": "P1 ARMOR bar nearly empty 31 s after Deploy; \"WAVE 1/5 · 3 LEFT\"; no prompt"
+        },
+        {
+          "path": "feedback/synthetic/qa/build/ui-run/06-report-mech-destroyed.png",
+          "quote": "Report row: WAVE 1, KILLS 0, DEALT 0, TAKEN 100, TIME 48 s"
+        }
+      ],
+      "routes_to": "architect"
+    },
+    {
+      "id": "QA-3",
+      "severity": "medium",
+      "title": "Unskilled play falls off a cliff at levels 3 and 5 (dead in wave 1 to 2 in 28 to 106 s)",
+      "repro": [
+        "rookie seeds 4 to 9, levels 3 and 5 (buys nothing with an entry bank of 260 or 520)"
+      ],
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/rookie-8-L5.json",
+          "quote": "durationSec = 27.85"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/rookie-8-L5.json",
+          "quote": "endWave = 1"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/rookie-4-L3.json",
+          "quote": "durationSec = 56.55"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/rookie-8-L1.json",
+          "quote": "durationSec = 173.85"
+        }
+      ],
+      "routes_to": "architect"
+    },
+    {
+      "id": "QA-4",
+      "severity": "low",
+      "title": "Jet presses with no effect and no cue (82 of 97 unanswered across rookie runs)",
+      "repro": [
+        "rookie seed 4, level 1"
+      ],
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/rookie-4-L1.json",
+          "quote": "feelTiming.pressToCue.jetPressToCueTicks = {\"answered\":2,\"unanswered\":14,\"mean\":1,\"max\":1}"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/rookie-8-L1.json",
+          "quote": "feelTiming.pressToCue.jetPressToCueTicks = {\"answered\":0,\"unanswered\":8,\"mean\":0,\"max\":0}"
+        }
+      ],
+      "routes_to": "implementer"
+    }
+  ],
+  "ux_confusions": [
+    {
+      "id": "UX-1",
+      "where": "Raid start HUD",
+      "what": "Nothing says what to do: the help line is small grey text bottom-left, the contract panel says only \"Bring it down 0/2\".",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/build/ui-run/04-raid-start.png",
+          "quote": "Help line in small type at the bottom edge; contract panel \"Bring it down 0/2\""
+        },
+        {
+          "path": "unity/Assets/Hardlight/Runtime/HlHud.cs",
+          "quote": "\"WASD WALK  ·  MOUSE AIM  ·  LMB MINIGUN  ·  RMB HOLD, RELEASE ON THE RING: HEAVY  ·  SHIFT DASH  ·  SPACE JETS  ·  F9 AUTOPILOT  ·  ESC PAUSE\""
+        }
+      ]
+    },
+    {
+      "id": "UX-2",
+      "where": "Raid camera and HUD",
+      "what": "The player mech sits behind the Bandwidth bar and the three power cards; only its head and shoulders show, so a new player cannot read their own mech.",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/build/capture-1.png",
+          "quote": "Mech head and shoulders above the BANDWIDTH panel; legs and weapons hidden behind the bar and cards"
+        },
+        {
+          "path": "feedback/synthetic/qa/build/native.png",
+          "quote": "Same framing at 40 s: mech centred low, partly under the Bandwidth panel"
+        }
+      ]
+    },
+    {
+      "id": "UX-3",
+      "where": "First 10 s",
+      "what": "A player who waits gets a long quiet stretch: first contact at 10 to 11 s, and the longest quiet stretch with enemies alive is 22 to 24 s on level 1 (the brief flags more than 15 s).",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/rookie-8-L1.json",
+          "quote": "timeToFirstContactSec = 10.183"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/rookie-8-L1.json",
+          "quote": "longestQuietGapWithEnemiesSec = 24.433"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/rookie-4-L1.json",
+          "quote": "longestQuietGapWithEnemiesSec = 22.433"
+        }
+      ]
+    },
+    {
+      "id": "UX-4",
+      "where": "Pause menu",
+      "what": "The pause menu is the default grey IMGUI box (Resume, Settings, Abandon raid) drawn over the top-left HUD, off style; any focus loss pauses a solo raid, so alt-tabbing greets a new player with it.",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/build/ui-run/07-pause-overlay.png",
+          "quote": "Translucent grey panel \"PAUSED / Resume / Settings / Abandon raid\" overlapping the P1 ARMOR, HEAT and HEAVY bars"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Runtime/HlGame.cs",
+          "quote": "losing focus in solo pauses the raid (not in batch, tests or the autopilot)"
+        }
+      ]
+    }
+  ],
+  "best_moment": {
+    "what": "The briefing: contract, condition, twist and the five-wave goal fit one screen, and the rule \"Dying drops the climb back to level 1\" is plain.",
+    "evidence": [
+      {
+        "path": "feedback/synthetic/qa/build/ui-run/03-briefing.png",
+        "quote": "\"5 waves, bosses on 3 and 5. After wave 5: extract with your scrap, or push into Overtime for more.\""
+      }
+    ]
+  },
+  "worst_moment": {
+    "what": "Rookie seed 9, level 1: dead at 74 s with 9 kills and 17 scrap that is then lost.",
+    "evidence": [
+      {
+        "path": "feedback/synthetic/qa/runs/rookie-9-L1.json",
+        "quote": "durationSec = 73.95"
+      },
+      {
+        "path": "feedback/synthetic/qa/runs/rookie-9-L1.json",
+        "quote": "scrap.held = 17"
+      }
+    ]
+  },
+  "top_fixes": [
+    {
+      "fix": "Keep a share of the raid scrap (or a first-part grant) when a level 1 or 2 raid ends in death, so the first shotgun is reachable.",
+      "why": "0 of 6 rookie level 1 runs banked anything; held scrap 17 to 90 was lost.",
+      "routes_to": "architect",
+      "refs": [
+        "QA-1"
+      ]
+    },
+    {
+      "fix": "Add a 10 s first-raid prompt (move, aim, shoot) and soften wave 1 on the first level: a slower first drop or a first-hit grace.",
+      "why": "Idle for 31 s means dead at 48 s with 0 kills.",
+      "routes_to": "architect",
+      "refs": [
+        "QA-2",
+        "UX-1"
+      ]
+    },
+    {
+      "fix": "Lift the mech out from under the Bandwidth panel (camera offset or move the power cards).",
+      "why": "Capture-1 and native show only the mech's head above the HUD.",
+      "routes_to": "juicer",
+      "refs": [
+        "UX-2"
+      ]
+    }
+  ],
+  "not_checked": [
+    "How a real human plays the first minute (autopilot, and one 31 s idle run by hand)",
+    "Whether the Extract prompt is readable in 6 s: no rookie run reached it (extractPrompt.pressedExtract = false everywhere)",
+    "Settings, audio, controller input"
+  ],
+  "persona": "rookie",
+  "request_id": "2026-11-03-rookie",
+  "date": "2026-11-03"
+}

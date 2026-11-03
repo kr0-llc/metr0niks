@@ -1,0 +1,147 @@
+{
+  "exe": "F:\\Developer\\Metr0niks-hardlight-build\\unity\\Builds\\Hardlight-Win64\\Metr0niks-Hardlight.exe",
+  "seconds": 120,
+  "launchedAt": "2026-11-03T01:05:25",
+  "timedOut": false,
+  "exitCode": 0,
+  "errorLineCount": 0,
+  "errors": [],
+  "simTicksPerSecMin": 58.4,
+  "simTicksPerSecMean": 60.3,
+  "nominalSimTicksPerSec": 60,
+  "samples": [
+    {
+      "sec": 10,
+      "simTick": 0,
+      "simTicksPerSec": null,
+      "cpuSec": 20.1,
+      "workingSetMB": 368
+    },
+    {
+      "sec": 20,
+      "simTick": 600,
+      "simTicksPerSec": 59.2,
+      "cpuSec": 54.2,
+      "workingSetMB": 362
+    },
+    {
+      "sec": 30,
+      "simTick": 1200,
+      "simTicksPerSec": 58.4,
+      "cpuSec": 85.9,
+      "workingSetMB": 363
+    },
+    {
+      "sec": 40,
+      "simTick": 1800,
+      "simTicksPerSec": 65.8,
+      "cpuSec": 118.8,
+      "workingSetMB": 364
+    },
+    {
+      "sec": 50,
+      "simTick": 2400,
+      "simTicksPerSec": 59.3,
+      "cpuSec": 155.5,
+      "workingSetMB": 363
+    },
+    {
+      "sec": 60,
+      "simTick": 3000,
+      "simTicksPerSec": 59.2,
+      "cpuSec": 201,
+      "workingSetMB": 363
+    },
+    {
+      "sec": 70,
+      "simTick": 3600,
+      "simTicksPerSec": 59,
+      "cpuSec": 236.7,
+      "workingSetMB": 363
+    },
+    {
+      "sec": 80,
+      "simTick": 4200,
+      "simTicksPerSec": 59.3,
+      "cpuSec": 274,
+      "workingSetMB": 364
+    },
+    {
+      "sec": 90,
+      "simTick": 4800,
+      "simTicksPerSec": 59,
+      "cpuSec": 313.7,
+      "workingSetMB": 363
+    },
+    {
+      "sec": 100,
+      "simTick": 5400,
+      "simTicksPerSec": 65.7,
+      "cpuSec": 353.7,
+      "workingSetMB": 364
+    },
+    {
+      "sec": 110,
+      "simTick": 6000,
+      "simTicksPerSec": 59.2,
+      "cpuSec": 395.9,
+      "workingSetMB": 364
+    },
+    {
+      "sec": 120,
+      "simTick": 6600,
+      "simTicksPerSec": 58.9,
+      "cpuSec": 441.4,
+      "workingSetMB": 364
+    }
+  ],
+  "captures": [
+    {
+      "n": 1,
+      "atSec": 30,
+      "file": "capture-1.png",
+      "ok": true
+    },
+    {
+      "n": 2,
+      "atSec": 61,
+      "file": "capture-2.png",
+      "ok": true
+    },
+    {
+      "n": 3,
+      "atSec": 90,
+      "file": "capture-3.png",
+      "ok": false,
+      "note": "removed: another window (a browser) covered the game when the grab was taken"
+    },
+    {
+      "n": 4,
+      "atSec": 115,
+      "file": "capture-4.png",
+      "ok": false,
+      "note": "removed: another window (a browser) covered the game when the grab was taken"
+    }
+  ],
+  "nativeShot": "native.png",
+  "raidProgress": [
+    "HLNET solo raid started",
+    "HLNET solo tick=0 wave=0 hash=14612907425338675769",
+    "HLNET solo tick=600 wave=1 hash=11893099174115584479",
+    "HLNET solo tick=1200 wave=1 hash=14716171441995748880",
+    "HLNET solo tick=1800 wave=2 hash=14695646210689241216",
+    "HLNET solo tick=2400 wave=2 hash=18395430019157387010",
+    "HLNET solo tick=3000 wave=2 hash=13458994607285268021",
+    "HLNET solo tick=3600 wave=2 hash=2832955539722824026",
+    "HLNET solo tick=4200 wave=2 hash=2548200340332950589",
+    "HLNET solo tick=4800 wave=3 hash=14904365671165136857",
+    "HLNET solo tick=5400 wave=3 hash=13159585471268873982",
+    "HLNET solo tick=6000 wave=3 hash=4099452003467832869",
+    "HLNET solo tick=6600 wave=3 hash=16883379627812890806"
+  ],
+  "log": "player-trimmed.log",
+  "notes": [
+    "raidProgress was serialised with PowerShell note properties by run.ps1 (Select-String objects); flattened to plain lines here.",
+    "capture-3 and capture-4 were removed: the grab is a screen copy and another window covered the game."
+  ]
+}

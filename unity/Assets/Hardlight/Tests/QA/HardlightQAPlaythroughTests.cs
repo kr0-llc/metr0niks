@@ -47,7 +47,7 @@ namespace Hardlight.Tests.QA
         }
 
         [Test, Timeout(900000)]
-        public void Playthrough([Values("rookie", "optimizer", "coop", "feel")] string persona, [Values(1, 3)] int level)
+        public void Playthrough([Values("rookie", "optimizer", "coop", "feel")] string persona, [Values(1, 3, 5)] int level)
         {
             if (Array.IndexOf(Ints("HLQA_LEVELS", 1, 3), level) < 0) Assert.Ignore("level not selected by HLQA_LEVELS");
             var who = QaRunner.Find(persona); var dir = OutDir();

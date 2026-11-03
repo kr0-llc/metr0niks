@@ -1,0 +1,195 @@
+{
+  "runs_read": [
+    "feedback/synthetic/qa/runs/coop-4-L1.json",
+    "feedback/synthetic/qa/runs/coop-4-L3.json",
+    "feedback/synthetic/qa/runs/coop-5-L1.json",
+    "feedback/synthetic/qa/runs/coop-5-L3.json",
+    "feedback/synthetic/qa/runs/coop-6-L1.json",
+    "feedback/synthetic/qa/runs/coop-6-L3.json",
+    "feedback/synthetic/qa/runs/feel-4-L1.json",
+    "feedback/synthetic/qa/runs/feel-4-L3.json",
+    "feedback/synthetic/qa/runs/feel-5-L1.json",
+    "feedback/synthetic/qa/runs/feel-5-L3.json",
+    "feedback/synthetic/qa/runs/feel-6-L1.json",
+    "feedback/synthetic/qa/runs/feel-6-L3.json",
+    "feedback/synthetic/qa/build/summary.json"
+  ],
+  "other_inputs_read": [
+    "unity/Assets/Hardlight/Tests/QA/QaRunner.cs"
+  ],
+  "verdict": {
+    "fun": 3,
+    "clarity": 3,
+    "overall": "concerns",
+    "basis": "numbers"
+  },
+  "summary": "Single player came first, as asked. Co-op is stable: replayHashMatch true in 6 of 6, no exceptions. Two pilots clear faster and take less damage than solo. The braced support (strider, 90 armour) dies in 2 of 3 level 3 raids; whether it died inside a cast is not in the run files. Scrap splits unevenly in two runs.",
+  "bugs": [
+    {
+      "id": "QA-13",
+      "severity": "medium",
+      "title": "The support pilot (strider, armour 90) dies at level 3 in 2 of 3 raids (first in seed 4)",
+      "repro": [
+        "coop seed 4, level 3 (first death at 53 s)",
+        "coop seed 5, level 3 (support drops out at 90 s, dies idle)"
+      ],
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/coop-4-L3.json",
+          "quote": "deathSecs = [53.317,235.767]"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/coop-4-L3.json",
+          "quote": "campaignAfter.1.damageTaken = 90"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/coop-5-L3.json",
+          "quote": "deathSecs = [134.783,201.45]"
+        }
+      ],
+      "routes_to": "architect"
+    },
+    {
+      "id": "QA-14",
+      "severity": "low",
+      "title": "A dropped-out mech idles for 110 to 180 s; the raid runs on and the idle pilot still holds scrap",
+      "repro": [
+        "coop seed 5, levels 1 and 3 (support idle from 90 s)"
+      ],
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/coop-5-L1.json",
+          "quote": "campaignAfter.0.scrapHeld = 89"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/coop-5-L1.json",
+          "quote": "campaignAfter.1.scrapHeld = 20"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/coop-5-L3.json",
+          "quote": "durationSec = 201.45"
+        }
+      ],
+      "routes_to": "architect"
+    },
+    {
+      "id": "QA-15",
+      "severity": "low",
+      "title": "The run files cannot say whether a braced pilot died inside a cast (no cast moments are logged)",
+      "repro": [
+        "any coop run"
+      ],
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/coop-4-L3.json",
+          "quote": "powers.blackoutCast = 4"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/coop-4-L3.json",
+          "quote": "deathSecs = [53.317,235.767]"
+        }
+      ],
+      "routes_to": "implementer"
+    }
+  ],
+  "ux_confusions": [
+    {
+      "id": "UX-1",
+      "where": "Scrap split",
+      "what": "Pilots end with very different holds: 89 against 20 in one raid, and 0 against 294 in another (the pilot who died first holds 0).",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/coop-5-L1.json",
+          "quote": "campaignAfter.1.scrapHeld = 20"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/coop-4-L3.json",
+          "quote": "campaignAfter.0.scrapHeld = 0"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/coop-4-L3.json",
+          "quote": "campaignAfter.1.scrapHeld = 294"
+        }
+      ]
+    },
+    {
+      "id": "UX-2",
+      "where": "Bandwidth",
+      "what": "Two seeds sit at the cap for about 60 s with 9 to 13 credits wasted while the others never reach it.",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/qa/runs/coop-5-L1.json",
+          "quote": "bandwidth.secondsAtCap = 63.167"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/coop-5-L3.json",
+          "quote": "bandwidth.creditsWhileAtCap = 13"
+        },
+        {
+          "path": "feedback/synthetic/qa/runs/coop-6-L3.json",
+          "quote": "bandwidth.secondsAtCap = 0"
+        }
+      ]
+    }
+  ],
+  "best_moment": {
+    "what": "Coop seed 6, level 3: 29 Perfects, no deaths, both pilots extract with 249 and 239 scrap.",
+    "evidence": [
+      {
+        "path": "feedback/synthetic/qa/runs/coop-6-L3.json",
+        "quote": "ring.perfect = 29"
+      },
+      {
+        "path": "feedback/synthetic/qa/runs/coop-6-L3.json",
+        "quote": "campaignAfter.0.scrapHeld = 249"
+      },
+      {
+        "path": "feedback/synthetic/qa/runs/coop-6-L3.json",
+        "quote": "deaths = 0"
+      }
+    ]
+  },
+  "worst_moment": {
+    "what": "Coop seed 4, level 3: the support is down at 53 s and the holder follows at 236 s.",
+    "evidence": [
+      {
+        "path": "feedback/synthetic/qa/runs/coop-4-L3.json",
+        "quote": "deathSecs = [53.317,235.767]"
+      }
+    ]
+  },
+  "top_fixes": [
+    {
+      "fix": "Log each PowerCast tick and caster in the run file so the cast-death rule can be tested.",
+      "why": "The brief's fail rule for a braced pilot cannot be checked today.",
+      "routes_to": "implementer",
+      "refs": [
+        "QA-15"
+      ]
+    },
+    {
+      "fix": "Decide the rule for a pilot who drops out: idle mech down, or scrap share paid only for time played.",
+      "why": "The idle pilot keeps a share of a 270 s raid.",
+      "routes_to": "kr0",
+      "refs": [
+        "QA-14"
+      ]
+    },
+    {
+      "fix": "Playtest co-op by hand once single player is fixed; check support survivability against the 90 armour strider.",
+      "why": "The support dies in 2 of 3 level 3 raids.",
+      "routes_to": "architect",
+      "refs": [
+        "QA-13"
+      ]
+    }
+  ],
+  "not_checked": [
+    "Real networking (rollback, latency, rejoin): headless only",
+    "Solo against co-op fairness over more than 3 seeds",
+    "Co-op was deprioritised by kr0 for this pass"
+  ],
+  "persona": "coop",
+  "request_id": "2026-11-03-coop",
+  "date": "2026-11-03"
+}
