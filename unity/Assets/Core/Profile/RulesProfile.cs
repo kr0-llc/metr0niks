@@ -38,9 +38,16 @@ namespace Metr0niks.Core
         public float OvertimeScrap = 1.5f, ScrapStormMul = 1.3f;
 
         // ---- waves and levels (GDD T.waves; drones, walkers, elites per wave)
-        public int[][] Waves = { new[] { 3, 0, 0 }, new[] { 4, 1, 0 }, new[] { 4, 0, 1 }, new[] { 6, 2, 0 }, new[] { 5, 1, 1 } };
+        public int[][] Waves = { new[] { 3, 0, 0 }, new[] { 3, 1, 0 }, new[] { 3, 0, 1 }, new[] { 4, 1, 0 }, new[] { 4, 1, 1 } };   // GDD-D71: one drone fewer a wave from 2 on, so the roster below fits level 1
         public float WaveStagger = 0.8f, WaveBreather = 3f, ExtractDelay = 1.4f, ChooseTime = 6f;
         public int DroneCap = 6;
+        // ---- the roster beyond drones, walkers and Elites (GDD-D66 one roster, GDD-D71 build order). Per wave at level 1:
+        // { rooftop snipers, tick drones (one pack), Bulwarks }. Snipers and Bulwarks follow the walker count, ticks the drone
+        // count (capped by TickCap). A boss takes an Elite's slot: Bosses rows are { wave, first level }; from that level on
+        // that wave holds a boss in place of one Elite (lower levels keep the Elite).
+        public int[][] Roster = { new[] { 0, 0, 0 }, new[] { 1, 3, 0 }, new[] { 0, 3, 0 }, new[] { 0, 4, 1 }, new[] { 1, 4, 1 } };
+        public int[][] Bosses = { new[] { 3, 3 }, new[] { 5, 5 } };
+        public int TickCap = 6;
         public int MaxLevel = 5, DeathResetLevel = 1;   // a death returns the climb to DeathResetLevel (NC-4 / GF-7)
         public float LvWalkerCount = 0.35f, LvWalkerHp = 0.2f, LvDroneCount = 0.15f, LvDroneHp = 0.1f, LvDmg = 0.08f;   // per level above 1; LvDmg tuned down from the plan's 0.15 (BOARD.md sweep)
         public float LvScrap = 0.2f;               // EX-2 default (the GDD says +10%)
@@ -68,6 +75,10 @@ namespace Metr0niks.Core
             var copy = (RulesProfile)MemberwiseClone();
             copy.Waves = new int[Waves.Length][];
             for (int i = 0; i < Waves.Length; i++) copy.Waves[i] = (int[])Waves[i].Clone();
+            copy.Roster = new int[Roster.Length][];
+            for (int i = 0; i < Roster.Length; i++) copy.Roster[i] = (int[])Roster[i].Clone();
+            copy.Bosses = new int[Bosses.Length][];
+            for (int i = 0; i < Bosses.Length; i++) copy.Bosses[i] = (int[])Bosses[i].Clone();
             edit(copy);
             return copy;
         }

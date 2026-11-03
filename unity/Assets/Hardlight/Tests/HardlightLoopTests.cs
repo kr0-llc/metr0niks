@@ -138,9 +138,10 @@ namespace Hardlight.Tests
         [Test]
         public void Level3_ScalesEachRole_AndTheDroneCapHolds()
         {
+            var wave4 = RulesProfile.Default.Waves[3];
             WaveTable.Counts(RulesProfile.Default, 4, 3, null, out int d, out int w, out int e);
-            Assert.AreEqual((int)Math.Round(2 * 1.7f), w);
-            Assert.AreEqual(RulesProfile.Default.DroneCap, d);       // 6 x 1.3 = 7.8, capped
+            Assert.AreEqual((int)Math.Round(wave4[1] * 1.7f), w);
+            Assert.AreEqual(Math.Min(RulesProfile.Default.DroneCap, (int)Math.Round(wave4[0] * 1.3f)), d);   // drones x 1.3, under the cap
             Assert.AreEqual(1f + 2 * RulesProfile.Default.LvWalkerHp, LevelScale.WalkerHp(RulesProfile.Default, 3), 1e-5f);
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, HlTune.MechSpeed, null, 3); r.Wave = 1; r.Spawn(0);
             Assert.AreEqual(HlTune.DroneHp * LevelScale.DroneHp(RulesProfile.Default, 3), r.Enemies[0].MaxHp, 1e-3f);
@@ -319,7 +320,7 @@ namespace Hardlight.Tests
         {
             var r = AtPrompt(); r.Step(new[] { Idle(r.Mechs[0], PilotInput.Overtime) });
             Assert.IsTrue(r.Overtime); Assert.AreEqual(RulesProfile.Default.Waves.Length + 1, r.Wave);
-            int dr = 0, wa = 0, el = 0; foreach (var q in r.Queue) { if (q == 0) dr++; else if (q == 1) wa++; else el++; }
+            int dr = 0, wa = 0, el = 0; foreach (var q in r.Queue) { if (q == 0) dr++; else if (q == 1) wa++; else if (q == 2 || q == 6) el++; }   // the roster (snipers, ticks, Bulwarks: 3 to 5) is counted in RosterTests
             Assert.AreEqual(RulesProfile.Default.Waves[3][0], dr + 0, "drones"); Assert.AreEqual(RulesProfile.Default.Waves[3][1] + 1, wa); Assert.AreEqual(0, el);
         }
 
