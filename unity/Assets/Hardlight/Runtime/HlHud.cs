@@ -28,8 +28,8 @@ namespace Hardlight.Runtime
         readonly byte[] shownPower = new byte[Loadout.HandSize]; readonly bool?[] shownReady = new bool?[Loadout.HandSize]; readonly float[] handPop = new float[Loadout.HandSize];
         public static readonly Color CardReady = new Color(1f, 0.95f, 0.8f), CardIdle = new Color(0.62f, 0.6f, 0.56f);
         // The hand and the Bandwidth meter are drawn at 72% so the bottom 18% of the screen holds them and the mech and reticle stay clear (QA fix round 1)
-        public const float HandScale = 0.72f, HandStep = 212f, HandY = 22f, NetY = 112f;
-        public const float HudBottom = 200f, HudTopLeftW = 540f, HudTopLeftH = 260f;   // px at 1080 p: the strip the hand covers, and the P1 panel's corner (pod arrows keep out of both)
+        public const float HandScale = 0.72f, HandStep = 212f, HandY = 58f, NetY = 148f;
+        public const float HudBottom = 240f, HudTopLeftW = 540f, HudTopLeftH = 260f;   // px at 1080 p: the strip the hand covers, and the P1 panel's corner (pod arrows keep out of both)
         Image bw;
         RectTransform tipRoot, abilRoot, pingRoot; bool tipDismissed; Image abilFill, pingFill; Text abilName, abilState, pingState;
         RectTransform crosshair, comboRoot, titleRoot, endRoot, combatRoot, arrowsRoot;

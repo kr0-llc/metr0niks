@@ -39,13 +39,13 @@ Shader "Hardlight/InkOutline"
             float EyeDepth(float2 uv) { return LinearEyeDepth(SampleSceneDepth(uv), _ZBufferParams); }
 
             // depth jump across a ring of radius r: a silhouette against what is behind
-            float DepthEdge(float2 uv, float2 r, float cd)
+            float DepthEdge(float2 uv, float2 r, float cd, float thr)
             {
                 float2 o1 = float2(r.x, r.y), o2 = float2(-r.x, r.y);
                 float d1 = EyeDepth(uv + o1), d2 = EyeDepth(uv + o2), d3 = EyeDepth(uv - o1), d4 = EyeDepth(uv - o2);
                 // the nearer side owns the line, so a thick stroke sits on the object, not on the far wall
                 float dz = (max(abs(d1 - d3), abs(d2 - d4))) / max(min(min(d1, d3), min(d2, d4)), 0.5);
-                return saturate((dz * _InkEdge.x - _InkEdge.z) * 4);
+                return saturate((dz * _InkEdge.x - thr) * 4);
             }
 
             float NormalEdge(float2 uv, float2 r)
@@ -66,8 +66,7 @@ Shader "Hardlight/InkOutline"
 
                 float nA = InkNoise2(pxPos / 38.0 + t * 13.17);
                 float nB = InkNoise2(pxPos / 38.0 + t * 7.31 + 19.0);
-                float2 jitter = (float2(nA, nB) - 0.5) * 2.0 * _InkLine.y * 1.2 * px;
-                float2 suv = uv + jitter;
+                float2 suv0 = uv;
 
                 float raw = SampleSceneDepth(uv);
                 #if UNITY_REVERSED_Z
@@ -75,19 +74,27 @@ Shader "Hardlight/InkOutline"
                 #else
                     bool sky = raw >= 0.999999;
                 #endif
+                float cd0 = EyeDepth(suv0);
+                // distance taper (QA fix round 1, kr0: far enemies vanished under thick lines and the far end flickered): past FarStart metres the
+                // brush thins to a 1 px line over FarSpan, the boil and dry-brush noise settle, the pen creases fade out, and the depth threshold rises
+                // so oblique ground and walls stop shimmering
+                float taper = saturate((cd0 - 40.0) / 160.0);
+                float2 jitter = (float2(nA, nB) - 0.5) * 2.0 * _InkLine.y * 1.2 * px * (1.0 - taper);
+                float2 suv = uv + jitter;
                 float cd = EyeDepth(suv);
                 // brush pressure: the heavy line swells and thins along its length; both lines thin with distance
-                float far = max(0.72, 1.0 / (1.0 + max(0.0, cd - _HlLine.w) / 160.0));   // look 3: screen-space weight barely thins with distance
-                float press = lerp(1.0, 0.45 + 1.25 * InkNoise2(pxPos / 55.0 + t * 2.3), _InkLine.y);
-                float2 rSil = px * max(0.6, _HlLine.x * press * far);
+                float far = lerp(max(0.72, 1.0 / (1.0 + max(0.0, cd - _HlLine.w) / 160.0)), 0.0, taper);   // look 3 kept it near full width; the taper now takes it to the 1 px floor
+                float press = lerp(1.0, 0.45 + 1.25 * InkNoise2(pxPos / 55.0 + t * 2.3), _InkLine.y * (1.0 - taper));
+                float2 rSil = px * max(1.0, _HlLine.x * press * far);
                 float2 rIn = px * max(0.5, _HlLine.y * lerp(1.0, far, 0.5));
+                float thr = _InkEdge.z * lerp(1.0, 2.5, taper);
 
-                float sil = max(DepthEdge(suv, rSil, cd), max(DepthEdge(suv, rSil * 0.5, cd), DepthEdge(suv, rSil * 1.6, cd) * 0.85));
+                float sil = max(DepthEdge(suv, rSil, cd, thr), max(DepthEdge(suv, rSil * 0.5, cd, thr), DepthEdge(suv, rSil * 1.6, cd, thr) * 0.85));
                 // dry brush: the thick stroke breaks into bristle streaks where the pressure is light
-                sil *= lerp(1.0, smoothstep(0.06, 0.28, InkNoise2(float2(pxPos.x / 3.0, pxPos.y / 9.0) + t * 3.1)), 0.3 * _InkLine.y * saturate(2.0 - press));
-                float inner = NormalEdge(suv, rIn) * _HlLine.z;
+                sil *= lerp(1.0, smoothstep(0.06, 0.28, InkNoise2(float2(pxPos.x / 3.0, pxPos.y / 9.0) + t * 3.1)), 0.3 * _InkLine.y * (1.0 - taper) * saturate(2.0 - press));
+                float inner = NormalEdge(suv, rIn) * _HlLine.z * (1.0 - smoothstep(30.0, 90.0, cd));   // no pen creases beyond about 90 m
                 // dry-brush breaks on the fine lines only
-                inner *= lerp(1.0, smoothstep(0.12, 0.32, InkNoise2(pxPos / 6.0 + t * 5.0)), 0.45 * _InkLine.y);
+                inner *= lerp(1.0, smoothstep(0.12, 0.32, InkNoise2(pxPos / 6.0 + t * 5.0)), 0.45 * _InkLine.y * (1.0 - taper));
                 float edge = saturate(max(sil, inner) * 1.15);
                 edge *= saturate(1.6 - cd / 420.0);
 

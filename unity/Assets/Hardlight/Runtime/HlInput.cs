@@ -25,7 +25,28 @@ namespace Hardlight.Runtime
         public void Poll()
         {
             var k = Keyboard.current; var m = Mouse.current;
-            if (k != null && k.tabKey.wasPressedThisFrame) NetsightOpen = !NetsightOpen;   // Tab toggles the overlay: press to open, press to close
+            if (k != null && k.tabKey.wasPressedThisFrame) { NetsightOpen = !NetsightOpen; if (NetsightOpen && Chase != null) Chase.NetsightView_Reset(); }
+            if (NetsightOpen && Chase != null)
+            {
+                // WASD pans the map camera (the mech is braced anyway), the wheel zooms: view only
+                if (k != null)
+                {
+                    float px = (k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0), pz = (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0);
+                    if (px != 0 || pz != 0)
+                    {
+                        var (wx, wz) = HlControls.MoveFromCamera(Chase.Yaw, px, pz);
+                        var pan = Chase.NetPan + new Vector2(wx, wz) * (70f * Chase.NetZoom * Time.unscaledDeltaTime);
+                        Chase.NetPan = Vector2.ClampMagnitude(pan, ChaseCamera.NetPanMax);
+                    }
+                }
+                if (m != null)
+                {
+                    float wheel = m.scroll.ReadValue().y;
+                    if (wheel != 0) Chase.NetZoom = Mathf.Clamp(Chase.NetZoom * (wheel > 0 ? 0.88f : 1.14f), ChaseCamera.NetZoomMin, ChaseCamera.NetZoomMax);
+                }
+                if (k != null && k.equalsKey.wasPressedThisFrame) Chase.NetZoom = Mathf.Clamp(Chase.NetZoom * 1.2f, ChaseCamera.NetZoomMin, ChaseCamera.NetZoomMax);
+                if (k != null && k.minusKey.wasPressedThisFrame) Chase.NetZoom = Mathf.Clamp(Chase.NetZoom / 1.2f, ChaseCamera.NetZoomMin, ChaseCamera.NetZoomMax);
+            }   // Tab toggles the overlay: press to open, press to close
             if (k != null && k.escapeKey.wasPressedThisFrame) NetsightOpen = false;
             if (m != null)
             {

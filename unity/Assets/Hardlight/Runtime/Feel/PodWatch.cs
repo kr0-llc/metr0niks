@@ -13,7 +13,7 @@ namespace Hardlight.Runtime.Feel
         public const float CalmRate = 0.7f, WarnRate = 2.4f;      // flashes per second; the warning stays under 3 Hz
         public const float FizzleTime = 0.7f, LostLineTime = 6f;
         public const float BeaconHeight = 70f, SeenMargin = 24f;   // a pod within 24 px of the edge still counts as seen
-        public const float HudBottom = 200f, HudTopLeftW = 540f, HudTopLeftH = 260f;   // the same strip as HlHud's (px at 1080 p)
+        public const float HudBottom = 240f, HudTopLeftW = 540f, HudTopLeftH = 260f;   // the same strip as HlHud's (px at 1080 p)
         public const float ArrowMargin = 190f;                   // px at 1080 p: inside the Loop HUD's own pod label on the screen edge
 
         // Enemies the wave still has to kill: the ones alive plus the ones not yet dropped.

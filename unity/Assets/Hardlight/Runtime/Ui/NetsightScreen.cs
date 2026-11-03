@@ -128,7 +128,7 @@ namespace Hardlight.Runtime.Ui
             Box(tab.transform, "dot l", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(26, 0), new Vector2(14, 14), PInk.Pink, NetsightArt.Disc());
             Box(tab.transform, "dot r", new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-26, 0), new Vector2(14, 14), PInk.Pink, NetsightArt.Disc());
             // the hint strip: fixed, in the bottom border, never over the map
-            hintText = Words(flapBottom, "<b>MOUSE</b> moves the cursor      <b>1  2  3</b> cast your hand      <b>TAB</b> or <b>ESC</b> closes", letter, 26, Ink,
+            hintText = Words(flapBottom, "<b>MOUSE</b> cursor      <b>WASD</b> pan      <b>WHEEL</b> zoom      <b>1  2  3</b> cast      <b>R</b> ping      <b>TAB</b> closes", letter, 26, Ink,
                 new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(1500, 34), TextAnchor.MiddleCenter, false);
             // compass and legend on the right edge, under the combo readout
             Box(flapTop, "compass disc", new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(540, -84), new Vector2(112, 112), Paper, NetsightArt.Disc());
