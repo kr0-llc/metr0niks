@@ -40,7 +40,23 @@ namespace Metr0niks.Core
 
         // ---- the garage
 
-        public bool CanBuy(string id) { var p = Parts.Get(id); return p != null && !Owns(id) && Save.Bank >= Parts.Price(p, Rules); }
+        // Is the part on sale yet? Starter parts and Shop parts once the highest level reached is SourceLevel; a Blueprint once
+        // that level has been extracted (the highest level reached is above it; the last level needs a finished climb); a Crate
+        // part once a salvage crate has carried it out. SourceLevel is capped at the profile's MaxLevel.
+        public bool Unlocked(string id)
+        {
+            var p = Parts.Get(id); if (p == null) return false;
+            if (Parts.IsStarter(id) || Owns(id)) return true;
+            int lv = Math.Min(p.SourceLevel, Rules.MaxLevel);
+            switch (p.Source)
+            {
+                case PartSource.Shop: return Save.Highest >= lv;
+                case PartSource.Blueprint: return lv >= Rules.MaxLevel ? Save.Records.ClimbsComplete > 0 : Save.Highest > lv;
+                default: return Save.Salvaged.Contains(id);
+            }
+        }
+
+        public bool CanBuy(string id) { var p = Parts.Get(id); return p != null && !Owns(id) && Unlocked(id) && Save.Bank >= Parts.Price(p, Rules); }
 
         // Buys a part and fits it. Returns null, or why not.
         public string Buy(string id)
@@ -48,6 +64,7 @@ namespace Metr0niks.Core
             var p = Parts.Get(id);
             if (p == null) return "unknown part";
             if (Owns(id)) return "already owned";
+            if (!Unlocked(id)) return "locked";
             int price = Parts.Price(p, Rules);
             if (Save.Bank < price) return "not enough scrap";
             Save.Bank -= price;
@@ -122,6 +139,7 @@ namespace Metr0niks.Core
         public void Advance(RaidResult res)
         {
             Save.Bank = Math.Min(Rules.MaxBank, Save.Bank + res.Scrap);
+            if (res.Crate != null) GrantSalvage(res.Crate);
             float wear = Rules.WearShare * res.Taken / Math.Max(1f, res.MaxArmor);
             foreach (var id in Save.Fitted)
             {
@@ -134,6 +152,18 @@ namespace Metr0niks.Core
             r.BestCombo = Math.Max(r.BestCombo, res.BestCombo);
             if (Save.Level >= Rules.MaxLevel) { r.ClimbsComplete++; Save.Level = 1; }
             else { Save.Level++; Save.Highest = Math.Max(Save.Highest, Save.Level); }
+        }
+
+        // A salvage crate brought out of a raid: the part joins the garage for good (the shop price still applies). A part you already
+        // have or have salvaged before pays Rules.SalvageRefund of its price instead. Returns the scrap refunded (0 for a new part).
+        public int GrantSalvage(string id)
+        {
+            var p = Parts.Get(id);
+            if (p == null || p.Source != PartSource.Crate) return 0;
+            if (!Save.Salvaged.Contains(id) && !Owns(id)) { Save.Salvaged.Add(id); return 0; }
+            int refund = (int)Math.Round(Parts.Price(p, Rules) * Rules.SalvageRefund);
+            Save.Bank = Math.Min(Rules.MaxBank, Save.Bank + refund);
+            return refund;
         }
 
         public bool ClimbCompleteAfter(int level) => level >= Rules.MaxLevel;
@@ -160,5 +190,6 @@ namespace Metr0niks.Core
         public int Scrap, BestCombo;
         public float Taken, MaxArmor;
         public bool Overtime;
+        public string Crate;                          // the part id of a salvage crate this player carried out (null: none)
     }
 }

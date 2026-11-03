@@ -33,6 +33,8 @@ namespace Hardlight.Sim
         public byte Prev;                                 // last tick's buttons, for presses
         public MechStats Stats = MechStats.Of(Loadout.Starter(), RulesProfile.Default);   // what its loadout gives (M2)
         public Loadout Loadout = Loadout.Starter();
+        public float AbilCd, UnhitT, NaniteAcc;           // Pack A: shoulder active cooldown; seconds since damage and the repair not yet reported (Nanite core)
+        public int CratePart;                             // Pack A: the salvage crate this pilot carries, as a Parts.All index + 1 (0 none)
         public float Taken, Overclock;                    // damage taken this raid (wear); Overclock pod time left
         public float Speed => (float)Math.Sqrt(Vx * Vx + Vz * Vz);
     }
@@ -47,12 +49,18 @@ namespace Hardlight.Sim
         public float Cx, Cz; public bool HitDone;
         public float StuckT, StuckX, StuckZ;
         public float Wind;                                // a drone's wind-up before an orb (s left)
+        public float SlowT;                               // Pack A: Cryo flash-vent slow, seconds left (enemy time runs at VentSlow)
         public float DmgMul = 1;                          // level scaling and Elite
         public bool Overclocked;                          // took an Overclock pod: fires twice as often
         public int PodId = -1;                            // the pod a drone is going for
         public int LastBy = -1; public HitKind LastKind; public Grade LastGrade;
         public float CentreY => Kind == EnemyKind.Drone ? Y : Y + H * 0.5f;
     }
+
+    // A mortar shell in flight (Pack A): lands at X, Y, Z when T runs out.
+    public struct Shell { public float X, Y, Z, T; public int By, Idx; }
+    // The Elite's salvage crate (Pack A): sits where it fell until a mech takes it. Part is a Parts.All index.
+    public sealed class Crate { public int Id, Part; public float X, Y, Z; }
 
     public struct Orb { public float X, Y, Z, Vx, Vy, Vz, Life, Dmg; public int From; }
     // A scrap cube. Worth: what it banks. Source: a RaidStats.Src.
@@ -71,6 +79,8 @@ namespace Hardlight.Sim
         public readonly List<Mech> Mechs = new List<Mech>();
         public readonly List<Enemy> Enemies = new List<Enemy>();
         public readonly List<Orb> Orbs = new List<Orb>();
+        public readonly List<Shell> Shells = new List<Shell>();
+        public readonly List<Crate> Crates = new List<Crate>();
         public readonly List<ScrapCube> Scraps = new List<ScrapCube>();
         public readonly List<HlEvent> Events = new List<HlEvent>();
         public SplitMix Rng;
@@ -84,6 +94,7 @@ namespace Hardlight.Sim
         public float SpawnT, Breather = 1f, WaveT, ExitT;   // wave 1 drops 1 s after insertion
         public bool Done;
         public int Banked, EnemyIds, Spawned;
+        public int CarrierId, CrateIds;                   // Pack A: the Elite that carries the salvage crate (0 none yet); crate ids
         public readonly HlMoveTune Move;                  // movement and combat numbers (defaults = HlTune); hashed when changed
         public readonly float MechSpeed;                  // per raid (a 6 / 8 / 10 m/s sweep passes its own), hashed
         public readonly int LevelNo;                      // 1..5 (M2)
@@ -143,6 +154,8 @@ namespace Hardlight.Sim
             if (Choosing) updateChoose(dt, inputs);
             updateBlackouts(dt);
             updatePods(dt);
+            updateShells(dt);
+            updateCrates(dt);
             updateContract();
             for (int i = 0; i < Enemies.Count; i++) if (Enemies[i].Alive) updateBot(Enemies[i], dt);
             Separate(); SeparateMechs();
@@ -164,7 +177,7 @@ namespace Hardlight.Sim
             // M3: Tab held opens the map; the mech braces, solo or co-op (no slowdown)
             p.InMap = inp.Has(PilotInput.Netsight);
             p.Braced = p.InMap;
-            if (p.Braced) { inp.MoveX = inp.MoveZ = 0; inp.Buttons &= unchecked((byte)~(PilotInput.Fire | PilotInput.Heavy | PilotInput.Dash | PilotInput.Jet)); pressed &= unchecked((byte)~(PilotInput.Dash | PilotInput.Jet)); }
+            if (p.Braced) { inp.MoveX = inp.MoveZ = 0; inp.Buttons &= unchecked((byte)~(PilotInput.Fire | PilotInput.Heavy | PilotInput.Dash | PilotInput.Jet | PilotInput.Ability)); pressed &= unchecked((byte)~(PilotInput.Dash | PilotInput.Jet | PilotInput.Ability)); }
             if (inp.Power != 0 && p.PrevPower == 0) castPower(p, (Power)inp.Power, inp.Pxf, inp.Pyf, inp.Pzf);
             p.PrevPower = inp.Power;
             moveMech(p, inp, pressed, dt);
@@ -180,11 +193,14 @@ namespace Hardlight.Sim
                 if (p.Over <= 0) { p.Over = 0; Emit(HlEv.Cooled, p.Idx); }
             }
             else p.Heat = Heat.Drained(Rules, p.Heat, p.Stats.Drain, Has(Condition.HeatWave), dt);
+            updateItems(p, dt, (pressed & PilotInput.Ability) != 0);
             p.Cool -= dt;
             p.Firing = inp.Has(PilotInput.Fire) && p.Over <= 0;
             if (p.Firing && p.Cool <= 0)
             {
                 if (p.Stats.Gun == GunKind.Shotgun) { fireShotgun(p); p.Cool = Math.Max(p.Cool, -dt) + HlTune.ShotgunEvery; }
+                else if (p.Stats.Gun == GunKind.Plasma) { firePlasma(p); p.Cool = Math.Max(p.Cool, -dt) + 1f / HlTune.PlasmaRate; }
+                else if (p.Stats.Gun == GunKind.Rail) { fireRail(p); p.Cool = Math.Max(p.Cool, -dt) + HlTune.RailEvery; }
                 else { fireMinigun(p); p.Cool = Math.Max(p.Cool, -dt) + 1f / Move.GunRate; }
             }
             updatePile(p, dt, (pressed & PilotInput.Heavy) != 0, inp.Has(PilotInput.Heavy));
@@ -258,6 +274,7 @@ namespace Hardlight.Sim
         void hitMech(Mech q, float dmg, int how, float x, float y, float z)
         {
             if (q.Dead || dmg <= 0) return;
+            q.UnhitT = 0;
             if (q.Braced) dmg *= HlTune.BraceDamage;
             float took = Math.Min(dmg, q.Armor);
             q.Armor -= dmg; q.Taken += took; Stats.At(q.Idx, Wave).Taken += took;
@@ -493,6 +510,7 @@ namespace Hardlight.Sim
         {
             var e = new Enemy { Id = ++EnemyIds, Kind = kind, Elite = elite, X = x, Z = z, Dropping = true, Head = (float)Math.PI * 1.5f };
             e.DmgMul = LevelScale.Dmg(Rules, LevelNo) * (e.Elite ? HlTune.EliteDmg : 1f);
+            if (e.Elite && CarrierId == 0) CarrierId = e.Id;   // the first Elite of the raid carries the salvage crate (Pack A)
             if (kind == EnemyKind.Drone) { e.Hp = Move.DroneHp * LevelScale.DroneHp(Rules, LevelNo); e.R = HlTune.DroneRadius; e.H = 2f; e.Y = floorY + HlTune.DroneHover + HlTune.DropHeight * 0.6f; }
             else
             {
@@ -559,6 +577,9 @@ namespace Hardlight.Sim
                 h.F(p.DashT); h.F(p.DashCd); h.F(p.JetT); h.F(p.JetCd); h.B(p.JetReady); h.B(p.AirDashReady); h.F(p.ShoveT); h.F(p.ShoveX); h.F(p.ShoveZ);
                 h.F(p.Atb); h.F(p.Ring); h.F(p.Retract); h.F(p.PileT); h.U((ulong)p.Combo); h.F(p.ComboT); h.U((ulong)p.Scrap); h.U(p.Prev);
                 h.F(p.Taken); h.F(p.Overclock); h.U(p.Loadout.Hash()); h.B(p.InMap); h.B(p.Braced); h.U(p.PrevPower); h.B(p.Vote);
+                if (p.Stats.Active != ActiveKind.None) h.F(p.AbilCd);
+                if (p.Stats.Nanite) { h.F(p.UnhitT); h.F(p.NaniteAcc); }
+                if (p.CratePart != 0) h.U((ulong)p.CratePart);
             }
             foreach (var e in Enemies)
             {
@@ -567,9 +588,12 @@ namespace Hardlight.Sim
                 h.U((ulong)e.State); h.F(e.T); h.F(e.Cd); h.F(e.Stag); h.F(e.StrafeT); h.F(e.Strafe);
                 h.F(e.KnockT); h.F(e.KVx); h.F(e.KVz); h.F(e.KStruct); h.U((ulong)(e.KnockBy + 1)); h.F(e.Cx); h.F(e.Cz); h.B(e.HitDone);
                 h.F(e.StuckT); h.F(e.StuckX); h.F(e.StuckZ); h.F(e.Wind); h.F(e.DmgMul); h.U((ulong)(e.PodId + 1)); h.B(e.Overclocked); h.U((ulong)(e.LastBy + 1)); h.U((ulong)e.LastKind); h.U((ulong)e.LastGrade);   // killBot reads LastGrade (a Perfect kill doubles scrap)
+                if (e.SlowT > 0) h.F(e.SlowT);
             }
             foreach (var o in Orbs) { h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.Vx); h.F(o.Vy); h.F(o.Vz); h.F(o.Life); h.F(o.Dmg); }
             foreach (var s in Scraps) { h.F(s.X); h.F(s.Y); h.F(s.Z); h.F(s.Vx); h.F(s.Vy); h.F(s.Vz); h.B(s.Settled); h.U((ulong)s.Worth); h.U((ulong)s.Source); }
+            if (Shells.Count > 0) { h.U((ulong)Shells.Count); foreach (var sh in Shells) { h.F(sh.X); h.F(sh.Y); h.F(sh.Z); h.F(sh.T); h.U((ulong)sh.By); h.U((ulong)sh.Idx); } }
+            if (Crates.Count > 0) { h.U((ulong)Crates.Count); foreach (var cr in Crates) { h.U((ulong)cr.Id); h.U((ulong)cr.Part); h.F(cr.X); h.F(cr.Y); h.F(cr.Z); } }
             if (!Move.IsDefault) Move.Hash(ref h);
             h.U(District.Hash());
             return h.Value;

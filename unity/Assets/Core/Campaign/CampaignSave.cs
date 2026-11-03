@@ -25,6 +25,7 @@ namespace Metr0niks.Core
         public bool InRaid;                           // set at Drop in, cleared at the end: a file left with it is a death
         public int InRaidLevel;
         public SaveRecords Records = new SaveRecords();
+        public List<string> Salvaged = new List<string>();   // Crate-source parts a salvage crate has unlocked
 
         public static CampaignSave NewCampaign(int climbSeed)
         {
@@ -56,6 +57,7 @@ namespace Metr0niks.Core
                 if (o.Mk < 1 || o.Mk > 3) return $"{o.Id} Mk {o.Mk} out of range";
                 if (o.Wear < 0 || o.Wear > 1 || float.IsNaN(o.Wear)) return $"{o.Id} wear out of range";
             }
+            foreach (var id in Salvaged ?? new List<string>()) { var sp = Parts.Get(id); if (sp == null || sp.Source != PartSource.Crate) return $"salvaged part {id} is not a crate part"; }
             for (int i = 0; i < Fitted.Length; i++)
             {
                 var id = Fitted[i];
@@ -72,6 +74,7 @@ namespace Metr0niks.Core
         public void Migrate()
         {
             if (Version < CurrentVersion) Version = CurrentVersion;
+            if (Salvaged == null) Salvaged = new List<string>();
             for (int i = 0; i < Fitted.Length; i++) if (Fitted[i] == "") Fitted[i] = null;
         }
     }

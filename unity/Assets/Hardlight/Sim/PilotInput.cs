@@ -8,7 +8,8 @@ namespace Hardlight.Sim
     public struct PilotInput : IEquatable<PilotInput>
     {
         public const byte Fire = 1, Heavy = 2, Dash = 4, Jet = 8, Extract = 16, Overtime = 32,   // Extract (Enter) and Overtime (F): the M2 prompt
-            Netsight = 64;                    // Tab held: the overlay is open (M3)
+            Netsight = 64,                    // Tab held: the overlay is open (M3)
+            Ability = 128;                    // Q: the shoulder active (siege mortar, flash-vent); read on the press
         public short MoveX, MoveZ;            // -256..256
         public int AimX, AimY, AimZ;          // 1/16 m
         public byte Buttons;

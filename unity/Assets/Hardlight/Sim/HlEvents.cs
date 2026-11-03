@@ -63,6 +63,16 @@ namespace Hardlight.Sim
         BlackoutStart,   // A mech; X..Z centre; V radius 
         BlackoutEnd,     // X, Z centre
         ChunkMarked,     // A chunk, B mech; X..Z; V health after the mark
+        // ---- Pack A items
+        MortarLaunch,    // A mech, B shell (0, 1); X..Z the pod; X2..Z2 where it will land; V flight seconds
+        MortarImpact,    // A mech, B shell; X..Z the point; V splash radius
+        AbilityDenied,   // A mech, B why (0 cooling down, 1 overheated, 2 target too close); V seconds left
+        AbilityReady,    // A mech (the shoulder active is back)
+        VentDump,        // A mech; X..Z; V radius of the cold burst
+        WinchHook,       // A mech, B what it caught (0 nothing, 1 drone reeled in, 2 wall or pillar reels the mech, 3 walker reels the mech, 4 pillar torn out); X..Z hook point; G grade; V cable length
+        NaniteRepair,    // A mech, B 1 on the first tick after the delay; V armour restored since the last event
+        CrateDropped,    // A crate, B part index in Parts.All; X..Z where the Elite fell
+        CratePicked,     // A mech, B part index; X..Z
     }
 
     public struct HlEvent

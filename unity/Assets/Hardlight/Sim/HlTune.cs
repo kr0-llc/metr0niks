@@ -122,5 +122,16 @@ namespace Hardlight.Sim
         public const int ShotgunPellets = 6; public const float ShotgunEvery = 0.55f, ShotgunDmg = 5f, ShotgunSpread = 0.42f, ShotgunRange = 30f, ShotgunHeat = 16f, ShotgunStruct = 1.5f;
         public const float BusterDmg = 70f, BusterRange = 160f, BusterBlast = 6f, BusterRecoil = 12f;
         public static float BusterStruct(Grade g) => g == Grade.Perfect ? 200f : g == Grade.Good ? 100f : 50f;
+
+        // ---- Pack A items (plan A2). GDD lengths x Len (LenK x MechScale: the mech is 1.6 m in the GDD and MechHeight here, so Len follows the mech's size).
+        // Structure numbers are chunk health (a pillar is 150): one plasma second is 112, a rail slug at most 60 a chunk, a mortar volley 160.
+        public const float Len = LenK * MechScale;
+        public const float PlasmaRate = 14f, PlasmaDmg = 3.2f, PlasmaRange = 5f * Len, PlasmaSpread = 0.03f, PlasmaHeat = 4f, PlasmaStruct = 8f;   // 4x the minigun's 2 a shot
+        public const float RailEvery = 1.1f, RailDmg = 34f, RailRange = 31f * Len, RailHeat = 24f, RailVoxels = 3, RailStructVoxel = 30f, RailStructCap = 60f;
+        public const float WinchDmg = 20f, WinchRange = 8f * Len, WinchRangePerfect = 10f * Len, WinchStandoff = 7f, WinchReelMax = 36f, WinchTime = 0.3f;
+        public const float WinchStruct = 20f, WinchStructPerfect = 120f;   // a Perfect on a pillar tears it out whatever its health
+        public const float MortarCd = 7f, MortarMin = 4f * Len, MortarMax = 14f * Len, MortarSplash = 1.7f * Len, MortarCentre = 30f, MortarEdge = 15f, MortarFlight = 0.8f, MortarGap = 0.3f, MortarHeat = 18f, MortarStruct = 80f;
+        public const float VentCd = 10f, VentRadius = 4f * Len, VentSlow = 0.4f, VentTime = 3f, VentDmg = 8f;
+        public const float NaniteDelay = 3f, NaniteRate = 2f, NaniteCue = 1f;   // NaniteCue: seconds of repair per NaniteRepair event
     }
 }

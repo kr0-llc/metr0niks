@@ -9,6 +9,7 @@ namespace Hardlight.Sim
         void updateBot(Enemy b, float dt)
         {
             b.Flash -= dt;
+            if (b.SlowT > 0) { b.SlowT = Math.Max(0, b.SlowT - dt); dt *= HlTune.VentSlow; }   // Cryo flash-vent: its whole clock runs slow
             if (b.Dropping) { stepDrop(b, dt); return; }
             if (b.KnockT > 0) { stepKnock(b, dt); return; }
             if (b.Stag > 0)

@@ -33,11 +33,13 @@ namespace Hardlight.Sim
             {
                 ax = tgt.X; ay = tgt.CentreY; az = tgt.Z;
                 float dx = tgt.X - p.X, dz = tgt.Z - p.Z, d = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz));
-                if (p.Heat < 85 || p.Over > 0) b |= PilotInput.Fire;
+                var gun = p.Stats.Gun;
+                if ((p.Heat < 85 || p.Over > 0) && !(gun == GunKind.Plasma && d > HlTune.PlasmaRange * 0.95f)) b |= PilotInput.Fire;
                 // strafe across the line of fire (orbs are aimed where the mech is, not where it will be); turn back at a wall
                 if ((strafeT -= dt) <= 0 || (strafeT < 2.4f && p.Speed < 2f)) { strafeT = 3f; strafeSign = -strafeSign; }
                 float ux = dx / d, uz = dz / d;
-                if (tgt.Kind == EnemyKind.Walker && d < r.Move.PileReach + tgt.R + 3 && p.Atb >= RulesProfile.Default.AtbFill && p.Over <= 0 && p.Ring < 0) b |= PilotInput.Heavy;
+                bool heavyOk = p.Stats.Heavy == HeavyKind.Winch ? d < HlTune.WinchRange - 6f : tgt.Kind == EnemyKind.Walker && d < r.Move.PileReach + tgt.R + 3;
+                if (heavyOk && p.Atb >= RulesProfile.Default.AtbFill && p.Over <= 0 && p.Ring < 0) b |= PilotInput.Heavy;
                 if (p.Ring >= 0 && p.Ring < RulesProfile.Default.RingTarget - dt * 0.5f) b |= PilotInput.Heavy;   // hold to the target, release on it
                 if (tgt.Kind == EnemyKind.Walker && tgt.State == EState.Tell && d < 22) { mx = -uz * strafeSign; mz = ux * strafeSign; b |= PilotInput.Dash; }
                 else if (tgt.Kind == EnemyKind.Drone)
@@ -48,6 +50,8 @@ namespace Hardlight.Sim
                 else if (d > 34) { mx = ux; mz = uz; }
                 else if (tgt.Kind == EnemyKind.Walker && p.Atb >= RulesProfile.Default.AtbFill) { mx = ux; mz = uz; }
                 else { mx = -uz * strafeSign * .8f - ux * (d < 18 ? .6f : 0); mz = ux * strafeSign * .8f - uz * (d < 18 ? .6f : 0); }
+                if (gun == GunKind.Plasma && d > HlTune.PlasmaRange * 0.8f) { mx = ux; mz = uz; }   // the cutter is short range: close in
+                if (p.Stats.Active == ActiveKind.Mortar && p.AbilCd <= 0 && p.Over <= 0 && d >= HlTune.MortarMin + 3f && d <= HlTune.MortarMax - 5f) b |= PilotInput.Ability;
             }
             else
             {
@@ -65,9 +69,21 @@ namespace Hardlight.Sim
                     float d2 = (s.X - p.X) * (s.X - p.X) + (s.Z - p.Z) * (s.Z - p.Z);
                     if (s.Settled && d2 < sd && Math.Abs(s.Y - p.Y) < 4) { sd = d2; gx = s.X; gy = s.Y; gz = s.Z; }
                 }
+                foreach (var c in r.Crates)   // and the Elite's salvage crate, before anything else
+                {
+                    float d2 = (c.X - p.X) * (c.X - p.X) + (c.Z - p.Z) * (c.Z - p.Z);
+                    if (d2 < 100 * 100 && Math.Abs(c.Y - p.Y) < 6) { sd = 0; gx = c.X; gy = c.Y; gz = c.Z; }
+                }
                 Steer(r, p, gx, gy, gz, out mx, out mz);
                 ax = p.X + mx * 40; ay = p.Y + HlTune.EyeHeight; az = p.Z + mz * 40;
                 if (mx == 0 && mz == 0) { ax = p.X + fx * 40; az = p.Z + fz * 40; }
+            }
+            // the flash-vent: in a lockout, about to lock, or with three or more enemies close
+            if (p.Stats.Active == ActiveKind.FlashVent && p.AbilCd <= 0)
+            {
+                int near = 0; float vr = HlTune.VentRadius * 0.8f;
+                foreach (var e in r.Enemies) if (e.Alive && !e.Dropping && (e.X - p.X) * (e.X - p.X) + (e.Z - p.Z) * (e.Z - p.Z) < vr * vr) near++;
+                if (p.Over > 0 || p.Heat > 92 || near >= 3) b |= PilotInput.Ability;
             }
             // a pod within 70 m: go and take it (a repair when hurt, an Overclock any time), still shooting
             Pod podGo = null; float pd = 70 * 70;

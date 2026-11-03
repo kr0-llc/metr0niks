@@ -40,10 +40,11 @@ namespace Metr0niks.Core
     {
         public float Power, Armor, Speed, Weight, Heat;                 // the five stat bars
         public float MaxArmor, TopSpeedMul, AccelMul, LegTurnMul, TorsoTurnMul, DmgMul, AtbRate, Drain, HeatMul;
-        public GunKind Gun; public HeavyKind Heavy;
+        public GunKind Gun; public HeavyKind Heavy; public ActiveKind Active;
+        public bool Nanite;
         public bool NoDash, Immune;
         public float Magnet, DashCooldown, DashHeatMul;
-        public float GunUp = 1, HeavyUp = 1;                            // Mk upgrades: +10% damage a level
+        public float GunUp = 1, HeavyUp = 1, ActiveUp = 1;              // Mk upgrades: +10% damage a level
 
         public const float StatMax = 200f, WeightDrag = 0.004f, Cool = 0.015f;
 
@@ -60,6 +61,8 @@ namespace Metr0niks.Core
                 s.Weight += Worn(p.Weight, -1, w); s.Heat += Worn(p.Heat, -1, w);
                 if (p.Gun.HasValue) { s.Gun = p.Gun.Value; s.GunUp = 1 + rules.UpgradeDmg * (l.MkOf(p.Id) - 1); }
                 if (p.Heavy.HasValue) { s.Heavy = p.Heavy.Value; s.HeavyUp = 1 + rules.UpgradeDmg * (l.MkOf(p.Id) - 1); }
+                if (p.Active != ActiveKind.None) { s.Active = p.Active; s.ActiveUp = 1 + rules.UpgradeDmg * (l.MkOf(p.Id) - 1); }
+                if (p.Nanite) s.Nanite = true;
                 if (p.NoDash) s.NoDash = true; if (p.Immune) s.Immune = true; if (p.Magnet) magnet = true;
                 turn *= p.Turn; torso *= p.Torso; dash *= p.DashMul; dashHeat *= p.DashHeat;
             }

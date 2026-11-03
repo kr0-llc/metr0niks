@@ -11,7 +11,11 @@ namespace Hardlight.Sim
             var m = raid.Mechs[idx];
             int bestCombo = 0;
             foreach (var w in raid.Stats.Players[Math.Min(idx, raid.Stats.Players.Length - 1)]) bestCombo = Math.Max(bestCombo, w.BestCombo);
-            campaign.Advance(new RaidResult { Scrap = m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, Overtime = raid.Overtime, BestCombo = bestCombo });
+            campaign.Advance(new RaidResult
+            {
+                Scrap = m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, Overtime = raid.Overtime, BestCombo = bestCombo,
+                Crate = m.CratePart > 0 ? Parts.All[m.CratePart - 1].Id : null,   // the Elite's salvage crate this pilot carried out
+            });
         }
     }
 }

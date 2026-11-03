@@ -154,9 +154,10 @@ namespace Hardlight.Sim
             bool perfect = grade == Grade.Perfect;
             p.Atb = 0; p.Ring = -1; p.PileT = 0.4f; p.LastGrade = grade; p.ComboT = 0;
             if (perfect) { setCombo(p, Combo.AfterPerfect(Rules, p.Combo)); Bandwidth.Add(HlTune.BwPerfect); }
-            else if (grade == Grade.Miss) { setCombo(p, 1); if (p.Stats.Heavy == HeavyKind.Pile) p.Retract = HlTune.PileRetract; }
+            else if (grade == Grade.Miss) { setCombo(p, 1); if (p.Stats.Heavy == HeavyKind.Pile || p.Stats.Heavy == HeavyKind.Winch) p.Retract = HlTune.PileRetract; }
             var gs = Stats.At(p.Idx, Wave); if (perfect) gs.Perfect++; else if (grade == Grade.Good) gs.Good++; else gs.Miss++;
             if (p.Stats.Heavy == HeavyKind.Buster) { fireBuster(p, grade); return; }
+            if (p.Stats.Heavy == HeavyKind.Winch) { fireWinch(p, grade); return; }
             Forward(p.Aim, out float ca, out float sa);
             float reach = Move.PileReach;
             Emit(HlEv.Heavy, p.Idx, 0, p.X + ca * reach, p.Y + HlTune.EyeHeight - 1.5f * HlTune.MechScale, p.Z + sa * reach, 0, grade);
@@ -188,7 +189,7 @@ namespace Hardlight.Sim
 
         // ---- the hit path (GDD-D48): base x grade (heavy) x 1.5 if staggered x armour resist, rounded once; a Perfect staggers
 
-        public float hitEnemy(Enemy e, float base_, int by, HitKind kind, Grade grade)
+        public float hitEnemy(Enemy e, float base_, int by, HitKind kind, Grade grade, bool ignoreArmor = false)
         {
             if (!e.Alive) return 0;
             float d = base_;
@@ -197,7 +198,7 @@ namespace Hardlight.Sim
                 d *= by_.Stats.DmgMul * (kind == HitKind.Light ? by_.Stats.GunUp : by_.Stats.HeavyUp);   // T: x power, x upgrade
             if (kind == HitKind.Heavy) d *= Move.PileMult(grade);
             if (e.Stag > 0) d *= 1 + HlTune.StaggerTaken;
-            if (e.Kind == EnemyKind.Walker && kind == HitKind.Light) d *= HlTune.WalkerMinigun;
+            if (e.Kind == EnemyKind.Walker && kind == HitKind.Light && !ignoreArmor) d *= HlTune.WalkerMinigun;
             d = (float)Math.Round(d);
             if (by >= 0) e.LastBy = by;
             e.LastKind = kind; e.LastGrade = grade;
@@ -240,6 +241,7 @@ namespace Hardlight.Sim
             for (int k = 0; k < count; k++)
                 Scraps.Add(new ScrapCube { X = b.X, Y = sy, Z = b.Z, Vx = (Rng.Float() - .5f) * 10, Vz = (Rng.Float() - .5f) * 10, Vy = 6 + Rng.Float() * 6, Worth = 1, Source = RaidStats.SrcKill });
             Emit(HlEv.EnemyKilled, b.Id, (int)b.Kind, b.X, b.CentreY, b.Z, count, b.LastGrade);
+            dropCrate(b);
             Emit(HlEv.ScrapDropped, count, 0, b.X, sy, b.Z);
         }
 
