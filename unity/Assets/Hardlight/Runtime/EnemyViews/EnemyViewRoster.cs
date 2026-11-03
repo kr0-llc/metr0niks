@@ -1,0 +1,62 @@
+using Hardlight.Sim;
+using UnityEngine;
+using PInk = Hardlight.InkKit.Ink;
+
+namespace Hardlight.Runtime
+{
+    // The hook that gives the rest of the roster (GDD-D66) a body: the rooftop sniper, tick drone, Bulwark and boss. EnemyView.Make
+    // calls BuildRoster for any kind after the walker; each kind's look is its own component (SniperView, TickView, BulwarkView,
+    // BossView) that animates in LateUpdate from the sim's Enemy, so the base Render keeps doing position, yaw, flash and the mark ring.
+    public sealed partial class EnemyView
+    {
+        MonoBehaviour rosterView;
+
+        // A material of the enemy's own that flashes with it when hit.
+        internal Material RM(Color c, bool glow = false) => M(c, glow);
+
+        void BuildRoster(Enemy e)
+        {
+            switch (e.Kind)
+            {
+                case EnemyKind.Sniper: rosterView = SniperView.Attach(this, e); break;
+                case EnemyKind.Tick: rosterView = TickView.Attach(this, e); break;
+                case EnemyKind.Bulwark: BuildWalker(e.H); rosterView = BulwarkView.Attach(this, e); break;
+                default: BuildWalker(e.H); rosterView = BossView.Attach(this, e); break;
+            }
+            // the base Render poses these (walker lean, leg swing, tell ball): give a kind that built none a harmless set
+            if (body == null) body = PInk.Pivot(transform, "Body", Vector3.zero);
+            if (legL == null) legL = PInk.Pivot(transform, "LegL", Vector3.zero);
+            if (legR == null) legR = PInk.Pivot(transform, "LegR", Vector3.zero);
+            if (tell == null) { tell = PInk.Pivot(transform, "tell", Vector3.zero); tell.gameObject.SetActive(false); }
+            if (mark == null) Mark(e.H + 2f);
+        }
+    }
+
+    // Colours shared by the roster bodies: government red, the hazard band, the red laser.
+    static class RosterLook
+    {
+        public static readonly Color Hazard = PInk.Hex("ffc21a");
+        public static readonly Color Gunmetal = PInk.Hex("3a3d4d");
+        public static readonly Color Laser = new Color(1f, 0.16f, 0.2f);
+
+        // A world-space line that glows red; used for the sniper's laser and the boss's slam line.
+        public static LineRenderer Line(Transform parent, string name, float width, int points = 2, bool loop = false)
+        {
+            var lr = new GameObject(name).AddComponent<LineRenderer>();
+            lr.transform.SetParent(parent, false);
+            lr.useWorldSpace = true; lr.loop = loop; lr.positionCount = points; lr.widthMultiplier = width;
+            lr.sharedMaterial = PInk.Glow(Feel.HlPalette.GovGlow, 4f, Feel.HlPalette.GovGlow);
+            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            lr.gameObject.SetActive(false);
+            return lr;
+        }
+
+        // A ring of points on the ground plane round (x, y, z).
+        public static void Ring(LineRenderer lr, float x, float y, float z, float radius)
+        {
+            int n = lr.positionCount;
+            for (int i = 0; i < n; i++) { float a = i * Mathf.PI * 2f / n; lr.SetPosition(i, new Vector3(x + Mathf.Cos(a) * radius, y, z + Mathf.Sin(a) * radius)); }
+        }
+    }
+}
+// 
