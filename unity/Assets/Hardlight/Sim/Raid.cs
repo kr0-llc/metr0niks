@@ -20,7 +20,7 @@ namespace Hardlight.Sim
         public float AimX, AimY, AimZ;
         public float Armor = RulesProfile.Default.MechArmor, MaxArmor = RulesProfile.Default.MechArmor;
         public float Heat, Over, Cool;
-        public float DashT, DashCd, JetT, JetCd, ShoveT, ShoveX, ShoveZ;
+        public float DashT, DashCd, JetT, JetCd, ShoveT, ShoveX, ShoveZ, DashCue, JetCue;   // DashCue, JetCue: view-only timers that rate-limit the denied events (not hashed)
         public float Atb, Ring = -1, Retract, PileT, Cue;
         public Grade LastGrade;
         public int Combo = 1; public float ComboT;
@@ -104,7 +104,7 @@ namespace Hardlight.Sim
         // waves
         public int Wave;
         public readonly List<byte> Queue = new List<byte>();   // 0 drone, 1 walker, 2 elite walker
-        public float SpawnT, Breather = 1f, WaveT, ExitT;   // wave 1 drops 1 s after insertion
+        public float SpawnT, Breather = 1f, WaveT, ExitT, TailT;   // TailT: seconds the queue has been empty with enemies still alive   // wave 1 drops 1 s after insertion
         public bool Done;
         public int Banked, EnemyIds, Spawned;
         public int CarrierId, CrateIds;                   // Pack A: the Elite that carries the salvage crate (0 none yet); crate ids
@@ -251,6 +251,12 @@ namespace Hardlight.Sim
                 Emit(HlEv.Dash, p.Idx, airDash ? 1 : 0, p.X, p.Y, p.Z);
                 shakeTicks(p, 0, Grade.None);   // a dash flings the ticks off
             }
+            else if ((pressed & PilotInput.Dash) != 0 && !p.Stats.NoDash && p.ShoveT <= 0 && p.DashCue <= 0)
+            {
+                p.DashCue = 0.5f;
+                Emit(HlEv.DashDenied, p.Idx, p.Over > 0 ? 2 : p.DashCd > 0 ? 1 : 3, p.X, p.Y, p.Z, p.DashCd);
+            }
+            p.DashCue -= dt;
             p.JetCd = Math.Max(0, p.JetCd - dt);
             if (p.Grounded) p.JetReady = true;
             if ((pressed & PilotInput.Jet) != 0 && !p.Stats.NoDash && p.JetCd <= 0 && p.Over <= 0 && p.JetReady)
@@ -260,6 +266,12 @@ namespace Hardlight.Sim
                 addHeat(p, Move.JetHeat);
                 Emit(HlEv.Jet, p.Idx, 0, p.X, p.Y, p.Z);
             }
+            else if ((pressed & PilotInput.Jet) != 0 && !p.Stats.NoDash && p.JetCue <= 0)
+            {
+                p.JetCue = 0.5f;
+                Emit(HlEv.JetDenied, p.Idx, p.Over > 0 ? 2 : p.JetCd > 0 ? 1 : 3, p.X, p.Y, p.Z, p.JetCd);
+            }
+            p.JetCue -= dt;
             if (p.JetT > 0) p.JetT -= dt;
             bool wasAir = !p.Grounded; float vyWas = p.Vy;
             int blocked = MoveBody(ref p.X, ref p.Y, ref p.Z, ref p.Vy, ref p.Grounded, p.Vx * dt, p.Vz * dt, HlTune.MechRadius, HlTune.MechHeight,
@@ -417,7 +429,7 @@ namespace Hardlight.Sim
         // The wave's drop queue at this level: see WaveTable.Counts (M2 GF-2).
         void beginWave(int n)
         {
-            Wave = n; Breather = 0; SpawnT = 0; WaveT = 0; Queue.Clear();
+            Wave = n; Breather = 0; SpawnT = 0; WaveT = 0; TailT = 0; Queue.Clear();
             WaveTable.Counts(Rules, n, LevelNo, Plan, out int drones, out int walkers, out int elites);
             WaveTable.Roster(Rules, n, LevelNo, out int snipers, out int ticks, out int bulwarks);
             bool boss = WaveTable.HasBoss(Rules, n, LevelNo);   // a boss takes the place of one Elite (GDD-D71)
@@ -459,7 +471,7 @@ namespace Hardlight.Sim
                 else if (Wave == Rules.Waves.Length) beginChoose();
                 else Breather = Rules.WaveBreather;
             }
-            else if (alive <= HlTune.MarkLast)
+            else if (alive <= HlTune.MarkLast || (TailT += dt) >= HlTune.CloseInAfter)   // the last few, or any straggler once the wave has dragged on: mark them so they close in
                 foreach (var e in Enemies) if (e.Alive && !e.Marked) { e.Marked = true; Emit(HlEv.Marked, e.Id, 0, e.X, e.Y, e.Z); }
         }
 
@@ -684,7 +696,7 @@ namespace Hardlight.Sim
         public ulong StateHash()
         {
             var h = StateHasher.Start();
-            h.U((ulong)Tick); h.U(Rng.S); h.U((ulong)State); h.U((ulong)Wave); h.F(SpawnT); h.F(Breather); h.F(WaveT); h.F(ExitT); h.B(Done); h.B(WavesOn);
+            h.U((ulong)Tick); h.U(Rng.S); h.U((ulong)State); h.U((ulong)Wave); h.F(SpawnT); h.F(Breather); h.F(WaveT); h.F(ExitT); if (TailT > 0) { h.U(0x7A1); h.F(TailT); } h.B(Done); h.B(WavesOn);
             h.F(Bandwidth.Value); h.U((ulong)Blackouts.Count); foreach (var bo in Blackouts) { h.F(bo.X); h.F(bo.Z); h.F(bo.T); }
             if (Decoys.Count > 0) { h.U(0xDEC0); h.U((ulong)Decoys.Count); foreach (var d in Decoys) { h.F(d.X); h.F(d.Y); h.F(d.Z); h.F(d.T); } }
             h.U((ulong)EnemyIds); h.F(MechSpeed); h.U((ulong)LevelNo); h.B(Choosing); h.B(Overtime); h.F(ChooseT); h.U((ulong)ContractProgress); h.B(ContractDone);

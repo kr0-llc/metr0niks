@@ -18,6 +18,7 @@ namespace Hardlight.Sim
         public const float SniperBlindHop = 2f, SniperNearHop = 20f, SniperHopTime = 0.9f, SniperHopArc = 6f;
         public const float SniperFallMin = 3f, SniperFallDmg = 60f, SniperStun = 2f;   // a fall of this many metres hurts and stuns
         public const float SniperRetry = 1f;                   // seconds between perch searches when it has none
+        public const float SniperMarkedGiveUp = 4f, SniperMarkedHi = 40f;   // a marked sniper (one of the last, or a dragged-out wave) comes down after 4 s without sight and only perches within 40 m
         public const float SniperGiveUp = 12f, SniperStreetLo = 24f, SniperStreetHi = 60f;   // no sight and no roof for this long: it comes down to the street, in sight of a mech
         public const int SniperScrapMin = 6, SniperScrapMax = 8;
         public const float BwSniper = 6f;

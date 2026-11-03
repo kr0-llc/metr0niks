@@ -77,6 +77,9 @@ namespace Hardlight.Runtime.Feel
                         default: return new Cue { Sound = Sfx.Miss, Volume = 0.55f, Pitch = 1f, Burst = Burst.Dust, Count = 5, Trauma = 0.08f, World = true };
                     }
                 case HlEv.RingStart: return new Cue { Sound = Sfx.RingHum, Volume = 0.3f, Pitch = 1f };
+                case HlEv.BeamOff: return e.B == 1 ? new Cue { Sound = Sfx.Overheat, Volume = 0.45f, Pitch = 1.3f, Flash = 0.2f } : new Cue { Sound = Sfx.Cooled, Volume = 0.2f, Pitch = 1.4f, Gap = 0.2f };   // ran dry (lockout) / released
+                case HlEv.BeamReady: return new Cue { Sound = Sfx.Cooled, Volume = 0.4f, Pitch = 1.1f };
+                case HlEv.DashDenied: case HlEv.JetDenied: return new Cue { Sound = Sfx.Denied, Volume = 0.35f, Pitch = e.Type == HlEv.JetDenied ? 1.2f : 0.9f, Gap = 0.2f };
                 case HlEv.HeavyDenied: return new Cue { Sound = Sfx.Denied, Volume = 0.4f, Pitch = 1f, Gap = 0.2f };
                 case HlEv.Combo: return new Cue { Sound = Sfx.Combo, Volume = 0.5f, Pitch = 1f + 0.12f * (e.B - 2) };
                 case HlEv.Overheat: return new Cue { Sound = Sfx.Overheat, Volume = 0.6f, Pitch = 1f, Burst = Burst.Steam, Count = 14 };

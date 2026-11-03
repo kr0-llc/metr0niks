@@ -102,6 +102,9 @@ namespace Hardlight.Sim
         BeamOn,          // A mech; X..Z the mech; V energy seconds left
         BeamOff,         // A mech; B 1 the meter ran dry (lockout), 0 released; V energy seconds left
         BeamReady,       // A mech (the meter is full again and the lockout is over)
+        // ---- refusals (QA fix round 1): a press that did nothing says so
+        DashDenied,      // A mech, B why: 1 cooldown, 2 overheated, 3 no air dash left; V seconds of cooldown left
+        JetDenied,       // A mech, B why: 1 cooldown, 2 overheated, 3 jets spent until landing; V seconds of cooldown left
     }
 
     public struct HlEvent

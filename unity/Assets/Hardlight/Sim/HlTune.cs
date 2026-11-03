@@ -84,6 +84,7 @@ namespace Hardlight.Sim
         // ---- waves (GDD T.waves; the boss slot holds an Elite walker until M4)
         public const float SpawnFar = 60f, SpawnNear = 36f, SpawnMaxPath = 100f;   // 60 to 100 m along the nav path when the band allows
         public const float FirstWaveMin = 40f, FirstWaveMax = 90f;                 // wave 1 drops in sight of the insertion (first contact under 10 s)
+        public const float CloseInAfter = 20f;      // seconds after the last drop that every enemy still alive is marked and closes in (dead air, QA pass 2026-11-03)
         public const int MarkLast = 2;             // the last enemies of a wave get marked
 
         // ---- scrap
