@@ -55,9 +55,11 @@ namespace Hardlight.Tests
             Assert.AreEqual(HlTune.BwWalker, r.Bandwidth.Value - before, 1e-4f, "a credited walker kill");
             r.Bandwidth.Value = HlTune.BwDrone;
             Raid.Forward(m.Aim, out float pfx, out float pfz);   // GDD-D77: the Perfect pays only when the heavy hits something
-            r.Enemies.Add(new Enemy { Id = 3, Kind = EnemyKind.Walker, X = m.X + pfx * 4f, Y = m.Y, Z = m.Z + pfz * 4f, Hp = 9999, MaxHp = 9999, R = HlTune.WalkerRadius, H = HlTune.WalkerHeight });
+            var tgt = new Enemy { Id = 3, Kind = EnemyKind.Walker, X = m.X + pfx * 4f, Y = m.Y, Z = m.Z + pfz * 4f, Hp = 9999, MaxHp = 9999, R = HlTune.WalkerRadius, H = HlTune.WalkerHeight };
+            r.Enemies.Add(tgt);
             m.Atb = RulesProfile.Default.AtbFill;
-            for (int t = 0; t < 60; t++) r.Step(new[] { Idle(m, PilotInput.Heavy) });
+            for (int t = 0; t < 60; t++) { tgt.X = m.X + pfx * 4f; tgt.Y = m.Y; tgt.Z = m.Z + pfz * 4f; r.Step(new[] { Idle(m, PilotInput.Heavy) }); }   // hold the target in front of the muzzle
+            tgt.X = m.X + pfx * 4f; tgt.Y = m.Y; tgt.Z = m.Z + pfz * 4f;
             r.Step(new[] { Idle(m) });
             Assert.AreEqual(Grade.Perfect, m.LastGrade);
             Assert.AreEqual(HlTune.BwDrone + HlTune.BwPerfect, r.Bandwidth.Value, 1e-4f, "a Perfect");

@@ -363,6 +363,25 @@ namespace Hardlight.Runtime
             cur = new Vector3(e.X, e.Y, e.Z); curHead = e.Head;
         }
 
+        bool shownOff; MaterialPropertyBlock offBlock;
+
+        // Lights out: no emission and a desaturated map while the sim says the enemy is shut off (EnemyOff to EnemyOn).
+        void ShowOff(bool off)
+        {
+            if (off == shownOff) return;
+            shownOff = off;
+            if (off && offBlock == null)
+            {
+                offBlock = new MaterialPropertyBlock();
+                offBlock.SetColor("_EmissionColor", Color.black); offBlock.SetFloat("_MapSaturation", 0.1f);
+            }
+            foreach (var r in GetComponentsInChildren<Renderer>(true))
+            {
+                if (r is LineRenderer) continue;   // the mark and tell lines keep their own look
+                r.SetPropertyBlock(off ? offBlock : null);
+            }
+        }
+
         public void Render(float alpha)
         {
             if (Last == null) return;
@@ -387,6 +406,7 @@ namespace Hardlight.Runtime
                 body.localRotation = Quaternion.Euler(lean - stag * 22f + Mathf.Sin(t * 9f) * stag * 6f, 0, 0);
                 tell.gameObject.SetActive(e.State == EState.Tell || e.State == EState.Charge);
             }
+            ShowOff(e.Off > 0);   // Blackout (GDD-D74): a shut-off enemy reads as lights out
             mark.gameObject.SetActive(e.Marked);
             if (e.Marked) mark.localRotation = Quaternion.Euler(0, Time.time * 120f, 0);
         }
