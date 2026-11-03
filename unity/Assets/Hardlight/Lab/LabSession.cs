@@ -23,18 +23,19 @@ namespace Hardlight.Lab
     public sealed class LabSession
     {
         public RulesProfile Rules = Fresh();
+        public HlMoveTune Move = HlMoveTune.Default.With(_ => { });      // the movement and combat numbers, a copy like Rules
         public bool WavesOn = true, God; public int Level = 1; public string PresetName = "";
 
         static RulesProfile Fresh() => RulesProfile.Default.With(_ => { });
 
-        public void ResetAll() { Rules = Fresh(); WavesOn = true; God = false; Level = 1; PresetName = ""; }
-        public float Get(Knob k) => k.Get(Rules);
-        public void Set(Knob k, float v) => k.Set(Rules, Math.Max(k.Min, Math.Min(k.Max, v)));
-        public bool Changed(Knob k) => Math.Abs(k.Get(Rules) - k.Default) > 1e-6f;
+        public void ResetAll() { Rules = Fresh(); Move = HlMoveTune.Default.With(_ => { }); WavesOn = true; God = false; Level = 1; PresetName = ""; }
+        public float Get(Knob k) => k.Get(Rules, Move);
+        public void Set(Knob k, float v) => k.Set(Rules, Move, Math.Max(k.Min, Math.Min(k.Max, v)));
+        public bool Changed(Knob k) => Math.Abs(k.Get(Rules, Move) - k.Default) > 1e-6f;
 
         public List<Knob> ChangedKnobs() { var l = new List<Knob>(); foreach (var k in LabKnobs.All) if (Changed(k)) l.Add(k); return l; }
 
-        public Raid Build(int seed) => new Raid(seed, 1, WavesOn, HlTune.Seed, HlTune.MechSpeed, null, Level, null, Rules.With(_ => { }));
+        public Raid Build(int seed) => new Raid(seed, 1, WavesOn, HlTune.Seed, null, null, Level, null, Rules.With(_ => { }), Move.With(_ => { }));
 
         // A short hex of every slider value: two sessions with the same hash have the same rules.
         public string RulesHash()

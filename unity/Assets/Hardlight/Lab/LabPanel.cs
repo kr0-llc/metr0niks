@@ -18,6 +18,7 @@ namespace Hardlight.Lab
     {
         public LabSession Session = new LabSession();
         public LabAnim Anim = new LabAnim();
+        public LabSpawner Spawner = new LabSpawner();
 
         HlRunner runner;
         bool open, noteOpen, focusNote, hideGui, withShot = true, uiWas, godWas, pendingApply;
@@ -56,6 +57,8 @@ namespace Hardlight.Lab
                 if (k.f3Key.wasPressedThisFrame) { open = !open; if (!open) Anim.Despawn(); }
                 if (k.f2Key.wasPressedThisFrame) { noteOpen = !noteOpen; focusNote = noteOpen; }
                 if (!noteOpen && k.f5Key.wasPressedThisFrame) pendingApply = true;
+                if (!noteOpen && k.f7Key.wasPressedThisFrame) DoSpawn();
+                if (!noteOpen && k.f4Key.wasPressedThisFrame) DoClear();
                 if (!noteOpen && k.f6Key.wasPressedThisFrame) SetTimeScale(timeScale < 1f ? 1f : 0.25f);
             }
             if (pendingApply) { pendingApply = false; Apply(); }
@@ -90,10 +93,13 @@ namespace Hardlight.Lab
         {
             if (!LabRunnerLink.Rebuild(runner, Session)) { status = "Apply failed: the runner has no settable Raid (see the Console)"; ours = runner.Raid; return; }
             runner.Paused = open || noteOpen;
-            appliedKey = Key(); ours = runner.Raid; godWas = false;
+            appliedKey = Key(); ours = runner.Raid; godWas = false; Spawner.ResetCount();
             if (open && tab == 1) Anim.Despawn();
             status = "Applied · rules " + Session.RulesHash().Substring(0, 8);
         }
+
+        void DoSpawn() { int n = Spawner.Spawn(runner.Raid); status = n == 0 ? "Nothing spawned (the raid is over, or no standable point)" : $"Spawned {n} {(Spawner.Elite && Spawner.Kind == EnemyKind.Walker ? "elite " : "")}{Spawner.Kind}(s)"; }
+        void DoClear() { Spawner.Clear(runner.Raid); status = "Cleared all enemies"; }
 
         void RefreshPresets() => presets = LabSession.PresetNames(LabPaths.Presets);
 
@@ -114,6 +120,7 @@ namespace Hardlight.Lab
                 Preset = Session.PresetName, RulesHash = Session.RulesHash(), Text = noteText.Trim(), Changed = ChangedList(),
             };
             n.TimeScale = timeScale; n.God = Session.God;
+            n.Spawned = Spawner.Total; n.SpawnedDrones = Spawner.Drones; n.SpawnedWalkers = Spawner.Walkers; n.SpawnedElites = Spawner.Elites;
             if (Anim.Spawned) n.Anim = $"{Anim.Kind} / {Anim.Clips[Mathf.Clamp(Anim.ClipIndex, 0, Anim.Clips.Length - 1)].Name} at {Anim.ClipTime:0.00} s, speed {Fmt(Anim.Speed)}, turn {Anim.Turn:0}" + (Anim.Playing ? "" : ", paused");
             foreach (var e in r.Enemies) if (e.Alive) n.EnemiesAlive++;
             Texture2D tex = null;
@@ -162,7 +169,7 @@ namespace Hardlight.Lab
             float k = Mathf.Max(1f, Screen.height / 1000f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(k, k, 1));
             float w = Screen.width / k, h = Screen.height / k;
-            if (!open && !noteOpen) GUI.Label(new Rect(10, 6, 700, 22), "LAB  F3 panel · F2 note · F5 apply · F6 slow-mo" + (status.Length > 0 ? "   " + status : ""));
+            if (!open && !noteOpen) GUI.Label(new Rect(10, 6, 700, 22), "LAB  F3 panel · F2 note · F5 apply · F6 slow-mo · F7 spawn · F4 clear" + (status.Length > 0 ? "   " + status : ""));
             if (open) DrawPanel(new Rect(8, 8, 430, h - 16));
             if (noteOpen) DrawNote(new Rect(w / 2 - 300, h - 270, 600, 250));
         }
@@ -185,10 +192,10 @@ namespace Hardlight.Lab
         void DrawPanel(Rect r)
         {
             GUILayout.BeginArea(r, GUI.skin.box);
-            tab = GUILayout.Toolbar(tab, new[] { "Tune", "Animations" });
+            tab = GUILayout.Toolbar(tab, new[] { "Tune", "Animations", "Spawn" });
             if (tab != 1 && Anim.Spawned) Anim.Despawn();
             scroll = GUILayout.BeginScrollView(scroll);
-            if (tab == 0) DrawTune(); else DrawAnim();
+            if (tab == 0) DrawTune(); else if (tab == 1) DrawAnim(); else DrawSpawn();
             GUILayout.EndScrollView();
             if (status.Length > 0) GUILayout.Label(status);
             GUILayout.EndArea();
@@ -198,9 +205,8 @@ namespace Hardlight.Lab
         {
             var raid = runner.Raid;
             GUI.contentColor = Orange;
-            GUILayout.Label("Not yet: spawning an enemy at the crosshair and Clear are not there. The Shift dash, Space jet, mech speed, "
-                + "gun and enemy numbers can be read below but not changed, until the Hardlight lead exposes them. "
-                + "What works now: dash cooldown, heat, air dash, ring and heavy timing, combo, armour, scrap, waves, level scaling.");
+            GUILayout.Label("Changes to sliders take effect on Apply (F5), which restarts the raid. Still fixed (shown read-only under Weapons and Enemies): "
+                + "gun range, pile heat and cone, drone wind-up, walker tell and charge time, elite numbers.");
             GUI.contentColor = Color.white;
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Apply (F5)")) pendingApply = true;
@@ -228,7 +234,7 @@ namespace Hardlight.Lab
                 foreach (var (group, names) in LabKnobs.ReadOnly)
                 {
                     if (group != g) continue;
-                    GUILayout.Label("Read-only for now (the Hardlight lead has to expose these):");
+                    GUILayout.Label("Fixed numbers (not exposed yet, read-only):");
                     GUI.contentColor = Grey;
                     foreach (var n in names) GUILayout.Label($"   {n}  {Fmt(LabKnobs.TuneValue(n))}");
                     GUI.contentColor = Color.white;
@@ -252,14 +258,14 @@ namespace Hardlight.Lab
             if (k.IsFlag) Session.Set(k, GUILayout.Toggle(v >= 0.5f, k.Key) ? 1f : 0f);
             else
             {
-                GUILayout.Label(k.Key, GUILayout.Width(120));
+                GUILayout.Label(k.Key, GUILayout.Width(140));
                 float nv = GUILayout.HorizontalSlider(v, k.Min, k.Max);
                 if (k.IsInt) nv = Mathf.Round(nv);
                 if (!Mathf.Approximately(nv, v)) Session.Set(k, nv);
                 GUILayout.Label(Fmt(Session.Get(k)), GUILayout.Width(46));
             }
             GUI.contentColor = Color.white;
-            if (GUILayout.Button("r", GUILayout.Width(22))) k.Set(Session.Rules, k.Default);
+            if (GUILayout.Button("r", GUILayout.Width(22))) Session.Set(k, k.Default);
             GUILayout.EndHorizontal();
         }
 
@@ -271,6 +277,26 @@ namespace Hardlight.Lab
             GUILayout.EndHorizontal();
             foreach (var n in presets)
                 if (GUILayout.Button("Load " + n)) { Session.LoadFile(LabPaths.Presets, n); presetName = n; pendingApply = true; status = "Loaded preset " + n; }
+        }
+
+        void DrawSpawn()
+        {
+            var sp = Spawner;
+            GUILayout.Label("Drops enemies in like a wave does. F7 spawns, F4 clears. They appear once the game runs (the sim is paused while this panel is open). "
+                + "Spawned and cleared enemies are not in the input log, so a raid with them cannot replay.");
+            int kind = GUILayout.Toolbar(sp.Kind == EnemyKind.Drone ? 0 : 1, new[] { "Drone", "Walker" });
+            sp.Kind = kind == 0 ? EnemyKind.Drone : EnemyKind.Walker;
+            GUI.enabled = sp.Kind == EnemyKind.Walker; sp.Elite = GUILayout.Toggle(sp.Elite && sp.Kind == EnemyKind.Walker, "Elite (walkers only)"); GUI.enabled = true;
+            sp.Count = Mathf.RoundToInt(Slider("Count", sp.Count, 1, 12));
+            int place = GUILayout.Toolbar((int)sp.Place, new[] { "Ahead of the mech", "At the aim point" });
+            sp.Place = (LabSpawner.Where)place;
+            if (sp.Place == LabSpawner.Where.Ahead) sp.Distance = Slider("Distance (m)", sp.Distance, 30f, 60f);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Spawn (F7)")) DoSpawn();
+            if (GUILayout.Button("Clear (F4)")) DoClear();
+            GUILayout.EndHorizontal();
+            int alive = 0; foreach (var e in runner.Raid.Enemies) if (e.Alive) alive++;
+            GUILayout.Label($"Spawned this raid: {sp.Total} (drones {sp.Drones}, walkers {sp.Walkers}, elites {sp.Elites}) · alive now: {alive}");
         }
 
         void DrawAnim()

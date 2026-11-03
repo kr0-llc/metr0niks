@@ -10,22 +10,21 @@ namespace Hardlight.Lab
     public sealed class Knob
     {
         public string Key, Group; public float Min, Max; public bool IsInt, IsFlag;
-        public Func<RulesProfile, float> Get; public Action<RulesProfile, float> Set;
-        public float Default => Get(RulesProfile.Default);
+        public Func<RulesProfile, HlMoveTune, float> Get; public Action<RulesProfile, HlMoveTune, float> Set;
+        public float Default => Get(RulesProfile.Default, HlMoveTune.Default);
     }
 
-    // The sliders (RulesProfile, step 1) and the greyed HlTune rows (step 2 turns them into sliders once the lead's tune knob exists).
+    // The sliders (RulesProfile and HlMoveTune fields) and the HlTune rows that are still fixed.
     public static class LabKnobs
     {
         public static readonly string[] Groups = { "Movement", "Weapons", "Enemies", "Rules" };
         public static readonly IReadOnlyList<Knob> All = Build();
 
-        // Read-only for now: HlTune consts the lab cannot change until a Raid takes an instance tune ("needs lead's tune knob").
+        // HlTune numbers that are still fixed: not in HlMoveTune, so the lab can show them but not change them.
         public static readonly (string Group, string[] Names)[] ReadOnly =
         {
-            ("Movement", new[] { "MechSpeed", "MechAccelTime", "LegTurn", "TorsoTurn", "Gravity", "DashSpeed", "DashTime", "DashHeat", "JetVy", "JetTime", "JetGravity", "JetCooldown", "JetHeat", "JetPush" }),
-            ("Weapons", new[] { "GunRate", "GunDmg", "GunSpread", "GunHeat", "GunRange", "PileDmg", "PileHeat", "PileReach", "PileCone", "PileRetract", "KnockTime", "StaggerTime" }),
-            ("Enemies", new[] { "DroneHp", "DroneSpeed", "DroneFireEvery", "DroneWindUp", "DroneShotSpeed", "DroneShotDmg", "WalkerHp", "WalkerSpeed", "WalkerTell", "WalkerCharge", "WalkerChargeSpeed", "WalkerDmg", "EliteHp", "EliteDmg" }),
+            ("Weapons", new[] { "GunRange", "GunStruct", "PileHeat", "PileCone", "PileRetract", "KnockTime", "StaggerTime" }),
+            ("Enemies", new[] { "DroneWindUp", "DroneSight", "DroneRange", "WalkerTell", "WalkerCharge", "WalkerEngage", "WalkerShove", "WalkerRecover", "EliteHp", "EliteDmg" }),
         };
 
         public static float TuneValue(string name) => Convert.ToSingle(typeof(HlTune).GetField(name, BindingFlags.Public | BindingFlags.Static).GetRawConstantValue());
@@ -41,8 +40,8 @@ namespace Hardlight.Lab
             l.Add(new Knob
             {
                 Key = "AirDash", Group = "Movement", Min = 0, Max = 1, IsFlag = true,
-                Get = p => p.Has(Features.AirDash) ? 1f : 0f,
-                Set = (p, v) => p.Features = v >= 0.5f ? p.Features | Features.AirDash : p.Features & ~Features.AirDash,
+                Get = (p, m) => p.Has(Features.AirDash) ? 1f : 0f,
+                Set = (p, m, v) => p.Features = v >= 0.5f ? p.Features | Features.AirDash : p.Features & ~Features.AirDash,
             });
             // Weapons: the timing ring, the ATB and the combo
             F(l, "Weapons", "RingTarget", 0.4f, 2f); F(l, "Weapons", "RingPerfect", 0.02f, 0.3f); F(l, "Weapons", "RingGood", 0.1f, 0.8f);
@@ -60,14 +59,45 @@ namespace Hardlight.Lab
                     l.Add(new Knob
                     {
                         Key = $"Wave{w + 1}.{cols[c]}", Group = "Enemies", Min = 0, Max = 12, IsInt = true,
-                        Get = p => p.Waves[wi][ci], Set = (p, v) => p.Waves[wi][ci] = (int)Math.Round(v),
+                        Get = (p, m) => p.Waves[wi][ci], Set = (p, m, v) => p.Waves[wi][ci] = (int)Math.Round(v),
                     });
                 }
             // Rules: scrap and the rest of the economy
             F(l, "Rules", "NormalKillScrap", 0f, 4f); F(l, "Rules", "PerfectKillScrap", 0f, 6f); F(l, "Rules", "CollapseKillBonus", 0f, 1f);
             F(l, "Rules", "ScrapMagnet", 0f, 40f); F(l, "Rules", "OvertimeScrap", 0f, 4f); F(l, "Rules", "ScrapStormMul", 1f, 3f);
             F(l, "Rules", "LvScrap", 0f, 1f); F(l, "Rules", "PodHeal", 0f, 1f); F(l, "Rules", "OverclockTime", 0f, 40f);
+            Moves(l);
             return l;
+        }
+
+        // Every HlMoveTune field: the mech's movement, the guns, the enemies' own numbers.
+        static void Moves(List<Knob> l)
+        {
+            const string M = "Movement", W = "Weapons", E = "Enemies";
+            T(l, M, "MechSpeed", 2f, 20f); T(l, M, "MechAccelTime", 0.05f, 2f); T(l, M, "Gravity", 5f, 80f);
+            T(l, M, "LegTurn", 1f, 15f); T(l, M, "TorsoTurn", 1f, 20f);
+            T(l, M, "DashSpeed", 5f, 60f); T(l, M, "DashTime", 0.1f, 1.5f); T(l, M, "DashHeat", 0f, 50f);
+            T(l, M, "JetVy", 5f, 60f); T(l, M, "JetTime", 0.1f, 2f); T(l, M, "JetGravity", 0f, 40f);
+            T(l, M, "JetCooldown", 0f, 4f); T(l, M, "JetHeat", 0f, 50f); T(l, M, "JetPush", 0f, 30f);
+            T(l, W, "GunRate", 1f, 40f); T(l, W, "GunDmg", 0.5f, 30f); T(l, W, "GunSpread", 0f, 0.3f); T(l, W, "GunHeat", 0f, 15f);
+            T(l, W, "PileDmg", 5f, 200f); T(l, W, "PileReach", 2f, 30f);
+            T(l, W, "PileMultPerfect", 0f, 6f); T(l, W, "PileMultGood", 0f, 6f); T(l, W, "PileMultMiss", 0f, 6f);
+            T(l, W, "PileKnockPerfect", 0f, 60f); T(l, W, "PileKnockGood", 0f, 60f); T(l, W, "PileKnockMiss", 0f, 60f);
+            T(l, E, "DroneHp", 10f, 500f); T(l, E, "DroneSpeed", 0.5f, 15f); T(l, E, "DroneFireEvery", 0.3f, 8f);
+            T(l, E, "DroneShotDmg", 0f, 50f); T(l, E, "DroneShotSpeed", 2f, 40f);
+            T(l, E, "WalkerHp", 20f, 1000f); T(l, E, "WalkerSpeed", 0.5f, 15f); T(l, E, "WalkerDmg", 0f, 100f); T(l, E, "WalkerChargeSpeed", 2f, 40f);
+        }
+
+        static void T(List<Knob> l, string group, string field, float min, float max)
+        {
+            var fi = typeof(HlMoveTune).GetField(field);
+            if (fi == null) throw new ArgumentException("HlMoveTune has no field " + field);
+            l.Add(new Knob
+            {
+                Key = field, Group = group, Min = min, Max = max,
+                Get = (p, m) => (float)fi.GetValue(m),
+                Set = (p, m, v) => fi.SetValue(m, v),
+            });
         }
 
         static void F(List<Knob> l, string group, string field, float min, float max, bool isInt = false)
@@ -77,8 +107,8 @@ namespace Hardlight.Lab
             l.Add(new Knob
             {
                 Key = field, Group = group, Min = min, Max = max, IsInt = isInt,
-                Get = p => Convert.ToSingle(fi.GetValue(p)),
-                Set = (p, v) => fi.SetValue(p, isInt ? (object)(int)Math.Round(v) : v),
+                Get = (p, m) => Convert.ToSingle(fi.GetValue(p)),
+                Set = (p, m, v) => fi.SetValue(p, isInt ? (object)(int)Math.Round(v) : v),
             });
         }
     }
