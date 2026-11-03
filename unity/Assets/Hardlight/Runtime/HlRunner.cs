@@ -142,8 +142,8 @@ namespace Hardlight.Runtime
             Cam.backgroundColor = new Color(0.5f, 0.52f, 0.68f);
             foreach (var l in GetComponentsInChildren<Light>())
                 if (l.type == LightType.Directional) { l.color = new Color(1f, 0.94f, 0.86f); l.intensity = 1.2f; }
-            Shader.SetGlobalVector("_HlGrade", new Vector4(0.25f, 1.05f, 1.0f, 0.09f));
-            Shader.SetGlobalVector("_HlHatch", new Vector4(0.14f, 0.05f, 0.22f, 0f));
+            Shader.SetGlobalVector("_HlGrade", new Vector4(0.36f, 1.34f, 0.95f, 0.075f));
+            Shader.SetGlobalVector("_HlHatch", new Vector4(0.22f, 0.06f, 0.3f, 0f));
             var ink = FindAnyObjectByType<InkLook>();
             if (ink != null)
             {
