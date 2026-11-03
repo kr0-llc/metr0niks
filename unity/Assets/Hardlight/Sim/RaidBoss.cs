@@ -57,7 +57,7 @@ namespace Hardlight.Sim
             var p = nearestPlayer(b.X, b.Z);
             if (p == null) { Fall(b, dt); return; }
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
-            bool sees = dist < SightAt(b.X, b.Z, HlTune.DroneSight * 1.2f) && Math.Abs(p.Y - b.Y) < 6 && Los(b.X, b.Y + b.H * .5f, b.Z, p.X, p.Y + HlTune.ChestY, p.Z);
+            bool sees = dist < HlTune.DroneSight * 1.2f && Math.Abs(p.Y - b.Y) < 6 && Los(b.X, b.Y + b.H * .5f, b.Z, p.X, p.Y + HlTune.ChestY, p.Z);
             if (rage && b.Swarm <= 0 && swarmAlive(b) < HlRoster.BossSwarmMax)
             {
                 b.State = EState.Roar; b.T = HlRoster.BossRoar;

@@ -85,8 +85,8 @@ await t('a mocked Claude brain drives the same pipeline', async () => {
     architect: (input) => ({
       lines: [
         {
-          target: 'enemy.scuttler',
-          grounding: ['enemy.scuttler', 'term.scrap', 'enemy.made-up'],
+          target: 'enemy.tick-drone',
+          grounding: ['enemy.tick-drone', 'term.scrap', 'enemy.made-up'],
           angle: 'the fuse',
         },
       ],
@@ -96,8 +96,8 @@ await t('a mocked Claude brain drives the same pipeline', async () => {
       lines: [
         {
           id: 'x',
-          text: 'Fuse cap off a Scuttler. Still warm. Banked as Scrap only if you get out.',
-          grounded_in: ['enemy.scuttler', 'term.scrap', 'faction.crew'],
+          text: 'Fuse cap off a Tick drone. Still warm. Banked as Scrap only if you get out.',
+          grounded_in: ['enemy.tick-drone', 'term.scrap', 'faction.crew'],
         },
       ],
     }),
@@ -130,8 +130,8 @@ await t('a mocked Claude brain drives the same pipeline', async () => {
   assert.deepEqual(calls, ['architect', 'lore-writer', 'narrative-check']);
   assert.ok(r.ok);
   assert.equal(r.lines[0].id, 'item.salvage-items.1');
-  assert.deepEqual(r.lines[0].grounded_in, ['enemy.scuttler', 'term.scrap']); // ids outside the plan are dropped
-  assert.deepEqual(r.plan.lines[0].grounding, ['enemy.scuttler', 'term.scrap']); // made-up ids never reach the writer
+  assert.deepEqual(r.lines[0].grounded_in, ['enemy.tick-drone', 'term.scrap']); // ids outside the plan are dropped
+  assert.deepEqual(r.plan.lines[0].grounding, ['enemy.tick-drone', 'term.scrap']); // made-up ids never reach the writer
 });
 
 await t(

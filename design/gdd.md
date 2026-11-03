@@ -244,7 +244,7 @@ Netsight is the mech's hack of the city grid: a holographic overview map of the 
 - **Abilities:** there are four Netsight abilities: Blackout, Decoy, Supply and Ping. You carry a hand of three, picked in the garage. The hand is part of the loadout and the save. It shows as cards at the bottom of the HUD with a cost, a glow when affordable and a pulse on every Bandwidth gain.
 - **Casting:** a fitted ability other than Ping is cast from the map with keys 1 to 3, in hand order, at the map cursor. The map stays up for 0.4 s to show the result, then the cast ends. Every cast is instant. A fitted Ping is cast with R at any time, without opening the map.
 - **Upgrades:** each ability can be upgraded twice, from Mk I to Mk III, in the garage, like a weapon. Each level cuts the ability's Bandwidth cost by 15% (Mk II 85%, Mk III 70% of the base, rounded). An upgrade costs 35 scrap for Mk II and 70 for Mk III, the same for every ability, so all four to Mk III cost 420. The level belongs to the ability and is never lost, not on a death either.
-- **Bandwidth:** the casting meter, 0 to 100, shared by the whole crew in co-op (the HUD shows who cast last). There is no passive fill. Gains: Perfect +10, walker kill +5, drone kill +2, chunk break +2. Overflow is wasted. A raid earns about 130 to 190, so 2 to 4 casts and a choice each time.
+- **Bandwidth:** the casting meter, 0 to 100, shared by the whole crew in co-op (the HUD shows who cast last). There is no passive fill. Gains: Perfect +10 (only when the heavy hits an enemy or a chunk), walker kill +5, drone kill +2, chunk break +2. Overflow is wasted. A raid earns about 130 to 190, so 2 to 4 casts and a choice each time.
 
 | Ability | Cost at Mk I | Effect |
 | --- | --- | --- |
@@ -258,6 +258,12 @@ Netsight is the mech's hack of the city grid: a holographic overview map of the 
 - **Blackout on bosses:** a boss shrugs it off faster: it shuts off for 30% of the duration (3 s at Mk I) instead of 10 s. The Warden's riders and platforms are ordinary enemies and shut off for the full time.
 - **Blackout on mechs:** it never affects mechs, hazards, pods or the city.
 - **Overlapping circles:** do not stack; an enemy's shut-off timer is the longest remaining.
+- **Late entrants:** an enemy that walks into a circle shuts off for the time the circle has left, at least 0.5 s so it does not flicker, and every shut-off enemy reboots when the circle ends.
+- **Dropping in:** an enemy that lands inside a circle shuts off for at most 3 s, so a cast at the start of a wave cannot skip it.
+- **Reboot:** survivors get 0.6 s of grace when they reboot, and any charge or wind-up they had restarts from zero.
+- **Kills while shut off:** an enemy killed while shut off pays the normal half of its scrap, even on a Perfect.
+- **Latched tick drones:** a tick drone latched to a mech lets go and is disabled where it hangs or falls.
+- **Snipers:** a shut-off rooftop sniper stays on its perch, disabled, and fires again when it reboots.
 - **Casting with too little Bandwidth:** nothing happens and the card flashes.
 - **Co-op:** any mech can spend the shared meter; a braced mech that is hit takes half damage.
 
@@ -395,7 +401,7 @@ Scrap is the only currency. One scrap cube is one scrap. Cubes must be picked up
 
 Sources that scale are multiplied by 1 + 0.10 × (level − 1) and rounded.
 
-**Kill payout:** a normal kill pays half the cubes above; a kill by a Perfect heavy pays the full amount, so a Perfect kill is worth four normal kills.
+**Kill payout:** a normal kill pays half the cubes above; a kill by a Perfect heavy pays the full amount, so a Perfect kill is worth four normal kills. An enemy killed while shut off by Blackout always pays the half.
 
 **How kill bonuses combine:** an enemy's cubes = base cubes × the level scale × 2 for a Perfect pile-bunker kill × 1.5 in Overtime × 1.5 for an Elite × (1 + the combo and the collapse or hazard percentages added together) × the kill payout, rounded once at the end. The multipliers multiply; the percentages add. Kills credited to nobody get the collapse or hazard bonus but no combo bonus.
 

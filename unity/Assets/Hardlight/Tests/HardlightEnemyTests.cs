@@ -146,15 +146,16 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Sniper_BlackoutBlindsIt_ItCannotTellAtAMechOutsideTheSightLimit()
+        public void Sniper_BlackoutShutsItOff_ItStaysOnItsPerchAndNeverTells()
         {
             var r = Quiet(); var m = Plaza(r); var s = Perched(r);
-            r.Blackouts.Add(new Blackout { X = s.X, Z = s.Z, T = 20f });
-            float d = (float)Math.Sqrt((s.X - m.X) * (s.X - m.X) + (s.Z - m.Z) * (s.Z - m.Z));
-            Assert.Greater(d, HlTune.BlackoutSight, "the mech is out past the blinded sight");
+            r.Blackouts.Add(new Blackout { Id = 1, X = s.X, Z = s.Z, T = 20f, Hit = new System.Collections.Generic.List<int>() });
             s.JumpIn = 999; s.T = -999;
+            float x0 = s.X, y0 = s.Y, z0 = s.Z;
             int tells = 0; for (int i = 0; i < 300; i++) { r.Step(new[] { Stand(m) }); tells += Count(r, HlEv.SniperTell); r.Events.Clear(); s.T = -999; }
+            Assert.Greater(s.Off, 0f, "it is shut off");
             Assert.AreEqual(0, tells);
+            Assert.AreEqual(x0, s.X, 1e-3f); Assert.AreEqual(y0, s.Y, 1e-3f); Assert.AreEqual(z0, s.Z, 1e-3f);
         }
 
         [Test]

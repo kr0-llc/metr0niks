@@ -188,7 +188,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.Knock: case HlEv.KnockImpact: case HlEv.Stagger: case HlEv.Marked:
                     foreach (var en in raid.Enemies) if (en.Id == e.A) return new Vector3(en.X, en.CentreY, en.Z);
                     return Feet(raid);
-                case HlEv.ChunkDamaged: case HlEv.ChunkStage: case HlEv.ChunkBroken: case HlEv.ChunkCreak: case HlEv.ChunkFall: case HlEv.ChunkLanded: case HlEv.ChunkMarked:
+                case HlEv.ChunkDamaged: case HlEv.ChunkStage: case HlEv.ChunkBroken: case HlEv.ChunkCreak: case HlEv.ChunkFall: case HlEv.ChunkLanded:
                     if (e.A >= 0 && e.A < raid.District.Chunks.Count) { var c = raid.District.Chunks[e.A]; return new Vector3(c.CentreX, c.CentreY - c.Drop, c.CentreZ); }
                     return Feet(raid);
                 default: return Feet(raid);

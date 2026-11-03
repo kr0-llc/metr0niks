@@ -127,7 +127,7 @@ namespace Hardlight.Sim
         // ---- mag-winch: the ATB heavy. A cable along the aim: a drone is reeled to WinchStandoff of the mech; a wall or a
         // walker reels the mech in; a Perfect on a pillar tears it out. Damage is WinchDmg x the ring's grade and power.
 
-        void fireWinch(Mech p, Grade grade)
+        bool fireWinch(Mech p, Grade grade)
         {
             bool perfect = grade == Grade.Perfect;
             float range = perfect ? HlTune.WinchRangePerfect : HlTune.WinchRange;
@@ -139,9 +139,10 @@ namespace Hardlight.Sim
                 if (e.Alive && !e.Dropping && RaySphere(tx, ty, tz, ux, uy, uz, e.X, e.CentreY, e.Z, HitRadius(e), out float t) && t < best) { best = t; hit = e; }
             bool wall = District.Ray(tx, ty, tz, ux, uy, uz, best, out int hx, out int hy, out int hz, out float wd) && wd < best;
             if (wall) { best = wd; hit = null; }
-            int what = 0;
+            int what = 0; bool connected = false;
             if (hit != null)
             {
+                connected = true;
                 bool drone = hit.Kind == EnemyKind.Drone;
                 float ex = p.X - hit.X, ez = p.Z - hit.Z, hd = (float)Math.Sqrt(ex * ex + ez * ez);
                 hitEnemy(hit, HlTune.WinchDmg, p.Idx, HitKind.Heavy, grade);
@@ -159,6 +160,7 @@ namespace Hardlight.Sim
                 var c = District.ChunkAtCell(hx, hy, hz);
                 if (c != null && c.Kind != ChunkKind.Ground)
                 {
+                    connected = true;
                     if (perfect && c.Kind == ChunkKind.Pillar) { District.Damage(hx, hy, hz, c.Hp + 1f, p.Idx); what = 4; }
                     else { District.Damage(hx, hy, hz, perfect ? HlTune.WinchStructPerfect : HlTune.WinchStruct, p.Idx); }
                 }
@@ -166,6 +168,7 @@ namespace Hardlight.Sim
             }
             Emit(HlEv.WinchHook, p.Idx, what, tx + ux * best, ty + uy * best, tz + uz * best, best, grade);
             addHeat(p, HlTune.PileHeat);
+            return connected;
         }
 
         // The mech slides toward (dx, dz) for WinchTime, stopping `stop` metres short of it, at most WinchReelMax.

@@ -70,6 +70,7 @@ namespace Metr0niks.Core
                 s.Hand = new[] { r.ReadByte(), r.ReadByte(), r.ReadByte() };
                 int m = r.ReadByte(); s.Salvaged = new List<string>(); for (int i = 0; i < m; i++) s.Salvaged.Add(Part(r.ReadByte()));
                 if (r.BaseStream.Position != r.BaseStream.Length) return "The code has extra data; copy it again whole.";
+                if (!Loadout.HandValid(s.Hand)) s.Hand = Loadout.MigrateHand(s.Hand);   // a code from before the Structural mark left (id 2) reads as the next power in
                 var bad = s.Validate(rules);
                 if (bad != null) return "The code is not a valid campaign: " + bad + ".";
                 save = s; return null;

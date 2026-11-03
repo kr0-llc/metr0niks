@@ -54,6 +54,8 @@ namespace Hardlight.Sim
         public float StuckT, StuckX, StuckZ;
         public float Strag;                               // seconds marked and far from every mech (the straggler recall)
         public float Wind;                                // a drone's wind-up before an orb (s left)
+        public float Off;                                 // Blackout (GDD-D76): seconds shut off (cannot move, fire, charge, plant or take a pod); hashed only when > 0
+        public bool OffFall;                              // a shut-off drone still falling to the floor
         public float SlowT;                               // Pack A: Cryo flash-vent slow, seconds left (enemy time runs at VentSlow)
         public float DmgMul = 1;                          // level scaling and Elite
         public bool Overclocked;                          // took an Overclock pod: fires twice as often
@@ -121,6 +123,7 @@ namespace Hardlight.Sim
         public readonly RaidStats Stats;
         public readonly Bandwidth Bandwidth = new Bandwidth();   // M3: the shared Netsight meter
         public readonly List<Blackout> Blackouts = new List<Blackout>();
+        int blackoutIds;
         public readonly List<Decoy> Decoys = new List<Decoy>();
         public bool Has(Condition c) => Plan != null && Plan.Condition == c;
         public bool Has(Twist t) => Plan != null && Plan.Twist == t;
@@ -317,7 +320,7 @@ namespace Hardlight.Sim
             if (q.Armor <= 0) { q.Armor = 0; q.Dead = true; q.Ring = -1; Emit(HlEv.MechDead, q.Idx, 0, q.X, q.Y, q.Z); }
         }
 
-        // ---- M3 powers: a press spends the shared meter, else PowerDenied; Blackout blinds a circle, the mark softens a pillar
+        // ---- M3 powers: a press spends the shared meter, else PowerDenied; Blackout shuts a circle of enemies off
 
         // A slot key (1 to 3) cast at the map point. It counts only while the overlay is open (the Netsight bit); the power is whatever the
         // pilot's hand holds in that slot.
@@ -338,7 +341,7 @@ namespace Hardlight.Sim
             Emit(HlEv.PowerCast, p.Idx, (int)power, x, y, z, cost);
             if (power == Power.Blackout)
             {
-                Blackouts.Add(new Blackout { X = x, Z = z, T = HlTune.BlackoutTime });
+                Blackouts.Add(new Blackout { Id = ++blackoutIds, X = x, Z = z, T = HlTune.BlackoutTime, Hit = new List<int>() });
                 Emit(HlEv.BlackoutStart, p.Idx, 0, x, y, z, HlTune.BlackoutRadius);
             }
             else if (power == Power.Decoy)
@@ -410,18 +413,78 @@ namespace Hardlight.Sim
             for (int i = Blackouts.Count - 1; i >= 0; i--)
             {
                 var b = Blackouts[i]; b.T -= dt;
-                if (b.T <= 0) { Blackouts.RemoveAt(i); Emit(HlEv.BlackoutEnd, 0, 0, b.X, 0, b.Z); } else Blackouts[i] = b;
+                if (b.T <= 0) { Blackouts.RemoveAt(i); Emit(HlEv.BlackoutEnd, 0, 0, b.X, 0, b.Z); continue; }
+                Blackouts[i] = b;
+                // every living, landed enemy inside that this circle has not shut off yet; a sniper mid-hop is caught when it lands
+                foreach (var e in Enemies)
+                    if (e.Alive && !e.Dropping && e.State != EState.Jump && !b.Hit.Contains(e.Id) && Dist2(e.X, e.Z, b.X, b.Z) <= HlTune.BlackoutRadius * HlTune.BlackoutRadius)
+                        shutOff(e, b, false);
             }
         }
 
+        // The circle shuts `e` off, once per circle. Ordinary: the circle's remaining time (a late entrant), at least BlackoutMinOff. Boss: BossBlackoutFrac of
+        // the circle, clamped to the time it has left (same minimum). An enemy that lands inside (landing) is off for at most BlackoutLandCap.
+        // Overlapping circles do not stack: the longest remaining time wins.
+        void shutOff(Enemy e, Blackout b, bool landing)
+        {
+            b.Hit.Add(e.Id);
+            float d = b.T;
+            if (e.Kind == EnemyKind.Boss) d = Math.Min(d, HlTune.BossBlackoutFrac * HlTune.BlackoutTime);
+            if (landing) d = Math.Min(d, HlTune.BlackoutLandCap);
+            d = Math.Max(HlTune.BlackoutMinOff, d);
+            if (e.Off >= d) return;
+            bool fresh = e.Off <= 0;
+            e.Off = d;
+            if (!fresh) return;
+            e.Vx = e.Vz = 0;   // it stops where it stands; a wind-up is cut at reboot
+            if (e.Latch >= 0) { e.Latch = -1; e.T = 0; }   // a latched tick lets go (and is disabled where it sits)
+            if (e.Kind == EnemyKind.Drone) e.OffFall = true;
+            Emit(HlEv.EnemyOff, e.Id, (int)e.Kind, e.X, e.CentreY, e.Z, d);
+        }
+
+        // A drop-in touched down: any circle it lands in shuts it off (for at most BlackoutLandCap).
+        void blackoutOnLand(Enemy e)
+        {
+            for (int i = 0; i < Blackouts.Count; i++)
+            {
+                var b = Blackouts[i];
+                if (!b.Hit.Contains(e.Id) && Dist2(e.X, e.Z, b.X, b.Z) <= HlTune.BlackoutRadius * HlTune.BlackoutRadius) shutOff(e, b, true);
+            }
+        }
+
+        // One tick of a shut-off enemy: it does nothing but obey gravity. Stagger still ticks; damage works as usual (hitEnemy).
+        void stepOff(Enemy b, float dt)
+        {
+            if (b.Stag > 0) b.Stag = Math.Max(0, b.Stag - dt);
+            if (b.Kind == EnemyKind.Drone)
+            {
+                if (!b.OffFall) return;
+                b.Vy -= HlTune.DropGravity * dt; b.Vy = Math.Max(b.Vy, -25f);
+                b.Y += b.Vy * dt;
+                float land = FloorAt(b.X, b.Z, 1f, b.Y) + b.R;
+                if (b.Y > land) return;
+                b.Y = land; b.Vy = 0; b.OffFall = false;
+                Emit(HlEv.DroneDown, b.Id, 0, b.X, b.Y, b.Z);
+            }
+            else if (b.Kind == EnemyKind.Sniper) sniperBody(b, dt);   // it stays on its perch; if the perch breaks it falls as usual
+            else Fall(b, dt);
+        }
+
+        // The circle is over: the enemy wakes with any charge or wind-up reset and a short grace before it may act.
+        void reboot(Enemy b)
+        {
+            b.Off = 0; b.OffFall = false;
+            b.Wind = 0; b.Cd = Math.Max(b.Cd, HlTune.BlackoutGrace);
+            if (b.State == EState.Tell || b.State == EState.Charge || b.State == EState.Slam || b.State == EState.Roar) { b.State = EState.Hunt; b.T = 0; b.HitDone = false; }
+            Emit(HlEv.EnemyOn, b.Id, (int)b.Kind, b.X, b.CentreY, b.Z);
+        }
+
+        // True when (x, z) is inside any live circle (views draw the enemies in it; the rules shut them off in updateBlackouts).
         public bool InBlackout(float x, float z)
         {
             foreach (var b in Blackouts) if (Dist2(x, z, b.X, b.Z) <= HlTune.BlackoutRadius * HlTune.BlackoutRadius) return true;
             return false;
         }
-
-        // How far an enemy at (x, z) can see: its usual sight, clamped inside a Blackout.
-        public float SightAt(float x, float z, float usual) => InBlackout(x, z) ? Math.Min(usual, HlTune.BlackoutSight) : usual;
 
         Mech nearestPlayer(float x, float z)
         {
@@ -708,7 +771,7 @@ namespace Hardlight.Sim
         {
             var h = StateHasher.Start();
             h.U((ulong)Tick); h.U(Rng.S); h.U((ulong)State); h.U((ulong)Wave); h.F(SpawnT); h.F(Breather); h.F(WaveT); h.F(ExitT); if (TailT > 0) { h.U(0x7A1); h.F(TailT); } h.B(Done); h.B(WavesOn);
-            h.F(Bandwidth.Value); h.U((ulong)Blackouts.Count); foreach (var bo in Blackouts) { h.F(bo.X); h.F(bo.Z); h.F(bo.T); }
+            h.F(Bandwidth.Value); h.U((ulong)Blackouts.Count); foreach (var bo in Blackouts) { h.U((ulong)bo.Id); h.F(bo.X); h.F(bo.Z); h.F(bo.T); h.U((ulong)bo.Hit.Count); foreach (var id in bo.Hit) h.U((ulong)id); }
             if (Decoys.Count > 0) { h.U(0xDEC0); h.U((ulong)Decoys.Count); foreach (var d in Decoys) { h.F(d.X); h.F(d.Y); h.F(d.Z); h.F(d.T); } }
             h.U((ulong)EnemyIds); h.F(MechSpeed); h.U((ulong)LevelNo); h.B(Choosing); h.B(Overtime); h.F(ChooseT); h.U((ulong)ContractProgress); h.B(ContractDone);
             if (Plan != null) { h.U((ulong)Plan.Contract); h.U((ulong)Plan.Condition); h.U((ulong)Plan.Twist); }
@@ -735,6 +798,7 @@ namespace Hardlight.Sim
                 h.F(e.KnockT); h.F(e.KVx); h.F(e.KVz); h.F(e.KStruct); h.U((ulong)(e.KnockBy + 1)); h.F(e.Cx); h.F(e.Cz); h.B(e.HitDone);
                 h.F(e.StuckT); h.F(e.StuckX); h.F(e.StuckZ); h.F(e.Wind); h.F(e.DmgMul); h.U((ulong)(e.PodId + 1)); h.B(e.Overclocked); h.U((ulong)(e.LastBy + 1)); h.U((ulong)e.LastKind); h.U((ulong)e.LastGrade);   // killBot reads LastGrade (a Perfect kill doubles scrap)
                 if (e.SlowT > 0) h.F(e.SlowT);
+                if (e.Off > 0 || e.OffFall) { h.U(0x0FF); h.F(e.Off); h.B(e.OffFall); }
                 if (e.Roster) { h.U(0x4A5); h.U((ulong)(e.Perch + 1)); h.F(e.Ax); h.F(e.Ay); h.F(e.Az); h.F(e.JumpIn); h.F(e.FallFrom); h.F(e.Aux); h.F(e.Retry); h.U((ulong)(e.Latch + 1)); h.F(e.Shield); h.U((ulong)e.Phase); h.U((ulong)e.Owner); h.F(e.Weak); h.F(e.Swarm); h.F(e.Crouch); h.F(e.FinX); h.F(e.FinY); h.F(e.FinZ); }
             }
             if (packLeft > 0) { h.U(0x7AC); h.U((ulong)packLeft); h.F(packX); h.F(packZ); }

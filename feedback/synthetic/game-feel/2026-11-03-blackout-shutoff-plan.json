@@ -1,0 +1,219 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-03-blackout-shutoff-plan",
+  "date": "2026-11-03",
+  "mode": "plan",
+  "brief": {
+    "request_id": "2026-11-03-blackout-shutoff-plan",
+    "mode": "plan",
+    "question": "Does the Blackout shutoff rule feel good and stay fair? Is a 10 s full-stop of everything in 24 m, for 40 Bandwidth, a clear payoff that does not trivialise a wave, and does the boss shrug (3 s) read as resistance and not a bug? What cues must the player get?",
+    "scope": ["design/gdd.md#netsight", "BOARD.md#blackout-shutoff-and-structural-mark-removal-plan", "design/gdd.md#raid-rules"],
+    "change_ref": "BOARD.md#blackout-shutoff-and-structural-mark-removal-plan",
+    "evidence": [],
+    "budget": { "max_findings": 10 }
+  },
+  "inputs_read": [
+    { "path": "BOARD.md" },
+    { "path": "design/gdd.md" },
+    { "path": "unity/Assets/Hardlight/Sim/HlTune.cs" },
+    { "path": "feedback/synthetic/game-feel/2026-11-02-hardlight-m2-loop-plan.json" }
+  ],
+  "verdict": "concerns",
+  "summary": "The rule is a strong, readable payoff on paper and 40 of 100 Bandwidth keeps it from trivialising a raid (2 to 4 casts). Risks are in the cues and edges: the shut-off state must be unmistakable on every enemy, the 3 s boss shrug needs its own cue, the reboot moment needs a grace beat, and shooting frozen targets refunds Bandwidth. No capture or sweep exists, so all on paper.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "The shut-off state must read on every enemy kind at a glance, or frozen walkers look like a bug or lag",
+      "evidence": [
+        { "path": "BOARD.md", "line": 28, "quote": "`ActorViews` (dark, dim emissive while `Off > 0`; no new art)" },
+        { "path": "design/gdd.md", "line": 599, "quote": "Blackout power-down (a falling drone whine, then silence); Blackout reboot" }
+      ],
+      "recommendation": "Dim emissive alone is thin against a bright city in the heat of a wave. Require three layers: (1) perceivable: the circle ring and floor dome stay up for the full 10 s with a draining edge, power-down is a one-frame flash plus the whine; (2) interpretable: every off enemy gets the same off-glyph (small pink X or static crackle above the head), identical across drone, walker, Bulwark, sniper, tick, so a sniper frozen on its perch is not mistaken for idle; (3) timely: a 2 s reboot warning (emissive flicker, rising hum) so reboot is never a surprise. Pause the idle animation rather than blending to a pose, so the freeze reads as power loss.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "cast and the first 1 s after",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "The walkers stopped and I was not sure whether the game froze" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "Off glyph and reboot warning", "file": "unity/Assets/Hardlight/Runtime/Feel/HlBlackoutFx.cs", "now": "dim emissive only", "try": "off glyph on all kinds, 2 s flicker before EnemyOn" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "Boss 3 s shrug can read as a bug unless the boss shows the attempt and the resistance",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 258, "quote": "it shuts off for 30% of the duration (3 s at Mk I) instead of 10 s" },
+        { "path": "BOARD.md", "line": 23, "quote": "Boss: first contact with a circle sets `Off = 3 s` (30% of `BlackoutTime`" }
+      ],
+      "recommendation": "Two bad outcomes: the boss twitches for 3 s and the player cannot tell why it moved again (looks like a missed hit), or the boss never reacts visibly. Give the boss its own cue: a harder stagger pose, sparks, a different low note than the whine, and a visible resist segment on the boss bar that runs out at 3 s with a reboot tick. Because first contact fires the 3 s and BlkImmune stops a re-shut, casting with the boss at the circle edge starts the clock early; the cursor preview should say 'boss resists 3 s'. Tell the player once at the first boss. The Warden's riders freeze 10 s while the boss moves after 3 s: good contrast, but only if riders carry the standard off glyph.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "raid",
+        "beat": "wave 3 boss, cast on the boss",
+        "dimension": "feedback_juice",
+        "risk": { "type": "frustration", "player_moment": "I spent 40 and the boss moved after three seconds and I did not understand why" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "mk": "I", "boss_off_s": 3, "common_off_s": 10 },
+          { "note": "minigun about 44 dps for 3 s is about 130 damage: a window for one Perfect and a reposition, not a kill" }
+        ],
+        "knobs": [
+          { "param": "BossBlackoutFrac", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "0.3 (3 s)", "try": "keep; sweep 0.3 vs 0.4 only if boss fights feel unaffected" },
+          { "param": "Boss resist cue", "file": "unity/Assets/Hardlight/Runtime/Feel/HlBlackoutFx.cs", "now": "none planned", "try": "own sting, spark burst, boss-bar segment" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "Does not trivialise a wave on paper, but the kill refund makes the effective cost about 26 to 30",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 77, "quote": "WalkerHp = 160f" },
+        { "path": "design/gdd.md", "line": 247, "quote": "Gains: Perfect +10, walker kill +5, drone kill +2, chunk break +2. Overflow is wasted." }
+      ],
+      "recommendation": "In 10 s of stationary targets a minigun (44 dps, earlier review) kills about 2 walkers (160 HP) or 6 to 7 drones (60 HP): +10 to +14 back, more with Perfects, which never get dodged by frozen targets. Net cost is about 26 to 30 of 40. That is rewarding, not a farm, and 2 to 4 casts a raid stops it being spammed. But a cast into level 1 wave 5 (5 drones, 1 walker) can clear the wave in the window: a once-per-raid wave skip, acceptable. Grade it with the autopilot: casts per raid (target 1 to 3), kills in window, net Bandwidth per cast.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "Blackout cast into a full wave",
+        "dimension": "reward_cadence",
+        "risk": { "type": "disengagement", "player_moment": "I cast it, shot everything for free, and the wave was over before it started" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "target": "walkers killed in 10 s", "est": 2, "refund": 10 },
+          { "target": "drones killed in 10 s", "est": "6 to 7", "refund": "12 to 14" },
+          { "target": "net Bandwidth cost", "est": "26 to 30", "refund": "of 40" }
+        ],
+        "knobs": [
+          { "param": "BlackoutCost", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "40", "try": "keep 40; sweep 35 to 50 after the autopilot reports casts per raid" },
+          { "param": "BlackoutRadius", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "24", "try": "keep; if waves vanish try 20" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "Late entrants shut off for the time left: keep it (question a), but a 0.4 s entrant flickers",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 261, "quote": "an enemy that walks into a circle shuts off for the time the circle has left, and every shut-off enemy reboots when the circle ends" },
+        { "path": "BOARD.md", "line": 32, "quote": "does a late entrant shut off for 3 s (planned) or the full 10 s?" }
+      ],
+      "recommendation": "Keep the time-left rule: no enemy gets longer than the player's window and there is one reboot moment, one cue. Full 10 s for entrants would let a player stretch the cast. The risk is cosmetic: an enemy that freezes with 0.4 s left flashes off and on. Show the circle's remaining time on the ring and add a floor: no new shut-off in the last 0.5 s. The ring should pulse where an entrant hits it, which also teaches the boundary.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "last 2 s of a circle",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "An enemy froze and unfroze in half a second and I did not see why" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "EntrantFloor (new)", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "none", "try": "skip shut-off when circle.T < 0.5 s" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "Reboot is the unfair moment: all survivors wake together next to a player who walked in among them",
+      "evidence": [
+        { "path": "BOARD.md", "line": 23, "quote": "so a late entrant is off until the circle ends and survivors reboot together" },
+        { "path": "design/gdd.md", "line": 251, "quote": "When it ends, survivors reboot in place." }
+      ],
+      "recommendation": "The Player moment has the player walking among frozen walkers, so at reboot they stand in reach. Add a reboot grace of about 0.6 s with no attack and reset the charge wind-up to zero (the plan freezes Cd, so a frozen wind-up that completes on reboot is the worst case). Drones already climb back to hover before firing; walkers need the same beat. Pair with the 2 s reboot warning in GF-1.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "second 10 of a cast",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "The Blackout ended and a walker I was standing next to hit me at once" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "RebootGrace (new)", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "none; Cd frozen", "try": "0.6 s no attack after Off ends; Wind reset to 0" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "Latched tick (b) and perched sniper (d): release the tick, keep the sniper perched, and say so on the card",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 263, "quote": "a shut-off rooftop sniper stays on its perch, disabled, and fires again when it reboots" },
+        { "path": "design/gdd.md", "line": 262, "quote": "a tick drone latched to a mech lets go and is disabled where it hangs or falls" }
+      ],
+      "recommendation": "(b) Release the tick: a frozen but harmless tick on the mech is a visual trap, and the release is a relief beat; give it a drop animation, a clink and the off glyph so the damage stopping reads as the cause. (d) Yes, the sniper stays perched. Most snipers sit outside a 24 m circle on the street, so Blackout will not stop the enemy that most needs a break; say so on the card ('Snipers out of range keep firing') and make the cursor preview count them as not covered. Shut-off snipers must lose their laser line.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "tick on the mech, sniper on a roof",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I cast Blackout and the sniper kept shooting me from the roof" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "Blackout card tooltip", "file": "unity/Assets/Hardlight/Runtime/HlHud.cs", "now": "cost only", "try": "24 m, 10 s. Bosses 3 s. Snipers out of range keep firing" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "The map is up for 0.4 s after the cast, so the drone fall can finish before the player sees it",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 245, "quote": "The map stays up for 0.4 s to show the result, then the cast ends. Every cast is instant." },
+        { "path": "design/gdd.md", "line": 242, "quote": "While it is open the mech braces: it cannot move or fire and takes half damage." }
+      ],
+      "recommendation": "The Player moment (drones plummet out of the sky) happens in the world while the player looks at the map. Make the drone fall last 1.2 to 1.8 s so it is still going when the map closes, and use the 0.4 s for the map result: circle flash, enemy icons greying, count. Cue order: card click and Bandwidth drain, whine on cast, silence on landing. Without a long enough fall the power-down is seen only as icons.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "key 1 to 3 on the map, then back to the street",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "I cast it on the map and missed the drones falling" },
+        "rubric": { "readable": 2, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "Drone fall duration", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "not set (OffFall)", "try": "1.2 to 1.8 s; fall starts on cast" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "low",
+      "title": "10 s is right; the quiet needs a sound bed, and upgrades should cut cost, not lengthen it",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 251, "quote": "Cut the network in a 24 m circle for 10 s." }
+      ],
+      "recommendation": "10 s is about three walker kills: long enough to feel powerful, short enough to end before boredom. Keep it. Silence is the payoff, so duck combat music and ambience to a hum during the window and let the reboot warning bring them back. The GDD already makes Mk II and III cheaper, not longer: keep that.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "seconds 2 to 8 of the window",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "It was quiet only if I looked" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "Music and ambience duck", "file": "unity/Assets/Hardlight/Runtime/Feel/HlMusic.cs", "now": "none planned", "try": "duck to 25% for the window, rise at the reboot warning" }
+        ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "How any of it feels: no capture, play log or sweep exists (plan mode, on paper only).",
+    "Autopilot figures: Blackout casts per raid, kills in window, net Bandwidth; verifier sweep needed.",
+    "Co-op: overlapping circles from two players and shared Bandwidth blame.",
+    "Exploit angles (pods, latched tick, spawn drop-in cast): exploit-hunter's brief.",
+    "Question (c), Night as a separate slice: not a feel question.",
+    "Mk II and III cost steps (34 and 28) against the same 10 s window."
+  ]
+}

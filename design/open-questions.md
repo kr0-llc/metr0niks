@@ -124,7 +124,6 @@ Moved out of the GDD text when it became Hardlight only (GDD-D74).
 | Target audience, player fantasy and what makes it fun are not written (the draft fun line is in proposals) | kr0 |
 | Accessibility: reduced effects and the camera views exist; is more wanted (colour-blind marks, remappable keys)? | kr0 |
 | Level design: the five bands and the district checks (GDD, The district) should match `level-design.md` and `city-planning.md`, which still describe the voxel map and the megacity | architect |
-| Phones (GDD-D58) is still Proposed | kr0 |
 | Netsight upgrade values (35 and 70 scrap, cost down 15% a level) are proposed; kr0 may prefer upgrades that strengthen the effect instead of cutting the cost | kr0 |
 | Boss resistance to Blackout is 30% of the duration (3 s); tune in the sweep | architect |
 | Story: the bible premise is updated but proposed; the Krew name, the State's face, whether the climb ever stops resetting after the prototype (the reset is a prototype placeholder), and the cast | kr0 |

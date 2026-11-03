@@ -11,7 +11,7 @@ namespace Metr0niks.Core
         public readonly Dictionary<string, int> Mk = new Dictionary<string, int>();
 
         // The Netsight hand (netsight redesign, 2026-11-02): three of the five powers, by id (1 Blackout, 2 Structural mark,
-        // 3 Ping, 4 Decoy, 5 Supply; the sim's Power enum). Slot keys 1 to 3 cast them. Default = Blackout, Decoy, Supply (see HandPowers).
+        // 3 Ping, 4 Decoy, 5 Supply; the sim's Power enum; id 2 is retired and never cast). Slot keys 1 to 3 cast them. Default = Blackout, Decoy, Supply (see HandPowers).
         public const int HandSize = 3, PowerCount = 5;
         // QA fix round 1 (kr0): Structural mark (2) is gone and Ping (3) moved to the R key, outside the hand. The hand is Blackout, Decoy and Supply
         // (ids 1, 4, 5) until more powers exist; the ids keep their numbers. An old saved hand migrates through MigrateHand.

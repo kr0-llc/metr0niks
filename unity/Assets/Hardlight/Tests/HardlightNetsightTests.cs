@@ -54,6 +54,8 @@ namespace Hardlight.Tests
             r.hitEnemy(w, 40, 0, HitKind.Light, Grade.None);
             Assert.AreEqual(HlTune.BwWalker, r.Bandwidth.Value - before, 1e-4f, "a credited walker kill");
             r.Bandwidth.Value = HlTune.BwDrone;
+            Raid.Forward(m.Aim, out float pfx, out float pfz);   // GDD-D77: the Perfect pays only when the heavy hits something
+            r.Enemies.Add(new Enemy { Id = 3, Kind = EnemyKind.Walker, X = m.X + pfx * 4f, Y = m.Y, Z = m.Z + pfz * 4f, Hp = 9999, MaxHp = 9999, R = HlTune.WalkerRadius, H = HlTune.WalkerHeight });
             m.Atb = RulesProfile.Default.AtbFill;
             for (int t = 0; t < 60; t++) r.Step(new[] { Idle(m, PilotInput.Heavy) });
             r.Step(new[] { Idle(m) });
@@ -76,22 +78,21 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Brownout_ClampsSightInsideItsCircleForTenSeconds_NotOutside()
+        public void ABlackoutCircle_CostsFortyAndLastsTenSeconds()
         {
             var r = Quiet(); var m = r.Mechs[0]; r.Bandwidth.Value = 100;
             float cx = m.X + 40, cz = m.Z;
             Cast(r, Power.Blackout, cx, m.Y, cz);
             Assert.AreEqual(HlTune.BlackoutCost, 100 - r.Bandwidth.Value, 1e-4f);
-            Assert.AreEqual(HlTune.BlackoutSight, r.SightAt(cx + 10, cz, HlTune.DroneSight), "inside");
-            Assert.AreEqual(HlTune.DroneSight, r.SightAt(cx + HlTune.BlackoutRadius + 2, cz, HlTune.DroneSight), "outside");
+            Assert.AreEqual(1, r.Blackouts.Count); Assert.IsTrue(r.InBlackout(cx + 10, cz)); Assert.IsFalse(r.InBlackout(cx + HlTune.BlackoutRadius + 2, cz));
             for (int t = 0; t < (int)(HlTune.BlackoutTime * FixedClock.Hz) - 4; t++) r.Step(new[] { Idle(m) });
             Assert.AreEqual(1, r.Blackouts.Count, "still on just before 10 s");
             for (int t = 0; t < 6; t++) r.Step(new[] { Idle(m) });
-            Assert.AreEqual(0, r.Blackouts.Count); Assert.AreEqual(HlTune.DroneSight, r.SightAt(cx, cz, HlTune.DroneSight));
+            Assert.AreEqual(0, r.Blackouts.Count);
         }
 
         [Test]
-        public void ABlindedDrone_HoldsItsFire()
+        public void ADroneInsideACircle_HoldsItsFire()
         {
             int Shots(bool brownout)
             {
@@ -103,7 +104,7 @@ namespace Hardlight.Tests
                 return n;
             }
             Assert.That(Shots(false), Is.GreaterThan(0), "a drone 30 m out fires");
-            Assert.AreEqual(0, Shots(true), "blinded to 15 m, it holds");
+            Assert.AreEqual(0, Shots(true), "shut off, it cannot fire");
         }
 
         [Test]
@@ -190,7 +191,7 @@ namespace Hardlight.Tests
         [Test]
         public void EachPower_HasItsCost()
         {
-            Assert.AreEqual(40f, Bandwidth.Cost(Power.Blackout)); Assert.AreEqual(0f, Bandwidth.Cost(Power.StructuralMark), "Structural mark was removed");
+            Assert.AreEqual(40f, Bandwidth.Cost(Power.Blackout)); Assert.AreEqual(0f, Bandwidth.Cost(Power.Retired2), "the Structural mark was removed: id 2 is never cast");
             Assert.AreEqual(20f, Bandwidth.Cost(Power.Ping)); Assert.AreEqual(25f, Bandwidth.Cost(Power.Decoy)); Assert.AreEqual(50f, Bandwidth.Cost(Power.Supply));
         }
 

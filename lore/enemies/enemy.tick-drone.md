@@ -1,8 +1,8 @@
 ---
-id: enemy.scuttler
+id: enemy.tick-drone
 type: enemy
-name: Scuttler
-aliases: [tick drone]
+name: Tick drone
+aliases: []
 status: proposed
 summary: "A small crawling bomb that comes in packs of four and blows up next to mechs."
 relations: 

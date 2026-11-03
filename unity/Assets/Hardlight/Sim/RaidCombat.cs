@@ -112,7 +112,7 @@ namespace Hardlight.Sim
         // (none with siege treads). sim.js fireBuster, made hitscan.
         static readonly int[] BlastOffsets = { 0, 0, 0, 3, 0, 0, -3, 0, 0, 0, 3, 0, 0, -3, 0, 0, 0, 3, 0, 0, -3 };
 
-        void fireBuster(Mech p, Grade grade)
+        bool fireBuster(Mech p, Grade grade)
         {
             // the cannon sits on the right arm: the minigun's left-arm muzzle, mirrored
             Forward(p.Aim, out float fx, out float fz);
@@ -127,12 +127,13 @@ namespace Hardlight.Sim
             if (wall) { best = wd; hit = null; }
             float bx = tx + ux * best, by = ty + uy * best, bz = tz + uz * best;
             Emit(HlEv.BusterBlast, p.Idx, 0, bx, by, bz, HlTune.BusterBlast, grade, tx, ty, tz);
-            if (hit != null) hitEnemy(hit, HlTune.BusterDmg, p.Idx, HitKind.Heavy, grade);
+            bool connected = false;
+            if (hit != null) { hitEnemy(hit, HlTune.BusterDmg, p.Idx, HitKind.Heavy, grade); connected = true; }
             foreach (var e in Enemies)
             {
                 if (!e.Alive || e == hit) continue;
                 float ex = e.X - bx, ey = e.CentreY - by, ez = e.Z - bz;
-                if (ex * ex + ey * ey + ez * ez <= HlTune.BusterBlast * HlTune.BusterBlast) hitEnemy(e, HlTune.BusterDmg, p.Idx, HitKind.Heavy, grade);
+                if (ex * ex + ey * ey + ez * ez <= HlTune.BusterBlast * HlTune.BusterBlast) { hitEnemy(e, HlTune.BusterDmg, p.Idx, HitKind.Heavy, grade); connected = true; }
             }
             if (wall)
             {
@@ -143,22 +144,25 @@ namespace Hardlight.Sim
                     int cx = hx + BlastOffsets[k], cy = hy + BlastOffsets[k + 1], cz = hz + BlastOffsets[k + 2];
                     var c = District.ChunkAtCell(cx, cy, cz);
                     if (c == null || !done.Add(c.Id)) continue;
+                    connected = true;
                     District.Damage(cx, cy, cz, st, p.Idx);
                 }
             }
             if (!p.Stats.Immune) { p.ShoveT = 0.3f; p.ShoveX = -fx * HlTune.BusterRecoil / 0.3f; p.ShoveZ = -fz * HlTune.BusterRecoil / 0.3f; }
+            return connected;
         }
 
         internal void firePile(Mech p, Grade grade)
         {
             bool perfect = grade == Grade.Perfect;
             p.Atb = 0; p.Ring = -1; p.PileT = 0.4f; p.LastGrade = grade; p.ComboT = 0;
-            if (perfect) { setCombo(p, Combo.AfterPerfect(Rules, p.Combo)); Bandwidth.Add(HlTune.BwPerfect); }
+            if (perfect) setCombo(p, Combo.AfterPerfect(Rules, p.Combo));   // the +BwPerfect Bandwidth waits for the heavy to connect (GDD-D77)
             else if (grade == Grade.Miss) { setCombo(p, 1); if (p.Stats.Heavy == HeavyKind.Pile || p.Stats.Heavy == HeavyKind.Winch) p.Retract = HlTune.PileRetract; }
             var gs = Stats.At(p.Idx, Wave); if (perfect) gs.Perfect++; else if (grade == Grade.Good) gs.Good++; else gs.Miss++;
             shakeTicks(p, 1, grade);   // any heavy smashes the ticks riding this mech first (pile, winch, bunker-buster)
-            if (p.Stats.Heavy == HeavyKind.Buster) { fireBuster(p, grade); return; }
-            if (p.Stats.Heavy == HeavyKind.Winch) { fireWinch(p, grade); return; }
+            if (p.Stats.Heavy == HeavyKind.Buster) { perfectPays(perfect, fireBuster(p, grade)); return; }
+            if (p.Stats.Heavy == HeavyKind.Winch) { perfectPays(perfect, fireWinch(p, grade)); return; }
+            bool connected = false;
             Forward(p.Aim, out float ca, out float sa);
             float reach = Move.PileReach;
             Emit(HlEv.Heavy, p.Idx, 0, p.X + ca * reach, p.Y + HlTune.EyeHeight - 1.5f * HlTune.MechScale, p.Z + sa * reach, 0, grade);
@@ -171,7 +175,7 @@ namespace Hardlight.Sim
                 if (d > reach + b.R + HlTune.MechRadius) continue;
                 float ang = Math.Abs((float)Math.Atan2(ca * dz - sa * dx, ca * dx + sa * dz));
                 if (d > b.R && ang > HlTune.PileCone + Math.Atan2(b.R, d)) continue;
-                hitEnemy(b, Move.PileDmg, p.Idx, HitKind.Heavy, grade);
+                hitEnemy(b, Move.PileDmg, p.Idx, HitKind.Heavy, grade); connected = true;
                 float k = Move.PileKnock(grade);
                 if (b.Alive && k > 0 && b.Kind != EnemyKind.Boss) knockBot(b, ca, sa, k, perfect ? HlTune.KnockStruct : HlTune.KnockStruct * 0.5f, p.Idx);
             }
@@ -183,10 +187,14 @@ namespace Hardlight.Sim
                 if (!District.Ray(p.X + ca * HlTune.MechRadius * .5f, p.Y + h, p.Z + sa * HlTune.MechRadius * .5f, ca, 0, sa, reach + HlTune.MechRadius, out int hx, out int hy, out int hz, out _)) continue;
                 var c = District.ChunkAtCell(hx, hy, hz);
                 if (c == null || c.Id == done) continue;
-                done = c.Id;
+                done = c.Id; connected = true;
                 District.Damage(hx, hy, hz, st, p.Idx);
             }
+            perfectPays(perfect, connected);
         }
+
+        // A Perfect heavy pays its Bandwidth only when it hit an enemy or a chunk (GDD-D77).
+        void perfectPays(bool perfect, bool connected) { if (perfect && connected) Bandwidth.Add(HlTune.BwPerfect); }
 
         // ---- the hit path (GDD-D48): base x grade (heavy) x 1.5 if staggered x armour resist, rounded once; a Perfect staggers
 
@@ -230,7 +238,7 @@ namespace Hardlight.Sim
             int count = ScrapPayout.Cubes(Rules, new ScrapPayout.Kill
             {
                 Rolled = lo + Rng.Range(0, hi - lo + 1),
-                PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect,
+                PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect && b.Off <= 0,   // GDD-D76: a shut-off enemy pays the normal half even on a Perfect
                 EliteMul = b.Elite ? HlTune.EliteScrap : b.Kind == EnemyKind.Boss ? HlRoster.BossScrapMul : 1f,
                 Level = LevelNo, ScrapStorm = Has(Condition.ScrapStorm), Overtime = Overtime,
                 Combo = pl != null ? pl.Combo : 1,

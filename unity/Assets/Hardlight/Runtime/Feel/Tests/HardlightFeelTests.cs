@@ -275,14 +275,6 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void AMarkedPillarMakesASoundAndSparks()
-        {
-            var c = FeelCues.For(new HlEvent { Type = HlEv.ChunkMarked });
-            Assert.AreNotEqual(Sfx.None, c.Sound);
-            Assert.AreEqual(Burst.Sparks, c.Burst);
-        }
-
-        [Test]
         public void MarkGlowPulsesButNeverGoesDark()
         {
             for (float t = 0; t < 4f; t += 0.05f)

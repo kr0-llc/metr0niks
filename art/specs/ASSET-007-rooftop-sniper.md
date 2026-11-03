@@ -1,10 +1,10 @@
 ---
 id: ASSET-007
-name: "Rooftop sniper (bounty sniper) reference board"
+name: "Rooftop sniper reference board"
 category: enemy
 status: canon
 owner: art-director
-lore_ids: [faction.government, enemy.bounty-sniper]
+lore_ids: [faction.government, enemy.rooftop-sniper]
 target: reference
 size: 2752x1536 (kept at 1920x1072 jpg)
 format: jpg
@@ -28,7 +28,7 @@ kr0, 2026-11-02, on ASSET-002: "let's add as canon the government units and thei
 
 ## Prompt
 
-The unit: the Rooftop sniper (bounty sniper), a lanky MACHINE, not a human: a crouching spider-legged robot about 6.3 metres tall that perches on a small rooftop pad, with a very long laser rifle, a tall sensor head with three red lamp eyes, and a thin red targeting beam that tells its shot. Show it crouched on a small square rooftop ledge in each view. A character reference sheet in the INK LOOK of the reference images: hand-inked black linework with slightly wobbly pen lines, flat watercolour washes on a cream paper sheet with visible paper grain, chunky readable shapes. The sheet shows ONE government security unit of a cyberpunk city, drawn four times in a row on the cream paper with soft shadow puddles under each: a front view, a side view, a rear view, and on the right a scale view standing next to a chunky rust-tan crew mech exactly 10 metres tall (rounded armour, pink glowing lens) drawn at the same scale. Government colour rule: the unit has red armour panels on a dark gunmetal frame, glowing red lamp eyes, black and yellow hazard bands, hard angles, symmetric matching panels, issued and identical, no pink and no cyan anywhere on the unit. Its weapon fires a bright red laser beam, shown once in the side view. A single clean sheet: no text, no labels, no captions, no title, no numbers, no letters, no logos, no arrows.
+The unit: the Rooftop sniper, a lanky MACHINE, not a human: a crouching spider-legged robot about 6.3 metres tall that perches on a small rooftop pad, with a very long laser rifle, a tall sensor head with three red lamp eyes, and a thin red targeting beam that tells its shot. Show it crouched on a small square rooftop ledge in each view. A character reference sheet in the INK LOOK of the reference images: hand-inked black linework with slightly wobbly pen lines, flat watercolour washes on a cream paper sheet with visible paper grain, chunky readable shapes. The sheet shows ONE government security unit of a cyberpunk city, drawn four times in a row on the cream paper with soft shadow puddles under each: a front view, a side view, a rear view, and on the right a scale view standing next to a chunky rust-tan crew mech exactly 10 metres tall (rounded armour, pink glowing lens) drawn at the same scale. Government colour rule: the unit has red armour panels on a dark gunmetal frame, glowing red lamp eyes, black and yellow hazard bands, hard angles, symmetric matching panels, issued and identical, no pink and no cyan anywhere on the unit. Its weapon fires a bright red laser beam, shown once in the side view. A single clean sheet: no text, no labels, no captions, no title, no numbers, no letters, no logos, no arrows.
 
 `art/prompts/ASSET-007-rooftop-sniper-r1.txt`. References: `art/boards-hardlight/ink-enemies.jpg`, `art/boards-hardlight/ink-gameplay.jpg`.
 

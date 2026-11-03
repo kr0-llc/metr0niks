@@ -46,7 +46,7 @@ namespace Hardlight.Sim
             if (lured) { gx = dec.X; gz = dec.Z; }
             else
             {
-                bool sees = dist < SightAt(b.X, b.Z, HlRoster.TickSight) && Math.Abs(p.Y - b.Y) < 6 && Los(b.X, b.Y + b.H * 0.5f, b.Z, p.X, p.Y + HlTune.ChestY, p.Z);
+                bool sees = dist < HlRoster.TickSight && Math.Abs(p.Y - b.Y) < 6 && Los(b.X, b.Y + b.H * 0.5f, b.Z, p.X, p.Y + HlTune.ChestY, p.Z);
                 if (!sees || dist > 30)
                 {
                     int n = Nav.NodeAt(b.X, b.Y, b.Z), nx = Nav.Downhill(Flow, n);
