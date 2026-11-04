@@ -4,7 +4,7 @@ name: "Netsight ink hologram concept"
 category: ui
 status: drafting
 owner: art-director
-lore_ids: [char.crew-hacker,term.netsight]
+lore_ids: [char.dz33, term.netsight]
 target: concept
 size: 16:9 2K
 format: jpg

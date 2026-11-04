@@ -1,0 +1,44 @@
+{
+  "request_id": "2026-11-04-dz33-voice",
+  "round": 1,
+  "verdicts": [
+    {
+      "id": "npc_profile.dz33-voice.1",
+      "status": "pass",
+      "score": 0.86,
+      "notes": "Best fit to lore/style.md:14-15: clipped radio, numbers first, irreverent and tired; security mocked through its own procedure (style.md:15). Backstory stays inside kr0's constraint (crew belief + one slip, lore/_proposed/char.dz33.md:20); the board-meeting slip hints at the CEO father (char.dz33.md:21) without naming the company. Builds on the dry review-page line (char.dz33.md:26). Enemy flag fits bible.md:7. All samples well under 25 words."
+    },
+    {
+      "id": "npc_profile.dz33-voice.2",
+      "status": "fail",
+      "reason": [
+        "Speech 'chatty, upbeat ... rambles when nervous' contradicts 'Radio chatter is clipped' (lore/style.md:14); Dz33 is the radio voice (lore/_proposed/char.dz33.md:22)",
+        "'a cheerleader with a soldering iron', 'You're doing amazing, sweetie', 'Ooh, fancy door' contradict 'The crew is irreverent and tired, never cartoonish' (lore/style.md:15)"
+      ]
+    },
+    {
+      "id": "npc_profile.dz33-voice.3",
+      "status": "pass",
+      "score": 0.74,
+      "notes": "Clipped and flat fits style.md:14; samples obey its own 'never says I' rule. Backstory honours char.dz33.md:20 ('no one in the crew knows'). Weaker: the slip 'her father would pay to find her' leans toward answering the open question at char.dz33.md:34 (does her father know); keep it as her claim, not fact. Cold rather than irreverent (style.md:15). 'Trusts machines' uses 'knows about AI' (char.dz33.md:19)."
+    },
+    {
+      "id": "npc_profile.dz33-voice.4",
+      "status": "pass",
+      "score": 0.52,
+      "notes": "Uses the AI fact well (char.dz33.md:19) and backstory is framed as crew rumour plus one slip. Low score: whispering narration and pet-talk drift away from clipped radio (style.md:14) and edge toward cartoonish (style.md:15, 'Okay, a bit personal'). 'Loops corporate ads on the Netsight map' does not match what the map shows (cyan wireframe, orange heat, pink crew icons; lore/terms/term.netsight.md:1, design/concepts/hardlight-netsight.md:12); megacorp ads live in the city (lore/_proposed/faction.megacorps.md:24). 'Rival' undersells the oppression premise (bible.md:7)."
+    },
+    {
+      "id": "npc_profile.dz33-voice.5",
+      "status": "pass",
+      "score": 0.67,
+      "notes": "Short, even instructions fit style.md:14; 'Four out, four back' matches crew at most 4. Backstory framed as crew belief plus one slip about her father's company (char.dz33.md:20-21), but the slip states a motive for leaving, which commits more canon than candidates 1 and 3. Earnest coach tone lacks the crew's irreverence (style.md:15); 'older than she looks' sits awkwardly with 'girl' (char.dz33.md:19). Mentor toward a whole faction is a loose use of the flag (lore/README.md:30)."
+    }
+  ],
+  "regenerate": false,
+  "avoid": [
+    "Chatty, rambling or cutesy speech: radio is clipped and the crew is never cartoonish (lore/style.md:14-15)",
+    "Backstory stated as fact or answering char.dz33.md:34 (which megacorp, whether her father knows); keep to crew belief or a single slip",
+    "Putting things on the Netsight map it does not show (term.netsight)"
+  ]
+}

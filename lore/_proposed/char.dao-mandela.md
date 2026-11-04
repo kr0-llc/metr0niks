@@ -26,7 +26,9 @@ updated: 2026-11-03
 
 ## Voice
 
-- Dry, fast, counts everything in scrap. Never raises their voice.
+- Personality: dry and fast.
+- Speech: counts everything in scrap; short, transactional lines.
+- Behavior: never raises their voice; asks no questions about where parts came from.
 - "Bring it in. I won't ask whose it was."
 - "Parts are cheap. Silence costs extra."
 - "That arm is forty percent arm."

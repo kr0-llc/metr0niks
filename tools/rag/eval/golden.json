@@ -1,0 +1,454 @@
+{
+  "about": "RAG golden set: questions agents really ask, with the chunks that answer them. An expected id matches a chunk when the chunk id equals it or starts with it plus '#', '~' or ':' (so a lore id matches every section of that entry). Grow it when a query fails in real use: add the query and what should have come back. Never edit an expectation just to make a score go up. Queries with tag 'heldout' were written after tuning and never used to tune; rag:eval reports them separately.",
+  "queries": [
+    {
+      "q": "who runs the Krew garage and sells parts",
+      "expect": [
+        "char.dao-mandela"
+      ],
+      "tags": [
+        "lore",
+        "paraphrase"
+      ]
+    },
+    {
+      "q": "Dao Mandela voice and sample lines",
+      "expect": [
+        "char.dao-mandela#voice"
+      ],
+      "tags": [
+        "lore",
+        "npc"
+      ]
+    },
+    {
+      "q": "Spooky J personality",
+      "expect": [
+        "char.spooky-j"
+      ],
+      "tags": [
+        "lore",
+        "npc"
+      ]
+    },
+    {
+      "q": "Dz33",
+      "expect": [
+        "char.dz33"
+      ],
+      "tags": [
+        "lore",
+        "npc",
+        "name"
+      ]
+    },
+    {
+      "q": "the voice on the radio during solo raids",
+      "expect": [
+        "char.dz33"
+      ],
+      "tags": [
+        "lore",
+        "alias"
+      ]
+    },
+    {
+      "q": "The State propaganda",
+      "expect": [
+        "faction.government"
+      ],
+      "tags": [
+        "lore",
+        "alias"
+      ]
+    },
+    {
+      "q": "The Krew renegade hackers who build mechs",
+      "expect": [
+        "faction.crew"
+      ],
+      "tags": [
+        "lore",
+        "alias"
+      ]
+    },
+    {
+      "q": "megacorps cronies of the government",
+      "expect": [
+        "faction.megacorps"
+      ],
+      "tags": [
+        "lore"
+      ]
+    },
+    {
+      "q": "district boss fight",
+      "expect": [
+        "enemy.warden",
+        "art:ASSET-010"
+      ],
+      "tags": [
+        "lore",
+        "paraphrase"
+      ]
+    },
+    {
+      "q": "riot shield walker",
+      "expect": [
+        "enemy.bulwark",
+        "art:ASSET-009"
+      ],
+      "tags": [
+        "lore",
+        "art"
+      ]
+    },
+    {
+      "q": "canine mech that transforms to sprint with boosters",
+      "expect": [
+        "frame.runner",
+        "art:ASSET-014"
+      ],
+      "tags": [
+        "lore",
+        "art"
+      ]
+    },
+    {
+      "q": "support frame that heals the crew",
+      "expect": [
+        "frame.tender",
+        "art:ASSET-015"
+      ],
+      "tags": [
+        "lore",
+        "paraphrase"
+      ]
+    },
+    {
+      "q": "long range sniper frame of the crew",
+      "expect": [
+        "frame.longshot",
+        "art:ASSET-016"
+      ],
+      "tags": [
+        "lore"
+      ]
+    },
+    {
+      "q": "drone that latches onto a mech",
+      "expect": [
+        "enemy.tick-drone",
+        "art:ASSET-008"
+      ],
+      "tags": [
+        "lore",
+        "paraphrase"
+      ]
+    },
+    {
+      "q": "sniper on the rooftops",
+      "expect": [
+        "enemy.rooftop-sniper",
+        "art:ASSET-007"
+      ],
+      "tags": [
+        "lore"
+      ]
+    },
+    {
+      "q": "police walker reference sheet",
+      "expect": [
+        "art:ASSET-006"
+      ],
+      "tags": [
+        "art"
+      ]
+    },
+    {
+      "q": "Tim-o turnaround sheet",
+      "expect": [
+        "art:ASSET-012",
+        "art:ASSET-041",
+        "frame.tim-o"
+      ],
+      "tags": [
+        "art"
+      ]
+    },
+    {
+      "q": "pirate broadcast towers",
+      "expect": [
+        "place.uplink-crowns",
+        "art:ASSET-027"
+      ],
+      "tags": [
+        "lore",
+        "paraphrase"
+      ]
+    },
+    {
+      "q": "black market under the El",
+      "expect": [
+        "place.night-bazaar",
+        "art:ASSET-028"
+      ],
+      "tags": [
+        "lore",
+        "art"
+      ]
+    },
+    {
+      "q": "ration food paste",
+      "expect": [
+        "term.nutrient-plus"
+      ],
+      "tags": [
+        "lore",
+        "paraphrase"
+      ]
+    },
+    {
+      "q": "currency dropped by kills",
+      "expect": [
+        "term.scrap",
+        "design/gdd.md#economy"
+      ],
+      "tags": [
+        "rule",
+        "paraphrase"
+      ]
+    },
+    {
+      "q": "holographic overview map where powers are played",
+      "expect": [
+        "term.netsight"
+      ],
+      "tags": [
+        "lore",
+        "rule"
+      ]
+    },
+    {
+      "q": "energy spent on powers",
+      "expect": [
+        "term.bandwidth"
+      ],
+      "tags": [
+        "rule",
+        "paraphrase"
+      ]
+    },
+    {
+      "q": "how many words can a bark be",
+      "expect": [
+        "lore/style.md#lengths"
+      ],
+      "tags": [
+        "style"
+      ]
+    },
+    {
+      "q": "words and names we must never use",
+      "expect": [
+        "lore/style.md#banned",
+        "art/bible.md#never"
+      ],
+      "tags": [
+        "style"
+      ]
+    },
+    {
+      "q": "tone of the game, how the crew talks",
+      "expect": [
+        "lore/bible.md#tone",
+        "lore/style.md#voice"
+      ],
+      "tags": [
+        "style"
+      ]
+    },
+    {
+      "q": "what colour are government units and lasers",
+      "expect": [
+        "art/style/hardlight-ink.md#palette",
+        "art/style/hardlight-ink.md#government-shape-language"
+      ],
+      "tags": [
+        "art",
+        "style"
+      ]
+    },
+    {
+      "q": "how tall is a mech",
+      "expect": [
+        "art/style/hardlight-ink.md#scale",
+        "art/bible.md#scale"
+      ],
+      "tags": [
+        "art",
+        "rule"
+      ]
+    },
+    {
+      "q": "ink line wash and paper look",
+      "expect": [
+        "art/style/hardlight-ink.md#line-wash-and-paper"
+      ],
+      "tags": [
+        "art",
+        "style"
+      ]
+    },
+    {
+      "q": "hospital concept art",
+      "expect": [
+        "art:ASSET-020"
+      ],
+      "tags": [
+        "art"
+      ]
+    },
+    {
+      "q": "core loop of a raid",
+      "expect": [
+        "design/gdd.md#core-loop"
+      ],
+      "tags": [
+        "rule"
+      ]
+    },
+    {
+      "q": "weapon upgrades in the garage",
+      "expect": [
+        "design/gdd.md#weapon-upgrades"
+      ],
+      "tags": [
+        "rule"
+      ]
+    },
+    {
+      "q": "story premise of the game",
+      "expect": [
+        "design/gdd.md#story",
+        "lore/bible.md#premise"
+      ],
+      "tags": [
+        "rule",
+        "lore"
+      ]
+    },
+    {
+      "q": "first level shanty market",
+      "expect": [
+        "design/level-design.md#underpass-level-1-shanty-market"
+      ],
+      "tags": [
+        "rule"
+      ]
+    },
+    {
+      "q": "who can make lore canon",
+      "expect": [
+        "lore/README.md#canon-rules"
+      ],
+      "tags": [
+        "process"
+      ]
+    },
+    {
+      "q": "Overpass Sector 4",
+      "expect": [
+        "place.overpass-sector-4"
+      ],
+      "tags": [
+        "lore",
+        "name"
+      ]
+    },
+    {
+      "q": "what does the fixer sell at the stall",
+      "expect": [
+        "char.dao-mandela",
+        "place.night-bazaar"
+      ],
+      "tags": [
+        "heldout",
+        "lore"
+      ]
+    },
+    {
+      "q": "Krew mechanic thrown out of academia",
+      "expect": [
+        "char.spooky-j"
+      ],
+      "tags": [
+        "heldout",
+        "lore",
+        "npc"
+      ]
+    },
+    {
+      "q": "Dz33 father megacorp CEO",
+      "expect": [
+        "char.dz33"
+      ],
+      "tags": [
+        "heldout",
+        "npc"
+      ]
+    },
+    {
+      "q": "walker boss carrying snipers on its back",
+      "expect": [
+        "enemy.warden"
+      ],
+      "tags": [
+        "heldout",
+        "lore"
+      ]
+    },
+    {
+      "q": "Bulwark reference sheet",
+      "expect": [
+        "art:ASSET-009"
+      ],
+      "tags": [
+        "heldout",
+        "art"
+      ]
+    },
+    {
+      "q": "scrap banked only on extraction",
+      "expect": [
+        "term.scrap"
+      ],
+      "tags": [
+        "heldout",
+        "rule"
+      ]
+    },
+    {
+      "q": "how long can a dialogue line be",
+      "expect": [
+        "lore/style.md#lengths"
+      ],
+      "tags": [
+        "heldout",
+        "style"
+      ]
+    },
+    {
+      "q": "riot drone size and rotors",
+      "expect": [
+        "enemy.riot-drone",
+        "art:ASSET-005"
+      ],
+      "tags": [
+        "heldout",
+        "lore",
+        "art"
+      ]
+    }
+  ]
+}

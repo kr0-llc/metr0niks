@@ -63,4 +63,4 @@ Not canon yet. Do not use as reference.
 | ASSET-036 | [Dao Mandela character sheet](specs/ASSET-036-dao-mandela-sheet.md) | review | `char.dao-mandela` `faction.crew` |
 | ASSET-037 | [Spooky J character sheet](specs/ASSET-037-spooky-j-sheet.md) | review | `char.spooky-j` `faction.crew` |
 | ASSET-038 | [Dz33 character sheet](specs/ASSET-038-dz33-sheet.md) | review | `char.dz33` `faction.crew` |
-| ASSET-039 | [Netsight ink hologram concept](specs/ASSET-039-netsight-ink-hologram.md) | drafting | `char.crew-hacker` `term.netsight` |
+| ASSET-039 | [Netsight ink hologram concept](specs/ASSET-039-netsight-ink-hologram.md) | drafting | `char.dz33` `term.netsight` |

@@ -5,7 +5,8 @@
 #   powershell -File tools/playtest/build.ps1 -SmokeTest   # also run two copies here and check they connect
 #   powershell -File tools/playtest/build.ps1 -Game hardlight -Only win -SmokeTest   # Hardlight Raid co-op (the default game; -Game netpoc is the legacy Net PoC and needs `npm run legacy on`)
 # Close the Editor on this project first (batch mode needs the project lock), or run it from a second worktree.
-#   powershell -File tools/playtest/build.ps1 -SmokeTest -Push user/game   # then upload to itch.io with butler
+#   powershell -File tools/playtest/build.ps1 -Game hardlight -Only win -Preflight   # Hardlight: the pre-itch preflight (preflight.ps1: shaders, load times, frame times, errors)
+#   powershell -File tools/playtest/build.ps1 -SmokeTest -Push user/game   # then upload to itch.io with butler (a Hardlight push runs the preflight first)
 # Output goes to unity/Builds/ (git-ignored). Nothing is uploaded unless you pass -Push.
 param(
     [ValidateSet('all', 'win', 'webgl')] [string]$Only = 'all',
@@ -13,6 +14,7 @@ param(
     [ValidateSet('netpoc', 'hardlight')] [string]$Game = 'hardlight',
     [switch]$SmokeTest,
     [switch]$Dev,
+    [switch]$Preflight,
     [string]$Push = ''
 )
 $ErrorActionPreference = 'Stop'
@@ -76,6 +78,12 @@ if ($Only -in 'all', 'webgl') {
 
 if ($SmokeTest) {
     & (Join-Path $PSScriptRoot 'smoke.ps1') -Game $Game -Exe (Join-Path $builds (Join-Path "$dirName-Win64" $exeName))
+}
+
+# The pre-itch preflight on the Hardlight Windows build: always before a push, or on its own with -Preflight.
+if ($hl -and $Only -in 'all', 'win' -and ($Preflight -or $Push)) {
+    & (Join-Path $PSScriptRoot 'preflight.ps1') -Exe (Join-Path $builds (Join-Path "$dirName-Win64" $exeName))
+    if ($LASTEXITCODE -ne 0) { throw "Preflight NO-GO; nothing pushed. See unity/Builds/preflight/report.md" }
 }
 
 # Opt-in upload to itch.io: -Push USER/GAME (for example kr0/metr0niks-nettest). Runs after the smoke test, so a build
