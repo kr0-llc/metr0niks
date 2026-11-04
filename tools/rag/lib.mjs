@@ -22,8 +22,14 @@ export const DOC_SOURCES = [
   { dir: 'art/style', kind: 'style' },
   { dir: 'art/characters', kind: 'art' },
   { dir: 'art/levels', kind: 'art' },
+  { file: 'design/city-planning.md', kind: 'proposal' },
+  { file: 'design/open-questions.md', kind: 'proposal' },
+  { file: 'decisions/gdd-decisions.md', kind: 'decision' },
+  { file: 'decisions/tdd-decisions.md', kind: 'decision' },
+  { file: 'decisions/lore-decisions.md', kind: 'decision' },
+  { dir: 'feedback/human', kind: 'verdict' },
 ];
-const KIND_BOOST = { lore: 1.0, rule: 1.2, content: 1.0, proposal: 0.8, concept: 0.8, 'lore-doc': 1.0, style: 1.1, art: 1.1 };
+const KIND_BOOST = { decision: 0.9, verdict: 1.0, lore: 1.0, rule: 1.2, content: 1.0, proposal: 0.8, concept: 0.8, 'lore-doc': 1.0, style: 1.1, art: 1.1 };
 const STATUS_BOOST = { canon: 1.5, proposed: 1.0 };
 
 // ---------- tiny YAML subset (front matter and content files) ----------
@@ -133,7 +139,8 @@ export function loadLore(root = ROOT) {
 
 export function loadContent(root = ROOT) {
   const lines = [];
-  for (const rel of walk('content/text', '.yaml')) {
+  // *.candidates.yaml are generate-5 batches before the critic keeps 3: not content yet.
+  for (const rel of walk('content/text', '.yaml').filter(r => !r.endsWith('.candidates.yaml'))) {
     const items = parseYamlList(readText(path.join(root, rel)));
     for (const it of items) lines.push({ path: rel, ...it });
   }
@@ -349,6 +356,38 @@ export function search(index, query, { k = 8, canonOnly = false, kinds = null, e
   return kept;
 }
 
+// ---------- NPCs: voice profiles, backstories, relationship flags ----------
+// A character's `## Voice` holds `- Personality:`, `- Speech:`, `- Behavior:` bullets plus quoted
+// sample lines; `## Backstory` is a short history grounded in other entries. A relation may carry a
+// `flag` (how this character relates to the other one) and a `note`.
+export const FLAGS = ['ally', 'friend', 'family', 'mentor', 'protege', 'rival', 'distrusts', 'owes', 'fears', 'employer', 'employee', 'enemy', 'neutral', 'unknown'];
+const VOICE_KEYS = ['personality', 'speech', 'behavior'];
+
+export function npcProfile(e) {
+  const voice = section(e.body, 'Voice'), back = section(e.body, 'Backstory');
+  const out = { id: e.fm.id, name: e.fm.name, status: e.fm.status, summary: e.fm.summary, samples: [], backstory: back };
+  for (const l of voice.split('\n')) {
+    const kv = l.match(/^-\s*(Personality|Speech|Behaviou?r):\s*(.+)$/i);
+    if (kv) out[kv[1].toLowerCase().replace('behaviour', 'behavior')] = kv[2].trim();
+    else { const q = l.match(/^-\s*(["“].+["”])\s*$/); if (q) out.samples.push(q[1]); }
+  }
+  out.missing = [...VOICE_KEYS.filter(k => !out[k]), ...(back ? [] : ['backstory'])];
+  return out;
+}
+
+// Every relation touching `id`, both ways, with its flag. Inbound rows say how others see this one.
+export function relationsOf(id, entries = loadLore()) {
+  const out = [];
+  for (const e of entries) {
+    for (const r of Array.isArray(e.fm.relations) ? e.fm.relations : []) {
+      if (!r || !r.id) continue;
+      if (e.fm.id === id) out.push({ dir: 'out', other: r.id, rel: r.rel, flag: r.flag || null, note: r.note || '' });
+      else if (r.id === id) out.push({ dir: 'in', other: e.fm.id, rel: r.rel, flag: r.flag || null, note: r.note || '' });
+    }
+  }
+  return out;
+}
+
 // ---------- lore check ----------
 
 const BAD_SPELLING = [
@@ -389,7 +428,19 @@ export function checkLore({ entries = loadLore(), content = loadContent() } = {}
       if (!target) { err(e.path, `relation to unknown id ${r.id}`); continue; }
       if (target.fm.status === 'retired' && e.fm.status !== 'retired') err(e.path, `relation to retired ${r.id}`);
       if (e.fm.status === 'canon' && target.fm.status === 'proposed') warn(e.path, `canon entry relates to proposed ${r.id}`);
+      if (r.flag && !FLAGS.includes(r.flag)) err(e.path, `relation flag ${r.flag} must be one of ${FLAGS.join(', ')}`);
     }
+    if (e.fm.type === 'character' && e.fm.status !== 'retired') {
+      const m = npcProfile(e).missing;
+      if (m.length) warn(e.path, `NPC profile missing ${m.join(', ')} (lore-writer, npc mode)`);
+    }
+  }
+  // Two characters that flag each other in ways that cannot both be true.
+  const CLASH = [['ally', 'enemy'], ['friend', 'enemy'], ['ally', 'distrusts'], ['friend', 'distrusts']];
+  for (const e of byId.values()) for (const r of e.fm.relations || []) {
+    const back = r && r.flag && (byId.get(r.id)?.fm.relations || []).find(x => x && x.id === e.fm.id && x.flag);
+    if (back && CLASH.some(([a, b]) => (a === r.flag && b === back.flag) || (b === r.flag && a === back.flag)) && e.fm.id < r.id)
+      warn(e.path, `${e.fm.id} flags ${r.id} ${r.flag}, but ${r.id} flags it ${back.flag}`);
   }
   // names and aliases
   const names = new Map();

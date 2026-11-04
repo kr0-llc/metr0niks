@@ -25,14 +25,26 @@ Ids are `<type>.<slug>`, except characters, which are `char.<slug>`. Types: fact
 
 ## Entry format
 
-YAML front matter (`id`, `type`, `name`, `aliases`, `status`, `summary` of at most 200 characters, `relations`, `rules`, `source`, `updated`), then `## Facts` (one checkable claim per bullet), and where they apply `## Voice`, `## Wants and fears`, `## Open questions`. See `_templates/entry.md`.
+YAML front matter (`id`, `type`, `name`, `aliases`, `status`, `summary` of at most 200 characters, `relations`, `rules`, `source`, `updated`), then `## Facts` (one checkable claim per bullet), and where they apply `## Voice`, `## Backstory`, `## Wants and fears`, `## Open questions`. See `_templates/entry.md`.
+
+### NPCs
+
+Every character is an NPC the writers can voice:
+
+- **Voice profile** in `## Voice`: `- Personality:`, `- Speech:` (pattern), `- Behavior:` (traits), then three quoted sample lines.
+- **Backstory** in `## Backstory`: at most 150 words, each fact grounded in another entry.
+- **Relationship flags**: each relation may carry `flag` and `note`, for example `{ rel: knows, id: char.dz33, flag: distrusts, note: "never says why" }`. Flags: ally, friend, family, mentor, protege, rival, distrusts, owes, fears, employer, employee, enemy, neutral, unknown. A flag says how *this* entry sees the other one; the other entry can see it differently.
+- `npm run lore:npc -- <id>` prints the profile and every flag both ways; `--all` lists every character. `lore:check` warns when a profile is incomplete and when two entries flag each other in ways that cannot both be true (ally and enemy).
 
 ## Tools
 
 - `npm run lore:ask -- "query"`: ranked chunks from lore, the GDD/TDD, design docs and `content/text/`, with `path:line`. `--canon` keeps canon lore and rules only; `--kind lore,rule` filters.
 - `npm run lore:get -- <id>`: one entry and everything that links to it.
+- `npm run rag:context -- "<task>"`: the block that goes at the top of every agent prompt (world rules, answering sections, art paths and image notes, NPC cards). See `tools/rag/README.md`.
+- `npm run lore:npc -- <id>`: an NPC's voice profile, backstory and relationship flags.
+- `npm run lore:critic -- <file>.candidates.yaml`: the deterministic critic for generate 5, keep 3.
 - `npm run lore:check`: the lint, also run by `npm test`. Errors: bad front matter, duplicate ids, broken relations, a canon name used twice, Metr0niks or kr0 spelled without the zero, content lines that cite missing or retired ids. Warnings (for the narrative consistency agent): names shared by non-canon entries, canon entries leaning on proposed ones.
 
 ## Who writes here
 
-kr0, and the architect when transcribing kr0's decisions. The `lore-writer` agent writes only in `_proposed/`. The specialists never write here.
+kr0, and the architect when transcribing kr0's decisions. The `lore-writer` agent (the lore agent: writing, answering, curating) writes only in `_proposed/`. The critic and the other specialists never write here.

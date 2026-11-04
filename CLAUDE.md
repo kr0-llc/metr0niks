@@ -15,7 +15,7 @@ Write kr0 and Metr0niks with a zero. Wherever the name is styled, the 0 is pink 
 
 ## The team
 
-Five core agents run in order: architect, implementer, juicer, reviewer, verifier (small fixes skip the architect; slices with no Player moment skip the juicer). Seven specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them and never grades its own work: the reviewer and specialists are always separate subagents. No CrewAI. Cloud threads cannot call the agents by name; launch `general-purpose` with the agent file and its tool limit as the prompt (crew skill, section 2). Any Unity work loads the `metr0niks-unity` skill.
+Five core agents run in order: architect, implementer, juicer, reviewer, verifier (small fixes skip the architect; slices with no Player moment skip the juicer). Eight specialists run when the plan's **Specialists** line names them. All live in `.claude/agents/`. Claude orchestrates them and never grades its own work: the reviewer and specialists are always separate subagents. No CrewAI. Cloud threads cannot call the agents by name; launch `general-purpose` with the agent file and its tool limit as the prompt (crew skill, section 2). Any Unity work loads the `metr0niks-unity` skill.
 
 | Agent | Job | Writes |
 | --- | --- | --- |
@@ -27,7 +27,8 @@ Five core agents run in order: architect, implementer, juicer, reviewer, verifie
 | exploit-hunter | Finds farms, skips and stacks that break progression (read-only) | `feedback/synthetic/exploit-hunter/` |
 | narrative-consistency | Flags lore vs motive vs rule contradictions (read-only) | `feedback/synthetic/narrative-consistency/` |
 | game-feel | Pacing, rewards, agency; the fun gate for gameplay slices (read-only) | `feedback/synthetic/game-feel/` |
-| lore-writer | Drafts dialogue, item and quest text from the lore bible; may co-write with Gemini (`npm run lore:cowrite`) | `lore/_proposed/`, `content/text/_proposed/` |
+| lore-writer | The lore agent: drafts text and NPCs (voice, backstory, relationship flags) from the lore bible, answers lore questions, curates the bible and the RAG (`npm run rag:eval`); may co-write with Gemini | `lore/_proposed/`, `content/text/_proposed/` |
+| critic | Adversarial check of generated text and art against the game docs; generate 5, keep 3 (`npm run lore:critic`) (read-only) | `feedback/synthetic/critic/` |
 | art-director | Art specs, drafts (Scenario, Gemini) inside a credit budget, review pages; never makes art canon | `art/` |
 | city-planner | City layout rules for generated levels: connected road and rail networks, districts, building types; reviews generated cities | `design/city-planning.md`, `feedback/synthetic/city-planner/` |
 | playtester | Plays single player like a skilled human (kiter, ace, hands-on screenshot passes, dev console scenarios); difficulty and UI/UX report, read-only on code | `feedback/synthetic/qa/`, `art/hardlight/playtest/` |
@@ -74,6 +75,7 @@ Every new or retired document gets a row in `INDEX.md`.
 
 ## Art
 
+- RAG: `tools/rag/README.md`. Every agent prompt starts with `npm run rag:context`.
 - Reference art: start at `art/CANON.md`; lore: `lore/INDEX.md`. Both are generated (`npm run index:build`); rebuild when a spec or lore entry changes.
 - Follow `art/README.md`: spec in `art/specs/`, drafts in `art/drafts/`, review page, kr0's marks, then canon. `art/bible.md` is the style.
 - Art is open: try new workflows and different models. Scenario MCP and the Gemini MCP (`@rlabs-inc/gemini-mcp`, needs `GEMINI_API_KEY`) are in `.mcp.json`; also `npm run art:gemini`.
