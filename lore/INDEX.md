@@ -21,7 +21,7 @@ Start with [bible.md](bible.md) (premise, tone, the city, the sides) and [style.
 | --- | --- | --- | --- |
 | [`char.crew-hacker`](_retired/char.crew-hacker.md) | The crew hacker | retired | The crew's voiced hacker who talks to the pilot over the radio in solo raids and comments on the Netsight map. |
 | [`char.dao-mandela`](_proposed/char.dao-mandela.md) | Dao Mandela | proposed | Proposed fixer Dao Mandela: runs a Krew garage and keeps a stall in the Night Bazaar. |
-| [`char.dz33`](_proposed/char.dz33.md) | Dz33 | proposed | Dz33: the Krew's hacker and radio voice, a short blonde all-American girl who knows AI; her father is a megacorp CEO; her past is unknown. |
+| [`char.dz33`](_proposed/char.dz33.md) | Dz33 | proposed | Dz33: NPC, the Krew's hacker and the voice in the pilot's ear; updates Netsight pings and installs powers. Short, blonde, knows AI; father is a megacorp CEO. |
 | [`char.spooky-j`](_proposed/char.spooky-j.md) | Spooky J | proposed | Spooky J: Krew mechanic, a robotics genius from the inner city thrown out of academia for speaking against the industrial complex. |
 
 ## Places

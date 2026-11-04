@@ -4,7 +4,7 @@ type: character
 name: Dz33
 aliases: [the crew hacker, the voice on the radio]
 status: proposed
-summary: "Dz33: the Krew's hacker and radio voice, a short blonde all-American girl who knows AI; her father is a megacorp CEO; her past is unknown."
+summary: "Dz33: NPC, the Krew's hacker and the voice in the pilot's ear; updates Netsight pings and installs powers. Short, blonde, knows AI; father is a megacorp CEO."
 relations:
   - { rel: member_of, id: faction.crew, flag: ally }
   - { rel: related_to, id: faction.megacorps, flag: enemy, note: "her father is a megacorp CEO; she works against them" }
@@ -19,7 +19,11 @@ updated: 2026-11-04
 - No one knows her back story (kr0, 2026-11-03).
 - Her dad is the CEO of a megacorp (kr0, 2026-11-03).
 - She is the crew hacker, the radio voice in solo raids (kr0, 2026-11-04; merged from the retired `char.crew-hacker`).
-- In solo, she can play one crew power on her own each minute (from `char.crew-hacker`).
+- Not a playable character: an NPC of the world (kr0, 2026-11-04).
+- She updates the pings on the player's Netsight (kr0, 2026-11-04).
+- She installs powers into the player's Netsight (kr0, 2026-11-04).
+- She is the voice the player hears through the whole game, a constant companion in the pilot's ear (kr0, 2026-11-04; kr0's reference is Navi in Ocarina of Time, which is a real game, so it never appears in in-world text).
+- From the retired `char.crew-hacker` concept: in solo, she plays one crew power on her own each minute. Open: check it against kr0's 2026-11-04 description (she installs powers; does she also cast them?).
 - Runs the Netsight holo-table in the garage (UI review, 2026-11-03, proposed).
 
 ## Voice
