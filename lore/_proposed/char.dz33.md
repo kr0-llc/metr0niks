@@ -19,12 +19,12 @@ updated: 2026-11-04
 - No one knows her back story (kr0, 2026-11-03).
 - Her dad is the CEO of a megacorp (kr0, 2026-11-03).
 - She is the crew hacker, the radio voice in solo raids (kr0, 2026-11-04; merged from the retired `char.crew-hacker`).
-- Not a playable character: an NPC of the world (kr0, 2026-11-04).
+- Not a playable character: an NPC of the world, and right now she is an NPC in the garage (kr0, 2026-11-04).
 - She updates the pings on the player's Netsight (kr0, 2026-11-04).
 - She installs powers into the player's Netsight (kr0, 2026-11-04).
 - She is the voice the player hears through the whole game, a constant companion in the pilot's ear (kr0, 2026-11-04; kr0's reference is Navi in Ocarina of Time, which is a real game, so it never appears in in-world text).
-- From the retired `char.crew-hacker` concept: in solo, she plays one crew power on her own each minute. Open: check it against kr0's 2026-11-04 description (she installs powers; does she also cast them?).
-- Runs the Netsight holo-table in the garage (UI review, 2026-11-03, proposed).
+- The old crew-hacker idea of her casting one crew power each minute in solo is not current; kr0 described her as an NPC in the garage who installs powers (2026-11-04).
+- Runs the Netsight holo-table in the garage (UI review, 2026-11-03).
 
 ## Voice
 
