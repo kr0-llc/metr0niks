@@ -1,0 +1,53 @@
+{
+  "request_id": "2026-11-04-dz33-voice",
+  "keep": 3,
+  "candidates": [
+    {
+      "id": "npc_profile.dz33-voice.1",
+      "slot": "dz33-voice",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.005,
+      "kept": true
+    },
+    {
+      "id": "npc_profile.dz33-voice.2",
+      "slot": "dz33-voice",
+      "status": "fail",
+      "reason": [
+        "critic agent: Speech 'chatty, upbeat ... rambles when nervous' contradicts 'Radio chatter is clipped' (lore/style.md:14); Dz33 is the radio voice (lore/_proposed/char.dz33.md:22); 'a cheerleader with a soldering iron', 'You're doing amazing, sweetie', 'Ooh, fancy door' contradict 'The crew is irreverent and tired, never cartoonish' (lore/style.md:15)"
+      ],
+      "warnings": [],
+      "score": 1.15,
+      "kept": false
+    },
+    {
+      "id": "npc_profile.dz33-voice.3",
+      "slot": "dz33-voice",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.945,
+      "kept": true
+    },
+    {
+      "id": "npc_profile.dz33-voice.4",
+      "slot": "dz33-voice",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.835,
+      "kept": false
+    },
+    {
+      "id": "npc_profile.dz33-voice.5",
+      "slot": "dz33-voice",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.91,
+      "kept": true
+    }
+  ]
+}

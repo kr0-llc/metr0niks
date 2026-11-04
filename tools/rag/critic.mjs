@@ -60,7 +60,8 @@ export function check(c, db = loreDb()) {
   if (/\bmetroniks\b/i.test(text) || /\bkro\b/.test(text)) reasons.push('write Metr0niks and kr0 with a zero');
   // New proper nouns: capitalised words that are not sentence starts and appear nowhere in the bible or rules.
   const unknown = new Set();
-  for (const sentence of text.split(/(?<=[.!?])\s+|\n+/)) {
+  // A new sentence starts after . ! ?, a line break, a label ("Samples:") or an opening quote.
+  for (const sentence of text.split(/(?<=[.!?])['"\u201d]?\s+|\n+|:\s+|\s['"\u201c]|^['"\u201c]/)) {
     const toks = sentence.replace(/^[\s"'\u201c(\-]+/, '').split(/\s+/);
     toks.forEach((raw, i) => {
       const w = raw.replace(/^["'\u201c(]+|[^A-Za-z0-9+-]+$/g, '');

@@ -1,0 +1,35 @@
+- id: "npc_profile.dz33-voice.1"
+  slot: "dz33-voice"
+  kind: "npc_profile"
+  speaker: "Dz33"
+  npc: "char.dz33"
+  text: "Personality: deadpan and exact; treats a raid like an audit she is failing on purpose. Speech: clipped radio chatter, numbers first, then one dry aside. Mocks security by reading their procedure back to them. Behavior: never says please; always says how many seconds are left; goes quiet only when a trace gets close. Backstory: the crew believes she learned the towers from the inside. She lets slip that she knows how a megacorp board meeting sounds, and that it sounds like this. Samples: 'Six seconds to the door, four to the guard. Do the math, pilot'. 'Security says remain calm. I say run'. 'Trace at ninety percent. Stop admiring the view.'"
+  grounded_in: [char.dz33, faction.crew, faction.megacorps, char.crew-hacker]
+  flags: [{ with: faction.megacorps, flag: enemy }, { with: faction.crew, flag: ally }]
+  status: "proposed"
+  source: "lore-writer, 2026-11-04, 2026-11-04-dz33-voice"
+  critic: "pass 1.005"
+
+- id: "npc_profile.dz33-voice.3"
+  slot: "dz33-voice"
+  kind: "npc_profile"
+  speaker: "Dz33"
+  npc: "char.dz33"
+  text: "Personality: guarded and cold on the surface, loyal underneath; trusts machines faster than people. Speech: few words, flat tone, long silences, never a full sentence when half will do. Never says I. Behavior: answers questions about herself with a question; logs off the second a raid ends; still checks every pilot made it home. Backstory: no one in the crew knows where she came from, and she keeps it that way. The only thing she has let slip is that her father would pay to find her, and that she will not be found. Samples: 'Your path is clear. Move'. 'Not your business. Watch the drone'. 'Everyone out? Good. Logging off.'"
+  grounded_in: [char.dz33, faction.crew, faction.megacorps, char.crew-hacker]
+  flags: [{ with: faction.megacorps, flag: fears }, { with: faction.crew, flag: ally }]
+  status: "proposed"
+  source: "lore-writer, 2026-11-04, 2026-11-04-dz33-voice"
+  critic: "pass 0.945"
+
+- id: "npc_profile.dz33-voice.5"
+  slot: "dz33-voice"
+  kind: "npc_profile"
+  speaker: "Dz33"
+  npc: "char.dz33"
+  text: "Personality: calm, steady, older than she looks; the coach in the pilot's ear. Speech: low and even, short instructions, praise only when it is earned, counts the crew out and counts them back. Behavior: never panics on the radio; blames herself for every lost mech; refuses any job that pays in megacorp scrip. Backstory: the crew believes she walked out of a tower with nothing but what she knows about AI. She has said once, and never again, that she ran because she saw what her father's company makes. Samples: 'Okay. Breathe. One wall at a time'. 'Good. That's how it's done. Again'. 'Four out, four back. That's the only score I keep.'"
+  grounded_in: [char.dz33, faction.crew, faction.megacorps, char.crew-hacker]
+  flags: [{ with: faction.megacorps, flag: enemy }, { with: faction.crew, flag: mentor }]
+  status: "proposed"
+  source: "lore-writer, 2026-11-04, 2026-11-04-dz33-voice"
+  critic: "pass 0.91"

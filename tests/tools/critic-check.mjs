@@ -23,6 +23,7 @@ t('a new proper noun fails; known names and sentence starts do not', () => {
   assert.match(check(line({ text: 'Drone Zorbax wants backup.' }), db).reason.join(), /Zorbax/);
   assert.equal(check(line({ text: 'Lost them. Dao is not answering.', grounded_in: ['char.dao-mandela'] }), db).status, 'pass');
   assert.match(check(line({ text: 'Kx77 is online.' }), db).reason.join(), /Kx77/);
+  assert.equal(check(line({ kind: 'codex', text: "Samples: 'Breathe, pilot.' 'Hush now.'" }), db).status, 'pass', 'quoted sample lines start sentences');
 });
 t('a size that contradicts the facts fails; the old value does not count', () => {
   const r = check(line({ kind: 'codex', text: 'A 6.6 m hull with four rotors.', grounded_in: ['enemy.riot-drone'] }), db);
