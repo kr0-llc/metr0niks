@@ -97,8 +97,8 @@
     {
       "id": "q-mech-pack-test",
       "title": "Buy-to-test mech rig packs",
-      "ask": "May a lab copy (not Hardlight) import the free Quaternius Animated Mech Pack and Mech Constructor: Heavy Robot (about $14, you buy it) under the ink shader, to judge them as animation donors for our generated mechs?",
-      "options": ["Yes, both", "Free pack only", "Also Synty Mech Pack", "No"],
+      "ask": "May a lab copy (not Hardlight) import mech rig packs under the ink shader, to judge them as rig and animation donors for our generated mechs? Top pick from your itch collection: CircuitForms Mech_00 (free, modular, 31 clips, baked ink outline).",
+      "options": ["CircuitForms only", "CircuitForms + Mech Constructor", "Also Synty Mech Pack", "No"],
       "links": ["research/2026-11-04-asset-packs.md"],
       "from": "asset-pack research", "added": "2026-11-04", "status": "open"
     }
