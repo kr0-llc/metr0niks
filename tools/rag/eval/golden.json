@@ -45,7 +45,7 @@
     {
       "q": "the voice on the radio during solo raids",
       "expect": [
-        "char.crew-hacker"
+        "char.dz33"
       ],
       "tags": [
         "lore",

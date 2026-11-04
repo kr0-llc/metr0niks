@@ -7,7 +7,6 @@ status: proposed
 summary: "Dz33: the Krew's hacker and radio voice, a short blonde all-American girl who knows AI; her father is a megacorp CEO; her past is unknown."
 relations:
   - { rel: member_of, id: faction.crew, flag: ally }
-  - { rel: related_to, id: char.crew-hacker }
   - { rel: related_to, id: faction.megacorps, flag: enemy, note: "her father is a megacorp CEO; she works against them" }
 rules: []
 source: "kr0, 2026-11-03, Hardlight UI review marks (crew-hack)"
@@ -19,7 +18,9 @@ updated: 2026-11-04
 - A short, blonde, all-American girl who is great at hacking and knows about AI (kr0, 2026-11-03).
 - No one knows her back story (kr0, 2026-11-03).
 - Her dad is the CEO of a megacorp (kr0, 2026-11-03).
-- Proposed: she is the crew hacker of `char.crew-hacker` (the radio voice in solo raids) and runs the Netsight holo-table in the garage (UI review, 2026-11-03).
+- She is the crew hacker, the radio voice in solo raids (kr0, 2026-11-04; merged from the retired `char.crew-hacker`).
+- In solo, she can play one crew power on her own each minute (from `char.crew-hacker`).
+- Runs the Netsight holo-table in the garage (UI review, 2026-11-03, proposed).
 
 ## Voice
 
