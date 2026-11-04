@@ -145,6 +145,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [feedback/synthetic/gdd-review-2026-10-25/player-psychologist.md](feedback/synthetic/gdd-review-2026-10-25/player-psychologist.md) | Player Psychologist — Round 1 |
 | [feedback/synthetic/gdd-review-2026-10-25/prototype-reconciliation.md](feedback/synthetic/gdd-review-2026-10-25/prototype-reconciliation.md) | Metr0niks GDD review: reconciliation with the prototype |
 | [feedback/synthetic/gdd-review-2026-10-25/systems-designer.md](feedback/synthetic/gdd-review-2026-10-25/systems-designer.md) | Systems Designer — Round 1 |
+| [research/2026-11-04-ink-shader-approach.md](research/2026-11-04-ink-shader-approach.md) | kr0's ink shader references: It's All Over recipe, Golus wide outlines, Jet Set Radio direction |
 | [research/2026-10-29-action-sprite-studio-runs.md](research/2026-10-29-action-sprite-studio-runs.md) | Action Sprite Studio: what the Tim-o runs were given, and how to run it better |
 | [research/2026-10-29-iso-sprite-workflows.md](research/2026-10-29-iso-sprite-workflows.md) | Frame-by-frame isometric sprites from AI: Scenario, the wider field, and the 3D route |
 | [research/2026-10-29-puppet-rig-workflows.md](research/2026-10-29-puppet-rig-workflows.md) | From AI art to a rigged cut-out puppet: workflows, tools, and what Scenario offers |
