@@ -11,6 +11,11 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [.claude/agents/game-feel.md](.claude/agents/game-feel.md) | Specialist: game feel (fun gate) |
 | [.claude/agents/lore-writer.md](.claude/agents/lore-writer.md) | Specialist: lore writer |
 | [.claude/agents/art-director.md](.claude/agents/art-director.md) | Specialist: art director (specs, drafts, review pages) |
+| [.claude/agents/critic.md](.claude/agents/critic.md) | Specialist: critic (adversarial pass or fail on generated text and art; generate 5, keep 3) |
+| [.claude/skills/rag-eval/SKILL.md](.claude/skills/rag-eval/SKILL.md) | RAG eval skill: local benchmark loop, golden-set rules, metrics |
+| [tools/rag/README.md](tools/rag/README.md) | The RAG and lore system: corpus, retrieval, context packs, NPC profiles and flags, critic, eval |
+| [tools/rag/eval/golden.json](tools/rag/eval/golden.json) | RAG golden queries (`npm run rag:eval`); baseline in `eval/baseline.json` |
+| [tools/rag/synonyms.json](tools/rag/synonyms.json) | RAG query expansion groups |
 | [.claude/skills/metr0niks-crew/SKILL.md](.claude/skills/metr0niks-crew/SKILL.md) | Metr0niks crew skill: which agents a request needs, run order, launching them locally and in cloud threads, hand-offs |
 | [.claude/skills/metr0niks-unity/SKILL.md](.claude/skills/metr0niks-unity/SKILL.md) | Metr0niks Unity skill: folders, C# habits, tests, CLI recipes, which unity:* skill to load |
 | [unity/Assets/Legacy/](unity/Assets/Legacy/) | The voxel game and the old labs (Metr0niks, ArtBoards, CityLab, RaidLab, InkPoc, MetroLab, NetPoc, `_Archive`, `Proof`, their scenes), frozen behind the `METR0NIKS_LEGACY` define (`npm run legacy on|off`, `npm run test:legacy`); TDD-D27 |

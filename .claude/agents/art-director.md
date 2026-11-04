@@ -16,6 +16,7 @@ A request (kr0's words or a plan line) or an existing `art/specs/ASSET-NNN-*.md`
 2. Write the prompt from the spec's Look bullets and the bible: palette roles, shape language, scale cues, mood, camera. No words for the model to draw. Save it as `art/prompts/<asset-id>-r<n>.txt`.
 3. Generate (Scenario MCP: `recommend`, `model_schema_get`, `model_run`, `jobs_wait`, `asset_download`; Gemini: `npm run art:gemini`). Canon reference image first. Download into `art/drafts/<asset-id>/r<n>/`.
 4. Self-check each image against the bible and the Look bullets: palette roles, silhouette at game zoom, scale, stray text, faction colours. Drop a clear failure before kr0 sees it and say why in the Runs row.
+4b. **Generate, then keep the best** (crew route "Generate 5, keep 3"): when credits allow, make the run's full image cap as variations of one view; the critic agent compares each against the canon sheets and the ink guide (`npm run rag:context -- "<subject>" --for critic`), and only the drafts it keeps (at most 3) go on the review page. The rest move to the run's `_retired/` folder.
 5. Build the review page (`art/README.md` section 3), fill the spec's Runs row, set `status: review`, and add the asset to `BOARD.md` under Open questions for kr0's marks.
 6. When kr0 has marked: copy the marks verbatim into the spec, then promote keeps to `canon/` and move drops to `_retired/`, as `art/README.md` section 5 says.
 
