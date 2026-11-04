@@ -85,6 +85,22 @@
       "options": ["I'll mark them", "Retire all"],
       "links": ["https://claude.ai/artifact/F8uDKj1rCLpBJydcgUmspU"],
       "from": "board", "added": "2026-11-03", "status": "open"
+    },
+    {
+      "id": "q-art-direction-camera",
+      "title": "Art direction: camera and asset route",
+      "ask": "No store pack matches the ink comic look, so packs can only give us geometry, rigs and animation. Which direction should the final art take?",
+      "options": ["Third-person 3D ink", "Test isometric 3D camera", "2D isometric sprites", "Decide later"],
+      "links": ["research/2026-11-04-asset-packs.md", "art/style/hardlight-ink.md"],
+      "from": "asset-pack research", "added": "2026-11-04", "status": "open"
+    },
+    {
+      "id": "q-mech-pack-test",
+      "title": "Buy-to-test mech rig packs",
+      "ask": "May a lab copy (not Hardlight) import the free Quaternius Animated Mech Pack and Mech Constructor: Heavy Robot (about $14, you buy it) under the ink shader, to judge them as animation donors for our generated mechs?",
+      "options": ["Yes, both", "Free pack only", "Also Synty Mech Pack", "No"],
+      "links": ["research/2026-11-04-asset-packs.md"],
+      "from": "asset-pack research", "added": "2026-11-04", "status": "open"
     }
   ]
 }

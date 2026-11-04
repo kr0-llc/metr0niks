@@ -105,3 +105,7 @@ Supersedes "keep the map as it is". `RaidGen` (Hardlight copy only; the web twin
 - Perf: `Nav.Neighbour` cached per node and `Nav.Flow` uses Dial buckets (same distances): the flow field went from 30 ms to 2.4 ms on 33 000 nodes; wave 4 fight in the Editor 234 fps, worst frame 27 ms (`DistrictBigPlayTests`).
 - Tests: `HardlightDistrictScaleTests` (nav reach, no spawn in geometry, plaza room, dressing off lanes, first contact), `RaidGenTests` (size, 16 m streets, 26 m lane, no narrow slots); goldens re-recorded in their own commits. The QA playthrough suite rewrites `feedback/synthetic/qa/runs/*.json` when run: revert them.
 - Not done: no chunk-mesh merging (not needed at 234 fps); GDD and `level-design.md` do not yet state the new size; the Netsight map view was not eyeballed in Play, only its camera numbers changed.
+
+## Asset pack research (2026-11-04, research only)
+
+`research/2026-11-04-asset-packs.md`: no pack matches the ink look; packs only give geometry, rigs and animation. Isometric: no 2D sprite pack (pixel art, no-AI clauses); test a 3D ortho camera if wanted. Mechs: buy-to-test Quaternius (free) and Mech Constructor Heavy (~$14) as animation donors in a lab copy; generate crew and government meshes from canon sheets. Waiting on kr0: `q-art-direction-camera`, `q-mech-pack-test` on the Review Desk. No game files touched.
