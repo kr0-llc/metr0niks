@@ -57,7 +57,8 @@ Sim and tests pushed in 91e77c5, **not compiled or run in Unity** (no CLI in the
 ## RAG and lore system (2026-11-04)
 
 Doc: `tools/rag/README.md`. Every agent prompt starts with `npm run rag:context`; `npm run rag:eval` (in `npm test`, baseline `tools/rag/eval/baseline.json`) benchmarks retrieval, skill `rag-eval`. Corpus adds the decision logs and kr0's verdicts. NPCs: Voice (Personality, Speech, Behavior), Backstory, relation `flag`s; `npm run lore:npc`. Generate 5, keep 3: lore-writer `generate` mode, new `critic` agent, `npm run lore:critic`. First run: Dz33 voice profiles, critic failed 1 of 5, kept 1, 3, 5 in `content/text/_proposed/2026-11-04-dz33-voice.yaml` (proposed). Review: `feedback/synthetic/2026-11-04-rag-critic-review.md` (fixed: synonym overfit, held-out set, size and possessive false results, quote escaping, round-2 merge, unreviewed ranking).
-- **kr0 decides:** which Dz33 voice (1, 3 or 5). Relationship flags may be one-sided (default; only ally or friend vs enemy warns).
+- kr0 picked Dz33 voice 1 (deadpan auditor), now in `lore/_proposed/char.dz33.md` (proposed).
+- **kr0 decides:** Relationship flags may be one-sided (default; only ally or friend vs enemy warns).
 - **Next:** lore-writer `curate` run to fill voice profiles and flags for Dao, Spooky J and the crew hacker; Dz33 and the crew hacker share a name and alias (kr0: same character?); the Runner entry summary still says "placeholder name".
 
 ## Reference art and lore curation (2026-11-03)
