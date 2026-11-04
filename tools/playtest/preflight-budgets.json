@@ -1,0 +1,15 @@
+{
+  "_about": "Pass lines for tools/playtest/preflight.ps1. A number over its max fails the preflight. Set from the d569751 build on kr0's PC (wave-4 fight ~234 fps in the Editor); tighten as the game settles, loosen only with a reason in the commit.",
+  "buildMB": { "max": 600, "why": "zipped build was 114 MB at d569751; this is the unzipped folder" },
+  "bootToTitleS": { "max": 15, "why": "process start to the title screen" },
+  "dropInToFirstTickS": { "max": 6, "why": "Drop in to the first sim tick (district build, views, first frame)" },
+  "raidBuildMs": { "max": 3000, "why": "HlRunner.Restart: sim, district view, actors" },
+  "frameAvgMs": { "max": 16.7, "why": "60 fps average after the 3 s warm-up" },
+  "frameP99Ms": { "max": 33.4, "why": "1 frame in 100 may drop to 30 fps, no lower" },
+  "frameMaxMs": { "max": 250, "why": "one worst frame" },
+  "hitches50Ms": { "max": 5, "why": "frames over 50 ms in the measured raid" },
+  "reservedMB": { "max": 2048, "why": "Unity reserved memory at the end" },
+  "errors": { "max": 0, "why": "Debug.LogError and asserts in the player log" },
+  "exceptions": { "max": 0, "why": "exceptions in the player log" },
+  "badShaders": { "max": 0, "why": "renderers on a missing, unsupported or error shader, or a required Hardlight shader not in the build" }
+}
