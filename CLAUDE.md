@@ -78,7 +78,8 @@ Every new or retired document gets a row in `INDEX.md`.
 
 - RAG: `tools/rag/README.md`. Every agent prompt starts with `npm run rag:context`.
 - Reference art: start at `art/CANON.md`; lore: `lore/INDEX.md`. Both are generated (`npm run index:build`); rebuild when a spec or lore entry changes.
-- Follow `art/README.md`: spec in `art/specs/`, drafts in `art/drafts/`, review page, kr0's marks, then canon. `art/bible.md` is the style.
+- Follow `art/README.md`: spec in `art/specs/`, drafts in `art/drafts/`, kr0's marks on the Review Desk, then canon. `art/bible.md` is the style.
+- **Review Desk** (`review/README.md`): the one page where kr0 marks art, lore, text, decisions and questions. It is built from the repo; never make a separate review or marks page. Ask kr0 something new in `review/questions.json`.
 - Art is open: try new workflows and different models. Scenario MCP and the Gemini MCP (`@rlabs-inc/gemini-mcp`, needs `GEMINI_API_KEY`) are in `.mcp.json`; also `npm run art:gemini`.
 - Check every asset into `art/`. Move to cloud storage only when the repo size becomes a problem.
 - A character's `reference.html` shows only canon images. Never add drafts to it.

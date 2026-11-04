@@ -46,7 +46,7 @@ The art director self-checks the run against the bible before asking kr0: palett
 
 ## 4. kr0's marks
 
-kr0 marks each image keep, fix or drop directly in the review page: every review page has keep/fix/drop buttons and a note box per item that save in the page (Artifact `db` capability, collection `marks`), and Claude reads them with ArtifactData. No copy-paste pages (kr0, 2026-11-02). Copy the words verbatim into the spec's **kr0's marks** with the date. "Fix" means a new run with the note in the prompt.
+kr0 marks keep, fix or drop (and stars the images to keep) on the **Review Desk** (`review/README.md`), which lists every spec in `spec`, `drafting` or `review` with its latest drafts. Marks save in the page (Artifact `db`, collection `marks`); Claude reads them with ArtifactData and `npm run review:apply`. A run's own contact sheet or frame player in `art/reviews/` or `reviews/` is still fine as evidence, but marks go on the desk. No copy-paste pages (kr0, 2026-11-02). Copy the words verbatim into the spec's **kr0's marks** with the date. "Fix" means a new run with the note in the prompt.
 
 ## 5. Canon or retired
 

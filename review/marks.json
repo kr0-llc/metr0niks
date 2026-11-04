@@ -1,0 +1,4 @@
+{
+  "_how": "kr0's marks from the Review Desk, transcribed by tools/review/apply.mjs. Key = item id. rev ties a mark to the version kr0 saw; when the item changes the mark no longer applies. done = the agent acted on it (where, in done_note).",
+  "marks": {}
+}

@@ -13,6 +13,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [.claude/agents/art-director.md](.claude/agents/art-director.md) | Specialist: art director (specs, drafts, review pages) |
 | [.claude/agents/critic.md](.claude/agents/critic.md) | Specialist: critic (adversarial pass or fail on generated text and art; generate 5, keep 3) |
 | [.claude/skills/rag-eval/SKILL.md](.claude/skills/rag-eval/SKILL.md) | RAG eval skill: local benchmark loop, golden-set rules, metrics |
+| [review/README.md](review/README.md) | Review Desk: kr0's one page for marks (art, lore, text, decisions, questions, canon); sources, commands, how to read marks |
+| [review/questions.json](review/questions.json) | Open questions for kr0 that have no other home (any agent adds) |
 | [tools/rag/README.md](tools/rag/README.md) | The RAG and lore system: corpus, retrieval, context packs, NPC profiles and flags, critic, eval |
 | [tools/rag/eval/golden.json](tools/rag/eval/golden.json) | RAG golden queries (`npm run rag:eval`); baseline in `eval/baseline.json` |
 | [tools/rag/synonyms.json](tools/rag/synonyms.json) | RAG query expansion groups |

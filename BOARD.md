@@ -73,7 +73,14 @@ Run before every itch push, or any time: `powershell -File tools/playtest/prefli
 
 New crew agent `tech-artist` (kr0 approved 2026-11-04). First review: `feedback/synthetic/tech-artist/2026-11-04-ink-look-review.md`, refs in `research/2026-11-04-ink-shader-approach.md` (It's All Over recipe, jump-flood outlines, Jet Set Radio in ink). Top: jump-flood actor silhouettes, one-sided depth edge in `HlInkOutline.shader`, two tones not three in `HlInkLit.shader`, crew colour blocks, hatch from SSAO. Not built: waits for kr0; lead-owned files (`ActorViews.cs`, `EnemyView*`) go as change requests.
 
+## Review Desk (2026-11-04)
+
+kr0's one page for marks: https://claude.ai/artifact/6S6MyiRjLNSRHEcPCYNx9i (`review/README.md`). Built from the repo (art specs in review, `_proposed` lore and text, Proposed decision rows, `review/questions.json`, proposals open calls, canon); `npm run review:list|build|apply|check`. First build: 67 open items, 20 canon. Old review pages are read-only history (`review/library.json`).
+
 ## Open for kr0
+
+All of these are also on the Review Desk.
+
 
 - The story's names and whether the climb ever stops resetting; accessibility beyond reduced effects (`design/open-questions.md`). Audience answered 2026-11-03: fun, arcade-like, good music (Sonic, Jet Set Radio, Risk of Rain, GameCube mech games, a little MegaMan); not yet written into the GDD.
 - LORE-D1 needs rewording: government colours are white, blue and sodium orange, and its robots turn red with red lights.

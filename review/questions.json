@@ -1,0 +1,90 @@
+{
+  "_how": "Open questions and asks for kr0 that have no other home. Any agent may add one: unique id (q-<slug>), kind 'question', title, ask, optional options (2-4 short labels), links (repo paths or URLs), from (agent), added (YYYY-MM-DD), status 'open'. When kr0 answers, record the answer where it belongs and set status 'answered' with 'answer'. See review/README.md.",
+  "items": [
+    {
+      "id": "q-story-names",
+      "title": "Story names",
+      "ask": "What are the story's names (the city, who leads the State, the Krew's members beyond Dao, Dz33 and Spooky J)?",
+      "links": ["design/open-questions.md", "lore/INDEX.md"],
+      "from": "board", "added": "2026-11-03", "status": "open"
+    },
+    {
+      "id": "q-climb-reset",
+      "title": "Does the climb ever stop resetting?",
+      "ask": "Death resets the climb in the prototype. Should it ever stop resetting (checkpoints, story chapters), and when?",
+      "options": ["Always reset", "Checkpoints", "Story chapters", "Later"],
+      "links": ["design/open-questions.md"],
+      "from": "board", "added": "2026-11-03", "status": "open"
+    },
+    {
+      "id": "q-accessibility",
+      "title": "Accessibility beyond reduced effects",
+      "ask": "Which accessibility options matter to you beyond reduced effects (remappable keys, colour-blind palettes, aim assist, subtitles)?",
+      "links": ["design/open-questions.md"],
+      "from": "board", "added": "2026-11-03", "status": "open"
+    },
+    {
+      "id": "q-audience-gdd",
+      "title": "Write the audience into the GDD",
+      "ask": "You answered the audience on 2026-11-03 (fun, arcade-like, good music; Sonic, Jet Set Radio, Risk of Rain, GameCube mech games, a little MegaMan). May the architect write it into the GDD as a rule-free pillar?",
+      "options": ["Yes", "Change it", "No"],
+      "links": ["feedback/human/2026-11-03-handoff-art-marks.md", "design/gdd.md"],
+      "from": "board", "added": "2026-11-04", "status": "open"
+    },
+    {
+      "id": "q-relay-project",
+      "title": "Unity Cloud project for Relay",
+      "ask": "Which Unity Cloud project should host Relay for co-op tests (today the Net POC is linked to \"Kr0\")?",
+      "links": ["BOARD.md"],
+      "from": "board", "added": "2026-11-03", "status": "open"
+    },
+    {
+      "id": "q-tester-builds",
+      "title": "Tester builds to itch.io",
+      "ask": "Tester builds go to itch.io (kr0nies/metr0niks) when you say go. Go now?",
+      "options": ["Go", "Not yet"],
+      "links": ["BOARD.md"],
+      "from": "board", "added": "2026-11-03", "status": "open"
+    },
+    {
+      "id": "q-npc-flags-one-sided",
+      "title": "NPC relationship flags may be one-sided",
+      "ask": "Relationship flags between NPCs may be one-sided by default (A distrusts B while B trusts A); only ally or friend against enemy warns. Keep that default?",
+      "options": ["Keep", "Must match", "Change it"],
+      "links": ["tools/rag/README.md", "lore/README.md"],
+      "from": "lore-writer", "added": "2026-11-04", "status": "open"
+    },
+    {
+      "id": "q-gemini-key",
+      "title": "Gemini key header (needs you)",
+      "ask": "The Gemini key is injected under the wrong header name at the cloud proxy, so lore:cowrite and art:gemini have made no live call. Set the header to x-goog-api-key on the network secret, then mark Done.",
+      "options": ["Done", "Drop Gemini"],
+      "links": ["tools/gemini/"],
+      "from": "board", "added": "2026-11-02", "status": "open"
+    },
+    {
+      "id": "q-ink-look-build",
+      "title": "Build the tech-artist's ink look fixes?",
+      "ask": "The tech-artist's ink look review lists five fixes (jump-flood actor silhouettes, one-sided depth edge, two tones not three, crew colour blocks, hatch from SSAO). Which may the crew build now?",
+      "options": ["All five", "Pick in note", "Not yet"],
+      "links": ["feedback/synthetic/tech-artist/2026-11-04-ink-look-review.md", "research/2026-11-04-ink-shader-approach.md"],
+      "from": "tech-artist", "added": "2026-11-04", "status": "open"
+    },
+    {
+      "id": "q-netsight-upgrades",
+      "title": "Netsight upgrades: cheaper or stronger?",
+      "ask": "GDD-D75 proposes Mk II 35 and Mk III 70 scrap, with each level cutting the power's Bandwidth cost by 15%. Keep cost cuts, or should upgrades change the effect (bigger circle, longer shutoff)?",
+      "options": ["Cost cuts", "Effect upgrades", "Mix"],
+      "links": ["design/gdd.md", "BOARD.md"],
+      "from": "architect", "added": "2026-11-03", "status": "open"
+    },
+    {
+      "id": "q-hardlight-ink-boards",
+      "title": "Hardlight ink boards were never marked",
+      "ask": "The Hardlight ink boards on the old Reference Sheets page (Ink tab) have no marks, so none is canon. Mark them there, or retire the lot?",
+      "options": ["I'll mark them", "Retire all"],
+      "links": ["https://claude.ai/artifact/F8uDKj1rCLpBJydcgUmspU"],
+      "from": "board", "added": "2026-11-03", "status": "open"
+    }
+  ]
+}
