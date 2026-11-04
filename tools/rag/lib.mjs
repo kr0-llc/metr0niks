@@ -117,6 +117,8 @@ function walk(dir, ext, root = ROOT) {
 }
 
 const LORE_DOCS = ['lore/README.md', 'lore/INDEX.md', 'lore/bible.md', 'lore/style.md'];
+// Generated indexes repeat the entries' own summaries; indexing them only crowds the results.
+const NOT_INDEXED = new Set(['lore/INDEX.md']);
 
 export function loadLore(root = ROOT) {
   const entries = [];
@@ -243,10 +245,10 @@ export function buildChunks(root = ROOT, { entries = loadLore(root), content = l
     const aliases = Array.isArray(f.aliases) ? f.aliases.join(', ') : '';
     const base = { path: e.path, lore_id: f.id, status: f.status, kind: 'lore' };
     chunks.push({ ...base, chunk_id: `${f.id}#summary`, heading: f.name, line: 1,
-      text: `${f.name}${aliases ? ` (${aliases})` : ''}. ${f.type}. ${f.summary || ''}` });
+      text: `${f.name}${aliases ? ` (${aliases})` : ''}. ${f.type} ${String(f.id).split('.').slice(1).join(' ').replace(/-/g, ' ')}. ${f.summary || ''}` });
     for (const s of sections(e.body, e.bodyLine)) chunks.push(...capped({ ...base, chunk_id: `${f.id}#${slug(s.heading)}`, heading: `${f.name}: ${s.heading}`, line: s.line, text: s.text }));
   }
-  for (const rel of LORE_DOCS) {
+  for (const rel of LORE_DOCS.filter(r => !NOT_INDEXED.has(r))) {
     const abs = path.join(root, rel);
     if (!fs.existsSync(abs)) continue;
     for (const s of sections(readText(abs), 1)) chunks.push(...capped({ path: rel, lore_id: null, status: null, kind: 'lore-doc', chunk_id: `${rel}#${slug(s.heading)}`, heading: s.heading, line: s.line, text: s.text }));
@@ -270,37 +272,81 @@ export function buildChunks(root = ROOT, { entries = loadLore(root), content = l
 // ---------- BM25 ----------
 
 const STOP = new Set('a an and are as at be by for from has have in is it its of on or that the this to was were will with what who which how why when where does do not no can'.split(' '));
+// Light stemmer: plural, -ing, -ed, -ies. Enough to join "walkers"/"walker", "healing"/"heal".
+export function stem(t) {
+  if (t.length > 4 && t.endsWith('ies')) return t.slice(0, -3) + 'y';
+  if (t.length > 5 && t.endsWith('ing')) return t.slice(0, -3);
+  if (t.length > 4 && t.endsWith('ed') && !t.endsWith('eed')) return t.slice(0, -2);
+  if (t.length > 3 && t.endsWith('s') && !t.endsWith('ss') && !t.endsWith('us')) return t.slice(0, -1);
+  return t;
+}
 export function tokenize(s) {
-  return String(s).toLowerCase().split(/[^a-z0-9]+/).filter(t => t && !STOP.has(t)).map(t => (t.length > 3 && t.endsWith('s') && !t.endsWith('ss') ? t.slice(0, -1) : t));
+  return String(s).toLowerCase().split(/[^a-z0-9]+/).filter(t => t && !STOP.has(t)).map(stem);
+}
+
+// Query expansion: tools/rag/synonyms.json maps a word agents use to the words the docs use
+// ("boss" -> warden). Expanded terms count at EXPAND_WEIGHT. Curated by the lore-writer (curate mode).
+const EXPAND_WEIGHT = 0.5;
+const HEAD_WEIGHT = 0.6;
+let SYN = null;
+export function synonyms(root = ROOT) {
+  if (SYN && root === ROOT) return SYN;
+  const p = path.join(root, 'tools/rag/synonyms.json');
+  const raw = fs.existsSync(p) ? JSON.parse(readText(p)).groups || [] : [];
+  const map = new Map();
+  for (const group of raw) {
+    const toks = [...new Set(group.flatMap(w => tokenize(w)))];
+    for (const t of toks) map.set(t, [...new Set([...(map.get(t) || []), ...toks.filter(x => x !== t)])]);
+  }
+  if (root === ROOT) SYN = map;
+  return map;
+}
+export function queryTerms(query, { expand = true } = {}) {
+  const base = [...new Set(tokenize(query))];
+  const w = new Map(base.map(t => [t, 1]));
+  if (expand) for (const t of base) for (const x of synonyms().get(t) || []) if (!w.has(x)) w.set(x, EXPAND_WEIGHT);
+  return w;
 }
 
 export function buildIndex(chunks) {
   const docs = chunks.map(c => {
     const toks = tokenize(`${c.heading || ''} ${c.heading || ''} ${c.text}`);
     const tf = {}; for (const t of toks) tf[t] = (tf[t] || 0) + 1;
-    return { tf, len: toks.length };
+    // The section heading's own words (without the entry name before a colon): a match there is a strong signal.
+    const head = new Set(tokenize(String(c.heading || '').replace(/^[^:]*:\s*/, '')));
+    return { tf, len: toks.length, head };
   });
   const df = {}; for (const d of docs) for (const t of Object.keys(d.tf)) df[t] = (df[t] || 0) + 1;
   const avg = docs.reduce((a, d) => a + d.len, 0) / Math.max(1, docs.length);
   return { chunks, docs, df, avg, N: docs.length };
 }
 
-export function search(index, query, { k = 8, canonOnly = false, kinds = null } = {}) {
-  const q = [...new Set(tokenize(query))];
+// perPath caps how many chunks of one file come back, so one long spec cannot fill the list.
+export function search(index, query, { k = 8, canonOnly = false, kinds = null, expand = true, perPath = 2 } = {}) {
+  const q = queryTerms(query, { expand });
   const k1 = 1.2, b = 0.75, out = [];
   index.docs.forEach((d, i) => {
     const c = index.chunks[i];
     if (canonOnly && !(c.status === 'canon' || c.kind === 'rule')) return;
     if (kinds && !kinds.includes(c.kind)) return;
     let s = 0;
-    for (const t of q) {
+    for (const [t, wt] of q) {
       const f = d.tf[t]; if (!f) continue;
       const idf = Math.log(1 + (index.N - index.df[t] + 0.5) / (index.df[t] + 0.5));
-      s += idf * (f * (k1 + 1)) / (f + k1 * (1 - b + b * d.len / index.avg));
+      s += wt * idf * (f * (k1 + 1)) / (f + k1 * (1 - b + b * d.len / index.avg));
+      if (d.head.has(t)) s += HEAD_WEIGHT * wt * idf;
     }
     if (s > 0) out.push({ score: s * (KIND_BOOST[c.kind] || 1) * (STATUS_BOOST[c.status] || 1), chunk: c });
   });
-  return out.sort((x, y) => y.score - x.score || x.chunk.chunk_id.localeCompare(y.chunk.chunk_id)).slice(0, k);
+  out.sort((x, y) => y.score - x.score || x.chunk.chunk_id.localeCompare(y.chunk.chunk_id));
+  const per = new Map(), kept = [];
+  for (const h of out) {
+    const n = per.get(h.chunk.path) || 0;
+    if (perPath && n >= perPath) continue;
+    per.set(h.chunk.path, n + 1); kept.push(h);
+    if (kept.length >= k) break;
+  }
+  return kept;
 }
 
 // ---------- lore check ----------
