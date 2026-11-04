@@ -1,5 +1,5 @@
 {
-  "about": "RAG golden set: questions agents really ask, with the chunks that answer them. An expected id matches a chunk when the chunk id equals it or starts with it plus '#', '~' or ':' (so a lore id matches every section of that entry). Grow it when a query fails in real use: add the query and what should have come back. Never edit an expectation just to make a score go up.",
+  "about": "RAG golden set: questions agents really ask, with the chunks that answer them. An expected id matches a chunk when the chunk id equals it or starts with it plus '#', '~' or ':' (so a lore id matches every section of that entry). Grow it when a query fails in real use: add the query and what should have come back. Never edit an expectation just to make a score go up. Queries with tag 'heldout' were written after tuning and never used to tune; rag:eval reports them separately.",
   "queries": [
     {
       "q": "who runs the Krew garage and sells parts",
@@ -364,6 +364,90 @@
       "tags": [
         "lore",
         "name"
+      ]
+    },
+    {
+      "q": "what does the fixer sell at the stall",
+      "expect": [
+        "char.dao-mandela",
+        "place.night-bazaar"
+      ],
+      "tags": [
+        "heldout",
+        "lore"
+      ]
+    },
+    {
+      "q": "Krew mechanic thrown out of academia",
+      "expect": [
+        "char.spooky-j"
+      ],
+      "tags": [
+        "heldout",
+        "lore",
+        "npc"
+      ]
+    },
+    {
+      "q": "Dz33 father megacorp CEO",
+      "expect": [
+        "char.dz33"
+      ],
+      "tags": [
+        "heldout",
+        "npc"
+      ]
+    },
+    {
+      "q": "walker boss carrying snipers on its back",
+      "expect": [
+        "enemy.warden"
+      ],
+      "tags": [
+        "heldout",
+        "lore"
+      ]
+    },
+    {
+      "q": "Bulwark reference sheet",
+      "expect": [
+        "art:ASSET-009"
+      ],
+      "tags": [
+        "heldout",
+        "art"
+      ]
+    },
+    {
+      "q": "scrap banked only on extraction",
+      "expect": [
+        "term.scrap"
+      ],
+      "tags": [
+        "heldout",
+        "rule"
+      ]
+    },
+    {
+      "q": "how long can a dialogue line be",
+      "expect": [
+        "lore/style.md#lengths"
+      ],
+      "tags": [
+        "heldout",
+        "style"
+      ]
+    },
+    {
+      "q": "riot drone size and rotors",
+      "expect": [
+        "enemy.riot-drone",
+        "art:ASSET-005"
+      ],
+      "tags": [
+        "heldout",
+        "lore",
+        "art"
       ]
     }
   ]

@@ -33,7 +33,7 @@ Every character is an NPC the writers can voice:
 
 - **Voice profile** in `## Voice`: `- Personality:`, `- Speech:` (pattern), `- Behavior:` (traits), then three quoted sample lines.
 - **Backstory** in `## Backstory`: at most 150 words, each fact grounded in another entry.
-- **Relationship flags**: each relation may carry `flag` and `note`, for example `{ rel: knows, id: char.dz33, flag: distrusts, note: "never says why" }`. Flags: ally, friend, family, mentor, protege, rival, distrusts, owes, fears, employer, employee, enemy, neutral, unknown. A flag says how *this* entry sees the other one; the other entry can see it differently.
+- **Relationship flags**: each relation may carry `flag` and `note`, for example `{ rel: knows, id: char.dz33, flag: distrusts, note: "never says why" }`. Flags: ally, friend, family, mentor, protege, rival, distrusts, owes, fears, employer, employee, enemy, neutral, unknown. A flag says how *this* entry sees the other one; the other entry can see it differently (one-sided trust is allowed). Only ally or friend against enemy is flagged, as a warning for kr0.
 - `npm run lore:npc -- <id>` prints the profile and every flag both ways; `--all` lists every character. `lore:check` warns when a profile is incomplete and when two entries flag each other in ways that cannot both be true (ally and enemy).
 
 ## Tools

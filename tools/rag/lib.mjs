@@ -49,7 +49,8 @@ function scalar(v) {
     }
     return o;
   }
-  if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) return v.slice(1, -1);
+  if (v.startsWith('"') && v.endsWith('"')) return v.slice(1, -1).replace(/\\(["\\])/g, '$1');
+  if (v.startsWith("'") && v.endsWith("'")) return v.slice(1, -1);
   if (/^-?\d+(\.\d+)?$/.test(v)) return Number(v);
   if (v === 'true' || v === 'false') return v === 'true';
   if (v === 'null') return null;
@@ -436,7 +437,7 @@ export function checkLore({ entries = loadLore(), content = loadContent() } = {}
     }
   }
   // Two characters that flag each other in ways that cannot both be true.
-  const CLASH = [['ally', 'enemy'], ['friend', 'enemy'], ['ally', 'distrusts'], ['friend', 'distrusts']];
+  const CLASH = [['ally', 'enemy'], ['friend', 'enemy']];
   for (const e of byId.values()) for (const r of e.fm.relations || []) {
     const back = r && r.flag && (byId.get(r.id)?.fm.relations || []).find(x => x && x.id === e.fm.id && x.flag);
     if (back && CLASH.some(([a, b]) => (a === r.flag && b === back.flag) || (b === r.flag && a === back.flag)) && e.fm.id < r.id)

@@ -23,6 +23,8 @@ t('a new proper noun fails; known names and sentence starts do not', () => {
   assert.match(check(line({ text: 'Drone Zorbax wants backup.' }), db).reason.join(), /Zorbax/);
   assert.equal(check(line({ text: 'Lost them. Dao is not answering.', grounded_in: ['char.dao-mandela'] }), db).status, 'pass');
   assert.match(check(line({ text: 'Kx77 is online.' }), db).reason.join(), /Kx77/);
+  assert.match(check(line({ text: "Ask Zorbax's crew." }), db).reason.join(), /Zorbax/);
+  assert.equal(check(line({ text: 'Contact, 50 m north.' }), db).status, 'pass', 'a distance is not a size');
   assert.equal(check(line({ kind: 'codex', text: "Samples: 'Breathe, pilot.' 'Hush now.'" }), db).status, 'pass', 'quoted sample lines start sentences');
 });
 t('a size that contradicts the facts fails; the old value does not count', () => {
@@ -38,7 +40,7 @@ t('flags must be known and must not clash with the bible', () => {
   assert.match(check(line({ flags: [{ with: 'char.dz33', flag: 'bestie' }] }), db).reason.join(), /not one of/);
   const fake = { ...db, entries: [...db.entries, { path: 'x', fm: { id: 'char.a', type: 'character', relations: [{ rel: 'knows', id: 'char.dz33', flag: 'enemy' }] }, body: '' }] };
   fake.byId = new Map([...db.byId, ['char.a', fake.entries.at(-1)]]);
-  assert.match(check(line({ npc: 'char.a', flags: [{ with: 'char.dz33', flag: 'ally' }] }), fake).reason.join(), /bible has enemy/);
+  assert.match(check(line({ npc: 'char.a', flags: [{ with: 'char.dz33', flag: 'ally' }] }), fake).warnings.join(), /bible has enemy/);
 });
 t('npc_profile candidates need all four parts', () => assert.match(check(line({ kind: 'npc_profile', text: 'Personality: calm. Speech: slow.', grounded_in: ['char.dz33'] }), db).reason.join(), /needs Behavior/));
 t('generate 5, keep 3: fails drop, best 3 per slot, same openings lose', () => {
@@ -53,7 +55,12 @@ t('the critic agent can fail a line the check passed', () => {
   const rows = select([line({ id: 'a' }), line({ id: 'b', text: 'Sweep east. Report.' })], { keep: 3, db, verdicts: [{ id: 'a', status: 'fail', reason: ['contradicts x'] }] });
   assert.equal(rows.find(r => r.id === 'a').kept, false); assert.match(rows.find(r => r.id === 'a').reason.join(), /critic agent: contradicts x/);
 });
+t('with verdicts, an unreviewed candidate cannot outrank a reviewed one', () => {
+  const rows = select([line({ id: 'a' }), line({ id: 'b', text: 'Sweep east. Report.' })], { keep: 1, db, verdicts: [{ id: 'b', status: 'pass', score: 0.2 }] });
+  assert.equal(rows.find(r => r.kept).id, 'b');
+});
 t('kept lines round-trip through YAML', () => {
+  assert.equal(parseYamlList(toYaml([line({ text: 'She said "hold" twice.' })]))[0].text, 'She said "hold" twice.');
   const back = parseYamlList(toYaml([{ ...line(), status: 'proposed' }]));
   assert.deepEqual(back[0].grounded_in, ['faction.government', 'enemy.riot-drone']); assert.equal(back[0].text, 'Contact gone. Widen the sweep.');
 });

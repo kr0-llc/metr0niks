@@ -26,7 +26,7 @@ updated: 2026-11-03
 
 ## Voice
 
-- Personality: dry and fast (existing voice notes, 2026-11-02).
+- Personality: dry and fast.
 - Speech: counts everything in scrap; short, transactional lines.
 - Behavior: never raises their voice; asks no questions about where parts came from.
 - "Bring it in. I won't ask whose it was."

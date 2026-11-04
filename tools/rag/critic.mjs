@@ -40,7 +40,7 @@ export function loreDb(root = ROOT) {
 }
 
 // Sizes the candidate states ("5.3 m across", "an 8 m frame") against the sizes in its grounding facts.
-const SIZE = /(\d+(?:\.\d+)?)\s?(?:m|metres?|meters?)\b(?=[\s-]*(?:tall|high|across|wide|long|frame|walker|mech|hull)|\s|$|[.,;])/gi;
+const SIZE = /(\d+(?:\.\d+)?)\s?(?:m|metres?|meters?)\b(?=[\s-]*(?:tall|high|across|wide|long|frame|walker|mech|hull|drone|shell))/gi;
 function sizesIn(text) { return [...String(text).matchAll(SIZE)].map(m => Number(m[1])); }
 
 export function check(c, db = loreDb()) {
@@ -64,7 +64,7 @@ export function check(c, db = loreDb()) {
   for (const sentence of text.split(/(?<=[.!?])['"\u201d]?\s+|\n+|:\s+|\s['"\u201c]|^['"\u201c]/)) {
     const toks = sentence.replace(/^[\s"'\u201c(\-]+/, '').split(/\s+/);
     toks.forEach((raw, i) => {
-      const w = raw.replace(/^["'\u201c(]+|[^A-Za-z0-9+-]+$/g, '');
+      const w = raw.replace(/^["'\u201c(]+|[^A-Za-z0-9+-]+$/g, '').replace(/'s$/, '');
       if (!/^[A-Z][A-Za-z0-9+-]+$/.test(w) || COMMON.has(w) || db.known.has(w)) return;
       // A sentence's first word is capitalised anyway: flag it only when it looks like a coined name
       // (a digit or an inner capital, like Dz33) and the docs never use it. The critic agent covers the rest.
@@ -83,13 +83,13 @@ export function check(c, db = loreDb()) {
     if (facts.length) for (const n of stated) if (!facts.some(f => Math.abs(f - n) < 0.05)) reasons.push(`states ${n} m; the facts of ${g.join(', ')} say ${[...new Set(facts)].join(' / ')} m`);
   }
   // Relationship flags the candidate declares must not clash with the bible's.
-  const CLASH = { ally: ['enemy', 'distrusts'], friend: ['enemy', 'distrusts'], enemy: ['ally', 'friend', 'family'], distrusts: ['ally', 'friend'] };
+  const CLASH = { ally: ['enemy'], friend: ['enemy'], enemy: ['ally', 'friend'] };
   const self = c.npc || (db.byId.has(c.speaker) ? c.speaker : null);
   for (const f of Array.isArray(c.flags) ? c.flags : []) {
     if (!f || !f.with || !f.flag) { reasons.push('flags entry needs with and flag'); continue; }
     if (!FLAGS.includes(f.flag)) reasons.push(`flag ${f.flag} is not one of ${FLAGS.join(', ')}`);
     if (!db.byId.has(f.with)) reasons.push(`flag toward unknown id ${f.with}`);
-    if (self) for (const r of relationsOf(self, db.entries)) if (r.other === f.with && r.flag && (CLASH[f.flag] || []).includes(r.flag)) reasons.push(`flags ${f.with} ${f.flag}, but the bible has ${r.flag} (${r.dir === 'out' ? self : f.with} -> ${r.dir === 'out' ? f.with : self})`);
+    if (self) for (const r of relationsOf(self, db.entries)) if (r.other === f.with && r.flag && (CLASH[f.flag] || []).includes(r.flag)) warnings.push(`flags ${f.with} ${f.flag}, but the bible has ${r.flag} (${r.dir === 'out' ? self : f.with} -> ${r.dir === 'out' ? f.with : self})`);
   }
   if (c.kind === 'npc_profile') for (const k of ['Personality', 'Speech', 'Behavior', 'Backstory']) if (!new RegExp(`\\b${k}:`).test(text)) reasons.push(`npc_profile needs ${k}:`);
   if (g.length === 1) warnings.push('grounded in one id only');
@@ -108,6 +108,7 @@ export function select(cands, { keep = 3, verdicts = [], db = loreDb() } = {}) {
     if (agent && agent.status === 'fail') reason.push(`critic agent: ${[].concat(agent.reason || 'fail').join('; ')}`);
     let score = 1 - 0.1 * r.warnings.length + 0.05 * Math.min(3, (c.grounded_in || []).length);
     if (agent && typeof agent.score === 'number') score = (score + agent.score) / 2;
+    if (verdicts.length && !agent) { score -= 0.5; r.warnings.push('no critic verdict'); }
     return { id: c.id, slot: c.slot || 'all', order: i, status: reason.length ? 'fail' : 'pass', reason, warnings: r.warnings, score: +score.toFixed(3), candidate: c };
   });
   for (const slot of new Set(rows.map(r => r.slot))) {
@@ -141,7 +142,10 @@ if (process.argv[1]?.endsWith('critic.mjs')) {
     const req = path.basename(file).replace(/\.candidates\.yaml$/, '');
     const outYaml = path.join(path.dirname(path.isAbsolute(file) ? file : path.join(ROOT, file)), `${req}.yaml`);
     const outJson = path.join(ROOT, 'feedback/synthetic/critic', `${req}.json`);
-    fs.writeFileSync(outYaml, toYaml(kept));
+    // Round 2 only carries the slots that came up short: keep round 1's lines for the other slots.
+    const slots = new Set(rows.map(r => r.slot));
+    const prior = fs.existsSync(outYaml) ? parseYamlList(read(outYaml)).filter(l => !slots.has(l.slot || 'all')) : [];
+    fs.writeFileSync(outYaml, toYaml([...prior, ...kept]));
     fs.mkdirSync(path.dirname(outJson), { recursive: true });
     fs.writeFileSync(outJson, JSON.stringify({ request_id: req, keep, candidates: rows.map(({ candidate, order, ...r }) => r) }, null, 2) + '\n');
     console.log(`wrote ${path.relative(ROOT, outYaml)} and ${path.relative(ROOT, outJson)}`);

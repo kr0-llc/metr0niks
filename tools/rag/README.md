@@ -102,14 +102,16 @@ Candidates whose text opens the same way as a stronger one in the same slot lose
 
 ## 7. Evaluation
 
-`npm run rag:eval` scores retrieval against `tools/rag/eval/golden.json` (36 queries tagged lore, rule, art, style, npc, paraphrase, alias, name and process). It reports hit@1, recall@5, MRR and nDCG@10, overall and per tag, and lists every miss. `npm test` fails if any metric drops more than 0.02 below `tools/rag/eval/baseline.json`. The loop and the golden-set rules are in `.claude/skills/rag-eval/SKILL.md`.
+`npm run rag:eval` scores retrieval against `tools/rag/eval/golden.json` (44 queries; 8 tagged `heldout` were never used to tune; tags lore, rule, art, style, npc, paraphrase, alias, name and process). It reports hit@1, recall@5, MRR and nDCG@10, overall and per tag, and lists every miss. `npm test` fails if any metric drops more than 0.02 below `tools/rag/eval/baseline.json`. The loop and the golden-set rules are in `.claude/skills/rag-eval/SKILL.md`.
 
 | | hit@1 | recall@5 | MRR | nDCG@10 |
 | --- | --- | --- | --- | --- |
 | Before (2026-11-04) | 0.64 | 0.82 | 0.76 | 0.72 |
 | After heading bonus, stemmer, synonyms, per-file cap, INDEX.md out | 0.78 | 0.88 | 0.86 | 0.81 |
+| Same, 44 queries incl. 8 held out (written after tuning, never tuned on) | 0.80 | 0.90 | 0.88 | 0.83 |
+| Held-out queries only | 0.75 | 1.00 | 0.88 | 0.89 |
 
-Known limits: `style` queries are the weakest tag, and "words we must never use" still misses because keyword search can't infer "banned" from "never use". If paraphrase misses keep appearing after synonyms are added, the next step is a local embedding rerank of the top 30, but only with kr0's yes to a new package.
+Known limits: the eval scores `search()`, not the full `rag:context` pack. `style` queries are the weakest tag, and "words we must never use" still misses because keyword search can't infer "banned" from "never use". If paraphrase misses keep appearing after synonyms are added, the next step is a local embedding rerank of the top 30, but only with kr0's yes to a new package.
 
 ## 8. Who does what
 
