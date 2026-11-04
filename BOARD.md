@@ -69,6 +69,10 @@ Front doors for agents: `art/CANON.md` (canon art by asset and lore id, with tag
 
 Run before every itch push, or any time: `powershell -File tools/playtest/preflight.ps1 [-Editor]` on a built Hardlight Windows player (`build.ps1 -Only win -Preflight`; a Hardlight `-Push` runs it first). It plays a seed-4242 solo autopilot raid for 90 s (`Runtime/HlPreflightProbe.cs`, only with `-hlpreflight`) and checks boot and load times, frame times, hitches, memory, log errors, broken shaders and the pinned tick-3600 state hash; `-Editor` adds the shader compile check (`Runtime/Editor/HlPreflightShaders.cs`) and the golden-hash EditMode tests. Pass lines: `tools/playtest/preflight-budgets.json`. After a deliberate sim change, re-pin with `-RecordHash`. First run on kr0's PC (e20683a): GO 3 of 3, 6.7 s boot, 2.2 s drop-in, ~720 fps, 0 errors, hash identical. Not covered yet: bosses and later levels (the 90 s run ends in wave 3), slower PCs.
 
+## Ink look review (tech-artist, 2026-11-04)
+
+New crew agent `tech-artist` (kr0 approved 2026-11-04). First review: `feedback/synthetic/tech-artist/2026-11-04-ink-look-review.md`, refs in `research/2026-11-04-ink-shader-approach.md` (It's All Over recipe, jump-flood outlines, Jet Set Radio in ink). Top: jump-flood actor silhouettes, one-sided depth edge in `HlInkOutline.shader`, two tones not three in `HlInkLit.shader`, crew colour blocks, hatch from SSAO. Not built: waits for kr0; lead-owned files (`ActorViews.cs`, `EnemyView*`) go as change requests.
+
 ## Open for kr0
 
 - The story's names and whether the climb ever stops resetting; accessibility beyond reduced effects (`design/open-questions.md`). Audience answered 2026-11-03: fun, arcade-like, good music (Sonic, Jet Set Radio, Risk of Rain, GameCube mech games, a little MegaMan); not yet written into the GDD.
