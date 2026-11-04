@@ -21,7 +21,7 @@ namespace Hardlight.Runtime
             public string build, unity, gpu, cpu; public int width, height, seed;
             public float bootToFirstFrameS, bootToTitleS, dropInToFirstTickS; public double raidBuildMs;
             public int frames; public float frameAvgMs, frameP50Ms, frameP95Ms, frameP99Ms, frameMaxMs, fpsAvg; public int hitches50Ms, hitches100Ms;
-            public int ticks, wave; public string raidState, hashAtTick3600 = "";
+            public int ticks, wave, hashTick; public string raidState, hashAtTick3600 = "";   // hashTick: the tick the hash was read on (3600 unless a slow frame stepped past it)
             public long monoUsedMB, allocatedMB, reservedMB, gfxMB; public int gc0;
             public int renderers, materials, shadersChecked; public List<string> badShaders = new List<string>();
             public int errors, exceptions, warnings; public List<string> firstErrors = new List<string>();
@@ -83,7 +83,7 @@ namespace Hardlight.Runtime
             raidT += Time.unscaledDeltaTime;
             if (raidT > 3f) ms.Add(Time.unscaledDeltaTime * 1000f);       // the first 3 s are load and shader warm-up, budgeted apart
             if (!shadersDone && raidT > 5f) { shadersDone = true; CheckShaders(); }
-            if (raid.Tick >= 3600 && rep.hashAtTick3600.Length == 0) rep.hashAtTick3600 = raid.StateHash().ToString();
+            if (raid.Tick >= 3600 && rep.hashAtTick3600.Length == 0) { rep.hashTick = raid.Tick; rep.hashAtTick3600 = raid.StateHash().ToString(); }
             rep.ticks = raid.Tick; rep.wave = raid.Wave; rep.raidState = raid.State.ToString();
             if (raidT >= raidSecs) Finish("");
             else if (game.Phase != Phase.Raid) Finish("the raid ended early (" + raid.State + ") at " + raidT.ToString("0") + " s");

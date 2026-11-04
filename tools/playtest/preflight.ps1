@@ -2,6 +2,7 @@
 #   powershell -File tools/playtest/preflight.ps1                       # the default Windows build in unity/Builds/Hardlight-Win64
 #   powershell -File tools/playtest/preflight.ps1 -Exe PATH\Metr0niks-Hardlight.exe
 #   powershell -File tools/playtest/preflight.ps1 -Editor               # also the Editor checks (needs the Editor on this worktree CLOSED)
+#   powershell -File tools/playtest/preflight.ps1 -RecordHash           # after a deliberate sim change: write the new tick-3600 hash into preflight-budgets.json
 #   powershell -File tools/playtest/build.ps1 -Only win -Preflight      # build, preflight, and only then -Push
 # Checks (pass lines in preflight-budgets.json):
 #   1. Editor (with -Editor): every Assets/Hardlight shader compiles, HlShaderRefs holds every required shader, no material
@@ -16,6 +17,7 @@ param(
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\unity\Builds\Hardlight-Win64\Metr0niks-Hardlight.exe'),
     [string]$Unity = 'F:\Unity\Installs\6000.6.5f1\Editor\Unity.exe',
     [switch]$Editor,
+    [switch]$RecordHash,
     [int]$Seed = 4242,
     [int]$Seconds = 90,
     [int]$Width = 1920, [int]$Height = 1080
@@ -86,6 +88,20 @@ if (-not (Test-Path $json)) {
     Add-Row 'Errors in log' $r.errors $budget.errors.max
     Add-Row 'Exceptions in log' $r.exceptions $budget.exceptions.max
     Add-Row 'Broken shaders in play' $r.badShaders.Count $budget.badShaders.max
+    # Determinism in the build: the same seed and autopilot must reach the pinned StateHash at tick 3600.
+    $pin = $budget.hash3600
+    if ($r.hashAtTick3600 -eq '') { $fail = $true; $notes.Add('hash: the raid never reached tick 3600') }
+    elseif ($r.hashTick -ne 3600) { $notes.Add("hash: read at tick $($r.hashTick), not 3600 (a slow frame stepped past it); not compared") }
+    elseif ($RecordHash -and $Seed -eq $pin.seed) {
+        $pin.value = "$($r.hashAtTick3600)"
+        $budget | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $PSScriptRoot 'preflight-budgets.json') -Encoding utf8
+        $notes.Add("hash: recorded $($r.hashAtTick3600) for seed $Seed; commit preflight-budgets.json and say which rule changed")
+    }
+    elseif ($Seed -eq $pin.seed) {
+        $same = "$($r.hashAtTick3600)" -eq "$($pin.value)"
+        if (-not $same) { $notes.Add("hash: $($r.hashAtTick3600), pinned $($pin.value). If sim rules changed on purpose, re-record with -RecordHash") }
+        Add-Row 'State hash at tick 3600 matches pin' $(if ($same) { 0 } else { 1 }) 0 ' diff'
+    }
     $r.firstErrors | ForEach-Object { $notes.Add("log: $_") }
     $r.badShaders | ForEach-Object { $notes.Add("shader: $_") }
     $notes.Add("info: $($r.build); $($r.gpu); $($r.width)x$($r.height); $($r.frames) frames, $([math]::Round($r.fpsAvg,0)) fps avg, p95 $([math]::Round($r.frameP95Ms,1)) ms; tick $($r.ticks), wave $($r.wave), $($r.raidState); hash@3600 $($r.hashAtTick3600); $($r.renderers) renderers, $($r.materials) materials")

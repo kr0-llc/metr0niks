@@ -1,5 +1,6 @@
 {
   "_about": "Pass lines for tools/playtest/preflight.ps1. A number over its max fails the preflight. Set from the d569751 build on kr0's PC (wave-4 fight ~234 fps in the Editor); tighten as the game settles, loosen only with a reason in the commit.",
+  "hash3600": { "seed": 4242, "value": "10747992848330023559", "why": "StateHash at tick 3600 of the seed-4242 solo autopilot raid in the BUILD (e20683a, matched 3 of 3 runs). A change means the build plays differently: fine when sim rules changed on purpose, then re-record with preflight.ps1 -RecordHash" },
   "buildMB": { "max": 600, "why": "zipped build was 114 MB at d569751; this is the unzipped folder" },
   "bootToTitleS": { "max": 15, "why": "process start to the title screen" },
   "dropInToFirstTickS": { "max": 6, "why": "Drop in to the first sim tick (district build, views, first frame)" },
