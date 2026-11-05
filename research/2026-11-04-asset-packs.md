@@ -107,11 +107,68 @@ The collection says more about where kr0's taste is going than any search did: i
 | [Cyberpunk Character Stockart Megapack (dieselshot)](https://dieselshot.itch.io/cyberpunk-character-stockart-megapack) | $20 | Stock-art licence (check) | 123 painted 2500x3000 character pieces | Portrait style for briefings; not our ink style; check whether game use is allowed | Hold |
 | [Science Fiction Character Deck A (slothhoffman)](https://slothhoffman.itch.io/sfcda) | $10 | **CC BY-NC-ND 4.0: not for commercial use** | Painted portraits | Cannot ship | Skip |
 
-### Asset Store "save for later" list
+## kr0's Unity Asset Store list (read 5 November 2026)
 
-`assetstore.unity.com/users/2475593323049/saveForLater` redirects to a Unity login, so nothing on it could be read from here. To review it, kr0 can paste the pack names or links, or make it a public list in the Asset Store.
+kr0's public list https://assetstore.unity.com/lists/saved-assets-2476082503840 has 40 packs. Every page was opened on 5 November (two ProtoFactor pages timed out: SCI FI Robots Pack Vol 1 and Explosive Spider Bot; they share the ProtoFactor notes below). All are under the **Standard Unity Asset Store EULA, Single Entity**: fine to ship in a commercial, multiplayer game, one licence for kr0's company; no AI clauses. Our stack is Unity 6000.6.5 with URP 17.6.
+
+### Verdict on the list
+
+The list is almost all **realistic PBR military mechs** (ProtoFactor, Denis Daraban, Shumn1y, Mikael Art) plus mech audio. Two packs change the shortlist:
+
+- **FRAME Project (LPSF, $60)** is the best **animation library** for a player mech in either list: 388 clips with start, loop and end parts, including **jet slide on the ground and flight**, which is exactly kr0's Shift jet dash and Space boost. Modular armour plates over one frame, cockpit, Blender rig source, Unity 6000.5 URP. Risk: one armour set, one weapon type, two ratings, PBR look.
+- **ProtoFactor singles ($30 to $35 each)** are the best **enemy donors**: generic rigs with many clips (Droid-OII 103, Mining Mech 54, Light Biped Mech 33, Quadroid 32, Quadraped Mech 24, all with root-motion variants), quadrupeds for the Warden and police walker gaits, and an **Anti Riot Droid** in Mega Pack Vol 3 that matches our riot drone. Their symmetric military design already fits the government shape language. They are 17k to 40k tris with 4K PBR, URP only, so the ink shader must ignore their textures. Buy singles, not the $350 to $400 mega packs, until one passes the ink test.
+
+Everything else is a hold or a skip; audio is worth a short list for the music and sounds thread.
+
+### Mechs and units
+
+| Pack | Price | Unity / URP | Rig and animation | Fit | Call |
+| --- | --- | --- | --- | --- | --- |
+| [FRAME Project (LPSF)](https://assetstore.unity.com/packages/package/404660) | $60 | 6000.5.3, URP only | 388 clips (walk, run, jet slide, flight, fire), start/loop/end; Blender rig | Player-mech motion donor; modular plates suit crew salvage | **Test** |
+| ProtoFactor singles: [Light Biped Mech](https://assetstore.unity.com/packages/package/187021), [Light Assault Mech](https://assetstore.unity.com/packages/package/284257), [Quadraped Mech](https://assetstore.unity.com/packages/package/187020), [Light Quadruped Mech](https://assetstore.unity.com/packages/package/298812), [Quadroid](https://assetstore.unity.com/packages/package/304859), [Droid-OII](https://assetstore.unity.com/packages/package/212187), [Mining Mech](https://assetstore.unity.com/packages/package/189951), [Light Mining Mech](https://assetstore.unity.com/packages/package/293735) | $29.99 to $34.99 | 6000.5.1, URP only (Built-in materials to upgrade) | 23 to 67 bones, 13 to 103 clips, root-motion variants; Quadroid ships a split-into-pieces model for death explosions | Government enemies; quadrupeds for walker and Warden gaits | **Buy one to test** (Quadroid or Light Biped) |
+| ProtoFactor bundles: [Robots Pack Vol 2](https://assetstore.unity.com/packages/package/212188) $129.99 (8 units), [Mega Pack Vol 2](https://assetstore.unity.com/packages/package/186888) $349.99 and [Vol 3](https://assetstore.unity.com/packages/package/298914) $399.99 (30 characters each, Vol 3 has Anti Riot Droid, Scout Droid, Heavy Battle Armor), Robots Vol 1, Explosive Spider Bot, [Hover Freight Train](https://assetstore.unity.com/packages/package/251428) $39.99 | as above | as above | Many aliens and creatures we would never use | Only after a single passes |
+| [Modular Sci-Fi Robots, Quadruped S (RadialMoon)](https://assetstore.unity.com/packages/package/414976) | $9.99 | 2022.3, Built-in and URP | 13 parts, 80 builds, 15 clips; a **Torso_Yaw bone** for independent aim | Small low-poly quadruped: Scuttler or Tick-sized enemies; cheap | **Buy to test** |
+| [Fully Animated Low Poly Modular Robots (Juanpmh)](https://assetstore.unity.com/packages/package/312388) | $49.99 | 2022.3, URP | 10 robots from 60 parts, 17 clips, atlas colours | Same idea as CircuitForms, cartoon, paid | Hold (CircuitForms is free) |
+| [POLYGON Mech Pack (Synty)](https://assetstore.unity.com/packages/package/262118) | $99.99 (updated Aug 2026) | URP | 104 parts, humanoid rig, no clips | As in the first section | Hold |
+| [Sci-Fi Mecha Pack (Shumn1y)](https://assetstore.unity.com/packages/package/406962) | $329.99 | 6000.0, all pipelines | 7 mechs, 18 to 37 clips each, modular parts, 5 skins | Anime military look, 20k to 80k tris; expensive | Skip |
+| [Battle Mech Pack (Mikael Art)](https://assetstore.unity.com/packages/package/270420) | $65.95 | 2021.3, all pipelines | 6 heavy mechs, rigged and animated, LODs | Realistic heavies; possible Bulwark/Enforcer reference | Hold |
+| SuperBotPack Vol 1 to 4 and [Etasphera90](https://assetstore.unity.com/packages/package/415022) (Denis Daraban) | $300 to $400 per volume | 2022.3 / 6000.6, URP | 10 bots per volume; Etasphera90 44k polys, 15 clips | Realistic, heavy, expensive | Skip |
+| [Hammer Battle Mech MK2 (OP3D)](https://assetstore.unity.com/packages/package/293030) | $25 | Built-in only | Walk and hatch only | Too few clips | Skip |
+| [SteamPunk Spider Mech](https://assetstore.unity.com/packages/package/234112) | $24.99 | Built-in only | Simple IK rig | Wrong theme and pipeline | Skip |
+| [Mech Robot Set 3 (PolyAnarchy)](https://assetstore.unity.com/packages/package/81306) | $25 | 2017 | Not read (page had no details) | Old | Skip |
+| [Low Poly Scifi Turrets](https://assetstore.unity.com/packages/package/107425) | $4.99 | 2017 | 7 animated turrets | Cheap rooftop or Bulwark turret blockout | Optional |
+
+### Systems and world
+
+| Pack | Price | Notes | Call |
+| --- | --- | --- | --- |
+| [Mech Combat Kit (VSXGames)](https://assetstore.unity.com/packages/package/164854) | $50 | A code template: rigidbody mech controller with foot IK, jetpack, loadouts, cockpit and third-person cameras. Our deterministic Sim and netcode already own movement and loadouts, so it would fight our architecture | Reference only (foot IK) |
+| [Fantastic City Generator](https://assetstore.unity.com/packages/package/157625) | $300 | Click-to-generate low-poly city with traffic | Skip: our district generator does this |
+| [Rubble and Debris Modular Set](https://assetstore.unity.com/packages/package/116330) | $19.99 | 4K PBR rubble, LODs, URP | Optional dressing for destroyed streets |
+| [Sci-fi brain infographics UI](https://assetstore.unity.com/packages/package/257833) | $9.99 | Promo-video graphics | Skip |
+
+### Audio (for the music and sounds thread)
+
+| Pack | Price | Notes | Call |
+| --- | --- | --- | --- |
+| [AAR Mech SFX](https://assetstore.unity.com/packages/package/294330) | $39.99 | Steps, boosters, tracks, weapons, mech HUD, **transformation** (Runner), 3 tracks | **Top pick** |
+| [Sci-Fi Weapons Cyberpunk Arsenal (Shapeforms)](https://assetstore.unity.com/packages/package/183531) | $49 | 1,400 sounds, 50+ weapons, beams, shields, hit markers | Strong second |
+| [Robot Movement SFX](https://assetstore.unity.com/packages/package/351114) | $15.99 | 261 servo and mech movement sounds | Good with AAR |
+| [Cyberpunk synthwave game music pack (Cyberdog)](https://assetstore.unity.com/packages/package/253349) | $15 | 12 industrial synth tracks (combat, victory, defeat) | Temp or fallback music |
+| [Cyberpunk SFX (Rumsklang)](https://assetstore.unity.com/packages/package/185006) | $4.99 | Small weapon-focused set | Cheap extra |
+| [Advanced UI Sounds](https://assetstore.unity.com/packages/package/37340) | $35 | 928 UI sounds, 2016 | Hold (DEADKEY covers UI for $0.99) |
+| [Quute UI](https://assetstore.unity.com/packages/package/312292) | $29 | Cute UI sounds | Skip: wrong tone |
+
+## Combined shortlist (both lists)
+
+1. **Player mech:** CircuitForms Mech_00 (free) for modular parts and the outline look; FRAME Project ($60) for jet-dash and flight motion.
+2. **Enemies:** one ProtoFactor single (~$30) and RadialMoon Quadruped S ($9.99) as government rig donors.
+3. **World:** Quaternius Downtown City MegaKit (free) and Neon City ($19.99).
+4. **Feel:** SF Scan VFX ($2.70), DEADKEY ($0.99), AAR Mech SFX ($39.99).
+
+Total to test everything: about $165, all in a lab copy, never in Hardlight until kr0 picks.
 
 ## Decisions for kr0 (on the Review Desk, Questions tab)
 
 1. `q-art-direction-camera`: stay third-person 3D with the ink look, or test an isometric 3D camera.
-2. `q-mech-pack-test`: approve a small buy-to-test of mech rigs in a lab copy, CircuitForms Mech_00 (free) first, Mech Constructor Heavy (~$14) as the PBR comparison.
+2. `q-mech-pack-test`: approve a small buy-to-test of mech rigs in a lab copy, CircuitForms Mech_00 (free) and FRAME Project ($60) first, a ProtoFactor single for enemies.
