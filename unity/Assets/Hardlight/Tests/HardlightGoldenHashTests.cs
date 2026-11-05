@@ -18,7 +18,9 @@ namespace Hardlight.Tests
         // the district is 400 x 336 m with 20 m streets (was 192 x 192, 12 m), so every raid hashes new geometry, nav and spawn bands; the spawn,
         // pod, straggler and sniper distances scaled (HlTune, HlRoster) and the boss recall drops it in near a mech. No other rule changed.
         // Level3Pair re-recorded 2026-11-03 (QA run 3 fixes): the boss flow field, nearer spawn bands (HlTune.Spawn*) and the nearest-quarter drop pick change where wave enemies land.
-        const ulong Level1Solo = 2030402620648398904UL, Level3Pair = 6573021507571666987UL;
+        // Both re-recorded 2026-11-05 in the Editor (Unity 6000.6.5f1), the first Unity run of GDD-D74 to D79: the Blackout shutoff state, the Structural mark's hash term removed,
+        // and each mech's own Bandwidth meter (GDD-D79) replace the shared meter in the raid hash. No other rule changed.
+        const ulong Level1Solo = 11613948624526277630UL, Level3Pair = 2034979412835678979UL;
 
         static ulong Play(Raid r, int ticks)
         {

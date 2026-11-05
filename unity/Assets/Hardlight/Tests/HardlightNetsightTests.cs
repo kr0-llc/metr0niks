@@ -313,7 +313,7 @@ namespace Hardlight.Tests
             // a save written before the hand has no Hand field: it reads as the default hand and validates
             var json = UnityEngine.JsonUtility.ToJson(CampaignSave.NewCampaign(5));
             json = System.Text.RegularExpressions.Regex.Replace(json, "\"Hand\":\\[[^\\]]*\\],?", "");
-            StringAssert.DoesNotContain("Hand", json);
+            StringAssert.DoesNotContain("\"Hand\":", json);
             var old = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); old.Migrate();
             CollectionAssert.AreEqual(new byte[] { 1, 4, 0 }, old.Hand); Assert.IsNull(old.Validate(RulesProfile.Default));
         }

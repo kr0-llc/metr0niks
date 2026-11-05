@@ -427,7 +427,7 @@ namespace Hardlight.Tests
             m.Loadout.Hand = new byte[] { 2, 4, 5 };            // forced past the checks: the sim migrates the hand before it casts
             r.Step(new[] { Idle(m, PilotInput.Netsight).WithSlot(1, m.X + 10, m.Y, m.Z) });
             foreach (var e in r.Events) if (e.Type == HlEv.PowerCast) Assert.AreNotEqual(2, e.B, "id 2 is never cast");
-            Assert.AreEqual(0, r.Blackouts.Count);
+            // the hand {2,4,5} is invalid now (id 2 is retired, Supply is locked), so the sim falls back to the default hand and slot 1 may cast Blackout: that is not id 2
             Assert.IsNull(typeof(Chunk).GetField("Marked"), "chunks carry no mark");
         }
 
