@@ -21,6 +21,7 @@ Shader "Hardlight/InkOutline"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareNormalsTexture.hlsl"
             #include "Assets/Hardlight/Ink/Shaders/InkNoise.hlsl"
+            #include "HlInk.hlsl"
 
             float4 _InkLine;        // x (unused here), y boil 0..1, z boil fps, w line darkness
             float4 _InkEdge;        // x depth sensitivity, y normal sensitivity, z depth threshold, w normal threshold
@@ -35,6 +36,12 @@ Shader "Hardlight/InkOutline"
             float4 _HlGrade;        // x S-curve, y saturation, z gain, w lift (perceptual space)
             float4 _HlHatch;        // x hatch starts below this perceptual luma, y fully dark below, z strength
             float4 _HlSky;          // rgb neon haze over the horizon, a its strength
+            // ink look v2 (_HlInkV2 in HlInk.hlsl): the actor jump-flood field and the paper grain. _HlActor* come from the pass's
+            // property block (InkOutlinePass with InkJumpFlood); _HlPaperTex is set on the material by HlLook.
+            TEXTURE2D(_HlActorJfa);   // rg: pixel position of the nearest actor-mask pixel, -1 where none
+            float4 _HlActor;          // x on, y actor line px, z boil 0..1
+            float4 _HlActorSize;      // the field's size: w, h, 1/w, 1/h
+            TEXTURE2D(_HlPaperTex); SAMPLER(sampler_HlPaperTex);   // tileable paper grain, 0.5 mean
 
             float EyeDepth(float2 uv) { return LinearEyeDepth(SampleSceneDepth(uv), _ZBufferParams); }
 
@@ -45,6 +52,16 @@ Shader "Hardlight/InkOutline"
                 float d1 = EyeDepth(uv + o1), d2 = EyeDepth(uv + o2), d3 = EyeDepth(uv - o1), d4 = EyeDepth(uv - o2);
                 // the nearer side owns the line, so a thick stroke sits on the object, not on the far wall
                 float dz = (max(abs(d1 - d3), abs(d2 - d4))) / max(min(min(d1, d3), min(d2, d4)), 0.5);
+                return saturate((dz * _InkEdge.x - thr) * 4);
+            }
+
+            // v2 (finding 2): one-sided. Only the nearer side of a depth jump fires, so the line sits on the object and never
+            // haloes onto the far wall or the sky
+            float DepthEdgeNear(float2 uv, float2 r, float cd, float thr)
+            {
+                float2 o1 = float2(r.x, r.y), o2 = float2(-r.x, r.y);
+                float d1 = EyeDepth(uv + o1), d2 = EyeDepth(uv + o2), d3 = EyeDepth(uv - o1), d4 = EyeDepth(uv - o2);
+                float dz = max(0.0, max(max(d1, d2), max(d3, d4)) - cd) / max(cd, 0.5);
                 return saturate((dz * _InkEdge.x - thr) * 4);
             }
 
@@ -64,8 +81,6 @@ Shader "Hardlight/InkOutline"
                 float2 pxPos = uv * _ScreenParams.xy;
                 float t = floor(_Time.y * _InkLine.z);
 
-                float nA = InkNoise2(pxPos / 38.0 + t * 13.17);
-                float nB = InkNoise2(pxPos / 38.0 + t * 7.31 + 19.0);
                 float2 suv0 = uv;
 
                 float raw = SampleSceneDepth(uv);
@@ -79,24 +94,71 @@ Shader "Hardlight/InkOutline"
                 // brush thins to a 1 px line over FarSpan, the boil and dry-brush noise settle, the pen creases fade out, and the depth threshold rises
                 // so oblique ground and walls stop shimmering
                 float taper = saturate((cd0 - 40.0) / 160.0);
-                float2 jitter = (float2(nA, nB) - 0.5) * 2.0 * _InkLine.y * 1.2 * px * (1.0 - taper);
+                bool v2 = _HlInkV2 > 0.5;
+                float2 jitter;
+                float pressN;
+                if (!v2)
+                {
+                    float nA = InkNoise2(pxPos / 38.0 + t * 13.17);
+                    float nB = InkNoise2(pxPos / 38.0 + t * 7.31 + 19.0);
+                    jitter = (float2(nA, nB) - 0.5) * 2.0 * _InkLine.y * 1.2 * px * (1.0 - taper);
+                    pressN = InkNoise2(pxPos / 55.0 + t * 2.3);
+                }
+                else
+                {
+                    // v2 (finding 9): world lines get a static wobble anchored to the world position, so they stay put while the
+                    // camera moves; only the actor line boils
+                    float3 wsW = ComputeWorldSpacePosition(uv, raw, UNITY_MATRIX_I_VP);
+                    float wA = InkNoise2(wsW.xz * 0.9 + wsW.y * 0.37);
+                    float wB = InkNoise2(wsW.zy * 0.9 + wsW.x * 0.23 + 19.0);
+                    jitter = (float2(wA, wB) - 0.5) * 2.0 * _InkLine.y * 1.2 * px * (1.0 - taper);
+                    pressN = InkNoise2(wsW.xz * 0.35 + wsW.y * 0.5 + 5.0);
+                }
                 float2 suv = uv + jitter;
                 float cd = EyeDepth(suv);
                 // brush pressure: the heavy line swells and thins along its length; both lines thin with distance
                 float far = lerp(max(0.72, 1.0 / (1.0 + max(0.0, cd - _HlLine.w) / 160.0)), 0.0, taper);   // look 3 kept it near full width; the taper now takes it to the 1 px floor
-                float press = lerp(1.0, 0.45 + 1.25 * InkNoise2(pxPos / 55.0 + t * 2.3), _InkLine.y * (1.0 - taper));
+                float press = lerp(1.0, v2 ? 0.8 + 0.4 * pressN : 0.45 + 1.25 * pressN, _InkLine.y * (1.0 - taper));   // v2: 0.8 to 1.2 (finding 2)
                 float2 rSil = px * max(1.0, _HlLine.x * press * far);
                 float2 rIn = px * max(0.5, _HlLine.y * lerp(1.0, far, 0.5));
                 float thr = _InkEdge.z * lerp(1.0, 2.5, taper);
 
-                float sil = max(DepthEdge(suv, rSil, cd, thr), max(DepthEdge(suv, rSil * 0.5, cd, thr), DepthEdge(suv, rSil * 1.6, cd, thr) * 0.85));
-                // dry brush: the thick stroke breaks into bristle streaks where the pressure is light
-                sil *= lerp(1.0, smoothstep(0.06, 0.28, InkNoise2(float2(pxPos.x / 3.0, pxPos.y / 9.0) + t * 3.1)), 0.3 * _InkLine.y * (1.0 - taper) * saturate(2.0 - press));
+                float sil;
                 float inner = NormalEdge(suv, rIn) * _HlLine.z * (1.0 - smoothstep(30.0, 90.0, cd));   // no pen creases beyond about 90 m
-                // dry-brush breaks on the fine lines only
-                inner *= lerp(1.0, smoothstep(0.12, 0.32, InkNoise2(pxPos / 6.0 + t * 5.0)), 0.45 * _InkLine.y * (1.0 - taper));
+                if (v2)
+                {
+                    // v2 (finding 2): one-sided test, two rings (no 1.6x ring), no boiling dry brush on the world
+                    sil = max(DepthEdgeNear(suv, rSil, cd, thr), DepthEdgeNear(suv, rSil * 0.5, cd, thr));
+                }
+                else
+                {
+                    sil = max(DepthEdge(suv, rSil, cd, thr), max(DepthEdge(suv, rSil * 0.5, cd, thr), DepthEdge(suv, rSil * 1.6, cd, thr) * 0.85));
+                    // dry brush: the thick stroke breaks into bristle streaks where the pressure is light
+                    sil *= lerp(1.0, smoothstep(0.06, 0.28, InkNoise2(float2(pxPos.x / 3.0, pxPos.y / 9.0) + t * 3.1)), 0.3 * _InkLine.y * (1.0 - taper) * saturate(2.0 - press));
+                    // dry-brush breaks on the fine lines only
+                    inner *= lerp(1.0, smoothstep(0.12, 0.32, InkNoise2(pxPos / 6.0 + t * 5.0)), 0.45 * _InkLine.y * (1.0 - taper));
+                }
                 float edge = saturate(max(sil, inner) * 1.15);
                 edge *= saturate(1.6 - cd / 420.0);
+
+                // v2 (finding 1): the actor silhouette from the jump-flood field, a constant-width closed line around every
+                // actor (mechs and enemies), boiling at the ink boil rate. actorIn marks actor pixels (finding 7, 8).
+                float actorIn = 0.0, actorNear = 0.0, actorLine = 0.0;
+                if (v2 && _HlActor.x > 0.5)
+                {
+                    float2 seed = LOAD_TEXTURE2D(_HlActorJfa, int2(input.positionCS.xy)).rg;
+                    if (seed.x >= 0.0)
+                    {
+                        float dpx = length(seed - input.positionCS.xy);
+                        float seedEye = EyeDepth(seed * _HlActorSize.zw);
+                        actorIn = step(dpx, 0.5);
+                        float wPx = _HlActor.y * lerp(1.0, 0.5, saturate((seedEye - 60.0) / 200.0));   // far actors keep a thinner line
+                        wPx *= lerp(1.0, 0.85 + 0.3 * InkNoise2(seed / 40.0 + t * 13.17), _HlActor.z);  // boil along the contour
+                        actorLine = step(0.5, dpx) * (1.0 - smoothstep(wPx - 0.75, wPx + 0.75, dpx));
+                        actorLine *= step(seedEye - (0.5 + 0.02 * seedEye), cd0);   // a wall in front of the actor cuts the line
+                        actorNear = max(actorIn, saturate(actorLine * 4.0));
+                    }
+                }
 
                 float3 col = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv).rgb;
                 if (sky)
@@ -118,13 +180,13 @@ Shader "Hardlight/InkOutline"
                     float3 pc = pow(max(col, 0.0), 0.4545);
                     float plum = dot(pc, float3(0.299, 0.587, 0.114));
                     pc = lerp(pc, smoothstep(0.0, 1.0, pc), _HlGrade.x);                 // S-curve amount
-                    pc = lerp(plum.xxx, pc, _HlGrade.y);                                   // saturation
-                    pc = lerp(pc, pc * float3(0.9, 0.94, 1.06), smoothstep(0.4, 0.0, plum) * 0.45);   // darks lean slate-blue
+                    pc = lerp(plum.xxx, pc, _HlGrade.y * (1.0 + 0.12 * actorIn));             // saturation (v2: actors a touch more)
+                    pc = lerp(pc, pc * float3(0.9, 0.94, 1.06), smoothstep(0.4, 0.0, plum) * 0.45 * (1.0 - actorIn));   // darks lean slate-blue (v2: not on actors, finding 7)
                     pc = lerp(pc, pc * float3(1.06, 1.02, 0.94), smoothstep(0.55, 0.95, plum) * 0.5); // lights lean cream
                     pc = pc * _HlGrade.z + _HlGrade.w;                                     // gain, lift
                     pc *= 1.0 - 0.22 * smoothstep(0.6, 1.0, pc);                           // the boards have no pure white: a soft shoulder
                     // hatching in the deepest shadows only: pen strokes in screen space
-                    float dark = smoothstep(_HlHatch.x, _HlHatch.y, plum) * (1.0 - _InkNetsight);
+                    float dark = smoothstep(_HlHatch.x, _HlHatch.y, plum) * (1.0 - _InkNetsight) * (v2 ? 0.0 : 1.0);   // v2: no screen-space hatch; InkLit hatches from SSAO (finding 5)
                     float hs = 7.0 + 3.0 * step(plum, 0.18);
                     float hd = (pxPos.x + pxPos.y) / hs + InkNoise2(pxPos / 31.0 + t * 1.7) * 1.4;
                     float stroke = 1.0 - smoothstep(0.16, 0.30, abs(frac(hd) - 0.5) * 2.0);
@@ -172,14 +234,32 @@ Shader "Hardlight/InkOutline"
                 }
 
                 float3 lineCol = lerp(_InkLineColor.rgb, _InkNetLineColor.rgb, _InkNetsight);
-                col = lerp(col, lineCol, edge * _InkLine.w);
+                float3 worldLineCol = lineCol;
+                // v2 (finding 8): far world lines go lighter towards the haze; actors keep full ink
+                if (v2) worldLineCol = lerp(lineCol, unity_FogColor.rgb, smoothstep(40.0, 250.0, cd) * 0.85 * (1.0 - actorNear) * (1.0 - _InkNetsight));
+                col = lerp(col, worldLineCol, edge * _InkLine.w);
+                col = lerp(col, lineCol, actorLine * _InkLine.w);
 
                 float paperAmt = 1 - 0.75 * _InkNetsight;
-                float grain = InkNoise2(pxPos / 1.6) * 0.6 + InkNoise2(pxPos / 4.0) * 0.4;
-                float fibre = InkNoise2(float2(pxPos.x / 60.0, pxPos.y / 2.5)) * InkNoise2(pxPos / 25.0);
-                float paperMul = 1 - _InkPaper.x * (grain - 0.5) - _InkPaper.z * smoothstep(0.35, 0.6, fibre);
-                col *= lerp(1, paperMul, paperAmt);
-                col = lerp(col, col * _InkPaperColor.rgb, _InkPaper.y * paperAmt);
+                float grain;
+                if (v2)
+                {
+                    // v2 (finding 6): a tileable grain texture instead of 1.6 px value noise, and cream showing through the lights
+                    // (weighted by value, so the night darks stay deep)
+                    grain = SAMPLE_TEXTURE2D(_HlPaperTex, sampler_HlPaperTex, pxPos / 512.0).r;
+                    col *= lerp(1, 1 - _InkPaper.x * (grain - 0.5) * 2.0, paperAmt);
+                    float lumaP = pow(max(dot(col, float3(0.2126, 0.7152, 0.0722)), 0.0), 0.4545);
+                    float3 cream = _InkPaperColor.rgb * (0.9 + 0.2 * grain);
+                    col = lerp(col, lerp(col, cream, 0.5), _InkPaper.y * paperAmt * smoothstep(0.2, 0.8, lumaP));
+                }
+                else
+                {
+                    grain = InkNoise2(pxPos / 1.6) * 0.6 + InkNoise2(pxPos / 4.0) * 0.4;
+                    float fibre = InkNoise2(float2(pxPos.x / 60.0, pxPos.y / 2.5)) * InkNoise2(pxPos / 25.0);
+                    float paperMul = 1 - _InkPaper.x * (grain - 0.5) - _InkPaper.z * smoothstep(0.35, 0.6, fibre);
+                    col *= lerp(1, paperMul, paperAmt);
+                    col = lerp(col, col * _InkPaperColor.rgb, _InkPaper.y * paperAmt);
+                }
 
                 if (_InkPaper.w > 0.5)
                 {

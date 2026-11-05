@@ -102,6 +102,8 @@ namespace Hardlight.Runtime
         }
 
         // The crew's mech in the boards' colours: warm tan and rust through a gradient map, pink lights kept (HlInkLit _Grade*).
+        // Ink look v2 (finding 4, HlLook.InkV2) reads the two-tone values instead: body and accent blocks in the frame's colours
+        // (CrewPalettes, picked by CrewFrame). Both sets are written, so the toggle flips them live.
         public static float CrewGrade = 0.9f;
         public static void GradeCrew(Material m)
         {
@@ -110,16 +112,60 @@ namespace Hardlight.Runtime
             m.SetColor("_BaseColor", Color.white);
             m.SetFloat("_GradeGamma", 0.62f); m.SetFloat("_GradeGain", 1.3f);      // look 4: the baked texture is dark; lift it so the tan and rust read in light values
             m.SetColor("_GradeDark", new Color(0.6f, 0.43f, 0.38f)); m.SetColor("_GradeMid", new Color(0.82f, 0.58f, 0.38f)); m.SetColor("_GradeLight", new Color(0.97f, 0.86f, 0.7f));
+            var p = CrewPalette(CrewFrame);
+            m.SetVector("_GradeSplitAt", new Vector4(0.04f, 0.14f, 1f, 0f));
+            m.SetColor("_GradeBodyDark", p.BodyDark); m.SetColor("_GradeBodyLight", p.BodyLight);
+            m.SetColor("_GradeAccDark", p.AccentDark); m.SetColor("_GradeAccLight", p.AccentLight);
+        }
+
+        // Two colour blocks per crew frame (art/style/hardlight-ink.md: Tim-o salmon and sage, Breaker pink and slate, Runner pale
+        // grey and cyan, the support frame lime and olive, Longshot burnt orange and tan). Each block is a dark and a light; the
+        // dark is hue-shifted, not just darker (salmon to violet-rose, sage to teal). Working values until the art director marks
+        // them; no block may read as government red (InkLookTests).
+        public struct FramePalette
+        {
+            public string Frame; public Color BodyDark, BodyLight, AccentDark, AccentLight;
+            public FramePalette(string f, string bd, string bl, string ad, string al)
+            { Frame = f; BodyDark = Feel.HlPalette.Hex(bd); BodyLight = Feel.HlPalette.Hex(bl); AccentDark = Feel.HlPalette.Hex(ad); AccentLight = Feel.HlPalette.Hex(al); }
+        }
+
+        public static readonly FramePalette[] CrewPalettes =
+        {
+            new FramePalette("breaker", "9c5c78", "eea6bc", "4a5468", "8a93a3"),   // dusty pink body, slate accent
+            new FramePalette("tim-o", "9c6672", "e8a07e", "4f7a78", "a9c7a0"),     // salmon over violet-rose, sage over teal
+            new FramePalette("runner", "6e7484", "d4d8de", "2a7f96", "7fdcef"),    // pale grey, cyan
+            new FramePalette("support", "5f6a3a", "c8dc78", "3e4a34", "8e9a6a"),   // lime, olive
+            new FramePalette("longshot", "8a4e3a", "e0a070", "7a6450", "d8c4a0"),  // burnt orange, tan
+        };
+
+        /// The frame whose palette GradeCrew uses (the Tripo crew meshes are Breaker's).
+        public static string CrewFrame = "breaker";
+
+        public static FramePalette CrewPalette(string frame)
+        {
+            foreach (var p in CrewPalettes) if (p.Frame == frame) return p;
+            return CrewPalettes[0];
         }
 
         // The government units: off-white and grey shells (the boards' police robots), the red kept to small accents.
+        public static readonly Color[] GovGrade = { new Color(0.42f, 0.44f, 0.54f), new Color(0.8f, 0.82f, 0.88f), new Color(0.97f, 0.97f, 0.99f) };
         public static void GradeGov(Material m)
         {
             m.SetFloat("_MapSaturation", 1f); m.SetFloat("_MapGamma", 1f);
             m.SetFloat("_GradeAmount", 0.9f); m.SetFloat("_GradeKeep", 0.22f); m.SetFloat("_GradeKeepLo", 0.78f); m.SetFloat("_GradeKeepHi", 1.0f);
             m.SetFloat("_GradeGamma", 0.7f); m.SetFloat("_GradeGain", 1.25f);
             m.SetColor("_BaseColor", Color.white);
-            m.SetColor("_GradeDark", new Color(0.42f, 0.44f, 0.54f)); m.SetColor("_GradeMid", new Color(0.8f, 0.82f, 0.88f)); m.SetColor("_GradeLight", new Color(0.97f, 0.97f, 0.99f));
+            m.SetColor("_GradeDark", GovGrade[0]); m.SetColor("_GradeMid", GovGrade[1]); m.SetColor("_GradeLight", GovGrade[2]);
+            m.SetVector("_GradeSplitAt", new Vector4(0.04f, 0.14f, 0f, 0f));   // one block: shells stay grey, the kept red is the accent
+        }
+
+        /// Actor parts (mechs and enemies) get the actor rendering layer, so the ink pass draws the jump-flood silhouette round
+        /// them; set dressing (rubble, AC units, the skybridge, dumpsters) does not.
+        public static bool IsActor(TripoAsset a)
+        {
+            if (a == null) return false;
+            int i = System.Array.IndexOf(files, a.Name);
+            return i >= 0 && i < (int)TripoPart.Rubble;
         }
 
         // The mesh's bounds after turning it by yaw (unscaled). A fraction (u across, v up, w along +Z) reads off this box.
@@ -146,6 +192,7 @@ namespace Hardlight.Runtime
             go.AddComponent<MeshFilter>().sharedMesh = a.Mesh;
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = m; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;
+            if (IsActor(a)) mr.renderingLayerMask |= Feel.HlLook.ActorLayer;   // ink v2 actor silhouette (harmless with InkV2 off)
             return go;
         }
 

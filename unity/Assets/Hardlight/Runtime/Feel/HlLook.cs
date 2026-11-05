@@ -1,8 +1,8 @@
 using Hardlight.InkKit;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
-using UnityEngine.Rendering.RenderGraphModule;
 
 namespace Hardlight.Runtime.Feel
 {
@@ -12,8 +12,21 @@ namespace Hardlight.Runtime.Feel
     // mech lower-left, and feeds the see-through stipple (blockers between the camera and the mech fade; GF-3).
     public sealed class HlLook : MonoBehaviour
     {
+        /// Ink look v2 (feedback/synthetic/tech-artist/2026-11-04-ink-look-review.md, built 2026-11-05): the actor jump-flood
+        /// silhouette, one-sided world lines, two-tone ramp, SSAO hatching, paper and warm ink, tonal distance fade, two-tone
+        /// crew palettes. False draws the old look exactly; flipping it in Play swaps the shaders at once and re-runs InkGrade.
+        public static bool InkV2 = true;
+
+        /// The rendering layer bit that marks actor renderers (mechs, enemies) for the jump-flood mask. Bit 8: bits 0 to 7 are
+        /// the light layers in TagManager. Set by TripoKit.Mount and (change request) the primitive fallbacks in ActorViews/EnemyView.
+        public const uint ActorLayer = 1u << 8;
+
         [Header("Lines (px at 1080p)")]
         public float Silhouette = 3f, Interior = 0.9f, InteriorDarkness = 0.7f, ThinFrom = 30f;
+        [Tooltip("Ink v2: the actor silhouette, px at 1080p (the Jet Set Radio line)")]
+        public float ActorLine = 6f;
+        [Tooltip("Ink v2 A/B (mirrors HlLook.InkV2; F11 flips it in Play)")]
+        public bool InkV2On = true;
         [Header("See-through")]
         public bool SeeThrough = true;
         public float SeeRadius = 6.5f, SeeKeep = 0.18f, SeeStop = 4.5f;
@@ -21,11 +34,14 @@ namespace Hardlight.Runtime.Feel
         public Color SkyHaze = new Color(0.95f, 0.3f, 0.62f, 0.32f);
 
         HlRunner runner;
-        Material outlineMat;
-        HlInkPass pass;
+        Material outlineMat, jfaMat;
+        Texture2D paperTex;
+        InkOutlinePass pass;
         InkLook ink;
+        bool appliedV2;
         static readonly int FocusId = Shader.PropertyToID("_HlFocus"), FadeId = Shader.PropertyToID("_HlFade"),
-            LineId = Shader.PropertyToID("_HlLine"), SkyId = Shader.PropertyToID("_HlSky");
+            LineId = Shader.PropertyToID("_HlLine"), SkyId = Shader.PropertyToID("_HlSky"),
+            InkV2Id = Shader.PropertyToID("_HlInkV2"), PaperTexId = Shader.PropertyToID("_HlPaperTex");
 
         public void Init(HlRunner r)
         {
@@ -45,7 +61,14 @@ namespace Hardlight.Runtime.Feel
                 ink.Apply();
             }
             outlineMat = CoreUtils.CreateEngineMaterial(HlPalette.Outline);
-            pass = new HlInkPass(outlineMat);
+            var jfaShader = HlShaderRefs.Find("Hardlight/InkJfa");
+            if (jfaShader != null) jfaMat = CoreUtils.CreateEngineMaterial(jfaShader);
+            paperTex = MakePaper(512);
+            if (outlineMat != null) outlineMat.SetTexture(PaperTexId, paperTex);
+            pass = new InkOutlinePass(outlineMat) { JfaMaterial = jfaMat, ActorLayer = ActorLayer };
+            InkV2On = InkV2;
+            appliedV2 = InkV2;
+            Shader.SetGlobalFloat(InkV2Id, InkV2 ? 1f : 0f);
             RenderPipelineManager.beginCameraRendering += Enqueue;
 
             RenderSettings.fogColor = new Color(0.17f, 0.17f, 0.28f);
@@ -79,6 +102,9 @@ namespace Hardlight.Runtime.Feel
             RenderPipelineManager.beginCameraRendering -= Enqueue;
             Shader.SetGlobalVector(FadeId, Vector4.zero);
             if (outlineMat != null) CoreUtils.Destroy(outlineMat);
+            if (jfaMat != null) CoreUtils.Destroy(jfaMat);
+            if (paperTex != null) Destroy(paperTex);
+            Shader.SetGlobalFloat(InkV2Id, 0f);
             if (ink != null) ink.injectPass = true;
         }
 
@@ -86,13 +112,81 @@ namespace Hardlight.Runtime.Feel
         {
             if (outlineMat == null || InkOutlineFeature.FeatureActive) return;
             if (cam.cameraType != CameraType.Game && cam.cameraType != CameraType.SceneView) return;
+            // the jump flood only for the raid camera (not the SceneView or any other camera); recorded after this callback
+            pass.ActorLines = InkV2 && jfaMat != null && runner != null && cam == runner.Cam;
             cam.GetUniversalAdditionalCameraData().scriptableRenderer?.EnqueuePass(pass);
+        }
+
+        /// The actor line in pixels at this screen height (ActorLine is px at 1080p), clamped to what the flood covers well.
+        public static float ActorLinePx(float at1080, int screenHeight)
+            => Mathf.Clamp(at1080 * Mathf.Max(0.6f, screenHeight / 1080f), 1.5f, 24f);
+
+        /// The first jump-flood step for a reach of maxPx: a power of two, and the steps N, N/2 ... 1 add up to at least maxPx.
+        public static int JfaFirstStep(float maxPx)
+        {
+            int need = Mathf.Max(1, Mathf.CeilToInt(maxPx));
+            return Mathf.Max(1, Mathf.NextPowerOfTwo(need + 1) / 2);
+        }
+
+        /// A tileable paper grain (R8, mean about 0.5): two octaves of value noise on a periodic lattice plus long fibres, made
+        /// once at start so no texture asset or Resources folder is needed. Sampled in screen space by Hardlight/InkOutline (v2).
+        public static Texture2D MakePaper(int size, bool keepReadable = false)
+        {
+            var t = new Texture2D(size, size, TextureFormat.R8, false, true) { name = "hl paper grain", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+            var px = new byte[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (float)x / size, v = (float)y / size;
+                    float g = 0.5f * PeriodicNoise(u, v, 64, 64, 1) + 0.3f * PeriodicNoise(u, v, 128, 128, 2) + 0.2f * PeriodicNoise(u, v, 16, 16, 3);
+                    float fibre = PeriodicNoise(u, v, 4, 96, 4);   // long streaks along x
+                    g += 0.08f * (fibre - 0.5f);
+                    px[y * size + x] = (byte)Mathf.Clamp(Mathf.RoundToInt(g * 255f), 0, 255);
+                }
+            t.SetPixelData(px, 0);
+            t.Apply(false, !keepReadable);
+            return t;
+        }
+
+        // value noise on a px by py lattice over the unit square (wraps at u, v = 0 and 1)
+        static float PeriodicNoise(float u, float v, int px, int py, int seed)
+        {
+            float fx = u * px, fy = v * py;
+            int ix = Mathf.FloorToInt(fx), iy = Mathf.FloorToInt(fy);
+            float tx = fx - ix, ty = fy - iy;
+            tx = tx * tx * (3f - 2f * tx); ty = ty * ty * (3f - 2f * ty);
+            float a = Hash(ix, iy, px, py, seed), b = Hash(ix + 1, iy, px, py, seed);
+            float c = Hash(ix, iy + 1, px, py, seed), d = Hash(ix + 1, iy + 1, px, py, seed);
+            return Mathf.Lerp(Mathf.Lerp(a, b, tx), Mathf.Lerp(c, d, tx), ty);
+        }
+
+        static float Hash(int x, int y, int px, int py, int seed)
+        {
+            x = ((x % px) + px) % px; y = ((y % py) + py) % py;
+            uint h = (uint)x * 374761393u + (uint)y * 668265263u + (uint)seed * 2246822519u;
+            h = (h ^ (h >> 13)) * 1274126177u;
+            h ^= h >> 16;
+            return (h & 0xffffff) / 16777215f;
         }
 
         void LateUpdate()
         {
+            // A/B: F11 in Play, or tick InkV2On on the HlFeel object; the static follows the Inspector mirror
+            var kb = Keyboard.current;
+            if (kb != null && kb.f11Key.wasPressedThisFrame) InkV2On = !InkV2On;
+            InkV2 = InkV2On;
             float k = Screen.height / 1080f;
             Shader.SetGlobalVector(LineId, new Vector4(Silhouette * Mathf.Max(0.6f, k), Interior * Mathf.Max(0.6f, k), InteriorDarkness, ThinFrom));
+            Shader.SetGlobalFloat(InkV2Id, InkV2 ? 1f : 0f);
+            if (pass != null)
+            {
+                float px = ActorLinePx(ActorLine, Screen.height);
+                pass.NarrowGlobals = InkV2;
+                pass.ActorLinePx = px;
+                pass.JfaFirstStep = JfaFirstStep(px + 2f);
+                pass.ActorBoil = ink != null ? ink.lineBoil : 0.5f;
+            }
+            if (appliedV2 != InkV2) { appliedV2 = InkV2; if (runner != null) runner.InkGrade(); }   // A/B in Play: the grade values follow the toggle
             Shader.SetGlobalVector(SkyId, SkyHaze);
             if (runner == null || runner.Actors == null || runner.Actors.Mechs.Count == 0) return;
             var mv = runner.Actors.Mechs[0];
@@ -102,41 +196,7 @@ namespace Hardlight.Runtime.Feel
         }
     }
 
-    // The ink pass, as InkPoc's InkOutlinePass (Render Graph) with Hardlight's material.
-    public sealed class HlInkPass : ScriptableRenderPass
-    {
-        readonly Material material;
-        class PassData { public TextureHandle source; public Material material; }
-
-        public HlInkPass(Material m)
-        {
-            material = m;
-            renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing;
-            requiresIntermediateTexture = true;
-            ConfigureInput(ScriptableRenderPassInput.Depth | ScriptableRenderPassInput.Normal);
-        }
-
-        public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
-        {
-            if (material == null) return;
-            var resources = frameData.Get<UniversalResourceData>();
-            if (resources.isActiveTargetBackBuffer) return;
-            var source = resources.activeColorTexture;
-            var desc = renderGraph.GetTextureDesc(source);
-            desc.name = "_HlInkColor"; desc.clearBuffer = false; desc.depthBufferBits = DepthBits.None;
-            var destination = renderGraph.CreateTexture(desc);
-            using (var builder = renderGraph.AddRasterRenderPass<PassData>("Hardlight Ink", out var data))
-            {
-                data.source = source; data.material = material;
-                builder.UseTexture(source);
-                if (resources.cameraDepthTexture.IsValid()) builder.UseTexture(resources.cameraDepthTexture);
-                if (resources.cameraNormalsTexture.IsValid()) builder.UseTexture(resources.cameraNormalsTexture);
-                builder.UseAllGlobalTextures(true);
-                builder.SetRenderAttachment(destination, 0);
-                builder.SetRenderFunc((PassData d, RasterGraphContext ctx) =>
-                    Blitter.BlitTexture(ctx.cmd, d.source, new Vector4(1, 1, 0, 0), d.material, 0));
-            }
-            resources.cameraColor = destination;
-        }
-    }
+    // Kept for the Showroom (Lab/ShowroomApp.cs, Lab thread): the one ink pass under its old name. HlLook itself uses
+    // InkOutlinePass. Lab thread: switch to InkOutlinePass and delete this shim.
+    public sealed class HlInkPass : InkOutlinePass { public HlInkPass(Material m) : base(m) { } }
 }
