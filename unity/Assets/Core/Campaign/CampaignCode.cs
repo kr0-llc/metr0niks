@@ -14,7 +14,9 @@ namespace Metr0niks.Core
     public static class CampaignCode
     {
         public const string Prefix = "HL1-";
-        const byte Version = 1;
+        const byte Version = 2;   // 2 (GDD-D79) appends the Netsight levels (ids 1, 3, 4, 5), Supply unlocked and the open hand slots; version 1 codes still read, with the defaults
+
+        static readonly int[] NetIds = { NetsightRules.Blackout, NetsightRules.Ping, NetsightRules.Decoy, NetsightRules.Supply };
 
         public static string Encode(CampaignSave s)
         {
@@ -31,6 +33,9 @@ namespace Metr0niks.Core
             foreach (var b in hand) w.Write(b);
             var salv = s.Salvaged ?? new List<string>();
             w.Write((byte)salv.Count); foreach (var id in salv) w.Write((byte)Parts.IndexOf(id));
+            foreach (int id in NetIds) w.Write(s.NetMk != null && s.NetMk.Length == NetsightRules.IdCount ? s.NetMk[id] : (byte)1);
+            w.Write((byte)(s.NetUnlocked != null && s.NetUnlocked.Length == NetsightRules.IdCount && s.NetUnlocked[NetsightRules.Supply] ? 1 : 0));
+            w.Write((byte)s.HandOpen);
             w.Flush();
             var body = ms.ToArray();
             var all = new byte[body.Length + 4]; Array.Copy(body, all, body.Length);
@@ -61,7 +66,8 @@ namespace Metr0niks.Core
             try
             {
                 var r = new BinaryReader(new MemoryStream(all, 0, all.Length - 4));
-                if (r.ReadByte() != Version) return "That code is from a different version of the game.";
+                int ver = r.ReadByte();
+                if (ver != Version && ver != 1) return "That code is from a different version of the game.";
                 var s = new CampaignSave { Level = r.ReadByte(), Highest = r.ReadByte(), Bank = r.ReadInt32(), ClimbSeed = r.ReadInt32() };
                 s.Records = new SaveRecords { Extracts = r.ReadInt32(), Deaths = r.ReadInt32(), BestCombo = r.ReadInt32(), Overtimes = r.ReadInt32(), ClimbsComplete = r.ReadInt32(), MostBanked = r.ReadInt32() };
                 for (int i = 0; i < Parts.SlotCount; i++) { int ix = r.ReadByte() - 1; s.Fitted[i] = ix < 0 ? null : Part(ix); }
@@ -69,6 +75,13 @@ namespace Metr0niks.Core
                 for (int i = 0; i < n; i++) s.Owned.Add(new OwnedPart { Id = Part(r.ReadByte()), Wear = r.ReadByte() / 255f, Mk = r.ReadByte() });
                 s.Hand = new[] { r.ReadByte(), r.ReadByte(), r.ReadByte() };
                 int m = r.ReadByte(); s.Salvaged = new List<string>(); for (int i = 0; i < m; i++) s.Salvaged.Add(Part(r.ReadByte()));
+                if (ver == 1) s.Hand = Loadout.DefaultHand();   // a version 1 hand had Supply in slot 3, locked now: read the defaults
+                else
+                {
+                    foreach (int id in NetIds) s.NetMk[id] = r.ReadByte();
+                    s.NetUnlocked[NetsightRules.Supply] = r.ReadByte() != 0;
+                    s.HandOpen = r.ReadByte();
+                }
                 if (r.BaseStream.Position != r.BaseStream.Length) return "The code has extra data; copy it again whole.";
                 if (!Loadout.HandValid(s.Hand)) s.Hand = Loadout.MigrateHand(s.Hand);   // a code from before the Structural mark left (id 2) reads as the next power in
                 var bad = s.Validate(rules);

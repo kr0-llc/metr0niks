@@ -128,4 +128,6 @@ Moved out of the GDD text when it became Hardlight only (GDD-D74).
 | Boss resistance to Blackout is 30% of the duration (3 s); tune in the sweep | architect |
 | Story: the bible premise is updated but proposed; the Krew name, the State's face, whether the climb ever stops resetting after the prototype (the reset is a prototype placeholder), and the cast | kr0 |
 | With four abilities and a hand of three, a hand without Ping has no R key use; check the HUD and tutorial | architect |
-
+| What unlocks Supply and the locked third Netsight slot (a level, a part, scrap)? | kr0 |
+| Is Ping upgradable like the other abilities? The GDD says each ability is, so the plan assumes yes | kr0 |
+| Bandwidth totals need a re-sweep with Mk III costs (Blackout 28, Ping 14): the exploit-hunter finds income can beat upkeep at a x4 combo, so Ping's +25% never lapses and Blackout is up 57% to 85% in co-op (feedback/synthetic/exploit-hunter/2026-11-05-netsight-upgrades-plan.md) | architect, verifier |

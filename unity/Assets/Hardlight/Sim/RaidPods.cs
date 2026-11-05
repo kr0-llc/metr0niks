@@ -67,7 +67,7 @@ namespace Hardlight.Sim
             }
         }
 
-        void dropPod()
+        internal void dropPod()
         {
             int n = podNode();
             if (n < 0) return;
@@ -87,7 +87,7 @@ namespace Hardlight.Sim
                 podCands.Clear();
                 for (int n = 0; n < Nav.Count; n++)
                 {
-                    if (!Nav.Alive[n]) continue;
+                    if (!Nav.Alive[n] || !nodeClearOfMechs(n)) continue;
                     float path = Nav.PathMetres(Flow, n);
                     if (path < HlTune.PodPathLo || path > HlTune.PodPathHi) continue;
                     if (pass < 2 && !InBand(BandOf(Wave), n)) continue;

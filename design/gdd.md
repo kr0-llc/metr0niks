@@ -131,8 +131,8 @@ A third-person twin-stick: the legs and the torso are controlled separately, so 
 | Q | Shoulder active, if one is fitted (the siege mortar, Cryo flash-vent, Breach charges or Redline vent) |
 | Shift | Dash in your drive direction (or leg facing if standing), on the ground or in the air |
 | Space | Jump-jet, the vertical boost; one per airtime, back on landing |
-| Tab | Toggle the Netsight map: press to open, press again or Esc to close. While it is open, keys 1 to 3 cast the ability in that hand slot at the map cursor |
-| R | Ping, if it is in your hand (see Netsight) |
+| Tab | Toggle the Netsight map: press to open, press again or Esc to close. While it is open, keys 1 and 2 cast the ability in that hand slot at the map cursor |
+| R | Ping, always available (see Netsight) |
 | Esc | Pause (single-player only; the window losing focus also pauses) |
 | Enter or R | Press the main button of an open overlay; after wave 5, extract now |
 | F | After wave 5, call Overtime (the host only, in co-op) |
@@ -241,16 +241,16 @@ Netsight is the mech's hack of the city grid: a holographic overview map of the 
 
 - **Open and close:** Tab toggles the map. While it is open the mech braces: it cannot move or fire and takes half damage. Time does not slow, solo or co-op. A braced mech shows a shield dome so a partner knows to cover.
 - **The map:** the district as cyan wireframe on black, enemies as orange heat signatures, mechs as icons in their player colour, supports drawn with load lines. Enemies, markers and pods are small pictograms with a legend, and the cursor previews an ability's footprint and how many enemies it covers.
-- **Abilities:** there are four Netsight abilities: Blackout, Decoy, Supply and Ping. You carry a hand of three, picked in the garage. The hand is part of the loadout and the save. It shows as cards at the bottom of the HUD with a cost, a glow when affordable and a pulse on every Bandwidth gain.
-- **Casting:** a fitted ability other than Ping is cast from the map with keys 1 to 3, in hand order, at the map cursor. The map stays up for 0.4 s to show the result, then the cast ends. Every cast is instant. A fitted Ping is cast with R at any time, without opening the map.
+- **Abilities:** there are four Netsight abilities: Blackout, Decoy, Supply and Ping. Ping is every pilot's default ability: it is always on R and never sits in the hand. The other three go in the hand, which has two slots, picked in the garage. For now the hand holds Blackout and Decoy; Supply and a third slot are locked, and what unlocks them is open. The hand is part of the loadout and the save. It shows as cards at the bottom of the HUD with a cost, a glow when affordable and a pulse on every Bandwidth gain.
+- **Casting:** a hand ability is cast from the map with key 1 or 2, in hand order, at the map cursor. The map stays up for 0.4 s to show the result, then the cast ends. Every cast is instant. Ping is cast with R at any time, without opening the map.
 - **Upgrades:** each ability can be upgraded twice, from Mk I to Mk III, in the garage, like a weapon. Each level cuts the ability's Bandwidth cost by 15% (Mk II 85%, Mk III 70% of the base, rounded). An upgrade costs 35 scrap for Mk II and 70 for Mk III, the same for every ability, so all four to Mk III cost 420. The level belongs to the ability and is never lost, not on a death either.
-- **Bandwidth:** the casting meter, 0 to 100, shared by the whole crew in co-op (the HUD shows who cast last). There is no passive fill. Gains: Perfect +10 (only when the heavy hits an enemy or a chunk), walker kill +5, drone kill +2, chunk break +2. Overflow is wasted. A raid earns about 130 to 190, so 2 to 4 casts and a choice each time.
+- **Bandwidth:** the casting meter, 0 to 100, one meter per pilot, filled by that pilot's own Perfects, credited kills and chunk breaks. There is no passive fill. Gains: Perfect +10 (only when the heavy hits an enemy or a chunk), walker kill +5, drone kill +2, chunk break +2. Overflow is wasted. A raid earns about 130 to 190, so 2 to 4 casts and a choice each time.
 
 | Ability | Cost at Mk I | Effect |
 | --- | --- | --- |
 | Blackout | 40 | Cut the network in a 24 m circle for 10 s. Every enemy inside shuts off. Drones fall out of the sky and are disabled where they land; walkers, Bulwarks and Wreckers power down where they stand. A disabled enemy cannot move, fire, charge or plant, and cannot take a pod. Enemies that enter the circle shut off on contact; shut-off enemies take damage normally and a Perfect staggers them as usual. When it ends, survivors reboot in place. Bosses resist (see Edge cases) |
 | Decoy | 25 | A hologram of a mech. Enemies within 60 m walk to it for 8 s and do not shoot or charge |
-| Supply | 50 | A pod lands on the node nearest the cursor, and enemies race for it like any pod |
+| Supply | 50 | A pod lands where you choose on the map, never on the pilot: at least 4 m from every living mech, like any pod. Enemies race for it like any pod |
 | Ping | 20 | Every enemy in the district is outlined through walls for 8 s and takes 1.25 times damage. Sniper perches show. 3 s cooldown |
 
 **Edge cases**
@@ -264,8 +264,8 @@ Netsight is the mech's hack of the city grid: a holographic overview map of the 
 - **Kills while shut off:** an enemy killed while shut off pays the normal half of its scrap, even on a Perfect.
 - **Latched tick drones:** a tick drone latched to a mech lets go and is disabled where it hangs or falls.
 - **Snipers:** a shut-off rooftop sniper stays on its perch, disabled, and fires again when it reboots.
-- **Casting with too little Bandwidth:** nothing happens and the card flashes.
-- **Co-op:** any mech can spend the shared meter; a braced mech that is hit takes half damage.
+- **Casting with too little Bandwidth:** nothing happens, the card flashes and a "You need more bandwidth" warning shows. This applies to Ping on R too.
+- **Co-op:** each pilot has their own hand, ability levels and Bandwidth meter, and pays by their own level; a braced mech that is hit takes half damage.
 
 ## Mech building
 
@@ -352,7 +352,7 @@ The garage is the only place your build changes. Drop pods are one-use boosts in
 - Buying a part pays its full price from your banked scrap and you own it for good. Swapping back to a part you own is free. There is no selling or refunds. Core and Shoulder can be left empty; the other slots always hold a part.
 - The garage shows the five stats as bars with the selected part's change before you confirm, plus max armor, speed, damage, ATB fill time and cooling.
 - It upgrades the selected weapon one level at a time and shows its level and the price of the next one.
-- **Netsight:** it shows the four abilities with their level and cost, picks the hand of three, and upgrades an ability one level at a time (see Netsight).
+- **Netsight:** it shows the four abilities with their level and cost, picks the hand of two (a third slot is locked), and upgrades an ability one level at a time (see Netsight).
 - It shows each fitted part's wear and the scrap to repair it, and one Repair button that follows the Durability rules; starter parts repair free.
 - **Next level preview:** the garage shows the level you are about to play, its new enemy, sector condition, contract and twist, so you can fit parts for them before you drop in. It also sells the call-in supplies (see Economy). A part newly unlocked as a blueprint is marked "New".
 - The save is shown in the garage. At level 1 the garage also shows the climb's seed and lets you type one (see Seed). Resetting the save wipes it after two clicks.
@@ -500,7 +500,7 @@ Each climb generates its own district from the seed: an inked city block set bet
 | Parts | 27 in 6 slots and 3 rarity tiers: 21 in the garage from the start (4 starter parts free) and 6 blueprints |
 | Upgradable weapons | 12, with 2 upgrade levels each: 9 from the start and 3 blueprints |
 | Drop pods | 4: Field repair, Overclock, Scrap cache, Strike beacon; 3 of them also sold as call-ins |
-| Netsight abilities | 4: Blackout, Decoy, Supply, Ping; a hand of 3, 2 upgrade levels each |
+| Netsight abilities | 4: Blackout, Decoy, Supply, Ping; a hand of 2 with a locked third slot, 2 upgrade levels each |
 | Sector conditions | 9 |
 | Contracts | 10 |
 | Twists | 3 |

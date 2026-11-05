@@ -18,8 +18,10 @@ namespace Hardlight.Runtime.Ui
         readonly List<Button> tabs = new List<Button>(); readonly List<Button> tiles = new List<Button>();
         HlUi.Bar[] bars; Text derived, plan, bank, hint, msg, desc, codeText;
         Button action, upgrade, repair, drop;
-        // The Netsight hand: five power cards, three of them in the hand (slot keys 1 to 3). Click a card in the hand to pick its slot, then a power to put there.
-        readonly Button[] powerCards = new Button[Loadout.HandPowers.Length]; Text handHint; int handSlot;
+        // The Netsight hand (GDD-D79): four ability cards (Blackout, Decoy, Supply, Ping), two hand slots on keys 1 and 2 and a locked third.
+        // Click a slot, then an ability to put there (a repeat swaps). Ping is always on R. One upgrade button takes the last-clicked ability up a level.
+        static readonly int[] NetCards = { NetsightRules.Blackout, NetsightRules.Decoy, NetsightRules.Supply, NetsightRules.Ping };
+        readonly Button[] powerCards = new Button[NetCards.Length], slotButtons = new Button[Loadout.HandSize]; Text handHint; int handSlot, netSel = NetsightRules.Blackout; Button netUpgrade;
         InputField seedField; Text seedLabel; Image hintBack;
         RectTransform tileRoot;
         public GameObject Default => drop.gameObject;
@@ -84,13 +86,19 @@ namespace Hardlight.Runtime.Ui
             // bottom left: the next level's card and the bank, over the workshop floor
             var pc = HlUi.Img(root, "Plan", HlUi.Panel, HlUi.Paper, new Vector2(-520, -452), new Vector2(880, 150), new Vector2(0.5f, 0.5f)).rectTransform;
             plan = HlUi.Label(pc, "", 22, HlUi.Ink0, new Vector2(0, 0), new Vector2(850, 140), TextAnchor.MiddleLeft);
-            // the Netsight hand picker, above the plan card: five powers, pick three
+            // the Netsight hand picker, above the plan card: three hand slots (the third locked), then the four abilities
             var hc = HlUi.Img(root, "Hand", HlUi.Panel, HlUi.Paper, new Vector2(-520, -300), new Vector2(880, 150), new Vector2(0.5f, 0.5f)).rectTransform;
-            handHint = HlUi.Label(hc, "", 22, HlUi.Ink0, new Vector2(0, 62), new Vector2(850, 30), TextAnchor.MiddleLeft, false, 0f);
-            for (int i = 0; i < Loadout.HandPowers.Length; i++)
+            handHint = HlUi.Label(hc, "", 18, HlUi.Ink0, new Vector2(0, 58), new Vector2(850, 26), TextAnchor.MiddleLeft, false, 0f);
+            for (int i = 0; i < Loadout.HandSize; i++)
             {
-                int pw = Loadout.HandPowers[i];
-                powerCards[i] = HlUi.Button(hc, "", new Vector2(-260 + i * 260, -14), new Vector2(244, 108), HlUi.Paper, () => PickPower(pw), 19, false);
+                int sl = i;
+                slotButtons[i] = HlUi.Button(hc, "", new Vector2(-330 + i * 185, 36), new Vector2(175, 34), HlUi.Paper, () => { handSlot = sl; ShowHand(); }, 17, false);
+            }
+            netUpgrade = HlUi.Button(hc, "", new Vector2(330, 36), new Vector2(190, 34), HlUi.Dark, UpgradeNet, 17, false);
+            for (int i = 0; i < NetCards.Length; i++)
+            {
+                int pw = NetCards[i];
+                powerCards[i] = HlUi.Button(hc, "", new Vector2(-322 + i * 215, -26), new Vector2(205, 82), HlUi.Paper, () => PickPower(pw), 17, false);
             }
             var bk = HlUi.Img(root, "Bank", HlUi.Panel, HlUi.Paper, new Vector2(-770, 478 - 100), new Vector2(300, 74), new Vector2(0.5f, 0.5f));
             bank = HlUi.Label(bk.rectTransform, "", 44, HlUi.Ink0, Vector2.zero, new Vector2(280, 66), TextAnchor.MiddleCenter, true);
@@ -159,27 +167,51 @@ namespace Hardlight.Runtime.Ui
         // The plan card and the seed label for the seed the next drop-in will use (the field calls this on every keystroke, so it never steals focus).
         public void RefreshSeed() { ShowPlan(); }
 
-        // Click a power in the hand to pick its slot; click any other power to put it in that slot (a power already in hand swaps with it).
+        // Click an ability: it becomes the one the upgrade button works on, and goes into the picked slot (an ability already in hand swaps places).
+        // Supply and a locked slot answer "locked"; Ping is always on R, so it is only selected.
         void PickPower(int power)
         {
-            var c = game.Campaign;
-            int at = System.Array.IndexOf(c.Save.Hand, (byte)power);
-            if (at >= 0) handSlot = at;
-            else { if (c.SetHand(handSlot, power) == null) game.Save(c.Save); }
+            var c = game.Campaign; netSel = power; msg.text = "";
+            if (power != NetsightRules.Ping)
+            {
+                string err = c.SetHand(handSlot, power);
+                if (err == null) game.Save(c.Save); else msg.text = err;
+            }
             ShowHand();
         }
 
+        void UpgradeNet() { Done(game.Campaign.UpgradeNet(netSel)); }
+
+        // "40 > 34": the cost now, then the cost one level up (the saving shown before the buy); the plain cost at Mk III.
+        static string CostText(Power p, int mk) => mk >= 3 ? $"{Bandwidth.Cost(p, mk):0} Bandwidth" : $"{Bandwidth.Cost(p, mk):0} > {Bandwidth.Cost(p, mk + 1):0} Bandwidth";
+
         void ShowHand()
         {
-            var hand = game.Campaign.Save.Hand; if (!Loadout.HandValid(hand)) { game.Campaign.Save.Hand = Loadout.MigrateHand(hand); hand = game.Campaign.Save.Hand; }
-            handHint.text = $"<b>NETSIGHT HAND</b>: three powers for the map. Tab opens it; keys 1 to 3 cast. Ping is always on R. Slot {handSlot + 1} is picked.";
+            var c = game.Campaign; var save = c.Save;
+            var hand = save.Hand; if (!Loadout.HandValid(hand)) { save.Hand = Loadout.MigrateHand(hand); hand = save.Hand; }
+            handHint.text = "<b>NETSIGHT HAND</b>: click a slot, then an ability. Tab opens the map; keys 1 and 2 cast. Ping is always on R.";
+            for (int i = 0; i < Loadout.HandSize; i++)
+            {
+                bool open = i < save.HandOpen;
+                var st = slotButtons[i].GetComponentInChildren<Text>();
+                st.text = open ? $"<b>[{i + 1}]</b> {NetsightView.Name((Power)hand[i])}" : $"[{i + 1}] LOCKED";
+                slotButtons[i].interactable = open;
+                slotButtons[i].GetComponent<Image>().color = open && i == handSlot ? PInk.Hex("ffd6e6") : open ? PInk.Hex("fff3d6") : PInk.Hex("cfc9bb");
+            }
             for (int i = 0; i < powerCards.Length; i++)
             {
-                var p = (Power)Loadout.HandPowers[i]; int at = System.Array.IndexOf(hand, (byte)p);
+                int id = NetCards[i]; var p = (Power)id; int mk = c.NetMkOf(id); bool unlocked = c.NetUnlocked(id);
+                int at = System.Array.IndexOf(hand, (byte)id);
                 var t = powerCards[i].GetComponentInChildren<Text>();
-                t.text = (at >= 0 ? $"<color=#ff4f9a><b>[{at + 1}]</b></color> " : "") + $"<b>{NetsightView.Name(p)}</b>\n{Bandwidth.Cost(p):0} Bandwidth\n{NetsightView.Verb(p)}";
-                powerCards[i].GetComponent<Image>().color = at == handSlot ? PInk.Hex("ffd6e6") : at >= 0 ? PInk.Hex("fff3d6") : PInk.Hex("cfc9bb");
+                string head = (at >= 0 ? $"<color=#ff4f9a><b>[{at + 1}]</b></color> " : "") + $"<b>{NetsightView.Name(p)}</b>" + (unlocked ? $"  Mk {Roman(mk)}" : "");
+                string cost = unlocked ? CostText(p, mk) : "LOCKED";
+                string verb = id == NetsightRules.Ping ? "always on R" : unlocked ? NetsightView.Verb(p) : "later";
+                t.text = $"{head}\n{cost}\n{verb}";
+                powerCards[i].GetComponent<Image>().color = id == netSel ? PInk.Hex("ffd6e6") : at >= 0 ? PInk.Hex("fff3d6") : unlocked ? PInk.Hex("cfc9bb") : PInk.Hex("b7b1a3");
             }
+            int price = c.NetUpgradePrice(netSel); int nmk = c.NetMkOf(netSel);
+            netUpgrade.interactable = c.NetUnlocked(netSel) && nmk < 3 && save.Bank >= price;
+            HlUi.SetText(netUpgrade, !c.NetUnlocked(netSel) ? "LOCKED" : nmk >= 3 ? "MK III (MAX)" : $"{NetsightView.Name((Power)netSel)} MK {Roman(nmk + 1)} · {price}");
         }
 
         void ShowPlan()

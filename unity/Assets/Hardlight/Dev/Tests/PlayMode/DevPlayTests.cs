@@ -49,7 +49,7 @@ namespace Hardlight.Tests.Dev
             StringAssert.DoesNotContain("error", res);
             Assert.AreEqual(Phase.Raid, game.Phase);
             Assert.AreEqual(3, run.Raid.LevelNo); Assert.AreEqual(3, run.Raid.Wave);
-            Assert.AreEqual(50f, run.Raid.Bandwidth.Value, 0.01f);
+            Assert.AreEqual(50f, run.Raid.Mechs[0].Bw.Value, 0.01f);
             Assert.AreEqual("slag", run.Raid.Mechs[0].Loadout.Fitted[(int)Metr0niks.Core.Slot.Core], "the tank build");
             run.StepTicks(30);
             Assert.IsTrue(run.Raid.Enemies.Exists(e => e.Kind == EnemyKind.Boss), "the boss dropped in");

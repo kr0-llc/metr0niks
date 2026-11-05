@@ -45,7 +45,7 @@ namespace Hardlight.Tests.Dev
         public void SemicolonRunsEachCommandInOrder()
         {
             var r = NewRaid(); var res = Console(r).Run("bandwidth 30; heat 20");
-            Assert.AreEqual(30f, r.Bandwidth.Value); Assert.AreEqual(20f, r.Mechs[0].Heat); StringAssert.Contains("\n", res);
+            Assert.AreEqual(30f, r.Mechs[0].Bw.Value); Assert.AreEqual(20f, r.Mechs[0].Heat); StringAssert.Contains("\n", res);
         }
 
         // ---- numbers
@@ -71,8 +71,8 @@ namespace Hardlight.Tests.Dev
         [Test] public void Bandwidth_SetsAndClampsTheMeter()
         {
             var r = NewRaid(); var c = Console(r);
-            c.Run("bandwidth 42"); Assert.AreEqual(42f, r.Bandwidth.Value);
-            c.Run("bandwidth 900"); Assert.AreEqual(HlTune.BandwidthMax, r.Bandwidth.Value);
+            c.Run("bandwidth 42"); Assert.AreEqual(42f, r.Mechs[0].Bw.Value);
+            c.Run("bandwidth 900"); Assert.AreEqual(HlTune.BandwidthMax, r.Mechs[0].Bw.Value);
         }
         [Test] public void Heat_SetsTheMechsHeat() { var r = NewRaid(); Console(r).Run("heat 64"); Assert.AreEqual(64f, r.Mechs[0].Heat); }
         [Test] public void Armor_SetsArmourAndRaisesTheMaxAboveIt()
@@ -121,7 +121,7 @@ namespace Hardlight.Tests.Dev
         [Test] public void Hand_RefusesARepeatedPower()
         {
             var r = NewRaid(); var res = Console(r).Run("hand decoy decoy blackout");
-            StringAssert.StartsWith("error:", res); CollectionAssert.AreEqual(new byte[] { 1, 4, 5 }, r.Mechs[0].Loadout.Hand);
+            StringAssert.StartsWith("error:", res); CollectionAssert.AreEqual(new byte[] { 1, 4, 0 }, r.Mechs[0].Loadout.Hand);
         }
 
         // ---- switches
@@ -233,7 +233,7 @@ namespace Hardlight.Tests.Dev
             var open = PilotInput.Make(0, 0, m.X + 20, m.Y, m.Z, PilotInput.Netsight);
             Step(r, 2, open);
             Step(r, 1, open.WithSlot(1, m.X + 20, m.Y, m.Z));
-            Assert.AreEqual(HlTune.BandwidthMax, r.Bandwidth.Value);
+            Assert.AreEqual(HlTune.BandwidthMax, r.Mechs[0].Bw.Value);
             Assert.AreEqual(1, r.Blackouts.Count, "the cast went through");
         }
 
@@ -272,8 +272,8 @@ namespace Hardlight.Tests.Dev
         [Test] public void KillAll_GivesKillCreditAndScrap()
         {
             var r = NewRaid(false); var c = Console(r); c.Run("spawn walker 2"); Step(r, 120);
-            var bw = r.Bandwidth.Value; c.Run("killall"); Step(r, 1);
-            Assert.AreEqual(2, r.Mechs[0].Kills); Assert.Greater(r.Scraps.Count, 0); Assert.Greater(r.Bandwidth.Value, bw); Assert.AreEqual(0, r.Enemies.Count);
+            var bw = r.Mechs[0].Bw.Value; c.Run("killall"); Step(r, 1);
+            Assert.AreEqual(2, r.Mechs[0].Kills); Assert.Greater(r.Scraps.Count, 0); Assert.Greater(r.Mechs[0].Bw.Value, bw); Assert.AreEqual(0, r.Enemies.Count);
         }
         [Test] public void Tp_PutsTheMechAtThePoint()
         {
@@ -352,7 +352,7 @@ namespace Hardlight.Tests.Dev
             var s = DevScenario.Parse("{\"wave\":3,\"bandwidth\":88,\"rscrap\":40,\"loadout\":\"tank\",\"hand\":[5,4,1],\"flags\":{\"god\":true,\"infinite\":[\"heat\"]},\"spawns\":[\"sniper 2 ahead 40\"]}");
             var log = s.Apply(c);
             r.WavesOn = true;
-            Assert.AreEqual(3, r.Wave); Assert.AreEqual(88f, r.Bandwidth.Value); Assert.AreEqual(40, r.Mechs[0].Scrap);
+            Assert.AreEqual(3, r.Wave); Assert.AreEqual(88f, r.Mechs[0].Bw.Value); Assert.AreEqual(40, r.Mechs[0].Scrap);
             Assert.AreEqual("slag", r.Mechs[0].Loadout.Fitted[(int)Slot.Core]); CollectionAssert.AreEqual(new byte[] { 5, 4, 1 }, r.Mechs[0].Loadout.Hand);
             Assert.IsTrue(r.Dev.God); Assert.IsTrue(r.Dev.InfHeat);
             Assert.AreEqual(2, r.Enemies.FindAll(e => e.Kind == EnemyKind.Sniper).Count, log);

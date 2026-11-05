@@ -104,7 +104,7 @@ namespace Hardlight.Runtime
                 if (p == Power.Supply) footprints.Add(new Footprint { X = e.X, Z = e.Z, End = Time.unscaledTime + 4f, P = p });
             }
             else if (e.Type == HlEv.PowerDenied && runner != null && e.A == runner.LocalIdx)
-                Map.Denied(e.B, false, Mathf.Max(0f, Bandwidth.Cost((Power)e.B) - raid.Bandwidth.Value));
+                Map.Denied(e.B, false);
         }
 
         public void SetOpen(bool open, bool force = false)
@@ -185,7 +185,7 @@ namespace Hardlight.Runtime
             HideDashes(dashUsed);
             Map.DrawMarkers(raid, runner != null ? runner.LocalIdx : 0);
             Map.DrawStamps();
-            Map.DrawCursor(Cursor + Vector3.up * 0.8f, CursorPillar != null, handNow, inside, raid.Bandwidth.Value);
+            Map.DrawCursor(Cursor + Vector3.up * 0.8f, CursorPillar != null, handNow, inside, LocalMech);
             Map.End();
         }
 
@@ -241,6 +241,9 @@ namespace Hardlight.Runtime
                 Map.Label(c + new Vector3(0, 0, 3f), "SUPPLY DROP", SupplyColour);
             }
         }
+
+        // The local pilot's mech: the one whose own meter, hand and levels the map and HUD show (GDD-D79).
+        public Mech LocalMech => raid.Mechs[Mathf.Clamp(runner != null ? runner.LocalIdx : 0, 0, raid.Mechs.Count - 1)];
 
         public Power HandPower(int slot)
         {

@@ -14,7 +14,7 @@ namespace Metr0niks.Core
     [Serializable]
     public sealed class CampaignSave
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;   // 2: Netsight levels, unlocks and open hand slots (GDD-D79)
         public int Version = CurrentVersion;
         public int Bank;
         public List<OwnedPart> Owned = new List<OwnedPart>();
@@ -26,6 +26,10 @@ namespace Metr0niks.Core
         public int InRaidLevel;
         public SaveRecords Records = new SaveRecords();
         public byte[] Hand = Loadout.DefaultHand();   // the Netsight hand, three power ids (Loadout.Hand); an old save without it reads as the default
+        public byte[] NetMk = { 1, 1, 1, 1, 1, 1 };   // each Netsight ability's level 1..3 by power id (1, 3, 4, 5 used); never lost on a death
+        public bool[] NetUnlocked = { false, true, false, true, true, false };   // by power id: Blackout, Ping, Decoy true; Supply false (the unlock rule is open: only the dev command sets it)
+        public int HandOpen = 2;                      // hand slots open, 2 or 3 (the third is locked; the unlock rule is open)
+        public const int MaxHandOpen = 3;
         public List<string> Salvaged = new List<string>();   // Crate-source parts a salvage crate has unlocked
 
         public static CampaignSave NewCampaign(int climbSeed)
@@ -59,7 +63,21 @@ namespace Metr0niks.Core
                 if (o.Wear < 0 || o.Wear > 1 || float.IsNaN(o.Wear)) return $"{o.Id} wear out of range";
             }
             foreach (var id in Salvaged ?? new List<string>()) { var sp = Parts.Get(id); if (sp == null || sp.Source != PartSource.Crate) return $"salvaged part {id} is not a crate part"; }
-            if (!Loadout.HandValid(Hand)) return "the Netsight hand must be Blackout, Decoy and Supply in some order";
+            if (HandOpen < 2 || HandOpen > MaxHandOpen) return $"hand slots {HandOpen} out of range";
+            if (NetMk == null || NetMk.Length != NetsightRules.IdCount) return "Netsight levels missing";
+            if (NetUnlocked == null || NetUnlocked.Length != NetsightRules.IdCount) return "Netsight unlocks missing";
+            for (int id = 0; id < NetsightRules.IdCount; id++)
+            {
+                if (NetMk[id] < 1 || NetMk[id] > 3) return $"Netsight level {NetMk[id]} out of range";
+                if (NetMk[id] > 1 && (!NetsightRules.Upgradable(id) || !NetUnlocked[id])) return "a locked Netsight ability has a level above 1";
+            }
+            if (!Loadout.HandValid(Hand)) return "the Netsight hand must hold Blackout, Decoy or Supply, none twice";
+            for (int i = 0; i < Loadout.HandSize; i++)
+            {
+                if (i >= HandOpen) { if (Hand[i] != 0) return "a locked hand slot holds an ability"; continue; }
+                if (Hand[i] == 0) continue;   // an open slot may be empty
+                if (!NetUnlocked[Hand[i]]) return "the hand holds a locked ability";
+            }
             for (int i = 0; i < Fitted.Length; i++)
             {
                 var id = Fitted[i];
@@ -72,11 +90,21 @@ namespace Metr0niks.Core
             return null;
         }
 
-        // Older versions up to this one (only version 1 exists).
+        // Older versions up to this one. A version 1 save had Supply in the hand's third slot, which is locked now: it loads the defaults
+        // for the new fields (no other migration, GDD-D79). A missing array reads as its default.
         public void Migrate()
         {
+            if (Version < 2) { Hand = Loadout.DefaultHand(); HandOpen = 2; }
             if (Version < CurrentVersion) Version = CurrentVersion;
-            if (!Loadout.HandValid(Hand)) Hand = Loadout.MigrateHand(Hand);   // saves from before the hand, or with a removed power (Structural mark, Ping)
+            if (NetMk == null) NetMk = new byte[] { 1, 1, 1, 1, 1, 1 };
+            if (NetUnlocked == null) NetUnlocked = new[] { false, true, false, true, true, false };
+            if (!Loadout.HandValid(Hand)) Hand = Loadout.MigrateHand(Hand);   // a hand with a removed power (Structural mark, Ping)
+            if (NetUnlocked.Length == NetsightRules.IdCount)
+            {
+                bool closed = false;   // a locked ability, or one in a slot that is not open, goes back to the defaults
+                for (int i = 0; i < Loadout.HandSize; i++) if (Hand[i] != 0 && (i >= HandOpen || !NetUnlocked[Hand[i]])) { Hand[i] = 0; closed = true; }
+                if (closed) Hand = Loadout.MigrateHand(Hand);
+            }
             if (Salvaged == null) Salvaged = new List<string>();
             for (int i = 0; i < Fitted.Length; i++) if (Fitted[i] == "") Fitted[i] = null;
             // a part that moved slot (the plasma cutter went from Arm-R to Arm-L, 2026-11-02): fit it where it belongs, the starter back where it was

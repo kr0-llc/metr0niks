@@ -43,10 +43,13 @@ namespace Hardlight.Tests.QA
             for (int i = 0; i < players; i++) for (int k = 0; k < 3; k++) pending[i, k] = -1;
         }
 
+        // Per-pilot meters (GDD-D79): the team's total, so earned and final read as before in a pair.
+        static float TeamBw(Raid r) { float t = 0; foreach (var m in r.Mechs) t += m.Bw.Value; return t; }
+
         public void Before(Raid r, PilotInput[] inputs)
         {
             foreach (var e in r.Enemies) if (!enemies.ContainsKey(e.Id)) enemies[e.Id] = e;
-            bwBefore = r.Bandwidth.Value;
+            bwBefore = TeamBw(r);
             for (int i = 0; i < Players && i < inputs.Length; i++)
             {
                 byte rise = (byte)(inputs[i].Buttons & ~prevButtons[i]); prevButtons[i] = inputs[i].Buttons;
@@ -64,7 +67,7 @@ namespace Hardlight.Tests.QA
             int tick = r.Tick, n = r.Events.Count; totalEvents += n;
             if (n > maxEventsInTick) maxEventsInTick = n;
             if (n >= 8) ticksWith8Plus++;
-            float bw = r.Bandwidth.Value;
+            float bw = TeamBw(r);
             if (bw > bwBefore) bwEarned += bw - bwBefore;
             if (bw >= HlTune.BandwidthMax - 0.01f) ticksAtCap++;
             bool capBefore = bwBefore >= HlTune.BandwidthMax - 0.01f, credit = false, contact = false;
@@ -197,7 +200,7 @@ namespace Hardlight.Tests.QA
                 .Put("scrap", new JObj().Put("dropped", scrapDropped).Put("fromKills", scrapFromKills).Put("held", held).Put("banked", r.Banked)
                     .Put("perMinute", held / mins).Put("fromKillsCredited", total.ScrapKills).Put("fromCollapse", total.ScrapCollapse).Put("fromContract", total.ScrapContract))
                 .Put("pods", new JObj().Put("spawned", podMarkers).Put("taken", podsTaken).Put("stolenByEnemies", podsStolen).Put("despawnedUntaken", podsGone))
-                .Put("bandwidth", new JObj().Put("earned", bwEarned).Put("spent", bwSpent).Put("secondsAtCap", ticksAtCap * Dt).Put("creditsWhileAtCap", wasteEvents).Put("final", r.Bandwidth.Value))
+                .Put("bandwidth", new JObj().Put("earned", bwEarned).Put("spent", bwSpent).Put("secondsAtCap", ticksAtCap * Dt).Put("creditsWhileAtCap", wasteEvents).Put("final", TeamBw(r)))
                 .Put("powers", new JObj()
                     .Put("blackoutCast", powerCast[1]).Put("markCast", powerCast[2])
                     .Put("blackoutDeniedNoBandwidth", powerDeniedNoBw[1]).Put("markDeniedNoBandwidth", powerDeniedNoBw[2]).Put("markDeniedNoPillar", powerDeniedNoPillar[2]))

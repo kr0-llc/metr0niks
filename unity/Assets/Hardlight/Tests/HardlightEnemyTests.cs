@@ -519,10 +519,10 @@ namespace Hardlight.Tests
         [Test]
         public void Boss_Dead_DropsASalvageCrate_AndBonusBandwidth()
         {
-            var r = QuietLevel(3); var b = BossAt(r, out _); r.CarrierId = b.Id; float bw = r.Bandwidth.Value;
+            var r = QuietLevel(3); var b = BossAt(r, out _); r.CarrierId = b.Id; float bw = r.Mechs[0].Bw.Value;
             r.hitEnemy(b, 99999f, 0, HitKind.Heavy, Grade.Perfect);
             Assert.AreEqual(1, r.Crates.Count); Assert.AreEqual(1, Count(r, HlEv.CrateDropped)); Assert.AreEqual(1, Count(r, HlEv.BossDown));
-            Assert.GreaterOrEqual(r.Bandwidth.Value - bw, HlRoster.BwBoss - 0.01f);
+            Assert.GreaterOrEqual(r.Mechs[0].Bw.Value - bw, HlRoster.BwBoss - 0.01f);
         }
 
         [Test]

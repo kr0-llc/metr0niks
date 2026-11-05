@@ -127,7 +127,7 @@ namespace Hardlight.Tests.QA
 
         bool PlanCast(Raid r, Mech p)
         {
-            float bw = r.Bandwidth.Value;
+            float bw = p.Bw.Value;   // the pilot's own meter (GDD-D79)
             float sx = 0, sz = 0; int n = 0; bool sniper = false;
             foreach (var e in r.Enemies)
             {

@@ -10,20 +10,27 @@ namespace Metr0niks.Core
         public readonly Dictionary<string, float> Wear = new Dictionary<string, float>();
         public readonly Dictionary<string, int> Mk = new Dictionary<string, int>();
 
-        // The Netsight hand (netsight redesign, 2026-11-02): three of the five powers, by id (1 Blackout, 2 Structural mark,
-        // 3 Ping, 4 Decoy, 5 Supply; the sim's Power enum; id 2 is retired and never cast). Slot keys 1 to 3 cast them. Default = Blackout, Decoy, Supply (see HandPowers).
+        // The Netsight hand (GDD-D79): three entries by power id (1 Blackout, 4 Decoy, 5 Supply; the sim's Power enum), 0 = empty slot.
+        // Ping (3) is on R and never in the hand; id 2 is retired. Keys 1 and 2 cast slots 1 and 2; slot 3 and Supply are locked
+        // until the open unlock rule exists, so the default is Blackout, Decoy and an empty third slot. Which slots are open and which
+        // powers are unlocked is the save's business (CampaignSave.HandOpen, NetUnlocked); here only the shape is checked.
         public const int HandSize = 3, PowerCount = 5;
-        // QA fix round 1 (kr0): Structural mark (2) is gone and Ping (3) moved to the R key, outside the hand. The hand is Blackout, Decoy and Supply
-        // (ids 1, 4, 5) until more powers exist; the ids keep their numbers. An old saved hand migrates through MigrateHand.
         public static readonly byte[] HandPowers = { 1, 4, 5 };
         public static bool InHandSet(int id) => id == 1 || id == 4 || id == 5;
-        public static byte[] DefaultHand() => new byte[] { 1, 4, 5 };
+        public static byte[] DefaultHand() => new byte[] { 1, 4, 0 };
+        // The guard for a hand with a bad id or a repeat: keeps the good, first-seen entries in place, drops the rest to 0, then fills slots 1 and 2 from Blackout, Decoy.
         public static byte[] MigrateHand(byte[] old)
         {
-            var res = new System.Collections.Generic.List<byte>();
-            if (old != null) foreach (var b in old) if (InHandSet(b) && !res.Contains(b) && res.Count < HandSize) res.Add(b);
-            foreach (var b in HandPowers) if (res.Count < HandSize && !res.Contains(b)) res.Add(b);   // a removed power is replaced by the next one not yet in hand
-            return res.ToArray();
+            var res = new byte[HandSize];
+            if (old != null)
+                for (int i = 0; i < HandSize && i < old.Length; i++)
+                    if (InHandSet(old[i]) && Array.IndexOf(res, old[i]) < 0) res[i] = old[i];
+            foreach (byte b in new byte[] { 1, 4 })
+            {
+                if (Array.IndexOf(res, b) >= 0) continue;
+                for (int i = 0; i < 2; i++) if (res[i] == 0) { res[i] = b; break; }
+            }
+            return res;
         }
         public byte[] Hand = DefaultHand();
         public static bool HandValid(byte[] h)
@@ -31,11 +38,16 @@ namespace Metr0niks.Core
             if (h == null || h.Length != HandSize) return false;
             for (int i = 0; i < HandSize; i++)
             {
-                if (!InHandSet(h[i])) return false;
-                for (int j = 0; j < i; j++) if (h[j] == h[i]) return false;
+                if (h[i] != 0 && !InHandSet(h[i])) return false;
+                if (h[i] != 0) for (int j = 0; j < i; j++) if (h[j] == h[i]) return false;
             }
             return true;
         }
+
+        // Each ability's level, Mk 1..3, indexed by power id (1, 3, 4, 5 used; the rest stay 1). Copied from the save; sent over the net.
+        public readonly byte[] NetMk = { 1, 1, 1, 1, 1, 1 };
+        public int NetMkOf(int id) => id >= 0 && id < NetMk.Length ? Math.Max(1, Math.Min(3, (int)NetMk[id])) : 1;
+        bool AnyNetMk() { for (int i = 0; i < NetMk.Length; i++) if (NetMk[i] > 1) return true; return false; }
 
         public static Loadout Starter() => new Loadout();
 
@@ -51,8 +63,9 @@ namespace Metr0niks.Core
                 h.U((ulong)(id == null ? 0 : id.GetHashCodeStable()));
                 h.F(WearOf(id)); h.U((ulong)MkOf(id));
             }
-            // The default hand adds nothing, so a loadout that never touched its hand hashes as it always did.
-            if (HandValid(Hand) && (Hand[0] != 1 || Hand[1] != 4 || Hand[2] != 5)) { h.U(0xA7D); foreach (var b in Hand) h.U(b); }
+            // The default hand and Mk I abilities add nothing, so a loadout that never touched them hashes as it always did.
+            if (HandValid(Hand) && (Hand[0] != 1 || Hand[1] != 4 || Hand[2] != 0)) { h.U(0xA7D); foreach (var b in Hand) h.U(b); }
+            if (AnyNetMk()) { h.U(0xA7E); for (int i = 0; i < NetMk.Length; i++) h.U((ulong)NetMkOf(i)); }
             return h.Value;
         }
     }

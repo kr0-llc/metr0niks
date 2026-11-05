@@ -29,6 +29,7 @@ namespace Hardlight.Netplay
     // Little binary messages on a byte[]; a tick of input is about 30 bytes a pilot. Engine-free.
     public sealed class W
     {
+        static readonly int[] NetIds = { 1, 3, 4, 5 };
         readonly MemoryStream ms = new MemoryStream(); readonly BinaryWriter b;
         public W(MsgKind k) { b = new BinaryWriter(ms, Encoding.UTF8); b.Write((byte)k); }
         public W B(byte v) { b.Write(v); return this; }
@@ -49,6 +50,9 @@ namespace Hardlight.Netplay
             foreach (var id in l.Fitted) b.Write(id ?? "");
             b.Write((byte)l.Wear.Count); foreach (var kv in l.Wear) { b.Write(kv.Key); b.Write(kv.Value); }
             b.Write((byte)l.Mk.Count); foreach (var kv in l.Mk) { b.Write(kv.Key); b.Write((byte)kv.Value); }
+            var hand = Metr0niks.Core.Loadout.HandValid(l.Hand) ? l.Hand : Metr0niks.Core.Loadout.DefaultHand();
+            foreach (var h in hand) b.Write(h);                                                        // the hand: 3 bytes (GDD-D79: every pilot casts their own)
+            foreach (int id in NetIds) b.Write((byte)l.NetMkOf(id));                                   // the Netsight levels of Blackout, Ping, Decoy, Supply: 4 bytes
             return this;
         }
         public W Setup(RaidSetup s)
@@ -85,6 +89,9 @@ namespace Hardlight.Netplay
             for (int i = 0; i < n; i++) { var id = b.ReadString(); if (i < l.Fitted.Length) l.Fitted[i] = id.Length == 0 ? null : id; }
             n = b.ReadByte(); for (int i = 0; i < n; i++) { var k = b.ReadString(); l.Wear[k] = b.ReadSingle(); }
             n = b.ReadByte(); for (int i = 0; i < n; i++) { var k = b.ReadString(); l.Mk[k] = b.ReadByte(); }
+            var hand = new[] { b.ReadByte(), b.ReadByte(), b.ReadByte() };
+            l.Hand = Metr0niks.Core.Loadout.HandValid(hand) ? hand : Metr0niks.Core.Loadout.DefaultHand();
+            foreach (int id in new[] { 1, 3, 4, 5 }) l.NetMk[id] = (byte)Math.Max(1, Math.Min(3, (int)b.ReadByte()));
             return l;
         }
         public RaidSetup Setup()

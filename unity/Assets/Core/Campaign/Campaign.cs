@@ -35,20 +35,42 @@ namespace Metr0niks.Core
             var l = new Loadout();
             for (int i = 0; i < Parts.SlotCount; i++) l.Fitted[i] = Save.Fitted[i];
             if (Loadout.HandValid(Save.Hand)) l.Hand = (byte[])Save.Hand.Clone();
+            for (int id = 0; id < l.NetMk.Length && Save.NetMk != null && id < Save.NetMk.Length; id++) l.NetMk[id] = (byte)Math.Max(1, Math.Min(3, (int)Save.NetMk[id]));
             foreach (var o in Save.Owned) { l.Wear[o.Id] = o.Wear; l.Mk[o.Id] = o.Mk; }
             return l;
         }
 
         // ---- the garage
 
-        // Puts power 1..5 in hand slot 0..2. A power already in another slot swaps places, so the hand never repeats. Returns null or why not.
+        // Puts power 1, 4 or 5 in hand slot 0..2. A slot at or past HandOpen and a locked ability answer "locked"; Ping and id 2 are
+        // refused ("no such slot or power"). A power already in another slot swaps places, so the hand never repeats. Returns null or why not.
         public string SetHand(int slot, int power)
         {
             if (slot < 0 || slot >= Loadout.HandSize || !Loadout.InHandSet(power)) return "no such slot or power";
+            if (slot >= Save.HandOpen || !NetUnlocked(power)) return "locked";
             if (!Loadout.HandValid(Save.Hand)) Save.Hand = Loadout.MigrateHand(Save.Hand);
             int at = Array.IndexOf(Save.Hand, (byte)power);
             if (at >= 0) Save.Hand[at] = Save.Hand[slot];
             Save.Hand[slot] = (byte)power;
+            return null;
+        }
+
+        // ---- Netsight ability levels (GDD-D79): the weapon upgrade path again, one price ladder for every ability
+
+        public bool NetUnlocked(int id) => id > 0 && Save.NetUnlocked != null && id < Save.NetUnlocked.Length && Save.NetUnlocked[id];
+        public int NetMkOf(int id) => NetsightRules.Upgradable(id) && Save.NetMk != null && id < Save.NetMk.Length ? Math.Max(1, Math.Min(3, (int)Save.NetMk[id])) : 1;
+        // 0 when the ability can't go up (Mk III, locked or not an ability).
+        public int NetUpgradePrice(int id) => !NetsightRules.Upgradable(id) || !NetUnlocked(id) || NetMkOf(id) >= 3 ? 0 : NetsightRules.UpgradePrice(Rules, NetMkOf(id));
+
+        public string UpgradeNet(int id)
+        {
+            if (!NetsightRules.Upgradable(id)) return "no such ability";
+            if (!NetUnlocked(id)) return "locked";
+            int mk = NetMkOf(id);
+            if (mk >= 3) return "already Mk III";
+            int price = NetsightRules.UpgradePrice(Rules, mk);
+            if (Save.Bank < price) return "not enough scrap";
+            Save.Bank -= price; Save.NetMk[id] = (byte)(mk + 1);
             return null;
         }
 

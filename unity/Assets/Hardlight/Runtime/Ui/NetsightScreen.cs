@@ -238,10 +238,10 @@ namespace Hardlight.Runtime.Ui
             s.T0 = Time.unscaledTime; s.World = world; s.Radius = radius; s.Colour = NetsightView.ColourOf(p);
         }
 
-        public void Denied(int power, bool noPillar, float need)
+        public void Denied(int power, bool noPillar)
         {
             deniedT = DeniedTime; deniedPower = power;
-            deniedWhy = noPillar ? "NO PILLAR IN RANGE" : $"NEED {Mathf.CeilToInt(need)} MORE BANDWIDTH";
+            deniedWhy = noPillar ? "NO PILLAR IN RANGE" : "You need more bandwidth";
         }
 
         Stamp NextStamp()
@@ -400,8 +400,9 @@ namespace Hardlight.Runtime.Ui
         static string KindName(int k) => k == 2 ? "SNIPER" : k == 3 ? "TICK" : k == 4 ? "BULWARK" : k == 5 ? "BOSS" : "";
 
         /// The reticle at the cursor and the hand's cost chips beside it; the denied flash (a red shake, the chip and the reason) after a refused cast.
-        public void DrawCursor(Vector3 cursorWorld, bool snapped, Power[] hand, int[] inside, float bandwidth)
+        public void DrawCursor(Vector3 cursorWorld, bool snapped, Power[] hand, int[] inside, Mech local)
         {
+            float bandwidth = local.Bw.Value;
             float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
             deniedT = Mathf.Max(0f, deniedT - dt);
             bool visible = Project(cursorWorld, out var p);
@@ -422,9 +423,10 @@ namespace Hardlight.Runtime.Ui
             deniedText.text = deniedWhy; var dc = EnemyRed; dc.a = Mathf.Clamp01(denied * 2.5f); deniedText.color = dc;
             for (int i = 0; i < chips.Length; i++)
             {
-                var pw = hand[i]; float cost = Bandwidth.Cost(pw); bool can = bandwidth + 1e-4f >= cost;
+                var pw = hand[i]; float cost = Bandwidth.Cost(pw, local.Loadout.NetMkOf((int)pw)); bool can = bandwidth + 1e-4f >= cost;
                 var ch = chips[i];
-                ch.Rt.gameObject.SetActive(true);
+                ch.Rt.gameObject.SetActive(pw != Power.None);   // a locked or empty slot has no chip
+                if (pw == Power.None) continue;
                 ch.Rt.anchoredPosition = new Vector2(DockX, DockY + (Loadout.HandSize - 1 - i) * DockStep);
                 ch.Icon.sprite = NetsightArt.Of(pw); ch.Icon.color = can ? NetsightView.ColourOf(pw) : new Color(0.5f, 0.5f, 0.5f);
                 bool flash = denied > 0f && (int)pw == deniedPower;

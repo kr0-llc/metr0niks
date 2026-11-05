@@ -132,6 +132,7 @@ namespace Hardlight.Sim
         public const byte PingSlot = 4;
         public const float DecoyCost = 25f, DecoyTime = 8f, DecoyRange = 60f, DecoyStop = 4f;
         public const float SupplyCost = 50f;
+        public const float SupplyMechClear = 4f;   // a Supply (and any pod) lands at least this far, horizontally, from every living mech
         public const float BraceDamage = 0.5f;     // co-op: the mech in the map takes half damage and does not move
 
         // ---- new weapons

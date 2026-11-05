@@ -160,8 +160,8 @@ namespace Hardlight.Sim
             else if (grade == Grade.Miss) { setCombo(p, 1); if (p.Stats.Heavy == HeavyKind.Pile || p.Stats.Heavy == HeavyKind.Winch) p.Retract = HlTune.PileRetract; }
             var gs = Stats.At(p.Idx, Wave); if (perfect) gs.Perfect++; else if (grade == Grade.Good) gs.Good++; else gs.Miss++;
             shakeTicks(p, 1, grade);   // any heavy smashes the ticks riding this mech first (pile, winch, bunker-buster)
-            if (p.Stats.Heavy == HeavyKind.Buster) { perfectPays(perfect, fireBuster(p, grade)); return; }
-            if (p.Stats.Heavy == HeavyKind.Winch) { perfectPays(perfect, fireWinch(p, grade)); return; }
+            if (p.Stats.Heavy == HeavyKind.Buster) { perfectPays(p, perfect, fireBuster(p, grade)); return; }
+            if (p.Stats.Heavy == HeavyKind.Winch) { perfectPays(p, perfect, fireWinch(p, grade)); return; }
             bool connected = false;
             Forward(p.Aim, out float ca, out float sa);
             float reach = Move.PileReach;
@@ -190,11 +190,11 @@ namespace Hardlight.Sim
                 done = c.Id; connected = true;
                 District.Damage(hx, hy, hz, st, p.Idx);
             }
-            perfectPays(perfect, connected);
+            perfectPays(p, perfect, connected);
         }
 
         // A Perfect heavy pays its Bandwidth only when it hit an enemy or a chunk (GDD-D77).
-        void perfectPays(bool perfect, bool connected) { if (perfect && connected) Bandwidth.Add(HlTune.BwPerfect); }
+        internal void perfectPays(Mech p, bool perfect, bool connected) { if (perfect && connected) p.Bw.Add(HlTune.BwPerfect); }
 
         // ---- the hit path (GDD-D48): base x grade (heavy) x 1.5 if staggered x armour resist, rounded once; a Perfect staggers
 
@@ -246,7 +246,7 @@ namespace Hardlight.Sim
             });
             if (pl != null)
             {
-                pl.Kills++; Bandwidth.Add(KillBandwidth(b.Kind));
+                pl.Kills++; pl.Bw.Add(KillBandwidth(b.Kind));
                 var ks = Stats.At(pl.Idx, Wave);
                 if (b.Kind == EnemyKind.Drone || b.Kind == EnemyKind.Tick) ks.KillsDrone++; else ks.KillsWalker++;
                 if (b.LastKind == HitKind.Light) ks.KillsLight++; else if (b.LastKind == HitKind.Heavy) ks.KillsHeavy++;

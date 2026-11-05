@@ -97,7 +97,7 @@ namespace Hardlight.Tests.QA
         public void Rookie_NeverCastsAPower()
         {
             var r = new Raid(4, 1, true, HlTune.Seed, HlTune.MechSpeed, null, 1, null); var p = new RookiePolicy(0, 4);
-            for (int t = 0; t < 60 * 60; t++) { r.Bandwidth.Value = 100f; var i = p.Next(r); Assert.AreEqual(0, i.Power); r.Step(new[] { i }); r.Events.Clear(); }
+            for (int t = 0; t < 60 * 60; t++) { r.Mechs[0].Bw.Value = 100f; var i = p.Next(r); Assert.AreEqual(0, i.Power); r.Step(new[] { i }); r.Events.Clear(); }
         }
 
         [Test]
@@ -106,7 +106,7 @@ namespace Hardlight.Tests.QA
             var r = new Raid(4, 1, true, HlTune.Seed, HlTune.MechSpeed, null, 1, null); var p = new OptimizerPolicy(0, true); int casts = 0;
             for (int t = 0; t < 60 * 120 && r.State == RaidState.Playing; t++)
             {
-                if (t % 60 == 0) r.Bandwidth.Value = 100f;
+                if (t % 60 == 0) r.Mechs[0].Bw.Value = 100f;
                 r.Step(new[] { p.Next(r) });
                 foreach (var e in r.Events) if (e.Type == HlEv.PowerCast) casts++;
                 r.Events.Clear();

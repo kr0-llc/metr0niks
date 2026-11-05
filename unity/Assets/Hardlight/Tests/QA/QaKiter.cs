@@ -253,7 +253,7 @@ namespace Hardlight.Tests.QA
             var m = mv.Next(r);
             byte b = (byte)(oi.Buttons & ~(PilotInput.Dash | PilotInput.Jet)); b |= m.Buttons;
             var o = PilotInput.Make(m.Mx, m.Mz, oi.AimXf, oi.AimYf, oi.AimZf, b);
-            if (p.PingCd <= 0 && r.Bandwidth.Value >= HlTune.PingCost + 15f && r.Tick - pingAt > 60 * 6)
+            if (p.PingCd <= 0 && p.Bw.Value >= HlTune.PingCost + 15f && r.Tick - pingAt > 60 * 6)
             {
                 int n = 0; bool sn = false; foreach (var e in r.Enemies) if (e.Alive && !e.Dropping && !e.Marked) { n++; if (e.Kind == EnemyKind.Sniper) sn = true; }
                 if (sn || n >= 5) { o = o.WithSlot(HlTune.PingSlot, p.X, p.Y, p.Z); pingAt = r.Tick; Pings++; }

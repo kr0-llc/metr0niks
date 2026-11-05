@@ -34,6 +34,7 @@ namespace Hardlight.Sim
         public byte Prev;                                 // last tick's buttons, for presses
         public MechStats Stats = MechStats.Of(Loadout.Starter(), RulesProfile.Default);   // what its loadout gives (M2)
         public Loadout Loadout = Loadout.Starter();
+        public readonly Bandwidth Bw = new Bandwidth();   // this pilot's own Netsight meter (GDD-D79)
         public float BeamE = -1, BeamCool; public bool BeamLock, Beaming;   // plasma cutter (heavy arm): energy seconds left (-1 = not yet filled), time to the next hit, locked out until full, beam on
         public float AbilCd, UnhitT, NaniteAcc;           // Pack A: shoulder active cooldown; seconds since damage and the repair not yet reported (Nanite core)
         public int CratePart;                             // Pack A: the salvage crate this pilot carries, as a Parts.All index + 1 (0 none)
@@ -123,7 +124,7 @@ namespace Hardlight.Sim
         public float ChooseT;
         public int ContractProgress; public bool ContractDone;
         public readonly RaidStats Stats;
-        public readonly Bandwidth Bandwidth = new Bandwidth();   // M3: the shared Netsight meter
+        int supplyCasts;                                  // Supply casts so far: seeds the Supply type roll's own stream (EX-7), hashed once above 0
         public readonly List<Blackout> Blackouts = new List<Blackout>();
         int blackoutIds;
         public readonly List<Decoy> Decoys = new List<Decoy>();
@@ -156,7 +157,7 @@ namespace Hardlight.Sim
                 m.AimX = m.X + 40; m.AimY = m.Y + HlTune.EyeHeight; m.AimZ = m.Z;
                 Mechs.Add(m);
             }
-            District.OnBreak = c => { if (c.LastBy >= 0) { Stats.At(c.LastBy, Wave).Chunks++; Bandwidth.Add(HlTune.BwChunk); } };
+            District.OnBreak = c => { if (c.LastBy >= 0) { Stats.At(c.LastBy, Wave).Chunks++; if (c.LastBy < Mechs.Count) Mechs[c.LastBy].Bw.Add(HlTune.BwChunk); } };
             District.OnFall = c => { if (c.Kind == ChunkKind.Span && c.LastBy >= 0) Stats.At(c.LastBy, Wave).Spans++; };
             RefreshFlow();
         }
@@ -340,9 +341,11 @@ namespace Hardlight.Sim
 
         void castPower(Mech p, Power power, float x, float y, float z)
         {
-            float cost = Bandwidth.Cost(power);
+            float cost = Bandwidth.Cost(power, p.Loadout.NetMkOf((int)power));   // the caster's own level (GDD-D79)
             if (cost <= 0) return;
-            if (!Bandwidth.Spend(cost)) { Emit(HlEv.PowerDenied, p.Idx, (int)power, x, y, z, 0); return; }
+            int supplyAt = -1;
+            if (power == Power.Supply) { supplyAt = supplyNode(x, y, z); if (supplyAt < 0) return; }   // no clear node: nothing is spent
+            if (!p.Bw.Spend(cost)) { Emit(HlEv.PowerDenied, p.Idx, (int)power, x, y, z, 0); return; }
             Emit(HlEv.PowerCast, p.Idx, (int)power, x, y, z, cost);
             if (power == Power.Blackout)
             {
@@ -354,7 +357,7 @@ namespace Hardlight.Sim
                 Decoys.Add(new Decoy { X = x, Y = y, Z = z, T = HlTune.DecoyTime, By = p.Idx });
                 Emit(HlEv.DecoyStart, p.Idx, 0, x, y, z, HlTune.DecoyTime);
             }
-            else if (power == Power.Supply) supplyDrop(x, y, z);
+            else if (power == Power.Supply) supplyDrop(supplyAt);
         }
 
         // Ping (R): marks and reveals every living enemy within PingRange of the mech (the whole district) for PingTime; a marked enemy takes
@@ -363,33 +366,51 @@ namespace Hardlight.Sim
         {
             if (p.Dead) return;
             if (p.PingCd > 0) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Ping, p.X, p.Y, p.Z, 2); return; }
-            if (!Bandwidth.Spend(HlTune.PingCost)) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Ping, p.X, p.Y, p.Z, 0); return; }
+            float pingCost = Bandwidth.Cost(Power.Ping, p.Loadout.NetMkOf((int)Power.Ping));
+            if (!p.Bw.Spend(pingCost)) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Ping, p.X, p.Y, p.Z, 0); return; }
             p.PingCd = HlTune.PingCooldown;
-            Emit(HlEv.PowerCast, p.Idx, (int)Power.Ping, p.X, p.Y, p.Z, HlTune.PingCost);
+            Emit(HlEv.PowerCast, p.Idx, (int)Power.Ping, p.X, p.Y, p.Z, pingCost);
             int n = 0;
             foreach (var e in Enemies)
                 if (e.Alive && Dist2(e.X, e.Z, p.X, p.Z) <= HlTune.PingRange * HlTune.PingRange) { e.Ping = HlTune.PingTime; n++; Emit(HlEv.Pinged, e.Id, p.Idx, e.X, e.CentreY, e.Z, HlTune.PingTime); }
             Emit(HlEv.PingStart, p.Idx, n, p.X, p.Y, p.Z, HlTune.PingRange);
         }
 
-        // Supply: a pod (rolled like any pod) lands on the nav node nearest the point, with the usual marker, so the race is on.
-        void supplyDrop(float x, float y, float z)
+        // Supply: a pod lands on the nav node nearest the point that is at least SupplyMechClear from every living mech, with the usual marker,
+        // so the race is on. Its repair or overclock roll comes from its own stream (seeded by the raid seed and the cast count), so the main
+        // Rng and the next normal pod's roll do not move (exploit-hunter EX-7).
+        internal int supplyNode(float x, float y, float z)
         {
             int n = Nav.NodeAt(x, y, z);
-            if (n < 0 || !Nav.Alive[n]) n = nearestNode(x, z);
-            if (n < 0) return;
-            var o = new Pod { Id = ++podIds, Type = PodRules.RollType(Rules, ref Rng), X = Nav.NX[n], Y = Nav.NY[n], Z = Nav.NZ[n], T = HlTune.PodMarker };
+            if (n < 0 || !Nav.Alive[n] || !nodeClearOfMechs(n)) n = nearestNode(x, z, true);
+            return n;
+        }
+
+        void supplyDrop(int n)
+        {
+            supplyCasts++;
+            var rs = new SplitMix(Seed * 7919 + 13 + supplyCasts * 104729);
+            var o = new Pod { Id = ++podIds, Type = PodRules.RollType(Rules, ref rs), X = Nav.NX[n], Y = Nav.NY[n], Z = Nav.NZ[n], T = HlTune.PodMarker };
             Pods.Add(o); PodsDropped++;
             Emit(HlEv.PodMarker, o.Id, (int)o.Type, o.X, o.Y, o.Z, o.T);
             Emit(HlEv.SupplyDropped, o.Id, (int)o.Type, o.X, o.Y, o.Z, o.T);
         }
 
-        int nearestNode(float x, float z)
+        // True when the nav node is at least SupplyMechClear (horizontal) from every living mech. Supply and the normal pod node both pass through it.
+        internal bool nodeClearOfMechs(int n)
+        {
+            float c2 = HlTune.SupplyMechClear * HlTune.SupplyMechClear;
+            foreach (var q in Mechs) if (!q.Dead && Dist2(Nav.NX[n], Nav.NZ[n], q.X, q.Z) < c2) return false;
+            return true;
+        }
+
+        int nearestNode(float x, float z, bool clearOfMechs = false)
         {
             int best = -1; float bd = float.MaxValue;
             for (int n = 0; n < Nav.Count; n++)
             {
                 if (!Nav.Alive[n]) continue;
+                if (clearOfMechs && !nodeClearOfMechs(n)) continue;
                 float d = Dist2(Nav.NX[n], Nav.NZ[n], x, z);
                 if (d < bd) { bd = d; best = n; }
             }
@@ -836,7 +857,7 @@ namespace Hardlight.Sim
         {
             var h = StateHasher.Start();
             h.U((ulong)Tick); h.U(Rng.S); h.U((ulong)State); h.U((ulong)Wave); h.F(SpawnT); h.F(Breather); h.F(WaveT); h.F(ExitT); if (TailT > 0) { h.U(0x7A1); h.F(TailT); } h.B(Done); h.B(WavesOn);
-            h.F(Bandwidth.Value); h.U((ulong)Blackouts.Count); foreach (var bo in Blackouts) { h.U((ulong)bo.Id); h.F(bo.X); h.F(bo.Z); h.F(bo.T); h.U((ulong)bo.Hit.Count); foreach (var id in bo.Hit) h.U((ulong)id); }
+            if (supplyCasts > 0) { h.U(0x5C1); h.U((ulong)supplyCasts); } h.U((ulong)Blackouts.Count); foreach (var bo in Blackouts) { h.U((ulong)bo.Id); h.F(bo.X); h.F(bo.Z); h.F(bo.T); h.U((ulong)bo.Hit.Count); foreach (var id in bo.Hit) h.U((ulong)id); }
             if (Decoys.Count > 0) { h.U(0xDEC0); h.U((ulong)Decoys.Count); foreach (var d in Decoys) { h.F(d.X); h.F(d.Y); h.F(d.Z); h.F(d.T); } }
             h.U((ulong)EnemyIds); h.F(MechSpeed); h.U((ulong)LevelNo); h.B(Choosing); h.B(Overtime); h.F(ChooseT); h.U((ulong)ContractProgress); h.B(ContractDone);
             if (Plan != null) { h.U((ulong)Plan.Contract); h.U((ulong)Plan.Condition); h.U((ulong)Plan.Twist); }
@@ -848,7 +869,7 @@ namespace Hardlight.Sim
                 h.F(p.AimX); h.F(p.AimY); h.F(p.AimZ); h.F(p.Armor); h.F(p.MaxArmor); h.F(p.Heat); h.F(p.Over); h.F(p.Cool);
                 h.F(p.DashT); h.F(p.DashCd); h.F(p.JetT); h.F(p.JetCd); h.B(p.JetReady); h.B(p.AirDashReady); h.F(p.ShoveT); h.F(p.ShoveX); h.F(p.ShoveZ);
                 h.F(p.Atb); h.F(p.Ring); h.F(p.Retract); h.F(p.PileT); h.U((ulong)p.Combo); h.F(p.ComboT); h.U((ulong)p.Scrap); h.U(p.Prev);
-                h.F(p.Taken); h.F(p.Overclock); h.U(p.Loadout.Hash()); h.B(p.InMap); h.B(p.Braced); h.U(p.PrevPower); h.B(p.Vote);
+                h.F(p.Bw.Value); h.F(p.Taken); h.F(p.Overclock); h.U(p.Loadout.Hash()); h.B(p.InMap); h.B(p.Braced); h.U(p.PrevPower); h.B(p.Vote);
                 if (p.Stats.Active != ActiveKind.None) h.F(p.AbilCd);
                 if (p.PingCd > 0) { h.U(0x91C); h.F(p.PingCd); } if (p.LandCd > 0) { h.U(0x1A4D); h.F(p.LandCd); }
                 if (p.Stats.Nanite) { h.F(p.UnhitT); h.F(p.NaniteAcc); }

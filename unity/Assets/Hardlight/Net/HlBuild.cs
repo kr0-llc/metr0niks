@@ -6,7 +6,7 @@ namespace Hardlight.Netplay
     // `date.commit` into Resources/HlBuild.txt; in the Editor there is no file, so the id is "dev" and two dev runs match.
     public static class HlBuild
     {
-        public const int Protocol = 1;            // bump on any message change
+        public const int Protocol = 2;            // bump on any message change
         static string id;
         public static string Override;            // tests
         public static string Id

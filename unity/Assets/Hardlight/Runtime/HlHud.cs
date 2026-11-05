@@ -25,7 +25,8 @@ namespace Hardlight.Runtime
         readonly Text[] cardName = new Text[Loadout.HandSize], cardCost = new Text[Loadout.HandSize], cardVerb = new Text[Loadout.HandSize], cardState = new Text[Loadout.HandSize], cardKey = new Text[Loadout.HandSize];
         readonly RectTransform[] bwTick = new RectTransform[Loadout.HandSize], bwTickLabel = new RectTransform[Loadout.HandSize];
         readonly int[] shownNeed = new int[Loadout.HandSize]; int shownNext = int.MinValue;
-        readonly byte[] shownPower = new byte[Loadout.HandSize]; readonly bool?[] shownReady = new bool?[Loadout.HandSize]; readonly float[] handPop = new float[Loadout.HandSize];
+        readonly int[] shownPower = new int[Loadout.HandSize];   // hand id x 8 + level + 1000 of what each card shows (0: never drawn)
+        readonly bool?[] shownReady = new bool?[Loadout.HandSize]; readonly float[] handPop = new float[Loadout.HandSize];
         public static readonly Color CardReady = new Color(1f, 0.95f, 0.8f), CardIdle = new Color(0.62f, 0.6f, 0.56f);
         // The hand and the Bandwidth meter are drawn at 72% so the bottom 18% of the screen holds them and the mech and reticle stay clear (QA fix round 1)
         public const float HandScale = 0.72f, HandStep = 212f, HandY = 58f, NetY = 148f;
@@ -205,6 +206,8 @@ namespace Hardlight.Runtime
                 : $"Down on wave {r.Wave} of {RulesProfile.Default.Waves.Length}. The scrap you carried is lost.\n{kills} kills, {r.Clock:0} s.";
         }
 
+        int localIdx;   // the local pilot's mech, set each Tick: only their refused casts toast
+
         public void OnEvent(in HlEvent e)
         {
             switch (e.Type)
@@ -225,7 +228,7 @@ namespace Hardlight.Runtime
                 case HlEv.Overheat: Toast("Overheated: guns locked"); break;
                 case HlEv.ChunkFall: if (e.B == (int)ChunkKind.Span) Toast("Span coming down!"); break;
                 case HlEv.EnemySpawn: if (e.V > 0) Toast("Elite walker inbound"); break;
-                case HlEv.PowerDenied: Toast(e.V >= 2 ? "Ping cooling down" : "Not enough Bandwidth"); chipShake = 0.3f; break;
+                case HlEv.PowerDenied: if (e.A != localIdx) break; Toast(e.V >= 2 ? "Ping cooling down" : "You need more bandwidth"); chipShake = 0.3f; break;
                 case HlEv.PowerCast: { var pw = (Power)e.B; var nm = NetsightView.Name(pw); Toast(nm.Substring(0, 1) + nm.Substring(1).ToLowerInvariant()); break; }
             }
         }
@@ -254,6 +257,7 @@ namespace Hardlight.Runtime
 
         public void Tick(Raid r, int idx, Camera cam, Vector3 aim, bool autopilot, float alpha = 0)
         {
+            localIdx = idx;
             var m = r.Mechs[idx];
             float dt = Time.deltaTime;
             armor.fillAmount = m.Armor / m.MaxArmor;
@@ -301,7 +305,7 @@ namespace Hardlight.Runtime
                 crosshair.anchoredPosition = centre;
             Arrows(r, m, cam);
             // M3
-            float bwv = r.Bandwidth.Value;
+            float bwv = m.Bw.Value;   // the local pilot's own meter (GDD-D79)
             bw.fillAmount = bwv / HlTune.BandwidthMax;
             // a gain pulses the bar (a white flash that settles to cyan, and a small pop of the card)
             if (prevBw >= 0 && Hardlight.Runtime.Feel.PowerFx.Gained(prevBw, bwv)) bwPulse = 1f;
@@ -317,39 +321,44 @@ namespace Hardlight.Runtime
             float nextNeed = float.MaxValue; int nextI = -1;
             for (int i = 0; i < Loadout.HandSize; i++)
             {
-                var pw = (Power)hand[i]; float cost = Bandwidth.Cost(pw); bool ready = bwv + 1e-4f >= cost;
-                if (shownPower[i] != hand[i] || shownReady[i] != ready)
+                var pw = (Power)hand[i]; bool locked = pw == Power.None;   // an empty slot is the locked third card
+                int mk = locked ? 1 : m.Loadout.NetMkOf(hand[i]); float cost = locked ? 0f : Bandwidth.Cost(pw, mk); bool ready = !locked && bwv + 1e-4f >= cost;
+                int sig = 1000 + hand[i] * 8 + mk;
+                if (shownPower[i] != sig || shownReady[i] != ready)
                 {
-                    if (shownReady[i].HasValue && ready && shownPower[i] == hand[i]) handPop[i] = 1f;
-                    if (shownPower[i] != hand[i])
+                    if (shownReady[i].HasValue && ready && shownPower[i] == sig) handPop[i] = 1f;
+                    if (shownPower[i] != sig)
                     {
-                        cardName[i].text = NetsightView.Name(pw); cardVerb[i].text = NetsightView.Verb(pw); cardCost[i].text = cost.ToString("0");
-                        cardIcon[i].sprite = Hardlight.Runtime.Ui.NetsightArt.Of(pw); cardIcon[i].color = CardTint(pw); shownNeed[i] = -1;
+                        cardName[i].text = locked ? "LOCKED" : NetsightView.Name(pw); cardVerb[i].text = locked ? "later" : NetsightView.Verb(pw) + (mk > 1 ? (mk == 2 ? "  ·  Mk II" : "  ·  Mk III") : "");
+                        cardCost[i].text = locked ? "" : cost.ToString("0");
+                        cardIcon[i].sprite = locked ? null : Hardlight.Runtime.Ui.NetsightArt.Of(pw); cardIcon[i].enabled = !locked; cardIcon[i].color = CardTint(pw); shownNeed[i] = -1;
                         float x = 6f + cost / HlTune.BandwidthMax * 828f;
+                        bwTick[i].gameObject.SetActive(!locked); bwTickLabel[i].gameObject.SetActive(!locked);
                         bwTick[i].anchoredPosition = new Vector2(x - 2f, 4f); bwTickLabel[i].anchoredPosition = new Vector2(x, 44);
                     }
-                    shownPower[i] = hand[i]; shownReady[i] = ready;
+                    shownPower[i] = sig; shownReady[i] = ready;
                     cardName[i].color = ready ? PInk.Ink0 : PInk.Hex("5b564e");
-                    if (ready) { cardState[i].text = "READY"; cardState[i].color = PInk.Pink; shownNeed[i] = 0; }
+                    if (locked) { cardState[i].text = ""; cardState[i].color = PInk.Hex("5b564e"); shownNeed[i] = 0; }
+                    else if (ready) { cardState[i].text = "READY"; cardState[i].color = PInk.Pink; shownNeed[i] = 0; }
                 }
                 int need = Mathf.CeilToInt(cost - bwv);
-                if (!ready && shownNeed[i] != need) { shownNeed[i] = need; cardState[i].text = $"charging  ·  {need} more"; cardState[i].color = PInk.Hex("5b564e"); }
-                cardFill[i].fillAmount = Mathf.Clamp01(bwv / cost); cardFill[i].color = ready ? PInk.Pink : PInk.Cyan;
+                if (!locked && !ready && shownNeed[i] != need) { shownNeed[i] = need; cardState[i].text = $"charging  ·  {need} more"; cardState[i].color = PInk.Hex("5b564e"); }
+                cardFill[i].fillAmount = locked ? 0f : Mathf.Clamp01(bwv / cost); cardFill[i].color = ready ? PInk.Pink : PInk.Cyan;
                 cardIcon[i].color = ready ? CardTint(pw) : Color.Lerp(CardTint(pw), new Color(0.55f, 0.53f, 0.5f), 0.7f);
-                if (!ready && cost - bwv < nextNeed) { nextNeed = cost - bwv; nextI = i; }
+                if (!locked && !ready && cost - bwv < nextNeed) { nextNeed = cost - bwv; nextI = i; }
                 handPop[i] = Mathf.MoveTowards(handPop[i], 0, 3f * dt);
                 handCard[i].color = Color.Lerp(ready ? CardReady : CardIdle, Color.white, bwPulse * 0.6f);
                 var rt = handCard[i].rectTransform;
                 rt.anchoredPosition = new Vector2((i - 1) * HandStep + sh, HandY);
                 rt.localScale = Vector3.one * HandScale * (1f + 0.12f * handPop[i] + 0.03f * bwPulse);
             }
-            { bool any = false; for (int i = 0; i < Loadout.HandSize; i++) if (bwv + 1e-4f >= Bandwidth.Cost((Power)hand[i])) any = true; netPip.color = any ? PInk.Pink : PInk.Hex("a39d93"); netPip.rectTransform.localScale = Vector3.one * (any ? 1f + 0.15f * Mathf.Sin(Time.unscaledTime * 6f) : 1f); }
+            { bool any = false; for (int i = 0; i < Loadout.HandSize; i++) if (hand[i] != 0 && bwv + 1e-4f >= Bandwidth.Cost((Power)hand[i], m.Loadout.NetMkOf(hand[i]))) any = true; netPip.color = any ? PInk.Pink : PInk.Hex("a39d93"); netPip.rectTransform.localScale = Vector3.one * (any ? 1f + 0.15f * Mathf.Sin(Time.unscaledTime * 6f) : 1f); }
             // "next cast in": the cheapest card still short, how many points it needs and what that is in kills (a drone gives BwDrone, a walker BwWalker, a Perfect BwPerfect)
             int nextKey = nextI < 0 ? -1 : nextI * 1000 + Mathf.CeilToInt(nextNeed);
             if (nextKey != shownNext)
             {
                 shownNext = nextKey;
-                if (nextI < 0) bwNext.text = "<b>ALL THREE READY</b>";
+                if (nextI < 0) bwNext.text = "<b>ALL READY</b>";
                 else
                 {
                     int pts = Mathf.CeilToInt(nextNeed);
@@ -358,11 +367,11 @@ namespace Hardlight.Runtime
             }
             int tipKills = 0; foreach (var mm in r.Mechs) tipKills += mm.Kills;
             { var kb = Keyboard.current; if (kb != null && kb.hKey.wasPressedThisFrame) { if (tipRoot.gameObject.activeSelf) { tipDismissed = true; tipForce = false; } else { tipDismissed = false; tipForce = true; } } }   // H toggles
-            float bwv0 = r.Bandwidth.Value;
+            float bwv0 = m.Bw.Value;
             bool showTip = r.State == RaidState.Playing && !m.InMap && (tipForce || FirstRaidTip.ShouldShow(tipDismissed, r.Clock, tipKills > 0));
             if (tipRoot.gameObject.activeSelf != showTip) tipRoot.gameObject.SetActive(showTip);
             { // the R chip: Ping, ready when the meter covers it and the cooldown is over
-                float cost = HlTune.PingCost; bool okBw = bwv0 + 1e-4f >= cost, okCd = m.PingCd <= 0, ready = okBw && okCd;
+                float cost = Bandwidth.Cost(Power.Ping, m.Loadout.NetMkOf((int)Power.Ping)); bool okBw = bwv0 + 1e-4f >= cost, okCd = m.PingCd <= 0, ready = okBw && okCd;
                 pingState.text = !okCd ? $"cooling {m.PingCd:0.0} s" : okBw ? "READY  " + cost.ToString("0") : $"need {Mathf.CeilToInt(cost - bwv0)} more";
                 pingState.color = ready ? PInk.Pink : PInk.Hex("5b564e"); pingCard.color = ready ? CardReady : CardIdle;
                 pingFill.fillAmount = !okCd ? 1f - Mathf.Clamp01(m.PingCd / HlTune.PingCooldown) : Mathf.Clamp01(bwv0 / cost); pingFill.color = ready ? PInk.Pink : PInk.Cyan;
@@ -403,8 +412,8 @@ namespace Hardlight.Runtime
             ready ? $"<b>{key}  {name}</b>  ({cost:0})  <color=#ff4f9a><b>READY</b></color>" : $"{key}  {name}  ({cost:0})";
 
         // One hand card: "[1] PING  20", the verb, and READY once the shared meter covers it.
-        public static string HandText(int key, Power p, bool ready) =>
-            $"<b>{key}  {NetsightView.Name(p)}</b>  {Bandwidth.Cost(p):0}\n{NetsightView.Verb(p)}\n" + (ready ? "<color=#ff4f9a><b>READY</b></color>" : "<color=#5b564e>short on Bandwidth</color>");
+        public static string HandText(int key, Power p, bool ready, int mk = 1) =>
+            $"<b>{key}  {NetsightView.Name(p)}</b>  {Bandwidth.Cost(p, mk):0}\n{NetsightView.Verb(p)}\n" + (ready ? "<color=#ff4f9a><b>READY</b></color>" : "<color=#5b564e>short on Bandwidth</color>");
 
         // Off-screen marks: enemies that are shooting, charging or marked, pinned to the screen edge.
         void Arrows(Raid r, Mech m, Camera cam)

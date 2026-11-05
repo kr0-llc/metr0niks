@@ -52,7 +52,7 @@ namespace Hardlight.Tests
         public IEnumerator Tab_Toggles_AndSlotKeysCastTheHand()
         {
             yield return Load();
-            var raid = run.Raid; raid.Bandwidth.Value = 100;
+            var raid = run.Raid; raid.Mechs[0].Bw.Value = 100;
             Assert.IsFalse(run.Net.Open);
             yield return Tap(kb.tabKey);
             Assert.IsTrue(run.Net.Open, "Tab opens the overlay");
@@ -63,7 +63,7 @@ namespace Hardlight.Tests
             yield return Tap(kb.digit1Key);
             yield return Ticks(raid, 4);
             Assert.AreEqual(1, raid.Blackouts.Count, "key 1 cast the slot-1 power");
-            Assert.AreEqual(100f - HlTune.BlackoutCost, raid.Bandwidth.Value, 0.5f);
+            Assert.AreEqual(100f - HlTune.BlackoutCost, raid.Mechs[0].Bw.Value, 0.5f);
             // put Supply in slot 1 and cast again
             raid.Mechs[0].Loadout.Hand = new byte[] { (byte)Power.Supply, (byte)Power.Decoy, (byte)Power.Blackout };
             int pods = raid.Pods.Count;
@@ -74,9 +74,9 @@ namespace Hardlight.Tests
             yield return Ticks(raid, 4);
             Assert.IsFalse(run.Net.Open, "Tab again closes it");
             // a slot key with the overlay closed does nothing
-            float bw = raid.Bandwidth.Value;
+            float bw = raid.Mechs[0].Bw.Value;
             yield return Tap(kb.digit2Key);
-            Assert.AreEqual(bw, raid.Bandwidth.Value, 0.01f);
+            Assert.AreEqual(bw, raid.Mechs[0].Bw.Value, 0.01f);
             HlGame.SaveDirOverride = null;
         }
 

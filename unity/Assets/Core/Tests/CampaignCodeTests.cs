@@ -12,7 +12,7 @@ namespace Metr0niks.Core.Tests
             s.Owned.Add(new OwnedPart { Id = "shotgun", Wear = 0.4f, Mk = 2 }); s.Fitted[(int)Slot.ArmR] = "shotgun";
             s.Owned.Add(new OwnedPart { Id = "slag", Wear = 0f, Mk = 1 }); s.Fitted[(int)Slot.Core] = "slag";
             s.Owned.Add(new OwnedPart { Id = "nanite" }); s.Salvaged.Add("nanite");
-            s.Hand = new byte[] { 5, 4, 1 };   // a valid reordered hand: Structural mark is gone and Ping moved to R, so only 1, 4 and 5 are in the hand set
+            s.Hand = new byte[] { 4, 1, 0 };   // a valid reordered hand: Supply and slot 3 are locked (GDD-D79), Ping is on R
             s.Records.Extracts = 6; s.Records.Deaths = 2; s.Records.BestCombo = 4; s.Records.MostBanked = 120; s.Records.ClimbsComplete = 1;
             return s;
         }

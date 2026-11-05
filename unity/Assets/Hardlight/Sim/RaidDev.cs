@@ -36,7 +36,7 @@ namespace Hardlight.Sim
                 if (Dev.InfHeat) { p.Heat = 0; p.Over = 0; }
                 if (Dev.InfAmmo) { p.AbilCd = 0; if (p.Stats.Heavy == HeavyKind.Plasma) { p.BeamE = HlTune.PlasmaCap; p.BeamLock = false; } }
             }
-            if (Dev.InfBandwidth) Bandwidth.Value = HlTune.BandwidthMax;
+            if (Dev.InfBandwidth) foreach (var p in Mechs) p.Bw.Value = HlTune.BandwidthMax;
         }
 
         // Noclip: the velocity the caller computed moves the mech straight through chunks; FlyY climbs. Stays inside the map.

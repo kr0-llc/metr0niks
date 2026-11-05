@@ -26,7 +26,7 @@ namespace Hardlight.Tests
         // Casts Blackout (hand slot 1) at the point through the Netsight overlay; two ticks (the press, then the release).
         static void Cast(Raid r, float x, float z)
         {
-            var m = r.Mechs[0]; r.Bandwidth.Value = 100;
+            var m = r.Mechs[0]; r.Mechs[0].Bw.Value = 100;
             r.Step(new[] { Idle(m, PilotInput.Netsight).WithSlot(1, x, m.Y, z) });
             r.Step(new[] { Idle(m) });
         }
@@ -372,7 +372,7 @@ namespace Hardlight.Tests
                 {
                     var inp = Idle(m);
                     if (i % 7 == 0) inp = Idle(m, PilotInput.Fire);
-                    if (i == 600) { r.Bandwidth.Value = 100; inp = Idle(m, PilotInput.Netsight).WithSlot(1, m.X + 10, m.Y, m.Z); }
+                    if (i == 600) { r.Mechs[0].Bw.Value = 100; inp = Idle(m, PilotInput.Netsight).WithSlot(1, m.X + 10, m.Y, m.Z); }
                     r.Step(new[] { inp });
                 }
                 return r.StateHash();
@@ -397,15 +397,15 @@ namespace Hardlight.Tests
         {
             var r = Quiet(); var m = r.Mechs[0];
             m.Y += 150f;                                          // up in empty air: nothing in reach
-            r.Bandwidth.Value = 0;
+            r.Mechs[0].Bw.Value = 0;
             r.firePile(m, Grade.Perfect);
-            Assert.AreEqual(0f, r.Bandwidth.Value, 1e-4f, "a Perfect swung at nothing pays nothing");
-            var r2 = Quiet(); var m2 = r2.Mechs[0]; r2.Bandwidth.Value = 0;
+            Assert.AreEqual(0f, r.Mechs[0].Bw.Value, 1e-4f, "a Perfect swung at nothing pays nothing");
+            var r2 = Quiet(); var m2 = r2.Mechs[0]; r2.Mechs[0].Bw.Value = 0;
             Raid.Forward(m2.Aim, out float fx, out float fz);
             var w = r2.SpawnAt(EnemyKind.Walker, false, m2.X + fx * 4f, m2.Z + fz * 4f);
             w.Dropping = false; w.Y = m2.Y; w.Hp = w.MaxHp = 9999;
             r2.firePile(m2, Grade.Perfect);
-            Assert.AreEqual(HlTune.BwPerfect, r2.Bandwidth.Value, 1e-4f, "one that hits an enemy pays the +10");
+            Assert.AreEqual(HlTune.BwPerfect, r2.Mechs[0].Bw.Value, 1e-4f, "one that hits an enemy pays the +10");
         }
 
         // ---- the sight rule is gone
@@ -422,8 +422,8 @@ namespace Hardlight.Tests
         [Test]
         public void TheRetiredPower_KeepsId2_CostsNothing_AndCastsNothing()
         {
-            Assert.AreEqual(2, (int)Power.Retired2); Assert.AreEqual(0f, Bandwidth.Cost(Power.Retired2));
-            var r = Quiet(); var m = r.Mechs[0]; r.Bandwidth.Value = 50;
+            Assert.AreEqual(2, (int)Power.Retired2); Assert.AreEqual(0f, Bandwidth.Cost(Power.Retired2, 1));
+            var r = Quiet(); var m = r.Mechs[0]; r.Mechs[0].Bw.Value = 50;
             m.Loadout.Hand = new byte[] { 2, 4, 5 };            // forced past the checks: the sim migrates the hand before it casts
             r.Step(new[] { Idle(m, PilotInput.Netsight).WithSlot(1, m.X + 10, m.Y, m.Z) });
             foreach (var e in r.Events) if (e.Type == HlEv.PowerCast) Assert.AreNotEqual(2, e.B, "id 2 is never cast");
@@ -434,7 +434,7 @@ namespace Hardlight.Tests
         [Test]
         public void Migrate_LoadoutMigrateHand_TurnsAHandWithId2IntoOneWithout()
         {
-            CollectionAssert.AreEqual(new byte[] { 1, 5, 4 }, Loadout.MigrateHand(new byte[] { 1, 2, 5 }));
+            CollectionAssert.AreEqual(new byte[] { 1, 4, 5 }, Loadout.MigrateHand(new byte[] { 1, 2, 5 }));
             Assert.IsFalse(Loadout.HandValid(new byte[] { 1, 2, 5 }));
         }
 
@@ -442,7 +442,7 @@ namespace Hardlight.Tests
         public void Migrate_CampaignSaveMigrate_TurnsASavedHandWithId2IntoOneWithout()
         {
             var s = CampaignSave.NewCampaign(5); s.Hand = new byte[] { 1, 2, 5 }; s.Migrate();
-            CollectionAssert.AreEqual(new byte[] { 1, 5, 4 }, s.Hand);
+            CollectionAssert.AreEqual(new byte[] { 1, 4, 0 }, s.Hand);
             Assert.IsNull(s.Validate(RulesProfile.Default));
         }
 
@@ -460,14 +460,14 @@ namespace Hardlight.Tests
         {
             var s = CampaignSave.NewCampaign(5);
             var bytes = DecodeBody(CampaignCode.Encode(s));
-            int h = bytes.Length - 4;   // the hand (3 bytes) sits just before the salvaged count (1 byte, zero)
-            bytes[h] = 1; bytes[h + 1] = 2; bytes[h + 2] = 5;
+            int h = bytes.Length - 10;   // the hand (3 bytes) sits before the salvaged count (1 byte, zero) and the version 2 tail (4 levels, Supply flag, open slots)
+            bytes[h] = 1; bytes[h + 1] = 2; bytes[h + 2] = 0;
             string code = Rebuild(bytes);
             Assert.IsNull(CampaignCode.Decode(code, RulesProfile.Default, out var back), "the code is accepted");
-            CollectionAssert.AreEqual(new byte[] { 1, 5, 4 }, back.Hand);
+            CollectionAssert.AreEqual(new byte[] { 1, 4, 0 }, back.Hand);
         }
 
-        // The code's body with the trailing 4-byte checksum removed (a new campaign has no salvaged parts, so the body ends: hand(3), count(1) = 0).
+        // The code's body with the trailing 4-byte checksum removed (a new campaign has no salvaged parts, so the body ends: hand(3), count(1) = 0, then the version 2 tail of 6 bytes).
         static byte[] DecodeBody(string code)
         {
             var b64 = code.Substring(CampaignCode.Prefix.Length).Replace('-', '+').Replace('_', '/');

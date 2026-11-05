@@ -89,14 +89,15 @@ namespace Hardlight.Dev
             Add("restart", "", "drop in again on the current seed and level", a => Restart());
             Add("scrap", "N", "set the banked scrap (the garage wallet)", a => SetBank(Int(a, 1)));
             Add("rscrap", "N", "set the scrap this raid carries", a => RaidScrap(Int(a, 1)));
-            Add("bandwidth", "N", "set the Netsight Bandwidth 0..100", a => Bandwidth(Num(a, 1)));
+            Add("bandwidth", "N", "set your own Netsight Bandwidth 0..100", a => Bandwidth(Num(a, 1)));
             Add("heat", "N", "set the mech's heat 0..100", a => Heat(Num(a, 1)));
             Add("armor", "N", "set the mech's armour (above the max raises the max)", a => Armor(Num(a, 1)));
             Add("atb", "full|empty", "fill or empty the heavy's ATB", a => Atb(Arg(a, 1)));
             Add("give", "PART", "own and fit a part (minigun shotgun rail pile buster winch plasma cryo vent mortar magnet jets strider treads composite slag nanite mk1 mk2 mk3 fusion)", a => Give(Arg(a, 1)));
             Add("fit", "SLOT PART", "fit a part in core|armr|arml|shoulder|legs|reactor (owning it for free)", a => Fit(Arg(a, 1), Arg(a, 2)));
             Add("loadout", "PRESET", "fit a whole build: " + string.Join(" ", new List<string>(Presets.Keys).ToArray()), a => Preset(Arg(a, 1)));
-            Add("hand", "P1 P2 P3", "set the Netsight hand: any three of blackout decoy supply (ids 1, 4, 5)", a => Hand(a));
+            Add("hand", "P1 P2 [P3]", "set the Netsight hand: two or three of blackout decoy supply (ids 1, 4, 5); a third power opens slot 3 and Supply unlocks it", a => Hand(a));
+            Add("unlock", "supply|slot3", "dev only: unlock Supply or the third hand slot (the real unlock rule is open)", a => Unlock(Arg(a, 1)));
             Add("cast", "POWER [ahead M]", "cast blackout, decoy or supply at a point ahead of the mech (default 30 m), spending Bandwidth", a => Cast(a));
             Add("god", "on|off", "no damage taken", a => Flag("god", OnOff(a, 1)));
             Add("noclip", "on|off", "move through chunks and fly (Space up, Ctrl down)", a => Flag("noclip", OnOff(a, 1)));
@@ -245,7 +246,7 @@ namespace Hardlight.Dev
         }
 
         public string RaidScrap(int n) { var m = NeedMech(); m.Scrap = Math.Max(0, n); return "raid scrap " + m.Scrap; }
-        public string Bandwidth(float v) { var r = NeedRaid(); r.Bandwidth.Value = Mathf.Clamp(v, 0f, HlTune.BandwidthMax); return "bandwidth " + F(r.Bandwidth.Value); }
+        public string Bandwidth(float v) { NeedRaid(); var m = NeedMech(); m.Bw.Value = Mathf.Clamp(v, 0f, HlTune.BandwidthMax); return "bandwidth " + F(m.Bw.Value); }   // the local pilot's own meter (GDD-D79)
         string Heat(float v) { var m = NeedMech(); m.Heat = Mathf.Clamp(v, 0f, 100f); return "heat " + F(m.Heat); }
         string Armor(float v)
         {
@@ -274,7 +275,7 @@ namespace Hardlight.Dev
         {
             var l = new Loadout();
             for (int i = 0; i < l.Fitted.Length; i++) l.Fitted[i] = o.Fitted[i];
-            l.Hand = (byte[])o.Hand.Clone();
+            l.Hand = (byte[])o.Hand.Clone(); System.Array.Copy(o.NetMk, l.NetMk, l.NetMk.Length);
             foreach (var kv in o.Wear) l.Wear[kv.Key] = kv.Value;
             foreach (var kv in o.Mk) l.Mk[kv.Key] = kv.Value;
             return l;
@@ -361,17 +362,36 @@ namespace Hardlight.Dev
 
         string Hand(string[] a)
         {
-            if (a.Length != 4) throw new Exception("hand needs three different powers");
-            return SetHand(new[] { (byte)PowerId(a[1]), (byte)PowerId(a[2]), (byte)PowerId(a[3]) });
+            if (a.Length != 3 && a.Length != 4) throw new Exception("hand needs two or three different powers");
+            return SetHand(new[] { (byte)PowerId(a[1]), (byte)PowerId(a[2]), (byte)(a.Length == 4 ? PowerId(a[3]) : 0) });
         }
 
         public string SetHand(byte[] hand)
         {
-            if (!Loadout.HandValid(hand)) throw new Exception("the hand must be three different hand powers (blackout, decoy, supply)");
+            if (!Loadout.HandValid(hand) || hand[0] == 0 || hand[1] == 0) throw new Exception("the hand must be different hand powers (blackout, decoy, supply), at least two");
             var camp = Camp();
-            if (camp != null) { EnsureSandbox(); camp.Save.Hand = (byte[])hand.Clone(); }
+            if (camp != null)
+            {
+                EnsureSandbox(); camp.Save.Hand = (byte[])hand.Clone();
+                if (hand[2] != 0) camp.Save.HandOpen = CampaignSave.MaxHandOpen;                      // dev: a third power opens its slot
+                if (Array.IndexOf(hand, (byte)NetsightRules.Supply) >= 0) camp.Save.NetUnlocked[NetsightRules.Supply] = true;   // and Supply unlocks
+            }
             var m = Ctx.Mech; if (m != null && Ctx.Raid != null) m.Loadout.Hand = (byte[])hand.Clone();
             return "hand " + hand[0] + " " + hand[1] + " " + hand[2];
+        }
+
+        // Dev only (GDD-D79 leaves the real unlock rule open): unlock Supply or the third hand slot in the sandbox campaign.
+        public string Unlock(string what)
+        {
+            var g = NeedGame(); EnsureSandbox();
+            if (g.Campaign == null) g.NewCampaign();
+            var save = g.Campaign.Save;
+            switch ((what ?? "").ToLowerInvariant())
+            {
+                case "supply": save.NetUnlocked[NetsightRules.Supply] = true; return "supply unlocked";
+                case "slot3": save.HandOpen = CampaignSave.MaxHandOpen; return "hand slot 3 open";
+                default: throw new Exception("unlock supply or slot3");
+            }
         }
 
         // ---- switches
@@ -407,7 +427,7 @@ namespace Hardlight.Dev
             if (a.Length > 3 && a[2].ToLowerInvariant() == "ahead") ahead = Num(a, 3);
             Raid.Forward(m.Aim, out float fx, out float fz);
             r.DevCast(m, power, m.X + fx * ahead, m.Y, m.Z + fz * ahead);
-            return "cast " + power + " " + F(ahead) + " m ahead; bandwidth " + F(r.Bandwidth.Value);
+            return "cast " + power + " " + F(ahead) + " m ahead; bandwidth " + F(m.Bw.Value);
         }
 
         public string Spawn(string[] a)
@@ -534,7 +554,7 @@ namespace Hardlight.Dev
             foreach (var e in r.Enemies) if (e.Alive) { alive++; by[(int)e.Kind]++; }
             sb.Append(",\"enemies\":{\"alive\":").Append(alive).Append(",\"off\":").Append(off);
             foreach (var k in kinds) sb.Append(",\"").Append(k.ToString().ToLowerInvariant()).Append("\":").Append(by[(int)k]);
-            sb.Append("},\"pods\":").Append(r.Pods.Count).Append(",\"bandwidth\":").Append(F(r.Bandwidth.Value));
+            sb.Append("},\"pods\":").Append(r.Pods.Count).Append(",\"bandwidth\":").Append(F(m != null ? m.Bw.Value : 0f));
             if (m != null)
                 sb.Append(",\"mech\":{\"x\":").Append(F(m.X)).Append(",\"y\":").Append(F(m.Y)).Append(",\"z\":").Append(F(m.Z))
                   .Append(",\"armor\":").Append(F(m.Armor)).Append(",\"maxArmor\":").Append(F(m.MaxArmor)).Append(",\"heat\":").Append(F(m.Heat))

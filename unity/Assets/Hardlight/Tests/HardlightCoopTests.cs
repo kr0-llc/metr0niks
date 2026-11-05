@@ -82,11 +82,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Bandwidth_IsOnePoolForTheTeam()
+        public void Bandwidth_IsEachPilotsOwn()
         {
-            var r = Two(); float v = r.Bandwidth.Value;
-            r.Bandwidth.Add(10f);
-            Assert.AreEqual(v + 10f, r.Bandwidth.Value, 0.01f, "one meter, whoever earned it");
+            var r = Two(); float v = r.Mechs[1].Bw.Value;
+            r.Mechs[0].Bw.Add(10f);
+            Assert.AreEqual(10f, r.Mechs[0].Bw.Value, 0.01f); Assert.AreEqual(v, r.Mechs[1].Bw.Value, 0.01f, "the partner's meter did not move (GDD-D79)");
         }
 
         [Test]

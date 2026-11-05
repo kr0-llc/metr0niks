@@ -49,13 +49,20 @@ namespace Hardlight.Runtime.Feel
             return lr;
         }
 
+        // The local pilot's own meter (GDD-D79): a partner's gain never ticks here. -1 with no raid.
+        float LocalBw()
+        {
+            if (runner == null || runner.Raid == null || runner.Raid.Mechs.Count == 0) return -1;
+            return runner.Raid.Mechs[Mathf.Clamp(runner.LocalIdx, 0, runner.Raid.Mechs.Count - 1)].Bw.Value;
+        }
+
         public void Clear()
         {
             foreach (var d in domes) { Destroy(d.Ground.gameObject); Destroy(d.Rim.gameObject); Destroy(d.Statics.gameObject); Destroy(d.Mat); }
             domes.Clear();
             foreach (var c in cracks) foreach (var l in c.Lines) Destroy(l.gameObject);
             cracks.Clear(); HandClear();
-            prevBw = runner != null && runner.Raid != null ? runner.Raid.Bandwidth.Value : -1;
+            prevBw = LocalBw();
             if (feel != null && feel.Audio != null) feel.Audio.SetMarkHum(null, 0);
         }
 
@@ -203,7 +210,7 @@ namespace Hardlight.Runtime.Feel
             float t = Time.unscaledTime;
             TickBrownouts(t);
             TickCracks(t); HandTick(t, Time.deltaTime);
-            float bw = runner.Raid.Bandwidth.Value;
+            float bw = LocalBw();
             if (prevBw >= 0 && PowerFx.Gained(prevBw, bw) && t - lastTick > 0.07f)
             {
                 lastTick = t;
