@@ -1,12 +1,12 @@
 # Metr0niks GDD
 
-Updated Nov 3, 2026 · @kr0 · The previous voxel-prototype GDD is kept in [legacy/voxel-gdd.md](legacy/voxel-gdd.md)
+Updated Nov 6, 2026 · @kr0 · The previous voxel-prototype GDD is kept in [legacy/voxel-gdd.md](legacy/voxel-gdd.md)
 
 This GDD holds the rules of Metr0niks, as played in its current prototype, Hardlight. It holds rules only. The reasons are in the [decision history](../decisions/gdd-decisions.md), ideas not adopted are in [proposals](proposals.md), and open calls are in [open questions](open-questions.md). Every number is a starting value for the tuning sweep ([tuning history](../tuning-runs/README.md)). Lengths and speeds are written in design units and the build scales them (see Mech building, Scale). Rules live in the shared rules core and the views only draw them ([TDD](tdd.md)).
 
 ## Overview
 
-Metr0niks is a third-person co-op mech brawler in an inked megacity. You drive and shoot in real time, fire a heavy weapon on an ATB timing hit, hack the city's grid with Netsight, and tear down the city for scrap that rebuilds your mech between raids.
+Metr0niks is a third-person co-op mech brawler in a megacity that covers the world. You drive and shoot in real time, fire a heavy weapon on an ATB timing hit, hack the city's grid with Netsight, and tear down the city for scrap that rebuilds your mech between raids.
 
 **Pillars**
 
@@ -16,15 +16,17 @@ Metr0niks is a third-person co-op mech brawler in an inked megacity. You drive a
 - **Scrap only counts if you get out.** A raid's scrap is banked only when you extract, and enemies race you for the drop pods that keep you alive.
 - **Lose the run, keep the garage.** Dying sends the climb back to level 1, but parts, upgrades and banked scrap stay, so every climb starts stronger.
 
+**Audience:** players who want a fun, arcade-like action game with good music: fans of Sonic, Jet Set Radio, Risk of Rain, the GameCube mech games and a little Mega Man.
+
 **Scope:** the Raid, single-player or co-op with one mech per player, on PC with keyboard and mouse, built in Unity. Districts are generated from a seed.
 
-**Non-goals:** no PvP, no other game modes, no touch controls, no accounts or server-held saves, no rejoining a raid, no map damage that carries between raids, no remappable keys in this version. Production milestones and pricing are not part of this GDD.
+**Non-goals:** no PvP, no other game modes, no touch controls, no accounts or server-held saves, no rejoining a raid, no map damage that carries between raids, and no accessibility options in this version (no remappable keys, colour-blind modes or reduced-effects setting). Production milestones and pricing are not part of this GDD.
 
-**Look:** the ink look: heavy brush outlines, hatching, neon on indigo, with government units in red. Rules never depend on the look.
+**Look:** not part of this GDD. Each prototype explores its own art direction and the art lives in `art/`; rules never depend on the look.
 
 ## Story
 
-Metr0niks is set in Metr0polis, a dystopian megacity run by the State and its open cronies, the Megacorps. In the favelas and the underbelly, renegades and punks band together and scrap mechs out of what the city throws away, so they can fight back against the oppression. The player is one of that crew. Scrap is the crew's only wealth, the garage is a chop shop in the underbelly, Netsight is how the crew turns the city's own grid against its owners, and every raid is a strike on a State or Megacorp district that ends in demolition. The names and the cast live in the [lore bible](../lore/bible.md), which is the source of truth; this GDD names lore by id and never retells it.
+Metr0niks is the name of the game and of its world: a sprawling city that covers the whole planet, with very little wilderness left, run by The State and its open cronies, the megacorps. The Krew is one of the renegade factions that fight back: like-minded libertarians who oppose the State, want people to be free, and scrap mechs together out of what the city throws away. The player pilots one of those mechs. Scrap is the Krew's only wealth, the garage is a chop shop in the underbelly, Netsight is how the Krew turns the city's own grid against its owners, and every raid is a strike on a State or megacorp district that ends in demolition. The names and the cast (so far Dao Mandela, Dz33, Spooky J and the player) live in the [lore bible](../lore/bible.md), which is the source of truth; this GDD names lore by id (`place.the-city`, `faction.government`, `faction.crew`, `faction.megacorps`) and never retells it.
 
 ## Core loop
 
@@ -131,7 +133,7 @@ A third-person twin-stick: the legs and the torso are controlled separately, so 
 | Q | Shoulder active, if one is fitted (the siege mortar, Cryo flash-vent, Breach charges or Redline vent) |
 | Shift | Dash in your drive direction (or leg facing if standing), on the ground or in the air |
 | Space | Jump-jet, the vertical boost; one per airtime, back on landing |
-| Tab | Toggle the Netsight map: press to open, press again or Esc to close. While it is open, keys 1 and 2 cast the ability in that hand slot at the map cursor |
+| Tab | Toggle the Netsight map: press to open, press again or Esc to close. While it is open, keys 1 to 3 cast the ability in that hand slot at the map cursor (the third once it is unlocked) |
 | R | Ping, always available (see Netsight) |
 | Esc | Pause (single-player only; the window losing focus also pauses) |
 | Enter or R | Press the main button of an open overlay; after wave 5, extract now |
@@ -240,10 +242,10 @@ Collapse, hazard and pod-strike damage to enemies scales with the level instead 
 Netsight is the mech's hack of the city grid: a holographic overview map of the district where the crew's abilities are played. It serves the pillar "the city is a weapon". Every pilot in co-op can open it.
 
 - **Open and close:** Tab toggles the map. While it is open the mech braces: it cannot move or fire and takes half damage. Time does not slow, solo or co-op. A braced mech shows a shield dome so a partner knows to cover.
-- **The map:** the district as cyan wireframe on black, enemies as orange heat signatures, mechs as icons in their player colour, supports drawn with load lines. Enemies, markers and pods are small pictograms with a legend, and the cursor previews an ability's footprint and how many enemies it covers.
-- **Abilities:** there are four Netsight abilities: Blackout, Decoy, Supply and Ping. Ping is every pilot's default ability: it is always on R and never sits in the hand. The other three go in the hand, which has two slots, picked in the garage. For now the hand holds Blackout and Decoy; Supply and a third slot are locked, and what unlocks them is open. The hand is part of the loadout and the save. It shows as cards at the bottom of the HUD with a cost, a glow when affordable and a pulse on every Bandwidth gain.
-- **Casting:** a hand ability is cast from the map with key 1 or 2, in hand order, at the map cursor. The map stays up for 0.4 s to show the result, then the cast ends. Every cast is instant. Ping is cast with R at any time, without opening the map.
-- **Upgrades:** each ability can be upgraded twice, from Mk I to Mk III, in the garage, like a weapon. Each level cuts the ability's Bandwidth cost by 15% (Mk II 85%, Mk III 70% of the base, rounded). An upgrade costs 35 scrap for Mk II and 70 for Mk III, the same for every ability, so all four to Mk III cost 420. The level belongs to the ability and is never lost, not on a death either.
+- **The map:** a holographic overview of the district: enemies as heat signatures, mechs as icons in their player colour, supports drawn with load lines. Enemies, markers and pods are small pictograms with a legend, and the cursor previews an ability's footprint and how many enemies it covers.
+- **Abilities:** there are four Netsight abilities: Blackout, Decoy, Supply and Ping. Ping is every pilot's default ability: it is always on R and never sits in the hand. The other three go in the hand, which has three slots, picked in the garage. Every pilot starts with Blackout and Decoy in the hand; the third slot and Supply are locked until they are unlocked, and what unlocks them is open. The hand is part of the loadout and the save. It shows as cards at the bottom of the HUD with a cost, a glow when affordable and a pulse on every Bandwidth gain.
+- **Casting:** a hand ability is cast from the map with key 1, 2 or 3, in hand order, at the map cursor. The map stays up for 0.4 s to show the result, then the cast ends. Every cast is instant. Ping is cast with R at any time, without opening the map.
+- **Upgrades:** each ability can be upgraded twice, from Mk I to Mk III, in the garage, like a weapon. Upgrades mix a cheaper cast with a stronger one: each level cuts the ability's Bandwidth cost by 15% (Mk II 85%, Mk III 70% of the base, rounded), and Mk III also strengthens the effect: Blackout's circle grows to 30 m, Decoy holds for 12 s, Supply's pod lands 1.5 s after the cast instead of 3 s, and Ping lasts 12 s. An upgrade costs 35 scrap for Mk II and 70 for Mk III, the same for every ability, so all four to Mk III cost 420. The level belongs to the ability and is never lost, not on a death either.
 - **Bandwidth:** the casting meter, 0 to 100, one meter per pilot, filled by that pilot's own Perfects, credited kills and chunk breaks. There is no passive fill. Gains: Perfect +10 (only when the heavy hits an enemy or a chunk), walker kill +5, drone kill +2, chunk break +2. Overflow is wasted. A raid earns about 130 to 190, so 2 to 4 casts and a choice each time.
 
 | Ability | Cost at Mk I | Effect |
@@ -285,13 +287,13 @@ A mech is a frame with six slots: Core, Arm-R, Arm-L, Shoulder, Legs and Reactor
 - **Armor:** one pool per mech. The Nanite repair core restores 2 armor per second after 3 s without damage.
 - **Legs and ability:** the legs set the dash. Jump-jets dash in your drive direction. Siege treads have no dash or jet and are immune to walker shoves and recoil.
 - **Damage regions:** not part of the game. A mech has one armor pool and its weapons are never disabled.
-- **Blueprints:** six parts are not in the garage at first. The first time you extract level 2, 3, 4 or 5, in any climb, the parts of the level's threat (see Level threats) are added to the garage for good, so each part arrives with the enemy it answers. You still buy them with scrap. A death, a new climb or a victory restart never removes a blueprint.
+- **Blueprints:** six parts are not in the garage at first. The first time you extract level 2, 3, 4 or 5, in any climb, the parts of the level's threat (see Level threats) are added to the garage for good, so each part arrives with the enemy it answers. A salvage crate can unlock one early (see Garage and drop pods). You still buy them with scrap. A death, a new climb or a victory restart never removes a blueprint.
 
 ### Weapon upgrades
 
 Each weapon can be upgraded twice, from Mk I to Mk III, for scrap.
 
-- **Weapons:** the four Arm-R guns, the three Arm-L heavy weapons, and the two shoulder actives (siege mortar and Cryo flash-vent): nine parts. The Cryo-vent heatsink and Salvage magnet deal no damage and have no levels. The blueprints add three more: the Arc caster, the Seismic hammer and Breach charges, for twelve.
+- **Weapons:** the four Arm-R guns, the three Arm-L heavy weapons, and the two shoulder actives (siege mortar and Cryo flash-vent): nine parts. The Cryo-vent heatsink, Salvage magnet and Uplink antenna deal no damage and have no levels. The blueprints add three more: the Arc caster, the Seismic hammer and Breach charges, for twelve.
 - **Effect:** every level adds 10% of the weapon's damage to enemies, on top of power: Mk II deals 110% and Mk III 120%. Heat, rate of fire, range, cooldowns and damage to voxels don't change.
 - **Ownership:** a part is bought at Mk I. Its level belongs to the owned part, so it stays when you swap the part out and back, and it is never lost, not on a death either. Starter weapons can be upgraded.
 - **Wear:** wear doesn't reduce upgrade levels, and upgrade levels don't change a part's repair price.
@@ -306,7 +308,9 @@ Upgrading all nine weapons to Mk III costs 1,005 scrap; with the three blueprint
 
 ## Parts list
 
-The garage sells 21 parts in three rarity tiers: common, rare and epic. Higher tiers cost more scrap and cost more to repair. Arm-R is the light gun on the left mouse button; Arm-L is the heavy weapon on the right. Ranges and speeds are design units.
+The garage sells 22 parts in three rarity tiers: common, rare and epic. Higher tiers cost more scrap and cost more to repair. Arm-R is the light gun on the left mouse button; Arm-L is the heavy weapon on the right. Ranges and speeds are design units.
+
+**Every part passes six checks:** one verb it adds to play, a cost you feel, visible on the mech, a tag in one of five synergy lanes (Heat, Timing, City, Swarm, Netsight; each lane holds three or more parts), a rarity that paces it, and a source (the garage, a blueprint or a salvage crate). A part that fails one is reworked or cut.
 
 | Slot | Part | Rarity · price | Stat change | What it does and what it costs you |
 | --- | --- | --- | --- | --- |
@@ -321,6 +325,7 @@ The garage sells 21 parts in three rarity tiers: common, rare and epic. Higher t
 | Shoulder | Twin-pod siege mortar | Epic · 100 | power +5, weight +24, speed −4, heat +10 | Q lobs two shells onto the cursor every 7 s: each deals 30 damage at the centre falling to 15 at the edge of a 1.7 m splash, and blasts a 3×3×3 voxel hole. Range 4 to 14 m; 18 heat |
 | Shoulder | Cryo flash-vent | Rare · 40 | weight +10, heat −15 | Q dumps all heat, even in a lockout, and slows enemies within 4 m to 40% speed for 3 s (8 damage). 10 s recharge; no passive weapon |
 | Shoulder | Salvage magnet | Common · 20 | weight +6 | Scrap cubes fly to you from 7 m instead of 3. Uses the shoulder slot |
+| Shoulder | Uplink antenna | Rare · 55 | weight +6 | Passive: your Bandwidth gains are 50% bigger and your Netsight abilities cost 20% less (after upgrades, rounded). No active, so it costs you the mortar, flash-vent or Redline vent |
 | Legs | Jump-jets (starter) | Common · 0 | weight +8 | Shift dashes in your drive direction (10 heat), Space jets |
 | Legs | Bulldozer siege treads | Rare · 70 | armor +25, speed −8, weight +38 | Immune to recoil and walker shoves. No dash or jet; turns 2x slower |
 | Legs | Strider servo-legs | Rare · 50 | armor −10, speed +14, weight +2 | Dash recharges in 0.7 s and adds half the heat. Thinner armor |
@@ -332,7 +337,7 @@ The garage sells 21 parts in three rarity tiers: common, rare and epic. Higher t
 | Reactor | Reactor Mk3 | Epic · 120 | power +30, speed +12, weight +14, heat +22 | Top power and speed. Heavy; runs hot |
 | Reactor | Cold-fusion cell | Epic · 140 | power +20, speed +6, weight +10, heat −12 | Nearly Mk3 power that runs cool. The most expensive part |
 
-**Blueprint parts:** unlocked by level (see Mech building), then bought like any part. With them the garage holds 27 parts.
+**Blueprint parts:** unlocked by level (see Mech building), then bought like any part. With them the garage holds 28 parts.
 
 | Slot | Part | Level · rarity · price | Stat change | What it does and what it costs you |
 | --- | --- | --- | --- | --- |
@@ -352,7 +357,7 @@ The garage is the only place your build changes. Drop pods are one-use boosts in
 - Buying a part pays its full price from your banked scrap and you own it for good. Swapping back to a part you own is free. There is no selling or refunds. Core and Shoulder can be left empty; the other slots always hold a part.
 - The garage shows the five stats as bars with the selected part's change before you confirm, plus max armor, speed, damage, ATB fill time and cooling.
 - It upgrades the selected weapon one level at a time and shows its level and the price of the next one.
-- **Netsight:** it shows the four abilities with their level and cost, picks the hand of two (a third slot is locked), and upgrades an ability one level at a time (see Netsight).
+- **Netsight:** it shows the four abilities with their level and cost, picks the hand (three slots, the third locked at the start), and upgrades an ability one level at a time (see Netsight).
 - It shows each fitted part's wear and the scrap to repair it, and one Repair button that follows the Durability rules; starter parts repair free.
 - **Next level preview:** the garage shows the level you are about to play, its new enemy, sector condition, contract and twist, so you can fit parts for them before you drop in. It also sells the call-in supplies (see Economy). A part newly unlocked as a blueprint is marked "New".
 - The save is shown in the garage. At level 1 the garage also shows the climb's seed and lets you type one (see Seed). Resetting the save wipes it after two clicks.
@@ -372,6 +377,8 @@ The garage is the only place your build changes. Drop pods are one-use boosts in
 | Overclock | ATB bars fill twice as fast for 15 s; a drone that takes it fires twice as fast; a walker that takes it gains nothing |
 | Scrap cache | 8 scrap cubes, scaled with the level, burst out within 2 m of the mech that takes it. An enemy that takes it glows gold and carries the cache: it drops those cubes as well as its own when it dies |
 | Strike beacon | 1.5 s after a mech takes it, four shells land in a line from that mech toward its cursor, at 3, 6, 9 and 12 m: each deals 40 damage within 2 m (scaled with the level like collapse damage) and blasts a 3×3×3 hole, and they never hurt mechs. If an enemy takes it, the line is aimed from that enemy at the nearest mech, lands after a 2 s warning drawn on the ground, and hits mechs for 20 and enemies for 40 |
+
+**Salvage crate:** one per raid, carried by the raid's first Elite, which shows it on its back. It drops where that Elite dies. A mech that touches it unlocks the next blueprint it does not have yet, in level order, marked "New" in the garage; with every blueprint unlocked it bursts into 30 scrap cubes, scaled with the level. Enemies can't take it, it never expires during the raid, and in co-op the mech that touches it decides whose save gets the blueprint. A raid with no Elite has no crate.
 
 **Edge cases**
 
@@ -442,6 +449,11 @@ The district is built from voxels, and anything resting on something else can fa
 | Overpass spans | Break two neighbouring pillars and the span between them falls |
 | Water tower | An 8×8 m tank at 4 to 7 m on four steel legs over a plaza. Break all four legs and the tank falls as a collapse after the 0.9 s warning. Once per raid |
 | Container stacks | Containers, single or stacked up to 3 high, follow the support rule: destroy or plow the bottom container and the ones above fall as a collapse, with the usual warning and landing damage |
+| Gantry crane | A frame 6 m high holding one container on its hook. The hook is above aim height, so you bring it down from the ground: break all four of its legs and the frame and its container fall as a collapse after the 0.9 s warning. Once per crane per raid |
+| Slag vat | A 2×2 m vat on a leg frame in the street or on a gallery. Break its support and it falls as a collapse; where it lands it spills a 4×4 m pool of molten slag for 8 s that deals 25 damage a second to enemies and 10 to mechs and adds 15 heat a second to a mech in it. Grav-skids take half its damage and heat. Slag lights the street under Night |
+| Billboard | A landmark on two legs. Break both legs and it falls as a collapse after the 0.9 s warning. Once per raid |
+
+A district places the props it needs; each prototype draws them in its own look.
 
 ## Enemies and AI
 
@@ -453,7 +465,7 @@ The district is built from voxels, and anything resting on something else can fa
 | Tick drone (level 2) | 18 health, 5 m/s, sees 12 m; comes in packs of 4 | Small drone that runs straight at the nearest mech, flashes for 0.4 s within 1.2 m, then explodes: 10 damage within 1.5 m to mechs and enemies alike, and a 1-voxel hole. Shot down, it explodes where it is. Knocked into another enemy, it explodes on contact. Can't take pods |
 | Bulwark (level 3) | 220 health, 1.6 m/s, sees 10 m, turns at 1.2 radians a second | A walker with a riot shield facing its walk. The shield blocks all damage arriving within 60° of its front, except the rail rifle's slug, collapses and blasts landing behind it. At 3 m it bashes: 15 damage and a 2 m shove, then 2 s before it bashes again. A Perfect from the front breaks the shield for 5 s and staggers it, and the hit's damage goes through; a Perfect from behind staggers it as usual. Slow to turn, so one mech holds its attention while the other flanks |
 | Wrecker (level 4) | 90 health, 2.8 m/s, sees 8 m | Keeps more than 8 m from every mech. Walks to the pillar or building chunk nearest a mech that is at least 8 m from every mech (with none, it holds back and repositions), and plants a charge over 2.5 s; any damage restarts the plant. The charge (20 health, a blinking marker and countdown) goes off 4 s later and destroys its chunk, which can start a collapse. Shooting the charge sets it off early. A Wrecker killed mid-plant drops its charge, which goes off 2 s later where it lies |
-| Elite (level 5) | Double health, +25% damage | One drone or walker per wave, picked by the seed, with gold trim. Drops 1.5 times the scrap and a Field repair or Overclock pod where it dies. |
+| Elite (level 5) | Double health, +25% damage | One drone or walker per wave, picked by the seed, with gold trim. Drops 1.5 times the scrap and a Field repair or Overclock pod where it dies. The raid's first Elite also carries the salvage crate (see Garage and drop pods) |
 
 - **Bosses:** each level draws its wave-3 and wave-5 bosses from the climb's seed, so the boss waves change between levels and climbs. Level 1's wave 3 is always the rooftop sniper, to teach it. A wave-5 boss is the harder variant: 1.5 times the health and attacks 30% faster (the sniper fires every 1.5 s instead of 2.2 s and drops 18 cubes). Level 5's wave 5 is always the Warden.
 
@@ -480,7 +492,7 @@ The district is built from voxels, and anything resting on something else can fa
 
 ## The district
 
-Each climb generates its own district from the seed: an inked city block set between the street and the podium, with the same rules every time.
+Each climb generates its own district from the seed: a city block set between the street and the podium, with the same rules every time.
 
 - **Shape:** a street grid at 1 m voxels with buildings of varied height, plazas, alleys and a raised overpass deck on pillars. Street level is 12 m clear overhead so a mech walks upright; the deck spans are the main collapse targets.
 - **Bands:** the district is read in five bands from the Undercity up to the podium plaza. Wave N lands in band N, so the raid climbs; the finale at level 5 is the open arena at the top, where the Warden fights.
@@ -497,15 +509,15 @@ Each climb generates its own district from the seed: an inked city block set bet
 | Bosses | 4: rooftop sniper, Sniper pair, Juggernaut, the Warden |
 | Waves per raid | 5 (bosses on waves 3 and 5) |
 | Enemy types | 6 plus Elites: riot drone, police walker, rooftop sniper, tick drone, Bulwark, Wrecker; the bosses are counted above |
-| Parts | 27 in 6 slots and 3 rarity tiers: 21 in the garage from the start (4 starter parts free) and 6 blueprints |
+| Parts | 28 in 6 slots and 3 rarity tiers: 22 in the garage from the start (4 starter parts free) and 6 blueprints |
 | Upgradable weapons | 12, with 2 upgrade levels each: 9 from the start and 3 blueprints |
 | Drop pods | 4: Field repair, Overclock, Scrap cache, Strike beacon; 3 of them also sold as call-ins |
-| Netsight abilities | 4: Blackout, Decoy, Supply, Ping; a hand of 2 with a locked third slot, 2 upgrade levels each |
+| Netsight abilities | 4: Blackout, Decoy, Supply, Ping (always on R); a hand of 3 slots, the third locked at the start; 2 upgrade levels each |
 | Sector conditions | 9 |
 | Contracts | 10 |
 | Twists | 3 |
 | Match stats | About 15 per player per wave |
-| Hazard props | 3 kinds: overpass spans, the water tower, container stacks |
+| Hazard props | 6 kinds: overpass spans, the water tower, container stacks, gantry cranes, slag vats, billboards |
 | Music cues and sound effects | 9 music cues, about 55 effects and 10 cockpit voice lines (see Audio) |
 
 ## Player journey and menus
@@ -525,7 +537,7 @@ Title → briefing → garage → drop in → five waves → extract, or Overtim
 - **Overtime prompt:** after wave 5, two buttons, Extract (Enter or R) and Overtime (F), with a 6 s countdown that extracts when it runs out.
 - **Climb over:** the raid report with the raid scrap shown as lost, the level you reached, and a New climb button that opens the garage at level 1 on a new seed.
 - **Victory:** after extracting level 5: the climb is won, with a button that starts a new climb (see Raid rules).
-- **Settings:** camera view (Chase, Far chase, Shoulder, Top-down), reduced effects (less shake, no hit-stop, fewer flashes and particles), music volume and effects volume, saved on this device.
+- **Settings:** camera view (Chase, Far chase, Shoulder, Top-down), music volume and effects volume, saved on this device.
 
 ### Match stats
 
@@ -559,10 +571,10 @@ The simulation counts what each player does, wave by wave. The same numbers go i
 Presentation only; the simulation never pauses, so co-op stays in step.
 
 - **Hit-stop:** on a Perfect, the impact effect and the struck enemy hold for a short beat (never more than five frames), the lens punches in and back, and a grade stamp slams at the impact point. The enemy itself never freezes, so it never jumps when the effect ends.
-- **Grade stamps:** PERFECT, GOOD or MISS stamps at the impact point, in the ink lettering, with the combo number beside a Perfect.
+- **Grade stamps:** PERFECT, GOOD or MISS stamps at the impact point, with the combo number beside a Perfect.
 - **Callouts:** "SPAN DOWN" when a span falls and "CRUSHED ×N" for the kills from one collapse or hazard.
 - **Multi-kills:** kills credited to one mech within 1.5 s of each other, or in one event, raise combat text over that mech: **DOUBLE KILL** (2), **TRIPLE KILL** (3), **QUADRUPLE KILL** (4) and **DEVASTATING** (5 or more), each bigger and louder than the last. The count keeps climbing while kills keep landing within 1.5 s. In co-op each player has their own. The best one is a raid highlight.
-- **Safety:** shake, hit-stop and flashes have hard caps, no effect strobes, and the reduced-effects setting cuts them further.
+- **Caps:** shake and hit-stop have hard caps so the screen stays readable.
 
 ## Audio
 
@@ -619,6 +631,7 @@ Direction: synthwave and retrowave. Music uses analog-style synth bass, gated re
 | Blackout | The Netsight ability that shuts off every enemy in a circle for 10 s; bosses resist |
 | Blueprint | A part unlocked for good by first extracting the level that brings its threat |
 | Brace | The Netsight state: the mech cannot move or fire and takes half damage |
+| Salvage crate | The loot crate the raid's first Elite carries; unlocks the next blueprint |
 | Call-in | A drop pod bought in the garage and called in with 1 or 2 |
 | Chunk | A group of voxels that breaks as one |
 | Climb | One run from level 1 until a death or a victory; each climb has its own seed |

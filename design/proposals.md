@@ -50,25 +50,24 @@ The GDD keeps it TBD (GDD-D27); kr0 said on Oct 28 to leave it for now. The draf
 
 - **Points of interest and city trim (2026-11-02, from kr0's ask; concepts ASSET-026 to 032; kr0's answers in `feedback/human/2026-11-02-poi-trim-concepts-r1.md`):** placeholder names kept by kr0, all still proposed: **the Chop Shop** (Krew garages run by mechanics and fixers; `place.chop-shop`), **Uplink Crowns** (giant comms masts with satellite dishes, owned by the State or a megacorp, hacked by the Krew for a metro-wide pirate broadcast against State censorship; `place.uplink-crowns`, to redraw much taller), **the Night Bazaar** (black market under the El, with shady shops: VR sex shops, cybercafes, VR escape rooms, hugging lounges, hostess clubs; `place.night-bazaar`). Working names: the crew is **The Krew**, the government is **The State** (pseudo-communist propaganda, "cooperation is mandatory", a smile over a dystopia), megacorps are one ambiguous faction (insurance, healthcare, pharma, processed food, tech, robots; `faction.megacorps`); the only food is State-sanctioned **Nutrient+** (`term.nutrient-plus`). Signs are Chinglish (see `art/style/hardlight-ink.md`, Signs and lettering). Trim: shop signs (with a kr0 easter egg), State propaganda and a separate megacorp ad section, facade trim kit and street dressing, cut into decals and props later, with real lettering set in engine. The fixer is **Dao Mandela** (kr0, 21:03Z; `char.dao-mandela`). Still open: who leads the State. Megacorps are independent of the State but open cronies (kr0, 21:03Z).
 
+### Later (kr0, 2026-11-06)
+
+- **Wave density on the larger map:** the same enemy counts cover a larger floor on a bigger district. Options: raise the level-1 counts, add a co-op multiplier, or let the sweep decide. kr0: later.
+- **Art styles in Settings:** kr0: later, and the GDD stays clean of style: "i want the core GDD to be general to the prototype and art but detailed in mechanics and lore and gdd-design. currently we are trying out different prototypes to explore new mechanics, art styles, and lore."
+- **Hosting co-op on GCP:** a dedicated server or our own relay on Google Cloud instead of Unity Relay (kr0, q-relay-project: "eventually we should explore hosting this in GCP"). Relay stays on the "Kr0" Unity Cloud project for now (TDD-D30).
+- **The climb and a story mode:** for Hardlight the climb keeps resetting (an action arcade game, Hardlight rules). Later, single player gets a story where players progress to new zones or even explore the whole city (kr0, q-climb-reset).
+
 ## 3. Open calls
 
-- **Wave density on the larger map:** the level design work scales the map 1.5× (216 × 48 m), so the same enemy counts cover about 2.25× the floor. Options: raise the level-1 counts, add a co-op multiplier, or let the sweep decide. The sweep plan covers it (tuning history).
-- **Art styles in Settings during the voxel focus:** the GDD still offers Blockout, Cinematic and Ink, but only the voxel look is being built (GDD-D46). Keep all three in Settings, or show only Blockout until the renderer work starts? Blackout's night look needs only the voxel look either way.
-- **Desert rock music trial (GDD-D34):** a third music direction for the ink prototype, which is paused as a look study (GDD-D46).
-
-- **Phones (GDD-D58, Rejected 2026-11-03, GDD-D78):** the [mobile UI lab](prototypes/mobile-ui-lab.md) has four playable touch layouts. kr0 tries them and picks one: drop phones again (GDD-D29 stands), keep phones as a second platform with one layout, or go phone-first. Adopting phones also needs a phone garage and menus, a left-handed mirror, and possibly analog legs in sim.js (the legs read 8-way WASD today).
-
-- **Roster follow-ups (GDD-D66):** the GDD now uses the roster names. Still to do: lore ids (empty the `aliases` of `enemy.riot-drone`, `enemy.police-walker`, `enemy.scuttler` and `enemy.bounty-sniper`; either rename the ids to `enemy.tick-drone` and `enemy.rooftop-sniper` and amend `lore/README.md` rule 5, recommended while all are proposed, or keep the ids and change only the names); code ids (`Metr0niks.Core.RosterId` carries the seven names; the legacy `EnemyKind` maps to it); `art/characters/` folder names follow the lore ids.
-- **Uplink antenna (shoulder, rare 55):** +50% Bandwidth gain and Netsight powers cost 20% less, but no active; it competes with the mortar for the slot. From the phase 2 plan; not in the parts list.
-- **Salvage crate:** one per raid carried by the Elite, a loot source for blueprints. Not in the GDD.
-- **Item set check:** the phase 2 plan asks that every part passes six points (one verb, a cost, visible on the mech, a synergy lane, rarity pacing, a source). Reactor Mk2 was dropped in the M2 plan because Cold-fusion beat it; the GDD still lists Mk2.
-- **Netsight hand choice:** a garage deck of three picked from the powers, and a fifth power, are open now that Structural mark is gone and Ping sits on R.
-- **Legacy props:** the slag vat, gantry crane and billboard belong to the voxel map in `legacy/voxel-gdd.md`; they return only if a district needs them.
+None open. kr0 answered every call on the Review Desk on 2026-11-06 (GDD-D80): the Uplink antenna, salvage crate, item checks, Netsight hand and legacy props are adopted into the GDD; the roster follow-ups are done (LORE-D3, D4). Later and dropped calls are below.
 
 ## 4. Dropped, for the record
 
 Not proposals any more; listed so they aren't suggested again without a decision.
 
+- **Desert rock music trial (GDD-D34):** dropped by kr0 on the Review Desk, 2026-11-06.
+- **Phones (GDD-D58):** rejected by kr0, 2026-11-03 (GDD-D78); GDD-D29 stands. The mobile UI lab stays as history.
+- **Accessibility options:** none for now (kr0, 2026-11-06: "do not support accessibility right now. remove all requirements for it").
 - **Rerolls** of the next level's contract or condition: removed by kr0 on Oct 28 (GDD-D55).
 - **Co-op Crossfire** (GDD-D44): rejected by kr0 on Oct 28.
 - **Threat bands** (GDD-D39 first draft): replaced by enemies tied to zones (GDD-D40).

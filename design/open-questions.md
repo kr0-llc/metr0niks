@@ -95,7 +95,7 @@ These were in the Oct 20 GDD or later drafts and have no counterpart in the prot
 - Draft Duel (1v1, best of 5) and Scrap Rush (1v1 or 2v2 plus AI), and PvP in general.
 - Gauntlet as a practice mode.
 - Damage regions: disabling the left arm, right arm or legs, with the ram fallback and the capped weight gain that came with them (GDD-D11, GDD-D12).
-- Accessibility options: widen the Perfect window and auto-release timing rings. Remappable keys.
+- Accessibility options of any kind (kr0, 2026-11-06: "do not support accessibility right now. remove all requirements for it"): wider Perfect window, auto-release rings, remappable keys, colour-blind modes, reduced effects.
 - The overheat steam damage zone.
 - The Smelting Yards and Neon Financial Plaza maps; armored transports, vaults and power relays.
 - The Coolant flood and Bolt-on plate pods.
@@ -121,13 +121,12 @@ Moved out of the GDD text when it became Hardlight only (GDD-D74).
 
 | Question | Owner |
 | --- | --- |
-| Target audience, player fantasy and what makes it fun are not written (the draft fun line is in proposals) | kr0 |
-| Accessibility: reduced effects and the camera views exist; is more wanted (colour-blind marks, remappable keys)? | kr0 |
+| Player fantasy and what makes it fun are not written (the draft fun line is in proposals); the audience is in the GDD Overview since GDD-D80 | kr0 |
 | Level design: the five bands and the district checks (GDD, The district) should match `level-design.md` and `city-planning.md`, which still describe the voxel map and the megacity | architect |
-| Netsight upgrade values (35 and 70 scrap, cost down 15% a level) are proposed; kr0 may prefer upgrades that strengthen the effect instead of cutting the cost | kr0 |
+| Netsight upgrades are a mix (kr0, 2026-11-06): cost down 15% a level plus an effect step at Mk III; the Mk III values are proposed (GDD-D81) | kr0 |
 | Boss resistance to Blackout is 30% of the duration (3 s); tune in the sweep | architect |
-| Story: the bible premise is updated but proposed; the Krew name, the State's face, whether the climb ever stops resetting after the prototype (the reset is a prototype placeholder), and the cast | kr0 |
-| With four abilities and a hand of three, a hand without Ping has no R key use; check the HUD and tutorial | architect |
+| Story: the city (Metr0niks, the whole world), The State and The Krew are named (LORE-D6); still open: who leads the State, and whether the climb ever stops resetting (kr0, 2026-11-06: later; Hardlight is an action arcade game and follows its rules; a future single-player story may progress through zones or the whole city) | kr0 |
+| The hand has three slots (the third locked at the start) and Ping is always on R; the HUD and tutorial must show the locked slot | architect |
 | What unlocks Supply and the locked third Netsight slot (a level, a part, scrap)? | kr0 |
 | Is Ping upgradable like the other abilities? The GDD says each ability is, so the plan assumes yes | kr0 |
 | Bandwidth totals need a re-sweep with Mk III costs (Blackout 28, Ping 14): the exploit-hunter finds income can beat upkeep at a x4 combo, so Ping's +25% never lapses and Blackout is up 57% to 85% in co-op (feedback/synthetic/exploit-hunter/2026-11-05-netsight-upgrades-plan.md) | architect, verifier |

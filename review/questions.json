@@ -6,7 +6,8 @@
       "title": "Story names",
       "ask": "What are the story's names (the city, who leads the State, the Krew's members beyond Dao, Dz33 and Spooky J)?",
       "links": ["design/open-questions.md", "lore/INDEX.md"],
-      "from": "board", "added": "2026-11-03", "status": "open"
+      "from": "board", "added": "2026-11-03", "status": "answered",
+      "answer": "kr0, 2026-11-06: Metr0niks is the city that covers the whole world; The State; The Krew is one renegade faction of libertarians; cast so far Dao, Dz33, Spooky J and the player. Applied: LORE-D6, lore/bible.md, GDD Story."
     },
     {
       "id": "q-climb-reset",
@@ -14,14 +15,16 @@
       "ask": "Death resets the climb in the prototype. Should it ever stop resetting (checkpoints, story chapters), and when?",
       "options": ["Always reset", "Checkpoints", "Story chapters", "Later"],
       "links": ["design/open-questions.md"],
-      "from": "board", "added": "2026-11-03", "status": "open"
+      "from": "board", "added": "2026-11-03", "status": "answered",
+      "answer": "Later (kr0, 2026-11-06): Hardlight is an action arcade game and keeps its reset; a future single-player story may progress through zones or the whole city. Recorded in design/proposals.md (Later) and open-questions.md."
     },
     {
       "id": "q-accessibility",
       "title": "Accessibility beyond reduced effects",
       "ask": "Which accessibility options matter to you beyond reduced effects (remappable keys, colour-blind palettes, aim assist, subtitles)?",
       "links": ["design/open-questions.md"],
-      "from": "board", "added": "2026-11-03", "status": "open"
+      "from": "board", "added": "2026-11-03", "status": "answered",
+      "answer": "kr0, 2026-11-06: no accessibility for now, remove all requirements. Applied: GDD non-goals, Settings and Feel (GDD-D80), TDD, open-questions.md, proposals.md section 4."
     },
     {
       "id": "q-audience-gdd",
@@ -29,14 +32,16 @@
       "ask": "You answered the audience on 2026-11-03 (fun, arcade-like, good music; Sonic, Jet Set Radio, Risk of Rain, GameCube mech games, a little MegaMan). May the architect write it into the GDD as a rule-free pillar?",
       "options": ["Yes", "Change it", "No"],
       "links": ["feedback/human/2026-11-03-handoff-art-marks.md", "design/gdd.md"],
-      "from": "board", "added": "2026-11-04", "status": "open"
+      "from": "board", "added": "2026-11-04", "status": "answered",
+      "answer": "Yes (kr0, 2026-11-06). Written into the GDD Overview (GDD-D80)."
     },
     {
       "id": "q-relay-project",
       "title": "Unity Cloud project for Relay",
       "ask": "Which Unity Cloud project should host Relay for co-op tests (today the Net POC is linked to \"Kr0\")?",
       "links": ["BOARD.md"],
-      "from": "board", "added": "2026-11-03", "status": "open"
+      "from": "board", "added": "2026-11-03", "status": "answered",
+      "answer": "kr0, 2026-11-06: same \"Kr0\" project for now, explore GCP later. TDD-D30; GCP in design/proposals.md (Later)."
     },
     {
       "id": "q-tester-builds",
@@ -44,7 +49,8 @@
       "ask": "Tester builds go to itch.io (kr0nies/metr0niks) when you say go. Go now?",
       "options": ["Go", "Not yet"],
       "links": ["BOARD.md"],
-      "from": "board", "added": "2026-11-03", "status": "open"
+      "from": "board", "added": "2026-11-03", "status": "answered",
+      "answer": "Go (kr0, 2026-11-06), and ask kr0 before every itch.io push. A build needs kr0's PC (Unity and butler); asked in the thread."
     },
     {
       "id": "q-npc-flags-one-sided",
@@ -52,7 +58,8 @@
       "ask": "Relationship flags between NPCs may be one-sided by default (A distrusts B while B trusts A); only ally or friend against enemy warns. Keep that default?",
       "options": ["Keep", "Must match", "Change it"],
       "links": ["tools/rag/README.md", "lore/README.md"],
-      "from": "lore-writer", "added": "2026-11-04", "status": "open"
+      "from": "lore-writer", "added": "2026-11-04", "status": "answered",
+      "answer": "Keep (kr0, 2026-11-06): one-sided flags stay the default (lore/README.md)."
     },
     {
       "id": "q-gemini-key",
@@ -60,7 +67,8 @@
       "ask": "The Gemini key is injected under the wrong header name at the cloud proxy, so lore:cowrite and art:gemini have made no live call. Set the header to x-goog-api-key on the network secret, then mark Done.",
       "options": ["Done", "Drop Gemini"],
       "links": ["tools/gemini/"],
-      "from": "board", "added": "2026-11-02", "status": "open"
+      "from": "board", "added": "2026-11-02", "status": "answered",
+      "answer": "kr0 set a secret on 2026-11-06 but calls still fail (tested); follow-up in q-gemini-header."
     },
     {
       "id": "q-ink-look-build",
@@ -68,7 +76,8 @@
       "ask": "The tech-artist's ink look review lists five fixes (jump-flood actor silhouettes, one-sided depth edge, two tones not three, crew colour blocks, hatch from SSAO). Which may the crew build now?",
       "options": ["All five", "Pick in note", "Not yet"],
       "links": ["feedback/synthetic/tech-artist/2026-11-04-ink-look-review.md", "research/2026-11-04-ink-shader-approach.md"],
-      "from": "tech-artist", "added": "2026-11-04", "status": "open"
+      "from": "tech-artist", "added": "2026-11-04", "status": "answered",
+      "answer": "All five (kr0, 2026-11-06). The Ink look v2 thread is building them (BOARD.md, In flight)."
     },
     {
       "id": "q-netsight-upgrades",
@@ -76,7 +85,8 @@
       "ask": "GDD-D75 proposes Mk II 35 and Mk III 70 scrap, with each level cutting the power's Bandwidth cost by 15%. Keep cost cuts, or should upgrades change the effect (bigger circle, longer shutoff)?",
       "options": ["Cost cuts", "Effect upgrades", "Mix"],
       "links": ["design/gdd.md", "BOARD.md"],
-      "from": "architect", "added": "2026-11-03", "status": "open"
+      "from": "architect", "added": "2026-11-03", "status": "answered",
+      "answer": "Mix (kr0, 2026-11-06): cost down 15% a level plus an effect step at Mk III; values proposed in GDD-D81."
     },
     {
       "id": "q-hardlight-ink-boards",
@@ -84,7 +94,8 @@
       "ask": "The Hardlight ink boards on the old Reference Sheets page (Ink tab) have no marks, so none is canon. Mark them there, or retire the lot?",
       "options": ["I'll mark them", "Retire all"],
       "links": ["https://claude.ai/artifact/F8uDKj1rCLpBJydcgUmspU"],
-      "from": "board", "added": "2026-11-03", "status": "open"
+      "from": "board", "added": "2026-11-03", "status": "answered",
+      "answer": "kr0 marked them on the old Reference Sheets page (2026-11-06); transcribing those marks is a follow-up on BOARD.md."
     },
     {
       "id": "q-art-direction-camera",
@@ -101,6 +112,14 @@
       "options": ["Phase 1 now", "Phase 1 and 2 now", "Whole shortlist", "Not yet"],
       "links": ["research/2026-11-04-asset-packs.md", "https://assetstore.unity.com/lists/shortlist-483751d"],
       "from": "asset-pack research", "added": "2026-11-04", "status": "answered", "answer": "Not yet (kr0, 2026-11-06): instead build scenes FrameMechPrototype, ProtofactorPrototype, CircuitFormsPrototype and voxel2 (no Quadruped S), each in its own thread."
+    },
+    {
+      "id": "q-gemini-header",
+      "title": "Gemini key: use a custom header",
+      "ask": "Tested 2026-11-06: Gemini calls still fail. A GET gets 'injection failed' from the proxy and a POST reaches Google with an unknown field GEMINI_API_KEY, so the key is injected into the request body or query, not a header. Bearer will not work either: Google wants the key in an x-goog-api-key header. In Project settings, Cloud environment, Network secrets, set the generativelanguage.googleapis.com secret to a custom header named x-goog-api-key whose value is the key, then mark Done.",
+      "options": ["Done", "Drop Gemini"],
+      "links": ["tools/gemini/client.mjs"],
+      "from": "board", "added": "2026-11-06", "status": "open"
     }
   ]
 }
