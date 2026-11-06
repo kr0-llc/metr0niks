@@ -31,6 +31,8 @@ Rules for every run:
 
 - Save the prompt as `art/prompts/<asset-id>-r<n>.txt` before running it, and paste it under **Prompt** in the spec.
 - Downloads go to `art/drafts/<asset-id>/r<n>/`. Never straight into `canon/` or a `reference.html`.
+- Append a row to `art/spend.md` for every Scenario run (`npm test` checks it and the weekly cap, 2,000 CU from 2026-11-07).
+- 3D: no mesh spec without kr0-approved 2D reference images (`reference_images` and `reference_approved_by: kr0`). Draft on Meshy first, Tripo only after a Keep. Default image model is Nano Banana 2.1.
 - Add a row to the spec's **Runs** table: date, tool and model, Scenario asset ids, credits, one-line result.
 - One run is at most 4 images (or one sheet, or one mesh). Re-run from a note, not by spraying variations.
 - No words in prompts for the model to draw; signage goes in later from `content/text/`.
