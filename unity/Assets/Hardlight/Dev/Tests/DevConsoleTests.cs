@@ -334,6 +334,15 @@ namespace Hardlight.Tests.Dev
             Assert.IsFalse(HlDev.Session.Flags.Any); Assert.IsFalse(r.Dev.Any);
         }
 
+        [Test] public void ClearScript_DropsStepsLeftFromAnUnfinishedScript()
+        {
+            var r = NewRaid(false); var c = Console(r);
+            c.StartScript(new System.Collections.Generic.List<DevScenario.Step> { new DevScenario.Step { t = 5f, cmd = "freeze on" } });
+            Assert.AreEqual(1, c.PendingSteps);
+            c.ClearScript();
+            Assert.AreEqual(0, c.PendingSteps);
+        }
+
         [Test] public void Script_RunsAStepOnceItsTimeComes()
         {
             var r = NewRaid(false); var c = Console(r);

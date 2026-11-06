@@ -598,6 +598,9 @@ namespace Hardlight.Dev
         float scriptStart;
         public int PendingSteps => pending.Count;
 
+        /// Drops steps still waiting from a script an earlier Play never finished (domain reload is off, so the console outlives Play).
+        public void ClearScript() => pending.Clear();
+
         public void StartScript(List<DevScenario.Step> steps)
         {
             pending.Clear(); if (steps == null) return;

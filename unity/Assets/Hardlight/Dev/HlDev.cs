@@ -46,8 +46,8 @@ namespace Hardlight.Dev
 
         public static Args Launch { get; private set; } = new Args();
 
-        /// Clears the session's switches. Domain reload is off, so without this `freeze on` would outlive the Play that set it.
-        public static void ResetFlags() => Session.Flags = default;
+        /// Clears the session's switches and any unfinished script steps. Domain reload is off, so without this `freeze on` (or a half-run script) would outlive the Play that set it.
+        public static void ResetFlags() { Session.Flags = default; console?.ClearScript(); }
 
         // Before the scene loads, so HlGame.Start already sees the temporary save folder: a dev launch never reads or writes kr0's save.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
