@@ -1,0 +1,18 @@
+request_id: 2026-11-06-spooky-j-backstory
+mode: generate
+n: 5
+keep: 3
+kind: npc_backstory
+ask: Five different backstory takes for Spooky J, the Krew mechanic, each at most 150 words, each with a distinct personality and way of speaking that would carry his garage barks.
+count: 5
+speaker: Spooky J
+grounding:
+  - char.spooky-j
+  - char.dao-mandela
+  - char.dz33
+  - faction.crew
+  - place.chop-shop
+  - faction.government
+  - faction.megacorps
+context: Spooky J is a man (he/him, never she/her). He works the rack and gantry in the Krew garage under the viaduct, fixing and upgrading the pilots' mechs. He works beside Dao Mandela, the fixer, and Dz33, the hacker; both are Krew allies.
+constraints: At most 150 words each. Every fact must come from the lore entries given - a robotics genius from the inner city, advanced degrees in mechatronics and AI, kicked out of academia for speaking against the industrial complex, an afro with many grey hairs, works the rack and gantry. Do not invent proper nouns, named institutions, named people, family members or dates. Say how he sees Dao Mandela and Dz33 in one sentence each. Each take differs in temperament (for example dry, warm, haunted, scornful, playful). Plain short sentences, irreverent and tired, never cartoonish.

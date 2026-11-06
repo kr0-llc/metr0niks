@@ -15,6 +15,7 @@ updated: 2026-11-06
 
 ## Facts
 
+- Spooky J is a man (kr0, 2026-11-06).
 - A robotics genius from the inner city (kr0, 2026-11-03).
 - Has advanced degrees in mechatronics and artificial intelligence (kr0, 2026-11-03).
 - Was kicked out of academia for speaking against the industrial complex; now aids the Krew with his expertise (kr0, 2026-11-03).

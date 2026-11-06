@@ -1,0 +1,233 @@
+{
+  "request_id": "2026-11-06-spooky-j",
+  "keep": 3,
+  "candidates": [
+    {
+      "id": "npc_profile.spooky-j.1",
+      "slot": "profile",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "npc_profile.spooky-j.2",
+      "slot": "profile",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1,
+      "kept": true
+    },
+    {
+      "id": "npc_profile.spooky-j.3",
+      "slot": "profile",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.95,
+      "kept": true
+    },
+    {
+      "id": "npc_profile.spooky-j.4",
+      "slot": "profile",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.875,
+      "kept": false
+    },
+    {
+      "id": "npc_profile.spooky-j.5",
+      "slot": "profile",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.875,
+      "kept": false
+    },
+    {
+      "id": "bark.spooky-j-repair-light.1",
+      "slot": "repair-light",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.875,
+      "kept": false
+    },
+    {
+      "id": "bark.spooky-j-repair-light.2",
+      "slot": "repair-light",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.spooky-j-repair-light.3",
+      "slot": "repair-light",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.spooky-j-repair-light.4",
+      "slot": "repair-light",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.925,
+      "kept": true
+    },
+    {
+      "id": "bark.spooky-j-repair-light.5",
+      "slot": "repair-light",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.9,
+      "kept": false
+    },
+    {
+      "id": "bark.spooky-j-repair-heavy.1",
+      "slot": "repair-heavy",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.875,
+      "kept": false
+    },
+    {
+      "id": "bark.spooky-j-repair-heavy.2",
+      "slot": "repair-heavy",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.925,
+      "kept": true
+    },
+    {
+      "id": "bark.spooky-j-repair-heavy.3",
+      "slot": "repair-heavy",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.9,
+      "kept": false
+    },
+    {
+      "id": "bark.spooky-j-repair-heavy.4",
+      "slot": "repair-heavy",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.925,
+      "kept": true
+    },
+    {
+      "id": "bark.spooky-j-repair-heavy.5",
+      "slot": "repair-heavy",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.spooky-j-upgrade-fit.1",
+      "slot": "upgrade-fit",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.95,
+      "kept": true
+    },
+    {
+      "id": "bark.spooky-j-upgrade-fit.2",
+      "slot": "upgrade-fit",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.9,
+      "kept": false
+    },
+    {
+      "id": "bark.spooky-j-upgrade-fit.3",
+      "slot": "upgrade-fit",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1,
+      "kept": true
+    },
+    {
+      "id": "bark.spooky-j-upgrade-fit.4",
+      "slot": "upgrade-fit",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.85,
+      "kept": false
+    },
+    {
+      "id": "bark.spooky-j-upgrade-fit.5",
+      "slot": "upgrade-fit",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.925,
+      "kept": true
+    },
+    {
+      "id": "bark.spooky-j-raid-send-off.1",
+      "slot": "raid-send-off",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.spooky-j-raid-send-off.2",
+      "slot": "raid-send-off",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.875,
+      "kept": false
+    },
+    {
+      "id": "bark.spooky-j-raid-send-off.3",
+      "slot": "raid-send-off",
+      "status": "fail",
+      "reason": [
+        "critic agent: near-duplicate of his proposed catchphrase: 'Bring my plates home.' repeats 'Don't thank me. Just bring the legs back.' (content/text/_proposed/2026-11-06-krew-catchphrases.yaml:94), same imperative and same idea (bring my parts back)"
+      ],
+      "warnings": [],
+      "score": 1.15,
+      "kept": false
+    },
+    {
+      "id": "bark.spooky-j-raid-send-off.4",
+      "slot": "raid-send-off",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.spooky-j-raid-send-off.5",
+      "slot": "raid-send-off",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.925,
+      "kept": true
+    }
+  ]
+}

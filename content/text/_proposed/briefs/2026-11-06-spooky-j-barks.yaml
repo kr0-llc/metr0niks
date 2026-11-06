@@ -1,0 +1,16 @@
+request_id: 2026-11-06-spooky-j-barks
+mode: generate
+n: 5
+keep: 3
+kind: bark
+ask: Garage barks for Spooky J, the Krew mechanic, in four situations - six each for repair-light (mech came back lightly scratched), repair-heavy (mech came back badly wrecked), upgrade-fit (fitting a new part or upgrade on the rack or gantry), raid-send-off (the pilot leaves the garage for a raid).
+count: 24
+speaker: Spooky J
+grounding:
+  - char.spooky-j
+  - faction.crew
+  - place.chop-shop
+  - faction.government
+  - faction.megacorps
+context: The Krew garage under the viaduct. Spooky J is a man (he/him), a robotics genius thrown out of academia for speaking against the industrial complex; he works the rack and the gantry. Put the situation name (repair-light, repair-heavy, upgrade-fit or raid-send-off) in each line's context field.
+constraints: At most 8 words each. Six lines per situation, in order repair-light, repair-heavy, upgrade-fit, raid-send-off. No two lines share an opening word. Do not reuse - "Which arm am I swapping, pilot?", "Hold still. This will only void the warranty.", "Every bolt in that arm was somebody's mistake.", "Don't thank me. Just bring the legs back." Talk about concrete mech parts (arm, legs, lens, plates, reactor, bolts, cables, actuators). Dry, tired, precise engineer's humour; no fourth-wall jokes; no proper nouns beyond the lore given.
