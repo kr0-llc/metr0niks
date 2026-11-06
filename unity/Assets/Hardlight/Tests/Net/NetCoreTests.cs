@@ -201,6 +201,22 @@ namespace Hardlight.Tests
             Assert.AreEqual(rig.Raids[rig.Host].Mechs[1].Loadout.Hash(), rig.Raids[rig.Cl[0]].Mechs[1].Loadout.Hash());
         }
 
+        [Test]
+        public void Setup_HostTuneReachesTheGuest_AndTheTwoRaidsStayInSync()
+        {
+            var tune = HlMoveTune.Default.With(m => { m.MechSpeed = 11f; m.MechScale = 0.55f; });
+            var rig = new Rig(); rig.Host.TuneSource = () => tune; var c = rig.Add(); rig.StartRaid(); rig.Run(4);
+            Assert.AreEqual(11f, rig.Raids[rig.Cl[0]].MechSpeed); Assert.AreEqual(0.55f, rig.Raids[rig.Cl[0]].Move.MechScale);
+            AssertSameHashes(rig, rig.Host, c, 3); Assert.AreEqual(0, rig.Desyncs);
+        }
+
+        [Test]
+        public void Setup_DefaultTuneSourceStillGivesTheDefaultRaid()
+        {
+            var rig = new Rig(); rig.Host.TuneSource = () => new HlMoveTune(); rig.Add(); rig.StartRaid();
+            Assert.IsTrue(rig.Raids[rig.Cl[0]].Move.IsDefault);
+        }
+
         // ---- frames
 
         [Test]

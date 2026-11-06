@@ -448,6 +448,21 @@ namespace Hardlight.Tests.Dev
             finally { Object.DestroyImmediate(go); }
         }
 
+        [Test] public void Tune_MechSpeedAloneIsKept_AndBadValuesAreRefused()
+        {
+            var go = new GameObject("tune-test2"); try
+            {
+                var run = go.AddComponent<HlRunner>(); var c = new DevConsole(DevContext.Of(run, null), new DevSession());
+                c.Run("tune MechSpeed 12"); Assert.IsNotNull(run.Tune); Assert.AreEqual(12f, run.Tune.MechSpeed);
+                c.Run("tune reset");
+                foreach (var bad in new[] { "tune MechScale 0", "tune MechScale -1", "tune MechScale 2", "tune MechScale 1000", "tune GunRange -5", "tune GunRange 0", "tune DroneSight -1", "tune DroneRange 99999", "tune WalkerEngage -2" })
+                    StringAssert.Contains("error", c.Run(bad), bad);
+                Assert.IsNull(run.Tune, "nothing refused was applied");
+                c.Run("tune MechScale 0.3"); c.Run("tune MechScale 1.5"); Assert.AreEqual(1.5f, run.Tune.MechScale);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
         [Test] public void Tune_NeedsTheRunningGame()
         {
             StringAssert.Contains("running game", Console(NewRaid()).Run("tune MechScale 0.5"));

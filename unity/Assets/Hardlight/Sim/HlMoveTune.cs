@@ -88,9 +88,31 @@ namespace Hardlight.Sim
             return false;
         }
 
+        // Every wire field, MechSpeed included (Hash leaves MechSpeed out because the raid hashes it itself). A MechSpeed-only tune is not the default:
+        // Setup and InputLog must carry it. Hash covers the rest, so this stays cheap (it runs in every StateHash).
         public bool IsDefault
         {
-            get { var a = StateHasher.Start(); Hash(ref a); var b = StateHasher.Start(); Default.Hash(ref b); return a.Value == b.Value; }
+            get { var a = StateHasher.Start(); Hash(ref a); var b = StateHasher.Start(); Default.Hash(ref b); return a.Value == b.Value && MechSpeed == Default.MechSpeed; }
         }
+
+        // FNV-1a over the sorted field names: both ends of a Setup message must agree on the field set, not just its size.
+        public static uint WireHash
+        {
+            get { uint h = 2166136261; foreach (var f in WireFields) { foreach (char c in f.Name) { h ^= c; h *= 16777619; } h ^= 0xFF; h *= 16777619; } return h; }
+        }
+
+        // The `tune` command's range check: null when the value is fine, else why not.
+        public static string CheckValue(string name, float v)
+        {
+            if (float.IsNaN(v) || float.IsInfinity(v)) return "not a finite number";
+            switch (name.ToLowerInvariant())
+            {
+                case "mechscale": return v < 0.3f || v > 1.5f ? "MechScale must be 0.3 to 1.5" : null;
+                case "gunrange": case "dronesight": case "dronerange": case "walkerengage":
+                    return v <= 0f || v > 2000f ? name + " must be above 0 and at most 2000" : null;
+            }
+            return null;
+        }
+        public static System.Collections.Generic.IReadOnlyList<string> WireNames => WireFields.Select(f => f.Name).ToArray();
     }
 }

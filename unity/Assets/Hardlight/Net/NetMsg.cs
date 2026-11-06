@@ -61,7 +61,7 @@ namespace Hardlight.Netplay
             I(s.Seed).I(s.DistrictSeed).I(s.Level).I(s.Players);
             bool tuned = s.Move != null && !s.Move.IsDefault;
             B((byte)(tuned ? 1 : 0));                                                                   // flag byte, bit 0: the changed tune follows (TDD-D28)
-            if (tuned) { var v = s.Move.ToArray(); b.Write((byte)v.Length); foreach (float f in v) b.Write(f); }
+            if (tuned) { var v = s.Move.ToArray(); b.Write(HlMoveTune.WireHash); b.Write((byte)v.Length); foreach (float f in v) b.Write(f); }
             Bool(s.Plan != null);
             if (s.Plan != null) { I(s.Plan.Level).I((int)s.Plan.Contract).I((int)s.Plan.Condition).I((int)s.Plan.Twist); }
             b.Write((byte)s.Loadouts.Length); foreach (var l in s.Loadouts) Loadout(l ?? Metr0niks.Core.Loadout.Starter());
@@ -104,6 +104,8 @@ namespace Hardlight.Netplay
             int flags = b.ReadByte();
             if ((flags & 1) != 0)
             {
+                uint wh = b.ReadUInt32();
+                if (wh != HlMoveTune.WireHash) throw new InvalidDataException("tune field names differ from this build (hash " + wh.ToString("x8") + ", ours " + HlMoveTune.WireHash.ToString("x8") + ")");
                 int n0 = b.ReadByte(); var v = new float[n0]; for (int i = 0; i < n0; i++) v[i] = b.ReadSingle();
                 s.Move = HlMoveTune.FromArray(v);
                 if (s.Move == null) throw new InvalidDataException("tune has " + n0 + " fields, this build has " + HlMoveTune.WireCount);

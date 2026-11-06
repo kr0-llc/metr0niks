@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Hardlight.Sim;
 using Metr0niks.Core;
 
@@ -79,7 +80,9 @@ namespace Hardlight.Netplay
                 case MsgKind.Start:
                     {
                         LocalSlot = r.I(); DelayTicks = r.I(); SyncTarget = r.I();
-                        PendingSetup = r.Setup(); Players = PendingSetup.Players;
+                        try { PendingSetup = r.Setup(); }
+                        catch (InvalidDataException) { Rejected = NetErr.VersionMismatch; RejectedBuild = "another tune layout"; Say(Rejected.Value, RejectedBuild, BuildId); End(Rejected.Value); T.Shutdown(); break; }   // a tune this build cannot read: refuse, do not sit in the lobby
+                        Players = PendingSetup.Players;
                         Frames.Reset(); Phase = NetPhase.Raid; LastFrameAt = now; lastHashSent = 0;
                         break;
                     }

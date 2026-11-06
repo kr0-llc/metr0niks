@@ -11,7 +11,7 @@ namespace Hardlight.Tests
     // the tune is not the default, carried by InputLog and the net Setup message. One rule per test.
     public class HardlightTuneDataTests
     {
-        static readonly string[] Fields = { "MechScale", "GunRange", "DroneSight", "DroneRange", "WalkerEngage" };
+        static readonly string[] Fields = { "MechSpeed", "MechScale", "GunRange", "DroneSight", "DroneRange", "WalkerEngage" };
 
         static HlMoveTune With(Action<HlMoveTune> edit) => HlMoveTune.Default.With(edit);
 
@@ -149,9 +149,26 @@ namespace Hardlight.Tests
         {
             var s = new RaidSetup { Seed = 5, DistrictSeed = HlTune.Seed, Level = 1, Players = 1, Loadouts = new[] { Loadout.Starter() }, Move = With(m => m.GunRange = 99f) };
             var bytes = new W(MsgKind.Start).Setup(s).Done();
-            // kind(1) + 4 ints(16) + flag(1) then the count byte: make it one short
-            bytes[18]--;
-            Assert.Throws<System.IO.InvalidDataException>(() => new R(bytes).Setup());
+            // kind(1) + 4 ints(16) + flag(1), then the 4-byte field-name hash, then the count byte
+            var wrongCount = (byte[])bytes.Clone(); wrongCount[22]--;
+            StringAssert.Contains("fields", Assert.Throws<System.IO.InvalidDataException>(() => new R(wrongCount).Setup()).Message);
+            var wrongNames = (byte[])bytes.Clone(); wrongNames[18] ^= 1;
+            StringAssert.Contains("names", Assert.Throws<System.IO.InvalidDataException>(() => new R(wrongNames).Setup()).Message);
+        }
+
+        [Test]
+        public void AMechSpeedOnlyTune_IsNotTheDefault_AndSurvivesSetupAndTheLog()
+        {
+            var tune = With(m => m.MechSpeed = 12f);
+            Assert.IsFalse(tune.IsDefault);
+            var s = new RaidSetup { Seed = 5, DistrictSeed = HlTune.Seed, Level = 1, Players = 1, Loadouts = new[] { Loadout.Starter() }, Move = tune };
+            var s2 = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
+            Assert.AreEqual(12f, s2.Move.MechSpeed); Assert.AreEqual(12f, s2.Build().MechSpeed);
+            Assert.AreEqual(1, new InputLog(5, 1, null, 1, null, tune).Flags);
+            var log = new InputLog(77, 1, null, 1, null, tune);
+            ulong played = Play(new Raid(77, 1, true, HlTune.Seed, null, null, 1, null, null, tune.With(_ => { })), 300, log);
+            Assert.AreEqual(played, log.Replay().StateHash());
+            Assert.AreNotEqual(Play(new Raid(77, 1), 300), played);
         }
 
         [Test]

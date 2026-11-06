@@ -96,7 +96,7 @@ namespace Hardlight.Runtime
             // tracking: a thin beam that flickers; locked: thick and steady, with the danger ring on the ground where the shot will land
             float far = Mathf.Clamp(Vector3.Distance(tip, aim) / 30f, 1f, 2.5f);                      // read stronger at distance
             beam.widthMultiplier = (locked ? 0.5f : 0.1f + 0.1f * (Mathf.Sin(Time.time * 40f) > 0 ? 1f : 0.35f)) * far;
-            if (locked) { RosterLook.Ring(ring, aim.x, aim.y - HlTune.ChestY + 0.15f, aim.z, HlRoster.SniperHitR); ring.widthMultiplier = 0.3f; }
+            if (locked) { RosterLook.Ring(ring, aim.x, aim.y - (HlRunner.Instance?.Raid?.Move.ChestY ?? HlTune.ChestY) + 0.15f, aim.z, HlRoster.SniperHitR); ring.widthMultiplier = 0.3f; }
         }
     }
 }

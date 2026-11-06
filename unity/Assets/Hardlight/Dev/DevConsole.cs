@@ -280,14 +280,13 @@ namespace Hardlight.Dev
             {
                 float v = Num(a, 2);
                 var t = (run.Tune ?? HlMoveTune.Default).With(_ => { });
+                var bad = HlMoveTune.CheckValue(a[1], v); if (bad != null) throw new Exception("tune " + a[1] + ": " + bad);
                 if (!t.TrySet(a[1], v)) throw new Exception("no tune field " + a[1]);
                 run.Tune = t.IsDefault ? null : t;
                 return "tune " + a[1] + " = " + F(v) + (run.Tune == null ? " (default)" : "") + "; applies at the next restart";
             }
             var cur = run.Tune ?? HlMoveTune.Default; var def = HlMoveTune.Default.ToArray(); var now = cur.ToArray(); var sb = new System.Text.StringBuilder();
-            var names = new System.Collections.Generic.List<string>();
-            foreach (var f in typeof(HlMoveTune).GetFields()) if (f.FieldType == typeof(float)) names.Add(f.Name);
-            names.Sort(StringComparer.Ordinal);
+            var names = HlMoveTune.WireNames;
             for (int i = 0; i < now.Length; i++) if (now[i] != def[i]) sb.Append(names[i]).Append('=').Append(F(now[i])).Append(' ');
             return sb.Length == 0 ? "tune: default" : "tune: " + sb.ToString().TrimEnd();
         }

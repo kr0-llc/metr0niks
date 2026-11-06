@@ -143,7 +143,7 @@ namespace Hardlight.Netplay
             }
             if (was == FlowState.Working && Flow.State == FlowState.Done && (Flow.Mode == FlowMode.HostOnline || Flow.Mode == FlowMode.HostLan) && Host == null)
             {
-                Host = new NetHost(Session.Transport, () => Now); Hook(Host);
+                Host = new NetHost(Session.Transport, () => Now) { TuneSource = TuneSource }; Hook(Host);
                 Host.OnDesync = r => OnDesync?.Invoke(r);
             }
             var peer = Peer;
@@ -154,6 +154,8 @@ namespace Hardlight.Netplay
                     CanRejoin = Client.EndReason == NetErr.Dropped;      // a drop can rejoin; a host who left cannot
             }
         }
+
+        public Func<HlMoveTune> TuneSource;          // set by the game: the runner's tune, read when a hosted raid starts
 
         void Hook(NetPeer p) { p.Note += (e, text) => Toasts.Push(text, Now, e != NetErr.PilotRejoined); }
     }
