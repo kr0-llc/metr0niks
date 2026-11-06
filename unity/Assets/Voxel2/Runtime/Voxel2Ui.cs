@@ -8,7 +8,9 @@ namespace Voxel2
         Voxel2App app;
         Vector2 extrasScroll;
         bool showExtras;
-        int clipIndex;
+
+        public static bool PartTogglesVisible(MechRig.Build b) { return b == MechRig.Build.Obj; }
+        public static string PickerNote(string[] clips) { return clips == null || clips.Length == 0 ? "No clips in this FBX" : null; }
 
         void Awake() { app = GetComponent<Voxel2App>(); }
 
@@ -34,7 +36,7 @@ namespace Voxel2
             var mech = app.Mech;
             GUILayout.Label("Mecha build: " + mech.Active + (mech.FbxVisual != null ? "" : " (no FBX)"));
             if (GUILayout.Button("Swap Mecha OBJ / FBX (M)")) app.SwapBuild();
-            if (mech.Active == MechRig.Build.Obj)
+            if (PartTogglesVisible(mech.Active))
             {
                 GUILayout.Label("Parts (OBJ build)");
                 foreach (var n in PackCatalogue.MechPartNames)
@@ -48,8 +50,9 @@ namespace Voxel2
             {
                 var clips = app.Catalogue.mechFbxClips;
                 GUILayout.Label("Animation (FBX build)");
-                if (clips == null || clips.Length == 0) GUILayout.Label("This FBX has no animation clips.");
-                else clipIndex = GUILayout.SelectionGrid(clipIndex, clips, 1);
+                var note = PickerNote(clips);
+                if (note != null) { GUI.enabled = false; GUILayout.Button(note); GUI.enabled = true; }
+                else GUILayout.Label("Clips exist but playback is not built yet: " + string.Join(", ", clips));
                 bool em = GUILayout.Toggle(app.EmissionOn, "Emissive map (as shipped)");
                 if (em != app.EmissionOn) app.SetEmission(em);
                 GUILayout.Label(app.FbxNote + (mech.FbxHasTorsoBone ? "; torso bone found" : "; no torso bone"));

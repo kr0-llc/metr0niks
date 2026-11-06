@@ -12,7 +12,11 @@ namespace Voxel2.Tests
     public class Voxel2CatalogueTests
     {
         static PackCatalogue cat;
-        [OneTimeSetUp] public void Build() { cat = Voxel2SceneBuilder.BuildCatalogue(); }
+        [OneTimeSetUp] public void Load()
+        {
+            cat = AssetDatabase.LoadAssetAtPath<PackCatalogue>(Voxel2SceneBuilder.CataloguePath);
+            Assert.NotNull(cat, "Catalogue.asset missing: run Metr0niks > Voxel2 > Build Scene");
+        }
 
         [Test] public void EveryPeoplePartResolvesToMeshAndTexture()
         {
@@ -76,14 +80,20 @@ namespace Voxel2.Tests
 
     public class Voxel2SceneTests
     {
-        [Test] public void BuildSceneWritesTheSceneWithoutLoggedErrors()
+        // Reads the committed scene and catalogue; never rewrites them (Build Scene is a menu action).
+        [Test] public void SceneAndCatalogueAreCommittedAndWired()
         {
-            for (int i = 0; i < SceneManager.sceneCount; i++)
-                if (SceneManager.GetSceneAt(i).isDirty) Assert.Inconclusive("An open scene has unsaved changes; save it and rerun.");
-            var path = Voxel2SceneBuilder.Build();
-            Assert.AreEqual(Voxel2SceneBuilder.ScenePath, path);
-            Assert.NotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>(path));
-            Assert.AreEqual(path, Voxel2SceneBuilder.Build(), "idempotent");
+            Assert.NotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>(Voxel2SceneBuilder.ScenePath));
+            var yaml = File.ReadAllText(Voxel2SceneBuilder.ScenePath);
+            var go = new GameObject("t");
+            string guid;
+            try { guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(MonoScript.FromMonoBehaviour(go.AddComponent<Voxel2App>()))); }
+            finally { Object.DestroyImmediate(go); }
+            StringAssert.Contains(guid, yaml, "scene holds a Voxel2App");
+            var cat = AssetDatabase.LoadAssetAtPath<PackCatalogue>(Voxel2SceneBuilder.CataloguePath);
+            Assert.NotNull(cat);
+            Assert.AreEqual(7, cat.people.Length);
+            Assert.NotNull(AssetDatabase.LoadAssetAtPath<Material>(Voxel2SceneBuilder.MaterialPath));
         }
 
         [Test] public void AppBuildsMechaAndSevenPlinthsOnAFreshScene()
@@ -99,7 +109,7 @@ namespace Voxel2.Tests
                 var go = new GameObject("app");
                 SceneManager.MoveGameObjectToScene(go, scene);
                 var app = go.AddComponent<Voxel2App>();
-                app.Configure(Voxel2SceneBuilder.BuildCatalogue(),
+                app.Configure(AssetDatabase.LoadAssetAtPath<PackCatalogue>(Voxel2SceneBuilder.CataloguePath),
                     AssetDatabase.LoadAssetAtPath<Material>(Voxel2SceneBuilder.MaterialPath), cam);
                 app.BuildWorld();
                 Assert.IsTrue(app.Built);
@@ -117,6 +127,89 @@ namespace Voxel2.Tests
             {
                 EditorSceneManager.ClosePreviewScene(scene);
             }
+        }
+    }
+
+    public class MechRigTests
+    {
+        static (GameObject go, MechRig rig) NewRig()
+        {
+            var go = new GameObject("rig");
+            return (go, go.AddComponent<MechRig>());
+        }
+
+        [Test] public void ZeroInputLeavesTheMechStill()
+        {
+            var (go, rig) = NewRig();
+            try
+            {
+                for (int i = 0; i < 30; i++) rig.Drive(Vector2.zero, 0f, 0.016f);
+                Assert.AreEqual(Vector3.zero, go.transform.position);
+                Assert.AreEqual(0f, rig.Speed);
+                Assert.AreEqual(0f, rig.Heading);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test] public void ForwardInputMovesAlongTheLegHeading()
+        {
+            var (go, rig) = NewRig();
+            try
+            {
+                for (int i = 0; i < 30; i++) rig.Drive(new Vector2(0f, 1f), 0f, 0.016f);
+                Assert.Greater(go.transform.position.z, 1f);
+                Assert.AreEqual(0f, go.transform.position.x, 1e-3f);
+                Assert.Greater(rig.Speed, 0f);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test] public void TorsoTwistLeavesTheLegsAlone()
+        {
+            var (go, rig) = NewRig();
+            try
+            {
+                rig.Drive(Vector2.zero, 50f, 0.016f);
+                Assert.AreEqual(50f, rig.TorsoRelative, 1e-3f);
+                Assert.AreEqual(0f, rig.Heading);
+                Assert.AreEqual(Vector3.zero, go.transform.position);
+                rig.Drive(Vector2.zero, 500f, 0.016f);   // far past the limit
+                Assert.AreEqual(MechRig.TorsoLimit, Mathf.Abs(rig.TorsoRelative), 1e-3f);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test] public void SwapBuildTogglesVisualsAndThePanelParts()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var camGo = new GameObject("cam");
+                var cam = camGo.AddComponent<Camera>();
+                camGo.AddComponent<ViewerCamera>(); camGo.AddComponent<ChaseCamera>();
+                SceneManager.MoveGameObjectToScene(camGo, scene);
+                var go = new GameObject("app");
+                SceneManager.MoveGameObjectToScene(go, scene);
+                var app = go.AddComponent<Voxel2App>();
+                var cat = AssetDatabase.LoadAssetAtPath<PackCatalogue>(Voxel2SceneBuilder.CataloguePath);
+                app.Configure(cat, AssetDatabase.LoadAssetAtPath<Material>(Voxel2SceneBuilder.MaterialPath), cam);
+                app.BuildWorld();
+                var m = app.Mech;
+                Assert.AreEqual(MechRig.Build.Obj, m.Active);
+                Assert.IsTrue(m.ObjVisual.gameObject.activeSelf);
+                Assert.IsTrue(Voxel2Ui.PartTogglesVisible(m.Active));
+                app.SwapBuild();
+                Assert.AreEqual(MechRig.Build.Fbx, m.Active);
+                Assert.IsFalse(m.ObjVisual.gameObject.activeSelf);
+                Assert.IsTrue(m.FbxVisual.gameObject.activeSelf);
+                Assert.IsFalse(Voxel2Ui.PartTogglesVisible(m.Active));
+                Assert.AreEqual("No clips in this FBX", Voxel2Ui.PickerNote(cat.mechFbxClips));
+                m.Speed = 5f; app.SetMode(Voxel2Mode.Drive); app.SetMode(Voxel2Mode.Viewer);
+                Assert.AreEqual(0f, m.Speed, "leaving Drive stops the mech");
+                app.SwapBuild();
+                Assert.AreEqual(MechRig.Build.Obj, m.Active);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); Cursor.lockState = CursorLockMode.None; }
         }
     }
 

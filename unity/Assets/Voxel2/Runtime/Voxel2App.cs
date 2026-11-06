@@ -33,6 +33,8 @@ namespace Voxel2
         public bool Built { get; private set; }
         public string FbxNote { get; private set; } = "";
 
+        readonly List<Material> owned = new List<Material>();
+        bool skipMouse;
         readonly Dictionary<Texture, Material> mats = new Dictionary<Texture, Material>();
         Transform world;
         Material fbxMaterial;
@@ -42,6 +44,17 @@ namespace Voxel2
         {
             EmissionOn = on;
             if (fbxMaterial != null) fbxMaterial.SetColor("_EmissionColor", on ? Color.white : Color.black);
+        }
+
+        void OnDisable()
+        {
+            Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+        }
+
+        void OnDestroy()
+        {
+            foreach (var m in owned) if (m != null) DestroyImmediate(m);
+            owned.Clear(); mats.Clear();
         }
 
         public void Configure(PackCatalogue c, Material m, Camera k) { catalogue = c; baseMaterial = m; cam = k; }
@@ -58,7 +71,7 @@ namespace Voxel2
             if (!mats.TryGetValue(tex, out var m))
             {
                 m = new Material(baseMaterial) { name = tex.name, mainTexture = tex };
-                mats[tex] = m;
+                mats[tex] = m; owned.Add(m);
             }
             return m;
         }
@@ -67,6 +80,7 @@ namespace Voxel2
         {
             var m = new Material(baseMaterial) { name = "flat" };
             m.mainTexture = null; m.color = c;
+            owned.Add(m);
             return m;
         }
 
@@ -164,6 +178,7 @@ namespace Voxel2
                 inst.name = "Mecha01_Deluxe"; inst.transform.localRotation = Quaternion.Euler(fbxEuler);
                 var smr = inst.GetComponentInChildren<SkinnedMeshRenderer>();
                 var mat = fbxMaterial = new Material(baseMaterial) { name = "Mecha01_Deluxe" };
+                owned.Add(mat);
                 mat.mainTexture = catalogue.mechColor;
                 if (catalogue.mechEmissive != null)
                 {
@@ -210,7 +225,8 @@ namespace Voxel2
             if (Chase != null) Chase.enabled = m == Voxel2Mode.Drive;
             Cursor.lockState = m == Voxel2Mode.Drive ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = m != Voxel2Mode.Drive;
-            if (m == Voxel2Mode.Drive) Mech.SetBuild(Mech.Active); else Focus(FocusIndex);
+            if (m == Voxel2Mode.Drive) skipMouse = true;   // the lock itself can deliver a big first delta
+            else { Mech.Speed = 0f; Focus(FocusIndex); }
         }
 
         public void SwapBuild()
@@ -236,7 +252,8 @@ namespace Voxel2
                 var mv = Vector2.zero;
                 if (kb.wKey.isPressed) mv.y += 1f; if (kb.sKey.isPressed) mv.y -= 1f;
                 if (kb.dKey.isPressed) mv.x += 1f; if (kb.aKey.isPressed) mv.x -= 1f;
-                float dx = Mouse.current != null ? Mouse.current.delta.ReadValue().x * 0.15f : 0f;
+                float dx = Mouse.current != null && !skipMouse ? Mouse.current.delta.ReadValue().x * 0.15f : 0f;
+                skipMouse = false;
                 Mech.Drive(mv, dx, Time.deltaTime);
             }
         }

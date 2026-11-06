@@ -10,7 +10,7 @@ namespace Voxel2
         public float Distance = 18f, Yaw = 200f, Pitch = 18f;
         Vector3 pivotGoal; float distGoal; Vector3 frameCenter; float frameRadius = 6f;
 
-        void OnEnable() { pivotGoal = Pivot; distGoal = Distance; }
+        void Awake() { pivotGoal = Pivot; distGoal = Distance; }   // later enables keep the goals set by Frame()
 
         public void Frame(Vector3 center, float radius)
         {
