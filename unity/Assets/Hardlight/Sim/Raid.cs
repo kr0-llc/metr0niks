@@ -796,7 +796,7 @@ namespace Hardlight.Sim
             if (bs) { Nav.Flow(FlowBoss, goals, Nav.FitBoss); bossFlowTick = Tick; }
         }
 
-        // The boss follows a field over nodes it fits (QA run 3: it is 7.4 m wide and 16 m tall, the walker nodes are baked for 5 m and 11 m); where that field has no
+        // The boss follows a field over nodes it fits (QA run 3: it is 7.4 m wide and 16 m tall, the walker nodes are baked for a 5 x 5 m foot and 11 m of air); where that field has no
         // answer it falls back to the walker field. The Bulwark's body is the walker's footprint and height, so it keeps the walker field.
         public readonly Nav.Field FlowBoss = new Nav.Field();
         // True when the boss's node has no route to a mech over nodes the boss fits (an overhang, a deck or a gap in the way).

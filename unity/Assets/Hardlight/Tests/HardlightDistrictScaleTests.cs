@@ -46,7 +46,7 @@ namespace Hardlight.Tests
             Debug.Log($"DISTRICT STATS grid {g.W}x{g.D}x{g.H} solid {solid} chunks {d.Chunks.Count} blocks {blocks} dressing {items.Count}:{s} nav nodes {nav.LiveCount} street-level coverage west of the podium {100.0 * cov / (px * g.D):0.0} % footprints {comps} AvA {d.Level.AvA} DeckX {d.Level.DeckX} AvB {d.Level.AvB} PodX {d.Level.PodX}");
         }
 
-        // Nav, from the insertion, for a walker-sized agent (the nav's 5 x 5 m foot and 11 m of headroom): the whole route, the podium plaza,
+        // Nav, from the insertion, for a walker-sized agent (the nav's 5 x 5 m foot and 11 m of air; the mech itself is 3 x 3): the whole route, the podium plaza,
         // the vault and the pad, and the spawn bands all path.
         [Test]
         public void ANavWalkerReachesTheRouteTheBandsAndThePodiumFromTheInsertion()

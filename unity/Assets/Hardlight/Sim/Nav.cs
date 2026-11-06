@@ -4,8 +4,11 @@ using Hardlight.Gen;
 
 namespace Hardlight.Sim
 {
-    // Where a 10 m mech or walker can stand, baked once as 2 m nodes with heights, using Raid Lab's walk rules
-    // (solid underfoot, 11 m clear above, a 5 m footprint clear from 1 m above the feet). Several nodes per column
+    // Where a walker or Bulwark can stand, baked once as 2 m nodes with heights, using Raid Lab's walk rules
+    // (solid underfoot, NavClear m of air above, a 5 x 5 m footprint clear from 1 m above the feet). The nodes are sized for the enemies that follow the
+    // flow field, not for the mech: the walker and Bulwark are 5 x 5 and 7 to 8 cells tall (NavRules), the 6.5 m mech is 3 x 3 and 7 cells and moves by
+    // its own body test, so it fits everywhere a node stands (and more). NavClear is 11, three cells above the Bulwark's 8; Elites and the boss are wider
+    // or taller than a node and are checked by Fits. Several nodes per column
     // when there are several levels (street, deck, podium). Flow fields run over it; a broken or landed chunk
     // rebakes only its own area.
     public sealed class Nav
@@ -157,7 +160,7 @@ namespace Hardlight.Sim
         readonly List<int>[] buckets = MakeBuckets();
         static List<int>[] MakeBuckets() { var b = new List<int>[15]; for (int i = 0; i < b.Length; i++) b[i] = new List<int>(512); return b; }
 
-        // ---- wide bodies (QA run 3, 2026-11-03: the boss wedged in 10 of 18 drops). The nodes above are baked for a 5 m, 11 m tall walker;
+        // ---- wide bodies (QA run 3, 2026-11-03: the boss wedged in 10 of 18 drops). The nodes above are baked for a 5 m wide walker or Bulwark (NavFoot, NavClear);
         // the boss (R 3.7, 16 m tall) were routed through gaps and under overhangs they do not fit. A wide flow field only walks nodes whose
         // footprint and height are clear for the body plus FitMargin; it is checked lazily per node and rechecked when a rebake lands within reach.
         public const int FitNone = 0, FitBoss = 2;

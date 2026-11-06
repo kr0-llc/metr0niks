@@ -18,6 +18,7 @@ The GDD's numbers are design units; Hardlight scales them in one file, `Hardligh
 | Length scale | design length × 6.25 (`LenK`) |
 | Speed scale | design speed × 1.82 (`SpeedK`, 8 ÷ 4.4) |
 | Mech size | 6.5 m tall (`MechScale` 0.65 of the first frame; a per-raid tune field, Lab slider 0.4 to 1.0, dev command `tune MechScale X`). Body radius 1.56 m, so the world blocks a 3x3-cell footprint (0.4 is 1x1, 0.84 and up is 5x5) and 7 cells of height; enemies keep their size |
+| Nav sizes | The nav (2 m nodes, `NavClear` 11, `NavFoot` 2) is sized for the walker (5x5 cells, 7 high) and Bulwark (5x5, 8 high); an Elite walker is 7x7 and 10 high, the boss has its own fit. The mech is not limited by the nav: it fits 3 m gaps and 7 m ceilings |
 | Mech top speed | about 8 m/s, reached in 0.4 to 0.6 s |
 | Dash | 22 m/s for 0.4 s, about 8.8 m, 10 heat |
 | Jump-jet | one per airtime, 10 heat |

@@ -34,3 +34,4 @@ Overtime at levels 1 and 2 (too safe), the spawn ring (26 to 41% idle at levels 
 | Date | Change | Decision |
 | --- | --- | --- |
 | 2026-10-29 | Tuning pass 1 (table above) | GDD-D57 |
+| 2026-11-06 | Nav sizing measured: `NavClear` 8 adds 0.13 % nodes, so 11 stays; QA baseline of 60 runs recorded ([nav-sizing](2026-11-06-nav-sizing.md)) | TDD-D28 |

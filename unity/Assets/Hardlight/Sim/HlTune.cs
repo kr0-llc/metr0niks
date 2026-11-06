@@ -4,7 +4,7 @@ namespace Hardlight.Sim
 {
     // Hardlight's own numbers: its geometry, mech, weapons and enemies. The rule numbers every prototype shares live in
     // Core's RulesProfile (ring, ATB, heat, combo, scrap, waves, levels, pods, garage). Units are visual metres and seconds.
-    // Source: the GDD and tests/reference-sim/sim.js (T). Lengths are x6.25 (the GDD's 1.6 m mech is a 10 m mech here).
+    // Source: the GDD and tests/reference-sim/sim.js (T). Lengths are x6.25 (the GDD's 1.6 m mech is 10 m in that frame; MechScale 0.65 makes it 6.5 m).
     // Speeds use one factor, SpeedK = 8 / 4.4 = 1.82 (game-feel plan review, 2026-11-02), and the time of any
     // distance + speed pair is stretched so the distance still lands (dash, walker charge).
     public static class HlTune
@@ -37,7 +37,7 @@ namespace Hardlight.Sim
         public const float MechRadius = 2.4f * MechScale, MechHeight = 10f * MechScale, StepUp = 1.01f;   // StepUp is a voxel step: not size-derived
         public const float ChestY = 5f * MechScale;   // where enemy shots and charges aim, above the mech's feet
         public const float WaveRepair = 0.4f;      // M1 stand-in UNTIL M2 PODS: a wave clear restores 40% of max armour (T: one Field repair pod a wave, 40%)
-        // rad/s. T has legTurn 7 and torsoTurn 11 for a 1.6 m mech; a 10 m mech turns slower, and the slower torso keeps
+        // rad/s. T has legTurn 7 and torsoTurn 11 for a 1.6 m mech; a big mech turns slower, and the slower torso keeps
         // legs and torso visibly apart while strafing (fun criterion) and drives the juicer's torso-lag reticle
         public const float LegTurn = 7f * 0.6f, TorsoTurn = 5f;
         public const float Gravity = 30f;
@@ -96,6 +96,8 @@ namespace Hardlight.Sim
         public const float ScrapPick = 3f, ScrapPull = 30f;   // T scrapMagnet 3 x 6.25
 
         // ---- nav
+        // Nav (Nav.cs, NavRules.cs): sized for the walker and Bulwark, which follow the flow field (5 x 5, 7 to 8 cells), not for the mech.
+        // NavFoot = HalfFoot(walker r 2.6) = 2; NavMaxUp = NavStep x floor(StepUp); NavClear 11 holds the Bulwark's 8 cells with 3 spare (8 added 0.13 % nodes, kept 11).
         public const int NavStep = 2;
         public const int NavClear = 11, NavFoot = 2, NavMaxUp = 2, NavMaxDrop = 6;
         public const float FlowEvery = 0.5f;

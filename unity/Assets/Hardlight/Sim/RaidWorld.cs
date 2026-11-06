@@ -7,8 +7,8 @@ namespace Hardlight.Sim
     // nothing here touches Unity physics.
     public sealed partial class Raid
     {
-        // The footprint: the cell under the point and k cells either side (k = 2 for a mech: 5 x 5, the same square as
-        // Raid Lab's walk test, so a body fits wherever a nav node stands).
+        // The footprint: the cell under the point and k cells either side (k = 1 for the 6.5 m mech: 3 x 3; 2 for a walker
+        // or Bulwark: 5 x 5, the nav's square, so they fit wherever a node stands; NavRules.HalfFoot).
         static void Foot(float x, float z, float r, out int x0, out int x1, out int z0, out int z1)
         {
             int k = Math.Max(0, (int)Math.Round(r - 0.5f)), cx = (int)Math.Floor(x), cz = (int)Math.Floor(z);

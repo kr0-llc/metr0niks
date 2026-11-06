@@ -43,7 +43,9 @@ namespace Hardlight.Gen
         public const int St = 20;                    // side street width (was 12): three mech widths, 16 m clear under an awning
         public const int DeckW = 34;                 // the transit deck (was 18): 26 m clear between its pillar rows (4 mech widths)
         public const int RampW = 14;                 // the on-ramp (was 8)
-        // The mech is about 10 m tall and 5 m wide (kr0, 2026-11-01): it needs 11 m of headroom and a 5 m square footprint.
+        // Raid Lab's walk rules (kr0, 2026-11-01, for a 10 m mech): 11 m of headroom and a 5 m square footprint. The 6.5 m mech is 3 x 3 and 7 cells now;
+        // the numbers stay because the nav (HlTune.NavClear, NavFoot) is sized for the 5 x 5, 7 to 8 cell walker and Bulwark (NavRules), and Clear is also a
+        // generation input (glass at PodY + Clear), so changing it moves every district hash.
         public const int Clear = 11, Foot = 2, MaxDrop = 6;
 
         public static RaidLevel Generate(int seed, int v = 1)
@@ -360,8 +362,8 @@ namespace Hardlight.Gen
         }
 
         // Mech walk test: breadth-first over standable cells, one metre up per step, any drop up to MaxDrop.
-        // Standable: solid under the centre, Clear m of air above it, and across the whole 5 m footprint the air from
-        // 1 m above the feet up (so a stair's next step can sit under the mech's feet, but walls and awnings can't).
+        // Standable by a walker: solid under the centre, Clear m of air above it, and across the whole 5 x 5 m footprint the air from
+        // 1 m above the feet up (so a stair's next step can sit under the feet, but walls and awnings can't).
         // Returns the reached cells, indexed like the grid.
         public static bool[] Walkable(VoxelGrid g, int[] from)
         {

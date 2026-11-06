@@ -60,6 +60,7 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 **District generation and nav.**
 - `RaidGen.Generate(seed)` (in `Gen/`) builds a 400 x 336 x 96 voxel grid (`L`, `D`, `H`) with 20 m side streets, a 34 m transit deck and marks for insertion, uplink, pillars and extraction; `GreedyMesher` meshes it for the view.
 - `District` wraps the grid as breakable `Chunk`s and `Nav` bakes 2 m nodes (`NavStep`) with heights, several per column; a broken or landed chunk marks `NavDirty` boxes and only those rebake.
+- The nav is sized for the enemies that follow it, not for the mech (the mech moves by its own body test, so it fits wherever a node stands and more). `NavRules` (`HalfFoot`, `Cells`, `MaxUp`) derives the footprint and height in cells the way `Raid.Foot/Blocked` do: walker 5x5 and 7 cells, Bulwark 5x5 and 8, Elite walker 7x7 and 10, 6.5 m mech 3x3 and 7. `NavFoot` 2 = the walker's and Bulwark's half footprint, `NavMaxUp` 2 = `NavStep` x floor(`StepUp`), `NavClear` 11 holds the Bulwark's 8 cells with 3 to spare. `RaidGen.Clear` (11) is also a generation input (glass at `PodY + Clear`) and must not change without moving every district hash.
 - `Nav.Field` is a flow field to the nearest mech; the raid refreshes it every 0.5 s or on a dirty box.
 
 **Destruction.**
@@ -152,7 +153,7 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 | Assembly | Mode | Folder | Covers |
 | --- | --- | --- | --- |
 | `Metr0niks.Core.Tests` | EditMode | `Core/Tests` | Shared rules once per profile (`TestProfiles`), determinism kit, campaign, save, code, Netsight levels. |
-| `Hardlight.Tests` | EditMode | `Hardlight/Tests` (incl. `QA/`) | Sim rules, golden hashes, tune data (`HardlightTuneDataTests`: defaults, hash, replay, wire), replay, enemies, Netsight, items, co-op, camera and shader checks, QA runner. |
+| `Hardlight.Tests` | EditMode | `Hardlight/Tests` (incl. `QA/`) | Sim rules, golden hashes, tune data (`HardlightTuneDataTests`: defaults, hash, replay, wire), nav derivation (`HardlightNavRulesTests`: footprint and cells per body, `NavFoot`, `NavClear`, `NavMaxUp`), replay, enemies, Netsight, items, co-op, camera and shader checks, QA runner. |
 | `Hardlight.Gen.Tests` | EditMode | `Gen/Tests` | Generator and mesher. |
 | `Hardlight.Feel.Tests` | EditMode | `Runtime/Feel/Tests` | Event-to-cue maps and effect caps. |
 | `Hardlight.LabTests` | EditMode | `Tests/Lab` | Lab hooks, showroom, move tune. |
@@ -190,7 +191,8 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 | Float determinism across machines | `StateHash` is same-build only; Mono and IL2CPP or console builds can differ in `System.Math`. Host and guest must run one build id. Cross-platform lockstep is untested beyond Editor and a Windows player: **unverified**. |
 | Constants still `const` (TDD-D28) | `MechScale` and the four ranges are per-raid data now; the district size, enemy bands, pods and the rest are still `const`. Moving them would need their own fields, sliders and hash terms. `PileReach` does not follow `MechScale`. |
 | `RulesProfile` not in the log | The Lab edits `RulesProfile` but `InputLog` and the Setup message carry only the `HlMoveTune`; a non-default profile cannot replay or reach a partner. |
-| Stale comments and nav numbers | Nav and generator comments still say "10 m mech"; `NavClear` 11 and `NavFoot` 2 were set for it and the mech is now 6.5 m: whether they should shrink is open. |
+| Nav sizing (TDD-D28 part 2, 2026-11-06) | Measured on seeds 4 to 8: baking at `NavClear` 8 (the Bulwark's 8 cells) instead of 11 adds 0.13 % nodes and 0.13 % reachable floor (`tuning-runs/2026-11-06-nav-sizing.md`), so 11 stays and the derivation is pinned by test. |
+| Elite fit | An Elite walker is 7x7 and 10 cells, wider than the nav's 5x5 nodes (`NavFoot` 2), and uses the plain walker flow field, so it can wedge at 5 to 6 m gaps (`unstick` and the straggler rule redeploy it). A `Nav.FitElite` class (like `FitBoss`) would fix it but changes enemy routes and every golden hash: not built; kr0 said yes to it, the plan's 1 % gate skipped the value commit. |
 | TDD-D29 wording | D29 names `Hardlight/Sim/Qa`; the runner lives in `Hardlight/Tests/QA`. Move it or amend the decision. |
 | Namespace vs folder | `Hardlight.Net` assembly uses the namespace `Hardlight.Netplay`; the layering check names both. |
 | Profile not in the hash | The state hash and net handshake do not include the `RulesProfile`; add a profile id when a second profile ships. |

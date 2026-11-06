@@ -12,7 +12,7 @@ namespace Hardlight.Runtime.Dressing
     // (abstract glyphs, no words), roller shutters with graffiti, AC boxes and pipes, cables slung across streets,
     // crates and bins at the wall foot, and a few neon light pools. View only: placed from the district grid and the
     // district seed with a position hash (never the sim's RNG), no colliders, nothing the sim reads. Everything that
-    // juts into a street sits above the mech's 11 m headroom. Pieces hang off a district chunk and vanish with it.
+    // juts into a street sits above the nav's 11 m headroom (the mech needs 7 m). Pieces hang off a district chunk and vanish with it.
     public sealed partial class HlDressing : MonoBehaviour
     {
         public enum Kind : byte { Shutter, BladeSign, FasciaSign, AcUnit, Pipe, Crate, Cable, Graffiti, VerticalSign, Trim }
@@ -34,7 +34,7 @@ namespace Hardlight.Runtime.Dressing
         readonly HashSet<int> gone = new HashSet<int>();
         readonly HashSet<int> dirtyRegions = new HashSet<int>();
         // crates and bins stand at the wall foot, inside the mech's walk band: each is its own object, and the mech
-        // tramples it (gone, with a puff of dust) as soon as its 5 x 5 m foot reaches it, so feet never pass through
+        // tramples it (gone, with a puff of dust) as soon as the mech's foot reaches it, so feet never pass through
         readonly List<(Transform t, Item it)> crates = new List<(Transform, Item)>();
         public const float MechHalfFoot = 2.5f;
         public event System.Action<Vector3> Trampled;
@@ -335,7 +335,7 @@ namespace Hardlight.Runtime.Dressing
             HidePropsOf(chunk);
         }
 
-        // True when the mech's square foot (feet at mechFeet, 10 m tall) overlaps a crate standing at the wall foot.
+        // True when the mech's square foot (feet at mechFeet, MechHeight tall) overlaps a crate standing at the wall foot.
         public static bool Tramples(Vector3 mechFeet, in Item crate)
         {
             float half = Mathf.Max(crate.Size.x, crate.Size.z) * 0.5f;

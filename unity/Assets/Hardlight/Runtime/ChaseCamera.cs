@@ -31,7 +31,7 @@ namespace Hardlight.Runtime
         public static void Save(int i) { PlayerPrefs.SetInt(Key, Mathf.Clamp(i, 0, Names.Length - 1)); }
     }
 
-    // Third-person chase camera over the right shoulder of a 10 m mech. The mouse orbits it; WASD moves the legs
+    // Third-person chase camera over the right shoulder of the 6.5 m mech. The mouse orbits it; WASD moves the legs
     // relative to its heading. If the district blocks the view it pulls in, never closer than MinDistance, and it
     // widens the lens under the transit deck. (Fading blockers instead of pulling in needs a dither in the ink
     // shader: the juicer's Shaders folder; see BOARD.md.)
