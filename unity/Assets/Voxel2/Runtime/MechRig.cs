@@ -11,6 +11,8 @@ namespace Voxel2
 
         public Transform ObjVisual, FbxVisual;      // facing wrappers
         public Transform ObjTorso, ObjLegs;         // OBJ assembly nodes
+        public RobotActor Actor;                    // set for a Voxel Robots prefab: locomotion drives its Animator
+        public float SpeedScale = 1f;               // smaller robots walk slower
         public Transform SpineBone;                 // FBX torso bone (null when the FBX has none)
         public float Height = 6.5f;
         public float Heading, AimYaw, Speed, TorsoRelative;
@@ -60,7 +62,8 @@ namespace Voxel2
                 err = DriveMath.Wrap180(want - Heading);
                 Heading = DriveMath.StepHeading(Heading, want, TurnRate, dt);
             }
-            Speed = DriveMath.RampSpeed(Speed, DriveMath.TargetSpeed(MaxSpeed, stick, err), Accel, Brake, dt);
+            float max = MaxSpeed * SpeedScale;
+            Speed = DriveMath.RampSpeed(Speed, DriveMath.TargetSpeed(max, stick, err), Accel * SpeedScale, Brake * SpeedScale, dt);
             transform.position += Quaternion.Euler(0f, Heading, 0f) * Vector3.forward * (Speed * dt);
             TorsoRelative = DriveMath.ClampTorso(AimYaw - Heading, TorsoLimit);
             AimYaw = DriveMath.Wrap180(Heading + TorsoRelative);
@@ -71,13 +74,26 @@ namespace Voxel2
         {
             transform.rotation = Quaternion.Euler(0f, Heading, 0f);
             if (ObjTorso != null) ObjTorso.localRotation = Quaternion.Euler(0f, TorsoRelative, 0f);
-            if (SpineBone != null)
+            if (SpineBone != null && Actor == null)
                 SpineBone.localRotation = Quaternion.AngleAxis(TorsoRelative, spineAxisInParent) * spineLocal0;
+            if (Actor != null)
+            {
+                // Walk (bool) and WalkSpeed (float, the walk state's speed multiplier) exist in every robot controller.
+                Actor.SetLocomotion(Speed > 0.1f * SpeedScale, Mathf.Lerp(0.8f, 1.4f, Mathf.Clamp01(Speed / (MaxSpeed * SpeedScale))));
+                return;
+            }
             // No walk clip exists in the FBX: a small footfall bob gives the slide some weight.
             phase += Speed * dt * 0.9f;
             float bob = Mathf.Abs(Mathf.Sin(phase)) * 0.12f * (Speed / MaxSpeed);
             if (ObjVisual != null) ObjVisual.localPosition = new Vector3(0f, bob, 0f);
             if (FbxVisual != null) FbxVisual.localPosition = new Vector3(0f, bob, 0f);
+        }
+
+        // After the Animator has written the pose, twist the torso bone on top of it.
+        void LateUpdate()
+        {
+            if (Actor != null && SpineBone != null)
+                SpineBone.localRotation = Quaternion.AngleAxis(TorsoRelative, spineAxisInParent) * SpineBone.localRotation;
         }
     }
 }

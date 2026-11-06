@@ -96,7 +96,7 @@ namespace Voxel2.Tests
             Assert.NotNull(AssetDatabase.LoadAssetAtPath<Material>(Voxel2SceneBuilder.MaterialPath));
         }
 
-        [Test] public void AppBuildsMechaAndSevenPlinthsOnAFreshScene()
+        [Test] public void AppBuildsMechaPlinthsAndNineRobotsOnAFreshScene()
         {
             // A preview scene: never touches the open scene, nothing is saved.
             var scene = EditorSceneManager.NewPreviewScene();
@@ -113,7 +113,7 @@ namespace Voxel2.Tests
                     AssetDatabase.LoadAssetAtPath<Material>(Voxel2SceneBuilder.MaterialPath), cam);
                 app.BuildWorld();
                 Assert.IsTrue(app.Built);
-                Assert.AreEqual(8, app.Targets.Count);
+                Assert.AreEqual(8 + 9, app.Targets.Count);
                 Assert.NotNull(app.Mech);
                 Assert.That(app.Mech.Height, Is.InRange(6.3f, 6.7f));
                 Assert.NotNull(app.Mech.ObjTorso);
@@ -127,6 +127,79 @@ namespace Voxel2.Tests
             {
                 EditorSceneManager.ClosePreviewScene(scene);
             }
+        }
+    }
+
+    public class Voxel2UnityPackageTests
+    {
+        static PackCatalogue cat;
+        [OneTimeSetUp] public void Load() { cat = AssetDatabase.LoadAssetAtPath<PackCatalogue>(Voxel2SceneBuilder.CataloguePath); Assert.NotNull(cat); }
+
+        [Test] public void NineRobotsEachWithPrefabControllerAndClips()
+        {
+            Assert.AreEqual(9, cat.robots.Length);
+            foreach (var r in cat.robots)
+            {
+                Assert.NotNull(r.prefab, r.name + " prefab");
+                Assert.NotNull(r.controller, r.name + " controller");
+                Assert.Greater(r.clips.Length, 0, r.name + " clips");
+                Assert.IsTrue(r.clips.All(c => c != null && c.length > 0f), r.name + " clip names resolve");
+                Assert.AreEqual(r.clips.Length, r.clips.Select(c => c.name).Distinct().Count(), r.name + " clip names are unique");
+                CollectionAssert.Contains(r.clips.Select(c => c.name).ToArray(), "Idle", r.name);
+            }
+        }
+
+        [Test] public void EveryControllerHasTheLocomotionParameters()
+        {
+            foreach (var r in cat.robots)
+            {
+                var names = ((UnityEditor.Animations.AnimatorController)r.controller).parameters.Select(p => p.name).ToArray();
+                CollectionAssert.IsSubsetOf(new[] { RobotActor.WalkParam, RobotActor.SpeedParam, RobotActor.AttackParam }, names, r.name);
+            }
+        }
+
+        [Test] public void NoDemoOrLegacyInputScriptsCameIn()
+        {
+            Assert.IsNull(AssetDatabase.LoadAssetAtPath<Object>(Voxel2SceneBuilder.UnityPackages + "/Monogon_Common/Scripts/ThirdPerson.cs"));
+            Assert.IsNull(AssetDatabase.LoadAssetAtPath<Object>(Voxel2SceneBuilder.UnityPackages + "/Monogon_Common/Scripts/FollowPlayer.cs"));
+            Assert.IsTrue(cat.robots.All(r => !r.prefab.name.StartsWith("Player_")));
+        }
+
+        [Test] public void CityPrefabsResolveForEveryPiece()
+        {
+            foreach (var arr in new[] { cat.roads, cat.sidewalks, cat.buildings, cat.blocks, cat.fullBuildings, cat.billboards, cat.props })
+            {
+                Assert.Greater(arr.Length, 0);
+                Assert.IsTrue(arr.All(g => g != null));
+            }
+            Assert.AreEqual(6, cat.fullBuildings.Length);
+        }
+
+        [Test] public void CityPlanCountsAndStaysOnTheStreet()
+        {
+            var plan = CityPlan.Build();
+            Assert.AreEqual(98, plan.Count);
+            Assert.AreEqual(CityPlan.RoadColumns * CityPlan.RoadRows, plan.Count(p => p.Piece == CityPiece.Road));
+            Assert.AreEqual(1, plan.Count(p => p.Piece == CityPiece.Full));
+            Assert.IsTrue(plan.All(p => Mathf.Abs(p.X) <= 30f));
+        }
+
+        [Test] public void PackMaterialsAreStandardAndViewsGetUrpCopies()
+        {
+            var packMat = AssetDatabase.LoadAssetAtPath<Material>(Voxel2SceneBuilder.UnityPackages + "/VoxelRobots/Game Ready Robots/Mecha01/M_Mecha01.mat");
+            Assert.NotNull(packMat);
+            Assert.AreEqual("Standard", packMat.shader.name, "pack file stays as shipped");
+            var go = new GameObject("t");
+            try
+            {
+                var app = go.AddComponent<Voxel2App>();
+                app.Configure(cat, AssetDatabase.LoadAssetAtPath<Material>(Voxel2SceneBuilder.MaterialPath), null);
+                var copy = app.UrpFor(packMat);
+                Assert.AreEqual("Universal Render Pipeline/Lit", copy.shader.name);
+                Assert.AreSame(packMat.mainTexture, copy.mainTexture);
+                Assert.AreEqual("Standard", packMat.shader.name);
+            }
+            finally { Object.DestroyImmediate(go); }
         }
     }
 
@@ -208,6 +281,24 @@ namespace Voxel2.Tests
                 Assert.AreEqual(0f, m.Speed, "leaving Drive stops the mech");
                 app.SwapBuild();
                 Assert.AreEqual(MechRig.Build.Obj, m.Active);
+
+                // City: toggling builds every planned piece once.
+                Assert.IsFalse(app.CityOn);
+                Assert.IsTrue(app.ToggleCity());
+                Assert.AreEqual(CityPlan.Build().Count, app.CityPieceCount);
+                Assert.IsFalse(app.ToggleCity());
+
+                // Robot drive rig: Animator locomotion parameters follow the speed.
+                int robotTarget = app.Targets.FindIndex(t => t.RobotIndex >= 0);
+                app.Focus(robotTarget);
+                app.SetMode(Voxel2Mode.Drive);
+                Assert.AreNotSame(m, app.Driven);
+                Assert.NotNull(app.Driven.Actor);
+                for (int i = 0; i < 30; i++) app.Driven.Drive(new Vector2(0f, 1f), 0f, 0.016f);
+                Assert.Greater(app.Driven.Speed, 0f, "the robot walks (Animator parameters are read only in Play)");
+                app.SetMode(Voxel2Mode.Viewer);
+                Assert.AreSame(m, app.Driven);
+                Assert.IsTrue(m.gameObject.activeSelf);
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); Cursor.lockState = CursorLockMode.None; }
         }

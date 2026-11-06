@@ -108,6 +108,47 @@ namespace Voxel2.EditorTools
             return string.CompareOrdinal(ka, kb);
         }
 
+        public const string UnityPackages = PacksRoot + "/UnityPackages";
+
+        static GameObject[] Prefabs(string folder)
+        {
+            if (!AssetDatabase.IsValidFolder(folder)) return new GameObject[0];
+            var paths = AssetDatabase.FindAssets("t:Prefab", new[] { folder }).Select(AssetDatabase.GUIDToAssetPath).ToList();
+            paths.Sort(NaturalCompare);
+            return paths.Select(AssetDatabase.LoadAssetAtPath<GameObject>).Where(g => g != null).ToArray();
+        }
+
+        // Robots and city come from the two monogon .unitypackage imports, referenced as shipped.
+        static void BuildUnityPackageRefs(PackCatalogue cat)
+        {
+            var robotsRoot = UnityPackages + "/VoxelRobots/Game Ready Robots";
+            var robots = new List<RobotEntry>();
+            if (AssetDatabase.IsValidFolder(robotsRoot))
+                foreach (var dir in AssetDatabase.GetSubFolders(robotsRoot))
+                {
+                    var name = Path.GetFileName(dir);
+                    var prefab = Prefabs(dir).FirstOrDefault(g => !g.name.StartsWith("Player_") && !g.name.StartsWith("Demo_"));
+                    var ctrl = AssetDatabase.FindAssets("t:AnimatorController", new[] { dir }).Select(AssetDatabase.GUIDToAssetPath)
+                        .Where(p => p.EndsWith("_Animator.controller")).Select(AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>).FirstOrDefault();
+                    var clips = AssetDatabase.FindAssets("t:Model", new[] { dir }).Select(AssetDatabase.GUIDToAssetPath)
+                        .SelectMany(p => AssetDatabase.LoadAllAssetsAtPath(p).OfType<AnimationClip>())
+                        .Where(c => !c.name.StartsWith("__preview__")).OrderBy(c => c.name).ToArray();
+                    robots.Add(new RobotEntry { name = name, prefab = prefab, controller = ctrl, clips = clips });
+                }
+            cat.robots = robots.ToArray();
+            var city = UnityPackages + "/VoxelCyberpunkCity";
+            var roads = Prefabs(city + "/RoadModules");
+            cat.roads = roads.Where(g => g.name.StartsWith("Road_Chunk")).ToArray();
+            cat.sidewalks = roads.Where(g => g.name.StartsWith("Sidewalk_Tile")).ToArray();
+            var b = Prefabs(city + "/Buildings");
+            cat.buildings = b.Where(g => g.name.StartsWith("Building_")).ToArray();
+            cat.blocks = b.Where(g => g.name.StartsWith("BuildingBlock")).ToArray();
+            cat.fullBuildings = Prefabs(city + "/FullBuildings");
+            cat.billboards = Prefabs(city + "/Billboards").Where(g => g.name.StartsWith("Advertising") || g.name.StartsWith("Poster") || g.name.StartsWith("MenuStand")).ToArray();
+            var props = Prefabs(city + "/Props").Where(g => g.name.StartsWith("TrashBin") || g.name.StartsWith("StreetSign") || g.name.StartsWith("Barrier") || g.name.StartsWith("Pillar") || g.name.StartsWith("Market_Stands") || g.name.StartsWith("AC")).ToArray();
+            cat.props = props;
+        }
+
         public static PackCatalogue BuildCatalogue()
         {
             var cat = AssetDatabase.LoadAssetAtPath<PackCatalogue>(CataloguePath);
@@ -145,6 +186,7 @@ namespace Voxel2.EditorTools
             cat.mechFbxClips = AssetDatabase.LoadAllAssetsAtPath(MechFbx).OfType<AnimationClip>()
                 .Where(c => !c.name.StartsWith("__preview__")).Select(c => c.name).ToArray();
 
+            BuildUnityPackageRefs(cat);
             EditorUtility.SetDirty(cat);
             AssetDatabase.SaveAssets();
             return cat;
