@@ -772,7 +772,7 @@ namespace Hardlight.Sim
                 e.Y = floorY + HlTune.DropHeight; e.Cd = 1f;
             }
             e.MaxHp = e.Hp; e.Cd = Math.Max(e.Cd, 0.6f + Rng.Float());
-            Enemies.Add(e); Spawned++;
+            Enemies.Add(e); Spawned++; if (e.Elite) EliteSpawned++;
             Emit(HlEv.EnemySpawn, e.Id, (int)kind, e.X, floorY, e.Z, e.Elite ? 1 : 0);
             return e;
         }
@@ -782,6 +782,7 @@ namespace Hardlight.Sim
         public readonly Nav.Field Flow = new Nav.Field();
         // Diagnostics for QA and tuning runs (not in StateHash, never read by a rule): enemies put back by unstick (StuckT 6 s), by the near-stall rule (StragStall) and by the far rule (StragAfter).
         public int RedeployUnstuck, RedeployStall, RedeployFar;
+        public int EliteSpawned, EliteUnstuck, EliteStall, EliteFar;   // the same, for Elite walkers only (and how many dropped in), for the FitElite before/after
         readonly List<int> goals = new List<int>();
 
         void RefreshFlow()

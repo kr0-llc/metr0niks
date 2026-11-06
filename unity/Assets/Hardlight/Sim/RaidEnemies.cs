@@ -46,7 +46,7 @@ namespace Hardlight.Sim
             // holding position near the mech is fine, but only in sight of it (not on the deck right over its head)
             if (p == null || (Dist2(p.X, p.Z, b.X, b.Z) < 30 * 30 && Los(b.X, b.CentreY, b.Z, p.X, p.Y + 6f * Move.MechScale, p.Z))) { b.StuckT = 0; return; }
             if ((b.StuckT += dt) < 6f) return;
-            RedeployUnstuck++; redeploy(b, pickSpawn(0, b.Kind != EnemyKind.Drone));
+            RedeployUnstuck++; if (b.Elite) EliteUnstuck++; redeploy(b, pickSpawn(0, b.Kind != EnemyKind.Drone));
         }
 
         void redeploy(Enemy b, int n)
@@ -67,12 +67,12 @@ namespace Hardlight.Sim
             if (b.Kind != EnemyKind.Boss && p != null)       // QA-1: a Bulwark circling at 30 m under a kiting mech stalled a wave for 7 minutes, inside StragRange
             {
                 if (Dist2(p.X, p.Z, b.X, b.Z) < HlTune.StragNear * HlTune.StragNear) b.Away = 0;
-                else if ((b.Away += dt) >= HlTune.StragStall) { b.Away = 0; RedeployStall++; redeploy(b, pickNear(b.Kind != EnemyKind.Drone)); if (b.Dropping) return true; }
+                else if ((b.Away += dt) >= HlTune.StragStall) { b.Away = 0; RedeployStall++; if (b.Elite) EliteStall++; redeploy(b, pickNear(b.Kind != EnemyKind.Drone)); if (b.Dropping) return true; }
             }
             if (b.Kind == EnemyKind.Drone || b.Kind == EnemyKind.Tick) { b.Strag = 0; return false; }
             if (p == null || Dist2(p.X, p.Z, b.X, b.Z) < HlTune.StragRange * HlTune.StragRange) { b.Strag = Math.Max(0, b.Strag - dt); return false; }
             if ((b.Strag += dt) < HlTune.StragAfter) return false;
-            RedeployFar++; redeploy(b, b.Kind == EnemyKind.Boss ? pickBossNear() : pickNear(true));   // the boss too: a band drop 90 m or more out is a straggler again before it arrives (district 1.8x, 2026-11-03)
+            RedeployFar++; if (b.Elite) EliteFar++; redeploy(b, b.Kind == EnemyKind.Boss ? pickBossNear() : pickNear(true));   // the boss too: a band drop 90 m or more out is a straggler again before it arrives (district 1.8x, 2026-11-03)
             return b.Dropping;
         }
 

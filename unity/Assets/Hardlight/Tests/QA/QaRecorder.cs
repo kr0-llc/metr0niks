@@ -193,6 +193,7 @@ namespace Hardlight.Tests.QA
                 .Put("damageTaken", takenBy[0] + takenBy[1] + takenBy[2] + takenBy[3])
                 .Put("damageDealt", dealt)
                 .Put("redeploys", new JObj().Put("unstuck", r.RedeployUnstuck).Put("stall", r.RedeployStall).Put("far", r.RedeployFar))
+                .Put("elites", new JObj().Put("spawned", r.EliteSpawned).Put("unstuck", r.EliteUnstuck).Put("stall", r.EliteStall).Put("far", r.EliteFar))
                 .Put("kills", new JObj().Put("total", killsDrone + killsWalker).Put("drone", killsDrone).Put("walker", killsWalker)
                     .Put("byWeapon", Map(killsByWeapon)).Put("byGrade", Map(killsByGrade))
                     .Put("byHitKind", new JObj().Put("light", total.KillsLight).Put("heavy", total.KillsHeavy).Put("collapse", total.KillsCollapse).Put("knock", total.KillsKnock)))
