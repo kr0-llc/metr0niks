@@ -254,9 +254,22 @@ namespace Hardlight.Runtime
             v.Id = e.Id; v.Kind = e.Kind; v.Elite = e.Elite;
             if (e.Kind == EnemyKind.Drone) v.BuildDrone(e.R); else if (e.Kind == EnemyKind.Walker) v.BuildWalker(e.H); else v.BuildRoster(e);   // the rest of the roster: Runtime/EnemyViews
             if (e.Kind <= EnemyKind.Walker) v.TripoInit(e);
+            v.MarkActorParts();
             v.cur = v.prev = new Vector3(e.X, e.Y, e.Z); v.curHead = v.prevHead = e.Head;
             return v;
         }
+
+        // Ink look v2: the primitive body joins the actor silhouette (HlLook.ActorLayer), hidden parts too, so the primitives under a
+        // Tripo enemy have it when F1 shows them. Lamps and cores join too: the line inks any unmarked pixel next to the mask, so a glow
+        // left out gets inked over. Mesh renderers only (no mark or laser lines), and nothing under the mark or tell.
+        void MarkActorParts()
+        {
+            foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
+                if (!Under(r.transform, mark) && !Under(r.transform, tell) && !Under(r.transform, tTell))
+                    r.renderingLayerMask |= Feel.HlLook.ActorLayer;
+        }
+
+        static bool Under(Transform t, Transform root) => root != null && t.IsChildOf(root);
 
         void BuildWalker(float h)
         {

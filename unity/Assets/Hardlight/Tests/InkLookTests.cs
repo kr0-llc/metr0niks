@@ -1,5 +1,6 @@
 using Hardlight.Runtime;
 using Hardlight.Runtime.Feel;
+using Hardlight.Sim;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -137,6 +138,94 @@ namespace Hardlight.Tests
                 Assert.That(prop.GetComponent<MeshRenderer>().renderingLayerMask & HlLook.ActorLayer, Is.EqualTo(0u));
             }
             finally { Object.DestroyImmediate(parent.gameObject); Object.DestroyImmediate(m); }
+        }
+
+        // ---- enemy primitives: real views through EnemyView.Make
+
+        static bool OnActorLayer(Renderer r) => (r.renderingLayerMask & HlLook.ActorLayer) != 0u;
+        static bool Glows(Renderer r) => r.sharedMaterial.GetColor("_EmissionColor").maxColorComponent > 0f;
+        static EnemyView Make(Transform parent, EnemyKind kind) =>
+            EnemyView.Make(parent, new Enemy { Id = 1, Kind = kind, R = 2.7f, H = 7.2f });
+
+        [Test]
+        public void Bulwark_BodyAndShieldGetTheActorLayer()
+        {
+            var parent = new GameObject("p").transform;
+            try
+            {
+                var v = Make(parent, EnemyKind.Bulwark).transform;
+                Assert.That(OnActorLayer(v.Find("scale/Body/Sphere").GetComponent<Renderer>()), Is.True, "the walker shell");
+                Assert.That(OnActorLayer(v.Find("shield/Cube").GetComponent<Renderer>()), Is.True, "the shield slab");
+            }
+            finally { Object.DestroyImmediate(parent.gameObject); }
+        }
+
+        [Test]
+        public void Bulwark_TellAndMarkStayOffTheActorLayer()
+        {
+            var parent = new GameObject("p").transform;
+            try
+            {
+                var v = Make(parent, EnemyKind.Bulwark).transform;
+                var tell = v.Find("scale/Body/tell").GetComponentsInChildren<Renderer>(true);
+                var mark = v.Find("mark").GetComponentsInChildren<Renderer>(true);
+                Assert.That(tell, Is.Not.Empty); Assert.That(mark, Is.Not.Empty);
+                foreach (var r in tell) Assert.That(OnActorLayer(r), Is.False, "tell " + r.name);
+                foreach (var r in mark) Assert.That(OnActorLayer(r), Is.False, "mark " + r.name);
+            }
+            finally { Object.DestroyImmediate(parent.gameObject); }
+        }
+
+        [TestCase(EnemyKind.Sniper)]
+        [TestCase(EnemyKind.Tick)]
+        [TestCase(EnemyKind.Bulwark)]
+        [TestCase(EnemyKind.Boss)]
+        public void RosterView_MarksMeshesAndGlowsButNoTellOrLine(EnemyKind kind)
+        {
+            var parent = new GameObject("p").transform;
+            try
+            {
+                int solid = 0, glow = 0;
+                foreach (var r in Make(parent, kind).GetComponentsInChildren<Renderer>(true))
+                {
+                    if (!(r is MeshRenderer)) Assert.That(OnActorLayer(r), Is.False, "line " + r.name);
+                    else if (r.transform.parent.name == "tell") Assert.That(OnActorLayer(r), Is.False, "tell " + r.name);
+                    else if (Glows(r)) { glow++; Assert.That(OnActorLayer(r), Is.True, "glow " + r.name); }
+                    else { solid++; Assert.That(OnActorLayer(r), Is.True, "solid " + r.name); }
+                }
+                Assert.That(solid, Is.GreaterThan(0)); Assert.That(glow, Is.GreaterThan(0));
+            }
+            finally { Object.DestroyImmediate(parent.gameObject); }
+        }
+
+        // With Tripo on, the primitive build is inactive at Make; F1 must find it already marked.
+        [TestCase(EnemyKind.Walker)]
+        [TestCase(EnemyKind.Drone)]
+        public void PrimitiveFallback_IsMarkedWhileInactive(EnemyKind kind)
+        {
+            bool before = TripoKit.Enabled;
+            TripoKit.Set(true);
+            var parent = new GameObject("p").transform;
+            EnemyView v = null;
+            try
+            {
+                v = Make(parent, kind);
+                var prim = v.transform.Find("scale");
+                Assert.That(prim.gameObject.activeSelf, Is.False, "Tripo hides the primitives");
+                int marked = 0;
+                foreach (var r in prim.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (r.transform.parent.name == "tell") { Assert.That(OnActorLayer(r), Is.False, "tell " + r.name); continue; }
+                    marked++; Assert.That(OnActorLayer(r), Is.True, "part " + r.name);
+                }
+                Assert.That(marked, Is.GreaterThan(0));
+            }
+            finally
+            {
+                if (v != null) TripoKit.Unregister(v);   // OnDestroy does not run in EditMode
+                Object.DestroyImmediate(parent.gameObject);
+                TripoKit.Set(before);
+            }
         }
     }
 }

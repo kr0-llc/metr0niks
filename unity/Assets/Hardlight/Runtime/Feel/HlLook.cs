@@ -18,7 +18,7 @@ namespace Hardlight.Runtime.Feel
         public static bool InkV2 = true;
 
         /// The rendering layer bit that marks actor renderers (mechs, enemies) for the jump-flood mask. Bit 8: bits 0 to 7 are
-        /// the light layers in TagManager. Set by TripoKit.Mount and (change request) the primitive fallbacks in ActorViews/EnemyView.
+        /// the light layers in TagManager. Set by TripoKit.Mount and, on enemy primitives, EnemyView.MarkActorParts.
         public const uint ActorLayer = 1u << 8;
 
         [Header("Lines (px at 1080p)")]
