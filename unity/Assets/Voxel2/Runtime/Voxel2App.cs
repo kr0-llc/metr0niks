@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -167,24 +168,26 @@ namespace Voxel2
             Chase = cam != null ? cam.GetComponent<ChaseCamera>() : null;
             if (Chase != null) { Chase.Target = Mech; Chase.enabled = false; }
             if (Viewer != null) Viewer.enabled = true;
-            Focus(0);
+            Mech.gameObject.SetActive(false);   // the Deluxe mech has no animations: hidden until D
+            Focus(DefaultTarget());
         }
 
-        public const float RobotRowZ = -16f;
+        public const float RobotRowZ = 0f, RobotSpacing = 4.5f;   // the robots stand along the road
+        public static readonly Vector3 DeluxeHome = new Vector3(0f, 0f, 8f);
 
         void BuildRobots()
         {
             var robots = catalogue.robots;
-            float x0 = -(robots.Length - 1) * 0.5f * PlinthSpacing;
+            float x0 = -(robots.Length - 1) * 0.5f * RobotSpacing;
             for (int i = 0; i < robots.Length; i++)
             {
                 var e = robots[i];
                 if (e.prefab == null) continue;
-                var at = new Vector3(x0 + i * PlinthSpacing, 0f, RobotRowZ);
+                var at = new Vector3(x0 + i * RobotSpacing, 0f, RobotRowZ);
                 var root = new GameObject("Robot " + e.name).transform; root.SetParent(world, false); root.position = at;
                 var plinth = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 plinth.name = "Plinth"; plinth.transform.SetParent(root, false);
-                plinth.transform.localScale = new Vector3(3.2f, PlinthHeight * 0.5f, 3.2f);
+                plinth.transform.localScale = new Vector3(3f, PlinthHeight * 0.5f, 3f);
                 plinth.transform.localPosition = new Vector3(0f, PlinthHeight * 0.5f, 0f);
                 plinth.GetComponent<Renderer>().sharedMaterial = Flat(new Color(0.18f, 0.18f, 0.2f));
                 var inst = Instantiate(e.prefab, root, false);
@@ -213,6 +216,8 @@ namespace Voxel2
             foreach (var r in inst.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, r.bounds.max.y);
             rig.Height = Mathf.Max(top, 0.5f);
             rig.SpeedScale = rig.Height / 6.5f * 2f;   // a 1.9 m robot walks about 4 m/s
+            rig.Home = Targets.First(t => t.RobotIndex == index).Root.position;
+            root.transform.position = rig.Home;
             rig.FbxVisual = vis;
             rig.Actor = inst.AddComponent<RobotActor>(); rig.Actor.Init(e);
             Transform spine = null;
@@ -300,7 +305,9 @@ namespace Voxel2
         void BuildMech()
         {
             var root = new GameObject("Mecha01"); root.transform.SetParent(world, false);
+            root.transform.position = DeluxeHome;
             Mech = root.AddComponent<MechRig>();
+            Mech.Home = DeluxeHome;
 
             // Rigid OBJ build: Torso node over Legs node, parts keep their shipped positions.
             var objVis = new GameObject("MechaObj").transform; objVis.SetParent(root.transform, false);
@@ -384,13 +391,23 @@ namespace Voxel2
                 skipMouse = true;   // the lock itself can deliver a big first delta
                 var t = Targets[FocusIndex];
                 Note = "";
-                if (t.RobotIndex < 0 && FocusIndex != 0)
+                if (t.RobotIndex < 0 && !(FocusIndex == 0 && DeluxeShown))
                 {
-                    // A person's plinth is not driveable: say so and put the focus on what is driven.
-                    Note = "Driving Mecha01 (Deluxe). Focus a robot or the mech to choose what to drive.";
-                    FocusIndex = 0;
+                    // A character plinth (or a hidden Deluxe) cannot be driven: go to the nearest animated robot.
+                    int near = NearestRobot(t.Bounds.center);
+                    Note = "Characters have no rig: driving " + Targets[near].Name + ".";
+                    FocusIndex = near; t = Targets[near];
                 }
-                Driven = t.RobotIndex >= 0 ? RobotRig(t.RobotIndex) : Mech;
+                if (t.RobotIndex >= 0)
+                {
+                    Driven = RobotRig(t.RobotIndex);
+                    if (t.Actor != null) t.Actor.gameObject.SetActive(false);   // its driveable copy takes its place
+                }
+                else
+                {
+                    Driven = Mech;
+                    Note = "Mecha01 Deluxe has no animation clips: movement, sprint and jump only.";
+                }
                 Mech.gameObject.SetActive(Driven == Mech);
                 foreach (var kv in robotRigs) kv.Value.gameObject.SetActive(kv.Value == Driven);
                 if (Chase != null) { Chase.Target = Driven; Chase.Orbit = Scheme == DriveScheme.ThirdPerson; Chase.SnapBehind(Driven.Heading); }
@@ -403,11 +420,60 @@ namespace Voxel2
                 Driven.Speed = 0f;
                 // Reset while still active so the Animator takes Walk=false and WalkSpeed=1.
                 foreach (var kv in robotRigs) { kv.Value.ResetPose(); kv.Value.gameObject.SetActive(false); }
-                Mech.gameObject.SetActive(true);
+                foreach (var t in Targets) if (t.Actor != null) t.Actor.gameObject.SetActive(true);
+                Mech.gameObject.SetActive(DeluxeShown);
                 Mech.ResetPose();
                 Driven = Mech;
                 Focus(FocusIndex);
             }
+        }
+
+        public bool DeluxeShown { get; private set; }
+
+        // The animated Mecha01 robot first, else the first robot, else the first target that is shown.
+        public int DefaultTarget()
+        {
+            int first = -1;
+            for (int i = 0; i < Targets.Count; i++)
+            {
+                if (Targets[i].RobotIndex < 0) continue;
+                if (first < 0) first = i;
+                if (Targets[i].Name == "Robot Mecha01") return i;
+            }
+            return first >= 0 ? first : 0;
+        }
+
+        // The Deluxe mech has no clips. Hidden by default; D shows it (part toggles and M only exist then).
+        public void SetDeluxe(bool on)
+        {
+            if (on == DeluxeShown) return;
+            DeluxeShown = on;
+            if (Mode == Voxel2Mode.Viewer) Mech.gameObject.SetActive(on);
+            if (on) Focus(0);
+            else if (FocusIndex == 0) Focus(DefaultTarget());
+        }
+
+        // [ and ] skip the Deluxe while it is hidden.
+        public void Step(int dir)
+        {
+            int n = Targets.Count, i = FocusIndex;
+            for (int k = 0; k < n; k++)
+            {
+                i = ((i + dir) % n + n) % n;
+                if (i != 0 || DeluxeShown) { Focus(i); return; }
+            }
+        }
+
+        int NearestRobot(Vector3 from)
+        {
+            int best = -1; float bd = float.MaxValue;
+            for (int i = 0; i < Targets.Count; i++)
+            {
+                if (Targets[i].RobotIndex < 0) continue;
+                float d = (Targets[i].Bounds.center - from).sqrMagnitude;
+                if (d < bd) { bd = d; best = i; }
+            }
+            return best;
         }
 
         public void FocusNextRobot()
@@ -421,7 +487,7 @@ namespace Voxel2
 
         public void SwapBuild()
         {
-            if (Mode != Voxel2Mode.Viewer || Mech.FbxVisual == null) return;   // M is a viewer key
+            if (Mode != Voxel2Mode.Viewer || !DeluxeShown || Mech.FbxVisual == null) return;   // M is a viewer key
             Mech.SetBuild(Mech.Active == MechRig.Build.Obj ? MechRig.Build.Fbx : MechRig.Build.Obj);
         }
 
@@ -479,8 +545,9 @@ namespace Voxel2
             {
                 if (kb.mKey.wasPressedThisFrame) SwapBuild();
                 if (kb.cKey.wasPressedThisFrame) ToggleCity();
-                if (kb.rightBracketKey.wasPressedThisFrame) Focus(FocusIndex + 1);
-                if (kb.leftBracketKey.wasPressedThisFrame) Focus(FocusIndex - 1);
+                if (kb.rightBracketKey.wasPressedThisFrame) Step(1);
+                if (kb.leftBracketKey.wasPressedThisFrame) Step(-1);
+                if (kb.dKey.wasPressedThisFrame) SetDeluxe(!DeluxeShown);
                 if (kb.rKey.wasPressedThisFrame) FocusNextRobot();
             }
             else

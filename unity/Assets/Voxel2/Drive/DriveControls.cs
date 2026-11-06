@@ -120,6 +120,17 @@ namespace Voxel2
 
     public static class ControlsHelp
     {
+        public static string[] ViewerLines(bool deluxeShown)
+        {
+            return new[]
+            {
+                "RMB orbit, wheel zoom, F reframe, [ ] previous or next, R next robot, C city street",
+                "Tab drives the focused robot (a character plinth goes to the nearest robot)",
+                deluxeShown ? "D hide the Deluxe mech; M swaps its OBJ and FBX builds" : "D show Deluxe mech (no animations)",
+                "H this panel",
+            };
+        }
+
         public static string[] Lines(DriveScheme scheme, bool hasActor, bool hasJumpClip)
         {
             var l = new System.Collections.Generic.List<string>();
@@ -135,7 +146,7 @@ namespace Voxel2
             }
             if (hasActor) { l.Add("Left mouse or F attack (pauses movement for the clip)"); l.Add("1-9 play a clip once, R respawn after Death"); }
             else l.Add("This unit has no animation clips");
-            l.Add("T switch scheme, Esc release or grab the cursor, H this panel, Tab back to the viewer");
+            l.Add("T switch scheme (torso twist needs a Spine bone), Esc release or grab the cursor, H this panel, Tab back to the viewer");
             return l.ToArray();
         }
     }
