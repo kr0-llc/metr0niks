@@ -1,0 +1,69 @@
+# Hardlight prototype spec
+
+Updated Nov 6, 2026 · @kr0 · The main playable build of [the GDD](../gdd.md). Rules live in the GDD; this file holds what is specific to Hardlight. Why a choice was made is in the [decision history](../../decisions/gdd-decisions.md) and the [TDD](../tdd.md). What is built right now is on `BOARD.md`.
+
+## Stack and layout
+
+- **Engine:** Unity 6000.6.5f1, URP, Input System only (no legacy `Input`), PC keyboard and mouse.
+- **Rules core:** `unity/Assets/Core/` (engine-free, shared) and `unity/Assets/Hardlight/Sim/` (engine-free). Views, input, feel, UI and netplay are in `Hardlight/{Runtime,Net,Gen,Ink,Shaders}`. Views read sim state and events and never write a rule.
+- **Determinism:** 60 Hz tick, same seed and inputs give the same `StateHash`. Golden hashes are in `Hardlight/Tests/HardlightGoldenHashTests.cs` and move with any rule change.
+- **Scenes** (`unity/Assets/Scenes/`): `HardlightRaid` (the game; menu Hardlight > Play Raid), `HardlightLab` (the combat sandbox with sliders and a spawn tool; Hardlight > Play Combat Sandbox), `HardlightShowroom` (assets and animations, no raid; Hardlight > Play Lab).
+- **Look:** the ink look (heavy brush outlines, hatching, neon on indigo, government units in red). Shader checks: Hardlight > Build > Preflight Shader Check.
+- **Save and net:** a versioned local JSON save (`CampaignSave`, version 2) and a campaign code; netplay protocol version 2 (`HlBuild.Protocol`, bump on any message change).
+
+## Scale and units
+
+The GDD's numbers are design units; Hardlight scales them in one file, `Hardlight/Sim/HlTune.cs`.
+
+| Quantity | Hardlight value |
+| --- | --- |
+| Length scale | design length × 6.25 (`LenK`) |
+| Speed scale | design speed × 1.82 (`SpeedK`, 8 ÷ 4.4) |
+| Mech size | 6.5 m tall (`MechScale` 0.65 of the first frame) |
+| Mech top speed | about 8 m/s, reached in 0.4 to 0.6 s |
+| Dash | 22 m/s for 0.4 s, about 8.8 m, 10 heat |
+| Jump-jet | one per airtime, 10 heat |
+| District | 400 × 336 × 96 m (`RaidGen`), 20 m streets |
+| Chunks | street level 12 m so a breach fits the mech, upper walls 8 m (`StreetChunk`, `UpperChunk`) |
+
+## Generated district
+
+- The district is generated from the climb's seed by the Raid generator in `Hardlight/Gen/`, meshed at 1 m voxels, with a nav layer baked for enemy flow fields.
+- Five bands from the Undercity up to the podium plaza; wave N lands in band N, 60 to 100 m from the mechs along the nav path. Wave 1 lands in sight of the insertion.
+- Checks every district passes: a walk from insertion to podium, at least 75% of the street in a clear square for two mechs, a clear arena at the top.
+
+## Controls (default keyboard and mouse)
+
+| Input | Action |
+| --- | --- |
+| WASD / arrows | Legs, camera-relative |
+| Mouse | Torso aim; the torso lags the crosshair and a diamond shows where it points |
+| Left mouse (hold) | Right-arm light gun |
+| Right mouse (press, hold, release) | Left-arm heavy: timing ring at the crosshair |
+| Q | Shoulder active |
+| Shift | Dash (ground or air) |
+| Space | Jump-jet (one per airtime) |
+| Tab | Toggle the Netsight map; keys 1 and 2 cast the hand abilities at the map cursor |
+| R | Ping |
+| 1, 2 (outside the map) | Call in a supply |
+| Esc | Pause (single-player) or close the map |
+| Enter / R | Main button of an overlay; after wave 5, extract |
+| F | After wave 5, call Overtime (host only in co-op) |
+
+## Camera and settings
+
+- **Camera:** chase camera. Settings picks the view: Chase (default), Far chase, Shoulder or Top-down, saved as `hl.camera`. Walls between the lens and the mech fade to a stipple; damage never moves or zooms the camera.
+- **Settings:** camera view, music volume, effects volume, `hl.music`, saved on this device. There is no reduced-effects setting and no remapping in this build.
+
+## Dev tools
+
+Backquote (`` ` ``) opens the dev console in the Editor or a development build; it holds the raid while open. `help` lists the commands. Commonly used: `level N`, `wave N`, `seed S`, `restart`, `scrap N`, `bandwidth N`, `give PART`, `fit SLOT PART`, `loadout PRESET`, `hand A B`, `unlock supply|slot3`, `cast ABILITY`, `god`, `noclip`, `freeze`, `infinite heat|bandwidth|ammo`, `timescale X`, `spawn KIND [elite] [n]`, `clear`, `killall`, `boss`, `tp`, `cam VIEW`, `netsight open|close`.
+
+## Tests and Unity from WSL
+
+- EditMode: `Hardlight.Tests`, `Hardlight.Gen.Tests`, `Hardlight.Feel.Tests`, `Hardlight.LabTests`, `Hardlight.Tests.Dev`, `Hardlight.Tests.QA`, and `Metr0niks.Core.Tests` for the shared core. PlayMode tests are in `Hardlight/Tests/PlayMode`.
+- Recipes for driving the Editor from the command line are in `.claude/skills/metr0niks-unity/SKILL.md` section 4 and in `BOARD.md` ("verified in Unity").
+
+## Known gaps against the GDD
+
+Check `BOARD.md` for the current state. Open at the time of writing: the Night sector condition is not built; Supply and the third Netsight slot are locked and the unlock rule is open (dev command only); the sim does not enforce ability locks (they live in the save); not every contract, sector condition, pod type, call-in or hazard prop in the GDD is implemented yet; the Bandwidth totals need a re-sweep with Mk III ability costs.

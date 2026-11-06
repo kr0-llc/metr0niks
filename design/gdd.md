@@ -2,7 +2,7 @@
 
 Updated Nov 6, 2026 · @kr0 · The previous voxel-prototype GDD is kept in [legacy/voxel-gdd.md](legacy/voxel-gdd.md)
 
-This GDD holds the rules of Metr0niks, as played in its current prototype, Hardlight. It holds rules only. The reasons are in the [decision history](../decisions/gdd-decisions.md), ideas not adopted are in [proposals](proposals.md), and open calls are in [open questions](open-questions.md). Every number is a starting value for the tuning sweep ([tuning history](../tuning-runs/README.md)). Lengths and speeds are written in design units and the build scales them (see Mech building, Scale). Rules live in the shared rules core and the views only draw them ([TDD](tdd.md)).
+This GDD holds the rules of Metr0niks, the game. It is not tied to one build: lengths and speeds are design units, and everything specific to a prototype (engine, scale, key bindings, camera views, generated sizes, dev tools, status) lives in that prototype's own spec in [prototypes/](prototypes/README.md). It holds rules only. The reasons are in the [decision history](../decisions/gdd-decisions.md), ideas not adopted are in [proposals](proposals.md), and open calls are in [open questions](open-questions.md). Every number is a starting value for the tuning sweep ([tuning history](../tuning-runs/README.md)). Lengths and speeds are written in design units and the build scales them (see Mech building, Scale). Rules live in the shared rules core and the views only draw them ([TDD](tdd.md)).
 
 ## Overview
 
@@ -18,7 +18,7 @@ Metr0niks is a third-person co-op mech brawler in a megacity that covers the wor
 
 **Audience:** players who want a fun, arcade-like action game with good music: fans of Sonic, Jet Set Radio, Risk of Rain, the GameCube mech games and a little Mega Man.
 
-**Scope:** the Raid, single-player or co-op with one mech per player, on PC with keyboard and mouse, built in Unity. Districts are generated from a seed.
+**Scope:** the Raid, single-player or co-op with one mech per player, on PC with keyboard and mouse. Districts are procedurally generated from a seed.
 
 **Non-goals:** no PvP, no other game modes, no touch controls, no accounts or server-held saves, no rejoining a raid, no map damage that carries between raids, and no accessibility options in this version (no remappable keys, colour-blind modes or reduced-effects setting). Production milestones and pricing are not part of this GDD.
 
@@ -140,7 +140,7 @@ A third-person twin-stick: the legs and the torso are controlled separately, so 
 | F | After wave 5, call Overtime (the host only, in co-op) |
 | 1, 2 | Outside the map, call in the supply in that slot at the cursor |
 
-- **Camera:** a chase camera behind the mech. Settings picks the view: Chase (default), Far chase, Shoulder or Top-down. Walls between the lens and the mech fade to a stipple so the mech is never lost. Taking damage never moves or zooms the camera. Screen shake comes from your own heavy shots, rail shots and mortar launches, blasts, a walker's charge hitting you, chunks breaking, collapses and pod landings.
+- **Camera:** a third-person camera behind the mech; how many views it offers is a prototype choice. Walls between the lens and the mech fade to a stipple so the mech is never lost. Taking damage never moves or zooms the camera. Screen shake comes from your own heavy shots, rail shots and mortar launches, blasts, a walker's charge hitting you, chunks breaking, collapses and pod landings.
 - **Low health:** below 35% armor the armor bar turns red and a dark red vignette creeps in from the screen edges, up to 75% opacity at 0%. Collapse shadows and pod markers always draw on top of the vignette.
 - **Aiming:** the crosshair ray follows the first solid face under the cursor and snaps to an enemy under it. That snap is how you target the rooftop sniper. The torso lags the crosshair; a diamond shows where it really points.
 
@@ -217,7 +217,7 @@ Collapse, hazard and pod-strike damage to enemies scales with the level instead 
 | Timing multipliers | 2, 1, 0.5 |
 | Heat per heavy shot | 28 |
 | Minigun heat per shot | 3.2 |
-| Dash | 22 m/s for 0.4 s (about 8.8 m), 10 heat |
+| Dash | 10 heat; speed, distance and duration are set per prototype |
 | Jump-jet | one per airtime, 10 heat |
 | Heat drain per second | 20 |
 | Overheat lockout | 3 s |
@@ -282,7 +282,7 @@ A mech is a frame with six slots: Core, Arm-R, Arm-L, Shoulder, Legs and Reactor
 | Heat | How fast you heat up and how fast you cool, as in Combat |
 
 - **Base stats:** power 100, armor 100, speed 100, weight 60 and heat 100. The starter parts bring weight to exactly 100, so the starter mech lands on the baselines.
-- **Scale:** the build multiplies design lengths by 6.25 and design speeds by 1.82, with durations set so each length and speed pair still lands. Top speed is about 8 m/s and reaches it in 0.4 to 0.6 s. The mech is 6.5 m tall. Every scaled value lives in one tuning file.
+- **Scale:** every length and speed in this GDD is a design unit. Each prototype scales them to its own world and sets durations so each length and speed pair still lands; the mech reaches top speed in 0.4 to 0.6 s. Scaled values live in one tuning file per prototype.
 - **Turning:** legs turn at 7 and the torso at 11 radians per second, scaled by weight. Siege treads halve both and the bunker-buster cuts torso turning by 25%.
 - **Armor:** one pool per mech. The Nanite repair core restores 2 armor per second after 3 s without damage.
 - **Legs and ability:** the legs set the dash. Jump-jets dash in your drive direction. Siege treads have no dash or jet and are immune to walker shoves and recoil.
@@ -433,7 +433,7 @@ Sources that scale are multiplied by 1 + 0.10 × (level − 1) and rounded.
 
 The district is built from voxels, and anything resting on something else can fall.
 
-- **Supports:** voxels group into chunks. A chunk breaks into debris once it has lost more than 20% of its voxels. Street-level chunks are 12 m so a breach fits the mech. Pillars and buildings hold up what is above them; deck spans never hold each other up.
+- **Supports:** voxels group into chunks. A chunk breaks into debris once it has lost more than 20% of its voxels. Chunks at street level are sized so a breach fits the mech (the size is set per prototype). Pillars and buildings hold up what is above them; deck spans never hold each other up.
 - **Damage stages:** a chunk shows cracks at 66% and 33% of its health before it breaks.
 - **Collapse:** after a chunk breaks, anything no longer connected to the ground falls as one piece. Break one pillar and the deck is cantilevered; break two neighbours and the span between them falls.
 - **Warning:** a loose piece creaks for 0.9 s and its ground footprint shades red before it falls. Shadows always draw above the low-health vignette.
@@ -494,7 +494,7 @@ A district places the props it needs; each prototype draws them in its own look.
 
 Each climb generates its own district from the seed: a city block set between the street and the podium, with the same rules every time.
 
-- **Shape:** a street grid at 1 m voxels with buildings of varied height, plazas, alleys and a raised overpass deck on pillars. Street level is 12 m clear overhead so a mech walks upright; the deck spans are the main collapse targets.
+- **Shape:** a street grid with buildings of varied height, plazas, alleys and a raised overpass deck on pillars. Street level has headroom for a standing mech; the deck spans are the main collapse targets. Sizes are set per prototype.
 - **Bands:** the district is read in five bands from the Undercity up to the podium plaza. Wave N lands in band N, so the raid climbs; the finale at level 5 is the open arena at the top, where the Warden fights.
 - **Routes:** every district is connected: a mech can walk from the insertion up to the podium by a ramp or a grand stair, and a broken chunk opens a route or reroutes the flow of enemies around the rubble.
 - **Drop-in:** player 1 lands at the insertion and player 2 lands beside them.
@@ -537,7 +537,7 @@ Title → briefing → garage → drop in → five waves → extract, or Overtim
 - **Overtime prompt:** after wave 5, two buttons, Extract (Enter or R) and Overtime (F), with a 6 s countdown that extracts when it runs out.
 - **Climb over:** the raid report with the raid scrap shown as lost, the level you reached, and a New climb button that opens the garage at level 1 on a new seed.
 - **Victory:** after extracting level 5: the climb is won, with a button that starts a new climb (see Raid rules).
-- **Settings:** camera view (Chase, Far chase, Shoulder, Top-down), music volume and effects volume, saved on this device.
+- **Settings:** music volume and effects volume at least, plus any options a prototype offers (camera views, for example), saved on this device.
 
 ### Match stats
 
@@ -671,5 +671,6 @@ Direction: synthwave and retrowave. Music uses analog-style synth bass, gated re
 - [Open questions](open-questions.md)
 - [Level design](level-design.md) and [city planning](city-planning.md)
 - [Tuning history](../tuning-runs/README.md)
+- [Prototype specs](prototypes/README.md): [Hardlight](prototypes/hardlight.md) and [Voxel2](prototypes/voxel2.md)
 - [Legacy voxel GDD](legacy/voxel-gdd.md)
 - Art: `art/` (bible, specs, canon)

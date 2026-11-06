@@ -40,7 +40,7 @@ The three read-only specialists take a YAML brief and write a JSON report checke
 
 | Folder | What lives there | Who writes |
 | --- | --- | --- |
-| `design/` | `gdd.md` (rules only), `tdd.md`, `proposals.md`, `level-design.md`, `gdd-template.md` | architect, with kr0 |
+| `design/` | `gdd.md` (general rules only, no build specifics), `prototypes/` (one spec per prototype: Hardlight, Voxel2), `tdd.md`, `proposals.md`, `level-design.md`, `gdd-template.md` | architect, with kr0 |
 | `decisions/` | `gdd-decisions.md`, `tdd-decisions.md`, `lore-decisions.md`, and option papers | architect |
 | `lore/` | The lore bible: the one source of truth for the fiction. Canon only by kr0 | kr0, architect; lore-writer in `_proposed/` |
 | `content/text/` | Dialogue, quest, item and codex text, each line grounded in lore ids | lore-writer drafts, kr0 accepts |

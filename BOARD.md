@@ -134,6 +134,10 @@ First Unity run of GDD-D74 to D79 (Editor 6000.6.5f1, Windows checkout `F:\Devel
 - **Juicer next (Blackout):** off glyph on every enemy kind, boss resist cue, drone fall 1.2 to 1.8 s, music duck, 2 s reboot warning; stale text: `NetsightScreen.cs:162` "MARKED PILLAR", `HlEvents.cs:62`, `HlBlackoutFx.cs:38`, dead `AddCrack`, `HardlightNetsightTests.cs:26`.
 - **Still to build:** Night sector condition (own slice); the unlock rule for Supply and the third Netsight slot (dev command only).
 
+## GDD is general; prototype specs split out (2026-11-06)
+
+GDD-D80 (kr0): `design/gdd.md` holds the rules in design units and no build specifics; Hardlight's stack, scale, controls, camera, dev tools and gaps are in `design/prototypes/hardlight.md`, Voxel2's in `design/prototypes/voxel2.md`, index in `design/prototypes/README.md`. No rule changed. New prototype: add a spec, a README row and an INDEX row.
+
 ## Open for kr0
 
 All of these are also on the Review Desk.
