@@ -46,12 +46,13 @@ Downloaded by kr0 into `G:\My Drive\Metr0niks`, imported with `AssetDatabase.Imp
 - `UnityPackages/VoxelCyberpunkCity`: Buildings, Props, Billboards, RoadModules, FullBuildings, each FBX + prefab + materials.
 - `UnityPackages/Monogon_Common`: grid material and texture and `ToggleLights.cs` only (the robot prefabs reference it).
 - **Left out on import (deleted, not used):** `FollowPlayer.cs` and `ThirdPerson.cs` (legacy `UnityEngine.Input`, throws in an Input-System-only project), `PostProcess_monogon.asset`, `LightingSetting_monogon.lighting`, the three demo scenes (robots `Showcase`, `DemoPlayer`, city `Showcase`), the nine `Player_*` demo prefabs. Nothing instantiates the three remaining Monogon pieces; `ToggleLights` is inert.
+- 107 of the fbx/obj `.meta` files differ from the package's own metas because Unity re-serialised the importer settings on import; no pack asset (fbx, png, prefab) or `.mat` differs from the package.
 - All 30 pack materials use the Built-in `Standard` shader. The viewer removes the prefabs' point lights on its instances (they would also crowd URP's per-object light limit).
 - The robot prefabs ship with **no controller assigned** on their Animator; Voxel2 assigns `<Name>_Animator` at runtime.
 
 ### Robot animation (found through Unity, 2026-11-06)
 
-Every `<Name>_Animator.controller` has the parameters **`Walk` (bool), `WalkSpeed` (float, the walk or run state's speed multiplier), `Attack` (trigger)**. Drive mode sets `Walk` when moving and `WalkSpeed` 0.8 to 1.4 with speed. Robots are about 0.8 to 2.1 m tall as shipped (Mecha01 robot 1.87 m).
+Every `<Name>_Animator.controller` has the parameters **`Walk` (bool), `WalkSpeed` (float, the walk or run state's speed multiplier), `Attack` (trigger)**. Drive mode sets `Walk` when moving and `WalkSpeed` 0.8 to 1.4 with speed. Robot heights, measured from the prefabs' renderer bounds in Unity (m): Arachnodroid 1.17, MobileStorage 1.37, QuadrupedTank 1.72, ReconBot 1.76, FieldFighter 1.77, MechaTrooper 1.78, CompanionBot 1.85, Mecha01 1.87, MechaGolem 1.94.
 
 | Robot | Clips in its FBX |
 | --- | --- |

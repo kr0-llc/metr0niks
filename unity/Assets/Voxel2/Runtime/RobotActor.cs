@@ -16,7 +16,10 @@ namespace Voxel2
         public int ClipIndex { get; private set; } = -1;
         PlayableGraph graph;
         AnimationClipPlayable cp;
-        bool hasWalk, hasSpeed, hasAttack;
+        bool hasWalk, hasSpeed, hasAttack, paramsRead;
+        public bool WalkRequested { get; private set; }
+        public float SpeedRequested { get; private set; } = 1f;
+        public bool GraphValid => graph.IsValid();
 
         public void Init(RobotEntry e)
         {
@@ -32,14 +35,16 @@ namespace Voxel2
             DestroyGraph();
             ClipMode = false; ClipIndex = -1;
             Animator.runtimeAnimatorController = Entry.controller;
-            hasWalk = hasSpeed = hasAttack = false;
-            if (Entry.controller != null)
+            if (Entry.controller != null && !paramsRead && Animator.isActiveAndEnabled)   // read once, while active
+            {
+                paramsRead = true;
                 foreach (var p in Animator.parameters)
                 {
                     if (p.name == WalkParam) hasWalk = true;
                     else if (p.name == SpeedParam) hasSpeed = true;
                     else if (p.name == AttackParam) hasAttack = true;
                 }
+            }
         }
 
         public void PlayClip(int index)
@@ -58,9 +63,13 @@ namespace Voxel2
         public void SetLocomotion(bool walk, float speedMultiplier)
         {
             if (ClipMode || Animator == null) return;
+            WalkRequested = walk; SpeedRequested = speedMultiplier;
             if (hasWalk) Animator.SetBool(WalkParam, walk);
             if (hasSpeed) Animator.SetFloat(SpeedParam, speedMultiplier);
         }
+
+        // The controller's rest values (Walk false, WalkSpeed 1). Call while the object is active.
+        public void RestLocomotion() { SetLocomotion(false, 1f); }
 
         public void Attack() { if (!ClipMode && hasAttack) Animator.SetTrigger(AttackParam); }
 
@@ -70,6 +79,7 @@ namespace Voxel2
         }
 
         void DestroyGraph() { if (graph.IsValid()) graph.Destroy(); }
+        public void Release() { DestroyGraph(); ClipMode = false; ClipIndex = -1; }
         void OnEnable() { if (Entry != null && Animator != null && Animator.runtimeAnimatorController == null) PlayController(); }
         void OnDisable() { DestroyGraph(); if (ClipMode) { ClipMode = false; ClipIndex = -1; } }
         void OnDestroy() { DestroyGraph(); }

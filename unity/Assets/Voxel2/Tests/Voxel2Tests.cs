@@ -203,6 +203,97 @@ namespace Voxel2.Tests
         }
     }
 
+    public class Voxel2DriveFlowTests
+    {
+        static Voxel2App Make(UnityEngine.SceneManagement.Scene scene)
+        {
+            var camGo = new GameObject("cam");
+            var cam = camGo.AddComponent<Camera>();
+            camGo.AddComponent<ViewerCamera>(); camGo.AddComponent<ChaseCamera>();
+            SceneManager.MoveGameObjectToScene(camGo, scene);
+            var go = new GameObject("app");
+            SceneManager.MoveGameObjectToScene(go, scene);
+            var app = go.AddComponent<Voxel2App>();
+            app.Configure(AssetDatabase.LoadAssetAtPath<PackCatalogue>(Voxel2SceneBuilder.CataloguePath),
+                AssetDatabase.LoadAssetAtPath<Material>(Voxel2SceneBuilder.MaterialPath), cam);
+            app.BuildWorld();
+            return app;
+        }
+
+        [Test] public void TabFromAPlinthRefocusesOnTheMechAndSaysSo()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var app = Make(scene);
+                app.Focus(2);   // a person plinth
+                app.SetMode(Voxel2Mode.Drive);
+                Assert.AreSame(app.Mech, app.Driven);
+                Assert.AreEqual(0, app.FocusIndex);
+                StringAssert.Contains("Focus a robot", app.Note);
+                app.SetMode(Voxel2Mode.Viewer);
+                Assert.AreEqual("", app.Note);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); Cursor.lockState = CursorLockMode.None; }
+        }
+
+        [Test] public void MIsIgnoredWhileDrivingAndEscResetsTheMech()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var app = Make(scene);
+                app.SetMode(Voxel2Mode.Drive);
+                var before = app.Mech.Active;
+                app.SwapBuild();
+                Assert.AreEqual(before, app.Mech.Active, "M does nothing in Drive");
+                for (int i = 0; i < 30; i++) app.Driven.Drive(new Vector2(0f, 1f), 20f, 0.016f);
+                Assert.Greater(app.Mech.transform.position.magnitude, 0.5f);
+                app.SetMode(Voxel2Mode.Viewer);
+                Assert.AreEqual(Vector3.zero, app.Mech.transform.position);
+                Assert.AreEqual(0f, app.Mech.Heading);
+                app.SwapBuild();
+                Assert.AreNotEqual(before, app.Mech.Active, "M works again in the viewer");
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); Cursor.lockState = CursorLockMode.None; }
+        }
+
+        [Test] public void LeavingDriveRestsTheRobotLocomotionParameters()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var app = Make(scene);
+                app.Focus(app.Targets.FindIndex(t => t.RobotIndex >= 0));
+                app.SetMode(Voxel2Mode.Drive);
+                var actor = app.Driven.Actor;
+                for (int i = 0; i < 30; i++) app.Driven.Drive(new Vector2(0f, 1f), 0f, 0.016f);
+                Assert.IsTrue(actor.WalkRequested);
+                app.SetMode(Voxel2Mode.Viewer);
+                Assert.IsFalse(actor.WalkRequested);
+                Assert.AreEqual(1f, actor.SpeedRequested);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); Cursor.lockState = CursorLockMode.None; }
+        }
+
+        [Test] public void ReleaseDestroysTheClipGraph()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var app = Make(scene);
+                var actor = app.Targets.First(t => t.Actor != null).Actor;
+                actor.PlayClip(0);
+                Assert.IsTrue(actor.ClipMode);
+                Assert.IsTrue(actor.GraphValid);
+                actor.Release();
+                Assert.IsFalse(actor.GraphValid);
+                Assert.IsFalse(actor.ClipMode);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+    }
+
     public class MechRigTests
     {
         static (GameObject go, MechRig rig) NewRig()
@@ -250,6 +341,29 @@ namespace Voxel2.Tests
                 Assert.AreEqual(MechRig.TorsoLimit, Mathf.Abs(rig.TorsoRelative), 1e-3f);
             }
             finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test] public void SpineTwistNeverCompounds()
+        {
+            var parent = new GameObject("parent");
+            var spine = new GameObject("Spine"); spine.transform.SetParent(parent.transform, false);
+            var go = new GameObject("rig");
+            try
+            {
+                var rest = Quaternion.Euler(0f, 15f, 0f);
+                spine.transform.localRotation = rest;
+                var rig = go.AddComponent<MechRig>();
+                rig.SetFbxSpine(spine.transform);
+                rig.TorsoRelative = 40f;
+                var want = Quaternion.AngleAxis(40f, Vector3.up) * rest;
+                for (int i = 0; i < 100; i++) rig.ApplyAnimatedTwist();   // an Animator state with no Spine curve
+                Assert.Less(Quaternion.Angle(spine.transform.localRotation, want), 0.01f, "stable over 100 frames");
+                var animated = Quaternion.Euler(10f, 0f, 0f);             // the Animator writes a new pose
+                spine.transform.localRotation = animated;
+                for (int i = 0; i < 100; i++) rig.ApplyAnimatedTwist();
+                Assert.Less(Quaternion.Angle(spine.transform.localRotation, Quaternion.AngleAxis(40f, Vector3.up) * animated), 0.01f);
+            }
+            finally { Object.DestroyImmediate(go); Object.DestroyImmediate(parent); }
         }
 
         [Test] public void SwapBuildTogglesVisualsAndThePanelParts()

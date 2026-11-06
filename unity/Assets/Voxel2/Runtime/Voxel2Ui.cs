@@ -81,7 +81,7 @@ namespace Voxel2
         void RobotPanel(RobotActor a)
         {
             GUILayout.Label("Robot animation (R: next robot)");
-            if (GUILayout.Toggle(!a.ClipMode, "Controller (" + a.Entry.controller.name + ")") && a.ClipMode) a.PlayController();
+            if (GUILayout.Toggle(!a.ClipMode, "Controller (" + (a.Entry.controller != null ? a.Entry.controller.name : "none") + ")") && a.ClipMode) a.PlayController();
             for (int i = 0; i < a.Entry.clips.Length; i++)
             {
                 var c = a.Entry.clips[i];
@@ -93,6 +93,7 @@ namespace Voxel2
         void DriveHud(float w, float h)
         {
             var m = app.Driven;
+            if (!string.IsNullOrEmpty(app.Note)) GUI.Label(new Rect(10, 60, 700, 24), app.Note);
             GUI.Label(new Rect(10, 10, 620, 70),
                 "Voxel2 drive: " + app.DrivenName + "  (WASD: legs, mouse X: torso, Tab/Esc: viewer)\n" +
                 $"{(m.Actor != null ? "Animator walk" : "build " + m.Active)}   speed {m.Speed:F1} m/s   legs {m.Heading:F0} deg   torso twist {m.TorsoRelative:F0} deg" +

@@ -19,7 +19,8 @@ namespace Voxel2
         public Build Active { get; private set; } = Build.Obj;
         public bool FbxHasTorsoBone => SpineBone != null;
 
-        Quaternion spineLocal0;
+        Quaternion spineLocal0, spineLastBase, spineLastApplied;
+        bool spineHasApplied;
         Vector3 spineAxisInParent;
         float phase;
         readonly System.Collections.Generic.Dictionary<string, Renderer> parts = new System.Collections.Generic.Dictionary<string, Renderer>();
@@ -33,6 +34,7 @@ namespace Voxel2
             SpineBone = spine;
             if (spine == null) return;
             spineLocal0 = spine.localRotation;
+            spineHasApplied = false;
             // World up expressed in the bone's parent space, taken at rest (heading 0).
             spineAxisInParent = Quaternion.Inverse(spine.parent.rotation) * Vector3.up;
         }
@@ -47,6 +49,7 @@ namespace Voxel2
         public void ResetPose()
         {
             transform.position = Vector3.zero; Heading = AimYaw = Speed = TorsoRelative = 0f; phase = 0f;
+            if (Actor != null) Actor.RestLocomotion();
             Apply(0f);
         }
 
@@ -79,7 +82,8 @@ namespace Voxel2
             if (Actor != null)
             {
                 // Walk (bool) and WalkSpeed (float, the walk state's speed multiplier) exist in every robot controller.
-                Actor.SetLocomotion(Speed > 0.1f * SpeedScale, Mathf.Lerp(0.8f, 1.4f, Mathf.Clamp01(Speed / (MaxSpeed * SpeedScale))));
+                bool moving = Speed > 0.1f * SpeedScale;
+                Actor.SetLocomotion(moving, moving ? Mathf.Lerp(0.8f, 1.4f, Mathf.Clamp01(Speed / (MaxSpeed * SpeedScale))) : 1f);
                 return;
             }
             // No walk clip exists in the FBX: a small footfall bob gives the slide some weight.
@@ -89,11 +93,19 @@ namespace Voxel2
             if (FbxVisual != null) FbxVisual.localPosition = new Vector3(0f, bob, 0f);
         }
 
-        // After the Animator has written the pose, twist the torso bone on top of it.
-        void LateUpdate()
+        // After the Animator has written the pose, twist the torso bone on top of it. Never compounds: when the
+        // Animator left the bone alone (a state with no Spine curve) the base is the one captured last frame.
+        void LateUpdate() { if (Actor != null) ApplyAnimatedTwist(); }
+
+        public void ApplyAnimatedTwist()
         {
-            if (Actor != null && SpineBone != null)
-                SpineBone.localRotation = Quaternion.AngleAxis(TorsoRelative, spineAxisInParent) * SpineBone.localRotation;
+            if (SpineBone == null) return;
+            var cur = SpineBone.localRotation;
+            var baseRot = spineHasApplied && Quaternion.Angle(cur, spineLastApplied) < 0.001f ? spineLastBase : cur;
+            spineLastBase = baseRot;
+            SpineBone.localRotation = Quaternion.AngleAxis(TorsoRelative, spineAxisInParent) * baseRot;
+            spineLastApplied = SpineBone.localRotation;
+            spineHasApplied = true;
         }
     }
 }

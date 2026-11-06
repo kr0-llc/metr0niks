@@ -33,6 +33,7 @@ namespace Voxel2
         public ViewerCamera Viewer { get; private set; }
         public ChaseCamera Chase { get; private set; }
         public bool Built { get; private set; }
+        public string Note { get; private set; } = "";
         public string FbxNote { get; private set; } = "";
 
         readonly List<Material> owned = new List<Material>();
@@ -380,6 +381,13 @@ namespace Voxel2
             {
                 skipMouse = true;   // the lock itself can deliver a big first delta
                 var t = Targets[FocusIndex];
+                Note = "";
+                if (t.RobotIndex < 0 && FocusIndex != 0)
+                {
+                    // A person's plinth is not driveable: say so and put the focus on what is driven.
+                    Note = "Driving Mecha01 (Deluxe). Focus a robot or the mech to choose what to drive.";
+                    FocusIndex = 0;
+                }
                 Driven = t.RobotIndex >= 0 ? RobotRig(t.RobotIndex) : Mech;
                 Mech.gameObject.SetActive(Driven == Mech);
                 foreach (var kv in robotRigs) kv.Value.gameObject.SetActive(kv.Value == Driven);
@@ -387,9 +395,12 @@ namespace Voxel2
             }
             else
             {
+                Note = "";
                 Driven.Speed = 0f;
-                foreach (var kv in robotRigs) { kv.Value.gameObject.SetActive(false); kv.Value.ResetPose(); }
+                // Reset while still active so the Animator takes Walk=false and WalkSpeed=1.
+                foreach (var kv in robotRigs) { kv.Value.ResetPose(); kv.Value.gameObject.SetActive(false); }
                 Mech.gameObject.SetActive(true);
+                Mech.ResetPose();
                 Driven = Mech;
                 Focus(FocusIndex);
             }
@@ -406,7 +417,7 @@ namespace Voxel2
 
         public void SwapBuild()
         {
-            if (Mech.FbxVisual == null) return;
+            if (Mode != Voxel2Mode.Viewer || Mech.FbxVisual == null) return;   // M is a viewer key
             Mech.SetBuild(Mech.Active == MechRig.Build.Obj ? MechRig.Build.Fbx : MechRig.Build.Obj);
         }
 
