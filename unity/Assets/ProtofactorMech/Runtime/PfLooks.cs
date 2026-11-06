@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using FrameMech;
+using Hardlight.Runtime.Feel;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -16,6 +18,7 @@ namespace ProtofactorMech
     public class PfLook
     {
         public string Name;
+        public bool Ink;                             // Hardlight's ink look v2 instead of the pack's own materials
         public int Skin;
         public Color Floor = Color.gray, Block = Color.gray;
         public Color Sun = Color.white;
@@ -26,7 +29,8 @@ namespace ProtofactorMech
         public float FogDensity;
     }
 
-    // Keys 1 to 5 restyle the range and the pilot's skin; G steps the pilot's skin on its own. The target mechs keep their own colours.
+    // Keys 1 to 6 restyle the range and the pilot's skin; G steps the pilot's skin on its own. The target mechs keep their own colours.
+    // The ink look swaps every surface to Hardlight's InkLit and turns the ink pass on. Works on copies so the pack's materials stay as shipped.
     public class PfLooks : MonoBehaviour
     {
         public PfLook[] Looks;
@@ -35,13 +39,21 @@ namespace ProtofactorMech
         public Camera Cam;
         public Material Floor, Block;
         public Transform Pilot;
+        public Transform[] Dressed, Scenery;
+        public FmInk Ink;
+        public Shader InkLit;
+        public Color InkTint = new Color(0.75f, 0.75f, 0.8f);
 
         public int Index { get; private set; }
         public int Skin { get; private set; }
         public string LookName => Looks[Index].Name;
         public string SkinName => Skins[Skin].Name;
 
-        readonly List<Renderer> worn = new List<Renderer>();
+        struct Slot { public Renderer R; public Material[] Own; public bool Worn; }
+
+        readonly List<Slot> slots = new List<Slot>();
+        readonly Dictionary<Material, Material> inked = new Dictionary<Material, Material>();
+        Material inkFloor, inkBlock;
 
         void Awake()
         {
@@ -51,7 +63,19 @@ namespace ProtofactorMech
                 if (r.sharedMaterial == Floor) r.sharedMaterial = floor;
                 else if (r.sharedMaterial == Block) r.sharedMaterial = block;
             Floor = floor; Block = block;
-            worn.AddRange(Pilot.GetComponentsInChildren<Renderer>(true));
+            inkFloor = InkOf(Floor, true); inkBlock = InkOf(Block, true);
+            foreach (var t in Scenery) Dress(t, false, false);
+            foreach (var t in Dressed) Dress(t, true, false);
+            Dress(Pilot, true, true);
+        }
+
+        void Dress(Transform root, bool actor, bool worn)
+        {
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (actor) r.renderingLayerMask |= HlLook.ActorLayer;   // the ink look's jump-flood silhouette
+                slots.Add(new Slot { R = r, Own = r.sharedMaterials, Worn = worn });
+            }
         }
 
         void Start() { Set(0); }
@@ -60,11 +84,15 @@ namespace ProtofactorMech
         {
             Index = Mathf.Clamp(i, 0, Looks.Length - 1);
             var l = Looks[Index];
-            Wear(l.Skin);
+            Skin = l.Skin;
+            Paint();
+            Ink.Set(l.Ink);
             Sun.color = l.Sun; Sun.intensity = l.SunIntensity;
             Sun.transform.rotation = Quaternion.Euler(l.SunAngle);
             Floor.SetColor("_BaseColor", l.Floor);
             Block.SetColor("_BaseColor", l.Block);
+            inkFloor.SetColor("_BaseColor", l.Floor);
+            inkBlock.SetColor("_BaseColor", l.Block);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = l.Ambient;
             RenderSettings.fog = l.FogDensity > 0f;
@@ -75,24 +103,47 @@ namespace ProtofactorMech
             Cam.backgroundColor = l.Sky;
         }
 
-        void Wear(int skin)
+        // The ink twin of a material: InkLit with the same base map. The range keeps its look's colours.
+        Material InkOf(Material m, bool range = false)
         {
-            Skin = skin;
-            var s = Skins[skin];
-            foreach (var r in worn)
+            if (inked.TryGetValue(m, out var c)) return c;
+            c = new Material(InkLit) { name = "Ink " + m.name };
+            if (m.HasProperty("_BaseMap")) c.SetTexture("_BaseMap", m.GetTexture("_BaseMap"));
+            if (m.HasProperty("_BaseMap")) c.SetTextureScale("_BaseMap", m.GetTextureScale("_BaseMap"));
+            c.SetColor("_BaseColor", range ? m.GetColor("_BaseColor") : InkTint);
+            c.SetFloat("_SeeThrough", 0f);
+            c.SetFloat("_MapSaturation", 0.8f);
+            c.enableInstancing = true;
+            inked[m] = c;
+            return c;
+        }
+
+        Material Worn(Material m)
+        {
+            var s = Skins[Skin];
+            string n = m.name;
+            if (n.StartsWith("M_QuadrapedMechCockpit")) return m;
+            if (n.StartsWith("M_QuadrapedMech")) return s.Hull;
+            if (n.StartsWith("M_Cannon")) return s.Cannon;
+            if (n.StartsWith("M_Minigun")) return s.Gun;
+            if (n.StartsWith("M_MissileRack")) return s.Rack;
+            return m;
+        }
+
+        void Paint()
+        {
+            bool ink = Looks[Index].Ink;
+            foreach (var s in slots)
             {
-                var mats = r.sharedMaterials;
+                var mats = new Material[s.Own.Length];
                 for (int i = 0; i < mats.Length; i++)
                 {
-                    if (mats[i] == null) continue;
-                    string n = mats[i].name;
-                    if (n.StartsWith("M_QuadrapedMechCockpit")) continue;
-                    if (n.StartsWith("M_QuadrapedMech")) mats[i] = s.Hull;
-                    else if (n.StartsWith("M_Cannon")) mats[i] = s.Cannon;
-                    else if (n.StartsWith("M_Minigun")) mats[i] = s.Gun;
-                    else if (n.StartsWith("M_MissileRack")) mats[i] = s.Rack;
+                    var m = s.Own[i];
+                    if (m != null && s.Worn) m = Worn(m);
+                    if (ink && m != null) m = m == Floor ? inkFloor : m == Block ? inkBlock : InkOf(m);
+                    mats[i] = m;
                 }
-                r.sharedMaterials = mats;
+                s.R.sharedMaterials = mats;
             }
         }
 
@@ -102,7 +153,7 @@ namespace ProtofactorMech
             if (k == null) return;
             for (int i = 0; i < Looks.Length && i < 9; i++)
                 if (k[Key.Digit1 + i].wasPressedThisFrame) Set(i);
-            if (k.gKey.wasPressedThisFrame) Wear((Skin + 1) % Skins.Length);
+            if (k.gKey.wasPressedThisFrame) { Skin = (Skin + 1) % Skins.Length; Paint(); }
         }
     }
 }

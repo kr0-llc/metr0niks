@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace ProtofactorMech.EditorTools
 {
-    // Five looks on the pack's four colour sets. Not ink yet, on purpose.
+    // Six looks: Hardlight's ink v2 and five on the pack's four colour sets.
     public static class PfLookTable
     {
         static Color Hex(string h) { ColorUtility.TryParseHtmlString("#" + h, out var c); return c; }
@@ -16,6 +16,9 @@ namespace ProtofactorMech.EditorTools
 
         public static PfLook[] Looks() => new[]
         {
+            // Hardlight's ink v2 values, as in FrameMech: cream key, cool ambient, slate haze.
+            new PfLook { Name = "Ink", Ink = true, Skin = 0, Floor = Hex("c9c3b4"), Block = Hex("aeb2c0"),
+                Sun = Hex("f4ecdc"), SunIntensity = 1.2f, SunAngle = new Vector3(48f, -35f, 0f), Ambient = new Color(0.34f, 0.37f, 0.5f), Sky = new Color(0.5f, 0.52f, 0.68f), FogDensity = 0.0012f },
             new PfLook { Name = "Army Range", Skin = 0, Floor = Hex("8a8778"), Block = Hex("6f6c60"),
                 Sun = Hex("fff2dc"), SunIntensity = 1.6f, SunAngle = new Vector3(48f, -35f, 0f), Ambient = Hex("8b8f96"), Sky = Hex("aebcc7"), FogDensity = 0.0012f },
             new PfLook { Name = "Desert Noon", Skin = 1, Floor = Hex("c7a26e"), Block = Hex("a97f4e"),

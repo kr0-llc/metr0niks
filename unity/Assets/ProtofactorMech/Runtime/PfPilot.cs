@@ -37,6 +37,8 @@ namespace ProtofactorMech
             Anim.Play(current);
         }
 
+        void Start() { View.Stage(transform.eulerAngles.y, false); }
+
         public void Play(string state, float fade = 0.2f)
         {
             if (state == current) return;
@@ -60,7 +62,7 @@ namespace ProtofactorMech
             switch (Mode)
             {
                 case PfMode.Off:
-                    if (k.fKey.wasPressedThisFrame) Once("Activate", PfMode.Ground);
+                    if (k.fKey.wasPressedThisFrame) { Once("Activate", PfMode.Ground); View.Follow(transform.eulerAngles.y); }
                     break;
                 case PfMode.Busy:
                     if ((busy -= dt) > 0f) break;
@@ -83,7 +85,7 @@ namespace ProtofactorMech
             bool steer = moving || Guns.Aiming;
             if (steer) transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0f, View.Yaw, 0f), TurnRate * dt);
 
-            if (k.fKey.wasPressedThisFrame) { Once("Deactivate", PfMode.Off); return; }
+            if (k.fKey.wasPressedThisFrame) { Once("Deactivate", PfMode.Off); View.Stage(transform.eulerAngles.y, true); return; }
             if (k.spaceKey.wasPressedThisFrame)
             {
                 Mode = PfMode.Air; fall = JumpSpeed; busy = Lengths["JumpToApex"];

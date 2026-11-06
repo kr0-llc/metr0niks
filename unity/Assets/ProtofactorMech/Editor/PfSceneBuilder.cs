@@ -101,6 +101,12 @@ namespace ProtofactorMech.EditorTools
             looks.Skins = PfLookTable.Skins(n => AssetDatabase.LoadAssetAtPath<Material>($"{Pack}/Materials/{n}.mat"));
             looks.Sun = sun; looks.Cam = cam; looks.Floor = floor; looks.Block = block;
             looks.Pilot = pilotGo.transform;
+            looks.Dressed = new[] { targets.transform };
+            looks.Scenery = new[] { range.transform };
+            var ink = new GameObject("Ink").AddComponent<FmInk>();
+            ink.Cam = cam;
+            looks.Ink = ink;
+            looks.InkLit = Shader.Find("Hardlight/InkLit");
             var hud = looksGo.AddComponent<PfHud>();
             hud.Pilot = pilot; hud.Looks = looks; hud.Guns = guns;
 

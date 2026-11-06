@@ -1,6 +1,6 @@
 # ProtofactorPrototype controls
 
-Open `Assets/ProtofactorMech/Scenes/ProtofactorPrototype.unity` and press Play. The mech starts powered off. Click the Game view to grab the mouse, then press F.
+Open `Assets/ProtofactorMech/Scenes/ProtofactorPrototype.unity` and press Play. The mech starts powered off. Click the Game view to grab the mouse, then press F; the camera swings from the front to behind the mech.
 
 | Key | Does |
 | --- | --- |
@@ -14,7 +14,7 @@ Open `Assets/ProtofactorMech/Scenes/ProtofactorPrototype.unity` and press Play. 
 | Tab | Swap loadout: All, Gatlings, Cannons, Racks, Gatlings and Racks, None |
 | H | Look around (IdleLookAround clip); any move key cancels it |
 | B | Clip browser: every pack clip on the mech; Left and Right step |
-| 1 to 5 | Looks: Army Range, Desert Noon, Forest Dusk, Winter Haze, Black Site |
+| 1 to 6 | Looks: Ink (Hardlight ink v2, as in FrameMech), Army Range, Desert Noon, Forest Dusk, Winter Haze, Black Site |
 | G | Step the mech's skin on its own: Army, Desert, Forest, Winter |
 | Mouse, wheel | Orbit, zoom |
 | Esc | Free the mouse |

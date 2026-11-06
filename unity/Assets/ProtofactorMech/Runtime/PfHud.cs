@@ -118,7 +118,7 @@ namespace ProtofactorMech
                 GUI.Label(new Rect(38f + KeyWidth + 14f, y, PanelWidth - KeyWidth - 30f, Row), row[1], body);
                 y += Row;
             }
-            GUI.Label(new Rect(38f, y + 6f, PanelWidth - 30f, 36f), "G skin    1-5 look    Esc mouse    F1 hide", body);
+            GUI.Label(new Rect(38f, y + 6f, PanelWidth - 30f, 36f), "G skin    1-6 look    Esc mouse    F1 hide", body);
         }
 
         void Banner(float w, float y, string text)

@@ -1,7 +1,7 @@
 {
     "name": "ProtofactorMech",
     "rootNamespace": "ProtofactorMech",
-    "references": [ "Unity.InputSystem", "FrameMech" ],
+    "references": [ "Unity.InputSystem", "FrameMech", "Hardlight.Ink", "Hardlight.Runtime" ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
