@@ -136,6 +136,15 @@ namespace Voxel2.EditorTools
                     robots.Add(new RobotEntry { name = name, prefab = prefab, controller = ctrl, clips = clips });
                 }
             cat.robots = robots.ToArray();
+            var modules = new List<ModuleEntry>();
+            foreach (var g in Prefabs(UnityPackages + "/VoxelRobots/ExtraContent/Modules Prefab"))
+            {
+                if (!PartSockets.TryParseCategory(g.name, out var pc)) continue;
+                int v = 0;
+                foreach (var mf in g.GetComponentsInChildren<MeshFilter>()) if (mf.sharedMesh != null) v += mf.sharedMesh.vertexCount;
+                modules.Add(new ModuleEntry { name = g.name, category = pc, prefab = g, vertices = v });
+            }
+            cat.modules = modules.ToArray();
             var city = UnityPackages + "/VoxelCyberpunkCity";
             var roads = Prefabs(city + "/RoadModules");
             cat.roads = roads.Where(g => g.name.StartsWith("Road_Chunk")).ToArray();

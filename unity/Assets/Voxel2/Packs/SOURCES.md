@@ -95,3 +95,18 @@ Scale example (walk, sprint m/s): 1.17 m Arachnodroid 2.6 and 7.8; 1.87 m robots
 ### Default scene (round 4)
 
 The animated robots are the stars: the scene starts focused on the game-ready Mecha01 robot, nine robots stand on plinths along the road (x spacing 4.5 m), the character plinths are in a row 16 m north of it. The Mecha01 **Deluxe** mech (no clips) is hidden by default: **D** shows it (at 0, 0, 8) and only then do the part toggles and **M** (OBJ or FBX build) exist. **Tab** drives the focused robot; from a character plinth it goes to the nearest robot (never the Deluxe); a shown and focused Deluxe can be driven with a note that it has no clips. **[ ]** skip the Deluxe while it is hidden, **R** jumps to the next robot. Third person stays the default; **T** twin stick works for any robot (the torso twist needs a `Spine` bone, Mecha01 robot has one).
+
+### Part catalogue and building (round 5)
+
+The main catalogue is the Dev Pack ExtraContent (`UnityPackages/VoxelRobots/ExtraContent/Modules Prefab`): 98 module prefabs sharing one material, read from Unity: **Arm 18, Bag 10, Body 14, Head 8, Leg 34, Other 14**. The zip `Extra Content` (162 OBJ parts) stays a separate secondary list in the viewer panel and is not mixed in.
+
+| Input | Action |
+| --- | --- |
+| X (viewer) or the panel button | catalogue by itself: category tabs with counts, a scrolling list with vertex counts, the selected module alone on an auto-rotating turntable far from the scene, name, vertices and bounds on screen; orbit with RMB, F reframes; X or Esc returns to the viewer on the same robot |
+| Viewer, robot focused: Parts panel | pick a module, Left or Right (Arm and Leg only), **Place** (P), **Swap**, **Restore**, **x** removes one, **Clear all**; Backspace removes the last part |
+| Nudge buttons | X-, X+, Up, Down, Fwd, Back (2 percent of the robot's height each), Turn -/+ (15 degrees), Smaller and Bigger (10 percent) on the selected placed part |
+
+- **Sockets** (`Parts/PartBuild.cs`, `PartSockets`): Head goes to `Head` (else `Cabin`, `Neck`); Arm to `LeftArm` or `L_Arm` (then `L_Shoulder`, `LeftShoulder`) and the right equivalents; Leg to `LeftUpLeg`, `L_Thigh`, `LF_Leg_1`, `L_Leg_1` and the right equivalents; Body and Bag to the spine chain (`Spine2`, `Spine_2`, `Spine1`, `Spine`, `Body`, `Cabin`, `Hips`, `Hip`, `Root`); Other to `Spine`, `Spine_1`, `Body`, `Hips`. Offsets from the bone are fractions of the robot's height, the module centre sits on the socket, and the module is parented to the bone so it follows every animation. A test resolves every category and side on all nine robots.
+- **Scale:** modules are on one voxel grid (about 30 to 180 units); they are scaled by `0.0125 * robotHeight / 1.87` (fitted by eye on the Mecha01 robot). Pack modules are never edited; views use URP Lit copies.
+- **Swap support: all nine robots**, each prefab has 13 to 25 separate `SkinnedMeshRenderer`s (read in Unity): Arachnodroid 20, CompanionBot 18, FieldFighter 14, Mecha01 14, MechaGolem 25, MechaTrooper 16, MobileStorage 14, QuadrupedTank 18, ReconBot 13. Swap hides the renderers whose names match the category (and side) and Restore shows them again. Other has no counterpart: Place only. MobileStorage has no Head bone and QuadrupedTank no Arm bones, so Head and Arm fall back to the body bone.
+- **Reset rule:** changing robot (focus change, `[ ]`, R, Tab to another unit, Deluxe toggle) destroys every placed part on the robot you leave and restores its renderers. Tab to drive and Esc back keep the build on the robot (the drive copy gets the same parts and is cleared when you leave Drive). Opening the catalogue keeps it too.

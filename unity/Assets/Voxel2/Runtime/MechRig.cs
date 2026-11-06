@@ -11,6 +11,7 @@ namespace Voxel2
 
         public Transform ObjVisual, FbxVisual;      // facing wrappers
         public Transform ObjTorso, ObjLegs;         // OBJ assembly nodes
+        public RobotBuilder Builder;                // parts placed on this robot (drive copy)
         public RobotActor Actor;                    // set for a Voxel Robots prefab: locomotion drives its Animator
         public float SpeedScale = 1f;               // smaller robots walk slower
         public Transform SpineBone;                 // FBX torso bone (null when the FBX has none)

@@ -127,6 +127,8 @@ namespace Voxel2
                 "RMB orbit, wheel zoom, F reframe, [ ] previous or next, R next robot, C city street",
                 "Tab drives the focused robot (a character plinth goes to the nearest robot)",
                 deluxeShown ? "D hide the Deluxe mech; M swaps its OBJ and FBX builds" : "D show Deluxe mech (no animations)",
+                "X part catalogue by itself (turntable); with a robot focused: pick a module, Place (P), Swap, Restore, nudge, Backspace removes the last part",
+                "Changing robot resets its parts; Tab drive and Esc keep them until you change robot",
                 "H this panel",
             };
         }

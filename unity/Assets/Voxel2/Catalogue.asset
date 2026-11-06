@@ -615,6 +615,399 @@ MonoBehaviour:
   mechFbx: {fileID: 919132149155446097, guid: d7813570e3b5705439bfd3cbf2aacab7, type: 3}
   mechColor: {fileID: 2800000, guid: c7ce50b83825dd2458905839ab3b2a50, type: 3}
   mechEmissive: {fileID: 2800000, guid: 3b22752d6a260b545b496411d33adec0, type: 3}
+  modules:
+  - name: Arm1
+    category: 0
+    prefab: {fileID: 7468179498878306797, guid: bbd90a450805ee942bc1d761c3628239, type: 3}
+    vertices: 336
+  - name: Arm2
+    category: 0
+    prefab: {fileID: 7234115434940513538, guid: 7d923b84da4b0c249a0845047e3e4436, type: 3}
+    vertices: 1032
+  - name: Arm3
+    category: 0
+    prefab: {fileID: 4536536550625064752, guid: 471bd4e9a3cf4ce4193905ef35f7b385, type: 3}
+    vertices: 412
+  - name: Arm4
+    category: 0
+    prefab: {fileID: 6931198118213993676, guid: b4cd4b7860f49234b9f6a143841677a2, type: 3}
+    vertices: 1016
+  - name: Arm5
+    category: 0
+    prefab: {fileID: 2448916891935334290, guid: 74d223a3d7ff2a049a3b7f4984e6e21d, type: 3}
+    vertices: 236
+  - name: Arm6
+    category: 0
+    prefab: {fileID: 3400137294914652816, guid: 1957d4217a346ab42950d40fdb965dd2, type: 3}
+    vertices: 492
+  - name: Arm7
+    category: 0
+    prefab: {fileID: 6795133177072365577, guid: 8079c86d42cc0584b8af70fa1fc61f8a, type: 3}
+    vertices: 540
+  - name: Arm8
+    category: 0
+    prefab: {fileID: 5064383450347491607, guid: d5002d7712d628f489be0a3d4b74d93a, type: 3}
+    vertices: 144
+  - name: Arm9
+    category: 0
+    prefab: {fileID: 5184597773915347682, guid: 1981386094807434d995e114fb6e9d01, type: 3}
+    vertices: 2096
+  - name: Arm10
+    category: 0
+    prefab: {fileID: 8674432701340709394, guid: 953e4b27452ecf849b690cc342d2e6c7, type: 3}
+    vertices: 444
+  - name: Arm11
+    category: 0
+    prefab: {fileID: 2145469443854743051, guid: 92f5d4543357dfb4191d364f4b5525d3, type: 3}
+    vertices: 488
+  - name: Arm12
+    category: 0
+    prefab: {fileID: 5914102897127391070, guid: 10da02ab22bc676449a608c2a0df2060, type: 3}
+    vertices: 288
+  - name: Arm13
+    category: 0
+    prefab: {fileID: 5117548088144313075, guid: a0eb1fa0acb72224f923d09e1900338d, type: 3}
+    vertices: 572
+  - name: Arm14
+    category: 0
+    prefab: {fileID: 3289418039673650118, guid: 21cd9b3e471c2ff4cb70783ba41f0710, type: 3}
+    vertices: 744
+  - name: Arm15
+    category: 0
+    prefab: {fileID: 5783658476214059130, guid: 30d8ae88ef6154849b062aba87f4ac0d, type: 3}
+    vertices: 428
+  - name: Arm16
+    category: 0
+    prefab: {fileID: 987032313844459384, guid: c523c460dd9311d41990250b447f3cbf, type: 3}
+    vertices: 1112
+  - name: Arm17
+    category: 0
+    prefab: {fileID: 3941864247966194349, guid: 4d2252d5bff9e8d41b2256d1ba2cce1d, type: 3}
+    vertices: 500
+  - name: Arm18
+    category: 0
+    prefab: {fileID: 8045570738284561746, guid: 671a90ac87f32004997cdbb7f76991b7, type: 3}
+    vertices: 1228
+  - name: Bag1
+    category: 1
+    prefab: {fileID: 6683776943947947769, guid: 47349aff00907f742a4de0837428291e, type: 3}
+    vertices: 776
+  - name: Bag2
+    category: 1
+    prefab: {fileID: 6545928299666243218, guid: eb6d38cf0d5e1144583fe774bddfce72, type: 3}
+    vertices: 1464
+  - name: Bag3
+    category: 1
+    prefab: {fileID: 9087017455936162759, guid: 9f98ff62ffcfec14fa3dd577a970dca1, type: 3}
+    vertices: 344
+  - name: Bag4
+    category: 1
+    prefab: {fileID: 7923699010045104741, guid: 87ad4c27c26f8084ba780fe9b120f831, type: 3}
+    vertices: 944
+  - name: Bag5
+    category: 1
+    prefab: {fileID: 2812543680500993016, guid: 020ad801e6d643048a6a37ac9abededf, type: 3}
+    vertices: 576
+  - name: Bag6
+    category: 1
+    prefab: {fileID: 5186020471913479562, guid: 9b809eb29c14c2344a0c3ebfb48f909a, type: 3}
+    vertices: 848
+  - name: Bag7
+    category: 1
+    prefab: {fileID: 4857501734797378106, guid: 0324b1a5493df5644bdd107a79587f74, type: 3}
+    vertices: 1644
+  - name: Bag8
+    category: 1
+    prefab: {fileID: 8396674979383518241, guid: c05bdc11ffee7144f8acfcd7652301df, type: 3}
+    vertices: 1748
+  - name: Bag9
+    category: 1
+    prefab: {fileID: 3787008616576294397, guid: a8662edd1b2818348b17f275137592aa, type: 3}
+    vertices: 1720
+  - name: Bag10
+    category: 1
+    prefab: {fileID: 5241902442256285949, guid: a0ec18d48917d114e87aad7ba8659146, type: 3}
+    vertices: 3652
+  - name: Body1
+    category: 2
+    prefab: {fileID: 8691173483727005097, guid: 7db7db95a22956849b7a26041648b23d, type: 3}
+    vertices: 724
+  - name: Body2
+    category: 2
+    prefab: {fileID: 6908113129895808742, guid: 1bff03c94711759479e0be5d0724f8e8, type: 3}
+    vertices: 3316
+  - name: Body3
+    category: 2
+    prefab: {fileID: 6972683757935256258, guid: 66ac1588cea5c1a48840ea6e0eaa7144, type: 3}
+    vertices: 920
+  - name: Body4
+    category: 2
+    prefab: {fileID: 5786634336493061402, guid: 83c145f56dd795d46b8ed9c3a89c20fb, type: 3}
+    vertices: 2596
+  - name: Body5
+    category: 2
+    prefab: {fileID: 3450323578300962807, guid: 7db5864e13735a440a52f75543280e45, type: 3}
+    vertices: 2424
+  - name: Body6
+    category: 2
+    prefab: {fileID: 3903529673258123282, guid: 1dde85ede1a00d34996a24da035d1448, type: 3}
+    vertices: 172
+  - name: Body7
+    category: 2
+    prefab: {fileID: 2923954808476444959, guid: 6b1861829101a7d4d97346803ea4d29c, type: 3}
+    vertices: 712
+  - name: Body8
+    category: 2
+    prefab: {fileID: 7739939841089969464, guid: 5897c1e3df85ee34ba6d49131e3f87f0, type: 3}
+    vertices: 5464
+  - name: Body9
+    category: 2
+    prefab: {fileID: 7149646899782612259, guid: a749ebc2c46a5b6489e5eea62d0d5b41, type: 3}
+    vertices: 2636
+  - name: Body10
+    category: 2
+    prefab: {fileID: 3220991313974205884, guid: 8bc19e5cde4587844b85713741dd6e11, type: 3}
+    vertices: 2108
+  - name: Body11
+    category: 2
+    prefab: {fileID: 1574590474014263647, guid: 89d321b75879c49468aa32c0edb0dc80, type: 3}
+    vertices: 7064
+  - name: Body12
+    category: 2
+    prefab: {fileID: 2502788594634794327, guid: 3652296486db85d4b86df5cd7a8530d5, type: 3}
+    vertices: 2628
+  - name: Body13
+    category: 2
+    prefab: {fileID: 65691397336420434, guid: ace4d59d34a93164daaff96ed4a99176, type: 3}
+    vertices: 4000
+  - name: Body14
+    category: 2
+    prefab: {fileID: 1446137273137001765, guid: 530d5b9d7f499fa458d561b21a5ab1dc, type: 3}
+    vertices: 896
+  - name: Head1
+    category: 3
+    prefab: {fileID: 5689884887852896215, guid: 1461eae22874b40418bb3ad661770d60, type: 3}
+    vertices: 232
+  - name: Head2
+    category: 3
+    prefab: {fileID: 7251004250733478955, guid: 6ee1cf0b3b7e67c42b5e919c59caf092, type: 3}
+    vertices: 288
+  - name: Head3
+    category: 3
+    prefab: {fileID: 2577337396901488268, guid: 8db53ddaf6739394b9cd138131d4d04e, type: 3}
+    vertices: 6548
+  - name: Head4
+    category: 3
+    prefab: {fileID: 1500836135821026585, guid: 2cc8d0dc11e8c454c97acacc8fe62786, type: 3}
+    vertices: 2548
+  - name: Head5
+    category: 3
+    prefab: {fileID: 65657666007427144, guid: 3869851483730db4fa482ea2c71cde9d, type: 3}
+    vertices: 1692
+  - name: Head6
+    category: 3
+    prefab: {fileID: 4361141136603668761, guid: c1d613131e0ddd34fb764d8ad099f584, type: 3}
+    vertices: 928
+  - name: Head7
+    category: 3
+    prefab: {fileID: 5514301992291181838, guid: 2a1cd049850a01d47b03e19a8eb93390, type: 3}
+    vertices: 736
+  - name: Head8
+    category: 3
+    prefab: {fileID: 9196508370769437912, guid: 50db9f2eebc79a940be0347b4933102f, type: 3}
+    vertices: 592
+  - name: Leg1
+    category: 4
+    prefab: {fileID: 8674478588402589761, guid: 921bb44ac78ef224e89ea70f02f2932b, type: 3}
+    vertices: 796
+  - name: Leg2
+    category: 4
+    prefab: {fileID: 5710367467094593374, guid: 5bef282ec9163f84da7db406dff0cfff, type: 3}
+    vertices: 224
+  - name: Leg3
+    category: 4
+    prefab: {fileID: 7605633044995309133, guid: 3fb69d63f6071e841a84650eaa0714ce, type: 3}
+    vertices: 184
+  - name: Leg4
+    category: 4
+    prefab: {fileID: 3306132132339506373, guid: b6db905ca82222e488bdd8bcc271d0ef, type: 3}
+    vertices: 656
+  - name: Leg5
+    category: 4
+    prefab: {fileID: 3722681735284622576, guid: 2cc985ab30444c34abdf6f8374b10b07, type: 3}
+    vertices: 304
+  - name: Leg6
+    category: 4
+    prefab: {fileID: 8726519761893996093, guid: f13138bfbec20aa449be88fee1874e31, type: 3}
+    vertices: 1248
+  - name: Leg7
+    category: 4
+    prefab: {fileID: 9085942125846043514, guid: 0399b2eb6c325eb449502afcc069599f, type: 3}
+    vertices: 376
+  - name: Leg8
+    category: 4
+    prefab: {fileID: 759304772375176040, guid: 32ea2e0ceeffd0f4eaee35d50f713ff3, type: 3}
+    vertices: 396
+  - name: Leg9
+    category: 4
+    prefab: {fileID: 7953180230392467842, guid: 9e236b1619fe6114a91ec673eadcc193, type: 3}
+    vertices: 192
+  - name: Leg10
+    category: 4
+    prefab: {fileID: 3542791518866635903, guid: 8df77eb476825d7438b63d0e96a2ffd9, type: 3}
+    vertices: 540
+  - name: Leg11
+    category: 4
+    prefab: {fileID: 6170374827201036015, guid: 39f4af51e4ae3d84badb4ebcae02c3c3, type: 3}
+    vertices: 268
+  - name: Leg12
+    category: 4
+    prefab: {fileID: 4612752061261031679, guid: 3c223e958479eb44f83a31da3fb1ab42, type: 3}
+    vertices: 344
+  - name: Leg13
+    category: 4
+    prefab: {fileID: 5491721672733378364, guid: 899b0daac15edf2418dea2dcf571c40e, type: 3}
+    vertices: 344
+  - name: Leg14
+    category: 4
+    prefab: {fileID: 190141167059698542, guid: 16e6efc57c04ba84cb2b97db97b62ddf, type: 3}
+    vertices: 400
+  - name: Leg15
+    category: 4
+    prefab: {fileID: 5836682727898578931, guid: 4479bd91ff73cf4419f1275c0903657e, type: 3}
+    vertices: 152
+  - name: Leg16
+    category: 4
+    prefab: {fileID: 8924457537147874116, guid: 57f3a44ccfd29d24d81b026f9b3642ef, type: 3}
+    vertices: 488
+  - name: Leg17
+    category: 4
+    prefab: {fileID: 4332354903157983367, guid: e0965527a891fdb479c892a6b37dc161, type: 3}
+    vertices: 568
+  - name: Leg18
+    category: 4
+    prefab: {fileID: 6346050384801918117, guid: 350eb2e3f61c5b841b1fd502227e2496, type: 3}
+    vertices: 368
+  - name: Leg19
+    category: 4
+    prefab: {fileID: 729421829249285843, guid: bee6b7b65eaa902469ffa6d6d5addb7e, type: 3}
+    vertices: 420
+  - name: Leg20
+    category: 4
+    prefab: {fileID: 5556921566419081203, guid: 7f9107439aa2ef142a054f2d9960f2f5, type: 3}
+    vertices: 748
+  - name: Leg21
+    category: 4
+    prefab: {fileID: 1690402652878145418, guid: 2545b8b73addf9e4c98f9b8c4f96b476, type: 3}
+    vertices: 752
+  - name: Leg22
+    category: 4
+    prefab: {fileID: 703807188939613985, guid: aefd9a78e30e5c34e8e9dd84b5d614fe, type: 3}
+    vertices: 748
+  - name: Leg23
+    category: 4
+    prefab: {fileID: 8128849996654736557, guid: dfc45e21e66d2604caf0cb91cd9283df, type: 3}
+    vertices: 180
+  - name: Leg24
+    category: 4
+    prefab: {fileID: 449466969731204462, guid: 6aee399e521f25e42a62e2549053b47a, type: 3}
+    vertices: 312
+  - name: Leg25
+    category: 4
+    prefab: {fileID: 2386847654488149317, guid: b0e503e9b5769f44694864a392829b5f, type: 3}
+    vertices: 160
+  - name: Leg26
+    category: 4
+    prefab: {fileID: 2274257403869265642, guid: 3938f9ff64e930f4cbe2718cd3dfc68c, type: 3}
+    vertices: 224
+  - name: Leg27
+    category: 4
+    prefab: {fileID: 6577579987708256184, guid: 1aaabc9b5f00d88458bb2ba4836ba935, type: 3}
+    vertices: 328
+  - name: Leg28
+    category: 4
+    prefab: {fileID: 6513342304543222280, guid: f205e94e4f243754fb9af7013dea7f71, type: 3}
+    vertices: 628
+  - name: Leg29
+    category: 4
+    prefab: {fileID: 5913983548297011149, guid: 58a040b683ebc0f49920939cbbfd2535, type: 3}
+    vertices: 1152
+  - name: Leg30
+    category: 4
+    prefab: {fileID: 5010544668656939019, guid: 3fe9f47b9954ebd4d87b0ec59089b5e1, type: 3}
+    vertices: 456
+  - name: Leg31
+    category: 4
+    prefab: {fileID: 8663389118155432996, guid: 3ffdfb0521885ac48802d161409be036, type: 3}
+    vertices: 568
+  - name: Leg32
+    category: 4
+    prefab: {fileID: 738382118715453722, guid: e5ecf7438572c774885009db40f634b8, type: 3}
+    vertices: 556
+  - name: Leg33
+    category: 4
+    prefab: {fileID: 7432173315603075544, guid: 2bf0cc20b63b9174daf853b8562a2794, type: 3}
+    vertices: 456
+  - name: Leg34
+    category: 4
+    prefab: {fileID: 5819575423228015991, guid: 712b1d15314ae9b4696717af86264a89, type: 3}
+    vertices: 224
+  - name: Other1
+    category: 5
+    prefab: {fileID: 3989546463699580536, guid: 02f6d00f60577af49bfd19a78d710495, type: 3}
+    vertices: 2052
+  - name: Other2
+    category: 5
+    prefab: {fileID: 1899763675952890478, guid: 76da5c10100f187479b2387781048211, type: 3}
+    vertices: 368
+  - name: Other3
+    category: 5
+    prefab: {fileID: 3274986974267000615, guid: 102352060caa1b24f9553b98358de41f, type: 3}
+    vertices: 1388
+  - name: Other4
+    category: 5
+    prefab: {fileID: 18532582850727828, guid: 5d16e87146a273448925015137a23717, type: 3}
+    vertices: 108
+  - name: Other5
+    category: 5
+    prefab: {fileID: 3928014527360768081, guid: 8a7680838f47a4d40a85aced905df89e, type: 3}
+    vertices: 1244
+  - name: Other6
+    category: 5
+    prefab: {fileID: 668353586470322501, guid: 20c7a388bf599824792fdcdf4bbd8e0b, type: 3}
+    vertices: 696
+  - name: Other7
+    category: 5
+    prefab: {fileID: 1686307736978445448, guid: 2bb7a0e0f49cd7948b79fbc6caae0903, type: 3}
+    vertices: 544
+  - name: Other8
+    category: 5
+    prefab: {fileID: 5681306680620350779, guid: a5af202c59c17d44e8141c6e4d20a413, type: 3}
+    vertices: 984
+  - name: Other9
+    category: 5
+    prefab: {fileID: 1506897646443463338, guid: a4113217dcede0e479c3b590f50e1165, type: 3}
+    vertices: 192
+  - name: Other10
+    category: 5
+    prefab: {fileID: 1974681642454563951, guid: 7f604d858182a5844bf556a2338499a0, type: 3}
+    vertices: 128
+  - name: Other11
+    category: 5
+    prefab: {fileID: 6521897976770643237, guid: 01509eb912018cb469cebab83ff327e1, type: 3}
+    vertices: 120
+  - name: Other12
+    category: 5
+    prefab: {fileID: 2636602301265902782, guid: ad6eb7f06ea100246b890410bb51667f, type: 3}
+    vertices: 760
+  - name: Other13
+    category: 5
+    prefab: {fileID: 2597942907844510654, guid: 9144a1badcb383545b4610d452fa707c, type: 3}
+    vertices: 452
+  - name: Other14
+    category: 5
+    prefab: {fileID: 9184020229650292381, guid: 08b2514a197df5540a402498be960293, type: 3}
+    vertices: 208
   robots:
   - name: Arachnodroid
     prefab: {fileID: 5595087438277731157, guid: aae7caeb04011d543bb5b17b03452d21, type: 3}

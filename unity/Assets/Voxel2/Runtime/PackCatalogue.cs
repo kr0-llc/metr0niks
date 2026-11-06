@@ -27,6 +27,15 @@ namespace Voxel2
         public AnimationClip[] clips = new AnimationClip[0];   // clips found in the robot's FBX
     }
 
+    [Serializable]
+    public class ModuleEntry
+    {
+        public string name;
+        public PartCategory category;
+        public GameObject prefab;   // Dev Pack ExtraContent "Modules Prefab"
+        public int vertices;
+    }
+
     // Written by Metr0niks > Voxel2 > Build Scene. Holds references to the shipped assets only.
     public class PackCatalogue : ScriptableObject
     {
@@ -36,6 +45,7 @@ namespace Voxel2
         public GameObject mechFbx;                      // skinned build
         public Texture2D mechColor;
         public Texture2D mechEmissive;
+        public ModuleEntry[] modules = new ModuleEntry[0];   // Dev Pack ExtraContent: Arm, Bag, Body, Head, Leg, Other
         public RobotEntry[] robots = new RobotEntry[0];  // Voxel Robots Dev Pack, Game Ready Robots
         public GameObject[] roads = new GameObject[0], sidewalks = new GameObject[0], buildings = new GameObject[0],
             blocks = new GameObject[0], fullBuildings = new GameObject[0], billboards = new GameObject[0], props = new GameObject[0];

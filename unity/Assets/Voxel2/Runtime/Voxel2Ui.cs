@@ -23,6 +23,7 @@ namespace Voxel2
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             float w = Screen.width / s, h = Screen.height / s;
             if (app.Mode == Voxel2Mode.Drive) { DriveHud(w, h); return; }
+            if (app.Mode == Voxel2Mode.Catalogue) { CatalogueScreen(w, h); return; }
 
             GUILayout.BeginArea(new Rect(10, 10, 330, h - 20), GUI.skin.box);
             GUILayout.Label("Voxel2 viewer  (H: help)");
@@ -82,11 +83,109 @@ namespace Voxel2
             GUILayout.EndArea();
             if (app.ShowHelp)
             {
-                GUILayout.BeginArea(new Rect(w - 330f, 10, 320, 190), GUI.skin.box);
+                GUILayout.BeginArea(new Rect(w - 330f, 10, 320, 270), GUI.skin.box);
                 GUILayout.Label("Controls");
                 foreach (var l in ControlsHelp.ViewerLines(app.DeluxeShown)) GUILayout.Label(l);
                 GUILayout.EndArea();
             }
+            PartsArea(w, h);
+        }
+
+        // ---- part catalogue ---------------------------------------------------------------------------------
+        Vector2 listScroll, partsScroll;
+        RobotBuilder.Live nudgeTarget;
+        const float Step = 0.02f;
+
+        void CategoryTabsAndList(float listHeight)
+        {
+            int col = 0;
+            GUILayout.BeginHorizontal();
+            foreach (var c in PartSockets.Categories)
+            {
+                if (col == 3) { GUILayout.EndHorizontal(); GUILayout.BeginHorizontal(); }
+                col++;
+                int n = 0; foreach (var m in app.ModulesIn(c)) n++;
+                if (GUILayout.Toggle(app.CatCategory == c, c + " " + n, "Button") && app.CatCategory != c) { app.CatCategory = c; listScroll = Vector2.zero; }
+            }
+            GUILayout.EndHorizontal();
+            listScroll = GUILayout.BeginScrollView(listScroll, GUILayout.Height(listHeight));
+            foreach (var m in app.ModulesIn(app.CatCategory))
+            {
+                bool sel = app.CatSelected == m;
+                if (GUILayout.Toggle(sel, m.name + "   " + m.vertices + " v", "Button") && !sel) app.SelectModule(m);
+            }
+            GUILayout.EndScrollView();
+        }
+
+        void CatalogueScreen(float w, float h)
+        {
+            GUILayout.BeginArea(new Rect(10, 10, 330, h - 20), GUI.skin.box);
+            GUILayout.Label("Part catalogue  (X or Esc: back to the viewer)");
+            CategoryTabsAndList(h - 200f);
+            if (GUILayout.Button("Back to the viewer (X)")) app.SetCatalogue(false);
+            GUILayout.Label("Focused robot: " + app.Targets[app.FocusIndex].Name + (app.FocusedBuilder != null ? "  (close the catalogue to place parts on it)" : ""));
+            GUILayout.EndArea();
+            GUI.Label(new Rect(w * 0.5f - 320f, 14, 640, 24), app.CatInfo);
+        }
+
+        void PartsArea(float w, float h)
+        {
+            GUILayout.BeginArea(new Rect(w - 330f, app.ShowHelp ? 290f : 10f, 320, h - (app.ShowHelp ? 300f : 20f)), GUI.skin.box);
+            GUILayout.Label("Parts (Dev Pack ExtraContent)");
+            if (GUILayout.Button("Open catalogue by itself (X)")) app.SetCatalogue(true);
+            var b = app.FocusedBuilder;
+            if (b == null) { GUILayout.Label("Focus a robot to place parts on it."); GUILayout.EndArea(); return; }
+            partsScroll = GUILayout.BeginScrollView(partsScroll);
+            CategoryTabsAndList(130f);
+            var m = app.CatSelected;
+            GUILayout.Label(m == null ? "Pick a module." : "Selected: " + m.name);
+            if (m != null && PartSockets.UsesSide(m.category))
+            {
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Toggle(app.CatSide == PartSide.Left, "Left", "Button")) app.CatSide = PartSide.Left;
+                if (GUILayout.Toggle(app.CatSide == PartSide.Right, "Right", "Button")) app.CatSide = PartSide.Right;
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.BeginHorizontal();
+            GUI.enabled = m != null;
+            if (GUILayout.Button("Place")) nudgeTarget = app.PlaceSelected(false) ?? nudgeTarget;
+            GUI.enabled = m != null && b.CanSwap(m.category);
+            if (GUILayout.Button("Swap")) nudgeTarget = app.PlaceSelected(true) ?? nudgeTarget;
+            GUI.enabled = m != null && b.CanSwap(m.category);
+            if (GUILayout.Button("Restore")) b.Restore(m.category, PartSockets.UsesSide(m.category) ? app.CatSide : PartSide.None);
+            GUI.enabled = true;
+            GUILayout.EndHorizontal();
+            if (m != null && !b.CanSwap(m.category)) GUILayout.Label("Swap needs a counterpart: Other is Place only.");
+            GUILayout.Label("Placed on " + app.Targets[app.FocusIndex].Name + ": " + b.Parts.Count + "  (changing robot resets)");
+            for (int i = 0; i < b.Parts.Count; i++)
+            {
+                var p = b.Parts[i];
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Toggle(nudgeTarget == p, p.Entry.Module + (p.Entry.Side != PartSide.None ? " " + p.Entry.Side : "") + (p.Entry.Swapped ? " (swap)" : ""), "Button")) nudgeTarget = p;
+                if (GUILayout.Button("x", GUILayout.Width(24))) { b.Remove(p); if (nudgeTarget == p) nudgeTarget = null; GUILayout.EndHorizontal(); break; }
+                GUILayout.EndHorizontal();
+            }
+            if (b.Parts.Count > 0 && GUILayout.Button("Clear all")) { b.Clear(); nudgeTarget = null; }
+            if (nudgeTarget != null && b.Parts.Contains(nudgeTarget))
+            {
+                GUILayout.Label("Nudge " + nudgeTarget.Entry.Module);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("X-")) b.Nudge(nudgeTarget, new Vector3(-Step, 0, 0), 0f, 1f);
+                if (GUILayout.Button("X+")) b.Nudge(nudgeTarget, new Vector3(Step, 0, 0), 0f, 1f);
+                if (GUILayout.Button("Up")) b.Nudge(nudgeTarget, new Vector3(0, Step, 0), 0f, 1f);
+                if (GUILayout.Button("Down")) b.Nudge(nudgeTarget, new Vector3(0, -Step, 0), 0f, 1f);
+                if (GUILayout.Button("Fwd")) b.Nudge(nudgeTarget, new Vector3(0, 0, Step), 0f, 1f);
+                if (GUILayout.Button("Back")) b.Nudge(nudgeTarget, new Vector3(0, 0, -Step), 0f, 1f);
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Turn -")) b.Nudge(nudgeTarget, Vector3.zero, -15f, 1f);
+                if (GUILayout.Button("Turn +")) b.Nudge(nudgeTarget, Vector3.zero, 15f, 1f);
+                if (GUILayout.Button("Smaller")) b.Nudge(nudgeTarget, Vector3.zero, 0f, 0.9f);
+                if (GUILayout.Button("Bigger")) b.Nudge(nudgeTarget, Vector3.zero, 0f, 1.1f);
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
         }
 
         void RobotPanel(RobotActor a)

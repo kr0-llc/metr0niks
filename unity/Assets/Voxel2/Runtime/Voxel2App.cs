@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 namespace Voxel2
 {
-    public enum Voxel2Mode { Viewer, Drive }
+    public enum Voxel2Mode { Viewer, Drive, Catalogue }
 
     public class FocusTarget
     {
@@ -14,6 +14,7 @@ namespace Voxel2
         public Bounds Bounds;   // world
         public RobotActor Actor; // set for a Voxel Robots target
         public int RobotIndex = -1;
+        public RobotBuilder Builder;   // parts placed on the viewer copy
     }
 
     // Builds the floor, plinths, characters and the mecha on Play. A toy: no rules live here.
@@ -196,7 +197,10 @@ namespace Voxel2
                 Ground(inst.transform, at.x, at.z); inst.transform.position += Vector3.up * PlinthHeight;
                 var actor = inst.AddComponent<RobotActor>(); actor.Init(e);
                 float h = 2f;
-                Targets.Add(new FocusTarget { Name = "Robot " + e.name, Root = root, RobotIndex = i, Actor = actor,
+                float top = 0f, bottom = float.MaxValue;
+                foreach (var r in inst.GetComponentsInChildren<Renderer>()) { top = Mathf.Max(top, r.bounds.max.y); bottom = Mathf.Min(bottom, r.bounds.min.y); }
+                var builder = inst.AddComponent<RobotBuilder>(); builder.Init(this, Mathf.Max(top - bottom, 0.5f));
+                Targets.Add(new FocusTarget { Name = "Robot " + e.name, Root = root, RobotIndex = i, Actor = actor, Builder = builder,
                     Bounds = new Bounds(at + new Vector3(0f, PlinthHeight + h * 0.5f, 0f), new Vector3(3.4f, h + PlinthHeight, 3.4f)) });
             }
         }
@@ -220,6 +224,7 @@ namespace Voxel2
             root.transform.position = rig.Home;
             rig.FbxVisual = vis;
             rig.Actor = inst.AddComponent<RobotActor>(); rig.Actor.Init(e);
+            rig.Builder = inst.AddComponent<RobotBuilder>(); rig.Builder.Init(this, rig.Height);
             Transform spine = null;
             foreach (var t in inst.GetComponentsInChildren<Transform>(true)) if (t.name == "Spine") spine = t;
             if (spine != null && spine.parent != null) rig.SetFbxSpine(spine);
@@ -373,7 +378,7 @@ namespace Voxel2
         public void Focus(int index)
         {
             if (Targets.Count == 0) return;
-            FocusIndex = (index % Targets.Count + Targets.Count) % Targets.Count;
+            SetFocusIndex((index % Targets.Count + Targets.Count) % Targets.Count);
             var t = Targets[FocusIndex];
             var c = FocusIndex == 0 ? Mech.transform.position + new Vector3(0f, Mech.Height * 0.5f, 0f) : t.Bounds.center;
             if (Viewer != null) Viewer.Frame(c, Mathf.Max(t.Bounds.extents.magnitude * 1.2f, 1f));
@@ -382,6 +387,7 @@ namespace Voxel2
         public void SetMode(Voxel2Mode m)
         {
             if (Mode == m) return;
+            if (Mode == Voxel2Mode.Catalogue) { if (m == Voxel2Mode.Viewer) SetCatalogue(false); return; }
             Mode = m;
             if (Viewer != null) Viewer.enabled = m == Voxel2Mode.Viewer;
             if (Chase != null) Chase.enabled = m == Voxel2Mode.Drive;
@@ -396,11 +402,12 @@ namespace Voxel2
                     // A character plinth (or a hidden Deluxe) cannot be driven: go to the nearest animated robot.
                     int near = NearestRobot(t.Bounds.center);
                     Note = "Characters have no rig: driving " + Targets[near].Name + ".";
-                    FocusIndex = near; t = Targets[near];
+                    SetFocusIndex(near); t = Targets[near];
                 }
                 if (t.RobotIndex >= 0)
                 {
                     Driven = RobotRig(t.RobotIndex);
+                    if (t.Builder != null && Driven.Builder != null) Driven.Builder.CopyFrom(t.Builder);   // placed parts come along
                     if (t.Actor != null) t.Actor.gameObject.SetActive(false);   // its driveable copy takes its place
                 }
                 else
@@ -419,7 +426,7 @@ namespace Voxel2
                 CursorLocked = false;
                 Driven.Speed = 0f;
                 // Reset while still active so the Animator takes Walk=false and WalkSpeed=1.
-                foreach (var kv in robotRigs) { kv.Value.ResetPose(); kv.Value.gameObject.SetActive(false); }
+                foreach (var kv in robotRigs) { kv.Value.ResetPose(); if (kv.Value.Builder != null) kv.Value.Builder.Reset(); kv.Value.gameObject.SetActive(false); }
                 foreach (var t in Targets) if (t.Actor != null) t.Actor.gameObject.SetActive(true);
                 Mech.gameObject.SetActive(DeluxeShown);
                 Mech.ResetPose();
@@ -429,6 +436,16 @@ namespace Voxel2
         }
 
         public bool DeluxeShown { get; private set; }
+
+        // Leaving a robot resets its build: placed parts are destroyed and swapped renderers come back.
+        void SetFocusIndex(int next)
+        {
+            if (next != FocusIndex && FocusIndex >= 0 && FocusIndex < Targets.Count && Targets[FocusIndex].Builder != null)
+                Targets[FocusIndex].Builder.Reset();
+            FocusIndex = next;
+        }
+
+        public RobotBuilder FocusedBuilder { get { return Targets.Count > 0 ? Targets[FocusIndex].Builder : null; } }
 
         // The animated Mecha01 robot first, else the first robot, else the first target that is shown.
         public int DefaultTarget()
@@ -491,6 +508,88 @@ namespace Voxel2
             Mech.SetBuild(Mech.Active == MechRig.Build.Obj ? MechRig.Build.Fbx : MechRig.Build.Obj);
         }
 
+
+        // ---- Part catalogue (Dev Pack ExtraContent) ----------------------------------------------------------
+        public static readonly Vector3 StageCenter = new Vector3(0f, 0f, 250f);
+        public PartCategory CatCategory { get; set; } = PartCategory.Head;
+        public ModuleEntry CatSelected { get; private set; }
+        public PartSide CatSide { get; set; } = PartSide.Left;
+        public string CatInfo { get; private set; } = "";
+        Transform stage, stageModel;
+
+        public IEnumerable<ModuleEntry> ModulesIn(PartCategory c)
+        {
+            foreach (var m in catalogue.modules) if (m.category == c) yield return m;
+        }
+
+        public void SelectModule(ModuleEntry m)
+        {
+            CatSelected = m;
+            if (m != null) { CatCategory = m.category; if (Mode == Voxel2Mode.Catalogue) ShowOnStage(m); }
+        }
+
+        public void SetCatalogue(bool on)
+        {
+            if (on == (Mode == Voxel2Mode.Catalogue)) return;
+            if (on)
+            {
+                if (Mode != Voxel2Mode.Viewer) return;
+                Mode = Voxel2Mode.Catalogue;
+                if (stage == null) BuildStage();
+                var first = CatSelected ?? System.Linq.Enumerable.FirstOrDefault(ModulesIn(CatCategory));
+                SelectModule(first);
+                if (first == null) Viewer?.Frame(StageCenter + Vector3.up * 1.6f, 3.5f);
+            }
+            else
+            {
+                Mode = Voxel2Mode.Viewer;
+                Focus(FocusIndex);   // the focused robot and its build are untouched
+            }
+        }
+
+        void BuildStage()
+        {
+            stage = new GameObject("CatalogueStage").transform; stage.SetParent(world, false); stage.position = StageCenter;
+            var plinth = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            plinth.name = "Plinth"; plinth.transform.SetParent(stage, false);
+            plinth.transform.localScale = new Vector3(4.5f, 0.15f, 4.5f); plinth.transform.localPosition = new Vector3(0f, -0.15f, 0f);
+            plinth.GetComponent<Renderer>().sharedMaterial = Flat(new Color(0.18f, 0.18f, 0.2f));
+        }
+
+        void ShowOnStage(ModuleEntry m)
+        {
+            if (stage == null) BuildStage();
+            if (stageModel != null) DestroyNow(stageModel.gameObject);
+            var go = Instantiate(m.prefab, stage, false);
+            go.name = m.name; stageModel = go.transform;
+            Restyle(go);
+            var raw = StageBounds(go);
+            float s = 3f / Mathf.Max(raw.size.x, raw.size.y, raw.size.z, 1e-4f);
+            go.transform.localScale = Vector3.one * s;
+            var b = StageBounds(go);
+            go.transform.position += StageCenter + new Vector3(0f, 1.6f, 0f) - b.center;   // centred above the plinth, turns about its centre
+            var rawSize = raw.size;
+            CatInfo = m.name + "  " + m.category + "  " + m.vertices + " vertices  bounds " + rawSize.x.ToString("F1") + " x " + rawSize.y.ToString("F1") + " x " + rawSize.z.ToString("F1") + " (module units)";
+            Viewer?.Frame(StageCenter + Vector3.up * 1.6f, 3.5f);
+        }
+
+        static Bounds StageBounds(GameObject go)
+        {
+            bool first = true; Bounds b = default;
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) { if (first) { b = r.bounds; first = false; } else b.Encapsulate(r.bounds); }
+            return b;
+        }
+
+        // Place or swap the selected module on the focused robot (viewer mode only).
+        public RobotBuilder.Live PlaceSelected(bool swap)
+        {
+            var b = FocusedBuilder;
+            if (b == null || CatSelected == null || Mode != Voxel2Mode.Viewer) return null;
+            return b.Place(CatSelected, CatSide, swap);
+        }
+
+        public bool CanBuildOnFocus { get { return FocusedBuilder != null && Mode == Voxel2Mode.Viewer; } }
+
         void ApplyCursor(bool locked)
         {
             Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
@@ -537,11 +636,18 @@ namespace Voxel2
 
         void Update()
         {
+            if (Built && Mode == Voxel2Mode.Catalogue && stageModel != null) stageModel.RotateAround(StageCenter + Vector3.up * 1.6f, Vector3.up, 30f * Time.deltaTime);
             var kb = Keyboard.current;
             if (kb == null || !Built) return;
-            if (kb.tabKey.wasPressedThisFrame) SetMode(Mode == Voxel2Mode.Viewer ? Voxel2Mode.Drive : Voxel2Mode.Viewer);
+            if (kb.xKey.wasPressedThisFrame && Mode != Voxel2Mode.Drive) SetCatalogue(Mode != Voxel2Mode.Catalogue);
+            if (kb.escapeKey.wasPressedThisFrame && Mode == Voxel2Mode.Catalogue) SetCatalogue(false);
+            if (kb.tabKey.wasPressedThisFrame && Mode != Voxel2Mode.Catalogue) SetMode(Mode == Voxel2Mode.Viewer ? Voxel2Mode.Drive : Voxel2Mode.Viewer);
+            if (Mode == Voxel2Mode.Viewer && kb.pKey.wasPressedThisFrame) PlaceSelected(false);
+            if (Mode == Voxel2Mode.Viewer && kb.backspaceKey.wasPressedThisFrame && FocusedBuilder != null && FocusedBuilder.Parts.Count > 0)
+                FocusedBuilder.Remove(FocusedBuilder.Parts[FocusedBuilder.Parts.Count - 1]);
             if (kb.hKey.wasPressedThisFrame) ShowHelp = !ShowHelp;
-            if (Mode == Voxel2Mode.Viewer)
+            if (Mode == Voxel2Mode.Catalogue) { }
+            else if (Mode == Voxel2Mode.Viewer)
             {
                 if (kb.mKey.wasPressedThisFrame) SwapBuild();
                 if (kb.cKey.wasPressedThisFrame) ToggleCity();

@@ -25,6 +25,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [unity/Assets/Voxel2/Drive/DriveControls.cs](unity/Assets/Voxel2/Drive/DriveControls.cs) | Voxel2 pure drive controls: input to intent mapping, tuning constants, jump body, one-shot clips, clip key order, help text |
 | [unity/Assets/Voxel2/](unity/Assets/Voxel2/) | Voxel2 exploration scene (kr0 2026-11-06): viewer and drive toy for the voxel packs; `Voxel2.asmdef` references nothing of Hardlight, Core or Legacy; `Editor/` builds the catalogue and `Scenes/Voxel2.unity`; `Tests/` is EditMode |
 | [unity/Assets/Voxel2/Packs/SOURCES.md](unity/Assets/Voxel2/Packs/SOURCES.md) | Voxel2 packs: source, author (Max Parata / monogon), licence status per pack, credit line, import facts (FBX has no clips, scale, Roughness not wired) |
+| [unity/Assets/Voxel2/Parts/PartBuild.cs](unity/Assets/Voxel2/Parts/PartBuild.cs) | Voxel2 part catalogue: pure socket table (bone candidates, offsets, renderer tokens) and the build model for placing Dev Pack modules on robots |
 | [unity/Assets/Voxel2/City/](unity/Assets/Voxel2/City/) | Voxel2 `CityPlan`: pure layout of the 98-piece street built from the city prefabs (C toggles it) |
 | [unity/Assets/Voxel2/Packs/UnityPackages/](unity/Assets/Voxel2/Packs/UnityPackages/) | Voxel2: the Voxel Robots Dev Pack and VoxelCyberpunkCity unitypackages as shipped (monogon); licence and import facts in `Packs/SOURCES.md` |
 | [art/voxel2/captures/](art/voxel2/captures/) | Voxel2 game-view captures: viewer (Neo Slavery plinth) and drive (FBX torso twist) |

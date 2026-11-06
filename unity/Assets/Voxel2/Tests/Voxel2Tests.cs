@@ -1,5 +1,6 @@
 using Object = UnityEngine.Object;
 using Array = System.Array;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -207,6 +208,184 @@ namespace Voxel2.Tests
         }
     }
 
+    public class Voxel2PartsTests
+    {
+        static PackCatalogue cat;
+        [OneTimeSetUp] public void Load() { cat = AssetDatabase.LoadAssetAtPath<PackCatalogue>(Voxel2SceneBuilder.CataloguePath); Assert.NotNull(cat); }
+
+        [Test] public void CategoryCountsAndEveryModuleResolves()
+        {
+            Assert.AreEqual(98, cat.modules.Length);
+            var counts = PartSockets.Categories.ToDictionary(c => c, c => cat.modules.Count(m => m.category == c));
+            Assert.AreEqual(18, counts[PartCategory.Arm]); Assert.AreEqual(10, counts[PartCategory.Bag]);
+            Assert.AreEqual(14, counts[PartCategory.Body]); Assert.AreEqual(8, counts[PartCategory.Head]);
+            Assert.AreEqual(34, counts[PartCategory.Leg]); Assert.AreEqual(14, counts[PartCategory.Other]);
+            foreach (var m in cat.modules)
+            {
+                Assert.NotNull(m.prefab, m.name); Assert.Greater(m.vertices, 0, m.name);
+                Assert.IsTrue(PartSockets.TryParseCategory(m.name, out var c) && c == m.category, m.name);
+                Assert.NotNull(m.prefab.GetComponentInChildren<MeshFilter>(), m.name);
+            }
+        }
+
+        [Test] public void EveryRobotResolvesASocketForEveryCategoryAndSide()
+        {
+            foreach (var r in cat.robots)
+            {
+                var names = new HashSet<string>();
+                foreach (var t in r.prefab.GetComponentsInChildren<Transform>(true)) names.Add(t.name);
+                foreach (var c in PartSockets.Categories)
+                    foreach (var side in new[] { PartSide.Left, PartSide.Right })
+                        Assert.IsNotNull(PartSockets.Resolve(names, c, side), r.name + " " + c + " " + side);
+            }
+            var mixamo = new HashSet<string> { "Head", "Spine2", "LeftArm", "RightArm", "LeftUpLeg", "RightUpLeg", "Hips" };
+            Assert.AreEqual("Head", PartSockets.Resolve(mixamo, PartCategory.Head, PartSide.None));
+            Assert.AreEqual("LeftArm", PartSockets.Resolve(mixamo, PartCategory.Arm, PartSide.Left));
+            Assert.AreEqual("RightUpLeg", PartSockets.Resolve(mixamo, PartCategory.Leg, PartSide.Right));
+            Assert.AreEqual("Spine2", PartSockets.Resolve(mixamo, PartCategory.Bag, PartSide.None));
+        }
+
+        [Test] public void EveryRobotHasSeparableRenderers()
+        {
+            foreach (var r in cat.robots)
+            {
+                var names = r.prefab.GetComponentsInChildren<Renderer>(true).Select(x => x.name).ToArray();
+                Assert.Greater(names.Length, 5, r.name);
+                Assert.IsTrue(names.Any(n => PartSockets.MatchesCategory(n, PartCategory.Head)) || r.name == "QuadrupedTank", r.name + " head renderer");
+            }
+        }
+
+        [Test] public void BuildModelPlaceClearResetAndSwapKeys()
+        {
+            var b = new PartBuild();
+            b.Place("Head1", PartCategory.Head, PartSide.Left, true, "Head");
+            Assert.AreEqual(PartSide.None, b.Placed[0].Side, "Head has no side");
+            var arm = b.Place("Arm1", PartCategory.Arm, PartSide.Left, false, "LeftArm");
+            Assert.AreEqual(2, b.Count);
+            Assert.IsTrue(b.IsSwapped(PartCategory.Head, PartSide.None)); Assert.IsFalse(b.IsSwapped(PartCategory.Arm, PartSide.Left));
+            Assert.IsTrue(b.Remove(arm)); Assert.AreEqual(1, b.Count);
+            b.Reset(); Assert.AreEqual(0, b.Count);
+            Assert.IsTrue(PartSockets.MatchesSide("L_Arm_Mesh", PartSide.Left)); Assert.IsFalse(PartSockets.MatchesSide("L_Arm_Mesh", PartSide.Right));
+            Assert.IsTrue(PartSockets.MatchesSide("Arm1_R_Mesh", PartSide.Right)); Assert.IsTrue(PartSockets.MatchesSide("RF_Leg_1_Mesh", PartSide.Right));
+            Assert.AreEqual(0, PartSockets.RendererTokens(PartCategory.Other).Length, "Other is Place only");
+            Assert.Greater(PartSockets.FitScale(3.74f), PartSockets.FitScale(1.87f));
+        }
+    }
+
+    public class Voxel2PartsFlowTests
+    {
+        static ModuleEntry Mod(Voxel2App app, string name) { return app.Catalogue.modules.First(m => m.name == name); }
+        static int Enabled(RobotBuilder b) { return b.GetComponentsInChildren<Renderer>(true).Count(r => r.enabled); }
+
+        [Test] public void PlaceSwapRestoreRemoveAndClearOnMecha01()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var app = Voxel2DriveFlowTests.Make(scene);
+                var b = app.FocusedBuilder;
+                Assert.NotNull(b); Assert.AreEqual("Robot Mecha01", app.Targets[app.FocusIndex].Name);
+                int rendererCount = b.GetComponentsInChildren<Renderer>(true).Length;
+                int enabled0 = Enabled(b);
+                app.SelectModule(Mod(app, "Head2"));
+                var head = app.PlaceSelected(true);
+                Assert.NotNull(head); Assert.AreEqual("Head", head.Entry.Bone);
+                Assert.IsFalse(b.GetComponentsInChildren<Renderer>(true).First(r => r.name == "Head_Mesh").enabled, "Swap hides the robot's own head");
+                Assert.IsTrue(head.Go.GetComponentInChildren<Renderer>().enabled, "the module itself stays visible");
+                Assert.IsTrue(head.Go.transform.IsChildOf(head.Bone), "parented to the bone");
+                app.SelectModule(Mod(app, "Bag3"));
+                var bag = app.PlaceSelected(false);
+                Assert.AreEqual("Spine2", bag.Entry.Bone);
+                app.SelectModule(Mod(app, "Arm4")); app.CatSide = PartSide.Right;
+                var arm = app.PlaceSelected(true);
+                Assert.AreEqual("RightArm", arm.Entry.Bone);
+                var hiddenArms = b.GetComponentsInChildren<Renderer>(true).Where(r => !r.enabled).Select(r => r.name).ToArray();
+                CollectionAssert.Contains(hiddenArms, "Arm1_R_Mesh"); CollectionAssert.DoesNotContain(hiddenArms, "Arm1_L_Mesh");
+                app.SelectModule(Mod(app, "Other1"));
+                Assert.IsFalse(b.CanSwap(PartCategory.Other));
+                var other = app.PlaceSelected(true);
+                Assert.IsFalse(other.Entry.Swapped, "Other is Place only");
+                Assert.AreEqual(4, b.Parts.Count);
+                Assert.IsTrue(b.Restore(PartCategory.Arm, PartSide.Right));
+                Assert.AreEqual(3, b.Parts.Count);
+                Assert.IsTrue(b.GetComponentsInChildren<Renderer>(true).First(r => r.name == "Arm1_R_Mesh").enabled, "Restore brings the original back");
+                Assert.IsTrue(b.Remove(bag)); Assert.AreEqual(2, b.Parts.Count);
+                b.Nudge(head, new Vector3(0f, 0.05f, 0f), 15f, 1.1f);
+                b.Clear();
+                Assert.AreEqual(0, b.Parts.Count); Assert.AreEqual(0, b.Model.Count);
+                Assert.AreEqual(rendererCount, b.GetComponentsInChildren<Renderer>(true).Length, "no leftover modules");
+                Assert.AreEqual(enabled0, Enabled(b), "every original renderer is back");
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test] public void ChangingRobotResetsTheBuildOnTheOneYouLeave()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var app = Voxel2DriveFlowTests.Make(scene);
+                var b = app.FocusedBuilder;
+                int rendererCount = b.GetComponentsInChildren<Renderer>(true).Length, enabled0 = Enabled(b);
+                foreach (var n in new[] { "Head1", "Bag1", "Body2", "Other3" }) { app.SelectModule(Mod(app, n)); app.PlaceSelected(true); }
+                app.SelectModule(Mod(app, "Leg5")); app.CatSide = PartSide.Left; app.PlaceSelected(true);
+                app.SelectModule(Mod(app, "Arm2")); app.CatSide = PartSide.Right; app.PlaceSelected(true);
+                Assert.AreEqual(6, b.Parts.Count);
+                app.Step(1);   // [ ] to another robot
+                Assert.AreNotSame(b, app.FocusedBuilder);
+                Assert.AreEqual(0, b.Parts.Count, "the robot we left was reset");
+                Assert.AreEqual(rendererCount, b.GetComponentsInChildren<Renderer>(true).Length, "Mecha01 renderer count is right after Reset");
+                Assert.AreEqual(enabled0, Enabled(b), "and every swapped renderer is back");
+                Assert.AreEqual(0, app.FocusedBuilder.Parts.Count);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test] public void CatalogueModeKeepsTheFocusAndBuildAndShowsTheModuleAlone()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var app = Voxel2DriveFlowTests.Make(scene);
+                var b = app.FocusedBuilder; int focus = app.FocusIndex;
+                app.SelectModule(Mod(app, "Head3")); app.PlaceSelected(true);
+                app.SetCatalogue(true);
+                Assert.AreEqual(Voxel2Mode.Catalogue, app.Mode);
+                Assert.IsNull(app.PlaceSelected(false), "placing needs the robot in view");
+                app.SelectModule(Mod(app, "Arm5"));
+                StringAssert.Contains("Arm5", app.CatInfo); StringAssert.Contains("vertices", app.CatInfo);
+                app.SetMode(Voxel2Mode.Drive);
+                Assert.AreEqual(Voxel2Mode.Catalogue, app.Mode, "Tab does nothing in the catalogue");
+                app.SetCatalogue(false);
+                Assert.AreEqual(Voxel2Mode.Viewer, app.Mode); Assert.AreEqual(focus, app.FocusIndex);
+                Assert.AreEqual(1, b.Parts.Count, "the build is untouched");
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test] public void DrivingARobotWithPartsKeepsThemOnTheDriveCopy()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var app = Voxel2DriveFlowTests.Make(scene);
+                var b = app.FocusedBuilder;
+                app.SelectModule(Mod(app, "Head2")); app.PlaceSelected(true);
+                app.SelectModule(Mod(app, "Bag3")); app.PlaceSelected(false);
+                app.SetMode(Voxel2Mode.Drive);
+                var copy = app.Driven.Builder;
+                Assert.AreEqual(2, copy.Parts.Count, "parts come along");
+                Assert.IsTrue(copy.Parts[0].Go.transform.IsChildOf(copy.Parts[0].Bone));
+                Assert.IsFalse(copy.GetComponentsInChildren<Renderer>(true).First(r => r.name == "Head_Mesh").enabled);
+                for (int i = 0; i < 20; i++) app.StepDrive(new DriveInput { MoveY = 1f }, 0f, 0f, 0.016f);
+                app.SetMode(Voxel2Mode.Viewer);
+                Assert.AreEqual(2, b.Parts.Count, "leaving Drive keeps the build on the robot");
+                Assert.AreEqual(0, copy.Parts.Count, "the drive copy is cleared");
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); Cursor.lockState = CursorLockMode.None; }
+        }
+    }
+
     public class DriveControlsTests
     {
         [Test] public void MovementIsRelativeToTheCamera()
@@ -325,7 +504,7 @@ namespace Voxel2.Tests
 
     public class Voxel2DriveFlowTests
     {
-        static Voxel2App Make(UnityEngine.SceneManagement.Scene scene)
+        internal static Voxel2App Make(UnityEngine.SceneManagement.Scene scene)
         {
             var camGo = new GameObject("cam");
             var cam = camGo.AddComponent<Camera>();
