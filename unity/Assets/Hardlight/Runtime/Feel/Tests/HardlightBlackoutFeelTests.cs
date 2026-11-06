@@ -66,7 +66,7 @@ namespace Hardlight.Tests
                     var d = Put(r, EnemyKind.Drone, i); d.OffFall = true;
                     fx.OnSim(new HlEvent { Type = HlEv.EnemyOff, A = d.Id, B = (int)EnemyKind.Drone, X = d.X, Y = d.Y, Z = d.Z, V = 5f });
                 }
-                Tick(fx, r);
+                Tick(fx, r, 0.01f);
                 Assert.AreEqual(OffLook.MaxWhines, fx.ActiveWhines); Assert.AreEqual(6, fx.Tracked, "all six still trail");
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
@@ -128,9 +128,9 @@ namespace Hardlight.Tests
             {
                 var d = Put(r, EnemyKind.Drone, 0); d.OffFall = true;
                 fx.OnSim(new HlEvent { Type = HlEv.EnemyOff, A = d.Id, B = (int)EnemyKind.Drone, X = d.X, Y = d.Y, Z = d.Z, V = 5f });
-                Tick(fx, r); Assert.AreEqual(1, fx.ActiveWhines);
+                Tick(fx, r, 0.01f); Assert.AreEqual(1, fx.ActiveWhines);
                 d.Alive = false; r.Enemies.Remove(d);
-                Tick(fx, r, 1.1f);
+                Tick(fx, r, 0.1f);
                 Assert.AreEqual(0, fx.ActiveGlyphs); Assert.AreEqual(0, fx.Tracked); Assert.AreEqual(0, fx.ActiveWhines);
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
