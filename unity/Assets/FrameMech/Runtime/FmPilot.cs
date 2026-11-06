@@ -15,8 +15,10 @@ namespace FrameMech
         public FmCamera View;
         public FmLooks Looks;
         public FmGuns Guns;
-        public float WalkSpeed = 5f, RunSpeed = 12f, SlideSpeed = 24f, FlySpeed = 42f, Climb = 16f, Strafe = 18f;
-        public float Rise = 8f, Fall = 11f, Gravity = 30f, TurnRate = 5f, DodgeSpeed = 26f, Ceiling = 60f;
+        // Walk, run, slide and dodge are the speeds baked into the clips (Root travel over clip length).
+        public float WalkSpeed = 2.7f, RunSpeed = 12.6f, SlideSpeed = 30f, DodgeSpeed = 20f;
+        public float FlySpeed = 45f, Climb = 16f, Strafe = 22f, FlyAccel = 60f;
+        public float Rise = 8f, Fall = 11f, Gravity = 30f, TurnRate = 5f, Ceiling = 120f, Bound = 390f;
 
         public FmDrive Drive { get; private set; }
         public FmMode Mode { get; private set; } = FmMode.Off;
@@ -30,8 +32,8 @@ namespace FrameMech
         GameObject body;
         FmMode after;
         float lockT, dodgeT, lastSpace, spaceHeld, vy, lastYaw, yawRate;
-        Vector3 dodge, start;
-        bool dodgeTwo, meleeTwo, reloading;
+        Vector3 dodge, start, flyVel;
+        bool dodgeTwo, meleeTwo, reloading, turning;
 
         void Awake()
         {
@@ -49,6 +51,7 @@ namespace FrameMech
             body = Instantiate(Variants[VariantIndex], transform);
             body.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             Drive.Anim = FmRig.Wire(body, Controller, Rig);
+            Drive.Clear();
             Looks.Dress(body);
             Guns.Bind(body, Drive.Anim);
             if (Mode == FmMode.Off) Drive.Hold("Open");
@@ -63,7 +66,10 @@ namespace FrameMech
             Drive.Tick(dt);
             if (Browsing) return;
             if (k.gKey.wasPressedThisFrame) SetVariant(VariantIndex + 1);
-            if (transform.position.y < -30f) Teleport(start);
+            var at = transform.position;
+            if (at.y < -30f) Teleport(start);
+            else if (Mathf.Abs(at.x) > Bound || Mathf.Abs(at.z) > Bound)
+                Teleport(new Vector3(Mathf.Clamp(at.x, -Bound, Bound), at.y, Mathf.Clamp(at.z, -Bound, Bound)));
 
             yawRate = Mathf.Lerp(yawRate, Mathf.DeltaAngle(lastYaw, View.Yaw) / Mathf.Max(dt, 0.001f), 1f - Mathf.Exp(-12f * dt));
             lastYaw = View.Yaw;
@@ -120,15 +126,21 @@ namespace FrameMech
             {
                 Face(View.Yaw, dt);
                 Push(dir * (Running && input.y >= 0f ? RunSpeed : WalkSpeed), dt);
-                if (moving) Drive.Go(CombatGait(input), null);
-                else if (Mathf.Abs(yawRate) > 40f) Drive.Go(yawRate < 0f ? "Idle_rot_L_T" : "Idle_rot_R_T", null);
-                else Drive.Go(null, null);
+                Drive.Go(moving ? CombatGait(input) : Turn("Idle_rot_L_T", "Idle_rot_R_T"), null);
                 return;
             }
             if (moving) Face(Quaternion.LookRotation(dir).eulerAngles.y, dt);
             Push(dir * (Running ? RunSpeed : WalkSpeed), dt);
             Drive.Go(moving ? (Running ? "Idle_Run_F" : "Walk_F") : null, "Idle_1");
-            if (!moving && Drive.Gait == null && Drive.Current != "Idle_1" && !Drive.Current.EndsWith("_End")) Drive.Play("Idle_1");
+            if (!moving) Drive.Settle("Idle_1");
+        }
+
+        // A turn clip only for a real swing of the view, and it holds until the swing is over: small aim moves must not restart it.
+        string Turn(string left, string right)
+        {
+            float rate = Mathf.Abs(yawRate);
+            turning = turning ? rate > 25f : rate > 90f;
+            return turning ? (yawRate < 0f ? left : right) : null;
         }
 
         void Slide(Keyboard k, Vector2 input, bool tap, float dt)
@@ -142,9 +154,8 @@ namespace FrameMech
             if (spaceHeld > 0.25f) { EnterAir(); return; }
             Face(View.Yaw, dt);
             Push(dir * SlideSpeed, dt);
-            if (moving) Drive.Go(SlideGait(input), "Slide_Idle_1");
-            else if (Mathf.Abs(yawRate) > 40f) Drive.Go(yawRate < 0f ? "Slide_rot_L" : "Slide_rot_R", "Slide_Idle_1");
-            else Drive.Go(null, "Slide_Idle_1");
+            Drive.Go(moving ? SlideGait(input) : Turn("Slide_rot_L", "Slide_rot_R"), "Slide_Idle_1");
+            if (!moving) Drive.Settle("Slide_Idle_1");
         }
 
         void EnterAir()
@@ -165,32 +176,36 @@ namespace FrameMech
         {
             Mode = FmMode.Fly;
             Guns.Stand();
-            Drive.Once("Fly_F_Start", 0.2f, "Fly_F_loop");
+            Drive.Once("Jump_Idle_Fall_Start", 0.2f, "Jump_Idle_Fall_loop");
             cc.Move(Vector3.up * 1.5f);
-            dodgeT = 0f;
+            dodgeT = 0f; flyVel = Vector3.up * Climb;
         }
 
+        // Hovers until told otherwise. The readme's flight never stops moving, which ran off the range in seconds.
         void Fly(Keyboard k, Vector2 input, float dt)
         {
             if (k.tabKey.wasPressedThisFrame)
             {
-                Drive.Once("Fly_F_End", 0.25f, "Jump_Idle_Fall_loop");
+                Drive.Once("Jump_Idle_Fall_loop", 0.4f);
                 Mode = FmMode.Air;
                 return;
             }
             Face(View.Yaw, dt);
-            var vel = transform.forward * FlySpeed + Vector3.up * (input.y * Climb) + transform.right * (input.x * Strafe);
+            float lift = (k.spaceKey.isPressed ? 1 : 0) - (k.leftCtrlKey.isPressed ? 1 : 0);
+            var look = Quaternion.Euler(View.Pitch - 10f, View.Yaw, 0f);
+            var want = look * Vector3.forward * (input.y * FlySpeed) + look * Vector3.right * (input.x * Strafe) + Vector3.up * (lift * Climb);
+            flyVel = Vector3.MoveTowards(flyVel, want, FlyAccel * dt);
             dodgeT -= dt;
-            if (dodgeT > 0f) vel += dodge;
-            else if (k.leftShiftKey.isPressed && input.x != 0f)
+            if (dodgeT > 0f) { cc.Move((flyVel + dodge) * dt); return; }
+            if (k.leftShiftKey.wasPressedThisFrame && input.x != 0f)
             {
                 string clip = input.x < 0f ? "Fly_Dodge_L" : "Fly_Dodge_R";
-                dodgeT = Drive.Lengths[clip] * 0.6f; dodge = transform.right * (input.x * DodgeSpeed * 1.6f);
-                Drive.Once(clip, 0.1f, "Fly_F_loop");
+                dodgeT = Drive.Lengths[clip] * 0.6f; dodge = look * Vector3.right * (input.x * DodgeSpeed * 2f);
+                Drive.Once(clip, 0.1f, "Jump_Idle_Fall_loop");
             }
-            cc.Move(vel * dt);
-            if (dodgeT > 0f || Drive.Current == "Fly_F_Start") return;
-            Drive.Go(input.y > 0f ? "Fly_F_up" : input.y < 0f ? "Fly_F_down" : input.x < 0f ? "Fly_L" : input.x > 0f ? "Fly_R" : "Fly_F", null);
+            cc.Move(flyVel * dt);
+            string gait = lift > 0f ? "Fly_F_up" : lift < 0f ? "Fly_F_down" : input.x < 0f ? "Fly_L" : input.x > 0f ? "Fly_R" : input.y != 0f ? "Fly_F" : null;
+            Drive.Go(gait, "Jump_Idle_Fall_loop");
         }
 
         void EnterArty()
@@ -216,7 +231,7 @@ namespace FrameMech
                 lockT = Drive.Lengths[shot] + Drive.Lengths["Arty_Reload"]; reloading = true;
                 return;
             }
-            Drive.Go(Mathf.Abs(yawRate) > 30f ? (yawRate < 0f ? "Arty_rot_L_T" : "Arty_rot_R_T") : null, null);
+            Drive.Go(Turn("Arty_rot_L_T", "Arty_rot_R_T"), null);
         }
 
         bool TryDodge(Keyboard k, Vector2 input)

@@ -38,6 +38,12 @@ namespace FrameMech
 
         void Awake()
         {
+            // Copies, so Play leaves the range's material assets unchanged.
+            Material floor = new Material(Floor), block = new Material(Block);
+            foreach (var r in FindObjectsByType<Renderer>(FindObjectsInactive.Include))
+                if (r.sharedMaterial == Floor) r.sharedMaterial = floor;
+                else if (r.sharedMaterial == Block) r.sharedMaterial = block;
+            Floor = floor; Block = block;
             foreach (var t in Dressed) Dress(t.gameObject);
         }
 

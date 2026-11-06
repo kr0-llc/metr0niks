@@ -5,18 +5,44 @@ using UnityEngine.InputSystem;
 
 namespace FrameMech
 {
-    // The help text, and the clip browser: B opens it, left and right step, up and down jump 20. Every clip of the pack is here.
+    // A status bar and a panel of only the keys that work right now. B opens the clip browser: left and right step, up and down jump 20.
     public class FmHud : MonoBehaviour
     {
         public FmPilot Pilot;
         public FmLooks Looks;
         public FmGuns Guns;
 
+        static readonly string[][] Off = { new[] { "F", "Power up" } };
+        static readonly string[][] Ground =
+        {
+            new[] { "W A S D", "Move" }, new[] { "C", "Walk / run" }, new[] { "Space x2", "Slide" }, new[] { "Hold Space", "Jets" }, new[] { "Tab", "Fly" },
+            new[] { "LMB", "Rockets" }, new[] { "RMB", "SAW" }, new[] { "V", "Melee" }, new[] { "E", "Shoulder cannon" }, new[] { "F", "Power down" }, new[] { "B", "Clip browser" },
+        };
+        static readonly string[][] Slide =
+        {
+            new[] { "W A S D", "Slide" }, new[] { "Space x2", "Stop sliding (stand still)" }, new[] { "Hold Space", "Jets" }, new[] { "Tab", "Fly" },
+            new[] { "LMB", "Rockets" }, new[] { "RMB", "SAW" }, new[] { "E", "Shoulder cannon" },
+        };
+        static readonly string[][] Air = { new[] { "Hold Space", "Rise" }, new[] { "Release", "Descend" }, new[] { "W A S D", "Steer" }, new[] { "LMB", "Rockets" }, new[] { "RMB", "SAW" } };
+        static readonly string[][] Fly =
+        {
+            new[] { "W S", "Forward / back, where you look" }, new[] { "A D", "Sideways" }, new[] { "Space", "Up" }, new[] { "Ctrl", "Down" },
+            new[] { "Shift + A D", "Dodge" }, new[] { "Tab", "Land" },
+        };
+        static readonly string[][] Arty = { new[] { "Mouse", "Aim" }, new[] { "LMB", "Fire" }, new[] { "E", "Leave" } };
+        static readonly string[][] Browser = { new[] { "Left Right", "Step" }, new[] { "Up Down", "Jump 20" }, new[] { "B", "Close" } };
+        static readonly string[][] Dodge = { new[] { "Shift + A D", "Dodge" } };
+
+        const float Row = 34f, KeyWidth = 150f, PanelWidth = 500f;
+        static readonly Color Pink = new Color(1f, 0.31f, 0.6f);
+        static readonly Color Back = new Color(0.04f, 0.05f, 0.07f, 0.82f);
+        static readonly Color Cap = new Color(0.2f, 0.22f, 0.27f, 1f);
+
         bool hide;
         int clip;
         float replay;
         List<string> names;
-        GUIStyle style, big;
+        GUIStyle body, key, head, big;
 
         void Update()
         {
@@ -44,23 +70,94 @@ namespace FrameMech
             replay = Pilot.Drive.Lengths[names[clip]];
         }
 
+        static void Fill(Rect r, Color c)
+        {
+            var was = GUI.color;
+            GUI.color = c;
+            GUI.DrawTexture(r, Texture2D.whiteTexture);
+            GUI.color = was;
+        }
+
+        void Styles()
+        {
+            if (body != null) return;
+            body = new GUIStyle(GUI.skin.label) { fontSize = 21, alignment = TextAnchor.MiddleLeft, wordWrap = false };
+            body.normal.textColor = Color.white;
+            key = new GUIStyle(body) { fontStyle = FontStyle.Bold, fontSize = 18, alignment = TextAnchor.MiddleCenter };
+            head = new GUIStyle(body) { fontStyle = FontStyle.Bold, fontSize = 24 };
+            big = new GUIStyle(head) { fontSize = 34, alignment = TextAnchor.MiddleCenter };
+        }
+
+        string[][] Keys()
+        {
+            if (Pilot.Browsing) return Browser;
+            switch (Pilot.Mode)
+            {
+                case FmMode.Off: return Off;
+                case FmMode.Slide: return Guns.Combat ? Slide.Concat(Dodge).ToArray() : Slide;
+                case FmMode.Air: return Air;
+                case FmMode.Fly: return Fly;
+                case FmMode.Arty: return Arty;
+                default: return Guns.Combat ? Ground.Concat(Dodge).ToArray() : Ground;
+            }
+        }
+
+        string Title()
+        {
+            if (Pilot.Browsing) return "Clip browser";
+            switch (Pilot.Mode)
+            {
+                case FmMode.Off: return "Powered off";
+                case FmMode.Ground: return Pilot.Running ? "Running" : "Walking";
+                case FmMode.Slide: return "Sliding";
+                case FmMode.Air: return "Jets";
+                case FmMode.Fly: return "Flight";
+                case FmMode.Arty: return "Shoulder cannon";
+                default: return "Busy";
+            }
+        }
+
         void OnGUI()
         {
-            if (hide) return;
-            style ??= new GUIStyle(GUI.skin.label) { fontSize = 15, richText = true };
-            big ??= new GUIStyle(style) { fontSize = 26, alignment = TextAnchor.MiddleCenter };
-            string mode = Pilot.Mode == FmMode.Off ? "Powered off" : Pilot.Mode.ToString();
-            string state = (Guns.Combat ? "Combat, " : "") + (Pilot.Running ? "Run" : "Walk");
-            GUI.Label(new Rect(16, 12, 1500, 110),
-                $"<b>{Pilot.VariantName}</b> (G)   <b>{Looks.LookName}</b> (1-{Looks.Looks.Length})   <b>{mode}</b>   {state}   Rockets {Guns.Rockets}\n" +
-                "F power, WASD move, C walk or run, Space twice slide, hold Space jets, Tab flight (W up, S down, A and D sideways, Shift dodge)\n" +
-                "LMB rockets, RMB SAW, Shift plus A or D dodge in combat, V melee, E shoulder cannon (LMB fires, E leaves)\n" +
-                "B clip browser, click to grab the mouse (Esc frees it), wheel zoom, F1 hides this", style);
-            if (Pilot.Mode == FmMode.Off) GUI.Label(new Rect(0, Screen.height * 0.72f, Screen.width, 40), "<b>Press F to power up</b>", big);
+            Styles();
+            // Designed at 1080 lines; never shrinks below readable.
+            float s = Mathf.Max(Screen.height / 1080f, 0.85f);
+            GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
+            float w = Screen.width / s, h = Screen.height / s;
+
+            if (Guns.Combat) GUI.Label(new Rect(0f, h / 2f - 24f, w, 48f), "+", big);
+            if (Cursor.lockState != CursorLockMode.Locked)
+                Banner(w, h * 0.3f, "Click to grab the mouse");
+            else if (Pilot.Mode == FmMode.Off) Banner(w, h * 0.3f, "Press F to power up");
             if (Pilot.Browsing)
-                GUI.Label(new Rect(0, Screen.height * 0.8f, Screen.width, 80),
-                    $"<b>{names[clip]}</b>  {clip + 1} of {names.Count}  ({Pilot.Drive.Lengths[names[clip]]:F2} s)\nLeft and right step, up and down jump 20, B closes", big);
-            if (Guns.Combat) GUI.Label(new Rect(0, Screen.height / 2f - 20f, Screen.width, 40), "+", big);
+                Banner(w, h * 0.8f, $"{names[clip]}   {clip + 1} of {names.Count}   {Pilot.Drive.Lengths[names[clip]]:F2} s");
+
+            if (hide) return;
+            Fill(new Rect(20f, 20f, PanelWidth, 44f), Back);
+            GUI.Label(new Rect(34f, 20f, PanelWidth, 44f), $"{Pilot.VariantName}   |   {Looks.LookName}" + (Guns.Armed ? $"   |   Rockets {Guns.Rockets}" : ""), body);
+
+            var keys = Keys();
+            float height = 56f + keys.Length * Row + 50f;
+            float y = h - height - 20f;
+            Fill(new Rect(20f, y, PanelWidth, height), Back);
+            Fill(new Rect(20f, y, 5f, height), Pink);
+            GUI.Label(new Rect(38f, y + 8f, PanelWidth - 30f, 40f), Title() + (Guns.Combat ? ", combat" : ""), head);
+            y += 54f;
+            foreach (var row in keys)
+            {
+                Fill(new Rect(38f, y + 3f, KeyWidth, Row - 6f), Cap);
+                GUI.Label(new Rect(38f, y, KeyWidth, Row), row[0], key);
+                GUI.Label(new Rect(38f + KeyWidth + 14f, y, PanelWidth - KeyWidth - 30f, Row), row[1], body);
+                y += Row;
+            }
+            GUI.Label(new Rect(38f, y + 6f, PanelWidth - 30f, 36f), "G variant    1-5 look    Esc mouse    F1 hide", body);
+        }
+
+        void Banner(float w, float y, string text)
+        {
+            float width = Mathf.Min(w - 40f, text.Length * 19f + 80f);
+            Fill(new Rect((w - width) / 2f, y, width, 64f), Back);
+            GUI.Label(new Rect(0f, y, w, 64f), text, big);
         }
     }
 }

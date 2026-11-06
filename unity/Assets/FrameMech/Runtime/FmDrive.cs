@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace FrameMech
 {
-    // Plays the pack's split clips: X_Start, then X_loop, then X_End. All clips are in place, so the pilot does the moving.
+    // Plays the pack's split clips: X_Start, then X_loop, then X_End. FmPin holds the clips' root motion in place, so the pilot does the moving.
     public class FmDrive
     {
         public readonly Dictionary<string, float> Lengths = new Dictionary<string, float>();
@@ -12,7 +12,7 @@ namespace FrameMech
         public string Gait { get; private set; }
 
         string next;
-        float nextIn;
+        float nextIn, busy;
 
         // The pack spells these three ways: _Loop, _start, _Strat. Animator states also cannot hold a pipe.
         public static string State(string clip) =>
@@ -29,7 +29,7 @@ namespace FrameMech
 
         public void Play(string state, float fade = 0.2f)
         {
-            Current = state; next = null;
+            Current = state; next = null; busy = 0f;
             Anim.CrossFadeInFixedTime(state, fade, 0, 0f);
         }
 
@@ -38,7 +38,21 @@ namespace FrameMech
         {
             Gait = null;
             Play(state, fade);
-            next = then; nextIn = Lengths[state] - 0.1f;
+            next = then; nextIn = busy = Lengths[state] - 0.1f;
+        }
+
+        // Ends a held pose: once nothing is playing out, drop into idle.
+        public void Settle(string idle)
+        {
+            if (Gait == null && next == null && busy <= 0f && Current != idle) Play(idle, 0.3f);
+        }
+
+        // Swaps one loop for another at the same point of the stride, so the feet do not pop.
+        void Blend(string state)
+        {
+            float phase = Mathf.Repeat(Anim.GetCurrentAnimatorStateInfo(0).normalizedTime, 1f);
+            Current = state; next = null; busy = 0f;
+            Anim.CrossFadeInFixedTime(state, 0.25f, 0, phase * Lengths[state]);
         }
 
         // Walks a gait: null stops it, through its _End clip, into idle.
@@ -58,11 +72,13 @@ namespace FrameMech
                 Play(gait + "_Start", 0.15f);
                 next = gait + "_loop"; nextIn = Lengths[gait + "_Start"] - 0.1f;
             }
+            else if (old != null && Current.EndsWith("_loop")) Blend(gait + "_loop");
             else Play(gait + "_loop", 0.25f);
         }
 
         public void Tick(float dt)
         {
+            busy -= dt;
             if (next == null) return;
             nextIn -= dt;
             if (nextIn <= 0f) Play(next, 0.15f);
@@ -70,8 +86,10 @@ namespace FrameMech
 
         public void Hold(string state)
         {
-            Gait = null; Current = state; next = null;
+            Gait = null; Current = state; next = null; busy = 0f;
             Anim.Play(state, 0, 1f);
         }
+
+        public void Clear() { Gait = null; next = null; busy = 0f; }
     }
 }
