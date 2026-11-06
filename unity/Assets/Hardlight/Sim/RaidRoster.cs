@@ -75,6 +75,33 @@ namespace Hardlight.Sim
         }
 
         // A node the boss fits on: wave placement tries a few picks for one whose 7 m footprint and full height are clear.
+        // An Elite's drop-in: a node it fits with a route to a mech over nodes it fits (up to 12 picks, then the first). A pick that already fits draws nothing extra.
+        int pickEliteSpawn(int band)
+        {
+            int first = -1;
+            for (int tries = 0; tries < 12; tries++)
+            {
+                int n = pickSpawn(band, true);
+                if (n < 0) continue;
+                if (first < 0) first = n;
+                if (EliteRouteOk(n)) return n;
+            }
+            return first;
+        }
+
+        int pickEliteNear()
+        {
+            int first = -1;
+            for (int tries = 0; tries < 12; tries++)
+            {
+                int n = pickNear(true);
+                if (n < 0) continue;
+                if (first < 0) first = n;
+                if (EliteRouteOk(n)) return n;
+            }
+            return first;
+        }
+
         int pickBossSpawn()
         {
             int first = -1;

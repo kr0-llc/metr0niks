@@ -713,7 +713,7 @@ namespace Hardlight.Sim
             if (k == 3) { spawnSniper(); return; }
             if (k == 4) { spawnTick(); return; }
             var kind = k == 0 ? EnemyKind.Drone : k == 5 ? EnemyKind.Bulwark : k == 6 ? EnemyKind.Boss : EnemyKind.Walker;
-            int n = kind == EnemyKind.Boss ? pickBossSpawn() : pickSpawn(BandOf(Wave), kind != EnemyKind.Drone);
+            int n = kind == EnemyKind.Boss ? pickBossSpawn() : k == 2 ? pickEliteSpawn(BandOf(Wave)) : pickSpawn(BandOf(Wave), kind != EnemyKind.Drone);
             if (n < 0) return;
             dropIn(kind, k == 2, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
         }
@@ -795,6 +795,20 @@ namespace Hardlight.Sim
             bool bs = false;
             foreach (var e in Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) { bs = true; break; }
             if (bs) { Nav.Flow(FlowBoss, goals, Nav.FitBoss); bossFlowTick = Tick; }
+            bool el = false;
+            foreach (var e in Enemies) if (e.Alive && e.Elite) { el = true; break; }
+            if (el) { Nav.Flow(FlowElite, goals, Nav.FitElite); eliteFlowTick = Tick; }
+        }
+
+        // An Elite walker (7 x 7 cells, 10 tall) follows a field over nodes it fits, like the boss (TDD-D28 part 2, FitElite); where that field has no answer it falls back
+        // to the walker field. Walkers, Bulwarks and drones keep the plain field, so only a raid with an Elite pays for it or changes.
+        public readonly Nav.Field FlowElite = new Nav.Field();
+        int eliteFlowTick = -1;
+        internal bool EliteRouteOk(int n)
+        {
+            if (n < 0) return false;
+            if (eliteFlowTick != Tick) { Nav.Flow(FlowElite, goals, Nav.FitElite); eliteFlowTick = Tick; }
+            return Nav.Fits(n, Nav.FitElite) && n < FlowElite.Dist.Length && FlowElite.Dist[n] != int.MaxValue;
         }
 
         // The boss follows a field over nodes it fits (QA run 3: it is 7.4 m wide and 16 m tall, the walker nodes are baked for a 5 x 5 m foot and 11 m of air); where that field has no
@@ -817,7 +831,7 @@ namespace Hardlight.Sim
         internal int NextNode(Enemy b)
         {
             int n = Nav.NodeAt(b.X, b.Y, b.Z);
-            var wide = b.Kind == EnemyKind.Boss ? FlowBoss : null;
+            var wide = b.Kind == EnemyKind.Boss ? FlowBoss : b.Elite ? FlowElite : null;
             if (wide == null) return Nav.Downhill(Flow, n);
             if (n >= 0 && n < wide.Dist.Length && wide.Dist[n] == int.MaxValue)
             {   // standing on a node it does not fit (dropped in a tight spot, or nudged there): walk to the nearest node it does fit

@@ -163,7 +163,7 @@ namespace Hardlight.Sim
         // ---- wide bodies (QA run 3, 2026-11-03: the boss wedged in 10 of 18 drops). The nodes above are baked for a 5 m wide walker or Bulwark (NavFoot, NavClear);
         // the boss (R 3.7, 16 m tall) were routed through gaps and under overhangs they do not fit. A wide flow field only walks nodes whose
         // footprint and height are clear for the body plus FitMargin; it is checked lazily per node and rechecked when a rebake lands within reach.
-        public const int FitNone = 0, FitBoss = 2;
+        public const int FitNone = 0, FitElite = 1, FitBoss = 2;   // FitElite: an Elite walker, 7 x 7 cells and 10 tall (NavRules), wider and taller than the nodes' own 5 x 5 and 11 m
         public const float BossMargin = 1.2f;   // a cell of slack each side past the body's own cell footprint (RaidWorld.Foot): the body drifts off a node centre by a few cm and its footprint shifts a cell
         public const float GoalFree = 12f;                             // nodes this close to a goal are always walkable, so a mech in a tight spot can still be reached
         readonly byte[][] fitV = { new byte[0], new byte[0], new byte[0] };
@@ -178,7 +178,7 @@ namespace Hardlight.Sim
             if (fitStamp[n] != st + 1 || fitV[cls][n] == 0)
             {
                 if (fitStamp[n] != st + 1) { fitV[1][n] = 0; fitV[2][n] = 0; fitStamp[n] = st + 1; }
-                float r = HlRoster.BossRadius + BossMargin, h = BossHeight;
+                float r = (cls == FitElite ? HlTune.WalkerRadius * HlTune.EliteSize : HlRoster.BossRadius) + BossMargin, h = cls == FitElite ? HlTune.WalkerHeight * HlTune.EliteSize : BossHeight;
                 int k = Math.Max(0, (int)Math.Round(r - 0.5f)), x0 = NX[n] - k, x1 = NX[n] + k, z0 = NZ[n] - k, z1 = NZ[n] + k;
                 int y0 = NY[n] + 1, y1 = Math.Min(g.H - 1, (int)Math.Floor(NY[n] + h - 0.05f));
                 bool ok = true;
