@@ -719,7 +719,7 @@ namespace Hardlight.Sim
         }
 
         // The size of a body, in the sim's metres.
-        public static void BodyOf(EnemyKind kind, bool elite, out float r, out float h)
+        public void BodyOf(EnemyKind kind, bool elite, out float r, out float h)
         {
             switch (kind)
             {
