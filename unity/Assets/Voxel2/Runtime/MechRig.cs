@@ -1,0 +1,83 @@
+using UnityEngine;
+
+namespace Voxel2
+{
+    // The mecha as one driveable thing: two builds (rigid OBJ parts, skinned FBX) under one heading root.
+    public class MechRig : MonoBehaviour
+    {
+        public enum Build { Obj, Fbx }
+
+        public const float MaxSpeed = 7f, TurnRate = 120f, Accel = 10f, Brake = 14f, TorsoLimit = 120f;
+
+        public Transform ObjVisual, FbxVisual;      // facing wrappers
+        public Transform ObjTorso, ObjLegs;         // OBJ assembly nodes
+        public Transform SpineBone;                 // FBX torso bone (null when the FBX has none)
+        public float Height = 6.5f;
+        public float Heading, AimYaw, Speed, TorsoRelative;
+        public Build Active { get; private set; } = Build.Obj;
+        public bool FbxHasTorsoBone => SpineBone != null;
+
+        Quaternion spineLocal0;
+        Vector3 spineAxisInParent;
+        float phase;
+        readonly System.Collections.Generic.Dictionary<string, Renderer> parts = new System.Collections.Generic.Dictionary<string, Renderer>();
+
+        public void RegisterPart(string partName, Renderer r) { parts[partName] = r; }
+        public bool PartVisible(string partName) { return parts.TryGetValue(partName, out var r) && r.enabled; }
+        public void SetPartVisible(string partName, bool on) { if (parts.TryGetValue(partName, out var r)) r.enabled = on; }
+
+        public void SetFbxSpine(Transform spine)
+        {
+            SpineBone = spine;
+            if (spine == null) return;
+            spineLocal0 = spine.localRotation;
+            // World up expressed in the bone's parent space, taken at rest (heading 0).
+            spineAxisInParent = Quaternion.Inverse(spine.parent.rotation) * Vector3.up;
+        }
+
+        public void SetBuild(Build b)
+        {
+            Active = b;
+            if (ObjVisual != null) ObjVisual.gameObject.SetActive(b == Build.Obj);
+            if (FbxVisual != null) FbxVisual.gameObject.SetActive(b == Build.Fbx);
+        }
+
+        public void ResetPose()
+        {
+            transform.position = Vector3.zero; Heading = AimYaw = Speed = TorsoRelative = 0f; phase = 0f;
+            Apply(0f);
+        }
+
+        // move: x = strafe, y = forward, each -1..1 (relative to where the torso aims). mouseDx in degrees.
+        public void Drive(Vector2 move, float mouseDx, float dt)
+        {
+            AimYaw = DriveMath.Wrap180(AimYaw + mouseDx);
+            float stick = Mathf.Min(move.magnitude, 1f);
+            float err = 0f;
+            if (stick > 0.01f)
+            {
+                float want = AimYaw + Mathf.Atan2(move.x, move.y) * Mathf.Rad2Deg;
+                err = DriveMath.Wrap180(want - Heading);
+                Heading = DriveMath.StepHeading(Heading, want, TurnRate, dt);
+            }
+            Speed = DriveMath.RampSpeed(Speed, DriveMath.TargetSpeed(MaxSpeed, stick, err), Accel, Brake, dt);
+            transform.position += Quaternion.Euler(0f, Heading, 0f) * Vector3.forward * (Speed * dt);
+            TorsoRelative = DriveMath.ClampTorso(AimYaw - Heading, TorsoLimit);
+            AimYaw = DriveMath.Wrap180(Heading + TorsoRelative);
+            Apply(dt);
+        }
+
+        void Apply(float dt)
+        {
+            transform.rotation = Quaternion.Euler(0f, Heading, 0f);
+            if (ObjTorso != null) ObjTorso.localRotation = Quaternion.Euler(0f, TorsoRelative, 0f);
+            if (SpineBone != null)
+                SpineBone.localRotation = Quaternion.AngleAxis(TorsoRelative, spineAxisInParent) * spineLocal0;
+            // No walk clip exists in the FBX: a small footfall bob gives the slide some weight.
+            phase += Speed * dt * 0.9f;
+            float bob = Mathf.Abs(Mathf.Sin(phase)) * 0.12f * (Speed / MaxSpeed);
+            if (ObjVisual != null) ObjVisual.localPosition = new Vector3(0f, bob, 0f);
+            if (FbxVisual != null) FbxVisual.localPosition = new Vector3(0f, bob, 0f);
+        }
+    }
+}

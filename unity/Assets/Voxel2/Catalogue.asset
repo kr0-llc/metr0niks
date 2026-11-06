@@ -1,0 +1,618 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ea4d74f9a6ea0f40930c5df9d42324d, type: 3}
+  m_Name: Catalogue
+  m_EditorClassIdentifier: Voxel2::Voxel2.PackCatalogue
+  people:
+  - name: Dictators
+    parts:
+    - name: Dictators-0
+      mesh: {fileID: -2432090755550338912, guid: c9afbc8254adc7046a42c2b897be3a88, type: 3}
+      texture: {fileID: 2800000, guid: 3b0e48da43a789b458b4360e9dfe47fe, type: 3}
+    - name: Dictators-1
+      mesh: {fileID: -2432090755550338912, guid: 24df9451a31696c44ba36e8109cdd501, type: 3}
+      texture: {fileID: 2800000, guid: a18eca207aafd3c4b9b45854ffd89f00, type: 3}
+    - name: Dictators-2
+      mesh: {fileID: -2432090755550338912, guid: 866ad3dc02475eb41b15100f4f0af303, type: 3}
+      texture: {fileID: 2800000, guid: 419db15b2be0cb1409b35e04a4e898d3, type: 3}
+  - name: Gestapo
+    parts:
+    - name: Gestapo-0
+      mesh: {fileID: -2432090755550338912, guid: 4a34b23f5e6838a4d919c01a6c96ad88, type: 3}
+      texture: {fileID: 2800000, guid: a399f61201b7e974689c6f1829462504, type: 3}
+    - name: Gestapo-1
+      mesh: {fileID: -2432090755550338912, guid: 5f1e46106f4bf6442b3593aab37818df, type: 3}
+      texture: {fileID: 2800000, guid: f10b6e5130ed6a54bb06afddd99b21b8, type: 3}
+  - name: Neo Slavery
+    parts:
+    - name: NeoSlavery-0
+      mesh: {fileID: -2432090755550338912, guid: 38ff299342ea0ea459849c8b17a13475, type: 3}
+      texture: {fileID: 2800000, guid: 321f7fcc6e3913e4f9c022980b761078, type: 3}
+    - name: NeoSlavery-1
+      mesh: {fileID: -2432090755550338912, guid: 30ab0b5a68d600a429cd57155a2d1d73, type: 3}
+      texture: {fileID: 2800000, guid: 3179313b96524b84c854d12d432fc7dc, type: 3}
+    - name: NeoSlavery-2
+      mesh: {fileID: -2432090755550338912, guid: 91fbc20dbfdbbb146a3da3fd16acea34, type: 3}
+      texture: {fileID: 2800000, guid: de367d9c5414ab7479ac237eed18eda8, type: 3}
+  - name: Phone Addict
+    parts:
+    - name: PhoneAddict-0-Woman
+      mesh: {fileID: -2432090755550338912, guid: 3d00f4cf06be71f41a264bb1ae4f700f, type: 3}
+      texture: {fileID: 2800000, guid: 49210fad0e474ff4c86d5bbfcd804f08, type: 3}
+    - name: PhoneAddict-1-Man
+      mesh: {fileID: -2432090755550338912, guid: 3b80632f2c15cd0458081ee6891117c5, type: 3}
+      texture: {fileID: 2800000, guid: cf77cf15cd6e2f44c9d8f429e65957c9, type: 3}
+  - name: Poor Worker
+    parts:
+    - name: Poor worker-0
+      mesh: {fileID: -2432090755550338912, guid: 2b9663cba49594d42a012281bd23f387, type: 3}
+      texture: {fileID: 2800000, guid: 182b21483919ec749948a295d7c9bdf5, type: 3}
+    - name: Poor worker-1
+      mesh: {fileID: -2432090755550338912, guid: 2731c0fe9c20a7a47ab7e0841009210b, type: 3}
+      texture: {fileID: 2800000, guid: ad06b44f6bb65e14ea4c4dd8b0907d60, type: 3}
+  - name: Ugly Hoes
+    parts:
+    - name: Ugly Hoes-0
+      mesh: {fileID: -2432090755550338912, guid: b34cab41b6016e74faf2c6db21374e63, type: 3}
+      texture: {fileID: 2800000, guid: 84f3dcb1e227633499a567887324b9af, type: 3}
+    - name: Ugly Hoes-1
+      mesh: {fileID: -2432090755550338912, guid: 46a5a4d10b0d2b848962a6cc3bc0e52f, type: 3}
+      texture: {fileID: 2800000, guid: 4ebe931fa9c210b44811501d2af8fb18, type: 3}
+    - name: Ugly Hoes-2
+      mesh: {fileID: -2432090755550338912, guid: edb153d4b13ce0b4395f86dadeeca25f, type: 3}
+      texture: {fileID: 2800000, guid: f68f4d780d08c9e45b66e01e76996110, type: 3}
+  - name: VR Addict
+    parts:
+    - name: VR Addict-0
+      mesh: {fileID: -2432090755550338912, guid: 5a39ddd83c2fd56459957604aec112bc, type: 3}
+      texture: {fileID: 2800000, guid: 6a0860ba4a2065944a9c52f39db62318, type: 3}
+    - name: VR Addict-1
+      mesh: {fileID: -2432090755550338912, guid: a1bcb7b079170f746a083a5e378d76ba, type: 3}
+      texture: {fileID: 2800000, guid: 5d78b8d8f2067284ea4d957f84bc60b6, type: 3}
+  extras:
+    name: Extra Content
+    parts:
+    - name: Arm/Arm-0
+      mesh: {fileID: -2432090755550338912, guid: caf759d5715678c4b87b3e2a4e0a38f9, type: 3}
+      texture: {fileID: 2800000, guid: 455cd550c2c24694ca36c6b344173665, type: 3}
+    - name: Arm/Arm-1
+      mesh: {fileID: -2432090755550338912, guid: fe03d1e3c579b2748b51fdfa2d400006, type: 3}
+      texture: {fileID: 2800000, guid: 1527cda7639a1e44287aa6e00d8e7feb, type: 3}
+    - name: Arm/Arm-2
+      mesh: {fileID: -2432090755550338912, guid: e4dcfe9b201bdc547857bc9a7153dda0, type: 3}
+      texture: {fileID: 2800000, guid: a02b705161d63194da8c040be7d97973, type: 3}
+    - name: Arm/Arm-3
+      mesh: {fileID: -2432090755550338912, guid: 6b18a34f951e03441b32ad489ad7d15c, type: 3}
+      texture: {fileID: 2800000, guid: da510ac4ca77a8843b8f98ad548c1682, type: 3}
+    - name: Arm/Arm-4
+      mesh: {fileID: -2432090755550338912, guid: 6a3fe4a78e42aea4d9be13b5b49de8d3, type: 3}
+      texture: {fileID: 2800000, guid: 68a4e69369337154c9994887acf7da8a, type: 3}
+    - name: Arm/Arm-5
+      mesh: {fileID: -2432090755550338912, guid: b0ee4e79cd39f7d4e879e6d7b707ae0b, type: 3}
+      texture: {fileID: 2800000, guid: e670c91605bd4eb4795f0785d7d68469, type: 3}
+    - name: Arm/Arm-6
+      mesh: {fileID: -2432090755550338912, guid: 24271214e1b28b746aa7d67c2d912e40, type: 3}
+      texture: {fileID: 2800000, guid: d2b6213f2b8d67548b897279fda197b8, type: 3}
+    - name: Arm/Arm-7
+      mesh: {fileID: -2432090755550338912, guid: 5f9c3238c1b468d4481d13dcd03f8c5e, type: 3}
+      texture: {fileID: 2800000, guid: 5115b3adc28909548a3a8b9e79f89147, type: 3}
+    - name: Arm/Arm-8
+      mesh: {fileID: -2432090755550338912, guid: f05278f9a24978a4e855cd7282e9e946, type: 3}
+      texture: {fileID: 2800000, guid: d296f9aea76b3464aa47514d44cffa35, type: 3}
+    - name: Arm/Arm-9
+      mesh: {fileID: -2432090755550338912, guid: 37aaa36c045dbe44a8cf69d46cc248ba, type: 3}
+      texture: {fileID: 2800000, guid: 35fa0ddece2a4f04fb55f7a90c12ae0b, type: 3}
+    - name: Arm/Arm-10
+      mesh: {fileID: -2432090755550338912, guid: 771c4607b579cdd48b35a0d7f781b1d2, type: 3}
+      texture: {fileID: 2800000, guid: a1dd3173ebd003744ae332e3ad970ee1, type: 3}
+    - name: Arm/Arm-11
+      mesh: {fileID: -2432090755550338912, guid: b803e6f500364d0498fed36ae965ddf8, type: 3}
+      texture: {fileID: 2800000, guid: 6dc3af25aea2a9a4a884813cad4313cc, type: 3}
+    - name: Arm/Arm-12
+      mesh: {fileID: -2432090755550338912, guid: e2a91085245e4a546853923e0d0afdb1, type: 3}
+      texture: {fileID: 2800000, guid: 5e055da68a34aef4a8467be1a2dae6d3, type: 3}
+    - name: Arm/Arm-13
+      mesh: {fileID: -2432090755550338912, guid: 3a6c8db1d67795140bda8a299f04117e, type: 3}
+      texture: {fileID: 2800000, guid: 9c64ea7106fb70f42a8dd6d3993528fe, type: 3}
+    - name: Arm/Arm-14
+      mesh: {fileID: -2432090755550338912, guid: 51dd10118a969f34ab7bdc412a900b90, type: 3}
+      texture: {fileID: 2800000, guid: 5b9e7d5fb6f403e4bbd569c8c3033d72, type: 3}
+    - name: Arm/Arm-15
+      mesh: {fileID: -2432090755550338912, guid: c839c7f0155fbe5428cf374833e3da70, type: 3}
+      texture: {fileID: 2800000, guid: 5768e40bc111df14cac395b0833ac121, type: 3}
+    - name: Arm/Arm-16
+      mesh: {fileID: -2432090755550338912, guid: 29020efa8acd1a44dbb37693f9559431, type: 3}
+      texture: {fileID: 2800000, guid: a971d6000e9e29b469c8f07c589965f0, type: 3}
+    - name: Arm/Arm-17
+      mesh: {fileID: -2432090755550338912, guid: cd59ae254ed049a4ea6b2f410bacf032, type: 3}
+      texture: {fileID: 2800000, guid: 421b8e21829a1c44484c45d862d8fcf6, type: 3}
+    - name: Arm/Arm-18
+      mesh: {fileID: -2432090755550338912, guid: 364b28678247d6547a2e17c7cd2e18bc, type: 3}
+      texture: {fileID: 2800000, guid: 0a96931bd56b4d641afc4e7d5b4b8f73, type: 3}
+    - name: Arm/Arm-19
+      mesh: {fileID: -2432090755550338912, guid: 8a938a22f2b4fff41935ef3e57dad1fc, type: 3}
+      texture: {fileID: 2800000, guid: 6d76068bb6233d34e85a7f14e4ea8cdc, type: 3}
+    - name: Arm/Arm-20
+      mesh: {fileID: -2432090755550338912, guid: 4921827937058234ca9f04ee72e6b4c7, type: 3}
+      texture: {fileID: 2800000, guid: 18cefc6f56bae454fb8b9e4288d383fb, type: 3}
+    - name: Arm/Arm-21
+      mesh: {fileID: -2432090755550338912, guid: 80de1f3fc37117043b00df954e41bdb4, type: 3}
+      texture: {fileID: 2800000, guid: 9ab4f3f94ef9c5944805064bb25fd31c, type: 3}
+    - name: Arm/Arm-22
+      mesh: {fileID: -2432090755550338912, guid: 9f3f5f6d92013e4409dbf147be927b8d, type: 3}
+      texture: {fileID: 2800000, guid: a589850e7fe90784e8f4f878917abd1c, type: 3}
+    - name: Arm/Arm-23
+      mesh: {fileID: -2432090755550338912, guid: ad0bf68840aca8f4da2574f36048bcf8, type: 3}
+      texture: {fileID: 2800000, guid: 999f4c9cfe0a679468e25fe6664af544, type: 3}
+    - name: Arm/Arm-24
+      mesh: {fileID: -2432090755550338912, guid: 8d62ab80bd959bf4a876d0f1aec7ac56, type: 3}
+      texture: {fileID: 2800000, guid: 050f9e227a4875b4298eb472efc79a78, type: 3}
+    - name: Arm/Arm-25
+      mesh: {fileID: -2432090755550338912, guid: d4b30a9bf82dac549b4a5c7157722393, type: 3}
+      texture: {fileID: 2800000, guid: 399ecac815be05a4a9db3dda9f994847, type: 3}
+    - name: Arm/Arm-26
+      mesh: {fileID: -2432090755550338912, guid: 8b6c3cc63c5582643aa6f402a85a72ca, type: 3}
+      texture: {fileID: 2800000, guid: 8766024628b137d48ba51444cdee5a94, type: 3}
+    - name: Arm/Arm-27
+      mesh: {fileID: -2432090755550338912, guid: 0181df6d99c55f54f9db354908566a34, type: 3}
+      texture: {fileID: 2800000, guid: 7a373492ef00b8b4ea71df37495ff97f, type: 3}
+    - name: Arm/Arm-28
+      mesh: {fileID: -2432090755550338912, guid: 628b60379672c2840956e286ebe4e7a6, type: 3}
+      texture: {fileID: 2800000, guid: 0bc0b2e17d018074097634700b8b3993, type: 3}
+    - name: Arm/Arm-29
+      mesh: {fileID: -2432090755550338912, guid: bb506e7610de55e49bbe23063d84ef36, type: 3}
+      texture: {fileID: 2800000, guid: 5f35b518e41a59c46902c17c1297288a, type: 3}
+    - name: Arm/Arm-30
+      mesh: {fileID: -2432090755550338912, guid: a2b0ddfa6472a1541a46969a2b21c8f3, type: 3}
+      texture: {fileID: 2800000, guid: 28bdde1d6043d584782f17763053a884, type: 3}
+    - name: Arm/Arm-31
+      mesh: {fileID: -2432090755550338912, guid: 73fbd7a914ca8394e89f0383ae9b677a, type: 3}
+      texture: {fileID: 2800000, guid: cf3965343027d2e47922333bde5b72d8, type: 3}
+    - name: Arm/Arm-32
+      mesh: {fileID: -2432090755550338912, guid: e01047670b321f544b1dcdb84b401d86, type: 3}
+      texture: {fileID: 2800000, guid: de5218518e9d1d54cb0e6dbb83c55875, type: 3}
+    - name: Arm/Arm-33
+      mesh: {fileID: -2432090755550338912, guid: 574bb3d12b1db23448f2233e4cd6da7a, type: 3}
+      texture: {fileID: 2800000, guid: 92300d20926e8e3459540427e6fe0a26, type: 3}
+    - name: Arm/Arm-34
+      mesh: {fileID: -2432090755550338912, guid: 4cb2b23e0aab2d04da51900d596e40f4, type: 3}
+      texture: {fileID: 2800000, guid: b512aba6860e7d44ebf72c46881fd1a5, type: 3}
+    - name: Arm/Arm-35
+      mesh: {fileID: -2432090755550338912, guid: 23da0dd2d1bf1404495ded5133110f5a, type: 3}
+      texture: {fileID: 2800000, guid: 4a08633864e08214797d6bd54fa1c15e, type: 3}
+    - name: Bag/Bag-0
+      mesh: {fileID: -2432090755550338912, guid: 5cc3d328b71315b4280a1ec4afaa2aeb, type: 3}
+      texture: {fileID: 2800000, guid: f41de7b8cf9c21a46bc3cc8e850976fe, type: 3}
+    - name: Bag/Bag-1
+      mesh: {fileID: -2432090755550338912, guid: 54ba2aebb78cfc54190c91bc22d3a702, type: 3}
+      texture: {fileID: 2800000, guid: 1a62c92644b69044fb096bb45cd33f2b, type: 3}
+    - name: Bag/Bag-2
+      mesh: {fileID: -2432090755550338912, guid: a48b8a6b0fa378d4bb1dd57cdacaa839, type: 3}
+      texture: {fileID: 2800000, guid: 28f52192838fc5a49b27238a3cbe678d, type: 3}
+    - name: Bag/Bag-3
+      mesh: {fileID: -2432090755550338912, guid: 702c6fac8a9be074abb10a93113eb98e, type: 3}
+      texture: {fileID: 2800000, guid: e60ded5f87f45044ca6d3331b89adedb, type: 3}
+    - name: Bag/Bag-4
+      mesh: {fileID: -2432090755550338912, guid: 9f268fff5a0968f43bb6faeb56dfddb0, type: 3}
+      texture: {fileID: 2800000, guid: 6acbcd96e272f4949807ec1076f33c64, type: 3}
+    - name: Bag/Bag-5
+      mesh: {fileID: -2432090755550338912, guid: 7979a404fa59fcc4bba3d9be0fd55140, type: 3}
+      texture: {fileID: 2800000, guid: 1b5da21f8c618ad46b38cf87e2c94d6c, type: 3}
+    - name: Bag/Bag-6
+      mesh: {fileID: -2432090755550338912, guid: f6e159b8be12bd8488b7e6024526f2e3, type: 3}
+      texture: {fileID: 2800000, guid: 236c58ffcb6a5a842a25dbda7796f555, type: 3}
+    - name: Bag/Bag-7
+      mesh: {fileID: -2432090755550338912, guid: 1ca48cff83ea52a43afce159428ba0d9, type: 3}
+      texture: {fileID: 2800000, guid: 6216d04789b7b234983c83ad01b32a4e, type: 3}
+    - name: Bag/Bag-8
+      mesh: {fileID: -2432090755550338912, guid: 511c019eac3131542b6649d0d3ca85c5, type: 3}
+      texture: {fileID: 2800000, guid: 169148223deba5c4aa11873daf311299, type: 3}
+    - name: Bag/Bag-9
+      mesh: {fileID: -2432090755550338912, guid: 928c8448625d9444b83c2a1fef52c26a, type: 3}
+      texture: {fileID: 2800000, guid: 02dbdc85e2aa1294498f51ccc47ab401, type: 3}
+    - name: Bag/Bag-10
+      mesh: {fileID: -2432090755550338912, guid: daa2462e896102c48b237ea699b823d4, type: 3}
+      texture: {fileID: 2800000, guid: 06e5ff50ee6abbe4582c3957593d533b, type: 3}
+    - name: Bag/Bag-11
+      mesh: {fileID: -2432090755550338912, guid: 5735a37fc823266489a2f0bf97f54eb6, type: 3}
+      texture: {fileID: 2800000, guid: 4e4b7b5d473efcf47a937ef315dd83d2, type: 3}
+    - name: Body/Body-0
+      mesh: {fileID: -2432090755550338912, guid: e2bc830cc9b81204e96413ad75b46f95, type: 3}
+      texture: {fileID: 2800000, guid: 75f74148d4145ce42a5d89d25a961084, type: 3}
+    - name: Body/Body-1
+      mesh: {fileID: -2432090755550338912, guid: dc48bf041b598cc40808c54d46485cb6, type: 3}
+      texture: {fileID: 2800000, guid: dcc5c4934ff97af4f9a13ca3904ec2f8, type: 3}
+    - name: Body/Body-2
+      mesh: {fileID: -2432090755550338912, guid: 9da99a62dbb072844b68cb9de54aaa3b, type: 3}
+      texture: {fileID: 2800000, guid: 934094ad54f8b2740ac2e75e5b2e3367, type: 3}
+    - name: Body/Body-3
+      mesh: {fileID: -2432090755550338912, guid: e5786d0eac4311048837b18348c10302, type: 3}
+      texture: {fileID: 2800000, guid: b29b2ea6d9aaca24bb960110412b8f1a, type: 3}
+    - name: Body/Body-4
+      mesh: {fileID: -2432090755550338912, guid: 20d1bbda81efc954c9a6a0b5b3e73c89, type: 3}
+      texture: {fileID: 2800000, guid: 667823f3f0f8bd44e8a1ccb4b65c1dde, type: 3}
+    - name: Body/Body-5
+      mesh: {fileID: -2432090755550338912, guid: b7d00f22357857344895d44e682129b9, type: 3}
+      texture: {fileID: 2800000, guid: 953d2cc92ff61674abcb4df3e865a27c, type: 3}
+    - name: Body/Body-6
+      mesh: {fileID: -2432090755550338912, guid: fe541bb0c1eeba24bac0ba515c0de63f, type: 3}
+      texture: {fileID: 2800000, guid: 325d1d62c241b9040861a776578efe83, type: 3}
+    - name: Body/Body-7
+      mesh: {fileID: -2432090755550338912, guid: 881768663aa47654883133c146de1072, type: 3}
+      texture: {fileID: 2800000, guid: 121eed6e6e873624b98fee20c5fa5f40, type: 3}
+    - name: Body/Body-8
+      mesh: {fileID: -2432090755550338912, guid: cf7fba4f56f64e34985b17a2d5b1c717, type: 3}
+      texture: {fileID: 2800000, guid: 5744a0f9e1333e147b567755287645f0, type: 3}
+    - name: Body/Body-9
+      mesh: {fileID: -2432090755550338912, guid: bfbf4c4ff7244044a8530bd6f42903b9, type: 3}
+      texture: {fileID: 2800000, guid: 46d63e76dd8288d4a828f5a20769f806, type: 3}
+    - name: Body/Body-10
+      mesh: {fileID: -2432090755550338912, guid: 0e590e1b26dc1ae4088e314e4e19624e, type: 3}
+      texture: {fileID: 2800000, guid: ca6af770fc8b85c45837148a96b73108, type: 3}
+    - name: Body/Body-11
+      mesh: {fileID: -2432090755550338912, guid: 8588c22bf44c6f84a849dbbb0d49c913, type: 3}
+      texture: {fileID: 2800000, guid: 202b25aded53a7c45a9a33d504e05d24, type: 3}
+    - name: Body/Body-12
+      mesh: {fileID: -2432090755550338912, guid: 3e8097b646e78e143a9be8fafe28794b, type: 3}
+      texture: {fileID: 2800000, guid: 0da61c29ef72c0142935b32f04d919eb, type: 3}
+    - name: Head/Head-0
+      mesh: {fileID: -2432090755550338912, guid: 9af66b20aefe81543b28faac6b33b8ae, type: 3}
+      texture: {fileID: 2800000, guid: d4743f28a6861ba479cb768652c6c9bb, type: 3}
+    - name: Head/Head-1
+      mesh: {fileID: -2432090755550338912, guid: 8a2d69e977062c6488bfce0eff66ba07, type: 3}
+      texture: {fileID: 2800000, guid: e2712dee27b2b2842ae319cb30f37e37, type: 3}
+    - name: Head/Head-2
+      mesh: {fileID: -2432090755550338912, guid: 560427ec8ce77f049bf84b8f9f21fc14, type: 3}
+      texture: {fileID: 2800000, guid: 77b73d163adc7b04494c4b920f95ca34, type: 3}
+    - name: Head/Head-3
+      mesh: {fileID: -2432090755550338912, guid: 23a12a9149dd06a408311d890ba7d5a3, type: 3}
+      texture: {fileID: 2800000, guid: 409b2769325f0fc4f906a5f43a8513fd, type: 3}
+    - name: Head/Head-4
+      mesh: {fileID: -2432090755550338912, guid: c8bb3bcc656a2474d9373698a4fdd6df, type: 3}
+      texture: {fileID: 2800000, guid: a439e97349e02634989731dc041dbef8, type: 3}
+    - name: Head/Head-5
+      mesh: {fileID: -2432090755550338912, guid: 76c8363132a34634d989f62e1b11596c, type: 3}
+      texture: {fileID: 2800000, guid: 904cd0bc04d285649a65f4af2610ee4d, type: 3}
+    - name: Head/Head-6
+      mesh: {fileID: -2432090755550338912, guid: 594e2b1ff8ea27746b04c0338b80f3ae, type: 3}
+      texture: {fileID: 2800000, guid: f1ca74ad47bc53647943a695f9c04a83, type: 3}
+    - name: Leg/Leg-0
+      mesh: {fileID: -2432090755550338912, guid: dc8c6a28e293776489dce17e7155d358, type: 3}
+      texture: {fileID: 2800000, guid: 8e6db1a896996a342a3de71479debc38, type: 3}
+    - name: Leg/Leg-1
+      mesh: {fileID: -2432090755550338912, guid: 818afa6029cd6d240bae2133d76e9b78, type: 3}
+      texture: {fileID: 2800000, guid: b29b1e24af8f1a342ba1f835e4992769, type: 3}
+    - name: Leg/Leg-2
+      mesh: {fileID: -2432090755550338912, guid: 582c6d7a03da18c4c9699ed17750f870, type: 3}
+      texture: {fileID: 2800000, guid: d49bc14acbf6b9c4b9cf2c13b30d58f4, type: 3}
+    - name: Leg/Leg-3
+      mesh: {fileID: -2432090755550338912, guid: e8cdf48e20e190842a2621e879797c3b, type: 3}
+      texture: {fileID: 2800000, guid: f164e4884460e70419494a0abe663cca, type: 3}
+    - name: Leg/Leg-4
+      mesh: {fileID: -2432090755550338912, guid: eaeaa4859e7bc0744bbfdd63e93afceb, type: 3}
+      texture: {fileID: 2800000, guid: 3a352a80128b29f4e9946336432af62b, type: 3}
+    - name: Leg/Leg-5
+      mesh: {fileID: -2432090755550338912, guid: a54fb5caeded6a249896e7c020a67dad, type: 3}
+      texture: {fileID: 2800000, guid: b17ad70129b60174fbe30fe4ac6d4f51, type: 3}
+    - name: Leg/Leg-6
+      mesh: {fileID: -2432090755550338912, guid: 962b96e8fb18f0247885067898e86e24, type: 3}
+      texture: {fileID: 2800000, guid: 5c02335935113bd4fae79fcdcc510ee5, type: 3}
+    - name: Leg/Leg-7
+      mesh: {fileID: -2432090755550338912, guid: 2ced2af272fc4e948ac2de42c8b0e989, type: 3}
+      texture: {fileID: 2800000, guid: cb2cd410aa2e8ea45b9c2d71dd58210e, type: 3}
+    - name: Leg/Leg-8
+      mesh: {fileID: -2432090755550338912, guid: fb560a43df8ee6d47a4503f2cfee2258, type: 3}
+      texture: {fileID: 2800000, guid: 7eb5eae77eb13c946ac8dafd302ab887, type: 3}
+    - name: Leg/Leg-9
+      mesh: {fileID: -2432090755550338912, guid: fcb6ef721bbb55944ba86fe9befcbde5, type: 3}
+      texture: {fileID: 2800000, guid: c75a2675e9e30f34587ac101567f3aab, type: 3}
+    - name: Leg/Leg-10
+      mesh: {fileID: -2432090755550338912, guid: d291a54c844ffa5468ed718c35bb0fa4, type: 3}
+      texture: {fileID: 2800000, guid: 38c6a58a2154fa245bedda386a6cad86, type: 3}
+    - name: Leg/Leg-11
+      mesh: {fileID: -2432090755550338912, guid: 0253479b8eafe4748af3973db47f447a, type: 3}
+      texture: {fileID: 2800000, guid: 8bfc0488bc7c1374a9ad2088ee263c7d, type: 3}
+    - name: Leg/Leg-12
+      mesh: {fileID: -2432090755550338912, guid: 17b3421265b32e54890f83187f10fc53, type: 3}
+      texture: {fileID: 2800000, guid: 7ce7003f552b69c4ca973033ae14f760, type: 3}
+    - name: Leg/Leg-13
+      mesh: {fileID: -2432090755550338912, guid: 379b48958077926468102ec902018ce3, type: 3}
+      texture: {fileID: 2800000, guid: c84374c581aad944aad52f5b87c28ce6, type: 3}
+    - name: Leg/Leg-14
+      mesh: {fileID: -2432090755550338912, guid: 34a74c5d536340e4da1b3f282a705933, type: 3}
+      texture: {fileID: 2800000, guid: d30ed92556adbbd468ea5ac52017d3bf, type: 3}
+    - name: Leg/Leg-15
+      mesh: {fileID: -2432090755550338912, guid: b0a47539f3a480d42ba6dad454689dee, type: 3}
+      texture: {fileID: 2800000, guid: 9b25e87805684564ebae0530fec62c59, type: 3}
+    - name: Leg/Leg-16
+      mesh: {fileID: -2432090755550338912, guid: b5a2f98c9b26cb545b1f1e7f195c839a, type: 3}
+      texture: {fileID: 2800000, guid: 9403c25696b4ae94ea155db04517148d, type: 3}
+    - name: Leg/Leg-17
+      mesh: {fileID: -2432090755550338912, guid: 7a25f25a47ef18d478664fa98d2a0a34, type: 3}
+      texture: {fileID: 2800000, guid: fcf9ea7bd726f634ab68fb92f5f769a1, type: 3}
+    - name: Leg/Leg-18
+      mesh: {fileID: -2432090755550338912, guid: 08a69b918ca6a7145a66ed62dcccc1b7, type: 3}
+      texture: {fileID: 2800000, guid: 42c0d651061742a4187f887a534520cf, type: 3}
+    - name: Leg/Leg-19
+      mesh: {fileID: -2432090755550338912, guid: ac3687def13388442996f387ceff7d6f, type: 3}
+      texture: {fileID: 2800000, guid: 318967aaeacb8a247a1734fb5f7e6087, type: 3}
+    - name: Leg/Leg-20
+      mesh: {fileID: -2432090755550338912, guid: 52690d7eabfe13f4e883085073237aaa, type: 3}
+      texture: {fileID: 2800000, guid: 8241094a66c990443a4d2ee84b268a2d, type: 3}
+    - name: Leg/Leg-21
+      mesh: {fileID: -2432090755550338912, guid: 9ccefd420d012cd4ea5611004363c593, type: 3}
+      texture: {fileID: 2800000, guid: 6107fdd6441ebe14080c86edf312f4bd, type: 3}
+    - name: Leg/Leg-22
+      mesh: {fileID: -2432090755550338912, guid: b1e1e3e118ce8a44f8a72433d9712b84, type: 3}
+      texture: {fileID: 2800000, guid: 94abeba539a6dff4d8d46fd47ef74c9c, type: 3}
+    - name: Leg/Leg-23
+      mesh: {fileID: -2432090755550338912, guid: 12900509aee22b8408a32c773620ba6f, type: 3}
+      texture: {fileID: 2800000, guid: bd2925ef725547b43a142ebf87b24945, type: 3}
+    - name: Leg/Leg-24
+      mesh: {fileID: -2432090755550338912, guid: 31f60364411ff164bb5c1f745f498b34, type: 3}
+      texture: {fileID: 2800000, guid: 6d8a4338e2ecfac4480147a08b16cba5, type: 3}
+    - name: Leg/Leg-25
+      mesh: {fileID: -2432090755550338912, guid: 8dcf5659f6b79444a8740d8e628e45dc, type: 3}
+      texture: {fileID: 2800000, guid: 13e81684c3e1a554ea11c4ac947c9720, type: 3}
+    - name: Leg/Leg-26
+      mesh: {fileID: -2432090755550338912, guid: c0d7f1e1790803b40b7286530dcaa6b4, type: 3}
+      texture: {fileID: 2800000, guid: 705f65f575c9c9d43847da06963adb77, type: 3}
+    - name: Leg/Leg-27
+      mesh: {fileID: -2432090755550338912, guid: c5fdf34f78975d240ac4b18c6af8530c, type: 3}
+      texture: {fileID: 2800000, guid: 73f3127fbed0022479cd48c2fc9b3b8d, type: 3}
+    - name: Leg/Leg-28
+      mesh: {fileID: -2432090755550338912, guid: e0d8c5f6e0e950d46b084f2b1b5fe005, type: 3}
+      texture: {fileID: 2800000, guid: 0de4d618d6592fc47a1cb79130ed2a6f, type: 3}
+    - name: Leg/Leg-29
+      mesh: {fileID: -2432090755550338912, guid: 65289b1673cc22c418f29d5779333c7b, type: 3}
+      texture: {fileID: 2800000, guid: a1d766b9669c1524a8fa28eab69a206a, type: 3}
+    - name: Leg/Leg-30
+      mesh: {fileID: -2432090755550338912, guid: 55090dede0bd0874686f3b6c7984ea5f, type: 3}
+      texture: {fileID: 2800000, guid: f7903e09b085bab4a9928050a6ebfb8b, type: 3}
+    - name: Leg/Leg-31
+      mesh: {fileID: -2432090755550338912, guid: a31d9f2f3426eef4d8944f5f15180b22, type: 3}
+      texture: {fileID: 2800000, guid: efc3fc6c36d26564094cd078ee7b27e9, type: 3}
+    - name: Leg/Leg-32
+      mesh: {fileID: -2432090755550338912, guid: 3fa71697654e2ab42b6b33c06bede165, type: 3}
+      texture: {fileID: 2800000, guid: c909bfbe19301b140a8e37f2e8775a28, type: 3}
+    - name: Leg/Leg-33
+      mesh: {fileID: -2432090755550338912, guid: 8cf6a788801d2444cbe6bb52d78ab75f, type: 3}
+      texture: {fileID: 2800000, guid: 1f1672a36a6d3f54fb9adb150a3ae588, type: 3}
+    - name: Leg/Leg-34
+      mesh: {fileID: -2432090755550338912, guid: dbd78bc619c38eb4cb5d0f9effb3aaf3, type: 3}
+      texture: {fileID: 2800000, guid: ea139e80a81427a478f6ada9df9d4f87, type: 3}
+    - name: Leg/Leg-35
+      mesh: {fileID: -2432090755550338912, guid: 796f869085542b54b95188d97cab870d, type: 3}
+      texture: {fileID: 2800000, guid: 9f7e6d67c5e4a594cbf8ba4b115d6165, type: 3}
+    - name: Leg/Leg-36
+      mesh: {fileID: -2432090755550338912, guid: 50db4f041cda9364db726f68b2724204, type: 3}
+      texture: {fileID: 2800000, guid: 35ddc9f7426fa8d4398e53fb1d958c5c, type: 3}
+    - name: Leg/Leg-37
+      mesh: {fileID: -2432090755550338912, guid: d3e1f450255189943986e6cacfc79470, type: 3}
+      texture: {fileID: 2800000, guid: 8d4aa7c8175e33441bc7171760d9d7c4, type: 3}
+    - name: Leg/Leg-38
+      mesh: {fileID: -2432090755550338912, guid: 68250fb890c376a4095422a07d206478, type: 3}
+      texture: {fileID: 2800000, guid: d625c83ae08d603408c7cc29d282d549, type: 3}
+    - name: Leg/Leg-39
+      mesh: {fileID: -2432090755550338912, guid: 84b5a297e6fa11f43b76a80495ab12d4, type: 3}
+      texture: {fileID: 2800000, guid: 3b7231e6385f25e41885c9c4a1e86152, type: 3}
+    - name: Leg/Leg-40
+      mesh: {fileID: -2432090755550338912, guid: 0063e5f546e735f4796bcb05789b76d2, type: 3}
+      texture: {fileID: 2800000, guid: 9b12943923a48d24c9476d670c106b71, type: 3}
+    - name: Leg/Leg-41
+      mesh: {fileID: -2432090755550338912, guid: e5627ef70fa6d1c40ae0eef85127d1ba, type: 3}
+      texture: {fileID: 2800000, guid: 5019d9f6f10653e4f9fc16284999a79a, type: 3}
+    - name: Leg/Leg-42
+      mesh: {fileID: -2432090755550338912, guid: 04cb761babde6e24688602f4e2f470d5, type: 3}
+      texture: {fileID: 2800000, guid: 032fe2cc2f37e484d89593db66ca640b, type: 3}
+    - name: Leg/Leg-43
+      mesh: {fileID: -2432090755550338912, guid: 8a82a1dcec3487343a94e217f9f6ea43, type: 3}
+      texture: {fileID: 2800000, guid: 12dfd30ce252d5346824380103b76712, type: 3}
+    - name: Leg/Leg-44
+      mesh: {fileID: -2432090755550338912, guid: 018424b9989cad4448a8b2b02ed85743, type: 3}
+      texture: {fileID: 2800000, guid: b5213efd2154e8d4a9b8921e78e67be6, type: 3}
+    - name: Leg/Leg-45
+      mesh: {fileID: -2432090755550338912, guid: 09f3d2d5b38d9254fbfc5228ebc209b9, type: 3}
+      texture: {fileID: 2800000, guid: 5f25970a12d15c44db5c1babbfdd5c91, type: 3}
+    - name: Leg/Leg-46
+      mesh: {fileID: -2432090755550338912, guid: 063189764fe95a349ae9c80c77585d26, type: 3}
+      texture: {fileID: 2800000, guid: acb4ec523d4793a41be55df080ff7f79, type: 3}
+    - name: Leg/Leg-47
+      mesh: {fileID: -2432090755550338912, guid: e5082e85c6b68294cbfd817b9d7534d3, type: 3}
+      texture: {fileID: 2800000, guid: 114b0658042083b4ab6dd5d458bf507e, type: 3}
+    - name: Leg/Leg-48
+      mesh: {fileID: -2432090755550338912, guid: abfbe1d25b1435e4ea747eda175c6ec5, type: 3}
+      texture: {fileID: 2800000, guid: 6916fb1ca67b62f429e12d657593fd86, type: 3}
+    - name: Leg/Leg-49
+      mesh: {fileID: -2432090755550338912, guid: 796ee1eb626317e4bacb6700b4b9207b, type: 3}
+      texture: {fileID: 2800000, guid: a5946a35124890245aa7957b1f8872cd, type: 3}
+    - name: Leg/Leg-50
+      mesh: {fileID: -2432090755550338912, guid: 8d4423ddee090774ea78a395f7710e12, type: 3}
+      texture: {fileID: 2800000, guid: 089a0d171835c24489f0b591a2338ec9, type: 3}
+    - name: Leg/Leg-51
+      mesh: {fileID: -2432090755550338912, guid: 4e1e6326d048fd240beb81dce8bdbb0e, type: 3}
+      texture: {fileID: 2800000, guid: d8e518992ef0cdb498a74ed0bd642188, type: 3}
+    - name: Leg/Leg-52
+      mesh: {fileID: -2432090755550338912, guid: 6752b933cbed7fe47b5ff1a5f11859f1, type: 3}
+      texture: {fileID: 2800000, guid: ae47def7ab72b5a40848e7e89b55b0c0, type: 3}
+    - name: Leg/Leg-53
+      mesh: {fileID: -2432090755550338912, guid: 352589ea2e3be164c8862546881a30cc, type: 3}
+      texture: {fileID: 2800000, guid: 15ef78cb8379eb94bba1d63ff6a6e2e5, type: 3}
+    - name: Leg/Leg-54
+      mesh: {fileID: -2432090755550338912, guid: 1ab3be7dcf9e4c64d82e21448ffcba6e, type: 3}
+      texture: {fileID: 2800000, guid: b2a7ec64f38e2814d832c4c27936ac76, type: 3}
+    - name: Leg/Leg-55
+      mesh: {fileID: -2432090755550338912, guid: 1eec472a3ebd7c54abb722c4fbaf689b, type: 3}
+      texture: {fileID: 2800000, guid: e10778dbcbfb56d429c92021a36411d2, type: 3}
+    - name: Leg/Leg-56
+      mesh: {fileID: -2432090755550338912, guid: 56449a0e391cddd4085f913ba93ad589, type: 3}
+      texture: {fileID: 2800000, guid: ce8917dd7b5c70b44a399cc1295159db, type: 3}
+    - name: Leg/Leg-57
+      mesh: {fileID: -2432090755550338912, guid: 9e7911423c7e18d4dbb8e98a884ab491, type: 3}
+      texture: {fileID: 2800000, guid: 6541132a17bcaad47808f3b770a0071a, type: 3}
+    - name: Leg/Leg-58
+      mesh: {fileID: -2432090755550338912, guid: 4a3e666a521c19841b97c4b2fb879cfd, type: 3}
+      texture: {fileID: 2800000, guid: ca238ba2642b5b5449c2d7f4aafd7faf, type: 3}
+    - name: Leg/Leg-59
+      mesh: {fileID: -2432090755550338912, guid: 322f8d5a16535fa4d9c74ee81a334719, type: 3}
+      texture: {fileID: 2800000, guid: d1ddc8dbd62ee9447b05dfc35b17a13e, type: 3}
+    - name: Leg/Leg-60
+      mesh: {fileID: -2432090755550338912, guid: de153011a831ade489ec20e5b53a78ea, type: 3}
+      texture: {fileID: 2800000, guid: 424eb6412973a7c4285b9493b8f2f441, type: 3}
+    - name: Leg/Leg-61
+      mesh: {fileID: -2432090755550338912, guid: a6430f845a0664f4bb34630a48070d50, type: 3}
+      texture: {fileID: 2800000, guid: 1c2aae81121e2be40a281cfba75fe1a3, type: 3}
+    - name: Leg/Leg-62
+      mesh: {fileID: -2432090755550338912, guid: 69cecfa84601a294e8e54f2a9c9e61c7, type: 3}
+      texture: {fileID: 2800000, guid: bff6896fa1035a34195cc5edd06325f8, type: 3}
+    - name: Leg/Leg-63
+      mesh: {fileID: -2432090755550338912, guid: 962443ffc1acceb49a94b9145064191c, type: 3}
+      texture: {fileID: 2800000, guid: b58c6dea362af1344b9c216a3f8fe34e, type: 3}
+    - name: Leg/Leg-64
+      mesh: {fileID: -2432090755550338912, guid: 86c3504b71b3f2b4fbeb7276641cdcba, type: 3}
+      texture: {fileID: 2800000, guid: 226c32616f9f42340a0eae054102c985, type: 3}
+    - name: Leg/Leg-65
+      mesh: {fileID: -2432090755550338912, guid: d5ff053aee16cca4ab6a06a3f84da852, type: 3}
+      texture: {fileID: 2800000, guid: 39e0ba8b6d9f17e4684174282d1d3f41, type: 3}
+    - name: Leg/Leg-66
+      mesh: {fileID: -2432090755550338912, guid: a21fcb21c0ffe4748b3201efef0439c8, type: 3}
+      texture: {fileID: 2800000, guid: ed1e5a5e2f1a03149ba255318f0fbc8f, type: 3}
+    - name: Leg/Leg-67
+      mesh: {fileID: -2432090755550338912, guid: 45cec2f6c5f10ea42b67cd9d16d49ab5, type: 3}
+      texture: {fileID: 2800000, guid: 3e1780586b574874187f78d64b2a467e, type: 3}
+    - name: Leg/Leg-68
+      mesh: {fileID: -2432090755550338912, guid: dc15c8d8e0d02c64c8b70c40a72d42a2, type: 3}
+      texture: {fileID: 2800000, guid: b1f088e80bfb5ba4e8ce17174e9808c7, type: 3}
+    - name: Leg/Leg-69
+      mesh: {fileID: -2432090755550338912, guid: 536a9df4236b6704f99010faf6f00747, type: 3}
+      texture: {fileID: 2800000, guid: f7cb746a16302bf4d9d0e264080bb187, type: 3}
+    - name: Leg/Leg-70
+      mesh: {fileID: -2432090755550338912, guid: 0294a69a29014bc45a2022ac9d25145f, type: 3}
+      texture: {fileID: 2800000, guid: 60176ddd1154654408c3ea65f8fe9829, type: 3}
+    - name: Leg/Leg-71
+      mesh: {fileID: -2432090755550338912, guid: 9e6cbf07deabe0b43b5b11c0b38ad377, type: 3}
+      texture: {fileID: 2800000, guid: ca00dac3116dd064daa6f51e1a675da4, type: 3}
+    - name: Leg/Leg-72
+      mesh: {fileID: -2432090755550338912, guid: 5b1b935ea76bdb74b908be438ca2c2c0, type: 3}
+      texture: {fileID: 2800000, guid: b8baf8f3f73be3d41a258f01fa3aa246, type: 3}
+    - name: Leg/Leg-73
+      mesh: {fileID: -2432090755550338912, guid: 6f24d39b384a8df4f97128bfb0dd4a9e, type: 3}
+      texture: {fileID: 2800000, guid: 020f0a570833d2544a72b7eaf066ae01, type: 3}
+    - name: Leg/Leg-74
+      mesh: {fileID: -2432090755550338912, guid: 2f7661c662cf7a541b35c4612fcd25cd, type: 3}
+      texture: {fileID: 2800000, guid: 9e42c6fb1b5dda1458c5320bcdd13002, type: 3}
+    - name: Leg/Leg-75
+      mesh: {fileID: -2432090755550338912, guid: 2fee15ef14b28314595462530cce96a3, type: 3}
+      texture: {fileID: 2800000, guid: 85a32a7c3e628af47ae7f15852923358, type: 3}
+    - name: Other/Other-0
+      mesh: {fileID: -2432090755550338912, guid: 9a889d0aab50d5642826e25d2afb01bf, type: 3}
+      texture: {fileID: 2800000, guid: e0812158e119d55438eaa3c6f32e8d45, type: 3}
+    - name: Other/Other-1
+      mesh: {fileID: -2432090755550338912, guid: d5af6e3ebddf0944daa0e144914de861, type: 3}
+      texture: {fileID: 2800000, guid: bf0d1cef4067c8f419b6e50c1fca5296, type: 3}
+    - name: Other/Other-2
+      mesh: {fileID: -2432090755550338912, guid: 8a5120085da194a46b8de2f3d7bab766, type: 3}
+      texture: {fileID: 2800000, guid: 8a2e2850e8a22e14c8193185fac80f05, type: 3}
+    - name: Other/Other-3
+      mesh: {fileID: -2432090755550338912, guid: 8d29a689875779c4f996008c30e5a818, type: 3}
+      texture: {fileID: 2800000, guid: 2662de6504bbc444b8cdb092e51630c5, type: 3}
+    - name: Other/Other-4
+      mesh: {fileID: -2432090755550338912, guid: 7ea2beef11242b14c9e664a92cdde906, type: 3}
+      texture: {fileID: 2800000, guid: cdc5bd44d4ac2e1419cf73040ebb5d7c, type: 3}
+    - name: Other/Other-5
+      mesh: {fileID: -2432090755550338912, guid: 8dafc13be119ebf44825af0b73f47eda, type: 3}
+      texture: {fileID: 2800000, guid: 1c4684e2910a90941a17cc0a3859a279, type: 3}
+    - name: Other/Other-6
+      mesh: {fileID: -2432090755550338912, guid: 8d06432f716ef7841b05cd7c00f8ff89, type: 3}
+      texture: {fileID: 2800000, guid: 741ff751a793a964b8111f80b00714fc, type: 3}
+    - name: Other/Other-7
+      mesh: {fileID: -2432090755550338912, guid: c660522abe44e3e40bf3bcaeeb781e73, type: 3}
+      texture: {fileID: 2800000, guid: 02062f04aa4f9aa4eb6763ca2cda8fc6, type: 3}
+    - name: Other/Other-8
+      mesh: {fileID: -2432090755550338912, guid: 01b2f4317684aeb41814a02b0c33b791, type: 3}
+      texture: {fileID: 2800000, guid: 3390c6baf0b2fd7469d580002251e632, type: 3}
+    - name: Other/Other-9
+      mesh: {fileID: -2432090755550338912, guid: 2fb51cbaf010b9b4882630931bb0a387, type: 3}
+      texture: {fileID: 2800000, guid: 1eae1bcea2017d4499b9f4824ad3f8cb, type: 3}
+    - name: Other/Other-10
+      mesh: {fileID: -2432090755550338912, guid: e7548b1034e1f944fb6c3051fe0990ae, type: 3}
+      texture: {fileID: 2800000, guid: eac65710e3d7a6c48b0f6907f4edac6e, type: 3}
+    - name: Other/Other-11
+      mesh: {fileID: -2432090755550338912, guid: 26faa1da3c5f23c4494de2285b706779, type: 3}
+      texture: {fileID: 2800000, guid: 6aa7c595bb878eb46a186150a63e86c9, type: 3}
+    - name: Other/Other-12
+      mesh: {fileID: -2432090755550338912, guid: 46c261607ea14f54caf18ec942f7a1a4, type: 3}
+      texture: {fileID: 2800000, guid: 08f18bfd278d4bb4b8b7ad57b29830a7, type: 3}
+    - name: Other/Other-13
+      mesh: {fileID: -2432090755550338912, guid: cd9f4dd019231e6409b949a361f02eea, type: 3}
+      texture: {fileID: 2800000, guid: 7cb008a14d582214a923d3802e2b296b, type: 3}
+    - name: Other/Other-14
+      mesh: {fileID: -2432090755550338912, guid: e41cdba61bdc7db4db843f8fada5e81a, type: 3}
+      texture: {fileID: 2800000, guid: 8f34c168d2168324f9d88b0231c46a5a, type: 3}
+    - name: Other/Other-15
+      mesh: {fileID: -2432090755550338912, guid: f8274abe3a3709c48976fb7ae5bf2d43, type: 3}
+      texture: {fileID: 2800000, guid: 2056b47f660c280419d672022c713a36, type: 3}
+    - name: Other/Other-16
+      mesh: {fileID: -2432090755550338912, guid: 3eb8c97ece5c8d64b8ae62f2ce3975cd, type: 3}
+      texture: {fileID: 2800000, guid: 5cae105fc3a273244a3f6dbbc890a5aa, type: 3}
+    - name: Other/Other-17
+      mesh: {fileID: -2432090755550338912, guid: c1e89c3ae19bf1e428e20b765bf20e5a, type: 3}
+      texture: {fileID: 2800000, guid: 68ab343baccad9344bad2764f2ffd6a5, type: 3}
+  mechParts:
+    name: Mecha01_Deluxe OBJ
+    parts:
+    - name: Body
+      mesh: {fileID: -2432090755550338912, guid: e2a785e6d437ca142947f7a36d55e3fe, type: 3}
+      texture: {fileID: 2800000, guid: 040c9dc977802704c8d64f8609b95940, type: 3}
+    - name: Head
+      mesh: {fileID: -2432090755550338912, guid: 2aa55b18bece31f4a895f36c40b908aa, type: 3}
+      texture: {fileID: 2800000, guid: 0fc8164df241b53408d654454aeea844, type: 3}
+    - name: Shoulder_L
+      mesh: {fileID: -2432090755550338912, guid: 0fa667ad0a98bf347b55ad35978dfbb4, type: 3}
+      texture: {fileID: 2800000, guid: ce9c962e4918fa14e9cb3486b1e35319, type: 3}
+    - name: Shoulder_R
+      mesh: {fileID: -2432090755550338912, guid: d85fb2213558bfe41b320ea221b273ec, type: 3}
+      texture: {fileID: 2800000, guid: 29692c67af137294ea30e18556c38e0a, type: 3}
+    - name: Arm1_L
+      mesh: {fileID: -2432090755550338912, guid: 9f939418bde9db24192a39e0ab8b8d26, type: 3}
+      texture: {fileID: 2800000, guid: 49f36c51f88202c4199144bf56e5c0e1, type: 3}
+    - name: Arm1_R
+      mesh: {fileID: -2432090755550338912, guid: 74f0e3b08c702884788a815eeb34bdce, type: 3}
+      texture: {fileID: 2800000, guid: 0d6235cd13eebfc4ea1b12886f968aaa, type: 3}
+    - name: Arm2_L
+      mesh: {fileID: -2432090755550338912, guid: a68a9890121c5294cb9c0446e1ef0b8f, type: 3}
+      texture: {fileID: 2800000, guid: aba49517313931b4e9d0d4c5948e37a0, type: 3}
+    - name: Arm2_R
+      mesh: {fileID: -2432090755550338912, guid: bdc959384ecc5b14182f2e99f97c221b, type: 3}
+      texture: {fileID: 2800000, guid: e26a80fd41234bc45bf3129c7138c786, type: 3}
+    - name: Gun_L
+      mesh: {fileID: -2432090755550338912, guid: f44645bd4d00ed14c9d15411ec98800e, type: 3}
+      texture: {fileID: 2800000, guid: 950a347772666834eac9a7f676f16a57, type: 3}
+    - name: Gun_R
+      mesh: {fileID: -2432090755550338912, guid: aee8cfd73359ac74880243a9e6eb05e6, type: 3}
+      texture: {fileID: 2800000, guid: deb0979ad0cea364b9b854ee91df4db7, type: 3}
+    - name: Leg_L
+      mesh: {fileID: -2432090755550338912, guid: bb07b905356cb6a418d0bfc36c575a6e, type: 3}
+      texture: {fileID: 2800000, guid: 15faa28ac63202f4db58fb34092af999, type: 3}
+    - name: Leg1_R
+      mesh: {fileID: -2432090755550338912, guid: 3b8e3526f09dd7b41ad98bed0b83b481, type: 3}
+      texture: {fileID: 2800000, guid: 2f29017e640965746a0e31dc261810a0, type: 3}
+    - name: Foot_L
+      mesh: {fileID: -2432090755550338912, guid: 7751329caa790234cb4a206ba1ac45cc, type: 3}
+      texture: {fileID: 2800000, guid: 261454e43d2bbdd4383734b635d57432, type: 3}
+    - name: Foot_R
+      mesh: {fileID: -2432090755550338912, guid: 4c1937f2096ab8c4382235022fb7f2c2, type: 3}
+      texture: {fileID: 2800000, guid: 3bc7bdad239ac36498d5c0974c95010d, type: 3}
+  mechFbx: {fileID: 919132149155446097, guid: d7813570e3b5705439bfd3cbf2aacab7, type: 3}
+  mechColor: {fileID: 2800000, guid: c7ce50b83825dd2458905839ab3b2a50, type: 3}
+  mechEmissive: {fileID: 2800000, guid: 3b22752d6a260b545b496411d33adec0, type: 3}
+  mechFbxClips: []

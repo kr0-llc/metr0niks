@@ -1,0 +1,14 @@
+{
+    "name": "Voxel2.Editor",
+    "rootNamespace": "Voxel2.EditorTools",
+    "references": [ "Voxel2" ],
+    "includePlatforms": [ "Editor" ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
