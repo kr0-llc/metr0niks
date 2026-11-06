@@ -1,0 +1,80 @@
+- id: dialogue.dao-shop-dialogue.1
+  kind: dialogue
+  speaker: "Dao Mandela"
+  context: "Greeting the player in the garage menu."
+  text: "Put the mech in the bay. We patch it, you pay in scrap. Simple math."
+  grounded_in: [char.dao-mandela, place.chop-shop, term.scrap]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
+- id: dialogue.dao-shop-dialogue.2
+  kind: dialogue
+  speaker: "Dao Mandela"
+  context: "Greeting the player at the Night Bazaar stall."
+  text: "Keep under the awnings. Those Chinglish neon signs block the glare of security drones. What do you need?"
+  grounded_in: [char.dao-mandela, place.night-bazaar, faction.government]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
+- id: dialogue.dao-shop-dialogue.3
+  kind: dialogue
+  speaker: "Dao Mandela"
+  context: "Buying extracted scrap from the player."
+  text: "Good haul. I don't care which security unit this armor plating belonged to. Dump the scrap, take your cut."
+  grounded_in: [char.dao-mandela, term.scrap, faction.government]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
+- id: dialogue.dao-shop-dialogue.4
+  kind: dialogue
+  speaker: "Dao Mandela"
+  context: "Selling a high-tier part to the player."
+  text: "Actuators cost heavy scrap. If you extracted with empty pockets, you're walking out of this viaduct on foot."
+  grounded_in: [char.dao-mandela, term.scrap, place.chop-shop]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
+- id: dialogue.dao-shop-dialogue.5
+  kind: dialogue
+  speaker: "Dao Mandela"
+  context: "Evaluating a heavily damaged mech for repairs."
+  text: "Stripped chassis, fried nodes. The Krew runs these mechs into the dirt. Give me the scrap, I'll rebuild the joints."
+  grounded_in: [char.dao-mandela, place.chop-shop, faction.crew, term.scrap]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
+- id: dialogue.dao-shop-dialogue.6
+  kind: dialogue
+  speaker: "Dao Mandela"
+  context: "Selling a suspicious part at the bazaar."
+  text: "Sourced fresh from the El tracks. Don't stare at the serial numbers, just pay."
+  grounded_in: [char.dao-mandela, place.night-bazaar]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
+- id: dialogue.dao-shop-dialogue.7
+  kind: dialogue
+  speaker: "Dao Mandela"
+  context: "Checking the player's extraction haul."
+  text: "You made it out, so the metal actually counts. Let's see how much you tore from the State."
+  grounded_in: [char.dao-mandela, term.scrap, faction.government]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
+- id: dialogue.dao-shop-dialogue.8
+  kind: dialogue
+  speaker: "Dao Mandela"
+  context: "A nervous line when a government patrol approaches the market."
+  text: "Sodium orange lights on the street. State patrol. Shut the stall, power down the pink decals, and vanish."
+  grounded_in: [char.dao-mandela, faction.government, faction.crew, place.night-bazaar]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
+- id: dialogue.dao-shop-dialogue.9
+  kind: dialogue
+  speaker: "Dao Mandela"
+  context: "Saying goodbye as the player leaves the garage."
+  text: "Try not to total those Metr0niks actuators before tomorrow. My viaduct bays are already full."
+  grounded_in: [char.dao-mandela, place.chop-shop]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
+- id: dialogue.dao-shop-dialogue.10
+  kind: dialogue
+  speaker: "Dao Mandela"
+  context: "Warning the player of an imminent State raid at the bazaar."
+  text: "Security is sweeping the market. If they find Krew tech under these stalls, this whole block burns. Move."
+  grounded_in: [char.dao-mandela, faction.government, faction.crew, place.night-bazaar]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"

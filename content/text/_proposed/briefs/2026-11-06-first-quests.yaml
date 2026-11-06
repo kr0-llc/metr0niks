@@ -1,0 +1,16 @@
+request_id: 2026-11-06-first-quests
+kind: quest
+ask: Three first quest hooks, one each from Dao Mandela, Spooky J and Dz33, each pointing at a raid on a State or megacorp district.
+count: 3
+speaker: Dao Mandela, Spooky J, Dz33
+grounding:
+  - char.dao-mandela
+  - char.spooky-j
+  - char.dz33
+  - place.chop-shop
+  - place.uplink-crowns
+  - faction.government
+  - faction.megacorps
+  - enemy.rooftop-sniper
+context: Quest board in the garage. Each is a short job brief in the giver's voice and wants.
+constraints: At most 60 words each. Use only existing lore ids and names. Order of speakers - Dao, Spooky J, Dz33.

@@ -1,0 +1,64 @@
+- id: item.bazaar-stall-items.1
+  kind: item
+  speaker: "Dao Mandela"
+  context: "Selling a salvaged corporate targeting sensor."
+  text: "Still has glossy cyan paint in the grooves. I filed off the serials. Don't look too closely at the lens, you'll see who they were tracking last."
+  grounded_in: [char.dao-mandela, faction.megacorps]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-bazaar-stall-items"
+- id: item.bazaar-stall-items.2
+  kind: item
+  speaker: "Dao Mandela"
+  context: "Selling repurposed security plating."
+  text: "Heavy armor panel ripped from a State patrol chassis. The red propaganda stamp is scorched, but the plating holds. Yours for a pile of scrap."
+  grounded_in: [char.dao-mandela, faction.government, term.scrap]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-bazaar-stall-items"
+- id: item.bazaar-stall-items.3
+  kind: item
+  speaker: "Dao Mandela"
+  context: "Selling an improvised coolant line."
+  text: "Coolant hose patched with a glossy Nutrient+ ration sticker. It won't burst if you keep the pressure low. I don't ask where you're taking it."
+  grounded_in: [char.dao-mandela, term.nutrient-plus]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-bazaar-stall-items"
+- id: item.bazaar-stall-items.4
+  kind: item
+  speaker: "Dao Mandela"
+  context: "Selling a stripped mechanical actuator."
+  text: "This actuator is half rust and grease. Smells like ozone and the Night Bazaar alleys. Give me the scrap and it is yours. No refunds."
+  grounded_in: [char.dao-mandela, place.night-bazaar, term.scrap]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-bazaar-stall-items"
+- id: item.bazaar-stall-items.5
+  kind: item
+  speaker: "Dao Mandela"
+  context: "Selling black-market drone optics."
+  text: "Optics module from a downed security drone. The housing is cracked and the wires are taped, but the thermal still works. Keep it out of sight."
+  grounded_in: [char.dao-mandela, faction.government]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-bazaar-stall-items"
+- id: item.bazaar-stall-items.6
+  kind: item
+  speaker: "Dao Mandela"
+  context: "Selling a smuggled leg servo."
+  text: "High-torque servo plastered in Chinglish warning labels. Found it under the El. It whines when it spins, but it beats walking. Cough up the scrap."
+  grounded_in: [char.dao-mandela, place.night-bazaar, term.scrap]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-bazaar-stall-items"
+- id: item.bazaar-stall-items.7
+  kind: item
+  speaker: "Dao Mandela"
+  context: "Selling a hacked megacorp battery."
+  text: "Dented magenta casing on a corporate power cell. Holds a charge, mostly. I bypassed the tracker. Just do not let security catch you with it."
+  grounded_in: [char.dao-mandela, faction.megacorps, faction.government]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-bazaar-stall-items"
+- id: item.bazaar-stall-items.8
+  kind: item
+  speaker: "Dao Mandela"
+  context: "Selling an emergency repair kit."
+  text: "Basic patch kit. Solder, wire, and a smudged thumbprint on the tin. Better than bleeding out in the dark. Buy it or leave it on the counter."
+  grounded_in: [char.dao-mandela]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-bazaar-stall-items"

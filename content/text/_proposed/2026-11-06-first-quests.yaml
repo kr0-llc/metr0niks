@@ -1,0 +1,24 @@
+- id: quest.first-quests.1
+  kind: quest
+  speaker: "Dao Mandela"
+  context: "Quest board in the garage. Short job brief in the giver's voice and wants."
+  text: "State security is sweeping the Night Bazaar. I need the stall unwatched and the Chop Shop reinforced. Go to the State transit district. Rip the red lasers off their bots and haul the scrap back to the viaduct. Bring it in. I won't ask whose it was. Silence costs extra."
+  grounded_in: [char.dao-mandela, faction.government, place.chop-shop]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-first-quests"
+- id: quest.first-quests.2
+  kind: quest
+  speaker: "Spooky J"
+  context: "Quest board in the garage. Short job brief in the giver's voice and wants."
+  text: "The megacorps think glossy cyan ads and processed food keep the inner city quiet. Academia called it progress. I call it the industrial complex. Raid their pharma sector. Smash their hardware and drag the chassis back to my gantry. I will upgrade your mech with their greed. Which arm am I swapping, pilot?"
+  grounded_in: [char.spooky-j, faction.megacorps]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-first-quests"
+- id: quest.first-quests.3
+  kind: quest
+  speaker: "Dz33"
+  context: "Quest board in the garage. Short job brief in the giver's voice and wants."
+  text: "Three Uplink Crowns in the sodium orange district. Forty seconds until the State broadcasts its censorship ping. Twelve seconds to scale the mast. Watch the Rooftop sniper on the pad; its red tell beam means math you will fail. Hack the dish. Everyone out, everyone back. That is the only score I keep."
+  grounded_in: [char.dz33, place.uplink-crowns, enemy.rooftop-sniper, faction.government]
+  status: proposed
+  source: "gemini gemini-3.1-pro-preview, 2026-11-06-first-quests"

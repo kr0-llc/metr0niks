@@ -1,0 +1,14 @@
+request_id: 2026-11-06-bazaar-stall-items
+kind: item
+ask: Stall goods at Dao Mandela's Night Bazaar stall - salvaged mech parts, repair kits and odd black-market finds, described the way a fixer would sell them.
+count: 8
+speaker: Dao Mandela
+grounding:
+  - char.dao-mandela
+  - place.night-bazaar
+  - term.scrap
+  - term.nutrient-plus
+  - faction.megacorps
+  - faction.government
+context: Shop item descriptions in the garage and bazaar UI. Dry, specific, a little shady.
+constraints: At most 30 words each. Each item has a concrete physical detail (a stamp, a patch, a stain). Nothing implies a rule or number not in the lore.

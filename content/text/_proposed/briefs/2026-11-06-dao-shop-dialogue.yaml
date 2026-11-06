@@ -1,0 +1,14 @@
+request_id: 2026-11-06-dao-shop-dialogue
+kind: dialogue
+ask: Dao Mandela's lines at the Chop Shop counter and the Night Bazaar stall - greeting, buying, selling scrap, repairs, a goodbye, and a nervous line when the State is near.
+count: 10
+speaker: Dao Mandela
+grounding:
+  - char.dao-mandela
+  - place.chop-shop
+  - place.night-bazaar
+  - term.scrap
+  - faction.government
+  - faction.crew
+context: The garage menu between raids and the bazaar stall. The player is a Krew pilot. Dao is dry, fast, transactional, counts everything in scrap, never asks where parts came from.
+constraints: At most 25 words each. Vary openings and rhythm. No sample line from Dao's entry repeated. No real brands.
