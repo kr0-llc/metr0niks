@@ -129,6 +129,9 @@ kr0 2026-11-06 "do all of it". Rules touched: none (TDD-D28 accepted, D26 values
 - Verified in Unity (6000.6.5f1): recompile 0 errors; Hardlight EditMode 727 total, 715 passed, 0 failed, 12 skipped, `Level1Solo` and `Level3Pair` unedited and green; Core EditMode 141/141; `npm test` passes. Not run: PlayMode, `preflight.ps1` (`hash3600`, needs a build), QA runs.
 - Sim events for the juicer: none new (no gameplay event added).
 
+**Implementer note, TDD-D28 part 2 (2026-11-06).** Measured first: baking the nav at `NavClear` 8 instead of 11 adds 0.09 to 0.13 % nodes and reachable floor on seeds 4 to 8 (under the 1 % gate), so only the derivation shipped and **no value changed**: `NavRules` (`HalfFoot`, `Cells`, `MaxUp`), `HardlightNavRulesTests` (7), corrected comments (10 m mech, the 5x5 in `RaidWorld`), `hardlight-tdd.md` sections 4, 10, 12 and the `hardlight.md` scale table. No `WalkClear`, no golden or `hash3600` re-record, no AFTER QA run (nothing in the sim moved; `preflight.ps1` not tried). Also added non-hashed `Raid.RedeployUnstuck/Stall/Far` counters and a `redeploys` block in the QA run JSON, and a `Nav(grid, clear)` argument. Baseline QA (60 runs, 6 personas, seeds 4 to 8, levels 1 and 3) is in `tuning-runs/2026-11-06-nav-sizing.md` and `-baseline.jsonl`. **Open for kr0: `Nav.FitElite`** (Elite 7x7, 10 cells vs the nav's 5x5) was not built because it changes Elite routes and every golden hash; say go and it is its own slice. Verified in Unity: recompile 0 errors; Hardlight EditMode 734 total, 722 passed, 0 failed, 12 skipped; Core 141/141; `npm test` passes. Not run: PlayMode.
+- Sim events for the juicer: none.
+
 ## In flight
 
 | Thread | Owns files | Status |
