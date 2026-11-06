@@ -18,7 +18,8 @@ namespace CircuitForms
         public int ChassisIndex { get; private set; }
         public string ChassisName => Chassis[ChassisIndex].name;
         public Animator Anim { get; private set; }
-        public bool Busy => lockT > 0f;
+        public bool Busy => lockT > 0f || Frozen;
+        public bool Frozen;
 
         // Animator states cannot hold a dot.
         public static string StateName(string clip) => clip.Replace('.', '_');
@@ -67,6 +68,26 @@ namespace CircuitForms
             Anim.CrossFadeInFixedTime(clip, fade, 0, 0f);
         }
 
+        public float Length(string clip) => lengths[StateName(clip)];
+
+        // Plays a clip with no state memory; used while Frozen. Reverse plays it backwards from its end.
+        public void Clip(string clip, float fade, bool reverse = false)
+        {
+            var name = StateName(clip);
+            Anim.speed = reverse ? -1f : 1f;
+            Anim.CrossFadeInFixedTime(name, fade, 0, reverse ? lengths[name] : 0f);
+        }
+
+        public void Teleport(Vector3 pos, Quaternion rot)
+        {
+            cc.enabled = false;
+            transform.SetPositionAndRotation(pos, rot);
+            cc.enabled = true;
+            vy = 0f; air = false; start = pos;
+        }
+
+        public void Release() { Frozen = false; state = null; lockT = 0f; Anim.speed = 1f; }
+
         public void FaceView()
         {
             transform.rotation = Quaternion.Euler(0f, View.eulerAngles.y, 0f);
@@ -75,7 +96,7 @@ namespace CircuitForms
         void Update()
         {
             var k = Keyboard.current;
-            if (k == null || Anim == null) return;
+            if (k == null || Anim == null || Frozen) return;
             if (k.tabKey.wasPressedThisFrame) SetChassis(ChassisIndex + 1);
             if (transform.position.y < -30f) { cc.enabled = false; transform.position = start; cc.enabled = true; vy = 0f; }
 

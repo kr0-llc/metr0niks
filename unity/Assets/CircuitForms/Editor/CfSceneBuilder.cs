@@ -17,6 +17,7 @@ namespace CircuitForms.EditorTools
         public const string ControllerPath = Root + "/CfMech.controller";
         const string EnvExample = Pack + "/Env_00/Scenes/ExampleScene.unity";
         const string MechFbx = Pack + "/Mech_00/Mech_Char/Models/Fbx/Mech_00_Anim.fbx";
+        const string EnvAnimFbx = Pack + "/Env_00/Mech_00 Anim/Mech_00_Anim.fbx";
         const string MeshFbx = Pack + "/Mech_00/Mech_Char/Models/Fbx/Mech_Char_Mesh.fbx";
         const string Prefabs = Pack + "/Mech_00/Mech_Char/Prefabs/";
         const string Palettes = Pack + "/Env_00/TexturePallets/SimplePalette/SimplePalette";
@@ -76,6 +77,9 @@ namespace CircuitForms.EditorTools
             pilot.Chassis = prefabs; pilot.Controller = controller; pilot.Rig = rig; pilot.View = camGo.transform;
             view.Target = pilotGo.transform;
 
+            var interact = pilotGo.AddComponent<CfInteract>();
+            interact.Ladders = Ladders(); interact.Buttons = Buttons();
+
             var tracerGo = new GameObject("Tracer");
             var tracer = tracerGo.AddComponent<LineRenderer>();
             tracer.positionCount = 2; tracer.startWidth = tracer.endWidth = height * 0.02f;
@@ -108,10 +112,47 @@ namespace CircuitForms.EditorTools
             looks.Dressed = env.ToArray();
             pilot.Looks = looks;
             var hud = looksGo.AddComponent<CfHud>();
-            hud.Pilot = pilot; hud.Looks = looks;
+            hud.Pilot = pilot; hud.Looks = looks; hud.Interact = interact;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             return ScenePath;
+        }
+
+        static List<Transform> Named(System.Func<Transform, bool> pick) =>
+            Object.FindObjectsByType<Transform>(FindObjectsInactive.Include).Where(pick).OrderBy(t => t.position.y).ToList();
+
+        // One CfLadder per stack of ladder pieces sharing a pivot; the pieces count gives the climb steps.
+        // Pack geometry: the mech starts 4.1 m to the ladder's left and 2.12 m along it (Mech_Char Climbing in the example).
+        static CfLadder[] Ladders()
+        {
+            var pieces = Named(t => t.name.StartsWith("Wall_2_") && t.name.Contains("Ladder"));
+            var made = new List<CfLadder>();
+            foreach (var g in pieces.GroupBy(t => (Mathf.RoundToInt(t.position.x), Mathf.RoundToInt(t.position.z), Mathf.RoundToInt(t.eulerAngles.y))))
+            {
+                var stack = g.OrderBy(t => t.position.y).ToList();
+                var b = stack[0];
+                var l = b.gameObject.AddComponent<CfLadder>();
+                l.Right = b.right;
+                l.Start = b.position - b.right * 4.1f + b.forward * 2.12f;
+                l.Levels = stack.Count - 1;
+                made.Add(l);
+            }
+            return made.ToArray();
+        }
+
+        static CfButton[] Buttons()
+        {
+            var doors = Named(t => t.name.StartsWith("Door_Rig") && t.parent != null && t.parent.name == "Extras");
+            var made = new List<CfButton>();
+            foreach (var t in Named(t => t.name.StartsWith("Rig_Button") && t.parent != null && t.parent.name == "Extras"))
+            {
+                var b = t.gameObject.AddComponent<CfButton>();
+                b.Button = t.GetComponentInChildren<Animator>();
+                var door = doors.OrderBy(d => (d.position - t.position).sqrMagnitude).FirstOrDefault();
+                b.Door = door != null ? door.GetComponentInChildren<Animator>() : null;
+                made.Add(b);
+            }
+            return made.ToArray();
         }
 
         // Open floor around the spawn: ground under the spot, nothing in the mech's way.
@@ -158,7 +199,7 @@ namespace CircuitForms.EditorTools
             AssetDatabase.DeleteAsset(ControllerPath);
             var ac = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
             var sm = ac.layers[0].stateMachine;
-            var clips = AssetDatabase.LoadAllAssetsAtPath(MechFbx).OfType<AnimationClip>()
+            var clips = AssetDatabase.LoadAllAssetsAtPath(MechFbx).Concat(AssetDatabase.LoadAllAssetsAtPath(EnvAnimFbx)).OfType<AnimationClip>()
                 .Where(c => !c.name.StartsWith("__preview__") && !c.name.EndsWith("_Root")).OrderBy(c => c.name).ToList();
             foreach (var c in clips)
             {

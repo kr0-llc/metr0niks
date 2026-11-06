@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 namespace CircuitForms
 {
-    // Three verbs to try the pack's clips: LMB melee chain, RMB arm cannon, Q shoulder battery.
+    // Four verbs to try the pack's clips: LMB melee chain, RMB arm cannon, R twin cannon, Q shoulder battery (two shapes).
     [RequireComponent(typeof(CfPilot))]
     public class CfWeapons : MonoBehaviour
     {
@@ -13,7 +13,7 @@ namespace CircuitForms
         public float MeleeReach = 3.5f, ChestHeight = 2.5f;
 
         CfPilot pilot;
-        int chain, side;
+        int chain, side, side2, shoulder;
         float chainT, hitT, tracerT;
         readonly Collider[] hits = new Collider[16];
 
@@ -45,10 +45,18 @@ namespace CircuitForms
                 pilot.Act(side == 0 ? "Mech_Shoot_L" : "Mech_Shoot_R", 0.5f);
                 Fire(1);
             }
+            else if (k.rKey.isPressed)
+            {
+                pilot.FaceView();
+                side2 ^= 1;
+                pilot.Act(side2 == 0 ? "Mech_Shoot2_L" : "Mech_Shoot2_R", 0.5f);
+                Fire(2);
+            }
             else if (k.qKey.wasPressedThisFrame)
             {
                 pilot.FaceView();
-                pilot.Act("Mech_ShoulderShoot1", 0.8f);
+                shoulder ^= 1;
+                pilot.Act(shoulder == 0 ? "Mech_ShoulderShoot1" : "Mech_ShoulderShoot2", 0.8f);
                 Fire(3);
             }
         }
