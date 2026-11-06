@@ -91,3 +91,7 @@ Rewritten in our own Input System code from the behaviour of the package scripts
 | Tab | back to the viewer | same |
 
 Scale example (walk, sprint m/s): 1.17 m Arachnodroid 2.6 and 7.8; 1.87 m robots 4.2 and 12.5; 6.5 m Deluxe mech 8 and 24 (scale capped at 2). The dystopian character packs have no rig: they stay static and are not driveable (the panel says so). The Deluxe mech has no clips, so only movement, sprint and jump apply to it.
+
+### Default scene (round 4)
+
+The animated robots are the stars: the scene starts focused on the game-ready Mecha01 robot, nine robots stand on plinths along the road (x spacing 4.5 m), the character plinths are in a row 16 m north of it. The Mecha01 **Deluxe** mech (no clips) is hidden by default: **D** shows it (at 0, 0, 8) and only then do the part toggles and **M** (OBJ or FBX build) exist. **Tab** drives the focused robot; from a character plinth it goes to the nearest robot (never the Deluxe); a shown and focused Deluxe can be driven with a note that it has no clips. **[ ]** skip the Deluxe while it is hidden, **R** jumps to the next robot. Third person stays the default; **T** twin stick works for any robot (the torso twist needs a `Spine` bone, Mecha01 robot has one).

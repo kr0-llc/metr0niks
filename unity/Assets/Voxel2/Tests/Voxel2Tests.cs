@@ -116,6 +116,8 @@ namespace Voxel2.Tests
                 app.BuildWorld();
                 Assert.IsTrue(app.Built);
                 Assert.AreEqual(8 + 9, app.Targets.Count);
+                Assert.IsFalse(app.DeluxeShown); Assert.IsFalse(app.Mech.gameObject.activeSelf, "the Deluxe mech starts hidden");
+                Assert.AreEqual("Robot Mecha01", app.Targets[app.FocusIndex].Name, "starts on the animated Mecha01 robot");
                 Assert.NotNull(app.Mech);
                 Assert.That(app.Mech.Height, Is.InRange(6.3f, 6.7f));
                 Assert.NotNull(app.Mech.ObjTorso);
@@ -338,19 +340,45 @@ namespace Voxel2.Tests
             return app;
         }
 
-        [Test] public void TabFromAPlinthRefocusesOnTheMechAndSaysSo()
+        [Test] public void TabFromAPlinthDrivesTheNearestRobotAndSaysSo()
         {
             var scene = EditorSceneManager.NewPreviewScene();
             try
             {
                 var app = Make(scene);
-                app.Focus(2);   // a person plinth
+                app.Focus(1);   // Dictators, far left
                 app.SetMode(Voxel2Mode.Drive);
-                Assert.AreSame(app.Mech, app.Driven);
-                Assert.AreEqual(0, app.FocusIndex);
-                StringAssert.Contains("Focus a robot", app.Note);
+                Assert.AreNotSame(app.Mech, app.Driven);
+                Assert.NotNull(app.Driven.Actor);
+                Assert.AreEqual("Robot Arachnodroid", app.Targets[app.FocusIndex].Name);
+                StringAssert.Contains("no rig", app.Note);
+                Assert.IsFalse(app.Mech.gameObject.activeSelf, "never the Deluxe");
                 app.SetMode(Voxel2Mode.Viewer);
                 Assert.AreEqual("", app.Note);
+                Assert.IsTrue(app.Targets[app.FocusIndex].Actor.gameObject.activeSelf, "viewer copy is back");
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); Cursor.lockState = CursorLockMode.None; }
+        }
+
+        [Test] public void DeluxeToggleFocusAndStepping()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var app = Make(scene);
+                int start = app.FocusIndex;
+                for (int i = 0; i < app.Targets.Count * 2; i++) { app.Step(1); Assert.AreNotEqual(0, app.FocusIndex, "[ ] skips the hidden Deluxe"); }
+                app.SetDeluxe(true);
+                Assert.AreEqual(0, app.FocusIndex);
+                Assert.IsTrue(app.Mech.gameObject.activeSelf);
+                app.SetMode(Voxel2Mode.Drive);
+                Assert.AreSame(app.Mech, app.Driven, "a shown and focused Deluxe can be driven");
+                StringAssert.Contains("no animation clips", app.Note);
+                app.SetMode(Voxel2Mode.Viewer);
+                app.SetDeluxe(false);
+                Assert.IsFalse(app.Mech.gameObject.activeSelf);
+                Assert.AreNotEqual(0, app.FocusIndex, "hiding it moves the focus to a robot");
+                Assert.IsFalse(Voxel2Ui.DeluxePanelVisible(false, 0), "parts and M need the Deluxe shown");
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); Cursor.lockState = CursorLockMode.None; }
         }
@@ -361,14 +389,16 @@ namespace Voxel2.Tests
             try
             {
                 var app = Make(scene);
+                app.SetDeluxe(true);
                 app.SetMode(Voxel2Mode.Drive);
+                Assert.AreSame(app.Mech, app.Driven);
                 var before = app.Mech.Active;
                 app.SwapBuild();
                 Assert.AreEqual(before, app.Mech.Active, "M does nothing in Drive");
                 for (int i = 0; i < 30; i++) app.Driven.Drive(new Vector2(0f, 1f), 20f, 0.016f);
-                Assert.Greater(app.Mech.transform.position.magnitude, 0.5f);
+                Assert.Greater((app.Mech.transform.position - Voxel2App.DeluxeHome).magnitude, 0.5f);
                 app.SetMode(Voxel2Mode.Viewer);
-                Assert.AreEqual(Vector3.zero, app.Mech.transform.position);
+                Assert.AreEqual(Voxel2App.DeluxeHome, app.Mech.transform.position);
                 Assert.AreEqual(0f, app.Mech.Heading);
                 app.SwapBuild();
                 Assert.AreNotEqual(before, app.Mech.Active, "M works again in the viewer");
@@ -406,8 +436,8 @@ namespace Voxel2.Tests
                 var rig = app.Driven;
                 app.Chase.Yaw = 90f;   // camera looks along +X
                 for (int i = 0; i < 60; i++) app.StepDrive(new DriveInput { MoveY = 1f, Sprint = true }, 0f, 0f, 0.016f);
-                Assert.Greater(rig.transform.position.x, 2f);
-                Assert.AreEqual(0f, rig.transform.position.z, 0.01f);
+                Assert.Greater(rig.transform.position.x - rig.Home.x, 2f);
+                Assert.AreEqual(rig.Home.z, rig.transform.position.z, 0.01f);
                 Assert.AreEqual(DriveTuning.SprintWalkSpeed, rig.Actor.SpeedRequested, "WalkSpeed while sprinting");
                 Assert.IsTrue(rig.Actor.WalkRequested);
                 app.StepDrive(new DriveInput { JumpPressed = true }, 0f, 0f, 0.016f);
@@ -582,6 +612,11 @@ namespace Voxel2.Tests
                 app.Configure(cat, AssetDatabase.LoadAssetAtPath<Material>(Voxel2SceneBuilder.MaterialPath), cam);
                 app.BuildWorld();
                 var m = app.Mech;
+                app.SwapBuild();
+                Assert.AreEqual(MechRig.Build.Obj, m.Active, "M does nothing while the Deluxe is hidden");
+                app.SetDeluxe(true);
+                Assert.IsTrue(m.gameObject.activeSelf); Assert.AreEqual(0, app.FocusIndex);
+                Assert.IsTrue(Voxel2Ui.DeluxePanelVisible(true, 0));
                 Assert.AreEqual(MechRig.Build.Obj, m.Active);
                 Assert.IsTrue(m.ObjVisual.gameObject.activeSelf);
                 Assert.IsTrue(Voxel2Ui.PartTogglesVisible(m.Active));

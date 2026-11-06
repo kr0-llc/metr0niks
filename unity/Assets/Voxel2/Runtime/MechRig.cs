@@ -15,6 +15,7 @@ namespace Voxel2
         public float SpeedScale = 1f;               // smaller robots walk slower
         public Transform SpineBone;                 // FBX torso bone (null when the FBX has none)
         public float Height = 6.5f;
+        public Vector3 Home;                        // where ResetPose puts it
         public JumpBody Body;                       // height above the floor (jump)
         Vector2 moveDir;                            // last third-person direction, so a stop coasts along it
         public float Heading, AimYaw, Speed, TorsoRelative;
@@ -51,7 +52,7 @@ namespace Voxel2
         public void ResetPose()
         {
             Body = default; moveDir = Vector2.zero;
-            transform.position = Vector3.zero; Heading = AimYaw = Speed = TorsoRelative = 0f; phase = 0f;
+            transform.position = Home; Heading = AimYaw = Speed = TorsoRelative = 0f; phase = 0f;
             if (Actor != null) Actor.RestLocomotion();
             Apply(0f);
         }

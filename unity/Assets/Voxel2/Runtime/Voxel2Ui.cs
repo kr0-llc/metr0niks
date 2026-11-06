@@ -10,6 +10,7 @@ namespace Voxel2
         bool showExtras;
         Vector2 targetScroll;
 
+        public static bool DeluxePanelVisible(bool deluxeShown, int focusIndex) { return deluxeShown && focusIndex == 0; }
         public static bool PartTogglesVisible(MechRig.Build b) { return b == MechRig.Build.Obj; }
         public static string PickerNote(string[] clips) { return clips == null || clips.Length == 0 ? "No clips in this FBX" : null; }
 
@@ -24,7 +25,7 @@ namespace Voxel2
             if (app.Mode == Voxel2Mode.Drive) { DriveHud(w, h); return; }
 
             GUILayout.BeginArea(new Rect(10, 10, 330, h - 20), GUI.skin.box);
-            GUILayout.Label("Voxel2 viewer  (Tab: drive, RMB: orbit, wheel: zoom, F: reframe, [ ]: next, M: mecha build)");
+            GUILayout.Label("Voxel2 viewer  (H: help)");
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("<", GUILayout.Width(40))) app.Focus(app.FocusIndex - 1);
             GUILayout.Label(app.Targets[app.FocusIndex].Name);
@@ -32,9 +33,10 @@ namespace Voxel2
             GUILayout.EndHorizontal();
             targetScroll = GUILayout.BeginScrollView(targetScroll, GUILayout.Height(170));
             for (int i = 0; i < app.Targets.Count; i++)
-                if (GUILayout.Button((i == app.FocusIndex ? "> " : "") + app.Targets[i].Name)) app.Focus(i);
+                if ((i != 0 || app.DeluxeShown) && GUILayout.Button((i == app.FocusIndex ? "> " : "") + app.Targets[i].Name)) app.Focus(i);
             GUILayout.EndScrollView();
             if (GUILayout.Button((app.CityOn ? "Hide" : "Show") + " city street (C)")) app.ToggleCity();
+            if (GUILayout.Button((app.DeluxeShown ? "Hide" : "Show") + " Deluxe mech, no animations (D)")) app.SetDeluxe(!app.DeluxeShown);
 
             GUILayout.Space(8);
             var focus = app.Targets[app.FocusIndex];
@@ -42,7 +44,7 @@ namespace Voxel2
             if (app.ShowHelp && focus.Actor == null && focus.RobotIndex < 0 && app.FocusIndex != 0)
                 GUILayout.Label("Characters have no rig: they stay static (no animations, not driveable).");
             if (focus.Actor != null) RobotPanel(focus.Actor);
-            else if (app.FocusIndex != 0) { }
+            else if (!DeluxePanelVisible(app.DeluxeShown, app.FocusIndex)) { }
             else {
             GUILayout.Label("Mecha build: " + mech.Active + (mech.FbxVisual != null ? "" : " (no FBX)"));
             if (GUILayout.Button("Swap Mecha OBJ / FBX (M)")) app.SwapBuild();
@@ -78,6 +80,13 @@ namespace Voxel2
                 GUILayout.EndScrollView();
             }
             GUILayout.EndArea();
+            if (app.ShowHelp)
+            {
+                GUILayout.BeginArea(new Rect(w - 330f, 10, 320, 190), GUI.skin.box);
+                GUILayout.Label("Controls");
+                foreach (var l in ControlsHelp.ViewerLines(app.DeluxeShown)) GUILayout.Label(l);
+                GUILayout.EndArea();
+            }
         }
 
         void RobotPanel(RobotActor a)
