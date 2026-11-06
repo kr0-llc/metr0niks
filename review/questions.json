@@ -119,7 +119,8 @@
       "ask": "Tested 2026-11-06: Gemini calls still fail. A GET gets 'injection failed' from the proxy and a POST reaches Google with an unknown field GEMINI_API_KEY, so the key is injected into the request body or query, not a header. Bearer will not work either: Google wants the key in an x-goog-api-key header. In Project settings, Cloud environment, Network secrets, set the generativelanguage.googleapis.com secret to a custom header named x-goog-api-key whose value is the key, then mark Done.",
       "options": ["Done", "Drop Gemini"],
       "links": ["tools/gemini/client.mjs"],
-      "from": "board", "added": "2026-11-06", "status": "open"
+      "from": "board", "added": "2026-11-06", "status": "answered",
+      "answer": "Fixed 2026-11-06: the key works (header x-goog-api-key). The old default model gemini-2.5-pro is closed to new users, so tools/gemini/client.mjs now defaults to gemini-3.8-flash."
     },
     {
       "id": "q-lore-contradictions",

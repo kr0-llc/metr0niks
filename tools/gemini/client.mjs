@@ -2,7 +2,7 @@
 // Key: GEMINI_API_KEY if set; otherwise a placeholder that the cloud session's proxy
 // replaces with the real key for generativelanguage.googleapis.com. Never commit a key.
 const BASE = 'https://generativelanguage.googleapis.com/v1beta';
-export const TEXT_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-pro';
+export const TEXT_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 export const IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image';
 const key = () => process.env.GEMINI_API_KEY || 'proxy-injected';
 
