@@ -15,7 +15,14 @@ Build Metr0niks in Unity (`unity/Assets/Hardlight`, shared rules in `unity/Asset
 | Remove the Structural mark id from the code | implementer | Kept as a dead id in `Bandwidth.cs` and the save |
 | Sector condition Blackout renamed Night | implementer | Core `Levels` |
 | `level-design.md` and `city-planning.md` match the GDD (five bands, generated district) | architect | Both still describe the voxel map and the megacity |
-| Lore ids for the roster names (riot drone, police walker, rooftop sniper, tick drone) | kr0 decides, then architect | `design/proposals.md` |
+| Netsight Mk III effect step (Blackout 30 m, Decoy 12 s, Supply pod 1.5 s, Ping 12 s) | implementer, after kr0 accepts GDD-D81 | kr0 chose "Mix" 2026-11-06; cost cuts already built |
+| Uplink antenna part and the Elite's salvage crate | architect plan, implementer | GDD-D80 adopted, values GDD-D81 (Proposed) |
+| Hand has three slots, third locked (GDD-D80): key 3 casts slot 3 once open; HUD shows the locked card | implementer (check only) | `HandOpen` 2 of 3 is built; confirm the HUD and tutorial |
+| Legacy props (gantry crane, slag vat, billboard) back in the GDD | architect, when a district needs them | GDD-D80; not in the Hardlight district yet |
+| The Warden as one entity with hit zones | architect, when the Warden is built | TDD-D14 as changed 2026-11-06 |
+| Check the voxel game still plays (`node tools/legacy.mjs on`, open its scene) | verifier, on kr0's PC | TDD-D27 as changed: "it should still be playable" |
+| Tester build to itch.io | verifier, on kr0's PC | kr0 said Go 2026-11-06; ask kr0 before every push |
+| Transcribe kr0's marks on the Hardlight ink boards (old Reference Sheets page, Ink tab) | art-director | kr0 marked them 2026-11-06 |
 
 ## Blackout shutoff and Structural mark removal: plan
 
@@ -84,17 +91,16 @@ First Unity run of GDD-D74 to D79 (Editor 6000.6.5f1, Windows checkout `F:\Devel
 
 All of these are also on the Review Desk.
 
-
-- The story's names and whether the climb ever stops resetting; accessibility beyond reduced effects (`design/open-questions.md`). Audience answered 2026-11-03: fun, arcade-like, good music (Sonic, Jet Set Radio, Risk of Rain, GameCube mech games, a little MegaMan); not yet written into the GDD.
-- LORE-D1 needs rewording: government colours are white, blue and sodium orange, and its robots turn red with red lights.
-- Gemini key fails at the cloud proxy, so `lore:cowrite` and `art:gemini` have made no live call.
-- Which Unity Cloud project hosts Relay; tester builds go to itch.io once kr0 says go.
+- GDD-D81: Claude's values for the rules kr0 adopted (Netsight Mk III effect step, salvage crate, Uplink antenna weight).
+- LORE-D1 reworded to kr0's note (State colours; its robots turn red): accept or change.
+- q-gemini-header: the Gemini secret is injected into the body, not as an `x-goog-api-key` header.
+- Who leads the State; whether the reduced-effects setting already in the build should go (GDD no longer requires it).
 
 ## Last 5 decisions
 
-- GDD-D75 (2026-11-03, kr0): Netsight abilities picked and upgraded in the garage; bosses resist Blackout; story in scope (Metr0polis, State and Megacorps).
+- Review Desk, 2026-11-06 (kr0): GDD-D80 (D68 to D72 settled; Uplink antenna, salvage crate, part checks, legacy props, hand of three; no look and no accessibility in the GDD; audience written); LORE-D5 (eight entries canon), LORE-D6 (Metr0niks is the world-city, The State, The Krew); TDD-D14 (Warden with hit zones), D27 (voxel stays playable), D30 (Relay on Kr0, GCP later); art: 19 assets canon, ASSET-001 and 039 retired.
+- GDD-D75 (2026-11-03, kr0): Netsight abilities picked and upgraded in the garage; bosses resist Blackout; story in scope.
 - GDD-D74 (2026-11-03, kr0): the GDD is Metr0niks, Hardlight only; voxel content in `design/legacy/`; Structural mark removed; Blackout redefined; procedural maps in scope.
-- GDD-D72 (2026-11-02, kr0): Tab toggles Netsight; camera views in Settings; mech 6.5 m.
 - GDD-D59 to D67 (2026-11-02, kr0): death reset for the prototype, new seed every game, half scrap on normal kills, pods expire, one enemy roster, names kept.
 - TDD-D26 (2026-11-02, kr0): one shared rules core with Hardlight as the reference.
 

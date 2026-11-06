@@ -7,7 +7,8 @@
       "keep": [],
       "rev": "07877272",
       "at": "2026-11-06T02:10:34.897Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec retired (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-002": {
       "mark": "keep",
@@ -15,7 +16,8 @@
       "keep": [],
       "rev": "531334e8",
       "at": "2026-11-06T02:17:49.633Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-003": {
       "mark": "keep",
@@ -23,7 +25,8 @@
       "keep": [],
       "rev": "19d65e4c",
       "at": "2026-11-06T02:11:13.902Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-004": {
       "mark": "keep",
@@ -35,7 +38,8 @@
       ],
       "rev": "d9ebadad",
       "at": "2026-11-06T02:11:49.753Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-005": {
       "mark": "keep",
@@ -43,7 +47,8 @@
       "keep": [],
       "rev": "b53432c9",
       "at": "2026-11-06T02:12:02.035Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-013": {
       "mark": "keep",
@@ -51,7 +56,8 @@
       "keep": [],
       "rev": "265f6917",
       "at": "2026-11-06T02:12:21.171Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-015": {
       "mark": "keep",
@@ -59,7 +65,8 @@
       "keep": [],
       "rev": "dc441410",
       "at": "2026-11-06T02:12:23.655Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-016": {
       "mark": "keep",
@@ -67,7 +74,8 @@
       "keep": [],
       "rev": "c9578088",
       "at": "2026-11-06T02:12:27.271Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-017": {
       "mark": "keep",
@@ -75,7 +83,8 @@
       "keep": [],
       "rev": "61e62b21",
       "at": "2026-11-06T02:12:40.447Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-027": {
       "mark": "keep",
@@ -92,7 +101,8 @@
       ],
       "rev": "bf069055",
       "at": "2026-11-06T02:13:15.324Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-028": {
       "mark": "keep",
@@ -103,7 +113,8 @@
       ],
       "rev": "0262b277",
       "at": "2026-11-06T02:13:51.449Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-029": {
       "mark": "keep",
@@ -114,7 +125,8 @@
       ],
       "rev": "0e3448fb",
       "at": "2026-11-06T02:13:57.226Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-030": {
       "mark": "keep",
@@ -126,7 +138,8 @@
       ],
       "rev": "833a4fd6",
       "at": "2026-11-06T02:14:28.869Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-032": {
       "mark": "keep",
@@ -136,7 +149,8 @@
       ],
       "rev": "89fbe48b",
       "at": "2026-11-06T02:14:36.050Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-033": {
       "mark": "keep",
@@ -144,7 +158,8 @@
       "keep": [],
       "rev": "61e62b21",
       "at": "2026-11-06T02:16:20.994Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-034": {
       "mark": "keep",
@@ -152,7 +167,8 @@
       "keep": [],
       "rev": "61e62b21",
       "at": "2026-11-06T02:16:24.706Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-035": {
       "mark": "keep",
@@ -160,7 +176,8 @@
       "keep": [],
       "rev": "61e62b21",
       "at": "2026-11-06T02:16:28.899Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-036": {
       "mark": "keep",
@@ -168,7 +185,8 @@
       "keep": [],
       "rev": "1ec742c7",
       "at": "2026-11-06T02:16:37.912Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-037": {
       "mark": "keep",
@@ -176,7 +194,8 @@
       "keep": [],
       "rev": "cdae863c",
       "at": "2026-11-06T02:16:43.982Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-038": {
       "mark": "keep",
@@ -186,7 +205,8 @@
       ],
       "rev": "1f73943a",
       "at": "2026-11-06T02:17:19.511Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec canon (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "art-asset-039": {
       "mark": "drop",
@@ -194,7 +214,8 @@
       "keep": [],
       "rev": "46942ea1",
       "at": "2026-11-06T02:17:41.822Z",
-      "done": false
+      "done": true,
+      "done_note": "Spec retired (art/README.md section 5), commit e44b881; art/CANON.md rebuilt."
     },
     "call-art-styles-in-settings-during-the-voxel-focus": {
       "mark": "Later",
@@ -202,7 +223,8 @@
       "keep": [],
       "rev": "e75a5f8f",
       "at": "2026-11-06T01:55:09.104Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in design/proposals.md and design/gdd.md (GDD-D80)."
     },
     "call-desert-rock-music-trial-gdd-d34": {
       "mark": "Drop",
@@ -210,7 +232,8 @@
       "keep": [],
       "rev": "d6b949bc",
       "at": "2026-11-06T01:55:24.269Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in design/proposals.md and design/gdd.md (GDD-D80)."
     },
     "call-item-set-check": {
       "mark": "Adopt",
@@ -218,7 +241,8 @@
       "keep": [],
       "rev": "1f4a35d5",
       "at": "2026-11-06T01:56:28.109Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in design/proposals.md and design/gdd.md (GDD-D80)."
     },
     "call-legacy-props": {
       "mark": "Adopt",
@@ -226,7 +250,8 @@
       "keep": [],
       "rev": "2129ddab",
       "at": "2026-11-06T01:59:17.228Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in design/proposals.md and design/gdd.md (GDD-D80)."
     },
     "call-netsight-hand-choice": {
       "mark": "Adopt",
@@ -234,7 +259,8 @@
       "keep": [],
       "rev": "1ff6b3fa",
       "at": "2026-11-06T01:57:27.201Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in design/proposals.md and design/gdd.md (GDD-D80)."
     },
     "call-roster-follow-ups-gdd-d66": {
       "mark": "Adopt",
@@ -242,7 +268,8 @@
       "keep": [],
       "rev": "85e75fa0",
       "at": "2026-11-06T01:55:55.032Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in design/proposals.md and design/gdd.md (GDD-D80)."
     },
     "call-salvage-crate": {
       "mark": "Adopt",
@@ -250,7 +277,8 @@
       "keep": [],
       "rev": "8c20e26a",
       "at": "2026-11-06T01:56:10.522Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in design/proposals.md and design/gdd.md (GDD-D80)."
     },
     "call-uplink-antenna-shoulder-rare-55": {
       "mark": "Adopt",
@@ -258,7 +286,8 @@
       "keep": [],
       "rev": "6846386a",
       "at": "2026-11-06T01:56:02.022Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in design/proposals.md and design/gdd.md (GDD-D80)."
     },
     "call-wave-density-on-the-larger-map": {
       "mark": "Later",
@@ -266,7 +295,8 @@
       "keep": [],
       "rev": "ecd6bb8c",
       "at": "2026-11-06T01:42:46.751Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in design/proposals.md and design/gdd.md (GDD-D80)."
     },
     "dec-gdd-d68": {
       "mark": "accept",
@@ -274,7 +304,8 @@
       "keep": [],
       "rev": "a854b9a6",
       "at": "2026-11-05T22:43:26.026Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in decisions/gdd-decisions.md and design/gdd.md (GDD-D80)."
     },
     "dec-gdd-d69": {
       "mark": "change",
@@ -282,7 +313,8 @@
       "keep": [],
       "rev": "512ba565",
       "at": "2026-11-06T01:29:28.639Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in decisions/gdd-decisions.md and design/gdd.md (GDD-D80)."
     },
     "dec-gdd-d70": {
       "mark": "accept",
@@ -290,7 +322,8 @@
       "keep": [],
       "rev": "3cf5a46b",
       "at": "2026-11-05T22:41:22.960Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in decisions/gdd-decisions.md and design/gdd.md (GDD-D80)."
     },
     "dec-gdd-d71": {
       "mark": "change",
@@ -298,7 +331,8 @@
       "keep": [],
       "rev": "bd455488",
       "at": "2026-11-05T22:41:02.131Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in decisions/gdd-decisions.md and design/gdd.md (GDD-D80)."
     },
     "dec-gdd-d72": {
       "mark": "change",
@@ -306,7 +340,8 @@
       "keep": [],
       "rev": "989d78c4",
       "at": "2026-11-06T02:09:52.019Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in decisions/gdd-decisions.md and design/gdd.md (GDD-D80)."
     },
     "dec-lore-d1": {
       "mark": "change",
@@ -314,7 +349,8 @@
       "keep": [],
       "rev": "5bc39e63",
       "at": "2026-11-06T01:28:08.185Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in decisions/lore-decisions.md (LORE-D1 reworded to kr0's note; back on the desk)."
     },
     "dec-lore-d2": {
       "mark": "accept",
@@ -322,7 +358,8 @@
       "keep": [],
       "rev": "046a2414",
       "at": "2026-11-06T01:27:49.788Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in decisions/lore-decisions.md."
     },
     "dec-lore-d3": {
       "mark": "accept",
@@ -330,7 +367,8 @@
       "keep": [],
       "rev": "cd794cf7",
       "at": "2026-11-06T01:27:20.631Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in decisions/lore-decisions.md."
     },
     "dec-tdd-d13": {
       "mark": "accept",
@@ -338,7 +376,8 @@
       "keep": [],
       "rev": "70f30352",
       "at": "2026-11-06T02:18:11.883Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in decisions/tdd-decisions.md and design/tdd.md."
     },
     "dec-tdd-d14": {
       "mark": "change",
@@ -346,7 +385,8 @@
       "keep": [],
       "rev": "924d3f43",
       "at": "2026-11-06T01:26:43.129Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in decisions/tdd-decisions.md and design/tdd.md."
     },
     "dec-tdd-d15": {
       "mark": "accept",
@@ -354,7 +394,8 @@
       "keep": [],
       "rev": "37342178",
       "at": "2026-11-05T22:45:56.672Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in decisions/tdd-decisions.md and design/tdd.md."
     },
     "dec-tdd-d16": {
       "mark": "accept",
@@ -362,7 +403,8 @@
       "keep": [],
       "rev": "56e6042f",
       "at": "2026-11-05T22:45:34.497Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in decisions/tdd-decisions.md and design/tdd.md."
     },
     "dec-tdd-d17": {
       "mark": "accept",
@@ -370,7 +412,8 @@
       "keep": [],
       "rev": "a37a49a1",
       "at": "2026-11-05T22:45:05.295Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in decisions/tdd-decisions.md and design/tdd.md."
     },
     "dec-tdd-d27": {
       "mark": "change",
@@ -378,7 +421,8 @@
       "keep": [],
       "rev": "73ec359a",
       "at": "2026-11-05T22:44:47.385Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in decisions/tdd-decisions.md and design/tdd.md."
     },
     "dec-tdd-d28": {
       "mark": "accept",
@@ -386,7 +430,8 @@
       "keep": [],
       "rev": "90945c9b",
       "at": "2026-11-05T22:44:05.388Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in decisions/tdd-decisions.md and design/tdd.md."
     },
     "dec-tdd-d29": {
       "mark": "accept",
@@ -394,7 +439,8 @@
       "keep": [],
       "rev": "6d707d46",
       "at": "2026-11-05T22:43:45.116Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied in decisions/tdd-decisions.md and design/tdd.md."
     },
     "lore-char-dao-mandela": {
       "mark": "accept",
@@ -402,7 +448,8 @@
       "keep": [],
       "rev": "08994641",
       "at": "2026-11-04T09:02:52.507Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon, moved out of lore/_proposed/ (LORE-D5), commit b36f09e."
     },
     "lore-char-dz33": {
       "mark": "accept",
@@ -410,7 +457,8 @@
       "keep": [],
       "rev": "6b6ddeb9",
       "at": "2026-11-04T15:59:30.997Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon, moved out of lore/_proposed/ (LORE-D5), commit b36f09e."
     },
     "lore-char-spooky-j": {
       "mark": "accept",
@@ -418,7 +466,8 @@
       "keep": [],
       "rev": "e3c5a490",
       "at": "2026-11-04T15:59:50.589Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon, moved out of lore/_proposed/ (LORE-D5), commit b36f09e."
     },
     "lore-faction-megacorps": {
       "mark": "accept",
@@ -426,7 +475,8 @@
       "keep": [],
       "rev": "4cb38668",
       "at": "2026-11-05T08:53:54.709Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon, moved out of lore/_proposed/ (LORE-D5), commit b36f09e."
     },
     "lore-place-chop-shop": {
       "mark": "accept",
@@ -434,7 +484,8 @@
       "keep": [],
       "rev": "679e34f0",
       "at": "2026-11-05T08:53:51.708Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon, moved out of lore/_proposed/ (LORE-D5), commit b36f09e."
     },
     "lore-place-night-bazaar": {
       "mark": "accept",
@@ -442,7 +493,8 @@
       "keep": [],
       "rev": "078c939e",
       "at": "2026-11-05T08:53:45.200Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon, moved out of lore/_proposed/ (LORE-D5), commit b36f09e."
     },
     "lore-place-uplink-crowns": {
       "mark": "accept",
@@ -450,7 +502,8 @@
       "keep": [],
       "rev": "2b5ef614",
       "at": "2026-11-05T08:53:59.689Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon, moved out of lore/_proposed/ (LORE-D5), commit b36f09e."
     },
     "lore-term-nutrient-plus": {
       "mark": "accept",
@@ -458,7 +511,8 @@
       "keep": [],
       "rev": "f1a20d36",
       "at": "2026-11-05T08:54:09.847Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon, moved out of lore/_proposed/ (LORE-D5), commit b36f09e."
     },
     "q-accessibility": {
       "mark": "answered",
@@ -466,7 +520,8 @@
       "keep": [],
       "rev": "f89e9bad",
       "at": "2026-11-06T01:34:07.077Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json (answer field) and applied where it belongs."
     },
     "q-art-direction-camera": {
       "mark": "Decide later",
@@ -483,7 +538,8 @@
       "keep": [],
       "rev": "4985d5b6",
       "at": "2026-11-06T01:35:10.275Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json (answer field) and applied where it belongs."
     },
     "q-climb-reset": {
       "mark": "Later",
@@ -491,7 +547,8 @@
       "keep": [],
       "rev": "3f92d82c",
       "at": "2026-11-06T01:33:47.986Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json (answer field) and applied where it belongs."
     },
     "q-gemini-key": {
       "mark": "Done",
@@ -499,7 +556,8 @@
       "keep": [],
       "rev": "b8a60b92",
       "at": "2026-11-06T01:40:11.069Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json (answer field) and applied where it belongs."
     },
     "q-hardlight-ink-boards": {
       "mark": "I'll mark them",
@@ -507,7 +565,8 @@
       "keep": [],
       "rev": "cdb604b6",
       "at": "2026-11-06T02:09:31.529Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json (answer field) and applied where it belongs."
     },
     "q-ink-look-build": {
       "mark": "All five",
@@ -515,7 +574,8 @@
       "keep": [],
       "rev": "09d23b35",
       "at": "2026-11-06T01:40:21.443Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json (answer field) and applied where it belongs."
     },
     "q-mech-pack-test": {
       "mark": "Not yet",
@@ -532,7 +592,8 @@
       "keep": [],
       "rev": "42ec5ddc",
       "at": "2026-11-06T01:40:38.121Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json (answer field) and applied where it belongs."
     },
     "q-npc-flags-one-sided": {
       "mark": "Keep",
@@ -540,7 +601,8 @@
       "keep": [],
       "rev": "a9ea3ade",
       "at": "2026-11-06T01:37:03.985Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json (answer field) and applied where it belongs."
     },
     "q-relay-project": {
       "mark": "answered",
@@ -548,7 +610,8 @@
       "keep": [],
       "rev": "5694d6be",
       "at": "2026-11-06T01:35:46.717Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json (answer field) and applied where it belongs."
     },
     "q-story-names": {
       "mark": "answered",
@@ -556,7 +619,8 @@
       "keep": [],
       "rev": "c988588a",
       "at": "2026-11-06T01:32:30.702Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json (answer field) and applied where it belongs."
     },
     "q-tester-builds": {
       "mark": "Go",
@@ -564,7 +628,8 @@
       "keep": [],
       "rev": "69b361c0",
       "at": "2026-11-06T01:36:16.902Z",
-      "done": false
+      "done": true,
+      "done_note": "Answer recorded in review/questions.json (answer field) and applied where it belongs."
     },
     "text-2026-11-02-unit-codex": {
       "mark": "accept",
@@ -572,7 +637,8 @@
       "keep": [],
       "rev": "48bf728b",
       "at": "2026-11-05T22:37:57.724Z",
-      "done": false
+      "done": true,
+      "done_note": "Moved out of content/text/_proposed/ (commit b36f09e)."
     },
     "text-2026-11-04-dz33-voice": {
       "mark": "accept",
@@ -580,7 +646,8 @@
       "keep": [],
       "rev": "d3e8b875",
       "at": "2026-11-05T22:39:13.478Z",
-      "done": false
+      "done": true,
+      "done_note": "Moved out of content/text/_proposed/ ; three takes consolidated into one voice, also in lore/characters/char.dz33.md (commit b36f09e)."
     }
   }
 }
