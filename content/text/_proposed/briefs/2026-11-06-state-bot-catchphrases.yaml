@@ -1,0 +1,19 @@
+request_id: 2026-11-06-state-bot-catchphrases
+mode: generate
+n: 5
+keep: 3
+kind: bark
+ask: One catchphrase per State bot - the line a player hears from it again and again. Short, mechanical or procedural in tone, recognisable from the bot alone.
+count: 35
+speaker: riot drone, police walker, rooftop sniper, tick drone, bulwark, enforcer, warden
+grounding:
+  - enemy.riot-drone
+  - enemy.police-walker
+  - enemy.rooftop-sniper
+  - enemy.tick-drone
+  - enemy.bulwark
+  - enemy.enforcer
+  - enemy.warden
+  - faction.government
+context: In-raid enemy barks. The State is the government. Slots are riot-drone, police-walker, rooftop-sniper, tick-drone, bulwark, enforcer, warden (5 candidates each).
+constraints: At most 10 words each. Tick drones may use sounds and numbers rather than words. State voice is procedural and polite-threatening, never a real brand. No two candidates share an opening.

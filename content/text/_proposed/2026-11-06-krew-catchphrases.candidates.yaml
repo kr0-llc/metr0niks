@@ -1,0 +1,149 @@
+- id: bark.catchphrase-dao-mandela.1
+  slot: dao-mandela
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Garage bark: catchphrase"
+  text: "Bring it in. Silence is on the house today."
+  grounded_in: [char.dao-mandela, faction.crew, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-krew-catchphrases"
+
+- id: bark.catchphrase-dao-mandela.2
+  slot: dao-mandela
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Garage bark: catchphrase"
+  text: "Scrap talks. I just count."
+  grounded_in: [char.dao-mandela, faction.crew, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-krew-catchphrases"
+
+- id: bark.catchphrase-dao-mandela.3
+  slot: dao-mandela
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Garage bark: catchphrase"
+  text: "Forty percent of a mech is still a mech."
+  grounded_in: [char.dao-mandela, faction.crew, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-krew-catchphrases"
+
+- id: bark.catchphrase-dao-mandela.4
+  slot: dao-mandela
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Garage bark: catchphrase"
+  text: "Whose it was is not on the invoice."
+  grounded_in: [char.dao-mandela, faction.crew, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-krew-catchphrases"
+
+- id: bark.catchphrase-dao-mandela.5
+  slot: dao-mandela
+  kind: bark
+  speaker: "Dao Mandela"
+  context: "Garage bark: catchphrase"
+  text: "Pay in scrap. Everything else bounces."
+  grounded_in: [char.dao-mandela, faction.crew, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-krew-catchphrases"
+
+- id: bark.catchphrase-dz33.1
+  slot: dz33
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid radio bark: catchphrase"
+  text: "Four seconds. Use three."
+  grounded_in: [char.dz33, faction.crew, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-krew-catchphrases"
+
+- id: bark.catchphrase-dz33.2
+  slot: dz33
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid radio bark: catchphrase"
+  text: "Security says remain calm. Statistically, nobody does."
+  grounded_in: [char.dz33, faction.crew, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-krew-catchphrases"
+
+- id: bark.catchphrase-dz33.3
+  slot: dz33
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid radio bark: catchphrase"
+  text: "Stop admiring the view. Trace is moving."
+  grounded_in: [char.dz33, faction.crew, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-krew-catchphrases"
+
+- id: bark.catchphrase-dz33.4
+  slot: dz33
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid radio bark: catchphrase"
+  text: "Count me out, count me back. Nothing in between."
+  grounded_in: [char.dz33, faction.crew, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-krew-catchphrases"
+
+- id: bark.catchphrase-dz33.5
+  slot: dz33
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid radio bark: catchphrase"
+  text: "Noted. Ignoring it. Door in six."
+  grounded_in: [char.dz33, faction.crew, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-krew-catchphrases"
+
+- id: bark.catchphrase-spooky-j.1
+  slot: spooky-j
+  kind: bark
+  speaker: "Spooky J"
+  context: "Garage bark: catchphrase"
+  text: "Hold still. This will only void the warranty."
+  grounded_in: [char.spooky-j, faction.crew, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-krew-catchphrases"
+
+- id: bark.catchphrase-spooky-j.2
+  slot: spooky-j
+  kind: bark
+  speaker: "Spooky J"
+  context: "Garage bark: catchphrase"
+  text: "Academia called it dangerous. I call it a Tuesday."
+  grounded_in: [char.spooky-j, faction.crew, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-krew-catchphrases"
+
+- id: bark.catchphrase-spooky-j.3
+  slot: spooky-j
+  kind: bark
+  speaker: "Spooky J"
+  context: "Garage bark: catchphrase"
+  text: "Every bolt in that arm was somebody's mistake."
+  grounded_in: [char.spooky-j, faction.crew, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-krew-catchphrases"
+
+- id: bark.catchphrase-spooky-j.4
+  slot: spooky-j
+  kind: bark
+  speaker: "Spooky J"
+  context: "Garage bark: catchphrase"
+  text: "Don't thank me. Just bring the legs back."
+  grounded_in: [char.spooky-j, faction.crew, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-krew-catchphrases"
+
+- id: bark.catchphrase-spooky-j.5
+  slot: spooky-j
+  kind: bark
+  speaker: "Spooky J"
+  context: "Garage bark: catchphrase"
+  text: "Hit it again, gently. It likes the State's money."
+  grounded_in: [char.spooky-j, faction.crew, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-krew-catchphrases"
