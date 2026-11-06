@@ -1,0 +1,23 @@
+{
+  "request_id": "2026-11-06-krew-catchphrases",
+  "round": 1,
+  "verdicts": [
+    { "id": "bark.catchphrase-dao-mandela.1", "status": "fail", "reason": ["9 words; a bark is at most 8 (lore/style.md:22)"] },
+    { "id": "bark.catchphrase-dao-mandela.2", "status": "pass", "score": 0.85 },
+    { "id": "bark.catchphrase-dao-mandela.3", "status": "fail", "reason": ["9 words; a bark is at most 8 (lore/style.md:22)"] },
+    { "id": "bark.catchphrase-dao-mandela.4", "status": "pass", "score": 0.8 },
+    { "id": "bark.catchphrase-dao-mandela.5", "status": "pass", "score": 0.8 },
+    { "id": "bark.catchphrase-dz33.1", "status": "pass", "score": 0.9 },
+    { "id": "bark.catchphrase-dz33.2", "status": "pass", "score": 0.75 },
+    { "id": "bark.catchphrase-dz33.3", "status": "pass", "score": 0.8 },
+    { "id": "bark.catchphrase-dz33.4", "status": "fail", "reason": ["9 words; a bark is at most 8 (lore/style.md:22)"] },
+    { "id": "bark.catchphrase-dz33.5", "status": "pass", "score": 0.8 },
+    { "id": "bark.catchphrase-spooky-j.1", "status": "pass", "score": 0.75 },
+    { "id": "bark.catchphrase-spooky-j.2", "status": "fail", "reason": ["9 words; a bark is at most 8 (lore/style.md:22)", "new proper noun Tuesday needs a lore entry first (lore/style.md:9)"] },
+    { "id": "bark.catchphrase-spooky-j.3", "status": "pass", "score": 0.8 },
+    { "id": "bark.catchphrase-spooky-j.4", "status": "pass", "score": 0.7 },
+    { "id": "bark.catchphrase-spooky-j.5", "status": "fail", "reason": ["9 words; a bark is at most 8 (lore/style.md:22)"] }
+  ],
+  "regenerate": false,
+  "avoid": []
+}

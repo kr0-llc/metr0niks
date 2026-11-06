@@ -1,0 +1,16 @@
+request_id: 2026-11-06-krew-catchphrases
+mode: generate
+n: 5
+keep: 3
+kind: bark
+ask: One catchphrase per Krew person - the line a player comes to know them by. Short, repeatable, in the speaker's own voice, usable as a radio or garage bark.
+count: 15
+speaker: Dao Mandela, Dz33, Spooky J
+grounding:
+  - char.dao-mandela
+  - char.dz33
+  - char.spooky-j
+  - faction.crew
+  - faction.government
+context: Garage and raid radio. The State is the government; the Krew are libertarian renegades who build mechs. Slots are dao-mandela, dz33, spooky-j (5 candidates each).
+constraints: At most 12 words each. No two candidates share an opening. Dz33 is deadpan (voice profile take 1 if canon/accepted, else her entry's Voice). Nothing a real brand or person would say.

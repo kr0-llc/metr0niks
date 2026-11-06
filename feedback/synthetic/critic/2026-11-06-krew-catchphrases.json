@@ -1,0 +1,157 @@
+{
+  "request_id": "2026-11-06-krew-catchphrases",
+  "keep": 3,
+  "candidates": [
+    {
+      "id": "bark.catchphrase-dao-mandela.1",
+      "slot": "dao-mandela",
+      "status": "fail",
+      "reason": [
+        "9 words; a bark is at most 8 (lore/style.md Lengths)",
+        "critic agent: 9 words; a bark is at most 8 (lore/style.md:22)"
+      ],
+      "warnings": [],
+      "score": 1.15,
+      "kept": false
+    },
+    {
+      "id": "bark.catchphrase-dao-mandela.2",
+      "slot": "dao-mandela",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1,
+      "kept": true
+    },
+    {
+      "id": "bark.catchphrase-dao-mandela.3",
+      "slot": "dao-mandela",
+      "status": "fail",
+      "reason": [
+        "9 words; a bark is at most 8 (lore/style.md Lengths)",
+        "critic agent: 9 words; a bark is at most 8 (lore/style.md:22)"
+      ],
+      "warnings": [],
+      "score": 1.15,
+      "kept": false
+    },
+    {
+      "id": "bark.catchphrase-dao-mandela.4",
+      "slot": "dao-mandela",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.catchphrase-dao-mandela.5",
+      "slot": "dao-mandela",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.catchphrase-dz33.1",
+      "slot": "dz33",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1.025,
+      "kept": true
+    },
+    {
+      "id": "bark.catchphrase-dz33.2",
+      "slot": "dz33",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.95,
+      "kept": false
+    },
+    {
+      "id": "bark.catchphrase-dz33.3",
+      "slot": "dz33",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.catchphrase-dz33.4",
+      "slot": "dz33",
+      "status": "fail",
+      "reason": [
+        "9 words; a bark is at most 8 (lore/style.md Lengths)",
+        "critic agent: 9 words; a bark is at most 8 (lore/style.md:22)"
+      ],
+      "warnings": [],
+      "score": 1.15,
+      "kept": false
+    },
+    {
+      "id": "bark.catchphrase-dz33.5",
+      "slot": "dz33",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.catchphrase-spooky-j.1",
+      "slot": "spooky-j",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.95,
+      "kept": true
+    },
+    {
+      "id": "bark.catchphrase-spooky-j.2",
+      "slot": "spooky-j",
+      "status": "fail",
+      "reason": [
+        "9 words; a bark is at most 8 (lore/style.md Lengths)",
+        "new proper noun Tuesday: needs a lore entry first (lore/style.md Names)",
+        "critic agent: 9 words; a bark is at most 8 (lore/style.md:22); new proper noun Tuesday needs a lore entry first (lore/style.md:9)"
+      ],
+      "warnings": [],
+      "score": 1.15,
+      "kept": false
+    },
+    {
+      "id": "bark.catchphrase-spooky-j.3",
+      "slot": "spooky-j",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.catchphrase-spooky-j.4",
+      "slot": "spooky-j",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.925,
+      "kept": true
+    },
+    {
+      "id": "bark.catchphrase-spooky-j.5",
+      "slot": "spooky-j",
+      "status": "fail",
+      "reason": [
+        "9 words; a bark is at most 8 (lore/style.md Lengths)",
+        "critic agent: 9 words; a bark is at most 8 (lore/style.md:22)"
+      ],
+      "warnings": [],
+      "score": 1.15,
+      "kept": false
+    }
+  ]
+}

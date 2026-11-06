@@ -1,0 +1,349 @@
+- id: bark.state-bot-catchphrases.riot-drone.1
+  slot: riot-drone
+  kind: bark
+  speaker: "Riot drone"
+  context: "strafing and firing, or searching after losing sight"
+  text: "Disperse. This assembly is unlicensed."
+  grounded_in: [enemy.riot-drone, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.riot-drone.2
+  slot: riot-drone
+  kind: bark
+  speaker: "Riot drone"
+  context: "strafing and firing, or searching after losing sight"
+  text: "Compliance is appreciated. Target acquired."
+  grounded_in: [enemy.riot-drone, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.riot-drone.3
+  slot: riot-drone
+  kind: bark
+  speaker: "Riot drone"
+  context: "strafing and firing, or searching after losing sight"
+  text: "Contact lost. Resuming search pattern."
+  grounded_in: [enemy.riot-drone, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.riot-drone.4
+  slot: riot-drone
+  kind: bark
+  speaker: "Riot drone"
+  context: "strafing and firing, or searching after losing sight"
+  text: "Remain where you are. Units are inbound."
+  grounded_in: [enemy.riot-drone, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.riot-drone.5
+  slot: riot-drone
+  kind: bark
+  speaker: "Riot drone"
+  context: "strafing and firing, or searching after losing sight"
+  text: "Please stand down. Warning issued once."
+  grounded_in: [enemy.riot-drone, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.police-walker.1
+  slot: police-walker
+  kind: bark
+  speaker: "Police walker"
+  context: "tell before a charge, or recovering after it"
+  text: "Obstruction detected. Clearing."
+  grounded_in: [enemy.police-walker, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.police-walker.2
+  slot: police-walker
+  kind: bark
+  speaker: "Police walker"
+  context: "tell before a charge, or recovering after it"
+  text: "Halt. Barrier will be removed."
+  grounded_in: [enemy.police-walker, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.police-walker.3
+  slot: police-walker
+  kind: bark
+  speaker: "Police walker"
+  context: "tell before a charge, or recovering after it"
+  text: "Plow engaged. Do not resist."
+  grounded_in: [enemy.police-walker, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.police-walker.4
+  slot: police-walker
+  kind: bark
+  speaker: "Police walker"
+  context: "tell before a charge, or recovering after it"
+  text: "Street closed by order. Moving through."
+  grounded_in: [enemy.police-walker, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.police-walker.5
+  slot: police-walker
+  kind: bark
+  speaker: "Police walker"
+  context: "tell before a charge, or recovering after it"
+  text: "Cooling. Please wait for next charge."
+  grounded_in: [enemy.police-walker, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.rooftop-sniper.1
+  slot: rooftop-sniper
+  kind: bark
+  speaker: "Rooftop sniper"
+  context: "red tell beam on the pilot, before a shot"
+  text: "Marked. Hold position, pilot."
+  grounded_in: [enemy.rooftop-sniper, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.rooftop-sniper.2
+  slot: rooftop-sniper
+  kind: bark
+  speaker: "Rooftop sniper"
+  context: "red tell beam on the pilot, before a shot"
+  text: "Beam on target. Stay still."
+  grounded_in: [enemy.rooftop-sniper, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.rooftop-sniper.3
+  slot: rooftop-sniper
+  kind: bark
+  speaker: "Rooftop sniper"
+  context: "red tell beam on the pilot, before a shot"
+  text: "Clean line confirmed. Releasing."
+  grounded_in: [enemy.rooftop-sniper, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.rooftop-sniper.4
+  slot: rooftop-sniper
+  kind: bark
+  speaker: "Rooftop sniper"
+  context: "red tell beam on the pilot, before a shot"
+  text: "Shot cleared by command."
+  grounded_in: [enemy.rooftop-sniper, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.rooftop-sniper.5
+  slot: rooftop-sniper
+  kind: bark
+  speaker: "Rooftop sniper"
+  context: "red tell beam on the pilot, before a shot"
+  text: "Reacquiring. You were not authorised to move."
+  grounded_in: [enemy.rooftop-sniper, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.tick-drone.1
+  slot: tick-drone
+  kind: bark
+  speaker: "Tick drone"
+  context: "pack of four skittering toward a mech, before the flash"
+  text: "Tk-tk-tk-tk."
+  grounded_in: [enemy.tick-drone, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.tick-drone.2
+  slot: tick-drone
+  kind: bark
+  speaker: "Tick drone"
+  context: "pack of four skittering toward a mech, before the flash"
+  text: "Four. Three. Two. One."
+  grounded_in: [enemy.tick-drone, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.tick-drone.3
+  slot: tick-drone
+  kind: bark
+  speaker: "Tick drone"
+  context: "pack of four skittering toward a mech, before the flash"
+  text: "Bzzt. Tick. Tick. Tick."
+  grounded_in: [enemy.tick-drone, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.tick-drone.4
+  slot: tick-drone
+  kind: bark
+  speaker: "Tick drone"
+  context: "pack of four skittering toward a mech, before the flash"
+  text: "Chk-chk. Proximity. Proximity."
+  grounded_in: [enemy.tick-drone, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.tick-drone.5
+  slot: tick-drone
+  kind: bark
+  speaker: "Tick drone"
+  context: "pack of four skittering toward a mech, before the flash"
+  text: "Beep, beep, beep, beep."
+  grounded_in: [enemy.tick-drone, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.bulwark.1
+  slot: bulwark
+  kind: bark
+  speaker: "Bulwark"
+  context: "advancing behind the riot shield, or bashing a mech back"
+  text: "Shield up. Stay behind the line."
+  grounded_in: [enemy.bulwark, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.bulwark.2
+  slot: bulwark
+  kind: bark
+  speaker: "Bulwark"
+  context: "advancing behind the riot shield, or bashing a mech back"
+  text: "Hold the line. No one passes."
+  grounded_in: [enemy.bulwark, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.bulwark.3
+  slot: bulwark
+  kind: bark
+  speaker: "Bulwark"
+  context: "advancing behind the riot shield, or bashing a mech back"
+  text: "Advance. Barrier is regulation."
+  grounded_in: [enemy.bulwark, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.bulwark.4
+  slot: bulwark
+  kind: bark
+  speaker: "Bulwark"
+  context: "advancing behind the riot shield, or bashing a mech back"
+  text: "Step back. This is a controlled zone."
+  grounded_in: [enemy.bulwark, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.bulwark.5
+  slot: bulwark
+  kind: bark
+  speaker: "Bulwark"
+  context: "advancing behind the riot shield, or bashing a mech back"
+  text: "Impact registered. Shield remains issued."
+  grounded_in: [enemy.bulwark, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.enforcer.1
+  slot: enforcer
+  kind: bark
+  speaker: "Enforcer"
+  context: "duel with a mech that mirrors the crew's own"
+  text: "Pilot identified. Surrender the machine."
+  grounded_in: [enemy.enforcer, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.enforcer.2
+  slot: enforcer
+  kind: bark
+  speaker: "Enforcer"
+  context: "duel with a mech that mirrors the crew's own"
+  text: "You are in violation. Power down."
+  grounded_in: [enemy.enforcer, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.enforcer.3
+  slot: enforcer
+  kind: bark
+  speaker: "Enforcer"
+  context: "duel with a mech that mirrors the crew's own"
+  text: "Resistance logged. Penalty escalating."
+  grounded_in: [enemy.enforcer, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.enforcer.4
+  slot: enforcer
+  kind: bark
+  speaker: "Enforcer"
+  context: "duel with a mech that mirrors the crew's own"
+  text: "Your frame is not licensed. Hand it over."
+  grounded_in: [enemy.enforcer, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.enforcer.5
+  slot: enforcer
+  kind: bark
+  speaker: "Enforcer"
+  context: "duel with a mech that mirrors the crew's own"
+  text: "Final notice. Cut your engine."
+  grounded_in: [enemy.enforcer, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.warden.1
+  slot: warden
+  kind: bark
+  speaker: "The Warden"
+  context: "boss fight, with three snipers on its back"
+  text: "District sealed. Nobody leaves."
+  grounded_in: [enemy.warden, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.warden.2
+  slot: warden
+  kind: bark
+  speaker: "The Warden"
+  context: "boss fight, with three snipers on its back"
+  text: "All units, the Warden has the block."
+  grounded_in: [enemy.warden, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.warden.3
+  slot: warden
+  kind: bark
+  speaker: "The Warden"
+  context: "boss fight, with three snipers on its back"
+  text: "Sentence is passed. Carrying it out."
+  grounded_in: [enemy.warden, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.warden.4
+  slot: warden
+  kind: bark
+  speaker: "The Warden"
+  context: "boss fight, with three snipers on its back"
+  text: "This district is under my custody."
+  grounded_in: [enemy.warden, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
+
+- id: bark.state-bot-catchphrases.warden.5
+  slot: warden
+  kind: bark
+  speaker: "The Warden"
+  context: "boss fight, with three snipers on its back"
+  text: "Order will be restored by force."
+  grounded_in: [enemy.warden, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"

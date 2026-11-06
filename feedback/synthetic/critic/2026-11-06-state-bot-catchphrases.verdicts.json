@@ -1,0 +1,183 @@
+{
+ "request_id": "2026-11-06-state-bot-catchphrases",
+ "round": 1,
+ "verdicts": [
+  {
+   "id": "bark.state-bot-catchphrases.riot-drone.1",
+   "status": "pass",
+   "score": 0.9
+  },
+  {
+   "id": "bark.state-bot-catchphrases.riot-drone.2",
+   "status": "pass",
+   "score": 0.85
+  },
+  {
+   "id": "bark.state-bot-catchphrases.riot-drone.3",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.state-bot-catchphrases.riot-drone.4",
+   "status": "pass",
+   "score": 0.7
+  },
+  {
+   "id": "bark.state-bot-catchphrases.riot-drone.5",
+   "status": "pass",
+   "score": 0.75
+  },
+  {
+   "id": "bark.state-bot-catchphrases.police-walker.1",
+   "status": "pass",
+   "score": 0.85
+  },
+  {
+   "id": "bark.state-bot-catchphrases.police-walker.2",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.state-bot-catchphrases.police-walker.3",
+   "status": "pass",
+   "score": 0.9
+  },
+  {
+   "id": "bark.state-bot-catchphrases.police-walker.4",
+   "status": "pass",
+   "score": 0.75
+  },
+  {
+   "id": "bark.state-bot-catchphrases.police-walker.5",
+   "status": "pass",
+   "score": 0.6
+  },
+  {
+   "id": "bark.state-bot-catchphrases.rooftop-sniper.1",
+   "status": "pass",
+   "score": 0.85
+  },
+  {
+   "id": "bark.state-bot-catchphrases.rooftop-sniper.2",
+   "status": "pass",
+   "score": 0.85
+  },
+  {
+   "id": "bark.state-bot-catchphrases.rooftop-sniper.3",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.state-bot-catchphrases.rooftop-sniper.4",
+   "status": "pass",
+   "score": 0.9
+  },
+  {
+   "id": "bark.state-bot-catchphrases.rooftop-sniper.5",
+   "status": "pass",
+   "score": 0.75
+  },
+  {
+   "id": "bark.state-bot-catchphrases.tick-drone.1",
+   "status": "pass",
+   "score": 0.5
+  },
+  {
+   "id": "bark.state-bot-catchphrases.tick-drone.2",
+   "status": "pass",
+   "score": 0.85
+  },
+  {
+   "id": "bark.state-bot-catchphrases.tick-drone.3",
+   "status": "pass",
+   "score": 0.75
+  },
+  {
+   "id": "bark.state-bot-catchphrases.tick-drone.4",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.state-bot-catchphrases.tick-drone.5",
+   "status": "pass",
+   "score": 0.6
+  },
+  {
+   "id": "bark.state-bot-catchphrases.bulwark.1",
+   "status": "pass",
+   "score": 0.85
+  },
+  {
+   "id": "bark.state-bot-catchphrases.bulwark.2",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.state-bot-catchphrases.bulwark.3",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.state-bot-catchphrases.bulwark.4",
+   "status": "pass",
+   "score": 0.7
+  },
+  {
+   "id": "bark.state-bot-catchphrases.bulwark.5",
+   "status": "pass",
+   "score": 0.6
+  },
+  {
+   "id": "bark.state-bot-catchphrases.enforcer.1",
+   "status": "pass",
+   "score": 0.85
+  },
+  {
+   "id": "bark.state-bot-catchphrases.enforcer.2",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.state-bot-catchphrases.enforcer.3",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.state-bot-catchphrases.enforcer.4",
+   "status": "pass",
+   "score": 0.7
+  },
+  {
+   "id": "bark.state-bot-catchphrases.enforcer.5",
+   "status": "pass",
+   "score": 0.7
+  },
+  {
+   "id": "bark.state-bot-catchphrases.warden.1",
+   "status": "pass",
+   "score": 0.85
+  },
+  {
+   "id": "bark.state-bot-catchphrases.warden.2",
+   "status": "pass",
+   "score": 0.75
+  },
+  {
+   "id": "bark.state-bot-catchphrases.warden.3",
+   "status": "pass",
+   "score": 0.8
+  },
+  {
+   "id": "bark.state-bot-catchphrases.warden.4",
+   "status": "pass",
+   "score": 0.7
+  },
+  {
+   "id": "bark.state-bot-catchphrases.warden.5",
+   "status": "pass",
+   "score": 0.7
+  }
+ ],
+ "regenerate": false,
+ "avoid": []
+}
