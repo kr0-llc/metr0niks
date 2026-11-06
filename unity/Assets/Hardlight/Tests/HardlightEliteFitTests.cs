@@ -144,10 +144,22 @@ namespace Hardlight.Tests
             return e;
         }
 
+        // A raid with an Elite landed on a node that has a route to the mech over nodes it fits (some drops do not: the mech may sit where no 9 x 9 route reaches it).
+        static Raid WithRoutedElite(out Enemy e)
+        {
+            for (int seed = 4; seed <= 8; seed++)
+                for (int band = 1; band <= 5; band++)
+                {
+                    var r = new Raid(seed, 1, false, seed); r.Wave = band; e = LandedElite(r); Run(r, 40);
+                    int n = r.Nav.NodeAt(e.X, e.Y, e.Z);
+                    if (e.Alive && n >= 0 && r.FlowElite.Dist[n] != int.MaxValue && r.FlowElite.Dist[n] > 40) return r;
+                }
+            Assert.Fail("no seed 4 to 8 band 1 to 5 drop gave an Elite a route"); e = null; return null;
+        }
+
         [Test] public void NextNode_ForAnElite_FollowsTheEliteField()
         {
-            var r = new Raid(5, 1, false, 5); r.Wave = 3; var e = LandedElite(r);
-            Run(r, 40);   // a refresh with the Elite alive
+            var r = WithRoutedElite(out var e);
             int n = r.Nav.NodeAt(e.X, e.Y, e.Z), nx = r.NextNode(e);
             Assert.GreaterOrEqual(nx, 0);
             Assert.Less(r.FlowElite.Dist[nx], r.FlowElite.Dist[n], "a step down the Elite's own field");
@@ -156,8 +168,7 @@ namespace Hardlight.Tests
 
         [Test] public void NextNode_FallsBackToTheWalkerField_WhereTheEliteFieldHasNoAnswer()
         {
-            var r = new Raid(5, 1, false, 5); r.Wave = 3; var e = LandedElite(r);
-            Run(r, 40);
+            var r = WithRoutedElite(out var e);
             for (int i = 0; i < r.FlowElite.Dist.Length; i++) r.FlowElite.Dist[i] = int.MaxValue;   // no route this body fits
             int n = r.Nav.NodeAt(e.X, e.Y, e.Z);
             Assert.AreEqual(r.Nav.Downhill(r.Flow, n), r.NextNode(e));
@@ -165,8 +176,7 @@ namespace Hardlight.Tests
 
         [Test] public void AnEliteStandingOffTheField_WalksToTheNearestNodeItFits()
         {
-            var r = new Raid(5, 1, false, 5); r.Wave = 3; var e = LandedElite(r);
-            Run(r, 40);
+            var r = WithRoutedElite(out var e);
             int n = r.Nav.NodeAt(e.X, e.Y, e.Z); r.FlowElite.Dist[n] = int.MaxValue;   // the node under it is not on the field
             int nx = r.NextNode(e);
             Assert.GreaterOrEqual(nx, 0); Assert.AreNotEqual(int.MaxValue, r.FlowElite.Dist[nx]);
@@ -174,8 +184,8 @@ namespace Hardlight.Tests
 
         [Test] public void AnElite_ClosesInOnTheMechAlongItsField()
         {
-            var r = new Raid(5, 1, false, 5); r.Wave = 3; var e = LandedElite(r);
-            Run(r, 30); int d0 = r.FlowElite.Dist[r.Nav.NodeAt(e.X, e.Y, e.Z)];
+            var r = WithRoutedElite(out var e);
+            int d0 = r.FlowElite.Dist[r.Nav.NodeAt(e.X, e.Y, e.Z)];
             Run(r, 240); int n1 = r.Nav.NodeAt(e.X, e.Y, e.Z);
             Assert.AreNotEqual(int.MaxValue, d0);
             Assert.IsTrue(!e.Alive || r.FlowElite.Dist[n1] < d0, $"distance to the mech {d0} -> {(n1 >= 0 ? r.FlowElite.Dist[n1] : -1)}");
