@@ -2,7 +2,7 @@
 id: ASSET-017
 name: "Hardlight ink meshes: Breaker parts, Police walker, Riot drone"
 category: mech
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.crew, frame.breaker, faction.government]
 target: mesh
@@ -11,9 +11,9 @@ format: glb
 tool: scenario
 model: "Gemini 3.1 Flash (clean ink refs) then Tripo P2 image-to-3D"
 credit_budget: 100
-reference_images: [art/ink-poc/breaker-ref.jpg, art/boards-hardlight/ink-players-b.jpg, art/characters/police-walker/canon/turnaround-v2.jpg, art/drafts/ASSET-005/turn-r4/ASSET-005-turn-r4.jpg]
-canon: []
-updated: 2026-11-02
+reference_images: [art/ink-poc/breaker-ref.jpg, art/boards-hardlight/ink-players-b.jpg, art/characters/police-walker/canon/turnaround-v2.jpg, art/characters/riot-drone/canon/turnaround-v3.jpg]
+canon: [art/hardlight/meshes/breaker-arm-bunker.glb, art/hardlight/meshes/breaker-arm-bunker-ref.jpg, art/hardlight/meshes/breaker-arm-minigun.glb, art/hardlight/meshes/breaker-arm-minigun-ref.jpg, art/hardlight/meshes/breaker-leg.glb, art/hardlight/meshes/breaker-leg-ref.jpg, art/hardlight/meshes/breaker-torso.glb, art/hardlight/meshes/breaker-torso-ref.jpg, art/hardlight/meshes/police-walker.glb, art/hardlight/meshes/police-walker-ref.jpg, art/hardlight/meshes/riot-drone.glb, art/hardlight/meshes/riot-drone-ref.jpg]
+updated: 2026-11-06
 ---
 
 ## Why
@@ -47,6 +47,10 @@ Outputs are in `art/hardlight/meshes/` (README with asset ids, triangles and rig
 
 Self-check: no failures left before kr0 sees it. Open points are listed on the review page: the bunker arm is an L shape, the minigun arm has a bent elbow, parts are each normalised to 1.0 and need relative scaling, pivots are estimates (README).
 
+Canon: kr0 marked keep on the Review Desk on 2026-11-06 (`feedback/human/2026-11-06-review-desk-marks.md`). The files stay where they were made (not drafts): `art/hardlight/meshes/breaker-arm-bunker.glb`, `art/hardlight/meshes/breaker-arm-bunker-ref.jpg`, `art/hardlight/meshes/breaker-arm-minigun.glb`, `art/hardlight/meshes/breaker-arm-minigun-ref.jpg`, `art/hardlight/meshes/breaker-leg.glb`, `art/hardlight/meshes/breaker-leg-ref.jpg`, `art/hardlight/meshes/breaker-torso.glb`, `art/hardlight/meshes/breaker-torso-ref.jpg`, `art/hardlight/meshes/police-walker.glb`, `art/hardlight/meshes/police-walker-ref.jpg`, `art/hardlight/meshes/riot-drone.glb`, `art/hardlight/meshes/riot-drone-ref.jpg`.
+
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-06 | r1 meshes | keep | keep |

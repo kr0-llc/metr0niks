@@ -2,7 +2,7 @@
 id: ASSET-028
 name: "Black market under the El (point of interest)"
 category: environment
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city]
 target: concept
@@ -12,8 +12,8 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 80
 reference_images: [art/boards-hardlight/ink-level.jpg]
-canon: []
-updated: 2026-11-02
+canon: [art/levels/megacity/canon/black-market-street-v1.jpg, art/levels/megacity/canon/black-market-stall-v1.jpg]
+updated: 2026-11-06
 ---
 
 ## Why
@@ -39,6 +39,8 @@ Ink-look prompt with `art/boards-hardlight/ink-level.jpg` as the reference; name
 | r2b | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_Wsr3o4AJ9XTK5XVahtjgNHXE | 20 | art/drafts/ASSET-028/r2/ASSET-028b-market-aerial-r2.jpg. Aerial view of the container maze under the El with canon Runner. Review: https://claude.ai/artifact/FQUUu4HqWQ7qq7MTTmS3yD |
 | r2c | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_N9NjMj2c95hg9UJSMooDm5ic | 20 | art/drafts/ASSET-028/r2/ASSET-028c-parts-stall-r2.jpg. Inside a fixer's parts container, mech waiting outside. Review: https://claude.ai/artifact/FQUUu4HqWQ7qq7MTTmS3yD |
 
+Canon: kr0 marked keep on the Review Desk on 2026-11-06 (`feedback/human/2026-11-06-review-desk-marks.md`). `art/levels/megacity/canon/black-market-street-v1.jpg` from `art/drafts/ASSET-028/r2/ASSET-028a-market-street-r2.jpg`; `art/levels/megacity/canon/black-market-stall-v1.jpg` from `art/drafts/ASSET-028/r2/ASSET-028c-parts-stall-r2.jpg`. The r1 and r2b drafts stay in `art/drafts/ASSET-028/`.
+
 ## kr0's marks
 
 From `feedback/human/2026-11-02-poi-trim-concepts-r1.md`.
@@ -46,3 +48,4 @@ From `feedback/human/2026-11-02-poi-trim-concepts-r1.md`.
 | Date | Run | Mark | kr0's words |
 | --- | --- | --- | --- |
 | 2026-11-02 | r1 | fix | use reference art for mechs always. give additional views of the black market. |
+| 2026-11-06 | r2a, r2c | keep | keep as concept art |

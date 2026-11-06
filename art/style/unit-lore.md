@@ -10,9 +10,9 @@ Crew frame: Tim-o. Sheet art/drafts/ASSET-012/turn-r1/ASSET-012-turn-r1.jpg. 8 m
 
 ## Crew frame: Breaker
 
-*Crew frame: Breaker. Sheet art/drafts/ASSET-013/turn-r1/ASSET-013-turn-r1.jpg. 8 m.* Lore: frame.breaker, faction.crew.
+*Crew frame: Breaker. Sheet art/characters/breaker/canon/turnaround-v1.jpg. 8 m.* Lore: frame.breaker, faction.crew.
 
-Crew frame: Breaker. Sheet art/drafts/ASSET-013/turn-r1/ASSET-013-turn-r1.jpg. 8 m.
+Crew frame: Breaker. Sheet art/characters/breaker/canon/turnaround-v1.jpg. 8 m.
 
 ## Crew frame: Runner
 
@@ -22,21 +22,21 @@ Crew frame: Runner, written for kr0's canine redesign (2026-11-02); the r1 sheet
 
 ## Crew frame: Tender
 
-*Crew frame: Tender (a support frame; kr0, 2026-11-03; lore id frame.tender). Sheet art/drafts/ASSET-015/turn-r1/ASSET-015-turn-r1.jpg. 8 m.* Lore: frame.tender, faction.crew.
+*Crew frame: Tender (a support frame; kr0, 2026-11-03; lore id frame.tender). Sheet art/characters/tender/canon/turnaround-v1.jpg. 8 m.* Lore: frame.tender, faction.crew.
 
-Crew frame: Tender (a support frame; kr0, 2026-11-03; lore id frame.tender). Sheet art/drafts/ASSET-015/turn-r1/ASSET-015-turn-r1.jpg. 8 m.
+Crew frame: Tender (a support frame; kr0, 2026-11-03; lore id frame.tender). Sheet art/characters/tender/canon/turnaround-v1.jpg. 8 m.
 
 ## Crew frame: Longshot
 
-*Crew frame: Longshot. Sheet art/drafts/ASSET-016/turn-r1/ASSET-016-turn-r1.jpg. 8 m.* Lore: frame.longshot, faction.crew.
+*Crew frame: Longshot. Sheet art/characters/longshot/canon/turnaround-v1.jpg. 8 m.* Lore: frame.longshot, faction.crew.
 
-Crew frame: Longshot. Sheet art/drafts/ASSET-016/turn-r1/ASSET-016-turn-r1.jpg. 8 m.
+Crew frame: Longshot. Sheet art/characters/longshot/canon/turnaround-v1.jpg. 8 m.
 
 ## Government: riot drone
 
-*Government: riot drone. Sheet art/drafts/ASSET-005/turn-r2/ASSET-005-turn-r2.jpg. About 5.3 m across.* Lore: enemy.riot-drone, faction.government.
+*Government: riot drone. Sheet art/characters/riot-drone/canon/turnaround-v1.jpg. About 5.3 m across.* Lore: enemy.riot-drone, faction.government.
 
-Government: riot drone. Sheet art/drafts/ASSET-005/turn-r2/ASSET-005-turn-r2.jpg. About 5.3 m across.
+Government: riot drone. Sheet art/characters/riot-drone/canon/turnaround-v1.jpg. About 5.3 m across.
 
 ## Government: police walker
 

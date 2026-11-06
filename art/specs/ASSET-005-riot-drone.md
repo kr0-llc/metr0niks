@@ -2,7 +2,7 @@
 id: ASSET-005
 name: "Riot drone reference board"
 category: enemy
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.government]
 target: reference
@@ -12,8 +12,8 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 40
 reference_images: [art/boards-hardlight/ink-enemies.jpg, art/boards-hardlight/ink-gameplay.jpg]
-canon: []
-updated: 2026-11-02
+canon: [art/characters/riot-drone/canon/board-v1.jpg, art/characters/riot-drone/canon/turnaround-v1.jpg, art/characters/riot-drone/canon/turnaround-v2.jpg, art/characters/riot-drone/canon/turnaround-v3.jpg]
+updated: 2026-11-06
 ---
 
 ## Why
@@ -43,6 +43,8 @@ The unit: the Riot drone, a hovering quad-rotor security drone about 6.6 metres 
 | turn-r3 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_wdb92ehug1LgJRDZsBPr7Nzf | 41 | Four rotors, stacked two a side in front and back views. First attempt failed (internal error, 21 CU charged). The model wrote a line of text across the top; cropped off. The side view still shows one rotor. art/drafts/ASSET-005/turn-r3/. Review: art/reviews/hardlight-reference-r2.html |
 | turn-r4 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_Aj52GvBsLVHSmte4tAv9iRFc | 20 | Side view now shows the near rotor plus two behind; no text. art/drafts/ASSET-005/turn-r4/. Review: art/reviews/hardlight-reference-r3.html |
 
+Canon: kr0 marked keep on the Review Desk on 2026-11-06 (`feedback/human/2026-11-06-review-desk-marks.md`). `art/characters/riot-drone/canon/board-v1.jpg` from `art/drafts/ASSET-005/r1/ASSET-005-r1.jpg`; `art/characters/riot-drone/canon/turnaround-v1.jpg` copied from `art/drafts/ASSET-005/turn-r2/ASSET-005-turn-r2.jpg`; `art/characters/riot-drone/canon/turnaround-v2.jpg` from `art/drafts/ASSET-005/turn-r3/ASSET-005-turn-r3.jpg`; `art/characters/riot-drone/canon/turnaround-v3.jpg` from `art/drafts/ASSET-005/turn-r4/ASSET-005-turn-r4.jpg`.
+
 ## kr0's marks
 
 | Date | Run | Mark | kr0's words |
@@ -50,3 +52,4 @@ The unit: the Riot drone, a hovering quad-rotor security drone about 6.6 metres 
 | 2026-11-02 | r1 | none | no mark - we need an artboard for enemy units with tabs for each of the enemies. make sure all enemies get 360 view. look at the timo reference art for examples. |
 | 2026-11-02 | turn-r2 | fix | fix - four |
 | 2026-11-02 | turn-r3 | fix | fix |
+| 2026-11-06 | r1, turn-r2 to turn-r4 | keep | keep |

@@ -2,7 +2,7 @@
 id: ASSET-034
 name: "Hardlight Pack A items: seven item cards and four mounted views"
 category: item
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.crew, frame.breaker]
 target: concept
@@ -12,8 +12,8 @@ tool: scenario
 model: "Gemini 3.1 Flash (Scenario)"
 credit_budget: 100
 reference_images: [art/ink-poc/breaker-ref.jpg]
-canon: []
-updated: 2026-11-02
+canon: [art/hardlight/items/cryo-flash-vent-card.jpg, art/hardlight/items/mag-winch-card.jpg, art/hardlight/items/nanite-core-card.jpg, art/hardlight/items/plasma-cutter-card.jpg, art/hardlight/items/rail-rifle-card.jpg, art/hardlight/items/reactor-mk2-card.jpg, art/hardlight/items/siege-mortar-card.jpg, art/hardlight/items/cryo-flash-vent-mounted.jpg, art/hardlight/items/mag-winch-mounted.jpg, art/hardlight/items/nanite-core-mounted.jpg, art/hardlight/items/plasma-cutter-mounted.jpg, art/hardlight/items/rail-rifle-mounted.jpg, art/hardlight/items/reactor-mk2-mounted.jpg, art/hardlight/items/siege-mortar-mounted.jpg]
+updated: 2026-11-06
 ---
 
 ## Why
@@ -45,6 +45,10 @@ Shared style: `art/prompts/ASSET-034-items-style.txt`. Each image sent the Break
 
 Total r1 143 CU, r2 143 CU (r2 budget 400). Files in `art/hardlight/items/`; review page `art/hardlight/items/review.html`. Drafts only.
 
+Canon: kr0 marked keep on the Review Desk on 2026-11-06 (`feedback/human/2026-11-06-review-desk-marks.md`). The files stay where they were made (not drafts): `art/hardlight/items/cryo-flash-vent-card.jpg`, `art/hardlight/items/mag-winch-card.jpg`, `art/hardlight/items/nanite-core-card.jpg`, `art/hardlight/items/plasma-cutter-card.jpg`, `art/hardlight/items/rail-rifle-card.jpg`, `art/hardlight/items/reactor-mk2-card.jpg`, `art/hardlight/items/siege-mortar-card.jpg`, `art/hardlight/items/cryo-flash-vent-mounted.jpg`, `art/hardlight/items/mag-winch-mounted.jpg`, `art/hardlight/items/nanite-core-mounted.jpg`, `art/hardlight/items/plasma-cutter-mounted.jpg`, `art/hardlight/items/rail-rifle-mounted.jpg`, `art/hardlight/items/reactor-mk2-mounted.jpg`, `art/hardlight/items/siege-mortar-mounted.jpg`.
+
 ## kr0's marks
 
-(none yet)
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-06 | r1 cards, r2 | keep | keep |

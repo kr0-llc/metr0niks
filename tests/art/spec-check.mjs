@@ -46,7 +46,7 @@ t('template has every section', () => { const b = read('art/specs/_template.md')
 
 const good = read('art/specs/ASSET-001-breaker-concept.md');
 t('a draft listed as canon is refused', () => {
-  const bad = good.replace('status: spec', 'status: canon').replace('canon: []', 'canon: [art/drafts/ASSET-001/r1/a.webp]');
+  const bad = good.replace(/^status: .*$/m, 'status: canon').replace('canon: []', 'canon: [art/drafts/ASSET-001/r1/a.webp]').replace(/^## kr0's marks[\s\S]*$/m, "## kr0's marks\n\nNone yet.\n");
   const errs = checkSpec('art/specs/ASSET-001-x.md', bad, loreIds, () => true).join('\n');
   assert.match(errs, /drafts or _retired/); assert.match(errs, /kr0's marks/);
 });

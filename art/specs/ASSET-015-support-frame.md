@@ -2,7 +2,7 @@
 id: ASSET-015
 name: "Tender (support frame) reference sheet"
 category: mech
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.crew, frame.tender]
 target: reference
@@ -12,8 +12,8 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 20
 reference_images: [art/characters/tim-o/sheet.png, art/boards-hardlight/ink-players-b.jpg]
-canon: []
-updated: 2026-11-02
+canon: [art/characters/tender/canon/turnaround-v1.jpg]
+updated: 2026-11-06
 ---
 
 ## Why
@@ -36,6 +36,10 @@ The unit description, then `art/prompts/_turnaround-template.txt`. References in
 | --- | --- | --- | --- | --- | --- |
 | turn-r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_TU3SWf59XC76me2BNWKNkYkA | 20 | art/drafts/ASSET-015/turn-r1/ASSET-015-turn-r1.jpg. Shield is missing from the back and 3/4 rear views; graffiti has made-up letters. Review: art/reviews/hardlight-reference-r1.html |
 
+Canon: kr0 marked keep on the Review Desk on 2026-11-06 (`feedback/human/2026-11-06-review-desk-marks.md`). `art/characters/tender/canon/turnaround-v1.jpg` copied from `art/drafts/ASSET-015/turn-r1/ASSET-015-turn-r1.jpg`.
+
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-06 | turn-r1 | keep | keep as concept art |

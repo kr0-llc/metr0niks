@@ -2,7 +2,7 @@
 id: ASSET-002
 name: "Megapolis battlefield: the avenue canyon (Hardlight Raid, ink)"
 category: environment
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.crew, faction.government, enemy.enforcer]
 target: concept
@@ -12,8 +12,8 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 80
 reference_images: [art/boards-hardlight/ink-level.jpg, art/boards-hardlight/ink-gameplay.jpg]
-canon: []
-updated: 2026-11-02
+canon: [art/levels/megacity/canon/avenue-canyon-v1.jpg, art/levels/megacity/canon/avenue-canyon-v2.jpg, art/levels/megacity/canon/avenue-canyon-v3.jpg, art/levels/megacity/canon/avenue-canyon-v4.jpg]
+updated: 2026-11-06
 ---
 
 ## Why
@@ -45,6 +45,8 @@ References sent with the prompt: `art/boards-hardlight/ink-level.jpg`, `art/boar
 | ink-r2 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9), edit of ink-r1-1 | asset_q7hixMZwYXSrWLT8wf5FZjvT | 20 | Fix for kr0's mark: government units red with red lasers, ring hologram instead of the world map, no border. art/drafts/ASSET-002/ink-r2/. Review: art/reviews/ASSET-002-010-round2.html |
 | ink-r3 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_C883kh3BUeoZdzruT3BZAzQX | 24 | Units from the sheets: Bulwarks, four-rotor drones, Enforcers; 4 crew. The crew drifted off-model (Breaker is rust, not pink). art/drafts/ASSET-002/ink-r3/. Review: art/reviews/hardlight-reference-r2.html |
 
+Canon: kr0 marked keep on the Review Desk on 2026-11-06 (`feedback/human/2026-11-06-review-desk-marks.md`). `art/levels/megacity/canon/avenue-canyon-v1.jpg` from `art/drafts/ASSET-002/ink-r1/ASSET-002-ink-r1-1.jpg`; `art/levels/megacity/canon/avenue-canyon-v2.jpg` from `art/drafts/ASSET-002/ink-r1/ASSET-002-ink-r1-2.jpg`; `art/levels/megacity/canon/avenue-canyon-v3.jpg` from `art/drafts/ASSET-002/ink-r2/ASSET-002-ink-r2.jpg`; `art/levels/megacity/canon/avenue-canyon-v4.jpg` from `art/drafts/ASSET-002/ink-r3/ASSET-002-ink-r3.jpg`.
+
 ## kr0's marks
 
 | Date | Run | Mark | kr0's words |
@@ -52,3 +54,4 @@ References sent with the prompt: `art/boards-hardlight/ink-level.jpg`, `art/boar
 | 2026-11-02 | ink-r1 | fix | let's add as canon the government units and their lasers as red. create an art board for each unit that will serve as reference. |
 | 2026-11-02 | ink-r2 | keep | keep - keep as concept art. |
 | 2026-11-02 | ink-r2 | fix | fix - the enemies and crew should come from reference art. |
+| 2026-11-06 | ink-r1, ink-r2, ink-r3 | keep | keep as concept art |

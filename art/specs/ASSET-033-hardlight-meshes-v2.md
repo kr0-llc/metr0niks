@@ -2,7 +2,7 @@
 id: ASSET-033
 name: "Hardlight meshes v2, tranche A: split Breaker parts, walker parts, rubble"
 category: mech
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.crew, frame.breaker, faction.government]
 target: mesh
@@ -12,8 +12,8 @@ tool: scenario
 model: "Gemini 3.1 Flash (clean ink refs) then Tripo P2 image-to-3D"
 credit_budget: 100
 reference_images: [art/ink-poc/breaker-ref.jpg, art/hardlight/meshes/breaker-leg-ref.jpg, art/hardlight/meshes/breaker-arm-minigun-ref.jpg, art/hardlight/meshes/police-walker-ref.jpg]
-canon: []
-updated: 2026-11-02
+canon: [art/hardlight/meshes/v2/breaker-barrels.glb, art/hardlight/meshes/v2/breaker-barrels-ref.jpg, art/hardlight/meshes/v2/breaker-minigun-housing.glb, art/hardlight/meshes/v2/breaker-minigun-housing-ref.jpg, art/hardlight/meshes/v2/breaker-shin.glb, art/hardlight/meshes/v2/breaker-shin-ref.jpg, art/hardlight/meshes/v2/breaker-thigh.glb, art/hardlight/meshes/v2/breaker-thigh-ref.jpg, art/hardlight/meshes/v2/rubble-pile.glb, art/hardlight/meshes/v2/rubble-pile-ref.jpg, art/hardlight/meshes/v2/walker-body.glb, art/hardlight/meshes/v2/walker-body-ref.jpg, art/hardlight/meshes/v2/walker-leg.glb, art/hardlight/meshes/v2/walker-leg-ref.jpg]
+updated: 2026-11-06
 ---
 
 ## Why
@@ -46,6 +46,10 @@ Outputs in `art/hardlight/meshes/v2/` (README with ids, triangles, pivots; `revi
 
 Self-check: no fused or wrong part left after the walker-body retry. Open points: thigh and shin are tan/rust, not v1's pink/slate; the walker body's sockets read as wheels in the render; the walker leg is posed bent at the knee, not straight; scales are normalised per part (README).
 
+Canon: kr0 marked keep on the Review Desk on 2026-11-06 (`feedback/human/2026-11-06-review-desk-marks.md`). The files stay where they were made (not drafts): `art/hardlight/meshes/v2/breaker-barrels.glb`, `art/hardlight/meshes/v2/breaker-barrels-ref.jpg`, `art/hardlight/meshes/v2/breaker-minigun-housing.glb`, `art/hardlight/meshes/v2/breaker-minigun-housing-ref.jpg`, `art/hardlight/meshes/v2/breaker-shin.glb`, `art/hardlight/meshes/v2/breaker-shin-ref.jpg`, `art/hardlight/meshes/v2/breaker-thigh.glb`, `art/hardlight/meshes/v2/breaker-thigh-ref.jpg`, `art/hardlight/meshes/v2/rubble-pile.glb`, `art/hardlight/meshes/v2/rubble-pile-ref.jpg`, `art/hardlight/meshes/v2/walker-body.glb`, `art/hardlight/meshes/v2/walker-body-ref.jpg`, `art/hardlight/meshes/v2/walker-leg.glb`, `art/hardlight/meshes/v2/walker-leg-ref.jpg`.
+
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-06 | r1 meshes | keep | keep |

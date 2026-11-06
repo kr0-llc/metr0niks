@@ -2,7 +2,7 @@
 id: ASSET-032
 name: "Street dressing and crew tags (prop sheet)"
 category: environment
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city]
 target: reference
@@ -12,8 +12,8 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 20
 reference_images: [art/boards-hardlight/ink-level.jpg]
-canon: []
-updated: 2026-11-02
+canon: [art/levels/megacity/canon/street-dressing-v1.jpg]
+updated: 2026-11-06
 ---
 
 ## Why
@@ -36,6 +36,10 @@ Ink-look prompt with `art/boards-hardlight/ink-level.jpg` as the reference; name
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_LAVbNXkCLScDeBmMJUxd1J9x | 20 | art/drafts/ASSET-032/r1/ASSET-032-street-dressing-r1.jpg. Crew graffiti and fist-in-gear mural, red stencils and barricades, lamps, vending machines, trash, barrel fire, drone post, kiosk, bench, manhole; palette bar cropped. |
 
+Canon: kr0 marked keep on the Review Desk on 2026-11-06 (`feedback/human/2026-11-06-review-desk-marks.md`). `art/levels/megacity/canon/street-dressing-v1.jpg` from `art/drafts/ASSET-032/r1/ASSET-032-street-dressing-r1.jpg`.
+
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-06 | r1 | keep | keep |

@@ -2,7 +2,7 @@
 id: ASSET-030
 name: "Billboards and propaganda (trim sheet)"
 category: environment
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city]
 target: reference
@@ -12,8 +12,8 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 60
 reference_images: [art/boards-hardlight/ink-level.jpg]
-canon: []
-updated: 2026-11-02
+canon: [art/levels/megacity/canon/billboards-v1.jpg, art/levels/megacity/canon/state-propaganda-v1.jpg, art/levels/megacity/canon/megacorp-ads-v1.jpg]
+updated: 2026-11-06
 ---
 
 ## Why
@@ -38,6 +38,8 @@ Ink-look prompt with `art/boards-hardlight/ink-level.jpg` as the reference; name
 | r2a | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_RkLYNuVprqMGjqYboxRcNCBY | 20 | art/drafts/ASSET-030/r2/ASSET-030a-state-propaganda-r2.jpg. State propaganda, red constructivist: Unity is mandatory, The State feeds all, Cooperation is security, Labor is glory; walker poster dropped. Review: https://claude.ai/artifact/FQUUu4HqWQ7qq7MTTmS3yD |
 | r2b | 2026-11-02 | Scenario model_google-gemini-3-1-flash (2K) | asset_C5qk35kXPHjHNqUFqNsPHnm7 | 20 | art/drafts/ASSET-030/r2/ASSET-030b-megacorp-ads-r2.jpg. Megacorp ads: Nutrient+, insurance, health plan, pills, helper bot, arm upgrade, home camera, pirate-broadcast glitch. Review: https://claude.ai/artifact/FQUUu4HqWQ7qq7MTTmS3yD |
 
+Canon: kr0 marked keep on the Review Desk on 2026-11-06 (`feedback/human/2026-11-06-review-desk-marks.md`). `art/levels/megacity/canon/billboards-v1.jpg` from `art/drafts/ASSET-030/r1/ASSET-030-billboards-r1.jpg`; `art/levels/megacity/canon/state-propaganda-v1.jpg` from `art/drafts/ASSET-030/r2/ASSET-030a-state-propaganda-r2.jpg`; `art/levels/megacity/canon/megacorp-ads-v1.jpg` from `art/drafts/ASSET-030/r2/ASSET-030b-megacorp-ads-r2.jpg`.
+
 ## kr0's marks
 
 From `feedback/human/2026-11-02-poi-trim-concepts-r1.md`.
@@ -45,3 +47,4 @@ From `feedback/human/2026-11-02-poi-trim-concepts-r1.md`.
 | Date | Run | Mark | kr0's words |
 | --- | --- | --- | --- |
 | 2026-11-02 | r1 | fix | one of the posters looks too much like starwars. the propoganda is pseudo communist. cooperation is mandatory. dystopian hiding behind a smile and illusion of diversity and inclusion. add a seperate section for megacorp advertisements. |
+| 2026-11-06 | r1, r2a, r2b | keep | keep |

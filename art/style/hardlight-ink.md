@@ -65,11 +65,11 @@ Rules: pink and cyan belong to the crew; red belongs to the government (**canon*
 | Unit | Side | Spec | Sheet |
 | --- | --- | --- | --- |
 | Tim-o | crew | ASSET-012 | **canon** `art/characters/tim-o/canon/turnaround-ink-v1.jpg` |
-| Breaker | crew | ASSET-013 | `art/drafts/ASSET-013/turn-r1/ASSET-013-turn-r1.jpg` |
+| Breaker | crew | ASSET-013 | **canon** `art/characters/breaker/canon/turnaround-v1.jpg` |
 | Runner (canine, transforms; **canon**: three sheets in `art/characters/runner/canon/`) | crew | ASSET-014 | `art/drafts/ASSET-014/turn-r2/ASSET-014-turn-r2.jpg`, transform `art/drafts/ASSET-014/transform-r1/ASSET-014-transform-r1.jpg`, sprint mode `art/drafts/ASSET-014/sprint-r1/ASSET-014-sprint-r1.jpg` |
-| Tender | crew | ASSET-015 | `art/drafts/ASSET-015/turn-r1/ASSET-015-turn-r1.jpg` |
-| Longshot | crew | ASSET-016 | `art/drafts/ASSET-016/turn-r1/ASSET-016-turn-r1.jpg` |
-| Riot drone | government | ASSET-005 | `art/drafts/ASSET-005/turn-r4/ASSET-005-turn-r4.jpg` |
+| Tender | crew | ASSET-015 | **canon** `art/characters/tender/canon/turnaround-v1.jpg` |
+| Longshot | crew | ASSET-016 | **canon** `art/characters/longshot/canon/turnaround-v1.jpg` |
+| Riot drone | government | ASSET-005 | **canon** `art/characters/riot-drone/canon/turnaround-v3.jpg` (all four takes in `art/characters/riot-drone/canon/`) |
 | Police walker | government | ASSET-006 | **canon** `art/characters/police-walker/canon/turnaround-v2.jpg` (no turret) |
 | Rooftop sniper | government | ASSET-007 | **canon** `art/characters/rooftop-sniper/canon/turnaround-v1.jpg` |
 | Tick drone | government | ASSET-008 | **canon** `art/characters/tick-drone/canon/turnaround-v1.jpg` |
@@ -82,7 +82,7 @@ When kr0 keeps a sheet it moves to `art/characters/<name>/canon/` and that chara
 ## Level concept art
 
 - **One sprawling metropolis (kr0, 2 November 2026):** the three battle areas are not separate maps. They sit inside one generated megacity among ordinary blocks, with the skyline running to the edge: the avenue canyon (a 120 m avenue between 200 to 400 m towers), the plaza siege (a plaza about 300 m across with towers, domes, a skybridge and room for the 28 m Warden) and the stacked interchange (four curving decks at 24 to 96 m on huge pillars, with a broken span as a ramp). Metro Lab (`unity/Assets/MetroLab/`, scene `MetroLab.unity`) generates it.
-- **Level references (latest):** avenue canyon `art/drafts/ASSET-002/ink-r3/ASSET-002-ink-r3.jpg`, plaza siege `art/drafts/ASSET-004/ink-r6/ASSET-004-ink-r6.jpg`, stacked interchange `art/drafts/ASSET-003/ink-r5/ASSET-003-ink-r5.jpg`. Earlier kept take of the avenue: `art/drafts/ASSET-002/ink-r2/ASSET-002-ink-r2.jpg`.
+- **Level references (latest):** avenue canyon `art/levels/megacity/canon/avenue-canyon-v4.jpg`, plaza siege `art/drafts/ASSET-004/ink-r6/ASSET-004-ink-r6.jpg`, stacked interchange `art/levels/megacity/canon/stacked-interchange-v6.jpg`. Earlier kept take of the avenue: `art/levels/megacity/canon/avenue-canyon-v3.jpg`. Canon concept art (kr0 keep, 2026-11-06): avenue canyon v1 to v4, stacked interchange v1 to v6, plaza siege v1 to v3, all in `art/levels/megacity/canon/`; the plaza siege ink-r6 stays a draft.
 - **Level rule (kr0):** units come from the reference sheets, and at most 4 crew mechs fight. Send the unit sheets as reference images with the scene.
 - Battle spaces are wide and layered; haze separates depth layers.
 - **Megacity planning and building types (proposed, 2026-11-02):** rules in `design/city-planning.md`. Concepts: city map `art/drafts/ASSET-018/r1/`, street under highway and El `ASSET-019`, hospital `ASSET-020`, tech conglomerate HQ `ASSET-021`, cybernetic factory `ASSET-022`, power plant and data centre `ASSET-023`, police precinct and surveillance spire `ASSET-024`, junction station over the avenue `ASSET-025` (all under `art/drafts/`).

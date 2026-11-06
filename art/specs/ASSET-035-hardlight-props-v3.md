@@ -2,7 +2,7 @@
 id: ASSET-035
 name: "Hardlight props v3: AC unit, skybridge, dumpster stack"
 category: environment
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.crew]
 target: mesh
@@ -12,8 +12,8 @@ tool: scenario
 model: "Gemini 3.1 Flash (ink refs) then Tripo P2 image-to-3D"
 credit_budget: 100
 reference_images: [art/hardlight/meshes/v2/rubble-pile-ref.jpg]
-canon: []
-updated: 2026-11-03
+canon: [art/hardlight/meshes/v3/ac-unit.glb, art/hardlight/meshes/v3/ac-unit-ref.jpg, art/hardlight/meshes/v3/dumpster-crates.glb, art/hardlight/meshes/v3/dumpster-crates-ref.jpg, art/hardlight/meshes/v3/skybridge.glb, art/hardlight/meshes/v3/skybridge-ref.jpg]
+updated: 2026-11-06
 ---
 
 ## Why
@@ -41,6 +41,10 @@ Outputs in `art/hardlight/meshes/v3/` (README has ids and triangles).
 
 Self-check: no stray text; shapes read at game zoom. Open points: pipe run, vending machine and sign post are not meshed yet.
 
+Canon: kr0 marked keep on the Review Desk on 2026-11-06 (`feedback/human/2026-11-06-review-desk-marks.md`). The files stay where they were made (not drafts): `art/hardlight/meshes/v3/ac-unit.glb`, `art/hardlight/meshes/v3/ac-unit-ref.jpg`, `art/hardlight/meshes/v3/dumpster-crates.glb`, `art/hardlight/meshes/v3/dumpster-crates-ref.jpg`, `art/hardlight/meshes/v3/skybridge.glb`, `art/hardlight/meshes/v3/skybridge-ref.jpg`.
+
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-06 | r1 meshes | keep | keep |

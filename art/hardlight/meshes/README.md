@@ -1,6 +1,6 @@
 # Hardlight ink meshes (ASSET-017)
 
-2026-11-02 · for the Hardlight prototype, drafts for kr0's marks. Not canon. Spec: [`art/specs/ASSET-017-hardlight-meshes.md`](../../specs/ASSET-017-hardlight-meshes.md). Review page: [`review.html`](review.html).
+2026-11-02 · for the Hardlight prototype, drafts for kr0's marks; **canon since 2026-11-06** (kr0 keep on the Review Desk): the six `.glb` files and their `-ref.jpg` renders. Spec: [`art/specs/ASSET-017-hardlight-meshes.md`](../../specs/ASSET-017-hardlight-meshes.md). Review page: [`review.html`](review.html).
 
 Method (the ink proof of concept, `art/ink-poc/README.md`): an ink reference image on white from Scenario's Gemini 3.1 (13 CU each), then Tripo P2 image-to-3d (240 CU each). Tripo settings: pbr off, texture on, texture quality detailed, texture alignment original image, delight off, orientation align image, face limit 14,000, auto size on. The ink shading is baked into the texture, so the Unity outline pass supplies the lines. No Blender, no hand edits.
 

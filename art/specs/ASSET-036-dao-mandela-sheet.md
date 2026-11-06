@@ -2,7 +2,7 @@
 id: ASSET-036
 name: "Dao Mandela character sheet"
 category: character
-status: review
+status: canon
 owner: art-director
 lore_ids: [char.dao-mandela,faction.crew]
 target: reference
@@ -12,8 +12,8 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 45
 reference_images: [art/characters/tim-o/canon/turnaround-ink-v1.jpg]
-canon: []
-updated: 2026-11-03
+canon: [art/characters/dao-mandela/canon/sheet-v1.jpg, art/characters/dao-mandela/canon/sheet-v1-web.jpg]
+updated: 2026-11-06
 ---
 
 ## Why
@@ -34,6 +34,10 @@ Prompts in `art/prompts/ASSET-036-r1.txt` and `ASSET-036-r2.txt`, sent with the 
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-03 | Scenario model_google-gemini-3-1-flash (Nano Banana 2, 2K, 21:9, ref asset_wih96PJGvcKoNkkhXLdGhhRK Tim-o canon sheet) | asset_D2Rqp2MBKUgFh7DYAsXmNqVT | 20 | art/drafts/ASSET-036/r1/ASSET-036-dao-r1.jpg. On brief: cornrows, olive work jacket, satchel, headlamp, pink patch. Alternate (prompt r2) not run: Scenario rate limit, one generation per ~55 min. |
 
+Canon: kr0 marked keep on the Review Desk on 2026-11-06 (`feedback/human/2026-11-06-review-desk-marks.md`). `art/characters/dao-mandela/canon/sheet-v1.jpg` from `art/drafts/ASSET-036/r1/ASSET-036-dao-r1.jpg`; `art/characters/dao-mandela/canon/sheet-v1-web.jpg` from `art/drafts/ASSET-036/r1/ASSET-036-dao-r1-web.jpg`.
+
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-06 | r1 | keep | keep |

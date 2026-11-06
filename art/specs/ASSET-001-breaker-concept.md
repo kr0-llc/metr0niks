@@ -2,7 +2,7 @@
 id: ASSET-001
 name: Breaker frame concept, Grime Micro
 category: mech
-status: spec
+status: retired
 owner: art-director
 lore_ids: [frame.breaker, faction.crew]
 target: concept
@@ -13,7 +13,7 @@ model: ""
 credit_budget: 20
 reference_images: [art/ink-poc/breaker-ref.jpg]
 canon: []
-updated: 2026-11-02
+updated: 2026-11-06
 ---
 
 ## Why
@@ -38,6 +38,10 @@ Written at the first run, saved as art/prompts/ASSET-001-r1.txt.
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 
+Retired: kr0 marked drop on the Review Desk on 2026-11-06 (`feedback/human/2026-11-06-review-desk-marks.md`). No drafts existed, so nothing moved to `_retired/`.
+
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-06 | (spec) | drop | drop |

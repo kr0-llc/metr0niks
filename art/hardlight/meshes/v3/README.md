@@ -1,6 +1,6 @@
 # Hardlight ink props v3 (ASSET-035)
 
-2026-11-03 · street props for the Hardlight prototype, drafts for kr0's marks. Not canon. Spec: [`art/specs/ASSET-035-hardlight-props-v3.md`](../../../specs/ASSET-035-hardlight-props-v3.md). Same pipeline as `../README.md`: Gemini 3.1 ink reference on white (13 CU, style-referenced to the v2 rubble pile), then Tripo P2 image-to-3d with texture quality **standard** (220 CU, not detailed: props read small), face limit 4,000, pbr off, delight off, align image, auto size.
+2026-11-03 · street props for the Hardlight prototype, drafts for kr0's marks; **canon since 2026-11-06** (kr0 keep on the Review Desk): the three `.glb` files and their `-ref.jpg` renders (the vending machine, sign post and pipe run refs are not meshed and not listed as canon). Spec: [`art/specs/ASSET-035-hardlight-props-v3.md`](../../../specs/ASSET-035-hardlight-props-v3.md). Same pipeline as `../README.md`: Gemini 3.1 ink reference on white (13 CU, style-referenced to the v2 rubble pile), then Tripo P2 image-to-3d with texture quality **standard** (220 CU, not detailed: props read small), face limit 4,000, pbr off, delight off, align image, auto size.
 
 **Spend: 738 CU of the 1,500 allowance**: 3 Tripo runs (660) and 6 Gemini refs (78). Three more Tripo runs (vending machine, sign post, pipe run, refs made and kept here) were refused with a 429 rate limit, cooldown 14,520 s (4 h), so they wait for a later session. Scenario project `proj_Qey5XfhNQ5eSm5cbRWQvUR9D`.
 

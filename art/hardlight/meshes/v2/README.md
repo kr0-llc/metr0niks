@@ -1,6 +1,6 @@
 # Hardlight meshes v2, tranche A (ASSET-033)
 
-2026-11-02 · drafts for kr0's marks, not canon. Spec: [`art/specs/ASSET-033-hardlight-meshes-v2.md`](../../../specs/ASSET-033-hardlight-meshes-v2.md). Review: [`../review.html`](../review.html#v2). Same pipeline as v1 (`../README.md`): Gemini 3.1 ink reference on white (13 CU), Tripo P2 image-to-3d (240 CU). Tripo: pbr off, texture detailed, original-image alignment, delight off, align image, auto size, face limits below. Scenario project `proj_Qey5XfhNQ5eSm5cbRWQvUR9D`.
+2026-11-02 · drafts for kr0's marks; **canon since 2026-11-06** (kr0 keep on the Review Desk): the seven `.glb` files and their `-ref.jpg` renders. Spec: [`art/specs/ASSET-033-hardlight-meshes-v2.md`](../../../specs/ASSET-033-hardlight-meshes-v2.md). Review: [`../review.html`](../review.html#v2). Same pipeline as v1 (`../README.md`): Gemini 3.1 ink reference on white (13 CU), Tripo P2 image-to-3d (240 CU). Tripo: pbr off, texture detailed, original-image alignment, delight off, align image, auto size, face limits below. Scenario project `proj_Qey5XfhNQ5eSm5cbRWQvUR9D`.
 
 **Spend: 1,784 CU of the 2,000 cap**: 7 Tripo runs (1,680) and 8 Gemini images (104: seven first tries and one redraw). This is the style review's Tier 1 (7 models). Tier 2 (upper arm, AC unit, skybridge, tank, facade, lamp, pole) is not made: one more model costs 253 CU and 216 remain. No reactor pack was listed in Tier 1.
 

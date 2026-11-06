@@ -344,7 +344,9 @@ export function search(index, query, { k = 8, canonOnly = false, kinds = null, e
       s += wt * idf * (f * (k1 + 1)) / (f + k1 * (1 - b + b * d.len / index.avg));
       if (d.head.has(t)) s += HEAD_WEIGHT * wt * idf;
     }
-    if (s > 0) out.push({ score: s * (KIND_BOOST[c.kind] || 1) * (STATUS_BOOST[c.status] || 1), chunk: c });
+    // The canon boost ranks true lore over drafts; art specs carry the word canon in every canon path and mark,
+    // so they keep only their kind boost (art:find filters art on its own).
+    if (s > 0) out.push({ score: s * (KIND_BOOST[c.kind] || 1) * (c.kind === 'art' ? 1 : STATUS_BOOST[c.status] || 1), chunk: c });
   });
   out.sort((x, y) => y.score - x.score || x.chunk.chunk_id.localeCompare(y.chunk.chunk_id));
   const per = new Map(), kept = [];

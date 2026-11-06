@@ -2,7 +2,7 @@
 id: ASSET-004
 name: "Megapolis battlefield: the plaza siege (Hardlight Raid, ink)"
 category: environment
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.crew, faction.government, enemy.warden, enemy.tick-drone]
 target: concept
@@ -12,8 +12,8 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 80
 reference_images: [art/boards-hardlight/ink-level.jpg, art/boards-hardlight/ink-gameplay.jpg]
-canon: []
-updated: 2026-11-02
+canon: [art/levels/megacity/canon/plaza-siege-v1.jpg, art/levels/megacity/canon/plaza-siege-v2.jpg, art/levels/megacity/canon/plaza-siege-v3.jpg]
+updated: 2026-11-06
 ---
 
 ## Why
@@ -49,6 +49,8 @@ References sent with the prompt: `art/boards-hardlight/ink-level.jpg`, `art/boar
 
 Scale note: kr0 floated making the mech smaller as the alternative to a larger city. That is kr0's call; the next run keeps the 10 m mech as the scale unit and makes the space bigger.
 
+Canon: kr0 marked keep on the Review Desk on 2026-11-06 (`feedback/human/2026-11-06-review-desk-marks.md`). `art/levels/megacity/canon/plaza-siege-v1.jpg` from `art/drafts/ASSET-004/ink-r1/ASSET-004-ink-r1-1.jpg`; `art/levels/megacity/canon/plaza-siege-v2.jpg` from `art/drafts/ASSET-004/ink-r2/ASSET-004-ink-r2.jpg`; `art/levels/megacity/canon/plaza-siege-v3.jpg` from `art/drafts/ASSET-004/ink-r5/ASSET-004-ink-r5.jpg`. Unstarred drafts (ink-r3, ink-r4, ink-r6) stay in `art/drafts/ASSET-004/`.
+
 ## kr0's marks
 
 | Date | Run | Mark | kr0's words |
@@ -57,3 +59,4 @@ Scale note: kr0 floated making the mech smaller as the alternative to a larger c
 | 2026-11-02 | ink-r3 | fix | fix |
 | 2026-11-02 | ink-r4 | fix | fix - the crew is at most 4. the scale is good now. make sure the units come from the reference |
 | 2026-11-02 | ink-r5 | fix | fix |
+| 2026-11-06 | ink-r1, ink-r2, ink-r5 | keep | keep |
