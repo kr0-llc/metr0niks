@@ -112,3 +112,25 @@ Supersedes "keep the map as it is". `RaidGen` (Hardlight copy only; the web twin
 ## Asset pack research (2026-11-04, research only)
 
 `research/2026-11-04-asset-packs.md` (plus a review of kr0's 45-pack itch collection: CircuitForms Mech_00 is the best mech fit, Quaternius Downtown and Neon City the best world bases; kr0's 40-pack Asset Store list read 2026-11-05: FRAME Project for player-mech motion, ProtoFactor singles for enemies, AAR Mech SFX for sound): no pack matches the ink look; packs only give geometry, rigs and animation. Isometric: no 2D sprite pack (pixel art, no-AI clauses); test a 3D ortho camera if wanted. Mechs: buy-to-test Quaternius (free) and Mech Constructor Heavy (~$14) as animation donors in a lab copy; generate crew and government meshes from canon sheets. Waiting on kr0: `q-art-direction-camera`, `q-mech-pack-test` on the Review Desk. No game files touched.
+
+## Blackout juicer note (2026-11-05)
+
+Views only; Sim and Core untouched (hash proof below). New `Runtime/Feel/HlOffFx.cs` (+ pure `OffLook`), wired in `HlFeel`. Edited: `FeelCues` (4 Sfx appended: OffDown, FallWhine, Reboot, BossResist; EnemyOff/On/DroneDown cues now here), `HlSynth`, `HlBlackoutFx` (lamp scribble now keys on `Enemy.Off`, not the circle; stale comment fixed), `HlMusic`, `HlHud` (boss resist strip and one-time hint), `ActorViews` (`EnemyView.ExtraFlash`), `EnemyViews/BossView` (shudder), `HlPowerFx` (dead `AddCrack`/`TickCracks`/crack state deleted), `Ui/NetsightScreen` ("MARKED PILLAR" legend row removed), `Tests/HardlightNetsightTests` (comment). Tests: `Runtime/Feel/Tests/HardlightBlackoutFeelTests.cs` (36 cases, one rule each). **Unity (6000.6.5f1): recompile 0 errors; the new class 36/36; full Hardlight EditMode 667 passed, 0 failed, 12 skipped (679 total).** Core was not re-run (untouched).
+
+**Feedback map**
+
+| Action or event | Visual | Audio | Motion | Timing |
+| --- | --- | --- | --- | --- |
+| Cast Blackout (existing) | dome, ring, vignette (HlBlackoutFx, HlPowerFx) | BrownoutCast sting | shake 0.12, punch -2.5 | instant; circle 10 s, fade-out last 2 s |
+| `EnemyOff` any non-boss kind | shared glyph (two broken chain links and a static zigzag, ink with pink glow, no text) over the enemy; dim emissive and desaturate (ActorViews); lamp scribble; cyan sparks (PolishFx) | OffDown groan, vol 0.3, 80 ms gate | none | glyph for the whole Off window (0.5 to 10 s) |
+| `EnemyOff` boss | same glyph; 24 pink sparks; cyan "RESISTED" strip on the boss bar draining over 3 s; one-time toast "Bosses resist Blackout" (PlayerPrefs `hl.hint.bossResist`) | BossResist: low two-tone 82/87 Hz, vol 0.9 | shake 0.14; body shudder 0.35 m dying over 0.6 s; white flash 0.6 over 0.3 s (reduced: 0.3 m x0.3, flash x0.35) | 0.6 s shudder, 3 s bar |
+| Last 2 s of Off | glyph dims 1 to 0.35 and back at 1.5 Hz rising to 3 Hz | none | none | reduced effects: static, no flicker; never above 3 Hz, never off |
+| `EnemyOn` | sparks and dust ring (PolishFx), cream body flash 0.3 s (ActorViews) | Reboot blip, vol 0.3 | none | 80 ms gate |
+| Drone shut off to `DroneDown` | spark trail while falling (every 50 ms), keeps smouldering (every 200 ms) until 1.2 s after the shutoff if the sim's fall (about 0.63 s from 8 m) is shorter | FallWhine 1900 to 220 Hz, stretched to the fall, up to 3 voices, cut dead on the landing, then the Land thud (0.85) | landing shake 0.22 | whine ends at DroneDown; trail to 1.2 s; the glyph stays until EnemyOn |
+| Any Blackout circle live | none | raid music ducks to 55 % | none | in over 0.3 s, back over 1.0 s after the last circle ends (HlMusic) |
+
+**Caps:** 24 glyphs, 3 whines, 6 trail emits a frame, trail and shudder softened by F8, shake only through `ShakeBudget`. **Map hold:** I found no 0.4 s map hold in the code; the dome, ring and glyph are world objects that never read the Netsight map, so closing it cannot hide them. If the hold is a design number it is not built.
+
+**Not done / not seen:** the reboot-grace calm tint (0.6 s) is not built (the view has no grace field; it needs the implementer to expose it or a sim event). No capture: the Editor ran HardlightRaid in Play but did not advance frames under the CLI (tick 0 at the Title), so the Blackout moment was never seen; the verifier should play it. The whine, glyph and bar are unheard and unseen. **For the implementer:** `Sim/HlEvents.cs` line 62 still says `PowerDenied ... V 1 no pillar in range` and `PowerCast ... 2 retired`; V 1 is gone (V is 0 short of Bandwidth, 2 Ping cooling).
+
+**Sim untouched:** `git diff -- unity/Assets/Hardlight/Sim unity/Assets/Core | sha1sum` before and after both `da39a3ee5e6b4b0d3255bfef95601890afd80709` (empty diff); `git ls-files -s unity/Assets/Hardlight/Sim | sha1sum` before and after `ecebafd04caf4d74c7d06273c5fb26f639696b17`. `git diff 0c59858 HEAD -- unity/Assets/Hardlight/Sim unity/Assets/Core | sha1sum` is also `da39a3ee...` (the commit changes neither). Commit 054c690 (local, not pushed).
