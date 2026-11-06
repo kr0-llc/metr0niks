@@ -68,7 +68,7 @@ namespace Hardlight.Runtime.Feel
         }
 
         // Glyph shape in glyph units (u across, v up): two broken chain links facing each other and a zigzag of static between them.
-        public static int LinkPoints = 10;
+        public const int LinkPoints = 10;
         public static Vector2 LinkPoint(int side, int i)
         {
             float th = Mathf.Lerp(40f, 320f, i / (float)(LinkPoints - 1)) * Mathf.Deg2Rad;     // an oval open on the inner side
@@ -82,36 +82,47 @@ namespace Hardlight.Runtime.Feel
 
     // Shut-off feedback in the street, views only (TDD-D16): it reads the raid's enemies and the EnemyOff / EnemyOn / DroneDown events, never writes a rule.
     //   one shared glyph over every shut-off enemy of every kind (two broken chain links and a bar of static, ink with a pink glow, no text), steady for
-    //   the window and flickering faster in its last two seconds (a dim, never a blink; static with reduced effects);
-    //   a shut-off drone's fall: a whine pitched to the fall that is cut dead on the landing, and a spark trail that smoulders until 1.2 s after the
-    //   shutoff if the sim's fall was shorter (the rule is untouched, only the view holds on);
+    //   the window and flickering faster in its last two seconds (a dim, never a blink; static with reduced effects; all glyphs share one phase so the
+    //   screen never pulses faster than 3 Hz in total); glyphs are pooled;
+    //   a shut-off drone's fall: a whine pitched to the fall that is cut dead on the landing (or when the drone is gone), and a spark trail that smoulders
+    //   until 1.2 s after the shutoff if the sim's fall was shorter (the rule is untouched, only the view holds on);
     //   a boss's resist: its own low note (FeelCues), a spark burst here and a shudder in BossView.
     // The dome, ring and countdown are HlBlackoutFx / HlPowerFx; none of them reads the Netsight map, so closing the map never hides them.
     public sealed class HlOffFx : MonoBehaviour
     {
-        sealed class Glyph { public LineRenderer[] Ink = new LineRenderer[3], Glow = new LineRenderer[3]; public float Phase; public bool Used; }
-        sealed class Track { public float Start, Next; public bool Falling = true; }
-        sealed class Whine { public AudioSource Source; public int Id = -1; public bool Stopping; }
+        sealed class Glyph { public GameObject Root; public LineRenderer[] Ink = new LineRenderer[3], Glow = new LineRenderer[3]; public bool Used; }
+        sealed class Track { public float Start, Next; public bool Falling = true, Seen; }
+        sealed class Whine { public AudioSource Source; public int Id = -1; public bool Stopping, Seen; public float Until; }
 
-        HlRunner runner; HlFeel feel;
+        HlRunner runner; HlFeel feel; Raid testRaid;
         readonly Dictionary<int, Glyph> glyphs = new Dictionary<int, Glyph>();
+        readonly Stack<Glyph> pool = new Stack<Glyph>();
         readonly Dictionary<int, Track> tracks = new Dictionary<int, Track>();
         readonly List<int> drop = new List<int>();
         readonly Whine[] whines = new Whine[OffLook.MaxWhines];
         Material ink, glow; AudioClip whineClip;
+        float phase, clock;
         static readonly Color InkBlack = new Color(0.015f, 0.01f, 0.04f), Pink = new Color(1f, 0.31f, 0.6f);
         readonly Vector3[] buf = new Vector3[16];
 
         public int ActiveGlyphs { get; private set; }
+        public int Pooled => pool.Count;
+        public int TrailsLastFrame { get; private set; }
         public int ActiveWhines { get { int n = 0; foreach (var w in whines) if (w.Id >= 0) n++; return n; } }
         public int Tracked => tracks.Count;
 
-        public void Init(HlRunner r, HlFeel f)
+        Raid Raid => testRaid != null ? testRaid : runner != null ? runner.Raid : null;
+
+        public void Init(HlRunner r, HlFeel f) { runner = r; feel = f; Setup(); }
+        // EditMode tests: a raid and no runner or feel layer (no bursts, no audio bank).
+        public void InitForTest(Raid raid) { testRaid = raid; Setup(); }
+
+        void Setup()
         {
-            runner = r; feel = f;
-            ink = new Material(HlPalette.Neon) { name = "hl off glyph ink" };
+            var sh = HlPalette.Neon; if (sh == null) sh = Shader.Find("Sprites/Default");
+            ink = new Material(sh) { name = "hl off glyph ink" };
             ink.SetColor("_Back", InkBlack); ink.SetFloat("_Hum", 0f); ink.SetFloat("_Intensity", 1f);
-            glow = new Material(HlPalette.Neon) { name = "hl off glyph glow" };
+            glow = new Material(sh) { name = "hl off glyph glow" };
             glow.SetColor("_Back", InkBlack); glow.SetFloat("_Hum", 0f); glow.SetFloat("_Intensity", 3f);
             for (int i = 0; i < whines.Length; i++)
             {
@@ -124,37 +135,44 @@ namespace Hardlight.Runtime.Feel
 
         void OnDestroy()
         {
-            if (ink != null) Destroy(ink);
-            if (glow != null) Destroy(glow);
-            if (whineClip != null) Destroy(whineClip);
+            if (ink != null) DestroyImmediate(ink);
+            if (glow != null) DestroyImmediate(glow);
+            if (whineClip != null) DestroyImmediate(whineClip);
         }
 
         public void Clear()
         {
-            foreach (var g in glyphs.Values) Free(g);
+            foreach (var g in glyphs.Values) Release(g);
             glyphs.Clear(); tracks.Clear();
             foreach (var w in whines) { w.Source.Stop(); w.Id = -1; w.Stopping = false; }
             ActiveGlyphs = 0;
         }
 
-        static void Free(Glyph g) { for (int i = 0; i < 3; i++) { Destroy(g.Ink[i].gameObject); Destroy(g.Glow[i].gameObject); } }
+        void Release(Glyph g) { g.Root.SetActive(false); pool.Push(g); }
 
-        LineRenderer Line(string name, Material m, Color c, int count)
+        LineRenderer Line(Transform parent, string name, Material m, Color c, int count)
         {
             var lr = new GameObject(name).AddComponent<LineRenderer>();
-            lr.transform.SetParent(transform, false); lr.sharedMaterial = m; lr.positionCount = count; lr.loop = false;
+            lr.transform.SetParent(parent, false); lr.sharedMaterial = m; lr.positionCount = count; lr.loop = false;
             lr.shadowCastingMode = ShadowCastingMode.Off; lr.receiveShadows = false; lr.useWorldSpace = true;
             lr.numCornerVertices = 2; lr.numCapVertices = 2; lr.alignment = LineAlignment.View;
             lr.startColor = lr.endColor = c;
             return lr;
         }
 
-        Glyph MakeGlyph()
+        Glyph TakeGlyph()
         {
-            var g = new Glyph();
+            if (pool.Count > 0) { var p = pool.Pop(); p.Root.SetActive(true); return p; }
+            var g = new Glyph { Root = new GameObject("off glyph") };
+            g.Root.transform.SetParent(transform, false);
             int[] counts = { OffLook.LinkPoints, OffLook.LinkPoints, OffLook.ZigCount };
-            for (int i = 0; i < 3; i++) { g.Ink[i] = Line("off glyph ink", ink, InkBlack, counts[i]); g.Glow[i] = Line("off glyph glow", glow, Pink, counts[i]); }
+            for (int i = 0; i < 3; i++) { g.Ink[i] = Line(g.Root.transform, "ink", ink, InkBlack, counts[i]); g.Glow[i] = Line(g.Root.transform, "glow", glow, Pink, counts[i]); }
             return g;
+        }
+
+        void Spark(Vector3 at, int n, Vector3 dir, float size)
+        {
+            if (feel != null && feel.Bursts != null) feel.Bursts.Emit(Burst.Sparks, at, n, dir, size, Pink);
         }
 
         // ---- events
@@ -164,8 +182,7 @@ namespace Hardlight.Runtime.Feel
             switch (e.Type)
             {
                 case HlEv.EnemyOff:
-                    if (OffLook.IsBoss(e.B))
-                        feel.Bursts.Emit(Burst.Sparks, new Vector3(e.X, e.Y, e.Z), 24, Vector3.up, 1.6f, Pink);
+                    if (OffLook.IsBoss(e.B)) Spark(new Vector3(e.X, e.Y, e.Z), 24, Vector3.up, 1.6f);
                     else if (e.B == (int)EnemyKind.Drone) StartFall(e);
                     break;
                 case HlEv.DroneDown:
@@ -181,27 +198,39 @@ namespace Hardlight.Runtime.Feel
 
         void StartFall(in HlEvent e)
         {
-            tracks[e.A] = new Track { Start = Time.unscaledTime, Next = Time.unscaledTime };
+            tracks[e.A] = new Track { Start = clock, Next = clock };
+            var raid = Raid;
             Whine slot = null;
-            foreach (var w in whines) if (w.Id < 0 || !w.Source.isPlaying) { slot = w; break; }
-            if (slot == null || runner == null || runner.Raid == null) return;           // all voices busy: the trail and the thud still say it
+            foreach (var w in whines) if (w.Id < 0) { slot = w; break; }
+            if (slot == null || raid == null) return;           // all voices busy: the trail and the thud still say it
             if (whineClip == null) whineClip = HlSynth.Build(Sfx.FallWhine);
-            float floor = runner.Raid.FloorAt(e.X, e.Z, 1f, e.Y) + HlTune.DroneRadius;
+            float floor = raid.FloorAt(e.X, e.Z, 1f, e.Y) + HlTune.DroneRadius;
             float fall = OffLook.FallTime(e.Y - floor);
-            slot.Id = e.A; slot.Stopping = false;
+            slot.Id = e.A; slot.Stopping = false; slot.Seen = true;
             var s = slot.Source; s.clip = whineClip; s.pitch = OffLook.WhinePitch(whineClip.length, fall);
-            s.volume = 0.4f * (feel.Audio != null ? feel.Audio.Master : 0.8f); s.transform.position = new Vector3(e.X, e.Y, e.Z); s.Play();
+            slot.Until = clock + whineClip.length / s.pitch + 0.1f;
+            s.volume = 0.4f * (feel != null && feel.Audio != null ? feel.Audio.Master : 0.8f); s.transform.position = new Vector3(e.X, e.Y, e.Z); s.Play();
         }
 
         // ---- per frame
 
         void Update()
         {
-            if (runner == null || runner.Raid == null) return;
-            var raid = runner.Raid; float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
-            bool reduced = FeelSettings.Reduced;
-            var camPos = runner.Cam != null ? runner.Cam.transform.position : Vector3.zero;
+            var raid = Raid; if (raid == null) return;
+            var camPos = runner != null && runner.Cam != null ? runner.Cam.transform.position : Vector3.zero;
+            Tick(raid, camPos, Time.unscaledTime, Time.unscaledDeltaTime, FeelSettings.Reduced);
+        }
+
+        public void Tick(Raid raid, Vector3 camPos, float now, float dt, bool reduced)
+        {
+            clock = now;
             foreach (var g in glyphs.Values) g.Used = false;
+            foreach (var t in tracks.Values) t.Seen = false;
+            foreach (var w in whines) w.Seen = false;
+            // one phase for every glyph: the screen pulses at the fastest glyph's rate, never faster than 3 Hz in total
+            float maxHz = 0f;
+            foreach (var en in raid.Enemies) if (OffLook.ShowGlyph(en.Alive, en.Dropping, en.Off)) maxHz = Mathf.Max(maxHz, OffLook.FlickerHz(en.Off, reduced));
+            phase += maxHz * dt; if (phase > 1f) phase -= 1f;
             int shown = 0, trails = 0;
             foreach (var en in raid.Enemies)
             {
@@ -209,37 +238,37 @@ namespace Hardlight.Runtime.Feel
                 if (off && shown < OffLook.MaxGlyphs)
                 {
                     shown++;
-                    if (!glyphs.TryGetValue(en.Id, out var g)) glyphs[en.Id] = g = MakeGlyph();
+                    if (!glyphs.TryGetValue(en.Id, out var g)) glyphs[en.Id] = g = TakeGlyph();
                     g.Used = true;
-                    float hz = OffLook.FlickerHz(en.Off, reduced);
-                    g.Phase += hz * dt; if (g.Phase > 1f) g.Phase -= 1f;
-                    Place(g, en, camPos, OffLook.Alpha(g.Phase, hz));
+                    Place(g, en, camPos, OffLook.Alpha(phase, OffLook.FlickerHz(en.Off, reduced)));
                 }
-                if (tracks.TryGetValue(en.Id, out var tr))
+                if (en.Alive && en.Off > 0f)
                 {
-                    if (!en.Alive || en.Off <= 0f) { tracks.Remove(en.Id); }
-                    else
+                    if (tracks.TryGetValue(en.Id, out var tr))
                     {
+                        tr.Seen = true;
                         bool falling = tr.Falling && en.OffFall;
                         tr.Falling = falling;
                         if (OffLook.TrailOn(now - tr.Start, falling) && now >= tr.Next && trails < OffLook.MaxTrailsPerFrame)
                         {
                             trails++; tr.Next = now + OffLook.TrailInterval(falling, reduced);
-                            feel.Bursts.Emit(Burst.Sparks, new Vector3(en.X, en.CentreY, en.Z), falling ? 2 : 1, falling ? Vector3.up : Vector3.up * 0.5f, 0.7f, Pink);
+                            Spark(new Vector3(en.X, en.CentreY, en.Z), falling ? 2 : 1, falling ? Vector3.up : Vector3.up * 0.5f, 0.7f);
                         }
                     }
+                    foreach (var w in whines) if (w.Id == en.Id) { w.Seen = true; w.Source.transform.position = new Vector3(en.X, en.Y, en.Z); }
                 }
-                foreach (var w in whines) if (w.Id == en.Id) w.Source.transform.position = new Vector3(en.X, en.Y, en.Z);
             }
-            ActiveGlyphs = shown;
+            ActiveGlyphs = shown; TrailsLastFrame = trails;
             drop.Clear();
             foreach (var kv in glyphs) if (!kv.Value.Used) drop.Add(kv.Key);
-            foreach (int id in drop) { Free(glyphs[id]); glyphs.Remove(id); }
+            foreach (int id in drop) { Release(glyphs[id]); glyphs.Remove(id); }
+            drop.Clear();
+            foreach (var kv in tracks) if (!kv.Value.Seen) drop.Add(kv.Key);          // the enemy died or left while shut off
+            foreach (int id in drop) tracks.Remove(id);
             foreach (var w in whines)
             {
                 if (w.Id < 0) continue;
-                if (w.Stopping) { w.Source.volume = 0f; w.Source.Stop(); w.Id = -1; w.Stopping = false; }      // cut dead: the landing ends in silence
-                else if (!w.Source.isPlaying) w.Id = -1;
+                if (w.Stopping || !w.Seen || now > w.Until) { w.Source.volume = 0f; w.Source.Stop(); w.Id = -1; w.Stopping = false; }      // cut dead: the landing ends in silence
             }
         }
 

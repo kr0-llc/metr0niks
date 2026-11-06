@@ -12,10 +12,151 @@ namespace Hardlight.Tests
     {
         static HlEvent Off(EnemyKind k, float v = 10f) => new HlEvent { Type = HlEv.EnemyOff, A = 5, B = (int)k, V = v };
 
-        [Test]
-        public void TheGlyphShowsOnEveryKindWhileOff([Values] EnemyKind kind)
+        // ---- the real code path: HlOffFx.Tick over a real Raid (no runner, no feel layer)
+        static Raid NewRaid() => new Raid(HlTune.Seed, 1, waves: false);
+
+        static Enemy Put(Raid r, EnemyKind kind, int i, float off = 5f)
         {
-            Assert.IsTrue(OffLook.ShowGlyph(true, false, 4f), kind.ToString());
+            var m = r.Mechs[0]; float x = m.X + 6 + (i % 10) * 3, z = m.Z + 6 + (i / 10) * 3;
+            var e = r.SpawnAt(kind, false, x, z);
+            e.Dropping = false; e.Vy = 0; e.Y = r.FloorAt(x, z, e.R, m.Y + 1.5f) + (kind == EnemyKind.Drone ? HlTune.DroneHover : 0f);
+            e.Off = off; e.OffFall = false;
+            return e;
+        }
+
+        static HlOffFx NewFx(Raid r, out GameObject go)
+        {
+            go = new GameObject("test off fx"); var fx = go.AddComponent<HlOffFx>(); fx.InitForTest(r); return fx;
+        }
+
+        static void Tick(HlOffFx fx, Raid r, float now = 1f, float dt = 0.016f) => fx.Tick(r, new Vector3(0, 20, 0), now, dt, false);
+
+        [Test]
+        public void EveryEnemyKindGetsAGlyphWhileOff([Values] EnemyKind kind)
+        {
+            var r = NewRaid(); var fx = NewFx(r, out var go);
+            try { Put(r, kind, 0); Tick(fx, r); Assert.AreEqual(1, fx.ActiveGlyphs, kind.ToString()); }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void NoGlyphOnAnEnemyThatIsNotOff()
+        {
+            var r = NewRaid(); var fx = NewFx(r, out var go);
+            try { Put(r, EnemyKind.Walker, 0, 0f); Tick(fx, r); Assert.AreEqual(0, fx.ActiveGlyphs); }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void GlyphsAreCappedAt24WhateverTheSwarm()
+        {
+            var r = NewRaid(); var fx = NewFx(r, out var go);
+            try { for (int i = 0; i < 40; i++) Put(r, EnemyKind.Walker, i); Tick(fx, r); Assert.AreEqual(OffLook.MaxGlyphs, fx.ActiveGlyphs); }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void MoreThanThreeDroneFallsOnlyHoldThreeWhines()
+        {
+            var r = NewRaid(); var fx = NewFx(r, out var go);
+            try
+            {
+                for (int i = 0; i < 6; i++)
+                {
+                    var d = Put(r, EnemyKind.Drone, i); d.OffFall = true;
+                    fx.OnSim(new HlEvent { Type = HlEv.EnemyOff, A = d.Id, B = (int)EnemyKind.Drone, X = d.X, Y = d.Y, Z = d.Z, V = 5f });
+                }
+                Tick(fx, r);
+                Assert.AreEqual(OffLook.MaxWhines, fx.ActiveWhines); Assert.AreEqual(6, fx.Tracked, "all six still trail");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void NoMoreThanSixTrailEmitsInOneFrame()
+        {
+            var r = NewRaid(); var fx = NewFx(r, out var go);
+            try
+            {
+                for (int i = 0; i < 12; i++)
+                {
+                    var d = Put(r, EnemyKind.Drone, i); d.OffFall = true;
+                    fx.OnSim(new HlEvent { Type = HlEv.EnemyOff, A = d.Id, B = (int)EnemyKind.Drone, X = d.X, Y = d.Y, Z = d.Z, V = 5f });
+                }
+                Tick(fx, r);
+                Assert.AreEqual(OffLook.MaxTrailsPerFrame, fx.TrailsLastFrame);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void ClearReturnsEverythingToZero()
+        {
+            var r = NewRaid(); var fx = NewFx(r, out var go);
+            try
+            {
+                var d = Put(r, EnemyKind.Drone, 0); d.OffFall = true; Put(r, EnemyKind.Walker, 1);
+                fx.OnSim(new HlEvent { Type = HlEv.EnemyOff, A = d.Id, B = (int)EnemyKind.Drone, X = d.X, Y = d.Y, Z = d.Z, V = 5f });
+                Tick(fx, r); Assert.AreEqual(2, fx.ActiveGlyphs);
+                fx.Clear();
+                Assert.AreEqual(0, fx.ActiveGlyphs); Assert.AreEqual(0, fx.Tracked); Assert.AreEqual(0, fx.ActiveWhines);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void ASwapToANewRaidLeavesNothingBehind()
+        {
+            var r = NewRaid(); var fx = NewFx(r, out var go);
+            try
+            {
+                var d = Put(r, EnemyKind.Drone, 0); d.OffFall = true;
+                fx.OnSim(new HlEvent { Type = HlEv.EnemyOff, A = d.Id, B = (int)EnemyKind.Drone, X = d.X, Y = d.Y, Z = d.Z, V = 5f });
+                Tick(fx, r);
+                fx.Clear();                                     // HlFeel does this when the runner's raid changes
+                Tick(fx, NewRaid(), 2f);                        // the new raid has no shut-off enemies
+                Assert.AreEqual(0, fx.ActiveGlyphs); Assert.AreEqual(0, fx.Tracked); Assert.AreEqual(0, fx.ActiveWhines);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void ADroneThatDiesMidFallLosesItsGlyphTrackAndWhine()
+        {
+            var r = NewRaid(); var fx = NewFx(r, out var go);
+            try
+            {
+                var d = Put(r, EnemyKind.Drone, 0); d.OffFall = true;
+                fx.OnSim(new HlEvent { Type = HlEv.EnemyOff, A = d.Id, B = (int)EnemyKind.Drone, X = d.X, Y = d.Y, Z = d.Z, V = 5f });
+                Tick(fx, r); Assert.AreEqual(1, fx.ActiveWhines);
+                d.Alive = false; r.Enemies.Remove(d);
+                Tick(fx, r, 1.1f);
+                Assert.AreEqual(0, fx.ActiveGlyphs); Assert.AreEqual(0, fx.Tracked); Assert.AreEqual(0, fx.ActiveWhines);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void AFinishedGlyphIsPooledAndReusedNotRebuilt()
+        {
+            var r = NewRaid(); var fx = NewFx(r, out var go);
+            try
+            {
+                var e = Put(r, EnemyKind.Walker, 0); Tick(fx, r);
+                int before = go.transform.childCount;
+                e.Off = 0f; Tick(fx, r, 1.1f);
+                Assert.AreEqual(1, fx.Pooled);
+                Put(r, EnemyKind.Walker, 1); Tick(fx, r, 1.2f);
+                Assert.AreEqual(0, fx.Pooled); Assert.AreEqual(before, go.transform.childCount, "no new GameObjects");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void ADuckSnapsToZeroOnAStingOrOutsideTheRaid()
+        {
+            Assert.AreEqual(0f, MusicPlan.BlackoutNext(1f, true, false, 0.016f), "a sting never plays ducked");
+            Assert.Greater(MusicPlan.BlackoutNext(0.5f, true, true, 0.016f), 0.5f);
         }
 
         [Test]
@@ -168,12 +309,6 @@ namespace Hardlight.Tests
             Assert.LessOrEqual(peak, OffLook.ShudderMetres + 1e-4f);
             Assert.Less(peakRed, peak * 0.5f);
             Assert.AreEqual(0f, OffLook.Shudder(OffLook.ShudderSeconds + 0.01f, false));
-        }
-
-        [Test]
-        public void TheCapsAreBounded()
-        {
-            Assert.LessOrEqual(OffLook.MaxGlyphs, 32); Assert.LessOrEqual(OffLook.MaxWhines, 4); Assert.LessOrEqual(OffLook.MaxTrailsPerFrame, 8);
         }
 
         [Test]

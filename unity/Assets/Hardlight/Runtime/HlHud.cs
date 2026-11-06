@@ -235,7 +235,7 @@ namespace Hardlight.Runtime
                 case HlEv.EnemySpawn: if (e.V > 0) Toast("Elite walker inbound"); break;
                 case HlEv.EnemyOff:
                     if (Hardlight.Runtime.Feel.OffLook.HintDue(PlayerPrefs.GetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 0) == 1, e.B))
-                    { PlayerPrefs.SetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 1); Toast(Hardlight.Runtime.Feel.OffLook.HintText); }
+                    { PlayerPrefs.SetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 1); PlayerPrefs.Save(); Toast(Hardlight.Runtime.Feel.OffLook.HintText); }
                     break;
                 case HlEv.PowerDenied: if (e.A != localIdx) break; Toast(e.V >= 2 ? "Ping cooling down" : "You need more bandwidth"); chipShake = 0.3f; break;
                 case HlEv.PowerCast: { var pw = (Power)e.B; var nm = NetsightView.Name(pw); Toast(nm.Substring(0, 1) + nm.Substring(1).ToLowerInvariant()); break; }

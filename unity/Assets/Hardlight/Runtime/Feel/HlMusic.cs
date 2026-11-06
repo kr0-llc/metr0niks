@@ -52,6 +52,8 @@ namespace Hardlight.Runtime.Feel
         // Blackout (GF-8): the street goes quiet, so the raid track ducks while any circle is live and recovers over one second after the last one ends.
         public const float BlackoutDuck = 0.45f, BlackoutIn = 0.3f, BlackoutOut = 1f;
         public static float BlackoutGain(float k) => 1f - BlackoutDuck * Mathf.Clamp01(k);
+        // A sting (extract, win, defeat) or a screen outside the raid never ducks: the duck snaps to 0 there.
+        public static float BlackoutNext(float k, bool live, bool canDuck, float dt) => canDuck ? BlackoutStep(k, live, dt) : 0f;
         public static float BlackoutStep(float k, bool live, float dt) => Mathf.MoveTowards(Mathf.Clamp01(k), live ? 1f : 0f, Mathf.Clamp(dt, 0f, 0.1f) / (live ? BlackoutIn : BlackoutOut));
     }
 
@@ -114,8 +116,8 @@ namespace Hardlight.Runtime.Feel
             float dt = Time.unscaledDeltaTime;
             float step = dt / (MusicPlan.Loops(Current) ? MusicPlan.Fade : MusicPlan.StingFade);
             MainGain = Mathf.MoveTowards(MainGain, vol * MusicPlan.DuckGain(breath), step * Mathf.Max(vol, 0.05f));
-            bool blackout = run != null && run.Raid != null && game.Phase == Phase.Raid && run.Raid.Blackouts.Count > 0 && MusicPlan.Loops(Current);
-            BlackoutK = MusicPlan.BlackoutStep(BlackoutK, blackout, dt);
+            bool live = run != null && run.Raid != null && run.Raid.Blackouts.Count > 0;
+            BlackoutK = MusicPlan.BlackoutNext(BlackoutK, live, game.Phase == Phase.Raid && MusicPlan.Loops(Current), dt);
             main.volume = vol <= 0.001f ? 0f : MainGain * MusicPlan.BlackoutGain(BlackoutK);
             other.volume = Mathf.MoveTowards(other.volume, 0f, dt / MusicPlan.Fade);
             if (other.isPlaying && other.volume <= 0.001f) other.Stop();

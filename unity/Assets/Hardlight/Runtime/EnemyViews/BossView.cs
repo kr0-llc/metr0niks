@@ -61,6 +61,8 @@ namespace Hardlight.Runtime
             slamRing = RosterLook.Line(transform, "slam ring", 0.5f, 32, true);
         }
 
+        void OnDisable() { if (host != null) host.ExtraFlash = 0f; offAge = -1f; prevOff = 0f; }     // a pooled view starts clean
+
         void LateUpdate()
         {
             var e = host.Last; if (e == null) return;
