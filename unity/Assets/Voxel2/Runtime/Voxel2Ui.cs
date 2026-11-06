@@ -8,6 +8,7 @@ namespace Voxel2
         Voxel2App app;
         Vector2 extrasScroll;
         bool showExtras;
+        Vector2 targetScroll;
 
         public static bool PartTogglesVisible(MechRig.Build b) { return b == MechRig.Build.Obj; }
         public static string PickerNote(string[] clips) { return clips == null || clips.Length == 0 ? "No clips in this FBX" : null; }
@@ -29,11 +30,18 @@ namespace Voxel2
             GUILayout.Label(app.Targets[app.FocusIndex].Name);
             if (GUILayout.Button(">", GUILayout.Width(40))) app.Focus(app.FocusIndex + 1);
             GUILayout.EndHorizontal();
+            targetScroll = GUILayout.BeginScrollView(targetScroll, GUILayout.Height(170));
             for (int i = 0; i < app.Targets.Count; i++)
                 if (GUILayout.Button((i == app.FocusIndex ? "> " : "") + app.Targets[i].Name)) app.Focus(i);
+            GUILayout.EndScrollView();
+            if (GUILayout.Button((app.CityOn ? "Hide" : "Show") + " city street (C)")) app.ToggleCity();
 
             GUILayout.Space(8);
+            var focus = app.Targets[app.FocusIndex];
             var mech = app.Mech;
+            if (focus.Actor != null) RobotPanel(focus.Actor);
+            else if (app.FocusIndex != 0) { }
+            else {
             GUILayout.Label("Mecha build: " + mech.Active + (mech.FbxVisual != null ? "" : " (no FBX)"));
             if (GUILayout.Button("Swap Mecha OBJ / FBX (M)")) app.SwapBuild();
             if (PartTogglesVisible(mech.Active))
@@ -57,6 +65,7 @@ namespace Voxel2
                 if (em != app.EmissionOn) app.SetEmission(em);
                 GUILayout.Label(app.FbxNote + (mech.FbxHasTorsoBone ? "; torso bone found" : "; no torso bone"));
             }
+            }
 
             GUILayout.Space(8);
             showExtras = GUILayout.Toggle(showExtras, "Extra Content catalogue (" + app.Catalogue.extras.parts.Length + " parts, list only)");
@@ -69,13 +78,25 @@ namespace Voxel2
             GUILayout.EndArea();
         }
 
+        void RobotPanel(RobotActor a)
+        {
+            GUILayout.Label("Robot animation (R: next robot)");
+            if (GUILayout.Toggle(!a.ClipMode, "Controller (" + a.Entry.controller.name + ")") && a.ClipMode) a.PlayController();
+            for (int i = 0; i < a.Entry.clips.Length; i++)
+            {
+                var c = a.Entry.clips[i];
+                if (GUILayout.Toggle(a.ClipMode && a.ClipIndex == i, c.name + "  (" + c.length.ToString("F2") + " s)") && !(a.ClipMode && a.ClipIndex == i)) a.PlayClip(i);
+            }
+            if (!a.ClipMode && GUILayout.Button("Attack trigger")) a.Attack();
+        }
+
         void DriveHud(float w, float h)
         {
-            var m = app.Mech;
+            var m = app.Driven;
             GUI.Label(new Rect(10, 10, 620, 70),
-                "Voxel2 drive  (WASD: legs, mouse X: torso, Tab/Esc: viewer, M: OBJ/FBX build)\n" +
-                $"build {m.Active}   speed {m.Speed:F1} m/s   legs {m.Heading:F0} deg   torso twist {m.TorsoRelative:F0} deg" +
-                (m.Active == MechRig.Build.Fbx && !m.FbxHasTorsoBone ? "   (FBX has no torso bone)" : ""));
+                "Voxel2 drive: " + app.DrivenName + "  (WASD: legs, mouse X: torso, Tab/Esc: viewer)\n" +
+                $"{(m.Actor != null ? "Animator walk" : "build " + m.Active)}   speed {m.Speed:F1} m/s   legs {m.Heading:F0} deg   torso twist {m.TorsoRelative:F0} deg" +
+                ((m.Actor != null || m.Active == MechRig.Build.Fbx) && !m.FbxHasTorsoBone ? "   (no Spine bone: torso does not twist)" : ""));
         }
     }
 }

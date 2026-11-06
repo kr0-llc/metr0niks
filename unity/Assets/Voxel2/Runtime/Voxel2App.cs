@@ -11,6 +11,8 @@ namespace Voxel2
         public string Name;
         public Transform Root;
         public Bounds Bounds;   // world
+        public RobotActor Actor; // set for a Voxel Robots target
+        public int RobotIndex = -1;
     }
 
     // Builds the floor, plinths, characters and the mecha on Play. A toy: no rules live here.
@@ -39,6 +41,60 @@ namespace Voxel2
         Transform world;
         Material fbxMaterial;
         public bool EmissionOn { get; private set; }
+        public MechRig Driven { get; private set; }
+        public Transform CityRoot { get; private set; }
+        public int CityPieceCount { get; private set; }
+        public bool CityOn => CityRoot != null && CityRoot.gameObject.activeSelf;
+        readonly Dictionary<Material, Material> urp = new Dictionary<Material, Material>();
+        readonly Dictionary<int, MechRig> robotRigs = new Dictionary<int, MechRig>();
+
+        // The packs ship Built-in Standard materials (pink in URP). Pack files stay untouched: views swap in
+        // URP Lit copies that carry the same texture, colour and emission.
+        public Material UrpFor(Material src)
+        {
+            if (src == null) return baseMaterial;
+            if (src.shader != null && src.shader.name.StartsWith("Universal Render Pipeline")) return src;
+            if (!urp.TryGetValue(src, out var m))
+            {
+                m = new Material(baseMaterial) { name = src.name + " (URP)" };
+                m.mainTexture = src.mainTexture;
+                m.color = src.HasProperty("_Color") ? src.GetColor("_Color") : Color.white;
+                if (src.HasProperty("_EmissionMap") && src.GetTexture("_EmissionMap") != null && src.IsKeywordEnabled("_EMISSION"))
+                {
+                    m.EnableKeyword("_EMISSION");
+                    m.SetTexture("_EmissionMap", src.GetTexture("_EmissionMap"));
+                    m.SetColor("_EmissionColor", src.GetColor("_EmissionColor"));
+                }
+                urp[src] = m; owned.Add(m);
+            }
+            return m;
+        }
+
+        // URP materials on every renderer, pack lights removed (they would also crowd URP's per-object light limit).
+        public void Restyle(GameObject root)
+        {
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                var ms = r.sharedMaterials;
+                for (int i = 0; i < ms.Length; i++) ms[i] = UrpFor(ms[i]);
+                r.sharedMaterials = ms;
+            }
+            foreach (var l in root.GetComponentsInChildren<Light>(true)) DestroyNow(l);
+        }
+
+        static void DestroyNow(Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
+
+        // Stand an instance on the ground with its bounds centred on (x, z).
+        public static void Ground(Transform t, float x, float z)
+        {
+            bool first = true; Bounds b = default;
+            foreach (var r in t.GetComponentsInChildren<Renderer>())
+            {
+                if (first) { b = r.bounds; first = false; } else b.Encapsulate(r.bounds);
+            }
+            if (first) return;
+            t.position += new Vector3(x - b.center.x, -b.min.y, z - b.center.z);
+        }
 
         public void SetEmission(bool on)
         {
@@ -54,7 +110,7 @@ namespace Voxel2
         void OnDestroy()
         {
             foreach (var m in owned) if (m != null) DestroyImmediate(m);
-            owned.Clear(); mats.Clear();
+            owned.Clear(); mats.Clear(); urp.Clear();
         }
 
         public void Configure(PackCatalogue c, Material m, Camera k) { catalogue = c; baseMaterial = m; cam = k; }
@@ -100,11 +156,106 @@ namespace Voxel2
             float z = 16f, x0 = -(catalogue.people.Length - 1) * 0.5f * PlinthSpacing;
             for (int i = 0; i < catalogue.people.Length; i++) BuildPlinth(catalogue.people[i], new Vector3(x0 + i * PlinthSpacing, 0f, z));
 
+            BuildRobots();
+            Driven = Mech;
+
             Viewer = cam != null ? cam.GetComponent<ViewerCamera>() : null;
             Chase = cam != null ? cam.GetComponent<ChaseCamera>() : null;
             if (Chase != null) { Chase.Target = Mech; Chase.enabled = false; }
             if (Viewer != null) Viewer.enabled = true;
             Focus(0);
+        }
+
+        public const float RobotRowZ = -16f;
+
+        void BuildRobots()
+        {
+            var robots = catalogue.robots;
+            float x0 = -(robots.Length - 1) * 0.5f * PlinthSpacing;
+            for (int i = 0; i < robots.Length; i++)
+            {
+                var e = robots[i];
+                if (e.prefab == null) continue;
+                var at = new Vector3(x0 + i * PlinthSpacing, 0f, RobotRowZ);
+                var root = new GameObject("Robot " + e.name).transform; root.SetParent(world, false); root.position = at;
+                var plinth = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                plinth.name = "Plinth"; plinth.transform.SetParent(root, false);
+                plinth.transform.localScale = new Vector3(3.2f, PlinthHeight * 0.5f, 3.2f);
+                plinth.transform.localPosition = new Vector3(0f, PlinthHeight * 0.5f, 0f);
+                plinth.GetComponent<Renderer>().sharedMaterial = Flat(new Color(0.18f, 0.18f, 0.2f));
+                var inst = Instantiate(e.prefab, root, false);
+                inst.name = e.name;
+                Restyle(inst);
+                Ground(inst.transform, at.x, at.z); inst.transform.position += Vector3.up * PlinthHeight;
+                var actor = inst.AddComponent<RobotActor>(); actor.Init(e);
+                float h = 2f;
+                Targets.Add(new FocusTarget { Name = "Robot " + e.name, Root = root, RobotIndex = i, Actor = actor,
+                    Bounds = new Bounds(at + new Vector3(0f, PlinthHeight + h * 0.5f, 0f), new Vector3(3.4f, h + PlinthHeight, 3.4f)) });
+            }
+        }
+
+        // A driveable copy of one robot, built on first use. Height comes from its renderers.
+        MechRig RobotRig(int index)
+        {
+            if (robotRigs.TryGetValue(index, out var rig)) return rig;
+            var e = catalogue.robots[index];
+            var root = new GameObject("Drive " + e.name); root.transform.SetParent(world, false);
+            rig = root.AddComponent<MechRig>();
+            var vis = new GameObject("Visual").transform; vis.SetParent(root.transform, false);
+            var inst = Instantiate(e.prefab, vis, false); inst.name = e.name;
+            Restyle(inst);
+            Ground(inst.transform, 0f, 0f);
+            float top = 0f;
+            foreach (var r in inst.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, r.bounds.max.y);
+            rig.Height = Mathf.Max(top, 0.5f);
+            rig.SpeedScale = rig.Height / 6.5f * 2f;   // a 1.9 m robot walks about 4 m/s
+            rig.FbxVisual = vis;
+            rig.Actor = inst.AddComponent<RobotActor>(); rig.Actor.Init(e);
+            Transform spine = null;
+            foreach (var t in inst.GetComponentsInChildren<Transform>(true)) if (t.name == "Spine") spine = t;
+            if (spine != null && spine.parent != null) rig.SetFbxSpine(spine);
+            robotRigs[index] = rig;
+            root.SetActive(false);
+            return rig;
+        }
+
+        public string DrivenName => Driven == null || Driven == Mech ? "Mecha01 (Deluxe)" : Driven.name.Replace("Drive ", "Robot ");
+
+        public bool ToggleCity()
+        {
+            if (CityRoot == null) BuildCity();
+            CityRoot.gameObject.SetActive(!CityRoot.gameObject.activeSelf);
+            return CityOn;
+        }
+
+        void BuildCity()
+        {
+            var root = new GameObject("City").transform; root.SetParent(world, false);
+            CityRoot = root;
+            var cat = catalogue;
+            foreach (var pl in CityPlan.Build())
+            {
+                GameObject[] list;
+                switch (pl.Piece)
+                {
+                    case CityPiece.Road: list = cat.roads; break;
+                    case CityPiece.Sidewalk: list = cat.sidewalks; break;
+                    case CityPiece.Building: list = cat.buildings; break;
+                    case CityPiece.Block: list = cat.blocks; break;
+                    case CityPiece.Full: list = cat.fullBuildings; break;
+                    case CityPiece.Billboard: list = cat.billboards; break;
+                    default: list = cat.props; break;
+                }
+                if (list == null || list.Length == 0) continue;
+                var prefab = list[pl.Variant % list.Length];
+                if (prefab == null) continue;
+                var inst = Instantiate(prefab, root, false);
+                inst.transform.rotation = Quaternion.Euler(0f, pl.Yaw, 0f);
+                Restyle(inst);
+                Ground(inst.transform, pl.X, pl.Z);
+                CityPieceCount++;
+            }
+            root.gameObject.SetActive(false);   // ToggleCity turns it on
         }
 
         void BuildPlinth(PackGroup pack, Vector3 at)
@@ -225,8 +376,32 @@ namespace Voxel2
             if (Chase != null) Chase.enabled = m == Voxel2Mode.Drive;
             Cursor.lockState = m == Voxel2Mode.Drive ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = m != Voxel2Mode.Drive;
-            if (m == Voxel2Mode.Drive) skipMouse = true;   // the lock itself can deliver a big first delta
-            else { Mech.Speed = 0f; Focus(FocusIndex); }
+            if (m == Voxel2Mode.Drive)
+            {
+                skipMouse = true;   // the lock itself can deliver a big first delta
+                var t = Targets[FocusIndex];
+                Driven = t.RobotIndex >= 0 ? RobotRig(t.RobotIndex) : Mech;
+                Mech.gameObject.SetActive(Driven == Mech);
+                foreach (var kv in robotRigs) kv.Value.gameObject.SetActive(kv.Value == Driven);
+                if (Chase != null) Chase.Target = Driven;
+            }
+            else
+            {
+                Driven.Speed = 0f;
+                foreach (var kv in robotRigs) { kv.Value.gameObject.SetActive(false); kv.Value.ResetPose(); }
+                Mech.gameObject.SetActive(true);
+                Driven = Mech;
+                Focus(FocusIndex);
+            }
+        }
+
+        public void FocusNextRobot()
+        {
+            for (int k = 1; k <= Targets.Count; k++)
+            {
+                int i = (FocusIndex + k) % Targets.Count;
+                if (Targets[i].RobotIndex >= 0) { Focus(i); return; }
+            }
         }
 
         public void SwapBuild()
@@ -242,10 +417,12 @@ namespace Voxel2
             if (kb.tabKey.wasPressedThisFrame) SetMode(Mode == Voxel2Mode.Viewer ? Voxel2Mode.Drive : Voxel2Mode.Viewer);
             if (kb.escapeKey.wasPressedThisFrame && Mode == Voxel2Mode.Drive) SetMode(Voxel2Mode.Viewer);
             if (kb.mKey.wasPressedThisFrame) SwapBuild();
+            if (kb.cKey.wasPressedThisFrame) ToggleCity();
             if (Mode == Voxel2Mode.Viewer)
             {
                 if (kb.rightBracketKey.wasPressedThisFrame) Focus(FocusIndex + 1);
                 if (kb.leftBracketKey.wasPressedThisFrame) Focus(FocusIndex - 1);
+                if (kb.rKey.wasPressedThisFrame) FocusNextRobot();
             }
             else
             {
@@ -254,7 +431,7 @@ namespace Voxel2
                 if (kb.dKey.isPressed) mv.x += 1f; if (kb.aKey.isPressed) mv.x -= 1f;
                 float dx = Mouse.current != null && !skipMouse ? Mouse.current.delta.ReadValue().x * 0.15f : 0f;
                 skipMouse = false;
-                Mech.Drive(mv, dx, Time.deltaTime);
+                Driven.Drive(mv, dx, Time.deltaTime);
             }
         }
     }

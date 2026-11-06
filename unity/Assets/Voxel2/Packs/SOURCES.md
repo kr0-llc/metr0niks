@@ -27,6 +27,7 @@ Date checked in: 2026-11-06 (kr0 decision).
 | VR Addict | https://maxparata.itch.io/voxel-dystopian-characters | Max Parata (monogon) | CC BY-ND 4.0, credit, no edits | 2 OBJ + PNG, .vox, gif |
 | Mecha01_Deluxe | not recorded (kr0 to supply) | monogon | none shipped; kr0 to confirm | `Mecha01_Deluxe.fbx` (skinned), 14 OBJ parts + PNG, Color / Emissive / Roughness textures, .vox, gif |
 | Extra Content | not recorded (kr0 to supply) | monogon | none shipped; kr0 to confirm | 162 OBJ body-part kit (Arm, Bag, Body, Head, Leg, Other) + PNG, PBR maps, 11 .vox. Catalogue list only, never placed |
+| UnityPackages | itch.io collection https://itch.io/c/8448883/metr0niks-voxel (Voxel Robots - Dev Pack, VoxelCyberpunkCity Dev pack; page URLs not recorded) | monogon / Max Parata | none shipped; kr0 to confirm | The two `.unitypackage` imports (see below), moved to `UnityPackages/` with `AssetDatabase.MoveAsset` so GUIDs hold |
 
 ## Facts found by importing (2026-11-06, Unity 6000.6.5f1)
 
@@ -36,3 +37,36 @@ Date checked in: 2026-11-06 (kr0 decision).
 - Scale: Mecha01 OBJ assembly is 4.4 voxel units tall, imported at 1.48 so it stands 6.5 m (GDD-D72). FBX uses 1.48 x 100 (it carries 0.01), measured 5.92 m tall in the scene (its mesh bounds are looser than the OBJ build). The dystopian people and the Extra Content kit import at 0.43 (Dictators 4.2 units to 1.8 m). The mech voxel is therefore about 3.4 times larger than a person's voxel; both are from the plan, kr0 may want them equal.
 - Textures are 256x1 palettes. Imported Point filter, no mipmaps, uncompressed. Mecha01 Roughness is imported as data (sRGB off) but is **not wired in**: URP Lit has no roughness input and inverting it needs a custom shader. The mech uses a flat smoothness of 0.15.
 - Mecha01 Emissive is wired but **off by default**: switched on, the shipped map lights most of the body bright, so it is a toggle in the viewer panel.
+
+## Unity packages (round 2, 2026-11-06)
+
+Downloaded by kr0 into `G:\My Drive\Metr0niks`, imported with `AssetDatabase.ImportPackage` and moved to `UnityPackages/`. Same licence status as Mecha01_Deluxe: no licence file shipped, checked in knowingly by kr0 on 2026-11-06, kr0 to confirm the itch.io licence text; private repo only until then. Credit: Voxel robots and city by Max Parata (monogon). Pack files are as shipped (the Standard-shader materials are not edited; views swap in URP Lit copies at runtime, see `Voxel2App.UrpFor`).
+
+- `UnityPackages/VoxelRobots` (Voxel Robots - Dev Pack): `Game Ready Robots/<Name>/` prefab, `<Name>_Animator.controller`, `Demo_<Name>.controller`, model FBX; `FreeContent/StaticRobots`; `ExtraContent` (98 module FBX, 99 prefabs).
+- `UnityPackages/VoxelCyberpunkCity`: Buildings, Props, Billboards, RoadModules, FullBuildings, each FBX + prefab + materials.
+- `UnityPackages/Monogon_Common`: grid material and texture and `ToggleLights.cs` only (the robot prefabs reference it).
+- **Left out on import (deleted, not used):** `FollowPlayer.cs` and `ThirdPerson.cs` (legacy `UnityEngine.Input`, throws in an Input-System-only project), `PostProcess_monogon.asset`, `LightingSetting_monogon.lighting`, the three demo scenes (robots `Showcase`, `DemoPlayer`, city `Showcase`), the nine `Player_*` demo prefabs. Nothing instantiates the three remaining Monogon pieces; `ToggleLights` is inert.
+- All 30 pack materials use the Built-in `Standard` shader. The viewer removes the prefabs' point lights on its instances (they would also crowd URP's per-object light limit).
+- The robot prefabs ship with **no controller assigned** on their Animator; Voxel2 assigns `<Name>_Animator` at runtime.
+
+### Robot animation (found through Unity, 2026-11-06)
+
+Every `<Name>_Animator.controller` has the parameters **`Walk` (bool), `WalkSpeed` (float, the walk or run state's speed multiplier), `Attack` (trigger)**. Drive mode sets `Walk` when moving and `WalkSpeed` 0.8 to 1.4 with speed. Robots are about 0.8 to 2.1 m tall as shipped (Mecha01 robot 1.87 m).
+
+| Robot | Clips in its FBX |
+| --- | --- |
+| Arachnodroid | Attack, Death, Hit, Idle, Walk |
+| CompanionBot | Attack, Death, Hit, Idle, Walk |
+| FieldFighter | Attack, Death, Hit, Idle, Run |
+| Mecha01 | Attack, Death, Hit, Idle, Run |
+| MechaGolem | Attack, Death, Hit, Idle, Run |
+| MechaTrooper | Attack, Death, Hit, Idle, Walk |
+| MobileStorage | Attack, Death, Hit, Idle, Walk |
+| QuadrupedTank | Attack, Death, Hit, Idle, Jump, Walk |
+| ReconBot | Attack, Death, Hit, Idle, Walk |
+
+The viewer lists these (plus the controller itself) and plays a clip through a playable. The Mecha01_Deluxe FBX still has none.
+
+### City street
+
+`CityPlan` lays out 98 pieces from the shipped prefabs: 60 `Road_Chunk` (3 lanes by 20), 20 `Sidewalk_Tile`, 4 `BuildingBlock`, 3 `Building_`, 1 `FullBuildings` piece, 4 billboards, 6 props. The road runs along X through the origin; press C to show it. The prefabs hold their meshes at showcase offsets, so each piece is grounded by its renderer bounds.

@@ -12,7 +12,7 @@ namespace Voxel2.EditorTools
 
         void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith(PacksRoot)) return;
+            if (!assetPath.StartsWith(PacksRoot) || assetPath.Contains("/UnityPackages/")) return;   // unitypackages keep their shipped import settings
             var t = (TextureImporter)assetImporter;
             t.filterMode = FilterMode.Point;
             t.mipmapEnabled = false;
@@ -24,7 +24,7 @@ namespace Voxel2.EditorTools
 
         void OnPreprocessModel()
         {
-            if (!assetPath.StartsWith(PacksRoot)) return;
+            if (!assetPath.StartsWith(PacksRoot) || assetPath.Contains("/UnityPackages/")) return;   // unitypackages keep their shipped import settings
             var m = (ModelImporter)assetImporter;
             m.isReadable = false;
             m.materialImportMode = ModelImporterMaterialImportMode.None;   // views assign the pack texture
