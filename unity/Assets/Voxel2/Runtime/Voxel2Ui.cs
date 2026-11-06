@@ -73,11 +73,22 @@ namespace Voxel2
             }
 
             GUILayout.Space(8);
-            showExtras = GUILayout.Toggle(showExtras, "Extra Content catalogue (" + app.Catalogue.extras.parts.Length + " parts, list only)");
+            showExtras = GUILayout.Toggle(showExtras, "Zip Extra Content list (" + app.Catalogue.extras.parts.Length + " OBJ parts, preview only)");
             if (showExtras)
             {
-                extrasScroll = GUILayout.BeginScrollView(extrasScroll, GUILayout.Height(160));
-                foreach (var p in app.Catalogue.extras.parts) GUILayout.Label(p.name + (p.mesh != null ? "  (" + p.mesh.vertexCount + " v)" : ""));
+                extrasScroll = GUILayout.BeginScrollView(extrasScroll, GUILayout.Height(200));
+                var parts = app.Catalogue.extras.parts;
+                int first = Mathf.Max(0, (int)(extrasScroll.y / 60f) - 1), last = first + 6;
+                for (int k = 0; k < parts.Length; k++)
+                {
+                    var p = parts[k];
+                    GUILayout.BeginHorizontal(GUILayout.Height(56f));
+                    Texture t = null;
+                    if (k >= first && k <= last && p.mesh != null) t = app.Thumbs.Get("zip:" + p.name, PartThumbnails.ForPart(app, p));
+                    GUILayout.Box(t ?? Texture2D.grayTexture, GUILayout.Width(56f), GUILayout.Height(56f));
+                    GUILayout.Label(p.name + (p.mesh != null ? "  (" + p.mesh.vertexCount + " v)" : ""));
+                    GUILayout.EndHorizontal();
+                }
                 GUILayout.EndScrollView();
             }
             GUILayout.EndArea();
@@ -96,8 +107,28 @@ namespace Voxel2
         RobotBuilder.Live nudgeTarget;
         const float Step = 0.02f;
 
+        const float Thumb = 64f, BigThumb = 128f, RowH = Thumb + 6f;
+        ModuleEntry hoverSeen, hoverShown;
+
+        Texture ModuleThumb(ModuleEntry m)
+        {
+            return app.Thumbs.Get(m.name, PartThumbnails.ForModule(app, m)) ?? Texture2D.grayTexture;
+        }
+
+        // The hovered module (else the selected one) large, above the list, so similar parts can be told apart.
+        void BigPreview()
+        {
+            var m = hoverShown ?? app.CatSelected;
+            GUILayout.BeginHorizontal();
+            GUILayout.Box(m != null ? ModuleThumb(m) : Texture2D.grayTexture, GUILayout.Width(BigThumb), GUILayout.Height(BigThumb));
+            GUILayout.Label(m == null ? "Hover or pick a module." : m.name + "\n" + m.category + "\n" + m.vertices + " vertices" + (hoverShown != null && hoverShown != app.CatSelected ? "\n(hovered)" : "\n(selected)"));
+            GUILayout.EndHorizontal();
+        }
+
         void CategoryTabsAndList(float listHeight)
         {
+            if (Event.current.type == EventType.Repaint) { hoverShown = hoverSeen; hoverSeen = null; }
+            BigPreview();
             int col = 0;
             GUILayout.BeginHorizontal();
             foreach (var c in PartSockets.Categories)
@@ -109,10 +140,16 @@ namespace Voxel2
             }
             GUILayout.EndHorizontal();
             listScroll = GUILayout.BeginScrollView(listScroll, GUILayout.Height(listHeight));
+            int first = Mathf.Max(0, (int)(listScroll.y / RowH) - 1), last = first + (int)(listHeight / RowH) + 3, row = 0;
             foreach (var m in app.ModulesIn(app.CatCategory))
             {
+                bool visible = row >= first && row <= last; row++;
+                GUILayout.BeginHorizontal();
+                GUILayout.Box(visible ? ModuleThumb(m) : Texture2D.grayTexture, GUILayout.Width(Thumb), GUILayout.Height(Thumb));
                 bool sel = app.CatSelected == m;
-                if (GUILayout.Toggle(sel, m.name + "   " + m.vertices + " v", "Button") && !sel) app.SelectModule(m);
+                if (GUILayout.Toggle(sel, m.name + "   " + m.vertices + " v", "Button", GUILayout.Height(Thumb)) && !sel) app.SelectModule(m);
+                GUILayout.EndHorizontal();
+                if (Event.current.type == EventType.Repaint && GUILayoutUtility.GetLastRect().Contains(Event.current.mousePosition)) hoverSeen = m;
             }
             GUILayout.EndScrollView();
         }
@@ -121,7 +158,7 @@ namespace Voxel2
         {
             GUILayout.BeginArea(new Rect(10, 10, 330, h - 20), GUI.skin.box);
             GUILayout.Label("Part catalogue  (X or Esc: back to the viewer)");
-            CategoryTabsAndList(h - 200f);
+            CategoryTabsAndList(h - 360f);
             if (GUILayout.Button("Back to the viewer (X)")) app.SetCatalogue(false);
             GUILayout.Label("Focused robot: " + app.Targets[app.FocusIndex].Name + (app.FocusedBuilder != null ? "  (close the catalogue to place parts on it)" : ""));
             GUILayout.EndArea();
@@ -136,33 +173,14 @@ namespace Voxel2
             var b = app.FocusedBuilder;
             if (b == null) { GUILayout.Label("Focus a robot to place parts on it."); GUILayout.EndArea(); return; }
             partsScroll = GUILayout.BeginScrollView(partsScroll);
-            CategoryTabsAndList(130f);
-            var m = app.CatSelected;
-            GUILayout.Label(m == null ? "Pick a module." : "Selected: " + m.name);
-            if (m != null && PartSockets.UsesSide(m.category))
-            {
-                GUILayout.BeginHorizontal();
-                if (GUILayout.Toggle(app.CatSide == PartSide.Left, "Left", "Button")) app.CatSide = PartSide.Left;
-                if (GUILayout.Toggle(app.CatSide == PartSide.Right, "Right", "Button")) app.CatSide = PartSide.Right;
-                GUILayout.EndHorizontal();
-            }
-            GUILayout.BeginHorizontal();
-            GUI.enabled = m != null;
-            if (GUILayout.Button("Place")) nudgeTarget = app.PlaceSelected(false) ?? nudgeTarget;
-            GUI.enabled = m != null && b.CanSwap(m.category);
-            if (GUILayout.Button("Swap")) nudgeTarget = app.PlaceSelected(true) ?? nudgeTarget;
-            GUI.enabled = m != null && b.CanSwap(m.category);
-            if (GUILayout.Button("Restore")) b.Restore(m.category, PartSockets.UsesSide(m.category) ? app.CatSide : PartSide.None);
-            GUI.enabled = true;
-            GUILayout.EndHorizontal();
-            if (m != null && !b.CanSwap(m.category)) GUILayout.Label("Swap needs a counterpart: Other is Place only.");
             GUILayout.Label("Placed on " + app.Targets[app.FocusIndex].Name + ": " + b.Parts.Count + "  (changing robot resets)");
             for (int i = 0; i < b.Parts.Count; i++)
             {
                 var p = b.Parts[i];
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Toggle(nudgeTarget == p, p.Entry.Module + (p.Entry.Side != PartSide.None ? " " + p.Entry.Side : "") + (p.Entry.Swapped ? " (swap)" : ""), "Button")) nudgeTarget = p;
-                if (GUILayout.Button("x", GUILayout.Width(24))) { b.Remove(p); if (nudgeTarget == p) nudgeTarget = null; GUILayout.EndHorizontal(); break; }
+                GUILayout.Box(ModuleThumb(p.Module), GUILayout.Width(56f), GUILayout.Height(56f));
+                if (GUILayout.Toggle(nudgeTarget == p, p.Entry.Module + (p.Entry.Side != PartSide.None ? " " + p.Entry.Side : "") + (p.Entry.Swapped ? " (swap)" : ""), "Button", GUILayout.Height(56f))) nudgeTarget = p;
+                if (GUILayout.Button("x", GUILayout.Width(24), GUILayout.Height(56f))) { b.Remove(p); if (nudgeTarget == p) nudgeTarget = null; GUILayout.EndHorizontal(); break; }
                 GUILayout.EndHorizontal();
             }
             if (b.Parts.Count > 0 && GUILayout.Button("Clear all")) { b.Clear(); nudgeTarget = null; }
@@ -184,6 +202,27 @@ namespace Voxel2
                 if (GUILayout.Button("Bigger")) b.Nudge(nudgeTarget, Vector3.zero, 0f, 1.1f);
                 GUILayout.EndHorizontal();
             }
+            GUILayout.Label("Add a part");
+            CategoryTabsAndList(190f);
+            var m = app.CatSelected;
+            GUILayout.Label(m == null ? "Pick a module." : "Selected: " + m.name);
+            if (m != null && PartSockets.UsesSide(m.category))
+            {
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Toggle(app.CatSide == PartSide.Left, "Left", "Button")) app.CatSide = PartSide.Left;
+                if (GUILayout.Toggle(app.CatSide == PartSide.Right, "Right", "Button")) app.CatSide = PartSide.Right;
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.BeginHorizontal();
+            GUI.enabled = m != null;
+            if (GUILayout.Button("Place")) nudgeTarget = app.PlaceSelected(false) ?? nudgeTarget;
+            GUI.enabled = m != null && b.CanSwap(m.category);
+            if (GUILayout.Button("Swap")) nudgeTarget = app.PlaceSelected(true) ?? nudgeTarget;
+            GUI.enabled = m != null && b.CanSwap(m.category);
+            if (GUILayout.Button("Restore")) b.Restore(m.category, PartSockets.UsesSide(m.category) ? app.CatSide : PartSide.None);
+            GUI.enabled = true;
+            GUILayout.EndHorizontal();
+            if (m != null && !b.CanSwap(m.category)) GUILayout.Label("Swap needs a counterpart: Other is Place only.");
             GUILayout.EndScrollView();
             GUILayout.EndArea();
         }

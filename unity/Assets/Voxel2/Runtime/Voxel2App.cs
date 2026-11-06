@@ -35,6 +35,7 @@ namespace Voxel2
         public ViewerCamera Viewer { get; private set; }
         public ChaseCamera Chase { get; private set; }
         public bool Built { get; private set; }
+        public PartThumbnails Thumbs { get; private set; }
         public DriveScheme Scheme { get; private set; } = DriveScheme.ThirdPerson;   // default: camera-relative third person
         public bool CursorLocked { get; private set; }
         public bool ShowHelp { get; set; } = true;
@@ -116,6 +117,7 @@ namespace Voxel2
         void OnDestroy()
         {
             foreach (var m in owned) if (m != null) DestroyImmediate(m);
+            Thumbs?.Dispose();
             owned.Clear(); mats.Clear(); urp.Clear();
         }
 
@@ -151,6 +153,8 @@ namespace Voxel2
             if (Built) return;
             Debug.Assert(catalogue != null && baseMaterial != null, "Voxel2App needs a catalogue and a base material", this);
             Built = true;
+            Thumbs = new PartThumbnails(this);
+            if (cam != null) cam.cullingMask &= ~(1 << PartThumbnails.ThumbLayer);   // thumbnails never reach the scene camera
             world = new GameObject("World").transform; world.SetParent(transform, false);
 
             var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -543,6 +547,7 @@ namespace Voxel2
             else
             {
                 Mode = Voxel2Mode.Viewer;
+                Thumbs.Dispose();   // the catalogue's thumbnails are freed; the Parts panel re-renders what it shows
                 Focus(FocusIndex);   // the focused robot and its build are untouched
             }
         }
@@ -636,6 +641,7 @@ namespace Voxel2
 
         void Update()
         {
+            if (Built) Thumbs.Pump();
             if (Built && Mode == Voxel2Mode.Catalogue && stageModel != null) stageModel.RotateAround(StageCenter + Vector3.up * 1.6f, Vector3.up, 30f * Time.deltaTime);
             var kb = Keyboard.current;
             if (kb == null || !Built) return;

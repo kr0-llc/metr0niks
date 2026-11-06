@@ -272,6 +272,88 @@ namespace Voxel2.Tests
         }
     }
 
+    public class Voxel2ThumbnailTests
+    {
+        static int Count<T>() where T : Object { return Resources.FindObjectsOfTypeAll<T>().Length; }
+        static long Hash(Texture t)
+        {
+            var rt = (RenderTexture)t; var prev = RenderTexture.active;
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
+            try
+            {
+                RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+                long h = 17; foreach (var c in tex.GetPixels32()) h = h * 31 + c.r * 7 + c.g * 13 + c.b * 29;
+                return h;
+            }
+            finally { RenderTexture.active = prev; Object.DestroyImmediate(tex); }
+        }
+
+        [Test] public void FramingIsScaleInvariantAndFitsTheBounds()
+        {
+            var a = ThumbFraming.Compute(30f, 90f, 45f); var b = ThumbFraming.Compute(300f, 900f, 450f);
+            Assert.AreEqual(a.OrthoSize / 30f, b.OrthoSize / 300f, 1e-4f);
+            Assert.AreEqual(a.Distance / 30f, b.Distance / 300f, 1e-4f);
+            float radius = 0.5f * Mathf.Sqrt(30f * 30f + 90f * 90f + 45f * 45f);
+            Assert.Greater(a.OrthoSize, radius, "the bounding sphere fits"); Assert.Greater(a.Distance, radius);
+            Assert.Less(a.Near, a.Distance); Assert.Greater(a.Far, a.Distance); Assert.Greater(a.Near, 0f);
+            Assert.AreEqual(1f, Mathf.Sqrt(a.DirX * a.DirX + a.DirY * a.DirY + a.DirZ * a.DirZ), 1e-4f);
+            var z = ThumbFraming.Compute(0f, 0f, 0f);
+            Assert.Greater(z.OrthoSize, 0f); Assert.IsFalse(float.IsNaN(z.Distance));
+        }
+
+        [Test] public void NinetyEightModulesGiveNinetyEightDistinctEntriesAndDisposeFreesThem()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var app = Voxel2DriveFlowTests.Make(scene);
+                var thumbs = app.Thumbs;
+                int cams = Count<Camera>(), lights = Count<Light>(), rts = Count<RenderTexture>();
+                Assert.AreEqual(0, app.Viewer.GetComponent<Camera>().cullingMask & (1 << PartThumbnails.ThumbLayer), "the scene camera ignores the thumbnail layer");
+                foreach (var m in app.Catalogue.modules) Assert.IsNull(thumbs.Get(m.name, PartThumbnails.ForModule(app, m)), "queued, not rendered yet");
+                Assert.AreEqual(98, thumbs.Pending);
+                int pumped = thumbs.Pump(5);
+                Assert.That(pumped, Is.InRange(1, 5), "a few per frame, inside the time budget");
+                Assert.AreEqual(cams, Count<Camera>(), "no thumbnail camera is left behind");
+                Assert.AreEqual(lights, Count<Light>(), "no thumbnail light is left behind");
+                while (thumbs.Pending > 0) thumbs.Pump(20, 1e9);
+                Assert.AreEqual(98, thumbs.CacheCount);
+                var seen = new HashSet<Texture>();
+                foreach (var m in app.Catalogue.modules)
+                {
+                    var t = thumbs.Get(m.name, PartThumbnails.ForModule(app, m));
+                    Assert.NotNull(t, m.name); Assert.IsTrue(seen.Add(t), "distinct texture for " + m.name);
+                }
+                Assert.AreEqual(98, seen.Count);
+                Assert.AreEqual(rts + 98, Count<RenderTexture>());
+                Assert.AreNotEqual(Hash(thumbs.Get("Head1", null)), Hash(thumbs.Get("Head3", null)), "different parts look different");
+                Assert.AreEqual(cams, Count<Camera>()); Assert.AreEqual(lights, Count<Light>());
+                thumbs.Dispose();
+                Assert.AreEqual(0, thumbs.CacheCount);
+                Assert.AreEqual(rts, Count<RenderTexture>(), "Dispose frees every RenderTexture");
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test] public void LeavingTheCatalogueFreesThumbnailsAndZipPartsRender()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var app = Voxel2DriveFlowTests.Make(scene);
+                var p = app.Catalogue.extras.parts.First(x => x.mesh != null);
+                app.Thumbs.Get("zip:" + p.name, PartThumbnails.ForPart(app, p));
+                app.SetCatalogue(true);
+                app.Thumbs.Get("Arm1", PartThumbnails.ForModule(app, app.Catalogue.modules[0]));
+                app.Thumbs.Pump(10, 1e9);
+                Assert.AreEqual(2, app.Thumbs.CacheCount);
+                app.SetCatalogue(false);
+                Assert.AreEqual(0, app.Thumbs.CacheCount, "freed on leaving the catalogue");
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+    }
+
     public class Voxel2PartsFlowTests
     {
         static ModuleEntry Mod(Voxel2App app, string name) { return app.Catalogue.modules.First(m => m.name == name); }
