@@ -55,6 +55,7 @@ namespace FrameMech.EditorTools
             cam.nearClipPlane = 0.3f; cam.farClipPlane = 900f;
             camGo.AddComponent<AudioListener>();
             var view = camGo.AddComponent<FmCamera>();
+            view.Distance = 24f; view.Yaw = 180f; view.Pitch = view.StagePitch;   // in front of the powered-off mech
 
             var pilotGo = new GameObject("Pilot") { layer = 2 };   // Ignore Raycast: the camera and the shots pass through
             pilotGo.transform.position = Vector3.up * 0.2f;
@@ -101,8 +102,14 @@ namespace FrameMech.EditorTools
 
             var looksGo = new GameObject("Looks");
             var looks = looksGo.AddComponent<FmLooks>();
+            var inkGo = new GameObject("Ink");
+            var ink = inkGo.AddComponent<FmInk>();
+            ink.Cam = cam;
+            looks.Ink = ink;
+            looks.InkLit = Shader.Find("Hardlight/InkLit");
             looks.Looks = FmLookTable.Build(n => AssetDatabase.LoadAssetAtPath<Material>($"{Pack}/Materials/Armor_M_{n}.mat"));
             looks.Sun = sun; looks.Cam = cam; looks.Floor = floor; looks.Block = block;
+            looks.Scenery = new[] { range.transform };
             looks.Dressed = new[] { targets.transform };
             pilot.Looks = looks;
             var hud = looksGo.AddComponent<FmHud>();

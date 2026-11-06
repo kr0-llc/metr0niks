@@ -15,12 +15,12 @@ namespace FrameMech
         static readonly string[][] Off = { new[] { "F", "Power up" } };
         static readonly string[][] Ground =
         {
-            new[] { "W A S D", "Move" }, new[] { "C", "Walk / run" }, new[] { "Space x2", "Slide" }, new[] { "Hold Space", "Jets" }, new[] { "Tab", "Fly" },
+            new[] { "W A S D", "Move" }, new[] { "C", "Walk / run" }, new[] { "Hold Shift", "Slide (boots on)" }, new[] { "Hold Space", "Jets" }, new[] { "Tab", "Fly" },
             new[] { "LMB", "Rockets" }, new[] { "RMB", "SAW" }, new[] { "V", "Melee" }, new[] { "E", "Shoulder cannon" }, new[] { "F", "Power down" }, new[] { "B", "Clip browser" },
         };
         static readonly string[][] Slide =
         {
-            new[] { "W A S D", "Slide" }, new[] { "Space x2", "Stop sliding (stand still)" }, new[] { "Hold Space", "Jets" }, new[] { "Tab", "Fly" },
+            new[] { "W A S D", "Slide" }, new[] { "Release Shift", "Stop" }, new[] { "Hold Space", "Jets" }, new[] { "Tab", "Fly" },
             new[] { "LMB", "Rockets" }, new[] { "RMB", "SAW" }, new[] { "E", "Shoulder cannon" },
         };
         static readonly string[][] Air = { new[] { "Hold Space", "Rise" }, new[] { "Release", "Descend" }, new[] { "W A S D", "Steer" }, new[] { "LMB", "Rockets" }, new[] { "RMB", "SAW" } };
@@ -150,7 +150,7 @@ namespace FrameMech
                 GUI.Label(new Rect(38f + KeyWidth + 14f, y, PanelWidth - KeyWidth - 30f, Row), row[1], body);
                 y += Row;
             }
-            GUI.Label(new Rect(38f, y + 6f, PanelWidth - 30f, 36f), "G variant    1-5 look    Esc mouse    F1 hide", body);
+            GUI.Label(new Rect(38f, y + 6f, PanelWidth - 30f, 36f), "G variant    1-6 look    Esc mouse    F1 hide", body);
         }
 
         void Banner(float w, float y, string text)

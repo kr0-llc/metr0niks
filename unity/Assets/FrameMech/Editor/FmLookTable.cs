@@ -3,13 +3,16 @@ using UnityEngine;
 
 namespace FrameMech.EditorTools
 {
-    // Five looks: the pack's four camo sets and a night range. Not ink yet, on purpose.
+    // Six looks: Hardlight's ink v2, the pack's four camo sets and a night range.
     public static class FmLookTable
     {
         static Color Hex(string h) { ColorUtility.TryParseHtmlString("#" + h, out var c); return c; }
 
         public static FmLook[] Build(Func<string, Material> armor) => new[]
         {
+            // Hardlight's ink v2 values (HlRunner.InkGrade): cream key, cool ambient, slate haze.
+            new FmLook { Name = "Ink", Ink = true, Armor = armor("Khaki_Color"), Floor = Hex("c9c3b4"), Block = Hex("aeb2c0"),
+                Sun = Hex("f4ecdc"), SunIntensity = 1.2f, SunAngle = new Vector3(48f, -35f, 0f), Ambient = new Color(0.34f, 0.37f, 0.5f), Sky = new Color(0.5f, 0.52f, 0.68f), FogDensity = 0.0012f },
             new FmLook { Name = "Khaki Range", Armor = armor("Khaki_Color"), Floor = Hex("8a8778"), Block = Hex("6f6c60"),
                 Sun = Hex("fff2dc"), SunIntensity = 1.6f, SunAngle = new Vector3(48f, -35f, 0f), Ambient = Hex("8b8f96"), Sky = Hex("aebcc7"), FogDensity = 0.0012f },
             new FmLook { Name = "Desert Noon", Armor = armor("Desert_Camo"), Floor = Hex("c7a26e"), Block = Hex("a97f4e"),

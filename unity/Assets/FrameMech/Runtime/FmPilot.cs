@@ -16,7 +16,7 @@ namespace FrameMech
         public FmLooks Looks;
         public FmGuns Guns;
         // Walk, run, slide and dodge are the speeds baked into the clips (Root travel over clip length).
-        public float WalkSpeed = 2.7f, RunSpeed = 12.6f, SlideSpeed = 30f, DodgeSpeed = 20f;
+        public float WalkSpeed = 2.7f, RunSpeed = 12.6f, SlideSpeed = 30f, DodgeSpeed = 20f, Accel = 45f;
         public float FlySpeed = 45f, Climb = 16f, Strafe = 22f, FlyAccel = 60f;
         public float Rise = 8f, Fall = 11f, Gravity = 30f, TurnRate = 5f, Ceiling = 120f, Bound = 390f;
 
@@ -31,9 +31,10 @@ namespace FrameMech
         CharacterController cc;
         GameObject body;
         FmMode after;
-        float lockT, dodgeT, lastSpace, spaceHeld, vy, lastYaw, yawRate;
+        float lockT, dodgeT, spaceHeld, vy, lastYaw, yawRate, speed;
         Vector3 dodge, start, flyVel;
         bool dodgeTwo, meleeTwo, reloading, turning;
+        System.Action done;
 
         void Awake()
         {
@@ -52,7 +53,7 @@ namespace FrameMech
             body.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             Drive.Anim = FmRig.Wire(body, Controller, Rig);
             Drive.Clear();
-            Looks.Dress(body);
+            Looks.Dress(body, true);
             Guns.Bind(body, Drive.Anim);
             if (Mode == FmMode.Off) Drive.Hold("Open");
             else { Mode = FmMode.Ground; Drive.Play("Idle_1"); }
@@ -74,39 +75,52 @@ namespace FrameMech
             yawRate = Mathf.Lerp(yawRate, Mathf.DeltaAngle(lastYaw, View.Yaw) / Mathf.Max(dt, 0.001f), 1f - Mathf.Exp(-12f * dt));
             lastYaw = View.Yaw;
             var input = new Vector2((k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0), (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0));
-            bool tap = false;
-            if (k.spaceKey.wasPressedThisFrame) { tap = Time.time - lastSpace < 0.3f; lastSpace = Time.time; spaceHeld = 0f; }
+            if (k.spaceKey.wasPressedThisFrame) spaceHeld = 0f;
             spaceHeld = k.spaceKey.isPressed ? spaceHeld + dt : 0f;
+            if (View.Swinging && (Mode == FmMode.Ground || Mode == FmMode.Slide))
+            {
+                // the camera is still swinging round behind the mech: hold still until it is there
+                Push(Vector3.zero, dt);
+                return;
+            }
 
             switch (Mode)
             {
-                case FmMode.Off: if (k.fKey.wasPressedThisFrame) Lock("Close", "Idle_1", FmMode.Ground); break;
+                case FmMode.Off: if (k.fKey.wasPressedThisFrame) PowerUp(); break;
                 case FmMode.Locked: Locked(dt); break;
-                case FmMode.Ground: Ground(k, input, tap, dt); break;
-                case FmMode.Slide: Slide(k, input, tap, dt); break;
+                case FmMode.Ground: Ground(k, input, dt); break;
+                case FmMode.Slide: Slide(k, input, dt); break;
                 case FmMode.Air: Air(input, dt); break;
                 case FmMode.Fly: Fly(k, input, dt); break;
                 case FmMode.Arty: Arty(k, dt); break;
             }
         }
 
-        void Lock(string clip, string then, FmMode next)
+        void Lock(string clip, string then, FmMode next, System.Action onDone = null)
         {
             Drive.Once(clip, 0.15f, then);
-            lockT = Drive.Lengths[clip]; after = next; Mode = FmMode.Locked; dodge = Vector3.zero;
+            lockT = Drive.Lengths[clip]; after = next; Mode = FmMode.Locked; dodge = Vector3.zero; done = onDone; speed = 0f;
         }
 
         void Locked(float dt)
         {
             lockT -= dt;
             Push(dodge, dt);
-            if (lockT <= 0f) { Mode = after; dodge = Vector3.zero; }
+            if (lockT > 0f) return;
+            Mode = after; dodge = Vector3.zero;
+            var d = done; done = null;
+            d?.Invoke();
         }
 
-        void Ground(Keyboard k, Vector2 input, bool tap, float dt)
+        // The camera waits for the cockpit to close, then swings round behind the mech.
+        void PowerUp() { Lock("Close", "Idle_1", FmMode.Ground, () => View.Follow(transform.eulerAngles.y)); }
+
+        void PowerDown() { Lock("Open", null, FmMode.Off, () => View.Stage(transform.eulerAngles.y, true)); }
+
+        void Ground(Keyboard k, Vector2 input, float dt)
         {
             if (k.cKey.wasPressedThisFrame) Running = !Running;
-            if (k.fKey.wasPressedThisFrame && !Guns.Combat) { Lock("Open", null, FmMode.Off); return; }
+            if (k.fKey.wasPressedThisFrame && !Guns.Combat) { PowerDown(); return; }
             if (k.tabKey.wasPressedThisFrame) { EnterFly(); return; }
             if (k.eKey.wasPressedThisFrame && Guns.Armed) { EnterArty(); return; }
             if (k.vKey.wasPressedThisFrame)
@@ -116,21 +130,26 @@ namespace FrameMech
                 Lock(meleeTwo ? "Melee_1" : "Melee_2", "Idle_1", FmMode.Ground);
                 return;
             }
-            if (tap) { Lock(Guns.Combat ? "Idle_1_to_slide_T" : "Idle_1_to_slide", "Slide_Idle_1", FmMode.Slide); return; }
             if (spaceHeld > 0.25f) { EnterAir(); return; }
             if (TryDodge(k, input)) return;
 
             var dir = Dir(input);
             bool moving = dir.sqrMagnitude > 0.01f;
+            if (k.leftShiftKey.isPressed)
+            {
+                // Shift: boots on. Standing still plays the pack's lift-off clip first.
+                if (moving) { Mode = FmMode.Slide; return; }
+                else if (k.leftShiftKey.wasPressedThisFrame) { Lock(Guns.Combat ? "Idle_1_to_slide_T" : "Idle_1_to_slide", "Slide_Idle_1", FmMode.Slide); return; }
+            }
             if (Guns.Combat)
             {
                 Face(View.Yaw, dt);
-                Push(dir * (Running && input.y >= 0f ? RunSpeed : WalkSpeed), dt);
+                Push(dir * Ramp(Running && input.y >= 0f ? RunSpeed : WalkSpeed, dir, dt), dt);
                 Drive.Go(moving ? CombatGait(input) : Turn("Idle_rot_L_T", "Idle_rot_R_T"), null);
                 return;
             }
             if (moving) Face(Quaternion.LookRotation(dir).eulerAngles.y, dt);
-            Push(dir * (Running ? RunSpeed : WalkSpeed), dt);
+            Push(dir * Ramp(Running ? RunSpeed : WalkSpeed, dir, dt), dt);
             Drive.Go(moving ? (Running ? "Idle_Run_F" : "Walk_F") : null, "Idle_1");
             if (!moving) Drive.Settle("Idle_1");
         }
@@ -143,17 +162,24 @@ namespace FrameMech
             return turning ? (yawRate < 0f ? left : right) : null;
         }
 
-        void Slide(Keyboard k, Vector2 input, bool tap, float dt)
+        // Slide is held on Shift. Letting go while moving drops straight back to walk or run (the speed eases down); letting go
+        // standing still plays the pack's land clip.
+        void Slide(Keyboard k, Vector2 input, float dt)
         {
             if (k.tabKey.wasPressedThisFrame) { EnterFly(); return; }
             if (k.eKey.wasPressedThisFrame && Guns.Armed) { EnterArty(); return; }
             if (TryDodge(k, input)) return;
             var dir = Dir(input);
             bool moving = dir.sqrMagnitude > 0.01f;
-            if (tap && !moving) { Lock("Slide_to_Idle_1", "Idle_1", FmMode.Ground); return; }
+            if (!k.leftShiftKey.isPressed)
+            {
+                if (moving || speed > WalkSpeed * 3f) { Mode = FmMode.Ground; Drive.Go(null, null); return; }
+                Lock("Slide_to_Idle_1", "Idle_1", FmMode.Ground);
+                return;
+            }
             if (spaceHeld > 0.25f) { EnterAir(); return; }
             Face(View.Yaw, dt);
-            Push(dir * SlideSpeed, dt);
+            Push(dir * Ramp(SlideSpeed, dir, dt), dt);
             Drive.Go(moving ? SlideGait(input) : Turn("Slide_rot_L", "Slide_rot_R"), "Slide_Idle_1");
             if (!moving) Drive.Settle("Slide_Idle_1");
         }
@@ -169,7 +195,7 @@ namespace FrameMech
             vy = spaceHeld > 0f && transform.position.y < Ceiling ? Rise : -Fall;
             Face(View.Yaw, dt);
             cc.Move((Dir(input) * SlideSpeed * 0.6f + Vector3.up * vy) * dt);
-            if (vy < 0f && cc.isGrounded) Lock("Jump_Idle_Fall_End", "Slide_Idle_1", FmMode.Slide);
+            if (vy < 0f && cc.isGrounded) Lock("Jump_Idle_Fall_End", "Idle_1", FmMode.Ground);
         }
 
         void EnterFly()
@@ -270,6 +296,13 @@ namespace FrameMech
         {
             float y = Mathf.LerpAngle(transform.eulerAngles.y, yaw, 1f - Mathf.Exp(-TurnRate * dt));
             transform.rotation = Quaternion.Euler(0f, y, 0f);
+        }
+
+        // The mover eases to the target speed, so a slide ends with a glide instead of a stop, and a walk does not jump to 30 m/s.
+        float Ramp(float target, Vector3 dir, float dt)
+        {
+            speed = Mathf.MoveTowards(speed, dir.sqrMagnitude > 0.01f ? target : 0f, Accel * dt);
+            return speed;
         }
 
         void Push(Vector3 velocity, float dt)
