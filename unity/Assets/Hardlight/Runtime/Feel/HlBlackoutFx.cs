@@ -35,8 +35,8 @@ namespace Hardlight.Runtime.Feel
     // the raid's circles every frame, so it cannot disagree with the sim:
     //   an ink-black dome of brush strokes round the circle (ribs, a heavy ground ring, two latitude bands) that boils a few times a second,
     //   a ragged ink vignette on the screen edge when the mech (or the camera) is inside or within sixteen metres,
-    //   a black scribble over the eye lamps of every enemy inside (the sim cuts their sight to BlackoutSight there), with a static crackle
-    //   the first moment each one goes blind, and a low static thump when the mech crosses the edge.
+    //   a black scribble over the eye lamps of every enemy the circle has shut off (Enemy.Off > 0; GDD-D76 removed the sight rule), with a static crackle
+    //   the first moment each one goes dark, and a low static thump when the mech crosses the edge.
     // The old cyan ring and static columns (HlPowerFx) stay: they say "power", the dome says "here".
     public sealed class HlBlackoutFx : MonoBehaviour
     {
@@ -220,15 +220,15 @@ namespace Hardlight.Runtime.Feel
             if (show) vignette.color = new Color(1, 1, 1, Mathf.Clamp01(VignetteAlpha * breath));
         }
 
-        // A scribbled-out eye on every enemy standing in a circle: a zigzag of black strokes hung just in front of the lamps, facing the camera.
+        // A scribbled-out eye on every shut-off enemy: a zigzag of black strokes hung just in front of the lamps, facing the camera.
         void TickBlind(Raid raid, float t, Vector3 camPos)
         {
             foreach (var s in scribbles.Values) s.Used = false;
             int count = 0;
-            if (raid.Blackouts.Count > 0)
+            {
                 foreach (var en in raid.Enemies)
                 {
-                    if (!en.Alive || en.Dropping || !raid.InBlackout(en.X, en.Z)) continue;
+                    if (!en.Alive || en.Dropping || en.Off <= 0f) continue;       // shut off by the sim, not merely inside a circle
                     count++;
                     if (!scribbles.TryGetValue(en.Id, out var sc))
                     {
@@ -260,6 +260,7 @@ namespace Hardlight.Runtime.Feel
                         feel.Bursts.Emit(Burst.Sparks, centre + toCam * en.R, 6, toCam, 0.8f, InkBlack);
                     }
                 }
+            }
             BlindEnemies = count;
             drop.Clear();
             foreach (var kv in scribbles) if (!kv.Value.Used) drop.Add(kv.Key);

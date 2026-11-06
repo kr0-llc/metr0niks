@@ -48,6 +48,11 @@ namespace Hardlight.Runtime.Feel
         // Netsight (the held breath, 0..1): the raid track ducks and the Netsight track fades in under it.
         public static float DuckGain(float breath) => 1f - NetsightDuck * Mathf.Clamp01(breath);
         public static float LayerGain(float breath) => NetsightLayer * Mathf.Clamp01(breath);
+
+        // Blackout (GF-8): the street goes quiet, so the raid track ducks while any circle is live and recovers over one second after the last one ends.
+        public const float BlackoutDuck = 0.45f, BlackoutIn = 0.3f, BlackoutOut = 1f;
+        public static float BlackoutGain(float k) => 1f - BlackoutDuck * Mathf.Clamp01(k);
+        public static float BlackoutStep(float k, bool live, float dt) => Mathf.MoveTowards(Mathf.Clamp01(k), live ? 1f : 0f, Mathf.Clamp(dt, 0f, 0.1f) / (live ? BlackoutIn : BlackoutOut));
     }
 
     // The music player: two sources that crossfade as the game state changes, a stinger for extract, win and defeat, and a Netsight layer.
@@ -63,6 +68,7 @@ namespace Hardlight.Runtime.Feel
         bool stingDone; MusicCue sting;
         public MusicCue Current { get; private set; }
         public float MainGain { get; private set; }
+        public float BlackoutK { get; private set; }     // 0 street as usual, 1 fully ducked for a live Blackout
 
         public static HlMusic Create(HlGame g, HlRunner r)
         {
@@ -108,7 +114,9 @@ namespace Hardlight.Runtime.Feel
             float dt = Time.unscaledDeltaTime;
             float step = dt / (MusicPlan.Loops(Current) ? MusicPlan.Fade : MusicPlan.StingFade);
             MainGain = Mathf.MoveTowards(MainGain, vol * MusicPlan.DuckGain(breath), step * Mathf.Max(vol, 0.05f));
-            main.volume = vol <= 0.001f ? 0f : MainGain;
+            bool blackout = run != null && run.Raid != null && game.Phase == Phase.Raid && run.Raid.Blackouts.Count > 0 && MusicPlan.Loops(Current);
+            BlackoutK = MusicPlan.BlackoutStep(BlackoutK, blackout, dt);
+            main.volume = vol <= 0.001f ? 0f : MainGain * MusicPlan.BlackoutGain(BlackoutK);
             other.volume = Mathf.MoveTowards(other.volume, 0f, dt / MusicPlan.Fade);
             if (other.isPlaying && other.volume <= 0.001f) other.Stop();
             if (!MusicPlan.Loops(Current) && !stingDone && main.clip != null && main.time >= main.clip.length - 0.1f) { stingDone = true; main.Stop(); }

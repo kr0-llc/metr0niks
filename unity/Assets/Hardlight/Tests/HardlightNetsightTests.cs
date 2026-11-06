@@ -23,8 +23,7 @@ namespace Hardlight.Tests
 
         static Chunk FirstPillar(Raid r) { foreach (var c in r.District.Chunks) if (c.Kind == ChunkKind.Pillar && c.State == ChunkState.Standing) return c; return null; }
 
-        // Opens the overlay for pilot `who`, presses the slot that holds `p` in that pilot's hand (default hand: Blackout 1, Structural mark 2,
-        // Ping 3), casts at the point, lets go. For a power outside the default hand, set the hand first (Hand()).
+        // Opens the overlay for pilot `who`, presses the slot that holds `p` in that pilot's hand (default hand: Blackout 1, Decoy 2; Ping is R), casts at the point, lets go. For a power outside the default hand, set the hand first (Hand()).
         static void Cast(Raid r, Power p, float x, float y, float z, int who = 0) => CastSlot(r, SlotOf(r, who, p), x, y, z, who, true);
 
         static int SlotOf(Raid r, int who, Power p) { var h = r.Mechs[who].Loadout.Hand; for (int i = 0; i < h.Length; i++) if (h[i] == (byte)p) return i + 1; return 1; }

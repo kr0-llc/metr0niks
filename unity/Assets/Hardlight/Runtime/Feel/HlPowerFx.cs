@@ -6,28 +6,23 @@ using UnityEngine.Rendering;
 namespace Hardlight.Runtime.Feel
 {
     // The street-side feel of the Netsight powers (M3 juice), views only. It reads the raid's Brownout circles and
-    // marked pillars and the Bandwidth meter every frame, so it can never disagree with the sim:
+    // Bandwidth meter every frame, so it can never disagree with the sim:
     //   Brownout: a cyan ink ring on the ground, a dark rim ring above it, flickering static columns between them and
     //             ink puffs bleeding up from the edge, all fading out over the circle's last 2 s, a tick for the last 3 s.
-    //   Structural mark: a pulsing crack glow up the pillar and a creak hum until it breaks.
     //   Bandwidth: a tick on every gain, pitched up as the meter fills.
     //   Netsight: the Tab whoosh in and out and the held-breath audio (slower, low-passed) while it is open.
     public sealed partial class HlPowerFx : MonoBehaviour
     {
         sealed class Dome { public LineRenderer Ground, Rim, Statics; public Material Mat; public float PrevT = -1, Puff; }
-        sealed class Crack { public int Chunk; public LineRenderer[] Lines; }
 
         HlRunner runner; HlFeel feel;
         readonly List<Dome> domes = new List<Dome>();
-        readonly List<Crack> cracks = new List<Crack>();
-        Material crackMat;
         float prevBw = -1; bool wasOpen; float lastTick = -9;
         static readonly Color Cyan = new Color(0.27f, 0.88f, 1f), InkDark = new Color(0.05f, 0.04f, 0.12f), Hot = new Color(1f, 0.31f, 0.6f);
         const int Seg = 64, Columns = 22;
         uint rng = 4242u;
 
         public int ActiveDomes { get; private set; }
-        public int ActiveCracks => cracks.Count;
 
         public void Init(HlRunner r, HlFeel f) { runner = r; feel = f; }
 
@@ -60,8 +55,7 @@ namespace Hardlight.Runtime.Feel
         {
             foreach (var d in domes) { Destroy(d.Ground.gameObject); Destroy(d.Rim.gameObject); Destroy(d.Statics.gameObject); Destroy(d.Mat); }
             domes.Clear();
-            foreach (var c in cracks) foreach (var l in c.Lines) Destroy(l.gameObject);
-            cracks.Clear(); HandClear();
+            HandClear();
             prevBw = LocalBw();
             if (feel != null && feel.Audio != null) feel.Audio.SetMarkHum(null, 0);
         }
@@ -76,66 +70,6 @@ namespace Hardlight.Runtime.Feel
                 feel.Bursts.Emit(Burst.Sparks, at, 14, Vector3.up, 1.1f, InkDark);
             }
             HandOnSim(e);
-        }
-
-        // ---- Structural mark: jagged cracks climbing all four faces of the pillar
-
-        void AddCrack(int id)
-        {
-            var d = runner.Raid.District;
-            if (id < 0 || id >= d.Chunks.Count) return;
-            foreach (var c0 in cracks) if (c0.Chunk == id) return;
-            var c = d.Chunks[id];
-            if (crackMat == null) crackMat = NewNeon("hl mark crack");
-            var crack = new Crack { Chunk = id, Lines = new LineRenderer[4] };
-            uint s = (uint)(id * 2654435761u + 17u);
-            float y0 = c.MinY + 0.5f, y1 = c.MaxY + 1f;
-            int n = Mathf.Clamp(Mathf.RoundToInt((y1 - y0) / 1.2f), 5, 28);
-            for (int f = 0; f < 4; f++)
-            {
-                var lr = Line("mark crack " + f, crackMat, 0.22f, false);
-                lr.positionCount = n + 1; lr.startColor = Hot; lr.endColor = new Color(1f, 0.8f, 0.45f);
-                float u = 0.5f;
-                for (int i = 0; i <= n; i++)
-                {
-                    s ^= s << 13; s ^= s >> 17; s ^= s << 5;
-                    u = Mathf.Clamp(u + ((s & 0xffff) / 65535f - 0.5f) * 0.45f, 0.1f, 0.9f);
-                    float y = Mathf.Lerp(y0, y1, i / (float)n);
-                    Vector3 p;
-                    switch (f)
-                    {
-                        case 0: p = new Vector3(Mathf.Lerp(c.MinX, c.MaxX + 1, u), y, c.MinZ - 0.08f); break;
-                        case 1: p = new Vector3(Mathf.Lerp(c.MinX, c.MaxX + 1, u), y, c.MaxZ + 1.08f); break;
-                        case 2: p = new Vector3(c.MinX - 0.08f, y, Mathf.Lerp(c.MinZ, c.MaxZ + 1, u)); break;
-                        default: p = new Vector3(c.MaxX + 1.08f, y, Mathf.Lerp(c.MinZ, c.MaxZ + 1, u)); break;
-                    }
-                    lr.SetPosition(i, p);
-                }
-                crack.Lines[f] = lr;
-            }
-            cracks.Add(crack);
-        }
-
-        void TickCracks(float t)
-        {
-            var d = runner.Raid.District;
-            Vector3? hum = null; float humVol = 0;
-            var focus = runner.Chase != null ? runner.Chase.Pivot : Vector3.zero;
-            for (int i = cracks.Count - 1; i >= 0; i--)
-            {
-                var k = cracks[i]; var c = d.Chunks[k.Chunk];
-                if (c.State == ChunkState.Falling || c.State == ChunkState.Gone)
-                {
-                    foreach (var l in k.Lines) Destroy(l.gameObject);
-                    cracks.RemoveAt(i); continue;
-                }
-                var centre = new Vector3(c.CentreX, c.CentreY, c.CentreZ);
-                float v = 0.55f * FeelCues.Falloff(Vector3.Distance(centre, focus));
-                if (v > humVol) { humVol = v; hum = centre; }
-            }
-            if (crackMat != null) crackMat.SetFloat("_Intensity", 1.2f + 3.2f * PowerFx.MarkPulse(t, FeelSettings.Reduced));
-            // quiet: a warning under the fight, not a sound of its own
-            feel.Audio.SetMarkHum(hum, humVol * 0.5f);
         }
 
         // ---- Brownout
@@ -209,7 +143,7 @@ namespace Hardlight.Runtime.Feel
             if (runner == null || runner.Raid == null || feel.Audio == null) return;
             float t = Time.unscaledTime;
             TickBrownouts(t);
-            TickCracks(t); HandTick(t, Time.deltaTime);
+            HandTick(t, Time.deltaTime);
             float bw = LocalBw();
             if (prevBw >= 0 && PowerFx.Gained(prevBw, bw) && t - lastTick > 0.07f)
             {

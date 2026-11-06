@@ -32,7 +32,7 @@ namespace Hardlight.Runtime
         public const float HandScale = 0.72f, HandStep = 212f, HandY = 58f, NetY = 148f;
         public const float HudBottom = 240f, HudTopLeftW = 540f, HudTopLeftH = 260f;   // px at 1080 p: the strip the hand covers, and the P1 panel's corner (pod arrows keep out of both)
         Image bw;
-        RectTransform bossRoot; Image bossFill, bossTrack; Text bossWeak; readonly Image[] bossPip = new Image[3]; float bossShown = -1; int bossPhaseShown = -1;   // the boss bar (QA UX-2)
+        RectTransform bossRoot; Image bossFill, bossTrack, bossResist; Text bossResistLabel; Text bossWeak; readonly Image[] bossPip = new Image[3]; float bossShown = -1; int bossPhaseShown = -1;   // the boss bar (QA UX-2)
         RectTransform tipRoot, abilRoot, pingRoot; bool tipDismissed, tipForce; Image pingCard, netPip; Image abilFill, pingFill; Text abilName, abilState, pingState;
         RectTransform crosshair, comboRoot, titleRoot, endRoot, combatRoot, arrowsRoot;
         readonly List<Image> arrows = new List<Image>();
@@ -160,6 +160,11 @@ namespace Hardlight.Runtime
                 for (int i = 0; i < 3; i++) bossPip[i] = Img(bossRoot, "Phase" + (i + 1), Hardlight.Runtime.Ui.NetsightArt.Disc(), PInk.Hex("a39d93"), new Vector2(-352 + 32 + i * 28, -26), new Vector2(18, 18), new Vector2(0.5f, 0.5f));
                 bossWeak = Label(bossRoot, "WEAK POINT", shout, 54, PInk.Pink, new Vector2(0, -78), 4f); bossWeak.rectTransform.anchorMin = bossWeak.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
                 bossWeak.rectTransform.anchoredPosition = new Vector2(40, -62);
+                // the Blackout resist: a cyan strip along the track's foot and a RESISTED label that drains over the boss's 3 s shut-off, so the shrug reads as resistance (GF-2)
+                bossResist = Img(bossRoot, "Resist", null, PInk.Cyan, new Vector2(40, -11), new Vector2(660, 8), new Vector2(0.5f, 0.5f));
+                { var rr = bossResist.rectTransform; rr.pivot = new Vector2(0f, 0.5f); rr.anchoredPosition = new Vector2(40 - 330, -11); }   // drains from the right, so it is sized, not filled
+                bossResistLabel = Label(bossRoot, "RESISTED", shout, 22, PInk.Cyan, new Vector2(40, 2), 3f); bossResistLabel.rectTransform.sizeDelta = new Vector2(300, 30);
+                bossResist.gameObject.SetActive(false); bossResistLabel.gameObject.SetActive(false);
                 bossRoot.gameObject.SetActive(false); bossWeak.gameObject.SetActive(false);
             }
             toast = Label(combatRoot, "", letter, 46, paper, Vector2.zero, 3f);
@@ -228,6 +233,10 @@ namespace Hardlight.Runtime
                 case HlEv.Overheat: Toast("Overheated: guns locked"); break;
                 case HlEv.ChunkFall: if (e.B == (int)ChunkKind.Span) Toast("Span coming down!"); break;
                 case HlEv.EnemySpawn: if (e.V > 0) Toast("Elite walker inbound"); break;
+                case HlEv.EnemyOff:
+                    if (Hardlight.Runtime.Feel.OffLook.HintDue(PlayerPrefs.GetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 0) == 1, e.B))
+                    { PlayerPrefs.SetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 1); Toast(Hardlight.Runtime.Feel.OffLook.HintText); }
+                    break;
                 case HlEv.PowerDenied: if (e.A != localIdx) break; Toast(e.V >= 2 ? "Ping cooling down" : "You need more bandwidth"); chipShake = 0.3f; break;
                 case HlEv.PowerCast: { var pw = (Power)e.B; var nm = NetsightView.Name(pw); Toast(nm.Substring(0, 1) + nm.Substring(1).ToLowerInvariant()); break; }
             }
@@ -244,6 +253,9 @@ namespace Hardlight.Runtime
             if (!on) { bossShown = -1; bossPhaseShown = -1; bossWeak.gameObject.SetActive(false); return; }
             float share = Mathf.Clamp01(boss.Hp / Mathf.Max(1f, boss.MaxHp));
             bossFill.fillAmount = share;
+            bool resist = boss.Off > 0f;
+            if (bossResist.gameObject.activeSelf != resist) { bossResist.gameObject.SetActive(resist); bossResistLabel.gameObject.SetActive(resist); }
+            if (resist) bossResist.rectTransform.sizeDelta = new Vector2(660f * Hardlight.Runtime.Feel.OffLook.ResistShare(boss.Off), 8f);
             if (boss.Phase != bossPhaseShown) { bossPhaseShown = boss.Phase; for (int i = 0; i < 3; i++) bossPip[i].color = i + 1 < boss.Phase ? PInk.Hex("5b564e") : i + 1 == boss.Phase || (boss.Phase == 0 && i == 0) ? PInk.Pink : PInk.Hex("a39d93"); }
             bool weak = boss.Weak > 0f;
             bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;

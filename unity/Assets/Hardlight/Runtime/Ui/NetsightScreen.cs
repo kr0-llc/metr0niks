@@ -165,7 +165,7 @@ namespace Hardlight.Runtime.Ui
             var rows = new (Sprite s, Color c, string text)[]
             {
                 (NetsightArt.Mech(), CrewPink, "CREW  ·  P1, P2"), (NetsightArt.Drone(), EnemyRed, "DRONE"), (NetsightArt.Walker(), EnemyRed, "WALKER"),
-                (NetsightArt.Crown(), MarkAmber, "ELITE  (crown)"), (NetsightArt.Crate(), PodCyan, "POD  ·  landing or ready"), (NetsightArt.Pillar(), MarkAmber, "MARKED PILLAR"),
+                (NetsightArt.Crown(), MarkAmber, "ELITE  (crown)"), (NetsightArt.Crate(), PodCyan, "POD  ·  landing or ready"),
                 (NetsightArt.MechHolo(), CrewPink, "DECOY  ·  hologram"),
             };
             float h = 56 + rows.Length * 36 + 40;

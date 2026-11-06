@@ -14,6 +14,7 @@ namespace Hardlight.Runtime
     {
         EnemyView host; Transform core, doorL, doorR, arm, rootShake; GameObject[] vents = new GameObject[3]; LineRenderer slamLine, slamRing;
         float open, raise; int lastPhase;
+        float prevOff, offAge = -1f;         // Blackout: a boss shuts off for 3 s and shrugs it: a quick shudder and a flash at the start (GF-2)
 
         public static BossView Attach(EnemyView host, Enemy e)
         {
@@ -74,7 +75,17 @@ namespace Hardlight.Runtime
             float t = Time.time;
             // phase 3 shakes; a roar shakes harder
             float shake = (e.Phase >= 3 ? 0.12f : 0f) + (e.State == EState.Roar ? 0.35f : 0f);
-            rootShake.localPosition = new Vector3(Mathf.Sin(t * 53f) * shake, 0, Mathf.Cos(t * 47f) * shake);
+            if (e.Off > 0f && prevOff <= 0f) offAge = 0f;
+            prevOff = e.Off;
+            float sh = 0f;
+            if (offAge >= 0f)
+            {
+                offAge += Time.deltaTime;
+                if (offAge >= Hardlight.Runtime.Feel.OffLook.ShudderSeconds) offAge = -1f;
+                else sh = Hardlight.Runtime.Feel.OffLook.Shudder(offAge, Hardlight.Runtime.Feel.FeelSettings.Reduced);
+            }
+            host.ExtraFlash = offAge >= 0f && offAge < 0.3f ? Hardlight.Runtime.Feel.FeelSettings.Flash(0.6f * (1f - offAge / 0.3f)) : 0f;
+            rootShake.localPosition = new Vector3(Mathf.Sin(t * 53f) * shake + sh, 0, Mathf.Cos(t * 47f) * shake);
             // weak point
             bool weak = e.Weak > 0;
             open = Mathf.MoveTowards(open, weak ? 1f : 0f, Time.deltaTime * 5f);

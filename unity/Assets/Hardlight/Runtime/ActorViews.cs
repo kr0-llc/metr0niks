@@ -363,6 +363,7 @@ namespace Hardlight.Runtime
             cur = new Vector3(e.X, e.Y, e.Z); curHead = e.Head;
         }
 
+        public float ExtraFlash;     // a one-shot flash a kit view asks for (the boss's Blackout resist); 0 when none
         bool shownOff; MaterialPropertyBlock offBlock;
         float rebootT, spin, spinRate = 720f;     // Blackout: a flash when it comes back on; a shut-off drone's rotors spin down (a slow turn of the whole body)
 
@@ -391,6 +392,7 @@ namespace Hardlight.Runtime
             transform.rotation = Quaternion.Euler(0, Mathf.LerpAngle(prevHead, curHead, alpha) * Mathf.Rad2Deg, 0);
             float flash = Mathf.Clamp01(e.Flash / 0.12f);
             if (rebootT > 0f) { rebootT -= Time.deltaTime; flash = Mathf.Max(flash, Mathf.Clamp01(rebootT / 0.3f)); }
+            flash = Mathf.Max(flash, ExtraFlash);
             foreach (var m in mats) m.SetFloat("_Flash", flash * 0.8f);
             float t = Time.time + Id;
             float stag = e.Stag > 0 ? 1 : 0;

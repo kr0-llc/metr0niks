@@ -21,6 +21,7 @@ namespace Hardlight.Runtime.Feel
         public HlPowerFx Power { get; private set; }
         public HlPodFx Pods { get; private set; }
         public HlBlackoutFx Blackout { get; private set; }
+        public HlOffFx Off { get; private set; }
         public HlDashFx Dash { get; private set; }
         public HlAmbience Ambience { get; private set; }
         public ItemFx Items { get; private set; }
@@ -51,6 +52,7 @@ namespace Hardlight.Runtime.Feel
             Power = gameObject.AddComponent<HlPowerFx>(); Power.Init(runner, this);
             Pods = gameObject.AddComponent<HlPodFx>(); Pods.Init(runner, this);
             Blackout = gameObject.AddComponent<HlBlackoutFx>(); Blackout.Init(runner, this);
+            Off = gameObject.AddComponent<HlOffFx>(); Off.Init(runner, this);
             Dash = gameObject.AddComponent<HlDashFx>(); Dash.Init(runner, this);
             Ambience = gameObject.AddComponent<HlAmbience>(); Ambience.Init(runner, this);
             Items = gameObject.AddComponent<ItemFx>(); Items.Init(runner, this);
@@ -74,6 +76,7 @@ namespace Hardlight.Runtime.Feel
             Pods.OnSim(e);
             Items.OnSim(e, cue);
             Polish.OnSim(e);
+            Off.OnSim(e);
             Roster.OnSim(e);
             Tells.OnSim(e);
             if (RosterExtras.HoldsFrame(e.Type)) HitStop(cue.HitStop, e.A);          // the shield plate shattering, the boss's slam and fall: a held beat (capped like the rest)
@@ -244,7 +247,7 @@ namespace Hardlight.Runtime.Feel
             if (runner.Raid != seenRaid)
             {
                 seenRaid = runner.Raid;
-                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); Audio.StopHum(); Power.Clear(); Blackout.Clear(); Dash.Clear(); holdT = 0; easeT = 0; RestoreMech();
+                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); Audio.StopHum(); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); holdT = 0; easeT = 0; RestoreMech();
                 Dressing.Build(runner.Raid.District, runner.Seed);
                 if (runner.Chase != null) runner.Chase.Pitch = HlLook.StartPitch;
             }

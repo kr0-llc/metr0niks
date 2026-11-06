@@ -118,6 +118,11 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.SniperLeap: d = Mix(Sweep(0.35f, 180f, 700f, 0.4f, false), NoiseBurst(0.3f, 0.35f, 2500f, 8f), Thump(0.1f, 90f, 0.5f, 0.6f, 1500f)); break;
                 case Sfx.SniperLand: d = Mix(Thump(0.3f, 60f, 0.9f, 0.8f, 1400f), NoiseBurst(0.18f, 0.5f, 1800f, 12f), Metal(0.15f, 420f, 0.3f)); break;
                 case Sfx.BossDown: d = Mix(Thump(2.2f, 32f, 1f, 1f, 800f), NoiseBurst(2.0f, 0.8f, 1200f, 1.5f), Grains(1.6f, 0.6f), Chord(1.0f, new[] { 196f, 147f }, 0.3f)); break;
+                // Blackout: a descending groan with a click; a whine falling from 1900 to 220 Hz (the view plays it at the pitch that fits the fall); a rising two-note blip; a low two-tone drone that does not resolve
+                case Sfx.OffDown: d = Mix(Sweep(0.35f, 700f, 120f, 0.45f, true), Tone(0.04f, 1500f, 0.3f, 60f, true)); break;
+                case Sfx.FallWhine: d = Sweep(1.4f, 1900f, 220f, 0.4f, false); break;
+                case Sfx.Reboot: d = Mix(Tone(0.06f, 1200f, 0.4f, 40f), Tone(0.1f, 1800f, 0.4f, 30f), NoiseBurst(0.05f, 0.25f, 6000f, 20f)); break;
+                case Sfx.BossResist: d = Mix(Tone(0.8f, 82f, 0.7f, 2.2f, true), Tone(0.8f, 87f, 0.5f, 2.2f, true), Thump(0.35f, 60f, 0.8f, 0.4f, 900f)); break;
                 default: d = new float[64]; break;
             }
             Normalise(d, 0.92f);

@@ -23,6 +23,8 @@ namespace Hardlight.Runtime.Feel
         BossPhase, BossRoar, BossSlamTell, BossSlam, BossWeak, BossDown,
         // kr0's first play: the tick's fuse and blast, the sniper's leap and landing; appended so the earlier indices never move
         TickBeep, TickBoom, SniperLeap, SniperLand,
+        // Blackout feel (GDD-D76): a power-down groan, the falling drone's whine (it ends in silence), a reboot blip, the boss's low 'resisted' note
+        OffDown, FallWhine, Reboot, BossResist,
     }
 
     public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet, RedCharge }
@@ -107,6 +109,14 @@ namespace Hardlight.Runtime.Feel
                 // M3: a cast is a deliberate act, so it gets a sting, a nudge and a small punch; a denial is a short buzz
                 case HlEv.PowerCast: return new Cue { Sound = e.B == 1 ? Sfx.BrownoutCast : e.B == 3 ? Sfx.PingCast : e.B == 4 ? Sfx.DecoyCast : e.B == 5 ? Sfx.SupplyCast : Sfx.MarkCast, Volume = 0.9f, Pitch = 1f, Trauma = 0.12f, Punch = -2.5f };
                 case HlEv.PowerDenied: return new Cue { Sound = Sfx.PowerBuzz, Volume = 0.5f, Pitch = 1f, Gap = 0.15f };
+                // Blackout (GDD-D76): the groan of a lamp going out; a boss answers with its own low note and a shake (it shrugs, it is not broken);
+                // a short blip as one reboots; a heavy thud for a shut-off drone that lands. The drone's falling whine is HlOffFx (it must stop on the landing).
+                case HlEv.EnemyOff:
+                    return e.B == (int)EnemyKind.Boss
+                        ? new Cue { Sound = Sfx.BossResist, Volume = 0.9f, Pitch = 1f, Trauma = OffLook.BossTrauma, World = true }
+                        : new Cue { Sound = Sfx.OffDown, Volume = 0.3f, Pitch = 1f, World = true, Gap = 0.08f };
+                case HlEv.EnemyOn: return new Cue { Sound = Sfx.Reboot, Volume = 0.3f, Pitch = 1f, World = true, Gap = 0.08f };
+                case HlEv.DroneDown: return new Cue { Sound = Sfx.Land, Volume = 0.85f, Pitch = 0.7f, Trauma = 0.22f, World = true, Gap = 0.05f };
                 case HlEv.BlackoutEnd: return new Cue { Sound = Sfx.Whoosh, Volume = 0.3f, Pitch = 1.5f };
                 // M2: a pod taken, a contract paid
                 // taken by a mech (V >= 0): a pop of sparks and a nudge so the pickup lands; by an enemy (V < 0): the lower, flatter sound only
