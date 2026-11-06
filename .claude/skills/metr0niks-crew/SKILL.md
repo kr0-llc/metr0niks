@@ -21,7 +21,7 @@ Claude is the orchestrator. It does not build, review or audit a slice itself: i
 | New art | art-director (its full per-run image cap as variations of one view, where credits allow), critic on the drafts against canon sheets and the style guide, review page with the 3 kept | Spec, drafts, review page; kr0 marks keep, fix or drop |
 | City layout in a level lab or level (networks, districts, building types) | city-planner before the architect, then the usual route; city-planner again in review mode on the verifier's captures | It owns `design/city-planning.md`; its checks become EditMode tests |
 | Look of the game (shaders, outlines, hatching, materials, animation feel) | tech-artist in `review` mode; then the usual route with tech-artist as the builder of claimed look files, art-director checks captures against canon | Reviews are read-only; edits only in files the plan claims |
-| Play test a Hardlight build (difficulty, feel, UI/UX), after a verified push and before kr0 plays | playtester (kiter, ace and hands-on passes, dev console scenarios); findings go to the implementer and juicer |
+| Play test a Hardlight build (difficulty, feel, UI/UX), after a verified push and before kr0 plays | playtester (kiter, ace and hands-on passes, dev console scenarios); findings go to the implementer and juicer | Read-only on code; reports in `feedback/synthetic/qa/` |
 | Question, research note, board or doc tidy | none | Answer or edit directly. The crew is for changes to the game |
 
 The architect's **Specialists** line overrides the defaults above for that slice. When the route is unclear, take the larger one and say which you chose.
@@ -62,6 +62,5 @@ One builder at a time; specialists may run in parallel. Each agent ends with a n
 ## 5. Tell kr0
 
 Anything that needs kr0's mark or answer goes on the **Review Desk** (`review/README.md`): set the art spec to `review`, put lore or text in `_proposed/`, a decision row as Proposed, or a question in `review/questions.json`; then `npm run review:build` and republish the desk to its URL. Before planning, `npm run review:list` and read new marks (ArtifactData list `marks` on the desk, then `npm run review:apply`). Never build a separate review or marks page.
-
 
 Mirror the route as the thread's checklist (one line per agent) so kr0 sees which step is running. Reply when a slice is Done, blocked, or needs a decision, with the captures attached as images kr0 can open on a phone.
