@@ -35,7 +35,7 @@ updated: 2026-11-06
 - "Security says remain calm. I say run."
 - "Not your business. Watch the drone."
 - "Okay. Breathe. One wall at a time."
-- "Four out, four back. That's the only score I keep."
+- "Everyone out, everyone back. That's the only score I keep."
 - Consolidated from the three critic-kept takes on kr0's word, 2026-11-06: "consolidate these to dz33's voice" (`content/text/npc/2026-11-04-dz33-voice.yaml`).
 
 ## Backstory

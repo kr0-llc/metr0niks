@@ -1,0 +1,280 @@
+{
+  "agent": "narrative-consistency",
+  "request_id": "2026-11-06-story-names-canon",
+  "date": "2026-11-06",
+  "mode": "audit",
+  "brief": {
+    "request_id": "2026-11-06-story-names-canon",
+    "mode": "audit",
+    "question": "After LORE-D5 (eight entries canon) and LORE-D6 (Metr0niks world city, The State, The Krew), do lore, motives and rules contradict each other?",
+    "scope": [
+      "lore/characters/",
+      "lore/factions/",
+      "lore/places/",
+      "lore/terms/term.nutrient-plus.md",
+      "lore/bible.md",
+      "design/gdd.md#overview",
+      "design/gdd.md#story",
+      "decisions/lore-decisions.md",
+      "content/text/codex/2026-11-02-unit-codex.yaml",
+      "content/text/npc/2026-11-04-dz33-voice.yaml"
+    ],
+    "change_ref": "b36f09e, 420dcfe",
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "lore/bible.md" },
+    { "path": "lore/style.md" },
+    { "path": "lore/characters/char.dz33.md" },
+    { "path": "lore/characters/char.dao-mandela.md" },
+    { "path": "lore/characters/char.spooky-j.md" },
+    { "path": "lore/factions/faction.megacorps.md" },
+    { "path": "lore/factions/faction.crew.md" },
+    { "path": "lore/factions/faction.government.md" },
+    { "path": "lore/places/place.the-city.md" },
+    { "path": "lore/places/place.chop-shop.md" },
+    { "path": "lore/places/place.night-bazaar.md" },
+    { "path": "lore/places/place.uplink-crowns.md" },
+    { "path": "lore/terms/term.nutrient-plus.md" },
+    { "path": "design/gdd.md" },
+    { "path": "decisions/lore-decisions.md" },
+    { "path": "decisions/gdd-decisions.md" },
+    { "path": "content/text/codex/2026-11-02-unit-codex.yaml" },
+    { "path": "content/text/npc/2026-11-04-dz33-voice.yaml" }
+  ],
+  "verdict": "concerns",
+  "summary": "The renames are clean: no Metr0polis in lore, content or the GDD body, and 'the crew' survives only as a lowercase alias. Ten contradictions remain, mostly in Dz33 (voice vs GDD audio and co-op size, secret backstory vs known father) and in canon facts that assume nations or a city edge in a world-spanning city. Game title = city name is not a contradiction.",
+  "findings": [
+    {
+      "id": "NC-1",
+      "severity": "medium",
+      "title": "Dz33 is the constant voice in the pilot's ear, but the GDD's only raid voice is a synthesized cockpit voice",
+      "evidence": [
+        { "path": "lore/characters/char.dz33.md", "line": 25, "quote": "She is the voice the player hears through the whole game, a constant companion in the pilot's ear" },
+        { "path": "design/gdd.md", "line": 621, "quote": "**Cockpit voice:** a short, dry synthesized voice, mixed like a warning. Ten lines:" }
+      ],
+      "recommendation": "kr0 decides whether Dz33 speaks during raids; the architect then adds a radio-voice rule to GDD Audio or narrows the lore fact to garage and briefing.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "ludonarrative",
+        "a": { "path": "lore/characters/char.dz33.md", "line": 25, "quote": "She is the voice the player hears through the whole game, a constant companion in the pilot's ear", "lore_id": "char.dz33" },
+        "b": { "path": "design/gdd.md", "line": 621, "quote": "**Cockpit voice:** a short, dry synthesized voice, mixed like a warning. Ten lines:", "lore_id": null },
+        "canon_status": { "a": "canon", "b": "not_in_bible" },
+        "options": [
+          "Add Dz33 radio lines to GDD Audio beside (or replacing) the synthesized cockpit voice (proposed)",
+          "Keep the synthesized cockpit voice for warnings and give Dz33 the briefing 'radio voice' (GDD line 595) plus a few raid barks (proposed)",
+          "Narrow the lore fact: Dz33 is heard in the garage and briefing only"
+        ],
+        "blast_radius": ["char.dz33", "design/gdd.md#audio", "content/text/npc/2026-11-04-dz33-voice.yaml"]
+      }
+    },
+    {
+      "id": "NC-2",
+      "severity": "medium",
+      "title": "Dz33's sample line counts four pilots; co-op is two players",
+      "evidence": [
+        { "path": "content/text/npc/2026-11-04-dz33-voice.yaml", "line": 10, "quote": "'Four out, four back. That's the only score I keep.'" },
+        { "path": "design/gdd.md", "line": 95, "quote": "**Co-op:** two players share one raid and one district, one mech each" }
+      ],
+      "recommendation": "Reword the sample so it carries no count, or a count that matches play (also char.dz33.md:38).",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "ludonarrative",
+        "a": { "path": "lore/characters/char.dz33.md", "line": 38, "quote": "\"Four out, four back. That's the only score I keep.\"", "lore_id": "char.dz33" },
+        "b": { "path": "design/gdd.md", "line": 95, "quote": "**Co-op:** two players share one raid and one district, one mech each", "lore_id": null },
+        "canon_status": { "a": "canon", "b": "not_in_bible" },
+        "options": [
+          "'Two out, two back.' (proposed), with a solo variant 'One out, one back.'",
+          "Drop the number: 'Everyone out, everyone back. That's the only score I keep.' (proposed)"
+        ],
+        "blast_radius": ["char.dz33", "content/text/npc/2026-11-04-dz33-voice.yaml"]
+      }
+    },
+    {
+      "id": "NC-3",
+      "severity": "medium",
+      "title": "Nobody knows Dz33's backstory, yet her father being a megacorp CEO is stated as known",
+      "evidence": [
+        { "path": "lore/characters/char.dz33.md", "line": 19, "quote": "No one knows her back story (kr0, 2026-11-03)." },
+        { "path": "lore/characters/char.dz33.md", "line": 20, "quote": "Her dad is the CEO of a megacorp (kr0, 2026-11-03)." }
+      ],
+      "recommendation": "kr0 says who knows about the father: only the player through a later reveal, the Krew, or everyone. The entry should then mark the fact as secret or public.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": { "path": "lore/characters/char.dz33.md", "line": 19, "quote": "No one knows her back story (kr0, 2026-11-03).", "lore_id": "char.dz33" },
+        "b": { "path": "lore/characters/char.dz33.md", "line": 20, "quote": "Her dad is the CEO of a megacorp (kr0, 2026-11-03).", "lore_id": "char.dz33" },
+        "canon_status": { "a": "canon", "b": "canon" },
+        "options": [
+          "The father is a secret in-world: designer knowledge, revealed late; no line states it before then (proposed)",
+          "The Krew knows only the father; everything else (how, why she left) is the unknown backstory (proposed)"
+        ],
+        "blast_radius": ["char.dz33", "faction.megacorps", "content/text/npc/2026-11-04-dz33-voice.yaml"]
+      }
+    },
+    {
+      "id": "NC-4",
+      "severity": "low",
+      "title": "Dz33 is the radio voice 'in solo raids' in one fact and through the whole game in another",
+      "evidence": [
+        { "path": "lore/characters/char.dz33.md", "line": 21, "quote": "She is the crew hacker, the radio voice in solo raids" },
+        { "path": "lore/characters/char.dz33.md", "line": 25, "quote": "She is the voice the player hears through the whole game" }
+      ],
+      "recommendation": "Say whether she also talks in co-op; drop 'in solo raids' if so.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": { "path": "lore/characters/char.dz33.md", "line": 21, "quote": "She is the crew hacker, the radio voice in solo raids", "lore_id": "char.dz33" },
+        "b": { "path": "lore/characters/char.dz33.md", "line": 25, "quote": "She is the voice the player hears through the whole game", "lore_id": "char.dz33" },
+        "canon_status": { "a": "canon", "b": "canon" },
+        "options": [
+          "She talks in solo and co-op; line 21 loses 'in solo raids'",
+          "Solo only; line 25 becomes 'through the whole solo game'"
+        ],
+        "blast_radius": ["char.dz33"]
+      }
+    },
+    {
+      "id": "NC-5",
+      "severity": "low",
+      "title": "Dz33 'answers questions about herself with a question', but her own sample deflects with a statement",
+      "evidence": [
+        { "path": "lore/characters/char.dz33.md", "line": 33, "quote": "answers questions about herself with a question" },
+        { "path": "lore/characters/char.dz33.md", "line": 36, "quote": "\"Not your business. Watch the drone.\"" }
+      ],
+      "recommendation": "Either loosen the behaviour to 'deflects' or make the sample a question.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "tone",
+        "a": { "path": "lore/characters/char.dz33.md", "line": 33, "quote": "answers questions about herself with a question", "lore_id": "char.dz33" },
+        "b": { "path": "lore/characters/char.dz33.md", "line": 36, "quote": "\"Not your business. Watch the drone.\"", "lore_id": "char.dz33" },
+        "canon_status": { "a": "canon", "b": "canon" },
+        "options": [
+          "Behaviour becomes 'deflects questions about herself'",
+          "Sample becomes 'Why, is the drone watching me? Watch the drone.' (proposed)"
+        ],
+        "blast_radius": ["char.dz33", "content/text/npc/2026-11-04-dz33-voice.yaml"]
+      }
+    },
+    {
+      "id": "NC-6",
+      "severity": "medium",
+      "title": "Canon character facts name real nations in a world that is one city run by one State",
+      "evidence": [
+        { "path": "lore/characters/char.dz33.md", "line": 18, "quote": "A short, blonde, all-American girl" },
+        { "path": "lore/characters/char.dao-mandela.md", "line": 19, "quote": "a genius Afro-Brazilian with Chinese roots" },
+        { "path": "lore/places/place.the-city.md", "line": 17, "quote": "Metr0niks is the name of the sprawling city that encompasses the whole world" }
+      ],
+      "recommendation": "Keep kr0's words as casting and art notes, but rule that in-world text never uses nation names; or kr0 names old regions or heritages for the world-city.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": { "path": "lore/characters/char.dz33.md", "line": 18, "quote": "A short, blonde, all-American girl", "lore_id": "char.dz33" },
+        "b": { "path": "lore/places/place.the-city.md", "line": 17, "quote": "Metr0niks is the name of the sprawling city that encompasses the whole world", "lore_id": "place.the-city" },
+        "canon_status": { "a": "canon", "b": "proposed" },
+        "options": [
+          "Mark the descriptors as out-of-world casting notes (like Dz33's Navi note); in-world text never says American or Brazilian",
+          "kr0 names the old regions the city swallowed, and heritage is described through them (proposed)"
+        ],
+        "blast_radius": ["char.dz33", "char.dao-mandela", "place.the-city", "lore/style.md"]
+      }
+    },
+    {
+      "id": "NC-7",
+      "severity": "low",
+      "title": "A world-spanning city has 'outskirts' and a 'whole metro' that a single broadcast covers",
+      "evidence": [
+        { "path": "lore/characters/char.dao-mandela.md", "line": 19, "quote": "grew up in the favelas on the city's outskirts" },
+        { "path": "lore/places/place.uplink-crowns.md", "line": 24, "quote": "The Krew hacks them to send a pirate signal across the whole metro." }
+      ],
+      "recommendation": "Say what 'outskirts' and 'metro' mean once the city is the whole world: the edge of a district or sprawl zone, and how far one Crown's signal reaches.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": { "path": "lore/characters/char.dao-mandela.md", "line": 19, "quote": "grew up in the favelas on the city's outskirts", "lore_id": "char.dao-mandela" },
+        "b": { "path": "lore/places/place.the-city.md", "line": 17, "quote": "Metr0niks is the name of the sprawling city that encompasses the whole world; there is very little wilderness left", "lore_id": "place.the-city" },
+        "canon_status": { "a": "canon", "b": "proposed" },
+        "options": [
+          "Read 'outskirts' as the rim of a district or a sprawl zone at the last wilderness edge (proposed)",
+          "Uplink Crowns: 'across the whole metro' means the district or region a Crown serves, not the world (proposed)"
+        ],
+        "blast_radius": ["char.dao-mandela", "place.uplink-crowns", "faction.crew", "place.the-city"]
+      }
+    },
+    {
+      "id": "NC-8",
+      "severity": "medium",
+      "title": "Megacorp ads are cyan and magenta, the same pair as the Krew's pink and cyan",
+      "evidence": [
+        { "path": "lore/factions/faction.megacorps.md", "line": 24, "quote": "Their ads get a separate section from State propaganda, in glossy cyan and magenta." },
+        { "path": "lore/bible.md", "line": 15, "quote": "The Krew (`faction.crew`): pink and cyan, stolen and rewired." }
+      ],
+      "recommendation": "Separate the two by finish or a third colour so a player can tell a Krew tag from a megacorp ad at a glance.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": { "path": "lore/factions/faction.megacorps.md", "line": 24, "quote": "Their ads get a separate section from State propaganda, in glossy cyan and magenta.", "lore_id": "faction.megacorps" },
+        "b": { "path": "lore/factions/faction.crew.md", "line": 22, "quote": "Crew colours are brand pink #ff4f9a and cyan.", "lore_id": "faction.crew" },
+        "canon_status": { "a": "canon", "b": "proposed" },
+        "options": [
+          "Intentional: the Krew sprays over megacorp gloss in its own colours; differ by finish (gloss vs spray) only",
+          "Give megacorp ads a distinct accent (e.g. gold or chrome) beside cyan and magenta (proposed)"
+        ],
+        "blast_radius": ["faction.megacorps", "faction.crew", "lore/bible.md", "art/bible.md"]
+      }
+    },
+    {
+      "id": "NC-9",
+      "severity": "low",
+      "title": "Codex text says crew frames are eight metres; the build's mech is 6.5 m, the same as the police walker's hump",
+      "evidence": [
+        { "path": "content/text/codex/2026-11-02-unit-codex.yaml", "line": 8, "quote": "Eight metres of salmon hull with a sage band painted on by hand." },
+        { "path": "design/gdd.md", "line": 285, "quote": "The mech is 6.5 m tall." }
+      ],
+      "recommendation": "LORE-D2 makes 6.5 m a build scale, not lore, but codex lines are shown in the build. Either strip absolute metres from codex text or scale the build to 8 m.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "ludonarrative",
+        "a": { "path": "content/text/codex/2026-11-02-unit-codex.yaml", "line": 62, "quote": "A red armoured walker on four thick legs, about 6.5 m at the hump, built hunched like a bull.", "lore_id": "enemy.police-walker" },
+        "b": { "path": "design/gdd.md", "line": 285, "quote": "The mech is 6.5 m tall.", "lore_id": null },
+        "canon_status": { "a": "canon", "b": "not_in_bible" },
+        "options": [
+          "Codex uses ratios or comparisons ('the crew's own height', 'four times a frame') instead of metres (proposed)",
+          "Keep metres in codex; the build's scale tuning targets 8 m before codex text ships",
+          "Accept the gap as fiction vs build and say so in LORE-D2 (no change)"
+        ],
+        "blast_radius": ["content/text/codex/2026-11-02-unit-codex.yaml", "lore/enemies/", "lore/frames/", "design/gdd.md#mech-building"]
+      }
+    },
+    {
+      "id": "NC-10",
+      "severity": "low",
+      "title": "GDD-D75 still names the city Metr0polis with no pointer to LORE-D6",
+      "evidence": [
+        { "path": "decisions/gdd-decisions.md", "line": 14, "quote": "**Story is in scope**: Metr0polis, a dystopian megacity run by the State and the Megacorps" },
+        { "path": "decisions/lore-decisions.md", "line": 7, "quote": "kr0 named the world (Review Desk, q-story-names): **Metr0niks** is the sprawling city that covers the whole world" }
+      ],
+      "recommendation": "Leave kr0's quote as history but add '(city renamed Metr0niks, LORE-D6)' to the row so the RAG does not surface Metr0polis as current.",
+      "routes_to": "architect",
+      "details": {
+        "kind": "name_collision",
+        "a": { "path": "decisions/gdd-decisions.md", "line": 14, "quote": "**Story is in scope**: Metr0polis, a dystopian megacity run by the State and the Megacorps", "lore_id": null },
+        "b": { "path": "decisions/lore-decisions.md", "line": 7, "quote": "kr0 named the world (Review Desk, q-story-names): **Metr0niks** is the sprawling city that covers the whole world", "lore_id": "place.the-city" },
+        "canon_status": { "a": "not_in_bible", "b": "proposed" },
+        "options": [
+          "Append a superseded note to GDD-D75",
+          "Leave it; the row is history and is trimmed at the next milestone"
+        ],
+        "blast_radius": ["decisions/gdd-decisions.md"]
+      }
+    }
+  ],
+  "not_checked": [
+    "Game title and city both named Metr0niks: stated on purpose in GDD Story line 29 and LORE-D6; no contradiction found. Watch only that in-world State signage does not take the pink-0 brand styling.",
+    "Lowercase 'the crew' in the bible, codex and faction.crew line 17/27 is the listed alias of The Krew, not a stale proper name; left alone.",
+    "lore:check: 18 warnings, mostly canon entries (the eight of LORE-D5, the roster enemies) relating to the still-proposed faction.crew, faction.government and place.the-city. kr0 making LORE-D6's three entries canon clears them.",
+    "Outside scope: term.netsight shows 'orange heat signatures' and 'pink crew icons' while GDD Co-op makes player 1 orange (gdd.md:95) and icons use player colour (gdd.md:245).",
+    "Chop Shop 'stolen mechs are stripped and rebuilt' vs GDD 'scrap mechs together out of what the city throws away': both can hold; not raised.",
+    "Not checked: enemy entries beyond colour words, frame entries, art boards, design/proposals.md."
+  ]
+}

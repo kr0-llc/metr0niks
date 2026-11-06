@@ -120,6 +120,14 @@
       "options": ["Done", "Drop Gemini"],
       "links": ["tools/gemini/client.mjs"],
       "from": "board", "added": "2026-11-06", "status": "open"
+    },
+    {
+      "id": "q-lore-contradictions",
+      "title": "Four lore contradictions to settle",
+      "ask": "The narrative check of the new canon (feedback/synthetic/narrative-consistency/2026-11-06-story-names-canon.md) found four things only you can settle. (1) Dz33 is 'the voice in the pilot's ear' but the GDD's raid voice is a synthesized cockpit voice: give Dz33 radio lines in raids, or keep her to the garage and briefing? (2) Nobody knows Dz33's backstory, yet her father being a megacorp CEO is a fact: who knows it? (3) 'All-American' (Dz33) and 'Afro-Brazilian' (Dao) name real countries in a city that covers the world: casting notes only, or old regions? (4) Megacorp ads are cyan and magenta, close to the Krew's pink and cyan: tell them apart by finish, or another colour? Answer in the note.",
+      "options": ["Answered in note", "Later"],
+      "links": ["feedback/synthetic/narrative-consistency/2026-11-06-story-names-canon.md", "lore/characters/char.dz33.md"],
+      "from": "narrative-consistency", "added": "2026-11-06", "status": "open"
     }
   ]
 }
