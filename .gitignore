@@ -7,3 +7,6 @@ tools/qa/.sweep.out
 # FRAME Project pack: paid, 550 MB, one FBX over GitHub's 100 MB limit. Restore from Package Manager, My Assets; see unity/Assets/FrameMech/SOURCES.md.
 unity/Assets/Frame_M_BW/
 unity/Assets/Frame_M_BW.meta
+# SCI FI: Quadraped Mech (ProtoFactor): paid, 366 MB. Restore from Package Manager, My Assets; see unity/Assets/ProtofactorMech/SOURCES.md.
+unity/Assets/Protofactor/
+unity/Assets/Protofactor.meta
