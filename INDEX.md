@@ -144,7 +144,10 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [decisions/2026-11-02-shared-rules-core.md](decisions/2026-11-02-shared-rules-core.md) | One shared rules core across prototypes, Hardlight as the default (TDD-D26, Accepted, built through stage 6) |
 | [design/prototypes/README.md](design/prototypes/README.md) | Metr0niks prototypes: how specs relate to the GDD |
 | [design/prototypes/hardlight.md](design/prototypes/hardlight.md) | Hardlight prototype spec: stack, scale, controls, dev tools |
+| [design/prototypes/hardlight-tdd.md](design/prototypes/hardlight-tdd.md) | Hardlight prototype TDD: assemblies, rules core, netcode, saves, tests |
+| [design/prototypes/voxel2-tdd.md](design/prototypes/voxel2-tdd.md) | Voxel2 prototype TDD: import, materials, robots, drive, part kit, tests |
 | [design/prototypes/voxel2.md](design/prototypes/voxel2.md) | Voxel2 prototype spec: the voxel exploration scene |
+| [design/legacy/voxel-tdd.md](design/legacy/voxel-tdd.md) | Metr0niks voxel TDD (legacy browser build), frozen 2026-11-06 |
 | [design/legacy/voxel-gdd.md](design/legacy/voxel-gdd.md) | Metr0niks voxel GDD (legacy), frozen 2026-11-03 |
 | [decisions/gdd-decisions.md](decisions/gdd-decisions.md) | Metr0niks GDD decision history |
 | [decisions/tdd-decisions.md](decisions/tdd-decisions.md) | Metr0niks TDD decision history |
@@ -153,7 +156,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [design/level-design.md](design/level-design.md) | Metr0niks level design: Overpass Sector 4 (five sectors) |
 | [design/open-questions.md](design/open-questions.md) | Metr0niks open questions |
 | [design/proposals.md](design/proposals.md) | Metr0niks proposals |
-| [design/tdd.md](design/tdd.md) | Metr0niks TDD |
+| [design/tdd.md](design/tdd.md) | Metr0niks TDD: general technical design (every prototype follows it) |
 | [feedback/human/2026-10-28-tim-o-animation-review.md](feedback/human/2026-10-28-tim-o-animation-review.md) | Tim-o animation review: kr0's comments |
 | [feedback/synthetic/2026-10-26-gdd-critique.md](feedback/synthetic/2026-10-26-gdd-critique.md) | Metr0niks GDD critique, Oct 26 |
 | [feedback/synthetic/2026-10-28-fun-pass-critique.md](feedback/synthetic/2026-10-28-fun-pass-critique.md) | Metr0niks fun pass critique, Oct 28 |

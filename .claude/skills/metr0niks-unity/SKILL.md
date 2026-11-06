@@ -92,4 +92,4 @@ Skip for now: ads, IAP, live-ops services, 2D tilemaps and sprite atlases (not i
 
 ## 7. Specs for the build you touch
 
-Build-specific facts (scale, controls, camera, dev console, recipes, known gaps) are in `design/prototypes/<name>.md` (Hardlight: `hardlight.md`; Voxel2: `voxel2.md`), not in the GDD. Read the spec of the prototype before changing it and update it after.
+Build-specific facts (scale, controls, camera, dev console, recipes, known gaps) are in `design/prototypes/<name>.md` (Hardlight: `hardlight.md`; Voxel2: `voxel2.md`), and its technical design (assemblies, determinism, netcode, saves, tests) in `<name>-tdd.md`; neither is in the GDD or the general `design/tdd.md`. Read both before changing a prototype and update them after.

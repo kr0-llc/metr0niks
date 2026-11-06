@@ -11,7 +11,7 @@ The lore database is the files themselves. Nothing is copied into a separate fol
 | `lore` | `lore/**/<id>.md`: one entry per faction, character, place, frame, enemy, item, power, event, term | `canon`, `proposed` (also everything in `_proposed/`); `_retired/` is never returned |
 | `lore-doc` | `lore/bible.md` (premise, tone, sides, city), `lore/style.md` (names, voice, lengths, banned), `lore/README.md` | kr0's rules for the fiction |
 | `rule` | `design/gdd.md`, `design/tdd.md`, `design/level-design.md` | the game's rules |
-| `prototype` | `design/prototypes/*.md`: one spec per build (Hardlight, Voxel2) | the build's stack, look, scale, controls, dev tools and status; the GDD stays general |
+| `prototype` | `design/prototypes/*.md`: a spec and a TDD per build (Hardlight, Voxel2) | the build's look, scale, controls, dev tools and status, and its technical design; the GDD and `design/tdd.md` stay general |
 | `decision` | `decisions/{gdd,tdd,lore}-decisions.md` | proposed until kr0 accepts the row |
 | `verdict` | `feedback/human/*.md`: kr0's marks and answers | kr0's words |
 | `proposal`, `concept` | `design/proposals.md`, `design/city-planning.md`, `design/open-questions.md`, `design/concepts/` | ideas, not rules |

@@ -1,0 +1,199 @@
+# Hardlight technical design
+
+Updated Nov 6, 2026 · @kr0 · The technical design of the Hardlight prototype as it is in the code today. The general rules of engineering are in [the general TDD](../tdd.md); the rules of the game are in [the GDD](../gdd.md); the design-side spec (scale, controls, camera, dev tools, gaps) is [hardlight.md](hardlight.md). Why a choice was made is in [the TDD decisions](../../decisions/tdd-decisions.md). Ideas from the frozen browser build are in [the legacy voxel TDD](../legacy/voxel-tdd.md). Items marked **unverified** were not confirmed in the code.
+
+## 1. Purpose and relation to the other docs
+
+| Doc | What it holds |
+| --- | --- |
+| `design/tdd.md` | The general technical design every prototype follows. |
+| This file | Assemblies, tick, hash, events, net, save, shaders, tests and budgets of Hardlight only. |
+| `hardlight.md` | Scale, controls, camera, dev tools and known gaps against the GDD. |
+| `decisions/2026-11-02-shared-rules-core.md` | Why the rules core is shared (TDD-D26). |
+
+## 2. Stack and assemblies
+
+| Item | Value |
+| --- | --- |
+| Engine | Unity 6000.6.5f1 (`unity/ProjectSettings/ProjectVersion.txt`), URP 17.6.0. |
+| Packages | Input System 1.20.0, Netcode for GameObjects 2.13.3, Services Multiplayer 2.4.1, Test Framework 1.8.0, ugui 2.6.0, glTFast 6.20.0, AI Navigation 2.0.15 (`unity/Packages/manifest.json`). |
+| Input | Input System only; PC keyboard and mouse. |
+| Build id | `Hardlight.Netplay.HlBuild.Id`, written to `Resources/HlBuild.txt` by `HardlightBuild`; `dev` in the Editor. |
+
+Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` and `tests/core/layering-check.mjs` (both in `npm test`) enforce the starred rows.
+
+| Assembly | Folder | References | Engine |
+| --- | --- | --- | --- |
+| `Metr0niks.Core` * | `Core/` | nothing | none (`noEngineReferences`) |
+| `Hardlight.Gen` * | `Hardlight/Gen/` | nothing | none |
+| `Hardlight.Sim` * | `Hardlight/Sim/` | Core, Gen | none; may not use `UnityEngine`, `Unity.Netcode`, `Hardlight.Netplay` |
+| `Hardlight.Net` * | `Hardlight/Net/` | Sim, Core, Netcode, Transport, Collections, Services Core/Authentication/Multiplayer | yes; may not reference Runtime |
+| `Hardlight.Ink` * | `Hardlight/Ink/` | URP Core/Universal, ugui | yes; Unity packages only |
+| `Hardlight.Runtime` | `Hardlight/Runtime/` | Sim, Core, Gen, Net, Ink, Input System, URP, ugui | yes (views, input, feel, UI, garage) |
+| `Hardlight.Lab` | `Hardlight/Lab/` | Sim, Runtime, Core, Ink, Gen, URP, ugui, Input System | yes (combat sandbox, showroom) |
+| `Hardlight.Dev` | `Hardlight/Dev/` | Sim, Core, Gen, Runtime, Net, Input System | yes (dev console, scenarios) |
+| `Hardlight.Runtime.Editor`, `Hardlight.Lab.Editor` | `Runtime/Editor/`, `Lab/Editor/` | Runtime, Sim (Lab: Lab, Runtime) | Editor only (scene setup, build, mesh refs, preflight) |
+
+- Every Hardlight asmdef may reference only `Metr0niks.Core`, `Hardlight.*` and Unity assemblies; nothing from `unity/Assets/Legacy` or `Voxel2`.
+- Dependency direction is `Core <- Hardlight.Sim <- Hardlight.Net <- Hardlight.Runtime <- Lab / Dev`; the runner reaches Net only through `INetFeed`.
+- Test assemblies are listed in section 10.
+
+## 3. The rules core
+
+| Topic | As built |
+| --- | --- |
+| Split | `Metr0niks.Core` holds the shared rules as small static functions (`Grade`, `TimingRing`, `Atb`, `Heat`, `Combo`, `ScrapPayout`, `WaveTable`, `PodRules`, `Levels`), `RulesProfile`, `Parts`, `Loadout`, `NetsightRules`, `Campaign`, `CampaignSave`, `CampaignCode`, `SeedCode`. `Hardlight.Sim` holds the world and the tick order. |
+| Profile | `RulesProfile.Default` is Hardlight; `Features` flags exist (today `AirDash`). A `Raid` takes a profile at construction and treats it as read-only. |
+| Tick | `FixedClock.Hz` = 60, `Dt` = 1/60. `Raid.Step(PilotInput[])` is the only way to advance; it returns at once unless `State == Playing`. |
+| Tick order | Dev pre-hook, `updatePlayer` per mech, `District.Step`, `ApplyLandings`, nav refresh (on dirty boxes or every `FlowEvery` 0.5 s), `updateWave`, `updateChoose`, Blackouts and Decoys, pods, shells, crates, contract, each enemy's `updateBot`, `Separate`, orbs, scrap, remove dead enemies, `lossCheck`. |
+| RNG | One `SplitMix` per raid, seeded `seed * 7919 + 13`; `RaidGen` uses its own SplitMix draws and integer maths. No wall clock, no `Dictionary` iteration in a rule. |
+| `PilotInput` | Struct: move (short, 1/256), aim (int, 1/16 m), `Buttons` (Fire, Heavy, Dash, Jet, Extract, Overtime, Netsight, Ability), `Power` slot, map point (1/16 m). Quantised so a replay rebuilds the same floats; `Equals` compares every field. |
+| `StateHash` | `Raid.StateHash()` is FNV-1a through `StateHasher` over tick, RNG, wave and queue state, every mech field a rule reads (including per-mech `Bw`, loadout hash, ring, ATB, combo), every enemy field, orbs, scrap, shells, crates, pods, Blackouts, Decoys, `District.Hash()`, and the Dev and `HlMoveTune` terms only when they differ from default. Not hashed: view-only fields (`Enemy.Flash`, `Mech.AimPitch`, HUD cues, counters, `Bandwidth.Offered`). It is a same-build guarantee: `System.Math` differs between runtimes. |
+| `InputLog` | `InputLog : InputTape<PilotInput>` holds seed, player count, loadouts, level and plan; `Replay()` builds a fresh `Raid` and steps every logged frame. Co-op fast-forward and the QA replay check use it. |
+| Golden hashes | `Hardlight/Tests/HardlightGoldenHashTests.cs`: `Level1Solo` (seed 77, autopilot, 1800 ticks) and `Level3Pair` (two mechs with loadouts, level 3, 1800 ticks). |
+| Re-record | A gameplay change that moves a golden is allowed only with a comment line naming the cause and date above the constants. Run the two tests in the Editor (Mono; a console build differs in `System.Math`), copy the printed actual into the constant, commit with the rule change. A move without a rule change is a bug. |
+| Preflight hash | `tools/playtest/preflight-budgets.json` holds `hash3600` for the built player (seed 4242, solo autopilot, tick 3600); re-record with `preflight.ps1 -RecordHash`. |
+| Tuning data (TDD-D28) | `HlTune` holds the constants (`LenK` 6.25, `SpeedK` 1.82, `MechScale` 0.65, district, enemies, Bandwidth, Netsight). `HlMoveTune` copies the movement and combat subset (speed, accel, gravity, turn, dash, jet, gun, pile, drone and walker stats) as a per-raid instance passed as `new Raid(..., move:)`; the default hashes as before, a changed one adds its fields. `MechSpeed` rides in the raid's own hash term. `MechScale` and the other constants stay `const` (the header of `HlMoveTune` says so); the Lab edits only `HlMoveTune`. |
+
+## 4. Systems as built
+
+**District generation and nav.**
+- `RaidGen.Generate(seed)` (in `Gen/`) builds a 400 x 336 x 96 voxel grid (`L`, `D`, `H`) with 20 m side streets, a 34 m transit deck and marks for insertion, uplink, pillars and extraction; `GreedyMesher` meshes it for the view.
+- `District` wraps the grid as breakable `Chunk`s and `Nav` bakes 2 m nodes (`NavStep`) with heights, several per column; a broken or landed chunk marks `NavDirty` boxes and only those rebake.
+- `Nav.Field` is a flow field to the nearest mech; the raid refreshes it every 0.5 s or on a dirty box.
+
+**Destruction.**
+- Chunk kinds are `Ground, Block, Pillar, Cap, Span, Rubble`; states `Standing, Creaking, Falling, Gone`; street chunks are 12 m and upper chunks 8 m (`StreetChunk`, `UpperChunk`).
+- `Carve`, `Link` and `Settle` build the support graph; a chunk without support creaks (`CreakTime` 0.9 s, spans `SpanCreakTime` 1.2 s), falls under `FallGravity`, lands as a `Landing` and leaves Rubble; landings hurt enemies and, once inside `LandMechWindow`, a mech.
+- `OnBreak` and `OnFall` feed stats, scrap and the contract; `Reinforced` scales chunk HP.
+
+**Combat and timing ring.**
+- Light gun is hitscan; the heavy arm (pile, Buster, plasma beam, others via `RaidItems`) runs on `TimingRing.Judge` and `Atb.Fill`, returning a `Grade` (`Perfect`, `Good`, `Miss`) that scales damage, knock and structural damage (`PileMult`, `PileKnock`).
+- Heat, overheat lock, combo, dash, air dash (profile feature) and one jet per airtime are in `Raid.updatePlayer`/`moveMech`.
+- Item effects (shoulder actives, mortar, vent, winch, nanite, salvage crate) are in `RaidItems.cs`; mech stats come from `Loadout.Derive(rules)`.
+
+**Enemies.**
+- `EnemyKind`: Drone, Walker, Sniper, Tick, Bulwark, Boss; `EState`: Hunt, Tell, Charge, Recover, Jump, Slam, Roar. Basic AI is in `RaidEnemies.cs`; roster enemies are in `RaidRoster.cs`, `RaidSniper.cs`, `RaidTick.cs`, `RaidBulwark.cs`, `RaidBoss.cs`, with numbers in `HlRoster`.
+- Enemies follow `Nav` flow fields downhill (`Nav.Downhill`); waves drop in along the nav path 60 to 100 m from the mechs (`SpawnFar`, `SpawnNear`, `SpawnMaxPath`); stragglers are dropped in again near a mech (`Strag*`).
+- Waves come from Core `WaveTable`; `Raid.updateWave` handles queue, drop-in, marking of the last enemies and the Extract or Overtime prompt.
+
+**Pods.** `RaidPods.cs` runs `Pod` (Core `PodRules`): a marker, a fall (`PodMarker` 3 s, `PodFall` 30 s), a take timer (`PodTake`), and enemies that race for a pod (`PodSeekHp`).
+
+**Netsight and Bandwidth.**
+- Each `Mech` owns a `Bandwidth` meter (0 to 100, GDD-D79), filled by that pilot's credited kills, Perfects and chunk breaks and spent only by them; cost comes from `NetsightRules.Cost` at the ability's level in their loadout.
+- Powers (`Power` enum, ids saved in the hand, never renumber): Blackout, Ping (R key, not in the hand), Decoy, Supply; `Retired2` is a kept id. Casting reads `PilotInput.Power` and the map point on the press edge in `castSlot`.
+- Opening the map braces the mech (no move, fire, dash or jet; `BraceDamage` 0.5); the sim does not slow time.
+
+**Campaign, garage and save.** `Campaign` (Core) applies garage rules to a `CampaignSave`; `CampaignExtensions` bridges it to Hardlight; `HlGame` (Runtime) runs `Phase`: Title, Garage, Briefing, Raid, Report, Lobby; `GarageStage` and `GarageKit` show the mech.
+
+**QA persona runner (TDD-D29).**
+- Built in `Hardlight/Tests/QA/` (not in `Hardlight/Sim/Qa` as TDD-D29 words it): `QaRunner` plays N raids with personas (`RookiePersona`, `OptimizerPersona`, `CoopPersona`, `FeelPersona`, `KiterPersona`, `AcePersona`) over `IQaPolicy` implementations, records with `QaRecorder`/`QaJson`, and replays each `InputLog` to check the hash.
+- `npm run qa` (`tools/qa/qa.mjs`) drives it through the Unity CLI and then checks the run files against their schemas (`tests/qa/qa-report-check.mjs`); `HlAutopilot` in Sim is the simple bot used by golden hashes.
+
+## 5. Events contract
+
+- The sim appends `HlEvent` structs (`Type`, ints `A`/`B`, points `X..Z` and `X2..Z2`, amount `V`, ring grade `G`) to `Raid.Events`; the runner drains the list after every tick, hands each to the views and then to `HlRunner.SimEvent`.
+- `HlEv` (`Sim/HlEvents.cs`) is append-only: new members go at the end, with the meaning of `A`, `B`, `V` in a comment; never reorder or renumber, because tests, the feel layer and saved cues index by value.
+- Events are not hashed and carry no rule; a view that needs a fact the events lack asks for a new event, never reads private state to guess.
+- Tests that step a raid without views clear `Events` each tick, or the list grows.
+
+## 6. Views and feel boundary
+
+| Piece | File | Job |
+| --- | --- | --- |
+| Runner | `Runtime/HlRunner.cs` | Owns the raid, `InputLog`, camera, HUD and views; accumulates real time (capped 0.25 s) and steps at 60 Hz; exposes `Alpha` for interpolation, `ScriptedInput`, `Autopilot`, `Paused`, `Held`, `StepRate`, `BeforeStep`. |
+| Game flow | `Runtime/HlGame.cs`, `HlGame.Coop.cs` | Phases, garage, report, co-op lobby. |
+| Input | `Runtime/HlInput.cs` | Devices to `PilotInput`; `HlControls.MoveFromCamera` (Sim) turns WASD into world moves. |
+| Camera | `Runtime/ChaseCamera.cs`, `Feel/HlCameraFx.cs` | Chase, far chase, shoulder, top-down; `ShakeBudget` caps shake. |
+| Views | `DistrictView`, `ActorViews`, `EnemyViews/`, `ItemViews/`, `NetsightView`, `HlHud` | Read sim state and events; remesh columns the grid marks dirty. |
+| Feel layer | `Runtime/Feel/*` (`HlFeel`, `FeelCues`, `HlBursts`, `HlAudio`, `HlSynth`, `HlMusic`, `HlAmbience`, `HlBlackoutFx`, `RosterFx`, `ItemFx`, ...) | Hit-stop, shake, particles, audio and HUD cues from `SimEvent`; `FeelCues` maps event to cue as a pure function so EditMode tests can cover it. |
+
+- A view may not write a rule, change a `Raid` field, add a hashed value, call `Raid.Step`, or use the wall clock to decide an outcome.
+- Damage never moves or zooms the camera (hardlight.md); shake is capped by `ShakeBudget`.
+- The juicer's sim-untouched check: hash `git diff` of `unity/Assets/Hardlight/Sim` and `unity/Assets/Core` before and after the pass and record both hashes in the `BOARD.md` note; they must match, and the golden hash tests must pass unchanged. (The exact command is not fixed in code: **unverified**.)
+
+## 7. Netcode
+
+| Item | As built |
+| --- | --- |
+| Transport | Unity Relay through Services Multiplayer, over WebSockets (`RelayProtocol.WSS`, so a browser guest can join a desktop host), or direct LAN UDP; NGO named messages only, no NetworkObjects, no scene sync (`NgoTransport`, `NetSession`). Same Unity Cloud project as the Net POC (TDD-D30). |
+| Protocol | `HlBuild.Protocol` = 2, bump on any message change; the connection payload is `HlBuild.Id|Protocol` and a mismatch is rejected. |
+| Model | Host-authoritative lockstep: the host owns seed, level, loadouts and the tick clock and closes one frame per tick; guests send their input tagged tick + D and step only on host frames. |
+| Messages | `MsgKind`: Hello, Reject, Welcome, Lobby, PilotSet, Start, Backlog, Input, Frame, Hash, Bye, Ping, Pong, Cancel; `W`/`R` write and read little binary messages; a pilot's input is about 30 bytes a tick. |
+| Setup sent | `RaidSetup`: seed, district seed, level, players, `LevelPlan`, each pilot's `Loadout` (parts, wear, Mk, 3-byte hand, 4 Netsight levels). Every machine builds the same `Raid` from it. |
+| Timing | `NetConfig`: `MinDelay` 4, `MaxDelay` 12 ticks (input delay from the slowest RTT), `HashEvery` 60 ticks, `StallAfter` 0.25 s, `HostSilence` 5 s, `RejoinWindow` 60 s, countdown 3 s, `MaxPilots` 2. |
+| Late input | `LateRule.Repeat`: the last input repeated, with the power press cleared. |
+| Desync | Peers exchange `StateHash` every 60 ticks; a mismatch produces a `DesyncReport` (tick, slot, hashes, build, last inputs). |
+| Rejoin | A dropped guest returns by code and token to the same slot and fast-forwards from the host's `InputLog`. |
+| Flow | `NetFlow` is a pure state machine on an injected clock (sign-in 10 s, create or join 15 s; no retry on full room, version mismatch or closed host); `NetCode` formats the join line; `NetLink` is the one object the UI talks to; `HlNetBoot` is the headless test boot. |
+| Layering | The runner reads frames through `INetFeed`; Net never references Runtime. The solo path never touches Net. |
+
+## 8. Save and codes
+
+- **File:** `persistentDataPath/hardlight/player-<n>.json`, written by `HlSaveStore` to a `.tmp` file and then moved or replaced; a bad file is moved to a backup path.
+- **`CampaignSave`** (Core): `CurrentVersion` 2; public fields for `JsonUtility`: bank, owned parts (wear, Mk), six fitted parts, level, highest, climb seed, `InRaid` (a file left set is a death), records, Netsight hand, `NetMk`, `NetUnlocked`, `HandOpen`, salvaged parts.
+- **`Validate(rules)`** returns null or the reason for any out-of-range value (version, bank, level, seed, parts, wear, Mk, hand, unlocks, fitted part in the wrong slot); a failed file is not loaded.
+- **`Migrate()`** raises older versions: a version 1 hand resets to the default and `HandOpen` to 2; missing arrays take defaults; a hand with a removed power is rewritten by `Loadout.MigrateHand`; a moved part is refitted.
+- **`CampaignCode`**: prefix `HL1-`, base64url of a compact binary (version byte 2, level, highest, bank, seed, records, fitted and owned part indexes into `Parts.All`, hand, salvage, Netsight levels, Supply unlocked, open slots) with an FNV-1a 32-bit checksum; `Decode` builds a save and runs `Validate`; version 1 codes still read. Reordering `Parts.All` means a new code version.
+- **Rule for a change:** any new save field bumps `CurrentVersion`, gets a default in `Migrate`, a check in `Validate`, and a row in `CampaignCode` if it is part of a garage state.
+- **Settings** (`hl.camera`, `hl.music`, effects volume) are local preferences, outside the save.
+
+## 9. Rendering and shaders
+
+- **Pipeline:** URP; the ink look is built at runtime by `Hardlight.Ink` (`InkLook`, `InkVolumeFactory`, `InkUiArt`, `Shapes`, `Breaker`) and the feel-side `HlLook`/`HlInkPass`.
+- **Shaders** (`Hardlight/Shaders/`): `HlInk.hlsl`, `HlInkLit`, `HlInkOutline`, `HlInkJfa`, `HlNeon`, `HlNeonHalo`, `HlNetMark`, `HlNetsight`, `HlPodBeacon`, `HlShard`.
+- **`HlShaderRefs`:** a ScriptableObject in `Resources/HlShaderRefs.asset` that keeps the shaders found by name in a player build; `Required` lists the names code asks for; `HlShaderRefs.Find` is the only way Runtime gets a shader; `Missing()` returns names the asset lacks.
+- **Meshes:** `HlMeshRefs` and the Tripo kit (`TripoKit`, `TripoRig`) load GLB art through a refs asset built by Hardlight > Build > Rebuild Mesh Refs; no new `Resources.Load` calls.
+- **Preflight shader check:** `HlPreflightShaders` (Editor) reports shader and material problems from the menu (Hardlight > Build > Preflight Shader Check) or in batch with `-executeMethod Hardlight.Runtime.HlPreflightShaders.Run -hlPreflightOut FILE`; `HardlightShaderTests` fails if `Required` and the asset drift.
+- **Rule:** shaders hold no game rules; a shader reads data a view gives it.
+
+## 10. Testing
+
+| Assembly | Mode | Folder | Covers |
+| --- | --- | --- | --- |
+| `Metr0niks.Core.Tests` | EditMode | `Core/Tests` | Shared rules once per profile (`TestProfiles`), determinism kit, campaign, save, code, Netsight levels. |
+| `Hardlight.Tests` | EditMode | `Hardlight/Tests` (incl. `QA/`) | Sim rules, golden hashes, replay, enemies, Netsight, items, co-op, camera and shader checks, QA runner. |
+| `Hardlight.Gen.Tests` | EditMode | `Gen/Tests` | Generator and mesher. |
+| `Hardlight.Feel.Tests` | EditMode | `Runtime/Feel/Tests` | Event-to-cue maps and effect caps. |
+| `Hardlight.LabTests` | EditMode | `Tests/Lab` | Lab hooks, showroom, move tune. |
+| `Hardlight.NetTests` | EditMode | `Tests/Net` | Frame buffer, host and client over `LoopbackNet`, flow, codes. |
+| `Hardlight.DevTests` | EditMode | `Dev/Tests` | Dev console commands. |
+| `Hardlight.PlayModeTests` | PlayMode | `Tests/PlayMode` | Loop, heavy timing, menus, Netsight, items, pods, props, net, big district. |
+| `Hardlight.LabPlayTests`, `Hardlight.DevPlayTests` | PlayMode | `Tests/Lab/PlayMode`, `Dev/Tests/PlayMode` | Lab and showroom scenes, dev console in play. |
+
+- Test counts: **unverified** (not read; see `BOARD.md` for the last run).
+- A rule gets an EditMode test in `Hardlight.Tests` or Core; a Player moment that hangs on input timing or physics gets a PlayMode test driven by `HlRunner.ScriptedInput` first, then Input System `InputTestFixture` for the input layer itself.
+- `npm test` runs the Node checks, including both `layering-check.mjs` files; it does not run Unity.
+- Run Unity from WSL (`.claude/skills/metr0niks-unity/SKILL.md` section 4, inside `unity/`): `unity status`, `unity recompile`, `unity command test run --mode EditMode --filter Hardlight`, PlayMode with `--mode PlayMode --async_tests true` then `unity command test status`, `unity command console get --level error`. QA uses a `play.lock` file because the Editor is shared.
+- A rule change re-records the golden hashes (section 3) in the same commit.
+
+## 11. Performance and build
+
+| Budget | Value | Source |
+| --- | --- | --- |
+| Frame average / p99 / worst | 16.7 ms / 33.4 ms / 250 ms after a 3 s warm-up | `tools/playtest/preflight-budgets.json` |
+| Frames over 50 ms | at most 5 in the measured raid | same |
+| Boot to title / drop-in to first tick / raid build | 15 s / 6 s / 3000 ms | same |
+| Build folder / reserved memory | 600 MB / 2048 MB | same |
+| Errors, exceptions, bad shaders | 0 | same |
+| Sim step with 2 mechs | median under 1 ms per tick, scaled by an in-process calibration loop | `HardlightCoopTests.FastForward_CostPerTick...`; a 5-minute fast-forward must stay far inside real time |
+
+- Build: `HardlightBuild.Windows` (`-executeMethod Hardlight.Runtime.HardlightBuild.Windows -buildOutput DIR -hlBuildId ID`); scripts in `tools/playtest/` (`build.ps1`, `preflight.ps1`, `smoke.ps1`).
+- Preflight: `HlPreflightProbe` runs in the player with `-hlpreflight PATH` (seed `-hlseed`, default 4242; seconds `-hlpreflightsecs`, default 90) and writes a JSON report; `preflight.ps1` compares it with the budgets and the hash.
+- Hot paths avoid allocation (`StateHasher` is a struct passed by ref; the nav caches neighbours after a 30 ms hitch on the big district).
+- The budgets were set on kr0's PC at one build (`d569751`); no lower-spec machine target is stated: **unverified**.
+
+## 12. Technical risks and open questions
+
+| Risk or question | Note |
+| --- | --- |
+| Float determinism across machines | `StateHash` is same-build only; Mono and IL2CPP or console builds can differ in `System.Math`. Host and guest must run one build id. Cross-platform lockstep is untested beyond Editor and a Windows player: **unverified**. |
+| Constants still `const` (TDD-D28) | `MechScale`, district size and most enemy numbers are not per-raid data; only `HlMoveTune` is. Finishing D28 would change the hash for every raid. |
+| Stale comments and nav numbers | Nav and generator comments still say "10 m mech"; `NavClear` 11 and `NavFoot` 2 were set for it and the mech is now 6.5 m: whether they should shrink is open. |
+| TDD-D29 wording | D29 names `Hardlight/Sim/Qa`; the runner lives in `Hardlight/Tests/QA`. Move it or amend the decision. |
+| Namespace vs folder | `Hardlight.Net` assembly uses the namespace `Hardlight.Netplay`; the layering check names both. |
+| Profile not in the hash | The state hash and net handshake do not include the `RulesProfile`; add a profile id when a second profile ships. |
+| Ability locks | The sim does not enforce Netsight locks; they live in the save and `Validate` (hardlight.md gap). |
+| Relay hosting | Same Unity Cloud project for now; GCP or own relay is an open proposal (TDD-D30). |
+| Up to 4 pilots | `MaxPilots` is 2; 4 is behind a flag with art and balance not done. |
+| Test counts and CI | Unity tests run by hand through the CLI; there is no CI run of them: **unverified**. |

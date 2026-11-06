@@ -44,4 +44,4 @@ Keys and mouse for the Voxel2 scene: viewing, driving the robots and placing par
 
 ## Tests
 
-EditMode `Voxel2.Tests` (filter `Voxel2`): catalogue and pack counts, scene and catalogue assets wired, drive math, robot controllers and clips, city plan, part sockets and the place/swap/reset model, and the thumbnail renderer. Run recipes are in `.claude/skills/metr0niks-unity/SKILL.md`.
+Tests, assemblies, import, materials and run recipes: `design/prototypes/voxel2-tdd.md`.

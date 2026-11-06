@@ -4,12 +4,10 @@ Updated Nov 6, 2026 · @kr0 · The main playable build of [the GDD](../gdd.md). 
 
 ## Stack and layout
 
-- **Engine:** Unity 6000.6.5f1, URP, Input System only (no legacy `Input`), PC keyboard and mouse.
-- **Rules core:** `unity/Assets/Core/` (engine-free, shared) and `unity/Assets/Hardlight/Sim/` (engine-free). Views, input, feel, UI and netplay are in `Hardlight/{Runtime,Net,Gen,Ink,Shaders}`. Views read sim state and events and never write a rule.
-- **Determinism:** 60 Hz tick, same seed and inputs give the same `StateHash`. Golden hashes are in `Hardlight/Tests/HardlightGoldenHashTests.cs` and move with any rule change.
+The engine, assemblies, determinism, save and net protocol are in [hardlight-tdd.md](hardlight-tdd.md) (sections 2, 3, 7 and 8).
+
 - **Scenes** (`unity/Assets/Scenes/`): `HardlightRaid` (the game; menu Hardlight > Play Raid), `HardlightLab` (the combat sandbox with sliders and a spawn tool; Hardlight > Play Combat Sandbox), `HardlightShowroom` (assets and animations, no raid; Hardlight > Play Lab).
 - **Look:** the ink look (heavy brush outlines, hatching, neon on indigo, government units in red). Shader checks: Hardlight > Build > Preflight Shader Check.
-- **Save and net:** a versioned local JSON save (`CampaignSave`, version 2) and a campaign code; netplay protocol version 2 (`HlBuild.Protocol`, bump on any message change).
 
 ## Scale and units
 
@@ -62,8 +60,8 @@ Backquote (`` ` ``) opens the dev console in the Editor or a development build; 
 
 ## Tests and Unity from WSL
 
-- EditMode: `Hardlight.Tests`, `Hardlight.Gen.Tests`, `Hardlight.Feel.Tests`, `Hardlight.LabTests`, `Hardlight.Tests.Dev`, `Hardlight.Tests.QA`, and `Metr0niks.Core.Tests` for the shared core. PlayMode tests are in `Hardlight/Tests/PlayMode`.
-- Recipes for driving the Editor from the command line are in `.claude/skills/metr0niks-unity/SKILL.md` section 4 and in `BOARD.md` ("verified in Unity").
+The test suites, how to run them from WSL through the Unity CLI, and the golden-hash re-record procedure are in [hardlight-tdd.md](hardlight-tdd.md) section 10.
+Performance budgets and the preflight check are in section 11 of the same file.
 
 ## Known gaps against the GDD
 
