@@ -17,6 +17,8 @@ Updated Nov 6, 2026 · @kr0 · An exploration scene, not a build of the GDD's ru
 
 ## Controls
 
+Keys and mouse for the Voxel2 scene: viewing, driving the robots and placing parts (keyboard and mouse only).
+
 | Input | Action |
 | --- | --- |
 | Tab | Viewer ⇄ drive the focused robot |

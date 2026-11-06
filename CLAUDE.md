@@ -9,7 +9,7 @@ Write kr0 and Metr0niks with a zero. Wherever the name is styled, the 0 is pink 
 ## Every session
 
 1. Read `BOARD.md`: the goal, who owns which files, what is open.
-2. Read only the sections of `design/gdd.md` and `design/tdd.md` your task needs.
+2. Read only the sections of `design/gdd.md` (general rules, no build specifics) and `design/tdd.md` your task needs, plus the spec of the prototype you work on in `design/prototypes/`.
 3. Any change to the game runs through the crew by default: load the `metr0niks-crew` skill (in a cloud thread, Read `.claude/skills/metr0niks-crew/SKILL.md`), pick its route and orchestrate. kr0 does not need to ask for the crew.
 4. Finish by updating `BOARD.md`.
 

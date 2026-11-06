@@ -64,3 +64,10 @@ One builder at a time; specialists may run in parallel. Each agent ends with a n
 Anything that needs kr0's mark or answer goes on the **Review Desk** (`review/README.md`): set the art spec to `review`, put lore or text in `_proposed/`, a decision row as Proposed, or a question in `review/questions.json`; then `npm run review:build` and republish the desk to its URL. Before planning, `npm run review:list` and read new marks (ArtifactData list `marks` on the desk, then `npm run review:apply`). Never build a separate review or marks page.
 
 Mirror the route as the thread's checklist (one line per agent) so kr0 sees which step is running. Reply when a slice is Done, blocked, or needs a decision, with the captures attached as images kr0 can open on a phone.
+
+## 6. Where specs live (GDD-D80)
+
+- `design/gdd.md` is the general game: rules in design units, no art style (ink, voxel, grime), engine, scale, key bindings, camera views, generated sizes or dev tools.
+- `design/prototypes/<name>.md` holds everything specific to one build (Hardlight, Voxel2): stack, look, scale, controls, settings, dev tools, tests and known gaps. Index: `design/prototypes/README.md`. A new prototype gets a spec, a README row and an `INDEX.md` row.
+- Give every agent the spec of the prototype it works on along with the GDD sections it needs. The RAG context carries both (`rule` and `prototype` hits).
+- A rule that changes is a GDD decision for kr0; a build fact that changes is an edit to the spec. Reviewers flag build or aesthetic wording found in the GDD.

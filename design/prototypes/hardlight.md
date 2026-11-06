@@ -24,6 +24,7 @@ The GDD's numbers are design units; Hardlight scales them in one file, `Hardligh
 | Dash | 22 m/s for 0.4 s, about 8.8 m, 10 heat |
 | Jump-jet | one per airtime, 10 heat |
 | District | 400 × 336 × 96 m (`RaidGen`), 20 m streets |
+| Block | one 1 m voxel; the GDD's blocks, chunks and holes are counted in them |
 | Chunks | street level 12 m so a breach fits the mech, upper walls 8 m (`StreetChunk`, `UpperChunk`) |
 
 ## Generated district

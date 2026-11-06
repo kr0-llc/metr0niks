@@ -84,6 +84,27 @@
     [
       "market",
       "bazaar"
+    ],
+    [
+      "keys",
+      "key",
+      "keybindings",
+      "bindings",
+      "controls",
+      "input"
+    ],
+    [
+      "voxel",
+      "voxel2",
+      "prototype",
+      "scene"
+    ],
+    [
+      "metres",
+      "metre",
+      "units",
+      "scale",
+      "tunables"
     ]
   ]
 }

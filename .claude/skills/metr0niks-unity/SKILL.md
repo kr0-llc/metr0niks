@@ -89,3 +89,7 @@ The full CLI is in the `unity:unity-cli` skill.
 | Browser build size | `unity:optimize-web` | verifier (later) |
 
 Skip for now: ads, IAP, live-ops services, 2D tilemaps and sprite atlases (not in the game).
+
+## 7. Specs for the build you touch
+
+Build-specific facts (scale, controls, camera, dev console, recipes, known gaps) are in `design/prototypes/<name>.md` (Hardlight: `hardlight.md`; Voxel2: `voxel2.md`), not in the GDD. Read the spec of the prototype before changing it and update it after.

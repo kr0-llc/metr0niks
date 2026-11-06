@@ -15,7 +15,7 @@ for (let i = 0; i < args.length; i++) {
   else words.push(args[i]);
 }
 if (only) kinds = kinds ? kinds.filter(x => only.includes(x)) : only;
-if (!words.length || !Number.isFinite(k) || k < 1) { console.error('usage: npm run lore:ask -- "query" [--k 8] [--canon] [--kind lore,rule,concept,proposal,content,lore-doc,style,art] [--json]'); process.exit(2); }
+if (!words.length || !Number.isFinite(k) || k < 1) { console.error('usage: npm run lore:ask -- "query" [--k 8] [--canon] [--kind lore,rule,prototype,concept,proposal,content,lore-doc,style,art] [--json]'); process.exit(2); }
 const hits = search(buildIndex(buildChunks()), words.join(' '), { k, canonOnly, kinds });
 if (args.includes('--json')) console.log(JSON.stringify(hits.map(h => ({ score: +h.score.toFixed(3), ...h.chunk })), null, 2));
 else console.log(hits.length ? hits.map(formatHit).join('\n') : 'no matches');

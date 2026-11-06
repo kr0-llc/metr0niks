@@ -32,7 +32,7 @@ export function contextPack(task, { agent = '', k = 8, art = null, ids = [], max
   if (visual) for (const h of ['Pillars', 'Palette']) { const s = sectionOf('art/style/hardlight-ink.md', h); if (s) out.push(`**Ink ${h.toLowerCase()}** (art/style/hardlight-ink.md): ${clip(s.replace(/\n+/g, ' '), 900)}`); }
   out.push('');
 
-  const hits = search(index, task, { k, kinds: ['lore', 'rule', 'style', 'lore-doc', 'content', 'proposal', 'concept', 'decision', 'verdict'] });
+  const hits = search(index, task, { k, kinds: ['lore', 'rule', 'prototype', 'style', 'lore-doc', 'content', 'proposal', 'concept', 'decision', 'verdict'] });
   out.push('### Sections that answer the task', '');
   for (const h of hits) {
     const c = h.chunk, tag = c.kind === 'lore' ? `${c.status} ${c.lore_id}` : c.kind;

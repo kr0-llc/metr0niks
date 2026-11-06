@@ -449,6 +449,46 @@
         "lore",
         "art"
       ]
+    },
+    {
+      "q": "how fast does the mech move in metres per second and what scale factors does the build use",
+      "expect": [
+        "design/prototypes/hardlight.md#scale-and-units"
+      ],
+      "tags": [
+        "prototype",
+        "heldout"
+      ]
+    },
+    {
+      "q": "dev console commands to spawn enemies or set Bandwidth",
+      "expect": [
+        "design/prototypes/hardlight.md#dev-tools"
+      ],
+      "tags": [
+        "prototype",
+        "heldout"
+      ]
+    },
+    {
+      "q": "which keys drive the robots and place parts in the voxel scene",
+      "expect": [
+        "design/prototypes/voxel2.md#controls"
+      ],
+      "tags": [
+        "prototype",
+        "heldout"
+      ]
+    },
+    {
+      "q": "which prototypes exist and where is each one's spec",
+      "expect": [
+        "design/prototypes/README.md"
+      ],
+      "tags": [
+        "prototype",
+        "heldout"
+      ]
     }
   ]
 }

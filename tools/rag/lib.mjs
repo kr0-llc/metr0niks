@@ -16,6 +16,7 @@ export const DOC_SOURCES = [
   { file: 'design/gdd.md', kind: 'rule' },
   { file: 'design/tdd.md', kind: 'rule' },
   { file: 'design/level-design.md', kind: 'rule' },
+  { dir: 'design/prototypes', kind: 'prototype' },
   { file: 'design/proposals.md', kind: 'proposal' },
   { dir: 'design/concepts', kind: 'concept' },
   { file: 'art/bible.md', kind: 'style' },
@@ -29,7 +30,7 @@ export const DOC_SOURCES = [
   { file: 'decisions/lore-decisions.md', kind: 'decision' },
   { dir: 'feedback/human', kind: 'verdict' },
 ];
-const KIND_BOOST = { decision: 0.9, verdict: 1.0, lore: 1.0, rule: 1.2, content: 1.0, proposal: 0.8, concept: 0.8, 'lore-doc': 1.0, style: 1.1, art: 1.1 };
+const KIND_BOOST = { decision: 0.9, verdict: 1.0, lore: 1.0, rule: 1.2, prototype: 1.25, content: 1.0, proposal: 0.8, concept: 0.8, 'lore-doc': 1.0, style: 1.1, art: 1.1 };
 const STATUS_BOOST = { canon: 1.5, proposed: 1.0 };
 
 // ---------- tiny YAML subset (front matter and content files) ----------

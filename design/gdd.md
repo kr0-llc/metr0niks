@@ -1,6 +1,6 @@
 # Metr0niks GDD
 
-Updated Nov 6, 2026 · @kr0 · The previous voxel-prototype GDD is kept in [legacy/voxel-gdd.md](legacy/voxel-gdd.md)
+Updated Nov 6, 2026 · @kr0 · The earlier GDD of a different build is kept in [legacy/block-gdd.md](legacy/block-gdd.md)
 
 This GDD holds the rules of Metr0niks, the game. It is not tied to one build: lengths and speeds are design units, and everything specific to a prototype (engine, scale, key bindings, camera views, generated sizes, dev tools, status) lives in that prototype's own spec in [prototypes/](prototypes/README.md). It holds rules only. The reasons are in the [decision history](../decisions/gdd-decisions.md), ideas not adopted are in [proposals](proposals.md), and open calls are in [open questions](open-questions.md). Every number is a starting value for the tuning sweep ([tuning history](../tuning-runs/README.md)). Lengths and speeds are written in design units and the build scales them (see Mech building, Scale). Rules live in the shared rules core and the views only draw them ([TDD](tdd.md)).
 
@@ -66,16 +66,16 @@ A raid is five waves in one generated district. It ends when you clear wave 5 (o
   | Untouchable | Clear wave 3 losing less than 20% of max armor |
   | Close shave | Extract with less than 15% of max armor |
   | Blitz | Clear waves 1 and 2 within 75 s of wave 1 starting |
-  | Wrecking crew | Destroy 400 voxels |
+  | Wrecking crew | Destroy 400 blocks |
   | Repo man | Kill 2 enemies that took a pod |
 
 - **Sector conditions:** every level draws one condition from the climb's seed; no two levels of a climb share one. Level 1 draws only from the milder ones (Reinforced, Heat wave, Cold front, Scrap storm, Pod rain). The garage shows the next level's condition beside its contract; the drop-in announces it and the HUD shows its icon.
 
   | Condition | Effect for the whole raid |
   | --- | --- |
-  | Brittle city | Chunks break at 12% of voxels lost instead of 20% |
+  | Brittle city | Chunks break at 12% of blocks lost instead of 20% |
   | Reinforced | Chunks break at 30% instead of 20%; collapse scrap doubles |
-  | Loose pillars | Every pillar's lowest chunk starts having lost 15% of its voxels, one or two hits from breaking |
+  | Loose pillars | Every pillar's lowest chunk starts having lost 15% of its blocks, one or two hits from breaking |
   | Heat wave | Heat drains 30% slower |
   | Cold front | Heat drains 30% faster; only one pod per wave |
   | Scrap storm | Scrap drops +30%; every wave adds one drone |
@@ -140,7 +140,7 @@ A third-person twin-stick: the legs and the torso are controlled separately, so 
 | F | After wave 5, call Overtime (the host only, in co-op) |
 | 1, 2 | Outside the map, call in the supply in that slot at the cursor |
 
-- **Camera:** a third-person camera behind the mech; how many views it offers is a prototype choice. Walls between the lens and the mech fade to a stipple so the mech is never lost. Taking damage never moves or zooms the camera. Screen shake comes from your own heavy shots, rail shots and mortar launches, blasts, a walker's charge hitting you, chunks breaking, collapses and pod landings.
+- **Camera:** a third-person camera behind the mech; how many views it offers is a prototype choice. Walls between the lens and the mech fade out of the way so the mech is never lost. Taking damage never moves or zooms the camera. Screen shake comes from your own heavy shots, rail shots and mortar launches, blasts, a walker's charge hitting you, chunks breaking, collapses and pod landings.
 - **Low health:** below 35% armor the armor bar turns red and a dark red vignette creeps in from the screen edges, up to 75% opacity at 0%. Collapse shadows and pod markers always draw on top of the vignette.
 - **Aiming:** the crosshair ray follows the first solid face under the cursor and snaps to an enemy under it. That snap is how you target the rooftop sniper. The torso lags the crosshair; a diamond shows where it really points.
 
@@ -166,7 +166,7 @@ Combat runs on two layers: the right-arm light gun fires in real time, the left-
 | Miss or ring closes | earlier than 0.69 s, or still held at 1.31 s | 50% | 28 |
 
 - **Presentation:** the ring is drawn at the crosshair, shrinking onto a target ring. The windows above are times, so they hold at any framerate. The grade stamp and sound land on the frame of the release.
-- **Pile-bunker by grade:** its voxel damage scales the same way (200%, 100%, 50%), and a Perfect also hits a wider strip and cores two voxels deep. It knocks enemies back 3 m on a Perfect, 1 m on a Good and not at all on a Miss. The knock follows the torso aim with a pull of up to 9 degrees toward a pillar in that cone, so a knocked body that hits a chunk damages it.
+- **Pile-bunker by grade:** its block damage scales the same way (200%, 100%, 50%), and a Perfect also hits a wider strip and cores two blocks deep. It knocks enemies back 3 m on a Perfect, 1 m on a Good and not at all on a Miss. The knock follows the torso aim with a pull of up to 9 degrees toward a pillar in that cone, so a knocked body that hits a chunk damages it.
 - **Bunker-buster and mag-winch by grade:** the grade changes their damage to enemies only. The bunker-buster's blast always carves the same 3×3×3 hole. The mag-winch reaches 10 m instead of 8 m on a Perfect and tears out a pillar's base only on a Perfect.
 - After any shot the weapon extends for 0.12 s. After a Miss the pile-bunker and mag-winch retract for 1.5 s: they can't re-arm and the torso turns at half speed. The bunker-buster has no retract on a Miss (an overheat is different, see Edge cases).
 
@@ -204,7 +204,7 @@ Collapse, hazard and pod-strike damage to enemies scales with the level instead 
 
 **Damage to structures**
 
-- Every hit on a voxel puts half its damage into the voxel. Power scales voxel damage only for the light guns; heavy weapons and the mortar do the same voxel damage at any power, and upgrade levels never change voxel damage.
+- Every hit on a block puts half its damage into the block. Power scales block damage only for the light guns; heavy weapons and the mortar do the same block damage at any power, and upgrade levels never change block damage.
 
 **Tunables**
 
@@ -294,7 +294,7 @@ A mech is a frame with six slots: Core, Arm-R, Arm-L, Shoulder, Legs and Reactor
 Each weapon can be upgraded twice, from Mk I to Mk III, for scrap.
 
 - **Weapons:** the four Arm-R guns, the three Arm-L heavy weapons, and the two shoulder actives (siege mortar and Cryo flash-vent): nine parts. The Cryo-vent heatsink, Salvage magnet and Uplink antenna deal no damage and have no levels. The blueprints add three more: the Arc caster, the Seismic hammer and Breach charges, for twelve.
-- **Effect:** every level adds 10% of the weapon's damage to enemies, on top of power: Mk II deals 110% and Mk III 120%. Heat, rate of fire, range, cooldowns and damage to voxels don't change.
+- **Effect:** every level adds 10% of the weapon's damage to enemies, on top of power: Mk II deals 110% and Mk III 120%. Heat, rate of fire, range, cooldowns and damage to blocks don't change.
 - **Ownership:** a part is bought at Mk I. Its level belongs to the owned part, so it stays when you swap the part out and back, and it is never lost, not on a death either. Starter weapons can be upgraded.
 - **Wear:** wear doesn't reduce upgrade levels, and upgrade levels don't change a part's repair price.
 
@@ -316,13 +316,13 @@ The garage sells 22 parts in three rarity tiers: common, rare and epic. Higher t
 | --- | --- | --- | --- | --- |
 | Arm-R | Minigun (starter) | Common · 0 | weight +14 | 11 shots a second, 4 damage, about 20 m range. Heats up quickly: 3.2 heat a shot lock it out after about 6.6 s of fire. Half damage to armored walkers |
 | Arm-R | Shotgun | Rare · 25 | power +10, weight +18, heat +15 | Six pellets of 5 damage every 0.55 s, about 8 m range. Devastating up close, weak past it; 16 heat a shot. Half damage to walkers |
-| Arm-R | Plasma cutter | Rare · 45 | power +5, weight +12, heat +20 | 14 shots a second, 3.2 damage, about 5 m range. Ignores walker armor and does four times the voxel damage. Fills heat fast |
-| Arm-R | Rail rifle | Epic · 110 | power +15, weight +22, speed −4, heat +15 | One 34-damage slug every 1.1 s, about 31 m range, through every enemy in line and up to 3 voxels. Full damage to walkers. 24 heat a shot |
+| Arm-R | Plasma cutter | Rare · 45 | power +5, weight +12, heat +20 | 14 shots a second, 3.2 damage, about 5 m range. Ignores walker armor and does four times the block damage. Fills heat fast |
+| Arm-R | Rail rifle | Epic · 110 | power +15, weight +22, speed −4, heat +15 | One 34-damage slug every 1.1 s, about 31 m range, through every enemy in line and up to 3 blocks. Full damage to walkers. 24 heat a shot |
 | Arm-L | Pile-bunker (starter) | Common · 0 | weight +14 | ATB melee spike, 45 damage, in a short cone; knocks enemies back (3 m on a Perfect), and a Perfect knock smashes them through walls, windows and barriers in the way. A Perfect kill drops double scrap. Zero range; 1.5 s retract on a Miss. Can't hit the rooftop sniper |
 | Arm-L | Bunker-buster cannon | Rare · 90 | power +20, weight +34, speed −5, heat +10 | ATB shell, 70 damage to the enemy it hits, that blasts a 3×3×3 hole. Recoil shoves you back 2 m (not with treads); torso turns 25% slower |
 | Arm-L | Industrial mag-winch | Rare · 55 | weight +16 | ATB cable, 8 m (10 m on Perfect), 20 damage: reels drones in, yanks the rooftop sniper off its perch, tears out a pillar's base on Perfect. A wall or a walker reels you in instead |
 | Shoulder | Cryo-vent heatsink | Rare · 30 | weight +8, heat −33 | Passive cooling. Uses the shoulder slot |
-| Shoulder | Twin-pod siege mortar | Epic · 100 | power +5, weight +24, speed −4, heat +10 | Q lobs two shells onto the cursor every 7 s: each deals 30 damage at the centre falling to 15 at the edge of a 1.7 m splash, and blasts a 3×3×3 voxel hole. Range 4 to 14 m; 18 heat |
+| Shoulder | Twin-pod siege mortar | Epic · 100 | power +5, weight +24, speed −4, heat +10 | Q lobs two shells onto the cursor every 7 s: each deals 30 damage at the centre falling to 15 at the edge of a 1.7 m splash, and blasts a 3×3×3 block hole. Range 4 to 14 m; 18 heat |
 | Shoulder | Cryo flash-vent | Rare · 40 | weight +10, heat −15 | Q dumps all heat, even in a lockout, and slows enemies within 4 m to 40% speed for 3 s (8 damage). 10 s recharge; no passive weapon |
 | Shoulder | Salvage magnet | Common · 20 | weight +6 | Scrap cubes fly to you from 7 m instead of 3. Uses the shoulder slot |
 | Shoulder | Uplink antenna | Rare · 55 | weight +6 | Passive: your Bandwidth gains are 50% bigger and your Netsight abilities cost 20% less (after upgrades, rounded). No active, so it costs you the mortar, flash-vent or Redline vent |
@@ -341,10 +341,10 @@ The garage sells 22 parts in three rarity tiers: common, rare and epic. Higher t
 
 | Slot | Part | Level · rarity · price | Stat change | What it does and what it costs you |
 | --- | --- | --- | --- | --- |
-| Arm-R | Arc caster | 2 · Rare · 65 | power +5, weight +14, heat +18 | A bolt every 0.4 s, 9 damage, about 12 m range, that jumps to up to 2 more enemies within 4 m for 6 damage each. Built for tick drone packs. Half damage to walkers; does no damage to voxels. 6 heat a bolt |
+| Arm-R | Arc caster | 2 · Rare · 65 | power +5, weight +14, heat +18 | A bolt every 0.4 s, 9 damage, about 12 m range, that jumps to up to 2 more enemies within 4 m for 6 damage each. Built for tick drone packs. Half damage to walkers; does no damage to blocks. 6 heat a bolt |
 | Shoulder | Redline vent | 3 · Rare · 50 | weight +8, heat +5 | Q: 5 s of Redline (see Heat), usable during a lockout to end it. 14 s recharge. Pairs with hot builds and the Overdrive core; costs you the mortar or flash-vent |
 | Arm-L | Seismic hammer | 3 · Epic · 115 | power +10, weight +30, speed −6, heat +12 | ATB ground slam: 50 damage to every enemy within 3 m (4 m on a Perfect). A Perfect also staggers everything it hits, topples container stacks within 4 m and shakes a sniper whose perch is within 10 m off it. Zero range; 1.5 s retract on a Miss |
-| Shoulder | Breach charges | 4 · Rare · 60 | weight +10, heat +5 | Q throws a sticky charge onto the surface under the cursor, up to 10 m; Q again sets off every charge you have placed. Each deals 40 damage within 2 m and removes the voxels within 2 m of it, so a pillar takes two or three charges. Holds 2 charges, each back after 8 s. 8 heat a throw |
+| Shoulder | Breach charges | 4 · Rare · 60 | weight +10, heat +5 | Q throws a sticky charge onto the surface under the cursor, up to 10 m; Q again sets off every charge you have placed. Each deals 40 damage within 2 m and removes the blocks within 2 m of it, so a pillar takes two or three charges. Holds 2 charges, each back after 8 s. 8 heat a throw |
 | Core | Overdrive core | 5 · Epic · 100 | armor −10, weight +8 | Below 35% armor: power +30 and heat drains 50% faster. A comeback core for players who live on the edge |
 | Legs | Grav-skids | 5 · Rare · 55 | armor −5, speed +8, weight +6 | Hover drive: slides wider through turns, holds 2 dashes that recharge 1.6 s each, 8 heat a dash. Rubble still blocks it. Walker shoves push you 50% further |
 
@@ -394,7 +394,7 @@ Scrap is the only currency. One scrap cube is one scrap. Cubes must be picked up
 | Riot drone | 3 to 5 | Yes |
 | Police walker | 8 to 10 | Yes |
 | Rooftop sniper | 12 (18 on wave 5) | Yes |
-| Collapse landing | 2 to 4, when the fallen piece has more than 6 voxels | No |
+| Collapse landing | 2 to 4, when the fallen piece has more than 6 blocks | No |
 | Perfect pile-bunker kill | Double that enemy's cubes | Yes |
 | Tick drone | 1 each | Yes |
 | Bulwark | 10 to 12 | Yes |
@@ -431,15 +431,15 @@ Sources that scale are multiplied by 1 + 0.10 × (level − 1) and rounded.
 
 ## Destruction and environment
 
-The district is built from voxels, and anything resting on something else can fall.
+The district is built from blocks, and anything resting on something else can fall.
 
-- **Supports:** voxels group into chunks. A chunk breaks into debris once it has lost more than 20% of its voxels. Chunks at street level are sized so a breach fits the mech (the size is set per prototype). Pillars and buildings hold up what is above them; deck spans never hold each other up.
+- **Supports:** blocks group into chunks. A chunk breaks into debris once it has lost more than 20% of its blocks. Chunks at street level are sized so a breach fits the mech (the size is set per prototype). Pillars and buildings hold up what is above them; deck spans never hold each other up.
 - **Damage stages:** a chunk shows cracks at 66% and 33% of its health before it breaks.
 - **Collapse:** after a chunk breaks, anything no longer connected to the ground falls as one piece. Break one pillar and the deck is cantilevered; break two neighbours and the span between them falls.
 - **Warning:** a loose piece creaks for 0.9 s and its ground footprint shades red before it falls. Shadows always draw above the low-health vignette.
-- **Landing:** a collapse deals 80 × (1 + 0.15 × (level − 1)) damage to every enemy under it, growing with enemy health so a span drop still kills a drone at level 5, and 40 to every mech at any level. Enemies still dropping in and a sniper on a roof are not hit. Landing voxels at street level may stay as rubble, which blocks walking and can be shot away; the rest breaks into debris. A piece of more than 6 voxels also scatters 2 to 4 scrap cubes.
+- **Landing:** a collapse deals 80 × (1 + 0.15 × (level − 1)) damage to every enemy under it, growing with enemy health so a span drop still kills a drone at level 5, and 40 to every mech at any level. Enemies still dropping in and a sniper on a roof are not hit. Landing blocks at street level may stay as rubble, which blocks walking and can be shot away; the rest breaks into debris. A piece of more than 6 blocks also scatters 2 to 4 scrap cubes.
 - **Terrain reshaping:** heavy weapons carve trenches and punch new doorways, so cover and flanking routes change every raid. Damage stays until the raid ends.
-- **Shooting structures:** see Damage to structures. The plasma cutter does four times the voxel damage; the pile-bunker, bunker-buster and mortar carve larger holes.
+- **Shooting structures:** see Damage to structures. The plasma cutter does four times the block damage; the pile-bunker, bunker-buster and mortar carve larger holes.
 - **Demolition bonus:** an enemy killed by a collapse, a toppled stack, a dropped container or slag drops 15% more scrap, and a "CRUSHED" callout counts the kills from one event.
 
 **Hazard props.** Each is a support the city holds up, and falls as a collapse when its support is gone.
@@ -461,8 +461,8 @@ A district places the props it needs; each prototype draws them in its own look.
 | --- | --- | --- |
 | Riot drone | 60 health, 2.4 m/s, sees 10 m, range 6.5 m | Patrols between street cells, engages on sight or when hurt: holds still for a 0.45 s tell, then fires a 7-damage orb about every 2.2 s, strafes and backs off when close, gives up after 3 s unseen. Drops in from the sky, landing for 10 damage on a mech within 1.2 m |
 | Police walker | 160 health, 1.3 m/s, sees 10 m, armored | Patrols between two points, hunts on sight, stops within 2.2 m and tells for 0.5 s, then charges for up to 1.8 s at 5 m/s in a straight line, plowing barriers, windows and containers: 22 damage and a 1.5 m shove. Recovers for 0.8 s and can't charge again for 1.5 s. Does not shoot. Half damage from minigun and shotgun |
-| Rooftop sniper | 180 health, sees 15 m | Perches on a roof edge and fires an 18-damage orb every 2.2 s after a 0.6 s tell. Jumps to a new perch every 6 to 9 s, or after 1.5 s without sight. If the voxel under it is destroyed it falls: a fall of 1.5 m or more costs 60 health and a 2 s stun |
-| Tick drone (level 2) | 18 health, 5 m/s, sees 12 m; comes in packs of 4 | Small drone that runs straight at the nearest mech, flashes for 0.4 s within 1.2 m, then explodes: 10 damage within 1.5 m to mechs and enemies alike, and a 1-voxel hole. Shot down, it explodes where it is. Knocked into another enemy, it explodes on contact. Can't take pods |
+| Rooftop sniper | 180 health, sees 15 m | Perches on a roof edge and fires an 18-damage orb every 2.2 s after a 0.6 s tell. Jumps to a new perch every 6 to 9 s, or after 1.5 s without sight. If the block under it is destroyed it falls: a fall of 1.5 m or more costs 60 health and a 2 s stun |
+| Tick drone (level 2) | 18 health, 5 m/s, sees 12 m; comes in packs of 4 | Small drone that runs straight at the nearest mech, flashes for 0.4 s within 1.2 m, then explodes: 10 damage within 1.5 m to mechs and enemies alike, and a 1-block hole. Shot down, it explodes where it is. Knocked into another enemy, it explodes on contact. Can't take pods |
 | Bulwark (level 3) | 220 health, 1.6 m/s, sees 10 m, turns at 1.2 radians a second | A walker with a riot shield facing its walk. The shield blocks all damage arriving within 60° of its front, except the rail rifle's slug, collapses and blasts landing behind it. At 3 m it bashes: 15 damage and a 2 m shove, then 2 s before it bashes again. A Perfect from the front breaks the shield for 5 s and staggers it, and the hit's damage goes through; a Perfect from behind staggers it as usual. Slow to turn, so one mech holds its attention while the other flanks |
 | Wrecker (level 4) | 90 health, 2.8 m/s, sees 8 m | Keeps more than 8 m from every mech. Walks to the pillar or building chunk nearest a mech that is at least 8 m from every mech (with none, it holds back and repositions), and plants a charge over 2.5 s; any damage restarts the plant. The charge (20 health, a blinking marker and countdown) goes off 4 s later and destroys its chunk, which can start a collapse. Shooting the charge sets it off early. A Wrecker killed mid-plant drops its charge, which goes off 2 s later where it lies |
 | Elite (level 5) | Double health, +25% damage | One drone or walker per wave, picked by the seed, with gold trim. Drops 1.5 times the scrap and a Field repair or Overclock pod where it dies. The raid's first Elite also carries the salvage crate (see Garage and drop pods) |
@@ -484,7 +484,7 @@ A district places the props it needs; each prototype draws them in its own look.
   - It can't be staggered by a Perfect; only leg breaks stagger it. It never takes pods.
 - **Boss placement:** a sniper boss arrives on a roof edge 8 to 16 m from a random living mech, preferring one with a line of sight to it. A sniper that fell, or that finds no roof, fights from the street and jumps back to a roof within 10 m when its jump timer runs out and one exists. The Juggernaut lands like a walker; the Warden walks in from the far end of the arena during the wave's drop-in.
 - **Level scaling:** counts, health, damage and scrap grow with the level (see Raid rules).
-- **Structures:** the walker's charge plows through barriers, windows and containers, and the Juggernaut's through buildings and pillar chunks as well. The Wrecker aims at supports on purpose and tick drone blasts chip voxels. No other enemy damages the map.
+- **Structures:** the walker's charge plows through barriers, windows and containers, and the Juggernaut's through buildings and pillar chunks as well. The Wrecker aims at supports on purpose and tick drone blasts chip blocks. No other enemy damages the map.
 - **Stagger:** see Combo and stagger. Tick drones die to any Perfect; a Bulwark is staggered by any Perfect that isn't blocked by its shield, and a Perfect into the shield breaks it.
 - **Unstuck:** a hunting enemy that has not moved 2 m in 6 s drops in again near the mechs, out of sight of them.
 - **Netsight:** Blackout shuts enemies off (see Netsight); Ping outlines them; Decoy draws them away.
@@ -546,7 +546,7 @@ The simulation counts what each player does, wave by wave. The same numbers go i
 | Stat | Counted per player, per wave |
 | --- | --- |
 | Kills | By enemy type, and by source: light gun, heavy weapon, shoulder, collapse or hazard, pod strike, Netsight |
-| Damage dealt | To enemies, and to the city in voxels destroyed |
+| Damage dealt | To enemies, and to the city in blocks destroyed |
 | Damage taken | By source: enemies, collapses, slag, Redline |
 | Timing | Perfects, Goods and Misses; best combo |
 | City | Spans dropped, stacks and props brought down, most kills from one collapse |
@@ -584,7 +584,7 @@ Direction: synthwave and retrowave. Music uses analog-style synth bass, gated re
 
 - Warnings (the collapse creak, the walker tell, the sniper tell, overheat, low armor) always cut through the music and other effects.
 - The timing ring's grade sounds play on release with no delay, so the timing hit feels exact.
-- Rapid repeated sounds (minigun, plasma, scrap pickups, voxel hits) vary in pitch and are limited in how many play at once.
+- Rapid repeated sounds (minigun, plasma, scrap pickups, block hits) vary in pitch and are limited in how many play at once.
 - In co-op, both mechs' sounds play; the partner's are slightly quieter.
 
 **Music**
@@ -612,7 +612,7 @@ Direction: synthwave and retrowave. Music uses analog-style synth bass, gated re
 | Shoulder | Mortar launch and impact; flash-vent blast |
 | Enemies | Drop-in landing; drone orb fire and wind-up; walker tell, charge and knock; sniper tell, shot, jump, fall and stun; tick drone skitter, flash and pop; Bulwark shield block, bash and shield break; Wrecker charge beep and blast; any enemy destroyed |
 | Netsight | Map open and close; Bandwidth gain; ability cast; Blackout power-down (a falling drone whine, then silence); Blackout reboot; Ping sweep; Decoy hum; Supply beacon |
-| World | Voxel hit and break; chunk break; collapse creak and impact; pillar down; container topple |
+| World | Block hit and break; chunk break; collapse creak and impact; pillar down; container topple |
 | Pods | Pod countdown and landing; Field repair, Overclock; enemy took a pod; Scrap cache burst; Strike beacon whistle |
 | Scrap | Scrap pickup |
 | Match | Wave start, boss wave, wave clear; extract, climb over, victory; contract complete; Overtime called; report count-up ticks; multi-kill stings (four rising stings, DEVASTATING the biggest) |
@@ -629,11 +629,12 @@ Direction: synthwave and retrowave. Music uses analog-style synth bass, gated re
 | Bandwidth | Netsight's casting meter, 0 to 100, earned by Perfects, kills and chunk breaks |
 | Banked scrap | Scrap kept between raids; spent in the garage |
 | Blackout | The Netsight ability that shuts off every enemy in a circle for 10 s; bosses resist |
+| Block | The smallest destructible cell of the city; hits, holes and rubble are counted in blocks. Each prototype picks its size and look |
 | Blueprint | A part unlocked for good by first extracting the level that brings its threat |
 | Brace | The Netsight state: the mech cannot move or fire and takes half damage |
 | Salvage crate | The loot crate the raid's first Elite carries; unlocks the next blueprint |
 | Call-in | A drop pod bought in the garage and called in with 1 or 2 |
-| Chunk | A group of voxels that breaks as one |
+| Chunk | A group of blocks that breaks as one |
 | Climb | One run from level 1 until a death or a victory; each climb has its own seed |
 | Combo | The ×1 to ×4 counter raised by Perfects |
 | Contract | A level's optional goal for bonus scrap |
@@ -671,6 +672,6 @@ Direction: synthwave and retrowave. Music uses analog-style synth bass, gated re
 - [Open questions](open-questions.md)
 - [Level design](level-design.md) and [city planning](city-planning.md)
 - [Tuning history](../tuning-runs/README.md)
-- [Prototype specs](prototypes/README.md): [Hardlight](prototypes/hardlight.md) and [Voxel2](prototypes/voxel2.md)
-- [Legacy voxel GDD](legacy/voxel-gdd.md)
+- [Prototype specs](prototypes/README.md): one per build, holding its look, engine, scale and dev tools
+- [Legacy block GDD](legacy/block-gdd.md)
 - Art: `art/` (bible, specs, canon)
