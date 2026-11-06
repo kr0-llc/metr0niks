@@ -33,6 +33,9 @@ namespace Voxel2
         public ViewerCamera Viewer { get; private set; }
         public ChaseCamera Chase { get; private set; }
         public bool Built { get; private set; }
+        public DriveScheme Scheme { get; private set; } = DriveScheme.ThirdPerson;   // default: camera-relative third person
+        public bool CursorLocked { get; private set; }
+        public bool ShowHelp { get; set; } = true;
         public string Note { get; private set; } = "";
         public string FbxNote { get; private set; } = "";
 
@@ -375,8 +378,7 @@ namespace Voxel2
             Mode = m;
             if (Viewer != null) Viewer.enabled = m == Voxel2Mode.Viewer;
             if (Chase != null) Chase.enabled = m == Voxel2Mode.Drive;
-            Cursor.lockState = m == Voxel2Mode.Drive ? CursorLockMode.Locked : CursorLockMode.None;
-            Cursor.visible = m != Voxel2Mode.Drive;
+            ApplyCursor(m == Voxel2Mode.Drive);
             if (m == Voxel2Mode.Drive)
             {
                 skipMouse = true;   // the lock itself can deliver a big first delta
@@ -391,11 +393,13 @@ namespace Voxel2
                 Driven = t.RobotIndex >= 0 ? RobotRig(t.RobotIndex) : Mech;
                 Mech.gameObject.SetActive(Driven == Mech);
                 foreach (var kv in robotRigs) kv.Value.gameObject.SetActive(kv.Value == Driven);
-                if (Chase != null) Chase.Target = Driven;
+                if (Chase != null) { Chase.Target = Driven; Chase.Orbit = Scheme == DriveScheme.ThirdPerson; Chase.SnapBehind(Driven.Heading); }
+                CursorLocked = true;
             }
             else
             {
                 Note = "";
+                CursorLocked = false;
                 Driven.Speed = 0f;
                 // Reset while still active so the Animator takes Walk=false and WalkSpeed=1.
                 foreach (var kv in robotRigs) { kv.Value.ResetPose(); kv.Value.gameObject.SetActive(false); }
@@ -421,28 +425,80 @@ namespace Voxel2
             Mech.SetBuild(Mech.Active == MechRig.Build.Obj ? MechRig.Build.Fbx : MechRig.Build.Obj);
         }
 
+        void ApplyCursor(bool locked)
+        {
+            Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !locked;
+        }
+
+        public void SetScheme(DriveScheme sc)
+        {
+            Scheme = sc;
+            if (Chase != null) { Chase.Orbit = sc == DriveScheme.ThirdPerson && Mode == Voxel2Mode.Drive; if (Chase.Orbit) Chase.SnapBehind(Driven.Heading); }
+        }
+
+        // One frame of Drive. Pure mapping in DriveMapper; this applies it. mouse deltas are in pixels.
+        public DriveIntent StepDrive(DriveInput input, float mouseDx, float mouseDy, float dt)
+        {
+            var actor = Driven.Actor;
+            bool orbit = Scheme == DriveScheme.ThirdPerson;
+            if (CursorLocked && !skipMouse && orbit && Chase != null) Chase.AddOrbit(mouseDx, mouseDy);
+            input.CamYaw = orbit && Chase != null ? Chase.Yaw : Driven.AimYaw;
+            var state = actor != null ? actor.State : ActionState.Free;
+            var intent = DriveMapper.Map(input, Driven.Body.Grounded, state, actor != null ? actor.ClipOrder : new int[0]);
+            CursorLocked = DriveMapper.NextCursorLocked(CursorLocked, intent);
+            ApplyCursor(CursorLocked);
+            if (actor != null)
+            {
+                if (intent.Reset) actor.ResetActor();
+                if (intent.ClipIndex >= 0) actor.PlayOneShot(intent.ClipIndex, false);
+                if (intent.Attack) actor.FireAttack();
+                if (intent.Jump && actor.JumpClip >= 0) actor.PlayOneShot(actor.JumpClip, false);
+            }
+            if (orbit) Driven.DriveThirdPerson(intent, dt);
+            else
+            {
+                float dx = CursorLocked && !skipMouse ? mouseDx * DriveTuning.MouseDegPerPixel : 0f;
+                var mv = state == ActionState.Free ? new Vector2(input.MoveX, input.MoveY) : Vector2.zero;
+                Driven.Drive(mv, dx, dt);
+                Driven.StepVertical(intent.Jump, dt);
+            }
+            skipMouse = false;
+            return intent;
+        }
+
+        static float Axis(bool pos, bool neg) { return (pos ? 1f : 0f) - (neg ? 1f : 0f); }
+
         void Update()
         {
             var kb = Keyboard.current;
             if (kb == null || !Built) return;
             if (kb.tabKey.wasPressedThisFrame) SetMode(Mode == Voxel2Mode.Viewer ? Voxel2Mode.Drive : Voxel2Mode.Viewer);
-            if (kb.escapeKey.wasPressedThisFrame && Mode == Voxel2Mode.Drive) SetMode(Voxel2Mode.Viewer);
-            if (kb.mKey.wasPressedThisFrame) SwapBuild();
-            if (kb.cKey.wasPressedThisFrame) ToggleCity();
+            if (kb.hKey.wasPressedThisFrame) ShowHelp = !ShowHelp;
             if (Mode == Voxel2Mode.Viewer)
             {
+                if (kb.mKey.wasPressedThisFrame) SwapBuild();
+                if (kb.cKey.wasPressedThisFrame) ToggleCity();
                 if (kb.rightBracketKey.wasPressedThisFrame) Focus(FocusIndex + 1);
                 if (kb.leftBracketKey.wasPressedThisFrame) Focus(FocusIndex - 1);
                 if (kb.rKey.wasPressedThisFrame) FocusNextRobot();
             }
             else
             {
-                var mv = Vector2.zero;
-                if (kb.wKey.isPressed) mv.y += 1f; if (kb.sKey.isPressed) mv.y -= 1f;
-                if (kb.dKey.isPressed) mv.x += 1f; if (kb.aKey.isPressed) mv.x -= 1f;
-                float dx = Mouse.current != null && !skipMouse ? Mouse.current.delta.ReadValue().x * 0.15f : 0f;
-                skipMouse = false;
-                Driven.Drive(mv, dx, Time.deltaTime);
+                if (kb.tKey.wasPressedThisFrame) SetScheme(Scheme == DriveScheme.ThirdPerson ? DriveScheme.TwinStick : DriveScheme.ThirdPerson);
+                var mouse = Mouse.current;
+                var d = mouse != null ? mouse.delta.ReadValue() : Vector2.zero;
+                int key = 0;
+                for (int i = 0; i < 9; i++)
+                    if (kb[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame) key = i + 1;
+                var input = new DriveInput
+                {
+                    MoveX = Axis(kb.dKey.isPressed, kb.aKey.isPressed), MoveY = Axis(kb.wKey.isPressed, kb.sKey.isPressed),
+                    Sprint = kb.leftShiftKey.isPressed, JumpPressed = kb.spaceKey.wasPressedThisFrame,
+                    AttackPressed = kb.fKey.wasPressedThisFrame || (CursorLocked && mouse != null && mouse.leftButton.wasPressedThisFrame),
+                    ResetPressed = kb.rKey.wasPressedThisFrame, EscPressed = kb.escapeKey.wasPressedThisFrame, ClipKey = key,
+                };
+                StepDrive(input, d.x, d.y, Time.deltaTime);
             }
         }
     }

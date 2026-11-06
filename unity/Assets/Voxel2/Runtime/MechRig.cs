@@ -15,6 +15,8 @@ namespace Voxel2
         public float SpeedScale = 1f;               // smaller robots walk slower
         public Transform SpineBone;                 // FBX torso bone (null when the FBX has none)
         public float Height = 6.5f;
+        public JumpBody Body;                       // height above the floor (jump)
+        Vector2 moveDir;                            // last third-person direction, so a stop coasts along it
         public float Heading, AimYaw, Speed, TorsoRelative;
         public Build Active { get; private set; } = Build.Obj;
         public bool FbxHasTorsoBone => SpineBone != null;
@@ -48,6 +50,7 @@ namespace Voxel2
 
         public void ResetPose()
         {
+            Body = default; moveDir = Vector2.zero;
             transform.position = Vector3.zero; Heading = AimYaw = Speed = TorsoRelative = 0f; phase = 0f;
             if (Actor != null) Actor.RestLocomotion();
             Apply(0f);
@@ -91,6 +94,37 @@ namespace Voxel2
             float bob = Mathf.Abs(Mathf.Sin(phase)) * 0.12f * (Speed / MaxSpeed);
             if (ObjVisual != null) ObjVisual.localPosition = new Vector3(0f, bob, 0f);
             if (FbxVisual != null) FbxVisual.localPosition = new Vector3(0f, bob, 0f);
+        }
+
+        // Jump and gravity on the flat floor, scaled by the unit's height.
+        public void StepVertical(bool jump, float dt)
+        {
+            float s = DriveTuning.Scale(Height);
+            if (jump) Body.Jump(DriveTuning.JumpVelocity * s);
+            Body.Step(dt, DriveTuning.Gravity * s);
+            var p = transform.position; p.y = Body.Y; transform.position = p;
+        }
+
+        // Third-person scheme (the package's ThirdPerson.cs): the intent's direction is already camera relative;
+        // the body turns toward it and moves at MoveSpeed, plus RunBonus while sprinting, scaled by height.
+        public void DriveThirdPerson(DriveIntent it, float dt)
+        {
+            float target = it.Moving ? DriveTuning.WalkSpeed(Height, it.Sprint) : 0f;
+            float s = DriveTuning.Scale(Height);
+            Speed = DriveMath.RampSpeed(Speed, target, 60f * s, 80f * s, dt);
+            if (it.Moving)
+            {
+                moveDir = new Vector2(it.DirX, it.DirZ).normalized;
+                Heading = DriveMath.TurnToward(Heading, Mathf.Atan2(it.DirX, it.DirZ) * Mathf.Rad2Deg, DriveTuning.RotationSpeed, dt);
+            }
+            var p = transform.position;
+            p.x += moveDir.x * Speed * dt; p.z += moveDir.y * Speed * dt;
+            transform.position = p;
+            TorsoRelative = 0f; AimYaw = Heading;
+            StepVertical(it.Jump, dt);
+            Apply(dt);
+            if (Actor != null)
+                Actor.SetLocomotion(it.Moving || Speed > 0.1f * s, it.Sprint ? DriveTuning.SprintWalkSpeed : DriveTuning.RestWalkSpeed);
         }
 
         // After the Animator has written the pose, twist the torso bone on top of it. Never compounds: when the

@@ -1,3 +1,5 @@
+using Object = UnityEngine.Object;
+using Array = System.Array;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -203,6 +205,122 @@ namespace Voxel2.Tests
         }
     }
 
+    public class DriveControlsTests
+    {
+        [Test] public void MovementIsRelativeToTheCamera()
+        {
+            DriveMath.CameraRelative(0f, 0f, 1f, out var x, out var z);
+            Assert.AreEqual(0f, x, 1e-4f); Assert.AreEqual(1f, z, 1e-4f);
+            DriveMath.CameraRelative(90f, 0f, 1f, out x, out z);   // camera looks along +X: W goes +X
+            Assert.AreEqual(1f, x, 1e-4f); Assert.AreEqual(0f, z, 1e-4f);
+            DriveMath.CameraRelative(90f, 1f, 0f, out x, out z);   // D is the camera's right, -Z
+            Assert.AreEqual(0f, x, 1e-4f); Assert.AreEqual(-1f, z, 1e-4f);
+            DriveMath.CameraRelative(30f, 1f, 1f, out x, out z);
+            Assert.AreEqual(1f, Mathf.Sqrt(x * x + z * z), 1e-4f, "diagonals are not faster");
+            DriveMath.CameraRelative(0f, 0f, 0f, out x, out z);
+            Assert.AreEqual(0f, x); Assert.AreEqual(0f, z);
+        }
+
+        [Test] public void SprintAddsTheRunBonusScaledByHeight()
+        {
+            Assert.AreEqual(4f, DriveTuning.WalkSpeed(1.8f, false), 1e-4f);
+            Assert.AreEqual(12f, DriveTuning.WalkSpeed(1.8f, true), 1e-4f);
+            Assert.AreEqual(8f, DriveTuning.WalkSpeed(6.5f, false), 1e-4f, "tall units cap at 2x");
+            Assert.AreEqual(4f * 0.65f, DriveTuning.WalkSpeed(1.17f, false), 1e-3f);
+            Assert.AreEqual(1.5f, DriveTuning.SprintWalkSpeed); Assert.AreEqual(1f, DriveTuning.RestWalkSpeed);
+        }
+
+        [Test] public void JumpOnlyWhenGroundedAndReachesTheApex()
+        {
+            var b = new JumpBody();
+            float v = DriveTuning.JumpVelocity, g = DriveTuning.Gravity;
+            Assert.IsTrue(b.Jump(v));
+            Assert.IsFalse(b.Jump(v), "no double jump in the air");
+            float apex = 0f;
+            for (int i = 0; i < 1000 && !b.Grounded; i++) { b.Step(0.002f, g); apex = Mathf.Max(apex, b.Y); }
+            Assert.AreEqual(v * v / (2f * g), apex, 0.02f);
+            Assert.IsTrue(b.Grounded); Assert.AreEqual(0f, b.Y);
+            Assert.IsTrue(b.Jump(v), "can jump again after landing");
+            Assert.AreEqual(1.27f, DriveTuning.JumpApex(1.8f), 0.01f);
+        }
+
+        [Test] public void MapperBlocksJumpInTheAirAndWhileLocked()
+        {
+            var inp = new DriveInput { MoveY = 1f, JumpPressed = true, AttackPressed = true, Sprint = true };
+            Assert.IsTrue(DriveMapper.Map(inp, true, ActionState.Free, new int[0]).Jump);
+            Assert.IsFalse(DriveMapper.Map(inp, false, ActionState.Free, new int[0]).Jump);
+            var locked = DriveMapper.Map(inp, true, ActionState.Locked, new int[0]);
+            Assert.IsFalse(locked.Moving); Assert.IsFalse(locked.Jump); Assert.IsFalse(locked.Attack);
+            var free = DriveMapper.Map(inp, true, ActionState.Free, new int[0]);
+            Assert.IsTrue(free.Moving); Assert.IsTrue(free.Sprint); Assert.IsTrue(free.Attack);
+            Assert.IsFalse(DriveMapper.Map(new DriveInput { Sprint = true }, true, ActionState.Free, new int[0]).Sprint, "sprint needs movement");
+        }
+
+        [Test] public void TurnTowardMovementConverges()
+        {
+            float yaw = 0f;
+            for (int i = 0; i < 120; i++) yaw = DriveMath.TurnToward(yaw, 170f, DriveTuning.RotationSpeed, 0.016f);
+            Assert.AreEqual(170f, yaw, 0.5f);
+            yaw = 170f;
+            for (int i = 0; i < 120; i++) yaw = DriveMath.TurnToward(yaw, -170f, DriveTuning.RotationSpeed, 0.016f);
+            Assert.AreEqual(190f, yaw < 0f ? yaw + 360f : yaw, 0.5f, "turns across the 180 line the short way");
+            Assert.AreEqual(5f, DriveMath.TurnToward(5f, float.NaN, 10f, 0.016f));
+        }
+
+        [Test] public void ClipKeysFollowTheCanonicalOrderForRobotsWithAndWithoutWalkRunJump()
+        {
+            var tank = new[] { "Attack", "Death", "Hit", "Idle", "Jump", "Walk" };           // QuadrupedTank
+            CollectionAssert.AreEqual(new[] { "Idle", "Walk", "Attack", "Hit", "Death", "Jump" },
+                ClipLayout.Order(tank).Select(i => tank[i]).ToArray());
+            var mecha = new[] { "Attack", "Death", "Hit", "Idle", "Run" };                   // Mecha01 robot: Run, no Walk, no Jump
+            CollectionAssert.AreEqual(new[] { "Idle", "Run", "Attack", "Hit", "Death" }, ClipLayout.Order(mecha).Select(i => mecha[i]).ToArray());
+            Assert.AreEqual(4, ClipLayout.Find(tank, "Jump")); Assert.AreEqual(-1, ClipLayout.Find(mecha, "Jump"));
+            var order = ClipLayout.Order(mecha);
+            Assert.AreEqual(Array.IndexOf(mecha, "Idle"), DriveMapper.Map(new DriveInput { ClipKey = 1 }, true, ActionState.Free, order).ClipIndex);
+            Assert.AreEqual(-1, DriveMapper.Map(new DriveInput { ClipKey = 6 }, true, ActionState.Free, order).ClipIndex, "key past the list");
+            Assert.AreEqual(0, ClipLayout.Order(new string[0]).Length);
+        }
+
+        [Test] public void DeathHoldsUntilReset()
+        {
+            var s = new OneShot();
+            s.Start(2, 1f, false, true);
+            Assert.AreEqual(ActionState.Dead, s.State);
+            for (int i = 0; i < 30; i++) s.Tick(0.1f);
+            Assert.IsTrue(s.Held); Assert.AreEqual(1f, s.Time); Assert.AreEqual(ActionState.Dead, s.State);
+            var dead = DriveMapper.Map(new DriveInput { MoveY = 1f, ClipKey = 1, ResetPressed = true }, true, ActionState.Dead, new[] { 0 });
+            Assert.IsFalse(dead.Moving); Assert.AreEqual(-1, dead.ClipIndex); Assert.IsTrue(dead.Reset, "only R works while dead");
+            s.Reset();
+            Assert.AreEqual(ActionState.Free, s.State); Assert.IsFalse(s.Held);
+        }
+
+        [Test] public void AttackLocksMovementForTheClipThenFrees()
+        {
+            var s = new OneShot();
+            s.Start(1, 0.5f, true, false);
+            Assert.AreEqual(ActionState.Locked, s.State);
+            s.Tick(0.3f); Assert.AreEqual(ActionState.Locked, s.State);
+            s.Tick(0.3f); Assert.AreEqual(ActionState.Free, s.State);
+            s.Start(0, 1f, false, false);
+            Assert.AreEqual(ActionState.Free, s.State, "Idle, Walk, Run and Jump do not lock");
+        }
+
+        [Test] public void EscReleasesAndRegrabsTheCursor()
+        {
+            var esc = DriveMapper.Map(new DriveInput { EscPressed = true }, true, ActionState.Free, new int[0]);
+            Assert.IsFalse(DriveMapper.NextCursorLocked(true, esc));
+            Assert.IsTrue(DriveMapper.NextCursorLocked(false, esc));
+            Assert.IsTrue(DriveMapper.NextCursorLocked(true, default(DriveIntent)));
+        }
+
+        [Test] public void HelpPanelMentionsTheJumpFallbackAndNoClips()
+        {
+            StringAssert.Contains("no Jump clip", string.Join("\n", ControlsHelp.Lines(DriveScheme.ThirdPerson, true, false)));
+            StringAssert.Contains("Jump clip", string.Join("\n", ControlsHelp.Lines(DriveScheme.TwinStick, true, true)));
+            StringAssert.Contains("no animation clips", string.Join("\n", ControlsHelp.Lines(DriveScheme.ThirdPerson, false, false)));
+        }
+    }
+
     public class Voxel2DriveFlowTests
     {
         static Voxel2App Make(UnityEngine.SceneManagement.Scene scene)
@@ -272,6 +390,88 @@ namespace Voxel2.Tests
                 app.SetMode(Voxel2Mode.Viewer);
                 Assert.IsFalse(actor.WalkRequested);
                 Assert.AreEqual(1f, actor.SpeedRequested);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); Cursor.lockState = CursorLockMode.None; }
+        }
+
+        [Test] public void ThirdPersonMovesRelativeToTheCameraSprintsAndJumps()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var app = Make(scene);
+                app.Focus(app.Targets.FindIndex(t => t.RobotIndex >= 0));
+                app.SetMode(Voxel2Mode.Drive);
+                Assert.AreEqual(DriveScheme.ThirdPerson, app.Scheme, "default scheme");
+                var rig = app.Driven;
+                app.Chase.Yaw = 90f;   // camera looks along +X
+                for (int i = 0; i < 60; i++) app.StepDrive(new DriveInput { MoveY = 1f, Sprint = true }, 0f, 0f, 0.016f);
+                Assert.Greater(rig.transform.position.x, 2f);
+                Assert.AreEqual(0f, rig.transform.position.z, 0.01f);
+                Assert.AreEqual(DriveTuning.SprintWalkSpeed, rig.Actor.SpeedRequested, "WalkSpeed while sprinting");
+                Assert.IsTrue(rig.Actor.WalkRequested);
+                app.StepDrive(new DriveInput { JumpPressed = true }, 0f, 0f, 0.016f);
+                Assert.Greater(rig.Body.Y, 0f);
+                app.StepDrive(new DriveInput { JumpPressed = true }, 0f, 0f, 0.016f);   // in the air: ignored
+                float apex = 0f;
+                for (int i = 0; i < 300 && !rig.Body.Grounded; i++) { app.StepDrive(default(DriveInput), 0f, 0f, 0.01f); apex = Mathf.Max(apex, rig.Body.Y); }
+                Assert.AreEqual(DriveTuning.JumpApex(rig.Height), apex, 0.1f);
+                Assert.IsTrue(rig.Body.Grounded);
+                app.StepDrive(new DriveInput { MoveY = 0f }, 0f, 0f, 0.016f);
+                app.SetScheme(DriveScheme.TwinStick);
+                Assert.IsFalse(app.Chase.Orbit);
+                app.SetMode(Voxel2Mode.Viewer);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); Cursor.lockState = CursorLockMode.None; }
+        }
+
+        [Test] public void NumberKeysPlayClipsDeathHoldsAndRResets()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var app = Make(scene);
+                app.Focus(app.Targets.FindIndex(t => t.RobotIndex >= 0));
+                app.SetMode(Voxel2Mode.Drive);
+                var actor = app.Driven.Actor;
+                var names = actor.ClipNames;
+                int deathKey = Array.IndexOf(actor.ClipOrder, Array.IndexOf(names, "Death")) + 1;
+                Assert.Greater(deathKey, 0);
+                app.StepDrive(new DriveInput { ClipKey = deathKey }, 0f, 0f, 0.016f);
+                Assert.AreEqual(ActionState.Dead, actor.State);
+                var p = app.Driven.transform.position;
+                app.StepDrive(new DriveInput { MoveY = 1f, ClipKey = 1, JumpPressed = true, AttackPressed = true }, 0f, 0f, 0.016f);
+                Assert.AreEqual(p.x, app.Driven.transform.position.x, 0.2f, "a dead unit stays put");
+                Assert.AreEqual(ActionState.Dead, actor.State, "other keys do nothing");
+                for (int i = 0; i < 200; i++) actor.Tick(0.1f);
+                Assert.IsTrue(actor.Shot.Held, "Death holds its last frame");
+                app.StepDrive(new DriveInput { ResetPressed = true }, 0f, 0f, 0.016f);
+                Assert.AreEqual(ActionState.Free, actor.State);
+                Assert.IsFalse(actor.ClipMode);
+                // Attack pauses movement for its clip.
+                app.StepDrive(new DriveInput { AttackPressed = true }, 0f, 0f, 0.016f);
+                Assert.AreEqual(ActionState.Locked, actor.State);
+                for (int i = 0; i < 100; i++) actor.Tick(0.1f);
+                Assert.AreEqual(ActionState.Free, actor.State);
+                app.SetMode(Voxel2Mode.Viewer);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); Cursor.lockState = CursorLockMode.None; }
+        }
+
+        [Test] public void EscTogglesTheCursorWithoutLeavingDrive()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var app = Make(scene);
+                app.SetMode(Voxel2Mode.Drive);
+                Assert.IsTrue(app.CursorLocked);
+                app.StepDrive(new DriveInput { EscPressed = true }, 0f, 0f, 0.016f);
+                Assert.IsFalse(app.CursorLocked); Assert.AreEqual(Voxel2Mode.Drive, app.Mode);
+                app.StepDrive(new DriveInput { EscPressed = true }, 0f, 0f, 0.016f);
+                Assert.IsTrue(app.CursorLocked);
+                app.SetMode(Voxel2Mode.Viewer);
+                Assert.IsFalse(app.CursorLocked);
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); Cursor.lockState = CursorLockMode.None; }
         }
