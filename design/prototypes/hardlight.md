@@ -17,7 +17,7 @@ The GDD's numbers are design units; Hardlight scales them in one file, `Hardligh
 | --- | --- |
 | Length scale | design length × 6.25 (`LenK`) |
 | Speed scale | design speed × 1.82 (`SpeedK`, 8 ÷ 4.4) |
-| Mech size | 6.5 m tall (`MechScale` 0.65 of the first frame) |
+| Mech size | 6.5 m tall (`MechScale` 0.65 of the first frame; a per-raid tune field, Lab slider 0.4 to 1.0, dev command `tune MechScale X`). Body radius 1.56 m, so the world blocks a 3x3-cell footprint (0.4 is 1x1, 0.84 and up is 5x5) and 7 cells of height; enemies keep their size |
 | Mech top speed | about 8 m/s, reached in 0.4 to 0.6 s |
 | Dash | 22 m/s for 0.4 s, about 8.8 m, 10 heat |
 | Jump-jet | one per airtime, 10 heat |
@@ -56,7 +56,7 @@ The GDD's numbers are design units; Hardlight scales them in one file, `Hardligh
 
 ## Dev tools
 
-Backquote (`` ` ``) opens the dev console in the Editor or a development build; it holds the raid while open. `help` lists the commands. Commonly used: `level N`, `wave N`, `seed S`, `restart`, `scrap N`, `bandwidth N`, `give PART`, `fit SLOT PART`, `loadout PRESET`, `hand A B`, `unlock supply|slot3`, `cast ABILITY`, `god`, `noclip`, `freeze`, `infinite heat|bandwidth|ammo`, `timescale X`, `spawn KIND [elite] [n]`, `clear`, `killall`, `boss`, `tp`, `cam VIEW`, `netsight open|close`.
+Backquote (`` ` ``) opens the dev console in the Editor or a development build; it holds the raid while open. `help` lists the commands. Commonly used: `level N`, `wave N`, `seed S`, `restart`, `scrap N`, `bandwidth N`, `give PART`, `fit SLOT PART`, `loadout PRESET`, `hand A B`, `unlock supply|slot3`, `cast ABILITY`, `god`, `noclip`, `freeze`, `infinite heat|bandwidth|ammo`, `timescale X`, `tune [FIELD VALUE | reset]` (sets a tune field for the next restart), `spawn KIND [elite] [n]`, `clear`, `killall`, `boss`, `tp`, `cam VIEW`, `netsight open|close`.
 
 ## Tests and Unity from WSL
 

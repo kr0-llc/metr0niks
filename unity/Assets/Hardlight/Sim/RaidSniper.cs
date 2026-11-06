@@ -20,7 +20,7 @@ namespace Hardlight.Sim
         {
             perches.Clear();
             float lo2 = HlRoster.SniperRangeLo * HlRoster.SniperRangeLo, hi2 = hi * hi;
-            float cx = target.X, cz = target.Z, cy = target.Y + HlTune.ChestY, r = HlRoster.SniperRadius, h = HlRoster.SniperHeight;
+            float cx = target.X, cz = target.Z, cy = target.Y + Move.ChestY, r = HlRoster.SniperRadius, h = HlRoster.SniperHeight;
             var g = District.Grid;
             foreach (var c in District.Chunks)
             {
@@ -99,7 +99,7 @@ namespace Hardlight.Sim
             if (p == null) return;
             float ex = b.X, ey = b.Y + b.H * 0.8f, ez = b.Z;
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
-            float cy = p.Y + HlTune.ChestY;
+            float cy = p.Y + Move.ChestY;
             bool sees = dist < HlRoster.SniperSight && Los(ex, ey, ez, p.X, cy, p.Z);
             b.Head = AngTo(b.Head, (float)Math.Atan2(dx, dz), 6f, dt);
             b.Cd -= dt * (b.Overclocked ? 2f : 1f); b.JumpIn -= dt;
@@ -154,7 +154,7 @@ namespace Hardlight.Sim
                 foreach (var q in Mechs)
                 {
                     if (q.Dead) continue;
-                    float mx = q.X - tx, my = q.Y + HlTune.ChestY - ty, mz = q.Z - tz;
+                    float mx = q.X - tx, my = q.Y + Move.ChestY - ty, mz = q.Z - tz;
                     if (mx * mx + my * my + mz * mz > HlRoster.SniperHitR * HlRoster.SniperHitR) continue;
                     hitMech(q, dmg, 0, tx, ty, tz); hit = true;
                 }
@@ -172,7 +172,7 @@ namespace Hardlight.Sim
                 if (!Nav.Alive[n] || Math.Abs(Nav.NY[n] - p.Y) > 6) continue;
                 float d2 = Dist2(Nav.NX[n], Nav.NZ[n], p.X, p.Z);
                 if (d2 < lo2 || d2 > hi2) continue;
-                if (Los(Nav.NX[n] + 0.5f, Nav.NY[n] + HlRoster.SniperHeight * 0.8f, Nav.NZ[n] + 0.5f, p.X, p.Y + HlTune.ChestY, p.Z)) perchNodes.Add(n);
+                if (Los(Nav.NX[n] + 0.5f, Nav.NY[n] + HlRoster.SniperHeight * 0.8f, Nav.NZ[n] + 0.5f, p.X, p.Y + Move.ChestY, p.Z)) perchNodes.Add(n);
             }
             if (perchNodes.Count == 0) { b.T = (b.Marked ? HlRoster.SniperMarkedGiveUp : HlRoster.SniperGiveUp) - (b.Marked ? 1f : 3f); return false; }   // nothing in sight of the mech: look again in 3 s (1 s when marked)
             int pick = perchNodes[Rng.Range(0, perchNodes.Count)];

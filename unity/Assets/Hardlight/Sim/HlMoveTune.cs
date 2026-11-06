@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using System.Reflection;
 using Metr0niks.Core;
 
 namespace Hardlight.Sim
@@ -6,8 +8,8 @@ namespace Hardlight.Sim
     // The mech's movement and combat numbers a raid reads, as one instance passed in when the raid is built
     // (new Raid(..., move: X)), the way RulesProfile is. Defaults are HlTune's constants, so a raid built without one
     // behaves and hashes exactly as before. A raid with a changed tune hashes differently (Raid.StateHash). The Lab may
-    // edit fields on its own instance while it runs; a normal raid treats it as read-only. Not here: MechScale (it sizes
-    // the mech, the view and the hit boxes) and every number that is not listed.
+    // edit fields on its own instance while it runs; a normal raid treats it as read-only. MechScale (TDD-D28) sizes
+    // the mech, its hit boxes and item reach through the derived properties below; any other number stays an HlTune constant.
     // Pile damage per grade is PileMult (the multiplier on PileDmg); there is no per-grade PileDmg constant.
     public sealed class HlMoveTune
     {
@@ -21,6 +23,32 @@ namespace Hardlight.Sim
         public float PileKnockPerfect = HlTune.PileKnock(Grade.Perfect), PileKnockGood = HlTune.PileKnock(Grade.Good), PileKnockMiss = HlTune.PileKnock(Grade.Miss);
         public float DroneHp = HlTune.DroneHp, DroneSpeed = HlTune.DroneSpeed, DroneFireEvery = HlTune.DroneFireEvery, DroneShotDmg = HlTune.DroneShotDmg, DroneShotSpeed = HlTune.DroneShotSpeed;
         public float WalkerHp = HlTune.WalkerHp, WalkerSpeed = HlTune.WalkerSpeed, WalkerDmg = HlTune.WalkerDmg, WalkerChargeSpeed = HlTune.WalkerChargeSpeed;
+
+        // Size and ranges (TDD-D28 completion): MechScale sizes the mech (HlTune.MechScale is the default); the ranges are the enemies' sight and reach
+        // and the gun's reach. Hashed with the rest, only when the tune is not the default.
+        public float MechScale = HlTune.MechScale;
+        public float GunRange = HlTune.GunRange, DroneSight = HlTune.DroneSight, DroneRange = HlTune.DroneRange, WalkerEngage = HlTune.WalkerEngage;
+
+        // Derived from MechScale. At the default scale each returns the HlTune constant itself, so a default raid keeps its exact floats (and hashes).
+        bool DefaultScale => MechScale == HlTune.MechScale;
+        float D(float derived, float constant) => DefaultScale ? constant : derived;
+        public float MechRadius => D(2.4f * MechScale, HlTune.MechRadius);
+        public float MechHeight => D(10f * MechScale, HlTune.MechHeight);
+        public float ChestY => D(5f * MechScale, HlTune.ChestY);
+        public float EyeHeight => D(7f * MechScale, HlTune.EyeHeight);
+        public float Len => D(HlTune.LenK * MechScale, HlTune.Len);
+        public float OrbHitR => D(2.2f * MechScale, HlTune.OrbHitR);
+        public float OrbHitHalfH => D(4.5f * MechScale, HlTune.OrbHitHalfH);
+        public float BossHeight => D(2.5f * MechHeight, HlRoster.BossHeight);
+        // Item reach follows Len (GDD lengths x Len).
+        public float PlasmaRange => D(5f * Len, HlTune.PlasmaRange);
+        public float RailRange => D(31f * Len, HlTune.RailRange);
+        public float WinchRange => D(8f * Len, HlTune.WinchRange);
+        public float WinchRangePerfect => D(10f * Len, HlTune.WinchRangePerfect);
+        public float MortarMin => D(4f * Len, HlTune.MortarMin);
+        public float MortarMax => D(14f * Len, HlTune.MortarMax);
+        public float MortarSplash => D(1.7f * Len, HlTune.MortarSplash);
+        public float VentRadius => D(4f * Len, HlTune.VentRadius);
 
         public static readonly HlMoveTune Default = new HlMoveTune();   // never edit; use With
 
@@ -39,6 +67,25 @@ namespace Hardlight.Sim
             h.F(PileMultPerfect); h.F(PileMultGood); h.F(PileMultMiss); h.F(PileKnockPerfect); h.F(PileKnockGood); h.F(PileKnockMiss);
             h.F(DroneHp); h.F(DroneSpeed); h.F(DroneFireEvery); h.F(DroneShotDmg); h.F(DroneShotSpeed);
             h.F(WalkerHp); h.F(WalkerSpeed); h.F(WalkerDmg); h.F(WalkerChargeSpeed);
+            h.F(MechScale); h.F(GunRange); h.F(DroneSight); h.F(DroneRange); h.F(WalkerEngage);
+        }
+
+        // The wire form (InputLog flag 1, the net Setup message): every public float field, by name order, so both sides agree whatever the
+        // declaration order. Properties are derived and never sent. A different build has a different field count: FromArray refuses it.
+        static readonly FieldInfo[] WireFields = typeof(HlMoveTune).GetFields(BindingFlags.Public | BindingFlags.Instance)
+            .Where(f => f.FieldType == typeof(float)).OrderBy(f => f.Name, StringComparer.Ordinal).ToArray();
+        public static int WireCount => WireFields.Length;
+        public float[] ToArray() { var v = new float[WireFields.Length]; for (int i = 0; i < v.Length; i++) v[i] = (float)WireFields[i].GetValue(this); return v; }
+        public static HlMoveTune FromArray(float[] v)
+        {
+            if (v == null || v.Length != WireFields.Length) return null;
+            var t = new HlMoveTune(); for (int i = 0; i < v.Length; i++) WireFields[i].SetValue(t, v[i]); return t;
+        }
+        // Set one field by name (the dev console's `tune`); false if there is no such float field.
+        public bool TrySet(string name, float value)
+        {
+            foreach (var f in WireFields) if (string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase)) { f.SetValue(this, value); return true; }
+            return false;
         }
 
         public bool IsDefault

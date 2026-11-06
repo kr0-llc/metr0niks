@@ -10,24 +10,24 @@ namespace Hardlight.Sim
         public static void Forward(float yaw, out float fx, out float fz) { fx = (float)Math.Sin(yaw); fz = (float)Math.Cos(yaw); }
 
         // The minigun's barrel tip: on the left arm, at chest height, a little forward of the torso.
-        public static void Muzzle(Mech p, out float x, out float y, out float z)
+        public static void Muzzle(Mech p, out float x, out float y, out float z, HlMoveTune t = null)
         {
             Forward(p.Aim, out float fx, out float fz);
-            const float s = HlTune.MechScale;
-            x = p.X + fx * 4f * s - fz * 2.8f * s; z = p.Z + fz * 4f * s + fx * 2.8f * s; y = p.Y + HlTune.EyeHeight - 1.2f * s;
+            t = t ?? HlMoveTune.Default; float s = t.MechScale;
+            x = p.X + fx * 4f * s - fz * 2.8f * s; z = p.Z + fz * 4f * s + fx * 2.8f * s; y = p.Y + t.EyeHeight - 1.2f * s;
         }
 
         // ---- minigun: hitscan with GDD spread and heat
 
         void fireMinigun(Mech p)
         {
-            Muzzle(p, out float tx, out float ty, out float tz);
+            Muzzle(p, out float tx, out float ty, out float tz, Move);
             float dx = p.AimX - tx, dy = p.AimY - ty, dz = p.AimZ - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
             if (d < 4f) { Forward(p.Aim, out dx, out dz); dy = 0; d = 1; }
             float sp = Move.GunSpread;
             float ux = dx / d + (Rng.Float() - .5f) * sp, uy = dy / d + (Rng.Float() - .5f) * sp * .5f, uz = dz / d + (Rng.Float() - .5f) * sp;
             float ul = (float)Math.Sqrt(ux * ux + uy * uy + uz * uz); ux /= ul; uy /= ul; uz /= ul;
-            float best = HlTune.GunRange; Enemy hit = null;
+            float best = Move.GunRange; Enemy hit = null;
             foreach (var e in Enemies)
             {
                 if (!e.Alive) continue;
@@ -82,12 +82,12 @@ namespace Hardlight.Sim
             else if (TimingRing.Closed(Rules, p.Ring)) firePile(p, Grade.Miss);   // the ring closed on the target without a release
         }
 
-        static readonly float[] LanceHeights = { 2.5f * HlTune.MechScale, 6f * HlTune.MechScale };
+        float[] LanceHeights => new[] { 2.5f * Move.MechScale, 6f * Move.MechScale };
 
         // ---- Shotgun (Rare, M2): six pellets of 5 in a 0.42 rad cone every 0.55 s, out to about 30 m (sim.js T.shotgun)
         void fireShotgun(Mech p)
         {
-            Muzzle(p, out float tx, out float ty, out float tz);
+            Muzzle(p, out float tx, out float ty, out float tz, Move);
             float dx = p.AimX - tx, dy = p.AimY - ty, dz = p.AimZ - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
             if (d < 4f) { Forward(p.Aim, out dx, out dz); dy = 0; d = 1; }
             for (int k = 0; k < HlTune.ShotgunPellets; k++)
@@ -116,8 +116,8 @@ namespace Hardlight.Sim
         {
             // the cannon sits on the right arm: the minigun's left-arm muzzle, mirrored
             Forward(p.Aim, out float fx, out float fz);
-            const float sc = HlTune.MechScale;
-            float tx = p.X + fx * 4f * sc + fz * 2.8f * sc, tz = p.Z + fz * 4f * sc - fx * 2.8f * sc, ty = p.Y + HlTune.EyeHeight - 1.2f * sc;
+            float sc = Move.MechScale;
+            float tx = p.X + fx * 4f * sc + fz * 2.8f * sc, tz = p.Z + fz * 4f * sc - fx * 2.8f * sc, ty = p.Y + Move.EyeHeight - 1.2f * sc;
             float dx = p.AimX - tx, dy = p.AimY - ty, dz = p.AimZ - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
             if (d < 4f) { dx = fx; dz = fz; dy = 0; d = 1; }
             float ux = dx / d, uy = dy / d, uz = dz / d, best = HlTune.BusterRange; Enemy hit = null;
@@ -165,14 +165,14 @@ namespace Hardlight.Sim
             bool connected = false;
             Forward(p.Aim, out float ca, out float sa);
             float reach = Move.PileReach;
-            Emit(HlEv.Heavy, p.Idx, 0, p.X + ca * reach, p.Y + HlTune.EyeHeight - 1.5f * HlTune.MechScale, p.Z + sa * reach, 0, grade);
+            Emit(HlEv.Heavy, p.Idx, 0, p.X + ca * reach, p.Y + Move.EyeHeight - 1.5f * Move.MechScale, p.Z + sa * reach, 0, grade);
             addHeat(p, HlTune.PileHeat);
             foreach (var b in Enemies)
             {
                 if (!b.Alive || b.Dropping) continue;
-                if (b.Y > p.Y + HlTune.MechHeight + 2 || b.Y + b.H < p.Y - 2) continue;
+                if (b.Y > p.Y + Move.MechHeight + 2 || b.Y + b.H < p.Y - 2) continue;
                 float dx = b.X - p.X, dz = b.Z - p.Z, d = (float)Math.Sqrt(dx * dx + dz * dz);
-                if (d > reach + b.R + HlTune.MechRadius) continue;
+                if (d > reach + b.R + Move.MechRadius) continue;
                 float ang = Math.Abs((float)Math.Atan2(ca * dz - sa * dx, ca * dx + sa * dz));
                 if (d > b.R && ang > HlTune.PileCone + Math.Atan2(b.R, d)) continue;
                 hitEnemy(b, Move.PileDmg, p.Idx, HitKind.Heavy, grade); connected = true;
@@ -184,7 +184,7 @@ namespace Hardlight.Sim
             int done = -1;
             foreach (float h in LanceHeights)
             {
-                if (!District.Ray(p.X + ca * HlTune.MechRadius * .5f, p.Y + h, p.Z + sa * HlTune.MechRadius * .5f, ca, 0, sa, reach + HlTune.MechRadius, out int hx, out int hy, out int hz, out _)) continue;
+                if (!District.Ray(p.X + ca * Move.MechRadius * .5f, p.Y + h, p.Z + sa * Move.MechRadius * .5f, ca, 0, sa, reach + Move.MechRadius, out int hx, out int hy, out int hz, out _)) continue;
                 var c = District.ChunkAtCell(hx, hy, hz);
                 if (c == null || c.Id == done) continue;
                 done = c.Id; connected = true;

@@ -23,8 +23,8 @@ namespace Hardlight.Lab
         // HlTune numbers that are still fixed: not in HlMoveTune, so the lab can show them but not change them.
         public static readonly (string Group, string[] Names)[] ReadOnly =
         {
-            ("Weapons", new[] { "GunRange", "GunStruct", "PileHeat", "PileCone", "PileRetract", "KnockTime", "StaggerTime" }),
-            ("Enemies", new[] { "DroneWindUp", "DroneSight", "DroneRange", "WalkerTell", "WalkerCharge", "WalkerEngage", "WalkerShove", "WalkerRecover", "EliteHp", "EliteDmg" }),
+            ("Weapons", new[] { "GunStruct", "PileHeat", "PileCone", "PileRetract", "KnockTime", "StaggerTime" }),
+            ("Enemies", new[] { "DroneWindUp", "WalkerTell", "WalkerCharge", "WalkerShove", "WalkerRecover", "EliteHp", "EliteDmg" }),
         };
 
         public static float TuneValue(string name) => Convert.ToSingle(typeof(HlTune).GetField(name, BindingFlags.Public | BindingFlags.Static).GetRawConstantValue());
@@ -78,11 +78,13 @@ namespace Hardlight.Lab
             T(l, M, "LegTurn", 1f, 15f); T(l, M, "TorsoTurn", 1f, 20f);
             T(l, M, "DashSpeed", 5f, 60f); T(l, M, "DashTime", 0.1f, 1.5f); T(l, M, "DashHeat", 0f, 50f);
             T(l, M, "JetVy", 5f, 60f); T(l, M, "JetTime", 0.1f, 2f); T(l, M, "JetGravity", 0f, 40f);
+            T(l, M, "MechScale", 0.4f, 1f);
             T(l, M, "JetCooldown", 0f, 4f); T(l, M, "JetHeat", 0f, 50f); T(l, M, "JetPush", 0f, 30f);
-            T(l, W, "GunRate", 1f, 40f); T(l, W, "GunDmg", 0.5f, 30f); T(l, W, "GunSpread", 0f, 0.3f); T(l, W, "GunHeat", 0f, 15f);
+            T(l, W, "GunRange", 20f, 400f); T(l, W, "GunRate", 1f, 40f); T(l, W, "GunDmg", 0.5f, 30f); T(l, W, "GunSpread", 0f, 0.3f); T(l, W, "GunHeat", 0f, 15f);
             T(l, W, "PileDmg", 5f, 200f); T(l, W, "PileReach", 2f, 30f);
             T(l, W, "PileMultPerfect", 0f, 6f); T(l, W, "PileMultGood", 0f, 6f); T(l, W, "PileMultMiss", 0f, 6f);
             T(l, W, "PileKnockPerfect", 0f, 60f); T(l, W, "PileKnockGood", 0f, 60f); T(l, W, "PileKnockMiss", 0f, 60f);
+            T(l, E, "DroneSight", 20f, 200f); T(l, E, "DroneRange", 10f, 150f); T(l, E, "WalkerEngage", 5f, 60f);
             T(l, E, "DroneHp", 10f, 500f); T(l, E, "DroneSpeed", 0.5f, 15f); T(l, E, "DroneFireEvery", 0.3f, 8f);
             T(l, E, "DroneShotDmg", 0f, 50f); T(l, E, "DroneShotSpeed", 2f, 40f);
             T(l, E, "WalkerHp", 20f, 1000f); T(l, E, "WalkerSpeed", 0.5f, 15f); T(l, E, "WalkerDmg", 0f, 100f); T(l, E, "WalkerChargeSpeed", 2f, 40f);

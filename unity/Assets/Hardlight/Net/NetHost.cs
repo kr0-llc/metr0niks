@@ -29,6 +29,7 @@ namespace Hardlight.Netplay
         public IReadOnlyDictionary<int, ulong> HostHashes => hostHash;     // tests compare them with a guest's
         public PilotInput[] LastClosed;
         public RaidSetup Setup => setup;
+        public HlMoveTune Tune;                     // the changed tune the next raid is built with; null = default (TDD-D28)
 
         public NetHost(INetTransport t, Func<double> clock, NetConfig cfg = null) : base(t, clock, cfg)
         {
@@ -91,7 +92,7 @@ namespace Hardlight.Netplay
             int lvl = EffectiveLevel;
             var loadouts = new Loadout[Players];
             for (int i = 0; i < Players; i++) loadouts[i] = PilotList[i].Loadout ?? Loadout.Starter();
-            setup = new RaidSetup { Seed = Seed, DistrictSeed = HlTune.Seed, Level = lvl, Players = Players, Plan = LevelPlan.For(Seed, lvl), Loadouts = loadouts };
+            setup = new RaidSetup { Seed = Seed, DistrictSeed = HlTune.Seed, Level = lvl, Players = Players, Plan = LevelPlan.For(Seed, lvl), Loadouts = loadouts, Move = Tune };
             int maxRtt = 0; foreach (var p in PilotList) if (p.Slot != 0) maxRtt = Math.Max(maxRtt, p.PingMs);
             DelayTicks = DelayFor(maxRtt);
             closed = 0; log.Clear(); hostHash.Clear(); clientHash.Clear(); CountdownLeft = -1;

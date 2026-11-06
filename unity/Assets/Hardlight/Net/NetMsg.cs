@@ -16,8 +16,9 @@ namespace Hardlight.Netplay
     public sealed class RaidSetup
     {
         public int Seed, DistrictSeed, Level, Players; public LevelPlan Plan; public Loadout[] Loadouts;
-        public Raid Build() => new Raid(Seed, Players, true, DistrictSeed, HlTune.MechSpeed, Loadouts, Level, Plan);
-        public InputLog NewLog() => new InputLog(Seed, Players, Loadouts, Level, Plan);
+        public HlMoveTune Move;                           // null = the default tune (flag byte 0 on the wire)
+        public Raid Build() => new Raid(Seed, Players, true, DistrictSeed, null, Loadouts, Level, Plan, null, Move != null ? Move.With(_ => { }) : null);
+        public InputLog NewLog() => new InputLog(Seed, Players, Loadouts, Level, Plan, Move);
     }
 
     public sealed class PilotInfo
@@ -58,6 +59,9 @@ namespace Hardlight.Netplay
         public W Setup(RaidSetup s)
         {
             I(s.Seed).I(s.DistrictSeed).I(s.Level).I(s.Players);
+            bool tuned = s.Move != null && !s.Move.IsDefault;
+            B((byte)(tuned ? 1 : 0));                                                                   // flag byte, bit 0: the changed tune follows (TDD-D28)
+            if (tuned) { var v = s.Move.ToArray(); b.Write((byte)v.Length); foreach (float f in v) b.Write(f); }
             Bool(s.Plan != null);
             if (s.Plan != null) { I(s.Plan.Level).I((int)s.Plan.Contract).I((int)s.Plan.Condition).I((int)s.Plan.Twist); }
             b.Write((byte)s.Loadouts.Length); foreach (var l in s.Loadouts) Loadout(l ?? Metr0niks.Core.Loadout.Starter());
@@ -97,6 +101,13 @@ namespace Hardlight.Netplay
         public RaidSetup Setup()
         {
             var s = new RaidSetup { Seed = I(), DistrictSeed = I(), Level = I(), Players = I() };
+            int flags = b.ReadByte();
+            if ((flags & 1) != 0)
+            {
+                int n0 = b.ReadByte(); var v = new float[n0]; for (int i = 0; i < n0; i++) v[i] = b.ReadSingle();
+                s.Move = HlMoveTune.FromArray(v);
+                if (s.Move == null) throw new InvalidDataException("tune has " + n0 + " fields, this build has " + HlMoveTune.WireCount);
+            }
             if (Bool()) s.Plan = new LevelPlan { Level = I(), Contract = (Contract)I(), Condition = (Condition)I(), Twist = (Twist)I() };
             int n = b.ReadByte(); s.Loadouts = new Loadout[n];
             for (int i = 0; i < n; i++) s.Loadouts[i] = Loadout();

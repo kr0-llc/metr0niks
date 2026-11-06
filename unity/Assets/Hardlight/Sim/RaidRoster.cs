@@ -83,7 +83,7 @@ namespace Hardlight.Sim
                 int n = pickSpawn(BandOf(Wave), true);
                 if (n < 0) continue;
                 if (first < 0) first = n;
-                if (!Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, HlRoster.BossHeight) && BossRouteOk(n)) return n;
+                if (!Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, Move.BossHeight) && BossRouteOk(n)) return n;
             }
             return first;
         }
@@ -97,7 +97,7 @@ namespace Hardlight.Sim
                 int n = pickNear(true);
                 if (n < 0) continue;
                 if (first < 0) first = n;
-                if (!Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, HlRoster.BossHeight) && BossRouteOk(n)) return n;
+                if (!Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, Move.BossHeight) && BossRouteOk(n)) return n;
             }
             return first;
         }

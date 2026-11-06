@@ -294,7 +294,7 @@ namespace Hardlight.Runtime.Feel
             if (runner.Actors.Mechs.Count == 0) return null;
             var mv = runner.Actors.Mechs[0];
             float yaw = Mathf.LerpAngle(mv.PrevAim * Mathf.Rad2Deg, mv.CurAim * Mathf.Rad2Deg, runner.Alpha) * Mathf.Deg2Rad;
-            Raid.Muzzle(m, out float mx, out float my, out float mz);
+            Raid.Muzzle(m, out float mx, out float my, out float mz, raid.Move);
             var from = new Vector3(mx, my, mz);
             float dist = Mathf.Max(8f, Vector3.Distance(from, new Vector3(m.AimX, m.AimY, m.AimZ)));
             float cp = Mathf.Cos(m.AimPitch);

@@ -94,7 +94,7 @@ namespace Hardlight.Sim
                     if (pass == 0)
                     {
                         bool seen = false;
-                        foreach (var q in Mechs) if (!q.Dead && Los(q.X, q.Y + HlTune.EyeHeight, q.Z, Nav.NX[n] + .5f, Nav.NY[n] + 1.5f, Nav.NZ[n] + .5f)) { seen = true; break; }
+                        foreach (var q in Mechs) if (!q.Dead && Los(q.X, q.Y + Move.EyeHeight, q.Z, Nav.NX[n] + .5f, Nav.NY[n] + 1.5f, Nav.NZ[n] + .5f)) { seen = true; break; }
                         if (!seen) continue;
                     }
                     podCands.Add(n);

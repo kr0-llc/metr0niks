@@ -143,7 +143,7 @@ namespace Hardlight.Sim
             Rng = new SplitMix(seed * 7919 + 13);
             District = new District(districtSeed, Events);
             if (Has(Condition.Reinforced)) District.Reinforce(HlTune.ReinforcedHp, HlTune.ReinforcedPillar);
-            Nav = new Nav(District.Grid);
+            Nav = new Nav(District.Grid) { BossHeight = Move.BossHeight };
             WavesOn = waves;
             Stats = new RaidStats(Math.Max(1, players));
             var ins = Level.Route[Has(Twist.DeeperInsertion) ? 1 : 0];
@@ -153,8 +153,8 @@ namespace Hardlight.Sim
                 var m = new Mech { Idx = i, X = ix, Z = ins[2] + i * 7 - (players - 1) * 3.5f, Leg = (float)Math.PI / 2, Aim = (float)Math.PI / 2 };
                 if (loadouts != null && i < loadouts.Length && loadouts[i] != null) m.Loadout = loadouts[i];
                 m.Stats = m.Loadout.Derive(Rules); m.Armor = m.MaxArmor = m.Stats.MaxArmor;
-                m.Y = FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
-                m.AimX = m.X + 40; m.AimY = m.Y + HlTune.EyeHeight; m.AimZ = m.Z;
+                m.Y = FloorAt(m.X, m.Z, Move.MechRadius, 40);
+                m.AimX = m.X + 40; m.AimY = m.Y + Move.EyeHeight; m.AimZ = m.Z;
                 Mechs.Add(m);
             }
             District.OnBreak = c => { if (c.LastBy >= 0) { Stats.At(c.LastBy, Wave).Chunks++; if (c.LastBy < Mechs.Count) Mechs[c.LastBy].Bw.Add(HlTune.BwChunk); } };
@@ -216,7 +216,7 @@ namespace Hardlight.Sim
             p.AimX = inp.AimXf; p.AimY = inp.AimYf; p.AimZ = inp.AimZf;
             float ex = p.AimX - p.X, ez = p.AimZ - p.Z;
             if (ex * ex + ez * ez > 1f) p.Aim = AngTo(p.Aim, (float)Math.Atan2(ex, ez), Move.TorsoTurn * p.Stats.TorsoTurnMul * (p.Retract > 0 ? 0.5f : 1f), dt);
-            float hy = p.AimY - (p.Y + HlTune.EyeHeight);
+            float hy = p.AimY - (p.Y + Move.EyeHeight);
             p.AimPitch = (float)Math.Atan2(hy, Math.Max(1f, (float)Math.Sqrt(ex * ex + ez * ez)));
             // heat
             if (p.Over > 0)
@@ -293,7 +293,7 @@ namespace Hardlight.Sim
             p.JetCue -= dt;
             if (p.JetT > 0) p.JetT -= dt;
             bool wasAir = !p.Grounded; float vyWas = p.Vy;
-            int blocked = Dev.NoClip ? devFly(p, dt) : MoveBody(ref p.X, ref p.Y, ref p.Z, ref p.Vy, ref p.Grounded, p.Vx * dt, p.Vz * dt, HlTune.MechRadius, HlTune.MechHeight,
+            int blocked = Dev.NoClip ? devFly(p, dt) : MoveBody(ref p.X, ref p.Y, ref p.Z, ref p.Vy, ref p.Grounded, p.Vx * dt, p.Vz * dt, Move.MechRadius, Move.MechHeight,
                 p.JetT > 0 ? Move.JetGravity : Move.Gravity, dt);
             if ((blocked & 1) != 0) p.Vx = 0;
             if ((blocked & 2) != 0) p.Vz = 0;
@@ -664,7 +664,7 @@ namespace Hardlight.Sim
                         float d = (float)Math.Sqrt(Dist2(Nav.NX[n], Nav.NZ[n], q.X, q.Z));
                         if (d < lo) { near = true; break; }
                         if (d > hi || seen) continue;
-                        if (Los(q.X, q.Y + HlTune.EyeHeight, q.Z, Nav.NX[n] + 0.5f, Nav.NY[n] + 5f, Nav.NZ[n] + 0.5f)) seen = true;
+                        if (Los(q.X, q.Y + Move.EyeHeight, q.Z, Nav.NX[n] + 0.5f, Nav.NY[n] + 5f, Nav.NZ[n] + 0.5f)) seen = true;
                     }
                     if (seen && !near) cands.Add(n);
                 }
@@ -727,7 +727,7 @@ namespace Hardlight.Sim
                 case EnemyKind.Sniper: r = HlRoster.SniperRadius; h = HlRoster.SniperHeight; break;
                 case EnemyKind.Tick: r = HlRoster.TickRadius; h = HlRoster.TickHeight; break;
                 case EnemyKind.Bulwark: r = HlRoster.BulwarkRadius; h = HlRoster.BulwarkHeight; break;
-                case EnemyKind.Boss: r = HlRoster.BossRadius; h = HlRoster.BossHeight; break;
+                case EnemyKind.Boss: r = HlRoster.BossRadius; h = Move.BossHeight; break;
                 default: r = HlTune.WalkerRadius * (elite ? HlTune.EliteSize : 1f); h = HlTune.WalkerHeight * (elite ? HlTune.EliteSize : 1f); break;
             }
         }

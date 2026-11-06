@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using Hardlight.Dev;
+using Hardlight.Runtime;
 using Hardlight.Sim;
 using Metr0niks.Core;
 using NUnit.Framework;
@@ -430,6 +431,26 @@ namespace Hardlight.Tests.Dev
                 if (f.Replace('\\', '/').Contains("/Hardlight/Dev/")) continue;
                 Assert.IsFalse(File.ReadAllText(f).Contains("\"Hardlight.Dev\""), f + " must not reference the dev assembly");
             }
+        }
+
+        [Test] public void Tune_SetsAFieldOnTheRunnersNextRaid_AndResets()
+        {
+            var go = new GameObject("tune-test"); try
+            {
+                var run = go.AddComponent<HlRunner>(); var c = new DevConsole(DevContext.Of(run, null), new DevSession());
+                StringAssert.Contains("MechScale = 0.5", c.Run("tune MechScale 0.5"));
+                Assert.AreEqual(0.5f, run.Tune.MechScale); Assert.IsFalse(run.Tune.IsDefault);
+                StringAssert.Contains("MechScale=0.5", c.Run("tune"));
+                c.Run("tune MechScale 0.65"); Assert.IsNull(run.Tune, "back to the default value is the default tune");
+                c.Run("tune GunRange 100"); c.Run("tune reset"); Assert.IsNull(run.Tune);
+                StringAssert.Contains("no tune field", c.Run("tune Nonsense 3"));
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test] public void Tune_NeedsTheRunningGame()
+        {
+            StringAssert.Contains("running game", Console(NewRaid()).Run("tune MechScale 0.5"));
         }
 
         [Test] public void ReleaseBuilds_DoNotSetTheDevelopmentFlag()

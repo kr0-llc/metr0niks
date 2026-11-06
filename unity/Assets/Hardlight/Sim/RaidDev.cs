@@ -77,7 +77,7 @@ namespace Hardlight.Sim
         {
             var g = District.Grid;
             p.X = Math.Max(1f, Math.Min(g.W - 1f, x)); p.Z = Math.Max(1f, Math.Min(g.D - 1f, z));
-            p.Y = y ?? FloorAt(p.X, p.Z, HlTune.MechRadius, 40);
+            p.Y = y ?? FloorAt(p.X, p.Z, Move.MechRadius, 40);
             p.Vx = p.Vz = p.Vy = 0; p.Grounded = true; p.DashT = 0; p.JetT = 0; p.ShoveT = 0;
             RefreshFlow();
         }

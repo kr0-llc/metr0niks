@@ -24,6 +24,8 @@ namespace Hardlight.Sim
         // asks for them 16 times a node; with 33 000 nodes in the 1.8x district that was a 30 ms hitch twice a second).
         int[] nb = new int[0], nbStamp = new int[0]; readonly int[] colStamp;
 
+        public float BossHeight = HlRoster.BossHeight;   // the raid sets it from its tune (2.5 mech heights)
+
         public Nav(VoxelGrid grid)
         {
             g = grid; NW = g.W / S; ND = g.D / S;
@@ -171,7 +173,7 @@ namespace Hardlight.Sim
             if (fitStamp[n] != st + 1 || fitV[cls][n] == 0)
             {
                 if (fitStamp[n] != st + 1) { fitV[1][n] = 0; fitV[2][n] = 0; fitStamp[n] = st + 1; }
-                float r = HlRoster.BossRadius + BossMargin, h = HlRoster.BossHeight;
+                float r = HlRoster.BossRadius + BossMargin, h = BossHeight;
                 int k = Math.Max(0, (int)Math.Round(r - 0.5f)), x0 = NX[n] - k, x1 = NX[n] + k, z0 = NZ[n] - k, z1 = NZ[n] + k;
                 int y0 = NY[n] + 1, y1 = Math.Min(g.H - 1, (int)Math.Floor(NY[n] + h - 0.05f));
                 bool ok = true;

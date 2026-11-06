@@ -68,7 +68,7 @@ namespace Hardlight.Runtime.Feel
             if (dir.sqrMagnitude < 0.01f) dir = new Vector3(Mathf.Sin(m.Leg), 0, Mathf.Cos(m.Leg));
             var s = pool[next]; next = (next + 1) % pool.Length;
             s.Age = 0; s.Mech = e.A; s.Dir = dir.normalized;
-            s.Start = new Vector3(e.X, e.Y + HlTune.EyeHeight * 0.55f, e.Z);
+            s.Start = new Vector3(e.X, e.Y + raid.Move.EyeHeight * 0.55f, e.Z);
             s.A.gameObject.SetActive(true); s.B.gameObject.SetActive(true);
             // a plume out of the back of the frame, thrown against the dash
             var back = -s.Dir;
@@ -111,10 +111,10 @@ namespace Hardlight.Runtime.Feel
             {
                 var mv = runner.Actors.Mechs[0];
                 var p = Vector3.Lerp(mv.Prev, mv.Cur, runner.Alpha);
-                return p + Vector3.up * (HlTune.EyeHeight * 0.55f);
+                return p + Vector3.up * (raid.Move.EyeHeight * 0.55f);
             }
             var m = raid.Mechs[Mathf.Min(s.Mech, raid.Mechs.Count - 1)];
-            return new Vector3(m.X, m.Y + HlTune.EyeHeight * 0.55f, m.Z);
+            return new Vector3(m.X, m.Y + raid.Move.EyeHeight * 0.55f, m.Z);
         }
     }
 }

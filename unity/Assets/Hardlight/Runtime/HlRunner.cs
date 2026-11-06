@@ -44,6 +44,7 @@ namespace Hardlight.Runtime
 
         public Raid Raid { get; private set; }
         public InputLog Log { get; private set; }
+        public HlMoveTune Tune;                       // the tune the next Restart builds with; null = default (the dev console's `tune`, TDD-D28)
         public event Action<HlEvent> SimEvent;      // every sim event, after the plain views have seen it
         public float Alpha { get; private set; }
         public ChaseCamera Chase { get; private set; }
@@ -205,8 +206,8 @@ namespace Hardlight.Runtime
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
             Feed = null; netRaid = false; LocalIdx = 0; InputMuted = false; SyncProgress = 1f;
-            Raid = new Raid(Seed, 1, true, HlTune.Seed, HlTune.MechSpeed, loadout != null ? new[] { loadout } : null, level, plan);
-            Log = new InputLog(Seed, 1, loadout != null ? new[] { loadout } : null, level, plan);
+            Raid = new Raid(Seed, 1, true, HlTune.Seed, null, loadout != null ? new[] { loadout } : null, level, plan, null, Tune != null ? Tune.With(_ => { }) : null);
+            Log = new InputLog(Seed, 1, loadout != null ? new[] { loadout } : null, level, plan, Tune);
             pilot = new HlAutopilot(0);
             DistrictView.Init(Raid.District);
             Actors.Init(Raid);
@@ -351,7 +352,7 @@ namespace Hardlight.Runtime
             if (InputMuted || Raid.State != RaidState.Playing || m.Dead)
             {
                 Raid.Forward(m.Aim, out float fx, out float fz);
-                return PilotInput.Make(0, 0, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, 0);
+                return PilotInput.Make(0, 0, m.X + fx * 40, m.Y + Raid.Move.EyeHeight, m.Z + fz * 40, 0);
             }
             return Autopilot ? pilot.Next(Raid) : Input.Read(Raid, LocalIdx);
         }

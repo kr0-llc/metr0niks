@@ -86,7 +86,7 @@ namespace Hardlight.Sim
             {
                 if (p == null) { Fall(b, dt); return; }
                 float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
-                bool sees = dist < HlTune.DroneSight && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + HlTune.ChestY, p.Z);
+                bool sees = dist < Move.DroneSight && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + Move.ChestY, p.Z);
                 float off = Math.Abs((float)Math.Atan2(Math.Sin(Math.Atan2(dx, dz) - b.Head), Math.Cos(Math.Atan2(dx, dz) - b.Head)));
                 if (sees && dist < HlRoster.BashRange && b.Cd <= 0 && off < 0.6f)
                 {
@@ -131,7 +131,7 @@ namespace Hardlight.Sim
                 if (q.Dead || Math.Abs(q.Y - b.Y) > 4) continue;
                 float dx = q.X - b.X, dz = q.Z - b.Z, d = (float)Math.Sqrt(dx * dx + dz * dz);
                 if (d > HlRoster.BashHitR || !InFront(b, q.X, q.Z)) continue;
-                hitMech(q, HlRoster.BashDmg * b.DmgMul, 1, q.X, q.Y + HlTune.ChestY, q.Z); hit = true;
+                hitMech(q, HlRoster.BashDmg * b.DmgMul, 1, q.X, q.Y + Move.ChestY, q.Z); hit = true;
                 if (!q.Stats.Immune) { q.ShoveT = 0.3f; q.ShoveX = fx * HlRoster.BashShove / 0.3f; q.ShoveZ = fz * HlRoster.BashShove / 0.3f; }
             }
             Emit(HlEv.BulwarkBash, b.Id, hit ? 1 : 0, b.X + fx * b.R, b.Y + b.H * 0.4f, b.Z + fz * b.R);

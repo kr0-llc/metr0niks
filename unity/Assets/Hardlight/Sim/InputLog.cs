@@ -7,13 +7,15 @@ namespace Hardlight.Sim
     public sealed class InputLog : InputTape<PilotInput>
     {
         public Loadout[] Loadouts; public int Level = 1; public LevelPlan Plan;
+        public HlMoveTune Move;                           // the raid's tune; null = the defaults (TDD-D28)
+        public byte Flags => (byte)(Move != null && !Move.IsDefault ? 1 : 0);   // bit 0: a changed tune rides with the log (NetMsg writes it as the flag byte)
 
-        public InputLog(int seed, int players, Loadout[] loadouts = null, int level = 1, LevelPlan plan = null) : base(seed, players)
-        { Loadouts = loadouts; Level = level; Plan = plan; }
+        public InputLog(int seed, int players, Loadout[] loadouts = null, int level = 1, LevelPlan plan = null, HlMoveTune move = null) : base(seed, players)
+        { Loadouts = loadouts; Level = level; Plan = plan; Move = move; }
 
         public Raid Replay(bool waves = true)
         {
-            var r = new Raid(Seed, Players, waves, HlTune.Seed, HlTune.MechSpeed, Loadouts, Level, Plan);
+            var r = new Raid(Seed, Players, waves, HlTune.Seed, null, Loadouts, Level, Plan, null, Move != null ? Move.With(_ => { }) : null);   // null speed: the tune's own (the default is HlTune.MechSpeed)
             var frame = new PilotInput[Players];
             for (int t = 0; t < Ticks; t++)
             {

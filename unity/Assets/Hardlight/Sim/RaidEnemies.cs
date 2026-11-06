@@ -44,7 +44,7 @@ namespace Hardlight.Sim
             if (Dist2(b.X, b.Z, b.StuckX, b.StuckZ) > 4f) { b.StuckT = 0; b.StuckX = b.X; b.StuckZ = b.Z; return; }
             var p = nearestPlayer(b.X, b.Z);
             // holding position near the mech is fine, but only in sight of it (not on the deck right over its head)
-            if (p == null || (Dist2(p.X, p.Z, b.X, b.Z) < 30 * 30 && Los(b.X, b.CentreY, b.Z, p.X, p.Y + 6f * HlTune.MechScale, p.Z))) { b.StuckT = 0; return; }
+            if (p == null || (Dist2(p.X, p.Z, b.X, b.Z) < 30 * 30 && Los(b.X, b.CentreY, b.Z, p.X, p.Y + 6f * Move.MechScale, p.Z))) { b.StuckT = 0; return; }
             if ((b.StuckT += dt) < 6f) return;
             redeploy(b, pickSpawn(0, b.Kind != EnemyKind.Drone));
         }
@@ -88,7 +88,7 @@ namespace Hardlight.Sim
                     if (q.Dead) continue;
                     float d2 = Dist2(Nav.NX[n], Nav.NZ[n], q.X, q.Z);
                     if (d2 < HlTune.StragDropLo * HlTune.StragDropLo || d2 > HlTune.StragDropHi * HlTune.StragDropHi) continue;
-                    if (Los(q.X, q.Y + HlTune.EyeHeight, q.Z, Nav.NX[n] + 0.5f, Nav.NY[n] + 5f, Nav.NZ[n] + 0.5f)) { cands.Add(n); break; }
+                    if (Los(q.X, q.Y + Move.EyeHeight, q.Z, Nav.NX[n] + 0.5f, Nav.NY[n] + 5f, Nav.NZ[n] + 0.5f)) { cands.Add(n); break; }
                 }
             }
             return cands.Count > 0 ? cands[Rng.Range(0, cands.Count)] : pickSpawn(0, walks);
@@ -107,7 +107,7 @@ namespace Hardlight.Sim
             Emit(HlEv.EnemyLanded, b.Id, (int)b.Kind, b.X, b.Y, b.Z);
             if (b.Armored)
                 foreach (var q in Mechs)
-                    if (!q.Dead && Math.Abs(q.Y - b.Y) < 4 && Dist2(q.X, q.Z, b.X, b.Z) < (b.R + HlTune.MechRadius) * (b.R + HlTune.MechRadius))
+                    if (!q.Dead && Math.Abs(q.Y - b.Y) < 4 && Dist2(q.X, q.Z, b.X, b.Z) < (b.R + Move.MechRadius) * (b.R + Move.MechRadius))
                         hitMech(q, 10 * b.DmgMul, 3, q.X, q.Y, q.Z);   // T: 10 x emul(b), x the level's damage
             if (b.Roster) landRoster(b);
             if (Blackouts.Count > 0) blackoutOnLand(b);
@@ -156,9 +156,9 @@ namespace Hardlight.Sim
             else if (p != null)
             {
                 float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
-                bool sees = dist < HlTune.DroneSight && Los(b.X, b.Y, b.Z, p.X, p.Y + 6, p.Z);
+                bool sees = dist < Move.DroneSight && Los(b.X, b.Y, b.Z, p.X, p.Y + 6, p.Z);
                 // one of the last of a wave closes in to MarkedRange instead of holding at range (pacing)
-                float range = b.Marked ? HlTune.MarkedRange : HlTune.DroneRange;
+                float range = b.Marked ? HlTune.MarkedRange : Move.DroneRange;
                 if (b.Wind > 0) { want = 0; }                                   // winding up: holds still
                 else if (!sees || dist > range)
                 {
@@ -180,7 +180,7 @@ namespace Hardlight.Sim
                 b.Cd -= dt * (b.Overclocked ? 2f : 1f);
                 float off = Math.Abs((float)Math.Atan2(Math.Sin(ta - b.Head), Math.Cos(ta - b.Head)));
                 // a wind-up tell (DroneTell), then the orb goes where the mech is at the end of it
-                if (b.Wind <= 0 && sees && b.Cd <= 0 && off < .2f && dist < HlTune.DroneRange * 1.2f)
+                if (b.Wind <= 0 && sees && b.Cd <= 0 && off < .2f && dist < Move.DroneRange * 1.2f)
                 {
                     b.Wind = HlTune.DroneWindUp;
                     Emit(HlEv.DroneTell, b.Id, 0, b.X, b.Y, b.Z, HlTune.DroneWindUp);
@@ -190,7 +190,7 @@ namespace Hardlight.Sim
                     b.Wind = 0;
                     b.Cd = Move.DroneFireEvery * (.85f + Rng.Float() * .3f);
                     float ox = b.X + (float)Math.Sin(b.Head) * 1.5f, oz = b.Z + (float)Math.Cos(b.Head) * 1.5f, oy = b.Y - .4f;
-                    float tx = p.X - ox, ty = p.Y + HlTune.ChestY + 0.5f * HlTune.MechScale - oy, tz = p.Z - oz, td = (float)Math.Sqrt(tx * tx + ty * ty + tz * tz);
+                    float tx = p.X - ox, ty = p.Y + Move.ChestY + 0.5f * Move.MechScale - oy, tz = p.Z - oz, td = (float)Math.Sqrt(tx * tx + ty * ty + tz * tz);
                     float s = Move.DroneShotSpeed;
                     Orbs.Add(new Orb { X = ox, Y = oy, Z = oz, Vx = tx / td * s, Vy = ty / td * s, Vz = tz / td * s, Life = HlTune.DroneShotLife, Dmg = Move.DroneShotDmg * b.DmgMul, From = b.Id });
                     Emit(HlEv.EnemyShot, b.Id, 0, ox, oy, oz);
@@ -240,10 +240,10 @@ namespace Hardlight.Sim
                 b.Head = (float)Math.Atan2(b.Cx, b.Cz);
                 bool g = true;
                 int bl = MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, b.Cx * Move.WalkerChargeSpeed * dt, b.Cz * Move.WalkerChargeSpeed * dt, b.R, b.H, Move.Gravity, dt);
-                if (p != null && !b.HitDone && Math.Abs(p.Y - b.Y) < 6 && Dist2(p.X, p.Z, b.X, b.Z) < (b.R + HlTune.MechRadius + .3f) * (b.R + HlTune.MechRadius + .3f))
+                if (p != null && !b.HitDone && Math.Abs(p.Y - b.Y) < 6 && Dist2(p.X, p.Z, b.X, b.Z) < (b.R + Move.MechRadius + .3f) * (b.R + Move.MechRadius + .3f))
                 {
                     b.HitDone = true;
-                    hitMech(p, Move.WalkerDmg * dmgMul, 1, p.X, p.Y + HlTune.ChestY, p.Z);
+                    hitMech(p, Move.WalkerDmg * dmgMul, 1, p.X, p.Y + Move.ChestY, p.Z);
                     if (!p.Stats.Immune) { p.ShoveT = 0.3f; p.ShoveX = b.Cx * HlTune.WalkerShove / 0.3f; p.ShoveZ = b.Cz * HlTune.WalkerShove / 0.3f; }
                 }
                 if (bl != 0 && District.Ray(b.X, b.Y + 2, b.Z, b.Cx, 0, b.Cz, b.R + 2, out int hx, out int hy, out int hz, out _))
@@ -269,8 +269,8 @@ namespace Hardlight.Sim
             }
             if (p == null) { Fall(b, dt); return; }
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
-            bool sees = dist < HlTune.DroneSight && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + HlTune.ChestY, p.Z);
-            if (sees && dist < HlTune.WalkerEngage && b.Cd <= 0)
+            bool sees = dist < Move.DroneSight && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + Move.ChestY, p.Z);
+            if (sees && dist < Move.WalkerEngage && b.Cd <= 0)
             {
                 b.State = EState.Tell; b.T = HlTune.WalkerTell; b.Cx = dx / dist; b.Cz = dz / dist;
                 Emit(HlEv.WalkerTell, b.Id, 0, b.X, b.Y, b.Z); return;
@@ -314,8 +314,8 @@ namespace Hardlight.Sim
                     foreach (var q in Mechs)
                     {
                         if (q.Dead) continue;
-                        float dx = o.X - q.X, dz = o.Z - q.Z, dy = o.Y - (q.Y + HlTune.ChestY);
-                        if (dx * dx + dz * dz < HlTune.OrbHitR * HlTune.OrbHitR && Math.Abs(dy) < HlTune.OrbHitHalfH) { hitMech(q, o.Dmg, 0, o.X, o.Y, o.Z); dead = true; break; }
+                        float dx = o.X - q.X, dz = o.Z - q.Z, dy = o.Y - (q.Y + Move.ChestY);
+                        if (dx * dx + dz * dz < Move.OrbHitR * Move.OrbHitR && Math.Abs(dy) < Move.OrbHitHalfH) { hitMech(q, o.Dmg, 0, o.X, o.Y, o.Z); dead = true; break; }
                     }
                 if (dead) Orbs.RemoveAt(i); else Orbs[i] = o;
             }

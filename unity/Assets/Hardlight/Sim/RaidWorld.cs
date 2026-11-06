@@ -99,8 +99,8 @@ namespace Hardlight.Sim
                 {
                     if (m.Dead || Math.Abs(m.Y - a.Y) > 6) continue;
                     float mx = m.X, mz = m.Z;
-                    Push(ref mx, ref mz, ref a.X, ref a.Z, HlTune.MechRadius + a.R, 0.5f, null, a);
-                    if (!Blocked(mx, mz, m.Y, HlTune.MechRadius, HlTune.MechHeight)) { m.X = mx; m.Z = mz; }
+                    Push(ref mx, ref mz, ref a.X, ref a.Z, Move.MechRadius + a.R, 0.5f, null, a);
+                    if (!Blocked(mx, mz, m.Y, Move.MechRadius, Move.MechHeight)) { m.X = mx; m.Z = mz; }
                 }
             }
         }
@@ -114,9 +114,9 @@ namespace Hardlight.Sim
                     var a = Mechs[i]; var b = Mechs[j];
                     if (a.Dead || b.Dead || Math.Abs(a.Y - b.Y) > 6) continue;
                     float ax = a.X, az = a.Z, bx = b.X, bz = b.Z;
-                    Push(ref ax, ref az, ref bx, ref bz, 2 * HlTune.MechRadius, 0.5f, null, null);
-                    if (!Blocked(ax, az, a.Y, HlTune.MechRadius, HlTune.MechHeight)) { a.X = ax; a.Z = az; }
-                    if (!Blocked(bx, bz, b.Y, HlTune.MechRadius, HlTune.MechHeight)) { b.X = bx; b.Z = bz; }
+                    Push(ref ax, ref az, ref bx, ref bz, 2 * Move.MechRadius, 0.5f, null, null);
+                    if (!Blocked(ax, az, a.Y, Move.MechRadius, Move.MechHeight)) { a.X = ax; a.Z = az; }
+                    if (!Blocked(bx, bz, b.Y, Move.MechRadius, Move.MechHeight)) { b.X = bx; b.Z = bz; }
                 }
         }
 
@@ -145,7 +145,7 @@ namespace Hardlight.Sim
                     hitEnemy(e, HlTune.LandEnemyDmg, e.LastBy, HitKind.Collapse, Grade.None);
                 }
                 foreach (var m in Mechs)
-                    if (!m.Dead && Under(l, m.X, m.Z, HlTune.MechRadius, m.Y, m.Y + HlTune.MechHeight))
+                    if (!m.Dead && Under(l, m.X, m.Z, Move.MechRadius, m.Y, m.Y + Move.MechHeight))
                     {
                         // two spans landing together hurt once: every landing does LandMechDmg, so the first is the largest
                         if (m.LandCd > 0) continue;
@@ -157,7 +157,7 @@ namespace Hardlight.Sim
             foreach (var l in District.Landings)
             {
                 foreach (var m in Mechs)
-                    if (!m.Dead && Blocked(m.X, m.Z, m.Y, HlTune.MechRadius, HlTune.MechHeight)) { m.Y = FloorAt(m.X, m.Z, HlTune.MechRadius, l.TopY + 1); m.Vy = 0; }
+                    if (!m.Dead && Blocked(m.X, m.Z, m.Y, Move.MechRadius, Move.MechHeight)) { m.Y = FloorAt(m.X, m.Z, Move.MechRadius, l.TopY + 1); m.Vy = 0; }
                 foreach (var e in Enemies)
                     if (e.Alive && e.Kind == EnemyKind.Walker && Blocked(e.X, e.Z, e.Y, e.R, e.H)) e.Y = FloorAt(e.X, e.Z, e.R, l.TopY + 1);
             }
@@ -181,7 +181,7 @@ namespace Hardlight.Sim
                     float dx = q.X - s.X, dz = q.Z - s.Z, dy = (q.Y + 4) - s.Y, d = (float)Math.Sqrt(dx * dx + dz * dz + dy * dy * 0.25f);
                     if (d < nd) { nd = d; near = q; }
                 }
-                if (near != null && nd < HlTune.ScrapPick + HlTune.MechRadius)
+                if (near != null && nd < HlTune.ScrapPick + Move.MechRadius)
                 {
                     near.Scrap += s.Worth; Scraps.RemoveAt(i);
                     var cs = Stats.At(near.Idx, Wave); if (s.Source == RaidStats.SrcCollapse) cs.ScrapCollapse += s.Worth; else cs.ScrapKills += s.Worth;

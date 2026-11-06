@@ -35,6 +35,18 @@ namespace Hardlight.LabTests
         }
 
         [Test]
+        public void TheLabCanSetMechScaleAndTheFourRanges_AndTheRaidCarriesThem()
+        {
+            foreach (var (key, v) in new[] { ("MechScale", 0.5f), ("GunRange", 100f), ("DroneSight", 40f), ("DroneRange", 30f), ("WalkerEngage", 20f) })
+            {
+                var s = new LabSession { WavesOn = false }; Assert.AreEqual(K(key).Default, s.Get(K(key)), key); s.Set(K(key), v);
+                Assert.AreEqual(v, (float)typeof(HlMoveTune).GetField(key).GetValue(s.Build(HlTune.Seed).Move), key);
+                s.ResetAll(); Assert.AreEqual(K(key).Default, s.Get(K(key)), key + " resets");
+            }
+            Assert.AreEqual(0.65f, K("MechScale").Default);
+        }
+
+        [Test]
         public void EveryHlMoveTuneFieldHasASlider()
         {
             foreach (var f in typeof(HlMoveTune).GetFields(BindingFlags.Public | BindingFlags.Instance))

@@ -57,7 +57,7 @@ namespace Hardlight.Sim
             var p = nearestPlayer(b.X, b.Z);
             if (p == null) { Fall(b, dt); return; }
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
-            bool sees = dist < HlTune.DroneSight * 1.2f && Math.Abs(p.Y - b.Y) < 6 && Los(b.X, b.Y + b.H * .5f, b.Z, p.X, p.Y + HlTune.ChestY, p.Z);
+            bool sees = dist < Move.DroneSight * 1.2f && Math.Abs(p.Y - b.Y) < 6 && Los(b.X, b.Y + b.H * .5f, b.Z, p.X, p.Y + Move.ChestY, p.Z);
             if (rage && b.Swarm <= 0 && swarmAlive(b) < HlRoster.BossSwarmMax)
             {
                 b.State = EState.Roar; b.T = HlRoster.BossRoar;
@@ -125,12 +125,12 @@ namespace Hardlight.Sim
             b.Head = (float)Math.Atan2(b.Cx, b.Cz);
             bool g = true; float speed = HlRoster.BossChargeSpeed * sm;
             int bl = MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, b.Cx * speed * dt, b.Cz * speed * dt, b.R, b.H, Move.Gravity, dt);
-            float reach = b.R + HlTune.MechRadius + .3f;
+            float reach = b.R + Move.MechRadius + .3f;
             foreach (var q in Mechs)
             {
                 if (q.Dead || b.HitDone || Math.Abs(q.Y - b.Y) > 8 || Dist2(q.X, q.Z, b.X, b.Z) >= reach * reach) continue;
                 b.HitDone = true;
-                hitMech(q, HlRoster.BossDmg * b.DmgMul, 1, q.X, q.Y + HlTune.ChestY, q.Z);
+                hitMech(q, HlRoster.BossDmg * b.DmgMul, 1, q.X, q.Y + Move.ChestY, q.Z);
                 if (!q.Stats.Immune) { q.ShoveT = 0.3f; q.ShoveX = b.Cx * HlRoster.BossShove / 0.3f; q.ShoveZ = b.Cz * HlRoster.BossShove / 0.3f; }
             }
             if (bl != 0)

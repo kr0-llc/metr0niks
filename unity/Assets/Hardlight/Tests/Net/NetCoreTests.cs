@@ -164,6 +164,16 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void Lobby_OtherProtocolIsRejected()
+        {
+            var rig = new Rig(); var ct = rig.Net.Client(rig.Wires[rig.Host]); rig.Run(0.2);
+            ct.Send(0, new W(MsgKind.Hello).Str(rig.Cfg.Build ?? HlBuild.Id).I(HlBuild.Protocol - 1).Str("old").Str("Old guest").Done());
+            rig.Run(0.5);
+            bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
+            Assert.IsTrue(rejected, "a Hello with protocol 2 gets a Reject"); Assert.AreEqual(1, rig.Host.Pilots.Count);
+        }
+
+        [Test]
         public void Lobby_OtherBuildIsRejectedNamingTheHostsBuild()
         {
             var rig = new Rig(new NetConfig { Build = "2026-11-02.new" }); var c = rig.Add("a", build: "2026-11-01.old"); rig.Run(0.5);

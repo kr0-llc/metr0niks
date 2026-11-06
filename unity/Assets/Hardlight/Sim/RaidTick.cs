@@ -46,14 +46,14 @@ namespace Hardlight.Sim
             if (lured) { gx = dec.X; gz = dec.Z; }
             else
             {
-                bool sees = dist < HlRoster.TickSight && Math.Abs(p.Y - b.Y) < 6 && Los(b.X, b.Y + b.H * 0.5f, b.Z, p.X, p.Y + HlTune.ChestY, p.Z);
+                bool sees = dist < HlRoster.TickSight && Math.Abs(p.Y - b.Y) < 6 && Los(b.X, b.Y + b.H * 0.5f, b.Z, p.X, p.Y + Move.ChestY, p.Z);
                 if (!sees || dist > 30)
                 {
                     int n = Nav.NodeAt(b.X, b.Y, b.Z), nx = Nav.Downhill(Flow, n);
                     if (nx >= 0) { gx = Nav.NX[nx]; gz = Nav.NZ[nx]; }
                 }
             }
-            if (!lured && dist < HlRoster.TickLatchRange && Math.Abs(p.Y + HlTune.ChestY - b.Y) < 6) { latch(b, p); return; }
+            if (!lured && dist < HlRoster.TickLatchRange && Math.Abs(p.Y + Move.ChestY - b.Y) < 6) { latch(b, p); return; }
             float mx = gx - b.X, mz = gz - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);
             if (ml > 0.2f && !(lured && ml < HlTune.DecoyStop))
             {
@@ -78,8 +78,8 @@ namespace Hardlight.Sim
             if (p == null || p.Dead) { b.Latch = -1; return; }
             float slot = (b.Id % 5 - 2) * 0.5f;                                         // spread behind the torso, never in front of the gun
             float a = p.Aim + (float)Math.PI + slot;
-            b.X = p.X + (float)Math.Sin(a) * HlTune.MechRadius * 0.9f; b.Z = p.Z + (float)Math.Cos(a) * HlTune.MechRadius * 0.9f;
-            b.Y = p.Y + HlTune.ChestY - b.H * 0.5f + (b.Id % 3) * 0.35f;
+            b.X = p.X + (float)Math.Sin(a) * Move.MechRadius * 0.9f; b.Z = p.Z + (float)Math.Cos(a) * Move.MechRadius * 0.9f;
+            b.Y = p.Y + Move.ChestY - b.H * 0.5f + (b.Id % 3) * 0.35f;
             b.Head = a; b.Vy = 0;
             if (p.Over <= 0) addHeat(p, HlRoster.TickHeat * dt);
             float was = b.T; b.T += dt;

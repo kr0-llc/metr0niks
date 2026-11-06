@@ -104,6 +104,7 @@ namespace Hardlight.Dev
             Add("freeze", "on|off", "enemies do not act", a => Flag("freeze", OnOff(a, 1)));
             Add("infinite", "heat|bandwidth|ammo on|off", "heat stays 0 / Bandwidth stays full / cutter energy and shoulder cooldown never run out", a => Flag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)));
             Add("timescale", "X", "step the sim faster or slower (0.05..8); the tick itself stays 60 Hz", a => TimeScale(Num(a, 1)));
+            Add("tune", "[FIELD VALUE | reset]", "set a tune field (MechScale, GunRange, DroneSight, DroneRange, WalkerEngage, or any HlMoveTune number) for the next restart; no args lists the changes", a => Tune(a));
             Add("spawn", "KIND [elite] [n] [at X Z | ahead M]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead)", a => Spawn(a));
             Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", a => Clear(a));
             Add("killall", "", "kill every living enemy with credit (scrap, Bandwidth, stats)", a => KillAll());
@@ -269,6 +270,28 @@ namespace Hardlight.Dev
             return "step rate x" + F(run.StepRate) + " (view only; the sim tick stays 60 Hz)";
         }
 
+        // `tune`: the running game's HlMoveTune for the next Restart (the raid in play keeps its own; TDD-D28). Dev only, refused in a networked session
+        // like every mutating command.
+        string Tune(string[] a)
+        {
+            var run = Ctx.Run; if (run == null) throw new Exception("needs the running game");
+            if (a.Length >= 2 && a[1].ToLowerInvariant() == "reset") { run.Tune = null; return "tune: default (applies at the next restart)"; }
+            if (a.Length >= 3)
+            {
+                float v = Num(a, 2);
+                var t = (run.Tune ?? HlMoveTune.Default).With(_ => { });
+                if (!t.TrySet(a[1], v)) throw new Exception("no tune field " + a[1]);
+                run.Tune = t.IsDefault ? null : t;
+                return "tune " + a[1] + " = " + F(v) + (run.Tune == null ? " (default)" : "") + "; applies at the next restart";
+            }
+            var cur = run.Tune ?? HlMoveTune.Default; var def = HlMoveTune.Default.ToArray(); var now = cur.ToArray(); var sb = new System.Text.StringBuilder();
+            var names = new System.Collections.Generic.List<string>();
+            foreach (var f in typeof(HlMoveTune).GetFields()) if (f.FieldType == typeof(float)) names.Add(f.Name);
+            names.Sort(StringComparer.Ordinal);
+            for (int i = 0; i < now.Length; i++) if (now[i] != def[i]) sb.Append(names[i]).Append('=').Append(F(now[i])).Append(' ');
+            return sb.Length == 0 ? "tune: default" : "tune: " + sb.ToString().TrimEnd();
+        }
+
         // ---- parts
 
         static Loadout Clone(Loadout o)
@@ -404,7 +427,7 @@ namespace Hardlight.Dev
             {
                 case "god": f.God = on; break;
                 case "noclip":
-                    if (f.NoClip && !on && m != null) { r.DevTeleport(m, m.X, m.Z, r.FloorAt(m.X, m.Z, HlTune.MechRadius, m.Y)); }
+                    if (f.NoClip && !on && m != null) { r.DevTeleport(m, m.X, m.Z, r.FloorAt(m.X, m.Z, r.Move.MechRadius, m.Y)); }
                     f.NoClip = on; f.FlyY = 0; break;
                 case "freeze": f.Freeze = on; break;
                 case "infheat": f.InfHeat = on; break;

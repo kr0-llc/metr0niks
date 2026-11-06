@@ -14,7 +14,9 @@ namespace Hardlight.Runtime
     public sealed class ActorViews : MonoBehaviour
     {
         public const float BreakerHeight = 3.7f;              // the PoC Breaker's built height
-        public static float MechScale => HlTune.MechHeight / BreakerHeight;
+        public static float MechScale => ScaleFor(HlMoveTune.Default);   // the default tune: the garage and the lab clips
+        public static float ScaleFor(HlMoveTune t) => t.MechHeight / BreakerHeight;   // a raid's mech follows its tune's MechHeight (TDD-D28)
+        float mechScale = ScaleFor(HlMoveTune.Default);
 
         Raid raid;
         public readonly List<MechView> Mechs = new List<MechView>();
@@ -32,7 +34,7 @@ namespace Hardlight.Runtime
 
         public void Init(Raid r)
         {
-            raid = r;
+            raid = r; mechScale = ScaleFor(r.Move);
             if (orbMat == null)
             {
                 TripoKit.Prewarm();
@@ -53,7 +55,7 @@ namespace Hardlight.Runtime
             foreach (var m in r.Mechs)
             {
                 var b = Hardlight.InkKit.Breaker.Build(transform);
-                b.transform.localScale = Vector3.one * MechScale;
+                b.transform.localScale = Vector3.one * mechScale;
                 Decorate(b);
                 foreach (var rend in b.GetComponentsInChildren<Renderer>()) rend.shadowCastingMode = ShadowCastingMode.On;
                 TripoRig.Attach(b);                       // the Tripo ink meshes on the same rig; F1 flips back to the primitives
@@ -154,7 +156,7 @@ namespace Hardlight.Runtime
                 b.transform.position = Vector3.Lerp(v.Prev, v.Cur, alpha);
                 // the Breaker animates in its own (unscaled) units: twice the local velocity with twice the stride length
                 // gives a full 30 degree swing at 8 m/s and a step of about 4 m, so the feet stay locked to the ground
-                b.velocity = new Vector3(m.Vx, m.Vy, m.Vz) / MechScale * 2f;
+                b.velocity = new Vector3(m.Vx, m.Vy, m.Vz) / mechScale * 2f;
                 b.StrideLength = 3f;
                 b.aimYaw = Mathf.LerpAngle(v.PrevAim, v.CurAim, alpha) * Mathf.Rad2Deg;
                 b.aimPitch = -m.AimPitch * Mathf.Rad2Deg;

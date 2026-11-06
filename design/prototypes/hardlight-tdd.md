@@ -53,7 +53,7 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 | Golden hashes | `Hardlight/Tests/HardlightGoldenHashTests.cs`: `Level1Solo` (seed 77, autopilot, 1800 ticks) and `Level3Pair` (two mechs with loadouts, level 3, 1800 ticks). |
 | Re-record | A gameplay change that moves a golden is allowed only with a comment line naming the cause and date above the constants. Run the two tests in the Editor (Mono; a console build differs in `System.Math`), copy the printed actual into the constant, commit with the rule change. A move without a rule change is a bug. |
 | Preflight hash | `tools/playtest/preflight-budgets.json` holds `hash3600` for the built player (seed 4242, solo autopilot, tick 3600); re-record with `preflight.ps1 -RecordHash`. |
-| Tuning data (TDD-D28) | `HlTune` holds the constants (`LenK` 6.25, `SpeedK` 1.82, `MechScale` 0.65, district, enemies, Bandwidth, Netsight). `HlMoveTune` copies the movement and combat subset (speed, accel, gravity, turn, dash, jet, gun, pile, drone and walker stats) as a per-raid instance passed as `new Raid(..., move:)`; the default hashes as before, a changed one adds its fields. `MechSpeed` rides in the raid's own hash term. `MechScale` and the other constants stay `const` (the header of `HlMoveTune` says so); the Lab edits only `HlMoveTune`. |
+| Tuning data (TDD-D28) | `HlTune` holds the constants (`LenK` 6.25, `SpeedK` 1.82, `MechScale` 0.65, district, enemies, Bandwidth, Netsight). `HlMoveTune` copies the movement and combat subset (speed, accel, gravity, turn, dash, jet, gun, pile, drone and walker stats) as a per-raid instance passed as `new Raid(..., move:)`; the default hashes as before, a changed one adds its fields. `MechSpeed` rides in the raid's own hash term. **Completed 2026-11-06:** `MechScale` and the four ranges `GunRange`, `DroneSight`, `DroneRange`, `WalkerEngage` are `HlMoveTune` fields (default = the `HlTune` const). The derived values (`MechRadius`, `MechHeight`, `ChestY`, `EyeHeight`, `Len`, `OrbHitR/HalfH`, `BossHeight`, the item reaches that follow `Len`) are properties of the tune and return the `HlTune` const itself at the default scale, so no float moves; the sim reads them as `Move.X`, `Nav.BossHeight` is set from it, and the view scale is `ActorViews.ScaleFor(raid.Move)`. The five fields hash inside the existing "only when not default" term, so `Level1Solo`, `Level3Pair`, the default loadout hash and `hash3600` do not move. `PileReach` stays its own field (it does not follow `MechScale`). Every other constant stays `const` (district, enemy bands, pods, Bandwidth, Netsight, Elite, knock and stagger times). The Lab edits `HlMoveTune`, and the dev command `tune FIELD VALUE` sets it on the runner for the next restart. |
 
 ## 4. Systems as built
 
@@ -117,10 +117,10 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 | Item | As built |
 | --- | --- |
 | Transport | Unity Relay through Services Multiplayer, over WebSockets (`RelayProtocol.WSS`, so a browser guest can join a desktop host), or direct LAN UDP; NGO named messages only, no NetworkObjects, no scene sync (`NgoTransport`, `NetSession`). Same Unity Cloud project as the Net POC (TDD-D30). |
-| Protocol | `HlBuild.Protocol` = 2, bump on any message change; the connection payload is `HlBuild.Id|Protocol` and a mismatch is rejected. |
+| Protocol | `HlBuild.Protocol` = 3 (3 added the flag byte and tune to Setup), bump on any message change; the connection payload is `HlBuild.Id|Protocol` and a mismatch is rejected. |
 | Model | Host-authoritative lockstep: the host owns seed, level, loadouts and the tick clock and closes one frame per tick; guests send their input tagged tick + D and step only on host frames. |
 | Messages | `MsgKind`: Hello, Reject, Welcome, Lobby, PilotSet, Start, Backlog, Input, Frame, Hash, Bye, Ping, Pong, Cancel; `W`/`R` write and read little binary messages; a pilot's input is about 30 bytes a tick. |
-| Setup sent | `RaidSetup`: seed, district seed, level, players, `LevelPlan`, each pilot's `Loadout` (parts, wear, Mk, 3-byte hand, 4 Netsight levels). Every machine builds the same `Raid` from it. |
+| Setup sent | `RaidSetup`: seed, district seed, level, players, a flag byte (bit 0: a changed `HlMoveTune` follows as a count byte and that many floats, every public float field in name order; 0 = the default tune, no extra bytes), `LevelPlan`, each pilot's `Loadout` (parts, wear, Mk, 3-byte hand, 4 Netsight levels). Every machine builds the same `Raid` from it. |
 | Timing | `NetConfig`: `MinDelay` 4, `MaxDelay` 12 ticks (input delay from the slowest RTT), `HashEvery` 60 ticks, `StallAfter` 0.25 s, `HostSilence` 5 s, `RejoinWindow` 60 s, countdown 3 s, `MaxPilots` 2. |
 | Late input | `LateRule.Repeat`: the last input repeated, with the power press cleared. |
 | Desync | Peers exchange `StateHash` every 60 ticks; a mismatch produces a `DesyncReport` (tick, slot, hashes, build, last inputs). |
@@ -152,7 +152,7 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 | Assembly | Mode | Folder | Covers |
 | --- | --- | --- | --- |
 | `Metr0niks.Core.Tests` | EditMode | `Core/Tests` | Shared rules once per profile (`TestProfiles`), determinism kit, campaign, save, code, Netsight levels. |
-| `Hardlight.Tests` | EditMode | `Hardlight/Tests` (incl. `QA/`) | Sim rules, golden hashes, replay, enemies, Netsight, items, co-op, camera and shader checks, QA runner. |
+| `Hardlight.Tests` | EditMode | `Hardlight/Tests` (incl. `QA/`) | Sim rules, golden hashes, tune data (`HardlightTuneDataTests`: defaults, hash, replay, wire), replay, enemies, Netsight, items, co-op, camera and shader checks, QA runner. |
 | `Hardlight.Gen.Tests` | EditMode | `Gen/Tests` | Generator and mesher. |
 | `Hardlight.Feel.Tests` | EditMode | `Runtime/Feel/Tests` | Event-to-cue maps and effect caps. |
 | `Hardlight.LabTests` | EditMode | `Tests/Lab` | Lab hooks, showroom, move tune. |
@@ -188,7 +188,8 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 | Risk or question | Note |
 | --- | --- |
 | Float determinism across machines | `StateHash` is same-build only; Mono and IL2CPP or console builds can differ in `System.Math`. Host and guest must run one build id. Cross-platform lockstep is untested beyond Editor and a Windows player: **unverified**. |
-| Constants still `const` (TDD-D28) | `MechScale`, district size and most enemy numbers are not per-raid data; only `HlMoveTune` is. Finishing D28 would change the hash for every raid. |
+| Constants still `const` (TDD-D28) | `MechScale` and the four ranges are per-raid data now; the district size, enemy bands, pods and the rest are still `const`. Moving them would need their own fields, sliders and hash terms. `PileReach` does not follow `MechScale`. |
+| `RulesProfile` not in the log | The Lab edits `RulesProfile` but `InputLog` and the Setup message carry only the `HlMoveTune`; a non-default profile cannot replay or reach a partner. |
 | Stale comments and nav numbers | Nav and generator comments still say "10 m mech"; `NavClear` 11 and `NavFoot` 2 were set for it and the mech is now 6.5 m: whether they should shrink is open. |
 | TDD-D29 wording | D29 names `Hardlight/Sim/Qa`; the runner lives in `Hardlight/Tests/QA`. Move it or amend the decision. |
 | Namespace vs folder | `Hardlight.Net` assembly uses the namespace `Hardlight.Netplay`; the layering check names both. |

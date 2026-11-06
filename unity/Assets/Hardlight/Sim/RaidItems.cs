@@ -48,23 +48,23 @@ namespace Hardlight.Sim
         }
 
         // The nozzle: on the heavy arm, the side the bunker-buster fires from.
-        public static void HeavyMuzzle(Mech p, out float x, out float y, out float z)
+        public static void HeavyMuzzle(Mech p, out float x, out float y, out float z, HlMoveTune t = null)
         {
             Forward(p.Aim, out float fx, out float fz);
-            const float s = HlTune.MechScale;
-            x = p.X + fx * 4f * s + fz * 2.8f * s; z = p.Z + fz * 4f * s - fx * 2.8f * s; y = p.Y + HlTune.EyeHeight - 1.2f * s;
+            t = t ?? HlMoveTune.Default; float s = t.MechScale;
+            x = p.X + fx * 4f * s + fz * 2.8f * s; z = p.Z + fz * 4f * s - fx * 2.8f * s; y = p.Y + t.EyeHeight - 1.2f * s;
         }
 
         void firePlasma(Mech p)
         {
-            HeavyMuzzle(p, out float tx, out float ty, out float tz);
+            HeavyMuzzle(p, out float tx, out float ty, out float tz, Move);
             float dx = p.AimX - tx, dy = p.AimY - ty, dz = p.AimZ - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
             if (d < 4f) { Forward(p.Aim, out dx, out dz); dy = 0; d = 1; }
             if (pointBlank(p)) shootTicks(p);
             float sp = HlTune.PlasmaSpread;
             float ux = dx / d + (Rng.Float() - .5f) * sp, uy = dy / d + (Rng.Float() - .5f) * sp * .5f, uz = dz / d + (Rng.Float() - .5f) * sp;
             float ul = (float)Math.Sqrt(ux * ux + uy * uy + uz * uz); ux /= ul; uy /= ul; uz /= ul;
-            float best = HlTune.PlasmaRange; Enemy hit = null;
+            float best = Move.PlasmaRange; Enemy hit = null;
             foreach (var e in Enemies)
             {
                 if (!e.Alive) continue;
@@ -87,12 +87,12 @@ namespace Hardlight.Sim
 
         void fireRail(Mech p)
         {
-            Muzzle(p, out float tx, out float ty, out float tz);
+            Muzzle(p, out float tx, out float ty, out float tz, Move);
             float dx = p.AimX - tx, dy = p.AimY - ty, dz = p.AimZ - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
             if (d < 4f) { Forward(p.Aim, out dx, out dz); dy = 0; d = 1; }
             if (pointBlank(p)) shootTicks(p);
             float ux = dx / d, uy = dy / d, uz = dz / d;
-            float end = HlTune.RailRange, travelled = 0;
+            float end = Move.RailRange, travelled = 0;
             var ids = new int[3]; var sums = new float[3];
             int voxels = 0;
             while (voxels < (int)HlTune.RailVoxels)
@@ -130,8 +130,8 @@ namespace Hardlight.Sim
         bool fireWinch(Mech p, Grade grade)
         {
             bool perfect = grade == Grade.Perfect;
-            float range = perfect ? HlTune.WinchRangePerfect : HlTune.WinchRange;
-            Muzzle(p, out float tx, out float ty, out float tz);
+            float range = perfect ? Move.WinchRangePerfect : Move.WinchRange;
+            Muzzle(p, out float tx, out float ty, out float tz, Move);
             float dx = p.AimX - tx, dy = p.AimY - ty, dz = p.AimZ - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
             if (d < 4f) { Forward(p.Aim, out dx, out dz); dy = 0; d = 1; }
             float ux = dx / d, uy = dy / d, uz = dz / d, best = range; Enemy hit = null;
@@ -153,7 +153,7 @@ namespace Hardlight.Sim
                     hit.KStruct = 0; hit.KnockBy = p.Idx;
                     what = 1;
                 }
-                else if (!drone) { reelMech(p, hit.X - p.X, hit.Z - p.Z, hit.R + HlTune.MechRadius + 1f); what = 3; }
+                else if (!drone) { reelMech(p, hit.X - p.X, hit.Z - p.Z, hit.R + Move.MechRadius + 1f); what = 3; }
             }
             else if (wall)
             {
@@ -164,7 +164,7 @@ namespace Hardlight.Sim
                     if (perfect && c.Kind == ChunkKind.Pillar) { District.Damage(hx, hy, hz, c.Hp + 1f, p.Idx); what = 4; }
                     else { District.Damage(hx, hy, hz, perfect ? HlTune.WinchStructPerfect : HlTune.WinchStruct, p.Idx); }
                 }
-                if (what == 0) { reelMech(p, tx + ux * best - p.X, tz + uz * best - p.Z, HlTune.MechRadius + 1.5f); what = 2; }
+                if (what == 0) { reelMech(p, tx + ux * best - p.X, tz + uz * best - p.Z, Move.MechRadius + 1.5f); what = 2; }
             }
             Emit(HlEv.WinchHook, p.Idx, what, tx + ux * best, ty + uy * best, tz + uz * best, best, grade);
             addHeat(p, HlTune.PileHeat);
@@ -198,10 +198,10 @@ namespace Hardlight.Sim
             if (p.Over > 0) { deny(p, 1, p.Over); return; }
             if (p.AbilCd > 0) { deny(p, 0, p.AbilCd); return; }
             float dx = p.AimX - p.X, dz = p.AimZ - p.Z, d = (float)Math.Sqrt(dx * dx + dz * dz);
-            if (d < HlTune.MortarMin) { deny(p, 2, 0); return; }   // too close: nothing fires, the cooldown does not start
-            float k = d > HlTune.MortarMax ? HlTune.MortarMax / d : 1f;
+            if (d < Move.MortarMin) { deny(p, 2, 0); return; }   // too close: nothing fires, the cooldown does not start
+            float k = d > Move.MortarMax ? Move.MortarMax / d : 1f;
             float tx = p.X + dx * k, tz = p.Z + dz * k, ty = k < 1f ? FloorAt(tx, tz, 0.3f, p.Y + 20f) : p.AimY;
-            float px = p.X, py = p.Y + HlTune.MechHeight, pz = p.Z;
+            float px = p.X, py = p.Y + Move.MechHeight, pz = p.Z;
             for (int i = 0; i < 2; i++)
             {
                 float t = HlTune.MortarFlight + i * HlTune.MortarGap;
@@ -217,8 +217,8 @@ namespace Hardlight.Sim
             bool locked = p.Over > 0;
             p.Heat = 0; p.Over = 0;
             if (locked) Emit(HlEv.Cooled, p.Idx);
-            float r2 = HlTune.VentRadius * HlTune.VentRadius, dmg = HlTune.VentDmg * p.Stats.DmgMul * p.Stats.ActiveUp;
-            float cy = p.Y + HlTune.MechHeight * 0.5f;
+            float r2 = Move.VentRadius * Move.VentRadius, dmg = HlTune.VentDmg * p.Stats.DmgMul * p.Stats.ActiveUp;
+            float cy = p.Y + Move.MechHeight * 0.5f;
             shakeTicks(p, 0, Grade.None);   // the vent throws the ticks off (and the burst below then catches them)
             foreach (var e in Enemies)
             {
@@ -228,7 +228,7 @@ namespace Hardlight.Sim
                 e.SlowT = HlTune.VentTime;
                 hitEnemy(e, dmg, p.Idx, HitKind.Impact, Grade.None);
             }
-            Emit(HlEv.VentDump, p.Idx, locked ? 1 : 0, p.X, p.Y, p.Z, HlTune.VentRadius);
+            Emit(HlEv.VentDump, p.Idx, locked ? 1 : 0, p.X, p.Y, p.Z, Move.VentRadius);
             p.AbilCd = HlTune.VentCd;
         }
 
@@ -248,7 +248,7 @@ namespace Hardlight.Sim
         void shellImpact(Shell s)
         {
             var by = s.By >= 0 && s.By < Mechs.Count ? Mechs[s.By] : null;
-            float mul = by != null ? by.Stats.DmgMul * by.Stats.ActiveUp : 1f, r = HlTune.MortarSplash;
+            float mul = by != null ? by.Stats.DmgMul * by.Stats.ActiveUp : 1f, r = Move.MortarSplash;
             Emit(HlEv.MortarImpact, s.By, s.Idx, s.X, s.Y, s.Z, r);
             hasSrc = true; srcX = s.X; srcZ = s.Z;   // a Bulwark's shield reads a blast from where it lands, not from the mech
             foreach (var e in Enemies)

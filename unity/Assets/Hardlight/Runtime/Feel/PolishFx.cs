@@ -97,7 +97,7 @@ namespace Hardlight.Runtime.Feel
         {
             var raid = runner.Raid; if (mech < 0 || mech >= raid.Mechs.Count) return fallback;
             var m = raid.Mechs[mech]; float x, y, z;
-            if (m.Stats.Heavy == Metr0niks.Core.HeavyKind.Winch) Raid.HeavyMuzzle(m, out x, out y, out z); else Raid.Muzzle(m, out x, out y, out z);
+            if (m.Stats.Heavy == Metr0niks.Core.HeavyKind.Winch) Raid.HeavyMuzzle(m, out x, out y, out z, raid.Move); else Raid.Muzzle(m, out x, out y, out z, raid.Move);
             return new Vector3(x, y, z);
         }
 
