@@ -181,7 +181,12 @@ namespace Hardlight.Sim
             updateShells(dt);
             updateCrates(dt);
             updateContract();
-            for (int i = 0; i < Enemies.Count; i++) if (Enemies[i].Alive && !(Dev.Freeze && !Enemies[i].Dropping)) updateBot(Enemies[i], dt);
+            for (int i = 0; i < Enemies.Count; i++)
+            {
+                if (!Enemies[i].Alive) continue;
+                if (Dev.Freeze && !Enemies[i].Dropping) Enemies[i].Flash -= dt;   // frozen, but a hit flash still clears (view only, not hashed)
+                else updateBot(Enemies[i], dt);
+            }
             Separate(); SeparateMechs();
             updateOrbs(dt);
             updateScrap(dt);

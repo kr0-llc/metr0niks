@@ -217,6 +217,17 @@ namespace Hardlight.Tests.Dev
             Assert.AreEqual(0f, frozen.Item1, 1e-4f); Assert.AreEqual(0f, frozen.Item2, 1e-4f);
         }
 
+        [Test] public void Freeze_StillClearsAHitFlash()
+        {
+            var r = NewRaid(false); var c = Console(r); c.Run("freeze on");
+            c.Run("spawn walker ahead 40"); Step(r, 150);
+            var e = r.Enemies[0]; Assert.IsFalse(e.Dropping, "landed, so the freeze holds it");
+            float x0 = e.X, z0 = e.Z; e.Flash = 0.12f;   // what a hit sets (RaidCombat)
+            Step(r, 30);
+            Assert.LessOrEqual(e.Flash, 0f);
+            Assert.AreEqual(x0, e.X, 1e-4f); Assert.AreEqual(z0, e.Z, 1e-4f);
+        }
+
         [Test] public void InfiniteHeat_KeepsHeatAtZero()
         {
             var r = NewRaid(false); var c = Console(r); c.Run("infinite heat on");
@@ -313,6 +324,14 @@ namespace Hardlight.Tests.Dev
             var a = NewRaid(); var session = new DevSession(); var c = new DevConsole(DevContext.Of(a), session); c.Run("god on; freeze on");
             var b = NewRaid(); var c2 = new DevConsole(DevContext.Of(b), session); c2.ApplySession();
             Assert.IsTrue(b.Dev.God); Assert.IsTrue(b.Dev.Freeze); Assert.IsFalse(b.Dev.NoClip);
+        }
+
+        [Test] public void ResetFlags_ClearsTheSessionSoTheNextRaidStartsClean()
+        {
+            HlDev.Session.Flags = new DevFlags { God = true, Freeze = true };
+            HlDev.ResetFlags();
+            var r = NewRaid(); new DevConsole(DevContext.Of(r), HlDev.Session).ApplySession();
+            Assert.IsFalse(HlDev.Session.Flags.Any); Assert.IsFalse(r.Dev.Any);
         }
 
         [Test] public void Script_RunsAStepOnceItsTimeComes()
