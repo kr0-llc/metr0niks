@@ -46,12 +46,13 @@ Downloaded by kr0 into `G:\My Drive\Metr0niks`, imported with `AssetDatabase.Imp
 - `UnityPackages/VoxelCyberpunkCity`: Buildings, Props, Billboards, RoadModules, FullBuildings, each FBX + prefab + materials.
 - `UnityPackages/Monogon_Common`: grid material and texture and `ToggleLights.cs` only (the robot prefabs reference it).
 - **Left out on import (deleted, not used):** `FollowPlayer.cs` and `ThirdPerson.cs` (legacy `UnityEngine.Input`, throws in an Input-System-only project), `PostProcess_monogon.asset`, `LightingSetting_monogon.lighting`, the three demo scenes (robots `Showcase`, `DemoPlayer`, city `Showcase`), the nine `Player_*` demo prefabs. Nothing instantiates the three remaining Monogon pieces; `ToggleLights` is inert.
+- 107 of the fbx/obj `.meta` files differ from the package's own metas because Unity re-serialised the importer settings on import; no pack asset (fbx, png, prefab) or `.mat` differs from the package.
 - All 30 pack materials use the Built-in `Standard` shader. The viewer removes the prefabs' point lights on its instances (they would also crowd URP's per-object light limit).
 - The robot prefabs ship with **no controller assigned** on their Animator; Voxel2 assigns `<Name>_Animator` at runtime.
 
 ### Robot animation (found through Unity, 2026-11-06)
 
-Every `<Name>_Animator.controller` has the parameters **`Walk` (bool), `WalkSpeed` (float, the walk or run state's speed multiplier), `Attack` (trigger)**. Drive mode sets `Walk` when moving and `WalkSpeed` 0.8 to 1.4 with speed. Robots are about 0.8 to 2.1 m tall as shipped (Mecha01 robot 1.87 m).
+Every `<Name>_Animator.controller` has the parameters **`Walk` (bool), `WalkSpeed` (float, the walk or run state's speed multiplier), `Attack` (trigger)**. Drive mode sets `Walk` when moving and `WalkSpeed` 0.8 to 1.4 with speed. Robot heights, measured from the prefabs' renderer bounds in Unity (m): Arachnodroid 1.17, MobileStorage 1.37, QuadrupedTank 1.72, ReconBot 1.76, FieldFighter 1.77, MechaTrooper 1.78, CompanionBot 1.85, Mecha01 1.87, MechaGolem 1.94.
 
 | Robot | Clips in its FBX |
 | --- | --- |
@@ -70,3 +71,23 @@ The viewer lists these (plus the controller itself) and plays a clip through a p
 ### City street
 
 `CityPlan` lays out 98 pieces from the shipped prefabs: 60 `Road_Chunk` (3 lanes by 20), 20 `Sidewalk_Tile`, 4 `BuildingBlock`, 3 `Building_`, 1 `FullBuildings` piece, 4 billboards, 6 props. The road runs along X through the origin; press C to show it. The prefabs hold their meshes at showcase offsets, so each piece is grounded by its renderer bounds.
+
+## Controls (Drive mode, round 3)
+
+Rewritten in our own Input System code from the behaviour of the package scripts `ThirdPerson.cs` and `FollowPlayer.cs` (the originals are not restored). All numbers live in `Drive/DriveControls.cs` (`DriveTuning`); speeds, jump velocity and gravity scale with the unit's height (`height / 1.8 m`, clamped 0.6 to 2). Default scheme: **third person**; **T** switches to the twin-stick (legs and torso) scheme.
+
+| Input | Third person (default) | Twin stick |
+| --- | --- | --- |
+| WASD | move relative to the camera, body turns toward the movement (Slerp factor 10 per second) | legs follow, mouse X twists the torso |
+| Mouse | orbit camera, pitch -45 to 89, damped 10, cursor locked | torso twist |
+| Shift | sprint: speed 4 becomes 12 (times scale), Animator `WalkSpeed` 1.5, otherwise 1 | same |
+| Space | jump on the flat floor: velocity 5, gravity 9.81 (scaled), only when grounded, apex 1.27 m at scale 1; plays the `Jump` clip if the unit has one (QuadrupedTank), else only the body moves | same |
+| Left mouse or F | `Attack` trigger; movement pauses for the clip, then resumes (left mouse only while the cursor is locked) | same |
+| 1 to 9 | play a clip once over the locomotion, in the order Idle, Walk, Run, Attack, Hit, Death, Jump, then others by name (only clips the unit has); returns to locomotion; Hit and Attack pause movement | same |
+| Death | holds its last frame, all input ignored until **R** | same |
+| R | respawn after Death | same |
+| Esc | releases or re-grabs the cursor (stay in Drive; click the on-screen clip list while released) | same |
+| H | help panel with the controls and the unit's real clips | same |
+| Tab | back to the viewer | same |
+
+Scale example (walk, sprint m/s): 1.17 m Arachnodroid 2.6 and 7.8; 1.87 m robots 4.2 and 12.5; 6.5 m Deluxe mech 8 and 24 (scale capped at 2). The dystopian character packs have no rig: they stay static and are not driveable (the panel says so). The Deluxe mech has no clips, so only movement, sprint and jump apply to it.

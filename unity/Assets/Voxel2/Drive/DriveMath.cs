@@ -51,5 +51,26 @@ namespace Voxel2
             if (Math.Abs(target - speed) <= step) return target;
             return speed + Math.Sign(target - speed) * step;
         }
+
+        // World-space move direction from stick input and the camera yaw (flattened forward and right).
+        // Length is capped at 1 so diagonals are not faster.
+        public static void CameraRelative(float camYaw, float x, float y, out float dirX, out float dirZ)
+        {
+            double r = (double)camYaw * Math.PI / 180.0;
+            float fx = (float)Math.Sin(r), fz = (float)Math.Cos(r);   // camera forward on the ground
+            float rx = fz, rz = -fx;                                   // camera right
+            dirX = y * fx + x * rx; dirZ = y * fz + x * rz;
+            float m = (float)Math.Sqrt(dirX * dirX + dirZ * dirZ);
+            if (float.IsNaN(m) || m < 1e-5f) { dirX = dirZ = 0f; return; }
+            if (m > 1f) { dirX /= m; dirZ /= m; }
+        }
+
+        // The original ThirdPerson.cs Slerp(current, target, rotationSpeed * dt), on a yaw angle.
+        public static float TurnToward(float yaw, float wantYaw, float rotationSpeed, float dt)
+        {
+            if (dt <= 0f || float.IsNaN(wantYaw) || float.IsNaN(yaw)) return yaw;
+            float t = rotationSpeed * dt; if (t > 1f) t = 1f;
+            return Wrap180(yaw + Wrap180(wantYaw - yaw) * t);
+        }
     }
 }

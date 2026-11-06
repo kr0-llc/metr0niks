@@ -5,6 +5,7 @@
 
 float4 _HlFocus;   // xyz: the mech's chest in world space; w: the see-through radius at the mech, metres
 float4 _HlFade;    // x: on (0/1); y: share of the stipple kept at full fade (0..1); z: metres short of the mech where it stops
+float _HlInkV2;    // ink look v2 (HlLook.InkV2, 2026-11-05 build): 1 = the new line, ramp, hatch and paper; 0 = the old look exactly
 
 // 0 = draw, 1 = fully in the see-through cone (a cone from the camera that is _HlFocus.w wide at the mech)
 float HlOcclusion(float3 ws)

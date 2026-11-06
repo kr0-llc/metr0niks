@@ -15,11 +15,14 @@ namespace Voxel2
         public float SpeedScale = 1f;               // smaller robots walk slower
         public Transform SpineBone;                 // FBX torso bone (null when the FBX has none)
         public float Height = 6.5f;
+        public JumpBody Body;                       // height above the floor (jump)
+        Vector2 moveDir;                            // last third-person direction, so a stop coasts along it
         public float Heading, AimYaw, Speed, TorsoRelative;
         public Build Active { get; private set; } = Build.Obj;
         public bool FbxHasTorsoBone => SpineBone != null;
 
-        Quaternion spineLocal0;
+        Quaternion spineLocal0, spineLastBase, spineLastApplied;
+        bool spineHasApplied;
         Vector3 spineAxisInParent;
         float phase;
         readonly System.Collections.Generic.Dictionary<string, Renderer> parts = new System.Collections.Generic.Dictionary<string, Renderer>();
@@ -33,6 +36,7 @@ namespace Voxel2
             SpineBone = spine;
             if (spine == null) return;
             spineLocal0 = spine.localRotation;
+            spineHasApplied = false;
             // World up expressed in the bone's parent space, taken at rest (heading 0).
             spineAxisInParent = Quaternion.Inverse(spine.parent.rotation) * Vector3.up;
         }
@@ -46,7 +50,9 @@ namespace Voxel2
 
         public void ResetPose()
         {
+            Body = default; moveDir = Vector2.zero;
             transform.position = Vector3.zero; Heading = AimYaw = Speed = TorsoRelative = 0f; phase = 0f;
+            if (Actor != null) Actor.RestLocomotion();
             Apply(0f);
         }
 
@@ -79,7 +85,8 @@ namespace Voxel2
             if (Actor != null)
             {
                 // Walk (bool) and WalkSpeed (float, the walk state's speed multiplier) exist in every robot controller.
-                Actor.SetLocomotion(Speed > 0.1f * SpeedScale, Mathf.Lerp(0.8f, 1.4f, Mathf.Clamp01(Speed / (MaxSpeed * SpeedScale))));
+                bool moving = Speed > 0.1f * SpeedScale;
+                Actor.SetLocomotion(moving, moving ? Mathf.Lerp(0.8f, 1.4f, Mathf.Clamp01(Speed / (MaxSpeed * SpeedScale))) : 1f);
                 return;
             }
             // No walk clip exists in the FBX: a small footfall bob gives the slide some weight.
@@ -89,11 +96,50 @@ namespace Voxel2
             if (FbxVisual != null) FbxVisual.localPosition = new Vector3(0f, bob, 0f);
         }
 
-        // After the Animator has written the pose, twist the torso bone on top of it.
-        void LateUpdate()
+        // Jump and gravity on the flat floor, scaled by the unit's height.
+        public void StepVertical(bool jump, float dt)
         {
-            if (Actor != null && SpineBone != null)
-                SpineBone.localRotation = Quaternion.AngleAxis(TorsoRelative, spineAxisInParent) * SpineBone.localRotation;
+            float s = DriveTuning.Scale(Height);
+            if (jump) Body.Jump(DriveTuning.JumpVelocity * s);
+            Body.Step(dt, DriveTuning.Gravity * s);
+            var p = transform.position; p.y = Body.Y; transform.position = p;
+        }
+
+        // Third-person scheme (the package's ThirdPerson.cs): the intent's direction is already camera relative;
+        // the body turns toward it and moves at MoveSpeed, plus RunBonus while sprinting, scaled by height.
+        public void DriveThirdPerson(DriveIntent it, float dt)
+        {
+            float target = it.Moving ? DriveTuning.WalkSpeed(Height, it.Sprint) : 0f;
+            float s = DriveTuning.Scale(Height);
+            Speed = DriveMath.RampSpeed(Speed, target, 60f * s, 80f * s, dt);
+            if (it.Moving)
+            {
+                moveDir = new Vector2(it.DirX, it.DirZ).normalized;
+                Heading = DriveMath.TurnToward(Heading, Mathf.Atan2(it.DirX, it.DirZ) * Mathf.Rad2Deg, DriveTuning.RotationSpeed, dt);
+            }
+            var p = transform.position;
+            p.x += moveDir.x * Speed * dt; p.z += moveDir.y * Speed * dt;
+            transform.position = p;
+            TorsoRelative = 0f; AimYaw = Heading;
+            StepVertical(it.Jump, dt);
+            Apply(dt);
+            if (Actor != null)
+                Actor.SetLocomotion(it.Moving || Speed > 0.1f * s, it.Sprint ? DriveTuning.SprintWalkSpeed : DriveTuning.RestWalkSpeed);
+        }
+
+        // After the Animator has written the pose, twist the torso bone on top of it. Never compounds: when the
+        // Animator left the bone alone (a state with no Spine curve) the base is the one captured last frame.
+        void LateUpdate() { if (Actor != null) ApplyAnimatedTwist(); }
+
+        public void ApplyAnimatedTwist()
+        {
+            if (SpineBone == null) return;
+            var cur = SpineBone.localRotation;
+            var baseRot = spineHasApplied && Quaternion.Angle(cur, spineLastApplied) < 0.001f ? spineLastBase : cur;
+            spineLastBase = baseRot;
+            SpineBone.localRotation = Quaternion.AngleAxis(TorsoRelative, spineAxisInParent) * baseRot;
+            spineLastApplied = SpineBone.localRotation;
+            spineHasApplied = true;
         }
     }
 }

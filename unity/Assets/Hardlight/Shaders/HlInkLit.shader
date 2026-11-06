@@ -26,6 +26,11 @@ Shader "Hardlight/InkLit"
         _GradeKeepHi ("Grade keep: red-minus-green where it is full", Float) = 0.42
         _GradeGamma ("Grade: texture luma gamma (below 1 lifts)", Float) = 1
         _GradeGain ("Grade: texture luma gain", Float) = 1.15
+        _GradeSplitAt ("Ink v2 two-tone: x,y blue-minus-red where the accent starts and is full; z on", Vector) = (0.04,0.14,0,0)
+        _GradeBodyDark ("Ink v2 body dark", Color) = (0.62,0.36,0.46,1)
+        _GradeBodyLight ("Ink v2 body light", Color) = (0.93,0.64,0.74,1)
+        _GradeAccDark ("Ink v2 accent dark", Color) = (0.3,0.35,0.42,1)
+        _GradeAccLight ("Ink v2 accent light", Color) = (0.6,0.66,0.74,1)
         _Flash ("Hit flash", Range(0,1)) = 0
         _FlashColor ("Hit flash colour", Color) = (1,0.31,0.6,1)
     }
@@ -51,6 +56,7 @@ Shader "Hardlight/InkLit"
             float _Grime;
             half _Flash;
             half4 _GradeDark; half4 _GradeMid; half4 _GradeLight; float _GradeAmount; float _GradeKeep; float _GradeKeepLo; float _GradeKeepHi; float _GradeGamma; float _GradeGain;
+            float4 _GradeSplitAt; half4 _GradeBodyDark; half4 _GradeBodyLight; half4 _GradeAccDark; half4 _GradeAccLight;
             half4 _FlashColor;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -68,7 +74,9 @@ Shader "Hardlight/InkLit"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/AmbientOcclusion.hlsl"
 
             float _InkWash;
             float _InkHatch;
@@ -115,7 +123,20 @@ Shader "Hardlight/InkLit"
                 {
                     // the boards' mechs are warm tan and rust with pink lights: map the baked magenta-and-blue ink onto a tan ramp, keep the strongly pink bits
                     float gl = saturate(pow(max(dot(tex, float3(0.299, 0.587, 0.114)), 0.0001), _GradeGamma) * _GradeGain);
-                    float3 gm = gl < 0.5 ? lerp(_GradeDark.rgb, _GradeMid.rgb, gl * 2) : lerp(_GradeMid.rgb, _GradeLight.rgb, (gl - 0.5) * 2);
+                    float3 gm;
+                    if (_HlInkV2 > 0.5)
+                    {
+                        // v2 (finding 3): posterize the bake to three soft steps, so the ramp, not the bake, does the shading
+                        float gq = saturate((floor(gl * 3.0) + smoothstep(0.8, 1.0, frac(gl * 3.0))) * 0.5);
+                        gm = gq < 0.5 ? lerp(_GradeDark.rgb, _GradeMid.rgb, gq * 2) : lerp(_GradeMid.rgb, _GradeLight.rgb, (gq - 0.5) * 2);
+                        // v2 (finding 4): two colour blocks, body and accent, split by the bake's blue-minus-red (TripoKit crew palettes)
+                        if (_GradeSplitAt.z > 0.5)
+                        {
+                            float acc = smoothstep(_GradeSplitAt.x, _GradeSplitAt.y, tex.b - tex.r);
+                            gm = lerp(lerp(_GradeBodyDark.rgb, _GradeBodyLight.rgb, gq), lerp(_GradeAccDark.rgb, _GradeAccLight.rgb, gq), acc);
+                        }
+                    }
+                    else gm = gl < 0.5 ? lerp(_GradeDark.rgb, _GradeMid.rgb, gl * 2) : lerp(_GradeMid.rgb, _GradeLight.rgb, (gl - 0.5) * 2);
                     float keep = smoothstep(_GradeKeepLo, _GradeKeepHi, tex.r - tex.g) * _GradeKeep;
                     tex = lerp(tex, lerp(gm, tex, keep), _GradeAmount);
                 }
@@ -143,7 +164,7 @@ Shader "Hardlight/InkLit"
                     float cr2 = InkHash12(cellId * 2.37 + 11.0);
                     float2 f = frac(float2(fu, fv));
                     float fw = fwidth(fu) + fwidth(fv);
-                    float fade = saturate(1.6 - distC / 110.0);
+                    float fade = _HlInkV2 > 0.5 ? saturate(1.3 - distC / 80.0) : saturate(1.6 - distC / 110.0);   // v2: facade ink fades earlier (finding 8)
                     float above = smoothstep(2.6, 3.6, ws.y);
                     float floorLine = 1 - smoothstep(0.02, 0.02 + fw * 1.5, f.y);
                     float pilaster = (1 - smoothstep(0.015, 0.015 + fw * 1.5, abs(f.x - 0.5 * step(0.5, cr)) )) * step(0.35, cr);
@@ -216,10 +237,17 @@ Shader "Hardlight/InkLit"
                 float lit = ndl * L.shadowAttenuation;
                 float wob = (InkNoise3(ws * 2.3) - 0.5) * _InkRamp.z;
                 float band = lit > _InkRamp.x + wob ? 1.0 : (lit > _InkRamp.y + wob ? 0.5 : 0.0);
+                float litW = max(fwidth(lit) * 2.5, 0.02);   // outside the branch: derivatives stay well defined
 
                 float3 litCol = albedo * lerp(float3(1, 1, 1), L.color, 0.35);
                 float3 shadowCol = albedo * _InkShadowTint.rgb;
                 float3 c = lerp(shadowCol, litCol, band == 1.0 ? 1.0 : (band == 0.5 ? 0.62 : 0.0));
+                if (_HlInkV2 > 0.5)
+                {
+                    // v2 (finding 3): two tones, base and shadow, with the wash pooling a little darker along the terminator
+                    c = lerp(shadowCol, litCol, step(_InkRamp.x + wob, lit));
+                    c *= 1.0 - 0.18 * (1.0 - smoothstep(0.0, litW, abs(lit - (_InkRamp.x + wob))));
+                }
 
                 float3 an = abs(n);
                 float2 huv = an.y > an.x && an.y > an.z ? ws.xz : (an.x > an.z ? ws.zy : ws.xy);
@@ -229,6 +257,17 @@ Shader "Hardlight/InkLit"
                 float h2 = HatchLines((huv.x - huv.y) * 0.7071 * hs * 1.1, 0.14);
                 float hatch = band < 0.5 ? h1 : (band < 0.99 ? h1 * 0.4 : 0.0);   // look 7: density follows value, a light single hatch in the mid-tone
                 hatch = max(hatch, (band < 0.5 && ndl < 0.06) ? h2 * 0.8 : 0.0);
+                if (_HlInkV2 > 0.5)
+                {
+                    // v2 (finding 5): hatch only where things crowd (SSAO) and in cast shadow on surfaces near grazing to the
+                    // light; shadow faces stay flat wash. No SSAO keyword means ao = 1, so no AO hatch.
+                    // UNVERIFIED range: the thresholds assume occ (1 - indirect AO) runs about 0 to 0.4 at PC_Renderer's intensity 0.4.
+                    // Measure once on kr0's PC (Rendering Debugger AO view, or a temporary return half4(occ.xxx * 2.5, 1)) and retune.
+                    float occ = 1.0 - GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.positionCS)).indirectAmbientOcclusion;
+                    float crowd = smoothstep(0.12, 0.28, occ);
+                    float contact = (1.0 - L.shadowAttenuation) * smoothstep(0.0, 0.08, ndl) * (1.0 - smoothstep(0.15, 0.35, ndl));
+                    hatch = max(h1 * max(crowd, contact * 0.6), h2 * 0.8 * smoothstep(0.24, 0.36, occ));
+                }
                 hatch *= saturate(1.6 - distance(ws, _WorldSpaceCameraPos) / 26.0);
                 c = lerp(c, _InkHatchColor.rgb, saturate(hatch * _InkHatch));
 

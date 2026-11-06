@@ -7,15 +7,36 @@ namespace Hardlight.InkKit
 {
     /// The full-screen ink pass (Render Graph): reads camera colour, depth and normals, writes a new colour
     /// texture with the ink lines, sky and paper, and makes that the camera colour for post-processing.
+    /// Hardlight's ink look v2 also gives it the actor jump flood (InkJumpFlood): set JfaMaterial and ActorLines, and the
+    /// mask, the flood and this composite are recorded together, the field bound to the composite as _HlActorJfa.
     public class InkOutlinePass : ScriptableRenderPass
     {
         readonly Material material;
+
+        /// Ink look v2 (HlLook sets these each frame): the actor line on, its material (Hardlight/InkJfa), the actor rendering
+        /// layer, the line width in pixels, the first flood step (a power of two), the boil (0..1), and whether to declare only
+        /// the textures the composite reads instead of every global texture.
+        public bool ActorLines;
+        public Material JfaMaterial;
+        public uint ActorLayer;
+        public float ActorLinePx = 6f;
+        public int JfaFirstStep = 4;
+        public float ActorBoil;
+        public bool NarrowGlobals;
 
         class PassData
         {
             public TextureHandle source;
             public Material material;
+            public TextureHandle field;
+            public bool actorOn;
+            public Vector4 actor;
+            public Vector4 size;
         }
+
+        static readonly int BlitTextureId = Shader.PropertyToID("_BlitTexture"), BlitScaleBiasId = Shader.PropertyToID("_BlitScaleBias"),
+            ActorJfaId = Shader.PropertyToID("_HlActorJfa"), ActorId = Shader.PropertyToID("_HlActor"), ActorSizeId = Shader.PropertyToID("_HlActorSize");
+        static MaterialPropertyBlock block;
 
         public InkOutlinePass(Material material, RenderPassEvent evt = RenderPassEvent.BeforeRenderingPostProcessing)
         {
@@ -33,6 +54,12 @@ namespace Hardlight.InkKit
 
             TextureHandle source = resources.activeColorTexture;
             TextureDesc desc = renderGraph.GetTextureDesc(source);
+
+            TextureHandle field = TextureHandle.nullHandle;
+            Vector4 size = Vector4.zero;
+            if (ActorLines && JfaMaterial != null)
+                field = InkJumpFlood.Record(renderGraph, frameData, desc, JfaMaterial, ActorLayer, JfaFirstStep, out size);
+
             desc.name = "_InkOutlineColor";
             desc.clearBuffer = false;
             desc.depthBufferBits = DepthBits.None;
@@ -42,15 +69,38 @@ namespace Hardlight.InkKit
             {
                 data.source = source;
                 data.material = material;
+                data.field = field;
+                data.actorOn = field.IsValid();
+                data.actor = new Vector4(1f, ActorLinePx, ActorBoil, 0f);
+                data.size = size;
                 builder.UseTexture(source);
                 if (resources.cameraDepthTexture.IsValid()) builder.UseTexture(resources.cameraDepthTexture);
                 if (resources.cameraNormalsTexture.IsValid()) builder.UseTexture(resources.cameraNormalsTexture);
-                builder.UseAllGlobalTextures(true);
+                if (data.actorOn) builder.UseTexture(field);
+                if (!NarrowGlobals) builder.UseAllGlobalTextures(true);
                 builder.SetRenderAttachment(destination, 0);
-                builder.SetRenderFunc((PassData d, RasterGraphContext ctx) =>
-                    Blitter.BlitTexture(ctx.cmd, d.source, new Vector4(1, 1, 0, 0), d.material, 0));
+                builder.SetRenderFunc(static (PassData d, RasterGraphContext ctx) => Execute(d, ctx));
             }
             resources.cameraColor = destination;
+        }
+
+        static void Execute(PassData d, RasterGraphContext ctx)
+        {
+            if (!d.actorOn)
+            {
+                Blitter.BlitTexture(ctx.cmd, d.source, new Vector4(1, 1, 0, 0), d.material, 0);
+                return;
+            }
+            // the same full-screen triangle Blitter draws, with the actor field in this pass's own property block
+            if (block == null) block = new MaterialPropertyBlock();
+            block.Clear();
+            RTHandle src = d.source, field = d.field;
+            block.SetTexture(BlitTextureId, src);
+            block.SetVector(BlitScaleBiasId, new Vector4(1, 1, 0, 0));
+            block.SetTexture(ActorJfaId, field);
+            block.SetVector(ActorId, d.actor);
+            block.SetVector(ActorSizeId, d.size);
+            ctx.cmd.DrawProcedural(Matrix4x4.identity, d.material, 0, MeshTopology.Triangles, 3, 1, block);
         }
     }
 

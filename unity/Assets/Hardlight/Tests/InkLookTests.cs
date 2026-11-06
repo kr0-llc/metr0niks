@@ -1,0 +1,231 @@
+using Hardlight.Runtime;
+using Hardlight.Runtime.Feel;
+using Hardlight.Sim;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Hardlight.Tests
+{
+    // Ink look v2 (tech-artist build 2026-11-05, feedback/synthetic/tech-artist/2026-11-04-ink-look-review.md): the logic
+    // around the shaders. Palettes keep the faction rule (crew never government red; government never crew pink or cyan),
+    // the jump flood reaches the line width, the line width clamps, the paper grain tiles, only actors get the actor layer.
+    // View logic only; nothing here touches a rule.
+    public class InkLookTests
+    {
+        // crew pink #ff4f9a (hue ~335) and cyan #38e1ff (hue ~191), saturated
+        static bool IsCrewNeon(Color c)
+        {
+            Color.RGBToHSV(c, out float h, out float s, out float v);
+            float deg = h * 360f;
+            bool pink = deg >= 315f && deg <= 350f, cyan = deg >= 180f && deg <= 200f;
+            return (pink || cyan) && s > 0.45f && v > 0.5f;
+        }
+
+        [Test]
+        public void JfaShader_HasMaskInitAndStepPasses()
+        {
+            var s = HlShaderRefs.Find("Hardlight/InkJfa");
+            Assert.That(s, Is.Not.Null);
+            Assert.That(s.passCount, Is.EqualTo(3));   // InkJumpFlood.MaskPass 0, InitPass 1, StepPass 2
+        }
+
+        [Test]
+        public void CrewPalettes_HaveNoGovernmentRed()
+        {
+            Assert.That(TripoKit.CrewPalettes.Length, Is.GreaterThanOrEqualTo(5));
+            foreach (var p in TripoKit.CrewPalettes)
+                foreach (var c in new[] { p.BodyDark, p.BodyLight, p.AccentDark, p.AccentLight })
+                    Assert.That(HlPalette.IsGovernmentRed(c), Is.False, p.Frame + " " + ColorUtility.ToHtmlStringRGB(c));
+        }
+
+        [Test]
+        public void CrewPalettes_DarkIsDarkerThanLight()
+        {
+            foreach (var p in TripoKit.CrewPalettes)
+            {
+                Assert.That(p.BodyDark.grayscale, Is.LessThan(p.BodyLight.grayscale), p.Frame + " body");
+                Assert.That(p.AccentDark.grayscale, Is.LessThan(p.AccentLight.grayscale), p.Frame + " accent");
+            }
+        }
+
+        [Test]
+        public void GovernmentGrade_HasNoCrewPinkOrCyan()
+        {
+            foreach (var c in TripoKit.GovGrade) Assert.That(IsCrewNeon(c), Is.False, ColorUtility.ToHtmlStringRGB(c));
+            Assert.That(IsCrewNeon(HlPalette.Hex("ff4f9a")), Is.True, "the check itself sees crew pink");
+            Assert.That(IsCrewNeon(HlPalette.Hex("38e1ff")), Is.True, "the check itself sees crew cyan");
+        }
+
+        [Test]
+        public void CrewPalette_UnknownFrameFallsBackToTheFirst()
+        {
+            Assert.That(TripoKit.CrewPalette("nobody").Frame, Is.EqualTo(TripoKit.CrewPalettes[0].Frame));
+            Assert.That(TripoKit.CrewPalette("tim-o").Frame, Is.EqualTo("tim-o"));
+        }
+
+        [Test]
+        public void JfaFirstStep_IsAPowerOfTwoWhoseStepsCoverTheReach()
+        {
+            for (float px = 0.5f; px <= 40f; px += 0.5f)
+            {
+                int first = HlLook.JfaFirstStep(px);
+                Assert.That(Mathf.IsPowerOfTwo(first), Is.True, "px " + px);
+                Assert.That(2 * first - 1, Is.GreaterThanOrEqualTo(Mathf.CeilToInt(px)), "px " + px);   // N + N/2 + ... + 1
+                Assert.That(first, Is.LessThanOrEqualTo(Mathf.Max(1, Mathf.CeilToInt(px))), "no wasted pass, px " + px);
+            }
+            Assert.That(HlLook.JfaFirstStep(8f), Is.EqualTo(8));
+            Assert.That(HlLook.JfaFirstStep(7f), Is.EqualTo(4));
+        }
+
+        [Test]
+        public void ActorLinePx_ScalesWithHeightAndClamps()
+        {
+            Assert.That(HlLook.ActorLinePx(6f, 1080), Is.EqualTo(6f).Within(1e-4f));
+            Assert.That(HlLook.ActorLinePx(6f, 2160), Is.EqualTo(12f).Within(1e-4f));
+            Assert.That(HlLook.ActorLinePx(6f, 300), Is.EqualTo(3.6f).Within(1e-4f));   // floor at 0.6 of 1080p
+            Assert.That(HlLook.ActorLinePx(100f, 1080), Is.EqualTo(24f));
+            Assert.That(HlLook.ActorLinePx(0f, 1080), Is.EqualTo(1.5f));
+        }
+
+        [Test]
+        public void PaperGrain_TilesAndCentresOnHalf()
+        {
+            var t = HlLook.MakePaper(128, true);
+            try
+            {
+                Assert.That(t.wrapMode, Is.EqualTo(TextureWrapMode.Repeat));
+                var px = t.GetPixelData<byte>(0);
+                int n = 128;
+                double sum = 0, seamX = 0, inner = 0;
+                for (int i = 0; i < px.Length; i++) sum += px[i];
+                for (int y = 0; y < n; y++)
+                {
+                    seamX += Mathf.Abs(px[y * n + n - 1] - px[y * n]);          // across the wrap
+                    inner += Mathf.Abs(px[y * n + n / 2] - px[y * n + n / 2 - 1]); // an ordinary neighbour pair
+                }
+                double mean = sum / px.Length / 255.0;
+                Assert.That(mean, Is.InRange(0.4, 0.6));
+                Assert.That(seamX / n, Is.LessThanOrEqualTo(inner / n * 2.0 + 2.0), "the wrap is no rougher than the inside");
+            }
+            finally { Object.DestroyImmediate(t); }
+        }
+
+        [Test]
+        public void IsActor_OnlyMechAndEnemyParts()
+        {
+            Assert.That(TripoKit.IsActor(new TripoAsset { Name = "breaker-torso" }), Is.True);
+            Assert.That(TripoKit.IsActor(new TripoAsset { Name = "police-walker" }), Is.True);
+            Assert.That(TripoKit.IsActor(new TripoAsset { Name = "riot-drone" }), Is.True);
+            Assert.That(TripoKit.IsActor(new TripoAsset { Name = "rubble-pile" }), Is.False);
+            Assert.That(TripoKit.IsActor(new TripoAsset { Name = "ac-unit" }), Is.False);
+            Assert.That(TripoKit.IsActor(new TripoAsset { Name = "skybridge" }), Is.False);
+            Assert.That(TripoKit.IsActor(new TripoAsset { Name = "box" }), Is.False);
+            Assert.That(TripoKit.IsActor(null), Is.False);
+        }
+
+        [Test]
+        public void Mount_SetsTheActorLayerOnlyOnActors()
+        {
+            var m = new Mesh { vertices = new[] { Vector3.zero, Vector3.one, Vector3.right } };
+            m.RecalculateBounds();
+            var parent = new GameObject("p").transform;
+            try
+            {
+                var mat = new Material(Shader.Find("Hidden/InternalErrorShader"));
+                var actor = TripoKit.Mount(parent, new TripoAsset { Name = "breaker-leg", Mesh = m }, 0f, 1f, Vector3.zero, Vector3.zero, mat, "a");
+                var prop = TripoKit.Mount(parent, new TripoAsset { Name = "dumpster-crates", Mesh = m }, 0f, 1f, Vector3.zero, Vector3.zero, mat, "b");
+                Assert.That(actor.GetComponent<MeshRenderer>().renderingLayerMask & HlLook.ActorLayer, Is.EqualTo(HlLook.ActorLayer));
+                Assert.That(prop.GetComponent<MeshRenderer>().renderingLayerMask & HlLook.ActorLayer, Is.EqualTo(0u));
+            }
+            finally { Object.DestroyImmediate(parent.gameObject); Object.DestroyImmediate(m); }
+        }
+
+        // ---- enemy primitives: real views through EnemyView.Make
+
+        static bool OnActorLayer(Renderer r) => (r.renderingLayerMask & HlLook.ActorLayer) != 0u;
+        static bool Glows(Renderer r) => r.sharedMaterial.GetColor("_EmissionColor").maxColorComponent > 0f;
+        static EnemyView Make(Transform parent, EnemyKind kind) =>
+            EnemyView.Make(parent, new Enemy { Id = 1, Kind = kind, R = 2.7f, H = 7.2f });
+
+        [Test]
+        public void Bulwark_BodyAndShieldGetTheActorLayer()
+        {
+            var parent = new GameObject("p").transform;
+            try
+            {
+                var v = Make(parent, EnemyKind.Bulwark).transform;
+                Assert.That(OnActorLayer(v.Find("scale/Body/Sphere").GetComponent<Renderer>()), Is.True, "the walker shell");
+                Assert.That(OnActorLayer(v.Find("shield/Cube").GetComponent<Renderer>()), Is.True, "the shield slab");
+            }
+            finally { Object.DestroyImmediate(parent.gameObject); }
+        }
+
+        [Test]
+        public void Bulwark_TellAndMarkStayOffTheActorLayer()
+        {
+            var parent = new GameObject("p").transform;
+            try
+            {
+                var v = Make(parent, EnemyKind.Bulwark).transform;
+                var tell = v.Find("scale/Body/tell").GetComponentsInChildren<Renderer>(true);
+                var mark = v.Find("mark").GetComponentsInChildren<Renderer>(true);
+                Assert.That(tell, Is.Not.Empty); Assert.That(mark, Is.Not.Empty);
+                foreach (var r in tell) Assert.That(OnActorLayer(r), Is.False, "tell " + r.name);
+                foreach (var r in mark) Assert.That(OnActorLayer(r), Is.False, "mark " + r.name);
+            }
+            finally { Object.DestroyImmediate(parent.gameObject); }
+        }
+
+        [TestCase(EnemyKind.Sniper)]
+        [TestCase(EnemyKind.Tick)]
+        [TestCase(EnemyKind.Bulwark)]
+        [TestCase(EnemyKind.Boss)]
+        public void RosterView_MarksMeshesAndGlowsButNoTellOrLine(EnemyKind kind)
+        {
+            var parent = new GameObject("p").transform;
+            try
+            {
+                int solid = 0, glow = 0;
+                foreach (var r in Make(parent, kind).GetComponentsInChildren<Renderer>(true))
+                {
+                    if (!(r is MeshRenderer)) Assert.That(OnActorLayer(r), Is.False, "line " + r.name);
+                    else if (r.transform.parent.name == "tell") Assert.That(OnActorLayer(r), Is.False, "tell " + r.name);
+                    else if (Glows(r)) { glow++; Assert.That(OnActorLayer(r), Is.True, "glow " + r.name); }
+                    else { solid++; Assert.That(OnActorLayer(r), Is.True, "solid " + r.name); }
+                }
+                Assert.That(solid, Is.GreaterThan(0)); Assert.That(glow, Is.GreaterThan(0));
+            }
+            finally { Object.DestroyImmediate(parent.gameObject); }
+        }
+
+        // With Tripo on, the primitive build is inactive at Make; F1 must find it already marked.
+        [TestCase(EnemyKind.Walker)]
+        [TestCase(EnemyKind.Drone)]
+        public void PrimitiveFallback_IsMarkedWhileInactive(EnemyKind kind)
+        {
+            bool before = TripoKit.Enabled;
+            TripoKit.Set(true);
+            var parent = new GameObject("p").transform;
+            EnemyView v = null;
+            try
+            {
+                v = Make(parent, kind);
+                var prim = v.transform.Find("scale");
+                Assert.That(prim.gameObject.activeSelf, Is.False, "Tripo hides the primitives");
+                int marked = 0;
+                foreach (var r in prim.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (r.transform.parent.name == "tell") { Assert.That(OnActorLayer(r), Is.False, "tell " + r.name); continue; }
+                    marked++; Assert.That(OnActorLayer(r), Is.True, "part " + r.name);
+                }
+                Assert.That(marked, Is.GreaterThan(0));
+            }
+            finally
+            {
+                if (v != null) TripoKit.Unregister(v);   // OnDestroy does not run in EditMode
+                Object.DestroyImmediate(parent.gameObject);
+                TripoKit.Set(before);
+            }
+        }
+    }
+}

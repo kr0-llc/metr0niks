@@ -39,6 +39,8 @@ namespace Voxel2
             GUILayout.Space(8);
             var focus = app.Targets[app.FocusIndex];
             var mech = app.Mech;
+            if (app.ShowHelp && focus.Actor == null && focus.RobotIndex < 0 && app.FocusIndex != 0)
+                GUILayout.Label("Characters have no rig: they stay static (no animations, not driveable).");
             if (focus.Actor != null) RobotPanel(focus.Actor);
             else if (app.FocusIndex != 0) { }
             else {
@@ -81,7 +83,7 @@ namespace Voxel2
         void RobotPanel(RobotActor a)
         {
             GUILayout.Label("Robot animation (R: next robot)");
-            if (GUILayout.Toggle(!a.ClipMode, "Controller (" + a.Entry.controller.name + ")") && a.ClipMode) a.PlayController();
+            if (GUILayout.Toggle(!a.ClipMode, "Controller (" + (a.Entry.controller != null ? a.Entry.controller.name : "none") + ")") && a.ClipMode) a.PlayController();
             for (int i = 0; i < a.Entry.clips.Length; i++)
             {
                 var c = a.Entry.clips[i];
@@ -93,10 +95,27 @@ namespace Voxel2
         void DriveHud(float w, float h)
         {
             var m = app.Driven;
-            GUI.Label(new Rect(10, 10, 620, 70),
-                "Voxel2 drive: " + app.DrivenName + "  (WASD: legs, mouse X: torso, Tab/Esc: viewer)\n" +
-                $"{(m.Actor != null ? "Animator walk" : "build " + m.Active)}   speed {m.Speed:F1} m/s   legs {m.Heading:F0} deg   torso twist {m.TorsoRelative:F0} deg" +
-                ((m.Actor != null || m.Active == MechRig.Build.Fbx) && !m.FbxHasTorsoBone ? "   (no Spine bone: torso does not twist)" : ""));
+            var actor = m.Actor;
+            if (!string.IsNullOrEmpty(app.Note)) GUI.Label(new Rect(10, 60, 700, 24), app.Note);
+            GUI.Label(new Rect(10, 10, 760, 70),
+                "Voxel2 drive: " + app.DrivenName + "  [" + (app.Scheme == DriveScheme.ThirdPerson ? "third person" : "twin stick") + "]  (H help)\n" +
+                $"{(actor != null ? "Animator" : "build " + m.Active)}   speed {m.Speed:F1} m/s   legs {m.Heading:F0} deg   torso twist {m.TorsoRelative:F0} deg   height {m.Body.Y:F1} m" +
+                ((actor != null || m.Active == MechRig.Build.Fbx) && !m.FbxHasTorsoBone ? "   (no Spine bone: torso does not twist)" : ""));
+            if (!app.ShowHelp) return;
+            float x = w - 330f;
+            GUILayout.BeginArea(new Rect(x, 10, 320, h - 20), GUI.skin.box);
+            GUILayout.Label("Controls");
+            foreach (var l in ControlsHelp.Lines(app.Scheme, actor != null, actor != null && actor.JumpClip >= 0)) GUILayout.Label(l);
+            GUILayout.Label(app.CursorLocked ? "Cursor locked (Esc to click the list below)" : "Cursor free: click a clip below (Esc to lock)");
+            if (actor != null)
+            {
+                GUILayout.Label("Clips (state: " + actor.State + ")");
+                var order = actor.ClipOrder;
+                for (int k = 0; k < order.Length; k++)
+                    if (GUILayout.Button((k + 1) + "  " + actor.ClipNames[order[k]])) actor.PlayOneShot(order[k], false);
+                if (GUILayout.Button("R  respawn / reset")) actor.ResetActor();
+            }
+            GUILayout.EndArea();
         }
     }
 }

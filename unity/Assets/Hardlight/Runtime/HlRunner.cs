@@ -132,7 +132,8 @@ namespace Hardlight.Runtime
         // The ink pass over the feel layer's defaults (it runs after HlLook.Init): the boards' palette is deep indigo
         // darks with magenta haze in the distance, cream light, saturated pink and cyan pools, hatching in the shadow and
         // a heavier brush on the silhouettes. Look only; the sim never reads any of it.
-        void InkGrade()
+        // Internal so HlLook can re-run it when HlLook.InkV2 flips in Play (A/B); the v2 values sit at the end and override.
+        internal void InkGrade()
         {
             // look 4: measured against the boards (tools in the look-4 note): a quiet slate. Median value 44, mean saturation 33,
             // near-black ink 11 percent, hue 200 to 240. Colours below are sRGB; the outline pass grades in perceptual space.
@@ -170,6 +171,23 @@ namespace Hardlight.Runtime
                 if (p.TryGet(out UnityEngine.Rendering.Universal.ColorAdjustments g)) { g.contrast.Override(6f); g.saturation.Override(-8f); g.colorFilter.Override(new Color(0.99f, 0.99f, 1f)); }
                 if (p.TryGet(out UnityEngine.Rendering.Universal.Vignette vg)) { vg.intensity.Override(0.2f); vg.color.Override(new Color(0.05f, 0.05f, 0.14f)); }
                 if (p.TryGet(out UnityEngine.Rendering.Universal.SplitToning sp)) { sp.shadows.Override(new Color(0.5f, 0.5f, 0.5f)); sp.highlights.Override(new Color(0.5f, 0.5f, 0.5f)); sp.balance.Override(0f); }   // neutral: toned darks lifted the ink off black (measured)
+            }
+            if (Feel.HlLook.InkV2)
+            {
+                // ink look v2 (tech-artist review 2026-11-04, findings 2, 6, 7): cream key light, a darker cooler ambient, no
+                // desaturating grade (actors skip the slate push in the ink pass), warm black-brown ink, cream paper show-through,
+                // a lighter world silhouette (the actors get the jump-flood line instead)
+                RenderSettings.ambientLight = new Color(0.34f, 0.37f, 0.5f);
+                foreach (var l in GetComponentsInChildren<Light>())
+                    if (l.type == LightType.Directional) l.color = Feel.HlPalette.Hex("f4ecdc");
+                if (ink != null)
+                {
+                    ink.lineColor = new Color(0.12f, 0.09f, 0.10f).linear;
+                    ink.paperTint = 0.2f;
+                    ink.Apply();
+                }
+                if (look != null) { look.Silhouette = 2.5f; look.ActorLine = 6f; }
+                if (vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out UnityEngine.Rendering.Universal.ColorAdjustments g2)) g2.saturation.Override(0f);
             }
             // look 3: a street-level, over-the-shoulder lens like the board (buildings close on both sides) instead of one above the rooftops
             if (Chase != null) { Chase.Distance = 19f; Chase.Height = 7.5f;   // 9.5 put the mech's feet behind the hand cards (QA fix round 1)
