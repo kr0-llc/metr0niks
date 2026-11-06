@@ -168,7 +168,26 @@ Everything else is a hold or a skip; audio is worth a short list for the music a
 
 Total to test everything: about $165, all in a lab copy, never in Hardlight until kr0 picks.
 
+## kr0's shortlist (6 November 2026)
+
+kr0 narrowed the Asset Store picks to 11 packs: https://assetstore.unity.com/lists/shortlist-483751d . Total about **$1,202**; the two SuperBot volumes are $800 of that.
+
+| Pack | Price | Roster job it could fill | Notes | Phase |
+| --- | --- | --- | --- | --- |
+| FRAME Project | $60 | Crew mech motion; Enforcer (a mirror of a crew mech) | 388 clips incl. jet slide and flight | 1 |
+| SCI FI: Quadraped Mech (ProtoFactor) | $29.99 | Police walker gait; Warden scaled to 28 m | 67 bones, 24 clips, 3 weapons | 1 |
+| Modular Sci-Fi Robots, Quadruped S | $9.99 | Scuttler or Tick-sized enemies | Torso_Yaw bone, 80 builds | 1 |
+| AAR Mech SFX | $39.99 | Steps, boosters, mech HUD, Runner transform sounds | Audio carries no look risk; hand to the music and sounds thread | 1 |
+| SCI FI ROBOTS PACK VOL 1 (ProtoFactor) | $129.99 | Tick drone (Explosive Spider Bot), rooftop sniper (Mech Biped), drop pods (Landing Pod), orb drones | 9 robots; **includes the Explosive Spider Bot**, so the $14.99 single is redundant if this is bought | 2 |
+| Battle Mech Pack (Mikael Art) | $65.95 | Bulwark and heavy government frames | 6 heavy mechs, all pipelines | 2 |
+| SCI FI: Explosive Spider Bot | $14.99 | Tick drone | 18-bone Mecanim Generic, 9 clips; only if Robots Vol 1 is skipped | Drop |
+| Etasphera72 (Denis Daraban) | $30 | One realistic bot | 45k tris, 16 clips, 4K PBR | Hold |
+| SuperBotPackVol3 / Vol4 (Denis Daraban) | $400 each | 10 realistic bots each | Not a discount over singles like Etasphera72 ($30); highest polycount and the furthest from ink | Hold |
+| Rubble and Debris Modular Set | $19.99 | Destroyed-street dressing | 4K PBR, LODs | Optional |
+
+**Recommendation:** buy Phase 1 (about $140) plus the free CircuitForms Mech_00 from itch, run the ink-shader lab test on FRAME, the Quadraped Mech and Quadruped S, and only then Phase 2 (about $196). Hold the SuperBot volumes until a single Denis Daraban bot passes the same test. That keeps the first spend near 12% of the shortlist.
+
 ## Decisions for kr0 (on the Review Desk, Questions tab)
 
 1. `q-art-direction-camera`: stay third-person 3D with the ink look, or test an isometric 3D camera.
-2. `q-mech-pack-test`: approve a small buy-to-test of mech rigs in a lab copy, CircuitForms Mech_00 (free) and FRAME Project ($60) first, a ProtoFactor single for enemies.
+2. `q-mech-pack-test`: buy kr0's shortlist in phases (Phase 1 about $140) and test each phase under the ink shader in a lab copy.

@@ -96,10 +96,10 @@
     },
     {
       "id": "q-mech-pack-test",
-      "title": "Buy-to-test mech rig packs",
-      "ask": "May a lab copy (not Hardlight) import mech rig packs under the ink shader, to judge them as rig and animation donors for our generated mechs? Top picks from your lists: CircuitForms Mech_00 (itch, free, modular, baked outline) and FRAME Project (Asset Store, $60, 388 clips incl. jet slide and flight). ProtoFactor singles ($30 to $35) are the enemy donors.",
-      "options": ["CircuitForms only", "CircuitForms + FRAME", "Also ProtoFactor enemies", "No"],
-      "links": ["research/2026-11-04-asset-packs.md"],
+      "title": "Buy your Asset Store shortlist in phases",
+      "ask": "Your 11-pack shortlist costs about $1,202, and two SuperBot bundles are $800 of it. Buy in phases and test each under the ink shader in a lab copy (not Hardlight)? Phase 1 (~$140): FRAME Project, Quadraped Mech, Quadruped S, AAR Mech SFX. Phase 2 (~$196) if Phase 1 passes: Robots Pack Vol 1 (includes the spider bot), Battle Mech Pack. CircuitForms (free, itch) joins Phase 1.",
+      "options": ["Phase 1 now", "Phase 1 and 2 now", "Whole shortlist", "Not yet"],
+      "links": ["research/2026-11-04-asset-packs.md", "https://assetstore.unity.com/lists/shortlist-483751d"],
       "from": "asset-pack research", "added": "2026-11-04", "status": "open"
     }
   ]
