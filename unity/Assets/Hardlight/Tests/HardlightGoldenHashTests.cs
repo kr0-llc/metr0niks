@@ -22,7 +22,7 @@ namespace Hardlight.Tests
         // and each mech's own Bandwidth meter (GDD-D79) replace the shared meter in the raid hash. No other rule changed.
         // Level1SoloWithElite recorded 2026-11-06 in the Editor with Nav.FitElite (TDD-D28 part 2): the first golden that covers an Elite. An Elite drops in at tick 0 on band 1
         // (Spawn(2)), picks its node with pickEliteSpawn (more random draws when a pick does not fit), follows FlowElite, and is recalled with pickEliteNear; the other goldens never meet an Elite.
-        const ulong Level1SoloWithElite = 0UL;
+        const ulong Level1SoloWithElite = 7478652914049912637UL;
         const ulong Level1Solo = 11613948624526277630UL, Level3Pair = 2034979412835678979UL;
 
         static ulong Play(Raid r, int ticks)
