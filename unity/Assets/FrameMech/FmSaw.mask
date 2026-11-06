@@ -1,0 +1,161 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!319 &31900000
+AvatarMask:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: FmSaw
+  m_Mask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000u
+  m_Elements:
+  - m_Path: Armature
+    m_Weight: 0
+  - m_Path: Armature/Root
+    m_Weight: 0
+  - m_Path: Armature/Root/IK_leg_L
+    m_Weight: 0
+  - m_Path: Armature/Root/IK_leg_L/Hoof_L
+    m_Weight: 0
+  - m_Path: Armature/Root/IK_leg_R
+    m_Weight: 0
+  - m_Path: Armature/Root/IK_leg_R/Hoof_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Leg_up_L
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Leg_up_L/Leg_low_L
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Leg_up_L/Leg_low_L/Ankle_L
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Leg_up_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Leg_up_R/Leg_low_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Leg_up_R/Leg_low_R/Ankle_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Armature_s_grip_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Armature_s_grip_R/Armature_s_grip_axis_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Armature_s_grip_R/Armature_s_grip_axis_R/Arty
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Armature_s_grip_R/Armature_s_grip_axis_R/Arty/Arty_barrel
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Armature_s_grip_R/Armature_s_grip_axis_R/Arty/Arty_rail
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Armature_s_grip_R/Armature_s_grip_axis_R/Arty/Arty_rail/Arty_shim
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Armature_s_grip_R/Armature_s_grip_axis_R/Arty/Arty_rail/Arty_shim/Arty_roller
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Armature_s_grip_R/Armature_s_grip_axis_R/Arty/Arty_rail/Arty_shim/Arty_roller/Arty_drum
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Door_down
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Door_up
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Door_up/Neck
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Door_up/Neck/Head
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_L
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_L/Forearm_L
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_L/Forearm_L/Wrist_L
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_L/Forearm_L/Wrist_L/Palm_L
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_L/Forearm_L/Wrist_L/Palm_L/Finger_index_low_L
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_L/Forearm_L/Wrist_L/Palm_L/Finger_index_low_L/Finger_index_mid_L
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_L/Forearm_L/Wrist_L/Palm_L/Finger_index_low_L/Finger_index_mid_L/Finger_index_up_L
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_L/Forearm_L/Wrist_L/Palm_L/Finger_little_low_L
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_L/Forearm_L/Wrist_L/Palm_L/Finger_little_low_L/Finger_little_mid_L
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_L/Forearm_L/Wrist_L/Palm_L/Finger_little_low_L/Finger_little_mid_L/Finger_little_up_L
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_L/Forearm_L/Wrist_L/Palm_L/Finger_middle_low_L
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_L/Forearm_L/Wrist_L/Palm_L/Finger_middle_low_L/Finger_middle_mid_L
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_L/Forearm_L/Wrist_L/Palm_L/Finger_middle_low_L/Finger_middle_mid_L/Finger_middle_up_L
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_L/Forearm_L/Wrist_L/Palm_L/Thumb_low_L
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_L/Forearm_L/Wrist_L/Palm_L/Thumb_low_L/Thumb_up_L
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw/Ctrl_saw_mag
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw/Ctrl_saw_mag/Saw_mag
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw/Ctrl_saw_mag/Saw_mag/Ammo_1
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw/Ctrl_saw_mag/Saw_mag/Ammo_2
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw/Ctrl_saw_mag/Saw_mag/chain
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw/Ctrl_saw_mag/Saw_mag/chain/chain.001
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw/Ctrl_saw_mag/Saw_mag/chain/chain.001/chain.002
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw/Ctrl_saw_mag/Saw_mag/chain/chain.001/chain.002/chain.003
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw/Ctrl_saw_mag/Saw_mag/chain/chain.001/chain.002/chain.003/chain.004
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw/Ctrl_saw_mag/Saw_mag/chain/chain.001/chain.002/chain.003/chain.004/chain.005
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw/Ctrl_saw_mag/Saw_mag/chain/chain.001/chain.002/chain.003/chain.004/chain.005/chain.006
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw/Ctrl_saw_mag/Saw_mag/chain/chain.001/chain.002/chain.003/chain.004/chain.005/chain.006/chain.007
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw/Ctrl_saw_mag/Saw_mag/chain/chain.001/chain.002/chain.003/chain.004/chain.005/chain.006/chain.007/chain.008
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw/Ctrl_saw_mag/Saw_mag/chain/chain.001/chain.002/chain.003/chain.004/chain.005/chain.006/chain.007/chain.008/chain.009
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw/Ctrl_saw_mag/Saw_mag/chain.010
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw/Saw_barrel
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw/Saw_bracket_L
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Saw/Saw_bracket_R
+    m_Weight: 1
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Wrist_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Wrist_R/Palm_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Wrist_R/Palm_R/Finger_index_low_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Wrist_R/Palm_R/Finger_index_low_R/Finger_index_mid_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Wrist_R/Palm_R/Finger_index_low_R/Finger_index_mid_R/Finger_index_up_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Wrist_R/Palm_R/Finger_little_low_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Wrist_R/Palm_R/Finger_little_low_R/Finger_little_mid_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Wrist_R/Palm_R/Finger_little_low_R/Finger_little_mid_R/Finger_little_up_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Wrist_R/Palm_R/Finger_middle_low_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Wrist_R/Palm_R/Finger_middle_low_R/Finger_middle_mid_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Wrist_R/Palm_R/Finger_middle_low_R/Finger_middle_mid_R/Finger_middle_up_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Wrist_R/Palm_R/Thumb_low_R
+    m_Weight: 0
+  - m_Path: Armature/Root/Pelvis/Torso/Shoulder_R/Forearm_R/Wrist_R/Palm_R/Thumb_low_R/Thumb_up_R
+    m_Weight: 0
