@@ -780,6 +780,8 @@ namespace Hardlight.Sim
         // ---- flow toward the mechs, rebaked where the district changed
 
         public readonly Nav.Field Flow = new Nav.Field();
+        // Diagnostics for QA and tuning runs (not in StateHash, never read by a rule): enemies put back by unstick (StuckT 6 s), by the near-stall rule (StragStall) and by the far rule (StragAfter).
+        public int RedeployUnstuck, RedeployStall, RedeployFar;
         readonly List<int> goals = new List<int>();
 
         void RefreshFlow()

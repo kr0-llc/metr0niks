@@ -26,9 +26,11 @@ namespace Hardlight.Sim
 
         public float BossHeight = HlRoster.BossHeight;   // the raid sets it from its tune (2.5 mech heights)
 
-        public Nav(VoxelGrid grid)
+        readonly int clearM;   // metres of headroom a node needs (HlTune.NavClear unless a test or measurement asks for another)
+
+        public Nav(VoxelGrid grid, int clear = HlTune.NavClear)
         {
-            g = grid; NW = g.W / S; ND = g.D / S;
+            g = grid; clearM = clear; NW = g.W / S; ND = g.D / S;
             Cols = new List<int>[NW * ND];
             colStamp = new int[NW * ND]; for (int i = 0; i < colStamp.Length; i++) colStamp[i] = 1;
             for (int i = 0; i < Cols.Length; i++) Cols[i] = new List<int>(2);
@@ -38,7 +40,7 @@ namespace Hardlight.Sim
         // Raid Lab's Stand (RaidGen.Walkable), for one cell.
         public bool Stand(int x, int y, int z)
         {
-            int clear = HlTune.NavClear, foot = HlTune.NavFoot;
+            int clear = clearM, foot = HlTune.NavFoot;
             if (y < 1 || g.Get(x, y - 1, z) == 0) return false;
             for (int k = 0; k < clear; k++) if (g.Get(x, y + k, z) != 0) return false;
             for (int dz = -foot; dz <= foot; dz++)
