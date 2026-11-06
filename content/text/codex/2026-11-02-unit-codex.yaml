@@ -1,3 +1,6 @@
+# Accepted by kr0 on the Review Desk, 2026-11-06. Lines stay status proposed only because their lore
+# entries (frames, factions, Warden, Bulwark, Enforcer) are not canon yet; flip a line to canon when
+# every id it is grounded in is canon (lore/README.md, content/text/README.md).
 - id: codex.unit-codex.1
   kind: codex
   speaker: "Codex"

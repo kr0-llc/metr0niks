@@ -3,14 +3,14 @@ id: char.dz33
 type: character
 name: Dz33
 aliases: [the crew hacker, the voice on the radio]
-status: proposed
+status: canon
 summary: "Dz33: NPC, the Krew's hacker and the voice in the pilot's ear; updates Netsight pings and installs powers. Short, blonde, knows AI; father is a megacorp CEO."
 relations:
   - { rel: member_of, id: faction.crew, flag: ally }
   - { rel: related_to, id: faction.megacorps, flag: enemy, note: "her father is a megacorp CEO; she works against them" }
 rules: []
 source: "kr0, 2026-11-03, Hardlight UI review marks (crew-hack)"
-updated: 2026-11-04
+updated: 2026-11-06
 ---
 
 ## Facts
@@ -28,14 +28,15 @@ updated: 2026-11-04
 
 ## Voice
 
-- Personality: deadpan and exact; treats a raid like an audit she is failing on purpose.
-- Speech: clipped radio chatter, numbers first, then one dry aside. Mocks security by reading their procedure back to them.
-- Behavior: never says please; always says how many seconds are left; goes quiet only when a trace gets close.
+- Personality: deadpan and exact, cold on the surface and loyal underneath; the steady voice in the pilot's ear who trusts machines faster than people and treats a raid like an audit she is failing on purpose.
+- Speech: clipped radio chatter, low and even; numbers first, then one dry aside; never a full sentence when half will do; praise only when it is earned. Mocks security by reading their procedure back to them.
+- Behavior: never says please; always says how many seconds are left; never panics on the radio; answers questions about herself with a question; counts the crew out and counts them back, and logs off the second the last pilot is home; refuses any job that pays in megacorp scrip.
 - "Six seconds to the door, four to the guard. Do the math, pilot."
 - "Security says remain calm. I say run."
-- "Trace at ninety percent. Stop admiring the view."
-- Draft line from the review page: "Three tricks. Pick the ones you'll actually use."
-- Picked by kr0 2026-11-04 (take 1 of 3 kept by the critic, `content/text/_proposed/2026-11-04-dz33-voice.yaml`). Still proposed.
+- "Not your business. Watch the drone."
+- "Okay. Breathe. One wall at a time."
+- "Four out, four back. That's the only score I keep."
+- Consolidated from the three critic-kept takes on kr0's word, 2026-11-06: "consolidate these to dz33's voice" (`content/text/npc/2026-11-04-dz33-voice.yaml`).
 
 ## Backstory
 

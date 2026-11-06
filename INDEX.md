@@ -85,7 +85,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/characters/police-walker/reference.html](art/characters/police-walker/reference.html) | Police walker: canon reference page |
 | [art/characters/rooftop-sniper/reference.html](art/characters/rooftop-sniper/reference.html) | Rooftop sniper: canon reference page |
 | [art/characters/bulwark/reference.html](art/characters/bulwark/reference.html) | Bulwark: canon reference page |
-| [content/text/_proposed/2026-11-02-unit-codex.yaml](content/text/_proposed/2026-11-02-unit-codex.yaml) | Unit codex drafts (lore-writer), proposed |
+| [content/text/codex/2026-11-02-unit-codex.yaml](content/text/codex/2026-11-02-unit-codex.yaml) | Unit codex, accepted by kr0 2026-11-06 (lines canon once their lore is) |
+| [content/text/npc/2026-11-04-dz33-voice.yaml](content/text/npc/2026-11-04-dz33-voice.yaml) | Dz33's voice profile, three takes consolidated on kr0's word (2026-11-06) |
 | [feedback/synthetic/narrative-consistency/2026-11-02-unit-codex.md](feedback/synthetic/narrative-consistency/2026-11-02-unit-codex.md) | Narrative-consistency report on the unit codex |
 | [feedback/synthetic/qa/2026-11-03-playtester-run2.md](feedback/synthetic/qa/2026-11-03-playtester-run2.md) | Hardlight playtester run 2: kiter and ace bot runs (`runs2/`), hands-on screenshots (`art/hardlight/playtest/2026-11-03-run2/`), run-1 comparison, go/no-go for itch |
 | [art/reviews/hardlight-reference-r1.html](art/reviews/hardlight-reference-r1.html) | Tabbed artboard: style, crew and enemy 360 sheets, level concepts (published https://claude.ai/artifact/QJagHNsS4Ti134SE2f6ozT) |

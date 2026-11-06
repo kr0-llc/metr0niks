@@ -1,0 +1,14 @@
+# Accepted by kr0 on the Review Desk, 2026-11-06: "consolidate these to dz33's voice".
+# The three critic-kept takes (.1, .3, .5; candidates in content/text/_proposed/2026-11-04-dz33-voice.candidates.yaml)
+# are merged into one profile, which is also the Voice section of lore/characters/char.dz33.md.
+# Status proposed only because faction.crew is not canon yet.
+- id: "npc_profile.dz33-voice.1"
+  slot: "dz33-voice"
+  kind: "npc_profile"
+  speaker: "Dz33"
+  npc: "char.dz33"
+  text: "Personality: deadpan and exact, cold on the surface and loyal underneath; the steady voice in the pilot's ear who trusts machines faster than people and treats a raid like an audit she is failing on purpose. Speech: clipped radio chatter, low and even; numbers first, then one dry aside; never a full sentence when half will do; praise only when it is earned; mocks security by reading their procedure back to them. Behavior: never says please; always says how many seconds are left; never panics on the radio; answers questions about herself with a question; counts the crew out and counts them back, and logs off the second the last pilot is home; refuses any job that pays in megacorp scrip. Samples: 'Six seconds to the door, four to the guard. Do the math, pilot'. 'Security says remain calm. I say run'. 'Not your business. Watch the drone'. 'Okay. Breathe. One wall at a time'. 'Four out, four back. That's the only score I keep.'"
+  grounded_in: [char.dz33, faction.crew, faction.megacorps]
+  flags: [{ with: faction.megacorps, flag: enemy }, { with: faction.crew, flag: ally }]
+  status: "proposed"
+  source: "lore-writer takes 1, 3 and 5 (2026-11-04), consolidated by the architect on kr0's mark, 2026-11-06"

@@ -3,14 +3,14 @@ id: term.nutrient-plus
 type: term
 name: Nutrient+
 aliases: [Nutrient Plus]
-status: proposed
+status: canon
 summary: "State-sanctioned processed food, and the only food in the city. Megacorps make and sell it."
 relations:
   - { rel: related_to, id: faction.government }
   - { rel: related_to, id: faction.megacorps }
 rules: []
 source: "kr0, 2026-11-02, feedback/human/2026-11-02-poi-trim-concepts-r1.md (answer 6); lore-writer, 2026-11-02, poi-trim-lore"
-updated: 2026-11-02
+updated: 2026-11-06
 ---
 
 ## Facts

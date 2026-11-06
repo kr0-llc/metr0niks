@@ -3,14 +3,14 @@ id: faction.megacorps
 type: faction
 name: The megacorps
 aliases: []
-status: proposed
+status: canon
 summary: "Ambiguous giant companies selling insurance, healthcare, pharma, processed food, tech and robots. Their ads are glossy cyan and magenta."
 relations:
   - { rel: related_to, id: faction.government }
   - { rel: related_to, id: term.nutrient-plus }
 rules: []
 source: "kr0, 2026-11-02, feedback/human/2026-11-02-poi-trim-concepts-r1.md (answer 6); lore-writer, 2026-11-02, poi-trim-lore"
-updated: 2026-11-02
+updated: 2026-11-06
 ---
 
 ## Facts
