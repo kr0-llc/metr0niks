@@ -180,6 +180,7 @@ namespace Hardlight.Sim
                 if (fitStamp[n] != st + 1) { fitV[1][n] = 0; fitV[2][n] = 0; fitStamp[n] = st + 1; }
                 float r = (cls == FitElite ? HlTune.WalkerRadius * HlTune.EliteSize : HlRoster.BossRadius) + BossMargin, h = cls == FitElite ? HlTune.WalkerHeight * HlTune.EliteSize : BossHeight;
                 int k = Math.Max(0, (int)Math.Round(r - 0.5f)), x0 = NX[n] - k, x1 = NX[n] + k, z0 = NZ[n] - k, z1 = NZ[n] + k;
+                // NY is the feet cell (the first air cell over the floor voxel), so the body fills NY .. NY + h - 0.05; the feet layer itself is left out (a stair or a 1 m step may stand under a wide foot), the rest up to the top is tested
                 int y0 = NY[n] + 1, y1 = Math.Min(g.H - 1, (int)Math.Floor(NY[n] + h - 0.05f));
                 bool ok = true;
                 for (int cz = z0; cz <= z1 && ok; cz++)

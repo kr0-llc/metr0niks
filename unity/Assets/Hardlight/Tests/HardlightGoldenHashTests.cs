@@ -20,6 +20,9 @@ namespace Hardlight.Tests
         // Level3Pair re-recorded 2026-11-03 (QA run 3 fixes): the boss flow field, nearer spawn bands (HlTune.Spawn*) and the nearest-quarter drop pick change where wave enemies land.
         // Both re-recorded 2026-11-05 in the Editor (Unity 6000.6.5f1), the first Unity run of GDD-D74 to D79: the Blackout shutoff state, the Structural mark's hash term removed,
         // and each mech's own Bandwidth meter (GDD-D79) replace the shared meter in the raid hash. No other rule changed.
+        // Level1SoloWithElite recorded 2026-11-06 in the Editor with Nav.FitElite (TDD-D28 part 2): the first golden that covers an Elite. An Elite drops in at tick 0 on band 1
+        // (Spawn(2)), picks its node with pickEliteSpawn (more random draws when a pick does not fit), follows FlowElite, and is recalled with pickEliteNear; the other goldens never meet an Elite.
+        const ulong Level1SoloWithElite = 0UL;
         const ulong Level1Solo = 11613948624526277630UL, Level3Pair = 2034979412835678979UL;
 
         static ulong Play(Raid r, int ticks)
@@ -54,6 +57,13 @@ namespace Hardlight.Tests
             var plan = LevelPlan.For(5, 3);
             var r = new Raid(5, 2, true, HlTune.Seed, HlTune.MechSpeed, new[] { Fit("shotgun", "buster"), Fit("treads", "slag") }, 3, plan);
             Assert.AreEqual(Level3Pair, Play(r, 1800));
+        }
+
+        [Test]
+        public void Level1SoloWithAnEliteKeepsItsStateHash()
+        {
+            var r = new Raid(77, 1); r.Wave = 1; r.Spawn(2);
+            Assert.AreEqual(Level1SoloWithElite, Play(r, 1800));
         }
     }
 }

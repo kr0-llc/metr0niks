@@ -807,7 +807,7 @@ namespace Hardlight.Sim
         internal bool EliteRouteOk(int n)
         {
             if (n < 0) return false;
-            if (eliteFlowTick != Tick) { Nav.Flow(FlowElite, goals, Nav.FitElite); eliteFlowTick = Tick; }
+            if (eliteFlowTick < 0 || Tick - eliteFlowTick >= (int)(HlTune.FlowEvery * FixedClock.Hz)) { Nav.Flow(FlowElite, goals, Nav.FitElite); eliteFlowTick = Tick; }   // the walker field's cadence (RefreshFlow), not once a tick
             return Nav.Fits(n, Nav.FitElite) && n < FlowElite.Dist.Length && FlowElite.Dist[n] != int.MaxValue;
         }
 

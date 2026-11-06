@@ -58,8 +58,30 @@ namespace Hardlight.Tests
             Assert.AreNotEqual(float.MaxValue, Path(nav, Nav.FitNone, 60, 12, 20, 12), "the walker still has the narrow one");
         }
 
-        // The Elite's 10 cells of height are already inside the nodes' 11, so only its footprint decides which nodes it may use.
-        [Test] public void AnElitesHeight_FitsUnderEveryNodeTheNavBakes()
+        // NY is the feet cell: a node's body is NY (the feet layer, exempt) then NY + 1 .. NY + 9 for 10 cells (NavRules.Cells). A slab in the 9 x 9 ring but outside the node's own
+        // 5 x 5 foot at cell NY + 9 stops the Elite, at NY + 10 it does not; a walker is unaffected either way.
+        static Nav Slab(int y)
+        {
+            var g = new VoxelGrid(W, H, D, 1f);
+            g.FillBox(0, 0, 0, W, 1, D, Ink.Street);
+            g.FillBox(52, y, 20, 60, y + 1, 45, Ink.Stone);
+            return new Nav(g);
+        }
+
+        [Test] public void AnOverhangAtTheElitesTopCell_StopsItButNotAWalker()
+        {
+            var nav = Slab(1 + 9); int n = nav.NodeAt(49, 1, 31);
+            Assert.AreEqual(49, nav.NX[n]); Assert.AreEqual(1, nav.NY[n], "NY is the feet cell over the floor voxel");
+            Assert.IsTrue(nav.Fits(n, Nav.FitNone)); Assert.IsFalse(nav.Fits(n, Nav.FitElite));
+        }
+
+        [Test] public void AnOverhangJustAboveTheElite_DoesNotStopIt()
+        {
+            var nav = Slab(1 + 10); int n = nav.NodeAt(49, 1, 31);
+            Assert.IsTrue(nav.Fits(n, Nav.FitElite));
+        }
+
+        [Test] public void AnElitesHeight_FitsUnderTheNodesClear()
         {
             Assert.LessOrEqual(NavRules.Cells(HlTune.WalkerHeight * HlTune.EliteSize), HlTune.NavClear);
             Assert.AreEqual(4, NavRules.HalfFoot(HlTune.WalkerRadius * HlTune.EliteSize + Nav.BossMargin), "with a cell of slack each side: 9 x 9");
@@ -71,15 +93,6 @@ namespace Hardlight.Tests
             var boss = new bool[nav.Count];
             for (int n = 0; n < nav.Count; n++) if (nav.Alive[n]) boss[n] = nav.Fits(n, Nav.FitBoss);
             for (int n = 0; n < nav.Count; n++) if (nav.Alive[n]) { nav.Fits(n, Nav.FitElite); Assert.IsTrue(nav.Fits(n, Nav.FitNone)); Assert.AreEqual(boss[n], nav.Fits(n, Nav.FitBoss), $"node {n}"); }
-        }
-
-        [Test] public void TheWalkerField_IsTheSameWithOrWithoutAnEliteField()
-        {
-            var a = new Nav(Wall(new[] { 8, 15 }, new[] { 44, 62 })); var b = new Nav(Wall(new[] { 8, 15 }, new[] { 44, 62 }));
-            var fa = new Nav.Field(); var fb = new Nav.Field(); var fe = new Nav.Field();
-            b.Flow(fe, new[] { b.NodeAt(20, 1, 12) }, Nav.FitElite);
-            a.Flow(fa, new[] { a.NodeAt(20, 1, 12) }); b.Flow(fb, new[] { b.NodeAt(20, 1, 12) });
-            for (int n = 0; n < a.Count; n++) Assert.AreEqual(fa.Dist[n], fb.Dist[n]);
         }
 
         [Test] public void AnEliteFitsMostOfADistrictsStreets_ButFewerNodesThanAWalker()
@@ -106,6 +119,66 @@ namespace Hardlight.Tests
                     int n = r.Nav.NodeAt(e.X, e.Y, e.Z);
                     Assert.IsTrue(r.Nav.Fits(n, Nav.FitElite), $"band {band} seed {seed}: the node under the Elite fits it");
                 }
+        }
+
+        static void Run(Raid r, int ticks, System.Action<int> each = null)
+        {
+            var pilots = new HlAutopilot(0); var inp = new PilotInput[1];
+            for (int t = 0; t < ticks; t++) { each?.Invoke(t); inp[0] = pilots.Next(r); r.Step(inp); r.Events.Clear(); }
+        }
+
+        [Test] public void ARaidWithNoElite_IsByteIdentical_WhetherOrNotTheEliteFieldWasEverAsked()
+        {
+            var a = new Raid(77, 1); var b = new Raid(77, 1);
+            Run(a, 900); Run(b, 900, t => { if (t % 60 == 0) b.EliteRouteOk(0); });
+            Assert.AreEqual(a.StateHash(), b.StateHash(), "hash");
+            Assert.AreEqual(a.Rng.S, b.Rng.S, "no extra random draws");
+            Assert.AreEqual(0, a.EliteSpawned);
+            for (int n = 0; n < a.Nav.Count; n++) Assert.AreEqual(a.Flow.Dist[n], b.Flow.Dist[n], $"walker field node {n}");
+        }
+
+        static Enemy LandedElite(Raid r)
+        {
+            r.Spawn(2); var e = r.Enemies[r.Enemies.Count - 1]; var inp = new PilotInput[1]; var m = r.Mechs[0];
+            for (int t = 0; t < 60 * 6 && e.Dropping; t++) { inp[0] = PilotInput.Make(0, 0, m.X + 40, m.Y + HlTune.EyeHeight, m.Z, 0); r.Step(inp); r.Events.Clear(); }
+            return e;
+        }
+
+        [Test] public void NextNode_ForAnElite_FollowsTheEliteField()
+        {
+            var r = new Raid(5, 1, false, 5); r.Wave = 3; var e = LandedElite(r);
+            Run(r, 40);   // a refresh with the Elite alive
+            int n = r.Nav.NodeAt(e.X, e.Y, e.Z), nx = r.NextNode(e);
+            Assert.GreaterOrEqual(nx, 0);
+            Assert.Less(r.FlowElite.Dist[nx], r.FlowElite.Dist[n], "a step down the Elite's own field");
+            Assert.AreNotEqual(int.MaxValue, r.FlowElite.Dist[nx]);
+        }
+
+        [Test] public void NextNode_FallsBackToTheWalkerField_WhereTheEliteFieldHasNoAnswer()
+        {
+            var r = new Raid(5, 1, false, 5); r.Wave = 3; var e = LandedElite(r);
+            Run(r, 40);
+            for (int i = 0; i < r.FlowElite.Dist.Length; i++) r.FlowElite.Dist[i] = int.MaxValue;   // no route this body fits
+            int n = r.Nav.NodeAt(e.X, e.Y, e.Z);
+            Assert.AreEqual(r.Nav.Downhill(r.Flow, n), r.NextNode(e));
+        }
+
+        [Test] public void AnEliteStandingOffTheField_WalksToTheNearestNodeItFits()
+        {
+            var r = new Raid(5, 1, false, 5); r.Wave = 3; var e = LandedElite(r);
+            Run(r, 40);
+            int n = r.Nav.NodeAt(e.X, e.Y, e.Z); r.FlowElite.Dist[n] = int.MaxValue;   // the node under it is not on the field
+            int nx = r.NextNode(e);
+            Assert.GreaterOrEqual(nx, 0); Assert.AreNotEqual(int.MaxValue, r.FlowElite.Dist[nx]);
+        }
+
+        [Test] public void AnElite_ClosesInOnTheMechAlongItsField()
+        {
+            var r = new Raid(5, 1, false, 5); r.Wave = 3; var e = LandedElite(r);
+            Run(r, 30); int d0 = r.FlowElite.Dist[r.Nav.NodeAt(e.X, e.Y, e.Z)];
+            Run(r, 240); int n1 = r.Nav.NodeAt(e.X, e.Y, e.Z);
+            Assert.AreNotEqual(int.MaxValue, d0);
+            Assert.IsTrue(!e.Alive || r.FlowElite.Dist[n1] < d0, $"distance to the mech {d0} -> {(n1 >= 0 ? r.FlowElite.Dist[n1] : -1)}");
         }
     }
 }
