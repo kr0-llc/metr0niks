@@ -92,7 +92,7 @@
       "ask": "No store pack matches the ink comic look, so packs can only give us geometry, rigs and animation. Which direction should the final art take?",
       "options": ["Third-person 3D ink", "Test isometric 3D camera", "2D isometric sprites", "Decide later"],
       "links": ["research/2026-11-04-asset-packs.md", "art/style/hardlight-ink.md"],
-      "from": "asset-pack research", "added": "2026-11-04", "status": "open"
+      "from": "asset-pack research", "added": "2026-11-04", "status": "answered", "answer": "Decide later (kr0, 2026-11-06): explore each new pack in its own scene first; adapt the GDD and lore once something works. Final art still open; kr0 really likes ink so far."
     },
     {
       "id": "q-mech-pack-test",
@@ -100,7 +100,7 @@
       "ask": "Your 11-pack shortlist costs about $1,202, and two SuperBot bundles are $800 of it. Buy in phases and test each under the ink shader in a lab copy (not Hardlight)? Phase 1 (~$140): FRAME Project, Quadraped Mech, Quadruped S, AAR Mech SFX. Phase 2 (~$196) if Phase 1 passes: Robots Pack Vol 1 (includes the spider bot), Battle Mech Pack. CircuitForms (free, itch) joins Phase 1.",
       "options": ["Phase 1 now", "Phase 1 and 2 now", "Whole shortlist", "Not yet"],
       "links": ["research/2026-11-04-asset-packs.md", "https://assetstore.unity.com/lists/shortlist-483751d"],
-      "from": "asset-pack research", "added": "2026-11-04", "status": "open"
+      "from": "asset-pack research", "added": "2026-11-04", "status": "answered", "answer": "Not yet (kr0, 2026-11-06): instead build scenes FrameMechPrototype, ProtofactorPrototype, CircuitFormsPrototype and voxel2 (no Quadruped S), each in its own thread."
     }
   ]
 }

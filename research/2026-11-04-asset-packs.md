@@ -191,3 +191,8 @@ kr0 narrowed the Asset Store picks to 11 packs: https://assetstore.unity.com/lis
 
 1. `q-art-direction-camera`: stay third-person 3D with the ink look, or test an isometric 3D camera.
 2. `q-mech-pack-test`: buy kr0's shortlist in phases (Phase 1 about $140) and test each phase under the ink shader in a lab copy.
+
+## kr0's answers (6 November 2026)
+
+- `q-art-direction-camera`: Decide later. Each new pack gets its own scene first; the GDD and lore adapt once something works. Final art is still open; kr0 really likes ink so far.
+- `q-mech-pack-test`: Not yet. Instead, one scene per pack, each in its own thread: FrameMechPrototype, ProtofactorPrototype, CircuitFormsPrototype and voxel2 (a voxel-heavy world with monogon's characters and kr0's itch voxel collection). No Quadruped S scene. Judge each as its own direction, not only by ink fit.
