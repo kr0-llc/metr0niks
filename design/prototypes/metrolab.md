@@ -74,6 +74,7 @@ Model-drawn words are never cut (`lore/style.md`, Banned; `design/city-planning.
 | F2 | The level's panel. City: knobs, presets, settings string (Copy, Paste), seed lock, overlays. Hardlight and sandbox: bounds and labels |
 | Tab | Hide the stats panel |
 | P | Level picker |
+| F1, F8, F9, F11 | Hardlight's own keys, live in its level and not changed: F1 flips `TripoKit`, F8 writes the Reduced effects setting, F9 Autopilot (nothing moves while held), F11 flips the ink look v2 (stays on after Play). Open for kr0. The raid's music is muted in the lab (also open) |
 | J, L, V | Showcase: jump list, labels, walk *(Slice 3)* |
 | `[` `]`, 1, 2 | Showcase: previous and next stop, eye shot, hero shot *(Slice 3)* |
 

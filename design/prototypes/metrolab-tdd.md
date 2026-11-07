@@ -1,6 +1,6 @@
 # Metro Lab technical design
 
-Updated Nov 7, 2026 · architect, for kr0 · The technical design of Metro Lab: the code as it is, and what the plans on `BOARD.md` change. Spec (what it does, keys, knobs): `design/prototypes/metrolab.md`. City rules: `design/city-planning.md`. Lines marked *(Slice 2)*, *(Slice 3)* or *(Slice 4)* are planned.
+Updated Nov 7, 2026 · architect, for kr0 · The technical design of Metro Lab: the code as it is, and what the plans on `BOARD.md` change. Spec (what it does, keys, knobs): `design/prototypes/metrolab.md`. City rules: `design/city-planning.md`. Slice 2 is built (2026-11-07, review round 1 fixed); lines marked *(Slice 3)* or *(Slice 4)* are planned.
 
 ## 1 Purpose and relation
 
@@ -19,11 +19,12 @@ Updated Nov 7, 2026 · architect, for kr0 · The technical design of Metro Lab: 
 | `Metr0niks.MetroLab.Gen` | `Gen/`, including `Gen/Base/` | none | `noEngineReferences`; namespaces `Metr0niks.MetroLab`, `Metr0niks.MetroLab.GenBase` |
 | `Metr0niks.MetroLab.Rendering` | `Rendering/` | URP Core and Universal runtime | Own ink shaders and pass |
 | `Metr0niks.MetroLab.Runtime` | `Runtime/` | `.Gen`, `.Rendering`, Input System, URP | Views, streaming, panels |
-| `Metr0niks.MetroLab.Levels` (Slice 2, built) | `Levels/` | `.Gen`, `.Rendering`, `.Runtime`, `Hardlight.Runtime`, `.Sim`, `.Gen`, `.Net`, `.Ink`, `Metr0niks.Core`, UnityEngine.UI (named in `HlHud`'s API), Input System, URP | Picker, host, levels. The only runtime assembly that may name Hardlight (TDD-D33). `Levels/Editor/` (`.Levels.Editor`, Editor only) holds the sandbox bake. Its PlayMode tests (`Tests/PlayMode/Levels/`, `.Levels.PlayTests`) may reference Hardlight too, to look inside the runner |
-| `Metr0niks.MetroLab.Tests` | `Tests/` | The three above, test runner, nunit | EditMode, Editor only |
-| `Metr0niks.MetroLab.PlayTests` | `Tests/PlayMode/` | The three above, test runner, nunit | The scene starts |
+| `Metr0niks.MetroLab.Levels` (Slice 2, built) | `Levels/` | `Metr0niks.MetroLab.Gen`, `.Rendering`, `.Runtime`, and from Hardlight `Hardlight.Runtime`, `.Sim`, `.Gen`, `.Net`, `.Ink`, `Metr0niks.Core`, UnityEngine.UI (named in `HlHud`'s API), Input System, URP | Picker, host, levels. The only runtime assembly that may name Hardlight (TDD-D33). `Levels/Editor/` (`.Levels.Editor`, Editor only) holds the sandbox bake. Its PlayMode tests (`Tests/PlayMode/Levels/`, `.Levels.PlayTests`) may reference Hardlight too, to look inside the runner |
+| `Metr0niks.MetroLab.Tests` | `Tests/` | `.Gen`, `.Rendering`, `.Runtime`, `.Levels` (its asmdef; no Hardlight type is used), test runner, nunit | EditMode, Editor only |
+| `Metr0niks.MetroLab.PlayTests` | `Tests/PlayMode/` | `.Gen`, `.Rendering`, `.Runtime`, `.Levels`, test runner, nunit | The scene starts (the city first) |
+| `Metr0niks.MetroLab.Levels.PlayTests` | `Tests/PlayMode/Levels/` | `.Gen`, `.Levels`, `.Runtime`, Hardlight and Core (as `.Levels`), test runner, nunit | Level loads, holds, swaps, leaks |
 
-Names stay, so nothing serialized moves. No runtime assembly has a define constraint; the test assemblies have only `UNITY_INCLUDE_TESTS`. All have `autoReferenced: false`. None references Legacy, and nothing outside `MetroLab/` references them. Apart from `.Levels` *(Slice 2)*, none references Core or Hardlight.
+Names stay, so nothing serialized moves. No runtime assembly has a define constraint; the test assemblies have only `UNITY_INCLUDE_TESTS`. All have `autoReferenced: false`. None references Legacy, and nothing outside `MetroLab/` references them. Apart from `.Levels` and its PlayMode tests `.Levels.PlayTests` (which look inside Hardlight's runner), none references Core or Hardlight; `.Levels.Editor` references only `.Levels`.
 
 ## 3 The move
 
@@ -76,7 +77,13 @@ Names stay, so nothing serialized moves. No runtime assembly has a define constr
 
 **How the dependency works.** `.Levels` references Hardlight; Hardlight references nothing of ours, so `tests/hardlight/layering-check.mjs` passes unchanged. `HlRunner`'s public API names `Hardlight.Net` and Core types, so those references are needed even though the level does not use them. The city stays free of Hardlight, so its goldens cannot be moved by a Hardlight change.
 
-**To check while building.** `HlDev` hooks run at scene load and `DevHost` reads `HlRunner.Instance`, so the dev console may appear in this level. `HlRunner` keys still answer (F9; `ActorViews` F1). `HlFeel` may keep cues or music alive while paused.
+**Found while building and in review round 1.**
+- **Dev console.** `HlDev` hooks run at scene load, so Hardlight's backquote console works in this level, and its `restart` and `level N` call `HlRunner.Restart`, which unpauses and builds a new raid with waves on. The level holds against it: `Held` (which `Restart` leaves alone) stops the sim and the devices, and `HardlightLevel.Frame()`, called by the host every frame, re-holds and re-reads the marks when the raid, `Paused`, `CameraFree`, `Held`, `WavesOn` or the HUD changed. Test: `Runner.Restart()` from outside, ten frames, tick 0.
+- **Hardlight's own dev keys stay live (open for kr0, not changed):** F8 (`HlFeel`, writes the Reduced effects PlayerPref), F11 (`HlLook`, flips the static `InkV2`, which outlives Play with domain reload off), F1 (`ActorViews`, flips the static `TripoKit`), F9 (Autopilot, harmless while paused). None clashes with the host's keys. The music mute (`AudioListener.volume` 0) is global and also open for kr0.
+- **Assets.** Destroying a root frees GameObjects, not runtime meshes, materials or volume profiles. The host runs `Resources.UnloadUnusedAssets` after each destroy; `MetroLabRunner` and `MetroOverlays` free their own in `OnDestroy`; the sandbox destroys its two material copies. Test: counts after a warm-up equal the counts after a round trip through every level.
+- **One mesher.** `MetroMesh.Build` (GreedyMesher) shares static scratch arrays, so `MetroLabRunner`'s worker task is static: a city made right after another was destroyed waits for the old worker.
+- **A failed build** (a null prefab, a Hardlight change that breaks the wrapper) tears the level down and destroys its root at once and puts the scene camera back; the next level loads normally.
+- **Landing shot.** Hardlight's linear fog runs 160 to 680 m, so the opening overview stands 250 m up and 70 m south of the district, not 600 m out; capture `art/metro-lab/slice2-landing.png`.
 
 ## 7 Showcase Street *(Slice 3)*
 
