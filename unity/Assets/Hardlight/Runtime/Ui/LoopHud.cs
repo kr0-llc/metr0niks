@@ -69,7 +69,7 @@ namespace Hardlight.Runtime.Ui
             string name = LevelPlan.Name(plan.Contract);
             switch (e.Type)
             {
-                case HlEv.ContractStep: return e.A >= e.B ? null : $"CONTRACT · {name}: {e.A} of {e.B}";   // the last step is the Done strip
+                case HlEv.ContractStep: return e.A >= e.B ? null : "CONTRACT · " + LevelPlan.Progress(plan.Contract, e.A, e.B);   // the last step is the Done strip
                 case HlEv.ContractDone: return $"CONTRACT DONE · {name}: +{e.A} scrap";
                 default: return null;
             }

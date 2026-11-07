@@ -157,26 +157,39 @@ namespace Hardlight.Sim
             foreach (var o in Pods) { h.U((ulong)o.Id); h.U((ulong)o.Type); h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.T); h.B(o.Landed); }
         }
 
-        // ---- the contract (M2 plan): progress, a toast at each step, and the pay on completion
+        // ---- the contract (sim.js contractTick / contractDone; garage rework 3a): progress counts only work credited to a mech,
+        // a toast at each step, and the pay on completion
 
-        void updateContract()
+        int sumStat(Func<WaveStats, int> f) { int n = 0; foreach (var l in Stats.Players) foreach (var w in l) n += f(w); return n; }
+        int maxStat(Func<WaveStats, int> f) { int n = 0; foreach (var l in Stats.Players) foreach (var w in l) n = Math.Max(n, f(w)); return n; }
+
+        public int ContractProgressNow()
         {
-            if (Plan == null || ContractDone) return;
-            int p = 0;
+            if (Plan == null) return 0;
             switch (Plan.Contract)
             {
-                case Contract.BringItDown: p = District.SpansFallen; break;
-                case Contract.WreckingCrew: p = District.Broken; break;
-                case Contract.FullCombo: foreach (var q in Mechs) p = Math.Max(p, q.Combo); if (p <= 1) p = 0; break;
+                case Contract.BringItDown: return sumStat(w => w.Spans);       // spans whose fall a mech is credited with, not District.SpansFallen
+                case Contract.WreckingCrew: return sumStat(w => w.Blocks);     // blocks of chunks a mech broke
+                case Contract.FullCombo: { int c = maxStat(w => w.BestCombo); return c <= 1 ? 0 : c; }
+                default: return 0;
             }
-            int goal = LevelPlan.Goal(Rules, Plan.Contract);
-            p = Math.Min(p, goal);
+        }
+
+        void contractTick()
+        {
+            if (Plan == null || ContractDone) return;
+            int goal = LevelPlan.Goal(Rules, Plan.Contract); ContractGoal = goal;
+            int p = Math.Min(ContractProgressNow(), goal);
             if (p <= ContractProgress) return;
             ContractProgress = p;
             Emit(HlEv.ContractStep, p, goal);
-            if (p < goal) return;
+            if (p >= goal) contractDone();
+        }
+
+        void contractDone()
+        {
             ContractDone = true;
-            int pay = (int)Math.Round(Rules.ContractPay * LevelScale.Scrap(Rules, LevelNo));
+            int pay = LevelPlan.Pay(Rules, LevelNo);
             foreach (var q in Mechs) if (!q.Dead) { q.Scrap += pay; Stats.At(q.Idx, Wave).ScrapContract += pay; }
             Emit(HlEv.ContractDone, pay);
         }

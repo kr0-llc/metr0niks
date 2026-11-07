@@ -220,7 +220,7 @@ namespace Hardlight.Runtime.Ui
         {
             var c = game.Campaign; var s = c.Save;
             var pl = c.Plan;
-            plan.text = $"<b>NEXT: LEVEL {s.Level}</b>\nContract: <b>{LevelPlan.Name(pl.Contract)}</b>, {LevelPlan.Desc(RulesProfile.Default, pl.Contract)} (+{System.Math.Round(RulesProfile.Default.ContractPay * LevelScale.Scrap(RulesProfile.Default, s.Level))})\n" +
+            plan.text = $"<b>NEXT: LEVEL {s.Level}</b>\nContract: <b>{LevelPlan.Name(pl.Contract)}</b>, {LevelPlan.Desc(RulesProfile.Default, pl.Contract)} (+{LevelPlan.Pay(RulesProfile.Default, s.Level)})\n" +
                         $"Condition: <b>{LevelPlan.Name(pl.Condition)}</b>, {LevelPlan.Desc(pl.Condition)}\nTwist: {LevelPlan.Desc(pl.Twist)}";
             seedLabel.text = game.SeedIsTyped ? $"SEED {game.ChosenSeed} (typed)" : $"SEED {game.ChosenSeed} (random)";
         }
