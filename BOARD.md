@@ -257,7 +257,7 @@ Sim events for the juicer: none.
 - **GF-4.** A centred loading card while a swap runs; the host waits for one rendered frame of it (six headless) before building. Test: the card is up as a swap starts and at least one frame was rendered before Hardlight's build.
 - **Round 2 nits.** A: an EditMode reflection test that the city worker is a static field, and the old test renamed (it is a smoke test). B: the console test also sets `Held` false as closing the console does. C: the `Panel()` comment restored. D: a failed build says "Failed to load X: see the Console". E: a failed build still triggers the asset unload on the next swap. F: `MetroLabRunner` keeps a set of the meshes it made and frees only those. G: wording is "ambience beds and cues" (no `HlGame`, so no music). H: swap timing is the verifier's.
 - **Captures.** `art/metro-lab/polish-hardlight.png`, `polish-sandbox.png`, `polish-city.png` (marker dropped on a corner, footer with shots), `polish-overview.png`.
-- **Open for kr0, unchanged:** Hardlight's F1, F8, F9, F11 and the ambience mute.
+- **Open for kr0, unchanged:** Hardlight's F1, F8, F9, F11 and the ambience mute. **Open question (GF-2, not built):** a footer line for Hardlight's look state (ink v2, Tripo kit, Reduced effects), restored on a swap or the keys swallowed in the lab; it is kr0's call with the F-keys.
 - **Tests (raw).** EditMode `Metr0niks.MetroLab`: 447 total, 447 passed. PlayMode `Metr0niks.MetroLab.Levels.PlayTests`: 16/16 (13 old, 3 new). PlayMode `Metr0niks.MetroLab.PlayTests`: 1/1. Hardlight EditMode: 755 total, 743 passed, 0 failed, 12 skipped. Core EditMode: 141/141. `npm test` passes.
 
 ### Slice 3, Showcase Street as a level (brief)

@@ -35,6 +35,14 @@ namespace Metr0niks.MetroLab
             t.Apply(); return glow = t;
         }
 
+        // The pool and head meshes are this component's own; free them with it (the host's asset unload is not the only safety net).
+        void OnDestroy()
+        {
+            if (poolMesh != null) Destroy(poolMesh);
+            if (headMesh != null) Destroy(headMesh);
+            if (poolMat != null) Destroy(poolMat);
+        }
+
         void LateUpdate()
         {
             if (runner.Plan == null) return;

@@ -54,6 +54,7 @@ namespace Metr0niks.MetroLab
         public static bool WorkerBusy => worker != null && !worker.IsCompleted;
         readonly HashSet<Mesh> owned = new HashSet<Mesh>();   // every runtime mesh this runner created (Spawn)
         void Free(Mesh m) { if (m == null) return; owned.Remove(m); Destroy(m); }
+        static GUIStyle hint;
         int generation; bool hidePanel; MetroControlsPanel panel;
         float fpsAvg = 60;
 
@@ -343,7 +344,7 @@ namespace Metr0niks.MetroLab
             GUILayout.Label($"plan {PlanMs:0} ms   chunk {ChunkMedianMs:0.0} ms median, {ChunkMaxMs:0.0} max");
             GUILayout.Label($"{live.Count} live chunks ({pending.Count} queued)   {Triangles:N0} chunk triangles");
             GUILayout.Label("WASD fly, right-drag look, Q/E down/up, Shift x4, scroll speed. 1 overview, 2 avenue, 3 plaza, 4 interchange, 5 street. [ ] seed, R random, M drop 6.5 m marker (Shift+M hide), P levels, K skyline, F2 controls, Tab hide",
-                new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 11 });
+                hint ?? (hint = new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 11 }));
             GUILayout.EndArea();
         }
 

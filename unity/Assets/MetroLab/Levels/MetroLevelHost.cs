@@ -36,11 +36,13 @@ namespace Metr0niks.MetroLab.Levels
         public bool CardVisible => co != null;              // the loading card is up while a swap runs
         public int CardFrames { get; private set; }         // rendered frames that showed the card, counted in OnGUI
         public int CardFramesAtBuild { get; private set; }  // how many of them came before the last Build began
+        public const float MaxDrop = 60f;                   // farthest ground hit along the ray the marker is dropped on
         public bool Failed { get; private set; }            // the last build threw: the footer says so
 
         Transform levelRoot; Coroutine co; int want = -1; bool announced; int pick;
         float savedVolume = 1;
-        string info = ""; float infoAt; static GUIStyle footer, cardTitle, cardLine; bool needUnload;
+        string info = ""; float infoAt; string headText = "", keysText = "", cardText = ""; int textState = -1;
+        public string HeadText => headText; static GUIStyle footer, cardTitle, cardLine; bool needUnload;
 
         void Awake()
         {
@@ -139,8 +141,9 @@ namespace Metr0niks.MetroLab.Levels
             if (lv != null && lv.Ready)
             {
                 lv.Frame();
-                if (Time.unscaledTime - infoAt > .25f) { infoAt = Time.unscaledTime; info = lv.Info; }   // not per OnGUI call
+                if (Time.unscaledTime - infoAt > .25f) { infoAt = Time.unscaledTime; info = lv.Info; textState = -1; }   // not per OnGUI call
             }
+            RefreshText();
             var kb = Keyboard.current;
             if (kb == null || GUIUtility.keyboardControl != 0) return;   // not while typing in a panel
             if (kb.pKey.wasPressedThisFrame) PickerOpen = !PickerOpen;
@@ -164,6 +167,19 @@ namespace Metr0niks.MetroLab.Levels
             }
         }
 
+        // The footer and card strings are built here, when something they show changes, not by concatenation in every OnGUI event.
+        void RefreshText()
+        {
+            var lv = Current;
+            int state = (Busy ? 1 : 0) | (Failed ? 2 : 0) | ((Index + 1) << 2) | (Mathf.Max(0, want) << 6) | ((lv != null && lv.Ready ? 1 : 0) << 9);
+            if (state == textState) return;
+            textState = state;
+            int w = Mathf.Max(0, want);
+            cardText = "Loading " + Names[w] + "...";
+            headText = Busy ? "" : lv == null ? (Failed ? "Failed to load " + Names[w] + ": see the Console" : "") : Names[Index] + (lv.Ready ? "" : " (building...)") + (info.Length > 0 ? "   " + info : "");
+            keysText = (lv != null && !Busy ? "Shots: " + lv.Keys + "   |   " : "") + "P levels   M drop 6.5 m marker, Shift+M hide";
+        }
+
         // M: drop the 6.5 m marker where the screen centre meets the level's ground. It stays put while you fly; M again moves it.
         public void DropMarker()
         {
@@ -180,7 +196,9 @@ namespace Metr0niks.MetroLab.Levels
         {
             if (Marker == null || lv.Cam == null) return;
             var t = lv.Cam.transform;
-            if (!lv.Ground(new Ray(t.position, t.forward), out var at))
+            // The ground under the crosshair, if it is 15 to 60 m away along the ray; a grazing ray that lands far off (200 m at eye level, GF-1)
+            // drops it on the ground 40 m ahead instead. A hit nearer than 15 m is kept: pointing at your feet is deliberate.
+            if (!lv.Ground(new Ray(t.position, t.forward), out var at) || (at - t.position).sqrMagnitude > MaxDrop * MaxDrop)
             {
                 var ahead = t.position + new Vector3(t.forward.x, 0, t.forward.z).normalized * 40f;
                 if (!lv.Ground(new Ray(new Vector3(ahead.x, 500f, ahead.z), Vector3.down), out at)) { Marker.SetActive(false); return; }
@@ -206,12 +224,11 @@ namespace Metr0niks.MetroLab.Levels
                 if (Event.current.type == EventType.Repaint) CardFrames++;
                 int w = Mathf.Max(0, want);
                 GUI.Box(new Rect(W / 2 - 200, H / 2 - 55, 400, 110), GUIContent.none);
-                GUI.Label(new Rect(W / 2 - 200, H / 2 - 40, 400, 40), "Loading " + Names[w] + "...", cardTitle);
+                GUI.Label(new Rect(W / 2 - 200, H / 2 - 40, 400, 40), cardText, cardTitle);
                 GUI.Label(new Rect(W / 2 - 200, H / 2 + 4, 400, 30), w == Hardlight ? "builds the real district, about 3 s" : "one moment", cardLine);
             }
-            string head = Busy ? "" : lv == null ? (Failed ? "Failed to load " + Names[Mathf.Max(0, want)] + ": see the Console" : "") : Names[Index] + (lv.Ready ? "" : " (building...)") + (info.Length > 0 ? "   " + info : "");
-            GUI.Label(new Rect(W / 2 - 500, H - 46, 1000, 22), head, footer);
-            GUI.Label(new Rect(W / 2 - 500, H - 26, 1000, 22), (lv != null && !Busy ? "Shots: " + lv.Keys + "   |   " : "") + "P levels   M drop 6.5 m marker, Shift+M hide", footer);
+            GUI.Label(new Rect(W / 2 - 500, H - 46, 1000, 22), headText, footer);
+            GUI.Label(new Rect(W / 2 - 500, H - 26, 1000, 22), keysText, footer);
             if (PickerOpen)
             {
                 GUILayout.BeginArea(new Rect(W / 2 - 150, H / 2 - 90, 300, 180), GUI.skin.box);

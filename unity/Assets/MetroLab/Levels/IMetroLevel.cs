@@ -33,6 +33,6 @@ namespace Metr0niks.MetroLab.Levels
         bool Ground(Ray ray, out Vector3 at);
         string Keys { get; }             // the names of shots 1 to 5, for the status line
         void Frame();                    // called by the host every frame while Ready: a level keeps its own state true (Hardlight's hold)
-        void Panel();                    // IMGUI inside the F2 area, for a level that does not own its panel                    // IMGUI inside the F2 area, for a level that does not own its panel
+        void Panel();                    // IMGUI inside the F2 area, for a level that does not own its panel
     }
 }

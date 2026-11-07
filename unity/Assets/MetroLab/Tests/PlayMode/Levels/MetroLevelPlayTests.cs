@@ -175,7 +175,7 @@ namespace Metr0niks.MetroLab.Levels.PlayTests
                 var lv = host.Current; var cam = lv.Cam;
                 lv.Shot(0);   // overview: every level's centre is below it
                 var t = cam.transform; var b = lv.Bounds;
-                cam.GetComponent<Metr0niks.MetroLab.MetroCamera>().LookFrom(new Vector3(b.center.x, 200, b.center.z - 150), new Vector3(b.center.x, 0, b.center.z));   // the fly camera rewrites rotation from its own yaw and pitch
+                cam.GetComponent<Metr0niks.MetroLab.MetroCamera>().LookFrom(new Vector3(b.center.x, 30, b.center.z - 30), new Vector3(b.center.x, 0, b.center.z + 10));   // the fly camera rewrites rotation from its own yaw and pitch
                 host.DropMarker();
                 yield return null; yield return null;
                 Assert.IsTrue(host.Marker.activeSelf, lv.Name);
@@ -284,7 +284,7 @@ namespace Metr0niks.MetroLab.Levels.PlayTests
             yield return Swap(MetroLevelHost.Sandbox);
             var lv = host.Current; var cam = lv.Cam; var t = cam.transform;
             var fly = cam.GetComponent<Metr0niks.MetroLab.MetroCamera>();
-            fly.LookFrom(new Vector3(0, 30, -60), new Vector3(0, 0, 20));
+            fly.LookFrom(new Vector3(0, 25, -30), new Vector3(0, 0, 10));   // the ground is about 47 m along the ray: inside the 15 to 60 m window
             Assert.IsFalse(host.MarkerOn);
             host.DropMarker();
             yield return null;
@@ -294,8 +294,10 @@ namespace Metr0niks.MetroLab.Levels.PlayTests
             fly.LookFrom(new Vector3(120, 50, 90), new Vector3(60, 0, 20));   // fly away, look elsewhere
             for (int i = 0; i < 10; i++) yield return null;
             Assert.AreEqual(0f, Vector3.Distance(dropped, host.Marker.transform.position), 1e-4f, "it stays put while you fly");
-            host.DropMarker();   // M again moves it
+            host.DropMarker();   // M again moves it; the ground is 100 m along this ray, past 60, so it lands 40 m ahead instead
             Assert.Greater(Vector3.Distance(dropped, host.Marker.transform.position), 1f, "M again moves it");
+            var cp = t.position; var mp = host.Marker.transform.position;
+            Assert.AreEqual(40f, Vector2.Distance(new Vector2(cp.x, cp.z), new Vector2(mp.x, mp.z)), 1.5f, "a hit past 60 m drops on the ground 40 m ahead");
             yield return Swap(MetroLevelHost.City);
             Assert.IsTrue(host.MarkerOn); Assert.IsTrue(host.Marker.activeSelf, "still on after the swap");
             var c = host.Marker.transform.position; var b = host.Current.Bounds;
@@ -310,6 +312,7 @@ namespace Metr0niks.MetroLab.Levels.PlayTests
         // GF-4: a loading card is up for at least one rendered frame before the build starts (Hardlight's takes about 2.6 s).
         [UnityTest] public IEnumerator LoadingCard_IsRenderedBefore_TheBuild()
         {
+            if (Application.isBatchMode) Assert.Ignore("a -batchmode run never sends Repaint, so no frame is rendered to count");
             yield return Swap(MetroLevelHost.Sandbox);
             host.Load(MetroLevelHost.Hardlight);
             yield return null;

@@ -69,7 +69,7 @@ Model-drawn words are never cut (`lore/style.md`, Banned; `design/city-planning.
 | Shift, wheel | Speed x4, change speed |
 | 1 to 5 | Shots. City: overview, avenue, plaza, interchange, street. Hardlight: overview, avenue, plaza, insertion, extraction. Sandbox: overview, south eye level, west, east, top down |
 | `[` `]`, R | Previous, next, random seed (city only; Hardlight's district and the sandbox are fixed) |
-| M, Shift+M | M drops the 6.5 m mech marker where the screen centre meets the level's ground (a pink belt and a pink ground ring make it read among grey crates). It stays put while you fly; M again moves it. Shift+M hides it. Once dropped it stays on through level swaps and is re-dropped on each new level's ground. A loading card shows while a level builds (Hardlight's takes about 3 s). The status line under every level names its shots 1 to 5 |
+| M, Shift+M | M drops the 6.5 m mech marker where the screen centre meets the level's ground (a pink belt and a pink ground ring make it read among grey crates). It stays put while you fly; M again moves it. Shift+M hides it (Shift is also the fly camera's x4 speed, so a hide while flying fast speeds you up for that frame; harmless). A ground hit more than 60 m along the ray is not used: the marker lands on the ground 40 m ahead of the camera. Once dropped it stays on through level swaps and is re-dropped on each new level's ground. A loading card shows while a level builds (Hardlight's takes about 3 s). The status line under every level names its shots 1 to 5 |
 | K | Skyline on and off (city) |
 | F2 | The level's panel. City: knobs, presets, settings string (Copy, Paste), seed lock, overlays. Hardlight and sandbox: bounds and labels |
 | Tab | Hide the stats panel |
