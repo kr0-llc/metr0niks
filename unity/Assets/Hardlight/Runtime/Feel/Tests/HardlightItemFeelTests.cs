@@ -69,6 +69,24 @@ namespace Hardlight.Tests
             }
         }
 
+        // garage rework, commit 1: every part that is not a starter shows on the mech, in the garage and in the raid
+        [Test]
+        public void EveryNonStarterPartAddsRenderersToTheBreaker()
+        {
+            foreach (var p in Parts.All)
+            {
+                if (Parts.IsStarter(p.Id)) continue;
+                var root = new GameObject("rig"); var b = Breaker.Build(root.transform);
+                int before = b.GetComponentsInChildren<Renderer>(true).Length;
+                var l = Loadout.Starter(); l.Fitted[(int)p.Slot] = p.Id;
+                ItemViews.Mount(b, l);
+                Assert.Greater(b.GetComponentsInChildren<Renderer>(true).Length, before, p.Id);
+                if (p.Id == "shotgun") Assert.IsFalse(b.Barrels.GetChild(0).gameObject.activeSelf, "the shotgun replaces the rotary barrels");
+                if (p.Id == "buster") Assert.IsFalse(b.Lance.GetChild(0).gameObject.activeSelf, "the buster replaces the lance");
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
         [Test]
         public void TheStarterLoadoutLeavesTheRigAlone()
         {
