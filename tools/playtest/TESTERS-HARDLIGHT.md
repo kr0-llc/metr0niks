@@ -8,15 +8,25 @@ Start
 -----
 1. Unzip the folder anywhere and run Metr0niks-Hardlight.exe.
    Windows may warn that the app is unrecognised: More info, then Run anyway.
-2. HOST: press CO-OP, then HOST A RAID. A 6-character room code appears.
+2. HOST: press CO-OP · HOST OR JOIN, then HOST A RAID. A 6-character room code appears.
    Press COPY INVITE and send the line to your friend (chat, mail, anywhere).
-3. JOIN: press CO-OP, paste the invite (or just the code) into the field, press Enter.
+3. JOIN: press CO-OP · HOST OR JOIN, paste the invite (or just the code) into the field, press Enter.
    Capitals, spaces and a zero for an O do not matter.
 4. In the lobby press GARAGE to refit if you like, then READY. When both are ready the
    host presses START; a 3 second countdown follows (anyone can cancel by pressing NOT READY).
 
 Same house or office? On the CO-OP screen, HOST ON LAN shows this PC's address; the
 other person types it in the LAN box and presses JOIN LAN. No internet needed.
+
+Both of you need the internet and nothing else: no port forwarding, no account.
+A new pilot starts at level 1, and the lower of your two levels caps the raid.
+
+Controls
+--------
+WASD: walk. Mouse: aim the torso. Left mouse: light gun (hold).
+Right mouse: heavy weapon. Hold to charge, release on the timing ring.
+Shift: dash. Space: jump-jet. Q: shoulder part, if one is fitted.
+R: Ping. Tab: Netsight map; keys 1 and 2 cast there, at the map cursor.
 
 If something goes wrong
 -----------------------

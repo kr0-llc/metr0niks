@@ -21,7 +21,7 @@ Build Metr0niks in Unity (`unity/Assets/Hardlight`, shared rules in `unity/Asset
 | Legacy props (gantry crane, slag vat, billboard) back in the GDD | architect, when a district needs them | GDD-D80; not in the Hardlight district yet |
 | The Warden as one entity with hit zones | architect, when the Warden is built | TDD-D14 as changed 2026-11-06 |
 | Check the voxel game still plays (`node tools/legacy.mjs on`, open its scene) | verifier, on kr0's PC | TDD-D27 as changed: "it should still be playable" |
-| Tester build to itch.io | verifier, on kr0's PC | kr0 said Go 2026-11-06; ask kr0 before every push |
+| Tester build to itch.io | verifier, on kr0's PC | Pushed 2026-11-07 on kr0's word: main 5fa96bd, `kr0nies/metr0niks:windows-hardlight`, version 20261107-0128-5fa96bd, page still password-locked. Relay smoke passed on one PC (hashes equal to tick 4800); one solo preflight clean except the stale pin. Open: preflight `hash3600` pin is from 11-04, build reads 7377902690942956753, re-record with `-RecordHash` (one run only so far, kr0 skipped the repeat); later preflight runs quit within seconds with no report, kr0 closed some windows, the rest unexplained. Real two-house play not yet tested. Ask kr0 before every push |
 | Transcribe kr0's marks on the Hardlight ink boards (old Reference Sheets page, Ink tab) | art-director | kr0 marked them 2026-11-06 |
 
 ## Blackout shutoff and Structural mark removal: plan
