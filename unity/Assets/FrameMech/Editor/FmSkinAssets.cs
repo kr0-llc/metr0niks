@@ -12,9 +12,9 @@ namespace FrameMech.EditorTools
         const string Textures = FmSceneBuilder.Pack + "/Textures/";
         const int Size = 2048;
 
-        // The plate texture is a khaki bake with orange markings. Plate colour takes the khaki (keeping its panel lines and wear
-        // as light and dark), accent colour takes the orange markings.
-        public static Texture2D Plate(string name, Color plate, Color accent)
+        // The plate texture is a khaki bake with orange markings. The khaki goes through a two-colour ramp, dark to light, the way
+        // Hardlight grades its crew frames (TripoKit.GradeCrew), so panel lines and wear stay; the orange markings take the mark colour.
+        public static Texture2D Plate(string name, Color dark, Color light, Color accent)
         {
             string path = $"{Dir}/Plate_{name}.jpg";
             var have = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
@@ -35,7 +35,7 @@ namespace FrameMech.EditorTools
             for (int i = 0; i < o.Length; i++)
             {
                 float k = Mathf.Clamp(luma[i] / mean, 0.2f, 1.7f);
-                var c = mark[i] ? accent * (0.55f + 0.45f * Mathf.Min(k, 1.2f)) : plate * (0.85f * k);
+                var c = mark[i] ? accent * (0.55f + 0.45f * Mathf.Min(k, 1.2f)) : Color.Lerp(dark, light, Mathf.InverseLerp(0.2f, 1.5f, k));
                 o[i] = new Color(Mathf.Clamp01(c.r), Mathf.Clamp01(c.g), Mathf.Clamp01(c.b));
             }
             return Save(path, o, false);
