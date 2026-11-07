@@ -99,6 +99,18 @@ A `ShowcaseLevel : IMetroLevel` (`Levels/ShowcaseLevel.cs`), hand-laid, Stage 1 
 | New builders | `MetroBuildings` | Night Bazaar, Chop Shop, Uplink Crown, run-out, tunnel portal. The other rows reuse `Factory`, `Power`, `Data`, `Base`, `Hospital`, `Hq`, `Shop`, `SlumBlock` and the rail code |
 | Views | `Levels/ShowcaseLevel.cs`, `Gen/Showcase/ShowcaseWalk.cs` | Stops, jump list, labels; `MetroCamera` gains a walking flag over the pure `ShowcaseWalk.Step`, eye 5.8 m, 8 m/s |
 
+**Built (commits 1 and 2, 2026-11-07).**
+
+| Piece | Fact |
+| --- | --- |
+| Ownership | `MetroShowcase.Own(row, build)` records the index range of the boxes and discs each row adds (`ShowcaseInfo.Owners`). Tests check every box of a row sits in its slots (grown by the 8 m apron) and nowhere else, and classify each emissive box by owner for the colour roles. The terminal's deck and canopy, and the Junction hall's, come from the network passes and are not owned |
+| `ShowcaseInfo` | `MetroPlan.Gallery` (null on a generated city): owners, stops, line ends, plinths, `Solid`, `Tags(lot)`, `Hash`. Not in `PlanHash`. Its non-null value is also the switch for the colour roles |
+| Seams in the city's code | `MetroPlan.Blank` and `YMax`; `Site.TowerR` and `Site.SpireTop` (0 keeps the city's draw); `MetroBuildings.Silhouette` (the per-cell roofs, moved out of `Shape`) and `SpireAt` (out of the spire loop); `Factory`, `Power`, `Data`, `Base`, `Hospital`, `Hq`, `Shop` and `Squares` made internal. A builder that draws its front toward -z is mirrored in z for the south side (`MirrorZ`) |
+| Walk | `ShowcaseWalk.Step` over the plan's nav nodes; `MetroCamera.WalkStep` is the delegate that puts the fly camera on foot |
+| Shots | `ShowcaseLevel.EyeAt`, `HeroAt` lift a start point in 8 m steps until it is clear of lots, boxes and discs (a block across the street) |
+| Voxel size | Chunks are 2 m voxels: a box thinner than 2 m, or one not on an even metre, can vanish. Every Showcase box is 2 m thick |
+| Tests | `MetroShowcaseTests` (60 EditMode), `ShowcasePlayTests` (9 PlayMode, real key events), the manifest check in `tests/metrolab/metrolab-check.mjs`. Golden: plan, Showcase hash and chunk 8,8 at vm 2, recorded with the colour roles |
+
 `MetroLabRunner.Shot` assumes `Avenue`, `Plaza` and `Interchange` exist; stage 1 has none, so the Showcase uses stop shots instead. Overlays that read those fields need the same guard.
 
 The manifest is written by hand. `tests/metrolab/metrolab-check.mjs` ties it to the doc: it parses section 4's table and fails on any row, spec id or canon file missing from the manifest or from disk.

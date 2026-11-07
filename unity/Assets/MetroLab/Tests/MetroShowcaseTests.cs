@@ -758,6 +758,6 @@ namespace Metr0niks.MetroLab.Tests
             Assert.AreEqual(GoldenInfo, G.Hash(P), $"showcase hash: got 0x{G.Hash(P):x16}UL");
             Assert.AreEqual(GoldenChunk, MetroChunks.Chunk(P, 8, 8, 2).Hash(), $"chunk 8,8 vm 2: got 0x{MetroChunks.Chunk(P, 8, 8, 2).Hash():x16}UL");
         }
-        const ulong GoldenPlan = 0x5e990ca611147a46UL, GoldenInfo = 0x6796c549ec70348dUL, GoldenChunk = 0xd292a3fc57a1e988UL;
+        const ulong GoldenPlan = 0x8130e74097ef2fd6UL, GoldenInfo = 0xb9fb4e54b3830de3UL, GoldenChunk = 0x8a7fabc31eea08e0UL;
     }
 }

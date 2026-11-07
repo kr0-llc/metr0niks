@@ -322,7 +322,7 @@ namespace Metr0niks.MetroLab
             {
                 if (k++ % 3 != 0) continue;
                 int x = (i % p.NX) * 8, z = (i / p.NX) * 8, y = 14 + 2 * (int)(MetroBuildings.Hash(i, 3, 5) % 3);
-                p.Boxes.Add(new Box(x, y, z + 3, x + 8, y + 1, z + 5, (k & 1) == 0 ? Ink.Rail : Ink.AwnTeal));
+                p.Boxes.Add(new Box(x, y, z + 3, x + 8, y + 2, z + 5, (k & 1) == 0 ? Ink.Rail : Ink.AwnTeal));   // 2 m thick: a 1 m box can fall between 2 m voxel centres
             }
         }
 
