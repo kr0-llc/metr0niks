@@ -69,12 +69,12 @@ Model-drawn words are never cut (`lore/style.md`, Banned; `design/city-planning.
 | Shift, wheel | Speed x4, change speed |
 | 1 to 5 | Shots. City: overview, avenue, plaza, interchange, street. Hardlight: overview, avenue, plaza, insertion, extraction. Sandbox: overview, south eye level, west, east, top down |
 | `[` `]`, R | Previous, next, random seed (city only; Hardlight's district and the sandbox are fixed) |
-| M | The 6.5 m mech marker on and off, standing where the screen centre meets the level's ground |
+| M, Shift+M | M drops the 6.5 m mech marker where the screen centre meets the level's ground (a pink belt and a pink ground ring make it read among grey crates). It stays put while you fly; M again moves it. Shift+M hides it. Once dropped it stays on through level swaps and is re-dropped on each new level's ground. A loading card shows while a level builds (Hardlight's takes about 3 s). The status line under every level names its shots 1 to 5 |
 | K | Skyline on and off (city) |
 | F2 | The level's panel. City: knobs, presets, settings string (Copy, Paste), seed lock, overlays. Hardlight and sandbox: bounds and labels |
 | Tab | Hide the stats panel |
 | P | Level picker |
-| F1, F8, F9, F11 | Hardlight's own keys, live in its level and not changed: F1 flips `TripoKit`, F8 writes the Reduced effects setting, F9 Autopilot (nothing moves while held), F11 flips the ink look v2 (stays on after Play). Open for kr0. The raid's music is muted in the lab (also open) |
+| F1, F8, F9, F11 | Hardlight's own keys, live in its level and not changed: F1 flips `TripoKit`, F8 writes the Reduced effects setting, F9 Autopilot (nothing moves while held), F11 flips the ink look v2 (stays on after Play). Open for kr0. The raid's ambience beds and cues are muted in the lab (there is no music: no `HlGame`) (also open) |
 | J, L, V | Showcase: jump list, labels, walk *(Slice 3)* |
 | `[` `]`, 1, 2 | Showcase: previous and next stop, eye shot, hero shot *(Slice 3)* |
 
