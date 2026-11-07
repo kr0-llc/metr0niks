@@ -77,18 +77,20 @@ else {
   if (runner && sceneText.includes(`guid: ${runner}`)) fail('the scene holds a MetroLabRunner: it would plan a city before a level is picked');
 }
 
-// Every GUID a Metro Lab prefab references is on disk (a prefab that points into the gitignored FRAME pack would load broken without it).
+// A Metro Lab prefab references only the two committed FrameMech materials (and Unity built-ins). Not "any GUID with a .meta on disk":
+// on a PC with the paid FRAME pack installed every pack asset has one, so a re-bake that picked up pack art would pass there.
 {
-  const onDisk = new Set();
-  for (const f of walk(root).map(norm).filter((p) => p.endsWith('.meta'))) {
-    const m = /^guid:\s*([0-9a-f]{32})/m.exec(readFileSync(f, 'utf8'));
-    if (m) onDisk.add(m[1]);
+  const allowed = new Set();
+  for (const m of ['FmFloor.mat.meta', 'FmBlock.mat.meta']) {
+    const f = join(root, 'FrameMech', m);
+    const g = existsSync(f) && /^guid: *([0-9a-f]{32})/m.exec(readFileSync(f, 'utf8'));
+    if (!g) fail(`unity/Assets/FrameMech/${m} is missing: the sandbox prefab needs it`); else allowed.add(g[1]);
   }
   const prefabs = files.filter((f) => f.endsWith('.prefab'));
   if (!prefabs.some((f) => f.endsWith('/FrameSandbox.prefab'))) fail('Levels/FrameSandbox.prefab is missing (Metr0niks > MetroLab > Bake Frame Sandbox)');
   for (const f of prefabs) {
     const text = readFileSync(f, 'utf8');
-    for (const m of text.matchAll(/guid:\s*([0-9a-f]{32})/g)) if (!m[1].startsWith('0000000000000000') && !onDisk.has(m[1])) fail(`${f} references ${m[1]}, which has no .meta on disk`);
+    for (const m of text.matchAll(/guid: *([0-9a-f]{32})/g)) if (!m[1].startsWith('0000000000000000') && !allowed.has(m[1])) fail(`${f} references ${m[1]}, which is not FmFloor.mat, FmBlock.mat or a built-in`);
     if (/m_Script:/.test(text)) fail(`${f} carries a script; the sandbox must load without any FrameMech component`);
   }
 }

@@ -17,7 +17,7 @@ namespace Metr0niks.MetroLab.Levels.PlayTests
     public class MetroLevelPlayTests
     {
         MetroLevelHost host;
-        int errors; string firstError;
+        int errors; string firstError; bool expectFailure;
 
         void OnLog(string msg, string stack, LogType type)
         {
@@ -40,6 +40,7 @@ namespace Metr0niks.MetroLab.Levels.PlayTests
         [UnityTearDown] public IEnumerator Unload()
         {
             Application.logMessageReceived -= OnLog;
+            if (expectFailure) { expectFailure = false; errors = 0; }   // that test provoked and expected the error
             NoErrors();   // every test of this fixture: no console error from any level
             if (host != null) Object.Destroy(host.gameObject);
             yield return null; yield return null;
@@ -196,6 +197,83 @@ namespace Metr0niks.MetroLab.Levels.PlayTests
             yield return Swap(MetroLevelHost.Sandbox);
             Assert.IsFalse(host.Current.HasSeed);
             NoErrors();
+        }
+
+        // The dev console (backquote: restart, level N) calls HlRunner.Restart, which unpauses and builds a new raid with waves on.
+        [UnityTest] public IEnumerator HardlightLevel_StaysStill_WhenTheRunnerIsRestartedFromOutside()
+        {
+            Runner.Restart();   // what the console's restart does
+            for (int i = 0; i < 10; i++) yield return null;
+            var r = Runner;
+            Assert.AreEqual(0, r.Raid.Tick, "no tick ran");
+            Assert.IsTrue(r.Paused); Assert.IsTrue(r.CameraFree); Assert.IsFalse(r.Raid.WavesOn);
+            Assert.AreEqual(0, r.Raid.Enemies.Count); Assert.AreEqual(0, r.Raid.Queue.Count);
+            Assert.IsFalse(r.Hud.gameObject.activeInHierarchy, "HUD hidden");
+            Assert.Greater(host.Current.Marks.Count, 0, "the new raid's marks were read");
+        }
+
+        static string Counts() => Resources.FindObjectsOfTypeAll<Mesh>().Length + " meshes, " + Resources.FindObjectsOfTypeAll<Material>().Length + " materials, " + Resources.FindObjectsOfTypeAll<UnityEngine.Rendering.VolumeProfile>().Length + " volume profiles";
+
+        // Destroying a root frees GameObjects, not runtime meshes, materials or profiles: a round trip through every level must not grow them.
+        [UnityTest] public IEnumerator Swaps_DoNotLeakAssets()
+        {
+            foreach (int level in new[] { MetroLevelHost.Sandbox, MetroLevelHost.City, MetroLevelHost.Hardlight, MetroLevelHost.Sandbox }) yield return Swap(level);   // warm-up: statics and caches fill once
+            for (int i = 0; i < 20; i++) yield return null;
+            string baseline = Counts();
+            foreach (int level in new[] { MetroLevelHost.City, MetroLevelHost.Hardlight, MetroLevelHost.Sandbox, MetroLevelHost.City, MetroLevelHost.Sandbox })
+                yield return Swap(level);
+            for (int i = 0; i < 20; i++) yield return null;
+            Assert.AreEqual(baseline, Counts(), "assets after the round trip, at the sandbox, equal those after the warm-up");
+        }
+
+        // MetroMesh.Build shares static scratch arrays: a rebuilt city must not mesh while the old runner's worker is still going.
+        [UnityTest] public IEnumerator City_RebuiltInOneSwap_MeshesLikeACleanBuild()
+        {
+            yield return Swap(MetroLevelHost.City);
+            var run1 = ((CityLevel)host.Current).Runner; run1.Shot(4);
+            yield return StableChunks(run1);
+            int live1 = run1.LiveChunks, tris1 = run1.Triangles;
+            Assert.Greater(live1, 0);
+            host.Load(MetroLevelHost.Sandbox); host.Load(MetroLevelHost.City);   // latest wins: the city is rebuilt at once, while the old worker may still run
+            yield return null;
+            yield return WaitReady(60f);
+            var run2 = ((CityLevel)host.Current).Runner; Assert.AreNotSame(run1, run2);
+            run2.Shot(4);
+            yield return StableChunks(run2);
+            Assert.AreEqual(live1, run2.LiveChunks, "live chunks");
+            Assert.AreEqual(tris1, run2.Triangles, "chunk triangles equal a clean build's");
+        }
+
+        IEnumerator StableChunks(Metr0niks.MetroLab.MetroLabRunner r)
+        {
+            int last = -1, same = 0; float t0 = Time.realtimeSinceStartup;
+            while (same < 120 && Time.realtimeSinceStartup - t0 < 60f) { yield return null; same = r.LiveChunks == last && r.LiveChunks > 0 ? same + 1 : 0; last = r.LiveChunks; }
+            Assert.Greater(same, 119, "the chunks settled");
+        }
+
+        // A build that throws must leave nothing of itself behind, and the next level must load normally.
+        [UnityTest] public IEnumerator FailedBuild_LeavesNoRoot_AndTheNextLevelLoads()
+        {
+            var prefab = host.SandboxPrefab;
+            host.SandboxPrefab = null;
+            expectFailure = true;
+            LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("SandboxPrefab"));
+            host.Load(MetroLevelHost.Sandbox);
+            yield return null;
+            float t0 = Time.realtimeSinceStartup;
+            while (host.Busy && Time.realtimeSinceStartup - t0 < 30f) yield return null;
+            Assert.IsNull(host.Current, "the failed level is not current");
+            Assert.IsTrue(host.SceneCamera.gameObject.activeSelf, "the scene camera is back on after the failure");
+            for (int i = 0; i < 3; i++) yield return null;
+            int roots = 0; foreach (Transform t in host.transform) if (t.name.StartsWith("level ")) roots++;
+            Assert.AreEqual(0, roots, "the failed build's root is gone");
+            host.SandboxPrefab = prefab;
+            yield return Swap(MetroLevelHost.City);
+            roots = 0; foreach (Transform t in host.transform) if (t.name.StartsWith("level ")) roots++;
+            Assert.AreEqual(1, roots, "one level root");
+            int cams = 0; foreach (var c in Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude)) if (c.enabled) cams++;
+            Assert.AreEqual(1, cams);
+            Assert.AreEqual(0, Object.FindObjectsByType<HlRunner>(FindObjectsInactive.Include).Length, "no leftover Hardlight runner");
         }
     }
 }
