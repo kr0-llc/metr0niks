@@ -117,3 +117,81 @@ The other deviations break no rule:
 
 1. Draw the hospital's cyan helipad ring, the Stacks kiosk's magenta top, the Base turret eye and the Chop Shop dish at 2 m, or on an odd metre, so they exist at 2 m voxels. Add a voxel-level test that every owned Showcase box and disc covers a voxel centre, plus a chunk sample of the hospital ring.
 2. Correct `metrolab-tdd.md` section 7: the "Voxel size" row ("every Showcase box is 2 m thick" is false), and "New builders | MetroBuildings" (they are in `MetroShowcase`, and `SlumBlock` is not used). Also correct the BOARD note's "all 2 m thick" line and list the builder location as a deviation.
+
+---
+
+# Round 2 (fix commit 1cde287; diff `git diff -M 028bae7..1cde287`, art and desk commits a23c575 and 33e8531 not reviewed)
+
+`npm test` exit 0 (metrolab check passes, including the new stage and x-range comparison; review: 51 items). No Unity run by me.
+
+## Round 1 items: done and tested
+
+- **MUST 1, 1 m parts: done.** The hospital ring (behind `Gallery`, 2 m), the kiosk top (y 6 to 8), the turret eye (y 6 to 8, moved to z +1 to +3 with a slimmer body) and the Chop Shop dish (30 to 32) are fixed. The new test also found the base's cradle and bay lights and the data strip, and those are fixed too, each behind `Gallery`. The tests would really fail:
+  - `EveryBox_AndDisc_CoversAtLeastOneVoxelCentre_AtVm2` uses the right rule (an odd metre on every axis; a disc needs an odd-odd cell inside its ring). It skips only `Nav` top plates.
+  - `HospitalRing_IsInTheChunks_AboveTheRoof` samples real voxels from layer 59 up.
+  - `StacksKiosk_AndBaseTurret_AreInTheChunks` uses windows that contain only the kiosk plinth and the turret plinth. The base gate posts are at z -38 to -36, outside the window, so the GovRed count cannot come from them.
+- **MUST 2, TDD: done.** The section 7 rows "New builders" and "Voxel size" now match the code. The BOARD lists the builder location as deviation (7) and fixes the "all 2 m" line.
+- **Should-fix items:**
+  - Hero shot inside the plot, with an angle test against the look direction: done, and a real test now.
+  - Colour tests read discs: done (`ClassOfDisc` fails on an unowned disc).
+  - Sodium rule: done.
+  - Spire exemption by position: done.
+  - Power plant mirrored, with a test: done (`showcase-eye-power.png`).
+  - Chop Shop pillars: done (the cells are Open, with a test), but see R2-1.
+- **Nits:** all done.
+  - Picker key gate, with a PlayMode test.
+  - Jump-list strings cached.
+  - Walk dt clamped to 0.1 s (inside the walk branch only, so flying is unchanged).
+  - `Roles` dropped.
+  - Pavement test tied to the lamp positions.
+  - New tests for alley headroom and walking the Junction stair.
+  - Tunnel wall solid under the deck, with a test, and the portal test still isolates its three pieces.
+  - Ground slot for the run-out pylons, with a test.
+  - Check script compares stage and first x range, and the canon-name rule runs both ways.
+  - Bounds 650 tall; bollard comment fixed.
+  - PlayMode swap under 1 s.
+- **Run-out:** left for the architect, as agreed.
+
+## The city: unchanged
+
+- Every shared-builder edit in this commit is behind `p.Gallery != null`: the hospital ring height, the base cradle light height, the bay and heavy-door light depth, and the data strip (the city's `else` branch is byte for byte the old box).
+- `ElPillars`, the garage's `Fill(Open)`, the Power mirror, the portal fill and the 2 m plinth parts are all in `MetroShowcase.cs`.
+- `MetroCamera`'s dt clamp only runs while `WalkStep` is set.
+- No city golden literal changed. Only the Showcase plan and info goldens were re-recorded. The chunk 8,8 golden is unchanged, which fits: that chunk lies north of the street, away from every fix.
+- Still no edits under Hardlight, Core or FrameMech. The three untracked `.meta` files and the modified `qa/runs/*.json` are still in the working tree: keep them out of the push.
+
+## New problems, newest first
+
+### R2-1. MUST-FIX: the new El pillar at x 700 stands inside a market lot
+
+`ElPillars` adds a 4 x 4 x 36 m pillar and a cross beam at x 698 to 702, z -56 to -52. `SlumField(656, -100, 720, -36)` fills x 688 to 720, z -68 to -36 with Market lots; the block from bx 688 runs to the slot edge, and the alley is x 680 to 688. So the pillar pierces a market lot whose roof is 8 to 32 m, with the beam showing above it. This is the same "pillar through a roof" defect round 1 fixed at the Chop Shop, moved 60 m east. It also breaks section 6, "lots never claim a pillar cell".
+
+`ElPillars_StayOutOfTheChopShop...` only checks x 576 to 640, so nothing catches it.
+
+**Do:** keep the pillar cell out of any lot. Either:
+- reserve it before `SlumField` claims cells (an Open or Street cell at x 696 to 704, z -56 to -48), or
+- shift the market's alley so the pillar stands in open ground, and keep the 72 m span (644 to 732 is 88 m, so one pillar is needed between them).
+
+Then make the test general: no El pillar box (from `MetroNetworks.Pillars` or `ElPillars`) overlaps a cell with `LotId != 0`, or any row's macro box other than its own.
+
+### R2-2. SHOULD: the BOARD has no raw test run for the round 1 fixes
+
+The Slice 3 note still says "508 total ... 60 `MetroShowcaseTests`" and PlayMode 25/25. The fixes add about 11 EditMode and 2 PlayMode tests and re-record the Showcase golden, but no new EditMode or PlayMode count is recorded.
+
+**Do:** have the implementer or verifier add the raw counts. The 17 city golden literals must still pass, and the Hardlight and Core suites must still pass.
+
+### R2-3. NIT: the Sodium test forbids Sodium on State rows; section 4's State palette lists "Sodium floods"
+
+The test passes today because the base and post draw no Sodium. But a later base floodlight would fail a rule the doc allows.
+
+**Do:** allow State, or note why the Showcase keeps State floods off.
+
+### R2-4. NIT (fun): the power plant's eye shot frames the wrong half
+
+`showcase-eye-power.png`: the stop's `FaceX` is the site's middle (x 1344), right at the east edge of the west-half towers. The shot shows one tower's flank filling half the frame, with the empty east yard and the pylon fence across the foreground.
+
+**Do:** aim the stop at the tower group's centre (about x 1252) for this row, so the hyperboloids read.
+
+## Round 2 must-fix list
+
+1. R2-1: the El pillar at x 700 inside a Market lot. Keep pillar cells out of lots, and add a general test that no El pillar overlaps a lot cell or another row's solid.
