@@ -62,3 +62,44 @@ The plan's Verify steps that are still open:
 - A `Shot(0)` capture.
 
 Must-fix: 1 (dev console restart unpauses the held raid), 2 (asset leaks per swap), 3 (concurrent city mesher workers), 4 (failed build leaves its root alive), 5 (range-box transforms test from the plan).
+
+## Round 2 (reviewer, 2026-11-07)
+
+Diff `1205036..HEAD`: b4f370b (code), 56f2c5c (tests), c8f6064 (docs and the landing capture). No Unity run.
+
+- `npm test` exits 0.
+- `git diff 68e4ecd..HEAD` on `Assets/Hardlight`, `Assets/Core`, `Assets/FrameMech` and the two city golden test files is still empty.
+
+### The five must-fix items from round 1
+
+1. **Dev console unholding the raid: fixed and tested.**
+   - `Hold()` now also sets `runner.Held`. `Restart` leaves `Held` alone, and `HlRunner.Update` steps only when both `!Paused` and `!Held`, so a `restart` or `level N` run from the console or from `unity command eval` cannot step a single tick.
+   - `HardlightLevel.Frame()` re-holds the raid and re-reads its marks when any of these changed: the raid itself, `Paused`, `CameraFree`, `Held`, `WavesOn`, or the HUD.
+   - Closing the console sets `Held` back to false (`DevHost.Toggle`). By then the guard has already put `Paused` back while the console was open, and it sets `Held` again on the next frame. The two settle; nothing flip-flops.
+   - The guard costs a few bool reads per frame and allocates nothing.
+   - The new test does `Runner.Restart()` from outside, then asserts `Paused` true again, which proves the guard ran.
+2. **Asset leak per swap: fixed and tested.**
+   - `Resources.UnloadUnusedAssets` runs after the old root is destroyed and before the next build. It never runs while a Hardlight runner is live. Hardlight's static caches (`UiSfx` with `HideAndDontSave`, `TripoKit`, the street-light glow) are held by static references and survive it.
+   - `MetroLabRunner.OnDestroy`, `MetroOverlays.OnDestroy` and the sandbox's `Teardown` now free their own meshes and materials.
+   - The count test bites: the implementer reports it fails without the unload (2514 meshes against 1686).
+3. **Two mesher workers: fixed by structure; the test cannot catch the race.**
+   - The worker `Task` is now static, so a new runner waits for the old one's last chunk.
+   - With domain reload off, the static outlives the Play session. That is harmless: the old task's closure checks the old instance's `generation`, which `OnDestroy` bumps, and it writes only to the old runner's queue. A finished or faulted task reads as `IsCompleted`.
+   - The new test compares live chunks and triangle counts. The race corrupts vertex positions through `c0..c3`, not triangle counts, so the test cannot fail on it. It is a fine smoke test, but not proof (nit A).
+4. **Failed build leaving its root alive: fixed and tested.** The host now tears down the level, destroys its root and resets the rig in the `catch`. `Index` and the overlays are cleared on every teardown. The test uses a null prefab and expects the exception, then loads the city and checks for one root, one camera and no `HlRunner`.
+5. **Range-box transforms: fixed and tested.** All 16 boxes are paired one to one by position, then position, rotation and lossy scale are compared. The test also asserts the ramp is there, so rotation is really checked.
+
+The round 1 nits are also done or written down: the cached `GUIStyle`, the indexed loop, the dropped tautology test, the GUID allowlist in `metrolab-check.mjs`, the bake fixes, `VoxPerM` used in both places, the TDD sections 2 and 6, the TDD-D33 built note, and the F1, F8, F9 and F11 row in the spec. The landing shot is now 250 m up and 70 m south. `slice2-landing.png` reads clearly through the haze; I looked at it.
+
+### New, all nits
+
+- **A.** `City_RebuiltInOneSwap_MeshesLikeACleanBuild` cannot detect the race it names, because triangle counts do not change. Rename it, or add an EditMode check that `MetroLabRunner`'s `worker` field is static (reflection), so nobody quietly makes it an instance field again. `Tests/PlayMode/Levels/MetroLevelPlayTests.cs`.
+- **B.** The console test never covers the console closing. Set `r.Held = false` after `Runner.Restart()`, which is what `DevHost.Toggle` does on close, and assert tick 0 after 10 frames.
+- **C.** `IMetroLevel.cs`: the comment for `Panel()` was pasted onto the end of the `Frame()` line, so the line has two comments and `Panel()` has none. Put it back.
+- **D.** After a failed build, the footer says "Loading FrameMech sandbox..." indefinitely: `Busy` is false and `Current` is null, so the "Loading" text shows. Show "failed: see Console" instead. `MetroLevelHost.OnGUI`.
+- **E.** After a failed build `levelRoot` is null, so on the next swap `had` is false and `UnloadUnusedAssets` is skipped. Whatever the half-built level made stays until a later swap. Set a flag in the `catch`. `MetroLevelHost.Run`.
+- **F.** `MetroLabRunner.OnDestroy` destroys the `sharedMesh` of every `MeshFilter` under the runner. That is correct today, because every one is a runtime mesh. A future primitive or asset mesh under the runner would be destroyed too. Keep a list of the meshes the runner owns instead.
+- **G.** Wording in `metrolab.md`, BOARD and TDD section 6: "the raid's music is muted". With `LoopMode` false there is no `HlGame`, so there is no `HlMusic`. What gets muted is `HlAmbience`'s beds and the cues. Say "ambience".
+- **H.** No one has timed a swap yet. `UnloadUnusedAssets` scans everything, so the verifier should time a swap against "about 3 s".
+
+Must-fix: none.
