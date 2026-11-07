@@ -48,7 +48,7 @@ Names stay, so nothing serialized moves. No runtime assembly has a define constr
 | Plan | `MetroPlan.Generate(MetroSettings)`: areas, highways, rail, sites, district sites, arterials, locals, streets, ramps, stations, metro, zones, trams, lots, types, ramps, roof caps, detail, networks, rail detail, draw, open props, nav, buckets |
 | Chunks | `MetroChunks.Chunk(plan, cx, cz, vm)` cuts any 64 m chunk from the plan on a worker `Task`; `MetroMesh.Build` meshes it; the main thread uploads |
 | Determinism | Integer maths; each system has its own `Rng`; same settings, same `PlanHash`. Same-build guarantee; nothing goes over a network |
-| Palette | `MetroInk`: `Ink` 1 to 26 unchanged, then GovRed 27, Sodium 28, Magenta 29 *(Slice 3, if kr0 accepts it)*. New colours are appended, so no box changes. `Ink.PadPaint` is `#ff4f9a` as well as `NeonPink`: a colour-role check must treat both as brand pink |
+| Palette | `MetroInk`: `Ink` 1 to 26 unchanged, then GovRed 27, Sodium 28, `CorpAccent` 29 *(Slice 3)*: every corporate accent uses that one entry, set to the proposed Magenta `#e23dd0` in one line, so kr0's answer changes one line. New colours are appended, so no box changes. `Ink.PadPaint` is `#ff4f9a` as well as `NeonPink`: a colour-role check must treat both as brand pink |
 | Knobs | `MetroSettings`: a struct of integers with `[Knob]` ranges; `Clamped()` forces them into range |
 
 ## 5 Rendering
@@ -88,7 +88,7 @@ Names stay, so nothing serialized moves. No runtime assembly has a define constr
 
 ## 7 Showcase Street *(Slice 3)*
 
-A `ShowcaseLevel : IMetroLevel`, hand-laid.
+A `ShowcaseLevel : IMetroLevel` (`Levels/ShowcaseLevel.cs`), hand-laid, Stage 1 only, last in the picker. It runs a `MetroLabRunner` with a plan-source field set to `MetroShowcase.Build` (null keeps the city's `MetroPlan.Generate`) and the runner's F2 panel off. `HasSeed` is false, so the host leaves `[` `]` R alone and the level reads `[` `]`, J, L, V in `Frame()`. Shots: 1 eye shot, 2 hero shot, 3 overview, 4 and 5 the street's ends. Rows ship with no kit cards first; the kit layer draws nothing for a code with no atlas rect.
 
 | Piece | File | Fact |
 | --- | --- | --- |
@@ -97,7 +97,7 @@ A `ShowcaseLevel : IMetroLevel`, hand-laid.
 | Plan entry | `MetroPlan` | A blank-plan factory, internal to Gen, that skips `Clamped()`: the plot is 1024 m wide and the knob floor is 1280. The spike's 1024 m plot uses the same entry |
 | Coordinates | Manifest | Metres from the axis. The axis sits on a cell centre, plan z 508, so section 8's ±4, ±20, ±36 fall on the 8 m grid |
 | New builders | `MetroBuildings` | Night Bazaar, Chop Shop, Uplink Crown, run-out, tunnel portal. The other rows reuse `Factory`, `Power`, `Data`, `Base`, `Hospital`, `Hq`, `Shop`, `SlumBlock` and the rail code |
-| Views | `Runtime/ShowcaseView.cs`, `Gen/Showcase/ShowcaseWalk.cs` | Stops, jump list, labels; `MetroCamera` gains a walking flag over the pure `ShowcaseWalk.Step` |
+| Views | `Levels/ShowcaseLevel.cs`, `Gen/Showcase/ShowcaseWalk.cs` | Stops, jump list, labels; `MetroCamera` gains a walking flag over the pure `ShowcaseWalk.Step`, eye 5.8 m, 8 m/s |
 
 `MetroLabRunner.Shot` assumes `Avenue`, `Plaza` and `Interchange` exist; stage 1 has none, so the Showcase uses stop shots instead. Overlays that read those fields need the same guard.
 
@@ -109,7 +109,7 @@ The manifest is written by hand. `tests/metrolab/metrolab-check.mjs` ties it to 
 | --- | --- |
 | Data | `Gen/Kit/KitPlacement.cs`: engine-free list of code, kind (Card or Mesh), position, facing, size, colour role. Built by the plan, deterministic, kept out of `PlanHash` so that adding trim moves no city golden; the Showcase has its own kit hash |
 | Cuts | `art/levels/megacity/cuts/kit-cuts.json` lists sheet, rectangle, code and a `words` flag. `tools/metrolab/cut_kit.py` keys the cream paper to alpha and packs one atlas; no tint, shop colours stay as drawn (kr0) to `unity/Assets/MetroLab/Art/Kit/` |
-| Draw | `Rendering/MetroKitLayer.cs` batches per 64 m chunk with `Graphics.RenderMeshInstanced`, near the camera only. Far chunks show no kit. `Rendering/Shaders/MetroInkCard.shader` is an alpha-cut card that writes depth and normals, so the Sobel outline sees it |
+| Draw | `Runtime/MetroKitLayer.cs` (Runtime, because `.Rendering` cannot see Gen's `KitPlacement`) batches per 64 m chunk with `Graphics.RenderMeshInstanced`, near the camera only. Far chunks show no kit. `Rendering/Shaders/MetroInkCard.shader` is an alpha-cut card that writes depth and normals, so the Sobel outline sees it |
 | Meshes | Six shapes built in code at start |
 
 ## 8 District spike *(Slice 4)*

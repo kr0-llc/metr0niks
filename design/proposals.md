@@ -52,6 +52,8 @@ The GDD keeps it TBD (GDD-D27); kr0 said on Oct 28 to leave it for now. The draf
 
 - **Metro Lab planning names (2026-11-07, city-planner, from `design/city-planning.md`):** developer terms and generic words, no lore ids, all proposed: Showcase Street (the gallery map), the wall road and State wall (the core's edge, with gates), the spine and fight street (district streets), the limb stall (shop kind, renamed from "chop shop" because that name is now `place.chop-shop`). Also proposed: a third MetroLab glow, Magenta `#e23dd0`, separate from brand pink, for corporate ads and accent light (kr0 has not answered). Shop neon is settled: kr0 kept the drawn colours (2026-11-07), so there is no tint at cut. "Megacity" and the preset names are working words, not lore.
 
+- **Power plant ownership vs lore (2026-11-07, architect, for the lore-writer):** `faction.government` says raids target government districts and systems, "power, surveillance, transit", but kr0 made the power plant megacorp-owned (Review Desk, 2026-11-07), so Showcase Street gives it Ochre beacons, not State red. Not a contradiction yet, but the lore-writer should settle it: does the State run the grid through a megacorp contractor, does a raid on power hit a megacorp asset, or does the entry's "power" mean State distribution (substations, pylons) rather than the plant? Nothing in the GDD changes.
+
 ### Later (kr0, 2026-11-06)
 
 - **Wave density on the larger map:** the same enemy counts cover a larger floor on a bigger district. Options: raise the level-1 counts, add a co-op multiplier, or let the sweep decide. kr0: later.

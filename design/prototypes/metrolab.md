@@ -11,7 +11,7 @@ Updated Nov 7, 2026 · architect, for kr0 · A lab, not a build of the GDD's rul
 | Scene | `unity/Assets/MetroLab/Scenes/MetroLab.unity`. Editor only, never in Build Settings |
 | Stack | Unity 6000.6.5f1, URP 17.6, Input System; IMGUI panels |
 | Look | Each level brings its own: Hardlight's ink for its level, plain URP Lit for the sandbox, and for the city Metro Lab's own ink stack (`MetroLab/InkLit`, `MetroLab/InkOutline`, script-enqueued outline, haze and paper). No shared renderer asset is edited |
-| Unit | The **6.5 m mech**, matching Hardlight (kr0, 2026-11-07). A blockout proxy stands in; it is not drivable *(the marker is 6.5 m since Slice 2)*. City street numbers in `design/city-planning.md` are still sized for 8 m |
+| Unit | The **6.5 m mech**, matching Hardlight (kr0, 2026-11-07). A blockout proxy stands in; it is not drivable (the marker is 6.5 m since Slice 2). The procedural city keeps its street and network numbers sized for the 8 m mech (`design/city-planning.md` sections 1, 7): a space that fits 8 m fits 6.5 m. Showcase Street and the district spike are sized for 6.5 m (sections 8, 9) |
 | Who plays it | kr0 and the crew, in the Editor |
 
 ## Scale and generated sizes (procedural city)
@@ -34,14 +34,16 @@ A picker of whole levels (Slice 2, built). P opens the list (click, or Up, Down,
 | Hardlight's level (default, loads on Play) | The real district: Hardlight's own generator, views, dressing and ink, through a real `HlRunner` held still, with no title or HUD. Hardlight itself does not change. The Breaker stands at the insertion. The district is Hardlight's one fixed layout (seed 4; `HlRunner.Restart` always builds it), so there is no seed key | none | Overlays (bounds, labelled marks) | Hardlight's |
 | FrameMech sandbox | The test range of `FrameMechPrototype`: floor, blocks, ramp, 8 crates, sun. No mech or guns, so it loads without the FRAME pack | none | Overlays | URP Lit, as in that scene |
 | Procedural city | The generator, kept and maintained: the whole map from a seed, with F2 knobs and presets below, and overlays for networks, zones, labels and the graph | `[` `]`, R | All knobs and presets | Metro Lab's ink |
-| Showcase Street *(Slice 3)* | Hand-laid, see below | none | Labels | Metro Lab's ink |
+| Showcase Street *(Slice 3)* | Hand-laid Stage 1, see below; last in the picker | none (`[` `]` step stops) | Row list and labels | Metro Lab's ink |
 
 City settings and seed survive a swap to another level and back.
 
 **Showcase Street (*Slice 3*).** `design/city-planning.md` section 8: one straight street, a walk through society from the Chop Shop to the Ministry, each row of section 4 standing once at true scale. Stage 1 is x 400 to 1904, with the El and the Cross line; stage 2 adds the interchange, depot, avenue, plaza, State Crown and Ministry.
 
-- **Getting to an item:** walk it (V), step stop to stop (`[` `]`), or pick from the jump list (J). A stop's eye shot is 48 m out at 16 m up (1); its hero shot pulls back until the top fits (2).
-- **Walk:** at the mech's head height, 8 m/s, held to the macro walk (no walking through lots). Stage 1 is about 3 minutes end to end.
+- **Getting to an item:** walk it (V), step stop to stop (`[` `]`), or pick from the jump list (J). A stop's eye shot is 48 m out at 16 m up (1); its hero shot pulls back until the top fits (2); 3 is the overview, 4 and 5 the two ends of the street.
+- **Walk:** eye at 5.8 m (the 6.5 m marker's head), 8 m/s, held to the macro walk (no walking through lots). Stage 1 is about 3 minutes end to end.
+- **Before the kit cuts:** every row ships as voxels, plinth objects and six code-built roof meshes; wall cards (signs, posters, ads, trim) appear when ASSET-042's cuts land.
+- **Corporate accent:** one palette entry, `MetroInk.CorpAccent`, proposed Magenta `#e23dd0`, which kr0 has not answered; the answer is a one-line change.
 - **Label:** set in engine. Row number, name, spec id, status; a proposed name says proposed; a row with no canon art says so. L toggles labels.
 - **Fixed placement:** the street's coordinates, from the axis in metres, are the manifest's. The Showcase is one fixed plan with its own golden hash.
 - **Placement fact not in the planning doc:** the security base's surveillance spire stands at z -168 or further south, so that the HQ and Crown across the street are outside its 192 m clearance. The Showcase's overlap check runs per layer (ground, deck), because the terminal and junction hall stand over other rows on purpose.
