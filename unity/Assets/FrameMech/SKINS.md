@@ -1,18 +1,21 @@
-# FrameMech skin
+# FrameMech skins
 
-One skin, **Breaker**, reused from Hardlight (kr0, 2026-11-07: "just do like 1, maybe reuse the breaker skin from hardlight"). K flips between it and the pack's own camo ("Pack stock"); the target mechs always wear the stock camo. Proposed, like the rest of the lore until kr0 accepts it.
+Seven skins, K cycles them (kr0, 2026-11-07: "include all the skins"). Breaker is the first and the default, reused from Hardlight; the rest come from the faction pages of the lore bible. **All proposed**: nothing here is canon until kr0 accepts it. The target mechs always wear State Security, so the pilot's skin stands out.
 
-| Part | Colour | From |
-| --- | --- | --- |
-| Armour plates | dusty pink, dark `#9c5c78` to light `#eea6bc` | `TripoKit.CrewPalettes` "breaker" body, the ramp Hardlight's `GradeCrew` uses |
-| Frame, cockpit, weapons | slate, brightened toward `#8a93a3` | the same palette's accent (`#4a5468` to `#8a93a3`) |
-| Lights | magenta | the eye and exhaust glow of `art/characters/breaker/canon/turnaround-v1.jpg` |
-| Marks (where the pack has orange) | cyan `#7fe3dc` | the cyan graffiti of the canon art |
+| Skin | Lore | Plates | Marks | Lights |
+| --- | --- | --- | --- | --- |
+| **Breaker** | `frame.breaker`, `faction.crew`: Hardlight's crew palette (`TripoKit.CrewPalettes`), canon art `art/characters/breaker/canon/turnaround-v1.jpg` | dusty pink, `#9c5c78` to `#eea6bc`; frame and weapons slate (`#4a5468` to `#8a93a3`) | cyan `#7fe3dc` | magenta |
+| Krew Pink | `faction.crew`: the Krew's brand pink and cyan | pink `#e0407f` | cyan | cyan |
+| Krew Stolen | `faction.crew`, `place.chop-shop`: a stolen mech stripped and rewired for a night raid | dark slate `#2b303b` | pink `#ff4f9a` | pink |
+| State Security | `faction.government`, `enemy.enforcer`: the State's units turn red on dark gunmetal (LORE-D1) | red `#b01e28` | black | red |
+| State Clinical | `faction.government`: clinical white, blue and sodium orange are the State's districts | white `#e4e9ee`, semi-gloss | blue `#2f6fd6` | sodium orange |
+| Megacorp Gloss | `faction.megacorps`: ads in glossy cyan and magenta | cyan `#1cc4d6`, high gloss | magenta `#ff2fb0` | magenta |
+| Pack stock | The pack's own camo, set by the look (1-6) | by look | | |
 
-Lore: `frame.breaker`, `faction.crew`. Looks best in the ink look (1), where the plates sit like the canon turnaround.
-
-How it is made: `Editor/FmSkinAssets.cs` runs a half-size copy of the pack's plate texture (`Plates_M_Khaki_Color`) through the two-colour ramp, so panel lines and wear stay as light and dark; the orange markings take the mark colour. It also makes white copies of the three emissive maps so the skin can recolour the lights. The copies live in `Skins/` (under 2 MB); the pack's own files are only read. They are derived from the pack, so the same licence limit applies: private repository only (see `SOURCES.md`).
+How they are made: `Editor/FmSkinAssets.cs` runs a half-size copy of the pack's plate texture (`Plates_M_Khaki_Color`) through a two-colour ramp, so panel lines and wear stay as light and dark; the orange markings take the mark colour. Breaker uses Hardlight's own ramp; the other skins give one plate colour and the ramp is a darker and a lighter step of it. It also makes white copies of the three emissive maps so each skin can recolour the lights. The copies live in `Skins/` (about 6 MB); the pack's own files are only read. They are derived from the pack, so the same licence limit applies: private repository only (see `SOURCES.md`).
 
 Gotcha: the pack's shader is Autodesk Interactive, which reads `_MainTex` and `_Color`, not URP Lit's `_BaseMap` and `_BaseColor`.
 
-The first five skins I made (Krew Pink, Krew Stolen, State Security, State Clinical, Megacorp Gloss) are retired, not deleted: textures in `Skins/_retired/`, captures in `art/frame-mech/skins/_retired/`. Change the colours in `Editor/FmSkinTable.cs`, delete `Skins/Plate_Breaker.jpg` if the ramp or mark colour changed, and run Metr0niks > FrameMech > Build Scene.
+History: the first five skins were made on 2026-11-07, cut to Breaker alone when kr0 asked for "like 1", and restored the same day when kr0 asked for all of them.
+
+Change a colour in `Editor/FmSkinTable.cs`, delete the matching `Skins/Plate_*.jpg` if its plate or mark colour changed, and run Metr0niks > FrameMech > Build Scene.

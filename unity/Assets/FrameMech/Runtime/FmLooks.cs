@@ -36,7 +36,7 @@ namespace FrameMech
         public Color InkTint = new Color(1.25f, 1.25f, 1.3f);
         [Header("Skins (K cycles; Dressed roots wear FoeSkin)")]
         public FmSkin[] Skins;
-        public int FoeSkin = 1;
+        public int FoeSkin = 3;
         public Material PlateTemplate;
         public Texture2D GlowPlates, GlowCabine, GlowFrame;
 
