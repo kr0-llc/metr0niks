@@ -152,7 +152,7 @@ kr0 2026-11-06 "do all of it". Rules touched: none (TDD-D28 accepted, D26 values
 | Hardlight UI review (design only) | none | Page published 2026-11-03: https://claude.ai/artifact/Mtp1t3PtjXwtA7MKQwGgf7 . **kr0 marked (2026-11-03 19:41Z):** `feedback/human/2026-11-03-hardlight-ui-marks.md`: title A (animated diorama backdrop), garage B, briefing A, extract A, report A, pause A + settings B, Netsight fix (Tab toggles, Esc only pauses), five of six rules kept. Spooky J and Dz33 proposed in `lore/_proposed/`; character sheets ASSET-036 to 038 round 1 in review at https://claude.ai/artifact/T8h1bF2bPqigWzee6aY5K7 (`art/reviews/ASSET-036-038-crew-r1.html`); Dao and Spooky J second takes and the Netsight ink concept ASSET-039 not run (Scenario rate limit, one image per ~55 min), prompts ready. For the Hardlight lead to plan when kr0 schedules UI work. Handoff if moving orgs: `research/2026-11-03-hardlight-ui-review/HANDOFF.md` |
 | Hardlight phase 2 | none yet | Plan: `decisions/2026-11-02-hardlight-phase-2-plan.md`. Roster (sniper, tick drone, Bulwark, wave-3 boss), legacy split, Netsight redesign and mech 6.5 m are built; items pack A and QA passes continue |
 | Shared rules core (TDD-D26) | `unity/Assets/Core/**` | Accepted by kr0, built through stage 6: `decisions/2026-11-02-shared-rules-core.md` |
-| Metro Lab (generative metropolis) | `unity/Assets/MetroLab/**` | Paused. Expansion, scale and ink pass Done (2026-11-02, EditMode 532/532) |
+| Metro Lab (generative metropolis) | `unity/Assets/Legacy/MetroLab/**` | Restarting 2026-11-07 as a prototype (level design, procedural maps, building showcase); handoff `research/2026-11-07-metro-lab-handoff.md` |
 
 ## Blackout and Netsight upgrades: verified in Unity (2026-11-05)
 
