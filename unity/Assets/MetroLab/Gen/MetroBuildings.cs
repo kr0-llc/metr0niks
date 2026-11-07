@@ -641,7 +641,7 @@ namespace Metr0niks.MetroLab
             var B = p.Boxes; int y = Capped(p, l, (l.X0 + l.X1) / 2, (l.Z0 + l.Z1) / 2);
             Ring(B, l.X0 + 8, l.Z0 + 8, l.X1 - 8, l.Z1 - 8, y, Ink.Holo, 4);           // the hologram crown
             Ring(B, l.X0 + 8, l.Z0 + 8, l.X1 - 8, l.Z1 - 8, y + 6, Ink.Holo, 8);
-            B.Add(new Box(l.X0, 8, l.Z0 - 2, l.X0 + System.Math.Min(32, l.X1 - l.X0), 14, l.Z0, (l.Id & 1) == 0 ? Ink.NeonPink : Ink.NeonCyan));   // podium ad
+            B.Add(new Box(l.X0, 8, l.Z0 - 2, l.X0 + System.Math.Min(32, l.X1 - l.X0), 14, l.Z0, p.Gallery != null ? MetroInk.CorpAccent : (l.Id & 1) == 0 ? Ink.NeonPink : Ink.NeonCyan));   // podium ad (Showcase: the corporate magenta)
         }
 
         internal static void Hospital(MetroPlan p, Lot l)
@@ -726,7 +726,7 @@ namespace Metr0niks.MetroLab
                 int x = s.X0 + 40 + (c * (w - 80)) / System.Math.Max(1, chimneys - 1), z = s.Z0 + 48 + 24 + (c & 1) * 32, top = 120 + 8 * r.Range(0, 11);
                 p.Discs.Add(new Disc(x, z, 0, 5, 0, top, Ink.Slate, true));
                 p.Discs.Add(new Disc(x, z, 0, 5, top, top + 6, Ink.Rust, true));
-                B.Add(new Box(x - 1, top + 6, z - 1, x + 1, top + 8, z + 1, MetroInk.GovRed));
+                B.Add(new Box(x - 1, top + 6, z - 1, x + 1, top + 8, z + 1, p.Gallery != null ? Ink.Ochre : MetroInk.GovRed));   // corporate chimneys use Ochre (Showcase)
                 s.Chimneys++;
             }
             // the loading yard: robot-arm gantries, sodium lamps, a showroom with a giant cyan holo limb
@@ -740,6 +740,17 @@ namespace Metr0niks.MetroLab
             B.Add(new Box(sx, 0, sz, sx + 32, 24, sz + 24, Ink.Glass, true));
             B.Add(new Box(sx + 8, 24, sz + 10, sx + 12, 48, sz + 14, Ink.NeonCyan)); B.Add(new Box(sx + 8, 44, sz + 10, sx + 28, 48, sz + 14, Ink.NeonCyan));
             B.Add(new Box(sx + 24, 32, sz + 10, sx + 28, 44, sz + 14, Ink.NeonCyan));
+        }
+
+        // Showcase Street: eight Ochre beacons round the rim of a cooling tower's top ring (megacorp-owned, so no red).
+        static void PowerRing(MetroPlan p, int cx, int cz, int rb, int top, int waist)
+        {
+            int dy = top - 8 - waist, span = top - waist, rr = rb * 2 / 3 + (rb / 3) * dy * dy / (span * span);
+            for (int a = 0; a < 360; a += 45)
+            {
+                int x = cx + rr * Geo.Cos(a) / 4096, z = cz + rr * Geo.Sin(a) / 4096;
+                p.Boxes.Add(new Box(x - 1, top, z - 1, x + 1, top + 2, z + 1, Ink.Ochre));
+            }
         }
 
         // Hyperboloid cooling towers (stacked rings, waist at 2/3 height), a reactor dome, halls and a switchyard.
@@ -759,7 +770,8 @@ namespace Metr0niks.MetroLab
                     int rr = rb * 2 / 3 + (rb / 3) * dy * dy / (span * span);
                     p.Discs.Add(new Disc(cx, cz, rr - 3, rr, y, y + 8, Ink.Stone, true));
                 }
-                B.Add(new Box(cx - 1, top, cz - rb * 2 / 3, cx + 1, top + 2, cz - rb * 2 / 3 + 2, MetroInk.GovRed));
+                B.Add(new Box(cx - 1, top, cz - rb * 2 / 3, cx + 1, top + 2, cz - rb * 2 / 3 + 2, p.Gallery != null ? Ink.Ochre : MetroInk.GovRed));   // megacorp-owned: Ochre beacons, no GovRed (Showcase)
+                if (p.Gallery != null) PowerRing(p, cx, cz, rb, top, waist);
                 p.Discs.Add(new Disc(cx, cz, 0, rb * 2 / 3 - 4, top - 2, top, Ink.Cream));   // a pale steam cap
                 s.Towers++; s.TowerTop = System.Math.Max(s.TowerTop, top);
             }
@@ -778,12 +790,12 @@ namespace Metr0niks.MetroLab
                 int z0 = s.Z0 + 16 + h * pitch, z1 = z0 + pitch - 12, top = 48 + 8 * r.Range(0, 3);
                 if (z1 > s.Z1 - 16) break;
                 B.Add(new Box(s.X0 + 16, 0, z0, s.X1 - 48, top, z1, (h & 1) == 0 ? Ink.Indigo : Ink.Slate, true));
-                B.Add(new Box(s.X0 + 16, 20, z0 - 1, s.X1 - 48, 22, z0, Ink.NeonCyan));                  // status strip
+                B.Add(new Box(s.X0 + 16, 20, z0 - 1, s.X1 - 48, 22, z0, p.Gallery != null ? Ink.WinWarm : Ink.NeonCyan));   // status strip (Showcase: WinWarm)
                 for (int x = s.X0 + 24; x + 8 < s.X1 - 48; x += 16) B.Add(new Box(x, top, z0 + 8, x + 8, top + 4, z1 - 8, Ink.Slate, true));   // roof fans
                 s.Halls++;
             }
             for (int k = 0; k < 2; k++) p.Discs.Add(new Disc(s.X1 - 24, s.Z0 + 40 + k * 64, 0, 8, 0, 96, Ink.Stone, true));   // cooling stacks
-            for (int x = s.X0; x < s.X1; x += 32) B.Add(new Box(x, 0, s.Z0 - 2, x + 2, 6, s.Z0, MetroInk.GovRed));          // fence lamps
+            for (int x = s.X0; x < s.X1; x += 32) B.Add(new Box(x, 0, s.Z0 - 2, x + 2, 6, s.Z0, p.Gallery != null ? Ink.Ochre : MetroInk.GovRed));   // fence lamps (Showcase: Ochre)
         }
 
         // The security base: a command bunker with the searchlight spire, a drone hive with launch cradles, a row of
@@ -803,7 +815,7 @@ namespace Metr0niks.MetroLab
             for (int a = 0; a < 360; a += 30)
             {
                 int x = bx + 32 + 6 * Geo.Cos(a) / 4096, z = bz + 32 + 6 * Geo.Sin(a) / 4096, y = sh - 2 * (a / 90);
-                B.Add(new Box(x - 1, y, z - 1, x + 1, y + 2, z + 1, (a / 30 & 1) == 0 ? Ink.WinWarm : MetroInk.GovRed));   // searchlights and camera eyes
+                B.Add(new Box(x - 1, y, z - 1, x + 1, y + 2, z + 1, p.Gallery != null || (a / 30 & 1) != 0 ? MetroInk.GovRed : Ink.WinWarm));   // searchlights and camera eyes (Showcase: all red)
                 s.SpireLights++;
             }
             // drone hive: a tower with launch cradles at three levels
@@ -924,7 +936,7 @@ namespace Metr0niks.MetroLab
             for (int k = 0; k < 6; k++)
             {
                 int ox = (k % 3) * 3 - 1, oz = (k / 3) * 4;
-                p.Boxes.Add(new Box(x + ox, top - oz, z + 1 + (k & 1) * 4, x + ox + 2, top - oz + 2, z + 3 + (k & 1) * 4, (k & 1) == 0 ? MetroInk.GovRed : Ink.WinWarm));
+                p.Boxes.Add(new Box(x + ox, top - oz, z + 1 + (k & 1) * 4, x + ox + 2, top - oz + 2, z + 3 + (k & 1) * 4, (k & 1) == 0 || p.Gallery != null ? MetroInk.GovRed : Ink.WinWarm));   // Showcase: all red
             }
             p.Spires.Add((x + 4, z + 4));
         }

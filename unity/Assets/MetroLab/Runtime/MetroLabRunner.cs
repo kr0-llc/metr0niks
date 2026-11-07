@@ -91,7 +91,7 @@ namespace Metr0niks.MetroLab
                 uint k = MetroInk.Rgb[i];
                 var col = new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f);
                 var m = new Material(inkLit != null ? inkLit : fallback) { name = "metro ink " + i };
-                bool neon = i == Ink.NeonPink || i == Ink.NeonCyan || i == Ink.Holo;   // the only saturated light
+                bool neon = i == Ink.NeonPink || i == Ink.NeonCyan || i == Ink.Holo || i == MetroInk.CorpAccent;   // the only saturated light
                 bool window = i == Ink.Glass || i == Ink.WinWarm || i == Ink.WinCyan;
                 if (window) { m.SetFloat("_WindowMode", i == Ink.Glass ? 1 : i == Ink.WinWarm ? 2 : 3); m.SetColor("_BaseColor", col); }   // the shader draws panes, frames and the lit subset
                 else if (MetroInk.Glows(i))

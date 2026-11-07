@@ -631,5 +631,133 @@ namespace Metr0niks.MetroLab.Tests
             var c = MetroPlan.Generate(4);
             Assert.AreEqual(MetroPlan.HeightCap, c.YMax); Assert.IsNull(c.Gallery);
         }
+        // ---- colour roles (city-planning.md section 4, check 6): who may wear which light
+
+        // Which zone's rules a box answers to: the plinth strip by its stretch, else the row that built it, else the networks (decks at 36 m and up).
+        static RowClass ClassOf(int k)
+        {
+            var b = P.Boxes[k];
+            int z0 = b.Z0 - A, z1 = b.Z1 - A;
+            bool strip = (z0 >= 28 && z1 <= 36) || (z0 >= -36 && z1 <= -28);
+            if (strip) foreach (var st in ShowcaseManifest.Stretches) if (b.X0 >= st.X0 && b.X1 <= st.X1 && st.North == (z0 >= 0)) return st.Class;
+            foreach (var o in G.Owners) if (k >= o.Box0 && k < o.Box1) return ShowcaseManifest.Find(o.Row).Class;
+            Assert.GreaterOrEqual(b.Y0, 36, $"an emissive box with no owner: x {b.X0}..{b.X1}, z {z0}..{z1}, y {b.Y0}..{b.Y1}, colour {b.Colour}");
+            return RowClass.Transit;
+        }
+
+        static void Each(System.Func<byte, bool> pick, System.Action<RowClass, Box> check)
+        {
+            for (int k = 0; k < P.Boxes.Count; k++) { var b = P.Boxes[k]; if (pick(b.Colour)) check(ClassOf(k), b); }
+        }
+
+        [Test] public void BrandPink_IsOneColour_NeonPink_And_PadPaint()
+        {
+            Assert.AreEqual(0xff4f9aU, Ink.Rgb[Ink.NeonPink]); Assert.AreEqual(0xff4f9aU, Ink.Rgb[Ink.PadPaint]);
+            Assert.AreEqual(Ink.Rgb[Ink.NeonPink], MetroInk.Rgb[Ink.PadPaint]);
+        }
+
+        [Test] public void BrandPink_StandsOnlyOnSlumAndKrewPlaces_ShopsTagsAndTheKr0Sign()
+        {
+            int n = 0;
+            Each(c => c == Ink.NeonPink || c == Ink.PadPaint, (cls, b) => { n++; Assert.IsTrue(cls == RowClass.Slum || cls == RowClass.Krew, $"brand pink on a {cls} box: x {b.X0}, z {b.Z0 - A}, y {b.Y0}"); });
+            Assert.Greater(n, 20, "shop neon, the Chop Shop, tags and the kr0 sign");
+        }
+
+        [Test] public void GovRed_StandsOnlyOnStateRows_ThePowerPlantIncluded()
+        {
+            int n = 0;
+            Each(c => c == MetroInk.GovRed, (cls, b) => { n++; Assert.AreEqual(RowClass.State, cls, $"GovRed on a {cls} box: x {b.X0}, z {b.Z0 - A}, y {b.Y0}"); });
+            Assert.Greater(n, 8, "the base, the police post, the spire");
+            foreach (var b in BoxesOf(17)) Assert.AreNotEqual(MetroInk.GovRed, b.Colour, "the power plant is megacorp-owned");
+            foreach (var b in BoxesOf(15)) Assert.AreNotEqual(MetroInk.GovRed, b.Colour, "corporate chimneys use Ochre");
+            foreach (var b in BoxesOf(16)) Assert.AreNotEqual(MetroInk.GovRed, b.Colour, "the data fence uses Ochre");
+        }
+
+        [Test] public void CorpAccent_IsOneEntry_AndStandsOnlyOnCorpRowsAndTheirPlinths()
+        {
+            Assert.AreEqual(29, MetroInk.CorpAccent); Assert.AreEqual(0xe23dd0U, MetroInk.Rgb[MetroInk.CorpAccent]);
+            Assert.IsTrue(MetroInk.Glows(MetroInk.CorpAccent));
+            for (int c = 1; c < MetroInk.Rgb.Length; c++) if (c != MetroInk.CorpAccent) Assert.AreNotEqual(MetroInk.Rgb[MetroInk.CorpAccent], MetroInk.Rgb[c], $"magenta is its own entry (also {c})");
+            Assert.AreNotEqual(Ink.Rgb[Ink.NeonPink], MetroInk.Rgb[MetroInk.CorpAccent], "never brand pink");
+            int n = 0;
+            Each(c => c == MetroInk.CorpAccent, (cls, b) => { n++; Assert.IsTrue(cls == RowClass.Corp || cls == RowClass.Stacks, $"magenta on a {cls} box: x {b.X0}, z {b.Z0 - A}"); });
+            Assert.GreaterOrEqual(n, 8, "the HQ podium ad, its bollards, vending machines and kiosks");
+            bool ad = false; foreach (var b in BoxesOf(20)) ad |= b.Colour == MetroInk.CorpAccent && b.Y0 == 8;
+            Assert.IsTrue(ad, "the HQ podium ad");
+        }
+
+        [Test] public void Cyan_StandsOnlyWhereTheTableAllowsIt()
+        {
+            int n = 0;
+            Each(c => c == Ink.NeonCyan || c == Ink.WinCyan || c == Ink.Holo, (cls, b) =>
+            {
+                n++;
+                Assert.IsTrue(cls == RowClass.Corp || cls == RowClass.Medical || cls == RowClass.Foundry || cls == RowClass.Slum || cls == RowClass.Krew || cls == RowClass.Transit, $"cyan on a {cls} box: x {b.X0}, z {b.Z0 - A}, y {b.Y0}");
+            });
+            Assert.Greater(n, 20);
+            foreach (var b in BoxesOf(16)) Assert.AreNotEqual(Ink.NeonCyan, b.Colour, "the data centre's status strip is WinWarm");
+            int warm = 0; foreach (var b in BoxesOf(16)) if (b.Colour == Ink.WinWarm && b.Y0 == 20) warm++;
+            Assert.Greater(warm, 0);
+        }
+
+        [Test] public void Hospital_KeepsItsCyanRing_And_NoRedCross()
+        {
+            bool ring = false; foreach (var d in DiscsOf(19)) ring |= d.Colour == Ink.NeonCyan;
+            Assert.IsTrue(ring);
+            foreach (var b in BoxesOf(19)) Assert.AreNotEqual(MetroInk.GovRed, b.Colour);
+        }
+
+        [Test] public void SearchlightsOnTheBaseAndTheSpire_AreAllRed()
+        {
+            int lights = 0;
+            foreach (var b in BoxesOf(14)) if (b.Colour == Ink.WinWarm) Assert.Fail("a white light on the surveillance spire");
+            foreach (var b in BoxesOf(14)) if (b.Colour == MetroInk.GovRed) lights++;
+            Assert.AreEqual(6, lights);
+            var spire = new List<Disc>(DiscsOf(18)).Find(d => d.Y1 == 192);
+            int red = 0;
+            foreach (var b in BoxesOf(18))
+                if (b.X1 - b.X0 == 2 && b.Z1 - b.Z0 == 2 && b.Y1 - b.Y0 == 2 && b.Y0 >= spire.Y1 - 12 && System.Math.Abs(b.X0 + 1 - spire.CX) <= 8) { Assert.AreEqual(MetroInk.GovRed, b.Colour, "a spire light"); red++; }
+            Assert.AreEqual(12, red, "twelve lights round the spire");
+        }
+
+        [Test] public void LotWindows_WinCyan_StandOnlyOnCorpLots_AndNoLotCarriesNeon()
+        {
+            foreach (var l in P.Lots)
+            {
+                if (l == null) continue;
+                Assert.IsFalse(l.Neon, $"lot {l.Id}: no strip of neon by dice");
+                if (l.Window == Ink.WinCyan) Assert.IsTrue(l.Zone == Zone.Xenu, $"lot {l.Id} ({l.Use}) has cyan windows off a corporate lot");
+            }
+        }
+
+        [Test] public void CrewTags_ClimbOnlySlumAndMarketLots()
+        {
+            Assert.IsTrue(G.Tags(new Lot { Use = Use.Slum })); Assert.IsTrue(G.Tags(new Lot { Use = Use.Market }));
+            foreach (var u in new[] { Use.Mega, Use.Hq, Use.Hospital, Use.Post, Use.Ordinary, Use.Ministry }) Assert.IsFalse(G.Tags(new Lot { Use = u }), u.ToString());
+            // in the voxels: the megablock shows no pink or cyan tag low on its walls
+            var mega = P.Lots.Find(l => l != null && l.Use == Use.Mega);
+            var g = MetroChunks.Window(P, mega.X0, mega.Z0, mega.X0 + 64, mega.Z0 + 64, 1, 16);
+            for (int i = 0; i < g.Cells.Length; i++) { Assert.AreNotEqual(Ink.NeonPink, g.Cells[i], "no pink tag on the megablock"); Assert.AreNotEqual(Ink.NeonCyan, g.Cells[i], "no cyan tag on the megablock"); }
+        }
+
+        [Test] public void CityPlan_KeepsItsOldColours_TheRolesAreTheGalleryOnly()
+        {
+            // the city's power plant still has a GovRed beacon and its data strip is NeonCyan: moving them would move the Default goldens
+            var city = MetroPlan.Generate(MetroSettings.Default(4));
+            bool red = false, cyanStrip = false;
+            foreach (var b in city.Boxes) { red |= b.Colour == MetroInk.GovRed; cyanStrip |= b.Colour == Ink.NeonCyan && b.Y0 == 20 && b.Y1 == 22; }
+            Assert.IsTrue(red && cyanStrip);
+            foreach (var b in city.Boxes) Assert.AreNotEqual(MetroInk.CorpAccent, b.Colour, "the city draws no magenta");
+        }
+
+        // ---- the plan's golden, recorded when the colour roles landed (2026-11-07)
+
+        [Test] public void ShowcasePlan_MatchesItsGolden()
+        {
+            Assert.AreEqual(GoldenPlan, P.PlanHash(), $"plan hash: got 0x{P.PlanHash():x16}UL");
+            Assert.AreEqual(GoldenInfo, G.Hash(P), $"showcase hash: got 0x{G.Hash(P):x16}UL");
+            Assert.AreEqual(GoldenChunk, MetroChunks.Chunk(P, 8, 8, 2).Hash(), $"chunk 8,8 vm 2: got 0x{MetroChunks.Chunk(P, 8, 8, 2).Hash():x16}UL");
+        }
+        const ulong GoldenPlan = 0xc409384b0598a83bUL, GoldenInfo = 0x958af348600b9abfUL, GoldenChunk = 0xd292a3fc57a1e988UL;
     }
 }

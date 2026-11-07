@@ -460,6 +460,7 @@ namespace Metr0niks.MetroLab
             var lot = MakeLot(p, 1568, 36, 1664, 132, HqTop, Use.Hq, Zone.Xenu, Ink.Glass, Ink.WinCyan, Ink.Cream, Ink.Cream, 45);
             MetroBuildings.Silhouette(p, lot);
             MetroBuildings.Hq(p, lot);
+            for (int x = 1572; x < 1664; x += 24) Bx(p, x, 0, 34, x + 2, 2, 36, MetroInk.CorpAccent);   // the forecourt's bollards: magenta, unlit
         }
 
         // ---- row 21: the megacorp Uplink Crown (place.uplink-crowns): a tapering lattice, stacked dishes under one giant dish, guy cables ----
@@ -586,8 +587,8 @@ namespace Metr0niks.MetroLab
                     switch (n % 3)
                     {
                         case 0: Bx(p, cx - 1, 2, zc - 1, cx + 1, 7, zc + 1, Ink.Slate); Bx(p, cx - 1, 7, zc - 1, cx + 2, 8, zc + 1, MetroInk.Sodium); break;      // lamp post 6 m
-                        case 1: for (int v = 0; v < 3; v++) Bx(p, cx - 3 + v * 2 + (v > 0 ? 0 : 0), 2, zc - 1, cx - 3 + v * 2 + 2, 5, zc + 1, v == 1 ? Ink.NeonCyan : Ink.Slate, true); break;   // three vending machines
-                        default: Bx(p, cx - 2, 2, zc - 2, cx + 2, 6, zc + 2, Ink.Slate, true); Bx(p, cx - 2, 6, zc - 2, cx + 2, 7, zc + 2, Ink.NeonCyan); break;   // kiosk 3.5 m
+                        case 1: for (int v = 0; v < 3; v++) { Bx(p, cx - 3 + v * 2, 2, zc - 1, cx - 3 + v * 2 + 2, 5, zc + 1, Ink.Slate, true); Bx(p, cx - 3 + v * 2, 3, zc + 1, cx - 3 + v * 2 + 2, 5, zc + 2, MetroInk.CorpAccent); } break;   // three vending machines
+                        default: Bx(p, cx - 2, 2, zc - 2, cx + 2, 6, zc + 2, Ink.Slate, true); Bx(p, cx - 2, 6, zc - 2, cx + 2, 7, zc + 2, MetroInk.CorpAccent); break;   // kiosk 3.5 m
                     }
                     break;
                 case "Foundry":
