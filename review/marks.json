@@ -648,6 +648,70 @@
       "at": "2026-11-05T22:39:13.478Z",
       "done": true,
       "done_note": "Moved out of content/text/_proposed/ ; three takes consolidated into one voice, also in lore/characters/char.dz33.md (commit b36f09e)."
+    },
+    "dec-tdd-d32": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "rev": "f10ef688",
+      "at": "2026-11-07T08:12:53.681Z",
+      "done": false
+    },
+    "q-metrolab-hardlight-feed": {
+      "mark": "A only",
+      "note": "do not change how the hardlight level works. im saying metrolab loads the same level from hardlight instead of the procedural level currently in metrolab. complete swap. its so we can load and showcase entire levels. include the sandbox level from the frameproject prototype as well. ",
+      "keep": [],
+      "rev": "16697c95",
+      "at": "2026-11-07T08:15:47.849Z",
+      "done": false
+    },
+    "q-metrolab-mech-scale": {
+      "mark": "Match Hardlight at 6.5 m",
+      "note": "",
+      "keep": [],
+      "rev": "35e43735",
+      "at": "2026-11-07T08:19:09.883Z",
+      "done": false
+    },
+    "q-metrolab-proposed-rules": {
+      "mark": "Yes (recommended)",
+      "note": "",
+      "keep": [],
+      "rev": "69979978",
+      "at": "2026-11-07T08:18:57.625Z",
+      "done": false
+    },
+    "q-metrolab-shop-neon": {
+      "mark": "Keep the drawn colours",
+      "note": "",
+      "keep": [],
+      "rev": "a7ff7762",
+      "at": "2026-11-07T08:17:11.445Z",
+      "done": false
+    },
+    "q-metrolab-sign-words": {
+      "mark": "Picture-only; rebuild the kr0 sign (recommended)",
+      "note": "",
+      "keep": [],
+      "rev": "4dbc3b35",
+      "at": "2026-11-07T08:16:40.363Z",
+      "done": false
+    },
+    "q-metrolab-small-colours": {
+      "mark": "answered",
+      "note": "go with recommended. powerplant is owned by megacorp.",
+      "keep": [],
+      "rev": "d3e66864",
+      "at": "2026-11-07T08:17:44.058Z",
+      "done": false
+    },
+    "text-2026-11-06-first-quests": {
+      "mark": "reject",
+      "note": "people don't say \"sodium orange\" in this world.",
+      "keep": [],
+      "rev": "17b46f92",
+      "at": "2026-11-07T07:44:16.284Z",
+      "done": false
     }
   }
 }
