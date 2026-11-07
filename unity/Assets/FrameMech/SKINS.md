@@ -4,12 +4,12 @@ Seven skins, K cycles them (kr0, 2026-11-07: "include all the skins"). Breaker i
 
 | Skin | Lore | Plates | Marks | Lights |
 | --- | --- | --- | --- | --- |
-| **Breaker** | `frame.breaker`, `faction.crew`: Hardlight's crew palette (`TripoKit.CrewPalettes`), canon art `art/characters/breaker/canon/turnaround-v1.jpg` | dusty pink, `#9c5c78` to `#eea6bc`; frame and weapons slate (`#4a5468` to `#8a93a3`) | cyan `#7fe3dc` | magenta |
-| Krew Pink | `faction.crew`: the Krew's brand pink and cyan | pink `#e0407f` | cyan | cyan |
-| Krew Stolen | `faction.crew`, `place.chop-shop`: a stolen mech stripped and rewired for a night raid | dark slate `#2b303b` | pink `#ff4f9a` | pink |
-| State Security | `faction.government`, `enemy.enforcer`: the State's units turn red on dark gunmetal (LORE-D1) | red `#b01e28` | black | red |
-| State Clinical | `faction.government`: clinical white, blue and sodium orange are the State's districts | white `#e4e9ee`, semi-gloss | blue `#2f6fd6` | sodium orange |
-| Megacorp Gloss | `faction.megacorps`: ads in glossy cyan and magenta | cyan `#1cc4d6`, high gloss | magenta `#ff2fb0` | magenta |
+| **Breaker** | `frame.breaker`, `faction.crew`: Hardlight's crew palette (`TripoKit.CrewPalettes`), canon art `art/characters/breaker/canon/turnaround-v1.jpg` | Hardlight's Breaker pink pushed hotter toward the canon art (`#9c4c6c` to `#f27aa8`; Hardlight's own is `#9c5c78` to `#eea6bc`), with slate and pale cyan panels; frame and weapons slate | cyan graffiti `#7fe3dc` and hot pink tags | magenta |
+| Krew Pink | `faction.crew`: the Krew's brand pink and cyan | hot pink with slate and cyan panels | cyan graffiti | cyan |
+| Krew Stolen | `faction.crew`, `place.chop-shop`: a stolen mech stripped and rewired for a night raid | dark slate with primer-brown and pink panels | pink graffiti | pink |
+| State Security | `faction.government`, `enemy.enforcer`: the State's units turn red on dark gunmetal (LORE-D1) | red with gunmetal panels | white and black stencils | red |
+| State Clinical | `faction.government`: clinical white, blue and sodium orange are the State's districts | white with blue and sodium-orange panels, semi-gloss | blue and orange clinical marks | sodium orange |
+| Megacorp Gloss | `faction.megacorps`: ads in glossy cyan and magenta | cyan with magenta and white panels, high gloss | magenta and white ad decals | magenta |
 | Pack stock | The pack's own camo, set by the look (1-6) | by look | | |
 
 How they are made: `tools/frame-skins/make_skins.py` (see its README) paints the plate texture. The pack's plate bake goes through a two-colour ramp so panel lines and wear stay. Every mesh piece of the armour (719 UV islands, read from the pack's meshes) is then hashed into a main, alt or patch colour, which gives the colour blocking (Breaker: dusty pink over slate with pale cyan patches, like the canon turnaround). The pack's orange markings take the mark colour, paint chips run along piece edges, and decals are drawn inside the large pieces: **graffiti** (X marks, rings, tag scribbles, spray blobs with drips, stencilled digits) on the Krew skins, **stencils** (digits, bars, chevrons, stripes) on State Security, **clinical** marks (plus signs, bars, stripes) on State Clinical, **ad decals** (concentric logos, swooshes, dots) on Megacorp Gloss. Also made: white copies of the three emissive maps, so each skin recolours the lights (`Editor/FmSkinAssets.cs`). The textures are 2048 px JPGs in `Skins/` (about 6 MB); the pack's own files are only read. They are derived from the pack, so the same licence limit applies: private repository only (see `SOURCES.md`).
