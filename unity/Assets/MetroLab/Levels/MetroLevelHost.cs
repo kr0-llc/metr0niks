@@ -32,10 +32,15 @@ namespace Metr0niks.MetroLab.Levels
         public bool PickerOpen, PanelOpen;
         public event Action<IMetroLevel> LevelReady;
         public int Swaps { get; private set; }
+        public bool MarkerOn { get; private set; }          // dropped: it stays through swaps and is re-grounded per level
+        public bool CardVisible => co != null;              // the loading card is up while a swap runs
+        public int CardFrames { get; private set; }         // rendered frames that showed the card, counted in OnGUI
+        public int CardFramesAtBuild { get; private set; }  // how many of them came before the last Build began
+        public bool Failed { get; private set; }            // the last build threw: the footer says so
 
         Transform levelRoot; Coroutine co; int want = -1; bool announced; int pick;
         float savedVolume = 1;
-        string info = ""; float infoAt; static GUIStyle footer;
+        string info = ""; float infoAt; static GUIStyle footer, cardTitle, cardLine; bool needUnload;
 
         void Awake()
         {
@@ -67,7 +72,8 @@ namespace Metr0niks.MetroLab.Levels
         {
             while (true)
             {
-                bool had = Current != null || levelRoot != null;
+                bool had = Current != null || levelRoot != null || needUnload; needUnload = false;
+                int cardAtStart = CardFrames;
                 if (Current != null) { Current.Teardown(); Current = null; }
                 announced = false; Index = -1;
                 if (Marker != null) Marker.SetActive(false);
@@ -75,7 +81,10 @@ namespace Metr0niks.MetroLab.Levels
                 if (levelRoot != null) { Destroy(levelRoot.gameObject); levelRoot = null; }
                 yield return null;   // the old root's OnDestroy and camera teardown finish before the next level exists
                 if (had) yield return Resources.UnloadUnusedAssets();   // destroying GameObjects does not free runtime meshes, materials and profiles
-                int target = want;
+                // The loading card must be rendered at least once before a long build (Hardlight's takes about 2.6 s): wait for a Repaint, or a few frames headless.
+                for (int w = 0; w < 6 && CardFrames == cardAtStart; w++) yield return null;
+                CardFramesAtBuild = CardFrames - cardAtStart;
+                int target = want; Failed = false;
                 levelRoot = new GameObject("level " + Names[target]).transform;
                 levelRoot.SetParent(transform, false);
                 ResetRig();
@@ -87,7 +96,7 @@ namespace Metr0niks.MetroLab.Levels
                     Current = null;
                     try { Levels[target].Teardown(); } catch (Exception e2) { Debug.LogException(e2); }
                     Destroy(levelRoot.gameObject); levelRoot = null;
-                    ResetRig();
+                    ResetRig(); Failed = true; needUnload = true;
                 }
                 if (want == target) break;
             }
@@ -124,6 +133,7 @@ namespace Metr0niks.MetroLab.Levels
             {
                 announced = true;
                 Overlays.Show(lv);
+                if (MarkerOn) PlaceMarker(lv);   // dropped earlier: stand it on this level's ground
                 LevelReady?.Invoke(lv);
             }
             if (lv != null && lv.Ready)
@@ -132,7 +142,7 @@ namespace Metr0niks.MetroLab.Levels
                 if (Time.unscaledTime - infoAt > .25f) { infoAt = Time.unscaledTime; info = lv.Info; }   // not per OnGUI call
             }
             var kb = Keyboard.current;
-            if (kb == null || GUIUtility.keyboardControl != 0) { UpdateMarker(); return; }   // not while typing in a panel
+            if (kb == null || GUIUtility.keyboardControl != 0) return;   // not while typing in a panel
             if (kb.pKey.wasPressedThisFrame) PickerOpen = !PickerOpen;
             if (PickerOpen)
             {
@@ -143,7 +153,7 @@ namespace Metr0niks.MetroLab.Levels
             else if (lv != null && lv.Ready)
             {
                 for (int k = 0; k < 5; k++) if (kb[(Key)((int)Key.Digit1 + k)].wasPressedThisFrame) lv.Shot(k);
-                if (kb.mKey.wasPressedThisFrame && Marker != null) Marker.SetActive(!Marker.activeSelf);
+                if (kb.mKey.wasPressedThisFrame) { if (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed) HideMarker(); else DropMarker(); }
                 if (lv.HasSeed)
                 {
                     if (kb.rKey.wasPressedThisFrame) lv.SetSeed(UnityEngine.Random.Range(1, 100000));
@@ -152,21 +162,31 @@ namespace Metr0niks.MetroLab.Levels
                 }
                 if (!lv.OwnsPanelKey && kb.f2Key.wasPressedThisFrame) PanelOpen = !PanelOpen;
             }
-            UpdateMarker();
         }
 
-        // The marker stands where the screen centre meets the level's ground, facing the camera.
-        void UpdateMarker()
+        // M: drop the 6.5 m marker where the screen centre meets the level's ground. It stays put while you fly; M again moves it.
+        public void DropMarker()
         {
             var lv = Current;
-            if (Marker == null || !Marker.activeSelf) return;
-            if (lv == null || !lv.Ready || lv.Cam == null) { Marker.SetActive(false); return; }
+            if (lv == null || !lv.Ready || lv.Cam == null) return;
+            MarkerOn = true; PlaceMarker(lv);
+        }
+
+        // Shift+M: hide it (and it stays hidden through swaps).
+        public void HideMarker() { MarkerOn = false; if (Marker != null) Marker.SetActive(false); }
+
+        // Where the camera points; looking at the sky, the ground 40 m ahead of it. Facing the camera.
+        void PlaceMarker(IMetroLevel lv)
+        {
+            if (Marker == null || lv.Cam == null) return;
             var t = lv.Cam.transform;
-            if (lv.Ground(new Ray(t.position, t.forward), out var at))
+            if (!lv.Ground(new Ray(t.position, t.forward), out var at))
             {
-                Marker.transform.position = at;
-                Marker.transform.rotation = Quaternion.Euler(0, t.eulerAngles.y + 180, 0);
+                var ahead = t.position + new Vector3(t.forward.x, 0, t.forward.z).normalized * 40f;
+                if (!lv.Ground(new Ray(new Vector3(ahead.x, 500f, ahead.z), Vector3.down), out at)) { Marker.SetActive(false); return; }
             }
+            Marker.transform.SetPositionAndRotation(at, Quaternion.Euler(0, t.eulerAngles.y + 180, 0));
+            Marker.SetActive(true);
         }
 
         void OnGUI()
@@ -175,9 +195,23 @@ namespace Metr0niks.MetroLab.Levels
             GUI.matrix = Matrix4x4.Scale(Vector3.one * k);
             float W = Screen.width / k, H = Screen.height / k;
             var lv = Current;
-            string head = Busy || lv == null ? "Loading " + Names[Mathf.Max(0, want)] + "..." : Names[Index] + (lv.Ready ? "" : " (building...)") + (info.Length > 0 ? "   " + info : "");
-            if (footer == null) footer = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 12 };
-            GUI.Label(new Rect(W / 2 - 300, H - 26, 600, 22), head + "   P levels, M 6.5 m marker", footer);
+            if (footer == null)
+            {
+                footer = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 12 };
+                cardTitle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 22, fontStyle = FontStyle.Bold };
+                cardLine = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 13 };
+            }
+            if (Busy)
+            {
+                if (Event.current.type == EventType.Repaint) CardFrames++;
+                int w = Mathf.Max(0, want);
+                GUI.Box(new Rect(W / 2 - 200, H / 2 - 55, 400, 110), GUIContent.none);
+                GUI.Label(new Rect(W / 2 - 200, H / 2 - 40, 400, 40), "Loading " + Names[w] + "...", cardTitle);
+                GUI.Label(new Rect(W / 2 - 200, H / 2 + 4, 400, 30), w == Hardlight ? "builds the real district, about 3 s" : "one moment", cardLine);
+            }
+            string head = Busy ? "" : lv == null ? (Failed ? "Failed to load " + Names[Mathf.Max(0, want)] + ": see the Console" : "") : Names[Index] + (lv.Ready ? "" : " (building...)") + (info.Length > 0 ? "   " + info : "");
+            GUI.Label(new Rect(W / 2 - 500, H - 46, 1000, 22), head, footer);
+            GUI.Label(new Rect(W / 2 - 500, H - 26, 1000, 22), (lv != null && !Busy ? "Shots: " + lv.Keys + "   |   " : "") + "P levels   M drop 6.5 m marker, Shift+M hide", footer);
             if (PickerOpen)
             {
                 GUILayout.BeginArea(new Rect(W / 2 - 150, H / 2 - 90, 300, 180), GUI.skin.box);

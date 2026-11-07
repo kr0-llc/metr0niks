@@ -52,6 +52,8 @@ namespace Metr0niks.MetroLab
         // A runner made right after another was destroyed (a swap) waits for the old one's last chunk here.
         static Task worker;
         public static bool WorkerBusy => worker != null && !worker.IsCompleted;
+        readonly HashSet<Mesh> owned = new HashSet<Mesh>();   // every runtime mesh this runner created (Spawn)
+        void Free(Mesh m) { if (m == null) return; owned.Remove(m); Destroy(m); }
         int generation; bool hidePanel; MetroControlsPanel panel;
         float fpsAvg = 60;
 
@@ -126,7 +128,7 @@ namespace Metr0niks.MetroLab
         public void Regenerate()
         {
             generation++;
-            foreach (var c in live.Values) { Destroy(c.mesh); Destroy(c.go); }
+            foreach (var c in live.Values) { Free(c.mesh); Destroy(c.go); }
             live.Clear(); pending.Clear(); chunkMs.Clear(); failed.Clear();
             while (done.TryDequeue(out _)) { }
             var sw = Stopwatch.StartNew();
@@ -150,7 +152,7 @@ namespace Metr0niks.MetroLab
 
         void BuildSkyline()
         {
-            foreach (Transform t in skyRoot) { var mf = t.GetComponent<MeshFilter>(); if (mf) Destroy(mf.sharedMesh); Destroy(t.gameObject); }
+            foreach (Transform t in skyRoot) { var mf = t.GetComponent<MeshFilter>(); if (mf) Free(mf.sharedMesh); Destroy(t.gameObject); }
             sky = new MeshRenderer[chunks * chunksZ];
             tilesX = (Plan.SizeX + Tile - 1) / Tile; tilesZ = (Plan.SizeZ + Tile - 1) / Tile;
             tiles = new MeshRenderer[tilesX * tilesZ]; tileTri = new int[tilesX * tilesZ]; skyTri = new int[chunks * chunksZ];
@@ -195,7 +197,7 @@ namespace Metr0niks.MetroLab
                             if (near && !sky[k] && !(ShowChunks && live.ContainsKey(k))) ready = false;
                             if (sky[k] && sky[k].enabled != on) sky[k].enabled = on;
                             if (sky[k] && on) SkyTriangles += skyTri[k];
-                            if (sky[k] && far) { var mf = sky[k].GetComponent<MeshFilter>(); Destroy(mf.sharedMesh); Destroy(sky[k].gameObject); sky[k] = null; }   // out of range: free it
+                            if (sky[k] && far) { var mf = sky[k].GetComponent<MeshFilter>(); Free(mf.sharedMesh); Destroy(sky[k].gameObject); sky[k] = null; }   // out of range: free it
                         }
                     bool tileOn = ShowSkyline && (!near || !ready);
                     if (tr.enabled != tileOn) tr.enabled = tileOn;
@@ -208,7 +210,7 @@ namespace Metr0niks.MetroLab
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
-            mesh = new Mesh { name = name };
+            mesh = new Mesh { name = name }; owned.Add(mesh);
             d.Upload(mesh);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
@@ -273,7 +275,7 @@ namespace Metr0niks.MetroLab
             List<int> drop = null;
             foreach (var kv in live)
                 if (Dist(kv.Key % chunks, kv.Key / chunks, cp) > UnloadRadius) (drop ??= new List<int>()).Add(kv.Key);
-            if (drop != null) foreach (int k in drop) { Destroy(live[k].mesh); Destroy(live[k].go); live.Remove(k); }
+            if (drop != null) foreach (int k in drop) { Free(live[k].mesh); Destroy(live[k].go); live.Remove(k); }
             // skyline stands in wherever a chunk is not live
             Triangles = 0;
             Skyline(cp);
@@ -340,7 +342,7 @@ namespace Metr0niks.MetroLab
             GUILayout.Label($"Metro Lab  seed {Seed}  {Plan.SizeX} x {Plan.SizeZ} m   {fpsAvg:0} fps");
             GUILayout.Label($"plan {PlanMs:0} ms   chunk {ChunkMedianMs:0.0} ms median, {ChunkMaxMs:0.0} max");
             GUILayout.Label($"{live.Count} live chunks ({pending.Count} queued)   {Triangles:N0} chunk triangles");
-            GUILayout.Label("WASD fly, right-drag look, Q/E down/up, Shift x4, scroll speed. 1 overview, 2 avenue, 3 plaza, 4 interchange, 5 street. [ ] seed, R random, M 6.5 m marker, P levels, K skyline, F2 controls, Tab hide",
+            GUILayout.Label("WASD fly, right-drag look, Q/E down/up, Shift x4, scroll speed. 1 overview, 2 avenue, 3 plaza, 4 interchange, 5 street. [ ] seed, R random, M drop 6.5 m marker (Shift+M hide), P levels, K skyline, F2 controls, Tab hide",
                 new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 11 });
             GUILayout.EndArea();
         }
@@ -349,9 +351,8 @@ namespace Metr0niks.MetroLab
         void OnDestroy()
         {
             generation++;
-            foreach (var c in live.Values) if (c.mesh != null) Destroy(c.mesh);
-            live.Clear();
-            foreach (var mf in GetComponentsInChildren<MeshFilter>(true)) if (mf.sharedMesh != null) Destroy(mf.sharedMesh);
+            foreach (var m in owned) if (m != null) Destroy(m);   // the meshes this runner made, and only those
+            owned.Clear(); live.Clear();
             if (inkMats != null) foreach (var m in inkMats) if (m != null) Destroy(m);
         }
     }

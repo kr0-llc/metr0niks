@@ -30,7 +30,8 @@ namespace Metr0niks.MetroLab.Levels
                 var r = cube.GetComponent<Renderer>(); r.sharedMaterial = Mat(c); r.shadowCastingMode = ShadowCastingMode.Off;
             }
             foreach (float sx in new[] { -1.6f, 1.6f }) { Part("leg", sx, 1.6f, 0, 1.6f, 3.2f, 2.0f, slate); Part("foot", sx, .3f, .5f, 2.0f, .6f, 3.0f, stone); }
-            Part("hip", 0, 3.4f, 0, 4.4f, .8f, 2.6f, slate);
+            Part("hip", 0, 3.4f, 0, 4.4f, .8f, 2.6f, pink);   // a hot pink belt: reads among grey crates and washed ink alike
+            Part("shin band", 0, 1.1f, 0, 5.4f, .35f, 2.4f, pink);
             Part("torso", 0, 5.2f, 0, 4.6f, 3.0f, 3.2f, cream);
             Part("reactor", -1.1f, 5.6f, -2.2f, .9f, 3.2f, .9f, stone); Part("reactor", 1.1f, 5.6f, -2.2f, .9f, 3.2f, .9f, stone);
             Part("head", 0, 7.2f, .3f, 2.2f, 1.6f, 2.0f, cream);
@@ -38,6 +39,14 @@ namespace Metr0niks.MetroLab.Levels
             Part("stripe", 0, 5.2f, 1.65f, 4.7f, .5f, .2f, pink);
             foreach (float sx in new[] { -3.2f, 3.2f }) { Part("arm", sx, 5.0f, .4f, 1.4f, 2.8f, 1.6f, slate); Part("hand", sx, 3.2f, .8f, 1.6f, 1.2f, 2.2f, stone); }
             Part("shoulder", -3.2f, 6.9f, .4f, 2.0f, .9f, 2.2f, indigo); Part("shoulder", 3.2f, 6.9f, .4f, 2.0f, .9f, 2.2f, pink);
+            // A pink ground ring, 11 m across, so it is found from far away and the spot it stands on is clear.
+            var ringGo = new GameObject("ring"); ringGo.transform.SetParent(rig.transform, false);
+            var lr = ringGo.AddComponent<LineRenderer>();
+            var unlit = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "marker ring" }; unlit.SetColor("_BaseColor", pink);
+            const int n = 48; lr.positionCount = n; lr.loop = true; lr.useWorldSpace = false; lr.alignment = LineAlignment.TransformZ;
+            for (int i = 0; i < n; i++) { float a = i * Mathf.PI * 2 / n; lr.SetPosition(i, new Vector3(Mathf.Cos(a) * 5.5f, Mathf.Sin(a) * 5.5f, 0)); }
+            lr.startWidth = lr.endWidth = .7f; lr.sharedMaterial = unlit; lr.shadowCastingMode = ShadowCastingMode.Off;
+            ringGo.transform.localPosition = new Vector3(0, .08f, 0); ringGo.transform.localRotation = Quaternion.Euler(90, 0, 0);   // drawn in XY, laid flat; the line faces up
             return rig;
         }
 
@@ -45,7 +54,8 @@ namespace Metr0niks.MetroLab.Levels
         public static float MeasureHeight(GameObject marker)
         {
             float lo = float.MaxValue, hi = float.MinValue;
-            foreach (var r in marker.GetComponentsInChildren<Renderer>()) { lo = Mathf.Min(lo, r.bounds.min.y); hi = Mathf.Max(hi, r.bounds.max.y); }
+            foreach (var r in marker.GetComponentsInChildren<MeshRenderer>())   // the ring is a line: its width is not the mech's height
+             { lo = Mathf.Min(lo, r.bounds.min.y); hi = Mathf.Max(hi, r.bounds.max.y); }
             return hi - lo;
         }
     }

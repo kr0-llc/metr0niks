@@ -26,6 +26,7 @@ namespace Metr0niks.MetroLab.Levels
         // Seed only feeds the raid's RNG (waves), which this level never runs. A different district would need a change in Hardlight.
         public bool HasSeed => false;
         public int Seed => HlTune.Seed;
+        public string Keys => "1 overview, 2 avenue, 3 plaza, 4 insertion, 5 extraction";
         public bool OwnsPanelKey => false;
         public bool OwnsOverlays => false;
         public bool Ready => runner != null && runner.Raid != null;
@@ -132,7 +133,7 @@ namespace Metr0niks.MetroLab.Levels
                     var m = FirstMark(HlMarkKind.Extract);
                     fly.LookFrom(new Vector3(m.X - 50f, m.Y + 26f, m.Z - 36f), new Vector3(m.X, m.Y + 3f, m.Z)); break;
                 }
-                default: fly.LookFrom(new Vector3(L * .5f, 250f, -70f), new Vector3(L * .5f, 0f, RaidGen.D * .5f)); break;   // overview: inside the fog (linear, 160 to 680 m)
+                default: fly.LookFrom(new Vector3(L * .5f, 170f, 0f), new Vector3(L * .5f, 0f, RaidGen.D * .5f)); break;   // overview: lower and closer, so the east half is not a pale slab in Hardlight's fog (only the camera moves)
             }
         }
 

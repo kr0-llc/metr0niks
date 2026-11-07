@@ -21,6 +21,7 @@ namespace Metr0niks.MetroLab.Levels
         public string Name => MetroLevelHost.Names[MetroLevelHost.City];
         public bool HasSeed => true;
         public int Seed => runner != null ? runner.Seed : SeedValue;
+        public string Keys => "1 overview, 2 avenue, 3 plaza, 4 interchange, 5 street";
         public bool OwnsPanelKey => true;     // MetroControlsPanel answers F2
         public bool OwnsOverlays => true;     // MetroOverlays
         public bool Ready => runner != null && runner.Plan != null;

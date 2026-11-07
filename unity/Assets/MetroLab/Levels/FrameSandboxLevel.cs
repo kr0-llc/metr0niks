@@ -24,6 +24,7 @@ namespace Metr0niks.MetroLab.Levels
         public string Name => MetroLevelHost.Names[MetroLevelHost.Sandbox];
         public bool HasSeed => false;
         public int Seed => 0;
+        public string Keys => "1 overview, 2 south eye level, 3 west, 4 east, 5 top down";
         public bool OwnsPanelKey => false;
         public bool OwnsOverlays => false;
         public bool Ready => instance != null;
