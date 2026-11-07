@@ -386,17 +386,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 1741612058}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3dcaffe2d97bba14199773440ab1d663, type: 3}
+  m_Script: {fileID: 11500000, guid: d786176532698c7498ec44f92fe13ba6, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Metr0niks.MetroLab.Runtime::Metr0niks.MetroLab.MetroLabRunner
-  Seed: 4
-  LoadRadius: 320
-  UnloadRadius: 384
+  m_EditorClassIdentifier: Metr0niks.MetroLab.Levels::Metr0niks.MetroLab.Levels.MetroLevelHost
   InkVolume: {fileID: 11400000, guid: 7c3e5a9b1d2f4086a1b0e9d4c5f6a7b8, type: 2}
-  PlanMs: 0
-  Triangles: 0
-  ChunkMedianMs: 0
-  ChunkMaxMs: 0
+  SandboxPrefab: {fileID: 1460693601802594711, guid: 91571e170bcd92a449f8e88248e96215, type: 3}
 --- !u!4 &1741612060
 Transform:
   m_ObjectHideFlags: 0

@@ -1,0 +1,28 @@
+{
+    "name": "Metr0niks.MetroLab.Levels",
+    "rootNamespace": "Metr0niks.MetroLab.Levels",
+    "references": [
+        "Metr0niks.MetroLab.Gen",
+        "Metr0niks.MetroLab.Rendering",
+        "Metr0niks.MetroLab.Runtime",
+        "Hardlight.Runtime",
+        "Hardlight.Sim",
+        "Hardlight.Gen",
+        "Hardlight.Net",
+        "Hardlight.Ink",
+        "Metr0niks.Core",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

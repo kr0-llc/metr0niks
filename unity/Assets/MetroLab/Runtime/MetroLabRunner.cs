@@ -17,8 +17,8 @@ namespace Metr0niks.MetroLab
     // plain boxes from the plan stands in for every chunk that is not loaded, so the city runs to the edge.
     //
     // Look: Metro Lab's own ink stack (one material per Ink colour, MetroInkLook for the outline pass, InkVolume on a
-    // global Volume) at night: indigo sky and haze, neon accents. Controls: see MetroCamera; [ ] seed, R random,
-    // M the 8 m scale marker, K skyline on/off, Tab hide the panel.
+    // global Volume) at night: indigo sky and haze, neon accents. Controls: see MetroCamera; K skyline on/off, Tab hide
+    // the panel. Slice 2: this is the city level (CityLevel makes it under the level root); the host owns 1 to 5, M, [ ], R and P.
     public sealed class MetroLabRunner : MonoBehaviour
     {
         public int Seed = 4;
@@ -27,6 +27,8 @@ namespace Metr0niks.MetroLab
         public bool OverlayNetworks, OverlayZones, OverlayLabels, OverlayGraph;
         public float LoadRadius = 320, UnloadRadius = 384;
         public VolumeProfile InkVolume;   // Rendering/InkVolume.asset
+        public Camera Cam;                // Slice 2: set by CityLevel before Start; empty = Camera.main (the scene run on its own)
+        public Light Sun;                 // likewise; empty = any directional light, or a new Moon
 
         public MetroPlan Plan { get; private set; }
         public double PlanMs, RegenMs;   // the plan alone; the plan plus the 512 m skyline tiles
@@ -39,7 +41,7 @@ namespace Metr0niks.MetroLab
 
         Camera cam; MetroCamera fly; Light sun;
         Material[] inkMats; MetroInkLook ink; Volume inkVol;
-        Transform root, skyRoot; GameObject marker;
+        Transform root, skyRoot;
         readonly Dictionary<int, (GameObject go, Mesh mesh, int tris)> live = new Dictionary<int, (GameObject, Mesh, int)>();
         MeshRenderer[] sky = new MeshRenderer[0];
         int chunks, chunksZ;   // chunks along x and z of the current plan
@@ -51,19 +53,19 @@ namespace Metr0niks.MetroLab
 
         void Start()
         {
-            cam = Camera.main;
+            cam = Cam != null ? Cam : Camera.main;
             if (cam == null) cam = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
             cam.nearClipPlane = .5f; cam.farClipPlane = 4000; cam.fieldOfView = 50;
             cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             fly = cam.GetComponent<MetroCamera>(); if (fly == null) fly = cam.gameObject.AddComponent<MetroCamera>();
-            sun = FindAnyObjectByType<Light>();
+            sun = Sun != null ? Sun : FindAnyObjectByType<Light>();
             if (sun == null || sun.type != LightType.Directional) { sun = new GameObject("Moon").AddComponent<Light>(); sun.type = LightType.Directional; }
             if (GetComponent<MetroStreetLights>() == null) gameObject.AddComponent<MetroStreetLights>();
             panel = GetComponent<MetroControlsPanel>(); if (panel == null) panel = gameObject.AddComponent<MetroControlsPanel>();
             if (GetComponent<MetroOverlays>() == null) gameObject.AddComponent<MetroOverlays>();
             SetupLook();
-            root = new GameObject("chunks").transform;
-            skyRoot = new GameObject("skyline").transform;
+            root = new GameObject("chunks").transform; root.SetParent(transform, false);   // under the runner, so a level swap is one destroy
+            skyRoot = new GameObject("skyline").transform; skyRoot.SetParent(transform, false);
             Regenerate();
             Shot(0);
         }
@@ -96,7 +98,7 @@ namespace Metr0niks.MetroLab
             ink.injectPass = true;
             if (InkVolume != null)
             {
-                inkVol = new GameObject("ink volume").AddComponent<Volume>();
+                inkVol = new GameObject("ink volume").AddComponent<Volume>(); inkVol.transform.SetParent(transform, false);
                 inkVol.isGlobal = true; inkVol.sharedProfile = InkVolume;
             }
             sun.color = new Color(.7f, .74f, 1f); sun.intensity = .8f; sun.shadows = LightShadows.None;   // city-scale walls: a shadow cut-off ring at the shadow distance reads worse than none
@@ -132,43 +134,6 @@ namespace Metr0niks.MetroLab
             RegenMs = sw.Elapsed.TotalMilliseconds;
             Debug.Log($"Metro Lab: {Plan.Settings} plan {PlanMs:0.0} ms, with the far skyline {RegenMs:0.0} ms, {Plan.Lots.Count - 1} lots, hash {Plan.PlanHash():x16}");
             if (ink != null) ink.hazePerMetre = Mathf.Max(Plan.SizeX, Plan.SizeZ) > 3000 ? 1f / 3200f : 1f / 2400f;   // indigo haze thickens with distance (thinner per metre in a bigger city)
-            if (marker == null) marker = BuildMech();
-        }
-
-        // The 8 m scale proxy: an ink blockout of a crew mech (6 m wide, 8 m tall, 4 crew), pink accent. It stands on the
-        // ground where the camera looks (M toggles it), so kr0 can judge streets, gaps and buildings against it.
-        GameObject BuildMech()
-        {
-            var root = new GameObject("8 m mech proxy").transform;
-            void Part(string n, float x, float y, float z, float sx, float sy, float sz, int ink)
-            {
-                var c = GameObject.CreatePrimitive(PrimitiveType.Cube); c.name = n; Destroy(c.GetComponent<Collider>());
-                c.transform.SetParent(root, false); c.transform.localPosition = new Vector3(x, y, z); c.transform.localScale = new Vector3(sx, sy, sz);
-                var r = c.GetComponent<Renderer>(); r.sharedMaterial = inkMats[ink]; r.shadowCastingMode = ShadowCastingMode.Off;
-            }
-            foreach (float sx in new[] { -1.6f, 1.6f }) { Part("leg", sx, 1.6f, 0, 1.6f, 3.2f, 2.0f, Ink.Slate); Part("foot", sx, .3f, .5f, 2.0f, .6f, 3.0f, Ink.Stone); }
-            Part("hip", 0, 3.4f, 0, 4.4f, .8f, 2.6f, Ink.Slate);
-            Part("torso", 0, 5.2f, 0, 4.6f, 3.0f, 3.2f, Ink.Cream);
-            Part("reactor", -1.1f, 5.6f, -2.2f, .9f, 3.2f, .9f, Ink.Stone); Part("reactor", 1.1f, 5.6f, -2.2f, .9f, 3.2f, .9f, Ink.Stone);
-            Part("head", 0, 7.2f, .3f, 2.2f, 1.6f, 2.0f, Ink.Cream);
-            Part("eye", 0, 7.2f, 1.35f, 1.0f, .7f, .2f, Ink.NeonPink);
-            Part("stripe", 0, 5.2f, 1.65f, 4.7f, .5f, .2f, Ink.NeonPink);   // the crew colour
-            foreach (float sx in new[] { -3.2f, 3.2f }) { Part("arm", sx, 5.0f, .4f, 1.4f, 2.8f, 1.6f, Ink.Slate); Part("hand", sx, 3.2f, .8f, 1.6f, 1.2f, 2.2f, Ink.Stone); }
-            Part("shoulder", -3.2f, 6.9f, .4f, 2.0f, .9f, 2.2f, Ink.Indigo); Part("shoulder", 3.2f, 6.9f, .4f, 2.0f, .9f, 2.2f, Ink.NeonPink);
-            return root.gameObject;
-        }
-
-        // Puts the proxy on the street under the screen centre (ground plane), kept inside the city.
-        void PlaceMech()
-        {
-            if (marker == null || !marker.activeSelf || Plan == null) return;
-            var ray = new Ray(cam.transform.position, cam.transform.forward);
-            Vector3 at;
-            if (ray.direction.y < -.02f) { float t = -ray.origin.y / ray.direction.y; at = ray.origin + ray.direction * Mathf.Min(t, 900); at.y = 0; }
-            else { at = cam.transform.position + new Vector3(cam.transform.forward.x, 0, cam.transform.forward.z).normalized * 40; at.y = 0; }
-            at.x = Mathf.Clamp(at.x, 4, Plan.SizeX - 4); at.z = Mathf.Clamp(at.z, 4, Plan.SizeZ - 4);
-            marker.transform.position = at;
-            marker.transform.rotation = Quaternion.Euler(0, cam.transform.eulerAngles.y + 180, 0);
         }
 
         // The skyline: one merged mesh per 512 m tile (no window lights) far away; near the camera, per-chunk
@@ -249,8 +214,14 @@ namespace Metr0niks.MetroLab
             return go;
         }
 
+        // The host (MetroLevelHost) owns the keys 1 to 5, M, [ ] and R in every level; the city answers through these.
+        public bool SeedLocked => panel != null && panel.SeedLocked;
+        public void StepSeed(int d) { if (SeedLocked) return; Seed += d; Regenerate(); }
+        public void Reroll() { if (SeedLocked) return; Seed = Random.Range(1, 100000); Regenerate(); }
+
         public void Shot(int i)
         {
+            if (Plan == null) return;
             var p = Plan; var av = p.Avenue; var pz = p.Plaza; var ic = p.Interchange;
             float S = p.SizeX, SZ = p.SizeZ;
             switch (i)
@@ -271,16 +242,9 @@ namespace Metr0niks.MetroLab
             var kb = Keyboard.current;
             if (kb != null && GUIUtility.keyboardControl == 0)   // not while typing in the controls panel
             {
-                for (int k = 0; k < 5; k++) if (kb[(Key)((int)Key.Digit1 + k)].wasPressedThisFrame) Shot(k);
                 if (kb.tabKey.wasPressedThisFrame) hidePanel = !hidePanel;
-                if (kb.mKey.wasPressedThisFrame && marker) marker.SetActive(!marker.activeSelf);
                 if (kb.kKey.wasPressedThisFrame) ShowSkyline = !ShowSkyline;
-                bool locked = panel != null && panel.SeedLocked;
-                if (!locked && kb.rKey.wasPressedThisFrame) { Seed = Random.Range(1, 100000); Regenerate(); }
-                if (!locked && kb.leftBracketKey.wasPressedThisFrame) { Seed--; Regenerate(); }
-                if (!locked && kb.rightBracketKey.wasPressedThisFrame) { Seed++; Regenerate(); }
             }
-            PlaceMech();
             fpsAvg = Mathf.Lerp(fpsAvg, 1 / Mathf.Max(1e-4f, Time.unscaledDeltaTime), .05f);
             Stream();
         }
@@ -372,7 +336,7 @@ namespace Metr0niks.MetroLab
             GUILayout.Label($"Metro Lab  seed {Seed}  {Plan.SizeX} x {Plan.SizeZ} m   {fpsAvg:0} fps");
             GUILayout.Label($"plan {PlanMs:0} ms   chunk {ChunkMedianMs:0.0} ms median, {ChunkMaxMs:0.0} max");
             GUILayout.Label($"{live.Count} live chunks ({pending.Count} queued)   {Triangles:N0} chunk triangles");
-            GUILayout.Label("WASD fly, right-drag look, Q/E down/up, Shift x4, scroll speed. 1 overview, 2 avenue, 3 plaza, 4 interchange, 5 street. [ ] seed, R random, M 8 m marker, K skyline, F2 controls, Tab hide",
+            GUILayout.Label("WASD fly, right-drag look, Q/E down/up, Shift x4, scroll speed. 1 overview, 2 avenue, 3 plaza, 4 interchange, 5 street. [ ] seed, R random, M 6.5 m marker, P levels, K skyline, F2 controls, Tab hide",
                 new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 11 });
             GUILayout.EndArea();
         }

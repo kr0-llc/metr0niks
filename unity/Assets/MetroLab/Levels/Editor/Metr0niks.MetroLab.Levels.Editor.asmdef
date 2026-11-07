@@ -1,0 +1,18 @@
+{
+    "name": "Metr0niks.MetroLab.Levels.Editor",
+    "rootNamespace": "Metr0niks.MetroLab.Levels.Editor",
+    "references": [
+        "Metr0niks.MetroLab.Levels"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
