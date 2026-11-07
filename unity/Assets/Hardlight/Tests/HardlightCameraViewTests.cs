@@ -62,5 +62,82 @@ namespace Hardlight.Tests
             StringAssert.Contains("2", ready); StringAssert.Contains("PING", ready); StringAssert.Contains("20", ready); StringAssert.Contains("READY", ready);
             StringAssert.DoesNotContain("READY", short_);
         }
+    
+        // ---- aim at the floor and upward (kr0, 2026-11-07: "can't aim at floor nor up, like when under the overpass")
+
+        [Test]
+        public void UnderADeck_ThePitchReachesTheFloorAndTheUnderside()
+        {
+            Assert.AreEqual(30f, CameraViews.DeckPitch(55f, 1f), 1e-4f, "down to 30 degrees under the deck (was a level 4)");
+            Assert.AreEqual(-35f, CameraViews.DeckPitch(-50f, 1f), 1e-4f);
+            Assert.AreEqual(20f, CameraViews.DeckPitch(20f, 1f), 1e-4f, "a pitch inside the range is kept");
+            Assert.AreEqual(55f, CameraViews.DeckPitch(55f, 0f), 1e-4f, "open sky keeps the view's own range");
+            Assert.AreEqual(-35f, CameraViews.PitchLo, "open-sky upward look is -35 (was -25)");
+        }
+
+        // A clear street cell under the transit deck on the default seed: inside the deck band, a z with no pillar for 30 m ahead.
+        static Vector3 UnderDeck(Raid r)
+        {
+            var lv = r.Level; int low = 0, roofs = 0;
+            for (int dx = lv.DeckW / 2; dx < lv.DeckW - 2; dx++)
+            {
+                float x = lv.DeckX + dx + 0.5f;
+                for (int z = 20; z < r.District.Grid.D - 50; z++)
+                {
+                    float f = r.FloorAt(x, z + 0.5f, 1f, 3f);
+                    if (f > 3f) continue; low++;
+                    if (!r.District.Ray(x, f + 10.5f, z + 0.5f, 0, 1, 0, 12f, out _, out _, out _, out _)) continue; roofs++;
+                    bool clear = true;
+                    for (int k = 0; k <= 30 && clear; k += 2) if (r.Blocked(x, z + 0.5f + k, f, 1f, 8f)) clear = false;
+                    if (clear) return new Vector3(x, f, z + 0.5f);
+                }
+            }
+            Assert.Fail($"no clear street under the deck on this seed (street cells {low}, under a roof {roofs}, DeckX {lv.DeckX})");
+            return default;
+        }
+
+        static Vector3 AimFrom(Raid r, Vector3 feet, float pitch, out Vector3 camPos)
+        {
+            var go = new GameObject("aim test"); var camGo = new GameObject("aim test cam");
+            try
+            {
+                var cam = camGo.AddComponent<Camera>(); var cc = go.AddComponent<ChaseCamera>(); cc.Cam = cam;
+                cc.Distance = 19f; cc.Height = 7.5f; cc.Shoulder = 7f; cc.MinDistance = 13f; cc.Fov = 60f;   // the runner's look-3 numbers
+                cc.Yaw = 0f; cc.Pitch = pitch;
+                for (int i = 0; i < 4; i++) cc.Follow(feet, r.District, 1f);   // settle the deck blend and the pull-in
+                camPos = cam.transform.position;
+                return HlAim.Point(cam.transform.position, cam.transform.forward, cc.Pivot, feet, r, out _);
+            }
+            finally { Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
+        }
+
+        [Test]
+        public void UnderTheDeck_PitchedDown_TheAimHitsTheFloorInFrontOfTheMech()
+        {
+            var r = new Raid(HlTune.Seed, 1, false); var feet = UnderDeck(r);
+            var p = AimFrom(r, feet, 55f, out _);
+            Assert.AreEqual(feet.y, p.y, 1.01f, $"on the floor, not the deck or a wall ({p})");
+            Assert.Greater(p.z - feet.z, 0f, "in front of the mech");
+            Assert.Less(new Vector2(p.x - feet.x, p.z - feet.z).magnitude, 30f, $"within 30 m ({p} from {feet})");
+        }
+
+        [Test]
+        public void UnderTheDeck_PitchedUp_TheAimRisesAboveEyeHeightOrMeetsTheUnderside()
+        {
+            var r = new Raid(HlTune.Seed, 1, false); var feet = UnderDeck(r);
+            var p = AimFrom(r, feet, -35f, out _);
+            Assert.Greater(p.y, feet.y + r.Move.EyeHeight, $"above eye height or on the deck's underside ({p})");
+        }
+
+        [Test]
+        public void InTheOpen_PitchedDown_TheAimHitsTheFloorAhead()
+        {
+            var r = new Raid(HlTune.Seed, 1, false); var m = r.Mechs[0];
+            var feet = new Vector3(m.X, m.Y, m.Z);
+            Assert.IsFalse(r.District.Ray(feet.x, feet.y + 10.5f, feet.z, 0, 1, 0, 40f, out _, out _, out _, out _), "the insertion point is under open sky");
+            var p = AimFrom(r, feet, 55f, out var cam);
+            Assert.Less(p.y, feet.y + 1.5f, $"on the floor ({p})");
+            Assert.Greater(p.z - cam.z, 0f, "ahead of the camera");
+        }
     }
 }

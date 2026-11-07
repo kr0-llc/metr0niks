@@ -42,8 +42,9 @@ namespace Hardlight.Runtime
         public Action OnRestart, OnStart;
         public Ui.PartnerCard Partner;                    // net play: the partner's card, arrow and brace tag
         string slotTag = "P1";
-        public void SetLocalSlot(int slot) { slotTag = "P" + (slot + 1); armor.transform.parent.GetComponentInChildren<Text>().text = slotTag + " ARMOR"; }
+        public void SetLocalSlot(int slot) { localIdx = slot; slotTag = "P" + (slot + 1); armor.transform.parent.GetComponentInChildren<Text>().text = slotTag + " ARMOR"; }
         public bool TitleShown => titleRoot.gameObject.activeSelf;
+        public string GradeText => grade.text; public string ToastText => toast.text;   // tests read what the HUD printed
 
         public static HlHud Create()
         {
@@ -215,6 +216,8 @@ namespace Hardlight.Runtime
 
         public void OnEvent(in HlEvent e)
         {
+            // a partner's own feedback (their heavy grade, refusals, overheat, combo, casts) never prints on my HUD (kr0, 2026-11-07)
+            if (PilotScope.IsOther(e, localIdx) || (e.Type == HlEv.TickBoom && PilotScope.IsOtherB(e, localIdx))) return;
             switch (e.Type)
             {
                 case HlEv.Heavy:

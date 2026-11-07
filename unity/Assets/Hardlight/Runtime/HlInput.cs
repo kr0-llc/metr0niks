@@ -132,22 +132,13 @@ namespace Hardlight.Runtime
             return inp;
         }
 
-        // The crosshair ray: from the camera through the screen centre, starting at the mech's depth, against the
-        // enemies (ray-sphere) and the grid.
+        // The crosshair ray: from the camera through the screen centre (HlAim.Point: enemies, the grid, the floor under the mech).
         public Vector3 Aim(Raid raid, Mech mech)
         {
             var cam = Chase.Cam.transform;
-            Vector3 o = cam.position, d = cam.forward;
-            float skip = Vector3.Dot(Chase.Pivot - o, d);
-            float best = 260f; AimOnEnemy = false;
-            foreach (var e in raid.Enemies)
-            {
-                if (!e.Alive) continue;
-                if (Raid.RaySphere(o.x, o.y, o.z, d.x, d.y, d.z, e.X, e.CentreY, e.Z, Raid.HitRadius(e), out float t) && t > skip && t < best) { best = t; AimOnEnemy = true; }
-            }
-            var s = o + d * Mathf.Max(0, skip);
-            if (raid.District.Ray(s.x, s.y, s.z, d.x, d.y, d.z, best - skip, out _, out _, out _, out float wd) && skip + wd < best) { best = skip + wd; AimOnEnemy = false; }
-            return o + d * best;
+            var p = HlAim.Point(cam.position, cam.forward, Chase.Pivot, new Vector3(mech.X, mech.Y, mech.Z), raid, out bool onEnemy);
+            AimOnEnemy = onEnemy;
+            return p;
         }
     }
 }

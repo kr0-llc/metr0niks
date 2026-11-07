@@ -40,7 +40,7 @@ namespace Hardlight.Runtime
         public float StepRate = 1f;
         public Action<Raid> BeforeStep;
         public float SyncProgress { get; private set; } = 1f;
-        bool netRaid, needsViewRebuild;
+        bool netRaid, needsViewRebuild, netWasOpen;
 
         public Raid Raid { get; private set; }
         public InputLog Log { get; private set; }
@@ -252,8 +252,11 @@ namespace Hardlight.Runtime
             // M3: Tab toggles the overlay (or a script says so); the sim keeps full rate and the mech braces. It closes when the raid ends or the mech dies.
             if (Raid.State != RaidState.Playing || Raid.Mechs[LocalIdx].Dead) Input.CloseNetsight();
             bool open = !Paused && !CameraFree && (ScriptedInput.HasValue ? ScriptedInput.Value.Has(PilotInput.Netsight) : Input.NetsightHeld);
+            // the frame the map opens, its cursor starts on my mech (kr0, 2026-11-07); the camera blend runs on unscaled time (0.12 s in, 0.08 s out)
+            if (open && !netWasOpen) { Net.Cursor = NetsightBlend.CursorStart(Raid, LocalIdx); Chase.NetsightView_Reset(); }
+            netWasOpen = open;
             Net.SetOpen(open);
-            Chase.Netsight = Mathf.MoveTowards(Chase.Netsight, open ? 1f : 0f, Time.deltaTime / 0.4f);
+            Chase.Netsight = NetsightBlend.Step(Chase.Netsight, open, Time.unscaledDeltaTime);
             if (NetLive) StepFrames();
             else if (!Paused && !Held && Raid.State == RaidState.Playing)
             {

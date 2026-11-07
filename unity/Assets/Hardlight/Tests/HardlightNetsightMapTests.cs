@@ -74,5 +74,54 @@ namespace Hardlight.Tests
             Assert.Less(NetsightScreen.CloseTime, NetsightScreen.OpenTime);
             Assert.Less(NetsightScreen.DeniedTime, 1f, "a refused cast flashes briefly and never blocks the next try");
         }
+    
+        // ---- the toggle (kr0, 2026-11-07: "netsight delayed when pressing tab ... on open it should have the cursor starting on top of mech")
+
+        [Test]
+        public void TheCursorStarts_OnTheLocalMech_ForPilotOne()
+        {
+            var r = new Raid(HlTune.Seed, 2, false); var m = r.Mechs[0];
+            var c = NetsightBlend.CursorStart(r, 0);
+            Assert.AreEqual(m.X, c.x, 1e-4f); Assert.AreEqual(m.Z, c.z, 1e-4f);
+            Assert.AreEqual(r.FloorAt(m.X, m.Z, 1f, m.Y), c.y, 1e-4f, "at the mech's feet");
+        }
+
+        [Test]
+        public void TheCursorStarts_OnTheLocalMech_ForPilotTwo()
+        {
+            var r = new Raid(HlTune.Seed, 2, false); var m = r.Mechs[1];
+            var c = NetsightBlend.CursorStart(r, 1);
+            Assert.AreEqual(m.X, c.x, 1e-4f); Assert.AreEqual(m.Z, c.z, 1e-4f);
+            Assert.AreNotEqual(new Vector2(r.Mechs[0].X, r.Mechs[0].Z), new Vector2(c.x, c.z), "pilot two's cursor is on pilot two, not pilot one");
+        }
+
+        [Test]
+        public void TheBlend_ReachesTheOverviewWithin012s()
+        {
+            float b = 0; for (int i = 0; i < 12; i++) b = NetsightBlend.Step(b, true, 0.01f);
+            Assert.AreEqual(1f, b, 1e-4f);
+            Assert.Less(NetsightBlend.Step(0, true, 0.06f), 1f, "it is a blend, not a cut");
+        }
+
+        [Test]
+        public void TheBlend_ReturnsToTheChaseWithin008s()
+        {
+            float b = 1; for (int i = 0; i < 8; i++) b = NetsightBlend.Step(b, false, 0.01f);
+            Assert.AreEqual(0f, b, 1e-4f);
+        }
+
+        [Test]
+        public void TheBlend_IgnoresTheTimeScale()
+        {
+            // the runner feeds it Time.unscaledDeltaTime: at time scale 0.05 a 60 Hz frame is still 1/60 s of blend
+            float was = Time.timeScale;
+            try
+            {
+                Time.timeScale = 0.05f;
+                float b = 0; for (int i = 0; i < 8; i++) b = NetsightBlend.Step(b, true, 1f / 60f);
+                Assert.AreEqual(1f, b, 1e-4f, "eight frames at 60 fps open it whatever the time scale");
+            }
+            finally { Time.timeScale = was; }
+        }
     }
 }

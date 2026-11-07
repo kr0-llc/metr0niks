@@ -37,13 +37,13 @@ The GDD's numbers are design units; Hardlight scales them in one file, `Hardligh
 | Input | Action |
 | --- | --- |
 | WASD / arrows | Legs, camera-relative |
-| Mouse | Torso aim; the torso lags the crosshair and a diamond shows where it points |
+| Mouse | Torso aim; the torso lags the crosshair and a diamond shows where it points. Camera pitch -35 to +55 degrees in the open, -35 to +30 under a deck, so the floor and the deck's underside are both in reach |
 | Left mouse (hold) | Right-arm light gun |
 | Right mouse (press, hold, release) | Left-arm heavy: timing ring at the crosshair |
 | Q | Shoulder active |
 | Shift | Dash (ground or air) |
 | Space | Jump-jet (one per airtime) |
-| Tab | Toggle the Netsight map; keys 1 and 2 cast the hand abilities at the map cursor |
+| Tab | Toggle the Netsight map (0.12 s in, 0.08 s out, real time); the map cursor starts on your mech; keys 1 and 2 cast the hand abilities at the map cursor |
 | R | Ping |
 | 1, 2 (outside the map) | Call in a supply |
 | Esc | Pause (single-player; co-op shows it and keeps running) or close the map. The pause shows the shared contract (name, what to do, progress, pay, done), level, condition, twist, seed and the fitted parts' keys |

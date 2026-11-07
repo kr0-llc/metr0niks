@@ -13,7 +13,12 @@ namespace Hardlight.Runtime
     {
         public const string Key = "hl.camera";
         public static readonly string[] Names = { "Chase", "Far chase", "Shoulder", "Top-down" };
-        public const float PitchLo = -25f, PitchHi = 55f;
+        public const float PitchLo = -35f, PitchHi = 55f;    // -35 (was -25): room to aim up at a deck or a rooftop (kr0, 2026-11-07)
+        public const float DeckPitchLo = -35f, DeckPitchHi = 30f;
+
+        // Under a deck (low 0 open sky, 1 under it) the pitch is held to -35..+30 degrees, so the floor at the mech's feet and the
+        // deck's underside are both in reach. It used to force a level look (Min(pitch, 4)), so nobody could aim at the floor there.
+        public static float DeckPitch(float pitch, float low) => Mathf.Lerp(pitch, Mathf.Clamp(pitch, DeckPitchLo, DeckPitchHi), Mathf.Clamp01(low));
 
         public static ViewParams For(CameraView v, float distance, float minDistance, float height, float shoulder, float fov)
         {
@@ -29,6 +34,22 @@ namespace Hardlight.Runtime
 
         public static int Load() => Mathf.Clamp(PlayerPrefs.GetInt(Key, 0), 0, Names.Length - 1);
         public static void Save(int i) { PlayerPrefs.SetInt(Key, Mathf.Clamp(i, 0, Names.Length - 1)); }
+    }
+
+    // The Netsight toggle's camera blend (kr0, 2026-11-07: "it should open and close fast"). 0.12 s to open, 0.08 s to close, on
+    // unscaled time so hit-stop and slow-mo never stretch it (it was 0.4 s on scaled time). Pure, so a test can step it.
+    public static class NetsightBlend
+    {
+        public const float OpenTime = 0.12f, CloseTime = 0.08f;
+        public static float Step(float cur, bool open, float unscaledDt)
+            => open ? Mathf.MoveTowards(cur, 1f, unscaledDt / OpenTime) : Mathf.MoveTowards(cur, 0f, unscaledDt / CloseTime);
+
+        // Where the map cursor starts when the map opens: on the local pilot's mech, at its feet (kr0: "the cursor starting on top of mech").
+        public static Vector3 CursorStart(Raid raid, int localIdx)
+        {
+            var m = raid.Mechs[Mathf.Clamp(localIdx, 0, raid.Mechs.Count - 1)];
+            return new Vector3(m.X, raid.FloorAt(m.X, m.Z, 1f, m.Y), m.Z);
+        }
     }
 
     // Third-person chase camera over the right shoulder of the 6.5 m mech. The mouse orbits it; WASD moves the legs
@@ -50,7 +71,7 @@ namespace Hardlight.Runtime
         public Vector2 NetPan; public float NetZoom = 1f;
         public const float NetZoomMin = 0.5f, NetZoomMax = 2.4f, NetPanMax = 240f, NetBase = 230f;   // the district is 384 x 336 m now (kr0, 2026-11-03), so the overview stands higher and pans further
         public void NetsightView_Reset() { NetPan = Vector2.zero; }
-        public float Netsight;                     // M3: 0 chase, 1 the high 58-degree overview (lerped by the runner over 0.4 s)
+        public float Netsight;                     // M3: 0 chase, 1 the high 58-degree overview (NetsightBlend.Step, on unscaled time)
         public Vector3 Pivot { get; private set; }
         float dist, fov, low, shoulderNow = -1;
 
@@ -74,7 +95,7 @@ namespace Hardlight.Runtime
             bool under = d != null && d.Ray(mechFeet.x, mechFeet.y + 10.5f, mechFeet.z, 0, 1, 0, 12f, out _, out _, out _, out _);
             low = Mathf.MoveTowards(low, under ? 1f : 0f, 2.5f * dt);
             Pivot = mechFeet + Vector3.up * Mathf.Lerp(vp.Height, Mathf.Min(vp.Height, 7.5f), low);
-            var rot = Quaternion.Euler(Mathf.Lerp(Pitch, Mathf.Min(Pitch, 4f), low), Yaw, 0);   // under a deck every view drops to a level look
+            var rot = Quaternion.Euler(CameraViews.DeckPitch(Pitch, low), Yaw, 0);   // under a deck the pitch is held to -35..+30 (floor and underside in reach)
             // the shoulder offset shrinks against a wall at the mech's side
             var right = rot * Vector3.right;
             float shoulder = vp.Shoulder;
