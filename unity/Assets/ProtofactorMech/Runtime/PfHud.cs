@@ -95,14 +95,21 @@ namespace ProtofactorMech
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             float w = Screen.width / s, h = Screen.height / s;
 
-            if (Guns.Aiming) GUI.Label(new Rect(0f, h / 2f - 24f, w, 48f), "+", big);
+            var view = Pilot.View;
+            if (Guns.Aiming || (view.Fixed && view.Free))
+            {
+                var aim = view.Reticle() / s;
+                GUI.Label(new Rect(aim.x - w / 2f, aim.y - 24f, w, 48f), "+", big);
+            }
             if (Cursor.lockState != CursorLockMode.Locked) Banner(w, h * 0.3f, "Click to grab the mouse");
             else if (Pilot.Mode == PfMode.Off) Banner(w, h * 0.3f, "Press F to power up");
             if (Pilot.Browsing) Banner(w, h * 0.8f, $"{names[clip]}   {clip + 1} of {names.Count}   {Pilot.Lengths[names[clip]]:F2} s");
 
             if (hide) return;
-            Fill(new Rect(20f, 20f, PanelWidth, 44f), Back);
-            GUI.Label(new Rect(34f, 20f, PanelWidth, 44f), $"{Looks.LookName}   |   {Looks.SkinName}   |   {Guns.Mount}" + ((Guns.Mount & PfMount.Racks) != 0 ? $"   |   {Guns.Missiles}" : ""), body);
+            string bar = $"{Looks.LookName}   |   {Looks.SkinName}   |   {Guns.Mount}   |   {view.ShotName}" + ((Guns.Mount & PfMount.Racks) != 0 ? $"   |   {Guns.Missiles}" : "");
+            float barWidth = Mathf.Max(PanelWidth, body.CalcSize(new GUIContent(bar)).x + 30f);
+            Fill(new Rect(20f, 20f, barWidth, 44f), Back);
+            GUI.Label(new Rect(34f, 20f, barWidth, 44f), bar, body);
 
             var keys = Pilot.Browsing ? Browser : Pilot.Mode == PfMode.Off ? Off : Ground;
             float height = 56f + keys.Length * Row + 50f;
@@ -118,7 +125,7 @@ namespace ProtofactorMech
                 GUI.Label(new Rect(38f + KeyWidth + 14f, y, PanelWidth - KeyWidth - 30f, Row), row[1], body);
                 y += Row;
             }
-            GUI.Label(new Rect(38f, y + 6f, PanelWidth - 30f, 36f), "G skin    1-6 look    Esc mouse    F1 hide", body);
+            GUI.Label(new Rect(38f, y + 6f, PanelWidth - 30f, 36f), "G skin    1-6 look    T view    Esc mouse    F1 hide", body);
         }
 
         void Banner(float w, float y, string text)

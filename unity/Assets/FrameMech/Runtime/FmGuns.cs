@@ -79,7 +79,7 @@ namespace FrameMech
 
         Vector3 AimPoint(out RaycastHit hit, out bool got)
         {
-            var ray = new Ray(Cam.transform.position, Cam.transform.forward);
+            var ray = Cam.AimRay;
             got = Physics.Raycast(ray, out hit, 400f, ~(1 << 2), QueryTriggerInteraction.Ignore);
             return got ? hit.point : ray.GetPoint(400f);
         }

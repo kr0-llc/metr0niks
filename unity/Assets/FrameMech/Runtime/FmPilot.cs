@@ -28,6 +28,8 @@ namespace FrameMech
         public string VariantName => Variants[VariantIndex].name;
         public bool CanFire => Mode == FmMode.Ground || Mode == FmMode.Slide || Mode == FmMode.Air;
 
+        const float Dead = 0.38f;   // sin 22.5: a key turned by a fixed view still reads as one of eight headings
+
         CharacterController cc;
         GameObject body;
         FmMode after;
@@ -74,7 +76,7 @@ namespace FrameMech
 
             yawRate = Mathf.Lerp(yawRate, Mathf.DeltaAngle(lastYaw, View.Yaw) / Mathf.Max(dt, 0.001f), 1f - Mathf.Exp(-12f * dt));
             lastYaw = View.Yaw;
-            var input = new Vector2((k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0), (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0));
+            var input = View.Steer(new Vector2((k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0), (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0)), View.Yaw);
             if (k.spaceKey.wasPressedThisFrame) spaceHeld = 0f;
             spaceHeld = k.spaceKey.isPressed ? spaceHeld + dt : 0f;
             if (View.Swinging && (Mode == FmMode.Ground || Mode == FmMode.Slide))
@@ -218,19 +220,19 @@ namespace FrameMech
             }
             Face(View.Yaw, dt);
             float lift = (k.spaceKey.isPressed ? 1 : 0) - (k.leftCtrlKey.isPressed ? 1 : 0);
-            var look = Quaternion.Euler(View.Pitch - 10f, View.Yaw, 0f);
+            var look = Quaternion.Euler(View.FlyPitch, View.Yaw, 0f);
             var want = look * Vector3.forward * (input.y * FlySpeed) + look * Vector3.right * (input.x * Strafe) + Vector3.up * (lift * Climb);
             flyVel = Vector3.MoveTowards(flyVel, want, FlyAccel * dt);
             dodgeT -= dt;
             if (dodgeT > 0f) { cc.Move((flyVel + dodge) * dt); return; }
-            if (k.leftShiftKey.wasPressedThisFrame && input.x != 0f)
+            if (k.leftShiftKey.wasPressedThisFrame && Mathf.Abs(input.x) > Dead)
             {
                 string clip = input.x < 0f ? "Fly_Dodge_L" : "Fly_Dodge_R";
-                dodgeT = Drive.Lengths[clip] * 0.6f; dodge = look * Vector3.right * (input.x * DodgeSpeed * 2f);
+                dodgeT = Drive.Lengths[clip] * 0.6f; dodge = look * Vector3.right * (Mathf.Sign(input.x) * DodgeSpeed * 2f);
                 Drive.Once(clip, 0.1f, "Jump_Idle_Fall_loop");
             }
             cc.Move(flyVel * dt);
-            string gait = lift > 0f ? "Fly_F_up" : lift < 0f ? "Fly_F_down" : input.x < 0f ? "Fly_L" : input.x > 0f ? "Fly_R" : input.y != 0f ? "Fly_F" : null;
+            string gait = lift > 0f ? "Fly_F_up" : lift < 0f ? "Fly_F_down" : input.x < -Dead ? "Fly_L" : input.x > Dead ? "Fly_R" : Mathf.Abs(input.y) > Dead ? "Fly_F" : null;
             Drive.Go(gait, "Jump_Idle_Fall_loop");
         }
 
@@ -262,18 +264,18 @@ namespace FrameMech
 
         bool TryDodge(Keyboard k, Vector2 input)
         {
-            if (!Guns.Combat || !k.leftShiftKey.wasPressedThisFrame || input.x == 0f) return false;
+            if (!Guns.Combat || !k.leftShiftKey.wasPressedThisFrame || Mathf.Abs(input.x) <= Dead) return false;
             dodgeTwo = !dodgeTwo;
             string clip = (dodgeTwo ? "Dodge_1_" : "Dodge_2_") + (input.x < 0f ? "L" : "R") + "_T";
             Lock(clip, "Slide_Idle_1", FmMode.Slide);
-            dodge = Quaternion.Euler(0f, View.Yaw, 0f) * Vector3.right * (input.x * DodgeSpeed);
+            dodge = Quaternion.Euler(0f, View.Yaw, 0f) * Vector3.right * (Mathf.Sign(input.x) * DodgeSpeed);
             return true;
         }
 
         static string Heading(Vector2 input, bool slide)
         {
-            if (input.y > 0f) return input.x < 0f ? "F_L45" : input.x > 0f ? "F_R45" : "F";
-            if (input.y < 0f) return input.x < 0f ? "B_L45" : input.x > 0f ? "B_R45" : "B";
+            if (input.y > Dead) return input.x < -Dead ? "F_L45" : input.x > Dead ? "F_R45" : "F";
+            if (input.y < -Dead) return input.x < -Dead ? "B_L45" : input.x > Dead ? "B_R45" : "B";
             if (slide) return input.x < 0f ? "L" : "R";
             return input.x < 0f ? "F_L90" : "F_R90";
         }

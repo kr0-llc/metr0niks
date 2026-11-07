@@ -33,7 +33,7 @@ namespace FrameMech
         static readonly string[][] Browser = { new[] { "Left Right", "Step" }, new[] { "Up Down", "Jump 20" }, new[] { "B", "Close" } };
         static readonly string[][] Dodge = { new[] { "Shift + A D", "Dodge" } };
 
-        const float Row = 34f, KeyWidth = 150f, PanelWidth = 500f;
+        const float Row = 34f, KeyWidth = 150f, PanelWidth = 560f;
         static readonly Color Pink = new Color(1f, 0.31f, 0.6f);
         static readonly Color Back = new Color(0.04f, 0.05f, 0.07f, 0.82f);
         static readonly Color Cap = new Color(0.2f, 0.22f, 0.27f, 1f);
@@ -125,7 +125,12 @@ namespace FrameMech
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             float w = Screen.width / s, h = Screen.height / s;
 
-            if (Guns.Combat) GUI.Label(new Rect(0f, h / 2f - 24f, w, 48f), "+", big);
+            var view = Pilot.View;
+            if (Guns.Combat || (view.Fixed && view.Free))
+            {
+                var aim = view.Reticle() / s;
+                GUI.Label(new Rect(aim.x - w / 2f, aim.y - 24f, w, 48f), "+", big);
+            }
             if (Cursor.lockState != CursorLockMode.Locked)
                 Banner(w, h * 0.3f, "Click to grab the mouse");
             else if (Pilot.Mode == FmMode.Off) Banner(w, h * 0.3f, "Press F to power up");
@@ -133,8 +138,10 @@ namespace FrameMech
                 Banner(w, h * 0.8f, $"{names[clip]}   {clip + 1} of {names.Count}   {Pilot.Drive.Lengths[names[clip]]:F2} s");
 
             if (hide) return;
-            Fill(new Rect(20f, 20f, PanelWidth, 44f), Back);
-            GUI.Label(new Rect(34f, 20f, PanelWidth, 44f), $"{Pilot.VariantName}   |   {Looks.LookName}" + (Guns.Armed ? $"   |   Rockets {Guns.Rockets}" : ""), body);
+            string bar = $"{Pilot.VariantName}   |   {Looks.LookName}   |   {view.ShotName}" + (Guns.Armed ? $"   |   Rockets {Guns.Rockets}" : "");
+            float barWidth = Mathf.Max(PanelWidth, body.CalcSize(new GUIContent(bar)).x + 30f);
+            Fill(new Rect(20f, 20f, barWidth, 44f), Back);
+            GUI.Label(new Rect(34f, 20f, barWidth, 44f), bar, body);
 
             var keys = Keys();
             float height = 56f + keys.Length * Row + 50f;
@@ -150,7 +157,7 @@ namespace FrameMech
                 GUI.Label(new Rect(38f + KeyWidth + 14f, y, PanelWidth - KeyWidth - 30f, Row), row[1], body);
                 y += Row;
             }
-            GUI.Label(new Rect(38f, y + 6f, PanelWidth - 30f, 36f), "G variant    1-6 look    Esc mouse    F1 hide", body);
+            GUI.Label(new Rect(38f, y + 6f, PanelWidth - 30f, 36f), "G variant    1-6 look    T view    Esc mouse    F1 hide", body);
         }
 
         void Banner(float w, float y, string text)

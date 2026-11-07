@@ -90,7 +90,7 @@ namespace ProtofactorMech
 
         Vector3 AimPoint(out RaycastHit hit, out bool got)
         {
-            var ray = new Ray(Cam.transform.position, Cam.transform.forward);
+            var ray = Cam.AimRay;
             got = Physics.Raycast(ray, out hit, 400f, ~(1 << 2), QueryTriggerInteraction.Ignore);
             return got ? hit.point : ray.GetPoint(400f);
         }
@@ -130,7 +130,8 @@ namespace ProtofactorMech
             if (fired == missiles.Count) reloadT = MissileReload;
             var go = Instantiate(r.gameObject);
             go.transform.localScale = Body.lossyScale;
-            go.GetComponent<Renderer>().enabled = true;
+            var shown = go.GetComponent<Renderer>();
+            shown.enabled = true; shown.forceRenderingOff = false;   // the copy must show even with the hull hidden from the cockpit
             Launch(go, r.bounds.center, AimPoint(out _, out _), 95f, 6f, 5);
             Cam.Kick(0.12f);
         }

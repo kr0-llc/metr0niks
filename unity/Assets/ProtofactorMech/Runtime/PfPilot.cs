@@ -57,7 +57,7 @@ namespace ProtofactorMech
             var k = Keyboard.current;
             float dt = Time.deltaTime;
             if (k == null || Browsing) return;
-            var v = new Vector2((k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0), (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0));
+            var v = View.Steer(new Vector2((k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0), (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0)), transform.eulerAngles.y);
 
             switch (Mode)
             {
