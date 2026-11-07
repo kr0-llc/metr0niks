@@ -1,4 +1,4 @@
-// Switch the legacy code (unity/Assets/Legacy: the voxel game, Metro Lab, Net PoC, Art Boards, the old labs) on or off.
+// Switch the legacy code (unity/Assets/Legacy: the voxel game, Net PoC, Art Boards, the old labs) on or off.
 // Every Legacy assembly carries the define constraint METR0NIKS_LEGACY, so with the symbol unset (the default) none of it
 // compiles, none of its tests run and none of it can reach a build. This script sets or clears the symbol in Player Settings
 // (Standalone) through the open Editor, waits for the recompile, and for `test` runs the legacy EditMode suites and then
@@ -19,7 +19,7 @@ const env = { ...process.env, UNITY_PROJECT_PATH: project };
 
 // The assemblies that hold the legacy tests (the Hardlight, Core and Gen suites are the default run, not this one).
 const LEGACY_TEST_ASSEMBLIES = [
-  'Metr0niks.Sim.Tests', 'Metr0niks.Micro.Tests', 'Metr0niks.ArtBoards.Tests', 'Metr0niks.MetroLab.Tests',
+  'Metr0niks.Sim.Tests', 'Metr0niks.Micro.Tests', 'Metr0niks.ArtBoards.Tests',
   'NetPoc.Tests', 'Metr0niks.CityLab.Tests', 'Metr0niks.RaidLab.Tests', 'InkPoc.Tests',
 ];
 

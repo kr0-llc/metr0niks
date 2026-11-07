@@ -16,9 +16,9 @@ for (const [f, a] of legacy) if (!(a.defineConstraints || []).includes('METR0NIK
 for (const [f, a] of asmdefs(root)) {
   if (f.includes(join(root, 'Legacy'))) continue;
   for (const r of a.references || []) if (legacyNames.has(r)) fail(`${f} references the legacy assembly ${r}`);
-  if (/^Metr0niks\.(Sim|Micro|Runtime|ArtBoards|MetroLab|CityLab|RaidLab)/.test(a.name) || /^(InkPoc|NetPoc)/.test(a.name)) fail(`${f} (${a.name}) should live under Legacy`);
+  if (/^Metr0niks\.(Sim|Micro|Runtime|ArtBoards|CityLab|RaidLab)/.test(a.name) || /^(InkPoc|NetPoc)/.test(a.name)) fail(`${f} (${a.name}) should live under Legacy`);
 }
-for (const old of ['Metr0niks', 'ArtBoards', 'MetroLab', 'NetPoc', 'CityLab', 'RaidLab', 'InkPoc', '_Archive'])
+for (const old of ['Metr0niks', 'ArtBoards', 'NetPoc', 'CityLab', 'RaidLab', 'InkPoc', '_Archive'])
   if (existsSync(join(root, old)) && walk(join(root, old)).some((f) => f.endsWith('.cs') || f.endsWith('.asmdef'))) fail(`${root}/${old} still has code outside Legacy`);
 // Everything in a Resources folder ships in every build, Legacy or not: keep them small (the Tripo GLBs and breaker.glb were 64 MB each).
 for (const f of walk(root)) {

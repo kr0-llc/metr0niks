@@ -1,30 +1,31 @@
 # Metro Lab technical design
 
-Updated Nov 7, 2026 · architect, for kr0 · The technical design of Metro Lab: the code as it is, and what the three plans on `BOARD.md` change. Spec (what it does, keys, knobs): `design/prototypes/metrolab.md`. City rules: `design/city-planning.md`. Lines marked *(Slice 1)*, *(Slice 2)* or *(Slice 3)* are planned.
+Updated Nov 7, 2026 · architect, for kr0 · The technical design of Metro Lab: the code as it is, and what the plans on `BOARD.md` change. Spec (what it does, keys, knobs): `design/prototypes/metrolab.md`. City rules: `design/city-planning.md`. Lines marked *(Slice 2)*, *(Slice 3)* or *(Slice 4)* are planned.
 
 ## 1 Purpose and relation
 
 | Item | Fact |
 | --- | --- |
-| Purpose | Generate, view and test city maps; show buildings and objects; design spaces at Hardlight scale. No sim, no combat, no netplay, no saves |
+| Purpose | Load and show whole levels: Hardlight's, the FrameMech sandbox, the procedural city, later Showcase Street. Hardlight's sim is built but never stepped. No combat, no netplay, no saves |
 | General TDD | `design/tdd.md` holds the project-wide rules; this file adds what is Metro Lab's |
-| GDD | Not a build of the GDD's rules. A later level export must pass the GDD's district guarantees |
-| Decisions | TDD-D27 put Metro Lab under Legacy; TDD-D32 (Proposed) takes it out |
-| Root | `unity/Assets/MetroLab/` *(Slice 1)*; today `unity/Assets/Legacy/MetroLab/` |
+| GDD | Not a build of the GDD's rules. Nothing is exported to Hardlight (kr0, 2026-11-07) |
+| Decisions | TDD-D27 put Metro Lab under Legacy; TDD-D32 (Accepted) takes it out; TDD-D33 (Proposed) lets one assembly reference Hardlight |
+| Root | `unity/Assets/MetroLab/`; moved out of `Legacy/` in Slice 1 |
 
-## 2 Assemblies *(Slice 1)*
+## 2 Assemblies
 
 | asmdef | Covers | References | Notes |
 | --- | --- | --- | --- |
 | `Metr0niks.MetroLab.Gen` | `Gen/`, including `Gen/Base/` | none | `noEngineReferences`; namespaces `Metr0niks.MetroLab`, `Metr0niks.MetroLab.GenBase` |
 | `Metr0niks.MetroLab.Rendering` | `Rendering/` | URP Core and Universal runtime | Own ink shaders and pass |
 | `Metr0niks.MetroLab.Runtime` | `Runtime/` | `.Gen`, `.Rendering`, Input System, URP | Views, streaming, panels |
+| `Metr0niks.MetroLab.Levels` *(Slice 2)* | `Levels/` | `.Runtime`, `Hardlight.Runtime`, `.Sim`, `.Gen`, `.Net`, `.Ink`, `Metr0niks.Core`, Input System, URP | Picker, host, levels. The only assembly that may name Hardlight (TDD-D33). `Levels/Editor/` holds the sandbox bake |
 | `Metr0niks.MetroLab.Tests` | `Tests/` | The three above, test runner, nunit | EditMode, Editor only |
 | `Metr0niks.MetroLab.PlayTests` | `Tests/PlayMode/` | The three above, test runner, nunit | The scene starts |
 
-Names stay, so nothing serialized moves. No assembly has a define constraint. All have `autoReferenced: false`. None references Legacy, Core or Hardlight, and nothing outside `MetroLab/` references them.
+Names stay, so nothing serialized moves. No assembly has a define constraint. All have `autoReferenced: false`. None references Legacy, and nothing outside `MetroLab/` references them. Apart from `.Levels` *(Slice 2)*, none references Core or Hardlight.
 
-## 3 The move *(Slice 1)*
+## 3 The move
 
 | What | How | Why |
 | --- | --- | --- |
@@ -46,14 +47,40 @@ Names stay, so nothing serialized moves. No assembly has a define constraint. Al
 | Plan | `MetroPlan.Generate(MetroSettings)`: areas, highways, rail, sites, district sites, arterials, locals, streets, ramps, stations, metro, zones, trams, lots, types, ramps, roof caps, detail, networks, rail detail, draw, open props, nav, buckets |
 | Chunks | `MetroChunks.Chunk(plan, cx, cz, vm)` cuts any 64 m chunk from the plan on a worker `Task`; `MetroMesh.Build` meshes it; the main thread uploads |
 | Determinism | Integer maths; each system has its own `Rng`; same settings, same `PlanHash`. Same-build guarantee; nothing goes over a network |
-| Palette | `MetroInk`: `Ink` 1 to 26 unchanged, then GovRed 27, Sodium 28, Magenta 29 *(Slice 2, kr0)*. New colours are appended, so no box changes. `Ink.PadPaint` is `#ff4f9a` as well as `NeonPink`: a colour-role check must treat both as brand pink |
+| Palette | `MetroInk`: `Ink` 1 to 26 unchanged, then GovRed 27, Sodium 28, Magenta 29 *(Slice 3, if kr0 accepts it)*. New colours are appended, so no box changes. `Ink.PadPaint` is `#ff4f9a` as well as `NeonPink`: a colour-role check must treat both as brand pink |
 | Knobs | `MetroSettings`: a struct of integers with `[Knob]` ranges; `Clamped()` forces them into range |
 
 ## 5 Rendering
 
 `MetroLabRunner.SetupLook` makes one material per ink colour. `MetroInkLook` pushes globals each frame and enqueues `MetroInkOutlinePass` from `beginCameraRendering`. `InkVolume` gives bloom on the neon. `MetroStreetLights` and `MetroOverlays` are added at start. No shadows from the moon; haze is drawn from depth.
 
-## 6 Showcase Street *(Slice 2)*
+## 6 Levels *(Slice 2)*
+
+**A shared interface, not additive scenes.** `IMetroLevel` (`Levels/IMetroLevel.cs`): name, `Build(Transform root)`, bounds, shots, `Ground(Ray, out Vector3)`, marks, `Panel()`. Additive loading was the other way, and it fails all three levels:
+
+| Level | Why additive fails |
+| --- | --- |
+| Hardlight | `HardlightRaid.unity` is one object, `HlRunner`, whose `Awake` boots the whole game: title, garage, HUD, its own main camera. Silencing that from outside is the same work as the interface, done worse |
+| FrameMech | `FrameMechPrototype.unity` holds `FmPilot`, `FmCamera`, `FmHud` and six target mechs that are prefab instances from the gitignored pack. It is not in Build Settings either, so it needs an Editor-only load call |
+| City | Not a scene: it is built in code |
+
+| Piece | File | Fact |
+| --- | --- | --- |
+| Host | `Levels/MetroLevelHost.cs` | The scene's object. Loads Hardlight's level on Play. A swap destroys the level root, waits one frame (so `HlRunner.OnDestroy` and camera teardown finish), then builds. Each level owns its camera setup and sets all of `RenderSettings`. Owns the picker, fly camera hookup, marker, overlays |
+| Hardlight | `Levels/HardlightLevel.cs` | Makes `HlRunner` on an inactive object, sets `LoopMode` false, `SkipTitle` true, `Seed`, activates. This is `LabSceneSetup`'s setup. Then `Raid.WavesOn` false, `Enemies` and `Queue` cleared, `Paused` and `CameraFree` true (as `DistrictBigPlayTests`), `Hud` hidden, cursor unlocked (`StartRaid` locks it). `MetroCamera` is added to `runner.Cam`. A new seed is `Seed` then `Restart()`, then the same flags again, since `Restart` unpauses. All public members: no Hardlight change |
+| Sandbox | `Levels/FrameSandboxLevel.cs`, `Levels/FrameSandbox.prefab` | Instantiates the prefab, sets its own `RenderSettings`. No reference to the FrameMech assembly. Materials `FmFloor`, `FmBlock` and `FmGrid.png` are committed and the cubes are built-in meshes |
+| Bake | `Levels/Editor/FrameSandboxBake.cs` | Menu `Metr0niks/MetroLab/Bake Frame Sandbox`. Opens the scene in edit mode, where no `Awake` runs and missing pack prefabs are harmless. Copies `Range` (16 boxes), `Crate 1` to `8` with `FmTarget` removed, and the `Sun`. The prefab is committed, so the pack is never needed |
+| City | `Levels/CityLevel.cs` | Holds `MetroSettings` and seed, activates `MetroLabRunner`, which keeps its streaming, F2, overlays and look. The runner's created objects (`chunks`, `skyline`, volume) parent under the level root, so teardown is one destroy. Its `BuildMech` marker stands down for the host's |
+| Marker | `Levels/LevelMarker.cs` | Today's proxy at x 0.8125 (6.5 m), URP Lit materials, independent of any level's look |
+| Overlays | `Levels/LevelOverlays.cs` | Bounds and labelled marks for Hardlight and the sandbox; the city keeps `MetroOverlays` |
+
+**How the dependency works.** `.Levels` references Hardlight; Hardlight references nothing of ours, so `tests/hardlight/layering-check.mjs` passes unchanged. `HlRunner`'s public API names `Hardlight.Net` and Core types, so those references are needed even though the level does not use them. The city stays free of Hardlight, so its goldens cannot be moved by a Hardlight change.
+
+**To check while building.** `HlDev` hooks run at scene load and `DevHost` reads `HlRunner.Instance`, so the dev console may appear in this level. `HlRunner` keys still answer (F9; `ActorViews` F1). `HlFeel` may keep cues or music alive while paused.
+
+## 7 Showcase Street *(Slice 3)*
+
+A `ShowcaseLevel : IMetroLevel`, hand-laid.
 
 | Piece | File | Fact |
 | --- | --- | --- |
@@ -62,24 +89,24 @@ Names stay, so nothing serialized moves. No assembly has a define constraint. Al
 | Plan entry | `MetroPlan` | A blank-plan factory, internal to Gen, that skips `Clamped()`: the plot is 1024 m wide and the knob floor is 1280. The spike's 1024 m plot uses the same entry |
 | Coordinates | Manifest | Metres from the axis. The axis sits on a cell centre, plan z 508, so section 8's ±4, ±20, ±36 fall on the 8 m grid |
 | New builders | `MetroBuildings` | Night Bazaar, Chop Shop, Uplink Crown, run-out, tunnel portal. The other rows reuse `Factory`, `Power`, `Data`, `Base`, `Hospital`, `Hq`, `Shop`, `SlumBlock` and the rail code |
-| Views | `Runtime/ShowcaseView.cs`, `Gen/Showcase/ShowcaseWalk.cs` | Stops, jump list, labels; `MetroCamera` gains a walking flag over the pure `ShowcaseWalk.Step`. `MetroLabRunner` is already past 300 lines, so it only routes |
+| Views | `Runtime/ShowcaseView.cs`, `Gen/Showcase/ShowcaseWalk.cs` | Stops, jump list, labels; `MetroCamera` gains a walking flag over the pure `ShowcaseWalk.Step` |
 
 `MetroLabRunner.Shot` assumes `Avenue`, `Plaza` and `Interchange` exist; stage 1 has none, so the Showcase uses stop shots instead. Overlays that read those fields need the same guard.
 
 The manifest is written by hand. `tests/metrolab/metrolab-check.mjs` ties it to the doc: it parses section 4's table and fails on any row, spec id or canon file missing from the manifest or from disk.
 
-## 7 Prop and decal layer *(Slice 2)*
+### Prop and decal layer
 
 | Piece | Fact |
 | --- | --- |
 | Data | `Gen/Kit/KitPlacement.cs`: engine-free list of code, kind (Card or Mesh), position, facing, size, colour role. Built by the plan, deterministic, kept out of `PlanHash` so that adding trim moves no city golden; the Showcase has its own kit hash |
-| Cuts | `art/levels/megacity/cuts/kit-cuts.json` lists sheet, rectangle, code, tint and a `words` flag. `tools/metrolab/cut_kit.py` keys the cream paper to alpha, applies the tint and packs one atlas to `unity/Assets/MetroLab/Art/Kit/` |
+| Cuts | `art/levels/megacity/cuts/kit-cuts.json` lists sheet, rectangle, code and a `words` flag. `tools/metrolab/cut_kit.py` keys the cream paper to alpha and packs one atlas; no tint, shop colours stay as drawn (kr0) to `unity/Assets/MetroLab/Art/Kit/` |
 | Draw | `Rendering/MetroKitLayer.cs` batches per 64 m chunk with `Graphics.RenderMeshInstanced`, near the camera only. Far chunks show no kit. `Rendering/Shaders/MetroInkCard.shader` is an alpha-cut card that writes depth and normals, so the Sobel outline sees it |
 | Meshes | Six shapes built in code at start |
 
-## 8 District spike *(Slice 3)*
+## 8 District spike *(Slice 4)*
 
-`Gen/Spike/` holds a separate entry that fills a blank plan; `MetroPlan.Generate` is not touched. Risk to check first: `Lot` is a rectangle, and lots at 18 or 27 degrees are not. `LotId` and `Roof` are per cell, and `MetroChunks` reads the cell, so a lot can be a cell mask with its rectangle as a bounding box. Anything that reads `X0..Z1` as the true shape (`Shape`, `Capped`, the skyline) needs a look. Streets at an angle are stairs on 8 m cells; the 24 m clear check measures across the line, not along the cells.
+On the procedural city level, as a preset in its F2. `Gen/Spike/` holds a separate entry that fills a blank plan; `MetroPlan.Generate` is not touched. Risk to check first: `Lot` is a rectangle, and lots at 18 or 27 degrees are not. `LotId` and `Roof` are per cell, and `MetroChunks` reads the cell, so a lot can be a cell mask with its rectangle as a bounding box. Anything that reads `X0..Z1` as the true shape (`Shape`, `Capped`, the skyline) needs a look. Streets at an angle are stairs on 8 m cells; the 24 m clear check measures across the line, not along the cells.
 
 ## 9 Retiring the Legacy preset (follow-up, not in Slice 1)
 
@@ -93,8 +120,9 @@ Accepted by the architect, as `design/city-planning.md` section 6 left open. The
 | --- | --- |
 | Tests | `Tests/`: `MetroGenTests`, `MetroNetworkTests`, `MetroScaleTests`, `MetroSettingsTests`, `MetroZoneTests`, `MetroInkLookTests`; 119 `[Test]` and `[TestCase]` lines. The last verify counted 532 cases (2026-11-02); Slice 1 records the real count before the move |
 | Goldens | Plan and chunk hashes in `MetroGenTests` and `MetroSettingsTests`. Slice 1 changes none |
-| Starts | *(Slice 1)* EditMode opens the scene: runner present, `InkVolume` set, no missing scripts. PlayMode enters the scene: plan built, live chunks above 0, no error logged |
-| Repo check | *(Slice 1)* `tests/metrolab/metrolab-check.mjs` in `npm test`: no define constraint, references only `Metr0niks.MetroLab.*` and Unity, no `CityLab`, `RaidLab` or `InkPoc` in any `.cs`, no scene GUID that resolves under `Legacy/`, no `Resources` folder, no `RuntimeInitializeOnLoadMethod` or `AlwaysLinkAssembly`, scene not in Build Settings, Gen free of `UnityEngine` |
+| Starts | EditMode opens the scene: runner present, `InkVolume` set, no missing scripts. PlayMode enters the scene: plan built, live chunks above 0, no error logged |
+| Repo check | `tests/metrolab/metrolab-check.mjs` in `npm test`: no define constraint, references only `Metr0niks.MetroLab.*` and Unity, no `CityLab`, `RaidLab` or `InkPoc` in any `.cs`, no scene GUID that resolves under `Legacy/`, no `Resources` folder, no `RuntimeInitializeOnLoadMethod` or `AlwaysLinkAssembly`, scene not in Build Settings, Gen free of `UnityEngine` |
+| Levels *(Slice 2)* | Hardlight level's grid equals `RaidGen.Generate(seed)`; the sandbox prefab matches the scene's transforms and holds no pack GUID (this checkout has no pack, which proves it); swaps leave one camera, one listener, no strays. PlayMode: Play lands in Hardlight's level at tick 0. `MetroLabStartPlayTests` picks the city first, since it no longer loads by default. The repo check allows Hardlight references on `.Levels` only and fails on a prefab GUID missing from disk. Verify: no diff under `Assets/Hardlight` or `Assets/FrameMech` |
 | Run | `unity command test run --mode EditMode --filter Metr0niks.MetroLab`; the define must be off first (`node tools/legacy.mjs status`) |
 | Not covered | Real keys and mouse; how the walk feels; whether a silhouette reads (a person and `city-planner` on captures) |
 
@@ -104,7 +132,8 @@ Accepted by the architect, as `design/city-planning.md` section 6 left open. The
 | --- | --- |
 | Plan | At most 1000 ms at the largest size |
 | Frame | 60 fps at 1080p, at most 1.5 M triangles. Last verify 236 to 329 fps at 1080p (2026-11-02) |
-| Kit *(Slice 2)* | Must keep that budget; instanced, near the camera only |
+| Level swap *(Slice 2)* | About 3 s, measured per level |
+| Kit *(Slice 3)* | Must keep that budget; instanced, near the camera only |
 | Hardlight build | No growth from this work. Slice 1 compares a Hardlight build before and after: size and whether any `Metr0niks.MetroLab` assembly is in it. If one survives stripping, the fallback is `includePlatforms: ["Editor"]`, after a check that the scene's MonoBehaviours still load from an Editor-only assembly |
 
 ## 12 Technical risks
@@ -112,6 +141,8 @@ Accepted by the architect, as `design/city-planning.md` section 6 left open. The
 | Risk | State |
 | --- | --- |
 | Copied code drifts from Legacy | Intended: Metro Lab owns its copy, as Hardlight owns its own |
+| A Hardlight change breaks `.Levels` *(Slice 2)* | The level leans on public `HlRunner` members and on the flags tests already use. A broken compile shows at once; a changed start order shows in the PlayMode test |
+| The sandbox prefab drifts from the scene *(Slice 2)* | The EditMode comparison fails; run the bake again |
 | Default compile grows | About 5,500 lines plus the seven base files; measure in Slice 1 |
 | Metro Lab breaks with no one watching | It now compiles by default, so its failure blocks everyone's Play; the crew fixes it the same day, as with any assembly |
 | Canon sheets are flat, cream-paper JPGs with words on them | Cuts need hand rectangles; the review shows them to kr0 before they are used widely |
