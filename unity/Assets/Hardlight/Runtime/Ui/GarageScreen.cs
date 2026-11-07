@@ -130,6 +130,8 @@ namespace Hardlight.Runtime.Ui
             after.Fitted[(int)slot] = selected;
             if (selected != null && !c.Owns(selected)) after.Wear[selected] = 0;
             var a = now.Derive(c.Rules); var b = after.Derive(c.Rules);
+            // the mech on the gantry wears the selected part before it is bought (kr0 2026-11-07)
+            if (game.GarageMech != null) game.GarageMech.Show(after, slot, c.FittedIn(slot) != selected);
             bars[0].Set(a.Power, b.Power, MechStats.StatMax, true, $"{a.Power:0} > {b.Power:0}");
             bars[1].Set(a.Armor, b.Armor, MechStats.StatMax, true, $"{a.Armor:0} > {b.Armor:0}");
             bars[2].Set(a.Speed, b.Speed, MechStats.StatMax, true, $"{a.Speed:0} > {b.Speed:0}");

@@ -45,7 +45,7 @@ namespace Hardlight.Runtime
         TitleScreen title; BriefingScreen briefing; Feel.HlMusic music; GarageScreen garage; ReportScreen report; LoopHud loopHud; LobbyScreen lobby; NetOverlay overlay;
         public NetLink Link { get; private set; }
         public string PlayLink;                                   // the web play link for invites, once kr0 picks a host
-        Transform garageRoot; Hardlight.InkKit.Breaker garageMech;
+        Transform garageRoot; public Garage.GarageMech GarageMech { get; private set; }
         float orbit, endT; bool ended, settingsOpen, confirmAbandon;
         public float MouseSensitivity = 0.11f; public bool InvertY; public float Volume = 1f, Music = Feel.HlMusic.DefaultVolume;
         public int CameraIndex;                           // Settings: the camera view (CameraView), saved as hl.camera
@@ -284,10 +284,10 @@ namespace Hardlight.Runtime
                 // the board's three-quarter view, slightly high, with a slow breathing drift so the bay feels alive
                 float t = Time.unscaledTime;
                 var pos = GaragePos + Garage.GarageStage.CamPos + new Vector3(Mathf.Sin(t * 0.21f) * 0.9f, Mathf.Sin(t * 0.17f) * 0.35f, Mathf.Sin(t * 0.13f) * 0.5f);
-                var look = GaragePos + Garage.GarageStage.CamLook;
+                var look = GaragePos + Garage.GarageStage.CamLook + (GarageMech != null ? GarageMech.CamNudge : Vector3.zero);   // eases toward the chosen slot
                 cam.transform.SetPositionAndRotation(pos, Quaternion.AngleAxis(Garage.GarageStage.CamYawShift, Vector3.up) * Quaternion.LookRotation(look - pos, Vector3.up));
                 cam.fieldOfView = Garage.GarageStage.CamFov;
-                if (garageMech) garageMech.transform.rotation = Quaternion.Euler(0, 160f + Mathf.Sin(t * 0.35f) * 30f, 0);   // the frame sways on its turntable, front to the lens
+                if (GarageMech != null) GarageMech.Turntable.rotation = Quaternion.Euler(0, 160f + Mathf.Sin(t * 0.35f) * 30f, 0);   // the frame sways on its turntable, front to the lens
                 return;
             }
             // the title and the report: a slow orbit over the district
@@ -305,11 +305,8 @@ namespace Hardlight.Runtime
             garageRoot.SetParent(transform, false);
             garageRoot.position = GaragePos;
             Garage.GarageStage.Build(garageRoot);                  // the built ink workshop (kr0 2026-11-02: not a floating platform)
-            garageMech = Hardlight.InkKit.Breaker.Build(garageRoot);
-            garageMech.transform.localScale = Vector3.one * ActorViews.MechScale;
-            TripoRig.Attach(garageMech);                          // the Tripo ink look, F1 flips it with the raid's
-            garageMech.transform.localPosition = Vector3.zero;
-            garageMech.enabled = false;                           // a still pose; HlGame turns it
+            GarageMech = Garage.GarageMech.Create(garageRoot);    // the frame on the gantry shows the fitted and previewed parts (GarageScreen drives it)
+            GarageMech.Show(Loadout.Starter(), Slot.ArmR, false);
         }
 
         // ---- pause and settings (plain IMGUI, not ink)

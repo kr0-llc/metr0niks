@@ -15,6 +15,7 @@ namespace Hardlight.Runtime
     //   flash-vent     a finned cyan manifold between the shoulders
     //   Nanite core    a glass window mid-chest with two small repair hands and an energy field (ItemMounts)
     //   Reactor Mk2    two orange glowing stacks on the back
+    //   the other ten  plain still silhouettes in ItemMounts (shotgun, buster, cryo, magnet, strider, treads, composite, slag, Mk3, fusion)
     public static class ItemViews
     {
         // Call after TripoRig.Attach so the item meshes are not swept into the rig's "primitives" (the Tripo toggle would switch them off).
@@ -25,7 +26,7 @@ namespace Hardlight.Runtime
             var foreL = b.ArmL != null ? b.ArmL.Find("ForearmL") : null;
             var foreR = b.ArmR != null ? b.ArmR.Find("ForearmR") : null;
             var dark = PInk.Mat(PInk.Hex("3b3d52"), PInk.Pink); var grey = PInk.Mat(PInk.MechGrey, PInk.Pink); var cream = PInk.Mat(PInk.Cream, PInk.Pink);
-            var cyanG = PInk.Glow(PInk.Cyan, 2.6f, PInk.Cyan); var orangeG = PInk.Glow(PInk.Orange, 2.6f, PInk.Orange);
+            var cyanG = PInk.Glow(PInk.Cyan, 2.6f, PInk.Cyan); var orangeG = PInk.Glow(PInk.Orange, 2.6f, PInk.Orange); var pinkG = PInk.Glow(PInk.Pink, 2.4f, PInk.Pink);
             var rig = b.GetComponent<ItemRig>(); if (rig == null) rig = b.gameObject.AddComponent<ItemRig>();
             bool lightArm = false, heavyArm = false;
             foreach (var id in l.Fitted)
@@ -39,6 +40,17 @@ namespace Hardlight.Runtime
                     case "vent": if (body != null) Vent(body, dark, cyanG); break;
                     case "nanite": if (body != null) ItemMounts.Nanite(body, rig, dark, grey, cream, cyanG); break;
                     case "mk2": if (body != null) Reactor(body, dark, orangeG); break;
+                    // plain silhouettes for the rest (garage rework, commit 1), so every non-starter part reads on the mech
+                    case "shotgun": if (foreL != null) { ItemMounts.Shotgun(b, foreL, dark, grey, pinkG); lightArm = true; } break;
+                    case "buster": if (foreR != null) { ItemMounts.Buster(b, foreR, dark, grey, cream); heavyArm = true; } break;
+                    case "cryo": if (body != null) ItemMounts.Cryo(body, dark, grey, cyanG); break;
+                    case "magnet": if (body != null) ItemMounts.Magnet(body, dark, grey, pinkG); break;
+                    case "strider": ItemMounts.Strider(b, dark, cyanG); break;
+                    case "treads": ItemMounts.Treads(b, dark, grey); break;
+                    case "composite": if (body != null) ItemMounts.Composite(body, cream, cyanG); break;
+                    case "slag": if (body != null) ItemMounts.Slag(body, dark, grey); break;
+                    case "mk3": if (body != null) ItemMounts.Mk3(body, dark, pinkG); break;
+                    case "fusion": if (body != null) ItemMounts.Fusion(body, dark, cyanG); break;
                 }
             }
             rig.Bind(raid, mechIdx);
