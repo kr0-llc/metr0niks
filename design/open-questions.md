@@ -129,3 +129,4 @@ Moved out of the GDD text when it became Hardlight only (GDD-D74).
 | The hand has three slots (the third locked at the start) and Ping is always on R; the HUD and tutorial must show the locked slot | architect |
 | Is Ping upgradable like the other abilities? The GDD says each ability is, so the plan assumes yes | kr0 |
 | Bandwidth totals need a re-sweep with Mk III costs (Blackout 28, Ping 14): the exploit-hunter finds income can beat upkeep at a x4 combo, so Ping's +25% never lapses and Blackout is up 57% to 85% in co-op (feedback/synthetic/exploit-hunter/2026-11-05-netsight-upgrades-plan.md) | architect, verifier |
+| Bandwidth totals need a re-sweep once the Uplink antenna and Mk III costs exist: the plan computes 6 to 13 Blackout casts a raid with them, against the older "2 to 4" intent (kr0 chose to build the antenna as written and sweep after, GDD-D85) | architect, verifier |
