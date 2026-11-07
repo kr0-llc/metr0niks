@@ -2,7 +2,7 @@
 
 Updated Nov 7, 2026 · architect, for kr0 · A lab, not a build of the GDD's rules: no combat, no Netsight, nothing played. It loads and shows whole levels (kr0, 2026-11-07): Hardlight's real level, the FrameMech sandbox and the procedural city from the start, Showcase Street later. City rules are in `design/city-planning.md` (all proposed); this file holds what is specific to the build. Technical design: `design/prototypes/metrolab-tdd.md`. Handoff: `research/2026-11-07-metro-lab-handoff.md`. Plans: `BOARD.md`, "Metro Lab: plans".
 
-**Status.** The code lives in `unity/Assets/MetroLab/` and compiles by default (Slice 1, 2026-11-07, TDD-D32 accepted; verified Done 2026-11-07: scene starts, 0 console errors, capture `art/metro-lab/slice1-verify.png`). Everything below marked *(Slice 2)*, *(Slice 3)* or *(Slice 4)* is planned, not built. Slice 2 builds on TDD-D33 (Accepted). Known gap: its runtime DLLs ship in Hardlight builds like the other prototypes (TDD section 11).
+**Status.** The code lives in `unity/Assets/MetroLab/` and compiles by default (Slice 1, 2026-11-07, TDD-D32 accepted; verified Done 2026-11-07: scene starts, 0 console errors, capture `art/metro-lab/slice1-verify.png`). **Slice 2 built (2026-11-07, TDD-D33 Accepted):** the picker, Hardlight's level (default), the FrameMech sandbox and the procedural city, captures `art/metro-lab/slice2-hardlight.png`, `slice2-sandbox.png`, `slice2-city.png`; pending the reviewer and verifier. Everything marked *(Slice 3)* or *(Slice 4)* is planned, not built. Known gap: its runtime DLLs ship in Hardlight builds like the other prototypes (TDD section 11).
 
 ## What it is
 
@@ -11,7 +11,7 @@ Updated Nov 7, 2026 · architect, for kr0 · A lab, not a build of the GDD's rul
 | Scene | `unity/Assets/MetroLab/Scenes/MetroLab.unity`. Editor only, never in Build Settings |
 | Stack | Unity 6000.6.5f1, URP 17.6, Input System; IMGUI panels |
 | Look | Each level brings its own: Hardlight's ink for its level, plain URP Lit for the sandbox, and for the city Metro Lab's own ink stack (`MetroLab/InkLit`, `MetroLab/InkOutline`, script-enqueued outline, haze and paper). No shared renderer asset is edited |
-| Unit | The **6.5 m mech**, matching Hardlight (kr0, 2026-11-07). A blockout proxy stands in; it is not drivable *(marker at 6.5 m: Slice 2; 8 m until then)*. City street numbers in `design/city-planning.md` are still sized for 8 m |
+| Unit | The **6.5 m mech**, matching Hardlight (kr0, 2026-11-07). A blockout proxy stands in; it is not drivable *(the marker is 6.5 m since Slice 2)*. City street numbers in `design/city-planning.md` are still sized for 8 m |
 | Who plays it | kr0 and the crew, in the Editor |
 
 ## Scale and generated sizes (procedural city)
@@ -27,11 +27,11 @@ Updated Nov 7, 2026 · architect, for kr0 · A lab, not a build of the GDD's rul
 
 ## Levels
 
-A picker of whole levels *(Slice 2)*. P opens the list. Every level gets the same fly camera, the 6.5 m mech marker (M) and overlays. Nothing is played: no raid runs, no enemies, no driving. Today only the procedural city exists.
+A picker of whole levels (Slice 2, built). P opens the list (click, or Up, Down, Enter). Every level gets the same fly camera, the 6.5 m mech marker (M) and overlays. Nothing is played: no raid runs, no enemies, no driving.
 
 | Level | What loads | Seed | F2 | Look |
 | --- | --- | --- | --- | --- |
-| Hardlight's level (default, loads on Play) | The real district: Hardlight's own generator, views, dressing and ink, through a real `HlRunner` held still, with no title or HUD. Hardlight itself does not change. The Breaker stands at the insertion | `[` `]`, R | Seed, overlays | Hardlight's |
+| Hardlight's level (default, loads on Play) | The real district: Hardlight's own generator, views, dressing and ink, through a real `HlRunner` held still, with no title or HUD. Hardlight itself does not change. The Breaker stands at the insertion. The district is Hardlight's one fixed layout (seed 4; `HlRunner.Restart` always builds it), so there is no seed key | none | Overlays (bounds, labelled marks) | Hardlight's |
 | FrameMech sandbox | The test range of `FrameMechPrototype`: floor, blocks, ramp, 8 crates, sun. No mech or guns, so it loads without the FRAME pack | none | Overlays | URP Lit, as in that scene |
 | Procedural city | The generator, kept and maintained: the whole map from a seed, with F2 knobs and presets below, and overlays for networks, zones, labels and the graph | `[` `]`, R | All knobs and presets | Metro Lab's ink |
 | Showcase Street *(Slice 3)* | Hand-laid, see below | none | Labels | Metro Lab's ink |
@@ -67,13 +67,13 @@ Model-drawn words are never cut (`lore/style.md`, Banned; `design/city-planning.
 | WASD, right-drag | Fly, look |
 | Q, E | Down, up |
 | Shift, wheel | Speed x4, change speed |
-| 1 to 5 | Shots. City: overview, avenue, plaza, interchange, street. Other levels: their own *(Slice 2)* |
-| `[` `]`, R | Previous, next, random seed (city and Hardlight's level) |
-| M | Mech proxy on and off |
+| 1 to 5 | Shots. City: overview, avenue, plaza, interchange, street. Hardlight: overview, avenue, plaza, insertion, extraction. Sandbox: overview, south eye level, west, east, top down |
+| `[` `]`, R | Previous, next, random seed (city only; Hardlight's district and the sandbox are fixed) |
+| M | The 6.5 m mech marker on and off, standing where the screen centre meets the level's ground |
 | K | Skyline on and off (city) |
-| F2 | The level's panel. City: knobs, presets, settings string (Copy, Paste), seed lock, overlays |
+| F2 | The level's panel. City: knobs, presets, settings string (Copy, Paste), seed lock, overlays. Hardlight and sandbox: bounds and labels |
 | Tab | Hide the stats panel |
-| P | Level picker *(Slice 2)* |
+| P | Level picker |
 | J, L, V | Showcase: jump list, labels, walk *(Slice 3)* |
 | `[` `]`, 1, 2 | Showcase: previous and next stop, eye shot, hero shot *(Slice 3)* |
 
