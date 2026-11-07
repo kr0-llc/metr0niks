@@ -16,7 +16,7 @@ Build Metr0niks in Unity (`unity/Assets/Hardlight`, shared rules in `unity/Asset
 | Sector condition Blackout renamed Night | implementer | Core `Levels` |
 | `level-design.md` and `city-planning.md` match the GDD (five bands, generated district) | architect | Both still describe the voxel map and the megacity |
 | Netsight Mk III effect step (Blackout 30 m, Decoy 12 s, Supply pod 1.5 s, Ping 12 s) | implementer, after kr0 accepts GDD-D81 | kr0 chose "Mix" 2026-11-06; cost cuts already built |
-| Uplink antenna part and the Elite's salvage crate | architect plan, implementer | GDD-D80 adopted, values GDD-D81 (Proposed) |
+| Uplink antenna part and the Elite's salvage crate (the crate also unlocks Supply, then the third Netsight slot, GDD-D84) | architect plan, implementer | GDD-D80 adopted, values GDD-D81 (Proposed), unlock order GDD-D84 |
 | Hand has three slots, third locked (GDD-D80): key 3 casts slot 3 once open; HUD shows the locked card | implementer (check only) | `HandOpen` 2 of 3 is built; confirm the HUD and tutorial |
 | Legacy props (gantry crane, slag vat, billboard) back in the GDD | architect, when a district needs them | GDD-D80; not in the Hardlight district yet |
 | The Warden as one entity with hit zones | architect, when the Warden is built | TDD-D14 as changed 2026-11-06 |
@@ -162,7 +162,7 @@ First Unity run of GDD-D74 to D79 (Editor 6000.6.5f1, Windows checkout `F:\Devel
 - **Reviewed risks that held up:** both reviewers read for compile errors and found none; the one compile error was an asmdef reference.
 - **Known gaps:** the sim does not enforce ability locks (the lock lives in the save); the exploit-hunter re-run on per-pilot meters and the Bandwidth re-sweep with Mk III costs are still to do.
 - **Juicer next (Blackout):** off glyph on every enemy kind, boss resist cue, drone fall 1.2 to 1.8 s, music duck, 2 s reboot warning; stale text: `NetsightScreen.cs:162` "MARKED PILLAR", `HlEvents.cs:62`, `HlBlackoutFx.cs:38`, dead `AddCrack`, `HardlightNetsightTests.cs:26`.
-- **Still to build:** the Night sector condition (defined in the GDD, not built; own slice). Supply and the third slot are locked (GDD) with no unlock trigger written yet; only a dev command unlocks them.
+- **Still to build:** the Night sector condition (defined in the GDD, not built; own slice). Supply and the third slot are locked and the salvage crate unlocks them (GDD-D84, in this order: Supply, third slot, blueprints, then scrap); the crate is not built, so only a dev command unlocks them.
 
 ## GDD is general; prototype specs split out (2026-11-06)
 

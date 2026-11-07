@@ -66,4 +66,4 @@ Performance budgets and the preflight check are in section 11 of the same file.
 
 ## Known gaps against the GDD
 
-Check `BOARD.md` for the current state. Open at the time of writing: the Night sector condition is defined in the GDD and not built; the hand has three slots with Supply and the third slot locked, and the GDD does not yet say what unlocks them (dev command only); the sim does not enforce ability locks (they live in the save); not every contract, sector condition, pod type, call-in or hazard prop in the GDD is implemented yet; the Bandwidth totals need a re-sweep with Mk III ability costs.
+Check `BOARD.md` for the current state. Open at the time of writing: the Night sector condition is defined in the GDD and not built; the hand has three slots with Supply and the third slot locked, and the salvage crate that unlocks them (GDD-D84) is not built, so only the dev command unlocks them; the sim does not enforce ability locks (they live in the save); not every contract, sector condition, pod type, call-in or hazard prop in the GDD is implemented yet; the Bandwidth totals need a re-sweep with Mk III ability costs.
