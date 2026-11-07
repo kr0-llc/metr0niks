@@ -85,8 +85,8 @@ namespace Hardlight.Runtime.Ui
                 ContractDesc.text = LevelPlan.Desc(rules, c);
                 ContractStatus.text = r.ContractDone ? "DONE" : ContractFailed(r) ? "FAILED" : "";
                 ContractStatus.color = r.ContractDone ? PInk.Hex("1aa89c") : PInk.Pink;
-                Progress.Set(r.ContractProgress, r.ContractProgress, Mathf.Max(1, goal), true, $"{r.ContractProgress} of {goal}");
-                int pay = (int)System.Math.Round(rules.ContractPay * LevelScale.Scrap(rules, r.LevelNo));
+                Progress.Set(r.ContractProgress, r.ContractProgress, Mathf.Max(1, goal), true, LevelPlan.Progress(c, r.ContractProgress, goal));
+                int pay = LevelPlan.Pay(rules, r.LevelNo);
                 Reward.text = r.ContractDone ? $"Paid: +{pay} scrap into this raid's scrap." : $"Reward: +{pay} scrap into this raid's scrap, kept only if you extract.";
                 LevelLine.text = $"<b>LEVEL {r.LevelNo}</b>  ·  wave {Mathf.Max(1, r.Wave)}  ·  seed {r.Seed}\n<b>{LevelPlan.Name(r.Plan.Condition)}</b>: {LevelPlan.Desc(r.Plan.Condition)}\n<b>Twist</b>: {LevelPlan.Desc(r.Plan.Twist)}";
             }

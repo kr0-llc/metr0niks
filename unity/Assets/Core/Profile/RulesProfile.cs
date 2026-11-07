@@ -58,8 +58,10 @@ namespace Metr0niks.Core
         public float OverclockMul = 2f, OverclockTime = 15f;
 
         // ---- contracts and conditions
-        public int ContractSpans = 2, ContractChunks = 12;
-        public float ContractPay = 35f, HeatWaveDrain = 0.7f, HeatWaveAtb = 1.15f;
+        // GDD Contracts: 15 scrap x (1 + 0.10 x (level - 1)), rounded half up (was 35 x the scrap scale, an M2 tuning choice; garage rework 3a);
+        // Wrecking crew counts blocks (voxels) of chunks a mech broke, not chunks of any cause.
+        public int ContractSpans = 2, ContractBlocks = 400;
+        public float ContractPay = 15f, ContractPayStep = 0.10f, HeatWaveDrain = 0.7f, HeatWaveAtb = 1.15f;
 
         // ---- garage and economy
         public float PriceScale = 1.75f, UpgradeDmg = 0.1f, WearShare = 0.1f;
