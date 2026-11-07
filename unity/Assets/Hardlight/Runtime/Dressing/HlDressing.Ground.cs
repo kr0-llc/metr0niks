@@ -1,0 +1,211 @@
+using System.Collections.Generic;
+using Hardlight.Runtime.Feel;
+using Hardlight.Sim;
+using Metr0niks.Core;
+using UnityEngine;
+
+namespace Hardlight.Runtime.Dressing
+{
+    // Look 5: the ground that reads (asphalt tone patches, grime, cracks, puddles, lane paint, kerb ink) and the rubble piles,
+    // and what happens to all the dressing when the floor under it goes (kr0 2026-11-07: "floor debris stays suspended in air
+    // when the floor collapses"). Every decal and pile belongs to the chunk it lies on. The ground's decals (and those on
+    // chunks that never fall) are one merged mesh; each breakable chunk with decals gets its own small mesh. When a chunk
+    // lets go, its decals, piles, crates, props, sign lights and wall dressing move under one root that follows the sim's
+    // drop (Follow, smoothed like DistrictView's falling piece) and is destroyed when it lands. A chunk that breaks takes
+    // its dressing with it at once.
+    public sealed partial class HlDressing
+    {
+        public struct Decal { public Vector3 Pos; public float Yaw, W, D; public Color Colour; public int Chunk; }
+        public struct Pile { public Vector3 Pos; public float Width, Yaw; public int Chunk; }
+
+        public readonly List<Decal> Decals = new List<Decal>();
+        public readonly List<Pile> StartRubble = new List<Pile>();
+        static readonly int[] GX = { 1, -1, 0, 0 }, GZ = { 0, 0, 1, -1 };
+        const byte InkStreet = 1, InkPave = 2, InkDeck = 13;
+        public const int MaxRubble = 64;
+
+        Material rubbleMat; Transform rubbleRoot; int rubbleCount;
+        public int RubbleCount => rubbleCount;
+        readonly Dictionary<int, GameObject> decalGroups = new Dictionary<int, GameObject>();   // 0: the merged static mesh
+        readonly List<(Transform t, int chunk)> piles = new List<(Transform, int)>();
+        readonly Dictionary<int, Transform> falling = new Dictionary<int, Transform>();
+
+        // Decals on the ground (or on anything that never falls) share group 0; the rest group by their chunk.
+        public static int GroupOf(int chunk) => chunk <= District.GroundId ? 0 : chunk;
+
+        // The chunk a decal or pile lying on floor cell (x, y, z) belongs to.
+        static int FloorChunk(District d, int x, int y, int z) => d.Grid.InBounds(x, y, z) ? d.ChunkOf[d.Grid.Index(x, y, z)] : 0;
+
+        // ---- placement (pure: the same district and seed always give the same decals and piles; EditMode tests read them)
+
+        public static void PlaceGround(District d, int seed, List<Decal> decals, List<Pile> rubble)
+        {
+            decals.Clear(); rubble.Clear();
+            var g = d.Grid;
+            var grime = HlPalette.Hex("3d4866"); var patch = HlPalette.Hex("5a6e90"); var puddle = HlPalette.Hex("7f9fc2"); var crack = HlPalette.Hex("141425"); var kerb = HlPalette.Hex("1c1d33");
+            var paint = HlPalette.Hex("e2d8bc");
+            var rubbleCells = new HashSet<int>();
+            int maxY = Mathf.Min(g.H - 12, 60);
+            for (int z = 1; z < g.D - 1; z++)
+                for (int x = 1; x < g.W - 1; x++)
+                    for (int y = 0; y < maxY; y++)
+                    {
+                        byte c = g.Get(x, y, z);
+                        if (c == 0 || g.Get(x, y + 1, z) != 0) continue;
+                        if (c != InkStreet && c != InkPave && c != InkDeck) continue;
+                        bool open = true; for (int k = 1; k < 12 && open; k++) if (g.Get(x, y + 1 + k, z) != 0) open = false;
+                        if (!open) continue;
+                        int chunk = FloorChunk(d, x, y, z);
+                        void Flat(Vector3 at, float yaw, float w, float dd, Color col) => decals.Add(new Decal { Pos = at, Yaw = yaw, W = w, D = dd, Colour = col, Chunk = chunk });
+                        uint h = Hash(x, y, z, 77, seed);
+                        var pos = new Vector3(x + 0.5f, y + 1f + 0.03f, z + 0.5f);
+                        int r = (int)(h % 1000);
+                        float jx = ((h >> 10) & 255) / 255f - 0.5f, jz = ((h >> 18) & 255) / 255f - 0.5f;
+                        if (c == InkStreet || c == InkDeck)
+                        {
+                            if (r < 28) Flat(pos + new Vector3(jx, 0, jz), (h >> 4) % 180, 2.2f + (h >> 6) % 4, 1.6f + (h >> 8) % 3, grime);
+                            else if (r < 40) Flat(pos + new Vector3(jx, 0.005f, jz), ((h >> 4) & 1) * 90f, 3f, 2f, patch);
+                            else if (r < 47) Flat(pos + new Vector3(jx, 0.01f, jz), (h >> 4) % 90, 2.6f, 1.5f, puddle);
+                            else if (r < 70)
+                            {
+                                // a crack: three or four strokes zigzagging across the road
+                                float yaw = (h >> 5) % 180; var p = pos; int n = 3 + (int)((h >> 9) & 1);
+                                for (int s = 0; s < n; s++)
+                                {
+                                    float len = 1.1f + ((h >> (11 + s)) & 3) * 0.4f;
+                                    Flat(p + new Vector3(0, 0.012f, 0), yaw, 0.11f, len, crack);
+                                    p += Quaternion.Euler(0, yaw, 0) * Vector3.forward * len * 0.9f;
+                                    yaw += (((h >> (3 + s * 2)) & 3) - 1.5f) * 40f;
+                                }
+                            }
+                            else if (r < 78 && c == InkStreet) Flat(pos + new Vector3(jx, 0.015f, jz), 90f, 0.35f, 2.4f, paint);   // a worn lane dash
+                        }
+                        // kerb and wall-foot ink: a dark line along the edge where the ground meets a wall or a step
+                        for (int dr = 0; dr < 4; dr++)
+                        {
+                            if (g.Get(x + GX[dr], y + 1, z + GZ[dr]) == 0) continue;
+                            var at = pos + new Vector3(GX[dr], 0, GZ[dr]) * 0.36f; at.y += 0.02f;
+                            if (GX[dr] != 0) Flat(at, 0f, 0.3f, 1f, kerb); else Flat(at, 0f, 1f, 0.3f, kerb);
+                        }
+                        // a rubble pile at the kerb (never mid-street), every pile in its own 40 m cell, at most MaxStartRubble
+                        if (r > 996 && rubble.Count < MaxStartRubble && c == InkStreet && NearWall(g, x, y, z, 3) && rubbleCells.Add((x / 40) * 1000 + z / 40))
+                            rubble.Add(new Pile { Pos = new Vector3(x + 0.5f, y + 1f, z + 0.5f), Width = 3.2f + ((h >> 12) & 7) * 0.2f, Yaw = (h >> 3) % 360, Chunk = chunk });
+                    }
+        }
+
+        // ---- views
+
+        void ClearGround()
+        {
+            foreach (var kv in falling) if (kv.Value) Kill(kv.Value.gameObject);
+            falling.Clear(); decalGroups.Clear(); piles.Clear();
+        }
+
+        void BuildGround(District d, int seed)
+        {
+            var root = new GameObject("ground decals"); root.transform.SetParent(transform, false);
+            regions[-2] = root;
+            rubbleRoot = new GameObject("rubble").transform; rubbleRoot.SetParent(transform, false); regions[-3] = rubbleRoot.gameObject; rubbleCount = 0;
+            PlaceGround(d, seed, Decals, StartRubble);
+            var groups = new Dictionary<int, MeshB>();
+            foreach (var dc in Decals)
+            {
+                int k = GroupOf(dc.Chunk);
+                if (!groups.TryGetValue(k, out var b)) groups[k] = b = new MeshB();
+                b.Flat(dc.Pos, dc.Yaw, dc.W, dc.D, dc.Colour);
+            }
+            foreach (var kv in groups)
+            {
+                var go = Emit(root, kv.Key == 0 ? "decals" : "decals " + kv.Key, kv.Value, litMat, false);
+                if (go != null) decalGroups[kv.Key] = go;
+            }
+            foreach (var p in StartRubble) AddRubble(p.Pos, p.Width, p.Yaw, GroupOf(p.Chunk));
+        }
+
+        // How many decal meshes the ground has (1 merged static mesh plus one per breakable chunk with decals).
+        public int DecalMeshCount => decalGroups.Count;
+        public GameObject DecalGroup(int chunk) => decalGroups.TryGetValue(GroupOf(chunk), out var g) ? g : null;
+
+        void AddRubble(Vector3 at, float width, float yaw, int chunk)
+        {
+            var a = TripoKit.Get(TripoPart.Rubble);
+            if (a == null || rubbleRoot == null) return;
+            if (rubbleMat == null)
+            {
+                rubbleMat = TripoKit.MakeMaterial(a, Hardlight.InkKit.Ink.Orange);
+                TripoKit.GradeGov(rubbleMat);
+                rubbleMat.SetFloat("_GradeAmount", 0.8f);
+            }
+            var go = TripoKit.Mount(rubbleRoot, a, yaw, width, new Vector3(0.5f, 0f, 0.5f), at, rubbleMat, "rubble pile");
+            if (go != null) piles.Add((go.transform, chunk));
+            rubbleCount++;
+        }
+
+        public IEnumerable<(Transform t, int chunk)> Piles => piles;
+
+        // A chunk that broke or landed leaves a pile where it came down (the nearest ground below it); the pile belongs to
+        // whatever it lies on, so it goes if that goes later.
+        public void RubbleAt(Vector3 centre, float size)
+        {
+            if (district == null || rubbleCount >= MaxRubble) return;
+            var g = district.Grid; int x = Mathf.Clamp((int)centre.x, 0, g.W - 1), z = Mathf.Clamp((int)centre.z, 0, g.D - 1);
+            int y = Mathf.Clamp((int)centre.y, 0, g.H - 1);
+            while (y > 0 && g.Get(x, y, z) == 0) y--;
+            AddRubble(new Vector3(centre.x, y + 1f, centre.z), Mathf.Clamp(size * 0.35f, 2.4f, 5.5f), (x * 37 + z * 11) % 360, GroupOf(FloorChunk(district, x, y, z)));
+        }
+
+        // ChunkFall: everything on the chunk rides its piece down.
+        public void OnChunkFall(int chunk)
+        {
+            if (district == null || chunk <= District.GroundId || gone.Contains(chunk)) return;
+            var root = new GameObject("falling dressing " + chunk);
+            root.transform.SetParent(transform, false);
+            falling[chunk] = root.transform;
+            BuildItems(root, 0, chunk);                                        // its signs, shutters, pipes, trim
+            Take(chunk, root.transform);
+        }
+
+        // ChunkLanded: the piece is rubble now (the sim's voxels and RubbleAt's pile); what rode it is gone.
+        public void OnChunkLanded(int chunk)
+        {
+            if (falling.TryGetValue(chunk, out var root)) { if (root) Kill(root.gameObject); falling.Remove(chunk); }
+        }
+
+        // ChunkBroken: the chunk is gone at once, and so is what was on it.
+        public void OnChunkGone(int chunk)
+        {
+            if (district == null || chunk <= District.GroundId) return;
+            if (falling.ContainsKey(chunk)) { OnChunkLanded(chunk); return; }
+            if (gone.Contains(chunk)) return;
+            Take(chunk, null);
+        }
+
+        // Moves (into != null) or hides everything of the chunk, and marks its wall dressing to be rebuilt without it.
+        void Take(int chunk, Transform into)
+        {
+            gone.Add(chunk);
+            void Move(GameObject go) { if (!go) return; if (into != null) go.transform.SetParent(into, true); else go.SetActive(false); }
+            if (decalGroups.TryGetValue(chunk, out var dg)) { Move(dg); decalGroups.Remove(chunk); }
+            foreach (var p in piles) if (p.chunk == chunk && p.t) Move(p.t.gameObject);
+            foreach (var c in crates) if (c.it.Chunk == chunk && c.t) Move(c.t.gameObject);
+            for (int i = 0; i < lights.Count; i++) if (lightChunks[i] == chunk && lights[i]) Move(lights[i].gameObject);
+            PropsOf(chunk, into);
+            foreach (var it in Items) if (it.Chunk == chunk || it.Chunk2 == chunk) dirtyRegions.Add(RegionOf(it.Pos));
+        }
+
+        // Each frame: the falling roots follow the sim's drop, smoothed between ticks like DistrictView.Render.
+        public void Follow(float alpha)
+        {
+            if (district == null || falling.Count == 0) return;
+            foreach (var kv in falling)
+            {
+                if (!kv.Value) continue;
+                kv.Value.localPosition = new Vector3(0f, -DropOf(district.Chunks[kv.Key], alpha), 0f);
+            }
+        }
+
+        public static float DropOf(Hardlight.Sim.Chunk c, float alpha) => c.State == ChunkState.Falling ? c.Drop + c.DropV * FixedClock.Dt * alpha : c.Drop;
+
+        public Transform FallingRoot(int chunk) => falling.TryGetValue(chunk, out var t) ? t : null;
+    }
+}

@@ -191,7 +191,7 @@ namespace Hardlight.Runtime.Feel
                     break;
                 case HlEv.ChunkFall:
                     Bursts.Emit(Burst.Dust, centre, cue.Count, Vector3.down, size * 0.6f);
-                    Dressing.OnChunkGone(e.A);
+                    Dressing.OnChunkFall(e.A);          // its dressing rides the piece down (Dressing.Follow)
                     break;
                 case HlEv.ChunkLanded:
                     {
@@ -199,13 +199,17 @@ namespace Hardlight.Runtime.Feel
                         Bursts.Floor(foot.y - 1f);
                         Bursts.Emit(Burst.DustRing, foot, cue.Count, Vector3.zero, size);
                         Bursts.Emit(Burst.Shards, foot + Vector3.up * 2f, 24, Vector3.zero, size * 0.6f);
+                        Dressing.OnChunkLanded(e.A);            // the dressing that rode it down goes with it
                         Dressing.RubbleAt(foot, size);          // look 5: the fallen piece leaves rubble
                         break;
                     }
             }
         }
 
-        Vector3 Where(in HlEvent e, Raid raid)
+        // Where an event's effect plays. A kill plays where the enemy died: the sim removes dead enemies before the view
+        // reads the event, so it comes from the event (X, CentreY, Z), never from the list (kr0 2026-11-07: the death burst
+        // played at the mech's feet). The other enemy events follow the live enemy and fall back to the event's own position.
+        public static Vector3 Where(in HlEvent e, Raid raid)
         {
             switch (e.Type)
             {
@@ -213,10 +217,11 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.EnemyShot: case HlEv.EnemySpawn: case HlEv.Heavy: case HlEv.ScrapDropped: return new Vector3(e.X, e.Y, e.Z);
                 case HlEv.TickBeep: case HlEv.TickBoom: case HlEv.SniperHop: case HlEv.SniperCrouch: case HlEv.SniperLand:
                 case HlEv.MortarLaunch: case HlEv.MortarImpact: case HlEv.WinchHook: case HlEv.CrateDropped: case HlEv.CratePicked: case HlEv.PodTaken: return new Vector3(e.X, e.Y, e.Z);
-                case HlEv.EnemyHit: case HlEv.EnemyKilled: case HlEv.EnemyLanded: case HlEv.WalkerTell: case HlEv.WalkerCharge:
+                case HlEv.EnemyKilled: return new Vector3(e.X, e.Y, e.Z);
+                case HlEv.EnemyHit: case HlEv.EnemyLanded: case HlEv.WalkerTell: case HlEv.WalkerCharge:
                 case HlEv.Knock: case HlEv.KnockImpact: case HlEv.Stagger: case HlEv.Marked:
                     foreach (var en in raid.Enemies) if (en.Id == e.A) return new Vector3(en.X, en.CentreY, en.Z);
-                    return Feet(raid, Local);
+                    return new Vector3(e.X, e.Y, e.Z);
                 case HlEv.ChunkDamaged: case HlEv.ChunkStage: case HlEv.ChunkBroken: case HlEv.ChunkCreak: case HlEv.ChunkFall: case HlEv.ChunkLanded:
                     if (e.A >= 0 && e.A < raid.District.Chunks.Count) { var c = raid.District.Chunks[e.A]; return new Vector3(c.CentreX, c.CentreY - c.Drop, c.CentreZ); }
                     return Feet(raid, Local);
@@ -298,6 +303,7 @@ namespace Hardlight.Runtime.Feel
                 }
             }
             if (runner.Actors.Mechs.Count > Local) { var mv = runner.Actors.Mechs[Local]; Dressing.Tick(Vector3.Lerp(mv.Prev, mv.Cur, runner.Alpha)); }
+            Dressing.Follow(runner.Alpha);
             Hud.Tick(TorsoScreen(), runner.Raid.State == RaidState.Playing && !runner.Paused && !runner.Raid.Mechs[Local].Dead);
         }
 

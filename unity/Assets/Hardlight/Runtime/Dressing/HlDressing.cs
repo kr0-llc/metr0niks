@@ -12,7 +12,8 @@ namespace Hardlight.Runtime.Dressing
     // (abstract glyphs, no words), roller shutters with graffiti, AC boxes and pipes, cables slung across streets,
     // crates and bins at the wall foot, and a few neon light pools. View only: placed from the district grid and the
     // district seed with a position hash (never the sim's RNG), no colliders, nothing the sim reads. Everything that
-    // juts into a street sits above the nav's 11 m headroom (the mech needs 7 m). Pieces hang off a district chunk and vanish with it.
+    // juts into a street sits above the nav's 11 m headroom (the mech needs 7 m). Pieces hang off a district chunk: they ride it
+    // down when it falls and go when it lands or breaks (HlDressing.Ground.cs).
     public sealed partial class HlDressing : MonoBehaviour
     {
         public enum Kind : byte { Shutter, BladeSign, FasciaSign, AcUnit, Pipe, Crate, Cable, Graffiti, VerticalSign, Trim }
@@ -31,6 +32,7 @@ namespace Hardlight.Runtime.Dressing
         Texture2D glyphs, stripes;
         readonly Dictionary<int, GameObject> regions = new Dictionary<int, GameObject>();
         readonly List<Light> lights = new List<Light>();
+        readonly List<int> lightChunks = new List<int>();         // the chunk of the sign each neon pool hangs off
         readonly HashSet<int> gone = new HashSet<int>();
         readonly HashSet<int> dirtyRegions = new HashSet<int>();
         // crates and bins stand at the wall foot, inside the mech's walk band: each is its own object, and the mech
@@ -119,13 +121,15 @@ namespace Hardlight.Runtime.Dressing
             var n = new Vector3(DX[dir], 0, DZ[dir]);
             var face = new Vector3(x + 0.5f, y, z + 0.5f) + n * 0.5f;
             int anchor = Chunk(d, x, y + 1, z);
+            // the wall chunk at an item's own height (clamped into the wall), so a piece breaking off higher up takes its signs with it
+            int At(float py) => Chunk(d, x, Mathf.Min(Mathf.FloorToInt(py), y + wall - 1), z);
             bool Slot(int kind, int cell) { long key = ((long)kind << 48) ^ ((long)(x / cell) << 32) ^ ((long)(z / cell) << 16) ^ ((long)dir << 8) ^ (y / 4); return taken.Add(key); }
 
             // look 5: cornice above the mech's headroom, and a trim band over the shutters (the boards' walls are never plain boxes)
             if (wall >= 12 && ((h >> 5) & 255) < 200 && Slot(8, 2))
-                list.Add(new Item { Kind = Kind.Trim, Chunk = anchor, Pos = face + n * 0.3f + Vector3.up * (wall - 0.35f), Size = new Vector3(2.2f, 0.7f, 0.8f), Dir = dir, Colour = TrimTone(h) });
+                list.Add(new Item { Kind = Kind.Trim, Chunk = At(y + wall - 1), Pos = face + n * 0.3f + Vector3.up * (wall - 0.35f), Size = new Vector3(2.2f, 0.7f, 0.8f), Dir = dir, Colour = TrimTone(h) });
             if (wall >= 7 && ((h >> 7) & 255) < 150 && Slot(9, 2))
-                list.Add(new Item { Kind = Kind.Trim, Chunk = anchor, Pos = face + n * 0.08f + Vector3.up * (5.5f + ((h >> 20) & 1) * 4f), Size = new Vector3(2.1f, 0.3f, 0.3f), Dir = dir, Colour = TrimTone(h >> 3) * 0.8f });
+                list.Add(new Item { Kind = Kind.Trim, Chunk = At(y + 5.5f + ((h >> 20) & 1) * 4f), Pos = face + n * 0.08f + Vector3.up * (5.5f + ((h >> 20) & 1) * 4f), Size = new Vector3(2.1f, 0.3f, 0.3f), Dir = dir, Colour = TrimTone(h >> 3) * 0.8f });
             if ((h & 255) < 105 && Slot(0, 8))
                 list.Add(new Item { Kind = Kind.Shutter, Chunk = anchor, Pos = face + n * 0.18f + Vector3.up * 2.4f, Size = new Vector3(5.6f, 4.8f, 0.35f), Dir = dir, Colour = HlPalette.Hex(((h >> 8) & 3) == 0 ? "5f6688" : ((h >> 8) & 3) == 1 ? "7a7f9c" : "4b4e6c") });
             if ((h & 255) < 105 && ((h >> 10) & 1) == 0 && Slot(7, 8))
@@ -135,25 +139,27 @@ namespace Hardlight.Runtime.Dressing
                 float tall = 5f + ((h >> 20) & 3) * 1.5f;
                 var pos = face + n * 1.7f + Vector3.up * (Headroom + 1.2f + tall * 0.5f + ((h >> 22) & 3));
                 if (ClearBelow(g, pos, n, pos.y - tall * 0.5f))
-                    list.Add(new Item { Kind = Kind.BladeSign, Chunk = Chunk(d, x, y + 12, z), Pos = pos, Size = new Vector3(0.7f, tall, 2.8f), Dir = dir, Colour = Pick(h >> 24), Glyph = (int)(h >> 5) & 63 });
+                    list.Add(new Item { Kind = Kind.BladeSign, Chunk = At(pos.y), Pos = pos, Size = new Vector3(0.7f, tall, 2.8f), Dir = dir, Colour = Pick(h >> 24), Glyph = (int)(h >> 5) & 63 });
             }
             if (wall >= 9 && ((h >> 2) & 255) < 95 && Slot(8, 6))
             {
                 float tall = 6f + ((h >> 21) & 3) * 1.4f;
-                list.Add(new Item { Kind = Kind.VerticalSign, Chunk = Chunk(d, x, y + 5, z), Pos = face + n * 0.35f + Vector3.up * (3.2f + tall * 0.5f + ((h >> 23) & 3) * 0.6f), Size = new Vector3(1.7f, tall, 0.4f), Dir = dir, Colour = Pick(h >> 25), Glyph = (int)(h >> 4) & 63 });
+                float vy = 3.2f + tall * 0.5f + ((h >> 23) & 3) * 0.6f;
+                list.Add(new Item { Kind = Kind.VerticalSign, Chunk = At(y + vy), Pos = face + n * 0.35f + Vector3.up * vy, Size = new Vector3(1.7f, tall, 0.4f), Dir = dir, Colour = Pick(h >> 25), Glyph = (int)(h >> 4) & 63 });
             }
             if (wall >= 10 && ((h >> 6) & 255) < 100 && Slot(2, 8))
-                list.Add(new Item { Kind = Kind.FasciaSign, Chunk = Chunk(d, x, y + 6, z), Pos = face + n * 0.32f + Vector3.up * (6.4f + ((h >> 18) & 1) * 1.2f), Size = new Vector3(7f + ((h >> 19) & 3), 1.9f, 0.5f), Dir = dir, Colour = Pick(h >> 27), Glyph = (int)(h >> 9) & 63 });
+                list.Add(new Item { Kind = Kind.FasciaSign, Chunk = At(y + 6.4f + ((h >> 18) & 1) * 1.2f), Pos = face + n * 0.32f + Vector3.up * (6.4f + ((h >> 18) & 1) * 1.2f), Size = new Vector3(7f + ((h >> 19) & 3), 1.9f, 0.5f), Dir = dir, Colour = Pick(h >> 27), Glyph = (int)(h >> 9) & 63 });
             if (wall >= 13 && ((h >> 11) & 255) < 140 && Slot(3, 5))
-                list.Add(new Item { Kind = Kind.AcUnit, Chunk = Chunk(d, x, y + 12, z), Pos = face + n * 0.6f + Vector3.up * (Headroom + 1f + ((h >> 15) & 7) * 1.1f), Size = new Vector3(1.8f, 1.3f, 1.2f), Dir = dir, Colour = HlPalette.Hex("8d90a8") });
+                list.Add(new Item { Kind = Kind.AcUnit, Chunk = At(y + Headroom + 1f + ((h >> 15) & 7) * 1.1f), Pos = face + n * 0.6f + Vector3.up * (Headroom + 1f + ((h >> 15) & 7) * 1.1f), Size = new Vector3(1.8f, 1.3f, 1.2f), Dir = dir, Colour = HlPalette.Hex("8d90a8") });
             if (wall >= 12 && ((h >> 13) & 255) < 80 && Slot(4, 7))
-                list.Add(new Item { Kind = Kind.Pipe, Chunk = anchor, Pos = face + n * 0.3f + Vector3.up * (wall * 0.5f), Size = new Vector3(0.45f, wall, 0.45f), Dir = dir, Colour = HlPalette.Hex("3a3c58") });
+                list.Add(new Item { Kind = Kind.Pipe, Chunk = anchor, Chunk2 = At(y + wall - 1), Pos = face + n * 0.3f + Vector3.up * (wall * 0.5f), Size = new Vector3(0.45f, wall, 0.45f), Dir = dir, Colour = HlPalette.Hex("3a3c58") });
             if (((h >> 17) & 255) < CrateChance && crateCount < MaxCrates && FreeRun(g, x, y, z, dir) >= LaneWidth + 2 && Slot(5, 6))
             {
                 crateCount++;
                 bool bin = ((h >> 25) & 1) == 0;
                 var s = bin ? new Vector3(1.4f, 1.5f, 1.1f) : new Vector3(1.3f, 1.3f, 1.3f);
-                list.Add(new Item { Kind = Kind.Crate, Chunk = anchor, Pos = face + n * (s.z * 0.5f + 0.05f) + Vector3.up * (s.y * 0.5f), Size = s, Dir = dir, Colour = HlPalette.Hex(bin ? "3f6a6a" : "8a7a92") });
+                // it stands on the floor in front of the wall, so it goes with that floor (a deck, a plaza), not the wall
+                list.Add(new Item { Kind = Kind.Crate, Chunk = Chunk(d, x + DX[dir], y - 1, z + DZ[dir]), Pos = face + n * (s.z * 0.5f + 0.05f) + Vector3.up * (s.y * 0.5f), Size = s, Dir = dir, Colour = HlPalette.Hex(bin ? "3f6a6a" : "8a7a92") });
             }
             // cables: across the street at 15 to 22 m to the facing wall
             if (wall >= 18 && ((h >> 19) & 255) < 110 && Slot(6, 8))
@@ -210,12 +216,13 @@ namespace Hardlight.Runtime.Dressing
         {
             district = d;
             if (litMat == null) Materials();
-            foreach (var r in regions.Values) if (r) Destroy(r);
-            regions.Clear(); gone.Clear();
-            foreach (var l in lights) if (l) Destroy(l.gameObject);
-            lights.Clear();
-            foreach (var c in crates) if (c.t) Destroy(c.t.gameObject);
+            foreach (var r in regions.Values) if (r) Kill(r);
+            regions.Clear(); gone.Clear(); dirtyRegions.Clear();
+            foreach (var l in lights) if (l) Kill(l.gameObject);
+            lights.Clear(); lightChunks.Clear();
+            foreach (var c in crates) if (c.t) Kill(c.t.gameObject);
             crates.Clear();
+            ClearGround();
             Items.Clear(); Items.AddRange(Place(d, seed));
             var keys = new HashSet<int>();
             foreach (var it in Items) keys.Add(RegionOf(it.Pos));
@@ -235,105 +242,10 @@ namespace Hardlight.Runtime.Dressing
                 go.transform.SetParent(transform, false);
                 go.transform.position = it.Pos + new Vector3(DX[it.Dir], 0, DZ[it.Dir]) * 3f;
                 var l = go.AddComponent<Light>(); l.type = LightType.Point; l.color = it.Colour; l.range = 20f; l.intensity = 2.4f; l.shadows = LightShadows.None;
-                lights.Add(l);
+                lights.Add(l); lightChunks.Add(it.Chunk);
             }
         }
 
-
-        // ---- look 5: the ground that reads (asphalt tone patches, grime, cracks, puddles, kerb ink) and the rubble piles
-        static readonly int[] GX = { 1, -1, 0, 0 }, GZ = { 0, 0, 1, -1 };
-        Material rubbleMat; Transform rubbleRoot; int rubbleCount;
-        public int RubbleCount => rubbleCount;
-        const byte InkStreet = 1, InkPave = 2, InkDeck = 13;
-
-        void BuildGround(District d, int seed)
-        {
-            var g = d.Grid;
-            var root = new GameObject("ground decals").transform; root.SetParent(transform, false);
-            regions[-2] = root.gameObject;
-            var b = new MeshB();
-            var grime = HlPalette.Hex("3d4866"); var patch = HlPalette.Hex("5a6e90"); var puddle = HlPalette.Hex("7f9fc2"); var crack = HlPalette.Hex("141425"); var kerb = HlPalette.Hex("1c1d33");
-            var paint = HlPalette.Hex("e2d8bc");
-            rubbleRoot = new GameObject("rubble").transform; rubbleRoot.SetParent(transform, false); regions[-3] = rubbleRoot.gameObject; rubbleCount = 0;
-            var rubbleCells = new HashSet<int>();
-            int maxY = Mathf.Min(g.H - 12, 60);
-            for (int z = 1; z < g.D - 1; z++)
-                for (int x = 1; x < g.W - 1; x++)
-                    for (int y = 0; y < maxY; y++)
-                    {
-                        byte c = g.Get(x, y, z);
-                        if (c == 0 || g.Get(x, y + 1, z) != 0) continue;
-                        if (c != InkStreet && c != InkPave && c != InkDeck) continue;
-                        bool open = true; for (int k = 1; k < 12 && open; k++) if (g.Get(x, y + 1 + k, z) != 0) open = false;
-                        if (!open) continue;
-                        uint h = Hash(x, y, z, 77, seed);
-                        var pos = new Vector3(x + 0.5f, y + 1f + 0.03f, z + 0.5f);
-                        int r = (int)(h % 1000);
-                        float jx = ((h >> 10) & 255) / 255f - 0.5f, jz = ((h >> 18) & 255) / 255f - 0.5f;
-                        if (c == InkStreet || c == InkDeck)
-                        {
-                            if (r < 28) b.Flat(pos + new Vector3(jx, 0, jz), (h >> 4) % 180, 2.2f + (h >> 6) % 4, 1.6f + (h >> 8) % 3, grime);
-                            else if (r < 40) b.Flat(pos + new Vector3(jx, 0.005f, jz), ((h >> 4) & 1) * 90f, 3f, 2f, patch);
-                            else if (r < 47) b.Flat(pos + new Vector3(jx, 0.01f, jz), (h >> 4) % 90, 2.6f, 1.5f, puddle);
-                            else if (r < 70)
-                            {
-                                // a crack: three or four strokes zigzagging across the road
-                                float yaw = (h >> 5) % 180; var p = pos; int n = 3 + (int)((h >> 9) & 1);
-                                for (int s = 0; s < n; s++)
-                                {
-                                    float len = 1.1f + ((h >> (11 + s)) & 3) * 0.4f;
-                                    b.Flat(p + new Vector3(0, 0.012f, 0), yaw, 0.11f, len, crack);
-                                    p += Quaternion.Euler(0, yaw, 0) * Vector3.forward * len * 0.9f;
-                                    yaw += (((h >> (3 + s * 2)) & 3) - 1.5f) * 40f;
-                                }
-                            }
-                            else if (r < 78 && c == InkStreet) b.Flat(pos + new Vector3(jx, 0.015f, jz), 90f, 0.35f, 2.4f, paint);   // a worn lane dash
-                        }
-                        // kerb and wall-foot ink: a dark line along the edge where the ground meets a wall or a step
-                        for (int dr = 0; dr < 4; dr++)
-                        {
-                            if (g.Get(x + GX[dr], y + 1, z + GZ[dr]) == 0) continue;
-                            var at = pos + new Vector3(GX[dr], 0, GZ[dr]) * 0.36f; at.y += 0.02f;
-                            if (GX[dr] != 0) b.Flat(at, 0f, 0.3f, 1f, kerb); else b.Flat(at, 0f, 1f, 0.3f, kerb);
-                        }
-                        // a rubble pile at the kerb (never mid-street), every pile in its own 40 m cell, at most MaxStartRubble
-                        if (r > 996 && rubbleCount < MaxStartRubble && c == InkStreet && NearWall(g, x, y, z, 3) && rubbleCells.Add((x / 40) * 1000 + z / 40)) AddRubble(new Vector3(x + 0.5f, y + 1f, z + 0.5f), 3.2f + ((h >> 12) & 7) * 0.2f, (h >> 3) % 360);
-                    }
-            Emit(root.gameObject, "decals", b, litMat, false);
-        }
-
-        void AddRubble(Vector3 at, float width, float yaw)
-        {
-            var a = TripoKit.Get(TripoPart.Rubble);
-            if (a == null || rubbleRoot == null) return;
-            if (rubbleMat == null)
-            {
-                rubbleMat = TripoKit.MakeMaterial(a, Hardlight.InkKit.Ink.Orange);
-                TripoKit.GradeGov(rubbleMat);
-                rubbleMat.SetFloat("_GradeAmount", 0.8f);
-            }
-            TripoKit.Mount(rubbleRoot, a, yaw, width, new Vector3(0.5f, 0f, 0.5f), at, rubbleMat, "rubble pile");
-            rubbleCount++;
-        }
-
-        // A chunk that broke or landed leaves a pile where it came down (the nearest ground below it).
-        public void RubbleAt(Vector3 centre, float size)
-        {
-            if (district == null || rubbleCount >= 64) return;
-            var g = district.Grid; int x = Mathf.Clamp((int)centre.x, 0, g.W - 1), z = Mathf.Clamp((int)centre.z, 0, g.D - 1);
-            int y = Mathf.Clamp((int)centre.y, 0, g.H - 1);
-            while (y > 0 && g.Get(x, y, z) == 0) y--;
-            AddRubble(new Vector3(centre.x, y + 1f, centre.z), Mathf.Clamp(size * 0.35f, 2.4f, 5.5f), (x * 37 + z * 11) % 360);
-        }
-
-        public void OnChunkGone(int chunk)
-        {
-            if (district == null || chunk <= 0 || !gone.Add(chunk)) return;
-            foreach (var it in Items) if (it.Chunk == chunk || it.Chunk2 == chunk) dirtyRegions.Add(RegionOf(it.Pos));
-            foreach (var l in lights) if (l && Chunk(district, (int)l.transform.position.x, (int)l.transform.position.y, (int)l.transform.position.z) == chunk) l.enabled = false;
-            foreach (var c in crates) if (c.it.Chunk == chunk && c.t) c.t.gameObject.SetActive(false);
-            HidePropsOf(chunk);
-        }
 
         // True when the mech's square foot (feet at mechFeet, MechHeight tall) overlaps a crate standing at the wall foot.
         public static bool Tramples(Vector3 mechFeet, in Item crate)
@@ -351,7 +263,7 @@ namespace Hardlight.Runtime.Dressing
             for (int i = 0; i < crates.Count; i++)
             {
                 var (t, it) = crates[i];
-                if (t == null || !t.gameObject.activeSelf || !Tramples(mechFeet, it)) continue;
+                if (t == null || !t.gameObject.activeSelf || gone.Contains(it.Chunk) || !Tramples(mechFeet, it)) continue;
                 t.gameObject.SetActive(false);
                 Trampled?.Invoke(it.Pos);
             }
@@ -401,14 +313,27 @@ namespace Hardlight.Runtime.Dressing
 
         void BuildRegion(int key)
         {
-            if (regions.TryGetValue(key, out var old) && old) Destroy(old);
-            lit.Clear(); shut.Clear(); neon.Clear(); halo.Clear();
+            if (regions.TryGetValue(key, out var old) && old) Kill(old);
             var root = new GameObject("dressing " + key);
             root.transform.SetParent(transform, false);
             regions[key] = root;
+            BuildItems(root, key, 0);
+        }
+
+        // The wall dressing of one region (chunk 0), or of one chunk that just let go (its piece falls with it; a cable or a pipe
+        // tied to another chunk is left out, it snaps). Items of a gone chunk are never drawn.
+        bool Draws(in Item it, int region, int chunk)
+        {
+            if (chunk == 0) return RegionOf(it.Pos) == region && !gone.Contains(it.Chunk) && !gone.Contains(it.Chunk2);
+            return it.Chunk == chunk && it.Kind != Kind.Cable && (it.Chunk2 == 0 || it.Chunk2 == chunk) && !gone.Contains(it.Chunk);
+        }
+
+        void BuildItems(GameObject root, int key, int chunk)
+        {
+            lit.Clear(); shut.Clear(); neon.Clear(); halo.Clear();
             foreach (var it in Items)
             {
-                if (RegionOf(it.Pos) != key || gone.Contains(it.Chunk) || (it.Chunk2 != 0 && gone.Contains(it.Chunk2))) continue;
+                if (!Draws(it, key, chunk)) continue;
                 var n = new Vector3(DX[it.Dir], 0, DZ[it.Dir]);
                 var rot = Quaternion.LookRotation(n, Vector3.up);       // local z points out of the wall
                 switch (it.Kind)
@@ -463,7 +388,7 @@ namespace Hardlight.Runtime.Dressing
             Emit(root, "halo", halo, haloMat, false);
             foreach (var it in Items)
             {
-                if (it.Kind != Kind.Cable || RegionOf(it.Pos) != key || gone.Contains(it.Chunk) || gone.Contains(it.Chunk2)) continue;
+                if (it.Kind != Kind.Cable || !Draws(it, key, chunk)) continue;
                 var lr = new GameObject("cable").AddComponent<LineRenderer>();
                 lr.transform.SetParent(root.transform, false);
                 lr.sharedMaterial = cableMat; lr.useWorldSpace = true; lr.generateLightingData = true;
@@ -478,9 +403,9 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
-        static void Emit(GameObject root, string name, MeshB b, Material m, bool shadows)
+        static GameObject Emit(GameObject root, string name, MeshB b, Material m, bool shadows)
         {
-            if (b.V.Count == 0) return;
+            if (b.V.Count == 0) return null;
             var go = new GameObject(name);
             go.transform.SetParent(root.transform, false);
             var mesh = new Mesh { name = root.name + " " + name, indexFormat = IndexFormat.UInt32 };
@@ -488,7 +413,11 @@ namespace Hardlight.Runtime.Dressing
             mesh.RecalculateBounds();
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            return go;
         }
+
+        // Destroy in play, DestroyImmediate in EditMode tests.
+        static void Kill(UnityEngine.Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
 
         // the glyph atlas is 8 x 8 glyphs; a run of n glyphs from cell g, along a row (horizontal) or down a column
         static Rect Glyph(int g, int n, bool horizontal)

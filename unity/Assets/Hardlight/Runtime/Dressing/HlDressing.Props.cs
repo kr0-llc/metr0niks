@@ -15,6 +15,7 @@ namespace Hardlight.Runtime.Dressing
     {
         public const int MaxAc = 90, MaxBridges = 6, MaxDumpsters = 14;
         public int AcCount, BridgeCount, DumpsterCount;
+        public readonly List<(int a, int b)> BridgeChunks = new List<(int, int)>();   // the wall chunks each skybridge is set into (tests read it)
         readonly HashSet<Vector3> tripoAc = new HashSet<Vector3>();
         readonly List<(GameObject go, int chunk, int chunk2)> props = new List<(GameObject, int, int)>();
         Material acMat, bridgeMat, dumpMat;
@@ -32,7 +33,7 @@ namespace Hardlight.Runtime.Dressing
 
         void BuildProps(District d, int seed)
         {
-            props.Clear(); tripoAc.Clear(); AcCount = BridgeCount = 0;
+            props.Clear(); tripoAc.Clear(); BridgeChunks.Clear(); AcCount = BridgeCount = 0;
             propsRoot = new GameObject("tripo props").transform; propsRoot.SetParent(transform, false); regions[-4] = propsRoot.gameObject;
             var ac = TripoKit.Get(TripoPart.AcUnit);
             if (ac != null)
@@ -90,10 +91,11 @@ namespace Hardlight.Runtime.Dressing
                             for (int s = 0; s < span && open; s++)
                                 for (int k = 1; k <= (int)Headroom && open; k++) if (g.Get(x + dx * s, y - k, z + dz * s) != 0) open = false;
                             if (!open) continue;
-                            PlaceBridge(d, br, new Vector3(x + 0.5f, y, z + 0.5f), new Vector3(ex + 0.5f, y, ez + 0.5f), axis, x, y, z, ex, ez);
+                            PlaceBridge(d, br, new Vector3(x + 0.5f, y, z + 0.5f), new Vector3(ex + 0.5f, y, ez + 0.5f), axis, x - dx, y, z - dz, ex, ez);
                         }
         }
 
+        // (x, y, z) and (ex, y, ez) are the two wall cells the tube is set into: it hangs off both and goes when either goes
         void PlaceBridge(District d, TripoAsset br, Vector3 a, Vector3 b, int axis, int x, int y, int z, int ex, int ez)
         {
             var mid = (a + b) * 0.5f; float len = (b - a).magnitude + 1.2f;   // half a metre into each wall
@@ -108,6 +110,7 @@ namespace Hardlight.Runtime.Dressing
             go.AddComponent<MeshFilter>().sharedMesh = br.Mesh;
             var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = bridgeMat; mr.shadowCastingMode = ShadowCastingMode.On;
             props.Add((go, Chunk(d, x, y + 1, z), Chunk(d, ex, y + 1, ez)));
+            BridgeChunks.Add((props[props.Count - 1].chunk, props[props.Count - 1].chunk2));
             BridgeCount++;
         }
 
@@ -130,9 +133,21 @@ namespace Hardlight.Runtime.Dressing
             return true;
         }
 
-        void HidePropsOf(int chunk)
+        // A chunk broke (fallInto null: its props go) or let go (they ride its piece down; a skybridge also set into a chunk
+        // that still stands snaps and goes).
+        void PropsOf(int chunk, Transform fallInto)
         {
-            foreach (var p in props) if (p.go && (p.chunk == chunk || p.chunk2 == chunk)) p.go.SetActive(false);
+            foreach (var p in props)
+            {
+                if (!p.go || (p.chunk != chunk && p.chunk2 != chunk)) continue;
+                bool rides = fallInto != null && p.chunk == chunk && (p.chunk2 == 0 || p.chunk2 == chunk);
+                if (rides) p.go.transform.SetParent(fallInto, true); else p.go.SetActive(false);
+            }
         }
+
+        public int PropChunk(int i) => props[i].chunk;
+        public int PropChunk2(int i) => props[i].chunk2;
+        public GameObject PropObject(int i) => props[i].go;
+        public int PropCount => props.Count;
     }
 }
