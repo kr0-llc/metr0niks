@@ -175,14 +175,14 @@ namespace Metr0niks.MetroLab.Levels.PlayTests
                 var lv = host.Current; var cam = lv.Cam;
                 lv.Shot(0);   // overview: every level's centre is below it
                 var t = cam.transform; var b = lv.Bounds;
-                t.position = new Vector3(b.center.x, 200, b.center.z - 150); t.rotation = Quaternion.Euler(60, 0, 0);
-                host.Marker.SetActive(true);
+                cam.GetComponent<Metr0niks.MetroLab.MetroCamera>().LookFrom(new Vector3(b.center.x, 200, b.center.z - 150), new Vector3(b.center.x, 0, b.center.z));   // the fly camera rewrites rotation from its own yaw and pitch
+                host.DropMarker();
                 yield return null; yield return null;
                 Assert.IsTrue(host.Marker.activeSelf, lv.Name);
                 Assert.IsTrue(lv.Ground(new Ray(t.position, t.forward), out var at), lv.Name + " ground");
                 Assert.AreEqual(at.x, host.Marker.transform.position.x, .01f, lv.Name); Assert.AreEqual(at.z, host.Marker.transform.position.z, .01f, lv.Name);
                 Assert.GreaterOrEqual(at.y, -1f); Assert.Less(at.y, 60f, lv.Name + " stands near the ground, not in the sky");
-                host.Marker.SetActive(false);
+                host.HideMarker();
             }
         }
 
@@ -203,6 +203,7 @@ namespace Metr0niks.MetroLab.Levels.PlayTests
         [UnityTest] public IEnumerator HardlightLevel_StaysStill_WhenTheRunnerIsRestartedFromOutside()
         {
             Runner.Restart();   // what the console's restart does
+            Runner.Held = false;   // and what closing the console does (DevHost.Toggle)
             for (int i = 0; i < 10; i++) yield return null;
             var r = Runner;
             Assert.AreEqual(0, r.Raid.Tick, "no tick ran");
@@ -226,8 +227,9 @@ namespace Metr0niks.MetroLab.Levels.PlayTests
             Assert.AreEqual(baseline, Counts(), "assets after the round trip, at the sandbox, equal those after the warm-up");
         }
 
-        // MetroMesh.Build shares static scratch arrays: a rebuilt city must not mesh while the old runner's worker is still going.
-        [UnityTest] public IEnumerator City_RebuiltInOneSwap_MeshesLikeACleanBuild()
+        // A smoke test only: the race (MetroMesh.Build sharing static scratch) corrupts vertex positions, not counts. The guard against it is
+        // MetroLevelTests.CityWorker_IsOneStaticTask.
+        [UnityTest] public IEnumerator City_RebuiltInOneSwap_KeepsItsChunkCounts()
         {
             yield return Swap(MetroLevelHost.City);
             var run1 = ((CityLevel)host.Current).Runner; run1.Shot(4);
@@ -274,6 +276,57 @@ namespace Metr0niks.MetroLab.Levels.PlayTests
             int cams = 0; foreach (var c in Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude)) if (c.enabled) cams++;
             Assert.AreEqual(1, cams);
             Assert.AreEqual(0, Object.FindObjectsByType<HlRunner>(FindObjectsInactive.Include).Length, "no leftover Hardlight runner");
+        }
+
+        // GF-1, GF-6: M drops the marker where you point; it stays put while you fly, and it stays on through a swap, grounded on the new level.
+        [UnityTest] public IEnumerator Marker_StaysWhereDropped_AndSurvivesASwap()
+        {
+            yield return Swap(MetroLevelHost.Sandbox);
+            var lv = host.Current; var cam = lv.Cam; var t = cam.transform;
+            var fly = cam.GetComponent<Metr0niks.MetroLab.MetroCamera>();
+            fly.LookFrom(new Vector3(0, 30, -60), new Vector3(0, 0, 20));
+            Assert.IsFalse(host.MarkerOn);
+            host.DropMarker();
+            yield return null;
+            Assert.IsTrue(host.MarkerOn); Assert.IsTrue(host.Marker.activeSelf);
+            var dropped = host.Marker.transform.position;
+            Assert.IsTrue(lv.Ground(new Ray(t.position, t.forward), out var hit)); Assert.AreEqual(0f, Vector3.Distance(hit, dropped), .01f, "dropped at the ground hit");
+            fly.LookFrom(new Vector3(120, 50, 90), new Vector3(60, 0, 20));   // fly away, look elsewhere
+            for (int i = 0; i < 10; i++) yield return null;
+            Assert.AreEqual(0f, Vector3.Distance(dropped, host.Marker.transform.position), 1e-4f, "it stays put while you fly");
+            host.DropMarker();   // M again moves it
+            Assert.Greater(Vector3.Distance(dropped, host.Marker.transform.position), 1f, "M again moves it");
+            yield return Swap(MetroLevelHost.City);
+            Assert.IsTrue(host.MarkerOn); Assert.IsTrue(host.Marker.activeSelf, "still on after the swap");
+            var c = host.Marker.transform.position; var b = host.Current.Bounds;
+            Assert.IsTrue(c.x >= 0 && c.x <= b.size.x && c.z >= 0 && c.z <= b.size.z, "re-grounded inside the city"); Assert.AreEqual(0f, c.y, .01f);
+            yield return Swap(MetroLevelHost.Hardlight);
+            Assert.IsTrue(host.Marker.activeSelf, "and on Hardlight's district");
+            host.HideMarker();   // Shift+M
+            yield return Swap(MetroLevelHost.Sandbox);
+            Assert.IsFalse(host.MarkerOn); Assert.IsFalse(host.Marker.activeSelf, "hidden stays hidden through a swap");
+        }
+
+        // GF-4: a loading card is up for at least one rendered frame before the build starts (Hardlight's takes about 2.6 s).
+        [UnityTest] public IEnumerator LoadingCard_IsRenderedBefore_TheBuild()
+        {
+            yield return Swap(MetroLevelHost.Sandbox);
+            host.Load(MetroLevelHost.Hardlight);
+            yield return null;
+            Assert.IsTrue(host.CardVisible, "the card is up as the swap starts");
+            yield return WaitReady(60f);
+            Assert.GreaterOrEqual(host.CardFramesAtBuild, 1, "at least one rendered frame showed the card before Hardlight built");
+            Assert.IsFalse(host.CardVisible, "and it is gone when the level is ready");
+        }
+
+        [UnityTest] public IEnumerator Footer_NamesTheShots_OfEveryLevel()
+        {
+            foreach (int level in new[] { MetroLevelHost.Hardlight, MetroLevelHost.Sandbox, MetroLevelHost.City })
+            {
+                yield return Swap(level);
+                StringAssert.Contains("1 overview", host.Current.Keys, host.Current.Name);
+                StringAssert.Contains("5 ", host.Current.Keys, host.Current.Name);
+            }
         }
     }
 }

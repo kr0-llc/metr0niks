@@ -42,6 +42,14 @@ namespace Metr0niks.MetroLab.Tests
             Assert.IsFalse(new FrameSandboxLevel(null).OwnsPanelKey);
         }
 
+        // The race this guards (two city runners meshing at once through GreedyMesher's static arrays) corrupts vertices, which no count shows.
+        [Test] public void CityWorker_IsOneStaticTask()
+        {
+            var f = typeof(MetroLabRunner).GetField("worker", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance);
+            Assert.IsNotNull(f, "MetroLabRunner.worker");
+            Assert.IsTrue(f.IsStatic, "one worker for every runner, so a new city waits for the old one's last chunk");
+        }
+
         // ---- the marker
 
         [Test] public void Marker_IsSixPointFiveMetresTall()
