@@ -1,0 +1,198 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-07-metro-lab-slice2-build",
+  "date": "2026-11-07",
+  "mode": "build",
+  "brief": { "path": "feedback/synthetic/game-feel/briefs/2026-11-07-metro-lab-slice2-build.yaml", "change_ref": "dd3d6cc", "judged_as": "showcase and level-design tool, not the game loop (kr0, 2026-11-07)" },
+  "inputs_read": [
+    { "path": "feedback/synthetic/game-feel/briefs/2026-11-07-metro-lab-slice2-build.yaml" },
+    { "path": "BOARD.md" },
+    { "path": "design/prototypes/metrolab.md" },
+    { "path": "feedback/synthetic/2026-11-07-metro-lab-slice2-review.md" },
+    { "path": "unity/Assets/MetroLab/Levels/MetroLevelHost.cs" },
+    { "path": "unity/Assets/MetroLab/Levels/HardlightLevel.cs" },
+    { "path": "unity/Assets/MetroLab/Levels/CityLevel.cs" },
+    { "path": "unity/Assets/MetroLab/Levels/FrameSandboxLevel.cs" },
+    { "path": "art/metro-lab/slice2-verify-picker.png" },
+    { "path": "art/metro-lab/slice2-verify-hardlight.png" },
+    { "path": "art/metro-lab/slice2-verify-sandbox.png" },
+    { "path": "art/metro-lab/slice2-verify-city.png" },
+    { "path": "art/metro-lab/slice2-verify-city-avenue.png" },
+    { "path": "art/metro-lab/slice2-verify-city-f2.png" },
+    { "path": "art/metro-lab/slice2-landing.png" },
+    { "path": "tools/schemas/README.md" }
+  ],
+  "verdict": "concerns",
+  "summary": "Not a block. Play lands on Hardlight's real inked district, swaps are 0.08 to 2.77 s with nothing left over, the city is unchanged. The weak spot is the scale marker: it is glued to the screen centre, so at eye level it lands 40 to 200 m away and cannot be dropped on a corner and walked around. Hardlight's F1/F11 silently change the look. Rubric 1/2/1/2/1.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "medium",
+      "title": "The 6.5 m marker follows the screen centre, so it cannot be dropped on a corner and is unreadable at eye level",
+      "evidence": [
+        { "path": "unity/Assets/MetroLab/Levels/MetroLevelHost.cs", "line": 158, "quote": "// The marker stands where the screen centre meets the level's ground, facing the camera." },
+        { "path": "feedback/synthetic/game-feel/briefs/2026-11-07-metro-lab-slice2-build.yaml", "line": 39, "quote": "the 6.5 m marker is about 200 m down the street, behind it, not readable in that shot." },
+        { "path": "feedback/synthetic/game-feel/briefs/2026-11-07-metro-lab-slice2-build.yaml", "line": 53, "quote": "when the camera looks level or up the marker sits 40 m ahead at ground, below the frame at 22 m height" },
+        { "path": "art/metro-lab/slice2-verify-hardlight.png", "quote": "Insertion shot: the Breaker fills frame centre; no marker is visible anywhere in the street." }
+      ],
+      "recommendation": "Make M drop the marker where the centre ray hits and leave it there (a second M re-drops, Shift+M clears), so you can fly around it and read a gap from two sides. Keep the follow mode as an option. Up to the architect.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "drop a 6.5 m mech on a corner, read a gap (Player moment)",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I put the mech on the corner, turn to look at the gap, and it slides 200 m down the street with my view" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "headers": ["level, shot", "camera height", "where the marker lands"], "rows": [["Hardlight, 4 insertion", "12 m, pitch about 3 deg down", "about 200 m ahead, unreadable"], ["City, 5 street", "22 m, level", "40 m ahead, below the frame"], ["Sandbox, overview", "high", "mid-frame, small"]] },
+        "knobs": [
+          { "param": "marker mode on M", "file": "unity/Assets/MetroLab/Levels/MetroLevelHost.cs", "now": "follows screen centre every frame (UpdateMarker)", "try": "pin at the hit point on press; follow only while M is held" },
+          { "param": "fallback when the centre ray misses or is far", "file": "unity/Assets/MetroLab/Levels/CityLevel.cs", "now": "40 m ahead on a level look", "try": "clamp to 15 to 60 m from the camera so it stays in frame" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "Hardlight's F1, F8, F11 change the level's look silently, and F11/F1 outlive Play",
+      "evidence": [
+        { "path": "feedback/synthetic/game-feel/briefs/2026-11-07-metro-lab-slice2-build.yaml", "line": 40, "quote": "Hardlight's own keys inside the level (HUD hidden, so their toasts never show; nothing on screen says what changed):" },
+        { "path": "feedback/synthetic/game-feel/briefs/2026-11-07-metro-lab-slice2-build.yaml", "line": 43, "quote": "F11 HlLook.InkV2 true -> false -> true (ink v2 A/B; static, outlives Play)." },
+        { "path": "design/prototypes/metrolab.md", "line": 77, "quote": "F11 flips the ink look v2 (stays on after Play). Open for kr0." }
+      ],
+      "recommendation": "kr0 decides: either the host shows Hardlight's look state in the footer (ink v2 on/off, Tripo kit on/off, Reduced effects) and restores it on swap, or the host swallows those keys in its level. Either way a showcase capture must say which look it shows.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "minute",
+        "beat": "comparing Hardlight's level against the raid, side by side (fun criterion 1)",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I screenshot the district for a review, and it was the old ink because I bumped F11 ten minutes ago" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "footer text in Hardlight's level", "file": "unity/Assets/MetroLab/Levels/HardlightLevel.cs", "now": "district seed 4 (fixed), 400 x 336 m, tick 0", "try": "append ink v2 on/off, Tripo on/off, reduced fx on/off" }
+        ],
+        "basis": "played"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "low",
+      "title": "The landing overview is half haze: the plaza side reads as a pale slab",
+      "evidence": [
+        { "path": "unity/Assets/MetroLab/Levels/HardlightLevel.cs", "line": 135, "quote": "default: fly.LookFrom(new Vector3(L * .5f, 250f, -70f), new Vector3(L * .5f, 0f, RaidGen.D * .5f)); break;   // overview: inside the fog (linear, 160 to 680 m)" },
+        { "path": "art/metro-lab/slice2-landing.png", "quote": "Overview on Play: the west blocks and avenue read; the east half (plaza, towers, H pad) is washed to a flat pale blue with no ink lines." }
+      ],
+      "recommendation": "Bring the overview camera lower and closer so the far edge sits under about 400 m of the fog's 680 m end, or give the overview a slightly steeper look. Camera only; Hardlight's fog stays as it is.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "first frame after Play (Player moment opener)",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "I press Play and get a misty diorama; the ink only shows once I dive in" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "Hardlight Shot(0) camera", "file": "unity/Assets/MetroLab/Levels/HardlightLevel.cs", "now": "(L/2, 250, -70) looking at district centre", "try": "(L/2, 170, 0); compare a capture" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "low",
+      "title": "Swapping into Hardlight's level is a 2.6 s single-frame freeze with only a footer line as feedback",
+      "evidence": [
+        { "path": "feedback/synthetic/game-feel/briefs/2026-11-07-metro-lab-slice2-build.yaml", "line": 57, "quote": "Hardlight->city 3 f / 0.23 s; city->sandbox 3 f / 0.08 s; sandbox->Hardlight 3 f / 2.74 s. Hardlight's build is one ~2.6 s frame (a freeze," },
+        { "path": "unity/Assets/MetroLab/Levels/MetroLevelHost.cs", "line": 180, "quote": "GUI.Label(new Rect(W / 2 - 300, H - 26, 600, 22), head + \"   P levels, M 6.5 m marker\", footer);" }
+      ],
+      "recommendation": "Inside the 3 s budget, so not a fix of numbers. Show a centred 'Loading Hardlight level' card for the frame before the build, so the freeze reads as loading and not as a hang.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "P, pick Hardlight, Enter",
+        "dimension": "feedback_juice",
+        "risk": { "type": "frustration", "player_moment": "I hit Enter, the screen goes still for three seconds, and I wonder if the Editor hung" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "headers": ["swap", "frames", "seconds"], "rows": [["H -> sandbox", "4", "0.09"], ["sandbox -> city", "3", "0.18"], ["city -> H", "3", "2.77"], ["H -> city", "3", "0.23"], ["city -> sandbox", "3", "0.08"], ["sandbox -> H", "3", "2.74"]] },
+        "knobs": [
+          { "param": "loading feedback", "file": "unity/Assets/MetroLab/Levels/MetroLevelHost.cs", "now": "12 pt footer line", "try": "full-width centred card for the one frame before Build" }
+        ],
+        "basis": "played"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "low",
+      "title": "Key hints differ per level: the city lists every key, Hardlight and the sandbox hide their shots behind F2",
+      "evidence": [
+        { "path": "unity/Assets/MetroLab/Levels/HardlightLevel.cs", "line": 166, "quote": "GUILayout.Label(\"1 overview, 2 avenue, 3 plaza, 4 insertion, 5 extraction\");" },
+        { "path": "art/metro-lab/slice2-verify-city.png", "quote": "City: top-left stats panel lists WASD, 1-5 shot names, [ ] seed, R, M, P, K, F2, Tab." },
+        { "path": "art/metro-lab/slice2-verify-picker.png", "quote": "Hardlight level: footer only says 'P levels, M 6.5 m marker'; nothing names the 1 to 5 shots." }
+      ],
+      "recommendation": "Put the level's five shot names in the footer for every level (one line), so browsing a new level starts with its tour.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "first seconds in a newly loaded level",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "I load the sandbox and fly around with WASD, never knowing 1 to 5 jump to the good angles" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "footer hint", "file": "unity/Assets/MetroLab/Levels/MetroLevelHost.cs", "now": "P levels, M 6.5 m marker", "try": "1-5: <level's shot names>   P levels   M marker   F2 panel" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "low",
+      "title": "The marker turns off on every swap, so comparing scale across levels costs a key each time",
+      "evidence": [
+        { "path": "feedback/synthetic/game-feel/briefs/2026-11-07-metro-lab-slice2-build.yaml", "line": 48, "quote": "Marker resets to off on every swap; F2 state carries over." },
+        { "path": "unity/Assets/MetroLab/Levels/MetroLevelHost.cs", "line": 73, "quote": "if (Marker != null) Marker.SetActive(false);" }
+      ],
+      "recommendation": "Remember whether the marker was on and turn it back on when the next level is Ready.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "flip to the sandbox and to the city in one key each",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "every time I flip levels my size reference vanishes" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "marker state across swaps", "file": "unity/Assets/MetroLab/Levels/MetroLevelHost.cs", "now": "off on swap", "try": "restore on LevelReady" }
+        ],
+        "basis": "played"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "low",
+      "title": "In the grey sandbox the marker is a small grey figure among grey crates",
+      "evidence": [
+        { "path": "feedback/synthetic/game-feel/briefs/2026-11-07-metro-lab-slice2-build.yaml", "line": 50, "quote": "Capture slice2-verify-sandbox (marker small, mid-frame, among crates)." },
+        { "path": "art/metro-lab/slice2-verify-sandbox.png", "quote": "Marker at about (640,350): a few pixels tall, grey on grey, hard to tell from the crates beside it." }
+      ],
+      "recommendation": "Give the marker one high-contrast accent (a hot pink band, the crew colour) and a thin ground ring, so it reads against any level's palette.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "M in the FrameMech sandbox",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I press M in the sandbox and have to hunt for the mech" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "marker material", "file": "unity/Assets/MetroLab/Levels/LevelMarker.cs", "now": "flat URP materials", "try": "add a #ff4f9a band and a 6.5 m ground ring" }
+        ],
+        "basis": "capture"
+      }
+    }
+  ],
+  "not_checked": [
+    "Fun criterion 1 side by side: no same-camera capture of the raid and this level (tech-artist look pass is open).",
+    "A person at the keyboard with the Game view focused; all inputs were scripted state events.",
+    "Fun criterion 3 holds for the city only; Hardlight's district and the sandbox are fixed by design (no seed key), not judged as a defect.",
+    "Muted ambience in Hardlight's level (open for kr0); whether a showcase wants its sound was not judged.",
+    "Memory over long sessions beyond 7 swaps.",
+    "LevelMarker.cs was not read; the GF-7 knob names it from the BOARD plan (flat URP materials)."
+  ]
+}
