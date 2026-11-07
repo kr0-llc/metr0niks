@@ -1,0 +1,24 @@
+request_id: 2026-11-07-metro-lab-showcase-captures
+mode: review
+question: "Review Showcase Street Stage 1 (Slice 3 commits 1 and 2, no kit art) against design/city-planning.md sections 4, 8 and 9 (checks 6 and 8): rows in their slots, the base's clear ring and spire, the Crown over everything, line ends, and the colour roles (Ochre corporate lights, WinWarm data strip, GovRed on State rows only, brand pink only on Slum, Market, Bazaar and Undercity lots)."
+scope:
+  - design/city-planning.md
+  - BOARD.md#slice-3-showcase-street-as-a-level-stage-1-plan-architect-2026-11-07
+  - feedback/synthetic/2026-11-07-metro-lab-showcase-review.md
+  - art/levels/megacity/canon/
+change_ref: 83c54b5
+captures:   # verifier, 2026-11-07, 1280 x 720 Game view grabs of a 1920 x 1080 view, labels on unless noted
+  - { path: art/metro-lab/showcase-verify-overview.png, what: "shot 3 overview from (1150, 760, -448): whole plot, El and Cross line, Crown and HQ" }
+  - { path: art/metro-lab/showcase-verify-hero.png, what: "shot 2 hero at the Crown stop (1704, 270, 8): mast and HQ blade in fog" }
+  - { path: art/metro-lab/showcase-verify-bazaar.png, what: "stop: 4 Night Bazaar (canon name), kr0 sign" }
+  - { path: art/metro-lab/showcase-verify-chopshop.png, what: "stop: 5 Chop Shop (canon name), shutter and pink pad" }
+  - { path: art/metro-lab/showcase-verify-junction.png, what: "stop: 8 Junction station" }
+  - { path: art/metro-lab/showcase-verify-megablock.png, what: "stop: 10 Residential megablock" }
+  - { path: art/metro-lab/showcase-verify-spire.png, what: "stop: 14 Surveillance spire, with a cooling tower" }
+  - { path: art/metro-lab/showcase-verify-power.png, what: "stop: 17 Power plant towers (labels off-screen)" }
+  - { path: art/metro-lab/showcase-verify-base.png, what: "stop: 18 Security base, red cradle lights" }
+  - { path: art/metro-lab/showcase-verify-hospital.png, what: "stop: 19 Hospital" }
+  - { path: art/metro-lab/showcase-verify-walk.png, what: "on foot at 5.8 m, about 168 m east of stop 0, looking down the street" }
+  - { path: art/metro-lab/showcase-verify-marker.png, what: "6.5 m marker 40 m ahead at stop 0, under the El by the bazaar stalls" }
+  - { path: art/metro-lab/showcase-verify-jumplist.png, what: "J jump list over the overview: all 20 stops and their status words" }
+budget: { max_findings: 12 }

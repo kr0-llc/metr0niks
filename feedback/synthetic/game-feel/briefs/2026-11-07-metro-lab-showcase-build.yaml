@@ -1,0 +1,62 @@
+request_id: 2026-11-07-metro-lab-showcase-build
+mode: build
+question: "Does Showcase Street Stage 1 (Slice 3 commits 1 and 2: the level and the colour roles, no kit art yet) deliver its Player moment: walking at the mech's head height, do I know where I am in society by what is around me, and does the 6.5 m frame feel small by the towers and big by the stalls? Check the fun criteria against the play log and captures; is anything a block?"
+player_moment: "I pick Showcase Street and walk it at my mech's head height: tarps and trash under the El, then a Krew shutter spilling pink light, the stacks, the factories, the red base, and the corporate blade with a Crown over everything. I know where I am in society by what is around me, and my 6.5 m frame feels small by the towers and big by the stalls."
+fun_criteria:
+  - "any row in two keys"
+  - "each building named by silhouette before its label"
+  - "labels say what is proposed"
+  - "no dead stretch over 30 s on foot"
+  - "a swap in under 1 s"
+  - "60 fps at 1080p"
+scope:
+  - BOARD.md#slice-3-showcase-street-as-a-level-stage-1-plan-architect-2026-11-07
+  - design/city-planning.md
+  - design/prototypes/metrolab.md
+  - design/prototypes/metrolab-tdd.md
+  - feedback/synthetic/2026-11-07-metro-lab-showcase-review.md
+  - unity/Assets/MetroLab/Levels/ShowcaseLevel.cs
+  - unity/Assets/MetroLab/Gen/Showcase/MetroShowcase.cs
+  - unity/Assets/MetroLab/Gen/Showcase/ShowcaseWalk.cs
+change_ref: 83c54b5
+evidence:
+  - art/metro-lab/showcase-verify-overview.png
+  - art/metro-lab/showcase-verify-hero.png
+  - art/metro-lab/showcase-verify-bazaar.png
+  - art/metro-lab/showcase-verify-chopshop.png
+  - art/metro-lab/showcase-verify-junction.png
+  - art/metro-lab/showcase-verify-megablock.png
+  - art/metro-lab/showcase-verify-spire.png
+  - art/metro-lab/showcase-verify-power.png
+  - art/metro-lab/showcase-verify-base.png
+  - art/metro-lab/showcase-verify-hospital.png
+  - art/metro-lab/showcase-verify-walk.png
+  - art/metro-lab/showcase-verify-marker.png
+  - art/metro-lab/showcase-verify-jumplist.png
+play_log: |
+  Verifier, 2026-11-07, branch metrolab at 83c54b5, Editor 6000.6.5f1, Game view 1920 x 1080, vSync off, runInBackground on.
+  Keys and right-drag mouse look sent as Input System state events. 0 console errors after every step and in the whole session.
+  Pick: P, Down x3, Enter from Hardlight's level: Showcase Street ready in 4 frames, 0.10 s; lands at stop 0
+    ("2 Street under highway and El ASSET-019 proposed"), eye (424, 16, 508), 79 live chunks. Plan 4.5 ms, 35 lots, hash c665a012bb75206e.
+  ] through all 20 stops, wraps to 0; [ from 0 goes to 19 (Hospital). Order: 2 street under El, 3 El terminal, 4 Night Bazaar (canon name),
+    7 slum tenement, 5 Chop Shop (canon name), 6 market, 9 Metro kiosk (no art), 8 Junction, 26 line ends (no art), 10 megablock,
+    11 ordinary block, 13 police post, 14 surveillance spire, 15 cybernetic factory, 17 power plant, 16 data centre, 20 Tech HQ,
+    18 security base, 21 Uplink Crown (canon name), 19 hospital. Every row is at most 10 ] presses away, or one J-list click.
+  J: the jump list opens with all 20 rows, current one marked ">" (capture jumplist); long rows are cut at the panel edge
+    ("... ASSET-019 proposec", "... canon nam") and a horizontal scrollbar shows. J again closes it.
+  L: labels on and off. With labels on, far labels pile up over each other near the horizon (walk and marker captures).
+  Shots at the Crown stop: 1 eye (1704, 16, 496) looking up; 2 hero (1704, 270, 8); 3 overview (1150, 760, -448), 0 live chunks (skyline only);
+    4 street start (414, 12, 500); 5 street end (1890, 12, 516).
+  M at stop 0: marker 40 m ahead on the street (462, 0, 496), between the El pillars and the bazaar stalls (capture marker).
+  V then W held: V puts the eye at 5.8 m at stop 0 facing that stop's eye-shot heading (fwd 0.96, 0, -0.29), not down the street.
+    First try, W only for 22.6 s: walked diagonally into the south kerb by about 12 s, then slid along z 464 with the camera against a wall
+    (labels showing through it) to (574.6, 5.8, 464): a dead stretch unless you mouse-look first.
+    Second try, right-drag to face +x first, W 22.1 s: (424, 508) to (591.7, 507.7), about 168 m, 7.6 m/s wall-clock (8 m/s walk), capture walk.
+  fps at 1920 x 1080 in the Editor Game view: hero shot 574 fps (1.74 ms), overview 553 fps (1.81 ms), walking 476 fps (2.10 ms), 93 to 97 live chunks.
+  Swaps into the street: from Hardlight 0.10 s and 0.11 s, from the city 0.11 s, from the sandbox 0.09 s (3 to 4 frames). Out: to the city 0.18 s,
+    to the sandbox 0.09 s, to Hardlight 2.77 s. After 8 swaps: 1 camera, 1 listener, 1 Metro runner, no HlRunner.
+  Marker re-drop after a swap into the street lands at the plot's south edge (1408, 0, 4), far out of view: it is placed when the plan is ready,
+    before the level moves the camera to stop 0. Pressing M again puts it in front.
+  Hero shot: the Crown's mast and the HQ blade read as silhouettes through the fog; the Crown's rings and beacons are hard to see at this distance.
+  Not checked: kit cards and roof meshes (commits 3 and 4, not built); a player build; a person at the keyboard.
+budget: { max_findings: 12 }
