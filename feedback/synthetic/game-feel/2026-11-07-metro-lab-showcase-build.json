@@ -1,0 +1,205 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-07-metro-lab-showcase-build",
+  "date": "2026-11-07",
+  "mode": "build",
+  "brief": { "path": "feedback/synthetic/game-feel/briefs/2026-11-07-metro-lab-showcase-build.yaml", "change_ref": "83c54b5", "judged_as": "a browsing gallery of plain blocks (no kit art yet); browsing and reading judged, not texture (kr0, 2026-11-07)" },
+  "inputs_read": [
+    { "path": "feedback/synthetic/game-feel/briefs/2026-11-07-metro-lab-showcase-build.yaml" },
+    { "path": "BOARD.md" },
+    { "path": "design/city-planning.md" },
+    { "path": "unity/Assets/MetroLab/Levels/ShowcaseLevel.cs" },
+    { "path": "unity/Assets/MetroLab/Levels/MetroLevelHost.cs" },
+    { "path": "unity/Assets/MetroLab/Gen/Showcase/ShowcaseManifest.cs" },
+    { "path": "art/metro-lab/showcase-verify-overview.png" },
+    { "path": "art/metro-lab/showcase-verify-hero.png" },
+    { "path": "art/metro-lab/showcase-verify-bazaar.png" },
+    { "path": "art/metro-lab/showcase-verify-chopshop.png" },
+    { "path": "art/metro-lab/showcase-verify-junction.png" },
+    { "path": "art/metro-lab/showcase-verify-megablock.png" },
+    { "path": "art/metro-lab/showcase-verify-spire.png" },
+    { "path": "art/metro-lab/showcase-verify-power.png" },
+    { "path": "art/metro-lab/showcase-verify-base.png" },
+    { "path": "art/metro-lab/showcase-verify-hospital.png" },
+    { "path": "art/metro-lab/showcase-verify-walk.png" },
+    { "path": "art/metro-lab/showcase-verify-marker.png" },
+    { "path": "art/metro-lab/showcase-verify-jumplist.png" },
+    { "path": "tools/schemas/README.md" }
+  ],
+  "verdict": "concerns",
+  "summary": "Not a block. Swaps 0.09 to 0.11 s, 476+ fps, every row one J click away, labels mark status. The climb from slum to Crown reads in height and the Bazaar, Chop Shop and base read at once. Weak: V faces the stop, not the street, so W walks into the kerb; eye shots of tall rows frame a wall or a pole; labels pile up through walls. Rubric 1/2/1/2/2.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "medium",
+      "title": "V starts the walk facing the stop, not down the street, so holding W walks into the kerb and slides along a wall",
+      "evidence": [
+        { "path": "unity/Assets/MetroLab/Levels/ShowcaseLevel.cs", "line": 113, "quote": "fly.LookFrom(new Vector3(s.StandX, layer + ShowcaseWalk.Eye, s.StandZ), new Vector3(s.FaceX, layer + ShowcaseWalk.Eye, s.FaceZ));" },
+        { "path": "feedback/synthetic/game-feel/briefs/2026-11-07-metro-lab-showcase-build.yaml", "line": 52, "quote": "First try, W only for 22.6 s: walked diagonally into the south kerb by about 12 s, then slid along z 464 with the camera against a wall" },
+        { "path": "feedback/synthetic/game-feel/briefs/2026-11-07-metro-lab-showcase-build.yaml", "line": 53, "quote": "(labels showing through it) to (574.6, 5.8, 464): a dead stretch unless you mouse-look first." }
+      ],
+      "recommendation": "On V, face +x along the axis (the walk's direction through society) and keep the stop in the side of the frame; or face the stop but turn to the street on the first W. Fun criterion 4 holds on the street's geometry (largest one-sided gap about 184 m, 23 s) but fails on the first press.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "V at any stop, then W (the Player moment's walk)",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I press V and W and grind into a wall for 20 s with labels floating through it" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 0, "on_theme": 2, "fair": 2 },
+        "curve": { "headers": ["try", "facing at start", "W held", "result"], "rows": [["1", "stop heading (0.96, 0, -0.29)", "22.6 s", "into S kerb at 12 s, stuck on z 464"], ["2", "+x after right-drag", "22.1 s", "168 m down the street, 7.6 m/s"]] },
+        "knobs": [
+          { "param": "walk start look target", "file": "unity/Assets/MetroLab/Levels/ShowcaseLevel.cs", "now": "(FaceX, eye, FaceZ) of the stop", "try": "(StandX + 80, eye, ShowcaseManifest.Axis): down the street toward the Crown" }
+        ],
+        "basis": "played"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "Eye shots of tall rows frame a wall or a pole, so megablock, hospital, power plant, spire and base cannot be named by silhouette",
+      "evidence": [
+        { "path": "unity/Assets/MetroLab/Levels/ShowcaseLevel.cs", "line": 140, "quote": "// 48 m out from the row's front, 16 m up, looking at the row (a street row: down the street from its start)." },
+        { "path": "art/metro-lab/showcase-verify-megablock.png", "quote": "The whole frame is one grid of windows; no roof, edge or base in view." },
+        { "path": "art/metro-lab/showcase-verify-hospital.png", "quote": "A window-grid tower like the megablock; only the cyan ring bar tells it apart." },
+        { "path": "art/metro-lab/showcase-verify-power.png", "quote": "Two stepped walls left and right with sky between; the cooling towers' waist and lip are out of frame." },
+        { "path": "art/metro-lab/showcase-verify-spire.png", "quote": "A plain grey pole up the centre; the head and searchlights are out of frame." }
+      ],
+      "recommendation": "Fun criterion 2 passes for the low rows (Bazaar, Chop Shop, Junction, base gate) and from down the street (walk capture: megablock slab, Crown mast, chimneys read), but fails at the stop's own eye shot for rows over about 100 m. Frame tall rows obliquely from down the street, far enough that the roof line and base are both in a 50 degree lens; keep 48 m for low rows. A section 8 rule ('the eye shot stands 48 m out at 16 m up'), so the architect.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "] onto a tall row (stops 10, 14, 17, 18, 19)",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "I jump to the hospital and see the megablock again until I read the label" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "curve": { "headers": ["row", "height m", "eye shot shows", "named before label"], "rows": [["4 Night Bazaar", "24", "stalls, pink neon, kr0 sign", "yes"], ["5 Chop Shop", "24", "shutter, pink pad, El pillars", "yes"], ["8 Junction", "56", "deck over pillars", "yes"], ["10 Megablock", "200", "window grid only", "no"], ["14 Spire", "128", "a pole", "no"], ["17 Power plant", "200", "two walls", "no"], ["18 Base", "192", "red-lit gate, mast", "partly"], ["19 Hospital", "120", "window grid, cyan bar", "no (looks like 10)"]] },
+        "knobs": [
+          { "param": "eye shot for tall rows", "file": "unity/Assets/MetroLab/Levels/ShowcaseLevel.cs", "now": "48 m out, 16 m up, aim at 0.35 x height", "try": "Height over 96 m: stand on the axis 1.2 x Height back along x, 6 to 16 m up, aim at mid-height" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "With L on, every label within 700 m draws at once, piling up near the horizon and showing through walls",
+      "evidence": [
+        { "path": "unity/Assets/MetroLab/Levels/ShowcaseLevel.cs", "line": 202, "quote": "if ((at - cp).sqrMagnitude > 700 * 700) continue;" },
+        { "path": "feedback/synthetic/game-feel/briefs/2026-11-07-metro-lab-showcase-build.yaml", "line": 47, "quote": "L: labels on and off. With labels on, far labels pile up over each other near the horizon (walk and marker captures)." },
+        { "path": "art/metro-lab/showcase-verify-walk.png", "quote": "Nine labels stacked in a band at the vanishing point; 'Cybernetic fact' and 'Power plant' overlap, 'Junction' is cut by another." }
+      ],
+      "recommendation": "Labels should help name what you are looking at, not cover the skyline that criterion 2 asks you to read first. Show the current stop's label plus labels within about 200 m, skip a label whose anchor is inside a solid between it and the camera, and fade by distance. Not a block: L turns them off.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "walking a stretch with L on",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "the street ahead is a pile of grey boxes of text and I cannot see the buildings they name" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "label range", "file": "unity/Assets/MetroLab/Levels/ShowcaseLevel.cs", "now": "700 m, no occlusion, no fade", "try": "200 m plus the current stop; skip when ShowcaseInfo.Solid along the ray; alpha 1 to 0 from 120 to 200 m" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "low",
+      "title": "The jump list cuts off the status word, the one word criterion 3 asks it to show",
+      "evidence": [
+        { "path": "feedback/synthetic/game-feel/briefs/2026-11-07-metro-lab-showcase-build.yaml", "line": 45, "quote": "long rows are cut at the panel edge" },
+        { "path": "art/metro-lab/showcase-verify-jumplist.png", "quote": "Rows 2, 10 and 21 end 'proposec', 'proposec', 'canon nam'; a horizontal scrollbar at the panel foot." },
+        { "path": "unity/Assets/MetroLab/Levels/ShowcaseLevel.cs", "line": 211, "quote": "GUILayout.BeginArea(new Rect(10, 10, 340, H - 80), GUI.skin.box);" }
+      ],
+      "recommendation": "Widen the panel or put the status in its own right-hand column so it never truncates; drop the horizontal scrollbar.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "J, pick a row",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I cannot tell from the list whether the Crown's name is canon" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "jump list width", "file": "unity/Assets/MetroLab/Levels/ShowcaseLevel.cs", "now": "340", "try": "420, or a fixed status column" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "low",
+      "title": "A marker dropped before the swap lands at the plot's south edge, out of view, when the street loads",
+      "evidence": [
+        { "path": "unity/Assets/MetroLab/Levels/MetroLevelHost.cs", "line": 138, "quote": "if (MarkerOn) PlaceMarker(lv);   // dropped earlier: stand it on this level's ground" },
+        { "path": "unity/Assets/MetroLab/Levels/ShowcaseLevel.cs", "line": 77, "quote": "if (!started) { started = true; Begin(); }" },
+        { "path": "feedback/synthetic/game-feel/briefs/2026-11-07-metro-lab-showcase-build.yaml", "line": 58, "quote": "Marker re-drop after a swap into the street lands at the plot's south edge (1408, 0, 4), far out of view: it is placed when the plan is ready," }
+      ],
+      "recommendation": "Re-ground the marker after the level's first Frame (once GoStop(0) has moved the camera), or let the level say when its camera is set. The scale reference is the point of the Player moment's last line.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "swap into the street with the marker on",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I bring my mech over from the city and it is gone" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "when the marker re-grounds", "file": "unity/Assets/MetroLab/Levels/MetroLevelHost.cs", "now": "on Ready, before the level's Begin", "try": "one frame later, or after Current's camera is placed" }
+        ],
+        "basis": "played"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "low",
+      "title": "Small by the towers, big by the stalls rests on M: no standing 6.5 m outline, and the eye shot crops the marker",
+      "evidence": [
+        { "path": "design/city-planning.md", "line": 146, "quote": "8 x 8 m plinths, 2 m tall, 24 m apart, each by the zone it belongs to, at true scale with a 6.5 m mech outline beside the first." },
+        { "path": "BOARD.md", "line": 292, "quote": "The 6.5 m mech outline beside the first plinth is not built (the marker M stands in)." },
+        { "path": "art/metro-lab/showcase-verify-marker.png", "quote": "Marker at the bottom edge, cut at the waist by the frame; stall plinths beside it at about its height, megablock and spire behind." }
+      ],
+      "recommendation": "The marker capture does show the scale gap (mech near stall height, megablock far above), so the beat works when you press M. Build the planned outline beside each zone's first plinth so it is there without a key, and seen from the eye shot without cropping.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "Player moment, last line: my 6.5 m frame by the towers and the stalls",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "I walk the whole street and never see how big I am" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "standing mech outline", "file": "unity/Assets/MetroLab/Gen/Showcase/MetroShowcase.cs", "now": "not built", "try": "one 6.5 m outline per zone stretch, beside its first plinth, on the street side" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "low",
+      "title": "The Crown's hero shot reads as a mast; its rings and beacons, the climax of the walk, are lost in the fog",
+      "evidence": [
+        { "path": "feedback/synthetic/game-feel/briefs/2026-11-07-metro-lab-showcase-build.yaml", "line": 60, "quote": "Hero shot: the Crown's mast and the HQ blade read as silhouettes through the fog; the Crown's rings and beacons are hard to see at this distance." },
+        { "path": "art/metro-lab/showcase-verify-hero.png", "quote": "Thin lattice mast up the frame; the crown is a small grey cross near the top; HQ's cyan roof dots are the only light." }
+      ],
+      "recommendation": "Make the Crown's rings and beacons the brightest thing above 300 m (larger beacons, emissive rings thick enough to survive the fog), so 'a Crown over everything' lands. Tech-artist may own the fog side.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "raid",
+        "beat": "end of the walk: the corporate blade with a Crown over everything",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "I reach the end and the big tower is a grey aerial" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "Crown ring and beacon size", "file": "unity/Assets/MetroLab/Gen/Showcase/MetroShowcase.cs", "now": "rings and beacons barely visible at hero range", "try": "beacons 2x, rings at least 4 m thick, Ochre beacons emissive at full" }
+        ],
+        "basis": "capture"
+      }
+    }
+  ],
+  "not_checked": [
+    "A full walk of Stage 1 (1504 m, about 188 s): only 168 m was walked. Criterion 4 is judged on the manifest's x ranges (largest gap with nothing on either side about 184 m, 23 s) plus that stretch.",
+    "A person at the keyboard; all inputs were Input System state events.",
+    "fps outside the Editor Game view (no player build).",
+    "Kit cards and roof meshes (commits 3 and 4, not built); texture and sign reading were out of scope by kr0's note.",
+    "Overview colour roles at 760 m: the street's left-to-right climb reads by height, but whether GovRed and Krew pink carry at that range was not judged.",
+    "feedback/synthetic/2026-11-07-metro-lab-showcase-review.md and ShowcaseWalk.cs / MetroShowcase.cs bodies were not read; knob paths in GF-6 and GF-7 name MetroShowcase.cs from BOARD.md plan deviation 7."
+  ]
+}
