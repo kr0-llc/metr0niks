@@ -22,7 +22,9 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { ROOT, loadLore, loadContent, loadArt, splitFrontMatter } from '../rag/lib.mjs';
 
-const rd = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const rd = p => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/
+/g, '
+');
 const exists = p => fs.existsSync(path.join(ROOT, p));
 const hash = s => crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, 8);
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
