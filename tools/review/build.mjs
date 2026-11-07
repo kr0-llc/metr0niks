@@ -15,6 +15,7 @@
 // An item leaves the queue when its source changes state (spec -> canon, lore out of _proposed, row Accepted,
 // question answered). kr0's marks live in the page (db collection `marks`, doc id = item id) and are
 // transcribed into review/marks.json by tools/review/apply.mjs. See review/README.md.
+import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -181,7 +182,7 @@ function thumbs(files, width = 560) {
   }
   if (jobs.length) {
     const py = `import sys,json\nfrom PIL import Image\nfor s,d in json.load(sys.stdin):\n  im=Image.open(s).convert('RGB'); im.thumbnail((${width},${width}*2)); im.save(d,'JPEG',quality=70,optimize=True)`;
-    execFileSync('python3', ['-I', '-c', py], { input: JSON.stringify(jobs) });
+    execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['-I', '-c', py], { input: JSON.stringify(jobs) });
   }
   for (const f of files) out[f] = 'data:image/jpeg;base64,' + fs.readFileSync(out[f]).toString('base64');
   return out;
@@ -232,7 +233,7 @@ function check() {
   console.log(`review: ok (${seen.size} items)`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const cmd = process.argv[2] || 'list';
   const fn = { build, list, check }[cmd];
   if (!fn) { console.error('usage: build.mjs build|list|check'); process.exit(2); }
