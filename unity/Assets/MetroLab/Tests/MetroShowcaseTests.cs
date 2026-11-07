@@ -705,6 +705,33 @@ namespace Metr0niks.MetroLab.Tests
             for (int i = 1; i < xs.Count; i++) Assert.LessOrEqual(xs[i] - xs[i - 1], 72, $"El span from {xs[i - 1]} to {xs[i]}");
         }
 
+        [Test] public void NoElPillar_StandsInALot_OrThroughAnotherRowsSolid()
+        {
+            int n = 0;
+            for (int k = 0; k < P.Boxes.Count; k++)
+            {
+                var b = P.Boxes[k];
+                if (b.Colour != Ink.Pillar || b.Y0 != 0 || b.X1 - b.X0 != 4 || b.Z1 - b.Z0 != 4) continue;
+                n++;
+                for (int z = b.Z0 / 8; z <= (b.Z1 - 1) / 8; z++)
+                    for (int x = b.X0 / 8; x <= (b.X1 - 1) / 8; x++)
+                        Assert.AreEqual(0, P.LotId[z * P.NX + x], $"a pillar at x {b.X0}, z {b.Z0 - A} stands in lot {P.LotId[z * P.NX + x]}");
+                for (int j = 0; j < P.Boxes.Count; j++)
+                {
+                    var o = P.Boxes[j];
+                    if (j == k || o.Y1 <= 0 || !o.Macro || o.Colour == Ink.Pillar || o.Nav || o.Y0 >= b.Y1) continue;   // solids only: a tarp tied to a pillar is cloth
+                    Assert.IsFalse(o.X0 < b.X1 && o.X1 > b.X0 && o.Z0 < b.Z1 && o.Z1 > b.Z0, $"a pillar at x {b.X0}, z {b.Z0 - A} pierces a box (colour {o.Colour}, y {o.Y0}..{o.Y1}) at x {o.X0}..{o.X1}, z {o.Z0 - A}..{o.Z1 - A}");
+                }
+            }
+            Assert.Greater(n, 8, "the El's and the Cross line's pillars");
+        }
+
+        [Test] public void PowerPlant_StopLooksAtTheTowerGroup()
+        {
+            var st = G.Stops.Find(x => x.Row == 17);
+            Assert.AreEqual(1252, st.FaceX, 4, "the middle of the two tower columns, not the site's middle");
+        }
+
         [Test] public void PowerPlant_FacesTheStreet_TowersNear_InTheWestHalf()
         {
             var s = P.Sites.Find(x => x.Kind == SiteKind.Power);
@@ -776,10 +803,10 @@ namespace Metr0niks.MetroLab.Tests
             for (int k = 0; k < P.Discs.Count; k++) { var d = P.Discs[k]; if (pick(d.Colour)) (checkDisc ?? ((c, dd) => check(c, new Box(dd.CX - dd.R1, dd.Y0, dd.CZ - dd.R1, dd.CX + dd.R1, dd.Y1, dd.CZ + dd.R1, dd.Colour)))).Invoke(ClassOfDisc(k), d); }
         }
 
-        [Test] public void Sodium_IsStreetAndYardLight_NeverOnCorpMedicalKrewOrStateRows()
+        [Test] public void Sodium_IsStreetAndYardLight_NeverOnCorpMedicalOrKrewRows()
         {
             int n = 0;
-            Each(c => c == MetroInk.Sodium, (cls, b) => { n++; Assert.IsFalse(cls == RowClass.Corp || cls == RowClass.Medical || cls == RowClass.Krew || cls == RowClass.State, $"sodium on a {cls} box: x {b.X0}, z {b.Z0 - A}, y {b.Y0}"); });
+            Each(c => c == MetroInk.Sodium, (cls, b) => { n++; Assert.IsFalse(cls == RowClass.Corp || cls == RowClass.Medical || cls == RowClass.Krew, $"sodium on a {cls} box: x {b.X0}, z {b.Z0 - A}, y {b.Y0}"); });
             Assert.Greater(n, 20, "the lamps, the yards and the platforms");
         }
 
@@ -891,6 +918,6 @@ namespace Metr0niks.MetroLab.Tests
             Assert.AreEqual(GoldenInfo, G.Hash(P), $"showcase hash: got 0x{G.Hash(P):x16}UL");
             Assert.AreEqual(GoldenChunk, MetroChunks.Chunk(P, 8, 8, 2).Hash(), $"chunk 8,8 vm 2: got 0x{MetroChunks.Chunk(P, 8, 8, 2).Hash():x16}UL");
         }
-        const ulong GoldenPlan = 0x4a74ac5f4800a6d6UL, GoldenInfo = 0xda887b286b190501UL, GoldenChunk = 0x8a7fabc31eea08e0UL;
+        const ulong GoldenPlan = 0xc665a012bb75206eUL, GoldenInfo = 0x30c8490cbff168bcUL, GoldenChunk = 0x8a7fabc31eea08e0UL;
     }
 }

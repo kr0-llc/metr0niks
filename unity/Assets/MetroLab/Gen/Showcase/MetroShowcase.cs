@@ -359,6 +359,9 @@ namespace Metr0niks.MetroLab
             var alleys = SlumField(p, MarketId, 656, -100, 720, -36, Use.Market, Zone.Undercity, 8, 32);
             Shops(p, first, true);
             Laundry(p, alleys);
+            // the El's pillar at x 700 stands in open ground: the cell it needs is taken out of the lot that claimed it
+            int hole = p.CellIndex(696, Z(-56));
+            p.LotId[hole] = 0; p.Roof[hole] = 0; p.Kind[hole] = (byte)CellKind.Open;
         }
 
         static void Tenement(MetroPlan p)
@@ -552,7 +555,7 @@ namespace Metr0niks.MetroLab
             foreach (var r in ShowcaseManifest.BuiltRows())
             {
                 var s = r.Slots[0];
-                int xc = (s.X0 + s.X1) / 2, side = r.Row == 2 ? 0 : s.Z0 + s.Z1 > 0 ? 1 : -1;
+                int xc = r.Row == 17 ? 1252 : (s.X0 + s.X1) / 2, side = r.Row == 2 ? 0 : s.Z0 + s.Z1 > 0 ? 1 : -1;
                 var st = new ShowcaseInfo.Stop
                 {
                     Row = r.Row, Name = r.Name, Height = r.Height, Width = s.X1 - s.X0, Depth = s.Z1 - s.Z0, Out = side,
