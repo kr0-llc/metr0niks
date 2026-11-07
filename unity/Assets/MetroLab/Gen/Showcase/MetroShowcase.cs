@@ -221,16 +221,16 @@ namespace Metr0niks.MetroLab
                 if (x + 12 > 496 && x < 518) continue;   // the stair tower and its landing
                 Bx(p, x, 0, -46, x + 12, 6, -40, BoxCol[r.Range(0, BoxCol.Length)], true);
                 Bx(p, x, 6, -46, x + 12, 12, -40, BoxCol[r.Range(0, BoxCol.Length)], true);
-                Bx(p, x + 1, 6, -40, x + 11, 10, -39, BazaarSigns[col]);
-                if (col < 2) Bx(p, x + 1, 12, -40, x + 11, 16, -39, BazaarSigns[7 + col]);
+                Bx(p, x + 1, 6, -40, x + 11, 10, -38, BazaarSigns[col]);
+                if (col < 2) Bx(p, x + 1, 12, -40, x + 11, 16, -38, BazaarSigns[7 + col]);
                 col++;
             }
             // patched tarps over the lane, tied to the El's pillars: 14 m up, clear of the 12 m headroom
             for (int x = x0; x + 24 <= x1; x += 24)
-                Bx(p, x + 2, 14, -60, x + 22, 15, -48, (x / 24 & 1) == 0 ? Ink.AwnTeal : Ink.Ochre);
+                Bx(p, x + 2, 14, -60, x + 22, 16, -48, (x / 24 & 1) == 0 ? Ink.AwnTeal : Ink.Ochre);
             // the terminal's stair tower: solid, 40 m, against the hall's street face
             Bx(p, 504, 0, -48, 512, MetroRail.Top, -40, Ink.Slate, true);
-            Bx(p, 504, MetroRail.Top - 6, -40, 512, MetroRail.Top - 2, -38, Ink.NeonCyan);
+            Bx(p, 504, MetroRail.Top - 6, -42, 512, MetroRail.Top - 2, -40, Ink.NeonCyan);
             Kr0Sign(p, 440, -38, 8);
         }
 
@@ -246,7 +246,7 @@ namespace Metr0niks.MetroLab
                 for (int row = 0; row < 7; row++)
                     for (int col = 0; col < 5; col++)
                         if (glyphs[g][row][col] == 'X')
-                            Bx(p, x + g * 12 + col * 2, y + (6 - row) * 2, rz, x + g * 12 + col * 2 + 2, y + (6 - row) * 2 + 2, rz + 2, g == 2 ? Ink.NeonPink : Ink.Cream);
+                            { int px = x + (2 - g) * 12 + (4 - col) * 2; Bx(p, px, y + (6 - row) * 2, rz, px + 2, y + (6 - row) * 2 + 2, rz + 2, g == 2 ? Ink.NeonPink : Ink.Cream); }   // mirrored: from the street, looking south, +x is on the left
         }
 
         // ---- row 5, the Chop Shop: a 64 x 64 m garage, a 16 x 10 m shutter, crew light inside, a side stair, a roof lookout with a dish ----
@@ -263,12 +263,12 @@ namespace Metr0niks.MetroLab
             Bx(p, x0, h - 4, back, x1, h, front, Ink.Slate, true);                       // roof
             Bx(p, 600, 8, front - 4, 616, 10, front - 2, Ink.Slate);                     // the rolled-up shutter
             // crew light inside: pink strips along the ceiling, a cyan one over the bay; a pad of pink paint at the threshold
-            Bx(p, x0 + 8, h - 6, back + 4, x1 - 8, h - 5, back + 6, Ink.NeonPink);
-            Bx(p, x0 + 8, h - 6, -68, x1 - 8, h - 5, -66, Ink.NeonPink);
-            Bx(p, x0 + 8, h - 6, -82, x1 - 8, h - 5, -80, Ink.NeonCyan);
+            Bx(p, x0 + 8, h - 6, back + 4, x1 - 8, h - 4, back + 6, Ink.NeonPink);
+            Bx(p, x0 + 8, h - 6, -68, x1 - 8, h - 4, -66, Ink.NeonPink);
+            Bx(p, x0 + 8, h - 6, -82, x1 - 8, h - 4, -80, Ink.NeonCyan);
             Bx(p, 596, 0, front, 620, 0, front + 4, Ink.PadPaint);
-            Bx(p, 620, 11, front, 628, 20, front + 1, Ink.NeonPink);                     // the crew tag on the front
-            Bx(p, 606, 14, front, 610, 20, front + 1, Ink.NeonCyan);
+            Bx(p, 620, 12, front, 628, 20, front + 2, Ink.NeonPink);                     // the crew tag on the front
+            Bx(p, 606, 14, front, 610, 20, front + 2, Ink.NeonCyan);
             // the side stair on the west wall: six treads up to the roof
             for (int k = 0; k < 6; k++) Bx(p, x0 - 8, 0, back + 4 + 4 * k, x0, 4 * (k + 1), back + 8 + 4 * k, Ink.Ochre, true);
             // the roof lookout and its dish (30 m, under the El's 32)
@@ -357,7 +357,7 @@ namespace Metr0niks.MetroLab
             Shops(p, first, false);
             Laundry(p, alleys);
             // rope bridges and a trash chute: a bridge at 20 m across the alley, a chute down the back wall
-            Bx(p, 448, 20, 60, 456, 21, 68, Ink.Rail); Bx(p, 496, 22, 60, 504, 23, 68, Ink.Rail);
+            Bx(p, 448, 20, 60, 456, 22, 68, Ink.Rail); Bx(p, 496, 22, 60, 504, 24, 68, Ink.Rail);
             Bx(p, 404, 0, 96, 408, 40, 100, Ink.Slate);
         }
 
@@ -520,7 +520,7 @@ namespace Metr0niks.MetroLab
             Bx(p, w0, 0, -508, o0, TunnelWall, -492, Ink.Stone, true);
             Bx(p, o1, 0, -508, w1, TunnelWall, -492, Ink.Stone, true);
             Bx(p, o0, y + 16, -508, o1, TunnelWall, -492, Ink.Stone, true);
-            Bx(p, o0, y + 16, -492, o1, y + 18, -491, Ink.NeonCyan);   // El signage over the portal
+            Bx(p, o0, y + 16, -492, o1, y + 18, -490, Ink.NeonCyan);   // El signage over the portal
         }
 
         // ---- stops ----
@@ -577,10 +577,10 @@ namespace Metr0niks.MetroLab
                     switch (n % 5)
                     {
                         case 0: Bx(p, cx - 3, 2, zc - 3, cx + 3, 8, zc + 3, Ink.Rust, true); Bx(p, cx - 2, 8, zc - 2, cx + 1, 10, zc + 1, Ink.Ochre); break;   // trash heap
-                        case 1: Bx(p, cx - 1, 2, zc - 1, cx + 1, 4, zc + 1, Ink.Rust, true); Bx(p, cx - 1, 4, zc - 1, cx + 1, 5, zc + 1, Ink.WinWarm); break;   // burning barrel
-                        case 2: p.Discs.Add(new Disc(cx, Z(zc), 0, 2, 2, 3, Ink.Slate)); Bx(p, cx - 1, 3, zc - 1, cx + 1, 5, zc + 1, Ink.Cream); break;       // steaming manhole
+                        case 1: Bx(p, cx - 1, 2, zc - 1, cx + 1, 4, zc + 1, Ink.Rust, true); Bx(p, cx - 1, 4, zc - 1, cx + 1, 6, zc + 1, Ink.WinWarm); break;   // burning barrel
+                        case 2: p.Discs.Add(new Disc(cx, Z(zc), 0, 3, 2, 4, Ink.Slate)); Bx(p, cx - 1, 4, zc - 1, cx + 1, 6, zc + 1, Ink.Cream); break;       // steaming manhole
                         case 3: Bx(p, cx - 3, 2, zc - 1, cx + 3, 4, zc + 1, Ink.Rust); break;                                                             // bench
-                        default: Bx(p, cx - 4, 2, zc - 1, cx + 4, 8, zc, Ink.Slate, true); Bx(p, cx - 3, 3, zc, cx + 1, 7, zc + 1, Ink.NeonPink); Bx(p, cx + 1, 4, zc, cx + 3, 6, zc + 1, Ink.NeonCyan); break;   // wall panel with the fist-in-gear tag
+                        default: Bx(p, cx - 4, 2, zc - 2, cx + 4, 8, zc, Ink.Slate, true); Bx(p, cx - 3, 3, zc, cx + 1, 7, zc + 2, Ink.NeonPink); Bx(p, cx + 1, 4, zc, cx + 3, 6, zc + 2, Ink.NeonCyan); break;   // wall panel with the fist-in-gear tag
                     }
                     break;
                 case "Stacks":
@@ -592,17 +592,17 @@ namespace Metr0niks.MetroLab
                     }
                     break;
                 case "Foundry":
-                    if (n == 10) { Bx(p, cx - 4, 2, zc - 1, cx + 4, 26, zc, Ink.Stone, true); break; }   // the facade wall panel (trim comes with the kit)
+                    if (n == 10) { Bx(p, cx - 4, 2, zc - 1, cx + 4, 26, zc + 1, Ink.Stone, true); break; }   // the facade wall panel (trim comes with the kit)
                     switch (n % 8)
                     {
                         case 0: Bx(p, cx - 6, 2, zc - 3, cx + 6, 8, zc + 3, Ink.Rust, true); break;                                                              // container 12 x 6 x 6
                         case 1: Bx(p, cx - 8, 2, zc - 1, cx + 8, 4, zc + 1, Ink.Rust); Bx(p, cx - 8, 4, zc - 1, cx - 6, 8, zc + 1, Ink.Rust); break;           // pipe run
                         case 2: p.Discs.Add(new Disc(cx, Z(zc), 0, 4, 2, 10, Ink.Slate, true)); break;                                                           // water tank 8 m
                         case 3: Bx(p, cx - 3, 2, zc - 2, cx + 3, 5, zc + 2, Ink.Slate, true); break;                                                             // AC bank
-                        case 4: Bx(p, cx - 1, 2, zc - 1, cx + 1, 8, zc + 1, Ink.Slate); p.Discs.Add(new Disc(cx, Z(zc), 0, 4, 8, 9, Ink.Cream)); break;           // dish on a post
-                        case 5: Bx(p, cx - 1, 2, zc - 1, cx + 1, 14, zc + 1, Ink.Slate); Bx(p, cx - 3, 10, zc, cx + 3, 11, zc + 1, Ink.Slate); break;           // antenna mast 12 m
+                        case 4: Bx(p, cx - 1, 2, zc - 1, cx + 1, 8, zc + 1, Ink.Slate); p.Discs.Add(new Disc(cx, Z(zc), 0, 4, 8, 10, Ink.Cream)); break;           // dish on a post
+                        case 5: Bx(p, cx - 1, 2, zc - 1, cx + 1, 14, zc + 1, Ink.Slate); Bx(p, cx - 3, 10, zc - 1, cx + 3, 12, zc + 1, Ink.Slate); break;           // antenna mast 12 m
                         case 6: p.Discs.Add(new Disc(cx, Z(zc), 0, 3, 2, 4, Ink.Ochre, true)); Bx(p, cx - 1, 2, zc - 1, cx + 1, 5, zc + 1, Ink.Slate); break;     // cable reel
-                        default: Bx(p, cx - 1, 2, zc - 1, cx + 1, 26, zc + 1, Ink.Pillar, true); Bx(p, cx - 4, 22, zc - 1, cx + 4, 23, zc + 1, Ink.Pillar); break;   // pylon 24 m
+                        default: Bx(p, cx - 1, 2, zc - 1, cx + 1, 26, zc + 1, Ink.Pillar, true); Bx(p, cx - 4, 22, zc - 1, cx + 4, 24, zc + 1, Ink.Pillar); break;   // pylon 24 m
                     }
                     break;
                 case "Base":
@@ -618,9 +618,9 @@ namespace Metr0niks.MetroLab
                 case "Corp":
                     switch (n % 3)
                     {
-                        case 0: Bx(p, cx - 6, 8, zc - 1, cx + 6, 9, zc, Ink.Slate); Bx(p, cx - 6, 2, zc - 1, cx - 5, 8, zc, Ink.Slate); Bx(p, cx + 5, 2, zc - 1, cx + 6, 8, zc, Ink.Slate); Bx(p, cx - 5, 3, zc - 1, cx + 5, 8, zc, Ink.NeonCyan); break;   // billboard frame with an ad
-                        case 1: Bx(p, cx - 4, 2, zc - 1, cx - 3, 8, zc, Ink.Slate); Bx(p, cx + 3, 2, zc - 1, cx + 4, 8, zc, Ink.Slate); Bx(p, cx - 4, 8, zc - 1, cx + 4, 14, zc, Ink.NeonCyan); break;              // rooftop frame
-                        default: Bx(p, cx - 5, 2, zc - 1, cx + 5, 10, zc, Ink.Rust, true); Bx(p, cx - 2, 4, zc, cx + 2, 8, zc + 1, Ink.NeonCyan); break;                                                          // torn tagged board
+                        case 0: Bx(p, cx - 6, 8, zc - 1, cx + 6, 10, zc + 1, Ink.Slate); Bx(p, cx - 6, 2, zc - 1, cx - 4, 8, zc + 1, Ink.Slate); Bx(p, cx + 4, 2, zc - 1, cx + 6, 8, zc + 1, Ink.Slate); Bx(p, cx - 4, 3, zc - 1, cx + 4, 8, zc + 1, Ink.NeonCyan); break;   // billboard frame with an ad
+                        case 1: Bx(p, cx - 4, 2, zc - 1, cx - 2, 8, zc + 1, Ink.Slate); Bx(p, cx + 2, 2, zc - 1, cx + 4, 8, zc + 1, Ink.Slate); Bx(p, cx - 4, 8, zc - 1, cx + 4, 14, zc + 1, Ink.NeonCyan); break;              // rooftop frame
+                        default: Bx(p, cx - 5, 2, zc - 1, cx + 5, 10, zc + 1, Ink.Rust, true); Bx(p, cx - 2, 4, zc + 1, cx + 2, 8, zc + 3, Ink.NeonCyan); break;                                                          // torn tagged board
                     }
                     break;
             }

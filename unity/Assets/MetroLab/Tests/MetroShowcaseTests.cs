@@ -381,8 +381,8 @@ namespace Metr0niks.MetroLab.Tests
             int signs = 0, pinkZero = 0, creamLetters = 0;
             foreach (var b in BoxesOf(4))
             {
-                if (b.Z0 - A == -40 && b.Z1 - A == -39) signs++;
-                if (b.Colour == Ink.NeonPink && b.Z0 - A == -38 && b.X0 >= 464 && b.X1 <= 474 + 2) pinkZero++;
+                if (b.Z0 - A == -40 && b.Z1 - A == -38 && b.X0 != 504) signs++;
+                if (b.Colour == Ink.NeonPink && b.Z0 - A == -38 && b.X0 >= 440 && b.X1 <= 450) pinkZero++;
                 if (b.Colour == Ink.Cream && b.Z0 - A == -38) creamLetters++;
             }
             Assert.AreEqual(9, signs, "cyber cafe, VR escape room, adult VR parlour, hugging lounge, hostess club, karaoke, capsule hotel, mahjong den, cyber clinic");
@@ -758,6 +758,6 @@ namespace Metr0niks.MetroLab.Tests
             Assert.AreEqual(GoldenInfo, G.Hash(P), $"showcase hash: got 0x{G.Hash(P):x16}UL");
             Assert.AreEqual(GoldenChunk, MetroChunks.Chunk(P, 8, 8, 2).Hash(), $"chunk 8,8 vm 2: got 0x{MetroChunks.Chunk(P, 8, 8, 2).Hash():x16}UL");
         }
-        const ulong GoldenPlan = 0xc409384b0598a83bUL, GoldenInfo = 0x958af348600b9abfUL, GoldenChunk = 0xd292a3fc57a1e988UL;
+        const ulong GoldenPlan = 0x5e990ca611147a46UL, GoldenInfo = 0x6796c549ec70348dUL, GoldenChunk = 0xd292a3fc57a1e988UL;
     }
 }

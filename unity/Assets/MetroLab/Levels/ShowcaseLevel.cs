@@ -131,7 +131,7 @@ namespace Metr0niks.MetroLab.Levels
             {
                 case 0: fly.LookFrom(EyeAt(p, s), EyeLook(s)); break;
                 case 1: fly.LookFrom(HeroAt(p, s), HeroLook(s)); break;
-                case 2: fly.LookFrom(new Vector3(1150, 620, p.SizeZ * .5f - 760), new Vector3(1150, 20, p.SizeZ * .5f + 40)); break;   // the whole of Stage 1 from the south
+                case 2: fly.LookFrom(new Vector3(1150, 760, p.SizeZ * .5f - 960), new Vector3(1150, 20, p.SizeZ * .5f + 40)); break;   // the whole of Stage 1 from the south
                 case 3: fly.LookFrom(new Vector3(ShowcaseManifest.Stage1X0 + 14, 12, ShowcaseManifest.Axis - 8), new Vector3(ShowcaseManifest.Stage1X0 + 260, 14, ShowcaseManifest.Axis)); break;
                 default: fly.LookFrom(new Vector3(ShowcaseManifest.Stage1X1 - 14, 12, ShowcaseManifest.Axis + 8), new Vector3(ShowcaseManifest.Stage1X1 - 260, 14, ShowcaseManifest.Axis)); break;
             }
