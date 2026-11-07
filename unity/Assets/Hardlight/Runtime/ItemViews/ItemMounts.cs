@@ -10,7 +10,8 @@ namespace Hardlight.Runtime
     // the Core in the middle of the chest, the Reactor on the back.
     public static class ItemMounts
     {
-        static Material Own(Material shared) => new Material(shared);   // a private copy, so one mech's glow does not drive another's
+        public const string OwnPrefix = "own ";   // a private material's name starts with this, so the garage can dispose of it with its mech
+        static Material Own(Material shared) => new Material(shared) { name = OwnPrefix + shared.name };   // a private copy, so one mech's glow does not drive another's
 
         // The pile-bunker's lance and tip (the Breaker's own children): off, the new heavy takes the place.
         public static void HideLance(Breaker b) { if (b.Lance != null) foreach (Transform t in b.Lance) if (t.GetComponent<Renderer>() != null) t.gameObject.SetActive(false); }
@@ -102,6 +103,100 @@ namespace Hardlight.Runtime
                 foreach (float f in new[] { -0.022f, 0.022f }) PInk.Box(palm[i], new Vector3(dir * 0.06f, f, 0), new Vector3(0.05f, 0.018f, 0.025f), cream);
             }
             rig.HandBase = baseP; rig.HandElbow = elbow; rig.HandPalm = palm;
+        }
+
+        // ---- plain mounts (garage rework, commit 1): every other non-starter part gets a still silhouette, so a fit reads on the mech.
+        // No moving parts; ASSET-043 cards and later meshes may replace them.
+
+        // shotgun: a short, fat double barrel with a pump grip, in place of the minigun's barrels
+        public static void Shotgun(Breaker b, Transform fore, Material dark, Material grey, Material pink)
+        {
+            if (b.Barrels != null) foreach (Transform t in b.Barrels) t.gameObject.SetActive(false);
+            foreach (var s in new[] { -1, 1 }) PInk.Cyl(fore, new Vector3(s * 0.2f, 0.05f, 1.45f), 0.38f, 1.3f, dark, new Vector3(90, 0, 0));
+            PInk.Box(fore, new Vector3(0, -0.24f, 1.15f), new Vector3(0.56f, 0.2f, 0.62f), grey);              // the pump
+            PInk.Box(fore, new Vector3(0, 0.05f, 2.12f), new Vector3(0.82f, 0.46f, 0.08f), pink);              // the muzzle plate
+        }
+
+        // bunker-buster: a fat shell tube with a hazard band, in place of the lance
+        public static void Buster(Breaker b, Transform fore, Material dark, Material grey, Material cream)
+        {
+            HideLance(b);
+            PInk.Cyl(fore, new Vector3(0, 0, 1.6f), 1.0f, 1.7f, grey, new Vector3(90, 0, 0));
+            PInk.Cyl(fore, new Vector3(0, 0, 1.25f), 1.06f, 0.18f, cream, new Vector3(90, 0, 0));          // the band
+            PInk.Cyl(fore, new Vector3(0, 0, 2.48f), 1.12f, 0.16f, dark, new Vector3(90, 0, 0));           // the muzzle rim
+            PInk.Cyl(fore, new Vector3(0, 0, 2.5f), 0.7f, 0.14f, PInk.Mat(PInk.Ink0, PInk.Pink), new Vector3(90, 0, 0));   // the bore
+        }
+
+        // cryo-vent heatsink: twin coolant canisters with radiator fins over the light-gun shoulder
+        public static void Cryo(Transform body, Material dark, Material grey, Material cyan)
+        {
+            foreach (var z in new[] { -0.25f, 0.2f }) PInk.Cyl(body, new Vector3(-0.95f, 1.12f, z), 0.32f, 0.7f, cyan);
+            for (int i = 0; i < 4; i++) PInk.Box(body, new Vector3(-0.95f, 0.95f + i * 0.12f, -0.02f), new Vector3(0.62f, 0.04f, 0.2f), grey);
+            PInk.Box(body, new Vector3(-0.95f, 0.78f, -0.02f), new Vector3(0.6f, 0.08f, 0.9f), dark);
+        }
+
+        // salvage magnet: a ring coil on a post over the light-gun shoulder, facing forward
+        public static void Magnet(Transform body, Material dark, Material grey, Material pink)
+        {
+            PInk.Cyl(body, new Vector3(-1.0f, 1.1f, -0.1f), 0.22f, 0.5f, dark);
+            PInk.Cyl(body, new Vector3(-1.0f, 1.62f, -0.1f), 1.0f, 0.12f, grey, new Vector3(90, 0, 0));
+            PInk.Cyl(body, new Vector3(-1.0f, 1.62f, -0.04f), 0.62f, 0.1f, pink, new Vector3(90, 0, 0));
+        }
+
+        // strider servo-legs: a lit piston behind each shin and a heel spur
+        public static void Strider(Breaker b, Material dark, Material cyan)
+        {
+            foreach (var name in new[] { "ThighL", "ThighR" })
+            {
+                var shin = b.Hips != null && b.Hips.Find(name) is Transform th ? th.Find("Shin") : null;
+                if (shin == null) continue;
+                PInk.Cyl(shin, new Vector3(0, -0.36f, -0.36f), 0.14f, 0.8f, cyan);
+                PInk.Box(shin, new Vector3(0, -0.8f, -0.42f), new Vector3(0.18f, 0.12f, 0.36f), dark, new Vector3(30, 0, 0));
+            }
+        }
+
+        // siege treads: a tread block with three road wheels under each foot
+        public static void Treads(Breaker b, Material dark, Material grey)
+        {
+            foreach (var name in new[] { "ThighL", "ThighR" })
+            {
+                var th = b.Hips != null ? b.Hips.Find(name) : null;
+                var foot = th != null && th.Find("Shin") is Transform sh ? sh.Find("Foot") : null;
+                if (foot == null) continue;
+                PInk.Box(foot, new Vector3(0, -0.1f, 0.12f), new Vector3(0.82f, 0.42f, 1.55f), dark);
+                foreach (var z in new[] { -0.45f, 0.12f, 0.69f }) PInk.Cyl(foot, new Vector3(0, -0.12f, z), 0.38f, 0.88f, grey, new Vector3(0, 0, 90));
+            }
+        }
+
+        // composite frame: thin cream lattice plates with a cyan stripe low on the chest
+        public static void Composite(Transform body, Material cream, Material cyan)
+        {
+            foreach (var s in new[] { -1, 1 }) PInk.Box(body, new Vector3(s * 0.32f, -0.42f, 0.74f), new Vector3(0.44f, 0.34f, 0.06f), cream, new Vector3(0, s * -12, 0));
+            PInk.Box(body, new Vector3(0, -0.62f, 0.78f), new Vector3(0.9f, 0.05f, 0.06f), cyan);
+        }
+
+        // ablative slag-plating: thick slabs over the lower chest and the flanks
+        public static void Slag(Transform body, Material dark, Material grey)
+        {
+            PInk.Box(body, new Vector3(0, -0.45f, 0.78f), new Vector3(1.3f, 0.55f, 0.3f), grey, new Vector3(-8, 0, 0));
+            foreach (var s in new[] { -1, 1 }) PInk.Box(body, new Vector3(s * 0.86f, -0.2f, 0.1f), new Vector3(0.3f, 0.9f, 1.1f), dark);
+        }
+
+        // Reactor Mk3: three tall pink stacks on the back
+        public static void Mk3(Transform body, Material dark, Material pink)
+        {
+            foreach (var x in new[] { -0.36f, 0f, 0.36f })
+            {
+                PInk.Cyl(body, new Vector3(x, 0.45f, -1.05f), 0.3f, 1.25f, pink);
+                PInk.Cyl(body, new Vector3(x, 1.1f, -1.05f), 0.36f, 0.1f, dark);
+            }
+        }
+
+        // cold-fusion cell: a cyan core ball in a dark cage on the back
+        public static void Fusion(Transform body, Material dark, Material cyan)
+        {
+            PInk.Ball(body, new Vector3(0, 0.4f, -1.15f), Vector3.one * 0.62f, cyan);
+            foreach (var y in new[] { 0.1f, 0.4f, 0.7f }) PInk.Cyl(body, new Vector3(0, y, -1.15f), 0.74f, 0.06f, dark);
         }
     }
 }
