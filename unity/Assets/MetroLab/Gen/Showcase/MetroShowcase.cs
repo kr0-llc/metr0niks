@@ -26,7 +26,7 @@ namespace Metr0niks.MetroLab
         public static MetroPlan Build()
         {
             var p = MetroPlan.Blank(Settings());
-            var g = p.Gallery = new ShowcaseInfo { Roles = 1 };
+            var g = p.Gallery = new ShowcaseInfo();
             p.YMax = 640;   // the Crown reaches 600 m
             p.Avenue = new Avenue(); p.Plaza = new Plaza { CX = -10000, CZ = -10000 }; p.Interchange = new Interchange();
             p.Net.Ground = p.Net.Node(NodeKind.Ground, 0, 0, 0);
@@ -42,6 +42,7 @@ namespace Metr0niks.MetroLab
             Own(p, g, 10, () => Megablock(p));
             Own(p, g, 11, () => Blocks(p));
             Own(p, g, 13, () => Post(p));
+            ElPillars(p);
             Own(p, g, 8, () => Junction(p));
             Own(p, g, 14, () => MetroBuildings.SpireAt(p, 1088, Z(-44), 128));
             Own(p, g, 15, () => SiteRow(p, SiteKind.Factory, 1152, 36, 1344, 292));
@@ -189,6 +190,18 @@ namespace Metr0niks.MetroLab
             for (int x = 424; x < 512; x += 16) Bx(p, x, y, -72, x + 2, y + 14, -70, Ink.Slate);              // ribs
         }
 
+        // The garage's cells are not Lot, so MetroNetworks.Pillars puts no El pillar at x 588 or 636 (they would stand through its roof).
+        // Three more, at x 572 and 644 either side of it and at 700 (the market's alley takes 684), keep the longest span to 72 m.
+        static void ElPillars(MetroPlan p)
+        {
+            foreach (int x in new[] { 572, 644, 700 })
+            {
+                int top = MetroRail.Top - 4, z = Z((ShowcaseManifest.ElZ0 + ShowcaseManifest.ElZ1) / 2);
+                p.Boxes.Add(new Box(x - 2, 0, z - 2, x + 2, top, z + 2, Ink.Pillar, true));
+                p.Boxes.Add(new Box(x - 2, top - 2, Z(ShowcaseManifest.ElZ0), x + 2, top, Z(ShowcaseManifest.ElZ1), Ink.Pillar, true));
+            }
+        }
+
         // Row 8: an arched glass roof over the Junction hall, 48 x 96 m (the decks, canopy, sign and stair come with the network).
         static void Junction(MetroPlan p)
         {
@@ -254,6 +267,7 @@ namespace Metr0niks.MetroLab
         static void ChopShop(MetroPlan p)
         {
             const int x0 = 576, x1 = 640, back = -100, front = -36, h = 24;
+            Fill(p, x0, Z(back), x1, Z(front), CellKind.Open);   // not Lot: the El's pillars are never put through the garage's roof (see ElPillars)
             Bx(p, x0, 0, back, x1, h - 4, back + 4, Ink.Rust, true);                      // back wall
             Bx(p, x0, 0, back + 4, x0 + 4, h - 4, front, Ink.Rust, true);                // west wall
             Bx(p, x1 - 4, 0, back + 4, x1, h - 4, front, Ink.Rust, true);                // east wall
@@ -274,7 +288,7 @@ namespace Metr0niks.MetroLab
             // the roof lookout and its dish (30 m, under the El's 32)
             Bx(p, 620, h, -92, 632, h + 4, -84, Ink.Slate, true);
             Bx(p, 625, h + 4, -89, 627, h + 6, -87, Ink.Slate);
-            p.Discs.Add(new Disc(626, Z(-88), 0, 4, h + 6, h + 7, Ink.Cream));
+            p.Discs.Add(new Disc(626, Z(-88), 0, 4, h + 6, h + 8, Ink.Cream));
         }
 
         // ---- rows 6 and 7: slum lots on a 32 m pitch with 8 m alleys; laundry above 12 m ----
@@ -426,7 +440,14 @@ namespace Metr0niks.MetroLab
             switch (k)
             {
                 case SiteKind.Factory: MetroBuildings.Factory(p, s, si); break;
-                case SiteKind.Power: s.TowerR = 36; MetroBuildings.Power(p, s, si); break;   // 72 m cooling towers, all in the west half
+                case SiteKind.Power:
+                    {
+                        s.TowerR = 36;   // 72 m cooling towers, all in the west half
+                        int b0 = p.Boxes.Count, d0 = p.Discs.Count;
+                        MetroBuildings.Power(p, s, si);
+                        MirrorZ(p, b0, d0, s.Z0, s.Z1);   // the towers and the switchyard face the street, as the base's gate does
+                        break;
+                    }
                 default: MetroBuildings.Data(p, s, si); break;
             }
         }
@@ -460,7 +481,7 @@ namespace Metr0niks.MetroLab
             var lot = MakeLot(p, 1568, 36, 1664, 132, HqTop, Use.Hq, Zone.Xenu, Ink.Glass, Ink.WinCyan, Ink.Cream, Ink.Cream, 45);
             MetroBuildings.Silhouette(p, lot);
             MetroBuildings.Hq(p, lot);
-            for (int x = 1572; x < 1664; x += 24) Bx(p, x, 0, 34, x + 2, 2, 36, MetroInk.CorpAccent);   // the forecourt's bollards: magenta, unlit
+            for (int x = 1572; x < 1664; x += 24) Bx(p, x, 0, 34, x + 2, 2, 36, MetroInk.CorpAccent);   // the forecourt's bollards: CorpAccent (it glows; whether they are lit is kr0's open question)
         }
 
         // ---- row 21: the megacorp Uplink Crown (place.uplink-crowns): a tapering lattice, stacked dishes under one giant dish, guy cables ----
@@ -520,6 +541,7 @@ namespace Metr0niks.MetroLab
             Bx(p, w0, 0, -508, o0, TunnelWall, -492, Ink.Stone, true);
             Bx(p, o1, 0, -508, w1, TunnelWall, -492, Ink.Stone, true);
             Bx(p, o0, y + 16, -508, o1, TunnelWall, -492, Ink.Stone, true);
+            Bx(p, o0, 0, -508, o1, y - 4, -492, Ink.Stone, true);   // under the deck the wall is solid: the El goes into a tunnel, not through a gate
             Bx(p, o0, y + 16, -492, o1, y + 18, -490, Ink.NeonCyan);   // El signage over the portal
         }
 
@@ -588,7 +610,7 @@ namespace Metr0niks.MetroLab
                     {
                         case 0: Bx(p, cx - 1, 2, zc - 1, cx + 1, 7, zc + 1, Ink.Slate); Bx(p, cx - 1, 7, zc - 1, cx + 2, 8, zc + 1, MetroInk.Sodium); break;      // lamp post 6 m
                         case 1: for (int v = 0; v < 3; v++) { Bx(p, cx - 3 + v * 2, 2, zc - 1, cx - 3 + v * 2 + 2, 5, zc + 1, Ink.Slate, true); Bx(p, cx - 3 + v * 2, 3, zc + 1, cx - 3 + v * 2 + 2, 5, zc + 2, MetroInk.CorpAccent); } break;   // three vending machines
-                        default: Bx(p, cx - 2, 2, zc - 2, cx + 2, 6, zc + 2, Ink.Slate, true); Bx(p, cx - 2, 6, zc - 2, cx + 2, 7, zc + 2, MetroInk.CorpAccent); break;   // kiosk 3.5 m
+                        default: Bx(p, cx - 2, 2, zc - 2, cx + 2, 6, zc + 2, Ink.Slate, true); Bx(p, cx - 2, 6, zc - 2, cx + 2, 8, zc + 2, MetroInk.CorpAccent); break;   // kiosk 3.5 m
                     }
                     break;
                 case "Foundry":
@@ -612,7 +634,7 @@ namespace Metr0niks.MetroLab
                         case 1: Bx(p, cx - 6, 2, zc - 1, cx + 6, 5, zc + 1, Ink.Slate, true); Bx(p, cx - 6, 3, zc - 1, cx - 2, 4, zc + 1, Ink.Ochre); break;     // stencilled barrier 12 x 3 x 2
                         case 2: Bx(p, cx - 1, 2, zc - 1, cx + 1, 4, zc + 1, Ink.Slate); break;                                                                  // bollard, unlit
                         case 3: Bx(p, cx - 1, 2, zc - 1, cx + 1, 10, zc + 1, Ink.Slate, true); Bx(p, cx - 1, 9, zc - 3, cx + 1, 10, zc + 3, Ink.Pave); break;     // drone charging post 8 m
-                        default: Bx(p, cx - 3, 2, zc - 3, cx + 3, 8, zc + 3, Ink.Slate, true); Bx(p, cx - 1, 6, zc + 3, cx + 1, 7, zc + 4, MetroInk.GovRed); break; // wall turret
+                        default: Bx(p, cx - 3, 2, zc - 3, cx + 3, 8, zc + 1, Ink.Slate, true); Bx(p, cx - 1, 6, zc + 1, cx + 1, 8, zc + 3, MetroInk.GovRed); break; // wall turret
                     }
                     break;
                 case "Corp":

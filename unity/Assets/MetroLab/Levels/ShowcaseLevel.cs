@@ -26,7 +26,7 @@ namespace Metr0niks.MetroLab.Levels
         public bool OwnsOverlays => false;
         public bool Ready => runner != null && runner.Plan != null;
         public Camera Cam => host.SceneCamera;
-        public Bounds Bounds => Ready ? new Bounds(new Vector3(runner.Plan.SizeX / 2f, 300, runner.Plan.SizeZ / 2f), new Vector3(runner.Plan.SizeX, 600, runner.Plan.SizeZ)) : default;
+        public Bounds Bounds => Ready ? new Bounds(new Vector3(runner.Plan.SizeX / 2f, 325, runner.Plan.SizeZ / 2f), new Vector3(runner.Plan.SizeX, 650, runner.Plan.SizeZ)) : default;
         public IReadOnlyList<LevelMark> Marks => marks;
         public string Keys => "1 eye shot, 2 hero shot, 3 overview, 4 street start, 5 street end   |   [ ] stop, J list, L labels, V walk";
         public MetroLabRunner Runner => runner;
@@ -76,7 +76,7 @@ namespace Metr0niks.MetroLab.Levels
             if (!Ready) return;
             if (!started) { started = true; Begin(); }
             var kb = Keyboard.current;
-            if (kb == null || GUIUtility.keyboardControl != 0) return;
+            if (kb == null || GUIUtility.keyboardControl != 0 || host.PickerOpen) return;   // the picker owns the keys while it is open
             if (kb.leftBracketKey.wasPressedThisFrame) GoStop(stop - 1);
             if (kb.rightBracketKey.wasPressedThisFrame) GoStop(stop + 1);
             if (kb.jKey.wasPressedThisFrame) ShowList = !ShowList;
@@ -130,7 +130,7 @@ namespace Metr0niks.MetroLab.Levels
             switch (i)
             {
                 case 0: fly.LookFrom(EyeAt(p, s), EyeLook(s)); break;
-                case 1: fly.LookFrom(HeroAt(p, s), HeroLook(s)); break;
+                case 1: fly.LookFrom(HeroAt(p, s), HeroLook(p, s)); break;
                 case 2: fly.LookFrom(new Vector3(1150, 760, p.SizeZ * .5f - 960), new Vector3(1150, 20, p.SizeZ * .5f + 40)); break;   // the whole of Stage 1 from the south
                 case 3: fly.LookFrom(new Vector3(ShowcaseManifest.Stage1X0 + 14, 12, ShowcaseManifest.Axis - 8), new Vector3(ShowcaseManifest.Stage1X0 + 260, 14, ShowcaseManifest.Axis)); break;
                 default: fly.LookFrom(new Vector3(ShowcaseManifest.Stage1X1 - 14, 12, ShowcaseManifest.Axis + 8), new Vector3(ShowcaseManifest.Stage1X1 - 260, 14, ShowcaseManifest.Axis)); break;
@@ -146,10 +146,25 @@ namespace Metr0niks.MetroLab.Levels
         public static Vector3 HeroAt(MetroPlan p, ShowcaseInfo.Stop s)
         {
             if (s.Out == 0) return Clear(p, new Vector3(s.StandX - 20, 60, s.StandZ - 90));
-            float H = s.Height, dist = Mathf.Max(80f, 1.25f * H, .7f * s.Width);
-            return Clear(p, new Vector3(s.FaceX, Mathf.Max(16f, H * .45f), s.FaceZ - s.Out * dist));
+            return Clear(p, new Vector3(s.FaceX, Mathf.Max(16f, s.Height * .45f), s.FaceZ - s.Out * HeroDist(p, s)));
         }
-        public static Vector3 HeroLook(ShowcaseInfo.Stop s) => s.Out == 0 ? new Vector3(s.FaceX, 20, s.FaceZ) : new Vector3(s.FaceX, s.Height * .45f, s.FaceZ + s.Out * s.Depth * .5f);
+
+        // How far the hero shot pulls back: until the top fits, but never out of the plot (the camera is lifted instead, see HeroLook).
+        public static float HeroDist(MetroPlan p, ShowcaseInfo.Stop s)
+        {
+            float want = Mathf.Max(80f, 1.25f * s.Height, .7f * s.Width);
+            float room = s.Out > 0 ? s.FaceZ - 8 : p.SizeZ - 8 - s.FaceZ;   // metres between the face and the plot's far edge on the camera's side
+            return Mathf.Max(48f, Mathf.Min(want, room));
+        }
+
+        // Looks at the middle of the row, or, when the camera could not pull all the way back, tilts up so the top stays in a 50 degree lens.
+        public static Vector3 HeroLook(MetroPlan p, ShowcaseInfo.Stop s)
+        {
+            if (s.Out == 0) return new Vector3(s.FaceX, 20, s.FaceZ);
+            float d = HeroDist(p, s) + s.Depth * .5f, y = s.Height * .45f;
+            float fit = s.Height - d * Mathf.Tan(22f * Mathf.Deg2Rad);   // the aim that puts the top 22 degrees above the axis
+            return new Vector3(s.FaceX, Mathf.Max(y, fit), s.FaceZ + s.Out * s.Depth * .5f);
+        }
 
         static Vector3 Clear(MetroPlan p, Vector3 at)
         {
@@ -163,6 +178,7 @@ namespace Metr0niks.MetroLab.Levels
     {
         [System.NonSerialized] public ShowcaseLevel Level;
         Vector2 scroll; static GUIStyle label, small;
+        string[] rows; int rowsFor = -1;   // the list's strings, rebuilt only when the stop changes (not per OnGUI event)
 
         void OnGUI()
         {
@@ -195,8 +211,13 @@ namespace Metr0niks.MetroLab.Levels
                 GUILayout.BeginArea(new Rect(10, 10, 340, H - 80), GUI.skin.box);
                 GUILayout.Label("Stops  (J close)");
                 scroll = GUILayout.BeginScrollView(scroll);
-                for (int i = 0; i < stops.Count; i++)
-                    if (GUILayout.Button((i == lv.Stop ? "> " : "  ") + stops[i].Label, GUILayout.Height(24))) lv.GoStop(i);
+                if (rows == null || rowsFor != lv.Stop || rows.Length != stops.Count)
+                {
+                    rows = new string[stops.Count]; rowsFor = lv.Stop;
+                    for (int i = 0; i < rows.Length; i++) rows[i] = (i == lv.Stop ? "> " : "  ") + stops[i].Label;
+                }
+                for (int i = 0; i < rows.Length; i++)
+                    if (GUILayout.Button(rows[i], GUILayout.Height(24))) lv.GoStop(i);
                 GUILayout.EndScrollView();
                 GUILayout.EndArea();
             }

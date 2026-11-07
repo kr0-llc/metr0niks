@@ -127,6 +127,15 @@ else {
       for (const m of line.matchAll(/"([a-z0-9-]+-v\d+\.jpg)"/g)) if (!existsSync(join(canonDir, m[1]))) fail(`manifest row ${n}: canon image ${m[1]} is not on disk`);
       if (/No canon art|No canon sheet/.test(specCell) && /"\w[\w-]*-v\d+\.jpg"/.test(line)) fail(`manifest row ${n} names a canon image the doc says does not exist`);
       if (!/"(proposed|canon name)"/.test(line)) fail(`manifest row ${n} has no status`);
+      // the stage digit and the first x range of the doc's slot cell must be the manifest's
+      const slotCell = cells[3] ?? '';
+      const stage = /\((\d)/.exec(slotCell)?.[1];
+      const lineStage = /^\s*R\(\d+, "[^"]+", "[^"]+", (\d),/.exec(line)?.[1];
+      if (stage && stage !== lineStage) fail(`manifest row ${n} is stage ${lineStage}, the doc says ${stage}`);
+      const xr = /\b(\d+)-(\d+)\b/.exec(slotCell);
+      if (xr && !new RegExp(String.raw`S\((?:G|D)\(${xr[1]}, -?\d+, ${xr[2]},`).test(line)) fail(`manifest row ${n}: the first slot is not x ${xr[1]} to ${xr[2]}, as the doc says`);
+      const canonName = /"canon name"/.test(line);
+      if (canonName && !/`place\.[a-z-]+`/.test(cells[2])) fail(`manifest row ${n} says "canon name" but the doc names no lore id`);
       if (/`place\.[a-z-]+`/.test(cells[2]) && !/"canon name"/.test(line)) fail(`manifest row ${n}: a name with a lore id is a canon name`);
     }
   }

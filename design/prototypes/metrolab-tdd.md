@@ -96,7 +96,7 @@ A `ShowcaseLevel : IMetroLevel` (`Levels/ShowcaseLevel.cs`), hand-laid, Stage 1 
 | Plan | `Gen/Showcase/MetroShowcase.cs` | Fills the same plan fields the generator fills (`Lots` with `Use`, `Sites`, `Kiosks`, `Spires`, `Net`, `Kind`) and then calls the same `Draw`, `BuildNav` and `BuildBuckets`. Chunks, skyline, ink and overlays need no change |
 | Plan entry | `MetroPlan` | A blank-plan factory, internal to Gen, that skips `Clamped()`: the plot is 1024 m wide and the knob floor is 1280. The spike's 1024 m plot uses the same entry |
 | Coordinates | Manifest | Metres from the axis. The axis sits on a cell centre, plan z 508, so section 8's ±4, ±20, ±36 fall on the 8 m grid |
-| New builders | `MetroBuildings` | Night Bazaar, Chop Shop, Uplink Crown, run-out, tunnel portal. The other rows reuse `Factory`, `Power`, `Data`, `Base`, `Hospital`, `Hq`, `Shop`, `SlumBlock` and the rail code |
+| New builders | `Gen/Showcase/MetroShowcase.cs` | Night Bazaar, Chop Shop, Uplink Crown, run-out, tunnel portal and the slum fields (`SlumField`, which does not use `SlumBlock`) live in `MetroShowcase`, not `MetroBuildings`: it keeps the city's file small. The other rows reuse `Factory`, `Power`, `Data`, `Base`, `Hospital`, `Hq`, `Shop`, `Squares` and the rail code. South-side builders (Base, Hospital, Power, the shops) are mirrored in z so their fronts face the street |
 | Views | `Levels/ShowcaseLevel.cs`, `Gen/Showcase/ShowcaseWalk.cs` | Stops, jump list, labels; `MetroCamera` gains a walking flag over the pure `ShowcaseWalk.Step`, eye 5.8 m, 8 m/s |
 
 **Built (commits 1 and 2, 2026-11-07).**
@@ -108,7 +108,7 @@ A `ShowcaseLevel : IMetroLevel` (`Levels/ShowcaseLevel.cs`), hand-laid, Stage 1 
 | Seams in the city's code | `MetroPlan.Blank` and `YMax`; `Site.TowerR` and `Site.SpireTop` (0 keeps the city's draw); `MetroBuildings.Silhouette` (the per-cell roofs, moved out of `Shape`) and `SpireAt` (out of the spire loop); `Factory`, `Power`, `Data`, `Base`, `Hospital`, `Hq`, `Shop` and `Squares` made internal. A builder that draws its front toward -z is mirrored in z for the south side (`MirrorZ`) |
 | Walk | `ShowcaseWalk.Step` over the plan's nav nodes; `MetroCamera.WalkStep` is the delegate that puts the fly camera on foot |
 | Shots | `ShowcaseLevel.EyeAt`, `HeroAt` lift a start point in 8 m steps until it is clear of lots, boxes and discs (a block across the street) |
-| Voxel size | Chunks are 2 m voxels: a box thinner than 2 m, or one not on an even metre, can vanish. Every Showcase box is 2 m thick |
+| Voxel size | Chunks are 2 m voxels, and a voxel's centre is on an odd metre on every axis. A box or disc with no odd metre inside it draws nothing, so a 1 m element can vanish. Every Showcase box and disc covers a voxel centre: `EveryBox_AndDisc_CoversAtLeastOneVoxelCentre_AtVm2` fails otherwise (decks' 1 m top plates are skipped: the body under them draws the surface). Where the city's own builder draws a 1 m part (the hospital ring, the base's cradle lights and bay lights, the data strip), the Showcase draws it 2 m behind the `Gallery` flag |
 | Tests | `MetroShowcaseTests` (60 EditMode), `ShowcasePlayTests` (9 PlayMode, real key events), the manifest check in `tests/metrolab/metrolab-check.mjs`. Golden: plan, Showcase hash and chunk 8,8 at vm 2, recorded with the colour roles |
 
 `MetroLabRunner.Shot` assumes `Avenue`, `Plaza` and `Interchange` exist; stage 1 has none, so the Showcase uses stop shots instead. Overlays that read those fields need the same guard.

@@ -79,7 +79,7 @@ namespace Metr0niks.MetroLab
             R(23, "Plaza", "proposed", 2, 64, RowClass.State, A("004"), A("plaza-siege-v3.jpg"), A("corn"), S(G(2192, -156, 2504, 156))),
             R(24, "Uplink Crown, State", "proposed", 2, 600, RowClass.State, A("027"), A("uplink-tower-v1.jpg"), A("dish", "ant", "cable"), S(G(2320, 308, 2368, 356))),
             R(25, "Ministry tower", "proposed", 2, 416, RowClass.State, A(), None, A("corn"), S(G(2520, -44, 2616, 52))),
-            R(26, "Line ends", "proposed", 1, 64, RowClass.Transit, A(), None, None, S(D(826, 500, 850, 516), G(800, -508, 872, -492))),
+            R(26, "Line ends", "proposed", 1, 64, RowClass.Transit, A(), None, None, S(D(826, 500, 850, 516), G(824, 500, 856, 516), G(800, -508, 872, -492))),
         };
 
         // The plinth strip's zones (section 8). Undercity, Stacks, Foundry and Base stand on the south strip; Corp on the north one.

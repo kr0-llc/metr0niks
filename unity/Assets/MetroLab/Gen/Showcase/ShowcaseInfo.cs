@@ -29,7 +29,6 @@ namespace Metr0niks.MetroLab
         public readonly List<Stop> Stops = new List<Stop>();
         public readonly List<End> Ends = new List<End>();
         public readonly List<(int x, int z, int row)> Plinths = new List<(int, int, int)>();   // plinth centres, plan metres
-        public int Roles;   // 1 when the colour-role fixes are applied (always, on this plan)
 
         // Crew tags climb walls only on slum and market lots (the Chop Shop is boxes, with its own tag); colour roles, city-planning.md section 4.
         public bool Tags(Lot lot) => lot.Use == Use.Slum || lot.Use == Use.Market;

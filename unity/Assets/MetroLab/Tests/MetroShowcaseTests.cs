@@ -171,7 +171,9 @@ namespace Metr0niks.MetroLab.Tests
                 if (b.Z1 - A <= ShowcaseManifest.LaneHalf && b.Z0 - A >= -ShowcaseManifest.LaneHalf) continue;   // the lanes have their own test
                 bool overPavement = b.Z0 - A < ShowcaseManifest.PavementHalf && b.Z1 - A > ShowcaseManifest.LaneHalf || b.Z1 - A > -ShowcaseManifest.PavementHalf && b.Z0 - A < -ShowcaseManifest.LaneHalf;
                 if (!overPavement) continue;
-                Assert.IsTrue(b.Y0 >= 12 || b.Y1 <= 6, $"over the pavement: x {b.X0}..{b.X1}, z {b.Z0 - A}..{b.Z1 - A}, y {b.Y0}..{b.Y1} leaves less than 12 m of headroom (a lamp is the only thing that stands there)");
+                bool pole = b.X1 - b.X0 == 2 && (b.X0 - 896) % 32 == 0 && b.X0 >= 896 && (b.Z0 - A == -26 || b.Z0 - A == 24) && b.Y1 <= 5;
+                bool head = b.X1 - b.X0 == 4 && (b.X0 + 1 - 896) % 32 == 0 && b.X0 + 1 >= 896 && (b.Z0 - A == -27 || b.Z0 - A == 23) && b.Y0 == 5 && b.Y1 == 6;
+                Assert.IsTrue(b.Y0 >= 12 || pole || head, $"over the pavement: x {b.X0}..{b.X1}, z {b.Z0 - A}..{b.Z1 - A}, y {b.Y0}..{b.Y1} leaves less than 12 m of headroom and is not one of the lamps (every 32 m from x 896)");
             }
         }
 
@@ -254,17 +256,17 @@ namespace Metr0niks.MetroLab.Tests
             }
         }
 
-        [Test] public void HeroShots_PullBackUntilTheTopFits()
+        [Test] public void HeroShots_StayInThePlot_AndKeepTheTopInA50DegreeLens()
         {
-            foreach (var s in G.Stops)
+            foreach (var st in G.Stops)
             {
-                if (s.Out == 0) continue;
-                var e = ShowcaseLevel.EyeAt(P, s); var h = ShowcaseLevel.HeroAt(P, s);
-                float dEye = Mathf.Abs(e.z - s.FaceZ), dHero = Mathf.Abs(h.z - s.FaceZ);
-                Assert.GreaterOrEqual(dHero, dEye, $"row {s.Row}: the hero shot is no nearer than the eye shot");
-                // the top fits a 50 degree lens: half the height (centred at 45 percent) subtends at most 25 degrees
-                float rise = s.Height * .55f;
-                Assert.LessOrEqual(Mathf.Atan2(rise, dHero) * Mathf.Rad2Deg, 25f + 1f, $"row {s.Row} {s.Name}: the top does not fit");
+                if (st.Out == 0) continue;
+                var e = ShowcaseLevel.EyeAt(P, st); var h = ShowcaseLevel.HeroAt(P, st); var look = ShowcaseLevel.HeroLook(P, st);
+                Assert.IsTrue(h.x >= 0 && h.x < P.SizeX && h.z >= 0 && h.z < P.SizeZ, $"row {st.Row} {st.Name}: the hero shot at {h} is outside the plot");
+                Assert.GreaterOrEqual(Mathf.Abs(h.z - st.FaceZ), Mathf.Abs(e.z - st.FaceZ) - .01f, $"row {st.Row}: the hero shot is no nearer than the eye shot");
+                var top = new Vector3(st.FaceX, st.Height, st.FaceZ + st.Out * st.Depth * .5f);
+                float ang = Vector3.Angle(look - h, top - h);
+                Assert.LessOrEqual(ang, 25f, $"row {st.Row} {st.Name}: the top is {ang:0.0} degrees off the axis, outside a 50 degree lens");
             }
         }
 
@@ -541,7 +543,7 @@ namespace Metr0niks.MetroLab.Tests
                 bool spireItself = b.X0 >= spire.CX - 8 && b.X1 <= spire.CX + 8 && b.Z0 >= spire.CZ - 8 && b.Z1 <= spire.CZ + 8 && b.Y0 > 40;   // its own searchlights
                 if (b.Y1 > 128 && !spireItself && Near(b.X0, b.Z0, b.X1, b.Z1) <= 192) Assert.Fail($"a box {b.Y1} m tall within 192 m of the spire: x {b.X0}..{b.X1}, z {b.Z0 - A}..{b.Z1 - A}");
             }
-            foreach (var d in P.Discs) if (d.Y1 > 128 && d.Y1 != 192 && Near(d.CX - d.R1, d.CZ - d.R1, d.CX + d.R1, d.CZ + d.R1) <= 192) Assert.Fail($"a disc {d.Y1} m tall within 192 m of the spire");
+            foreach (var d in P.Discs) if (d.Y1 > 128 && !(d.CX == spire.CX && d.CZ == spire.CZ) && Near(d.CX - d.R1, d.CZ - d.R1, d.CX + d.R1, d.CZ + d.R1) <= 192) Assert.Fail($"a disc {d.Y1} m tall within 192 m of the spire");
             foreach (var l in P.Lots) if (l != null && l.Roof > 128 && Near(l.X0, l.Z0, l.X1, l.Z1) <= 192) Assert.Fail($"lot {l.Id} is {l.Roof} m tall within 192 m of the spire");
         }
 
@@ -631,6 +633,119 @@ namespace Metr0niks.MetroLab.Tests
             var c = MetroPlan.Generate(4);
             Assert.AreEqual(MetroPlan.HeightCap, c.YMax); Assert.IsNull(c.Gallery);
         }
+        // ---- 2 m voxels: a thing thinner than a voxel, or on the wrong metre, draws nothing
+
+        // At vm 2 a voxel's centre is on an odd metre on every axis. True when [a, b) holds one.
+        static bool HoldsCentre(int a, int b) { for (int n = a; n < b; n++) if ((n & 1) != 0) return true; return false; }
+
+        [Test] public void EveryBox_AndDisc_CoversAtLeastOneVoxelCentre_AtVm2()
+        {
+            var bad = new List<string>();
+            for (int k = 0; k < P.Boxes.Count; k++)
+            {
+                var b = P.Boxes[k];
+                if (b.Nav) continue;   // a deck's 1 m top plate: the body under it already draws the walking surface (the city's own stairs and decks)
+                bool ok = HoldsCentre(b.X0, b.X1) && HoldsCentre(b.Z0, b.Z1) && (b.Y1 <= 0 || HoldsCentre(b.Y0, b.Y1));
+                if (!ok) bad.Add($"box {k}: x {b.X0}..{b.X1}, y {b.Y0}..{b.Y1}, z {b.Z0 - A}..{b.Z1 - A}, colour {b.Colour}");
+            }
+            Assert.IsEmpty(bad, "boxes that draw nothing at 2 m voxels: " + string.Join(" | ", bad.GetRange(0, System.Math.Min(12, bad.Count))));
+            for (int k = 0; k < P.Discs.Count; k++)
+            {
+                var d = P.Discs[k]; bool ok = d.Y1 <= 0 || HoldsCentre(d.Y0, d.Y1), ring = false;
+                for (int x = d.CX - d.R1; x <= d.CX + d.R1 && ok && !ring; x++)
+                    for (int z = d.CZ - d.R1; z <= d.CZ + d.R1; z++)
+                    {
+                        if (((x | z) & 1) == 0 || (x & 1) == 0 || (z & 1) == 0) continue;
+                        long r2 = (long)(x - d.CX) * (x - d.CX) + (long)(z - d.CZ) * (z - d.CZ);
+                        if (r2 >= (long)d.R0 * d.R0 && r2 < (long)d.R1 * d.R1) { ring = true; break; }
+                    }
+                Assert.IsTrue(ok && ring, $"disc {k} draws nothing at 2 m voxels: at x {d.CX}, z {d.CZ - A}, r {d.R0}..{d.R1}, y {d.Y0}..{d.Y1}, colour {d.Colour}");
+            }
+        }
+
+        static int Count(VoxelGrid g, byte colour, int fromLayer = 0)
+        {
+            int n = 0;
+            for (int y = fromLayer; y < g.H; y++) for (int z = 0; z < g.D; z++) for (int x = 0; x < g.W; x++) if (g.Get(x, y, z) == colour) n++;
+            return n;
+        }
+
+        [Test] public void HospitalRing_IsInTheChunks_AboveTheRoof()
+        {
+            var lot = P.Lots.Find(l => l != null && l.Use == Use.Hospital);
+            int cx = (lot.X0 + lot.X1) / 2 / 64 * 64, cz = (lot.Z0 + lot.Z1) / 2 / 64 * 64;
+            var g = MetroChunks.Window(P, cx, cz, cx + 64, cz + 64, 2, P.YMax);
+            Assert.Greater(Count(g, Ink.NeonCyan, 118 / 2), 0, "the helipad's cyan ring stands on the wards, above 118 m");
+        }
+
+        [Test] public void StacksKiosk_AndBaseTurret_AreInTheChunks()
+        {
+            int kx = 912 + 48, kz = A - 36;   // the Stacks stretch's third plinth is the kiosk
+            var g = MetroChunks.Window(P, kx - 8, kz, kx + 24, kz + 16, 2, 16);
+            Assert.Greater(Count(g, MetroInk.CorpAccent), 0, "the kiosk's magenta top");
+            int bx = 1560 + 24 * 4, bz = A - 36;   // the Base stretch's fifth plinth is the wall turret
+            var h = MetroChunks.Window(P, bx - 8, bz, bx + 24, bz + 16, 2, 16);
+            Assert.Greater(Count(h, MetroInk.GovRed), 0, "the turret's red eye");
+        }
+
+        // ---- the garage, the power plant, the walk's stair, the alleys
+
+        [Test] public void ElPillars_StayOutOfTheChopShop_AndSpansStayUnder72m()
+        {
+            var xs = new List<int>();
+            foreach (var b in P.Boxes)
+            {
+                if (b.Colour != Ink.Pillar || b.Y0 != 0 || b.X1 - b.X0 != 4 || b.Z1 - b.Z0 != 4 || b.Z0 - A != -56) continue;
+                xs.Add((b.X0 + b.X1) / 2);
+            }
+            xs.Sort();
+            Assert.Greater(xs.Count, 4);
+            foreach (int x in xs) Assert.IsFalse(x + 2 > 576 && x - 2 < 640, $"an El pillar at x {x} stands in the Chop Shop");
+            foreach (var b in P.Boxes) if (b.Colour == Ink.Pillar && b.X1 > 576 && b.X0 < 640 && b.Z1 - A > -100 && b.Z0 - A < -36 && b.Z1 - b.Z0 == 4) Assert.Fail("a pillar box inside the garage");
+            for (int i = 1; i < xs.Count; i++) Assert.LessOrEqual(xs[i] - xs[i - 1], 72, $"El span from {xs[i - 1]} to {xs[i]}");
+        }
+
+        [Test] public void PowerPlant_FacesTheStreet_TowersNear_InTheWestHalf()
+        {
+            var s = P.Sites.Find(x => x.Kind == SiteKind.Power);
+            int mid = (s.Z0 + s.Z1) / 2, towers = 0;
+            foreach (var d in DiscsOf(17)) if (d.Colour == Ink.Stone && d.Macro && d.Y0 == 0) { towers++; Assert.Greater(d.CZ, mid, "the cooling towers stand on the street half"); Assert.LessOrEqual(d.CX + d.R1, (s.X0 + s.X1) / 2); }
+            Assert.GreaterOrEqual(towers, 3);
+        }
+
+        [Test] public void TheJunctionStair_CanBeWalked_FromTheStreetToTheHallDeck()
+        {
+            var seen = MetroWalk.Macro(P, G.Stops[0].StandX, G.Stops[0].StandZ, 0);
+            int foot = P.NodeAt(852, A - 160, 0); Assert.GreaterOrEqual(foot, 0, "open ground just south of the stair's foot"); Assert.IsTrue(seen[foot], "the street reaches the stair's foot");
+            int deck = P.NodeAt(852, A - 70, MetroRail.Top); Assert.GreaterOrEqual(deck, 0, "a standing layer on the hall's deck at the stair's top");
+            Assert.IsTrue(seen[deck], "the street, up the stair, reaches the Junction hall's platform");
+        }
+
+        [Test] public void Alleys_KeepAtLeast12mOfHeadroom()
+        {
+            foreach (int i in P.Alleys)
+            {
+                int x0 = (i % P.NX) * 8, z0 = (i / P.NX) * 8;
+                foreach (var b in P.Boxes) if (b.Y1 > 0 && b.X0 < x0 + 8 && b.X1 > x0 && b.Z0 < z0 + 8 && b.Z1 > z0) Assert.GreaterOrEqual(b.Y0, 12, $"a box in the alley at x {x0}, z {z0 - A}, y {b.Y0}..{b.Y1}");
+                Assert.AreEqual(0, P.LotId[i], "an alley cell belongs to no lot");
+            }
+        }
+
+        [Test] public void TunnelPortal_IsSolidUnderTheDeck()
+        {
+            bool fill = false;
+            foreach (var b in BoxesOf(26)) fill |= b.Z0 == 0 && b.X0 == 830 && b.X1 == 846 && b.Y0 == 0 && b.Y1 == MetroRail.Top - 4;
+            Assert.IsTrue(fill, "the wall is solid under the deck, so the El enters a tunnel");
+        }
+
+        [Test] public void RunOut_HasAGroundSlotForItsPylons_AndADeckSlot()
+        {
+            var r = ShowcaseManifest.Find(26);
+            bool deck = false, ground = false;
+            foreach (var s in r.Slots) { if (s.Z0 == 500) { deck |= s.Layer == SlotLayer.Deck; ground |= s.Layer == SlotLayer.Ground; } }
+            Assert.IsTrue(deck && ground);
+        }
+
         // ---- colour roles (city-planning.md section 4, check 6): who may wear which light
 
         // Which zone's rules a box answers to: the plinth strip by its stretch, else the row that built it, else the networks (decks at 36 m and up).
@@ -641,13 +756,31 @@ namespace Metr0niks.MetroLab.Tests
             bool strip = (z0 >= 28 && z1 <= 36) || (z0 >= -36 && z1 <= -28);
             if (strip) foreach (var st in ShowcaseManifest.Stretches) if (b.X0 >= st.X0 && b.X1 <= st.X1 && st.North == (z0 >= 0)) return st.Class;
             foreach (var o in G.Owners) if (k >= o.Box0 && k < o.Box1) return ShowcaseManifest.Find(o.Row).Class;
+            if (b.Colour == MetroInk.Sodium) return RowClass.Street;   // the kerb lamps
             Assert.GreaterOrEqual(b.Y0, 36, $"an emissive box with no owner: x {b.X0}..{b.X1}, z {z0}..{z1}, y {b.Y0}..{b.Y1}, colour {b.Colour}");
             return RowClass.Transit;
         }
 
-        static void Each(System.Func<byte, bool> pick, System.Action<RowClass, Box> check)
+        static RowClass ClassOfDisc(int k)
+        {
+            var d = P.Discs[k]; int zc = d.CZ - A;
+            if (System.Math.Abs(zc) >= 28 && System.Math.Abs(zc) <= 36) foreach (var st in ShowcaseManifest.Stretches) if (d.CX >= st.X0 && d.CX <= st.X1 && st.North == (zc > 0)) return st.Class;
+            foreach (var o in G.Owners) if (k >= o.Disc0 && k < o.Disc1) return ShowcaseManifest.Find(o.Row).Class;
+            Assert.Fail($"a disc with no owner at x {d.CX}, z {zc}, colour {d.Colour}"); return RowClass.Street;
+        }
+
+        // Every box, then every disc, whose colour is picked, with the class of the row or stretch it belongs to.
+        static void Each(System.Func<byte, bool> pick, System.Action<RowClass, Box> check, System.Action<RowClass, Disc> checkDisc = null)
         {
             for (int k = 0; k < P.Boxes.Count; k++) { var b = P.Boxes[k]; if (pick(b.Colour)) check(ClassOf(k), b); }
+            for (int k = 0; k < P.Discs.Count; k++) { var d = P.Discs[k]; if (pick(d.Colour)) (checkDisc ?? ((c, dd) => check(c, new Box(dd.CX - dd.R1, dd.Y0, dd.CZ - dd.R1, dd.CX + dd.R1, dd.Y1, dd.CZ + dd.R1, dd.Colour)))).Invoke(ClassOfDisc(k), d); }
+        }
+
+        [Test] public void Sodium_IsStreetAndYardLight_NeverOnCorpMedicalKrewOrStateRows()
+        {
+            int n = 0;
+            Each(c => c == MetroInk.Sodium, (cls, b) => { n++; Assert.IsFalse(cls == RowClass.Corp || cls == RowClass.Medical || cls == RowClass.Krew || cls == RowClass.State, $"sodium on a {cls} box: x {b.X0}, z {b.Z0 - A}, y {b.Y0}"); });
+            Assert.Greater(n, 20, "the lamps, the yards and the platforms");
         }
 
         [Test] public void BrandPink_IsOneColour_NeonPink_And_PadPaint()
@@ -758,6 +891,6 @@ namespace Metr0niks.MetroLab.Tests
             Assert.AreEqual(GoldenInfo, G.Hash(P), $"showcase hash: got 0x{G.Hash(P):x16}UL");
             Assert.AreEqual(GoldenChunk, MetroChunks.Chunk(P, 8, 8, 2).Hash(), $"chunk 8,8 vm 2: got 0x{MetroChunks.Chunk(P, 8, 8, 2).Hash():x16}UL");
         }
-        const ulong GoldenPlan = 0x8130e74097ef2fd6UL, GoldenInfo = 0xb9fb4e54b3830de3UL, GoldenChunk = 0x8a7fabc31eea08e0UL;
+        const ulong GoldenPlan = 0x4a74ac5f4800a6d6UL, GoldenInfo = 0xda887b286b190501UL, GoldenChunk = 0x8a7fabc31eea08e0UL;
     }
 }

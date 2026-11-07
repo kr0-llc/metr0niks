@@ -647,7 +647,7 @@ namespace Metr0niks.MetroLab
         internal static void Hospital(MetroPlan p, Lot l)
         {
             var B = p.Boxes; int cx = (l.X0 + l.X1) / 2, cz = (l.Z0 + l.Z1) / 2, y = Capped(p, l, cx, cz);
-            p.Discs.Add(new Disc(cx, cz, 12, 16, y, y + 1, Ink.NeonCyan));   // the helipad ring (a ring glyph, never a red cross)
+            p.Discs.Add(new Disc(cx, cz, 12, 16, y, y + (p.Gallery != null ? 2 : 1), Ink.NeonCyan));   // Showcase: 2 m, a 1 m ring on an even metre has no 2 m voxel centre   // the helipad ring (a ring glyph, never a red cross)
             B.Add(new Box(cx - 20, 18, l.Z0 - 2, cx + 20, 22, l.Z0, Ink.NeonCyan));
             for (int x = l.X0 + 4; x < l.X1 - 4; x += 12) B.Add(new Box(x, 0, l.Z0 - 8, x + 6, 4, l.Z0 - 4, Ink.Rust));   // shacks queue at the gate
         }
@@ -790,7 +790,8 @@ namespace Metr0niks.MetroLab
                 int z0 = s.Z0 + 16 + h * pitch, z1 = z0 + pitch - 12, top = 48 + 8 * r.Range(0, 3);
                 if (z1 > s.Z1 - 16) break;
                 B.Add(new Box(s.X0 + 16, 0, z0, s.X1 - 48, top, z1, (h & 1) == 0 ? Ink.Indigo : Ink.Slate, true));
-                B.Add(new Box(s.X0 + 16, 20, z0 - 1, s.X1 - 48, 22, z0, p.Gallery != null ? Ink.WinWarm : Ink.NeonCyan));   // status strip (Showcase: WinWarm)
+                if (p.Gallery != null) B.Add(new Box(s.X0 + 16, 20, z0 - 2, s.X1 - 48, 22, z0, Ink.WinWarm));   // Showcase: WinWarm, 2 m deep so it exists at 2 m voxels
+                else B.Add(new Box(s.X0 + 16, 20, z0 - 1, s.X1 - 48, 22, z0, Ink.NeonCyan));   // status strip (Showcase: WinWarm)
                 for (int x = s.X0 + 24; x + 8 < s.X1 - 48; x += 16) B.Add(new Box(x, top, z0 + 8, x + 8, top + 4, z1 - 8, Ink.Slate, true));   // roof fans
                 s.Halls++;
             }
@@ -827,7 +828,7 @@ namespace Metr0niks.MetroLab
                 int y = 40 + (c / 4) * 24, f = c % 4;
                 int x = f == 0 ? hx - 8 : f == 1 ? hx + 24 : hx + 8, z = f == 2 ? hz - 8 : f == 3 ? hz + 24 : hz + 8;
                 B.Add(new Box(x, y, z, x + 8, y + 2, z + 8, Ink.Pave, true));
-                B.Add(new Box(x + 3, y + 2, z + 3, x + 5, y + 3, z + 5, MetroInk.GovRed));
+                B.Add(new Box(x + 3, y + 2, z + 3, x + 5, y + (p.Gallery != null ? 4 : 3), z + 5, MetroInk.GovRed));   // Showcase: 2 m, so the cradle light exists at 2 m voxels
                 s.Cradles++;
             }
             // hangar block: 3 to 6 bays 16 to 24 m wide with 24 m doors, then the heavy 40 m bay
@@ -836,7 +837,7 @@ namespace Metr0niks.MetroLab
             {
                 B.Add(new Box(x0, 24, hz0, x0 + bw, 32, hz0 + 48, Ink.Slate, true));
                 B.Add(new Box(x0 - 2, 0, hz0, x0, 24, hz0 + 48, Ink.Slate, true));
-                B.Add(new Box(x0 + 2, 22, hz0 - 1, x0 + bw - 2, 24, hz0, MetroInk.GovRed));
+                B.Add(new Box(x0 + 2, 22, hz0 - (p.Gallery != null ? 2 : 1), x0 + bw - 2, 24, hz0, MetroInk.GovRed));   // Showcase: 2 m deep
                 s.Bays++;
             }
             if (x0 + 44 <= s.X1 - 16)
@@ -844,7 +845,7 @@ namespace Metr0niks.MetroLab
                 B.Add(new Box(x0, 40, hz0, x0 + 44, 48, hz0 + 56, Ink.Slate, true));   // the heavy bay: a 40 m door
                 B.Add(new Box(x0 - 2, 0, hz0, x0, 40, hz0 + 56, Ink.Slate, true));
                 B.Add(new Box(x0 + 44, 0, hz0, x0 + 46, 48, hz0 + 56, Ink.Slate, true));
-                B.Add(new Box(x0 + 2, 38, hz0 - 1, x0 + 42, 40, hz0, MetroInk.GovRed));
+                B.Add(new Box(x0 + 2, 38, hz0 - (p.Gallery != null ? 2 : 1), x0 + 42, 40, hz0, MetroInk.GovRed));
                 s.HeavyDoor = 40;
             }
             // the apron in front of the bays, and the gate onto the street

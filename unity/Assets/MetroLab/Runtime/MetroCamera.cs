@@ -40,6 +40,7 @@ namespace Metr0niks.MetroLab
             var rot = Quaternion.Euler(Pitch, Yaw, 0);
             if (WalkStep != null)
             {
+                dt = Mathf.Min(dt, .1f);   // a hitch (a chunk upload) must not carry the walker through a wall in one step
                 var wish = Vector3.zero;
                 if (kb != null)
                 {

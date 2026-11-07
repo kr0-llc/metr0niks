@@ -212,6 +212,26 @@ namespace Metr0niks.MetroLab.Levels.PlayTests
             Assert.IsNull(Level.Cam.GetComponent<MetroCamera>().WalkStep, "the fly camera is free again");
         }
 
+        [UnityTest] public IEnumerator Swap_IntoShowcase_IsReadyInUnderASecond()
+        {
+            yield return Swap(MetroLevelHost.Sandbox);
+            float t0 = Time.realtimeSinceStartup;
+            host.Load(MetroLevelHost.Showcase);
+            yield return null; yield return WaitReady(30f);
+            Assert.Less(Time.realtimeSinceStartup - t0, 1f, "the plan is hand-laid: a swap into the street takes under a second");
+        }
+
+        [UnityTest] public IEnumerator ShowcaseKeys_AreIgnored_WhileThePickerIsOpen()
+        {
+            yield return Swap(MetroLevelHost.Showcase);
+            host.PickerOpen = true;
+            yield return Press(Key.RightBracket); yield return Press(Key.V); yield return Press(Key.J);
+            Assert.AreEqual(0, Level.Stop); Assert.IsFalse(Level.Walking); Assert.IsFalse(Level.ShowList);
+            host.PickerOpen = false;
+            yield return Press(Key.RightBracket);
+            Assert.AreEqual(1, Level.Stop);
+        }
+
         [UnityTest] public IEnumerator Streets_StreamChunks_AroundTheCamera()
         {
             yield return Swap(MetroLevelHost.Showcase);
