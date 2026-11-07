@@ -22,7 +22,10 @@ const ownNames = new Set(asmdefs.map(([, a]) => a.name));
 const allowedRefs = /^(Unity\.InputSystem|Unity\.RenderPipelines\.(Core|Universal)\.Runtime|UnityEngine\.TestRunner|UnityEditor\.TestRunner)$/;
 for (const n of ['Gen', 'Rendering', 'Runtime', 'Tests', 'PlayTests']) if (!ownNames.has(`Metr0niks.MetroLab.${n}`)) fail(`assembly Metr0niks.MetroLab.${n} is missing`);
 for (const [f, a] of asmdefs) {
-  if ((a.defineConstraints || []).some((d) => d === 'METR0NIKS_LEGACY')) fail(`${f} still has the METR0NIKS_LEGACY define constraint`);
+  const dc = a.defineConstraints || [];
+  const isTest = /\.(Tests|PlayTests)$/.test(a.name);
+  if (isTest ? dc.length !== 1 || dc[0] !== 'UNITY_INCLUDE_TESTS' : dc.length) fail(`${f} has define constraints [${dc.join(', ')}]; runtime assemblies take none and test assemblies only UNITY_INCLUDE_TESTS`);
+  if (!isTest && (a.includePlatforms || []).length) fail(`${f} sets includePlatforms [${a.includePlatforms.join(', ')}]; a runtime assembly compiles for every platform`);
   if (a.autoReferenced !== false) fail(`${f} must set autoReferenced false`);
   for (const r of a.references || []) if (!ownNames.has(r) && !allowedRefs.test(r)) fail(`${f} references ${r}`);
   if (a.name === 'Metr0niks.MetroLab.Gen' && !a.noEngineReferences) fail(`${f} must set noEngineReferences`);
@@ -51,6 +54,14 @@ else {
     if (m) legacyGuids.add(m[1]);
   }
   for (const m of readFileSync(scene, 'utf8').matchAll(/guid:\s*([0-9a-f]{32})/g)) if (legacyGuids.has(m[1])) fail(`the scene references a Legacy asset (${m[1]})`);
+  // The scene must resolve its runner script: the GUID in MetroLabRunner.cs.meta has to be in the scene as a script reference.
+  const runnerMeta = join(lab, 'Runtime', 'MetroLabRunner.cs.meta');
+  if (!existsSync(runnerMeta)) fail(`${runnerMeta} is missing`);
+  else {
+    const g = /^guid:\s*([0-9a-f]{32})/m.exec(readFileSync(runnerMeta, 'utf8'));
+    if (!g) fail(`${runnerMeta} has no guid`);
+    else if (!readFileSync(scene, 'utf8').includes(`m_Script: {fileID: 11500000, guid: ${g[1]}, type: 3}`)) fail(`the scene does not reference MetroLabRunner (${g[1]}): it would load with no runner`);
+  }
 }
 const ebs = 'unity/ProjectSettings/EditorBuildSettings.asset';
 if (existsSync(ebs) && /MetroLab/.test(readFileSync(ebs, 'utf8'))) fail('the MetroLab scene is in Build Settings');
