@@ -6,7 +6,6 @@ The voxel game and the old labs, kept in case we want them again (kr0, 2026-11-0
 | --- | --- | --- |
 | `Metr0niks/` | The voxel Grime Micro prototype (sim, four looks, Scuttler packs, the Bulwark) | `Scenes/Prototype.unity` |
 | `ArtBoards/` | Voxel art boards at a 10 m mech | `Scenes/ArtBoards.unity` |
-| `MetroLab/` | Generative metropolis lab (paused) | `Scenes/MetroLab.unity` |
 | `NetPoc/` | Two-player Relay and LAN proof of concept (Hardlight's `Net/` grew from it) | `Scenes/NetPoc.unity` |
 | `CityLab/`, `RaidLab/` | City and raid district generators; Hardlight carries its own copy in `Assets/Hardlight/Gen` | `Scenes/RaidLab.unity` |
 | `InkPoc/` | The ink proof of concept; Hardlight carries its own copy in `Assets/Hardlight/Ink` | `Scenes/InkPoc.unity` |

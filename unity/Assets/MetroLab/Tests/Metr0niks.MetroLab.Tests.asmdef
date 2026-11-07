@@ -1,0 +1,27 @@
+{
+    "name": "Metr0niks.MetroLab.Tests",
+    "rootNamespace": "Metr0niks.MetroLab.Tests",
+    "references": [
+        "Metr0niks.MetroLab.Gen",
+        "Metr0niks.MetroLab.Runtime",
+        "Metr0niks.MetroLab.Rendering",
+        "Unity.RenderPipelines.Core.Runtime",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
