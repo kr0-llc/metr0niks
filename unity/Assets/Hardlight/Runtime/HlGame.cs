@@ -42,11 +42,11 @@ namespace Hardlight.Runtime
         public void SetSeedText(string text) { SeedText = text ?? ""; ApplySeed(); garage.RefreshSeed(); }
 
         HlRunner run;
-        TitleScreen title; BriefingScreen briefing; Feel.HlMusic music; GarageScreen garage; ReportScreen report; LoopHud loopHud; LobbyScreen lobby; NetOverlay overlay;
+        TitleScreen title; BriefingScreen briefing; Feel.HlMusic music; GarageScreen garage; ReportScreen report; PauseScreen pause; LoopHud loopHud; LobbyScreen lobby; NetOverlay overlay;
         public NetLink Link { get; private set; }
         public string PlayLink;                                   // the web play link for invites, once kr0 picks a host
         Transform garageRoot; public Garage.GarageMech GarageMech { get; private set; }
-        float orbit, endT; bool ended, settingsOpen, confirmAbandon;
+        float orbit, endT, pauseFillT; bool ended, settingsOpen;
         public float MouseSensitivity = 0.11f; public bool InvertY; public float Volume = 1f, Music = Feel.HlMusic.DefaultVolume;
         public int CameraIndex;                           // Settings: the camera view (CameraView), saved as hl.camera
         public bool RaidEnded => ended;
@@ -67,7 +67,7 @@ namespace Hardlight.Runtime
                 Campaign = new Campaign(s);
                 if (Campaign.ResolveInterrupted()) { Save(s); LoadError = null; Toast = "Your last raid was left mid-way: it counts as a death."; }
             }
-            title = TitleScreen.Create(this); briefing = BriefingScreen.Create(this); briefing.Show(false); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); report = ReportScreen.Create(this); loopHud = LoopHud.Create(this, run);
+            title = TitleScreen.Create(this); briefing = BriefingScreen.Create(this); briefing.Show(false); music = Feel.HlMusic.Create(this, run); garage = GarageScreen.Create(this); report = ReportScreen.Create(this); pause = PauseScreen.Create(this); loopHud = LoopHud.Create(this, run);
             Link = NetLink.Create(transform); Link.OnDesync = WriteDesyncReport; Link.TuneSource = () => run.Tune; lobby = LobbyScreen.Create(this, Link); overlay = NetOverlay.Create(this, Link, run);
             lobby.Show(false); HlNetBoot.Attach(this, run);
             BuildGarageStage();
@@ -209,7 +209,7 @@ namespace Hardlight.Runtime
             OnNetRaidOver();
         }
 
-        public void Abandon() { if (Phase == Phase.Raid && !ended) { bool net = run.NetLive; EndByDeath(); IsPaused = false; confirmAbandon = false; endT = 99; if (net) LeaveNetRaid(); } }
+        public void Abandon() { if (Phase == Phase.Raid && !ended) { bool net = run.NetLive; EndByDeath(); IsPaused = false; endT = 99; if (net) LeaveNetRaid(); } }
 
         // ---- per frame
 
@@ -223,8 +223,9 @@ namespace Hardlight.Runtime
                 if (ended) { run.Paused = true; if ((endT += Time.unscaledDeltaTime) > 1.6f) ShowReport(); }
                 else if (run.NetLive) { run.Paused = false; run.InputMuted = IsPaused; }      // net play: the sim cannot stop for a menu
                 else run.Paused = IsPaused;
+                ShowPause(IsPaused && !ended && !settingsOpen);
             }
-            else { CameraFor(Phase); MenuInput(k); }
+            else { ShowPause(false); CameraFor(Phase); MenuInput(k); }
             NetTick();
             AudioListener.volume = Volume;
             run.Chase.Sensitivity = MouseSensitivity; run.Chase.InvertY = InvertY; run.Chase.View = (CameraView)CameraIndex;
@@ -272,7 +273,7 @@ namespace Hardlight.Runtime
 
         public void SetPaused(bool p)
         {
-            IsPaused = p; if (run.NetLive) run.InputMuted = p; else run.Paused = p; confirmAbandon = false; settingsOpen = false;
+            IsPaused = p; if (run.NetLive) run.InputMuted = p; else run.Paused = p; settingsOpen = false;
             Cursor.lockState = p ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = p;
         }
 
@@ -309,24 +310,24 @@ namespace Hardlight.Runtime
             GarageMech.Show(Loadout.Starter(), Slot.ArmR, false);
         }
 
-        // ---- pause and settings (plain IMGUI, not ink)
+        // ---- pause (ink PauseScreen, with the contract) and its settings drawer (plain IMGUI until the Settings B slice)
+
+        public PauseScreen Pause => pause;
+
+        void ShowPause(bool on)
+        {
+            if (pause == null) return;
+            if (on != pause.gameObject.activeSelf) { pause.Show(on); pauseFillT = 0; }
+            if (on && (pauseFillT -= Time.unscaledDeltaTime) <= 0) { pause.Fill(run.Raid, run.LocalIdx); pauseFillT = 0.25f; }   // co-op keeps running under the menu
+        }
 
         void OnGUI()
         {
-            if (Phase != Phase.Raid || !IsPaused) return;
+            if (Phase != Phase.Raid || !IsPaused || !settingsOpen) return;
             GUI.matrix = Matrix4x4.Scale(Vector3.one * Mathf.Max(1, Screen.height / 900f));
             GUILayout.BeginArea(new Rect(40, 40, 360, 420), GUI.skin.box);
-            GUILayout.Label("PAUSED");
-            if (settingsOpen) { SettingsGui(); GUILayout.EndArea(); return; }
-            if (GUILayout.Button("Resume")) SetPaused(false);
-            if (GUILayout.Button("Settings")) settingsOpen = true;
-            if (!confirmAbandon) { if (GUILayout.Button("Abandon raid")) confirmAbandon = true; }
-            else
-            {
-                GUILayout.Label("Abandon counts as a death: the raid's scrap is lost and the climb drops back.");
-                if (GUILayout.Button("Abandon")) Abandon();
-                if (GUILayout.Button("Keep fighting")) confirmAbandon = false;
-            }
+            GUILayout.Label("PAUSED · SETTINGS");
+            SettingsGui();
             GUILayout.EndArea();
         }
 
