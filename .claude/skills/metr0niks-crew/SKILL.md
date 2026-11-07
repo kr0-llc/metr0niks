@@ -65,7 +65,7 @@ Anything that needs kr0's mark or answer goes on the **Review Desk** (`review/RE
 
 Mirror the route as the thread's checklist (one line per agent) so kr0 sees which step is running. Reply when a slice is Done, blocked, or needs a decision, with the captures attached as images kr0 can open on a phone.
 
-## 6. Where specs live (GDD-D80)
+## 6. Where specs live (GDD-D82)
 
 - `design/gdd.md` is the general game: rules in design units, no art style (ink, voxel, grime), engine, scale, key bindings, camera views, generated sizes or dev tools.
 - `design/prototypes/<name>.md` holds everything specific to one build (Hardlight, Voxel2): stack, look, scale, controls, settings, dev tools, tests and known gaps. Index: `design/prototypes/README.md`. A new prototype gets a spec, a README row and an `INDEX.md` row.

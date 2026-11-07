@@ -109,7 +109,7 @@ Updated Nov 6, 2026 · @kr0 · The technical design of the Voxel2 exploration sc
 
 | Risk | State |
 | --- | --- |
-| Licences | Mecha01 Deluxe, Extra Content and both unitypackages ship no licence file; kr0 checked them in knowingly. Treat the repo as private until the itch.io terms are confirmed. Characters are CC BY-ND 4.0: no edits, credit required |
+| Licences | All packs are CC BY-ND 4.0 per their itch.io pages (Voxel Robots scripts MPL 2.0): credit required, no derivatives. Files stay byte-exact; URP Lit copies, scaling and orientation are applied to instances only. Place and Swap build recombined robots, an adapted work that must not be shared publicly. The packs are sold: keep the repo private. Details in `Packs/SOURCES.md` |
 | Deluxe FBX has no clips | Rig is Mixamo-style Generic; Humanoid retargeting was not tried |
 | Scale by eye | Part `FitScale` and the 3.4x mech-to-person voxel ratio were fitted by eye (kr0 may want them equal) |
 | Roughness | Not wired (custom shader needed) |

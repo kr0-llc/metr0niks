@@ -6,13 +6,18 @@ Date checked in: 2026-11-06 (kr0 decision).
 
 ## Licence status
 
-- **Characters (the seven dystopian packs):** CC BY-ND 4.0 per the itch.io page https://maxparata.itch.io/voxel-dystopian-characters . Credit is required. No derivatives: no recolouring, no editing, no remixing of the models. Showing them as shipped is what Voxel2 does.
-- **Mecha01_Deluxe and Extra Content:** no licence file ships in either zip. kr0 checked them in knowingly on 2026-11-06, after being warned that paid packs may forbid redistribution. **kr0 to confirm the licence text on the itch.io pages** and record it here. Until then do not push this folder to a public repo and treat it as private.
-- No source URL is recorded for Mecha01_Deluxe or Extra Content (the staged zips carry none). kr0 to supply them.
+Read from the itch.io pages on 2026-11-06 (the collection https://itch.io/c/8448883/metr0niks-voxel, curated by kr0nies, and each pack page below). The licence is the same on every page we use.
+
+- **Asset licence: Creative Commons Attribution-NoDerivatives 4.0 International (CC BY-ND 4.0)** on every pack: the dystopian characters, Skinned Voxel Robot (Mecha01 Deluxe), Voxel Robots (Free, Extra Content and Dev Pack tiers) and Voxel Cyberpunk City. The Voxel Robots page also lists **Code licence: Mozilla Public License 2.0**, which covers `ToggleLights.cs` (kept) and the two scripts we removed.
+- **Page text** (Voxel Robots and Cyberpunk City pages, and the characters page): "You can use it for any kind of project that you have (commercial or not): game, movies, sceneries, 3D printing etc..." and "My name (Max Parata) in your credits would be highly appreciated". The Mecha Deluxe page has no prose, only the licence field.
+- **Attribution is required** by CC BY-ND itself, whatever the prose calls it. Use the credit line below wherever the models are shown or shipped.
+- **No derivatives:** we do not edit, recolour, remesh or remix the model, texture or prefab files; they stay byte-exact. Our reading (not legal advice): showing and driving the models as shipped is allowed; swapping to URP Lit copies at runtime, scaling and rotating the instances and playing the packs' own animations are not edits of the works. **Recombining parts into new robots (Place and Swap in the part kit) makes an adapted work.** The licence limits *sharing* adapted material, so a private exploration is fine, but a build, video or capture that is shared publicly and shows a recombined robot is not covered. Keep that in mind before showing Voxel2 outside the team.
+- **Redistribution of the raw files:** the licence field allows sharing unmodified copies with attribution, but the packs are sold (Mecha Deluxe 3 EUR, Extra Content 10, Voxel Robots Dev Pack 39.90, City Dev Pack 49.90). Keep this repository private; do not publish the packs or a build that lets people extract them.
+- kr0 checked all of it in knowingly on 2026-11-06.
 
 ## Credit line (for a credits screen when one exists)
 
-> Voxel characters by Max Parata (monogon), CC BY-ND 4.0. Voxel mecha by monogon.
+> Voxel models by Max Parata (monogon), CC BY-ND 4.0: Voxel Dystopian Characters, Skinned Voxel Robot (Mecha01 Deluxe), Voxel Robots, Voxel Cyberpunk City. https://maxparata.itch.io
 
 ## Packs
 
@@ -25,9 +30,9 @@ Date checked in: 2026-11-06 (kr0 decision).
 | Poor Worker | https://maxparata.itch.io/voxel-dystopian-characters | Max Parata (monogon) | CC BY-ND 4.0, credit, no edits | 2 OBJ + PNG, .vox, gif |
 | Ugly Hoes | https://maxparata.itch.io/voxel-dystopian-characters | Max Parata (monogon) | CC BY-ND 4.0, credit, no edits | 3 OBJ + PNG, .vox, gif |
 | VR Addict | https://maxparata.itch.io/voxel-dystopian-characters | Max Parata (monogon) | CC BY-ND 4.0, credit, no edits | 2 OBJ + PNG, .vox, gif |
-| Mecha01_Deluxe | not recorded (kr0 to supply) | monogon | none shipped; kr0 to confirm | `Mecha01_Deluxe.fbx` (skinned), 14 OBJ parts + PNG, Color / Emissive / Roughness textures, .vox, gif |
-| Extra Content | not recorded (kr0 to supply) | monogon | none shipped; kr0 to confirm | 162 OBJ body-part kit (Arm, Bag, Body, Head, Leg, Other) + PNG, PBR maps, 11 .vox. Catalogue list only, never placed |
-| UnityPackages | itch.io collection https://itch.io/c/8448883/metr0niks-voxel (Voxel Robots - Dev Pack, VoxelCyberpunkCity Dev pack; page URLs not recorded) | monogon / Max Parata | none shipped; kr0 to confirm | The two `.unitypackage` imports (see below), moved to `UnityPackages/` with `AssetDatabase.MoveAsset` so GUIDs hold |
+| Mecha01_Deluxe | https://maxparata.itch.io/voxel-mecha-deluxe ("Skinned Voxel Robot - Mixamo compatible", 3 EUR) | monogon | CC BY-ND 4.0, credit, no edits | `Mecha01_Deluxe.fbx` (skinned), 14 OBJ parts + PNG, Color / Emissive / Roughness textures, .vox, gif |
+| Extra Content | https://maxparata.itch.io/voxel-mechas (the "Extra Content" tier, 10 EUR: modular robots, PBR maps) | monogon | CC BY-ND 4.0, credit, no edits | 162 OBJ body-part kit (Arm, Bag, Body, Head, Leg, Other) + PNG, PBR maps, 11 .vox. Catalogue list only, never placed |
+| UnityPackages | Voxel Robots Dev Pack (39.90 EUR): https://maxparata.itch.io/voxel-mechas ; Voxel Cyberpunk City Dev Pack (49.90 EUR): https://maxparata.itch.io/cyberpunkcity-monogon | monogon / Max Parata | CC BY-ND 4.0 (assets), MPL 2.0 (scripts), credit, no edits | The two `.unitypackage` imports (see below), moved to `UnityPackages/` with `AssetDatabase.MoveAsset` so GUIDs hold |
 
 ## Facts found by importing (2026-11-06, Unity 6000.6.5f1)
 
@@ -40,7 +45,7 @@ Date checked in: 2026-11-06 (kr0 decision).
 
 ## Unity packages (round 2, 2026-11-06)
 
-Downloaded by kr0 into `G:\My Drive\Metr0niks`, imported with `AssetDatabase.ImportPackage` and moved to `UnityPackages/`. Same licence status as Mecha01_Deluxe: no licence file shipped, checked in knowingly by kr0 on 2026-11-06, kr0 to confirm the itch.io licence text; private repo only until then. Credit: Voxel robots and city by Max Parata (monogon). Pack files are as shipped (the Standard-shader materials are not edited; views swap in URP Lit copies at runtime, see `Voxel2App.UrpFor`).
+Downloaded by kr0 into `G:\My Drive\Metr0niks`, imported with `AssetDatabase.ImportPackage` and moved to `UnityPackages/`. Licence: CC BY-ND 4.0 for the assets and MPL 2.0 for the scripts, per the itch.io pages (see Licence status). The pages advertise five animations per robot (Idle, Walk, Attack, Hit, Death); the clip table below is what the imported FBXs actually contain.
 
 - `UnityPackages/VoxelRobots` (Voxel Robots - Dev Pack): `Game Ready Robots/<Name>/` prefab, `<Name>_Animator.controller`, `Demo_<Name>.controller`, model FBX; `FreeContent/StaticRobots`; `ExtraContent` (98 module FBX, 99 prefabs).
 - `UnityPackages/VoxelCyberpunkCity`: Buildings, Props, Billboards, RoadModules, FullBuildings, each FBX + prefab + materials.
@@ -114,3 +119,7 @@ The main catalogue is the Dev Pack ExtraContent (`UnityPackages/VoxelRobots/Extr
 ### Part thumbnails (round 6)
 
 Every list where a part is clicked shows a 64 px thumbnail beside the name (placed parts 56 px), and a 128 px preview of the hovered, else selected, module sits above the list: the catalogue list (all 98 modules by tab), the Parts panel (picker and the placed-parts list beside Remove and nudge) and the zip Extra Content list (162 OBJ parts, rendered only for the rows in view). Nothing is saved; there are no new binary assets. `PartThumbnails` renders each part once into a 128 px `RenderTexture` and caches it by name: lazily, at most 3 per frame within 4 ms, only for visible rows. Each render uses a throwaway orthographic camera that sees only layer 31 and the same 3/4 view for every part (`ThumbFraming`, pure and tested); the scene camera's culling mask excludes layer 31, so thumbnails never reach the scene or the turntable. The camera and the temporary model are destroyed straight after each render; the textures are freed on leaving the catalogue and on destroy. Part builds are not saved or loaded (kr0: not for now).
+
+## Other packs in the collection (not imported)
+
+The kr0nies collection also lists, by monogon: Voxel Hover Bike Assets (https://maxparata.itch.io/hover-bike), Voxel Cyberpunk Characters (https://maxparata.itch.io/cyberpunkcharacters), Voxel Megabuilding (https://maxparata.itch.io/voxelmegabuilding), Voxel Cyberpunk Buildings (https://maxparata.itch.io/voxelcyberpunkbuildings) and Voxel Cyberpunk Street (https://maxparata.itch.io/voxelcyberpunkstreet), all sold in the Voxel Cyberpunk Bundle; plus a free synthwave music pack (https://alkakrab.itch.io/free-shooter-synthwave-music-pack) and a pixel-art icon pack (https://pixel-banner.itch.io/sci-fi-tools-and-resources-icons-pixel-art). The Drive also holds `Loops.zip` and `Voxel_CyberpunkCity.vox`. Licences for those are not recorded here until they are used.
