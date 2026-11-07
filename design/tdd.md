@@ -69,6 +69,7 @@ This is the general technical design of Metr0niks: the engineering rules every p
 | --- | --- |
 | Hardlight | [prototypes/hardlight-tdd.md](prototypes/hardlight-tdd.md) |
 | Voxel2 | [prototypes/voxel2-tdd.md](prototypes/voxel2-tdd.md) |
+| Metro Lab | [prototypes/metrolab-tdd.md](prototypes/metrolab-tdd.md) |
 | Voxel excursion (legacy, browser) | [legacy/voxel-tdd.md](legacy/voxel-tdd.md) |
 
 New prototype: add a spec and a TDD, a row in the prototypes README, and rows in `INDEX.md`.

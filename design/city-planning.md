@@ -2,7 +2,7 @@
 
 Nov 7, 2026 · city-planner, for kr0 · Source of truth for city layout in **Metro Lab**, a prototype with three jobs (kr0, 2026-11-07): a level-design lab for Hardlight-scale spaces, procedural maps, and a showcase of buildings and objects. Code moves from `unity/Assets/Legacy/MetroLab/` to `unity/Assets/MetroLab/`; the handoff is `research/2026-11-07-metro-lab-handoff.md`. Not a GDD rule.
 
-**Status.** Everything here is **proposed** until kr0 accepts it. That includes the old wording: "megacity", "the generated city" and the preset names are working words, not lore. Lore calls the place Metr0niks (`place.the-city`, proposed), a city that covers the whole world, so a Metro Lab map is always a slice of it, never all of it. "Manhattan" is a size label for developers only (`lore/style.md`: no real cities). Names with a lore id: `place.chop-shop`, `place.night-bazaar`, `place.uplink-crowns` (all canon, LORE-D5), `faction.government`, `faction.megacorps`, `faction.crew`. Other names are in `design/proposals.md`. What a build generates (presets, knobs, voxel sizes) belongs in `design/prototypes/metrolab.md` once it exists; rules stay here.
+**Status.** Everything here is **proposed** until kr0 accepts it. That includes the old wording: "megacity", "the generated city" and the preset names are working words, not lore. Lore calls the place Metr0niks (`place.the-city`, proposed), a city that covers the whole world, so a Metro Lab map is always a slice of it, never all of it. "Manhattan" is a size label for developers only (`lore/style.md`: no real cities). Names with a lore id: `place.chop-shop`, `place.night-bazaar`, `place.uplink-crowns` (all canon, LORE-D5), `faction.government`, `faction.megacorps`, `faction.crew`. Other names are in `design/proposals.md`. What a build generates (presets, knobs, voxel sizes) belongs in `design/prototypes/metrolab.md`; rules stay here.
 
 **The city's logic.** The State built the core, the ceremonial avenue and the highways, for control: the highways bypass the core, and only the avenue and one rail line reach the plaza. The megacorps built the spires, factories and data centres, for profit, along the highways and the rail. Everyone else lives in the megablocks, in the slums pressed against the spires' backs, and in the Undercity under every viaduct. Read it from the map: wide, empty, red-lit roads around power; dense, trash-strewn, tagged sprawl under the concrete.
 
@@ -123,7 +123,7 @@ Every type, landmark and point of interest, in Showcase order (section 8). Footp
 
 ## 7. Generation controls
 
-Street and density numbers for the 8 m mech: arterials 40 m, locals 24, alleys 8; blocks 128 to 192 m; lots 48 to 80 m along the street; setback 8; building gap 16 (slum, avenue walls and districts exempt); 12 percent of non-slum lots stay open; towers at least 96 m apart. The live knob table and presets are build detail and move to `design/prototypes/metrolab.md`; until then `MetroSettings.cs` is the source.
+Street and density numbers for the 8 m mech: arterials 40 m, locals 24, alleys 8; blocks 128 to 192 m; lots 48 to 80 m along the street; setback 8; building gap 16 (slum, avenue walls and districts exempt); 12 percent of non-slum lots stay open; towers at least 96 m apart. The live knob table and presets are build detail: see `design/prototypes/metrolab.md`.
 
 ## 8. Showcase Street
 

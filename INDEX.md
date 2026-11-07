@@ -152,6 +152,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [design/prototypes/README.md](design/prototypes/README.md) | Metr0niks prototypes: how specs relate to the GDD |
 | [design/prototypes/hardlight.md](design/prototypes/hardlight.md) | Hardlight prototype spec: stack, scale, controls, dev tools |
 | [design/prototypes/hardlight-tdd.md](design/prototypes/hardlight-tdd.md) | Hardlight prototype TDD: assemblies, rules core, netcode, saves, tests |
+| [design/prototypes/metrolab.md](design/prototypes/metrolab.md) | Metro Lab prototype spec: three jobs, modes, scale, keys, F2 knobs, presets, how it feeds Hardlight levels (open) |
+| [design/prototypes/metrolab-tdd.md](design/prototypes/metrolab-tdd.md) | Metro Lab prototype TDD: assemblies, the move out of Legacy, plan and determinism, Showcase, prop and decal layer, tests, budgets |
 | [design/prototypes/voxel2-tdd.md](design/prototypes/voxel2-tdd.md) | Voxel2 prototype TDD: import, materials, robots, drive, part kit, tests |
 | [design/prototypes/voxel2.md](design/prototypes/voxel2.md) | Voxel2 prototype spec: the voxel exploration scene |
 | [design/legacy/voxel-tdd.md](design/legacy/voxel-tdd.md) | Metr0niks voxel TDD (legacy browser build), frozen 2026-11-06 |

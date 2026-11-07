@@ -1,0 +1,161 @@
+# Metro Lab prototype spec
+
+Updated Nov 7, 2026 · architect, for kr0 · A lab, not a build of the GDD's rules: no sim, no combat, no Netsight. Three jobs (kr0, 2026-11-07): a level-design lab for Hardlight-scale spaces, procedural maps (the current generator), and a showcase of buildings and objects. City rules are in `design/city-planning.md` (all proposed); this file holds what is specific to the build. Technical design: `design/prototypes/metrolab-tdd.md`. Handoff: `research/2026-11-07-metro-lab-handoff.md`. Plans: `BOARD.md`, "Metro Lab: plans".
+
+**Status.** The code still sits in `unity/Assets/Legacy/MetroLab/` behind `METR0NIKS_LEGACY` until Slice 1 lands. Everything below marked *(Slice 2)* or *(Slice 3)* is planned, not built.
+
+## What it is
+
+| Item | Fact |
+| --- | --- |
+| Scene | `unity/Assets/MetroLab/Scenes/MetroLab.unity` after Slice 1 (today `unity/Assets/Legacy/Scenes/MetroLab.unity`). Editor only, never in Build Settings |
+| Stack | Unity 6000.6.5f1, URP 17.6, Input System; IMGUI panels |
+| Look | Metro Lab's own ink stack (`MetroLab/InkLit`, `MetroLab/InkOutline`, script-enqueued outline, haze and paper); no shared renderer asset is edited |
+| Unit | The **8 m mech** (6 m wide). A blockout proxy stands in; it is not a drivable mech today |
+| Who plays it | kr0 and the crew, in the Editor |
+
+## Scale and generated sizes
+
+| Item | Value |
+| --- | --- |
+| Plan cell | 8 m; macro walk 10 m headroom, at most 4 m climb per cell |
+| Voxels | 2 m (`vm 2`) in 64 m chunks |
+| Streaming | Load within 320 m of the camera, unload past 384 m; at most 2 uploads a frame |
+| Skyline | Plain boxes, merged per 512 m tile far away, per chunk within 1100 m |
+| Map size | Length 1280 to 6144 m, width 1280 to 3072 m, in 256 m steps; Default 2560 x 2560, Legacy preset 1536 x 1536 |
+| Height cap | 416 m for lots (Uplink Crowns stand above it, *Slice 2*) |
+
+## Modes
+
+**City (today).** The whole map from a seed, flown with a free camera, edited live with F2 (knobs and presets below), with overlays for networks, zones, labels and the graph.
+
+**Showcase Street (*Slice 2*).** `design/city-planning.md` section 8: one straight street, a walk through society from the Chop Shop to the Ministry, each row of section 4 standing once at true scale. It is a mode of the same scene and the same runner (F3), not a second scene, so it shares the ink look, streaming and overlays. Stage 1 is x 400 to 1904, with the El and the Cross line; stage 2 adds the interchange, depot, avenue, plaza, State Crown and Ministry.
+
+- **Getting to an item:** walk it (V), step stop to stop (`[` `]`), or pick from the jump list (J). A stop's eye shot is 48 m out at 16 m up (1); its hero shot pulls back until the top fits (2).
+- **Walk:** eye at 7 m, 8 m/s, held to the macro walk (no walking through lots). Stage 1 is about 3 minutes end to end.
+- **Label:** set in engine. Row number, name, spec id, status; a proposed name says proposed; a row with no canon art says so. L toggles labels.
+- **Fixed placement:** the street's coordinates, from the axis in metres, are the manifest's; `[` `]` no longer change the seed in this mode and R does nothing. The Showcase is one fixed plan with its own golden hash.
+- **Placement fact not in the planning doc:** the security base's surveillance spire stands at z -168 or further south, so that the HQ and Crown across the street are outside its 192 m clearance. The Showcase's overlap check runs per layer (ground, deck), because the terminal and junction hall stand over other rows on purpose.
+
+**Slum district spike (*Slice 3*).** `design/city-planning.md` section 9, a 1024 x 1024 m plot on seed 4, built districts-first beside the old method for side-by-side captures. It decides whether the generator migrates; it does not replace it.
+
+## Hybrid geometry minimum (*Slice 2*)
+
+Voxels keep the massing. The trim, signs and boards come from the canon sheets as a small layer on top; shape-grammar facades wait for the spike's verdict.
+
+| Layer | What | Source |
+| --- | --- | --- |
+| Cards | Flat alpha-cut pictures on walls: shutters, balconies, fire escapes, cornices, grilles, signs, posters, ads, tags, mural | ASSET-029, 030, 031, 032 cut to an atlas |
+| Roof meshes | Six code-built instanced shapes: tank, dish, antenna, AC box, vent, pipe run. The sheets draw them from one side, so a flat card fails from the street | ASSET-031 as the guide; no model file |
+| Plinth objects | `Box`es through the existing voxel path | Section 8 table |
+
+Model-drawn words are never cut (`lore/style.md`, Banned; `design/city-planning.md` section 4). Nearly every State poster, underbelly sign and ad has them, so those cuts are the picture only; real lettering set in engine is a later step that needs sign text from the lore-writer and a font (question open on the Review Desk).
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| WASD, right-drag | Fly, look |
+| Q, E | Down, up |
+| Shift, wheel | Speed x4, change speed |
+| 1 to 5 | Shots: overview, avenue, plaza, interchange, street |
+| `[` `]`, R | Previous, next, random seed |
+| M | 8 m mech proxy on and off |
+| K | Skyline on and off |
+| F2 | Live controls: knobs, presets, settings string (Copy, Paste), seed lock, overlays |
+| Tab | Hide the stats panel |
+| F3 | City and Showcase *(Slice 2)* |
+| J, L, V | Showcase: jump list, labels, walk *(Slice 2)* |
+| `[` `]`, 1, 2 | Showcase: previous and next stop, eye shot, hero shot *(Slice 2)* |
+
+## F2 knobs
+
+Source of truth: `MetroSettings.cs`. All integers; flags are 0 or 1, weights 0 to 100. The settings string is `seed=4` plus every knob that differs from Default.
+
+| Group | Knob | Range (step) | Default |
+| --- | --- | --- | --- |
+| City | Seed | any | 4 |
+| City | Length, Width | 1280-6144, 1280-3072 (256) | 2560, 2560 |
+| Areas | Avenue, Plaza, Interchange | flag | 1 |
+| Areas | Districts | 0-4 | 4 |
+| Zones | CoreR | 192-512 (32) | 384 |
+| Zones | WCorp, WIndustry, WStacks, WUnder, WInfra | 0-100 | 50 |
+| Zones | WCore, WMedical | hidden | 50 |
+| Highways | Highways | flag | 1 |
+| Highways | Legs | 2-4 | 4 |
+| Highways | RampSpacing | 384-768 (64) | 448 |
+| Streets | Arterial spacing min, max | 128-384 (8) | 256, 352 |
+| Streets | Block size | 64-256 (8) | 192 |
+| Streets | Street width | 24-64 (8) | 40 |
+| Streets | Local street width | 16-40 (8) | 24 |
+| Rail | Rail, Depot, Metro | flag | 1 |
+| Rail | Freight | flag | 0 |
+| Rail | CrossLines, MetroLines | 0-4 (0 = auto) | 0 |
+| Rail | StationSpacing | 256-448 (32) | 320 |
+| Rail | MetroSpacing | 256-384 (32) | 320 |
+| Rail | Trams | 0-3 | 1 |
+| Types | Types | flag | 1 |
+| Types | TMinistry, TPolice, TSpire, THq, TData, TFactory, TPower, THospital, TMega, TMarket | 0-100 | 50 |
+| Types | CampusScale | 50-150 (10) | 100 |
+| Types | Bases | 50-200 (10) | 100 |
+| Height | CoreCap | 160-416 (8) | 416 |
+| Height | EdgeCap | 24-160 (8) | 64 |
+| Height | Steep | flag | 0 |
+| Density | TowerChance | 0-20 | 5 |
+| Density | ParkChance | 0-15 | 4 |
+| Density | Lot width min, max | 16-96 (8) | 48, 80 |
+| Density | Alleys | flag | 1 |
+| Density | Setback | 0-16 (8) | 8 |
+| Density | Building gap | 0-32 (8) | 16 |
+| Density | Open space | 0-30 | 12 |
+| Density | Tower spacing | 0-256 (32) | 96 |
+| Density | Mech-scale guards | flag | 1 |
+| Look | SpireSpacing | 96-384 (32) | 128 |
+| Look | Neon | 0-50 | 18 |
+| Look | Tags | 0-100 | 50 |
+| Slum | SlumShare | 0-40 | 16 |
+| Slum | PatchMax | 2-6 | 6 |
+| Slum | Trash | 0-12 | 6 |
+| Slum | ShopKinds | 4-8 | 8 |
+
+**Mech-scale guards (on):** arterials at least 24 m, locals 24 m, building gap 16 m; arterial spacing, lot width and block size have matching floors.
+
+**Note:** Default's `SlumShare` is 16, while `design/city-planning.md` section 3 says 15 to 25 with a default of 20. The planning doc is proposed, so the code stays until the slum work settles it.
+
+## Presets
+
+| Preset | What differs from Default |
+| --- | --- |
+| Legacy | The old 1536 m city: no networks or types, narrow streets, guards off. Kept hash for hash until its retirement (TDD, section 9) |
+| Default | 2560 x 2560 |
+| District | 3584 x 2560, two interchanges |
+| Manhattan | 6144 x 2560. A developer's size label, never a name in the game (`lore/style.md`) |
+| Dense core | CoreR 512, more corporate and core weight, bigger edge cap, more neon, tighter arterials |
+| Sprawl | 3072 x 3072, smaller core, more slum and Undercity, three tram loops, wider spacing |
+| Industrial | Industry and infrastructure weights high, Freight line on, campuses at 150 percent |
+
+## Level design: how Metro Lab feeds Hardlight (open, kr0 decides)
+
+Handoff decision 4. Nothing here is built, and none of it is a rule yet.
+
+**The conflict to settle first.** The handoff says Hardlight keeps a small hand-built map (kr0). The GDD says each climb generates its own district from the seed, and `hardlight.md` builds it with `RaidGen`. A level exported from Metro Lab is a fixed file, so it cannot be both unless a level is a template the seed varies. Choosing a fixed level is a GDD change.
+
+| Option | What crosses | Cost | Risk |
+| --- | --- | --- | --- |
+| A. Reference | Nothing. Metro Lab designs and measures a space at Hardlight scale; someone changes `RaidGen` by hand to match | None now | Slow; the space and the generator drift apart |
+| B. Baked level file | One data file, one way: section 10's list (source, marks, tagged structure, prop list, checks). Hardlight loads it into `District` | A Hardlight slice: a loader, a golden hash per level, the file on both peers in co-op | A fixed map unless the seed varies it |
+| C. Shared generator | Hardlight references Metro Lab's Gen | Rewires Hardlight's generator and goldens | Ties a deterministic co-op sim to a lab that changes daily |
+
+**Position.** Start with A for the first spaces, move to B when one space has proved itself, and reject C. No Hardlight assembly ever references Metro Lab, and no Metro Lab assembly references Hardlight: only a data file crosses. If kr0 wants the GDD's per-climb variety kept, B's file is a template (fixed streets and marks) and the seed picks dressing, chunk breaks and wave landings. Until kr0 chooses, Metro Lab's Hardlight job is to design inside section 10's size band and run the GDD's district guarantees on a cut.
+
+**Scale.** Keep designing at 8 m (`design/city-planning.md` section 10): a space that fits 8 m fits Hardlight's 6.5 m mech, and metres stay the same on export. Metro Lab's 2 m voxels double up to Hardlight's 1 m.
+
+## Limits and open questions
+
+- The CLI cannot press keys, so keys are exercised through scripted calls; a person has to feel the walk.
+- Paused review items (2026-11-02): H1 built ends, H2 hard height caps and palettes, H3 a real slum, H4 base ring and spire, H5 colour roles, plus the interchange underside, the city edge, F2 preset clipping and warning UAC1001 (`MetroLabRunner.cs:26`). Slice 2 covers H1, H4 and H5 for what the Showcase shows; Slice 3 tests H3.
+- Open for kr0: the level-design table above, shop neon, Magenta, cutting model-drawn words, who leads the State.
+
+## Tests
+
+Assemblies, the move, determinism, tests and budgets: `design/prototypes/metrolab-tdd.md`.

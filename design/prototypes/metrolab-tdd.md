@@ -1,0 +1,118 @@
+# Metro Lab technical design
+
+Updated Nov 7, 2026 · architect, for kr0 · The technical design of Metro Lab: the code as it is, and what the three plans on `BOARD.md` change. Spec (what it does, keys, knobs): `design/prototypes/metrolab.md`. City rules: `design/city-planning.md`. Lines marked *(Slice 1)*, *(Slice 2)* or *(Slice 3)* are planned.
+
+## 1 Purpose and relation
+
+| Item | Fact |
+| --- | --- |
+| Purpose | Generate, view and test city maps; show buildings and objects; design spaces at Hardlight scale. No sim, no combat, no netplay, no saves |
+| General TDD | `design/tdd.md` holds the project-wide rules; this file adds what is Metro Lab's |
+| GDD | Not a build of the GDD's rules. A later level export must pass the GDD's district guarantees |
+| Decisions | TDD-D27 put Metro Lab under Legacy; TDD-D32 (Proposed) takes it out |
+| Root | `unity/Assets/MetroLab/` *(Slice 1)*; today `unity/Assets/Legacy/MetroLab/` |
+
+## 2 Assemblies *(Slice 1)*
+
+| asmdef | Covers | References | Notes |
+| --- | --- | --- | --- |
+| `Metr0niks.MetroLab.Gen` | `Gen/`, including `Gen/Base/` | none | `noEngineReferences`; namespaces `Metr0niks.MetroLab`, `Metr0niks.MetroLab.GenBase` |
+| `Metr0niks.MetroLab.Rendering` | `Rendering/` | URP Core and Universal runtime | Own ink shaders and pass |
+| `Metr0niks.MetroLab.Runtime` | `Runtime/` | `.Gen`, `.Rendering`, Input System, URP | Views, streaming, panels |
+| `Metr0niks.MetroLab.Tests` | `Tests/` | The three above, test runner, nunit | EditMode, Editor only |
+| `Metr0niks.MetroLab.PlayTests` | `Tests/PlayMode/` | The three above, test runner, nunit | The scene starts |
+
+Names stay, so nothing serialized moves. No assembly has a define constraint. All have `autoReferenced: false`. None references Legacy, Core or Hardlight, and nothing outside `MetroLab/` references them.
+
+## 3 The move *(Slice 1)*
+
+| What | How | Why |
+| --- | --- | --- |
+| `Legacy/MetroLab/` and its `.meta` | `git mv` to `Assets/MetroLab/` | GUIDs survive, so the scene's script references hold |
+| `Legacy/Scenes/MetroLab.unity` and `.meta` | `git mv` to `MetroLab/Scenes/` | The scene lives with the lab |
+| `Legacy/CityLab/Gen`: `CityGen`, `GreedyMesher`, `Palette`, `Rng`, `VoxelGrid` | Copied to `Gen/Base/` with no `.meta` (new GUIDs), namespace `Metr0niks.MetroLab.GenBase` | `MetroDistricts` calls `CityGen.Generate`, so all five are needed |
+| `Legacy/RaidLab/Gen`: `Ink`, `RaidGen` | Same. **From Legacy, never from `Hardlight/Gen`**: Hardlight's `RaidGen` builds 400 x 336 m and would move the raid-site golden | `MetroDistricts` calls `RaidGen.Generate` and reads `RaidGen.L` |
+| `Legacy/InkPoc/InkRender/InkVolume.asset` | Copied to `Rendering/` (new GUID), scene line `InkVolume` repointed | InkPoc keeps its own. The profile holds only URP overrides |
+| `InkPoc.Render` reference | Dropped | No Metro Lab `.cs` uses it; only comments name it |
+
+**Why one namespace is not enough.** `Gen/Base` cannot sit in `Metr0niks.MetroLab`: `RaidGen.cs` declares `Mark` and `MarkKind`, and so does `MetroPlan.cs`. A child namespace with `using` keeps today's lookup, where the enclosing namespace wins. It is not called `Base`, because `MetroBuildings.Base` and `Lot.Base` already use that word. `MetroStreetLights.cs:119` names `Metr0niks.RaidLab.Ink` in full and needs its own edit.
+
+**Not a Hardlight cost.** `HardlightRaid` is the only scene in Build Settings and `HardlightBuild` strips at Medium. The rendering pass is enqueued from script, so no shared renderer asset names Metro Lab. Shaders are found by name and no built scene uses them. Rules for this are in section 10. Voxel2 and the pack showcases already compile this way.
+
+## 4 Plan pipeline and determinism
+
+| Topic | Fact |
+| --- | --- |
+| Plan | `MetroPlan.Generate(MetroSettings)`: areas, highways, rail, sites, district sites, arterials, locals, streets, ramps, stations, metro, zones, trams, lots, types, ramps, roof caps, detail, networks, rail detail, draw, open props, nav, buckets |
+| Chunks | `MetroChunks.Chunk(plan, cx, cz, vm)` cuts any 64 m chunk from the plan on a worker `Task`; `MetroMesh.Build` meshes it; the main thread uploads |
+| Determinism | Integer maths; each system has its own `Rng`; same settings, same `PlanHash`. Same-build guarantee; nothing goes over a network |
+| Palette | `MetroInk`: `Ink` 1 to 26 unchanged, then GovRed 27, Sodium 28, Magenta 29 *(Slice 2, kr0)*. New colours are appended, so no box changes. `Ink.PadPaint` is `#ff4f9a` as well as `NeonPink`: a colour-role check must treat both as brand pink |
+| Knobs | `MetroSettings`: a struct of integers with `[Knob]` ranges; `Clamped()` forces them into range |
+
+## 5 Rendering
+
+`MetroLabRunner.SetupLook` makes one material per ink colour. `MetroInkLook` pushes globals each frame and enqueues `MetroInkOutlinePass` from `beginCameraRendering`. `InkVolume` gives bloom on the neon. `MetroStreetLights` and `MetroOverlays` are added at start. No shadows from the moon; haze is drawn from depth.
+
+## 6 Showcase Street *(Slice 2)*
+
+| Piece | File | Fact |
+| --- | --- | --- |
+| Manifest | `Gen/Showcase/ShowcaseManifest.cs` | Engine-free table, one row per slot of `design/city-planning.md` sections 4 and 8: row, name, status, side, x range, layer (Ground or Deck), depth, height, stage, spec id, canon files or "no art", palette, kit codes |
+| Plan | `Gen/Showcase/MetroShowcase.cs` | Fills the same plan fields the generator fills (`Lots` with `Use`, `Sites`, `Kiosks`, `Spires`, `Net`, `Kind`) and then calls the same `Draw`, `BuildNav` and `BuildBuckets`. Chunks, skyline, ink and overlays need no change |
+| Plan entry | `MetroPlan` | A blank-plan factory, internal to Gen, that skips `Clamped()`: the plot is 1024 m wide and the knob floor is 1280. The spike's 1024 m plot uses the same entry |
+| Coordinates | Manifest | Metres from the axis. The axis sits on a cell centre, plan z 508, so section 8's ±4, ±20, ±36 fall on the 8 m grid |
+| New builders | `MetroBuildings` | Night Bazaar, Chop Shop, Uplink Crown, run-out, tunnel portal. The other rows reuse `Factory`, `Power`, `Data`, `Base`, `Hospital`, `Hq`, `Shop`, `SlumBlock` and the rail code |
+| Views | `Runtime/ShowcaseView.cs`, `Gen/Showcase/ShowcaseWalk.cs` | Stops, jump list, labels; `MetroCamera` gains a walking flag over the pure `ShowcaseWalk.Step`. `MetroLabRunner` is already past 300 lines, so it only routes |
+
+`MetroLabRunner.Shot` assumes `Avenue`, `Plaza` and `Interchange` exist; stage 1 has none, so the Showcase uses stop shots instead. Overlays that read those fields need the same guard.
+
+The manifest is written by hand. `tests/metrolab/metrolab-check.mjs` ties it to the doc: it parses section 4's table and fails on any row, spec id or canon file missing from the manifest or from disk.
+
+## 7 Prop and decal layer *(Slice 2)*
+
+| Piece | Fact |
+| --- | --- |
+| Data | `Gen/Kit/KitPlacement.cs`: engine-free list of code, kind (Card or Mesh), position, facing, size, colour role. Built by the plan, deterministic, kept out of `PlanHash` so that adding trim moves no city golden; the Showcase has its own kit hash |
+| Cuts | `art/levels/megacity/cuts/kit-cuts.json` lists sheet, rectangle, code, tint and a `words` flag. `tools/metrolab/cut_kit.py` keys the cream paper to alpha, applies the tint and packs one atlas to `unity/Assets/MetroLab/Art/Kit/` |
+| Draw | `Rendering/MetroKitLayer.cs` batches per 64 m chunk with `Graphics.RenderMeshInstanced`, near the camera only. Far chunks show no kit. `Rendering/Shaders/MetroInkCard.shader` is an alpha-cut card that writes depth and normals, so the Sobel outline sees it |
+| Meshes | Six shapes built in code at start |
+
+## 8 District spike *(Slice 3)*
+
+`Gen/Spike/` holds a separate entry that fills a blank plan; `MetroPlan.Generate` is not touched. Risk to check first: `Lot` is a rectangle, and lots at 18 or 27 degrees are not. `LotId` and `Roof` are per cell, and `MetroChunks` reads the cell, so a lot can be a cell mask with its rectangle as a bounding box. Anything that reads `X0..Z1` as the true shape (`Shape`, `Capped`, the skyline) needs a look. Streets at an angle are stairs on 8 m cells; the 24 m clear check measures across the line, not along the cells.
+
+## 9 Retiring the Legacy preset (follow-up, not in Slice 1)
+
+Accepted by the architect, as `design/city-planning.md` section 6 left open. The byte-identical rule costs 22 `Legacy` or `Mech` branches in `MetroPlan`, `MetroBuildings` and `MetroSettings`, and every golden hangs on that preset today (17 hash literals, and `MetroPlan.Generate(int)` is the Legacy plan).
+
+**Slice 1 keeps it**, because those goldens are the proof the move changed nothing. **The follow-up**, its own small slice, runs after Slice 1 is verified and before the spike's verdict changes Gen: record new goldens on Default, repoint `Generate(int)`, drop the branches and the preset, each step its own commit. It is a Metro Lab rule, not a TDD rule, so it needs no decision row.
+
+## 10 Testing
+
+| Topic | Fact |
+| --- | --- |
+| Tests | `Tests/`: `MetroGenTests`, `MetroNetworkTests`, `MetroScaleTests`, `MetroSettingsTests`, `MetroZoneTests`, `MetroInkLookTests`; 119 `[Test]` and `[TestCase]` lines. The last verify counted 532 cases (2026-11-02); Slice 1 records the real count before the move |
+| Goldens | Plan and chunk hashes in `MetroGenTests` and `MetroSettingsTests`. Slice 1 changes none |
+| Starts | *(Slice 1)* EditMode opens the scene: runner present, `InkVolume` set, no missing scripts. PlayMode enters the scene: plan built, live chunks above 0, no error logged |
+| Repo check | *(Slice 1)* `tests/metrolab/metrolab-check.mjs` in `npm test`: no define constraint, references only `Metr0niks.MetroLab.*` and Unity, no `CityLab`, `RaidLab` or `InkPoc` in any `.cs`, no scene GUID that resolves under `Legacy/`, no `Resources` folder, no `RuntimeInitializeOnLoadMethod` or `AlwaysLinkAssembly`, scene not in Build Settings, Gen free of `UnityEngine` |
+| Run | `unity command test run --mode EditMode --filter Metr0niks.MetroLab`; the define must be off first (`node tools/legacy.mjs status`) |
+| Not covered | Real keys and mouse; how the walk feels; whether a silhouette reads (a person and `city-planner` on captures) |
+
+## 11 Performance and size
+
+| Item | Budget or fact |
+| --- | --- |
+| Plan | At most 1000 ms at the largest size |
+| Frame | 60 fps at 1080p, at most 1.5 M triangles. Last verify 236 to 329 fps at 1080p (2026-11-02) |
+| Kit *(Slice 2)* | Must keep that budget; instanced, near the camera only |
+| Hardlight build | No growth from this work. Slice 1 compares a Hardlight build before and after: size and whether any `Metr0niks.MetroLab` assembly is in it. If one survives stripping, the fallback is `includePlatforms: ["Editor"]`, after a check that the scene's MonoBehaviours still load from an Editor-only assembly |
+
+## 12 Technical risks
+
+| Risk | State |
+| --- | --- |
+| Copied code drifts from Legacy | Intended: Metro Lab owns its copy, as Hardlight owns its own |
+| Default compile grows | About 5,500 lines plus the seven base files; measure in Slice 1 |
+| Metro Lab breaks with no one watching | It now compiles by default, so its failure blocks everyone's Play; the crew fixes it the same day, as with any assembly |
+| Canon sheets are flat, cream-paper JPGs with words on them | Cuts need hand rectangles; the review shows them to kr0 before they are used widely |
+| Warning UAC1001 at `MetroLabRunner.cs:26` | Now seen in the default project. Harmless; not fixed in Slice 1 because it could drop the scene's saved settings |
