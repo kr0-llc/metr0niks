@@ -56,7 +56,7 @@
     {
       "id": "GF-2",
       "severity": "medium",
-      "title": "Eye shots of tall rows frame a wall or a pole, so megablock, hospital, power plant, spire and base cannot be named by silhouette",
+      "title": "Eye shots frame tall rows as a wall or a pole, so megablock, hospital, power plant, spire and base lose their silhouette",
       "evidence": [
         { "path": "unity/Assets/MetroLab/Levels/ShowcaseLevel.cs", "line": 140, "quote": "// 48 m out from the row's front, 16 m up, looking at the row (a street row: down the street from its start)." },
         { "path": "art/metro-lab/showcase-verify-megablock.png", "quote": "The whole frame is one grid of windows; no roof, edge or base in view." },
