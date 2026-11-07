@@ -1,0 +1,61 @@
+request_id: 2026-11-07-metro-lab-slice2-build
+mode: build
+question: "Does the Metro Lab level picker (Slice 2) deliver its Player moment and light fun criteria: Play lands over Hardlight's real district with no title or HUD, a 6.5 m marker makes size honest in every level, one key picks the FrameMech sandbox or the procedural city, a swap lands in about 3 s with nothing left over, a new city seed is one key, and the city works as before (F2 and all)? Is anything in the play log a block?"
+player_moment: "I press Play and I am hovering over the real Hardlight district, the same ink as the raid, with no title or HUD in the way. I fly its streets, drop a 6.5 m mech on a corner, read a gap, then flip to the sandbox and to the city in one key each."
+fun_criteria:
+  - "the level is the raid's level, side by side"
+  - "a swap lands in about 3 s with nothing left over"
+  - "a new seed is one key"
+  - "the marker makes size honest in every level"
+  - "the city works as it did, F2 and all"
+scope:
+  - BOARD.md#slice-2-level-picker-hardlight-framemech-sandbox-procedural-city
+  - design/prototypes/metrolab.md
+  - design/prototypes/metrolab-tdd.md
+  - feedback/synthetic/2026-11-07-metro-lab-slice2-review.md
+  - unity/Assets/MetroLab/Levels/MetroLevelHost.cs
+  - unity/Assets/MetroLab/Levels/HardlightLevel.cs
+  - unity/Assets/MetroLab/Levels/CityLevel.cs
+  - unity/Assets/MetroLab/Levels/FrameSandboxLevel.cs
+change_ref: dd3d6cc
+evidence:
+  - art/metro-lab/slice2-verify-picker.png
+  - art/metro-lab/slice2-verify-hardlight.png
+  - art/metro-lab/slice2-verify-sandbox.png
+  - art/metro-lab/slice2-verify-city.png
+  - art/metro-lab/slice2-verify-city-avenue.png
+  - art/metro-lab/slice2-verify-city-f2.png
+  - art/metro-lab/slice2-landing.png
+play_log: |
+  Verifier, 2026-11-07, branch metrolab at dd3d6cc, Editor 6000.6.5f1, 1280 x 720 Game view, runInBackground on.
+  Keys sent as real Input System state events (InputSystem.QueueStateEvent on Keyboard.current, press then release);
+  the dev console text went through the Game view's IMGUI events (EditorWindow.SendEvent), so it took the typed path.
+  Play: lands in "Hardlight level", district seed 4 (fixed), 400 x 336 m, tick 0, paused, held, HUD hidden, 1 swap. 0 console errors.
+  P: picker opens over the district (capture slice2-verify-picker). Up/Down move the ">" cursor, Enter loads, picker closes.
+  Hardlight level: 1 overview (200,250,-70); 2 avenue under the deck (121,7,8); 3 plaza (223,29,115); 4 insertion (-11,12,278);
+    5 extraction (328,46,-12). M: marker on at the extraction (382,21,27). F2: host panel ("no seed key", shot list, bounds/labels toggles, off by default).
+    [ ] R: nothing (HasSeed false; HlRunner's own R restart needs a non-Playing raid). Tick stays 0 throughout.
+    Capture slice2-verify-hardlight at the insertion: Hardlight's own Breaker stands at the insertion and fills the frame centre;
+    the 6.5 m marker is about 200 m down the street, behind it, not readable in that shot.
+  Hardlight's own keys inside the level (HUD hidden, so their toasts never show; nothing on screen says what changed):
+    F1 TripoKit.Enabled true -> false -> true (Tripo meshes vs primitive rigs; static, outlives Play).
+    F9 Autopilot false -> true -> false (harmless: raid held, tick 0).
+    F11 HlLook.InkV2 true -> false -> true (ink v2 A/B; static, outlives Play).
+    F8 FeelSettings.Reduced true -> false -> true and PlayerPrefs hardlight.reducedEffects 1 -> 0 -> 1 (kr0's saved value was 1; put back to 1).
+  Backquote: Hardlight dev console opens (raid Held). Typed "restart" + Enter: "HLDEV restart -> restarted: level 1, seed 4"; new raid object,
+    tick 0, paused, held, waves off, 0 enemies, HUD hidden. Backquote closes it; 4 s later still tick 0, held. 0 errors.
+    Note: with the Game view unfocused the console field did not take keyboard focus, so host keys (2) still moved the camera while it was open.
+  Swap Hardlight -> sandbox (P, Down, Enter): ready in 4 frames, 0.09 s. Marker resets to off on every swap; F2 state carries over.
+  Sandbox: 800 x 800 m range. 1 overview, 2 south eye level (16.6,3,-160.6), 3 west (-170,14,-83), 4 east (203,14,104), 5 top down (16.6,342,-8).
+    M marker on the floor; F2 panel toggles; [ ] R nothing (no seed). Capture slice2-verify-sandbox (marker small, mid-frame, among crates).
+  Swap sandbox -> city: ready in 3 frames, 0.18 s (overview shows 0 live chunks until the camera descends, as in Slice 1).
+  City: 1 overview; 2 avenue 80 chunks; 3 plaza 78; 4 interchange 80; 5 street 27 chunks, 50,122 chunk triangles (Slice 1's number).
+    M: marker 40 m ahead on the street (when the camera looks level or up the marker sits 40 m ahead at ground, below the frame at 22 m height).
+    F2: the city's own MetroControlsPanel (presets, seed box, sliders) (capture slice2-verify-city-f2). ] seed 5 (41,560 tris), [ seed 4 (50,122),
+    R seed 77231 (35,372); each regenerates in the same frame or the next (plan 29 to 54 ms, with far skyline 107 to 141 ms). Seed 4 hash 706317eb42e83514 every time.
+  Swap timings (key Enter to LevelReady): Hardlight->sandbox 4 f / 0.09 s; sandbox->city 3 f / 0.18 s; city->Hardlight 3 f / 2.77 s;
+    Hardlight->city 3 f / 0.23 s; city->sandbox 3 f / 0.08 s; sandbox->Hardlight 3 f / 2.74 s. Hardlight's build is one ~2.6 s frame (a freeze,
+    the footer says "Loading Hardlight level..." for the frame before it). All under about 3 s.
+  After 7 swaps: 1 enabled camera, 1 listener, 1 HlRunner, 0 city runners, scene roots Main Camera, Moon, Metro Lab. 0 console errors in the session.
+  Not checked: same-camera capture of the raid vs this level (tech-artist look pass); a person at the keyboard with the Game view focused.
+budget: { max_findings: 12 }

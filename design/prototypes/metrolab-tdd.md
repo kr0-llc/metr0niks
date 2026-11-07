@@ -1,6 +1,6 @@
 # Metro Lab technical design
 
-Updated Nov 7, 2026 · architect, for kr0 · The technical design of Metro Lab: the code as it is, and what the plans on `BOARD.md` change. Spec (what it does, keys, knobs): `design/prototypes/metrolab.md`. City rules: `design/city-planning.md`. Slice 2 is built (2026-11-07, review round 1 fixed); lines marked *(Slice 3)* or *(Slice 4)* are planned.
+Updated Nov 7, 2026 · architect, for kr0 · The technical design of Metro Lab: the code as it is, and what the plans on `BOARD.md` change. Spec (what it does, keys, knobs): `design/prototypes/metrolab.md`. City rules: `design/city-planning.md`. Slice 2 is built and verified (2026-11-07, review round 2 no must-fix; swap timings in section 11, tests on `BOARD.md`); lines marked *(Slice 3)* or *(Slice 4)* are planned.
 
 ## 1 Purpose and relation
 
@@ -139,7 +139,7 @@ Accepted by the architect, as `design/city-planning.md` section 6 left open. The
 | --- | --- |
 | Plan | At most 1000 ms at the largest size |
 | Frame | 60 fps at 1080p, at most 1.5 M triangles. Last verify 236 to 329 fps at 1080p (2026-11-02) |
-| Level swap *(Slice 2)* | About 3 s, measured per level |
+| Level swap *(Slice 2)* | About 3 s, measured per level. Verified 2026-11-07 (Enter to ready, Editor): into the sandbox 0.08 to 0.09 s, into the city 0.18 to 0.23 s (chunks then stream), into Hardlight's level 2.74 to 2.77 s, all in 3 to 4 frames: Hardlight's build is one frame of about 2.6 s, a freeze, after one "Loading" frame |
 | Kit *(Slice 3)* | Must keep that budget; instanced, near the camera only |
 | Hardlight build | Verified 2026-11-07 (Slice 1): Metro Lab's three runtime DLLs (`Metr0niks.MetroLab.Gen`, `.Rendering`, `.Runtime`, about 185 KB) survive Medium stripping and ship in Hardlight builds, like the other prototypes' (Assembly-CSharp, CircuitForms, FrameMech, ProtofactorMech, Voxel2, Hardlight.Lab). Waived for Slice 1 as the project norm; no Metro Lab asset is packed. Stripping every prototype assembly from Hardlight builds is one follow-up for all of them (for example a `UNITY_EDITOR` define constraint or a build-time define), listed on `BOARD.md` under "Next for the crew". The `includePlatforms: ["Editor"]` fallback is not adopted |
 
