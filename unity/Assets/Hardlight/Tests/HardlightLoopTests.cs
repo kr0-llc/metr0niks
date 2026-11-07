@@ -240,15 +240,16 @@ namespace Hardlight.Tests
         public void AContract_PaysItsScaledScrapToEveryLivingMech()
         {
             var r = Quiet(null, 3, PlanOf(Contract.WreckingCrew, Condition.HeatWave, Twist.Wave4Elite, 3));
-            int broken = 0;
+            int blocks = 0;
             foreach (var c in r.District.Chunks)
             {
-                if (c.Kind != ChunkKind.Block || c.State != ChunkState.Standing || broken >= RulesProfile.Default.ContractChunks) continue;
-                r.District.Break(c); broken++;
+                if (c.Kind != ChunkKind.Block || c.State != ChunkState.Standing || blocks >= RulesProfile.Default.ContractBlocks) continue;
+                blocks += c.Cells.Count; c.LastBy = 0; r.District.Break(c);      // credited to the mech
             }
             r.Step(new[] { Idle(r.Mechs[0]) });
             Assert.IsTrue(r.ContractDone);
-            Assert.AreEqual((int)Math.Round(RulesProfile.Default.ContractPay * LevelScale.Scrap(RulesProfile.Default, 3)), r.Mechs[0].Scrap);
+            Assert.AreEqual(18, LevelPlan.Pay(RulesProfile.Default, 3));
+            Assert.AreEqual(LevelPlan.Pay(RulesProfile.Default, 3), r.Mechs[0].Scrap);
         }
 
         [Test]

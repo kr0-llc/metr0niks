@@ -64,7 +64,7 @@ namespace Hardlight.Runtime.Ui
             if (pl != null)
             {
                 int goal = LevelPlan.Goal(RulesProfile.Default, pl.Contract);
-                contract.text = $"<b>Contract: {LevelPlan.Name(pl.Contract)}</b> {(r.ContractDone ? "<color=#1aa89c>DONE</color>" : "<color=#ff4f9a>FAILED</color>")} ({r.ContractProgress}/{goal})\n" +
+                contract.text = $"<b>Contract</b> {(r.ContractDone ? "<color=#1aa89c>DONE</color>" : "<color=#ff4f9a>FAILED</color>")}: {LevelPlan.Progress(pl.Contract, r.ContractProgress, r.ContractGoal > 0 ? r.ContractGoal : goal)}\n" +
                                 $"<b>Condition:</b> {LevelPlan.Name(pl.Condition)}\n{LevelPlan.Desc(pl.Twist)}";
             }
             var tot = r.Stats.Total(0);

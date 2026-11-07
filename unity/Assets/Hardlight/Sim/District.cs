@@ -202,6 +202,8 @@ namespace Hardlight.Sim
 
         // Finds every standing chunk that no longer reaches the ground and starts its creak. A cap beam stands while
         // either of its pillars stands; a span falls when either end's pillar pair is gone (game-feel review, item 3).
+        int settleBy = -1;   // the mech whose break or fall is settling the district now (-1 nobody), credited with what starts to creak
+
         public void Settle()
         {
             if (grounded.Length < Chunks.Count) grounded = new bool[Chunks.Count + 64];
@@ -231,6 +233,7 @@ namespace Hardlight.Sim
             {
                 if (c.Kind == ChunkKind.Ground || !Carries(c) || grounded[c.Id]) continue;
                 c.State = ChunkState.Creaking; c.Timer = c.Kind == ChunkKind.Span ? Math.Max(HlTune.CreakTime, HlTune.SpanCreakTime) : HlTune.CreakTime;
+                c.LastBy = settleBy;   // GDD Kill credit: what a break brings down belongs to the mech that broke it (nobody's when an enemy did)
                 Emit(HlEv.ChunkCreak, c);
             }
         }
@@ -265,7 +268,7 @@ namespace Hardlight.Sim
             OnBreak?.Invoke(c);
             Emit(HlEv.ChunkBroken, c);
             Clear(c);
-            Settle();
+            settleBy = c.LastBy; Settle(); settleBy = -1;
         }
 
         void Clear(Chunk c)
@@ -328,7 +331,7 @@ namespace Hardlight.Sim
             Emit(HlEv.ChunkFall, c);
             Clear(c);
             Falling.Add(c.Id);
-            Settle();
+            settleBy = c.LastBy; Settle(); settleBy = -1;
         }
 
         // A piece lands on the first whole metre where any of its voxels would sit on something solid.
@@ -371,7 +374,7 @@ namespace Hardlight.Sim
             NavDirty.Add(new[] { r.MinX - 4, r.MinZ - 4, r.MaxX + 4, r.MaxZ + 4 });
             Landings.Add(new Landing { Chunk = c.Id, Rubble = r.Id, MinX = r.MinX, MinZ = r.MinZ, MaxX = r.MaxX, MaxZ = r.MaxZ, TopY = r.MaxY + 1, BottomY = r.MinY, By = c.LastBy, Voxels = c.PieceX.Length });
             Emit(HlEv.ChunkLanded, c, land);
-            if (r.State == ChunkState.Standing) Settle();
+            if (r.State == ChunkState.Standing) { settleBy = c.LastBy; Settle(); settleBy = -1; }
             return true;
         }
 

@@ -122,7 +122,7 @@ namespace Hardlight.Sim
         public readonly LevelPlan Plan;                   // contract, condition, twist; null in M1-style raids
         public bool Choosing, Overtime;                   // the Extract or Overtime prompt after wave 5; the Overtime wave
         public float ChooseT;
-        public int ContractProgress; public bool ContractDone;
+        public int ContractProgress, ContractGoal; public bool ContractDone;
         public readonly RaidStats Stats;
         int supplyCasts;                                  // Supply casts so far: seeds the Supply type roll's own stream (EX-7), hashed once above 0
         public readonly List<Blackout> Blackouts = new List<Blackout>();
@@ -157,7 +157,7 @@ namespace Hardlight.Sim
                 m.AimX = m.X + 40; m.AimY = m.Y + Move.EyeHeight; m.AimZ = m.Z;
                 Mechs.Add(m);
             }
-            District.OnBreak = c => { if (c.LastBy >= 0) { Stats.At(c.LastBy, Wave).Chunks++; if (c.LastBy < Mechs.Count) Mechs[c.LastBy].Bw.Add(HlTune.BwChunk); } };
+            District.OnBreak = c => { if (c.LastBy >= 0) { var bs = Stats.At(c.LastBy, Wave); bs.Chunks++; bs.Blocks += c.Cells.Count; if (c.LastBy < Mechs.Count) Mechs[c.LastBy].Bw.Add(HlTune.BwChunk); } };
             District.OnFall = c => { if (c.Kind == ChunkKind.Span && c.LastBy >= 0) Stats.At(c.LastBy, Wave).Spans++; };
             RefreshFlow();
         }
@@ -180,7 +180,7 @@ namespace Hardlight.Sim
             updatePods(dt);
             updateShells(dt);
             updateCrates(dt);
-            updateContract();
+            contractTick();
             for (int i = 0; i < Enemies.Count; i++)
             {
                 if (!Enemies[i].Alive) continue;
@@ -881,7 +881,7 @@ namespace Hardlight.Sim
             h.U((ulong)Tick); h.U(Rng.S); h.U((ulong)State); h.U((ulong)Wave); h.F(SpawnT); h.F(Breather); h.F(WaveT); h.F(ExitT); if (TailT > 0) { h.U(0x7A1); h.F(TailT); } h.B(Done); h.B(WavesOn);
             if (supplyCasts > 0) { h.U(0x5C1); h.U((ulong)supplyCasts); } h.U((ulong)Blackouts.Count); foreach (var bo in Blackouts) { h.U((ulong)bo.Id); h.F(bo.X); h.F(bo.Z); h.F(bo.T); h.U((ulong)bo.Hit.Count); foreach (var id in bo.Hit) h.U((ulong)id); }
             if (Decoys.Count > 0) { h.U(0xDEC0); h.U((ulong)Decoys.Count); foreach (var d in Decoys) { h.F(d.X); h.F(d.Y); h.F(d.Z); h.F(d.T); } }
-            h.U((ulong)EnemyIds); h.F(MechSpeed); h.U((ulong)LevelNo); h.B(Choosing); h.B(Overtime); h.F(ChooseT); h.U((ulong)ContractProgress); h.B(ContractDone);
+            h.U((ulong)EnemyIds); h.F(MechSpeed); h.U((ulong)LevelNo); h.B(Choosing); h.B(Overtime); h.F(ChooseT); h.U((ulong)ContractProgress); h.U((ulong)ContractGoal); h.B(ContractDone);
             if (Plan != null) { h.U((ulong)Plan.Contract); h.U((ulong)Plan.Condition); h.U((ulong)Plan.Twist); }
             HashPods(ref h);
             h.U((ulong)Queue.Count); foreach (var k in Queue) h.U(k);
