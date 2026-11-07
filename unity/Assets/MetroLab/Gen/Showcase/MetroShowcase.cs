@@ -1,0 +1,628 @@
+using System.Collections.Generic;
+using Metr0niks.MetroLab.GenBase;
+
+namespace Metr0niks.MetroLab
+{
+    // Showcase Street, Stage 1 (design/city-planning.md section 8): one straight street, hand-laid, x 400 to 1904, every built
+    // row of section 4 standing once at true scale. It fills the same plan fields the generator fills (Lots with a Use, Sites,
+    // Net, Boxes, Discs) on a blank plan, reuses the generator's builders, then calls the same BuildNav and BuildBuckets, so
+    // chunks, skyline, ink and overlays need no change. No seed; every integer is written here or drawn from Rng(Seed * 1000003 + id).
+    public static class MetroShowcase
+    {
+        const int A = ShowcaseManifest.Axis;
+        public const int BazaarId = 940001, ChopId = 940002, MarketId = 940003, TenementId = 940004, CrownId = 940005, PlinthId = 940006, MegaId = 940007;
+        static int Z(int rel) => A + rel;
+        public const int CrownTop = 600, HqTop = 352, MegaTop = 200, TunnelWall = 64;
+
+        public static MetroSettings Settings()
+        {
+            var s = MetroSettings.Default(4);
+            s.Length = ShowcaseManifest.PlotX; s.Width = ShowcaseManifest.PlotZ;
+            s.Avenue = 0; s.Plaza = 0; s.Interchange = 0; s.Highways = 0; s.Districts = 0; s.Rail = 1; s.Metro = 0; s.Trams = 0;
+            s.Neon = 0;   // no lot carries a neon strip: pink and cyan sit on the rows that own them, never by a dice roll
+            return s;
+        }
+
+        public static MetroPlan Build()
+        {
+            var p = MetroPlan.Blank(Settings());
+            var g = p.Gallery = new ShowcaseInfo { Roles = 1 };
+            p.YMax = 640;   // the Crown reaches 600 m
+            p.Avenue = new Avenue(); p.Plaza = new Plaza { CX = -10000, CZ = -10000 }; p.Interchange = new Interchange();
+            p.Net.Ground = p.Net.Node(NodeKind.Ground, 0, 0, 0);
+
+            Street(p);
+            Rail(p, g);
+            Own(p, g, 2, () => PlinthStretch(p, g, ShowcaseManifest.Stretches[0], 400, 640));
+            Own(p, g, 4, () => Bazaar(p));
+            Own(p, g, 5, () => ChopShop(p));
+            Own(p, g, 6, () => Market(p));
+            Own(p, g, 7, () => Tenement(p));
+            Own(p, g, 9, () => Kiosk(p));
+            Own(p, g, 10, () => Megablock(p));
+            Own(p, g, 11, () => Blocks(p));
+            Own(p, g, 13, () => Post(p));
+            Own(p, g, 8, () => Junction(p));
+            Own(p, g, 14, () => MetroBuildings.SpireAt(p, 1088, Z(-44), 128));
+            Own(p, g, 15, () => SiteRow(p, SiteKind.Factory, 1152, 36, 1344, 292));
+            Own(p, g, 16, () => SiteRow(p, SiteKind.Data, 1360, 36, 1552, 228));
+            Own(p, g, 17, () => SiteRow(p, SiteKind.Power, 1152, -420, 1536, -36));
+            Own(p, g, 18, () => BaseRow(p));
+            Own(p, g, 19, () => HospitalRow(p));
+            Own(p, g, 20, () => HqRow(p));
+            Own(p, g, 21, () => Crown(p));
+            Own(p, g, 26, () => Ends(p, g));
+            PlinthRest(p, g);
+            Walls(p);
+            Lamps(p);
+
+            MetroRail.CapRoofs(p);
+            MetroNetworks.Build(p);
+            MetroRail.Detail(p);
+            Own(p, g, 3, () => Terminal(p));
+            for (int i = 0; i < p.NX * p.NZ; i++)   // the rest of the plot is ground a mech can cross (the generator's OpenLeftovers)
+                if (p.Kind[i] == (byte)CellKind.Lot && p.LotId[i] == 0 && p.Reserve[i] == 0) p.Kind[i] = (byte)CellKind.Open;
+            p.Marks.Add(new Mark(MarkKind.Insert, 420, 0, Z(0))); p.InsertX = 420; p.InsertZ = Z(0);
+            Stops(g);
+            p.BuildNav();
+            p.BuildBuckets();
+            return p;
+        }
+
+        // ---- helpers ----
+
+        static void Own(MetroPlan p, ShowcaseInfo g, int row, System.Action build)
+        {
+            int b0 = p.Boxes.Count, d0 = p.Discs.Count;
+            build();
+            g.Owners.Add(new ShowcaseInfo.Owner { Row = row, Box0 = b0, Box1 = p.Boxes.Count, Disc0 = d0, Disc1 = p.Discs.Count });
+        }
+
+        // Axis-relative box, z from the street's axis.
+        static void Bx(MetroPlan p, int x0, int y0, int rz0, int x1, int y1, int rz1, byte c, bool macro = false) =>
+            p.Boxes.Add(new Box(x0, y0, Z(rz0), x1, y1, Z(rz1), c, macro));
+
+        // Flips what a builder drew since b0 and d0 across the z range [zLo, zHi): the generator draws a front toward -z, the south side faces +z.
+        static void MirrorZ(MetroPlan p, int b0, int d0, int zLo, int zHi)
+        {
+            int s = zLo + zHi;
+            for (int k = b0; k < p.Boxes.Count; k++) { var b = p.Boxes[k]; int z0 = s - b.Z1, z1 = s - b.Z0; b.Z0 = z0; b.Z1 = z1; p.Boxes[k] = b; }
+            for (int k = d0; k < p.Discs.Count; k++) { var d = p.Discs[k]; d.CZ = s - d.CZ; p.Discs[k] = d; }
+        }
+
+        static void Fill(MetroPlan p, int x0, int z0, int x1, int z1, CellKind k, byte reserve = 0)
+        {
+            for (int cz = z0 / 8; cz < z1 / 8; cz++)
+                for (int cx = x0 / 8; cx < x1 / 8; cx++)
+                {
+                    int i = cz * p.NX + cx; p.Kind[i] = (byte)k; if (reserve != 0 && p.Reserve[i] == 0) p.Reserve[i] = reserve;
+                }
+        }
+
+        // A lot with its cells (by cell centre), look and type. Axis-relative z.
+        static Lot MakeLot(MetroPlan p, int x0, int rz0, int x1, int rz1, int roof, Use use, Zone zone, byte facade, byte window, byte bas, byte cap, int lit, bool setback = false)
+        {
+            var lot = p.NewLot(LotKind.Filler, x0, Z(rz0), x1, Z(rz1), roof);
+            lot.Use = use; lot.Zone = zone; lot.Facade = facade; lot.Window = window; lot.Base = bas; lot.Cap = cap; lot.Lit = lit;
+            lot.Neon = false; lot.Setback = setback;
+            for (int cz = lot.Z0 / 8; cz < lot.Z1 / 8; cz++)
+                for (int cx = lot.X0 / 8; cx < lot.X1 / 8; cx++) p.Claim(cz * p.NX + cx, lot);
+            return lot;
+        }
+
+        // ---- the street: kerb to kerb, a dashed centre line, plain walls closing Stage 1's ends ----
+
+        static void Street(MetroPlan p)
+        {
+            Fill(p, ShowcaseManifest.Stage1X0, Z(-ShowcaseManifest.StripHalf), ShowcaseManifest.Stage1X1, Z(ShowcaseManifest.StripHalf), CellKind.Street);
+            for (int x = ShowcaseManifest.Stage1X0 + 8; x + 8 <= ShowcaseManifest.Stage1X1; x += 16) Bx(p, x, 0, -1, x + 8, 0, 1, Ink.Lane);   // painted median, no pillars in Stage 1
+        }
+
+        static void Walls(MetroPlan p)
+        {
+            foreach (int x in new[] { ShowcaseManifest.Stage1X0 - 16, ShowcaseManifest.Stage1X1 })
+            {
+                Bx(p, x, 0, -100, x + 16, 64, 100, Ink.Stone, true);
+                Bx(p, x, 64, -100, x + 16, 66, 100, Ink.Slate);
+            }
+        }
+
+        // Lamps 6 m tall (about a mech) every 32 m along both kerbs from x 896 on; sodium is street light only.
+        static void Lamps(MetroPlan p)
+        {
+            for (int x = 896; x + 2 <= ShowcaseManifest.Stage1X1 - 16; x += 32)
+                foreach (int rz in new[] { -26, 24 })
+                {
+                    Bx(p, x, 0, rz, x + 2, 5, rz + 2, Ink.Slate);
+                    Bx(p, x - 1, 5, rz - 1, x + 3, 6, rz + 3, MetroInk.Sodium);
+                }
+        }
+
+        // ---- the El: the terminal, the Junction station, the Cross line, the Junction's stair ----
+
+        static void Rail(MetroPlan p, ShowcaseInfo g)
+        {
+            var net = p.Net; int top = MetroRail.Top;
+            var l1 = net.Line("Line 1", NetKind.El, true, 416);
+            var term = MetroNetworks.Flat(l1, 416, Z(-72), 512, Z(-48), top, true); term.Station = true;
+            MetroNetworks.Flat(l1, 512, Z(ShowcaseManifest.ElZ0), 808, Z(ShowcaseManifest.ElZ1), top, true);
+            var hall = MetroNetworks.Flat(l1, 808, Z(-72), 856, Z(24), top, true); hall.Station = true;
+            var cross = net.Line("Line 2", NetKind.El, false, 0);
+            MetroNetworks.Flat(cross, ShowcaseManifest.CrossX, 0, ShowcaseManifest.CrossX + ShowcaseManifest.ElW, ShowcaseManifest.PlotZ, top, false);
+            int tn = net.Node(NodeKind.Terminal, 464, top, Z(-60)), jn = net.Node(NodeKind.Junction, ShowcaseManifest.CrossX + 6, top, Z(-54));
+            int eS = net.Node(NodeKind.Edge, ShowcaseManifest.CrossX + 6, top, 0), eN = net.Node(NodeKind.Edge, ShowcaseManifest.CrossX + 6, top, ShowcaseManifest.PlotZ);
+            l1.Nodes.Add(tn); l1.Nodes.Add(jn);
+            cross.Nodes.Add(eS); cross.Nodes.Add(jn); cross.Nodes.Add(eN);
+            // the Junction's stair runs south from the hall's low end, down onto open ground (40 m over 80 m)
+            var st = net.Line("Stair", NetKind.Stair, false, Z(-72));
+            var run = MetroNetworks.Graded(st, 848, Z(-152), 856, Z(-72), 0, top, false, true); run.Step = 4;
+            int foot = net.Node(NodeKind.Landing, 852, 0, Z(-152));
+            st.Nodes.Add(jn); st.Nodes.Add(foot); net.Links.Add((foot, net.Ground));
+            foreach (var l in net.Lines)
+                if (l.Kind == NetKind.El)
+                    foreach (var r in l.Runs)
+                        ReserveRun(p, r);
+            g.Ends.Add(new ShowcaseInfo.End { Node = tn, Kind = EndKind.Terminal, X = 464, Z = Z(-60) });
+            g.Ends.Add(new ShowcaseInfo.End { Node = jn, Kind = EndKind.Junction, X = ShowcaseManifest.CrossX + 6, Z = Z(-54) });
+            g.Ends.Add(new ShowcaseInfo.End { Node = foot, Kind = EndKind.StairFoot, X = 852, Z = Z(-152) });
+            g.Ends.Add(new ShowcaseInfo.End { Node = eS, Kind = EndKind.Tunnel, X = ShowcaseManifest.CrossX + 6, Z = 0 });
+            g.Ends.Add(new ShowcaseInfo.End { Node = eN, Kind = EndKind.RunOut, X = ShowcaseManifest.CrossX + 6, Z = ShowcaseManifest.PlotZ });
+        }
+
+        static void ReserveRun(MetroPlan p, Run r)   // corridors: free ground under the El is reserved, as the generator does
+        {
+            for (int cz = System.Math.Max(0, r.Z0 / 8); cz < System.Math.Min(p.NZ, (r.Z1 + 7) / 8); cz++)
+                for (int cx = System.Math.Max(0, r.X0 / 8); cx < System.Math.Min(p.NX, (r.X1 + 7) / 8); cx++)
+                {
+                    int i = cz * p.NX + cx;
+                    if (p.Reserve[i] == 0) p.Reserve[i] = MetroPlan.RRail;
+                }
+        }
+
+        // Row 3: buffer stops at the dead end and an arched glass roof over the platform (the deck, canopy and sign come with the network).
+        static void Terminal(MetroPlan p)
+        {
+            int y = MetroRail.Top;
+            Bx(p, 416, y, -62, 420, y + 3, -50, Ink.Slate, true);                  // buffer stops
+            Bx(p, 418, y + 3, -64, 422, y + 4, -48, Ink.Rust);
+            for (int k = 0; k < 3; k++) Bx(p, 418 + 2 * k, y + 10 + 2 * k, -70 + 2 * k, 510 - 2 * k, y + 12 + 2 * k, -50 - 2 * k, Ink.Glass);   // the arch, in three steps up to 52
+            for (int x = 424; x < 512; x += 16) Bx(p, x, y, -72, x + 2, y + 14, -70, Ink.Slate);              // ribs
+        }
+
+        // Row 8: an arched glass roof over the Junction hall, 48 x 96 m (the decks, canopy, sign and stair come with the network).
+        static void Junction(MetroPlan p)
+        {
+            int y = MetroRail.Top;
+            for (int k = 0; k < 3; k++) Bx(p, 810 + 2 * k, y + 10 + 2 * k, -70 + 2 * k, 854 - 2 * k, y + 12 + 2 * k, 22 - 2 * k, Ink.Glass);
+            for (int z = -72; z < 24; z += 24) { Bx(p, 808, y, z, 810, y + 12, z + 2, Ink.Slate); Bx(p, 854, y, z, 856, y + 12, z + 2, Ink.Slate); }   // ribs
+        }
+
+        // ---- row 4, the Night Bazaar: containers three high, tarps over the crowd lane, nine sign kinds, the kr0 sign ----
+
+        static readonly byte[] BoxCol = { Ink.Rust, Ink.Ochre, Ink.AwnTeal, Ink.Slate, Ink.Rust, Ink.Indigo };
+        // cyber cafe, VR escape room, adult VR parlour, hugging lounge, hostess club, karaoke, capsule hotel, mahjong den, cyber clinic
+        static readonly byte[] BazaarSigns = { Ink.NeonCyan, Ink.NeonPink, Ink.NeonPink, Ink.WinWarm, Ink.NeonPink, Ink.NeonCyan, Ink.NeonCyan, Ink.WinWarm, Ink.NeonCyan };
+
+        static void Bazaar(MetroPlan p)
+        {
+            var r = new Rng(unchecked(p.Seed * 1000003 + BazaarId));
+            const int x0 = 400, x1 = 560;
+            // back rows, 12 x 6 m containers on a 16 x 10 m pitch, up to three high; the crowd lane z -60..-48 under the El stays clear
+            for (int rz = -100; rz + 6 <= -64; rz += 10)
+                for (int x = x0 + 8; x + 12 <= x1; x += 16)
+                {
+                    int n = r.Range(0, 100) < 85 ? 1 + r.Range(0, 3) : 0;
+                    for (int l = 0; l < n; l++) Bx(p, x + (l == 1 ? 1 : 0), 6 * l, rz, x + (l == 1 ? 13 : 12), 6 * l + 6, rz + 6, BoxCol[r.Range(0, BoxCol.Length)], true);
+                }
+            // the front row on the street side, two high, with the nine signs hung on it (seven columns, two of them carry a second sign above)
+            int col = 0;
+            for (int x = x0 + 8; x + 12 <= x1; x += 16)
+            {
+                if (x + 12 > 496 && x < 518) continue;   // the stair tower and its landing
+                Bx(p, x, 0, -46, x + 12, 6, -40, BoxCol[r.Range(0, BoxCol.Length)], true);
+                Bx(p, x, 6, -46, x + 12, 12, -40, BoxCol[r.Range(0, BoxCol.Length)], true);
+                Bx(p, x + 1, 6, -40, x + 11, 10, -39, BazaarSigns[col]);
+                if (col < 2) Bx(p, x + 1, 12, -40, x + 11, 16, -39, BazaarSigns[7 + col]);
+                col++;
+            }
+            // patched tarps over the lane, tied to the El's pillars: 14 m up, clear of the 12 m headroom
+            for (int x = x0; x + 24 <= x1; x += 24)
+                Bx(p, x + 2, 14, -60, x + 22, 15, -48, (x / 24 & 1) == 0 ? Ink.AwnTeal : Ink.Ochre);
+            // the terminal's stair tower: solid, 40 m, against the hall's street face
+            Bx(p, 504, 0, -48, 512, MetroRail.Top, -40, Ink.Slate, true);
+            Bx(p, 504, MetroRail.Top - 6, -40, 512, MetroRail.Top - 2, -38, Ink.NeonCyan);
+            Kr0Sign(p, 440, -38, 8);
+        }
+
+        // The kr0 sign, rebuilt in engine: two white tube letters and a 0 in brand pink #ff4f9a (Ink.NeonPink). 2 m pixels, 14 m tall.
+        static readonly string[] GlyphK = { "X...X", "X..X.", "X.X..", "XX...", "X.X..", "X..X.", "X...X" };
+        static readonly string[] GlyphR = { "XXXX.", "X...X", "X....", "X....", "X....", "X....", "X...." };
+        static readonly string[] GlyphZero = { "XXXXX", "X...X", "X...X", "X...X", "X...X", "X...X", "XXXXX" };
+
+        public static void Kr0Sign(MetroPlan p, int x, int rz, int y)
+        {
+            var glyphs = new[] { GlyphK, GlyphR, GlyphZero };
+            for (int g = 0; g < 3; g++)
+                for (int row = 0; row < 7; row++)
+                    for (int col = 0; col < 5; col++)
+                        if (glyphs[g][row][col] == 'X')
+                            Bx(p, x + g * 12 + col * 2, y + (6 - row) * 2, rz, x + g * 12 + col * 2 + 2, y + (6 - row) * 2 + 2, rz + 2, g == 2 ? Ink.NeonPink : Ink.Cream);
+        }
+
+        // ---- row 5, the Chop Shop: a 64 x 64 m garage, a 16 x 10 m shutter, crew light inside, a side stair, a roof lookout with a dish ----
+
+        static void ChopShop(MetroPlan p)
+        {
+            const int x0 = 576, x1 = 640, back = -100, front = -36, h = 24;
+            Bx(p, x0, 0, back, x1, h - 4, back + 4, Ink.Rust, true);                      // back wall
+            Bx(p, x0, 0, back + 4, x0 + 4, h - 4, front, Ink.Rust, true);                // west wall
+            Bx(p, x1 - 4, 0, back + 4, x1, h - 4, front, Ink.Rust, true);                // east wall
+            Bx(p, x0 + 4, 0, front - 4, 600, h - 4, front, Ink.Rust, true);              // front wall, west of the shutter
+            Bx(p, 616, 0, front - 4, x1 - 4, h - 4, front, Ink.Rust, true);              // and east of it
+            Bx(p, 600, 10, front - 4, 616, h - 4, front, Ink.Rust, true);                // the lintel: the opening is 16 wide, 10 high
+            Bx(p, x0, h - 4, back, x1, h, front, Ink.Slate, true);                       // roof
+            Bx(p, 600, 8, front - 4, 616, 10, front - 2, Ink.Slate);                     // the rolled-up shutter
+            // crew light inside: pink strips along the ceiling, a cyan one over the bay; a pad of pink paint at the threshold
+            Bx(p, x0 + 8, h - 6, back + 4, x1 - 8, h - 5, back + 6, Ink.NeonPink);
+            Bx(p, x0 + 8, h - 6, -68, x1 - 8, h - 5, -66, Ink.NeonPink);
+            Bx(p, x0 + 8, h - 6, -82, x1 - 8, h - 5, -80, Ink.NeonCyan);
+            Bx(p, 596, 0, front, 620, 0, front + 4, Ink.PadPaint);
+            Bx(p, 620, 11, front, 628, 20, front + 1, Ink.NeonPink);                     // the crew tag on the front
+            Bx(p, 606, 14, front, 610, 20, front + 1, Ink.NeonCyan);
+            // the side stair on the west wall: six treads up to the roof
+            for (int k = 0; k < 6; k++) Bx(p, x0 - 8, 0, back + 4 + 4 * k, x0, 4 * (k + 1), back + 8 + 4 * k, Ink.Ochre, true);
+            // the roof lookout and its dish (30 m, under the El's 32)
+            Bx(p, 620, h, -92, 632, h + 4, -84, Ink.Slate, true);
+            Bx(p, 625, h + 4, -89, 627, h + 6, -87, Ink.Slate);
+            p.Discs.Add(new Disc(626, Z(-88), 0, 4, h + 6, h + 7, Ink.Cream));
+        }
+
+        // ---- rows 6 and 7: slum lots on a 32 m pitch with 8 m alleys; laundry above 12 m ----
+
+        // Fills the rect with slum lots: blocks of 8 to 24 m lots on a 32 m pitch, the 8 m between them alleys (the last row and column run to the edge).
+        static List<int> SlumField(MetroPlan p, int id, int x0, int rz0, int x1, int rz1, Use use, Zone zone, int hLo, int hHi, int skipX0 = 0, int skipX1 = 0)
+        {
+            var rng = new Rng(unchecked(p.Seed * 1000003 + id));
+            var alleys = new List<int>();
+            int kind = 0;
+            for (int bz = rz0; bz < rz1; bz += 32)
+                for (int bx = x0; bx < x1; bx += 32)
+                {
+                    if (skipX1 > skipX0 && bx >= skipX0 && bx < skipX1 && bz == rz0) continue;   // the market square
+                    int ex = bx + 32 >= x1 ? x1 : bx + 24, ez = bz + 32 >= rz1 ? rz1 : bz + 24;
+                    for (int s = bx; s < ex;)
+                    {
+                        int w = System.Math.Min(ex - s, 8 * (1 + rng.Range(0, 3)));
+                        int roof = hLo + 8 * rng.Range(0, (hHi - hLo) / 8 + 1);
+                        var lot = MakeLot(p, s, bz, s + w, ez, roof, use, zone, SlumFacade(rng), Ink.WinWarm, Ink.Rust, Ink.Rust, 35);
+                        lot.Shop = (sbyte)(kind++ % 8);
+                        MetroBuildings.Silhouette(p, lot);
+                        s += w;
+                    }
+                }
+            for (int cz = Z(rz0) / 8; cz < Z(rz1) / 8; cz++)   // what no lot took is an alley
+                for (int cx = x0 / 8; cx < x1 / 8; cx++)
+                {
+                    int i = cz * p.NX + cx;
+                    if (p.LotId[i] != 0 || p.Kind[i] == (byte)CellKind.Street) continue;
+                    p.Kind[i] = (byte)CellKind.Street; p.Alleys.Add(i); alleys.Add(i);
+                }
+            return alleys;
+        }
+
+        static readonly byte[] SlumFacades = { Ink.Rust, Ink.AwnTeal, Ink.Ochre, Ink.Rust, Ink.Ochre };   // AwnRed is awning cloth only: it reads as State red from above
+        static byte SlumFacade(Rng r) => SlumFacades[r.Range(0, SlumFacades.Length)];
+
+        // Cables and laundry across the alleys, always above 12 m so mechs keep their headroom.
+        static void Laundry(MetroPlan p, List<int> alleys)
+        {
+            alleys.Sort();
+            int k = 0;
+            foreach (int i in alleys)
+            {
+                if (k++ % 3 != 0) continue;
+                int x = (i % p.NX) * 8, z = (i / p.NX) * 8, y = 14 + 2 * (int)(MetroBuildings.Hash(i, 3, 5) % 3);
+                p.Boxes.Add(new Box(x, y, z + 3, x + 8, y + 1, z + 5, (k & 1) == 0 ? Ink.Rail : Ink.AwnTeal));
+            }
+        }
+
+        // Shop fronts (awning and sign) on every lot, facing the street: the south side is drawn mirrored.
+        static void Shops(MetroPlan p, int firstLot, bool south)
+        {
+            for (int id = firstLot; id < p.Lots.Count; id++)
+            {
+                var lot = p.Lots[id];
+                if (lot == null || lot.Shop < 0) continue;
+                int b0 = p.Boxes.Count;
+                MetroBuildings.Shop(p, lot);
+                if (south) MirrorZ(p, b0, p.Discs.Count, lot.Z0, lot.Z1);
+            }
+        }
+
+        static void Market(MetroPlan p)
+        {
+            int first = p.Lots.Count;
+            var alleys = SlumField(p, MarketId, 656, -100, 720, -36, Use.Market, Zone.Undercity, 8, 32);
+            Shops(p, first, true);
+            Laundry(p, alleys);
+        }
+
+        static void Tenement(MetroPlan p)
+        {
+            int first = p.Lots.Count;
+            Fill(p, 528, Z(36), 560, Z(68), CellKind.Street);   // the 32 x 32 m market square at the street corner of the east end: trash heaps, a burning barrel
+            var alleys = SlumField(p, TenementId, 400, 36, 560, 100, Use.Slum, Zone.Slum, 16, 64, 528, 560);
+            p.Squares.Add(new Area(528, Z(36), 560, Z(68)));
+            MetroBuildings.Squares(p);
+            Shops(p, first, false);
+            Laundry(p, alleys);
+            // rope bridges and a trash chute: a bridge at 20 m across the alley, a chute down the back wall
+            Bx(p, 448, 20, 60, 456, 21, 68, Ink.Rail); Bx(p, 496, 22, 60, 504, 23, 68, Ink.Rail);
+            Bx(p, 404, 0, 96, 408, 40, 100, Ink.Slate);
+        }
+
+        // ---- row 9: the metro kiosk, 16 x 8 m, a stair canopy with a cyan panel, in the plinth strip ----
+
+        static void Kiosk(MetroPlan p)
+        {
+            for (int x = 768; x < 784; x += 8)
+            {
+                Bx(p, x + 1, 0, 29, x + 7, 4, 35, Ink.Slate);
+                Bx(p, x + 1, 4, 31, x + 7, 6, 33, Ink.NeonCyan);
+                p.Kiosks.Add((x + 4, Z(32)));
+            }
+        }
+
+        // ---- row 10: a residential megablock, 96 x 96 m, 200 m: twin slabs round a courtyard, a skybridge ----
+
+        static void Megablock(MetroPlan p)
+        {
+            var lot = MakeLot(p, 896, 36, 992, 132, MegaTop, Use.Mega, Zone.Stacks, Ink.Stone, Ink.WinWarm, Ink.Stone, Ink.Slate, 50);
+            MetroBuildings.Silhouette(p, lot);
+            Bx(p, 912, 120, 76, 976, 128, 92, Ink.Stone, true);   // the skybridge across the courtyard
+            for (int x = 904; x < 984; x += 16) Bx(p, x, 8, 34, x + 6, 10, 36, Ink.Slate);   // balcony and AC grid: a row of units on the street face
+        }
+
+        // ---- row 11: two ordinary 48 x 48 m blocks, Stacks and Corp ----
+
+        static void Blocks(MetroPlan p)
+        {
+            var a = MakeLot(p, 1008, 36, 1056, 84, 128, Use.Ordinary, Zone.Stacks, Ink.Stone, Ink.WinWarm, Ink.Stone, Ink.Slate, 40, true);
+            var b = MakeLot(p, 1744, 36, 1792, 84, 160, Use.Ordinary, Zone.Xenu, Ink.Cream, Ink.WinCyan, Ink.Cream, Ink.Slate, 45, true);
+            foreach (var lot in new[] { a, b })
+                for (int cz = lot.Z0 / 8; cz < lot.Z1 / 8; cz++)
+                    for (int cx = lot.X0 / 8; cx < lot.X1 / 8; cx++)
+                    {
+                        int i = cz * p.NX + cx;
+                        p.Roof[i] = (short)(lot.Roof - 8 * (int)(MetroBuildings.Hash(lot.Id, cx, cz) % 3));   // varied roof
+                    }
+            Bx(p, 1020, 128, 48, 1028, 134, 56, Ink.Slate); Bx(p, 1036, 125, 62, 1048, 128, 70, Ink.Slate);   // a tank and a vent on the roof
+        }
+
+        // ---- row 13: a police post, 32 x 48 m, a roof cradle and one red beacon ----
+
+        static void Post(MetroPlan p)
+        {
+            var lot = MakeLot(p, 1040, -84, 1072, -36, 32, Use.Post, Zone.Stacks, Ink.Slate, Ink.WinWarm, Ink.Slate, Ink.Slate, 10);
+            int x = (lot.X0 + lot.X1) / 2, z = (lot.Z0 + lot.Z1) / 2, y = lot.Roof;
+            p.Boxes.Add(new Box(x - 6, y, z - 6, x + 6, y + 2, z + 6, Ink.Pave, true));   // the drone cradle
+            p.Boxes.Add(new Box(x - 1, y + 2, z - 1, x + 1, y + 10, z + 1, Ink.Slate));
+            p.Boxes.Add(new Box(x - 1, y + 10, z - 1, x + 1, y + 12, z + 1, MetroInk.GovRed));
+        }
+
+        // ---- rows 15 to 18: the sites, the generator's own builders ----
+
+        static Site AddSite(MetroPlan p, SiteKind k, int x0, int rz0, int x1, int rz1)
+        {
+            var s = new Site { Kind = k, X0 = x0, Z0 = Z(rz0), X1 = x1, Z1 = Z(rz1) };
+            Fill(p, x0, s.Z0, x1, s.Z1, CellKind.Street, MetroPlan.RSite);   // the yard is street: units deploy straight out
+            p.Sites.Add(s);
+            return s;
+        }
+
+        static void SiteRow(MetroPlan p, SiteKind k, int x0, int rz0, int x1, int rz1)
+        {
+            var s = AddSite(p, k, x0, rz0, x1, rz1); int si = p.Sites.Count - 1;
+            switch (k)
+            {
+                case SiteKind.Factory: MetroBuildings.Factory(p, s, si); break;
+                case SiteKind.Power: s.TowerR = 36; MetroBuildings.Power(p, s, si); break;   // 72 m cooling towers, all in the west half
+                default: MetroBuildings.Data(p, s, si); break;
+            }
+        }
+
+        static void BaseRow(MetroPlan p)
+        {
+            var s = AddSite(p, SiteKind.Base, 1552, -228, 1744, -36); int si = p.Sites.Count - 1;
+            s.SpireTop = 192;
+            int b0 = p.Boxes.Count, d0 = p.Discs.Count;
+            MetroBuildings.Base(p, s, si);
+            MirrorZ(p, b0, d0, s.Z0, s.Z1);   // the gate and apron face the street (+z), the bunker and its spire stand at the far south end
+            s.GateZ = s.Z0 + s.Z1 - s.GateZ;
+        }
+
+        // ---- row 19: the hospital: cross-plan wards on a podium, the ambulance ramp, a cyan ring on the helipad ----
+
+        static void HospitalRow(MetroPlan p)
+        {
+            var lot = MakeLot(p, 1808, -132, 1904, -36, 120, Use.Hospital, Zone.Medical, Ink.Cream, Ink.WinWarm, Ink.AwnTeal, Ink.Cream, 55);
+            MetroBuildings.Silhouette(p, lot);
+            int b0 = p.Boxes.Count, d0 = p.Discs.Count;
+            MetroBuildings.Hospital(p, lot);
+            MirrorZ(p, b0, d0, lot.Z0, lot.Z1);   // the gate and its queue face the street
+            MetroBuildings.Ramps(p);
+        }
+
+        // ---- row 20: the tech HQ, a glass blade on a podium, a hologram crown, a podium ad ----
+
+        static void HqRow(MetroPlan p)
+        {
+            var lot = MakeLot(p, 1568, 36, 1664, 132, HqTop, Use.Hq, Zone.Xenu, Ink.Glass, Ink.WinCyan, Ink.Cream, Ink.Cream, 45);
+            MetroBuildings.Silhouette(p, lot);
+            MetroBuildings.Hq(p, lot);
+        }
+
+        // ---- row 21: the megacorp Uplink Crown (place.uplink-crowns): a tapering lattice, stacked dishes under one giant dish, guy cables ----
+
+        static void Crown(MetroPlan p)
+        {
+            const int cx = 1704, rz = 60;   // the 48 x 48 m plinth is x 1680..1728, z 36..84
+            Bx(p, 1680, 0, 36, 1728, 8, 84, Ink.Stone, true);   // the concrete plinth
+            // eight stages of four legs and a ring: the lattice narrows from 32 m between legs to 8 m
+            const int stages = 8, stageH = 64, top = 8 + stages * stageH;
+            for (int s = 0; s < stages; s++)
+            {
+                int y0 = 8 + s * stageH, y1 = y0 + stageH, half0 = System.Math.Max(2, 16 - 2 * s), half1 = System.Math.Max(2, 16 - 2 * (s + 1)), leg = s < 4 ? 4 : 2;
+                for (int k = 0; k < 4; k++)
+                {
+                    int sx = (k & 1) == 0 ? -1 : 1, sz = (k & 2) == 0 ? -1 : 1;
+                    // a leg is two steps per stage, so the taper reads as a slope
+                    for (int step = 0; step < 2; step++)
+                    {
+                        int h = half0 - (half0 - half1) * (step + 1) / 2, yy0 = y0 + step * stageH / 2, yy1 = yy0 + stageH / 2;
+                        Bx(p, cx + sx * h - leg / 2, yy0, rz + sz * h - leg / 2, cx + sx * h + leg / 2, yy1, rz + sz * h + leg / 2, Ink.Slate, true);
+                    }
+                }
+                // cross braces on the four faces at the stage's top
+                int e = half1 + 2;
+                Bx(p, cx - e, y1 - 2, rz - e, cx + e, y1, rz - e + 2, Ink.Slate, true); Bx(p, cx - e, y1 - 2, rz + e - 2, cx + e, y1, rz + e, Ink.Slate, true);
+                Bx(p, cx - e, y1 - 2, rz - e, cx - e + 2, y1, rz + e, Ink.Slate, true); Bx(p, cx + e - 2, y1 - 2, rz - e, cx + e, y1, rz + e, Ink.Slate, true);
+                // Ochre beacons on the legs every second stage; a cyan signal ring every third
+                if ((s & 1) == 1) foreach (var (bx, bz) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) }) Bx(p, cx + bx * half1 - 1, y1, rz + bz * half1 - 1, cx + bx * half1 + 1, y1 + 3, rz + bz * half1 + 1, Ink.Ochre);
+                if (s % 3 == 2) p.Discs.Add(new Disc(cx, Z(rz), half1 + 6, half1 + 8, y1 - 8, y1 - 6, Ink.NeonCyan));
+            }
+            // stacked dishes under one giant dish, a mast above it, one Ochre beacon at the very top
+            for (int k = 0; k < 3; k++) p.Discs.Add(new Disc(cx, Z(rz), 0, 6 + 2 * k, top + 4 + 6 * k, top + 6 + 6 * k, Ink.Cream, true));
+            p.Discs.Add(new Disc(cx, Z(rz), 0, 22, top + 26, top + 28, Ink.Cream, true));
+            p.Discs.Add(new Disc(cx, Z(rz), 22, 24, top + 28, top + 30, Ink.Slate));
+            Bx(p, cx - 1, top + 28, rz - 1, cx + 1, top + 80, rz + 1, Ink.Slate, true);
+            Bx(p, cx - 2, top + 80, rz - 2, cx + 2, top + 84, rz + 2, Ink.Ochre);
+            // guy cables: four lines stepping down from the lattice at 360 m to the plinth's corners 40 m out
+            foreach (var (gx, gz) in new[] { (-1, 0), (1, 0), (0, -1), (0, 1) })
+                for (int k = 0; k < 24; k++)
+                {
+                    int t = 24 - k, off = 6 + 24 * k / 24, y = 40 + 320 * t / 24;
+                    Bx(p, cx + gx * off - 1, y, rz + gz * off - 1, cx + gx * off + 1, y + 2, rz + gz * off + 1, Ink.Rail);
+                }
+        }
+
+        // ---- row 26: the Cross line's ends: a run-out at the north edge, a tunnel portal at the south edge ----
+
+        static void Ends(MetroPlan p, ShowcaseInfo g)
+        {
+            int y = MetroRail.Top, x0 = ShowcaseManifest.CrossX, x1 = x0 + ShowcaseManifest.ElW;
+            // run-out: pylons either side of the deck at the plot's edge, the deck carries on into the fog (nothing is drawn past the plot)
+            Bx(p, x0 - 6, 0, 500, x0 - 2, y + 8, 516, Ink.Pillar, true);
+            Bx(p, x1 + 2, 0, 500, x1 + 6, y + 8, 516, Ink.Pillar, true);
+            // tunnel portal: an edge wall 72 m wide rising to 64, with a 16 m opening and 16 m clear above the deck (deck top 40, lintel from 56)
+            int w0 = x0 - 32, w1 = x1 + 28, o0 = x0 - 2, o1 = o0 + 16;
+            Bx(p, w0, 0, -508, o0, TunnelWall, -492, Ink.Stone, true);
+            Bx(p, o1, 0, -508, w1, TunnelWall, -492, Ink.Stone, true);
+            Bx(p, o0, y + 16, -508, o1, TunnelWall, -492, Ink.Stone, true);
+            Bx(p, o0, y + 16, -492, o1, y + 18, -491, Ink.NeonCyan);   // El signage over the portal
+        }
+
+        // ---- stops ----
+
+        static void Stops(ShowcaseInfo g)
+        {
+            foreach (var r in ShowcaseManifest.BuiltRows())
+            {
+                var s = r.Slots[0];
+                int xc = (s.X0 + s.X1) / 2, side = r.Row == 2 ? 0 : s.Z0 + s.Z1 > 0 ? 1 : -1;
+                var st = new ShowcaseInfo.Stop
+                {
+                    Row = r.Row, Name = r.Name, Height = r.Height, Width = s.X1 - s.X0, Depth = s.Z1 - s.Z0, Out = side,
+                    Label = $"{r.Row}  {r.Name}  {r.SpecText}  {r.Status}",
+                };
+                if (side == 0) { st.StandX = s.X0 + 24; st.StandZ = Z(0); st.FaceX = s.X0 + 200; st.FaceZ = Z(ShowcaseManifest.ElZ0 + 6); }
+                else { st.StandX = xc; st.StandZ = Z(side > 0 ? -12 : 12); st.FaceX = xc; st.FaceZ = Z(side > 0 ? s.Z0 : s.Z1); }
+                g.Stops.Add(st);
+            }
+            g.Stops.Sort((a, b) => a.StandX != b.StandX ? a.StandX.CompareTo(b.StandX) : a.Row.CompareTo(b.Row));
+        }
+
+        // ---- plinths: 8 x 8 x 2 m, 24 m apart on the plinth strip, each by the zone it belongs to ----
+
+        // The rest of the strip (unowned: a stretch belongs to a zone, not to a row).
+        static void PlinthRest(MetroPlan p, ShowcaseInfo g)
+        {
+            var st = ShowcaseManifest.Stretches;
+            PlinthStretch(p, g, st[0], 640, 880);
+            for (int k = 1; k < st.Length; k++) PlinthStretch(p, g, st[k], st[k].X0, st[k].X1);
+        }
+
+        static void PlinthStretch(MetroPlan p, ShowcaseInfo g, Stretch st, int xa, int xb)
+        {
+            int zc = st.North ? 32 : -32;   // centre of the strip: 28..36 or -36..-28
+            int n = 0;
+            for (int x = 408; x + 8 <= st.X1; x += 24)   // one grid for the whole strip, 24 m apart
+            {
+                if (x < st.X0) continue;
+                n++;
+                if (x < xa || x + 8 > xb) continue;
+                Bx(p, x, 0, zc - 4, x + 8, 2, zc + 4, Ink.Stone, true);
+                g.Plinths.Add((x + 4, Z(zc), 0));
+                PlinthObject(p, st, n - 1, x, zc);
+            }
+        }
+
+        static void PlinthObject(MetroPlan p, Stretch st, int n, int x, int zc)
+        {
+            int cx = x + 4;
+            switch (st.Name)
+            {
+                case "Undercity":
+                    switch (n % 5)
+                    {
+                        case 0: Bx(p, cx - 3, 2, zc - 3, cx + 3, 8, zc + 3, Ink.Rust, true); Bx(p, cx - 2, 8, zc - 2, cx + 1, 10, zc + 1, Ink.Ochre); break;   // trash heap
+                        case 1: Bx(p, cx - 1, 2, zc - 1, cx + 1, 4, zc + 1, Ink.Rust, true); Bx(p, cx - 1, 4, zc - 1, cx + 1, 5, zc + 1, Ink.WinWarm); break;   // burning barrel
+                        case 2: p.Discs.Add(new Disc(cx, Z(zc), 0, 2, 2, 3, Ink.Slate)); Bx(p, cx - 1, 3, zc - 1, cx + 1, 5, zc + 1, Ink.Cream); break;       // steaming manhole
+                        case 3: Bx(p, cx - 3, 2, zc - 1, cx + 3, 4, zc + 1, Ink.Rust); break;                                                             // bench
+                        default: Bx(p, cx - 4, 2, zc - 1, cx + 4, 8, zc, Ink.Slate, true); Bx(p, cx - 3, 3, zc, cx + 1, 7, zc + 1, Ink.NeonPink); Bx(p, cx + 1, 4, zc, cx + 3, 6, zc + 1, Ink.NeonCyan); break;   // wall panel with the fist-in-gear tag
+                    }
+                    break;
+                case "Stacks":
+                    switch (n % 3)
+                    {
+                        case 0: Bx(p, cx - 1, 2, zc - 1, cx + 1, 7, zc + 1, Ink.Slate); Bx(p, cx - 1, 7, zc - 1, cx + 2, 8, zc + 1, MetroInk.Sodium); break;      // lamp post 6 m
+                        case 1: for (int v = 0; v < 3; v++) Bx(p, cx - 3 + v * 2 + (v > 0 ? 0 : 0), 2, zc - 1, cx - 3 + v * 2 + 2, 5, zc + 1, v == 1 ? Ink.NeonCyan : Ink.Slate, true); break;   // three vending machines
+                        default: Bx(p, cx - 2, 2, zc - 2, cx + 2, 6, zc + 2, Ink.Slate, true); Bx(p, cx - 2, 6, zc - 2, cx + 2, 7, zc + 2, Ink.NeonCyan); break;   // kiosk 3.5 m
+                    }
+                    break;
+                case "Foundry":
+                    if (n == 10) { Bx(p, cx - 4, 2, zc - 1, cx + 4, 26, zc, Ink.Stone, true); break; }   // the facade wall panel (trim comes with the kit)
+                    switch (n % 8)
+                    {
+                        case 0: Bx(p, cx - 6, 2, zc - 3, cx + 6, 8, zc + 3, Ink.Rust, true); break;                                                              // container 12 x 6 x 6
+                        case 1: Bx(p, cx - 8, 2, zc - 1, cx + 8, 4, zc + 1, Ink.Rust); Bx(p, cx - 8, 4, zc - 1, cx - 6, 8, zc + 1, Ink.Rust); break;           // pipe run
+                        case 2: p.Discs.Add(new Disc(cx, Z(zc), 0, 4, 2, 10, Ink.Slate, true)); break;                                                           // water tank 8 m
+                        case 3: Bx(p, cx - 3, 2, zc - 2, cx + 3, 5, zc + 2, Ink.Slate, true); break;                                                             // AC bank
+                        case 4: Bx(p, cx - 1, 2, zc - 1, cx + 1, 8, zc + 1, Ink.Slate); p.Discs.Add(new Disc(cx, Z(zc), 0, 4, 8, 9, Ink.Cream)); break;           // dish on a post
+                        case 5: Bx(p, cx - 1, 2, zc - 1, cx + 1, 14, zc + 1, Ink.Slate); Bx(p, cx - 3, 10, zc, cx + 3, 11, zc + 1, Ink.Slate); break;           // antenna mast 12 m
+                        case 6: p.Discs.Add(new Disc(cx, Z(zc), 0, 3, 2, 4, Ink.Ochre, true)); Bx(p, cx - 1, 2, zc - 1, cx + 1, 5, zc + 1, Ink.Slate); break;     // cable reel
+                        default: Bx(p, cx - 1, 2, zc - 1, cx + 1, 26, zc + 1, Ink.Pillar, true); Bx(p, cx - 4, 22, zc - 1, cx + 4, 23, zc + 1, Ink.Pillar); break;   // pylon 24 m
+                    }
+                    break;
+                case "Base":
+                    switch (n % 5)
+                    {
+                        case 0: Bx(p, cx - 3, 2, zc - 1, cx + 3, 4, zc + 1, MetroInk.GovRed, true); break;                                                       // red barricade
+                        case 1: Bx(p, cx - 6, 2, zc - 1, cx + 6, 5, zc + 1, Ink.Slate, true); Bx(p, cx - 6, 3, zc - 1, cx - 2, 4, zc + 1, Ink.Ochre); break;     // stencilled barrier 12 x 3 x 2
+                        case 2: Bx(p, cx - 1, 2, zc - 1, cx + 1, 4, zc + 1, Ink.Slate); break;                                                                  // bollard, unlit
+                        case 3: Bx(p, cx - 1, 2, zc - 1, cx + 1, 10, zc + 1, Ink.Slate, true); Bx(p, cx - 1, 9, zc - 3, cx + 1, 10, zc + 3, Ink.Pave); break;     // drone charging post 8 m
+                        default: Bx(p, cx - 3, 2, zc - 3, cx + 3, 8, zc + 3, Ink.Slate, true); Bx(p, cx - 1, 6, zc + 3, cx + 1, 7, zc + 4, MetroInk.GovRed); break; // wall turret
+                    }
+                    break;
+                case "Corp":
+                    switch (n % 3)
+                    {
+                        case 0: Bx(p, cx - 6, 8, zc - 1, cx + 6, 9, zc, Ink.Slate); Bx(p, cx - 6, 2, zc - 1, cx - 5, 8, zc, Ink.Slate); Bx(p, cx + 5, 2, zc - 1, cx + 6, 8, zc, Ink.Slate); Bx(p, cx - 5, 3, zc - 1, cx + 5, 8, zc, Ink.NeonCyan); break;   // billboard frame with an ad
+                        case 1: Bx(p, cx - 4, 2, zc - 1, cx - 3, 8, zc, Ink.Slate); Bx(p, cx + 3, 2, zc - 1, cx + 4, 8, zc, Ink.Slate); Bx(p, cx - 4, 8, zc - 1, cx + 4, 14, zc, Ink.NeonCyan); break;              // rooftop frame
+                        default: Bx(p, cx - 5, 2, zc - 1, cx + 5, 10, zc, Ink.Rust, true); Bx(p, cx - 2, 4, zc, cx + 2, 8, zc + 1, Ink.NeonCyan); break;                                                          // torn tagged board
+                    }
+                    break;
+            }
+        }
+    }
+}

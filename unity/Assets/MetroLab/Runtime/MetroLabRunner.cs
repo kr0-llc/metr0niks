@@ -29,6 +29,8 @@ namespace Metr0niks.MetroLab
         public VolumeProfile InkVolume;   // Rendering/InkVolume.asset
         public Camera Cam;                // Slice 2: set by CityLevel before Start; empty = Camera.main (the scene run on its own)
         public Light Sun;                 // likewise; empty = any directional light, or a new Moon
+        public System.Func<MetroPlan> PlanSource;   // a hand-laid plan (Showcase Street); empty = the generator on Settings and Seed
+        public bool NoPanel;              // no F2 controls and no status box (the level draws its own)
 
         public MetroPlan Plan { get; private set; }
         public double PlanMs, RegenMs;   // the plan alone; the plan plus the 512 m skyline tiles
@@ -68,7 +70,7 @@ namespace Metr0niks.MetroLab
             sun = Sun != null ? Sun : FindAnyObjectByType<Light>();
             if (sun == null || sun.type != LightType.Directional) { sun = new GameObject("Moon").AddComponent<Light>(); sun.type = LightType.Directional; }
             if (GetComponent<MetroStreetLights>() == null) gameObject.AddComponent<MetroStreetLights>();
-            panel = GetComponent<MetroControlsPanel>(); if (panel == null) panel = gameObject.AddComponent<MetroControlsPanel>();
+            if (!NoPanel) { panel = GetComponent<MetroControlsPanel>(); if (panel == null) panel = gameObject.AddComponent<MetroControlsPanel>(); }
             if (GetComponent<MetroOverlays>() == null) gameObject.AddComponent<MetroOverlays>();
             SetupLook();
             root = new GameObject("chunks").transform; root.SetParent(transform, false);   // under the runner, so a level swap is one destroy
@@ -134,7 +136,7 @@ namespace Metr0niks.MetroLab
             while (done.TryDequeue(out _)) { }
             var sw = Stopwatch.StartNew();
             Settings.Seed = Seed;
-            Plan = MetroPlan.Generate(Settings);
+            Plan = PlanSource != null ? PlanSource() : MetroPlan.Generate(Settings);
             PlanMs = sw.Elapsed.TotalMilliseconds;
             chunks = Plan.ChunksX; chunksZ = Plan.ChunksZ;
             BuildSkyline();
@@ -337,7 +339,7 @@ namespace Metr0niks.MetroLab
 
         void OnGUI()
         {
-            if (Plan == null || hidePanel) return;
+            if (Plan == null || hidePanel || NoPanel) return;
             GUI.matrix = Matrix4x4.Scale(Vector3.one * Mathf.Max(1, Screen.height / 900f));
             GUILayout.BeginArea(new Rect(10, 10, 380, 150), GUI.skin.box);
             GUILayout.Label($"Metro Lab  seed {Seed}  {Plan.SizeX} x {Plan.SizeZ} m   {fpsAvg:0} fps");

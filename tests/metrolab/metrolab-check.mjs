@@ -94,6 +94,43 @@ else {
     if (/m_Script:/.test(text)) fail(`${f} carries a script; the sandbox must load without any FrameMech component`);
   }
 }
+// Showcase Street (Slice 3): the hand-written manifest (Gen/Showcase/ShowcaseManifest.cs) is tied to design/city-planning.md section 4. Every row of the
+// doc's table must be in the manifest, with every spec id it names, every canon image on disk, and the same status words ("canon name" or "proposed").
+{
+  const manifest = join(lab, 'Gen', 'Showcase', 'ShowcaseManifest.cs');
+  const doc = 'design/city-planning.md';
+  if (!existsSync(manifest)) fail(`${manifest} is missing`);
+  else if (!existsSync(doc)) fail(`${doc} is missing`);
+  else {
+    const src = readFileSync(manifest, 'utf8');
+    const lines = new Map();
+    for (const m of src.matchAll(/^\s*R\((\d+), "([^"]+)",.*$/gm)) lines.set(Number(m[1]), m[0]);
+    const sec = readFileSync(doc, 'utf8').split(/^## 4\./m)[1]?.split(/^## 5\./m)[0] ?? '';
+    const rows = sec.split(String.fromCharCode(10)).filter((l) => /^\| \d+ \|/.test(l));
+    const canonDir = 'art/levels/megacity/canon';
+    if (rows.length !== 26) fail(`${doc} section 4 has ${rows.length} table rows, not 26`);
+    if (lines.size !== 26) fail(`the manifest has ${lines.size} rows, not 26`);
+    for (const row of rows) {
+      const cells = row.split('|').map((c) => c.trim());
+      const n = Number(cells[1]); const line = lines.get(n);
+      if (!line) { fail(`manifest row ${n} (${cells[2]}) is missing`); continue; }
+      const specCell = cells[6] ?? '';
+      for (const id of specCell.match(/\b\d{3}\b/g) ?? []) {
+        if (!new RegExp(`"${id}"`).test(line)) fail(`manifest row ${n} lacks spec ${id}`);
+        if (!readdirSync('art/specs').some((f) => f.startsWith(`ASSET-${id}`))) fail(`row ${n}: art/specs/ASSET-${id}*.md does not exist`);
+      }
+      for (const m of specCell.matchAll(/`([a-z0-9-]+(?:\.jpg)?)`/g)) {
+        const name = m[1].endsWith('.jpg') ? m[1] : `${m[1]}-v1.jpg`;
+        if (!line.includes(`"${name}"`)) fail(`manifest row ${n} lacks canon image ${name}`);
+        if (!existsSync(join(canonDir, name))) fail(`row ${n}: ${canonDir}/${name} does not exist`);
+      }
+      for (const m of line.matchAll(/"([a-z0-9-]+-v\d+\.jpg)"/g)) if (!existsSync(join(canonDir, m[1]))) fail(`manifest row ${n}: canon image ${m[1]} is not on disk`);
+      if (/No canon art|No canon sheet/.test(specCell) && /"\w[\w-]*-v\d+\.jpg"/.test(line)) fail(`manifest row ${n} names a canon image the doc says does not exist`);
+      if (!/"(proposed|canon name)"/.test(line)) fail(`manifest row ${n} has no status`);
+      if (/`place\.[a-z-]+`/.test(cells[2]) && !/"canon name"/.test(line)) fail(`manifest row ${n}: a name with a lore id is a canon name`);
+    }
+  }
+}
 const ebs = 'unity/ProjectSettings/EditorBuildSettings.asset';
 if (existsSync(ebs) && /MetroLab/.test(readFileSync(ebs, 'utf8'))) fail('the MetroLab scene is in Build Settings');
 

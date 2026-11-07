@@ -13,8 +13,8 @@ namespace Metr0niks.MetroLab.Levels
     // shares: the fly camera keys (WASD in MetroCamera; 1 to 5 here), the 6.5 m marker (M), the seed keys ([ ] R) and the overlays.
     public sealed class MetroLevelHost : MonoBehaviour
     {
-        public const int Hardlight = 0, Sandbox = 1, City = 2;
-        public static readonly string[] Names = { "Hardlight level", "FrameMech sandbox", "Procedural city" };
+        public const int Hardlight = 0, Sandbox = 1, City = 2, Showcase = 3;
+        public static readonly string[] Names = { "Hardlight level", "FrameMech sandbox", "Procedural city", "Showcase Street" };
         public const int DefaultLevel = Hardlight;   // loads on Play (kr0, 2026-11-07)
 
         public VolumeProfile InkVolume;              // Rendering/InkVolume.asset, for the city's bloom
@@ -54,7 +54,7 @@ namespace Metr0niks.MetroLab.Levels
                 if (cam.GetComponent<MetroCamera>() == null) cam.gameObject.AddComponent<MetroCamera>();
             }
             SceneMoon = FindAnyObjectByType<Light>();
-            Levels = new IMetroLevel[] { new HardlightLevel(this), new FrameSandboxLevel(this), new CityLevel(this) };
+            Levels = new IMetroLevel[] { new HardlightLevel(this), new FrameSandboxLevel(this), new CityLevel(this), new ShowcaseLevel(this) };
             Marker = LevelMarker.Build(); Marker.transform.SetParent(transform, false); Marker.SetActive(false);
             Overlays = gameObject.AddComponent<LevelOverlays>();
             savedVolume = AudioListener.volume;
@@ -231,7 +231,7 @@ namespace Metr0niks.MetroLab.Levels
             GUI.Label(new Rect(W / 2 - 500, H - 26, 1000, 22), keysText, footer);
             if (PickerOpen)
             {
-                GUILayout.BeginArea(new Rect(W / 2 - 150, H / 2 - 90, 300, 180), GUI.skin.box);
+                GUILayout.BeginArea(new Rect(W / 2 - 150, H / 2 - 110, 300, 220), GUI.skin.box);
                 GUILayout.Label("Levels  (click, or Up/Down and Enter)");
                 for (int i = 0; i < Names.Length; i++)
                     if (GUILayout.Button((i == pick ? "> " : "  ") + Names[i] + (i == Index ? "   (loaded)" : ""), GUILayout.Height(30))) { Load(i); PickerOpen = false; }

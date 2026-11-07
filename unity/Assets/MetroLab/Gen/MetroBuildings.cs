@@ -11,6 +11,8 @@ namespace Metr0niks.MetroLab
     {
         public SiteKind Kind; public int X0, Z0, X1, Z1;
         public int Towers, TowerTop, Chimneys, Halls, Cradles, Bays, HeavyDoor, SpireLights;
+        public int TowerR;     // 0: the power plant sizes its cooling towers from the site; set, they have exactly this radius (Showcase Street keeps them in the west half)
+        public int SpireTop;   // 0: the base draws a random spire height; set, it draws exactly this (Showcase Street)
         public int GateX, GateZ;   // the hangar gate (base) on the apron street
     }
 
@@ -456,7 +458,12 @@ namespace Metr0niks.MetroLab
             }
             if (lot.Use != Use.Ordinary) { lot.Setback = false; lot.Neon = lot.Use == Use.Hq; }
             lot.Roof = System.Math.Min(lot.Roof, MetroPlan.HeightCap);
-            // per-cell roofs carry the silhouette
+            Silhouette(p, lot);
+        }
+
+        // Per-cell roofs carry the silhouette (a stepped ziggurat, a blade on a podium, a cross of wards, rooftop shacks).
+        internal static void Silhouette(MetroPlan p, Lot lot)
+        {
             int cx0 = lot.X0 / 8, cz0 = lot.Z0 / 8, cw = (lot.X1 - lot.X0) / 8, cd = (lot.Z1 - lot.Z0) / 8;
             for (int cz = cz0; cz < cz0 + cd; cz++)
                 for (int cx = cx0; cx < cx0 + cw; cx++)
@@ -629,7 +636,7 @@ namespace Metr0niks.MetroLab
                 B.Add(new Box(x, 0, z, x + 2, 4, z + 2, MetroInk.Sodium));
         }
 
-        static void Hq(MetroPlan p, Lot l)
+        internal static void Hq(MetroPlan p, Lot l)
         {
             var B = p.Boxes; int y = Capped(p, l, (l.X0 + l.X1) / 2, (l.Z0 + l.Z1) / 2);
             Ring(B, l.X0 + 8, l.Z0 + 8, l.X1 - 8, l.Z1 - 8, y, Ink.Holo, 4);           // the hologram crown
@@ -637,7 +644,7 @@ namespace Metr0niks.MetroLab
             B.Add(new Box(l.X0, 8, l.Z0 - 2, l.X0 + System.Math.Min(32, l.X1 - l.X0), 14, l.Z0, (l.Id & 1) == 0 ? Ink.NeonPink : Ink.NeonCyan));   // podium ad
         }
 
-        static void Hospital(MetroPlan p, Lot l)
+        internal static void Hospital(MetroPlan p, Lot l)
         {
             var B = p.Boxes; int cx = (l.X0 + l.X1) / 2, cz = (l.Z0 + l.Z1) / 2, y = Capped(p, l, cx, cz);
             p.Discs.Add(new Disc(cx, cz, 12, 16, y, y + 1, Ink.NeonCyan));   // the helipad ring (a ring glyph, never a red cross)
@@ -649,7 +656,7 @@ namespace Metr0niks.MetroLab
         static readonly byte[] Awnings = { Ink.AwnRed, Ink.Rust, Ink.Ochre, Ink.AwnTeal, Ink.Glass, Ink.Slate, Ink.Indigo, Ink.Cream };
         static readonly byte[] Signs = { Ink.NeonPink, Ink.NeonCyan, Ink.WinWarm, Ink.NeonCyan, Ink.NeonCyan, Ink.NeonCyan, Ink.NeonPink, MetroInk.Sodium };
 
-        static void Shop(MetroPlan p, Lot l)
+        internal static void Shop(MetroPlan p, Lot l)
         {
             if (l.Shop < 0 || !p.InCity(l.X0, l.Z0) || p.LotId[p.CellIndex(l.X0, l.Z0)] != l.Id) return;
             int k = l.Shop, x0 = l.X0, x1 = System.Math.Min(l.X1, l.X0 + 24);
@@ -671,7 +678,7 @@ namespace Metr0niks.MetroLab
             }
         }
 
-        static void Squares(MetroPlan p)
+        internal static void Squares(MetroPlan p)
         {
             var B = p.Boxes; int n = p.Settings.Trash;
             foreach (var a in p.Squares)
@@ -687,7 +694,7 @@ namespace Metr0niks.MetroLab
         }
 
         // Cables and laundry across the alleys, always above 12 m so mechs keep their headroom.
-        static void Cables(MetroPlan p)
+        internal static void Cables(MetroPlan p)
         {
             int k = 0;
             var alleys = new List<int>(p.Alleys); alleys.Sort();
@@ -699,7 +706,7 @@ namespace Metr0niks.MetroLab
             }
         }
 
-        static void Factory(MetroPlan p, Site s, int si)
+        internal static void Factory(MetroPlan p, Site s, int si)
         {
             var B = p.Boxes; var r = new Rng(unchecked(p.Seed * 1000003 + 950000 + si));
             int w = s.X1 - s.X0, d = s.Z1 - s.Z0;
@@ -736,11 +743,11 @@ namespace Metr0niks.MetroLab
         }
 
         // Hyperboloid cooling towers (stacked rings, waist at 2/3 height), a reactor dome, halls and a switchyard.
-        static void Power(MetroPlan p, Site s, int si)
+        internal static void Power(MetroPlan p, Site s, int si)
         {
             var B = p.Boxes; var r = new Rng(unchecked(p.Seed * 1000003 + 960000 + si));
             int w = s.X1 - s.X0, d = s.Z1 - s.Z0;
-            int towers = 3 + r.Range(0, 2), rb = System.Math.Max(24, System.Math.Min(w, d) / 7);
+            int towers = 3 + r.Range(0, 2), rb = s.TowerR > 0 ? s.TowerR : System.Math.Max(24, System.Math.Min(w, d) / 7);
             for (int t = 0; t < towers; t++)
             {
                 int cx = s.X0 + rb + 16 + (t % 2) * (2 * rb + 24), cz = s.Z0 + rb + 16 + (t / 2) * (2 * rb + 24);
@@ -762,7 +769,7 @@ namespace Metr0niks.MetroLab
             for (int x = s.X0 + 16; x < s.X1 - 16; x += 24) B.Add(new Box(x, 0, s.Z0 + 4, x + 2, 24, s.Z0 + 6, Ink.Pillar));   // pylons
         }
 
-        static void Data(MetroPlan p, Site s, int si)
+        internal static void Data(MetroPlan p, Site s, int si)
         {
             var B = p.Boxes; var r = new Rng(unchecked(p.Seed * 1000003 + 970000 + si));
             int halls = System.Math.Min(6, System.Math.Max(3, (s.Z1 - s.Z0 - 32) / 56)), pitch = (s.Z1 - s.Z0 - 32) / halls;
@@ -781,7 +788,7 @@ namespace Metr0niks.MetroLab
 
         // The security base: a command bunker with the searchlight spire, a drone hive with launch cradles, a row of
         // mech hangar bays (one heavy 40 m door for the Warden) opening onto an apron and a gate to the street.
-        static void Base(MetroPlan p, Site s, int si)
+        internal static void Base(MetroPlan p, Site s, int si)
         {
             var B = p.Boxes; var r = new Rng(unchecked(p.Seed * 1000003 + 980000 + si));
             int w = s.X1 - s.X0, d = s.Z1 - s.Z0;
@@ -791,6 +798,7 @@ namespace Metr0niks.MetroLab
             B.Add(new Box(bx + 8, 16, bz + 8, bx + 56, bh, bz + 56, Ink.Slate, true));
             B.Add(new Box(bx + 8, 12, bz + 6, bx + 56, 14, bz + 8, Ink.Ochre));   // hazard band
             int sh = bh + 64 + 8 * r.Range(0, 8);
+            if (s.SpireTop > 0) sh = s.SpireTop;
             p.Discs.Add(new Disc(bx + 32, bz + 32, 0, 3, bh, sh, Ink.Slate, true));
             for (int a = 0; a < 360; a += 30)
             {
@@ -905,14 +913,20 @@ namespace Metr0niks.MetroLab
                 bool close = p.Spires.Exists(s => System.Math.Max(System.Math.Abs(s.x - x), System.Math.Abs(s.z - z)) < (p.Spires.Count < min ? sp / 2 : sp));
                 if (close) continue;
                 int top = 64 + 8 * r.Range(0, 13);
-                p.Boxes.Add(new Box(x + 2, 0, z + 2, x + 6, top, z + 6, Ink.Slate));
-                for (int k = 0; k < 6; k++)
-                {
-                    int ox = (k % 3) * 3 - 1, oz = (k / 3) * 4;
-                    p.Boxes.Add(new Box(x + ox, top - oz, z + 1 + (k & 1) * 4, x + ox + 2, top - oz + 2, z + 3 + (k & 1) * 4, (k & 1) == 0 ? MetroInk.GovRed : Ink.WinWarm));
-                }
-                p.Spires.Add((x + 4, z + 4));
+                SpireAt(p, x, z, top);
             }
+        }
+
+        // One surveillance spire in the 8 x 8 m cell at (x, z): a mast and a cluster of searchlights.
+        internal static void SpireAt(MetroPlan p, int x, int z, int top)
+        {
+            p.Boxes.Add(new Box(x + 2, 0, z + 2, x + 6, top, z + 6, Ink.Slate));
+            for (int k = 0; k < 6; k++)
+            {
+                int ox = (k % 3) * 3 - 1, oz = (k / 3) * 4;
+                p.Boxes.Add(new Box(x + ox, top - oz, z + 1 + (k & 1) * 4, x + ox + 2, top - oz + 2, z + 3 + (k & 1) * 4, (k & 1) == 0 ? MetroInk.GovRed : Ink.WinWarm));
+            }
+            p.Spires.Add((x + 4, z + 4));
         }
     }
 }

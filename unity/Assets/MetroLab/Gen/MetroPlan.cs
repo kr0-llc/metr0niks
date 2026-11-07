@@ -45,6 +45,8 @@ namespace Metr0niks.MetroLab
             RHighway = 9, RRail = 10, RSite = 11;
 
         public readonly int Seed;
+        public int YMax = HeightCap;             // the tallest voxel layer a chunk holds (the Showcase raises it for the Crown)
+        public ShowcaseInfo Gallery;             // non-null on Showcase Street's plan: its stops, owners and line ends
         public readonly byte[] Kind;
         public readonly int[] LotId;
         public readonly short[] Roof;
@@ -110,6 +112,9 @@ namespace Metr0niks.MetroLab
             ChunksX = SizeX / ChunkM; ChunksZ = SizeZ / ChunkM;
             Kind = new byte[NX * NZ]; LotId = new int[NX * NZ]; Roof = new short[NX * NZ]; Reserve = new byte[NX * NZ];
         }
+
+        // A plan with nothing in it, for a hand-laid level (Showcase Street). Skips Clamped(): the plot is 1024 m wide and the knob floor is 1280.
+        internal static MetroPlan Blank(MetroSettings settings) => new MetroPlan(settings);
 
         // Today's plan (Legacy settings).
         public static MetroPlan Generate(int seed) => Generate(MetroSettings.Legacy(seed));
@@ -538,7 +543,7 @@ namespace Metr0niks.MetroLab
 
         // ---- macro nav ----
 
-        void BuildNav()
+        internal void BuildNav()
         {
             var blocks = new List<Span>[NX * NZ];
             var decks = new List<int>[NX * NZ];   // deck tops (Nav boxes) over each cell

@@ -10,7 +10,7 @@ namespace Metr0niks.MetroLab
     public static class MetroChunks
     {
         public static VoxelGrid Chunk(MetroPlan p, int cx, int cz, int vm) =>
-            Window(p, cx * MetroPlan.ChunkM, cz * MetroPlan.ChunkM, (cx + 1) * MetroPlan.ChunkM, (cz + 1) * MetroPlan.ChunkM, vm, MetroPlan.HeightCap);
+            Window(p, cx * MetroPlan.ChunkM, cz * MetroPlan.ChunkM, (cx + 1) * MetroPlan.ChunkM, (cz + 1) * MetroPlan.ChunkM, vm, p.YMax);
 
         public static VoxelGrid Window(MetroPlan p, int x0, int z0, int x1, int z1, int vm, int yTop)
         {

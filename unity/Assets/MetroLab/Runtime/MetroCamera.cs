@@ -9,6 +9,8 @@ namespace Metr0niks.MetroLab
     {
         public float Speed = 40;
         public float Yaw, Pitch;
+        public System.Func<Vector3, Vector3, Vector3> WalkStep;   // set: on foot (Showcase Street's V). Given the position and the wished move, it returns the new position, eye height included
+        public float WalkSpeed = 8f;
         Camera cam;
 
         void Awake() { cam = GetComponent<Camera>(); Debug.Assert(cam != null, nameof(cam), this); }
@@ -36,6 +38,18 @@ namespace Metr0niks.MetroLab
                 if (Mathf.Abs(s) > .01f) Speed = Mathf.Clamp(Speed * (s > 0 ? 1.15f : 1 / 1.15f), 5, 400);
             }
             var rot = Quaternion.Euler(Pitch, Yaw, 0);
+            if (WalkStep != null)
+            {
+                var wish = Vector3.zero;
+                if (kb != null)
+                {
+                    if (kb.wKey.isPressed) wish += Vector3.forward; if (kb.sKey.isPressed) wish += Vector3.back;
+                    if (kb.aKey.isPressed) wish += Vector3.left; if (kb.dKey.isPressed) wish += Vector3.right;
+                }
+                wish = Quaternion.Euler(0, Yaw, 0) * wish.normalized * WalkSpeed * dt;
+                transform.SetPositionAndRotation(WalkStep(transform.position, wish), rot);
+                return;
+            }
             var move = Vector3.zero;
             if (kb != null)
             {

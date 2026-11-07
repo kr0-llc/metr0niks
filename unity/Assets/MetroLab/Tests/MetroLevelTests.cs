@@ -16,10 +16,19 @@ namespace Metr0niks.MetroLab.Tests
 
         // ---- the picker
 
-        [Test] public void Picker_ListsHardlightFirst_ThenTheSandbox_ThenTheCity()
+        [Test] public void Picker_ListsHardlightFirst_ThenTheSandbox_TheCity_AndShowcaseStreetLast()
         {
-            CollectionAssert.AreEqual(new[] { "Hardlight level", "FrameMech sandbox", "Procedural city" }, MetroLevelHost.Names);
-            Assert.AreEqual(0, MetroLevelHost.Hardlight); Assert.AreEqual(1, MetroLevelHost.Sandbox); Assert.AreEqual(2, MetroLevelHost.City);
+            CollectionAssert.AreEqual(new[] { "Hardlight level", "FrameMech sandbox", "Procedural city", "Showcase Street" }, MetroLevelHost.Names);
+            Assert.AreEqual(0, MetroLevelHost.Hardlight); Assert.AreEqual(1, MetroLevelHost.Sandbox); Assert.AreEqual(2, MetroLevelHost.City); Assert.AreEqual(3, MetroLevelHost.Showcase);
+            Assert.AreEqual(MetroLevelHost.Names[MetroLevelHost.Showcase], new ShowcaseLevel(null).Name);
+        }
+
+        [Test] public void Showcase_HasNoSeed_AndLeavesTheSeedKeysAlone()
+        {
+            var s = new ShowcaseLevel(null);
+            Assert.IsFalse(s.HasSeed, "[ ] step stops here and R does nothing");
+            Assert.IsFalse(s.OwnsPanelKey); Assert.IsFalse(s.OwnsOverlays);
+            StringAssert.Contains("[ ] stop", s.Keys); StringAssert.Contains("V walk", s.Keys);
         }
 
         [Test] public void Levels_NameThemselvesFromThePicker()
