@@ -134,7 +134,7 @@ Accepted by the architect, as `design/city-planning.md` section 6 left open. The
 | Frame | 60 fps at 1080p, at most 1.5 M triangles. Last verify 236 to 329 fps at 1080p (2026-11-02) |
 | Level swap *(Slice 2)* | About 3 s, measured per level |
 | Kit *(Slice 3)* | Must keep that budget; instanced, near the camera only |
-| Hardlight build | No growth from this work. Slice 1 compares a Hardlight build before and after: size and whether any `Metr0niks.MetroLab` assembly is in it. If one survives stripping, the fallback is `includePlatforms: ["Editor"]`, after a check that the scene's MonoBehaviours still load from an Editor-only assembly |
+| Hardlight build | Verified 2026-11-07 (Slice 1): Metro Lab's three runtime DLLs (`Metr0niks.MetroLab.Gen`, `.Rendering`, `.Runtime`, about 185 KB) survive Medium stripping and ship in Hardlight builds, like the other prototypes' (Assembly-CSharp, CircuitForms, FrameMech, ProtofactorMech, Voxel2, Hardlight.Lab). Waived for Slice 1 as the project norm; no Metro Lab asset is packed. Stripping every prototype assembly from Hardlight builds is one follow-up for all of them (for example a `UNITY_EDITOR` define constraint or a build-time define), listed on `BOARD.md` under "Next for the crew". The `includePlatforms: ["Editor"]` fallback is not adopted |
 
 ## 12 Technical risks
 

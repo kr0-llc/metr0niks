@@ -2,7 +2,7 @@
 
 Updated Nov 7, 2026 · architect, for kr0 · A lab, not a build of the GDD's rules: no combat, no Netsight, nothing played. It loads and shows whole levels (kr0, 2026-11-07): Hardlight's real level, the FrameMech sandbox and the procedural city from the start, Showcase Street later. City rules are in `design/city-planning.md` (all proposed); this file holds what is specific to the build. Technical design: `design/prototypes/metrolab-tdd.md`. Handoff: `research/2026-11-07-metro-lab-handoff.md`. Plans: `BOARD.md`, "Metro Lab: plans".
 
-**Status.** The code lives in `unity/Assets/MetroLab/` and compiles by default (Slice 1, 2026-11-07, TDD-D32 accepted). Everything below marked *(Slice 2)*, *(Slice 3)* or *(Slice 4)* is planned, not built. Slice 2 waits on TDD-D33.
+**Status.** The code lives in `unity/Assets/MetroLab/` and compiles by default (Slice 1, 2026-11-07, TDD-D32 accepted; verified Done 2026-11-07: scene starts, 0 console errors, capture `art/metro-lab/slice1-verify.png`). Everything below marked *(Slice 2)*, *(Slice 3)* or *(Slice 4)* is planned, not built. Slice 2 builds on TDD-D33 (Accepted). Known gap: its runtime DLLs ship in Hardlight builds like the other prototypes (TDD section 11).
 
 ## What it is
 
