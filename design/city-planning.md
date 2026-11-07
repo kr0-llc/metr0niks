@@ -1,6 +1,6 @@
 # Metr0niks city planning
 
-Nov 7, 2026 · city-planner, for kr0 · Source of truth for city layout in **Metro Lab**, a prototype with three jobs (kr0, 2026-11-07): a level-design lab for Hardlight-scale spaces, procedural maps, and a showcase of buildings and objects. Code moves from `unity/Assets/Legacy/MetroLab/` to `unity/Assets/MetroLab/`; the handoff is `research/2026-11-07-metro-lab-handoff.md`. Not a GDD rule.
+Nov 7, 2026 · city-planner, for kr0 · Source of truth for city layout in **Metro Lab**, a prototype with three jobs (kr0, 2026-11-07): a level-design lab for Hardlight-scale spaces, procedural maps, and a showcase of buildings and objects. Code moved from `unity/Assets/Legacy/MetroLab/` to `unity/Assets/MetroLab/` (Slice 1); the handoff is `research/2026-11-07-metro-lab-handoff.md`. Not a GDD rule.
 
 **Status.** Everything here is **proposed** until kr0 accepts it. That includes the old wording: "megacity", "the generated city" and the preset names are working words, not lore. Lore calls the place Metr0niks (`place.the-city`, proposed), a city that covers the whole world, so a Metro Lab map is always a slice of it, never all of it. "Manhattan" is a size label for developers only (`lore/style.md`: no real cities). Names with a lore id: `place.chop-shop`, `place.night-bazaar`, `place.uplink-crowns` (all canon, LORE-D5), `faction.government`, `faction.megacorps`, `faction.crew`. Other names are in `design/proposals.md`. What a build generates (presets, knobs, voxel sizes) belongs in `design/prototypes/metrolab.md`; rules stay here.
 

@@ -9,7 +9,7 @@ Updated Nov 7, 2026 · architect, for kr0 · The technical design of Metro Lab: 
 | Purpose | Load and show whole levels: Hardlight's, the FrameMech sandbox, the procedural city, later Showcase Street. Hardlight's sim is built but never stepped. No combat, no netplay, no saves |
 | General TDD | `design/tdd.md` holds the project-wide rules; this file adds what is Metro Lab's |
 | GDD | Not a build of the GDD's rules. Nothing is exported to Hardlight (kr0, 2026-11-07) |
-| Decisions | TDD-D27 put Metro Lab under Legacy; TDD-D32 (Accepted) takes it out; TDD-D33 (Proposed) lets one assembly reference Hardlight |
+| Decisions | TDD-D27 put Metro Lab under Legacy; TDD-D32 (Accepted) takes it out; TDD-D33 (Accepted) lets one assembly reference Hardlight |
 | Root | `unity/Assets/MetroLab/`; moved out of `Legacy/` in Slice 1 |
 
 ## 2 Assemblies
@@ -23,7 +23,7 @@ Updated Nov 7, 2026 · architect, for kr0 · The technical design of Metro Lab: 
 | `Metr0niks.MetroLab.Tests` | `Tests/` | The three above, test runner, nunit | EditMode, Editor only |
 | `Metr0niks.MetroLab.PlayTests` | `Tests/PlayMode/` | The three above, test runner, nunit | The scene starts |
 
-Names stay, so nothing serialized moves. No assembly has a define constraint. All have `autoReferenced: false`. None references Legacy, and nothing outside `MetroLab/` references them. Apart from `.Levels` *(Slice 2)*, none references Core or Hardlight.
+Names stay, so nothing serialized moves. No runtime assembly has a define constraint; the test assemblies have only `UNITY_INCLUDE_TESTS`. All have `autoReferenced: false`. None references Legacy, and nothing outside `MetroLab/` references them. Apart from `.Levels` *(Slice 2)*, none references Core or Hardlight.
 
 ## 3 The move
 
