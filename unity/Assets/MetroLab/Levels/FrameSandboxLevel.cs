@@ -17,6 +17,7 @@ namespace Metr0niks.MetroLab.Levels
         GameObject instance; MetroCamera fly; Camera cam;
         Bounds bounds, focus;   // the whole floor, and the blocks and crates standing on it (what the shots frame)
         readonly List<LevelMark> marks = new List<LevelMark>();
+        readonly List<Material> copies = new List<Material>();   // this level's material copies, destroyed with it
 
         public FrameSandboxLevel(MetroLevelHost host) { this.host = host; }
 
@@ -36,11 +37,11 @@ namespace Metr0niks.MetroLab.Levels
         {
             host.UseSceneRig(true, false);   // the prefab brings its own sun
             cam = host.SceneCamera;
-            Debug.Assert(host.SandboxPrefab != null, "MetroLevelHost.SandboxPrefab is not set (Levels/FrameSandbox.prefab)", host);
+            if (host.SandboxPrefab == null) throw new System.InvalidOperationException("MetroLevelHost.SandboxPrefab is not set (Levels/FrameSandbox.prefab)");
             instance = Object.Instantiate(host.SandboxPrefab, root);
             instance.name = "FrameMech sandbox";
             // Copies of the two materials, so Play leaves the project's assets as shipped (FmLooks does the same).
-            var floor = new Dictionary<Material, Material>();
+            var floor = new Dictionary<Material, Material>(); copies.Clear();
             var b = new Bounds(); bool any = false; var f = new Bounds(); bool anyF = false;
             foreach (var r in instance.GetComponentsInChildren<Renderer>(true))
             {
@@ -50,7 +51,7 @@ namespace Metr0niks.MetroLab.Levels
                     var m = mats[i]; if (m == null) continue;
                     bool isFloor = m.name.StartsWith("FmFloor"), isBlock = m.name.StartsWith("FmBlock");
                     if (!isFloor && !isBlock) continue;
-                    if (!floor.TryGetValue(m, out var copy)) { copy = new Material(m); copy.SetColor("_BaseColor", isFloor ? Floor : Block); floor[m] = copy; }
+                    if (!floor.TryGetValue(m, out var copy)) { copy = new Material(m); copy.SetColor("_BaseColor", isFloor ? Floor : Block); floor[m] = copy; copies.Add(copy); }
                     mats[i] = copy;
                 }
                 r.sharedMaterials = mats;
@@ -74,7 +75,12 @@ namespace Metr0niks.MetroLab.Levels
             Shot(0);
         }
 
-        public void Teardown() { instance = null; fly = null; cam = null; marks.Clear(); }
+        public void Teardown()
+        {
+            foreach (var m in copies) if (m != null) Object.Destroy(m);
+            copies.Clear(); instance = null; fly = null; cam = null; marks.Clear();
+        }
+        public void Frame() { }
 
         public void SetSeed(int seed) { }
 

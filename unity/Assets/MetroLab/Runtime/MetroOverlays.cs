@@ -25,6 +25,8 @@ namespace Metr0niks.MetroLab
             Show(zones, runner.OverlayZones); Show(networks, runner.OverlayNetworks); Show(graph, runner.OverlayGraph); Show(metro, runner.ShowMetro);
         }
 
+        void OnDestroy() { foreach (var g in new[] { zones, networks, graph, metro }) if (g) { var mf = g.GetComponent<MeshFilter>(); if (mf != null && mf.sharedMesh != null) Destroy(mf.sharedMesh); } }
+
         static void Show(GameObject g, bool on) { if (g && g.activeSelf != on) g.SetActive(on); }
 
         void Rebuild()

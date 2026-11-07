@@ -16,7 +16,9 @@ namespace Metr0niks.MetroLab.Levels.Editor
         [MenuItem("Metr0niks/MetroLab/Bake Frame Sandbox")]
         public static void Bake()
         {
-            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            var already = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(ScenePath);
+            bool openedHere = !already.isLoaded;   // close it afterwards only if the bake opened it: unsaved edits in an open scene stay
+            var scene = already.isLoaded ? already : EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
             try
             {
                 var root = new GameObject("FrameMech sandbox");
@@ -31,7 +33,8 @@ namespace Metr0niks.MetroLab.Levels.Editor
                         if (!take) continue;
                         var copy = Object.Instantiate(t.gameObject);
                         copy.name = n;
-                        foreach (var mb in copy.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(mb);   // FmTarget and any missing script
+                        foreach (var child in copy.GetComponentsInChildren<Transform>(true)) GameObjectUtility.RemoveMonoBehavioursWithMissingScript(child.gameObject);   // a missing script reads back as null below
+                        foreach (var mb in copy.GetComponentsInChildren<MonoBehaviour>(true)) if (mb != null) Object.DestroyImmediate(mb);   // FmTarget
                         copy.transform.SetParent(root.transform, false);
                         copy.transform.SetPositionAndRotation(t.position, t.rotation);
                         copy.transform.localScale = t.lossyScale;   // the crates' parent is the identity; lossy keeps the world size anyway
@@ -42,7 +45,7 @@ namespace Metr0niks.MetroLab.Levels.Editor
                 Object.DestroyImmediate(root);
                 Debug.Log($"Metro Lab: baked {PrefabPath} ({boxes} range boxes, {crates} crates, prefab {(prefab != null ? "ok" : "FAILED")})");
             }
-            finally { EditorSceneManager.CloseScene(scene, true); }
+            finally { if (openedHere) EditorSceneManager.CloseScene(scene, true); }
         }
     }
 }

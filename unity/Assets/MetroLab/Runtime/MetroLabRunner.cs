@@ -48,7 +48,11 @@ namespace Metr0niks.MetroLab
         readonly HashSet<int> pending = new HashSet<int>(), failed = new HashSet<int>();
         readonly ConcurrentQueue<MeshData> done = new ConcurrentQueue<MeshData>();
         readonly List<double> chunkMs = new List<double>();
-        Task worker; int generation; bool hidePanel; MetroControlsPanel panel;
+        // One worker for every runner: MetroMesh.Build (GreedyMesher) shares static scratch arrays, so two meshers must never overlap.
+        // A runner made right after another was destroyed (a swap) waits for the old one's last chunk here.
+        static Task worker;
+        public static bool WorkerBusy => worker != null && !worker.IsCompleted;
+        int generation; bool hidePanel; MetroControlsPanel panel;
         float fpsAvg = 60;
 
         void Start()
@@ -341,6 +345,14 @@ namespace Metr0niks.MetroLab
             GUILayout.EndArea();
         }
 
-        void OnDestroy() { generation++; }
+        // Destroying the GameObjects frees no runtime assets: free this runner's meshes and materials with it.
+        void OnDestroy()
+        {
+            generation++;
+            foreach (var c in live.Values) if (c.mesh != null) Destroy(c.mesh);
+            live.Clear();
+            foreach (var mf in GetComponentsInChildren<MeshFilter>(true)) if (mf.sharedMesh != null) Destroy(mf.sharedMesh);
+            if (inkMats != null) foreach (var m in inkMats) if (m != null) Destroy(m);
+        }
     }
 }

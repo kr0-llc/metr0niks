@@ -78,6 +78,7 @@ namespace Metr0niks.MetroLab.Levels
             return true;
         }
 
+        public void Frame() { }
         public void Panel() { }   // the runner's own MetroControlsPanel is the panel (F2)
     }
 }

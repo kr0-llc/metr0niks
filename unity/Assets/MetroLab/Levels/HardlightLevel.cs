@@ -17,7 +17,7 @@ namespace Metr0niks.MetroLab.Levels
         readonly MetroLevelHost host;
         HlRunner runner; MetroCamera fly; GameObject go;
         readonly List<LevelMark> marks = new List<LevelMark>();
-        Bounds bounds;
+        Bounds bounds; Hardlight.Sim.Raid held;   // the raid Hold last made still
 
         public HardlightLevel(MetroLevelHost host) { this.host = host; }
 
@@ -51,12 +51,13 @@ namespace Metr0niks.MetroLab.Levels
             Shot(0);
         }
 
-        // The still state, reapplied after every Restart because Restart unpauses.
+        // The still state, reapplied after every Restart because Restart unpauses. Held also stops the sim and the devices and
+        // Restart leaves it alone, so even a restart from Hardlight's dev console (backquote: restart, level N) cannot step a tick.
         void Hold()
         {
-            var raid = runner.Raid;
+            var raid = runner.Raid; held = raid;
             raid.WavesOn = false; raid.Enemies.Clear(); raid.Queue.Clear();
-            runner.Paused = true; runner.CameraFree = true;
+            runner.Paused = true; runner.CameraFree = true; runner.Held = true;
             runner.Hud.gameObject.SetActive(false);
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;   // StartRaid locked it
         }
@@ -78,8 +79,18 @@ namespace Metr0niks.MetroLab.Levels
             }
         }
 
+        // Every frame: if anything outside this class (the dev console's restart or level commands call HlRunner.Restart, which
+        // unpauses and builds a new raid with waves on) undid the hold, make it still again and read the new raid's marks.
+        public void Frame()
+        {
+            if (runner == null || runner.Raid == null) return;
+            bool newRaid = runner.Raid != held;
+            if (newRaid || !runner.Paused || !runner.CameraFree || !runner.Held || runner.Raid.WavesOn || runner.Hud.gameObject.activeSelf) { Hold(); if (newRaid) Collect(); }
+        }
+
         public void Teardown()
         {
+            held = null;
             runner = null; fly = null; go = null; marks.Clear();   // the host destroys the root
         }
 
@@ -121,7 +132,7 @@ namespace Metr0niks.MetroLab.Levels
                     var m = FirstMark(HlMarkKind.Extract);
                     fly.LookFrom(new Vector3(m.X - 50f, m.Y + 26f, m.Z - 36f), new Vector3(m.X, m.Y + 3f, m.Z)); break;
                 }
-                default: fly.LookFrom(new Vector3(L * .5f, 520f, -150f), new Vector3(L * .5f, 0f, RaidGen.D * .45f)); break;   // overview
+                default: fly.LookFrom(new Vector3(L * .5f, 250f, -70f), new Vector3(L * .5f, 0f, RaidGen.D * .5f)); break;   // overview: inside the fog (linear, 160 to 680 m)
             }
         }
 
@@ -130,18 +141,18 @@ namespace Metr0niks.MetroLab.Levels
         {
             at = default;
             if (runner == null || runner.Raid == null) return false;
-            var raid = runner.Raid; var g = raid.District.Grid;
+            var raid = runner.Raid; var g = raid.District.Grid; float v = Mathf.Max(1, raid.Level.VoxPerM);
             var p = ray.origin; var d = ray.direction.normalized;
             Vector3 last = p;
             for (float t = 0; t < 900f; t += 1f)
             {
                 p = ray.origin + d * t;
-                int cx = Mathf.FloorToInt(p.x), cy = Mathf.FloorToInt(p.y), cz = Mathf.FloorToInt(p.z);
+                int cx = Mathf.FloorToInt(p.x * v), cy = Mathf.FloorToInt(p.y * v), cz = Mathf.FloorToInt(p.z * v);
                 if (cx < 0 || cz < 0 || cx >= g.W || cz >= g.D) { last = p; continue; }
                 if (cy < 0 || (cy < g.H && g.Cells[g.Index(cx, cy, cz)] != 0))
                 {
-                    float x = Mathf.Clamp(last.x, 2, g.W - 2), z = Mathf.Clamp(last.z, 2, g.D - 2);
-                    at = new Vector3(x, raid.FloorAt(x, z, 1, Mathf.Max(0, last.y)), z);
+                    float x = Mathf.Clamp(last.x, 2, g.W / v - 2), z = Mathf.Clamp(last.z, 2, g.D / v - 2);
+                    at = new Vector3(x, v == 1 ? raid.FloorAt(x, z, 1, Mathf.Max(0, last.y)) : Mathf.Max(0, last.y), z);   // FloorAt counts 1 m cells
                     return true;
                 }
                 last = p;

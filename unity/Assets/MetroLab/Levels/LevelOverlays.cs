@@ -52,8 +52,10 @@ namespace Metr0niks.MetroLab.Levels
         {
             if (!ShowLabels || level == null || level.OwnsOverlays || !level.Ready || level.Cam == null) return;
             var cam = level.Cam; var cp = cam.transform.position;
-            foreach (var m in level.Marks)
+            var marks = level.Marks;
+            for (int i = 0; i < marks.Count; i++)
             {
+                var m = marks[i];
                 if ((m.At - cp).sqrMagnitude > 900 * 900) continue;
                 var s = cam.WorldToScreenPoint(m.At);
                 if (s.z <= 0) continue;

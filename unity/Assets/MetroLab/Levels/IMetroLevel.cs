@@ -31,6 +31,7 @@ namespace Metr0niks.MetroLab.Levels
         void Shot(int i);                // 0 to 4: keys 1 to 5
         void SetSeed(int seed);
         bool Ground(Ray ray, out Vector3 at);
-        void Panel();                    // IMGUI inside the F2 area, for a level that does not own its panel
+        void Panel();
+        void Frame();                    // called by the host every frame while Ready: a level keeps its own state true (Hardlight's hold)                    // IMGUI inside the F2 area, for a level that does not own its panel
     }
 }
