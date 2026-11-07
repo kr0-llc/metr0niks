@@ -46,6 +46,29 @@ namespace Hardlight.Tests
             StringAssert.Contains("seed " + r.Seed, p.LevelLine.text);
         }
 
+        // commit 2b (GDD-D86, built at kr0's word): the contract card is off the HUD; a strip shows at each step
+        [Test]
+        public void TheRaidHud_HasNoContractCard_OnlyAConditionChipAndAStrip()
+        {
+            var hud = LoopHud.Create(null, null);
+            try
+            {
+                foreach (var t in hud.GetComponentsInChildren<Transform>(true)) Assert.AreNotEqual("ContractCard", t.name);
+                Assert.IsNotNull(hud.Chip); Assert.IsFalse(hud.ContractStrip.transform.parent.gameObject.activeSelf, "the strip starts hidden");
+            }
+            finally { Object.DestroyImmediate(hud.gameObject); }
+        }
+
+        [Test]
+        public void TheContractStrip_ShowsAStepAndTheDone_ButNotOtherEvents()
+        {
+            var plan = new LevelPlan { Contract = Contract.BringItDown };
+            StringAssert.Contains("1 of 2", LoopHud.StripText(new HlEvent { Type = HlEv.ContractStep, A = 1, B = 2 }, plan, RulesProfile.Default));
+            StringAssert.Contains("DONE", LoopHud.StripText(new HlEvent { Type = HlEv.ContractDone, A = 17 }, plan, RulesProfile.Default));
+            Assert.IsNull(LoopHud.StripText(new HlEvent { Type = HlEv.WaveStart, A = 1 }, plan, RulesProfile.Default));
+            Assert.IsNull(LoopHud.StripText(new HlEvent { Type = HlEv.ContractStep, A = 1, B = 2 }, null, RulesProfile.Default));
+        }
+
         [Test]
         public void TheControlsLine_NamesTheFittedParts_AndDropsDashForTreads()
         {

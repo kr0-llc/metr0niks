@@ -7,20 +7,25 @@ using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
-    // The M2 additions to the raid HUD: the contract's progress and a condition chip, pod markers with their countdown
+    // The M2 additions to the raid HUD: a condition chip, a contract strip that shows for 3 s at each step (GDD-D86: the full contract
+    // card lives in the pause; level and seed moved there too), pod markers with their countdown
     // (pinned to the screen edge when a pod is off screen), the breather strip naming the next wave, and the Extract or
     // Overtime prompt with the stake on each side.
     public sealed class LoopHud : MonoBehaviour
     {
         HlGame game; HlRunner run;
-        Text contract, chip, strip, choose, keep, risk, timer;
-        Image card;
+        Text chip, strip, choose, keep, risk, timer;
+        public Text ContractStrip { get; private set; }          // top centre, shown for StripTime after a contract step (the juicer pops it)
+        public Image Chip { get; private set; }
+        public float StripLeft { get; private set; }
+        public const float StripTime = 3f;
+        Image stripBack;
         RectTransform chooseRoot, markers;
         readonly List<(Image img, Text t)> pods = new List<(Image, Text)>();
 
         public static LoopHud Create(HlGame g, HlRunner r)
         {
-            var c = HlUi.Canvas("HlLoopHud", 12); c.transform.SetParent(g.transform, false);
+            var c = HlUi.Canvas("HlLoopHud", 12); if (g != null) c.transform.SetParent(g.transform, false);
             var s = c.gameObject.AddComponent<LoopHud>(); s.game = g; s.run = r; s.Build(); return s;
         }
 
@@ -29,11 +34,14 @@ namespace Hardlight.Runtime.Ui
         void Build()
         {
             var root = HlUi.Node(transform, "Loop");
-            // look 4: the contract and the level line sit on their own cream card under the Netsight card (they used to float over it)
-            card = HlUi.Img(root, "ContractCard", HlUi.Panel, HlUi.Paper, new Vector2(40, -448), new Vector2(470, 104), new Vector2(0, 1));
-            contract = HlUi.Label(card.transform, "", 26, HlUi.Ink0, new Vector2(0, 21), new Vector2(430, 40), TextAnchor.MiddleLeft);
-            chip = HlUi.Label(card.transform, "", 22, HlUi.Dark, new Vector2(0, -21), new Vector2(430, 36), TextAnchor.MiddleLeft);
-            contract.horizontalOverflow = chip.horizontalOverflow = HorizontalWrapMode.Overflow;
+            // the condition as a small chip under the Netsight card (inside the old contract card's box, so PodTagLayout still clears it)
+            Chip = HlUi.Img(root, "ConditionChip", HlUi.Panel, HlUi.Paper, new Vector2(40, -448), new Vector2(260, 44), new Vector2(0, 1));
+            chip = HlUi.Label(Chip.transform, "", 24, HlUi.Dark, Vector2.zero, new Vector2(236, 40), TextAnchor.MiddleCenter);
+            chip.horizontalOverflow = HorizontalWrapMode.Overflow;
+            // the contract strip: top centre, only when the contract moves
+            stripBack = HlUi.Img(root, "ContractStrip", HlUi.Panel, HlUi.Paper, new Vector2(0, -40), new Vector2(900, 64), new Vector2(0.5f, 1));
+            ContractStrip = HlUi.Label(stripBack.transform, "", 32, HlUi.Ink0, Vector2.zero, new Vector2(860, 60), TextAnchor.MiddleCenter);
+            stripBack.gameObject.SetActive(false);
             strip = HlUi.Label(root, "", 36, HlUi.Paper, new Vector2(0, 360), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);
             markers = HlUi.Node(root, "Pods");
             chooseRoot = HlUi.Img(root, "Choose", HlUi.Panel, HlUi.Paper, new Vector2(0, -60), new Vector2(1180, 380), new Vector2(0.5f, 0.5f)).rectTransform;
@@ -43,18 +51,37 @@ namespace Hardlight.Runtime.Ui
             timer = HlUi.Label(chooseRoot, "", 40, HlUi.Ink0, new Vector2(0, -140), new Vector2(1100, 60), TextAnchor.MiddleCenter, true);
         }
 
+        void OnEnable() { if (run != null) run.SimEvent += OnSim; }
+        void OnDisable() { if (run != null) run.SimEvent -= OnSim; StripLeft = 0; if (stripBack != null) stripBack.gameObject.SetActive(false); }
+
+        // A contract step, done or failed puts the strip up for StripTime seconds.
+        public void OnSim(HlEvent e)
+        {
+            var r = run != null ? run.Raid : null;
+            string s = StripText(e, r != null ? r.Plan : null, r != null ? r.Rules : RulesProfile.Default);
+            if (s == null) return;
+            ContractStrip.text = s; StripLeft = StripTime; stripBack.gameObject.SetActive(true);
+        }
+
+        public static string StripText(HlEvent e, LevelPlan plan, RulesProfile rules)
+        {
+            if (plan == null) return null;
+            string name = LevelPlan.Name(plan.Contract);
+            switch (e.Type)
+            {
+                case HlEv.ContractStep: return e.A >= e.B ? null : $"CONTRACT · {name}: {e.A} of {e.B}";   // the last step is the Done strip
+                case HlEv.ContractDone: return $"CONTRACT DONE · {name}: +{e.A} scrap";
+                default: return null;
+            }
+        }
+
         void Update()
         {
             var r = run.Raid; if (r == null || game.Campaign == null) return;
             var m = r.Mechs[0];
-            if (r.Plan != null)
-            {
-                int goal = LevelPlan.Goal(RulesProfile.Default, r.Plan.Contract);
-                contract.text = $"CONTRACT · {LevelPlan.Name(r.Plan.Contract)} {(r.ContractDone ? "DONE" : $"{r.ContractProgress}/{goal}")}";
-                chip.text = $"LEVEL {r.LevelNo} · {LevelPlan.Name(r.Plan.Condition).ToUpperInvariant()} · SEED {r.Seed}";
-            }
-            else { contract.text = ""; chip.text = ""; }
-            card.gameObject.SetActive(contract.text.Length > 0);
+            chip.text = r.Plan != null ? LevelPlan.Name(r.Plan.Condition).ToUpperInvariant() : "";
+            Chip.gameObject.SetActive(chip.text.Length > 0);
+            if (StripLeft > 0 && (StripLeft -= Time.unscaledDeltaTime) <= 0) stripBack.gameObject.SetActive(false);
 
             // breather strip: what the next wave brings
             if (r.Breather > 0 && r.Wave < RulesProfile.Default.Waves.Length && r.Wave > 0)
