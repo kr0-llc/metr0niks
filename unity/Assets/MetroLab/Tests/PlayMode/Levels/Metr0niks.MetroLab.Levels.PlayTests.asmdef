@@ -1,0 +1,30 @@
+{
+    "name": "Metr0niks.MetroLab.Levels.PlayTests",
+    "rootNamespace": "Metr0niks.MetroLab.Levels.PlayTests",
+    "references": [
+        "Metr0niks.MetroLab.Gen",
+        "Metr0niks.MetroLab.Levels",
+        "Metr0niks.MetroLab.Runtime",
+        "Hardlight.Runtime",
+        "Hardlight.Sim",
+        "Hardlight.Gen",
+        "Hardlight.Net",
+        "Metr0niks.Core",
+        "Unity.RenderPipelines.Core.Runtime",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

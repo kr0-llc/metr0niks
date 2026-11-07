@@ -3,6 +3,7 @@
     "rootNamespace": "Metr0niks.MetroLab.Tests",
     "references": [
         "Metr0niks.MetroLab.Gen",
+        "Metr0niks.MetroLab.Levels",
         "Metr0niks.MetroLab.Runtime",
         "Metr0niks.MetroLab.Rendering",
         "Unity.RenderPipelines.Core.Runtime",

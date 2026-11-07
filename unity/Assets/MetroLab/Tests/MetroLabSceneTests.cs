@@ -1,3 +1,4 @@
+using Metr0niks.MetroLab.Levels;
 using Metr0niks.MetroLab.Rendering;
 using NUnit.Framework;
 using UnityEditor;
@@ -22,25 +23,41 @@ namespace Metr0niks.MetroLab.Tests
         }
         [OneTimeTearDown] public void Close() { if (openedHere && scene.IsValid()) EditorSceneManager.CloseScene(scene, true); }
 
-        MetroLabRunner Runner()
+        // Slice 2: the scene's one object is the level host; the city's runner is made under it when the city loads.
+        MetroLevelHost Host()
         {
             foreach (var go in scene.GetRootGameObjects())
             {
-                var r = go.GetComponentInChildren<MetroLabRunner>(true);
-                if (r != null) return r;
+                var h = go.GetComponentInChildren<MetroLevelHost>(true);
+                if (h != null) return h;
             }
             return null;
         }
 
         [Test] public void Scene_Opens() => Assert.IsTrue(scene.isLoaded);
 
-        [Test] public void Scene_HasOneRunner() => Assert.IsNotNull(Runner());
+        [Test] public void Scene_HasOneLevelHost() => Assert.IsNotNull(Host());
 
-        [Test] public void Runner_HasItsInkVolume()
+        [Test] public void Scene_HasNoRunnerOfItsOwn_TheCityLevelMakesIt()
         {
-            var runner = Runner();
-            Assert.IsNotNull(runner, "the scene has no MetroLabRunner");
-            var vol = new SerializedObject(runner).FindProperty("InkVolume").objectReferenceValue;
+            foreach (var go in scene.GetRootGameObjects())
+                Assert.IsNull(go.GetComponentInChildren<MetroLabRunner>(true), "a runner in the scene would plan a city before a level is picked");
+        }
+
+        [Test] public void Host_HasTheSandboxPrefab()
+        {
+            var host = Host();
+            Assert.IsNotNull(host, "the scene has no MetroLevelHost");
+            var prefab = new SerializedObject(host).FindProperty("SandboxPrefab").objectReferenceValue;
+            Assert.IsNotNull(prefab);
+            Assert.AreEqual("Assets/MetroLab/Levels/FrameSandbox.prefab", AssetDatabase.GetAssetPath(prefab));
+        }
+
+        [Test] public void Host_HasItsInkVolume()
+        {
+            var host = Host();
+            Assert.IsNotNull(host, "the scene has no MetroLevelHost");
+            var vol = new SerializedObject(host).FindProperty("InkVolume").objectReferenceValue;
             Assert.IsNotNull(vol);
             Assert.IsTrue(AssetDatabase.GetAssetPath(vol).StartsWith("Assets/MetroLab/"), "InkVolume must be Metro Lab's own copy");
         }

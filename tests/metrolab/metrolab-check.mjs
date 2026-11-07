@@ -1,6 +1,7 @@
 // Metro Lab layering (TDD-D32, design/prototypes/metrolab-tdd.md section 10): the lab compiles by default, stands alone
 // (references only itself and Unity packages; nothing references it), keeps nothing in Resources, has no auto-start hook,
-// is not in Build Settings, and its Gen is free of UnityEngine.
+// is not in Build Settings, and its Gen is free of UnityEngine. TDD-D33 (Slice 2): one exception, the Levels assembly (and
+// its PlayMode test assembly) may reference Hardlight and Core; Gen, Rendering and Runtime stay Hardlight-free.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -20,16 +21,27 @@ const files = walk(lab).map(norm);
 const asmdefs = files.filter((f) => f.endsWith('.asmdef')).map((f) => [f, json(f)]);
 const ownNames = new Set(asmdefs.map(([, a]) => a.name));
 const allowedRefs = /^(Unity\.InputSystem|Unity\.RenderPipelines\.(Core|Universal)\.Runtime|UnityEngine\.TestRunner|UnityEditor\.TestRunner)$/;
-for (const n of ['Gen', 'Rendering', 'Runtime', 'Tests', 'PlayTests']) if (!ownNames.has(`Metr0niks.MetroLab.${n}`)) fail(`assembly Metr0niks.MetroLab.${n} is missing`);
+// TDD-D33: only these may reference Hardlight and Core (the Levels assembly, and the PlayMode tests that look inside the Hardlight runner).
+const hardlightRefs = /^(Hardlight\.(Runtime|Sim|Gen|Net|Ink)|Metr0niks\.Core|UnityEngine\.UI)$/;
+const mayRefHardlight = new Set(['Metr0niks.MetroLab.Levels', 'Metr0niks.MetroLab.Levels.PlayTests']);
+for (const n of ['Gen', 'Rendering', 'Runtime', 'Levels', 'Levels.Editor', 'Tests', 'PlayTests', 'Levels.PlayTests']) if (!ownNames.has(`Metr0niks.MetroLab.${n}`)) fail(`assembly Metr0niks.MetroLab.${n} is missing`);
 for (const [f, a] of asmdefs) {
   const dc = a.defineConstraints || [];
   const isTest = /\.(Tests|PlayTests)$/.test(a.name);
+  const isEditor = /\.Editor$/.test(a.name);
   if (isTest ? dc.length !== 1 || dc[0] !== 'UNITY_INCLUDE_TESTS' : dc.length) fail(`${f} has define constraints [${dc.join(', ')}]; runtime assemblies take none and test assemblies only UNITY_INCLUDE_TESTS`);
-  if (!isTest && (a.includePlatforms || []).length) fail(`${f} sets includePlatforms [${a.includePlatforms.join(', ')}]; a runtime assembly compiles for every platform`);
+  if (isEditor ? (a.includePlatforms || []).join() !== 'Editor' : !isTest && (a.includePlatforms || []).length) fail(`${f} sets includePlatforms [${(a.includePlatforms || []).join(', ')}]; a runtime assembly compiles for every platform and an Editor assembly for Editor only`);
   if (a.autoReferenced !== false) fail(`${f} must set autoReferenced false`);
-  for (const r of a.references || []) if (!ownNames.has(r) && !allowedRefs.test(r)) fail(`${f} references ${r}`);
+  for (const r of a.references || []) {
+    if (hardlightRefs.test(r)) { if (!mayRefHardlight.has(a.name)) fail(`${f} references ${r}; only Metr0niks.MetroLab.Levels (and its PlayMode tests) may reference Hardlight or Core (TDD-D33)`); }
+    else if (!ownNames.has(r) && !allowedRefs.test(r)) fail(`${f} references ${r}`);
+  }
   if (a.name === 'Metr0niks.MetroLab.Gen' && !a.noEngineReferences) fail(`${f} must set noEngineReferences`);
 }
+// Levels is the only runtime assembly that sees Hardlight, and no lab code but its own folder and its PlayMode tests names it.
+const lvl = asmdefs.find(([, a]) => a.name === 'Metr0niks.MetroLab.Levels');
+if (lvl) for (const need of ['Hardlight.Runtime', 'Hardlight.Gen', 'Metr0niks.Core']) if (!(lvl[1].references || []).includes(need)) fail(`${lvl[0]} must reference ${need}`);
+const levelsDir = norm(join(lab, 'Levels')) + '/', levelPlay = norm(join(lab, 'Tests', 'PlayMode', 'Levels')) + '/';
 
 // Nothing outside the lab references a lab assembly.
 for (const f of walk(root).map(norm).filter((p) => p.endsWith('.asmdef') && !p.startsWith(norm(lab) + '/')))
@@ -41,6 +53,7 @@ for (const f of cs) {
   if (/\b(CityLab|RaidLab|InkPoc)\b/.test(src.replace(/\/\/.*$/gm, ''))) fail(`${f} names CityLab, RaidLab or InkPoc in code`);
   if (/RuntimeInitializeOnLoadMethod|AlwaysLinkAssembly/.test(src)) fail(`${f} runs at load or is always linked`);
   if (f.includes('/Gen/') && /using\s+UnityEngine|UnityEngine\./.test(src)) fail(`${f} uses UnityEngine inside Gen`);
+  if (!f.startsWith(levelsDir) && !f.startsWith(levelPlay) && /^\s*(using\s+(Hardlight|Metr0niks\.Core)\b|using\s+\w+\s*=\s*Hardlight)/m.test(src.replace(/\/\/.*$/gm, ''))) fail(`${f} uses Hardlight or Core outside the Levels assembly`);
 }
 if (files.some((f) => /\/Resources\//.test(f))) fail('Metro Lab has a Resources folder');
 
@@ -54,13 +67,29 @@ else {
     if (m) legacyGuids.add(m[1]);
   }
   for (const m of readFileSync(scene, 'utf8').matchAll(/guid:\s*([0-9a-f]{32})/g)) if (legacyGuids.has(m[1])) fail(`the scene references a Legacy asset (${m[1]})`);
-  // The scene must resolve its runner script: the GUID in MetroLabRunner.cs.meta has to be in the scene as a script reference.
-  const runnerMeta = join(lab, 'Runtime', 'MetroLabRunner.cs.meta');
-  if (!existsSync(runnerMeta)) fail(`${runnerMeta} is missing`);
-  else {
-    const g = /^guid:\s*([0-9a-f]{32})/m.exec(readFileSync(runnerMeta, 'utf8'));
-    if (!g) fail(`${runnerMeta} has no guid`);
-    else if (!readFileSync(scene, 'utf8').includes(`m_Script: {fileID: 11500000, guid: ${g[1]}, type: 3}`)) fail(`the scene does not reference MetroLabRunner (${g[1]}): it would load with no runner`);
+  // The scene must resolve its host script: the GUID in MetroLevelHost.cs.meta has to be in the scene as a script reference (Slice 2:
+  // the scene holds the level host, not a runner; the city runner is made under it when the city loads).
+  const sceneText = readFileSync(scene, 'utf8');
+  const scriptGuid = (rel) => { const m = join(lab, rel); if (!existsSync(m)) { fail(`${m} is missing`); return null; } const g = /^guid:\s*([0-9a-f]{32})/m.exec(readFileSync(m, 'utf8')); if (!g) fail(`${m} has no guid`); return g && g[1]; };
+  const host = scriptGuid('Levels/MetroLevelHost.cs.meta');
+  if (host && !sceneText.includes(`m_Script: {fileID: 11500000, guid: ${host}, type: 3}`)) fail(`the scene does not reference MetroLevelHost (${host}): it would load with no level`);
+  const runner = scriptGuid('Runtime/MetroLabRunner.cs.meta');
+  if (runner && sceneText.includes(`guid: ${runner}`)) fail('the scene holds a MetroLabRunner: it would plan a city before a level is picked');
+}
+
+// Every GUID a Metro Lab prefab references is on disk (a prefab that points into the gitignored FRAME pack would load broken without it).
+{
+  const onDisk = new Set();
+  for (const f of walk(root).map(norm).filter((p) => p.endsWith('.meta'))) {
+    const m = /^guid:\s*([0-9a-f]{32})/m.exec(readFileSync(f, 'utf8'));
+    if (m) onDisk.add(m[1]);
+  }
+  const prefabs = files.filter((f) => f.endsWith('.prefab'));
+  if (!prefabs.some((f) => f.endsWith('/FrameSandbox.prefab'))) fail('Levels/FrameSandbox.prefab is missing (Metr0niks > MetroLab > Bake Frame Sandbox)');
+  for (const f of prefabs) {
+    const text = readFileSync(f, 'utf8');
+    for (const m of text.matchAll(/guid:\s*([0-9a-f]{32})/g)) if (!m[1].startsWith('0000000000000000') && !onDisk.has(m[1])) fail(`${f} references ${m[1]}, which has no .meta on disk`);
+    if (/m_Script:/.test(text)) fail(`${f} carries a script; the sandbox must load without any FrameMech component`);
   }
 }
 const ebs = 'unity/ProjectSettings/EditorBuildSettings.asset';
