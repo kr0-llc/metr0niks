@@ -110,6 +110,11 @@ namespace FrameMech.EditorTools
             looks.Looks = FmLookTable.Build(n => AssetDatabase.LoadAssetAtPath<Material>($"{Pack}/Materials/Armor_M_{n}.mat"));
             looks.Sun = sun; looks.Cam = cam; looks.Floor = floor; looks.Block = block;
             looks.Scenery = new[] { range.transform };
+            var glowMaps = FmSkinTable.GlowMaps();
+            looks.Skins = FmSkinTable.Build();
+            looks.FoeSkin = FmSkinTable.StateSecurity;
+            looks.PlateTemplate = AssetDatabase.LoadAssetAtPath<Material>(Pack + "/Materials/Armor_M_Khaki_Color.mat");
+            looks.GlowPlates = glowMaps[0]; looks.GlowCabine = glowMaps[1]; looks.GlowFrame = glowMaps[2];
             looks.Dressed = new[] { targets.transform };
             pilot.Looks = looks;
             var hud = looksGo.AddComponent<FmHud>();

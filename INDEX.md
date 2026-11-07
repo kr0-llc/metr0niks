@@ -34,6 +34,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/circuitforms/captures/](art/circuitforms/captures/) | CircuitForms game-view captures, one per look |
 | [unity/Assets/FrameMech/](unity/Assets/FrameMech/) | FrameMechPrototype scene (kr0 2026-11-06): the FRAME Project pack's mech, full control scheme, clip browser and five looks; `Editor/` builds `Scenes/FrameMechPrototype.unity` |
 | [unity/Assets/FrameMech/SOURCES.md](unity/Assets/FrameMech/SOURCES.md) | FRAME Project: source, licence (store EULA, private only), and how to restore the pack, which is not in git |
+| [unity/Assets/FrameMech/SKINS.md](unity/Assets/FrameMech/SKINS.md) | FrameMech skins from the lore bible (proposed): colours, lore ids, how they are made |
+| [art/frame-mech/skins/](art/frame-mech/skins/) | FrameMech skin captures: contact sheets and one frame per skin, lit and ink |
 | [art/frame-mech/captures/](art/frame-mech/captures/) | FrameMech game-view captures, one per look |
 | [unity/Assets/ProtofactorMech/](unity/Assets/ProtofactorMech/) | ProtofactorPrototype scene (kr0 2026-11-06): the SCI FI Quadraped Mech pack at 8 m, three weapons with swappable loadouts, clip browser, six looks (Ink first); `Editor/` builds `Scenes/ProtofactorPrototype.unity` |
 | [unity/Assets/ProtofactorMech/CONTROLS.md](unity/Assets/ProtofactorMech/CONTROLS.md) | ProtofactorPrototype controls |

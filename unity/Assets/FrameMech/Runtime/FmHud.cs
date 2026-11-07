@@ -142,7 +142,7 @@ namespace FrameMech
                 Banner(w, h * 0.8f, $"{names[clip]}   {clip + 1} of {names.Count}   {Pilot.Drive.Lengths[names[clip]]:F2} s");
 
             if (hide) return;
-            string bar = $"{Pilot.VariantName}   |   {Looks.LookName}   |   {view.ShotName}" + (Guns.Armed ? $"   |   Rockets {Guns.Rockets}" : "");
+            string bar = $"{Pilot.VariantName}   |   {Looks.SkinName}   |   {Looks.LookName}   |   {view.ShotName}" + (Guns.Armed ? $"   |   Rockets {Guns.Rockets}" : "");
             float barWidth = Mathf.Max(PanelWidth, body.CalcSize(new GUIContent(bar)).x + 30f);
             Fill(new Rect(20f, 20f, barWidth, 44f), Back);
             GUI.Label(new Rect(34f, 20f, barWidth, 44f), bar, body);
@@ -161,7 +161,7 @@ namespace FrameMech
                 GUI.Label(new Rect(38f + KeyWidth + 14f, y, PanelWidth - KeyWidth - 30f, Row), row[1], body);
                 y += Row;
             }
-            GUI.Label(new Rect(38f, y + 6f, PanelWidth - 30f, 36f), "G variant    1-6 look    T view    Esc mouse    F1 hide", body);
+            GUI.Label(new Rect(38f, y + 6f, PanelWidth - 30f, 36f), "G variant    K skin    1-6 look    T view    Esc    F1", body);
         }
 
         void Banner(float w, float y, string text)

@@ -33,16 +33,24 @@ namespace FrameMech
         public Transform[] Scenery, Dressed;
         public FmInk Ink;
         public Shader InkLit;
-        public Color InkTint = new Color(0.75f, 0.75f, 0.8f);
+        public Color InkTint = new Color(1.25f, 1.25f, 1.3f);
+        [Header("Skins (K cycles; Dressed roots wear FoeSkin)")]
+        public FmSkin[] Skins;
+        public int FoeSkin = 2;
+        public Material PlateTemplate;
+        public Texture2D GlowPlates, GlowCabine, GlowFrame;
 
         public int Index { get; private set; }
         public string LookName => Looks[Index].Name;
+        public int SkinIndex { get; private set; }
+        public string SkinName => Skins[SkinIndex].Name;
 
-        struct Slot { public Renderer R; public Material[] Own; }
+        struct Slot { public Renderer R; public Material[] Own; public bool Foe; }
 
         readonly List<Slot> slots = new List<Slot>();
-        readonly Dictionary<Material, Material> clones = new Dictionary<Material, Material>();
-        readonly Dictionary<Material, Color> shipped = new Dictionary<Material, Color>();
+        readonly Dictionary<(Material, FmSkin), Material> worn = new Dictionary<(Material, FmSkin), Material>();
+        readonly Dictionary<FmSkin, Material> plates = new Dictionary<FmSkin, Material>();
+        readonly List<(Material, FmSkin)> glowing = new List<(Material, FmSkin)>();
         readonly Dictionary<Material, Material> inked = new Dictionary<Material, Material>();
         Material inkFloor, inkBlock;
 
@@ -56,32 +64,19 @@ namespace FrameMech
             Floor = floor; Block = block;
             inkFloor = InkOf(Floor, true); inkBlock = InkOf(Block, true);
             foreach (var t in Scenery) Dress(t.gameObject, false);
-            foreach (var t in Dressed) Dress(t.gameObject, true);
+            foreach (var t in Dressed) Dress(t.gameObject, true, true);
         }
 
         void Start() { Set(0); }
 
-        public void Dress(GameObject root, bool actor)
+        // Keeps each renderer's own (pack) materials; Paint picks what it wears. Foes wear FoeSkin, the pilot the chosen skin.
+        public void Dress(GameObject root, bool actor, bool foe = false)
         {
             slots.RemoveAll(s => s.R == null);
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
             {
-                var mats = r.sharedMaterials;
-                for (int i = 0; i < mats.Length; i++)
-                {
-                    if (mats[i] == null || mats[i] == Block || mats[i] == Floor) continue;
-                    if (mats[i].name.StartsWith("Armor_M_")) continue;
-                    if (!clones.TryGetValue(mats[i], out var c))
-                    {
-                        c = new Material(mats[i]);
-                        clones[mats[i]] = c;
-                        shipped[c] = c.HasProperty("_EmissionColor") ? c.GetColor("_EmissionColor") : Color.black;
-                    }
-                    mats[i] = c;
-                }
-                r.sharedMaterials = mats;
                 if (actor) r.renderingLayerMask |= HlLook.ActorLayer;   // the ink look's jump-flood silhouette
-                slots.Add(new Slot { R = r, Own = mats });
+                slots.Add(new Slot { R = r, Own = r.sharedMaterials, Foe = foe });
             }
             if (Looks.Length > 0) Paint(Looks[Index]);
         }
@@ -111,14 +106,60 @@ namespace FrameMech
         {
             if (inked.TryGetValue(m, out var c)) return c;
             c = new Material(InkLit) { name = "Ink " + m.name };
-            if (m.HasProperty("_BaseMap")) c.SetTexture("_BaseMap", m.GetTexture("_BaseMap"));
-            if (m.HasProperty("_BaseMap")) c.SetTextureScale("_BaseMap", m.GetTextureScale("_BaseMap"));
-            c.SetColor("_BaseColor", range ? m.GetColor("_BaseColor") : InkTint);
+            // The pack's shader keeps its albedo in _MainTex and its tint in _Color; our range uses URP Lit's _BaseMap and _BaseColor.
+            var tex = m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap") : null;
+            if (tex == null && m.HasProperty("_MainTex")) tex = m.GetTexture("_MainTex");
+            c.SetTexture("_BaseMap", tex);
+            if (range) c.SetTextureScale("_BaseMap", m.GetTextureScale("_BaseMap"));
+            c.SetColor("_BaseColor", range ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? InkTint * m.GetColor("_Color") : InkTint);
             c.SetFloat("_SeeThrough", 0f);
             c.SetFloat("_MapSaturation", 0.8f);
             c.enableInstancing = true;
             inked[m] = c;
             return c;
+        }
+
+        // The armour plates of a skin: the pack's plate material with a repainted base map and lights tinted to the skin's glow.
+        Material PlateOf(FmSkin s)
+        {
+            if (plates.TryGetValue(s, out var m)) return m;
+            m = new Material(PlateTemplate) { name = "Plates " + s.Name };
+            // The pack's shader (Autodesk Interactive) reads _MainTex and _Color; _BaseMap is kept in step for the ink twin.
+            m.SetTexture("_MainTex", s.Plate);
+            m.SetTexture("_BaseMap", s.Plate);
+            m.SetColor("_Color", Color.white);
+            if (s.Smooth >= 0f) { m.SetFloat("_UseRoughnessMap", 0f); m.SetFloat("_Glossiness", s.Smooth); }
+            Glow(m, GlowPlates, s);
+            plates[s] = m;
+            return m;
+        }
+
+        void Glow(Material m, Texture2D map, FmSkin s)
+        {
+            m.SetTexture("_EmissionMap", map);
+            m.SetColor("_EmissionColor", s.Glow);
+            m.SetFloat("_UseEmissiveMap", 1f);
+            glowing.Add((m, s));
+        }
+
+        // A pack material in a skin's colours: body and weapon tint, and the cockpit and frame lights recoloured.
+        Material WornBy(Material src, FmSkin s)
+        {
+            if (s.Stock) return src;
+            if (worn.TryGetValue((src, s), out var m)) return m;
+            m = new Material(src);
+            bool weapon = src.name.StartsWith("Ballistic");
+            m.SetColor("_Color", weapon ? s.Weapon : s.Body);
+            if (src.name.StartsWith("Cabine")) Glow(m, GlowCabine, s);
+            else if (src.name.StartsWith("Frame")) Glow(m, GlowFrame, s);
+            worn[(src, s)] = m;
+            return m;
+        }
+
+        public void SetSkin(int i)
+        {
+            SkinIndex = (i + Skins.Length) % Skins.Length;
+            Paint(Looks[Index]);
         }
 
         void Paint(FmLook l)
@@ -130,24 +171,26 @@ namespace FrameMech
             foreach (var s in slots)
             {
                 if (s.R == null) continue;
+                var skin = Skins[s.Foe ? FoeSkin : SkinIndex];
                 var mats = new Material[s.Own.Length];
                 for (int i = 0; i < mats.Length; i++)
                 {
                     var m = s.Own[i];
-                    if (m != null && m.name.StartsWith("Armor_M_")) m = l.Armor;
+                    if (m != null && m != Floor && m != Block)
+                        m = m.name.StartsWith("Armor_M_") ? (skin.Stock ? l.Armor : PlateOf(skin)) : WornBy(m, skin);
                     if (l.Ink && m != null) m = m == Floor ? inkFloor : m == Block ? inkBlock : InkOf(m);
                     mats[i] = m;
                 }
                 s.R.sharedMaterials = mats;
             }
-            foreach (var pair in clones)
-                if (pair.Value.HasProperty("_EmissionColor")) pair.Value.SetColor("_EmissionColor", shipped[pair.Value] * l.Glow);
+            foreach (var (m, skin) in glowing) m.SetColor("_EmissionColor", skin.Glow * l.Glow);
         }
 
         void Update()
         {
             var k = Keyboard.current;
             if (k == null) return;
+            if (k.kKey.wasPressedThisFrame) SetSkin(SkinIndex + 1);
             for (int i = 0; i < Looks.Length && i < 9; i++)
                 if (k[Key.Digit1 + i].wasPressedThisFrame) Set(i);
         }
