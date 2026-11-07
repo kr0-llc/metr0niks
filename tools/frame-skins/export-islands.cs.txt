@@ -1,0 +1,68 @@
+// Run in the Unity Editor with the pack imported, as the body of 'unity command eval --code' (types qualified), after replacing OUT with a folder path ending in a slash.
+// Writes islands.png and islands.csv; copy them to tools/frame-skins/plate-islands.png and .csv.
+using UnityEngine;
+using System.Collections.Generic;
+using System.Text;
+const int N = 2048;
+var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Frame_M_BW/Prefabs/Frame_M_BW.prefab");
+var buf = new Color32[N * N];
+var info = new StringBuilder();
+int nextId = 1;
+foreach (var r in prefab.GetComponentsInChildren<Renderer>(true))
+{
+    Mesh mesh = null;
+    if (r is SkinnedMeshRenderer s) mesh = s.sharedMesh;
+    else { var f = r.GetComponent<MeshFilter>(); if (f != null) mesh = f.sharedMesh; }
+    if (mesh == null) continue;
+    var mats = r.sharedMaterials;
+    var uv = mesh.uv; var vs = mesh.vertices;
+    for (int sub = 0; sub < mesh.subMeshCount && sub < mats.Length; sub++)
+    {
+        if (mats[sub] == null || !mats[sub].name.StartsWith("Armor_M_")) continue;
+        var tri = mesh.GetTriangles(sub);
+        var parent = new Dictionary<int, int>();
+        System.Func<int, int> find = null;
+        find = x => { if (!parent.ContainsKey(x)) parent[x] = x; return parent[x] == x ? x : (parent[x] = find(parent[x])); };
+        for (int i = 0; i < tri.Length; i += 3)
+        {
+            int a = find(tri[i]), b = find(tri[i + 1]), c = find(tri[i + 2]);
+            parent[b] = a; parent[find(c)] = find(a);
+        }
+        var ids = new Dictionary<int, int>();
+        var sum = new Dictionary<int, Vector3>(); var cnt = new Dictionary<int, int>(); var tris = new Dictionary<int, int>();
+        for (int i = 0; i < tri.Length; i += 3)
+        {
+            int root = find(tri[i]);
+            if (!ids.ContainsKey(root)) { ids[root] = nextId++; sum[root] = Vector3.zero; cnt[root] = 0; tris[root] = 0; }
+            int id = ids[root];
+            tris[root]++;
+            for (int k = 0; k < 3; k++) { sum[root] += vs[tri[i + k]]; cnt[root]++; }
+            Vector2 p0 = uv[tri[i]] * N, p1 = uv[tri[i + 1]] * N, p2 = uv[tri[i + 2]] * N;
+            int x0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(p0.x, Mathf.Min(p1.x, p2.x)))), x1 = Mathf.Min(N - 1, Mathf.CeilToInt(Mathf.Max(p0.x, Mathf.Max(p1.x, p2.x))));
+            int y0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(p0.y, Mathf.Min(p1.y, p2.y)))), y1 = Mathf.Min(N - 1, Mathf.CeilToInt(Mathf.Max(p0.y, Mathf.Max(p1.y, p2.y))));
+            float den = (p1.y - p2.y) * (p0.x - p2.x) + (p2.x - p1.x) * (p0.y - p2.y);
+            if (Mathf.Abs(den) < 1e-6f) continue;
+            var col = new Color32((byte)(id & 255), (byte)((id >> 8) & 255), (byte)((id >> 16) & 255), 255);
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    float px = x + 0.5f, py = y + 0.5f;
+                    float l1 = ((p1.y - p2.y) * (px - p2.x) + (p2.x - p1.x) * (py - p2.y)) / den;
+                    float l2 = ((p2.y - p0.y) * (px - p2.x) + (p0.x - p2.x) * (py - p2.y)) / den;
+                    float l3 = 1 - l1 - l2;
+                    if (l1 >= -0.02f && l2 >= -0.02f && l3 >= -0.02f) buf[y * N + x] = col;
+                }
+        }
+        foreach (var kv in ids)
+        {
+            var c = sum[kv.Key] / cnt[kv.Key];
+            info.Append(kv.Value + "," + r.name + "," + c.x.ToString("F2") + "," + c.y.ToString("F2") + "," + c.z.ToString("F2") + "," + tris[kv.Key] + "\n");
+        }
+    }
+}
+var tex = new Texture2D(N, N, TextureFormat.RGBA32, false);
+tex.SetPixels32(buf);
+System.IO.File.WriteAllBytes(OUT + "islands.png", tex.EncodeToPNG());
+System.IO.File.WriteAllText(OUT + "islands.csv", info.ToString());
+Object.DestroyImmediate(tex);
+return "islands=" + (nextId - 1);
