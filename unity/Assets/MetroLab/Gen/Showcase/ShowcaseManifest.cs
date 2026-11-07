@@ -74,12 +74,12 @@ namespace Metr0niks.MetroLab
             R(18, "Security base", "proposed", 1, 192, RowClass.State, A("024"), A("security-base-v1.jpg", "drone-port-v1.jpg", "mech-hangar-v1.jpg"), A("ant", "grille"), S(G(1552, -228, 1744, -36))),
             R(19, "Hospital", "proposed", 1, 120, RowClass.Medical, A("020"), A("hospital-v1.jpg"), A("ac", "vent"), S(G(1808, -132, 1904, -36))),
             R(20, "Tech conglomerate HQ", "proposed", 1, 352, RowClass.Corp, A("021"), A("tech-hq-v1.jpg"), A("ant", "vent"), S(G(1568, 36, 1664, 132))),
-            R(21, "Uplink Crown, megacorp", "canon name", 1, 600, RowClass.Corp, A("027"), A("uplink-tower-v1.jpg"), A("dish", "ant", "cable"), S(G(1680, 36, 1728, 84))),
+            R(21, "Uplink Crown, megacorp", "canon name", 1, 600, RowClass.Corp, A("027"), A("uplink-tower-v1.jpg"), A("dish", "ant", "cable"), S(G(1680, 36, 1728, 84), G(1664, 84, 1776, 188))),   // the second slot is the guy-cable fan and its anchors, north of the tower
             R(22, "Avenue canyon", "proposed", 2, 400, RowClass.State, A("002"), A("avenue-canyon-v4.jpg"), A("corn"), S(G(1936, -60, 2192, 60))),
             R(23, "Plaza", "proposed", 2, 64, RowClass.State, A("004"), A("plaza-siege-v3.jpg"), A("corn"), S(G(2192, -156, 2504, 156))),
             R(24, "Uplink Crown, State", "proposed", 2, 600, RowClass.State, A("027"), A("uplink-tower-v1.jpg"), A("dish", "ant", "cable"), S(G(2320, 308, 2368, 356))),
             R(25, "Ministry tower", "proposed", 2, 416, RowClass.State, A(), None, A("corn"), S(G(2520, -44, 2616, 52))),
-            R(26, "Line ends", "proposed", 1, 64, RowClass.Transit, A(), None, None, S(D(826, 500, 850, 516), G(824, 500, 856, 516), G(800, -508, 872, -492))),
+            R(26, "Line ends", "proposed", 1, 64, RowClass.Transit, A(), None, None, S(D(826, -508, 850, -444), D(826, 452, 850, 516), G(800, -508, 872, -444), G(800, 452, 872, 516))),
         };
 
         // The plinth strip's zones (section 8). Undercity, Stacks, Foundry and Base stand on the south strip; Corp on the north one.

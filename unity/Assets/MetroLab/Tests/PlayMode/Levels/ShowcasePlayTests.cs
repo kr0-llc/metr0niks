@@ -168,6 +168,49 @@ namespace Metr0niks.MetroLab.Levels.PlayTests
             Assert.LessOrEqual(t.position.x, 412f);
         }
 
+        // GF-1: V used to start facing the stop's eye shot, so the first W walked into the kerb.
+        [UnityTest] public IEnumerator V_FacesDownTheStreet_AndTheFirstWalkGoesAlongIt()
+        {
+            yield return Swap(MetroLevelHost.Showcase);
+            var lv = Level; var t = lv.Cam.transform;
+            yield return Press(Key.RightBracket); yield return Press(Key.V);
+            Assert.Greater(t.forward.x, .98f, "facing +x, down the street");
+            Assert.AreEqual(0f, t.forward.y, .02f, "level");
+            float x0 = t.position.x, z0 = t.position.z;
+            yield return Hold(Key.W, 3f);
+            Assert.Greater(t.position.x - x0, 12f, "the first W walks along the street");
+            Assert.Less(Mathf.Abs(t.position.z - z0), 6f, "and stays in its lane, no kerb to grind on");
+        }
+
+        // GF-5: a marker dropped before a swap used to land at the plot's south edge, before the level moved the camera to its first stop.
+        [UnityTest] public IEnumerator Marker_DroppedBeforeASwap_LandsNearTheStreetsFirstShot()
+        {
+            yield return Swap(MetroLevelHost.City);
+            host.DropMarker(); Assert.IsTrue(host.MarkerOn);
+            yield return Swap(MetroLevelHost.Showcase);
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.IsTrue(host.Marker.activeSelf, "still on after the swap");
+            var m = host.Marker.transform.position; var cam = Level.Cam.transform.position;
+            Assert.Less(Vector3.Distance(m, cam), 80f, "in front of the camera, not at the plot's edge: " + m);
+            Assert.Greater(m.x, 380f); Assert.Less(m.x, 1920f); Assert.Greater(m.z, 300f);
+        }
+
+        // GF-6, M4: a standing 6.5 m mech outline at every stop.
+        [UnityTest] public IEnumerator EveryStop_HasAMechOutline_6_5mTall_NearItsRow()
+        {
+            yield return Swap(MetroLevelHost.Showcase);
+            var lv = Level;
+            Assert.AreEqual(lv.Stops.Count, lv.Outlines.Count, "one outline a stop");
+            for (int i = 0; i < lv.Stops.Count; i++)
+            {
+                var o = lv.Outlines[i]; var s = lv.Stops[i];
+                Assert.IsNotNull(o); Assert.IsTrue(o.activeInHierarchy);
+                Assert.AreEqual(LevelMarker.Height, LevelMarker.OutlineHeight(o), .02f);
+                var near = s.Out == 0 ? new Vector2(s.StandX, s.StandZ) : new Vector2(s.FaceX, s.FaceZ);
+                Assert.Less(Vector2.Distance(new Vector2(o.transform.position.x, o.transform.position.z), near), 60f, $"stop {s.Row}: beside its row");
+            }
+        }
+
         [UnityTest] public IEnumerator JAndL_OpenTheListAndTheLabels()
         {
             yield return Swap(MetroLevelHost.Showcase);

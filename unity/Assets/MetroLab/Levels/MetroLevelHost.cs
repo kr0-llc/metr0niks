@@ -39,7 +39,7 @@ namespace Metr0niks.MetroLab.Levels
         public const float MaxDrop = 60f;                   // farthest ground hit along the ray the marker is dropped on
         public bool Failed { get; private set; }            // the last build threw: the footer says so
 
-        Transform levelRoot; Coroutine co; int want = -1; bool announced; int pick;
+        Transform levelRoot; Coroutine co; int want = -1; bool announced, replaceMarker; int pick;
         float savedVolume = 1;
         string info = ""; float infoAt; string headText = "", keysText = "", cardText = ""; int textState = -1;
         public string HeadText => headText; static GUIStyle footer, cardTitle, cardLine; bool needUnload;
@@ -77,7 +77,7 @@ namespace Metr0niks.MetroLab.Levels
                 bool had = Current != null || levelRoot != null || needUnload; needUnload = false;
                 int cardAtStart = CardFrames;
                 if (Current != null) { Current.Teardown(); Current = null; }
-                announced = false; Index = -1;
+                announced = false; replaceMarker = false; Index = -1;
                 if (Marker != null) Marker.SetActive(false);
                 Overlays.Show(null);                                  // the old bounds must not stay up during the swap
                 if (levelRoot != null) { Destroy(levelRoot.gameObject); levelRoot = null; }
@@ -135,12 +135,13 @@ namespace Metr0niks.MetroLab.Levels
             {
                 announced = true;
                 Overlays.Show(lv);
-                if (MarkerOn) PlaceMarker(lv);   // dropped earlier: stand it on this level's ground
+                replaceMarker = MarkerOn;   // dropped earlier: stand it on this level's ground, after its first Frame (a level may move the camera there, GF-5)
                 LevelReady?.Invoke(lv);
             }
             if (lv != null && lv.Ready)
             {
                 lv.Frame();
+                if (replaceMarker) { replaceMarker = false; PlaceMarker(lv); }
                 if (Time.unscaledTime - infoAt > .25f) { infoAt = Time.unscaledTime; info = lv.Info; textState = -1; }   // not per OnGUI call
             }
             RefreshText();

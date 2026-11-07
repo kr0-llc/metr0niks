@@ -12,7 +12,7 @@ namespace Metr0niks.MetroLab
         const int A = ShowcaseManifest.Axis;
         public const int BazaarId = 940001, ChopId = 940002, MarketId = 940003, TenementId = 940004, CrownId = 940005, PlinthId = 940006, MegaId = 940007;
         static int Z(int rel) => A + rel;
-        public const int CrownTop = 600, HqTop = 352, MegaTop = 200, TunnelWall = 64;
+        public const int CrownTop = 600, HqTop = 352, MegaTop = 200, TunnelWall = 64, PortalDepth = 64, BackdropEdge = 64;
 
         public static MetroSettings Settings()
         {
@@ -44,7 +44,7 @@ namespace Metr0niks.MetroLab
             Own(p, g, 13, () => Post(p));
             ElPillars(p);
             Own(p, g, 8, () => Junction(p));
-            Own(p, g, 14, () => MetroBuildings.SpireAt(p, 1088, Z(-44), 128));
+            Own(p, g, 14, () => Spire(p));
             Own(p, g, 15, () => SiteRow(p, SiteKind.Factory, 1152, 36, 1344, 292));
             Own(p, g, 16, () => SiteRow(p, SiteKind.Data, 1360, 36, 1552, 228));
             Own(p, g, 17, () => SiteRow(p, SiteKind.Power, 1152, -420, 1536, -36));
@@ -56,15 +56,18 @@ namespace Metr0niks.MetroLab
             PlinthRest(p, g);
             Walls(p);
             Lamps(p);
+            Backdrop(p, g);
 
             MetroRail.CapRoofs(p);
             MetroNetworks.Build(p);
+            RemovePillarsIn(p, ShowcaseManifest.CrossX - 2, 0, ShowcaseManifest.CrossX + ShowcaseManifest.ElW + 2, PortalDepth);   // the tunnels are solid: no pillar through their mass
+            RemovePillarsIn(p, ShowcaseManifest.CrossX - 2, ShowcaseManifest.PlotZ - PortalDepth, ShowcaseManifest.CrossX + ShowcaseManifest.ElW + 2, ShowcaseManifest.PlotZ);
             MetroRail.Detail(p);
             Own(p, g, 3, () => Terminal(p));
             for (int i = 0; i < p.NX * p.NZ; i++)   // the rest of the plot is ground a mech can cross (the generator's OpenLeftovers)
                 if (p.Kind[i] == (byte)CellKind.Lot && p.LotId[i] == 0 && p.Reserve[i] == 0) p.Kind[i] = (byte)CellKind.Open;
             p.Marks.Add(new Mark(MarkKind.Insert, 420, 0, Z(0))); p.InsertX = 420; p.InsertZ = Z(0);
-            Stops(g);
+            Stops(p, g);
             p.BuildNav();
             p.BuildBuckets();
             return p;
@@ -167,8 +170,11 @@ namespace Metr0niks.MetroLab
             g.Ends.Add(new ShowcaseInfo.End { Node = jn, Kind = EndKind.Junction, X = ShowcaseManifest.CrossX + 6, Z = Z(-54) });
             g.Ends.Add(new ShowcaseInfo.End { Node = foot, Kind = EndKind.StairFoot, X = 852, Z = Z(-152) });
             g.Ends.Add(new ShowcaseInfo.End { Node = eS, Kind = EndKind.Tunnel, X = ShowcaseManifest.CrossX + 6, Z = 0 });
-            g.Ends.Add(new ShowcaseInfo.End { Node = eN, Kind = EndKind.RunOut, X = ShowcaseManifest.CrossX + 6, Z = ShowcaseManifest.PlotZ });
+            g.Ends.Add(new ShowcaseInfo.End { Node = eN, Kind = EndKind.Tunnel, X = ShowcaseManifest.CrossX + 6, Z = ShowcaseManifest.PlotZ });   // no run-out on the Showcase: its overview sees both plot edges (city-planning.md section 2)
         }
+
+        static void RemovePillarsIn(MetroPlan p, int x0, int z0, int x1, int z1) =>
+            p.Boxes.RemoveAll(b => b.Colour == Ink.Pillar && b.X0 >= x0 && b.X1 <= x1 && b.Z0 >= z0 && b.Z1 <= z1);
 
         static void ReserveRun(MetroPlan p, Run r)   // corridors: free ground under the El is reserved, as the generator does
         {
@@ -202,12 +208,27 @@ namespace Metr0niks.MetroLab
             }
         }
 
-        // Row 8: an arched glass roof over the Junction hall, 48 x 96 m (the decks, canopy, sign and stair come with the network).
+        // Row 8: a glass hall over the Junction, 48 x 96 m: glazed walls 12 m high with a lit cyan band, an arched glass roof, two cyan transit signs on the faces the
+        // street sees, openings for the Line 1 deck (west) and the Cross line (north and south). The decks, canopy, sign and stair come with the network.
         static void Junction(MetroPlan p)
         {
             int y = MetroRail.Top;
             for (int k = 0; k < 3; k++) Bx(p, 810 + 2 * k, y + 10 + 2 * k, -70 + 2 * k, 854 - 2 * k, y + 12 + 2 * k, 22 - 2 * k, Ink.Glass);
+            int cx0 = ShowcaseManifest.CrossX - 4, cx1 = ShowcaseManifest.CrossX + ShowcaseManifest.ElW + 4;   // the Cross line's opening, 20 wide
+            // west: Line 1's deck comes in at z -60..-48, so z -64..-44 stays open
+            GlassWall(p, 808, -72, 810, -64, y); GlassWall(p, 808, -44, 810, 24, y);
+            GlassWall(p, 854, -72, 856, 24, y);                                                   // east: a closed face
+            GlassWall(p, 810, -72, cx0, -70, y); GlassWall(p, cx1, -72, 854, -70, y);             // south, round the Cross line
+            GlassWall(p, 810, 22, cx0, 24, y); GlassWall(p, cx1, 22, 854, 24, y);                 // north, the same
             for (int z = -72; z < 24; z += 24) { Bx(p, 808, y, z, 810, y + 12, z + 2, Ink.Slate); Bx(p, 854, y, z, 856, y + 12, z + 2, Ink.Slate); }   // ribs
+            Bx(p, 806, y + 12, -40, 808, y + 16, -8, Ink.NeonCyan);                              // the transit signs, on the west and east faces
+            Bx(p, 856, y + 12, -40, 858, y + 16, -8, Ink.NeonCyan);
+        }
+
+        // A glass wall piece from the deck to 12 m: glass, a lit cyan band at 6..8 m, glass.
+        static void GlassWall(MetroPlan p, int x0, int rz0, int x1, int rz1, int y)
+        {
+            Bx(p, x0, y, rz0, x1, y + 6, rz1, Ink.Glass); Bx(p, x0, y + 6, rz0, x1, y + 8, rz1, Ink.WinCyan); Bx(p, x0, y + 8, rz0, x1, y + 12, rz1, Ink.Glass);
         }
 
         // ---- row 4, the Night Bazaar: containers three high, tarps over the crowd lane, nine sign kinds, the kr0 sign ----
@@ -359,9 +380,32 @@ namespace Metr0niks.MetroLab
             var alleys = SlumField(p, MarketId, 656, -100, 720, -36, Use.Market, Zone.Undercity, 8, 32);
             Shops(p, first, true);
             Laundry(p, alleys);
+            Stalls(p, first);
             // the El's pillar at x 700 stands in open ground: the cell it needs is taken out of the lot that claimed it
             int hole = p.CellIndex(696, Z(-56));
             p.LotId[hole] = 0; p.Roof[hole] = 0; p.Kind[hole] = (byte)CellKind.Open;
+        }
+
+        // Row 6 is a market, not a tenement: no window grid on its walls (MetroChunks, behind Gallery), awning cloth on every lot face, and a stall on a 2 m stump
+        // on the lower roofs: a table, a post and a cloth canopy in AwnRed or AwnTeal. Roofs of 16 or less only: the El's deck is at 36 and nothing under it passes 32.
+        static void Stalls(MetroPlan p, int first)
+        {
+            int k = 0;
+            for (int id = first; id < p.Lots.Count; id++)
+            {
+                var lot = p.Lots[id]; if (lot == null) continue;
+                byte cloth = (k++ & 1) == 0 ? Ink.AwnRed : Ink.AwnTeal;
+                for (int x = lot.X0; x + 8 <= lot.X1; x += 16) p.Boxes.Add(new Box(x, 4, lot.Z1 - 2, x + 8, 6, lot.Z1, cloth));   // cloth on the +z face, every 16 m
+                int cx = (lot.X0 + lot.X1) / 2 / 2 * 2, cz = (lot.Z0 + lot.Z1) / 2 / 2 * 2;
+                if (!p.InCity(cx, cz) || p.LotId[p.CellIndex(cx, cz)] != lot.Id) continue;
+                int r = p.Roof[p.CellIndex(cx, cz)];
+                bool underEl = lot.Z0 < Z(-48) && lot.Z1 > Z(-72);
+                if (r > (underEl ? 16 : 24) || lot.X1 - lot.X0 < 16 || lot.Z1 - lot.Z0 < 16) continue;
+                p.Boxes.Add(new Box(cx - 4, r, cz - 2, cx + 4, r + 2, cz + 2, Ink.Rust));          // the stump: 2 m
+                p.Boxes.Add(new Box(cx - 4, r + 2, cz - 2, cx + 4, r + 4, cz + 2, Ink.Ochre));     // the stall's table
+                p.Boxes.Add(new Box(cx - 4, r + 4, cz - 2, cx - 2, r + 8, cz, Ink.Slate));         // a post
+                p.Boxes.Add(new Box(cx - 6, r + 8, cz - 4, cx + 6, r + 10, cz + 4, cloth));        // the canopy
+            }
         }
 
         static void Tenement(MetroPlan p)
@@ -482,27 +526,92 @@ namespace Metr0niks.MetroLab
         static void HqRow(MetroPlan p)
         {
             var lot = MakeLot(p, 1568, 36, 1664, 132, HqTop, Use.Hq, Zone.Xenu, Ink.Glass, Ink.WinCyan, Ink.Cream, Ink.Cream, 45);
-            MetroBuildings.Silhouette(p, lot);
-            MetroBuildings.Hq(p, lot);
+            Blade(p, lot);
+            // the podium ad on the street face, and a hologram crown: two continuous cyan rings above the tallest edge, 4 m thick
+            p.Boxes.Add(new Box(lot.X0, 8, lot.Z0 - 2, lot.X0 + 32, 14, lot.Z0, MetroInk.CorpAccent));
+            int mx = (lot.X0 + lot.X1) / 2, mz = (lot.Z0 + lot.Z1) / 2;
+            p.Discs.Add(new Disc(mx, mz, 36, 40, HqTop + 8, HqTop + 12, Ink.Holo));
+            p.Discs.Add(new Disc(mx, mz, 24, 28, HqTop + 16, HqTop + 20, Ink.Holo));
             for (int x = 1572; x < 1664; x += 24) Bx(p, x, 0, 34, x + 2, 2, 36, MetroInk.CorpAccent);   // the forecourt's bollards: CorpAccent (it glows; whether they are lit is kr0's open question)
         }
 
-        // ---- row 21: the megacorp Uplink Crown (place.uplink-crowns): a tapering lattice, stacked dishes under one giant dish, guy cables ----
+        // The blade: a 24 m podium over the whole lot and a 48 x 64 m glass blade on it whose top 28 percent slants down toward the street in 8 m steps of 14 m,
+        // with its two long edges cut 24 m lower (a chamfer). The tallest cells are HqTop.
+        internal static void Blade(MetroPlan p, Lot lot)
+        {
+            int cx0 = lot.X0 / 8, cz0 = lot.Z0 / 8, cw = (lot.X1 - lot.X0) / 8, cd = (lot.Z1 - lot.Z0) / 8;
+            for (int cz = cz0; cz < cz0 + cd; cz++)
+                for (int cx = cx0; cx < cx0 + cw; cx++)
+                {
+                    int i = cz * p.NX + cx;
+                    if (p.LotId[i] != lot.Id) continue;
+                    int bx = cx - cx0, bz = cz - cz0, h = 24;
+                    if (bx >= 3 && bx < 9 && bz >= 2 && bz < 10)
+                    {
+                        h = lot.Roof - 14 * (9 - bz);
+                        if (bx == 3 || bx == 8) h -= 24;
+                    }
+                    p.Roof[i] = (short)h;
+                }
+        }
+
+        // ---- row 14: the surveillance spire: an 8 x 8 m shaft, two red banners, a 24 m head of 13 red searchlights ----
+
+        static void Spire(MetroPlan p)
+        {
+            const int x0 = 1088, x1 = 1096, top = 124;
+            Bx(p, x0, 0, -44, x1, top, -36, Ink.Slate, true);                                   // the shaft, 8 x 8
+            Bx(p, 1086, 40, -48, 1088, 64, -32, MetroInk.GovRed);                              // two banners on the west face, the one the eye shot sees, at a third and two thirds of the height
+            Bx(p, 1086, 80, -48, 1088, 104, -32, MetroInk.GovRed);
+            Bx(p, 1080, top, -52, 1104, top + 4, -28, Ink.Slate);                              // the head: a 24 x 24 m platform
+            for (int i = 0; i < 3; i++)                                                         // eight searchlights round its rim, 4 m each
+                for (int j = 0; j < 3; j++)
+                    if (i != 1 || j != 1) Bx(p, 1080 + 10 * i, top + 4, -52 + 10 * j, 1084 + 10 * i, top + 8, -48 + 10 * j, MetroInk.GovRed);
+            Bx(p, 1086, top + 8, -46, 1098, top + 12, -34, Ink.Slate);                         // a second tier
+            foreach (var (lx, lz) in new[] { (1086, -46), (1094, -46), (1086, -38), (1094, -38) }) Bx(p, lx, top + 12, lz, lx + 4, top + 16, lz + 4, MetroInk.GovRed);
+            Bx(p, 1090, top + 12, -42, 1094, top + 16, -38, MetroInk.GovRed);                  // and one at the centre
+            p.Spires.Add((1092, Z(-40)));
+        }
+
+        // ---- row 21: the megacorp Uplink Crown (place.uplink-crowns, canon uplink-tower-v1.jpg): a heavy tapering lattice, ten dishes on its faces,
+        // cyan signal rings on spokes, Ochre beacons, one giant tilted bowl of a dish at the top, and a fan of guy cables to anchors 112 m north ----
+
+        // A tilted bowl made of 2 m cubes: radius R, depth at the rim, tilted from straight up by tiltDeg and turned yawDeg (0 faces south, 90 east).
+        // (cx, cy, cz) is the bowl's middle in plan metres.
+        static void Bowl(MetroPlan p, double cx, double cy, double cz, double R, double depth, double tiltDeg, double yawDeg, byte col, byte rim)
+        {
+            double th = tiltDeg * System.Math.PI / 180, ph = yawDeg * System.Math.PI / 180;
+            double nx = System.Math.Sin(th) * System.Math.Sin(ph), ny = System.Math.Cos(th), nz = -System.Math.Sin(th) * System.Math.Cos(ph);
+            double ex = System.Math.Cos(ph), ez = System.Math.Sin(ph);                       // e1, horizontal
+            double fx = -ez * ny, fy = ez * nx - ex * nz, fz = ex * ny;                       // e2 = e1 x n
+            var seen = new HashSet<long>();
+            for (double u = -R; u <= R; u += .75)
+                for (double v = -R; v <= R; v += .75)
+                {
+                    double r2 = u * u + v * v;
+                    if (r2 > R * R) continue;
+                    double w = depth * r2 / (R * R);
+                    int ix = (int)System.Math.Floor((cx + u * ex + v * fx + w * nx) / 2) * 2, iy = (int)System.Math.Floor((cy + v * fy + w * ny) / 2) * 2, iz = (int)System.Math.Floor((cz + u * ez + v * fz + w * nz) / 2) * 2;
+                    if (!seen.Add(((long)ix << 40) ^ ((long)iy << 20) ^ (long)iz)) continue;
+                    p.Boxes.Add(new Box(ix, iy, iz, ix + 2, iy + 2, iz + 2, r2 > (R - 1.6) * (R - 1.6) ? rim : col));
+                }
+        }
+
+        static int Ev(double v) => (int)System.Math.Round(v / 2) * 2;
 
         static void Crown(MetroPlan p)
         {
             const int cx = 1704, rz = 60;   // the 48 x 48 m plinth is x 1680..1728, z 36..84
             Bx(p, 1680, 0, 36, 1728, 8, 84, Ink.Stone, true);   // the concrete plinth
-            // eight stages of four legs and a ring: the lattice narrows from 32 m between legs to 8 m
+            // eight stages of four legs and a ring: the lattice narrows from 40 m between legs (44 across) to 8 m
             const int stages = 8, stageH = 64, top = 8 + stages * stageH;
             for (int s = 0; s < stages; s++)
             {
-                int y0 = 8 + s * stageH, y1 = y0 + stageH, half0 = System.Math.Max(2, 16 - 2 * s), half1 = System.Math.Max(2, 16 - 2 * (s + 1)), leg = s < 4 ? 4 : 2;
+                int y0 = 8 + s * stageH, y1 = y0 + stageH, half0 = System.Math.Max(2, 20 - 2 * s), half1 = System.Math.Max(2, 20 - 2 * (s + 1)), leg = s < 4 ? 8 : s < 6 ? 6 : 4;
                 for (int k = 0; k < 4; k++)
                 {
                     int sx = (k & 1) == 0 ? -1 : 1, sz = (k & 2) == 0 ? -1 : 1;
-                    // a leg is two steps per stage, so the taper reads as a slope
-                    for (int step = 0; step < 2; step++)
+                    for (int step = 0; step < 2; step++)   // a leg is two steps per stage, so the taper reads as a slope
                     {
                         int h = half0 - (half0 - half1) * (step + 1) / 2, yy0 = y0 + step * stageH / 2, yy1 = yy0 + stageH / 2;
                         Bx(p, cx + sx * h - leg / 2, yy0, rz + sz * h - leg / 2, cx + sx * h + leg / 2, yy1, rz + sz * h + leg / 2, Ink.Slate, true);
@@ -512,57 +621,147 @@ namespace Metr0niks.MetroLab
                 int e = half1 + 2;
                 Bx(p, cx - e, y1 - 2, rz - e, cx + e, y1, rz - e + 2, Ink.Slate, true); Bx(p, cx - e, y1 - 2, rz + e - 2, cx + e, y1, rz + e, Ink.Slate, true);
                 Bx(p, cx - e, y1 - 2, rz - e, cx - e + 2, y1, rz + e, Ink.Slate, true); Bx(p, cx + e - 2, y1 - 2, rz - e, cx + e, y1, rz + e, Ink.Slate, true);
-                // Ochre beacons on the legs every second stage; a cyan signal ring every third
-                if ((s & 1) == 1) foreach (var (bx, bz) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) }) Bx(p, cx + bx * half1 - 1, y1, rz + bz * half1 - 1, cx + bx * half1 + 1, y1 + 3, rz + bz * half1 + 1, Ink.Ochre);
-                if (s % 3 == 2) p.Discs.Add(new Disc(cx, Z(rz), half1 + 6, half1 + 8, y1 - 8, y1 - 6, Ink.NeonCyan));
-            }
-            // stacked dishes under one giant dish, a mast above it, one Ochre beacon at the very top
-            for (int k = 0; k < 3; k++) p.Discs.Add(new Disc(cx, Z(rz), 0, 6 + 2 * k, top + 4 + 6 * k, top + 6 + 6 * k, Ink.Cream, true));
-            p.Discs.Add(new Disc(cx, Z(rz), 0, 22, top + 26, top + 28, Ink.Cream, true));
-            p.Discs.Add(new Disc(cx, Z(rz), 22, 24, top + 28, top + 30, Ink.Slate));
-            Bx(p, cx - 1, top + 28, rz - 1, cx + 1, top + 80, rz + 1, Ink.Slate, true);
-            Bx(p, cx - 2, top + 80, rz - 2, cx + 2, top + 84, rz + 2, Ink.Ochre);
-            // guy cables: four lines stepping down from the lattice at 360 m to the plinth's corners 40 m out
-            foreach (var (gx, gz) in new[] { (-1, 0), (1, 0), (0, -1), (0, 1) })
-                for (int k = 0; k < 24; k++)
+                // 4 m Ochre beacons on the legs every second stage
+                if ((s & 1) == 1) foreach (var (bx, bz) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) }) Bx(p, cx + bx * half1 - 2, y1, rz + bz * half1 - 2, cx + bx * half1 + 2, y1 + 4, rz + bz * half1 + 2, Ink.Ochre);
+                // a cyan signal ring, 4 m thick and 4 m wide, 16 to 24 m out from the lattice, on four spokes, at stages 2, 4 and 6
+                if (s == 2 || s == 4 || s == 6)
                 {
-                    int t = 24 - k, off = 6 + 24 * k / 24, y = 40 + 320 * t / 24;
-                    Bx(p, cx + gx * off - 1, y, rz + gz * off - 1, cx + gx * off + 1, y + 2, rz + gz * off + 1, Ink.Rail);
+                    int r1 = System.Math.Min(32, half1 + 24), r0 = r1 - 4;
+                    p.Discs.Add(new Disc(cx, Z(rz), r0, r1, y1 - 8, y1 - 4, Ink.NeonCyan));
+                    Bx(p, cx - r0, y1 - 8, rz - 1, cx - half1 - 2, y1 - 6, rz + 1, Ink.Slate); Bx(p, cx + half1 + 2, y1 - 8, rz - 1, cx + r0, y1 - 6, rz + 1, Ink.Slate);
+                    Bx(p, cx - 1, y1 - 8, rz - r0, cx + 1, y1 - 6, rz - half1 - 2, Ink.Slate); Bx(p, cx - 1, y1 - 8, rz + half1 + 2, cx + 1, y1 - 6, rz + r0, Ink.Slate);
                 }
+            }
+            // ten mid-size dishes (6 to 12 m across) on the lattice faces, tilted nearly upright and turned outward: stage, face (0 south, 1 east, 2 north, 3 west), radius
+            foreach (var (s, face, r) in new[] { (1, 0, 6), (2, 1, 5), (2, 3, 5), (3, 0, 6), (3, 2, 4), (4, 1, 5), (4, 3, 4), (5, 0, 5), (6, 2, 4), (6, 0, 4) })
+            {
+                int y = 8 + s * stageH + 36, half = System.Math.Max(2, 20 - 2 * s) - 2, off = half + r + 2;
+                double dx = face == 1 ? off : face == 3 ? -off : 0, dz = face == 0 ? -off : face == 2 ? off : 0;
+                Bowl(p, cx + dx, y, Z(rz) + dz, r, r * .5, 75, face * 90, Ink.Cream, Ink.Slate);
+            }
+            // the giant dish: a bowl 24 m in radius and 10 m deep, tilted 40 degrees and facing the street, on a mast
+            Bx(p, cx - 2, top, rz - 2, cx + 2, top + 36, rz + 2, Ink.Slate, true);
+            Bowl(p, cx, top + 38, Z(rz), 24, 10, 40, 0, Ink.Cream, Ink.Slate);
+            Bx(p, cx - 1, top + 38, rz - 1, cx + 1, top + 96, rz + 1, Ink.Slate, true);   // the mast through it
+            Bx(p, cx - 2, top + 96, rz - 2, cx + 2, top + 100, rz + 2, Ink.Ochre);        // one Ochre beacon at the very top
+            // guy cables: five lines from the lattice at 360 m down to concrete anchors 112 m north, a staircase of 2 m posts every 4 m so they read as lines
+            foreach (int dxa in new[] { -40, -20, 0, 20, 40 })
+            {
+                int sx = cx + dxa / 4, sz = rz + 10, ax = cx + dxa, az = rz + 112; const int n = 25;
+                for (int k = 0; k < n; k++)
+                {
+                    double t0 = (double)k / n, t1 = (double)(k + 1) / n;
+                    int zz = Ev(sz + (az - sz) * t0), xx = Ev(sx + (ax - sx) * t0), yHi = (int)(360 * (1 - t0)) + 2, yLo = System.Math.Max(0, (int)(360 * (1 - t1)));
+                    Bx(p, xx, yLo, zz, xx + 2, yHi, zz + 4, Ink.Slate);
+                }
+                Bx(p, ax - 4, 0, az - 4, ax + 4, 4, az + 4, Ink.Stone, true);
+            }
         }
 
-        // ---- row 26: the Cross line's ends: a run-out at the north edge, a tunnel portal at the south edge ----
+        // ---- row 26: the Cross line's ends: a tunnel portal at each plot edge, the end face of a 64 m block of the city ----
 
         static void Ends(MetroPlan p, ShowcaseInfo g)
         {
-            int y = MetroRail.Top, x0 = ShowcaseManifest.CrossX, x1 = x0 + ShowcaseManifest.ElW;
-            // run-out: pylons either side of the deck at the plot's edge, the deck carries on into the fog (nothing is drawn past the plot)
-            Bx(p, x0 - 6, 0, 500, x0 - 2, y + 8, 516, Ink.Pillar, true);
-            Bx(p, x1 + 2, 0, 500, x1 + 6, y + 8, 516, Ink.Pillar, true);
-            // tunnel portal: an edge wall 72 m wide rising to 64, with a 16 m opening and 16 m clear above the deck (deck top 40, lintel from 56)
-            int w0 = x0 - 32, w1 = x1 + 28, o0 = x0 - 2, o1 = o0 + 16;
-            Bx(p, w0, 0, -508, o0, TunnelWall, -492, Ink.Stone, true);
-            Bx(p, o1, 0, -508, w1, TunnelWall, -492, Ink.Stone, true);
-            Bx(p, o0, y + 16, -508, o1, TunnelWall, -492, Ink.Stone, true);
-            Bx(p, o0, 0, -508, o1, y - 4, -492, Ink.Stone, true);   // under the deck the wall is solid: the El goes into a tunnel, not through a gate
-            Bx(p, o0, y + 16, -492, o1, y + 18, -490, Ink.NeonCyan);   // El signage over the portal
+            Portal(p, -A, -A + PortalDepth, false);                                           // south: plan z 0 to 64, its face looks north
+            Portal(p, ShowcaseManifest.PlotZ - A - PortalDepth, ShowcaseManifest.PlotZ - A, true);   // north: plan z 960 to 1024, its face looks south
+        }
+
+        // A tunnel portal: an edge wall 72 m wide, 64 m deep and 64 m tall with a 16 m opening and 16 m clear above the deck (deck top 40, lintel from 56),
+        // solid under the deck, and a cyan El sign over the opening on the face. rz0..rz1 are axis-relative.
+        static void Portal(MetroPlan p, int rz0, int rz1, bool north)
+        {
+            int y = MetroRail.Top, x0 = ShowcaseManifest.CrossX, x1 = x0 + ShowcaseManifest.ElW, w0 = x0 - 32, w1 = x1 + 28, o0 = x0 - 2, o1 = o0 + 16;
+            Bx(p, w0, 0, rz0, o0, TunnelWall, rz1, Ink.Stone, true);
+            Bx(p, o1, 0, rz0, w1, TunnelWall, rz1, Ink.Stone, true);
+            Bx(p, o0, y + 16, rz0, o1, TunnelWall, rz1, Ink.Stone, true);
+            Bx(p, o0, 0, rz0, o1, y - 4, rz1, Ink.Stone, true);   // under the deck the wall is solid: the El goes into a tunnel, not through a gate
+            if (north) Bx(p, o0, y + 16, rz0, o1, y + 18, rz0 + 2, Ink.NeonCyan);   // El signage over the portal, on the face
+            else Bx(p, o0, y + 16, rz1 - 2, o1, y + 18, rz1, Ink.NeonCyan);
+        }
+
+        // ---- the backdrop: low-detail blocks of the city to 64 m short of each plot edge, so the El runs over a city and not bare paper (city-planning.md section 8) ----
+
+        // Blocks 40 to 56 m on 16 m gaps, in bands north and south of the street, either side of the Cross line's corridor, wherever 16 m clear of every row,
+        // site, street and corridor. Heights by zone, never over 128 m (the base spire and the Crown stand over them) and at most 48 m inside the base's 64 m ring.
+        static void Backdrop(MetroPlan p, ShowcaseInfo g)
+        {
+            int c0 = ShowcaseManifest.CrossX - 16, c1 = ShowcaseManifest.CrossX + ShowcaseManifest.ElW + 20;   // the line's corridor, kept clear: 816 to 864
+            int nEnd = ShowcaseManifest.PlotZ - A - BackdropEdge, sEnd = -A + BackdropEdge;
+            for (int side = 1; side >= -1; side -= 2)
+                for (int band = 0, edge = side > 0 ? 52 : -116; band < 12; band++)
+                {
+                    int d = 40 + 8 * (int)(MetroBuildings.Hash(band, side, 17) % 3);
+                    int lo = side > 0 ? edge : edge - d, hi = lo + d;
+                    if (hi > nEnd || lo < sEnd) break;
+                    foreach (var (a, b) in new[] { (ShowcaseManifest.Stage1X0, c0), (c1, ShowcaseManifest.Stage1X1) })
+                        for (int x = a, n = 0; b - x >= 40; n++)
+                        {
+                            int w = 40 + 8 * (int)(MetroBuildings.Hash(band * 64 + n, side, 23) % 3);
+                            if (x + w + 16 > b) w = b - x;
+                            BackdropBlock(p, g, x, lo, x + w, hi, band * 64 + n);
+                            x += w + 16;
+                        }
+                    edge = side > 0 ? hi + 16 : lo - 16;
+                }
+        }
+
+        static bool Free(MetroPlan p, int x0, int rz0, int x1, int rz1, int margin)
+        {
+            for (int cz = (Z(rz0) - margin) / 8; cz < (Z(rz1) + margin + 7) / 8; cz++)
+                for (int cx = (x0 - margin) / 8; cx < (x1 + margin + 7) / 8; cx++)
+                {
+                    if (cx < 0 || cz < 0 || cx >= p.NX || cz >= p.NZ) return false;
+                    int i = cz * p.NX + cx;
+                    if (p.LotId[i] != 0 || p.Reserve[i] != 0 || p.Kind[i] != (byte)CellKind.Lot) return false;
+                }
+            foreach (var r in ShowcaseManifest.Rows)
+                foreach (var s in r.Slots)
+                    if (s.Layer == SlotLayer.Ground && x0 - margin < s.X1 && s.X0 < x1 + margin && rz0 - margin < s.Z1 && s.Z0 < rz1 + margin) return false;
+            return true;
+        }
+
+        static void BackdropBlock(MetroPlan p, ShowcaseInfo g, int x0, int rz0, int x1, int rz1, int id)
+        {
+            if (!Free(p, x0, rz0, x1, rz1, 16)) return;
+            uint h = MetroBuildings.Hash(id, rz0, x0);
+            bool north = rz0 > 0; int xm = (x0 + x1) / 2;
+            int roof; Zone zone; byte facade, window = Ink.WinWarm;
+            if (xm < 880) { roof = 16 + 8 * (int)(h % 5); zone = Zone.Undercity; facade = (h & 1) == 0 ? Ink.Rust : Ink.Ochre; }
+            else if (xm < 1152) { roof = 64 + 8 * (int)(h % 5); zone = Zone.Stacks; facade = Ink.Stone; }
+            else if (xm < 1552) { roof = 32 + 8 * (int)(h % 9); zone = Zone.Foundry; facade = (h & 1) == 0 ? Ink.Rust : Ink.Slate; }
+            else if (north) { roof = 64 + 8 * (int)(h % 9); zone = Zone.Xenu; facade = Ink.Cream; window = Ink.WinCyan; }
+            else { roof = 48 + 8 * (int)(h % 7); zone = Zone.Stacks; facade = Ink.Stone; }
+            if (x0 < 1744 + 64 && x1 > 1552 - 64 && rz0 < -36 + 64 && rz1 > -228 - 64) roof = System.Math.Min(roof, 48);   // inside the base's ring
+            var lot = MakeLot(p, x0, rz0, x1, rz1, roof, Use.Ordinary, zone, facade, window, facade, Ink.Slate, 30);
+            g.Backdrop.Add(lot.Id);
+            for (int cz = lot.Z0 / 8; cz < lot.Z1 / 8; cz++)
+                for (int cx = lot.X0 / 8; cx < lot.X1 / 8; cx++)
+                    p.Roof[cz * p.NX + cx] = (short)System.Math.Max(8, lot.Roof - 8 * (int)(MetroBuildings.Hash(lot.Id, cx, cz) % 3));   // a varied roofline
         }
 
         // ---- stops ----
 
-        static void Stops(ShowcaseInfo g)
+        static void Stops(MetroPlan p, ShowcaseInfo g)
         {
             foreach (var r in ShowcaseManifest.BuiltRows())
             {
                 var s = r.Slots[0];
-                int xc = r.Row == 17 ? 1252 : (s.X0 + s.X1) / 2, side = r.Row == 2 ? 0 : s.Z0 + s.Z1 > 0 ? 1 : -1;
+                int xc = r.Row == 17 ? 1252 : (s.X0 + s.X1) / 2, side = r.Row == 2 || r.Row == 8 ? 0 : s.Z0 + s.Z1 > 0 ? 1 : -1;
                 var st = new ShowcaseInfo.Stop
                 {
                     Row = r.Row, Name = r.Name, Height = r.Height, Width = s.X1 - s.X0, Depth = s.Z1 - s.Z0, Out = side,
                     Label = $"{r.Row}  {r.Name}  {r.SpecText}  {r.Status}",
                 };
-                if (side == 0) { st.StandX = s.X0 + 24; st.StandZ = Z(0); st.FaceX = s.X0 + 200; st.FaceZ = Z(ShowcaseManifest.ElZ0 + 6); }
+                if (r.Row == 8)
+                {
+                    // the hall is seen from down the street, from the west lane, at its glass face and sign; the stand is the first spot in 8 m steps with no pillar in front
+                    st.FaceX = s.X0; st.FaceZ = Z(-24); st.StandZ = Z(-12); st.StandX = s.X0 - 72;
+                    for (int x = s.X0 - 72; x >= s.X0 - 200; x -= 8)
+                        if (!ShowcaseInfo.PillarInView(p, x, st.StandZ, st.FaceX, st.FaceZ, 14f, s.X0 - x - 4)) { st.StandX = x; break; }
+                }
+                else if (side == 0) { st.StandX = s.X0 + 24; st.StandZ = Z(0); st.FaceX = s.X0 + 200; st.FaceZ = Z(ShowcaseManifest.ElZ0 + 6); }
                 else { st.StandX = xc; st.StandZ = Z(side > 0 ? -12 : 12); st.FaceX = xc; st.FaceZ = Z(side > 0 ? s.Z0 : s.Z1); }
+                st.EyeDX = ShowcaseShots.PickDX(p, st);
                 g.Stops.Add(st);
             }
             g.Stops.Sort((a, b) => a.StandX != b.StandX ? a.StandX.CompareTo(b.StandX) : a.Row.CompareTo(b.Row));

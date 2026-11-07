@@ -124,7 +124,8 @@ namespace Metr0niks.MetroLab
             {
                 var b = p.Boxes[bk];
                 bool glow = b.Colour == Ink.NeonPink || b.Colour == Ink.NeonCyan || b.Colour == Ink.Holo;
-                if ((!b.Macro && !glow) || b.Y1 <= 0) continue;
+                bool tallDetail = p.Gallery != null && b.Y0 >= 64;   // Showcase: a landmark's dishes, beacons and cables must read from beyond the live radius (GF-7)
+                if ((!b.Macro && !glow && !tallDetail) || b.Y1 <= 0) continue;
                 int bx0 = System.Math.Max(b.X0, x0), bx1 = System.Math.Min(b.X1, cx1), bz0 = System.Math.Max(b.Z0, z0), bz1 = System.Math.Min(b.Z1, cz1);
                 if (bx0 >= bx1 || bz0 >= bz1) continue;
                 bld.Add(bx0, b.Y0, bz0, bx1, b.Y1, bz1, b.Colour);
@@ -134,6 +135,18 @@ namespace Metr0niks.MetroLab
             foreach (int dk in idx)
             {
                 var c = p.Discs[dk];
+                if (p.Gallery != null && !c.Macro && c.Y0 >= 64 && c.Y1 > c.Y0)   // Showcase: a high ring (the Crown's signal rings, the HQ crown, the helipad) as a chain of squares along it
+                {
+                    float rm = (c.R0 + c.R1) / 2f, wd = System.Math.Max(2, c.R1 - c.R0);
+                    int n = System.Math.Max(8, (int)(2 * System.Math.PI * rm / (wd * .9)));
+                    for (int k = 0; k < n; k++)
+                    {
+                        double a = 2 * System.Math.PI * k / n; float px = c.CX + rm * (float)System.Math.Cos(a), pz = c.CZ + rm * (float)System.Math.Sin(a);
+                        float rx0 = System.Math.Max(px - wd / 2, x0), rx1 = System.Math.Min(px + wd / 2, cx1), rz0 = System.Math.Max(pz - wd / 2, z0), rz1 = System.Math.Min(pz + wd / 2, cz1);
+                        if (rx0 < rx1 && rz0 < rz1) bld.Add(rx0, c.Y0, rz0, rx1, c.Y1, rz1, c.Colour);
+                    }
+                    continue;
+                }
                 if (!c.Macro || c.Y1 <= 0 || c.R1 < 4) continue;
                 int bx0 = System.Math.Max(c.CX - c.R1, x0), bx1 = System.Math.Min(c.CX + c.R1, cx1), bz0 = System.Math.Max(c.CZ - c.R1, z0), bz1 = System.Math.Min(c.CZ + c.R1, cz1);
                 if (bx0 >= bx1 || bz0 >= bz1) continue;

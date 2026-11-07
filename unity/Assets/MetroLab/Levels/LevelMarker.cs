@@ -50,6 +50,46 @@ namespace Metr0niks.MetroLab.Levels
             return rig;
         }
 
+        // A standing 6.5 m mech as a line drawing (Showcase Street puts one at every stop, for scale beside every row): one closed outline of the marker's
+        // front, in the plane x-y, so it faces +z; turn it with the transform. Cream, unlit, 0.3 m wide.
+        static readonly Vector2[] OutlineHalf =
+        {
+            new Vector2(1.1f, 8.0f), new Vector2(1.1f, 7.35f), new Vector2(4.2f, 7.35f), new Vector2(4.2f, 6.4f), new Vector2(3.9f, 6.4f), new Vector2(3.9f, 2.8f),
+            new Vector2(2.5f, 2.8f), new Vector2(2.5f, 3.0f), new Vector2(2.4f, 3.0f), new Vector2(2.4f, .6f), new Vector2(2.6f, .6f), new Vector2(2.6f, 0f),
+            new Vector2(.6f, 0f), new Vector2(.6f, .6f), new Vector2(.8f, .6f), new Vector2(.8f, 3.0f),
+        };
+
+        public static Vector3[] OutlinePoints()
+        {
+            var pts = new System.Collections.Generic.List<Vector3>();
+            pts.Add(new Vector3(0, 8.0f * ProxyScale, 0));
+            foreach (var v in OutlineHalf) pts.Add(new Vector3(v.x * ProxyScale, v.y * ProxyScale, 0));
+            pts.Add(new Vector3(0, 3.0f * ProxyScale, 0));
+            for (int i = OutlineHalf.Length - 1; i >= 0; i--) pts.Add(new Vector3(-OutlineHalf[i].x * ProxyScale, OutlineHalf[i].y * ProxyScale, 0));
+            return pts.ToArray();
+        }
+
+        public static GameObject BuildOutline()
+        {
+            var go = new GameObject("6.5 m mech outline");
+            var lr = go.AddComponent<LineRenderer>();
+            var pts = OutlinePoints();
+            lr.positionCount = pts.Length; lr.SetPositions(pts); lr.loop = true; lr.useWorldSpace = false;
+            lr.startWidth = lr.endWidth = .3f; lr.numCornerVertices = 2; lr.shadowCastingMode = ShadowCastingMode.Off;
+            var unlit = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "marker outline" };
+            unlit.SetColor("_BaseColor", new Color(.96f, .92f, .80f));
+            lr.sharedMaterial = unlit;
+            return go;
+        }
+
+        // The outline's height in metres: the top of the line's points above its feet (the line is a ribbon, so its width is not counted).
+        public static float OutlineHeight(GameObject outline)
+        {
+            var lr = outline.GetComponent<LineRenderer>(); float lo = float.MaxValue, hi = float.MinValue;
+            for (int i = 0; i < lr.positionCount; i++) { float y = outline.transform.TransformPoint(lr.GetPosition(i)).y; lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); }
+            return hi - lo;
+        }
+
         // The marker's world height, from its renderers (the test and the host agree on one number).
         public static float MeasureHeight(GameObject marker)
         {

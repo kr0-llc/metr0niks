@@ -125,7 +125,7 @@ namespace Metr0niks.MetroLab.Tests
         {
             for (int i = 0; i < P.NX * P.NZ; i++)
             {
-                if (P.LotId[i] == 0) continue;
+                if (P.LotId[i] == 0 || G.Backdrop.Contains(P.LotId[i])) continue;   // the backdrop is not a row (city-planning.md section 8)
                 int x = (i % P.NX) * 8 + 4, z = (i / P.NX) * 8 + 4 - A;
                 ShowcaseRow hit = null;
                 foreach (var r in ShowcaseManifest.BuiltRows()) foreach (var s in r.Slots) if (s.Layer == SlotLayer.Ground && s.Contains(x, z)) hit = r;
@@ -285,38 +285,46 @@ namespace Metr0niks.MetroLab.Tests
                     Assert.IsTrue(k == NodeKind.Terminal || k == NodeKind.Junction || k == NodeKind.Landing || k == NodeKind.Edge || k == NodeKind.Depot, $"{l.Name} ends at a {k}");
                     if (k != NodeKind.Edge) continue;
                     var end = G.Ends.Find(e => e.Node == n);
-                    Assert.IsTrue(end.Kind == EndKind.RunOut || end.Kind == EndKind.Tunnel || end.Kind == EndKind.Gantry, $"{l.Name}: an edge end is a run-out, a tunnel portal or a gantry");
+                    Assert.AreEqual(EndKind.Tunnel, end.Kind, $"{l.Name}: an edge end on the Showcase is a tunnel portal (no run-out: the overview sees both plot edges)");
+                    AssertPortalBuilt(end);
                 }
             }
-            foreach (var e in G.Ends) Assert.IsTrue(e.Kind == EndKind.RunOut || e.Kind == EndKind.Tunnel || e.Kind == EndKind.Terminal || e.Kind == EndKind.Junction || e.Kind == EndKind.StairFoot);
+            foreach (var e in G.Ends) Assert.IsTrue(e.Kind == EndKind.Tunnel || e.Kind == EndKind.Terminal || e.Kind == EndKind.Junction || e.Kind == EndKind.StairFoot, $"an end of kind {e.Kind}");
+            Assert.AreEqual(2, G.Ends.FindAll(e => e.Kind == EndKind.Tunnel).Count, "both Cross line ends");
         }
 
-        [Test] public void TunnelPortal_Is16mWide_WithA64mWall_And16mClearAboveTheDeck()
+        // The built object, not the kind: the wall pieces at the end are at least 64 m wide, 64 m deep and 64 m tall, with a 16 x 16 m opening over the deck and a solid block under it.
+        void AssertPortalBuilt(ShowcaseInfo.End end)
         {
-            int deck = MetroRail.Top;
-            Box left = default, right = default, lintel = default; bool l = false, r = false, t = false;
+            int deck = MetroRail.Top; bool south = end.Z < P.SizeZ / 2;
+            Box left = default, right = default, lintel = default, under = default; bool l = false, r = false, t = false, u = false;
             foreach (var b in BoxesOf(26))
             {
-                if (b.Z0 != 0 || b.Y0 != 0 && b.Y0 != deck + 16) continue;
-                if (b.Y0 == 0 && b.X1 <= ShowcaseManifest.CrossX) { left = b; l = true; }
+                if (b.Colour != Ink.Stone || !(south ? b.Z0 == 0 : b.Z1 == P.SizeZ)) continue;
+                if (b.Y0 == 0 && b.Y1 == deck - 4) { under = b; u = true; }
+                else if (b.Y0 == 0 && b.X1 <= ShowcaseManifest.CrossX) { left = b; l = true; }
                 else if (b.Y0 == 0 && b.X0 > ShowcaseManifest.CrossX) { right = b; r = true; }
                 else if (b.Y0 == deck + 16) { lintel = b; t = true; }
             }
-            Assert.IsTrue(l && r && t, "two wall pieces and a lintel at the south edge");
+            Assert.IsTrue(l && r && t && u, $"the {(south ? "south" : "north")} portal: two wall pieces, a lintel and a block under the deck");
             Assert.AreEqual(16, right.X0 - left.X1, "the opening is 16 m wide for the El");
             Assert.GreaterOrEqual(right.X1 - left.X0, 64, "an edge wall at least 64 m wide");
-            Assert.AreEqual(deck + 24, left.Y1, "rising to the deck top plus 24 m"); Assert.AreEqual(deck + 24, lintel.Y1);
+            Assert.GreaterOrEqual(left.Z1 - left.Z0, 64, "at least 64 m deep: a block of the city, not a fence"); Assert.GreaterOrEqual(right.Z1 - right.Z0, 64);
+            Assert.AreEqual(deck + 24, left.Y1, "rising to the deck top plus 24 m, 64 m tall"); Assert.GreaterOrEqual(left.Y1, 64); Assert.AreEqual(deck + 24, lintel.Y1);
             Assert.AreEqual(16, lintel.Y0 - deck, "16 m clear above the deck");
             Assert.AreEqual(left.X1, lintel.X0); Assert.AreEqual(right.X0, lintel.X1);
+            Assert.AreEqual(left.X1, under.X0); Assert.AreEqual(right.X0, under.X1); Assert.GreaterOrEqual(under.Z1 - under.Z0, 64, "solid under the deck for the block's depth");
+            bool sign = false; foreach (var b in BoxesOf(26)) sign |= b.Colour == Ink.NeonCyan && b.Y0 == deck + 16 && b.X0 == left.X1 && (south ? b.Z1 == left.Z1 : b.Z0 == left.Z0);
+            Assert.IsTrue(sign, "cyan El signage on the face");
         }
 
-        [Test] public void RunOut_StandsAtTheNorthEdge_OnPylons()
+        [Test] public void NoRunOut_OnTheShowcase_And_NoPylonsAtTheOldRunOut()
         {
-            int pylons = 0;
-            foreach (var b in BoxesOf(26)) if (b.Z1 == P.SizeZ && b.Colour == Ink.Pillar && b.Y0 == 0) pylons++;
-            Assert.AreEqual(2, pylons, "a pylon either side of the deck at the plot's edge");
+            foreach (var e in G.Ends) Assert.AreNotEqual(EndKind.RunOut, e.Kind);
+            foreach (var b in P.Boxes)
+                if (b.Colour == Ink.Pillar && b.Y0 == 0 && (b.X0 == 826 || b.X0 == 846) && b.Z0 - A >= 492) Assert.Fail($"a pylon of the old run-out at x {b.X0}, z {b.Z0 - A}");
             var run = P.Net.Lines.Find(ln => ln.Name == "Line 2").Runs[0];
-            Assert.AreEqual(P.SizeZ, run.Z1, "the deck reaches the edge");
+            Assert.AreEqual(P.SizeZ, run.Z1, "the deck still reaches the edge, inside the tunnel");
         }
 
         [Test] public void Terminal_HasBufferStops_AtItsDeadEnd()
@@ -491,8 +499,28 @@ namespace Metr0niks.MetroLab.Tests
             var lot = P.Lots.Find(l => l != null && l.Use == Use.Hq);
             Assert.AreEqual(96, lot.X1 - lot.X0);
             Assert.GreaterOrEqual(lot.Roof, 280); Assert.LessOrEqual(lot.Roof, 416);
-            int holo = 0; foreach (var b in BoxesOf(20)) if (b.Colour == Ink.Holo) holo++;
-            Assert.Greater(holo, 8, "the hologram crown");
+            int rings = 0; foreach (var d in DiscsOf(20)) if (d.Colour == Ink.Holo) { rings++; Assert.GreaterOrEqual(d.Y1 - d.Y0, 4, "a ring 4 m thick"); Assert.GreaterOrEqual(d.R1 - d.R0, 4); Assert.GreaterOrEqual(d.Y0 - lot.Roof, 8, "8 to 16 m above the roof"); Assert.LessOrEqual(d.Y0 - lot.Roof, 16); }
+            Assert.GreaterOrEqual(rings, 2, "the hologram crown: continuous cyan rings");
+        }
+
+        // M5: a glass blade, not a slab: a 24 m podium over the whole lot, a 48 x 64 m blade whose top 28 percent slants down toward the street in 8 m steps.
+        [Test] public void Hq_IsABlade_APodiumOf24_AndATopThatSlantsInSteps()
+        {
+            var lot = P.Lots.Find(l => l != null && l.Use == Use.Hq);
+            var heights = new SortedSet<int>(); int podium = 0, blade = 0, max = 0, min = int.MaxValue;
+            for (int cz = lot.Z0 / 8; cz < lot.Z1 / 8; cz++) for (int cx = lot.X0 / 8; cx < lot.X1 / 8; cx++)
+            {
+                int h = P.Roof[cz * P.NX + cx];
+                if (h == 24) podium++; else { blade++; heights.Add(h); max = System.Math.Max(max, h); min = System.Math.Min(min, h); }
+            }
+            Assert.AreEqual(MetroShowcase.HqTop, max); Assert.AreEqual(144 - 48, podium, "the podium is the lot minus the blade's 6 x 8 cells");
+            Assert.AreEqual(48, blade, "a blade 48 m (6 cells) by 64 m (8 cells)");
+            Assert.GreaterOrEqual(heights.Count, 8, "a stepped slant, not a flat roof");
+            Assert.LessOrEqual(min, MetroShowcase.HqTop * .75f, "the top 25 to 30 percent comes down");
+            Assert.GreaterOrEqual(min, MetroShowcase.HqTop * .6f);
+            // the slant falls toward the street (south, lower z): the south edge of the blade is lower than the north
+            int south = P.Roof[(lot.Z0 / 8 + 3) * P.NX + lot.X0 / 8 + 5], north = P.Roof[(lot.Z0 / 8 + 9) * P.NX + lot.X0 / 8 + 5];
+            Assert.Less(south, north);
         }
 
         [Test] public void Megablock_HasACourtyard_AndASkybridge()
@@ -758,19 +786,311 @@ namespace Metr0niks.MetroLab.Tests
             }
         }
 
-        [Test] public void TunnelPortal_IsSolidUnderTheDeck()
+        [Test] public void TunnelPortals_AreSolidUnderTheDeck_At_BothEnds()
         {
-            bool fill = false;
-            foreach (var b in BoxesOf(26)) fill |= b.Z0 == 0 && b.X0 == 830 && b.X1 == 846 && b.Y0 == 0 && b.Y1 == MetroRail.Top - 4;
-            Assert.IsTrue(fill, "the wall is solid under the deck, so the El enters a tunnel");
+            int fill = 0;
+            foreach (var b in BoxesOf(26)) if (b.X0 == 830 && b.X1 == 846 && b.Y0 == 0 && b.Y1 == MetroRail.Top - 4 && b.Z1 - b.Z0 == 64) fill++;
+            Assert.AreEqual(2, fill, "the wall is solid under the deck for its whole 64 m, so the El enters a tunnel");
         }
 
-        [Test] public void RunOut_HasAGroundSlotForItsPylons_AndADeckSlot()
+        [Test] public void Row26_HasAGroundAndADeckSlot_AtEachEnd()
         {
             var r = ShowcaseManifest.Find(26);
-            bool deck = false, ground = false;
-            foreach (var s in r.Slots) { if (s.Z0 == 500) { deck |= s.Layer == SlotLayer.Deck; ground |= s.Layer == SlotLayer.Ground; } }
-            Assert.IsTrue(deck && ground);
+            foreach (bool south in new[] { true, false })
+            {
+                bool deck = false, ground = false;
+                foreach (var s in r.Slots) if (south ? s.Z1 <= -444 : s.Z0 >= 452) { deck |= s.Layer == SlotLayer.Deck; ground |= s.Layer == SlotLayer.Ground; }
+                Assert.IsTrue(deck && ground, south ? "south end" : "north end");
+            }
+        }
+
+        [Test] public void NoElPillar_StandsInATunnel()
+        {
+            foreach (var b in P.Boxes)
+                if (b.Colour == Ink.Pillar && b.X0 >= 830 && b.X1 <= 846 && (b.Z1 <= MetroShowcase.PortalDepth || b.Z0 >= P.SizeZ - MetroShowcase.PortalDepth)) Assert.Fail($"a pillar inside a tunnel's mass at z {b.Z0}");
+        }
+
+        // ---- H3: the backdrop
+
+        [Test] public void Backdrop_StandsBehindTheRows_To64mShortOfEachPlotEdge_AndTheLineHasACityBesideIt()
+        {
+            Assert.Greater(G.Backdrop.Count, 60, "a city behind the rows");
+            int zLo = int.MaxValue, zHi = 0;
+            foreach (int id in G.Backdrop) { var l = P.Lots[id]; zLo = System.Math.Min(zLo, l.Z0); zHi = System.Math.Max(zHi, l.Z1); }
+            Assert.GreaterOrEqual(zLo, 64, "not nearer than 64 m to the south edge"); Assert.LessOrEqual(zHi, P.SizeZ - 64, "nor to the north edge");
+            Assert.Less(zLo, 64 + 100, "it reaches the south portal"); Assert.Greater(zHi, P.SizeZ - 64 - 100, "and the north portal");
+            // every 64 m stretch of the Cross line away from the street has lots within 100 m of it (the El never runs over bare paper)
+            for (int z = 64; z + 64 <= P.SizeZ - 64; z += 64)
+            {
+                if (z < A - 100 && z + 64 > A - 100 || z >= A - 100 && z < A + 100 + 36) continue;   // the street's own stretch: rows stand there, or the street itself
+                bool any = false;
+                for (int zz = z; zz < z + 64 && !any; zz += 8) for (int x = 738; x < 938 && !any; x += 8) if (P.LotId[P.CellIndex(x, zz)] != 0) any = true;
+                Assert.IsTrue(any, $"bare ground beside the Cross line at z {z}..{z + 64}");
+            }
+        }
+
+        [Test] public void Backdrop_IsNotARow_StaysClearOfRowsAndTheLinesCorridor_AndKeepsItsHeights()
+        {
+            foreach (int id in G.Backdrop)
+            {
+                var l = P.Lots[id];
+                Assert.IsTrue(l.X1 <= 816 || l.X0 >= 864, $"backdrop lot {id} stands in the Cross line's corridor");
+                Assert.LessOrEqual(l.Roof, 128, "the base spire and the Crown stand over it");
+                foreach (var r in ShowcaseManifest.Rows)
+                    foreach (var s in r.Slots)
+                        if (s.Layer == SlotLayer.Ground)
+                            Assert.IsFalse(l.X0 < s.X1 + 16 && s.X0 < l.X1 + 16 && l.Z0 - A < s.Z1 + 16 && s.Z0 < l.Z1 - A + 16, $"backdrop lot {id} is within 16 m of row {r.Row}");
+            }
+        }
+
+        [Test] public void TunnelPortals_AreEndFacesOfBlocks_WithBackdropOnBothSides()
+        {
+            foreach (bool south in new[] { true, false })
+            {
+                int faceZ = south ? MetroShowcase.PortalDepth : P.SizeZ - MetroShowcase.PortalDepth; bool west = false, east = false;
+                foreach (int id in G.Backdrop)
+                {
+                    var l = P.Lots[id];
+                    bool near = south ? l.Z0 >= faceZ && l.Z0 < faceZ + 160 : l.Z1 <= faceZ && l.Z1 > faceZ - 160;
+                    if (!near) continue;
+                    if (l.X1 <= 816 && l.X0 > 640) west = true; if (l.X0 >= 864 && l.X1 < 1040) east = true;
+                }
+                Assert.IsTrue(west && east, $"the {(south ? "south" : "north")} portal is the face of a block with the city either side of it");
+            }
+        }
+
+        // ---- M1: the Uplink Crown
+
+        [Test] public void Crown_BaseIsAtLeast40mAcross()
+        {
+            int lo = int.MaxValue, hi = int.MinValue;
+            foreach (var b in BoxesOf(21)) if (b.Macro && b.Colour == Ink.Slate && b.Y0 >= 8 && b.Y0 < 72) { lo = System.Math.Min(lo, b.X0); hi = System.Math.Max(hi, b.X1); }
+            Assert.GreaterOrEqual(hi - lo, 40, "a tower, not a pole");
+        }
+
+        [Test] public void Crown_TopDish_IsATiltedBowl_AtLeast8mDeep()
+        {
+            var cubes = new List<Box>();
+            foreach (var b in BoxesOf(21)) if (b.Y0 >= 540 && b.X1 - b.X0 == 2 && b.Y1 - b.Y0 == 2 && b.Z1 - b.Z0 == 2) cubes.Add(b);
+            Assert.Greater(cubes.Count, 200, "the giant dish is a bowl of 2 m cubes");
+            int y0 = int.MaxValue, y1 = int.MinValue; foreach (var b in cubes) { y0 = System.Math.Min(y0, b.Y0); y1 = System.Math.Max(y1, b.Y1); }
+            Assert.GreaterOrEqual(y1 - y0, 24, "tilted: a flat 2 m disc is 2 m tall");
+            // along the dish's normal (up and south, 40 degrees from vertical) the bowl is at least 8 m deep
+            var n = new Vector3(0, Mathf.Cos(40 * Mathf.Deg2Rad), -Mathf.Sin(40 * Mathf.Deg2Rad));
+            float lo = float.MaxValue, hi = float.MinValue;
+            foreach (var b in cubes) { float d = Vector3.Dot(new Vector3(b.X0 + 1, b.Y0 + 1, b.Z0 + 1), n); lo = Mathf.Min(lo, d); hi = Mathf.Max(hi, d); }
+            Assert.GreaterOrEqual(hi - lo, 8f, "a stepped bowl at least 8 m deep");
+            // the rim (Slate) is higher and further south than the middle (Cream): it faces the street
+            Vector3 rim = default, mid = default; int nr = 0, nm = 0;
+            foreach (var b in cubes) { var c = new Vector3(b.X0 + 1, b.Y0 + 1, b.Z0 + 1); if (b.Colour == Ink.Slate) { rim += c; nr++; } else { mid += c; nm++; } }
+            Assert.Greater(nr, 20); Assert.Greater(nm, 50);
+            rim /= nr; mid /= nm;
+            Assert.Greater(Vector3.Dot(rim - mid, n), 3f, "the rim stands out from the middle along the dish's normal: a bowl facing up and toward the street");
+        }
+
+        [Test] public void Crown_HasSixToTenMidSizeDishes_OnTheLatticeFaces()
+        {
+            var cream = new List<Box>();
+            foreach (var b in BoxesOf(21)) if (b.Colour == Ink.Cream && b.Y1 <= 520) cream.Add(b);
+            var parent = new int[cream.Count]; for (int i = 0; i < parent.Length; i++) parent[i] = i;
+            int Find(int i) { while (parent[i] != i) i = parent[i] = parent[parent[i]]; return i; }
+            for (int i = 0; i < cream.Count; i++)
+                for (int j = i + 1; j < cream.Count; j++)
+                {
+                    var a = cream[i]; var b = cream[j];
+                    if (a.X0 <= b.X1 && b.X0 <= a.X1 && a.Y0 <= b.Y1 && b.Y0 <= a.Y1 && a.Z0 <= b.Z1 && b.Z0 <= a.Z1) parent[Find(i)] = Find(j);
+                }
+            var groups = new Dictionary<int, List<int>>();
+            for (int i = 0; i < cream.Count; i++) { int r = Find(i); if (!groups.ContainsKey(r)) groups[r] = new List<int>(); groups[r].Add(i); }
+            Assert.GreaterOrEqual(groups.Count, 6); Assert.LessOrEqual(groups.Count, 10);
+            foreach (var g in groups.Values)
+            {
+                int x0 = int.MaxValue, x1 = int.MinValue, z0 = int.MaxValue, z1 = int.MinValue, y0 = int.MaxValue, y1 = int.MinValue;
+                foreach (int i in g) { var b = cream[i]; x0 = System.Math.Min(x0, b.X0); x1 = System.Math.Max(x1, b.X1); z0 = System.Math.Min(z0, b.Z0); z1 = System.Math.Max(z1, b.Z1); y0 = System.Math.Min(y0, b.Y0); y1 = System.Math.Max(y1, b.Y1); }
+                int w = System.Math.Max(x1 - x0, System.Math.Max(z1 - z0, y1 - y0));
+                Assert.GreaterOrEqual(w, 4); Assert.LessOrEqual(w, 12, "a dish of 6 to 12 m (its Cream middle a little less)");
+            }
+        }
+
+        [Test] public void Crown_RingsAndBeacons_AreThickEnoughToRead_AtSixHundredMetres()
+        {
+            int rings = 0, beacons = 0;
+            foreach (var d in DiscsOf(21)) if (d.Colour == Ink.NeonCyan) { rings++; Assert.GreaterOrEqual(d.Y1 - d.Y0, 4, "a ring 4 m thick"); Assert.GreaterOrEqual(d.R1 - d.R0, 4); Assert.GreaterOrEqual(d.R0, 24, "well out from the lattice"); }
+            foreach (var b in BoxesOf(21)) if (b.Colour == Ink.Ochre) { beacons++; Assert.GreaterOrEqual(System.Math.Min(b.X1 - b.X0, b.Y1 - b.Y0), 4, "a beacon 4 m across"); }
+            Assert.AreEqual(3, rings); Assert.GreaterOrEqual(beacons, 16);
+        }
+
+        [Test] public void Crown_GuyCables_ReachAnchors96To128mFromTheAxis_FromAbout360m()
+        {
+            int anchors = 0; float far = 0, topY = 0; int posts = 0;
+            foreach (var b in BoxesOf(21))
+            {
+                if (b.Macro && b.Colour == Ink.Stone && b.Y1 == 4 && b.X1 - b.X0 == 8)
+                {
+                    float d = Mathf.Sqrt(Mathf.Pow((b.X0 + b.X1) / 2f - 1704, 2) + Mathf.Pow((b.Z0 + b.Z1) / 2f - (A + 60), 2));
+                    Assert.GreaterOrEqual(d, 96); Assert.LessOrEqual(d, 128); anchors++;
+                }
+                if (!b.Macro && b.Colour == Ink.Slate && b.X1 - b.X0 == 2 && b.Z1 - b.Z0 == 4)
+                { posts++; far = Mathf.Max(far, b.Z0 - (A + 60)); topY = Mathf.Max(topY, b.Y1); }
+            }
+            Assert.AreEqual(5, anchors); Assert.GreaterOrEqual(posts, 100, "a post every 4 m so each cable reads as a line");
+            Assert.GreaterOrEqual(far, 96); Assert.GreaterOrEqual(topY, 340);
+        }
+
+        // ---- M2: the surveillance spire
+
+        [Test] public void Spire_IsAn8x8Shaft_WithABroadHeadOf12RedLights_AndTwoBanners()
+        {
+            Box shaft = default; bool found = false;
+            foreach (var b in BoxesOf(14)) if (b.Macro && b.X1 - b.X0 == 8 && b.Z1 - b.Z0 == 8 && b.Y1 >= 120) { shaft = b; found = true; }
+            Assert.IsTrue(found, "an 8 x 8 m shaft (row 14 says 8 x 8)");
+            int lights = 0, banners = 0, platformW = 0;
+            foreach (var b in BoxesOf(14))
+            {
+                if (b.Colour == MetroInk.GovRed && b.X1 - b.X0 == 4 && b.Y1 - b.Y0 == 4 && b.Z1 - b.Z0 == 4) { lights++; Assert.GreaterOrEqual(b.Y0, shaft.Y1, "on the head"); }
+                if (b.Colour == MetroInk.GovRed && b.Y1 - b.Y0 == 24 && b.Z1 - b.Z0 == 16)
+                { banners++; Assert.IsTrue(b.Y0 <= shaft.Y1 / 3 && shaft.Y1 / 3 <= b.Y1 || b.Y0 <= shaft.Y1 * 2 / 3 && shaft.Y1 * 2 / 3 <= b.Y1, "a banner at a third or two thirds of the height"); }
+                if (b.Y0 == shaft.Y1 && b.Colour == Ink.Slate) platformW = System.Math.Max(platformW, b.X1 - b.X0);
+            }
+            Assert.GreaterOrEqual(lights, 12); Assert.AreEqual(2, banners);
+            Assert.GreaterOrEqual(platformW, 16); Assert.LessOrEqual(platformW, 24, "a head 16 to 24 m across");
+        }
+
+        // ---- M3: the Junction's glass hall
+
+        [Test] public void JunctionHall_IsGlazed_Lit_Signed_AndOpenForTheLines()
+        {
+            int deck = MetroRail.Top; float west = 0, east = 0, north = 0, south = 0; int band = 0, signs = 0;
+            foreach (var b in BoxesOf(8))
+            {
+                if (b.Colour == Ink.Glass && b.Y0 == deck && b.Y1 == deck + 6)
+                {
+                    if (b.X0 == 808 && b.X1 == 810) west += b.Z1 - b.Z0;
+                    if (b.X0 == 854 && b.X1 == 856) east += b.Z1 - b.Z0;
+                    if (b.Z1 - A == -70 && b.X1 - b.X0 > 2) south += b.X1 - b.X0;
+                    if (b.Z1 - A == 24 && b.X1 - b.X0 > 2) north += b.X1 - b.X0;
+                }
+                if (b.Colour == Ink.WinCyan) band++;
+                if (b.Colour == Ink.NeonCyan && b.Y0 == deck + 12 && (b.X0 == 806 || b.X0 == 856)) signs++;
+            }
+            Assert.AreEqual(96, east, "a closed east face"); Assert.AreEqual(96 - 20, west, "the west face, open 20 m for Line 1's deck");
+            Assert.AreEqual(44 - 20, south, "the Cross line's opening, 20 m, in the south wall"); Assert.AreEqual(44 - 20, north);
+            Assert.GreaterOrEqual(band, 6, "a lit cyan band round the hall"); Assert.AreEqual(2, signs, "a cyan transit sign on each face the street sees");
+            foreach (var b in BoxesOf(8))   // Line 1's deck (z -60..-48) enters the hall through the west wall unobstructed
+                if ((b.Colour == Ink.Glass || b.Colour == Ink.WinCyan) && b.X0 == 808 && b.X1 == 810) Assert.IsFalse(b.Z0 - A < -48 && b.Z1 - A > -60, "glass across Line 1's entry");
+        }
+
+        [Test] public void JunctionStop_HasNoPillarInFrontOfItsEyeShot()
+        {
+            var st = G.Stops.Find(s => s.Row == 8);
+            var e = ShowcaseLevel.EyeAt(P, st); var look = ShowcaseLevel.EyeLook(st);
+            float dist = Mathf.Sqrt((look.x - e.x) * (look.x - e.x) + (look.z - e.z) * (look.z - e.z));
+            Assert.IsFalse(ShowcaseInfo.PillarInView(P, e.x, e.z, look.x, look.z, 14f, dist - 4f), "a pillar stands in the foreground of the Junction's eye shot");
+            Assert.Less(e.x, 808, "down the street from the west, at the hall's glass face"); Assert.LessOrEqual(Mathf.Abs(e.z - A), ShowcaseManifest.LaneHalf);
+            Assert.AreEqual(0, st.Out, "along the street");
+        }
+
+        // ---- M6: the market
+
+        [Test] public void Market_HasAwningsAndStalls_NoWindowGrid_WhileTheTenementKeepsItsWindows()
+        {
+            int cloth = 0, canopies = 0, stumps = 0;
+            foreach (var b in BoxesOf(6))
+            {
+                if ((b.Colour == Ink.AwnRed || b.Colour == Ink.AwnTeal) && b.Y0 == 4 && b.Y1 == 6) cloth++;
+                if ((b.Colour == Ink.AwnRed || b.Colour == Ink.AwnTeal) && b.X1 - b.X0 == 12 && b.Z1 - b.Z0 == 8 && b.Y1 - b.Y0 == 2) canopies++;
+                if (b.Colour == Ink.Rust && b.X1 - b.X0 == 8 && b.Y1 - b.Y0 == 2 && b.Z1 - b.Z0 == 4) stumps++;
+            }
+            Assert.GreaterOrEqual(cloth, 6, "awning cloth every 16 m at 4 to 6 m"); Assert.GreaterOrEqual(canopies, 4, "stall canopies"); Assert.GreaterOrEqual(stumps, 4, "stalls on 2 m stumps");
+            int Windows(int x0, int rz0, int x1, int rz1)
+            {
+                var g = MetroChunks.Window(P, x0, A + rz0, x1, A + rz1, 2, 40); int n = 0;
+                for (int y = 16 / 2 + 1; y < 32 / 2 + 1; y++) for (int z = 0; z < g.D; z++) for (int x = 0; x < g.W; x++) { byte c = g.Get(x, y, z); if (c == Ink.WinWarm || c == Ink.Glass) n++; }
+                return n;
+            }
+            Assert.AreEqual(0, Windows(656, -100, 720, -36), "no window grid on the market's walls");
+            Assert.Greater(Windows(400, 36, 560, 100), 50, "the tenement's windows are still there");
+        }
+
+        // ---- GF-2, GF-7: shots
+
+        [Test] public void TallRows_ShowTheWholeBuilding_FromDownTheStreet_AimedAtMidHeight()
+        {
+            int tall = 0;
+            foreach (var st in G.Stops)
+            {
+                if (st.Out == 0) continue;
+                var e = ShowcaseLevel.EyeAt(P, st); var look = ShowcaseLevel.EyeLook(st);
+                if (st.Height <= 96) { Assert.AreEqual(st.FaceZ - st.Out * 48, e.z, .01f, $"row {st.Row}: a low row keeps its 48 m out"); continue; }
+                tall++;
+                Assert.AreEqual(st.FaceX - Mathf.Min(1.2f * st.Height, 400f), e.x, .01f, $"row {st.Row}: 1.2 x its height back down the street (at most 400 m)");
+                Assert.LessOrEqual(Mathf.Abs(e.z - A), 20f, $"row {st.Row}: in a lane");
+                Assert.AreEqual(st.Height * .5f, look.y, .01f, $"row {st.Row}: aimed at mid-height");
+                var axis = look - e;
+                var top = new Vector3(st.FaceX, st.Height, look.z) - e; var foot = new Vector3(st.FaceX, 0, look.z) - e;
+                Assert.LessOrEqual(Vector3.Angle(axis, top), 25f, $"row {st.Row} {st.Name}: the top is out of a 50 degree lens");
+                if (st.Height <= 360) Assert.LessOrEqual(Vector3.Angle(axis, foot), 26f, $"row {st.Row} {st.Name}: the foot is out of the lens (the Crown is too tall for one shot: its hero shot shows its top)");
+            }
+            Assert.GreaterOrEqual(tall, 8, "megablock, block, factory, power plant, base, hospital, HQ, Crown, spire");
+        }
+
+        [Test] public void CrownHeroShot_StandsWithin320m_SoTheRingsAndBeaconsAreOutOfTheHaze()
+        {
+            var st = G.Stops.Find(s => s.Row == 21);
+            var h = ShowcaseLevel.HeroAt(P, st);
+            float d = Mathf.Sqrt(Mathf.Pow(h.x - 1704, 2) + Mathf.Pow(h.z - (A + 60), 2));
+            Assert.LessOrEqual(d, 320f, "the haze is about 20 percent at 540 m; the camera comes in, the fog stays");
+            Assert.GreaterOrEqual(h.y, 200f, "high enough to see the top");
+        }
+
+        // ---- GF-3, GF-4, GF-6: labels, the list, the outline
+
+        [Test] public void Labels_ShowWithin200m_FadeWithDistance_HideBehindSolids_AndTheCurrentStopAlwaysShows()
+        {
+            var st = G.Stops.Find(s => s.Row == 4); var at = ShowcaseLevel.LabelAt(st);
+            Assert.AreEqual(1f, ShowcaseLevel.LabelFade(P, new Vector3(st.FaceX, 16, st.FaceZ + 48), st, false), "close, in the open");
+            float mid = ShowcaseLevel.LabelFade(P, new Vector3(st.FaceX + 150, 16, st.FaceZ + 8), st, false);
+            Assert.Greater(mid, ShowcaseLevel.LabelFloor); Assert.Less(mid, 1f);
+            Assert.Less(ShowcaseLevel.LabelFade(P, new Vector3(st.FaceX + 190, 16, st.FaceZ + 8), st, false), mid, "fainter with distance");
+            Assert.AreEqual(0f, ShowcaseLevel.LabelFade(P, new Vector3(st.FaceX + 260, 16, st.FaceZ + 8), st, false), "none beyond 200 m");
+            Assert.AreEqual(1f, ShowcaseLevel.LabelFade(P, at + new Vector3(0, 0, 600), st, true), "the current stop always shows");
+            var mega = G.Stops.Find(s => s.Row == 10);   // a camera behind the megablock cannot see its front label through it
+            Assert.AreEqual(0f, ShowcaseLevel.LabelFade(P, new Vector3(mega.FaceX, 30, mega.FaceZ + 190), mega, false), "behind a solid");
+            Assert.Greater(ShowcaseLevel.LabelFade(P, new Vector3(mega.FaceX, 16, mega.FaceZ - 80), mega, false), 0f, "from the street it shows");
+        }
+
+        // GF-7, the cause under the fog: past the live radius (320 m) a chunk is drawn as its skyline, which left out every box that was not a solid or neon,
+        // so the Crown's dishes, beacons and cables, and every high ring, vanished. On the Showcase a landmark's high detail is in the far skyline.
+        [Test] public void FarSkyline_CarriesTheCrownsDishes_Beacons_Cables_AndRings()
+        {
+            var far = MetroMesh.Skyline(P, 1536, 512, 512, 512, false);   // the 512 m far tile that holds the Crown
+            CollectionAssert.Contains(far.Colours, (int)Ink.Cream, "the dishes"); CollectionAssert.Contains(far.Colours, (int)Ink.Ochre, "the beacons");
+            CollectionAssert.Contains(far.Colours, (int)Ink.NeonCyan, "the signal rings"); CollectionAssert.Contains(far.Colours, (int)Ink.Holo, "the HQ crown");
+            int withDetail = far.Triangles;
+            var city = MetroPlan.Generate(MetroSettings.Default(4));
+            var cityTile = MetroMesh.Skyline(city, 0, 0, 512, 512, false);
+            Assert.Greater(cityTile.Triangles, 0, "the city's own skyline is untouched by the Showcase rule (Gallery is null there)");
+            Assert.Greater(withDetail, 3000, "hundreds of boxes of dishes and cables, not just the legs");
+        }
+
+
+        [Test] public void JumpList_IsWideEnough_ForTheStatusWord()
+        {
+            int longest = 0; foreach (var s in G.Stops) longest = System.Math.Max(longest, s.Label.Length);
+            float w = ShowcaseLevel.ListWidth(G.Stops);
+            Assert.GreaterOrEqual(w, longest * 7f + 40f, "the longest row fits with 'proposed' or 'canon name' whole");
+            Assert.Greater(w, 340f, "wider than the old 340 px list");
+        }
+
+        [Test] public void MechOutline_IsA6_5mStandingMech()
+        {
+            var o = LevelMarker.BuildOutline();
+            try
+            {
+                Assert.AreEqual(LevelMarker.Height, LevelMarker.OutlineHeight(o), .01f, "6.5 m, like the marker");
+                var lr = o.GetComponent<LineRenderer>(); Assert.IsTrue(lr.loop); Assert.Greater(lr.positionCount, 30);
+            }
+            finally { Object.DestroyImmediate(o); }
         }
 
         // ---- colour roles (city-planning.md section 4, check 6): who may wear which light
@@ -780,7 +1100,7 @@ namespace Metr0niks.MetroLab.Tests
         {
             var b = P.Boxes[k];
             int z0 = b.Z0 - A, z1 = b.Z1 - A;
-            bool strip = (z0 >= 28 && z1 <= 36) || (z0 >= -36 && z1 <= -28);
+            bool strip = b.Y1 <= 40 && ((z0 >= 28 && z1 <= 36) || (z0 >= -36 && z1 <= -28));   // plinth objects stand up to 26 m: a spire's head at 128 is not one
             if (strip) foreach (var st in ShowcaseManifest.Stretches) if (b.X0 >= st.X0 && b.X1 <= st.X1 && st.North == (z0 >= 0)) return st.Class;
             foreach (var o in G.Owners) if (k >= o.Box0 && k < o.Box1) return ShowcaseManifest.Find(o.Row).Class;
             if (b.Colour == MetroInk.Sodium) return RowClass.Street;   // the kerb lamps
@@ -872,7 +1192,7 @@ namespace Metr0niks.MetroLab.Tests
             int lights = 0;
             foreach (var b in BoxesOf(14)) if (b.Colour == Ink.WinWarm) Assert.Fail("a white light on the surveillance spire");
             foreach (var b in BoxesOf(14)) if (b.Colour == MetroInk.GovRed) lights++;
-            Assert.AreEqual(6, lights);
+            Assert.GreaterOrEqual(lights, 12, "the head carries a broad cluster of searchlights");
             var spire = new List<Disc>(DiscsOf(18)).Find(d => d.Y1 == 192);
             int red = 0;
             foreach (var b in BoxesOf(18))
@@ -914,10 +1234,9 @@ namespace Metr0niks.MetroLab.Tests
 
         [Test] public void ShowcasePlan_MatchesItsGolden()
         {
-            Assert.AreEqual(GoldenPlan, P.PlanHash(), $"plan hash: got 0x{P.PlanHash():x16}UL");
-            Assert.AreEqual(GoldenInfo, G.Hash(P), $"showcase hash: got 0x{G.Hash(P):x16}UL");
-            Assert.AreEqual(GoldenChunk, MetroChunks.Chunk(P, 8, 8, 2).Hash(), $"chunk 8,8 vm 2: got 0x{MetroChunks.Chunk(P, 8, 8, 2).Hash():x16}UL");
+            var got = $"0x{P.PlanHash():x16}UL 0x{G.Hash(P):x16}UL 0x{MetroChunks.Chunk(P, 8, 8, 2).Hash():x16}UL";   // plan, showcase, chunk 8,8 at vm 2: one string, so a re-record sees all three
+            Assert.AreEqual($"0x{GoldenPlan:x16}UL 0x{GoldenInfo:x16}UL 0x{GoldenChunk:x16}UL", got);
         }
-        const ulong GoldenPlan = 0xc665a012bb75206eUL, GoldenInfo = 0x30c8490cbff168bcUL, GoldenChunk = 0x8a7fabc31eea08e0UL;
+        const ulong GoldenPlan = 0x2fb2fabfb0ad13d2UL, GoldenInfo = 0xf735ae4d96e85fadUL, GoldenChunk = 0x8a7fabc31eea08e0UL;   // re-recorded 2026-11-07 for the showcase fix pass (chunk 8,8 unchanged); the city's 17 literals are untouched
     }
 }

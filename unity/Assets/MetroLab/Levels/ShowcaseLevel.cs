@@ -16,6 +16,28 @@ namespace Metr0niks.MetroLab.Levels
         int stop, layer; bool started, walking;
         readonly List<LevelMark> marks = new List<LevelMark>();
         public bool ShowList, ShowLabels;
+        public const float VeryTall = 400f, VeryTallDist = .45f;
+        public const float LabelRange = 200f, LabelFull = 100f, LabelFloor = .25f;   // labels: full strength inside 100 m, fading to a quarter at 200 m, none beyond (the current stop always)
+
+        // How strongly a stop's label is drawn from a camera: 1 for the current stop; else 0 beyond 200 m or behind a solid, fading from 100 m.
+        public static float LabelFade(MetroPlan p, Vector3 cam, ShowcaseInfo.Stop s, bool current)
+        {
+            if (current) return 1f;
+            var at = LabelAt(s);
+            float d = Vector3.Distance(cam, at);
+            if (d > LabelRange) return 0f;
+            if (ShowcaseInfo.Occluded(p, cam.x, cam.y, cam.z, at.x, at.y, at.z)) return 0f;
+            return d <= LabelFull ? 1f : Mathf.Lerp(1f, LabelFloor, (d - LabelFull) / (LabelRange - LabelFull));
+        }
+
+        public static Vector3 LabelAt(ShowcaseInfo.Stop s) => new Vector3(s.FaceX, Mathf.Clamp(s.Height * .5f, 8, 70), s.FaceZ);
+
+        // The jump list's width: wide enough for the longest row, the status word included (GF-4).
+        public static float ListWidth(IReadOnlyList<ShowcaseInfo.Stop> stops)
+        {
+            int n = 0; foreach (var s in stops) n = Mathf.Max(n, s.Label.Length);
+            return Mathf.Clamp(n * 7.4f + 56f, 340f, 780f);
+        }
 
         public ShowcaseLevel(MetroLevelHost host) { this.host = host; }
 
@@ -53,7 +75,7 @@ namespace Metr0niks.MetroLab.Levels
         public void Teardown()
         {
             if (fly != null) fly.WalkStep = null;
-            runner = null; gui = null; fly = null; walking = false; marks.Clear();
+            runner = null; gui = null; fly = null; walking = false; marks.Clear(); outlines.Clear();
         }
 
         public void SetSeed(int seed) { }
@@ -88,8 +110,24 @@ namespace Metr0niks.MetroLab.Levels
         {
             fly = host.SceneCamera.GetComponent<MetroCamera>();
             foreach (var s in Stops) marks.Add(new LevelMark($"{s.Row}  {s.Name}", new Vector3(s.FaceX, Mathf.Clamp(s.Height * .5f, 8, 60), s.FaceZ)));
+            foreach (var s in Stops)   // a standing 6.5 m mech outline at every stop, for scale (game-feel GF-6, city-planner M4), turned toward the eye shot
+            {
+                var o = LevelMarker.BuildOutline(); var at = OutlineAt(s); var e = EyeAt(runner.Plan, s);
+                o.transform.SetParent(runner.transform, false);
+                o.transform.SetPositionAndRotation(at, Quaternion.Euler(0, Mathf.Atan2(e.x - at.x, e.z - at.z) * Mathf.Rad2Deg, 0));
+                outlines.Add(o);
+            }
             GoStop(0);
         }
+
+        public IReadOnlyList<GameObject> Outlines => outlines;
+        readonly List<GameObject> outlines = new List<GameObject>();
+
+        // Beside the row's front on the pavement's inner edge (the kerb side of the plinths), a little along the street from its middle; along-street stops, ahead of the eye.
+        public static Vector3 OutlineAt(ShowcaseInfo.Stop s) =>
+            s.Out == 0 ? new Vector3(s.StandX + 20, 0, s.StandZ + 4)
+            : Mathf.Abs(s.FaceZ - ShowcaseManifest.Axis) > 80 ? new Vector3(s.FaceX + 10, 0, s.FaceZ - s.Out * 24)   // a face far from the street (the line ends): 24 m in front of it
+            : new Vector3(s.FaceX + 10, 0, ShowcaseManifest.Axis + s.Out * 24);
 
         // Selects a stop (wrapping) and shows its eye shot.
         public void GoStop(int i)
@@ -107,10 +145,10 @@ namespace Metr0niks.MetroLab.Levels
             walking = on;
             if (!on) { fly.WalkStep = null; return; }
             var p = runner.Plan;
-            // on foot from the stop's standing spot (a lane), looking where the eye shot looked
+            // on foot from the stop's standing spot (a lane), facing down the street (+x, GF-1): the first W walks through society, not into the kerb
             var s = Stops[stop];
             layer = Mathf.Max(0, ShowcaseWalk.Layer(p, s.StandX, s.StandZ, 0));
-            fly.LookFrom(new Vector3(s.StandX, layer + ShowcaseWalk.Eye, s.StandZ), new Vector3(s.FaceX, layer + ShowcaseWalk.Eye, s.FaceZ));
+            fly.LookFrom(new Vector3(s.StandX, layer + ShowcaseWalk.Eye, s.StandZ), new Vector3(s.StandX + 100, layer + ShowcaseWalk.Eye, s.StandZ));
             fly.WalkSpeed = ShowcaseWalk.Speed;
             fly.WalkStep = WalkStep;
         }
@@ -137,10 +175,11 @@ namespace Metr0niks.MetroLab.Levels
             }
         }
 
-        // 48 m out from the row's front, 16 m up, looking at the row (a street row: down the street from its start).
+        // The eye shot (ShowcaseShots): a low row 48 m out from its front, 16 m up, looking at it; a street row (and the Junction hall) down the street from where its stand is;
+        // a row over 96 m tall from the near lane 1.2 x its height back down the street (at most 400 m), aimed at mid-height (GF-2).
         // A point inside a solid (a tall block across the street) is lifted in 8 m steps until it is clear.
-        public static Vector3 EyeAt(MetroPlan p, ShowcaseInfo.Stop s) => Clear(p, s.Out == 0 ? new Vector3(s.StandX, 16, s.StandZ) : new Vector3(s.FaceX, 16, s.FaceZ - s.Out * 48));
-        public static Vector3 EyeLook(ShowcaseInfo.Stop s) => s.Out == 0 ? new Vector3(s.FaceX, 24, s.FaceZ) : new Vector3(s.FaceX, Mathf.Clamp(s.Height * .35f, 6, 60), s.FaceZ + s.Out * s.Depth * .5f);
+        public static Vector3 EyeAt(MetroPlan p, ShowcaseInfo.Stop s) { var e = ShowcaseShots.Eye(s); return Clear(p, new Vector3(e.x, e.y, e.z)); }
+        public static Vector3 EyeLook(ShowcaseInfo.Stop s) { var l = ShowcaseShots.Look(s); return new Vector3(l.x, l.y, l.z); }
 
         // Pulled back along the same line until the top fits a 50 degree lens, with a margin; lifted clear of whatever stands across the street.
         public static Vector3 HeroAt(MetroPlan p, ShowcaseInfo.Stop s)
@@ -152,7 +191,8 @@ namespace Metr0niks.MetroLab.Levels
         // How far the hero shot pulls back: until the top fits, but never out of the plot (the camera is lifted instead, see HeroLook).
         public static float HeroDist(MetroPlan p, ShowcaseInfo.Stop s)
         {
-            float want = Mathf.Max(80f, 1.25f * s.Height, .7f * s.Width);
+            // Past 400 m (the Crown) the full pull-back of 1.25 x the height would put its rings and beacons in the indigo haze (GF-7): come in to .45 x and aim up.
+            float want = s.Height > VeryTall ? VeryTallDist * s.Height : Mathf.Max(80f, 1.25f * s.Height, .7f * s.Width);
             float room = s.Out > 0 ? s.FaceZ - 8 : p.SizeZ - 8 - s.FaceZ;   // metres between the face and the plot's far edge on the camera's side
             return Mathf.Max(48f, Mathf.Min(want, room));
         }
@@ -178,7 +218,8 @@ namespace Metr0niks.MetroLab.Levels
     {
         [System.NonSerialized] public ShowcaseLevel Level;
         Vector2 scroll; static GUIStyle label, small;
-        string[] rows; int rowsFor = -1;   // the list's strings, rebuilt only when the stop changes (not per OnGUI event)
+        string[] rows; int rowsFor = -1;
+        float[] fade; float fadeAt; int fadeFor = -1;   // the list's strings, rebuilt only when the stop changes (not per OnGUI event)
 
         void OnGUI()
         {
@@ -195,22 +236,31 @@ namespace Metr0niks.MetroLab.Levels
             if (lv.ShowLabels)
             {
                 var cam = lv.Cam; var cp = cam.transform.position;
+                // who is drawn and how strongly is worked out four times a second (an occlusion march per label), not per OnGUI event (GF-3)
+                if (fade == null || fade.Length != stops.Count || Time.unscaledTime - fadeAt > .25f || fadeFor != lv.Stop)
+                {
+                    fade = fade != null && fade.Length == stops.Count ? fade : new float[stops.Count];
+                    fadeAt = Time.unscaledTime; fadeFor = lv.Stop;
+                    for (int i = 0; i < stops.Count; i++) fade[i] = ShowcaseLevel.LabelFade(lv.Plan, cp, stops[i], i == lv.Stop);
+                }
+                var keep = GUI.color;
                 for (int i = 0; i < stops.Count; i++)
                 {
+                    if (fade[i] <= 0f) continue;
                     var s = stops[i];
-                    var at = new Vector3(s.FaceX, Mathf.Clamp(s.Height * .5f, 8, 70), s.FaceZ);
-                    if ((at - cp).sqrMagnitude > 700 * 700) continue;
-                    var sp = cam.WorldToScreenPoint(at);
+                    var sp = cam.WorldToScreenPoint(ShowcaseLevel.LabelAt(s));
                     if (sp.z <= 0) continue;
+                    GUI.color = new Color(1, 1, 1, fade[i]);
                     GUI.Box(new Rect(sp.x / k - 6, (Screen.height - sp.y) / k - 11, s.Label.Length * 6.4f + 12, 22), s.Label, label);
                 }
+                GUI.color = keep;
             }
             if (lv.ShowList)
             {
                 float H = Screen.height / k;
-                GUILayout.BeginArea(new Rect(10, 10, 340, H - 80), GUI.skin.box);
+                GUILayout.BeginArea(new Rect(10, 10, ShowcaseLevel.ListWidth(stops), H - 80), GUI.skin.box);
                 GUILayout.Label("Stops  (J close)");
-                scroll = GUILayout.BeginScrollView(scroll);
+                scroll = GUILayout.BeginScrollView(scroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar);
                 if (rows == null || rowsFor != lv.Stop || rows.Length != stops.Count)
                 {
                     rows = new string[stops.Count]; rowsFor = lv.Stop;
