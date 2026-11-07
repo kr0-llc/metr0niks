@@ -7,6 +7,7 @@ using UnityEngine.TestTools;
 namespace Metr0niks.MetroLab.PlayTests
 {
     // The scene starts in Play with a live plan and streaming chunks, and logs no error (TDD-D32).
+    [UnityPlatform(RuntimePlatform.WindowsEditor, RuntimePlatform.OSXEditor, RuntimePlatform.LinuxEditor)]   // the scene is never in a build
     public class MetroLabStartPlayTests
     {
         [UnitySetUp] public IEnumerator Load()
@@ -17,6 +18,14 @@ namespace Metr0niks.MetroLab.PlayTests
 #else
             yield break;
 #endif
+        }
+
+        [UnityTearDown] public IEnumerator Unload()
+        {
+            // Destroy the runner so its chunks and worker are gone before the next fixture.
+            var runner = Object.FindFirstObjectByType<Metr0niks.MetroLab.MetroLabRunner>();
+            if (runner != null) Object.Destroy(runner.gameObject);
+            yield return null;
         }
 
         [UnityTest] public IEnumerator Scene_Starts_PlanBuilt_ChunksLive()

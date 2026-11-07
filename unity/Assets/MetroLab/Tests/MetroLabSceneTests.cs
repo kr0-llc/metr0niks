@@ -12,9 +12,15 @@ namespace Metr0niks.MetroLab.Tests
     {
         const string ScenePath = "Assets/MetroLab/Scenes/MetroLab.unity";
         Scene scene;
+        bool openedHere;
 
-        [OneTimeSetUp] public void Open() => scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
-        [OneTimeTearDown] public void Close() { if (scene.IsValid()) EditorSceneManager.CloseScene(scene, true); }
+        [OneTimeSetUp] public void Open()
+        {
+            var already = SceneManager.GetSceneByPath(ScenePath);
+            openedHere = !already.isLoaded;   // close it afterwards only if this fixture opened it
+            scene = already.isLoaded ? already : EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+        }
+        [OneTimeTearDown] public void Close() { if (openedHere && scene.IsValid()) EditorSceneManager.CloseScene(scene, true); }
 
         MetroLabRunner Runner()
         {
@@ -32,7 +38,9 @@ namespace Metr0niks.MetroLab.Tests
 
         [Test] public void Runner_HasItsInkVolume()
         {
-            var vol = new SerializedObject(Runner()).FindProperty("InkVolume").objectReferenceValue;
+            var runner = Runner();
+            Assert.IsNotNull(runner, "the scene has no MetroLabRunner");
+            var vol = new SerializedObject(runner).FindProperty("InkVolume").objectReferenceValue;
             Assert.IsNotNull(vol);
             Assert.IsTrue(AssetDatabase.GetAssetPath(vol).StartsWith("Assets/MetroLab/"), "InkVolume must be Metro Lab's own copy");
         }
