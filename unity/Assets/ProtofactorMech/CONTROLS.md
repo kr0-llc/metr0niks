@@ -17,7 +17,7 @@ Open `Assets/ProtofactorMech/Scenes/ProtofactorPrototype.unity` and press Play. 
 | 1 to 6 | Looks: Ink (Hardlight ink v2, as in FrameMech), Army Range, Desert Noon, Forest Dusk, Winter Haze, Black Site |
 | G | Step the mech's skin on its own: Army, Desert, Forest, Winter |
 | Mouse, wheel | Orbit, zoom |
-| T | Camera view: Chase, Close, Cockpit, Side, Top-down, Isometric. In the last three WASD goes by the screen and the mouse swings the aim marker around the mech |
+| T | Camera view: Chase, Close, Cockpit, Side, Top-down, Isometric. In the last three WASD goes by the screen and the mouse moves the aim marker on the ground around the mech |
 | Esc | Free the mouse |
 | F1 | Hide the panels |
 

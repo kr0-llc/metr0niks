@@ -29,6 +29,10 @@ namespace FrameMech
             new[] { "W S", "Forward / back, where you look" }, new[] { "A D", "Sideways" }, new[] { "Space", "Up" }, new[] { "Ctrl", "Down" },
             new[] { "Shift + A D", "Dodge" }, new[] { "Tab", "Land" },
         };
+        static readonly string[][] FlyFixed =
+        {
+            new[] { "W A S D", "Fly across the screen" }, new[] { "Space", "Up" }, new[] { "Ctrl", "Down" }, new[] { "Shift + A D", "Dodge" }, new[] { "Tab", "Land" },
+        };
         static readonly string[][] Arty = { new[] { "Mouse", "Aim" }, new[] { "LMB", "Fire" }, new[] { "E", "Leave" } };
         static readonly string[][] Browser = { new[] { "Left Right", "Step" }, new[] { "Up Down", "Jump 20" }, new[] { "B", "Close" } };
         static readonly string[][] Dodge = { new[] { "Shift + A D", "Dodge" } };
@@ -96,7 +100,7 @@ namespace FrameMech
                 case FmMode.Off: return Off;
                 case FmMode.Slide: return Guns.Combat ? Slide.Concat(Dodge).ToArray() : Slide;
                 case FmMode.Air: return Air;
-                case FmMode.Fly: return Fly;
+                case FmMode.Fly: return Pilot.View.Fixed ? FlyFixed : Fly;
                 case FmMode.Arty: return Arty;
                 default: return Guns.Combat ? Ground.Concat(Dodge).ToArray() : Ground;
             }

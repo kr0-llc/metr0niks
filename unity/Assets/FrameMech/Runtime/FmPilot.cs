@@ -221,14 +221,15 @@ namespace FrameMech
             Face(View.Yaw, dt);
             float lift = (k.spaceKey.isPressed ? 1 : 0) - (k.leftCtrlKey.isPressed ? 1 : 0);
             var look = Quaternion.Euler(View.FlyPitch, View.Yaw, 0f);
-            var want = look * Vector3.forward * (input.y * FlySpeed) + look * Vector3.right * (input.x * Strafe) + Vector3.up * (lift * Climb);
+            var steer = View.Fixed ? Dir(input) * FlySpeed : look * Vector3.forward * (input.y * FlySpeed) + look * Vector3.right * (input.x * Strafe);
+            var want = steer + Vector3.up * (lift * Climb);
             flyVel = Vector3.MoveTowards(flyVel, want, FlyAccel * dt);
             dodgeT -= dt;
             if (dodgeT > 0f) { cc.Move((flyVel + dodge) * dt); return; }
-            if (k.leftShiftKey.wasPressedThisFrame && Mathf.Abs(input.x) > Dead)
+            if (k.leftShiftKey.wasPressedThisFrame && Sideways(k, input))
             {
                 string clip = input.x < 0f ? "Fly_Dodge_L" : "Fly_Dodge_R";
-                dodgeT = Drive.Lengths[clip] * 0.6f; dodge = look * Vector3.right * (Mathf.Sign(input.x) * DodgeSpeed * 2f);
+                dodgeT = Drive.Lengths[clip] * 0.6f; dodge = (View.Fixed ? Dir(input) : look * Vector3.right * Mathf.Sign(input.x)) * (DodgeSpeed * 2f);
                 Drive.Once(clip, 0.1f, "Jump_Idle_Fall_loop");
             }
             cc.Move(flyVel * dt);
@@ -264,13 +265,16 @@ namespace FrameMech
 
         bool TryDodge(Keyboard k, Vector2 input)
         {
-            if (!Guns.Combat || !k.leftShiftKey.wasPressedThisFrame || Mathf.Abs(input.x) <= Dead) return false;
+            if (!Guns.Combat || !k.leftShiftKey.wasPressedThisFrame || !Sideways(k, input)) return false;
             dodgeTwo = !dodgeTwo;
             string clip = (dodgeTwo ? "Dodge_1_" : "Dodge_2_") + (input.x < 0f ? "L" : "R") + "_T";
             Lock(clip, "Slide_Idle_1", FmMode.Slide);
-            dodge = Quaternion.Euler(0f, View.Yaw, 0f) * Vector3.right * (Mathf.Sign(input.x) * DodgeSpeed);
+            dodge = (View.Fixed ? Dir(input) : Quaternion.Euler(0f, View.Yaw, 0f) * Vector3.right * Mathf.Sign(input.x)) * DodgeSpeed;
             return true;
         }
+
+        // A dodge is Shift with A or D. In a fixed view those keys mean the screen, so the dodge goes by the screen, whatever the aim.
+        bool Sideways(Keyboard k, Vector2 input) => View.Fixed ? k.aKey.isPressed != k.dKey.isPressed : Mathf.Abs(input.x) > Dead;
 
         static string Heading(Vector2 input, bool slide)
         {

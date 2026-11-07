@@ -8,7 +8,7 @@ namespace FrameMech
 
     // Orbit camera behind the mech. Click locks the mouse, Esc frees it. Combat slides it over the shoulder.
     // It starts in front of the mech and, once the mech is up, swings round behind it; the mouse is held until then.
-    // T cycles the views. Side, Top and Isometric hold still: there WASD goes by the screen and the mouse swings the aim around the mech.
+    // T cycles the views. Side, Top and Isometric hold still: there WASD goes by the screen and the mouse moves an aim marker on the ground around the mech.
     public class FmCamera : MonoBehaviour
     {
         public Transform Target;
@@ -18,7 +18,9 @@ namespace FrameMech
         public float SwingTime = 1.8f, StagePitch = 6f, PlayPitch = 10f;
         public float CloseHeight = 6f, CloseDistance = 9f, CloseSide = 3f, Eye = 6f, CockpitFov = 70f;
         public float SideYaw = -90f, SideDistance = 34f, TopYaw = 0f, TopPitch = 80f, TopDistance = 42f;
-        public float IsoYaw = 45f, IsoPitch = 35.26f, IsoSize = 26f, IsoBack = 45f, FixedMinPitch = 5f;
+        public float IsoYaw = 45f, IsoPitch = 35.26f, IsoSize = 26f;
+        // Metres from the mech. The minimum clears the widest hull (Protofactor, 3.4 m) and its muzzles, so no shot folds back through it.
+        public float AimStart = 30f, AimMin = 8f, AimMax = 80f;
 
         static readonly string[] Names = { "Chase", "Close", "Cockpit", "Side", "Top-down", "Isometric" };
 
@@ -29,7 +31,7 @@ namespace FrameMech
         public bool Fixed => Shot >= FmView.Side;
         // Flight goes where you look, except from a fixed view, which has no look to follow.
         public float FlyPitch => Fixed ? 0f : Shot == FmView.Cockpit ? Pitch : Pitch - 10f;
-        // A fixed camera looks at the mech, so the shots leave the mech along Yaw and Pitch; Pitch sets how far out they land.
+        // A fixed camera looks at the mech, so the shots leave the mech along Yaw and Pitch, which point at the aim marker.
         public Ray AimRay => Fixed
             ? new Ray(Target.position + Vector3.up * Height, Quaternion.Euler(Pitch, Yaw, 0f) * Vector3.forward)
             : new Ray(transform.position, transform.forward);
@@ -39,7 +41,8 @@ namespace FrameMech
         readonly List<Renderer> hull = new List<Renderer>();
         Camera cam;
         Transform hidden;
-        float fov, kick, side, swingT, fromYaw, toYaw, fromPitch, toPitch;
+        Vector2 aim;
+        float fov, heldPitch, kick, side, swingT, fromYaw, toYaw, fromPitch, toPitch;
 
         void Awake()
         {
@@ -86,14 +89,39 @@ namespace FrameMech
             swingT = swing ? 0f : 1f;
             Swinging = swing;
             if (!swing) { Yaw = toYaw; Pitch = toPitch; }
+            if (Fixed) SeedAim();
+        }
+
+        // The marker starts ahead along Yaw. Pitch is kept for the way back to the orbit views, since the marker overwrites it.
+        void SeedAim()
+        {
+            heldPitch = Pitch;
+            aim = new Vector2(Mathf.Sin(Yaw * Mathf.Deg2Rad), Mathf.Cos(Yaw * Mathf.Deg2Rad)) * AimStart;
+        }
+
+        // The mouse moves the marker in screen axes, whichever way the mech is aiming.
+        void MoveAim(Vector2 mouse)
+        {
+            var w = Quaternion.Euler(0f, FixedYaw, 0f) * new Vector3(mouse.x, 0f, mouse.y);
+            aim += new Vector2(w.x, w.z);
+            aim = aim.normalized * Mathf.Clamp(aim.magnitude, AimMin, AimMax);
+        }
+
+        // Both ranges have their floor at y = 0.
+        void PointAtAim()
+        {
+            Yaw = Mathf.Atan2(aim.x, aim.y) * Mathf.Rad2Deg;
+            Pitch = Mathf.Atan2(Height + Target.position.y, aim.magnitude) * Mathf.Rad2Deg;
         }
 
         void Cycle()
         {
+            bool was = Fixed;
             Shot = (FmView)(((int)Shot + 1) % Names.Length);
             cam.orthographic = Shot == FmView.Isometric;
             cam.fieldOfView = Shot == FmView.Cockpit ? CockpitFov : fov;
-            if (Fixed) Pitch = Mathf.Max(Pitch, FixedMinPitch);
+            if (Fixed && !was) SeedAim();
+            else if (was && !Fixed) Pitch = heldPitch;
         }
 
         void Zoom(float wheel)
@@ -131,7 +159,8 @@ namespace FrameMech
                 if (Free && !Swinging && Cursor.lockState == CursorLockMode.Locked)
                 {
                     var d = m.delta.ReadValue() * Sensitivity;
-                    Yaw += d.x; Pitch = Mathf.Clamp(Pitch - d.y, Fixed ? FixedMinPitch : -40f, 70f);
+                    if (Fixed) MoveAim(d);
+                    else { Yaw += d.x; Pitch = Mathf.Clamp(Pitch - d.y, -40f, 70f); }
                 }
                 Zoom(m.scroll.ReadValue().y * 0.02f);
             }
@@ -140,8 +169,9 @@ namespace FrameMech
                 swingT = Mathf.Min(1f, swingT + Time.deltaTime / SwingTime);
                 float e = swingT * swingT * (3f - 2f * swingT);
                 Yaw = Mathf.Lerp(fromYaw, toYaw, e); Pitch = Mathf.Lerp(fromPitch, toPitch, e);
-                if (swingT >= 1f) Swinging = false;
+                if (swingT >= 1f) { Swinging = false; if (Fixed) SeedAim(); }
             }
+            if (Fixed && Free && !Swinging) PointAtAim();
 
             side = Mathf.MoveTowards(side, Aiming ? Shoulder : 0f, Time.deltaTime * 10f);
             HideHull();
@@ -164,7 +194,7 @@ namespace FrameMech
                 case FmView.Side: rot = Quaternion.Euler(0f, SideYaw, 0f); pivot = middle; dist = SideDistance; break;
                 case FmView.Top: rot = Quaternion.Euler(TopPitch, TopYaw, 0f); pivot = middle; dist = TopDistance; break;
                 case FmView.Isometric:
-                    rot = Quaternion.Euler(IsoPitch, IsoYaw, 0f); pivot = middle; dist = IsoBack;
+                    rot = Quaternion.Euler(IsoPitch, IsoYaw, 0f); pivot = middle; dist = IsoSize * 1.5f;   // keeps the frustum's lower edge above the floor at any zoom
                     cam.orthographicSize = IsoSize;
                     break;
                 default:
