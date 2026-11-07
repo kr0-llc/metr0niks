@@ -56,6 +56,14 @@ Approved by kr0. Use these as the reference input for any new art, and the 360 s
 | ASSET-040 | [Ink prototype boards (studio handoff)](specs/ASSET-040-ink-prototype-boards.md) | environment | `faction.crew` `faction.government` | ink handoff prototype first-ink-look cream-paper concept-art | [garage.png](ink/canon/garage.png) <sub>garage workshop upgrade-screen mech-bay ui</sub><br>[battle.png](ink/canon/battle.png) <sub>battle combat gameplay street-fight pile-bunker minigun</sub><br>[enemies.png](ink/canon/enemies.png) <sub>enemies government roster units walkers drones</sub><br>[mechs.png](ink/canon/mechs.png) <sub>mechs crew player-frames tim-o</sub><br>[items.png](ink/canon/items.png) <sub>items parts upgrades pickups</sub><br>[world.png](ink/canon/world.png) <sub>world level environment city district</sub> |
 | ASSET-041 | [Tim-o handoff references (sheet, cutaway poster, hero)](specs/ASSET-041-tim-o-handoff-refs.md) | mech | `faction.crew` `frame.tim-o` | tim-o handoff character-sheet expressions cutaway ink | [sheet.png](characters/tim-o/sheet.png) <sub>tim-o character-sheet five-views expressions eye-emotes hand-tool armour mods materials palette stats</sub><br>[tech-poster.png](characters/tim-o/reference/tech-poster.png) <sub>tim-o cutaway poster torso legs power sensors tools</sub><br>[hero-v1.webp](characters/tim-o/canon/hero-v1.webp) <sub>tim-o hero rest-pose three-quarter-view game-camera</sub><br>page: [reference.html](characters/tim-o/reference.html) |
 
+## In progress
+
+Not canon yet. Do not use as reference.
+
+| Asset | Spec | Status | Lore ids |
+| --- | --- | --- | --- |
+| ASSET-042 | [Showcase kit cuts (signs, posters, ads, trim from canon sheets)](specs/ASSET-042-showcase-kit-cuts.md) | review | `place.the-city` |
+
 ## Retired
 
 - ASSET-001 Breaker frame concept, Grime Micro

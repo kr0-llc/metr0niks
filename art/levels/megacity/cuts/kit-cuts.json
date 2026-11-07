@@ -1,0 +1,1518 @@
+{
+ "asset": "ASSET-042",
+ "status": "review",
+ "note": "Drafts until kr0 marks ASSET-042 on the Review Desk. Rects are [x0, y0, x1, y1] in sheet pixels (sheets are 2400 px wide). alpha 'key' floods the cream paper to transparent from the crop border; 'opaque' keeps the rectangle. fill paints a rect with the colour sampled at (sx, sy) to clean model-drawn glyphs off a frame; erase makes a rect transparent (labels, leader lines, neighbours). No tint. words is false on every cut: signs, posters and ads are picture-only (kr0, 2026-11-07).",
+ "trim_px_per_m": 55.6,
+ "sheets": {
+  "E": "art/levels/megacity/canon/shop-signs-v1.jpg",
+  "U": "art/levels/megacity/canon/underbelly-signs-v1.jpg",
+  "a": "art/levels/megacity/canon/state-propaganda-v1.jpg",
+  "b": "art/levels/megacity/canon/megacorp-ads-v1.jpg",
+  "bb": "art/levels/megacity/canon/billboards-v1.jpg",
+  "trim": "art/levels/megacity/canon/trim-kit-v1.jpg",
+  "street": "art/levels/megacity/canon/street-dressing-v1.jpg"
+ },
+ "cuts": [
+  {
+   "id": "E-noodle-awning",
+   "code": "E",
+   "kind": "card",
+   "sheet": "E",
+   "rect": [
+    62,
+    232,
+    798,
+    497
+   ],
+   "alpha": "key",
+   "fill": [
+    [
+     196,
+     376,
+     516,
+     468
+    ],
+    [
+     318,
+     468,
+     352,
+     488
+    ]
+   ],
+   "erase": [],
+   "width_m": 6.0,
+   "words": false
+  },
+  {
+   "id": "E-syringe-blade",
+   "code": "E",
+   "kind": "card",
+   "sheet": "E",
+   "rect": [
+    893,
+    245,
+    1041,
+    624
+   ],
+   "alpha": "key",
+   "fill": [
+    [
+     944,
+     270,
+     1020,
+     508
+    ],
+    [
+     1018,
+     398,
+     1041,
+     424,
+     1034,
+     380
+    ],
+    [
+     1024,
+     548,
+     1041,
+     574,
+     1034,
+     530
+    ]
+   ],
+   "erase": [],
+   "width_m": 1.2,
+   "words": false
+  },
+  {
+   "id": "E-joystick-panel",
+   "code": "E",
+   "kind": "card",
+   "sheet": "E",
+   "rect": [
+    1910,
+    265,
+    2325,
+    512
+   ],
+   "alpha": "key",
+   "fill": [
+    [
+     1940,
+     292,
+     2160,
+     482
+    ]
+   ],
+   "erase": [],
+   "width_m": 4.0,
+   "words": false
+  },
+  {
+   "id": "E-wrench-sign",
+   "code": "E",
+   "kind": "card",
+   "sheet": "E",
+   "rect": [
+    118,
+    798,
+    560,
+    950
+   ],
+   "alpha": "key",
+   "fill": [
+    [
+     150,
+     850,
+     436,
+     920
+    ],
+    [
+     478,
+     924,
+     508,
+     944
+    ]
+   ],
+   "erase": [],
+   "width_m": 5.0,
+   "words": false,
+   "keep": [
+    [
+     120,
+     822,
+     558,
+     948
+    ],
+    [
+     196,
+     800,
+     222,
+     826
+    ],
+    [
+     466,
+     800,
+     492,
+     826
+    ]
+   ]
+  },
+  {
+   "id": "E-cocktail-blade",
+   "code": "E",
+   "kind": "card",
+   "sheet": "E",
+   "rect": [
+    648,
+    792,
+    843,
+    1196
+   ],
+   "alpha": "key",
+   "fill": [
+    [
+     726,
+     816,
+     828,
+     1037
+    ],
+    [
+     832,
+     982,
+     843,
+     1008,
+     836,
+     960
+    ]
+   ],
+   "erase": [],
+   "width_m": 1.4,
+   "words": false
+  },
+  {
+   "id": "E-blank-blade",
+   "code": "E",
+   "kind": "card",
+   "sheet": "E",
+   "rect": [
+    1062,
+    826,
+    1248,
+    1122
+   ],
+   "alpha": "key",
+   "fill": [
+    [
+     1110,
+     850,
+     1228,
+     1045
+    ]
+   ],
+   "erase": [],
+   "width_m": 1.4,
+   "words": false
+  },
+  {
+   "id": "U-keyboard",
+   "code": "U",
+   "kind": "card",
+   "sheet": "U",
+   "rect": [
+    140,
+    88,
+    540,
+    258
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 3.0,
+   "words": false
+  },
+  {
+   "id": "U-vr-goggles",
+   "code": "U",
+   "kind": "card",
+   "sheet": "U",
+   "rect": [
+    710,
+    192,
+    856,
+    308
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 1.6,
+   "words": false
+  },
+  {
+   "id": "U-heart-goggles",
+   "code": "U",
+   "kind": "card",
+   "sheet": "U",
+   "rect": [
+    1302,
+    182,
+    1456,
+    306
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 1.6,
+   "words": false
+  },
+  {
+   "id": "U-hug-arms",
+   "code": "U",
+   "kind": "card",
+   "sheet": "U",
+   "rect": [
+    1925,
+    145,
+    2232,
+    288
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 3.0,
+   "words": false
+  },
+  {
+   "id": "U-cocktail-star",
+   "code": "U",
+   "kind": "card",
+   "sheet": "U",
+   "rect": [
+    160,
+    536,
+    300,
+    714
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 1.4,
+   "words": false
+  },
+  {
+   "id": "U-microphone",
+   "code": "U",
+   "kind": "card",
+   "sheet": "U",
+   "rect": [
+    696,
+    596,
+    818,
+    774
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 1.4,
+   "words": false
+  },
+  {
+   "id": "U-noodle-bowl",
+   "code": "U",
+   "kind": "card",
+   "sheet": "U",
+   "rect": [
+    140,
+    1024,
+    298,
+    1196
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 1.6,
+   "words": false
+  },
+  {
+   "id": "U-robot-arm",
+   "code": "U",
+   "kind": "card",
+   "sheet": "U",
+   "rect": [
+    730,
+    1012,
+    862,
+    1198
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 1.4,
+   "words": false
+  },
+  {
+   "id": "U-ring-sign",
+   "code": "U",
+   "kind": "card",
+   "sheet": "U",
+   "rect": [
+    1260,
+    1000,
+    1454,
+    1202
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 2.0,
+   "words": false
+  },
+  {
+   "id": "a-eye-crowd",
+   "code": "a",
+   "kind": "card",
+   "sheet": "a",
+   "rect": [
+    84,
+    60,
+    726,
+    674
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 4.0,
+   "words": false
+  },
+  {
+   "id": "a-officer-drones",
+   "code": "a",
+   "kind": "card",
+   "sheet": "a",
+   "rect": [
+    1326,
+    60,
+    1788,
+    808
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 4.0,
+   "words": false
+  },
+  {
+   "id": "a-labor-tower",
+   "code": "a",
+   "kind": "card",
+   "sheet": "a",
+   "rect": [
+    1850,
+    60,
+    2324,
+    630
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 4.0,
+   "words": false
+  },
+  {
+   "id": "a-gear-heart",
+   "code": "a",
+   "kind": "card",
+   "sheet": "a",
+   "rect": [
+    76,
+    908,
+    390,
+    1198
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 3.0,
+   "words": false
+  },
+  {
+   "id": "a-many-hands",
+   "code": "a",
+   "kind": "card",
+   "sheet": "a",
+   "rect": [
+    444,
+    908,
+    792,
+    1194
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 3.0,
+   "words": false
+  },
+  {
+   "id": "a-brick-hands",
+   "code": "a",
+   "kind": "card",
+   "sheet": "a",
+   "rect": [
+    836,
+    908,
+    1204,
+    1194
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 3.0,
+   "words": false
+  },
+  {
+   "id": "a-blank-screen",
+   "code": "a",
+   "kind": "card",
+   "sheet": "a",
+   "rect": [
+    1272,
+    1006,
+    1670,
+    1298
+   ],
+   "alpha": "key",
+   "fill": [
+    [
+     1302,
+     1040,
+     1642,
+     1246,
+     1320,
+     1060
+    ]
+   ],
+   "erase": [],
+   "width_m": 4.0,
+   "words": false
+  },
+  {
+   "id": "b-umbrella-family",
+   "code": "b",
+   "kind": "card",
+   "sheet": "b",
+   "rect": [
+    916,
+    90,
+    1312,
+    528
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 6.0,
+   "words": false
+  },
+  {
+   "id": "b-holo-doctor",
+   "code": "b",
+   "kind": "card",
+   "sheet": "b",
+   "rect": [
+    1432,
+    42,
+    1790,
+    692
+   ],
+   "alpha": "key",
+   "fill": [],
+   "erase": [],
+   "width_m": 5.0,
+   "words": false
+  },
+  {
+   "id": "b-pill-pack",
+   "code": "b",
+   "kind": "card",
+   "sheet": "b",
+   "rect": [
+    1884,
+    28,
+    2344,
+    620
+   ],
+   "alpha": "key",
+   "fill": [],
+   "erase": [],
+   "width_m": 6.0,
+   "words": false
+  },
+  {
+   "id": "b-helper-bot",
+   "code": "b",
+   "kind": "card",
+   "sheet": "b",
+   "rect": [
+    104,
+    828,
+    424,
+    1098
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 6.0,
+   "words": false
+  },
+  {
+   "id": "b-hacked-skull",
+   "code": "b",
+   "kind": "card",
+   "sheet": "b",
+   "rect": [
+    1026,
+    845,
+    1306,
+    1052
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 6.0,
+   "words": false,
+   "note": "pirate-broadcast hack: crew pink, row 21's panel when hacked"
+  },
+  {
+   "id": "b-home-camera",
+   "code": "b",
+   "kind": "card",
+   "sheet": "b",
+   "rect": [
+    1384,
+    822,
+    1750,
+    1062
+   ],
+   "alpha": "key",
+   "fill": [],
+   "erase": [],
+   "width_m": 6.0,
+   "words": false
+  },
+  {
+   "id": "b-grin",
+   "code": "b",
+   "kind": "card",
+   "sheet": "b",
+   "rect": [
+    1814,
+    806,
+    2336,
+    1088
+   ],
+   "alpha": "opaque",
+   "fill": [],
+   "erase": [],
+   "width_m": 10.0,
+   "words": false
+  },
+  {
+   "id": "b-implant-arm",
+   "code": "b",
+   "kind": "card",
+   "sheet": "bb",
+   "rect": [
+    1266,
+    148,
+    1828,
+    534
+   ],
+   "alpha": "key",
+   "fill": [
+    [
+     1458,
+     204,
+     1638,
+     300
+    ]
+   ],
+   "erase": [],
+   "width_m": 12.0,
+   "words": false
+  },
+  {
+   "id": "b-exec-smile",
+   "code": "b",
+   "kind": "card",
+   "sheet": "bb",
+   "rect": [
+    1812,
+    738,
+    2332,
+    1152
+   ],
+   "alpha": "key",
+   "fill": [
+    [
+     1842,
+     1056,
+     2296,
+     1118,
+     2302,
+     1085
+    ],
+    [
+     2176,
+     764,
+     2302,
+     814,
+     2165,
+     790
+    ]
+   ],
+   "erase": [],
+   "width_m": 10.0,
+   "words": false
+  },
+  {
+   "id": "f-eye-truss",
+   "code": "f",
+   "kind": "card",
+   "sheet": "bb",
+   "rect": [
+    78,
+    136,
+    684,
+    522
+   ],
+   "alpha": "key-holes",
+   "fill": [
+    [
+     132,
+     378,
+     628,
+     458,
+     140,
+     465
+    ]
+   ],
+   "erase": [],
+   "width_m": 14.0,
+   "words": false,
+   "note": "State poster on a truss frame: State rows only"
+  },
+  {
+   "id": "f-torn-fist",
+   "code": "f",
+   "kind": "card",
+   "sheet": "bb",
+   "rect": [
+    94,
+    682,
+    700,
+    1014
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "width_m": 12.0,
+   "words": false,
+   "note": "graffiti panel below cropped off (model-drawn tag letters)"
+  },
+  {
+   "id": "tag-mural",
+   "code": "tag",
+   "kind": "card",
+   "sheet": "street",
+   "rect": [
+    686,
+    226,
+    1070,
+    478
+   ],
+   "alpha": "key",
+   "fill": [],
+   "erase": [],
+   "width_m": 6.0,
+   "words": false,
+   "note": "fist and gears, crew pink and cyan, no letters"
+  },
+  {
+   "id": "esc-tall",
+   "code": "esc",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    82,
+    522,
+    372,
+    1304
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "esc-short",
+   "code": "esc",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    452,
+    406,
+    746,
+    838
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "shut-open-a",
+   "code": "shut",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    796,
+    410,
+    1020,
+    592
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "shut-open-wide",
+   "code": "shut",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    1052,
+    410,
+    1342,
+    588
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "shut-open-b",
+   "code": "shut",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    1366,
+    410,
+    1602,
+    588
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "shut-closed-a",
+   "code": "shut",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    1630,
+    410,
+    1788,
+    594
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "shut-closed-b",
+   "code": "shut",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    1832,
+    410,
+    1992,
+    594
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "balc-rail",
+   "code": "balc",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    2050,
+    400,
+    2366,
+    618
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "ac-bank",
+   "code": "ac",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    794,
+    630,
+    1334,
+    838
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "ac-big",
+   "code": "ac",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    1748,
+    652,
+    2366,
+    834
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "cable-strands",
+   "code": "cable",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    1824,
+    868,
+    1990,
+    1094
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "cable-droop",
+   "code": "cable",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    2000,
+    866,
+    2386,
+    1132
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [
+    [
+     2260,
+     1088,
+     2386,
+     1132
+    ],
+    [
+     2080,
+     1122,
+     2196,
+     1132
+    ]
+   ],
+   "words": false
+  },
+  {
+   "id": "corn-scroll-long",
+   "code": "corn",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    456,
+    1130,
+    758,
+    1208
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "corn-scroll-short",
+   "code": "corn",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    776,
+    1130,
+    932,
+    1208
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "corn-plain",
+   "code": "corn",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    958,
+    1130,
+    1188,
+    1206
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "corn-wave-long",
+   "code": "corn",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    456,
+    1230,
+    758,
+    1308
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "corn-wave-short",
+   "code": "corn",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    772,
+    1230,
+    930,
+    1308
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "corn-plain-b",
+   "code": "corn",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    958,
+    1230,
+    1188,
+    1306
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "grille-grid",
+   "code": "grille",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    1214,
+    1132,
+    1360,
+    1302
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "grille-bars",
+   "code": "grille",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    1380,
+    1132,
+    1540,
+    1302
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "grille-lattice",
+   "code": "grille",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    1562,
+    1132,
+    1708,
+    1302
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "grille-cross",
+   "code": "grille",
+   "kind": "card",
+   "sheet": "trim",
+   "rect": [
+    1726,
+    1132,
+    1876,
+    1302
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "tank-group",
+   "code": "tank",
+   "kind": "mesh-guide",
+   "sheet": "trim",
+   "rect": [
+    452,
+    34,
+    1084,
+    376
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "dish-big",
+   "code": "dish",
+   "kind": "mesh-guide",
+   "sheet": "trim",
+   "rect": [
+    1110,
+    62,
+    1384,
+    376
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "dish-small",
+   "code": "dish",
+   "kind": "mesh-guide",
+   "sheet": "trim",
+   "rect": [
+    1400,
+    132,
+    1616,
+    376
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [
+    [
+     1400,
+     132,
+     1414,
+     376
+    ]
+   ],
+   "words": false
+  },
+  {
+   "id": "ant-yagi-dishes",
+   "code": "ant",
+   "kind": "mesh-guide",
+   "sheet": "trim",
+   "rect": [
+    1630,
+    36,
+    1806,
+    376
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [
+    [
+     1780,
+     120,
+     1806,
+     200
+    ]
+   ],
+   "words": false
+  },
+  {
+   "id": "ant-yagi",
+   "code": "ant",
+   "kind": "mesh-guide",
+   "sheet": "trim",
+   "rect": [
+    1790,
+    60,
+    1952,
+    376
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [
+    [
+     1790,
+     60,
+     1812,
+     376
+    ]
+   ],
+   "words": false
+  },
+  {
+   "id": "ant-whip",
+   "code": "ant",
+   "kind": "mesh-guide",
+   "sheet": "trim",
+   "rect": [
+    1972,
+    36,
+    2048,
+    376
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [
+    [
+     1972,
+     100,
+     1985,
+     140
+    ]
+   ],
+   "words": false
+  },
+  {
+   "id": "ant-mast",
+   "code": "ant",
+   "kind": "mesh-guide",
+   "sheet": "trim",
+   "rect": [
+    2092,
+    16,
+    2206,
+    376
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "ant-twin",
+   "code": "ant",
+   "kind": "mesh-guide",
+   "sheet": "trim",
+   "rect": [
+    2222,
+    62,
+    2354,
+    376
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "vent-elbow",
+   "code": "vent",
+   "kind": "mesh-guide",
+   "sheet": "trim",
+   "rect": [
+    1366,
+    632,
+    1532,
+    834
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [
+    [
+     1518,
+     770,
+     1532,
+     834
+    ]
+   ],
+   "words": false
+  },
+  {
+   "id": "vent-cap",
+   "code": "vent",
+   "kind": "mesh-guide",
+   "sheet": "trim",
+   "rect": [
+    1552,
+    636,
+    1684,
+    712
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "vent-grate",
+   "code": "vent",
+   "kind": "mesh-guide",
+   "sheet": "trim",
+   "rect": [
+    1520,
+    734,
+    1716,
+    832
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "pipe-run",
+   "code": "pipe",
+   "kind": "mesh-guide",
+   "sheet": "trim",
+   "rect": [
+    452,
+    872,
+    1180,
+    1094
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "pipe-manifold",
+   "code": "pipe",
+   "kind": "mesh-guide",
+   "sheet": "trim",
+   "rect": [
+    1194,
+    872,
+    1492,
+    1096
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [],
+   "words": false
+  },
+  {
+   "id": "pipe-bend-a",
+   "code": "pipe",
+   "kind": "mesh-guide",
+   "sheet": "trim",
+   "rect": [
+    1908,
+    1092,
+    2112,
+    1304
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [
+    [
+     2090,
+     1092,
+     2112,
+     1304
+    ]
+   ],
+   "words": false
+  },
+  {
+   "id": "pipe-bend-b",
+   "code": "pipe",
+   "kind": "mesh-guide",
+   "sheet": "trim",
+   "rect": [
+    2130,
+    1092,
+    2354,
+    1306
+   ],
+   "alpha": "key-holes",
+   "fill": [],
+   "erase": [
+    [
+     2130,
+     1092,
+     2250,
+     1112
+    ]
+   ],
+   "words": false
+  }
+ ],
+ "rows": {
+  "E": [
+   1,
+   2,
+   4,
+   6,
+   7,
+   10,
+   11
+  ],
+  "U": [
+   4
+  ],
+  "a": [
+   1,
+   3,
+   8,
+   13,
+   18,
+   22,
+   23,
+   24,
+   25,
+   26
+  ],
+  "b": [
+   1,
+   10,
+   11,
+   15,
+   17,
+   19,
+   20,
+   21,
+   24
+  ],
+  "f": [
+   2,
+   7
+  ],
+  "tag": [
+   5
+  ],
+  "esc": [
+   5,
+   7,
+   10
+  ],
+  "shut": [
+   4,
+   5
+  ],
+  "balc": [
+   7,
+   10
+  ],
+  "ac": [
+   7,
+   10,
+   11,
+   16,
+   19
+  ],
+  "cable": [
+   1,
+   2,
+   4,
+   5,
+   6,
+   7,
+   16,
+   21,
+   24
+  ],
+  "corn": [
+   11,
+   22,
+   23,
+   25
+  ],
+  "grille": [
+   3,
+   8,
+   12,
+   18
+  ],
+  "tank": [
+   10,
+   11,
+   15,
+   17
+  ],
+  "dish": [
+   5,
+   7,
+   21,
+   24
+  ],
+  "ant": [
+   13,
+   14,
+   18,
+   20,
+   21,
+   24
+  ],
+  "vent": [
+   4,
+   6,
+   9,
+   11,
+   13,
+   15,
+   19,
+   20
+  ],
+  "pipe": [
+   1,
+   12,
+   15,
+   16,
+   17
+  ]
+ },
+ "rows_note": "Catalogue rows (design/city-planning.md section 4) that name the code; stage 1 rows are 2 to 11, 13 to 21 and 26. b on row 24 is the hacked panel only. tag is row 5's 'Tag only (032)'."
+}

@@ -1,0 +1,286 @@
+{
+"E-noodle-awning": [
+6.0,
+2.2
+],
+"E-syringe-blade": [
+1.2,
+3.1
+],
+"E-joystick-panel": [
+4.0,
+2.4
+],
+"E-wrench-sign": [
+5.0,
+1.7
+],
+"E-cocktail-blade": [
+1.4,
+2.9
+],
+"E-blank-blade": [
+1.4,
+2.3
+],
+"U-keyboard": [
+3.0,
+1.3
+],
+"U-vr-goggles": [
+1.6,
+1.3
+],
+"U-heart-goggles": [
+1.6,
+1.3
+],
+"U-hug-arms": [
+3.0,
+1.4
+],
+"U-cocktail-star": [
+1.4,
+1.8
+],
+"U-microphone": [
+1.4,
+2.0
+],
+"U-noodle-bowl": [
+1.6,
+1.7
+],
+"U-robot-arm": [
+1.4,
+2.0
+],
+"U-ring-sign": [
+2.0,
+2.1
+],
+"a-eye-crowd": [
+4.0,
+3.8
+],
+"a-officer-drones": [
+4.0,
+6.5
+],
+"a-labor-tower": [
+4.0,
+4.8
+],
+"a-gear-heart": [
+3.0,
+2.8
+],
+"a-many-hands": [
+3.0,
+2.5
+],
+"a-brick-hands": [
+3.0,
+2.3
+],
+"a-blank-screen": [
+4.0,
+2.9
+],
+"b-umbrella-family": [
+6.0,
+6.6
+],
+"b-holo-doctor": [
+5.0,
+9.3
+],
+"b-pill-pack": [
+6.0,
+7.8
+],
+"b-helper-bot": [
+6.0,
+5.1
+],
+"b-hacked-skull": [
+6.0,
+4.4
+],
+"b-home-camera": [
+6.0,
+4.0
+],
+"b-grin": [
+10.0,
+5.4
+],
+"b-implant-arm": [
+12.0,
+8.1
+],
+"b-exec-smile": [
+10.0,
+7.9
+],
+"f-eye-truss": [
+14.0,
+9.0
+],
+"f-torn-fist": [
+12.0,
+6.7
+],
+"tag-mural": [
+6.0,
+3.9
+],
+"esc-tall": [
+5.2,
+14.0
+],
+"esc-short": [
+5.2,
+7.7
+],
+"shut-open-a": [
+4.0,
+3.2
+],
+"shut-open-wide": [
+5.1,
+3.2
+],
+"shut-open-b": [
+4.2,
+3.2
+],
+"shut-closed-a": [
+2.7,
+3.3
+],
+"shut-closed-b": [
+2.8,
+3.3
+],
+"balc-rail": [
+5.5,
+3.8
+],
+"ac-bank": [
+9.6,
+3.7
+],
+"ac-big": [
+11.0,
+3.3
+],
+"cable-strands": [
+2.7,
+4.0
+],
+"cable-droop": [
+6.4,
+4.1
+],
+"corn-scroll-long": [
+5.4,
+1.3
+],
+"corn-scroll-short": [
+2.8,
+1.3
+],
+"corn-plain": [
+4.0,
+1.3
+],
+"corn-wave-long": [
+5.4,
+1.3
+],
+"corn-wave-short": [
+2.8,
+1.3
+],
+"corn-plain-b": [
+4.0,
+1.3
+],
+"grille-grid": [
+2.5,
+3.0
+],
+"grille-bars": [
+2.8,
+3.0
+],
+"grille-lattice": [
+2.5,
+3.0
+],
+"grille-cross": [
+2.5,
+3.0
+],
+"tank-group": [
+11.2,
+6.1
+],
+"dish-big": [
+4.8,
+5.6
+],
+"dish-small": [
+3.5,
+4.3
+],
+"ant-yagi-dishes": [
+3.1,
+5.9
+],
+"ant-yagi": [
+2.5,
+5.6
+],
+"ant-whip": [
+1.2,
+6.0
+],
+"ant-mast": [
+1.9,
+6.3
+],
+"ant-twin": [
+2.2,
+5.5
+],
+"vent-elbow": [
+2.9,
+3.5
+],
+"vent-cap": [
+2.3,
+1.4
+],
+"vent-grate": [
+3.5,
+1.3
+],
+"pipe-run": [
+13.0,
+4.0
+],
+"pipe-manifold": [
+5.2,
+3.9
+],
+"pipe-bend-a": [
+3.2,
+3.4
+],
+"pipe-bend-b": [
+4.0,
+3.8
+]
+}
