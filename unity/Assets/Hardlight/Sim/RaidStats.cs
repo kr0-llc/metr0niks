@@ -9,7 +9,7 @@ namespace Hardlight.Sim
         public float Dealt, Taken;
         public int Perfect, Good, Miss, BestCombo = 1;
         public int Chunks, Spans, PodsTaken, PodsStolen, Overheats;
-        public int Blocks;                                  // voxels of the chunks this pilot broke (Wrecking crew; sim.js stats.voxels)
+        public int Blocks;                                  // blocks this pilot's damage shot out of chunks (Wrecking crew; sim.js stats.voxels)
         public int ScrapKills, ScrapCollapse, ScrapContract;
         public float Time;
         public int Kills => KillsDrone + KillsWalker;

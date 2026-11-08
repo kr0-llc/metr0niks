@@ -240,11 +240,11 @@ namespace Hardlight.Tests
         public void AContract_PaysItsScaledScrapToEveryLivingMech()
         {
             var r = Quiet(null, 3, PlanOf(Contract.WreckingCrew, Condition.HeatWave, Twist.Wave4Elite, 3));
-            int blocks = 0;
-            foreach (var c in r.District.Chunks)
+            int W = r.District.Grid.W, D = r.District.Grid.D;
+            foreach (var c in new System.Collections.Generic.List<Chunk>(r.District.Chunks))
             {
-                if (c.Kind != ChunkKind.Block || c.State != ChunkState.Standing || blocks >= RulesProfile.Default.ContractBlocks) continue;
-                blocks += c.Cells.Count; c.LastBy = 0; r.District.Break(c);      // credited to the mech
+                if (c.Kind != ChunkKind.Block || c.State != ChunkState.Standing || c.Cells.Count == 0 || r.Stats.Total(0).Blocks >= RulesProfile.Default.ContractBlocks) continue;
+                int i = c.Cells[0]; r.District.Damage(i % W, i / (W * D), (i / W) % D, c.Hp + 1f, 0);      // shot out by the mech
             }
             r.Step(new[] { Idle(r.Mechs[0]) });
             Assert.IsTrue(r.ContractDone);

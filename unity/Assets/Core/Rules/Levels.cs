@@ -16,8 +16,9 @@ namespace Metr0niks.Core
 
         public static readonly Contract[] All = { Contract.BringItDown, Contract.FullCombo, Contract.WreckingCrew };
 
-        // Whether `c` can be done at `level` under these rules. Hardlight's one district always has overpass spans.
-        public static bool Feasible(RulesProfile rules, int level, Contract c) => true;
+        // Whether `c` can be done at `level` under these rules: Bring it down needs overpass spans (a build passes whether its district has
+        // any; the default assumes it does, as Hardlight's one district has).
+        public static bool Feasible(RulesProfile rules, int level, Contract c, bool hasSpans = true) => c != Contract.BringItDown || hasSpans;
 
         public static LevelPlan For(int climbSeed, int level, Func<int, Contract, bool> can = null)
         {
@@ -47,8 +48,8 @@ namespace Metr0niks.Core
             switch (c)
             {
                 case Contract.BringItDown: return $"Drop {rules.ContractSpans} overpass spans: break the pillars under one.";
-                case Contract.FullCombo: return $"Reach a x{rules.ComboMax} combo: Perfect heavies in a row. A Miss resets it.";
-                default: return $"Destroy {rules.ContractBlocks} blocks: break buildings down. One chunk is about 500.";
+                case Contract.FullCombo: return $"Reach a x{rules.ComboMax} combo: each Perfect heavy adds one; a Miss resets it.";
+                default: return $"Destroy {rules.ContractBlocks} blocks: shoot buildings and pillars apart.";
             }
         }
 
@@ -65,9 +66,12 @@ namespace Metr0niks.Core
             }
         }
 
-        // The pay, rounded half up: 15, 17, 18, 20, 21 for levels 1 to 5 at the GDD's numbers.
-        public static int Pay(RulesProfile rules, int level) =>
-            (int)Math.Round(rules.ContractPay * (1 + rules.ContractPayStep * (Math.Max(1, level) - 1)), MidpointRounding.AwayFromZero);
+        // The pay, rounded half up in whole numbers: 15, 17, 18, 20, 21 for levels 1 to 5 at the GDD's numbers (pay x (100 + step% x (level - 1)) / 100).
+        public static int Pay(RulesProfile rules, int level)
+        {
+            int pay = (int)Math.Round(rules.ContractPay), step = (int)Math.Round(rules.ContractPayStep * 100);
+            return (pay * (100 + step * (Math.Max(1, level) - 1)) + 50) / 100;
+        }
 
         public static string Name(Condition c) => c == Condition.Reinforced ? "Reinforced" : c == Condition.HeatWave ? "Heat wave" : "Scrap storm";
         public static string Desc(Condition c) => c == Condition.Reinforced ? "Chunks hold longer; collapse scrap doubles"

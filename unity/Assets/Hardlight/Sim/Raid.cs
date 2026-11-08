@@ -157,7 +157,8 @@ namespace Hardlight.Sim
                 m.AimX = m.X + 40; m.AimY = m.Y + Move.EyeHeight; m.AimZ = m.Z;
                 Mechs.Add(m);
             }
-            District.OnBreak = c => { if (c.LastBy >= 0) { var bs = Stats.At(c.LastBy, Wave); bs.Chunks++; bs.Blocks += c.Cells.Count; if (c.LastBy < Mechs.Count) Mechs[c.LastBy].Bw.Add(HlTune.BwChunk); } };
+            District.OnBreak = c => { if (c.LastBy >= 0) { var bs = Stats.At(c.LastBy, Wave); bs.Chunks++; if (c.LastBy < Mechs.Count) Mechs[c.LastBy].Bw.Add(HlTune.BwChunk); } };
+            District.OnBlocks = (by, n) => { if (by < Mechs.Count) Stats.At(by, Wave).Blocks += n; };
             District.OnFall = c => { if (c.Kind == ChunkKind.Span && c.LastBy >= 0) Stats.At(c.LastBy, Wave).Spans++; };
             RefreshFlow();
         }
@@ -180,7 +181,6 @@ namespace Hardlight.Sim
             updatePods(dt);
             updateShells(dt);
             updateCrates(dt);
-            contractTick();
             for (int i = 0; i < Enemies.Count; i++)
             {
                 if (!Enemies[i].Alive) continue;
@@ -191,6 +191,7 @@ namespace Hardlight.Sim
             updateOrbs(dt);
             updateScrap(dt);
             Enemies.RemoveAll(e => !e.Alive);
+            contractTick();          // last, as sim.js: a mech killed this tick is not paid
             if (Dev.Any) devPre();   // a spend or a heat spike this tick is topped up before anyone reads it
             lossCheck();
         }

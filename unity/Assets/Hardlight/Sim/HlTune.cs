@@ -18,6 +18,7 @@ namespace Hardlight.Sim
         public const int UpperChunk = 8;           // upper building walls
         public const int StreetBand = 12;          // grid rows 1..12 count as street level
         public const float SpanCreakTime = 1.2f, LandMechWindow = 0.75f;   // a span warns for at least this long; landings inside this window hurt a mech once (the largest hit)
+        public const float BlocksAtBreak = 0.2f;   // GDD Destruction: a chunk breaks at 20% of its blocks lost (Wrecking crew counts those, sim.js:649)
         public const float CreakTime = 0.9f;       // an unsupported chunk creaks, then falls
         public const float FallGravity = 30f;
         public const float PillarHp = 150f;        // about one Perfect heavy, or 6 to 8 s of minigun

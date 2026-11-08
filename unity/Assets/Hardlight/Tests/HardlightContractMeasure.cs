@@ -6,7 +6,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {
-    // A measure, not a rule (garage rework plan, question c): credited blocks per autopilot raid on seeds 4 to 8, before Wrecking crew's goal is set.
+    // A measure, not a rule (garage rework plan, question c; review round 1 item 2): blocks a mech shot out per autopilot raid on seeds 4 to 8.
     public class HardlightContractMeasure
     {
         [Explicit("a measure for the plan")]
@@ -42,7 +42,7 @@ namespace Hardlight.Tests
                     for (int t = 0; t < FixedClock.Hz * 900 && r.State == RaidState.Playing; t++) { inp[0] = pilot.Next(r); r.Step(inp); r.Events.Clear(); }
                     foreach (var c in r.District.Chunks) if (c.Kind == ChunkKind.Block) { chunks++; chunkCells += c.Cells.Count; }
                     var tot = r.Stats.Total(0);
-                    sb.AppendLine($"L{level} seed {seed}: {r.State} wave {r.Wave} t={r.Clock:0}s blocks(broken, credited)={tot.Blocks} chunks={tot.Chunks} spans={tot.Spans} fallVoxCredited={fallVox} districtBroken={r.District.Broken} standingBlockAvgCells={(chunks > 0 ? chunkCells / chunks : 0)}");
+                    sb.AppendLine($"L{level} seed {seed}: {r.State} wave {r.Wave} t={r.Clock:0}s blocksShotOut(credited)={tot.Blocks} chunks={tot.Chunks} spans={tot.Spans} fallVoxCredited={fallVox} districtBroken={r.District.Broken} standingBlockAvgCells={(chunks > 0 ? chunkCells / chunks : 0)}");
                 }
             Debug.Log("[ContractMeasure]\n" + sb);
             Assert.Pass(sb.ToString());

@@ -21,6 +21,7 @@ namespace Hardlight.Sim
         public int[] PieceX, PieceY, PieceZ; public byte[] PieceC;
         public float Drop, DropV;
         public int LastBy = -1;                                      // the last mech that damaged it
+        public int Shot;                                             // blocks already counted as shot out of it (Wrecking crew)
         public float CentreX => (MinX + MaxX + 1) * 0.5f;
         public float CentreY => (MinY + MaxY + 1) * 0.5f;
         public float CentreZ => (MinZ + MaxZ + 1) * 0.5f;
@@ -51,6 +52,8 @@ namespace Hardlight.Sim
         public readonly List<HlEvent> Events;
         public int Broken, Fallen, SpansFallen;
         public Action<Chunk> OnBreak, OnFall;                  // the raid's stats and contract hooks
+        public Action<int, int> OnBlocks;                      // (mech, blocks) a mech's damage shot out of a chunk (Wrecking crew)
+        public int SpanCount { get { int n = 0; foreach (var c in Chunks) if (c.Kind == ChunkKind.Span) n++; return n; } }
 
         // Reinforced (M2 condition): chunks hold longer, pillars a little (one Perfect still nearly breaks one).
         public void Reinforce(float hp, float pillar)
@@ -256,11 +259,17 @@ namespace Hardlight.Sim
             if (c == null || c.Kind == ChunkKind.Ground || c.State != ChunkState.Standing || amount <= 0) return false;
             int stage = c.Stage;
             c.Hp -= amount; c.LastBy = by;
+            int shot = BlocksShot(c);
+            if (shot > c.Shot) { int n = shot - c.Shot; c.Shot = shot; if (by >= 0) OnBlocks?.Invoke(by, n); }
             Emit(HlEv.ChunkDamaged, c, amount);
             if (c.Hp > 0) { if (c.Stage != stage) Events.Add(new HlEvent { Type = HlEv.ChunkStage, A = c.Id, B = c.Stage, X = c.CentreX, Y = c.CentreY, Z = c.CentreZ }); return false; }
             Break(c);
             return true;
         }
+
+        // The blocks the damage so far has shot out of a chunk (sim.js removeVoxel counts each voxel a mech's shot removes, and a chunk breaks at
+        // HlTune.BlocksAtBreak of its blocks lost): Hardlight damages a chunk's health, so its share of health lost stands for its share of blocks.
+        public static int BlocksShot(Chunk c) => c.MaxHp <= 0 ? 0 : (int)(c.Cells.Count * HlTune.BlocksAtBreak * Math.Min(1f, Math.Max(0f, 1f - c.Hp / c.MaxHp)));
 
         public void Break(Chunk c)
         {

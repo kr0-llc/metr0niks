@@ -55,39 +55,101 @@ namespace Hardlight.Tests
             Assert.AreEqual(r.ContractProgress, r.Stats.Total(0).Spans);
         }
 
+        // Damage that breaks the chunk, as `by` (-1: an enemy), through the district's damage path.
+        static void Shoot(Raid r, Chunk c, int by)
+        {
+            int i = c.Cells[0], W = r.District.Grid.W, D = r.District.Grid.D;
+            r.District.Damage(i % W, i / (W * D), (i / W) % D, c.Hp + 1f, by);
+        }
+
         [Test]
         public void WreckingCrew_AChunkAnEnemyBroke_DoesNotCount()
         {
             var r = Quiet(Contract.WreckingCrew);
-            var c = ABlock(r); c.LastBy = -1; r.District.Break(c);
+            Shoot(r, ABlock(r), -1);
             Run(r, 1);
             Assert.AreEqual(0, r.ContractProgress);
         }
 
         [Test]
-        public void WreckingCrew_BlocksAreCreditedToTheBreaker()
+        public void WreckingCrew_CountsTheBlocksAMechShotOut_NotTheWholeChunk()
         {
             var r = Quiet(Contract.WreckingCrew, 2);
-            var c = ABlock(r); int cells = c.Cells.Count; c.LastBy = 1; r.District.Break(c);
+            var c = ABlock(r); int cells = c.Cells.Count;
+            Shoot(r, c, 1);
             Run(r, 1);
-            Assert.AreEqual(cells, r.Stats.Total(1).Blocks);
+            int want = (int)(cells * HlTune.BlocksAtBreak);
+            Assert.AreEqual(want, r.Stats.Total(1).Blocks, "a chunk breaks at 20% of its blocks lost: those are the ones shot out");
             Assert.AreEqual(0, r.Stats.Total(0).Blocks);
-            Assert.AreEqual(cells, r.ContractProgress);
+            Assert.AreEqual(want, r.ContractProgress);
         }
 
         [Test]
-        public void WreckingCrew_FailsOpenUntil400_ThenPays()
+        public void WreckingCrew_HalfAChunksHealth_IsHalfItsShare()
+        {
+            var r = Quiet(Contract.WreckingCrew);
+            var c = ABlock(r); int cells = c.Cells.Count; int i = c.Cells[0], W = r.District.Grid.W, D = r.District.Grid.D;
+            r.District.Damage(i % W, i / (W * D), (i / W) % D, c.MaxHp * 0.5f, 0);
+            Assert.AreEqual((int)(cells * HlTune.BlocksAtBreak * 0.5f), r.Stats.Total(0).Blocks);
+        }
+
+        [Test]
+        public void WreckingCrew_StaysOpenUntil400_ThenPays()
         {
             var r = Quiet(Contract.WreckingCrew);
             int blocks = 0;
-            foreach (var c in r.District.Chunks.Where(c => c.Kind == ChunkKind.Block && c.State == ChunkState.Standing).ToList())
+            foreach (var c in r.District.Chunks.Where(c => c.Kind == ChunkKind.Block && c.State == ChunkState.Standing && c.Cells.Count > 0).ToList())
             {
                 if (blocks >= r.Rules.ContractBlocks) break;
-                blocks += c.Cells.Count; c.LastBy = 0; r.District.Break(c);
+                if (c.State != ChunkState.Standing) continue;
+                Shoot(r, c, 0);
                 Run(r, 1);
+                blocks = r.Stats.Total(0).Blocks;
                 Assert.AreEqual(blocks >= r.Rules.ContractBlocks, r.ContractDone, "done exactly at 400");
             }
             Assert.AreEqual(LevelPlan.Pay(r.Rules, 1), r.Mechs[0].Scrap);
+        }
+
+        [Test]
+        public void TheContractIsShared_TwoPilotsOneSpanEach_DropTwo()
+        {
+            var r = Quiet(Contract.BringItDown, 2);
+            r.Stats.At(0, 1).Spans = 1; r.Stats.At(1, 1).Spans = 1;
+            Run(r, 1);
+            Assert.IsTrue(r.ContractDone);
+            Assert.AreEqual(LevelPlan.Pay(r.Rules, 1), r.Mechs[0].Scrap); Assert.AreEqual(LevelPlan.Pay(r.Rules, 1), r.Mechs[1].Scrap);
+        }
+
+        [Test]
+        public void ThePay_GoesOnlyToTheLivingMechs()
+        {
+            var r = Quiet(Contract.BringItDown, 2); r.Dev.God = true;
+            r.Mechs[1].Dead = true;
+            r.Stats.At(0, 1).Spans = 2;
+            Run(r, 1);
+            Assert.IsTrue(r.ContractDone);
+            Assert.AreEqual(LevelPlan.Pay(r.Rules, 1), r.Mechs[0].Scrap);
+            Assert.AreEqual(0, r.Mechs[1].Scrap);
+        }
+
+        [Test]
+        public void TheHash_CoversContractGoal()
+        {
+            var a = Quiet(Contract.BringItDown); var b = Quiet(Contract.BringItDown);
+            Assert.AreEqual(a.StateHash(), b.StateHash());
+            b.ContractGoal = 99;
+            Assert.AreNotEqual(a.StateHash(), b.StateHash());
+        }
+
+        [Test]
+        public void HardlightsCheck_KnowsTheDistrictHasSpans_AndANoSpanDistrictDrawsNoBringItDown()
+        {
+            var r = Quiet(Contract.FullCombo);
+            Assert.Greater(r.District.SpanCount, 0);
+            Assert.IsTrue(r.District.ContractCheck(r.Rules)(1, Contract.BringItDown));
+            for (int seed = 1; seed <= 200; seed++)
+                for (int lv = 1; lv <= 5; lv++)
+                    Assert.AreNotEqual(Contract.BringItDown, LevelPlan.For(seed, lv, (l, c) => LevelPlan.Feasible(r.Rules, l, c, false)).Contract);
         }
 
         [Test]
