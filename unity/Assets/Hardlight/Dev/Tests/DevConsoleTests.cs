@@ -468,6 +468,37 @@ namespace Hardlight.Tests.Dev
             Assert.AreEqual(EnemyKind.Bulwark, k); Assert.IsTrue(el); Assert.AreEqual(40, n);
         }
 
+        [Test] public void Step_AHostDevInputMarksTheRaidAsADevRaid()
+        {
+            var r = NewRaid(); Assert.IsFalse(r.Dev.Used);
+            r.Step(new[] { Idle(r).WithDev(DevOps.Set, 0, 0) });
+            Assert.IsTrue(r.Dev.Used, "even an input that turns every flag off");
+            r.Step(new[] { Idle(r) }); Assert.IsTrue(r.Dev.Used, "it sticks to the end of the raid");
+        }
+
+        [Test] public void DevUsed_IsHashedOnlyWhenSet()
+        {
+            var a = NewRaid(); var b = NewRaid(); Step(a, 5); Step(b, 5);
+            Assert.AreEqual(a.StateHash(), b.StateHash());
+            b.Dev.Used = true;
+            Assert.AreNotEqual(a.StateHash(), b.StateHash());
+        }
+
+        [Test] public void Solo_ConsoleSwitchesNeverMarkADevRaid()
+        {
+            var r = NewRaid(); Console(r).Run("god on; freeze on; wave 2; spawn walker 2; killall");
+            Assert.IsFalse(r.Dev.Used, "solo already sandboxes through the console");
+        }
+
+        [Test] public void HostDevNote_NamesTheChangedFlagsAndTheOp()
+        {
+            Assert.AreEqual("Host: god on, 5 walkers", HlHud.HostDevNote(0, default(PilotInput).WithDev((byte)(DevOps.Set | DevOps.God), DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, false, 5))));
+            Assert.AreEqual("Host: freeze off, wave 3", HlHud.HostDevNote(DevOps.Freeze | DevOps.God, default(PilotInput).WithDev((byte)(DevOps.Set | DevOps.God), DevOps.Wave, 3)));
+            Assert.AreEqual("Host: 1 boss", HlHud.HostDevNote(0, default(PilotInput).WithDev(DevOps.Set, DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Boss, false, 1))));
+            Assert.IsNull(HlHud.HostDevNote(DevOps.God, default(PilotInput).WithDev((byte)(DevOps.Set | DevOps.God), 0, 0)), "a repeat with no change says nothing");
+            Assert.IsNull(HlHud.HostDevNote(0, default(PilotInput)), "no dev bytes");
+        }
+
         [Test] public void Session_ReappliesTheSwitchesToANewRaid()
         {
             var a = NewRaid(); var session = new DevSession(); var c = new DevConsole(DevContext.Of(a), session); c.Run("god on; freeze on");

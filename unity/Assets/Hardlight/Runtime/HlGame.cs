@@ -99,12 +99,28 @@ namespace Hardlight.Runtime
         // Writes the save; on an IO failure the state stays in memory, the player is told, and the next write point retries.
         public bool Save(CampaignSave s)
         {
+            if (run != null && run.Raid != null && run.Raid.Dev.Used) SandboxDevRaid();   // a co-op raid the host's dev console touched
             if (!PersistCampaign) return true;                    // memory only: the resume code carries the campaign
             if (Store.Write(s)) { if (SaveFailed) { SaveFailed = false; Toast = null; } return true; }
             SaveFailed = true; Toast = "Couldn't save: " + Store.LastError; Debug.LogWarning("[Hardlight] " + Store.LastError);
             return false;
         }
         public bool SaveFailed;
+
+        // Co-op dev console (R1-2): a raid where a host dev input landed (Raid.Dev.Used, the same on every machine) never reaches the real
+        // save: this and every later write of the session go to a temp folder, as the dev console's own sandbox does. Release builds too.
+        public const string DevRaidNote = "Dev raid: nothing saved";
+        public bool DevSandboxed { get; private set; }
+        public void SandboxDevRaid()
+        {
+            if (DevSandboxed) return;
+            DevSandboxed = true;
+            SaveDirOverride = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hardlight-dev-" + Guid.NewGuid().ToString("N").Substring(0, 8));   // a fresh folder, whatever the save was
+            Store = new HlSaveStore(SaveDirOverride);
+            Toast = DevRaidNote;
+            if (Link != null) Link.Toasts.Push(DevRaidNote, NetLink.Now, true);
+            Debug.Log("[Hardlight] " + DevRaidNote + " (save moved to " + SaveDirOverride + ")");
+        }
 
         public void NewCampaign()
         {

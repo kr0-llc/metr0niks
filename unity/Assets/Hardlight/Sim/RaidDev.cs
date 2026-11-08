@@ -16,12 +16,14 @@ namespace Hardlight.Sim
         public bool InfBandwidth;  // the Netsight meter stays full
         public bool InfAmmo;       // the plasma cutter never runs dry and the shoulder active has no cooldown
         public float FlyY;         // noclip climb input, set by the view each frame
+        public bool Used;          // co-op: a host dev input landed in this raid (ApplyDevInput); sticks to the end, so no machine saves the result for real
         public bool Any => God || NoClip || Freeze || InfHeat || InfBandwidth || InfAmmo;
         public const float FlySpeed = 14f;
 
         public void Hash(ref StateHasher h)
         {
             h.U(0xDE7); h.B(God); h.B(NoClip); h.B(Freeze); h.B(InfHeat); h.B(InfBandwidth); h.B(InfAmmo);
+            if (Used) h.U(0xDE8);      // only when set: a solo raid with switches hashes as it always did
         }
     }
 
@@ -45,7 +47,9 @@ namespace Hardlight.Sim
         }
     }
 
-    // The minimal hooks the Dev layer needs (jump a wave, kill with credit, move a mech, refit). Called between ticks only.
+    // The minimal hooks the Dev layer needs (jump a wave, kill with credit, move a mech, refit). Solo: the console calls them between
+    // ticks. Co-op: ApplyDevInput calls DevJumpWave, DevKillAll, ClearEnemies and SpawnAt inside Step, at the top of the tick (after
+    // Tick++, before devPre and before any list is walked), on every machine alike.
     public sealed partial class Raid
     {
         public DevFlags Dev;
@@ -68,6 +72,7 @@ namespace Hardlight.Sim
             byte f = p.DevFlags;
             Dev.God = (f & DevOps.God) != 0; Dev.Freeze = (f & DevOps.Freeze) != 0; Dev.InfHeat = (f & DevOps.InfHeat) != 0;
             Dev.InfBandwidth = (f & DevOps.InfBandwidth) != 0; Dev.InfAmmo = (f & DevOps.InfAmmo) != 0; Dev.NoClip = false; Dev.FlyY = 0;
+            Dev.Used = true;
             if (Mechs.Count == 0) return;
             switch (p.DevOp)
             {
