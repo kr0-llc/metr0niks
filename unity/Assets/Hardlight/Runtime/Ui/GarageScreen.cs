@@ -34,6 +34,11 @@ namespace Hardlight.Runtime.Ui
         public Button DropButton => drop;
         public IReadOnlyList<Button> Rows => rows;
         public Text NoteHead { get; private set; }
+        public Text Chips { get; private set; }                    // Power and Weight, only when the selected part changes them (GDD-D87)
+        public string NoteName => noteName.text;
+        public string NotePay => notePay.text;
+        // In co-op the room plays the host's seed at the lobby's level (NetHost.EffectiveLevel), so the shared note reads those; tests set it.
+        public Func<(int seed, int level)?> LobbySource;
 
         // the juicer's hooks (GarageFx): a part was picked (the mech previews it), a part was fitted or bought onto the mech
         public event Action<Slot, string> OnSelect, OnFit;
@@ -48,7 +53,7 @@ namespace Hardlight.Runtime.Ui
         }
 
         static readonly Color PanelBack = PInk.Hex("f4ecdc"), NoteBack = PInk.Hex("e9f6f7");
-        const float PW = 540f, PH = 840f, RowH = 66f;
+        const float PW = 540f, PH = 800f, RowH = 66f;
 
         void Build()
         {
@@ -60,11 +65,12 @@ namespace Hardlight.Runtime.Ui
             HlUi.Button(root, "Replay a seed", new Vector2(-670, 420), new Vector2(170, 40), HlUi.Paper, () => Fold(seedPanel), 20, false);
 
             // the panel
-            Panel = HlUi.Img(root, "Panel", HlUi.Panel, PanelBack, new Vector2(650, 110), new Vector2(PW, PH), new Vector2(0.5f, 0.5f)).rectTransform;
+            Panel = HlUi.Img(root, "Panel", HlUi.Panel, PanelBack, new Vector2(650, 130), new Vector2(PW, PH), new Vector2(0.5f, 0.5f)).rectTransform;
+            var body = HlUi.Node(Panel, "Body"); body.offsetMin = body.offsetMax = new Vector2(0, -20);   // the panel's contents, its top kept where it was
             for (int i = 0; i < 6; i++)
             {
                 int s = i;
-                var tb = HlUi.Button(Panel, "", new Vector2(-PW / 2 + 50 + i * 88, 352), new Vector2(82, 92), HlUi.Paper, () => PickSlot((Slot)s), 15, false);
+                var tb = HlUi.Button(body, "", new Vector2(-PW / 2 + 50 + i * 88, 352), new Vector2(82, 92), HlUi.Paper, () => PickSlot((Slot)s), 15, false);
                 tb.name = "Tab " + SlotNames[i];
                 var ic = HlUi.Img(tb.transform, "Icon", SlotIcons.For((Slot)i), HlUi.Paper, new Vector2(0, 12), new Vector2(54, 54), new Vector2(0.5f, 0.5f));
                 ic.preserveAspect = true;
@@ -72,30 +78,31 @@ namespace Hardlight.Runtime.Ui
                 tabs.Add(tb);
             }
             // the part list: three rows show, the rest scroll
-            var vp = HlUi.Img(Panel, "List", HlUi.Panel, Color.white, new Vector2(0, 186), new Vector2(PW - 40, 3 * RowH + 18), new Vector2(0.5f, 0.5f)).rectTransform;
+            var vp = HlUi.Img(body, "List", HlUi.Panel, Color.white, new Vector2(0, 186), new Vector2(PW - 40, 3 * RowH + 18), new Vector2(0.5f, 0.5f)).rectTransform;
             vp.gameObject.AddComponent<RectMask2D>(); vp.GetComponent<Image>().raycastTarget = true;
             listContent = new GameObject("Rows", typeof(RectTransform)).GetComponent<RectTransform>();
             listContent.SetParent(vp, false);
             listContent.anchorMin = new Vector2(0, 1); listContent.anchorMax = new Vector2(1, 1); listContent.pivot = new Vector2(0.5f, 1);
             listContent.anchoredPosition = Vector2.zero; listContent.sizeDelta = new Vector2(0, RowH);
             list = vp.gameObject.AddComponent<ScrollRect>(); list.content = listContent; list.viewport = vp; list.horizontal = false; list.movementType = ScrollRect.MovementType.Clamped; list.scrollSensitivity = 30f;
-            line = HlUi.Label(Panel, "", 20, HlUi.Ink0, new Vector2(0, 52), new Vector2(PW - 50, 50), TextAnchor.MiddleLeft, false, 0f);
+            line = HlUi.Label(body, "", 20, HlUi.Ink0, new Vector2(0, 62), new Vector2(PW - 50, 44), TextAnchor.MiddleLeft, false, 0f);
+            Chips = HlUi.Label(body, "", 18, PInk.Hex("6a5a8a"), new Vector2(0, 26), new Vector2(PW - 50, 26), TextAnchor.MiddleLeft, true);
             // three bars with a + or - for the selected part's change
             bars = new HlUi.Bar[Bars.Length]; signs = new Text[Bars.Length];
             for (int i = 0; i < Bars.Length; i++)
             {
                 float y = -10 - i * 70;
-                HlUi.Label(Panel, Bars[i].ToString().ToUpperInvariant(), 24, HlUi.Ink0, new Vector2(-PW / 2 + 130, y), new Vector2(220, 30), TextAnchor.MiddleLeft, true);
-                bars[i] = HlUi.MakeBar(Panel, "", new Vector2(-26, y - 30), PW - 130);
+                HlUi.Label(body, Bars[i].ToString().ToUpperInvariant(), 24, HlUi.Ink0, new Vector2(-PW / 2 + 130, y), new Vector2(220, 30), TextAnchor.MiddleLeft, true);
+                bars[i] = HlUi.MakeBar(body, "", new Vector2(-26, y - 30), PW - 130);
                 var track = (RectTransform)bars[i].Now.transform.parent; track.sizeDelta = new Vector2(PW - 130, 30);
                 bars[i].Value.fontSize = 18; bars[i].Value.rectTransform.anchoredPosition = new Vector2((PW - 130) / 2 - 116, 0);
-                signs[i] = HlUi.Label(Panel, "", 44, HlUi.Ink0, new Vector2(PW / 2 - 40, y - 30), new Vector2(44, 44), TextAnchor.MiddleCenter, true);
+                signs[i] = HlUi.Label(body, "", 44, HlUi.Ink0, new Vector2(PW / 2 - 40, y - 30), new Vector2(44, 44), TextAnchor.MiddleCenter, true);
             }
             float below = -10 - Bars.Length * 70;
-            action = HlUi.Button(Panel, "FIT", new Vector2(0, below - 26), new Vector2(280, 76), PInk.Pink, Act, 40);
-            upgrade = HlUi.Button(Panel, "UPGRADE", new Vector2(-110, below - 96), new Vector2(210, 40), HlUi.Paper, Upgrade, 18, false);
-            repair = HlUi.Button(Panel, "REPAIR", new Vector2(110, below - 96), new Vector2(210, 40), HlUi.Paper, Repair, 18, false);
-            msg = HlUi.Label(Panel, "", 20, PInk.Pink, new Vector2(0, below - 132), new Vector2(PW - 40, 26), TextAnchor.MiddleCenter, false, 0f);
+            action = HlUi.Button(body, "FIT", new Vector2(0, below - 26), new Vector2(280, 76), PInk.Pink, Act, 40);
+            upgrade = HlUi.Button(body, "UPGRADE", new Vector2(-110, below - 96), new Vector2(210, 40), HlUi.Paper, Upgrade, 18, false);
+            repair = HlUi.Button(body, "REPAIR", new Vector2(110, below - 96), new Vector2(210, 40), HlUi.Paper, Repair, 18, false);
+            msg = HlUi.Label(body, "", 20, PInk.Pink, new Vector2(0, below - 132), new Vector2(PW - 40, 26), TextAnchor.MiddleCenter, false, 0f);
 
             // the shared contract, pinned over the panel's lower left corner
             Note = HlUi.Img(root, "ContractNote", HlUi.Panel, NoteBack, new Vector2(470, -392), new Vector2(270, 232), new Vector2(0.5f, 0.5f)).rectTransform;
@@ -190,6 +197,7 @@ namespace Hardlight.Runtime.Ui
 
             // the selected part: one plain line, then the one button
             var sel = Parts.Get(selected);
+            Chips.text = ChipText(a, b);
             line.text = sel == null ? $"<b>Empty</b>: nothing on the {SlotWords[(int)slot]}." : $"<b>{sel.Name}</b>: {(string.IsNullOrEmpty(sel.Verb) ? sel.Desc : sel.Verb)}" + (c.Unlocked(sel.Id) ? "" : $"  <color=#c07a10>{ItemInfo.SourceText(sel, c.Rules)}</color>");
             bool owned = selected == null || c.Owns(selected), fitted = c.FittedIn(slot) == selected;
             action.interactable = !fitted && (owned || c.CanBuy(selected));
@@ -230,6 +238,25 @@ namespace Hardlight.Runtime.Ui
         // +1 the selected part makes this bar better, -1 worse, 0 no change.
         public static int Change(float now, float after, bool higherIsBetter) => Mathf.Abs(after - now) < 0.5f ? 0 : (after > now) == higherIsBetter ? 1 : -1;
 
+        // "+10 POWER  +18 WEIGHT": the two stats without a bar, shown only when the selected part changes them.
+        public static string ChipText(MechStats now, MechStats after)
+        {
+            float dp = after.Power - now.Power, dw = after.Weight - now.Weight;
+            string s = "";
+            if (Mathf.Abs(dp) >= 0.5f) s += $"{(dp > 0 ? "+" : "")}{dp:0} POWER";
+            if (Mathf.Abs(dw) >= 0.5f) s += (s.Length > 0 ? "   " : "") + $"{(dw > 0 ? "+" : "")}{dw:0} WEIGHT";
+            return s;
+        }
+
+        (int seed, int level)? Lobby()
+        {
+            if (LobbySource != null) return LobbySource();
+            if (game == null || !game.InCoop || game.Link == null) return null;
+            var h = game.Link.Host; if (h != null) return (h.Seed, h.EffectiveLevel);
+            var cl = game.Link.Client; if (cl != null && cl.SeedShown != 0) return (cl.SeedShown, cl.EffectiveLevelShown);
+            return null;
+        }
+
         // The one button says what it does: FITTED, FIT, LOCKED, BUY 79 or NEED 30 MORE.
         public static string ActionLabel(Campaign c, Slot slot, string id)
         {
@@ -246,13 +273,15 @@ namespace Hardlight.Runtime.Ui
         // The contract is the room's: both pilots' work counts and each living mech gets the pay (GDD Contracts).
         void ShowPlan()
         {
-            var c = game.Campaign; var s = c.Save; var rules = RulesProfile.Default;
-            var pl = c.PlanFor(game.ChosenSeed);
+            var c = game.Campaign; var rules = c.Rules;
+            int level = c.Save.Level; var pl = c.PlanFor(game.ChosenSeed);
+            var lobby = Lobby();
+            if (lobby.HasValue) { level = Math.Max(1, lobby.Value.level); pl = LevelPlan.For(lobby.Value.seed, level); }   // the room's raid, not this pilot's save
             noteName.text = LevelPlan.Name(pl.Contract);
-            noteLine.text = LevelPlan.Desc(rules, pl.Contract);
+            noteLine.text = LevelPlan.Desc(rules, pl.Contract) + " Both pilots' work counts.";
             noteGoal.text = $"0/{LevelPlan.Goal(rules, pl.Contract)}";
-            notePay.text = $"+{LevelPlan.Pay(rules, s.Level)} scrap each";
-            noteLevel.text = $"LEVEL {s.Level} · {LevelPlan.Name(pl.Condition).ToUpperInvariant()}";
+            notePay.text = $"+{LevelPlan.Pay(rules, level)} scrap each";
+            noteLevel.text = $"LEVEL {level} · {LevelPlan.Name(pl.Condition).ToUpperInvariant()}";
             seedLabel.text = (game.SeedIsTyped ? $"SEED {game.ChosenSeed} (typed)" : $"SEED {game.ChosenSeed} (random)") + $" · twist: {LevelPlan.Desc(pl.Twist)}";
         }
 

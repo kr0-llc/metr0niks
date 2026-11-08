@@ -11,8 +11,8 @@ namespace Hardlight.Runtime.Garage
     {
         public const float Floor = 0f, WallH = 15.5f, BackZ = 18f, LeftX = -24f;
         // concept ASSET-044 #1 (kr0 2026-11-08): the mech stands large on the left of the frame, the crew behind it
-        public static readonly Vector3 CamPos = new Vector3(6.5f, 7.4f, -13.5f), CamLook = new Vector3(0f, 3.6f, 0.5f);
-        public const float CamYawShift = 17f;     // turns the view so the mech sits left of centre, clear of the panel
+        public static readonly Vector3 CamPos = new Vector3(4.9f, 6.0f, -10.4f), CamLook = new Vector3(0f, 3.7f, 0.5f);
+        public const float CamYawShift = 19f;     // turns the view so the mech sits left of centre, clear of the panel
         public const float CamFov = 52f;
 
         Transform r;
@@ -373,7 +373,7 @@ namespace Hardlight.Runtime.Garage
             CrewMotion = gameObject.AddComponent<GarageCrew>();
             var tech = Person(new Vector3(-7.4f, 0, -2.4f), 55f, Hex("e6659a"), Hex("2b2a3e"), 1);      // a tech with a tablet: turns and taps
             CrewMotion.AddWorker(tech, GarageCrew.Work.Tablet, 0.3f, null, null, tech.Find("tablet"));
-            var welder = Person(new Vector3(6.4f, 0, 1.6f), -70f, Hex("5fc5d8"), Hex("5b3a3a"), 2);     // a welder: the arc flickers
+            var welder = Person(new Vector3(6.0f, 0, 4.2f), 55f, Hex("5fc5d8"), Hex("5b3a3a"), 2);      // a welder behind the mech's line: the arc flickers
             CrewMotion.AddWorker(welder, GarageCrew.Work.Weld, 1.1f, welder.GetComponentInChildren<Light>(), welder.Find("spark"));
             var crouch = Person(new Vector3(-9.6f, 0, 4.4f), 130f, Hex("d2587d"), Hex("c9c9d8"), 0);     // crouched, checking a part: bobs
             CrewMotion.AddWorker(crouch, GarageCrew.Work.Crouch, 2.0f);
