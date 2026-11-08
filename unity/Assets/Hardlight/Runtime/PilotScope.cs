@@ -41,6 +41,7 @@ namespace Hardlight.Runtime
                 case HlEv.WinchHook:
                 case HlEv.NaniteRepair:
                 case HlEv.CratePicked:
+                case HlEv.CrateOpened:
                 case HlEv.PingStart:
                 case HlEv.DecoyStart:
                 case HlEv.BeamOn:

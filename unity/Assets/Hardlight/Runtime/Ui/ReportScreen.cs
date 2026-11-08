@@ -69,7 +69,7 @@ namespace Hardlight.Runtime.Ui
             }
             var tot = r.Stats.Total(0);
             highlights.text = $"<b>Highlights</b>\n{tot.Kills} kills ({tot.KillsHeavy} heavy, {tot.KillsCollapse} by collapse) · best combo x{tot.BestCombo}\n" +
-                              $"{tot.Perfect} Perfect · {tot.Chunks} chunks · {tot.Spans} spans · pods {tot.PodsTaken} (lost {tot.PodsStolen})";
+                              $"{tot.Perfect} Perfect · {tot.Chunks} chunks · {tot.Spans} spans · pods {tot.PodsTaken} (lost {tot.PodsStolen})" + SalvageLines(died ? 0 : g.LastCrateItem, !died && g.LastCrateLeft);
             // the per-wave table, one column per stat so the numbers line up in a proportional font
             string[] head = { "WAVE", "KILLS", "DEALT", "TAKEN", "PERFECT", "SCRAP", "TIME" };
             var sbs = new StringBuilder[cols.Length];
@@ -86,6 +86,15 @@ namespace Hardlight.Runtime.Ui
             var names = new System.Collections.Generic.List<string>();
             foreach (var p in Parts.All) if (!g.Campaign.Owns(p.Id) && Parts.Price(p, g.Campaign.Rules) is var price && price > 0 && price <= s.Bank) names.Add(p.Name);
             afford.text = AffordLine(names);
+        }
+
+        // The salvage crate in the report (GDD-D88): the item carried out (kept in the garage, marked New) and a crate left on the street.
+        public static string SalvageLines(int item, bool left)
+        {
+            string s = "";
+            if (item != 0) s += $"\n<color=#ff4f9a><b>Salvage crate: {ItemInfo.ItemName(item)}</b></color>, yours in the garage.";
+            if (left) s += "\n<color=#c07a10>Salvage crate left behind.</color>";
+            return s;
         }
 
         // "SEED 123456" plus how to replay it.

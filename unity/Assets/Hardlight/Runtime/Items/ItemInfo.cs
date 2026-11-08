@@ -18,6 +18,11 @@ namespace Hardlight.Runtime
             return string.Join(" / ", l);
         }
 
+        public const string CrateGives = "a salvage crate can give it";
+
+        // The salvage crate's item in words (SalvageRules code): a part's name, "Supply (Netsight)", "the third Netsight slot".
+        public static string ItemName(int item) => SalvageRules.IsPart(item) ? Parts.All[item - 1].Name : item == SalvageRules.SupplyItem ? "Supply (Netsight)" : item == SalvageRules.Slot3Item ? "the third Netsight slot" : "nothing";
+
         // The garage text for the selected part.
         public static string Describe(PartDef p, Campaign c)
         {

@@ -137,7 +137,7 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < Loadout.HandSize; i++)
             {
                 int sl = i;
-                slotButtons[i] = HlUi.Button(handPanel, "", new Vector2(-240 + i * 170, 64), new Vector2(160, 40), HlUi.Paper, () => { handSlot = sl; ShowHand(); }, 17, false);
+                slotButtons[i] = HlUi.Button(handPanel, "", new Vector2(-240 + i * 170, 64), new Vector2(160, 40), HlUi.Paper, () => { handSlot = sl; if (sl == 2) SeenNew(CampaignSave.NewSlot3); ShowHand(); }, 17, false);
             }
             netUpgrade = HlUi.Button(handPanel, "", new Vector2(0, -116), new Vector2(320, 36), HlUi.Dark, UpgradeNet, 16, false);
             for (int i = 0; i < NetCards.Length; i++)
@@ -163,7 +163,7 @@ namespace Hardlight.Runtime.Ui
 
         void PickSlot(Slot s) { slot = s; selected = game.Campaign.FittedIn(slot); msg.text = ""; Refresh(); list.verticalNormalizedPosition = 1f; }
 
-        void PickRow(string id) { selected = id; msg.text = ""; Refresh(); OnSelect?.Invoke(slot, id); }
+        void PickRow(string id) { selected = id; msg.text = ""; if (id != null && SalvageRules.IsNew(game.Campaign.Save, id)) { SalvageRules.MarkSeen(game.Campaign.Save, id); game.Save(game.Campaign.Save); } Refresh(); OnSelect?.Invoke(slot, id); }   // a crate item is New until the player looks at it
 
         public void Refresh()
         {
@@ -289,6 +289,7 @@ namespace Hardlight.Runtime.Ui
         void PickPower(int power)
         {
             var c = game.Campaign; netSel = power; msg.text = "";
+            if (power == NetsightRules.Supply) SeenNew(CampaignSave.NewSupply);
             if (power != NetsightRules.Ping)
             {
                 string err = c.SetHand(handSlot, power);
@@ -296,6 +297,10 @@ namespace Hardlight.Runtime.Ui
             }
             ShowHand();
         }
+
+        public void RefreshHand() => ShowHand();   // tests read the hand fold's text
+
+        void SeenNew(string id) { if (SalvageRules.IsNew(game.Campaign.Save, id)) { SalvageRules.MarkSeen(game.Campaign.Save, id); game.Save(game.Campaign.Save); } }
 
         void UpgradeNet() { Done(game.Campaign.UpgradeNet(netSel), false); }
 
@@ -309,7 +314,7 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < Loadout.HandSize; i++)
             {
                 bool open = i < save.HandOpen;
-                slotButtons[i].GetComponentInChildren<Text>().text = open ? $"<b>[{i + 1}]</b> {NetsightView.Name((Power)hand[i])}" : $"[{i + 1}] LOCKED";
+                slotButtons[i].GetComponentInChildren<Text>().text = open ? $"<b>[{i + 1}]</b> {NetsightView.Name((Power)hand[i])}" + (SalvageRules.IsNew(save, CampaignSave.NewSlot3) && i == 2 ? "  <color=#ff4f9a><b>NEW</b></color>" : "") : $"[{i + 1}] LOCKED: {ItemInfo.CrateGives}";
                 slotButtons[i].interactable = open;
                 slotButtons[i].GetComponent<Image>().color = open && i == handSlot ? PInk.Hex("ffd6e6") : open ? PInk.Hex("fff3d6") : PInk.Hex("cfc9bb");
             }
@@ -317,9 +322,9 @@ namespace Hardlight.Runtime.Ui
             {
                 int id = NetCards[i]; var p = (Power)id; int mk = c.NetMkOf(id); bool unlocked = c.NetUnlocked(id);
                 int at = Array.IndexOf(hand, (byte)id);
-                string head = (at >= 0 ? $"<color=#ff4f9a><b>[{at + 1}]</b></color> " : "") + $"<b>{NetsightView.Name(p)}</b>" + (unlocked ? $"  Mk {Roman(mk)}" : "");
+                string head = (at >= 0 ? $"<color=#ff4f9a><b>[{at + 1}]</b></color> " : "") + $"<b>{NetsightView.Name(p)}</b>" + (unlocked ? $"  Mk {Roman(mk)}" : "") + (id == NetsightRules.Supply && SalvageRules.IsNew(save, CampaignSave.NewSupply) ? "  <color=#ff4f9a><b>NEW</b></color>" : "");
                 string cost = unlocked ? CostText(p, mk, c.FittedIn(Slot.Shoulder) == "uplink") : "LOCKED";
-                string verb = id == NetsightRules.Ping ? "always on R" : unlocked ? NetsightView.Verb(p) : "later";
+                string verb = id == NetsightRules.Ping ? "always on R" : unlocked ? NetsightView.Verb(p) : ItemInfo.CrateGives;
                 powerCards[i].GetComponentInChildren<Text>().text = $"{head}\n{cost}\n{verb}";
                 powerCards[i].GetComponent<Image>().color = id == netSel ? PInk.Hex("ffd6e6") : at >= 0 ? PInk.Hex("fff3d6") : unlocked ? PInk.Hex("cfc9bb") : PInk.Hex("b7b1a3");
             }
@@ -357,7 +362,7 @@ namespace Hardlight.Runtime.Ui
             if (cardArt == null) HlUi.Label(pic.rectTransform, p == null ? "-" : Initials(p.Name), 20, HlUi.Ink0, Vector2.zero, new Vector2(60, 48), TextAnchor.MiddleCenter, true);
             var t = b.GetComponentInChildren<Text>(); t.alignment = TextAnchor.MiddleLeft; t.text = $"<b>{(p == null ? "Empty" : p.Name)}</b>";
             t.rectTransform.anchoredPosition = new Vector2(46, 0); t.rectTransform.sizeDelta = new Vector2(PW - 210, RowH - 10);
-            string state = fitted ? "fitted" : owned ? "owned" : s.Bank >= Parts.Price(p, c.Rules) ? $"<color=#ff4f9a><b>{Parts.Price(p, c.Rules)}</b></color>" : $"{Parts.Price(p, c.Rules)}";
+            string state = fitted ? "fitted" : owned && p != null && SalvageRules.IsNew(c.Save, p.Id) ? "<color=#ff4f9a><b>NEW</b></color>" : owned ? "owned" : s.Bank >= Parts.Price(p, c.Rules) ? $"<color=#ff4f9a><b>{Parts.Price(p, c.Rules)}</b></color>" : $"{Parts.Price(p, c.Rules)}";
             HlUi.Label(b.transform, state, 22, HlUi.Dark, new Vector2((PW - 64) / 2 - 86, 0), new Vector2(110, RowH - 10), TextAnchor.MiddleRight);
             if (fitted && !sel) b.GetComponent<Image>().color = PInk.Hex("f6dfe8");
             return b;
