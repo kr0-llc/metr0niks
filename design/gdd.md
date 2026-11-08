@@ -37,7 +37,7 @@ Metr0niks is the name of the game and of its world: a sprawling city that covers
 
 A raid is five waves in one generated district. It ends when you clear wave 5 (or Overtime) or every mech is destroyed.
 
-- **Waves:** each raid is 5 waves: 3 drones; 4 drones and 1 walker; 4 drones and the boss; 6 drones and 2 walkers; 5 drones, 1 walker and the boss. Bosses come on waves 3 and 5; which boss comes is drawn per level (see Bosses). Level threats take some of these slots once their level is reached (below). Overtime is wave 4 of the level plus one walker, with no boss. Sector conditions change some waves. This list, Level threats and Sector conditions together are the only places the wave structure is defined.
+- **Waves:** each raid is 5 waves: 3 drones; 4 drones and 1 walker; 4 drones and the boss; 6 drones and 2 walkers; 5 drones, 1 walker and the boss. Bosses come on waves 3 and 5; which boss comes is drawn per level (see Bosses). Level threats take some of these slots once their level is reached (below). Overtime is wave 4 of the level plus one walker, with no boss. Sector conditions change some waves. **Elites:** waves 3 and 5 each hold one Elite, from level 1 (the waves where the music changes). Where a boss comes, the boss takes the Elite's slot. The "Elite joins wave 4" twist adds one more, and Overtime has none. This list, Level threats and Sector conditions together are the only places the wave structure is defined.
 - **Wave pacing:** enemies drop in one every 0.8 s, the boss first, then walkers and Bulwarks, then Wreckers, then drones, then tick drone packs (a pack lands together). Each lands on an open street cell more than 10 m from every living mech when one can be found; the boss lands as Boss placement says. A wave is clear when its queue is empty and no enemy is left; the next wave starts after a 3 s breather.
 - **Bands:** the district climbs from the Undercity up to the podium in five bands. Wave N lands in band N, 60 to 100 m from the mechs along the nav path, so the raid climbs. Wave 1 lands in sight of the insertion. The last two enemies of a wave are marked on the HUD and hunt the mechs.
 - **Levels:** each raid is one level, from 1 to 5. Per level above 1, a value grows by a fixed share of its level-1 value: drone and walker counts by 25% (rounded), enemy health by 15%, enemy damage by 15% and scrap drops by 10% (rounded). So level L has 1 + 0.25 × (L − 1) times the level-1 count. The boss count does not change.
@@ -49,7 +49,7 @@ A raid is five waves in one generated district. It ends when you clear wave 5 (o
   | 2 | Tick drone packs | 2 drones, in waves 2, 4 and 5 | Arc caster |
   | 3 | Bulwark | 1 walker, in waves 4 and 5 (wave 5 only on level 3) | Redline vent, Seismic hammer |
   | 4 | Wrecker | 1 drone, in waves 2 and 4 | Breach charges |
-  | 5 | Elites | One drone or walker in every wave (Overtime included) becomes an Elite | Overdrive core, Grav-skids |
+  | 5 | Nothing new; the Warden is the level's boss | — | Overdrive core, Grav-skids |
 
   Every part is for sale from level 1; the last column only says which part answers which enemy.
 
@@ -467,7 +467,7 @@ A district places the props it needs; each prototype draws them in its own look.
 | Tick drone (level 2) | 18 health, 5 m/s, sees 12 m; comes in packs of 4 | Small drone that runs straight at the nearest mech, flashes for 0.4 s within 1.2 m, then explodes: 10 damage within 1.5 m to mechs and enemies alike, and a 1-block hole. Shot down, it explodes where it is. Knocked into another enemy, it explodes on contact. Can't take pods |
 | Bulwark (level 3) | 220 health, 1.6 m/s, sees 10 m, turns at 1.2 radians a second | A walker with a riot shield facing its walk. The shield blocks all damage arriving within 60° of its front, except the rail rifle's slug, collapses and blasts landing behind it. At 3 m it bashes: 15 damage and a 2 m shove, then 2 s before it bashes again. A Perfect from the front breaks the shield for 5 s and staggers it, and the hit's damage goes through; a Perfect from behind staggers it as usual. Slow to turn, so one mech holds its attention while the other flanks |
 | Wrecker (level 4) | 90 health, 2.8 m/s, sees 8 m | Keeps more than 8 m from every mech. Walks to the pillar or building chunk nearest a mech that is at least 8 m from every mech (with none, it holds back and repositions), and plants a charge over 2.5 s; any damage restarts the plant. The charge (20 health, a blinking marker and countdown) goes off 4 s later and destroys its chunk, which can start a collapse. Shooting the charge sets it off early. A Wrecker killed mid-plant drops its charge, which goes off 2 s later where it lies |
-| Elite (level 5) | Double health, +25% damage | One drone or walker per wave, picked by the seed, with gold trim. Drops 1.5 times the scrap and a Field repair or Overclock pod where it dies. The raid's first Elite also carries the salvage crate (see Garage and drop pods) |
+| Elite (waves 3 and 5, from level 1) | Double health, +25% damage | One walker in each of those waves, with gold trim. Drops 1.5 times the scrap and a Field repair or Overclock pod where it dies. The raid's first Elite also carries the salvage crate (see Garage and drop pods) |
 
 - **Bosses:** each level draws its wave-3 and wave-5 bosses from the climb's seed, so the boss waves change between levels and climbs. Level 1's wave 3 is always the rooftop sniper, to teach it. A wave-5 boss is the harder variant: 1.5 times the health and attacks 30% faster (the sniper fires every 1.5 s instead of 2.2 s and drops 18 cubes). Level 5's wave 5 is always the Warden.
 
@@ -640,7 +640,7 @@ Direction: synthwave and retrowave. Music uses analog-style synth bass, gated re
 | Combo | The ×1 to ×4 counter raised by Perfects |
 | Contract | A level's optional goal for bonus scrap |
 | Drop pod | A one-use boost that lands during a wave |
-| Elite | A gold-trimmed enemy with double health, from level 5 |
+| Elite | A gold-trimmed enemy with double health, in waves 3 and 5 from level 1 |
 | Extract | Ending a raid by clearing wave 5; banks raid scrap |
 | Kill credit | Which mech a kill counts for |
 | Level | The climb step a raid plays at; sets enemy counts, health, damage, scrap and the new enemy |
