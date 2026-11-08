@@ -142,6 +142,7 @@ namespace Hardlight.Runtime
         void RefreshArms()
         {
             if (miniMesh != null) miniMesh.gameObject.SetActive(on && !hideMini);
+            if (barrelPivot != null) barrelPivot.gameObject.SetActive(on && !hideMini);   // v2's split barrel cluster goes with its housing
             if (bunkerMesh != null) bunkerMesh.gameObject.SetActive(on && !hideBunker);
         }
 
