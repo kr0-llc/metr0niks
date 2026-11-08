@@ -693,7 +693,10 @@ namespace Hardlight.Tests
             Assert.AreEqual(old.Flag, kept.Flag, "the older press wins (it was echoed: the sender is authoritative)"); Assert.AreEqual(old.FlagId, kept.FlagId); Assert.AreEqual(80, kept.Px);
             var cast = mine.WithSlot(HlTune.PingSlot, 3, 0, 4);
             var k2 = NetHost.KeepFlag(old, cast);
-            Assert.AreEqual(cast.Px, k2.Px, "a cast keeps its cursor"); Assert.AreEqual(0, k2.Flag & PilotInput.FlagAtP); Assert.AreEqual(cast.AimX, k2.AimX, "the aim is never touched");
+            Assert.AreEqual(cast.Px, k2.Px, "a cast keeps its cursor"); Assert.AreEqual(PilotInput.FlagAtP, k2.Flag & PilotInput.FlagAtP, "a map flag shares the cast's map cursor"); Assert.AreEqual(cast.AimX, k2.AimX, "the aim is never touched");
+            var aimOld = PilotInput.Make(0, 0, 5, 1, 5, 0).WithFlag((byte)((byte)Hardlight.Runtime.FlagKind.Here | PilotInput.FlagAtP), 0); aimOld.Px = 80; aimOld.Pz = 96;
+            var k3 = NetHost.KeepFlag(aimOld, cast);
+            Assert.AreEqual(0, k3.Flag & PilotInput.FlagAtP, "a crosshair flag falls back to the aim on a cast tick"); Assert.AreEqual(cast.Px, k3.Px); Assert.AreEqual(cast.AimX, k3.AimX);
         }
 
         [Test]

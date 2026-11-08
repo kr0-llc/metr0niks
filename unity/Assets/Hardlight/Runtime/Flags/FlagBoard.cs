@@ -32,7 +32,7 @@ namespace Hardlight.Runtime
     // The sender is authoritative (review R1-2): the 15-tick gap is the sender's, kept by Echo on its local tick, and a press the echo
     // refuses is never sent. The frame keeps a looser gap (FrameGap) only against a hacked guest: the input delay moves by at most
     // MaxDelay - MinDelay (8 ticks), so a press the sender accepted is never dropped by the frame. An echo is matched to its frame by the
-    // pilot's 2-bit press counter (PilotInput.FlagCountMask), not by order or tick.
+    // pilot's 3-bit press counter (PilotInput.FlagCountMask), not by order or tick.
     public sealed class FlagBoard
     {
         public const int Life = 480, PerPilot = 3, RepeatGap = 15, FrameGap = 7, EchoWait = 45;
@@ -95,13 +95,15 @@ namespace Hardlight.Runtime
             return id != 0 ? FlagKind.Crate : FlagKind.Here;
         }
 
-        /// A pilot's input with the flag stamped in: kind and id from Resolve, the press counter (0..3), and the press point in Px..Pz
-        /// (FlagAtP) whenever no hand slot is cast in it (the sim reads Px..Pz only with Power); with a cast, the flag rides the aim point.
+        /// A pilot's input with the flag stamped in: kind and id from Resolve, the press counter (0..7), and FlagAtP: the press point goes in
+        /// Px..Pz when no hand slot is cast in it (the sim reads Px..Pz only with Power); on a cast tick a map flag shares the cast's map
+        /// cursor (FlagAtP kept, Px..Pz untouched) and a crosshair flag rides the aim point.
         public static PilotInput Stamp(PilotInput p, Raid r, float x, float y, float z, int enemyId, bool atMap, int count = 0)
         {
             var k = Resolve(r, x, y, z, enemyId, atMap, out int id);
-            int f = (byte)k | (atMap ? PilotInput.FlagFromMap : 0) | ((count & 3) << PilotInput.FlagCountShift);
+            int f = (byte)k | (atMap ? PilotInput.FlagFromMap : 0) | ((count & 7) << PilotInput.FlagCountShift);
             if (p.Power == 0) { f |= PilotInput.FlagAtP; p.Px = (int)Math.Round(x * 16f); p.Py = (int)Math.Round(y * 16f); p.Pz = (int)Math.Round(z * 16f); }
+            else if (atMap) f |= PilotInput.FlagAtP;
             p.Flag = (byte)f; p.FlagId = (short)id;
             return p;
         }

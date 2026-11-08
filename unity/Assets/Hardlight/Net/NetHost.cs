@@ -192,7 +192,7 @@ namespace Hardlight.Netplay
         /// The crew Flag (protocol 5) when a newer sample s replaces old at the same tick: the older press is kept (the sender is
         /// authoritative: that press was already echoed on the host's screen). Both carrying one cannot happen in play (presses are 15 ticks
         /// apart, a delay step is at most 8), but the older still wins. Its press point comes along unless s casts a hand slot (Px..Pz then
-        /// hold the cast; the flag falls back to the aim point, bit FlagAtP cleared).
+        /// hold the cast: a map flag shares that map cursor, a crosshair flag falls back to the aim point with FlagAtP cleared).
         public static PilotInput KeepFlag(PilotInput old, PilotInput s)
         {
             if (old.Flag == 0) return s;
@@ -200,7 +200,7 @@ namespace Hardlight.Netplay
             if ((old.Flag & PilotInput.FlagAtP) != 0)
             {
                 if (s.Power == 0) { s.Px = old.Px; s.Py = old.Py; s.Pz = old.Pz; }
-                else s.Flag = (byte)(s.Flag & ~PilotInput.FlagAtP);   // never touch the aim: the sim reads it
+                else if ((old.Flag & PilotInput.FlagFromMap) == 0) s.Flag = (byte)(s.Flag & ~PilotInput.FlagAtP);   // a crosshair flag rides the aim (never touched: the sim reads it); a map flag shares the cast's map cursor
             }
             return s;
         }

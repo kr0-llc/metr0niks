@@ -23,7 +23,8 @@ namespace Hardlight.Tests
         [Test]
         public void Bytes_RoundTripThroughTheWire()
         {
-            var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithFlag((byte)((byte)FlagKind.Enemy | PilotInput.FlagFromMap | PilotInput.FlagAtP | (3 << PilotInput.FlagCountShift)), 1234);
+            var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithFlag((byte)((byte)FlagKind.Enemy | PilotInput.FlagFromMap | PilotInput.FlagAtP | (7 << PilotInput.FlagCountShift)), 1234);
+            Assert.AreEqual(7, FlagBoard.CountOf(inp.Flag)); Assert.AreEqual(FlagKind.Enemy, FlagBoard.KindOf(inp.Flag), "the counter's 3 bits never touch the kind or the point bit");
             inp.Px = 160; inp.Py = 16; inp.Pz = -320;
             var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
             Assert.AreEqual(inp, back);
@@ -213,7 +214,9 @@ namespace Hardlight.Tests
                     var cast = ib[0];
                     ib[0] = FlagBoard.Stamp(ib[0], b, 150, 0, 150, 0, true, 1);
                     Assert.AreEqual(cast.Px, ib[0].Px); Assert.AreEqual(cast.Pz, ib[0].Pz, "the cast keeps its cursor");
-                    Assert.AreEqual(0, ib[0].Flag & PilotInput.FlagAtP, "the flag rides the aim point on a cast tick");
+                    Assert.AreEqual(PilotInput.FlagAtP, ib[0].Flag & PilotInput.FlagAtP, "a map flag shares the cast's map cursor");
+                    var aimFlag = FlagBoard.Stamp(cast, b, 150, 0, 150, 0, false, 2);
+                    Assert.AreEqual(0, aimFlag.Flag & PilotInput.FlagAtP, "a crosshair flag rides the aim point on a cast tick"); Assert.AreEqual(cast.Px, aimFlag.Px);
                 }
                 a.Step(ia); a.Events.Clear(); b.Step(ib); b.Events.Clear();
             }

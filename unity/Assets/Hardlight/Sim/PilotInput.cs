@@ -22,11 +22,12 @@ namespace Hardlight.Sim
         public byte DevFlags, DevOp;
         public short DevArg;
         // The crew Flag (GDD-D91, middle mouse; not the Ping ability): view only, Raid.Step never reads these and StateHash never hashes them.
-        // Flag: bits 0-2 the kind (0 none, 1 Here, 2 Enemy, 3 Pod, 4 Crate); bit 3 (FlagFromMap) placed from the Netsight map; bits 4-5 the
-        // pilot's press counter (FlagCount, 0..3: matches the local echo to its frame); bit 7 (FlagAtP) = the press point is in Px..Pz (only
-        // when no hand slot is cast that tick: the sim reads Px..Pz only with Power), else it rides the aim point.
+        // Flag: bits 0-2 the kind (0 none, 1 Here, 2 Enemy, 3 Pod, 4 Crate); bit 3 (FlagFromMap) placed from the Netsight map; bits 4-6 the
+        // pilot's press counter (FlagCount, 0..7: matches the local echo to its frame); bit 7 (FlagAtP) = the point is in Px..Pz (the press
+        // point when no hand slot is cast that tick, the cast's map cursor for a map flag on a cast tick; the sim reads Px..Pz only with
+        // Power), else a crosshair flag on a cast tick rides the aim point.
         // FlagId: the enemy, pod or crate id (0 for Here). The flag board (Runtime/Flags/FlagBoard) reads them from each frame.
-        public const byte FlagKindMask = 0x07, FlagFromMap = 0x08, FlagCountMask = 0x30, FlagAtP = 0x80;
+        public const byte FlagKindMask = 0x07, FlagFromMap = 0x08, FlagCountMask = 0x70, FlagAtP = 0x80;
         public const int FlagCountShift = 4;
         public byte Flag;
         public short FlagId;

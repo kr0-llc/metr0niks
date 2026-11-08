@@ -127,7 +127,7 @@ namespace Hardlight.Runtime
         {
             if (raid == null || idx < 0 || idx >= raid.Mechs.Count) return;
             if (flag.Flag != 0 || raid.State != RaidState.Playing || raid.Mechs[idx].Dead) return;   // one press in flight at a time; none from a dead mech
-            int count = pressCount; pressCount = (pressCount + 1) & 3;
+            int count = pressCount; pressCount = (pressCount + 1) & 7;
             PilotInput f;
             if (NetsightOpen && Net != null) f = FlagBoard.Stamp(default, raid, Net.Cursor.x, Net.Cursor.y, Net.Cursor.z, 0, true, count);
             else
