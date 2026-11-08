@@ -12,8 +12,9 @@ namespace Hardlight.Dev
 {
     // The dev and playtest command engine. One line is one command; "a; b" runs both. Every command works between ticks
     // (the console, the Unity CLI and a build flag all call it outside Raid.Step; timed script steps run in the runner's
-    // BeforeStep hook), so it always lands on a tick boundary. A command that changes the game is refused in a networked session.
-    // Nothing here touches kr0's save: the first command that could write it moves the session to a temp folder (EnsureSandbox).
+    // BeforeStep hook), so it always lands on a tick boundary. In a networked session each command follows its co-op policy
+    // (NetPolicy): the host's raid commands go into the frame through NetQueue, my own save is free in the lobby, the rest is off.
+    // Solo is unchanged. Nothing here touches kr0's save: the first command that could write it moves the session to a temp folder (EnsureSandbox).
     public sealed class DevConsole
     {
         public readonly DevContext Ctx;
@@ -21,7 +22,20 @@ namespace Hardlight.Dev
         readonly List<Cmd> cmds = new List<Cmd>();
         public readonly List<string> History = new List<string>();
 
-        sealed class Cmd { public string Name, Args, Help; public Func<string[], string> Run; public bool Mutates = true; }
+        sealed class Cmd { public string Name, Args, Help; public Func<string[], string> Run, NetRun; public bool Mutates = true; public NetPolicy Net; }
+
+        /// What a command may do in a networked session. Solo ignores it.
+        public enum NetPolicy : byte
+        {
+            Any,        // view or local only, no network (camera, HUD, screenshot, log): runs on every machine
+            Lobby,      // my own sandboxed save: in the co-op lobby or garage, refused while a co-op raid runs
+            HostRaid,   // the sim: host only, during the co-op raid, and it rides the host's input to every machine (NetQueue)
+            HostLobby,  // the host's raid setup (the tune): host only, in the lobby
+            Off,        // off in co-op
+        }
+
+        /// The co-op host's dev state on its way into the frame (stamped by HlRunner.SampleLocal through DevHost).
+        public readonly NetDevQueue NetQueue = new NetDevQueue();
 
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         public static readonly string[] CameraNames = { "chase", "far", "shoulder", "topdown" };
@@ -66,58 +80,92 @@ namespace Hardlight.Dev
             foreach (var c in cmds)
             {
                 if (c.Name != name) continue;
-                if (c.Mutates && Ctx.Net) return "error: dev commands are off in a networked session";
-                try { var res = c.Run(a); if (c.Mutates) Ctx.Game?.RefreshUi(); return res; }   // the screen shows the change at once
+                bool net = Ctx.Net;
+                if (net) { var no = Refuse(c); if (no != null) return no; }
+                try
+                {
+                    var res = net && c.Net == NetPolicy.HostRaid ? c.NetRun(a) : c.Run(a);
+                    if (c.Mutates) Ctx.Game?.RefreshUi();                                        // the screen shows the change at once
+                    if (net && (c.Net == NetPolicy.Lobby || c.Net == NetPolicy.HostLobby)) Ctx.Game?.PushPilot();   // the room sees my new build
+                    return res;
+                }
                 catch (Exception e) { return "error: " + e.Message; }
             }
             return "error: unknown command '" + name + "' (try: help)";
         }
 
+        // A command's co-op refusal, or null when it may run here.
+        string Refuse(Cmd c)
+        {
+            switch (c.Net)
+            {
+                case NetPolicy.Off: return "error: " + c.Name + " is off in co-op";
+                case NetPolicy.HostRaid:
+                    if (Ctx.Guest) return "error: " + c.Name + " is host only in co-op";
+                    if (!Ctx.NetRaid) return "error: " + c.Name + " needs the co-op raid (drop in first)";
+                    return null;
+                case NetPolicy.HostLobby:
+                    if (Ctx.Guest) return "error: " + c.Name + " is host only in co-op";
+                    if (Ctx.NetRaid) return "error: " + c.Name + " works in the co-op lobby only";
+                    return null;
+                case NetPolicy.Lobby:
+                    if (Ctx.NetRaid) return "error: " + c.Name + " works in the co-op lobby only (your own save)";
+                    return null;
+                default: return null;
+            }
+        }
+
         public IEnumerable<string> CommandNames() { foreach (var c in cmds) yield return c.Name; }
 
-        void Add(string name, string args, string help, Func<string[], string> run, bool mutates = true) =>
-            cmds.Add(new Cmd { Name = name, Args = args, Help = help, Run = run, Mutates = mutates });
+        /// The co-op policy of a registered command (tests, the hand-off table).
+        public NetPolicy PolicyOf(string name) { foreach (var c in cmds) if (c.Name == name) return c.Net; throw new ArgumentException("no command " + name); }
+
+        void Add(string name, string args, string help, NetPolicy net, Func<string[], string> run, bool mutates = true, Func<string[], string> netRun = null)
+        {
+            if (net == NetPolicy.HostRaid && netRun == null) throw new ArgumentException(name + ": a host raid command needs its co-op path");
+            cmds.Add(new Cmd { Name = name, Args = args, Help = help, Run = run, Mutates = mutates, Net = net, NetRun = netRun });
+        }
 
         // ---- the commands
 
         void Register()
         {
-            Add("help", "", "list the commands", a => Help(), false);
-            Add("level", "N", "set the climb level 1..5 (in a raid: and restart it)", a => SetLevel(Int(a, 1), Ctx.Game != null && Ctx.Game.Phase == Phase.Raid));
-            Add("wave", "N", "jump the raid to wave N (6 = Overtime), clearing the current wave", a => Wave(Int(a, 1)));
-            Add("seed", "S", "set the raid seed (a number, a word, or a code like 1234-L2); takes effect on restart", a => SetSeed(Rest(a, 1)));
-            Add("restart", "", "drop in again on the current seed and level", a => Restart());
-            Add("scrap", "N", "set the banked scrap (the garage wallet)", a => SetBank(Int(a, 1)));
-            Add("rscrap", "N", "set the scrap this raid carries", a => RaidScrap(Int(a, 1)));
-            Add("bandwidth", "N", "set your own Netsight Bandwidth 0..100", a => Bandwidth(Num(a, 1)));
-            Add("heat", "N", "set the mech's heat 0..100", a => Heat(Num(a, 1)));
-            Add("armor", "N", "set the mech's armour (above the max raises the max)", a => Armor(Num(a, 1)));
-            Add("atb", "full|empty", "fill or empty the heavy's ATB", a => Atb(Arg(a, 1)));
-            Add("give", "PART", "own and fit a part (minigun shotgun rail pile buster winch plasma cryo vent mortar magnet jets strider treads composite slag nanite mk1 mk2 mk3 fusion)", a => Give(Arg(a, 1)));
-            Add("fit", "SLOT PART", "fit a part in core|armr|arml|shoulder|legs|reactor (owning it for free)", a => Fit(Arg(a, 1), Arg(a, 2)));
-            Add("loadout", "PRESET", "fit a whole build: " + string.Join(" ", new List<string>(Presets.Keys).ToArray()), a => Preset(Arg(a, 1)));
-            Add("hand", "P1 P2 [P3]", "set the Netsight hand: two or three of blackout decoy supply (ids 1, 4, 5); a third power opens slot 3 and Supply unlocks it", a => Hand(a));
-            Add("unlock", "supply|slot3", "dev only: unlock Supply or the third hand slot (the real unlock rule is open)", a => Unlock(Arg(a, 1)));
-            Add("cast", "POWER [ahead M]", "cast blackout, decoy or supply at a point ahead of the mech (default 30 m), spending Bandwidth", a => Cast(a));
-            Add("god", "on|off", "no damage taken", a => Flag("god", OnOff(a, 1)));
-            Add("noclip", "on|off", "move through chunks and fly (Space up, Ctrl down)", a => Flag("noclip", OnOff(a, 1)));
-            Add("freeze", "on|off", "enemies do not act", a => Flag("freeze", OnOff(a, 1)));
-            Add("infinite", "heat|bandwidth|ammo on|off", "heat stays 0 / Bandwidth stays full / cutter energy and shoulder cooldown never run out", a => Flag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)));
-            Add("timescale", "X", "step the sim faster or slower (0.05..8); the tick itself stays 60 Hz", a => TimeScale(Num(a, 1)));
-            Add("tune", "[FIELD VALUE | reset]", "set a tune field (MechScale, GunRange, DroneSight, DroneRange, WalkerEngage, or any HlMoveTune number) for the next restart; no args lists the changes", a => Tune(a));
-            Add("spawn", "KIND [elite] [n] [at X Z | ahead M]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead)", a => Spawn(a));
-            Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", a => Clear(a));
-            Add("killall", "", "kill every living enemy with credit (scrap, Bandwidth, stats)", a => KillAll());
-            Add("boss", "", "drop the boss 40 m ahead", a => Spawn(new[] { "spawn", "boss", "ahead", "40" }));
-            Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", a => Tp(a));
-            Add("cam", "chase|far|shoulder|topdown", "switch the camera view", a => Cam(Arg(a, 1)));
-            Add("netsight", "open|close", "open or close the Netsight map", a => Netsight(Arg(a, 1)));
-            Add("hud", "on|off", "show or hide the HUD", a => Hud(OnOff(a, 1)));
-            Add("screenshot", "[name]", "save a PNG to the -hlshots folder (default Temp/shots)", a => Shot(a.Length > 1 ? a[1] : null), false);
-            Add("log", "state", "one JSON line of the key raid state", a => Arg(a, 1).ToLowerInvariant() == "state" ? LogState() : "error: log state", false);
-            Add("code", "", "print the resume code for the current campaign (also on the garage and report screens)", a => Code(), false);
-            Add("resume", "CODE", "load a campaign from a resume code (not during a raid)", a => Resume(Rest(a, 1)));
-            Add("scenario", "FILE", "load a scenario JSON (a path, or a name in Assets/Hardlight/Dev/Scenarios)", a => RunScenario(Arg(a, 1)));
+            Add("help", "", "list the commands", NetPolicy.Any, a => Help(), false);
+            Add("level", "N", "set the climb level 1..5 (in a raid: and restart it)", NetPolicy.Lobby, a => SetLevel(Int(a, 1), Ctx.Game != null && Ctx.Game.Phase == Phase.Raid));
+            Add("wave", "N", "jump the raid to wave N (6 = Overtime), clearing the current wave", NetPolicy.HostRaid, a => Wave(Int(a, 1)), true, a => NetWave(Int(a, 1)));
+            Add("seed", "S", "set the raid seed (a number, a word, or a code like 1234-L2); takes effect on restart", NetPolicy.Off, a => SetSeed(Rest(a, 1)));
+            Add("restart", "", "drop in again on the current seed and level", NetPolicy.Off, a => Restart());
+            Add("scrap", "N", "set the banked scrap (the garage wallet)", NetPolicy.Lobby, a => SetBank(Int(a, 1)));
+            Add("rscrap", "N", "set the scrap this raid carries", NetPolicy.Off, a => RaidScrap(Int(a, 1)));
+            Add("bandwidth", "N", "set your own Netsight Bandwidth 0..100", NetPolicy.Off, a => Bandwidth(Num(a, 1)));
+            Add("heat", "N", "set the mech's heat 0..100", NetPolicy.Off, a => Heat(Num(a, 1)));
+            Add("armor", "N", "set the mech's armour (above the max raises the max)", NetPolicy.Off, a => Armor(Num(a, 1)));
+            Add("atb", "full|empty", "fill or empty the heavy's ATB", NetPolicy.Off, a => Atb(Arg(a, 1)));
+            Add("give", "PART", "own and fit a part (minigun shotgun rail pile buster winch plasma cryo vent mortar magnet jets strider treads composite slag nanite mk1 mk2 mk3 fusion)", NetPolicy.Lobby, a => Give(Arg(a, 1)));
+            Add("fit", "SLOT PART", "fit a part in core|armr|arml|shoulder|legs|reactor (owning it for free)", NetPolicy.Lobby, a => Fit(Arg(a, 1), Arg(a, 2)));
+            Add("loadout", "PRESET", "fit a whole build: " + string.Join(" ", new List<string>(Presets.Keys).ToArray()), NetPolicy.Lobby, a => Preset(Arg(a, 1)));
+            Add("hand", "P1 P2 [P3]", "set the Netsight hand: two or three of blackout decoy supply (ids 1, 4, 5); a third power opens slot 3 and Supply unlocks it", NetPolicy.Lobby, a => Hand(a));
+            Add("unlock", "supply|slot3", "dev only: unlock Supply or the third hand slot (the real unlock rule is open)", NetPolicy.Lobby, a => Unlock(Arg(a, 1)));
+            Add("cast", "POWER [ahead M]", "cast blackout, decoy or supply at a point ahead of the mech (default 30 m), spending Bandwidth", NetPolicy.Off, a => Cast(a));
+            Add("god", "on|off", "no damage taken", NetPolicy.HostRaid, a => Flag("god", OnOff(a, 1)), true, a => NetFlag("god", OnOff(a, 1)));
+            Add("noclip", "on|off", "move through chunks and fly (Space up, Ctrl down)", NetPolicy.Off, a => Flag("noclip", OnOff(a, 1)));
+            Add("freeze", "on|off", "enemies do not act", NetPolicy.HostRaid, a => Flag("freeze", OnOff(a, 1)), true, a => NetFlag("freeze", OnOff(a, 1)));
+            Add("infinite", "heat|bandwidth|ammo on|off", "heat stays 0 / Bandwidth stays full / cutter energy and shoulder cooldown never run out", NetPolicy.HostRaid, a => Flag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)), true, a => NetFlag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)));
+            Add("timescale", "X", "step the sim faster or slower (0.05..8); the tick itself stays 60 Hz", NetPolicy.Off, a => TimeScale(Num(a, 1)));
+            Add("tune", "[FIELD VALUE | reset]", "set a tune field (MechScale, GunRange, DroneSight, DroneRange, WalkerEngage, or any HlMoveTune number) for the next restart; no args lists the changes", NetPolicy.HostLobby, a => Tune(a));
+            Add("spawn", "KIND [elite] [n] [at X Z | ahead M]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead)", NetPolicy.HostRaid, a => Spawn(a), true, a => NetSpawn(a));
+            Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", NetPolicy.HostRaid, a => Clear(a), true, a => NetClear(a));
+            Add("killall", "", "kill every living enemy with credit (scrap, Bandwidth, stats)", NetPolicy.HostRaid, a => KillAll(), true, a => NetOp(DevOps.KillAll, 0, "killall"));
+            Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }));
+            Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", NetPolicy.Off, a => Tp(a));
+            Add("cam", "chase|far|shoulder|topdown", "switch the camera view", NetPolicy.Any, a => Cam(Arg(a, 1)));
+            Add("netsight", "open|close", "open or close the Netsight map", NetPolicy.Any, a => Netsight(Arg(a, 1)));
+            Add("hud", "on|off", "show or hide the HUD", NetPolicy.Any, a => Hud(OnOff(a, 1)));
+            Add("screenshot", "[name]", "save a PNG to the -hlshots folder (default Temp/shots)", NetPolicy.Any, a => Shot(a.Length > 1 ? a[1] : null), false);
+            Add("log", "state", "one JSON line of the key raid state", NetPolicy.Any, a => Arg(a, 1).ToLowerInvariant() == "state" ? LogState() : "error: log state", false);
+            Add("code", "", "print the resume code for the current campaign (also on the garage and report screens)", NetPolicy.Any, a => Code(), false);
+            Add("resume", "CODE", "load a campaign from a resume code (not during a raid)", NetPolicy.Lobby, a => Resume(Rest(a, 1)));
+            Add("scenario", "FILE", "load a scenario JSON (a path, or a name in Assets/Hardlight/Dev/Scenarios)", NetPolicy.Off, a => RunScenario(Arg(a, 1)));
         }
 
         string Help()
@@ -329,7 +377,7 @@ namespace Hardlight.Dev
         string Refit(Loadout l, string what)
         {
             var r = Ctx.Raid; var m = Ctx.Mech;
-            if (r != null && m != null) r.DevSetLoadout(m, l);
+            if (r != null && m != null && !Ctx.Net) r.DevSetLoadout(m, l);   // co-op: the lobby's save only; the host builds the raid from it
             return what;
         }
 
@@ -398,7 +446,7 @@ namespace Hardlight.Dev
                 if (hand[2] != 0) camp.Save.HandOpen = CampaignSave.MaxHandOpen;                      // dev: a third power opens its slot
                 if (Array.IndexOf(hand, (byte)NetsightRules.Supply) >= 0) camp.Save.NetUnlocked[NetsightRules.Supply] = true;   // and Supply unlocks
             }
-            var m = Ctx.Mech; if (m != null && Ctx.Raid != null) m.Loadout.Hand = (byte[])hand.Clone();
+            var m = Ctx.Mech; if (m != null && Ctx.Raid != null && !Ctx.Net) m.Loadout.Hand = (byte[])hand.Clone();
             return "hand " + hand[0] + " " + hand[1] + " " + hand[2];
         }
 
@@ -436,6 +484,58 @@ namespace Hardlight.Dev
             }
             r.Dev = f; Session.Flags = f;
             return name.Replace("inf", "infinite ") + " " + (on ? "on" : "off");
+        }
+
+        // ---- co-op: the host's raid commands go into the frame (NetQueue), so every machine applies them on the same tick
+
+        const string Rides = " (co-op: every pilot, on the next frame)";
+
+        string NetOp(byte op, short arg, string what) { NetQueue.Op(NeedRaid(), op, arg); return what + Rides; }
+
+        string NetWave(int n)
+        {
+            var r = NeedRaid();
+            if (r.State != RaidState.Playing) throw new Exception("the raid is over");
+            n = Math.Max(1, Math.Min(r.Rules.Waves.Length + 1, n));
+            return NetOp(DevOps.Wave, (short)n, "wave " + n + (n > r.Rules.Waves.Length ? " (Overtime)" : ""));
+        }
+
+        string NetFlag(string name, bool on)
+        {
+            var r = NeedRaid(); byte bit;
+            switch (name)
+            {
+                case "god": bit = DevOps.God; break;
+                case "freeze": bit = DevOps.Freeze; break;
+                case "infheat": bit = DevOps.InfHeat; break;
+                case "infbandwidth": bit = DevOps.InfBandwidth; break;
+                case "infammo": bit = DevOps.InfAmmo; break;
+                default: throw new Exception("infinite heat|bandwidth|ammo, or god, freeze");
+            }
+            NetQueue.SetFlag(r, bit, on);
+            return name.Replace("inf", "infinite ") + " " + (on ? "on" : "off") + Rides;
+        }
+
+        string NetSpawn(string[] a)
+        {
+            NeedRaid();
+            if (!KindOf(Arg(a, 1), out var kind)) throw new Exception("kind: drone walker sniper tick bulwark boss");
+            bool elite = false; int n = 1;
+            for (int i = 2; i < a.Length; i++)
+            {
+                var t = a[i].ToLowerInvariant();
+                if (t == "elite") elite = true;
+                else if (t == "at" || t == "ahead") throw new Exception("spawn " + t + " is off in co-op (25 m ahead of the host, a boss 40 m)");
+                else if (int.TryParse(t, NumberStyles.Integer, Inv, out int c)) n = Math.Max(1, Math.Min(DevOps.MaxSpawn, c));
+                else throw new Exception("unexpected '" + a[i] + "'");
+            }
+            return NetOp(DevOps.Spawn, DevOps.PackSpawn(kind, elite, n), "spawn " + n + " " + (elite && kind == EnemyKind.Walker ? "elite " : "") + kind.ToString().ToLowerInvariant());
+        }
+
+        string NetClear(string[] a)
+        {
+            bool q = a.Length > 1 && a[1].ToLowerInvariant() == "queue";
+            return NetOp(DevOps.Clear, (short)(q ? 1 : 0), "clear" + (q ? " and the wave queue" : ""));
         }
 
         // ---- enemies

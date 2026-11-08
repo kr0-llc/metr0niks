@@ -310,14 +310,162 @@ namespace Hardlight.Tests.Dev
         }
         [System.Serializable] class StateProbe { public int tick, wave, level; }
 
-        [Test] public void NetworkedSession_RefusesEveryChangingCommand()
+        // ---- co-op (a networked session): each command follows its policy; solo is unchanged
+
+        static DevConsole Coop(Raid r, bool guest, bool inRaid)
         {
-            var r = NewRaid(); var ctx = DevContext.Of(r); ctx.NetLocked = true; var c = new DevConsole(ctx, new DevSession());
-            ulong before = r.StateHash();
-            foreach (var line in new[] { "god on", "noclip on", "freeze on", "infinite heat on", "wave 3", "spawn drone", "armor 9", "give shotgun", "tp 50 50" })
-                StringAssert.Contains("networked", c.Run(line), line);
+            var ctx = DevContext.Of(r); ctx.NetLocked = true; ctx.NetGuest = guest; ctx.NetInRaid = inRaid;
+            return new DevConsole(ctx, new DevSession());
+        }
+
+        static readonly Dictionary<string, DevConsole.NetPolicy> CoopTable = new Dictionary<string, DevConsole.NetPolicy>
+        {
+            { "help", DevConsole.NetPolicy.Any }, { "cam", DevConsole.NetPolicy.Any }, { "netsight", DevConsole.NetPolicy.Any }, { "hud", DevConsole.NetPolicy.Any },
+            { "screenshot", DevConsole.NetPolicy.Any }, { "log", DevConsole.NetPolicy.Any }, { "code", DevConsole.NetPolicy.Any },
+            { "level", DevConsole.NetPolicy.Lobby }, { "scrap", DevConsole.NetPolicy.Lobby }, { "give", DevConsole.NetPolicy.Lobby }, { "fit", DevConsole.NetPolicy.Lobby },
+            { "loadout", DevConsole.NetPolicy.Lobby }, { "hand", DevConsole.NetPolicy.Lobby }, { "unlock", DevConsole.NetPolicy.Lobby }, { "resume", DevConsole.NetPolicy.Lobby },
+            { "wave", DevConsole.NetPolicy.HostRaid }, { "god", DevConsole.NetPolicy.HostRaid }, { "freeze", DevConsole.NetPolicy.HostRaid }, { "infinite", DevConsole.NetPolicy.HostRaid },
+            { "spawn", DevConsole.NetPolicy.HostRaid }, { "clear", DevConsole.NetPolicy.HostRaid }, { "killall", DevConsole.NetPolicy.HostRaid }, { "boss", DevConsole.NetPolicy.HostRaid },
+            { "tune", DevConsole.NetPolicy.HostLobby },
+            { "seed", DevConsole.NetPolicy.Off }, { "restart", DevConsole.NetPolicy.Off }, { "rscrap", DevConsole.NetPolicy.Off }, { "bandwidth", DevConsole.NetPolicy.Off },
+            { "heat", DevConsole.NetPolicy.Off }, { "armor", DevConsole.NetPolicy.Off }, { "atb", DevConsole.NetPolicy.Off }, { "cast", DevConsole.NetPolicy.Off },
+            { "noclip", DevConsole.NetPolicy.Off }, { "timescale", DevConsole.NetPolicy.Off }, { "tp", DevConsole.NetPolicy.Off }, { "scenario", DevConsole.NetPolicy.Off },
+        };
+
+        [Test] public void Coop_EveryCommandHasItsPolicy()
+        {
+            var c = Console(NewRaid()); var names = new List<string>(c.CommandNames());
+            foreach (var n in names) { Assert.IsTrue(CoopTable.ContainsKey(n), "no co-op policy in the table for " + n); Assert.AreEqual(CoopTable[n], c.PolicyOf(n), n); }
+            Assert.AreEqual(CoopTable.Count, names.Count, "every row is a registered command");
+        }
+
+        [Test] public void Coop_AnyRunsOnAGuestMidRaid()
+        {
+            var c = Coop(NewRaid(), guest: true, inRaid: true);
+            Assert.IsFalse(c.Run("log state").StartsWith("error"));
+            Assert.IsFalse(c.Run("help").StartsWith("error"));
+        }
+
+        [Test] public void Coop_LobbyCommandIsRefusedMidRaid()
+        {
+            var r = NewRaid(); ulong before = r.StateHash(); var c = Coop(r, guest: false, inRaid: true);
+            StringAssert.Contains("co-op lobby only", c.Run("give shotgun"));
+            StringAssert.Contains("co-op lobby only", c.Run("loadout tank"));
+            Assert.AreEqual(before, r.StateHash());
+        }
+
+        [Test] public void Coop_LobbyCommandRunsInTheLobbyAndLeavesTheOldRaidAlone()
+        {
+            var r = NewRaid(); ulong before = r.StateHash(); var c = Coop(r, guest: true, inRaid: false);
+            StringAssert.StartsWith("fitted", c.Run("give shotgun"));
+            Assert.AreEqual(before, r.StateHash(), "the lobby's change is my save's, not a raid's");
+        }
+
+        [Test] public void Coop_OffIsRefusedForHostAndGuest()
+        {
+            foreach (var guest in new[] { false, true })
+            {
+                var r = NewRaid(); ulong before = r.StateHash(); var c = Coop(r, guest, inRaid: true);
+                foreach (var line in new[] { "noclip on", "tp 50 50", "heat 50", "armor 9", "rscrap 9", "bandwidth 9", "atb full", "cast blackout", "restart", "seed 5", "timescale 2", "scenario x" })
+                    StringAssert.Contains("off in co-op", c.Run(line), line);
+                Assert.AreEqual(before, r.StateHash()); Assert.IsFalse(r.Dev.Any);
+            }
+        }
+
+        [Test] public void Coop_AGuestsGodIsRefusedAndQueuesNothing()
+        {
+            var r = NewRaid(); ulong before = r.StateHash(); var c = Coop(r, guest: true, inRaid: true);
+            foreach (var line in new[] { "god on", "freeze on", "infinite heat on", "wave 3", "spawn drone", "clear", "killall", "boss" })
+                StringAssert.Contains("host only", c.Run(line), line);
+            Assert.AreEqual(0, c.NetQueue.Pending, "nothing goes into the frame");
+            var inp = c.NetQueue.Stamp(r, Idle(r)); Assert.AreEqual(0, inp.DevFlags);
             Assert.IsFalse(r.Dev.Any); Assert.AreEqual(before, r.StateHash());
-            Assert.IsFalse(c.Run("log state").StartsWith("error"), "reading is still fine");
+        }
+
+        [Test] public void Coop_HostRaidCommandOutsideTheRaidIsRefused()
+        {
+            var c = Coop(NewRaid(), guest: false, inRaid: false);
+            StringAssert.Contains("needs the co-op raid", c.Run("god on"));
+            Assert.AreEqual(0, c.NetQueue.Pending);
+        }
+
+        [Test] public void Coop_HostLobbyCommandIsHostOnlyAndLobbyOnly()
+        {
+            StringAssert.Contains("host only", Coop(NewRaid(), guest: true, inRaid: false).Run("tune MechScale 0.5"));
+            StringAssert.Contains("co-op lobby only", Coop(NewRaid(), guest: false, inRaid: true).Run("tune MechScale 0.5"));
+        }
+
+        [Test] public void Coop_HostRaidCommandQueuesInsteadOfChangingTheRaid()
+        {
+            var r = NewRaid(); ulong before = r.StateHash(); var c = Coop(r, guest: false, inRaid: true);
+            c.Run("god on; spawn walker 5");
+            Assert.IsFalse(r.Dev.God, "not until the frame"); Assert.AreEqual(before, r.StateHash());
+            Assert.AreEqual(1, c.NetQueue.Pending);
+            var inp = c.NetQueue.Stamp(r, Idle(r));
+            Assert.AreEqual(DevOps.Set | DevOps.God, inp.DevFlags); Assert.AreEqual(DevOps.Spawn, inp.DevOp);
+            Assert.AreEqual(0, c.NetQueue.Pending);
+            Assert.AreEqual(0, c.NetQueue.Stamp(r, Idle(r)).DevFlags, "stamped once");
+        }
+
+        [Test] public void Coop_SpawnAtOrAheadIsRefused()
+        {
+            var c = Coop(NewRaid(), guest: false, inRaid: true);
+            StringAssert.Contains("off in co-op", c.Run("spawn drone at 10 10"));
+            Assert.AreEqual(0, c.NetQueue.Pending);
+        }
+
+        [Test] public void Coop_ANewRaidStartsWithNoFlagsAndNothingPending()
+        {
+            var a = NewRaid(); var c = Coop(a, guest: false, inRaid: true);
+            c.Run("god on; wave 3");
+            var b = NewRaid();
+            var inp = c.NetQueue.Stamp(b, Idle(b));
+            Assert.AreEqual(0, inp.DevFlags); Assert.AreEqual(0, inp.DevOp); Assert.AreEqual(0, c.NetQueue.Flags);
+        }
+
+        [Test] public void Solo_GodStillChangesTheRaidAtOnceAndQueuesNothing()
+        {
+            var r = NewRaid(); var c = Console(r);
+            c.Run("god on; spawn walker 2");
+            Assert.IsTrue(r.Dev.God); Assert.AreEqual(0, c.NetQueue.Pending);
+        }
+
+        // ---- the sim side: Raid.Step applies the host's dev input (slot 0) on the tick it lands
+
+        [Test] public void Step_AppliesTheHostsDevFlags()
+        {
+            var r = NewRaid(); var inp = Idle(r).WithDev((byte)(DevOps.Set | DevOps.God | DevOps.Freeze), 0, 0);
+            r.Step(new[] { inp }); r.Events.Clear();
+            Assert.IsTrue(r.Dev.God); Assert.IsTrue(r.Dev.Freeze); Assert.IsFalse(r.Dev.NoClip);
+            r.Step(new[] { Idle(r).WithDev(DevOps.Set, 0, 0) });
+            Assert.IsFalse(r.Dev.Any, "the set bit with no flags turns them off");
+        }
+
+        [Test] public void Step_IgnoresDevBytesWithoutTheSetBit()
+        {
+            var r = NewRaid(); r.Step(new[] { Idle(r).WithDev(DevOps.God, DevOps.KillAll, 0) });
+            Assert.IsFalse(r.Dev.Any);
+        }
+
+        [Test] public void Step_SpawnsTheHostsRowAhead()
+        {
+            var r = NewRaid(false); int before = r.Enemies.Count;
+            r.Step(new[] { Idle(r).WithDev(DevOps.Set, DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, false, 5)) });
+            int walkers = 0; foreach (var e in r.Enemies) if (e.Kind == EnemyKind.Walker) walkers++;
+            Assert.AreEqual(5, walkers); Assert.AreEqual(before + 5, r.Enemies.Count);
+        }
+
+        [Test] public void Step_JumpsTheWave()
+        {
+            var r = NewRaid(); Step(r, 10);
+            r.Step(new[] { Idle(r).WithDev(DevOps.Set, DevOps.Wave, 3) });
+            Assert.AreEqual(3, r.Wave);
+        }
+
+        [Test] public void SpawnArg_PacksKindEliteAndCount()
+        {
+            DevOps.UnpackSpawn(DevOps.PackSpawn(EnemyKind.Bulwark, true, 40), out var k, out bool el, out int n);
+            Assert.AreEqual(EnemyKind.Bulwark, k); Assert.IsTrue(el); Assert.AreEqual(40, n);
         }
 
         [Test] public void Session_ReappliesTheSwitchesToANewRaid()

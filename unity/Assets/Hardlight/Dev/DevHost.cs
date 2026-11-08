@@ -16,9 +16,9 @@ namespace Hardlight.Dev
         bool open, focusNext, bootDone;
         string input = "";
         Vector2 scroll;
-        readonly List<string> lines = new List<string> { "Hardlight dev console. help lists the commands; backquote closes it. The raid is held while this is open." };
+        readonly List<string> lines = new List<string> { "Hardlight dev console. help lists the commands; backquote closes it. The raid is held while this is open (in co-op your mech stands still instead)." };
         int histPos = -1;
-        HlRunner hooked; Raid lastRaid;
+        HlRunner hooked; Raid lastRaid; bool mutedByMe;
         GUIStyle label, field, title, box;
         Texture2D paperTex, fieldTex;
         static readonly Color Paper = new Color32(0xfb, 0xf6, 0xea, 255), Dark = new Color32(0x2c, 0x2a, 0x3e, 255), Pink = new Color32(0xff, 0x4f, 0x9a, 255);
@@ -30,7 +30,7 @@ namespace Hardlight.Dev
             var run = HlRunner.Instance;
             if (run != null)
             {
-                if (hooked != run) { hooked = run; run.BeforeStep = r => HlDev.Console.RunScript(r); }
+                if (hooked != run) { hooked = run; run.BeforeStep = r => HlDev.Console.RunScript(r); run.DevStamp = (r, p) => HlDev.Console.NetQueue.Stamp(r, p); }
                 if (run.Raid != lastRaid) { lastRaid = run.Raid; HlDev.Console.ApplySession(); }   // a new raid starts with the session's switches
                 if (run.Raid != null && run.Raid.Dev.NoClip && k != null)
                     run.Raid.Dev.FlyY = open || run.Held ? 0f : (k.spaceKey.isPressed ? 1f : 0f) - (k.leftCtrlKey.isPressed || k.rightCtrlKey.isPressed ? 1f : 0f);
@@ -42,7 +42,13 @@ namespace Hardlight.Dev
         {
             open = !open;
             var run = HlRunner.Instance;
-            if (run != null) run.Held = open;
+            if (run != null)
+            {
+                // a co-op raid cannot be held: my mech stands still while I type and the world keeps running
+                if (open && run.NetLive) { if (!run.InputMuted) { run.InputMuted = true; mutedByMe = true; } }
+                else if (!open && mutedByMe) { mutedByMe = false; if (run.NetLive) run.InputMuted = false; }
+                else run.Held = open;
+            }
             if (open)
             {
                 HlDev.Console.EnsureSandbox();      // a console session never writes kr0's save

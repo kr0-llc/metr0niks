@@ -39,6 +39,9 @@ namespace Hardlight.Runtime
         public bool Held;
         public float StepRate = 1f;
         public Action<Raid> BeforeStep;
+        // Co-op dev (Hardlight/Dev): the host's console stamps its pending dev state and op into the host's own sampled input, so it lands
+        // in the frame at tick n+D on every machine. Null outside the Editor and development builds; never called on a guest.
+        public Func<Raid, PilotInput, PilotInput> DevStamp;
         public float SyncProgress { get; private set; } = 1f;
         bool netRaid, needsViewRebuild, netWasOpen;
 
@@ -350,6 +353,12 @@ namespace Hardlight.Runtime
         PilotInput SampleLocal()
         {
             if (Raid == null) return default;
+            var p = SampleDevices();
+            return DevStamp != null && Feed != null && Feed.IsHost && LocalIdx == 0 ? DevStamp(Raid, p) : p;   // the host's dev bytes, muted or not
+        }
+
+        PilotInput SampleDevices()
+        {
             var m = Raid.Mechs[LocalIdx];
             if (ScriptedInput.HasValue) return ScriptedInput.Value;
             if (InputMuted || Raid.State != RaidState.Playing || m.Dead)
