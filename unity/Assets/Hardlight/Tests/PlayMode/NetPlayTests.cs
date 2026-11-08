@@ -22,16 +22,20 @@ namespace Hardlight.Tests
         sealed class Remote
         {
             public NetPeer Peer; public Raid Raid; public readonly Dictionary<int, ulong> Hashes = new Dictionary<int, ulong>();
+            public System.Action<Raid> AfterStep; public bool EndRoomWithRaid;
             public void Pump()
             {
                 Peer.Pump();
                 if (Peer.TakeSetup(out var s)) { Raid = s.Build(); Hashes.Clear(); }
                 if (Raid == null) return;
-                while (Peer.TryNextFrame(out var f))
+                while (Raid.State == RaidState.Playing && Peer.TryNextFrame(out var f))
                 {
                     Raid.Step(f); Raid.Events.Clear();
                     Peer.AfterStep(Raid.Tick, () => { var h = Raid.StateHash(); Hashes[Raid.Tick] = h; return h; });
+                    AfterStep?.Invoke(Raid);
                 }
+                // as the game does: the raid left Playing here, so this side of the room goes back to the lobby
+                if (EndRoomWithRaid && Raid.State != RaidState.Playing) { if (Peer is NetHost h) h.EndRaid(); else if (Peer is NetClient c) c.EndRaid(); }
             }
         }
 
@@ -91,6 +95,62 @@ namespace Hardlight.Tests
             Assert.GreaterOrEqual(same, 3, "hashes compared");
             Assert.IsFalse(game.Link.Host.Log.Exists(l => l.StartsWith("Desync")), "no drift");
             Assert.AreEqual(guest.Raid.Mechs[1].Loadout.Hash(), run.Raid.Mechs[1].Loadout.Hash());
+        }
+
+        // Both raids reach the Extract prompt's end on tick k (the same change on both machines keeps them in step).
+        static void ExtractAt(Raid r, int k) { if (r.Tick == k) { r.Choosing = true; r.ChooseT = 0.001f; } }
+
+        // kr0, 2026-11-07: "after finishing a raid and going back to the garage both players are basically disconnected; the lobby
+        // should continue". Two raids in a row: extract, report, Continue to the co-op garage, back to the lobby, Ready, go again.
+        [UnityTest]
+        public IEnumerator Host_TwoRaidsInARow_TheLobbyContinuesAfterTheReport()
+        {
+            yield return Load();
+            var guest = new Remote { EndRoomWithRaid = true }; yield return HostWithGuest(guest);
+            var host = game.Link.Host; var client = (NetClient)guest.Peer;
+            int k = run.Raid.Tick + 90;
+            run.AfterNetStep = t => ExtractAt(run.Raid, k);
+            guest.AfterStep = r => ExtractAt(r, k);
+            yield return Until(() => run.Raid.State != RaidState.Playing && guest.Raid.State != RaidState.Playing, 6, guest, "both raids to extract");
+            run.AfterNetStep = null; guest.AfterStep = null;
+            Assert.AreEqual(run.Raid.Tick, guest.Raid.Tick, "the same end tick"); Assert.AreEqual(run.Raid.StateHash(), guest.Raid.StateHash());
+            yield return Until(() => host.Phase == NetPhase.Lobby && client.Phase == NetPhase.Lobby, 3, guest, "both back in the lobby");
+            yield return Until(() => game.Phase == Phase.Report, 4, guest, "the report");
+            Assert.AreEqual(NetPhase.Lobby, host.Phase, "the room is still open on the report");
+            game.ShowGarage();                                            // the report's Continue
+            Assert.IsTrue(game.InCoop, "Continue leads to the co-op garage (BACK TO LOBBY)");
+            game.ReturnToLobby();
+            Assert.AreEqual(Phase.Lobby, game.Phase);
+            yield return Until(() => client.Pilots.Count == 2, 3, guest, "the guest sees the lobby again");
+            Assert.IsFalse(host.Pilots[0].Ready); Assert.IsFalse(host.Pilots[1].Ready, "Ready resets every raid");
+            host.SetReady(true); client.SetReady(true);
+            yield return Until(() => host.CanStart, 3, guest, "all ready");
+            var firstGuestRaid = guest.Raid;
+            Assert.IsTrue(host.RequestStart(), "two clicks: Ready, Start");
+            yield return Until(() => game.Phase == Phase.Raid && run.NetLive && guest.Raid != firstGuestRaid, 6, guest, "the second raid");
+            yield return Until(() => run.Raid.Tick > 200, 8, guest);
+            int same = 0;
+            foreach (var kv in guest.Hashes) if (host.HostHashes.TryGetValue(kv.Key, out var h)) { Assert.AreEqual(h, kv.Value, "StateHash at tick " + kv.Key); same++; }
+            Assert.GreaterOrEqual(same, 2, "hashes compared in the second raid");
+        }
+
+        // If the partner leaves while I am on the report, Continue gives a toast and the solo garage.
+        [UnityTest]
+        public IEnumerator Host_PartnerLeavesOnTheReport_ToastAndTheSoloGarage()
+        {
+            yield return Load();
+            var guest = new Remote { EndRoomWithRaid = true }; yield return HostWithGuest(guest);
+            int k = run.Raid.Tick + 60;
+            run.AfterNetStep = t => ExtractAt(run.Raid, k);
+            guest.AfterStep = r => ExtractAt(r, k);
+            yield return Until(() => game.Phase == Phase.Report && guest.Peer.Phase == NetPhase.Lobby, 8, guest, "the report");
+            run.AfterNetStep = null; guest.AfterStep = null;
+            guest.Peer.Leave();
+            yield return Until(() => game.Link.Host.Pilots.Count == 1, 3, guest, "the host to see the guest leave");
+            game.ShowGarage();
+            Assert.IsFalse(game.InCoop, "the solo garage");
+            Assert.IsNull(game.Link.Feed, "the room is closed");
+            Assert.IsTrue(game.Link.Toasts.Items.Exists(t => t.Text.Contains("partner left")), "a toast says why");
         }
 
         [UnityTest]

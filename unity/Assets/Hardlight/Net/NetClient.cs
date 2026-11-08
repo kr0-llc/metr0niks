@@ -76,7 +76,7 @@ namespace Hardlight.Netplay
                     Say(Rejected.Value, RejectedBuild, BuildId); End(Rejected.Value); T.Shutdown(); break;
                 case MsgKind.Welcome:
                     LocalSlot = r.I(); r.Str(); Welcomed = true; SendSet(); break;
-                case MsgKind.Lobby: ReadLobby(r); break;
+                case MsgKind.Lobby: if (Phase == NetPhase.Raid) break; ReadLobby(r); break;     // still stepping the last frames: the lobby waits for our EndRaid
                 case MsgKind.Start:
                     {
                         LocalSlot = r.I(); DelayTicks = r.I(); SyncTarget = r.I();
@@ -88,6 +88,7 @@ namespace Hardlight.Netplay
                     }
                 case MsgKind.Backlog:
                     {
+                        if (Phase != NetPhase.Raid) break;          // the raid ended here: frames past its end tick are not ours to step
                         int start = r.I(), n = r.I();
                         for (int i = 0; i < n; i++)
                         {
@@ -98,6 +99,7 @@ namespace Hardlight.Netplay
                     }
                 case MsgKind.Frame:
                     {
+                        if (Phase != NetPhase.Raid) break;
                         int tick = r.I(); DelayTicks = r.B(); int n = r.B();
                         var f = new PilotInput[n]; for (int s = 0; s < n; s++) f[s] = r.Input();
                         if (!Frames.Push(tick, f)) { AskResync(); return; }
@@ -121,6 +123,16 @@ namespace Hardlight.Netplay
                         Say(why); End(why); T.Shutdown(); break;
                     }
             }
+        }
+
+        // The raid is over on this machine (it left Playing on the same tick as the host's): back to the lobby, still connected.
+        // Frames after the end tick are dropped, Ready clears, and the next Lobby message refreshes the list.
+        public void EndRaid()
+        {
+            if (Phase != NetPhase.Raid) return;
+            Phase = NetPhase.Lobby; Frames.Reset(); PendingSetup = null; SyncTarget = 0; Ready = false; Quiet = false; lastHashSent = 0;
+            foreach (var p in PilotList) p.Ready = false;
+            SendSet();
         }
 
         void AskResync() { Frames.Reset(); Say(NetErr.Desync); Send(0, new W(MsgKind.Hash).I(-1).U(0).Done()); }

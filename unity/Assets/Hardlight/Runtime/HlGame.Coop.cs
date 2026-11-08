@@ -12,7 +12,7 @@ namespace Hardlight.Runtime
     public sealed partial class HlGame
     {
         public bool InCoop => Link != null && Link.Feed != null && (Phase == Phase.Lobby || (Phase == Phase.Garage && coopGarage));
-        bool coopGarage, netEndHandled, hostLevelTouched; float netLeaveAt;
+        bool coopGarage, netEndHandled, hostLevelTouched;
 
         public string PilotName
         {
@@ -69,7 +69,7 @@ namespace Hardlight.Runtime
             Campaign.BeginRaid(setup.Seed);
             Save(save);                                    // EX-1: the in-raid mark is on disk before the first tick
             run.StartNetRaid(setup, feed);
-            Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false; netEndHandled = false; netLeaveAt = 0; coopGarage = false;
+            Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false; netEndHandled = false; netAfterRaid = false; coopGarage = false;
             title.Show(false); briefing.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
             run.CameraFree = false; run.Paused = false;
             run.Hud.Partner.Names = Names(feed);
@@ -83,7 +83,6 @@ namespace Hardlight.Runtime
         // Every frame in a net session: the start signal, the resync, and the ways a session ends.
         void NetTick()
         {
-            if (netLeaveAt > 0 && Time.unscaledTime >= netLeaveAt) { netLeaveAt = 0; Link.Leave(); run.EndNet(); return; }
             var feed = Link.Feed;
             if (feed == null) return;
             if (run.NetLive) run.Hud.Partner.Pings = Pings(feed);
@@ -111,14 +110,38 @@ namespace Hardlight.Runtime
             if (Phase == Phase.Lobby || Phase == Phase.Garage) { Link.Leave(); run.EndNet(); OpenLobby(); }
         }
 
-        // The raid is over for this machine: the session ends a few seconds later, after the last frames have been stepped and
-        // the report is up. The peer goes quiet first so a host who leaves does not toast "the host left" at a finished raid.
+        // The raid is over for this machine (kr0, 2026-11-07: "the lobby should continue"): the room goes back to its lobby on the
+        // end tick, still connected, so the report's Continue leads to the co-op garage and its BACK TO LOBBY button. Both
+        // machines leave Playing on the same tick, so each ends its own side; no message is needed.
         void OnNetRaidOver()
         {
-            if (!run.NetLive) return;
-            if (Link.Peer != null) Link.Peer.Quiet = true;
-            netLeaveAt = Time.unscaledTime + 4f;
+            if (!run.NetLive || run.Raid.State == RaidState.Playing) return;   // an abandon mid-raid leaves the room instead (LeaveNetRaid)
+            EndNetRaidRoom();
         }
+
+        void EndNetRaidRoom()
+        {
+            var peer = Link.Peer;
+            if (peer == null || peer.Phase != NetPhase.Raid) return;
+            if (Link.Host != null) Link.Host.EndRaid(); else Link.Client.EndRaid();
+            netAfterRaid = true; hostLevelTouched = false;
+        }
+        bool netAfterRaid;
+
+        // ShowGarage's one line: after a co-op raid the garage is the co-op garage while the room is in its lobby with a partner in it.
+        // If the partner left while I was on the report (or the host closed the room), I get a toast and the solo garage.
+        bool CoopGarageNow()
+        {
+            if (!netAfterRaid) return coopGarage;
+            netAfterRaid = false;
+            var feed = Link != null ? Link.Feed : null;
+            if (feed != null && feed.Phase == NetPhase.Lobby && Connected(feed) > 1) return true;
+            if (feed != null && feed.Phase == NetPhase.Lobby) Link.Toasts.Push("Your partner left. Back to solo.", NetLink.Now, true);
+            Link.Leave(); Link.Flow = null; run.EndNet();
+            return false;
+        }
+
+        static int Connected(INetFeed feed) { int n = 0; foreach (var p in feed.Pilots) if (p.Connected) n++; return n; }
 
         // Leaving a live co-op raid on purpose is a death (kr0-pending, plan 8b); the partner sees "left" and the mech idles.
         void LeaveNetRaid() { Link.Leave(); run.EndNet(); }

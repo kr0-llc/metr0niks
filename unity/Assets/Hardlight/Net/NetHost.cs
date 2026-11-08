@@ -101,6 +101,26 @@ namespace Hardlight.Netplay
             foreach (var kv in slotOf) { SendStart(kv.Key); }
         }
 
+        // The raid is over on this machine (it left Playing): the room goes back to the lobby instead of closing (kr0, 2026-11-07:
+        // "after finishing a raid and going back to the garage both players are basically disconnected; the lobby should continue").
+        // Each machine calls its own EndRaid on the same end tick, so no message is needed: frames stop, Ready clears, a pilot who
+        // dropped during the raid leaves the list, and the lobby broadcasts again. Late Input and Hash messages are ignored.
+        public void EndRaid()
+        {
+            if (Phase != NetPhase.Raid) return;
+            Phase = NetPhase.Lobby; live.Clear(); Frames.Reset(); PendingSetup = null; SyncTarget = 0; CountdownLeft = -1;
+            log.Clear(); hostHash.Clear(); clientHash.Clear(); LastClosed = null;
+            for (int s = PilotList.Count - 1; s >= 1; s--)
+                if (!PilotList[s].Connected)
+                {
+                    PilotList.RemoveAt(s); pending.RemoveAt(s); last.RemoveAt(s); leftAt.RemoveAt(s);
+                    var fix = new Dictionary<int, int>(); foreach (var kv in slotOf) fix[kv.Key] = kv.Value > s ? kv.Value - 1 : kv.Value;
+                    slotOf.Clear(); foreach (var kv in fix) slotOf[kv.Key] = kv.Value;
+                }
+            for (int i = 0; i < PilotList.Count; i++) { PilotList[i].Slot = i; PilotList[i].Ready = false; pending[i].Clear(); last[i] = default; }
+            Players = PilotList.Count; Quiet = false; dirty = true;
+        }
+
         string TokenOfPeer(int peer) => tokenOf.TryGetValue(peer, out var t) ? t : "";
         readonly Dictionary<int, string> tokenOf = new Dictionary<int, string>();
 
@@ -253,7 +273,7 @@ namespace Hardlight.Netplay
                         double sent = r.U() / 1000.0; int ms = (int)Math.Round((now - sent) * 1000);
                         p.PingMs = p.PingMs == 0 ? ms : (p.PingMs * 3 + ms) / 4; break;
                     }
-                case MsgKind.Hash: OnClientHash(slot, r.I(), r.U()); break;
+                case MsgKind.Hash: if (Phase == NetPhase.Raid) OnClientHash(slot, r.I(), r.U()); break;   // a late hash after the raid ended is dropped
                 case MsgKind.Bye: T.Kick(peer); OnGone(peer, now); break;
             }
         }

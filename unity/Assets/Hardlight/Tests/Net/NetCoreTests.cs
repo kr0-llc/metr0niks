@@ -20,6 +20,8 @@ namespace Hardlight.Tests
             public readonly Dictionary<NetPeer, LoopbackTransport> Wires = new Dictionary<NetPeer, LoopbackTransport>();
             public NetConfig Cfg = new NetConfig();
             public DesyncReport LastDesync; public int Desyncs;
+            public int EndAt = -1;                   // the raid "leaves Playing" at this tick on every machine: each calls its own EndRaid
+            public readonly Dictionary<NetPeer, int> Setups = new Dictionary<NetPeer, int>();
             int n1, n2;
 
             public Rig(NetConfig cfg = null)
@@ -59,13 +61,14 @@ namespace Hardlight.Tests
 
             void StepPeer(NetPeer p)
             {
-                if (p.TakeSetup(out var s)) { Raids[p] = s.Build(); if (!Hashes.ContainsKey(p)) Hashes[p] = new Dictionary<int, ulong>(); else Hashes[p].Clear(); }
+                if (p.TakeSetup(out var s)) { Setups[p] = (Setups.TryGetValue(p, out var k) ? k : 0) + 1; Raids[p] = s.Build(); if (!Hashes.ContainsKey(p)) Hashes[p] = new Dictionary<int, ulong>(); else Hashes[p].Clear(); }
                 if (!Raids.TryGetValue(p, out var r)) return;
                 while (p.TryNextFrame(out var f))
                 {
                     r.Step(f); r.Events.Clear();
                     var rr = r; var pp = p;
                     p.AfterStep(r.Tick, () => { var h = rr.StateHash(); Hashes[pp][rr.Tick] = h; return h; });
+                    if (EndAt > 0 && r.Tick >= EndAt) { if (p is NetHost h) h.EndRaid(); else ((NetClient)p).EndRaid(); break; }
                 }
             }
 
@@ -349,6 +352,75 @@ namespace Hardlight.Tests
             rig.Raids[c].Mechs[1].Armor -= 7; rig.Run(3.0); Assert.AreEqual(1, rig.Desyncs);
             rig.Run(2.0); rig.Raids[c].Mechs[1].Armor -= 7; rig.Run(3.0);
             Assert.AreEqual(NetPhase.Ended, rig.Host.Phase); Assert.AreEqual(NetErr.DesyncEnd, rig.Host.EndReason);
+        }
+    
+        // ---- the lobby after a raid (kr0, 2026-11-07: "after finishing a raid and going back to the garage both players are
+        // basically disconnected; the lobby should continue")
+
+        static void EndBoth(Rig rig, NetClient c, int at)
+        {
+            rig.EndAt = at;
+            Assert.IsTrue(rig.RunUntil(() => rig.Host.Phase == NetPhase.Lobby && c.Phase == NetPhase.Lobby, 10), "both machines end the raid");
+            rig.EndAt = -1;
+        }
+
+        [Test]
+        public void AfterARaid_HostAndGuestAreBackInTheLobby_Connected_WithReadyCleared()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(1);
+            EndBoth(rig, c, rig.Raids[rig.Host].Tick + 30);
+            rig.Run(1.5);   // a lobby broadcast reaches the guest
+            Assert.AreEqual(NetPhase.Lobby, rig.Host.Phase); Assert.AreEqual(NetPhase.Lobby, c.Phase);
+            Assert.AreEqual(2, rig.Host.Pilots.Count); Assert.AreEqual(2, c.Pilots.Count, "the guest sees the room");
+            foreach (var p in rig.Host.Pilots) { Assert.IsTrue(p.Connected, p.Name); Assert.IsFalse(p.Ready, p.Name + " Ready resets every raid"); }
+            Assert.IsFalse(c.Ready);
+            Assert.IsFalse(rig.Host.Quiet); Assert.IsFalse(c.Quiet);
+            Assert.AreEqual(0, rig.Desyncs);
+        }
+
+        [Test]
+        public void AfterARaid_ASecondStartDeliversASecondSetup_AndTheRaidsStayInSync()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(1);
+            EndBoth(rig, c, rig.Raids[rig.Host].Tick + 30);
+            rig.Run(1.5);
+            rig.StartRaid();
+            Assert.IsTrue(rig.RunUntil(() => rig.Setups[c] == 2, 2), "the guest got a second Setup"); Assert.AreEqual(2, rig.Setups[rig.Host]);
+            rig.Run(4);
+            Assert.Greater(rig.Raids[c].Tick, 120);
+            AssertSameHashes(rig, rig.Host, c, 2);
+            Assert.AreEqual(0, rig.Desyncs);
+        }
+
+        [Test]
+        public void AfterARaid_APilotWhoDroppedMidRaidIsNotInTheLobby()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(1);
+            rig.Net.Drop(rig.Wires[c]); rig.Run(0.5);
+            Assert.IsFalse(rig.Host.Pilots[1].Connected);
+            rig.EndAt = rig.Raids[rig.Host].Tick + 10;
+            Assert.IsTrue(rig.RunUntil(() => rig.Host.Phase == NetPhase.Lobby, 5));
+            Assert.AreEqual(1, rig.Host.Pilots.Count, "only the host is left in the lobby");
+            rig.Host.SetReady(true); Assert.IsTrue(rig.Host.RequestStart(), "the lobby works with the pilots who are left");
+        }
+
+        [Test]
+        public void AfterARaid_AGuestStillSteppingFinishesOnTheSameHash_AndIgnoresTheLobbyUntilThen()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(1);
+            int end = rig.Raids[rig.Host].Tick + 30;
+            rig.Silent.Add(c);                                   // the guest's machine freezes: frames queue on its wire
+            rig.EndAt = end;
+            Assert.IsTrue(rig.RunUntil(() => rig.Host.Phase == NetPhase.Lobby, 5));
+            rig.Run(1.2);                                        // the host is back in the lobby and broadcasting
+            Assert.AreEqual(NetPhase.Raid, c.Phase);
+            ulong hostHash = rig.Raids[rig.Host].StateHash();
+            Assert.AreEqual(end, rig.Raids[rig.Host].Tick);
+            rig.Silent.Clear();
+            Assert.IsTrue(rig.RunUntil(() => c.Phase == NetPhase.Lobby, 5), "the guest steps its last frames, then ends");
+            Assert.AreEqual(end, rig.Raids[c].Tick, "the guest stopped on the host's end tick");
+            Assert.AreEqual(hostHash, rig.Raids[c].StateHash(), "the same end state");
+            rig.Run(1.5); Assert.AreEqual(2, c.Pilots.Count); Assert.AreEqual(0, rig.Desyncs, "a late hash after the end is not a desync");
         }
     }
 }
