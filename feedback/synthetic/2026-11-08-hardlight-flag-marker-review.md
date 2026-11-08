@@ -66,3 +66,54 @@ The plan said the echo is keyed by its stamped tick. The note explains why that 
 ## Hand-off
 
 Implementer: R1-1, R1-2, R1-3, R1-4 (claimed files `HlInput`, `HlRunner`, `FlagBoard`, `NetHost`, tests). Juicer: J-1, J-2, J-3, and J-4 optional. Orchestrator or BOARD: J-6 wording, J-7 to `design/proposals.md` or the next HUD claim. kr0: J-5 listen, GDD-D91 mark. Verifier: still owed a two-build co-op run (partner colour, quieter chirp, echo with real delay).
+
+# Round 2 of 3
+
+Reviewer, 2026-11-08. Diff `74a2c7f..HEAD` (implementer e444254, 7d8479f; juicer 1d9bb56) against the round 1 items above. I only read the code; I ran no tests.
+
+## Verdict
+
+**Pass to the verifier, with one small fix.** Every round 1 item is fixed except J-7, which is a bookkeeping item. The sim and hash are still safe. There are three new findings, all low. N-1 is worth a one-line fix in round 3 or with the verifier's pass. N-2 and N-3 are notes.
+
+## Round 1 items
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| R1-1 stale flag after a refused echo | Fixed | `PressFlag` takes a press only from a live mech in Playing, and only when no other press is pending. `HlRunner` calls `DropFlag` when the echo is refused (Autopilot, ScriptedInput, dead, gap). `SampleDevices` drops the pending flag on its muted or dead path. Tested by `ADeadPilotsMiddleClick_IsNeverPending` and PlayMode `MiddleClick_UnderTheAutopilot_IsNeverSentLater`. |
+| R1-2 echo and frame on different clocks | Fixed | The sender is authoritative: the 15-tick gap is on the sender's tick, and a press the echo refuses is never sent. `FrameGap` is 7, which is 15 minus `MaxDelay - MinDelay`; a test asserts this against `NetConfig`, so a config change will fail it. The echo is matched by slot and a 2-bit counter. `KeepFlag` now keeps the older press. Tested by `DelayDropsFrom12To4_...`, `Echo_MatchesItsFrameByThePressCounter` and the `KeepFlag` net test. The rule is in TDD section 7, "Crew Flag echo". |
+| R1-3 crosshair flag lands at the later aim | Fixed | The press point now rides in `Px..Pz` (bit 7 `FlagAtP`) whenever `Power == 0`. On a cast tick it falls back to the aim point, and the aim is never written. Tested by `ACrosshairFlag_LandsAtThePressPoint_NotTheLaterAim`. |
+| R1-4 missing tests | Fixed | `MapFlagsInPx_AndAFlagOnACastTick_NeverChangeTheHash_AndTheCastKeepsItsCursor`: `Px..Pz` rewritten every 30 ticks plus a flag on a Ping cast tick, with the same hash as a no-flag run and the cast keeping its cursor. The other three tests are listed in the rows above. |
+| R1-5 desync JSON lacks the flag bytes | Open, as agreed | Carry it to Open on BOARD with the dev-bytes gap. |
+| J-1 near Enemy flag leaves its target | Fixed | `FlagPins.EnemyLift` scales with distance, and `Fit` has Full, Compact and Edge modes. The retaken capture shows "Enemy 19 m" on its drone. |
+| J-2 new flag can go undrawn | Fixed | `FlagPins.Order` draws live pins first and does not allocate. |
+| J-3 per-frame allocations | Fixed | Index loops in `FlagView` and `NetsightScreen.DrawFlags`. The distance text updates at most every 0.1 s and rounds to 5 m past 100 m. |
+| J-4 runs in every scene | Accepted | A hidden watcher object still boots in every scene. The canvas, clips and voices are built only on the first bind to a runner. That is enough. |
+| J-5 chirp sounds like Ping | Fixed in code, still for kr0's ear | The chirp is now a falling minor third (740 then 622 Hz) against Ping's rising fifth. |
+| J-6 sim-change wording | Fixed | BOARD line reworded. |
+| J-7 no middle-click hint in the HUD strip | **Not recorded** | Neither BOARD nor `design/proposals.md` has it. The orchestrator should add a row, for example "Flag hint in the HlHud control strip (needs an HlHud claim)". |
+
+## New findings, newest first
+
+**N-1 Low, should fix: `KeepFlag` drops a map flag's point on a cast tick, which makes a TDD claim false.**
+- `NetHost.KeepFlag` clears `FlagAtP` whenever `s.Power != 0`, even for a map flag (`FlagFromMap`).
+- `HlInput.Read` keeps `FlagAtP` for a map flag on a cast tick, because `Px..Pz` then holds the same map cursor.
+- So on the `KeepFlag` path, a map flag falls back to the braced mech's aim point. That point can be far from where the pilot flagged on the map.
+- The TDD "Crew Flag echo" row says "else a map flag shares the cast cursor", which is false on this path.
+- `FlagBoard.Stamp` has the same rule: AtP only when `Power == 0`. The new hash test asserts that rule ("the flag rides the aim point on a cast tick" for a map stamp), so it locks in the inconsistency.
+- In play this is rare: it needs the host's delay to shrink and a hand cast on that same tick. It does not touch the sim: `Px..Pz` stays the cast's in every case.
+- Fix: in `KeepFlag`, and in `Stamp` when `atMap`, keep `FlagAtP` when the flag came from the map. Update the test's assert to match.
+
+**N-2 Low, note: the 2-bit press counter can be reused while an old frame is still in flight.** `Echo` drops an older echo with the same counter (the wrap). If that older press's frame then arrives late (RTT over 45 ticks, 750 ms), it matches the newer echo. It quietly moves that echo to the old point, and the newer press's own frame then raises a second Placed. This needs four presses inside about 60 ticks plus a 750 ms stall. Bit 6 of `Flag` is free: widening the counter to bits 4 to 6 (3 bits) costs nothing and pushes the case out of reach. This is not a determinism issue: echoes are local, and confirmed flags still agree.
+
+**N-3 Note for the verifier: the gap's margin assumes the delay is the only drift.**
+- The echo gap is measured on `Raid.Tick` at the press. The frame gap is measured on the tick the sample carries.
+- `FrameGap` 7 covers a delay step of up to 8.
+- If a guest's sampler ever tags samples while its `Raid.Tick` is frozen (a stall), the two clocks could drift by more than 8. The cost would only be a refused frame press, then a `Lost` echo, never a desync.
+- In the two-build run, flag twice about 0.3 s apart through a forced stall (`StallAfter`) and check for one marker each and no `Lost`.
+
+## Hand-off
+
+- Implementer, optional round 3: N-1, and N-2 if cheap. Both are in claimed files (`NetHost`, `FlagBoard`, `HardlightFlagTests`).
+- Orchestrator: J-7 to BOARD or `design/proposals.md`; R1-5 to Open.
+- Verifier: the two-build co-op run, with N-3's stall check, partner colour, partner chirp volume and the echo under real delay.
+- kr0: listen to the chirp next to Ping (J-5), and mark GDD-D91.

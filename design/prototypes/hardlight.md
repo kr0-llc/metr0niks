@@ -45,7 +45,7 @@ The GDD's numbers are design units; Hardlight scales them in one file, `Hardligh
 | Space | Jump-jet (one per airtime) |
 | Tab | Toggle the Netsight map (0.12 s in, 0.08 s out, real time); the map cursor starts on your mech; keys 1 and 2 cast the hand abilities at the map cursor |
 | R | Ping |
-| Middle mouse | Flag (GDD-D91 Proposed; not Ping): marks what the crosshair is on, or with the map open what the map cursor is on (an enemy, a pod or the salvage crate within 4 m), else the spot. The flag follows its target, lasts 8 s, at most 3 per pilot (the oldest goes), and middle-clicking within 3 m of your own flag takes it off. Shows at once on your screen; the partner sees it on the same tick. No sim effect |
+| Middle mouse | Flag (GDD-D91 Proposed; not Ping): marks what the crosshair is on, or with the map open what the map cursor is on (an enemy, a pod or the salvage crate within 4 m), else the spot. The flag follows its target, lasts 8 s, at most 3 per pilot (the oldest goes), and middle-clicking within 3 m of your own flag takes it off. Shows at once on your screen; the partner sees it on the same tick. No sim effect Verified 2026-11-08 in solo play and by loopback tests; no two-build run yet, the chirp is not yet heard by kr0, and the desync report JSON does not list the flag bytes. |
 | 1, 2 (outside the map) | Call in a supply |
 | Esc | Pause (single-player; co-op shows it and keeps running) or close the map. The pause shows the shared contract (name, what to do, progress, pay, done), level, condition, twist, seed and the fitted parts' keys |
 | Enter / R | Main button of an overlay; after wave 5, extract |

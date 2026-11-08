@@ -1,0 +1,40 @@
+request_id: 2026-11-08-hardlight-flag-marker-build
+mode: build
+question: "Does the middle-click Flag give kr0 what he asked for: a way to mark something by clicking the mouse wheel so that in multiplayer he can tell his partner what to look at, without anyone confusing it with the Ping ability? Is anything in the play log a block?"
+player_moment: "I middle-click the sniper on the roof; my partner hears a chirp and sees an orange \"Enemy 84 m\" diamond on it, turns, and we both fire on it, with no word said."
+fun_criteria:
+  - "the flag shows the instant I click (same frame, before the net frame confirms it)"
+  - "readable at 100 m and from the screen edge"
+  - "whose flag it is reads at a glance (P1 orange, P2 cyan)"
+  - "three per pilot never clutters a fight"
+  - "the chirp is heard but never nags"
+  - "nobody mistakes it for Ping (no outline, no ring, no damage text; a different sound)"
+scope:
+  - BOARD.md#middle-click-callout-marker-plan-2026-11-08
+  - decisions/gdd-decisions.md#GDD-D91
+  - design/prototypes/hardlight.md
+  - design/prototypes/hardlight-tdd.md
+  - feedback/synthetic/2026-11-08-hardlight-flag-marker-review.md
+  - unity/Assets/Hardlight/Runtime/Flags/FlagBoard.cs
+  - unity/Assets/Hardlight/Runtime/Feel/FlagView.cs
+  - unity/Assets/Hardlight/Runtime/Feel/HlSynth.cs
+  - unity/Assets/Hardlight/Runtime/Ui/NetsightScreen.cs
+change_ref: 842a2c8
+evidence:
+  - art/hardlight/flag/flag-verify.png
+  - art/hardlight/flag/flag-solo.png
+  - art/hardlight/flag/flag-netsight-map.png
+play_log: |
+  Verifier, 2026-11-08, worktree nice-goldberg-63b1bc on origin/main, Editor 6000.6.5f1, HardlightRaid.unity, 1280 x 720 capture.
+  Single player, driven by `unity command eval`: NewCampaign (memory only), ShowGarage, DropIn; dev console "god on", "spawn drone 2".
+  HlInput.PressFlag at tick 324 (the middle-button press path): pending flag byte 129 (Here, at the press point). Capture flag-verify.png:
+    an orange "HERE 69 M" diamond on its stem at the crosshair, two drones beside it; 133 ticks later the pending press was gone
+    (the frame confirmed it) and the raid was still Playing. Console: 0 errors.
+  The juicer's captures (round 1): flag-solo.png (Enemy 19 m on its drone, Enemy 54 m, Here 30 m), flag-netsight-map.png (map pictograms, legend row).
+  Tests: PlayMode FlagPlayTests 2/2 (real middle button: flag up the same frame, confirmed as the same serial; an autopilot click is never sent later);
+    EditMode HardlightFlagTests 21/21, HardlightFlagViewTests 19/19 (incl. the chirp interval: falling minor third 740 then 622 Hz vs Ping's rising fifth),
+    NetCoreTests 51/51 (a guest's flag lands on both boards on the same tick), goldens 3/3 unedited.
+  Two-player: loopback tests only (NetCoreTests, NetPlayTests 8/8). No two-build run: partner colour, the partner's quieter chirp (vol 0.26),
+    the echo under real delay and the review's N-3 stall check are not seen. The chirp has not been heard by a person (J-5, for kr0's ear).
+  Not checked by hand: a real middle click by a person, Crate kind in play, 3 flags per pilot in a crowded fight.
+budget: { max_findings: 12 }
