@@ -95,7 +95,9 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.ChunkDamaged: return new Cue { Sound = Sfx.Crack, Volume = 0.25f, Pitch = 1.3f, World = true, Gap = 0.09f };
                 case HlEv.ChunkStage: return new Cue { Sound = Sfx.Crack, Volume = 0.75f, Pitch = 0.85f, Burst = Burst.Shards, Count = 12, Trauma = 0.14f, World = true };
                 case HlEv.ChunkBroken: return new Cue { Sound = Sfx.Crumble, Volume = 0.9f, Pitch = 1f, Burst = Burst.Shards, Count = 40, Trauma = 0.32f, World = true };
-                case HlEv.ChunkCreak: return new Cue { Sound = Sfx.Creak, Volume = 0.8f, Pitch = e.B == (int)ChunkKind.Span ? 0.75f : 1f, Burst = Burst.Dust, Count = 18, Trauma = 0.1f, World = true };
+                // the creak's onset; CreakFx carries the rest of the warning (rumble, cracks, groan, snap). Gap: a whole building
+                // letting go creaks once, not twenty times over
+                case HlEv.ChunkCreak: return new Cue { Sound = Sfx.Creak, Volume = 0.8f, Pitch = e.B == (int)ChunkKind.Span ? 0.75f : 1f, Burst = Burst.Dust, Count = 18, Trauma = 0.1f, World = true, Gap = CreakGap };
                 case HlEv.ChunkFall: return new Cue { Sound = Sfx.Whoosh, Volume = 0.6f, Pitch = 0.6f, Burst = Burst.Dust, Count = 14, World = true };
                 case HlEv.ChunkLanded: return new Cue { Sound = Sfx.Boom, Volume = 1f, Pitch = e.B == (int)ChunkKind.Span ? 0.7f : 1f, Burst = Burst.DustRing, Count = 46, Trauma = 0.35f + Clamp01(e.V / 20f) * 0.35f, World = true };
                 case HlEv.ScrapDropped: return new Cue { Sound = Sfx.Scrap, Volume = 0.2f, Pitch = 0.8f, World = true, Gap = 0.1f };
@@ -127,6 +129,8 @@ namespace Hardlight.Runtime.Feel
                 default: return ItemCues.For(e);     // EnemySpawn, Stagger: the drop-in and the tilt read on their own; Pack A's events are in ItemCues
             }
         }
+
+        public const float CreakGap = 0.15f;
 
         static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
 

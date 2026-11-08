@@ -28,6 +28,7 @@ namespace Hardlight.Runtime.Feel
         public PolishFx Polish { get; private set; }
         public RosterFx Roster { get; private set; }
         public GroundTells Tells { get; private set; }
+        public CreakFx Creak { get; private set; }
         public HlDressing Dressing { get; private set; }
         readonly RateGate gate = new RateGate();
         readonly KnockLedger knocks = new KnockLedger();             // who knocked each enemy: its wall impact holds only that pilot's frame
@@ -60,6 +61,7 @@ namespace Hardlight.Runtime.Feel
             Polish = gameObject.AddComponent<PolishFx>(); Polish.Init(runner, this);
             Roster = gameObject.AddComponent<RosterFx>(); Roster.Init(runner, this);
             Tells = gameObject.AddComponent<GroundTells>(); Tells.Init(runner);
+            Creak = gameObject.AddComponent<CreakFx>(); Creak.Init(runner, this);
             Dressing = new GameObject("dressing").AddComponent<HlDressing>();
             Dressing.transform.SetParent(transform, false);
             Dressing.Trampled += p => { Bursts.Emit(Burst.Dust, p, 6, Vector3.zero, 1f); Bursts.Emit(Burst.Chips, p + Vector3.up * 0.5f, 5, Vector3.down); };
@@ -94,6 +96,7 @@ namespace Hardlight.Runtime.Feel
             Off.OnSim(e);
             Roster.OnSim(e);
             Tells.OnSim(e);
+            Creak.OnSim(e);
             if (RosterExtras.HoldsFrame(e.Type)) HitStop(cue.HitStop, e.A);          // the shield plate shattering, the boss's slam and fall: a held beat (capped like the rest)
             Vector3 at = Where(e, raid);
             Vector3 focus = runner.Chase != null ? runner.Chase.Pivot : at;
@@ -274,7 +277,7 @@ namespace Hardlight.Runtime.Feel
             if (runner.Raid != seenRaid)
             {
                 seenRaid = runner.Raid;
-                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); knocks.Clear(); Audio.StopHum(); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); holdT = 0; easeT = 0; RestoreMech();
+                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); knocks.Clear(); Audio.StopHum(); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); Creak.Clear(); holdT = 0; easeT = 0; RestoreMech();
                 Dressing.Build(runner.Raid.District, runner.Seed);
                 if (runner.Chase != null) runner.Chase.Pitch = HlLook.StartPitch;
             }

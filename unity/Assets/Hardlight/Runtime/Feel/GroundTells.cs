@@ -7,22 +7,25 @@ namespace Hardlight.Runtime.Feel
 {
     // Ground telegraphs for the two hits QA found were not seen coming (run 2, QA-4): the boss's slam and a street span about to fall. Views only; no rule changes.
     //   Boss slam: a red ring on the ground where the stomp lands (its hit radius, HlRoster.BossStompR) and an amber ring under the pillar it grips, for the 1.3 s tell.
-    //   Collapse:  a dark dust shadow on the ground under the span's footprint, with a dust-coloured outline, for the 1.2 s creak.
+    //   Collapse:  a dark dust shadow on the ground under a creaking piece's footprint, with a dust-coloured outline, for its whole creak
+    //              (a span 1.2 s, any other piece 0.9 s; kr0 2026-11-07). At most MaxCreakShades at once, so a building letting go
+    //              cannot push the boss's slam ring out of the pool.
     public sealed class GroundTells : MonoBehaviour
     {
-        public const int MaxTells = 12, RingSegments = 48;
+        public const int MaxTells = 12, RingSegments = 48, MaxCreakShades = 6;
         public static readonly Color SlamRed = new Color(1f, 0.28f, 0.24f), PillarAmber = new Color(1f, 0.76f, 0.28f), Dust = new Color(0.82f, 0.74f, 0.6f);
 
         sealed class Tell
         {
             public GameObject Go; public LineRenderer Line; public MeshRenderer Shade; public Material Mat;
-            public float Age, Life; public Color Colour; public float Fill;
+            public float Age, Life; public Color Colour; public float Fill; public bool Creak;
         }
         HlRunner runner; Shader sprite;
         readonly List<Tell> live = new List<Tell>();
         readonly Stack<Tell> free = new Stack<Tell>();
         Mesh quad;
         public int Active => live.Count;
+        public int CreakShades { get { int n = 0; foreach (var t in live) if (t.Creak) n++; return n; } }
 
         public void Init(HlRunner r) { runner = r; }
 
@@ -35,8 +38,11 @@ namespace Hardlight.Runtime.Feel
                 AddRing(new Vector3(e.X, raid.FloorAt(e.X, e.Z, 1f, e.Y + 1f) + 0.2f, e.Z), HlRoster.BossStompR, SlamRed, Mathf.Max(0.3f, e.V), 0.9f);
                 AddRing(new Vector3(e.X2, raid.FloorAt(e.X2, e.Z2, 1f, e.Y2) + 0.2f, e.Z2), 3.2f, PillarAmber, Mathf.Max(0.3f, e.V), 0f);
             }
-            else if (e.Type == HlEv.ChunkCreak && e.B == (int)ChunkKind.Span && e.A >= 0 && e.A < raid.District.Chunks.Count)
-                AddShade(raid, raid.District.Chunks[e.A], HlTune.SpanCreakTime);
+            else if (e.Type == HlEv.ChunkCreak && e.A >= 0 && e.A < raid.District.Chunks.Count && CreakShades < MaxCreakShades)
+            {
+                var c = raid.District.Chunks[e.A];
+                if (c.Kind != ChunkKind.Ground) AddShade(raid, c, CreakFeel.Total(c.Kind));
+            }
         }
 
         Tell Take()
@@ -69,7 +75,7 @@ namespace Hardlight.Runtime.Feel
 
         void AddRing(Vector3 c, float radius, Color col, float life, float fill)
         {
-            var t = Take(); t.Life = life; t.Colour = col; t.Fill = fill;
+            var t = Take(); t.Life = life; t.Colour = col; t.Fill = fill; t.Creak = false;
             t.Shade.gameObject.SetActive(fill > 0f);
             t.Shade.transform.position = c; t.Shade.transform.localScale = new Vector3(radius * 2f, 1f, radius * 2f);
             t.Line.enabled = true; t.Line.positionCount = RingSegments; t.Line.widthMultiplier = 0.45f;
@@ -84,7 +90,7 @@ namespace Hardlight.Runtime.Feel
         {
             float w = c.MaxX + 1f - c.MinX, d = c.MaxZ + 1f - c.MinZ, cx = (c.MinX + c.MaxX + 1f) * 0.5f, cz = (c.MinZ + c.MaxZ + 1f) * 0.5f;
             float y = raid.FloorAt(cx, cz, Mathf.Min(w, d) * 0.25f, c.MinY - 0.5f) + 0.15f;
-            var t = Take(); t.Life = life; t.Colour = Dust; t.Fill = 0.55f;
+            var t = Take(); t.Life = life; t.Colour = Dust; t.Fill = 0.55f; t.Creak = true;
             t.Shade.gameObject.SetActive(true);
             t.Shade.transform.position = new Vector3(cx, y, cz); t.Shade.transform.localScale = new Vector3(w, 1f, d);
             t.Line.enabled = true; t.Line.positionCount = 4; t.Line.widthMultiplier = 0.35f;
