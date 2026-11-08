@@ -29,6 +29,7 @@ namespace Hardlight.Tests
             public readonly Dictionary<NetPeer, int> GodAt = new Dictionary<NetPeer, int>();
             public Func<Raid, int> Probe;
             public readonly Dictionary<NetPeer, Dictionary<int, int>> Probes = new Dictionary<NetPeer, Dictionary<int, int>>();
+            public InputLog HostLog;                                         // every frame the host stepped, from its own Setup
             int n1, n2;
 
             public Rig(NetConfig cfg = null)
@@ -77,10 +78,11 @@ namespace Hardlight.Tests
 
             void StepPeer(NetPeer p)
             {
-                if (p.TakeSetup(out var s)) { Setups[p] = (Setups.TryGetValue(p, out var k) ? k : 0) + 1; Raids[p] = s.Build(); if (!Hashes.ContainsKey(p)) Hashes[p] = new Dictionary<int, ulong>(); else Hashes[p].Clear(); }
+                if (p.TakeSetup(out var s)) { if (p is NetHost) HostLog = s.NewLog(); Setups[p] = (Setups.TryGetValue(p, out var k) ? k : 0) + 1; Raids[p] = s.Build(); if (!Hashes.ContainsKey(p)) Hashes[p] = new Dictionary<int, ulong>(); else Hashes[p].Clear(); }
                 if (!Raids.TryGetValue(p, out var r)) return;
                 while (p.TryNextFrame(out var f))
                 {
+                    if (p is NetHost) HostLog.Record(f);
                     r.Step(f); r.Events.Clear();
                     if (r.Dev.God && !GodAt.ContainsKey(p)) GodAt[p] = r.Tick;
                     if (Probe != null) { if (!Probes.ContainsKey(p)) Probes[p] = new Dictionary<int, int>(); Probes[p][r.Tick] = Probe(r); }
@@ -589,6 +591,51 @@ namespace Hardlight.Tests
             Assert.IsFalse(rig.Raids[rig.Host].Dev.Any); Assert.IsFalse(rig.Raids[c].Dev.Any);
             AssertSameHashes(rig, rig.Host, c, 3);
             Assert.AreEqual(0, rig.Desyncs);
+        }
+        [Test]
+        public void CoopDev_AStampSurvivesTheDelayShrinking()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(1);
+            rig.HostDev.Enqueue(Dev(DevOps.God)); rig.Run(1.0 / 60);          // the stamped sample waits at tick n + D
+            var delay = typeof(NetPeer).GetProperty("DelayTicks");
+            delay.SetValue(rig.Host, rig.Host.DelayTicks - 3);                  // the next closes write over the ticks already queued
+            rig.Run(3);
+            Assert.IsTrue(rig.GodAt.ContainsKey(rig.Host) && rig.GodAt.ContainsKey(c), "god still landed on both");
+            Assert.AreEqual(rig.GodAt[rig.Host], rig.GodAt[c]);
+            AssertSameHashes(rig, rig.Host, c, 3);
+            Assert.AreEqual(0, rig.Desyncs);
+        }
+
+        [Test]
+        public void KeepDev_AnOverwrittenSampleKeepsItsDevBytes()
+        {
+            var old = Dev(DevOps.God, DevOps.Wave, 3); var mine = PilotInput.Make(1, 0, 5, 1, 5, PilotInput.Fire);
+            var m = NetHost.KeepDev(old, mine, out bool carry);
+            Assert.IsFalse(carry); Assert.AreEqual(old.DevFlags, m.DevFlags); Assert.AreEqual(DevOps.Wave, m.DevOp); Assert.AreEqual(3, m.DevArg);
+            Assert.AreEqual(mine.Buttons, m.Buttons, "the newer devices win");
+        }
+
+        [Test]
+        public void KeepDev_TwoOpsKeepTheOlderAndCarryTheNewer()
+        {
+            var old = Dev(DevOps.God, DevOps.Wave, 3); var mine = Dev(DevOps.God | DevOps.Freeze, DevOps.KillAll);
+            var m = NetHost.KeepDev(old, mine, out bool carry);
+            Assert.IsTrue(carry); Assert.AreEqual(DevOps.Wave, m.DevOp); Assert.AreEqual(mine.DevFlags, m.DevFlags, "the newer flags win");
+        }
+
+        [Test]
+        public void CoopDev_TheHostsInputLogWithDevOpsReplaysToTheSameHash()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(1);
+            rig.HostDev.Enqueue(Dev(DevOps.God | DevOps.InfHeat, DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, false, 5)));
+            rig.HostDev.Enqueue(Dev(DevOps.God | DevOps.InfHeat, DevOps.Wave, 2));
+            rig.HostDev.Enqueue(Dev(DevOps.InfHeat, DevOps.KillAll));
+            rig.Run(2);
+            var live = rig.Raids[rig.Host]; Assert.IsTrue(live.Dev.Used && live.Dev.InfHeat);
+            var replay = rig.HostLog.Replay();
+            Assert.AreEqual(live.Tick, replay.Tick);
+            Assert.AreEqual(live.StateHash(), replay.StateHash(), "the log carries the dev ops");
+            Assert.IsTrue(replay.Dev.Used);
         }
     }
 }

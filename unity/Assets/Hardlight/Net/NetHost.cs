@@ -84,7 +84,7 @@ namespace Hardlight.Netplay
         void BeginRaid()
         {
             var conn = new List<PilotInfo>(); foreach (var p in PilotList) if (p.Connected) conn.Add(p);
-            PilotList.Clear(); pending.Clear(); last.Clear(); leftAt.Clear();
+            PilotList.Clear(); pending.Clear(); last.Clear(); leftAt.Clear(); devCarry.Clear(); hostDevFlags = 0; later.Clear();
             var peers = new Dictionary<int, int>(slotOf); slotOf.Clear();
             foreach (var p in conn) { p.Slot = PilotList.Count; p.Ready = false; AddSlot(p); }
             foreach (var kv in peers) foreach (var p in PilotList) if (p.Token == TokenOfPeer(kv.Key)) slotOf[kv.Key] = p.Slot;
@@ -152,13 +152,49 @@ namespace Hardlight.Netplay
             return LateRule.Repeat(last[slot]);
         }
 
+        // The host's own sample for tick k. When the delay shrinks, k can already hold an earlier sample: its dev bytes (the host's
+        // console, stamped once) must not be lost with it, so they are merged in (KeepDev); an op that cannot fit waits for the next sample.
+        readonly Queue<PilotInput> devCarry = new Queue<PilotInput>();
+        byte hostDevFlags;
+
+        void PutLocal(int k, PilotInput s)
+        {
+            if ((s.DevFlags & DevOps.Set) != 0) hostDevFlags = s.DevFlags;
+            if (pending[0].TryGetValue(k, out var old))
+            {
+                var mine = s;
+                s = KeepDev(old, s, out bool carry);
+                if (carry) devCarry.Enqueue(mine);
+            }
+            if (s.DevOp == 0 && devCarry.Count > 0) { var c = devCarry.Dequeue(); s = s.WithDev(hostDevFlags, c.DevOp, c.DevArg); }
+            if ((s.DevFlags & DevOps.Set) != 0) s.DevFlags = hostDevFlags;
+            pending[0][k] = s;
+            // a later tick queued before the delay shrank must not put back older flags after these
+            if (hostDevFlags != 0) { later.Clear(); foreach (var kv in pending[0]) if (kv.Key > k && (kv.Value.DevFlags & DevOps.Set) != 0 && kv.Value.DevFlags != hostDevFlags) later.Add(kv.Key); foreach (var t in later) { var v = pending[0][t]; v.DevFlags = hostDevFlags; pending[0][t] = v; } }
+        }
+        readonly List<int> later = new List<int>();
+
+        public int DevCarried => devCarry.Count;
+
+        /// What tick k's host input carries when a newer sample s replaces old there: the newer flag byte, and an op from either. When
+        /// both carry an op, the older one stays and `carryNew` asks the caller to send s's op with the next sample.
+        public static PilotInput KeepDev(PilotInput old, PilotInput s, out bool carryNew)
+        {
+            carryNew = false;
+            bool o = (old.DevFlags & DevOps.Set) != 0, nw = (s.DevFlags & DevOps.Set) != 0;
+            if (!o) return s;
+            if (!nw) return s.WithDev(old.DevFlags, old.DevOp, old.DevArg);
+            if (old.DevOp != 0 && s.DevOp != 0) { carryNew = true; return s.WithDev(s.DevFlags, old.DevOp, old.DevArg); }
+            return s.DevOp != 0 ? s : s.WithDev(s.DevFlags, old.DevOp, old.DevArg);
+        }
+
         // Dev bytes ride only the host's own input (slot 0, the host's console): a guest's are zeroed, so a guest can never inject a dev op.
         public static PilotInput NoDev(PilotInput p) { p.DevFlags = 0; p.DevOp = 0; p.DevArg = 0; return p; }
 
         void CloseFrame()
         {
             int n = closed;
-            if (LocalSampler != null) pending[0][n + DelayTicks] = LocalSampler();
+            if (LocalSampler != null) PutLocal(n + DelayTicks, LocalSampler());
             var f = new PilotInput[Players];
             for (int s = 0; s < Players; s++) f[s] = PendingFor(s, n);
             foreach (var d in pending) { if (d.Count > 64) { var old = new List<int>(); foreach (var k in d.Keys) if (k < n) old.Add(k); foreach (var k in old) d.Remove(k); } }
