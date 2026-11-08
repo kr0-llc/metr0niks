@@ -112,8 +112,8 @@ const BROWSE = ['canon', 'gallery'];   // browse, not a to-do: never in Needs yo
 const flagged = it => current(it)?.mark && current(it).mark !== 'ok';
 const src = p => D.imgs[p] || D.gimgs[p];
 const marks = {};           // id -> {mark, note, keep, rev, at}
-let db = null, col = null, tab = 'all', onlyOpen = true, q = '';
-try { const s = JSON.parse(localStorage.getItem('rd-view') || '{}'); tab = s.tab || tab; onlyOpen = s.onlyOpen ?? onlyOpen; } catch (e) {}
+let db = null, col = null, tab = 'all', onlyOpen = true, onlyFlagged = false, q = '';
+try { const s = JSON.parse(localStorage.getItem('rd-view') || '{}'); tab = s.tab || tab; onlyOpen = s.onlyOpen ?? onlyOpen; onlyFlagged = s.onlyFlagged ?? onlyFlagged; } catch (e) {}
 const el = (t, a = {}, ...kids) => { const n = document.createElement(t); for (const [k, v] of Object.entries(a)) { if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null && c !== false) n.append(c.nodeType ? c : document.createTextNode(c)); return n; };
 const current = it => { const m = marks[it.id]; return m && m.rev === it.rev ? m : null; };
 const isOpen = it => !current(it)?.mark;
@@ -140,7 +140,7 @@ function tabs() {
   const open = D.items.filter(it => !BROWSE.includes(it.kind) && isOpen(it)).length;
   document.getElementById('meta').textContent = `${open} open · built ${D.built}`;
 }
-function persist() { try { localStorage.setItem('rd-view', JSON.stringify({ tab, onlyOpen })); } catch (e) {} }
+function persist() { try { localStorage.setItem('rd-view', JSON.stringify({ tab, onlyOpen, onlyFlagged })); } catch (e) {} }
 
 function srcLink(p) { return /^https?:/.test(p) ? el('a', { href: p, target: '_blank', rel: 'noopener' }, p) : p; }
 
@@ -211,15 +211,15 @@ function render(keepScroll) {
   if (!db) main.append(el('div', { class: 'banner' }, 'Marks save only when this page is open signed in to claude.ai. You can still read everything.'));
   if (tab === 'library') { main.append(library()); return; }
   const bar = el('div', { class: 'bar' });
-  const cb = el('input', { type: 'checkbox', id: 'only-open', onchange: e => { onlyOpen = e.target.checked; persist(); render(); } }); cb.checked = onlyOpen;
+  const cb = el('input', { type: 'checkbox', id: 'only-open', onchange: e => { if (BROWSE.includes(tab)) onlyFlagged = e.target.checked; else onlyOpen = e.target.checked; persist(); render(); } }); cb.checked = BROWSE.includes(tab) ? onlyFlagged : onlyOpen;
   const s = el('input', { type: 'search', id: 'q', placeholder: 'Filter by title, id or lore id', value: q, oninput: e => { q = e.target.value; clearTimeout(window._qt); window._qt = setTimeout(() => render(true), 200); } });
   bar.append(el('label', { for: 'only-open' }, cb, BROWSE.includes(tab) ? 'Only flagged' : 'Only unmarked'), s);
   main.append(bar);
   let list = visible(tab);
-  if (onlyOpen) list = BROWSE.includes(tab) ? list.filter(flagged) : list.filter(isOpen);
+  if (BROWSE.includes(tab)) { if (onlyFlagged) list = list.filter(flagged); } else if (onlyOpen) list = list.filter(isOpen);
   if (q) { const t = q.toLowerCase(); list = list.filter(it => (it.title + ' ' + it.id + ' ' + (it.lore_ids || []).join(' ') + ' ' + (it.ask || '')).toLowerCase().includes(t)); }
-  if (BROWSE.includes(tab) && onlyOpen && !list.length) main.append(el('p', { class: 'how' }, tab === 'gallery' ? 'This is every image under art/, one card per folder. Untick "Only flagged" to browse it and flag a folder to fix or retire.' : 'Canon is what you approved. Untick "Only flagged" to browse it and flag anything to fix or retire.'));
-  if (!list.length) main.append(el('div', { class: 'empty' }, onlyOpen ? 'Nothing waiting here. Untick the filter to see what you marked.' : 'No items.'));
+  if (BROWSE.includes(tab) && onlyFlagged && !list.length) main.append(el('p', { class: 'how' }, 'Nothing flagged yet. Untick "Only flagged" to browse everything.'));
+  if (!list.length) main.append(el('div', { class: 'empty' }, (BROWSE.includes(tab) ? onlyFlagged : onlyOpen) ? 'Nothing waiting here. Untick the filter to see what you marked.' : 'No items.'));
   for (const it of list) main.append(card(it));
   if (keepScroll) window.scrollTo(0, y);
   const s2 = document.getElementById('q'); if (q && s2 && document.activeElement !== s2 && keepScroll) { s2.focus(); s2.setSelectionRange(q.length, q.length); }
