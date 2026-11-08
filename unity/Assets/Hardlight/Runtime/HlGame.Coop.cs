@@ -91,7 +91,28 @@ namespace Hardlight.Runtime
                 if (Phase == Phase.Raid && run.NetLive) { run.StartNetRaid(setup, feed); run.Hud.Partner.Names = Names(feed); }     // a resync or a rejoin: rebuilt from the host's log
                 else if (Phase == Phase.Lobby || Phase == Phase.Garage) StartNetDrop(setup, feed);
             }
+            if (LeftBehind(Phase == Phase.Raid, ended, Link.Client)) { RoomEndedWithoutMe(); return; }
             if (feed.Phase == NetPhase.Ended && !netEndHandled) NetEnded(feed);
+        }
+
+        // ---- a raid the room ended without this pilot (review 2026-11-07)
+
+        /// The raid left Playing on this machine but its end event never ran (FastStep clears events while it fast-forwards).
+        public static bool MissedTheEnd(bool netLive, RaidState state, bool ended) => netLive && !ended && state != RaidState.Playing;
+
+        /// My game is still in a raid, but the room is in its lobby: I rejoined after the host's EndRaid (a lobby slot, no Start),
+        /// or I missed the end tick and gave up after NetClient.LobbyGiveUp seconds of Lobby with no frames.
+        public static bool LeftBehind(bool inRaid, bool ended, NetClient c)
+            => inRaid && !ended && c != null && c.Welcomed && c.HostInLobby && c.Phase == NetPhase.Lobby;
+
+        // Ended the host-ended way (plan 8b): no death, nothing banked, no wear, the InRaid mark clears. The room is still open, so the
+        // garage is the co-op garage when the partner is there (CoopGarageNow), else the solo garage.
+        void RoomEndedWithoutMe()
+        {
+            ended = true; IsPaused = false; Campaign.Save.InRaid = false; Save(Campaign.Save);
+            run.EndNet(); netAfterRaid = true;
+            Link.Toasts.Push("The raid ended without you. No death, nothing banked.", NetLink.Now, true);
+            ShowGarage();
         }
 
         void NetEnded(INetFeed feed)

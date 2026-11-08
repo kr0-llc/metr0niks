@@ -185,7 +185,11 @@ namespace Hardlight.Runtime
         {
             if (Phase != Phase.Raid || ended) return;
             if (e.Type == HlEv.RaidLost) EndByDeath();
-            else if (e.Type == HlEv.Extracted)
+            else if (e.Type == HlEv.Extracted) OnExtracted();
+        }
+
+        void OnExtracted()
+        {
             {
                 // Co-op (kr0-pending, plan 8): a pilot who is down when the team extracts counts the raid as a death; a raid below
                 // the pilot's own level banks and wears but does not climb. Each machine applies its own result.
@@ -220,6 +224,8 @@ namespace Hardlight.Runtime
             var k = Keyboard.current;
             if (Phase == Phase.Raid)
             {
+                // co-op: the raid left Playing here but its end event was never dispatched (a fast-forward stepped over it): end it now (review 2026-11-07)
+                if (MissedTheEnd(run.NetLive, run.Raid.State, ended)) { if (run.Raid.State == RaidState.Extracted) OnExtracted(); else EndByDeath(); }
                 if (k != null && k.escapeKey.wasPressedThisFrame && !ended) SetPaused(!IsPaused);
                 if (ended) { run.Paused = true; if ((endT += Time.unscaledDeltaTime) > 1.6f) ShowReport(); }
                 else if (run.NetLive) { run.Paused = false; run.InputMuted = IsPaused; }      // net play: the sim cannot stop for a menu

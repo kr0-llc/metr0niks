@@ -113,6 +113,7 @@ namespace Hardlight.Netplay
             for (int s = PilotList.Count - 1; s >= 1; s--)
                 if (!PilotList[s].Connected)
                 {
+                    var gone = PilotList[s].Token; var stale = new List<int>(); foreach (var kv in tokenOf) if (kv.Value == gone) stale.Add(kv.Key); foreach (var k in stale) tokenOf.Remove(k);
                     PilotList.RemoveAt(s); pending.RemoveAt(s); last.RemoveAt(s); leftAt.RemoveAt(s);
                     var fix = new Dictionary<int, int>(); foreach (var kv in slotOf) fix[kv.Key] = kv.Value > s ? kv.Value - 1 : kv.Value;
                     slotOf.Clear(); foreach (var kv in fix) slotOf[kv.Key] = kv.Value;

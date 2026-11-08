@@ -16,6 +16,11 @@ namespace Hardlight.Netplay
         public int HostLevelShown, EffectiveLevelShown, SeedShown; public double CountdownShown = -1;
         public NetErr? Rejected; public string RejectedBuild = "";
         public bool Welcomed { get; private set; }
+        /// The host's last word was a Lobby message (it is in its lobby, not in a raid). A pilot whose game is still in a raid while
+        /// this is true was left behind by the room's end (a rejoin after the host's EndRaid, or a missed end tick).
+        public bool HostInLobby { get; private set; }
+        public const double LobbyGiveUp = 2.0;
+        double lobbyInRaidSince = -1;
         public Loadout Loadout; public int Level = 1, Highest = 1; public bool Ready;
         bool sentHello; double helloAt; NetErr? byeWhy;
 
@@ -76,13 +81,25 @@ namespace Hardlight.Netplay
                     Say(Rejected.Value, RejectedBuild, BuildId); End(Rejected.Value); T.Shutdown(); break;
                 case MsgKind.Welcome:
                     LocalSlot = r.I(); r.Str(); Welcomed = true; SendSet(); break;
-                case MsgKind.Lobby: if (Phase == NetPhase.Raid) break; ReadLobby(r); break;     // still stepping the last frames: the lobby waits for our EndRaid
+                case MsgKind.Lobby:
+                    HostInLobby = true;
+                    if (Phase == NetPhase.Raid)
+                    {
+                        // still stepping the last frames: the lobby waits for our EndRaid. But a raid with no frames left while the host sits
+                        // in its lobby (we missed the end tick: a fast-forward over it, or a resync asked after the host ended) gives up after
+                        // LobbyGiveUp seconds and ends the host-ended way (review 2026-11-07); HlGame banks nothing and counts no death.
+                        if (Frames.Count > 0) { lobbyInRaidSince = -1; break; }
+                        if (lobbyInRaidSince < 0) lobbyInRaidSince = now;
+                        if (now - lobbyInRaidSince < LobbyGiveUp) break;
+                        EndRaid();
+                    }
+                    ReadLobby(r); break;
                 case MsgKind.Start:
                     {
                         LocalSlot = r.I(); DelayTicks = r.I(); SyncTarget = r.I();
                         try { PendingSetup = r.Setup(); }
                         catch (InvalidDataException) { Rejected = NetErr.VersionMismatch; RejectedBuild = "another tune layout"; Say(Rejected.Value, RejectedBuild, BuildId); End(Rejected.Value); T.Shutdown(); break; }   // a tune this build cannot read: refuse, do not sit in the lobby
-                        Players = PendingSetup.Players;
+                        Players = PendingSetup.Players; HostInLobby = false; lobbyInRaidSince = -1;
                         Frames.Reset(); Phase = NetPhase.Raid; LastFrameAt = now; lastHashSent = 0;
                         break;
                     }
@@ -130,7 +147,7 @@ namespace Hardlight.Netplay
         public void EndRaid()
         {
             if (Phase != NetPhase.Raid) return;
-            Phase = NetPhase.Lobby; Frames.Reset(); PendingSetup = null; SyncTarget = 0; Ready = false; Quiet = false; lastHashSent = 0;
+            Phase = NetPhase.Lobby; Frames.Reset(); PendingSetup = null; SyncTarget = 0; Ready = false; Quiet = false; lastHashSent = 0; lobbyInRaidSince = -1;
             foreach (var p in PilotList) p.Ready = false;
             SendSet();
         }

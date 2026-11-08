@@ -20,7 +20,7 @@ namespace Hardlight.Tests
             public readonly Dictionary<NetPeer, LoopbackTransport> Wires = new Dictionary<NetPeer, LoopbackTransport>();
             public NetConfig Cfg = new NetConfig();
             public DesyncReport LastDesync; public int Desyncs;
-            public int EndAt = -1;                   // the raid "leaves Playing" at this tick on every machine: each calls its own EndRaid
+            public int EndAt = -1; public bool EndOnlyHost;                   // the raid "leaves Playing" at this tick on every machine: each calls its own EndRaid
             public readonly Dictionary<NetPeer, int> Setups = new Dictionary<NetPeer, int>();
             int n1, n2;
 
@@ -68,7 +68,7 @@ namespace Hardlight.Tests
                     r.Step(f); r.Events.Clear();
                     var rr = r; var pp = p;
                     p.AfterStep(r.Tick, () => { var h = rr.StateHash(); Hashes[pp][rr.Tick] = h; return h; });
-                    if (EndAt > 0 && r.Tick >= EndAt) { if (p is NetHost h) h.EndRaid(); else ((NetClient)p).EndRaid(); break; }
+                    if (EndAt > 0 && r.Tick >= EndAt) { if (p is NetHost h) { h.EndRaid(); break; } else if (!EndOnlyHost) { ((NetClient)p).EndRaid(); break; } }
                 }
             }
 
@@ -421,6 +421,74 @@ namespace Hardlight.Tests
             Assert.AreEqual(end, rig.Raids[c].Tick, "the guest stopped on the host's end tick");
             Assert.AreEqual(hostHash, rig.Raids[c].StateHash(), "the same end state");
             rig.Run(1.5); Assert.AreEqual(2, c.Pilots.Count); Assert.AreEqual(0, rig.Desyncs, "a late hash after the end is not a desync");
+        }
+    
+        // ---- left behind by the room's end (review 2026-11-07, findings 1 and 2)
+
+        [Test]
+        public void AfterARaid_AGuestWhoRejoinsAfterTheHostEndedGetsTheLobbyNotARaid_AndIsLeftBehind()
+        {
+            var rig = new Rig(); var c = rig.Add("tok-late"); rig.StartRaid(); rig.Run(1);
+            rig.Net.Drop(rig.Wires[c]); rig.Run(0.5);
+            rig.EndAt = rig.Raids[rig.Host].Tick + 10;
+            Assert.IsTrue(rig.RunUntil(() => rig.Host.Phase == NetPhase.Lobby, 5)); rig.EndAt = -1;
+            int setups = rig.Setups[rig.Host];
+            var again = rig.Add("tok-late");                       // Rejoin: the same token after the end
+            Assert.IsTrue(rig.RunUntil(() => again.Welcomed && again.HostInLobby, 4), "welcomed into the lobby");
+            rig.Run(1);
+            Assert.AreEqual(NetPhase.Lobby, again.Phase, "no Start: the raid is over");
+            Assert.IsFalse(rig.Setups.ContainsKey(again), "no Setup reaches the rejoiner");
+            Assert.AreEqual(setups, rig.Setups[rig.Host]);
+            Assert.IsTrue(Hardlight.Runtime.HlGame.LeftBehind(true, false, again), "a game still in the raid ends it the host-ended way (no death)");
+            Assert.IsFalse(Hardlight.Runtime.HlGame.LeftBehind(false, false, again), "a game already in the lobby is not left behind");
+            Assert.IsFalse(Hardlight.Runtime.HlGame.LeftBehind(true, true, again), "a raid that ended here is not");
+        }
+
+        [Test]
+        public void MidRaid_ARejoinWaitingForItsStartIsNotLeftBehind()
+        {
+            var rig = new Rig(); var c = rig.Add("tok-mid"); rig.StartRaid(); rig.Run(1);
+            rig.Net.Drop(rig.Wires[c]); rig.Run(0.5);
+            var again = rig.Add("tok-mid");
+            Assert.IsTrue(rig.RunUntil(() => again.Welcomed, 3));
+            Assert.IsFalse(again.HostInLobby, "the host is in a raid: it sends a Start, never a Lobby");
+            Assert.IsFalse(Hardlight.Runtime.HlGame.LeftBehind(true, false, again));
+            Assert.IsTrue(rig.RunUntil(() => again.Phase == NetPhase.Raid, 3), "the rejoin gets its Start");
+        }
+
+        [Test]
+        public void AfterARaid_AGuestThatNeverEndsItsRaidGivesUpAfterTwoSecondsOfLobbyWithNoFrames()
+        {
+            // the guest's game never called EndRaid (its end event was stepped over): the net layer still gets it out
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(1);
+            rig.EndAt = rig.Raids[rig.Host].Tick + 20; rig.EndOnlyHost = true;
+            Assert.IsTrue(rig.RunUntil(() => rig.Host.Phase == NetPhase.Lobby, 5));
+            rig.Run(1.0);
+            Assert.AreEqual(NetPhase.Raid, c.Phase, "a second of lobby is not enough to give up");
+            Assert.IsTrue(rig.RunUntil(() => c.Phase == NetPhase.Lobby, NetClient.LobbyGiveUp + 2), "it gives up");
+            Assert.IsTrue(c.HostInLobby); rig.Run(1.5); Assert.AreEqual(2, c.Pilots.Count, "and sees the lobby");
+            Assert.AreEqual(0, rig.Desyncs);
+        }
+
+        [Test]
+        public void AfterARaid_AGuestThatAsksForAResyncAfterTheHostEndedIsNotLeftWaiting()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(1);
+            rig.EndAt = rig.Raids[rig.Host].Tick + 20; rig.EndOnlyHost = true;
+            Assert.IsTrue(rig.RunUntil(() => rig.Host.Phase == NetPhase.Lobby, 5));
+            typeof(NetClient).GetMethod("AskResync", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(c, null);   // a gap after the end
+            Assert.IsTrue(rig.RunUntil(() => c.Phase == NetPhase.Lobby, NetClient.LobbyGiveUp + 3), "no answer to the resync: it gives up the raid");
+            Assert.AreEqual(0, rig.Desyncs);
+        }
+
+        [Test]
+        public void MissedTheEnd_RunsTheEndPathOnlyForANetRaidThatLeftPlayingWithoutEnding()
+        {
+            Assert.IsTrue(Hardlight.Runtime.HlGame.MissedTheEnd(true, RaidState.Extracted, false));
+            Assert.IsTrue(Hardlight.Runtime.HlGame.MissedTheEnd(true, RaidState.Lost, false));
+            Assert.IsFalse(Hardlight.Runtime.HlGame.MissedTheEnd(true, RaidState.Playing, false), "still playing");
+            Assert.IsFalse(Hardlight.Runtime.HlGame.MissedTheEnd(true, RaidState.Extracted, true), "the end event already ran");
+            Assert.IsFalse(Hardlight.Runtime.HlGame.MissedTheEnd(false, RaidState.Extracted, false), "solo dispatches every event");
         }
     }
 }
