@@ -83,7 +83,7 @@ namespace Hardlight.Tests
             var r = new Raid(HlTune.Seed, 2, false); var m = r.Mechs[0];
             var c = NetsightBlend.CursorStart(r, 0);
             Assert.AreEqual(m.X, c.x, 1e-4f); Assert.AreEqual(m.Z, c.z, 1e-4f);
-            Assert.AreEqual(r.FloorAt(m.X, m.Z, 1f, m.Y), c.y, 1e-4f, "at the mech's feet");
+            Assert.AreEqual(NetsightBlend.CursorFloor(r, m.X, m.Z), c.y, 1e-4f, "on the map's surface over the mech");
         }
 
         [Test]
@@ -122,6 +122,17 @@ namespace Hardlight.Tests
                 Assert.AreEqual(1f, b, 1e-4f, "eight frames at 60 fps open it whatever the time scale");
             }
             finally { Time.timeScale = was; }
+        }
+    
+        [Test]
+        public void TheCursorStart_UsesTheSameHeightProbeAsAMouseMove()
+        {
+            // review 2026-11-07: under a deck the start used the street and the first nudge the deck top, so a cast changed target
+            var r = new Raid(HlTune.Seed, 1, false); var lv = r.Level;
+            float x = lv.DeckX + lv.DeckW / 2f + 0.5f, z = r.District.Grid.D / 2f + 0.5f;
+            Assert.AreEqual(r.FloorAt(x, z, 1f, NetsightBlend.CursorProbe), NetsightBlend.CursorFloor(r, x, z), 1e-4f);
+            var c = NetsightBlend.CursorStart(r, 0);
+            Assert.AreEqual(NetsightBlend.CursorFloor(r, c.x, c.z), c.y, 1e-4f, "a zero mouse move keeps the cursor where it started");
         }
     }
 }

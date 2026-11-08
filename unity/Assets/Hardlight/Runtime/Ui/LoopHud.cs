@@ -86,7 +86,7 @@ namespace Hardlight.Runtime.Ui
         void Update()
         {
             var r = run.Raid; if (r == null || game.Campaign == null) return;
-            var m = r.Mechs[0];
+            var m = r.Mechs[Mathf.Clamp(run.LocalIdx, 0, r.Mechs.Count - 1)];   // my own mech: a guest keeps their own scrap and armour on the prompt (review 2026-11-07)
             chip.text = r.Plan != null ? LevelPlan.Name(r.Plan.Condition).ToUpperInvariant() : "";
             Chip.gameObject.SetActive(chip.text.Length > 0);
             if (StripLeft > 0 && (StripLeft -= Time.unscaledDeltaTime) <= 0) stripBack.gameObject.SetActive(false);

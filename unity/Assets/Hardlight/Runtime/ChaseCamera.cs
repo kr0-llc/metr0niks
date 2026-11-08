@@ -45,11 +45,16 @@ namespace Hardlight.Runtime
             => open ? Mathf.MoveTowards(cur, 1f, unscaledDt / OpenTime) : Mathf.MoveTowards(cur, 0f, unscaledDt / CloseTime);
 
         // Where the map cursor starts when the map opens: on the local pilot's mech, at its feet (kr0: "the cursor starting on top of mech").
+        // Over the mech's x and z, at the map's own height probe (the top surface the overview shows, a deck over a street).
         public static Vector3 CursorStart(Raid raid, int localIdx)
         {
             var m = raid.Mechs[Mathf.Clamp(localIdx, 0, raid.Mechs.Count - 1)];
-            return new Vector3(m.X, raid.FloorAt(m.X, m.Z, 1f, m.Y), m.Z);
+            return new Vector3(m.X, CursorFloor(raid, m.X, m.Z), m.Z);
         }
+
+        // The one height probe for the map cursor (the start and every mouse move use it, so a cast before and after a nudge agree).
+        public const float CursorProbe = 40f;
+        public static float CursorFloor(Raid raid, float x, float z) => raid.FloorAt(x, z, 1f, CursorProbe);
     }
 
     // Third-person chase camera over the right shoulder of the 6.5 m mech. The mouse orbits it; WASD moves the legs
@@ -95,7 +100,8 @@ namespace Hardlight.Runtime
             bool under = d != null && d.Ray(mechFeet.x, mechFeet.y + 10.5f, mechFeet.z, 0, 1, 0, 12f, out _, out _, out _, out _);
             low = Mathf.MoveTowards(low, under ? 1f : 0f, 2.5f * dt);
             Pivot = mechFeet + Vector3.up * Mathf.Lerp(vp.Height, Mathf.Min(vp.Height, 7.5f), low);
-            var rot = Quaternion.Euler(CameraViews.DeckPitch(Pitch, low), Yaw, 0);   // under a deck the pitch is held to -35..+30 (floor and underside in reach)
+            Pitch = CameraViews.DeckPitch(Pitch, low);   // written back, so walking under a deck while looking down 55 leaves no mouse dead zone (review 2026-11-07)
+            var rot = Quaternion.Euler(Pitch, Yaw, 0);   // under a deck the pitch is held to -35..+30 (floor and underside in reach)
             // the shoulder offset shrinks against a wall at the mech's side
             var right = rot * Vector3.right;
             float shoulder = vp.Shoulder;

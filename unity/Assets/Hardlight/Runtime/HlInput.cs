@@ -78,7 +78,7 @@ namespace Hardlight.Runtime
                         var (cx, cz) = HlControls.MoveFromCamera(Chase.Yaw, d.x, d.y);
                         var c = Net.Cursor + new Vector3(cx, 0, cz);
                         c = ClampCursor(c, raidForCursor);
-                        c.y = raidForCursor != null ? raidForCursor.FloorAt(c.x, c.z, 1f, 40) : c.y;
+                        c.y = raidForCursor != null ? NetsightBlend.CursorFloor(raidForCursor, c.x, c.z) : c.y;
                         Net.Cursor = c;
                     }
                     else Chase.Look(m.delta.ReadValue());

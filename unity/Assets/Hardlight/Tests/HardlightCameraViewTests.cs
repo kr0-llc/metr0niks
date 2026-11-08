@@ -125,8 +125,9 @@ namespace Hardlight.Tests
         public void UnderTheDeck_PitchedUp_TheAimRisesAboveEyeHeightOrMeetsTheUnderside()
         {
             var r = new Raid(HlTune.Seed, 1, false); var feet = UnderDeck(r);
-            var p = AimFrom(r, feet, -35f, out _);
+            var p = AimFrom(r, feet, -35f, out var cam);
             Assert.Greater(p.y, feet.y + r.Move.EyeHeight, $"above eye height or on the deck's underside ({p})");
+            Assert.Greater(cam.y, r.FloorAt(cam.x, cam.z, 0f, cam.y) + 0.5f, $"the lens stays above the street ({cam})");
         }
 
         [Test]
@@ -138,6 +139,33 @@ namespace Hardlight.Tests
             var p = AimFrom(r, feet, 55f, out var cam);
             Assert.Less(p.y, feet.y + 1.5f, $"on the floor ({p})");
             Assert.Greater(p.z - cam.z, 0f, "ahead of the camera");
+        }
+    
+        [Test]
+        public void InTheOpen_PitchedUp_TheLensStaysAboveTheFloor_AndTheAimRises()
+        {
+            var r = new Raid(HlTune.Seed, 1, false); var m = r.Mechs[0];
+            var feet = new Vector3(m.X, m.Y, m.Z);
+            var p = AimFrom(r, feet, -35f, out var cam);
+            Assert.Greater(cam.y, r.FloorAt(cam.x, cam.z, 0f, cam.y) + 0.5f, $"the lens is not under the street ({cam})");
+            Assert.Greater(p.y, feet.y + r.Move.EyeHeight, $"the aim rises ({p})");
+        }
+
+        [Test]
+        public void WalkingUnderADeck_WritesTheDeckClampIntoThePitch_SoTheMouseHasNoDeadZone()
+        {
+            var r = new Raid(HlTune.Seed, 1, false); var feet = UnderDeck(r);
+            var go = new GameObject("pitch test"); var camGo = new GameObject("pitch test cam");
+            try
+            {
+                var cc = go.AddComponent<ChaseCamera>(); cc.Cam = camGo.AddComponent<Camera>();
+                cc.Pitch = 55f;
+                cc.Follow(feet, r.District, 1f);                    // a whole second under the deck: the blend is at 1
+                Assert.AreEqual(CameraViews.DeckPitchHi, cc.Pitch, 1e-3f, "the stored pitch is the one on screen");
+                float before = cc.Pitch; cc.Look(new Vector2(0, 10f));   // the mouse moves up a little
+                Assert.Less(cc.Pitch, before, "the first mouse move turns the view at once");
+            }
+            finally { Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
         }
     }
 }

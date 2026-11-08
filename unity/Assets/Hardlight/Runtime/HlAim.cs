@@ -11,17 +11,11 @@ namespace Hardlight.Runtime
         public const float Reach = 260f;
 
         /// o, d: the camera's position and forward. pivot: the chase camera's pivot over the mech. feet: the mech's feet.
-        /// The ray starts at the pivot's depth, so walls between the lens and the mech never take the shot; when the camera looks
-        /// down that start is held above the mech's feet, so the street in front of the mech is never skipped. If the grid does
-        /// not report the ground, a downward ray meets the floor at FloorAt.
+        /// The ray starts at the pivot's depth, so walls between the lens and the mech never take the shot. If the grid does not
+        /// report the ground (off its edge), a downward ray meets the floor at FloorAt under the point where it comes down.
         public static Vector3 Point(Vector3 o, Vector3 d, Vector3 pivot, Vector3 feet, Raid raid, out bool onEnemy)
         {
-            float skip = Mathf.Max(0f, Vector3.Dot(pivot - o, d));
-            if (d.y < -1e-3f)
-            {
-                float toFeet = (o.y - (feet.y + 0.5f)) / -d.y;          // depth where the ray comes down to just above the feet
-                if (toFeet < skip) skip = Mathf.Max(0f, toFeet - 1f);
-            }
+            float skip = Mathf.Max(0f, Vector3.Dot(pivot - o, d));   // at the pivot's depth the ray is at the pivot's height (the shoulder offset is level), so it never starts below the feet
             float best = Reach; onEnemy = false;
             foreach (var e in raid.Enemies)
             {
