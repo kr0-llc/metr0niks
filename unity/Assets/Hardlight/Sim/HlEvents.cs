@@ -70,8 +70,8 @@ namespace Hardlight.Sim
         VentDump,        // A mech; X..Z; V radius of the cold burst
         WinchHook,       // A mech, B what it caught (0 nothing, 1 drone reeled in, 2 wall or pillar reels the mech, 3 walker reels the mech, 4 pillar torn out); X..Z hook point; G grade; V cable length
         NaniteRepair,    // A mech, B 1 on the first tick after the delay; V armour restored since the last event
-        CrateDropped,    // A crate, B part index in Parts.All; X..Z where the Elite fell
-        CratePicked,     // A mech, B part index; X..Z
+        CrateDropped,    // A crate, B 0 (the item is picked at pickup); X..Z where the Elite fell
+        CratePicked,     // A mech, B item code (SalvageRules); X..Z
         // ---- Netsight hand (the powers' other three)
         PingStart,       // A mech, B enemies caught; X..Z centre; V radius
         Pinged,          // A enemy, B mech; X..Z where it stands; V seconds
@@ -113,6 +113,9 @@ namespace Hardlight.Sim
         EnemyOff,        // A enemy, B kind; X..Z where it stands; V seconds it will stay shut off
         EnemyOn,         // A enemy, B kind; X..Z (it rebooted)
         DroneDown,       // A enemy; X..Z where the shut-off drone landed
+        // ---- the salvage crate item (GDD-D88); appended at the end, never renumber
+        CrateOpened,     // A mech, B item code (1..N a part, 100 Supply, 101 third slot: SalvageRules); X..Z
+        CrateLost,       // A crate id; X..Z (the raid ended with it unopened)
     }
 
     public struct HlEvent

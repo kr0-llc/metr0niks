@@ -529,7 +529,7 @@ namespace Hardlight.Tests
             var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithDev((byte)(DevOps.Set | DevOps.God | DevOps.InfAmmo), DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, true, 5));
             var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
             Assert.AreEqual(inp, back); Assert.AreEqual(inp.DevArg, back.DevArg);
-            Assert.AreEqual(4, HlBuild.Protocol, "a dev byte in each input is a message change");
+            Assert.AreEqual(5, HlBuild.Protocol, "the crate pool in each loadout is a message change (4 was a dev byte in each input)");
         }
 
         [Test]

@@ -21,7 +21,7 @@ namespace Hardlight.Sim
             campaign.Advance(new RaidResult
             {
                 Scrap = m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, Overtime = raid.Overtime, BestCombo = bestCombo,
-                CrateItem = m.CratePart,   // the Elite's salvage crate this pilot carried out (a SalvageRules item code)
+                CrateItem = m.CrateItem,   // the Elite's salvage crate this pilot carried out (a SalvageRules item code)
             });
         }
     }

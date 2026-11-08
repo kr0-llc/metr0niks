@@ -345,7 +345,7 @@ namespace Hardlight.Dev
         {
             var l = new Loadout();
             for (int i = 0; i < l.Fitted.Length; i++) l.Fitted[i] = o.Fitted[i];
-            l.Hand = (byte[])o.Hand.Clone(); System.Array.Copy(o.NetMk, l.NetMk, l.NetMk.Length);
+            l.Hand = (byte[])o.Hand.Clone(); System.Array.Copy(o.NetMk, l.NetMk, l.NetMk.Length); l.CratePool = o.CratePool;
             foreach (var kv in o.Wear) l.Wear[kv.Key] = kv.Value;
             foreach (var kv in o.Mk) l.Mk[kv.Key] = kv.Value;
             return l;

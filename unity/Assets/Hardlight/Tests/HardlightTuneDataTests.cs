@@ -172,9 +172,9 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ProtocolIsFour()
+        public void ProtocolIsFive()
         {
-            Assert.AreEqual(4, HlBuild.Protocol);   // 3: the tune in Setup; 4: the co-op dev bytes in each input
+            Assert.AreEqual(5, HlBuild.Protocol);   // 3: the tune in Setup; 4: the co-op dev bytes in each input; 5: the crate pool in the loadout
         }
 
         [Test]

@@ -291,17 +291,25 @@ namespace Hardlight.Sim
             }
         }
 
-        // ---- the Elite's salvage crate: the first Elite of a raid carries it; where it falls, a mech within PodTake takes it.
-        // Which part: a fixed function of the seed, the level and the carrier's id (no RNG draw). It reaches the garage when
-        // the pilot extracts (CampaignExtensions.Advance); a death loses it with the scrap.
+        // ---- the Elite's salvage crate (GDD-D88): the first Elite (or the boss in an Elite's slot) carries it from its spawn, if any living pilot lacks
+        // an item. Where it falls, the nearest living mech that lacks an item and is within PodTake takes it, and the item is picked then, for
+        // that pilot, from SalvageRules.Pick (its own stream: raid seed, pilot, crate number; the raid's Rng is never drawn). The item reaches
+        // the save when the pilot extracts (CampaignExtensions.Advance); a death loses it with the scrap. Untouched at extract: CrateLost.
+
+        bool crateWanted()
+        {
+            foreach (var q in Mechs) if (!q.Dead && q.Loadout.CratePool != 0) return true;
+            return false;
+        }
 
         void dropCrate(Enemy b)
         {
             if (b.Id != CarrierId || CarrierId <= 0) return;
-            var c = new Crate { Id = ++CrateIds, Part = Parts.IndexOf("nanite"), X = b.X, Y = b.Y, Z = b.Z };
-            Crates.Add(c);
             CarrierId = -1;
-            Emit(HlEv.CrateDropped, c.Id, c.Part, c.X, c.Y, c.Z);
+            if (!crateWanted()) return;
+            var c = new Crate { Id = ++CrateIds, X = b.X, Y = b.Y, Z = b.Z };
+            Crates.Add(c);
+            Emit(HlEv.CrateDropped, c.Id, 0, c.X, c.Y, c.Z);
         }
 
         void updateCrates(float dt)
@@ -311,13 +319,17 @@ namespace Hardlight.Sim
                 var c = Crates[i]; Mech taker = null; float best = HlTune.PodTake * HlTune.PodTake;
                 foreach (var q in Mechs)
                 {
-                    if (q.Dead || Math.Abs(q.Y - c.Y) > 6) continue;
+                    if (q.Dead || q.Loadout.CratePool == 0 || Math.Abs(q.Y - c.Y) > 6) continue;   // a pilot with every item cannot take it
                     float d = Dist2(q.X, q.Z, c.X, c.Z);
                     if (d <= best) { best = d; taker = q; }
                 }
                 if (taker == null) continue;
-                taker.CratePart = c.Part + 1; Crates.RemoveAt(i);
-                Emit(HlEv.CratePicked, taker.Idx, c.Part, c.X, c.Y, c.Z);
+                int item = SalvageRules.Pick(taker.Loadout.CratePool, Seed, taker.Idx, c.Id);
+                Crates.RemoveAt(i);
+                if (item == SalvageRules.NoItem) continue;
+                taker.CrateItem = item;
+                Emit(HlEv.CratePicked, taker.Idx, item, c.X, c.Y, c.Z);
+                Emit(HlEv.CrateOpened, taker.Idx, item, c.X, c.Y, c.Z);
             }
         }
     }

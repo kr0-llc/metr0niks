@@ -518,7 +518,7 @@ namespace Hardlight.Tests
         [Test]
         public void SalvageCrate_TheFirstEliteDropsItWhereItFalls_NobodyElseDoes()
         {
-            var r = Quiet(); var m = r.Mechs[0];
+            var r = Quiet(); var m = r.Mechs[0]; m.Loadout.CratePool = SalvageRules.Pool(CampaignSave.NewCampaign(7));
             var plain = Walker(r, m.X + 20, m.Y, m.Z);
             var elite = Walker(r, m.X + 40, m.Y, m.Z + 20, elite: true);
             var second = Walker(r, m.X + 60, m.Y, m.Z + 30, elite: true);
@@ -528,19 +528,18 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, r.Crates.Count, "the second Elite is not the carrier");
             r.hitEnemy(elite, 9999, 0, HitKind.Light, Grade.None);
             Assert.AreEqual(1, r.Crates.Count); Assert.AreEqual(1, Count(r, HlEv.CrateDropped));
-            Assert.AreEqual(Parts.IndexOf("nanite"), r.Crates[0].Part);
             Assert.AreEqual(elite.X, r.Crates[0].X);
         }
 
         [Test]
-        public void SalvageCrate_AMechWalksIntoIt_AndTakesTheCratePart()
+        public void SalvageCrate_AMechWalksIntoIt_AndTakesAnItem()
         {
-            var r = Quiet(); var m = r.Mechs[0];
+            var r = Quiet(); var m = r.Mechs[0]; m.Loadout.CratePool = SalvageRules.Pool(CampaignSave.NewCampaign(7));
             var elite = Walker(r, m.X + 3, m.Y, m.Z, elite: true);
             r.hitEnemy(elite, 9999, 0, HitKind.Light, Grade.None);
             r.Step(null);
             Assert.AreEqual(1, Count(r, HlEv.CratePicked)); Assert.AreEqual(0, r.Crates.Count);
-            Assert.AreEqual(Parts.IndexOf("nanite") + 1, m.CratePart);   // replaced by the random pick in the crate commit (GDD-D88)
+            Assert.IsTrue(SalvageRules.IsItem(m.CrateItem));
         }
 
         // ---- determinism, hashes and the autopilot

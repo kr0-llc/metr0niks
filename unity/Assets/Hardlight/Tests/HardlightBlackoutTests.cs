@@ -60,7 +60,7 @@ namespace Hardlight.Tests
             Assert.AreEqual((int)HlEv.JetDenied + 1, (int)HlEv.EnemyOff);
             Assert.AreEqual((int)HlEv.JetDenied + 2, (int)HlEv.EnemyOn);
             Assert.AreEqual((int)HlEv.JetDenied + 3, (int)HlEv.DroneDown);
-            Assert.AreEqual((int)HlEv.DroneDown, Enum.GetValues(typeof(HlEv)).Length - 1, "nothing after them");
+            Assert.AreEqual((int)HlEv.DroneDown + 2, Enum.GetValues(typeof(HlEv)).Length - 1, "only the two crate events (GDD-D88) come after them");
         }
 
         // ---- shut-off

@@ -37,7 +37,7 @@ namespace Hardlight.Sim
         public readonly Bandwidth Bw = new Bandwidth();   // this pilot's own Netsight meter (GDD-D79)
         public float BeamE = -1, BeamCool; public bool BeamLock, Beaming;   // plasma cutter (heavy arm): energy seconds left (-1 = not yet filled), time to the next hit, locked out until full, beam on
         public float AbilCd, UnhitT, NaniteAcc;           // Pack A: shoulder active cooldown; seconds since damage and the repair not yet reported (Nanite core)
-        public int CratePart;                             // Pack A: the salvage crate this pilot carries, as a Parts.All index + 1 (0 none)
+        public int CrateItem;                             // the salvage crate's item this pilot picked up (a SalvageRules item code, 0 none); saved at extract, lost with a death (GDD-D88)
         public float LandCd;                              // seconds left in which a further landing does not hurt (the largest hit of a pair counts)
         public float Taken, Overclock;                    // damage taken this raid (wear); Overclock pod time left
         public float Speed => (float)Math.Sqrt(Vx * Vx + Vz * Vz);
@@ -80,8 +80,8 @@ namespace Hardlight.Sim
 
     // A mortar shell in flight (Pack A): lands at X, Y, Z when T runs out.
     public struct Shell { public float X, Y, Z, T; public int By, Idx; }
-    // The Elite's salvage crate (Pack A): sits where it fell until a mech takes it. Part is a Parts.All index.
-    public sealed class Crate { public int Id, Part; public float X, Y, Z; }
+    // The Elite's salvage crate: sits where it fell until a mech that lacks an item takes it; the item is picked then, for the taker (RaidItems.updateCrates).
+    public sealed class Crate { public int Id; public float X, Y, Z; }
 
     public struct Orb { public float X, Y, Z, Vx, Vy, Vz, Life, Dmg; public int From; }
     // A scrap cube. Worth: what it banks. Source: a RaidStats.Src.
@@ -115,6 +115,7 @@ namespace Hardlight.Sim
         public float SpawnT, Breather = 1f, WaveT, ExitT, TailT;   // TailT: seconds the queue has been empty with enemies still alive   // wave 1 drops 1 s after insertion
         public bool Done;
         public int Banked, EnemyIds, Spawned;
+        public int CratesLeft;                            // crates still on the street at the extract (view only, not hashed: the report says so)
         public int CarrierId, CrateIds;                   // Pack A: the Elite that carries the salvage crate (0 none yet); crate ids
         public readonly HlMoveTune Move;                  // movement and combat numbers (defaults = HlTune); hashed when changed
         public readonly float MechSpeed;                  // per raid (a 6 / 8 / 10 m/s sweep passes its own), hashed
@@ -614,6 +615,9 @@ namespace Hardlight.Sim
             foreach (var s in Scraps) { var q = nearestPlayer(s.X, s.Z) ?? Mechs[0]; q.Scrap += s.Worth; }
             Scraps.Clear();
             Banked = 0; foreach (var q in Mechs) Banked += q.Scrap;
+            CratesLeft = Crates.Count;
+            foreach (var c in Crates) Emit(HlEv.CrateLost, c.Id, 0, c.X, c.Y, c.Z);   // a crate nobody opened is left behind
+            Crates.Clear();
             State = RaidState.Extracted;
             Emit(HlEv.Extracted, Banked);
         }
@@ -753,7 +757,7 @@ namespace Hardlight.Sim
         {
             var e = new Enemy { Id = ++EnemyIds, Kind = kind, Elite = elite, X = x, Z = z, Dropping = true, Head = (float)Math.PI * 1.5f };
             e.DmgMul = LevelScale.Dmg(Rules, LevelNo) * (e.Elite ? HlTune.EliteDmg : 1f);
-            if ((e.Elite || kind == EnemyKind.Boss) && CarrierId == 0) CarrierId = e.Id;   // the first Elite or boss of the raid carries the salvage crate (Pack A)
+            if ((e.Elite || kind == EnemyKind.Boss) && CarrierId == 0 && crateWanted()) CarrierId = e.Id;   // the first Elite or boss carries the salvage crate, if any living pilot lacks an item (GDD-D88)
             if (kind == EnemyKind.Drone) { e.Hp = Move.DroneHp * LevelScale.DroneHp(Rules, LevelNo); e.R = HlTune.DroneRadius; e.H = 2f; e.Y = floorY + HlTune.DroneHover + HlTune.DropHeight * 0.6f; }
             else if (kind >= EnemyKind.Sniper)
             {
@@ -898,7 +902,7 @@ namespace Hardlight.Sim
                 if (p.PingCd > 0) { h.U(0x91C); h.F(p.PingCd); } if (p.LandCd > 0) { h.U(0x1A4D); h.F(p.LandCd); }
                 if (p.Stats.Nanite) { h.F(p.UnhitT); h.F(p.NaniteAcc); }
                 if (p.Stats.Heavy == HeavyKind.Plasma) { h.U(0xBEA); h.F(p.BeamE); h.F(p.BeamCool); h.B(p.BeamLock); h.B(p.Beaming); }
-                if (p.CratePart != 0) h.U((ulong)p.CratePart);
+                if (p.CrateItem != 0) h.U((ulong)p.CrateItem);
             }
             foreach (var e in Enemies)
             {
@@ -915,7 +919,7 @@ namespace Hardlight.Sim
             foreach (var o in Orbs) { h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.Vx); h.F(o.Vy); h.F(o.Vz); h.F(o.Life); h.F(o.Dmg); }
             foreach (var s in Scraps) { h.F(s.X); h.F(s.Y); h.F(s.Z); h.F(s.Vx); h.F(s.Vy); h.F(s.Vz); h.B(s.Settled); h.U((ulong)s.Worth); h.U((ulong)s.Source); }
             if (Shells.Count > 0) { h.U((ulong)Shells.Count); foreach (var sh in Shells) { h.F(sh.X); h.F(sh.Y); h.F(sh.Z); h.F(sh.T); h.U((ulong)sh.By); h.U((ulong)sh.Idx); } }
-            if (Crates.Count > 0) { h.U((ulong)Crates.Count); foreach (var cr in Crates) { h.U((ulong)cr.Id); h.U((ulong)cr.Part); h.F(cr.X); h.F(cr.Y); h.F(cr.Z); } }
+            if (Crates.Count > 0) { h.U((ulong)Crates.Count); foreach (var cr in Crates) { h.U((ulong)cr.Id); h.F(cr.X); h.F(cr.Y); h.F(cr.Z); } }
             if (!Move.IsDefault) Move.Hash(ref h);
             if (Dev.Any || Dev.Used) Dev.Hash(ref h);   // dev switches or a co-op dev input only: a normal raid hashes as it always did
             h.U(District.Hash());
