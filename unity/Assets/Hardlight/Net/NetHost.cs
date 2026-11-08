@@ -189,7 +189,7 @@ namespace Hardlight.Netplay
             return s.DevOp != 0 ? s : s.WithDev(s.DevFlags, old.DevOp, old.DevArg);
         }
 
-        /// The crew Flag (protocol 5) when a newer sample s replaces old at the same tick: the older press is kept (the sender is
+        /// The crew Flag (protocol 6) when a newer sample s replaces old at the same tick: the older press is kept (the sender is
         /// authoritative: that press was already echoed on the host's screen). Both carrying one cannot happen in play (presses are 15 ticks
         /// apart, a delay step is at most 8), but the older still wins. Its press point comes along unless s casts a hand slot (Px..Pz then
         /// hold the cast: a map flag shares that map cursor, a crosshair flag falls back to the aim point with FlagAtP cleared).

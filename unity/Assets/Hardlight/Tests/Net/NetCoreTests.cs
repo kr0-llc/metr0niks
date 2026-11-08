@@ -30,7 +30,7 @@ namespace Hardlight.Tests
             public Func<Raid, int> Probe;
             public readonly Dictionary<NetPeer, Dictionary<int, int>> Probes = new Dictionary<NetPeer, Dictionary<int, int>>();
             public InputLog HostLog;                                         // every frame the host stepped, from its own Setup
-            // the crew Flag (protocol 5): a press queued for the host's or the guest's next sample; each machine feeds its own FlagBoard
+            // the crew Flag (protocol 6): a press queued for the host's or the guest's next sample; each machine feeds its own FlagBoard
             public readonly Queue<PilotInput> HostFlag = new Queue<PilotInput>(), GuestFlag = new Queue<PilotInput>();
             public readonly Dictionary<NetPeer, Hardlight.Runtime.FlagBoard> Boards = new Dictionary<NetPeer, Hardlight.Runtime.FlagBoard>();
             int n1, n2;
@@ -645,7 +645,7 @@ namespace Hardlight.Tests
             Assert.IsTrue(replay.Dev.Used);
         }
 
-        // ---- the crew Flag (GDD-D91; protocol 5): view-only bytes in each input, the same board on every machine
+        // ---- the crew Flag (GDD-D91; protocol 6): view-only bytes in each input, the same board on every machine
 
         static Hardlight.Runtime.Flag FirstFlag(Rig rig, NetPeer p) => rig.Boards.TryGetValue(p, out var b) && b.Count > 0 ? b.Live[0] : null;
 
@@ -700,14 +700,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Lobby_AProtocol4PeerIsRefused()
+        public void Lobby_AProtocol5PeerIsRefused()
         {
             var rig = new Rig(); var ct = rig.Net.Client(rig.Wires[rig.Host]); rig.Run(0.2);
-            ct.Send(0, new W(MsgKind.Hello).Str(rig.Cfg.Build ?? HlBuild.Id).I(4).Str("old4").Str("Protocol 4 guest").Done());
+            ct.Send(0, new W(MsgKind.Hello).Str(rig.Cfg.Build ?? HlBuild.Id).I(5).Str("old5").Str("Protocol 5 guest").Done());
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
             Assert.IsTrue(rejected, "a build without the flag bytes is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
-            Assert.AreEqual(5, HlBuild.Protocol);
+            Assert.AreEqual(6, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
         }
     }
 }
