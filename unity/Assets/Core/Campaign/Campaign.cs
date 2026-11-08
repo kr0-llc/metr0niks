@@ -37,7 +37,7 @@ namespace Metr0niks.Core
             if (Loadout.HandValid(Save.Hand)) l.Hand = (byte[])Save.Hand.Clone();
             for (int id = 0; id < l.NetMk.Length && Save.NetMk != null && id < Save.NetMk.Length; id++) l.NetMk[id] = (byte)Math.Max(1, Math.Min(3, (int)Save.NetMk[id]));
             foreach (var o in Save.Owned) { l.Wear[o.Id] = o.Wear; l.Mk[o.Id] = o.Mk; }
-            l.CratePool = SalvageRules.Pool(Save);
+            l.CratePool = Save.CrateTaken ? 0UL : SalvageRules.Pool(Save);   // one crate item per climb (GDD-D92): once taken, this climb's raids carry no crate
             return l;
         }
 
@@ -157,7 +157,7 @@ namespace Metr0niks.Core
         public void Advance(RaidResult res)
         {
             Save.Bank = Math.Min(Rules.MaxBank, Save.Bank + res.Scrap);
-            if (res.CrateItem != 0) SalvageRules.Apply(Save, res.CrateItem);   // the salvage crate's item: owned free (a death never reaches here)
+            if (res.CrateItem != 0) { SalvageRules.Apply(Save, res.CrateItem); Save.CrateTaken = true; }   // the salvage crate's item: owned free (a death never reaches here); no more crates this climb
             float wear = Rules.WearShare * res.Taken / Math.Max(1f, res.MaxArmor);
             foreach (var id in Save.Fitted)
             {
@@ -168,7 +168,7 @@ namespace Metr0niks.Core
             var r = Save.Records; r.Extracts++; r.MostBanked = Math.Max(r.MostBanked, res.Scrap);
             if (res.Overtime) r.Overtimes++;
             r.BestCombo = Math.Max(r.BestCombo, res.BestCombo);
-            if (Save.Level >= Rules.MaxLevel) { r.ClimbsComplete++; Save.Level = 1; }
+            if (Save.Level >= Rules.MaxLevel) { r.ClimbsComplete++; Save.Level = 1; Save.CrateTaken = false; }   // a new climb may carry a crate again
             else { Save.Level++; Save.Highest = Math.Max(Save.Highest, Save.Level); }
         }
 
@@ -179,7 +179,9 @@ namespace Metr0niks.Core
         public void Lose(int? resetLevel = null)
         {
             Save.InRaid = false; Save.Records.Deaths++;
+            int before = Save.Level;
             Save.Level = Math.Max(1, Math.Min(resetLevel ?? Rules.DeathResetLevel, Save.Level));
+            if (Save.Level < before) Save.CrateTaken = false;   // the climb is lost: the next one may carry a crate (the item itself was lost with the death)
         }
 
         // On load: a raid left without an end event counts as a death.

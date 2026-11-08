@@ -34,6 +34,7 @@ namespace Metr0niks.Core.Tests
             var s = Rich(); var v3 = CampaignCode.Encode(s);
             var all = System.Convert.FromBase64String(Pad(v3.Substring(4)));
             var body = new List<byte>(all); body.RemoveRange(body.Count - 4, 4);
+            body.RemoveAt(body.Count - 1);                   // a version 2 code has no crate-taken flag
             int at = body.Count - (4 + 1 + 1);               // before the four NetMk bytes, Supply flag and HandOpen
             body.InsertRange(at, new byte[] { 1, (byte)Parts.IndexOf("nanite") });   // salvaged: one part
             body[0] = 2;
@@ -43,6 +44,19 @@ namespace Metr0niks.Core.Tests
             Assert.IsNull(CampaignCode.Decode(code, RulesProfile.Default, out var b));
             Assert.AreEqual(s.Bank, b.Bank); CollectionAssert.AreEqual(s.Fitted, b.Fitted); Assert.AreEqual(s.Owned.Count, b.Owned.Count);
             Assert.AreEqual(CampaignSave.CurrentVersion, b.Version);
+        }
+        [Test] public void TheCrateTakenFlag_RoundTripsInTheCode_AndAnOlderCodeReadsItFalse()
+        {
+            var s = Rich(); s.CrateTaken = true;
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out var b)); Assert.IsTrue(b.CrateTaken);
+            s.CrateTaken = false; Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out b)); Assert.IsFalse(b.CrateTaken);
+            // a version 3 code is the v4 body without the last byte
+            s.CrateTaken = true; var all = System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)));
+            var body = new List<byte>(all); body.RemoveRange(body.Count - 4, 4); body.RemoveAt(body.Count - 1); body[0] = 3;
+            uint h = 2166136261u; foreach (var x in body) { h ^= x; h *= 16777619u; }
+            for (int i = 0; i < 4; i++) body.Add((byte)(h >> (8 * i)));
+            var v3 = "HL1-" + System.Convert.ToBase64String(body.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            Assert.IsNull(CampaignCode.Decode(v3, RulesProfile.Default, out b)); Assert.IsFalse(b.CrateTaken);
         }
         static string Pad(string t) { t = t.Replace('-', '+').Replace('_', '/'); return t.PadRight((t.Length + 3) / 4 * 4, '='); }
         [Test] public void ACode_IsShortAndCopyable()

@@ -273,5 +273,20 @@ namespace Hardlight.Tests
             Assert.AreEqual(1, r.Enemies.Count, "the first drop of the wave");
             Assert.AreEqual(EnemyKind.Boss, r.Enemies[0].Kind); Assert.AreEqual(r.Enemies[0].Id, r.CarrierId);
         }
+
+        [Test]
+        public void OneCratePerClimb_TheSecondRaidHasNoCarrierAndNoDrop_ANewClimbHasOneAgain()
+        {
+            var camp = new Campaign(CampaignSave.NewCampaign(7), P); camp.BeginRaid();
+            var r1 = RaidOf(camp.ToLoadout()); var c = Dropped(r1); StandOn(r1.Mechs[0], c); r1.Step(null);
+            camp.Advance(r1, 0);
+            Assert.IsTrue(camp.Save.CrateTaken);
+            var r2 = RaidOf(camp.ToLoadout()); var m = r2.Mechs[0]; var e = Elite(r2, m.X + 30, m.Y, m.Z); Kill(r2, e); r2.Step(null);
+            Assert.AreEqual(0, r2.Crates.Count); Assert.AreEqual(0, Count(r2, HlEv.CrateDropped));
+            camp.Save.Level = P.MaxLevel; camp.Save.Highest = P.MaxLevel; camp.BeginRaid();
+            camp.Advance(new RaidResult { Scrap = 1, MaxArmor = 100 });   // the climb is finished
+            var r3 = RaidOf(camp.ToLoadout()); var m3 = r3.Mechs[0]; var e3 = Elite(r3, m3.X + 30, m3.Y, m3.Z); Kill(r3, e3);
+            Assert.AreEqual(1, r3.Crates.Count, "a new climb carries a crate again");
+        }
     }
 }

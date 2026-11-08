@@ -33,6 +33,9 @@ namespace Metr0niks.Core
         // What a salvage crate gave that the garage has not shown yet: part ids, "supply", "slot3" (GDD-D88). Drives the "New" chip.
         // A version 2 save's Salvaged list is no longer read (JsonUtility drops the field; owned parts stay owned).
         public List<string> NewIds = new List<string>();
+        // GDD-D92: a crate item has been extracted in this climb, so later raids of the climb carry no crate. Cleared when a climb ends (finished, or
+        // a death that drops the level). A missing field reads false, so no version bump; the resume code carries it (version 4), or pasting a code would be a second crate.
+        public bool CrateTaken;
         public const string NewSupply = "supply", NewSlot3 = "slot3";
 
         public static CampaignSave NewCampaign(int climbSeed)

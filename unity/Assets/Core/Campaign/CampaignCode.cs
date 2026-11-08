@@ -14,7 +14,7 @@ namespace Metr0niks.Core
     public static class CampaignCode
     {
         public const string Prefix = "HL1-";
-        const byte Version = 3;   // 3 drops the salvaged-parts list (GDD-D88); 2 (GDD-D79) appends the Netsight levels (ids 1, 3, 4, 5), Supply unlocked and the open hand slots; version 1 codes still read, with the defaults
+        const byte Version = 4;   // 4 appends the crate-taken flag (GDD-D92; older codes read it false); 3 drops the salvaged-parts list (GDD-D88); 2 (GDD-D79) appends the Netsight levels (ids 1, 3, 4, 5), Supply unlocked and the open hand slots; version 1 codes still read, with the defaults
 
         static readonly int[] NetIds = { NetsightRules.Blackout, NetsightRules.Ping, NetsightRules.Decoy, NetsightRules.Supply };
 
@@ -34,6 +34,7 @@ namespace Metr0niks.Core
             foreach (int id in NetIds) w.Write(s.NetMk != null && s.NetMk.Length == NetsightRules.IdCount ? s.NetMk[id] : (byte)1);
             w.Write((byte)(s.NetUnlocked != null && s.NetUnlocked.Length == NetsightRules.IdCount && s.NetUnlocked[NetsightRules.Supply] ? 1 : 0));
             w.Write((byte)s.HandOpen);
+            w.Write((byte)(s.CrateTaken ? 1 : 0));
             w.Flush();
             var body = ms.ToArray();
             var all = new byte[body.Length + 4]; Array.Copy(body, all, body.Length);
@@ -79,6 +80,7 @@ namespace Metr0niks.Core
                     foreach (int id in NetIds) s.NetMk[id] = r.ReadByte();
                     s.NetUnlocked[NetsightRules.Supply] = r.ReadByte() != 0;
                     s.HandOpen = r.ReadByte();
+                    if (ver >= 4) s.CrateTaken = r.ReadByte() != 0;
                 }
                 if (r.BaseStream.Position != r.BaseStream.Length) return "The code has extra data; copy it again whole.";
                 if (!Loadout.HandValid(s.Hand)) s.Hand = Loadout.MigrateHand(s.Hand);   // a code from before the Structural mark left (id 2) reads as the next power in

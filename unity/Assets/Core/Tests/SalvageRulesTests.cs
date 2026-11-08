@@ -199,5 +199,57 @@ namespace Metr0niks.Core.Tests
             Assert.DoesNotThrow(() => SalvageRules.Pool(s));
             Assert.IsTrue(SalvageRules.Apply(s, SalvageRules.Slot3Item), "the other items still apply");
         }
+
+        // ---- one crate item per climb (GDD-D92)
+
+        [Test]
+        public void ACrateItemExtracted_SetsTheFlag_AndTheNextRaidHasNoPool()
+        {
+            var c = new Campaign(Fresh(), P); Assert.AreNotEqual(0UL, c.ToLoadout().CratePool);
+            c.BeginRaid(); c.Advance(new RaidResult { Scrap = 1, MaxArmor = 100, CrateItem = SalvageRules.PartItem("rail") });
+            Assert.IsTrue(c.Save.CrateTaken); Assert.AreEqual(0UL, c.ToLoadout().CratePool, "the second raid of the climb carries no crate");
+        }
+
+        [Test]
+        public void AnExtractWithoutACrateItem_LeavesTheFlagDown()
+        {
+            var c = new Campaign(Fresh(), P); c.BeginRaid(); c.Advance(new RaidResult { Scrap = 1, MaxArmor = 100 });
+            Assert.IsFalse(c.Save.CrateTaken); Assert.AreNotEqual(0UL, c.ToLoadout().CratePool);
+        }
+
+        [Test]
+        public void ANewClimb_CarriesACrateAgain()
+        {
+            var c = new Campaign(Fresh(), P); c.Save.Level = P.MaxLevel; c.Save.Highest = P.MaxLevel; c.BeginRaid();
+            c.Advance(new RaidResult { Scrap = 1, MaxArmor = 100, CrateItem = SalvageRules.PartItem("rail") });
+            Assert.AreEqual(1, c.Save.Level, "the climb finished"); Assert.IsFalse(c.Save.CrateTaken); Assert.AreNotEqual(0UL, c.ToLoadout().CratePool);
+            Assert.IsTrue(c.Owns("rail"), "the item itself is kept");
+        }
+
+        [Test]
+        public void ADeath_LosesTheItem_SoTheFlagStaysUnset()
+        {
+            var c = new Campaign(Fresh(), P); c.BeginRaid(); c.Lose();
+            Assert.IsFalse(c.Save.CrateTaken); Assert.IsFalse(c.Owns("rail"));
+        }
+
+        [Test]
+        public void ADeathThatLosesTheClimb_ClearsTheFlag_ForTheNextClimb()
+        {
+            var c = new Campaign(Fresh(), P); c.Save.Level = 3; c.Save.Highest = 3; c.Save.CrateTaken = true; c.BeginRaid(); c.Lose();
+            Assert.AreEqual(1, c.Save.Level); Assert.IsFalse(c.Save.CrateTaken);
+            var d = new Campaign(Fresh(), P); d.Save.CrateTaken = true; d.BeginRaid(); d.Lose();
+            Assert.IsTrue(d.Save.CrateTaken, "a death on level 1 does not end a climb");
+        }
+
+        [Test]
+        public void TheFlag_SurvivesTheSaveFile_AndAnOldFileReadsItFalse()
+        {
+            var s = Fresh(); s.CrateTaken = true;
+            var back = UnityEngine.JsonUtility.FromJson<CampaignSave>(UnityEngine.JsonUtility.ToJson(s)); back.Migrate();
+            Assert.IsTrue(back.CrateTaken); Assert.IsNull(back.Validate(P));
+            var old = UnityEngine.JsonUtility.FromJson<CampaignSave>(UnityEngine.JsonUtility.ToJson(Fresh()).Replace("\"CrateTaken\":false,", "").Replace(",\"CrateTaken\":false", ""));
+            Assert.IsFalse(old.CrateTaken);
+        }
     }
 }
