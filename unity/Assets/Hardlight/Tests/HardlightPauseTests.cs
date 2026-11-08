@@ -30,10 +30,30 @@ namespace Hardlight.Tests
         [Test]
         public void ThePause_SaysDoneOnceTheContractIsPaid()
         {
-            var r = With(Contract.FullCombo); r.ContractDone = true;
+            var r = With(Contract.FullCombo); r.ContractDone = true; r.Stats.At(0, 1).ScrapContract = 17;
             p.Fill(r, 0);
             Assert.AreEqual("DONE", p.ContractStatus.text);
-            StringAssert.Contains("Paid", p.Reward.text);
+            StringAssert.Contains("Paid: +17", p.Reward.text);
+        }
+
+        [Test]
+        public void APilotWhoWasDownWhenItPaid_IsNotToldPaid()
+        {
+            var r = new Raid(HlTune.Seed, 2, false, HlTune.Seed, HlTune.MechSpeed, null, 1, new LevelPlan { Level = 1, Contract = Contract.FullCombo });
+            r.ContractDone = true; r.Stats.At(0, 1).ScrapContract = 15; r.Mechs[1].Dead = true;
+            p.Fill(r, 1, true);
+            StringAssert.DoesNotContain("Paid", p.Reward.text);
+        }
+
+        [Test]
+        public void InNetPlay_ThePauseSaysTheRaidKeepsRunning_UnderALighterDim()
+        {
+            var r = With(Contract.BringItDown);
+            p.Fill(r, 0, true);
+            StringAssert.Contains("The raid keeps running", p.NetLine.text);
+            Assert.AreEqual(PauseScreen.ShadeNet, p.Shade.color.a, 1e-4f);
+            p.Fill(r, 0, false);
+            Assert.AreEqual("", p.NetLine.text); Assert.AreEqual(PauseScreen.ShadeSolo, p.Shade.color.a, 1e-4f);
         }
 
         [Test]

@@ -16,7 +16,9 @@ namespace Hardlight.Runtime.Ui
         HlGame game;
         public RectTransform Root { get; private set; }     // the juicer slides this in
         public RectTransform Card { get; private set; }     // the contract card
-        public Text ContractName, ContractDesc, ContractStatus, Reward, LevelLine, Controls, Warning;
+        public Text ContractName, ContractDesc, ContractStatus, Reward, LevelLine, Controls, Warning, NetLine;
+        public Image Shade { get; private set; }
+        public const float ShadeSolo = 0.55f, ShadeNet = 0.22f;   // co-op keeps running under the menu: a lighter dim
         public HlUi.Bar Progress;
         Button resume, settings, abandon, confirm, keep;
         public GameObject Default => resume.gameObject;
@@ -32,11 +34,12 @@ namespace Hardlight.Runtime.Ui
         void Build()
         {
             var root = HlUi.Node(transform, "Pause");
-            HlUi.Img(root, "Shade", null, new Color(0.06f, 0.05f, 0.13f, 0.55f), Vector2.zero, new Vector2(4000, 3000), new Vector2(0.5f, 0.5f));
+            Shade = HlUi.Img(root, "Shade", null, new Color(0.06f, 0.05f, 0.13f, ShadeSolo), Vector2.zero, new Vector2(4000, 3000), new Vector2(0.5f, 0.5f));
             Root = HlUi.Node(root, "Panels");
             // left: the menu
             var menu = HlUi.Img(Root, "Menu", HlUi.Panel, HlUi.Paper, new Vector2(-520, 40), new Vector2(560, 640), new Vector2(0.5f, 0.5f)).rectTransform;
             HlUi.Label(menu, "PAUSED", 84, HlUi.Ink0, new Vector2(0, 236), new Vector2(520, 100), TextAnchor.MiddleCenter, true);
+            NetLine = HlUi.Label(menu, "", 26, PInk.Pink, new Vector2(0, 182), new Vector2(520, 34), TextAnchor.MiddleCenter, true);
             resume = HlUi.Button(menu, "RESUME", new Vector2(0, 110), new Vector2(440, 84), PInk.Pink, () => game?.SetPaused(false), 44);
             settings = HlUi.Button(menu, "SETTINGS", new Vector2(0, 10), new Vector2(440, 72), HlUi.Dark, () => { if (game != null) game.SettingsOpen = true; }, 34);
             abandon = HlUi.Button(menu, "ABANDON RAID", new Vector2(0, -86), new Vector2(440, 72), HlUi.Dark, () => SetConfirm(true), 34);
@@ -75,9 +78,12 @@ namespace Hardlight.Runtime.Ui
         }
 
         // Reads the live raid for the local pilot.
-        public void Fill(Raid r, int localIdx)
+        public void Fill(Raid r, int localIdx, bool net = false)
         {
             var rules = r.Rules;
+            int me = Mathf.Clamp(localIdx, 0, r.Mechs.Count - 1);
+            var sc = Shade.color; sc.a = net ? ShadeNet : ShadeSolo; Shade.color = sc;
+            NetLine.text = net ? $"The raid keeps running · armour {r.Mechs[me].Armor:0}" : "";
             if (r.Plan != null)
             {
                 var c = r.Plan.Contract; int goal = LevelPlan.Goal(rules, c);
@@ -86,8 +92,8 @@ namespace Hardlight.Runtime.Ui
                 ContractStatus.text = r.ContractDone ? "DONE" : ContractFailed(r) ? "FAILED" : "";
                 ContractStatus.color = r.ContractDone ? PInk.Hex("1aa89c") : PInk.Pink;
                 Progress.Set(r.ContractProgress, r.ContractProgress, Mathf.Max(1, goal), true, LevelPlan.Progress(c, r.ContractProgress, goal));
-                int pay = LevelPlan.Pay(rules, r.LevelNo);
-                Reward.text = r.ContractDone ? $"Paid: +{pay} scrap into this raid's scrap." : $"Reward: +{pay} scrap into this raid's scrap, kept only if you extract.";
+                int pay = LevelPlan.Pay(rules, r.LevelNo), paidMe = me < r.Stats.Players.Length ? r.Stats.Total(me).ScrapContract : 0;
+                Reward.text = r.ContractDone && paidMe > 0 ? $"Paid: +{paidMe} scrap into your raid scrap." : r.ContractDone ? "Done: paid to the pilots who were standing." : $"Reward: +{pay} scrap into this raid's scrap, kept only if you extract.";
                 LevelLine.text = $"<b>LEVEL {r.LevelNo}</b>  ·  wave {Mathf.Max(1, r.Wave)}  ·  seed {r.Seed}\n<b>{LevelPlan.Name(r.Plan.Condition)}</b>: {LevelPlan.Desc(r.Plan.Condition)}\n<b>Twist</b>: {LevelPlan.Desc(r.Plan.Twist)}";
             }
             else
@@ -96,7 +102,7 @@ namespace Hardlight.Runtime.Ui
                 Progress.Set(0, 0, 1, true, "");
                 LevelLine.text = $"<b>LEVEL {r.LevelNo}</b>  ·  wave {Mathf.Max(1, r.Wave)}  ·  seed {r.Seed}";
             }
-            var m = r.Mechs[Mathf.Clamp(localIdx, 0, r.Mechs.Count - 1)];
+            var m = r.Mechs[me];
             Controls.text = ControlsLine(m.Loadout);
         }
 

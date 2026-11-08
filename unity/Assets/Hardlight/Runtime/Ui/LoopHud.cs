@@ -26,7 +26,7 @@ namespace Hardlight.Runtime.Ui
         public static LoopHud Create(HlGame g, HlRunner r)
         {
             var c = HlUi.Canvas("HlLoopHud", 12); if (g != null) c.transform.SetParent(g.transform, false);
-            var s = c.gameObject.AddComponent<LoopHud>(); s.game = g; s.run = r; s.Build(); return s;
+            var s = c.gameObject.AddComponent<LoopHud>(); s.game = g; s.run = r; s.Build(); if (s.isActiveAndEnabled) s.Listen(true); return s;   // OnEnable ran before run was set
         }
 
         readonly System.Collections.Generic.List<Vector2> placedTags = new System.Collections.Generic.List<Vector2>();
@@ -51,8 +51,16 @@ namespace Hardlight.Runtime.Ui
             timer = HlUi.Label(chooseRoot, "", 40, HlUi.Ink0, new Vector2(0, -140), new Vector2(1100, 60), TextAnchor.MiddleCenter, true);
         }
 
-        void OnEnable() { if (run != null) run.SimEvent += OnSim; }
-        void OnDisable() { if (run != null) run.SimEvent -= OnSim; StripLeft = 0; if (stripBack != null) stripBack.gameObject.SetActive(false); }
+        bool listening;
+        public bool Listening => listening;
+        void Listen(bool on)
+        {
+            if (run == null || on == listening) return;
+            if (on) run.SimEvent += OnSim; else run.SimEvent -= OnSim;
+            listening = on;
+        }
+        void OnEnable() { Listen(true); }
+        void OnDisable() { Listen(false); StripLeft = 0; if (stripBack != null) stripBack.gameObject.SetActive(false); }
 
         // A contract step, done or failed puts the strip up for StripTime seconds.
         public void OnSim(HlEvent e)

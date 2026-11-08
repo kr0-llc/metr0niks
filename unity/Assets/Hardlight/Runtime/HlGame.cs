@@ -318,7 +318,7 @@ namespace Hardlight.Runtime
         {
             if (pause == null) return;
             if (on != pause.gameObject.activeSelf) { pause.Show(on); pauseFillT = 0; }
-            if (on && (pauseFillT -= Time.unscaledDeltaTime) <= 0) { pause.Fill(run.Raid, run.LocalIdx); pauseFillT = 0.25f; }   // co-op keeps running under the menu
+            if (on && (pauseFillT -= Time.unscaledDeltaTime) <= 0) { pause.Fill(run.Raid, run.LocalIdx, run.NetLive); pauseFillT = 0.25f; }   // co-op keeps running under the menu
         }
 
         void OnGUI()
