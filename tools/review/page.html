@@ -16,25 +16,43 @@
 :root[data-theme="dark"] {
   --paper: #111116; --card: #1b1b22; --ink: #ecebe6; --muted: #9a9aa3; --line: #2d2d36;
   --pink-ink: #ff7ab4; --cyan: #4cc7dc; --keep: #4fc07f; --fix: #f0a84a; --drop: #ff6b78; --chip: #26262f; color-scheme: dark }
-body { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--body); }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--body); }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bar); }
 .wrap { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bar); color: var(--bar-fg); border-bottom: 1px solid var(--line); }
-header .wrap { padding-block: 12px 0; display: grid; gap: 10px; }
-.brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.brand h1 { font: 800 28px/1 var(--display); letter-spacing: .02em; margin: 0; text-transform: uppercase; }
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bar); color: var(--bar-fg); border-bottom: 1px solid var(--line); }
+header .wrap { max-width: none; padding-block: 10px; display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: 12px; }
+.brand h1 { font: 800 26px/1 var(--display); letter-spacing: .02em; margin: 0; text-transform: uppercase; white-space: nowrap; }
 .brand h1 .z { color: var(--pink); }
-.brand .meta { font: 12px var(--mono); opacity: .7; }
+.meta { font: 12px var(--mono); opacity: .7; }
 .status { margin-left: auto; font: 12px var(--mono); padding: 2px 8px; border: 1px solid currentColor; border-radius: 3px; opacity: .85; }
-nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
-nav button { flex: none; background: none; border: 0; color: inherit; opacity: .65; font: 600 14px var(--body); padding: 8px 10px 10px; cursor: pointer; border-bottom: 3px solid transparent; }
-nav button[aria-selected="true"] { opacity: 1; border-bottom-color: var(--pink); }
-nav button .n { font: 500 11px var(--mono); margin-left: 4px; padding: 1px 5px; border-radius: 8px; background: rgba(255,255,255,.14); }
-nav button .n.zero { background: none; opacity: .6; }
+#menu { font: 600 14px var(--body); color: inherit; background: none; border: 1px solid rgba(255,255,255,.4); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+#cur { font: 700 16px var(--display); text-transform: uppercase; letter-spacing: .04em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 0; }
+header input[type=search] { order: 9; flex: 1 1 100%; min-width: 0; font: 14px var(--body); padding: 7px 10px; border: 1px solid rgba(255,255,255,.3); border-radius: 4px; background: rgba(255,255,255,.1); color: inherit; }
+header input[type=search]::placeholder { color: inherit; opacity: .6; }
+.shell { display: block; }
+aside { position: fixed; z-index: 30; top: 0; bottom: 0; left: 0; width: min(300px, 86vw); background: var(--card); border-right: 1px solid var(--line); overflow-y: auto; transform: translateX(-102%); visibility: hidden; padding: calc(12px + env(safe-area-inset-top, 0px)) 8px 24px; transition: transform .18s, visibility .18s; }
+body.menu-open aside { transform: none; visibility: visible; }
+#scrim { display: none; position: fixed; inset: 0; z-index: 25; background: rgba(10,10,14,.6); }
+body.menu-open #scrim { display: block; }
+aside .grp { font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 14px 10px 4px; }
+aside a { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 4px; color: var(--ink); text-decoration: none; font: 600 14px var(--body); cursor: pointer; border-left: 3px solid transparent; }
+aside a.sub { padding-left: 22px; font-weight: 500; }
+aside a:hover { background: var(--chip); }
+aside a[aria-current="page"] { background: var(--chip); border-left-color: var(--pink); }
+aside a .lbl { flex: 1; min-width: 0; }
+aside .n { font: 500 11px var(--mono); padding: 1px 6px; border-radius: 8px; background: var(--pink); color: #16161b; }
+aside .n.zero, aside .n.dim { background: var(--chip); color: var(--muted); }
+@media (min-width: 900px) {
+  .shell { display: grid; grid-template-columns: 250px minmax(0, 1fr); }
+  aside { position: sticky; top: var(--hh, 56px); height: calc(100vh - var(--hh, 56px)); width: auto; transform: none; visibility: visible; padding-top: 8px; transition: none; z-index: 1; }
+  #menu, #cur, #scrim { display: none !important; }
+  header input[type=search] { order: 0; flex: 0 1 340px; margin-left: 12px; }
+}
 main .wrap { padding-block: 18px 48px; display: grid; gap: 14px; }
+main { min-width: 0; }
 .bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
 .bar label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.bar input[type=search] { flex: 1 1 200px; min-width: 0; font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); color: var(--ink); }
 .banner { padding: 10px 14px; border-left: 4px solid var(--fix); background: var(--card); font-size: 13px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
 .card[data-mark="keep"], .card[data-mark="accept"], .card[data-mark="ok"], .card[data-mark="Keep as canon"] { border-left: 4px solid var(--keep); }
@@ -78,6 +96,25 @@ main .wrap { padding-block: 18px 48px; display: grid; gap: 14px; }
 .saved { font: 12px var(--mono); color: var(--muted); margin-left: auto; }
 textarea { width: 100%; box-sizing: border-box; min-height: 56px; font: 14px/1.4 var(--body); padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink); resize: vertical; }
 button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+.vh { font: 800 28px/1.1 var(--display); text-transform: uppercase; letter-spacing: .02em; margin: 0; }
+.vh small { font: 500 13px var(--mono); color: var(--muted); text-transform: none; letter-spacing: 0; margin-left: 8px; }
+.sh { font: 700 15px var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 10px 0 -4px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.tile { text-align: left; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; cursor: pointer; display: grid; gap: 2px; }
+.tile:hover { border-color: var(--ink); }
+.tile b { font: 800 34px/1 var(--display); }
+.tile.big { grid-column: 1 / -1; border-left: 4px solid var(--pink); }
+.tile span { font-size: 13px; color: var(--muted); }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; display: grid; }
+.panel .row { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line); text-align: left; background: none; border-inline: 0; border-bottom: 0; color: inherit; font: inherit; cursor: pointer; min-width: 0; }
+.panel .row:first-child { border-top: 0; }
+.panel .row b { font-weight: 600; }
+.panel .row span { font-size: 13px; color: var(--muted); }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.thumbs button { padding: 0; border: 1px solid var(--line); border-radius: 4px; background: var(--card); cursor: pointer; text-align: left; overflow: hidden; color: inherit; font: inherit; min-width: 0; }
+.thumbs img { display: block; width: 100%; height: 90px; object-fit: cover; }
+.thumbs span { display: block; font: 11px var(--mono); color: var(--muted); padding: 4px 6px; overflow-wrap: anywhere; }
+.todo-h { font: 700 17px var(--display); text-transform: uppercase; letter-spacing: .06em; margin: 14px 0 -4px; }
 .empty { padding: 28px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 6px; }
 .lib h3 { font: 700 17px var(--display); text-transform: uppercase; letter-spacing: .04em; margin: 8px 0 4px; }
 .lib ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
@@ -95,10 +132,17 @@ dialog button { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px))
 </style>
 
 <header><div class="wrap">
-  <div class="brand"><h1>Metr<span class="z">0</span>niks Review Desk</h1><span class="meta" id="meta"></span><span class="status" id="status">Connecting…</span></div>
-  <nav id="tabs" role="tablist" aria-label="Review sections"></nav>
+  <button type="button" id="menu" aria-expanded="false" aria-controls="side">Menu</button>
+  <div class="brand"><h1>Metr<span class="z">0</span>niks Desk</h1></div>
+  <span id="cur"></span>
+  <span class="meta" id="meta"></span><span class="status" id="status">Connecting…</span>
+  <input type="search" id="q" placeholder="Filter this view by title, id or lore id" aria-label="Filter this view">
 </div></header>
-<main><div class="wrap" id="main"></div></main>
+<div class="shell">
+  <aside id="side" aria-label="Sections"></aside>
+  <main><div class="wrap" id="main"></div></main>
+</div>
+<div id="scrim"></div>
 <dialog id="lb"><button type="button" id="lbx">Close</button><img id="lbimg" alt=""><p id="lbcap"></p></dialog>
 
 <script>
@@ -107,17 +151,69 @@ dialog button { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px))
 <script>
 const D = /*__DATA__*/null;
 const K = D.kinds;
-const ORDER = ['all', 'art', 'lore', 'text', 'decision', 'question', 'canon', 'sheet', 'board', 'sound', 'gallery', 'library'];
-const BROWSE = ['canon', 'gallery'];   // browse, not a to-do: never in Needs you, count hidden, "Only flagged" instead of "Only unmarked"
+const BROWSE = ['canon', 'gallery'];   // browse, not a to-do: never in To do, "Only flagged" instead of "Only unmarked"
 const flagged = it => current(it)?.mark && current(it).mark !== 'ok';
 const src = p => D.imgs[p] || D.gimgs[p];
 const marks = {};           // id -> {mark, note, keep, rev, at}
-let db = null, col = null, tab = 'all', onlyOpen = true, onlyFlagged = false, q = '';
-try { const s = JSON.parse(localStorage.getItem('rd-view') || '{}'); tab = s.tab || tab; onlyOpen = s.onlyOpen ?? onlyOpen; onlyFlagged = s.onlyFlagged ?? onlyFlagged; } catch (e) {}
+let db = null, col = null, view = 'home', onlyOpen = true, onlyFlagged = false, q = '';
+
+// Navigation: one edit here changes the sidebar, the drawer, the hash and the Home links.
+// A group with `views` shows them as sub-items (hash #group/view); a group without is a single page.
+// `browse` views are canon/gallery (Only flagged); the others are to-do style (Only unmarked).
+const is = (kind, group) => it => it.kind === kind && (group == null || it.group === group);
+const NAV = [
+  { id: 'home', label: 'Home' },
+  { id: 'todo', label: 'To do' },
+  { id: 'art', label: 'Concept art', views: [
+    { id: 'review', label: 'In review', filter: is('art') },
+    { id: 'concepts', label: 'Concepts', filter: it => (it.kind === 'sheet' || it.kind === 'canon') && it.group === 'concepts' },
+    { id: 'ink', label: 'Ink and originals', filter: is('board') },
+  ] },
+  { id: 'ref', label: 'Reference', browse: true, views: [
+    { id: 'krew', label: 'Krew and NPCs', filter: is('canon', 'krew') },
+    { id: 'enemies', label: 'Enemies', filter: is('canon', 'enemies') },
+    { id: 'places', label: 'Places and props', filter: is('canon', 'places') },
+    { id: 'meshes', label: 'Meshes and items', filter: is('canon', 'meshes') },
+    { id: 'sheets', label: 'Reference sheets', browse: false, filter: it => it.kind === 'sheet' && it.group !== 'concepts' },
+  ] },
+  { id: 'ui', label: 'UI', browse: true, filter: it => !!it.ui },
+  { id: 'story', label: 'Story', views: [
+    { id: 'lore', label: 'Lore', filter: is('lore') },
+    { id: 'text', label: 'Text', filter: is('text') },
+  ] },
+  { id: 'decide', label: 'Decisions', views: [
+    { id: 'questions', label: 'Questions', filter: is('question') },
+    { id: 'decisions', label: 'Decisions', filter: is('decision') },
+  ] },
+  { id: 'sound', label: 'Sound', filter: is('sound') },
+  { id: 'captures', label: 'Captures and prototypes', browse: true, views: [
+    { id: 'hardlight', label: 'Hardlight', filter: is('gallery', 'hardlight') },
+    { id: 'playtest', label: 'Playtest', filter: is('gallery', 'playtest') },
+    { id: 'prototypes', label: 'Prototypes', filter: is('gallery', 'prototypes') },
+    { id: 'characters', label: 'Characters', filter: is('gallery', 'characters') },
+    { id: 'drafts', label: 'Drafts', filter: is('gallery', 'drafts') },
+    { id: 'other', label: 'Other', filter: is('gallery', 'other') },
+  ] },
+  { id: 'library', label: 'Library' },
+];
+// flat list of views: id ('home', 'art/concepts', 'sound'), title, filter, browse
+const VIEWS = [];
+for (const g of NAV) {
+  if (g.views) for (const v of g.views) VIEWS.push({ id: g.id + '/' + v.id, group: g, label: v.label, title: g.label + ' · ' + v.label, filter: v.filter, browse: v.browse ?? g.browse ?? false });
+  else VIEWS.push({ id: g.id, group: g, label: g.label, title: g.label, filter: g.filter, browse: g.browse ?? false });
+}
+const findView = id => VIEWS.find(v => v.id === id) || VIEWS.find(v => v.id.split('/')[0] === id);   // a bare group id opens its first view
+const isActionable = it => !BROWSE.includes(it.kind);
+const itemsOf = v => v.filter ? D.items.filter(v.filter) : [];
+// To do: grouped under these headings, by nav group of the item's first view
+const TODO_GROUPS = [['art', 'Concept art'], ['ref', 'Reference'], ['story', 'Story'], ['decide', 'Decisions'], ['sound', 'Sound']];
+const todoGroup = it => it.kind === 'sheet' && it.group !== 'concepts' ? 'ref' : (VIEWS.find(v => v.group.id !== 'ui' && v.filter && v.filter(it)) || { group: { id: '' } }).group.id;
+try { const s = JSON.parse(localStorage.getItem('rd-view') || '{}'); if (s.view) view = s.view; onlyOpen = s.onlyOpen ?? onlyOpen; onlyFlagged = s.onlyFlagged ?? onlyFlagged; } catch (e) {}
+try { const h = decodeURIComponent(location.hash.slice(1)); if (h) view = h; } catch (e) {}
+if (!findView(view)) view = 'home';
 const el = (t, a = {}, ...kids) => { const n = document.createElement(t); for (const [k, v] of Object.entries(a)) { if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null && c !== false) n.append(c.nodeType ? c : document.createTextNode(c)); return n; };
 const current = it => { const m = marks[it.id]; return m && m.rev === it.rev ? m : null; };
 const isOpen = it => !current(it)?.mark;
-const visible = k => D.items.filter(it => (k === 'all' ? !BROWSE.includes(it.kind) : it.kind === k));
 const fmt = s => String(s || '').replace(/`([^`]+)`/g, '$1');
 
 function save(it, patch) {
@@ -129,18 +225,35 @@ function save(it, patch) {
 }
 function setStatus(s) { document.getElementById('status').textContent = s; }
 
-function tabs() {
-  const nav = document.getElementById('tabs'); nav.replaceChildren();
-  for (const k of ORDER) {
-    const label = k === 'all' ? 'Needs you' : k === 'library' ? 'Library' : K[k].label;
-    const n = k === 'library' ? null : visible(k).filter(BROWSE.includes(k) ? flagged : isOpen).length;
-    if (k !== 'library' && k !== 'all' && !visible(k).length) continue;
-    nav.append(el('button', { role: 'tab', 'aria-selected': String(tab === k), onclick: () => { tab = k; persist(); render(); } }, label, n == null || BROWSE.includes(k) ? null : el('span', { class: 'n' + (n ? '' : ' zero') }, String(n))));
+const todoItems = () => D.items.filter(it => isActionable(it) && isOpen(it));
+const count = v => v.id === 'home' || v.id === 'library' ? null : v.id === 'todo' ? todoItems().length : v.browse ? { dim: itemsOf(v).length } : itemsOf(v).filter(it => isActionable(it) && isOpen(it)).length;
+function tabs() {   // keeps the old name: redraws the sidebar, counts and header
+  const side = document.getElementById('side'); side.replaceChildren();
+  const link = (v, cls, label) => { const n = count(v); return el('a', { class: cls, href: '#' + v.id, 'aria-current': view === v.id ? 'page' : null, onclick: e => { e.preventDefault(); go(v.id); } }, el('span', { class: 'lbl' }, label), n == null ? null : typeof n === 'object' ? el('span', { class: 'n dim' }, String(n.dim)) : el('span', { class: 'n' + (n ? '' : ' zero') }, String(n))); };
+  for (const g of NAV) {
+    if (!g.views) { side.append(link(VIEWS.find(v => v.id === g.id), '', g.label)); continue; }
+    side.append(el('div', { class: 'grp' }, g.label));
+    for (const v of VIEWS.filter(v => v.group === g)) side.append(link(v, 'sub', v.label));
   }
-  const open = D.items.filter(it => !BROWSE.includes(it.kind) && isOpen(it)).length;
-  document.getElementById('meta').textContent = `${open} open · built ${D.built}`;
+  document.getElementById('meta').textContent = `${todoItems().length} open · built ${D.built}`;
+  document.getElementById('cur').textContent = findView(view).title;
 }
-function persist() { try { localStorage.setItem('rd-view', JSON.stringify({ tab, onlyOpen, onlyFlagged })); } catch (e) {} }
+function persist() { try { localStorage.setItem('rd-view', JSON.stringify({ view, onlyOpen, onlyFlagged })); } catch (e) {} }
+function go(id, scrollId) {
+  view = findView(id).id; q = ''; document.getElementById('q').value = '';
+  persist(); try { if (location.hash !== '#' + view) history.replaceState(null, '', '#' + view); } catch (e) {}
+  setMenu(false); render(); 
+  if (scrollId) { const n = document.getElementById('i-' + scrollId); if (n) n.scrollIntoView({ block: 'start' }); } else window.scrollTo(0, 0);
+}
+// view that shows an item (for links from Home)
+const viewOf = it => (VIEWS.find(v => v.id !== 'todo' && v.id !== 'home' && v.filter && v.filter(it)) || { id: 'todo' }).id;
+function setMenu(open) { document.body.classList.toggle('menu-open', open); document.getElementById('menu').setAttribute('aria-expanded', String(open)); }
+document.getElementById('menu').onclick = () => setMenu(!document.body.classList.contains('menu-open'));
+document.getElementById('scrim').onclick = () => setMenu(false);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+window.addEventListener('hashchange', () => { try { const h = decodeURIComponent(location.hash.slice(1)); if (h && findView(h) && findView(h).id !== view) go(h); } catch (e) {} });
+const hh = () => document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px');
+window.addEventListener('resize', hh);
 
 function srcLink(p) { return /^https?:/.test(p) ? el('a', { href: p, target: '_blank', rel: 'noopener' }, p) : p; }
 
@@ -204,32 +317,72 @@ function library() {
   return box;
 }
 
+const matches = (it, t) => (it.title + ' ' + it.id + ' ' + (it.lore_ids || []).join(' ') + ' ' + (it.ask || '')).toLowerCase().includes(t);
+
+function home() {
+  const box = el('div', { class: 'home', style: 'display:grid;gap:14px;min-width:0' });
+  const todo = todoItems(), cnt = k => todo.filter(it => it.kind === k).length;
+  const byGroup = TODO_GROUPS.map(([g, l]) => [l, todo.filter(it => todoGroup(it) === g).length]).filter(x => x[1]);
+  const tile = (n, label, to, cls = '', sub = '') => el('button', { type: 'button', class: 'tile ' + cls, onclick: () => go(to) }, el('b', {}, String(n)), el('span', {}, label), sub ? el('span', {}, sub) : null);
+  box.append(el('h2', { class: 'vh' }, 'Project desk'));
+  box.append(el('div', { class: 'tiles' },
+    tile(todo.length, 'Needs you', 'todo', 'big', byGroup.map(([l, n]) => `${l} ${n}`).join(' · ') || 'Nothing waiting'),
+    tile(cnt('question'), 'Open questions', 'decide/questions'),
+    tile(cnt('decision'), 'Proposed decisions', 'decide/decisions'),
+    tile(cnt('art'), 'Art in review', 'art/review'),
+    tile(cnt('lore') + cnt('text'), 'Lore and text proposals', cnt('lore') || !cnt('text') ? 'story/lore' : 'story/text', '', `${cnt('lore')} lore · ${cnt('text')} text`)));
+  if (D.board && D.board.length) {
+    box.append(el('h3', { class: 'sh' }, 'Next for the crew'), el('div', { class: 'panel' }, D.board.map(r => el('div', { class: 'row', style: 'cursor:default' }, el('b', {}, r.task), el('span', {}, 'Who: ' + r.who + (r.notes ? ' · ' + r.notes : ''))))));
+  }
+  const qs = todo.filter(it => it.kind === 'question');
+  box.append(el('h3', { class: 'sh' }, 'Open questions'));
+  box.append(qs.length ? el('div', { class: 'panel' }, qs.slice(0, 5).map(it => el('button', { type: 'button', class: 'row', onclick: () => go(viewOf(it), it.id) }, el('b', {}, it.title), el('span', {}, fmt(it.ask).slice(0, 140))))) : el('div', { class: 'empty' }, 'No open questions.'));
+  const arts = D.items.filter(it => it.kind === 'art');
+  const thumb = (it, to, label) => { const p = (it.images || [])[0]; return p ? el('button', { type: 'button', onclick: () => go(to, it.id) }, el('img', { src: src(p), alt: '', loading: 'lazy' }), el('span', {}, label || it.title)) : null; };
+  box.append(el('h3', { class: 'sh' }, 'In review'));
+  box.append(el('div', { class: 'thumbs' }, arts.map(it => thumb(it, 'art/review')).filter(Boolean)));
+  if (arts.length && !arts.some(it => (it.images || []).length)) box.lastChild.append(el('span', { class: 'how' }, 'No drafts yet.'));
+  box.append(el('h3', { class: 'sh' }, 'Quick look'));
+  box.append(el('div', { class: 'thumbs' }, VIEWS.filter(v => v.group.id === 'ref' && v.browse).map(v => { const it = itemsOf(v).find(i => (i.images || []).length); return it ? thumb(it, v.id, v.label) : null; }).filter(Boolean)));
+  return box;
+}
+
 function render(keepScroll) {
   tabs();
   const main = document.getElementById('main'); const y = window.scrollY;
   main.replaceChildren();
+  const V = findView(view);
   if (!db) main.append(el('div', { class: 'banner' }, 'Marks save only when this page is open signed in to claude.ai. You can still read everything.'));
-  if (tab === 'library') { main.append(library()); return; }
-  const bar = el('div', { class: 'bar' });
-  const cb = el('input', { type: 'checkbox', id: 'only-open', onchange: e => { if (BROWSE.includes(tab)) onlyFlagged = e.target.checked; else onlyOpen = e.target.checked; persist(); render(); } }); cb.checked = BROWSE.includes(tab) ? onlyFlagged : onlyOpen;
-  const s = el('input', { type: 'search', id: 'q', placeholder: 'Filter by title, id or lore id', value: q, oninput: e => { q = e.target.value; clearTimeout(window._qt); window._qt = setTimeout(() => render(true), 200); } });
-  bar.append(el('label', { for: 'only-open' }, cb, BROWSE.includes(tab) ? 'Only flagged' : 'Only unmarked'), s);
-  main.append(bar);
-  let list = visible(tab);
-  if (BROWSE.includes(tab)) { if (onlyFlagged) list = list.filter(flagged); } else if (onlyOpen) list = list.filter(isOpen);
-  if (q) { const t = q.toLowerCase(); list = list.filter(it => (it.title + ' ' + it.id + ' ' + (it.lore_ids || []).join(' ') + ' ' + (it.ask || '')).toLowerCase().includes(t)); }
-  if (BROWSE.includes(tab) && onlyFlagged && !list.length) main.append(el('p', { class: 'how' }, 'Nothing flagged yet. Untick "Only flagged" to browse everything.'));
-  if (!list.length) main.append(el('div', { class: 'empty' }, (BROWSE.includes(tab) ? onlyFlagged : onlyOpen) ? 'Nothing waiting here. Untick the filter to see what you marked.' : 'No items.'));
-  for (const it of list) main.append(card(it));
+  if (V.id === 'library') { main.append(library()); return; }
+  const t = q.toLowerCase();
+  if (V.id === 'home' && !t) { main.append(home()); if (keepScroll) window.scrollTo(0, y); return; }
+  let list, browse = V.browse, title = V.title;
+  if (V.id === 'home') { list = D.items.filter(it => matches(it, t)).slice(0, 40); browse = true; title = 'Search results'; }
+  else list = V.id === 'todo' ? todoItems() : itemsOf(V);
+  const cb = el('input', { type: 'checkbox', id: 'only-open', onchange: e => { if (browse) onlyFlagged = e.target.checked; else onlyOpen = e.target.checked; persist(); render(); } }); cb.checked = browse ? onlyFlagged : onlyOpen;
+  const total = list.length;
+  main.append(el('h2', { class: 'vh' }, title, el('small', {}, String(total))));
+  if (V.id !== 'todo' && V.id !== 'home') main.append(el('div', { class: 'bar' }, el('label', { for: 'only-open' }, cb, browse ? 'Only flagged' : 'Only unmarked')));
+  else if (V.id === 'todo') main.append(el('div', { class: 'bar' }, el('label', { for: 'only-open' }, cb, 'Only unmarked')));
+  if (V.id === 'todo') cb.checked = onlyOpen;
+  const filterOn = V.id === 'todo' ? false : V.id === 'home' ? false : browse ? onlyFlagged : onlyOpen;
+  if (V.id === 'todo' && !onlyOpen) list = D.items.filter(it => isActionable(it));
+  else if (filterOn) list = browse ? list.filter(flagged) : list.filter(it => !isActionable(it) || isOpen(it));
+  if (t && V.id !== 'home') list = list.filter(it => matches(it, t));
+  if (browse && filterOn && !list.length) main.append(el('p', { class: 'how' }, 'Nothing flagged yet. Untick "Only flagged" to browse everything.'));
+  if (!list.length) main.append(el('div', { class: 'empty' }, V.id === 'todo' || filterOn ? 'Nothing waiting here. Untick the filter to see what you marked.' : 'No items.'));
+  if (V.id === 'todo') {
+    for (const [g, label] of TODO_GROUPS) { const part = list.filter(it => todoGroup(it) === g); if (!part.length) continue; main.append(el('h3', { class: 'todo-h' }, `${label} (${part.length})`)); for (const it of part) main.append(card(it)); }
+  } else for (const it of list) main.append(card(it));
   if (keepScroll) window.scrollTo(0, y);
-  const s2 = document.getElementById('q'); if (q && s2 && document.activeElement !== s2 && keepScroll) { s2.focus(); s2.setSelectionRange(q.length, q.length); }
 }
 
 function lightbox(p) { const d = document.getElementById('lb'); document.getElementById('lbimg').src = src(p); document.getElementById('lbcap').textContent = p; d.showModal(); }
 document.getElementById('lbx').onclick = () => document.getElementById('lb').close();
 document.getElementById('lb').addEventListener('click', e => { if (e.target.id === 'lb') e.target.close(); });
 
-render();
+document.getElementById('q').addEventListener('input', e => { q = e.target.value; clearTimeout(window._qt); window._qt = setTimeout(() => render(true), 200); });
+hh(); render(); hh();
 (async () => {
   const timer = setTimeout(() => { if (!db) { setStatus('Read only'); } }, 10000);
   try { db = await window.claude?.use?.('db'); } catch (e) { db = null; }

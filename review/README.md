@@ -8,18 +8,24 @@ It replaces the separate review and marks pages (they stay as read-only history;
 
 The desk is built from the repo, so an agent adds an item by doing its normal job:
 
-| Tab | Source | Leaves the desk when |
+The desk opens on Home (counts, next for the crew from `BOARD.md`, open questions, art in review, a quick look at the canon). A left sidebar (the Menu button on a phone) groups the views; the view is kept in the URL hash (`#art/concepts`) and in localStorage. Navigation lives in one `NAV` list in `tools/review/page.html`; grouping rules (`group` fields) live in `tools/review/build.mjs` (`canonGroup`, `galleryGroup`). An item may show in two views (same id, same mark).
+
+| View | What it shows | Source and when it leaves |
 | --- | --- | --- |
-| Concept art | `art/specs/ASSET-NNN-*.md` with status `spec`, `drafting` or `review`; images from `art/drafts/ASSET-NNN/<round>/` (not `_retired/`) | status becomes `canon` or `retired` |
-| Lore | `lore/_proposed/*.md` | the entry moves out of `_proposed/` |
-| Text | `content/text/_proposed/*.yaml` (not `*.candidates.yaml`; the critic keeps 3 first) | the file moves out of `_proposed/` |
-| Decisions | rows with Status `Proposed…` in `decisions/{gdd,tdd,lore}-decisions.md` | the row says Accepted or Rejected |
-| Questions | `review/questions.json` (status `open`) and the bullets of `design/proposals.md` section 3, Open calls | status `answered` or `dropped`; the bullet leaves section 3 |
-| Canon | art specs with status `canon` (browse, flag fix or retire) | never; it is the canon gallery |
-| Reference sheets | `review/reference.json` `sheets` (the crew, enemy, level and concept sheets, ids like `012`, `c020`; images are the asset's canon files) | kr0 marks it; edit or remove the entry in `reference.json` when the sheet is retired |
-| Ink and originals | `review/reference.json` `boards` (ids `h-...`; images from `art/`) | kr0 marks it; remove the entry when the board is canon or retired |
-| Sounds | `review/reference.json` `sounds` (ids `s-...`, 60 cues); Play runs the synth in `tools/review/synth.js` (port of `HlSynth.cs`); each mark also saves a Source (synth, unity, file) | the cue is kept, fixed in `HlSynth` and `synth.js`, or removed; then update `reference.json` |
-| All art | every folder under `art/` with images (skips `_*` and `.*`; `sprites/` folders show one image; others up to 24). Browse, flag fix or retire | never; it is the gallery |
+| Home | Needs-you tiles, Next for the crew, questions, art in review, quick look | `BOARD.md` first table under `## Next for the crew` (Task, Who, Notes) |
+| To do | Every unmarked actionable item, by group (not canon or gallery) | an item leaves when marked or when its source changes |
+| Concept art > In review | `art/specs/ASSET-NNN-*.md` with status `spec`, `drafting` or `review`; images from `art/drafts/ASSET-NNN/<round>/` (not `_retired/`) | status becomes `canon` or `retired` |
+| Concept art > Concepts | sheets with group `concepts` (`review/reference.json`) and canon specs ASSET-002..004 and 018..025 | sheets: edit `reference.json`; canon: never |
+| Concept art > Ink and originals | `review/reference.json` `boards` (ids `h-...`) | remove the entry when canon or retired |
+| Reference | canon specs by group: Krew and NPCs (012..016, 036..038, 041), Enemies (005..011), Places and props (026..032, 035, 040, other environment), Meshes and items (017, 033, 034, 042); Reference sheets (crew and enemies sheets from `reference.json`). Browse, flag fix or retire | canon never leaves; `canonGroup` uses the id lists, then the spec `category` |
+| UI | ASSET-034 canon item cards, ASSET-043 and 044 drafts, gallery folders named ui, garage, hud, screen(s) or items | follows its sources |
+| Story > Lore | `lore/_proposed/*.md` | the entry moves out of `_proposed/` |
+| Story > Text | `content/text/_proposed/*.yaml` (not `*.candidates.yaml`) | the file moves out of `_proposed/` |
+| Decisions > Questions | `review/questions.json` (status `open`), `reference.json` `questions`, and the bullets of `design/proposals.md` section 3 | status `answered` or `dropped`; the bullet leaves section 3 |
+| Decisions > Decisions | rows with Status `Proposed…` in `decisions/{gdd,tdd,lore}-decisions.md` | the row says Accepted or Rejected |
+| Sound | `reference.json` `sounds` (ids `s-...`); Play runs `tools/review/synth.js` (port of `HlSynth.cs`); each mark also saves a Source (synth, unity, file) | the cue is kept, fixed in `HlSynth` and `synth.js`, or removed; then update `reference.json` |
+| Captures and prototypes | every folder under `art/` with images (skips `_*` and `.*`; `sprites/` shows one image, others up to 24), sub-views Hardlight, Playtest, Prototypes, Characters, Drafts, Other | never; it is the gallery |
+| Library | `review/library.json` | edit the file |
 
 The old Reference Sheets page is folded in: its marks were copied into the desk with the same ids on 2026-11-08, and its questions are now Questions items (`reference.json` `questions`). `tools/review/import-reference.mjs` is the one-off import that made `reference.json`.
 

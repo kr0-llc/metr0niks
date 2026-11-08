@@ -72,6 +72,50 @@ function lastMark(marks) {
   return `${c[0]} ${c[1] || ''}: ${c[2] || ''}${c[3] ? ` · "${c[3]}"` : ''}`;
 }
 
+// ---------- grouping for the dashboard views (the page reads `group`, it hard-codes no ids) ----------
+const num = id => +(String(id).match(/(\d+)/)?.[1] ?? 0);
+const inList = (n, ...spans) => spans.some(s => Array.isArray(s) ? n >= s[0] && n <= s[1] : n === s);
+// Reference/concept group of a canon spec: concepts | krew | enemies | places | meshes
+export function canonGroup(a) {
+  const n = num(a.asset_id);
+  if (inList(n, [2, 4], [18, 25])) return 'concepts';
+  if (inList(n, [5, 11])) return 'enemies';
+  if (inList(n, [12, 16], [36, 38], 41)) return 'krew';
+  if (inList(n, 17, 33, 34, 42)) return 'meshes';
+  if (inList(n, [26, 32], 35, 40)) return 'places';
+  return { enemy: 'enemies', mech: 'krew', character: 'krew', item: 'meshes' }[a.category] || 'places';
+}
+const isUiAsset = a => inList(num(a.asset_id), 34, 43, 44);
+// Captures and prototypes sub-view of a gallery folder: ui | playtest | hardlight | prototypes | characters | drafts | other
+export function galleryGroup(dir) {
+  const rel = dir.replace(/^art\//, '');
+  if (/(^|[\/-])(ui|garage|hud|screens?|items)([\/-]|$)/i.test(rel)) return 'ui';
+  if (rel.startsWith('hardlight/playtest')) return 'playtest';
+  if (rel.startsWith('hardlight')) return 'hardlight';
+  if (rel.startsWith('characters')) return 'characters';
+  if (rel.startsWith('drafts')) return 'drafts';
+  const top = rel.split('/')[0];
+  if (['frame-mech', 'circuitforms', 'voxel2', 'protofactor', 'metro-lab', 'raid-lab', 'ink-poc', 'ink-proto', 'net-poc', 'unity-proof', 'unity-proto', 'prototype', 'city-concepts', 'voxel-boards', 'screenshots'].includes(top)) return 'prototypes';
+  return 'other';
+}
+
+// First markdown table under "## Next for the crew" in BOARD.md: [{task, who, notes}]
+function boardRows() {
+  if (!exists('BOARD.md')) return [];
+  const sec = rd('BOARD.md').split(/^## /m).find(x => /^Next for the crew/.test(x)) || '';
+  const rows = [];
+  let seen = false;
+  for (const line of sec.split('\n').slice(1)) {
+    if (!line.startsWith('|')) { if (seen) break; continue; }
+    seen = true;
+    const c = line.split('|').slice(1, -1).map(x => x.trim());
+    if (c[0] === 'Task' || /^-+$/.test(c[0].replace(/[ :]/g, ''))) continue;
+    rows.push({ task: fmtMd(c[0]), who: fmtMd(c[1] || ''), notes: clip(fmtMd(c[2] || ''), 160) });
+  }
+  return rows;
+}
+const fmtMd = s => String(s).replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1');
+
 function artItems(art) {
   const out = [];
   for (const a of art) {
@@ -79,7 +123,7 @@ function artItems(art) {
       if (a.art_status === 'canon') out.push({
         id: `canon-${slug(a.asset_id)}`, kind: 'canon', title: `${a.asset_id} ${a.name}`, ask: clip(a.look, 300),
         source: a.path, images: a.canon.filter(IMG.test.bind(IMG)), rounds: [], lore_ids: a.lore_ids,
-        page: a.reference || '', rev: hash(a.canon.join()),
+        page: a.reference || '', rev: hash(a.canon.join()), group: canonGroup(a), ui: isUiAsset(a),
       });
       continue;
     }
@@ -89,7 +133,7 @@ function artItems(art) {
       id: `art-${slug(a.asset_id)}`, kind: 'art', title: `${a.asset_id} ${a.name}`, status: a.art_status,
       ask: images.length ? `Keep makes it canon (star the images to keep). Fix starts a new run with your note.` : `No drafts yet (status ${a.art_status}). Mark drop to retire the spec, or note what you want.`,
       detail: clip(a.look || a.why, 420), last: lastMark(a.marks), source: a.path, lore_ids: a.lore_ids,
-      images, rounds: rounds.map(r => ({ round: r.round, n: r.files.length })), rev: hash(images.join() + a.art_status),
+      images, rounds: rounds.map(r => ({ round: r.round, n: r.files.length })), rev: hash(images.join() + a.art_status), ui: isUiAsset(a),
     });
   }
   return out;
@@ -167,7 +211,7 @@ function referenceItems() {
   const out = [];
   for (const s of r.sheets || []) out.push({
     id: s.id, kind: 'sheet', title: `${s.asset} ${s.title}`, status: s.group, ask: '',
-    source: s.images[0] || s.asset, images: s.images, rev: hash(s.title + s.images.join()),
+    source: s.images[0] || s.asset, images: s.images, group: s.group, rev: hash(s.title + s.images.join()),
   });
   for (const b of r.boards || []) out.push({
     id: b.id, kind: 'board', title: b.title, status: b.group, ask: b.caption,
@@ -201,7 +245,7 @@ function galleryItems() {
     const images = files.slice(0, cap);
     return {
       id: `gal-${slug(dir.slice(4))}`, kind: 'gallery', title: dir, ask: '', images, more: files.length - images.length,
-      source: dir, rev: hash(dir + images.join() + files.length),
+      source: dir, rev: hash(dir + images.join() + files.length), group: galleryGroup(dir),
     };
   });
 }
@@ -250,7 +294,8 @@ function build() {
   // gallery images only in the small map (a few also appear in the big one, as the lightbox needs)
   const gimgs = thumbs([...new Set(items.filter(i => i.kind === 'gallery').flatMap(i => i.images))], gw, gq);
   const library = JSON.parse(rd('review/library.json')).links;
-  const data = { built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', kinds: KINDS, items, imgs, gimgs, library };
+  for (const it of items) if (it.kind === 'gallery' && it.group === 'ui') it.ui = true;
+  const data = { built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', board: boardRows(), kinds: KINDS, items, imgs, gimgs, library };
   const tpl = rd('tools/review/page.html');
   const html = tpl.replace('/*__SYNTH__*/', () => rd('tools/review/synth.js')).replace('/*__DATA__*/null', () => JSON.stringify(data).replace(/</g, '\\u003c'));
   fs.writeFileSync(path.join(outDir, 'dashboard.html'), html);
