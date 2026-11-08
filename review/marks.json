@@ -736,6 +736,574 @@
       "rev": "3c2cd9cb",
       "at": "2026-11-07T22:19:19.956Z",
       "done": false
+    },
+    "h-proto-battle": {
+      "mark": "Keep as canon",
+      "note": "Early prototype of game",
+      "keep": [],
+      "rev": "5afdc838",
+      "at": "2026-11-03T21:11:02.735Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-shot-ink-04-enemies": {
+      "mark": "Drop",
+      "note": "",
+      "keep": [],
+      "rev": "d96d24af",
+      "at": "2026-11-03T21:13:59.581Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "c019a": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "cdd1f32b",
+      "at": "2026-11-06T02:03:49.185Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "007": {
+      "mark": "fix",
+      "note": "keep this one. however, the model produced is now sitting on a pedestal. let's remove the pedestal from the reference image.",
+      "keep": [],
+      "rev": "efef59ec",
+      "at": "2026-11-06T02:01:27.933Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "c025": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "9b76b94a",
+      "at": "2026-11-03T21:22:12.944Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "q-audience": {
+      "mark": "",
+      "note": "If should be fun arcade like with good music. I'm open to suggestions. The audience likes sonic, jet set radio, risk of rain, and game cube mech games, maybe a little MegaMan",
+      "keep": [],
+      "rev": "965ad433",
+      "at": "2026-11-03T21:17:44.409Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-proto-world": {
+      "mark": "Keep as canon",
+      "note": "",
+      "keep": [],
+      "rev": "34a01f90",
+      "at": "2026-11-03T21:13:48.307Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "003": {
+      "mark": "fix",
+      "note": "move to concepts page",
+      "keep": [],
+      "rev": "314f8c4c",
+      "at": "2026-11-06T02:02:59.825Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "006": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "e048970c",
+      "at": "2026-11-02T19:52:34.515Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-shot-ink-03-collapse": {
+      "mark": "Drop",
+      "note": "",
+      "keep": [],
+      "rev": "84912f27",
+      "at": "2026-11-03T21:13:57.410Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "014": {
+      "mark": "",
+      "note": "we need art for both the person standing Turn-R2 was fine, another in transformed form, another in transforming. all 3 art boards are part of the reference here.",
+      "keep": [],
+      "rev": "c0533a0e",
+      "at": "2026-11-02T19:52:34.513Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-timo-sheet": {
+      "mark": "Keep as canon",
+      "note": "",
+      "keep": [],
+      "rev": "38393605",
+      "at": "2026-11-03T21:09:43.034Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-proto-garage": {
+      "mark": "Keep as canon",
+      "note": "Early prototype",
+      "keep": [],
+      "rev": "6119a3a3",
+      "at": "2026-11-03T21:11:13.363Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-timo-hero": {
+      "mark": "Keep as canon",
+      "note": "",
+      "keep": [],
+      "rev": "ad656f7d",
+      "at": "2026-11-03T21:09:52.859Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-orig-salvage": {
+      "mark": "Drop",
+      "note": "Keep as legacy concept art",
+      "keep": [],
+      "rev": "33ae4d1f",
+      "at": "2026-11-03T21:15:32.924Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-shot-ink-02-battle": {
+      "mark": "Drop",
+      "note": "",
+      "keep": [],
+      "rev": "e52c29a6",
+      "at": "2026-11-03T21:13:55.841Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-ink-players": {
+      "mark": "Keep as canon",
+      "note": "move to concept art",
+      "keep": [],
+      "rev": "1a67c36c",
+      "at": "2026-11-06T02:05:11.580Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "009": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "4f1b42ad",
+      "at": "2026-11-02T19:52:34.515Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-shot-ink-05-renderer": {
+      "mark": "Drop",
+      "note": "",
+      "keep": [],
+      "rev": "f1e4df4f",
+      "at": "2026-11-03T21:14:01.842Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-shot-ink-06-bursts": {
+      "mark": "Drop",
+      "note": "",
+      "keep": [],
+      "rev": "eec6a48a",
+      "at": "2026-11-03T21:14:39.429Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "c024a": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "37e15007",
+      "at": "2026-11-06T02:04:00.356Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "q-story": {
+      "mark": "",
+      "note": "",
+      "keep": [],
+      "rev": "3dc1bf3e",
+      "at": "2026-11-03T21:18:22.476Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "002": {
+      "mark": "fix",
+      "note": "move to concepts page",
+      "keep": [],
+      "rev": "a843c54c",
+      "at": "2026-11-06T02:02:53.999Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "c021": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "47c679f9",
+      "at": "2026-11-03T21:22:19.769Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-proto-enemies": {
+      "mark": "Keep as canon",
+      "note": "Only the names have changed for slippery. I like these for enemies.",
+      "keep": [],
+      "rev": "913b2ba3",
+      "at": "2026-11-03T21:12:43.627Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "q-phones": {
+      "mark": "Reject",
+      "note": "",
+      "keep": [],
+      "rev": "49524f78",
+      "at": "2026-11-03T21:20:19.479Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "008": {
+      "mark": "fix",
+      "note": "rename the character to its new name",
+      "keep": [],
+      "rev": "dacf9fc3",
+      "at": "2026-11-06T02:01:42.254Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "q-gov-colours": {
+      "mark": "",
+      "note": "All those colors are associated with the government. The robot enemies turn red. They use red lights. Think the matrix.",
+      "keep": [],
+      "rev": "ff72cbe6",
+      "at": "2026-11-03T21:20:13.935Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "c018b": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "06168452",
+      "at": "2026-11-06T02:03:46.508Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "c022b": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "a23d3758",
+      "at": "2026-11-06T02:03:56.342Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "h-orig-railgun": {
+      "mark": "Drop",
+      "note": "Keep as legacy",
+      "keep": [],
+      "rev": "b2c9be22",
+      "at": "2026-11-03T21:15:23.234Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "c019c": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "f0339d97",
+      "at": "2026-11-06T02:03:53.767Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "h-ink-enemies": {
+      "mark": "Keep as canon",
+      "note": "move to concept art",
+      "keep": [],
+      "rev": "83643084",
+      "at": "2026-11-06T02:05:08.998Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "h-ink-level": {
+      "mark": "Keep as canon",
+      "note": "move to concept art",
+      "keep": [],
+      "rev": "5a6e3434",
+      "at": "2026-11-06T02:05:04.207Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "c023b": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "966131ff",
+      "at": "2026-11-06T02:03:58.306Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "q-warden-clash": {
+      "mark": "Keep Warden for the boss",
+      "note": "",
+      "keep": [],
+      "rev": "af52c2dc",
+      "at": "2026-11-03T21:19:08.769Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-timo-exploded": {
+      "mark": "Drop",
+      "note": "",
+      "keep": [],
+      "rev": "745d6604",
+      "at": "2026-11-03T21:09:54.687Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "q-roster-lore": {
+      "mark": "Yes, canon",
+      "note": "",
+      "keep": [],
+      "rev": "5bb985e9",
+      "at": "2026-11-03T21:18:58.536Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-orig-garage": {
+      "mark": "Drop",
+      "note": "Keep as legacy",
+      "keep": [],
+      "rev": "9bd069a6",
+      "at": "2026-11-03T21:15:15.291Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-timo-poster": {
+      "mark": "Keep as canon",
+      "note": "",
+      "keep": [],
+      "rev": "1d5d3ae8",
+      "at": "2026-11-03T21:09:44.916Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "c024c": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "edd40756",
+      "at": "2026-11-06T02:04:04.468Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "c024b": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "74bde2a6",
+      "at": "2026-11-06T02:04:02.393Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "h-ink-gameplay": {
+      "mark": "Keep as canon",
+      "note": "move to concept art",
+      "keep": [],
+      "rev": "87764b69",
+      "at": "2026-11-06T02:05:02.609Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "q-boss-blackout": {
+      "mark": "Keep",
+      "note": "",
+      "keep": [],
+      "rev": "4dd3e8ac",
+      "at": "2026-11-03T21:18:37.617Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "004": {
+      "mark": "fix",
+      "note": "move this whole section 'Levels' to concepts page.",
+      "keep": [],
+      "rev": "283eb188",
+      "at": "2026-11-06T02:02:47.171Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "h-timo-turnaround-ink": {
+      "mark": "Keep as canon",
+      "note": "",
+      "keep": [],
+      "rev": "dd98c8b9",
+      "at": "2026-11-03T21:09:57.900Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-ink-players-b": {
+      "mark": "Keep as canon",
+      "note": "move to concept art",
+      "keep": [],
+      "rev": "af828cae",
+      "at": "2026-11-06T02:05:13.274Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "q-netsight-values": {
+      "mark": "Keep",
+      "note": "",
+      "keep": [],
+      "rev": "9728229c",
+      "at": "2026-11-03T21:18:30.643Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "010": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "4a25dae8",
+      "at": "2026-11-02T19:52:34.515Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-shot-ink-01-garage": {
+      "mark": "Drop",
+      "note": "",
+      "keep": [],
+      "rev": "6ee3d624",
+      "at": "2026-11-03T21:13:53.850Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "012": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "69e8414e",
+      "at": "2026-11-06T02:00:30.665Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "h-ink-garage": {
+      "mark": "Keep as canon",
+      "note": "move to concept art",
+      "keep": [],
+      "rev": "05665c80",
+      "at": "2026-11-06T02:05:05.042Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "005": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "52f3119a",
+      "at": "2026-11-06T02:00:40.273Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "h-timo-garage-ui": {
+      "mark": "Drop",
+      "note": "",
+      "keep": [],
+      "rev": "0c72c933",
+      "at": "2026-11-03T21:11:26.539Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "011": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "a2c9716b",
+      "at": "2026-11-02T19:52:34.515Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-proto-mechs": {
+      "mark": "Keep as canon",
+      "note": "Some concept art for play",
+      "keep": [],
+      "rev": "a91d0058",
+      "at": "2026-11-03T21:13:17.844Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "s-hover": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "9e2dbc57",
+      "at": "2026-11-02T20:01:13.963Z",
+      "done": true,
+      "source": "synth",
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "c020": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "bad00975",
+      "at": "2026-11-03T21:21:43.952Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "q-index-test": {
+      "mark": "Yes",
+      "note": "",
+      "keep": [],
+      "rev": "4f31165b",
+      "at": "2026-11-03T21:20:41.806Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "c019b": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "81f29164",
+      "at": "2026-11-06T02:03:51.451Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "h-proto-items": {
+      "mark": "Keep as canon",
+      "note": "",
+      "keep": [],
+      "rev": "c20ab8cc",
+      "at": "2026-11-03T21:13:46.092Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "h-ink-netsight": {
+      "mark": "Keep as canon",
+      "note": "move to concept art",
+      "keep": [],
+      "rev": "6b371eca",
+      "at": "2026-11-06T02:04:59.931Z",
+      "done": false,
+      "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
+    },
+    "h-timo-turnaround": {
+      "mark": "Drop",
+      "note": "",
+      "keep": [],
+      "rev": "cd9337d3",
+      "at": "2026-11-03T21:11:48.659Z",
+      "done": true,
+      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
     }
   }
 }

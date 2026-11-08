@@ -1,0 +1,1501 @@
+{
+ "_how": "Generated once by tools/review/import-reference.mjs from the old Hardlight Reference Sheets page; ids are the old mark ids, so old marks carry over. Edit by hand if needed; the desk reads this file.",
+ "source": "https://claude.ai/artifact/F8uDKj1rCLpBJydcgUmspU",
+ "sheets": [
+  {
+   "id": "012",
+   "title": "Tim-o",
+   "group": "crew",
+   "asset": "ASSET-012",
+   "images": [
+    "art/characters/tim-o/canon/turnaround-ink-v1.jpg"
+   ]
+  },
+  {
+   "id": "013",
+   "title": "Breaker",
+   "group": "crew",
+   "asset": "ASSET-013",
+   "images": [
+    "art/characters/breaker/canon/turnaround-v1.jpg"
+   ]
+  },
+  {
+   "id": "014",
+   "title": "Runner",
+   "group": "crew",
+   "asset": "ASSET-014",
+   "images": [
+    "art/characters/runner/canon/standing-v1.jpg",
+    "art/characters/runner/canon/transforming-v1.jpg",
+    "art/characters/runner/canon/sprint-v1.jpg"
+   ]
+  },
+  {
+   "id": "015",
+   "title": "Support",
+   "group": "crew",
+   "asset": "ASSET-015",
+   "images": [
+    "art/characters/tender/canon/turnaround-v1.jpg"
+   ]
+  },
+  {
+   "id": "016",
+   "title": "Longshot",
+   "group": "crew",
+   "asset": "ASSET-016",
+   "images": [
+    "art/characters/longshot/canon/turnaround-v1.jpg"
+   ]
+  },
+  {
+   "id": "005",
+   "title": "Riot drone",
+   "group": "enemies",
+   "asset": "ASSET-005",
+   "images": [
+    "art/characters/riot-drone/canon/board-v1.jpg",
+    "art/characters/riot-drone/canon/turnaround-v1.jpg",
+    "art/characters/riot-drone/canon/turnaround-v2.jpg",
+    "art/characters/riot-drone/canon/turnaround-v3.jpg"
+   ]
+  },
+  {
+   "id": "006",
+   "title": "Police walker",
+   "group": "enemies",
+   "asset": "ASSET-006",
+   "images": [
+    "art/characters/police-walker/canon/turnaround-v2.jpg",
+    "art/characters/police-walker/canon/turnaround-v1.jpg"
+   ]
+  },
+  {
+   "id": "007",
+   "title": "Rooftop sniper",
+   "group": "enemies",
+   "asset": "ASSET-007",
+   "images": [
+    "art/characters/rooftop-sniper/canon/turnaround-v1.jpg"
+   ]
+  },
+  {
+   "id": "008",
+   "title": "Scuttler",
+   "group": "enemies",
+   "asset": "ASSET-008",
+   "images": [
+    "art/characters/tick-drone/canon/turnaround-v1.jpg"
+   ]
+  },
+  {
+   "id": "009",
+   "title": "Bulwark",
+   "group": "enemies",
+   "asset": "ASSET-009",
+   "images": [
+    "art/characters/bulwark/canon/turnaround-v1.jpg"
+   ]
+  },
+  {
+   "id": "011",
+   "title": "Enforcer",
+   "group": "enemies",
+   "asset": "ASSET-011",
+   "images": [
+    "art/characters/enforcer/canon/turnaround-v1.jpg"
+   ]
+  },
+  {
+   "id": "010",
+   "title": "Warden",
+   "group": "enemies",
+   "asset": "ASSET-010",
+   "images": [
+    "art/characters/warden/canon/turnaround-v1.jpg"
+   ]
+  },
+  {
+   "id": "004",
+   "title": "Plaza siege",
+   "group": "concepts",
+   "asset": "ASSET-004",
+   "images": [
+    "art/levels/megacity/canon/plaza-siege-v1.jpg",
+    "art/levels/megacity/canon/plaza-siege-v2.jpg",
+    "art/levels/megacity/canon/plaza-siege-v3.jpg"
+   ]
+  },
+  {
+   "id": "002",
+   "title": "Avenue canyon",
+   "group": "concepts",
+   "asset": "ASSET-002",
+   "images": [
+    "art/levels/megacity/canon/avenue-canyon-v1.jpg",
+    "art/levels/megacity/canon/avenue-canyon-v2.jpg",
+    "art/levels/megacity/canon/avenue-canyon-v3.jpg",
+    "art/levels/megacity/canon/avenue-canyon-v4.jpg"
+   ]
+  },
+  {
+   "id": "003",
+   "title": "Stacked interchange",
+   "group": "concepts",
+   "asset": "ASSET-003",
+   "images": [
+    "art/levels/megacity/canon/stacked-interchange-v1.jpg",
+    "art/levels/megacity/canon/stacked-interchange-v2.jpg",
+    "art/levels/megacity/canon/stacked-interchange-v3.jpg",
+    "art/levels/megacity/canon/stacked-interchange-v4.jpg",
+    "art/levels/megacity/canon/stacked-interchange-v5.jpg",
+    "art/levels/megacity/canon/stacked-interchange-v6.jpg"
+   ]
+  },
+  {
+   "id": "c020",
+   "title": "Hospital",
+   "group": "concepts",
+   "asset": "ASSET-020",
+   "images": [
+    "art/levels/megacity/canon/hospital-v1.jpg"
+   ]
+  },
+  {
+   "id": "c021",
+   "title": "Tech conglomerate HQ",
+   "group": "concepts",
+   "asset": "ASSET-021",
+   "images": [
+    "art/levels/megacity/canon/tech-hq-v1.jpg"
+   ]
+  },
+  {
+   "id": "c025",
+   "title": "Junction station",
+   "group": "concepts",
+   "asset": "ASSET-025",
+   "images": [
+    "art/levels/megacity/canon/junction-station-v1.jpg"
+   ]
+  },
+  {
+   "id": "c018b",
+   "title": "City map, Manhattan scale",
+   "group": "concepts",
+   "asset": "ASSET-018b",
+   "images": [
+    "art/drafts/ASSET-018/r2/ASSET-018-city-map-r2.jpg"
+   ]
+  },
+  {
+   "id": "c019a",
+   "title": "Undercity valley",
+   "group": "concepts",
+   "asset": "ASSET-019a",
+   "images": [
+    "art/drafts/ASSET-019/r2/ASSET-019-undercity-valley-r2.jpg"
+   ]
+  },
+  {
+   "id": "c019b",
+   "title": "Undercity market street",
+   "group": "concepts",
+   "asset": "ASSET-019b",
+   "images": [
+    "art/drafts/ASSET-019/r2/ASSET-019-undercity-market-r2.jpg"
+   ]
+  },
+  {
+   "id": "c019c",
+   "title": "Undercity vertical slum",
+   "group": "concepts",
+   "asset": "ASSET-019c",
+   "images": [
+    "art/drafts/ASSET-019/r2/ASSET-019-undercity-stacks-r2.jpg"
+   ]
+  },
+  {
+   "id": "c022b",
+   "title": "Cybernetic factory, larger",
+   "group": "concepts",
+   "asset": "ASSET-022b",
+   "images": [
+    "art/drafts/ASSET-022/r2/ASSET-022-cyber-factory-r2.jpg"
+   ]
+  },
+  {
+   "id": "c023b",
+   "title": "Power and data district, larger",
+   "group": "concepts",
+   "asset": "ASSET-023b",
+   "images": [
+    "art/drafts/ASSET-023/r2/ASSET-023-power-data-r2.jpg"
+   ]
+  },
+  {
+   "id": "c024a",
+   "title": "Security base",
+   "group": "concepts",
+   "asset": "ASSET-024a",
+   "images": [
+    "art/drafts/ASSET-024/r2/ASSET-024-security-base-r2.jpg"
+   ]
+  },
+  {
+   "id": "c024b",
+   "title": "Drone port",
+   "group": "concepts",
+   "asset": "ASSET-024b",
+   "images": [
+    "art/drafts/ASSET-024/r2/ASSET-024-drone-port-r2.jpg"
+   ]
+  },
+  {
+   "id": "c024c",
+   "title": "Mech hangar",
+   "group": "concepts",
+   "asset": "ASSET-024c",
+   "images": [
+    "art/drafts/ASSET-024/r2/ASSET-024-mech-hangar-r2.jpg"
+   ]
+  }
+ ],
+ "boards": [
+  {
+   "id": "h-ink-garage",
+   "title": "Garage",
+   "caption": "Mechanic beside the mech, parts rack, neon sign",
+   "group": "ink",
+   "image": "art/boards-hardlight/ink-garage.jpg"
+  },
+  {
+   "id": "h-ink-level",
+   "title": "Level",
+   "caption": "Vertical district at night, glass walkway, sodium lamps",
+   "group": "ink",
+   "image": "art/boards-hardlight/ink-level.jpg"
+  },
+  {
+   "id": "h-ink-gameplay",
+   "title": "Gameplay",
+   "caption": "Over-the-shoulder street fight, comic-panel HUD",
+   "group": "ink",
+   "image": "art/boards-hardlight/ink-gameplay.jpg"
+  },
+  {
+   "id": "h-ink-netsight",
+   "title": "Netsight",
+   "caption": "Hologram map: cyan wireframe city, orange heat, crew icons",
+   "group": "ink",
+   "image": "art/boards-hardlight/ink-netsight.jpg"
+  },
+  {
+   "id": "h-ink-enemies",
+   "title": "Enemies",
+   "caption": "Government line-up",
+   "group": "ink",
+   "image": "art/boards-hardlight/ink-enemies.jpg"
+  },
+  {
+   "id": "h-ink-players",
+   "title": "Crew",
+   "caption": "Four crew frames, pink, cyan, lime and amber accents",
+   "group": "ink",
+   "image": "art/boards-hardlight/ink-players.jpg"
+  },
+  {
+   "id": "h-ink-players-b",
+   "title": "Crew, paper version",
+   "caption": "Closer to the original cream-paper ink",
+   "group": "ink",
+   "image": "art/boards-hardlight/ink-players-b.jpg"
+  },
+  {
+   "id": "h-timo-turnaround",
+   "title": "Tim-o four-view turnaround",
+   "caption": "Tim-o's main reference (kr0, 28 Oct 2026): front, side, rear, rear; note the reactor pack",
+   "group": "originals: Tim-o",
+   "image": "art/characters/tim-o/turnaround/_retired/four-view.png"
+  },
+  {
+   "id": "h-timo-sheet",
+   "title": "Tim-o character sheet",
+   "caption": "Five views, expressions, hand-tool, armour, mods, palette; source of the eye emotes",
+   "group": "originals: Tim-o",
+   "image": "art/characters/tim-o/sheet.png"
+  },
+  {
+   "id": "h-timo-poster",
+   "title": "Tim-o cutaway poster",
+   "caption": "Auxiliary Utility Mech: torso, legs, power, sensors, tools",
+   "group": "originals: Tim-o",
+   "image": "art/characters/tim-o/reference/tech-poster.png"
+  },
+  {
+   "id": "h-timo-hero",
+   "title": "Tim-o hero",
+   "caption": "Canon hero image, v1",
+   "group": "originals: Tim-o",
+   "image": "art/characters/tim-o/canon/hero-v1.webp"
+  },
+  {
+   "id": "h-timo-exploded",
+   "title": "Tim-o exploded",
+   "caption": "Canon exploded view, v1",
+   "group": "originals: Tim-o",
+   "image": "art/characters/tim-o/canon/_retired/exploded-v1.webp"
+  },
+  {
+   "id": "h-timo-turnaround-ink",
+   "title": "Tim-o ink turnaround",
+   "caption": "Canon ink turnaround, v1",
+   "group": "originals: Tim-o",
+   "image": "art/characters/tim-o/canon/turnaround-ink-v1.jpg"
+  },
+  {
+   "id": "h-timo-garage-ui",
+   "title": "Garage mock-up",
+   "caption": "The original ink-style garage screen, mechanic beside the mech",
+   "group": "originals: Tim-o",
+   "image": "art/characters/tim-o/reference/_retired/garage-ui.webp"
+  },
+  {
+   "id": "h-proto-garage",
+   "title": "Garage",
+   "caption": "Original ink prototype board",
+   "group": "originals: Ink prototype boards",
+   "image": "art/ink/canon/garage.png"
+  },
+  {
+   "id": "h-proto-battle",
+   "title": "Battle",
+   "caption": "Original ink prototype board",
+   "group": "originals: Ink prototype boards",
+   "image": "art/ink/canon/battle.png"
+  },
+  {
+   "id": "h-proto-enemies",
+   "title": "Enemies",
+   "caption": "Original ink prototype board",
+   "group": "originals: Ink prototype boards",
+   "image": "art/ink/canon/enemies.png"
+  },
+  {
+   "id": "h-proto-mechs",
+   "title": "Mechs",
+   "caption": "Original ink prototype board",
+   "group": "originals: Ink prototype boards",
+   "image": "art/ink/canon/mechs.png"
+  },
+  {
+   "id": "h-proto-items",
+   "title": "Items",
+   "caption": "Original ink prototype board",
+   "group": "originals: Ink prototype boards",
+   "image": "art/ink/canon/items.png"
+  },
+  {
+   "id": "h-proto-world",
+   "title": "World",
+   "caption": "Original ink prototype board",
+   "group": "originals: Ink prototype boards",
+   "image": "art/ink/canon/world.png"
+  },
+  {
+   "id": "h-shot-ink-01-garage",
+   "title": "Prototype garage",
+   "caption": "Screenshot of the original ink prototype running",
+   "group": "originals: Ink prototype screenshots",
+   "image": "art/screenshots/_retired/ink-01-garage.jpg"
+  },
+  {
+   "id": "h-shot-ink-02-battle",
+   "title": "Prototype battle",
+   "caption": "Screenshot of the original ink prototype running",
+   "group": "originals: Ink prototype screenshots",
+   "image": "art/screenshots/_retired/ink-02-battle.jpg"
+  },
+  {
+   "id": "h-shot-ink-03-collapse",
+   "title": "Prototype collapse",
+   "caption": "Screenshot of the original ink prototype running",
+   "group": "originals: Ink prototype screenshots",
+   "image": "art/screenshots/_retired/ink-03-collapse.jpg"
+  },
+  {
+   "id": "h-shot-ink-04-enemies",
+   "title": "Prototype enemies",
+   "caption": "Screenshot of the original ink prototype running",
+   "group": "originals: Ink prototype screenshots",
+   "image": "art/screenshots/_retired/ink-04-enemies.jpg"
+  },
+  {
+   "id": "h-shot-ink-05-renderer",
+   "title": "Prototype renderer",
+   "caption": "Screenshot of the original ink prototype running",
+   "group": "originals: Ink prototype screenshots",
+   "image": "art/screenshots/_retired/ink-05-renderer.jpg"
+  },
+  {
+   "id": "h-shot-ink-06-bursts",
+   "title": "Prototype bursts",
+   "caption": "Screenshot of the original ink prototype running",
+   "group": "originals: Ink prototype screenshots",
+   "image": "art/screenshots/_retired/ink-06-bursts.jpg"
+  },
+  {
+   "id": "h-orig-garage",
+   "title": "Original pitch: garage and upgrade",
+   "caption": "The first pitch art for Metr0niks (rust and sparks, before the ink look)",
+   "group": "originals: Original pitch art",
+   "image": "art/board/img/orig-garage.jpg"
+  },
+  {
+   "id": "h-orig-railgun",
+   "title": "Original pitch: critical hit",
+   "caption": "The first pitch art for Metr0niks (rust and sparks, before the ink look)",
+   "group": "originals: Original pitch art",
+   "image": "art/board/img/orig-railgun.jpg"
+  },
+  {
+   "id": "h-orig-salvage",
+   "title": "Original pitch: salvaging",
+   "caption": "The first pitch art for Metr0niks (rust and sparks, before the ink look)",
+   "group": "originals: Original pitch art",
+   "image": "art/board/img/orig-salvage.jpg"
+  }
+ ],
+ "sounds": [
+  {
+   "id": "s-gun-shot",
+   "title": "Gun shot",
+   "group": "Combat",
+   "plays": "three shots",
+   "when": "When: Your minigun or shotgun fires, every shot. Sounds like: Short kick and click. Up to about 22 a second, from the muzzle",
+   "steps": [
+    [
+     "Minigun",
+     0.32,
+     1,
+     0
+    ],
+    [
+     "Minigun",
+     0.32,
+     1,
+     0.07
+    ],
+    [
+     "Minigun",
+     0.32,
+     1,
+     0.14
+    ]
+   ]
+  },
+  {
+   "id": "s-bullet-hit",
+   "title": "Bullet hit",
+   "group": "Combat",
+   "plays": "",
+   "when": "When: Your shot hits a drone or walker. Sounds like: Thump with a metal ping. From the enemy",
+   "steps": [
+    [
+     "Impact",
+     0.5,
+     1.1
+    ]
+   ]
+  },
+  {
+   "id": "s-enemy-destroyed",
+   "title": "Enemy destroyed",
+   "group": "Combat",
+   "plays": "drone, then walker",
+   "when": "When: A drone or walker dies. Sounds like: Heavy thump, metal and debris. Lower for walkers, higher for drones; shakes the camera",
+   "steps": [
+    [
+     "Kill",
+     0.8,
+     1.1
+    ],
+    [
+     "Kill",
+     0.8,
+     0.8,
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "s-perfect-heavy",
+   "title": "Perfect heavy",
+   "group": "Combat",
+   "plays": "",
+   "when": "When: Your heavy strike is released on the Perfect beat. Sounds like: Deep hit with a bright G-major chord. Loudest hit; hit-stop and a full flash; pitch never varies",
+   "steps": [
+    [
+     "Perfect",
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-good-heavy",
+   "title": "Good heavy",
+   "group": "Combat",
+   "plays": "",
+   "when": "When: Heavy released in the Good window. Sounds like: Hit with a two-note chord. Pitch never varies",
+   "steps": [
+    [
+     "Good",
+     0.8,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-missed-heavy",
+   "title": "Missed heavy",
+   "group": "Combat",
+   "plays": "",
+   "when": "When: Heavy released off the beat, or the ring runs out while overheated. Sounds like: Soft dull thump.",
+   "steps": [
+    [
+     "Miss",
+     0.55,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-ring-charge-hum",
+   "title": "Ring charge hum",
+   "group": "Combat",
+   "plays": "",
+   "when": "When: You start the heavy and the timing ring appears. Sounds like: Rising hum over one second. Cuts off when the heavy lands or is denied",
+   "steps": [
+    [
+     "RingHum",
+     0.4,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-heavy-denied",
+   "title": "Heavy denied",
+   "group": "Combat",
+   "plays": "",
+   "when": "When: You press heavy while overheated or before the meter is full. Sounds like: Low double buzz.",
+   "steps": [
+    [
+     "Denied",
+     0.5,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-combo-up",
+   "title": "Combo up",
+   "group": "Combat",
+   "plays": "three combo steps",
+   "when": "When: Your combo counter goes up. Sounds like: Bright two-note chime. Pitch climbs with each combo step",
+   "steps": [
+    [
+     "Combo",
+     0.5,
+     1
+    ],
+    [
+     "Combo",
+     0.5,
+     1.24,
+     0.3
+    ],
+    [
+     "Combo",
+     0.5,
+     1.48,
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "s-overheat",
+   "title": "Overheat",
+   "group": "Combat",
+   "plays": "",
+   "when": "When: Your heat hits 100 and the guns lock. Sounds like: Steam hiss with a falling tone. Comes with a steam burst",
+   "steps": [
+    [
+     "Overheat",
+     0.6,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-cooled",
+   "title": "Cooled",
+   "group": "Combat",
+   "plays": "",
+   "when": "When: The overheat lockout ends. Sounds like: Short tick.",
+   "steps": [
+    [
+     "Cooled",
+     0.5,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-knockback-launch",
+   "title": "Knockback launch",
+   "group": "Combat",
+   "plays": "",
+   "when": "When: You knock an enemy flying. Sounds like: Air whoosh. From the enemy",
+   "steps": [
+    [
+     "Whoosh",
+     0.6,
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "s-knockback-slam",
+   "title": "Knockback slam",
+   "group": "Combat",
+   "plays": "",
+   "when": "When: A knocked enemy hits a building. Sounds like: Crunching slam. Short hit-stop and a strong shake",
+   "steps": [
+    [
+     "Crunch",
+     0.9,
+     0.9
+    ]
+   ]
+  },
+  {
+   "id": "s-dash",
+   "title": "Dash",
+   "group": "Movement",
+   "plays": "",
+   "when": "When: You dash, on the ground or in the air (Shift). Sounds like: Air rush with a thump. Small zoom punch",
+   "steps": [
+    [
+     "Dash",
+     0.6,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-air-dash",
+   "title": "Air dash",
+   "group": "Movement",
+   "plays": "",
+   "when": "When: You dash while airborne (Shift in the air). Sounds like: Higher jet burst. Twin flare streak behind the mech",
+   "steps": [
+    [
+     "Dash",
+     0.6,
+     1.25
+    ]
+   ]
+  },
+  {
+   "id": "s-jump-jet",
+   "title": "Jump jet",
+   "group": "Movement",
+   "plays": "",
+   "when": "When: You fire the jump jet (Space). Sounds like: Rising jet roar.",
+   "steps": [
+    [
+     "Jet",
+     0.6,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-landing",
+   "title": "Landing",
+   "group": "Movement",
+   "plays": "soft, then hard",
+   "when": "When: Your mech lands. Sounds like: Heavy footfall thump. Louder and harder the faster you land",
+   "steps": [
+    [
+     "Land",
+     0.4,
+     1
+    ],
+    [
+     "Land",
+     0.85,
+     1,
+     0.5
+    ]
+   ]
+  },
+  {
+   "id": "s-drop-in-thud",
+   "title": "Drop-in thud",
+   "group": "Enemies",
+   "plays": "",
+   "when": "When: A drone or walker lands in the district. Sounds like: Heavy thud. Kicks up a dust ring",
+   "steps": [
+    [
+     "Land",
+     0.55,
+     0.9
+    ]
+   ]
+  },
+  {
+   "id": "s-drone-wind-up",
+   "title": "Drone wind-up",
+   "group": "Enemies",
+   "plays": "",
+   "when": "When: A drone starts charging a shot. Sounds like: Rising whine and a tick. Paired with a red charge glow: your cue to dodge",
+   "steps": [
+    [
+     "DroneCharge",
+     0.55,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-drone-shot",
+   "title": "Drone shot",
+   "group": "Enemies",
+   "plays": "",
+   "when": "When: A drone fires. Sounds like: Falling zap.",
+   "steps": [
+    [
+     "DroneZap",
+     0.5,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-walker-tell",
+   "title": "Walker tell",
+   "group": "Enemies",
+   "plays": "",
+   "when": "When: A walker telegraphs its attack. Sounds like: Rising warning tone.",
+   "steps": [
+    [
+     "Tell",
+     0.5,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-walker-charge",
+   "title": "Walker charge",
+   "group": "Enemies",
+   "plays": "",
+   "when": "When: A walker starts its charge. Sounds like: Low growl. Kicks up dust",
+   "steps": [
+    [
+     "Charge",
+     0.55,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-mech-hit",
+   "title": "Mech hit",
+   "group": "Enemies",
+   "plays": "",
+   "when": "When: An enemy hits your mech. Sounds like: Struck steel clang. Louder for bigger hits; screen flash",
+   "steps": [
+    [
+     "Clang",
+     0.6,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-mech-destroyed",
+   "title": "Mech destroyed",
+   "group": "Enemies",
+   "plays": "",
+   "when": "When: Your armour hits zero. Sounds like: Long, deep crash. The heaviest sound in the game",
+   "steps": [
+    [
+     "MechDown",
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-enemies-marked",
+   "title": "Enemies marked",
+   "group": "Enemies",
+   "plays": "",
+   "when": "When: The last enemies of a wave are marked. Sounds like: Two falling blips. Plays once even when several are marked",
+   "steps": [
+    [
+     "Mark",
+     0.5,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-chunk-damaged",
+   "title": "Chunk damaged",
+   "group": "Structures and collapse",
+   "plays": "",
+   "when": "When: You damage a building chunk. Sounds like: Sharp crack.",
+   "steps": [
+    [
+     "Crack",
+     0.4,
+     1.3
+    ]
+   ]
+  },
+  {
+   "id": "s-cracks-widen",
+   "title": "Cracks widen",
+   "group": "Structures and collapse",
+   "plays": "",
+   "when": "When: A chunk passes a damage stage. Sounds like: Bigger crack. Shards fly",
+   "steps": [
+    [
+     "Crack",
+     0.75,
+     0.85
+    ]
+   ]
+  },
+  {
+   "id": "s-chunk-breaks",
+   "title": "Chunk breaks",
+   "group": "Structures and collapse",
+   "plays": "",
+   "when": "When: A chunk is destroyed. Sounds like: Rumbling crumble with rubble.",
+   "steps": [
+    [
+     "Crumble",
+     0.9,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-structure-creak",
+   "title": "Structure creak",
+   "group": "Structures and collapse",
+   "plays": "pillar, then span",
+   "when": "When: A pillar or span starts to give way. Sounds like: Groaning creak. Deeper for a whole span: the warning before it falls",
+   "steps": [
+    [
+     "Creak",
+     0.8,
+     1
+    ],
+    [
+     "Creak",
+     0.8,
+     0.75,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-chunk-falling",
+   "title": "Chunk falling",
+   "group": "Structures and collapse",
+   "plays": "",
+   "when": "When: A chunk breaks loose and drops. Sounds like: Falling whoosh.",
+   "steps": [
+    [
+     "Whoosh",
+     0.6,
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "s-chunk-impact",
+   "title": "Chunk impact",
+   "group": "Structures and collapse",
+   "plays": "",
+   "when": "When: A falling chunk hits the ground. Sounds like: Deep boom with rubble. Shake grows with the fall",
+   "steps": [
+    [
+     "Boom",
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-netsight-opens",
+   "title": "Netsight opens",
+   "group": "Netsight and powers",
+   "plays": "",
+   "when": "When: You open Netsight (Tab). Sounds like: Rising swell. Every other sound goes muffled and lower while the map is open",
+   "steps": [
+    [
+     "NetIn",
+     0.6,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-netsight-closes",
+   "title": "Netsight closes",
+   "group": "Netsight and powers",
+   "plays": "",
+   "when": "When: You close Netsight. Sounds like: Falling sweep. Sound clears again over a quarter second",
+   "steps": [
+    [
+     "NetOut",
+     0.6,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-bandwidth-gained",
+   "title": "Bandwidth gained",
+   "group": "Netsight and powers",
+   "plays": "meter filling",
+   "when": "When: The shared Bandwidth meter fills (kills, Perfects, chunk breaks). Sounds like: Small blip. Pitch rises as the meter fills",
+   "steps": [
+    [
+     "BwTick",
+     0.4,
+     0.9
+    ],
+    [
+     "BwTick",
+     0.4,
+     1.2,
+     0.12
+    ],
+    [
+     "BwTick",
+     0.4,
+     1.5,
+     0.24
+    ]
+   ]
+  },
+  {
+   "id": "s-blackout-cast",
+   "title": "Blackout cast",
+   "group": "Netsight and powers",
+   "plays": "",
+   "when": "When: You cast Blackout. Sounds like: Falling sweep with a sub thump. Small camera punch",
+   "steps": [
+    [
+     "BrownoutCast",
+     0.9,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-blackout-countdown",
+   "title": "Blackout countdown",
+   "group": "Netsight and powers",
+   "plays": "3, 2, 1",
+   "when": "When: Last 3 seconds of a Blackout circle. Sounds like: Ping each second. Rises in pitch as it runs out; from the circle",
+   "steps": [
+    [
+     "Ping",
+     0.45,
+     1.15
+    ],
+    [
+     "Ping",
+     0.45,
+     1,
+     1
+    ],
+    [
+     "Ping",
+     0.45,
+     0.85,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "s-blackout-zap",
+   "title": "Blackout zap",
+   "group": "Netsight and powers",
+   "plays": "",
+   "when": "When: An enemy goes blind inside a Blackout circle, or your mech crosses the circle edge. Sounds like: Static zap. Pink scribble appears over the blind enemy&#x27;s lamps",
+   "steps": [
+    [
+     "BlackoutZap",
+     0.5,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-blackout-ends",
+   "title": "Blackout ends",
+   "group": "Netsight and powers",
+   "plays": "",
+   "when": "When: The Blackout circle expires. Sounds like: Light whoosh.",
+   "steps": [
+    [
+     "Whoosh",
+     0.4,
+     1.5
+    ]
+   ]
+  },
+  {
+   "id": "s-structural-mark-cast",
+   "title": "Structural Mark cast",
+   "group": "Netsight and powers",
+   "plays": "",
+   "when": "When: You cast Structural Mark. Sounds like: Steel ring with a crack.",
+   "steps": [
+    [
+     "MarkCast",
+     0.9,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-pillar-marked",
+   "title": "Pillar marked",
+   "group": "Netsight and powers",
+   "plays": "",
+   "when": "When: The mark lands on a pillar. Sounds like: Deep crack. Sparks",
+   "steps": [
+    [
+     "Crack",
+     0.6,
+     0.7
+    ]
+   ]
+  },
+  {
+   "id": "s-marked-pillar-hum",
+   "title": "Marked pillar hum",
+   "group": "Netsight and powers",
+   "plays": "three loops",
+   "when": "When: A marked pillar is waiting to break. Sounds like: Low beating grind, looping. Only the loudest marked pillar hums; stops when it falls",
+   "steps": [
+    [
+     "MarkHum",
+     0.5,
+     1,
+     0,
+     3
+    ]
+   ]
+  },
+  {
+   "id": "s-power-denied",
+   "title": "Power denied",
+   "group": "Netsight and powers",
+   "plays": "",
+   "when": "When: Not enough Bandwidth, or no pillar in reach. Sounds like: Detuned buzz.",
+   "steps": [
+    [
+     "PowerBuzz",
+     0.5,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-scrap-dropped",
+   "title": "Scrap dropped",
+   "group": "Pods and scrap",
+   "plays": "",
+   "when": "When: A killed enemy drops scrap. Sounds like: Soft chime.",
+   "steps": [
+    [
+     "Scrap",
+     0.35,
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "s-scrap-collected",
+   "title": "Scrap collected",
+   "group": "Pods and scrap",
+   "plays": "",
+   "when": "When: You pick up scrap. Sounds like: Bright chime.",
+   "steps": [
+    [
+     "Scrap",
+     0.45,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-pod-taken",
+   "title": "Pod taken",
+   "group": "Pods and scrap",
+   "plays": "by a mech, then by an enemy",
+   "when": "When: A mech or an enemy grabs a pod. Sounds like: Rising three-note chord. Lower pitch when an enemy takes it",
+   "steps": [
+    [
+     "PodTake",
+     0.7,
+     1
+    ],
+    [
+     "PodTake",
+     0.7,
+     0.7,
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "s-pod-expiry-warning",
+   "title": "Pod expiry warning",
+   "group": "Pods and scrap",
+   "plays": "ticking",
+   "when": "When: Final wave, 3 or fewer enemies left, pods still on the floor. Sounds like: Fast ticking. Higher for the very last enemy",
+   "steps": [
+    [
+     "PodWarn",
+     0.5,
+     1,
+     0
+    ],
+    [
+     "PodWarn",
+     0.5,
+     1,
+     0.25
+    ],
+    [
+     "PodWarn",
+     0.5,
+     1,
+     0.5
+    ],
+    [
+     "PodWarn",
+     0.5,
+     1,
+     0.75
+    ],
+    [
+     "PodWarn",
+     0.5,
+     1,
+     1
+    ],
+    [
+     "PodWarn",
+     0.5,
+     1,
+     1.25
+    ]
+   ]
+  },
+  {
+   "id": "s-pods-lost",
+   "title": "Pods lost",
+   "group": "Pods and scrap",
+   "plays": "",
+   "when": "When: Pods on the floor vanish when the Extract or Overtime prompt opens. Sounds like: Falling fizz.",
+   "steps": [
+    [
+     "PodLost",
+     0.5,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-repair",
+   "title": "Repair",
+   "group": "Pods and scrap",
+   "plays": "",
+   "when": "When: You take a repair pod. Sounds like: Rising arpeggio with sparkle.",
+   "steps": [
+    [
+     "Repair",
+     0.6,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-contract-paid",
+   "title": "Contract paid",
+   "group": "Pods and scrap",
+   "plays": "",
+   "when": "When: A contract completes. Sounds like: Wave-clear chord, pitched higher.",
+   "steps": [
+    [
+     "WaveClear",
+     0.6,
+     1.2
+    ]
+   ]
+  },
+  {
+   "id": "s-wave-horn",
+   "title": "Wave horn",
+   "group": "Waves and extract",
+   "plays": "",
+   "when": "When: A new wave begins. Sounds like: Two low horn blasts.",
+   "steps": [
+    [
+     "WaveHorn",
+     0.6,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-wave-cleared",
+   "title": "Wave cleared",
+   "group": "Waves and extract",
+   "plays": "",
+   "when": "When: The last enemy of a wave dies. Sounds like: Major chord.",
+   "steps": [
+    [
+     "WaveClear",
+     0.6,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-extraction",
+   "title": "Extraction",
+   "group": "Waves and extract",
+   "plays": "",
+   "when": "When: You extract. Sounds like: Long rising five-note chord.",
+   "steps": [
+    [
+     "Extract",
+     0.8,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-raid-lost",
+   "title": "Raid lost",
+   "group": "Waves and extract",
+   "plays": "",
+   "when": "When: The raid is lost. Sounds like: Long falling groan.",
+   "steps": [
+    [
+     "Lost",
+     0.8,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-city-bed",
+   "title": "City bed",
+   "group": "Ambience",
+   "plays": "",
+   "when": "When: All through a raid. Sounds like: Distant traffic hum. Ducks in combat and under Netsight",
+   "steps": [
+    [
+     "Bed",
+     0.6,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-wind",
+   "title": "Wind",
+   "group": "Ambience",
+   "plays": "",
+   "when": "When: All through a raid. Sounds like: Soft wind between towers. Ducks in combat and under Netsight",
+   "steps": [
+    [
+     "Wind",
+     0.6,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-pulse",
+   "title": "Pulse",
+   "group": "Ambience",
+   "plays": "",
+   "when": "When: All through a raid. Sounds like: Low synth pulse. Rises with wave intensity",
+   "steps": [
+    [
+     "Pulse",
+     0.6,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-far-siren",
+   "title": "Far siren",
+   "group": "Ambience",
+   "plays": "",
+   "when": "When: Every 18 to 40 s, only when the street is calm. Sounds like: Distant siren. Random",
+   "steps": [
+    [
+     "Siren",
+     0.4,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-button-click",
+   "title": "Button click",
+   "group": "Menus",
+   "plays": "",
+   "when": "When: You press a menu button. Sounds like: Small click.",
+   "steps": [
+    [
+     "UiClick",
+     0.5,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-confirm",
+   "title": "Confirm",
+   "group": "Menus",
+   "plays": "",
+   "when": "When: You press a main button such as Drop in. Sounds like: Two-note chime.",
+   "steps": [
+    [
+     "UiConfirm",
+     0.5,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "s-hover",
+   "title": "Hover",
+   "group": "Menus",
+   "plays": "",
+   "when": "When: You point at a button or move to it with the keyboard. Sounds like: Quiet tick.",
+   "steps": [
+    [
+     "UiHover",
+     0.5,
+     1
+    ]
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "q-audience",
+   "title": "Audience, player fantasy and what makes it fun",
+   "ask": "Still empty in the GDD. Who is this for, and what should it feel like to play?",
+   "options": []
+  },
+  {
+   "id": "q-story",
+   "title": "Story names, and whether the climb ever stops resetting",
+   "ask": "Names for the crew, the government and the city; does the climb ever end?",
+   "options": []
+  },
+  {
+   "id": "q-netsight-values",
+   "title": "Netsight upgrades: Mk II costs 35 and Mk III 70, cost down 15% a level",
+   "ask": "Proposed values. Keep them?",
+   "options": [
+    "Keep",
+    "Change (say how)",
+    "Later"
+   ]
+  },
+  {
+   "id": "q-boss-blackout",
+   "title": "Bosses shut off for 3 s when Blackout hits them",
+   "ask": "Boss resistance to Blackout. Keep 3 s?",
+   "options": [
+    "Keep",
+    "Change (say how)",
+    "Later"
+   ]
+  },
+  {
+   "id": "q-roster-lore",
+   "title": "Lore ids for the roster: riot drone, police walker, rooftop sniper, tick drone",
+   "ask": "Proposed entries exist in lore/_proposed. Make them canon?",
+   "options": [
+    "Yes, canon",
+    "Not yet",
+    "Rename first"
+   ]
+  },
+  {
+   "id": "q-warden-clash",
+   "title": "Warden: the boss vs the crew's support frame",
+   "ask": "The support frame is called Support for now. Keep Warden for the boss?",
+   "options": [
+    "Keep Warden for the boss",
+    "Rename the boss",
+    "Later"
+   ]
+  },
+  {
+   "id": "q-gov-colours",
+   "title": "Government colours",
+   "ask": "Lore says white, blue and sodium orange. Art canon is red units. Make red canon in lore?",
+   "options": [
+    "Red is canon",
+    "Change the art",
+    "Later"
+   ]
+  },
+  {
+   "id": "q-phones",
+   "title": "Phones (GDD-D58) is still Proposed",
+   "ask": "Accept, reject, or leave open?",
+   "options": [
+    "Accept",
+    "Reject",
+    "Leave open"
+   ]
+  },
+  {
+   "id": "q-index-test",
+   "title": "Check the art and lore indexes in npm test?",
+   "ask": "art/CANON.md and lore/INDEX.md are generated. A check would fail a push when one is stale.",
+   "options": [
+    "Yes",
+    "No"
+   ]
+  }
+ ]
+}

@@ -16,6 +16,12 @@ The desk is built from the repo, so an agent adds an item by doing its normal jo
 | Decisions | rows with Status `Proposed…` in `decisions/{gdd,tdd,lore}-decisions.md` | the row says Accepted or Rejected |
 | Questions | `review/questions.json` (status `open`) and the bullets of `design/proposals.md` section 3, Open calls | status `answered` or `dropped`; the bullet leaves section 3 |
 | Canon | art specs with status `canon` (browse, flag fix or retire) | never; it is the canon gallery |
+| Reference sheets | `review/reference.json` `sheets` (the crew, enemy, level and concept sheets, ids like `012`, `c020`; images are the asset's canon files) | kr0 marks it; edit or remove the entry in `reference.json` when the sheet is retired |
+| Ink and originals | `review/reference.json` `boards` (ids `h-...`; images from `art/`) | kr0 marks it; remove the entry when the board is canon or retired |
+| Sounds | `review/reference.json` `sounds` (ids `s-...`, 60 cues); Play runs the synth in `tools/review/synth.js` (port of `HlSynth.cs`); each mark also saves a Source (synth, unity, file) | the cue is kept, fixed in `HlSynth` and `synth.js`, or removed; then update `reference.json` |
+| All art | every folder under `art/` with images (skips `_*` and `.*`; `sprites/` folders show one image; others up to 24). Browse, flag fix or retire | never; it is the gallery |
+
+The old Reference Sheets page is folded in: its marks were copied into the desk with the same ids on 2026-11-08, and its questions are now Questions items (`reference.json` `questions`). `tools/review/import-reference.mjs` is the one-off import that made `reference.json`.
 
 To ask kr0 something that has no other home, add an entry to `review/questions.json` (id `q-<slug>`, title, ask, up to 4 short `options`, `links`, `from`, `added`, status `open`). `npm run review:check` (in `npm test`) validates it.
 
