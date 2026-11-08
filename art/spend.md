@@ -1,0 +1,14 @@
+# Scenario spend ledger
+
+Every Scenario run (images, 3D, audio) appends one row here in the same commit that uses the credits. `npm test` checks the rows and the weekly cap (`tests/art/spend-check.mjs`). kr0 adopted this on 2026-11-03 (`feedback/human/2026-11-04-scenario-spend-marks.md`).
+
+cap_starts: 2026-11-07
+weekly_cap_cu: 2000
+
+Weeks run Monday to Sunday (UTC). To go over the cap, kr0 says so in the thread and the row's note starts with `kr0-ok:` and quotes where. Spec is an `ASSET-NNN` id, `bakeoff`, `soundtrack` or `backfill`.
+
+| date | thread | spec | model | CU | note |
+| --- | --- | --- | --- | --- | --- |
+| 2026-11-01 | ink proof of concept | backfill | Gemini 3.1 + Tripo P2 | 560 | from the Scenario usage report |
+| 2026-11-02 | hardlight lead, art, bake-off, soundtrack | backfill | all | 5862 | usage report total for the day (105 CU refunded) |
+| 2026-11-03 | props v3, garage sheets, items | backfill | Gemini 3.1 + Tripo P2 | 1104 | usage report total for the day |

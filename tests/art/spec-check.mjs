@@ -25,6 +25,11 @@ export function checkSpec(rel, text, loreIds, exists = p => fs.existsSync(path.j
   if (!lore.length) e.push('lore_ids is empty');
   for (const id of lore) if (!loreIds.has(id)) e.push(`unknown lore id ${id}`);
   for (const r of fm.reference_images || []) if (!exists(r)) e.push(`reference image missing: ${r}`);
+  // kr0 2026-11-03: no mesh run without an approved 2D reference. Specs up to ASSET-041 predate the rule.
+  if (fm.target === 'mesh' && fm.status !== 'retired' && Number((fm.id || '').slice(6)) > 41) {
+    if (!(fm.reference_images || []).length) e.push('mesh spec needs reference_images (the approved 2D reference)');
+    if (fm.reference_approved_by !== 'kr0') e.push('mesh spec needs reference_approved_by: kr0');
+  }
   const canon = Array.isArray(fm.canon) ? fm.canon : [];
   if (fm.status === 'canon' && !canon.length) e.push('status canon needs files under canon:');
   if (fm.status !== 'canon' && canon.length) e.push('canon files listed but status is not canon');
@@ -51,6 +56,11 @@ t('a draft listed as canon is refused', () => {
   assert.match(errs, /drafts or _retired/); assert.match(errs, /kr0's marks/);
 });
 t('unknown lore id is refused', () => assert.match(checkSpec('art/specs/ASSET-001-x.md', good.replace('frame.breaker', 'frame.nope'), loreIds).join(), /unknown lore id/));
+t('a new mesh spec without an approved reference is refused', () => {
+  const m = good.replace('id: ASSET-001', 'id: ASSET-099').replace(/^target: .*$/m, 'target: mesh').replace(/^status: .*$/m, 'status: spec').replace(/^reference_images: .*$/m, 'reference_images: []');
+  const errs = checkSpec('art/specs/ASSET-099-x.md', m, loreIds).join('\n');
+  assert.match(errs, /reference_images/); assert.match(errs, /reference_approved_by/);
+});
 t('budget over 100 needs kr0', () => assert.match(checkSpec('art/specs/ASSET-001-x.md', good.replace('credit_budget: 20', 'credit_budget: 500'), loreIds).join(), /credit_budget/));
 
 t('reference pages show only canon images', () => {
