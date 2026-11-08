@@ -64,3 +64,76 @@ Notes for kr0:
 - **Determinism of `ApplyDevInput`.** There are no clock, Unity or dictionary reads. `Enum.IsDefined` is deterministic. The spawn row reproduces the solo `Spawn` math (`Forward(m.Aim)`, 3.5 m spacing, 25/40 m). `PackSpawn` fits `EnemyKind` (6 values in 4 bits) and n up to 40 (in 6 bits). Float behaviour between a WebGL guest and a desktop host is the same as for any sim tick and predates this slice.
 - **Protocol.** Bumped to 4. The pin test was renamed `ProtocolIsFour`. That file sits outside the claimed set, which the note records.
 - **Docs.** `hardlight.md` Dev tools and the TDD Protocol and Messages rows were updated, and no build-specific wording reached `gdd.md`.
+
+# Round 2 (2026-11-08)
+
+Reviewer, commits a959e43..b4d2c65 (`git diff d648a7f..b4d2c65`) against the round 1 items above and the implementer's round 1 note on BOARD.md.
+
+**Verdict: one fix needed (R2-1), then pass.** R1-1, R1-3, R1-4 and R1-5 are fixed. The R1-2 fix holds for the disk save but does nothing under the default settings. The implementer says so and leaves it to kr0 (R2-2). The new `DevMuted` from R1-6 keeps the mech still, but your keystrokes still reach the game while you type (R2-1). This is a real bug for the player.
+
+## New items, newest problem first
+
+**R2-1 (high, player-facing): keys typed into the console in a co-op raid are stored and fire when it closes.**
+Where: `Runtime/HlRunner.cs` `Update` polls input under `if (!Paused && !Held && !CameraFree && !InputMuted) Input.Poll();`, and `DevMuted` is not in that condition. `HlGame.Update` also rewrites `InputMuted = IsPaused` every net frame (the implementer's own finding).
+What happens: while you type, `HlInput.Poll` keeps storing button presses in `latched` until the next press is read:
+- Enter stores Extract.
+- F stores Overtime.
+- Shift stores Dash.
+- Space stores Jet.
+- Q stores the shoulder ability.
+- R arms Ping.
+- Tab toggles the Netsight map. While the map is open, WASD pans it and the digit keys arm a hand slot.
+
+`SampleDevices` returns its muted input without calling `Input.Read`, so nothing consumes `latched`. The first input after the console closes sends all of them. For example, typing `freeze on`, Enter, then backquote produces Overtime, Ping and Extract at once, which can extract you or take Overtime. A click in the IMGUI console can also lock the cursor, because `IsPointerOverGameObject` does not see IMGUI. After that, mouse movement turns the camera.
+This was already true in round 1, because `InputMuted` was overwritten every frame. The R1-6 fix did not cover it.
+Fix (implementer):
+- Add `!DevMuted` to the `Input.Poll()` condition.
+- Clear what `HlInput` has stored when the console closes: `latched`, the armed slot and `NetsightOpen`. A small `Input.ClearLatched()` called from `DevHost.Toggle` would do.
+- Add a test: with `DevMuted` on, queue key presses for Enter, F and Space, close the console, and assert that the next `SampleLocal` has no Extract, Overtime or Jet bits.
+
+**R2-2 (medium, kr0 call, documented): under the default settings the dev raid's result still reaches the player through the resume code.**
+`HlGame.PersistCampaign` defaults to `false`. `Save` calls `SandboxDevRaid`, which moves a disk save nobody is using, then returns. The campaign in memory, and so the resume code on the report and garage screens, keeps the dev raid's scrap and level. The toast reads "Dev raid: nothing saved", which is wrong for this default case.
+The implementer recorded this in `hardlight.md` and on BOARD.md as kr0's call. Keep it under Open questions.
+Options for kr0:
+- (a) A dev raid banks nothing: no wear, no level, no bank. This one rule covers both disk and code.
+- (b) Mark or refuse the resume code after a dev raid.
+- (c) Accept it, since dev builds are trusted.
+
+At minimum, the toast should not say "nothing saved" when `PersistCampaign` is off. Something like "Dev raid: not saved to disk" would be accurate.
+
+**R2-3 (low): a solo console `Flag` after a co-op raid can copy `Used` into the session's switches.**
+Where: `Dev/DevConsole.cs` `Flag` reads `var f = r.Dev; ... Session.Flags = f;`, and `ApplySession` copies `Session.Flags` onto every new raid.
+How it happens: you leave the room while `run.Raid` is still the finished co-op raid (`Used` true), so `Ctx.Net` is false, and then type `god on`. From then on every solo raid has `Dev.Used` set. As a result it hashes the extra `0xDE8` and triggers `SandboxDevRaid`. The second effect is harmless, because the console has already sandboxed the save. The first means solo hashes are no longer comparable with a clean run.
+Fix: in `ApplySession`, or when copying in `Flag`, clear `Used`, since only `ApplyDevInput` should set it.
+
+**R2-4 (info, accepted): `SaveDirOverride` is static, so in the Editor the sandbox outlasts the Play session.**
+Domain reload is off, so after a dev raid the next Editor Play still loads and writes the temp folder. `HlDev.Early` does not reset it. This is the same as `EnsureSandbox` today and is noted on BOARD.md. It is now more likely to catch a guest who never opened the console. A one-line "Dev raid: nothing saved" toast is easy to miss. For a later pass: log the temp path on the title screen, or reset the override in `HlDev.Early` when no launch flag asked for it.
+
+**R2-5 (info): `KeepDev` ordering is correct, with one harmless corner case.**
+I traced `PutLocal` through shrinks of 2 and 3 ticks:
+- Flags: the newest flag byte wins at the overwritten tick. The `later` rewrite stops an older queued sample from restoring older flags afterwards. `hostDevFlags` includes bit 7, so the rewrite also runs after every switch is turned off.
+- Ops: the older op stays at its tick and the newer one goes into `devCarry`. Earlier samples' ops still come before the carried one (old A at k, old B at k+1, then carried C at k+2).
+
+The corner case is when the overwritten tick had flags but no op. A carried op can then land before an older op still queued at a later tick, so two ops issued less than D ticks apart around a shrink can swap order. It needs two console commands within about 70 to 200 ms of a delay change. Both machines see the same order, so this is not a desync. No action needed.
+`devCarry`, `hostDevFlags` and `later` are cleared in `BeginRaid`. `EndRaid` does not clear them, but the next `BeginRaid` does, and nothing samples in between.
+
+## Round 1 items
+
+- **R1-1: fixed.** `PutLocal` and `KeepDev` work as described above. `CoopDev_AStampSurvivesTheDelayShrinking` lowers `DelayTicks` by 3 after a stamp and checks that god lands on the same tick on both machines with equal hashes. There are two `KeepDev` unit tests.
+- **R1-2: partly fixed (see R2-2).** `Dev.Used` is deterministic: it is set only in `ApplyDevInput`, stays on to the end of the raid, and is hashed only when set. Solo and the goldens are unaffected (`Solo_ConsoleSwitchesNeverMarkADevRaid`, goldens 3/3 per the implementer). `HlGame.Save` moves the disk save on every machine, release builds included. `DevRaidSavePlayTests` shows the starting save unchanged and the dev result written to the sandbox.
+- **R1-3: fixed.** `CoopDev_TheHostsInputLogWithDevOpsReplaysToTheSameHash` replays spawn, wave, killall and flags from the host's `InputLog` to the same tick and hash.
+- **R1-4: fixed.** The TDD Late input row and the `RaidDev.cs` hooks comment now match the code.
+- **R1-5: fixed.** `HlRunner.StepNet` only reads the raid: it computes `FlagsOf(Raid.Dev)` before `Step` and builds the note from `f[0]` after. No sim state is written, and nothing waits on the sim. The note is skipped during `FastStep`, so a rejoin does not flood toasts. A repeat with no change says nothing (`HostDevNote_NamesTheChangedFlagsAndTheOp`). The host gets the toast too, which is fine.
+- **R1-6: partly fixed (see R2-1).**
+  - `DevMuted` is set every frame (`open && NetLive`), so the pause menu can no longer undo it.
+  - `Held` is cleared once the net raid is live.
+  - `SampleDevices` reads `DevMuted`, so the mech stands still.
+  - Input polling still runs while you type, so the keys reach the game.
+- **R1-7, R1-8:** unchanged. R1-8 is on BOARD.md as open.
+
+## Docs
+
+- `hardlight.md` Dev tools gains the toast and the "dev raid saves nothing" sentence, plus the resume-code caveat.
+- `hardlight-tdd.md` section 7 (Messages and Late input rows) matches the code.
+- The BOARD claims now list `HlHud.cs`, `HlGame.cs` (`Save`, `SandboxDevRaid`), `HlRunner.StepNet` and the new PlayMode test. The In flight row still says "Not touched: ... `HlGame*.cs`, views". That is now false (`HlGame.cs`, `HlHud.cs`). Fix that cell.
+- Nothing build-specific was added to `gdd.md`.
