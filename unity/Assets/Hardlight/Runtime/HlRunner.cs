@@ -252,7 +252,7 @@ namespace Hardlight.Runtime
                 if (!LoopMode && Hud.TitleShown && (k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)) StartRaid();
             }
             // devices drive the mech only in a live raid: in a menu a click must reach the UI, not lock the cursor
-            if (!Paused && !Held && !CameraFree && !InputMuted) Input.Poll();
+            if (!Paused && !Held && !CameraFree && !InputMuted && !DevMuted) Input.Poll();   // DevMuted: keys typed into the co-op dev console never reach the mech
             // M3: Tab toggles the overlay (or a script says so); the sim keeps full rate and the mech braces. It closes when the raid ends or the mech dies.
             if (Raid.State != RaidState.Playing || Raid.Mechs[LocalIdx].Dead) Input.CloseNetsight();
             bool open = !Paused && !CameraFree && (ScriptedInput.HasValue ? ScriptedInput.Value.Has(PilotInput.Netsight) : Input.NetsightHeld);

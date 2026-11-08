@@ -19,6 +19,11 @@ namespace Hardlight.Runtime
         public bool NetsightHeld => NetsightOpen;            // the older name
         public void CloseNetsight() { NetsightOpen = false; }
         public void OpenNetsight() { NetsightOpen = true; }   // dev tools: the same as Tab
+        /// Button presses and the hand slot waiting for the next Read (tests).
+        public byte Pending => latched; public byte PendingSlot => slot;
+        /// Drops every press waiting for the next tick, the armed hand slot and the open map: the dev console closing in a co-op raid
+        /// (keys typed into it must not fire as Extract, Overtime, Ping or a jet on the first input after).
+        public void ClearLatched() { latched = 0; slot = 0; NetsightOpen = false; }
         public NetsightView Net;                             // the overlay (for the cursor)
         byte slot;                                           // a hand slot (1 to 3) pressed since the last tick
         Raid raidForCursor;

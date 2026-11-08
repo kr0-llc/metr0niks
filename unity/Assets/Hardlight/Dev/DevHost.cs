@@ -34,13 +34,17 @@ namespace Hardlight.Dev
                 if (run.Raid != lastRaid) { lastRaid = run.Raid; HlDev.Console.ApplySession(); }   // a new raid starts with the session's switches
                 // a co-op raid is never held: while the console is open my mech stands still (every frame, so the pause menu or the
                 // lobby-to-raid switch cannot undo it), and a hold left from the lobby is dropped when the net raid goes live
-                run.DevMuted = open && run.NetLive;
-                if (run.NetLive && run.Held) run.Held = false;
+                run.DevMuted = open && Net(run);
+                if (Net(run) && run.Held) run.Held = false;
                 if (run.Raid != null && run.Raid.Dev.NoClip && k != null)
                     run.Raid.Dev.FlyY = open || run.Held ? 0f : (k.spaceKey.isPressed ? 1f : 0f) - (k.leftCtrlKey.isPressed || k.rightCtrlKey.isPressed ? 1f : 0f);
             }
             Boot();
         }
+
+        /// Tests: treat this solo scene as a co-op raid (the console mutes instead of holding).
+        public static bool NetForTests;
+        static bool Net(HlRunner run) => run.NetLive || NetForTests;
 
         void Toggle()
         {
@@ -48,8 +52,10 @@ namespace Hardlight.Dev
             var run = HlRunner.Instance;
             if (run != null)
             {
-                if (run.NetLive) run.DevMuted = open;      // a co-op raid cannot be held: my mech stands still while I type and the world keeps running
+                bool wasMuted = run.DevMuted;
+                if (Net(run)) run.DevMuted = open;      // a co-op raid cannot be held: my mech stands still while I type and the world keeps running
                 else run.Held = open;
+                if (!open && (wasMuted || Net(run))) run.Input.ClearLatched();   // nothing typed or left pending fires on the first input after
             }
             if (open)
             {

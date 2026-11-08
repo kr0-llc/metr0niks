@@ -25,7 +25,7 @@ namespace Hardlight.Tests.Dev
 
         public override void TearDown()
         {
-            HlGame.SaveDirOverride = null; HlDev.Session.Flags = default;
+            HlGame.SaveDirOverride = null; HlDev.Session.Flags = default; DevHost.NetForTests = false;
             if (Directory.Exists(tmp)) try { Directory.Delete(tmp, true); } catch (System.Exception) { }
             base.TearDown();
         }
@@ -105,6 +105,33 @@ namespace Hardlight.Tests.Dev
             Press(kb.backquoteKey); yield return null; Release(kb.backquoteKey); yield return null;
             Assert.IsFalse(host.IsOpen); Assert.IsFalse(run.Held);
             Assert.GreaterOrEqual(held, tick);
+        }
+
+        // R2-1: in a co-op raid the console mutes my mech; what I type must not fire when it closes, nor a press left pending from before.
+        [UnityTest]
+        public IEnumerator CoopConsole_KeysTypedIntoItDoNotFireWhenItCloses()
+        {
+            yield return Load();
+            HlDev.Run("restart");
+            DevHost.NetForTests = true;                                      // the console mutes instead of holding, as in a co-op raid
+            var m = run.Raid.Mechs[0];
+            run.ScriptedInput = PilotInput.Make(0, 0, m.X + 40, m.Y + 7, m.Z, 0);   // the ticks do not read the devices, so presses would stay pending
+            var kb = InputSystem.AddDevice<Keyboard>();
+            yield return null;
+            Press(kb.enterKey); yield return null; Release(kb.enterKey); yield return null;   // a press pending from before the console opened
+            Assert.AreNotEqual(0, run.Input.Pending & PilotInput.Extract, "the setup: Enter is pending");
+            Press(kb.backquoteKey); yield return null; Release(kb.backquoteKey); yield return null;
+            var host = Object.FindFirstObjectByType<DevHost>();
+            Assert.IsTrue(host.IsOpen); Assert.IsTrue(run.DevMuted); Assert.IsFalse(run.Held, "a co-op raid is never held");
+            foreach (var key in new[] { kb.fKey, kb.spaceKey, kb.rKey, kb.qKey, kb.tabKey }) { Press(key); yield return null; Release(key); yield return null; }
+            Assert.AreEqual(PilotInput.Extract, run.Input.Pending, "nothing typed into the console was polled");
+            Assert.IsFalse(run.Input.NetsightOpen);
+            Press(kb.backquoteKey); yield return null; Release(kb.backquoteKey); yield return null;
+            Assert.IsFalse(host.IsOpen); Assert.IsFalse(run.DevMuted);
+            run.ScriptedInput = null;
+            var sample = (PilotInput)typeof(HlRunner).GetMethod("SampleLocal", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(run, null);
+            Assert.AreEqual(0, sample.Buttons & (PilotInput.Extract | PilotInput.Overtime | PilotInput.Jet | PilotInput.Ability | PilotInput.Netsight), "the first sample after closing");
+            Assert.AreEqual(0, sample.Power, "no armed hand slot");
         }
 
         [UnityTest]
