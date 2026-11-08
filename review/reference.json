@@ -1420,13 +1420,17 @@
    "id": "q-audience",
    "title": "Audience, player fantasy and what makes it fun",
    "ask": "Still empty in the GDD. Who is this for, and what should it feel like to play?",
-   "options": []
+   "options": [],
+   "status": "answered",
+   "answer": "kr0, 2026-11-08: \"It should be fun arcade like with good music. I'm open to suggestions. The audience likes sonic, jet set radio, risk of rain, and game cube mech games, maybe a little MegaMan\" (GDD Overview audience line)."
   },
   {
    "id": "q-story",
    "title": "Story names, and whether the climb ever stops resetting",
    "ask": "Names for the crew, the government and the city; does the climb ever end?",
-   "options": []
+   "options": [],
+   "status": "answered",
+   "answer": "kr0, 2026-11-08: \"we already have names for the krew etc. this is an old note.\" See q-story-names and LORE-D6."
   },
   {
    "id": "q-netsight-values",
@@ -1476,7 +1480,9 @@
     "Red is canon",
     "Change the art",
     "Later"
-   ]
+   ],
+   "status": "answered",
+   "answer": "kr0, 2026-11-08: Red is canon. \"All those colors are associated with the government. The robot enemies turn red. They use red lights. Think the matrix.\" LORE-D1 accepted."
   },
   {
    "id": "q-phones",

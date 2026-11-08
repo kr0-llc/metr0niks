@@ -221,7 +221,7 @@ function referenceItems() {
     id: s.id, kind: 'sound', title: s.title, status: s.group, ask: s.when, detail: s.plays ? `plays: ${s.plays}` : '',
     source: 'tools/review/synth.js', steps: s.steps, rev: hash(s.title + JSON.stringify(s.steps)),
   });
-  for (const q of r.questions || []) out.push({
+  for (const q of (r.questions || []).filter(q => !q.status || q.status === 'open')) out.push({
     id: q.id, kind: 'question', title: q.title, ask: q.ask, options: q.options, links: [],
     from: 'Reference Sheets page', source: 'review/reference.json', rev: hash(q.title + q.ask + q.options.join()),
   });
