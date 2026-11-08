@@ -110,8 +110,8 @@ namespace Hardlight.Runtime.Ui
             HlUi.Img(Note, "Pin", HlUi.Ring, PInk.Pink, new Vector2(0, 108), new Vector2(26, 26), new Vector2(0.5f, 0.5f));
             NoteHead = HlUi.Label(Note, "CONTRACT · SHARED", 20, PInk.Hex("1a7f86"), new Vector2(0, 80), new Vector2(250, 26), TextAnchor.MiddleCenter, true);
             noteName = HlUi.Label(Note, "", 30, HlUi.Ink0, new Vector2(0, 46), new Vector2(250, 36), TextAnchor.MiddleCenter, true);
-            noteLine = HlUi.Label(Note, "", 18, HlUi.Ink0, new Vector2(0, 2), new Vector2(250, 52), TextAnchor.MiddleCenter);
-            noteGoal = HlUi.Label(Note, "", 24, HlUi.Ink0, new Vector2(0, -40), new Vector2(250, 30), TextAnchor.MiddleCenter, true);
+            noteLine = HlUi.Label(Note, "", 16, HlUi.Ink0, new Vector2(0, 2), new Vector2(252, 62), TextAnchor.MiddleCenter);
+            noteGoal = HlUi.Label(Note, "", 24, HlUi.Ink0, new Vector2(0, -44), new Vector2(250, 30), TextAnchor.MiddleCenter, true);
             notePay = HlUi.Label(Note, "", 22, HlUi.Ink0, new Vector2(0, -70), new Vector2(250, 28), TextAnchor.MiddleCenter);
             noteLevel = HlUi.Label(Note, "", 16, HlUi.Dark, new Vector2(0, -96), new Vector2(250, 22), TextAnchor.MiddleCenter);
 
@@ -337,7 +337,7 @@ namespace Hardlight.Runtime.Ui
         public static Sprite CardArt(string id)
         {
             if (id == null) return null;
-            if (art.TryGetValue(id, out var s)) return s;
+            if (art.TryGetValue(id, out var s) && s != null) return s;   // a sprite whose texture Unity unloaded (a scene change) is loaded again
             var tex = Resources.Load<Texture2D>("HlItemCards/" + id);
             s = tex != null ? Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f) : null;
             art[id] = s;
