@@ -166,7 +166,7 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 | `Hardlight.PlayModeTests` | PlayMode | `Tests/PlayMode` | Loop, heavy timing, menus, Netsight, items, pods, props, net, big district. |
 | `Hardlight.LabPlayTests`, `Hardlight.DevPlayTests` | PlayMode | `Tests/Lab/PlayMode`, `Dev/Tests/PlayMode` | Lab and showroom scenes, dev console in play. |
 
-- Test counts (verifier, 2026-11-07): EditMode `Hardlight` 815 (803 pass, 12 skipped); PlayMode `NetPlayTests` 8 and `NetsightPlayTests` 2, all pass. Other PlayMode suites: see `BOARD.md` for the last run.
+- Test counts (verifier, 2026-11-07): EditMode `Hardlight` 850 (838 pass, 12 skipped); PlayMode `NetPlayTests` 8 and `NetsightPlayTests` 2, all pass. Other PlayMode suites: see `BOARD.md` for the last run.
 - A rule gets an EditMode test in `Hardlight.Tests` or Core; a Player moment that hangs on input timing or physics gets a PlayMode test driven by `HlRunner.ScriptedInput` first, then Input System `InputTestFixture` for the input layer itself.
 - `npm test` runs the Node checks, including both `layering-check.mjs` files; it does not run Unity.
 - Run Unity from WSL (`.claude/skills/metr0niks-unity/SKILL.md` section 4, inside `unity/`): `unity status`, `unity recompile`, `unity command test run --mode EditMode --filter Hardlight`, PlayMode with `--mode PlayMode --async_tests true` then `unity command test status`, `unity command console get --level error`. QA uses a `play.lock` file because the Editor is shared.

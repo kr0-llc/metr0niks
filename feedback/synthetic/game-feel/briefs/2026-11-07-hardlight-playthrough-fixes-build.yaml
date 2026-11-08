@@ -1,0 +1,42 @@
+request_id: 2026-11-07-hardlight-playthrough-fixes-build
+mode: build
+question: "Do the Hardlight playthrough fixes deliver what kr0 asked for after his playthrough: Tab opens and closes the Netsight map at once with the cursor on my mech, aim reaches the street when pitched down under the transit deck and the deck's underside when pitched up, the co-op room goes back to its lobby after a raid, and a teammate's heavy Perfect or Good no longer stamps my screen? Is anything in the play log a block?"
+player_moment: "I tap Tab mid-fight and the map is there before my thumb is off the key, the cursor already on my mech; I tap again and I am back in the chase with no hitch. Under the overpass I pitch down and my shots hit the street in front of me, pitch up and they hit the deck. After the raid my partner and I land back in the lobby and go again; when she lands a Perfect, I see the burst over there, not a stamp on my screen."
+fun_criteria:
+  - "the map toggle is instant both ways (overview within 0.15 s, chase within 0.1 s, any time scale)"
+  - "the cursor starts on my mech"
+  - "under a deck, no dead zone: down hits the floor ahead, up rises to the underside"
+  - "a second raid is one Ready away; nobody is dropped to the title"
+  - "my HUD shows only my own heavy feedback; a partner's strike stays in the street"
+scope:
+  - BOARD.md#hardlight-playthrough-fixes-plan-2026-11-07
+  - design/prototypes/hardlight.md
+  - design/prototypes/hardlight-tdd.md
+  - feedback/synthetic/reviewer/2026-11-07-hardlight-playthrough-fixes.md
+  - unity/Assets/Hardlight/Runtime/ChaseCamera.cs
+  - unity/Assets/Hardlight/Runtime/HlAim.cs
+  - unity/Assets/Hardlight/Runtime/NetsightView.cs
+  - unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs
+change_ref: 2ab1f1e
+evidence:
+  - art/hardlight/playthrough-fixes/netsight-open.png
+  - art/hardlight/playthrough-fixes/underdeck-down.png
+  - art/hardlight/playthrough-fixes/underdeck-up.png
+play_log: |
+  Verifier, 2026-11-07, worktree nice-goldberg-63b1bc rebased on origin/main, Editor 6000.6.5f1, HardlightRaid.unity, 1920 x 1080 captures.
+  Single player, driven by `unity command eval`: NewCampaign (memory only, PersistCampaign false), ShowGarage, DropIn; dev console "god on; freeze on".
+  Note: left idle with no input, the first raid went to the Report in about 22 s (mech killed while standing); the second drop used god and freeze.
+  Note: with the Editor unfocused the game auto-pauses (HlGame.OnApplicationFocus); runInBackground was turned on for the check and off after.
+  Netsight: ScriptedInput with the Netsight bit at mech (9, 1, 278). Next eval (0.69 s later, eval latency): Net.Open true, Chase.Netsight 1,
+    cursor (9.00, 1.00, 278.00) = the mech's feet. Capture netsight-open. Clearing the bit: next eval (0.70 s) Open false, Netsight 0.
+    Frame timing is in PlayMode NetsightPlayTests.Tab_OpensAndClosesAtOnce_AndTheCursorStartsOnTheMech (passes at time scale 1 and 0.05).
+  Under the deck: clear street cell (121.5, 20.5) found with the test's UnderDeck search; dev `tp` lands on top of the deck (y 15), so
+    Raid.DevTeleport(m, 121.5, 20.5, y 1) put the mech on the street. Yaw 0, Pitch 55: the stored pitch clamps to 30 under the deck;
+    aim (128.63, 1.00, 30.89), on the street 10 m ahead; lens y 11.3 above the floor. Capture underdeck-down.
+    Pitch -35: aim (127.71, 13.00, 29.07), the deck's underside (eye height 4.55); lens y 2.68. Capture underdeck-up.
+  Console: 0 errors in the session.
+  Two-player: loopback PlayMode NetPlayTests 8/8 pass, incl. Host_TwoRaidsInARow_TheLobbyContinuesAfterTheReport,
+    Host_PartnerLeavesOnTheReport_ToastAndTheSoloGarage, Guest_DropAndRejoin_RunnerFastForwardsToTheHostsHash (was failing before this slice).
+    No by-hand two-build run; no capture of a partner's heavy on my screen (EditMode FeelCues tests cover the scoping).
+  Not checked by hand: a person at the keyboard pressing Tab; the guest-side Continue to the co-op garage (reviewer R2-5).
+budget: { max_findings: 12 }
