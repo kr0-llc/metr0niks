@@ -9,7 +9,7 @@ namespace Hardlight.Runtime.Feel
     // sim's chunk Timer and the mech's position, and never writes either. Per creaking chunk, while it creaks:
     //   rumble   the camera holds a trauma floor, the strongest of all creaks (max, never a sum): big on or under it, small near it
     //   cracks   ink cracks spread over its top and down its faces as the timer runs out (nearest MaxShown chunks)
-    //   dust     dust sifts from its underside, then chips drop from its edges, faster towards the drop (nearest MaxShown, within 60 m)
+    //   dust     dust sifts from its underside, faster towards the drop (nearest MaxShown, within 60 m); chips drop on the groan and the snap
     //   sound    the creak plays on ChunkCreak (FeelCues); on or under it, a groan at GroanAt and a snap at SnapAt
     //   outline  on it: its top edge glows amber to red and pulses faster (steady with reduced effects); under it: the same on the street
     public sealed class CreakFx : MonoBehaviour
@@ -25,7 +25,7 @@ namespace Hardlight.Runtime.Feel
         }
         sealed class Warn { public GameObject Go; public LineRenderer Line; public MeshRenderer Fill; public Material Mat; public float Phase; }
 
-        HlRunner runner; HlFeel feel;
+        HlRunner runner; HlFeel feel; Raid seen;
         readonly List<Track> tracks = new List<Track>();
         readonly Stack<Track> freeTracks = new Stack<Track>();
         readonly Stack<LineRenderer> freeLines = new Stack<LineRenderer>();
@@ -43,6 +43,7 @@ namespace Hardlight.Runtime.Feel
         {
             if (e.Type != HlEv.ChunkCreak) return;
             var raid = runner != null ? runner.Raid : null;
+            if (raid != seen) { Clear(); seen = raid; }
             if (raid == null || e.A < 0 || e.A >= raid.District.Chunks.Count) return;
             foreach (var t in tracks) if (t.Id == e.A) return;
             var tr = freeTracks.Count > 0 ? freeTracks.Pop() : new Track();
@@ -71,6 +72,7 @@ namespace Hardlight.Runtime.Feel
         void LateUpdate()
         {
             var raid = runner != null ? runner.Raid : null;
+            if (raid != seen) { Clear(); seen = raid; }          // a new raid: the old ids mean nothing in the new district
             Rumble = 0f; DangerCount = 0;
             int warnUsed = 0;
             if (raid == null || tracks.Count == 0) { HideWarns(0); return; }
@@ -78,15 +80,16 @@ namespace Hardlight.Runtime.Feel
             int me = Mathf.Clamp(runner.LocalIdx, 0, raid.Mechs.Count - 1);
             var m = raid.Mechs[me];
             var feet = new Vector3(m.X, m.Y, m.Z);
-            bool live = !runner.Paused && raid.State == RaidState.Playing;
+            bool live = !runner.Paused && raid.State == RaidState.Playing && !m.Dead;   // a dead pilot feels no rumble and hears no warning
             bool reduced = FeelSettings.Reduced;
             float dt = Time.deltaTime;
 
             dist.Clear();
             for (int i = tracks.Count - 1; i >= 0; i--)
             {
-                var c = d.Chunks[tracks[i].Id];
-                if (c.State != ChunkState.Creaking) { Drop(i); continue; }
+                int id = tracks[i].Id;
+                if (id < 0 || id >= d.Chunks.Count || d.Chunks[id].State != ChunkState.Creaking) { Drop(i); continue; }
+                var c = d.Chunks[id];
                 dist.Add((c.Id, CreakFeel.BoxDistance(c, feet)));
             }
             CreakFeel.Nearest(dist, CreakFeel.MaxShown, shown);
@@ -108,8 +111,9 @@ namespace Hardlight.Runtime.Feel
                     var at = new Vector3(c.CentreX, c.CentreY, c.CentreZ);
                     switch (CreakFeel.Crossed(t.Prev, p))
                     {
-                        case CreakFeel.Beat.Groan: feel.Audio.Play(Sfx.Creak, 0.9f, c.Kind == ChunkKind.Span ? 0.55f : 0.65f, at); break;
-                        case CreakFeel.Beat.Snap: feel.Audio.Play(Sfx.Crack, 0.85f, 0.7f, at); feel.Bursts.Floor(c.MinY - 1f); feel.Bursts.Emit(Burst.Chips, Edge(c), 4, Vector3.up); break;
+                        // chips only on the two beats: the shared shard floor moves twice per creak at most, to the street under the piece
+                        case CreakFeel.Beat.Groan: feel.Audio.Play(Sfx.Creak, 0.9f, c.Kind == ChunkKind.Span ? 0.55f : 0.65f, at); Chips(raid, c, 2); break;
+                        case CreakFeel.Beat.Snap: feel.Audio.Play(Sfx.Crack, 0.85f, 0.7f, at); Chips(raid, c, 4); break;
                     }
                 }
                 t.Prev = p;
@@ -129,7 +133,6 @@ namespace Hardlight.Runtime.Feel
                         float size = Mathf.Max(c.MaxX - c.MinX, c.MaxZ - c.MinZ) * 0.5f + 1f;
                         var under0 = new Vector3(Mathf.Lerp(c.MinX, c.MaxX + 1, R()), c.MinY - 0.2f, Mathf.Lerp(c.MinZ, c.MaxZ + 1, R()));
                         feel.Bursts.Emit(Burst.Dust, under0, 1, Vector3.down * 0.8f, Mathf.Min(1.2f, size * 0.1f));
-                        if (p >= CreakFeel.ChipsFrom && R() < 0.6f) { feel.Bursts.Floor(c.MinY - 1f); feel.Bursts.Emit(Burst.Chips, Edge(c), 1, Vector3.up); }
                     }
                 }
 
@@ -263,6 +266,22 @@ namespace Hardlight.Runtime.Feel
             quad.vertices = new[] { new Vector3(-.5f, 0, -.5f), new Vector3(-.5f, 0, .5f), new Vector3(.5f, 0, .5f), new Vector3(.5f, 0, -.5f) };
             quad.triangles = new[] { 0, 1, 2, 0, 2, 3 }; quad.RecalculateBounds();
             return quad;
+        }
+
+        // Chips off the bottom rim, landing on the street below (raid.FloorAt, as GroundTells shades it), never mid-air under a deck.
+        void Chips(Raid raid, Chunk c, int n)
+        {
+            float cx = (c.MinX + c.MaxX + 1) * 0.5f, cz = (c.MinZ + c.MaxZ + 1) * 0.5f;
+            float w = Mathf.Min(c.MaxX + 1 - c.MinX, c.MaxZ + 1 - c.MinZ);
+            feel.Bursts.Floor(raid.FloorAt(cx, cz, w * 0.25f, c.MinY - 0.5f));
+            feel.Bursts.Emit(Burst.Chips, Edge(c), n, Vector3.up);
+        }
+
+        void OnDestroy()
+        {
+            if (lineMat != null) Destroy(lineMat);
+            foreach (var w in warns) if (w != null) { if (w.Line != null && w.Line.sharedMaterial != null) Destroy(w.Line.sharedMaterial); if (w.Mat != null) Destroy(w.Mat); }
+            if (quad != null) Destroy(quad);
         }
 
         // a point on the piece's bottom rim, for the chips

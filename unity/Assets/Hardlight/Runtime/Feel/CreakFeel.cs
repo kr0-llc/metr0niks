@@ -18,7 +18,6 @@ namespace Hardlight.Runtime.Feel
         public const float PulseHzStart = 1.2f, PulseHzEnd = 3f;          // the outline's pulse; never above 3 Hz (no strobe)
         public const float GroanAt = 0.45f, SnapAt = 0.85f;              // the escalation beats, as a fraction of the creak
         public const float DustGapStart = 0.22f, DustGapEnd = 0.07f;     // seconds between dust sifts from one piece
-        public const float ChipsFrom = 0.4f;            // chips start falling once the creak is this far along
         public static readonly Color WarnAmber = new Color(1f, 0.62f, 0.18f), WarnRed = new Color(1f, 0.2f, 0.16f);
 
         public enum Beat : byte { None, Groan, Snap }
@@ -106,11 +105,16 @@ namespace Hardlight.Runtime.Feel
         }
 
         // The ids of the nearest `max` creaking chunks, nearest first (the rest still rumble, but draw nothing).
-        static readonly System.Comparison<(int id, float metres)> ByMetres = (a, b) => a.metres.CompareTo(b.metres);
+        // Insertion sort in place (a handful of entries; no comparer or delegate allocated per frame).
         public static void Nearest(List<(int id, float metres)> all, int max, List<int> into)
         {
             into.Clear();
-            all.Sort(ByMetres);
+            for (int i = 1; i < all.Count; i++)
+            {
+                var v = all[i]; int j = i - 1;
+                while (j >= 0 && all[j].metres > v.metres) { all[j + 1] = all[j]; j--; }
+                all[j + 1] = v;
+            }
             for (int i = 0; i < all.Count && into.Count < max; i++) into.Add(all[i].id);
         }
     }
