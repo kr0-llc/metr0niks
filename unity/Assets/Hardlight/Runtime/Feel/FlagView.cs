@@ -17,12 +17,12 @@ namespace Hardlight.Runtime.Feel
     public sealed class FlagView : MonoBehaviour
     {
         const int MaxViews = 8;                  // 3 per pilot x 2, plus room for two fading out
-        const float StemLen = 38f, Diamond = 54f, Lift = 30f, MapHide = 0.3f, EnemyLift = 3.5f;   // an Enemy flag stands 3.5 m over the body's centre, so the diamond never sits on it
+        const float StemLen = 38f, Diamond = 54f, Lift = 30f, MapHide = 0.3f;
 
         sealed class PinView
         {
             public RectTransform Root, Body, Arrow, Burst, Stem; public Image Fill, BurstImg, StemImg, Dot, ArrowImg;
-            public Text Words; public CanvasGroup Group; public int Metres = -1, Serial = -1; public FlagKind Kind;
+            public Text Words; public CanvasGroup Group; public int Metres = -1, Serial = -1; public FlagKind Kind; public float TextAt = -99f;
         }
 
         public static FlagView Instance { get; private set; }
@@ -30,6 +30,7 @@ namespace Hardlight.Runtime.Feel
         Canvas canvas; RectTransform root;
         readonly FlagPins pins = new FlagPins();
         readonly List<PinView> views = new List<PinView>();
+        readonly List<FlagPins.Pin> order = new List<FlagPins.Pin>(MaxViews);
         AudioSource voiceA, voiceB; AudioClip chirp, off; bool flip;
         static Sprite diamond, diamondLine, arrow, dot;
         public FlagPins Pins => pins;
@@ -41,14 +42,18 @@ namespace Hardlight.Runtime.Feel
         static void Boot()
         {
             if (Instance != null) return;
-            var go = new GameObject("flag view");
+            var go = new GameObject("flag view") { hideFlags = HideFlags.HideInHierarchy };   // a bare watcher: the canvas and the voices wait for a FlagBoard
             DontDestroyOnLoad(go);
             go.AddComponent<FlagView>();
         }
 
-        void Awake()
+        void Awake() { Instance = this; }
+
+        /// The canvas, the chirp clips and the voices, built the first time a runner (and so a FlagBoard) exists; never in a scene without one.
+        public bool Built => canvas != null;
+        void Build()
         {
-            Instance = this;
+            if (canvas != null) return;
             canvas = HlUi.Canvas("flag view canvas", 12);       // over the HUD cards (pod arrows are 11)
             canvas.transform.SetParent(transform, false);
             Destroy(canvas.GetComponent<GraphicRaycaster>());   // nothing here takes a click
@@ -71,7 +76,7 @@ namespace Hardlight.Runtime.Feel
             if (board != null) { board.Placed -= OnPlaced; board.Ended -= OnEnded; }
             runner = r; board = r != null ? r.Flags : null; seenRaid = null;
             pins.Clear();
-            if (board != null) { board.Placed += OnPlaced; board.Ended += OnEnded; }
+            if (board != null) { Build(); board.Placed += OnPlaced; board.Ended += OnEnded; }
         }
 
         int Local => runner != null ? runner.LocalIdx : 0;
@@ -101,6 +106,7 @@ namespace Hardlight.Runtime.Feel
         {
             var r = HlRunner.Instance;
             if (r != runner) Bind(r);
+            if (canvas == null) return;
             if (runner == null || board == null || runner.Raid == null || runner.Cam == null) { Hide(0); return; }
             if (runner.Raid != seenRaid) { seenRaid = runner.Raid; pins.Clear(); }
             var raid = runner.Raid;
@@ -114,13 +120,13 @@ namespace Hardlight.Runtime.Feel
             var from = new Vector3(me.X, me.Y, me.Z);
             float k = 1f - Mathf.Exp(-30f * Time.unscaledDeltaTime), scale = Mathf.Max(0.01f, canvas.scaleFactor);
             bool reduced = FeelSettings.Reduced;
-            int n = 0;
-            foreach (var p in pins.Pins)
+            int n = pins.Order(order, MaxViews);               // live pins first, then the fading ones: a new press is never crowded out by a fade
+            for (int i = 0; i < n; i++)
             {
-                if (n >= MaxViews) break;
-                var f = p.Flag; var at = new Vector3(f.X, f.Y + (f.Kind == FlagKind.Enemy ? EnemyLift : 0f), f.Z);
+                var p = order[i];
+                var f = p.Flag; var at = new Vector3(f.X, f.Y, f.Z);
                 p.Shown = p.Placed ? Vector3.Lerp(p.Shown, at, k) : at; p.Placed = true;
-                Draw(View(n++), p, cam, from, now, scale, raid.Tick, reduced);
+                Draw(View(i), p, cam, from, now, scale, raid.Tick, reduced);
             }
             Hide(n); Drawn = n;
         }
@@ -128,17 +134,23 @@ namespace Hardlight.Runtime.Feel
         void Draw(PinView v, FlagPins.Pin p, Camera cam, Vector3 from, float now, float scale, int tick, bool reduced)
         {
             var f = p.Flag; var col = Colour(f.Slot);
-            if (v.Serial != p.Serial || v.Kind != f.Kind) { v.Serial = p.Serial; v.Kind = f.Kind; v.Metres = -1; }
-            var sp = cam.WorldToScreenPoint(p.Shown);
-            bool edge = FlagPins.Edge(sp, Screen.width, Screen.height, out var pos, out float angle);
-            if (!edge && FlagPins.TopClamp(pos.y / scale, root.rect.height, out float top)) { edge = true; angle = 90f; pos.y = top * scale; }   // a pin that would stand off the top: on the edge, pointing up
+            if (v.Serial != p.Serial || v.Kind != f.Kind) { v.Serial = p.Serial; v.Kind = f.Kind; v.Metres = -1; v.TextAt = -99f; }
+            float lift = f.Kind == FlagKind.Enemy ? FlagPins.EnemyLift(Vector3.Distance(cam.transform.position, p.Shown)) : 0f;
+            var sp = cam.WorldToScreenPoint(p.Shown + Vector3.up * lift);
+            bool edge = FlagPins.Edge(sp, Screen.width, Screen.height, out var pos, out float angle), compact = false;
+            if (!edge)
+                switch (FlagPins.Fit(pos.y / scale, root.rect.height, out float top))
+                {
+                    case FlagPins.PinFit.Compact: compact = true; break;                                  // near the top: the diamond sits on the point, words under it
+                    case FlagPins.PinFit.Edge: edge = true; angle = 90f; pos.y = top * scale; break;   // the point itself at the very top: the edge, pointing up
+                }
             v.Root.anchoredPosition = pos / scale;
             v.Group.alpha = FlagPins.Alpha(p, now, f.TicksLeft(tick));
             float s = FlagPins.Scale(p, now, reduced) * (edge ? 0.82f : 1f);
             v.Body.localScale = Vector3.one * s;
             v.Fill.color = col;
             // on screen: the diamond rides a stem above the point; on the edge: the diamond sits on the edge, the arrow points out
-            v.Stem.gameObject.SetActive(!edge); v.Dot.gameObject.SetActive(!edge); v.Arrow.gameObject.SetActive(edge);
+            v.Stem.gameObject.SetActive(!edge && !compact); v.Dot.gameObject.SetActive(!edge && !compact); v.Arrow.gameObject.SetActive(edge);
             Vector2 body;
             if (edge)
             {
@@ -148,6 +160,11 @@ namespace Hardlight.Runtime.Feel
                 v.Arrow.localRotation = Quaternion.Euler(0, 0, angle);
                 v.ArrowImg.color = col;
                 v.Words.rectTransform.anchoredPosition = -dir * 70f + new Vector2(0, dir.y > 0.5f ? -8f : 0f);   // the words sit on the centre side
+            }
+            else if (compact)
+            {
+                body = Vector2.zero;
+                v.Words.rectTransform.anchoredPosition = new Vector2(0, -(Diamond * 0.5f * s + 26f));
             }
             else
             {
@@ -159,8 +176,8 @@ namespace Hardlight.Runtime.Feel
             float b = FlagPins.Burst(p, now, reduced, out float bs);
             v.Burst.gameObject.SetActive(b > 0f);
             if (b > 0f) { v.Burst.anchoredPosition = body; v.Burst.localScale = Vector3.one * bs; var bc = col; bc.a = b; v.BurstImg.color = bc; }
-            int m = Mathf.RoundToInt(Vector3.Distance(from, p.Shown));
-            if (m != v.Metres) { v.Metres = m; v.Words.text = f.Label + "  <color=#f4ecdc>" + m + " m</color>"; }
+            int m = FlagPins.Metres(Vector3.Distance(from, p.Shown));
+            if (m != v.Metres && (v.Metres < 0 || now - v.TextAt >= FlagPins.TextGap)) { v.Metres = m; v.TextAt = now; v.Words.text = f.Label + "  <color=#f4ecdc>" + m + " m</color>"; }
             v.Words.color = col;
         }
 
@@ -245,7 +262,8 @@ namespace Hardlight.Runtime.Feel
         public const float PopTime = 0.22f, BurstTime = 0.36f, DimTime = 1.5f, DimTo = 0.55f;
         public const float ChirpMine = 0.42f, ChirpPartner = 0.26f, PitchPartner = 0.94f, ChirpGap = 0.12f, OffVolume = 0.22f;
         public const float EdgeMargin = 92f;
-        public const float PinHeight = 168f;   // canvas px from the point to the top of the words (stem 38, diamond 54, lift 30, words 44 / 2 + a little)   // px at 1080 p from the screen edge: inside the pod arrows' ring (190) so the two never sit on each other
+        public const float PinHeight = 168f, CompactHeight = 60f, TextGap = 0.1f;   // compact: the diamond on the point (half of it and a margin)
+        public const float Lift = 3.5f, LiftNear = 0.3f, LiftFull = 60f;   // canvas px from the point to the top of the words (stem 38, diamond 54, lift 30, words 44 / 2 + a little)   // px at 1080 p from the screen edge: inside the pod arrows' ring (190) so the two never sit on each other
 
         public sealed class Pin
         {
@@ -266,6 +284,17 @@ namespace Hardlight.Runtime.Feel
         public Pin Find(int serial) { for (int i = 0; i < pins.Count; i++) if (pins[i].Serial == serial) return pins[i]; return null; }
 
         public void Clear() { pins.Clear(); lastChirp = -99f; }
+
+        /// The pins to draw this frame, at most max: every live pin (oldest first) before any fading one, so a new press always shows
+        /// with its burst even while older flags fade. Fills into (cleared first, no allocation) and returns the count.
+        public int Order(List<Pin> into, int max)
+        {
+            into.Clear();
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < pins.Count && into.Count < max; i++)
+                    if (pins[i].Ending == (pass == 1)) into.Add(pins[i]);
+            return into.Count;
+        }
 
         /// A flag was placed (the board's Placed event): a fresh pin with the pop and the burst. A second call for the same Serial does nothing.
         public Pin Placed(Flag f, float now)
@@ -381,15 +410,26 @@ namespace Hardlight.Runtime.Feel
 
         // ---- the edge arrow
 
-        /// An on-screen point too near the top for its pin (stem, diamond and words, PinHeight canvas px) to fit: the pin goes to the
-        /// edge mode at the top, EdgeMargin down, pointing up. True when clamped.
-        public static bool TopClamp(float y, float canvasH, out float clamped)
+        public enum PinFit { Full, Compact, Edge }
+
+        /// How an on-screen pin fits under the top of the canvas: the full pin (stem, diamond, words: PinHeight) when there is room; else
+        /// the compact pin (the diamond on the point, words under it) while the point itself is CompactHeight under the top, so a near
+        /// target keeps its flag on it; else the edge mode, EdgeMargin down, pointing up (clamped is that height).
+        public static PinFit Fit(float y, float canvasH, out float clamped)
         {
             clamped = y;
-            if (y + PinHeight <= canvasH) return false;
+            if (y + PinHeight <= canvasH) return PinFit.Full;
+            if (y + CompactHeight <= canvasH) return PinFit.Compact;
             clamped = Mathf.Min(y, canvasH - EdgeMargin);
-            return true;
+            return PinFit.Edge;
         }
+
+        /// How far over an enemy's centre its flag stands: 3.5 m from 60 m out, down to 30 % of it close in (a near body fills the
+        /// screen, and a full lift would push the pin off its target).
+        public static float EnemyLift(float distance) => Lift * Mathf.Clamp(distance / LiftFull, LiftNear, 1f);
+
+        /// The distance the words show: whole metres to 100 m, then to 5 m (the text changes less while the mech runs).
+        public static int Metres(float d) => d < 100f ? Mathf.RoundToInt(d) : Mathf.RoundToInt(d / 5f) * 5;
 
         /// An off-screen flag's place on the screen edge (EdgeMargin in from it, above the hand cards, below the P1 panel) and the arrow's
         /// angle in degrees (0 = right). A flag behind the camera points the way to turn. False when the flag is on screen (no arrow).

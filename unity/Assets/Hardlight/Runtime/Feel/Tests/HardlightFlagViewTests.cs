@@ -94,11 +94,64 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TopClamp_APinNearTheTopStaysOnScreen()
+        public void Fit_FullPinWhenThereIsRoom()
         {
-            Assert.IsFalse(FlagPins.TopClamp(500f, 1080f, out _), "room for the stem, diamond and words");
-            Assert.IsTrue(FlagPins.TopClamp(1060f, 1080f, out float y));
+            Assert.AreEqual(FlagPins.PinFit.Full, FlagPins.Fit(500f, 1080f, out _));
+        }
+
+        [Test]
+        public void Fit_NearTheTop_TheDiamondStaysOnTheTarget()
+        {
+            // review J-1: a near enemy high on the screen keeps its flag on its body (compact), not clamped ~400 px away
+            Assert.AreEqual(FlagPins.PinFit.Compact, FlagPins.Fit(1000f, 1080f, out float y));
+            Assert.AreEqual(1000f, y, "no move");
+        }
+
+        [Test]
+        public void Fit_PointAtTheVeryTop_GoesToTheEdge()
+        {
+            Assert.AreEqual(FlagPins.PinFit.Edge, FlagPins.Fit(1060f, 1080f, out float y));
             Assert.That(y, Is.LessThanOrEqualTo(1080f - FlagPins.EdgeMargin));
+        }
+
+        [Test]
+        public void EnemyLift_ShrinksCloseIn()
+        {
+            Assert.AreEqual(FlagPins.Lift, FlagPins.EnemyLift(120f), 1e-4f, "far: the full 3.5 m");
+            Assert.That(FlagPins.EnemyLift(20f), Is.LessThan(FlagPins.Lift * 0.4f), "at 20 m about a third");
+            Assert.AreEqual(FlagPins.Lift * FlagPins.LiftNear, FlagPins.EnemyLift(2f), 1e-4f, "never below 30 %");
+        }
+
+        [Test]
+        public void Order_LivePinsBeforeFadingOnes()
+        {
+            // review J-2: 6 live and 2 fading, the newest live press must be inside the first MaxViews slots
+            var pins = new FlagPins(); var live = new List<Flag>();
+            for (int i = 1; i <= 8; i++) live.Add(F(i));
+            pins.Sync(live, 0f);
+            pins.Ended(live[0], FlagEnd.Replaced, 1f); pins.Ended(live[1], FlagEnd.Replaced, 1f);
+            pins.Placed(F(9), 1f);
+            var order = new List<FlagPins.Pin>();
+            Assert.AreEqual(8, pins.Order(order, 8));
+            Assert.IsTrue(order.Exists(p => p.Serial == 9), "the new press is drawn");
+            Assert.IsFalse(order[0].Ending, "live first");
+            Assert.IsTrue(order[7].Ending);
+        }
+
+        [Test]
+        public void Metres_WholeTo100ThenFives()
+        {
+            Assert.AreEqual(84, FlagPins.Metres(84.4f));
+            Assert.AreEqual(125, FlagPins.Metres(123.2f));
+            Assert.AreEqual(0, FlagPins.Metres(123.2f) % 5);
+        }
+
+        [Test]
+        public void Chirp_IsNotAPerfectFifthLikePing()
+        {
+            float r = HlSynth.FlagNoteA / HlSynth.FlagNoteB;
+            Assert.That(HlSynth.FlagNoteB, Is.LessThan(HlSynth.FlagNoteA), "falling, where PingCast rises");
+            Assert.That(Mathf.Abs(r - 1.5f), Is.GreaterThan(0.2f), "not a fifth");
         }
 
         [Test]

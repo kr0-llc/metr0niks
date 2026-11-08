@@ -24,13 +24,14 @@ namespace Hardlight.Runtime.Feel
         public static AudioClip Build(Sfx s) => Make(s);
 
         // The crew Flag (GDD-D91, FlagView plays it; not an Sfx so the cue table stays as it is). A radio call, nothing like Ping's
-        // sonar (PingCast rings 0.5 s at 1320/1980 Hz and sweeps up): two short hollow blips a fifth apart, D5 then A5, each with a
-        // squelch click, and a breath of radio hiss after; 0.21 s in all. FlagOff, my own flag taken back: the same blip, one low note.
-        public const float FlagNoteA = 587f, FlagNoteB = 880f;
+        // sonar (PingCast rings 0.5 s at 1320/1980 Hz, a rising fifth, and sweeps up): two short hollow blips falling a minor third,
+        // F#5 then D#5, each with a squelch click, and a breath of radio hiss after; 0.19 s in all. FlagOff, my own flag taken back:
+        // one lower blip.
+        public const float FlagNoteA = 740f, FlagNoteB = 622f;
         public static AudioClip FlagChirp()
         {
             uint keep = seed; seed = 0xF1A6C0DEu;
-            var d = Mix(Blip(0f, FlagNoteA), Blip(0.075f, FlagNoteB), Squelch(0.14f, 0.07f));
+            var d = Mix(Blip(0f, FlagNoteA), Blip(0.065f, FlagNoteB), Squelch(0.12f, 0.07f));
             seed = keep;
             Normalise(d, 0.9f);
             var clip = AudioClip.Create("hl flag chirp", d.Length, 1, Rate, false); clip.SetData(d, 0);
@@ -40,7 +41,7 @@ namespace Hardlight.Runtime.Feel
         public static AudioClip FlagOff()
         {
             uint keep = seed; seed = 0xF1A60FFu;
-            var d = Blip(0f, FlagNoteA * 0.75f);
+            var d = Blip(0f, FlagNoteB * 0.75f);
             seed = keep;
             Normalise(d, 0.8f);
             var clip = AudioClip.Create("hl flag off", d.Length, 1, Rate, false); clip.SetData(d, 0);

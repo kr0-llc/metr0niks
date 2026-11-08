@@ -406,9 +406,11 @@ namespace Hardlight.Runtime.Ui
         {
             int k = 0;
             var board = HlRunner.Instance != null ? HlRunner.Instance.Flags : null;
-            if (board != null)
-                foreach (var f in board.Live)
+            var live = board != null ? board.Live : null;
+            if (live != null)
+                for (int i = 0; i < live.Count; i++)              // an index loop: no boxed enumerator per frame while the map is open
                 {
+                    var f = live[i];
                     var mk = Get(flags, k++, f.Serial, now);
                     var col = Hardlight.Runtime.Feel.FlagView.Colour(f.Slot);
                     Place(mk, new Vector3(f.X, f.Y + 3f, f.Z), 34f, col, now);
