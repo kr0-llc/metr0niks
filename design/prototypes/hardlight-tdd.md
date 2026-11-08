@@ -205,4 +205,5 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 | Ability locks | The sim does not enforce Netsight locks; they live in the save and `Validate` (hardlight.md gap). |
 | Relay hosting | Same Unity Cloud project for now; GCP or own relay is an open proposal (TDD-D30). |
 | Up to 4 pilots | `MaxPilots` is 2; 4 is behind a flag with art and balance not done. |
+| Co-op dev console (protocol 4, 2026-11-08) | Verified over loopback only: host dev bytes land on the same tick on host and guest with equal hashes, survive a delay shrink, replay from `InputLog` and through a rejoin (`NetCoreTests` 46/46, `NetPlayTests` 8/8, `DevPlayTests`, `DevRaidSavePlayTests` 2/2). No two-build or Relay run: **unverified**. The desync report JSON (`HlGame.Coop.cs`) does not print the dev bytes (R1-8). `HlGame.SaveDirOverride` is static, so in the Editor a dev raid's temp save folder lasts until the next domain reload (R2-4). |
 | Test counts and CI | Unity tests run by hand through the CLI; there is no CI run of them: **unverified**. |
