@@ -424,7 +424,7 @@ namespace Hardlight.Runtime.Ui
             deniedText.text = deniedWhy; var dc = EnemyRed; dc.a = Mathf.Clamp01(denied * 2.5f); deniedText.color = dc;
             for (int i = 0; i < chips.Length; i++)
             {
-                var pw = hand[i]; float cost = Bandwidth.Cost(pw, local.Loadout.NetMkOf((int)pw)); bool can = bandwidth + 1e-4f >= cost;
+                var pw = hand[i]; float cost = Bandwidth.Cost(pw, local.Loadout.NetMkOf((int)pw), local.Stats.Uplink); bool can = bandwidth + 1e-4f >= cost;
                 var ch = chips[i];
                 ch.Rt.gameObject.SetActive(pw != Power.None);   // a locked or empty slot has no chip
                 if (pw == Power.None) continue;

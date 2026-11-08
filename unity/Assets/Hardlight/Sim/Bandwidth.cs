@@ -13,17 +13,18 @@ namespace Hardlight.Sim
     {
         public float Value;
         public float Offered;     // every point a source offered this raid, before the cap (a measure for tuning; no rule reads it, not hashed)
-        public float Add(float n) { n = Math.Max(0, n); Offered += n; float got = Math.Min(HlTune.BandwidthMax - Value, n); Value += got; return got; }
+        public float Gain = 1f;   // the Uplink antenna's x1.5 (NetsightRules.UplinkGain), set from the loadout; applied before the cap, no rounding
+        public float Add(float n) { n = Math.Max(0, n) * Gain; Offered += n; float got = Math.Min(HlTune.BandwidthMax - Value, n); Value += got; return got; }
         public bool Spend(float cost) { if (Value + 1e-4f < cost) return false; Value -= cost; return true; }
-        // The cost of casting `p` at level `mk`: the one Core function (NetsightRules.Cost) over the HlTune base. 0 for a power that costs nothing.
-        public static float Cost(Power p, int mk)
+        // The cost of casting `p` at level `mk`: the one Core function (NetsightRules.Cost) over the HlTune base, with the Uplink antenna's discount when `uplink`. 0 for a power that costs nothing.
+        public static float Cost(Power p, int mk, bool uplink = false)
         {
             switch (p)
             {
-                case Power.Blackout: return NetsightRules.Cost((int)HlTune.BlackoutCost, mk);
-                case Power.Ping: return NetsightRules.Cost((int)HlTune.PingCost, mk);
-                case Power.Decoy: return NetsightRules.Cost((int)HlTune.DecoyCost, mk);
-                case Power.Supply: return NetsightRules.Cost((int)HlTune.SupplyCost, mk);
+                case Power.Blackout: return NetsightRules.Cost((int)HlTune.BlackoutCost, mk, uplink);
+                case Power.Ping: return NetsightRules.Cost((int)HlTune.PingCost, mk, uplink);
+                case Power.Decoy: return NetsightRules.Cost((int)HlTune.DecoyCost, mk, uplink);
+                case Power.Supply: return NetsightRules.Cost((int)HlTune.SupplyCost, mk, uplink);
                 default: return 0f;
             }
         }

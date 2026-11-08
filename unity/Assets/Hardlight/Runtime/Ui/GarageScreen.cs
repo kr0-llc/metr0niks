@@ -299,7 +299,7 @@ namespace Hardlight.Runtime.Ui
 
         void UpgradeNet() { Done(game.Campaign.UpgradeNet(netSel), false); }
 
-        static string CostText(Power p, int mk) => mk >= 3 ? $"{Bandwidth.Cost(p, mk):0} Bandwidth" : $"{Bandwidth.Cost(p, mk):0} > {Bandwidth.Cost(p, mk + 1):0} Bandwidth";
+        static string CostText(Power p, int mk, bool uplink) => mk >= 3 ? $"{Bandwidth.Cost(p, mk, uplink):0} Bandwidth" : $"{Bandwidth.Cost(p, mk, uplink):0} > {Bandwidth.Cost(p, mk + 1, uplink):0} Bandwidth";   // the fitted Uplink antenna cuts every cost
 
         void ShowHand()
         {
@@ -318,7 +318,7 @@ namespace Hardlight.Runtime.Ui
                 int id = NetCards[i]; var p = (Power)id; int mk = c.NetMkOf(id); bool unlocked = c.NetUnlocked(id);
                 int at = Array.IndexOf(hand, (byte)id);
                 string head = (at >= 0 ? $"<color=#ff4f9a><b>[{at + 1}]</b></color> " : "") + $"<b>{NetsightView.Name(p)}</b>" + (unlocked ? $"  Mk {Roman(mk)}" : "");
-                string cost = unlocked ? CostText(p, mk) : "LOCKED";
+                string cost = unlocked ? CostText(p, mk, c.FittedIn(Slot.Shoulder) == "uplink") : "LOCKED";
                 string verb = id == NetsightRules.Ping ? "always on R" : unlocked ? NetsightView.Verb(p) : "later";
                 powerCards[i].GetComponentInChildren<Text>().text = $"{head}\n{cost}\n{verb}";
                 powerCards[i].GetComponent<Image>().color = id == netSel ? PInk.Hex("ffd6e6") : at >= 0 ? PInk.Hex("fff3d6") : unlocked ? PInk.Hex("cfc9bb") : PInk.Hex("b7b1a3");

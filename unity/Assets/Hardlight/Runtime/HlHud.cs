@@ -367,7 +367,7 @@ namespace Hardlight.Runtime
             for (int i = 0; i < Loadout.HandSize; i++)
             {
                 var pw = (Power)hand[i]; bool locked = pw == Power.None;   // an empty slot is the locked third card
-                int mk = locked ? 1 : m.Loadout.NetMkOf(hand[i]); float cost = locked ? 0f : Bandwidth.Cost(pw, mk); bool ready = !locked && bwv + 1e-4f >= cost;
+                int mk = locked ? 1 : m.Loadout.NetMkOf(hand[i]); float cost = locked ? 0f : Bandwidth.Cost(pw, mk, m.Stats.Uplink); bool ready = !locked && bwv + 1e-4f >= cost;
                 int sig = 1000 + hand[i] * 8 + mk;
                 if (shownPower[i] != sig || shownReady[i] != ready)
                 {
@@ -397,7 +397,7 @@ namespace Hardlight.Runtime
                 rt.anchoredPosition = new Vector2((i - 1) * HandStep + sh, HandY);
                 rt.localScale = Vector3.one * HandScale * (1f + 0.12f * handPop[i] + 0.03f * bwPulse);
             }
-            { bool any = false; for (int i = 0; i < Loadout.HandSize; i++) if (hand[i] != 0 && bwv + 1e-4f >= Bandwidth.Cost((Power)hand[i], m.Loadout.NetMkOf(hand[i]))) any = true; netPip.color = any ? PInk.Pink : PInk.Hex("a39d93"); netPip.rectTransform.localScale = Vector3.one * (any ? 1f + 0.15f * Mathf.Sin(Time.unscaledTime * 6f) : 1f); }
+            { bool any = false; for (int i = 0; i < Loadout.HandSize; i++) if (hand[i] != 0 && bwv + 1e-4f >= Bandwidth.Cost((Power)hand[i], m.Loadout.NetMkOf(hand[i]), m.Stats.Uplink)) any = true; netPip.color = any ? PInk.Pink : PInk.Hex("a39d93"); netPip.rectTransform.localScale = Vector3.one * (any ? 1f + 0.15f * Mathf.Sin(Time.unscaledTime * 6f) : 1f); }
             // "next cast in": the cheapest card still short, how many points it needs and what that is in kills (a drone gives BwDrone, a walker BwWalker, a Perfect BwPerfect)
             int nextKey = nextI < 0 ? -1 : nextI * 1000 + Mathf.CeilToInt(nextNeed);
             if (nextKey != shownNext)
@@ -416,7 +416,7 @@ namespace Hardlight.Runtime
             bool showTip = r.State == RaidState.Playing && !m.InMap && (tipForce || FirstRaidTip.ShouldShow(tipDismissed, r.Clock, tipKills > 0));
             if (tipRoot.gameObject.activeSelf != showTip) tipRoot.gameObject.SetActive(showTip);
             { // the R chip: Ping, ready when the meter covers it and the cooldown is over
-                float cost = Bandwidth.Cost(Power.Ping, m.Loadout.NetMkOf((int)Power.Ping)); bool okBw = bwv0 + 1e-4f >= cost, okCd = m.PingCd <= 0, ready = okBw && okCd;
+                float cost = Bandwidth.Cost(Power.Ping, m.Loadout.NetMkOf((int)Power.Ping), m.Stats.Uplink); bool okBw = bwv0 + 1e-4f >= cost, okCd = m.PingCd <= 0, ready = okBw && okCd;
                 pingState.text = !okCd ? $"cooling {m.PingCd:0.0} s" : okBw ? "READY  " + cost.ToString("0") : $"need {Mathf.CeilToInt(cost - bwv0)} more";
                 pingState.color = ready ? PInk.Pink : PInk.Hex("5b564e"); pingCard.color = ready ? CardReady : CardIdle;
                 pingFill.fillAmount = !okCd ? 1f - Mathf.Clamp01(m.PingCd / HlTune.PingCooldown) : Mathf.Clamp01(bwv0 / cost); pingFill.color = ready ? PInk.Pink : PInk.Cyan;
@@ -457,8 +457,8 @@ namespace Hardlight.Runtime
             ready ? $"<b>{key}  {name}</b>  ({cost:0})  <color=#ff4f9a><b>READY</b></color>" : $"{key}  {name}  ({cost:0})";
 
         // One hand card: "[1] PING  20", the verb, and READY once the shared meter covers it.
-        public static string HandText(int key, Power p, bool ready, int mk = 1) =>
-            $"<b>{key}  {NetsightView.Name(p)}</b>  {Bandwidth.Cost(p, mk):0}\n{NetsightView.Verb(p)}\n" + (ready ? "<color=#ff4f9a><b>READY</b></color>" : "<color=#5b564e>short on Bandwidth</color>");
+        public static string HandText(int key, Power p, bool ready, int mk = 1, bool uplink = false) =>
+            $"<b>{key}  {NetsightView.Name(p)}</b>  {Bandwidth.Cost(p, mk, uplink):0}\n{NetsightView.Verb(p)}\n" + (ready ? "<color=#ff4f9a><b>READY</b></color>" : "<color=#5b564e>short on Bandwidth</color>");
 
         // Off-screen marks: enemies that are shooting, charging or marked, pinned to the screen edge.
         void Arrows(Raid r, Mech m, Camera cam)

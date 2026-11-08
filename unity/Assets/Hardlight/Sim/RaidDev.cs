@@ -139,7 +139,7 @@ namespace Hardlight.Sim
         public void DevSetLoadout(Mech p, Loadout l)
         {
             float frac = p.MaxArmor > 0 ? p.Armor / p.MaxArmor : 1f;
-            p.Loadout = l; p.Stats = l.Derive(Rules); p.MaxArmor = p.Stats.MaxArmor; p.Armor = Math.Max(1f, p.MaxArmor * frac);
+            p.Loadout = l; p.Stats = l.Derive(Rules); p.MaxArmor = p.Stats.MaxArmor; p.Bw.Gain = p.Stats.Uplink ? NetsightRules.UplinkGain : 1f; p.Armor = Math.Max(1f, p.MaxArmor * frac);
             p.BeamE = -1; p.BeamLock = false; p.Beaming = false; p.AbilCd = 0;
         }
     }

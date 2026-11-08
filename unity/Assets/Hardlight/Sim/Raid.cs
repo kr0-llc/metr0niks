@@ -152,7 +152,7 @@ namespace Hardlight.Sim
             {
                 var m = new Mech { Idx = i, X = ix, Z = ins[2] + i * 7 - (players - 1) * 3.5f, Leg = (float)Math.PI / 2, Aim = (float)Math.PI / 2 };
                 if (loadouts != null && i < loadouts.Length && loadouts[i] != null) m.Loadout = loadouts[i];
-                m.Stats = m.Loadout.Derive(Rules); m.Armor = m.MaxArmor = m.Stats.MaxArmor;
+                m.Stats = m.Loadout.Derive(Rules); m.Armor = m.MaxArmor = m.Stats.MaxArmor; m.Bw.Gain = m.Stats.Uplink ? NetsightRules.UplinkGain : 1f;
                 m.Y = FloorAt(m.X, m.Z, Move.MechRadius, 40);
                 m.AimX = m.X + 40; m.AimY = m.Y + Move.EyeHeight; m.AimZ = m.Z;
                 Mechs.Add(m);
@@ -348,7 +348,7 @@ namespace Hardlight.Sim
 
         void castPower(Mech p, Power power, float x, float y, float z)
         {
-            float cost = Bandwidth.Cost(power, p.Loadout.NetMkOf((int)power));   // the caster's own level (GDD-D79)
+            float cost = Bandwidth.Cost(power, p.Loadout.NetMkOf((int)power), p.Stats.Uplink);   // the caster's own level (GDD-D79)
             if (cost <= 0) return;
             int supplyAt = -1;
             if (power == Power.Supply) { supplyAt = supplyNode(x, y, z); if (supplyAt < 0) return; }   // no clear node: nothing is spent
@@ -373,7 +373,7 @@ namespace Hardlight.Sim
         {
             if (p.Dead) return;
             if (p.PingCd > 0) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Ping, p.X, p.Y, p.Z, 2); return; }
-            float pingCost = Bandwidth.Cost(Power.Ping, p.Loadout.NetMkOf((int)Power.Ping));
+            float pingCost = Bandwidth.Cost(Power.Ping, p.Loadout.NetMkOf((int)Power.Ping), p.Stats.Uplink);
             if (!p.Bw.Spend(pingCost)) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Ping, p.X, p.Y, p.Z, 0); return; }
             p.PingCd = HlTune.PingCooldown;
             Emit(HlEv.PowerCast, p.Idx, (int)Power.Ping, p.X, p.Y, p.Z, pingCost);
