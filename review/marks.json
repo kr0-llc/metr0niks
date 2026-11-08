@@ -714,11 +714,11 @@
       "done": false
     },
     "art-asset-042": {
-      "mark": "fix",
-      "note": "the ads can have words.",
+      "mark": "keep",
+      "note": "",
       "keep": [],
-      "rev": "3471df1f",
-      "at": "2026-11-07T22:18:38.317Z",
+      "rev": "fdb9784b",
+      "at": "2026-11-08T04:09:26.809Z",
       "done": false
     },
     "q-metrolab-magenta": {
