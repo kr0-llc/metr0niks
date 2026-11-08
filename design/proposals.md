@@ -56,6 +56,8 @@ The GDD keeps it TBD (GDD-D27); kr0 said on Oct 28 to leave it for now. The draf
 
 ### Later (kr0, 2026-11-06)
 
+- **Flag hint in the HUD control strip** (review J-7, 2026-11-08): the bottom control strip lists no "MMB flag", so a solo player learns the middle-click Flag (GDD-D91) only from the Netsight map hint. Add it with the next claim of `HlHud`.
+
 - **Wave density on the larger map:** the same enemy counts cover a larger floor on a bigger district. Options: raise the level-1 counts, add a co-op multiplier, or let the sweep decide. kr0: later.
 - **Art styles in Settings:** kr0: later, and the GDD stays clean of style: "i want the core GDD to be general to the prototype and art but detailed in mechanics and lore and gdd-design. currently we are trying out different prototypes to explore new mechanics, art styles, and lore."
 - **Hosting co-op on GCP:** a dedicated server or our own relay on Google Cloud instead of Unity Relay (kr0, q-relay-project: "eventually we should explore hosting this in GCP"). Relay stays on the "Kr0" Unity Cloud project for now (TDD-D30).
