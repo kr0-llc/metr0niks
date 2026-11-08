@@ -70,7 +70,19 @@ namespace Hardlight.Runtime.Feel
 
         void OnSim(HlEvent e)
         {
-            var cue = FeelCues.For(e);
+            int local = Local;
+            var cue = FeelCues.For(e, local);                                     // a partner's own event: world burst and world sound only
+            bool partner = FeelCues.Partners(e, local);
+            Hud.Partner = partner;                                                // no stamp, impact frame, edge or toast for it, from any feel piece below
+            try { Play(e, cue, partner); }
+            finally { Hud.Partner = false; }
+        }
+
+        // The mech this machine drives (0 solo and host).
+        int Local => runner != null && runner.Raid != null ? Mathf.Clamp(runner.LocalIdx, 0, Mathf.Max(0, runner.Raid.Mechs.Count - 1)) : 0;
+
+        void Play(in HlEvent e, Cue cue, bool partner)
+        {
             var raid = runner.Raid;
             Power.OnSim(e);
             Pods.OnSim(e);
@@ -97,22 +109,23 @@ namespace Hardlight.Runtime.Feel
                         var m = new Vector3(e.X, e.Y, e.Z); var end = new Vector3(e.X2, e.Y2, e.Z2);
                         if (gate.Pass(40, Time.unscaledTime, 0.03f)) Bursts.Emit(Burst.Muzzle, m, 1, Vector3.zero);
                         var dir = (end - m).normalized;
-                        if (cue.Burst != Burst.None && gate.Pass(41, Time.unscaledTime, 0.05f)) { Bursts.Floor(raid.Mechs[0].Y); Bursts.Emit(cue.Burst, end, cue.Count, dir); }
+                        if (cue.Burst != Burst.None && gate.Pass(41, Time.unscaledTime, 0.05f)) { Bursts.Floor(MechY(raid, e.A)); Bursts.Emit(cue.Burst, end, cue.Count, dir); }
                         break;
                     }
                 case HlEv.Heavy:
+                    Bursts.Floor(MechY(raid, e.A));
+                    Bursts.Emit(cue.Burst, at, cue.Count, Aim(raid, e.A), 1.2f);
+                    if (partner) break;                                              // a partner's heavy is a thing in the street, not a grade on my screen
                     Audio.StopHum();
                     Hud.Stamp(e.G);
                     if (e.G == Grade.Perfect) Hud.Impact();
-                    Bursts.Floor(raid.Mechs[0].Y);
-                    Bursts.Emit(cue.Burst, at, cue.Count, Aim(raid), 1.2f);
                     if (e.G != Grade.Miss)
                     {
                         HitStop(cue.HitStop, Nearest(raid, at, 9f));
                         CameraFx.PushToward(at - runner.Cam.transform.position, e.G == Grade.Perfect ? 1.4f : 0.7f);
                     }
                     break;
-                case HlEv.HeavyDenied: Audio.StopHum(); break;
+                case HlEv.HeavyDenied: if (!partner) Audio.StopHum(); break;
                 case HlEv.Dash:
                     if (e.B == 1) Dash.OnAirDash(e);                                        // the jet-flare streak and plume
                     else if (cue.Burst != Burst.None) Bursts.Emit(cue.Burst, at, cue.Count, Vector3.zero, 2.5f);
@@ -200,16 +213,22 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.EnemyHit: case HlEv.EnemyKilled: case HlEv.EnemyLanded: case HlEv.WalkerTell: case HlEv.WalkerCharge:
                 case HlEv.Knock: case HlEv.KnockImpact: case HlEv.Stagger: case HlEv.Marked:
                     foreach (var en in raid.Enemies) if (en.Id == e.A) return new Vector3(en.X, en.CentreY, en.Z);
-                    return Feet(raid);
+                    return Feet(raid, Local);
                 case HlEv.ChunkDamaged: case HlEv.ChunkStage: case HlEv.ChunkBroken: case HlEv.ChunkCreak: case HlEv.ChunkFall: case HlEv.ChunkLanded:
                     if (e.A >= 0 && e.A < raid.District.Chunks.Count) { var c = raid.District.Chunks[e.A]; return new Vector3(c.CentreX, c.CentreY - c.Drop, c.CentreZ); }
-                    return Feet(raid);
-                default: return Feet(raid);
+                    return Feet(raid, Local);
+                default:
+                    {
+                        int m = Hardlight.Runtime.PilotScope.MechOf(e);                // a pilot's own event happens at that pilot's mech
+                        return Feet(raid, m >= 0 && m < raid.Mechs.Count ? m : Local);
+                    }
             }
         }
 
-        Vector3 Feet(Raid raid) { var m = raid.Mechs[0]; return new Vector3(m.X, m.Y, m.Z); }
-        static Vector3 Aim(Raid raid) { var m = raid.Mechs[0]; return new Vector3(Mathf.Sin(m.Aim), 0, Mathf.Cos(m.Aim)); }
+        static Vector3 Feet(Raid raid, int i) { var m = raid.Mechs[Clamp(raid, i)]; return new Vector3(m.X, m.Y, m.Z); }
+        static int Clamp(Raid raid, int i) => i >= 0 && i < raid.Mechs.Count ? i : 0;
+        static float MechY(Raid raid, int i) => raid.Mechs[Clamp(raid, i)].Y;
+        static Vector3 Aim(Raid raid, int i) { var m = raid.Mechs[Clamp(raid, i)]; return new Vector3(Mathf.Sin(m.Aim), 0, Mathf.Cos(m.Aim)); }
 
         int Nearest(Raid raid, Vector3 at, float within)
         {
@@ -231,7 +250,7 @@ namespace Hardlight.Runtime.Feel
             CameraFx.Hold(seconds);
             holdEnemy = enemy; holdMech = true;
             foreach (var v in runner.Actors.EnemyViews) if (v.Id == enemy) { holdEnemyPos = v.transform.position; holdEnemyRot = v.transform.rotation; }
-            var b = runner.Actors.Mechs[0].Breaker;
+            var b = runner.Actors.Mechs.Count > Local ? runner.Actors.Mechs[Local].Breaker : null;
             if (b != null) { holdMechPos = b.transform.position; b.enabled = false; }
         }
 
@@ -260,7 +279,7 @@ namespace Hardlight.Runtime.Feel
             {
                 holdT -= Time.unscaledDeltaTime;
                 foreach (var v in runner.Actors.EnemyViews) if (v.Id == holdEnemy) v.transform.SetPositionAndRotation(holdEnemyPos, holdEnemyRot);
-                if (holdMech && runner.Actors.Mechs.Count > 0 && runner.Actors.Mechs[0].Breaker != null) runner.Actors.Mechs[0].Breaker.transform.position = holdMechPos;
+                if (holdMech && runner.Actors.Mechs.Count > Local && runner.Actors.Mechs[Local].Breaker != null) runner.Actors.Mechs[Local].Breaker.transform.position = holdMechPos;
                 if (holdT <= 0) { easeT = HoldEaseOut; easeEnemy = holdEnemy; RestoreMech(); }
             }
             else if (easeT > 0)
@@ -269,30 +288,30 @@ namespace Hardlight.Runtime.Feel
                 float k = Mathf.SmoothStep(0f, 1f, 1f - Mathf.Clamp01(easeT / HoldEaseOut));
                 foreach (var v in runner.Actors.EnemyViews)
                     if (v.Id == easeEnemy) v.transform.SetPositionAndRotation(Vector3.Lerp(holdEnemyPos, v.transform.position, k), Quaternion.Slerp(holdEnemyRot, v.transform.rotation, k));
-                if (runner.Actors.Mechs.Count > 0 && runner.Actors.Mechs[0].Breaker != null)
+                if (runner.Actors.Mechs.Count > Local && runner.Actors.Mechs[Local].Breaker != null)
                 {
-                    var t = runner.Actors.Mechs[0].Breaker.transform;
+                    var t = runner.Actors.Mechs[Local].Breaker.transform;
                     t.position = Vector3.Lerp(holdMechPos, t.position, k);
                 }
             }
-            if (runner.Actors.Mechs.Count > 0) { var mv = runner.Actors.Mechs[0]; Dressing.Tick(Vector3.Lerp(mv.Prev, mv.Cur, runner.Alpha)); }
-            Hud.Tick(TorsoScreen(), runner.Raid.State == RaidState.Playing && !runner.Paused && !runner.Raid.Mechs[0].Dead);
+            if (runner.Actors.Mechs.Count > Local) { var mv = runner.Actors.Mechs[Local]; Dressing.Tick(Vector3.Lerp(mv.Prev, mv.Cur, runner.Alpha)); }
+            Hud.Tick(TorsoScreen(), runner.Raid.State == RaidState.Playing && !runner.Paused && !runner.Raid.Mechs[Local].Dead);
         }
 
         void RestoreMech()
         {
             if (!holdMech) return;
             holdMech = false; holdEnemy = -1;
-            var m = runner.Raid.Mechs[0];
-            if (runner.Actors.Mechs.Count > 0 && runner.Actors.Mechs[0].Breaker != null && !m.Dead) runner.Actors.Mechs[0].Breaker.enabled = true;
+            var m = runner.Raid.Mechs[Local];
+            if (runner.Actors.Mechs.Count > Local && runner.Actors.Mechs[Local].Breaker != null && !m.Dead) runner.Actors.Mechs[Local].Breaker.enabled = true;
         }
 
         // Where the torso points: from the muzzle along the torso's (interpolated) yaw and pitch, as far as the aim point.
         Vector3? TorsoScreen()
         {
-            var raid = runner.Raid; var m = raid.Mechs[0];
-            if (runner.Actors.Mechs.Count == 0) return null;
-            var mv = runner.Actors.Mechs[0];
+            var raid = runner.Raid; var m = raid.Mechs[Local];
+            if (runner.Actors.Mechs.Count <= Local) return null;
+            var mv = runner.Actors.Mechs[Local];
             float yaw = Mathf.LerpAngle(mv.PrevAim * Mathf.Rad2Deg, mv.CurAim * Mathf.Rad2Deg, runner.Alpha) * Mathf.Deg2Rad;
             Raid.Muzzle(m, out float mx, out float my, out float mz, raid.Move);
             var from = new Vector3(mx, my, mz);

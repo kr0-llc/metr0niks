@@ -252,8 +252,8 @@ namespace Hardlight.Tests
         [Test]
         public void NetsightHologramEasesIn()
         {
-            Assert.Greater(Hardlight.Runtime.NetsightView.RevealTime, 0.1f);
-            Assert.LessOrEqual(Hardlight.Runtime.NetsightView.RevealTime, 0.3f);
+            Assert.Greater(Hardlight.Runtime.NetsightView.RevealTime, 0.05f);
+            Assert.LessOrEqual(Hardlight.Runtime.NetsightView.RevealTime, Hardlight.Runtime.NetsightBlend.OpenTime);   // done by the time the camera is (kr0 2026-11-07: fast)
         }
 
         [Test]

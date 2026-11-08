@@ -36,7 +36,15 @@ namespace Hardlight.Runtime
         Mesh cube;
         Color bgWas; bool fogWas;
         float reveal;                                // the hologram eases in over RevealTime instead of popping
-        public const float RevealTime = 0.25f;
+        public const float RevealTime = 0.1f;        // kr0 2026-11-07: "it should open and close fast"; with the 0.12 s camera blend it reads as one snap
+        // The street materials of every district column, kept on open and put back on close. Closing used to set Override = null and call
+        // ApplyOverride, which re-meshes every column (about 0.8 s for one frame in the Editor). Restoring the kept arrays is a pointer swap.
+        // A chunk that breaks, falls or lands while the map is open re-meshes its columns, so the kept arrays may be stale: then close the old way.
+        readonly List<MeshRenderer> keptCols = new List<MeshRenderer>();
+        readonly List<Material[]> keptMats = new List<Material[]>();
+        bool gridMoved;
+        public static double LastSetOpenMs { get; private set; }     // the Stopwatch on SetOpen (dev readout; a warning in the Editor past SlowSetOpenMs)
+        public const double SlowSetOpenMs = 4.0;
         public const float DashLen = 3f, DashGap = 2f, DashWidth = 0.55f;
         int titleKey = int.MinValue; string title = "NETSIGHT";
 
@@ -94,7 +102,7 @@ namespace Hardlight.Runtime
 
         public void OnEvent(in HlEvent e)
         {
-            if (e.Type == HlEv.ChunkBroken || e.Type == HlEv.ChunkFall || e.Type == HlEv.ChunkLanded) BuildLoadLines();
+            if (e.Type == HlEv.ChunkBroken || e.Type == HlEv.ChunkFall || e.Type == HlEv.ChunkLanded) { BuildLoadLines(); if (Open) gridMoved = true; }
             if (raid == null || Map == null) return;
             if (e.Type == HlEv.PowerCast)
             {
@@ -110,27 +118,63 @@ namespace Hardlight.Runtime
         public void SetOpen(bool open, bool force = false)
         {
             if (open == Open && !force) return;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             Open = open;
             root.gameObject.SetActive(open);
             Map.SetOpen(open, force);
-            var cam = GetComponentInParent<HlRunner>()?.Cam;
+            var cam = runner != null ? runner.Cam : GetComponentInParent<HlRunner>()?.Cam;
             if (open)
             {
                 reveal = 0f; netMat.SetFloat("_Reveal", 0f);
+                KeepStreetMaterials();
                 district.Override = netMat;
+                district.ApplyOverride();                                    // with an Override set this only swaps material arrays
                 if (cam != null) { bgWas = cam.backgroundColor; cam.backgroundColor = new Color(0.025f, 0.07f, 0.09f); }
                 fogWas = RenderSettings.fog; RenderSettings.fog = false;
                 if (ink != null) ink.netsight = 1f;
             }
             else
             {
-                district.Override = null;
+                if (district.Override != null)
+                {
+                    district.Override = null;
+                    if (!RestoreStreetMaterials()) district.ApplyOverride();   // stale or missing: re-mesh, the old slow path
+                }
+                keptCols.Clear(); keptMats.Clear(); gridMoved = false;
                 if (cam != null && bgWas.a > 0) cam.backgroundColor = bgWas;
                 if (fogWas) RenderSettings.fog = true;
                 if (ink != null) ink.netsight = 0f;
                 HideDashes(0);
             }
-            district.ApplyOverride();
+            LastSetOpenMs = watch.Elapsed.TotalMilliseconds;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (!force && LastSetOpenMs > SlowSetOpenMs) Debug.LogWarning($"Netsight {(open ? "open" : "close")} took {LastSetOpenMs:0.0} ms (budget {SlowSetOpenMs} ms)");
+#endif
+        }
+
+        // The district's column renderers (DistrictView names them "column x,z") and their street materials, before the hologram replaces them.
+        void KeepStreetMaterials()
+        {
+            keptCols.Clear(); keptMats.Clear(); gridMoved = false;
+            if (district.Override != null) return;                           // already overridden: nothing true to keep
+            var t = district.transform;
+            for (int i = 0; i < t.childCount; i++)
+            {
+                var c = t.GetChild(i);
+                if (!c.name.StartsWith("column ", System.StringComparison.Ordinal) || !c.TryGetComponent<MeshRenderer>(out var mr)) continue;
+                keptCols.Add(mr); keptMats.Add(mr.sharedMaterials);
+            }
+        }
+
+        bool RestoreStreetMaterials()
+        {
+            if (gridMoved || keptCols.Count == 0) return false;
+            int cols = 0; var t = district.transform;
+            for (int i = 0; i < t.childCount; i++) if (t.GetChild(i).name.StartsWith("column ", System.StringComparison.Ordinal)) cols++;
+            if (cols != keptCols.Count) return false;                         // a column was made or removed while open
+            for (int i = 0; i < keptCols.Count; i++) if (keptCols[i] == null || keptCols[i].sharedMaterials.Length != keptMats[i].Length) return false;
+            for (int i = 0; i < keptCols.Count; i++) keptCols[i].sharedMaterials = keptMats[i];
+            return true;
         }
 
         void SyncMarks(int n)

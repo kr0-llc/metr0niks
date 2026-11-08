@@ -130,6 +130,35 @@ namespace Hardlight.Runtime.Feel
 
         static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
 
+        // Whose screen a cue lands on (kr0 2026-11-07: "in 2p mode I see my teammate's heavy weapon info like 'perfect' or 'good'").
+        // The cue for this machine: For(e), cut down when the event is another pilot's. A partner's own event (PilotScope.IsOther) keeps its
+        // world burst and, if it is a physical sound, that sound placed at the partner with distance falloff; it loses trauma, hit-stop,
+        // FOV punch and flash, and its interface sounds (ring hum, refusals, combo, cooled, pickups) are not played here.
+        // A partner's B-side event (their hit marker, a tick riding them) keeps world trauma but loses hit-stop, punch, flash and screen shake.
+        public static Cue For(in HlEvent e, int localIdx)
+        {
+            var c = For(e);
+            if (Hardlight.Runtime.PilotScope.IsOther(e, localIdx))
+            {
+                c.Trauma = 0f; c.HitStop = 0f; c.Punch = 0f; c.Flash = 0f;
+                if (PartnerHears(e.Type, c)) c.World = true; else c.Sound = Sfx.None;
+            }
+            else if (Hardlight.Runtime.PilotScope.IsOtherB(e, localIdx))
+            {
+                c.HitStop = 0f; c.Punch = 0f; c.Flash = 0f;
+                if (!c.World) { c.Trauma = 0f; c.World = true; }
+            }
+            return c;
+        }
+
+        // True when the event belongs to another pilot, A side or B side: the HUD's own pieces (stamp, impact frame, edges, toasts) skip it here.
+        public static bool Partners(in HlEvent e, int localIdx) =>
+            Hardlight.Runtime.PilotScope.IsOther(e, localIdx) || Hardlight.Runtime.PilotScope.IsOtherB(e, localIdx);
+
+        // A partner's sound is heard only when it is a thing in the street: world-placed already, throwing a burst, or a hit, a death or a cast.
+        public static bool PartnerHears(HlEv type, in Cue c) =>
+            c.Sound != Sfx.None && (c.World || c.Burst != Burst.None || type == HlEv.MechHit || type == HlEv.MechDead || type == HlEv.PowerCast || type == HlEv.VentDump);
+
         // World trauma falls off with distance from the camera's focus: full within 12 m, half at about 50 m.
         public static float Falloff(float metres) => metres <= 12f ? 1f : 1f / (1f + (metres - 12f) / 38f);
     }

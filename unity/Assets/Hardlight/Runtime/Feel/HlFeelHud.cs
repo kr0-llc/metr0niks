@@ -65,8 +65,13 @@ namespace Hardlight.Runtime.Feel
 
         float R() { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; return (rng & 0xffff) / 65535f; }
 
+        // Set by HlFeel while it plays another pilot's event (PilotScope): the stamp, impact frame, damage and repair edges and toasts are this
+        // pilot's own, so a partner's event (or any feel piece it reaches, such as a tick's hurt edge) shows none of them here.
+        public bool Partner;
+
         public void Stamp(Metr0niks.Core.Grade g)
         {
+            if (Partner) return;
             stampCol = g == Metr0niks.Core.Grade.Perfect ? Hardlight.InkKit.Ink.Pink : g == Metr0niks.Core.Grade.Good ? Hardlight.InkKit.Ink.Cyan : new Color(0.5f, 0.48f, 0.55f);
             stampRot = (R() * 2 - 1) * 14f;
             stamp.rectTransform.sizeDelta = Vector2.one * (g == Metr0niks.Core.Grade.Perfect ? 300 : g == Metr0niks.Core.Grade.Good ? 230 : 160);
@@ -76,21 +81,27 @@ namespace Hardlight.Runtime.Feel
 
         public void Impact()
         {
-            if (!FeelSettings.ImpactFrame || Time.unscaledTime - lastImpact < ImpactGap) return;
+            if (Partner || !FeelSettings.ImpactFrame || Time.unscaledTime - lastImpact < ImpactGap) return;
             lastImpact = Time.unscaledTime; impactT = 0;
             impact.rectTransform.localRotation = Quaternion.Euler(0, 0, R() * 360f);
         }
 
-        public void Hurt(float a) { edgeA = Mathf.Max(edgeA, FeelSettings.Flash(a)); }
+        public void Hurt(float a) { if (Partner) return; edgeA = Mathf.Max(edgeA, FeelSettings.Flash(a)); }
 
         // wave-clear repair: a cyan pulse round the screen edge and a short line over the help text
         public void Repaired(float a, int amount)
         {
+            if (Partner) return;
             repairA = Mathf.Max(repairA, FeelSettings.Flash(a));
             Toast(amount > 0 ? $"Armour repaired +{amount}" : "Armour repaired");
         }
 
-        public void Toast(string s) { toast.text = s; toastT = 1.6f; }
+        public void Toast(string s) { if (Partner) return; toast.text = s; toastT = 1.6f; }
+
+        // read by the tests: what is on screen now
+        public bool Stamping => stampT >= 0;
+        public bool ImpactShowing => impactT >= 0;
+        public float EdgeAlpha => edgeA;
 
         public void Clear() { stampT = shockT = impactT = -1; edgeA = 0; repairA = 0; }
 
