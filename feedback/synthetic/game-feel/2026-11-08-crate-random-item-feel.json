@@ -27,7 +27,7 @@
     }
   ],
   "verdict": "concerns",
-  "summary": "Concerns, no block, all on paper (no capture, play log or sweep). The crate loop is sound: spotted on the Elite, found after the kill, never a dud, loss is quiet. Fix first: the thud fires 0.4 s before the crate lands; every part reveal looks alike whether a 15 scrap common or a 140 scrap epic; the antenna still breaks 'casts earned, not constant'. With one item per climb the crate is a gift, not a chase.",
+  "summary": "Concerns, no block, all on paper (no capture or sweep). The crate loop is sound: spotted on the Elite, found after the kill, never a dud. Fix first: the thud fires 0.4 s before the crate lands; every reveal looks alike, common or epic; the antenna still breaks 'casts earned, not constant'. With one item per climb the crate is a gift, not a chase.",
   "findings": [
     {
       "id": "GF-1",
