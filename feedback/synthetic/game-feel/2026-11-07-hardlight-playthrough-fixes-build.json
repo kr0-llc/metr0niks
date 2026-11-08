@@ -1,0 +1,533 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-07-hardlight-playthrough-fixes-build",
+  "date": "2026-11-07",
+  "mode": "build",
+  "brief": {
+    "path": "feedback/synthetic/game-feel/briefs/2026-11-07-hardlight-playthrough-fixes-build.yaml",
+    "change_ref": "2ab1f1e",
+    "budget": {
+      "max_findings": 12
+    }
+  },
+  "inputs_read": [
+    {
+      "path": "feedback/synthetic/game-feel/briefs/2026-11-07-hardlight-playthrough-fixes-build.yaml"
+    },
+    {
+      "path": "BOARD.md#hardlight-playthrough-fixes-plan-2026-11-07",
+      "sha": "bb8f5da"
+    },
+    {
+      "path": "feedback/synthetic/reviewer/2026-11-07-hardlight-playthrough-fixes.md"
+    },
+    {
+      "path": "design/prototypes/hardlight.md#controls"
+    },
+    {
+      "path": "art/hardlight/playthrough-fixes/netsight-open.png"
+    },
+    {
+      "path": "art/hardlight/playthrough-fixes/underdeck-down.png"
+    },
+    {
+      "path": "art/hardlight/playthrough-fixes/underdeck-up.png"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Runtime/ChaseCamera.cs",
+      "sha": "2ab1f1e"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Runtime/HlAim.cs",
+      "sha": "2ab1f1e"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs",
+      "sha": "2ab1f1e"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Runtime/Feel/HlFeel.cs",
+      "sha": "2ab1f1e"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Runtime/Feel/HlFeelHud.cs",
+      "sha": "2ab1f1e"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Runtime/HlHud.cs",
+      "sha": "2ab1f1e"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Sim/Raid.cs",
+      "sha": "2ab1f1e"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Sim/RaidCombat.cs",
+      "sha": "2ab1f1e"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Tests/PlayMode/NetsightPlayTests.cs",
+      "sha": "2ab1f1e"
+    }
+  ],
+  "verdict": "concerns",
+  "summary": "Concerns, no block. Captures show the map cursor on the mech and aim reaching the street and the deck underside under the overpass. Open: the torso diamond sits off the crosshair under the deck, the Tab timing test accepts any single frame, and the co-op guest path and a partner Perfect were only tested by loopback, not played.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "medium",
+      "title": "Under the deck the torso diamond sits off the crosshair even when the torso has settled",
+      "evidence": [
+        {
+          "path": "art/hardlight/playthrough-fixes/underdeck-up.png",
+          "quote": "Pitch -35 under the deck: the pink diamond is about 110 px below the crosshair centre, tethered to it by a pink line, though pitch has no lag in the sim"
+        },
+        {
+          "path": "art/hardlight/playthrough-fixes/underdeck-down.png",
+          "quote": "Pitch 55 clamped to 30: the diamond sits on the ring's left edge, about 45 px off centre"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Runtime/Feel/HlFeel.cs",
+          "line": 323,
+          "quote": "var dir = new Vector3(Mathf.Sin(yaw) * cp, Mathf.Sin(m.AimPitch), Mathf.Cos(yaw) * cp);"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/Raid.cs",
+          "line": 220,
+          "quote": "float hy = p.AimY - (p.Y + Move.EyeHeight);"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/RaidCombat.cs",
+          "line": 17,
+          "quote": "y = p.Y + t.EyeHeight - 1.2f * s;"
+        },
+        {
+          "path": "design/prototypes/hardlight.md",
+          "line": 40,
+          "quote": "Torso aim; the torso lags the crosshair and a diamond shows where it points."
+        }
+      ],
+      "recommendation": "View only (HlFeel.TorsoScreen, the juicer's file). The diamond takes AimPitch, which the sim measures from eye height and the mech's centre, and draws it from the muzzle, which is 1.2 x scale lower and offset forward and to the side. Rounds fly from the muzzle to the aim point, so they land on the crosshair, but the diamond says they will land lower. At the close, steep aims under the deck that this slice opens up, the gap is large. Draw the diamond along the muzzle-to-aim direction, turned by the remaining yaw lag (CurAim minus the yaw toward the aim). It then sits on the crosshair once the torso has settled. Add an EditMode test: a settled torso puts the diamond within a few px of the screen centre at pitch -35 and +30 under the deck.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "shooting up at the deck underside or down at the street under the overpass",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "The diamond says my gun points under the sign, the crosshair says at it: which one do I trust?"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "curve": [
+          {
+            "capture": "underdeck-up",
+            "aim": "(127.71, 13.00, 29.07)",
+            "mech_feet": "(121.5, 1, 20.5)",
+            "horizontal_m": 10.6,
+            "aim_above_eye_m": 7.45,
+            "diamond_offset_px": "about 110 below"
+          },
+          {
+            "capture": "underdeck-down",
+            "aim": "(128.63, 1.00, 30.89)",
+            "horizontal_m": 12.6,
+            "diamond_offset_px": "about 45 left"
+          }
+        ],
+        "knobs": [
+          {
+            "param": "TorsoScreen direction",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/HlFeel.cs",
+            "now": "yaw from CurAim, pitch m.AimPitch (eye-based), drawn from Raid.Muzzle",
+            "try": "normalize(Aim - muzzle), turned by the remaining yaw lag"
+          }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "\"Instant\" Tab is shown by blend maths and a lenient test; nobody pressed Tab and timed it",
+      "evidence": [
+        {
+          "path": "unity/Assets/Hardlight/Tests/PlayMode/NetsightPlayTests.cs",
+          "line": 74,
+          "quote": "Assert.That(Time.unscaledTime - t0 < 0.15f + 0.05f || frames <= 1,"
+        },
+        {
+          "path": "feedback/synthetic/game-feel/briefs/2026-11-07-hardlight-playthrough-fixes-build.yaml",
+          "line": 30,
+          "quote": "Next eval (0.69 s later, eval latency): Net.Open true, Chase.Netsight 1,"
+        },
+        {
+          "path": "feedback/synthetic/game-feel/briefs/2026-11-07-hardlight-playthrough-fixes-build.yaml",
+          "line": 41,
+          "quote": "Not checked by hand: a person at the keyboard pressing Tab;"
+        }
+      ],
+      "recommendation": "Each piece points the right way: an unscaled 0.12/0.08 s blend, paper at the same times, and SetOpen 1.7 to 4.4 ms by the juicer's Stopwatch. But the PlayMode assert passes on a single frame of any length, which is how the old 0.8 s close stall passed. The eval check has 0.69 s of latency. Make the test fail on any frame over 50 ms during a toggle, including the first open. Have the verifier or playtester press Tab by hand 10 times mid-fight and once during a heavy's hit-stop, with a frame-time log. Until then, \"before my thumb is off the key\" is not proven.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "Tab mid-fight, open and close",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I tap Tab and the game hitches for a beat before the map shows"
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 1,
+          "satisfying": 2,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "curve": [
+          {
+            "step": "camera blend",
+            "open_s": 0.12,
+            "close_s": 0.08
+          },
+          {
+            "step": "paper map",
+            "open_s": 0.12,
+            "close_s": 0.08
+          },
+          {
+            "step": "SetOpen (juicer Stopwatch)",
+            "first_open_ms": 4.4,
+            "later_open_ms": 1.7,
+            "close_ms": "0.9 to 1.1"
+          },
+          {
+            "step": "test slack",
+            "open_limit_s": "0.20 or one frame of any length",
+            "close_limit_s": "0.15 or one frame"
+          }
+        ],
+        "knobs": [
+          {
+            "param": "toggle frame-time assert",
+            "file": "unity/Assets/Hardlight/Tests/PlayMode/NetsightPlayTests.cs",
+            "now": "|| frames <= 1",
+            "try": "every frame during the toggle < 0.05 s unscaled"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "Co-op ask 4 (a partner's heavy stays in the street) has no capture or play",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/game-feel/briefs/2026-11-07-hardlight-playthrough-fixes-build.yaml",
+          "line": 40,
+          "quote": "No by-hand two-build run; no capture of a partner's heavy on my screen (EditMode FeelCues tests cover the scoping)."
+        },
+        {
+          "path": "unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs",
+          "line": 145,
+          "quote": "c.Trauma = 0f; c.HitStop = 0f; c.Punch = 0f; c.Flash = 0f;"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Runtime/Feel/HlFeel.cs",
+          "line": 103,
+          "quote": "Mathf.Lerp(0.35f, 1f, fall)"
+        }
+      ],
+      "recommendation": "On paper the scoping is right and well covered (PilotScope, FeelCues.Of, HlFeelHud.Partner, HlHud early return). What is left is the other half of the player moment: \"I see the burst over there\". A partner's Perfect is now 30 shards plus a sting at 35 to 100% volume. Unless I am looking her way, it may not read at all, and the shared high point of co-op goes quiet. Run two builds once and capture my screen while the partner lands a Perfect at 20 m and at 60 m. If it does not read, give a partner's Perfect a bigger world burst or a small pink world-space ink splash at the strike, still nothing on my HUD.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "partner lands a heavy Perfect in co-op",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "My partner says she hit a Perfect and I saw nothing"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "partner Perfect burst scale",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/HlFeel.cs",
+            "now": "1.2 (same as mine)",
+            "try": "1.6 for a partner's Perfect only, after a capture shows it does not read"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "\"Going again is one Ready away\" is proven for the host only; the guest's way back is untested",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/game-feel/briefs/2026-11-07-hardlight-playthrough-fixes-build.yaml",
+          "line": 41,
+          "quote": "the guest-side Continue to the co-op garage (reviewer R2-5)."
+        },
+        {
+          "path": "feedback/synthetic/reviewer/2026-11-07-hardlight-playthrough-fixes.md",
+          "line": 112,
+          "quote": "No guest-side PlayMode check yet that the report's Continue leads to the co-op garage, and no PlayMode check of `RoomEndedWithoutMe`."
+        }
+      ],
+      "recommendation": "kr0's complaint was being dropped to the title. The guest is the one most likely to be dropped, yet the loopback PlayMode tests drive the host. Add a guest-side PlayMode test: report, then Continue, then the co-op garage with BACK TO LOBBY, then Ready, then a second Setup. Also run two builds once by hand. While there, drop the host's double toast when a partner leaves on the report (R2-5): two toasts for one event reads as a glitch.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "report screen to the second raid, guest side",
+        "dimension": "downtime",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "We extracted, I hit Continue, and I am alone in a solo garage again"
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "low",
+      "title": "Edge cases where a guest's extract is lost or counted as a death (R2-1, R2-3)",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/reviewer/2026-11-07-hardlight-playthrough-fixes.md",
+          "line": 97,
+          "quote": "But it is a silent loss of a whole raid's scrap."
+        },
+        {
+          "path": "feedback/synthetic/reviewer/2026-11-07-hardlight-playthrough-fixes.md",
+          "line": 104,
+          "quote": "### R2-3. Leaving from the Dropped overlay after the room ended still counts as a death (low, edge)"
+        }
+      ],
+      "recommendation": "Both cases are rare, but each one is the worst feeling an extraction game has: \"we made it and I got nothing\". At least make the Dropped overlay's Leave say that it counts as a death when the room may already have ended. Ask kr0 whether a later protocol bump should carry the end state, so a guest who gave up can still bank the extract.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "raid",
+        "beat": "guest drops in the last second of a raid the team extracts",
+        "dimension": "fairness",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "The team extracted, my screen said nothing banked"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "low",
+      "title": "Under the deck the nearest floor I can aim at is about 12 m from my feet",
+      "evidence": [
+        {
+          "path": "unity/Assets/Hardlight/Runtime/ChaseCamera.cs",
+          "line": 17,
+          "quote": "public const float DeckPitchLo = -35f, DeckPitchHi = 30f;"
+        },
+        {
+          "path": "feedback/synthetic/game-feel/briefs/2026-11-07-hardlight-playthrough-fixes-build.yaml",
+          "line": 35,
+          "quote": "aim (128.63, 1.00, 30.89), on the street 10 m ahead; lens y 11.3 above the floor. Capture underdeck-down."
+        },
+        {
+          "path": "BOARD.md",
+          "line": 187,
+          "quote": "I can put rounds into the street at my feet under the overpass."
+        }
+      ],
+      "recommendation": "The fun criterion (floor ahead) is met, but the plan's moment says \"at my feet\". Pitched down 30 from a mech at (121.5, 20.5), the aim lands 12.6 m away, and the lens sits 0.7 m under the underside, so the pitch cannot go steeper without the lens entering the deck. Fine for now. If kr0 wants rounds at his feet, pull the lens in, or drop the pivot as the pitch passes 25 under a deck, rather than raising DeckPitchHi. Close threats are covered by point-blank tick shots.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "aiming down under the transit deck",
+        "dimension": "agency",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "Something is at my feet under the overpass and my crosshair cannot reach it"
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "curve": [
+          {
+            "pitch": 30,
+            "aim_distance_from_feet_m": 12.6,
+            "lens_above_floor_m": 11.3,
+            "underside_above_floor_m": 12
+          }
+        ],
+        "knobs": [
+          {
+            "param": "under-deck lens distance at steep pitch",
+            "file": "unity/Assets/Hardlight/Runtime/ChaseCamera.cs",
+            "now": "Min(vp.Distance, 17)",
+            "try": "ease toward 12 as pitch passes 25 under a deck"
+          }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "low",
+      "title": "Map opens with my label, the cursor ring and \"0 M\" stacked on one spot; pod labels doubled",
+      "evidence": [
+        {
+          "path": "art/hardlight/playthrough-fixes/netsight-open.png",
+          "quote": "Centre: \"P1 (YOU)\" and \"0 M\" print over the cursor ring on the mech icon; right: both pods show \"REPAIR\" over \"REPAIR READY\", overlapping"
+        }
+      ],
+      "recommendation": "Starting the cursor on my mech is exactly what kr0 asked for, but the first frame of the map is now a pile of text on my own icon. Hide the cursor's distance read-out under 2 m and lift the \"P1 (YOU)\" label above the icon. Show one pod label in the map, the map's own, and hide the world label while Netsight is open.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "first frame after Tab opens the map",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "The map opens and I have to squint to find myself under the text"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 2,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "cursor distance label",
+            "file": "unity/Assets/Hardlight/Runtime/NetsightView.cs",
+            "now": "shows \"0 M\" on the mech",
+            "try": "hidden under 2 m"
+          }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "low",
+      "title": "\"PODS 2\" status band runs as a dark bar across half the screen in every capture",
+      "evidence": [
+        {
+          "path": "art/hardlight/playthrough-fixes/netsight-open.png",
+          "quote": "a translucent dark band from about x 1140 to 1890, y 290 to 340, crosses the map, ending in \"PODS 2\""
+        },
+        {
+          "path": "unity/Assets/Hardlight/Runtime/Feel/PodWatch.cs",
+          "line": 41,
+          "quote": "string head = pods == 1 ? \"POD 1\" : $\"PODS {pods}\";"
+        }
+      ],
+      "recommendation": "This predates the slice (HlPodHud), but it shows in all three captures, over the street and over the map. Size the band's backing to its text or anchor it to the right edge. Also in underdeck-down and underdeck-up.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "any time a pod is down",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "There is a grey bar over the street where an enemy might be"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 2,
+          "on_theme": 1,
+          "fair": 2
+        },
+        "knobs": [],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "low",
+      "title": "Pitched up under the deck, my own mech fills the left third of the frame",
+      "evidence": [
+        {
+          "path": "art/hardlight/playthrough-fixes/underdeck-up.png",
+          "quote": "lens below the mech's eye: the mech's head and gun cover the left third from x 0 to about 640"
+        },
+        {
+          "path": "feedback/synthetic/game-feel/briefs/2026-11-07-hardlight-playthrough-fixes-build.yaml",
+          "line": 36,
+          "quote": "Pitch -35: aim (127.71, 13.00, 29.07), the deck's underside (eye height 4.55); lens y 2.68. Capture underdeck-up."
+        }
+      ],
+      "recommendation": "Aiming up works, but the lens drops to 2.7 m, under the mech's eye, and the mech hides the left of the avenue. Enemies there are unseen while I aim at the deck. Stipple the local mech when the lens is below its eye, or widen the shoulder offset as the pitch goes negative under a deck.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "aiming up at the underside under the overpass",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I looked up to shoot the deck and got hit by a walker hidden behind my own mech"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 2,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "shoulder offset at negative pitch under a deck",
+            "file": "unity/Assets/Hardlight/Runtime/ChaseCamera.cs",
+            "now": "vp.Shoulder (4.2)",
+            "try": "up to 6 as pitch nears -35 under a deck"
+          }
+        ],
+        "basis": "capture"
+      }
+    }
+  ],
+  "not_checked": [
+    "A person pressing Tab by hand, and Tab during hit-stop or slow-mo in play (tests only)",
+    "Any two-build co-op session: partner heavy on my screen, guest Continue, RoomEndedWithoutMe, LobbyGiveUp",
+    "Tab close after a chunk broke while the map was open, in play (ColumnSwap EditMode tests only)",
+    "Walking out from under the deck with the pitch held at 30: whether the view feels stuck low in the open",
+    "The idle mech dying in about 22 s at level 1 (play log note); outside this slice",
+    "Sniper or Bulwark strikes inferred to my partner (R2-2), cosmetic",
+    "Audio levels of partner world sounds at distance"
+  ]
+}
