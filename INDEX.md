@@ -138,6 +138,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [archive/gdd-2026-10-27.md](archive/gdd-2026-10-27.md) | Metr0niks GDD |
 | [archive/gdd-decisions-2026-10-31.md](archive/gdd-decisions-2026-10-31.md) | Metr0niks GDD decisions, archived 2026-10-31 |
 | [archive/board-2026-11-03.md](archive/board-2026-11-03.md) | Metr0niks board, full detail archived 2026-11-03 |
+| [archive/board-2026-11-08.md](archive/board-2026-11-08.md) | Metr0niks board, full detail archived 2026-11-08 (every plan and note before the one-page cut) |
 | [archive/gdd-decisions-2026-11-03.md](archive/gdd-decisions-2026-11-03.md) | Metr0niks GDD decisions, archived 2026-11-03 |
 | [archive/handoff-gdd-prompt-2026-10-25.md](archive/handoff-gdd-prompt-2026-10-25.md) | Handoff prompt: finalize the Metr0niks GDD |
 | [archive/handoff-gdd-prompt.md](archive/handoff-gdd-prompt.md) | Handoff prompt: push the Metr0niks GDD branch and finish the GDD |
@@ -228,6 +229,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [research/2026-11-03-metro-lab-approach-review.md](research/2026-11-03-metro-lab-approach-review.md) | Metro Lab architecture read: keep plan-then-chunks; districts first, graph networks, hybrid geometry, POI pass, retire Legacy |
 | [research/2026-11-07-metro-lab-handoff.md](research/2026-11-07-metro-lab-handoff.md) | Metro Lab restart handoff (2026-11-07): prompt, where things live, state, first decisions (out of Legacy, spike, showcase, level design) |
 | [research/2026-11-08-hardlight-next-steps.md](research/2026-11-08-hardlight-next-steps.md) | Hardlight state and ranked next steps (2026-11-08) from the reviewer and playtester reads |
+| [design/plans/2026-11-08-hardlight-plan.md](design/plans/2026-11-08-hardlight-plan.md) | Hardlight master plan (2026-11-08): ten parallel workstreams A to J with files, routes, tests and the Approve block |
 | [research/2026-11-03-hardlight-ui-review/HANDOFF.md](research/2026-11-03-hardlight-ui-review/HANDOFF.md) | Hardlight UI review: critique, 3 options per screen, garage people; review page source and handoff |
 | [art/ink-poc/captures/](art/ink-poc/captures/) | Ink PoC game view captures and board side-by-sides |
 | [submissions/assignment-3-agent-crew/README.md](submissions/assignment-3-agent-crew/README.md) | Assignment #3 submission: a runnable four-agent crew (architect, lore writer, narrative check, verifier) that writes lore-grounded item and bark text; Mermaid diagram, sample runs |

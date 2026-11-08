@@ -1,6 +1,6 @@
 # Metr0niks GDD
 
-Updated Nov 6, 2026 · @kr0 · The earlier GDD of a different build is kept in [legacy/block-gdd.md](legacy/block-gdd.md)
+Updated Nov 8, 2026 · @kr0 · The earlier GDD of a different build is kept in [legacy/block-gdd.md](legacy/block-gdd.md)
 
 This GDD holds the rules of Metr0niks, the game. It is not tied to one build: lengths and speeds are design units, and everything specific to a prototype (engine, scale, key bindings, camera views, generated sizes, dev tools, status) lives in that prototype's own spec in [prototypes/](prototypes/README.md). It holds rules only. The reasons are in the [decision history](../decisions/gdd-decisions.md), ideas not adopted are in [proposals](proposals.md), and open calls are in [open questions](open-questions.md). Every number is a starting value for the tuning sweep ([tuning history](../tuning-runs/README.md)). Lengths and speeds are written in design units and the build scales them (see Mech building, Scale). Rules live in the shared rules core and the views only draw them ([TDD](tdd.md)).
 
@@ -30,28 +30,28 @@ Metr0niks is the name of the game and of its world: a sprawling city that covers
 
 ## Core loop
 
-- **Raid:** garage, drop in, five waves with a boss on waves 3 and 5, then extract or push into Overtime for more. Extracting banks the raid's scrap and opens the next level. Dying loses the raid's scrap and sends the climb back to level 1. Each level carries an optional contract for bonus scrap. After every wave and at the end of the raid you see how you did.
+- **Raid:** garage, drop in, five waves with an Elite or a boss on waves 3 and 5, then extract or push into Overtime for more. Extracting banks the raid's scrap and opens the next level. Dying loses the raid's scrap and sends the climb back to level 1. Each level carries an optional contract for bonus scrap. After every wave and at the end of the raid you see how you did.
 - **Climb:** level 1 to level 5. Each level adds one new enemy. Every level has its own sector condition, contract and twist, drawn fresh for each climb. Level 5 ends with the Warden, a big boss carrying snipers. Extracting level 5 wins the climb. Between raids, spend banked scrap on parts, weapon upgrades, Netsight abilities and repairs.
 
 ## Raid rules
 
 A raid is five waves in one generated district. It ends when you clear wave 5 (or Overtime) or every mech is destroyed.
 
-- **Waves:** each raid is 5 waves: 3 drones; 4 drones and 1 walker; 4 drones and the boss; 6 drones and 2 walkers; 5 drones, 1 walker and the boss. Bosses come on waves 3 and 5; which boss comes is drawn per level (see Bosses). Level threats take some of these slots once their level is reached (below). Overtime is wave 4 of the level plus one walker, with no boss. Sector conditions change some waves. **Elites:** waves 3 and 5 each hold one Elite, from level 1 (the waves where the music changes). Where a boss comes, the boss takes the Elite's slot. The "Elite joins wave 4" twist adds one more, and Overtime has none. This list, Level threats and Sector conditions together are the only places the wave structure is defined.
+- **Waves:** each raid is 5 waves: 3 drones; 3 drones and 1 walker; 3 drones and 1 Elite; 4 drones and 1 walker; 4 drones, 1 walker and 1 Elite. A boss takes the Elite's slot on wave 3 from level 3 and on wave 5 from level 5; which boss comes is drawn per level (see Bosses). Snipers, tick drone packs and Bulwarks join the waves as Level threats says. Overtime is wave 4 of the level plus one walker, with no boss. Sector conditions change some waves. **Elites:** waves 3 and 5 each hold one Elite, from level 1 (the waves where the music changes). Where a boss comes, the boss takes the Elite's slot. The "Elite joins wave 4" twist adds one more, and Overtime has none. This list, Level threats and Sector conditions together are the only places the wave structure is defined.
 - **Wave pacing:** enemies drop in one every 0.8 s, the boss first, then walkers and Bulwarks, then Wreckers, then drones, then tick drone packs (a pack lands together). Each lands on an open street cell more than 10 m from every living mech when one can be found; the boss lands as Boss placement says. A wave is clear when its queue is empty and no enemy is left; the next wave starts after a 3 s breather.
 - **Bands:** the district climbs from the Undercity up to the podium in five bands. Wave N lands in band N, 60 to 100 m from the mechs along the nav path, so the raid climbs. Wave 1 lands in sight of the insertion. The last two enemies of a wave are marked on the HUD and hunt the mechs.
-- **Levels:** each raid is one level, from 1 to 5. Per level above 1, a value grows by a fixed share of its level-1 value: drone and walker counts by 25% (rounded), enemy health by 15%, enemy damage by 15% and scrap drops by 10% (rounded). So level L has 1 + 0.25 × (L − 1) times the level-1 count. The boss count does not change.
-- **Level threats:** each level brings one enemy type. Once reached, it joins the waves of every later level.
+- **Levels:** each raid is one level, from 1 to 5. Per level above 1, a value grows by a fixed share of its level-1 value: the walker count (and the snipers and Bulwarks that follow it) by 35% (rounded), walker health by 20%, the drone count (and the tick packs that follow it) by 15% (rounded), drone health by 10%, enemy damage by 8% and scrap drops by 20% (rounded). So level L has 1 + 0.35 × (L − 1) times the level-1 walker count. The boss and Elite counts do not change. Contract pay and the revive price keep their own 10% step.
+- **Level threats:** every roster enemy can appear from level 1, in one mix for every level (a mixture of enemies on each level is the rule; the climb's growth and its bosses make the levels differ). Per wave: wave 2 adds 1 rooftop sniper and a tick drone pack of 3; wave 3 a pack of 3; wave 4 a pack of 4 and 1 Bulwark; wave 5 1 rooftop sniper, a pack of 4 and 1 Bulwark. Snipers and Bulwarks grow with the walker count, tick packs with the drone count (packs are capped at 6 ticks). The Wrecker is the roster's one enemy not yet placed in a wave; the Warden is level 5's boss.
 
-  | Level | Brings | Takes the place of | Part that answers it |
-  | --- | --- | --- | --- |
-  | 1 | Riot drones, police walkers, the rooftop sniper | — | None |
-  | 2 | Tick drone packs | 2 drones, in waves 2, 4 and 5 | Arc caster |
-  | 3 | Bulwark | 1 walker, in waves 4 and 5 (wave 5 only on level 3) | Redline vent, Seismic hammer |
-  | 4 | Wrecker | 1 drone, in waves 2 and 4 | Breach charges |
-  | 5 | Nothing new; the Warden is the level's boss | — | Overdrive core, Grav-skids |
+  | Enemy | Part that answers it |
+  | --- | --- |
+  | Riot drones, police walkers, the rooftop sniper | None needed: the starter build |
+  | Tick drone packs | Arc caster |
+  | Bulwark | Redline vent, Seismic hammer |
+  | Wrecker | Breach charges |
+  | The Warden | Overdrive core, Grav-skids |
 
-  Every part is for sale from level 1; the last column only says which part answers which enemy.
+  Every part is for sale from level 1; the table only says which part answers which enemy.
 
 - **Twists:** each level draws one twist from the climb's seed: the insertion is one band further on, wave 5 lands in another band, or an Elite joins wave 4. The garage shows it on the next-level card.
 - **Extract:** when wave 5 clears, a prompt gives you 6 s to choose Extract (Enter or R) or Overtime (F). If nobody chooses, you extract. On extract, scrap cubes still on the floor go to the nearest living mech, scrap is banked and the next level opens. There is no cash-out earlier: scrap is all-or-nothing until you extract. Leaving early, including closing the game mid-raid, counts as a death.
@@ -191,7 +191,7 @@ Every hit on an enemy is worked out in this order, then rounded once at the end:
 7. **× 1.25 if the enemy is pinged.**
 8. **× armor resistance:** 0.5 for the minigun and shotgun against walkers and a Bulwark's body, and for the Arc caster against walkers; 1 otherwise.
 
-Collapse, hazard and pod-strike damage to enemies scales with the level instead (see Destruction). Damage to mechs is the enemy's base damage × (1 + 0.15 × (level − 1)) × 1.25 for an Elite, then rounded; power, upgrades and grades don't apply. Speed multipliers stack the same way: an ATB bar fills in 6 s ÷ (power ÷ 100) ÷ 2 under Overclock ÷ 1.25 at a ×4 combo.
+Collapse, hazard and pod-strike damage to enemies scales with the level instead (see Destruction). Damage to mechs is the enemy's base damage × (1 + 0.08 × (level − 1)) × 1.25 for an Elite, then rounded; power, upgrades and grades don't apply. Speed multipliers stack the same way: an ATB bar fills in 6 s ÷ (power ÷ 100) ÷ 2 under Overclock ÷ 1.25 at a ×4 combo.
 
 **Shoulder actives (real time, Q)**
 
@@ -469,12 +469,12 @@ A district places the props it needs; each prototype draws them in its own look.
 | Wrecker (level 4) | 90 health, 2.8 m/s, sees 8 m | Keeps more than 8 m from every mech. Walks to the pillar or building chunk nearest a mech that is at least 8 m from every mech (with none, it holds back and repositions), and plants a charge over 2.5 s; any damage restarts the plant. The charge (20 health, a blinking marker and countdown) goes off 4 s later and destroys its chunk, which can start a collapse. Shooting the charge sets it off early. A Wrecker killed mid-plant drops its charge, which goes off 2 s later where it lies |
 | Elite (waves 3 and 5, from level 1) | Double health, +25% damage | One walker in each of those waves, with gold trim. Drops 1.5 times the scrap and a Field repair or Overclock pod where it dies. The raid's first Elite also carries the salvage crate (see Garage and drop pods) |
 
-- **Bosses:** each level draws its wave-3 and wave-5 bosses from the climb's seed, so the boss waves change between levels and climbs. Level 1's wave 3 is always the rooftop sniper, to teach it. A wave-5 boss is the harder variant: 1.5 times the health and attacks 30% faster (the sniper fires every 1.5 s instead of 2.2 s and drops 18 cubes). Level 5's wave 5 is always the Warden.
+- **Bosses:** a boss holds wave 3 from level 3 and wave 5 from level 5; below those levels an Elite holds the slot (see Waves). Each level draws its bosses from the climb's seed, so the boss waves change between levels and climbs. A wave-5 boss is the harder variant: 1.5 times the health and attacks 30% faster (the sniper fires every 1.5 s instead of 2.2 s and drops 18 cubes). Level 5's wave 5 is always the Warden.
 
   | Boss | Waves | What it is |
   | --- | --- | --- |
-  | Rooftop sniper | 3 or 5, levels 1 to 4 | As above: one sniper hopping between perches on the roofs you have left standing |
-  | Sniper pair | 3 or 5, levels 2 to 4 | Two snipers, each with two thirds of the sniper's health and 9 cubes, who never perch within 8 m of each other and fire in turn, so one is always telling |
+  | Rooftop sniper | 3 or 5, levels 3 to 4 | As above: one sniper hopping between perches on the roofs you have left standing |
+  | Sniper pair | 3 or 5, levels 3 to 4 | Two snipers, each with two thirds of the sniper's health and 9 cubes, who never perch within 8 m of each other and fire in turn, so one is always telling |
   | Juggernaut | 3 or 5, levels 3 to 5 | A boss walker: 450 health, armored like a walker, 1.8 m/s. Its charge runs up to 2 s and plows through buildings and pillar chunks as well as barriers, so it can bring a span down on you or on itself. A Perfect stagger stops a charge. 20 cubes |
   | The Warden | 5, level 5 only | The big boss of the finale, below |
 
@@ -533,8 +533,8 @@ Title → briefing → garage → drop in → five waves → extract, or Overtim
   - **Play with a friend:** host a room or join one with a room code.
   - **Records:** the highest level you have ever reached, best combo, spans dropped, contracts completed and Overtimes cleared, across every climb.
 - **Garage:** see Garage and drop pods. Drop in starts the level.
-- **In raid:** the HUD shows armor, heat (or "locked" with seconds), dash, the arm weapon's charge state, the shoulder active's cooldown, overclock time, level, wave, enemies left (or the countdown to the next wave), the raid's scrap (the team's total in co-op), enemies downed and a boss bar. A cursor ring shows heat and ATB charge, and the timing ring shows during a press. It also shows the combo beside the heat bar (and on the cursor ring at ×2 or more), the contract and its progress, the sector condition's icon, the Redline glow on the heat bar, the two call-in slots, the Netsight hand and Bandwidth meter, the wave report in each breather, and a 6 s Extract or Overtime prompt after wave 5. Marks show the last enemies of a wave and edge marks show shooters off screen. Toasts announce waves, pods, collapses and partner events.
-- **Pause (single-player only):** Esc, opening Settings or the window losing focus pauses the raid; the overlay's button resumes.
+- **In raid:** the HUD shows armor, heat (or "locked" with seconds), dash, the arm weapon's charge state, the shoulder active's cooldown, overclock time, level, wave, enemies left (or the countdown to the next wave), the raid's scrap (the team's total in co-op), enemies downed and a boss bar. A cursor ring shows heat and ATB charge, and the timing ring shows during a press. It also shows the combo beside the heat bar (and on the cursor ring at ×2 or more), a one-line contract strip only when the contract's progress changes, is done or fails (it fades after a few seconds; the contract itself lives in Pause), the sector condition's icon, the Redline glow on the heat bar, the two call-in slots, the Netsight hand and Bandwidth meter, the wave report in each breather, and a 6 s Extract or Overtime prompt after wave 5. Marks show the last enemies of a wave and edge marks show shooters off screen. Toasts announce waves, pods, collapses and partner events.
+- **Pause (single-player only):** Esc, opening Settings or the window losing focus pauses the raid; the overlay's button resumes. Pause shows the contract in full: its name, what to do in one plain sentence, progress, reward, done or failed, with the sector condition and the seed. In co-op Esc shows the same overlay without pausing.
 - **Extracted:** the raid report (see Match stats) and a Garage button that opens the next level.
 - **Overtime prompt:** after wave 5, two buttons, Extract (Enter or R) and Overtime (F), with a 6 s countdown that extracts when it runs out.
 - **Climb over:** the raid report with the raid scrap shown as lost, the level you reached, and a New climb button that opens the garage at level 1 on a new seed.
