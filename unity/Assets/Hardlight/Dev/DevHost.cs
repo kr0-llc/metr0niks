@@ -18,7 +18,7 @@ namespace Hardlight.Dev
         Vector2 scroll;
         readonly List<string> lines = new List<string> { "Hardlight dev console. help lists the commands; backquote closes it. The raid is held while this is open (in co-op your mech stands still instead)." };
         int histPos = -1;
-        HlRunner hooked; Raid lastRaid; bool mutedByMe;
+        HlRunner hooked; Raid lastRaid;
         GUIStyle label, field, title, box;
         Texture2D paperTex, fieldTex;
         static readonly Color Paper = new Color32(0xfb, 0xf6, 0xea, 255), Dark = new Color32(0x2c, 0x2a, 0x3e, 255), Pink = new Color32(0xff, 0x4f, 0x9a, 255);
@@ -32,6 +32,10 @@ namespace Hardlight.Dev
             {
                 if (hooked != run) { hooked = run; run.BeforeStep = r => HlDev.Console.RunScript(r); run.DevStamp = (r, p) => HlDev.Console.NetQueue.Stamp(r, p); }
                 if (run.Raid != lastRaid) { lastRaid = run.Raid; HlDev.Console.ApplySession(); }   // a new raid starts with the session's switches
+                // a co-op raid is never held: while the console is open my mech stands still (every frame, so the pause menu or the
+                // lobby-to-raid switch cannot undo it), and a hold left from the lobby is dropped when the net raid goes live
+                run.DevMuted = open && run.NetLive;
+                if (run.NetLive && run.Held) run.Held = false;
                 if (run.Raid != null && run.Raid.Dev.NoClip && k != null)
                     run.Raid.Dev.FlyY = open || run.Held ? 0f : (k.spaceKey.isPressed ? 1f : 0f) - (k.leftCtrlKey.isPressed || k.rightCtrlKey.isPressed ? 1f : 0f);
             }
@@ -44,9 +48,7 @@ namespace Hardlight.Dev
             var run = HlRunner.Instance;
             if (run != null)
             {
-                // a co-op raid cannot be held: my mech stands still while I type and the world keeps running
-                if (open && run.NetLive) { if (!run.InputMuted) { run.InputMuted = true; mutedByMe = true; } }
-                else if (!open && mutedByMe) { mutedByMe = false; if (run.NetLive) run.InputMuted = false; }
+                if (run.NetLive) run.DevMuted = open;      // a co-op raid cannot be held: my mech stands still while I type and the world keeps running
                 else run.Held = open;
             }
             if (open)

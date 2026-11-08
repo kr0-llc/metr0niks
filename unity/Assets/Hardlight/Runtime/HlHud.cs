@@ -272,6 +272,34 @@ namespace Hardlight.Runtime
         // The collapse warning's line (CreakFx): shown as the creak starts under or over the local mech, inside the escape window.
         public void CollapseWarning(string s) => Toast(s);
 
+        // Co-op dev console: what the host's dev input just did, on every machine ("Host: god on, 5 walkers"). View only.
+        public void HostDev(string s) => Toast(s);
+
+        static readonly (byte bit, string name)[] DevNames = { (DevOps.God, "god"), (DevOps.Freeze, "freeze"), (DevOps.InfHeat, "infinite heat"), (DevOps.InfBandwidth, "infinite bandwidth"), (DevOps.InfAmmo, "infinite ammo") };
+
+        /// The toast for a host dev input that landed this tick: each flag that changed from `before` (DevOps bits) and the op. Null when nothing changed.
+        public static string HostDevNote(byte before, PilotInput host)
+        {
+            if ((host.DevFlags & DevOps.Set) == 0) return null;
+            var parts = new List<string>();
+            foreach (var (bit, name) in DevNames)
+                if ((before & bit) != (host.DevFlags & bit)) parts.Add(name + ((host.DevFlags & bit) != 0 ? " on" : " off"));
+            switch (host.DevOp)
+            {
+                case DevOps.Wave: parts.Add("wave " + host.DevArg); break;
+                case DevOps.KillAll: parts.Add("kill all"); break;
+                case DevOps.Clear: parts.Add(host.DevArg == 1 ? "clear and empty the wave" : "clear"); break;
+                case DevOps.Spawn:
+                    {
+                        DevOps.UnpackSpawn(host.DevArg, out var kind, out bool elite, out int n);
+                        if (!Enum.IsDefined(typeof(EnemyKind), kind)) break;
+                        parts.Add(n + " " + (elite && kind == EnemyKind.Walker ? "elite " : "") + kind.ToString().ToLowerInvariant() + (n > 1 ? "s" : ""));
+                        break;
+                    }
+            }
+            return parts.Count == 0 ? null : "Host: " + string.Join(", ", parts);
+        }
+
         public void Tick(Raid r, int idx, Camera cam, Vector3 aim, bool autopilot, float alpha = 0)
         {
             localIdx = idx;

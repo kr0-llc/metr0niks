@@ -42,6 +42,7 @@ namespace Hardlight.Runtime
         // Co-op dev (Hardlight/Dev): the host's console stamps its pending dev state and op into the host's own sampled input, so it lands
         // in the frame at tick n+D on every machine. Null outside the Editor and development builds; never called on a guest.
         public Func<Raid, PilotInput, PilotInput> DevStamp;
+        public bool DevMuted;                      // the dev console is open in a net raid: my mech stands still (DevHost sets it every frame)
         public float SyncProgress { get; private set; } = 1f;
         bool netRaid, needsViewRebuild, netWasOpen;
 
@@ -361,7 +362,7 @@ namespace Hardlight.Runtime
         {
             var m = Raid.Mechs[LocalIdx];
             if (ScriptedInput.HasValue) return ScriptedInput.Value;
-            if (InputMuted || Raid.State != RaidState.Playing || m.Dead)
+            if (InputMuted || DevMuted || Raid.State != RaidState.Playing || m.Dead)
             {
                 Raid.Forward(m.Aim, out float fx, out float fz);
                 return PilotInput.Make(0, 0, m.X + fx * 40, m.Y + Raid.Move.EyeHeight, m.Z + fz * 40, 0);
@@ -405,7 +406,9 @@ namespace Hardlight.Runtime
         void StepNet(PilotInput[] f)
         {
             Log.Record(f);
+            byte devBefore = DevOps.FlagsOf(Raid.Dev);
             Raid.Step(f);
+            if (f.Length > 0 && (f[0].DevFlags & DevOps.Set) != 0) { var note = HlHud.HostDevNote(devBefore, f[0]); if (note != null) Hud.HostDev(note); }   // co-op dev: every machine is told
             AfterNetStep?.Invoke(Raid.Tick);
             Actors.Capture();
             drained.Clear(); drained.AddRange(Raid.Events); Raid.Events.Clear();
