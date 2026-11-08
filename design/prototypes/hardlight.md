@@ -7,7 +7,7 @@ Updated Nov 6, 2026 · @kr0 · The main playable build of [the GDD](../gdd.md). 
 The engine, assemblies, determinism, save and net protocol are in [hardlight-tdd.md](hardlight-tdd.md) (sections 2, 3, 7 and 8).
 
 - **Scenes** (`unity/Assets/Scenes/`): `HardlightRaid` (the game; menu Hardlight > Play Raid), `HardlightLab` (the combat sandbox with sliders and a spawn tool; Hardlight > Play Combat Sandbox), `HardlightShowroom` (assets and animations, no raid; Hardlight > Play Lab).
-- **Look:** the ink look (heavy brush outlines, hatching, neon on indigo, government units in red). Crew mechs wear the Night Krew skin by default (kr0 2026-11-07, "a cooler cyberpunk skin"): graphite plates, glowing neon tags and lamps in each pilot's pink or cyan (P1 pink tags and cyan lamps, P2 the reverse, P3 all pink, P4 all cyan), two glowing back vents; the old dusty pink is kept as Krew pink (code only, no garage UI). Working values until kr0 marks them. Shader checks: Hardlight > Build > Preflight Shader Check.
+- **Look:** the ink look (heavy brush outlines, hatching, neon on indigo, government units in red). Crew mechs wear the Night Krew skin by default (kr0 2026-11-07, "a cooler cyberpunk skin"): graphite plates, glowing neon tags and lamps in each pilot's pink or cyan (P1 pink tags and cyan lamps, P2 the reverse, P3 all pink, P4 all cyan), a neon edge line in the tag colour, two glowing back vents; the old dusty pink is kept as Krew pink (code only, no garage UI). Working values until kr0 marks them. Shader checks: Hardlight > Build > Preflight Shader Check.
 
 ## Scale and units
 

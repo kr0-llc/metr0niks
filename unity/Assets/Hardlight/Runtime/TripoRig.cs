@@ -66,7 +66,17 @@ namespace Hardlight.Runtime
             ApplyTripo(TripoKit.Enabled);
         }
 
-        void OnDestroy() { TripoKit.Unregister(this); live.Remove(this); }
+        void OnDestroy() { TripoKit.Unregister(this); live.Remove(this); FreeMaterials(); }
+
+        // This rig made its Tripo and vent materials (TripoKit.MakeMaterial, PInk.Glow); it frees them when it goes or rebuilds.
+        static void Kill(Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
+        void FreeMaterials()
+        {
+            foreach (var m in skinned) if (m != null) Kill(m);
+            skinned.Clear();
+            if (ventMat != null) Kill(ventMat);
+            ventMat = null; vents = null;
+        }
 
         /// Repaints every live mech in the selected skin (an A/B from the Editor or a dev command: MechSkins.Selected, then this).
         public static void RepaintAll() { foreach (var r in live) if (r != null) r.Repaint(); }
@@ -84,7 +94,7 @@ namespace Hardlight.Runtime
         void BuildVents(TripoAsset tor, float yaw)
         {
             vents = PInk.Pivot(b.TorsoPitch, "skin vents", Vector3.zero);
-            ventMat = PInk.Glow(MechSkins.Cyan, 2.6f, MechSkins.Cyan);
+            ventMat = new Material(PInk.Glow(MechSkins.Cyan, 2.6f, MechSkins.Cyan)) { name = "skin vent" };   // own copy: PInk.Glow is a shared cache
             foreach (var uvw in new[] { VentL, VentR })
             {
                 var at = TripoKit.Point(tor, yaw, TorsoScale, TorsoPivot, TorsoAt, uvw);
@@ -194,8 +204,8 @@ namespace Hardlight.Runtime
         // Rebuild after the tuning statics change (Editor nudging).
         public void Rebuild()
         {
-            foreach (var p in parts) if (p != null) Destroy(p);
-            parts.Clear(); skinned.Clear(); built = false;
+            foreach (var p in parts) if (p != null) Kill(p);
+            parts.Clear(); FreeMaterials(); built = false;
             Build(); ApplyTripo(TripoKit.Enabled);
         }
 
@@ -262,7 +272,7 @@ namespace Hardlight.Runtime
     {
         public string Name; public bool Stock;
         public Color BodyDark, BodyLight, AccentDark, AccentLight;
-        public float TagGlow, LampGlow;
+        public float TagGlow, LampGlow, Rim;   // Rim: a pilot-colour edge glow (fresnel), so the chase camera sees the pilot from behind
     }
 
     // Mech skins (kr0 2026-11-07: "mech is just pink; give it a cooler cyberpunk skin"). Borrowed from FrameMech's skin table
@@ -276,8 +286,8 @@ namespace Hardlight.Runtime
 
         public static readonly MechSkin[] All =
         {
-            new MechSkin { Name = "Night Krew", BodyDark = Feel.HlPalette.Hex("383346"), BodyLight = Feel.HlPalette.Hex("8c86a2"),
-                AccentDark = Feel.HlPalette.Hex("1b1a24"), AccentLight = Feel.HlPalette.Hex("4b4c60"), TagGlow = 1.6f, LampGlow = 2.2f },
+            new MechSkin { Name = "Night Krew", BodyDark = Feel.HlPalette.Hex("2a2829"), BodyLight = Feel.HlPalette.Hex("5f5b5c"),
+                AccentDark = Feel.HlPalette.Hex("151416"), AccentLight = Feel.HlPalette.Hex("38363a"), TagGlow = 2.6f, LampGlow = 2.2f, Rim = 0.9f },
             new MechSkin { Name = "Krew pink", Stock = true },
         };
 
@@ -304,7 +314,7 @@ namespace Hardlight.Runtime
             {
                 TripoKit.GradeCrew(m);
                 m.SetFloat("_GradeKeep", 0.8f);
-                m.SetColor("_SkinTag", Color.clear); m.SetColor("_SkinLight", Color.clear);
+                m.SetColor("_SkinTag", Color.clear); m.SetColor("_SkinLight", Color.clear); m.SetFloat("_SkinRim", 0f);
                 return;
             }
             m.SetColor("_GradeBodyDark", s.BodyDark); m.SetColor("_GradeBodyLight", s.BodyLight);
@@ -315,6 +325,7 @@ namespace Hardlight.Runtime
             tag.a = 1f; lamp.a = 1f;
             m.SetColor("_SkinTag", tag); m.SetColor("_SkinLight", lamp);
             m.SetVector("_SkinGlow", new Vector4(s.TagGlow, s.LampGlow, 0.38f, 0.55f));
+            m.SetFloat("_SkinRim", s.Rim);
         }
     }
 }

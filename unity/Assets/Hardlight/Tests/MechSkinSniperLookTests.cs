@@ -79,6 +79,7 @@ namespace Hardlight.Tests
                 MechSkins.Paint(m, stock, 1);
                 Assert.That(m.GetColor("_SkinTag").a, Is.EqualTo(0f), "stock = today's pink look (shader branch off)");
                 Assert.That(m.GetColor("_SkinLight").a, Is.EqualTo(0f));
+                Assert.That(m.GetFloat("_SkinRim"), Is.EqualTo(0f));
             }
             finally { Object.DestroyImmediate(m); }
         }
@@ -91,6 +92,7 @@ namespace Hardlight.Tests
             {
                 Assert.That(m.HasProperty("_SkinTag") && m.HasProperty("_SkinLight") && m.HasProperty("_SkinGlow"), Is.True);
                 Assert.That(m.GetColor("_SkinTag").a + m.GetColor("_SkinLight").a, Is.EqualTo(0f), "a material that never meets a skin keeps today's look");
+                Assert.That(m.GetFloat("_SkinRim"), Is.EqualTo(0f), "no rim unless a skin asks");
             }
             finally { Object.DestroyImmediate(m); }
         }

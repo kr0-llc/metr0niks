@@ -37,3 +37,11 @@ Sim hash (`git diff -- unity/Assets/Hardlight/Sim unity/Assets/Metr0niks/Sim | s
 - A video of the hop, crouch and landing, and of the Blackout slump. Neither was captured.
 - A co-op capture with two pilots.
 - A GPU timing.
+
+## Round 2 (reviewer round 1, `feedback/synthetic/2026-11-07-hardlight-playthrough-fixes-review.md`; kr0 on the pad)
+
+- **Mech, from behind (review 1).** The body is now graphite, not lavender: `2a2829` to `5f5b5c` over a `151416` to `38363a` frame. Tag glow went from 1.6 to 2.6. A new pilot-colour rim (`HlInkLit _SkinRim`, default 0) gives a two-step, hard-edged fresnel in the tag colour, so the silhouette edge reads neon from the chase camera. Both are recaptured unpaused with no PAUSED menu: `mech-after-front.jpg` and `mech-after-back.jpg`.
+- **Bug found while recapturing.** `PInk.Glow` returns a shared cached material. The back vents painted it, which recoloured every other user of that cyan glow. Destroying it also blanked the vents of other rigs, which showed as magenta. The vents now own a copy.
+- **Sniper head (review 3).** The gunmetal face is taller. The red crest sits on it with a seam and a swept tail, so it no longer floats like a hat. There are three big red eyes standing proud of the face at 4x emission, with a black socket round the centre eye. The twin barrels are 0.18 apart with a brake each. The forearm ovals are now a strut plus a red guard plate.
+- **No pedestal (kr0 2026-11-08: "doesn't need to be on a pedestal").** The pad is removed and the feet stand on the roof: hips 1.83, ankles 0.09, rig height 3.6. Recaptured: `sniper-after-front.jpg` and `sniper-after-far.jpg`. `sniper-after-side.jpg` was taken before the last lobe-eye nudge, which changes only the side lobes of the front view.
+- **Leaks (review 5).** `TripoRig` frees its Tripo materials and its vent material on `OnDestroy` and before a `Rebuild`. It uses `Destroy` in Play and `DestroyImmediate` in edit mode. There is no test for this, because `Hardlight.Tests` cannot see `Hardlight.InkKit.Breaker` without an asmdef change.

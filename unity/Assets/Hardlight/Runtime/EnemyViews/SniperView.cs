@@ -6,8 +6,8 @@ using Pal = Hardlight.Runtime.Feel.HlPalette;
 namespace Hardlight.Runtime
 {
     // The rooftop sniper, rebuilt 2026-11-07 against the canon turnaround (art/characters/rooftop-sniper/canon/turnaround-v1.jpg,
-    // ASSET-007): a lanky two-legged machine, never a soldier. Proportions are read off the front view (3.7 rig units tall, scaled to
-    // the sim's height): a hammer head on a ribbed neck, a red crest swept back over a gunmetal face with four red lamps; wide red
+    // ASSET-007): a lanky two-legged machine, never a soldier. Proportions are read off the front view (3.6 rig units tall, scaled to
+    // the sim's height): a hammer head on a ribbed neck, a red crest swept back over a gunmetal face with three big red eyes; wide red
     // pauldrons with black and yellow hazard trim; a narrow red chest over a ribbed gunmetal waist; big red thighs, red knee caps,
     // long thin gunmetal shins and pointed feet; a twin-barrel rifle about 80% of its height with a red light on the receiver.
     // Legs and arms are two-bone chains solved each frame (SniperPose), so the crouch before a hop bends the knees, the hop tucks the
@@ -17,14 +17,14 @@ namespace Hardlight.Runtime
     public sealed class SniperView : MonoBehaviour
     {
         // rig units (the figure is RigHeight tall; root scale = e.H / RigHeight)
-        public const float RigHeight = 3.7f, HipY = 1.95f, Thigh = 0.86f, Shin = 0.9f, UpperArm = 0.6f, Forearm = 0.62f;
+        public const float RigHeight = 3.6f, HipY = 1.83f, Thigh = 0.86f, Shin = 0.9f, UpperArm = 0.6f, Forearm = 0.62f;
         public const float Tip = 2.2f;                                         // the muzzle, along the gun's +Z from the grip
-        static readonly Vector3 HipAt = new Vector3(0.21f, -0.06f, 0f), FootAt = new Vector3(0.38f, 0.22f, 0.04f);
+        static readonly Vector3 HipAt = new Vector3(0.21f, -0.06f, 0f), FootAt = new Vector3(0.38f, 0.09f, 0.04f);
         static readonly Vector3 ShoulderAt = new Vector3(0.47f, 0.8f, 0.02f);
         static readonly Vector3 GunRest = new Vector3(0.14f, 0.4f, 0.3f), GunAim = new Vector3(0.2f, 0.74f, 0.24f);
         static readonly Vector3 GripR = new Vector3(0f, -0.1f, 0f), GripL = new Vector3(0f, -0.08f, 0.66f);
 
-        EnemyView host; Transform root, hips, head, gun, lamp, pad; float baseScale, landT, drop, aimW, slump; bool wasAir;
+        EnemyView host; Transform root, hips, head, gun, lamp; float baseScale, landT, drop, aimW, slump; bool wasAir;
         readonly Transform[] thigh = new Transform[2], shin = new Transform[2], foot = new Transform[2], upper = new Transform[2], fore = new Transform[2];
         LineRenderer beam, ring;
 
@@ -38,13 +38,8 @@ namespace Hardlight.Runtime
         {
             var gm = host.RM(RosterLook.Gunmetal); var red = host.RM(Pal.GovRed); var deep = host.RM(Pal.GovRedDeep);
             var dark = host.RM(Pal.GovDark); var haz = host.RM(RosterLook.Hazard); var black = host.RM(PInk.Ink0);
-            var eye = host.RM(Pal.GovGlow, true); var stone = host.RM(PInk.Stone);
+            var eye = host.RM(Pal.GovGlow, true);
             root = PInk.Pivot(transform, "scale", Vector3.zero); baseScale = e.H / RigHeight; root.localScale = Vector3.one * baseScale;
-
-            // the rooftop pad (canon: a square concrete plinth); hidden in the air so it never flies with the sniper
-            pad = PInk.Pivot(root, "pad", Vector3.zero);
-            PInk.Box(pad, new Vector3(0, 0.05f, 0.05f), new Vector3(1.7f, 0.1f, 1.7f), stone);
-            foreach (var s in new[] { -1, 1 }) PInk.Box(pad, new Vector3(s * 0.8f, 0.105f, 0.85f), new Vector3(0.12f, 0.012f, 0.12f), haz);
 
             // legs: thigh and shin chains on the root, so the hips can sink while the feet stay planted
             for (int i = 0; i < 2; i++)
@@ -92,21 +87,26 @@ namespace Hardlight.Runtime
                 PInk.Cyl(upper[i], new Vector3(0, UpperArm * 0.5f, 0), 0.11f, UpperArm, gm);
                 PInk.Ball(upper[i], new Vector3(0, UpperArm, 0), Vector3.one * 0.14f, dark);                       // elbow
                 fore[i] = PInk.Pivot(hips, "forearm", Vector3.zero);
-                PInk.Ball(fore[i], new Vector3(0, Forearm * 0.45f, 0), new Vector3(0.18f, Forearm * 0.8f, 0.18f), red);   // chunky red forearm
+                PInk.Cyl(fore[i], new Vector3(0, Forearm * 0.5f, 0), 0.1f, Forearm, gm);                           // forearm strut
+                PInk.Box(fore[i], new Vector3(0, Forearm * 0.42f, 0.02f), new Vector3(0.17f, Forearm * 0.62f, 0.17f), red);   // red forearm guard (a plate, not an oval)
                 PInk.Box(fore[i], new Vector3(0, Forearm * 0.95f, 0), new Vector3(0.12f, 0.12f, 0.1f), dark);      // hand
             }
 
-            // the hammer head on a ribbed neck: a red crest swept back over a gunmetal face with side lobes and four red lamps
+            // the hammer head on a ribbed neck: a red crest swept back over a gunmetal face with side lobes and three big red eyes
             PInk.Cyl(hips, new Vector3(0, 1.02f, 0.02f), 0.1f, 0.26f, dark);
             for (int k = 0; k < 3; k++) PInk.Cyl(hips, new Vector3(0, 0.95f + k * 0.07f, 0.02f), 0.16f, 0.03f, gm);
             head = PInk.Pivot(hips, "head", new Vector3(0, 1.14f, 0.03f));
-            PInk.Box(head, new Vector3(0, 0.1f, 0.03f), new Vector3(0.3f, 0.22f, 0.28f), gm);                      // face
-            foreach (var s in new[] { -1, 1 }) PInk.Ball(head, new Vector3(s * 0.17f, 0.11f, 0.05f), new Vector3(0.15f, 0.15f, 0.2f), gm);   // side lobes
-            PInk.Box(head, new Vector3(0, 0.33f, -0.07f), new Vector3(0.34f, 0.24f, 0.5f), red, new Vector3(-6, 0, 0));   // red crest, swept back
-            PInk.Box(head, new Vector3(0, 0.46f, -0.1f), new Vector3(0.28f, 0.05f, 0.46f), deep, new Vector3(-6, 0, 0));
-            PInk.Ball(head, new Vector3(0, 0.16f, 0.18f), Vector3.one * 0.1f, eye);                                // four red lamps
-            PInk.Ball(head, new Vector3(0, 0.03f, 0.17f), Vector3.one * 0.08f, eye);
-            foreach (var s in new[] { -1, 1 }) PInk.Ball(head, new Vector3(s * 0.2f, 0.11f, 0.13f), Vector3.one * 0.065f, eye);
+            // gunmetal face block with side lobes; the red crest sits on it (overlapping, no gap), swept back; three big red eyes stand
+            // proud of the face so their glow reads (review round 1: the old ones were buried in the face box)
+            PInk.Box(head, new Vector3(0, 0.13f, 0.02f), new Vector3(0.32f, 0.28f, 0.3f), gm);                     // face
+            foreach (var s in new[] { -1, 1 }) PInk.Ball(head, new Vector3(s * 0.18f, 0.12f, 0.05f), new Vector3(0.17f, 0.17f, 0.22f), gm);   // side lobes
+            PInk.Box(head, new Vector3(0, 0.33f, -0.06f), new Vector3(0.38f, 0.2f, 0.48f), red);                    // red crest, seated on the face
+            PInk.Box(head, new Vector3(0, 0.37f, -0.3f), new Vector3(0.3f, 0.14f, 0.12f), red, new Vector3(-15, 0, 0));   // its swept-back tail
+            PInk.Box(head, new Vector3(0, 0.235f, 0.02f), new Vector3(0.34f, 0.03f, 0.31f), deep);                 // seam where crest meets face
+            var lens = host.RM(Pal.GovGlow, true); lens.SetColor("_EmissionColor", Pal.GovGlow * 4f);              // brighter than the trim lights
+            PInk.Cyl(head, new Vector3(0, 0.14f, 0.17f), 0.17f, 0.04f, black, new Vector3(90, 0, 0));              // eye socket
+            PInk.Ball(head, new Vector3(0, 0.14f, 0.2f), Vector3.one * 0.13f, lens);                               // three big red eyes
+            foreach (var s in new[] { -1, 1 }) PInk.Ball(head, new Vector3(s * 0.19f, 0.11f, 0.19f), Vector3.one * 0.11f, lens);
             lamp = PInk.Ball(head, new Vector3(0, 0.5f, -0.3f), Vector3.one * 0.08f, host.RM(Pal.GovGlow, true)).transform;   // a slow red pulse on the crest so it can be found
 
             // the rifle: grip at the pivot, +Z forward; stock, receiver with its red light, scope, twin barrels, muzzle
@@ -118,10 +118,10 @@ namespace Hardlight.Runtime
             PInk.Box(gun, new Vector3(0, -0.12f, -0.02f), new Vector3(0.07f, 0.14f, 0.08f), dark, new Vector3(15, 0, 0));   // pistol grip
             PInk.Cyl(gun, new Vector3(0, 0.17f, 0.16f), 0.08f, 0.52f, dark, new Vector3(90, 0, 0));                // scope
             foreach (var z in new[] { 0f, 0.3f }) PInk.Box(gun, new Vector3(0, 0.13f, z), new Vector3(0.04f, 0.06f, 0.04f), gm);
-            PInk.Cyl(gun, new Vector3(0, 0.06f, 1.3f), 0.07f, 1.5f, gm, new Vector3(90, 0, 0));                    // twin barrels
-            PInk.Cyl(gun, new Vector3(0, -0.05f, 1.3f), 0.07f, 1.5f, gm, new Vector3(90, 0, 0));
-            foreach (var z in new[] { 0.75f, 1.55f }) PInk.Box(gun, new Vector3(0, 0f, z), new Vector3(0.1f, 0.19f, 0.06f), dark);   // barrel clamps
-            PInk.Box(gun, new Vector3(0, 0f, 2.08f), new Vector3(0.11f, 0.2f, 0.12f), dark);                       // muzzle brake
+            PInk.Cyl(gun, new Vector3(0, 0.09f, 1.3f), 0.08f, 1.5f, gm, new Vector3(90, 0, 0));                    // twin barrels, a clear gap between
+            PInk.Cyl(gun, new Vector3(0, -0.09f, 1.3f), 0.08f, 1.5f, gm, new Vector3(90, 0, 0));
+            foreach (var z in new[] { 0.75f, 1.55f }) PInk.Box(gun, new Vector3(0, 0f, z), new Vector3(0.11f, 0.3f, 0.06f), dark);   // barrel clamps
+            foreach (var y in new[] { -0.09f, 0.09f }) PInk.Box(gun, new Vector3(0, y, 2.08f), new Vector3(0.11f, 0.11f, 0.12f), dark);   // a brake on each barrel
             PInk.Ball(gun, new Vector3(0, 0f, Tip), Vector3.one * 0.13f, eye);                                     // muzzle glow, where the beam starts
 
             beam = RosterLook.Line(transform, "laser", 0.1f);
@@ -149,7 +149,6 @@ namespace Hardlight.Runtime
             var e = host.Last; if (e == null) return;
             lamp.localScale = Vector3.one * (0.08f + 0.03f * Mathf.Sin(Time.time * 3f + e.Id));
             Leap(e, out bool air);
-            pad.gameObject.SetActive(!air && !e.Dropping);
             bool winding = e.Wind > 0 && !e.Dropping && e.State != EState.Jump && e.Off <= 0f;
             bool locked = winding && e.Wind <= HlRoster.SniperLockAt;
             slump = Mathf.MoveTowards(slump, e.Off > 0f ? 1f : 0f, Time.deltaTime * 3f);

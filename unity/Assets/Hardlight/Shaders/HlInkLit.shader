@@ -34,6 +34,7 @@ Shader "Hardlight/InkLit"
         _SkinTag ("Mech skin: the bake's hot pink (tags, lens) becomes this colour (alpha 0 = off, today's look)", Color) = (0,0,0,0)
         _SkinLight ("Mech skin: the bake's cyan (lamps) becomes this colour (alpha 0 = off)", Color) = (0,0,0,0)
         _SkinGlow ("Mech skin: x tag glow, y lamp glow (HDR gain), z,w pink saturation where it starts and is full", Vector) = (0,0,0.38,0.55)
+        _SkinRim ("Mech skin: edge glow in the _SkinTag colour (0 = off)", Float) = 0
         _Flash ("Hit flash", Range(0,1)) = 0
         _FlashColor ("Hit flash colour", Color) = (1,0.31,0.6,1)
     }
@@ -61,7 +62,7 @@ Shader "Hardlight/InkLit"
             half4 _GradeDark; half4 _GradeMid; half4 _GradeLight; float _GradeAmount; float _GradeKeep; float _GradeKeepLo; float _GradeKeepHi; float _GradeGamma; float _GradeGain;
             float4 _GradeSplitAt; half4 _GradeBodyDark; half4 _GradeBodyLight; half4 _GradeAccDark; half4 _GradeAccLight;
             half4 _FlashColor;
-            half4 _SkinTag; half4 _SkinLight; float4 _SkinGlow;
+            half4 _SkinTag; half4 _SkinLight; float4 _SkinGlow; float _SkinRim;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         ENDHLSL
@@ -302,6 +303,12 @@ Shader "Hardlight/InkLit"
                 #endif
 
                 c += _EmissionColor.rgb + winGlow + _SkinTag.rgb * (tagM * _SkinGlow.x) + _SkinLight.rgb * (lampM * _SkinGlow.y);
+                if (_SkinRim > 0.001)
+                {
+                    // mech skin: a hard-edged rim in the pilot's colour (a drawn neon edge, two steps, not a soft glow)
+                    float fr = 1.0 - saturate(dot(n, normalize(_WorldSpaceCameraPos - ws)));
+                    c += _SkinTag.rgb * _SkinRim * (smoothstep(0.62, 0.7, fr) * 0.6 + smoothstep(0.82, 0.88, fr) * 0.6);
+                }
                 c = lerp(c, _FlashColor.rgb * 1.5, _Flash);
                 c = MixFog(c, i.fog);
 
