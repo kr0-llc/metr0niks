@@ -23,6 +23,58 @@ namespace Hardlight.Runtime.Feel
 
         public static AudioClip Build(Sfx s) => Make(s);
 
+        // The crew Flag (GDD-D91, FlagView plays it; not an Sfx so the cue table stays as it is). A radio call, nothing like Ping's
+        // sonar (PingCast rings 0.5 s at 1320/1980 Hz and sweeps up): two short hollow blips a fifth apart, D5 then A5, each with a
+        // squelch click, and a breath of radio hiss after; 0.21 s in all. FlagOff, my own flag taken back: the same blip, one low note.
+        public const float FlagNoteA = 587f, FlagNoteB = 880f;
+        public static AudioClip FlagChirp()
+        {
+            uint keep = seed; seed = 0xF1A6C0DEu;
+            var d = Mix(Blip(0f, FlagNoteA), Blip(0.075f, FlagNoteB), Squelch(0.14f, 0.07f));
+            seed = keep;
+            Normalise(d, 0.9f);
+            var clip = AudioClip.Create("hl flag chirp", d.Length, 1, Rate, false); clip.SetData(d, 0);
+            return clip;
+        }
+
+        public static AudioClip FlagOff()
+        {
+            uint keep = seed; seed = 0xF1A60FFu;
+            var d = Blip(0f, FlagNoteA * 0.75f);
+            seed = keep;
+            Normalise(d, 0.8f);
+            var clip = AudioClip.Create("hl flag off", d.Length, 1, Rate, false); clip.SetData(d, 0);
+            return clip;
+        }
+
+        // one 60 ms blip from start: sine with a third harmonic (a hollow, whistled tone), a fast attack and decay, a 5 ms click on the onset
+        static float[] Blip(float start, float f)
+        {
+            var d = Buf(start + 0.07f); float lp = 0, a = Lp(3500f);
+            for (int i = (int)(start * Rate); i < d.Length; i++)
+            {
+                float u = i / (float)Rate - start;
+                float v = Mathf.Sin(2 * Mathf.PI * f * u) + 0.32f * Mathf.Sin(6 * Mathf.PI * f * u);
+                float env = Mathf.Clamp01(u * 900f) * Mathf.Exp(-u * 38f) * Mathf.Clamp01((0.068f - u) * 200f);
+                lp += a * (Noise() - lp);
+                d[i] = 0.5f * v * env + 0.35f * lp * Mathf.Exp(-u * 600f);
+            }
+            return d;
+        }
+
+        // a short band of radio hiss (noise between two lowpasses), the "over" after the call
+        static float[] Squelch(float start, float len)
+        {
+            var d = Buf(start + len); float lo = 0, hi = 0, al = Lp(1400f), ah = Lp(4200f);
+            for (int i = (int)(start * Rate); i < d.Length; i++)
+            {
+                float u = (i / (float)Rate - start) / len, n = Noise();
+                lo += al * (n - lo); hi += ah * (n - hi);
+                d[i] = 0.16f * (hi - lo) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(u));
+            }
+            return d;
+        }
+
         static AudioClip Make(Sfx s)
         {
             float[] d;

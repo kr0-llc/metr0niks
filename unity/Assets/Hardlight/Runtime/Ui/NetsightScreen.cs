@@ -35,7 +35,7 @@ namespace Hardlight.Runtime.Ui
         {
             public RectTransform Rt; public Image Icon, Tick, Ring, Crown; public Text Label; public Image[] Pips; public int Id = int.MinValue; public float Born;
         }
-        readonly List<Marker> crew = new List<Marker>(), foes = new List<Marker>(), pods = new List<Marker>(), pillars = new List<Marker>(), holos = new List<Marker>();
+        readonly List<Marker> crew = new List<Marker>(), foes = new List<Marker>(), pods = new List<Marker>(), pillars = new List<Marker>(), holos = new List<Marker>(), flags = new List<Marker>();
         readonly List<Text> labels = new List<Text>(); int labelsUsed;
         sealed class Chip { public RectTransform Rt; public Image Bg, Icon; public Text Text; }
         Image bwBg, bwFill; Text bwText; readonly Image[] previews = new Image[Loadout.HandSize];   // the pinned Bandwidth card and the screen-space radius rings at the cursor
@@ -131,7 +131,7 @@ namespace Hardlight.Runtime.Ui
             Box(tab.transform, "dot l", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(26, 0), new Vector2(14, 14), PInk.Pink, NetsightArt.Disc());
             Box(tab.transform, "dot r", new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-26, 0), new Vector2(14, 14), PInk.Pink, NetsightArt.Disc());
             // the hint strip: fixed, in the bottom border, never over the map
-            hintText = Words(flapBottom, "<b>MOUSE</b> cursor      <b>WASD</b> pan      <b>WHEEL</b> zoom      <b>1  2  3</b> cast      <b>R</b> ping      <b>TAB</b> closes", letter, 26, Ink,
+            hintText = Words(flapBottom, "<b>MOUSE</b> cursor      <b>WASD</b> pan      <b>WHEEL</b> zoom      <b>1  2  3</b> cast      <b>R</b> ping      <b>MIDDLE</b> flag      <b>TAB</b> closes", letter, 26, Ink,
                 new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(1500, 34), TextAnchor.MiddleCenter, false);
             // compass and legend on the right edge, under the combo readout
             Box(flapTop, "compass disc", new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(540, -84), new Vector2(112, 112), Paper, NetsightArt.Disc());
@@ -168,6 +168,7 @@ namespace Hardlight.Runtime.Ui
                 (NetsightArt.Mech(), CrewPink, "CREW  ·  P1, P2"), (NetsightArt.Drone(), EnemyRed, "DRONE"), (NetsightArt.Walker(), EnemyRed, "WALKER"),
                 (NetsightArt.Crown(), MarkAmber, "ELITE  (crown)"), (NetsightArt.Crate(), PodCyan, "POD  ·  landing or ready"),
                 (NetsightArt.MechHolo(), CrewPink, "DECOY  ·  hologram"),
+                (Hardlight.Runtime.Feel.FlagView.DiamondSprite(), Hardlight.Runtime.Feel.FlagView.Colour(0), "FLAG  ·  middle click"),
             };
             float h = 56 + rows.Length * 36 + 40;
             var card = Box(host, "legend", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -390), new Vector2(300, h), Paper, panel);
@@ -396,6 +397,27 @@ namespace Hardlight.Runtime.Ui
                 mk.Label.gameObject.SetActive(true); mk.Label.color = CrewPink; mk.Label.text = "DECOY  " + Mathf.CeilToInt(d.T) + "s";
             }
             Trim(holos, k);
+            DrawFlags(now);
+        }
+
+        // The crew Flags (GDD-D91; FlagView hides its world markers while the map is open): the same inked diamond, in the owner's colour,
+        // standing over what it flags with its word under it. No ring, so a flag never reads as a pinged enemy (amber ring).
+        void DrawFlags(float now)
+        {
+            int k = 0;
+            var board = HlRunner.Instance != null ? HlRunner.Instance.Flags : null;
+            if (board != null)
+                foreach (var f in board.Live)
+                {
+                    var mk = Get(flags, k++, f.Serial, now);
+                    var col = Hardlight.Runtime.Feel.FlagView.Colour(f.Slot);
+                    Place(mk, new Vector3(f.X, f.Y + 3f, f.Z), 34f, col, now);
+                    if (!mk.Rt.gameObject.activeSelf) continue;
+                    mk.Rt.anchoredPosition += new Vector2(0, f.Kind == Hardlight.Runtime.FlagKind.Here ? 14f : 40f);   // above the enemy or pod pictogram it flags
+                    mk.Icon.sprite = Hardlight.Runtime.Feel.FlagView.DiamondSprite();
+                    mk.Label.gameObject.SetActive(true); mk.Label.color = col; mk.Label.text = f.Label;
+                }
+            Trim(flags, k);
         }
 
         static string KindName(int k) => k == 2 ? "SNIPER" : k == 3 ? "TICK" : k == 4 ? "BULWARK" : k == 5 ? "BOSS" : "";
