@@ -213,22 +213,22 @@ namespace Metr0niks.MetroLab
         static void Junction(MetroPlan p)
         {
             int y = MetroRail.Top;
-            for (int k = 0; k < 3; k++) Bx(p, 810 + 2 * k, y + 10 + 2 * k, -70 + 2 * k, 854 - 2 * k, y + 12 + 2 * k, 22 - 2 * k, Ink.Glass);
+            for (int k = 0; k < 3; k++) Bx(p, 810 + 2 * k, y + 16 + 2 * k, -70 + 2 * k, 854 - 2 * k, y + 18 + 2 * k, 22 - 2 * k, Ink.Glass);
             int cx0 = ShowcaseManifest.CrossX - 4, cx1 = ShowcaseManifest.CrossX + ShowcaseManifest.ElW + 4;   // the Cross line's opening, 20 wide
             // west: Line 1's deck comes in at z -60..-48, so z -64..-44 stays open
             GlassWall(p, 808, -72, 810, -64, y); GlassWall(p, 808, -44, 810, 24, y);
             GlassWall(p, 854, -72, 856, 24, y);                                                   // east: a closed face
             GlassWall(p, 810, -72, cx0, -70, y); GlassWall(p, cx1, -72, 854, -70, y);             // south, round the Cross line
             GlassWall(p, 810, 22, cx0, 24, y); GlassWall(p, cx1, 22, 854, 24, y);                 // north, the same
-            for (int z = -72; z < 24; z += 24) { Bx(p, 808, y, z, 810, y + 12, z + 2, Ink.Slate); Bx(p, 854, y, z, 856, y + 12, z + 2, Ink.Slate); }   // ribs
+            for (int z = -72; z < 24; z += 24) { Bx(p, 808, y, z, 810, y + 16, z + 2, Ink.Slate); Bx(p, 854, y, z, 856, y + 16, z + 2, Ink.Slate); }   // ribs
             Bx(p, 806, y + 12, -40, 808, y + 16, -8, Ink.NeonCyan);                              // the transit signs, on the west and east faces
             Bx(p, 856, y + 12, -40, 858, y + 16, -8, Ink.NeonCyan);
         }
 
-        // A glass wall piece from the deck to 12 m: glass, a lit cyan band at 6..8 m, glass.
+        // A glass wall piece from the deck to 16 m (city-planning section 2: 16 m clear): glass, a lit cyan band at 6..8 m, glass.
         static void GlassWall(MetroPlan p, int x0, int rz0, int x1, int rz1, int y)
         {
-            Bx(p, x0, y, rz0, x1, y + 6, rz1, Ink.Glass); Bx(p, x0, y + 6, rz0, x1, y + 8, rz1, Ink.WinCyan); Bx(p, x0, y + 8, rz0, x1, y + 12, rz1, Ink.Glass);
+            Bx(p, x0, y, rz0, x1, y + 6, rz1, Ink.Glass); Bx(p, x0, y + 6, rz0, x1, y + 8, rz1, Ink.WinCyan); Bx(p, x0, y + 8, rz0, x1, y + 16, rz1, Ink.Glass);
         }
 
         // ---- row 4, the Night Bazaar: containers three high, tarps over the crowd lane, nine sign kinds, the kr0 sign ----
@@ -518,6 +518,12 @@ namespace Metr0niks.MetroLab
             int b0 = p.Boxes.Count, d0 = p.Discs.Count;
             MetroBuildings.Hospital(p, lot);
             MirrorZ(p, b0, d0, lot.Z0, lot.Z1);   // the gate and its queue face the street
+            int hx = (lot.X0 + lot.X1) / 2;
+            Bx(p, hx - 2, 64, lot.Z1 - A, hx + 2, 88, lot.Z1 - A + 2, Ink.NeonCyan);          // the cyan cross glyph on the ward face (never red): a 4 m bar up and a 24 m bar across
+            Bx(p, hx - 12, 74, lot.Z1 - A, hx + 12, 78, lot.Z1 - A + 2, Ink.NeonCyan);
+            Bx(p, lot.X0 + 4, 6, lot.Z1 - A + 2, lot.X1 - 4, 8, lot.Z1 - A + 8, Ink.AwnTeal);   // a canopy over the queue's shacks
+            foreach (int gx in new[] { hx - 10, hx + 8 }) Bx(p, gx, 0, lot.Z1 - A + 2, gx + 2, 8, lot.Z1 - A + 4, Ink.Slate);   // the gate: two posts and a bar
+            Bx(p, hx - 10, 6, lot.Z1 - A + 2, hx + 10, 8, lot.Z1 - A + 4, Ink.Slate);
             MetroBuildings.Ramps(p);
         }
 
@@ -532,6 +538,7 @@ namespace Metr0niks.MetroLab
             int mx = (lot.X0 + lot.X1) / 2, mz = (lot.Z0 + lot.Z1) / 2;
             p.Discs.Add(new Disc(mx, mz, 36, 40, HqTop + 8, HqTop + 12, Ink.Holo));
             p.Discs.Add(new Disc(mx, mz, 24, 28, HqTop + 16, HqTop + 20, Ink.Holo));
+            foreach (int gx in new[] { 1600, 1628 }) { Bx(p, gx, 24, 40, gx + 4, 32, 44, Ink.Slate); Bx(p, gx, 32, 40, gx + 4, 34, 44, Ink.WinCyan); }   // two guard posts on the podium at the entrance
             for (int x = 1572; x < 1664; x += 24) Bx(p, x, 0, 34, x + 2, 2, 36, MetroInk.CorpAccent);   // the forecourt's bollards: CorpAccent (it glows; whether they are lit is kr0's open question)
         }
 
@@ -576,26 +583,34 @@ namespace Metr0niks.MetroLab
         // ---- row 21: the megacorp Uplink Crown (place.uplink-crowns, canon uplink-tower-v1.jpg): a heavy tapering lattice, ten dishes on its faces,
         // cyan signal rings on spokes, Ochre beacons, one giant tilted bowl of a dish at the top, and a fan of guy cables to anchors 112 m north ----
 
-        // A tilted bowl made of 2 m cubes: radius R, depth at the rim, tilted from straight up by tiltDeg and turned yawDeg (0 faces south, 90 east).
-        // (cx, cy, cz) is the bowl's middle in plan metres.
-        static void Bowl(MetroPlan p, double cx, double cy, double cz, double R, double depth, double tiltDeg, double yawDeg, byte col, byte rim)
+        // A tilted bowl made of 2 m cubes: radius R, depth at the rim (depthQ, in quarter metres), tilted from straight up by tiltDeg and turned yawDeg (0 faces south, 90 east),
+        // both whole degrees. (cx, cy, cz) is the bowl's middle in plan metres. Integer maths only (a sine table, 64-bit fixed point, no platform trig): the plan
+        // and its golden are the same on every CPU and under IL2CPP. Units: offsets u, v, w in 1/4 m, directions in 1/1024 or 1/2^20, sums in 2^-22 m.
+        static void Bowl(MetroPlan p, int cx, int cy, int cz, int R, int depthQ, int tiltDeg, int yawDeg, byte col, byte rim)
         {
-            double th = tiltDeg * System.Math.PI / 180, ph = yawDeg * System.Math.PI / 180;
-            double nx = System.Math.Sin(th) * System.Math.Sin(ph), ny = System.Math.Cos(th), nz = -System.Math.Sin(th) * System.Math.Cos(ph);
-            double ex = System.Math.Cos(ph), ez = System.Math.Sin(ph);                       // e1, horizontal
-            double fx = -ez * ny, fy = ez * nx - ex * nz, fz = ex * ny;                       // e2 = e1 x n
+            long st = ShowcaseInfo.Sin1024(tiltDeg), ct = ShowcaseInfo.Cos1024(tiltDeg), sp = ShowcaseInfo.Sin1024(yawDeg), cp = ShowcaseInfo.Cos1024(yawDeg);
+            long nx = st * sp / 1, ny = ct * 1024, nz = -st * cp / 1;                          // n in 1/2^20 (= 1/1024 twice): n = (sin t sin p, cos t, -sin t cos p)
+            long ex = cp, ez = sp;                                                            // e1, horizontal, 1/1024
+            long fx = -ez * ct, fy = (ez * nx - ex * nz) / 1024, fz = ex * ct;                // e2 = e1 x n, 1/2^20
+            long R4 = 4L * R, rimIn = 40L * R - 64;                                           // rim band: r > R - 1.6 m
             var seen = new HashSet<long>();
-            for (double u = -R; u <= R; u += .75)
-                for (double v = -R; v <= R; v += .75)
+            for (long u = -R4; u <= R4; u += 3)                                               // a step of .75 m
+                for (long v = -R4; v <= R4; v += 3)
                 {
-                    double r2 = u * u + v * v;
-                    if (r2 > R * R) continue;
-                    double w = depth * r2 / (R * R);
-                    int ix = (int)System.Math.Floor((cx + u * ex + v * fx + w * nx) / 2) * 2, iy = (int)System.Math.Floor((cy + v * fy + w * ny) / 2) * 2, iz = (int)System.Math.Floor((cz + u * ez + v * fz + w * nz) / 2) * 2;
+                    long r2 = u * u + v * v;
+                    if (r2 > R4 * R4) continue;
+                    long wn = depthQ * r2;                                                    // w = depth * r2 / R4^2 (quarter metres), kept as a fraction
+                    long den = R4 * R4;
+                    long X = cx * 4194304L + (u * ex * 1024 + v * fx + FloorDiv(wn * nx, den));   // 2^-22 m
+                    long Y = cy * 4194304L + (v * fy + FloorDiv(wn * ny, den));
+                    long Z = cz * 4194304L + (u * ez * 1024 + v * fz + FloorDiv(wn * nz, den));
+                    int ix = (int)(FloorDiv(X, 8388608L) * 2), iy = (int)(FloorDiv(Y, 8388608L) * 2), iz = (int)(FloorDiv(Z, 8388608L) * 2);
                     if (!seen.Add(((long)ix << 40) ^ ((long)iy << 20) ^ (long)iz)) continue;
-                    p.Boxes.Add(new Box(ix, iy, iz, ix + 2, iy + 2, iz + 2, r2 > (R - 1.6) * (R - 1.6) ? rim : col));
+                    p.Boxes.Add(new Box(ix, iy, iz, ix + 2, iy + 2, iz + 2, r2 * 100 > rimIn * rimIn ? rim : col));
                 }
         }
+
+        static long FloorDiv(long a, long b) { long q = a / b; return (a % b != 0 && ((a < 0) != (b < 0))) ? q - 1 : q; }
 
         static int Ev(double v) => (int)System.Math.Round(v / 2) * 2;
 
@@ -637,11 +652,11 @@ namespace Metr0niks.MetroLab
             {
                 int y = 8 + s * stageH + 36, half = System.Math.Max(2, 20 - 2 * s) - 2, off = half + r + 2;
                 double dx = face == 1 ? off : face == 3 ? -off : 0, dz = face == 0 ? -off : face == 2 ? off : 0;
-                Bowl(p, cx + dx, y, Z(rz) + dz, r, r * .5, 75, face * 90, Ink.Cream, Ink.Slate);
+                Bowl(p, cx + (int)dx, y, Z(rz) + (int)dz, r, r * 2, 75, face * 90, Ink.Cream, Ink.Slate);
             }
             // the giant dish: a bowl 24 m in radius and 10 m deep, tilted 40 degrees and facing the street, on a mast
             Bx(p, cx - 2, top, rz - 2, cx + 2, top + 36, rz + 2, Ink.Slate, true);
-            Bowl(p, cx, top + 38, Z(rz), 24, 10, 40, 0, Ink.Cream, Ink.Slate);
+            Bowl(p, cx, top + 38, Z(rz), 24, 40, 40, 0, Ink.Cream, Ink.Slate);
             Bx(p, cx - 1, top + 38, rz - 1, cx + 1, top + 96, rz + 1, Ink.Slate, true);   // the mast through it
             Bx(p, cx - 2, top + 96, rz - 2, cx + 2, top + 100, rz + 2, Ink.Ochre);        // one Ochre beacon at the very top
             // guy cables: five lines from the lattice at 360 m down to concrete anchors 112 m north, a staircase of 2 m posts every 4 m so they read as lines
@@ -720,8 +735,14 @@ namespace Metr0niks.MetroLab
             return true;
         }
 
+        // City-planning section 8: x 640 to 760 on the north side stays open under the highway's bend, and the Stage 2 east leg's 32 m corridor runs from the bend
+        // north to its portal at the plot edge (here x 760 to 792, from the strip to the edge). No backdrop block, with its 16 m gap, stands in either.
+        public const int KeepX0 = 640, KeepX1 = 792, KeepRz0 = 36;
+        public static bool InNorthKeep(int x0, int rz0, int x1, int rz1) => rz1 > KeepRz0 && x0 < KeepX1 && x1 > KeepX0;
+
         static void BackdropBlock(MetroPlan p, ShowcaseInfo g, int x0, int rz0, int x1, int rz1, int id)
         {
+            if (InNorthKeep(x0 - 16, rz0 - 16, x1 + 16, rz1 + 16)) return;
             if (!Free(p, x0, rz0, x1, rz1, 16)) return;
             uint h = MetroBuildings.Hash(id, rz0, x0);
             bool north = rz0 > 0; int xm = (x0 + x1) / 2;
@@ -762,6 +783,7 @@ namespace Metr0niks.MetroLab
                 else if (side == 0) { st.StandX = s.X0 + 24; st.StandZ = Z(0); st.FaceX = s.X0 + 200; st.FaceZ = Z(ShowcaseManifest.ElZ0 + 6); }
                 else { st.StandX = xc; st.StandZ = Z(side > 0 ? -12 : 12); st.FaceX = xc; st.FaceZ = Z(side > 0 ? s.Z0 : s.Z1); }
                 st.EyeDX = ShowcaseShots.PickDX(p, st);
+                if (ShowcaseShots.Tall(st)) { ShowcaseShots.PickEye(p, st, out int ex, out int ez); st.EyeX = ex; st.EyeZ = ez; }
                 g.Stops.Add(st);
             }
             g.Stops.Sort((a, b) => a.StandX != b.StandX ? a.StandX.CompareTo(b.StandX) : a.Row.CompareTo(b.Row));

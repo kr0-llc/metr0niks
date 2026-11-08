@@ -21,6 +21,7 @@ namespace Metr0niks.MetroLab
             public int Height;              // the row's top, for the hero shot
             public int Width, Depth;        // the slot's size
             public int Out;                 // +1 the row lies north of the street, -1 south, 0 along it
+            public int EyeX, EyeZ;          // a tall row's eye shot (plan metres): picked at build for a clear line of sight (ShowcaseShots.PickEye)
             public int EyeDX;               // how far along the street the eye shot stands off the row's middle (metres), so no pillar stands in its frame
         }
 
@@ -65,7 +66,7 @@ namespace Metr0niks.MetroLab
                 int i = p.CellIndex((int)x, (int)z);
                 if (p.Kind[i] == (byte)CellKind.Lot && p.LotId[i] != 0 && y < p.Roof[i]) return true;
             }
-            var near = new List<int>();
+            var near = Near; near.Clear();
             int bx0 = (int)System.Math.Min(x0, x1) - 2, bx1 = (int)System.Math.Max(x0, x1) + 2, bz0 = (int)System.Math.Min(z0, z1) - 2, bz1 = (int)System.Math.Max(z0, z1) + 2;
             p.BoxesIn(System.Math.Max(0, bx0), System.Math.Max(0, bz0), System.Math.Min(p.SizeX, bx1), System.Math.Min(p.SizeZ, bz1), near);
             foreach (int k in near)
@@ -79,6 +80,8 @@ namespace Metr0niks.MetroLab
             return false;
         }
 
+        static readonly List<int> Near = new List<int>();   // reused: the labels call Occluded a few times a second
+
         static bool Slab(float o, float d, float a, float b, ref float lo, ref float hi)
         {
             if (System.Math.Abs(d) < 1e-6f) return o >= a && o < b;
@@ -88,19 +91,45 @@ namespace Metr0niks.MetroLab
             return lo <= hi;
         }
 
-        // Does a pillar (a Pillar-coloured Macro box) stand in the frame of a camera at (x, z) looking at (lx, lz)? Within 'range' metres and the half angle (degrees) of the view.
+        // Integer sine and cosine, scaled by 1024, for whole degrees (a table: no platform trig, so the Showcase plan and its golden are the same everywhere).
+        static readonly short[] SinTab = { 0,18,36,54,71,89,107,125,143,160,178,195,213,230,248,265,282,299,316,333,350,367,384,400,416,433,449,465,481,496,512,527,543,558,573,587,602,616,630,644,658,672,685,698,711,724,737,749,761,773,784,796,807,818,828,839,849,859,868,878,887,896,904,912,920,928,935,943,949,956,962,968,974,979,984,989,994,998,1002,1005,1008,1011,1014,1016,1018,1020,1022,1023,1023,1024,1024 };
+        public static int Sin1024(int deg)
+        {
+            deg = ((deg % 360) + 360) % 360;
+            int q = deg / 90, r = deg % 90;
+            switch (q) { case 0: return SinTab[r]; case 1: return SinTab[90 - r]; case 2: return -SinTab[r]; default: return -SinTab[90 - r]; }
+        }
+        public static int Cos1024(int deg) => Sin1024(deg + 90);
+
+        // Is the direction (bx, by, bz) within 'deg' whole degrees of (ax, ay, az)? Dot products and a squared-cosine table: no trig, no sqrt.
+        public static bool InCone(double ax, double ay, double az, double bx, double by, double bz, int deg)
+        {
+            double dot = ax * bx + ay * by + az * bz;
+            if (dot <= 0) return false;
+            double c = Cos1024(deg) / 1024.0;
+            return dot * dot >= c * c * (ax * ax + ay * ay + az * az) * (bx * bx + by * by + bz * bz);
+        }
+
+        // Does a pillar (a Pillar-coloured Macro box) stand in the frame of a camera at (x, z) looking at (lx, lz)? Within 'range' metres and the half angle (whole degrees) of the view.
         public static bool PillarInView(MetroPlan p, float x, float z, float lx, float lz, float halfAngle = 38f, float range = 120f)
         {
-            double yaw = System.Math.Atan2(lx - x, lz - z);
+            int deg = (int)halfAngle;
+            double lookX = lx - x, lookZ = lz - z, r2 = (double)range * range;
             foreach (var b in p.Boxes)
             {
                 if (b.Colour != Metr0niks.MetroLab.GenBase.Ink.Pillar || b.Y0 != 0 || !b.Macro) continue;
-                double cx = (b.X0 + b.X1) * .5 - x, cz = (b.Z0 + b.Z1) * .5 - z, d = System.Math.Sqrt(cx * cx + cz * cz);
-                if (d > range || d < 1) continue;
-                double da = System.Math.Abs((System.Math.Atan2(cx, cz) - yaw) * 180 / System.Math.PI);
-                if (da > 180) da = 360 - da;
-                if (da < halfAngle) return true;
+                double cx = (b.X0 + b.X1) * .5 - x, cz = (b.Z0 + b.Z1) * .5 - z, d2 = cx * cx + cz * cz;
+                if (d2 > r2 || d2 < 1) continue;
+                if (InCone(lookX, 0, lookZ, cx, 0, cz, deg)) return true;
             }
+            return false;
+        }
+
+        // Is something solid overhead (a deck, a bridge, a canopy wider than a post) above the point (metres, y up)?
+        public static bool Covered(MetroPlan p, float x, float y, float z)
+        {
+            foreach (var b in p.Boxes)
+                if (b.Y1 > 0 && b.Y0 >= y && x >= b.X0 && x < b.X1 && z >= b.Z0 && z < b.Z1 && (b.X1 - b.X0 >= 4 || b.Z1 - b.Z0 >= 4)) return true;
             return false;
         }
 
@@ -111,7 +140,7 @@ namespace Metr0niks.MetroLab
             void Mix(int v) { unchecked { h ^= (uint)v; h *= 1099511628211UL; } }
             ulong ph = p.PlanHash(); Mix((int)(ph >> 32)); Mix((int)ph);
             foreach (var o in Owners) { Mix(o.Row); Mix(o.Box0); Mix(o.Box1); Mix(o.Disc0); Mix(o.Disc1); }
-            foreach (var s in Stops) { Mix(s.Row); Mix(s.StandX); Mix(s.StandZ); Mix(s.FaceX); Mix(s.FaceZ); Mix(s.Height); Mix(s.EyeDX); }
+            foreach (var s in Stops) { Mix(s.EyeX); Mix(s.EyeZ); Mix(s.Row); Mix(s.StandX); Mix(s.StandZ); Mix(s.FaceX); Mix(s.FaceZ); Mix(s.Height); Mix(s.EyeDX); }
             Mix(Backdrop.Count);
             foreach (var e in Ends) { Mix(e.Node); Mix((int)e.Kind); Mix(e.X); Mix(e.Z); }
             foreach (var (x, z, r) in Plinths) { Mix(x); Mix(z); Mix(r); }

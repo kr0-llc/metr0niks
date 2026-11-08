@@ -853,7 +853,8 @@ namespace Metr0niks.MetroLab.Tests
                     var l = P.Lots[id];
                     bool near = south ? l.Z0 >= faceZ && l.Z0 < faceZ + 160 : l.Z1 <= faceZ && l.Z1 > faceZ - 160;
                     if (!near) continue;
-                    if (l.X1 <= 816 && l.X0 > 640) west = true; if (l.X0 >= 864 && l.X1 < 1040) east = true;
+                    if (l.X1 <= 816 && l.X0 > (south ? 640 : 400)) west = true;   // north: x 640 to 792 stays open (section 8), so its west neighbour stands farther back
+                     if (l.X0 >= 864 && l.X1 < 1040) east = true;
                 }
                 Assert.IsTrue(west && east, $"the {(south ? "south" : "north")} portal is the face of a block with the city either side of it");
             }
@@ -1012,6 +1013,110 @@ namespace Metr0niks.MetroLab.Tests
             Assert.Greater(Windows(400, 36, 560, 100), 50, "the tenement's windows are still there");
         }
 
+        // ---- review R1 to R6 (fix pass 2)
+
+        static IEnumerable<ShowcaseInfo.Stop> TallStops() { foreach (var s in G.Stops) if (ShowcaseShots.Tall(s)) yield return s; }
+
+        [Test] public void TallRows_EyeShots_HaveAClearLineOfSight_AtFootMiddleAndTop()
+        {
+            int n = 0;
+            foreach (var s in TallStops())
+            {
+                n++;
+                var e = ShowcaseLevel.EyeAt(P, s);
+                foreach (float y in new[] { 8f, s.Height * .5f, s.Height - 4f })
+                    Assert.IsFalse(ShowcaseInfo.Occluded(P, e.x, e.y, e.z, s.FaceX, y, s.FaceZ), $"row {s.Row} {s.Name}: the eye shot at {e} cannot see its row at {y} m");
+            }
+            Assert.AreEqual(9, n, "nine tall rows: megablock, block, factory, power plant, base, hospital, HQ, Crown, spire");
+        }
+
+        [Test] public void NoEyeShot_StandsUnderADeck_OrInTheJunctionHall()
+        {
+            foreach (var s in G.Stops)
+            {
+                var e = ShowcaseLevel.EyeAt(P, s);
+                Assert.IsFalse(ShowcaseInfo.Covered(P, e.x, e.y, e.z), $"row {s.Row} {s.Name}: the eye shot at {e} is under a deck");
+                if (s.Row != 8) Assert.IsFalse(ShowcaseShots.InJunction(e.x, e.z), $"row {s.Row} {s.Name}: the eye shot at {e} is inside the Junction hall");
+            }
+        }
+
+        [Test] public void EveryEyeShot_HasTheMechOutline_InsideItsFrame_FeetAndHead()
+        {
+            var go = new GameObject("frustum"); var cam = go.AddComponent<Camera>();
+            try
+            {
+                cam.fieldOfView = 50; cam.aspect = 16f / 9f;   // the narrowest lens the levels use
+                foreach (var s in G.Stops)
+                {
+                    if (s.Height > 360) continue;   // the Crown (600 m) is aimed 300 m up: the ground is 35 degrees below the axis, outside any 50 degree lens; its outline cannot be framed (BOARD, Not done)
+                    var e = ShowcaseLevel.EyeAt(P, s); var look = ShowcaseLevel.EyeLook(s); var at = ShowcaseLevel.OutlineAt(P, s);
+                    go.transform.position = e; go.transform.rotation = Quaternion.LookRotation(look - e);
+                    foreach (var pt in new[] { at, at + Vector3.up * LevelMarker.Height })
+                    {
+                        var v = cam.WorldToViewportPoint(pt);
+                        Assert.Greater(v.z, 0f, $"row {s.Row} {s.Name}: the outline is behind the eye");
+                        Assert.IsTrue(v.x > 0 && v.x < 1 && v.y > 0 && v.y < 1, $"row {s.Row} {s.Name}: the outline at {pt} is out of frame ({v.x:0.00}, {v.y:0.00})");
+                    }
+                }
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test] public void Backdrop_KeepsTheNorthOpenGround_AndTheEastLegCorridor()
+        {
+            Assert.Greater(G.Backdrop.Count, 0, "there is a backdrop");
+            foreach (int id in G.Backdrop)
+            {
+                var l = P.Lots[id];
+                Assert.IsFalse(MetroShowcase.InNorthKeep(l.X0, l.Z0 - A, l.X1, l.Z1 - A), $"backdrop lot {id} ({l.X0},{l.Z0 - A})..({l.X1},{l.Z1 - A}) stands in x {MetroShowcase.KeepX0}..{MetroShowcase.KeepX1} north");
+            }
+            Assert.IsTrue(MetroShowcase.InNorthKeep(700, 60, 740, 100), "the helper catches a block in the bend");
+            Assert.IsFalse(MetroShowcase.InNorthKeep(700, -100, 740, -60), "the south side is not reserved");
+        }
+
+        [Test] public void SinTable_IsTheSineTimes1024_AndSymmetric()
+        {
+            for (int d = -360; d <= 720; d += 7)
+            {
+                Assert.AreEqual(Mathf.RoundToInt(1024f * Mathf.Sin(d * Mathf.Deg2Rad)), ShowcaseInfo.Sin1024(d), 1, $"sin {d}");
+                Assert.AreEqual(Mathf.RoundToInt(1024f * Mathf.Cos(d * Mathf.Deg2Rad)), ShowcaseInfo.Cos1024(d), 1, $"cos {d}");
+            }
+        }
+
+        [Test] public void LowRowEyeShots_HaveNoPillarInFrame_OrAnOffsetOfZero()
+        {
+            int moved = 0;
+            foreach (var s in G.Stops)
+            {
+                if (s.Out == 0 || ShowcaseShots.Tall(s)) continue;
+                var e = ShowcaseLevel.EyeAt(P, s); var look = ShowcaseLevel.EyeLook(s);
+                float dist = Mathf.Sqrt((look.x - e.x) * (look.x - e.x) + (look.z - e.z) * (look.z - e.z));
+                bool pillar = ShowcaseInfo.PillarInView(P, e.x, e.z, look.x, look.z, 20f, dist - 4f);
+                if (s.EyeDX != 0) moved++;
+                Assert.IsTrue(!pillar || s.EyeDX == 0, $"row {s.Row} {s.Name}: a pillar stands in the frame of the eye shot at offset {s.EyeDX}");
+                Assert.AreEqual(s.FaceX + s.EyeDX, e.x, .01f, $"row {s.Row}: the eye stands off the row by its offset");
+            }
+            Debug.Log($"[R5] {moved} low rows' eye shots stand off the row's middle");
+        }
+
+        [Test] public void PickDX_MovesTheEyeOffAPillar_AndFindsAClearSpot()
+        {
+            var p = MetroShowcase.Build();
+            var s = p.Gallery.Stops.Find(t => t.Row == 4);   // a low row north or south of the street
+            s.EyeDX = 0;
+            int ez = (int)(s.FaceZ - s.Out * 48);
+            // a pillar straight between the eye at offset 0 and the row
+            int px = s.FaceX, pz = ez + (int)(s.Out * 12);
+            p.Boxes.Add(new Box(px - 2, 0, pz - 2, px + 2, 24, pz + 2, Ink.Pillar) { Macro = true });
+            Assert.IsTrue(ShowcaseInfo.PillarInView(p, s.FaceX, ez, s.FaceX, s.FaceZ, 20f, 44f), "the pillar is in the frame at offset 0");
+            int dx = ShowcaseShots.PickDX(p, s);
+            Assert.AreNotEqual(0, dx, "the eye moves off the pillar");
+            var look = ShowcaseShots.Look(s); int x = s.FaceX + dx;
+            float dist = Mathf.Sqrt((look.x - x) * (look.x - x) + (look.z - ez) * (look.z - ez));
+            Assert.IsFalse(ShowcaseInfo.PillarInView(p, x, ez, look.x, look.z, 20f, dist - 4f), "no pillar in the new frame");
+            Assert.AreEqual(Mathf.Abs(dx), 24 * (Mathf.Abs(dx) / 24), "offsets step by 24 m");
+        }
+
         // ---- GF-2, GF-7: shots
 
         [Test] public void TallRows_ShowTheWholeBuilding_FromDownTheStreet_AimedAtMidHeight()
@@ -1023,7 +1128,7 @@ namespace Metr0niks.MetroLab.Tests
                 var e = ShowcaseLevel.EyeAt(P, st); var look = ShowcaseLevel.EyeLook(st);
                 if (st.Height <= 96) { Assert.AreEqual(st.FaceZ - st.Out * 48, e.z, .01f, $"row {st.Row}: a low row keeps its 48 m out"); continue; }
                 tall++;
-                Assert.AreEqual(st.FaceX - Mathf.Min(1.2f * st.Height, 400f), e.x, .01f, $"row {st.Row}: 1.2 x its height back down the street (at most 400 m)");
+                Assert.LessOrEqual(Mathf.Abs(e.x - st.FaceX), Mathf.Min(1.2f * st.Height, 400f) + .01f, $"row {st.Row}: no farther back than 1.2 x its height (at most 400 m)");
                 Assert.LessOrEqual(Mathf.Abs(e.z - A), 20f, $"row {st.Row}: in a lane");
                 Assert.AreEqual(st.Height * .5f, look.y, .01f, $"row {st.Row}: aimed at mid-height");
                 var axis = look - e;
@@ -1237,6 +1342,6 @@ namespace Metr0niks.MetroLab.Tests
             var got = $"0x{P.PlanHash():x16}UL 0x{G.Hash(P):x16}UL 0x{MetroChunks.Chunk(P, 8, 8, 2).Hash():x16}UL";   // plan, showcase, chunk 8,8 at vm 2: one string, so a re-record sees all three
             Assert.AreEqual($"0x{GoldenPlan:x16}UL 0x{GoldenInfo:x16}UL 0x{GoldenChunk:x16}UL", got);
         }
-        const ulong GoldenPlan = 0x2fb2fabfb0ad13d2UL, GoldenInfo = 0xf735ae4d96e85fadUL, GoldenChunk = 0x8a7fabc31eea08e0UL;   // re-recorded 2026-11-07 for the showcase fix pass (chunk 8,8 unchanged); the city's 17 literals are untouched
+        const ulong GoldenPlan = 0xa565ffa7d19a333eUL, GoldenInfo = 0x0912404b84371f32UL, GoldenChunk = 0x8a7fabc31eea08e0UL;   // re-recorded 2026-11-07 for fix pass 2: integer bowls, tall-row eyes, backdrop keep-out, hospital, glass, guards (chunk 8,8 unchanged); the city's 17 literals are untouched
     }
 }

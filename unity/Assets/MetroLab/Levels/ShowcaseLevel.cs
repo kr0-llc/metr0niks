@@ -112,7 +112,7 @@ namespace Metr0niks.MetroLab.Levels
             foreach (var s in Stops) marks.Add(new LevelMark($"{s.Row}  {s.Name}", new Vector3(s.FaceX, Mathf.Clamp(s.Height * .5f, 8, 60), s.FaceZ)));
             foreach (var s in Stops)   // a standing 6.5 m mech outline at every stop, for scale (game-feel GF-6, city-planner M4), turned toward the eye shot
             {
-                var o = LevelMarker.BuildOutline(); var at = OutlineAt(s); var e = EyeAt(runner.Plan, s);
+                var o = LevelMarker.BuildOutline(); var at = OutlineAt(runner.Plan, s); var e = EyeAt(runner.Plan, s);
                 o.transform.SetParent(runner.transform, false);
                 o.transform.SetPositionAndRotation(at, Quaternion.Euler(0, Mathf.Atan2(e.x - at.x, e.z - at.z) * Mathf.Rad2Deg, 0));
                 outlines.Add(o);
@@ -123,11 +123,26 @@ namespace Metr0niks.MetroLab.Levels
         public IReadOnlyList<GameObject> Outlines => outlines;
         readonly List<GameObject> outlines = new List<GameObject>();
 
-        // Beside the row's front on the pavement's inner edge (the kerb side of the plinths), a little along the street from its middle; along-street stops, ahead of the eye.
-        public static Vector3 OutlineAt(ShowcaseInfo.Stop s) =>
-            s.Out == 0 ? new Vector3(s.StandX + 20, 0, s.StandZ + 4)
-            : Mathf.Abs(s.FaceZ - ShowcaseManifest.Axis) > 80 ? new Vector3(s.FaceX + 10, 0, s.FaceZ - s.Out * 24)   // a face far from the street (the line ends): 24 m in front of it
-            : new Vector3(s.FaceX + 10, 0, ShowcaseManifest.Axis + s.Out * 24);
+        // The mech outline stands on the eye shot's line of sight, near the eye, a little to the right of the axis, so its feet and its head both sit inside the lens
+        // (within 22 degrees of the axis, inside the 25 degree half lens; review R2). It is the nearest such spot on open ground; if none fits, the one nearest the axis.
+        public static Vector3 OutlineAt(MetroPlan p, ShowcaseInfo.Stop s)
+        {
+            var e = EyeAt(p, s); var l = EyeLook(s);
+            var dir = new Vector2(l.x - e.x, l.z - e.z); float hd = dir.magnitude; dir /= hd;
+            var right = new Vector2(dir.y, -dir.x); var axis = l - e;
+            Vector3 best = new Vector3(e.x + dir.x * 30, 0, e.z + dir.y * 30); float bestA = 999f;
+            foreach (float lat in new[] { 6f, -6f, 0f })
+                for (float d = 24; d < hd - 8; d += 2)
+                {
+                    var at = new Vector3(e.x + dir.x * d + right.x * lat, 0, e.z + dir.y * d + right.y * lat);
+                    if (ShowcaseInfo.Solid(p, at.x, 1, at.z) || ShowcaseInfo.Solid(p, at.x, 6, at.z)) continue;
+                    float a = Mathf.Max(Vector3.Angle(axis, at - e), Vector3.Angle(axis, at + Vector3.up * LevelMarker.Height - e));
+                    if (a <= OutlineAngle) return at;
+                    if (a < bestA) { bestA = a; best = at; }
+                }
+            return best;
+        }
+        public const float OutlineAngle = 22f;
 
         // Selects a stop (wrapping) and shows its eye shot.
         public void GoStop(int i)

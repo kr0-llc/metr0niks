@@ -206,8 +206,8 @@ namespace Metr0niks.MetroLab.Levels.PlayTests
                 var o = lv.Outlines[i]; var s = lv.Stops[i];
                 Assert.IsNotNull(o); Assert.IsTrue(o.activeInHierarchy);
                 Assert.AreEqual(LevelMarker.Height, LevelMarker.OutlineHeight(o), .02f);
-                var near = s.Out == 0 ? new Vector2(s.StandX, s.StandZ) : new Vector2(s.FaceX, s.FaceZ);
-                Assert.Less(Vector2.Distance(new Vector2(o.transform.position.x, o.transform.position.z), near), 60f, $"stop {s.Row}: beside its row");
+                var want = ShowcaseLevel.OutlineAt(lv.Plan, s);   // on the eye shot's line of sight, inside its frame (EditMode checks the frustum)
+                Assert.Less(Vector3.Distance(o.transform.position, want), .05f, $"stop {s.Row}: the outline stands where the eye shot frames it");
             }
         }
 

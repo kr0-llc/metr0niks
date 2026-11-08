@@ -135,7 +135,7 @@ namespace Metr0niks.MetroLab.Levels
             {
                 announced = true;
                 Overlays.Show(lv);
-                replaceMarker = MarkerOn;   // dropped earlier: stand it on this level's ground, after its first Frame (a level may move the camera there, GF-5)
+                if (MarkerOn) { if (lv is ShowcaseLevel) replaceMarker = true; else PlaceMarker(lv); }   // dropped earlier: stand it on this level's ground; Showcase after its first Frame (it moves the camera there, GF-5), the others at once as before
                 LevelReady?.Invoke(lv);
             }
             if (lv != null && lv.Ready)
