@@ -86,7 +86,7 @@ namespace Hardlight.Sim
                 foreach (var c in r.Crates)   // and the Elite's salvage crate, before anything else (only a pilot that lacks an item can take it)
                 {
                     float d2 = (c.X - p.X) * (c.X - p.X) + (c.Z - p.Z) * (c.Z - p.Z);
-                    if (p.Loadout.CratePool != 0 && d2 < 100 * 100 && Math.Abs(c.Y - p.Y) < 6) { sd = 0; gx = c.X; gy = c.Y; gz = c.Z; }
+                    if (SalvageRules.HasItems(p.Loadout.CratePool) && d2 < 100 * 100 && Math.Abs(c.Y - p.Y) < 6) { sd = 0; gx = c.X; gy = c.Y; gz = c.Z; }
                 }
                 Steer(r, p, gx, gy, gz, out mx, out mz);
                 ax = p.X + mx * 40; ay = p.Y + r.Move.EyeHeight; az = p.Z + mz * 40;

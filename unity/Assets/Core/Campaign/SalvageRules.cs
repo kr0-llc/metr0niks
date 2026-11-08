@@ -18,6 +18,12 @@ namespace Metr0niks.Core
         public static bool IsItem(int item) => IsPart(item) || item == SupplyItem || item == Slot3Item;
 
         static int BitOf(int item) => IsPart(item) ? item - 1 : item == SupplyItem ? SupplyBit : item == Slot3Item ? Slot3Bit : -1;
+        // Every bit a pool can hold: a bit per part, Supply and the third slot. A pool off the wire is masked to this.
+        public static ulong ValidBits => ((1UL << Parts.All.Length) - 1) | (1UL << SupplyBit) | (1UL << Slot3Bit);
+        public static ulong Mask(ulong pool) => pool & ValidBits;
+        // True when the pool holds at least one real item (a junk bit alone is nothing to give).
+        public static bool HasItems(ulong pool) => (pool & ValidBits) != 0;
+
         public static bool InPool(ulong pool, int item) { int b = BitOf(item); return b >= 0 && (pool >> b & 1UL) != 0; }
 
         // What this save lacks, as a mask (0: nothing left, no crate for this pilot).
@@ -30,7 +36,7 @@ namespace Metr0niks.Core
                 if (Parts.IsStarter(p.Id) || Owns(save, p.Id)) continue;
                 m |= 1UL << i;
             }
-            if (!(save.NetUnlocked != null && save.NetUnlocked.Length == NetsightRules.IdCount && save.NetUnlocked[NetsightRules.Supply])) m |= 1UL << SupplyBit;
+            if (!SupplyUnlocked(save)) m |= 1UL << SupplyBit;
             if (save.HandOpen < CampaignSave.MaxHandOpen) m |= 1UL << Slot3Bit;
             return m;
         }
@@ -48,8 +54,8 @@ namespace Metr0niks.Core
         // Uniform pick from the pool, a fixed function of (raid seed, pilot, crate number). 0 for an empty pool.
         public static int Pick(ulong pool, int raidSeed, int pilotIdx, int crateNo)
         {
-            if (pool == 0) return NoItem;
             var items = Items(pool);
+            if (items.Count == 0) return NoItem;
             var h = StateHasher.Start(); h.U(0x5A17A6EUL); h.U((ulong)(uint)raidSeed); h.U((ulong)(uint)pilotIdx); h.U((ulong)(uint)crateNo);
             var rng = new SplitMix(0) { S = h.Value };
             return items[rng.Range(0, items.Count)];
@@ -68,7 +74,8 @@ namespace Metr0niks.Core
             }
             if (item == SupplyItem)
             {
-                if (save.NetUnlocked[NetsightRules.Supply]) return false;
+                if (SupplyUnlocked(save)) return false;
+                if (save.NetUnlocked == null || save.NetUnlocked.Length != NetsightRules.IdCount) return false;   // a broken save is Validate's to refuse
                 save.NetUnlocked[NetsightRules.Supply] = true; Mark(save, CampaignSave.NewSupply); return true;
             }
             if (save.HandOpen >= CampaignSave.MaxHandOpen) return false;
@@ -80,6 +87,7 @@ namespace Metr0niks.Core
         public static void MarkSeen(CampaignSave save, string id) { if (save.NewIds != null) save.NewIds.Remove(id); }
 
         static void Mark(CampaignSave save, string id) { if (save.NewIds == null) save.NewIds = new List<string>(); if (!save.NewIds.Contains(id)) save.NewIds.Add(id); }
+        static bool SupplyUnlocked(CampaignSave save) => save.NetUnlocked != null && save.NetUnlocked.Length == NetsightRules.IdCount && save.NetUnlocked[NetsightRules.Supply];
         static bool Owns(CampaignSave save, string id) { foreach (var o in save.Owned) if (o.Id == id) return true; return false; }
     }
 }

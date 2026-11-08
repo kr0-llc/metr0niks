@@ -146,6 +146,7 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 - **`Validate(rules)`** returns null or the reason for any out-of-range value (version, bank, level, seed, parts, wear, Mk, hand, unlocks, fitted part in the wrong slot); a failed file is not loaded.
 - **`Migrate()`** raises older versions: a version 1 hand resets to the default and `HandOpen` to 2; missing arrays take defaults; a hand with a removed power is rewritten by `Loadout.MigrateHand`; a moved part is refitted.
 - **`CampaignCode`**: prefix `HL1-`, base64url of a compact binary (version byte 3, level, highest, bank, seed, records, fitted and owned part indexes into `Parts.All`, hand, Netsight levels, Supply unlocked, open slots; version 2 codes carry a salvaged list that is read, checked and dropped) with an FNV-1a 32-bit checksum; `Decode` builds a save and runs `Validate`; versions 1 and 2 still read. Reordering `Parts.All` means a new code version.
+- **`NewIds` is not in the resume code.** The New chips are a garage marker, not a garage state: pasting a code loses them (the items themselves stay owned).
 - **Rule for a change:** any new save field bumps `CurrentVersion`, gets a default in `Migrate`, a check in `Validate`, and a row in `CampaignCode` if it is part of a garage state.
 - **Settings** (`hl.camera`, `hl.music`, effects volume) are local preferences, outside the save.
 

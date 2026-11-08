@@ -180,5 +180,24 @@ namespace Metr0niks.Core.Tests
             var a = Loadout.Starter(); ulong h0 = a.Hash(); var b = Loadout.Starter(); b.CratePool = 1;
             Assert.AreNotEqual(h0, b.Hash()); Assert.AreEqual(h0, Loadout.Starter().Hash());
         }
+
+        [Test]
+        public void Pick_OnAPoolOfJunkBitsOnly_GivesNothing_AndDoesNotThrow()
+        {
+            ulong junk = 1UL << 50;
+            Assert.AreEqual(0, SalvageRules.Items(junk).Count); Assert.IsFalse(SalvageRules.HasItems(junk));
+            Assert.AreEqual(SalvageRules.NoItem, SalvageRules.Pick(junk, 1, 0, 1));
+            Assert.AreEqual(0UL, SalvageRules.Mask(junk)); Assert.IsTrue(SalvageRules.HasItems(SalvageRules.Pool(Fresh())));
+        }
+
+        [Test]
+        public void Apply_OnASaveWithNoNetsightArray_DoesNotThrow()
+        {
+            var s = Fresh(); s.NetUnlocked = null;
+            Assert.DoesNotThrow(() => SalvageRules.Apply(s, SalvageRules.SupplyItem));
+            Assert.IsFalse(SalvageRules.Apply(s, SalvageRules.SupplyItem));
+            Assert.DoesNotThrow(() => SalvageRules.Pool(s));
+            Assert.IsTrue(SalvageRules.Apply(s, SalvageRules.Slot3Item), "the other items still apply");
+        }
     }
 }

@@ -220,5 +220,58 @@ namespace Hardlight.Tests
             Assert.AreEqual(lo.CratePool, s2.Loadouts[0].CratePool); Assert.AreEqual(lo.Hash(), s2.Loadouts[0].Hash());
             Assert.AreEqual(5, HlBuild.Protocol);
         }
+
+        [Test]
+        public void ThePool_OnTheWire_IsMaskedToValidBits()
+        {
+            var lo = Loadout.Starter(); lo.CratePool = Needy | (1UL << 50);
+            var s = new RaidSetup { Seed = 4242, DistrictSeed = HlTune.Seed, Level = 1, Players = 1, Plan = LevelPlan.For(4242, 1), Loadouts = new[] { lo } };
+            var s2 = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
+            Assert.AreEqual(Needy, s2.Loadouts[0].CratePool, "the junk bit is dropped on read");
+            var junkOnly = Loadout.Starter(); junkOnly.CratePool = 1UL << 50; s.Loadouts = new[] { junkOnly };
+            Assert.AreEqual(0UL, new R(new W(MsgKind.Start).Setup(s).Done()).Setup().Loadouts[0].CratePool);
+        }
+
+        [Test]
+        public void AJunkOnlyPool_NeverThrowsInTheSim_AndDropsNoCrate()
+        {
+            var lo = Loadout.Starter(); lo.CratePool = 1UL << 50;
+            var r = RaidOf(lo); var m = r.Mechs[0]; var e = Elite(r, m.X + 30, m.Y, m.Z);
+            Assert.DoesNotThrow(() => { Kill(r, e); r.Step(null); });
+            Assert.AreEqual(0, r.Crates.Count);
+        }
+
+        [Test]
+        public void AJunkOnlyPool_CannotTakeACrate_ButANeedyPartnerCan()
+        {
+            var junk = Loadout.Starter(); junk.CratePool = 1UL << 50;
+            var r = RaidOf(junk, NeedyLoadout()); var c = Dropped(r);
+            StandOn(r.Mechs[0], c); r.Mechs[1].X += 300; r.Mechs[1].Z += 300;
+            Assert.DoesNotThrow(() => r.Step(null)); Assert.AreEqual(1, r.Crates.Count); Assert.AreEqual(0, r.Mechs[0].CrateItem);
+        }
+
+        [Test]
+        public void TheOnlyNeedyPilotDiedBeforeTheKill_NoCrateDrops()
+        {
+            var r = RaidOf(NeedyLoadout(), FullLoadout()); var needy = r.Mechs[0]; var e = Elite(r, needy.X + 30, needy.Y, needy.Z);
+            needy.Dead = true; Kill(r, e);
+            Assert.AreEqual(0, r.Crates.Count); Assert.AreEqual(0, Count(r, HlEv.CrateDropped));
+        }
+
+        [Test]
+        public void ABossWaveSpawnsTheBossFirst_InAnEliteSlot_SoItIsTheCarrier()
+        {
+            // the rule as built: a boss takes the place of one Elite and drops first, so with a needy pilot it is the first carrier
+            var rules = RulesProfile.Default; int wave = -1, level = 0;
+            for (int lv = 1; lv <= rules.MaxLevel && wave < 0; lv++)
+                for (int w = 1; w <= rules.Waves.Length; w++)
+                { WaveTable.Counts(rules, w, lv, LevelPlan.For(1, lv), out _, out _, out int el); if (WaveTable.HasBoss(rules, w, lv) && el > 0) { wave = w; level = lv; break; } }
+            Assert.Greater(wave, 0, "the profile has a boss wave that also has an Elite");
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, HlTune.MechSpeed, new[] { NeedyLoadout() }, level, LevelPlan.For(1, level));
+            r.Enemies.Clear(); r.Queue.Clear(); r.Wave = wave - 1; r.Breather = 0.001f;
+            for (int i = 0; i < 400 && r.Enemies.Count == 0; i++) r.Step(null);
+            Assert.AreEqual(1, r.Enemies.Count, "the first drop of the wave");
+            Assert.AreEqual(EnemyKind.Boss, r.Enemies[0].Kind); Assert.AreEqual(r.Enemies[0].Id, r.CarrierId);
+        }
     }
 }

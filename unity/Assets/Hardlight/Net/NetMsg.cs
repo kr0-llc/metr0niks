@@ -55,7 +55,7 @@ namespace Hardlight.Netplay
             var hand = Metr0niks.Core.Loadout.HandValid(l.Hand) ? l.Hand : Metr0niks.Core.Loadout.DefaultHand();
             foreach (var h in hand) b.Write(h);                                                        // the hand: 3 bytes (GDD-D79: every pilot casts their own)
             foreach (int id in NetIds) b.Write((byte)l.NetMkOf(id));                                   // the Netsight levels of Blackout, Ping, Decoy, Supply: 4 bytes
-            b.Write(l.CratePool);                                                                      // what a salvage crate could give this pilot: 8 bytes (protocol 4)
+            b.Write(l.CratePool);                                                                      // what a salvage crate could give this pilot: 8 bytes (protocol 5)
             return this;
         }
         public W Setup(RaidSetup s)
@@ -99,7 +99,7 @@ namespace Hardlight.Netplay
             var hand = new[] { b.ReadByte(), b.ReadByte(), b.ReadByte() };
             l.Hand = Metr0niks.Core.Loadout.HandValid(hand) ? hand : Metr0niks.Core.Loadout.DefaultHand();
             foreach (int id in new[] { 1, 3, 4, 5 }) l.NetMk[id] = (byte)Math.Max(1, Math.Min(3, (int)b.ReadByte()));
-            l.CratePool = b.ReadUInt64();
+            l.CratePool = Metr0niks.Core.SalvageRules.Mask(b.ReadUInt64());   // junk bits off the wire never reach the sim
             return l;
         }
         public RaidSetup Setup()

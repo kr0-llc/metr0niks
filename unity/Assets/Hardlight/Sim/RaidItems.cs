@@ -298,7 +298,7 @@ namespace Hardlight.Sim
 
         bool crateWanted()
         {
-            foreach (var q in Mechs) if (!q.Dead && q.Loadout.CratePool != 0) return true;
+            foreach (var q in Mechs) if (!q.Dead && SalvageRules.HasItems(q.Loadout.CratePool)) return true;
             return false;
         }
 
@@ -319,7 +319,7 @@ namespace Hardlight.Sim
                 var c = Crates[i]; Mech taker = null; float best = HlTune.PodTake * HlTune.PodTake;
                 foreach (var q in Mechs)
                 {
-                    if (q.Dead || q.Loadout.CratePool == 0 || Math.Abs(q.Y - c.Y) > 6) continue;   // a pilot with every item cannot take it
+                    if (q.Dead || !SalvageRules.HasItems(q.Loadout.CratePool) || Math.Abs(q.Y - c.Y) > 6) continue;   // a pilot with every item cannot take it
                     float d = Dist2(q.X, q.Z, c.X, c.Z);
                     if (d <= best) { best = d; taker = q; }
                 }
