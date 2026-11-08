@@ -86,7 +86,7 @@ kr0 signed off the remaining Proposed rules on Oct 28 (revive, victory button, s
 - [x] Boss variety (kr0, Oct 28): a boss roster drawn per level and the Warden, a big boss with snipers on its back, in the Terminus Yard (GDD-D51; values Proposed).
 - [ ] Art styles in Settings during the voxel focus (GDD-D46): see [proposals](proposals.md), section 3.
 - [ ] Swappable rendering (GDD-D46, accepted; deferred by kr0 on Oct 28: keep the voxel build as it is and build the separate renderer later): how the renderer is kept apart from the sim so a new look can replace voxels, and whether collision should use simple shapes under the art while destruction keeps the sim's voxel cells. For the technical-director in the TDD.
-- [ ] Blueprints (GDD-D42), records and match stats (GDD-D50) need the save to keep the highest level ever extracted and lifetime records, and GDD-D49 makes the seed change every climb. The campaign code format changes; the TDD's save section needs the technical-director's update once kr0 accepts D42.
+- [ ] ~~Blueprints (GDD-D42)~~ removed by GDD-D88; records and match stats (GDD-D50) need the save to keep the highest level ever extracted and lifetime records, and GDD-D49 makes the seed change every climb. The campaign code format changes; the TDD's save section needs the technical-director's update once kr0 accepts D42.
 
 ## Backlog: dropped from the GDD, to bring back only by decision
 

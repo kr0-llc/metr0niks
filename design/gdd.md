@@ -43,13 +43,15 @@ A raid is five waves in one generated district. It ends when you clear wave 5 (o
 - **Levels:** each raid is one level, from 1 to 5. Per level above 1, a value grows by a fixed share of its level-1 value: drone and walker counts by 25% (rounded), enemy health by 15%, enemy damage by 15% and scrap drops by 10% (rounded). So level L has 1 + 0.25 × (L − 1) times the level-1 count. The boss count does not change.
 - **Level threats:** each level brings one enemy type. Once reached, it joins the waves of every later level.
 
-  | Level | Brings | Takes the place of | Blueprints, unlocked the first time you extract that level (level 5: on victory) |
+  | Level | Brings | Takes the place of | Part that answers it |
   | --- | --- | --- | --- |
   | 1 | Riot drones, police walkers, the rooftop sniper | — | None |
   | 2 | Tick drone packs | 2 drones, in waves 2, 4 and 5 | Arc caster |
   | 3 | Bulwark | 1 walker, in waves 4 and 5 (wave 5 only on level 3) | Redline vent, Seismic hammer |
   | 4 | Wrecker | 1 drone, in waves 2 and 4 | Breach charges |
   | 5 | Elites | One drone or walker in every wave (Overtime included) becomes an Elite | Overdrive core, Grav-skids |
+
+  Every part is for sale from level 1; the last column only says which part answers which enemy.
 
 - **Twists:** each level draws one twist from the climb's seed: the insertion is one band further on, wave 5 lands in another band, or an Elite joins wave 4. The garage shows it on the next-level card.
 - **Extract:** when wave 5 clears, a prompt gives you 6 s to choose Extract (Enter or R) or Overtime (F). If nobody chooses, you extract. On extract, scrap cubes still on the floor go to the nearest living mech, scrap is banked and the next level opens. There is no cash-out earlier: scrap is all-or-nothing until you extract. Leaving early, including closing the game mid-raid, counts as a death.
@@ -84,12 +86,12 @@ A raid is five waves in one generated district. It ends when you clear wave 5 (o
   | Sniper's nest | Each boss wave brings one extra rooftop sniper (with the Warden, a fourth rider) |
 
 - **Kill credit:** a kill belongs to the last mech that damaged the enemy within 3 s, or to the mech that broke the chunk whose collapse, topple or spill killed it. Kills by events an enemy started (a Wrecker charge, a tick drone blast, an enemy's Strike beacon) belong to nobody: they still drop the demolition bonus but count for no combo, contract or stat. Scrap stays physical: the cubes go to whoever picks them up.
-- **Victory:** extracting level 5 wins the climb and shows a victory screen. Its button starts a new climb at level 1 with every part, upgrade, blueprint and banked scrap kept.
+- **Victory:** extracting level 5 wins the climb and shows a victory screen. Its button starts a new climb at level 1 with every part, upgrade and banked scrap kept.
 - **Armor:** every level starts with every mech at full armor.
 - **Lose condition:** a mech is destroyed when its armor reaches 0. The raid is lost when every mech is destroyed.
-- **On death:** you lose all scrap from the raid and the climb goes back to level 1 on a new seed, saved at once. Parts you own, weapon upgrades, blueprints and banked scrap are never lost. No wear is applied on a death. The reset target is a setting (default level 1).
+- **On death:** you lose all scrap from the raid and the climb goes back to level 1 on a new seed, saved at once. Parts you own, weapon upgrades, Netsight unlocks and banked scrap are never lost. No wear is applied on a death. The reset target is a setting (default level 1).
 - **Starter mechs:** the starter build (minigun, pile-bunker, jump-jets, Reactor Mk1) is free and can't be lost, so a player with 0 scrap can always deploy.
-- **Progression and saving:** mechs progress only in raids. The save is a versioned local file holding your build, owned parts with wear and upgrade levels, banked scrap, your Netsight hand and ability levels, the level, the climb's seed, the highest level you have ever extracted (which decides blueprints), and lifetime records. It is written at once on every extract, death, purchase, repair and upgrade, and a raid left half-way counts as a death on the next load. A save that fails validation is refused.
+- **Progression and saving:** mechs progress only in raids. The save is a versioned local file holding your build, owned parts with wear and upgrade levels, banked scrap, your Netsight hand and ability levels, the level, the climb's seed, your Netsight unlocks (Supply and the third slot), and lifetime records. It is written at once on every extract, death, purchase, repair and upgrade, and a raid left half-way counts as a death on the next load. A save that fails validation is refused.
 - **Seed:** every climb has its own seed, which decides the district, where enemies land, pod times and types, contracts, sector conditions, twists, which enemy becomes an Elite and other random draws. Every new game and every restart after a death or a victory draws a new random seed. At level 1 the garage shows the seed and lets you type a different one, a whole number from 1 to 2,147,483,000, to replay or share a climb; a typed seed is used for that climb only. In co-op the room plays the host's seed.
 
 **Co-op:** two players share one raid and one district, one mech each; the host is player 1 (orange) and the guest player 2 (cyan). There is no friendly fire: player weapons, the mortar and the flash-vent only hurt enemies, and only collapses hurt mechs from your own side. Co-op plays the host's campaign. Each mech keeps its own scrap wallet from the cubes it picks up. Co-op never pauses.
@@ -243,7 +245,7 @@ Netsight is the mech's hack of the city grid: a holographic overview map of the 
 
 - **Open and close:** Tab toggles the map. While it is open the mech braces: it cannot move or fire and takes half damage. Time does not slow, solo or co-op. A braced mech shows a shield dome so a partner knows to cover.
 - **The map:** a holographic overview of the district: enemies as heat signatures, mechs as icons in their player colour, supports drawn with load lines. Enemies, markers and pods are small pictograms with a legend, and the cursor previews an ability's footprint and how many enemies it covers.
-- **Abilities:** there are four Netsight abilities: Blackout, Decoy, Supply and Ping. Ping is every pilot's default ability: it is always on R and never sits in the hand. The other three go in the hand, which has three slots, picked in the garage. Every pilot starts with Blackout and Decoy in the hand; Supply and the third slot are locked until the salvage crate unlocks them: the first crate a pilot touches unlocks Supply, the second unlocks the third slot (see Garage and drop pods, Salvage crate). The hand is part of the loadout and the save. It shows as cards at the bottom of the HUD with a cost, a glow when affordable and a pulse on every Bandwidth gain.
+- **Abilities:** there are four Netsight abilities: Blackout, Decoy, Supply and Ping. Ping is every pilot's default ability: it is always on R and never sits in the hand. The other three go in the hand, which has three slots, picked in the garage. Every pilot starts with Blackout and Decoy in the hand; Supply and the third slot are locked until a salvage crate gives them: they are two of the items a crate can hold (see Garage and drop pods, Salvage crate). The hand is part of the loadout and the save. It shows as cards at the bottom of the HUD with a cost, a glow when affordable and a pulse on every Bandwidth gain.
 - **Casting:** a hand ability is cast from the map with key 1, 2 or 3, in hand order, at the map cursor. The map stays up for 0.4 s to show the result, then the cast ends. Every cast is instant. Ping is cast with R at any time, without opening the map.
 - **Upgrades:** each ability can be upgraded twice, from Mk I to Mk III, in the garage, like a weapon. Upgrades mix a cheaper cast with a stronger one: each level cuts the ability's Bandwidth cost by 15% (Mk II 85%, Mk III 70% of the base, rounded), and Mk III also strengthens the effect: Blackout's circle grows to 30 m, Decoy holds for 12 s, Supply's pod lands 1.5 s after the cast instead of 3 s, and Ping lasts 12 s. An upgrade costs 35 scrap for Mk II and 70 for Mk III, the same for every ability, so all four to Mk III cost 420. The level belongs to the ability and is never lost, not on a death either.
 - **Bandwidth:** the casting meter, 0 to 100, one meter per pilot, filled by that pilot's own Perfects, credited kills and chunk breaks. There is no passive fill. Gains: Perfect +10 (only when the heavy hits an enemy or a chunk), walker kill +5, drone kill +2, chunk break +2. Overflow is wasted. A raid earns about 130 to 190, so 2 to 4 casts and a choice each time.
@@ -287,13 +289,13 @@ A mech is a frame with six slots: Core, Arm-R, Arm-L, Shoulder, Legs and Reactor
 - **Armor:** one pool per mech. The Nanite repair core restores 2 armor per second after 3 s without damage.
 - **Legs and ability:** the legs set the dash. Jump-jets dash in your drive direction. Siege treads have no dash or jet and are immune to walker shoves and recoil.
 - **Damage regions:** not part of the game. A mech has one armor pool and its weapons are never disabled.
-- **Blueprints:** six parts are not in the garage at first. The first time you extract level 2, 3, 4 or 5, in any climb, the parts of the level's threat (see Level threats) are added to the garage for good, so each part arrives with the enemy it answers. A salvage crate can unlock one early (see Garage and drop pods). You still buy them with scrap. A death, a new climb or a victory restart never removes a blueprint.
+- **Availability:** every part is for sale from level 1, so a pilot can buy the whole list with scrap. A salvage crate can also give one free (see Garage and drop pods).
 
 ### Weapon upgrades
 
 Each weapon can be upgraded twice, from Mk I to Mk III, for scrap.
 
-- **Weapons:** the four Arm-R guns, the three Arm-L heavy weapons, and the two shoulder actives (siege mortar and Cryo flash-vent): nine parts. The Cryo-vent heatsink, Salvage magnet and Uplink antenna deal no damage and have no levels. The blueprints add three more: the Arc caster, the Seismic hammer and Breach charges, for twelve.
+- **Weapons:** the four Arm-R guns, the three Arm-L heavy weapons, and the two shoulder actives (siege mortar and Cryo flash-vent): nine parts. The Cryo-vent heatsink, Salvage magnet and Uplink antenna deal no damage and have no levels. The Arc caster, the Seismic hammer and Breach charges add three more, for twelve.
 - **Effect:** every level adds 10% of the weapon's damage to enemies, on top of power: Mk II deals 110% and Mk III 120%. Heat, rate of fire, range, cooldowns and damage to blocks don't change.
 - **Ownership:** a part is bought at Mk I. Its level belongs to the owned part, so it stays when you swap the part out and back, and it is never lost, not on a death either. Starter weapons can be upgraded.
 - **Wear:** wear doesn't reduce upgrade levels, and upgrade levels don't change a part's repair price.
@@ -304,13 +306,13 @@ Each weapon can be upgraded twice, from Mk I to Mk III, for scrap.
 | Rare | 35 | 70 |
 | Epic | 60 | 120 |
 
-Upgrading all nine weapons to Mk III costs 1,005 scrap; with the three blueprint weapons, 1,395.
+Upgrading all nine weapons to Mk III costs 1,005 scrap; with the three more, 1,395.
 
 ## Parts list
 
 The garage sells 22 parts in three rarity tiers: common, rare and epic. Higher tiers cost more scrap and cost more to repair. Arm-R is the light gun on the left mouse button; Arm-L is the heavy weapon on the right. Ranges and speeds are design units.
 
-**Every part passes six checks:** one verb it adds to play, a cost you feel, visible on the mech, a tag in one of five synergy lanes (Heat, Timing, City, Swarm, Netsight; each lane holds three or more parts), a rarity that paces it, and a source (the garage, a blueprint or a salvage crate). A part that fails one is reworked or cut.
+**Every part passes six checks:** one verb it adds to play, a cost you feel, visible on the mech, a tag in one of five synergy lanes (Heat, Timing, City, Swarm, Netsight; each lane holds three or more parts), a rarity that paces it, and a source (the garage or a salvage crate). A part that fails one is reworked or cut.
 
 | Slot | Part | Rarity · price | Stat change | What it does and what it costs you |
 | --- | --- | --- | --- | --- |
@@ -337,7 +339,7 @@ The garage sells 22 parts in three rarity tiers: common, rare and epic. Higher t
 | Reactor | Reactor Mk3 | Epic · 120 | power +30, speed +12, weight +14, heat +22 | Top power and speed. Heavy; runs hot |
 | Reactor | Cold-fusion cell | Epic · 140 | power +20, speed +6, weight +10, heat −12 | Nearly Mk3 power that runs cool. The most expensive part |
 
-**Blueprint parts:** unlocked by level (see Mech building), then bought like any part. With them the garage holds 28 parts.
+**Parts that answer a new enemy:** for sale from level 1 like any part. With them the garage holds 28 parts.
 
 | Slot | Part | Level · rarity · price | Stat change | What it does and what it costs you |
 | --- | --- | --- | --- | --- |
@@ -357,9 +359,9 @@ The garage is the only place your build changes. Drop pods are one-use boosts in
 - Buying a part pays its full price from your banked scrap and you own it for good. Swapping back to a part you own is free. There is no selling or refunds. Core and Shoulder can be left empty; the other slots always hold a part.
 - The garage shows the five stats as bars with the selected part's change before you confirm, plus max armor, speed, damage, ATB fill time and cooling.
 - It upgrades the selected weapon one level at a time and shows its level and the price of the next one.
-- **Netsight:** it shows the four abilities with their level and cost, picks the hand (three slots, the third locked at the start), and upgrades an ability one level at a time (see Netsight). A locked Supply card or slot says the salvage crate unlocks it.
+- **Netsight:** it shows the four abilities with their level and cost, picks the hand (three slots, the third locked at the start), and upgrades an ability one level at a time (see Netsight). A locked Supply card or slot says a salvage crate can give it.
 - It shows each fitted part's wear and the scrap to repair it, and one Repair button that follows the Durability rules; starter parts repair free.
-- **Next level preview:** the garage shows the level you are about to play, its new enemy, sector condition, contract and twist, so you can fit parts for them before you drop in. It also sells the call-in supplies (see Economy). A part newly unlocked as a blueprint is marked "New".
+- **Next level preview:** the garage shows the level you are about to play, its new enemy, sector condition, contract and twist, so you can fit parts for them before you drop in. It also sells the call-in supplies (see Economy). An item a crate gave is marked "New".
 - The save is shown in the garage. At level 1 the garage also shows the climb's seed and lets you type one (see Seed). Resetting the save wipes it after two clicks.
 - In co-op the garage is shared: both players shop, then both press Drop in. The room plays the host's campaign; each player's own save receives only their scrap and wear.
 
@@ -378,7 +380,7 @@ The garage is the only place your build changes. Drop pods are one-use boosts in
 | Scrap cache | 8 scrap cubes, scaled with the level, burst out within 2 m of the mech that takes it. An enemy that takes it glows gold and carries the cache: it drops those cubes as well as its own when it dies |
 | Strike beacon | 1.5 s after a mech takes it, four shells land in a line from that mech toward its cursor, at 3, 6, 9 and 12 m: each deals 40 damage within 2 m (scaled with the level like collapse damage) and blasts a 3×3×3 hole, and they never hurt mechs. If an enemy takes it, the line is aimed from that enemy at the nearest mech, lands after a 2 s warning drawn on the ground, and hits mechs for 20 and enemies for 40 |
 
-**Salvage crate:** one per raid, carried by the raid's first Elite (a boss that takes an Elite's slot counts), which shows it on its back. It drops where that carrier dies. A mech that touches it unlocks, in this order, the next thing that pilot has not unlocked: Supply, then the third Netsight slot, then the blueprints in level order, each marked "New" in the garage. The unlock is saved when the raid is extracted, so a death loses it, and a crate left untouched at extract is lost. With all of them unlocked it bursts into 30 scrap cubes, scaled with the level. Enemies can't take it, it never expires during the raid, and in co-op the mech that touches it decides whose save gets the unlock (each pilot has their own hand and unlocks). A raid with no Elite has no crate.
+**Salvage crate:** one per raid, carried by the raid's first Elite (a boss that takes an Elite's slot counts), which shows it on its back. It drops where that carrier dies. A mech that touches it gets one random item that pilot does not have yet: a part, Supply, or the third Netsight slot, each equally likely, marked "New" in the garage. The item is saved when the raid is extracted, so a death loses it, and a crate left untouched at extract is lost. A pilot who has everything gets no crate. Enemies can't take it, it never expires during the raid, and in co-op the mech that touches it decides whose save gets the item (each pilot has their own hand and unlocks).
 
 **Edge cases**
 
@@ -509,8 +511,8 @@ Each climb generates its own district from the seed: a city block set between th
 | Bosses | 4: rooftop sniper, Sniper pair, Juggernaut, the Warden |
 | Waves per raid | 5 (bosses on waves 3 and 5) |
 | Enemy types | 6 plus Elites: riot drone, police walker, rooftop sniper, tick drone, Bulwark, Wrecker; the bosses are counted above |
-| Parts | 28 in 6 slots and 3 rarity tiers: 22 in the garage from the start (4 starter parts free) and 6 blueprints |
-| Upgradable weapons | 12, with 2 upgrade levels each: 9 from the start and 3 blueprints |
+| Parts | 28 in 6 slots and 3 rarity tiers, all for sale from level 1 (4 starter parts free) |
+| Upgradable weapons | 12, with 2 upgrade levels each |
 | Drop pods | 4: Field repair, Overclock, Scrap cache, Strike beacon; 3 of them also sold as call-ins |
 | Netsight abilities | 4: Blackout, Decoy, Supply, Ping (always on R); a hand of 3 slots, the third locked at the start; 2 upgrade levels each |
 | Sector conditions | 9 |
@@ -630,9 +632,8 @@ Direction: synthwave and retrowave. Music uses analog-style synth bass, gated re
 | Banked scrap | Scrap kept between raids; spent in the garage |
 | Blackout | The Netsight ability that shuts off every enemy in a circle for 10 s; bosses resist |
 | Block | The smallest destructible cell of the city; hits, holes and rubble are counted in blocks. Each prototype picks its size and look |
-| Blueprint | A part unlocked for good by first extracting the level that brings its threat |
 | Brace | The Netsight state: the mech cannot move or fire and takes half damage |
-| Salvage crate | The loot crate the raid's first Elite carries; unlocks Supply, then the third Netsight slot, then the next blueprint |
+| Salvage crate | The loot crate the raid's first Elite carries; gives one random item the pilot lacks: a part, Supply or the third Netsight slot |
 | Call-in | A drop pod bought in the garage and called in with 1 or 2 |
 | Chunk | A group of blocks that breaks as one |
 | Climb | One run from level 1 until a death or a victory; each climb has its own seed |

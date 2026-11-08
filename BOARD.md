@@ -409,7 +409,7 @@ First Unity run of GDD-D74 to D79 (Editor 6000.6.5f1, Windows checkout `F:\Devel
 - **Reviewed risks that held up:** both reviewers read for compile errors and found none; the one compile error was an asmdef reference.
 - **Known gaps:** the sim does not enforce ability locks (the lock lives in the save); the exploit-hunter re-run on per-pilot meters and the Bandwidth re-sweep with Mk III costs are still to do.
 - **Juicer next (Blackout):** off glyph on every enemy kind, boss resist cue, drone fall 1.2 to 1.8 s, music duck, 2 s reboot warning; stale text: `NetsightScreen.cs:162` "MARKED PILLAR", `HlEvents.cs:62`, `HlBlackoutFx.cs:38`, dead `AddCrack`, `HardlightNetsightTests.cs:26`.
-- **Still to build:** the Night sector condition (defined in the GDD, not built; own slice). Supply and the third slot are locked and the salvage crate unlocks them (GDD-D84, in this order: Supply, third slot, blueprints, then scrap); the crate is not built, so only a dev command unlocks them.
+- **Still to build:** the Night sector condition (defined in the GDD, not built; own slice). Supply and the third slot are locked and a salvage crate gives them as random items (GDD-D88; blueprints and the scrap burst are removed, every part is for sale from level 1); the crate is not built, so only a dev command unlocks them.
 
 ## GDD is general; prototype specs split out (2026-11-06)
 
