@@ -1,0 +1,24 @@
+A single video game screen, the garage / loadout screen of a co-op mech game, 16:9, seen exactly as the player sees it on a monitor. Hand-inked comic style: black ink lines with a slight hand wobble, flat watercolour washes, cream paper texture showing through, muted indigo and slate night wash in the background. Not glossy 3D, not photo detail.
+
+Image 1 is the mech's reference sheet: draw exactly this mech, the Breaker, a chunky rounded crew mech with grey and hot-pink plates, single pink eye, graffiti tags. Image 2 shows the rail rifle mounted on its right arm. Image 3 is the old garage screen for the ink line and the layout idea (big mech on a platform, UI panel at the side) only; do not copy its five stat bars or its left panel.
+
+LEFT TWO THIRDS: one simple garage bay at night. The Breaker stands large on a low steel platform under a single overhead gantry with one hanging chain hook and one warm lamp. Three-quarter view, it fills most of the height. On its right arm is the newly fitted rail rifle (tan and rust barrel with cyan coils), outlined with a soft pink glow and a few small ink sparkle marks to show it was just fitted. Background: a plain corrugated wall with one pink spray-paint tag, a couple of crates. Only one bay, no rows of workbenches, no wall of tool stations, no people crowding. Calm, lots of empty space.
+
+TOP-LEFT CORNER: a small scrap counter: a little cog icon and the number "320".
+
+RIGHT THIRD: one clean vertical UI panel, cream paper card with a thick black ink border, sitting on the screen. Inside, top to bottom, with generous spacing:
+- a single row of six small slot tabs labelled "CORE", "ARM R", "ARM L", "SHOULDER", "LEGS", "REACTOR"; "ARM R" is selected (filled pink).
+- a short list of three part rows, each with a tiny ink icon and a name: "Minigun" (owned), "Rail rifle" (selected, highlighted), "Shotgun" (price "79").
+- exactly THREE horizontal stat bars, labelled "ARMOUR", "SPEED", "HEAT". Each bar shows the current value in ink grey and the change previewed: a small cyan extension for a gain and a hatched segment for a loss, with a tiny "+" or "-" mark. Only three bars, nothing else.
+- one big chunky action button "FIT".
+
+BELOW THE PANEL, bottom-right: a small contract card, like a pinned paper note with a cyan edge, with a tiny two-player icon, reading "CONTRACT - SHARED", "Bring it down", "Drop 2 overpass spans", "0/2", "+15 scrap each". Next to it, at the very bottom-right corner, a big bold "DROP IN" button in hot pink with black ink outline.
+
+Colours: hot pink #ff4f9a and cyan #38e1ff are the only accent colours, plus tan, rust, gunmetal grey, cream paper, indigo night wash. No red anywhere. Readable, sparse, few words, big shapes, lots of breathing room. No real brands or logos. No extra text beyond the labels listed.
+
+# Appended per image as "PANEL TREATMENT FOR THIS VERSION: <line>"
+# 1: A: the panel is a plain cream paper card with a thick black ink border and flat washes, like a page taped to the screen.
+# 2: B: the panel is drawn as a dark indigo ink-washed slab with cream lettering and cyan hairline dividers, like a hacker terminal painted in watercolour.
+# 3: C: no boxed panel; the UI elements are drawn straight onto the cream paper margin on the right in loose ink, with hand-drawn underlines and brush-stroke bars, very airy and minimal.
+# 4: D: the panel is a clipboard hung on the bay wall in the scene, with the sheet clipped to it, the tabs as paper index tabs along its top edge; the DROP IN button is a big pink stamp shape.
+# Reference images, in order: art/characters/breaker/canon/turnaround-v1.jpg, art/hardlight/items/rail-rifle-mounted.jpg, art/ink/canon/garage.png
