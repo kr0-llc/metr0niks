@@ -143,7 +143,7 @@ namespace Hardlight.Runtime.Feel
 
             Sync(raid);
 
-            var cam = runner.Cam; var mech = raid.Mechs[0];
+            var cam = runner.Cam; var mech = raid.Mechs[Mathf.Clamp(runner.LocalIdx, 0, raid.Mechs.Count - 1)];   // arrows point from my mech
             var from = new Vector3(mech.X, mech.Y, mech.Z);
             int arrows = 0;
             for (int i = live.Count - 1; i >= 0; i--)

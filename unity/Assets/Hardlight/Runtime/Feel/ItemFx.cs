@@ -61,7 +61,7 @@ namespace Hardlight.Runtime.Feel
                         AddStreak(at, to, railMat, 0.9f, 0.22f);
                         AddStreak(at, to, railMat, 0.2f, 0.9f);        // a thin hard tracer that lingers after the flash
                         Kick(e.A);
-                        feel.CameraFx.PushToward(at - runner.Cam.transform.position, 0.5f);
+                        if (!Hardlight.Runtime.PilotScope.IsOther(e, runner.LocalIdx)) feel.CameraFx.PushToward(at - runner.Cam.transform.position, 0.5f);   // only my own rail kicks my lens
                         feel.Bursts.Emit(Burst.Muzzle, at, 3, (to - at).normalized, 2.2f, PInk.Cyan);
                     }
                     else if (e.V >= 2f)

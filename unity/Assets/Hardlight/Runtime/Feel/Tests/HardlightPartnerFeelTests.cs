@@ -128,5 +128,86 @@ namespace Hardlight.Tests
             }
             finally { Object.DestroyImmediate(hud.gameObject); FeelSettings.Reduced = was; }
         }
+
+        // ---- review round 1: pods, knocks and enemy strikes that carry no mech id
+
+        static Raid Pair() => new Raid(HlTune.Seed, 2, waves: false);
+
+        [Test]
+        public void APodAPartnerTookGivesMeNoPunchOrShake()
+        {
+            var c = FeelCues.For(new HlEvent { Type = HlEv.PodTaken, V = Partner }, Me);
+            Assert.AreEqual(0f, c.Punch); Assert.AreEqual(0f, c.Trauma); Assert.IsTrue(c.World);
+        }
+
+        [Test]
+        public void APodITookStillPunches()
+        {
+            Assert.Less(FeelCues.For(new HlEvent { Type = HlEv.PodTaken, V = Me }, Me).Punch, 0f);
+        }
+
+        [Test]
+        public void APodAnEnemyStoleIsAWorldEvent()
+        {
+            Assert.IsFalse(FeelCues.Partners(new HlEvent { Type = HlEv.PodTaken, V = -5 }, Me));
+        }
+
+        [Test]
+        public void TheLedgerRemembersWhoKnockedAnEnemy()
+        {
+            var k = new KnockLedger();
+            k.Note(new HlEvent { Type = HlEv.Knock, A = 9, B = Partner });
+            Assert.AreEqual(Partner, k.Knocker(9)); Assert.AreEqual(-1, k.Knocker(4));
+        }
+
+        [Test]
+        public void APartnersKnockIntoAWallHoldsNoFrameHere()
+        {
+            Assert.AreEqual(0f, FeelCues.For(new HlEvent { Type = HlEv.KnockImpact, A = 9 }, Me, Pair(), Partner).HitStop);
+        }
+
+        [Test]
+        public void MyKnockIntoAWallHoldsTheFrame()
+        {
+            Assert.Greater(FeelCues.For(new HlEvent { Type = HlEv.KnockImpact, A = 9 }, Me, Pair(), Me).HitStop, 0f);
+        }
+
+        [Test]
+        public void SoloKnockImpactsAlwaysHold()
+        {
+            Assert.Greater(FeelCues.For(new HlEvent { Type = HlEv.KnockImpact, A = 9 }, Me, new Raid(HlTune.Seed, 1, waves: false), -1).HitStop, 0f);
+        }
+
+        static HlEvent SniperHitAt(Mech m) => new HlEvent { Type = HlEv.SniperShot, B = 1, X2 = m.X, Y2 = m.Y + 4f, Z2 = m.Z };
+
+        [Test]
+        public void ASniperHitIsAimedAtTheNearestMech()
+        {
+            var r = Pair(); r.Mechs[Partner].X = r.Mechs[Me].X + 60f;
+            Assert.AreEqual(Partner, FeelCues.TargetOf(SniperHitAt(r.Mechs[Partner]), r));
+        }
+
+        [Test]
+        public void ASniperHitOnMyPartnerDoesNotFlashMyScreen()
+        {
+            var r = Pair(); r.Mechs[Partner].X = r.Mechs[Me].X + 60f;
+            var e = SniperHitAt(r.Mechs[Partner]);
+            Assert.AreEqual(0f, FeelCues.For(e, Me, r).Flash);
+            Assert.IsTrue(FeelCues.Partners(e, Me, r), "the HUD mutes its impact frame and edges too");
+        }
+
+        [Test]
+        public void ASniperHitOnMeFlashes()
+        {
+            var r = Pair(); r.Mechs[Partner].X = r.Mechs[Me].X + 60f;
+            Assert.Greater(FeelCues.For(SniperHitAt(r.Mechs[Me]), Me, r).Flash, 0f);
+        }
+
+        [Test]
+        public void ABulwarkBashOnMyPartnerMutesMyImpactFrame()
+        {
+            var r = Pair(); r.Mechs[Partner].X = r.Mechs[Me].X + 60f; var m = r.Mechs[Partner];
+            Assert.IsTrue(FeelCues.Partners(new HlEvent { Type = HlEv.BulwarkBash, B = 1, X = m.X + 3f, Y = m.Y, Z = m.Z }, Me, r));
+        }
     }
 }

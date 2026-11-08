@@ -68,9 +68,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheMapOpensInAboutAThirdOfASecondAndClosesFaster()
+        public void ThePaperMapKeepsPaceWithTheCameraBlend()
         {
-            Assert.That(NetsightScreen.OpenTime, Is.InRange(0.15f, 0.4f));
+            Assert.LessOrEqual(NetsightScreen.OpenTime, NetsightBlend.OpenTime, "the paper is up when the camera is (kr0 2026-11-07: fast)");
+            Assert.LessOrEqual(NetsightScreen.CloseTime, NetsightBlend.CloseTime, "and gone when the camera is back");
+            Assert.Greater(NetsightScreen.OpenTime, 0f, "it still unfolds rather than pops");
             Assert.Less(NetsightScreen.CloseTime, NetsightScreen.OpenTime);
             Assert.Less(NetsightScreen.DeniedTime, 1f, "a refused cast flashes briefly and never blocks the next try");
         }

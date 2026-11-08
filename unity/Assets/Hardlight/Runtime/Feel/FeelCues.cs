@@ -131,29 +131,73 @@ namespace Hardlight.Runtime.Feel
         static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
 
         // Whose screen a cue lands on (kr0 2026-11-07: "in 2p mode I see my teammate's heavy weapon info like 'perfect' or 'good'").
-        // The cue for this machine: For(e), cut down when the event is another pilot's. A partner's own event (PilotScope.IsOther) keeps its
-        // world burst and, if it is a physical sound, that sound placed at the partner with distance falloff; it loses trauma, hit-stop,
-        // FOV punch and flash, and its interface sounds (ring hum, refusals, combo, cooled, pickups) are not played here.
-        // A partner's B-side event (their hit marker, a tick riding them) keeps world trauma but loses hit-stop, punch, flash and screen shake.
-        public static Cue For(in HlEvent e, int localIdx)
+        // The cue for this machine: For(e), cut down when the event is another pilot's. A partner's own event (PilotScope.IsOther, or a pod a
+        // partner took) keeps its world burst and, if it is a physical sound, that sound placed at the partner with distance falloff; it loses
+        // trauma, hit-stop, FOV punch and flash, and its interface sounds (ring hum, refusals, combo, cooled, pickups) are not played here.
+        // An event on a partner's side (their hit marker, a tick riding them, a sniper or Bulwark striking them, their knock slamming an enemy
+        // into a wall) keeps world trauma but loses hit-stop, punch and flash. raid and knocker are needed only for the last three (co-op).
+        public static Cue For(in HlEvent e, int localIdx, Raid raid = null, int knocker = -1)
         {
             var c = For(e);
-            if (Hardlight.Runtime.PilotScope.IsOther(e, localIdx))
+            switch (Of(e, localIdx, raid, knocker))
             {
-                c.Trauma = 0f; c.HitStop = 0f; c.Punch = 0f; c.Flash = 0f;
-                if (PartnerHears(e.Type, c)) c.World = true; else c.Sound = Sfx.None;
-            }
-            else if (Hardlight.Runtime.PilotScope.IsOtherB(e, localIdx))
-            {
-                c.HitStop = 0f; c.Punch = 0f; c.Flash = 0f;
-                if (!c.World) { c.Trauma = 0f; c.World = true; }
+                case Whose.PartnerOwn:
+                    c.Trauma = 0f; c.HitStop = 0f; c.Punch = 0f; c.Flash = 0f;
+                    if (PartnerHears(e.Type, c)) c.World = true; else c.Sound = Sfx.None;
+                    break;
+                case Whose.PartnerSide:
+                    c.HitStop = 0f; c.Punch = 0f; c.Flash = 0f;
+                    if (!c.World) { c.Trauma = 0f; c.World = true; }
+                    break;
             }
             return c;
         }
 
-        // True when the event belongs to another pilot, A side or B side: the HUD's own pieces (stamp, impact frame, edges, toasts) skip it here.
-        public static bool Partners(in HlEvent e, int localIdx) =>
-            Hardlight.Runtime.PilotScope.IsOther(e, localIdx) || Hardlight.Runtime.PilotScope.IsOtherB(e, localIdx);
+        // True when the event belongs to another pilot: the HUD's own pieces (stamp, impact frame, edges, toasts) skip it here.
+        public static bool Partners(in HlEvent e, int localIdx, Raid raid = null, int knocker = -1) => Of(e, localIdx, raid, knocker) != Whose.Mine;
+
+        public enum Whose { Mine, PartnerOwn, PartnerSide }
+
+        public static Whose Of(in HlEvent e, int localIdx, Raid raid = null, int knocker = -1)
+        {
+            int own = OwnerOf(e);
+            if (own >= 0) return own == localIdx ? Whose.Mine : Whose.PartnerOwn;
+            int b = Hardlight.Runtime.PilotScope.MechOfB(e);
+            if (b >= 0) return b == localIdx ? Whose.Mine : Whose.PartnerSide;
+            if (raid == null || raid.Mechs.Count < 2) return Whose.Mine;          // solo: every strike is on me
+            if (e.Type == HlEv.KnockImpact) return knocker == localIdx ? Whose.Mine : Whose.PartnerSide;
+            if (Targeted(e)) return TargetOf(e, raid) == localIdx ? Whose.Mine : Whose.PartnerSide;
+            return Whose.Mine;                                                     // a world event: everyone feels it by distance
+        }
+
+        // The pilot an event is about: PilotScope's A side, or the taker of a pod (PodTaken's V, a mech index when >= 0). -1 for world events.
+        public static int OwnerOf(in HlEvent e)
+        {
+            int m = Hardlight.Runtime.PilotScope.MechOf(e);
+            if (m >= 0) return m;
+            if (e.Type == HlEv.PodTaken && e.V >= 0f) return (int)e.V;
+            return -1;
+        }
+
+        // Enemy strikes that carry no mech id but flash the struck pilot's screen: a sniper's lock, its hit, a Bulwark's bash that landed.
+        public static bool Targeted(in HlEvent e) =>
+            e.Type == HlEv.SniperLock || (e.Type == HlEv.SniperShot && e.B == 1) || (e.Type == HlEv.BulwarkBash && e.B == 1);
+
+        // The mech such a strike hit: the living mech nearest the lock point or shot end (X2..Z2), or the Bulwark (X..Z). -1 if none.
+        public static int TargetOf(in HlEvent e, Raid raid)
+        {
+            if (raid == null || !Targeted(e)) return -1;
+            bool atEnd = e.Type != HlEv.BulwarkBash;
+            float x = atEnd ? e.X2 : e.X, y = atEnd ? e.Y2 : e.Y, z = atEnd ? e.Z2 : e.Z;
+            int best = -1; float bd = float.MaxValue;
+            for (int i = 0; i < raid.Mechs.Count; i++)
+            {
+                var m = raid.Mechs[i]; if (m.Dead) continue;
+                float dx = m.X - x, dy = m.Y - y, dz = m.Z - z, d = dx * dx + dy * dy * 0.25f + dz * dz;
+                if (d < bd) { bd = d; best = i; }
+            }
+            return best;
+        }
 
         // A partner's sound is heard only when it is a thing in the street: world-placed already, throwing a burst, or a hit, a death or a cast.
         public static bool PartnerHears(HlEv type, in Cue c) =>
@@ -161,6 +205,15 @@ namespace Hardlight.Runtime.Feel
 
         // World trauma falls off with distance from the camera's focus: full within 12 m, half at about 50 m.
         public static float Falloff(float metres) => metres <= 12f ? 1f : 1f / (1f + (metres - 12f) / 38f);
+    }
+
+    // Who knocked each enemy (Knock: A enemy, B mech), so its KnockImpact into a wall holds the frame only for that pilot.
+    public sealed class KnockLedger
+    {
+        readonly System.Collections.Generic.Dictionary<int, int> by = new System.Collections.Generic.Dictionary<int, int>();
+        public void Note(in HlEvent e) { if (e.Type == HlEv.Knock) by[e.A] = e.B; }
+        public int Knocker(int enemy) => by.TryGetValue(enemy, out var m) ? m : -1;
+        public void Clear() => by.Clear();
     }
 
     // Camera trauma (Squirrel Eiserloh's model): events add trauma, it drains, shake is trauma squared, so small

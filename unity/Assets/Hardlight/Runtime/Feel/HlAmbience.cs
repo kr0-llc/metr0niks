@@ -81,11 +81,12 @@ namespace Hardlight.Runtime.Feel
             if (feel == null || feel.Audio == null || city == null) return;
             float dt = Time.unscaledDeltaTime, breath = feel.Audio.Breath, master = feel.Audio.Master;
             var raid = runner.Raid;
-            bool live = raid != null && raid.State == RaidState.Playing && !runner.Paused && !raid.Mechs[0].Dead;
+            int me = raid != null ? Mathf.Clamp(runner.LocalIdx, 0, raid.Mechs.Count - 1) : 0;           // the mix follows my mech
+            bool live = raid != null && raid.State == RaidState.Playing && !runner.Paused && !raid.Mechs[me].Dead;
             float target = 0f; int wave = 0, alive = 0;
             if (live)
             {
-                var m = raid.Mechs[0]; wave = raid.Wave;
+                var m = raid.Mechs[me]; wave = raid.Wave;
                 float r2 = AmbientMix.CombatRange * AmbientMix.CombatRange;
                 foreach (var en in raid.Enemies)
                 {

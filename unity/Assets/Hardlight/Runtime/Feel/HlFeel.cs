@@ -30,6 +30,7 @@ namespace Hardlight.Runtime.Feel
         public GroundTells Tells { get; private set; }
         public HlDressing Dressing { get; private set; }
         readonly RateGate gate = new RateGate();
+        readonly KnockLedger knocks = new KnockLedger();             // who knocked each enemy: its wall impact holds only that pilot's frame
         Raid seenRaid;
 
         // hit-stop hold
@@ -71,8 +72,10 @@ namespace Hardlight.Runtime.Feel
         void OnSim(HlEvent e)
         {
             int local = Local;
-            var cue = FeelCues.For(e, local);                                     // a partner's own event: world burst and world sound only
-            bool partner = FeelCues.Partners(e, local);
+            knocks.Note(e);
+            int knocker = e.Type == HlEv.KnockImpact ? knocks.Knocker(e.A) : -1;
+            var cue = FeelCues.For(e, local, runner.Raid, knocker);               // a partner's own event: world burst and world sound only
+            bool partner = FeelCues.Partners(e, local, runner.Raid, knocker);
             Hud.Partner = partner;                                                // no stamp, impact frame, edge or toast for it, from any feel piece below
             try { Play(e, cue, partner); }
             finally { Hud.Partner = false; }
@@ -209,7 +212,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.Shot: return new Vector3(e.X2, e.Y2, e.Z2);
                 case HlEv.EnemyShot: case HlEv.EnemySpawn: case HlEv.Heavy: case HlEv.ScrapDropped: return new Vector3(e.X, e.Y, e.Z);
                 case HlEv.TickBeep: case HlEv.TickBoom: case HlEv.SniperHop: case HlEv.SniperCrouch: case HlEv.SniperLand:
-                case HlEv.MortarLaunch: case HlEv.MortarImpact: case HlEv.WinchHook: case HlEv.CrateDropped: case HlEv.CratePicked: return new Vector3(e.X, e.Y, e.Z);
+                case HlEv.MortarLaunch: case HlEv.MortarImpact: case HlEv.WinchHook: case HlEv.CrateDropped: case HlEv.CratePicked: case HlEv.PodTaken: return new Vector3(e.X, e.Y, e.Z);
                 case HlEv.EnemyHit: case HlEv.EnemyKilled: case HlEv.EnemyLanded: case HlEv.WalkerTell: case HlEv.WalkerCharge:
                 case HlEv.Knock: case HlEv.KnockImpact: case HlEv.Stagger: case HlEv.Marked:
                     foreach (var en in raid.Enemies) if (en.Id == e.A) return new Vector3(en.X, en.CentreY, en.Z);
@@ -266,7 +269,7 @@ namespace Hardlight.Runtime.Feel
             if (runner.Raid != seenRaid)
             {
                 seenRaid = runner.Raid;
-                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); Audio.StopHum(); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); holdT = 0; easeT = 0; RestoreMech();
+                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); knocks.Clear(); Audio.StopHum(); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); holdT = 0; easeT = 0; RestoreMech();
                 Dressing.Build(runner.Raid.District, runner.Seed);
                 if (runner.Chase != null) runner.Chase.Pitch = HlLook.StartPitch;
             }

@@ -153,7 +153,7 @@ namespace Hardlight.Runtime.Feel
             int boil = FeelSettings.Reduced ? 0 : (int)(t * 8f);          // the ink redraws itself eight times a second
             float R = HlTune.BlackoutRadius, H = R * BlackoutLook.DomeHeight;
             float vig = 0f; bool inside = false;
-            var m = raid.Mechs[0]; var camPos = runner.Cam != null ? runner.Cam.transform.position : new Vector3(m.X, m.Y, m.Z);
+            var m = raid.Mechs[Mathf.Clamp(runner.LocalIdx, 0, raid.Mechs.Count - 1)]; var camPos = runner.Cam != null ? runner.Cam.transform.position : new Vector3(m.X, m.Y, m.Z);
             for (int i = 0; i < domes.Count; i++)
             {
                 var d = domes[i]; bool on = i < n;

@@ -189,7 +189,7 @@ namespace Hardlight.Runtime.Feel
             if (appliedV2 != InkV2) { appliedV2 = InkV2; if (runner != null) runner.InkGrade(); }   // A/B in Play: the grade values follow the toggle
             Shader.SetGlobalVector(SkyId, SkyHaze);
             if (runner == null || runner.Actors == null || runner.Actors.Mechs.Count == 0) return;
-            var mv = runner.Actors.Mechs[0];
+            var mv = runner.Actors.Mechs[Mathf.Clamp(runner.LocalIdx, 0, runner.Actors.Mechs.Count - 1)];   // the see-through follows my mech, not the host's
             var feet = Vector3.Lerp(mv.Prev, mv.Cur, runner.Alpha);
             Shader.SetGlobalVector(FocusId, new Vector4(feet.x, feet.y + 5.5f, feet.z, SeeRadius));
             Shader.SetGlobalVector(FadeId, new Vector4(SeeThrough ? 1 : 0, SeeKeep, SeeStop, 0));

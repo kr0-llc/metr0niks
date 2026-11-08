@@ -37,12 +37,10 @@ namespace Hardlight.Runtime
         Color bgWas; bool fogWas;
         float reveal;                                // the hologram eases in over RevealTime instead of popping
         public const float RevealTime = 0.1f;        // kr0 2026-11-07: "it should open and close fast"; with the 0.12 s camera blend it reads as one snap
-        // The street materials of every district column, kept on open and put back on close. Closing used to set Override = null and call
-        // ApplyOverride, which re-meshes every column (about 0.8 s for one frame in the Editor). Restoring the kept arrays is a pointer swap.
-        // A chunk that breaks, falls or lands while the map is open re-meshes its columns, so the kept arrays may be stale: then close the old way.
-        readonly List<MeshRenderer> keptCols = new List<MeshRenderer>();
-        readonly List<Material[]> keptMats = new List<Material[]>();
-        bool gridMoved;
+        // The hologram goes on the district's columns through ColumnSwap, not DistrictView.Override: closing with Override = null re-meshed
+        // every column (about 0.8 s for one frame in the Editor). The swap puts the kept street materials back, and a column the district
+        // re-meshes while the map is open (a chunk broke, fell or landed) is re-kept and re-holo'd in LateUpdate, so the close never re-meshes.
+        readonly ColumnSwap swap = new ColumnSwap();
         public static double LastSetOpenMs { get; private set; }     // the Stopwatch on SetOpen (dev readout; a warning in the Editor past SlowSetOpenMs)
         public const double SlowSetOpenMs = 4.0;
         public const float DashLen = 3f, DashGap = 2f, DashWidth = 0.55f;
@@ -102,7 +100,7 @@ namespace Hardlight.Runtime
 
         public void OnEvent(in HlEvent e)
         {
-            if (e.Type == HlEv.ChunkBroken || e.Type == HlEv.ChunkFall || e.Type == HlEv.ChunkLanded) { BuildLoadLines(); if (Open) gridMoved = true; }
+            if (e.Type == HlEv.ChunkBroken || e.Type == HlEv.ChunkFall || e.Type == HlEv.ChunkLanded) BuildLoadLines();
             if (raid == null || Map == null) return;
             if (e.Type == HlEv.PowerCast)
             {
@@ -126,21 +124,14 @@ namespace Hardlight.Runtime
             if (open)
             {
                 reveal = 0f; netMat.SetFloat("_Reveal", 0f);
-                KeepStreetMaterials();
-                district.Override = netMat;
-                district.ApplyOverride();                                    // with an Override set this only swaps material arrays
+                swap.Begin(district.transform, netMat);
                 if (cam != null) { bgWas = cam.backgroundColor; cam.backgroundColor = new Color(0.025f, 0.07f, 0.09f); }
                 fogWas = RenderSettings.fog; RenderSettings.fog = false;
                 if (ink != null) ink.netsight = 1f;
             }
             else
             {
-                if (district.Override != null)
-                {
-                    district.Override = null;
-                    if (!RestoreStreetMaterials()) district.ApplyOverride();   // stale or missing: re-mesh, the old slow path
-                }
-                keptCols.Clear(); keptMats.Clear(); gridMoved = false;
+                swap.End();
                 if (cam != null && bgWas.a > 0) cam.backgroundColor = bgWas;
                 if (fogWas) RenderSettings.fog = true;
                 if (ink != null) ink.netsight = 0f;
@@ -152,30 +143,8 @@ namespace Hardlight.Runtime
 #endif
         }
 
-        // The district's column renderers (DistrictView names them "column x,z") and their street materials, before the hologram replaces them.
-        void KeepStreetMaterials()
-        {
-            keptCols.Clear(); keptMats.Clear(); gridMoved = false;
-            if (district.Override != null) return;                           // already overridden: nothing true to keep
-            var t = district.transform;
-            for (int i = 0; i < t.childCount; i++)
-            {
-                var c = t.GetChild(i);
-                if (!c.name.StartsWith("column ", System.StringComparison.Ordinal) || !c.TryGetComponent<MeshRenderer>(out var mr)) continue;
-                keptCols.Add(mr); keptMats.Add(mr.sharedMaterials);
-            }
-        }
-
-        bool RestoreStreetMaterials()
-        {
-            if (gridMoved || keptCols.Count == 0) return false;
-            int cols = 0; var t = district.transform;
-            for (int i = 0; i < t.childCount; i++) if (t.GetChild(i).name.StartsWith("column ", System.StringComparison.Ordinal)) cols++;
-            if (cols != keptCols.Count) return false;                         // a column was made or removed while open
-            for (int i = 0; i < keptCols.Count; i++) if (keptCols[i] == null || keptCols[i].sharedMaterials.Length != keptMats[i].Length) return false;
-            for (int i = 0; i < keptCols.Count; i++) keptCols[i].sharedMaterials = keptMats[i];
-            return true;
-        }
+        // A column the district re-meshed this frame came back with its street materials: keep those, put the hologram on again (before the frame draws).
+        void LateUpdate() { if (Open) swap.Sync(); }
 
         void SyncMarks(int n)
         {
@@ -302,5 +271,75 @@ namespace Hardlight.Runtime
 
         public static string Name(Power p) => p == Power.Blackout ? "BLACKOUT" : p == Power.Ping ? "PING" : p == Power.Decoy ? "DECOY" : p == Power.Supply ? "SUPPLY" : "";
         public static string Verb(Power p) => p == Power.Blackout ? "blind a circle" : p == Power.Ping ? "reveal and mark" : p == Power.Decoy ? "lure enemies" : p == Power.Supply ? "drop a pod" : "";
+    }
+
+    // Netsight's hologram on the district: every column renderer (DistrictView names them "column x,z") draws with one material while the map
+    // is open, and gets its own street materials back on close. Swapping material arrays costs about a millisecond; no mesh is rebuilt.
+    // Sync, once a frame while open, catches columns the district re-meshed or added (they come back with fresh street materials): those
+    // arrays are kept instead, so the close restores what the street looks like now. View-only: reads renderers, never the sim.
+    public sealed class ColumnSwap
+    {
+        readonly List<MeshRenderer> cols = new List<MeshRenderer>();
+        readonly List<Material[]> street = new List<Material[]>();
+        readonly HashSet<MeshRenderer> known = new HashSet<MeshRenderer>();
+        readonly Dictionary<int, Material[]> holo = new Dictionary<int, Material[]>();
+        Transform root; Material mat; int seenChildren = -1;
+        public bool On { get; private set; }
+        public int Columns => cols.Count;
+
+        public static bool IsColumn(Transform t) => t.name.StartsWith("column ", System.StringComparison.Ordinal);
+
+        public void Begin(Transform districtRoot, Material hologram)
+        {
+            End();
+            root = districtRoot; mat = hologram; On = true; seenChildren = -1;
+            Sync();
+        }
+
+        // Returns how many columns were (re)kept this call.
+        public int Sync()
+        {
+            if (!On || root == null) return 0;
+            if (root.childCount != seenChildren)
+            {
+                seenChildren = root.childCount;
+                for (int i = 0; i < root.childCount; i++)
+                {
+                    var c = root.GetChild(i);
+                    if (!IsColumn(c) || !c.TryGetComponent<MeshRenderer>(out var mr) || !known.Add(mr)) continue;
+                    cols.Add(mr); street.Add(null);
+                }
+            }
+            int n = 0;
+            for (int i = 0; i < cols.Count; i++)
+            {
+                var mr = cols[i]; if (mr == null) continue;
+                var first = mr.sharedMaterial;
+                if (street[i] != null && (first == mat || first == null)) continue;   // still the hologram (or nothing to draw)
+                street[i] = mr.sharedMaterials;                                      // fresh street materials: keep them
+                mr.sharedMaterials = Holo(street[i].Length);
+                n++;
+            }
+            return n;
+        }
+
+        // Put the street back. A column re-meshed since the last Sync already shows its street materials and is left alone.
+        public void End()
+        {
+            if (On)
+                for (int i = 0; i < cols.Count; i++)
+                {
+                    var mr = cols[i];
+                    if (mr != null && street[i] != null && mr.sharedMaterial == mat) mr.sharedMaterials = street[i];
+                }
+            cols.Clear(); street.Clear(); known.Clear(); On = false; root = null; seenChildren = -1;
+        }
+
+        Material[] Holo(int len)
+        {
+            if (holo.TryGetValue(len, out var a) && (len == 0 || a[0] == mat)) return a;
+            a = new Material[len]; for (int i = 0; i < len; i++) a[i] = mat;
+            return holo[len] = a;
+        }
     }
 }

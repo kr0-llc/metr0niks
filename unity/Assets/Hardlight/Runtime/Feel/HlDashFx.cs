@@ -107,9 +107,9 @@ namespace Hardlight.Runtime.Feel
         Vector3 HeadOf(Streak s)
         {
             var raid = runner.Raid;
-            if (s.Mech == 0 && runner.Actors != null && runner.Actors.Mechs.Count > 0)
+            if (s.Mech >= 0 && runner.Actors != null && s.Mech < runner.Actors.Mechs.Count)
             {
-                var mv = runner.Actors.Mechs[0];
+                var mv = runner.Actors.Mechs[s.Mech];                     // any pilot's streak rides that mech's interpolated view
                 var p = Vector3.Lerp(mv.Prev, mv.Cur, runner.Alpha);
                 return p + Vector3.up * (raid.Move.EyeHeight * 0.55f);
             }
