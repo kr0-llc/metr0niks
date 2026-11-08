@@ -63,7 +63,7 @@ namespace Hardlight.Runtime.Ui
             var pl = g.LastPlan;
             if (pl != null)
             {
-                int goal = LevelPlan.Goal(RulesProfile.Default, pl.Contract);
+                int goal = LevelPlan.Goal(r.Rules, pl.Contract);   // the rules the raid ran on
                 contract.text = $"<b>Contract</b> {(r.ContractDone ? "<color=#1aa89c>DONE</color>" : "<color=#ff4f9a>FAILED</color>")}: {LevelPlan.Progress(pl.Contract, r.ContractProgress, r.ContractGoal > 0 ? r.ContractGoal : goal)}\n" +
                                 $"<b>Condition:</b> {LevelPlan.Name(pl.Condition)}\n{LevelPlan.Desc(pl.Twist)}";
             }
