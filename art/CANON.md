@@ -63,6 +63,8 @@ Not canon yet. Do not use as reference.
 | Asset | Spec | Status | Lore ids |
 | --- | --- | --- | --- |
 | ASSET-042 | [Showcase kit cuts (signs, posters, ads, trim from canon sheets)](specs/ASSET-042-showcase-kit-cuts.md) | review | `place.the-city` |
+| ASSET-043 | [Hardlight part cards, the rest of the rack: fourteen item cards](specs/ASSET-043-hardlight-part-cards.md) | spec | `faction.crew` `frame.breaker` |
+| ASSET-044 | [Hardlight garage screen concept: one bay, one panel, three stats, shared contract](specs/ASSET-044-hardlight-garage-ui-concept.md) | review | `faction.crew` `frame.breaker` |
 
 ## Retired
 
