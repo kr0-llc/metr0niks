@@ -86,10 +86,10 @@ namespace Hardlight.Runtime.Ui
             {
                 float y = -10 - i * 70;
                 HlUi.Label(Panel, Bars[i].ToString().ToUpperInvariant(), 24, HlUi.Ink0, new Vector2(-PW / 2 + 130, y), new Vector2(220, 30), TextAnchor.MiddleLeft, true);
-                bars[i] = HlUi.MakeBar(Panel, "", new Vector2(-14, y - 30), PW - 90);
-                var track = (RectTransform)bars[i].Now.transform.parent; track.sizeDelta = new Vector2(PW - 90, 30);
-                bars[i].Value.fontSize = 18; bars[i].Value.rectTransform.anchoredPosition = new Vector2((PW - 90) / 2 - 80, 0);
-                signs[i] = HlUi.Label(Panel, "", 40, HlUi.Ink0, new Vector2(PW / 2 - 34, y - 30), new Vector2(40, 40), TextAnchor.MiddleCenter, true);
+                bars[i] = HlUi.MakeBar(Panel, "", new Vector2(-26, y - 30), PW - 130);
+                var track = (RectTransform)bars[i].Now.transform.parent; track.sizeDelta = new Vector2(PW - 130, 30);
+                bars[i].Value.fontSize = 18; bars[i].Value.rectTransform.anchoredPosition = new Vector2((PW - 130) / 2 - 116, 0);
+                signs[i] = HlUi.Label(Panel, "", 44, HlUi.Ink0, new Vector2(PW / 2 - 40, y - 30), new Vector2(44, 44), TextAnchor.MiddleCenter, true);
             }
             float below = -10 - Bars.Length * 70;
             action = HlUi.Button(Panel, "FIT", new Vector2(0, below - 26), new Vector2(280, 76), PInk.Pink, Act, 40);
@@ -330,7 +330,7 @@ namespace Hardlight.Runtime.Ui
             var t = b.GetComponentInChildren<Text>(); t.alignment = TextAnchor.MiddleLeft; t.text = $"<b>{(p == null ? "Empty" : p.Name)}</b>";
             t.rectTransform.anchoredPosition = new Vector2(46, 0); t.rectTransform.sizeDelta = new Vector2(PW - 210, RowH - 10);
             string state = fitted ? "fitted" : owned ? "owned" : !c.Unlocked(id) ? "<color=#c07a10>locked</color>" : s.Bank >= Parts.Price(p, c.Rules) ? $"<color=#ff4f9a><b>{Parts.Price(p, c.Rules)}</b></color>" : $"{Parts.Price(p, c.Rules)}";
-            HlUi.Label(b.transform, state, 22, HlUi.Dark, new Vector2((PW - 64) / 2 - 64, 0), new Vector2(110, RowH - 10), TextAnchor.MiddleRight);
+            HlUi.Label(b.transform, state, 22, HlUi.Dark, new Vector2((PW - 64) / 2 - 86, 0), new Vector2(110, RowH - 10), TextAnchor.MiddleRight);
             if (fitted && !sel) b.GetComponent<Image>().color = PInk.Hex("f6dfe8");
             return b;
         }

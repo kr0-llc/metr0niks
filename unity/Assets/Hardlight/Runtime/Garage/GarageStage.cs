@@ -10,8 +10,9 @@ namespace Hardlight.Runtime.Garage
     public sealed class GarageStage : MonoBehaviour
     {
         public const float Floor = 0f, WallH = 15.5f, BackZ = 18f, LeftX = -24f;
-        public static readonly Vector3 CamPos = new Vector3(11.5f, 11.6f, -22f), CamLook = new Vector3(-1.5f, 4.0f, 3f);
-        public const float CamYawShift = 11f;     // turns the view so the mech sits left of centre, clear of the refit panel
+        // concept ASSET-044 #1 (kr0 2026-11-08): the mech stands large on the left of the frame, the crew behind it
+        public static readonly Vector3 CamPos = new Vector3(6.5f, 7.4f, -13.5f), CamLook = new Vector3(0f, 3.6f, 0.5f);
+        public const float CamYawShift = 17f;     // turns the view so the mech sits left of centre, clear of the panel
         public const float CamFov = 52f;
 
         Transform r;
