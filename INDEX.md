@@ -103,6 +103,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [lore/INDEX.md](lore/INDEX.md) | Generated index of every lore entry: id, name, status, summary |
 | [tools/rag/index.mjs](tools/rag/index.mjs) | `npm run index:build` regenerates `art/CANON.md` and `lore/INDEX.md`; `index:check` flags stale |
 | [archive/art/README.md](archive/art/README.md) | Art archived from `art/` on 2026-11-03: City Lab previews and early themes |
+| [art/audits/2026-11-08-art-gap-audit.md](art/audits/2026-11-08-art-gap-audit.md) | Hardlight art gap audit (2026-11-08): pipeline spec to canon to mesh to view to clip, coverage matrix per unit, part, place and screen, ranked gaps, four questions for kr0 |
 | [art/characters/tick-drone/reference.html](art/characters/tick-drone/reference.html) | Tick drone: canon reference page |
 | [art/characters/enforcer/reference.html](art/characters/enforcer/reference.html) | Enforcer: canon reference page |
 | [art/reviews/hardlight-reference-r2.html](art/reviews/hardlight-reference-r2.html) | Tabbed artboard, round 2: fixes, 8 m, lore per unit, canon keeps (published https://claude.ai/artifact/7jrhJgdywMe5fuy18GAMpy) |

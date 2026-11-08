@@ -63,7 +63,23 @@ The GDD keeps it TBD (GDD-D27); kr0 said on Oct 28 to leave it for now. The draf
 
 ## 3. Open calls
 
-None open. kr0 answered every call on the Review Desk on 2026-11-06 (GDD-D80): the Uplink antenna, salvage crate, item checks, Netsight hand and legacy props are adopted into the GDD; the roster follow-ups are done (LORE-D3, D4). Later and dropped calls are below.
+kr0 answered every earlier call on the Review Desk on 2026-11-06 (GDD-D80). The calls below are from kr0's 2026-11-08 ask ("more pressure to make the players get to the other side of the map", "other mechanics to make the Hardlight prototype fun and more challenging"); the helipad extraction itself is GDD-D89 (Proposed) and the first raid is GDD-D90. Each is an idea, not a rule: a yes moves it into the GDD with a decision row. Cost is S (a day), M (a slice), L (several slices).
+
+### Pressure that moves the team across the map (architect, 2026-11-08)
+
+- **The wave is where you aren't.** Wave N still lands in band N, but the breather does not start until a living mech stands in band N: the HUD says "WAVE 3 · THE DECK" and the clock waits. The team cannot hold the plaza and let waves come to it, and the climb the GDD describes (Bands) becomes something the player does, not something the spawner does. Cost S (`BandOf`, `InBand` and `updateWave` exist; one gate and one HUD line).
+- **Overwatch sweep.** From wave 2, a State searchlight cone sweeps the band the team is in every 40 s; a mech lit for 2 s gets a drone pair dropped at its feet and a sniper perch picked on it. Standing in one spot for 40 s is a choice with a price, and the cone is readable from the chase camera. Cost M (a sim light cone, two events, a view).
+- **Pods and the crate land ahead.** Pods and the Elite that carries the salvage crate land on the nav path toward the pad, 40 to 85 m ahead of the team and never behind it. The heal you need is always a step further on, so the fight drifts east on its own. Cost S (`podNode` already filters by path length; add "ahead of the team"; `pickEliteSpawn` the same).
+- **Hack the uplink to open the boss wave.** The two uplink marks the generator already places (a deck pillar panel and the plaza plinth) become the keys to waves 3 and 5: a mech holds E at the uplink in the wave's band for 4 s before the wave drops, and the Elite guards it. It gives the band a reason, teaches where the next fight is, and fits the Krew's hack fiction without a new name. Cost M.
+- **The deck comes down at wave 3.** Ten seconds after wave 3 clears, the transit deck spans over the avenue creak and fall as one scripted collapse (the full 0.9 s warning, "SPAN DOWN"), leaving rubble where the team liked to camp. The centre stops being safe and the collapse rule is shown once per raid at full size. Cost M; risk: it spends the player's own weapon on a script, so it should be a sector condition, not every raid.
+- **The boss arrives from the pad.** The wave-5 boss lands on the pad and walks toward the team, as the GDD already says of the Warden; the fight happens on the way to the exit, and killing it opens the pad behind it. Cost S (`pickBossSpawn` to the pad node; the boss already has its own flow field).
+- **Standing still kills the combo.** The combo timer runs twice as fast while the mech has moved less than 6 m in the last 3 s, and Bandwidth gains need a moving mech. Chosen over a scrap tax: scrap is physical and a tax is unreadable, while the combo already has a meter the player watches. Cost S.
+
+### Fun and challenge, not about movement (architect, 2026-11-08)
+
+- **The cooked shot.** During the overheat lockout the heavy ring still runs, but only a Perfect fires: a cooked shot at 1.5 times damage that ends the lockout; a Good or a Miss adds 1 s to it. Heat becomes a bet the player can take instead of a wait, and the timing ring gets a high-stakes use. Cost S (`TimingRing.Judge` and `HeatLockout` exist).
+- **Tandem.** In co-op, a Perfect landed within 1.5 s of the partner's Perfect on the same enemy chains: the stagger holds 1 s longer and both pilots gain +5 Bandwidth. It gives two players a reason to call targets and makes the shared fight feel shared. Cost M (needs the partner-down slice first).
+- **Trace.** Every Netsight cast raises a Trace meter (+25, decays 2 a second); at 100 the State finds the hack: a sniper drops within 30 m of the caster and the map is jammed with static for 10 s. Netsight gets a cost beyond Bandwidth, casting in bursts is a risk, and "trace" is already an allowed genre word. Cost M.
 
 ## 4. Dropped, for the record
 

@@ -191,6 +191,84 @@
       "from": "reviewer",
       "added": "2026-11-08",
       "status": "open"
+    },
+    {
+      "id": "q-art-crew-frames",
+      "kind": "question",
+      "title": "Other crew frames in Hardlight",
+      "ask": "Every pilot is a Breaker with a pilot-coloured skin. Should Tim-o, Runner, Tender and Longshot become playable frames in Hardlight (about 8 Tripo parts and 2,000 CU each, plus rig code), or stay skins for now?",
+      "options": [
+        "Skins only for now",
+        "Tim-o next",
+        "All four, later",
+        "Other"
+      ],
+      "links": [
+        "art/audits/2026-11-08-art-gap-audit.md",
+        "art/CANON.md",
+        "unity/Assets/Hardlight/Runtime/TripoRig.cs"
+      ],
+      "from": "art-director",
+      "added": "2026-11-08",
+      "status": "open"
+    },
+    {
+      "id": "q-art-boss-sheet",
+      "kind": "question",
+      "title": "Reference sheet for the wave-3 boss",
+      "ask": "The Juggernaut boss has no sheet or lore entry; BossView invents a 16 m walker with a slam fist and chest core. Make a sheet from that (26 CU), or call it a scaled-up police walker and skip the sheet?",
+      "options": [
+        "Sheet it",
+        "Scaled walker, no sheet",
+        "Redesign first"
+      ],
+      "links": [
+        "art/audits/2026-11-08-art-gap-audit.md",
+        "unity/Assets/Hardlight/Runtime/EnemyViews/BossView.cs",
+        "art/characters/police-walker/reference.html"
+      ],
+      "from": "art-director",
+      "added": "2026-11-08",
+      "status": "open"
+    },
+    {
+      "id": "q-art-garage-npcs",
+      "kind": "question",
+      "title": "Dao, Dz33 and Spooky J in the garage",
+      "ask": "The garage crew are block figures. Put the three characters in as flat ink cut-outs from their canon sheets (0 CU), as Tripo meshes (3 runs, 720 CU), or keep the blocks?",
+      "options": [
+        "Ink cut-outs",
+        "Tripo meshes",
+        "Keep the blocks"
+      ],
+      "links": [
+        "art/audits/2026-11-08-art-gap-audit.md",
+        "art/characters/dao-mandela/reference.html",
+        "unity/Assets/Hardlight/Runtime/Garage/GarageCrew.cs"
+      ],
+      "from": "art-director",
+      "added": "2026-11-08",
+      "status": "open"
+    },
+    {
+      "id": "q-art-enemy-meshes",
+      "kind": "question",
+      "title": "Which primitive enemies get meshes first",
+      "ask": "Sniper, tick drone, Bulwark and the boss are primitives next to the Tripo walker and drone. Within one 2,000 CU week: Bulwark shield plus tick (about 500 CU), the sniper (about 1,000 CU), the paid-for props first (660 CU), or keep primitives and spend on tells?",
+      "options": [
+        "Bulwark and tick",
+        "Sniper",
+        "Props first",
+        "Keep primitives"
+      ],
+      "links": [
+        "art/audits/2026-11-08-art-gap-audit.md",
+        "art/spend.md",
+        "art/hardlight/meshes/v3/README.md"
+      ],
+      "from": "art-director",
+      "added": "2026-11-08",
+      "status": "open"
     }
 ]
 }

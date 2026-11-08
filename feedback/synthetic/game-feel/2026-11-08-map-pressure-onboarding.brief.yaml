@@ -1,0 +1,24 @@
+request_id: 2026-11-08-map-pressure-onboarding
+mode: audit
+question: >
+  kr0 (2026-11-08): "when we were playing we just stayed in the center. We need more pressure to make the players
+  get to the other side of the map. I want a mechanic where players have to get to the helipad H area to extract.
+  Suggest other mechanics to make it fun and more challenging. Suggest onboarding or clarity improvements so a new
+  player can start playing." Three questions: A. why do players stay in the centre (what the sim rewards);
+  B. helipad extraction as a pressure mechanic (perception-action, agency, quiet gaps, reward cadence, starting
+  numbers, what to measure); C. the first five minutes for a new player (the playtester's hands-on pass).
+scope:
+  - design/gdd.md#raid-rules
+  - design/gdd.md#the-district
+  - design/prototypes/hardlight.md
+  - unity/Assets/Hardlight/Sim/Raid.cs
+  - unity/Assets/Hardlight/Sim/RaidEnemies.cs
+  - unity/Assets/Hardlight/Gen/RaidGen.cs
+  - feedback/synthetic/qa/2026-11-08-playtester.md
+  - feedback/synthetic/2026-11-08-hardlight-state-review.md
+change_ref: b98a8af
+evidence:
+  - feedback/synthetic/qa/2026-11-08-playtester.md
+  - art/hardlight/playtest/2026-11-08/runs/
+  - art/hardlight/playtest/2026-11-08/ (20 stills, read through the playtester's descriptions; images not viewed)
+budget: { max_findings: 12 }

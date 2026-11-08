@@ -1,0 +1,397 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-08-map-pressure-onboarding",
+  "date": "2026-11-08",
+  "mode": "audit",
+  "brief": {
+    "path": "feedback/synthetic/game-feel/2026-11-08-map-pressure-onboarding.brief.yaml",
+    "change_ref": "b98a8af",
+    "budget": { "max_findings": 12 },
+    "questions": {
+      "A": "Why do players stay in the centre? Verdict: warn",
+      "B": "Helipad extraction as a pressure mechanic. Verdict: warn (ok with GF-4 to GF-7 built in)",
+      "C": "First five minutes for a new player. Verdict: warn (block for a public, unlocked build until GF-8 and GF-9 land)"
+    }
+  },
+  "inputs_read": [
+    { "path": "feedback/synthetic/game-feel/2026-11-08-map-pressure-onboarding.brief.yaml" },
+    { "path": "design/gdd.md#core-loop", "sha": "b98a8af" },
+    { "path": "design/gdd.md#raid-rules", "sha": "b98a8af" },
+    { "path": "design/gdd.md#controls-and-camera", "sha": "b98a8af" },
+    { "path": "design/gdd.md#netsight", "sha": "b98a8af" },
+    { "path": "design/gdd.md#the-district", "sha": "b98a8af" },
+    { "path": "design/gdd.md#player-journey-and-menus", "sha": "b98a8af" },
+    { "path": "design/gdd.md#feel", "sha": "b98a8af" },
+    { "path": "design/prototypes/hardlight.md", "sha": "b98a8af" },
+    { "path": "feedback/synthetic/qa/2026-11-08-playtester.md" },
+    { "path": "feedback/synthetic/2026-11-08-hardlight-state-review.md" },
+    { "path": "art/hardlight/playtest/2026-11-08/runs/ace-9-L3.json" },
+    { "path": "art/hardlight/playtest/2026-11-08/runs/ace-5-L1.json" },
+    { "path": "unity/Assets/Hardlight/Sim/Raid.cs", "sha": "b98a8af" },
+    { "path": "unity/Assets/Hardlight/Sim/HlRoster.cs", "sha": "b98a8af" },
+    { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "sha": "b98a8af" },
+    { "path": "unity/Assets/Hardlight/Sim/RaidEnemies.cs", "sha": "b98a8af" },
+    { "path": "unity/Assets/Hardlight/Sim/RaidPods.cs", "sha": "b98a8af" },
+    { "path": "unity/Assets/Hardlight/Sim/RaidRoster.cs", "sha": "b98a8af" },
+    { "path": "unity/Assets/Hardlight/Gen/RaidGen.cs", "sha": "b98a8af" },
+    { "path": "unity/Assets/Hardlight/Runtime/HlHud.cs", "sha": "b98a8af" },
+    { "path": "unity/Assets/Hardlight/Runtime/FirstRaidTip.cs", "sha": "b98a8af" },
+    { "path": "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs", "sha": "b98a8af" },
+    { "path": "unity/Assets/Core/Campaign/Parts.cs", "sha": "b98a8af" },
+    { "path": "BOARD.md", "sha": "b98a8af" }
+  ],
+  "verdict": "concerns",
+  "summary": "A warn: waves, pods, bosses and stragglers come to the mechs and Enter extracts anywhere: standing still is the best play. B warn: a helipad extract fits the fiction, but 50 to 95 s of walking is dead air unless enemies spawn ahead, the pad is seen from the start and the hold starts on the pad. C warn: five first-raid moments where a new player cannot tell what to do or why they were hit.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "Standing still is the best play: every system resolves toward the mechs and the extract is a key press anywhere",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/Raid.cs", "line": 794, "quote": "foreach (var q in Mechs) if (!q.Dead) goals.Add(Nav.NodeAt(q.X, q.Y, q.Z));" },
+        { "path": "unity/Assets/Hardlight/Sim/Raid.cs", "line": 649, "quote": "// first choice: a drop a mech can see (review M1, pacing). Wave 1 lands 40 to 90 m out in sight of the" },
+        { "path": "unity/Assets/Hardlight/Sim/Raid.cs", "line": 696, "quote": "// candidates to a mech, so a wave comes in at the band's near edge and not from the far corner. The band still decides where." },
+        { "path": "unity/Assets/Hardlight/Sim/RaidEnemies.cs", "line": 61, "quote": "// hit the cap). A marked ground enemy that has stayed farther than StragRange from every mech for StragAfter seconds is dropped in again" },
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 92, "quote": "public const float StragDropLo = 42f, StragDropHi = 72f;   // a straggler is dropped in again this far from a mech (was 28 to 48 in the 192 m district)" },
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 97, "quote": "public const float ScrapPick = 3f, ScrapPull = 30f;   // T scrapMagnet 3 x 6.25" },
+        { "path": "unity/Assets/Hardlight/Sim/Raid.cs", "line": 605, "quote": "if (inp.Has(PilotInput.Extract)) extractNow = true;" },
+        { "path": "unity/Assets/Hardlight/Sim/Raid.cs", "line": 613, "quote": "foreach (var s in Scraps) { var q = nearestPlayer(s.X, s.Z) ?? Mechs[0]; q.Scrap += s.Worth; }" },
+        { "path": "unity/Assets/Hardlight/Runtime/HlHud.cs", "line": 186, "quote": "Drop into the district. Hold the street, break the deck, survive five waves.\\nExtract with the scrap. Die and it is gone." },
+        { "path": "design/gdd.md", "line": 42, "quote": "the district climbs from the Undercity up to the podium in five bands. Wave N lands in band N, 60 to 100 m from the mechs along the nav path, so the raid climbs." }
+      ],
+      "recommendation": "Name the loop: stand in one place; the wave drops in sight 40 to 115 m away (pickSpawn) and walks the flow field whose only goals are the mech positions; whatever does not arrive is marked after 20 s (CloseInAfter), closes to 18 m (MarkedRange), and anything still 55 m out for 15 s is dropped in again 42 to 72 m from you (stragglerRecall); scrap magnets to your feet from 30 m; pods land 40 to 85 m along the path and cost nothing to ignore; wave 5 clears, Enter extracts where you stand and the floor scrap teleports to the nearest mech. Nothing in Sim reads MarkKind.Extract or Route past the insertion. The only movement the sim ever asks for is a pod, and the title card itself says 'Hold the street'. Fix (architect): give the raid one place that matters at the end (GF-4), make the band drops honest for waves 3 to 5 by spawning at the band and not the near edge (walkers march, drones fly, snipers perch; replace a straggler with a drone dropped ahead on the Route, not beside the team), and change the title card and first-raid tip from 'Hold the street' to 'Climb to the pad'.",
+      "routes_to": "architect",
+      "details": {
+        "question": "A",
+        "loop_level": "raid",
+        "beat": "waves 2 to 5 and the Extract prompt",
+        "dimension": "agency",
+        "risk": { "type": "disengagement", "player_moment": "We stood under the deck for five waves; the city came to us and we never saw the podium" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "curve": [
+          { "pull": "spawn in sight", "rule": "pickSpawn pass 0", "metres_from_mech": "70 to 115 along the path, 40 to 90 for wave 1", "file": "Raid.cs:653-672" },
+          { "pull": "band far away", "rule": "nearestShare", "metres_from_mech": "nearest quarter of the band's nodes", "file": "Raid.cs:697-709" },
+          { "pull": "dead air", "rule": "Marked after CloseInAfter 20 s or last 2", "metres_from_mech": "closes to MarkedRange 18", "file": "Raid.cs:580, HlTune.cs:78,89" },
+          { "pull": "straggler", "rule": "StragRange 55 for StragAfter 15 s, StragNear 35 for StragStall 25 s", "metres_from_mech": "redropped 42 to 72", "file": "RaidEnemies.cs:63-76" },
+          { "pull": "scrap", "rule": "ScrapPull", "metres_from_mech": "30", "file": "HlTune.cs:97" },
+          { "pull": "extract", "rule": "Enter or 6 s timer, anywhere", "metres_from_mech": "0", "file": "Raid.cs:593-618" }
+        ],
+        "knobs": [
+          { "param": "first-raid copy", "file": "unity/Assets/Hardlight/Runtime/HlHud.cs", "now": "Hold the street, break the deck, survive five waves.", "try": "Break the deck, climb to the pad, survive five waves." },
+          { "param": "straggler redeploy spot", "file": "unity/Assets/Hardlight/Sim/RaidEnemies.cs", "now": "pickNear: 42 to 72 m from a mech in sight", "try": "a drone dropped 50 to 80 m ahead on Level.Route toward the pad" },
+          { "param": "SpawnMaxPath fallback for waves 3 to 5", "file": "unity/Assets/Hardlight/Sim/Raid.cs", "now": "nearestShare drops at the band's near edge", "try": "drop anywhere in the band and let the enemy march; redeploy only if no route" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "The podium finale cannot happen: wave 5 and its boss come down to wherever the team stands",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 500, "quote": "Wave N lands in band N, so the raid climbs; the finale at level 5 is the open arena at the top, where the Warden fights." },
+        { "path": "unity/Assets/Hardlight/Sim/Raid.cs", "line": 659, "quote": "if (!first && Nav.PathMetres(Flow, n) > HlTune.SpawnMaxPath) continue;" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidRoster.cs", "line": 110, "quote": "int n = pickSpawn(BandOf(Wave), true);" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidEnemies.cs", "line": 75, "quote": "RedeployFar++; if (b.Elite) EliteFar++; redeploy(b, b.Kind == EnemyKind.Boss ? pickBossNear() : b.Elite ? pickEliteNear() : pickNear(true));" },
+        { "path": "art/hardlight/playtest/2026-11-08/runs/ace-9-L3.json", "line": 39, "quote": "\"redeploys\": {\n    \"unstuck\": 3,\n    \"stall\": 3,\n    \"far\": 1" },
+        { "path": "feedback/synthetic/2026-11-08-hardlight-state-review.md", "line": 35, "quote": "the pillar \"each level adds one new enemy\" is not felt, and level 5 has no finale." }
+      ],
+      "recommendation": "The podium (band 5) starts about 210 to 230 m east of the insertion; from the avenue every podium node is past SpawnMaxPath 115, so pass 0 and 1 fail and nearestShare drops wave 5 and the boss at the civic strip's edge, and the straggler rule brings even the boss down to 42 to 72 m from the team. The GDD's arena fight is unreachable by design. Fix: the boss of wave 5 (and later the Warden) never takes the straggler recall; it holds the plaza and the raid cannot end until it is dead, so the team must go up. Pair it with GF-4 so the pad is the reason to be up there anyway.",
+      "routes_to": "architect",
+      "details": {
+        "question": "A",
+        "loop_level": "raid",
+        "beat": "wave 5 boss drop",
+        "dimension": "escalation",
+        "risk": { "type": "disengagement", "player_moment": "The final boss walked down the ramp to meet me on the same street as wave 1" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "stragglerRecall for Boss", "file": "unity/Assets/Hardlight/Sim/RaidEnemies.cs", "now": "the boss too: pickBossNear after StragAfter 15 s", "try": "exempt the boss on wave 5; it holds band 5" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "Nothing asks the team to move more than 60 m: pods are the one ask, and ignoring them costs nothing",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 113, "quote": "public const float PodPathLo = 40f, PodPathHi = 85f, PodTake = 4.4f;   // x1.5 with the bigger district" },
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 115, "quote": "public const float PodGrabNear = 0f;       // a healthy drone also grabs a pod nearer to it than to any mech within this; 0 = off (tuned: at 20 m enemies stole about 55%)" },
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 71, "quote": "public const float DroneSight = 10f * LenK, DroneRange = 6.5f * LenK, DroneFireEvery = 2.2f;" },
+        { "path": "unity/Assets/Hardlight/Sim/RaidEnemies.cs", "line": 161, "quote": "float range = b.Marked ? HlTune.MarkedRange : Move.DroneRange;" },
+        { "path": "art/hardlight/playtest/2026-11-08/runs/ace-9-L3.json", "line": 88, "quote": "\"spawned\": 10,\n    \"taken\": 3,\n    \"stolenByEnemies\": 5," }
+      ],
+      "recommendation": "Drones hold at 40 m and strafe, walkers come at 2.4 m/s, pods land 40 to 85 m along the path and the drone steal rule is off (PodGrabNear 0), so the ace took 3 of 10 pods and lost nothing it needed. A move is never required; it is at most a trade. If kr0 wants the team to cross the district, the sim needs something that is only on the far side: the pad (GF-4), a scrap cache at the vault mark, or a boss that holds the plaza (GF-2). Not a new pod rule: more pods near the team keep the team where it is.",
+      "routes_to": "architect",
+      "details": {
+        "question": "A",
+        "loop_level": "minute",
+        "beat": "mid-wave, a pod marker lands",
+        "dimension": "reward_cadence",
+        "risk": { "type": "disengagement", "player_moment": "A pod landed 70 m away behind three drones; I shrugged and kept shooting" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "high",
+      "title": "Helipad extract: right idea, chore risk; 50 to 95 s of walking must be seen, hunted and paid",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Gen/RaidGen.cs", "line": 33, "quote": "//   insertion on the west edge   uplink, on-ramp up to the deck   skybridge      plaza, vault, extraction pad" },
+        { "path": "unity/Assets/Hardlight/Gen/RaidGen.cs", "line": 280, "quote": "int pS = 36, padZ = insertSt == streets[0] ? D - pS - 6 : 6, padX = L - pS - 4, po = (pS - 24) / 2;" },
+        { "path": "unity/Assets/Hardlight/Gen/RaidGen.cs", "line": 290, "quote": "AddMark(MarkKind.Extract, padX + pS / 2, PodY, padZ + pS / 2);" },
+        { "path": "unity/Assets/Hardlight/Gen/RaidGen.cs", "line": 289, "quote": "Box(padX + c[0], PodY, padZ + c[1], 1, 3, 1, Ink.NeonPink);" },
+        { "path": "design/prototypes/hardlight.md", "line": 22, "quote": "| Mech top speed | about 8 m/s, reached in 0.4 to 0.6 s |" },
+        { "path": "feedback/synthetic/qa/2026-11-08-playtester.md", "line": 26, "quote": "| 1 | 2 of 6 (s5, s6) | 5, 5, 4, 4 | walker-ram 254, orb 154, sniper 20 | 1.0 | 57 P / 37 M = 61 % | 687 / 380 | 18-25 |" },
+        { "path": "art/hardlight/playtest/2026-11-08/runs/ace-9-L3.json", "line": 27, "quote": "\"longestQuietGapSec\": 24.983," },
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 89, "quote": "public const float CloseInAfter = 20f;      // seconds after the last drop that every enemy still alive is marked and closes in (dead air, QA pass 2026-11-03)" }
+      ],
+      "recommendation": "The generator already puts the pad in the corner diagonally opposite the insertion street (x 378, z 24 or 312) and a Route to it; only the sim ignores both. Distances at 8 m/s: insertion to pad about 445 m straight, 700 to 800 m along the Route (ramp, deck, skybridge, plaza, walkway): 90 to 100 s walking, 75 to 80 s with dashes; from the avenue centre about 400 m, 50 s; from the plaza 300 m, 38 s. Today's longest quiet gap is already 18 to 67 s and the team already added CloseInAfter against dead air, so a plain walk doubles the game's known weakness. Perceivable: 3 m pink posts are invisible at 400 m; the pad needs a 20 m beacon column seen from the insertion and the MarkKind.Extract mark on the Netsight map with a distance read-out. Interpretable: one prompt in the pod-marker language, 'LIFT INBOUND. GET TO THE PAD. 312 M', under the wave counter. Timely: no global countdown; the hold starts when the first mech steps inside the 36 m pad (within 18 m of the mark). Starting numbers: trickle begins 8 s after wave 5 clears (one breath); one drone every 8 s dropped 50 to 80 m AHEAD on the Route in sight, cap 4 alive; one sniper perched on the civic strip when the team passes AvB; no walkers in the trickle (2.4 m/s never catches 8 m/s: dead air behind you). Pad hold 20 s: 2 drones and 1 walker every 10 s, cap 6, the last 2 marked; the lift lands at 20 s and leaves at 25 s; Enter boards early once it has landed. Scrap breadcrumbs: 3 to 5 cubes at each Route waypoint from the ramp top on (20 to 30 scrap, 3 to 5 % of a raid), a trail not a payoff. Measure in the ace runs (GF-7 lists it).",
+      "routes_to": "architect",
+      "details": {
+        "question": "B",
+        "loop_level": "raid",
+        "beat": "wave 5 cleared to Extracted",
+        "dimension": "downtime",
+        "risk": { "type": "disengagement", "player_moment": "The last enemy died, the game said go to H, and I walked for a minute and a half with nothing happening" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "from": "insertion (9, insertSt+10)", "to": "pad centre (378, padZ+18)", "straight_m": 445, "route_m": "700 to 800", "walk_s_at_8": "90 to 100", "with_dashes_s": "75 to 80" },
+          { "from": "avenue centre under the deck (x 120)", "to": "pad", "straight_m": 330, "route_m": "about 400", "walk_s_at_8": 50 },
+          { "from": "plaza entrance (podX, pc)", "to": "pad", "straight_m": 200, "route_m": "about 300", "walk_s_at_8": 38 },
+          { "phase": "breath", "s": 8, "spawns": "none" },
+          { "phase": "walk trickle", "rate": "1 drone / 8 s ahead on the Route, cap 4; 1 sniper at AvB", "s": "50 to 95" },
+          { "phase": "pad hold", "s": 20, "rate": "2 drones + 1 walker / 10 s, cap 6", "then": "lift lands 20 s, leaves 25 s, Enter boards early" }
+        ],
+        "knobs": [
+          { "param": "pad beacon height", "file": "unity/Assets/Hardlight/Gen/RaidGen.cs", "now": "4 corner posts 3 m, NeonPink", "try": "a 20 m light column at the Extract mark, view-side; the map shows the mark" },
+          { "param": "trickle spawn", "file": "unity/Assets/Hardlight/Sim/Raid.cs", "now": "none (Done waits ExtractDelay)", "try": "1 drone / 8 s at the next Route waypoint 50 to 80 m ahead, in LOS, cap 4" },
+          { "param": "hold start", "file": "unity/Assets/Hardlight/Sim/Raid.cs", "now": "n/a", "try": "first mech within 18 m of the Extract mark; 20 s; lift leaves at 25 s" },
+          { "param": "route scrap", "file": "unity/Assets/Hardlight/Sim/RaidItems.cs", "now": "none", "try": "3 to 5 cubes per Route waypoint from the ramp top, 20 to 30 scrap in all" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "Spawns behind a running mech are non-events: the trickle must come from ahead and the straggler recall must pause",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 67, "quote": "public const float DroneHp = 60f, DroneSpeed = 2.4f * SpeedK, DroneRadius = 1.6f, DroneHover = 8f;" },
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 79, "quote": "public const float WalkerHp = 160f, WalkerSpeed = 1.3f * SpeedK, WalkerRadius = 2.6f, WalkerHeight = 7f;" },
+        { "path": "unity/Assets/Hardlight/Sim/HlRoster.cs", "line": 14, "quote": "public const float SniperRangeLo = 33f, SniperRangeHi = 102f;   // a perch is picked this far from the mech it hunts" },
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 90, "quote": "public const float StragRange = 55f, StragAfter = 15f;   // a marked walker, Bulwark, sniper or boss this far from every mech for this long is dropped in again near them" }
+      ],
+      "recommendation": "A drone flies at 4.4 m/s and a walker at 2.4 m/s against a mech at 8 m/s, so a walk enemy dropped beside or behind the team is passed in seconds and becomes a marked straggler that the recall teleports next to you: the walk turns back into the standing fight of GF-1. During the lift phase: spawn only at Route waypoints ahead (the next one 50 to 80 m on, in sight), use snipers on the civic strip and podium roofs (they out-range a running mech and ask for a Ping), and switch the straggler recall off until the team is on the pad. Feel check: an enemy ahead reads as a gate ('clear it to pass'); an enemy behind reads as noise.",
+      "routes_to": "architect",
+      "details": {
+        "question": "B",
+        "loop_level": "minute",
+        "beat": "the walk from the plaza to the pad",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "Drones kept appearing behind me and I just kept running; none of them mattered" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "stragglerRecall during the lift phase", "file": "unity/Assets/Hardlight/Sim/RaidEnemies.cs", "now": "always on for marked ground enemies", "try": "off while the pad phase runs and no mech is on the pad" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "Keep the Extract-or-Overtime card, but at the pad: Overtime becomes 'hold the pad for wave 6'",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/2026-11-08-playtester.md", "line": 54, "quote": "**Best:** the extract-or-Overtime card after wave 5. Keep, risk, the next wave and a timer, read in one glance" },
+        { "path": "design/gdd.md", "line": 539, "quote": "after wave 5, two buttons, Extract (Enter or R) and Overtime (F), with a 6 s countdown that extracts when it runs out." },
+        { "path": "design/gdd.md", "line": 57, "quote": "On extract, scrap cubes still on the floor go to the nearest living mech, scrap is banked and the next level opens." }
+      ],
+      "recommendation": "Do not put the 6 s card at wave 5 clear and then a walk and then a hold: that is three waits in a row and the card's 'decide now' tension dies in the walk. Move the card to the moment the lift lands: Enter boards (extract), F waves it off and holds the pad for Overtime (wave 6 fought on the pad at x1.5 scrap, the lift circles back when it clears). The best moment of the build stays, and now the choice is made standing on the prize with enemies in view. Scrap on the floor still goes to the nearest mech on extract; note that cubes left behind on the street 400 m back will teleport, which is fine (GF-4's breadcrumbs are small). This is a rule change: GDD Extract and Overtime lines; kr0 decides.",
+      "routes_to": "kr0",
+      "details": {
+        "question": "B",
+        "loop_level": "raid",
+        "beat": "the lift lands",
+        "dimension": "agency",
+        "risk": { "type": "disengagement", "player_moment": "I chose Overtime on the card, then walked for a minute before anything happened" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "ChooseTime and where the prompt opens", "file": "unity/Assets/Hardlight/Sim/Raid.cs", "now": "beginChoose at wave 5 clear, 6 s, anywhere", "try": "beginChoose when the lift lands; Enter boards, F holds the pad for Overtime" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "Co-op on the pad needs a wait rule, and the playtester needs a travel metric before anyone tunes the walk",
+      "evidence": [
+        { "path": "design/gdd.md", "line": 104, "quote": "A mech that is down when the team extracts still banks the scrap it picked up." },
+        { "path": "feedback/synthetic/2026-11-08-hardlight-state-review.md", "line": 13, "quote": "**Not built.** No `revive`, `respawn`, `survivor` or spectate anywhere in `Hardlight/` or `Core/`." },
+        { "path": "art/hardlight/playtest/2026-11-08/runs/ace-5-L1.json", "line": 28, "quote": "\"longestQuietGapWithEnemiesSec\": 25.35," },
+        { "path": "feedback/synthetic/qa/2026-11-08-playtester.md", "line": 71, "quote": "Not checked: the two-player loopback (time)." }
+      ],
+      "recommendation": "Fairness: the lift waits up to 15 s past its 25 s mark while a living mech is within 40 m of the pad; a dead partner banks as the GDD says. A living mech off the pad at lift-off is kr0's call (left behind as a death for that mech, or it banks what it holds); say it on the prompt either way. Measurement, before tuning: the run JSON has no distance field today. Add per mech: metres travelled, max distance from the insertion, seconds from WaveCleared(5) to Extracted, longest gap with no enemy within 60 m during the lift phase, damage taken in the lift phase as a share of the raid. Targets to start: lift phase 60 to 110 s from the avenue, red above 150; no gap over 12 s; lift-phase damage 10 to 20 % of the raid; L1 ace extract rate not below today's 2 of 6 (measured after the QA-3 and QA-4 fixes); max distance from insertion over 350 m in every extracted run.",
+      "routes_to": "architect",
+      "details": {
+        "question": "B",
+        "loop_level": "campaign",
+        "beat": "lift-off with a partner still running",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "My partner lifted off while I was 30 m from the pad and my scrap was gone" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "lift wait", "file": "unity/Assets/Hardlight/Sim/Raid.cs", "now": "n/a", "try": "+15 s while a living mech is within 40 m" },
+          { "param": "run metrics", "file": "unity/Assets/Hardlight/Tests/HardlightQAKiterTests.cs", "now": "no travel or distance field", "try": "metres travelled, max distance from insertion, lift-phase seconds and quiet gap" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "high",
+      "title": "Moment 1, 0 to 23 s: a new player who stands still dies with 0 dealt and is never told to move",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/2026-11-08-playtester.md", "line": 38, "quote": "my first hands-on raid died at 23 s with 0 dealt (`09-death-burst.jpg`, `10-report-destroyed.jpg`). Good for a mover, harsh for a first raid." },
+        { "path": "feedback/synthetic/qa/2026-11-08-playtester.md", "line": 9, "quote": "The game punishes standing still hard: 42 armour in 4 s at L1 wave 1." },
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 75, "quote": "public const float OpeningGrace = 6f;" },
+        { "path": "feedback/synthetic/qa/2026-11-08-playtester.md", "line": 45, "quote": "drone orbs read pastel pink, the crew colour.** Pixel read on `08-orbs-read-pink.jpg`: #fec5d3." },
+        { "path": "unity/Assets/Hardlight/Runtime/FirstRaidTip.cs", "line": 16, "quote": "\"Clear 5 waves, then ENTER extracts.\" + Nl + \"H hides this\";" },
+        { "path": "feedback/synthetic/2026-11-08-hardlight-state-review.md", "line": 37, "quote": "**The first raid is the cliff.**" }
+      ],
+      "recommendation": "Three drones at 7 damage every 2.2 s after a 6 s grace is 42 armour in 4 s on a 100 bar, the orbs are the crew's own pink so they do not read as a threat, and the only tutorial text lists keys and never says the one thing that saves you: move. Smallest fixes, in order: (1) the first-raid tip's last line becomes 'Orbs are slow: keep walking' (text); (2) a one-shot toast on the first DroneTell of the player's first raid, 'ORB INCOMING: SIDESTEP' (HUD, reuses the tip's PlayerPrefs flag); (3) UX-1, orbs dark red with a black rim (tell); (4) wave 1 of level 1 drops 2 drones or DroneFireEvery 2.8 for that wave only (level, kr0's call, already proposed by QA-4). A player should never die before their first kill without having been told why.",
+      "routes_to": "implementer",
+      "details": {
+        "question": "C",
+        "loop_level": "second",
+        "beat": "first raid, 6 to 23 s",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "Pink lights came at me, I was dead before I fired, and I do not know what I did wrong" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 0, "on_theme": 1, "fair": 1 },
+        "knobs": [
+          { "param": "FirstRaidTip.Text last line", "file": "unity/Assets/Hardlight/Runtime/FirstRaidTip.cs", "now": "Clear 5 waves, then ENTER extracts.", "try": "Orbs are slow: keep walking. Clear 5 waves, then ENTER extracts." },
+          { "param": "DroneFireEvery, L1 wave 1", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": 2.2, "try": 2.8 },
+          { "param": "orb emission", "file": "unity/Assets/Hardlight/Runtime/ActorViews.cs", "now": "GovGlow x3 (reads #fec5d3)", "try": "x1.3, dark red core, ink rim" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "high",
+      "title": "Moment 2, the footer lies and a refused dash is silent: a treads mech pressing Shift gets nothing",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/HlHud.cs", "line": 175, "quote": "help = Label(combatRoot, \"WASD WALK  ·  MOUSE AIM  ·  LMB MINIGUN  ·  RMB HOLD, RELEASE ON THE RING: HEAVY  ·  SHIFT DASH  ·  SPACE JETS  ·  F9 AUTOPILOT  ·  ESC PAUSE\"," },
+        { "path": "unity/Assets/Hardlight/Sim/Raid.cs", "line": 273, "quote": "else if ((pressed & PilotInput.Dash) != 0 && !p.Stats.NoDash && p.ShoveT <= 0 && p.DashCue <= 0)" },
+        { "path": "unity/Assets/Hardlight/Runtime/HlHud.cs", "line": 228, "quote": "case HlEv.DashDenied: Toast(e.B == 2 ? \"Overheated: no dash\" : e.B == 1 ? $\"Dash cooling: {e.V:0.0} s\" : \"Air dash used: land first\"); refuseFlash = 1f; break;" },
+        { "path": "feedback/synthetic/qa/2026-11-08-playtester.md", "line": 44, "quote": "A tank player presses Shift and nothing happens, with no reason given. Breaks *feedback for refused actions*." }
+      ],
+      "recommendation": "The footer is one fixed string, so it names the minigun and the dash whatever is fitted, and it advertises F9 AUTOPILOT to a new player. Worse, the DashDenied branch is also guarded by !NoDash, so a Siege-treads mech emits no event at all: the one refusal the HUD cannot explain is the one that happens on every press. Smallest fix: build the footer from the loadout as the pause already does and drop F9 from it (HUD); emit DashDenied with a new reason code 4 when NoDash and toast 'No dash: Siege treads' (Sim, one line, plus the HUD case); same for JetDenied. A silent refused action is the fastest way to teach a player the game is broken.",
+      "routes_to": "implementer",
+      "details": {
+        "question": "C",
+        "loop_level": "second",
+        "beat": "first Shift press with treads fitted",
+        "dimension": "feedback_juice",
+        "risk": { "type": "frustration", "player_moment": "The screen says SHIFT DASH, I press Shift, nothing happens, and I think the key is broken" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "DashDenied reason for NoDash", "file": "unity/Assets/Hardlight/Sim/Raid.cs", "now": "no event when Stats.NoDash", "try": "Emit DashDenied B=4; HUD toasts 'No dash: Siege treads'" },
+          { "param": "footer text", "file": "unity/Assets/Hardlight/Runtime/HlHud.cs", "now": "fixed string with MINIGUN, SHIFT DASH, F9 AUTOPILOT", "try": "built from Loadout: gun name, heavy name, dash or 'no dash (treads)'; no F9" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-10",
+      "severity": "medium",
+      "title": "Moment 3, the shotgun is a trap first buy: its 30 m range is shorter than where every drone stands",
+      "evidence": [
+        { "path": "unity/Assets/Core/Campaign/Parts.cs", "line": 36, "quote": "Desc = \"Six pellets in a wide blast every 0.55 s. Brutal inside 30 m, weak past it, hot.\"" },
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 142, "quote": "ShotgunRange = 30f, ShotgunHeat = 16f, ShotgunStruct = 1.5f;" },
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 71, "quote": "DroneRange = 6.5f * LenK, DroneFireEvery = 2.2f;" },
+        { "path": "feedback/synthetic/qa/2026-11-08-playtester.md", "line": 39, "quote": "it dealt 0 at 40 m in my L1 raid; the shotgun bot (seed 8) dies on wave 2 at L3 and L5. The drones that kill you hover 30-65 m away." },
+        { "path": "feedback/synthetic/qa/2026-11-08-playtester.md", "line": 55, "quote": "I bought the shotgun the garage offered, walked out, fired at a drone 40 m away for 0 damage, and was dead at 23 s. The footer still said MINIGUN" }
+      ],
+      "recommendation": "The card does say 'inside 30 m', but an unmarked drone holds at DroneRange 40.6 m and only the last two of a wave close to 18 m, so a shotgun player's gun does nothing to the enemy that is shooting them for most of wave 1, and the garage's three bars (Armour, Speed, Heat) have no range bar to show it. Smallest fix: a red warning line on the card, 'Drones hold at 40 m: close in or pair with a long heavy' (text); a 'Reach' chip in the garage when the part changes it; or ShotgunRange 45 so the first shot at a hovering drone lands (number, architect). The shotgun's wave-2 deaths at L3 and L5 are the same trap at a higher price.",
+      "routes_to": "architect",
+      "details": {
+        "question": "C",
+        "loop_level": "minute",
+        "beat": "garage first buy, then wave 1",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I spent my scrap on the gun the shop pushed and it hit nothing" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "shotgun card warning", "file": "unity/Assets/Core/Campaign/Parts.cs", "now": "Brutal inside 30 m, weak past it, hot.", "try": "add: Drones hold at 40 m. Close in." },
+          { "param": "ShotgunRange", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": 30, "try": 45 }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-11",
+      "severity": "medium",
+      "title": "Moment 4, '40 > 34 Bandwidth' and a 'BANDWIDTH 0' bar with no sentence anywhere saying what Bandwidth is",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs", "line": 303, "quote": "static string CostText(Power p, int mk) => mk >= 3 ? $\"{Bandwidth.Cost(p, mk):0} Bandwidth\" : $\"{Bandwidth.Cost(p, mk):0} > {Bandwidth.Cost(p, mk + 1):0} Bandwidth\";" },
+        { "path": "unity/Assets/Hardlight/Runtime/HlHud.cs", "line": 333, "quote": "if ((int)bwv != shownBw) { shownBw = (int)bwv; bwLabel.text = $\"BANDWIDTH {shownBw}\"; }" },
+        { "path": "feedback/synthetic/qa/2026-11-08-playtester.md", "line": 48, "quote": "The hand panel says \"40 > 34 Bandwidth\" with no \"Mk II\"." },
+        { "path": "design/gdd.md", "line": 251, "quote": "There is no passive fill. Gains: Perfect +10 (only when the heavy hits an enemy or a chunk), walker kill +5, drone kill +2, chunk break +2." }
+      ],
+      "recommendation": "The garage shows a cost and an arrow to a number with no label, and the raid shows an empty bar called BANDWIDTH; nothing in the garage, briefing, tip or HUD says it is earned by Perfects and kills and spent on casts. A new player reads '40 > 34' as a comparison and the bar as broken. Smallest fix (text): '40 Bandwidth · Mk II 34' in the hand panel, and one line under the hand title: 'Bandwidth: +10 a Perfect, +5 a walker, +2 a drone. Spend it in Netsight (Tab).' In the raid, pulse the bar with '+10' on each gain (the GDD already asks for a pulse on every gain).",
+      "routes_to": "implementer",
+      "details": {
+        "question": "C",
+        "loop_level": "campaign",
+        "beat": "garage, Netsight hand panel; first minute of the raid",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "What is 40 > 34, and why is my BANDWIDTH bar empty?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "CostText", "file": "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs", "now": "40 > 34 Bandwidth", "try": "40 Bandwidth · Mk II 34" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-12",
+      "severity": "medium",
+      "title": "Moment 5, the HUD never says what to do, and the map that would show it is covered by the street HUD",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/HlHud.cs", "line": 313, "quote": "wave.text = r.Wave == 0 ? \"GET READY\" : r.Done ? \"EXTRACTING\" : $\"WAVE {r.Wave}/{RulesProfile.Default.Waves.Length}   ·   {left} LEFT\"; }" },
+        { "path": "design/prototypes/hardlight.md", "line": 61, "quote": "a top-centre strip shows for 3 s at each contract step and when it is done; the condition is a small chip." },
+        { "path": "feedback/synthetic/qa/2026-11-08-playtester.md", "line": 46, "quote": "Armour, heat, boss bar, pods strip, scrap and Ping card cover about a third of the map (`12`, `13`, `15`)." },
+        { "path": "design/gdd.md", "line": 246, "quote": "While it is open the mech braces: it cannot move or fire and takes half damage." }
+      ],
+      "recommendation": "The only standing instruction in the raid is 'WAVE 1/5 · 3 LEFT'; the briefing is gone and the contract strip lasts 3 s. For the helipad raid this gets worse: the pad, the route and the distance belong on the Netsight map, and a third of that map is under the armour bar, boss bar, pods strip and Ping card while the mech stands braced and vulnerable. Smallest fixes: one objective line under the wave counter that changes with the phase ('CLEAR THE WAVE · 3 LEFT', then 'GET TO THE PAD · 312 M', then 'HOLD THE PAD · 0:20'); hide the combat HUD and the boss bar while the map is open (UX-2); one label per pod. Both are HUD only.",
+      "routes_to": "implementer",
+      "details": {
+        "question": "C",
+        "loop_level": "minute",
+        "beat": "any moment the player asks 'what now?' and opens Tab",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I opened the map to find out where to go and the armour bar was over the place I needed to see" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "combat HUD while InMap", "file": "unity/Assets/Hardlight/Runtime/HlHud.cs", "now": "drawn over the map", "try": "hidden while m.InMap, boss bar included" },
+          { "param": "objective line", "file": "unity/Assets/Hardlight/Runtime/HlHud.cs", "now": "none", "try": "phase text under the wave counter with distance to the pad" }
+        ],
+        "basis": "capture"
+      }
+    }
+  ],
+  "not_checked": [
+    "Any capture of a team actually staying in the centre: kr0's observation is taken as given; no position log exists in the run JSON (GF-7 asks for one)",
+    "The 20 playtest stills themselves (images not viewable here; read through the playtester's descriptions)",
+    "Co-op two-house play, the Overtime vote and the room lobby return (state review)",
+    "Alternative pressure mechanics beyond the three named in GF-1 to GF-3 (a lockdown sweep from the west edge, a vault scrap cache at MarkKind.Vault, an uplink spike that calls the boss): each is a GDD rule change for kr0 and the architect, not graded here",
+    "Lore: the lift and the State's pad need a lore entry before any line names them (lore/style.md); lore-writer query still needed: 'how does the Krew leave a district'",
+    "Sound: no cue is defined for a lift, a beacon or a pad countdown (GDD Audio)",
+    "The Night condition and Bulwark, tick and Wrecker pacing: out of scope",
+    "RAG queries still needed: lore:ask 'extraction pad helipad State lift', art:find 'landing pad extraction' (art/boards-hardlight/prompts.json mentions an extraction landing pad inset)"
+  ]
+}
