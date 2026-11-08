@@ -1,7 +1,7 @@
 {
  "asset": "ASSET-042",
- "status": "review",
- "note": "Drafts until kr0 marks ASSET-042 on the Review Desk. Rects are [x0, y0, x1, y1] in sheet pixels (sheets are 2400 px wide). alpha 'key' floods the cream paper to transparent from the crop border; 'opaque' keeps the rectangle. fill paints a rect with the colour sampled at (sx, sy) to clean model-drawn glyphs off a frame; erase makes a rect transparent (labels, leader lines, neighbours). No tint. words is false on every cut: signs, posters and ads are picture-only (kr0, 2026-11-07).",
+ "status": "review (r2)",
+ "note": "Drafts until kr0 marks ASSET-042 on the Review Desk. Rects are [x0, y0, x1, y1] in sheet pixels (sheets are 2400 px wide). alpha 'key' floods the cream paper to transparent from the crop border; 'opaque' keeps the rectangle. fill paints a rect with the colour sampled at (sx, sy) to clean model-drawn glyphs off a frame; erase makes a rect transparent (labels, leader lines, neighbours). No tint. words is true where the cut keeps model-drawn words: ads, posters, billboards and crew tags may carry them (kr0, 2026-11-08: 'the ads can have words', tags 'words are ok'). Shop signs stay picture-only. Never cut: the walker poster, the kr0 sign.",
  "trim_px_per_m": 55.6,
  "sheets": {
   "E": "art/levels/megacity/canon/shop-signs-v1.jpg",
@@ -57,25 +57,49 @@
    "alpha": "key",
    "fill": [
     [
+     1020,
+     396,
+     1025,
+     426,
+     1020,
+     440
+    ],
+    [
+     1026,
+     396,
+     1029,
+     426,
+     1027,
+     440
+    ],
+    [
+     1030,
+     396,
+     1031,
+     426,
+     1030,
+     440
+    ],
+    [
+     1032,
+     396,
+     1041,
+     426,
+     1035,
+     440
+    ],
+    [
      944,
      270,
-     1020,
+     1026,
      508
     ],
     [
-     1018,
-     398,
-     1041,
-     424,
-     1034,
-     380
-    ],
-    [
-     1024,
+     1030,
      548,
      1041,
      574,
-     1034,
+     1035,
      530
     ]
    ],
@@ -171,18 +195,26 @@
    "alpha": "key",
    "fill": [
     [
-     726,
-     816,
-     828,
-     1037
-    ],
-    [
      832,
      982,
      843,
      1008,
      836,
      960
+    ],
+    [
+     832,
+     848,
+     843,
+     892,
+     836,
+     960
+    ],
+    [
+     726,
+     816,
+     828,
+     1037
     ]
    ],
    "erase": [],
@@ -372,16 +404,16 @@
    "kind": "card",
    "sheet": "a",
    "rect": [
-    84,
-    60,
-    726,
-    674
+    66,
+    43,
+    744,
+    872
    ],
-   "alpha": "opaque",
+   "alpha": "key",
    "fill": [],
    "erase": [],
    "width_m": 4.0,
-   "words": false
+   "words": true
   },
   {
    "id": "a-officer-drones",
@@ -389,16 +421,25 @@
    "kind": "card",
    "sheet": "a",
    "rect": [
-    1326,
-    60,
-    1788,
-    808
+    1316,
+    50,
+    1786,
+    946
    ],
    "alpha": "opaque",
-   "fill": [],
+   "fill": [
+    [
+     1762,
+     872,
+     1786,
+     946,
+     1775,
+     860
+    ]
+   ],
    "erase": [],
    "width_m": 4.0,
-   "words": false
+   "words": true
   },
   {
    "id": "a-labor-tower",
@@ -406,16 +447,16 @@
    "kind": "card",
    "sheet": "a",
    "rect": [
-    1850,
-    60,
-    2324,
-    630
+    1833,
+    43,
+    2340,
+    817
    ],
-   "alpha": "opaque",
+   "alpha": "key",
    "fill": [],
    "erase": [],
    "width_m": 4.0,
-   "words": false
+   "words": true
   },
   {
    "id": "a-gear-heart",
@@ -423,16 +464,16 @@
    "kind": "card",
    "sheet": "a",
    "rect": [
-    76,
-    908,
-    390,
-    1198
+    60,
+    896,
+    400,
+    1307
    ],
-   "alpha": "opaque",
+   "alpha": "key",
    "fill": [],
    "erase": [],
    "width_m": 3.0,
-   "words": false
+   "words": true
   },
   {
    "id": "a-many-hands",
@@ -440,16 +481,16 @@
    "kind": "card",
    "sheet": "a",
    "rect": [
-    444,
-    908,
-    792,
-    1194
+    428,
+    896,
+    802,
+    1307
    ],
-   "alpha": "opaque",
+   "alpha": "key",
    "fill": [],
    "erase": [],
    "width_m": 3.0,
-   "words": false
+   "words": true
   },
   {
    "id": "a-brick-hands",
@@ -457,16 +498,16 @@
    "kind": "card",
    "sheet": "a",
    "rect": [
-    836,
-    908,
-    1204,
-    1194
+    822,
+    896,
+    1216,
+    1307
    ],
-   "alpha": "opaque",
+   "alpha": "key",
    "fill": [],
    "erase": [],
    "width_m": 3.0,
-   "words": false
+   "words": true
   },
   {
    "id": "a-blank-screen",
@@ -500,16 +541,16 @@
    "kind": "card",
    "sheet": "b",
    "rect": [
-    916,
-    90,
-    1312,
-    528
+    864,
+    62,
+    1368,
+    656
    ],
-   "alpha": "opaque",
+   "alpha": "key",
    "fill": [],
    "erase": [],
    "width_m": 6.0,
-   "words": false
+   "words": true
   },
   {
    "id": "b-holo-doctor",
@@ -551,16 +592,16 @@
    "kind": "card",
    "sheet": "b",
    "rect": [
-    104,
-    828,
-    424,
-    1098
+    30,
+    766,
+    640,
+    1252
    ],
-   "alpha": "opaque",
+   "alpha": "key",
    "fill": [],
    "erase": [],
-   "width_m": 6.0,
-   "words": false
+   "width_m": 10.0,
+   "words": true
   },
   {
    "id": "b-hacked-skull",
@@ -589,13 +630,13 @@
     1384,
     822,
     1750,
-    1062
+    1258
    ],
    "alpha": "key",
    "fill": [],
    "erase": [],
    "width_m": 6.0,
-   "words": false
+   "words": true
   },
   {
    "id": "b-grin",
@@ -603,16 +644,16 @@
    "kind": "card",
    "sheet": "b",
    "rect": [
-    1814,
-    806,
-    2336,
-    1088
+    1784,
+    754,
+    2370,
+    1252
    ],
-   "alpha": "opaque",
+   "alpha": "key",
    "fill": [],
    "erase": [],
    "width_m": 10.0,
-   "words": false
+   "words": true
   },
   {
    "id": "b-implant-arm",
@@ -626,17 +667,10 @@
     534
    ],
    "alpha": "key",
-   "fill": [
-    [
-     1458,
-     204,
-     1638,
-     300
-    ]
-   ],
+   "fill": [],
    "erase": [],
    "width_m": 12.0,
-   "words": false
+   "words": true
   },
   {
    "id": "b-exec-smile",
@@ -650,27 +684,10 @@
     1152
    ],
    "alpha": "key",
-   "fill": [
-    [
-     1842,
-     1056,
-     2296,
-     1118,
-     2302,
-     1085
-    ],
-    [
-     2176,
-     764,
-     2302,
-     814,
-     2165,
-     790
-    ]
-   ],
+   "fill": [],
    "erase": [],
    "width_m": 10.0,
-   "words": false
+   "words": true
   },
   {
    "id": "f-eye-truss",
@@ -684,19 +701,10 @@
     522
    ],
    "alpha": "key-holes",
-   "fill": [
-    [
-     132,
-     378,
-     628,
-     458,
-     140,
-     465
-    ]
-   ],
+   "fill": [],
    "erase": [],
    "width_m": 14.0,
-   "words": false,
+   "words": true,
    "note": "State poster on a truss frame: State rows only"
   },
   {
@@ -708,14 +716,14 @@
     94,
     682,
     700,
-    1014
+    1222
    ],
    "alpha": "key-holes",
    "fill": [],
    "erase": [],
    "width_m": 12.0,
-   "words": false,
-   "note": "graffiti panel below cropped off (model-drawn tag letters)"
+   "words": true,
+   "note": "with its crew graffiti panel"
   },
   {
    "id": "tag-mural",
@@ -1388,6 +1396,279 @@
     ]
    ],
    "words": false
+  },
+  {
+   "id": "a-feeds-all",
+   "kind": "card",
+   "fill": [],
+   "erase": [],
+   "words": true,
+   "rect": [
+    776,
+    43,
+    1280,
+    830
+   ],
+   "alpha": "key",
+   "width_m": 4.0,
+   "code": "a",
+   "sheet": "a"
+  },
+  {
+   "id": "a-re-education",
+   "kind": "card",
+   "fill": [],
+   "erase": [],
+   "words": true,
+   "rect": [
+    1270,
+    1004,
+    1672,
+    1300
+   ],
+   "alpha": "key",
+   "width_m": 4.0,
+   "code": "a",
+   "sheet": "a"
+  },
+  {
+   "id": "a-not-ours",
+   "kind": "card",
+   "fill": [],
+   "erase": [],
+   "words": true,
+   "rect": [
+    1760,
+    868,
+    2340,
+    1302
+   ],
+   "alpha": "key",
+   "width_m": 6.0,
+   "note": "crew tag sprayed over a State screen: words are the crew's",
+   "code": "a",
+   "sheet": "a"
+  },
+  {
+   "id": "b-nutrient",
+   "kind": "card",
+   "fill": [],
+   "erase": [],
+   "words": true,
+   "rect": [
+    30,
+    25,
+    820,
+    655
+   ],
+   "alpha": "key",
+   "width_m": 12.0,
+   "code": "b",
+   "sheet": "b"
+  },
+  {
+   "id": "b-titan-flex",
+   "kind": "card",
+   "fill": [],
+   "erase": [],
+   "words": true,
+   "rect": [
+    664,
+    766,
+    1352,
+    1252
+   ],
+   "alpha": "key",
+   "width_m": 12.0,
+   "note": "the full board, arm ad and pirate-broadcast hack",
+   "code": "b",
+   "sheet": "b"
+  },
+  {
+   "id": "b-metro-fuel-a",
+   "kind": "card",
+   "fill": [],
+   "erase": [],
+   "words": true,
+   "rect": [
+    1924,
+    60,
+    2294,
+    572
+   ],
+   "alpha": "key",
+   "width_m": 6.0,
+   "code": "b",
+   "sheet": "bb"
+  },
+  {
+   "id": "b-metro-fuel-b",
+   "kind": "card",
+   "fill": [],
+   "erase": [],
+   "words": true,
+   "rect": [
+    1336,
+    666,
+    1708,
+    1152
+   ],
+   "alpha": "key",
+   "width_m": 6.0,
+   "code": "b",
+   "sheet": "bb"
+  },
+  {
+   "id": "tag-graffiti-1",
+   "kind": "card",
+   "fill": [],
+   "erase": [
+    [
+     280,
+     200,
+     382,
+     238
+    ]
+   ],
+   "words": true,
+   "rect": [
+    76,
+    222,
+    314,
+    386
+   ],
+   "alpha": "key",
+   "width_m": 4.0,
+   "code": "tag",
+   "sheet": "street"
+  },
+  {
+   "id": "tag-graffiti-2",
+   "kind": "card",
+   "fill": [],
+   "erase": [
+    [
+     346,
+     212,
+     382,
+     250
+    ],
+    [
+     346,
+     336,
+     402,
+     374
+    ]
+   ],
+   "words": true,
+   "rect": [
+    346,
+    212,
+    606,
+    374
+   ],
+   "alpha": "key",
+   "width_m": 4.0,
+   "code": "tag",
+   "sheet": "street"
+  },
+  {
+   "id": "tag-graffiti-3",
+   "kind": "card",
+   "fill": [],
+   "erase": [],
+   "words": true,
+   "rect": [
+    76,
+    388,
+    270,
+    538
+   ],
+   "alpha": "key",
+   "width_m": 3.0,
+   "code": "tag",
+   "sheet": "street"
+  },
+  {
+   "id": "tag-graffiti-4",
+   "kind": "card",
+   "fill": [],
+   "erase": [
+    [
+     272,
+     520,
+     302,
+     568
+    ],
+    [
+     384,
+     548,
+     440,
+     568
+    ]
+   ],
+   "words": true,
+   "rect": [
+    272,
+    358,
+    440,
+    568
+   ],
+   "alpha": "key",
+   "width_m": 2.6,
+   "code": "tag",
+   "sheet": "street"
+  },
+  {
+   "id": "tag-graffiti-5",
+   "kind": "card",
+   "fill": [],
+   "erase": [],
+   "words": true,
+   "rect": [
+    452,
+    384,
+    636,
+    542
+   ],
+   "alpha": "key",
+   "width_m": 3.0,
+   "code": "tag",
+   "sheet": "street"
+  },
+  {
+   "id": "tag-graffiti-6",
+   "kind": "card",
+   "fill": [],
+   "erase": [],
+   "words": true,
+   "rect": [
+    86,
+    544,
+    340,
+    652
+   ],
+   "alpha": "key",
+   "width_m": 4.0,
+   "code": "tag",
+   "sheet": "street"
+  },
+  {
+   "id": "tag-graffiti-7",
+   "kind": "card",
+   "fill": [],
+   "erase": [],
+   "words": true,
+   "rect": [
+    382,
+    548,
+    610,
+    666
+   ],
+   "alpha": "key",
+   "width_m": 3.6,
+   "code": "tag",
+   "sheet": "street"
   }
  ],
  "rows": {

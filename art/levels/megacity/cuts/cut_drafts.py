@@ -1,6 +1,6 @@
 """ASSET-042 draft cutter: crops the canon megacity sheets per kit-cuts.json.
 
-Run from the repo root:  python -I art/levels/megacity/cuts/cut_drafts.py
+Run from the repo root:  python -I art/levels/megacity/cuts/cut_drafts.py r2
 Writes art/drafts/ASSET-042/r1/cuts/<id>.png, contact sheets per kind,
 and a draft atlas (cards only) with its rect JSON. Pillow only, no numpy.
 No tint: colours stay as drawn (kr0). Drafts until kr0 marks ASSET-042;
@@ -15,7 +15,8 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.getcwd()
 SPEC = os.path.join(ROOT, 'art/levels/megacity/cuts/kit-cuts.json')
-OUT = os.path.join(ROOT, 'art/drafts/ASSET-042/r1')
+RUN = sys.argv[1] if len(sys.argv) > 1 else 'r2'
+OUT = os.path.join(ROOT, 'art/drafts/ASSET-042', RUN)
 KEY_T = 60          # summed |dRGB| from the sheet's paper colour that still counts as paper
 HOLE_T = 48         # tighter: paper seen through grilles, rails and stairs ('key-holes')
 ATLAS_W = 4096
@@ -114,7 +115,7 @@ def cut(c, sheets, cache):
         if len(f) == 6:
             d.rectangle([x0, y0, x1, y1], fill=sample(img, f[4], f[5]))
         else:
-            edge_blend(img, work, (x0, y0, x1, y1))
+            edge_blend(work, work, (x0, y0, x1, y1))
     x0, y0, x1, y1 = c['rect']
     crop = work.crop((x0, y0, x1, y1))
     if c['alpha'] in ('key', 'key-holes'):
@@ -205,17 +206,15 @@ def main():
     os.makedirs(os.path.join(OUT, 'cuts'), exist_ok=True)
     cache, done = {}, []
     for c in spec['cuts']:
-        if c.get('words'):
-            sys.exit(f"{c['id']}: words is true; picture-only cuts only")
         im = cut(c, sheets, cache)
         im.save(os.path.join(OUT, 'cuts', c['id'] + '.png'))
         done.append((c, im, size_m(c, im, ppm)))
     groups = [
-        ('01-signs-E-U', 'ASSET-042 r1 draft: shop signs E (shop-signs-v1) and underbelly U (underbelly-signs-v1)', lambda c: c['code'] in ('E', 'U')),
-        ('02-boards-a', 'ASSET-042 r1 draft: State posters a (state-propaganda-v1)', lambda c: c['code'] == 'a'),
-        ('03-boards-b-f-tag', 'ASSET-042 r1 draft: megacorp ads b, frames f, crew tag (megacorp-ads-v1, billboards-v1, street-dressing-v1)', lambda c: c['code'] in ('b', 'f', 'tag')),
-        ('04-trim-cards', 'ASSET-042 r1 draft: trim cards (trim-kit-v1)', lambda c: c['kind'] == 'card' and c['sheet'] == 'trim'),
-        ('05-roof-mesh-guides', 'ASSET-042 r1 draft: roof mesh guides, not in the atlas (trim-kit-v1)', lambda c: c['kind'] == 'mesh-guide'),
+        ('01-signs-E-U', f'ASSET-042 {RUN} draft: shop signs E (shop-signs-v1) and underbelly U (underbelly-signs-v1)', lambda c: c['code'] in ('E', 'U')),
+        ('02-boards-a', f'ASSET-042 {RUN} draft: State posters a (state-propaganda-v1)', lambda c: c['code'] == 'a'),
+        ('03-boards-b-f-tag', f'ASSET-042 {RUN} draft: megacorp ads b, frames f, crew tag (megacorp-ads-v1, billboards-v1, street-dressing-v1)', lambda c: c['code'] in ('b', 'f', 'tag')),
+        ('04-trim-cards', f'ASSET-042 {RUN} draft: trim cards (trim-kit-v1)', lambda c: c['kind'] == 'card' and c['sheet'] == 'trim'),
+        ('05-roof-mesh-guides', f'ASSET-042 {RUN} draft: roof mesh guides, not in the atlas (trim-kit-v1)', lambda c: c['kind'] == 'mesh-guide'),
     ]
     for name, title, f in groups:
         contact([t for t in done if f(t[0])], title, os.path.join(OUT, name + '.png'))
@@ -235,7 +234,7 @@ def main():
         rects.append({'id': c['id'], 'code': c['code'], 'x': x, 'y': y, 'w': im.width, 'h': im.height,
                       'u0': round(x / ATLAS_W, 6), 'v0': round(1 - (y + im.height) / h, 6),
                       'u1': round((x + im.width) / ATLAS_W, 6), 'v1': round(1 - y / h, 6),
-                      'size_m': list(sz), 'words': False})
+                      'size_m': list(sz), 'words': bool(c.get('words'))})
     os.makedirs(os.path.join(OUT, 'atlas'), exist_ok=True)
     atlas.save(os.path.join(OUT, 'atlas', 'kit-atlas.png'))
     json.dump({'asset': 'ASSET-042', 'status': 'draft until kr0 marks it',
