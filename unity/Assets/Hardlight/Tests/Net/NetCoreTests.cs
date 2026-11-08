@@ -22,6 +22,13 @@ namespace Hardlight.Tests
             public DesyncReport LastDesync; public int Desyncs;
             public int EndAt = -1; public bool EndOnlyHost;                   // the raid "leaves Playing" at this tick on every machine: each calls its own EndRaid
             public readonly Dictionary<NetPeer, int> Setups = new Dictionary<NetPeer, int>();
+            // co-op dev: the host's console stamps one of these into each of its next inputs (as HlRunner.SampleLocal does); a guest's
+            // input carries GuestDev on every tick (a hacked guest). GodAt is the first tick each machine's raid had god on; Probe counts per tick.
+            public readonly Queue<PilotInput> HostDev = new Queue<PilotInput>();
+            public PilotInput? GuestDev;
+            public readonly Dictionary<NetPeer, int> GodAt = new Dictionary<NetPeer, int>();
+            public Func<Raid, int> Probe;
+            public readonly Dictionary<NetPeer, Dictionary<int, int>> Probes = new Dictionary<NetPeer, Dictionary<int, int>>();
             int n1, n2;
 
             public Rig(NetConfig cfg = null)
@@ -29,7 +36,12 @@ namespace Hardlight.Tests
                 if (cfg != null) Cfg = cfg;
                 Net = new LoopbackNet(() => T);
                 var ht = Net.Host(); Host = new NetHost(ht, () => T, Cfg); Wires[Host] = ht;
-                Host.LocalSampler = () => PilotInput.Make(1, 0, 100, 1, 100, (byte)(n1++ % 50 < 10 ? PilotInput.Fire : 0));
+                Host.LocalSampler = () =>
+                {
+                    var p = PilotInput.Make(1, 0, 100, 1, 100, (byte)(n1++ % 50 < 10 ? PilotInput.Fire : 0));
+                    if (HostDev.Count > 0) { var d = HostDev.Dequeue(); p = p.WithDev(d.DevFlags, d.DevOp, d.DevArg); }
+                    return p;
+                };
                 Host.OnDesync = r => { LastDesync = r; Desyncs++; };
                 Host.SetLocal("Host", 1, 5, Loadout.Starter());
             }
@@ -38,7 +50,11 @@ namespace Hardlight.Tests
             {
                 var ct = Net.Client(Wires[Host]);
                 var c = new NetClient(ct, () => T, token, "Guest " + token, build == null ? Cfg : new NetConfig { Build = build });
-                c.LocalSampler = () => PilotInput.Make(0, 1, 100, 1, 100, (byte)(n2++ % 70 < 20 ? PilotInput.Fire : 0));
+                c.LocalSampler = () =>
+                {
+                    var p = PilotInput.Make(0, 1, 100, 1, 100, (byte)(n2++ % 70 < 20 ? PilotInput.Fire : 0));
+                    return GuestDev is PilotInput d ? p.WithDev(d.DevFlags, d.DevOp, d.DevArg) : p;
+                };
                 c.SetLocal("Guest " + token, 1, highest, lo ?? Loadout.Starter());
                 Cl.Add(c); Wires[c] = ct; return c;
             }
@@ -66,6 +82,8 @@ namespace Hardlight.Tests
                 while (p.TryNextFrame(out var f))
                 {
                     r.Step(f); r.Events.Clear();
+                    if (r.Dev.God && !GodAt.ContainsKey(p)) GodAt[p] = r.Tick;
+                    if (Probe != null) { if (!Probes.ContainsKey(p)) Probes[p] = new Dictionary<int, int>(); Probes[p][r.Tick] = Probe(r); }
                     var rr = r; var pp = p;
                     p.AfterStep(r.Tick, () => { var h = rr.StateHash(); Hashes[pp][rr.Tick] = h; return h; });
                     if (EndAt > 0 && r.Tick >= EndAt) { if (p is NetHost h) { h.EndRaid(); break; } else if (!EndOnlyHost) { ((NetClient)p).EndRaid(); break; } }
@@ -87,6 +105,16 @@ namespace Hardlight.Tests
             foreach (var kv in rig.Hashes[a]) if (rig.Hashes[b].TryGetValue(kv.Key, out var h)) { Assert.AreEqual(kv.Value, h, "StateHash differs at tick " + kv.Key); same++; }
             Assert.GreaterOrEqual(same, atLeast, "hashes compared");
         }
+
+        // every hash both machines have from tick `from` on is equal, and there is at least one
+        static void AssertSameHashesFrom(Rig rig, NetPeer a, NetPeer b, int from)
+        {
+            int same = 0;
+            foreach (var kv in rig.Hashes[a]) if (kv.Key >= from && rig.Hashes[b].TryGetValue(kv.Key, out var h)) { Assert.AreEqual(kv.Value, h, "StateHash differs at tick " + kv.Key); same++; }
+            Assert.GreaterOrEqual(same, 1, "a hash compared at or after tick " + from);
+        }
+
+        static PilotInput Dev(byte flags, byte op = 0, short arg = 0) => default(PilotInput).WithDev((byte)(DevOps.Set | flags), op, arg);
 
         // ---- messages and buffers
 
@@ -489,6 +517,78 @@ namespace Hardlight.Tests
             Assert.IsFalse(Hardlight.Runtime.HlGame.MissedTheEnd(true, RaidState.Playing, false), "still playing");
             Assert.IsFalse(Hardlight.Runtime.HlGame.MissedTheEnd(true, RaidState.Extracted, true), "the end event already ran");
             Assert.IsFalse(Hardlight.Runtime.HlGame.MissedTheEnd(false, RaidState.Extracted, false), "solo dispatches every event");
+        }
+
+        // ---- co-op dev console (the host's dev bytes ride its own input; protocol 4)
+
+        [Test]
+        public void Messages_DevBytesRoundTrip()
+        {
+            var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithDev((byte)(DevOps.Set | DevOps.God | DevOps.InfAmmo), DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, true, 5));
+            var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
+            Assert.AreEqual(inp, back); Assert.AreEqual(inp.DevArg, back.DevArg);
+            Assert.AreEqual(4, HlBuild.Protocol, "a dev byte in each input is a message change");
+        }
+
+        [Test]
+        public void LateRule_DoesNotRepeatADevOp()
+        {
+            var rep = LateRule.Repeat(Dev(DevOps.God, DevOps.Wave, 3));
+            Assert.AreEqual(0, rep.DevOp); Assert.AreEqual(0, rep.DevArg);
+        }
+
+        [Test]
+        public void CoopDev_HostGodLandsOnHostAndGuestOnTheSameTick()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(1);
+            rig.HostDev.Enqueue(Dev(DevOps.God)); rig.Run(4);
+            Assert.IsTrue(rig.GodAt.ContainsKey(rig.Host) && rig.GodAt.ContainsKey(c), "god reached both raids");
+            Assert.AreEqual(rig.GodAt[rig.Host], rig.GodAt[c], "same tick on both machines");
+            Assert.IsTrue(rig.Raids[rig.Host].Dev.God); Assert.IsTrue(rig.Raids[c].Dev.God);
+            AssertSameHashesFrom(rig, rig.Host, c, rig.GodAt[rig.Host] + 120);
+            Assert.AreEqual(0, rig.Desyncs);
+        }
+
+        [Test]
+        public void CoopDev_HostSpawnAndWaveGiveEqualEnemiesAndHashes()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(1);
+            rig.Probe = r => r.Enemies.Count * 100 + r.Wave;
+            rig.HostDev.Enqueue(Dev(0, DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Drone, false, 3))); rig.Run(1);
+            int drones = 0; foreach (var e in rig.Raids[rig.Host].Enemies) if (e.Kind == EnemyKind.Drone) drones++;
+            Assert.GreaterOrEqual(drones, 3, "three drones dropped in");
+            rig.HostDev.Enqueue(Dev(0, DevOps.Wave, 2)); rig.Run(2);
+            Assert.AreEqual(2, rig.Raids[rig.Host].Wave); Assert.AreEqual(2, rig.Raids[c].Wave);
+            int same = 0;
+            foreach (var kv in rig.Probes[rig.Host]) if (rig.Probes[c].TryGetValue(kv.Key, out var v)) { Assert.AreEqual(kv.Value, v, "enemies and wave at tick " + kv.Key); same++; }
+            Assert.Greater(same, 120);
+            AssertSameHashes(rig, rig.Host, c, 3);
+            Assert.AreEqual(0, rig.Desyncs);
+        }
+
+        [Test]
+        public void CoopDev_ARejoiningGuestFastForwardsThroughADevOp()
+        {
+            var rig = new Rig(); var c = rig.Add("tok-d"); rig.StartRaid(); rig.Run(2);
+            rig.HostDev.Enqueue(Dev(DevOps.God | DevOps.Freeze, DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, false, 3))); rig.Run(2);
+            rig.Net.Drop(rig.Wires[c]); rig.Run(2);
+            rig.Cl.Remove(c); rig.Raids.Remove(c);
+            var back = rig.Add("tok-d"); rig.Run(4);
+            Assert.IsTrue(back.Welcomed); Assert.Greater(back.SyncTarget, 0, "it fast-forwarded");
+            Assert.IsTrue(rig.Raids[back].Dev.God && rig.Raids[back].Dev.Freeze, "the dev op came back with the backlog");
+            AssertSameHashes(rig, rig.Host, back, 3);
+        }
+
+        [Test]
+        public void CoopDev_AGuestsDevBytesAreZeroedByTheHost()
+        {
+            var rig = new Rig(); var c = rig.Add();
+            rig.GuestDev = Dev(DevOps.God | DevOps.Freeze | DevOps.InfHeat, DevOps.KillAll);
+            rig.StartRaid(); rig.Run(3);
+            Assert.AreEqual(0, rig.Host.LastClosed[1].DevFlags); Assert.AreEqual(0, rig.Host.LastClosed[1].DevOp);
+            Assert.IsFalse(rig.Raids[rig.Host].Dev.Any); Assert.IsFalse(rig.Raids[c].Dev.Any);
+            AssertSameHashes(rig, rig.Host, c, 3);
+            Assert.AreEqual(0, rig.Desyncs);
         }
     }
 }

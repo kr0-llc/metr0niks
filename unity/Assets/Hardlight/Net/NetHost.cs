@@ -148,9 +148,12 @@ namespace Hardlight.Netplay
         PilotInput PendingFor(int slot, int tick)
         {
             if (!PilotList[slot].Connected) return default;
-            if (pending[slot].TryGetValue(tick, out var v)) { pending[slot].Remove(tick); last[slot] = v; return v; }
+            if (pending[slot].TryGetValue(tick, out var v)) { pending[slot].Remove(tick); if (slot > 0) v = NoDev(v); last[slot] = v; return v; }
             return LateRule.Repeat(last[slot]);
         }
+
+        // Dev bytes ride only the host's own input (slot 0, the host's console): a guest's are zeroed, so a guest can never inject a dev op.
+        public static PilotInput NoDev(PilotInput p) { p.DevFlags = 0; p.DevOp = 0; p.DevArg = 0; return p; }
 
         void CloseFrame()
         {

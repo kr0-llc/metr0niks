@@ -27,7 +27,7 @@ namespace Hardlight.Netplay
         public string Summary = ""; public string Token = ""; public Loadout Loadout;
     }
 
-    // Little binary messages on a byte[]; a tick of input is about 30 bytes a pilot. Engine-free.
+    // Little binary messages on a byte[]; a tick of input is about 34 bytes a pilot. Engine-free.
     public sealed class W
     {
         static readonly int[] NetIds = { 1, 3, 4, 5 };
@@ -43,7 +43,8 @@ namespace Hardlight.Netplay
         public W Input(PilotInput p)
         {
             b.Write(p.MoveX); b.Write(p.MoveZ); b.Write(p.AimX); b.Write(p.AimY); b.Write(p.AimZ); b.Write(p.Buttons); b.Write(p.Power);
-            b.Write(p.Px); b.Write(p.Py); b.Write(p.Pz); return this;
+            b.Write(p.Px); b.Write(p.Py); b.Write(p.Pz);
+            b.Write(p.DevFlags); b.Write(p.DevOp); b.Write(p.DevArg); return this;     // protocol 4: the host's dev bytes (zero for every guest)
         }
         public W Loadout(Loadout l)
         {
@@ -85,6 +86,7 @@ namespace Hardlight.Netplay
         {
             MoveX = b.ReadInt16(), MoveZ = b.ReadInt16(), AimX = b.ReadInt32(), AimY = b.ReadInt32(), AimZ = b.ReadInt32(),
             Buttons = b.ReadByte(), Power = b.ReadByte(), Px = b.ReadInt32(), Py = b.ReadInt32(), Pz = b.ReadInt32(),
+            DevFlags = b.ReadByte(), DevOp = b.ReadByte(), DevArg = b.ReadInt16(),
         };
         public Loadout Loadout()
         {
@@ -139,9 +141,9 @@ namespace Hardlight.Netplay
     }
 
     // A tick of the host's late-input rule (plan 2.4): the pilot's own input if it arrived, else the last one repeated
-    // (held move and aim, no new press: a held button is not a new edge, and a power press does not repeat).
+    // (held move and aim, no new press: a held button is not a new edge, and a power press does not repeat; nor does a dev op).
     public static class LateRule
     {
-        public static PilotInput Repeat(PilotInput last) { last.Power = 0; return last; }
+        public static PilotInput Repeat(PilotInput last) { last.Power = 0; last.DevOp = 0; last.DevArg = 0; return last; }
     }
 }

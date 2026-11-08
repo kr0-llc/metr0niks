@@ -169,6 +169,7 @@ namespace Hardlight.Sim
             if (State != RaidState.Playing) return;
             Tick++;
             float dt = FixedClock.Dt;
+            if (inputs != null && inputs.Length > 0 && (inputs[0].DevFlags & DevOps.Set) != 0) ApplyDevInput(inputs[0]);   // co-op dev: the host's console, same tick everywhere
             if (Dev.Any) devPre();
             for (int i = 0; i < Mechs.Count; i++)
                 updatePlayer(Mechs[i], dt, inputs != null && i < inputs.Length ? inputs[i] : default);

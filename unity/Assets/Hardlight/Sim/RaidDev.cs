@@ -4,8 +4,9 @@ using Metr0niks.Core;
 namespace Hardlight.Sim
 {
     // Dev and playtest switches (the Dev console, Hardlight/Dev). Deterministic fields on the Raid, off by default, and hashed
-    // only while any is on, so a normal raid hashes exactly as before. Only the Dev assembly sets them, and it exists in the Editor
-    // and development builds only and refuses them in a networked session. A raid with a flag on is not replayable from an InputLog.
+    // only while any is on, so a normal raid hashes exactly as before. Solo: only the Dev assembly sets them (Editor and development
+    // builds), and a solo raid with a flag on is not replayable from an InputLog. Co-op: they ride the host's input (DevOps), so a
+    // co-op raid with dev ops replays from its log like any other.
     public struct DevFlags
     {
         public bool God;           // no damage taken
@@ -24,6 +25,26 @@ namespace Hardlight.Sim
         }
     }
 
+    // The dev bytes a co-op host's input carries (PilotInput.DevFlags, DevOp, DevArg): the host's console sets them, the frame takes
+    // them to every machine, and Raid.Step applies them on the same tick everywhere (ApplyDevInput). Solo never sets them.
+    public static class DevOps
+    {
+        public const byte Set = 0x80;                                                          // DevFlags: the host's dev state is in this input
+        public const byte God = 1, Freeze = 2, InfHeat = 4, InfBandwidth = 8, InfAmmo = 16;    // DevFlags bits 0-4 (no noclip in co-op)
+        public const byte None = 0, Wave = 1, KillAll = 2, Clear = 3, Spawn = 4;               // DevOp
+        public const int MaxSpawn = 40;
+        public const float SpawnAhead = 25f, BossAhead = 40f;
+
+        public static byte FlagsOf(DevFlags f) => (byte)((f.God ? God : 0) | (f.Freeze ? Freeze : 0) | (f.InfHeat ? InfHeat : 0) | (f.InfBandwidth ? InfBandwidth : 0) | (f.InfAmmo ? InfAmmo : 0));
+
+        // Spawn's DevArg: kind in bits 0-3, elite in bit 4, the count (1..40) in bits 5-10.
+        public static short PackSpawn(EnemyKind kind, bool elite, int n) => (short)(((int)kind & 15) | (elite ? 16 : 0) | (Math.Max(1, Math.Min(MaxSpawn, n)) << 5));
+        public static void UnpackSpawn(short arg, out EnemyKind kind, out bool elite, out int n)
+        {
+            kind = (EnemyKind)(arg & 15); elite = (arg & 16) != 0; n = Math.Max(1, Math.Min(MaxSpawn, (arg >> 5) & 63));
+        }
+    }
+
     // The minimal hooks the Dev layer needs (jump a wave, kill with credit, move a mech, refit). Called between ticks only.
     public sealed partial class Raid
     {
@@ -37,6 +58,33 @@ namespace Hardlight.Sim
                 if (Dev.InfAmmo) { p.AbilCd = 0; if (p.Stats.Heavy == HeavyKind.Plasma) { p.BeamE = HlTune.PlasmaCap; p.BeamLock = false; } }
             }
             if (Dev.InfBandwidth) foreach (var p in Mechs) p.Bw.Value = HlTune.BandwidthMax;
+        }
+
+        // Co-op dev: the host's input (slot 0) set its dev state. Called by Step on the tick the frame lands, on every machine alike.
+        // The flags become the raid's (noclip stays off); the op runs on the host's mech: Wave N, KillAll, Clear (arg 1 = the queue too),
+        // Spawn (a row 25 m ahead of the host's aim, a boss 40 m), as the solo console does it.
+        public void ApplyDevInput(PilotInput p)
+        {
+            byte f = p.DevFlags;
+            Dev.God = (f & DevOps.God) != 0; Dev.Freeze = (f & DevOps.Freeze) != 0; Dev.InfHeat = (f & DevOps.InfHeat) != 0;
+            Dev.InfBandwidth = (f & DevOps.InfBandwidth) != 0; Dev.InfAmmo = (f & DevOps.InfAmmo) != 0; Dev.NoClip = false; Dev.FlyY = 0;
+            if (Mechs.Count == 0) return;
+            switch (p.DevOp)
+            {
+                case DevOps.Wave: DevJumpWave(Math.Max(1, Math.Min(Rules.Waves.Length + 1, (int)p.DevArg))); break;
+                case DevOps.KillAll: DevKillAll(); break;
+                case DevOps.Clear: ClearEnemies(); if (p.DevArg == 1) Queue.Clear(); break;
+                case DevOps.Spawn:
+                    {
+                        DevOps.UnpackSpawn(p.DevArg, out var kind, out bool elite, out int n);
+                        if (!Enum.IsDefined(typeof(EnemyKind), kind)) break;
+                        var m = Mechs[0]; float ahead = kind == EnemyKind.Boss ? DevOps.BossAhead : DevOps.SpawnAhead;
+                        Forward(m.Aim, out float fx, out float fz);
+                        float x = m.X + fx * ahead, z = m.Z + fz * ahead;
+                        for (int k = 0; k < n; k++) { float off = (k - (n - 1) / 2f) * 3.5f; SpawnAt(kind, elite, x + fz * off, z - fx * off); }   // a row across the line of sight
+                        break;
+                    }
+            }
         }
 
         // Noclip: the velocity the caller computed moves the mech straight through chunks; FlyY climbs. Stays inside the map.
