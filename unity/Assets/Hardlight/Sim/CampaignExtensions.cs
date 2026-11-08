@@ -5,6 +5,13 @@ namespace Hardlight.Sim
 {
     public static class CampaignExtensions
     {
+        // Hardlight's feasibility test for the contract draw: Bring it down only where the district has overpass spans.
+        public static Func<int, Contract, bool> ContractCheck(this District d, RulesProfile rules)
+        {
+            bool spans = d.SpanCount > 0;
+            return (level, c) => LevelPlan.Feasible(rules, level, c, spans);
+        }
+
         // Banks one finished raid's player into the campaign (Core's Campaign knows nothing of a Raid).
         public static void Advance(this Campaign campaign, Raid raid, int idx)
         {
