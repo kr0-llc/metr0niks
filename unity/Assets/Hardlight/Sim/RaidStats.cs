@@ -10,6 +10,7 @@ namespace Hardlight.Sim
         public int Perfect, Good, Miss, BestCombo = 1;
         public int Chunks, Spans, PodsTaken, PodsStolen, Overheats;
         public int Blocks;                                  // voxels of the chunks this pilot broke (Wrecking crew; sim.js stats.voxels)
+        public int BestCrush, Evictions, Repo;              // most enemies one of this pilot's collapses killed; snipers knocked off a perch; pod thieves killed
         public int ScrapKills, ScrapCollapse, ScrapContract;
         public float Time;
         public int Kills => KillsDrone + KillsWalker;
@@ -44,7 +45,7 @@ namespace Hardlight.Sim
                 t.KillsDrone += w.KillsDrone; t.KillsWalker += w.KillsWalker; t.KillsLight += w.KillsLight; t.KillsHeavy += w.KillsHeavy;
                 t.KillsCollapse += w.KillsCollapse; t.KillsKnock += w.KillsKnock; t.Dealt += w.Dealt; t.Taken += w.Taken;
                 t.Perfect += w.Perfect; t.Good += w.Good; t.Miss += w.Miss; if (w.BestCombo > t.BestCombo) t.BestCombo = w.BestCombo;
-                t.Chunks += w.Chunks; t.Blocks += w.Blocks; t.Spans += w.Spans; t.PodsTaken += w.PodsTaken; t.PodsStolen += w.PodsStolen; t.Overheats += w.Overheats;
+                t.Chunks += w.Chunks; t.Blocks += w.Blocks; t.Spans += w.Spans; t.Evictions += w.Evictions; t.Repo += w.Repo; if (w.BestCrush > t.BestCrush) t.BestCrush = w.BestCrush; t.PodsTaken += w.PodsTaken; t.PodsStolen += w.PodsStolen; t.Overheats += w.Overheats;
                 t.ScrapKills += w.ScrapKills; t.ScrapCollapse += w.ScrapCollapse; t.ScrapContract += w.ScrapContract; t.Time += w.Time;
             }
             return t;

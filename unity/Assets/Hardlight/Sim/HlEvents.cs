@@ -113,6 +113,8 @@ namespace Hardlight.Sim
         EnemyOff,        // A enemy, B kind; X..Z where it stands; V seconds it will stay shut off
         EnemyOn,         // A enemy, B kind; X..Z (it rebooted)
         DroneDown,       // A enemy; X..Z where the shut-off drone landed
+        // ---- contracts (garage rework 3b); appended at the end, never renumber
+        ContractFailed,  // A progress, B goal (Clean sweep lost a pod, Blitz ran out, Untouchable lost too much, or still open at extract)
     }
 
     public struct HlEvent

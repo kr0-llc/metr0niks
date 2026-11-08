@@ -60,7 +60,8 @@ namespace Metr0niks.Core
         // ---- contracts and conditions
         // GDD Contracts: 15 scrap x (1 + 0.10 x (level - 1)), rounded half up (was 35 x the scrap scale, an M2 tuning choice; garage rework 3a);
         // Wrecking crew counts blocks (voxels) of chunks a mech broke, not chunks of any cause.
-        public int ContractSpans = 2, ContractBlocks = 400;
+        public int ContractSpans = 2, ContractBlocks = 400, ContractCrush = 3, ContractEvictions = 2, ContractPods = 5, ContractRepo = 2;
+        public float ContractUntouchable = 0.2f, ContractCloseShave = 0.15f, ContractBlitz = 75f;   // shares of max armour; seconds from wave 1
         public float ContractPay = 15f, ContractPayStep = 0.10f, HeatWaveDrain = 0.7f, HeatWaveAtb = 1.15f;
 
         // ---- garage and economy

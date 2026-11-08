@@ -85,9 +85,10 @@ namespace Hardlight.Runtime.Ui
                 ContractDesc.text = LevelPlan.Desc(rules, c);
                 ContractStatus.text = r.ContractDone ? "DONE" : ContractFailed(r) ? "FAILED" : "";
                 ContractStatus.color = r.ContractDone ? PInk.Hex("1aa89c") : PInk.Pink;
+                if (r.ContractGoal > 0) goal = r.ContractGoal;   // Clean sweep's goal grows with the pods dropped
                 Progress.Set(r.ContractProgress, r.ContractProgress, Mathf.Max(1, goal), true, LevelPlan.Progress(c, r.ContractProgress, goal));
                 int pay = LevelPlan.Pay(rules, r.LevelNo);
-                Reward.text = r.ContractDone ? $"Paid: +{pay} scrap into this raid's scrap." : $"Reward: +{pay} scrap into this raid's scrap, kept only if you extract.";
+                Reward.text = r.ContractDone ? $"Paid: +{pay} scrap into this raid's scrap." : r.ContractFailed ? "Failed: no pay this raid. Failing costs nothing." : $"Reward: +{pay} scrap into this raid's scrap, kept only if you extract.";
                 LevelLine.text = $"<b>LEVEL {r.LevelNo}</b>  ·  wave {Mathf.Max(1, r.Wave)}  ·  seed {r.Seed}\n<b>{LevelPlan.Name(r.Plan.Condition)}</b>: {LevelPlan.Desc(r.Plan.Condition)}\n<b>Twist</b>: {LevelPlan.Desc(r.Plan.Twist)}";
             }
             else
@@ -100,7 +101,7 @@ namespace Hardlight.Runtime.Ui
             Controls.text = ControlsLine(m.Loadout);
         }
 
-        static bool ContractFailed(Raid r) => false;   // commit 3b adds the failed state
+        static bool ContractFailed(Raid r) => r.ContractFailed;
 
         // "LMB Minigun · RMB Pile-bunker (on the ATB ring) · Q Siege mortar · Shift dash · Space jets · Tab Netsight, 1 and 2 cast, R Ping"
         public static string ControlsLine(Loadout l)

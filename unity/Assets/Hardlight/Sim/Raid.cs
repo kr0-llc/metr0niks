@@ -61,6 +61,8 @@ namespace Hardlight.Sim
         public float SlowT;                               // Pack A: Cryo flash-vent slow, seconds left (enemy time runs at VentSlow)
         public float DmgMul = 1;                          // level scaling and Elite
         public bool Overclocked;                          // took an Overclock pod: fires twice as often
+        public bool TookPod;                              // took any pod (Repo man counts it when a mech kills it)
+        public int EvictBy = -1;                          // sniper: who broke the perch it stands on, as of the last tick (Eviction credit)
         public int PodId = -1;                            // the pod a drone is going for
         public int LastBy = -1; public HitKind LastKind; public Grade LastGrade;
         // ---- the rest of the roster (HlRoster); all zero for drones and walkers, so their hashes do not move
@@ -122,7 +124,8 @@ namespace Hardlight.Sim
         public readonly LevelPlan Plan;                   // contract, condition, twist; null in M1-style raids
         public bool Choosing, Overtime;                   // the Extract or Overtime prompt after wave 5; the Overtime wave
         public float ChooseT;
-        public int ContractProgress, ContractGoal; public bool ContractDone;
+        public int ContractProgress, ContractGoal; public bool ContractDone, ContractFailed;
+        public float BlitzFrom = -1;                      // the clock when wave 1 began (Blitz)
         public readonly RaidStats Stats;
         int supplyCasts;                                  // Supply casts so far: seeds the Supply type roll's own stream (EX-7), hashed once above 0
         public readonly List<Blackout> Blackouts = new List<Blackout>();
@@ -168,11 +171,12 @@ namespace Hardlight.Sim
             if (State != RaidState.Playing) return;
             Tick++;
             float dt = FixedClock.Dt;
+            int evFrom = Events.Count;                    // this tick's events, for the contract scan
             if (Dev.Any) devPre();
             for (int i = 0; i < Mechs.Count; i++)
                 updatePlayer(Mechs[i], dt, inputs != null && i < inputs.Length ? inputs[i] : default);
             District.Step(dt);
-            ApplyLandings();
+            crushBefore(); ApplyLandings(); crushAfter();
             if (District.NavDirty.Count > 0 || Tick % (int)(HlTune.FlowEvery * FixedClock.Hz) == 0) RefreshFlow();
             if (WavesOn) updateWave(dt);
             if (Choosing) updateChoose(dt, inputs);
@@ -190,6 +194,7 @@ namespace Hardlight.Sim
             Separate(); SeparateMechs();
             updateOrbs(dt);
             updateScrap(dt);
+            contractScan(evFrom);
             Enemies.RemoveAll(e => !e.Alive);
             if (Dev.Any) devPre();   // a spend or a heat spike this tick is topped up before anyone reads it
             lossCheck();
@@ -548,6 +553,7 @@ namespace Hardlight.Sim
             for (int k = 0; k < drones; k++) Queue.Add(0);
             for (int k = 0; k < ticks; k++) Queue.Add(4);
             planPods(n);
+            if (n == 1) BlitzFrom = Clock;
             Emit(HlEv.WaveStart, n);
         }
 
@@ -572,6 +578,7 @@ namespace Hardlight.Sim
             else if (alive == 0)
             {
                 Emit(HlEv.WaveCleared, Wave);
+                contractWave(Wave);
                 if (Wave > Rules.Waves.Length) { Done = true; ExitT = Rules.ExtractDelay; }       // Overtime cleared
                 else if (Wave == Rules.Waves.Length) beginChoose();
                 else Breather = Rules.WaveBreather;
@@ -609,6 +616,7 @@ namespace Hardlight.Sim
 
         void extract()
         {
+            contractEnd();                                // Close shave and Clean sweep are decided here; a contract still open fails
             foreach (var s in Scraps) { var q = nearestPlayer(s.X, s.Z) ?? Mechs[0]; q.Scrap += s.Worth; }
             Scraps.Clear();
             Banked = 0; foreach (var q in Mechs) Banked += q.Scrap;
@@ -881,7 +889,7 @@ namespace Hardlight.Sim
             h.U((ulong)Tick); h.U(Rng.S); h.U((ulong)State); h.U((ulong)Wave); h.F(SpawnT); h.F(Breather); h.F(WaveT); h.F(ExitT); if (TailT > 0) { h.U(0x7A1); h.F(TailT); } h.B(Done); h.B(WavesOn);
             if (supplyCasts > 0) { h.U(0x5C1); h.U((ulong)supplyCasts); } h.U((ulong)Blackouts.Count); foreach (var bo in Blackouts) { h.U((ulong)bo.Id); h.F(bo.X); h.F(bo.Z); h.F(bo.T); h.U((ulong)bo.Hit.Count); foreach (var id in bo.Hit) h.U((ulong)id); }
             if (Decoys.Count > 0) { h.U(0xDEC0); h.U((ulong)Decoys.Count); foreach (var d in Decoys) { h.F(d.X); h.F(d.Y); h.F(d.Z); h.F(d.T); } }
-            h.U((ulong)EnemyIds); h.F(MechSpeed); h.U((ulong)LevelNo); h.B(Choosing); h.B(Overtime); h.F(ChooseT); h.U((ulong)ContractProgress); h.U((ulong)ContractGoal); h.B(ContractDone);
+            h.U((ulong)EnemyIds); h.F(MechSpeed); h.U((ulong)LevelNo); h.B(Choosing); h.B(Overtime); h.F(ChooseT); h.U((ulong)ContractProgress); h.U((ulong)ContractGoal); h.B(ContractDone); h.B(ContractFailed); h.F(BlitzFrom);
             if (Plan != null) { h.U((ulong)Plan.Contract); h.U((ulong)Plan.Condition); h.U((ulong)Plan.Twist); }
             HashPods(ref h);
             h.U((ulong)Queue.Count); foreach (var k in Queue) h.U(k);
@@ -904,7 +912,7 @@ namespace Hardlight.Sim
                 h.F(e.X); h.F(e.Y); h.F(e.Z); h.F(e.Vx); h.F(e.Vy); h.F(e.Vz); h.F(e.Head); h.F(e.Hp); h.F(e.MaxHp); h.F(e.R); h.F(e.H);
                 h.U((ulong)e.State); h.F(e.T); h.F(e.Cd); h.F(e.Stag); h.F(e.StrafeT); h.F(e.Strafe);
                 h.F(e.KnockT); h.F(e.KVx); h.F(e.KVz); h.F(e.KStruct); h.U((ulong)(e.KnockBy + 1)); h.F(e.Cx); h.F(e.Cz); h.B(e.HitDone);
-                h.F(e.StuckT); h.F(e.StuckX); h.F(e.StuckZ); h.F(e.Wind); h.F(e.DmgMul); h.U((ulong)(e.PodId + 1)); h.B(e.Overclocked); h.U((ulong)(e.LastBy + 1)); h.U((ulong)e.LastKind); h.U((ulong)e.LastGrade);   // killBot reads LastGrade (a Perfect kill doubles scrap)
+                h.F(e.StuckT); h.F(e.StuckX); h.F(e.StuckZ); h.F(e.Wind); h.F(e.DmgMul); h.U((ulong)(e.PodId + 1)); h.B(e.Overclocked); h.B(e.TookPod); h.U((ulong)(e.EvictBy + 1)); h.U((ulong)(e.LastBy + 1)); h.U((ulong)e.LastKind); h.U((ulong)e.LastGrade);   // killBot reads LastGrade (a Perfect kill doubles scrap)
                 if (e.SlowT > 0) h.F(e.SlowT);
                 if (e.Off > 0 || e.OffFall) { h.U(0x0FF); h.F(e.Off); h.B(e.OffFall); }
                 if (e.Roster) { h.U(0x4A5); h.U((ulong)(e.Perch + 1)); h.F(e.Ax); h.F(e.Ay); h.F(e.Az); h.F(e.JumpIn); h.F(e.FallFrom); h.F(e.Aux); h.F(e.Retry); h.U((ulong)(e.Latch + 1)); h.F(e.Shield); h.U((ulong)e.Phase); h.U((ulong)e.Owner); h.F(e.Weak); h.F(e.Swarm); h.F(e.Crouch); h.F(e.FinX); h.F(e.FinY); h.F(e.FinZ); }

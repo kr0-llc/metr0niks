@@ -71,6 +71,7 @@ namespace Hardlight.Runtime.Ui
             {
                 case HlEv.ContractStep: return e.A >= e.B ? null : "CONTRACT · " + LevelPlan.Progress(plan.Contract, e.A, e.B);   // the last step is the Done strip
                 case HlEv.ContractDone: return $"CONTRACT DONE · {name}: +{e.A} scrap";
+                case HlEv.ContractFailed: return $"CONTRACT FAILED · {name}. Failing costs nothing.";
                 default: return null;
             }
         }

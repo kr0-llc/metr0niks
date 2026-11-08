@@ -21,7 +21,7 @@ namespace Hardlight.Sim
         public readonly List<Pod> Pods = new List<Pod>();
         readonly List<float> podAt = new List<float>();
         int podIds;
-        public int PodsDropped, PodsTakenByMechs, PodsStolen;
+        public int PodsDropped, PodsTakenByMechs, PodsStolen, PodsLost;   // PodsLost: despawned at the prompt (Clean sweep)
 
         void planPods(int wave)
         {
@@ -123,7 +123,7 @@ namespace Hardlight.Sim
         {
             if (o.Type == PodType.Repair) e.Hp = Math.Min(e.MaxHp, e.Hp + e.MaxHp * Rules.PodHeal);
             else e.Overclocked = true;
-            e.PodId = -1; PodsStolen++;
+            e.PodId = -1; e.TookPod = true; PodsStolen++;
             var near = nearestPlayer(o.X, o.Z); if (near != null) Stats.At(near.Idx, Wave).PodsStolen++;
             Emit(HlEv.PodTaken, o.Id, (int)o.Type, o.X, o.Y, o.Z, -1 - e.Id);
         }
@@ -132,6 +132,7 @@ namespace Hardlight.Sim
         {
             foreach (var o in Pods) Emit(HlEv.PodGone, o.Id);
             if (Pods.Count > 0) Emit(HlEv.PodsCleared, Pods.Count);
+            PodsLost += Pods.Count;
             Pods.Clear(); podAt.Clear();
         }
 
@@ -171,19 +172,111 @@ namespace Hardlight.Sim
                 case Contract.BringItDown: return sumStat(w => w.Spans);       // spans whose fall a mech is credited with, not District.SpansFallen
                 case Contract.WreckingCrew: return sumStat(w => w.Blocks);     // blocks of chunks a mech broke
                 case Contract.FullCombo: { int c = maxStat(w => w.BestCombo); return c <= 1 ? 0 : c; }
+                case Contract.Crush: return maxStat(w => w.BestCrush);
+                case Contract.Eviction: return sumStat(w => w.Evictions);
+                case Contract.RepoMan: return sumStat(w => w.Repo);
+                case Contract.CleanSweep: return PodsTakenByMechs;
+                case Contract.Untouchable:                                    // % of max armour lost in wave 3, lowest living mech
+                    {
+                        if (Wave < 3) return 0;
+                        int lo = 100; foreach (var q in Mechs) if (!q.Dead) lo = Math.Min(lo, (int)Math.Round(lostIn(q, 3) * 100));
+                        return lo;
+                    }
+                case Contract.CloseShave:                                     // lowest living armour, % of max
+                    {
+                        int lo = 0; bool any = false;
+                        foreach (var q in Mechs) if (!q.Dead) { int a = (int)Math.Ceiling(q.Armor / Math.Max(1f, q.MaxArmor) * 100); lo = any ? Math.Min(lo, a) : a; any = true; }
+                        return lo;
+                    }
+                case Contract.Blitz: return BlitzFrom < 0 ? 0 : (int)(Clock - BlitzFrom);   // seconds since wave 1 began
                 default: return 0;
             }
         }
 
+        float lostIn(Mech q, int wave) => q.Idx < Stats.Players.Length && Stats.Players[q.Idx].Count >= wave ? Stats.Players[q.Idx][wave - 1].Taken / Math.Max(1f, q.MaxArmor) : 0f;
+
+        int contractGoalNow() => Plan.Contract == Contract.CleanSweep ? Math.Max(Rules.ContractPods, PodsDropped) : LevelPlan.Goal(Rules, Plan.Contract);
+
+        bool contractOpen => Plan != null && !ContractDone && !ContractFailed;
+
         void contractTick()
         {
-            if (Plan == null || ContractDone) return;
-            int goal = LevelPlan.Goal(Rules, Plan.Contract); ContractGoal = goal;
-            int p = Math.Min(ContractProgressNow(), goal);
-            if (p <= ContractProgress) return;
+            if (!contractOpen) return;
+            var c = Plan.Contract; int goal = contractGoalNow(); ContractGoal = goal;
+            int p = ContractProgressNow();
+            if (LevelPlan.Counts(c))
+            {
+                p = Math.Min(p, goal);
+                if (p <= ContractProgress) return;
+                ContractProgress = p;
+                Emit(HlEv.ContractStep, p, goal);
+                if (p >= goal) contractDone();
+                return;
+            }
+            bool step = c == Contract.CleanSweep && p > ContractProgress;
             ContractProgress = p;
-            Emit(HlEv.ContractStep, p, goal);
-            if (p >= goal) contractDone();
+            if (step) Emit(HlEv.ContractStep, p, goal);
+            bool fail = c == Contract.CleanSweep ? PodsStolen + PodsLost > 0
+                : c == Contract.Blitz && BlitzFrom >= 0 && Clock - BlitzFrom > Rules.ContractBlitz;
+            if (fail) contractFail();
+        }
+
+        // Decided when a wave clears (sim.js contractWave): Untouchable at wave 3, Blitz at wave 2.
+        internal void contractWave(int n)
+        {
+            contractTick(); if (!contractOpen) return;
+            var c = Plan.Contract;
+            if (c == Contract.Untouchable && n == 3)
+            {
+                bool ok = false; foreach (var q in Mechs) if (!q.Dead && lostIn(q, 3) < Rules.ContractUntouchable) ok = true;
+                if (ok) contractDone(); else contractFail();
+            }
+            else if (c == Contract.Blitz && n == 2) { if (Clock - BlitzFrom <= Rules.ContractBlitz) contractDone(); else contractFail(); }
+        }
+
+        // Decided at extract (sim.js contractEnd): Close shave and Clean sweep; anything still open fails.
+        internal void contractEnd()
+        {
+            contractTick(); if (!contractOpen) return;
+            var c = Plan.Contract; bool ok = false;
+            if (c == Contract.CloseShave) foreach (var q in Mechs) if (!q.Dead && q.Armor < q.MaxArmor * Rules.ContractCloseShave) ok = true;
+            if (c == Contract.CleanSweep) ok = PodsStolen + PodsLost == 0 && Pods.Count == 0 && PodsTakenByMechs >= PodsDropped && PodsTakenByMechs >= Rules.ContractPods;
+            if (ok) contractDone(); else contractFail();
+        }
+
+        void contractFail()
+        {
+            ContractFailed = true;
+            Emit(HlEv.ContractFailed, ContractProgress, ContractGoal);
+        }
+
+        // ---- credit hooks the contracts read (garage rework 3b): Crush around the landings, Eviction and Repo man from this tick's events
+
+        readonly List<Enemy> crushAlive = new List<Enemy>();
+        void crushBefore() { crushAlive.Clear(); if (District.Landings.Count == 0) return; foreach (var e in Enemies) if (e.Alive) crushAlive.Add(e); }
+        void crushAfter()
+        {
+            if (crushAlive.Count == 0) return;
+            for (int i = 0; i < Mechs.Count; i++)
+            {
+                int n = 0; foreach (var e in crushAlive) if (!e.Alive && e.LastKind == HitKind.Collapse && e.LastBy == i) n++;
+                var st = Stats.At(i, Wave); if (n > st.BestCrush) st.BestCrush = n;
+            }
+            crushAlive.Clear();
+        }
+
+        void contractScan(int evFrom)
+        {
+            for (int k = evFrom; k < Events.Count; k++)
+            {
+                if (Events[k].Type != HlEv.SniperFell) continue;
+                foreach (var b in Enemies) if (b.Id == Events[k].A && b.EvictBy >= 0 && b.EvictBy < Mechs.Count) { Stats.At(b.EvictBy, Wave).Evictions++; break; }
+            }
+            foreach (var e in Enemies)
+            {
+                if (!e.Alive) { if (e.TookPod && e.LastBy >= 0 && e.LastBy < Mechs.Count) Stats.At(e.LastBy, Wave).Repo++; continue; }   // removed right after: counted once
+                if (e.Kind == EnemyKind.Sniper) e.EvictBy = e.Perch >= 0 && e.Perch < District.Chunks.Count ? District.Chunks[e.Perch].LastBy : -1;
+            }
         }
 
         void contractDone()
