@@ -30,6 +30,9 @@ namespace Hardlight.Tests
             public Func<Raid, int> Probe;
             public readonly Dictionary<NetPeer, Dictionary<int, int>> Probes = new Dictionary<NetPeer, Dictionary<int, int>>();
             public InputLog HostLog;                                         // every frame the host stepped, from its own Setup
+            // the crew Flag (protocol 5): a press queued for the host's or the guest's next sample; each machine feeds its own FlagBoard
+            public readonly Queue<PilotInput> HostFlag = new Queue<PilotInput>(), GuestFlag = new Queue<PilotInput>();
+            public readonly Dictionary<NetPeer, Hardlight.Runtime.FlagBoard> Boards = new Dictionary<NetPeer, Hardlight.Runtime.FlagBoard>();
             int n1, n2;
 
             public Rig(NetConfig cfg = null)
@@ -41,6 +44,7 @@ namespace Hardlight.Tests
                 {
                     var p = PilotInput.Make(1, 0, 100, 1, 100, (byte)(n1++ % 50 < 10 ? PilotInput.Fire : 0));
                     if (HostDev.Count > 0) { var d = HostDev.Dequeue(); p = p.WithDev(d.DevFlags, d.DevOp, d.DevArg); }
+                    if (HostFlag.Count > 0) { var fl = HostFlag.Dequeue(); p = p.WithFlag(fl.Flag, fl.FlagId); }
                     return p;
                 };
                 Host.OnDesync = r => { LastDesync = r; Desyncs++; };
@@ -54,6 +58,7 @@ namespace Hardlight.Tests
                 c.LocalSampler = () =>
                 {
                     var p = PilotInput.Make(0, 1, 100, 1, 100, (byte)(n2++ % 70 < 20 ? PilotInput.Fire : 0));
+                    if (GuestFlag.Count > 0) { var fl = GuestFlag.Dequeue(); p = p.WithFlag(fl.Flag, fl.FlagId); }
                     return GuestDev is PilotInput d ? p.WithDev(d.DevFlags, d.DevOp, d.DevArg) : p;
                 };
                 c.SetLocal("Guest " + token, 1, highest, lo ?? Loadout.Starter());
@@ -84,6 +89,8 @@ namespace Hardlight.Tests
                 {
                     if (p is NetHost) HostLog.Record(f);
                     r.Step(f); r.Events.Clear();
+                    if (!Boards.TryGetValue(p, out var board)) Boards[p] = board = new Hardlight.Runtime.FlagBoard();
+                    board.Feed(r.Tick, f, r);
                     if (r.Dev.God && !GodAt.ContainsKey(p)) GodAt[p] = r.Tick;
                     if (Probe != null) { if (!Probes.ContainsKey(p)) Probes[p] = new Dictionary<int, int>(); Probes[p][r.Tick] = Probe(r); }
                     var rr = r; var pp = p;
@@ -529,7 +536,7 @@ namespace Hardlight.Tests
             var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithDev((byte)(DevOps.Set | DevOps.God | DevOps.InfAmmo), DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, true, 5));
             var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
             Assert.AreEqual(inp, back); Assert.AreEqual(inp.DevArg, back.DevArg);
-            Assert.AreEqual(5, HlBuild.Protocol, "the crate pool in each loadout is a message change (4 was a dev byte in each input)");
+            Assert.AreEqual(6, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6)");
         }
 
         [Test]
@@ -636,6 +643,64 @@ namespace Hardlight.Tests
             Assert.AreEqual(live.Tick, replay.Tick);
             Assert.AreEqual(live.StateHash(), replay.StateHash(), "the log carries the dev ops");
             Assert.IsTrue(replay.Dev.Used);
+        }
+
+        // ---- the crew Flag (GDD-D91; protocol 5): view-only bytes in each input, the same board on every machine
+
+        static Hardlight.Runtime.Flag FirstFlag(Rig rig, NetPeer p) => rig.Boards.TryGetValue(p, out var b) && b.Count > 0 ? b.Live[0] : null;
+
+        [Test]
+        public void Flag_AGuestsFlagLandsOnBothBoardsOnTheSameTick()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(1);
+            rig.GuestFlag.Enqueue(default(PilotInput).WithFlag((byte)Hardlight.Runtime.FlagKind.Here, 0)); rig.Run(1);
+            var h = FirstFlag(rig, rig.Host); var g = FirstFlag(rig, c);
+            Assert.IsNotNull(h, "on the host's board"); Assert.IsNotNull(g, "on the guest's board");
+            Assert.AreEqual(1, h.Slot); Assert.AreEqual(1, g.Slot, "the guest's colour");
+            Assert.AreEqual(h.PlacedTick, g.PlacedTick, "same tick on both machines");
+            Assert.AreEqual(h.X, g.X); Assert.AreEqual(h.Z, g.Z);
+            AssertSameHashesFrom(rig, rig.Host, c, h.PlacedTick);
+            Assert.AreEqual(0, rig.Desyncs);
+        }
+
+        [Test]
+        public void Flag_AHostsFlagLandsOnBothBoardsOnTheSameTick()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(1);
+            rig.HostFlag.Enqueue(default(PilotInput).WithFlag((byte)Hardlight.Runtime.FlagKind.Here, 0)); rig.Run(1);
+            var h = FirstFlag(rig, rig.Host); var g = FirstFlag(rig, c);
+            Assert.IsNotNull(h); Assert.IsNotNull(g);
+            Assert.AreEqual(0, g.Slot); Assert.AreEqual(h.PlacedTick, g.PlacedTick);
+        }
+
+        [Test]
+        public void LateRule_DoesNotRepeatAFlag()
+        {
+            var rep = LateRule.Repeat(PilotInput.Make(1, 0, 5, 1, 5, 0).WithFlag((byte)Hardlight.Runtime.FlagKind.Enemy, 7));
+            Assert.AreEqual(0, rep.Flag); Assert.AreEqual(0, rep.FlagId);
+        }
+
+        [Test]
+        public void KeepFlag_AnUnsentHostFlagSurvivesANewerSample()
+        {
+            var old = PilotInput.Make(0, 0, 5, 1, 5, 0).WithFlag((byte)((byte)Hardlight.Runtime.FlagKind.Here | PilotInput.FlagAtMap), 0); old.Px = 80; old.Py = 16; old.Pz = 96;
+            var mine = PilotInput.Make(1, 0, 6, 1, 6, PilotInput.Fire);
+            var m = NetHost.KeepFlag(old, mine);
+            Assert.AreEqual(old.Flag, m.Flag); Assert.AreEqual(80, m.Px); Assert.AreEqual(96, m.Pz);
+            Assert.AreEqual(mine.Buttons, m.Buttons, "the newer devices win");
+            var newer = mine.WithFlag((byte)Hardlight.Runtime.FlagKind.Enemy, 4);
+            Assert.AreEqual(newer.Flag, NetHost.KeepFlag(old, newer).Flag, "a newer press wins");
+        }
+
+        [Test]
+        public void Lobby_AProtocol4PeerIsRefused()
+        {
+            var rig = new Rig(); var ct = rig.Net.Client(rig.Wires[rig.Host]); rig.Run(0.2);
+            ct.Send(0, new W(MsgKind.Hello).Str(rig.Cfg.Build ?? HlBuild.Id).I(4).Str("old4").Str("Protocol 4 guest").Done());
+            rig.Run(0.5);
+            bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
+            Assert.IsTrue(rejected, "a build without the flag bytes is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
+            Assert.AreEqual(5, HlBuild.Protocol);
         }
     }
 }

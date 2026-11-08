@@ -165,6 +165,7 @@ namespace Hardlight.Netplay
                 var mine = s;
                 s = KeepDev(old, s, out bool carry);
                 if (carry) devCarry.Enqueue(mine);
+                s = KeepFlag(old, s);
             }
             if (s.DevOp == 0 && devCarry.Count > 0) { var c = devCarry.Dequeue(); s = s.WithDev(hostDevFlags, c.DevOp, c.DevArg); }
             if ((s.DevFlags & DevOps.Set) != 0) s.DevFlags = hostDevFlags;
@@ -186,6 +187,17 @@ namespace Hardlight.Netplay
             if (!nw) return s.WithDev(old.DevFlags, old.DevOp, old.DevArg);
             if (old.DevOp != 0 && s.DevOp != 0) { carryNew = true; return s.WithDev(s.DevFlags, old.DevOp, old.DevArg); }
             return s.DevOp != 0 ? s : s.WithDev(s.DevFlags, old.DevOp, old.DevArg);
+        }
+
+        /// The crew Flag (protocol 5) when a newer sample s replaces old at the same tick: an unsent flag press is kept, as KeepDev keeps a
+        /// dev op. If both carry one, the newer wins (one press per tick). A map flag brings its map point unless s casts a hand slot
+        /// (then Px..Pz already hold the same map cursor).
+        public static PilotInput KeepFlag(PilotInput old, PilotInput s)
+        {
+            if (old.Flag == 0 || s.Flag != 0) return s;
+            s.Flag = old.Flag; s.FlagId = old.FlagId;
+            if ((old.Flag & PilotInput.FlagAtMap) != 0 && s.Power == 0) { s.Px = old.Px; s.Py = old.Py; s.Pz = old.Pz; }
+            return s;
         }
 
         // Dev bytes ride only the host's own input (slot 0, the host's console): a guest's are zeroed, so a guest can never inject a dev op.

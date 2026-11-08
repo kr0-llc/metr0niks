@@ -21,6 +21,12 @@ namespace Hardlight.Sim
         // freeze, infinite heat, bandwidth, ammo; DevOp and DevArg are one op (DevOps). Solo leaves all three at zero.
         public byte DevFlags, DevOp;
         public short DevArg;
+        // The crew Flag (GDD-D91, middle mouse; not the Ping ability): view only, Raid.Step never reads these and StateHash never hashes them.
+        // Flag: 0 none, 1 Here, 2 Enemy, 3 Pod, 4 Crate (low bits); bit 7 (FlagAtMap) = at the map point Px..Pz, else at the aim point.
+        // FlagId: the enemy, pod or crate id (0 for Here). The flag board (Runtime/Flags/FlagBoard) reads them from each frame.
+        public const byte FlagAtMap = 0x80;
+        public byte Flag;
+        public short FlagId;
 
         public float MoveXf => MoveX / 256f;
         public float MoveZf => MoveZ / 256f;
@@ -31,6 +37,7 @@ namespace Hardlight.Sim
         public float Pxf => Px / 16f; public float Pyf => Py / 16f; public float Pzf => Pz / 16f;
         public PilotInput WithSlot(int slot, float x, float y, float z) { var o = this; o.Power = (byte)slot; o.Px = (int)Math.Round(x * 16f); o.Py = (int)Math.Round(y * 16f); o.Pz = (int)Math.Round(z * 16f); return o; }
         public PilotInput WithDev(byte flags, byte op, short arg) { var o = this; o.DevFlags = flags; o.DevOp = op; o.DevArg = arg; return o; }
+        public PilotInput WithFlag(byte flag, short id) { var o = this; o.Flag = flag; o.FlagId = id; return o; }
         public PilotInput WithPower(Power p, float x, float y, float z) { var o = this; o.Power = (byte)p; o.Px = (int)Math.Round(x * 16f); o.Py = (int)Math.Round(y * 16f); o.Pz = (int)Math.Round(z * 16f); return o; }
 
         public static PilotInput Make(float mx, float mz, float ax, float ay, float az, byte buttons)
@@ -46,9 +53,9 @@ namespace Hardlight.Sim
         }
 
         public bool Equals(PilotInput o) => MoveX == o.MoveX && MoveZ == o.MoveZ && AimX == o.AimX && AimY == o.AimY && AimZ == o.AimZ && Buttons == o.Buttons && Power == o.Power && Px == o.Px && Py == o.Py && Pz == o.Pz
-            && DevFlags == o.DevFlags && DevOp == o.DevOp && DevArg == o.DevArg;
+            && DevFlags == o.DevFlags && DevOp == o.DevOp && DevArg == o.DevArg && Flag == o.Flag && FlagId == o.FlagId;
         public override bool Equals(object o) => o is PilotInput p && Equals(p);
-        public override int GetHashCode() => (MoveX * 31 + MoveZ) * 31 + AimX ^ AimZ * 17 ^ Buttons ^ (Power << 8) ^ Px * 7 ^ Pz * 13 ^ (DevFlags << 16) ^ (DevOp << 24) ^ DevArg * 29;
+        public override int GetHashCode() => (MoveX * 31 + MoveZ) * 31 + AimX ^ AimZ * 17 ^ Buttons ^ (Power << 8) ^ Px * 7 ^ Pz * 13 ^ (DevFlags << 16) ^ (DevOp << 24) ^ DevArg * 29 ^ (Flag << 4) ^ FlagId * 37;
     }
 
     public static class HlControls
