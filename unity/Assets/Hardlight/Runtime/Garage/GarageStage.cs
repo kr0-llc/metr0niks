@@ -364,16 +364,27 @@ namespace Hardlight.Runtime.Garage
 
         // ---- the crew at work
 
+        // Some work in place, some walk short lines behind or beside the mech, never in front of it (GarageCrew, kr0 2026-11-08).
+        public GarageCrew CrewMotion { get; private set; }
+
         void Crew()
         {
-            Person(new Vector3(-7.4f, 0, -2.4f), 55f, Hex("e6659a"), Hex("2b2a3e"), 1);      // a tech with a tablet
-            Person(new Vector3(6.4f, 0, 1.6f), -70f, Hex("5fc5d8"), Hex("5b3a3a"), 2);      // a welder
-            Person(new Vector3(-9.6f, 0, 4.4f), 130f, Hex("d2587d"), Hex("c9c9d8"), 0);      // crouched, checking a part
-            Person(new Vector3(8.6f, 0, 11.4f), 180f, Hex("5fc5d8"), Hex("2b2a3e"), 3);      // at the bench
+            CrewMotion = gameObject.AddComponent<GarageCrew>();
+            var tech = Person(new Vector3(-7.4f, 0, -2.4f), 55f, Hex("e6659a"), Hex("2b2a3e"), 1);      // a tech with a tablet: turns and taps
+            CrewMotion.AddWorker(tech, GarageCrew.Work.Tablet, 0.3f, null, null, tech.Find("tablet"));
+            var welder = Person(new Vector3(6.4f, 0, 1.6f), -70f, Hex("5fc5d8"), Hex("5b3a3a"), 2);     // a welder: the arc flickers
+            CrewMotion.AddWorker(welder, GarageCrew.Work.Weld, 1.1f, welder.GetComponentInChildren<Light>(), welder.Find("spark"));
+            var crouch = Person(new Vector3(-9.6f, 0, 4.4f), 130f, Hex("d2587d"), Hex("c9c9d8"), 0);     // crouched, checking a part: bobs
+            CrewMotion.AddWorker(crouch, GarageCrew.Work.Crouch, 2.0f);
+            var bench = Person(new Vector3(8.6f, 0, 11.4f), 180f, Hex("5fc5d8"), Hex("2b2a3e"), 3);      // from the bench to the shelf and back
+            CrewMotion.AddWalker(bench, new Vector3(8.6f, 0, 11.0f), new Vector3(13.2f, 0, 10.2f), 1.3f, 2.5f, 0f);
+            var carrier = Person(new Vector3(-6f, 0, 6.2f), 90f, Hex("e8c16a"), Hex("5b3a3a"), 3);      // carries a crate across the back of the bay
+            Box(carrier, new Vector3(0, 3.3f, -1.3f), new Vector3(1.4f, 1.0f, 1.0f), Mat(Tan));
+            CrewMotion.AddWalker(carrier, new Vector3(-7f, 0, 6.2f), new Vector3(4.4f, 0, 6.2f), 1.6f, 1.8f, 3.5f);
         }
 
         // pose 0: crouch, 1: stand holding a tablet, 2: stand, arms forward (welder), 3: stand at the bench
-        void Person(Vector3 foot, float yaw, Color jacket, Color hair, int pose)
+        Transform Person(Vector3 foot, float yaw, Color jacket, Color hair, int pose)
         {
             var g = new GameObject("crew").transform; g.SetParent(r, false); g.localPosition = foot; g.localRotation = Quaternion.Euler(0, yaw, 0);
             var skin = Mat(Hex("c58c6e")); var jk = Mat(jacket); var pants = Mat(Hex("3c3f5c")); var hr = Mat(hair); var boot = Mat(Ink);
@@ -397,9 +408,14 @@ namespace Hardlight.Runtime.Garage
                 Vector3 hand = pose == 1 ? new Vector3(sx * 0.35f, ty - 0.1f, -0.9f) : pose == 2 ? new Vector3(sx * 0.4f, ty + 0.1f, -1.4f) : pose == 3 ? new Vector3(sx * 0.6f, ty + 0.3f, -1.1f) : new Vector3(sx * 0.9f, ty - 0.5f, -0.8f);
                 Strut(g, sh, hand, 0.24f, jk);
                 Ball(g, hand, Vector3.one * 0.36f, skin);
-                if (pose == 1 && sx == 1) Box(g, hand + new Vector3(0, 0.1f, -0.1f), new Vector3(0.8f, 0.55f, 0.06f), Mat(Cyan, 1.8f), new Vector3(-20, 0, 0), false);
+                if (pose == 1 && sx == 1) Box(g, hand + new Vector3(0, 0.1f, -0.1f), new Vector3(0.8f, 0.55f, 0.06f), Mat(Cyan, 1.8f), new Vector3(-20, 0, 0), false).name = "tablet";
             }
-            if (pose == 2) PointLight(g, new Vector3(0, ty + 0.1f, -2.0f), Cyan, 6f, 3f);
+            if (pose == 2)
+            {
+                PointLight(g, new Vector3(0, ty + 0.1f, -2.0f), Cyan, 6f, 3f);
+                Ball(g, new Vector3(0, ty + 0.1f, -1.7f), Vector3.one * 0.3f, Mat(Cyan, 3.5f), false).name = "spark";   // the arc at the torch
+            }
+            return g;
         }
 
         // ---- holograms: flat cyan screens with code lines and a graph (ink-solid, not transparent)

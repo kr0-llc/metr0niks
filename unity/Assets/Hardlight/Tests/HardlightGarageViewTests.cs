@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Hardlight.Runtime;
 using Hardlight.Runtime.Garage;
+using Hardlight.Runtime.Ui;
 using NUnit.Framework;
 using UnityEngine;
 using Metr0niks.Core;
@@ -89,6 +90,84 @@ namespace Hardlight.Tests
             int n = 0;
             foreach (var m in Resources.FindObjectsOfTypeAll<Material>()) if (GarageMech.IsPrivate(m)) n++;
             return n;
+        }
+
+        // ---- commit 4: the garage screen after concept ASSET-044 r1 #1
+
+        [Test]
+        public void TheGarage_ShowsThreeBars_ArmourSpeedHeat()
+        {
+            CollectionAssert.AreEqual(new[] { GarageScreen.StatBar.Armour, GarageScreen.StatBar.Speed, GarageScreen.StatBar.Heat }, GarageScreen.Bars);
+        }
+
+        [Test]
+        public void TheBarSign_IsPlusWhenTheChangeHelps()
+        {
+            Assert.AreEqual(1, GarageScreen.Change(100, 160, true));
+            Assert.AreEqual(-1, GarageScreen.Change(100, 160, false), "more heat is worse");
+            Assert.AreEqual(0, GarageScreen.Change(100, 100.2f, true));
+        }
+
+        [Test]
+        public void TheOneButton_SaysWhatItDoes()
+        {
+            var c = new Campaign(CampaignSave.NewCampaign(7));
+            Assert.AreEqual("FITTED", GarageScreen.ActionLabel(c, Slot.ArmR, "minigun"));
+            int price = Parts.Price(Parts.Get("shotgun"), c.Rules);
+            c.Save.Bank = price + 5; Assert.AreEqual($"BUY {price}", GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"));
+            c.Save.Bank = price - 30; Assert.AreEqual("NEED 30 MORE", GarageScreen.ActionLabel(c, Slot.ArmR, "shotgun"));
+            Assert.AreEqual("LOCKED", GarageScreen.ActionLabel(c, Slot.ArmR, "rail"));
+            Assert.AreEqual("FITTED", GarageScreen.ActionLabel(c, Slot.Shoulder, null), "an empty shoulder is fitted at the start");
+            c.Save.Fitted[(int)Slot.Shoulder] = "magnet"; Assert.AreEqual("FIT", GarageScreen.ActionLabel(c, Slot.Shoulder, null), "emptying is free");
+        }
+
+        [Test]
+        public void EveryPartOfASlot_IsARow_AndDropInSitsBottomRight_AndTheContractIsShared()
+        {
+            var g = new GameObject("game").AddComponent<HlGame>();
+            try
+            {
+                g.Campaign = new Campaign(CampaignSave.NewCampaign(7));
+                var s = GarageScreen.Create(g); s.Refresh();
+                Assert.AreEqual(GarageScreen.SlotParts(Slot.ArmR).Count, s.Rows.Count);
+                var d = (RectTransform)s.DropButton.transform;
+                Assert.Greater(d.anchoredPosition.x, 0); Assert.Less(d.anchoredPosition.y, 0);
+                StringAssert.Contains("SHARED", s.NoteHead.text);
+            }
+            finally { Object.DestroyImmediate(g.gameObject); }
+        }
+
+        [Test]
+        public void EverySlotIcon_IsDrawn()
+        {
+            foreach (Slot sl in System.Enum.GetValues(typeof(Slot))) Assert.IsNotNull(SlotIcons.For(sl), sl.ToString());
+        }
+
+        [Test]
+        public void ACrewWalker_StaysOnItsLine_AndPausesAtTheEnds()
+        {
+            var a = new Vector3(-7, 0, 6.2f); var b = new Vector3(4.4f, 0, 6.2f);
+            for (float t = 0; t < 60; t += 0.37f)
+            {
+                var p = GarageCrew.WalkAt(a, b, 1.6f, 1.8f, t, out _, out _);
+                Assert.AreEqual(6.2f, p.z, 1e-4f, "never steps off the line (it runs behind the mech)");
+                Assert.That(p.x, Is.InRange(-7f, 4.4f));
+            }
+            GarageCrew.WalkAt(a, b, 1.6f, 1.8f, 11.4f / 1.6f + 0.5f, out _, out bool moving);
+            Assert.IsFalse(moving, "it pauses at the far end");
+        }
+
+        [Test]
+        public void TheGarageBay_HasMovingCrew_TwoWalkersAndThreeWorkers()
+        {
+            var root = new GameObject("bay");
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;   // GarageKit uses Destroy, which complains in edit mode
+            try
+            {
+                var st = GarageStage.Build(root.transform);
+                Assert.AreEqual(2, st.CrewMotion.Walkers); Assert.AreEqual(3, st.CrewMotion.Workers);
+            }
+            finally { Object.DestroyImmediate(root); }
         }
 
         [Test]
