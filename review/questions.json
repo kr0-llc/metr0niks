@@ -276,6 +276,24 @@
       "added": "2026-11-08",
       "status": "answered",
       "answer": "kr0, 2026-11-08: Bulwark and tick first."
+    },
+    {
+      "id": "q-plan-hardlight-2026-11-08",
+      "kind": "question",
+      "title": "Approve the Hardlight master plan (A to J)",
+      "ask": "Ten workstreams in their own threads with no shared files. Start now: A fix pass, B readable threats, C1 first raid and garage clarity (after A), F verify the crate in play, H art (about 565 CU), I lore and text, J doc hygiene. Wait on rows: C2 (GDD-D90), D extraction after the boss (GDD-D94, D96, D97), E Netsight pressure (D95, D99), G co-op revive then Tandem (D98). At most three build threads at once. Full plan and its Approve block in the linked file.",
+      "options": [
+        "Approve as written",
+        "Approve with changes (note)",
+        "Not yet"
+      ],
+      "links": [
+        "design/plans/2026-11-08-hardlight-plan.md",
+        "BOARD.md"
+      ],
+      "from": "orchestrator",
+      "added": "2026-11-08",
+      "status": "open"
     }
 ]
 }
