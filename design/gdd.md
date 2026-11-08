@@ -31,7 +31,7 @@ Metr0niks is the name of the game and of its world: a sprawling city that covers
 ## Core loop
 
 - **Raid:** garage, drop in, five waves with a boss on waves 3 and 5, then extract or push into Overtime for more. Extracting banks the raid's scrap and opens the next level. Dying loses the raid's scrap and sends the climb back to level 1. Each level carries an optional contract for bonus scrap. After every wave and at the end of the raid you see how you did.
-- **Climb:** level 1 to level 5. Each level adds one new enemy and unlocks new parts the first time you extract it. Every level has its own sector condition, contract and twist, drawn fresh for each climb. Level 5 ends with the Warden, a big boss carrying snipers. Extracting level 5 wins the climb. Between raids, spend banked scrap on parts, weapon upgrades, Netsight abilities and repairs.
+- **Climb:** level 1 to level 5. Each level adds one new enemy. Every level has its own sector condition, contract and twist, drawn fresh for each climb. Level 5 ends with the Warden, a big boss carrying snipers. Extracting level 5 wins the climb. Between raids, spend banked scrap on parts, weapon upgrades, Netsight abilities and repairs.
 
 ## Raid rules
 
