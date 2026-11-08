@@ -31,6 +31,9 @@ Shader "Hardlight/InkLit"
         _GradeBodyLight ("Ink v2 body light", Color) = (0.93,0.64,0.74,1)
         _GradeAccDark ("Ink v2 accent dark", Color) = (0.3,0.35,0.42,1)
         _GradeAccLight ("Ink v2 accent light", Color) = (0.6,0.66,0.74,1)
+        _SkinTag ("Mech skin: the bake's hot pink (tags, lens) becomes this colour (alpha 0 = off, today's look)", Color) = (0,0,0,0)
+        _SkinLight ("Mech skin: the bake's cyan (lamps) becomes this colour (alpha 0 = off)", Color) = (0,0,0,0)
+        _SkinGlow ("Mech skin: x tag glow, y lamp glow (HDR gain), z,w pink saturation where it starts and is full", Vector) = (0,0,0.38,0.55)
         _Flash ("Hit flash", Range(0,1)) = 0
         _FlashColor ("Hit flash colour", Color) = (1,0.31,0.6,1)
     }
@@ -58,6 +61,7 @@ Shader "Hardlight/InkLit"
             half4 _GradeDark; half4 _GradeMid; half4 _GradeLight; float _GradeAmount; float _GradeKeep; float _GradeKeepLo; float _GradeKeepHi; float _GradeGamma; float _GradeGain;
             float4 _GradeSplitAt; half4 _GradeBodyDark; half4 _GradeBodyLight; half4 _GradeAccDark; half4 _GradeAccLight;
             half4 _FlashColor;
+            half4 _SkinTag; half4 _SkinLight; float4 _SkinGlow;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         ENDHLSL
@@ -119,6 +123,14 @@ Shader "Hardlight/InkLit"
                 float3 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
                 tex = lerp(dot(tex, float3(0.299, 0.587, 0.114)).xxx, tex, _MapSaturation);
                 tex = pow(max(tex, 0.0001), _MapGamma);
+                // mech skin (TripoRig MechSkins, 2026-11-07): the bake's most saturated pink (graffiti tags, the lens) and cyan (lamps)
+                // are read before the grade, then repainted after it as neon in the pilot's colours, with a glow. Alpha 0 = off.
+                float tagM = 0, lampM = 0;
+                if (_SkinTag.a + _SkinLight.a > 0.001)
+                {
+                    tagM = smoothstep(_SkinGlow.z, _SkinGlow.w, tex.r - tex.g) * _SkinTag.a;
+                    lampM = smoothstep(_SkinGlow.z * 0.8, _SkinGlow.w * 0.8, min(tex.g, tex.b) - tex.r) * _SkinLight.a;
+                }
                 if (_GradeAmount > 0.001)
                 {
                     // the boards' mechs are warm tan and rust with pink lights: map the baked magenta-and-blue ink onto a tan ramp, keep the strongly pink bits
@@ -140,6 +152,8 @@ Shader "Hardlight/InkLit"
                     float keep = smoothstep(_GradeKeepLo, _GradeKeepHi, tex.r - tex.g) * _GradeKeep;
                     tex = lerp(tex, lerp(gm, tex, keep), _GradeAmount);
                 }
+                tex = lerp(tex, _SkinTag.rgb, tagM);
+                tex = lerp(tex, _SkinLight.rgb, lampM);
                 float3 albedo = _BaseColor.rgb * tex * lerp(float3(1, 1, 1), i.color.rgb, _UseVertexColor);
                 float w = InkFbm3(ws * _WashScale);
                 float rim = smoothstep(0.28, 0.48, w) * (1 - smoothstep(0.48, 0.56, w));
@@ -287,7 +301,7 @@ Shader "Hardlight/InkLit"
                 }
                 #endif
 
-                c += _EmissionColor.rgb + winGlow;
+                c += _EmissionColor.rgb + winGlow + _SkinTag.rgb * (tagM * _SkinGlow.x) + _SkinLight.rgb * (lampM * _SkinGlow.y);
                 c = lerp(c, _FlashColor.rgb * 1.5, _Flash);
                 c = MixFog(c, i.fog);
 

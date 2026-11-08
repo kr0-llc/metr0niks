@@ -151,6 +151,7 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 - **Meshes:** `HlMeshRefs` and the Tripo kit (`TripoKit`, `TripoRig`) load GLB art through a refs asset built by Hardlight > Build > Rebuild Mesh Refs; no new `Resources.Load` calls.
 - **Preflight shader check:** `HlPreflightShaders` (Editor) reports shader and material problems from the menu (Hardlight > Build > Preflight Shader Check) or in batch with `-executeMethod Hardlight.Runtime.HlPreflightShaders.Run -hlPreflightOut FILE`; `HardlightShaderTests` fails if `Required` and the asset drift.
 - **Rule:** shaders hold no game rules; a shader reads data a view gives it.
+- **Mech skin** (2026-11-07, tech-artist): `HlInkLit` has `_SkinTag`, `_SkinLight` (alpha 0 = off, the old look) and `_SkinGlow`; the bake's most saturated pink and cyan, read before the crew grade, are repainted in the pilot's neon and added to emission (no new pass, keyword or variant). `MechSkins` in `TripoRig.cs` holds the table (default `Night Krew`: graphite body, near-black frame, neon by pilot; `Krew pink` = the old look) and `TripoRig.Attach(b, pilot)` paints each rig; two glowing back vents are skin parts on the torso. A/B: `MechSkins.Selected = 1; TripoRig.RepaintAll()`. The sniper (`EnemyViews/SniperView.cs`) is primitives after the canon turnaround with two-bone legs and arms (`SniperPose`, tested in `MechSkinSniperLookTests`).
 
 ## 10. Testing
 

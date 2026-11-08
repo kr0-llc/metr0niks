@@ -42,9 +42,16 @@ namespace Hardlight.Runtime
         public bool Built => built;
         public bool Showing => on;
 
-        public static TripoRig Attach(Hardlight.InkKit.Breaker breaker)
+        // the skin (MechSkins): every Tripo material of this rig, painted for this pilot
+        readonly List<Material> skinned = new List<Material>();
+        int pilot;
+        static readonly List<TripoRig> live = new List<TripoRig>();
+
+        /// The pilot index picks the neon colours of the skin (P1 pink tags and cyan lamps, P2 the other way round, ...).
+        public static TripoRig Attach(Hardlight.InkKit.Breaker breaker, int pilot = 0)
         {
             var r = breaker.gameObject.AddComponent<TripoRig>();
+            r.pilot = pilot;
             r.Setup(breaker);
             return r;
         }
@@ -54,11 +61,47 @@ namespace Hardlight.Runtime
             b = breaker;
             primitives = b.GetComponentsInChildren<Renderer>(true);
             TripoKit.Register(this);
+            live.Add(this);
             Build();
             ApplyTripo(TripoKit.Enabled);
         }
 
-        void OnDestroy() { TripoKit.Unregister(this); }
+        void OnDestroy() { TripoKit.Unregister(this); live.Remove(this); }
+
+        /// Repaints every live mech in the selected skin (an A/B from the Editor or a dev command: MechSkins.Selected, then this).
+        public static void RepaintAll() { foreach (var r in live) if (r != null) r.Repaint(); }
+        public void Repaint()
+        {
+            foreach (var m in skinned) if (m != null) MechSkins.Paint(m, MechSkins.Current, pilot);
+            PaintVents();
+        }
+
+        // The skin's two exhaust vents on the torso's back glow in the pilot's lamp colour (canon Breaker: two glowing vents at the
+        // back), so the chase camera, which mostly sees the back, gets the neon too. Hidden in the stock skin.
+        public static Vector3 VentL = new Vector3(0.3f, 0.24f, 0.02f), VentR = new Vector3(0.7f, 0.24f, 0.02f);
+        public static float VentSize = 0.28f;
+        Transform vents; Material ventMat;
+        void BuildVents(TripoAsset tor, float yaw)
+        {
+            vents = PInk.Pivot(b.TorsoPitch, "skin vents", Vector3.zero);
+            ventMat = PInk.Glow(MechSkins.Cyan, 2.6f, MechSkins.Cyan);
+            foreach (var uvw in new[] { VentL, VentR })
+            {
+                var at = TripoKit.Point(tor, yaw, TorsoScale, TorsoPivot, TorsoAt, uvw);
+                var v = PInk.Cyl(vents, at, VentSize, 0.08f, ventMat, new Vector3(90, 0, 0));
+                v.GetComponent<MeshRenderer>().renderingLayerMask |= Feel.HlLook.ActorLayer;   // a lamp left out of the actor mask gets inked over
+            }
+            parts.Add(vents.gameObject);
+            PaintVents();
+        }
+        void PaintVents()
+        {
+            if (vents == null) return;
+            var s = MechSkins.Current; MechSkins.Neon(pilot, out _, out var lamp);
+            vents.localScale = s.Stock ? Vector3.zero : Vector3.one;
+            ventMat.SetColor("_BaseColor", lamp); ventMat.SetColor("_EmissionColor", lamp * 2.6f);
+        }
+        Material Skin(Material m) { MechSkins.Paint(m, MechSkins.Current, pilot); skinned.Add(m); return m; }
 
         void Build()
         {
@@ -69,12 +112,14 @@ namespace Hardlight.Runtime
             var mTor = TripoKit.MakeMaterial(tor, net); var mMini = TripoKit.MakeMaterial(mini, net);
             var mBun = TripoKit.MakeMaterial(bun, net); var mLeg = TripoKit.MakeMaterial(leg, net);
             TripoKit.GradeCrew(mTor); TripoKit.GradeCrew(mMini); TripoKit.GradeCrew(mBun); TripoKit.GradeCrew(mLeg);
+            Skin(mTor); Skin(mMini); Skin(mBun); Skin(mLeg);
             var yaw = TripoKit.Yaw;
 
             // torso on the pitch pivot, bottom centre just under it where the pelvis plate meets the legs
             parts.Add(TripoKit.Mount(b.TorsoPitch, tor, yaw[0], TorsoScale, TorsoPivot, TorsoAt, mTor, "tripo torso"));
             socketL = TripoKit.Point(tor, yaw[0], TorsoScale, TorsoPivot, TorsoAt, SocketL);
             socketR = TripoKit.Point(tor, yaw[0], TorsoScale, TorsoPivot, TorsoAt, SocketR);
+            BuildVents(tor, yaw[0]);
 
             // arms: a pivot at each shoulder socket that copies the rig's arm pose (recoil, wind-back), the mesh hung from its shoulder
             armL = PInk.Pivot(b.TorsoPitch, "tripo armL", socketL);
@@ -83,7 +128,7 @@ namespace Hardlight.Runtime
             if (split)
             {
                 var mHou = TripoKit.MakeMaterial(hou, net); var mBar = TripoKit.MakeMaterial(bar, net);
-                TripoKit.GradeCrew(mHou); TripoKit.GradeCrew(mBar);
+                TripoKit.GradeCrew(mHou); TripoKit.GradeCrew(mBar); Skin(mHou); Skin(mBar);
                 miniMesh = TripoKit.Mount(armL, hou, yaw[(int)TripoPart.Housing], HousingScale, HousingShoulder, Vector3.zero, mHou, "tripo minigun housing").transform;
                 var muzzle = TripoKit.Point(hou, yaw[(int)TripoPart.Housing], HousingScale, HousingShoulder, Vector3.zero, HousingMuzzle);
                 barrelPivot = PInk.Pivot(armL, "tripo barrels", muzzle);
@@ -105,7 +150,7 @@ namespace Hardlight.Runtime
             if (split && thi != null && shn != null)
             {
                 var mThi = TripoKit.MakeMaterial(thi, net); var mShn = TripoKit.MakeMaterial(shn, net);
-                TripoKit.GradeCrew(mThi); TripoKit.GradeCrew(mShn);
+                TripoKit.GradeCrew(mThi); TripoKit.GradeCrew(mShn); Skin(mThi); Skin(mShn);
                 foreach (var side in new[] { -1, 1 })
                 {
                     var th = side < 0 ? thighL : thighR; var sh = side < 0 ? shinL : shinR;
@@ -150,7 +195,7 @@ namespace Hardlight.Runtime
         public void Rebuild()
         {
             foreach (var p in parts) if (p != null) Destroy(p);
-            parts.Clear(); built = false;
+            parts.Clear(); skinned.Clear(); built = false;
             Build(); ApplyTripo(TripoKit.Enabled);
         }
 
@@ -209,6 +254,67 @@ namespace Hardlight.Runtime
             float hip = Mathf.DeltaAngle(0, thigh.localEulerAngles.x), knee = Mathf.DeltaAngle(0, shin.localEulerAngles.x);
             leg.localRotation = Quaternion.Euler(hip + knee * 0.5f, 0, 0);
             var p = leg.localPosition; p.y = -0.1f + Mathf.Max(0, knee) / 52f * 0.1f; leg.localPosition = p;
+        }
+    }
+
+    /// One paint job for the crew mech's Tripo meshes (HlInkLit grade and skin values). After FrameMech's FmSkin table.
+    public struct MechSkin
+    {
+        public string Name; public bool Stock;
+        public Color BodyDark, BodyLight, AccentDark, AccentLight;
+        public float TagGlow, LampGlow;
+    }
+
+    // Mech skins (kr0 2026-11-07: "mech is just pink; give it a cooler cyberpunk skin"). Borrowed from FrameMech's skin table
+    // (FrameMech/Editor/FmSkinTable.cs, its "Krew Stolen" job: dark slate, pink marks, pink lights) but kept in the ink look: the
+    // baked Tripo ink stays, the grade maps its plates to a graphite body over a near-black frame, and the bake's most saturated
+    // pink (graffiti tags, the lens) and cyan (lamps) are repainted as neon in the pilot's colours and glow (HlInkLit _Skin*).
+    // Crew colours only: pink and cyan, never government red (InkLookTests, MechSkinTests). The old pink is kept as "Krew pink".
+    public static class MechSkins
+    {
+        public static readonly Color Pink = Feel.HlPalette.Hex("ff4f9a"), Cyan = Feel.HlPalette.Hex("38e1ff");
+
+        public static readonly MechSkin[] All =
+        {
+            new MechSkin { Name = "Night Krew", BodyDark = Feel.HlPalette.Hex("383346"), BodyLight = Feel.HlPalette.Hex("8c86a2"),
+                AccentDark = Feel.HlPalette.Hex("1b1a24"), AccentLight = Feel.HlPalette.Hex("4b4c60"), TagGlow = 1.6f, LampGlow = 2.2f },
+            new MechSkin { Name = "Krew pink", Stock = true },
+        };
+
+        /// The default is the cyberpunk skin (index 0); 1 is the old dusty pink.
+        public static int Selected = 0;
+        public static MechSkin Current => All[Mathf.Clamp(Selected, 0, All.Length - 1)];
+
+        /// Per-pilot neon, so co-op mechs tell apart: P1 pink tags and cyan lamps, P2 cyan and pink, P3 all pink, P4 all cyan.
+        public static void Neon(int pilot, out Color tag, out Color lamp)
+        {
+            switch (((pilot % 4) + 4) % 4)
+            {
+                case 1: tag = Cyan; lamp = Pink; break;
+                case 2: tag = Pink; lamp = Pink; break;
+                case 3: tag = Cyan; lamp = Cyan; break;
+                default: tag = Pink; lamp = Cyan; break;
+            }
+        }
+
+        /// Paints a material already graded by TripoKit.GradeCrew. The stock skin undoes everything this sets.
+        public static void Paint(Material m, MechSkin s, int pilot)
+        {
+            if (s.Stock)
+            {
+                TripoKit.GradeCrew(m);
+                m.SetFloat("_GradeKeep", 0.8f);
+                m.SetColor("_SkinTag", Color.clear); m.SetColor("_SkinLight", Color.clear);
+                return;
+            }
+            m.SetColor("_GradeBodyDark", s.BodyDark); m.SetColor("_GradeBodyLight", s.BodyLight);
+            m.SetColor("_GradeAccDark", s.AccentDark); m.SetColor("_GradeAccLight", s.AccentLight);
+            m.SetColor("_GradeDark", s.BodyDark); m.SetColor("_GradeMid", Color.Lerp(s.BodyDark, s.BodyLight, 0.5f)); m.SetColor("_GradeLight", s.BodyLight);   // ink v2 off reads the same
+            m.SetFloat("_GradeKeep", 0f);                                            // the bake's pink is the neon's job now
+            Neon(pilot, out var tag, out var lamp);
+            tag.a = 1f; lamp.a = 1f;
+            m.SetColor("_SkinTag", tag); m.SetColor("_SkinLight", lamp);
+            m.SetVector("_SkinGlow", new Vector4(s.TagGlow, s.LampGlow, 0.38f, 0.55f));
         }
     }
 }
