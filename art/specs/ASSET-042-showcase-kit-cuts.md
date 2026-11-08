@@ -2,7 +2,7 @@
 id: ASSET-042
 name: "Showcase kit cuts (signs, posters, ads, trim from canon sheets)"
 category: environment
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city]
 target: texture
@@ -12,7 +12,95 @@ tool: hand
 model: ""
 credit_budget: 0
 reference_images: [art/levels/megacity/canon/shop-signs-v1.jpg, art/levels/megacity/canon/underbelly-signs-v1.jpg, art/levels/megacity/canon/state-propaganda-v1.jpg, art/levels/megacity/canon/megacorp-ads-v1.jpg, art/levels/megacity/canon/billboards-v1.jpg, art/levels/megacity/canon/trim-kit-v1.jpg, art/levels/megacity/canon/street-dressing-v1.jpg]
-canon: []
+canon:
+  - art/levels/megacity/canon/kit/atlas/kit-atlas.json
+  - art/levels/megacity/canon/kit/atlas/kit-atlas.png
+  - art/levels/megacity/canon/kit/atlas/sizes.json
+  - art/levels/megacity/canon/kit/cuts/E-blank-blade.png
+  - art/levels/megacity/canon/kit/cuts/E-cocktail-blade.png
+  - art/levels/megacity/canon/kit/cuts/E-joystick-panel.png
+  - art/levels/megacity/canon/kit/cuts/E-noodle-awning.png
+  - art/levels/megacity/canon/kit/cuts/E-syringe-blade.png
+  - art/levels/megacity/canon/kit/cuts/E-wrench-sign.png
+  - art/levels/megacity/canon/kit/cuts/U-cocktail-star.png
+  - art/levels/megacity/canon/kit/cuts/U-heart-goggles.png
+  - art/levels/megacity/canon/kit/cuts/U-hug-arms.png
+  - art/levels/megacity/canon/kit/cuts/U-keyboard.png
+  - art/levels/megacity/canon/kit/cuts/U-microphone.png
+  - art/levels/megacity/canon/kit/cuts/U-noodle-bowl.png
+  - art/levels/megacity/canon/kit/cuts/U-ring-sign.png
+  - art/levels/megacity/canon/kit/cuts/U-robot-arm.png
+  - art/levels/megacity/canon/kit/cuts/U-vr-goggles.png
+  - art/levels/megacity/canon/kit/cuts/a-blank-screen.png
+  - art/levels/megacity/canon/kit/cuts/a-brick-hands.png
+  - art/levels/megacity/canon/kit/cuts/a-eye-crowd.png
+  - art/levels/megacity/canon/kit/cuts/a-feeds-all.png
+  - art/levels/megacity/canon/kit/cuts/a-gear-heart.png
+  - art/levels/megacity/canon/kit/cuts/a-labor-tower.png
+  - art/levels/megacity/canon/kit/cuts/a-many-hands.png
+  - art/levels/megacity/canon/kit/cuts/a-not-ours.png
+  - art/levels/megacity/canon/kit/cuts/a-officer-drones.png
+  - art/levels/megacity/canon/kit/cuts/a-re-education.png
+  - art/levels/megacity/canon/kit/cuts/ac-bank.png
+  - art/levels/megacity/canon/kit/cuts/ac-big.png
+  - art/levels/megacity/canon/kit/cuts/ant-mast.png
+  - art/levels/megacity/canon/kit/cuts/ant-twin.png
+  - art/levels/megacity/canon/kit/cuts/ant-whip.png
+  - art/levels/megacity/canon/kit/cuts/ant-yagi-dishes.png
+  - art/levels/megacity/canon/kit/cuts/ant-yagi.png
+  - art/levels/megacity/canon/kit/cuts/b-exec-smile.png
+  - art/levels/megacity/canon/kit/cuts/b-grin.png
+  - art/levels/megacity/canon/kit/cuts/b-hacked-skull.png
+  - art/levels/megacity/canon/kit/cuts/b-helper-bot.png
+  - art/levels/megacity/canon/kit/cuts/b-holo-doctor.png
+  - art/levels/megacity/canon/kit/cuts/b-home-camera.png
+  - art/levels/megacity/canon/kit/cuts/b-implant-arm.png
+  - art/levels/megacity/canon/kit/cuts/b-metro-fuel-a.png
+  - art/levels/megacity/canon/kit/cuts/b-metro-fuel-b.png
+  - art/levels/megacity/canon/kit/cuts/b-nutrient.png
+  - art/levels/megacity/canon/kit/cuts/b-pill-pack.png
+  - art/levels/megacity/canon/kit/cuts/b-titan-flex.png
+  - art/levels/megacity/canon/kit/cuts/b-umbrella-family.png
+  - art/levels/megacity/canon/kit/cuts/balc-rail.png
+  - art/levels/megacity/canon/kit/cuts/cable-droop.png
+  - art/levels/megacity/canon/kit/cuts/cable-strands.png
+  - art/levels/megacity/canon/kit/cuts/corn-plain-b.png
+  - art/levels/megacity/canon/kit/cuts/corn-plain.png
+  - art/levels/megacity/canon/kit/cuts/corn-scroll-long.png
+  - art/levels/megacity/canon/kit/cuts/corn-scroll-short.png
+  - art/levels/megacity/canon/kit/cuts/corn-wave-long.png
+  - art/levels/megacity/canon/kit/cuts/corn-wave-short.png
+  - art/levels/megacity/canon/kit/cuts/dish-big.png
+  - art/levels/megacity/canon/kit/cuts/dish-small.png
+  - art/levels/megacity/canon/kit/cuts/esc-short.png
+  - art/levels/megacity/canon/kit/cuts/esc-tall.png
+  - art/levels/megacity/canon/kit/cuts/f-eye-truss.png
+  - art/levels/megacity/canon/kit/cuts/f-torn-fist.png
+  - art/levels/megacity/canon/kit/cuts/grille-bars.png
+  - art/levels/megacity/canon/kit/cuts/grille-cross.png
+  - art/levels/megacity/canon/kit/cuts/grille-grid.png
+  - art/levels/megacity/canon/kit/cuts/grille-lattice.png
+  - art/levels/megacity/canon/kit/cuts/pipe-bend-a.png
+  - art/levels/megacity/canon/kit/cuts/pipe-bend-b.png
+  - art/levels/megacity/canon/kit/cuts/pipe-manifold.png
+  - art/levels/megacity/canon/kit/cuts/pipe-run.png
+  - art/levels/megacity/canon/kit/cuts/shut-closed-a.png
+  - art/levels/megacity/canon/kit/cuts/shut-closed-b.png
+  - art/levels/megacity/canon/kit/cuts/shut-open-a.png
+  - art/levels/megacity/canon/kit/cuts/shut-open-b.png
+  - art/levels/megacity/canon/kit/cuts/shut-open-wide.png
+  - art/levels/megacity/canon/kit/cuts/tag-graffiti-1.png
+  - art/levels/megacity/canon/kit/cuts/tag-graffiti-2.png
+  - art/levels/megacity/canon/kit/cuts/tag-graffiti-3.png
+  - art/levels/megacity/canon/kit/cuts/tag-graffiti-4.png
+  - art/levels/megacity/canon/kit/cuts/tag-graffiti-5.png
+  - art/levels/megacity/canon/kit/cuts/tag-graffiti-6.png
+  - art/levels/megacity/canon/kit/cuts/tag-graffiti-7.png
+  - art/levels/megacity/canon/kit/cuts/tag-mural.png
+  - art/levels/megacity/canon/kit/cuts/tank-group.png
+  - art/levels/megacity/canon/kit/cuts/vent-cap.png
+  - art/levels/megacity/canon/kit/cuts/vent-elbow.png
+  - art/levels/megacity/canon/kit/cuts/vent-grate.png
 tags: [metrolab, showcase, kit, decals, signs, posters, ads, trim, atlas, ink]
 canon_tags: []
 updated: 2026-11-08
@@ -71,7 +159,7 @@ Count (r2): 85 cuts, 28 of them with words. There are 70 atlas cards: E 6, U 9, 
 
 **Shutter size:** kept at the trim sheet's scale (3.2 to 3.3 m tall). `city-planning.md` gives no window or storey size to fit them to, so the city-planner or kr0 still needs to set one.
 
-**Ready for the engine? No.** These are drafts until kr0 marks this spec on the Review Desk. Nothing is written to `unity/Assets/MetroLab/Art/Kit/` (`art/README.md` section 5: textures go into Unity only from canon). The draft atlas and its rect JSON are in `art/drafts/ASSET-042/r2/atlas/` (`kit-atlas.png` 4096x2048, `kit-atlas.json`: pixel rect, Unity UV with v up, `size_m`, `words`), so once kr0 marks them keep they can be copied to `MetroLab/Art/Kit/` as is. Notes for the implementer's `tools/metrolab/cut_kit.py`:
+**Ready for the engine? Yes (kr0 marked r2 keep, 2026-11-08).** The r2 cuts, atlas and rect JSON are canon in `art/levels/megacity/canon/kit/` (`cuts/`, `atlas/`), and the atlas and rect JSON are copied to `unity/Assets/MetroLab/Art/Kit/`. The contact sheets stay in `art/drafts/ASSET-042/r2/`. The atlas paper under alpha 0 is dilated by the Unity importer (`KitAtlasImport`).
 - The keying is the same as `cut_drafts.py`.
 - Pixels under alpha 0 keep their paper colour. Dilate the colours or premultiply before mipmaps, or the edges will halo cream.
 
@@ -90,3 +178,4 @@ From `feedback/human/2026-11-08-review-desk-marks.md`.
 | --- | --- | --- | --- |
 | 2026-11-07 | r1 | fix | the ads can have words. |
 | 2026-11-07 | r1 (q-metrolab-tags-words: Tags are words: mural only) | answer | words are ok. |
+| 2026-11-08 | r2 | keep | |
