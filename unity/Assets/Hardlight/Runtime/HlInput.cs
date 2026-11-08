@@ -25,11 +25,14 @@ namespace Hardlight.Runtime
         /// (keys typed into it must not fire as Extract, Overtime, Ping or a jet on the first input after).
         public void ClearLatched() { latched = 0; slot = 0; NetsightOpen = false; flag = default; echoReady = false; }
         // The crew Flag (GDD-D91, middle mouse; not Ping): resolved on the press (Poll) so it can show at once, sent with the next Read.
-        PilotInput flag; bool echoReady; int lastIdx;
+        PilotInput flag; bool echoReady; int lastIdx, pressCount;
         /// The flag press waiting for the next Read (tests): Flag 0 when none.
         public PilotInput PendingFlag => flag;
         /// The press just made, once, for the runner's local echo (FlagBoard.Echo); false when there is none.
         public bool TakeFlagEcho(out PilotInput p) { p = flag; bool r = echoReady; echoReady = false; return r && p.Flag != 0; }
+        /// The sender is authoritative (review R1-2): a press whose echo was refused (gap, autopilot, scripted input, a dead or muted mech)
+        /// is never sent.
+        public void DropFlag() { flag = default; echoReady = false; }
         public NetsightView Net;                             // the overlay (for the cursor)
         byte slot;                                           // a hand slot (1 to 3) pressed since the last tick
         Raid raidForCursor;
@@ -123,13 +126,15 @@ namespace Hardlight.Runtime
         public void PressFlag(Raid raid, int idx)
         {
             if (raid == null || idx < 0 || idx >= raid.Mechs.Count) return;
+            if (flag.Flag != 0 || raid.State != RaidState.Playing || raid.Mechs[idx].Dead) return;   // one press in flight at a time; none from a dead mech
+            int count = pressCount; pressCount = (pressCount + 1) & 3;
             PilotInput f;
-            if (NetsightOpen && Net != null) f = FlagBoard.Stamp(default, raid, Net.Cursor.x, Net.Cursor.y, Net.Cursor.z, 0, true);
+            if (NetsightOpen && Net != null) f = FlagBoard.Stamp(default, raid, Net.Cursor.x, Net.Cursor.y, Net.Cursor.z, 0, true, count);
             else
             {
                 var mech = raid.Mechs[idx]; var cam = Chase.Cam.transform;
                 var p = HlAim.Point(cam.position, cam.forward, Chase.Pivot, new Vector3(mech.X, mech.Y, mech.Z), raid, out _, out int enemyId);
-                f = FlagBoard.Stamp(PilotInput.Make(0, 0, p.x, p.y, p.z, 0), raid, p.x, p.y, p.z, enemyId, false);
+                f = FlagBoard.Stamp(PilotInput.Make(0, 0, p.x, p.y, p.z, 0), raid, p.x, p.y, p.z, enemyId, false, count);
             }
             flag = f; echoReady = true;
         }
@@ -160,8 +165,11 @@ namespace Hardlight.Runtime
             slot = 0; lastIdx = idx;
             if (flag.Flag != 0)
             {
+                // the press point rides Px..Pz (review R1-3: the frame lands where the echo did, whatever the mouse did since); with a hand
+                // cast this tick Px..Pz hold the cast: a map flag's point is that same cursor, a crosshair flag falls back to the aim point
                 inp.Flag = flag.Flag; inp.FlagId = flag.FlagId;
-                if ((flag.Flag & PilotInput.FlagAtMap) != 0 && inp.Power == 0) { inp.Px = flag.Px; inp.Py = flag.Py; inp.Pz = flag.Pz; }
+                if (inp.Power == 0) { inp.Px = flag.Px; inp.Py = flag.Py; inp.Pz = flag.Pz; }
+                else if ((flag.Flag & PilotInput.FlagFromMap) == 0) inp.Flag = (byte)(inp.Flag & ~PilotInput.FlagAtP);
                 flag = default; echoReady = false;
             }
             return inp;

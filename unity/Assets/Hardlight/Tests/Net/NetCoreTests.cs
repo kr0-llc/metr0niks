@@ -683,13 +683,17 @@ namespace Hardlight.Tests
         [Test]
         public void KeepFlag_AnUnsentHostFlagSurvivesANewerSample()
         {
-            var old = PilotInput.Make(0, 0, 5, 1, 5, 0).WithFlag((byte)((byte)Hardlight.Runtime.FlagKind.Here | PilotInput.FlagAtMap), 0); old.Px = 80; old.Py = 16; old.Pz = 96;
+            var old = PilotInput.Make(0, 0, 5, 1, 5, 0).WithFlag((byte)((byte)Hardlight.Runtime.FlagKind.Here | PilotInput.FlagFromMap | PilotInput.FlagAtP), 0); old.Px = 80; old.Py = 16; old.Pz = 96;
             var mine = PilotInput.Make(1, 0, 6, 1, 6, PilotInput.Fire);
             var m = NetHost.KeepFlag(old, mine);
             Assert.AreEqual(old.Flag, m.Flag); Assert.AreEqual(80, m.Px); Assert.AreEqual(96, m.Pz);
             Assert.AreEqual(mine.Buttons, m.Buttons, "the newer devices win");
             var newer = mine.WithFlag((byte)Hardlight.Runtime.FlagKind.Enemy, 4);
-            Assert.AreEqual(newer.Flag, NetHost.KeepFlag(old, newer).Flag, "a newer press wins");
+            var kept = NetHost.KeepFlag(old, newer);
+            Assert.AreEqual(old.Flag, kept.Flag, "the older press wins (it was echoed: the sender is authoritative)"); Assert.AreEqual(old.FlagId, kept.FlagId); Assert.AreEqual(80, kept.Px);
+            var cast = mine.WithSlot(HlTune.PingSlot, 3, 0, 4);
+            var k2 = NetHost.KeepFlag(old, cast);
+            Assert.AreEqual(cast.Px, k2.Px, "a cast keeps its cursor"); Assert.AreEqual(0, k2.Flag & PilotInput.FlagAtP); Assert.AreEqual(cast.AimX, k2.AimX, "the aim is never touched");
         }
 
         [Test]

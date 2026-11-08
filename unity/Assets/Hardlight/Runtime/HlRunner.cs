@@ -256,7 +256,11 @@ namespace Hardlight.Runtime
             }
             // devices drive the mech only in a live raid: in a menu a click must reach the UI, not lock the cursor
             if (!Paused && !Held && !CameraFree && !InputMuted && !DevMuted) Input.Poll();   // DevMuted: keys typed into the co-op dev console never reach the mech
-            if (Input.TakeFlagEcho(out var flagPress) && !Autopilot && !ScriptedInput.HasValue && Raid.State == RaidState.Playing) Flags.Echo(LocalIdx, flagPress, Raid);   // my Flag shows at once; its frame replaces it
+            if (Input.TakeFlagEcho(out var flagPress))   // my Flag shows at once and its frame replaces it; a press the echo refuses is never sent
+            {
+                bool ok = !Autopilot && !ScriptedInput.HasValue && Raid.State == RaidState.Playing && !Raid.Mechs[LocalIdx].Dead && Flags.Echo(LocalIdx, flagPress, Raid);
+                if (!ok) Input.DropFlag();
+            }
             // M3: Tab toggles the overlay (or a script says so); the sim keeps full rate and the mech braces. It closes when the raid ends or the mech dies.
             if (Raid.State != RaidState.Playing || Raid.Mechs[LocalIdx].Dead) Input.CloseNetsight();
             bool open = !Paused && !CameraFree && (ScriptedInput.HasValue ? ScriptedInput.Value.Has(PilotInput.Netsight) : Input.NetsightHeld);
@@ -369,6 +373,7 @@ namespace Hardlight.Runtime
             if (ScriptedInput.HasValue) return ScriptedInput.Value;
             if (InputMuted || DevMuted || Raid.State != RaidState.Playing || m.Dead)
             {
+                Input.DropFlag();   // a press from before the mute or the death never lands later (review R1-1)
                 Raid.Forward(m.Aim, out float fx, out float fz);
                 return PilotInput.Make(0, 0, m.X + fx * 40, m.Y + Raid.Move.EyeHeight, m.Z + fz * 40, 0);
             }

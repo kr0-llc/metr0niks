@@ -56,5 +56,24 @@ namespace Hardlight.Tests
             Assert.AreEqual(serial, run.Flags.Live[0].Serial, "as the same flag");
             HlGame.SaveDirOverride = null;
         }
+
+        // Review R1-1: a press the echo refuses (here, under the F9 autopilot) is never sent later, when the devices drive again.
+        [UnityTest]
+        public IEnumerator MiddleClick_UnderTheAutopilot_IsNeverSentLater()
+        {
+            yield return Load();
+            Cursor.lockState = CursorLockMode.Locked;
+            run.Autopilot = true;
+            Press(mouse.middleButton);
+            yield return null;
+            Release(mouse.middleButton);
+            Assert.AreEqual(0, run.Flags.Count, "no echo under the autopilot");
+            Assert.AreEqual(0, run.Input.PendingFlag.Flag, "and nothing left to send");
+            run.Autopilot = false;
+            int t0 = run.Raid.Tick, guard = 0;
+            while (run.Raid.Tick < t0 + 20 && guard++ < 2000) yield return null;
+            Assert.AreEqual(0, run.Flags.Count, "no stale flag once the devices drive again");
+            HlGame.SaveDirOverride = null;
+        }
     }
 }

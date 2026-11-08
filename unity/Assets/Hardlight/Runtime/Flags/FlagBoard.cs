@@ -29,9 +29,13 @@ namespace Hardlight.Runtime
     // and a rejoin fast-forward keeps only the live ones). My own press shows at once as an echo (Echo) and the frame copy replaces it.
     // Rules: 8 s (480 ticks); at most 3 per pilot (the oldest is replaced); a flag within 3 m of your own live one, or on the same
     // target, removes it; 0.25 s (15 ticks) per-pilot repeat gap; an Enemy flag ends on the kill, a Pod or Crate flag when it is taken.
+    // The sender is authoritative (review R1-2): the 15-tick gap is the sender's, kept by Echo on its local tick, and a press the echo
+    // refuses is never sent. The frame keeps a looser gap (FrameGap) only against a hacked guest: the input delay moves by at most
+    // MaxDelay - MinDelay (8 ticks), so a press the sender accepted is never dropped by the frame. An echo is matched to its frame by the
+    // pilot's 2-bit press counter (PilotInput.FlagCountMask), not by order or tick.
     public sealed class FlagBoard
     {
-        public const int Life = 480, PerPilot = 3, RepeatGap = 15, EchoWait = 45;
+        public const int Life = 480, PerPilot = 3, RepeatGap = 15, FrameGap = 7, EchoWait = 45;
         public const float NearRemove = 3f, AimSnap = 2.5f, MapSnap = 4f;
 
         readonly List<Flag> all = new List<Flag>();          // confirmed flags and echoes, oldest first
@@ -41,7 +45,7 @@ namespace Hardlight.Runtime
         readonly Dictionary<int, int> lastPress = new Dictionary<int, int>(), lastEcho = new Dictionary<int, int>();
         int serials; bool dirty = true;
 
-        sealed class Pending { public int Slot, Tick, Serial; public List<int> Hid = new List<int>(); }
+        sealed class Pending { public int Slot, Tick, Serial, Count; public List<int> Hid = new List<int>(); }
 
         /// A flag shows up (a press, or my echo). Not raised again when the frame copy confirms the echo.
         public event Action<Flag> Placed;
@@ -55,7 +59,8 @@ namespace Hardlight.Runtime
         public int Count { get { Rebuild(); return visible.Count; } }
 
         public static string Label(FlagKind k) => k == FlagKind.Enemy ? "Enemy" : k == FlagKind.Pod ? "Pod" : k == FlagKind.Crate ? "Crate" : "Here";
-        public static FlagKind KindOf(byte flag) => (FlagKind)(flag & 0x7f);
+        public static FlagKind KindOf(byte flag) => (FlagKind)(flag & PilotInput.FlagKindMask);
+        public static int CountOf(byte flag) => (flag & PilotInput.FlagCountMask) >> PilotInput.FlagCountShift;
 
         public void Clear()
         {
@@ -90,13 +95,14 @@ namespace Hardlight.Runtime
             return id != 0 ? FlagKind.Crate : FlagKind.Here;
         }
 
-        /// A pilot's input with the flag stamped in: kind and id from Resolve; a map flag puts its point in Px..Pz (the sim reads those only
-        /// with a hand slot, which then holds the same map cursor), an aim flag rides the aim point.
-        public static PilotInput Stamp(PilotInput p, Raid r, float x, float y, float z, int enemyId, bool atMap)
+        /// A pilot's input with the flag stamped in: kind and id from Resolve, the press counter (0..3), and the press point in Px..Pz
+        /// (FlagAtP) whenever no hand slot is cast in it (the sim reads Px..Pz only with Power); with a cast, the flag rides the aim point.
+        public static PilotInput Stamp(PilotInput p, Raid r, float x, float y, float z, int enemyId, bool atMap, int count = 0)
         {
             var k = Resolve(r, x, y, z, enemyId, atMap, out int id);
-            p.Flag = (byte)((byte)k | (atMap ? PilotInput.FlagAtMap : 0)); p.FlagId = (short)id;
-            if (atMap && p.Power == 0) { p.Px = (int)Math.Round(x * 16f); p.Py = (int)Math.Round(y * 16f); p.Pz = (int)Math.Round(z * 16f); }
+            int f = (byte)k | (atMap ? PilotInput.FlagFromMap : 0) | ((count & 3) << PilotInput.FlagCountShift);
+            if (p.Power == 0) { f |= PilotInput.FlagAtP; p.Px = (int)Math.Round(x * 16f); p.Py = (int)Math.Round(y * 16f); p.Pz = (int)Math.Round(z * 16f); }
+            p.Flag = (byte)f; p.FlagId = (short)id;
             return p;
         }
 
@@ -110,23 +116,28 @@ namespace Hardlight.Runtime
                 {
                     var p = frame[s];
                     if (p.Flag == 0 || KindOf(p.Flag) == FlagKind.None || (int)KindOf(p.Flag) > (int)FlagKind.Crate) continue;
-                    if (lastPress.TryGetValue(s, out int lt) && tick - lt < RepeatGap) continue;
+                    if (lastPress.TryGetValue(s, out int lt) && tick - lt < FrameGap) continue;
                     lastPress[s] = tick;
-                    Pending echo = null;
-                    for (int i = 0; i < echoes.Count; i++) if (echoes[i].Slot == s) { echo = echoes[i]; echoes.RemoveAt(i); break; }
+                    Pending echo = null; int cnt = CountOf(p.Flag);
+                    for (int i = 0; i < echoes.Count; i++) if (echoes[i].Slot == s && echoes[i].Count == cnt) { echo = echoes[i]; echoes.RemoveAt(i); break; }
                     Point(p, out float x, out float y, out float z);
-                    Apply(s, KindOf(p.Flag), p.FlagId, (p.Flag & PilotInput.FlagAtMap) != 0, x, y, z, tick, r, false, echo);
+                    Apply(s, KindOf(p.Flag), p.FlagId, (p.Flag & PilotInput.FlagFromMap) != 0, x, y, z, tick, r, false, echo);
                 }
             Follow(tick, r);
             // an echo whose frame never came (the press was dropped): take it back and show what it had hidden
             for (int i = echoes.Count - 1; i >= 0; i--)
             {
                 var e = echoes[i]; if (tick - e.Tick < EchoWait) continue;
-                echoes.RemoveAt(i);
-                foreach (int sr in e.Hid) hidden.Remove(sr);
-                for (int j = all.Count - 1; j >= 0; j--) if (all[j].Echo && all[j].Serial == e.Serial) { var f = all[j]; all.RemoveAt(j); if (!hidden.Remove(f.Serial)) Ended?.Invoke(f, FlagEnd.Lost); }
-                dirty = true;
+                echoes.RemoveAt(i); DropEcho(e);
             }
+        }
+
+        // an echo whose frame never came: take its flag back and show what it had hidden
+        void DropEcho(Pending e)
+        {
+            foreach (int sr in e.Hid) hidden.Remove(sr);
+            for (int j = all.Count - 1; j >= 0; j--) if (all[j].Echo && all[j].Serial == e.Serial) { var f = all[j]; all.RemoveAt(j); if (!hidden.Remove(f.Serial)) Ended?.Invoke(f, FlagEnd.Lost); }
+            dirty = true;
         }
 
         /// My own press, at once (before its frame): place or remove as the frame will, and remember it so the frame copy replaces it
@@ -138,15 +149,16 @@ namespace Hardlight.Runtime
             if (lastEcho.TryGetValue(slot, out int lt) && tick - lt < RepeatGap) return false;
             lastEcho[slot] = tick;
             Point(p, out float x, out float y, out float z);
-            var pend = new Pending { Slot = slot, Tick = tick };
+            var pend = new Pending { Slot = slot, Tick = tick, Count = CountOf(p.Flag) };
+            for (int i = echoes.Count - 1; i >= 0; i--) if (echoes[i].Slot == slot && echoes[i].Count == pend.Count) { var old = echoes[i]; echoes.RemoveAt(i); DropEcho(old); }   // the counter wrapped past an echo whose frame never came
             echoes.Add(pend);
-            Apply(slot, KindOf(p.Flag), p.FlagId, (p.Flag & PilotInput.FlagAtMap) != 0, x, y, z, tick, r, true, pend);
+            Apply(slot, KindOf(p.Flag), p.FlagId, (p.Flag & PilotInput.FlagFromMap) != 0, x, y, z, tick, r, true, pend);
             return true;
         }
 
         static void Point(PilotInput p, out float x, out float y, out float z)
         {
-            if ((p.Flag & PilotInput.FlagAtMap) != 0) { x = p.Pxf; y = p.Pyf; z = p.Pzf; }
+            if ((p.Flag & PilotInput.FlagAtP) != 0) { x = p.Pxf; y = p.Pyf; z = p.Pzf; }
             else { x = p.AimXf; y = p.AimYf; z = p.AimZf; }
         }
 
