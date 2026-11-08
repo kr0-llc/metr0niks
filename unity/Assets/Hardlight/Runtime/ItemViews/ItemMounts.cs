@@ -143,12 +143,29 @@ namespace Hardlight.Runtime
             PInk.Cyl(body, new Vector3(-1.0f, 1.62f, -0.04f), 0.62f, 0.1f, pink, new Vector3(90, 0, 0));
         }
 
-        // Uplink antenna: a plain mast and a dish on the light-gun shoulder (the final model is the juicer's and the art-director's, later)
+        // Uplink antenna (GDD Parts list): a clamp plate on the light-gun shoulder, a two-section mast with a collar, a tilted
+        // parabolic dish on a yoke with a three-leg feed arm and a cyan feed lamp, and a thin whip beside it. The dish pivot
+        // idles in a slow sweep (UplinkDish, views only; still under reduced effects).
         public static void Uplink(Transform body, Material dark, Material grey, Material cyan)
         {
-            PInk.Cyl(body, new Vector3(-1.0f, 1.3f, -0.1f), 0.1f, 1.1f, dark);
-            PInk.Cyl(body, new Vector3(-1.0f, 1.9f, -0.05f), 0.8f, 0.08f, grey, new Vector3(70, 0, 0));
-            PInk.Cyl(body, new Vector3(-1.0f, 2.0f, -0.16f), 0.14f, 0.2f, cyan, new Vector3(70, 0, 0));
+            var root = PInk.Pivot(body, "uplink", new Vector3(-1.0f, 0.95f, -0.1f));
+            PInk.Box(root, new Vector3(0, 0.02f, 0), new Vector3(0.5f, 0.08f, 0.5f), dark);                   // clamp plate
+            PInk.Cyl(root, new Vector3(0, 0.35f, 0), 0.16f, 0.7f, dark);                                      // lower mast
+            PInk.Cyl(root, new Vector3(0, 0.72f, 0), 0.24f, 0.1f, grey);                                      // collar
+            PInk.Cyl(root, new Vector3(0, 0.98f, 0), 0.1f, 0.5f, grey);                                       // upper mast
+            PInk.Cyl(root, new Vector3(0.28f, 0.7f, -0.12f), 0.035f, 1.1f, dark, new Vector3(0, 0, -6));      // whip
+            PInk.Ball(root, new Vector3(0.3f, 1.27f, -0.12f), Vector3.one * 0.08f, cyan);                     // whip tip
+            var dish = PInk.Pivot(root, "dish", new Vector3(0, 1.28f, 0), new Vector3(-50, 0, 0));
+            PInk.Box(dish, new Vector3(0, -0.02f, 0), new Vector3(0.22f, 0.16f, 0.14f), dark);                // yoke
+            PInk.Ball(dish, new Vector3(0, 0.02f, 0.1f), new Vector3(1.3f, 1.3f, 0.2f), grey);                // the bowl
+            PInk.Cyl(dish, new Vector3(0, 0.02f, 0.2f), 1.32f, 0.04f, dark, new Vector3(90, 0, 0));           // the rim
+            foreach (var a in new[] { 0f, 120f, 240f })
+            {
+                float r = a * Mathf.Deg2Rad;
+                PInk.Cyl(dish, new Vector3(Mathf.Sin(r) * 0.2f, Mathf.Cos(r) * 0.2f, 0.4f), 0.035f, 0.55f, dark, new Vector3(90 + Mathf.Cos(r) * 18f, Mathf.Sin(r) * -18f, 0));   // feed legs
+            }
+            PInk.Ball(dish, new Vector3(0, 0.02f, 0.68f), Vector3.one * 0.14f, cyan);                         // feed lamp
+            root.gameObject.AddComponent<UplinkDish>().Dish = dish;
         }
 
         // strider servo-legs: a lit piston behind each shin and a heel spur

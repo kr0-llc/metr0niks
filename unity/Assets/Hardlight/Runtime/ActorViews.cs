@@ -116,7 +116,7 @@ namespace Hardlight.Runtime
             foreach (var e in raid.Enemies)
             {
                 if (!enemies.TryGetValue(e.Id, out var ev)) { ev = EnemyView.Make(transform, e); enemies[e.Id] = ev; }
-                ev.Capture(e);
+                ev.Capture(e); ev.SetCarrier(e, raid.CarrierId > 0 && e.Id == raid.CarrierId && e.Alive);
             }
             // views of enemies the sim has removed
             List<int> gone = null;

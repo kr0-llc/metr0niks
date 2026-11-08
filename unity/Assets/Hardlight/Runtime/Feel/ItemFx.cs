@@ -27,7 +27,11 @@ namespace Hardlight.Runtime.Feel
         readonly List<Ring> rings = new List<Ring>();
         readonly List<Transform> crates = new List<Transform>(), beams = new List<Transform>();
         float lastSmoke;
+        readonly Material[] openRings = new Material[3];
+        readonly Dictionary<int, float> crateBorn = new Dictionary<int, float>();   // when a crate first showed: it falls in over DropTime
         static readonly Color Green = new Color(0.36f, 1f, 0.54f);
+
+        public const float DropTime = 0.4f, DropHeight = 9f;
 
         struct Streak { public LineRenderer Lr; public float T, Life, Width; }
         struct Arc { public Transform Tr; public Vector3 A, B; public float T, Life, Height; }
@@ -105,7 +109,20 @@ namespace Hardlight.Runtime.Feel
                     feel.Bursts.Emit(Burst.Sparks, at + Vector3.up, 30, Vector3.up, 1.6f, PInk.Hex("ffd34d"));
                     break;
                 case HlEv.CratePicked:
-                    feel.Bursts.Emit(Burst.Sparks, at + Vector3.up, 30, Vector3.up, 1.8f, PInk.Hex("ffd34d"));
+                    feel.Bursts.Emit(Burst.Sparks, at + Vector3.up, 16, Vector3.up, 1.2f, PInk.Hex("ffd34d"));
+                    break;
+                case HlEv.CrateOpened:
+                    {
+                        // the reveal: a column of sparks and a shock ring, tinted by what the crate gave (gold part, pink Supply, cyan third slot)
+                        var kind = ItemCues.CrateClass(e.B); var tint = kind == ItemCues.CrateKind.Supply ? PInk.Pink : kind == ItemCues.CrateKind.Slot ? PInk.Cyan : PInk.Hex("ffd34d");
+                        bool calm = FeelSettings.Reduced; int mi = (int)kind;
+                        feel.Bursts.Emit(Burst.Sparks, at + Vector3.up * 2f, calm ? 14 : 36, Vector3.up, 2.2f, tint);
+                        if (openRings[mi] == null) openRings[mi] = InkVolumeFactory.Blob(tint * 2.2f, 1f, 0f);
+                        AddRing(at + Vector3.up * 0.5f, calm ? 6f : 11f, calm ? 0.25f : 0.5f, openRings[mi]);
+                        break;
+                    }
+                case HlEv.CrateLost:
+                    feel.Bursts.Emit(Burst.Dust, at + Vector3.up, 14, Vector3.up, 1.2f, PInk.Hex("a39d93"));   // the crate left behind: a grey puff, no flash
                     break;
             }
         }
@@ -200,10 +217,14 @@ namespace Hardlight.Runtime.Feel
                 crates.Add(Prim("crate", cube, crateMat, 3f)); beams.Add(Prim("crate beam", cyl, beamMat, 1f));
             }
             for (int i = 0; i < crates.Count; i++) { crates[i].gameObject.SetActive(i < n); beams[i].gameObject.SetActive(i < n); }
+            if (crateBorn.Count > n + 4) { crateBorn.Clear(); }       // crates are few: a stale id only costs a replayed fall
             for (int i = 0; i < n; i++)
             {
                 var c = raid.Crates[i];
-                crates[i].position = new Vector3(c.X, c.Y + 2f + Mathf.Sin(Time.time * 2.5f + i) * 0.4f, c.Z);
+                if (!crateBorn.TryGetValue(c.Id, out float born)) crateBorn[c.Id] = born = Time.time;
+                float u = Mathf.Clamp01((Time.time - born) / DropTime), fall = DropHeight * (1f - u * u);          // the drop: falls in with the Elite, then bobs
+                float bob = Mathf.Sin(Time.time * 2.5f + i) * 0.4f * u;
+                crates[i].position = new Vector3(c.X, c.Y + 2f + bob + fall, c.Z);
                 crates[i].rotation = Quaternion.Euler(20, Time.time * 70f, 10);
                 beams[i].position = new Vector3(c.X, c.Y + 24f, c.Z); beams[i].localScale = new Vector3(0.5f, 24f, 0.5f);
             }

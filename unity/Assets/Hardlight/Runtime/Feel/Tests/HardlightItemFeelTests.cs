@@ -34,11 +34,40 @@ namespace Hardlight.Tests
         [Test]
         public void EveryPackAEventMakesASound_AndTheBigOnesShakeTheCamera()
         {
-            foreach (var t in new[] { HlEv.MortarLaunch, HlEv.MortarImpact, HlEv.VentDump, HlEv.WinchHook, HlEv.NaniteRepair, HlEv.CrateDropped, HlEv.CratePicked, HlEv.AbilityReady, HlEv.AbilityDenied })
+            foreach (var t in new[] { HlEv.MortarLaunch, HlEv.MortarImpact, HlEv.VentDump, HlEv.WinchHook, HlEv.NaniteRepair, HlEv.CrateDropped, HlEv.CratePicked, HlEv.CrateOpened, HlEv.CrateLost, HlEv.AbilityReady, HlEv.AbilityDenied })
                 Assert.AreNotEqual(Sfx.None, FeelCues.For(new HlEvent { Type = t, B = 1, V = 5 }).Sound, t.ToString());
             Assert.Greater(FeelCues.For(new HlEvent { Type = HlEv.MortarImpact }).Trauma, FeelCues.For(new HlEvent { Type = HlEv.MortarLaunch }).Trauma);
             Assert.Greater(FeelCues.For(new HlEvent { Type = HlEv.WinchHook, B = 4 }).HitStop, 0f, "tearing a pillar out holds the frame");
             Assert.AreEqual(0f, FeelCues.For(new HlEvent { Type = HlEv.WinchHook, B = 1 }).HitStop);
+        }
+
+        [Test]
+        public void TheCrateChime_IsHigherForANetsightItemThanForAPart()
+        {
+            var part = FeelCues.For(new HlEvent { Type = HlEv.CrateOpened, B = 3 });
+            Assert.Greater(FeelCues.For(new HlEvent { Type = HlEv.CrateOpened, B = SalvageRules.SupplyItem }).Pitch, part.Pitch);
+            Assert.AreEqual(FeelCues.For(new HlEvent { Type = HlEv.CrateOpened, B = SalvageRules.SupplyItem }).Pitch, FeelCues.For(new HlEvent { Type = HlEv.CrateOpened, B = SalvageRules.Slot3Item }).Pitch);
+        }
+
+        [Test]
+        public void TheCrateKinds_AreToldApart()
+        {
+            Assert.AreEqual(ItemCues.CrateKind.Part, ItemCues.CrateClass(1));
+            Assert.AreEqual(ItemCues.CrateKind.Supply, ItemCues.CrateClass(SalvageRules.SupplyItem));
+            Assert.AreEqual(ItemCues.CrateKind.Slot, ItemCues.CrateClass(SalvageRules.Slot3Item));
+        }
+
+        [Test]
+        public void ALostCrate_IsQuietAndNeverShakesOrFlashes()
+        {
+            var c = FeelCues.For(new HlEvent { Type = HlEv.CrateLost });
+            Assert.Less(c.Volume, 0.4f); Assert.AreEqual(0f, c.Trauma); Assert.AreEqual(0f, c.Flash); Assert.AreEqual(0f, c.HitStop);
+        }
+
+        [Test]
+        public void TheGrabIsQuieterThanTheReveal()
+        {
+            Assert.Less(FeelCues.For(new HlEvent { Type = HlEv.CratePicked }).Volume, FeelCues.For(new HlEvent { Type = HlEv.CrateOpened, B = 1 }).Volume);
         }
 
         [Test]
@@ -55,7 +84,7 @@ namespace Hardlight.Tests
         [Test]
         public void EveryPackAPartAddsToTheRig_AndTheNewGunsReplaceTheMinigunBarrels()
         {
-            foreach (var id in new[] { "rail", "plasma", "winch", "mortar", "vent", "nanite", "mk2" })
+            foreach (var id in new[] { "rail", "plasma", "winch", "mortar", "vent", "nanite", "mk2", "uplink" })
             {
                 var root = new GameObject("rig"); var b = Breaker.Build(root.transform);
                 int before = b.GetComponentsInChildren<Renderer>(true).Length;
