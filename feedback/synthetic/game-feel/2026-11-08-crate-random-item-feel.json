@@ -1,0 +1,530 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-08-crate-random-item-feel",
+  "date": "2026-11-08",
+  "mode": "build",
+  "brief": {
+    "change_ref": "BOARD.md#salvage-crate-and-uplink-antenna-plan",
+    "budget": {
+      "max_findings": 12
+    }
+  },
+  "inputs_read": [
+    {
+      "path": "BOARD.md#salvage-crate-and-uplink-antenna-plan"
+    },
+    {
+      "path": "design/gdd.md#garage-and-drop-pods"
+    },
+    {
+      "path": "design/gdd.md#netsight"
+    },
+    {
+      "path": "feedback/synthetic/exploit-hunter/2026-11-08-crate-random-item.md"
+    },
+    {
+      "path": "tools/schemas/README.md"
+    }
+  ],
+  "verdict": "concerns",
+  "summary": "Concerns, no block, all on paper (no capture, play log or sweep). The crate loop is sound: spotted on the Elite, found after the kill, never a dud, loss is quiet. Fix first: the thud fires 0.4 s before the crate lands; every part reveal looks alike whether a 15 scrap common or a 140 scrap epic; the antenna still breaks 'casts earned, not constant'. With one item per climb the crate is a gift, not a chase.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "medium",
+      "title": "The drop thud fires at once but the crate lands 0.4 s later",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 209,
+          "quote": "the thump fires at once, the crate lands 0.4 s later (known gap, view-only fix if the game-feel agent wants it)."
+        }
+      ],
+      "recommendation": "Answer to the juicer: yes, move it. 400 ms is far outside the roughly 100 ms window where a sound and an impact read as one hit, and the Elite's death already carries its own hit-stop, collapse and trauma, so the early thud merges into that and the landing is silent. Schedule the Land thud and the 30 sparks at touchdown (0.4 s after the drop, or the view's landing frame). A capture to confirm.",
+      "routes_to": "implementer",
+      "proposed": true,
+      "details": {
+        "loop_level": "second",
+        "beat": "Elite dies, crate falls and lands",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I heard the crate hit but it was still in the air, then it landed with no sound and I lost it in the dust."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 1,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "curve": [
+          {
+            "event": "CrateDropped sound",
+            "now_s": 0,
+            "want_s": 0.4
+          },
+          {
+            "event": "crate lands",
+            "now_s": 0.4,
+            "want_s": 0.4
+          },
+          {
+            "event": "fall height",
+            "now": "9 units in 0.4 s, ease-in",
+            "note": "most of the fall is in the last 0.2 s, so the landing is the readable beat"
+          }
+        ],
+        "knobs": [
+          {
+            "param": "crate thud and sparks trigger",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/ItemCues.cs",
+            "now": "on CrateDropped",
+            "try": "on the landing frame (0.4 s after)"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "Back crate vanishes on death and the falling crate starts 9 units up: it may pop, not drop",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 208,
+          "quote": "the walker's crate vanishes the frame it dies."
+        },
+        {
+          "path": "BOARD.md",
+          "line": 209,
+          "quote": "crate falls 9 units onto the spot in 0.4 s (ease-in), then bobs and turns under the gold beam"
+        }
+      ],
+      "recommendation": "Answer to the juicer on scale: the back crate is the one thing that says 'kill this one for the prize', and it is a small child on a body that fills the screen. Capture it at wave 3 from 30 m and 10 m. On paper a 4% throb is easy to miss: raise it to about 10% and add a gold glint. Hand the object over: start the fall at the carrier's back height, not 9 units up, so it reads as the same crate.",
+      "routes_to": "implementer",
+      "proposed": true,
+      "details": {
+        "loop_level": "minute",
+        "beat": "wave 3 Elite walks in, then dies",
+        "dimension": "readability",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "I never noticed the Elite had a crate, it blew up and a box appeared out of nowhere."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "carrier crate throb",
+            "file": "unity/Assets/Hardlight/Runtime/EnemyViews/EnemyView.Carrier.cs",
+            "now": "4%",
+            "try": "10%, plus a gold glint every 1.5 s"
+          },
+          {
+            "param": "crate fall start height",
+            "file": "unity/Assets/Hardlight/Runtime/ActorViews.cs",
+            "now": "9 units above the spot",
+            "try": "the carrier's back height, then fall"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "A 15 scrap common and a 140 scrap epic get the same reveal",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 211,
+          "quote": "tinted by item: gold = a part, pink = Supply, cyan = third slot"
+        },
+        {
+          "path": "feedback/synthetic/exploit-hunter/2026-11-08-crate-random-item.md",
+          "line": 21,
+          "quote": "P(epic) = 5/20 = 25%; P(one in 3 crates) = 1 - (15 x 14 x 13)/(20 x 19 x 18) = 60%."
+        }
+      ],
+      "recommendation": "With one item per climb the crate is the whole reward moment, and a flat pick makes about 75% of reveals a non-epic (average value 60, a third of a raid) with the same chime and ring as an epic. Carry rarity inside gold (ring radius, spark count, one extra chime note) and add the rarity word to the toast. A weighting is kr0's call (BOARD question 1), but the cue can carry it first.",
+      "routes_to": "implementer",
+      "proposed": true,
+      "details": {
+        "loop_level": "raid",
+        "beat": "crate opens",
+        "dimension": "reward_cadence",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "I got a minor part with the same fanfare the last guy got for a fusion cell."
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "curve": [
+          {
+            "item_group": "epic part (rail, mortar, nanite, mk3, fusion)",
+            "count": 5,
+            "of": 20,
+            "price_scrap": "95 to 140"
+          },
+          {
+            "item_group": "other parts",
+            "count": 13,
+            "of": 20,
+            "price_scrap": "mixed"
+          },
+          {
+            "item_group": "Supply or third slot",
+            "count": 2,
+            "of": 20,
+            "price_scrap": "feature unlock"
+          }
+        ],
+        "knobs": [
+          {
+            "param": "reveal ring and sparks by rarity",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/ItemCues.cs",
+            "now": "gold part: ring r 11, 36 sparks, chime pitch 1.0 for every part",
+            "try": "common r 9 and 24 sparks, rare as now, epic r 14 and 48 sparks and a second chime note"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "One item per climb: reward cadence is low and the crate is a gift, not a chase",
+      "evidence": [
+        {
+          "path": "design/gdd.md",
+          "line": 383,
+          "quote": "only one raid per climb gives an item: once a crate's item has been extracted in a climb, later raids of that climb carry no crate."
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 470,
+          "quote": "Elite (waves 3 and 5, from level 1)"
+        }
+      ],
+      "recommendation": "Answer to the juicer on cadence: not worth chasing, and it need not be. The Elite walks to you in wave 3 anyway, so the crate costs only a pickup walk of about 4.4 m. Fine as a bonus, but expect a shrug on later raids of a climb when the Elite carries nothing and nothing says why. Add one line in the briefing or report ('Crate taken this climb') so the empty back reads as a rule, not a bug. If kr0 wants a pull, show 'crate out there' in the level preview before the climb's first crate is taken.",
+      "routes_to": "kr0",
+      "proposed": true,
+      "details": {
+        "loop_level": "campaign",
+        "beat": "raid 2 of a climb after the crate item was extracted",
+        "dimension": "reward_cadence",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "The Elite had no crate this time. Did it break?"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "curve": [
+          {
+            "measure": "crate value as share of a raid",
+            "value": "60 avg of 130 to 190 scrap, 31 to 46% (exploit-hunter EX-4)"
+          },
+          {
+            "measure": "items per climb",
+            "value": "1 maximum (D92)"
+          },
+          {
+            "measure": "expected raids for a named item",
+            "value": "10.5 raids (exploit-hunter)"
+          }
+        ],
+        "knobs": [
+          {
+            "param": "crate-taken line in report or briefing",
+            "file": "unity/Assets/Hardlight/Runtime/HlHud.cs",
+            "now": "no line when no crate carried",
+            "try": "'Crate taken this climb' when CrateTaken is set"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "high",
+      "title": "Antenna plus Mk III still breaks 'casts earned, not constant'",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 193,
+          "quote": "the antenna feels like a trade (a louder Netsight for a lost mortar), not a free upgrade; casts feel earned, not constant"
+        },
+        {
+          "path": "feedback/synthetic/exploit-hunter/2026-11-08-crate-random-item.md",
+          "line": 9,
+          "quote": "Mk III Blackout 40 x 0.70 = 28, x 0.8 = 22. ATB tops out at 1.67 Perfects per 10 s = 25 Bandwidth per 10 s (15 each); kills cover the 12% gap. About 100% uptime."
+        }
+      ],
+      "recommendation": "The fun criterion fails on paper, by the hunter's numbers: 6 to 9 casts at Mk I and 9 to 13 at Mk III against the GDD's 2 to 4. A permanent Blackout is a state, not a power. Not a block: no play evidence and no sweep yet. One knob first: a Blackout cooldown above its duration, or gain 1.25. Run the Bandwidth sweep the implementer listed as not done. A free antenna from a crate (1 in 20) puts this on a fresh pilot.",
+      "routes_to": "kr0",
+      "proposed": true,
+      "details": {
+        "loop_level": "raid",
+        "beat": "antenna fitted, Mk III Blackout, wave 4",
+        "dimension": "escalation",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "Blackout is just always on now, I stopped timing anything."
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "curve": [
+          {
+            "build": "no antenna Mk I",
+            "casts_per_raid": "3.3 to 4.8"
+          },
+          {
+            "build": "antenna Mk I",
+            "casts_per_raid": "6.1 to 8.9"
+          },
+          {
+            "build": "antenna Mk III",
+            "casts_per_raid": "8.9 to 13.0"
+          },
+          {
+            "build": "GDD intent",
+            "casts_per_raid": "2 to 4"
+          }
+        ],
+        "knobs": [
+          {
+            "param": "UplinkGain",
+            "file": "unity/Assets/Core/Campaign/NetsightRules.cs",
+            "now": "1.5",
+            "try": "1.25"
+          },
+          {
+            "param": "UplinkCostPct",
+            "file": "unity/Assets/Core/Campaign/NetsightRules.cs",
+            "now": "80",
+            "try": "90"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "Co-op: the partner standing on the corpse takes the crate, and nobody is told who got it",
+      "evidence": [
+        {
+          "path": "feedback/synthetic/exploit-hunter/2026-11-08-crate-random-item.md",
+          "line": 23,
+          "quote": "A partner standing on the corpse takes every crate, no hand-off."
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 383,
+          "quote": "in co-op the mech that touches it decides whose save gets the item"
+        }
+      ],
+      "recommendation": "Fairness: the pilot who killed the Elite is not always the one standing nearest. A race for a free item is a fair joke, but the item lands in the toucher's pool, not the killer's. Name the taker in the toast so nobody asks, and consider a short first-touch window (about 45 ticks) for the carrier's killer. Verify in a two-build run.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "raid",
+        "beat": "co-op wave 3, Elite dies near the partner",
+        "dimension": "fairness",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I killed the Elite and my partner walked over and got the crate."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "first-touch window for the killer",
+            "file": "unity/Assets/Hardlight/Sim/RaidItems.cs",
+            "now": "none, nearest wins",
+            "try": "45 ticks"
+          },
+          {
+            "param": "toast owner name",
+            "file": "unity/Assets/Hardlight/Runtime/HlHud.cs",
+            "now": "item only",
+            "try": "pilot name plus item"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "The crate can be lost to height, and the loss cue is very quiet",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 212,
+          "quote": "`CrateLost`: grey dust puff (14) at the crate, a low quiet Denied (vol 0.3, pitch 0.6, gap 0.3 s); no shake, no flash, no hit-stop."
+        },
+        {
+          "path": "feedback/synthetic/exploit-hunter/2026-11-08-crate-random-item.md",
+          "line": 29,
+          "quote": "needs |dy| 6 or less; a carrier killed 8 m up drops out of reach, no retry."
+        }
+      ],
+      "recommendation": "Quiet is right for a crate you chose to ignore, wrong for one you could not reach. If the carrier falls on a span or roof and the crate settles beyond |dy| 6, the player gets a loss with no way out. Settle the crate to the floor, or accept pickup at |dy| 8, so a loss is always a choice. After a death carrying it, the report should say 'Crate lost with the raid'.",
+      "routes_to": "implementer",
+      "proposed": true,
+      "details": {
+        "loop_level": "raid",
+        "beat": "crate drops on rubble or a span, or the pilot dies carrying it",
+        "dimension": "fairness",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I could see the crate and could not reach it, then it was gone."
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "pickup vertical reach",
+            "file": "unity/Assets/Hardlight/Sim/RaidItems.cs",
+            "now": "|dy| 6",
+            "try": "8, or settle the crate to the floor"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "low",
+      "title": "Grab and reveal fire on the same tick and stack two FOV punches with a flash",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 210,
+          "quote": "`CratePicked` (the grab): 16 gold sparks, a short thump (Land, vol 0.45, pitch 1.3), FOV punch -1.5, trauma 0.05; now quieter than before, so the reveal owns the moment."
+        },
+        {
+          "path": "BOARD.md",
+          "line": 211,
+          "quote": "`CrateOpened` (the reveal, same tick): chime (CratePick chord, vol 0.9; pitch 1.0 for a part, 1.25 for Supply or the third slot), flash 0.25, punch -2"
+        }
+      ],
+      "recommendation": "One beat is right, but check the two punches (-1.5 and -2) do not sum to a -3.5 lurch in a fight, and that the 0.25 flash does not hide the toast. On paper: keep the -2 only. Confirm in a capture.",
+      "routes_to": "implementer",
+      "proposed": true,
+      "details": {
+        "loop_level": "second",
+        "beat": "walking onto the crate",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "The screen lurched and flashed while three drones were on me, and I did not read the item."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 2,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "grab punch on the same tick as the open",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/ItemCues.cs",
+            "now": "-1.5 then -2",
+            "try": "one -2, drop the -1.5"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "low",
+      "title": "Antenna reads as a trade on paper; the discount shows only as a lower number",
+      "evidence": [
+        {
+          "path": "BOARD.md",
+          "line": 213,
+          "quote": "the dish idles in a slow sweep (+-35 deg yaw, +-6 deg nod, still under reduced effects)."
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 330,
+          "quote": "No active, so it costs you the mortar, flash-vent or Redline vent"
+        }
+      ],
+      "recommendation": "The cost (a lost shoulder active) is visible in the garage and on the mech, which is what makes it a trade; the sweep is a good idle. PowerCast has no new cue (juicer item c): agree none is needed. The only place the discount shows is the hand's cost chip, so check in a capture that it reads at a glance.",
+      "routes_to": "implementer",
+      "proposed": true,
+      "details": {
+        "loop_level": "minute",
+        "beat": "casting with the antenna fitted",
+        "dimension": "readability",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "I fitted the antenna and could not tell anything changed except that I cast more."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "hand card cost chip with antenna",
+            "file": "unity/Assets/Hardlight/Runtime/HlHud.cs",
+            "now": "the discounted number only",
+            "try": "the discounted number with the base struck through, first cast of a raid"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Any capture, Play session or autopilot log of the crate on the Elite's back, the fall, the reveal, the toast or the antenna model: none exists, so GF-1 to GF-9 are all on_paper; the GF-5 numbers are the hunter's paper estimate (no sweep run yet).",
+    "The garage 'New' card and the locked Supply and slot 3 text (the second half of the Player moment).",
+    "Reduced effects (F8) for the new cues.",
+    "The Bandwidth totals sweep with the antenna (implementer 'not done').",
+    "Whether a part item the pilot never fits feels like a reward (needs a play log across climbs).",
+    "Level 1 income and lockdown timing against the walk to the crate (the 'before the street closes' beat).",
+    "Co-op two-build run.",
+    "node tests/crew/report-check.mjs was not run: this agent has no Bash."
+  ]
+}
