@@ -344,13 +344,12 @@
       "done_note": "Applied in decisions/gdd-decisions.md and design/gdd.md (GDD-D80)."
     },
     "dec-lore-d1": {
-      "mark": "change",
+      "mark": "accept",
       "note": "",
       "keep": [],
-      "rev": "5bc39e63",
-      "at": "2026-11-06T01:28:08.185Z",
-      "done": true,
-      "done_note": "Applied in decisions/lore-decisions.md (LORE-D1 reworded to kr0's note; back on the desk)."
+      "rev": "77b1fd26",
+      "at": "2026-11-06T06:06:48.219Z",
+      "done": false
     },
     "dec-lore-d2": {
       "mark": "accept",
@@ -783,13 +782,12 @@
       "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
     },
     "q-audience": {
-      "mark": "",
+      "mark": "answered",
       "note": "If should be fun arcade like with good music. I'm open to suggestions. The audience likes sonic, jet set radio, risk of rain, and game cube mech games, maybe a little MegaMan",
       "keep": [],
       "rev": "965ad433",
-      "at": "2026-11-03T21:17:44.409Z",
-      "done": true,
-      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+      "at": "2026-11-08T06:49:59.554Z",
+      "done": false
     },
     "h-proto-world": {
       "mark": "Keep as canon",
@@ -828,13 +826,12 @@
       "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
     },
     "014": {
-      "mark": "",
-      "note": "we need art for both the person standing Turn-R2 was fine, another in transformed form, another in transforming. all 3 art boards are part of the reference here.",
+      "mark": "keep",
+      "note": "",
       "keep": [],
       "rev": "c0533a0e",
-      "at": "2026-11-02T19:52:34.513Z",
-      "done": true,
-      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+      "at": "2026-11-08T06:35:45.173Z",
+      "done": false
     },
     "h-timo-sheet": {
       "mark": "Keep as canon",
@@ -927,13 +924,12 @@
       "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
     },
     "q-story": {
-      "mark": "",
-      "note": "",
+      "mark": "answered",
+      "note": "we already have names for the krew etc. this is an old note.",
       "keep": [],
       "rev": "3dc1bf3e",
-      "at": "2026-11-03T21:18:22.476Z",
-      "done": true,
-      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+      "at": "2026-11-08T06:50:20.747Z",
+      "done": false
     },
     "002": {
       "mark": "fix",
@@ -981,13 +977,12 @@
       "done_note": "Transcribed in feedback/human/2026-11-06-reference-sheets-marks.md; not acted on yet"
     },
     "q-gov-colours": {
-      "mark": "",
+      "mark": "Red is canon",
       "note": "All those colors are associated with the government. The robot enemies turn red. They use red lights. Think the matrix.",
       "keep": [],
       "rev": "ff72cbe6",
-      "at": "2026-11-03T21:20:13.935Z",
-      "done": true,
-      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+      "at": "2026-11-08T06:31:55.772Z",
+      "done": false
     },
     "c018b": {
       "mark": "keep",
@@ -1304,6 +1299,734 @@
       "at": "2026-11-03T21:11:48.659Z",
       "done": true,
       "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+    },
+    "013": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "c4097e12",
+      "at": "2026-11-08T06:34:40.516Z",
+      "done": false
+    },
+    "015": {
+      "mark": "fix",
+      "note": "more turtle like",
+      "keep": [],
+      "rev": "9d225e2d",
+      "at": "2026-11-08T06:35:52.998Z",
+      "done": false
+    },
+    "016": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "76bc9b74",
+      "at": "2026-11-08T06:36:04.210Z",
+      "done": false
+    },
+    "art-asset-044": {
+      "mark": "fix",
+      "note": "let's go with version 3. currently you have version 1. but i like the idea of not have the item pictures. we don't have those right now.",
+      "keep": [],
+      "rev": "1a0d63d8",
+      "at": "2026-11-08T06:37:20.501Z",
+      "done": false
+    },
+    "call-hack-the-uplink-to-open-the-boss-wave": {
+      "mark": "Adopt",
+      "note": "",
+      "keep": [],
+      "rev": "3e5f8854",
+      "at": "2026-11-08T08:45:00.309Z",
+      "done": false
+    },
+    "call-overwatch-sweep": {
+      "mark": "Drop",
+      "note": "",
+      "keep": [],
+      "rev": "a00b78c8",
+      "at": "2026-11-08T08:30:34.334Z",
+      "done": false
+    },
+    "call-pods-and-the-crate-land-ahead": {
+      "mark": "Drop",
+      "note": "",
+      "keep": [],
+      "rev": "9b41e9f3",
+      "at": "2026-11-08T08:31:33.994Z",
+      "done": false
+    },
+    "call-standing-still-kills-the-combo": {
+      "mark": "Adopt",
+      "note": "",
+      "keep": [],
+      "rev": "41187de4",
+      "at": "2026-11-08T08:59:44.560Z",
+      "done": false
+    },
+    "call-tandem": {
+      "mark": "Adopt",
+      "note": "",
+      "keep": [],
+      "rev": "85755d1a",
+      "at": "2026-11-08T09:03:53.294Z",
+      "done": false
+    },
+    "call-the-boss-arrives-from-the-pad": {
+      "mark": "Adopt",
+      "note": "",
+      "keep": [],
+      "rev": "f1552245",
+      "at": "2026-11-08T08:59:22.795Z",
+      "done": false
+    },
+    "call-the-cooked-shot": {
+      "mark": "Drop",
+      "note": "",
+      "keep": [],
+      "rev": "217df698",
+      "at": "2026-11-08T09:04:40.425Z",
+      "done": false
+    },
+    "call-the-deck-comes-down-at-wave-3": {
+      "mark": "Drop",
+      "note": "",
+      "keep": [],
+      "rev": "50692c84",
+      "at": "2026-11-08T09:04:57.084Z",
+      "done": false
+    },
+    "call-the-wave-is-where-you-aren-t": {
+      "mark": "Drop",
+      "note": "keep the current hardlight rules.",
+      "keep": [],
+      "rev": "96a5ed75",
+      "at": "2026-11-08T08:30:14.046Z",
+      "done": false
+    },
+    "call-trace": {
+      "mark": "Adopt",
+      "note": "adopt. also let bandwidth accumulate faster. we want people to use the powers more.",
+      "keep": [],
+      "rev": "c86eb18a",
+      "at": "2026-11-08T09:04:25.690Z",
+      "done": false
+    },
+    "dec-gdd-d81": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "rev": "452f2dd6",
+      "at": "2026-11-06T06:06:28.469Z",
+      "done": false
+    },
+    "dec-gdd-d86": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "rev": "f1f9f4a0",
+      "at": "2026-11-08T08:21:28.403Z",
+      "done": false
+    },
+    "dec-gdd-d87": {
+      "mark": "change",
+      "note": "keep the 5 as in gdd but keep the UI looking nice and simple like it is now.",
+      "keep": [],
+      "rev": "347e2cd1",
+      "at": "2026-11-08T09:17:20.938Z",
+      "done": false
+    },
+    "dec-gdd-d89": {
+      "mark": "change",
+      "note": "instead of a helipad lets chose something more lore appropriate. after boss dies, extraction timer begins, enemies keep coming. this is like extraction in risk of rain. keep working this game mechanic.",
+      "keep": [],
+      "rev": "cbc61929",
+      "at": "2026-11-08T09:16:13.066Z",
+      "done": false
+    },
+    "q-art-boss-sheet": {
+      "mark": "Sheet it",
+      "note": "",
+      "keep": [],
+      "rev": "c2643893",
+      "at": "2026-11-08T08:28:37.872Z",
+      "done": false
+    },
+    "q-art-crew-frames": {
+      "mark": "Skins only for now",
+      "note": "",
+      "keep": [],
+      "rev": "f395a59c",
+      "at": "2026-11-08T08:28:12.693Z",
+      "done": false
+    },
+    "q-art-enemy-meshes": {
+      "mark": "Bulwark and tick",
+      "note": "",
+      "keep": [],
+      "rev": "a24edaea",
+      "at": "2026-11-08T08:29:25.631Z",
+      "done": false
+    },
+    "q-art-garage-npcs": {
+      "mark": "Keep the blocks",
+      "note": "",
+      "keep": [],
+      "rev": "d8453449",
+      "at": "2026-11-08T08:28:49.998Z",
+      "done": false
+    },
+    "q-gemini-header": {
+      "mark": "Done",
+      "note": "try again",
+      "keep": [],
+      "rev": "0dd74110",
+      "at": "2026-11-06T06:07:04.444Z",
+      "done": false
+    },
+    "q-hardlight-level-scaling": {
+      "mark": "Write the tuned numbers into the GDD",
+      "note": "keep the numbers from the hardlight prototype. the human play testers dont think its too hard.",
+      "keep": [],
+      "rev": "776b16bf",
+      "at": "2026-11-08T08:27:47.885Z",
+      "done": false
+    },
+    "q-hardlight-repair-pod": {
+      "mark": "40% (the GDD)",
+      "note": "",
+      "keep": [],
+      "rev": "b94f125d",
+      "at": "2026-11-08T08:27:55.008Z",
+      "done": false
+    },
+    "q-lore-contradictions": {
+      "mark": "Answered in note",
+      "note": "1) she is the voice. the mech itself can speak to the player as well (who is presumably the pilot of the mech). the mech the player is piloting has an AI that can speak to the player in different circumstances. right now there is not voice samples or anything like that. the mech would say things like \"bandwidth depleted\" or \"broadcasting ping\" etc. dz33 says other stuff like about the mission at hand or telling the player about a new enemy.\n\n2) everyone knows about dz33's dad. her past is just mysterious for now.\n3) these are casting notes only.\n4) change megacorp's colors as you see fit.",
+      "keep": [],
+      "rev": "2303dbf4",
+      "at": "2026-11-06T06:11:28.991Z",
+      "done": false
+    },
+    "q-next-hardlight-2026-11-08": {
+      "mark": "1-2-3 polish first, then crate and revive",
+      "note": "",
+      "keep": [],
+      "rev": "82e3505a",
+      "at": "2026-11-08T08:22:14.149Z",
+      "done": false
+    },
+    "s-air-dash": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "fb7b4d0d",
+      "at": "2026-11-08T06:39:58.725Z",
+      "done": false
+    },
+    "s-bandwidth-gained": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "036979ad",
+      "at": "2026-11-08T06:40:15.113Z",
+      "done": false
+    },
+    "s-blackout-cast": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "d481bb93",
+      "at": "2026-11-08T06:40:15.798Z",
+      "done": false
+    },
+    "s-blackout-countdown": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "f0466d03",
+      "at": "2026-11-08T06:40:16.505Z",
+      "done": false
+    },
+    "s-blackout-ends": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "2fe96751",
+      "at": "2026-11-08T06:40:17.894Z",
+      "done": false
+    },
+    "s-blackout-zap": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "f19ffda1",
+      "at": "2026-11-08T06:40:17.234Z",
+      "done": false
+    },
+    "s-bullet-hit": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "e60196c3",
+      "at": "2026-11-08T06:39:41.689Z",
+      "done": false
+    },
+    "s-button-click": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "680d4cb0",
+      "at": "2026-11-08T06:33:03.089Z",
+      "done": false
+    },
+    "s-chunk-breaks": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "dc0e0e2e",
+      "at": "2026-11-08T06:40:10.541Z",
+      "done": false
+    },
+    "s-chunk-damaged": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "54ff2e94",
+      "at": "2026-11-08T06:40:09.196Z",
+      "done": false
+    },
+    "s-chunk-falling": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "1fd18517",
+      "at": "2026-11-08T06:40:12.361Z",
+      "done": false
+    },
+    "s-chunk-impact": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "75e755f2",
+      "at": "2026-11-08T06:40:12.998Z",
+      "done": false
+    },
+    "s-city-bed": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "403d1fcd",
+      "at": "2026-11-08T06:40:27.795Z",
+      "done": false
+    },
+    "s-combo-up": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "675742a6",
+      "at": "2026-11-08T06:39:52.635Z",
+      "done": false
+    },
+    "s-confirm": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "0da44fe1",
+      "at": "2026-11-08T06:33:03.145Z",
+      "done": false
+    },
+    "s-contract-paid": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "6ef976d3",
+      "at": "2026-11-08T06:40:24.263Z",
+      "done": false
+    },
+    "s-cooled": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "d66947b2",
+      "at": "2026-11-08T06:39:54.791Z",
+      "done": false
+    },
+    "s-cracks-widen": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "e953e4c3",
+      "at": "2026-11-08T06:40:09.874Z",
+      "done": false
+    },
+    "s-dash": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "1b312555",
+      "at": "2026-11-08T06:39:57.888Z",
+      "done": false
+    },
+    "s-drone-shot": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "7a48e107",
+      "at": "2026-11-08T06:40:03.483Z",
+      "done": false
+    },
+    "s-drone-wind-up": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "74a55f86",
+      "at": "2026-11-08T06:40:02.841Z",
+      "done": false
+    },
+    "s-drop-in-thud": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "887c330b",
+      "at": "2026-11-08T06:40:02.153Z",
+      "done": false
+    },
+    "s-enemies-marked": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "03a06566",
+      "at": "2026-11-08T06:40:07.260Z",
+      "done": false
+    },
+    "s-enemy-destroyed": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "594ab48a",
+      "at": "2026-11-08T06:39:44.203Z",
+      "done": false
+    },
+    "s-extraction": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "b20a680e",
+      "at": "2026-11-08T06:40:25.995Z",
+      "done": false
+    },
+    "s-far-siren": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "8d67e93f",
+      "at": "2026-11-08T06:33:05.066Z",
+      "done": false
+    },
+    "s-good-heavy": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "02d13acc",
+      "at": "2026-11-08T06:39:47.181Z",
+      "done": false
+    },
+    "s-gun-shot": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "dae9a591",
+      "at": "2026-11-08T06:39:40.845Z",
+      "done": false
+    },
+    "s-heavy-denied": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "57e261bd",
+      "at": "2026-11-08T06:39:51.363Z",
+      "done": false
+    },
+    "s-jump-jet": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "54bcc37f",
+      "at": "2026-11-08T06:39:59.745Z",
+      "done": false
+    },
+    "s-knockback-launch": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "5a4beffd",
+      "at": "2026-11-08T06:39:55.489Z",
+      "done": false
+    },
+    "s-knockback-slam": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "a4ed52a6",
+      "at": "2026-11-08T06:39:56.529Z",
+      "done": false
+    },
+    "s-landing": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "fcf858bd",
+      "at": "2026-11-08T06:40:01.435Z",
+      "done": false
+    },
+    "s-marked-pillar-hum": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "f106b3ab",
+      "at": "2026-11-08T06:40:19.001Z",
+      "done": false
+    },
+    "s-mech-destroyed": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "cc399905",
+      "at": "2026-11-08T06:40:06.431Z",
+      "done": false
+    },
+    "s-mech-hit": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "5dc6118c",
+      "at": "2026-11-08T06:40:05.349Z",
+      "done": false
+    },
+    "s-missed-heavy": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "63955ea5",
+      "at": "2026-11-08T06:39:48.697Z",
+      "done": false
+    },
+    "s-netsight-closes": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "7b119782",
+      "at": "2026-11-08T06:40:14.426Z",
+      "done": false
+    },
+    "s-netsight-opens": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "fac0e061",
+      "at": "2026-11-08T06:40:13.691Z",
+      "done": false
+    },
+    "s-overheat": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "45d00387",
+      "at": "2026-11-08T06:39:53.979Z",
+      "done": false
+    },
+    "s-perfect-heavy": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "93ccb073",
+      "at": "2026-11-08T06:39:45.494Z",
+      "done": false
+    },
+    "s-pillar-marked": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "0ccf1261",
+      "at": "2026-11-08T06:40:18.370Z",
+      "done": false
+    },
+    "s-pod-expiry-warning": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "974a5c96",
+      "at": "2026-11-08T06:40:22.296Z",
+      "done": false
+    },
+    "s-pod-taken": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "1c148ee5",
+      "at": "2026-11-08T06:40:21.553Z",
+      "done": false
+    },
+    "s-pods-lost": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "d189b3a3",
+      "at": "2026-11-08T06:40:23.087Z",
+      "done": false
+    },
+    "s-power-denied": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "fd622044",
+      "at": "2026-11-08T06:40:19.641Z",
+      "done": false
+    },
+    "s-pulse": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "394d11dd",
+      "at": "2026-11-08T06:33:06.199Z",
+      "done": false
+    },
+    "s-raid-lost": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "652c4245",
+      "at": "2026-11-08T06:40:26.581Z",
+      "done": false
+    },
+    "s-repair": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "0a2bef9f",
+      "at": "2026-11-08T06:40:23.685Z",
+      "done": false
+    },
+    "s-ring-charge-hum": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "0b3c21d7",
+      "at": "2026-11-08T06:39:50.076Z",
+      "done": false
+    },
+    "s-scrap-collected": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "9b0c6ed4",
+      "at": "2026-11-08T06:40:20.840Z",
+      "done": false
+    },
+    "s-scrap-dropped": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "1ea4b418",
+      "at": "2026-11-08T06:40:20.322Z",
+      "done": false
+    },
+    "s-structural-mark-cast": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "4d86d603",
+      "at": "2026-11-08T06:40:18.297Z",
+      "done": false
+    },
+    "s-structure-creak": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "2c0c7c30",
+      "at": "2026-11-08T06:40:11.589Z",
+      "done": false
+    },
+    "s-walker-charge": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "34ca60f2",
+      "at": "2026-11-08T06:40:04.729Z",
+      "done": false
+    },
+    "s-walker-tell": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "304f162f",
+      "at": "2026-11-08T06:40:04.104Z",
+      "done": false
+    },
+    "s-wave-cleared": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "453dc43f",
+      "at": "2026-11-08T06:40:25.422Z",
+      "done": false
+    },
+    "s-wave-horn": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "6eee4343",
+      "at": "2026-11-08T06:40:24.805Z",
+      "done": false
+    },
+    "s-wind": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "rev": "9075e8f2",
+      "at": "2026-11-08T06:33:07.603Z",
+      "done": false
+    },
+    "text-2026-11-06-bazaar-stall-items": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "rev": "0f3650b5",
+      "at": "2026-11-06T15:50:50.597Z",
+      "done": false
+    },
+    "text-2026-11-06-dao-shop-dialogue": {
+      "mark": "change",
+      "note": "remove \"chinglish\" people in the world don't say that.\ndrop \"Sodium orange lights on the street. State patrol. Shut the stall, power down the pink decals, and vanish.\"\ndrop \"Try not to total those Metr0niks actuators before tomorrow. My viaduct bays are already full.\"\ndrop \"You made it out, so the metal actually counts. Let's see how much you tore from the State.\"\ndrop \"Actuators cost heavy scrap. If you extracted with empty pockets, you're walking out of this viaduct on foot.\"\n\"Stripped chassis, fried nodes. The Krew runs these mechs into the dirt. Give me the scrap, I'll rebuild the joints.\" --> \"Stripped chassis, fried nodes. The Krew runs these mechs into the dirt. I've seen worse.\"\n",
+      "keep": [],
+      "rev": "99a3b1c5",
+      "at": "2026-11-06T15:54:29.644Z",
+      "done": false
+    },
+    "text-2026-11-06-krew-catchphrases": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "rev": "d119e271",
+      "at": "2026-11-06T15:20:34.953Z",
+      "done": false
+    },
+    "text-2026-11-06-spooky-j": {
+      "mark": "change",
+      "note": "keep \"NPC profile take: scornful lecturer\" drop the others.\n\n",
+      "keep": [],
+      "rev": "ca6e7e68",
+      "at": "2026-11-06T15:57:00.735Z",
+      "done": false
+    },
+    "text-2026-11-06-state-bot-catchphrases": {
+      "mark": "change",
+      "note": "\"Compliance is appreciated. Target acquired.\" --> \"Cooperation is mandatory. You will comply.\"\nRemove \"Halt. Barrier will be removed.\"\n\"Marked. Hold position, pilot.\" --> \"Target marked.\"\n\"Shot cleared by command.\" --> \"Use of lethal force has been authorized.\"\nthe tick drones don't really talk. they make sounds. reject all the tick drone catchphrases.\n",
+      "keep": [],
+      "rev": "f4cc85f9",
+      "at": "2026-11-06T15:24:41.072Z",
+      "done": false
     }
   }
 }
