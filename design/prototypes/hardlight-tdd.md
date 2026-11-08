@@ -67,6 +67,7 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 - Chunk kinds are `Ground, Block, Pillar, Cap, Span, Rubble`; states `Standing, Creaking, Falling, Gone`; street chunks are 12 m and upper chunks 8 m (`StreetChunk`, `UpperChunk`).
 - `Carve`, `Link` and `Settle` build the support graph; a chunk without support creaks (`CreakTime` 0.9 s, spans `SpanCreakTime` 1.2 s), falls under `FallGravity`, lands as a `Landing` and leaves Rubble; landings hurt enemies and, once inside `LandMechWindow`, a mech.
 - `OnBreak` and `OnFall` feed stats, scrap and the contract; `Reinforced` scales chunk HP.
+- Credit: a chunk that starts to creak because a break, fall or landing took its support takes that chunk's `LastBy` (`District.settleBy`; -1 when an enemy did it), so a span dropped by breaking its pillars, and what it lands on, belong to the mech that broke them. `WaveStats.Blocks` adds a broken chunk's cells for its breaker.
 
 **Combat and timing ring.**
 - Light gun is hitscan; the heavy arm (pile, Buster, plasma beam, others via `RaidItems`) runs on `TimingRing.Judge` and `Atb.Fill`, returning a `Grade` (`Perfect`, `Good`, `Miss`) that scales damage, knock and structural damage (`PileMult`, `PileKnock`).
@@ -77,6 +78,8 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 - `EnemyKind`: Drone, Walker, Sniper, Tick, Bulwark, Boss; `EState`: Hunt, Tell, Charge, Recover, Jump, Slam, Roar. Basic AI is in `RaidEnemies.cs`; roster enemies are in `RaidRoster.cs`, `RaidSniper.cs`, `RaidTick.cs`, `RaidBulwark.cs`, `RaidBoss.cs`, with numbers in `HlRoster`.
 - Enemies follow `Nav` flow fields downhill (`Nav.Downhill`); waves drop in along the nav path 60 to 100 m from the mechs (`SpawnFar`, `SpawnNear`, `SpawnMaxPath`); stragglers are dropped in again near a mech (`Strag*`).
 - Waves come from Core `WaveTable`; `Raid.updateWave` handles queue, drop-in, marking of the last enemies and the Extract or Overtime prompt.
+
+**Contracts.** `LevelPlan` (Core `Rules/Levels.cs`) draws one of the built contracts (Bring it down, Full combo, Wrecking crew) from the climb seed, from those a feasibility test allows (`LevelPlan.For(seed, level, can)`, default `LevelPlan.Feasible`), never the same two levels running; `Desc` and `Progress` are the plain words, `Pay` is 15 x (1 + 0.10 x (level - 1)) rounded half up. `RaidPods.contractTick` sums credited work over both pilots (the contract is shared): spans (`WaveStats.Spans`), blocks (`WaveStats.Blocks`, goal 400), best combo; `contractDone` pays every living mech. `ContractGoal` is hashed.
 
 **Pods.** `RaidPods.cs` runs `Pod` (Core `PodRules`): a marker, a fall (`PodMarker` 3 s, `PodFall` 30 s), a take timer (`PodTake`), and enemies that race for a pod (`PodSeekHp`).
 
@@ -152,8 +155,8 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 
 | Assembly | Mode | Folder | Covers |
 | --- | --- | --- | --- |
-| `Metr0niks.Core.Tests` | EditMode | `Core/Tests` | Shared rules once per profile (`TestProfiles`), determinism kit, campaign, save, code, Netsight levels. |
-| `Hardlight.Tests` | EditMode | `Hardlight/Tests` (incl. `QA/`) | Sim rules, golden hashes, tune data (`HardlightTuneDataTests`: defaults, hash, replay, wire), nav derivation (`HardlightNavRulesTests`: footprint and cells per body, `NavFoot`, `NavClear`, `NavMaxUp`), Elite fit (`HardlightEliteFitTests`: gap widths, wide route, rubble, overhang at the top cell, no-Elite raid byte-identical, `NextNode` and its fallback, drop-ins), replay, enemies, Netsight, items, co-op, camera and shader checks, QA runner. |
+| `Metr0niks.Core.Tests` | EditMode | `Core/Tests` | Shared rules once per profile (`TestProfiles`), determinism kit, campaign, save, code, Netsight levels, contract plan and pay (`ContractPlanTests`). |
+| `Hardlight.Tests` | EditMode | `Hardlight/Tests` (incl. `QA/`) | Contracts (`HardlightContractTests`; `HardlightContractMeasure` is explicit, a blocks-per-raid measure), garage mech, screen and crew (`HardlightGarageViewTests`), pause and contract strip (`HardlightPauseTests`), sim rules, golden hashes, tune data (`HardlightTuneDataTests`: defaults, hash, replay, wire), nav derivation (`HardlightNavRulesTests`: footprint and cells per body, `NavFoot`, `NavClear`, `NavMaxUp`), Elite fit (`HardlightEliteFitTests`: gap widths, wide route, rubble, overhang at the top cell, no-Elite raid byte-identical, `NextNode` and its fallback, drop-ins), replay, enemies, Netsight, items, co-op, camera and shader checks, QA runner. |
 | `Hardlight.Gen.Tests` | EditMode | `Gen/Tests` | Generator and mesher. |
 | `Hardlight.Feel.Tests` | EditMode | `Runtime/Feel/Tests` | Event-to-cue maps and effect caps. |
 | `Hardlight.LabTests` | EditMode | `Tests/Lab` | Lab hooks, showroom, move tune. |
