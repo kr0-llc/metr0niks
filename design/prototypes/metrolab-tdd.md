@@ -133,9 +133,9 @@ The manifest is written by hand. `tests/metrolab/metrolab-check.mjs` ties it to 
 
 | Piece | Fact |
 | --- | --- |
-| Data | `Gen/Kit/KitPlacement.cs`: engine-free list of code, kind (Card or Mesh), position, facing, size, colour role. Built by the plan, deterministic, kept out of `PlanHash` so that adding trim moves no city golden; the Showcase has its own kit hash |
-| Cuts | `art/levels/megacity/cuts/kit-cuts.json` lists sheet, rectangle, code and a `words` flag. `tools/metrolab/cut_kit.py` keys the cream paper to alpha and packs one atlas; no tint, shop colours stay as drawn (kr0) to `unity/Assets/MetroLab/Art/Kit/` |
-| Draw | `Runtime/MetroKitLayer.cs` (Runtime, because `.Rendering` cannot see Gen's `KitPlacement`) batches per 64 m chunk with `Graphics.RenderMeshInstanced`, near the camera only. Far chunks show no kit. `Rendering/Shaders/MetroInkCard.shader` is an alpha-cut card that writes depth and normals, so the Sobel outline sees it |
+| Data | `Gen/Kit/KitPlacement.cs` *(built, 2026-11-08)*: `KitCut`, `KitCatalog` (rects by code), `KitPlacement` (row, code, cut id, centre x, bottom y, plane z, size, facing along z) and `KitPlan.Build(plan, catalog)`: engine-free and deterministic, for the Showcase only (null `Gallery` gives none), kept out of `PlanHash` and `ShowcaseHash`, so no golden moved. It walks the plan's lots and boxes for a flat street-facing wall; a code with no rect draws nothing |
+| Cuts | ASSET-042 r2, canon in `art/levels/megacity/canon/kit/` (cut list `art/levels/megacity/cuts/kit-cuts.json`, cutter `cut_drafts.py`; no `cut_kit.py` was needed). `unity/Assets/MetroLab/Art/Kit/kit-atlas.png` (4096 x 2048) and `kit-atlas.json` (pixel rect, UV with v up, `size_m`, `words`) are copies. Shop signs E and U have `words` false; State posters, ads, billboards and tags may have words (kr0, 2026-11-08). `Levels/Editor/KitAtlasImport.cs` sets the import (clamp, mipmaps, bilinear) and dilates the colour under alpha below 128 so a cut edge shows no cream halo |
+| Draw | `Runtime/MetroKitLayer.cs` *(built)*: one mesh of quads (64 cards, 128 triangles; not per chunk, no instancing, the count does not need it) under the runner, added only when `Plan.Gallery` is set; the atlas is loaded by `AssetDatabase` in the Editor. `Rendering/Shaders/MetroInkCard.shader` is an alpha-cut card (cut 0.5, no tint, a little moon light) that writes depth and normals, so the Sobel outline sees it |
 | Meshes | Six shapes built in code at start |
 
 ## 8 District spike *(Slice 4)*

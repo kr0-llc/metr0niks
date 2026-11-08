@@ -140,6 +140,9 @@ namespace Metr0niks.MetroLab
             PlanMs = sw.Elapsed.TotalMilliseconds;
             chunks = Plan.ChunksX; chunksZ = Plan.ChunksZ;
             BuildSkyline();
+            var kit = GetComponent<MetroKitLayer>();   // Showcase Street only: the canon sign, poster and trim cards (the generated city has none)
+            if (Plan.Gallery != null) { if (kit == null) kit = gameObject.AddComponent<MetroKitLayer>(); kit.Build(Plan); }
+            else if (kit != null) kit.Clear();
             RegenMs = sw.Elapsed.TotalMilliseconds;
             Debug.Log($"Metro Lab: {Plan.Settings} plan {PlanMs:0.0} ms, with the far skyline {RegenMs:0.0} ms, {Plan.Lots.Count - 1} lots, hash {Plan.PlanHash():x16}");
             if (ink != null) ink.hazePerMetre = Mathf.Max(Plan.SizeX, Plan.SizeZ) > 3000 ? 1f / 3200f : 1f / 2400f;   // indigo haze thickens with distance (thinner per metre in a bigger city)
