@@ -84,6 +84,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-024-precinct-spire.md](art/specs/ASSET-024-precinct-spire.md) | Art spec: Police precinct and surveillance spire (megacity concept) |
 | [art/specs/ASSET-025-junction-station.md](art/specs/ASSET-025-junction-station.md) | Art spec: Junction station over the avenue (megacity concept) |
 | [art/specs/ASSET-034-hardlight-items.md](art/specs/ASSET-034-hardlight-items.md) | Art spec: Hardlight Pack A items (7 cards, 4 mounted views); review page `art/hardlight/items/review.html` |
+| [art/specs/ASSET-043-hardlight-part-cards.md](art/specs/ASSET-043-hardlight-part-cards.md) | Art spec: the other 14 Hardlight part cards for the garage rack (spec only, not run) |
 | [art/specs/ASSET-026-renegade-garage.md](art/specs/ASSET-026-renegade-garage.md) | Art spec: Renegade crew garage (point of interest) |
 | [art/specs/ASSET-027-uplink-towers.md](art/specs/ASSET-027-uplink-towers.md) | Art spec: Cloud uplink towers (point of interest) |
 | [art/specs/ASSET-028-black-market.md](art/specs/ASSET-028-black-market.md) | Art spec: Black market under the El (point of interest) |
