@@ -107,19 +107,19 @@ namespace Hardlight.Runtime
         }
         public bool SaveFailed;
 
-        // Co-op dev console (R1-2): a raid where a host dev input landed (Raid.Dev.Used, the same on every machine) never reaches the real
-        // save: this and every later write of the session go to a temp folder, as the dev console's own sandbox does. Release builds too.
-        public const string DevRaidNote = "Dev raid: nothing saved";
+        // Co-op dev console (R1-2, R2-2): a raid where a host dev input landed (Raid.Dev.Used, the same on every machine) banks nothing
+        // (EndDevRaid), and every later write of the session goes to a temp folder, as the dev console's own sandbox does. Release builds too.
+        public const string DevRaidNote = "Dev raid: nothing banked";
         public bool DevSandboxed { get; private set; }
         public void SandboxDevRaid()
         {
             if (DevSandboxed) return;
             DevSandboxed = true;
+            // the save it started on gets only the end of the in-raid mark (the dev raid banked nothing, R2-2), so it never reads as a death next launch
+            if (PersistCampaign && Campaign != null && !Campaign.Save.InRaid) Store.Write(Campaign.Save);
             SaveDirOverride = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hardlight-dev-" + Guid.NewGuid().ToString("N").Substring(0, 8));   // a fresh folder, whatever the save was
             Store = new HlSaveStore(SaveDirOverride);
-            Toast = DevRaidNote;
-            if (Link != null) Link.Toasts.Push(DevRaidNote, NetLink.Now, true);
-            Debug.Log("[Hardlight] " + DevRaidNote + " (save moved to " + SaveDirOverride + ")");
+            Debug.Log("[Hardlight] dev raid: save moved to a temp folder for the rest of the session");
         }
 
         public void NewCampaign()
@@ -204,8 +204,24 @@ namespace Hardlight.Runtime
             else if (e.Type == HlEv.Extracted) OnExtracted();
         }
 
+        // R2-2 (kr0-pending default): a raid a host dev input touched (Raid.Dev.Used, the same on every machine) banks nothing for anyone:
+        // no scrap, no level, no wear, no death; the in-raid mark is cleared. So neither the save nor the resume code ever carries it.
+        bool EndDevRaid()
+        {
+            if (run.Raid == null || !run.Raid.Dev.Used) return false;
+            ended = true; LastWasDeath = false; LastClimbComplete = false;
+            Campaign.Save.InRaid = false;
+            LevelAfter = Campaign.Save.Level;
+            Save(Campaign.Save);
+            Toast = DevRaidNote;
+            if (Link != null) Link.Toasts.Push(DevRaidNote, NetLink.Now, true);
+            OnNetRaidOver();
+            return true;
+        }
+
         void OnExtracted()
         {
+            if (EndDevRaid()) return;
             {
                 // Co-op (kr0-pending, plan 8): a pilot who is down when the team extracts counts the raid as a death; a raid below
                 // the pilot's own level banks and wears but does not climb. Each machine applies its own result.
@@ -223,6 +239,7 @@ namespace Hardlight.Runtime
 
         void EndByDeath()
         {
+            if (EndDevRaid()) return;
             ended = true; LastWasDeath = true; LastClimbComplete = false;
             Campaign.Lose();
             LevelAfter = Campaign.Save.Level;

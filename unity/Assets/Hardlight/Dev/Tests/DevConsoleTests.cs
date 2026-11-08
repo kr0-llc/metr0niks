@@ -499,6 +499,15 @@ namespace Hardlight.Tests.Dev
             Assert.IsNull(HlHud.HostDevNote(0, default(PilotInput)), "no dev bytes");
         }
 
+        [Test] public void Solo_AFlagAfterACoopRaidDoesNotCarryItsDevMarkToTheSession()
+        {
+            var coop = NewRaid(); coop.Dev.Used = true; var session = new DevSession();
+            new DevConsole(DevContext.Of(coop), session).Run("god on");
+            Assert.IsFalse(session.Flags.Used); Assert.IsTrue(coop.Dev.Used, "that raid keeps its mark");
+            var next = NewRaid(); new DevConsole(DevContext.Of(next), session).ApplySession();
+            Assert.IsTrue(next.Dev.God); Assert.IsFalse(next.Dev.Used, "a new solo raid is not a dev raid");
+        }
+
         [Test] public void Session_ReappliesTheSwitchesToANewRaid()
         {
             var a = NewRaid(); var session = new DevSession(); var c = new DevConsole(DevContext.Of(a), session); c.Run("god on; freeze on");

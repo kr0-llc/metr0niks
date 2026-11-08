@@ -281,7 +281,7 @@ namespace Hardlight.Dev
         public void ApplySession()
         {
             var r = Ctx.Raid; if (r == null || Ctx.Net) return;
-            r.Dev = Session.Flags; r.Dev.FlyY = 0;
+            r.Dev = Session.Flags; r.Dev.FlyY = 0; r.Dev.Used = false;   // Used is the co-op raid's own mark (ApplyDevInput), never a session switch
         }
 
         // ---- numbers
@@ -482,7 +482,7 @@ namespace Hardlight.Dev
                 case "infammo": f.InfAmmo = on; break;
                 default: throw new Exception("infinite heat|bandwidth|ammo, or god, noclip, freeze");
             }
-            r.Dev = f; Session.Flags = f;
+            r.Dev = f; Session.Flags = f; Session.Flags.Used = false;   // a raid's co-op dev mark stays with that raid
             return name.Replace("inf", "infinite ") + " " + (on ? "on" : "off");
         }
 

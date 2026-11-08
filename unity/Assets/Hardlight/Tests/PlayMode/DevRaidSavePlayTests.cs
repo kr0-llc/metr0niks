@@ -9,7 +9,8 @@ using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {
-    // Co-op dev console, review R1-2: a raid where a host dev input landed (Raid.Dev.Used) never writes the save it started on.
+    // Co-op dev console, review R1-2 and R2-2: a raid where a host dev input landed (Raid.Dev.Used) banks nothing and never writes
+    // its result to the save it started on.
     // The real scene and HlGame's own end path; the "real" save here is a temp folder, never kr0's file.
     public class DevRaidSavePlayTests
     {
@@ -36,15 +37,34 @@ namespace Hardlight.Tests
             run.ScriptedInput = PilotInput.Make(0, 0, m.X + 40, m.Y + 7, m.Z, PilotInput.Extract);
             run.StepTicks(1); run.ScriptedInput = null;
             Assert.AreEqual(RaidState.Extracted, r.State);
+            Assert.AreEqual(1, game.Campaign.Save.Level, "a dev raid banks no climb (R2-2)");
+            Assert.AreEqual(10, game.Campaign.Save.Bank, "nor its scrap, so the resume code never carries it");
+            Assert.IsFalse(game.Campaign.Save.InRaid);
             Assert.IsTrue(game.DevSandboxed);
-            Assert.AreNotEqual(real, HlGame.SaveDirOverride, "the save moved");
+            Assert.AreNotEqual(real, HlGame.SaveDirOverride, "later writes go to a temp folder");
             Assert.AreEqual(HlGame.DevRaidNote, game.Toast);
-            var before = new HlSaveStore(real).Load();
-            Assert.NotNull(before, "the drop-in wrote the starting save");
-            Assert.AreEqual(1, before.Level, "the real save never got the dev raid's climb");
-            Assert.AreEqual(10, before.Bank, "nor its scrap");
-            var sandboxed = new HlSaveStore(HlGame.SaveDirOverride).Load();
-            Assert.AreEqual(2, sandboxed.Level); Assert.AreEqual(40, sandboxed.Bank);
+            var start = new HlSaveStore(real).Load();
+            Assert.NotNull(start);
+            Assert.AreEqual(1, start.Level); Assert.AreEqual(10, start.Bank);
+            Assert.IsFalse(start.InRaid, "the save it started on does not read as a death next launch");
+        }
+
+        [UnityTest]
+        public IEnumerator ADevRaid_DeathIsNoDeath()
+        {
+            HlGame.SaveDirOverride = Path.Combine(Path.GetTempPath(), "hardlight-play-" + System.Guid.NewGuid().ToString("N"));
+#if UNITY_EDITOR
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Scenes/HardlightRaid.unity", new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
+#endif
+            yield return null; yield return null;
+            var run = Object.FindFirstObjectByType<HlRunner>(); var game = HlGame.Instance;
+            game.NewCampaign(); game.Campaign.Save.Level = 3; game.Campaign.Save.Highest = 3; game.ShowGarage(); game.DropIn();
+            yield return null;
+            run.Raid.Dev.Used = true;
+            game.SetPaused(true); game.Abandon();
+            Assert.AreEqual(3, game.Campaign.Save.Level, "no death reset after a dev raid");
+            Assert.IsFalse(game.LastWasDeath); Assert.IsFalse(game.Campaign.Save.InRaid);
         }
     }
 }
