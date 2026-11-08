@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Ink = Metr0niks.MetroLab.GenBase.Ink;
 
 namespace Metr0niks.MetroLab
 {
@@ -12,13 +13,82 @@ namespace Metr0niks.MetroLab
     {
         public float Radius = 560, Spacing = 64;
         public bool Show = true;
+        [Tooltip("Showcase Street only: window colour obeys the colour roles (pink and cyan on crew and shop lots, lit transit glass). Off draws the old windows, for an A/B.")]
+        public bool ColourRoles = true;
 
         MetroLabRunner runner; Camera cam;
         GameObject pools, heads; Mesh poolMesh, headMesh; Material poolMat;
         Vector3 builtAt = new Vector3(-1e6f, 0, 0); MetroPlan builtFor;
         static Texture2D glow;
+        Texture2D roleMask; MetroPlan rolesFor; bool rolesOn;
+
+        static readonly int MaskId = Shader.PropertyToID("_MWinMask"), GateId = Shader.PropertyToID("_MWinGate"), SizeId = Shader.PropertyToID("_MWinMaskSize");
+        public const byte RoleCrew = 1, RoleTransit = 2;   // bits of a WindowRoles cell
 
         void Awake() { runner = GetComponent<MetroLabRunner>(); Debug.Assert(runner != null, nameof(runner), this); }
+
+        // ---- window colour roles (city-planning.md section 4): read by MetroLab/InkLit through _MWinGate and _MWinMask ----
+
+        // The roles are on only for a plan that carries the Showcase's gallery: the procedural city keeps its old windows.
+        public static bool RolesApply(MetroPlan p) => p != null && p.Gallery != null;
+
+        // A lot whose windows may show brand pink and cyan: Slum, Market and Undercity lots (kr0: drawn shop neon is allowed there).
+        public static bool CrewColourLot(Lot l) => l != null && (l.Use == Use.Slum || l.Use == Use.Market || l.Zone == Zone.Undercity || l.Zone == Zone.Slum);
+
+        // Showcase rows whose boxes may glow crew pink and cyan (the Night Bazaar, the Chop Shop), and rows that are transit glass (terminal, Junction).
+        static readonly int[] CrewRows = { 4, 5 };
+
+        // One byte per 8 m plan cell: RoleCrew where pink and cyan windows may show, RoleTransit under glass at El deck height.
+        public static byte[] WindowRoles(MetroPlan p)
+        {
+            var m = new byte[p.NX * p.NZ];
+            for (int i = 0; i < m.Length; i++) if (p.LotId[i] != 0 && CrewColourLot(p.Lots[p.LotId[i]])) m[i] |= RoleCrew;
+            void Mark(Box b, byte bit)
+            {
+                for (int cz = System.Math.Max(0, b.Z0 / MetroPlan.Cell); cz < System.Math.Min(p.NZ, (b.Z1 + MetroPlan.Cell - 1) / MetroPlan.Cell); cz++)
+                    for (int cx = System.Math.Max(0, b.X0 / MetroPlan.Cell); cx < System.Math.Min(p.NX, (b.X1 + MetroPlan.Cell - 1) / MetroPlan.Cell); cx++)
+                        m[cz * p.NX + cx] |= bit;
+            }
+            if (p.Gallery != null)
+                foreach (var o in p.Gallery.Owners)
+                    if (System.Array.IndexOf(CrewRows, o.Row) >= 0)
+                        for (int k = o.Box0; k < o.Box1; k++) Mark(p.Boxes[k], RoleCrew);
+            foreach (var b in p.Boxes)   // station glass: the Junction hall, the terminal arch, platform canopies (lot windows never come from boxes)
+                if ((b.Colour == Ink.Glass || b.Colour == Ink.WinCyan) && b.Y0 >= MetroRail.Top - 2) Mark(b, RoleTransit);
+            return m;
+        }
+
+        void ApplyRoles()
+        {
+            var plan = runner.Plan;
+            bool on = ColourRoles && RolesApply(plan);
+            if (plan == rolesFor && on == rolesOn) return;
+            rolesFor = plan; rolesOn = on;
+            if (!on) { Shader.SetGlobalVector(GateId, Vector4.zero); return; }
+            var roles = WindowRoles(plan);
+            if (roleMask == null || roleMask.width != plan.NX || roleMask.height != plan.NZ)
+            {
+                if (roleMask != null) Destroy(roleMask);
+                roleMask = new Texture2D(plan.NX, plan.NZ, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "metro window roles" };
+            }
+            var px = new Color32[roles.Length];
+            for (int i = 0; i < roles.Length; i++)
+                px[i] = new Color32((roles[i] & RoleCrew) != 0 ? (byte)255 : (byte)0, (roles[i] & RoleTransit) != 0 ? (byte)255 : (byte)0, 0, 255);
+            roleMask.SetPixels32(px); roleMask.Apply(false);
+            SetRoleGlobals(roleMask, plan);
+        }
+
+        // The shader's inputs for a role mask (also used by the EditMode render test).
+        public static void SetRoleGlobals(Texture mask, MetroPlan plan)
+        {
+            Shader.SetGlobalTexture(MaskId, mask);
+            Shader.SetGlobalVector(SizeId, new Vector4(plan.NX, plan.NZ, 0, 0));
+            Shader.SetGlobalVector(GateId, new Vector4(1, 1f / MetroPlan.Cell, MetroRail.Top, 0));
+        }
+
+        public static void ClearRoleGlobals() => Shader.SetGlobalVector(GateId, Vector4.zero);
+
+        void OnDisable() { ClearRoleGlobals(); rolesFor = null; }
 
         static Texture2D Glow()
         {
@@ -41,11 +111,13 @@ namespace Metr0niks.MetroLab
             if (poolMesh != null) Destroy(poolMesh);
             if (headMesh != null) Destroy(headMesh);
             if (poolMat != null) Destroy(poolMat);
+            if (roleMask != null) Destroy(roleMask);
         }
 
         void LateUpdate()
         {
             if (runner.Plan == null) return;
+            ApplyRoles();
             if (cam == null) cam = Camera.main;
             if (cam == null) return;
             if (pools != null) { pools.SetActive(Show); heads.SetActive(Show); }

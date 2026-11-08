@@ -2,6 +2,10 @@
 // pigment bloom and a little granulation, hatching on the shadow faces (world space near, screen space far, so it
 // fades into the haze and never aliases), and windows that are not a grid of bright quads: a sparse hashed subset
 // is lit in warm sodium (a few cyan or pink signs), the rest is dark glass, and every pane gets an ink frame.
+// Colour roles (Showcase Street only, _MWinGate.x = 1, set by MetroStreetLights from MetroPlan.Gallery): a per-8 m-cell
+// mask says where brand pink and cyan windows may show (r: Slum, Market, Undercity lots, the Bazaar and the Chop Shop)
+// and where glass is a lit transit hall (g: the Junction and terminal glass at deck height). Elsewhere the pink subset
+// stays warm and the cyan subset turns cool office white. Gate 0 (the procedural city) draws exactly as before.
 // The black outline, pigment pooling, haze and paper come from the MetroInkOutline pass. Globals: MetroInkLook.
 Shader "MetroLab/InkLit"
 {
@@ -40,6 +44,9 @@ Shader "MetroLab/InkLit"
             float4 _MHatchColor;
             float4 _MWin;         // x lit fraction, y frame metres, z frame fade from m, w frame fade to m
             float4 _MWinWarm, _MWinGlass, _MLineColor;
+            float4 _MWinGate;     // x 1 = colour roles on, y 1 / cell metres, z transit deck height (m), w unused
+            float4 _MWinMaskSize; // x cells along x, y cells along z
+            TEXTURE2D(_MWinMask); // r crew or shop colour allowed, g transit glass
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; };
@@ -99,13 +106,28 @@ Shader "MetroLab/InkLit"
                     float h = InkHash13(float3(cell, wall));
                     float h2 = InkHash13(float3(cell + 17.0, wall + 5.0));
                     float h3 = InkHash13(float3(cell + 41.0, wall + 9.0));
+                    // colour roles: what this pane's 8 m cell allows (sampled 1 m inside the face, so a face on the lot's edge reads its own lot)
+                    float crew = 1.0, transit = 0.0;
+                    if (_MWinGate.x > 0.5)
+                    {
+                        int2 mc = clamp(int2(floor((ws.xz - n.xz) * _MWinGate.y)), int2(0, 0), int2(_MWinMaskSize.xy) - 1);
+                        float4 m = LOAD_TEXTURE2D(_MWinMask, mc);
+                        crew = m.r > 0.5 ? 1.0 : 0.0;
+                        transit = m.g > 0.5 && ws.y > _MWinGate.z - 2.0 ? 1.0 : 0.0;
+                    }
                     float3 pane = _MWinGlass.rgb * (0.85 + 0.45 * saturate(vM * 0.5)) * lerp(0.7, 1.2, band);
-                    if (winMode > 1.5 && h < _MWin.x)
+                    // a lit glass hall (canon junction-station-v1): pale cyan-slate wash, lighter toward the top of each pane, still under the ink frames
+                    if (transit > 0.5) pane = lerp(float3(0.42, 0.55, 0.68), float3(0.70, 0.84, 0.90), saturate(vM * 0.5)) * lerp(0.86, 1.04, band);
+                    if (winMode > 1.5 && (h < _MWin.x || (transit > 0.5 && winMode > 2.5)))
                     {
                         float3 warm = lerp(_MWinWarm.rgb * 0.8, float3(1.0, 0.82, 0.5), h2 * h2);
                         float3 lit = warm;
-                        if (winMode > 2.5) { if (h3 < 0.28) lit = float3(0.22, 0.86, 0.98); }
-                        else if (h3 < 0.035) lit = float3(1.0, 0.31, 0.6);
+                        if (winMode > 2.5)
+                        {
+                            if (transit > 0.5) lit = float3(0.48, 0.90, 1.0);                         // the hall's lit band: transit signage cyan
+                            else if (h3 < 0.28) lit = crew > 0.5 ? float3(0.22, 0.86, 0.98) : float3(0.80, 0.86, 0.90);   // cyan only where allowed, else office white
+                        }
+                        else if (h3 < 0.035 && crew > 0.5) lit = float3(1.0, 0.31, 0.6);
                         lit *= 0.82 + 0.18 * saturate(vM * 0.5 + 0.2);       // curtain: brighter at the sill
                         pane = lit;
                     }
