@@ -137,6 +137,60 @@
     {"id": "q-metrolab-proposed-rules", "kind": "question", "title": "Building Showcase Street on proposed rules", "ask": "May Slice 2 go ahead on design/city-planning.md while it is all proposed, with 'Showcase Street', 'the wall road' and 'the spine' as working names? Nothing becomes canon by being built.", "options": ["Yes (recommended)", "Wait until I have read it"], "links": ["design/prototypes/metrolab.md", "design/city-planning.md"], "from": "architect", "added": "2026-11-07", "status": "answered", "answer": "Yes."},
     {"id": "q-metrolab-mech-scale", "kind": "question", "title": "Mech scale for Metro Lab", "ask": "Metro Lab designs at the 8 m mech; Hardlight runs 6.5 m. Keep 8 m in Metro Lab?", "options": ["Keep 8 m (recommended)", "Match Hardlight at 6.5 m"], "links": ["design/prototypes/metrolab.md", "design/city-planning.md"], "from": "architect", "added": "2026-11-07", "status": "answered", "answer": "Match Hardlight at 6.5 m."},
     {"id": "q-metrolab-tags-words", "kind": "question", "title": "Do crew graffiti tags count as words?", "ask": "Signs are picture-only on your mark, but the canon crew tags (ASSET-032) are wildstyle letters. Treat tags as art and cut them as drawn, or as words and use the fist-and-gears mural in their place?", "options": ["Tags are art: cut them", "Tags are words: mural only"], "links": ["art/specs/ASSET-042-showcase-kit-cuts.md"], "from": "art-director", "added": "2026-11-07", "status": "answered", "answer": "Tags are words, and kr0 notes words are ok: crew tags may be cut as drawn (with the ASSET-042 mark: ads can have words)."},
-    {"id": "q-metrolab-magenta", "kind": "question", "title": "Magenta for corporate glow", "ask": "Is Magenta #e23dd0 OK as the corporate accent (ads, vending machines, kiosks, HQ bollards), separate from brand pink #ff4f9a? It is one palette entry in Metro Lab, so any answer is a one-line change. Should the HQ bollards glow at all?", "options": ["Magenta, bollards lit", "Magenta, bollards unlit", "Use another colour"], "links": ["design/city-planning.md"], "from": "architect", "added": "2026-11-07", "status": "answered", "answer": "Magenta #e23dd0 for corporate glow, HQ bollards lit."}
-  ]
+    {"id": "q-metrolab-magenta", "kind": "question", "title": "Magenta for corporate glow", "ask": "Is Magenta #e23dd0 OK as the corporate accent (ads, vending machines, kiosks, HQ bollards), separate from brand pink #ff4f9a? It is one palette entry in Metro Lab, so any answer is a one-line change. Should the HQ bollards glow at all?", "options": ["Magenta, bollards lit", "Magenta, bollards unlit", "Use another colour"], "links": ["design/city-planning.md"], "from": "architect", "added": "2026-11-07", "status": "answered", "answer": "Magenta #e23dd0 for corporate glow, HQ bollards lit."},
+    {
+      "id": "q-next-hardlight-2026-11-08",
+      "kind": "question",
+      "title": "Hardlight: what to build next",
+      "ask": "Reviewer and playtester read the build (GO for an itch prototype, no blockers). Proposed order: 1 fix pass (HUD footer shows the fitted parts, snipers off-sync, orbs State red, Netsight hides the street HUD, HUD overlaps, title 0); 2 readable threats (walker ram wind-up is every level 1 death); 3 first raid and garage clarity (shotgun range, Bandwidth discount); then 4 salvage crate unlocks Supply and slot 3, 5 co-op revive and spectate, 6 two-house co-op proof and itch build, 7 the climb (per-level enemies, contracts, Night), 8 the Warden. Full table in the linked doc. Which goes first?",
+      "options": [
+        "1-2-3 polish first, then crate and revive",
+        "Co-op revive and proof first",
+        "The climb and Warden first",
+        "Other (write in the note)"
+      ],
+      "links": [
+        "research/2026-11-08-hardlight-next-steps.md",
+        "feedback/synthetic/2026-11-08-hardlight-state-review.md",
+        "feedback/synthetic/qa/2026-11-08-playtester.md"
+      ],
+      "from": "orchestrator",
+      "added": "2026-11-08",
+      "status": "open"
+    },
+    {
+      "id": "q-hardlight-level-scaling",
+      "kind": "question",
+      "title": "Level growth: GDD numbers or the tuned ones",
+      "ask": "Per level above 1, code grows walkers +35%, walker HP +20%, drones +15%, drone HP +10%, damage +8%, scrap +20% (RulesProfile.cs:52-53, tuned in sweeps). The GDD says counts +25%, health +15%, damage +15%, scrap +10%. There is no decision row for the difference. The playtester finds level 3 and 5 hard (the ace bot extracts 1 of 6).",
+      "options": [
+        "Write the tuned numbers into the GDD",
+        "Build the GDD numbers",
+        "Retune after the threat fixes, then decide"
+      ],
+      "links": [
+        "research/2026-11-08-hardlight-next-steps.md",
+        "feedback/synthetic/2026-11-08-hardlight-state-review.md"
+      ],
+      "from": "reviewer",
+      "added": "2026-11-08",
+      "status": "open"
+    },
+    {
+      "id": "q-hardlight-repair-pod",
+      "kind": "question",
+      "title": "Repair pod heal: 40% or 50%",
+      "ask": "The GDD says a repair pod heals 40%; the build heals 50% (RulesProfile.PodHeal). Which one stands?",
+      "options": [
+        "40% (the GDD)",
+        "50% (write it into the GDD)"
+      ],
+      "links": [
+        "feedback/synthetic/2026-11-08-hardlight-state-review.md"
+      ],
+      "from": "reviewer",
+      "added": "2026-11-08",
+      "status": "open"
+    }
+]
 }

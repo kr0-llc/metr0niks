@@ -10,6 +10,7 @@ Build Metr0niks in Unity (`unity/Assets/Hardlight`, shared rules in `unity/Asset
 
 | Task | Who | Notes |
 | --- | --- | --- |
+| **Proposed order from the 2026-11-08 review** (fix pass, readable threats, first raid and garage clarity, then salvage crate, co-op revive, co-op proof, the climb, the Warden) | kr0 marks `q-next-hardlight-2026-11-08` | [research/2026-11-08-hardlight-next-steps.md](research/2026-11-08-hardlight-next-steps.md); reviewer and playtester reports linked there. Playtester: GO for an itch prototype, no blockers |
 | Blackout rule: every enemy in a 24 m circle shuts off for 10 s, drones fall, bosses shut off for 3 s | architect, implementer, juicer | The sim still blinds. Needs a test per rule. |
 | Netsight abilities: hand of three picked and upgraded in the garage (Mk II 35, Mk III 70; cost down 15% a level), in the save | architect (plan below, 2026-11-05), implementer | Values are proposed; kr0 may prefer effect upgrades |
 | Remove the Structural mark id from the code | implementer | Kept as a dead id in `Bandwidth.cs` and the save |
@@ -418,6 +419,7 @@ GDD-D82 (kr0): `design/gdd.md` holds the rules in design units and no build spec
 
 All of these are also on the Review Desk.
 
+- Hardlight next steps (2026-11-08): `q-next-hardlight-2026-11-08` (order), `q-hardlight-level-scaling` (GDD growth numbers vs the tuned ones), `q-hardlight-repair-pod` (40% or 50%).
 - GDD-D81: Claude's values for the rules kr0 adopted (Netsight Mk III effect step, salvage crate, Uplink antenna weight).
 - LORE-D1 reworded to kr0's note (State colours; its robots turn red): accept or change.
 - q-gemini-header: the Gemini secret is injected into the body, not as an `x-goog-api-key` header.
