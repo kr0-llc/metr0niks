@@ -46,6 +46,9 @@ namespace Metr0niks.Core
 
         // Each ability's level, Mk 1..3, indexed by power id (1, 3, 4, 5 used; the rest stay 1). Copied from the save; sent over the net.
         public readonly byte[] NetMk = { 1, 1, 1, 1, 1, 1 };
+        // What a salvage crate could give this pilot: a bitmask of the items the save lacks (SalvageRules.Pool). The sim never reads the
+        // save, so Campaign.ToLoadout fills it; Starter has none, so a raid without a campaign drops no crate. Hashed only when set.
+        public ulong CratePool;
         public int NetMkOf(int id) => id >= 0 && id < NetMk.Length ? Math.Max(1, Math.Min(3, (int)NetMk[id])) : 1;
         bool AnyNetMk() { for (int i = 0; i < NetMk.Length; i++) if (NetMk[i] > 1) return true; return false; }
 
@@ -65,6 +68,7 @@ namespace Metr0niks.Core
             }
             // The default hand and Mk I abilities add nothing, so a loadout that never touched them hashes as it always did.
             if (HandValid(Hand) && (Hand[0] != 1 || Hand[1] != 4 || Hand[2] != 0)) { h.U(0xA7D); foreach (var b in Hand) h.U(b); }
+            if (CratePool != 0) { h.U(0xA7F); h.U(CratePool); }
             if (AnyNetMk()) { h.U(0xA7E); for (int i = 0; i < NetMk.Length; i++) h.U((ulong)NetMkOf(i)); }
             return h.Value;
         }
@@ -83,7 +87,7 @@ namespace Metr0niks.Core
         public float Power, Armor, Speed, Weight, Heat;                 // the five stat bars
         public float MaxArmor, TopSpeedMul, AccelMul, LegTurnMul, TorsoTurnMul, DmgMul, AtbRate, Drain, HeatMul;
         public GunKind Gun; public HeavyKind Heavy; public ActiveKind Active;
-        public bool Nanite;
+        public bool Nanite, Uplink;
         public bool NoDash, Immune;
         public float Magnet, DashCooldown, DashHeatMul;
         public float GunUp = 1, HeavyUp = 1, ActiveUp = 1;              // Mk upgrades: +10% damage a level
@@ -104,7 +108,7 @@ namespace Metr0niks.Core
                 if (p.Gun.HasValue) { s.Gun = p.Gun.Value; s.GunUp = 1 + rules.UpgradeDmg * (l.MkOf(p.Id) - 1); }
                 if (p.Heavy.HasValue) { s.Heavy = p.Heavy.Value; s.HeavyUp = 1 + rules.UpgradeDmg * (l.MkOf(p.Id) - 1); }
                 if (p.Active != ActiveKind.None) { s.Active = p.Active; s.ActiveUp = 1 + rules.UpgradeDmg * (l.MkOf(p.Id) - 1); }
-                if (p.Nanite) s.Nanite = true;
+                if (p.Nanite) s.Nanite = true; if (p.Uplink) s.Uplink = true;
                 if (p.NoDash) s.NoDash = true; if (p.Immune) s.Immune = true; if (p.Magnet) magnet = true;
                 turn *= p.Turn; torso *= p.Torso; dash *= p.DashMul; dashHeat *= p.DashHeat;
             }

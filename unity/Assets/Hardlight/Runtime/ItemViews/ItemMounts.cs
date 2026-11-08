@@ -143,6 +143,14 @@ namespace Hardlight.Runtime
             PInk.Cyl(body, new Vector3(-1.0f, 1.62f, -0.04f), 0.62f, 0.1f, pink, new Vector3(90, 0, 0));
         }
 
+        // Uplink antenna: a plain mast and a dish on the light-gun shoulder (the final model is the juicer's and the art-director's, later)
+        public static void Uplink(Transform body, Material dark, Material grey, Material cyan)
+        {
+            PInk.Cyl(body, new Vector3(-1.0f, 1.3f, -0.1f), 0.1f, 1.1f, dark);
+            PInk.Cyl(body, new Vector3(-1.0f, 1.9f, -0.05f), 0.8f, 0.08f, grey, new Vector3(70, 0, 0));
+            PInk.Cyl(body, new Vector3(-1.0f, 2.0f, -0.16f), 0.14f, 0.2f, cyan, new Vector3(70, 0, 0));
+        }
+
         // strider servo-legs: a lit piston behind each shin and a heel spur
         public static void Strider(Breaker b, Material dark, Material cyan)
         {

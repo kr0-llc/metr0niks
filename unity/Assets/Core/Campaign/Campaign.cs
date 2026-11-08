@@ -37,6 +37,7 @@ namespace Metr0niks.Core
             if (Loadout.HandValid(Save.Hand)) l.Hand = (byte[])Save.Hand.Clone();
             for (int id = 0; id < l.NetMk.Length && Save.NetMk != null && id < Save.NetMk.Length; id++) l.NetMk[id] = (byte)Math.Max(1, Math.Min(3, (int)Save.NetMk[id]));
             foreach (var o in Save.Owned) { l.Wear[o.Id] = o.Wear; l.Mk[o.Id] = o.Mk; }
+            l.CratePool = SalvageRules.Pool(Save);
             return l;
         }
 
@@ -156,6 +157,7 @@ namespace Metr0niks.Core
         public void Advance(RaidResult res)
         {
             Save.Bank = Math.Min(Rules.MaxBank, Save.Bank + res.Scrap);
+            if (res.CrateItem != 0) SalvageRules.Apply(Save, res.CrateItem);   // the salvage crate's item: owned free (a death never reaches here)
             float wear = Rules.WearShare * res.Taken / Math.Max(1f, res.MaxArmor);
             foreach (var id in Save.Fitted)
             {
@@ -194,6 +196,6 @@ namespace Metr0niks.Core
         public int Scrap, BestCombo;
         public float Taken, MaxArmor;
         public bool Overtime;
-        public string Crate;                          // the part id of a salvage crate this player carried out (null: none)
+        public int CrateItem;                         // the salvage crate item this player carried out (SalvageRules item code, 0: none)
     }
 }

@@ -20,7 +20,7 @@ namespace Metr0niks.Core
         public string Id, Name, Desc, Verb; public Slot Slot; public Rarity Rarity; public int Cost;
         public float Power, Armor, Speed, Weight, Heat;
         public GunKind? Gun; public HeavyKind? Heavy; public ActiveKind Active;
-        public bool NoDash, Immune, Magnet, Nanite;
+        public bool NoDash, Immune, Magnet, Nanite, Uplink;   // Uplink: the Netsight antenna (Bandwidth gains x1.5, ability costs -20%)
         public float Turn = 1, Torso = 1, DashMul = 1, DashHeat = 1;
         public Lanes Lanes;
         public bool IsWeapon => Gun.HasValue || Heavy.HasValue || Active != ActiveKind.None;
@@ -51,6 +51,8 @@ namespace Metr0niks.Core
             new PartDef { Id = "mk2", Name = "Reactor Mk2", Slot = Slot.Reactor, Rarity = Rarity.Rare, Cost = 60, Power = 15, Speed = 6, Weight = 8, Heat = 10, Lanes = Lanes.Heat | Lanes.Timing, Verb = "More power and a faster ATB: the heavy comes round sooner", Desc = "Power +15 shortens the ATB fill and raises every weapon's damage. Runs hotter." },
             new PartDef { Id = "mk3", Name = "Reactor Mk3", Slot = Slot.Reactor, Rarity = Rarity.Epic, Cost = 120, Power = 30, Speed = 12, Weight = 14, Heat = 22, Lanes = Lanes.Heat, Desc = "Top power and speed. Heavy, and it runs hot." },
             new PartDef { Id = "fusion", Name = "Cold-fusion cell", Slot = Slot.Reactor, Rarity = Rarity.Epic, Cost = 140, Power = 20, Speed = 6, Weight = 10, Heat = -12, Lanes = Lanes.Heat, Desc = "Nearly Mk3 power that runs cool." },
+            // Appended last so every part index (codes, the sim's crate item) keeps its place. GDD Parts list: shoulder, Rare 55, weight +6, passive, no active.
+            new PartDef { Id = "uplink", Name = "Uplink antenna", Slot = Slot.Shoulder, Rarity = Rarity.Rare, Cost = 55, Weight = 6, Uplink = true, Lanes = Lanes.Netsight, Verb = "Your Bandwidth gains are 50% bigger and Netsight abilities cost 20% less", Desc = "Passive: Bandwidth gains are 50% bigger and Netsight abilities cost 20% less (after upgrades, rounded). No active, so it costs you the mortar, flash-vent or magnet." },
         };
 
         static Dictionary<string, PartDef> byId;
