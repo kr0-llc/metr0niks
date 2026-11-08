@@ -28,6 +28,10 @@ const NEXT = {
   text: { accept: 'lore-writer: move the lines out of content/text/_proposed/', change: 'lore-writer: revise the named lines', reject: 'lore-writer: retire the file' },
   decision: { accept: 'architect: set the row Accepted (kr0, date) and fold it into the GDD/TDD', change: 'architect: revise the row with the note', reject: 'architect: set the row Rejected' },
   question: { '*': 'architect or the asking agent: record the answer where it belongs; set the question answered in review/questions.json' },
+  sheet: { keep: 'nothing, already canon', fix: 'art-director: new run from the canon sheet with the note', drop: 'art-director: ask kr0 before retiring canon' },
+  board: { 'Keep as canon': 'art-director: add to canon per art/README.md section 5', Fix: 'art-director: read the note', Drop: 'art-director: keep as legacy unless the note says delete; ask kr0 before deleting' },
+  sound: { keep: 'nothing', fix: 'juicer: change the HlSynth recipe per the note', drop: 'juicer: remove the cue' },
+  gallery: { ok: 'nothing', fix: 'art-director: read the note', retire: 'art-director: ask kr0, then move to _retired/' },
   canon: { ok: 'nothing', fix: 'art-director: new run from the canon sheet with the note', retire: 'art-director: ask kr0 before moving canon to _retired/' },
 };
 
@@ -36,7 +40,7 @@ for (const [id, m] of Object.entries(incoming)) {
   if (!m || (!m.mark && !m.note && !(m.keep || []).length)) continue;
   const old = store.marks[id];
   if (old && old.at === m.at && old.mark === m.mark && old.note === m.note) continue;
-  store.marks[id] = { mark: m.mark || '', note: m.note || '', keep: m.keep || [], rev: m.rev || '', at: m.at || new Date().toISOString(), done: false };
+  store.marks[id] = { mark: m.mark || '', note: m.note || '', keep: m.keep || [], ...(m.source ? { source: m.source } : {}), rev: m.rev || '', at: m.at || new Date().toISOString(), done: false };
   fresh.push(id);
 }
 fs.writeFileSync(file, JSON.stringify(store, null, 2) + '\n');

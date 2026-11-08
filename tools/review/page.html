@@ -37,9 +37,9 @@ main .wrap { padding-block: 18px 48px; display: grid; gap: 14px; }
 .bar input[type=search] { flex: 1 1 200px; min-width: 0; font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); color: var(--ink); }
 .banner { padding: 10px 14px; border-left: 4px solid var(--fix); background: var(--card); font-size: 13px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
-.card[data-mark="keep"], .card[data-mark="accept"], .card[data-mark="ok"] { border-left: 4px solid var(--keep); }
-.card[data-mark="fix"], .card[data-mark="change"] { border-left: 4px solid var(--fix); }
-.card[data-mark="drop"], .card[data-mark="reject"], .card[data-mark="retire"] { border-left: 4px solid var(--drop); }
+.card[data-mark="keep"], .card[data-mark="accept"], .card[data-mark="ok"], .card[data-mark="Keep as canon"] { border-left: 4px solid var(--keep); }
+.card[data-mark="fix"], .card[data-mark="change"], .card[data-mark="Fix"] { border-left: 4px solid var(--fix); }
+.card[data-mark="drop"], .card[data-mark="reject"], .card[data-mark="retire"], .card[data-mark="Drop"] { border-left: 4px solid var(--drop); }
 .card[data-mark="answered"] { border-left: 4px solid var(--cyan); }
 .top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .top h2 { font: 700 21px/1.15 var(--display); margin: 0; letter-spacing: .01em; text-wrap: balance; flex: 1 1 260px; min-width: 0; }
@@ -65,10 +65,16 @@ main .wrap { padding-block: 18px 48px; display: grid; gap: 14px; }
 .marks { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .marks button { font: 600 13px var(--body); padding: 7px 14px; border-radius: 4px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; text-transform: capitalize; }
 .marks button:hover { border-color: var(--ink); }
-.marks button[aria-pressed="true"][data-v="keep"], .marks button[aria-pressed="true"][data-v="accept"], .marks button[aria-pressed="true"][data-v="ok"] { background: var(--keep); border-color: var(--keep); color: #fff; }
-.marks button[aria-pressed="true"][data-v="fix"], .marks button[aria-pressed="true"][data-v="change"] { background: var(--fix); border-color: var(--fix); color: #fff; }
-.marks button[aria-pressed="true"][data-v="drop"], .marks button[aria-pressed="true"][data-v="reject"], .marks button[aria-pressed="true"][data-v="retire"] { background: var(--drop); border-color: var(--drop); color: #fff; }
+.marks button[aria-pressed="true"][data-v="keep"], .marks button[aria-pressed="true"][data-v="accept"], .marks button[aria-pressed="true"][data-v="ok"], .marks button[aria-pressed="true"][data-v="Keep as canon"] { background: var(--keep); border-color: var(--keep); color: #fff; }
+.marks button[aria-pressed="true"][data-v="fix"], .marks button[aria-pressed="true"][data-v="change"], .marks button[aria-pressed="true"][data-v="Fix"] { background: var(--fix); border-color: var(--fix); color: #fff; }
+.marks button[aria-pressed="true"][data-v="drop"], .marks button[aria-pressed="true"][data-v="reject"], .marks button[aria-pressed="true"][data-v="retire"], .marks button[aria-pressed="true"][data-v="Drop"] { background: var(--drop); border-color: var(--drop); color: #fff; }
 .marks button[aria-pressed="true"].opt { background: var(--cyan); border-color: var(--cyan); color: #fff; }
+.marks button.play { background: var(--cyan); border-color: var(--cyan); color: #fff; }
+.marks label.srcl { font-size: 13px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+.marks select { font: 13px var(--body); padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink); max-width: 100%; }
+.gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; }
+.gal button { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 3px; background: var(--chip); cursor: zoom-in; overflow: hidden; }
+.gal img { display: block; width: 100%; height: 72px; object-fit: cover; }
 .saved { font: 12px var(--mono); color: var(--muted); margin-left: auto; }
 textarea { width: 100%; box-sizing: border-box; min-height: 56px; font: 14px/1.4 var(--body); padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink); resize: vertical; }
 button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
@@ -96,16 +102,22 @@ dialog button { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px))
 <dialog id="lb"><button type="button" id="lbx">Close</button><img id="lbimg" alt=""><p id="lbcap"></p></dialog>
 
 <script>
+/*__SYNTH__*/
+</script>
+<script>
 const D = /*__DATA__*/null;
 const K = D.kinds;
-const ORDER = ['all', 'art', 'lore', 'text', 'decision', 'question', 'canon', 'library'];
+const ORDER = ['all', 'art', 'lore', 'text', 'decision', 'question', 'canon', 'sheet', 'board', 'sound', 'gallery', 'library'];
+const BROWSE = ['canon', 'gallery'];   // browse, not a to-do: never in Needs you, count hidden, "Only flagged" instead of "Only unmarked"
+const flagged = it => current(it)?.mark && current(it).mark !== 'ok';
+const src = p => D.imgs[p] || D.gimgs[p];
 const marks = {};           // id -> {mark, note, keep, rev, at}
-let db = null, col = null, tab = 'all', onlyOpen = true, q = '';
-try { const s = JSON.parse(localStorage.getItem('rd-view') || '{}'); tab = s.tab || tab; onlyOpen = s.onlyOpen ?? onlyOpen; } catch (e) {}
+let db = null, col = null, tab = 'all', onlyOpen = true, onlyFlagged = false, q = '';
+try { const s = JSON.parse(localStorage.getItem('rd-view') || '{}'); tab = s.tab || tab; onlyOpen = s.onlyOpen ?? onlyOpen; onlyFlagged = s.onlyFlagged ?? onlyFlagged; } catch (e) {}
 const el = (t, a = {}, ...kids) => { const n = document.createElement(t); for (const [k, v] of Object.entries(a)) { if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null && c !== false) n.append(c.nodeType ? c : document.createTextNode(c)); return n; };
 const current = it => { const m = marks[it.id]; return m && m.rev === it.rev ? m : null; };
 const isOpen = it => !current(it)?.mark;
-const visible = k => D.items.filter(it => (k === 'all' ? it.kind !== 'canon' : it.kind === k));
+const visible = k => D.items.filter(it => (k === 'all' ? !BROWSE.includes(it.kind) : it.kind === k));
 const fmt = s => String(s || '').replace(/`([^`]+)`/g, '$1');
 
 function save(it, patch) {
@@ -121,14 +133,14 @@ function tabs() {
   const nav = document.getElementById('tabs'); nav.replaceChildren();
   for (const k of ORDER) {
     const label = k === 'all' ? 'Needs you' : k === 'library' ? 'Library' : K[k].label;
-    const n = k === 'library' ? null : visible(k).filter(k === 'canon' ? it => current(it)?.mark && current(it).mark !== 'ok' : isOpen).length;
+    const n = k === 'library' ? null : visible(k).filter(BROWSE.includes(k) ? flagged : isOpen).length;
     if (k !== 'library' && k !== 'all' && !visible(k).length) continue;
-    nav.append(el('button', { role: 'tab', 'aria-selected': String(tab === k), onclick: () => { tab = k; persist(); render(); } }, label, n == null || k === 'canon' ? null : el('span', { class: 'n' + (n ? '' : ' zero') }, String(n))));
+    nav.append(el('button', { role: 'tab', 'aria-selected': String(tab === k), onclick: () => { tab = k; persist(); render(); } }, label, n == null || BROWSE.includes(k) ? null : el('span', { class: 'n' + (n ? '' : ' zero') }, String(n))));
   }
-  const open = D.items.filter(it => it.kind !== 'canon' && isOpen(it)).length;
+  const open = D.items.filter(it => !BROWSE.includes(it.kind) && isOpen(it)).length;
   document.getElementById('meta').textContent = `${open} open · built ${D.built}`;
 }
-function persist() { try { localStorage.setItem('rd-view', JSON.stringify({ tab, onlyOpen })); } catch (e) {} }
+function persist() { try { localStorage.setItem('rd-view', JSON.stringify({ tab, onlyOpen, onlyFlagged })); } catch (e) {} }
 
 function srcLink(p) { return /^https?:/.test(p) ? el('a', { href: p, target: '_blank', rel: 'noopener' }, p) : p; }
 
@@ -145,7 +157,10 @@ function card(it) {
   if (it.transcribed && it.transcribed.done) c.append(el('p', { class: 'last' }, el('b', {}, 'Crew acted: '), it.transcribed.done_note || 'done'));
   if (it.body) c.append(el('div', { class: 'body' }, it.body));
   if (it.lines) c.append(el('ul', { class: 'lines' }, it.lines.map(l => el('li', {}, el('div', { class: 'who' }, `${l.id} · ${l.who}${l.context ? ' · ' + l.context : ''}`), l.text))));
-  if (it.images && it.images.length) {
+  if (it.kind === 'gallery') {
+    c.append(el('div', { class: 'gal' }, it.images.map(p => el('button', { type: 'button', 'aria-label': 'Open ' + p.split('/').pop(), title: p, onclick: () => lightbox(p) }, el('img', { src: src(p), alt: p.split('/').pop(), loading: 'lazy' })))));
+    if (it.more) c.append(el('p', { class: 'detail' }, `+${it.more} more in ${it.source}`));
+  } else if (it.images && it.images.length) {
     const keep = new Set(m.keep || []);
     c.append(el('div', { class: 'imgs' }, it.images.map(p => {
       const name = p.split('/').slice(-2).join('/');
@@ -153,7 +168,7 @@ function card(it) {
         const k = new Set((current(it) || {}).keep || []); k.has(p) ? k.delete(p) : k.add(p);
         e.currentTarget.setAttribute('aria-pressed', String(k.has(p))); save(it, { keep: [...k] }).then(() => tabs());
       } }, '★') : null;
-      return el('figure', { class: 'img' }, el('button', { class: 'open', type: 'button', 'aria-label': 'Open ' + name, onclick: () => lightbox(p) }, el('img', { src: D.imgs[p], alt: name, loading: 'lazy' })), star, el('figcaption', {}, name));
+      return el('figure', { class: 'img' }, el('button', { class: 'open', type: 'button', 'aria-label': 'Open ' + name, onclick: () => lightbox(p) }, el('img', { src: src(p), alt: name, loading: 'lazy' })), star, el('figcaption', {}, name));
     })));
   }
   if (it.links && it.links.length) c.append(el('div', { class: 'src' }, 'See: ', it.links.flatMap((l, i) => [i ? ' · ' : '', srcLink(l)])));
@@ -164,6 +179,13 @@ function card(it) {
     save(it, { mark: v }).then(() => { render(true); });
   } }, o));
   if (it.kind === 'question' && !opts.length) row.append(el('button', { type: 'button', class: 'opt', 'data-v': 'answered', 'aria-pressed': String(m.mark === 'answered'), onclick: () => save(it, { mark: (current(it) || {}).mark === 'answered' ? '' : 'answered' }).then(() => render(true)) }, 'Answered (in note)'));
+  if (it.kind === 'sound') {
+    const sel = el('select', { 'aria-label': 'Source for ' + it.title, onchange: e => save(it, { source: e.target.value }) },
+      [['synth', 'Synth in code (HlSynth)'], ['unity', 'Unity asset (later)'], ['file', 'Sound file (later)']].map(([v, t]) => el('option', { value: v }, t)));
+    sel.value = m.source || 'synth';
+    row.prepend(el('button', { type: 'button', class: 'play', 'aria-label': 'Play ' + it.title, onclick: () => { try { HL.play(it.steps); } catch (e) { setStatus('Cannot play: ' + (e?.message || e)); } } }, '▶ Play'));
+    row.append(el('label', { class: 'srcl' }, 'Source', sel));
+  }
   row.append(saved);
   c.append(row);
   let t = null;
@@ -178,7 +200,7 @@ function library() {
   const box = el('section', { class: 'lib' });
   const groups = [...new Set(D.library.map(l => l.group))];
   for (const g of groups) box.append(el('h3', {}, g), el('ul', {}, D.library.filter(l => l.group === g).map(l => el('li', {}, /^https?:/.test(l.url) ? el('a', { href: l.url, target: '_blank', rel: 'noopener' }, l.title) : el('b', {}, l.title + ' '), /^https?:/.test(l.url) ? null : el('code', {}, l.url), l.note ? el('span', {}, ' · ' + l.note) : null))));
-  box.append(el('p', { class: 'how' }, 'How this page works: every item comes from the repo (art specs in review, lore and text in _proposed, Proposed decision rows, review/questions.json, open calls in design/proposals.md, canon specs). Your marks save here; Claude reads them and transcribes them word for word into feedback/human/ and review/marks.json, then the crew acts. An item leaves when its source changes (canon, accepted, answered). Rebuild: ', el('code', {}, 'npm run review:build'), '.'));
+  box.append(el('p', { class: 'how' }, 'How this page works: every item comes from the repo (art specs in review, lore and text in _proposed, Proposed decision rows, review/questions.json, open calls in design/proposals.md, canon specs, review/reference.json for the folded-in Reference Sheets page, every image folder under art/). Your marks save here; Claude reads them and transcribes them word for word into feedback/human/ and review/marks.json, then the crew acts. An item leaves when its source changes (canon, accepted, answered). Rebuild: ', el('code', {}, 'npm run review:build'), '.'));
   return box;
 }
 
@@ -189,21 +211,21 @@ function render(keepScroll) {
   if (!db) main.append(el('div', { class: 'banner' }, 'Marks save only when this page is open signed in to claude.ai. You can still read everything.'));
   if (tab === 'library') { main.append(library()); return; }
   const bar = el('div', { class: 'bar' });
-  const cb = el('input', { type: 'checkbox', id: 'only-open', onchange: e => { onlyOpen = e.target.checked; persist(); render(); } }); cb.checked = onlyOpen;
+  const cb = el('input', { type: 'checkbox', id: 'only-open', onchange: e => { if (BROWSE.includes(tab)) onlyFlagged = e.target.checked; else onlyOpen = e.target.checked; persist(); render(); } }); cb.checked = BROWSE.includes(tab) ? onlyFlagged : onlyOpen;
   const s = el('input', { type: 'search', id: 'q', placeholder: 'Filter by title, id or lore id', value: q, oninput: e => { q = e.target.value; clearTimeout(window._qt); window._qt = setTimeout(() => render(true), 200); } });
-  bar.append(el('label', { for: 'only-open' }, cb, tab === 'canon' ? 'Only flagged' : 'Only unmarked'), s);
+  bar.append(el('label', { for: 'only-open' }, cb, BROWSE.includes(tab) ? 'Only flagged' : 'Only unmarked'), s);
   main.append(bar);
   let list = visible(tab);
-  if (onlyOpen) list = tab === 'canon' ? list.filter(it => current(it)?.mark && current(it).mark !== 'ok') : list.filter(isOpen);
+  if (BROWSE.includes(tab)) { if (onlyFlagged) list = list.filter(flagged); } else if (onlyOpen) list = list.filter(isOpen);
   if (q) { const t = q.toLowerCase(); list = list.filter(it => (it.title + ' ' + it.id + ' ' + (it.lore_ids || []).join(' ') + ' ' + (it.ask || '')).toLowerCase().includes(t)); }
-  if (tab === 'canon' && onlyOpen && !list.length) main.append(el('p', { class: 'how' }, 'Canon is what you approved. Untick "Only flagged" to browse it and flag anything to fix or retire.'));
-  if (!list.length) main.append(el('div', { class: 'empty' }, onlyOpen ? 'Nothing waiting here. Untick the filter to see what you marked.' : 'No items.'));
+  if (BROWSE.includes(tab) && onlyFlagged && !list.length) main.append(el('p', { class: 'how' }, 'Nothing flagged yet. Untick "Only flagged" to browse everything.'));
+  if (!list.length) main.append(el('div', { class: 'empty' }, (BROWSE.includes(tab) ? onlyFlagged : onlyOpen) ? 'Nothing waiting here. Untick the filter to see what you marked.' : 'No items.'));
   for (const it of list) main.append(card(it));
   if (keepScroll) window.scrollTo(0, y);
   const s2 = document.getElementById('q'); if (q && s2 && document.activeElement !== s2 && keepScroll) { s2.focus(); s2.setSelectionRange(q.length, q.length); }
 }
 
-function lightbox(p) { const d = document.getElementById('lb'); document.getElementById('lbimg').src = D.imgs[p]; document.getElementById('lbcap').textContent = p; d.showModal(); }
+function lightbox(p) { const d = document.getElementById('lb'); document.getElementById('lbimg').src = src(p); document.getElementById('lbcap').textContent = p; d.showModal(); }
 document.getElementById('lbx').onclick = () => document.getElementById('lb').close();
 document.getElementById('lb').addEventListener('click', e => { if (e.target.id === 'lb') e.target.close(); });
 

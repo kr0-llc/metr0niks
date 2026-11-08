@@ -12,6 +12,8 @@
 //   decision rows marked Proposed in decisions/{gdd,tdd,lore}-decisions.md
 //   question review/questions.json (status open) and design/proposals.md section 3 "Open calls"
 //   canon   art specs with status canon (view and flag only)
+//   sheet, board, sound, question (from review/reference.json: the folded-in Hardlight Reference Sheets page)
+//   gallery one card per folder under art/ (browse, flag fix or retire)
 // An item leaves the queue when its source changes state (spec -> canon, lore out of _proposed, row Accepted,
 // question answered). kr0's marks live in the page (db collection `marks`, doc id = item id) and are
 // transcribed into review/marks.json by tools/review/apply.mjs. See review/README.md.
@@ -36,6 +38,10 @@ export const KINDS = {
   decision: { label: 'Decisions',   options: ['accept', 'change', 'reject'] },
   question: { label: 'Questions',   options: [] },
   canon:    { label: 'Canon',       options: ['ok', 'fix', 'retire'] },
+  sheet:    { label: 'Reference sheets', options: ['keep', 'fix', 'drop'] },
+  board:    { label: 'Ink and originals', options: ['Keep as canon', 'Fix', 'Drop'] },
+  sound:    { label: 'Sounds',      options: ['keep', 'fix', 'drop'] },
+  gallery:  { label: 'All art',     options: ['ok', 'fix', 'retire'] },
 };
 
 function roundsOf(id) {
@@ -155,8 +161,53 @@ function questionItems() {
   return out;
 }
 
+function referenceItems() {
+  if (!exists('review/reference.json')) return [];
+  const r = JSON.parse(rd('review/reference.json'));
+  const out = [];
+  for (const s of r.sheets || []) out.push({
+    id: s.id, kind: 'sheet', title: `${s.asset} ${s.title}`, status: s.group, ask: '',
+    source: s.images[0] || s.asset, images: s.images, rev: hash(s.title + s.images.join()),
+  });
+  for (const b of r.boards || []) out.push({
+    id: b.id, kind: 'board', title: b.title, status: b.group, ask: b.caption,
+    source: b.image || '(image no longer in the repo)', images: b.image ? [b.image] : [], rev: hash(b.title + b.image),
+  });
+  for (const s of r.sounds || []) out.push({
+    id: s.id, kind: 'sound', title: s.title, status: s.group, ask: s.when, detail: s.plays ? `plays: ${s.plays}` : '',
+    source: 'tools/review/synth.js', steps: s.steps, rev: hash(s.title + JSON.stringify(s.steps)),
+  });
+  for (const q of r.questions || []) out.push({
+    id: q.id, kind: 'question', title: q.title, ask: q.ask, options: q.options, links: [],
+    from: 'Reference Sheets page', source: 'review/reference.json', rev: hash(q.title + q.ask + q.options.join()),
+  });
+  return out;
+}
+
+function galleryItems() {
+  const dirs = new Map();
+  const walk = rel => {
+    for (const e of fs.readdirSync(path.join(ROOT, rel), { withFileTypes: true })) {
+      if (e.name.startsWith('_') || e.name.startsWith('.')) continue;
+      const p = `${rel}/${e.name}`;
+      if (e.isDirectory()) walk(p);
+      else if (IMG.test(e.name)) { if (!dirs.has(rel)) dirs.set(rel, []); dirs.get(rel).push(p); }
+    }
+  };
+  walk('art');
+  return [...dirs].sort((a, b) => a[0].localeCompare(b[0])).map(([dir, files]) => {
+    files.sort();
+    const cap = dir.includes('/sprites/') ? 1 : 24;
+    const images = files.slice(0, cap);
+    return {
+      id: `gal-${slug(dir.slice(4))}`, kind: 'gallery', title: dir, ask: '', images, more: files.length - images.length,
+      source: dir, rev: hash(dir + images.join() + files.length),
+    };
+  });
+}
+
 export function collect() {
-  const items = [...artItems(loadArt()), ...loreItems(), ...textItems(), ...decisionItems(), ...questionItems()];
+  const items = [...artItems(loadArt()), ...loreItems(), ...textItems(), ...decisionItems(), ...questionItems(), ...referenceItems(), ...galleryItems()];
   const marks = readMarks();
   for (const it of items) {
     const m = marks[it.id];
@@ -170,18 +221,18 @@ export function readMarks() {
 }
 
 // ---------- thumbnails (Pillow; cached in .cache/review/thumbs) ----------
-function thumbs(files, width = 560) {
+function thumbs(files, width = 560, quality = 70) {
   const cache = path.join(ROOT, '.cache/review/thumbs');
   fs.mkdirSync(cache, { recursive: true });
   const jobs = [], out = {};
   for (const f of files) {
     const st = fs.statSync(path.join(ROOT, f));
-    const key = path.join(cache, hash(f + st.size + width) + '.jpg');
+    const key = path.join(cache, hash(f + st.size + width + (quality === 70 ? '' : 'q' + quality)) + '.jpg');
     out[f] = key;
     if (!fs.existsSync(key)) jobs.push([path.join(ROOT, f), key]);
   }
   if (jobs.length) {
-    const py = `import sys,json\nfrom PIL import Image\nfor s,d in json.load(sys.stdin):\n  im=Image.open(s).convert('RGB'); im.thumbnail((${width},${width}*2)); im.save(d,'JPEG',quality=70,optimize=True)`;
+    const py = `import sys,json\nfrom PIL import Image\nfor s,d in json.load(sys.stdin):\n  im=Image.open(s).convert('RGB'); im.thumbnail((${width},${width}*2)); im.save(d,'JPEG',quality=${quality},optimize=True)`;
     execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['-I', '-c', py], { input: JSON.stringify(jobs) });
   }
   for (const f of files) out[f] = 'data:image/jpeg;base64,' + fs.readFileSync(out[f]).toString('base64');
@@ -193,11 +244,15 @@ function build() {
   const outDir = path.join(ROOT, '.cache/review');
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'items.json'), JSON.stringify({ built: new Date().toISOString(), items }, null, 1));
-  const imgs = thumbs([...new Set(items.flatMap(i => i.images || []))]);
+  const gw = +(process.env.GALLERY_WIDTH || 220), gq = +(process.env.GALLERY_QUALITY || 55);
+  const big = items.filter(i => i.kind !== 'gallery').flatMap(i => i.images || []);
+  const imgs = thumbs([...new Set(big)]);
+  // gallery images only in the small map (a few also appear in the big one, as the lightbox needs)
+  const gimgs = thumbs([...new Set(items.filter(i => i.kind === 'gallery').flatMap(i => i.images))], gw, gq);
   const library = JSON.parse(rd('review/library.json')).links;
-  const data = { built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', kinds: KINDS, items, imgs, library };
+  const data = { built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', kinds: KINDS, items, imgs, gimgs, library };
   const tpl = rd('tools/review/page.html');
-  const html = tpl.replace('/*__DATA__*/null', JSON.stringify(data).replace(/</g, '\\u003c'));
+  const html = tpl.replace('/*__SYNTH__*/', () => rd('tools/review/synth.js')).replace('/*__DATA__*/null', () => JSON.stringify(data).replace(/</g, '\\u003c'));
   fs.writeFileSync(path.join(outDir, 'dashboard.html'), html);
   const mb = (Buffer.byteLength(html) / 1e6).toFixed(1);
   console.log(`review: ${items.length} items (${Object.keys(KINDS).map(k => `${k} ${items.filter(i => i.kind === k).length}`).join(', ')}), page ${mb} MB -> .cache/review/dashboard.html`);
@@ -207,7 +262,7 @@ function list() {
   const items = collect();
   for (const k of Object.keys(KINDS)) {
     const list = items.filter(i => i.kind === k);
-    if (!list.length || k === 'canon') continue;
+    if (!list.length || k === 'canon' || k === 'gallery') continue;
     console.log(`\n## ${KINDS[k].label} (${list.length})`);
     for (const i of list) console.log(`- ${i.id}  ${i.title}${i.transcribed ? `  [kr0: ${i.transcribed.mark || ''} ${i.transcribed.note ? '"' + clip(i.transcribed.note, 80) + '"' : ''}]` : ''}  (${i.source})`);
   }
