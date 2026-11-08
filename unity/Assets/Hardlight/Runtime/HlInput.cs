@@ -23,7 +23,13 @@ namespace Hardlight.Runtime
         public byte Pending => latched; public byte PendingSlot => slot;
         /// Drops every press waiting for the next tick, the armed hand slot and the open map: the dev console closing in a co-op raid
         /// (keys typed into it must not fire as Extract, Overtime, Ping or a jet on the first input after).
-        public void ClearLatched() { latched = 0; slot = 0; NetsightOpen = false; }
+        public void ClearLatched() { latched = 0; slot = 0; NetsightOpen = false; flag = default; echoReady = false; }
+        // The crew Flag (GDD-D91, middle mouse; not Ping): resolved on the press (Poll) so it can show at once, sent with the next Read.
+        PilotInput flag; bool echoReady; int lastIdx;
+        /// The flag press waiting for the next Read (tests): Flag 0 when none.
+        public PilotInput PendingFlag => flag;
+        /// The press just made, once, for the runner's local echo (FlagBoard.Echo); false when there is none.
+        public bool TakeFlagEcho(out PilotInput p) { p = flag; bool r = echoReady; echoReady = false; return r && p.Flag != 0; }
         public NetsightView Net;                             // the overlay (for the cursor)
         byte slot;                                           // a hand slot (1 to 3) pressed since the last tick
         Raid raidForCursor;
@@ -108,6 +114,24 @@ namespace Hardlight.Runtime
                 }
             }
             if (m != null && m.rightButton.wasPressedThisFrame) latched |= PilotInput.Heavy;
+            if (m != null && m.middleButton.wasPressedThisFrame && raidForCursor != null
+                && (Cursor.lockState == CursorLockMode.Locked || UnityEngine.EventSystems.EventSystem.current == null || !UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()))
+                PressFlag(raidForCursor, lastIdx);
+        }
+
+        /// Middle mouse: flag what the crosshair is on, or with the map open what the map cursor is on (FlagBoard.Resolve).
+        public void PressFlag(Raid raid, int idx)
+        {
+            if (raid == null || idx < 0 || idx >= raid.Mechs.Count) return;
+            PilotInput f;
+            if (NetsightOpen && Net != null) f = FlagBoard.Stamp(default, raid, Net.Cursor.x, Net.Cursor.y, Net.Cursor.z, 0, true);
+            else
+            {
+                var mech = raid.Mechs[idx]; var cam = Chase.Cam.transform;
+                var p = HlAim.Point(cam.position, cam.forward, Chase.Pivot, new Vector3(mech.X, mech.Y, mech.Z), raid, out _, out int enemyId);
+                f = FlagBoard.Stamp(PilotInput.Make(0, 0, p.x, p.y, p.z, 0), raid, p.x, p.y, p.z, enemyId, false);
+            }
+            flag = f; echoReady = true;
         }
 
         public PilotInput Read(Raid raid, int idx)
@@ -133,7 +157,13 @@ namespace Hardlight.Runtime
             AimPoint = Aim(raid, raid.Mechs[idx]);
             var inp = PilotInput.Make(mx, mz, AimPoint.x, AimPoint.y, AimPoint.z, b);
             if (slot != 0 && Net != null) { inp = inp.WithSlot(slot, Net.Cursor.x, Net.Cursor.y, Net.Cursor.z); }
-            slot = 0;
+            slot = 0; lastIdx = idx;
+            if (flag.Flag != 0)
+            {
+                inp.Flag = flag.Flag; inp.FlagId = flag.FlagId;
+                if ((flag.Flag & PilotInput.FlagAtMap) != 0 && inp.Power == 0) { inp.Px = flag.Px; inp.Py = flag.Py; inp.Pz = flag.Pz; }
+                flag = default; echoReady = false;
+            }
             return inp;
         }
 

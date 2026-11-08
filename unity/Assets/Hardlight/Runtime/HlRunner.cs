@@ -60,6 +60,8 @@ namespace Hardlight.Runtime
         public double BuildMs { get; private set; }
         public Feel.HlFeel FeelLayer { get; private set; }
         public NetsightView Net { get; private set; }
+        /// The crew Flags (GDD-D91, middle mouse): fed every frame after the step, never written to the Raid (Runtime/Flags/FlagBoard).
+        public FlagBoard Flags { get; } = new FlagBoard();
 
         HlAutopilot pilot;
         float acc;
@@ -212,6 +214,7 @@ namespace Hardlight.Runtime
             Feed = null; netRaid = false; LocalIdx = 0; InputMuted = false; SyncProgress = 1f;
             Raid = new Raid(Seed, 1, true, HlTune.Seed, null, loadout != null ? new[] { loadout } : null, level, plan, null, Tune != null ? Tune.With(_ => { }) : null);
             Log = new InputLog(Seed, 1, loadout != null ? new[] { loadout } : null, level, plan, Tune);
+            Flags.Clear(); Flags.Silent = false;
             pilot = new HlAutopilot(0);
             DistrictView.Init(Raid.District);
             Actors.Init(Raid);
@@ -253,6 +256,7 @@ namespace Hardlight.Runtime
             }
             // devices drive the mech only in a live raid: in a menu a click must reach the UI, not lock the cursor
             if (!Paused && !Held && !CameraFree && !InputMuted && !DevMuted) Input.Poll();   // DevMuted: keys typed into the co-op dev console never reach the mech
+            if (Input.TakeFlagEcho(out var flagPress) && !Autopilot && !ScriptedInput.HasValue && Raid.State == RaidState.Playing) Flags.Echo(LocalIdx, flagPress, Raid);   // my Flag shows at once; its frame replaces it
             // M3: Tab toggles the overlay (or a script says so); the sim keeps full rate and the mech braces. It closes when the raid ends or the mech dies.
             if (Raid.State != RaidState.Playing || Raid.Mechs[LocalIdx].Dead) Input.CloseNetsight();
             bool open = !Paused && !CameraFree && (ScriptedInput.HasValue ? ScriptedInput.Value.Has(PilotInput.Netsight) : Input.NetsightHeld);
@@ -312,6 +316,7 @@ namespace Hardlight.Runtime
             inputs[0] = ScriptedInput ?? (Autopilot ? pilot.Next(Raid) : Input.Read(Raid, 0));
             Log.Record(inputs);
             Raid.Step(inputs);
+            Flags.Feed(Raid.Tick, inputs, Raid);
             Actors.Capture();
             drained.Clear(); drained.AddRange(Raid.Events); Raid.Events.Clear();
             foreach (var e in drained)
@@ -330,7 +335,7 @@ namespace Hardlight.Runtime
         public void StartNetRaid(RaidSetup s, INetFeed feed)
         {
             Feed = feed; LocalIdx = Mathf.Clamp(feed.LocalSlot, 0, s.Players - 1); Seed = s.Seed; netRaid = true; InputMuted = false;
-            Raid = s.Build(); Log = s.NewLog();
+            Raid = s.Build(); Log = s.NewLog(); Flags.Clear(); Flags.Silent = false;
             pilot = new HlAutopilot(LocalIdx);
             RebuildViews();
             var m = Raid.Mechs[LocalIdx];
@@ -400,6 +405,7 @@ namespace Hardlight.Runtime
         void FastStep(PilotInput[] f)
         {
             Log.Record(f); Raid.Step(f); Raid.Events.Clear(); needsViewRebuild = true; AfterNetStep?.Invoke(Raid.Tick);
+            Flags.Silent = true; Flags.Feed(Raid.Tick, f, Raid); Flags.Silent = false;   // the board keeps up quietly (no chirp while fast-forwarding)
             Feed.AfterStep(Raid.Tick, Raid.StateHash);
         }
 
@@ -408,6 +414,7 @@ namespace Hardlight.Runtime
             Log.Record(f);
             byte devBefore = DevOps.FlagsOf(Raid.Dev);
             Raid.Step(f);
+            Flags.Feed(Raid.Tick, f, Raid);
             if (f.Length > 0 && (f[0].DevFlags & DevOps.Set) != 0) { var note = HlHud.HostDevNote(devBefore, f[0]); if (note != null) Hud.HostDev(note); }   // co-op dev: every machine is told
             AfterNetStep?.Invoke(Raid.Tick);
             Actors.Capture();
