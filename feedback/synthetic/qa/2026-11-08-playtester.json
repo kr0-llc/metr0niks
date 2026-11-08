@@ -1,0 +1,335 @@
+{
+ "persona": "playtester",
+ "request_id": "2026-11-08-playtester",
+ "date": "2026-11-08",
+ "runs_read": [
+  "art/hardlight/playtest/2026-11-08/runs/kiter-4-L1.json",
+  "art/hardlight/playtest/2026-11-08/runs/kiter-5-L1.json",
+  "art/hardlight/playtest/2026-11-08/runs/kiter-6-L1.json",
+  "art/hardlight/playtest/2026-11-08/runs/kiter-7-L1.json",
+  "art/hardlight/playtest/2026-11-08/runs/kiter-8-L1.json",
+  "art/hardlight/playtest/2026-11-08/runs/kiter-9-L1.json",
+  "art/hardlight/playtest/2026-11-08/runs/kiter-4-L3.json",
+  "art/hardlight/playtest/2026-11-08/runs/kiter-5-L3.json",
+  "art/hardlight/playtest/2026-11-08/runs/kiter-6-L3.json",
+  "art/hardlight/playtest/2026-11-08/runs/kiter-7-L3.json",
+  "art/hardlight/playtest/2026-11-08/runs/kiter-8-L3.json",
+  "art/hardlight/playtest/2026-11-08/runs/kiter-9-L3.json",
+  "art/hardlight/playtest/2026-11-08/runs/kiter-4-L5.json",
+  "art/hardlight/playtest/2026-11-08/runs/kiter-5-L5.json",
+  "art/hardlight/playtest/2026-11-08/runs/kiter-6-L5.json",
+  "art/hardlight/playtest/2026-11-08/runs/kiter-7-L5.json",
+  "art/hardlight/playtest/2026-11-08/runs/kiter-8-L5.json",
+  "art/hardlight/playtest/2026-11-08/runs/kiter-9-L5.json",
+  "art/hardlight/playtest/2026-11-08/runs/ace-4-L1.json",
+  "art/hardlight/playtest/2026-11-08/runs/ace-5-L1.json",
+  "art/hardlight/playtest/2026-11-08/runs/ace-6-L1.json",
+  "art/hardlight/playtest/2026-11-08/runs/ace-7-L1.json",
+  "art/hardlight/playtest/2026-11-08/runs/ace-8-L1.json",
+  "art/hardlight/playtest/2026-11-08/runs/ace-9-L1.json",
+  "art/hardlight/playtest/2026-11-08/runs/ace-4-L3.json",
+  "art/hardlight/playtest/2026-11-08/runs/ace-5-L3.json",
+  "art/hardlight/playtest/2026-11-08/runs/ace-6-L3.json",
+  "art/hardlight/playtest/2026-11-08/runs/ace-7-L3.json",
+  "art/hardlight/playtest/2026-11-08/runs/ace-8-L3.json",
+  "art/hardlight/playtest/2026-11-08/runs/ace-9-L3.json",
+  "art/hardlight/playtest/2026-11-08/runs/ace-4-L5.json",
+  "art/hardlight/playtest/2026-11-08/runs/ace-5-L5.json",
+  "art/hardlight/playtest/2026-11-08/runs/ace-6-L5.json",
+  "art/hardlight/playtest/2026-11-08/runs/ace-7-L5.json",
+  "art/hardlight/playtest/2026-11-08/runs/ace-8-L5.json",
+  "art/hardlight/playtest/2026-11-08/runs/ace-9-L5.json",
+  "art/hardlight/playtest/2026-11-08/01-title.jpg",
+  "art/hardlight/playtest/2026-11-08/02-garage.jpg",
+  "art/hardlight/playtest/2026-11-08/03-garage-preview-shotgun.jpg",
+  "art/hardlight/playtest/2026-11-08/04-garage-bought.jpg",
+  "art/hardlight/playtest/2026-11-08/05-netsight-hand.jpg",
+  "art/hardlight/playtest/2026-11-08/06-briefing.jpg",
+  "art/hardlight/playtest/2026-11-08/07-raid-l1-start.jpg",
+  "art/hardlight/playtest/2026-11-08/08-orbs-read-pink.jpg",
+  "art/hardlight/playtest/2026-11-08/09-death-burst.jpg",
+  "art/hardlight/playtest/2026-11-08/10-report-destroyed.jpg",
+  "art/hardlight/playtest/2026-11-08/11-l3-wave3-boss.jpg",
+  "art/hardlight/playtest/2026-11-08/12-netsight-open.jpg",
+  "art/hardlight/playtest/2026-11-08/13-netsight-cast.jpg",
+  "art/hardlight/playtest/2026-11-08/14-pause-contract.jpg",
+  "art/hardlight/playtest/2026-11-08/15-netsight-pod-expiry.jpg",
+  "art/hardlight/playtest/2026-11-08/16-extract-prompt.jpg",
+  "art/hardlight/playtest/2026-11-08/17-sniper-hit.jpg",
+  "art/hardlight/playtest/2026-11-08/18-l5-final.jpg",
+  "art/hardlight/playtest/2026-11-08/19-garage-after-extract.jpg",
+  "art/hardlight/playtest/2026-11-08/20-kinds-12m.jpg"
+ ],
+ "other_inputs_read": [
+  "unity/Assets/Hardlight/Runtime/HlHud.cs",
+  "unity/Assets/Hardlight/Runtime/ActorViews.cs",
+  "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs",
+  "unity/Assets/Hardlight/Sim/HlRoster.cs",
+  "unity/Assets/Hardlight/Sim/HlTune.cs",
+  "unity/Assets/Hardlight/Runtime/HlInput.cs",
+  "design/prototypes/hardlight.md",
+  ".claude/skills/game-feel/SKILL.md",
+  "feedback/synthetic/qa/2026-11-03-playtester-run3.md"
+ ],
+ "verdict": {
+  "fun": 3,
+  "clarity": 3,
+  "overall": "concerns",
+  "basis": "played"
+ },
+ "summary": "Not too easy: the kiter dies to orbs at L3/L5 (median 112 s, 46 s) and never leaves wave 1; the ace extracts L1 2/6, L3 1/6, L5 1/6, with 89-100 % of its damage telegraphed. L1 about right, L3 and L5 hard. GO for itch as a prototype; fix the lying HUD footer and the pink-looking orbs first.",
+ "bugs": [
+  {
+   "id": "QA-1",
+   "severity": "high",
+   "title": "HUD footer always says LMB MINIGUN, SHIFT DASH, SPACE JETS whatever is fitted",
+   "repro": [
+    "hands-on, dev build",
+    "garage: buy and fit Shotgun, or scenario wave3-boss / level5-final (tank, Siege treads)",
+    "footer reads LMB MINIGUN and SHIFT DASH; pause reads LMB Shotgun, no dash or jets"
+   ],
+   "expected": "Footer built from the loadout; a refused dash says why",
+   "actual": "Hard-coded footer; Shift does nothing on treads with no message",
+   "evidence": [
+    {
+     "path": "unity/Assets/Hardlight/Runtime/HlHud.cs",
+     "quote": "help = Label(combatRoot, \"WASD WALK  ·  MOUSE AIM  ·  LMB MINIGUN  ·  RMB HOLD, RELEASE ON THE RING: HEAVY  ·  SHIFT DASH  ·  SPACE JETS"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-08/14-pause-contract.jpg",
+     "quote": "Pause: \"LMB Shotgun · RMB Bunker-buster · no dash or jets (Siege treads)\"; footer below: \"LMB MINIGUN · SHIFT DASH · SPACE JETS\""
+    }
+   ],
+   "routes_to": "implementer"
+  },
+  {
+   "id": "QA-2",
+   "severity": "high",
+   "title": "Snipers fire on the same tick: bursts of 2x damage (52.8 at L5, 43.2 at L2)",
+   "repro": [
+    "hands-on level5-final scenario, tank: armour 185 -> 132.2 -> 79.4 -> 26.6 in three steps of 52.8",
+    "ace seed 5 L5: sniper-lock 52.8; ace seed 4 L3: 46.4",
+    "sniper-alley, runner: 75 -> 31.8 in one step"
+   ],
+   "expected": "Each sniper on its own phase",
+   "actual": "Two snipers hit in one beat",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-08/runs/ace-5-L5.json",
+     "quote": "armourLostBy = {orb:64.68, sniper-lock:52.8, boss-slam:23.76}"
+    },
+    {
+     "path": "unity/Assets/Hardlight/Sim/HlRoster.cs",
+     "quote": "public const float SniperEvery = 4.0f, SniperDmg = 20f, SniperHitR = 2.6f;"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-08/18-l5-final.jpg",
+     "quote": "L5 wave 5, armour bar at about a third after two hits"
+    }
+   ],
+   "routes_to": "implementer"
+  },
+  {
+   "id": "QA-3",
+   "severity": "high",
+   "title": "Walker rams are the main killer of a moving player at L1 (254 of 428 ace damage)",
+   "repro": [
+    "ace seeds 4-9 L1: 4 deaths at waves 4-5, walker-ram 22-84 per run, closest approach 0.03-1.4 m"
+   ],
+   "expected": "A ram a mover can read and dodge",
+   "actual": "Bot dodges 3-15 rams per run and still takes 22-84",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-08/runs/ace-9-L1.json",
+     "quote": "armourLostBy = {orb:14, walker-ram:84}, outcome dead, endWave 4"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-08/runs/ace-4-L1.json",
+     "quote": "armourLostBy = {orb:21, walker-ram:63.5}, ramDodges 12"
+    }
+   ],
+   "routes_to": "juicer"
+  },
+  {
+   "id": "QA-4",
+   "severity": "medium",
+   "title": "Standing still at L1 wave 1 costs 42 armour in 4 s; my first raid died at 23 s",
+   "repro": [
+    "dev build, scenario level 1 seed 570699893, stand still: armour 100 at clock 12, 58 at 16.5",
+    "hands-on new campaign with the shotgun: dead at 23 s, dealt 0"
+   ],
+   "expected": "A gentler first wave",
+   "actual": "Three drones strip 40 % in 4 s",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-08/10-report-destroyed.jpg",
+     "quote": "MECH DESTROYED · Wave 1 · Kills 0 · Dealt 0 · Taken 100 · Time 23 s"
+    },
+    {
+     "path": "unity/Assets/Hardlight/Sim/HlTune.cs",
+     "quote": "public const float DroneShotSpeed = 10f, DroneShotDmg = 7f, DroneShotLife = 5f;"
+    }
+   ],
+   "routes_to": "architect"
+  },
+  {
+   "id": "QA-5",
+   "severity": "medium",
+   "title": "The shotgun is a trap first buy: 0 damage at 40 m, the shotgun bot dies on wave 2 at L3 and L5",
+   "repro": [
+    "hands-on: buy Shotgun (44) at L1, fire 1.2 s at a drone about 40 m away: Dealt 0",
+    "ace seed 8 (shotgun, cryo, strider) L3 and L5: dead at wave 2 with 4 and 9 kills"
+   ],
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-08/runs/ace-8-L3.json",
+     "quote": "garage fitted shotgun@Mk2+pile+cryo+strider+mk1; outcome dead; endWave 2; kills 4"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-08/03-garage-preview-shotgun.jpg",
+     "quote": "Shotgun: Six pellets in a wide blast every 0.55 s. Brutal inside 30 m, weak past it, hot."
+    }
+   ],
+   "routes_to": "architect"
+  },
+  {
+   "id": "QA-6",
+   "severity": "low",
+   "title": "Kiting is a stalemate: no progress, all damage from orbs",
+   "repro": [
+    "kiter seeds 4-9 L1/L3/L5: endWave 1 every run, kills 0, damage all orb or near-drone"
+   ],
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-08/runs/kiter-4-L1.json",
+     "quote": "outcome timeout; endWave 1; armourLostBy = {orb:63}; dodgeableShare 1"
+    }
+   ],
+   "routes_to": "kr0"
+  }
+ ],
+ "ux_confusions": [
+  {
+   "id": "UX-1",
+   "where": "Raid, drone orbs",
+   "what": "Government orbs render pastel pink (#fec5d3), the crew colour family; they blend with pink neon. HDR x3 bloom on GovGlow washes the red out.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-08/08-orbs-read-pink.jpg",
+     "quote": "Two orbs in flight at (380,545) and (32,318): pixel #fec5d3 and #febacb"
+    },
+    {
+     "path": "unity/Assets/Hardlight/Runtime/ActorViews.cs",
+     "quote": "orbMat = PInk.Glow(Feel.HlPalette.GovGlow, 3f, Feel.HlPalette.GovGlow);   // juicer hook: government shots are red"
+    }
+   ]
+  },
+  {
+   "id": "UX-2",
+   "where": "Netsight map",
+   "what": "Street HUD, boss bar, pods strip, scrap and Ping card stay over the map (about a third of it). Pod labels double (REPAIRPAIR READY); the boss marker sits under the legend.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-08/12-netsight-open.jpg",
+     "quote": "Boss bar across the map top; legend over the east edge with \"BOS\" cut off; \"REPAIRPAIR READY\" overlapped labels"
+    }
+   ]
+  },
+  {
+   "id": "UX-3",
+   "where": "Raid HUD, top strip",
+   "what": "The contract step strip covers the WAVE counter; the pods line overlaps the boss bar; the pause contract progress text is clipped behind its bar.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-08/17-sniper-hit.jpg",
+     "quote": "CONTRACT · Wrecking crew: 1 of 400 blocks, drawn over the WAVE 2/5 counter"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-08/14-pause-contract.jpg",
+     "quote": "Progress bar with \"Full combo: best x? of x4\" half hidden at its right end"
+    }
+   ]
+  },
+  {
+   "id": "UX-4",
+   "where": "Garage",
+   "what": "Solo note says \"Both pilots' work counts\" and overflows the card; shotgun preview is a flat pink block; Heat 115 has no better-or-worse cue; hand cards read \"40 > 34 Bandwidth\".",
+   "evidence": [
+    {
+     "path": "unity/Assets/Hardlight/Runtime/Ui/GarageScreen.cs",
+     "quote": "noteLine.text = LevelPlan.Desc(rules, pl.Contract) + \" Both pilots' work counts.\";"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-08/05-netsight-hand.jpg",
+     "quote": "[2] BLACKOUT Mk I 40 > 34 Bandwidth"
+    }
+   ]
+  },
+  {
+   "id": "UX-5",
+   "where": "Title",
+   "what": "Logo reads METRONIKS with a pink O, not a zero; the Resume from code box is an unstyled grey panel overlapping the title card.",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-08/01-title.jpg",
+     "quote": "METRONIKS, pink O; RESUME FROM CODE grey box bottom right"
+    }
+   ]
+  }
+ ],
+ "best_moment": {
+  "what": "The extract-or-Overtime card: keep, risk, next wave and timer in one glance, with the 1 POD LOST callout.",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-08/16-extract-prompt.jpg",
+    "quote": "EXTRACT OR OVERTIME? ENTER: EXTRACT Keep 0 · level 2 to 3 · F: OVERTIME Risk: about +20 · 4 (THE TIMER EXTRACTS)"
+   }
+  ]
+ },
+ "worst_moment": {
+  "what": "First real raid: bought the shotgun, fired at a drone 40 m away for 0 damage, dead at 23 s while the footer said MINIGUN.",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-08/09-death-burst.jpg",
+    "quote": "Armour bar empty, death burst of cubes covering the left half, footer \"LMB MINIGUN\""
+   },
+   {
+    "path": "art/hardlight/playtest/2026-11-08/10-report-destroyed.jpg",
+    "quote": "Dealt 0 · Taken 100 · Time 23 s"
+   }
+  ]
+ },
+ "top_fixes": [
+  {
+   "fix": "Build the HUD footer from the loadout (weapon names, no dash/jets on treads) and flash why a Shift or Space press is refused",
+   "why": "The footer is the one control reference on screen and it is wrong for every non-starter build",
+   "routes_to": "implementer",
+   "refs": [
+    "QA-1"
+   ]
+  },
+  {
+   "fix": "Give each sniper its own fire phase; consider SniperDmg 20 -> 16",
+   "why": "Synced snipers deal 2x bursts that a dashless tank cannot dodge; L3/L5 ace deaths are dominated by them",
+   "routes_to": "implementer",
+   "refs": [
+    "QA-2"
+   ]
+  },
+  {
+   "fix": "Make drone orbs read red: lower HDR emission (x3 -> about x1.3) with a dark core or ink rim",
+   "why": "The main L1 threat reads as crew pink against pink neon, breaking the canon colour rule and the tell",
+   "routes_to": "juicer",
+   "refs": [
+    "UX-1"
+   ]
+  }
+ ],
+ "not_checked": [
+  "Two-player loopback (host plus client, raid end returns both to lobby): skipped for time",
+  "Mouse-driven Netsight cursor and wheel zoom: injected relative mouse did not move the locked cursor",
+  "Sound, motion, outline flicker over time",
+  "tick-swarm and bulwark-street played by hand",
+  "Enemy kinds at 40 and 80 m: dev spawns landed out of view"
+ ]
+}

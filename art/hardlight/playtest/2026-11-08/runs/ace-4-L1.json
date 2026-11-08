@@ -1,0 +1,268 @@
+{
+  "persona": "ace",
+  "plays": "The kiter's movement plus aimed fire, a heavy on every near enemy (Perfect-timed), Q ability, R Ping on snipers or packs, Netsight casts when safe, pods when nothing is close. Optimizer garage by seed.",
+  "seed": 4,
+  "level": 1,
+  "players": 1,
+  "plan": {
+    "contract": "FullCombo",
+    "condition": "HeatWave",
+    "twist": "DeeperInsertion"
+  },
+  "garage": [
+    {
+      "pilot": 0,
+      "entryBank": 0,
+      "bankAfterGarage": 0,
+      "fitted": ["minigun", "pile", "jets", "mk1"]
+    }
+  ],
+  "outcome": "dead",
+  "endWave": 5,
+  "overtime": false,
+  "durationSec": 225.233,
+  "wallMs": 8827.433,
+  "ticks": 13514,
+  "timeToFirstContactSec": 2.433,
+  "longestQuietGapSec": 23.35,
+  "longestQuietGapWithEnemiesSec": 23.35,
+  "deaths": 1,
+  "deathSecs": [225.233],
+  "damageTakenBySource": {
+    "shot": 35,
+    "ram": 77,
+    "collapse": 0,
+    "dropIn": 0
+  },
+  "damageTaken": 112,
+  "damageDealt": 2531,
+  "redeploys": {
+    "unstuck": 0,
+    "stall": 1,
+    "far": 0
+  },
+  "elites": {
+    "spawned": 2,
+    "unstuck": 0,
+    "stall": 0,
+    "far": 0
+  },
+  "kills": {
+    "total": 33,
+    "drone": 13,
+    "walker": 20,
+    "byWeapon": {
+      "minigun": 30,
+      "pile": 3
+    },
+    "byGrade": {
+      "none": 30,
+      "perfect": 3
+    },
+    "byHitKind": {
+      "light": 30,
+      "heavy": 3,
+      "collapse": 0,
+      "knock": 0
+    }
+  },
+  "ring": {
+    "perfect": 15,
+    "good": 0,
+    "miss": 1,
+    "perfectRate": 0.938,
+    "heavyDenied": 0,
+    "peakCombo": 4
+  },
+  "scrap": {
+    "dropped": 126,
+    "fromKills": 126,
+    "held": 119,
+    "banked": 0,
+    "perMinute": 31.7,
+    "fromKillsCredited": 104,
+    "fromCollapse": 0,
+    "fromContract": 15
+  },
+  "pods": {
+    "spawned": 10,
+    "taken": 3,
+    "stolenByEnemies": 5,
+    "despawnedUntaken": 0
+  },
+  "bandwidth": {
+    "earned": 113,
+    "spent": 80,
+    "secondsAtCap": 0,
+    "creditsWhileAtCap": 0,
+    "final": 33
+  },
+  "powers": {
+    "blackoutCast": 0,
+    "markCast": 4,
+    "blackoutDeniedNoBandwidth": 0,
+    "markDeniedNoBandwidth": 0,
+    "markDeniedNoPillar": 0
+  },
+  "heatLockouts": 13,
+  "chunksBroken": 0,
+  "spansDropped": 0,
+  "waves": [
+    {
+      "wave": 1,
+      "startSec": 1.017,
+      "durationSec": 5.433,
+      "cleared": true
+    },
+    {
+      "wave": 2,
+      "startSec": 9.467,
+      "durationSec": 78.317,
+      "cleared": true
+    },
+    {
+      "wave": 3,
+      "startSec": 90.8,
+      "durationSec": 33.9,
+      "cleared": true
+    },
+    {
+      "wave": 4,
+      "startSec": 127.717,
+      "durationSec": 66.783,
+      "cleared": true
+    },
+    {
+      "wave": 5,
+      "startSec": 197.517,
+      "durationSec": 27.717,
+      "cleared": false
+    }
+  ],
+  "extractPrompt": {
+    "pressedExtract": false,
+    "endedByTimerWithoutPress": false,
+    "overtimeWavesStarted": 0
+  },
+  "events": {
+    "total": 2283,
+    "perMinute": 608.169,
+    "perMinuteWithoutShots": 404.114,
+    "maxInOneTick": 12,
+    "ticksWith8OrMore": 4,
+    "byType": {
+      "Shot": 766,
+      "EnemyHit": 722,
+      "EnemyKilled": 33,
+      "EnemyShot": 80,
+      "EnemySpawn": 41,
+      "EnemyLanded": 44,
+      "WalkerTell": 10,
+      "WalkerCharge": 9,
+      "Knock": 1,
+      "KnockImpact": 1,
+      "Stagger": 1,
+      "MechHit": 8,
+      "MechDead": 1,
+      "Heavy": 17,
+      "RingStart": 18,
+      "Combo": 10,
+      "Overheat": 13,
+      "Cooled": 13,
+      "Dash": 48,
+      "Jet": 10,
+      "Landed": 11,
+      "ChunkDamaged": 48,
+      "ScrapDropped": 33,
+      "ScrapCollected": 104,
+      "WaveStart": 5,
+      "WaveCleared": 4,
+      "Marked": 22,
+      "RaidLost": 1,
+      "Repaired": 2,
+      "DroneTell": 83,
+      "PodMarker": 10,
+      "PodLanded": 10,
+      "PodTaken": 8,
+      "ContractStep": 3,
+      "ContractDone": 1,
+      "Overclock": 1,
+      "PowerCast": 4,
+      "CrateDropped": 1,
+      "CratePicked": 1,
+      "PingStart": 4,
+      "Pinged": 27,
+      "SniperTell": 4,
+      "SniperLock": 3,
+      "SniperShot": 3,
+      "SniperHop": 8,
+      "TickLatched": 5,
+      "TickShaken": 5,
+      "ShieldBreak": 4,
+      "ShieldUp": 3,
+      "SniperCrouch": 4,
+      "SniperLand": 7,
+      "JetDenied": 8
+    }
+  },
+  "feelTiming": {
+    "tickMs": 16.667,
+    "pressToCue": {
+      "heavyPressToCueTicks": {
+        "answered": 18,
+        "unanswered": 0,
+        "mean": 1,
+        "max": 1
+      },
+      "dashPressToCueTicks": {
+        "answered": 48,
+        "unanswered": 0,
+        "mean": 1,
+        "max": 1
+      },
+      "jetPressToCueTicks": {
+        "answered": 10,
+        "unanswered": 0,
+        "mean": 1,
+        "max": 1
+      }
+    },
+    "fireHeldWhileHeatLockedTicks": 1946
+  },
+  "stateHash": "9446d1df15d55af7",
+  "campaignAfter": [
+    {
+      "pilot": 0,
+      "bank": 0,
+      "level": 1,
+      "scrapHeld": 119,
+      "damageTaken": 100
+    }
+  ],
+  "policy": {
+    "seconds": 225.222,
+    "secondsMoving": 221.64,
+    "movingShare": 0.984,
+    "dashes": 48,
+    "jets": 111,
+    "tickShakes": 2,
+    "orbDodges": 32,
+    "sniperLockDodges": 2,
+    "ramDodges": 12,
+    "slamDodges": 0,
+    "armourLostTelegraphed": 84.5,
+    "armourLostUntelegraphed": 0,
+    "dodgeableShare": 1,
+    "armourLostBy": {
+      "orb": 21,
+      "walker-ram": 63.5
+    },
+    "secondsWithRangedLosBroken": 62.916,
+    "secondsWithRangedLosOpen": 110.659,
+    "secondsWithEnemyUnder40m": 172.402,
+    "closestApproachM": 0.328,
+    "pingCasts": 4,
+    "abilityTicksHeld": 0
+  },
+  "exception": null
+}
