@@ -198,5 +198,71 @@ namespace Hardlight.Tests
             }
             Assert.Inconclusive("no prop on a breakable chunk (Tripo meshes missing)");
         }
+
+        // ---- reviewer round 1
+
+        [Test]
+        public void MechDeadPlaysOnTheMechThatDiedNotOnPlayerOne()
+        {
+            var raid = new Raid(HlTune.Seed, 2, false, HlTune.Seed);
+            var e = new HlEvent { Type = HlEv.MechDead, A = 1, X = 12f, Y = 3f, Z = 55f };
+            Assert.AreEqual(new Vector3(12f, 3f, 55f), HlFeel.Where(e, raid));
+        }
+
+        [Test]
+        public void MechHitPlaysOnTheMechThatWasHit()
+        {
+            var raid = new Raid(HlTune.Seed, 2, false, HlTune.Seed);
+            var m = raid.Mechs[1]; m.X += 30f;
+            var e = new HlEvent { Type = HlEv.MechHit, A = m.Idx, X = 0f, Y = 0f, Z = 0f };
+            Assert.AreEqual(new Vector3(m.X, m.Y, m.Z), HlFeel.Where(e, raid));
+        }
+
+        [Test]
+        public void TheSimNeverBreaksAFallingChunk()
+        {
+            var events = new List<HlEvent>();
+            var d = new District(HlTune.Seed, events);
+            Chunk c = null;
+            foreach (var k in d.Chunks) if (k.Kind == ChunkKind.Block && k.State == ChunkState.Standing && k.Cells.Count > 0) { c = k; break; }
+            Assert.IsNotNull(c);
+            c.State = ChunkState.Falling; events.Clear();
+            int i = c.Cells[0], x = i % d.Grid.W, z = (i / d.Grid.W) % d.Grid.D, y = i / (d.Grid.W * d.Grid.D);
+            Assert.IsFalse(d.Damage(x, y, z, 1e6f, 0));
+            foreach (var e in events) Assert.AreNotEqual(HlEv.ChunkBroken, e.Type);
+        }
+
+        [Test]
+        public void ALandedChunkFreesTheMeshesItsDressingUsed()
+        {
+            var dr = Dressed(); int id = DeckWithDecals(dr);
+            int before = dr.OwnMeshCount;
+            live.Chunks[id].State = ChunkState.Falling;
+            dr.OnChunkFall(id);
+            live.Chunks[id].State = ChunkState.Gone; dr.OnChunkLanded(id);
+            Assert.Less(dr.OwnMeshCount, before);
+        }
+
+        [Test]
+        public void ARebuildFreesTheOldMeshes()
+        {
+            var dr = Dressed();
+            int first = dr.OwnMeshCount;
+            dr.Build(live, HlTune.Seed);
+            Assert.AreEqual(first, dr.OwnMeshCount);
+        }
+
+        [Test]
+        public void RubbleThatWentWithItsChunkFreesTheCap()
+        {
+            var dr = Dressed(); int id = DeckWithDecals(dr);
+            var c = live.Chunks[id];
+            int before = dr.RubbleCount;
+            dr.RubbleAt(new Vector3(c.CentreX, c.MaxY + 2f, c.CentreZ), 6f);
+            if (dr.RubbleCount == before) Assert.Inconclusive("no rubble mesh in this project");
+            c.State = ChunkState.Falling; dr.OnChunkFall(id);
+            c.State = ChunkState.Gone; dr.OnChunkLanded(id);
+            Assert.AreEqual(before, dr.RubbleCount);
+        }
     }
 }

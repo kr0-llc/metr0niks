@@ -98,7 +98,7 @@ namespace Hardlight.Runtime.Feel
             Tells.OnSim(e);
             Creak.OnSim(e);
             if (RosterExtras.HoldsFrame(e.Type)) HitStop(cue.HitStop, e.A);          // the shield plate shattering, the boss's slam and fall: a held beat (capped like the rest)
-            Vector3 at = Where(e, raid);
+            Vector3 at = Where(e, raid, Local);
             Vector3 focus = runner.Chase != null ? runner.Chase.Pivot : at;
             float fall = cue.World ? FeelCues.Falloff(Vector3.Distance(at, focus)) : 1f;
 
@@ -212,7 +212,7 @@ namespace Hardlight.Runtime.Feel
         // Where an event's effect plays. A kill plays where the enemy died: the sim removes dead enemies before the view
         // reads the event, so it comes from the event (X, CentreY, Z), never from the list (kr0 2026-11-07: the death burst
         // played at the mech's feet). The other enemy events follow the live enemy and fall back to the event's own position.
-        public static Vector3 Where(in HlEvent e, Raid raid)
+        public static Vector3 Where(in HlEvent e, Raid raid, int local = 0)
         {
             switch (e.Type)
             {
@@ -227,16 +227,20 @@ namespace Hardlight.Runtime.Feel
                     return new Vector3(e.X, e.Y, e.Z);
                 case HlEv.ChunkDamaged: case HlEv.ChunkStage: case HlEv.ChunkBroken: case HlEv.ChunkCreak: case HlEv.ChunkFall: case HlEv.ChunkLanded:
                     if (e.A >= 0 && e.A < raid.District.Chunks.Count) { var c = raid.District.Chunks[e.A]; return new Vector3(c.CentreX, c.CentreY - c.Drop, c.CentreZ); }
-                    return Feet(raid, Local);
+                    return Feet(raid, local);
+                // a mech's own events play on that mech (A is its index), never on P1 (co-op: P2-P4 deaths burst on P1)
+                case HlEv.MechDead: case HlEv.Dash: case HlEv.Jet: case HlEv.Overheat: case HlEv.Repaired: return new Vector3(e.X, e.Y, e.Z);
+                case HlEv.MechHit: case HlEv.RingStart: case HlEv.HeavyDenied: case HlEv.Combo: case HlEv.Cooled: case HlEv.Landed: return MechAt(raid, e.A, local);
                 default:
                     {
                         int m = Hardlight.Runtime.PilotScope.MechOf(e);                // a pilot's own event happens at that pilot's mech
-                        return Feet(raid, m >= 0 && m < raid.Mechs.Count ? m : Local);
+                        return Feet(raid, m >= 0 && m < raid.Mechs.Count ? m : local);
                     }
             }
         }
 
         static Vector3 Feet(Raid raid, int i) { var m = raid.Mechs[Clamp(raid, i)]; return new Vector3(m.X, m.Y, m.Z); }
+        static Vector3 MechAt(Raid raid, int idx, int local) { foreach (var m in raid.Mechs) if (m.Idx == idx) return new Vector3(m.X, m.Y, m.Z); return Feet(raid, local); }
         static int Clamp(Raid raid, int i) => i >= 0 && i < raid.Mechs.Count ? i : 0;
         static float MechY(Raid raid, int i) => raid.Mechs[Clamp(raid, i)].Y;
         static Vector3 Aim(Raid raid, int i) { var m = raid.Mechs[Clamp(raid, i)]; return new Vector3(Mathf.Sin(m.Aim), 0, Mathf.Cos(m.Aim)); }

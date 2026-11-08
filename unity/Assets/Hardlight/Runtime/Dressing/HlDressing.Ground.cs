@@ -137,11 +137,19 @@ namespace Hardlight.Runtime.Dressing
                 rubbleMat.SetFloat("_GradeAmount", 0.8f);
             }
             var go = TripoKit.Mount(rubbleRoot, a, yaw, width, new Vector3(0.5f, 0f, 0.5f), at, rubbleMat, "rubble pile");
-            if (go != null) piles.Add((go.transform, chunk));
+            if (go == null) return;
+            piles.Add((go.transform, chunk));
             rubbleCount++;
         }
 
         public IEnumerable<(Transform t, int chunk)> Piles => piles;
+
+        // Piles that went with their chunk no longer count toward MaxRubble, so later landings still leave rubble.
+        void DropPiles(int chunk)
+        {
+            for (int i = piles.Count - 1; i >= 0; i--)
+                if (piles[i].chunk == chunk) { piles.RemoveAt(i); rubbleCount--; }
+        }
 
         // A chunk that broke or landed leaves a pile where it came down (the nearest ground below it); the pile belongs to
         // whatever it lies on, so it goes if that goes later.
@@ -168,10 +176,11 @@ namespace Hardlight.Runtime.Dressing
         // ChunkLanded: the piece is rubble now (the sim's voxels and RubbleAt's pile); what rode it is gone.
         public void OnChunkLanded(int chunk)
         {
-            if (falling.TryGetValue(chunk, out var root)) { if (root) Kill(root.gameObject); falling.Remove(chunk); }
+            if (falling.TryGetValue(chunk, out var root)) { if (root) Kill(root.gameObject); falling.Remove(chunk); DropPiles(chunk); }
         }
 
-        // ChunkBroken: the chunk is gone at once, and so is what was on it.
+        // ChunkBroken: the chunk is gone at once, and so is what was on it. The sim only breaks a Standing chunk (District.Damage,
+        // RaidBoss.doSlam), so a break never follows a fall; if one did, the riding dressing would go at once like a landing.
         public void OnChunkGone(int chunk)
         {
             if (district == null || chunk <= District.GroundId) return;
@@ -187,6 +196,7 @@ namespace Hardlight.Runtime.Dressing
             void Move(GameObject go) { if (!go) return; if (into != null) go.transform.SetParent(into, true); else go.SetActive(false); }
             if (decalGroups.TryGetValue(chunk, out var dg)) { Move(dg); decalGroups.Remove(chunk); }
             foreach (var p in piles) if (p.chunk == chunk && p.t) Move(p.t.gameObject);
+            if (into == null) DropPiles(chunk);
             foreach (var c in crates) if (c.it.Chunk == chunk && c.t) Move(c.t.gameObject);
             for (int i = 0; i < lights.Count; i++) if (lightChunks[i] == chunk && lights[i]) Move(lights[i].gameObject);
             PropsOf(chunk, into);

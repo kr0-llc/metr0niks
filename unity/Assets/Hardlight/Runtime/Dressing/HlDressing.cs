@@ -159,7 +159,7 @@ namespace Hardlight.Runtime.Dressing
                 bool bin = ((h >> 25) & 1) == 0;
                 var s = bin ? new Vector3(1.4f, 1.5f, 1.1f) : new Vector3(1.3f, 1.3f, 1.3f);
                 // it stands on the floor in front of the wall, so it goes with that floor (a deck, a plaza), not the wall
-                list.Add(new Item { Kind = Kind.Crate, Chunk = Chunk(d, x + DX[dir], y - 1, z + DZ[dir]), Pos = face + n * (s.z * 0.5f + 0.05f) + Vector3.up * (s.y * 0.5f), Size = s, Dir = dir, Colour = HlPalette.Hex(bin ? "3f6a6a" : "8a7a92") });
+                list.Add(new Item { Kind = Kind.Crate, Chunk = FloorChunk(d, x + DX[dir], y - 1, z + DZ[dir]), Pos = face + n * (s.z * 0.5f + 0.05f) + Vector3.up * (s.y * 0.5f), Size = s, Dir = dir, Colour = HlPalette.Hex(bin ? "3f6a6a" : "8a7a92") });
             }
             // cables: across the street at 15 to 22 m to the facing wall
             if (wall >= 18 && ((h >> 19) & 255) < 110 && Slot(6, 8))
@@ -223,6 +223,7 @@ namespace Hardlight.Runtime.Dressing
             foreach (var c in crates) if (c.t) Kill(c.t.gameObject);
             crates.Clear();
             ClearGround();
+            FreeMeshes();
             Items.Clear(); Items.AddRange(Place(d, seed));
             var keys = new HashSet<int>();
             foreach (var it in Items) keys.Add(RegionOf(it.Pos));
@@ -403,14 +404,14 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
-        static GameObject Emit(GameObject root, string name, MeshB b, Material m, bool shadows)
+        GameObject Emit(GameObject root, string name, MeshB b, Material m, bool shadows)
         {
             if (b.V.Count == 0) return null;
             var go = new GameObject(name);
             go.transform.SetParent(root.transform, false);
             var mesh = new Mesh { name = root.name + " " + name, indexFormat = IndexFormat.UInt32 };
             mesh.SetVertices(b.V); mesh.SetNormals(b.N); mesh.SetColors(b.C); mesh.SetUVs(0, b.U); if (b.U1.Count > 0) { while (b.U1.Count < b.V.Count) b.U1.Add(Vector3.zero); mesh.SetUVs(1, b.U1); } mesh.SetTriangles(b.T, 0);
-            mesh.RecalculateBounds();
+            mesh.RecalculateBounds(); ownMeshes.Add(mesh);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             return go;
@@ -418,6 +419,23 @@ namespace Hardlight.Runtime.Dressing
 
         // Destroy in play, DestroyImmediate in EditMode tests.
         static void Kill(UnityEngine.Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
+
+        // The meshes Emit built (wall dressing, decal groups): destroyed with their object, so a long raid of falls and
+        // rebuilds does not leak them. Shared meshes (Tripo props, the crate cache) are not in the set and are never destroyed.
+        readonly HashSet<Mesh> ownMeshes = new HashSet<Mesh>();
+        public int OwnMeshCount => ownMeshes.Count;
+
+        void Kill(GameObject go)
+        {
+            if (!go) return;
+            foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
+                if (mf.sharedMesh != null && ownMeshes.Remove(mf.sharedMesh)) Kill((UnityEngine.Object)mf.sharedMesh);
+            Kill((UnityEngine.Object)go);
+        }
+
+        void FreeMeshes() { foreach (var m in ownMeshes) if (m) Kill((UnityEngine.Object)m); ownMeshes.Clear(); }
+
+        void OnDestroy() => FreeMeshes();
 
         // the glyph atlas is 8 x 8 glyphs; a run of n glyphs from cell g, along a row (horizontal) or down a column
         static Rect Glyph(int g, int n, bool horizontal)
