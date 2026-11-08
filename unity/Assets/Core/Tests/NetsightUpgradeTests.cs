@@ -60,14 +60,14 @@ namespace Metr0niks.Core.Tests
         [Test] public void ANewCampaign_HasTheDefaults()
         {
             var s = CampaignSave.NewCampaign(5);
-            Assert.AreEqual(2, CampaignSave.CurrentVersion); Assert.AreEqual(2, s.HandOpen); CollectionAssert.AreEqual(new byte[] { 1, 4, 0 }, s.Hand);
+            Assert.AreEqual(3, CampaignSave.CurrentVersion); Assert.AreEqual(2, s.HandOpen); CollectionAssert.AreEqual(new byte[] { 1, 4, 0 }, s.Hand);
             Assert.IsTrue(s.NetUnlocked[1] && s.NetUnlocked[3] && s.NetUnlocked[4]); Assert.IsFalse(s.NetUnlocked[5]); Assert.IsNull(s.Validate(P));
         }
         [Test] public void AnOldSaveWithNoNewFields_LoadsTheDefaults()
         {
             var s = CampaignSave.NewCampaign(5); s.Version = 1; s.Hand = new byte[] { 1, 4, 5 }; s.NetMk = null; s.NetUnlocked = null; s.HandOpen = 0;
             s.Migrate();
-            Assert.AreEqual(2, s.Version); CollectionAssert.AreEqual(new byte[] { 1, 4, 0 }, s.Hand); Assert.AreEqual(2, s.HandOpen);
+            Assert.AreEqual(CampaignSave.CurrentVersion, s.Version); CollectionAssert.AreEqual(new byte[] { 1, 4, 0 }, s.Hand); Assert.AreEqual(2, s.HandOpen);
             Assert.AreEqual(1, s.NetMk[1]); Assert.IsFalse(s.NetUnlocked[5]); Assert.IsNull(s.Validate(P));
         }
 

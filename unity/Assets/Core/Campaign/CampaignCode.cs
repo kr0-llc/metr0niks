@@ -7,14 +7,14 @@ namespace Metr0niks.Core
 {
     // The resume code (kr0 2026-11-03: no run saves while testing; a short string to copy and paste instead). "HL1-" plus the
     // base64url of a compact binary: a version byte, then level, highest, bank, the raid seed, the records, the six fitted parts,
-    // every owned part (index in Parts.All, wear to 1/255, Mk), the Netsight hand and the salvaged crate parts, ending in an
-    // FNV-1a 32-bit checksum of everything before it. Blueprint unlocks are not stored: they follow from Highest and the records.
+    // every owned part (index in Parts.All, wear to 1/255, Mk) and the Netsight hand, ending in an
+    // FNV-1a 32-bit checksum of everything before it. Version 3 (GDD-D88) has no salvaged list (blueprints are gone); codes of versions 1 and 2 still read and drop it.
     // An in-raid mark is never stored (a code is a garage state). Decode builds a CampaignSave and runs Validate on it.
     // Part indexes are positions in Parts.All: reordering the list means a new version.
     public static class CampaignCode
     {
         public const string Prefix = "HL1-";
-        const byte Version = 2;   // 2 (GDD-D79) appends the Netsight levels (ids 1, 3, 4, 5), Supply unlocked and the open hand slots; version 1 codes still read, with the defaults
+        const byte Version = 3;   // 3 drops the salvaged-parts list (GDD-D88); 2 (GDD-D79) appends the Netsight levels (ids 1, 3, 4, 5), Supply unlocked and the open hand slots; version 1 codes still read, with the defaults
 
         static readonly int[] NetIds = { NetsightRules.Blackout, NetsightRules.Ping, NetsightRules.Decoy, NetsightRules.Supply };
 
@@ -31,8 +31,6 @@ namespace Metr0niks.Core
             foreach (var o in s.Owned) { w.Write((byte)Parts.IndexOf(o.Id)); w.Write((byte)Math.Round(Math.Max(0f, Math.Min(1f, o.Wear)) * 255f)); w.Write((byte)o.Mk); }
             var hand = Loadout.HandValid(s.Hand) ? s.Hand : Loadout.DefaultHand();
             foreach (var b in hand) w.Write(b);
-            var salv = s.Salvaged ?? new List<string>();
-            w.Write((byte)salv.Count); foreach (var id in salv) w.Write((byte)Parts.IndexOf(id));
             foreach (int id in NetIds) w.Write(s.NetMk != null && s.NetMk.Length == NetsightRules.IdCount ? s.NetMk[id] : (byte)1);
             w.Write((byte)(s.NetUnlocked != null && s.NetUnlocked.Length == NetsightRules.IdCount && s.NetUnlocked[NetsightRules.Supply] ? 1 : 0));
             w.Write((byte)s.HandOpen);
@@ -67,14 +65,14 @@ namespace Metr0niks.Core
             {
                 var r = new BinaryReader(new MemoryStream(all, 0, all.Length - 4));
                 int ver = r.ReadByte();
-                if (ver != Version && ver != 1) return "That code is from a different version of the game.";
+                if (ver < 1 || ver > Version) return "That code is from a different version of the game.";
                 var s = new CampaignSave { Level = r.ReadByte(), Highest = r.ReadByte(), Bank = r.ReadInt32(), ClimbSeed = r.ReadInt32() };
                 s.Records = new SaveRecords { Extracts = r.ReadInt32(), Deaths = r.ReadInt32(), BestCombo = r.ReadInt32(), Overtimes = r.ReadInt32(), ClimbsComplete = r.ReadInt32(), MostBanked = r.ReadInt32() };
                 for (int i = 0; i < Parts.SlotCount; i++) { int ix = r.ReadByte() - 1; s.Fitted[i] = ix < 0 ? null : Part(ix); }
                 int n = r.ReadByte(); s.Owned = new List<OwnedPart>();
                 for (int i = 0; i < n; i++) s.Owned.Add(new OwnedPart { Id = Part(r.ReadByte()), Wear = r.ReadByte() / 255f, Mk = r.ReadByte() });
                 s.Hand = new[] { r.ReadByte(), r.ReadByte(), r.ReadByte() };
-                int m = r.ReadByte(); s.Salvaged = new List<string>(); for (int i = 0; i < m; i++) s.Salvaged.Add(Part(r.ReadByte()));
+                if (ver < 3) { int m = r.ReadByte(); for (int i = 0; i < m; i++) Part(r.ReadByte()); }   // the old salvaged list: read, checked, dropped
                 if (ver == 1) s.Hand = Loadout.DefaultHand();   // a version 1 hand had Supply in slot 3, locked now: read the defaults
                 else
                 {

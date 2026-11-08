@@ -533,20 +533,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void SalvageCrate_AMechWalksIntoIt_AndTheExtractUnlocksThePart()
+        public void SalvageCrate_AMechWalksIntoIt_AndTakesTheCratePart()
         {
             var r = Quiet(); var m = r.Mechs[0];
             var elite = Walker(r, m.X + 3, m.Y, m.Z, elite: true);
             r.hitEnemy(elite, 9999, 0, HitKind.Light, Grade.None);
             r.Step(null);
             Assert.AreEqual(1, Count(r, HlEv.CratePicked)); Assert.AreEqual(0, r.Crates.Count);
-            Assert.AreEqual(Parts.IndexOf("nanite") + 1, m.CratePart);
-            var camp = new Campaign(CampaignSave.NewCampaign(7));
-            Assert.IsFalse(camp.Unlocked("nanite"));
-            camp.Advance(r, 0);
-            Assert.IsTrue(camp.Unlocked("nanite"));
-            camp.Save.Bank = 500;
-            Assert.IsNull(camp.Buy("nanite")); Assert.AreEqual("nanite", camp.FittedIn(Slot.Core));
+            Assert.AreEqual(Parts.IndexOf("nanite") + 1, m.CratePart);   // replaced by the random pick in the crate commit (GDD-D88)
         }
 
         // ---- determinism, hashes and the autopilot

@@ -11,7 +11,7 @@ namespace Metr0niks.Core.Tests
             s.Bank = 777; s.Level = 3; s.Highest = 4; s.ClimbSeed = 99123;
             s.Owned.Add(new OwnedPart { Id = "shotgun", Wear = 0.4f, Mk = 2 }); s.Fitted[(int)Slot.ArmR] = "shotgun";
             s.Owned.Add(new OwnedPart { Id = "slag", Wear = 0f, Mk = 1 }); s.Fitted[(int)Slot.Core] = "slag";
-            s.Owned.Add(new OwnedPart { Id = "nanite" }); s.Salvaged.Add("nanite");
+            s.Owned.Add(new OwnedPart { Id = "nanite" });
             s.Hand = new byte[] { 4, 1, 0 };   // a valid reordered hand: Supply and slot 3 are locked (GDD-D79), Ping is on R
             s.Records.Extracts = 6; s.Records.Deaths = 2; s.Records.BestCombo = 4; s.Records.MostBanked = 120; s.Records.ClimbsComplete = 1;
             return s;
@@ -22,12 +22,29 @@ namespace Metr0niks.Core.Tests
             var s = Rich(); var code = CampaignCode.Encode(s);
             Assert.IsNull(CampaignCode.Decode(code, RulesProfile.Default, out var b));
             Assert.AreEqual(s.Bank, b.Bank); Assert.AreEqual(3, b.Level); Assert.AreEqual(4, b.Highest); Assert.AreEqual(99123, b.ClimbSeed);
-            CollectionAssert.AreEqual(s.Fitted, b.Fitted); CollectionAssert.AreEqual(s.Hand, b.Hand); CollectionAssert.AreEqual(s.Salvaged, b.Salvaged);
+            CollectionAssert.AreEqual(s.Fitted, b.Fitted); CollectionAssert.AreEqual(s.Hand, b.Hand);
             Assert.AreEqual(s.Owned.Count, b.Owned.Count);
             for (int i = 0; i < s.Owned.Count; i++) { Assert.AreEqual(s.Owned[i].Id, b.Owned[i].Id); Assert.AreEqual(s.Owned[i].Mk, b.Owned[i].Mk); Assert.AreEqual(s.Owned[i].Wear, b.Owned[i].Wear, 1f / 255f); }
             Assert.AreEqual(6, b.Records.Extracts); Assert.AreEqual(120, b.Records.MostBanked);
             Assert.IsFalse(b.InRaid);
         }
+        [Test] public void AVersion2Code_StillReads_AndTheOldSalvagedListIsDropped()
+        {
+            // a version 2 body: ... hand, salvaged count + part indexes (nanite), Netsight levels, Supply flag, open slots
+            var s = Rich(); var v3 = CampaignCode.Encode(s);
+            var all = System.Convert.FromBase64String(Pad(v3.Substring(4)));
+            var body = new List<byte>(all); body.RemoveRange(body.Count - 4, 4);
+            int at = body.Count - (4 + 1 + 1);               // before the four NetMk bytes, Supply flag and HandOpen
+            body.InsertRange(at, new byte[] { 1, (byte)Parts.IndexOf("nanite") });   // salvaged: one part
+            body[0] = 2;
+            var bytes = body.ToArray(); uint h = 2166136261u; foreach (var x in bytes) { h ^= x; h *= 16777619u; }
+            var full = new List<byte>(bytes); for (int i = 0; i < 4; i++) full.Add((byte)(h >> (8 * i)));
+            var code = "HL1-" + System.Convert.ToBase64String(full.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            Assert.IsNull(CampaignCode.Decode(code, RulesProfile.Default, out var b));
+            Assert.AreEqual(s.Bank, b.Bank); CollectionAssert.AreEqual(s.Fitted, b.Fitted); Assert.AreEqual(s.Owned.Count, b.Owned.Count);
+            Assert.AreEqual(CampaignSave.CurrentVersion, b.Version);
+        }
+        static string Pad(string t) { t = t.Replace('-', '+').Replace('_', '/'); return t.PadRight((t.Length + 3) / 4 * 4, '='); }
         [Test] public void ACode_IsShortAndCopyable()
         {
             var code = CampaignCode.Encode(Rich());

@@ -15,8 +15,6 @@ namespace Metr0niks.Core.Tests
         static readonly string[] PackA = { "rail", "plasma", "mortar", "vent", "nanite", "mk2", "winch" };
 
         Campaign Fresh(int bank = 0) { var s = CampaignSave.NewCampaign(7); s.Bank = bank; return new Campaign(s, P); }
-        // Plays level L out: the climb goes up one level (and finishing the last level goes back to 1 with a finished climb).
-        static void Extract(Campaign c) => c.Advance(new RaidResult { Scrap = 0, MaxArmor = 100 });
 
         [Test]
         public void PackA_HasTheGddNumbers()
@@ -58,12 +56,15 @@ namespace Metr0niks.Core.Tests
         }
 
         [Test]
-        public void EveryPackAPartHasADistinctSource_AndOnlyCrateAndBlueprintPartsAreHeldBack()
+        public void EveryPartIsForSaleFromLevelOne_NoBlueprintsNoLevelGate()
         {
-            Assert.AreEqual(PartSource.Shop, Parts.Get("plasma").Source); Assert.AreEqual(PartSource.Shop, Parts.Get("vent").Source); Assert.AreEqual(PartSource.Shop, Parts.Get("mk2").Source);
-            Assert.AreEqual(PartSource.Blueprint, Parts.Get("winch").Source); Assert.AreEqual(PartSource.Blueprint, Parts.Get("rail").Source); Assert.AreEqual(PartSource.Blueprint, Parts.Get("mortar").Source);
-            Assert.AreEqual(PartSource.Crate, Parts.Get("nanite").Source);
-            CollectionAssert.AreEqual(new[] { "nanite" }, Parts.OfSource(PartSource.Crate).Select(p => p.Id));
+            foreach (var p in Parts.All)
+            {
+                if (Parts.IsStarter(p.Id)) continue;
+                var c = Fresh(P.MaxBank);
+                Assert.AreEqual(1, c.Save.Highest); Assert.IsTrue(c.CanBuy(p.Id), p.Id);
+                Assert.IsNull(c.Buy(p.Id), p.Id); Assert.AreEqual(p.Id, c.FittedIn(p.Slot));
+            }
         }
 
         [Test]
@@ -97,76 +98,45 @@ namespace Metr0niks.Core.Tests
             var c = Fresh(500);
             foreach (var id in new[] { "winch", "mortar", "vent" }) Assert.IsTrue(Parts.Get(id).IsWeapon, id);
             Assert.IsFalse(Parts.Get("nanite").IsWeapon); Assert.IsFalse(Parts.Get("mk2").IsWeapon);
-            c.Save.Highest = P.MaxLevel; c.Save.Records.ClimbsComplete = 1;
             Assert.IsNull(c.Buy("mortar")); Assert.IsNull(c.Upgrade("mortar"));
             Assert.AreEqual(1f + P.UpgradeDmg, c.ToLoadout().Derive(P).ActiveUp, 1e-5f);
-            c.Salvage("nanite"); c.Buy("nanite"); Assert.AreEqual("only weapons upgrade", c.Upgrade("nanite"));
+            c.Buy("nanite"); Assert.AreEqual("only weapons upgrade", c.Upgrade("nanite"));
         }
 
         [Test]
-        public void ShopPartsAppearAtTheirLevel_BlueprintsAfterTheirLevelIsExtracted()
+        public void ADeathNeverTakesAnOwnedPartBack()
         {
             var c = Fresh(1000);
-            Assert.IsTrue(c.Unlocked("plasma")); Assert.IsTrue(c.Unlocked("vent")); Assert.IsTrue(c.Unlocked("shotgun"));
-            Assert.IsFalse(c.Unlocked("mk2"), "Mk2 is on sale from the level-2 climb");
-            Assert.AreEqual("locked", c.Buy("mk2")); Assert.IsFalse(c.CanBuy("mk2"));
-            Assert.IsFalse(c.Unlocked("winch")); Assert.IsFalse(c.Unlocked("rail")); Assert.IsFalse(c.Unlocked("mortar")); Assert.IsFalse(c.Unlocked("nanite"));
-            int extracted = 0;
-            for (int lv = 1; lv <= P.MaxLevel; lv++)
-            {
-                Extract(c); extracted = lv;
-                bool reachedTwo = extracted >= 1;   // reaching level 2 is what puts Mk2 on sale
-                Assert.AreEqual(reachedTwo, c.Unlocked("mk2"), $"mk2 after extracting {extracted}");
-                int winch = Math.Min(2, P.MaxLevel), rail = Math.Min(3, P.MaxLevel);
-                Assert.AreEqual(extracted >= winch, c.Unlocked("winch"), $"winch after extracting {extracted}");
-                Assert.AreEqual(extracted >= rail, c.Unlocked("rail"), $"rail after extracting {extracted}");
-                Assert.AreEqual(extracted >= rail, c.Unlocked("mortar"), $"mortar after extracting {extracted}");
-                Assert.IsFalse(c.Unlocked("nanite"), "nothing but a crate unlocks it");
-            }
-            Assert.IsNull(c.Buy("winch")); Assert.AreEqual("winch", c.FittedIn(Slot.ArmL));
+            Assert.IsNull(c.Buy("rail")); c.BeginRaid(); c.Lose();
+            Assert.IsTrue(c.Owns("rail")); Assert.AreEqual("rail", c.FittedIn(Slot.ArmR));
         }
 
         [Test]
-        public void ADeathNeverTakesABlueprintBack()
+        public void ANanitePartIsAPlainShopPart()
         {
-            var c = Fresh(1000);
-            for (int i = 0; i < Math.Min(3, P.MaxLevel); i++) Extract(c);
-            Assert.IsTrue(c.Unlocked("rail")); c.Lose();
-            Assert.IsTrue(c.Unlocked("rail"));
+            var c = Fresh(Parts.Price(Parts.Get("nanite"), P));
+            Assert.IsTrue(c.CanBuy("nanite")); Assert.IsNull(c.Buy("nanite")); Assert.AreEqual("nanite", c.FittedIn(Slot.Core));
         }
 
         [Test]
-        public void ASalvageCrateUnlocksTheCrateParts_ForGood_AndAnExtraOnePaysARefund()
+        public void AVersion2SaveWithASalvagedNaniteAndAnOwnedRail_LoadsWithTheSameLoadoutAndHash()
         {
-            var c = Fresh(0);
-            Assert.AreEqual("locked", c.Buy("nanite"));
-            Assert.AreEqual(0, c.GrantSalvage("nanite")); Assert.IsTrue(c.Unlocked("nanite"));
-            Assert.AreEqual(0, c.GrantSalvage("plasma"), "only crate parts come from a crate");
-            int price = Parts.Price(Parts.Get("nanite"), P);
-            c.Save.Bank = price; Assert.IsNull(c.Buy("nanite")); Assert.AreEqual(0, c.Save.Bank);
-            int refund = c.GrantSalvage("nanite");
-            Assert.AreEqual((int)Math.Round(price * P.SalvageRefund), refund); Assert.AreEqual(refund, c.Save.Bank);
+            var c = Fresh(P.MaxBank); c.Buy("rail"); c.Buy("nanite");
+            ulong want = c.ToLoadout().Hash(); int bank = c.Save.Bank;
+            var json = UnityEngine.JsonUtility.ToJson(c.Save).Replace("\"Version\":3", "\"Version\":2").Replace("\"NewIds\":[]", "\"Salvaged\":[\"nanite\"]");
+            StringAssert.Contains("\"Salvaged\":[\"nanite\"]", json);
+            var old = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); Assert.AreEqual(2, old.Version); old.Migrate();
+            Assert.AreEqual(CampaignSave.CurrentVersion, old.Version); Assert.IsNull(old.Validate(P));
+            var c2 = new Campaign(old, P);
+            Assert.IsTrue(c2.Owns("rail")); Assert.IsTrue(c2.Owns("nanite")); Assert.AreEqual("rail", c2.FittedIn(Slot.ArmR)); Assert.AreEqual("nanite", c2.FittedIn(Slot.Core));
+            Assert.AreEqual(want, c2.ToLoadout().Hash()); Assert.AreEqual(bank, old.Bank, "nothing refunded");
         }
 
         [Test]
-        public void TheExtractCarriesTheCrateIntoTheGarage()
+        public void ASaveRejectsANewMarkerThatIsNotAnItem()
         {
-            var c = Fresh(0);
-            c.Advance(new RaidResult { Scrap = 10, MaxArmor = 100, Crate = "nanite" });
-            Assert.IsTrue(c.Unlocked("nanite")); CollectionAssert.Contains(c.Save.Salvaged, "nanite");
-            Assert.IsNull(c.Save.Validate(P));
+            var s = CampaignSave.NewCampaign(7); s.NewIds.Add("supply"); s.NewIds.Add("slot3"); s.NewIds.Add("rail"); Assert.IsNull(s.Validate(P));
+            s.NewIds.Add("flux"); Assert.IsNotNull(s.Validate(P));
         }
-
-        [Test]
-        public void ASaveRejectsASalvagedPartThatIsNotACratePart()
-        {
-            var s = CampaignSave.NewCampaign(7); s.Salvaged.Add("plasma");
-            Assert.IsNotNull(s.Validate(P));
-        }
-    }
-
-    static class CampaignTestExt
-    {
-        public static void Salvage(this Campaign c, string id) => c.GrantSalvage(id);
     }
 }

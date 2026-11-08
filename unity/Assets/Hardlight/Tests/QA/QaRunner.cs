@@ -36,7 +36,7 @@ namespace Hardlight.Tests.QA
         static readonly string[][] Builds =
         {
             new[] { "shotgun", "strider", "cryo" }, new[] { "buster", "cryo" }, new[] { "slag", "shotgun" }, new[] { "fusion", "shotgun" },
-            // Pack A (QA pass 2026-11-03): blueprints unlock only from level 4 on, so these buy for real at level 5
+            // Pack A: every part is for sale from level 1 (GDD-D88), so the order no longer waits on a level; the buy is limited by the bank
             new[] { "rail", "vent", "mk2" }, new[] { "plasma", "mortar" }, new[] { "winch", "nanite", "mk2" }, new[] { "rail", "mortar", "mk3" },
         };
         static readonly byte[][] Hands = { new byte[] { 1, 4 }, new byte[] { 4, 1 } };   // the Netsight hand by seed (Supply and slot 3 are locked, GDD-D79)

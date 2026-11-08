@@ -14,7 +14,7 @@ namespace Metr0niks.Core
     [Serializable]
     public sealed class CampaignSave
     {
-        public const int CurrentVersion = 2;   // 2: Netsight levels, unlocks and open hand slots (GDD-D79)
+        public const int CurrentVersion = 3;   // 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88)
         public int Version = CurrentVersion;
         public int Bank;
         public List<OwnedPart> Owned = new List<OwnedPart>();
@@ -30,7 +30,10 @@ namespace Metr0niks.Core
         public bool[] NetUnlocked = { false, true, false, true, true, false };   // by power id: Blackout, Ping, Decoy true; Supply false (the unlock rule is open: only the dev command sets it)
         public int HandOpen = 2;                      // hand slots open, 2 or 3 (the third is locked; the unlock rule is open)
         public const int MaxHandOpen = 3;
-        public List<string> Salvaged = new List<string>();   // Crate-source parts a salvage crate has unlocked
+        // What a salvage crate gave that the garage has not shown yet: part ids, "supply", "slot3" (GDD-D88). Drives the "New" chip.
+        // A version 2 save's Salvaged list is no longer read (JsonUtility drops the field; owned parts stay owned).
+        public List<string> NewIds = new List<string>();
+        public const string NewSupply = "supply", NewSlot3 = "slot3";
 
         public static CampaignSave NewCampaign(int climbSeed)
         {
@@ -62,7 +65,7 @@ namespace Metr0niks.Core
                 if (o.Mk < 1 || o.Mk > 3) return $"{o.Id} Mk {o.Mk} out of range";
                 if (o.Wear < 0 || o.Wear > 1 || float.IsNaN(o.Wear)) return $"{o.Id} wear out of range";
             }
-            foreach (var id in Salvaged ?? new List<string>()) { var sp = Parts.Get(id); if (sp == null || sp.Source != PartSource.Crate) return $"salvaged part {id} is not a crate part"; }
+            foreach (var id in NewIds ?? new List<string>()) if (id != NewSupply && id != NewSlot3 && Parts.Get(id) == null) return $"new marker {id} is not an item";
             if (HandOpen < 2 || HandOpen > MaxHandOpen) return $"hand slots {HandOpen} out of range";
             if (NetMk == null || NetMk.Length != NetsightRules.IdCount) return "Netsight levels missing";
             if (NetUnlocked == null || NetUnlocked.Length != NetsightRules.IdCount) return "Netsight unlocks missing";
@@ -105,7 +108,7 @@ namespace Metr0niks.Core
                 for (int i = 0; i < Loadout.HandSize; i++) if (Hand[i] != 0 && (i >= HandOpen || !NetUnlocked[Hand[i]])) { Hand[i] = 0; closed = true; }
                 if (closed) Hand = Loadout.MigrateHand(Hand);
             }
-            if (Salvaged == null) Salvaged = new List<string>();
+            if (NewIds == null) NewIds = new List<string>();
             for (int i = 0; i < Fitted.Length; i++) if (Fitted[i] == "") Fitted[i] = null;
             // a part that moved slot (the plasma cutter went from Arm-R to Arm-L, 2026-11-02): fit it where it belongs, the starter back where it was
             for (int i = 0; i < Fitted.Length; i++)

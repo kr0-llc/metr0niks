@@ -198,7 +198,7 @@ namespace Hardlight.Runtime.Ui
             // the selected part: one plain line, then the one button
             var sel = Parts.Get(selected);
             Chips.text = ChipText(a, b);
-            line.text = sel == null ? $"<b>Empty</b>: nothing on the {SlotWords[(int)slot]}." : $"<b>{sel.Name}</b>: {(string.IsNullOrEmpty(sel.Verb) ? sel.Desc : sel.Verb)}" + (c.Unlocked(sel.Id) ? "" : $"  <color=#c07a10>{ItemInfo.SourceText(sel, c.Rules)}</color>");
+            line.text = sel == null ? $"<b>Empty</b>: nothing on the {SlotWords[(int)slot]}." : $"<b>{sel.Name}</b>: {(string.IsNullOrEmpty(sel.Verb) ? sel.Desc : sel.Verb)}";
             bool owned = selected == null || c.Owns(selected), fitted = c.FittedIn(slot) == selected;
             action.interactable = !fitted && (owned || c.CanBuy(selected));
             HlUi.SetText(action, ActionLabel(c, slot, selected));
@@ -257,12 +257,11 @@ namespace Hardlight.Runtime.Ui
             return null;
         }
 
-        // The one button says what it does: FITTED, FIT, LOCKED, BUY 79 or NEED 30 MORE.
+        // The one button says what it does: FITTED, FIT, BUY 79 or NEED 30 MORE.
         public static string ActionLabel(Campaign c, Slot slot, string id)
         {
             if (c.FittedIn(slot) == id) return "FITTED";
             if (id == null || c.Owns(id)) return "FIT";
-            if (!c.Unlocked(id)) return "LOCKED";
             int price = Parts.Price(Parts.Get(id), c.Rules);
             return c.Save.Bank >= price ? $"BUY {price}" : $"NEED {price - c.Save.Bank} MORE";
         }
@@ -358,7 +357,7 @@ namespace Hardlight.Runtime.Ui
             if (cardArt == null) HlUi.Label(pic.rectTransform, p == null ? "-" : Initials(p.Name), 20, HlUi.Ink0, Vector2.zero, new Vector2(60, 48), TextAnchor.MiddleCenter, true);
             var t = b.GetComponentInChildren<Text>(); t.alignment = TextAnchor.MiddleLeft; t.text = $"<b>{(p == null ? "Empty" : p.Name)}</b>";
             t.rectTransform.anchoredPosition = new Vector2(46, 0); t.rectTransform.sizeDelta = new Vector2(PW - 210, RowH - 10);
-            string state = fitted ? "fitted" : owned ? "owned" : !c.Unlocked(id) ? "<color=#c07a10>locked</color>" : s.Bank >= Parts.Price(p, c.Rules) ? $"<color=#ff4f9a><b>{Parts.Price(p, c.Rules)}</b></color>" : $"{Parts.Price(p, c.Rules)}";
+            string state = fitted ? "fitted" : owned ? "owned" : s.Bank >= Parts.Price(p, c.Rules) ? $"<color=#ff4f9a><b>{Parts.Price(p, c.Rules)}</b></color>" : $"{Parts.Price(p, c.Rules)}";
             HlUi.Label(b.transform, state, 22, HlUi.Dark, new Vector2((PW - 64) / 2 - 86, 0), new Vector2(110, RowH - 10), TextAnchor.MiddleRight);
             if (fitted && !sel) b.GetComponent<Image>().color = PInk.Hex("f6dfe8");
             return b;

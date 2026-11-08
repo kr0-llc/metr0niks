@@ -65,7 +65,6 @@ namespace Metr0niks.Core
 
         // ---- garage and economy
         public float PriceScale = 1.75f, UpgradeDmg = 0.1f, WearShare = 0.1f;
-        public float SalvageRefund = 0.5f;         // a salvage crate for a part you already have pays this share of its price
         public int MaxBank = 1000000;
         public int NetUpgrade2 = 35, NetUpgrade3 = 70;   // scrap to take a Netsight ability to Mk II and Mk III (GDD-D79)
         public float MechArmor = 100f;

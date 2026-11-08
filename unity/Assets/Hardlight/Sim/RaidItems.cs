@@ -298,10 +298,7 @@ namespace Hardlight.Sim
         void dropCrate(Enemy b)
         {
             if (b.Id != CarrierId || CarrierId <= 0) return;
-            var pool = Parts.OfSource(PartSource.Crate);
-            if (pool.Count == 0) return;
-            int pick = (int)(((long)Math.Abs(Seed) * 31 + LevelNo * 7 + b.Id) % pool.Count);
-            var c = new Crate { Id = ++CrateIds, Part = Parts.IndexOf(pool[pick].Id), X = b.X, Y = b.Y, Z = b.Z };
+            var c = new Crate { Id = ++CrateIds, Part = Parts.IndexOf("nanite"), X = b.X, Y = b.Y, Z = b.Z };
             Crates.Add(c);
             CarrierId = -1;
             Emit(HlEv.CrateDropped, c.Id, c.Part, c.X, c.Y, c.Z);

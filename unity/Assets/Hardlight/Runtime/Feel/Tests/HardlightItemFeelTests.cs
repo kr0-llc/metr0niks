@@ -98,16 +98,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheGarageShowsVerbLaneCostAndSource_AndSaysWhenAPartIsLocked()
+        public void TheGarageShowsVerbLaneAndCost_AndNoPartIsLocked()
         {
             var c = new Campaign(CampaignSave.NewCampaign(7));
             var rail = Parts.Get("rail"); var text = ItemInfo.Describe(rail, c);
             StringAssert.Contains(rail.Verb, text); StringAssert.Contains("Timing / Swarm", text);
-            StringAssert.Contains(Parts.Price(rail, c.Rules).ToString(), text); StringAssert.Contains("Blueprint: extract level 3", text);
-            StringAssert.Contains("LOCKED", text);
-            StringAssert.DoesNotContain("LOCKED", ItemInfo.Describe(Parts.Get("plasma"), c));
-            StringAssert.Contains("Salvage crate", ItemInfo.Describe(Parts.Get("nanite"), c));
-            StringAssert.Contains("Shop from level 2", ItemInfo.Describe(Parts.Get("mk2"), c));
+            StringAssert.Contains(Parts.Price(rail, c.Rules).ToString(), text);
+            foreach (var p in Parts.All) { StringAssert.DoesNotContain("LOCKED", ItemInfo.Describe(p, c), p.Id); StringAssert.DoesNotContain("Blueprint", ItemInfo.Describe(p, c), p.Id); }
         }
 
         [Test]
