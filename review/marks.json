@@ -712,6 +712,30 @@
       "rev": "17b46f92",
       "at": "2026-11-07T07:44:16.284Z",
       "done": false
+    },
+    "art-asset-042": {
+      "mark": "fix",
+      "note": "the ads can have words.",
+      "keep": [],
+      "rev": "3471df1f",
+      "at": "2026-11-07T22:18:38.317Z",
+      "done": false
+    },
+    "q-metrolab-magenta": {
+      "mark": "Magenta, bollards lit",
+      "note": "",
+      "keep": [],
+      "rev": "8d5fe58c",
+      "at": "2026-11-07T22:18:59.995Z",
+      "done": false
+    },
+    "q-metrolab-tags-words": {
+      "mark": "Tags are words: mural only",
+      "note": "words are ok.",
+      "keep": [],
+      "rev": "3c2cd9cb",
+      "at": "2026-11-07T22:19:19.956Z",
+      "done": false
     }
   }
 }
