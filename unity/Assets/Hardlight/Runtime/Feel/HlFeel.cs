@@ -180,7 +180,12 @@ namespace Hardlight.Runtime.Feel
             {
                 case HlEv.ChunkStage: Bursts.Emit(Burst.Shards, centre, cue.Count, Vector3.zero, size * 0.5f); break;
                 case HlEv.ChunkBroken:
-                    Bursts.Emit(Burst.Shards, centre, cue.Count + (int)(size * 4), Vector3.zero, size * 0.7f);
+                    {
+                        // fewer shards close to the local mech, so the burst does not bury it and the creak outline (GF-2)
+                        var lm = raid.Mechs[Mathf.Clamp(runner.LocalIdx, 0, raid.Mechs.Count - 1)];
+                        int n = CreakFeel.BrokenShards(cue.Count + (int)(size * 4), CreakFeel.BoxDistance(c, new Vector3(lm.X, lm.Y, lm.Z)));
+                        Bursts.Emit(Burst.Shards, centre, n, Vector3.zero, size * 0.7f);
+                    }
                     Bursts.CrackEdge(d, c);
                     Dressing.OnChunkGone(e.A);
                     break;

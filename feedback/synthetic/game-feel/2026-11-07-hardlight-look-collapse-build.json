@@ -1,0 +1,225 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-07-hardlight-look-collapse-build",
+  "date": "2026-11-07",
+  "mode": "build",
+  "brief": {
+    "question": "Fun gate for 'Hardlight playthrough fixes' (mech skin, floor debris rides falling floors, collapse warning, sniper from canon, enemy death burst at the enemy). Does it feel right?",
+    "change_ref": "5d2c938",
+    "evidence": ["art/hardlight/playtest/2026-11-07-look/", "BOARD.md verifier row (Editor Play mode by dev console, god and freeze)"],
+    "budget": { "max_findings": 12 },
+    "note": "The plan's Player moment and Fun criteria were trimmed from BOARD.md; graded against kr0's five asks and GDD Destruction and environment."
+  },
+  "inputs_read": [
+    { "path": "BOARD.md" },
+    { "path": "feedback/synthetic/2026-11-07-hardlight-playthrough-fixes-review.md" },
+    { "path": "feedback/synthetic/tech-artist/2026-11-07-mech-skin-sniper.md" },
+    { "path": "design/prototypes/hardlight-tdd.md" },
+    { "path": "design/gdd.md" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/CreakFeel.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/CreakFx.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/HlHud.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/HlTune.cs" },
+    { "path": "art/hardlight/playtest/2026-11-07-look/" },
+    { "path": "art/characters/rooftop-sniper/canon/turnaround-v1.jpg" }
+  ],
+  "verdict": "concerns",
+  "summary": "All five asks are met in stills: graphite and neon mech, sniper off its pad, burst at the dead walker, a deck that turns amber to red with cracks and takes its dressing down. Nothing blocks. Concerns: the only text warning ('Span coming down!') fires when the span already falls; the onset frame is buried in the caps' debris; red fill shares the enemy red; sound and motion unverified.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "medium",
+      "title": "\"Span coming down!\" arrives after the escape window, on ChunkFall, not on the creak",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/HlHud.cs", "line": 237, "quote": "case HlEv.ChunkFall: if (e.B == (int)ChunkKind.Span) Toast(\"Span coming down!\"); break;" },
+        { "path": "art/hardlight/playtest/2026-11-07-look/creak-4-falling.jpg", "quote": "The toast shows only in the falling frame; the amber and red frames (creak-2, creak-3) carry no text." },
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 20, "quote": "public const float SpanCreakTime = 1.2f" }
+      ],
+      "recommendation": "Move the words to the decision window: toast on ChunkCreak when CreakFx.DangerCount > 0 for the local mech (an action line such as 'Deck giving way: move!'), and keep or drop the fall toast. View-only, no Sim change.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "standing on a transit-deck span when its caps break",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "The screen said the span was coming down after I was already falling with it." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "item": "span creak", "seconds": 1.2 },
+          { "item": "other chunk creak", "seconds": 0.9 },
+          { "item": "reaction budget (read and decide)", "seconds": 0.25 },
+          { "item": "walk distance left in a span creak at 8 m/s", "metres": 7.6 },
+          { "item": "dash 22 m/s x 0.4 s", "metres": 8.8 }
+        ],
+        "knobs": [
+          { "param": "toast trigger for a span", "file": "unity/Assets/Hardlight/Runtime/HlHud.cs", "now": "HlEv.ChunkFall", "try": "HlEv.ChunkCreak when the local mech is on or under the piece" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "The warning's first frames are buried in the caps' break debris",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-07-look/creak-1-caps-break.jpg", "quote": "Dark shard cubes cover the centre and left third of the frame, over the mech; the amber outline is only a thin line under them." },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs", "line": 97, "quote": "case HlEv.ChunkBroken: return new Cue { Sound = Sfx.Crumble, Volume = 0.9f, Pitch = 1f, Burst = Burst.Shards, Count = 40, Trauma = 0.32f, World = true };" }
+      ],
+      "recommendation": "When a ChunkBroken is within a few metres of the camera and a creak starts on the local mech's piece the same frame, thin the near shards (fewer, smaller, or faded inside a camera radius) so the outline is readable from frame 1. Check by hand with a pillar shot rather than eval, where the break may be farther from the camera.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "the frame the caps break under my deck",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "Rocks flew everywhere and by the time I could see, the deck was red and already going." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 1 },
+        "knobs": [
+          { "param": "ChunkBroken shard Count near the camera", "file": "unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs", "now": "40", "try": "about 20 when within 6 m of the camera, or fade shards inside a 3 m camera sphere" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "low",
+      "title": "Red deck fill shares the government red and tints the whole lower screen",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-07-look/creak-3-warning-red.jpg", "quote": "The whole deck under the mech is filled pinkish red to the screen edge, with red outline bars; a red enemy tell on that surface would have little contrast." },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/CreakFeel.cs", "line": 21, "quote": "WarnRed = new Color(1f, 0.2f, 0.16f)" },
+        { "path": "design/gdd.md", "line": 439, "quote": "a loose piece creaks for 0.9 s and its ground footprint shades red before it falls" }
+      ],
+      "recommendation": "Keep the red (GDD rule) on the outline and the ground footprint, but cap the fill's alpha when the mech stands on the piece, so sniper lasers, drone flares and red enemies keep contrast. Check one capture of a creak with a sniper laser on screen.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "last 0.3 s of a span creak in a fight",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "The floor went red and I lost the sniper's laser in it." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "warn fill alpha while on the piece", "file": "unity/Assets/Hardlight/Runtime/Feel/CreakFx.cs", "now": "WarnAlpha 0.55 to 1 of the fill", "try": "fill capped near 0.35, outline unchanged" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "The collapse warning's sound and shake are unverified; only stills exist",
+      "evidence": [
+        { "path": "BOARD.md", "line": 222, "quote": "Not verified: a creak reached by shooting supports by hand (caps broken by eval), creak audio by ear, co-op deaths on P2-P4, sniper hop or crouch in motion, GPU cost." },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/CreakFeel.cs", "line": 19, "quote": "public const float GroanAt = 0.45f, SnapAt = 0.85f;" }
+      ],
+      "recommendation": "Verifier: one short video of a creak from a pillar shot by hand, with sound, F8 off; confirm the onset creak, the groan at 0.45 and the snap at 0.85 are heard over a firefight, and that the 0.26 trauma does not smear the outline. Rerun game-feel on that clip.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "creak onset to snap",
+        "dimension": "feedback_juice",
+        "risk": { "type": "frustration", "player_moment": "Nothing told my ears the deck was going; I was watching the enemy." },
+        "rubric": { "readable": 2, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "beat": "onset creak and dust", "progress": 0.0, "trauma": 0.26 },
+          { "beat": "groan", "progress": 0.45 },
+          { "beat": "snap", "progress": 0.85, "trauma": 0.48 },
+          { "beat": "fall", "progress": 1.0, "trauma": 0.52 }
+        ],
+        "knobs": [],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "low",
+      "title": "Enemy death burst now lands on the dead walker (ask met)",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-07-look/death-burst-at-enemy.jpg", "quote": "Smoke puff and red and black cubes at the crosshair where the walker stood, about 30 m out; nothing at the mech's feet." },
+        { "path": "BOARD.md", "line": 222, "quote": "a walker killed 30 m from the mech bursts where it stood, nothing at the mech's feet" }
+      ],
+      "recommendation": "None for the ask. Keep the at-the-event test. A co-op check of a partner's mech death (MechDead uses the event position per reviewer round 2) is still open.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "a kill at range",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "(fixed) The explosion went off at my feet, not on the thing I killed." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "low",
+      "title": "Mech skin reads graphite and neon from the chase view; other pilots' colours unseen",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-07-look/mech-after-back.jpg", "quote": "Dark graphite plates, pink rim and shoulder, two cyan back vents; against mech-before-back.jpg, which is one pink-mauve tone." },
+        { "path": "feedback/synthetic/tech-artist/2026-11-07-mech-skin-sniper.md", "line": 14, "quote": "Neon by pilot: P1 pink tags and cyan lamps, P2 cyan and pink, P3 all pink, P4 all cyan | Closed (tested). Not seen in a co-op capture." }
+      ],
+      "recommendation": "Ask met for P1. Before calling co-op done, one two-pilot capture to confirm P1 and P2 are told apart at 30 m (the main readability gain of per-pilot neon). The committed vent size 0.28 has not been recaptured (captured at 0.34).",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "garage and every chase-view second of a raid",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "(fixed) My mech was a pink blob; now it looks like stolen kit." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "TripoRig.VentSize", "file": "unity/Assets/Hardlight/Runtime/TripoRig.cs", "now": "0.28 (uncaptured)", "try": "0.34 as captured, if the back reads weaker" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "low",
+      "title": "Sniper reads as a red government shooter at range; head still off canon in the capture",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-07-look/sniper-after-front.jpg", "quote": "Red pauldrons, thighs and knees, twin barrels, a bright laser from the muzzle; the head is a dark box with two visible eyes under a flat red crest." },
+        { "path": "art/characters/rooftop-sniper/canon/turnaround-v1.jpg", "quote": "Canon: T-shaped hammer head, three red eyes in a triangle, crest rising above; long thin twin-barrel rifle." },
+        { "path": "art/hardlight/playtest/2026-11-07-look/sniper-after-far.jpg", "quote": "On a roof at range: red silhouette and yellow marker read; grey dust blobs around its feet hide the legs." }
+      ],
+      "recommendation": "Gameplay read is fine: red body plus the muzzle laser tell. Recapture after 9296a8f (hammer head) so kr0 judges the final head; check whether the grey blobs at the feet are landing dust that lingers, since they hide the crouch tell before a hop.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "minute",
+        "beat": "spotting a rooftop sniper during a wave",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "(mostly fixed) The sniper looked like a toy on a stand." },
+        "rubric": { "readable": 2, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "low",
+      "title": "Falling deck carries its dressing and lands as rubble; the payoff beat looks right",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-07-look/creak-5-landed.jpg", "quote": "Broken slabs and light chunks on the street, pillars standing, scrap 8 to 10; no props left hanging where the deck was." },
+        { "path": "BOARD.md", "line": 222, "quote": "the AC units ride the deck down and it lands as rubble" }
+      ],
+      "recommendation": "Ask met on stills. The ride down itself is only seen in one frame (creak-4); a clip of the fall would confirm nothing pops or lags behind the deck.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "minute",
+        "beat": "drop a walkway",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "(fixed) Trash hung in the air where the floor used to be." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [],
+        "basis": "capture"
+      }
+    }
+  ],
+  "not_checked": [
+    "Any sound by ear (creak, groan, snap, landing boom, death burst).",
+    "Motion: shake level during a creak, the sniper's hop, crouch, landing and Blackout slump (no video).",
+    "Co-op: a partner's creak warning, partner death bursts on P2-P4, per-pilot neon at range.",
+    "A creak reached by shooting pillars by hand (minute loop: does the player who drops a walkway on enemies also get a fair warning for themselves).",
+    "Damage taken by a mech riding a span down versus standing under it (GDD Landing rule) and how that feels.",
+    "Raid and campaign pacing: unchanged by this slice.",
+    "GPU cost of the skin shader and creak overlays.",
+    "Plan Player moment and Fun criteria lines: not on BOARD.md for this slice (trimmed), so graded against kr0's five asks."
+  ]
+}

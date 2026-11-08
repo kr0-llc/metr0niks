@@ -234,7 +234,6 @@ namespace Hardlight.Runtime
                 case HlEv.WaveStart: if (e.A == 1) { tipDismissed = false; tipForce = false; } Toast(e.A == RulesProfile.Default.Waves.Length ? "Final wave" : $"Wave {e.A}"); break;
                 case HlEv.WaveCleared: Toast(e.A > RulesProfile.Default.Waves.Length ? "Overtime cleared: extracting" : e.A == RulesProfile.Default.Waves.Length ? "Wave 5 cleared" : $"Wave {e.A} cleared"); break;
                 case HlEv.Overheat: Toast("Overheated: guns locked"); break;
-                case HlEv.ChunkFall: if (e.B == (int)ChunkKind.Span) Toast("Span coming down!"); break;
                 case HlEv.EnemySpawn: if (e.V > 0) Toast("Elite walker inbound"); break;
                 case HlEv.EnemyOff:
                     if (Hardlight.Runtime.Feel.OffLook.HintDue(PlayerPrefs.GetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 0) == 1, e.B))
@@ -269,6 +268,9 @@ namespace Hardlight.Runtime
         }
 
         void Toast(string s) { toast.text = s; toastT = 2.2f; }
+
+        // The collapse warning's line (CreakFx): shown as the creak starts under or over the local mech, inside the escape window.
+        public void CollapseWarning(string s) => Toast(s);
 
         public void Tick(Raid r, int idx, Camera cam, Vector3 aim, bool autopilot, float alpha = 0)
         {

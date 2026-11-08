@@ -144,6 +144,29 @@ namespace Hardlight.Tests
             Assert.LessOrEqual(GroundTells.MaxCreakShades + 2, GroundTells.MaxTells);
         }
 
+        // ---- game-feel round (GF-1..3)
+
+        [Test]
+        public void TheWarningLineTellsTheMechOnThePieceToGetOff()
+        {
+            StringAssert.Contains("get off", CreakFeel.WarningLine(ChunkKind.Span, true));
+            StringAssert.Contains("dash clear", CreakFeel.WarningLine(ChunkKind.Block, false));
+        }
+
+        [Test]
+        public void TheFillStaysFaintWhileTheMechStandsOnThePiece()
+        {
+            Assert.LessOrEqual(CreakFeel.FillAlpha(1f, 1f, true), CreakFeel.FillOnMax);
+            Assert.Greater(CreakFeel.FillAlpha(1f, 1f, false), CreakFeel.FillOnMax);
+        }
+
+        [Test]
+        public void ABrokenChunkThrowsFewerShardsCloseToTheMech()
+        {
+            Assert.Less(CreakFeel.BrokenShards(60, 2f), 30);
+            Assert.AreEqual(60, CreakFeel.BrokenShards(60, CreakFeel.ShardsFull));
+        }
+
         // ---- where the mech is
 
         static (Chunk span, int x, int z) TopOfASpan()

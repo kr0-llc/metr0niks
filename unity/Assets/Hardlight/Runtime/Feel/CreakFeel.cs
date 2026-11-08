@@ -22,6 +22,23 @@ namespace Hardlight.Runtime.Feel
 
         public enum Beat : byte { None, Groan, Snap }
 
+        // The line shown once per creak when the local mech is on the piece or under it (game-feel GF-1: during the creak, not at the fall).
+        public static string WarningLine(ChunkKind k, bool on) =>
+            on ? (k == ChunkKind.Span ? "Span giving way: get off!" : "Floor giving way: get off!")
+               : (k == ChunkKind.Span ? "Span coming down: dash clear!" : "Coming down: dash clear!");
+
+        // The warning fill's opacity. Standing on the piece the fill is under the lens and spreads over the lower screen, so it
+        // is capped low (GF-3: no red wash); the outline carries the warning. Under it, on the street, it may be stronger.
+        public const float FillOnMax = 0.08f, FillUnderMax = 0.28f;
+        public static float FillAlpha(float progress, float outlineAlpha, bool on) =>
+            Mathf.Min(on ? FillOnMax : FillUnderMax, (0.1f + 0.18f * Mathf.Clamp01(progress)) * Mathf.Clamp01(outlineAlpha));
+
+        // How many of a broken chunk's shards to throw, by distance from the local mech (GF-2): a third close by, so the
+        // burst cannot bury the mech and the new outline at the creak start; all of them from 30 m on.
+        public const float ShardsNear = 10f, ShardsFull = 30f, ShardsNearShare = 0.35f;
+        public static int BrokenShards(int count, float metres) =>
+            Mathf.Max(1, Mathf.RoundToInt(count * Mathf.Lerp(ShardsNearShare, 1f, Mathf.InverseLerp(ShardsNear, ShardsFull, metres))));
+
         // How long this kind of chunk creaks in all (the sim's rule, read only).
         public static float Total(ChunkKind k) => k == ChunkKind.Span ? Mathf.Max(HlTune.CreakTime, HlTune.SpanCreakTime) : HlTune.CreakTime;
 

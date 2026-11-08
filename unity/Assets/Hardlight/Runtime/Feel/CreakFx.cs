@@ -20,7 +20,7 @@ namespace Hardlight.Runtime.Feel
 
         sealed class Track
         {
-            public int Id; public float Prev; public float DustT; public bool Shown;
+            public int Id; public float Prev; public float DustT; public bool Shown, Warned;
             public LineRenderer[] Lines; public Vector3[][] Path;
         }
         sealed class Warn { public GameObject Go; public LineRenderer Line; public MeshRenderer Fill; public Material Mat; public float Phase; }
@@ -47,7 +47,7 @@ namespace Hardlight.Runtime.Feel
             if (raid == null || e.A < 0 || e.A >= raid.District.Chunks.Count) return;
             foreach (var t in tracks) if (t.Id == e.A) return;
             var tr = freeTracks.Count > 0 ? freeTracks.Pop() : new Track();
-            tr.Id = e.A; tr.Prev = 0f; tr.DustT = 0.05f; tr.Shown = false;
+            tr.Id = e.A; tr.Prev = 0f; tr.DustT = 0.05f; tr.Shown = false; tr.Warned = false;
             tracks.Add(tr);
         }
 
@@ -117,7 +117,8 @@ namespace Hardlight.Runtime.Feel
                     }
                 }
                 t.Prev = p;
-                if (danger && warnUsed < MaxWarn) ShowWarn(warnUsed++, c, on ? c.MaxY + 1.08f : m.Y + 0.12f, p, reduced, dt);
+                if (live && danger && !t.Warned) { t.Warned = true; if (runner.Hud != null) runner.Hud.CollapseWarning(CreakFeel.WarningLine(c.Kind, on)); }   // once per creak
+                if (danger && warnUsed < MaxWarn) ShowWarn(warnUsed++, c, on ? c.MaxY + 1.08f : m.Y + 0.12f, p, reduced, dt, on);
 
                 bool show = shown.Contains(t.Id);
                 if (!show) { if (t.Shown) Hide(t); continue; }
@@ -223,7 +224,7 @@ namespace Hardlight.Runtime.Feel
 
         // ---- the warning outline (and a faint fill) on the piece the mech is on, or on the street under the piece above it
 
-        void ShowWarn(int i, Chunk c, float y, float progress, bool reduced, float dt)
+        void ShowWarn(int i, Chunk c, float y, float progress, bool reduced, float dt, bool on)
         {
             var w = warns[i] ??= NewWarn();
             if (!w.Go.activeSelf) { w.Go.SetActive(true); w.Phase = 0f; }
@@ -239,7 +240,7 @@ namespace Hardlight.Runtime.Feel
             w.Line.widthMultiplier = 0.45f + 0.2f * progress;
             w.Fill.transform.position = new Vector3((x0 + x1) * 0.5f, y - 0.02f, (z0 + z1) * 0.5f);
             w.Fill.transform.localScale = new Vector3(x1 - x0, 1f, z1 - z0);
-            var fc = col; fc.a = (0.1f + 0.18f * progress) * a; w.Mat.color = fc;
+            var fc = col; fc.a = CreakFeel.FillAlpha(progress, a, on); w.Mat.color = fc;
         }
 
         void HideWarns(int from) { for (int i = from; i < MaxWarn; i++) if (warns[i] != null && warns[i].Go.activeSelf) warns[i].Go.SetActive(false); }
