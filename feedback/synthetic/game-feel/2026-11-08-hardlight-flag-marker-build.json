@@ -1,0 +1,210 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-08-hardlight-flag-marker-build",
+  "date": "2026-11-08",
+  "mode": "build",
+  "brief": {
+    "path": "feedback/synthetic/game-feel/briefs/2026-11-08-hardlight-flag-marker-build.yaml",
+    "change_ref": "842a2c8",
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "feedback/synthetic/game-feel/briefs/2026-11-08-hardlight-flag-marker-build.yaml" },
+    { "path": "BOARD.md#middle-click-callout-marker-plan-2026-11-08" },
+    { "path": "decisions/gdd-decisions.md#GDD-D91" },
+    { "path": "feedback/synthetic/2026-11-08-hardlight-flag-marker-review.md" },
+    { "path": "unity/Assets/Hardlight/Runtime/Flags/FlagBoard.cs", "sha": "842a2c8" },
+    { "path": "unity/Assets/Hardlight/Runtime/Feel/FlagView.cs", "sha": "842a2c8" },
+    { "path": "unity/Assets/Hardlight/Runtime/Ui/NetsightScreen.cs", "sha": "842a2c8" },
+    { "path": "art/hardlight/flag/flag-verify.png" },
+    { "path": "art/hardlight/flag/flag-solo.png" },
+    { "path": "art/hardlight/flag/flag-netsight-map.png" }
+  ],
+  "verdict": "concerns",
+  "summary": "Concerns, no block. Solo Flag is instant and readable in captures (Here 69 m, Enemy 19/54 m) and never looks like Ping. Unseen: the co-op moment itself (partner colour, delayed echo, chirp by ear). Fix first: the 3 m own-flag removal eats a flag in a drone pack; two pilots on one target stack into one pin; no middle-click hint in the HUD strip.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "medium",
+      "title": "Clicking near my own flag removes it: in a drone pack the second click takes the first flag off",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Flags/FlagBoard.cs", "line": 184, "quote": "bool same = (kind != FlagKind.Here && f.Kind == kind && f.TargetId == id) || D3(f.X - x, f.Y - y, f.Z - z) <= NearRemove * NearRemove;" },
+        { "path": "unity/Assets/Hardlight/Runtime/Flags/FlagBoard.cs", "line": 39, "quote": "public const float NearRemove = 3f, AimSnap = 2.5f, MapSnap = 4f;" },
+        { "path": "art/hardlight/flag/flag-verify.png", "quote": "Two drones hover side by side, rotor to rotor, left of the HERE 69 M flag: the kind of pair the 3 m rule treats as one spot." }
+      ],
+      "recommendation": "Keep removal for Here-on-Here only; an Enemy or Pod press on a different target never removes; a press on the same target refreshes its 8 s instead of removing (remove only on a second press within ~0.5 s). The rule text in GDD-D91 goes to kr0 with the mark.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "second",
+        "beat": "flagging a second drone in a pack, or re-flagging a sniper to keep the mark up",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I flagged the second drone and my first flag vanished; I clicked the sniper again to keep it up and it went away." },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "case": "Enemy press on another enemy within 3 m of my Enemy flag", "now": "removes mine, places nothing", "want": "places a flag" },
+          { "case": "Enemy press on my flagged enemy", "now": "removes", "want": "refresh to 8 s (remove on quick double press)" },
+          { "case": "Here press within 3 m of my Here", "now": "removes", "want": "removes (kept)" }
+        ],
+        "knobs": [
+          { "param": "NearRemove applies to", "file": "unity/Assets/Hardlight/Runtime/Flags/FlagBoard.cs", "now": "any kind, 3 m", "try": "Here to Here only" },
+          { "param": "same-target press", "file": "unity/Assets/Hardlight/Runtime/Flags/FlagBoard.cs", "now": "Removed", "try": "refresh PlacedTick; Removed only within 30 ticks of the last press" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "Both pilots flag the same enemy: the two pins draw on one point and one colour hides the other",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/FlagView.cs", "line": 139, "quote": "var sp = cam.WorldToScreenPoint(p.Shown + Vector3.up * lift);" },
+        { "path": "unity/Assets/Hardlight/Runtime/Flags/FlagBoard.cs", "line": 183, "quote": "if (f.Slot != slot || (echoing ? hidden.Contains(f.Serial) : f.Echo)) continue;" }
+      ],
+      "recommendation": "Answering a partner's flag by flagging the same target is the natural co-op reply. Offset pins that share a target (or sit within ~40 px) sideways by slot, or draw one diamond split orange and cyan with both words, so 'whose flag' and 'we both see it' read.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "second",
+        "beat": "partner answers my Enemy flag on the rooftop sniper",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I flagged the sniper too and only one diamond is there: did my partner's flag go, or mine?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "co-located pin offset", "file": "unity/Assets/Hardlight/Runtime/Feel/FlagView.cs", "now": "0 px", "try": "+/-32 px x by slot when two pins share TargetId or sit within 40 px" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "low",
+      "title": "World pins sit on the reticle and on the enemy's yellow marker",
+      "evidence": [
+        { "path": "art/hardlight/flag/flag-solo.png", "quote": "The HERE 30 M diamond sits inside the crosshair ring; the ENEMY 19 M words overlap the yellow inverted-triangle marker over the drone." },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/FlagView.cs", "line": 20, "quote": "const float StemLen = 38f, Diamond = 54f, Lift = 30f, MapHide = 0.3f;" }
+      ],
+      "recommendation": "Fade my own pins to about 0.45 opacity while they are within ~70 px of the reticle (never a partner's). Lift the Enemy words clear of the existing enemy marker (or tuck the marker under the stem).",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "second",
+        "beat": "aiming at the spot I just flagged",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "My own flag is sitting in my crosshair while I try to shoot past it." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "own-pin alpha near reticle", "file": "unity/Assets/Hardlight/Runtime/Feel/FlagView.cs", "now": "1.0", "try": "0.45 within 70 px of screen centre" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "Netsight map flags are small and their words collide with pod labels and drone pictograms",
+      "evidence": [
+        { "path": "art/hardlight/flag/flag-netsight-map.png", "quote": "Top flag: orange diamond and 'Enemy' over the drone, its word overlapping 'REPAIR READY'; right flag: 'Enemy' over a red-orange drone pictogram, the same hue, among gold Ping dashes." },
+        { "path": "unity/Assets/Hardlight/Runtime/Ui/NetsightScreen.cs", "line": 416, "quote": "Place(mk, new Vector3(f.X, f.Y + 3f, f.Z), 34f, col, now);" }
+      ],
+      "recommendation": "Map diamond to about 44 px with the ink outline the world words have; put the word beside the diamond, not under it, and draw flags over pod labels. The P1 orange on red-orange drones is the weakest contrast: an ink ring around the diamond (not a coloured ring, so never Ping's) would help.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "minute",
+        "beat": "planning on the Netsight map, a flag on a drone near a pod",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I opened the map to see what my partner flagged and could not tell the flag from the drones." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "map flag size", "file": "unity/Assets/Hardlight/Runtime/Ui/NetsightScreen.cs", "now": "34 px", "try": "44 px" },
+          { "param": "map flag label offset", "file": "unity/Assets/Hardlight/Runtime/Ui/NetsightScreen.cs", "now": "under the diamond", "try": "right of the diamond, ink outline" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "The raid HUD never says middle click flags: a partner who skips the map never learns it",
+      "evidence": [
+        { "path": "art/hardlight/flag/flag-verify.png", "quote": "Bottom strip: WASD WALK, MOUSE AIM, LMB MINIGUN, RMB HOLD..., SHIFT DASH, SPACE JETS, F9 AUTOPILOT, ESC PAUSE; no middle-click entry." },
+        { "path": "feedback/synthetic/2026-11-08-hardlight-flag-marker-review.md", "line": 34, "quote": "The bottom control strip has no \"MMB flag\" hint (`HlHud` was not claimed). A solo player only learns the key from the map hint." }
+      ],
+      "recommendation": "Take J-7 from design/proposals.md in the next HlHud claim: add 'MIDDLE FLAG' to the strip. The player moment needs the partner to flag back, not only to see flags.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "campaign",
+        "beat": "a new partner's first co-op raid",
+        "dimension": "agency",
+        "risk": { "type": "disengagement", "player_moment": "My partner sees my flags all raid but never sends one back: they never found the key." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "HUD control strip entry", "file": "unity/Assets/Hardlight/Runtime/HlHud.cs", "now": "absent", "try": "MIDDLE FLAG after MOUSE AIM" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "low",
+      "title": "Chirp cadence: one per 0.25 s per pilot can nag, and one shared 0.12 s gate can swallow the partner's",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Flags/FlagBoard.cs", "line": 38, "quote": "public const int Life = 480, PerPilot = 3, RepeatGap = 15, FrameGap = 7, EchoWait = 45;" },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/FlagView.cs", "line": 406, "quote": "if (volume <= 0f || now - lastChirp < ChirpGap) { volume = 0f; return false; }" }
+      ],
+      "recommendation": "Keep the place rate but soften repeats: a pilot's chirp within ~0.6 s of their last one plays at half volume (or the single blip), and gate per slot so a partner's flag that lands with mine still chirps. Needs kr0's ear (J-5) next to Ping before any number moves.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "second",
+        "beat": "a pilot spam-clicks a target to get attention",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "My partner hammers middle click and the chirp turns into an alarm I tune out." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "input": "one pilot spam-clicking", "chirps_per_s_now": 4, "try": "1 full + quieter repeats" },
+          { "input": "both pilots spam-clicking", "chirps_per_s_now": "up to 8", "try": "per-slot gate" }
+        ],
+        "knobs": [
+          { "param": "per-pilot repeat chirp volume", "file": "unity/Assets/Hardlight/Runtime/Feel/FlagView.cs", "now": "0.42 every time", "try": "0.21 within 0.6 s of that pilot's last chirp" },
+          { "param": "ChirpGap scope", "file": "unity/Assets/Hardlight/Runtime/Feel/FlagView.cs", "now": "one gate for all slots", "try": "one gate per slot" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "low",
+      "title": "A partner's cyan flag on the screen edge shares colour and shape family with the cyan pod arrows",
+      "evidence": [
+        { "path": "art/hardlight/flag/flag-verify.png", "quote": "Right edge: a cyan inked triangle arrow with '77 M', the pod arrow; a P2 flag's edge arrow is also cyan with metres." },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/FlagView.cs", "line": 437, "quote": "PodWatch.EdgeArrow(screen, w, h, EdgeMargin * h / 1080f, out pos, out angle);" }
+      ],
+      "recommendation": "Check in the two-build run. The flag keeps its diamond and word on the edge and sits on a different ring (92 vs 190 px), which may be enough; if the host misreads it, give the flag's edge arrow an ink fill with a cyan rim so it reads as a different family from the solid pod arrows.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "minute",
+        "beat": "host sees the guest's off-screen flag while pods are landing",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I turned for what I thought was a pod and it was my partner's flag." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "flag edge arrow fill", "file": "unity/Assets/Hardlight/Runtime/Feel/FlagView.cs", "now": "owner colour", "try": "ink fill, owner-colour rim" }
+        ],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "The player moment itself: no two-build co-op run, so partner colour, the partner's quieter chirp (0.26, pitch 0.94), the echo under real delay and the review's N-3 stall check are unseen.",
+    "The chirp by ear, next to Ping's cast (J-5, for kr0).",
+    "Readability at 100 m: the farthest captured flag is 69 m (screen-space 54 px diamond, so it should hold; not shown).",
+    "An off-screen edge arrow in a capture (none of the three shows one).",
+    "Three flags per pilot (six on screen) in a crowded fight; Crate kind in play.",
+    "A real middle click by a person (the PlayMode test drives the button; the play check called HlInput.PressFlag).",
+    "Reduced effects (F8) pop and burst."
+  ]
+}
