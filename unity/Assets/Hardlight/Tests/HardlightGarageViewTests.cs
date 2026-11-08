@@ -138,6 +138,34 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void InCoop_TheSharedNote_ReadsTheLobbysSeedAndLevel_NotTheSave()
+        {
+            var g = new GameObject("game").AddComponent<HlGame>();
+            try
+            {
+                g.Campaign = new Campaign(CampaignSave.NewCampaign(7));
+                var s = GarageScreen.Create(g);
+                int seed = 1; while (LevelPlan.For(seed, 4).Contract == g.Campaign.PlanFor(g.ChosenSeed).Contract) seed++;   // a lobby plan that differs from the save's
+                s.LobbySource = () => (seed, 4);
+                s.Refresh();
+                Assert.AreEqual(LevelPlan.Name(LevelPlan.For(seed, 4).Contract), s.NoteName);
+                StringAssert.Contains($"+{LevelPlan.Pay(g.Campaign.Rules, 4)} scrap each", s.NotePay);
+            }
+            finally { Object.DestroyImmediate(g.gameObject); }
+        }
+
+        [Test]
+        public void ThePowerAndWeightChips_ShowOnlyWhatThePartChanges()
+        {
+            var now = Loadout.Starter().Derive(RulesProfile.Default);
+            var shotgun = Loadout.Starter(); shotgun.Fitted[(int)Slot.ArmR] = "shotgun";
+            Assert.AreEqual("+10 POWER   +4 WEIGHT", GarageScreen.ChipText(now, shotgun.Derive(RulesProfile.Default)));
+            var cryo = Loadout.Starter(); cryo.Fitted[(int)Slot.Shoulder] = "cryo";
+            Assert.AreEqual("+8 WEIGHT", GarageScreen.ChipText(now, cryo.Derive(RulesProfile.Default)));
+            Assert.AreEqual("", GarageScreen.ChipText(now, now));
+        }
+
+        [Test]
         public void EverySlotIcon_IsDrawn()
         {
             foreach (Slot sl in System.Enum.GetValues(typeof(Slot))) Assert.IsNotNull(SlotIcons.For(sl), sl.ToString());
