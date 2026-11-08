@@ -96,18 +96,18 @@ namespace Hardlight.Runtime
             PInk.Cyl(hips, new Vector3(0, 1.02f, 0.02f), 0.1f, 0.26f, dark);
             for (int k = 0; k < 3; k++) PInk.Cyl(hips, new Vector3(0, 0.95f + k * 0.07f, 0.02f), 0.16f, 0.03f, gm);
             head = PInk.Pivot(hips, "head", new Vector3(0, 1.14f, 0.03f));
-            // gunmetal face block with side lobes; the red crest sits on it (overlapping, no gap), swept back; three big red eyes stand
-            // proud of the face so their glow reads (review round 1: the old ones were buried in the face box)
-            PInk.Box(head, new Vector3(0, 0.13f, 0.02f), new Vector3(0.32f, 0.28f, 0.3f), gm);                     // face
-            foreach (var s in new[] { -1, 1 }) PInk.Ball(head, new Vector3(s * 0.18f, 0.12f, 0.05f), new Vector3(0.17f, 0.17f, 0.22f), gm);   // side lobes
-            PInk.Box(head, new Vector3(0, 0.33f, -0.06f), new Vector3(0.38f, 0.2f, 0.48f), red);                    // red crest, seated on the face
-            PInk.Box(head, new Vector3(0, 0.37f, -0.3f), new Vector3(0.3f, 0.14f, 0.12f), red, new Vector3(-15, 0, 0));   // its swept-back tail
-            PInk.Box(head, new Vector3(0, 0.235f, 0.02f), new Vector3(0.34f, 0.03f, 0.31f), deep);                 // seam where crest meets face
+            // the hammer head (canon side view): a wide gunmetal block running back from the face, with round lobes at the sides,
+            // and the red crest swept back along its top as part of the same silhouette, rising to a fin at the back
+            PInk.Box(head, new Vector3(0, 0.13f, -0.06f), new Vector3(0.44f, 0.26f, 0.52f), gm);                   // hammer block
+            foreach (var s in new[] { -1, 1 }) PInk.Ball(head, new Vector3(s * 0.23f, 0.12f, 0.03f), new Vector3(0.18f, 0.2f, 0.28f), gm);   // side lobes
+            PInk.Box(head, new Vector3(0, 0.29f, -0.1f), new Vector3(0.4f, 0.12f, 0.56f), red, new Vector3(-6, 0, 0)); // red crest along the top
+            PInk.Box(head, new Vector3(0, 0.33f, -0.36f), new Vector3(0.3f, 0.14f, 0.18f), red, new Vector3(-22, 0, 0));   // swept-back fin
+            PInk.Box(head, new Vector3(0, 0.235f, 0.205f), new Vector3(0.34f, 0.05f, 0.04f), deep);                // brow where crest meets face
             var lens = host.RM(Pal.GovGlow, true); lens.SetColor("_EmissionColor", Pal.GovGlow * 4f);              // brighter than the trim lights
-            PInk.Cyl(head, new Vector3(0, 0.14f, 0.17f), 0.17f, 0.04f, black, new Vector3(90, 0, 0));              // eye socket
-            PInk.Ball(head, new Vector3(0, 0.14f, 0.2f), Vector3.one * 0.13f, lens);                               // three big red eyes
-            foreach (var s in new[] { -1, 1 }) PInk.Ball(head, new Vector3(s * 0.19f, 0.11f, 0.19f), Vector3.one * 0.11f, lens);
-            lamp = PInk.Ball(head, new Vector3(0, 0.5f, -0.3f), Vector3.one * 0.08f, host.RM(Pal.GovGlow, true)).transform;   // a slow red pulse on the crest so it can be found
+            PInk.Cyl(head, new Vector3(0, 0.13f, 0.2f), 0.17f, 0.04f, black, new Vector3(90, 0, 0));              // eye socket
+            PInk.Ball(head, new Vector3(0, 0.13f, 0.23f), Vector3.one * 0.13f, lens);                               // three big red eyes
+            foreach (var s in new[] { -1, 1 }) PInk.Ball(head, new Vector3(s * 0.24f, 0.12f, 0.17f), Vector3.one * 0.11f, lens);
+            lamp = PInk.Ball(head, new Vector3(0, 0.43f, -0.42f), Vector3.one * 0.08f, host.RM(Pal.GovGlow, true)).transform;   // a slow red pulse on the crest so it can be found
 
             // the rifle: grip at the pivot, +Z forward; stock, receiver with its red light, scope, twin barrels, muzzle
             gun = PInk.Pivot(hips, "Gun", GunRest);
