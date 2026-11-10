@@ -8,15 +8,15 @@ Build Metr0niks in Unity (`unity/Assets/Hardlight`, shared rules in `unity/Asset
 
 ## Next for the crew
 
-The master plan is [design/plans/2026-11-08-hardlight-plan.md](design/plans/2026-11-08-hardlight-plan.md): eleven workstreams, each its own thread with its own files. **Approved by kr0 2026-11-10 with changes** (K added, runs last; marks in `feedback/human/2026-11-10-review-desk-marks.md`). A, B, C1 with tips, F verify, G (revive plan, Tandem), H, I, J are cleared.
+The master plan is [design/plans/2026-11-08-hardlight-plan.md](design/plans/2026-11-08-hardlight-plan.md): eleven workstreams, each its own thread with its own files. **Approved by kr0 2026-11-10 with changes** (K added, runs last; marks in `feedback/human/2026-11-10-review-desk-marks.md`). kr0's thread answers the same day cleared the rest: GDD-D101 accepted (D), D99's cast meter dropped and GDD-D100 accepted (E), GDD-D97 accepted as changed (built in D); all four folded into the GDD. A to J are cleared, in the plan's order; K runs last.
 
 | Task | Who | Notes |
 | --- | --- | --- |
 | A. Fix pass: HUD footer from the loadout, snipers off-sync, State-red orbs, map hides the street HUD, overlaps, title 0, repair pod 40%, missing `.meta` files | implementer, reviewer, verifier | Cleared. Owns `HlHud.cs`, `RulesProfile.cs`, `PauseScreen.cs` |
 | B. Readable threats: walker ram wind-up, sniper lock, Bulwark bash (views only) | tech-artist, juicer, reviewer, verifier, playtester | Cleared |
-| C. First raid and garage clarity (plan below), tips at important moments, Settings "Show tips" | implementer, juicer, reviewer, verifier, playtester | C1 and tips cleared, after A; C2's sim part after D (`Raid.cs`). Owns `GarageScreen.cs`, `FirstRaidTip.cs`, `TipSettings.cs` |
-| D. Activate the boss, then hold the extraction zone | architect, implementer, juicer, reviewer, verifier | Waits on GDD-D101; files after A and B. Owns `Raid.cs`, `HlGame.cs` |
-| E. Netsight pressure (the cast meter, Bandwidth x1.5) and the Ping/Trace rename | implementer, juicer | Waits on GDD-D100's meter name; after D |
+| C. First raid and garage clarity (plan below), tips at important moments, Settings "Show tips" | implementer, juicer, reviewer, verifier, playtester | Cleared: C1 and tips after A; C2's sim part after D (`Raid.cs`). Owns `GarageScreen.cs`, `FirstRaidTip.cs`, `TipSettings.cs` |
+| D. Activate the boss, then hold the extraction zone (GDD-D101), plus the standing-still combo drain (GDD-D97, no Bandwidth penalty) | architect, implementer, juicer, reviewer, verifier | Cleared; files after A and B. Owns `Raid.cs`, `HlGame.cs`. Watch: the zone hold drains the combo faster |
+| E. Bandwidth x1.5 (GDD-D99; no cast meter) and the Ping/Trace rename (GDD-D100) | implementer, juicer | Cleared; after D |
 | F. Salvage crate and Uplink antenna | verifier | Built and pushed (GDD-D88, D92). Left: a play session with captures, the Bandwidth totals sweep with the antenna |
 | G. Co-op revive (GDD rule) and Tandem (+50% damage, TANDEM stamp, sound, hit-stop) | architect, implementer, juicer | Cleared: revive plan first; build after D |
 | H. Art: Support "more turtle like", garage concept v3 without item pictures, boss sheet, Bulwark and tick meshes; ASSET-043 kept, no run | art-director, critic, tech-artist | Cleared, about 565 CU |
@@ -25,7 +25,7 @@ The master plan is [design/plans/2026-11-08-hardlight-plan.md](design/plans/2026
 | K. Exploit-hunter pass (economy, zone, Netsight, co-op, Tandem) and workspace cleanup (branches, 24 worktrees, In flight rows, QA run churn) | exploit-hunter, verifier, architect | Last, after A to J |
 | Night sector condition; Netsight Mk III effect step; level-design.md and city-planning.md to the generated district | architect | Not in this round |
 
-## First raid onboarding: plan (architect, 2026-11-08; workstream C of the master plan; GDD-D90 Accepted 2026-11-10, item 1 after D for `Raid.cs`; item 2 moved to A; moment tips and Show tips in the master plan C)
+## First raid onboarding: plan (architect, 2026-11-08; workstream C of the master plan; GDD-D90 Accepted 2026-11-10, item 1 (C2) cleared, after D for `Raid.cs`; item 2 moved to A; moment tips and Show tips in the master plan C)
 
 Rules: GDD Raid rules (Waves), Player journey (Title "the controls for your build", In raid), Garage (Next level preview); GDD-D90 Proposed. Evidence: `feedback/synthetic/qa/2026-11-08-playtester.md` QA-1 (footer lies, `HlHud.cs:175, 317`), QA-4 (died at 23 s standing still; 100 to 58 armour in 4 s), QA-5 (shotgun 0 at 40 m), UX-4 ("40 > 34 Bandwidth" with no Mk). Unity skills: `unity:unity-test`, `unity:unity-code`, `unity:ui-ugui`. No new package. No tutorial screen: the level and the HUD teach, in minutes 0 to 5: move and dash (title line, first card), light gun (first drone's tell), heavy ring (second drone), jets (first card), Netsight Tab (after the first clear), pods (first marker), extract (wave-5 clear).
 1. **Opener (Sim, D90).** `Core/Rules/WaveTable.Counts`: 2 drones for level 1 wave 1 (`RulesProfile.FirstWaveDrones = 2`; `Waves[0]` stays for level 2 on); `Raid.updateWave` (`:567-571`): `SpawnT = Rules.FirstWaveGap` 6 s between wave-1 drops at level 1; `pickSpawn` (`:649-654`, `HlTune.FirstWaveMin/Max` 40 to 90 m already in sight): the first drop also inside the front arc of the insertion (dot with the mech's facing > 0.5), within 40 m; `Breather = Rules.FirstBreather` 6 s after wave 1 at level 1. Tune, not rule: `DroneFireEvery` 2.8 for level 1 wave 1 (QA-4), swept later. Goldens move: re-record once.
@@ -54,17 +54,15 @@ Tests (EditMode; new `Hardlight/Tests/HardlightFirstRaidTests.cs`, `Core/Tests/`
 
 All of these are on the Review Desk or in the master plan's **Approve** block.
 
-- GDD-D101: activate the boss, then hold the extraction zone (wave 5 waits for a 2 s E hold at the far point; 60 s charge; everyone living extracts; floor cubes lost). D waits on it.
-- GDD-D100: the marker is Ping, the R ability Trace; D99's meter needs a name (Exposure proposed). E waits on it.
-- GDD-D97 (standing still kills the combo): marked change with no note; what should change?
+- K's branch deletion: which listed branches (merged, backed up or unique) may go; nothing is deleted without your OK, never a `backup/*` branch.
 - The Ping marker's chirp next to Trace's sweep (by ear, after E).
 - Co-op: the room returns to its lobby and every pilot votes for Overtime, both unlike the GDD text; the dev-raid default "a dev raid banks nothing".
 - Who leads the State; whether the reduced-effects setting stays; the garage line wording (plan Approve item 4).
 
 ## Last 5 decisions
 
+- Thread, 2026-11-10 (kr0): GDD-D101 accepted; D99's cast meter dropped (parked), its Bandwidth x1.5 kept; GDD-D100 accepted (Ping marker, Trace ability); GDD-D97 accepted as changed (combo only, no Bandwidth penalty). Folded into the GDD.
 - Review Desk and thread, 2026-11-10 (kr0): master plan approved with changes (K: exploit-hunter pass and cleanup, last); GDD-D90 accepted with tips and a Show tips switch; D92, D98 (+50% damage and its juice), D99 accepted; D94, D95 rejected; D96 became D101 (activate the boss, hold the zone); D91 became D100 (Ping marker, Trace ability); ASSET-043 kept.
 - Review Desk, 2026-11-08 (kr0): order "1-2-3 polish first, then crate and revive"; GDD-D93 the tuned level numbers are the GDD's; repair pod 40%; D86 accepted; D87 five stats stay, UI as built; D89 helipad rejected for "extraction after the boss" (D94); adopted calls became D95 to D99, dropped calls in `proposals.md` section 4; art: boss sheet, Bulwark and tick meshes first, crew frames as skins, garage NPCs stay blocks.
 - GDD-D88 and D92 (2026-11-08, kr0): blueprints removed, every part for sale from level 1; the crate gives one random item, one per climb.
 - Review Desk, 2026-11-06 (kr0): GDD-D80, LORE-D5, LORE-D6, TDD-D14, D27, D30; 19 assets canon.
-- GDD-D75 (2026-11-03, kr0): Netsight abilities picked and upgraded in the garage; bosses resist Blackout.

@@ -230,6 +230,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [research/2026-11-07-metro-lab-handoff.md](research/2026-11-07-metro-lab-handoff.md) | Metro Lab restart handoff (2026-11-07): prompt, where things live, state, first decisions (out of Legacy, spike, showcase, level design) |
 | [research/2026-11-08-hardlight-next-steps.md](research/2026-11-08-hardlight-next-steps.md) | Hardlight state and ranked next steps (2026-11-08) from the reviewer and playtester reads |
 | [design/plans/2026-11-08-hardlight-plan.md](design/plans/2026-11-08-hardlight-plan.md) | Hardlight master plan (2026-11-08): workstreams A to K (approved with changes 2026-11-10) with files, routes, tests and the Approve block |
+| [HANDOFF.md](HANDOFF.md) | Start here in a fresh clone and session (2026-11-10): machine setup, first prompt, state, start order for workstreams A to K |
 | [research/2026-11-10-machine-migration.md](research/2026-11-10-machine-migration.md) | Windows to Ubuntu move (2026-11-10): local-only work backed up as `backup/windows-2026-11-10/*` branches, what is not in git, new-machine checklist |
 | [archive/claude-project/README.md](archive/claude-project/README.md) | Copy of the Claude project (memory files, project files) stored in git before the machine move |
 | [research/2026-11-03-hardlight-ui-review/HANDOFF.md](research/2026-11-03-hardlight-ui-review/HANDOFF.md) | Hardlight UI review: critique, 3 options per screen, garage people; review page source and handoff |

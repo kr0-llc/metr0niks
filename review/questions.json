@@ -305,7 +305,8 @@
       "links": ["design/plans/2026-11-08-hardlight-plan.md", "decisions/gdd-decisions.md"],
       "from": "architect",
       "added": "2026-11-10",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-10: \"yes\". GDD-D101 Accepted and folded into the GDD."
     },
     {
       "id": "q-hardlight-d100-meter-name",
@@ -316,7 +317,8 @@
       "links": ["design/plans/2026-11-08-hardlight-plan.md", "decisions/gdd-decisions.md"],
       "from": "architect",
       "added": "2026-11-10",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-10: \"drop the netsight trace thing entirely for now\". The D99 meter is dropped (parked in proposals); Bandwidth x1.5 stays; GDD-D100 keeps only the Ping and Trace renames."
     },
     {
       "id": "q-hardlight-d97-change",
@@ -327,7 +329,8 @@
       "links": ["design/plans/2026-11-08-hardlight-plan.md", "decisions/gdd-decisions.md"],
       "from": "orchestrator",
       "added": "2026-11-10",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-10: \"don't include a debuff for bandwidth accumulation. keep that normal.\" GDD-D97 Accepted as changed: the combo drains faster when standing still; Bandwidth gains are unchanged."
     }
   ]
 }
