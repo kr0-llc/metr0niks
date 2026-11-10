@@ -1,0 +1,153 @@
+<title>Metr0niks Content Pipeline</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; the pipeline as a strip; outputs as stacked "radio log" blocks */
+:root{
+  --bg:#f4f5f8; --surface:#ffffff; --fg:#17181f; --muted:#5b5f72; --line:#d9dbe4;
+  --pink:#e0367f; --red:#c8202e; --cyan:#0f7f95; --pass:#1d7a45;
+  --display:"Chakra Petch","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1016; --surface:#171923; --fg:#e8e9f0; --muted:#9a9eb3; --line:#2a2d3b;
+  --pink:#ff4f9a; --red:#ff5a63; --cyan:#4fd2e8; --pass:#5ad18b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1016; --surface:#171923; --fg:#e8e9f0; --muted:#9a9eb3; --line:#2a2d3b;
+  --pink:#ff4f9a; --red:#ff5a63; --cyan:#4fd2e8; --pass:#5ad18b; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 64px}
+main{max-width:760px;margin:0 auto;display:grid;gap:40px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(30px,6vw,44px);letter-spacing:.01em}
+h2{font-size:22px}
+.z{color:var(--pink)}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+p{margin:0}
+section{display:grid;gap:14px}
+code,.mono{font-family:var(--mono);font-size:.88em}
+code{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+a{color:var(--cyan)}
+.lede{font-size:18px;color:var(--muted);max-width:62ch}
+.flow{overflow-x:auto}
+.flow ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(130px,1fr));gap:8px;min-width:680px}
+.flow li{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--cyan);padding:10px 12px;display:grid;gap:4px;align-content:start}
+.flow li:nth-child(4){border-top-color:var(--red)}
+.flow b{font-family:var(--display);font-size:15px}
+.flow span{font-size:13px;color:var(--muted);line-height:1.45}
+.pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.pillars div{display:grid;gap:6px;align-content:start;min-width:0}
+.pillars h3{margin:0;font:700 16px var(--display);color:var(--pink)}
+.pillars p{font-size:15px}
+.out{background:var(--surface);border:1px solid var(--line);padding:16px;display:grid;gap:10px;min-width:0}
+.out h3{margin:0;font:700 17px var(--display)}
+.out .meta{font:13px var(--mono);color:var(--muted)}
+.lines{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-family:var(--mono);font-size:14px}
+.lines li{display:grid;grid-template-columns:110px 1fr;gap:10px}
+.lines .who{color:var(--muted)}
+.catch{border-left:3px solid var(--red);padding:4px 0 4px 12px;font-size:14.5px;display:grid;gap:2px}
+.catch .bad{font-family:var(--mono);text-decoration:line-through;text-decoration-color:var(--red)}
+.catch .why{color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ok{color:var(--pass);font-weight:600}
+@media (max-width:480px){.lines li{grid-template-columns:1fr;gap:0}}
+</style>
+
+<main>
+<header style="display:grid;gap:12px">
+  <div class="eyebrow">Assignment · content pipeline from the GDD</div>
+  <h1>Metr<span class="z">0</span>niks content pipeline</h1>
+  <p class="lede">Every line the game needs is written from our own docs: the lore bible, the GDD and the canon art. A critic checks it against those same docs before kr<span class="z">0</span> sees it. We generate 5, the critic fails what contradicts the game, and we keep the best 3.</p>
+</header>
+
+<section>
+  <div class="eyebrow">How it runs</div>
+  <div class="flow"><ol>
+    <li><b>1 · Load context</b><span><code>rag:context</code> pulls the bible, style rules, GDD sections, NPC cards and canon art into the prompt</span></li>
+    <li><b>2 · Generate 5</b><span>lore-writer agent (Gemini can co-write) writes 5 candidates per slot, each citing lore ids</span></li>
+    <li><b>3 · Critic agent</b><span>reads the same context; every fail must cite the doc line it breaks</span></li>
+    <li><b>4 · <code>lore:critic</code></b><span>deterministic check: ids, word limits, banned words, new names, sizes, flags. Drops fails, keeps best 3</span></li>
+    <li><b>5 · kr<span class="z">0</span> picks</b><span>the 3 survivors go on the Review Desk; only kr<span class="z">0</span> makes text canon</span></li>
+  </ol></div>
+  <p style="font-size:14px;color:var(--muted)">If fewer than 3 pass, the writer gets one more round with an avoid list. All of it is local Node scripts, no dependencies: <a href="https://github.com/kr0-llc/metr0niks/tree/main/tools/rag">tools/rag</a>, with the full write-up in <a href="https://github.com/kr0-llc/metr0niks/blob/main/tools/rag/README.md">tools/rag/README.md</a>.</p>
+</section>
+
+<section>
+  <div class="eyebrow">What feeds it</div>
+  <div class="pillars">
+    <div><h3>RAG</h3><p>BM25 search over the repo itself, chunked by heading, with synonyms and a canon boost. <code>rag:eval</code> scores it on 44 golden queries: <b>0.85 hit@1, 0.91 MRR</b> today, and <code>npm test</code> fails if it drops.</p></div>
+    <div><h3>Lore</h3><p><code>lore/</code> is the one source of truth: 28 entries for factions, crew, enemies, places, each with checkable facts, a voice profile and relationship flags. <code>lore:ask</code>, <code>lore:npc</code>, <code>lore:check</code>.</p></div>
+    <div><h3>Art</h3><p><code>art:find</code> returns canon image paths, the reference page and kr<span class="z">0</span>'s marks. The art-director drafts in Scenario against the ink style guide and <code>art/CANON.md</code>; the critic checks drafts against the canon sheets the same way.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Three outputs the game needs</h2>
+
+  <div class="out">
+    <h3>1. Krew catchphrases</h3>
+    <div class="meta">Garage and raid barks for the three crew NPCs · 15 generated, 5 failed, 9 kept</div>
+    <ul class="lines">
+      <li><span class="who">Dz33</span><span>Four seconds. Use three.</span></li>
+      <li><span class="who">Dz33</span><span>Noted. Ignoring it. Door in six.</span></li>
+      <li><span class="who">Dao Mandela</span><span>Pay in scrap. Everything else bounces.</span></li>
+      <li><span class="who">Spooky J</span><span>Hold still. This will only void the warranty.</span></li>
+    </ul>
+    <div class="catch"><span class="bad">"Academia called it dangerous. I call it a Tuesday."</span><span class="why">Failed: 9 words, a bark is at most 8 (lore/style.md:22), and "Tuesday" is a new proper noun with no lore entry (lore/style.md:9).</span></div>
+  </div>
+
+  <div class="out">
+    <h3>2. State enemy barks</h3>
+    <div class="meta">Combat callouts for the riot drone and police walker · all passed</div>
+    <ul class="lines">
+      <li><span class="who">Riot drone</span><span>Disperse. This assembly is unlicensed.</span></li>
+      <li><span class="who">Riot drone</span><span>Contact lost. Resuming search pattern.</span></li>
+      <li><span class="who">Police walker</span><span>Obstruction detected. Clearing.</span></li>
+      <li><span class="who">Police walker</span><span>Plow engaged. Do not resist.</span></li>
+    </ul>
+    <p style="font-size:14.5px;color:var(--muted)">"Contact lost" matches the drone's codex: lose it for three seconds and it stops looking.</p>
+  </div>
+
+  <div class="out">
+    <h3>3. NPC voice profiles: Dz33 and Spooky J</h3>
+    <div class="meta">Personality, speech, behaviour, backstory, sample lines and relationship flags</div>
+    <div class="catch"><span class="bad">Dz33 as "chatty, upbeat, rambles when nervous … You're doing amazing, sweetie"</span><span class="why">Failed by the critic agent: Dz33 is the radio voice and "radio chatter is clipped" (lore/style.md:14); "never cartoonish" (lore/style.md:15). It scored highest on the script, so only the agent caught it.</span></div>
+    <div class="catch"><span class="bad">Spooky J: "Take out their lamps. Bring my plates home."</span><span class="why">Failed by the critic agent: a near-duplicate of his kept catchphrase "Just bring the legs back" (krew-catchphrases.yaml:94).</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>Does it sound like Metr<span class="z">0</span>niks?</h2>
+  <p>Mostly yes, because the rules that make our voice are loaded into every prompt: plain short sentences, a crew that is irreverent and tired, Security that speaks in procedure, and the world shown through things like scrap, lamps and invoices. The State barks read like a bureaucracy with guns, which is the premise. The weak spots are the ones the critic caught: drift toward cute, generic sitcom lines and repeated ideas.</p>
+</section>
+
+<section>
+  <h2>What the critic catches</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Check</th><th>Example caught</th></tr></thead>
+    <tbody>
+      <tr><td>Word limits from the style guide</td><td>5 of 15 crew barks over 8 words</td></tr>
+      <tr><td>Invented names</td><td>"Tuesday" used as a proper noun</td></tr>
+      <tr><td>Voice and tone (agent)</td><td>Dz33 as a chatty cheerleader</td></tr>
+      <tr><td>Repeats (agent)</td><td>Spooky J's "bring my plates home"</td></tr>
+      <tr><td>Facts vs lore</td><td>A "6.6 m" riot drone fails: canon says 5.3 m. Running <code>art:find</code> today also surfaced a stale 6.6 m note in the drone's art README</td></tr>
+      <tr><td>Spelling the brand</td><td>Metr<span class="z">0</span>niks and kr<span class="z">0</span> always with a zero</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>It runs</h2>
+  <p class="mono" style="font-size:14px;line-height:1.8">
+    critic-check: <span class="ok">22 checks pass</span><br>
+    rag-eval: overall hit@1 0.85 · recall@5 0.89 · MRR 0.91<br>
+    lore:check: 28 entries, 79 content lines, <span class="ok">0 errors</span><br>
+    lore:critic krew-catchphrases: 9 kept of 15 (5 failed)
+  </p>
+  <p style="font-size:14px;color:var(--muted)">Run on 10 November 2026. Try it: <code>npm run rag:context -- "write a bark for a State riot drone"</code> then <code>npm run lore:critic -- content/text/_proposed/2026-11-06-krew-catchphrases.candidates.yaml --keep 3</code>.</p>
+</section>
+</main>
