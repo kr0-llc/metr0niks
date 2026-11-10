@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Metr0niks: six design concepts</title>
+<style>
+:root{--pink:#ff4f9a;--cyan:#3fe0ff;--bg:#0b0d14;--card:#141826;--ink:#e9ecf5;--dim:#9aa3b8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:28px;margin:8px 0 4px;letter-spacing:.5px}.z{color:var(--pink)}
+.sub{color:var(--dim);margin:0 0 20px}
+.card{background:var(--card);border-radius:14px;overflow:hidden;margin:0 0 22px;border:1px solid #232a3d}
+.card img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+.body{padding:14px 16px 16px}.body h2{margin:0 0 2px;font-size:21px}
+.view{color:var(--cyan);font-size:14px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.6px}
+dl{margin:8px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14.5px}dt{color:var(--dim)}dd{margin:0}
+.box{background:#1a1030;border-left:4px solid var(--pink);padding:12px 14px;border-radius:8px;margin:0 0 20px}
+.box h3{margin:0 0 6px;font-size:17px}ol{margin:6px 0 0;padding-left:20px}a{color:var(--cyan)}
+.note{color:var(--dim);font-size:13px}
+</style></head><body><main>
+<h1>Metr<span class="z">0</span>niks: six design concepts</h1>
+<p class="sub">1 November 2026 · for kr<span class="z">0</span> · cyberpunk hacker crew vs. a dystopian government · each concept tries a different camera. Key art is mood only (Scenario), not Unity renders.</p>
+
+<div class="box"><h3>Claude's pick</h3>Hardlight Raid, with Netsight's hacker as a voiced story character in solo. Skyline Cut is the best second prototype: cheapest to prove and the most different feel.</div>
+
+<div id="cards"></div>
+
+<div class="box"><h3>Questions for you</h3><ol>
+<li>Which two cameras do you want to play first?</li>
+<li>Hacking: look only, a light verb (one tool that takes things over), or a role (a player or story character whose game is the network)?</li>
+<li>Should solo story and co-op share one campaign, or is co-op its own replayable missions?</li></ol></div>
+<p class="note">Full docs in the repo: <a href="https://github.com/kr0-llc/metr0niks/tree/main/design/concepts">design/concepts</a> · <a href="https://github.com/kr0-llc/metr0niks/blob/main/research/2026-11-01-design-workflow-notes.md">workflow notes</a> · <a href="https://github.com/kr0-llc/metr0niks/blob/main/feedback/synthetic/2026-11-01-six-concepts-review.md">review</a></p>
+</main>
+<script>
+const C=[
+["01-hardlight-raid","Hardlight Raid","Third person, over the shoulder","Co-op heist raids into vertical government districts that end in demolition.","A raid campaign with a voiced crew and scripted set pieces; a friend drops in.","A spike gun takes over turrets and drones for a few seconds.","The spike becomes a harpoon that rips turrets off their mounts.","Dense neon city: Forward+, APV power-cut lighting, decals, VFX Graph."],
+["02-twin-seat","Twin Seat","First person, inside the cockpit","Two players in one mech: a pilot up front, a second seat behind, one shared reactor.","The back seat is a voiced story character you give four orders to.","The back seat runs the network: doors, cameras, power.","The back seat becomes engineer and gunner: power routing, rear turret, fires.","Rain and cracks on canopy glass, live render-texture monitors, focus racks."],
+["03-skyline-cut","Skyline Cut","2.5D side-on","Climb and break cross-sections of megatowers, floor by floor.","Chapters, one tower each, with side-view cutscenes; co-op drop-in.","Junction boxes trip a floor's systems: flood, blackout, gas blast.","Shoot the gas line, break the sprinkler main, cut the lift cable.","A real 3D skyline behind a doll's-house cutaway, light shafts, searchlights."],
+["04-netsight","Netsight","Third person plus an overhead net view","One player in the mech, one in the van seeing the whole district as a hologram.","The hacker is a voice in your ear; a few story missions flip you into the van.","A small real-time strategy game on the city's network.","The van becomes a spotter drone: marks, scans, supply drops.","One scene drawn two ways: full lit street and a wireframe hologram."],
+["05-redline-transit","Redline Transit","Chase camera, third person on foot","Transforming mechs: rig the route, strike the convoy, race out.","A heist campaign planned in the hideout; co-op is a two-car crew.","Traffic hacks: red lights for pursuers, drawbridges, hijacked drones.","Shoot gantries, ram toll gates, drop the spans you rigged.","Speed: motion blur, streaming city, wet-road reflections, STP."],
+["06-cold-boot","Cold Boot","Tactical orbit plus cinematic cuts","A crew's squad of mechs, real time with pause; the timing ring on heavy orders.","The main mode: named pilots, injuries, briefings, a strategic map.","A third order for every mech, plus a hacker unit.","The hacker unit becomes a recon engineer with drones and demo kits.","A miniature diorama with tilt-shift, and Timeline film cuts on every big hit."]];
+document.getElementById('cards').innerHTML=C.map((c,i)=>`<section class="card"><img src="img/${c[0]}.jpg" alt="Key art for ${c[1]}" loading="lazy"><div class="body"><h2>${i+1}. ${c[1]}</h2><p class="view">${c[2]}</p><p>${c[3]}</p><dl><dt>Solo story</dt><dd>${c[4]}</dd><dt>Hacking as a verb</dt><dd>${c[5]}</dd><dt>Hacking as look only</dt><dd>${c[6]}</dd><dt>Rendering</dt><dd>${c[7]}</dd></dl><p class="note"><a href="https://github.com/kr0-llc/metr0niks/blob/main/design/concepts/${c[0]}.md">Read the full concept</a></p></div></section>`).join('');
+</script></body></html>
