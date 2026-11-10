@@ -2027,6 +2027,94 @@
       "rev": "f4cc85f9",
       "at": "2026-11-06T15:24:41.072Z",
       "done": false
+    },
+    "art-asset-043": {
+      "mark": "keep",
+      "note": "We don't have new items yet.",
+      "keep": [],
+      "rev": "07877272",
+      "at": "2026-11-08T15:52:27.901Z",
+      "done": false
+    },
+    "dec-gdd-d90": {
+      "mark": "accept",
+      "note": "in addition, for new player have onboarding overlay / tip during important moments. give option to not show tooltips. ",
+      "keep": [],
+      "rev": "f71858d5",
+      "at": "2026-11-10T02:06:10.454Z",
+      "done": false
+    },
+    "dec-gdd-d91": {
+      "mark": "change",
+      "note": "let's call this player flag 'ping' and rename the ability to 'Trace' with the flavour that players use a 'trace' to find the enemy bot's signal.",
+      "keep": [],
+      "rev": "496b2a87",
+      "at": "2026-11-10T02:04:48.966Z",
+      "done": false
+    },
+    "dec-gdd-d92": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "rev": "51319cbc",
+      "at": "2026-11-10T02:03:34.731Z",
+      "done": false
+    },
+    "dec-gdd-d94": {
+      "mark": "reject",
+      "note": "",
+      "keep": [],
+      "rev": "c48e3d52",
+      "at": "2026-11-10T02:03:06.400Z",
+      "done": false
+    },
+    "dec-gdd-d95": {
+      "mark": "reject",
+      "note": "",
+      "keep": [],
+      "rev": "53422f69",
+      "at": "2026-11-10T02:02:49.664Z",
+      "done": false
+    },
+    "dec-gdd-d96": {
+      "mark": "change",
+      "note": "we should adopt a pattern similar to risk of rain 2. players must activate the boss encounter. after boss dies, they must hold an area for some time to do extraction.",
+      "keep": [],
+      "rev": "78a742e0",
+      "at": "2026-11-10T02:02:18.146Z",
+      "done": false
+    },
+    "dec-gdd-d97": {
+      "mark": "change",
+      "note": "",
+      "keep": [],
+      "rev": "2cc90719",
+      "at": "2026-11-10T02:01:18.167Z",
+      "done": false
+    },
+    "dec-gdd-d98": {
+      "mark": "accept",
+      "note": "accept, also do bonus damage, make sure there's juice that corresponds.",
+      "keep": [],
+      "rev": "d4e648e5",
+      "at": "2026-11-10T02:00:49.806Z",
+      "done": false
+    },
+    "dec-gdd-d99": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "rev": "9aaec6d2",
+      "at": "2026-11-08T15:53:26.220Z",
+      "done": false
+    },
+    "q-plan-hardlight-2026-11-08": {
+      "mark": "Approve with changes (note)",
+      "note": "",
+      "keep": [],
+      "rev": "cc55be80",
+      "at": "2026-11-10T02:27:31.486Z",
+      "done": false
     }
   }
 }
