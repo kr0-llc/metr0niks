@@ -56,7 +56,7 @@ The GDD keeps it TBD (GDD-D27); kr0 said on Oct 28 to leave it for now. The draf
 
 ### Later (kr0, 2026-11-06)
 
-- **Flag hint in the HUD control strip** (review J-7, 2026-11-08): the bottom control strip lists no "MMB flag", so a solo player learns the middle-click Flag (GDD-D91) only from the Netsight map hint. Add it with the next claim of `HlHud`.
+- **Marker hint in the HUD control strip** (review J-7, 2026-11-08): the bottom control strip lists no "MMB flag", so a solo player learns the middle-click marker (GDD-D91) only from the Netsight map hint. Add it with the next claim of `HlHud`. kr0 renamed the marker **Ping** on 2026-11-10 (GDD-D100, Proposed), so the hint reads "MMB ping" once D100 lands.
 
 - **Wave density on the larger map:** the same enemy counts cover a larger floor on a bigger district. Options: raise the level-1 counts, add a co-op multiplier, or let the sweep decide. kr0: later.
 - **Art styles in Settings:** kr0: later, and the GDD stays clean of style: "i want the core GDD to be general to the prototype and art but detailed in mechanics and lore and gdd-design. currently we are trying out different prototypes to explore new mechanics, art styles, and lore."
@@ -65,7 +65,7 @@ The GDD keeps it TBD (GDD-D27); kr0 said on Oct 28 to leave it for now. The draf
 
 ## 3. Open calls
 
-kr0 answered every earlier call on the Review Desk on 2026-11-06 (GDD-D80) and the ten calls of 2026-11-08 on 2026-11-08. The adopted ones are now Proposed decision rows (GDD-D95 Hack the uplink to open the boss wave, D96 The boss arrives from the extraction point, D97 Standing still kills the combo, D98 Tandem, D99 Trace with faster Bandwidth) and left this list; the dropped ones are in section 4. Extraction itself is GDD-D94 (extraction after the boss, Proposed; D89's helipad was rejected) and the first raid is GDD-D90. Nothing is open here today. A new call is an idea, not a rule: a yes moves it into the GDD with a decision row. Cost is S (a day), M (a slice), L (several slices).
+kr0 answered every earlier call on the Review Desk on 2026-11-06 (GDD-D80) and the ten calls of 2026-11-08 on 2026-11-08. The adopted ones became decision rows (GDD-D95 to D99) and left this list; the dropped ones are in section 4. On 2026-11-10 kr0 marked them: D98 Tandem and D99 (the cast meter with faster Bandwidth) Accepted, D95 Rejected, D96 changed into GDD-D101 (activate the boss, then hold the extraction zone, Proposed), D97 marked change with no note (still Proposed). Extraction is GDD-D101 (D89's helipad and D94's lift were rejected); the first raid is GDD-D90 (Accepted); the names Ping, Trace and the meter are GDD-D100 (Proposed). Nothing is open here today. A new call is an idea, not a rule: a yes moves it into the GDD with a decision row. Cost is S (a day), M (a slice), L (several slices).
 
 ## 4. Dropped, for the record
 
@@ -77,6 +77,8 @@ Not proposals any more; listed so they aren't suggested again without a decision
   - **The cooked shot:** during the overheat lockout only a Perfect fires, at 1.5 times damage, ending the lockout; a Good or Miss adds 1 s. Drop.
   - **The deck comes down at wave 3:** a scripted collapse of the transit deck spans ten seconds after wave 3 clears. Drop.
   - **The wave is where you aren't:** the breather waits until a living mech stands in wave N's band. Drop; kr0: "keep the current hardlight rules."
+- **Extraction by State freight lift (GDD-D94):** rejected by kr0, 2026-11-10; replaced by GDD-D101 (activate the boss, then hold the extraction zone).
+- **Hack the uplink to open the boss wave (GDD-D95):** rejected by kr0, 2026-11-10.
 - **Extraction at the helipad (GDD-D89):** rejected by kr0, 2026-11-08 ("instead of a helipad lets chose something more lore appropriate"); replaced by GDD-D94, extraction after the boss.
 - **Desert rock music trial (GDD-D34):** dropped by kr0 on the Review Desk, 2026-11-06.
 - **Phones (GDD-D58):** rejected by kr0, 2026-11-03 (GDD-D78); GDD-D29 stands. The mobile UI lab stays as history.

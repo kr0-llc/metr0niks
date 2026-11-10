@@ -8,29 +8,30 @@ Build Metr0niks in Unity (`unity/Assets/Hardlight`, shared rules in `unity/Asset
 
 ## Next for the crew
 
-The master plan is [design/plans/2026-11-08-hardlight-plan.md](design/plans/2026-11-08-hardlight-plan.md): ten workstreams, each its own thread with its own files. **Waiting for kr0's approval of the plan; nothing starts before it.**
+The master plan is [design/plans/2026-11-08-hardlight-plan.md](design/plans/2026-11-08-hardlight-plan.md): eleven workstreams, each its own thread with its own files. **Approved by kr0 2026-11-10 with changes** (K added, runs last; marks in `feedback/human/2026-11-10-review-desk-marks.md`). A, B, C1 with tips, F verify, G (revive plan, Tandem), H, I, J are cleared.
 
 | Task | Who | Notes |
 | --- | --- | --- |
-| A. Fix pass: HUD footer from the loadout, snipers off-sync, State-red orbs, map hides the street HUD, overlaps, title 0, repair pod 40%, missing `.meta` files | implementer, reviewer, verifier | On approval. Owns `HlHud.cs`, `RulesProfile.cs` |
-| B. Readable threats: walker ram wind-up, sniper lock, Bulwark bash (views only) | tech-artist, juicer, reviewer, verifier, playtester | On approval |
-| C. First raid and garage clarity (plan below) | implementer, juicer, reviewer, verifier, playtester | C1 after A; C2 waits on GDD-D90. Owns `GarageScreen.cs` |
-| D. Extraction after the boss: lift countdown, trickle ahead, boss from the extraction point, standing still kills the combo | architect, implementer, juicer, reviewer, verifier | Waits on GDD-D94, D96, D97; files after A and B. Owns `Raid.cs`, `HlGame.cs` |
-| E. Netsight pressure: Trace, Bandwidth x1.5, hack the uplink to open the boss wave | implementer, juicer | Waits on GDD-D99, D95; after D |
+| A. Fix pass: HUD footer from the loadout, snipers off-sync, State-red orbs, map hides the street HUD, overlaps, title 0, repair pod 40%, missing `.meta` files | implementer, reviewer, verifier | Cleared. Owns `HlHud.cs`, `RulesProfile.cs`, `PauseScreen.cs` |
+| B. Readable threats: walker ram wind-up, sniper lock, Bulwark bash (views only) | tech-artist, juicer, reviewer, verifier, playtester | Cleared |
+| C. First raid and garage clarity (plan below), tips at important moments, Settings "Show tips" | implementer, juicer, reviewer, verifier, playtester | C1 and tips cleared, after A; C2's sim part after D (`Raid.cs`). Owns `GarageScreen.cs`, `FirstRaidTip.cs`, `TipSettings.cs` |
+| D. Activate the boss, then hold the extraction zone | architect, implementer, juicer, reviewer, verifier | Waits on GDD-D101; files after A and B. Owns `Raid.cs`, `HlGame.cs` |
+| E. Netsight pressure (the cast meter, Bandwidth x1.5) and the Ping/Trace rename | implementer, juicer | Waits on GDD-D100's meter name; after D |
 | F. Salvage crate and Uplink antenna | verifier | Built and pushed (GDD-D88, D92). Left: a play session with captures, the Bandwidth totals sweep with the antenna |
-| G. Co-op revive (GDD rule) and Tandem | architect, implementer, juicer | Revive plan first; build after D; Tandem waits on GDD-D98 |
-| H. Art: Support "more turtle like", garage concept v3 without item pictures, boss sheet, Bulwark and tick meshes | art-director, critic, tech-artist | On approval, about 565 CU |
-| I. Lore and text: the 2026-11-06 text marks, `place.freight-lift` and `enemy.juggernaut` entries, Dz33 lift barks | lore-writer, critic | On approval |
-| J. Doc hygiene: push `hold/contracts-3b`, TDD test counts, `sim.js` to GDD-D93, the stale `ScrapCommand` test | verifier, implementer | On approval |
+| G. Co-op revive (GDD rule) and Tandem (+50% damage, TANDEM stamp, sound, hit-stop) | architect, implementer, juicer | Cleared: revive plan first; build after D |
+| H. Art: Support "more turtle like", garage concept v3 without item pictures, boss sheet, Bulwark and tick meshes; ASSET-043 kept, no run | art-director, critic, tech-artist | Cleared, about 565 CU |
+| I. Lore and text: the 2026-11-06 text marks, the extraction point entry, `enemy.juggernaut`, Dz33 activation and charge barks | lore-writer, critic | Cleared |
+| J. Doc hygiene: push `hold/contracts-3b`, TDD test counts, `sim.js` to GDD-D93, the stale `ScrapCommand` test | verifier, implementer | Cleared |
+| K. Exploit-hunter pass (economy, zone, Netsight, co-op, Tandem) and workspace cleanup (branches, 24 worktrees, In flight rows, QA run churn) | exploit-hunter, verifier, architect | Last, after A to J |
 | Night sector condition; Netsight Mk III effect step; level-design.md and city-planning.md to the generated district | architect | Not in this round |
 
-## First raid onboarding: plan (architect, 2026-11-08; workstream C of the master plan; item 1 waits on GDD-D90, item 2 moved to A)
+## First raid onboarding: plan (architect, 2026-11-08; workstream C of the master plan; GDD-D90 Accepted 2026-11-10, item 1 after D for `Raid.cs`; item 2 moved to A; moment tips and Show tips in the master plan C)
 
 Rules: GDD Raid rules (Waves), Player journey (Title "the controls for your build", In raid), Garage (Next level preview); GDD-D90 Proposed. Evidence: `feedback/synthetic/qa/2026-11-08-playtester.md` QA-1 (footer lies, `HlHud.cs:175, 317`), QA-4 (died at 23 s standing still; 100 to 58 armour in 4 s), QA-5 (shotgun 0 at 40 m), UX-4 ("40 > 34 Bandwidth" with no Mk). Unity skills: `unity:unity-test`, `unity:unity-code`, `unity:ui-ugui`. No new package. No tutorial screen: the level and the HUD teach, in minutes 0 to 5: move and dash (title line, first card), light gun (first drone's tell), heavy ring (second drone), jets (first card), Netsight Tab (after the first clear), pods (first marker), extract (wave-5 clear).
 1. **Opener (Sim, D90).** `Core/Rules/WaveTable.Counts`: 2 drones for level 1 wave 1 (`RulesProfile.FirstWaveDrones = 2`; `Waves[0]` stays for level 2 on); `Raid.updateWave` (`:567-571`): `SpawnT = Rules.FirstWaveGap` 6 s between wave-1 drops at level 1; `pickSpawn` (`:649-654`, `HlTune.FirstWaveMin/Max` 40 to 90 m already in sight): the first drop also inside the front arc of the insertion (dot with the mech's facing > 0.5), within 40 m; `Breather = Rules.FirstBreather` 6 s after wave 1 at level 1. Tune, not rule: `DroneFireEvery` 2.8 for level 1 wave 1 (QA-4), swept later. Goldens move: re-record once.
 2. **Control line from the loadout (fix).** One pure helper `ControlsLine.For(loadout)` (Core `Campaign/`, no engine types) used by the title, the pause, the HUD footer (`HlHud.cs:175, 317`) and the first card: gun name, heavy name, "SHIFT DASH" only when the legs dash, "SPACE JETS" only with jets. A refused Shift or Space flashes the reason once ("NO DASH · SIEGE TREADS") from `DashDenied`/`JetDenied`.
-3. **Staged cards (Runtime).** `FirstRaidTip` becomes a pure `TipSequence` (testable, no engine types) of six cards shown one at a time, each gone when done or after 8 s: move and dash (10 m moved and one dash), fire (first `DroneTell`: "LMB: fire"), heavy (second drone alive: "RMB hold, let go on the ring"), Netsight (`WaveCleared` 1: "TAB Netsight · 1 casts Blackout"), pod (first `PodMarker`: "A pod: get it before they do"), extract (wave-5 clear: "GET TO THE LIFT" with D94, else "ENTER extracts"). Same `PlayerPrefs` key, `MarkDone` on the first `Extracted`, H hides for the raid; cards sit under the crosshair, never over the enemy.
-4. **Garage, briefing, title (Runtime).** `GarageScreen`: a range chip on arm-R cards ("30 m", red with "weak vs drones" when below `HlTune.DroneRange`), "Mk II" beside "40 > 34" in the hand panel, the solo note without "Both pilots"; `BriefingScreen`: one line "Clear five waves, then extract" (D changes it to the lift); `TitleScreen`: the line from item 2.
+3. **Staged cards (Runtime).** `FirstRaidTip` becomes a pure `TipSequence` (testable, no engine types) of six cards shown one at a time, each gone when done or after 8 s: move and dash (10 m moved and one dash), fire (first `DroneTell`: "LMB: fire"), heavy (second drone alive: "RMB hold, let go on the ring"), Netsight (`WaveCleared` 1: "TAB Netsight · 1 casts Blackout"), pod (first `PodMarker`: "A pod: get it before they do"), extract ("GET TO THE EXTRACTION POINT" with D101, else "ENTER extracts"). Same `PlayerPrefs` key, `MarkDone` on the first `Extracted`, H hides for the raid; cards sit under the crosshair, never over the enemy.
+4. **Garage, briefing, title (Runtime).** `GarageScreen`: a range chip on arm-R cards ("30 m", red with "weak vs drones" when below `HlTune.DroneRange`), "Mk II" beside "40 > 34" in the hand panel, the solo note without "Both pilots"; `BriefingScreen`: one line "Clear five waves, then extract" (D changes it to the zone); `TitleScreen`: the line from item 2.
 Tests (EditMode; new `Hardlight/Tests/HardlightFirstRaidTests.cs`, `Core/Tests/` for the helper and the table): level 1 wave 1 is 2 drones 6 s apart, the first in the front arc within 40 m; level 1 wave 2 and level 2 wave 1 unchanged; breather 6 s then 3 s; `ControlsLine.For` for the starter, the siege-treads preset (no dash, no jets) and the shotgun; a refused Shift emits the flash once; `TipSequence` advances on each event, never shows two, skips all when Done, H hides; shotgun chip 30 m and red; "Mk II" label; briefing line. PlayMode: none.
 **Player moment:** I walk out, the card says WASD and SHIFT, one drone drops 40 m ahead and tells, the card says LMB, and I kill it before the second lands; by wave 2 the cards are gone and I know Tab. **Fun criteria:** 5 of 6 rookie level-1 runs reach wave 2 alive (playtester re-run); no card covers the crosshair or an enemy; nothing is said twice; the footer never lies.
 **Claims.** Implementer: `Core/Rules/WaveTable.cs`, `Core/Profile/RulesProfile.cs`, `Core/Campaign/ControlsLine.cs` (new), `Hardlight/Sim/{Raid,HlTune}.cs`, `Hardlight/Runtime/{FirstRaidTip,HlHud}.cs` (footer and cards only), `Runtime/Ui/{GarageScreen,BriefingScreen,TitleScreen}.cs` (chips and lines only), `Hardlight/Tests/**`, `Core/Tests/**`. Juicer: `Runtime/Feel/FeelCues.cs` (one card chime) after the implementer. Out of scope: a tutorial screen, key remapping, level scaling (`q-hardlight-level-scaling`), the drone-orb colour (fix pass).
@@ -53,16 +54,17 @@ Tests (EditMode; new `Hardlight/Tests/HardlightFirstRaidTests.cs`, `Core/Tests/`
 
 All of these are on the Review Desk or in the master plan's **Approve** block.
 
-- Approve the master plan (A, B, C1, F follow-ups, H, I, J start; C2, D, E, G wait).
-- GDD-D94 (extraction after the boss: the State freight lift, 60 s, left-behind rule, Overtime at the lift), GDD-D95 to D99 (uplink hack, boss from the extraction point, standing still, Tandem, Trace with Bandwidth x1.5), GDD-D90 (first raid opener).
-- GDD-D91 (Flag marker; name, 8 s, 3 per pilot) and the Flag chirp next to Ping's.
+- GDD-D101: activate the boss, then hold the extraction zone (wave 5 waits for a 2 s E hold at the far point; 60 s charge; everyone living extracts; floor cubes lost). D waits on it.
+- GDD-D100: the marker is Ping, the R ability Trace; D99's meter needs a name (Exposure proposed). E waits on it.
+- GDD-D97 (standing still kills the combo): marked change with no note; what should change?
+- The Ping marker's chirp next to Trace's sweep (by ear, after E).
 - Co-op: the room returns to its lobby and every pilot votes for Overtime, both unlike the GDD text; the dev-raid default "a dev raid banks nothing".
-- Who leads the State; whether the reduced-effects setting stays; the garage line wording (plan Approve item 5).
+- Who leads the State; whether the reduced-effects setting stays; the garage line wording (plan Approve item 4).
 
 ## Last 5 decisions
 
+- Review Desk and thread, 2026-11-10 (kr0): master plan approved with changes (K: exploit-hunter pass and cleanup, last); GDD-D90 accepted with tips and a Show tips switch; D92, D98 (+50% damage and its juice), D99 accepted; D94, D95 rejected; D96 became D101 (activate the boss, hold the zone); D91 became D100 (Ping marker, Trace ability); ASSET-043 kept.
 - Review Desk, 2026-11-08 (kr0): order "1-2-3 polish first, then crate and revive"; GDD-D93 the tuned level numbers are the GDD's; repair pod 40%; D86 accepted; D87 five stats stay, UI as built; D89 helipad rejected for "extraction after the boss" (D94); adopted calls became D95 to D99, dropped calls in `proposals.md` section 4; art: boss sheet, Bulwark and tick meshes first, crew frames as skins, garage NPCs stay blocks.
 - GDD-D88 and D92 (2026-11-08, kr0): blueprints removed, every part for sale from level 1; the crate gives one random item, one per climb.
 - Review Desk, 2026-11-06 (kr0): GDD-D80, LORE-D5, LORE-D6, TDD-D14, D27, D30; 19 assets canon.
 - GDD-D75 (2026-11-03, kr0): Netsight abilities picked and upgraded in the garage; bosses resist Blackout.
-- GDD-D74 (2026-11-03, kr0): the GDD is Metr0niks, Hardlight only; procedural maps in scope.

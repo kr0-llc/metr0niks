@@ -1,6 +1,6 @@
 # Metr0niks GDD
 
-Updated Nov 8, 2026 · @kr0 · The earlier GDD of a different build is kept in [legacy/block-gdd.md](legacy/block-gdd.md)
+Updated Nov 10, 2026 · @kr0 · The earlier GDD of a different build is kept in [legacy/block-gdd.md](legacy/block-gdd.md)
 
 This GDD holds the rules of Metr0niks, the game. It is not tied to one build: lengths and speeds are design units, and everything specific to a prototype (engine, scale, key bindings, camera views, generated sizes, dev tools, status) lives in that prototype's own spec in [prototypes/](prototypes/README.md). It holds rules only. The reasons are in the [decision history](../decisions/gdd-decisions.md), ideas not adopted are in [proposals](proposals.md), and open calls are in [open questions](open-questions.md). Every number is a starting value for the tuning sweep ([tuning history](../tuning-runs/README.md)). Lengths and speeds are written in design units and the build scales them (see Mech building, Scale). Rules live in the shared rules core and the views only draw them ([TDD](tdd.md)).
 
@@ -38,6 +38,7 @@ Metr0niks is the name of the game and of its world: a sprawling city that covers
 A raid is five waves in one generated district. It ends when you clear wave 5 (or Overtime) or every mech is destroyed.
 
 - **Waves:** each raid is 5 waves: 3 drones; 3 drones and 1 walker; 3 drones and 1 Elite; 4 drones and 1 walker; 4 drones, 1 walker and 1 Elite. A boss takes the Elite's slot on wave 3 from level 3 and on wave 5 from level 5; which boss comes is drawn per level (see Bosses). Snipers, tick drone packs and Bulwarks join the waves as Level threats says. Overtime is wave 4 of the level plus one walker, with no boss. Sector conditions change some waves. **Elites:** waves 3 and 5 each hold one Elite, from level 1 (the waves where the music changes). Where a boss comes, the boss takes the Elite's slot. The "Elite joins wave 4" twist adds one more, and Overtime has none. This list, Level threats and Sector conditions together are the only places the wave structure is defined.
+- **First raid opener:** at level 1, wave 1 is 2 riot drones instead of 3, dropped 6 s apart, the first in sight within 40 m in front of the insertion, and the breather after wave 1 is 6 s instead of 3. From level 2 on, wave 1 is as the list above says.
 - **Wave pacing:** enemies drop in one every 0.8 s, the boss first, then walkers and Bulwarks, then Wreckers, then drones, then tick drone packs (a pack lands together). Each lands on an open street cell more than 10 m from every living mech when one can be found; the boss lands as Boss placement says. A wave is clear when its queue is empty and no enemy is left; the next wave starts after a 3 s breather.
 - **Bands:** the district climbs from the Undercity up to the podium in five bands. Wave N lands in band N, 60 to 100 m from the mechs along the nav path, so the raid climbs. Wave 1 lands in sight of the insertion. The last two enemies of a wave are marked on the HUD and hunt the mechs.
 - **Levels:** each raid is one level, from 1 to 5. Per level above 1, a value grows by a fixed share of its level-1 value: the walker count (and the snipers and Bulwarks that follow it) by 35% (rounded), walker health by 20%, the drone count (and the tick packs that follow it) by 15% (rounded), drone health by 10%, enemy damage by 8% and scrap drops by 20% (rounded). So level L has 1 + 0.35 × (L − 1) times the level-1 walker count. The boss and Elite counts do not change. Contract pay and the revive price keep their own 10% step.
@@ -177,6 +178,7 @@ Combat runs on two layers: the right-arm light gun fires in real time, the left-
 - **Combo:** a counter from ×1 to ×4 shown beside the heat bar, and on the cursor ring only while it is ×2 or more. Each Perfect raises it by one, up to ×4. A Good holds it. A Miss, a ring that closes, a ring cancelled by an overheat, or 16 s without a heavy shot drops it back to ×1. Destruction doesn't break it.
 - **Combo reward:** an enemy credited to you while your combo is ×2, ×3 or ×4 drops 10%, 20% or 30% more scrap. At ×4 your ATB fills 25% faster. In co-op each player has their own combo.
 - **Stagger:** a Perfect staggers every enemy it hits for 1.0 s. A staggered enemy stops moving, can't fire, charge or jump, loses any tell in progress, and takes 50% more damage from every source. Stagger stacks with knockback. A staggered walker's charge stops. A staggered sniper's shot is cancelled and its jump timer pauses.
+- **Tandem (co-op):** a Perfect that lands on an enemy within 1.5 s of the partner's Perfect on the same enemy chains: it deals 50% more damage, the stagger holds 1 s longer, and both pilots gain +5 Bandwidth. One chain per stagger. Solo has no Tandem.
 
 **Damage order**
 
@@ -186,7 +188,7 @@ Every hit on an enemy is worked out in this order, then rounded once at the end:
 2. **Base damage** of the weapon, shell, blast or collapse.
 3. **× power ÷ 100**, for player weapons and shoulder actives only. Collapses, hazards and pod strikes ignore power.
 4. **× upgrade level:** 1.0, 1.1 or 1.2 for Mk I, II or III.
-5. **× timing grade:** 2, 1 or 0.5 for a heavy weapon's Perfect, Good or Miss; 1 for everything else.
+5. **× timing grade:** 2, 1 or 0.5 for a heavy weapon's Perfect, Good or Miss; 1 for everything else. A Tandem Perfect is a further × 1.5.
 6. **× 1.5 if the enemy is staggered.**
 7. **× 1.25 if the enemy is pinged.**
 8. **× armor resistance:** 0.5 for the minigun and shotgun against walkers and a Bulwark's body, and for the Arc caster against walkers; 1 otherwise.
@@ -226,6 +228,7 @@ Collapse, hazard and pod-strike damage to enemies scales with the level instead 
 | Structural share of damage | 50% |
 | Combo | ×1 to ×4; drops after 16 s without a heavy shot; scrap +10% per step above ×1; ATB +25% at ×4 |
 | Stagger | 1.0 s; +50% damage taken |
+| Tandem | within 1.5 s, same enemy; ×1.5 damage, +1 s stagger, +5 Bandwidth each; one per stagger |
 | Redline vent | 5 s; cap 130 heat; 0.5 armor per heat above 100, net of drain; lockout 3 s + 1 s per 10 heat above 100 if it ends above 100; 14 s recharge |
 
 **Edge cases**
@@ -248,7 +251,7 @@ Netsight is the mech's hack of the city grid: a holographic overview map of the 
 - **Abilities:** there are four Netsight abilities: Blackout, Decoy, Supply and Ping. Ping is every pilot's default ability: it is always on R and never sits in the hand. The other three go in the hand, which has three slots, picked in the garage. Every pilot starts with Blackout and Decoy in the hand; Supply and the third slot are locked until a salvage crate gives them: they are two of the items a crate can hold (see Garage and drop pods, Salvage crate). The hand is part of the loadout and the save. It shows as cards at the bottom of the HUD with a cost, a glow when affordable and a pulse on every Bandwidth gain.
 - **Casting:** a hand ability is cast from the map with key 1, 2 or 3, in hand order, at the map cursor. The map stays up for 0.4 s to show the result, then the cast ends. Every cast is instant. Ping is cast with R at any time, without opening the map.
 - **Upgrades:** each ability can be upgraded twice, from Mk I to Mk III, in the garage, like a weapon. Upgrades mix a cheaper cast with a stronger one: each level cuts the ability's Bandwidth cost by 15% (Mk II 85%, Mk III 70% of the base, rounded), and Mk III also strengthens the effect: Blackout's circle grows to 30 m, Decoy holds for 12 s, Supply's pod lands 1.5 s after the cast instead of 3 s, and Ping lasts 12 s. An upgrade costs 35 scrap for Mk II and 70 for Mk III, the same for every ability, so all four to Mk III cost 420. The level belongs to the ability and is never lost, not on a death either.
-- **Bandwidth:** the casting meter, 0 to 100, one meter per pilot, filled by that pilot's own Perfects, credited kills and chunk breaks. There is no passive fill. Gains: Perfect +10 (only when the heavy hits an enemy or a chunk), walker kill +5, drone kill +2, chunk break +2. Overflow is wasted. A raid earns about 130 to 190, so 2 to 4 casts and a choice each time.
+- **Bandwidth:** the casting meter, 0 to 100, one meter per pilot, filled by that pilot's own Perfects, credited kills and chunk breaks. There is no passive fill. Gains: Perfect +10 (only when the heavy hits an enemy or a chunk), walker kill +5, drone kill +2, chunk break +2, a Tandem chain +5 to each pilot. Overflow is wasted. A raid earns about 130 to 190, so 2 to 4 casts and a choice each time.
 
 | Ability | Cost at Mk I | Effect |
 | --- | --- | --- |
@@ -539,7 +542,8 @@ Title → briefing → garage → drop in → five waves → extract, or Overtim
 - **Overtime prompt:** after wave 5, two buttons, Extract (Enter or R) and Overtime (F), with a 6 s countdown that extracts when it runs out.
 - **Climb over:** the raid report with the raid scrap shown as lost, the level you reached, and a New climb button that opens the garage at level 1 on a new seed.
 - **Victory:** after extracting level 5: the climb is won, with a button that starts a new climb (see Raid rules).
-- **Settings:** music volume and effects volume at least, plus any options a prototype offers (camera views, for example), saved on this device.
+- **Teaching:** the game teaches through the level and the HUD, never a tutorial screen. Tips show one at a time at the moments that need them, each gone once done or after 8 s. The first raid: move and dash; fire when the first drone tells; the heavy ring on the second drone; Netsight after the first clear; the pod when the first marker lands; the extraction when it opens; none of these after the player's first extract. After that, a tip shows the first time each important moment happens (the first overheat, the first Elite and its crate, the first boss, the first Overtime prompt), once each. The HUD's control line is built from the fitted parts (it never names a part or a dash the mech lacks), and a weapon card shows its range. **Tips can be turned off in Settings** (Show tips, on by default).
+- **Settings:** music volume, effects volume and Show tips at least, plus any options a prototype offers (camera views, for example), saved on this device.
 
 ### Match stats
 
@@ -573,7 +577,7 @@ The simulation counts what each player does, wave by wave. The same numbers go i
 Presentation only; the simulation never pauses, so co-op stays in step.
 
 - **Hit-stop:** on a Perfect, the impact effect and the struck enemy hold for a short beat (never more than five frames), the lens punches in and back, and a grade stamp slams at the impact point. The enemy itself never freezes, so it never jumps when the effect ends.
-- **Grade stamps:** PERFECT, GOOD or MISS stamps at the impact point, with the combo number beside a Perfect.
+- **Grade stamps:** PERFECT, GOOD or MISS stamps at the impact point, with the combo number beside a Perfect. A Tandem chain stamps TANDEM in both pilots' colours with its own sound and the longest hit-stop the caps allow, so it never feels like a plain Perfect.
 - **Callouts:** "SPAN DOWN" when a span falls and "CRUSHED ×N" for the kills from one collapse or hazard.
 - **Multi-kills:** kills credited to one mech within 1.5 s of each other, or in one event, raise combat text over that mech: **DOUBLE KILL** (2), **TRIPLE KILL** (3), **QUADRUPLE KILL** (4) and **DEVASTATING** (5 or more), each bigger and louder than the last. The count keeps climbing while kills keep landing within 1.5 s. In co-op each player has their own. The best one is a raid highlight.
 - **Caps:** shake and hit-stop have hard caps so the screen stays readable.
@@ -610,7 +614,7 @@ Direction: synthwave and retrowave. Music uses analog-style synth bass, gated re
 | --- | --- |
 | Mech | Footsteps per legs part; dash burst; jet; torso servo; armor hit; low armor alarm; overheat alarm and lockout hiss; cooled down; mech destroyed; partner down and revived; Redline whine and hiss |
 | Light weapons | Minigun spin-up and fire loop; shotgun blast; plasma cutter torch loop; rail rifle shot |
-| Heavy weapons | ATB ready; timing ring running; Perfect, Good, Miss; pile-bunker strike and retract; bunker-buster fire and blast; mag-winch fire and reel; combo step (rising pitch) and broken; stagger crack |
+| Heavy weapons | ATB ready; timing ring running; Perfect, Good, Miss; pile-bunker strike and retract; bunker-buster fire and blast; mag-winch fire and reel; combo step (rising pitch) and broken; stagger crack; Tandem chain (two notes) |
 | Shoulder | Mortar launch and impact; flash-vent blast |
 | Enemies | Drop-in landing; drone orb fire and wind-up; walker tell, charge and knock; sniper tell, shot, jump, fall and stun; tick drone skitter, flash and pop; Bulwark shield block, bash and shield break; Wrecker charge beep and blast; any enemy destroyed |
 | Netsight | Map open and close; Bandwidth gain; ability cast; Blackout power-down (a falling drone whine, then silence); Blackout reboot; Ping sweep; Decoy hum; Supply beacon |
@@ -659,6 +663,7 @@ Direction: synthwave and retrowave. Music uses analog-style synth bass, gated re
 | Seed | The number that decides a climb's random draws |
 | Span | The stretch of overpass deck between two pillars |
 | Stagger | The 1.0 s after a Perfect when an enemy can't act and takes more damage |
+| Tandem | In co-op, a Perfect chained on the partner's Perfect on the same enemy within 1.5 s: more damage, a longer stagger, Bandwidth for both |
 | Timing ring | The shrinking ring that grades a heavy shot Perfect, Good or Miss |
 | Twist | A level's one-off change to where enemies land or who joins a wave |
 | Warden | The level-5 big boss, a walker carrying three snipers |
