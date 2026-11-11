@@ -31,6 +31,7 @@ namespace Hardlight.Runtime.Feel
         public CreakFx Creak { get; private set; }
         public HlDressing Dressing { get; private set; }
         readonly RateGate gate = new RateGate();
+        readonly TellVoices tellVoices = new TellVoices();
         readonly KnockLedger knocks = new KnockLedger();             // who knocked each enemy: its wall impact holds only that pilot's frame
         Raid seenRaid;
 
@@ -77,6 +78,7 @@ namespace Hardlight.Runtime.Feel
             knocks.Note(e);
             int knocker = e.Type == HlEv.KnockImpact ? knocks.Knocker(e.A) : -1;
             var cue = FeelCues.For(e, local, runner.Raid, knocker);               // a partner's own event: world burst and world sound only
+            cue = tellVoices.Filter(e, cue);                                       // one tone per tell; a cancelled sniper tell keeps its Stop
             bool partner = FeelCues.Partners(e, local, runner.Raid, knocker);
             Hud.Partner = partner;                                                // no stamp, impact frame, edge or toast for it, from any feel piece below
             try { Play(e, cue, partner); }
@@ -102,6 +104,7 @@ namespace Hardlight.Runtime.Feel
             Vector3 focus = runner.Chase != null ? runner.Chase.Pivot : at;
             float fall = cue.World ? FeelCues.Falloff(Vector3.Distance(at, focus)) : 1f;
 
+            if (cue.Stop != Sfx.None) Audio.Stop(cue.Stop);
             if (cue.Sound != Sfx.None && (cue.Gap <= 0 || gate.Pass((int)cue.Sound, Time.unscaledTime, cue.Gap)))
                 Audio.Play(cue.Sound, cue.Volume * (cue.World ? Mathf.Lerp(0.35f, 1f, fall) : 1f), cue.Pitch, cue.World ? at : (Vector3?)null);
             if (cue.Trauma > 0) CameraFx.Shake.Add(cue.Trauma * fall);
@@ -286,7 +289,7 @@ namespace Hardlight.Runtime.Feel
             if (runner.Raid != seenRaid)
             {
                 seenRaid = runner.Raid;
-                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); knocks.Clear(); Audio.StopHum(); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); Creak.Clear(); holdT = 0; easeT = 0; RestoreMech();
+                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); knocks.Clear(); Audio.StopHum(); tellVoices.Clear(); Audio.StopAll(Sfx.SniperLaser); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); Creak.Clear(); holdT = 0; easeT = 0; RestoreMech();
                 Dressing.Build(runner.Raid.District, runner.Seed);
                 if (runner.Chase != null) runner.Chase.Pitch = HlLook.StartPitch;
             }

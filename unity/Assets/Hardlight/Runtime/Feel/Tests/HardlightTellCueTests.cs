@@ -113,5 +113,35 @@ namespace Hardlight.Tests
             raid.Enemies.Add(new Enemy { Id = 901, Kind = EnemyKind.Walker, Alive = true });
             Assert.AreEqual(Sfx.RamWindup, FeelCues.For(Ev(HlEv.WalkerTell, 901), 0, raid).Sound);
         }
+
+        [Test]
+        public void TheFeelFilterSilencesARepeatedTellButNotTheFirst()
+        {
+            var v = new TellVoices();
+            var e = Ev(HlEv.WalkerTell);
+            Assert.AreEqual(Sfx.RamWindup, v.Filter(e, FeelCues.For(e)).Sound);
+            Assert.AreEqual(Sfx.None, v.Filter(e, FeelCues.For(e)).Sound, "the second one is silent");
+            var b = Ev(HlEv.BulwarkTell);
+            Assert.AreEqual(Sfx.BashWind, v.Filter(b, FeelCues.For(b)).Sound);
+            Assert.AreEqual(Sfx.None, v.Filter(b, FeelCues.For(b)).Sound);
+        }
+
+        [Test]
+        public void TheFeelFilterKeepsTheStopOnlyWhenALaserIsRunning()
+        {
+            var v = new TellVoices();
+            var on = Ev(HlEv.SniperTell, 7, 0); var off = Ev(HlEv.SniperTell, 7, 1);
+            Assert.AreEqual(Sfx.SniperLaser, v.Filter(on, FeelCues.For(on)).Sound);
+            Assert.AreEqual(Sfx.SniperLaser, v.Filter(off, FeelCues.For(off)).Stop);
+            Assert.AreEqual(Sfx.None, v.Filter(off, FeelCues.For(off)).Stop, "already cut");
+        }
+
+        [Test]
+        public void TheAudioCutClearsOnlyTheNamedSound()
+        {
+            var voices = new[] { Sfx.SniperLaser, Sfx.Kill, Sfx.SniperLaser, Sfx.None };
+            Assert.AreEqual(2, Hardlight.Runtime.Feel.HlAudio.Cut(voices, Sfx.SniperLaser));
+            CollectionAssert.AreEqual(new[] { Sfx.None, Sfx.Kill, Sfx.None, Sfx.None }, voices);
+        }
     }
 }

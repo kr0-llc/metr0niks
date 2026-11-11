@@ -13,6 +13,7 @@ namespace Hardlight.Runtime.Feel
         AudioClip[] clips;
         readonly AudioSource[] pool = new AudioSource[Voices];
         readonly float[] started = new float[Voices];
+        readonly Sfx[] playing = new Sfx[Voices];
         readonly float[] basePitch = new float[Voices];
         AudioSource hum, markHum;
         AudioLowPassFilter lowPass;
@@ -58,13 +59,29 @@ namespace Hardlight.Runtime.Feel
                 if (started[i] < oldest) { oldest = started[i]; pick = i; }
             }
             var s = pool[pick]; started[pick] = Time.unscaledTime;
-            s.clip = ClipFor(sfx);
+            s.clip = ClipFor(sfx); playing[pick] = sfx;
             s.volume = Mathf.Clamp01(volume) * Master;
             basePitch[pick] = pitch * (fixedPitch ? 1f : 1f + Jitter() * 0.06f);
             s.pitch = basePitch[pick] * PowerFx.BreathPitch(breath);
             if (at.HasValue) { s.transform.position = at.Value; s.spatialBlend = 0.55f; }
             else { s.transform.localPosition = Vector3.zero; s.spatialBlend = 0f; }
             s.Play();
+        }
+
+        // Cuts every running voice of one sound (a cancelled sniper tell cuts its laser tone).
+        public void Stop(Sfx sfx)
+        {
+            for (int i = 0; i < Voices; i++) if (playing[i] == sfx && pool[i].isPlaying) pool[i].Stop();
+            Cut(playing, sfx);
+        }
+        public void StopAll(Sfx sfx) { if (pool[0] != null) Stop(sfx); }
+
+        // Pure part of Stop: forget the voices holding sfx. Returns how many were cleared.
+        public static int Cut(Sfx[] voices, Sfx sfx)
+        {
+            int n = 0;
+            for (int i = 0; i < voices.Length; i++) if (voices[i] == sfx) { voices[i] = Sfx.None; n++; }
+            return n;
         }
 
         // Netsight open: the world sounds slow and muffle, as if holding a breath. Eases over a quarter second.

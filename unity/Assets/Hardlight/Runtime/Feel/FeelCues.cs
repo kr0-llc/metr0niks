@@ -234,6 +234,16 @@ namespace Hardlight.Runtime.Feel
         public bool End(HlEv kind, int id) => on.Remove(Key(kind, id));
         public void Clear() => on.Clear();
 
+        // The cue for e after the ledger: a repeat of a running tell loses its sound; a cancel keeps its Stop only when a tone is running.
+        public Cue Filter(in HlEvent e, Cue c)
+        {
+            if (!IsTell(e.Type) && e.Type != HlEv.WalkerCharge && e.Type != HlEv.BulwarkBash && e.Type != HlEv.SniperShot) return c;
+            bool first = Note(e, out bool stop);
+            if (IsTell(e.Type) && !(e.Type == HlEv.SniperTell && e.B != 0) && !first) c.Sound = Sfx.None;
+            if (e.Type == HlEv.SniperTell && e.B != 0 && !stop) c.Stop = Sfx.None;
+            return c;
+        }
+
         // Feed every sim event. True when this event is a tell that should be voiced now (first time); false for a repeat.
         // StopTone is set when the event cancels a running sniper tone (SniperTell B 1) and the laser must be cut.
         public bool Note(in HlEvent e, out bool stopTone)
