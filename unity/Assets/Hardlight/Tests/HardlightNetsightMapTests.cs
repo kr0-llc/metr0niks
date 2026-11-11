@@ -114,7 +114,7 @@ namespace Hardlight.Tests
         }
 
         // ---- the jerk (kr0 2026-11-11: "there's some jerkiness"): a 230 m camera flight in a few frames, the overview's lens leaking into
-        // the chase, the street HUD a tick behind the map, and the map's pieces built on the first open
+        // the chase, the street HUD a tick behind the map, and the map's whole canvas re-activated on each open
 
         static void WithCamera(System.Action<ChaseCamera, Camera> body)
         {
@@ -166,13 +166,12 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheMapScreen_IsBuiltAtLoad_AndAnOpenOnlySwitchesItsCanvas()
+        public void TheMapScreen_OpenOnlySwitchesItsCanvas()
         {
             var host = new GameObject("net screen test");
             try
             {
                 var s = NetsightScreen.Create(host.transform, null, null);
-                Assert.GreaterOrEqual(s.WarmedMarkers, NetsightScreen.WarmCrew + NetsightScreen.WarmFoes + NetsightScreen.WarmPods, "markers made at load, not on the first open");
                 Assert.IsFalse(s.CanvasOn, "closed: the canvas is off");
                 int children = host.GetComponentsInChildren<Transform>(true).Length;
                 s.SetOpen(true, true);

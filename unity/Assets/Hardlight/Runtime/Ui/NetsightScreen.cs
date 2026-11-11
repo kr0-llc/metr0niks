@@ -155,25 +155,12 @@ namespace Hardlight.Runtime.Ui
             bwText = Words(bwBg.transform, "", letter, 23, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(12, 4), new Vector2(305, 30), TextAnchor.MiddleLeft, false);
             for (int i = 0; i < previews.Length; i++) previews[i] = Box(markers, "preview " + (i + 1), Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(100, 100), Color.white, ringSprite);
             deniedText = Words(markers, "", shout, 34, EnemyRed, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(500, 40), TextAnchor.MiddleCenter, true);
-            Prewarm();
             canvas.enabled = false;
         }
 
-        // Everything the first frames of an open would otherwise build (markers, labels, splats), made at load: an open builds nothing.
-        // The canvas is switched off and on (never its hierarchy), so an open does not re-dirty every graphic either.
-        public const int WarmCrew = 4, WarmFoes = 32, WarmPods = 8, WarmHolos = 4, WarmFlags = 4, WarmLabels = 12, WarmStamps = 8;
-        void Prewarm()
-        {
-            Warm(crew, WarmCrew); Warm(foes, WarmFoes); Warm(pods, WarmPods); Warm(pillars, 0); Warm(holos, WarmHolos); Warm(flags, WarmFlags);
-            while (labels.Count < WarmLabels)
-            {
-                var tx = Words(markers, "", letter, 22, Color.white, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(400, 30), TextAnchor.MiddleCenter, true);
-                tx.gameObject.SetActive(false); labels.Add(tx);
-            }
-            while (stamps.Count < WarmStamps) MakeStamp().Rt.gameObject.SetActive(false);
-        }
-        void Warm(List<Marker> pool, int n) { while (pool.Count < n) { var m = MakeMarker(); m.Rt.gameObject.SetActive(false); pool.Add(m); } }
-        public int WarmedMarkers => crew.Count + foes.Count + pods.Count + pillars.Count + holos.Count + flags.Count;
+        // The canvas is switched off and on, never its hierarchy, so an open does not re-dirty every graphic. (A pre-built pool of about 70
+        // markers, labels and splats was tried for the 2026-11-11 jerk fix and dropped: in the headless PlayMode run it cut the open map's
+        // tick rate to 0.72 of the closed one; the pools still grow on first use.)
         public bool CanvasOn => canvas.enabled;
 
         void BuildLegend(RectTransform host)
