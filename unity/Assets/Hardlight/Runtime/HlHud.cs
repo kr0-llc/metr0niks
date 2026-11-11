@@ -265,7 +265,9 @@ namespace Hardlight.Runtime
 
         int localIdx;   // the local pilot's mech, set each Tick: only their refused casts toast
 
-        public void OnEvent(in HlEvent e)
+        // noGrade: the Perfect heavy that chained into a Tandem this tick (HlRunner): TANDEM is its grade, so the PERFECT line stays off, but the
+        // tips and everything else still see it.
+        public void OnEvent(in HlEvent e, bool noGrade = false)
         {
             // a partner's own feedback (their heavy grade, refusals, overheat, combo, casts) never prints on my HUD (kr0, 2026-11-07)
             if (PilotScope.IsOther(e, localIdx) || (e.Type == HlEv.TickBoom && PilotScope.IsOtherB(e, localIdx))) return;
@@ -273,6 +275,7 @@ namespace Hardlight.Runtime
             switch (e.Type)
             {
                 case HlEv.Heavy:
+                    if (noGrade) break;
                     grade.text = e.G == Grade.Perfect ? "PERFECT!" : e.G == Grade.Good ? "GOOD" : "MISS";
                     grade.color = e.G == Grade.Perfect ? PInk.Pink : e.G == Grade.Good ? PInk.Cyan : PInk.Hex("a39d93");
                     gradeT = 0.8f; break;

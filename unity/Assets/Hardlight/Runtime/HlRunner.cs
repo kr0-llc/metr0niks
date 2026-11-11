@@ -333,7 +333,7 @@ namespace Hardlight.Runtime
         }
 
         // Hands this tick's events to the views, then to SimEvent (the feel layer). The Perfect heavy that chains into a Tandem this tick
-        // does not reach the HUD's grade line: TANDEM (TandemFx) is its grade, never PERFECT.
+        // reaches the HUD without its grade line (the tips still read it): TANDEM (TandemFx) is its grade, never PERFECT.
         void Dispatch()
         {
             drained.Clear(); drained.AddRange(Raid.Events); Raid.Events.Clear();
@@ -343,7 +343,7 @@ namespace Hardlight.Runtime
                 DistrictView.OnEvent(e);
                 Actors.OnEvent(e);
                 Net.OnEvent(e);
-                if (e.Type != HlEv.Heavy || !Feel.TandemCues.Chained(drained, e)) Hud.OnEvent(e);
+                Hud.OnEvent(e, e.Type == HlEv.Heavy && Feel.TandemCues.Chained(drained, e));
                 SimEvent?.Invoke(e);
             }
         }

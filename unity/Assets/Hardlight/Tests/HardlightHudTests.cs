@@ -90,6 +90,22 @@ namespace Hardlight.Tests
             }
         }
 
+        // G review 9: the Perfect heavy that chained into a Tandem reaches the HUD with its grade line off (TANDEM is its grade); a plain one prints.
+        [Test]
+        public void AChainedPerfect_PrintsNoGradeLine_APlainOneDoes()
+        {
+            using (var rig = new Rig(Loadout.Starter()))
+            {
+                rig.Tick();
+                rig.Hud.OnEvent(new HlEvent { Type = HlEv.Heavy, A = 0, G = Grade.Good });
+                var heavy = new HlEvent { Type = HlEv.Heavy, A = 0, G = Grade.Perfect };
+                rig.Hud.OnEvent(heavy, true);
+                Assert.AreEqual("GOOD", rig.Hud.GradeText, "the chained Perfect left the line as it was");
+                rig.Hud.OnEvent(heavy);
+                Assert.AreEqual("PERFECT!", rig.Hud.GradeText);
+            }
+        }
+
         [Test]
         public void ASniperLockOnMyMech_ShowsAnEdgeMark_AndALockElsewhereDoesNot()
         {
