@@ -39,6 +39,18 @@ namespace Hardlight.Runtime
         Loadout shownLoadout;                           // the footer is built from this loadout (ControlsLine)
         public bool StreetShown { get; private set; } = true;
         public bool KeysLive = true;                    // false while paused, held or typing in the dev console: a key press then is not a refused dash
+        // the extraction point (GDD-D101): the strip under the wave line (distance, HOLD E, the charge), its fill, the sub line, the edge arrow
+        // toward the point, the hold ring round the crosshair; and the combo's drain bar (GDD-D97)
+        RectTransform extractRoot; Image extractFill, extractArrow, holdRing, holdTrack, comboDrain; Text extractText, extractSub, comboStill;
+        string shownStrip, shownSub; int shownInside = -1; float stripPop, holdFlash;
+        public string StripText => extractRoot.gameObject.activeSelf ? extractText.text : null;
+        public string SubText => extractSub.gameObject.activeSelf ? extractSub.text : null;
+        public bool HoldRingShown => holdRing.gameObject.activeSelf;
+        public float HoldRingFill => holdRing.fillAmount;
+        public bool ExtractArrowShown => extractArrow.gameObject.activeSelf;
+        public float ComboDrainFill => comboDrain.fillAmount;
+        public bool ComboStillShown => comboStill.gameObject.activeSelf;
+        public Color ComboDrainColour => comboDrain.color;
         Image lockMark; float lockT; Vector3 lockAt, mechAt;   // the sniper-lock edge mark (workstream B reads it): where the laser locked, for a moment
         public const float LockMarkTime = 0.6f;
         public bool LockMarkShown => lockMark != null && lockMark.gameObject.activeSelf;
@@ -115,9 +127,14 @@ namespace Hardlight.Runtime
 
             arrowsRoot = Node(combatRoot, "Arrows");
             lockMark = Img(arrowsRoot, "SniperLock", ringPlain, Hardlight.Runtime.Feel.HlPalette.GovGlow, Vector2.zero, new Vector2(86, 86), new Vector2(0.5f, 0.5f)); lockMark.gameObject.SetActive(false);
+            extractArrow = Img(arrowsRoot, "ExtractArrow", Hardlight.Runtime.Ui.NetsightArt.Beacon(), PInk.Cyan, Vector2.zero, new Vector2(64, 64), new Vector2(0.5f, 0.5f)); extractArrow.gameObject.SetActive(false);
             crosshair = Node(combatRoot, "Crosshair");
             crossRing = Img(crosshair, "Ring", ring, PInk.Pink, Vector2.zero, new Vector2(120, 120), new Vector2(0.5f, 0.5f));
             Img(crosshair, "Cross", cross, Color.white, Vector2.zero, new Vector2(96, 96), new Vector2(0.5f, 0.5f));
+            holdTrack = Img(crosshair, "HoldTrack", ringPlain, new Color(0.08f, 0.07f, 0.12f, 0.45f), Vector2.zero, new Vector2(190, 190), new Vector2(0.5f, 0.5f));
+            holdRing = Img(crosshair, "Hold", ringPlain, PInk.Cyan, Vector2.zero, new Vector2(190, 190), new Vector2(0.5f, 0.5f));
+            holdRing.type = Image.Type.Filled; holdRing.fillMethod = Image.FillMethod.Radial360; holdRing.fillOrigin = (int)Image.Origin360.Top; holdRing.fillClockwise = true;
+            holdRing.gameObject.SetActive(false); holdTrack.gameObject.SetActive(false);
             timing = Img(crosshair, "Timing", ringPlain, PInk.Pink, Vector2.zero, new Vector2(120, 120), new Vector2(0.5f, 0.5f));
             grade = Label(crosshair, "PERFECT!", shout, 72, PInk.Pink, new Vector2(0, -120), 4f);
             grade.rectTransform.localRotation = Quaternion.Euler(0, 0, -6);
@@ -152,6 +169,12 @@ namespace Hardlight.Runtime
             Label(comboRoot, "COMBO", shout, 60, Color.white, new Vector2(0, 30), 4f);
             comboX = Label(comboRoot, "x2", shout, 110, Color.white, new Vector2(0, -50), 5f);
             comboRoot.localRotation = Quaternion.Euler(0, 0, 4);
+            { // the combo's drain bar under the number (GDD-D97): empties as the combo timer runs; orange with STILL x2 while the mech stands still
+                var tr = Img(comboRoot, "DrainTrack", null, new Color(0.08f, 0.07f, 0.12f, 0.45f), new Vector2(0, -128), new Vector2(240, 14), new Vector2(0.5f, 0.5f));
+                comboDrain = Img(tr.rectTransform, "Drain", fill, Color.white, Vector2.zero, Vector2.zero, new Vector2(0, 0));
+                var f = comboDrain.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = f.offsetMax = Vector2.zero; comboDrain.type = Image.Type.Filled; comboDrain.fillMethod = Image.FillMethod.Horizontal;
+                comboStill = Label(comboRoot, ExtractHud.StillText, shout, 30, PInk.Orange, new Vector2(0, -162), 3f); comboStill.gameObject.SetActive(false);
+            }
 
             // kr0: the Bandwidth powers show only in Netsight. The main HUD keeps a small hint, with a pip that lights when a hand power is affordable.
             np.gameObject.SetActive(false);
@@ -183,6 +206,17 @@ namespace Hardlight.Runtime
                 bossResistLabel = Label(bossRoot, "RESISTED", shout, 22, PInk.Cyan, new Vector2(40, 2), 3f); bossResistLabel.rectTransform.sizeDelta = new Vector2(300, 30);
                 bossResist.gameObject.SetActive(false); bossResistLabel.gameObject.SetActive(false);
                 bossRoot.gameObject.SetActive(false); bossWeak.gameObject.SetActive(false);
+            }
+            { // the extraction strip: where the boss bar sits (the boss is never up while it shows); a charge fill along its foot; a sub line below
+                var xp = Img(combatRoot, "Extract", panel, paper, new Vector2(0, -222), new Vector2(820, 74), new Vector2(0.5f, 1)); extractRoot = xp.rectTransform;
+                extractText = Label(extractRoot, "", shout, 40, PInk.Ink0, new Vector2(0, 4), 0f); extractText.rectTransform.sizeDelta = new Vector2(780, 56);
+                var tr = Img(extractRoot, "Track", null, new Color(0.08f, 0.07f, 0.12f, 0.3f), new Vector2(0, 8), new Vector2(760, 10), new Vector2(0.5f, 0));
+                tr.rectTransform.anchorMin = tr.rectTransform.anchorMax = new Vector2(0.5f, 0); tr.rectTransform.pivot = new Vector2(0.5f, 0); tr.rectTransform.anchoredPosition = new Vector2(0, 8);
+                extractFill = Img(tr.rectTransform, "Fill", fill, PInk.Cyan, Vector2.zero, Vector2.zero, new Vector2(0, 0));
+                { var f = extractFill.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = f.offsetMax = Vector2.zero; extractFill.type = Image.Type.Filled; extractFill.fillMethod = Image.FillMethod.Horizontal; }
+                extractSub = Label(extractRoot, "", letter, 34, paper, new Vector2(0, -66), 3f);
+                extractSub.rectTransform.anchorMin = extractSub.rectTransform.anchorMax = new Vector2(0.5f, 0.5f); extractSub.rectTransform.anchoredPosition = new Vector2(0, -66);
+                extractRoot.gameObject.SetActive(false); extractSub.gameObject.SetActive(false);
             }
             toast = Label(combatRoot, "", letter, 46, paper, Vector2.zero, 3f);
             Anchor(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -192));   // between the contract strip (to -164) and the boss bar (from -222); the 46 pt line is about 56 px tall (QA UX-3)
@@ -247,7 +281,10 @@ namespace Hardlight.Runtime
                 case HlEv.JetDenied: if (e.B == 4) break; Toast(e.B == 2 ? "Overheated: no jets" : e.B == 1 ? $"Jets cooling: {e.V:0.0} s" : "Jets spent: land first"); refuseFlash = 1f; break;
                 case HlEv.TickBoom: if (!Hardlight.Runtime.Feel.FeelSettings.Reduced) refuseFlash = 1f; break;       // the blast flashes the heat bar
                 case HlEv.BeamOff: if (e.B == 1) Toast("Beam dry: recharging"); break;
-                case HlEv.Extracted: FirstRaidTip.MarkDone(); break;
+                case HlEv.Extracted: FirstRaidTip.MarkDone(); if (e.B > 0) Toast(HlGame.CubesLostLine(e.B)); break;
+                case HlEv.Activated: holdFlash = 1f; break;                       // the ring flashes white as the boss comes
+                case HlEv.ChargeStart: tips?.ZoneChargeStarted(); stripPop = 1f; break;
+                case HlEv.ExtractOpen: stripPop = 1f; break;
                 case HlEv.Combo: comboPop = 1f; break;
                 case HlEv.SniperLock:                                    // a lock on a point within the hit radius of my mech: an edge mark toward the sniper's eye
                     { float dx = e.X2 - mechAt.x, dy = e.Y2 - mechAt.y, dz = e.Z2 - mechAt.z; if (dx * dx + dy * dy + dz * dz < 9f * HlRoster.SniperHitR * HlRoster.SniperHitR) { lockAt = new Vector3(e.X, e.Y, e.Z); lockT = LockMarkTime; } }
@@ -287,6 +324,75 @@ namespace Hardlight.Runtime
             if (bossWeak.gameObject.activeSelf != weak) bossWeak.gameObject.SetActive(weak);
             if (weak) { bossWeak.color = Color.Lerp(PInk.Pink, Color.white, blink); bossWeak.rectTransform.localScale = Vector3.one * (calm ? 1f : 1f + 0.08f * blink); }
             bossFill.color = weak ? Color.Lerp(PInk.Pink, Color.white, blink) : PInk.Pink;
+        }
+
+        // The combo's drain bar (GDD-D97): what is left of the combo timer, drawn between ticks; orange and STILL x2 while the mech stands still.
+        void TickCombo(Raid r, Mech m, float alpha)
+        {
+            if (!comboRoot.gameObject.activeSelf) return;
+            comboDrain.fillAmount = ExtractHud.ComboFill(m, r.Rules, alpha * FixedClock.Dt);
+            bool fast = ExtractHud.ComboDrainFast(m);
+            comboDrain.color = ExtractHud.DrainColour(fast);
+            if (comboStill.gameObject.activeSelf != fast) comboStill.gameObject.SetActive(fast);
+            if (fast) comboStill.rectTransform.localScale = Vector3.one * (Hardlight.Runtime.Feel.FeelSettings.Reduced ? 1f : 1f + 0.06f * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI * 1.5f));
+        }
+
+        // The extraction strip, its sub line, the edge arrow toward the point and the hold ring. Strings change only when what they say changes.
+        void TickExtract(Raid r, Mech m, Camera cam, float alpha, float dt)
+        {
+            bool street = StreetVisible(m) && r.State == RaidState.Playing;
+            string strip = street ? ExtractHud.Strip(r, m) : null, sub = street ? ExtractHud.Sub(r, m) : null;
+            bool on = strip != null;
+            SetShown(extractRoot, on);
+            if (on && strip != shownStrip) { shownStrip = strip; extractText.text = strip; }
+            bool subOn = sub != null;
+            if (extractSub.gameObject.activeSelf != subOn) extractSub.gameObject.SetActive(subOn);
+            if (subOn && sub != shownSub) { shownSub = sub; extractSub.text = sub; }
+            bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;
+            if (r.Phase == ExtractPhase.Charge) { int inside = r.InsideCount(); if (shownInside >= 0 && inside != shownInside) stripPop = 1f; shownInside = inside; } else shownInside = -1;
+            stripPop = Mathf.MoveTowards(stripPop, 0, 2.5f * dt);
+            if (on)
+            {
+                extractRoot.localScale = Vector3.one * (1f + (calm ? 0.03f : 0.08f) * stripPop);
+                bool charge = r.Phase == ExtractPhase.Charge;
+                extractFill.transform.parent.gameObject.SetActive(charge);
+                bool paused = ExtractHud.Paused(r);
+                if (charge)
+                {
+                    extractFill.fillAmount = Mathf.Clamp01(r.Charge);
+                    // paused: the fill greys and breathes slowly (1 Hz, never a strobe); still in reduced effects
+                    extractFill.color = paused ? Color.Lerp(PInk.Hex("a39d93"), PInk.Cyan, calm ? 0f : 0.25f + 0.25f * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI)) : PInk.Cyan;
+                }
+                extractText.color = paused ? PInk.Pink : PInk.Ink0;
+            }
+            // the hold ring: round the crosshair while the local mech is in the zone before the boss; fills with its own ActivateT; a white flash as the boss comes
+            holdFlash = Mathf.MoveTowards(holdFlash, 0, 3f * dt);
+            bool hold = street && (ExtractHud.HoldShown(r, m) || holdFlash > 0f);
+            if (holdRing.gameObject.activeSelf != hold) { holdRing.gameObject.SetActive(hold); holdTrack.gameObject.SetActive(hold); }
+            if (hold)
+            {
+                holdRing.fillAmount = holdFlash > 0f ? 1f : ExtractHud.HoldFill(m, r.Rules, alpha * FixedClock.Dt);
+                holdRing.color = Color.Lerp(m.ActivateT > 0 ? PInk.Cyan : PInk.Hex("a39d93"), Color.white, holdFlash);
+                holdRing.rectTransform.localScale = Vector3.one * (1f + (calm ? 0f : 0.15f) * holdFlash);
+            }
+            // the edge arrow: toward the point while it waits or charges and I am outside it; pinned to the screen edge off screen, over it on screen
+            bool arrow = street && ExtractHud.ArrowShown(r, m);
+            if (extractArrow.gameObject.activeSelf != arrow) extractArrow.gameObject.SetActive(arrow);
+            if (arrow)
+            {
+                var size = ((RectTransform)transform).rect.size;
+                var vp = cam.WorldToViewportPoint(new Vector3(r.ExtractX, r.ExtractY + 6f, r.ExtractZ));
+                bool inView = vp.z > 0 && vp.x > 0.05f && vp.x < 0.95f && vp.y > 0.05f && vp.y < 0.95f;
+                var d = new Vector2(vp.x - 0.5f, vp.y - 0.5f); if (vp.z < 0) d = -d;
+                if (inView) extractArrow.rectTransform.anchoredPosition = new Vector2(d.x * size.x, d.y * size.y);
+                else
+                {
+                    if (d.sqrMagnitude < 1e-4f) d = Vector2.up;
+                    d.Normalize(); float k = Mathf.Min(0.44f * size.x / Mathf.Max(0.01f, Mathf.Abs(d.x)), 0.40f * size.y / Mathf.Max(0.01f, Mathf.Abs(d.y)));
+                    extractArrow.rectTransform.anchoredPosition = d * k;
+                }
+                extractArrow.rectTransform.localScale = Vector3.one * (inView ? 0.8f : calm ? 1f : 1f + 0.1f * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI * 0.8f));
+            }
         }
 
         void Toast(string s) { toast.text = s; toastT = 2.2f; }
@@ -373,6 +479,8 @@ namespace Hardlight.Runtime
             if (m.Scrap != shownScrap) { shownScrap = m.Scrap; scrap.text = "SCRAP " + m.Scrap; }
             toastT -= dt; toast.gameObject.SetActive(toastT > 0);
             TickBossBar(r, StreetVisible(m));
+            TickCombo(r, m, alpha);
+            TickExtract(r, m, cam, alpha, dt);
             if (autopilot != shownAuto || !ReferenceEquals(m.Loadout, shownLoadout)) { shownAuto = autopilot; shownLoadout = m.Loadout; help.text = ControlsLine.For(m.Loadout, autopilot); }   // from the loadout, never a fixed line (QA-1)
             { var kb = Keyboard.current; if (kb != null && KeysLive && r.State == RaidState.Playing && !m.InMap && !autopilot) KeyRefused(m.Loadout, kb.leftShiftKey.wasPressedThisFrame, kb.spaceKey.wasPressedThisFrame); }
             // the crosshair sits where the torso aims
@@ -506,6 +614,7 @@ namespace Hardlight.Runtime
                 if (tipLastSet) tips.Moved((now - tipLast).magnitude);
                 tipLast = now; tipLastSet = true;
                 if (m.InMap && !tipMapWas) tips.NetsightOpened();
+                tips.AtPoint(ExtractHud.HoldShown(r, m));
                 if (!m.InMap && !tips.CurrentIsCard && tips.NeedsElite && tipFrame % TipEliteEvery == 0 && EliteInView(r, cam)) tips.EliteSeen();
             }
             tipMapWas = m.InMap;
@@ -680,5 +789,66 @@ namespace Hardlight.Runtime
             b.onClick.AddListener(() => click());
             Label(img.rectTransform, text, shout, 60, Color.white, Vector2.zero, 3f);
         }
+    }
+
+    // What the HUD says about the extraction point (GDD-D101) and the still combo (GDD-D97). Pure: reads the raid, the tests call it directly.
+    public static class ExtractHud
+    {
+        public const string HoldText = "HOLD E · START THE BOSS", PausedText = "PAUSED · NOBODY IN THE ZONE", StillText = "STILL · DRAINS x2";
+
+        public static int Living(Raid r) { int n = 0; foreach (var q in r.Mechs) if (!q.Dead) n++; return n; }
+
+        /// Metres on the floor from the mech to the point.
+        public static float Metres(Raid r, Mech m) { float dx = r.ExtractX - m.X, dz = r.ExtractZ - m.Z; return Mathf.Sqrt(dx * dx + dz * dz); }
+
+        /// The charge as a whole percent, rounded down so 100 shows only when it is full.
+        public static int Percent(float charge) => Mathf.Clamp(Mathf.FloorToInt(charge * 100f + 1e-3f), 0, 100);
+
+        public static bool Paused(Raid r) => r.Phase == ExtractPhase.Charge && r.InsideCount() == 0;
+
+        /// The strip: the distance while the point waits, HOLD E inside it, the charge while it runs; null when it has nothing to say.
+        public static string Strip(Raid r, Mech m)
+        {
+            switch (r.Phase)
+            {
+                case ExtractPhase.Approach: return !m.Dead && r.InZone(m) ? HoldText : $"EXTRACTION · {Metres(r, m):0} m";
+                case ExtractPhase.Charge:
+                    {
+                        int inside = r.InsideCount();
+                        return inside == 0 ? PausedText : $"CHARGING {Percent(r.Charge)}% · {inside}/{Living(r)} IN ZONE";
+                    }
+                default: return null;
+            }
+        }
+
+        /// The sub line during the charge when only some living mechs are inside: who is out and how fast it fills (it is slower, not broken).
+        public static string Sub(Raid r, Mech m)
+        {
+            if (r.Phase != ExtractPhase.Charge) return null;
+            int living = Living(r), inside = r.InsideCount();
+            if (inside == 0 || inside >= living) return null;
+            string speed = inside * 2 == living ? "HALF SPEED" : $"{Mathf.RoundToInt(100f * inside / living)}% SPEED";
+            if (!m.Dead && !r.InZone(m)) return "YOU ARE OUTSIDE · " + speed;
+            return (living - inside == 1 ? "PARTNER OUTSIDE · " : $"{living - inside} OUTSIDE · ") + speed;
+        }
+
+        public static bool HoldShown(Raid r, Mech m) => r.Phase == ExtractPhase.Approach && !m.Dead && r.InZone(m);
+
+        /// The hold ring's fill: the mech's own ActivateT over the hold, carried on by the render time while it is held.
+        public static float HoldFill(Mech m, RulesProfile rules, float renderSeconds) =>
+            m.ActivateT <= 0 ? 0f : Mathf.Clamp01((m.ActivateT + renderSeconds) / Mathf.Max(0.01f, rules.ActivateHold));
+
+        /// The edge arrow points at the point while it waits, and back to it during the charge for a mech outside.
+        public static bool ArrowShown(Raid r, Mech m) => !m.Dead && (r.Phase == ExtractPhase.Approach || r.Phase == ExtractPhase.Charge) && !r.InZone(m);
+
+        /// What is left of the combo timer, 1 full to 0 gone; between ticks the render time runs at the still rate when the mech stands still.
+        public static float ComboFill(Mech m, RulesProfile rules, float renderSeconds)
+        {
+            float rate = m.Still ? rules.StillComboRate : 1f;
+            return Mathf.Clamp01(1f - (m.ComboT + renderSeconds * rate) / Mathf.Max(0.01f, rules.ComboDecay));
+        }
+
+        public static bool ComboDrainFast(Mech m) => m.Still && m.Combo > 1;
+        public static Color DrainColour(bool fast) => fast ? PInk.Orange : Color.white;
     }
 }

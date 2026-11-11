@@ -29,6 +29,10 @@ namespace Hardlight.Runtime
 
         // the last raid, for the report
         public int BankBefore, LevelBefore, LevelAfter; public bool LastWasDeath, LastClimbComplete;
+        public int LastCubesLost;                              // the report's "Left on the floor: N" (Raid.CubesLost, GDD-D101: floor cubes are lost at the extract)
+        /// The report line for the floor cubes left behind at the extract; null when none were.
+        public static string CubesLostLine(int n) => n > 0 ? $"Left on the floor: {n}" : null;
+        public string CubesLostReport => CubesLostLine(LastCubesLost);
         public int LastCrateItem; public bool LastCrateLeft;   // the report's salvage lines: the item this pilot carried out (SalvageRules code, 0 none) and whether a crate stayed on the street
         public LevelPlan LastPlan;
 
@@ -231,6 +235,7 @@ namespace Hardlight.Runtime
                 LastClimbComplete = Campaign.ClimbCompleteAfter(Campaign.Save.Level);
                 int lvl0 = Campaign.Save.Level, hi0 = Campaign.Save.Highest;
                 LastCrateItem = run.Raid.Mechs[run.LocalIdx].CrateItem; LastCrateLeft = run.Raid.CratesLeft > 0;
+                LastCubesLost = run.Raid.CubesLost;
                 Campaign.Advance(run.Raid, run.LocalIdx);
                 if (run.NetLive && run.Raid.LevelNo < lvl0) { Campaign.Save.Level = lvl0; Campaign.Save.Highest = hi0; LastClimbComplete = false; }
                 LevelAfter = Campaign.Save.Level;
@@ -242,7 +247,7 @@ namespace Hardlight.Runtime
         void EndByDeath()
         {
             if (EndDevRaid()) return;
-            ended = true; LastWasDeath = true; LastClimbComplete = false; LastCrateItem = 0; LastCrateLeft = false;   // a death loses the crate item with the scrap
+            ended = true; LastWasDeath = true; LastClimbComplete = false; LastCrateItem = 0; LastCrateLeft = false; LastCubesLost = 0;   // a death loses the crate item with the scrap
             Campaign.Lose();
             LevelAfter = Campaign.Save.Level;
             Save(Campaign.Save);                           // EX-1: the death is on disk before the sting and the report

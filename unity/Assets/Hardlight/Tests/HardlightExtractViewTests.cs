@@ -1,0 +1,259 @@
+using Hardlight.Runtime;
+using Hardlight.Sim;
+using Metr0niks.Core;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Hardlight.Tests
+{
+    // Workstream D, juicer part (GDD-D101, D97): what the HUD, the district and the map show about the extraction point and the still combo.
+    // View state only; the rules are in HardlightExtractTests. One rule per test.
+    public class HardlightExtractViewTests
+    {
+        static PilotInput[] Idle(Raid r)
+        {
+            var f = new PilotInput[r.Mechs.Count];
+            for (int i = 0; i < f.Length; i++) { var m = r.Mechs[i]; Raid.Forward(m.Aim, out float fx, out float fz); f[i] = PilotInput.Make(0, 0, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, 0); }
+            return f;
+        }
+
+        // wave 4 just cleared (the sim's own path), god and freeze on
+        static Raid AtApproach(int players = 1)
+        {
+            var r = new Raid(HlTune.Seed, players, true, HlTune.Seed, null, null, 1);
+            r.Dev.God = true; r.Dev.Freeze = true;
+            r.DevJumpWave(4); r.Queue.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.Step(Idle(r));
+            Assert.AreEqual(ExtractPhase.Approach, r.Phase);
+            return r;
+        }
+
+        static void ToPoint(Raid r, int i, float dx = 0) { r.DevTeleport(r.Mechs[i], r.ExtractX + dx, r.ExtractZ); Assert.IsTrue(r.InZone(r.Mechs[i])); }
+        static void Away(Raid r, int i) { var w = r.Level.Route[r.Level.Route.Length - 4]; r.DevTeleport(r.Mechs[i], w[0], w[2]); Assert.IsFalse(r.InZone(r.Mechs[i])); }
+        static Raid Charging(int players, float charge) { var r = AtApproach(players); r.Phase = ExtractPhase.Charge; r.Charge = charge; return r; }
+
+        sealed class Rig : System.IDisposable
+        {
+            public HlHud Hud; public Camera Cam; public Raid Raid;
+            public Rig(Raid r)
+            {
+                Raid = r; Hud = HlHud.Create(); Hud.TipDt = 0.016f;
+                var go = new GameObject("extract test cam"); Cam = go.AddComponent<Camera>();
+                var m = r.Mechs[0]; go.transform.position = new Vector3(m.X, m.Y + 12f, m.Z - 20f); go.transform.LookAt(new Vector3(m.X, m.Y, m.Z));
+            }
+            public void Tick() => Hud.Tick(Raid, 0, Cam, Vector3.zero, false);
+            public void Dispose() { Object.DestroyImmediate(Hud.gameObject); Object.DestroyImmediate(Cam.gameObject); }
+        }
+
+        // ---- the strip
+
+        [Test]
+        public void InTheWaves_TheStripSaysNothing()
+        {
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
+            Assert.IsNull(ExtractHud.Strip(r, r.Mechs[0]));
+        }
+
+        [Test]
+        public void InTheApproach_TheStripGivesTheDistance()
+        {
+            var r = AtApproach(); Away(r, 0);
+            Assert.AreEqual($"EXTRACTION · {ExtractHud.Metres(r, r.Mechs[0]):0} m", ExtractHud.Strip(r, r.Mechs[0]));
+        }
+
+        [Test]
+        public void AtThePoint_TheStripSaysHoldE()
+        {
+            var r = AtApproach(); ToPoint(r, 0);
+            Assert.AreEqual("HOLD E · START THE BOSS", ExtractHud.Strip(r, r.Mechs[0]));
+        }
+
+        [Test]
+        public void InTheCharge_TheStripGivesThePercentAndWhoIsIn()
+        {
+            var r = Charging(2, 0.645f); ToPoint(r, 0); ToPoint(r, 1, 4);
+            Assert.AreEqual("CHARGING 64% · 2/2 IN ZONE", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.IsNull(ExtractHud.Sub(r, r.Mechs[0]));
+        }
+
+        [Test]
+        public void APartnerOutside_ReadsAsHalfSpeed()
+        {
+            var r = Charging(2, 0.3f); ToPoint(r, 0); Away(r, 1);
+            Assert.AreEqual("CHARGING 30% · 1/2 IN ZONE", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual("PARTNER OUTSIDE · HALF SPEED", ExtractHud.Sub(r, r.Mechs[0]));
+        }
+
+        [Test]
+        public void TheOneOutside_IsToldItIsThem()
+        {
+            var r = Charging(2, 0.3f); ToPoint(r, 0); Away(r, 1);
+            Assert.AreEqual("YOU ARE OUTSIDE · HALF SPEED", ExtractHud.Sub(r, r.Mechs[1]));
+        }
+
+        [Test]
+        public void NobodyInside_ReadsAsPaused()
+        {
+            var r = Charging(2, 0.5f); Away(r, 0); Away(r, 1);
+            Assert.AreEqual("PAUSED · NOBODY IN THE ZONE", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.IsNull(ExtractHud.Sub(r, r.Mechs[0]));
+        }
+
+        [Test]
+        public void ThePercent_Shows100OnlyWhenFull()
+        {
+            Assert.AreEqual(99, ExtractHud.Percent(0.996f)); Assert.AreEqual(100, ExtractHud.Percent(1f)); Assert.AreEqual(0, ExtractHud.Percent(0f));
+        }
+
+        [Test]
+        public void TheHud_DrawsTheStrip_AndTheNetsightMapHidesIt()
+        {
+            var r = AtApproach(); Away(r, 0);
+            using (var rig = new Rig(r))
+            {
+                rig.Tick(); StringAssert.StartsWith("EXTRACTION · ", rig.Hud.StripText);
+                r.Mechs[0].InMap = true; rig.Tick(); Assert.IsNull(rig.Hud.StripText);
+            }
+        }
+
+        // ---- the hold ring and the arrow
+
+        [Test]
+        public void TheHoldRing_FollowsActivateT()
+        {
+            var r = AtApproach(); ToPoint(r, 0);
+            var m = r.Mechs[0];
+            Assert.AreEqual(0f, ExtractHud.HoldFill(m, r.Rules, 0f));
+            m.ActivateT = r.Rules.ActivateHold * 0.5f; Assert.AreEqual(0.5f, ExtractHud.HoldFill(m, r.Rules, 0f), 1e-4f);
+            m.ActivateT = r.Rules.ActivateHold; Assert.AreEqual(1f, ExtractHud.HoldFill(m, r.Rules, 0f), 1e-4f);
+        }
+
+        [Test]
+        public void TheHud_ShowsTheHoldRing_OnlyInTheZone()
+        {
+            var r = AtApproach(); Away(r, 0);
+            using (var rig = new Rig(r))
+            {
+                rig.Tick(); Assert.IsFalse(rig.Hud.HoldRingShown);
+                ToPoint(r, 0); r.Mechs[0].ActivateT = r.Rules.ActivateHold * 0.25f; rig.Tick();
+                Assert.IsTrue(rig.Hud.HoldRingShown); Assert.AreEqual(0.25f, rig.Hud.HoldRingFill, 0.01f);
+            }
+        }
+
+        [Test]
+        public void TheEdgeArrow_PointsAtThePoint_UntilIAmInIt()
+        {
+            var r = AtApproach(); Away(r, 0);
+            Assert.IsTrue(ExtractHud.ArrowShown(r, r.Mechs[0]));
+            ToPoint(r, 0); Assert.IsFalse(ExtractHud.ArrowShown(r, r.Mechs[0]));
+        }
+
+        // ---- the combo drain (GDD-D97)
+
+        [Test]
+        public void TheComboBar_DrainsFasterWhileStill()
+        {
+            var r = AtApproach(); var m = r.Mechs[0]; m.Combo = 3; m.ComboT = 4f;
+            m.Still = false; float moving = ExtractHud.ComboFill(m, r.Rules, 0.5f);
+            m.Still = true; float still = ExtractHud.ComboFill(m, r.Rules, 0.5f);
+            Assert.Less(still, moving);
+        }
+
+        [Test]
+        public void TheComboBar_TurnsOrangeAndSaysStill_WhileStill()
+        {
+            var r = AtApproach(); var m = r.Mechs[0]; m.Combo = 3; m.ComboT = 2f; m.Still = true;
+            using (var rig = new Rig(r))
+            {
+                rig.Tick();
+                Assert.IsTrue(rig.Hud.ComboStillShown); Assert.AreEqual(ExtractHud.DrainColour(true), rig.Hud.ComboDrainColour);
+                m.Still = false; rig.Tick(); Assert.IsFalse(rig.Hud.ComboStillShown);
+            }
+        }
+
+        // ---- the district and the map
+
+        [Test]
+        public void TheBeacon_IsOff_InTheWaves()
+        {
+            Assert.IsFalse(DistrictView.BeaconOn(new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1)));
+        }
+
+        [Test]
+        public void TheBeacon_IsOn_AfterExtractOpen()
+        {
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
+            r.Dev.God = true; r.Dev.Freeze = true; r.DevJumpWave(4); r.Queue.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.Step(Idle(r));
+            bool opened = false; foreach (var e in r.Events) if (e.Type == HlEv.ExtractOpen) opened = true;
+            Assert.IsTrue(opened); Assert.IsTrue(DistrictView.BeaconOn(r));
+        }
+
+        [Test]
+        public void TheDistrict_RaisesTheBeacon_WhenThePointLights()
+        {
+            var r = AtApproach();
+            var dv = new GameObject("district").AddComponent<DistrictView>();
+            try { dv.TickExtract(r, null, 0f); Assert.IsTrue(dv.BeaconShown); }
+            finally { Object.DestroyImmediate(dv.gameObject); }
+        }
+
+        [Test]
+        public void TheFloorRing_FillsWithTheCharge()
+        {
+            var r = Charging(1, 0.4f);
+            Assert.AreEqual(0.4f, DistrictView.RingFill(r), 1e-5f);
+            var dv = new GameObject("district").AddComponent<DistrictView>();
+            try { dv.TickExtract(r, null, 0f); Assert.AreEqual(0.4f, dv.FillShown, 1f / DistrictView.FillSegments); }
+            finally { Object.DestroyImmediate(dv.gameObject); }
+        }
+
+        [Test]
+        public void TheFloorRing_IsEmptyBeforeTheCharge_AndFullAtThePrompt()
+        {
+            var r = AtApproach(); Assert.AreEqual(0f, DistrictView.RingFill(r));
+            r.Phase = ExtractPhase.Choose; Assert.AreEqual(1f, DistrictView.RingFill(r));
+        }
+
+        [Test]
+        public void TheBeacon_UsesCrewColoursNeverStateRed()
+        {
+            var r = AtApproach();
+            Assert.IsFalse(Hardlight.Runtime.Feel.HlPalette.IsGovernmentRed(DistrictView.BeaconColour(r)));
+            r.Phase = ExtractPhase.Choose; Assert.IsFalse(Hardlight.Runtime.Feel.HlPalette.IsGovernmentRed(DistrictView.BeaconColour(r)));
+        }
+
+        [Test]
+        public void TheMapLabel_GivesTheDistance_ThenTheCharge()
+        {
+            var r = AtApproach(); Away(r, 0);
+            StringAssert.EndsWith(" m", NetsightView.ExtractLabel(r, r.Mechs[0]));
+            r.Phase = ExtractPhase.Charge; r.Charge = 0.5f;
+            Assert.AreEqual("EXTRACTION  ·  50%", NetsightView.ExtractLabel(r, r.Mechs[0]));
+        }
+
+        [Test]
+        public void TheReport_SaysWhatWasLeftOnTheFloor()
+        {
+            Assert.AreEqual("Left on the floor: 12", HlGame.CubesLostLine(12));
+            Assert.IsNull(HlGame.CubesLostLine(0));
+        }
+
+        [Test]
+        public void TheHud_ShowsTheZoneTip_WhenTheChargeStarts()
+        {
+            TipSettings.ResetAll(); FirstRaidTip.MarkDone();
+            try
+            {
+                var r = Charging(1, 0f); ToPoint(r, 0);
+                using (var rig = new Rig(r))
+                {
+                    rig.Tick(); Assert.IsNull(rig.Hud.TipNow);
+                    rig.Hud.OnEvent(new HlEvent { Type = HlEv.ChargeStart });
+                    Assert.AreEqual("Stay in the ring to charge it", rig.Hud.TipNow);
+                }
+            }
+            finally { FirstRaidTip.Reset(); TipSettings.ResetAll(); }
+        }
+    }
+}
