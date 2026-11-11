@@ -80,9 +80,11 @@
       "slot": "juggernaut",
       "status": "pass",
       "reason": [],
-      "warnings": [],
-      "score": 0.85,
-      "kept": true
+      "warnings": [
+        "same opening as a stronger candidate: \"summary the\""
+      ],
+      "score": 0.55,
+      "kept": false
     },
     {
       "id": "lore_entry.juggernaut.4",
@@ -195,6 +197,53 @@
       "reason": [],
       "warnings": [],
       "score": 0.925,
+      "kept": false
+    },
+    {
+      "id": "lore_entry.juggernaut.6",
+      "slot": "juggernaut",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.9,
+      "kept": true
+    },
+    {
+      "id": "lore_entry.juggernaut.7",
+      "slot": "juggernaut",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.9,
+      "kept": false
+    },
+    {
+      "id": "lore_entry.juggernaut.8",
+      "slot": "juggernaut",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.925,
+      "kept": true
+    },
+    {
+      "id": "lore_entry.juggernaut.9",
+      "slot": "juggernaut",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "lore_entry.juggernaut.10",
+      "slot": "juggernaut",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "same opening as a stronger candidate: \"summary a\""
+      ],
+      "score": 0.575,
       "kept": false
     }
   ]

@@ -1,35 +1,141 @@
 {
   "request_id": "2026-11-11-workstream-i",
-  "round": 1,
+  "round": 2,
   "verdicts": [
-    { "id": "lore_entry.extraction-point.1", "status": "pass", "score": 0.85 },
-    { "id": "lore_entry.extraction-point.2", "status": "pass", "score": 0.75 },
-    { "id": "lore_entry.extraction-point.3", "status": "pass", "score": 0.6 },
-    { "id": "lore_entry.extraction-point.4", "status": "pass", "score": 0.8 },
-    { "id": "lore_entry.extraction-point.5", "status": "pass", "score": 0.5 },
-    { "id": "lore_entry.juggernaut.1", "status": "fail", "reason": ["states 16 m; enemy.police-walker facts: about 6.5 m tall at the 8 m mech scale (lore/enemies/enemy.police-walker.md:17); deterministic check FAIL is final"] },
-    { "id": "lore_entry.juggernaut.2", "status": "fail", "reason": ["states 16 m; enemy.police-walker facts: about 6.5 m tall (lore/enemies/enemy.police-walker.md:17); deterministic check FAIL is final"] },
-    { "id": "lore_entry.juggernaut.3", "status": "pass", "score": 0.55 },
-    { "id": "lore_entry.juggernaut.4", "status": "fail", "reason": ["calls it 'a two-storey State walker, about 16 m'; a two-storey build is about 7 m and contradicts 'About 16 m tall, twice the crew's 8 m frames' (lore/_proposed/enemy.juggernaut.md:17)"] },
-    { "id": "lore_entry.juggernaut.5", "status": "fail", "reason": ["states 16 m; enemy.police-walker facts: about 6.5 m tall (lore/enemies/enemy.police-walker.md:17); deterministic check FAIL is final"] },
-    { "id": "bark.dz33-activate.1", "status": "pass", "score": 0.85 },
-    { "id": "bark.dz33-activate.2", "status": "pass", "score": 0.65 },
-    { "id": "bark.dz33-activate.3", "status": "pass", "score": 0.6 },
-    { "id": "bark.dz33-activate.4", "status": "pass", "score": 0.6 },
-    { "id": "bark.dz33-activate.5", "status": "pass", "score": 0.7 },
-    { "id": "bark.dz33-charge.1", "status": "pass", "score": 0.85 },
-    { "id": "bark.dz33-charge.2", "status": "pass", "score": 0.75 },
-    { "id": "bark.dz33-charge.3", "status": "pass", "score": 0.8 },
-    { "id": "bark.dz33-charge.4", "status": "pass", "score": 0.75 },
-    { "id": "bark.dz33-charge.5", "status": "pass", "score": 0.7 }
+    {
+      "id": "lore_entry.extraction-point.1",
+      "status": "pass",
+      "score": 0.85
+    },
+    {
+      "id": "lore_entry.extraction-point.2",
+      "status": "pass",
+      "score": 0.75
+    },
+    {
+      "id": "lore_entry.extraction-point.3",
+      "status": "pass",
+      "score": 0.6
+    },
+    {
+      "id": "lore_entry.extraction-point.4",
+      "status": "pass",
+      "score": 0.8
+    },
+    {
+      "id": "lore_entry.extraction-point.5",
+      "status": "pass",
+      "score": 0.5
+    },
+    {
+      "id": "lore_entry.juggernaut.1",
+      "status": "fail",
+      "reason": [
+        "states 16 m; enemy.police-walker facts: about 6.5 m tall at the 8 m mech scale (lore/enemies/enemy.police-walker.md:17); deterministic check FAIL is final"
+      ]
+    },
+    {
+      "id": "lore_entry.juggernaut.2",
+      "status": "fail",
+      "reason": [
+        "states 16 m; enemy.police-walker facts: about 6.5 m tall (lore/enemies/enemy.police-walker.md:17); deterministic check FAIL is final"
+      ]
+    },
+    {
+      "id": "lore_entry.juggernaut.3",
+      "status": "pass",
+      "score": 0.55
+    },
+    {
+      "id": "lore_entry.juggernaut.4",
+      "status": "fail",
+      "reason": [
+        "calls it 'a two-storey State walker, about 16 m'; a two-storey build is about 7 m and contradicts 'About 16 m tall, twice the crew's 8 m frames' (lore/_proposed/enemy.juggernaut.md:17)"
+      ]
+    },
+    {
+      "id": "lore_entry.juggernaut.5",
+      "status": "fail",
+      "reason": [
+        "states 16 m; enemy.police-walker facts: about 6.5 m tall (lore/enemies/enemy.police-walker.md:17); deterministic check FAIL is final"
+      ]
+    },
+    {
+      "id": "bark.dz33-activate.1",
+      "status": "pass",
+      "score": 0.85
+    },
+    {
+      "id": "bark.dz33-activate.2",
+      "status": "pass",
+      "score": 0.65
+    },
+    {
+      "id": "bark.dz33-activate.3",
+      "status": "pass",
+      "score": 0.6
+    },
+    {
+      "id": "bark.dz33-activate.4",
+      "status": "pass",
+      "score": 0.6
+    },
+    {
+      "id": "bark.dz33-activate.5",
+      "status": "pass",
+      "score": 0.7
+    },
+    {
+      "id": "bark.dz33-charge.1",
+      "status": "pass",
+      "score": 0.85
+    },
+    {
+      "id": "bark.dz33-charge.2",
+      "status": "pass",
+      "score": 0.75
+    },
+    {
+      "id": "bark.dz33-charge.3",
+      "status": "pass",
+      "score": 0.8
+    },
+    {
+      "id": "bark.dz33-charge.4",
+      "status": "pass",
+      "score": 0.75
+    },
+    {
+      "id": "bark.dz33-charge.5",
+      "status": "pass",
+      "score": 0.7
+    },
+    {
+      "id": "lore_entry.juggernaut.6",
+      "status": "pass",
+      "score": 0.7
+    },
+    {
+      "id": "lore_entry.juggernaut.7",
+      "status": "pass",
+      "score": 0.7
+    },
+    {
+      "id": "lore_entry.juggernaut.8",
+      "status": "pass",
+      "score": 0.75
+    },
+    {
+      "id": "lore_entry.juggernaut.9",
+      "status": "pass",
+      "score": 0.85
+    },
+    {
+      "id": "lore_entry.juggernaut.10",
+      "status": "pass",
+      "score": 0.65
+    }
   ],
-  "regenerate": true,
-  "avoid": [
-    "juggernaut: only one candidate (.3) passes; needs 3. Writing the digits '16 m' trips the size check against the Police walker's 6.5 m (lore/enemies/enemy.police-walker.md:17); give the scale as 'twice the crew's frames' instead",
-    "juggernaut: do not call it two-storey or give any storey count (16 m is not two storeys)",
-    "juggernaut: do not invent a weak point ('the only part that looks fragile'); the open question says the GDD does not say (lore/_proposed/enemy.juggernaut.md:27)",
-    "juggernaut: do not rank it against the Warden ('the biggest before the Warden'); no doc orders them",
-    "juggernaut: a Perfect stagger stops a charge (GDD Enemies and AI); do not say it 'breaks' the Juggernaut",
-    "juggernaut: do not invent where the State builds it or what security calls it"
-  ]
+  "regenerate": false,
+  "avoid": []
 }

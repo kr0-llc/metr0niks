@@ -4,12 +4,12 @@ type: enemy
 name: Juggernaut
 aliases: [the Juggernaut]
 status: proposed
-summary: "A State boss walker about 16 m tall, twice the crew's frames, with a slam fist and a glowing red core in its chest; it plows through buildings when it charges."
+summary: "The State's boss walker for a raid in full swing: twice the crew's frames in size, red on dark gunmetal, with a slam fist and a glowing red core in its chest; it lands in the street, walks straight at the crew and plows buildings when it charges."
 relations:
   - { rel: serves, id: faction.government }
   - { rel: related_to, id: enemy.police-walker }
 rules: [GDD-D71, design/gdd.md#enemies-and-ai]
-source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i (lead candidate lore_entry.juggernaut.1; size, slam fist and chest core from the plan's workstream I; the name is the GDD's)"
+source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i (round 2 pick lore_entry.juggernaut.9 by the critic; size, slam fist and chest core from the plan's workstream I; the name is the GDD's)"
 updated: 2026-11-11
 ---
 
