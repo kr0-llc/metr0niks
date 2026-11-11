@@ -235,7 +235,7 @@ namespace Hardlight.Runtime
         {
             // a partner's own feedback (their heavy grade, refusals, overheat, combo, casts) never prints on my HUD (kr0, 2026-11-07)
             if (PilotScope.IsOther(e, localIdx) || (e.Type == HlEv.TickBoom && PilotScope.IsOtherB(e, localIdx))) return;
-            if (tips != null) tips.Feed(e); else if (tipBacklog.Count < 64) tipBacklog.Add(e);   // before the first Tick of a raid: replayed when the sequence exists
+            tips?.Feed(e);
             switch (e.Type)
             {
                 case HlEv.Heavy:
@@ -474,7 +474,7 @@ namespace Hardlight.Runtime
         }
 
         // ---- first-raid tips (workstream C1): TipSequence decides, TipCard draws under the crosshair, hidden while the map is open
-        TipSequence tips; Raid tipRaid; Ui.TipCard tipCard; Vector3 tipLast; bool tipLastSet, tipMapWas; readonly List<HlEvent> tipBacklog = new List<HlEvent>(); readonly List<Vector2> tipEnemies = new List<Vector2>();
+        TipSequence tips; Raid tipRaid; Ui.TipCard tipCard; Vector3 tipLast; bool tipLastSet, tipMapWas; readonly List<Vector3> tipEnemies = new List<Vector3>(); int tipFrame, tipResets; bool tipEliteNow;
         public string TipNow => tips?.Current;                     // tests: what the sequence says now
         public bool TipDrawn => tipCard != null && tipCard.Visible;
         public string TipShown => tipCard?.Shown;
@@ -482,28 +482,43 @@ namespace Hardlight.Runtime
         public float TipDt = -1;                                     // tests: a fixed frame time for the tip clock (EditMode has no deltaTime)
         public void TipsRestart_ForTest() { tipRaid = null; }   // tests: build the sequence again with the settings as they are now
 
+        /// The runner calls this before it hands a Step's events to OnEvent: a new Raid gets its own sequence before its first event.
+        public void TipsFor(Raid r, int idx)
+        {
+            if (ReferenceEquals(r, tipRaid) || r == null || r.Mechs.Count == 0) return;
+            tipRaid = r; tips = new TipSequence(r.Mechs[Mathf.Clamp(idx, 0, r.Mechs.Count - 1)].Loadout, idx, TipSettings.Show, FirstRaidTip.Done, TipSettings.SeenSet(), TipSettings.MarkSeen);
+            tipLastSet = false; tipMapWas = false; tipResets = TipSettings.ResetCount;
+        }
+
+        const int TipEnemyEvery = 4, TipEliteEvery = 10;      // frames between the projections (a card or an unseen Elite tip is all they serve)
+
         void TickTips(Raid r, Mech m, int idx, Camera cam, float dt)
         {
-            if (!ReferenceEquals(r, tipRaid)) { tipRaid = r; tips = new TipSequence(m.Loadout, idx, TipSettings.Show, FirstRaidTip.Done, TipSettings.SeenSet(), TipSettings.MarkSeen); tipLastSet = false; tipMapWas = false; foreach (var ev in tipBacklog) tips.Feed(ev); tipBacklog.Clear(); }
+            TipsFor(r, idx);
             tips.Enabled = TipSettings.Show;
+            if (tipResets != TipSettings.ResetCount) { tipResets = TipSettings.ResetCount; tips.ResetSeen(); }
             bool playing = r.State == RaidState.Playing;
             { var kb = Keyboard.current; if (kb != null && kb.hKey.wasPressedThisFrame) tips.Hide(); }   // H hides the tips for the rest of the raid
+            tipFrame++;
             if (playing)
             {
                 var now = new Vector3(m.X, 0, m.Z);
                 if (tipLastSet) tips.Moved((now - tipLast).magnitude);
                 tipLast = now; tipLastSet = true;
                 if (m.InMap && !tipMapWas) tips.NetsightOpened();
-                if (KeysLive) tips.Tick(dt);
-                if (!m.InMap && tips.Enabled && !tips.Hidden && !tips.CurrentIsCard && EliteInView(r, cam)) tips.EliteSeen();
+                if (!m.InMap && !tips.CurrentIsCard && tips.NeedsElite && tipFrame % TipEliteEvery == 0 && EliteInView(r, cam)) tips.EliteSeen();
             }
             tipMapWas = m.InMap;
-            tipEnemies.Clear();
             string cur = tips.Enabled && playing && !m.InMap ? tips.Current : null;
-            if (cur != null) CollectEnemyPoints(r, cam);
+            if (cur != null && tipFrame % TipEnemyEvery == 0) CollectEnemyPoints(r, cam);
+            else if (cur == null && tipEnemies.Count > 0) tipEnemies.Clear();
             var cross = crosshair.anchoredPosition;
             float floorY = -((RectTransform)transform).rect.height * 0.5f + HudBottom * 0.5f + Ui.TipCard.Height * 0.5f;
             if (tipCard.Tick(cur, !tips.Enabled || tips.Hidden || m.InMap || !playing, dt, cross, tipEnemies, floorY)) Feel.UiSfx.Play(Feel.Sfx.TipChime);
+            // the clock and the once-per-device mark run only while the card is on screen (not behind the map, a pause or an enemy)
+            bool drawn = tipCard.Visible;
+            if (drawn) tips.ConfirmShown();
+            tips.Tick(drawn && KeysLive ? dt : 0f);
         }
 
         static bool EliteInView(Raid r, Camera cam)
@@ -517,14 +532,20 @@ namespace Hardlight.Runtime
             return false;
         }
 
+        // Each enemy's body as a circle on the canvas (centre and radius from its height and width), for the card to keep clear of.
         void CollectEnemyPoints(Raid r, Camera cam)
         {
-            var rt = (RectTransform)transform;
+            tipEnemies.Clear();
+            var rt = (RectTransform)transform; var right = cam.transform.right;
             foreach (var en in r.Enemies)
             {
                 if (!en.Alive) continue;
-                var sp = cam.WorldToScreenPoint(new Vector3(en.X, en.Y + en.H * 0.5f, en.Z));
-                if (sp.z > 0 && RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, sp, null, out var lp)) tipEnemies.Add(lp);
+                var c = new Vector3(en.X, en.Y + en.H * 0.5f, en.Z);
+                var sp = cam.WorldToScreenPoint(c);
+                if (sp.z <= 0) continue;
+                var edge = cam.WorldToScreenPoint(c + right * Mathf.Max(en.H * 0.5f, en.R));
+                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, sp, null, out var lp) || !RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, edge, null, out var le)) continue;
+                tipEnemies.Add(new Vector3(lp.x, lp.y, (le - lp).magnitude + Ui.TipCard.EnemyPad));
             }
         }
 

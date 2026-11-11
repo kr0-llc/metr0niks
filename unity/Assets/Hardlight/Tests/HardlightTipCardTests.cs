@@ -103,12 +103,124 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheCardState_ATipThatWasShowingWhenTheMapOpened_DoesNotChimeAgainOnReturn()
+        {
+            var s = new TipCardState();
+            s.Step("A", false, 0.1f); Assert.IsTrue(s.Chime);
+            s.Step("A", true, 0.1f); Assert.IsFalse(s.Visible);
+            s.Step("A", false, 0.1f); Assert.IsFalse(s.Chime, "the player already heard it");
+            Assert.IsTrue(s.Visible);
+        }
+
+        [Test]
+        public void ABossBody_BlocksTheSpotsItCovers_AndEverySpotBlockedHoldsTheCardBack()
+        {
+            var cross = Vector2.zero;
+            var free = TipCard.Place(cross, null, -1000f, out bool b0); Assert.IsFalse(b0);
+            // a boss-sized body (r 400) centred beside the card's edge still covers it: its centre is outside the old fixed pad
+            var boss = new[] { new Vector3(TipCard.Width * 0.5f + 300f, free.y, 400f) };
+            var q = TipCard.Place(cross, boss, -1000f, out bool b1);
+            Assert.AreNotEqual(free.y, q.y, "the body, not just its centre, counts");
+            var all = new[] { new Vector3(0, free.y, 3000f) };
+            TipCard.Place(cross, all, -1000f, out bool b2);
+            Assert.IsTrue(b2, "nowhere clear: hold the tip, never draw over the enemy");
+        }
+
+        [Test]
+        public void AMomentTip_IsMarkedSeenOnceDrawn()
+        {
+            using (var rig = new Rig())
+            {
+                FirstRaidTip.MarkDone(); rig.Hud.TipsRestart_ForTest();
+                rig.Tick(0.1f);
+                rig.Hud.OnEvent(Ev(HlEv.Overheat)); rig.Tick(0.2f);
+                Assert.IsTrue(rig.Hud.TipDrawn);
+                Assert.IsTrue(TipSettings.Seen("overheat"), "marked once drawn");
+            }
+        }
+
+        [Test]
+        public void ATipUpWhenTheMapOpens_IsStillThereAfterTenSecondsBehindIt()
+        {
+            using (var rig = new Rig())
+            {
+                FirstRaidTip.MarkDone(); rig.Hud.TipsRestart_ForTest();
+                rig.Tick(0.1f); rig.Hud.OnEvent(Ev(HlEv.Overheat)); rig.Tick(0.2f);
+                Assert.IsTrue(rig.Hud.TipDrawn);
+                rig.Raid.Mechs[0].InMap = true; rig.Tick(10f);
+                rig.Raid.Mechs[0].InMap = false; rig.Tick(0.2f);
+                Assert.IsTrue(rig.Hud.TipDrawn); StringAssert.Contains("Heat 100", rig.Hud.TipNow);
+            }
+        }
+
+        [Test]
+        public void ATipThatFiresBehindTheMap_IsNotMarkedSeen_UntilItIsDrawn()
+        {
+            using (var rig = new Rig())
+            {
+                FirstRaidTip.MarkDone(); rig.Hud.TipsRestart_ForTest();
+                rig.Tick(0.1f);
+                rig.Raid.Mechs[0].InMap = true; rig.Tick(0.1f);
+                rig.Hud.OnEvent(Ev(HlEv.Overheat)); rig.Tick(10f);
+                Assert.IsFalse(TipSettings.Seen("overheat"), "nobody could read it");
+                StringAssert.Contains("Heat 100", rig.Hud.TipNow);
+                rig.Raid.Mechs[0].InMap = false; rig.Tick(0.2f);
+                Assert.IsTrue(TipSettings.Seen("overheat"));
+            }
+        }
+
+        [Test]
+        public void AFirstRaidCard_HoldsItsClockWhileTheHudIsPaused()
+        {
+            using (var rig = new Rig())
+            {
+                rig.Tick(0.2f); Assert.IsTrue(rig.Hud.TipDrawn);
+                rig.Hud.KeysLive = false; rig.Tick(30f);
+                Assert.IsTrue(rig.Hud.TipDrawn, "paused with the card up: still there");
+                Assert.AreEqual(TipId.Move, rig.Hud.Tips.CurrentId);
+                rig.Hud.KeysLive = true; rig.Tick(9f);
+                Assert.IsNull(rig.Hud.Tips.CurrentId, "its 8 s run once the HUD is live");
+            }
+        }
+
+        [Test]
+        public void ANewRaid_GetsItsOwnSequence_BeforeItsFirstEvent()
+        {
+            using (var rig = new Rig())
+            {
+                FirstRaidTip.MarkDone(); rig.Hud.TipsRestart_ForTest();
+                rig.Tick(0.1f); var old = rig.Hud.Tips;
+                var next = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1, null);
+                rig.Hud.TipsFor(next, 0);
+                Assert.AreNotSame(old, rig.Hud.Tips);
+                rig.Hud.OnEvent(Ev(HlEv.Overheat));
+                StringAssert.Contains("Heat 100", rig.Hud.TipNow, "the event reached the new raid's sequence at once");
+            }
+        }
+
+        [Test]
+        public void ResetTips_InThePause_LetsASeenTipShowAgainInTheRunningRaid()
+        {
+            using (var rig = new Rig())
+            {
+                FirstRaidTip.MarkDone(); rig.Hud.TipsRestart_ForTest();
+                rig.Tick(0.1f); rig.Hud.OnEvent(Ev(HlEv.Overheat)); rig.Tick(0.2f);
+                rig.Tick(8f); Assert.IsNull(rig.Hud.Tips.CurrentId);
+                TipSettings.ResetSeen(); rig.Tick(0.1f);
+                rig.Hud.OnEvent(Ev(HlEv.Overheat)); rig.Tick(0.2f);
+                Assert.IsNull(rig.Hud.Tips.CurrentId, "this raid's trigger is spent");
+                rig.Hud.OnEvent(Ev(HlEv.CrateDropped)); rig.Tick(0.2f);
+                Assert.IsNotNull(rig.Hud.Tips.CurrentId);
+            }
+        }
+
+        [Test]
         public void ThePlacement_IsUnderTheCrosshair_NeverOverIt_AndAvoidsAnEnemy()
         {
             var cross = new Vector2(10, 20);
             var p = TipCard.Place(cross, null, -1000f);
             Assert.AreEqual(cross.x, p.x); Assert.Less(p.y + TipCard.Height * 0.5f, cross.y - 150f, "below the ring and the grade text");
-            var enemy = new[] { new Vector2(cross.x, p.y) };
+            var enemy = new[] { new Vector3(cross.x, p.y, TipCard.EnemyPad) };
             var q = TipCard.Place(cross, enemy, -1000f);
             Assert.AreNotEqual(p.y, q.y, "an enemy under the card moves it");
             Assert.IsTrue(q.y + TipCard.Height * 0.5f < cross.y - 100f || q.y - TipCard.Height * 0.5f > cross.y + 100f, "still clear of the crosshair");

@@ -381,6 +381,7 @@ namespace Hardlight.Runtime
             InvertY = GUILayout.Toggle(InvertY, "Invert Y");
             GUILayout.Label("Camera view");
             CameraIndex = GUILayout.SelectionGrid(CameraIndex, CameraViews.Names, 2);
+            { bool tips = GUILayout.Toggle(TipSettings.Show, "Show tips"); if (tips != TipSettings.Show) TipSettings.Show = tips; }
             GUILayout.Label("Reduced effects: F8 in the raid");
             if (GUILayout.Button("Done")) { SaveSettings(); settingsOpen = false; }
         }

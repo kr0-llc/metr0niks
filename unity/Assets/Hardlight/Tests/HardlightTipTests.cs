@@ -64,7 +64,7 @@ namespace Hardlight.Tests
         public void TheNetsightCard_ComesAtTheFirstClear_AndGoesWhenTheMapOpens()
         {
             var s = Seq(); Walk(s);
-            Feed(s, HlEv.WaveCleared, 1); StringAssert.Contains("TAB", s.Current); StringAssert.Contains("Blackout", s.Current);
+            Feed(s, HlEv.WaveCleared, 1); StringAssert.Contains("TAB", s.Current); StringAssert.Contains("cast", s.Current); StringAssert.DoesNotContain("Blackout", s.Current);
             s.NetsightOpened(); Assert.IsNull(s.CurrentId);
         }
 
@@ -131,6 +131,8 @@ namespace Hardlight.Tests
             var s = Seq(done: true, seen: seen, mark: marked.Add);
             Feed(s, HlEv.Overheat);
             Assert.AreEqual("Heat 100: locked 3 s. Ease off the trigger", s.Current);
+            Assert.IsEmpty(marked, "not seen until the HUD has drawn it");
+            s.ConfirmShown(); s.ConfirmShown();
             CollectionAssert.AreEqual(new[] { "overheat" }, marked);
             s.Tick(TipSequence.MomentSeconds + 0.1f); Assert.IsNull(s.CurrentId);
             Feed(s, HlEv.Overheat); Assert.IsNull(s.CurrentId, "once per raid");
@@ -163,6 +165,7 @@ namespace Hardlight.Tests
             Feed(s, HlEv.Overheat); s.EliteSeen();
             Assert.AreEqual(TipId.Overheat, s.CurrentId);
             s.Tick(TipSequence.MomentSeconds + 0.1f); Assert.AreEqual(TipId.Elite, s.CurrentId);
+            StringAssert.Contains("may carry", s.Current);
         }
 
         [Test]
@@ -172,6 +175,63 @@ namespace Hardlight.Tests
             Feed(s, HlEv.Overheat);
             Assert.AreEqual(TipId.Move, s.CurrentId, "the card keeps the screen");
             Walk(s); Assert.AreEqual(TipId.Overheat, s.CurrentId);
+        }
+
+        [Test]
+        public void ACardForSomethingAlreadyDone_IsNeverShown()
+        {
+            var s = Seq();
+            Feed(s, HlEv.Shot, 0);                       // fired before the first drone told
+            s.NetsightOpened();                          // opened Tab before the first clear
+            Walk(s);
+            Feed(s, HlEv.DroneTell); Assert.IsNull(s.CurrentId, "no 'LMB: fire' for a pilot who fired");
+            Feed(s, HlEv.WaveCleared, 1); Assert.IsNull(s.CurrentId, "no 'TAB' card for a pilot who opened the map");
+            Feed(s, HlEv.PodMarker); Assert.AreEqual(TipId.Pod, s.CurrentId, "the rest still show");
+        }
+
+        [Test]
+        public void AQueuedCard_ThatTheActionBeatsIsSkippedOnDequeue()
+        {
+            var s = Seq();
+            Feed(s, HlEv.DroneTell);                     // queued behind Move
+            Feed(s, HlEv.Shot, 0);                       // fires while Move is up
+            Walk(s); Assert.IsNull(s.CurrentId);
+        }
+
+        [Test]
+        public void TheMoveCardText_IsNotRebuiltEachFrame()
+        {
+            var s = Seq();
+            Assert.AreSame(s.Current, s.Current);
+        }
+
+        [Test]
+        public void TheEliteTipIsLookedFor_OnlyWhileItCanStillHappen()
+        {
+            var s = Seq(done: true);
+            Assert.IsTrue(s.NeedsElite);
+            s.EliteSeen(); Assert.IsFalse(s.NeedsElite);
+            Assert.IsFalse(Seq(done: true, seen: new[] { "elite" }).NeedsElite);
+            Assert.IsFalse(Seq(done: true, enabled: false).NeedsElite);
+        }
+
+        [Test]
+        public void ResetSeen_LetsTheTipsOfTheRunningRaidShowAgain()
+        {
+            var seen = new HashSet<string> { "overheat" };
+            var s = Seq(done: true, seen: seen);
+            Feed(s, HlEv.Overheat); Assert.IsNull(s.CurrentId);
+            s.ResetSeen();
+            Feed(s, HlEv.Overheat); Assert.IsNull(s.CurrentId, "this raid already fired it once");
+            var s2 = Seq(done: true, seen: seen); s2.ResetSeen();
+            Feed(s2, HlEv.Overheat); Assert.IsNotNull(s2.CurrentId);
+        }
+
+        [Test]
+        public void TipSettings_CountsResets_ForTheRunningHud()
+        {
+            int n = TipSettings.ResetCount; TipSettings.ResetSeen();
+            Assert.AreEqual(n + 1, TipSettings.ResetCount);
         }
 
         // ---- the setting

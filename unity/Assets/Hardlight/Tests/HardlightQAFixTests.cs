@@ -77,23 +77,6 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheFirstRaidTip_ShowsUntilTheFirstExtract_ThenNever()
-        {
-            FirstRaidTip.Reset();
-            try
-            {
-                Assert.IsTrue(FirstRaidTip.ShouldShow(false, 5f));
-                Assert.IsFalse(FirstRaidTip.ShouldShow(true, 5f), "dismissed with H");
-                Assert.IsFalse(FirstRaidTip.ShouldShow(false, FirstRaidTip.ShowSeconds + 1f), "fades after a while");
-                Assert.IsFalse(FirstRaidTip.ShouldShow(false, 5f, true), "the first kill hides it");
-                Assert.AreEqual(12f, FirstRaidTip.ShowSeconds);
-                FirstRaidTip.MarkDone();
-                Assert.IsFalse(FirstRaidTip.ShouldShow(false, 5f), "an extract ends it for good");
-            }
-            finally { FirstRaidTip.Reset(); }
-        }
-
-        [Test]
         public void ThePlasmaMeter_IsFullWhenUnfilled_AndEmptiesAsTheBeamBurns()
         {
             var r = Quiet(); var m = r.Mechs[0];

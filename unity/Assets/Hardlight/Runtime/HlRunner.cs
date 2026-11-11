@@ -323,6 +323,7 @@ namespace Hardlight.Runtime
             Flags.Feed(Raid.Tick, inputs, Raid);
             Actors.Capture();
             drained.Clear(); drained.AddRange(Raid.Events); Raid.Events.Clear();
+            Hud.TipsFor(Raid, LocalIdx);
             foreach (var e in drained)
             {
                 DistrictView.OnEvent(e);
@@ -424,6 +425,7 @@ namespace Hardlight.Runtime
             AfterNetStep?.Invoke(Raid.Tick);
             Actors.Capture();
             drained.Clear(); drained.AddRange(Raid.Events); Raid.Events.Clear();
+            Hud.TipsFor(Raid, LocalIdx);
             foreach (var e in drained)
             {
                 DistrictView.OnEvent(e);
