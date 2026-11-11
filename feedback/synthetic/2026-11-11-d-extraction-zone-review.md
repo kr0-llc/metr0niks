@@ -47,3 +47,28 @@ Plan: master plan D (`design/plans/2026-11-08-hardlight-plan.md` lines 45-54), G
 
 ## Verdict
 **Fix.** Must-fix 1 to 6 for round 2. 1 and 2 are GDD rule mismatches in `Sim/`, 3 is the HUD allocation rule, 4 adds the missing tests, and 5 and 6 are the report line and stale docs. Determinism, protocol 7, the charge rate, the D97 drain and the view/sim boundary are sound.
+
+## Round 2 (2026-11-11, reviewer; fixes 837f2a40, 5a01c7f8, 84c5c038 on `worktree-agent-a5cd9cf1294f8b52a`)
+
+Read from the diff only; Unity not run by me (the builder reports EditMode 2017/2002/0 failed/15 skipped, PlayMode 9/9).
+
+### Round 1 must-fix, one by one
+1. **Unstuck for trickle: fixed.** `unstick` returns at once for `b.Trickle` and zeroes `StuckT` (`Sim/RaidEnemies.cs:43`). The test runs `unstick` for 7 s on a hunting walker 30 m+ from the mech, with the plain walker as control (`!trickle` must redeploy), and checks position and `RedeployUnstuck`. It asserts the rule, not the helper. It calls the private method by reflection, which is brittle but acceptable.
+2. **Double rounding: fixed.** `ScrapPayout.Kill.Trickle` multiplies with the others and rounds once; `TrickleCubes` is gone. `RuleTests.Scrap_ATrickleKillPaysHalf_RoundedOnce` asserts `Round(rolled * Normal * Trickle)` and a Perfect case. The Raid test now reproduces the roll from a copy of the `SplitMix` struct (a struct, so the copy does not advance the raid's stream) and compares to the GDD formula with `LevelScale`. It is no longer a tautology. It depends on `Rng.Range` being the first draw in `killBot`; fine today, and the Core test covers the rule if it moves.
+3. **HUD strings per frame: fixed.** `TickExtract` builds `Strip`/`Sub` only when `ExtractHud.Key` changes. The key covers phase, dead, in-zone, inside, living, percent (charge) and whole metres (approach), which is everything the two strings read. `TheStripKey_ChangesOnlyWhenTheWordsDo` checks it. The `if (WholeMetres == ...)` guard inside that test could skip its own assert silently; harmless.
+4. **Missing tests: done.** `AStepOutsideTheZone_StartsTheHoldOver` (1.5 s + 1 tick out + 1.5 s does not activate, 0.5 s more does), the Unstuck test, the payout test, and a header line saying revive is G's.
+5. **Report line: fixed.** `ReportScreen.Highlights(...)` appends `Left on the floor: N` (not on death), used by the screen, and the test reads that text with and without cubes lost.
+6. **Docs: fixed** per the stat (`hardlight.md`, `hardlight-tdd.md`, the `HlHud` comment). Nice-to-have 2 (desync report carries `Ext`) was also taken.
+
+### Beyond the brief
+**(a) Autopilot side-step: acceptable.** It is deterministic: fixed 4 s tick-counted timer on `dt`, a `-1` sign flip, a 1.5 s perpendicular rotation of the move vector, no Rng, no clock. It is only in the approach (`Phase == Approach && !InZone`), so the zone logic and the charge are untouched, and `zone` steering after it overrides it once inside. It lives in `Sim/HlAutopilot.cs`, a bot, not a rule, so it is not in the hash. Gaps: no test pins it, and the sign flips each trigger, so it can wobble back into the same snag. Not a must-fix.
+
+**(b) The test replacement: honest, but the 0/20 is not yet explained.** The new name and comment say what is checked (reaches the point, holds E, holds past 50%) and point the extract itself to `Enter_ExtractsEveryLivingMech_WhereverItStands`; the Explicit sweep is what round 1 asked for. I see no code path in the three commits that makes the bot weaker: trickle-no-Unstuck and the half pay cannot kill it (the pay change does not touch the Rng draw count or the survival); the side-step is approach-only. The best seeds die at 90 to 93%, in the charge, which looks like difficulty (a 6-cap trickle plus wave 5 while standing still), not a stall. But round 1 saw 2 of 5, and 0 of 20 at a true rate of 40% would be very unlikely, so the change in the path (the side-step shifts the whole run, so the seeds are not comparable) or a real difficulty swing is likely. "The bot never extracts" is a claim nobody has measured against a baseline.
+
+### Nice-to-have (not blocking)
+- Verifier: run `TheAutopilot_ExtractRate_Seeds1To20` at 837f2a40's parent and at HEAD, and with the side-step removed, and log the three rates in `tuning-runs/`. If the rate is 0 with the side-step removed too, tell game-feel: a level 1 solo charge that a competent bot dies in at 90% is the fun risk (watch item 3), and the sweep needs a target.
+- A small test for the side-step (a mech held in place for 4 s in the approach changes its move direction) so a later change does not silently drop it.
+- Round 1 nice-to-haves 1 and 3 to 8 are unchanged; keep them on BOARD for kr0 / game-feel.
+
+### Verdict
+**Pass.** All six round 1 must-fix items are fixed and tested against the rule. No new must-fix. Open before push (verifier): the autopilot extract baseline above, the hash3600 re-record, the rebase onto origin/main.
