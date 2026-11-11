@@ -134,6 +134,33 @@ namespace Hardlight.Tests
             Assert.GreaterOrEqual(same, 2, "hashes compared in the second raid");
         }
 
+        // G: the guest goes down in wave 1, the host holds the price, and at the clear the guest is back on both machines with equal hashes.
+        // The same change lands on both raids on tick k (as ExtractAt does): the guest down, the host's wallet at 100, the wave emptied.
+        static void DownAndClearAt(Raid r, int k)
+        {
+            if (r.Tick != k) return;
+            r.Mechs[1].Dead = true; r.Mechs[1].Armor = 0; r.Mechs[0].Scrap = 100; r.Scraps.Clear(); r.Queue.Clear(); r.ClearEnemies();
+        }
+
+        [UnityTest]
+        public IEnumerator Host_GuestDownInWave1_IsRevivedAtTheClearOnBothMachines()
+        {
+            yield return Load();
+            var guest = new Remote(); yield return HostWithGuest(guest);
+            int k = Mathf.Max(run.Raid.Tick + 30, 90);                   // wave 1 is on (it begins at tick 60)
+            run.AfterNetStep = t => DownAndClearAt(run.Raid, k);
+            guest.AfterStep = r => DownAndClearAt(r, k);
+            yield return Until(() => run.Raid.Tick > k + 30 && guest.Raid.Tick > k + 30, 6, guest, "both raids past the clear");
+            run.AfterNetStep = null; guest.AfterStep = null;
+            Assert.IsFalse(run.Raid.Mechs[1].Dead, "the host's machine sees the guest back"); Assert.IsFalse(guest.Raid.Mechs[1].Dead, "so does the guest's");
+            Assert.AreEqual(Revive.Price(run.Raid.Rules, run.Raid.LevelNo), run.Raid.Stats.Total(0).ReviveSpent, "the host paid the price");
+            Assert.AreEqual(RaidState.Playing, run.Raid.State);
+            var hh = game.Link.Host.HostHashes; int same = 0;
+            foreach (var kv in guest.Hashes) if (kv.Key >= k && hh.TryGetValue(kv.Key, out var h)) { Assert.AreEqual(h, kv.Value, "StateHash at tick " + kv.Key); same++; }
+            Assert.GreaterOrEqual(same, 1, "hashes compared after the revive");
+            Assert.IsFalse(game.Link.Host.Log.Exists(l => l.StartsWith("Desync")), "no drift");
+        }
+
         // If the partner leaves while I am on the report, Continue gives a toast and the solo garage.
         [UnityTest]
         public IEnumerator Host_PartnerLeavesOnTheReport_ToastAndTheSoloGarage()
