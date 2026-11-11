@@ -1,3 +1,4 @@
+// GDD-D93: level scaling is drone count +15%, drone hp +10%, walker count +35%, walker hp +20%, damage +8%, scrap +20%; contract pay and revive keep 10%.
 /* Headless rules check (TDD-D17, implementation plan phase 0): short scripted scenarios that each assert one rule of
    the GDD as sim.js plays it. Every later phase adds its cases here. Like map-check.js, it prints ok / FAIL per case
    and exits with code 1 if any case fails.
@@ -61,7 +62,7 @@ ok(ring(120)==="Miss","holding past 1.31 s fires a Miss");
   function botHp(level){var s=M.create({seed:4,level:level,tune:calm}),hp=null;
     steps(s,1200,function(){idle(s);s.bots.forEach(function(b){if(!b.boss&&!b.loader&&hp===null)hp=b.maxHp})});return hp}
   ok(botHp(1)===60,"a level-1 patrol bot has 60 health");
-  ok(botHp(3)===Math.round(60*1.3),"each level above 1 adds 15% health (level 3: "+botHp(3)+")");
+  ok(botHp(3)===Math.round(60*1.2),"each level above 1 adds 10% drone health, GDD-D93 (was 15%) (level 3: "+botHp(3)+")");
 })();
 
 /* ----- match end ----- */
@@ -139,8 +140,8 @@ function kills(s){return s.drainEvents().filter(function(e){return e[0]==="x"})}
   ok(drop(1,{by:0,kind:"heavy",grade:"Perfect",pow:1,w:"pile"})===20,"a Perfect pile-bunker kill drops double");
   ok(drop(1,{by:0,kind:"light",pow:1},4)===13,"a credited kill at x4 drops 30% more");
   ok(drop(1,{by:-1,kind:"collapse"},4)===12,"a collapse kill credited to nobody gets the demolition bonus but no combo bonus");
-  ok(drop(3,{by:0,kind:"heavy",grade:"Perfect",pow:1,w:"pile"},3)===Math.round(10*1.2*2*1.2),"multipliers multiply and percentages add, rounded once (level 3, Perfect pile, x3: "+drop(3,{by:0,kind:"heavy",grade:"Perfect",pow:1,w:"pile"},3)+")");
-  ok(drop(3,{by:0,kind:"collapse"},3)===Math.round(10*1.2*(1+.2+.15)),"combo and demolition add: 10 x 1.2 x 1.35 = 16");
+  ok(drop(3,{by:0,kind:"heavy",grade:"Perfect",pow:1,w:"pile"},3)===Math.round(10*1.4*2*1.2),"multipliers multiply and percentages add, rounded once (level 3, Perfect pile, x3: "+drop(3,{by:0,kind:"heavy",grade:"Perfect",pow:1,w:"pile"},3)+")");
+  ok(drop(3,{by:0,kind:"collapse"},3)===Math.round(10*1.4*(1+.2+.15)),"combo and demolition add: 10 x 1.4 x 1.35 = 19 (scrap +20% a level, GDD-D93)");
 })();
 (function(){
   var s=M.create({seed:8,tune:calm});steps(s,5);var ls=[dummy(s),dummy(s),dummy(s)],mk=[];
@@ -375,7 +376,7 @@ function count(q,k){return q.filter(function(x){return x===k}).length}
   var s2=M.create({seed:9,level:2}),ok2=true;for(n=1;n<=5;n++){q=waveQueue(s2,n);
     if(count(q,"pack")!==([2,4,5].indexOf(n)>=0?1:0)||count(q,"bulwark")||count(q,"wrecker")||count(q,"elite-bot")||count(q,"elite-loader"))ok2=false}
   ok(ok2,"level 2 opens the Freight Yard: one Scuttler pack in waves 2, 4 and 5, and nothing from the sealed zones");
-  ok(waveQueue(M.create({seed:9,level:2}),2).length===4,"level 2 wave 2: the pack takes the place of round(2 x 1.25) = 3 of the 5 bots");
+  ok(waveQueue(M.create({seed:9,level:2}),2).length===5,"level 2 wave 2 (GDD-D93: drone count +15%, walker +35%): 1 walker + 5 drones, the pack takes round(2 x 1.15) = 2 drones and gives 1 pack");
   var s3=M.create({seed:9,level:3}),q34=waveQueue(s3,4),q35=waveQueue(s3,5),q32=waveQueue(s3,2);
   ok(!count(q34,"bulwark")&&count(q35,"bulwark")>=1&&!count(q32,"bulwark")&&!count(q34,"wrecker"),"level 3 opens Smelter Row: on its first level the Bulwark takes a loader slot in wave 5 only (TUNE-1) ("+q35.join(",")+")");
   var s4=M.create({seed:9,level:4}),q44=waveQueue(s4,4);
@@ -596,7 +597,7 @@ function slam(s,hold){var p=s.players[0],at={ax:p.x+1,ay:p.y};p.atb=s.T.atb.fill
     "pod types follow T.pods.odds 50/20/15/15 ("+[n.repair,n.overclock,n.cache,n.strike].map(function(v){return Math.round(v/N*100)}).join("/")+")");
   var t=M.create({seed:8,level:3,tune:calm});t.introTicks=0;steps(t,5);var p=t.players[0];t.spawnPod("cache",p.x,p.y,false);t.scraps.length=0;steps(t,1);
   var c=t.scraps.filter(function(x){return x.src==="pod"}).length;
-  ok(c===Math.round(8*1.2),"a Scrap cache bursts 8 cubes x the level's scrap scale around the mech (level 3: "+c+")");
+  ok(c===Math.round(8*1.4),"a Scrap cache bursts 8 cubes x the level's scrap scale around the mech (level 3: "+c+")");
   var u=bp({}),q=u.players[0],L=u.spawnLoader(q.x+10,q.y);L.state="recover";L.t=1e9;u.spawnPod("cache",L.x,L.y,false);steps(u,1);
   ok(L.cache===8&&L.podCarrier,"an enemy that takes a Scrap cache carries it");
   u.scraps.length=0;u.hitEnemy(L,1e6,{by:0,kind:"light",pow:1});
@@ -610,7 +611,7 @@ function slam(s,hold){var p=s.players[0],at={ax:p.x+1,ay:p.y};p.atb=s.T.atb.fill
   s.spawnPod("strike",p.x,p.y,false);var at={ax:40,ay:17.5};
   for(var t=0;t<Math.round(T.strike.delay*60)+3;t++){aimAt(s,at);s.setInput(1,{k:0,ax:q.x+1,ay:q.y,az:.6});s.step()}
   var ev=s.drainEvents(),x=ev.filter(function(e){return e[0]==="x"})[0];
-  ok(lost(A)===Math.round(40*1.3)&&lost(B)===Math.round(40*1.3),"Strike beacon shells hit enemies within 2 m for 40 x the level's hp scale (level 3: "+lost(A)+")");
+  ok(lost(A)===Math.round(40*1.2)&&lost(B)===Math.round(40*1.2),"Strike beacon shells hit enemies within 2 m for 40 x the level's hp scale (level 3: "+lost(A)+")");
   ok(x&&x[2]===0&&x[3]==="pod","a kill by a mech's Strike beacon is credited to that mech as a pod kill");
   ok(q.hp===q.maxHp&&p.hp===p.maxHp,"a mech's Strike beacon never hurts mechs, its partner included");
   /* an enemy's Strike beacon: aimed at the nearest mech with a 2 s warning, 20 to mechs and 40 to enemies, credited to nobody */
@@ -657,7 +658,7 @@ function toEnd(s,each){var out=null,ev=[];s.T.wave.breather=.02;if(s.run.breathe
   return {o:out,ev:ev}}
 function done(s){return s.contract&&s.contract.state===1}
 function failed(s){return s.contract&&s.contract.state===-1}
-function REW(level){return Math.round(T.contract.scrap*(1+T.level.scrap*(level-1)))}
+function REW(level){return Math.round(T.contract.scrap*(1+T.level.pay*(level-1)))}   /* GDD-D93: contract pay keeps its own 10% step */
 /* destroy whole pillars (pxs: their x) as mech `by` (-1: nobody) */
 function dropSpan(s,pxs,by){s.asMech(by,function(){pxs.forEach(function(px){for(var z=0;z<5;z++)for(var y=23;y<25;y++)for(var x=px;x<px+2;x++)if(s.world.get(x,y,z))s.setVox(x,y,z,0)})})}
 function crushed(n,by){
@@ -855,7 +856,7 @@ function toChoose(s){var ev=[];for(var t=0;t<60*60&&s.state!=="choose";t++){idle
 
 /* revive (GDD-D24) in a two-mech match */
 (function(){
-  var price=Math.round(T.revive.price*(1+T.level.scrap*2)),t;
+  var price=Math.round(T.revive.price*(1+T.level.pay*2)),t;
   var s=mk({base:FAST,level:3,builds:[M.STARTER,M.STARTER],tune:{waves:[{bots:1},{bots:0},{bots:0},{bots:0},{bots:0}]}}),a=s.players[0],b=s.players[1],ev=[];
   for(t=0;t<400&&!(s.bots.length&&!s.bots[0].dropping);t++){idle(s);s.step()}
   s.damage(b,1e9,b.x,b.y,1);a.scrap=price+5;s.scrap=price+5;
@@ -983,9 +984,9 @@ function L1(s){return function(e){return s.hitEnemy(e,1e5,{by:0,kind:"light",pow
   var ev=[];s.drainEvents();L1(s)(b);ev=s.drainEvents().filter(function(e){return e[0]==="x"});
   ok(ev.length===1&&ev[0][1]==="sniper"&&ev[0][4]===18,"killing it drops 18 cubes");
   s=bossSim({level:3,b3:"sniperPair",b5:"sniperPair"});queueAt(s,5);var pr=firstBoss(s,function(x){return x.pair});for(var t=0;t<60&&pr.length<2;t++){idle(s);s.step();pr=s.bots.filter(function(x){return x.pair})}
-  ok(pr.length===2&&pr[0].maxHp===Math.round(180*2/3*1.5*1.3)&&pr[0].scrapN===14&&pr[0].fireEvery===1.5,"a wave-5 Sniper pair at level 3: two thirds health x1.5 x the level ("+(pr[0]&&pr[0].maxHp)+"), 14 cubes, 1.5 s");
+  ok(pr.length===2&&pr[0].maxHp===Math.round(180*2/3*1.5*1.2)&&pr[0].scrapN===14&&pr[0].fireEvery===1.5,"a wave-5 Sniper pair at level 3: two thirds health x1.5 x the level ("+(pr[0]&&pr[0].maxHp)+"), 14 cubes, 1.5 s");
   s=bossSim({level:3,b3:"juggernaut",b5:"juggernaut"});queueAt(s,3);var j3=firstBoss(s)[0];queueAt(s,5);var j5=firstBoss(s)[0];
-  ok(j3&&j5&&j3.maxHp===Math.round(450*1.3)&&j5.maxHp===Math.round(450*1.3*1.5)&&j3.L.cooldown===2.5&&Math.abs(j5.L.cooldown-1.75)<1e-9&&j3.scrapN===20&&j5.scrapN===30,
+  ok(j3&&j5&&j3.maxHp===Math.round(450*1.2)&&j5.maxHp===Math.round(450*1.2*1.5)&&j3.L.cooldown===2.5&&Math.abs(j5.L.cooldown-1.75)<1e-9&&j3.scrapN===20&&j5.scrapN===30,
     "the Juggernaut: 450 health x the level on wave 3; the wave-5 one x1.5, a 30% shorter charge cooldown, 30 cubes");
 })();
 /* Sniper pair: never within 8 m of each other, firing in turn */

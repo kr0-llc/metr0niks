@@ -146,7 +146,7 @@ var T={
   /* ----- phase 5: city hazards (GDD-D41) ----- */
   slag:{size:4,time:8,botDps:25,mechDps:10,heat:15,skids:.5,pulse:.2},   /* a landed vat's pool: m square, s; per second to enemies (x the level's hp scale), to mechs, heat to mechs; Grav-skids share; damage tick (s) */
   hazard:{wholeBox:1},   /* 1: a container is one box, so breaking any chunk of it destroys all of it and drops what it carries */
-  level:{count:.25,hp:.15,dmg:.15,scrap:.1,max:5},   /* per level above 1: share added to enemy counts, hp, damage, scrap drops; extracting level max wins (GDD-D47) */
+  level:{count:.15,hp:.1,wcount:.35,whp:.2,dmg:.08,scrap:.2,pay:.1,max:5},   /* GDD-D93, per level above 1: share added to drone count (count; tick packs follow) and hp, walker count (wcount; snipers and Bulwarks follow) and hp (whp), enemy damage, scrap drops; pay = contract pay, revive and call-in price (own 10% step); extracting level max wins (GDD-D47). Was .25/.15/.15/.1 */
   durability:{share:.1,repair:{common:.25,rare:.5,epic:.75}},   /* GDD-D18: wear per extract = share x damage taken / max armor; repair = ceil(price x wear x rate) */
   upgrade:{dmg:.1,price:{common:[20,40],rare:[35,70],epic:[60,120]}},   /* GDD-D23: damage to enemies x (1 + dmg x level); price[rarity][level] buys the next Mk */
   /* ===== phase 4: zone enemies (GDD-D40) ===== */
@@ -876,7 +876,7 @@ function create(opts){
   function newLoader(){
     var L=T.loader,c=pickSpawn(),a=spawnCells[(rnd()*spawnCells.length)|0],d=spawnCells[(rnd()*spawnCells.length)|0];
     return {team:1,loader:true,armored:true,x:c[0],y:c[1],z:T.bot.dropHeight,vz:0,dropping:true,vx:0,vy:0,r:L.radius,h:L.height,
-      hp:Math.round(L.hp*lvm("hp")),maxHp:Math.round(L.hp*lvm("hp")),head:rnd()*6.28,aim:0,state:"patrol",route:[a,d],ri:0,wp:null,wpField:null,lost:0,flash:0,step:0,
+      hp:Math.round(L.hp*lvm("whp")),maxHp:Math.round(L.hp*lvm("whp")),head:rnd()*6.28,aim:0,state:"patrol",route:[a,d],ri:0,wp:null,wpField:null,lost:0,flash:0,step:0,
       t:0,cd:0,cx:1,cy:0,hit:false};
   }
   function pickSpawn(){
@@ -897,7 +897,7 @@ function create(opts){
     var ot=n>T.waves.length,w=ot?overtimeWave():T.waves[n-1],q=[],np;run.wave=n;run.asWave=ot?T.overtime.wave:n;run.breather=0;run.spawnT=0;run.done=false;
     var nboss=(w.boss||0)+(w.boss?T.match.extraSnipers:0),k;   /* Sniper's nest: one more Bounty sniper on each boss wave (GDD-D39) */
     bossQueue(q,w,n);   /* phase 7: the climb plan's boss for this wave (GDD-D51) */
-    var nl=Math.round((w.loaders||0)*lvm("count")),nb=Math.round(w.bots*lvm("count"))+T.match.extraBots;   /* Scrap storm: one more bot */
+    var nl=Math.round((w.loaders||0)*lvm("wcount")),nb=Math.round(w.bots*lvm("count"))+T.match.extraBots;   /* Scrap storm: one more bot */
     for(k=0;k<nl;k++)q.push("loader");
     for(k=0;k<nb;k++)q.push("bot");
     zoneSlots(q,run.asWave);   /* phase 4: zone threats swap slots and set the drop order (Overtime uses wave 4's rows) */
@@ -1974,14 +1974,14 @@ function create(opts){
   /* Zone threats (GDD-D40): swap wave n's slots for each open zone's enemy, mark one Elite, then sort the queue into the
      GDD's drop order (T.dropOrder; kinds it doesn't list drop first, like the boss). Returns q, changed in place. */
   function zoneSlots(q,n){
-    var c=lvm("count"),open=openZones(),O=T.dropOrder||{};
+    var open=openZones(),O=T.dropOrder||{};
     (T.zoneThreats||[]).forEach(function(Z){
       var zw=Z.firstWaves&&zone.target===Z.zone?Z.firstWaves:Z.waves;   /* firstWaves: on the level this zone opens */
       if(Z.zone>=open||(zw&&zw.indexOf(n)<0))return;
       var i;
       if(Z.elite){var at=[];q.forEach(function(k,j){if(k==="bot"||k==="loader")at.push(j)});
         if(at.length){i=at[(rnd()*at.length)|0];q[i]="elite-"+q[i]}return}
-      var take=Math.round(Z.n*c),took=0;
+      var c=lvm(Z.take==="loader"?"wcount":"count"),take=Math.round(Z.n*c),took=0;
       for(i=q.length-1;i>=0&&took<take;i--)if(q[i]===Z.take){q.splice(i,1);took++}
       if(!took)return;
       for(var k=0,g=Math.max(1,Math.round(Z.give*c));k<g;k++)q.push(Z.enemy);
@@ -2338,7 +2338,7 @@ function create(opts){
   }
   /* Done: T.contract.scrap x the level's scrap scale into each living mech's match scrap, at once (GDD-D38). */
   function contractDone(p){
-    var c=contract,amt=Math.round(T.contract.scrap*lvm("scrap"));c.state=1;c.progress=p;c.reward=amt;
+    var c=contract,amt=Math.round(T.contract.scrap*lvm("pay"));c.state=1;c.progress=p;c.reward=amt;
     living().forEach(function(q){q.scrap+=amt;scrap+=amt;q.ctDone=true;var s=st(q.idx);if(s)s.scrap.contract=(s.scrap.contract||0)+amt;floatText(q.x,q.y,2.2,"+"+amt+" contract","#f2c230")});
     emitNet(["ct",c.id,p,c.goal,1,amt]);toast("Contract done: "+c.name+", +"+amt+" scrap","var(--good)");
   }
@@ -2371,7 +2371,7 @@ function create(opts){
   function overtimeWave(){var b=T.waves[T.overtime.wave-1];return {bots:b.bots,loaders:(b.loaders||0)+T.overtime.loaders}}
   /* Revive (GDD-D24): at a wave's end, each downed mech comes back beside a survivor whose wallet covers the price. */
   function revive(){
-    var price=Math.round(T.revive.price*lvm("scrap"));
+    var price=Math.round(T.revive.price*lvm("pay"));
     players.forEach(function(d){
       if(d.hp>0)return;var s=null;
       players.forEach(function(q){if(q.hp>0&&q.scrap>=price&&(!s||q.scrap>s.scrap))s=q});
@@ -2690,7 +2690,7 @@ var POD_NAME={repair:"Field repair",overclock:"Overclock",cache:"Scrap cache",st
 /* the highest extracted level a save needs before the garage lists this part: 1 for the garage's own parts */
 function unlockLevel(id){var p=PART[id];return p&&p.zone?p.zone+1:1}
 /* garage price of a call-in for the level about to be played: base x (1 + T.level.scrap x (level - 1)), rounded; null if not sold */
-function callinPrice(type,level,TT){TT=TT||T;var b=TT.callin.price[type];return b===undefined?null:Math.round(b*(1+TT.level.scrap*((level||1)-1)))}
+function callinPrice(type,level,TT){TT=TT||T;var b=TT.callin.price[type];return b===undefined?null:Math.round(b*(1+TT.level.pay*((level||1)-1)))}
 
 root.MetroSim={create:create,mergeTune:mergeTune,tuneHash:tuneHash,Campaign:Campaign,T:T,SHOT_KIND:SHOT_KIND,MAT:MAT,WINDOW:WINDOW,MAP:MAP,PARTS:PARTS,PART:PART,SLOTS:SLOTS,STARTER:STARTER,BASE:BASE,W:W,D:D,H:H,hash:hash,
   deriveStats:deriveStats,moveMech:moveMech,clusterGeom:clusterGeom,cleanBuild:cleanBuild,cloneBuild:cloneBuild,statsOf:statsOf,isWeapon:isWeapon,
