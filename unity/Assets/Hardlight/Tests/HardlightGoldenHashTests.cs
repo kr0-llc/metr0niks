@@ -26,8 +26,10 @@ namespace Hardlight.Tests
         // broke now takes the breaker's LastBy (hashed per chunk), the raid hashes ContractGoal, the pay is the GDD's 15 x scale, and LevelPlan.For draws
         // the contract from the feasible list (Level3Pair's plan for seed 5 changed). No other rule changed.
         // Level3Pair re-recorded 2026-11-11 in the Editor (workstream A): PodHeal 0.5 to 0.4 and the sniper shot spacing (SpacedCd) move the pair run. Level1Solo and the Elite run did not move.
-        const ulong Level1SoloWithElite = 4412509867168421443UL;
-        const ulong Level1Solo = 6984257527228650916UL, Level3Pair = 15271665550792671108UL;
+        // All three re-recorded 2026-11-11 in the Editor (workstream D): GDD-D97 hashes each mech's Still flag and its 3 s position ring from tick 0,
+        // and Raid.Step now runs updateExtract (idle before wave 4's clear). The 30 s runs never reach the extraction point; no other rule moved them.
+        const ulong Level1SoloWithElite = 16317697636516650719UL;
+        const ulong Level1Solo = 2875792009479391983UL, Level3Pair = 2917103732095694357UL;
 
         static ulong Play(Raid r, int ticks)
         {
