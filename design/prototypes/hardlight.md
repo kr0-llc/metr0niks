@@ -50,7 +50,7 @@ The GDD's numbers are design units; Hardlight scales them in one file, `Hardligh
 | Middle mouse | Ping (GDD-D91 Proposed, named Ping by GDD-D100; not the R Trace): marks what the crosshair is on, or with the map open what the map cursor is on (an enemy, a pod or the salvage crate within 4 m), else the spot. The Ping follows its target, lasts 8 s, at most 3 per pilot (the oldest goes), and middle-clicking within 3 m of your own Ping takes it off. Shows at once on your screen; the partner sees it on the same tick. No sim effect Verified 2026-11-08 in solo play and by loopback tests; no two-build run yet, the chirp is not yet heard by kr0, and the desync report JSON does not list the flag bytes. |
 | 1, 2 (outside the map) | Call in a supply |
 | Esc | Pause (single-player; co-op shows it and keeps running) or close the map. The pause shows the shared contract (name, what to do, progress, pay, done), level, condition, twist, seed and the fitted parts' keys |
-| E (hold) | At the extraction point after wave 4: hold 2 s inside the 16 m zone (in the air over it counts) to drop wave 5 and its boss there (GDD-D101); a let-go or a step outside starts it over |
+| E (hold) | At the extraction point after wave 4: hold 2 s inside the 16 m zone (standing within 12 m of its floor, or in the air over it up to 24 m) to drop wave 5 and its boss there (GDD-D101); a let-go or a step outside starts it over |
 | Enter / R | Main button of an overlay; at 100% charge, extract |
 | F | At 100% charge, call Overtime (every living pilot votes in co-op) |
 

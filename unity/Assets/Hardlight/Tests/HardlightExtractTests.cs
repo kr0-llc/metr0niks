@@ -342,6 +342,26 @@ namespace Hardlight.Tests
             Assert.AreEqual(ExtractPhase.Boss, r.Phase);
         }
 
+        // Review round 1: a real mech on a real deck 14 m over the ring (a solid slab in the grid, the mech standing on it by the sim's own
+        // floor probe and collision, 30 ticks of play) is not in the zone, and the charge does not rise.
+        [Test]
+        public void AMechStandingOnADeck14MetresUp_DoesNotCount()
+        {
+            var r = AtCharge(); var m = r.Mechs[0]; var g = r.District.Grid;
+            int cx = (int)r.ExtractX + 6, cz = (int)r.ExtractZ, top = (int)r.ExtractY + 13;   // a mech on the floor stands at ExtractY: the floor's top cell is ExtractY - 1
+            for (int x = cx - 5; x <= cx + 5; x++) for (int z = cz - 5; z <= cz + 5; z++) for (int y = top - 1; y <= top; y++) g.Set(x, y, z, Hardlight.Gen.Ink.Stone);
+            r.DevTeleport(m, cx + 0.5f, cz + 0.5f);
+            Assert.AreEqual(14f, m.Y - r.ExtractY, 0.01f, "standing on the deck's top");
+            float held = r.Charge;
+            for (int t = 0; t < 30; t++)
+            {
+                r.Step(Frame(r)); r.Events.Clear();
+                Assert.IsTrue(m.Grounded, $"tick {t}: standing"); Assert.IsFalse(r.InZone(m), $"tick {t}: 14 m up on a deck is out");
+            }
+            Assert.AreEqual(14f, m.Y - r.ExtractY, 0.01f, "still on the deck");
+            Assert.AreEqual(held, r.Charge, 1e-6f, "nobody inside: the charge holds");
+        }
+
         // The ceiling: standing on something more than ZoneHeight over the floor does not count; in the air it counts up to ZoneAirCeiling.
         [Test]
         public void AboveTheRing_StandingCountsTo12Metres_AirborneTo24()
