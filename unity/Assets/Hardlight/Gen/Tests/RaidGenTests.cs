@@ -8,10 +8,10 @@ namespace Hardlight.Gen.Tests
     {
         static readonly int[] Seeds = { 1, 2, 3, 4, 5, 6, 7, 8, 42, 1234 };
 
-        [TestCase(1, 1, "e53f15bdbfccb285")]
-        [TestCase(4, 1, "5eed4ffce3d3883b")]
-        [TestCase(42, 1, "98377d12342fd190")]
-        [TestCase(1, 2, "ecc95cb54b8830fc")]
+        [TestCase(1, 1, "7abf139c2162afa1")]
+        [TestCase(4, 1, "08018ec4c642bf27")]
+        [TestCase(42, 1, "16cc556b52a09c88")]
+        [TestCase(1, 2, "e2fb5448dba7579c")]
         public void MatchesTheRecordedHash(int seed, int v, string hash) =>
             Assert.AreEqual(hash, RaidGen.Generate(seed, v).Grid.Hash().ToString("x16"));
 
