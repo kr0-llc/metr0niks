@@ -84,7 +84,7 @@ namespace Hardlight.Runtime
                 case TipId.Move: return moveText;
                 case TipId.Fire: return fireText;
                 case TipId.Heavy: return heavyText;
-                case TipId.Netsight: return "TAB: Netsight  ·  1 and 2 cast your hand";
+                case TipId.Netsight: return "TAB: Netsight  ·  1 to 3 cast your hand";
                 case TipId.Pod: return "A pod: get it before they do";
                 case TipId.Extract: return TipText.ExtractCard;
                 case TipId.Overheat: return "Heat 100: locked 3 s. Ease off the trigger";

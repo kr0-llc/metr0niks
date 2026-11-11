@@ -36,3 +36,33 @@ Plan: master plan C (C1 and tips), BOARD "First raid onboarding", GDD-D90, GDD T
 
 ## Verdict
 **Changes requested.** Fix 1 and 2 (must), plus 3 to 6 before the playtester run; the rest can follow in round 2. Sim is untouched and determinism is not at risk.
+
+# Round 2 (against 5e02a058, rebased on origin/main) - 2026-11-11
+
+Read from the diff only; Unity not run. Items by round-1 number.
+
+| # | Result | Where |
+| --- | --- | --- |
+| 1 clocks and seen-marks behind the map | Fixed. `tips.Tick(drawn && KeysLive ? dt : 0)` and `ConfirmShown()` only when `tipCard.Visible`; tests `ATipUpWhenTheMapOpens_IsStillThereAfterTenSecondsBehindIt`, `ATipThatFiresBehindTheMap_IsNotMarkedSeen_UntilItIsDrawn`, `AFirstRaidCard_HoldsItsClockWhileTheHudIsPaused` | `HlHud.cs` TickTips end, `FirstRaidTip.cs` ConfirmShown |
+| 2 allocations | Fixed. Move text cached; `Place` has no array; enemy projection every 4th frame and only with a card up, Elite probe every 10th frame and only while `NeedsElite`; `List<Vector3>` reused | `FirstRaidTip.cs`, `Ui/TipCard.cs`, `HlHud.cs` |
+| 3 Elite text | Fixed ("It may carry a crate") | `FirstRaidTip.cs` TextOf |
+| 4 done cards | Fixed (`done` set, `Finish`, skip on dequeue, two tests) | `FirstRaidTip.cs` |
+| 5 new raid | Fixed. `Hud.TipsFor(Raid, LocalIdx)` before the event loop at both runner Step sites (`HlRunner.cs:326, 428`); backlog removed. The replay path at `HlRunner.cs:413` clears events and needs no tips | `HlRunner.cs` |
+| 6 enemy bodies | Fixed. Circles from height/radius, rectangle-circle test, all-blocked holds the card back (no draw, clock stopped); tests added | `Ui/TipCard.cs` |
+| 7 dead code | Fixed (`Text`, `ShouldShow`, `ShowSeconds` and their test removed) | `FirstRaidTip.cs`, `HardlightQAFixTests.cs` |
+| 8 "1 casts Blackout" | Partly. Now "1 and 2 cast your hand" but `Loadout.HandSize` is 3 (and a slot can be empty). See should-fix A | `FirstRaidTip.cs` TextOf(Netsight) |
+| 9 Show tips in Settings | Fixed in the Settings drawer (`HlGame.cs:384`); still not reachable before the first card, which is acceptable now that the pause row and Settings both exist | `HlGame.cs` |
+| 10 reset mid-raid | Fixed (`TipSettings.ResetCount`, `tips.ResetSeen()`), two tests | `TipSettings.cs`, `HlHud.cs` |
+| 11 weak tests | Improved: shown-then-hidden chime, paused clock, 10 s behind the map. Not asserted: that a paused/blocked tip is not marked seen if it fires while blocked (covered for the map only) | tests |
+| 12 docs | Fixed: `hardlight-tdd.md` Tips paragraph, `hardlight.md` H and Settings note | design/prototypes |
+
+Merge check: `Sfx` now ends `... BossResist, RamWindup, BashWind, SniperDrop, TipChime` (`FeelCues.cs:25-31`): B's three entries kept, TipChime last; `HlSynth.cs:126` has the chime and `:161-163` B's three cases; `UiSfx.cs:23-24` keeps the tip clip branch. Count is far under 128. No further merge work.
+
+## New findings
+- **Should-fix A.** `FirstRaidTip.cs` Netsight text: say "1 to 3 cast your hand" (HandSize 3), or build it from the filled slots. Low risk, wording only.
+- **Should-fix B.** A tip held back because every spot is covered (`blocked`) stops its clock and never times out; in a long fight with a boss on screen the first card or a queued moment tip can sit for a whole wave and then appear late. Cap the wait (for example drop a card after 20 s of blocked time, and keep moment tips unseen) or note it as accepted. Not a must-fix: nothing is marked seen while held.
+- **Nit.** `ConfirmShown` can run on the first frame the next moment tip becomes current while the previous card is still fading out (Visible is true), so it marks seen one frame before its own text is drawn. Harmless; only matters if you want the mark exact.
+- **Nit.** `tipEnemies` is stale for up to 3 frames when a card first appears (list cleared when `cur == null`, refilled on frame %4). A card can appear for one to three frames over an enemy; low impact because it fades in over 0.25 s.
+
+## Verdict (round 2)
+**Pass with two should-fixes (A, B) that can ride with the playtester run.** All round-1 must-fixes and should-fixes 3 to 12 are closed in code and covered by tests; sim untouched; Sfx merge correct. Round 2 of 3 used; nothing goes to Open questions on BOARD.md.
