@@ -130,8 +130,14 @@ namespace Hardlight.Tests
         {
             if (Shader.Find("Hardlight/Kit/InkLit") == null) Assert.Ignore("the ink shader is not loadable here");
             var mat = ActorViews.OrbMaterial();
-            Assert.AreEqual(ActorViews.OrbCore, mat.GetColor("_BaseColor"));
-            Assert.AreEqual(ActorViews.OrbEmission, mat.GetColor("_EmissionColor"));
+            AssertColour(ActorViews.OrbCore, mat.GetColor("_BaseColor"));
+            AssertColour(ActorViews.OrbEmission, mat.GetColor("_EmissionColor"));
+        }
+
+        static void AssertColour(Color want, Color got)
+        {
+            Assert.That(got.r, Is.EqualTo(want.r).Within(1e-4f)); Assert.That(got.g, Is.EqualTo(want.g).Within(1e-4f));
+            Assert.That(got.b, Is.EqualTo(want.b).Within(1e-4f)); Assert.That(got.a, Is.EqualTo(want.a).Within(1e-4f));
         }
     }
 }

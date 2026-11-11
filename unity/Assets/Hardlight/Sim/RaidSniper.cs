@@ -73,13 +73,11 @@ namespace Hardlight.Sim
             if (n >= 0) dephase(dropIn(EnemyKind.Sniper, false, Nav.NX[n], Nav.NZ[n], Nav.NY[n]));
         }
 
-        // QA-B: two snipers that spawn together must not fire on one tick (a double hit the player cannot read). Each wave sniper opens with a
-        // different share of SniperEvery on its first cooldown, spread by the golden ratio over its id, so neighbours land far apart in phase
-        // and the offset costs no draw on the raid's RNG. Deterministic, so a replay agrees.
-        // The offset stays inside one second, the width of the old opening roll (1 to 1.6 s), so the first shot is no later than it was.
-        public const float SniperPhaseSpan = 1f, SniperShotGap = 0.25f;
-        public static float SniperPhase(int enemyId) => SniperPhaseSpan * ((enemyId * 0.6180339887f) % 1f);
-        void dephase(Enemy s) { s.Cd = SpacedCd(s, s.Cd + SniperPhase(s.Id)); }
+        // Two snipers must not fire on one tick (a double shot the player cannot read). Each wave sniper's opening cooldown is pushed until its shot is
+        // SniperShotGap from every other living sniper's; the same happens at every re-arm. No RNG draw, so a replay agrees. (An extra id-based opening
+        // offset was tried and dropped: it changed the level-3 boss autopilot run for no gain, since the spacing already separates the openings.)
+        public const float SniperShotGap = 0.25f;
+        void dephase(Enemy s) { s.Cd = SpacedCd(s, s.Cd); }
 
         // The cooldown `cd` for `b`, pushed later in steps of SniperShotGap until its shot lands at least that far from every other living sniper's
         // (a sniper winding up fires in Wind seconds, one cooling down in Cd + SniperWind). Used at spawn and at every re-arm, so the re-arm jitter

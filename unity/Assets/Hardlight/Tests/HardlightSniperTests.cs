@@ -13,30 +13,12 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheOpeningPhase_DiffersForNeighbouringIds_AndStaysInsideOneCycle()
-        {
-            for (int id = 1; id < 40; id++)
-            {
-                float a = Raid.SniperPhase(id), b = Raid.SniperPhase(id + 1);
-                Assert.That(a, Is.InRange(0f, HlRoster.SniperEvery));
-                Assert.That(System.Math.Abs(a - b), Is.GreaterThan(0.2f), "ids " + id + " and " + (id + 1));
-            }
-        }
-
-        [Test]
-        public void TwoWaveSnipers_GetDifferentOpeningCooldowns()
+        public void TwoWaveSnipers_OpenAtLeastTheGapApart()
         {
             var r = new Raid(HlTune.Seed, 1, false);
             r.Spawn(3); r.Spawn(3);
             Assert.AreEqual(2, r.Enemies.Count);
-            Assert.That(System.Math.Abs(r.Enemies[0].Cd - r.Enemies[1].Cd), Is.GreaterThan(0.2f));
-        }
-
-        [Test]
-        public void TheFirstShot_IsNoLaterThanOneSecondPastTheOldOpeningRoll()
-        {
-            for (int id = 1; id < 40; id++) Assert.That(Raid.SniperPhase(id), Is.InRange(0f, Raid.SniperPhaseSpan));
-            Assert.LessOrEqual(Raid.SniperPhaseSpan, 1f);
+            Assert.That(System.Math.Abs(r.Enemies[0].Cd - r.Enemies[1].Cd), Is.GreaterThanOrEqualTo(Raid.SniperShotGap - 1e-4f));
         }
 
         [Test]
