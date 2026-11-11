@@ -12,7 +12,7 @@ namespace Metr0niks.Core
             return (price * (100 + step * (Math.Max(1, level) - 1)) + 50) / 100;
         }
 
-        // ReviveArmor of the mech's max, rounded, never below 1.
-        public static float Armor(RulesProfile rules, float maxArmor) => Math.Max(1f, (float)Math.Round(maxArmor * rules.ReviveArmor));
+        // ReviveArmor of the max, rounded half up, never below 1.
+        public static float Armor(RulesProfile rules, float maxArmor) => Math.Max(1f, (float)Math.Floor(maxArmor * rules.ReviveArmor + 0.5f));   // half up, as sim.js Math.round
     }
 }

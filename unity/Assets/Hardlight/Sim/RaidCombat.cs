@@ -238,7 +238,10 @@ namespace Hardlight.Sim
         // ---- Tandem (GDD-D98): co-op only. A Perfect heavy that got past the shield chains when the partner's Perfect anchored this enemy
         // within TandemWindow and that anchor is not chained yet.
         bool tandemChains(Enemy e, int by) =>
-            Mechs.Count >= 2 && by >= 0 && by < Mechs.Count && e.PerfBy >= 0 && e.PerfBy != by && !e.Chained && Clock - e.PerfT <= Rules.TandemWindow + 1e-4f;
+            Mechs.Count >= 2 && by >= 0 && by < Mechs.Count && e.PerfBy >= 0 && e.PerfBy != by && !e.Chained && Tick - e.PerfTick <= TandemTicks;
+
+        // The window in whole ticks (1.5 s = 90): an int compare, so the edge never drifts with a large float clock late in a raid.
+        int TandemTicks => (int)Math.Round(Rules.TandemWindow * FixedClock.Hz);
 
         // A chain pays both living pilots BwTandem and marks the anchor used. Any other Perfect heavy (own, late, or the one after a chain)
         // sets a fresh anchor: open question 4 of the G plan, "after a chain the next Perfect starts a fresh anchor", so two pilots
@@ -246,7 +249,7 @@ namespace Hardlight.Sim
         void tandemMark(Enemy e, int by, bool chained, int anchor, float dmg)
         {
             if (Mechs.Count < 2 || by < 0 || by >= Mechs.Count) return;   // solo never anchors: its hash stays as it was
-            if (!chained) { e.PerfBy = by; e.PerfT = Clock; e.Chained = false; return; }
+            if (!chained) { e.PerfBy = by; e.PerfTick = Tick; e.Chained = false; return; }
             e.Chained = true;
             var a = Mechs[by]; if (!a.Dead) a.Bw.Add(HlTune.BwTandem);
             var b = anchor >= 0 && anchor < Mechs.Count ? Mechs[anchor] : null; if (b != null && !b.Dead) b.Bw.Add(HlTune.BwTandem);

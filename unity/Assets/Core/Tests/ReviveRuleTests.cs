@@ -38,6 +38,8 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(30f, Revive.Armor(p, 100f));
             Assert.AreEqual(41f, Revive.Armor(p, 137f), "41.1 rounds to 41");
             Assert.AreEqual(1f, Revive.Armor(p, 1f), "never below 1");
+            var half = RulesProfile.Default.With(q => q.ReviveArmor = 0.5f);
+            Assert.AreEqual(41f, Revive.Armor(half, 81f), "40.5 rounds half up, as sim.js Math.round (not half to even)");
         }
     }
 }

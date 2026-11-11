@@ -41,20 +41,21 @@ namespace Hardlight.Sim
         }
 
         // The nav node nearest a point ReviveSide to the payer's right, within ReviveNear of the payer and ReviveFloor of its floor, with room
-        // for the body; with none, the payer's own spot. No random draw: both machines pick the same node.
+        // for the body; with none, the floor under the payer (the mechs push apart). No random draw: both machines pick the same node.
         void standBeside(Mech d, Mech s)
         {
             Forward(s.Leg, out float fx, out float fz);
             float tx = s.X + fz * HlTune.ReviveSide, tz = s.Z - fx * HlTune.ReviveSide;
             float near2 = HlTune.ReviveNear * HlTune.ReviveNear, bd = float.MaxValue;
-            float bx = s.X, by = s.Y, bz = s.Z;
+            float gy = FloorAt(s.X, s.Z, Move.MechRadius, s.Y);   // the floor under the payer: it may be mid-jet when the wave clears
+            float bx = s.X, by = gy, bz = s.Z;
             for (int n = 0; n < Nav.Count; n++)
             {
-                if (!Nav.Alive[n] || Math.Abs(Nav.NY[n] - s.Y) > HlTune.ReviveFloor) continue;
+                if (!Nav.Alive[n] || Math.Abs(Nav.NY[n] - gy) > HlTune.ReviveFloor) continue;
                 float x = Nav.NX[n] + 0.5f, z = Nav.NZ[n] + 0.5f;
                 if (Dist2(x, z, s.X, s.Z) > near2) continue;
                 float y = FloorAt(x, z, Move.MechRadius, Nav.NY[n]);
-                if (Math.Abs(y - s.Y) > HlTune.ReviveFloor || Blocked(x, z, y, Move.MechRadius, Move.MechHeight)) continue;
+                if (Math.Abs(y - gy) > HlTune.ReviveFloor || Blocked(x, z, y, Move.MechRadius, Move.MechHeight)) continue;
                 float dd = Dist2(x, z, tx, tz);
                 if (dd < bd) { bd = dd; bx = x; by = y; bz = z; }
             }
@@ -63,15 +64,17 @@ namespace Hardlight.Sim
             for (int k = 0; k < d.HistX.Length; k++) { d.HistX[k] = d.X; d.HistZ[k] = d.Z; }
         }
 
-        // What a revive clears (sim.js revive(): hp, heat, lockout, ring, retract, ATB, combo x1). Bandwidth, the loadout, Taken (wear) and the
-        // raid scrap the mech still carries are kept.
+        // What a revive clears (sim.js revive(): hp, heat, lockout, ring, retract, ATB, Overclock, combo x1). Kept: Bandwidth, the loadout, Taken
+        // (wear) and the raid scrap the mech still carries. Kept on purpose, as they stood at the death (they only count down while alive):
+        // AbilCd (the shoulder active's cooldown), the plasma meter BeamE, BeamLock and BeamCool, the gun's Cool, Prev
+        // (last buttons: a button held through the death is not a fresh press) and PrevPower.
         void ReviveReset(Mech d)
         {
             d.Dead = false; d.Armor = Revive.Armor(Rules, d.MaxArmor);
             d.Vx = d.Vz = d.Vy = 0; d.Grounded = true; d.JetReady = true; d.AirDashReady = true;
             d.Heat = 0; d.Over = 0; d.Ring = -1; d.Atb = 0; d.Retract = 0; d.PileT = 0;
             d.DashT = 0; d.DashCd = 0; d.JetT = 0; d.JetCd = 0; d.ShoveT = 0; d.ShoveX = d.ShoveZ = 0; d.LandCd = 0; d.PingCd = 0;
-            d.Beaming = false; d.ActivateT = 0; d.Still = false; d.UnhitT = 0; d.NaniteAcc = 0;
+            d.Overclock = 0; d.Beaming = false; d.ActivateT = 0; d.Still = false; d.UnhitT = 0; d.NaniteAcc = 0;
             setCombo(d, 1); d.ComboT = 0;
             foreach (var e in Enemies) if (e.Alive && e.Kind == EnemyKind.Tick && e.Latch == d.Idx) { e.Latch = -1; e.T = 0; }   // nothing still rides it
         }

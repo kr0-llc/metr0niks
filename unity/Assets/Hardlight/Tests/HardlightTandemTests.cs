@@ -37,7 +37,7 @@ namespace Hardlight.Tests
         public void DoesNotChain_JustPastTheWindow()
         {
             var r = Pair(); var e = Walker(r);
-            Perfect(r, e, 0); e.PerfT -= 1.51f; Perfect(r, e, 1);
+            Perfect(r, e, 0); r.Tick += 91; Perfect(r, e, 1);   // 90 ticks is 1.5 s; one tick past it
             Assert.AreEqual(0, Tandems(r));
         }
 
@@ -161,16 +161,56 @@ namespace Hardlight.Tests
         {
             var a = Pair(); var ea = Walker(a); var b = Pair(); Walker(b);
             Assert.AreEqual(a.StateHash(), b.StateHash());
-            ea.PerfBy = 1; ea.PerfT = a.Clock;
+            ea.PerfBy = 1; ea.PerfTick = a.Tick;
             Assert.AreNotEqual(a.StateHash(), b.StateHash());
         }
 
-        [Test]
-        public void ALevel1Walker_FallsToATandemPair()
+        // The fun criterion with numbers that need the feature: a level-4 walker (256 hp) outlives a plain Perfect pair (90 + 135 = 225) and
+        // dies to a Tandem pair (90 + 203 = 293). At level 1 (160 hp) any Perfect pair folds it, Tandem or not.
+        static Enemy Level4Walker(Raid r)
         {
-            var r = Pair(); var e = r.SpawnAt(EnemyKind.Walker, false, r.Mechs[0].X + 30, r.Mechs[0].Z); e.Dropping = false;
-            Perfect(r, e, 0); Perfect(r, e, 1);
-            Assert.IsFalse(e.Alive, "the GDD's fun criterion: a level-1 walker dies to a Tandem pair (" + e.MaxHp + " hp)");
+            var e = r.SpawnAt(EnemyKind.Walker, false, r.Mechs[0].X + 30, r.Mechs[0].Z); e.Dropping = false;
+            e.Hp = e.MaxHp = r.Move.WalkerHp * LevelScale.WalkerHp(r.Rules, 4);
+            return e;
+        }
+
+        [Test]
+        public void ALevel4Walker_OutlivesAPlainPerfectPair()
+        {
+            var r = Pair(); var e = Level4Walker(r);
+            Perfect(r, e, 0); r.Tick += 91; Perfect(r, e, 1);   // outside the window: no chain (the stagger is still on: nothing steps)
+            Assert.AreEqual(0, Tandems(r)); Assert.IsTrue(e.Alive, "plain Perfect pair on " + e.MaxHp + " hp");
+        }
+
+        [Test]
+        public void ALevel4Walker_FallsToATandemPair()
+        {
+            var r = Pair(); var e = Level4Walker(r);
+            Perfect(r, e, 0); Wait(r, 0.5f); Perfect(r, e, 1);
+            Assert.AreEqual(1, Tandems(r)); Assert.IsFalse(e.Alive, "Tandem pair on " + e.MaxHp + " hp");
+        }
+
+        // A Perfect heavy is never shield-blocked: it always breaks a standing Bulwark shield (shieldStops) and gets through, so it anchors.
+        // The plan's "a shield-blocked Perfect does not anchor" cannot happen; what the shield does stop is a Good from the front, which never anchors.
+        [Test]
+        public void Bulwark_APerfectBreaksTheShieldAndAnchors()
+        {
+            var r = Pair(); var m = r.Mechs[0];
+            var e = r.SpawnAt(EnemyKind.Bulwark, false, m.X + 20, m.Z); e.Dropping = false; e.Hp = e.MaxHp = 100000;
+            e.Head = (float)Math.Atan2(m.X - e.X, m.Z - e.Z);   // facing the mech
+            Perfect(r, e, 0);
+            Assert.Greater(e.Shield, 0f, "the shield broke"); Assert.AreEqual(0, e.PerfBy, "and the Perfect anchored");
+        }
+
+        [Test]
+        public void Bulwark_AGoodTheShieldStopsNeverAnchors()
+        {
+            var r = Pair(); var m = r.Mechs[0];
+            var e = r.SpawnAt(EnemyKind.Bulwark, false, m.X + 20, m.Z); e.Dropping = false; e.Hp = e.MaxHp = 100000;
+            e.Head = (float)Math.Atan2(m.X - e.X, m.Z - e.Z);
+            float hp = e.Hp;
+            Assert.AreEqual(0f, Perfect(r, e, 0, Grade.Good), "blocked");
+            Assert.AreEqual(hp, e.Hp); Assert.AreEqual(-1, e.PerfBy);
         }
     }
 }

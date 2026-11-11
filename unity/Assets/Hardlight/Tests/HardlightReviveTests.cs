@@ -85,6 +85,21 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void Revive_WhenThePayerIsInTheAir_StandsOnTheFloorBelow()
+        {
+            var r = Pair(); EmptyWave(r, 1);
+            var d = r.Mechs[1]; Down(d); r.Mechs[0].Scrap = 50;
+            var s = r.Mechs[0]; float floor = s.Y; s.Y = floor + 6f; s.Grounded = false;   // mid-jet when the wave clears
+            r.reviveCheck();
+            Assert.IsFalse(d.Dead);
+            Assert.AreEqual(r.FloorAt(d.X, d.Z, HlTune.MechRadius, d.Y), d.Y, 0.01f, "on a floor, not in the air");
+            Assert.Less(System.Math.Abs(d.Y - floor), HlTune.ReviveFloor + 0.01f, "the floor under the payer, not 6 m up");
+            Assert.IsFalse(r.Blocked(d.X, d.Z, d.Y, HlTune.MechRadius, HlTune.MechHeight));
+            float dx = d.X - s.X, dz = d.Z - s.Z;
+            Assert.LessOrEqual(System.Math.Sqrt(dx * dx + dz * dz), HlTune.ReviveNear + 0.01f);
+        }
+
+        [Test]
         public void ShortWallet_PartnerStaysDown_ReviveShort_WalletUntouched()
         {
             var r = Pair(); EmptyWave(r, 1);
@@ -186,12 +201,12 @@ namespace Hardlight.Tests
         {
             var r = Pair(); EmptyWave(r, 1);
             var d = r.Mechs[1];
-            d.Heat = 80; d.Over = 2; d.Ring = 0.5f; d.Atb = 0.7f; d.Retract = 0.4f; d.Combo = 3; d.ComboT = 5; d.PingCd = 4; d.Bw.Value = 42;
+            d.Heat = 80; d.Over = 2; d.Ring = 0.5f; d.Atb = 0.7f; d.Retract = 0.4f; d.Combo = 3; d.ComboT = 5; d.PingCd = 4; d.Overclock = 9; d.Bw.Value = 42;
             Down(d); d.Ring = 0.5f; r.Mechs[0].Scrap = 50;
             Step(r);
             Assert.IsFalse(d.Dead);
             Assert.AreEqual(0f, d.Heat); Assert.AreEqual(0f, d.Over); Assert.AreEqual(-1f, d.Ring); Assert.AreEqual(0f, d.Atb); Assert.AreEqual(0f, d.Retract);
-            Assert.AreEqual(1, d.Combo, "combo x1"); Assert.AreEqual(0f, d.PingCd);
+            Assert.AreEqual(1, d.Combo, "combo x1"); Assert.AreEqual(0f, d.PingCd); Assert.AreEqual(0f, d.Overclock, "no Overclock carried through the death");
             Assert.AreEqual(42f, d.Bw.Value, 1e-4f, "Bandwidth kept (open question 3)");
         }
 

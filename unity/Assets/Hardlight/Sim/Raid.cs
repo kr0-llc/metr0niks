@@ -67,9 +67,9 @@ namespace Hardlight.Sim
         public bool Overclocked;                          // took an Overclock pod: fires twice as often
         public int PodId = -1;                            // the pod a drone is going for
         public int LastBy = -1; public HitKind LastKind; public Grade LastGrade;
-        // Tandem (GDD-D98, co-op only): the mech whose Perfect heavy last anchored a chain here (-1 none), the raid clock it landed at, and
+        // Tandem (GDD-D98, co-op only): the mech whose Perfect heavy last anchored a chain here (-1 none), the tick it landed on, and
         // whether that anchor has been chained already. Hashed only once PerfBy >= 0, so solo hashes never move.
-        public int PerfBy = -1; public float PerfT; public bool Chained;
+        public int PerfBy = -1, PerfTick; public bool Chained;
         // ---- the rest of the roster (HlRoster); all zero for drones and walkers, so their hashes do not move
         public int Perch = -1;                            // sniper: the chunk it stands on (-1 none)
         public float Ax, Ay, Az;                          // sniper: the laser's aim point while winding, the hop's start while jumping; boss: the slam's target
@@ -938,7 +938,7 @@ namespace Hardlight.Sim
                 h.F(e.StuckT); h.F(e.StuckX); h.F(e.StuckZ); h.F(e.Wind); h.F(e.DmgMul); h.U((ulong)(e.PodId + 1)); h.B(e.Overclocked); h.U((ulong)(e.LastBy + 1)); h.U((ulong)e.LastKind); h.U((ulong)e.LastGrade);   // killBot reads LastGrade (a Perfect kill doubles scrap)
                 if (e.SlowT > 0) h.F(e.SlowT);
                 if (e.Trickle) h.U(0x7C1);
-                if (e.PerfBy >= 0) { h.U(0x7A4D); h.U((ulong)e.PerfBy); h.F(e.PerfT); h.B(e.Chained); }
+                if (e.PerfBy >= 0) { h.U(0x7A4D); h.U((ulong)e.PerfBy); h.U((ulong)e.PerfTick); h.B(e.Chained); }
                 if (e.Off > 0 || e.OffFall) { h.U(0x0FF); h.F(e.Off); h.B(e.OffFall); }
                 if (e.Roster) { h.U(0x4A5); h.U((ulong)(e.Perch + 1)); h.F(e.Ax); h.F(e.Ay); h.F(e.Az); h.F(e.JumpIn); h.F(e.FallFrom); h.F(e.Aux); h.F(e.Retry); h.U((ulong)(e.Latch + 1)); h.F(e.Shield); h.U((ulong)e.Phase); h.U((ulong)e.Owner); h.F(e.Weak); h.F(e.Swarm); h.F(e.Crouch); h.F(e.FinX); h.F(e.FinY); h.F(e.FinZ); }
             }
