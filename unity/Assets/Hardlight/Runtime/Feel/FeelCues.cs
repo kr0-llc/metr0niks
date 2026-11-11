@@ -25,6 +25,8 @@ namespace Hardlight.Runtime.Feel
         TickBeep, TickBoom, SniperLeap, SniperLand,
         // Blackout feel (GDD-D76): a power-down groan, the falling drone's whine (it ends in silence), a reboot blip, the boss's low 'resisted' note
         OffDown, FallWhine, Reboot, BossResist,
+        // Readable threats (workstream B): the walker's ram wind-up, the Bulwark's bash wind-up, the sniper's laser going dark; appended so the earlier indices never move
+        RamWindup, BashWind, SniperDrop,
     }
 
     public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet, RedCharge }
@@ -40,6 +42,7 @@ namespace Hardlight.Runtime.Feel
         public float Flash;          // 0..1 one-shot overlay (impact frame or damage edge)
         public bool World;           // positioned at the event point; trauma falls off with distance
         public float Gap;            // the same sound plays at most once per Gap seconds
+        public Sfx Stop;             // a sound still running that this cue cuts (a cancelled sniper tell cuts its laser tone); None for most
     }
 
     // The event-to-cue map: proportional by design. Trivial events are quiet; the Perfect, a landing span and a
@@ -62,7 +65,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.EnemyLanded:
                     return new Cue { Sound = Sfx.Land, Volume = 0.55f, Pitch = 0.9f, Burst = Burst.DustRing, Count = 16, Trauma = 0.12f, World = true };
                 case HlEv.WalkerTell:
-                    return new Cue { Sound = Sfx.Tell, Volume = 0.5f, Pitch = 1f, World = true };
+                    return new Cue { Sound = Sfx.RamWindup, Volume = TellLoud.Ram, Pitch = 1f, Trauma = 0.05f, World = true };
                 case HlEv.WalkerCharge:
                     return new Cue { Sound = Sfx.Charge, Volume = 0.55f, Pitch = 1f, Burst = Burst.Dust, Count = 6, World = true };
                 case HlEv.Knock:
@@ -143,6 +146,8 @@ namespace Hardlight.Runtime.Feel
         public static Cue For(in HlEvent e, int localIdx, Raid raid = null, int knocker = -1)
         {
             var c = For(e);
+            // a boss charge emits WalkerTell next to its own BossTell; the boss has its own wind-up sound, so the walker's stays for walkers
+            if (e.Type == HlEv.WalkerTell && raid != null) foreach (var en in raid.Enemies) if (en.Id == e.A) { if (en.Kind != EnemyKind.Walker) c.Sound = Sfx.None; break; }
             switch (Of(e, localIdx, raid, knocker))
             {
                 case Whose.PartnerOwn:
@@ -209,6 +214,44 @@ namespace Hardlight.Runtime.Feel
 
         // World trauma falls off with distance from the camera's focus: full within 12 m, half at about 50 m.
         public static float Falloff(float metres) => metres <= 12f ? 1f : 1f / (1f + (metres - 12f) / 38f);
+    }
+
+    // Loudness of the three attacks that kill a moving player (QA-2, QA-3): a tell is as loud as the strike it warns of.
+    public static class TellLoud
+    {
+        public const float Ram = 0.95f, Lock = 1f, Bash = 0.85f;
+    }
+
+    // One tone per tell. A tell begins once and ends on its strike or its cancel; a second Begin for the same enemy and kind while
+    // it runs is refused (the cue never fires twice), and Cancel answers whether a running tone has to be cut. Pure.
+    public sealed class TellVoices
+    {
+        readonly System.Collections.Generic.HashSet<long> on = new System.Collections.Generic.HashSet<long>();
+        static long Key(HlEv kind, int id) => ((long)id << 8) | (uint)(byte)kind;
+        public static bool IsTell(HlEv t) => t == HlEv.WalkerTell || t == HlEv.BulwarkTell || t == HlEv.SniperTell;
+        public bool Active(HlEv kind, int id) => on.Contains(Key(kind, id));
+        public bool Begin(HlEv kind, int id) => on.Add(Key(kind, id));
+        public bool End(HlEv kind, int id) => on.Remove(Key(kind, id));
+        public void Clear() => on.Clear();
+
+        // Feed every sim event. True when this event is a tell that should be voiced now (first time); false for a repeat.
+        // StopTone is set when the event cancels a running sniper tone (SniperTell B 1) and the laser must be cut.
+        public bool Note(in HlEvent e, out bool stopTone)
+        {
+            stopTone = false;
+            switch (e.Type)
+            {
+                case HlEv.WalkerTell: return e.A < 0 || Begin(HlEv.WalkerTell, e.A);
+                case HlEv.BulwarkTell: return e.A < 0 || Begin(HlEv.BulwarkTell, e.A);
+                case HlEv.SniperTell:
+                    if (e.B == 0) return Begin(HlEv.SniperTell, e.A);
+                    stopTone = End(HlEv.SniperTell, e.A); return false;
+                case HlEv.WalkerCharge: End(HlEv.WalkerTell, e.A); return false;
+                case HlEv.BulwarkBash: End(HlEv.BulwarkTell, e.A); return false;
+                case HlEv.SniperShot: End(HlEv.SniperTell, e.A); return false;
+                default: return false;
+            }
+        }
     }
 
     // Who knocked each enemy (Knock: A enemy, B mech), so its KnockImpact into a wall holds the frame only for that pilot.

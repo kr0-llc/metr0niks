@@ -16,9 +16,10 @@ namespace Hardlight.Runtime.Feel
             switch (e.Type)
             {
                 case HlEv.SniperTell:
-                    return e.B == 0 ? new Cue { Sound = Sfx.SniperLaser, Volume = 0.6f, Pitch = 1f, Burst = Burst.RedCharge, Count = 1, World = true } : default;
+                    return e.B == 0 ? new Cue { Sound = Sfx.SniperLaser, Volume = 0.6f, Pitch = 1f, Burst = Burst.RedCharge, Count = 1, World = true }
+                         : new Cue { Sound = Sfx.SniperDrop, Volume = 0.35f, Pitch = 1f, World = true, Stop = Sfx.SniperLaser };   // the laser goes dark: cut its tone, one short falling blip
                 case HlEv.SniperLock:
-                    return new Cue { Sound = Sfx.SniperLock, Volume = 0.8f, Pitch = 1f, Flash = 0.12f, World = true };
+                    return new Cue { Sound = Sfx.SniperLock, Volume = TellLoud.Lock, Pitch = 1f, Flash = 0.12f, World = true };
                 case HlEv.SniperShot:
                     return new Cue { Sound = Sfx.SniperCrack, Volume = 1f, Pitch = 1f, Burst = e.B == 1 ? Burst.RedFlare : Burst.Sparks, Count = e.B == 1 ? 6 : 10, Trauma = e.B == 1 ? 0.3f : 0.06f, Flash = e.B == 1 ? 0.3f : 0f, World = true };
                 case HlEv.SniperHop:
@@ -44,7 +45,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.ShieldUp:
                     return new Cue { Sound = Sfx.ShieldUp, Volume = 0.55f, Pitch = 1f, World = true };
                 case HlEv.BulwarkTell:
-                    return new Cue { Sound = Sfx.Tell, Volume = 0.5f, Pitch = 0.7f, World = true };
+                    return new Cue { Sound = Sfx.BashWind, Volume = TellLoud.Bash, Pitch = 1f, Trauma = 0.04f, World = true };
                 case HlEv.BulwarkBash:
                     return new Cue { Sound = Sfx.BulwarkBash, Volume = 0.9f, Pitch = 1f, Burst = Burst.DustRing, Count = 14, Trauma = e.B == 1 ? 0.35f : 0.15f, World = true };
                 case HlEv.BossPhase:

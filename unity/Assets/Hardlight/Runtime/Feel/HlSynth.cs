@@ -152,8 +152,14 @@ namespace Hardlight.Runtime.Feel
                 // The roster. Sniper: a rising whine for the laser, a sharp ping at the lock, a cracking shot. Tick: a metal clamp on, a clatter off.
                 // Bulwark: a clang on the shield, a shattering break, a rising clank when it returns, a heavy thud for the bash. Boss: an alarm drop at
                 // a new phase, a low roar, a groan rising for the slam tell, a huge boom for the slam, a shimmering chord for the weak point, a long fall.
-                case Sfx.SniperLaser: d = Mix(Sweep(0.9f, 700f, 2300f, 0.26f, false), Tone(0.9f, 90f, 0.2f, 1.5f)); break;
-                case Sfx.SniperLock: d = Mix(Tone(0.14f, 2600f, 0.5f, 22f), Tone(0.14f, 3300f, 0.3f, 26f)); break;
+                // the laser tone ends where the lock begins: SniperWind - SniperLockAt = 1.15 s (cut early by a cancelled tell)
+                case Sfx.SniperLaser: d = Mix(Sweep(1.15f, 700f, 2300f, 0.26f, false), Tone(1.15f, 90f, 0.2f, 1.5f)); break;
+                // the lock: a held, flat double tone (2600 + 3300 Hz, square edge) with a hard click, 0.35 s = the lock window; nothing else in the game sustains this high and flat
+                case Sfx.SniperLock: d = Mix(Tone(0.35f, 2600f, 0.5f, 3f, true), Tone(0.35f, 3300f, 0.35f, 3f), NoiseBurst(0.03f, 0.6f, 8000f, 40f)); break;
+                // the ram wind-up: a low growl swelling in pitch over the 0.5 s tell with a metal scrape; the Bulwark's: a slow grinding clank rising over 0.55 s; the dark laser: a short fall
+                case Sfx.RamWindup: d = Mix(Sweep(0.5f, 55f, 170f, 0.85f, false), NoiseBurst(0.5f, 0.55f, 900f, 1f, true), Metal(0.35f, 260f, 0.4f)); break;
+                case Sfx.BashWind: d = Mix(Sweep(0.55f, 90f, 220f, 0.7f, false), Metal(0.5f, 210f, 0.55f), Thump(0.12f, 70f, 0.6f, 0.7f, 1200f)); break;
+                case Sfx.SniperDrop: d = Sweep(0.18f, 1900f, 400f, 0.45f, true); break;
                 case Sfx.SniperCrack: d = Mix(NoiseBurst(0.25f, 1f, 9000f, 14f), Thump(0.5f, 50f, 1f, 1f, 6000f), Sweep(0.18f, 5000f, 300f, 0.5f, true)); break;
                 case Sfx.TickLatch: d = Mix(Metal(0.12f, 1900f, 0.5f), Tone(0.05f, 900f, 0.4f, 40f, true)); break;
                 case Sfx.TickShake: d = Mix(Metal(0.2f, 1100f, 0.4f), NoiseBurst(0.18f, 0.4f, 4000f, 8f)); break;
