@@ -29,6 +29,7 @@ namespace Hardlight.Tests
         // All three re-recorded 2026-11-11 in the Editor (workstream D): GDD-D97 hashes each mech's Still flag and its 3 s position ring from tick 0,
         // and Raid.Step now runs updateExtract (idle before wave 4's clear). The 30 s runs never reach the extraction point; no other rule moved them.
         const ulong Level1SoloWithElite = 10983715618975276767UL;
+        // Re-recorded 2026-11-11 (workstream E): Bandwidth gains x1.5 move the per-mech Bw term. No other rule moved.
         const ulong Level1Solo = 16068186572639242991UL, Level3Pair = 18242655141705004565UL;
 
         static ulong Play(Raid r, int ticks)

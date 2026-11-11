@@ -121,7 +121,7 @@ namespace Hardlight.Sim
         // ---- Extract or Overtime
 
         // ==== M3, Netsight (BOARD.md "Hardlight M3, Netsight: plan") ====
-        // Bandwidth pacing (netsight redesign, GDD-D63 reworked): no passive fill; a raid earns about 130 to 190 in all, so 2 to 4 casts.
+        // Bandwidth pacing (netsight redesign, GDD-D63 reworked): no passive fill; a raid earns about 200 to 280 in all after the x1.5 gains (GDD-D99), so 4 to 6 casts.
         public const float BandwidthMax = 100f;
         // Bandwidth gains x1.5 (GDD-D99): the Bw constants of every source live here. Tandem +5 (D98) is not built yet.
         public const float BwPerfect = 15f, BwWalker = 8f, BwDrone = 3f, BwChunk = 3f, BwSniper = 9f, BwBulwark = 9f, BwTick = 2f, BwBoss = 40f;

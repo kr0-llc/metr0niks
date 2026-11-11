@@ -22,11 +22,34 @@ namespace Hardlight.Tests
             Assert.AreEqual(HlTune.BwTick, Raid.KillBandwidth(EnemyKind.Tick)); Assert.AreEqual(HlTune.BwBoss, Raid.KillBandwidth(EnemyKind.Boss));
         }
 
+        static Raid OneMech() => new Raid(HlTune.Seed, 1, false);
+
         [Test] public void TheGain_IsTheSameForAMovingAndAStillMech()
         {
-            // D97 has no Bandwidth part: Add reads only the Gain, never the Still flag
-            var a = new Bandwidth(); var b = new Bandwidth();
-            Assert.AreEqual(a.Add(HlTune.BwPerfect), b.Add(HlTune.BwPerfect));
+            // D97 has no Bandwidth part: a Still mech and a walking mech on the same seed earn the same from the same Perfect and the same kill
+            var still = OneMech(); var moving = OneMech();
+            for (int t = 0; t < 240; t++)
+            {
+                var a = still.Mechs[0]; var b = moving.Mechs[0];
+                Raid.Forward(a.Aim, out float fx, out float fz);
+                still.Step(new[] { PilotInput.Make(0, 0, a.X + fx * 40, a.Y + HlTune.EyeHeight, a.Z + fz * 40, 0) });
+                Raid.Forward(b.Aim, out float gx, out float gz);
+                moving.Step(new[] { PilotInput.Make(0, 1, b.X + gx * 40, b.Y + HlTune.EyeHeight, b.Z + gz * 40, 0) });
+            }
+            Assert.IsTrue(still.Mechs[0].Still, "the idle mech is Still"); Assert.IsFalse(moving.Mechs[0].Still, "the walking mech is not");
+            float s0 = still.Mechs[0].Bw.Value, m0 = moving.Mechs[0].Bw.Value;
+            still.perfectPays(still.Mechs[0], true, true); moving.perfectPays(moving.Mechs[0], true, true);
+            Assert.AreEqual(HlTune.BwPerfect, still.Mechs[0].Bw.Value - s0, 1e-4f);
+            Assert.AreEqual(still.Mechs[0].Bw.Value - s0, moving.Mechs[0].Bw.Value - m0, 1e-4f, "same Perfect, same gain, still or moving");
+            float k = Raid.KillBandwidth(EnemyKind.Walker);
+            still.Mechs[0].Bw.Add(k); moving.Mechs[0].Bw.Add(k);
+            Assert.AreEqual(still.Mechs[0].Bw.Value - s0, moving.Mechs[0].Bw.Value - m0, 1e-4f, "and the same walker kill");
+        }
+
+        [Test] public void ThePowerIds_AreSaved_SoTraceKeepsThree()
+        {
+            Assert.AreEqual(1, (int)Power.Blackout); Assert.AreEqual(3, (int)Power.Trace, "was Ping; saved hands and the hash depend on it");
+            Assert.AreEqual(4, (int)Power.Decoy); Assert.AreEqual(5, (int)Power.Supply);
         }
 
         [Test] public void TheOverflow_IsStillWasted()
@@ -35,27 +58,54 @@ namespace Hardlight.Tests
             Assert.AreEqual(5f, b.Add(HlTune.BwPerfect), 1e-4f); Assert.AreEqual(HlTune.BandwidthMax, b.Value);
         }
 
-        static readonly string[] Scanned = { "Runtime/Ui", "Runtime/HlHud.cs", "Runtime/NetsightView.cs", "Runtime/Flags", "Runtime/Feel/FlagView.cs", "Runtime/FirstRaidTip.cs", "Dev/DevConsole.cs" };
+        static readonly string[] Scanned = { "Runtime/Ui", "Runtime/Garage", "Runtime/Feel", "Runtime/HlHud.cs", "Runtime/NetsightView.cs", "Runtime/Flags", "Runtime/FirstRaidTip.cs", "Dev/DevConsole.cs" };
+        // The only places "Ping" may appear in player text: the middle-click marker, by exact phrase.
+        static readonly string[] MarkerPhrases = { "<b>MIDDLE</b> ping", "PING  ·  middle click", "Middle click drops a Ping" };
+
+        // True when a player string names the R ability "Ping" or the marker "Flag". Object and clip names ("hl ", "flag ", "ping ") are not player text.
+        internal static bool IsBad(string s)
+        {
+            if (s.StartsWith("hl ") || s.StartsWith("flag ") || s.StartsWith("ping ") || s == "flag" || s == "ping" || s.Contains("\\\"") || Regex.IsMatch(s, @"(?i)\bms\b")) return false;
+            foreach (var ph in MarkerPhrases) s = s.Replace(ph, "");
+            return Regex.IsMatch(s, @"(?i)\bflags?\b") || Regex.IsMatch(s, @"(?i)\bping(ed|s)?\b");
+        }
+
+        // Cut a trailing // comment, but not a // inside a string literal.
+        internal static string StripComment(string line)
+        {
+            bool q = false;
+            for (int i = 0; i < line.Length - 1; i++)
+            {
+                if (line[i] == '\\' && q) { i++; continue; }
+                if (line[i] == '"') q = !q;
+                else if (!q && line[i] == '/' && line[i + 1] == '/') return line.Substring(0, i);
+            }
+            return line;
+        }
+
+        [Test] public void TheStringScan_FailsOnAPlantedPing_AndPassesTheRealPhrases()
+        {
+            Assert.IsTrue(IsBad("R: Ping")); Assert.IsTrue(IsBad("R Ping marker")); Assert.IsTrue(IsBad("Ping: middle of the screen")); Assert.IsTrue(IsBad("FLAG  ·  middle click"));
+            Assert.IsFalse(IsBad("Trace")); Assert.IsFalse(IsBad("<b>R</b> trace      <b>MIDDLE</b> ping      <b>TAB</b> closes")); Assert.IsFalse(IsBad("PING  ·  middle click")); Assert.IsFalse(IsBad("32 ms"));
+            Assert.AreEqual("x = \"http://y\" ", StripComment("x = \"http://y\" // note"));
+            Assert.IsTrue(IsBad(Regex.Match("a = \"R Ping\"; // note", "\"((?:[^\"\\\\]|\\\\.)*)\"").Groups[1].Value));
+        }
 
         [Test] public void NoPlayerString_NamesTheRAbilityPing_OrTheMarkerFlag()
         {
-            var lit = new Regex("\"((?:[^\"\\\\\\n]|\\\\.)*)\"");
+            var lit = new Regex("\"((?:[^\"\\\\]|\\\\.)*)\"");
             var bad = new System.Collections.Generic.List<string>();
             foreach (var rel in Scanned)
             {
                 string path = Path.Combine(Application.dataPath, "Hardlight", rel);
-                var files = Directory.Exists(path) ? Directory.GetFiles(path, "*.cs", SearchOption.AllDirectories) : File.Exists(path) ? new[] { path } : new string[0];
+                Assert.IsTrue(Directory.Exists(path) || File.Exists(path), rel + " exists");
+                var files = Directory.Exists(path) ? Directory.GetFiles(path, "*.cs", SearchOption.AllDirectories) : new[] { path };
                 foreach (var f in files)
                 {
                     if (f.Replace('\\', '/').Contains("/Tests/")) continue;
-                    foreach (Match m in lit.Matches(Regex.Replace(File.ReadAllText(f), @"//[^\n]*", "")))
-                    {
-                        string s = m.Groups[1].Value;
-                        if (s.StartsWith("hl ") || s.StartsWith("flag ") || s == "flag" || s == "ping" || s.Contains("\\\"") || Regex.IsMatch(s, @"(?i)\bms\b")) continue;   // object and clip names, the dev "ping" alias, JSON; the latency readout
-                        bool flag = Regex.IsMatch(s, @"(?i)\bflags?\b");
-                        bool ping = Regex.IsMatch(s, @"(?i)\bping(ed|s)?\b") && !Regex.IsMatch(s, @"(?i)middle|marker");   // Ping is only the middle-click marker
-                        if (flag || ping) bad.Add(Path.GetFileName(f) + ": " + s);
-                    }
+                    foreach (var line in File.ReadAllLines(f))
+                        foreach (Match m in lit.Matches(StripComment(line)))
+                            if (IsBad(m.Groups[1].Value)) bad.Add(Path.GetFileName(f) + ": " + m.Groups[1].Value);
                 }
             }
             Assert.IsEmpty(bad, string.Join("\n", bad));

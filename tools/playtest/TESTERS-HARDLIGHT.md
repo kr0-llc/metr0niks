@@ -38,7 +38,7 @@ If something goes wrong
 
 Tell us
 -------
-- Did it connect? How long did it take? What did the ping (top right) say?
+- Did it connect? How long did it take? What did the ms number (top right) say?
 - Did your partner's mech move smoothly? Did you feel the delay on the heavy ring?
 - Any "drifted apart" warning (the games disagreed)? There is a desync-*.json next to the log.
 - The log: %USERPROFILE%\AppData\LocalLow\kr0\Metr0niks Hardlight Raid\Player.log

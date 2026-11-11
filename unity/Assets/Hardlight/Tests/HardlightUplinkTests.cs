@@ -13,7 +13,7 @@ namespace Hardlight.Tests
         static PilotInput Idle(Mech m, byte b = 0) { Raid.Forward(m.Aim, out float fx, out float fz); return PilotInput.Make(0, 0, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, b); }
 
         [Test]
-        public void TheGain_IsOnePointFiveOnEverySource_TwoFiveAndTen()
+        public void TheGain_IsOnePointFiveOnEverySource()
         {
             var m = Solo(Antenna()).Mechs[0];
             Assert.AreEqual(4.5f, m.Bw.Add(HlTune.BwDrone), 1e-4f);
