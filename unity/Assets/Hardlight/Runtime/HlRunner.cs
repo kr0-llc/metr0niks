@@ -283,7 +283,7 @@ namespace Hardlight.Runtime
             DistrictView.Render(Alpha);
             Actors.Render(Alpha);
             Net.Render();
-            if (!CameraFree) Hud.Tick(Raid, LocalIdx, Cam, Input.AimPoint, Autopilot, Alpha);
+            if (!CameraFree) { Hud.KeysLive = !Paused && !Held && !InputMuted && !DevMuted; Hud.Tick(Raid, LocalIdx, Cam, Input.AimPoint, Autopilot, Alpha); }
             if (!Paused && Raid.State == RaidState.Playing && !CameraFree) Pacing();
             if (Raid.State != RaidState.Playing)
             {

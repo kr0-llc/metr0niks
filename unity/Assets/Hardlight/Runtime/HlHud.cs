@@ -38,6 +38,10 @@ namespace Hardlight.Runtime
         RectTransform p1Root, scrapRoot, hintRoot;      // the street HUD pieces the Netsight map hides (QA UX-2)
         Loadout shownLoadout;                           // the footer is built from this loadout (ControlsLine)
         public bool StreetShown { get; private set; } = true;
+        public bool KeysLive = true;                    // false while paused, held or typing in the dev console: a key press then is not a refused dash
+        Image lockMark; float lockT; Vector3 lockAt, mechAt;   // the sniper-lock edge mark (workstream B reads it): where the laser locked, for a moment
+        public const float LockMarkTime = 0.6f;
+        public bool LockMarkShown => lockMark != null && lockMark.gameObject.activeSelf;
         public string FooterText => help.text;
         /// The street HUD (armour, heat, scrap, cards, boss bar, pods strip) is drawn while the Netsight map is closed; the map carries its own frame.
         public static bool StreetVisible(Mech m) => !m.InMap;
@@ -110,6 +114,7 @@ namespace Hardlight.Runtime
             }
 
             arrowsRoot = Node(combatRoot, "Arrows");
+            lockMark = Img(arrowsRoot, "SniperLock", ringPlain, Hardlight.Runtime.Feel.HlPalette.GovGlow, Vector2.zero, new Vector2(86, 86), new Vector2(0.5f, 0.5f)); lockMark.gameObject.SetActive(false);
             crosshair = Node(combatRoot, "Crosshair");
             crossRing = Img(crosshair, "Ring", ring, PInk.Pink, Vector2.zero, new Vector2(120, 120), new Vector2(0.5f, 0.5f));
             Img(crosshair, "Cross", cross, Color.white, Vector2.zero, new Vector2(96, 96), new Vector2(0.5f, 0.5f));
@@ -177,7 +182,7 @@ namespace Hardlight.Runtime
                 bossRoot.gameObject.SetActive(false); bossWeak.gameObject.SetActive(false);
             }
             toast = Label(combatRoot, "", letter, 46, paper, Vector2.zero, 3f);
-            Anchor(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -196));   // under the contract strip (QA UX-3)
+            Anchor(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -192));   // between the contract strip (to -164) and the boss bar (from -222); the 46 pt line is about 56 px tall (QA UX-3)
             var sp = Img(combatRoot, "Scrap", panel, paper, new Vector2(-40, 165), new Vector2(300, 80), new Vector2(1, 0));   // above the Q card (QA 2026-11-03)
             scrapRoot = sp.rectTransform;
             scrap = Label(sp.rectTransform, "SCRAP 0", shout, 50, PInk.Ink0, Vector2.zero, 0f);
@@ -240,6 +245,9 @@ namespace Hardlight.Runtime
                 case HlEv.BeamOff: if (e.B == 1) Toast("Beam dry: recharging"); break;
                 case HlEv.Extracted: FirstRaidTip.MarkDone(); tipRoot.gameObject.SetActive(false); break;
                 case HlEv.Combo: comboPop = 1f; break;
+                case HlEv.SniperLock:                                    // a lock on a point within the hit radius of my mech: an edge mark toward the sniper's eye
+                    { float dx = e.X2 - mechAt.x, dy = e.Y2 - mechAt.y, dz = e.Z2 - mechAt.z; if (dx * dx + dy * dy + dz * dz < 9f * HlRoster.SniperHitR * HlRoster.SniperHitR) { lockAt = new Vector3(e.X, e.Y, e.Z); lockT = LockMarkTime; } }
+                    break;
                 case HlEv.WaveStart: if (e.A == 1) { tipDismissed = false; tipForce = false; } Toast(e.A == RulesProfile.Default.Waves.Length ? "Final wave" : $"Wave {e.A}"); break;
                 case HlEv.WaveCleared: Toast(e.A > RulesProfile.Default.Waves.Length ? "Overtime cleared: extracting" : e.A == RulesProfile.Default.Waves.Length ? "Wave 5 cleared" : $"Wave {e.A} cleared"); break;
                 case HlEv.Overheat: Toast("Overheated: guns locked"); break;
@@ -322,6 +330,7 @@ namespace Hardlight.Runtime
         {
             localIdx = idx;
             var m = r.Mechs[idx];
+            mechAt = new Vector3(m.X, m.Y + Move.ChestY, m.Z);
             float dt = Time.deltaTime;
             armor.fillAmount = m.Armor / m.MaxArmor;
             heat.fillAmount = m.Heat / 100f;
@@ -361,13 +370,14 @@ namespace Hardlight.Runtime
             toastT -= dt; toast.gameObject.SetActive(toastT > 0);
             TickBossBar(r, StreetVisible(m));
             if (autopilot != shownAuto || !ReferenceEquals(m.Loadout, shownLoadout)) { shownAuto = autopilot; shownLoadout = m.Loadout; help.text = ControlsLine.For(m.Loadout, autopilot); }   // from the loadout, never a fixed line (QA-1)
-            { var kb = Keyboard.current; if (kb != null && r.State == RaidState.Playing && !m.InMap && !autopilot) KeyRefused(m.Loadout, kb.leftShiftKey.wasPressedThisFrame, kb.spaceKey.wasPressedThisFrame); }
+            { var kb = Keyboard.current; if (kb != null && KeysLive && r.State == RaidState.Playing && !m.InMap && !autopilot) KeyRefused(m.Loadout, kb.leftShiftKey.wasPressedThisFrame, kb.spaceKey.wasPressedThisFrame); }
             // the crosshair sits where the torso aims
             var sp = cam.WorldToScreenPoint(new Vector3(m.AimX, m.AimY, m.AimZ));
             var canvasRt = (RectTransform)transform;
             if (sp.z > 0 && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), null, out var centre))
                 crosshair.anchoredPosition = centre;
             Arrows(r, m, cam);
+            DrawLockMark(cam, dt, m.InMap);
             // M3
             float bwv = m.Bw.Value;   // the local pilot's own meter (GDD-D79)
             bw.fillAmount = bwv / HlTune.BandwidthMax;
@@ -460,6 +470,23 @@ namespace Hardlight.Runtime
             help.gameObject.SetActive(!open); wave.gameObject.SetActive(!open);          // the map's frame carries the wave and the hint strip
             crosshair.gameObject.SetActive(!open);
             if (Partner != null) Partner.Tick(r, idx, cam);
+        }
+
+        // The sniper-lock edge mark: a red ring pinned to the screen edge toward the sniper, pulsing for LockMarkTime after the lock.
+        void DrawLockMark(Camera cam, float dt, bool inMap)
+        {
+            lockT -= dt;
+            bool on = lockT > 0f && !inMap;
+            if (lockMark.gameObject.activeSelf != on) lockMark.gameObject.SetActive(on);
+            if (!on) return;
+            var size = ((RectTransform)transform).rect.size;
+            var vp = cam.WorldToViewportPoint(lockAt);
+            var d = new Vector2(vp.x - 0.5f, vp.y - 0.5f); if (vp.z < 0) d = -d;
+            if (d.sqrMagnitude < 1e-4f) d = Vector2.up;
+            d.Normalize();
+            float k = Mathf.Min(0.44f * size.x / Mathf.Max(0.01f, Mathf.Abs(d.x)), 0.42f * size.y / Mathf.Max(0.01f, Mathf.Abs(d.y)));
+            lockMark.rectTransform.anchoredPosition = d * k;
+            lockMark.rectTransform.localScale = Vector3.one * (Hardlight.Runtime.Feel.FeelSettings.Reduced ? 1f : 1f + 0.25f * Mathf.Sin(Time.unscaledTime * 24f));
         }
 
         static void SetShown(RectTransform rt, bool on) { if (rt.gameObject.activeSelf != on) rt.gameObject.SetActive(on); }

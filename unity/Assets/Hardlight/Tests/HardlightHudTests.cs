@@ -91,6 +91,21 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ASniperLockOnMyMech_ShowsAnEdgeMark_AndALockElsewhereDoesNot()
+        {
+            using (var rig = new Rig(Loadout.Starter()))
+            {
+                var m = rig.Raid.Mechs[0]; rig.Tick();
+                var far = new HlEvent { Type = HlEv.SniperLock, A = 9, X = m.X, Y = m.Y + 30, Z = m.Z + 60, X2 = m.X + 200, Y2 = m.Y, Z2 = m.Z + 200 };
+                rig.Hud.OnEvent(far); rig.Tick();
+                Assert.IsFalse(rig.Hud.LockMarkShown, "a lock on someone else's point");
+                var mine = far; mine.X2 = m.X; mine.Y2 = m.Y + Move.ChestY; mine.Z2 = m.Z;
+                rig.Hud.OnEvent(mine); rig.Tick();
+                Assert.IsTrue(rig.Hud.LockMarkShown);
+            }
+        }
+
+        [Test]
         public void TheStreetPodTags_FollowTheSameRule_SoTheMapHasTheOnlyLabelPerPod()
         {
             var r = RaidWith(Loadout.Starter()); var m = r.Mechs[0];
