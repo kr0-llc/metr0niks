@@ -180,7 +180,7 @@ namespace Hardlight.Runtime
                 {
                     var p = r.LastInputs[i];
                     if (i > 0) sb.Append(',');
-                    sb.Append('[').Append(p.MoveX).Append(',').Append(p.MoveZ).Append(',').Append(p.AimX).Append(',').Append(p.AimY).Append(',').Append(p.AimZ).Append(',').Append(p.Buttons).Append(',').Append(p.Power).Append(']');
+                    sb.Append('[').Append(p.MoveX).Append(',').Append(p.MoveZ).Append(',').Append(p.AimX).Append(',').Append(p.AimY).Append(',').Append(p.AimZ).Append(',').Append(p.Buttons).Append(',').Append(p.Power).Append(',').Append(p.Ext).Append(']');   // Ext: bit 0 Use (E, protocol 7)
                 }
                 sb.Append("]}");
                 System.IO.File.WriteAllText(System.IO.Path.Combine(Application.persistentDataPath, "desync-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".json"), sb.ToString());
