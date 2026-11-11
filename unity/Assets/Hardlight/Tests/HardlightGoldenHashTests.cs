@@ -28,8 +28,8 @@ namespace Hardlight.Tests
         // Level3Pair re-recorded 2026-11-11 in the Editor (workstream A): PodHeal 0.5 to 0.4 and the sniper shot spacing (SpacedCd) move the pair run. Level1Solo and the Elite run did not move.
         // All three re-recorded 2026-11-11 in the Editor (workstream D): GDD-D97 hashes each mech's Still flag and its 3 s position ring from tick 0,
         // and Raid.Step now runs updateExtract (idle before wave 4's clear). The 30 s runs never reach the extraction point; no other rule moved them.
-        const ulong Level1SoloWithElite = 16317697636516650719UL;
-        const ulong Level1Solo = 2875792009479391983UL, Level3Pair = 2917103732095694357UL;
+        const ulong Level1SoloWithElite = 10983715618975276767UL;
+        const ulong Level1Solo = 16068186572639242991UL, Level3Pair = 18242655141705004565UL;
 
         static ulong Play(Raid r, int ticks)
         {
