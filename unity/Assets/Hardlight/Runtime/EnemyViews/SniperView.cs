@@ -24,6 +24,22 @@ namespace Hardlight.Runtime
         static readonly Vector3 GunRest = new Vector3(0.14f, 0.4f, 0.3f), GunAim = new Vector3(0.2f, 0.74f, 0.24f);
         static readonly Vector3 GripR = new Vector3(0f, -0.1f, 0f), GripL = new Vector3(0f, -0.08f, 0.66f);
 
+        // The telegraph (QA-3): the beam thickens through the whole wind-up and is full width ThickAt seconds before the shot (it was only at the lock,
+        // 0.35 s out), and the danger ring is on the ground from the first frame, closing from RingOpen x the hit radius onto it as the aim locks.
+        public const float ThickAt = 0.8f, RingOpen = 2.4f, ThinWidth = 0.1f, ThickWidth = 0.5f;
+        public static float Progress(float wind) => Mathf.Clamp01((HlRoster.SniperWind - wind) / Mathf.Max(0.01f, HlRoster.SniperWind - ThickAt));   // 0 at the tell, 1 at ThickAt
+        public static float BeamWidth(float wind, bool flicker)
+        {
+            float p = Progress(wind); p = p * p;
+            float thin = ThinWidth * (flicker ? 1f : 0.55f);
+            return Mathf.Lerp(thin, ThickWidth, p);
+        }
+        public static float RingRadius(float wind)
+        {
+            float k = Mathf.Clamp01((HlRoster.SniperWind - wind) / Mathf.Max(0.01f, HlRoster.SniperWind - HlRoster.SniperLockAt));   // 0 at the tell, 1 at the lock
+            return HlRoster.SniperHitR * Mathf.Lerp(RingOpen, 1f, k);
+        }
+
         EnemyView host; Transform root, hips, head, gun, lamp; float baseScale, landT, drop, aimW, slump; bool wasAir;
         readonly Transform[] thigh = new Transform[2], shin = new Transform[2], foot = new Transform[2], upper = new Transform[2], fore = new Transform[2];
         LineRenderer beam, ring;
@@ -126,6 +142,8 @@ namespace Hardlight.Runtime
 
             beam = RosterLook.Line(transform, "laser", 0.1f);
             ring = RosterLook.Line(transform, "lock ring", 0.2f, 28, true);
+            var over = HlShaderRefs.Find("Hardlight/NetMark");                                         // flat red drawn over the district, so a deck above the mech does not hide the ring
+            if (over != null) ring.sharedMaterial = new Material(over) { name = "sniper ring over", color = RosterLook.Laser };
         }
 
         // Crouch, leap, land: the hips sink before the leap (the tell), the feet tuck in the air, the landing sinks and recovers.
@@ -173,14 +191,15 @@ namespace Hardlight.Runtime
             gun.localRotation = Quaternion.Slerp(restRot, aimRot, aimW);
             Arms();
 
-            beam.gameObject.SetActive(winding); ring.gameObject.SetActive(locked);
+            beam.gameObject.SetActive(winding); ring.gameObject.SetActive(winding);
             if (!winding) return;
             var tip = gun.TransformPoint(0, 0, Tip); var aim = new Vector3(e.Ax, e.Ay, e.Az);
             beam.SetPosition(0, tip); beam.SetPosition(1, aim);
             // tracking: a thin beam that flickers; locked: thick and steady, with the danger ring on the ground where the shot will land
             float far = Mathf.Clamp(Vector3.Distance(tip, aim) / 30f, 1f, 2.5f);                      // read stronger at distance
-            beam.widthMultiplier = (locked ? 0.5f : 0.1f + 0.1f * (Mathf.Sin(Time.time * 40f) > 0 ? 1f : 0.35f)) * far;
-            if (locked) { RosterLook.Ring(ring, aim.x, aim.y - (HlRunner.Instance?.Raid?.Move.ChestY ?? HlTune.ChestY) + 0.15f, aim.z, HlRoster.SniperHitR); ring.widthMultiplier = 0.3f; }
+            beam.widthMultiplier = BeamWidth(e.Wind, Mathf.Sin(Time.time * 40f) > 0) * far;
+            RosterLook.Ring(ring, aim.x, aim.y - (HlRunner.Instance?.Raid?.Move.ChestY ?? HlTune.ChestY) + 0.15f, aim.z, RingRadius(e.Wind));
+            ring.widthMultiplier = locked ? 0.45f : 0.22f + 0.1f * Progress(e.Wind);
         }
 
         void Legs(bool air)

@@ -11,6 +11,16 @@ namespace Hardlight.Runtime
     // The bash tell pulls the plate back; the blow thrusts it forward. Read from the sim's Enemy.
     public sealed class BulwarkView : MonoBehaviour
     {
+        // The bash telegraph (QA-3): the plate pulls back further and further through the 0.55 s tell (BackMax, was a flat 1.2 m), so the blow reads from the side
+        // and from the front; the red fan on the ground is GroundTells'. The break flash is a white-hot slab over the plate for FlashFor seconds.
+        public const float BackMax = 2.8f, ThrustOut = 1.0f, FlashFor = 0.22f;
+        public static float PlateTarget(EState state, float tLeft, bool broken)
+        {
+            if (state == EState.Tell) { float p = Mathf.Clamp01(1f - tLeft / HlRoster.BashTell); return -BackMax * (0.35f + 0.65f * p); }
+            return state == EState.Recover && !broken ? ThrustOut : 0f;
+        }
+
+        Transform flash; float flashT;
         EnemyView host; Transform plate, core; Material coreMat; float lift = 1f, thrust; float wasShield, lastHead, lean;
 
         public static BulwarkView Attach(EnemyView host, Enemy e)
@@ -31,6 +41,7 @@ namespace Hardlight.Runtime
             foreach (float k in new[] { 0.28f, 0.62f })                                                                  // hazard bands across it
                 PInk.Box(plate, new Vector3(0, h * k, 0.3f), new Vector3(r * 1.5f, 0.42f, 0.05f), haz, new Vector3(0, 0, -7));
             PInk.Box(plate, new Vector3(0, h * 0.1f, 0.3f), new Vector3(r * 1.7f, 0.3f, 0.12f), dark);                   // bottom skid
+            flash = PInk.Box(plate, new Vector3(0, h * 0.5f, 0.34f), new Vector3(r * 1.8f, h * 0.84f, 0.06f), host.RM(Color.white, true)).transform; flash.gameObject.SetActive(false);   // the break flash
             core = PInk.Ball(transform, new Vector3(0, h * 0.55f, -r * 0.95f), Vector3.one * 1.1f, coreMat).transform;   // the exposed power core on the open back
             PInk.Box(transform, new Vector3(0, h * 0.55f, -r * 0.8f), new Vector3(r * 1.1f, h * 0.35f, 0.5f), dark);     // the open back's machinery
         }
@@ -41,8 +52,11 @@ namespace Hardlight.Runtime
             bool broken = e.Shield > 0;
             lift = Mathf.MoveTowards(lift, broken ? 0f : 1f, Time.deltaTime * (broken ? 6f : 4f));
             // bash: pulled back on the tell, thrust out as it lands
-            float want = e.State == EState.Tell ? -1.2f : e.State == EState.Recover && !broken ? 1.0f : 0f;
-            thrust = Mathf.Lerp(thrust, want, Time.deltaTime * (want > thrust ? 14f : 6f));
+            float want = PlateTarget(e.State, e.T, broken);
+            thrust = Mathf.Lerp(thrust, want, Time.deltaTime * (want > thrust ? 14f : 8f));
+            if (broken && wasShield <= 0f) flashT = FlashFor;                                                           // the shield just broke
+            wasShield = e.Shield; flashT = Mathf.Max(0f, flashT - Time.deltaTime);
+            flash.gameObject.SetActive(flashT > 0f && (flashT > FlashFor * 0.5f || Mathf.Sin(Time.time * 60f) > 0));
             float flick = broken && e.Shield < 1.2f && Mathf.Sin(Time.time * 30f) > 0 ? 0.8f : 1f;                      // about to come back: it flickers
             plate.localRotation = Quaternion.Euler((1f - lift) * 62f, 0, 0);
             plate.localPosition = new Vector3(0, -(1f - lift) * 0.8f, host.Last.R + 0.7f + thrust);

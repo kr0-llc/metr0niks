@@ -112,8 +112,9 @@ namespace Hardlight.Runtime
             if (e.State == EState.Charge) speed = HlTune.WalkerChargeSpeed;
             phase += speed * Time.deltaTime * 0.9f;
             float walk = Mathf.Clamp01(speed / 2f);
-            float lean = e.State == EState.Tell ? -12f : e.State == EState.Charge ? 18f : 0f;
-            float baseY = tH * (walkerSplit ? WalkerHipDrop : 0.4f);
+            var ram = RamPose.Of(e.State, e.T);                 // the ram's drawn beats: crouch and dig, plow low, recover (QA-2)
+            float lean = ram.Pitch;
+            float baseY = tH * ((walkerSplit ? WalkerHipDrop : 0.4f) - ram.Drop);
             if (tick)
             {
                 heldPhase = phase;
@@ -127,12 +128,39 @@ namespace Hardlight.Runtime
                 for (int i = 0; i < 4; i++)
                 {
                     float ph = heldPhase * 1.6f + (i == 0 || i == 3 ? 0f : Mathf.PI);
-                    float sw = Mathf.Sin(ph) * GaitSwing * walk;
-                    tLegs[i].localRotation = Quaternion.Euler(sw, 0, 0);
+                    float sw = Mathf.Sin(ph) * GaitSwing * walk * ram.GaitMul;
+                    bool rear = i >= 2;                                                          // sockets 2 and 3 are the rear pair
+                    tLegs[i].localRotation = Quaternion.Euler(sw + (rear ? ram.Dig : -ram.Dig * 0.6f), 0, 0);   // the rear legs dig in, the front pair braces
                     tLegs[i].localPosition = tLegAt[i] + Vector3.up * Mathf.Max(0f, Mathf.Cos(ph)) * tH * 0.05f * walk;
                 }
             }
             tTell.gameObject.SetActive(e.State == EState.Tell || e.State == EState.Charge);
+        }
+    }
+
+    // The police walker's ram as drawn poses, a pure function of the sim's state and its timer (tested in HardlightThreatTellTests).
+    //   Tell (WalkerTell, 0.5 s): crouches and rocks back on its heels while the rear legs dig in, deepening to the strike.
+    //   Charge: plow low, nose down, legs at full stride. Recover (WalkerRecover): slumps forward and rises, legs still splayed.
+    public struct RamPose
+    {
+        public float Drop, Pitch, Dig, GaitMul;       // hull drop as a share of its height, hull pitch and leg dig in degrees, gait multiplier
+        public static RamPose Of(EState state, float tLeft)
+        {
+            switch (state)
+            {
+                case EState.Tell:
+                {
+                    float p = Mathf.Clamp01(1f - tLeft / HlTune.WalkerTell); p = p * p * (3f - 2f * p);
+                    return new RamPose { Drop = 0.16f * p, Pitch = -16f * p, Dig = 30f * p, GaitMul = 0f };
+                }
+                case EState.Charge: return new RamPose { Drop = 0.10f, Pitch = 22f, Dig = 8f, GaitMul = 1.6f };
+                case EState.Recover:
+                {
+                    float r = Mathf.Clamp01(tLeft / HlTune.WalkerRecover);
+                    return new RamPose { Drop = 0.08f * r, Pitch = 12f * r, Dig = 14f * r, GaitMul = 0f };
+                }
+                default: return new RamPose { GaitMul = 1f };
+            }
         }
     }
 }

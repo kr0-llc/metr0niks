@@ -10,6 +10,10 @@ namespace Hardlight.Runtime.Feel
     //   Collapse:  a dark dust shadow on the ground under a creaking piece's footprint, with a dust-coloured outline, for its whole creak
     //              (a span 1.2 s, any other piece 0.9 s; kr0 2026-11-07). At most MaxCreakShades at once, so a building letting go
     //              cannot push the boss's slam ring out of the pool.
+    //   Walker ram (workstream B, QA-2): a lane on the ground from the walker along its charge line, as long as the ram runs and as wide as its hit,
+    //              drawn the frame WalkerTell lands; it shrinks behind the walker as it runs and goes at the hit or the end of the charge.
+    //   Bulwark bash (QA-3): a fan of the bash's reach (BashHitR, the shield's arc) that follows the Bulwark's heading, since the blow goes where it faces
+    //              at the strike, not where it faced at the tell; it goes when the bash lands.
     public sealed class GroundTells : MonoBehaviour
     {
         public const int MaxTells = 12, RingSegments = 48, MaxCreakShades = 6;
@@ -19,21 +23,67 @@ namespace Hardlight.Runtime.Feel
         {
             public GameObject Go; public LineRenderer Line; public MeshRenderer Shade; public Material Mat;
             public float Age, Life; public Color Colour; public float Fill; public bool Creak;
+            public Enemy Who; public Mode How; public Vector2 Facing; public Mesh Sector;
         }
+        public enum Mode { Ring, Lane, Arc }
+        static readonly Vector3[] laneBuf = new Vector3[4];
+        static readonly Vector3[] arcBuf = new Vector3[ArcSegments + 2];
+        public const int ArcSegments = 16;
+        public const float LaneLift = 0.2f;
         HlRunner runner; Shader sprite;
         readonly List<Tell> live = new List<Tell>();
         readonly Stack<Tell> free = new Stack<Tell>();
         Mesh quad;
         public int Active => live.Count;
+        public int Lanes => Count(Mode.Lane);
+        public int Arcs => Count(Mode.Arc);
+        int Count(Mode m) { int n = 0; foreach (var t in live) if (t.How == m) n++; return n; }
+        // The unit direction (x, z) an enemy's live arc is drawn facing, for the tests.
+        public bool TryFacing(Enemy who, out Vector2 facing)
+        {
+            foreach (var t in live) if (t.Who == who && t.How == Mode.Arc) { facing = t.Facing; return true; }
+            facing = default; return false;
+        }
+        public bool Tracks(Enemy who, Mode how) { foreach (var t in live) if (t.Who == who && t.How == how) return true; return false; }
+
+        // ---- the shapes (pure; tested)
+        // The ram's length: how far a walker runs in one charge.
+        public static float RamLength => HlTune.WalkerChargeSpeed * HlTune.WalkerCharge;
+        // The four corners of a lane from o along (cx, cz), len long and 2 * halfW wide.
+        public static void LaneCorners(Vector3 o, float cx, float cz, float halfW, float len, Vector3[] c)
+        {
+            float l = Mathf.Sqrt(cx * cx + cz * cz); if (l < 1e-5f) { cx = 0; cz = 1; l = 1; }
+            cx /= l; cz /= l;
+            var side = new Vector3(-cz, 0, cx) * halfW; var end = o + new Vector3(cx, 0, cz) * len;
+            c[0] = o - side; c[1] = o + side; c[2] = end + side; c[3] = end - side;
+        }
+        // The fan of a bash: pts[0] is the centre, pts[1..] sweep the arc from head - half to head + half. Heading is the sim's: forward = (sin, cos).
+        public static void ArcPoints(Vector3 o, float head, float radius, float halfDeg, Vector3[] pts)
+        {
+            int n = pts.Length - 1; pts[0] = o;
+            for (int i = 0; i < n; i++)
+            {
+                float a = head + (n > 1 ? Mathf.Lerp(-halfDeg, halfDeg, i / (float)(n - 1)) : 0f) * Mathf.Deg2Rad;
+                pts[i + 1] = o + new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * radius;
+            }
+        }
         public int CreakShades { get { int n = 0; foreach (var t in live) if (t.Creak) n++; return n; } }
 
         public void Init(HlRunner r) { runner = r; }
 
-        public void OnSim(in HlEvent e)
+        public void OnSim(in HlEvent e) { OnSim(e, runner != null ? runner.Raid : null); }
+
+        public void OnSim(in HlEvent e, Raid raid)
         {
-            var raid = runner != null ? runner.Raid : null;
             if (raid == null) return;
-            if (e.Type == HlEv.BossTell && e.B == 2)
+            if (e.Type == HlEv.WalkerTell || e.Type == HlEv.BulwarkTell)
+            {
+                var who = Find(raid, e.A);
+                if (who == null) return;
+                if (e.Type == HlEv.WalkerTell && who.Kind == EnemyKind.Walker) AddLane(raid, who);
+                else if (e.Type == HlEv.BulwarkTell && who.Kind == EnemyKind.Bulwark) AddArc(who);
+            }
+            else if (e.Type == HlEv.BossTell && e.B == 2)
             {
                 AddRing(new Vector3(e.X, raid.FloorAt(e.X, e.Z, 1f, e.Y + 1f) + 0.2f, e.Z), HlRoster.BossStompR, SlamRed, Mathf.Max(0.3f, e.V), 0.9f);
                 AddRing(new Vector3(e.X2, raid.FloorAt(e.X2, e.Z2, 1f, e.Y2) + 0.2f, e.Z2), 3.2f, PillarAmber, Mathf.Max(0.3f, e.V), 0f);
@@ -44,6 +94,8 @@ namespace Hardlight.Runtime.Feel
                 if (c.Kind != ChunkKind.Ground) AddShade(raid, c, CreakFeel.Total(c.Kind));
             }
         }
+
+        static Enemy Find(Raid raid, int id) { foreach (var b in raid.Enemies) if (b.Id == id && b.Alive) return b; return null; }
 
         Tell Take()
         {
@@ -60,7 +112,7 @@ namespace Hardlight.Runtime.Feel
                 shade.AddComponent<MeshFilter>().sharedMesh = Quad();
                 t.Shade = shade.AddComponent<MeshRenderer>(); t.Shade.sharedMaterial = t.Mat; t.Shade.shadowCastingMode = ShadowCastingMode.Off;
             }
-            t.Go.SetActive(true); t.Age = 0; live.Add(t);
+            t.Go.SetActive(true); t.Age = 0; t.Who = null; t.How = Mode.Ring; if (t.Shade != null) t.Shade.GetComponent<MeshFilter>().sharedMesh = Quad(); live.Add(t);
             return t;
         }
 
@@ -75,7 +127,7 @@ namespace Hardlight.Runtime.Feel
 
         void AddRing(Vector3 c, float radius, Color col, float life, float fill)
         {
-            var t = Take(); t.Life = life; t.Colour = col; t.Fill = fill; t.Creak = false;
+            var t = Take(); t.Life = life; t.Colour = col; t.Fill = fill; t.Creak = false; t.How = Mode.Ring;
             t.Shade.gameObject.SetActive(fill > 0f);
             t.Shade.transform.position = c; t.Shade.transform.localScale = new Vector3(radius * 2f, 1f, radius * 2f);
             t.Line.enabled = true; t.Line.positionCount = RingSegments; t.Line.widthMultiplier = 0.45f;
@@ -98,15 +150,80 @@ namespace Hardlight.Runtime.Feel
             t.Line.SetPosition(2, new Vector3(cx + w / 2, y, cz + d / 2)); t.Line.SetPosition(3, new Vector3(cx + w / 2, y, cz - d / 2));
         }
 
+        // The ram lane: a red strip along the charge line, the walker's hit width, from the walker to the end of the run.
+        void AddLane(Raid raid, Enemy w)
+        {
+            var t = Take(); t.Who = w; t.How = Mode.Lane; t.Life = HlTune.WalkerTell + HlTune.WalkerCharge + 0.2f; t.Colour = SlamRed; t.Fill = 0.5f; t.Creak = false;
+            t.Facing = new Vector2(w.Cx, w.Cz);
+            t.Shade.gameObject.SetActive(true); t.Line.enabled = true; t.Line.positionCount = 4; t.Line.widthMultiplier = 0.4f;
+            PlaceLane(raid, t);
+        }
+
+        void PlaceLane(Raid raid, Tell t)
+        {
+            var w = t.Who; float halfW = w.R + raid.Move.MechRadius + 0.3f;
+            float done = w.State == EState.Charge ? Mathf.Clamp01((HlTune.WalkerCharge - w.T) / HlTune.WalkerCharge) : 0f;   // the strip is the run still to come
+            var o = new Vector3(w.X, w.Y + LaneLift, w.Z) ;
+            float len = RamLength * (1f - done);
+            // anchored on where the walker stood at the tell, so it shortens behind the walker as it runs: start at the walker, end where the run ends
+            LaneCorners(o, t.Facing.x, t.Facing.y, halfW, Mathf.Max(0.5f, len), laneBuf);
+            for (int i = 0; i < 4; i++) t.Line.SetPosition(i, laneBuf[i]);
+            var mid = (laneBuf[0] + laneBuf[2]) * 0.5f; var f = new Vector3(t.Facing.x, 0, t.Facing.y);
+            t.Shade.transform.position = mid; t.Shade.transform.rotation = Quaternion.LookRotation(f.sqrMagnitude > 1e-6f ? f : Vector3.forward, Vector3.up);
+            t.Shade.transform.localScale = new Vector3(halfW * 2f, 1f, Mathf.Max(0.5f, len));
+        }
+
+        // The bash fan: the shield's arc out to the blow's reach, redrawn each frame on the Bulwark's heading.
+        void AddArc(Enemy b)
+        {
+            var t = Take(); t.Who = b; t.How = Mode.Arc; t.Life = HlRoster.BashTell + 0.2f; t.Colour = SlamRed; t.Fill = 0.45f; t.Creak = false;
+            if (t.Sector == null) { t.Sector = new Mesh { name = "ground tell fan" }; t.Sector.MarkDynamic(); }
+            t.Shade.GetComponent<MeshFilter>().sharedMesh = t.Sector;
+            t.Shade.gameObject.SetActive(true); t.Line.enabled = true; t.Line.positionCount = ArcSegments + 2; t.Line.widthMultiplier = 0.4f;
+            t.Shade.transform.position = Vector3.zero; t.Shade.transform.rotation = Quaternion.identity; t.Shade.transform.localScale = Vector3.one;
+            PlaceArc(t);
+        }
+
+        void PlaceArc(Tell t)
+        {
+            var b = t.Who; var o = new Vector3(b.X, b.Y + LaneLift, b.Z);
+            ArcPoints(o, b.Head, HlRoster.BashHitR, HlRoster.ShieldHalfAngle, arcBuf);
+            t.Facing = new Vector2(Mathf.Sin(b.Head), Mathf.Cos(b.Head));
+            for (int i = 0; i < arcBuf.Length; i++) t.Line.SetPosition(i, arcBuf[i]);
+            var m = t.Sector;
+            if (m.vertexCount != arcBuf.Length)
+            {
+                m.Clear(); m.vertices = (Vector3[])arcBuf.Clone();
+                var tr = new int[ArcSegments * 3 * 2];
+                for (int i = 0; i < ArcSegments; i++) { tr[i * 6] = 0; tr[i * 6 + 1] = i + 1; tr[i * 6 + 2] = i + 2; tr[i * 6 + 3] = 0; tr[i * 6 + 4] = i + 2; tr[i * 6 + 5] = i + 1; }
+                m.triangles = tr;
+            }
+            else m.vertices = (Vector3[])arcBuf.Clone();
+            m.RecalculateBounds();
+        }
+
+        // A tracked tell ends on the strike: the ram's hit or the end of its run, the bash landing (the Bulwark leaving its Tell), or the machine going.
+        static bool Struck(Tell t)
+        {
+            var w = t.Who;
+            if (w == null || !w.Alive) return true;
+            if (t.How == Mode.Lane) return !(w.State == EState.Tell || w.State == EState.Charge) || (w.State == EState.Charge && w.HitDone);
+            return w.State != EState.Tell;
+        }
+
         void Release(Tell t) { t.Go.SetActive(false); free.Push(t); }
 
-        void Update()
+        void Update() { Tick(Time.deltaTime, runner != null ? runner.Raid : null); }
+
+        public void Tick(float dt, Raid raid)
         {
             bool calm = FeelSettings.Reduced;
             for (int i = live.Count - 1; i >= 0; i--)
             {
-                var t = live[i]; t.Age += Time.deltaTime;
-                if (t.Age >= t.Life) { Release(t); live.RemoveAt(i); continue; }
+                var t = live[i]; t.Age += dt;
+                if (t.Age >= t.Life || (t.Who != null && Struck(t))) { Release(t); live.RemoveAt(i); continue; }
+                if (t.How == Mode.Lane && raid != null) PlaceLane(raid, t);
+                else if (t.How == Mode.Arc) PlaceArc(t);
                 float p = t.Age / t.Life;                                         // 0..1 through the tell
                 float pulse = calm ? 1f : 0.65f + 0.35f * Mathf.Sin(t.Age * (8f + 14f * p));    // it flickers faster as the hit nears
                 float a = Mathf.Clamp01(p * 4f) * pulse;
