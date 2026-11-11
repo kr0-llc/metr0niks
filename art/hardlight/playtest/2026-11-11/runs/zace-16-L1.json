@@ -1,0 +1,285 @@
+{
+  "persona": "zace",
+  "plays": "The ace, but in the extraction zone (GDD-D101) it keeps dodging: dashes, kites inside a 10 m leash round the point while holding E and during the 60 s charge.",
+  "seed": 16,
+  "level": 1,
+  "players": 1,
+  "plan": {
+    "contract": "BringItDown",
+    "condition": "Reinforced",
+    "twist": "DeeperInsertion"
+  },
+  "garage": [
+    {
+      "pilot": 0,
+      "entryBank": 0,
+      "bankAfterGarage": 0,
+      "fitted": ["minigun", "pile", "jets", "mk1"]
+    }
+  ],
+  "outcome": "dead",
+  "endWave": 5,
+  "overtime": false,
+  "durationSec": 229,
+  "wallMs": 12434.116,
+  "ticks": 13740,
+  "timeToFirstContactSec": 2.517,
+  "longestQuietGapSec": 13.15,
+  "longestQuietGapWithEnemiesSec": 13.15,
+  "deaths": 1,
+  "deathSecs": [229],
+  "damageTakenBySource": {
+    "shot": 41,
+    "ram": 82.5,
+    "collapse": 0,
+    "dropIn": 0
+  },
+  "damageTaken": 123.5,
+  "damageDealt": 2894,
+  "redeploys": {
+    "unstuck": 0,
+    "stall": 0,
+    "far": 1
+  },
+  "elites": {
+    "spawned": 2,
+    "unstuck": 0,
+    "stall": 0,
+    "far": 0
+  },
+  "kills": {
+    "total": 41,
+    "drone": 21,
+    "walker": 20,
+    "byWeapon": {
+      "minigun": 41
+    },
+    "byGrade": {
+      "none": 41
+    },
+    "byHitKind": {
+      "light": 41,
+      "heavy": 0,
+      "collapse": 0,
+      "knock": 0
+    }
+  },
+  "ring": {
+    "perfect": 4,
+    "good": 0,
+    "miss": 2,
+    "perfectRate": 0.667,
+    "heavyDenied": 0,
+    "peakCombo": 3
+  },
+  "scrap": {
+    "dropped": 100,
+    "fromKills": 82,
+    "held": 64,
+    "banked": 0,
+    "perMinute": 16.769,
+    "fromKillsCredited": 64,
+    "fromCollapse": 0,
+    "fromContract": 0
+  },
+  "pods": {
+    "spawned": 9,
+    "taken": 3,
+    "stolenByEnemies": 0,
+    "despawnedUntaken": 0
+  },
+  "bandwidth": {
+    "earned": 172,
+    "spent": 120,
+    "secondsAtCap": 0,
+    "creditsWhileAtCap": 0,
+    "final": 52
+  },
+  "powers": {
+    "blackoutCast": 0,
+    "markCast": 6,
+    "blackoutDeniedNoBandwidth": 0,
+    "markDeniedNoBandwidth": 0,
+    "markDeniedNoPillar": 0
+  },
+  "heatLockouts": 5,
+  "chunksBroken": 0,
+  "spansDropped": 0,
+  "waves": [
+    {
+      "wave": 1,
+      "startSec": 1.017,
+      "durationSec": 5.5,
+      "cleared": true
+    },
+    {
+      "wave": 2,
+      "startSec": 9.533,
+      "durationSec": 44.533,
+      "cleared": true
+    },
+    {
+      "wave": 3,
+      "startSec": 57.083,
+      "durationSec": 29.3,
+      "cleared": true
+    },
+    {
+      "wave": 4,
+      "startSec": 89.4,
+      "durationSec": 68.567,
+      "cleared": true
+    },
+    {
+      "wave": 5,
+      "startSec": 208.633,
+      "durationSec": 20.367,
+      "cleared": false
+    }
+  ],
+  "extractPrompt": {
+    "pressedExtract": false,
+    "endedByTimerWithoutPress": false,
+    "overtimeWavesStarted": 0
+  },
+  "events": {
+    "total": 2530,
+    "perMinute": 662.882,
+    "perMinuteWithoutShots": 411.616,
+    "maxInOneTick": 15,
+    "ticksWith8OrMore": 7,
+    "byType": {
+      "Shot": 959,
+      "EnemyHit": 869,
+      "EnemyKilled": 41,
+      "EnemyShot": 28,
+      "EnemySpawn": 50,
+      "EnemyLanded": 50,
+      "WalkerTell": 7,
+      "WalkerCharge": 7,
+      "Knock": 2,
+      "KnockImpact": 1,
+      "Stagger": 2,
+      "MechHit": 7,
+      "MechDead": 1,
+      "Heavy": 6,
+      "RingStart": 7,
+      "Combo": 6,
+      "Overheat": 5,
+      "Cooled": 5,
+      "Dash": 24,
+      "Jet": 22,
+      "Landed": 23,
+      "ChunkDamaged": 83,
+      "ChunkStage": 1,
+      "ScrapDropped": 45,
+      "ScrapCollected": 64,
+      "WaveStart": 5,
+      "WaveCleared": 4,
+      "Marked": 11,
+      "RaidLost": 1,
+      "Repaired": 2,
+      "DroneTell": 33,
+      "PodMarker": 9,
+      "PodLanded": 9,
+      "PodTaken": 3,
+      "Overclock": 1,
+      "PowerCast": 6,
+      "CrateDropped": 1,
+      "CratePicked": 1,
+      "PingStart": 6,
+      "Pinged": 50,
+      "SniperTell": 2,
+      "SniperLock": 2,
+      "SniperShot": 2,
+      "SniperHop": 1,
+      "TickLatched": 5,
+      "TickShaken": 5,
+      "ShieldBlock": 1,
+      "ShieldBreak": 3,
+      "ShieldUp": 3,
+      "SniperCrouch": 1,
+      "DashDenied": 1,
+      "JetDenied": 5,
+      "CrateOpened": 1,
+      "ExtractOpen": 1,
+      "ActivateHold": 8,
+      "Activated": 1,
+      "TrickleStep": 1,
+      "Still": 30
+    }
+  },
+  "feelTiming": {
+    "tickMs": 16.667,
+    "pressToCue": {
+      "heavyPressToCueTicks": {
+        "answered": 7,
+        "unanswered": 0,
+        "mean": 1,
+        "max": 1
+      },
+      "dashPressToCueTicks": {
+        "answered": 24,
+        "unanswered": 1,
+        "mean": 1,
+        "max": 1
+      },
+      "jetPressToCueTicks": {
+        "answered": 22,
+        "unanswered": 0,
+        "mean": 1,
+        "max": 1
+      }
+    },
+    "fireHeldWhileHeatLockedTicks": 904
+  },
+  "stateHash": "d137a79c54748c3d",
+  "campaignAfter": [
+    {
+      "pilot": 0,
+      "bank": 0,
+      "level": 1,
+      "scrapHeld": 64,
+      "damageTaken": 100
+    }
+  ],
+  "policy": {
+    "seconds": 228.988,
+    "secondsMoving": 194.03,
+    "movingShare": 0.847,
+    "dashes": 25,
+    "jets": 90,
+    "tickShakes": 2,
+    "orbDodges": 16,
+    "sniperLockDodges": 1,
+    "ramDodges": 6,
+    "slamDodges": 0,
+    "armourLostTelegraphed": 89,
+    "armourLostUntelegraphed": 7,
+    "dodgeableShare": 0.927,
+    "armourLostBy": {
+      "none": 7,
+      "orb": 14,
+      "sniper-lock": 20,
+      "walker-ram": 55
+    },
+    "secondsWithRangedLosBroken": 67,
+    "secondsWithRangedLosOpen": 71.617,
+    "secondsWithEnemyUnder40m": 102.841,
+    "closestApproachM": 0.152,
+    "preExtractArmourLostBy": {
+      "none": 7
+    },
+    "timeline": {
+      "pointLitSec": 157.967,
+      "activatedSec": 208.633,
+      "chargeStartSec": -1,
+      "chargeDoneSec": -1,
+      "lastCharge": 0,
+      "lastDistToPointM": 5.879,
+      "deathSec": -1,
+      "lastEnemies": "drone5 walker2 bulwark1 sniper0 tick0 boss0 armor4"
+    }
+  },
+  "exception": null
+}

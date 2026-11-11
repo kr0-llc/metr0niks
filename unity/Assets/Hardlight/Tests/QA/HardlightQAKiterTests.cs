@@ -18,7 +18,7 @@ namespace Hardlight.Tests.QA
         }
 
         [Test, Timeout(3000000)]
-        public void PlaytesterPass([Values("kiter", "ace")] string persona, [Values(1, 3, 5)] int level)
+        public void PlaytesterPass([Values("kiter", "ace", "zace")] string persona, [Values(1, 3, 5)] int level)
         {
             var c = Load();
             if (c.levels == null || Array.IndexOf(c.levels, level) < 0) Assert.Ignore("level not selected");

@@ -1,0 +1,47 @@
+{
+  "persona": "playtester",
+  "request_id": "2026-11-11-playtester",
+  "date": "2026-11-11",
+  "runs_read": [
+    "art/hardlight/playtest/2026-11-11/runs/ace-4-L1.json",
+    "art/hardlight/playtest/2026-11-11/runs/ace-9-L1.json",
+    "art/hardlight/playtest/2026-11-11/runs/zace-8-L1.json",
+    "art/hardlight/playtest/2026-11-11/runs/zace-9-L1.json",
+    "art/hardlight/playtest/2026-11-11/runs/kiter-5-L1.json",
+    "art/hardlight/playtest/2026-11-11/runs/rookie-4-L1.json"
+  ],
+  "other_inputs_read": ["unity/Assets/Hardlight/Runtime/FirstRaidTip.cs", "unity/Assets/Hardlight/Sim/RaidItems.cs", "feedback/synthetic/qa/2026-11-11-hardlight-b-to-f.md"],
+  "verdict": { "fun": 3, "clarity": 3, "overall": "block", "basis": "numbers" },
+  "summary": "Level 1 waves 1 to 4 are about right for a dodging bot; extraction is a wall (0 of 24 ace runs extract, best charge 73%). Walker-ram share 43 to 51% (target under 40). Rookie 6 of 6 reach wave 2. Nothing rendered, so UI and captures are unchecked.",
+  "bugs": [
+    {
+      "id": "QA-1", "severity": "high", "title": "Extraction: 0 of 24 aces extract, best charge 73%",
+      "repro": ["zace seeds 4 to 21 level 1, 700 s cap", "plain ace seeds 4 to 9"],
+      "expected": "A skilled mover extracts most raids on level 1",
+      "actual": "17 dead, 1 timeout; 5 of 18 reach the charge",
+      "evidence": [{ "path": "art/hardlight/playtest/2026-11-11/runs/zace-8-L1.json", "quote": "chargeStartSec 412.0, lastCharge 0.729, lastEnemies drone9 ... armor2" }],
+      "routes_to": "kr0"
+    },
+    {
+      "id": "QA-2", "severity": "medium", "title": "Two runs never activate the point (bot stuck 151 m away)",
+      "repro": ["ace seed 7 level 1 (900 s timeout)", "zace seed 9 level 1 (700 s timeout)"],
+      "evidence": [{ "path": "art/hardlight/playtest/2026-11-11/runs/zace-9-L1.json", "quote": "pointLitSec 317.0, activatedSec -1, lastDistToPointM 151" }],
+      "routes_to": "implementer"
+    }
+  ],
+  "ux_confusions": [
+    {
+      "id": "UX-1", "where": "Tips, first raid cards",
+      "what": "Cards repeat every raid until the first extract; with extraction this hard they may never stop.",
+      "evidence": [{ "path": "unity/Assets/Hardlight/Runtime/FirstRaidTip.cs", "quote": "Six first-raid cards ... none once the first extract is done." }]
+    }
+  ],
+  "best_moment": { "what": "Zone ace seed 8: the charge reached 73% with nine drones in and armour 2.", "evidence": [{ "path": "art/hardlight/playtest/2026-11-11/runs/zace-8-L1.json", "quote": "lastCharge 0.729" }] },
+  "worst_moment": { "what": "Zone ace seed 9: 480 s with the point lit and the mech 151 m away.", "evidence": [{ "path": "art/hardlight/playtest/2026-11-11/runs/zace-9-L1.json", "quote": "activatedSec -1, lastDistToPointM 151" }] },
+  "top_fixes": [
+    { "fix": "Tune the charge stand: TrickleCap 6 to 4, TrickleEvery 6 to 8 s, ZoneRadius 12 to 16, then re-run zace seeds 4 to 21", "why": "0 of 24 extract", "routes_to": "implementer", "refs": ["QA-1"] },
+    { "fix": "Decide whether a crate item survives a death at wave 5", "why": "the best reward is lost on the hardest minute", "routes_to": "kr0", "refs": ["QA-1"] },
+    { "fix": "Check seeds 7 and 9 by hand for a route problem to the point", "why": "two runs never reach the point", "routes_to": "implementer", "refs": ["QA-2"] }
+  ],
+  "not_checked": ["levels 3 and 5", "any screenshot or HUD reading", "tip card position on screen", "ram lane, sniper ring, Bulwark fan captures", "crate on the Elite's back", "hands-on pass", "HardlightTipCardTests"]
+}

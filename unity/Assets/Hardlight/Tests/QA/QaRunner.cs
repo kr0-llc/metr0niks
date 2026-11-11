@@ -80,7 +80,7 @@ namespace Hardlight.Tests.QA
 
     public static class QaRunner
     {
-        public static readonly QaPersona[] Personas = { new RookiePersona(), new OptimizerPersona(), new CoopPersona(), new FeelPersona(), new KiterPersona(), new AcePersona() };
+        public static readonly QaPersona[] Personas = { new RookiePersona(), new OptimizerPersona(), new CoopPersona(), new FeelPersona(), new KiterPersona(), new AcePersona(), new ZoneAcePersona() };
         public const float MaxSeconds = 900f;                                   // a run that lasts longer than this is a timeout
 
         // What a player is assumed to carry into level L (scrap banked from the earlier levels; level 1 starts empty).
