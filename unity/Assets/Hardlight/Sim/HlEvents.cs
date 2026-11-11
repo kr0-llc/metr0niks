@@ -125,6 +125,10 @@ namespace Hardlight.Sim
         ChargeDone,      // 100%: the Extract or Overtime prompt opens
         TrickleStep,     // A 0 approach / 1 charge trickle, B the step (one more enemy a drop)
         Still,           // A mech, B 1 standing still now / 0 moving again (GDD-D97: the combo timer runs x2 while still)
+        // ---- co-op revive and Tandem (G: GDD Co-op "Partner down and revive", GDD-D98); appended at the end, never renumber
+        Revived,         // A the revived mech, B the payer; X..Z where it stands up; V the price paid (at a wave's end, or when Overtime is called)
+        ReviveShort,     // A the down mech, B the living mech with the most scrap (-1 none); V the price; X the scrap that mech holds (the partner stays down)
+        Tandem,          // A enemy, B the chaining mech; X..Z the enemy's centre; V the chained hit's damage; X2 the anchoring mech (the partner whose Perfect came first)
     }
 
     public struct HlEvent

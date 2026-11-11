@@ -58,9 +58,10 @@ namespace Hardlight.Sim
         }
 
         // Wave 4 is clear: the point lights, a trail of scrap runs from the mech nearest it along the Route, and the approach trickle starts.
-        // (G's revive check runs here, before the point lights.)
+        // The revive check (G) runs here, before the point lights: the wave-4 clear is the last one that revives.
         void openExtract()
         {
+            reviveCheck();
             Phase = ExtractPhase.Approach; PhaseTick = Tick; approachStep = 0;
             foreach (var q in Mechs) q.ActivateT = 0;
             Emit(HlEv.ExtractOpen, 0, 0, ExtractX, ExtractY, ExtractZ, HlTune.ZoneRadius);

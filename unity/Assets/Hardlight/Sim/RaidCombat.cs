@@ -207,6 +207,10 @@ namespace Hardlight.Sim
             if (by_ != null && (kind == HitKind.Light || kind == HitKind.Heavy))
                 d *= by_.Stats.DmgMul * (kind == HitKind.Light ? by_.Stats.GunUp : by_.Stats.HeavyUp);   // T: x power, x upgrade
             if (kind == HitKind.Heavy) d *= Move.PileMult(grade);
+            bool perfectHeavy = grade == Grade.Perfect && kind == HitKind.Heavy;
+            int anchor = e.PerfBy;
+            bool tandem = perfectHeavy && tandemChains(e, by);
+            if (tandem) d *= Rules.TandemDamage;                                                     // GDD-D98, damage order step 5: right after the timing grade
             if (e.Kind == EnemyKind.Bulwark && hitFromBehind(e, by)) d *= HlRoster.BulwarkBackMul;   // the back is the weak side
             if (e.Stag > 0) d *= 1 + HlTune.StaggerTaken;
             if (e.Ping > 0) d *= HlTune.PingDmg;   // a pinged enemy is marked: it takes more from every hit
@@ -220,14 +224,34 @@ namespace Hardlight.Sim
             if (by_ != null) Stats.At(by, Wave).Dealt += Math.Max(0, Math.Min(d, e.Hp));
             e.Hp -= d; e.Flash = 0.12f;
             Emit(HlEv.EnemyHit, e.Id, by, e.X, e.CentreY, e.Z, d, grade);
+            if (perfectHeavy) tandemMark(e, by, tandem, anchor, d);
             if (e.Hp <= 0) { killBot(e); return d; }
-            if (grade == Grade.Perfect && kind == HitKind.Heavy)
+            if (perfectHeavy)
             {
-                e.Stag = HlTune.StaggerTime;
+                e.Stag = HlTune.StaggerTime + (tandem ? Rules.TandemStagger : 0f);
                 if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; }
                 Emit(HlEv.Stagger, e.Id, by, e.X, e.CentreY, e.Z);
             }
             return d;
+        }
+
+        // ---- Tandem (GDD-D98): co-op only. A Perfect heavy that got past the shield chains when the partner's Perfect anchored this enemy
+        // within TandemWindow and that anchor is not chained yet.
+        bool tandemChains(Enemy e, int by) =>
+            Mechs.Count >= 2 && by >= 0 && by < Mechs.Count && e.PerfBy >= 0 && e.PerfBy != by && !e.Chained && Clock - e.PerfT <= Rules.TandemWindow + 1e-4f;
+
+        // A chain pays both living pilots BwTandem and marks the anchor used. Any other Perfect heavy (own, late, or the one after a chain)
+        // sets a fresh anchor: open question 4 of the G plan, "after a chain the next Perfect starts a fresh anchor", so two pilots
+        // alternating Perfects chain every other hit, one chain per stagger.
+        void tandemMark(Enemy e, int by, bool chained, int anchor, float dmg)
+        {
+            if (Mechs.Count < 2 || by < 0 || by >= Mechs.Count) return;   // solo never anchors: its hash stays as it was
+            if (!chained) { e.PerfBy = by; e.PerfT = Clock; e.Chained = false; return; }
+            e.Chained = true;
+            var a = Mechs[by]; if (!a.Dead) a.Bw.Add(HlTune.BwTandem);
+            var b = anchor >= 0 && anchor < Mechs.Count ? Mechs[anchor] : null; if (b != null && !b.Dead) b.Bw.Add(HlTune.BwTandem);
+            Stats.At(by, Wave).Tandems++;
+            Emit(HlEv.Tandem, e.Id, by, e.X, e.CentreY, e.Z, dmg, Grade.Perfect, anchor);
         }
 
         void killBot(Enemy b)

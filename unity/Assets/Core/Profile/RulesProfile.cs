@@ -63,6 +63,15 @@ namespace Metr0niks.Core
         // ---- standing still drains the combo (GDD-D97 as changed): the combo timer runs x2 while the mech moved under StillDist in StillWindow
         public float StillWindow = 3f, StillDist = 6f, StillComboRate = 2f;
 
+        // ---- co-op revive (GDD Co-op "Partner down and revive", GDD-D24): at a wave's end a down mech comes back beside the living pilot with the
+        // most raid scrap, who pays Revive.Price: RevivePrice x (1 + RevivePriceStep x (level - 1)), rounded half up (40, 44, 48, 52, 56).
+        // RevivePriceStep is kr0's open question 1 (G plan): 0.10 as the GDD writes it; 0.2 (LvScrap) would follow the scrap drops instead.
+        public float RevivePrice = 40f, RevivePriceStep = 0.10f;
+        public float ReviveArmor = 0.3f;                        // the revived mech's armour share of its max, rounded, at least 1
+        // ---- Tandem (GDD-D98): a Perfect heavy on an enemy within TandemWindow of the partner's Perfect on it chains: x TandemDamage after the
+        // timing grade, the stagger holds TandemStagger longer, both pilots gain HlTune.BwTandem. Co-op only.
+        public float TandemWindow = 1.5f, TandemDamage = 1.5f, TandemStagger = 1f;
+
         // ---- pods
         public float PodExtra = 0.4f, PodWindowLo = 1.5f, PodWindowHi = 6f, PodRepairOdds = 0.7f, PodHeal = 0.4f;   // Field repair heals 40% of max armour (QA, plan A)
         public int PodTwoFrom = 1;                // plan: 3; tuned to 1 so level 1 is survivable (BOARD.md)
