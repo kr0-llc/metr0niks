@@ -149,6 +149,19 @@ namespace Hardlight.Runtime
             {
                 var t = Mechs[e.A].Breaker.transform; t.localRotation = Quaternion.Euler(0, t.eulerAngles.y, 70); // knocked over; the juicer owns the wreck
             }
+            else if (e.Type == HlEv.Revived && e.A < Mechs.Count && Mechs[e.A].Breaker) Stand(e.A, new Vector3(e.X, e.Y, e.Z));
+        }
+
+        // Co-op revive (G): the wreck stands up where the sim put it, beside its payer. Upright (the 70 degree tilt undone), no slide from
+        // the wreck (Prev and Cur both at the new spot) and the Breaker animating again (Render switched it off while the mech was dead).
+        public void Stand(int idx, Vector3 at)
+        {
+            var v = Mechs[idx]; var b = v.Breaker;
+            var m = raid != null && idx < raid.Mechs.Count ? raid.Mechs[idx] : null;
+            v.Prev = v.Cur = at;
+            if (m != null) v.PrevAim = v.CurAim = m.Aim;
+            b.transform.SetPositionAndRotation(at, Quaternion.Euler(0, b.transform.eulerAngles.y, 0));
+            b.enabled = true;
         }
 
         public void Render(float alpha)
