@@ -25,8 +25,9 @@ namespace Hardlight.Tests
         // All three re-recorded 2026-11-08 in the Editor for the garage rework's commit 3a (2bb631f): a chunk that starts to creak because its support
         // broke now takes the breaker's LastBy (hashed per chunk), the raid hashes ContractGoal, the pay is the GDD's 15 x scale, and LevelPlan.For draws
         // the contract from the feasible list (Level3Pair's plan for seed 5 changed). No other rule changed.
+        // Level3Pair re-recorded 2026-11-11 in the Editor (workstream A): PodHeal 0.5 to 0.4 and the sniper shot spacing (SpacedCd) move the pair run. Level1Solo and the Elite run did not move.
         const ulong Level1SoloWithElite = 4412509867168421443UL;
-        const ulong Level1Solo = 6984257527228650916UL, Level3Pair = 3937899130054987656UL;
+        const ulong Level1Solo = 6984257527228650916UL, Level3Pair = 15271665550792671108UL;
 
         static ulong Play(Raid r, int ticks)
         {
