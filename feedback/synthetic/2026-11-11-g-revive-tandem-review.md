@@ -35,3 +35,28 @@ No `HlHud.cs` and no juicer change under `Sim/`. `ReviveText` lives in `Spectate
 
 ## Verdict
 **Changes requested.** Items 1 and 2 are sim rule fixes. Items 3 and 4 are tests. 5 and 6 are small and should ride along. Determinism is sound: no RNG, solo hashes unchanged, anchor hashed, views read-only. Round 1 of 3.
+
+---
+
+## Round 2 (2026-11-11, reviewer; branch `worktree-agent-ae6672e22cb61be5f`, `3fe6c238` back to `0e20bd68`)
+
+Read the diff and the tests; did not re-run Unity (the golden and the replay below rest on the builder's Editor run).
+
+**Must-fix**
+1. Overclock - PASS. `ReviveReset` sets `d.Overclock = 0` (`RaidRevive.cs`). `Revive_ClearsHeatRingAndCombo_KeepsBandwidth` sets 9 and asserts 0. The kept timers (`AbilCd`, `BeamE/BeamLock/BeamCool`, `Cool`, `Prev`, `PrevPower`) are named in the comment and in the TDD.
+2. Placement - PASS. `standBeside` measures against `gy = FloorAt(s.X, s.Z, MechRadius, s.Y)` for the node filter, the floor re-check and the fallback. `Revive_WhenThePayerIsInTheAir_StandsOnTheFloorBelow` puts the payer 6 m up, and asserts the revived mech is on a floor, within 2 m of the payer's floor, not blocked and within `ReviveNear`. It does not pin whether a node or the fallback was used; both are valid.
+3. Tandem kill test - PASS. `ALevel4Walker_OutlivesAPlainPerfectPair` (out of window, alive) and `ALevel4Walker_FallsToATandemPair` (chain, dead) use 256 hp. The numbers hold: 90 + 135 = 225 < 256 < 90 + 202.5. Both halves are asserted.
+4. Shield test - PASS (with a plan change). `shieldStops` returns false for a Perfect heavy after `breakShield` (`RaidBulwark.cs:26`), so "a shield-blocked Perfect" cannot occur; the plan line was wrong, not the build. The replacement tests are right: a Perfect breaks the shield and anchors, and a Good from the front deals 0 and leaves `PerfBy == -1`. The Good half is weak (a Good never anchors anyway), but the 0 damage proves the block.
+5. Replay and golden - PASS, not run by me. `HardlightCoopReplayTests` reaches a Tandem (autopilots) and a revive (guest stands still, dies, host pays) from `PilotInput` only, asserts both happened, and compares `InputLog.Replay().StateHash()` with the live raid. The `Raid` and `InputLog` constructors agree (seed, 2 players, level 3). Golden `TandemRevivePair` is new; no existing golden moved (anchor hash is behind `PerfBy >= 0`).
+
+**Should-fix**
+6. Tandem window - PASS. `PerfTick` int, `Tick - PerfTick <= round(1.5 x 60) = 90`; hashed as an int. Tests move `Tick` by 91 (out) and 90 (in, `Wait(1.5)`).
+7. Armour half-up - PASS. `Math.Floor(x + 0.5f)`; test 81 x 0.5 = 40.5 gives 41.
+8. Tips with a chained Perfect - PASS. `Hud.OnEvent(e, noGrade)` skips only the grade line; the HUD test asserts the line stays "GOOD" with the flag and prints "PERFECT!" without it. Not asserted: that `tips.Feed` runs on a chained event (it follows the early `break`; the code path is simply no longer skipped).
+9. TDD - PASS. Counts (2112), placement-from-floor, kept timers, PerfTick, the "deliberately wider than sim.js" note and the golden are all in `hardlight-tdd.md`. The line "a Perfect always breaks a Bulwark's shield, so no Perfect is shield-blocked" is correct.
+
+**Left for verifier**
+- Run EditMode `Hardlight` and Core, then confirm `TandemRevivePair` 931423305006614396 and the replay on a clean Library (the golden is Editor-recorded; the 34 Voxel2 failures are the copied Library, not G).
+- BOARD line for `TandemBw` living in `HlTune` (round 1 item 10) is still the verifier's to add.
+
+**Verdict: pass.** All 5 must-fixes and 4 should-fixes are met with tests that assert the rule; no new problems; no rule mismatch with T. Round 2 of 3; no Open questions for kr0.
