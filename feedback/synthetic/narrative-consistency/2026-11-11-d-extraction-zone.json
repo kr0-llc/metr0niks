@@ -1,0 +1,454 @@
+{
+  "agent": "narrative-consistency",
+  "request_id": "2026-11-11-d-extraction-zone",
+  "date": "2026-11-11",
+  "mode": "plan",
+  "brief": {
+    "request_id": "2026-11-11-d-extraction-zone",
+    "mode": "plan",
+    "question": "Does the extraction point's fiction (why wake the boss, why hold a zone, why floor cubes are lost) agree with lore and with what the rules reward?",
+    "scope": [
+      "design/plans/2026-11-08-hardlight-plan.md#d-activate-the-boss-then-hold-the-extraction-zone",
+      "lore/_proposed/place.extraction-point.md",
+      "lore/_proposed/enemy.juggernaut.md",
+      "lore/factions/faction.crew.md",
+      "lore/factions/faction.government.md",
+      "design/gdd.md#raid-rules",
+      "/home/kr0/Developer/Metr0niks/.claude/worktrees/agent-a5cd9cf1294f8b52a/unity/Assets/Hardlight/Runtime/FirstRaidTip.cs",
+      "RaidExtract.cs (agent-a5cd9cf1294f8b52a worktree)"
+    ],
+    "change_ref": "design/plans/2026-11-08-hardlight-plan.md#d",
+    "budget": {
+      "max_findings": 12
+    }
+  },
+  "inputs_read": [
+    {
+      "path": "lore/bible.md"
+    },
+    {
+      "path": "lore/style.md"
+    },
+    {
+      "path": "lore/_proposed/place.extraction-point.md"
+    },
+    {
+      "path": "lore/_proposed/enemy.juggernaut.md"
+    },
+    {
+      "path": "lore/factions/faction.crew.md"
+    },
+    {
+      "path": "lore/factions/faction.government.md"
+    },
+    {
+      "path": "lore/terms/term.scrap.md"
+    },
+    {
+      "path": "design/plans/2026-11-08-hardlight-plan.md"
+    },
+    {
+      "path": "design/gdd.md"
+    },
+    {
+      "path": "decisions/gdd-decisions.md"
+    },
+    {
+      "path": "/home/kr0/Developer/Metr0niks/.claude/worktrees/agent-a5cd9cf1294f8b52a/unity/Assets/Hardlight/Runtime/FirstRaidTip.cs"
+    },
+    {
+      "path": "/home/kr0/Developer/Metr0niks/.claude/worktrees/agent-a5cd9cf1294f8b52a/unity/Assets/Hardlight/Sim/RaidExtract.cs"
+    }
+  ],
+  "verdict": "concerns",
+  "summary": "No high conflict and no canon is broken: both extraction entries are proposed and the factions agree (the Krew resists, the State sends security). Three medium issues are fixable by text or lore: the tip says 'Stand' while D97 punishes standing still, the lore starts the cut at activation but the charge starts at boss death, and the trickle arrives before the Krew acts.",
+  "findings": [
+    {
+      "id": "NC-1",
+      "severity": "medium",
+      "title": "Tip says stand in the ring, but D97 drains the combo when you stand still",
+      "evidence": [
+        {
+          "path": "/home/kr0/Developer/Metr0niks/.claude/worktrees/agent-a5cd9cf1294f8b52a/unity/Assets/Hardlight/Runtime/FirstRaidTip.cs",
+          "line": 29,
+          "quote": "ZoneChargeTip = \"Stand in the ring to charge it\""
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 239,
+          "quote": "drops after 16 s without a heavy shot (8 s while the mech has moved less than 6 m in the last 3 s)"
+        }
+      ],
+      "recommendation": "Reword the tip so it does not tell the player to stand. Text only; the rules stay (GDD-D97 is accepted, the drain is a tuning watch item).",
+      "routes_to": "implementer",
+      "details": {
+        "kind": "ludonarrative",
+        "a": {
+          "path": "/home/kr0/Developer/Metr0niks/.claude/worktrees/agent-a5cd9cf1294f8b52a/unity/Assets/Hardlight/Runtime/FirstRaidTip.cs",
+          "line": 29,
+          "quote": "ZoneChargeTip = \"Stand in the ring to charge it\"",
+          "lore_id": null
+        },
+        "b": {
+          "path": "design/gdd.md",
+          "line": 239,
+          "quote": "drops after 16 s without a heavy shot (8 s while the mech has moved less than 6 m in the last 3 s)",
+          "lore_id": null
+        },
+        "canon_status": {
+          "a": "not_in_bible",
+          "b": "not_in_bible"
+        },
+        "options": [
+          "Tip reads \"Stay in the ring to charge it\" (proposed)",
+          "Tip reads \"Fight inside the ring to charge it\" (proposed)",
+          "Keep the text and add a second tip the first time the combo drains in the ring: \"Keep moving in the ring\" (proposed)"
+        ],
+        "blast_radius": [
+          "/home/kr0/Developer/Metr0niks/.claude/worktrees/agent-a5cd9cf1294f8b52a/unity/Assets/Hardlight/Runtime/FirstRaidTip.cs",
+          "Tests/HardlightTipTests.cs",
+          "Runtime/HlHud (CHARGING strip)"
+        ]
+      }
+    },
+    {
+      "id": "NC-2",
+      "severity": "medium",
+      "title": "Lore says the cut runs from the moment the Krew starts it; the rule starts the charge only when the boss dies",
+      "evidence": [
+        {
+          "path": "lore/_proposed/place.extraction-point.md",
+          "line": 20,
+          "quote": "The Krew carries the cutting charge and lets it work while they hold the ring."
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 62,
+          "quote": "when wave 5's boss (or Elite) dies, the zone charges from 0 to 100%."
+        }
+      ],
+      "recommendation": "Smallest fix is lore text: say what keeps the cut from taking hold while the boss stands. Do not touch the rule.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": {
+          "path": "lore/_proposed/place.extraction-point.md",
+          "line": 20,
+          "quote": "The Krew carries the cutting charge and lets it work while they hold the ring.",
+          "lore_id": "place.extraction-point"
+        },
+        "b": {
+          "path": "design/gdd.md",
+          "line": 62,
+          "quote": "when wave 5's boss (or Elite) dies, the zone charges from 0 to 100%.",
+          "lore_id": null
+        },
+        "canon_status": {
+          "a": "proposed",
+          "b": "not_in_bible"
+        },
+        "options": [
+          "Lore: the heavy unit's jammer keeps the cut from taking hold until it falls; holding E only arms the cut (proposed)",
+          "Lore: holding E wakes the unit; the cut is started by the Krew only once it is down (proposed)",
+          "HUD copy only: show 'BOSS ALIVE · CUT WAITING' before the charge starts (proposed)"
+        ],
+        "blast_radius": [
+          "lore/_proposed/place.extraction-point.md",
+          "lore/_proposed/enemy.juggernaut.md",
+          "design/gdd.md#extraction (Charge)",
+          "HUD strings in HlHud"
+        ]
+      }
+    },
+    {
+      "id": "NC-3",
+      "severity": "medium",
+      "title": "The State's trickle runs before the Krew starts anything, but the lore has security arriving as an answer to the cut",
+      "evidence": [
+        {
+          "path": "lore/_proposed/place.extraction-point.md",
+          "line": 21,
+          "quote": "Starting it is the Krew's call. The cut wakes the heaviest unit the State has on the block (the wave's boss, or an Elite), and security keeps dropping in while the ring is held"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 60,
+          "quote": "Until the point is activated an approach trickle keeps the road busy: one drone every 8 s"
+        }
+      ],
+      "recommendation": "Lore edit: security is already on the road because the block is sealed and the Krew is known to be inside; the cut only brings the heaviest unit. No rule change.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "timeline",
+        "a": {
+          "path": "lore/_proposed/place.extraction-point.md",
+          "line": 21,
+          "quote": "Starting it is the Krew's call. The cut wakes the heaviest unit the State has on the block (the wave's boss, or an Elite), and security keeps dropping in while the ring is held",
+          "lore_id": "place.extraction-point"
+        },
+        "b": {
+          "path": "design/gdd.md",
+          "line": 60,
+          "quote": "Until the point is activated an approach trickle keeps the road busy: one drone every 8 s",
+          "lore_id": null
+        },
+        "canon_status": {
+          "a": "proposed",
+          "b": "not_in_bible"
+        },
+        "options": [
+          "Lore: the trickle is the State's sweep for the crew, running from the moment wave 4 falls; the cut adds the heavy unit and a thicker drop (proposed)",
+          "Lore: drop 'answers'; say security keeps dropping, before and after the cut, and only the boss is the cut's price (proposed)"
+        ],
+        "blast_radius": [
+          "lore/_proposed/place.extraction-point.md",
+          "faction.government (only if kr0 wants a sweep fact)"
+        ]
+      }
+    },
+    {
+      "id": "NC-4",
+      "severity": "low",
+      "title": "Seal and cutting charge are lore inventions; the plan calls the point the Krew's own",
+      "evidence": [
+        {
+          "path": "lore/_proposed/place.extraction-point.md",
+          "line": 29,
+          "quote": "The cutting charge and the seal are lore-writer inventions to explain D101; kr0 may prefer a different way out."
+        },
+        {
+          "path": "design/plans/2026-11-08-hardlight-plan.md",
+          "line": 50,
+          "quote": "the Krew's point, so crew colours, never State red; plain look first"
+        }
+      ],
+      "recommendation": "Not a contradiction in canon (both are draft). Hold the HUD and art to 'extraction point' until kr0 accepts a fiction; decide whose mast it is.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "uncited_fact",
+        "a": {
+          "path": "lore/_proposed/place.extraction-point.md",
+          "line": 29,
+          "quote": "The cutting charge and the seal are lore-writer inventions to explain D101; kr0 may prefer a different way out.",
+          "lore_id": "place.extraction-point"
+        },
+        "b": {
+          "path": "design/plans/2026-11-08-hardlight-plan.md",
+          "line": 50,
+          "quote": "the Krew's point, so crew colours, never State red; plain look first",
+          "lore_id": null
+        },
+        "canon_status": {
+          "a": "proposed",
+          "b": "not_in_bible"
+        },
+        "options": [
+          "kr0 accepts the seal and cut: the mast is a State weak point the Krew re-skins in crew colours (proposed)",
+          "kr0 prefers a Krew-planted mast (the crew's own beacon); drop the seal and the Warden bark 'District sealed. Nobody leaves.' (proposed)",
+          "Leave unnamed; the HUD says only 'extraction'"
+        ],
+        "blast_radius": [
+          "lore/_proposed/place.extraction-point.md",
+          "content/text/_proposed/2026-11-06-state-bot-catchphrases.yaml",
+          "art spec for H"
+        ]
+      }
+    },
+    {
+      "id": "NC-5",
+      "severity": "low",
+      "title": "The bible says the crew tears the block down on the way out; the extraction fiction says they cut a seal and hold a ring",
+      "evidence": [
+        {
+          "path": "lore/bible.md",
+          "line": 7,
+          "quote": "tear the block down on the way out (Hardlight Raid)"
+        },
+        {
+          "path": "lore/_proposed/place.extraction-point.md",
+          "line": 23,
+          "quote": "When the cut is through, every living mech leaves together. Scrap still on the floor is lost."
+        }
+      ],
+      "recommendation": "Compatible if the demolition happens during the fight; say so in one line or leave the bible line to the architect. No rule change.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": {
+          "path": "lore/bible.md",
+          "line": 7,
+          "quote": "tear the block down on the way out (Hardlight Raid)",
+          "lore_id": "bible"
+        },
+        "b": {
+          "path": "lore/_proposed/place.extraction-point.md",
+          "line": 23,
+          "quote": "When the cut is through, every living mech leaves together. Scrap still on the floor is lost.",
+          "lore_id": "place.extraction-point"
+        },
+        "canon_status": {
+          "a": "canon",
+          "b": "proposed"
+        },
+        "options": [
+          "Add a lore line: the block comes down during the hold, the cut is the last step (proposed)",
+          "Reword the bible line to 'tear the block down' without 'on the way out' (kr0's call; bible text)",
+          "Leave; the destruction rules already stand beside it"
+        ],
+        "blast_radius": [
+          "lore/bible.md",
+          "lore/_proposed/place.extraction-point.md"
+        ]
+      }
+    },
+    {
+      "id": "NC-6",
+      "severity": "low",
+      "title": "Juggernaut 'lands in the street' vs lands at the point; the point 'wakes' it",
+      "evidence": [
+        {
+          "path": "lore/_proposed/enemy.juggernaut.md",
+          "line": 7,
+          "quote": "it lands in the street, walks at the crew and plows buildings when it charges."
+        },
+        {
+          "path": "lore/_proposed/place.extraction-point.md",
+          "line": 21,
+          "quote": "The cut wakes the heaviest unit the State has on the block"
+        }
+      ],
+      "recommendation": "Text fix in the Juggernaut summary and the 'wakes' verb (it drops in, it is not asleep). Lore-writer drafts; kr0 accepts.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "lore_vs_lore",
+        "a": {
+          "path": "lore/_proposed/enemy.juggernaut.md",
+          "line": 7,
+          "quote": "it lands in the street, walks at the crew and plows buildings when it charges.",
+          "lore_id": "enemy.juggernaut"
+        },
+        "b": {
+          "path": "lore/_proposed/place.extraction-point.md",
+          "line": 21,
+          "quote": "The cut wakes the heaviest unit the State has on the block",
+          "lore_id": "place.extraction-point"
+        },
+        "canon_status": {
+          "a": "proposed",
+          "b": "proposed"
+        },
+        "options": [
+          "Summary: 'lands at the extraction point when the Krew starts the cut' (proposed)",
+          "Place entry: 'calls down' in place of 'wakes' (proposed)",
+          "Keep 'wakes' and add that the unit is parked on the podium and lands from its cradle (proposed)"
+        ],
+        "blast_radius": [
+          "lore/_proposed/enemy.juggernaut.md",
+          "lore/_proposed/place.extraction-point.md"
+        ]
+      }
+    },
+    {
+      "id": "NC-7",
+      "severity": "low",
+      "title": "Half pay for trickle and lost floor cubes have no fiction",
+      "evidence": [
+        {
+          "path": "lore/_proposed/place.extraction-point.md",
+          "line": 23,
+          "quote": "Scrap still on the floor is lost."
+        },
+        {
+          "path": "lore/terms/term.scrap.md",
+          "line": 16,
+          "quote": "\"Scrap only counts if you get out\" is a GDD pillar (GDD-D26)."
+        }
+      ],
+      "recommendation": "The rule matches the pillar (banked only on extraction), so no clash. Give the report line a reason in text: 'floor cubes lost: N' can read 'left on the floor: N'. The half pay needs one line of fiction or none.",
+      "routes_to": "implementer",
+      "details": {
+        "kind": "ludonarrative",
+        "a": {
+          "path": "lore/_proposed/place.extraction-point.md",
+          "line": 23,
+          "quote": "Scrap still on the floor is lost.",
+          "lore_id": "place.extraction-point"
+        },
+        "b": {
+          "path": "lore/terms/term.scrap.md",
+          "line": 16,
+          "quote": "\"Scrap only counts if you get out\" is a GDD pillar (GDD-D26).",
+          "lore_id": "term.scrap"
+        },
+        "canon_status": {
+          "a": "proposed",
+          "b": "proposed"
+        },
+        "options": [
+          "Report line reads 'left on the floor: N' (proposed)",
+          "Place entry: the cut does not wait for scavenging; trickle units are conscripts, cheap scrap (proposed)",
+          "Keep the string; no fiction"
+        ],
+        "blast_radius": [
+          "lore/_proposed/place.extraction-point.md",
+          "Runtime/HlGame (report)",
+          "term.scrap"
+        ]
+      }
+    },
+    {
+      "id": "NC-8",
+      "severity": "low",
+      "title": "'Charge' means both the Krew's cutting charge and the zone's percent",
+      "evidence": [
+        {
+          "path": "lore/_proposed/place.extraction-point.md",
+          "line": 20,
+          "quote": "The Krew carries the cutting charge and lets it work while they hold the ring."
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 62,
+          "quote": "the zone charges from 0 to 100%."
+        }
+      ],
+      "recommendation": "Rename in the lore only: 'cutting rig' or 'cutter'. HUD strings 'CHARGING n%' and the tip say 'charge' consistently with the GDD.",
+      "routes_to": "kr0",
+      "details": {
+        "kind": "name_collision",
+        "a": {
+          "path": "lore/_proposed/place.extraction-point.md",
+          "line": 20,
+          "quote": "The Krew carries the cutting charge and lets it work while they hold the ring.",
+          "lore_id": "place.extraction-point"
+        },
+        "b": {
+          "path": "design/gdd.md",
+          "line": 62,
+          "quote": "the zone charges from 0 to 100%.",
+          "lore_id": null
+        },
+        "canon_status": {
+          "a": "proposed",
+          "b": "not_in_bible"
+        },
+        "options": [
+          "Lore: 'cutter' in place of 'cutting charge' (proposed)",
+          "Lore: 'cut' only, no object named (proposed)",
+          "Leave; the GDD word wins in the UI"
+        ],
+        "blast_radius": [
+          "lore/_proposed/place.extraction-point.md"
+        ]
+      }
+    }
+  ],
+  "not_checked": [
+    "Twist text 'Wave 4 lands in another band': agrees with GDD line 57 and GDD-D101; the enum id Wave5Elsewhere stays internal; no finding.",
+    "Strings EXTRACTION n m, HOLD E START THE BOSS, PARTNER OUTSIDE HALF SPEED, PAUSED NOBODY IN THE ZONE, GET TO THE EXTRACTION POINT: agree with GDD and rules (the HUD file was not in the agent worktree; FirstRaidTip.cs checked for the two tip strings only).",
+    "Co-op: a partner outside still extracts (GDD line 64), consistent with the lore line 'every living mech leaves together'.",
+    "'Warden' bark 'District sealed. Nobody leaves.' is attributed to Warden, but the Juggernaut is the wave-5 boss; which boss says it is not decided.",
+    "The scrap trail to the point has no fiction (whose scrap, why); not raised.",
+    "lore:check: 0 errors, 18 warnings (canon entries relate to proposed faction.crew/government/the-city); none concern these scope entries."
+  ]
+}
