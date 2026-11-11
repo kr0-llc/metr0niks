@@ -4,7 +4,7 @@ type: enemy
 name: Juggernaut
 aliases: [the Juggernaut]
 status: proposed
-summary: "The State's boss walker, twice the crew's frames in size, with a slam fist and a glowing red core in its chest; it lands in the street, walks at the crew and plows buildings when it charges."
+summary: "The State's boss walker, twice the crew's frames, with a slam fist and a red chest core; it lands at the point when the crew activates it, then walks at the crew and plows buildings when it charges."
 relations:
   - { rel: serves, id: faction.government }
   - { rel: related_to, id: enemy.police-walker }
@@ -19,7 +19,7 @@ updated: 2026-11-11
 - About 16 m tall, twice the crew's 8 m frames. The 16 m figure comes from the master plan (workstream I, as built), not from canon or any art spec; candidate text says "twice the crew's frames" instead.
 - Fights with a slam fist, and a red core glows in its chest, in the State's red lights on dark gunmetal (LORE-D1).
 - Its charge runs up to 2 s and plows through buildings and pillar chunks as well as barriers; a Perfect stagger stops a charge (GDD Enemies and AI).
-- Wave boss: it lands like a walker (GDD Boss placement). The wave-5 boss, or the Elite that holds the slot, lands at the extraction point when it is activated (GDD-D101).
+- Wave boss: it lands like a walker (GDD Boss placement). The wave-5 boss, or the Elite that holds the slot, lands at the extraction point, called in by the crew's activation (GDD-D101).
 
 ## Open questions
 

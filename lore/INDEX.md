@@ -56,7 +56,7 @@ Start with [bible.md](bible.md) (premise, tone, the city, the sides) and [style.
 | [`enemy.rooftop-sniper`](enemies/enemy.rooftop-sniper.md) | Rooftop sniper | canon | A sniper boss that fights from roof edges; the Hardlight recast puts it on a rooftop pad with a red tell beam. |
 | [`enemy.tick-drone`](enemies/enemy.tick-drone.md) | Tick drone | canon | A small crawling bomb that comes in packs of four and blows up next to mechs. |
 | [`enemy.warden`](enemies/enemy.warden.md) | The Warden | proposed | The level-5 big boss: a four-legged command walker carrying three Rooftop snipers on its back. |
-| [`enemy.juggernaut`](_proposed/enemy.juggernaut.md) | Juggernaut | proposed | The State's boss walker, twice the crew's frames in size, with a slam fist and a glowing red core in its chest; it lands in the street, walks at the crew and plows buildings when it charges. |
+| [`enemy.juggernaut`](_proposed/enemy.juggernaut.md) | Juggernaut | proposed | The State's boss walker, twice the crew's frames, with a slam fist and a red chest core; it lands at the point when the crew activates it, then walks at the crew and plows buildings when it charges. |
 
 ## Terms
 
