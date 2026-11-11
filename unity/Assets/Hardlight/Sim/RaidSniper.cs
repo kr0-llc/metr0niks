@@ -66,12 +66,18 @@ namespace Hardlight.Sim
             if (perches.Count > 0)
             {
                 var p = perches[Rng.Range(0, perches.Count)];
-                dropIn(EnemyKind.Sniper, false, p.X, p.Z, p.Y);
+                dephase(dropIn(EnemyKind.Sniper, false, p.X, p.Z, p.Y));
                 return;
             }
             int n = pickSpawn(BandOf(Wave), true);
-            if (n >= 0) dropIn(EnemyKind.Sniper, false, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
+            if (n >= 0) dephase(dropIn(EnemyKind.Sniper, false, Nav.NX[n], Nav.NZ[n], Nav.NY[n]));
         }
+
+        // QA-B: two snipers that spawn together must not fire on one tick (a double hit the player cannot read). Each wave sniper opens with a
+        // different share of SniperEvery on its first cooldown, spread by the golden ratio over its id, so neighbours land far apart in phase
+        // and the offset costs no draw on the raid's RNG. Deterministic, so a replay agrees.
+        public static float SniperPhase(int enemyId) => HlRoster.SniperEvery * ((enemyId * 0.6180339887f) % 1f);
+        void dephase(Enemy s) { s.Cd += SniperPhase(s.Id); }
 
         // Gravity on a body that does not walk. Tracks the height it began a fall from; on touching down after a real fall
         // it takes the fall damage and a stun, and its perch is forgotten.

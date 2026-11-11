@@ -53,7 +53,7 @@ namespace Metr0niks.Core
         public float LvScrap = 0.2f;               // EX-2 default (the GDD says +10%)
 
         // ---- pods
-        public float PodExtra = 0.4f, PodWindowLo = 1.5f, PodWindowHi = 6f, PodRepairOdds = 0.7f, PodHeal = 0.5f;
+        public float PodExtra = 0.4f, PodWindowLo = 1.5f, PodWindowHi = 6f, PodRepairOdds = 0.7f, PodHeal = 0.4f;   // Field repair heals 40% of max armour (QA, plan A)
         public int PodTwoFrom = 1;                // plan: 3; tuned to 1 so level 1 is survivable (BOARD.md)
         public float OverclockMul = 2f, OverclockTime = 15f;
 
