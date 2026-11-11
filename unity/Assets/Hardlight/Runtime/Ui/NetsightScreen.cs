@@ -18,12 +18,13 @@ namespace Hardlight.Runtime.Ui
         public static readonly Color Paper = new Color(0.984f, 0.965f, 0.918f), Ink = new Color(0.08f, 0.07f, 0.12f), EnemyRed = new Color(1f, 0.3f, 0.26f), CrewPink = new Color(1f, 0.31f, 0.6f),
             PodCyan = new Color(0.27f, 0.88f, 1f), MarkAmber = new Color(1f, 0.76f, 0.28f), Wash = new Color(0.02f, 0.07f, 0.09f);
         const float DockX = 60f, DockY = 96f, DockStep = 44f;   // the hand and Bandwidth dock: pinned to the screen's bottom-left, above the hint strip, whatever the map does
-        // the paper frame keeps pace with the camera blend (NetsightBlend 0.12 / 0.08 s; kr0 2026-11-07: "it should open and close fast")
-        public const float OpenTime = 0.12f, CloseTime = 0.08f, PopTime = 0.28f, StampTime = 2.2f, DeniedTime = 0.5f;
+        // the paper frame keeps pace with the camera blend (NetsightBlend 0.06 / 0.04 s; kr0 2026-11-07: "it should open and close fast";
+        // 2026-11-11: "faster and more like an overlay"): it fades and slides in a few frames, no overshoot and no wipe band
+        public const float OpenTime = 0.06f, CloseTime = 0.04f, FlapSlide = 40f, PopTime = 0.28f, StampTime = 2.2f, DeniedTime = 0.5f;
 
         Canvas canvas; Font letter, shout;
-        RectTransform root, markers, fx, flapTop, flapBottom, flapLeft, flapRight, wipe, compass, compassN; CanvasGroup mapGroup, paperGroup;
-        Image wipeBand, reticle, hatch, vignette; Text titleText, hintText, deniedText;
+        RectTransform root, markers, fx, flapTop, flapBottom, flapLeft, flapRight, compass, compassN; CanvasGroup mapGroup, paperGroup;
+        Image reticle, hatch, vignette; Text titleText, hintText, deniedText;
         Sprite panel, ringSprite;
         float t; bool target;                                   // 0 closed .. 1 open
         float deniedT; int deniedPower; string deniedWhy = "";
@@ -140,10 +141,6 @@ namespace Hardlight.Runtime.Ui
             compassN = Words(compass, "N", shout, 30, Ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 62), new Vector2(40, 36), TextAnchor.MiddleCenter, true).rectTransform;
             compassN.GetComponent<Text>().color = PInk.Pink;
             BuildLegend(flapRight);
-            // the ink wipe: a band that sweeps across as the map opens and closes
-            wipe = Node(root, "wipe"); wipe.anchorMin = wipe.anchorMax = new Vector2(0.5f, 0.5f); wipe.sizeDelta = new Vector2(380, 3000);
-            wipeBand = wipe.gameObject.AddComponent<Image>(); wipeBand.color = new Color(Ink.r, Ink.g, Ink.b, 0.94f); wipeBand.raycastTarget = false;
-            Box(wipe, "edge", new Vector2(1, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(14, 3000), PInk.Pink);
             // the reticle, the cost chips and the denied text
             reticle = Box(markers, "reticle", Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(92, 92), Color.white, NetsightArt.Reticle());
             for (int i = 0; i < chips.Length; i++)
@@ -158,8 +155,26 @@ namespace Hardlight.Runtime.Ui
             bwText = Words(bwBg.transform, "", letter, 23, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(12, 4), new Vector2(305, 30), TextAnchor.MiddleLeft, false);
             for (int i = 0; i < previews.Length; i++) previews[i] = Box(markers, "preview " + (i + 1), Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(100, 100), Color.white, ringSprite);
             deniedText = Words(markers, "", shout, 34, EnemyRed, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(500, 40), TextAnchor.MiddleCenter, true);
-            root.gameObject.SetActive(false);
+            Prewarm();
+            canvas.enabled = false;
         }
+
+        // Everything the first frames of an open would otherwise build (markers, labels, splats), made at load: an open builds nothing.
+        // The canvas is switched off and on (never its hierarchy), so an open does not re-dirty every graphic either.
+        public const int WarmCrew = 4, WarmFoes = 32, WarmPods = 8, WarmHolos = 4, WarmFlags = 4, WarmLabels = 12, WarmStamps = 8;
+        void Prewarm()
+        {
+            Warm(crew, WarmCrew); Warm(foes, WarmFoes); Warm(pods, WarmPods); Warm(pillars, 0); Warm(holos, WarmHolos); Warm(flags, WarmFlags);
+            while (labels.Count < WarmLabels)
+            {
+                var tx = Words(markers, "", letter, 22, Color.white, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(400, 30), TextAnchor.MiddleCenter, true);
+                tx.gameObject.SetActive(false); labels.Add(tx);
+            }
+            while (stamps.Count < WarmStamps) MakeStamp().Rt.gameObject.SetActive(false);
+        }
+        void Warm(List<Marker> pool, int n) { while (pool.Count < n) { var m = MakeMarker(); m.Rt.gameObject.SetActive(false); pool.Add(m); } }
+        public int WarmedMarkers => crew.Count + foes.Count + pods.Count + pillars.Count + holos.Count + flags.Count;
+        public bool CanvasOn => canvas.enabled;
 
         void BuildLegend(RectTransform host)
         {
@@ -191,7 +206,7 @@ namespace Hardlight.Runtime.Ui
             else if (open && t <= 0f) { t = 0.001f; }
         }
 
-        static float OutBack(float x) { x = Mathf.Clamp01(x) - 1f; return 1f + 2.4f * x * x * x + 1.4f * x * x; }
+        static float OutBack(float x) { x = Mathf.Clamp01(x) - 1f; return 1f + 2.4f * x * x * x + 1.4f * x * x; }   // the stamps' pop
 
         void Update()
         {
@@ -200,30 +215,21 @@ namespace Hardlight.Runtime.Ui
             Apply();
         }
 
-        // The paper unfolds (each flap slides in from its edge with a little overshoot), the ink band wipes across, the map fades in behind it.
+        // The paper frame fades and slides in from its edges, the map layer fades in with it.
         void Apply()
         {
             bool on = t > 0f;
-            if (root.gameObject.activeSelf != on) root.gameObject.SetActive(on);
+            if (canvas.enabled != on) canvas.enabled = on;
             if (!on) return;
-            bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;
-            float e = calm ? t : OutBack(t);
-            flapTop.anchoredPosition = new Vector2(0, (1f - e) * 120f);
-            flapBottom.anchoredPosition = new Vector2(0, -(1f - e) * 120f);
-            flapLeft.anchoredPosition = new Vector2(-(1f - e) * 120f, 0);
-            flapRight.anchoredPosition = new Vector2((1f - e) * 120f, 0);
-            paperGroup.alpha = Mathf.Clamp01(t * 4f);
-            mapGroup.alpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t * 1.6f - 0.25f));
-            // the band: sweeps left to right while opening, right to left while closing; skipped with reduced effects
-            bool wiping = !calm && t > 0f && t < 1f;
-            wipe.gameObject.SetActive(wiping);
-            if (wiping)
-            {
-                float p = target ? t : 1f - t;                  // 0..1 progress of the sweep
-                float ax = Mathf.Lerp(-0.12f, 1.12f, p);
-                wipe.anchorMin = wipe.anchorMax = new Vector2(target ? ax : 1f - ax, 0.5f); wipe.anchoredPosition = Vector2.zero;
-                wipe.localScale = new Vector3(target ? 1f : -1f, 1f, 1f);
-            }
+            // an overlay: the frame slides a short way in as it fades, eased out, with no overshoot; the map layer fades with it.
+            // (The 2026-11-07 unfold had an OutBack overshoot and an ink band wiping across the screen: in 0.06 s both read as a flicker.)
+            float e = 1f - (1f - t) * (1f - t);
+            flapTop.anchoredPosition = new Vector2(0, (1f - e) * FlapSlide);
+            flapBottom.anchoredPosition = new Vector2(0, -(1f - e) * FlapSlide);
+            flapLeft.anchoredPosition = new Vector2(-(1f - e) * FlapSlide, 0);
+            flapRight.anchoredPosition = new Vector2((1f - e) * FlapSlide, 0);
+            paperGroup.alpha = Mathf.Clamp01(t * 2f);
+            mapGroup.alpha = Mathf.SmoothStep(0f, 1f, t);
             if (compass != null && cam != null)
             {
                 float yaw = cam.transform.eulerAngles.y;
@@ -250,6 +256,11 @@ namespace Hardlight.Runtime.Ui
         {
             foreach (var s in stamps) if (Time.unscaledTime - s.T0 > StampTime) return s;
             if (stamps.Count >= 8) { var oldest = stamps[0]; foreach (var s in stamps) if (s.T0 < oldest.T0) oldest = s; return oldest; }
+            return MakeStamp();
+        }
+
+        Stamp MakeStamp()
+        {
             var img = Box(fx, "splat", Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(100, 100), Color.white, NetsightArt.Splat());
             var core = Box(img.transform, "core", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(100, 100), Color.white, NetsightArt.Splat());
             { var cr = core.rectTransform; cr.anchorMin = Vector2.zero; cr.anchorMax = Vector2.one; cr.offsetMin = cr.offsetMax = Vector2.zero; cr.localScale = new Vector3(0.74f, 0.74f, 1f); cr.localRotation = Quaternion.Euler(0, 0, 40f); }

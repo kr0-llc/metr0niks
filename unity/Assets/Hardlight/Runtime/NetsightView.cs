@@ -36,7 +36,7 @@ namespace Hardlight.Runtime
         Mesh cube;
         Color bgWas; bool fogWas;
         float reveal;                                // the hologram eases in over RevealTime instead of popping
-        public const float RevealTime = 0.1f;        // kr0 2026-11-07: "it should open and close fast"; with the 0.12 s camera blend it reads as one snap
+        public const float RevealTime = 0.06f;       // kr0 2026-11-07: "it should open and close fast"; 2026-11-11 "faster": done with the 0.06 s blend
         // The hologram goes on the district's columns through ColumnSwap, not DistrictView.Override: closing with Override = null re-meshed
         // every column (about 0.8 s for one frame in the Editor). The swap puts the kept street materials back, and a column the district
         // re-meshes while the map is open (a chunk broke, fell or landed) is re-kept and re-holo'd in LateUpdate, so the close never re-meshes.

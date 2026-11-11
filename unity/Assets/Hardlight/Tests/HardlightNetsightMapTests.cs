@@ -97,19 +97,91 @@ namespace Hardlight.Tests
             Assert.AreNotEqual(new Vector2(r.Mechs[0].X, r.Mechs[0].Z), new Vector2(c.x, c.z), "pilot two's cursor is on pilot two, not pilot one");
         }
 
+        // kr0 2026-11-11: "tabbing in and out of netsight should feel faster and more like an overlay" (was 0.12 s in, 0.08 s out)
         [Test]
-        public void TheBlend_ReachesTheOverviewWithin012s()
+        public void TheBlend_ReachesTheOverviewWithin006s()
         {
-            float b = 0; for (int i = 0; i < 12; i++) b = NetsightBlend.Step(b, true, 0.01f);
+            float b = 0; for (int i = 0; i < 6; i++) b = NetsightBlend.Step(b, true, 0.01f);
             Assert.AreEqual(1f, b, 1e-4f);
-            Assert.Less(NetsightBlend.Step(0, true, 0.06f), 1f, "it is a blend, not a cut");
+            Assert.Less(NetsightBlend.Step(0, true, 0.03f), 1f, "the frame still settles over a few frames");
         }
 
         [Test]
-        public void TheBlend_ReturnsToTheChaseWithin008s()
+        public void TheBlend_ReturnsToTheChaseWithin004s()
         {
-            float b = 1; for (int i = 0; i < 8; i++) b = NetsightBlend.Step(b, false, 0.01f);
+            float b = 1; for (int i = 0; i < 4; i++) b = NetsightBlend.Step(b, false, 0.01f);
             Assert.AreEqual(0f, b, 1e-4f);
+        }
+
+        // ---- the jerk (kr0 2026-11-11: "there's some jerkiness"): a 230 m camera flight in a few frames, the overview's lens leaking into
+        // the chase, the street HUD a tick behind the map, and the map's pieces built on the first open
+
+        static void WithCamera(System.Action<ChaseCamera, Camera> body)
+        {
+            var go = new GameObject("net cam test"); var camGo = new GameObject("cam test cam");
+            try { var cam = camGo.AddComponent<Camera>(); var cc = go.AddComponent<ChaseCamera>(); cc.Cam = cam; body(cc, cam); }
+            finally { Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
+        }
+
+        [Test]
+        public void TheCamera_CutsToTheOverview_OnTheFirstFrameOfTheOpen()
+        {
+            WithCamera((cc, cam) =>
+            {
+                var feet = new Vector3(100, 0, 100);
+                cc.Follow(feet, null, 0.016f);
+                cc.Netsight = NetsightBlend.Step(0, true, 1f / 60f); cc.Follow(feet, null, 0.016f);
+                Assert.Greater(cam.transform.position.y - feet.y, 150f, "already up at the overview, not partway through a flight");
+                Assert.AreEqual(58f, cam.transform.eulerAngles.x, 0.01f, "looking down at the map");
+            });
+        }
+
+        [Test]
+        public void TheCamera_CutsBackToTheChase_OnTheFirstFrameOfTheClose()
+        {
+            WithCamera((cc, cam) =>
+            {
+                var feet = new Vector3(100, 0, 100);
+                cc.Follow(feet, null, 0.016f); var chase = cam.transform.position;
+                cc.Netsight = 1f; cc.Follow(feet, null, 0.016f);
+                cc.Netsight = NetsightBlend.Step(1f, false, 1f / 60f); cc.Follow(feet, null, 0.016f);
+                Assert.Greater(cc.Netsight, 0f, "the paper is still fading out");
+                Assert.AreEqual(chase.y, cam.transform.position.y, 0.5f, "but the camera is back behind the mech");
+            });
+        }
+
+        [Test]
+        public void TheOverviewLens_NeverLeaksIntoTheChase()
+        {
+            WithCamera((cc, cam) =>
+            {
+                var feet = new Vector3(100, 0, 100);
+                cc.Follow(feet, null, 0.016f); float chaseFov = cam.fieldOfView;
+                cc.Netsight = 1f; for (int i = 0; i < 30; i++) cc.Follow(feet, null, 0.016f);
+                Assert.AreEqual(ChaseCamera.NetFov, cam.fieldOfView, 1e-3f, "the overview's lens while open");
+                Assert.AreEqual(chaseFov, cc.ChaseFov, 1e-3f, "the chase lens is untouched while the map is open");
+                cc.Netsight = 0f; cc.Follow(feet, null, 0.016f);
+                Assert.AreEqual(chaseFov, cam.fieldOfView, 1e-3f, "the first frame back has the chase's own lens (it used to zoom out from 34 over a second)");
+            });
+        }
+
+        [Test]
+        public void TheMapScreen_IsBuiltAtLoad_AndAnOpenOnlySwitchesItsCanvas()
+        {
+            var host = new GameObject("net screen test");
+            try
+            {
+                var s = NetsightScreen.Create(host.transform, null, null);
+                Assert.GreaterOrEqual(s.WarmedMarkers, NetsightScreen.WarmCrew + NetsightScreen.WarmFoes + NetsightScreen.WarmPods, "markers made at load, not on the first open");
+                Assert.IsFalse(s.CanvasOn, "closed: the canvas is off");
+                int children = host.GetComponentsInChildren<Transform>(true).Length;
+                s.SetOpen(true, true);
+                Assert.IsTrue(s.CanvasOn);
+                Assert.AreEqual(children, host.GetComponentsInChildren<Transform>(true).Length, "opening builds nothing");
+                s.SetOpen(false, true);
+                Assert.IsFalse(s.CanvasOn);
+            }
+            finally { Object.DestroyImmediate(host); }
         }
 
         [Test]

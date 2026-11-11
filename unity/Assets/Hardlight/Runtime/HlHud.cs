@@ -57,6 +57,11 @@ namespace Hardlight.Runtime
         public string FooterText => help.text;
         /// The street HUD (armour, heat, scrap, cards, boss bar, pods strip) is drawn while the Netsight map is closed; the map carries its own frame.
         public static bool StreetVisible(Mech m) => !m.InMap;
+        /// The local map view's own open state, set by the runner each frame (null: follow the sim's InMap). The sim's InMap lands a tick or more
+        /// after the key (and an input delay later in co-op), so the street HUD used to vanish and come back a few frames after the map: part of
+        /// kr0's 2026-11-11 "jerkiness". The street HUD follows what is on screen.
+        public bool? MapView;
+        bool Street(Mech m) => MapView.HasValue ? !MapView.Value : StreetVisible(m);
         readonly List<Image> arrows = new List<Image>();
         float gradeT, toastT, comboPop;
         float bwPulse, prevBw = -1, chipShake, refuseFlash;
@@ -344,7 +349,7 @@ namespace Hardlight.Runtime
         // of what they say changes (ExtractHud.Key), never per frame.
         void TickExtract(Raid r, Mech m, Camera cam, float alpha, float dt)
         {
-            bool street = StreetVisible(m) && r.State == RaidState.Playing;
+            bool street = Street(m) && r.State == RaidState.Playing;
             long key = street ? ExtractHud.Key(r, m) : -1;
             if (key != shownKey)
             {
@@ -479,7 +484,7 @@ namespace Hardlight.Runtime
             gradeT -= dt; grade.gameObject.SetActive(gradeT > 0);
             grade.rectTransform.localScale = Vector3.one * (1f + Mathf.Max(0, gradeT - 0.5f));
             comboPop = Mathf.MoveTowards(comboPop, 0, 3 * dt);
-            comboRoot.gameObject.SetActive(m.Combo >= 2 && StreetVisible(m));
+            comboRoot.gameObject.SetActive(m.Combo >= 2 && Street(m));
             comboRoot.localScale = Vector3.one * (1f + comboPop * 0.35f);
             int alive = 0; foreach (var e in r.Enemies) if (e.Alive) alive++;
             // strings only when a value changes (reviewer G2)
@@ -488,7 +493,7 @@ namespace Hardlight.Runtime
             if (waveKey != shownWave) { shownWave = waveKey; wave.text = r.Wave == 0 ? "GET READY" : r.Done ? "EXTRACTING" : $"WAVE {r.Wave}/{RulesProfile.Default.Waves.Length}   ·   {left} LEFT"; }
             if (m.Scrap != shownScrap) { shownScrap = m.Scrap; scrap.text = "SCRAP " + m.Scrap; }
             toastT -= dt; toast.gameObject.SetActive(toastT > 0);
-            TickBossBar(r, StreetVisible(m));
+            TickBossBar(r, Street(m));
             TickCombo(r, m, alpha);
             TickExtract(r, m, cam, alpha, dt);
             if (autopilot != shownAuto || !ReferenceEquals(m.Loadout, shownLoadout)) { shownAuto = autopilot; shownLoadout = m.Loadout; help.text = ControlsLine.For(m.Loadout, autopilot); }   // from the loadout, never a fixed line (QA-1)
@@ -571,7 +576,7 @@ namespace Hardlight.Runtime
                 pingRoot.GetComponent<Image>().color = ready ? CardReady : CardIdle;
             }
             { // the Q chip: shown for a part in the Shoulder slot (mortar, flash-vent)
-                var ak = m.Stats.Active; bool has = ak != ActiveKind.None && StreetVisible(m);
+                var ak = m.Stats.Active; bool has = ak != ActiveKind.None && Street(m);
                 if (abilRoot.gameObject.activeSelf != has) abilRoot.gameObject.SetActive(has);
                 if (has)
                 {
@@ -583,7 +588,7 @@ namespace Hardlight.Runtime
                     abilRoot.GetComponent<Image>().color = ready ? CardReady : CardIdle;
                 }
             }
-            bool open = m.InMap;
+            bool open = !Street(m);
             StreetShown = !open;
             SetShown(p1Root, !open); SetShown(scrapRoot, !open); SetShown(hintRoot, !open); SetShown(pingRoot, !open); SetShown(arrowsRoot, !open);
             help.gameObject.SetActive(!open); wave.gameObject.SetActive(!open);          // the map's frame carries the wave and the hint strip

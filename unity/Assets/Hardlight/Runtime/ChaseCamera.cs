@@ -36,11 +36,14 @@ namespace Hardlight.Runtime
         public static void Save(int i) { PlayerPrefs.SetInt(Key, Mathf.Clamp(i, 0, Names.Length - 1)); }
     }
 
-    // The Netsight toggle's camera blend (kr0, 2026-11-07: "it should open and close fast"). 0.12 s to open, 0.08 s to close, on
-    // unscaled time so hit-stop and slow-mo never stretch it (it was 0.4 s on scaled time). Pure, so a test can step it.
+    // The Netsight toggle's blend (kr0, 2026-11-07: "it should open and close fast"; 2026-11-11: "faster and more like an overlay. there's
+    // some jerkiness"). 0.06 s to open, 0.04 s to close (was 0.12 / 0.08), on unscaled time so hit-stop and slow-mo never stretch it. The
+    // camera no longer flies the 230 m between the chase and the overview: it cuts, and the overview settles in from OverviewSettle of its
+    // distance while the paper frame comes up. Pure, so a test can step it.
     public static class NetsightBlend
     {
-        public const float OpenTime = 0.12f, CloseTime = 0.08f;
+        public const float OpenTime = 0.06f, CloseTime = 0.04f;
+        public const float OverviewSettle = 0.92f;   // the overview starts this fraction of its distance away and settles out to 1 as the blend runs
         public static float Step(float cur, bool open, float unscaledDt)
             => open ? Mathf.MoveTowards(cur, 1f, unscaledDt / OpenTime) : Mathf.MoveTowards(cur, 0f, unscaledDt / CloseTime);
 
@@ -76,7 +79,13 @@ namespace Hardlight.Runtime
         public Vector2 NetPan; public float NetZoom = 1f;
         public const float NetZoomMin = 0.5f, NetZoomMax = 2.4f, NetPanMax = 240f, NetBase = 230f;   // the district is 384 x 336 m now (kr0, 2026-11-03), so the overview stands higher and pans further
         public void NetsightView_Reset() { NetPan = Vector2.zero; }
-        public float Netsight;                     // M3: 0 chase, 1 the high 58-degree overview (NetsightBlend.Step, on unscaled time)
+        public float Netsight;                     // M3: 0 chase, above 0 the high 58-degree overview, settled at 1 (NetsightBlend.Step, on unscaled time)
+        public const float NetFov = 34f;           // the overview's lens
+        public float ChaseFov => fov;              // the chase's own lens state (tests: the overview never writes it)
+        float netWas;
+        /// The overview shows from the first frame of the open to the close: the map's look (hologram, sky, fog) swaps on those same
+        /// frames, so the camera cuts with it both ways and never shows the street look from 230 m up or the hologram from the chase.
+        public static bool OverviewShown(float blend, bool closing) => blend > 0f && !closing;
         public Vector3 Pivot { get; private set; }
         float dist, fov, low, shoulderNow = -1;
 
@@ -128,14 +137,19 @@ namespace Hardlight.Runtime
             dist = Mathf.Min(dist, hard);
             fov = fov <= 0 ? vp.Fov : Mathf.MoveTowards(fov, under ? Mathf.Max(FovUnderDeck, vp.Fov) : vp.Fov, 20f * dt);
             var pos = Pivot + dir * dist;
-            if (Netsight > 0)
+            float shownFov = fov;
+            bool closing = Netsight < netWas; netWas = Netsight;
+            if (OverviewShown(Netsight, closing))
             {
-                float n = Mathf.SmoothStep(0, 1, Netsight);
+                // a cut, not a fly-over (the 230 m flight in a few frames was the jerk): any blend > 0 is the overview, settling out as it opens.
+                // The overview's lens never writes the chase's own fov, so the chase comes back exactly as it left (the 34-degree lens used to
+                // leak into it and zoom back out over a second after every close).
                 var nrot = Quaternion.Euler(58f, Yaw, 0);
-                var npos = mechFeet + new Vector3(NetPan.x, 6, NetPan.y) - nrot * Vector3.forward * (NetBase * NetZoom);
-                pos = Vector3.Lerp(pos, npos, n); rot = Quaternion.Slerp(rot, nrot, n); fov = Mathf.Lerp(fov, 34f, n);
+                float settle = Mathf.Lerp(NetsightBlend.OverviewSettle, 1f, Mathf.SmoothStep(0, 1, Netsight));
+                pos = mechFeet + new Vector3(NetPan.x, 6, NetPan.y) - nrot * Vector3.forward * (NetBase * NetZoom * settle);
+                rot = nrot; shownFov = NetFov;
             }
-            Cam.fieldOfView = fov;
+            Cam.fieldOfView = shownFov;
             Cam.transform.SetPositionAndRotation(pos, rot);
         }
     }

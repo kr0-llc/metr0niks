@@ -106,6 +106,20 @@ namespace Hardlight.Tests
             }
         }
 
+        // kr0 2026-11-11 "jerkiness": the street HUD follows the map on screen, not the sim's InMap a tick (or an input delay) later
+        [Test]
+        public void TheStreetHud_FollowsTheMapOnScreen_NotTheSimsInMap()
+        {
+            using (var rig = new Rig(Loadout.Starter()))
+            {
+                var m = rig.Raid.Mechs[0];
+                m.InMap = false; rig.Hud.MapView = true; rig.Tick();
+                Assert.IsFalse(rig.Hud.StreetShown, "the map is up: the street HUD hides the same frame");
+                m.InMap = true; rig.Hud.MapView = false; rig.Tick();
+                Assert.IsTrue(rig.Hud.StreetShown, "the map is down: the street HUD is back the same frame");
+            }
+        }
+
         [Test]
         public void ASniperLockOnMyMech_ShowsAnEdgeMark_AndALockElsewhereDoesNot()
         {
