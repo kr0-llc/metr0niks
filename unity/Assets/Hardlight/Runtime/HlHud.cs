@@ -42,7 +42,7 @@ namespace Hardlight.Runtime
         // the extraction point (GDD-D101): the strip under the wave line (distance, HOLD E, the charge), its fill, the sub line, the edge arrow
         // toward the point, the hold ring round the crosshair; and the combo's drain bar (GDD-D97)
         RectTransform extractRoot; Image extractFill, extractArrow, holdRing, holdTrack, comboDrain; Text extractText, extractSub, comboStill;
-        string shownStrip, shownSub; int shownInside = -1; float stripPop, holdFlash;
+        string shownStrip, shownSub; long shownKey = -1; int shownInside = -1; float stripPop, holdFlash;
         public string StripText => extractRoot.gameObject.activeSelf ? extractText.text : null;
         public string SubText => extractSub.gameObject.activeSelf ? extractSub.text : null;
         public bool HoldRingShown => holdRing.gameObject.activeSelf;
@@ -337,17 +337,23 @@ namespace Hardlight.Runtime
             if (fast) comboStill.rectTransform.localScale = Vector3.one * (Hardlight.Runtime.Feel.FeelSettings.Reduced ? 1f : 1f + 0.06f * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI * 1.5f));
         }
 
-        // The extraction strip, its sub line, the edge arrow toward the point and the hold ring. Strings change only when what they say changes.
+        // The extraction strip, its sub line, the edge arrow toward the point and the hold ring. The strings are built only when the int key
+        // of what they say changes (ExtractHud.Key), never per frame.
         void TickExtract(Raid r, Mech m, Camera cam, float alpha, float dt)
         {
             bool street = StreetVisible(m) && r.State == RaidState.Playing;
-            string strip = street ? ExtractHud.Strip(r, m) : null, sub = street ? ExtractHud.Sub(r, m) : null;
-            bool on = strip != null;
+            long key = street ? ExtractHud.Key(r, m) : -1;
+            if (key != shownKey)
+            {
+                shownKey = key;
+                shownStrip = street ? ExtractHud.Strip(r, m) : null; shownSub = street ? ExtractHud.Sub(r, m) : null;
+                if (shownStrip != null) extractText.text = shownStrip;
+                if (shownSub != null) extractSub.text = shownSub;
+            }
+            bool on = shownStrip != null;
             SetShown(extractRoot, on);
-            if (on && strip != shownStrip) { shownStrip = strip; extractText.text = strip; }
-            bool subOn = sub != null;
+            bool subOn = shownSub != null;
             if (extractSub.gameObject.activeSelf != subOn) extractSub.gameObject.SetActive(subOn);
-            if (subOn && sub != shownSub) { shownSub = sub; extractSub.text = sub; }
             bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;
             if (r.Phase == ExtractPhase.Charge) { int inside = r.InsideCount(); if (shownInside >= 0 && inside != shownInside) stripPop = 1f; shownInside = inside; } else shownInside = -1;
             stripPop = Mathf.MoveTowards(stripPop, 0, 2.5f * dt);
@@ -397,7 +403,8 @@ namespace Hardlight.Runtime
 
         void Toast(string s) { toast.text = s; toastT = 2.2f; }
 
-        /// Shift or Space pressed on legs that cannot dash: says why, once per press (the sim emits no DashDenied for siege treads). Returns whether it flashed.
+        /// Shift or Space pressed on legs that cannot dash: says why, once per press. The sim also emits DashDenied B 4 for siege treads, which the HUD ignores
+        /// because this line already says why. Returns whether it flashed.
         public bool KeyRefused(Loadout l, bool shiftPressed, bool spacePressed)
         {
             var why = ControlsLine.Refusal(l);
@@ -801,6 +808,24 @@ namespace Hardlight.Runtime
         /// Metres on the floor from the mech to the point.
         public static float Metres(Raid r, Mech m) { float dx = r.ExtractX - m.X, dz = r.ExtractZ - m.Z; return Mathf.Sqrt(dx * dx + dz * dz); }
 
+        /// The distance in whole metres, as the strip writes it.
+        public static int WholeMetres(Raid r, Mech m) => Mathf.FloorToInt(Metres(r, m) + 0.5f);
+
+        /// Everything the strip and the sub line say, as one number: phase, whole metres (approach), percent (charge), who is in the zone,
+        /// how many live, whether this mech is in it or dead. Same key, same strings, so the HUD builds them only when it changes.
+        public static long Key(Raid r, Mech m)
+        {
+            bool approach = r.Phase == ExtractPhase.Approach, charge = r.Phase == ExtractPhase.Charge;
+            long k = (long)r.Phase;
+            k = k * 2 + (m.Dead ? 1 : 0);
+            k = k * 2 + (r.InZone(m) ? 1 : 0);
+            k = k * 16 + (charge ? Mathf.Min(15, r.InsideCount()) : 0);
+            k = k * 16 + (charge ? Mathf.Min(15, Living(r)) : 0);
+            k = k * 101 + (charge ? Percent(r.Charge) : 0);
+            k = k * 100000 + (approach ? Mathf.Clamp(WholeMetres(r, m), 0, 99999) : 0);
+            return k;
+        }
+
         /// The charge as a whole percent, rounded down so 100 shows only when it is full.
         public static int Percent(float charge) => Mathf.Clamp(Mathf.FloorToInt(charge * 100f + 1e-3f), 0, 100);
 
@@ -811,7 +836,7 @@ namespace Hardlight.Runtime
         {
             switch (r.Phase)
             {
-                case ExtractPhase.Approach: return !m.Dead && r.InZone(m) ? HoldText : $"EXTRACTION · {Metres(r, m):0} m";
+                case ExtractPhase.Approach: return !m.Dead && r.InZone(m) ? HoldText : $"EXTRACTION · {WholeMetres(r, m)} m";
                 case ExtractPhase.Charge:
                     {
                         int inside = r.InsideCount();

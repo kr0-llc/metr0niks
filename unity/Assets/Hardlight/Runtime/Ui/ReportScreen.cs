@@ -68,8 +68,7 @@ namespace Hardlight.Runtime.Ui
                                 $"<b>Condition:</b> {LevelPlan.Name(pl.Condition)}\n{LevelPlan.Desc(pl.Twist)}";
             }
             var tot = r.Stats.Total(0);
-            highlights.text = $"<b>Highlights</b>\n{tot.Kills} kills ({tot.KillsHeavy} heavy, {tot.KillsCollapse} by collapse) · best combo x{tot.BestCombo}\n" +
-                              $"{tot.Perfect} Perfect · {tot.Chunks} chunks · {tot.Spans} spans · pods {tot.PodsTaken} (lost {tot.PodsStolen})" + SalvageLines(died ? 0 : g.LastCrateItem, !died && g.LastCrateLeft);
+            highlights.text = Highlights(tot, died ? 0 : g.LastCrateItem, !died && g.LastCrateLeft, died ? 0 : g.LastCubesLost);
             // the per-wave table, one column per stat so the numbers line up in a proportional font
             string[] head = { "WAVE", "KILLS", "DEALT", "TAKEN", "PERFECT", "SCRAP", "TIME" };
             var sbs = new StringBuilder[cols.Length];
@@ -89,6 +88,16 @@ namespace Hardlight.Runtime.Ui
         }
 
         // The salvage crate in the report (GDD-D88): the item carried out (kept in the garage, marked New) and a crate left on the street.
+        /// The highlights block: kills, combo, Perfect, chunks, spans and pods, then the salvage crate lines, then what was left on the floor
+        /// at the extract (GDD-D101: floor cubes are lost), when anything was.
+        public static string Highlights(WaveStats tot, int crateItem, bool crateLeft, int cubesLost)
+        {
+            string lost = HlGame.CubesLostLine(cubesLost);
+            return $"<b>Highlights</b>\n{tot.Kills} kills ({tot.KillsHeavy} heavy, {tot.KillsCollapse} by collapse) · best combo x{tot.BestCombo}\n" +
+                   $"{tot.Perfect} Perfect · {tot.Chunks} chunks · {tot.Spans} spans · pods {tot.PodsTaken} (lost {tot.PodsStolen})" +
+                   SalvageLines(crateItem, crateLeft) + (lost != null ? "\n" + lost : "");
+        }
+
         public static string SalvageLines(int item, bool left)
         {
             string s = "";

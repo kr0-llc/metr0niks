@@ -48,6 +48,21 @@ namespace Hardlight.Tests
         // ---- the strip
 
         [Test]
+        public void TheStripKey_ChangesOnlyWhenTheWordsDo()
+        {
+            // The HUD builds the strip and sub strings only when ExtractHud.Key changes (no string per frame), so the same key must mean the same words.
+            var r = Charging(2, 0.301f); ToPoint(r, 0); Away(r, 1);
+            var m = r.Mechs[0]; long k = ExtractHud.Key(r, m); string s = ExtractHud.Strip(r, m), u = ExtractHud.Sub(r, m);
+            r.Charge = 0.309f; Assert.AreEqual(k, ExtractHud.Key(r, m), "same percent"); Assert.AreEqual(s, ExtractHud.Strip(r, m)); Assert.AreEqual(u, ExtractHud.Sub(r, m));
+            r.Charge = 0.31f; Assert.AreNotEqual(k, ExtractHud.Key(r, m), "the percent moved");
+            ToPoint(r, 1, 4); Assert.AreNotEqual(ExtractHud.Key(r, r.Mechs[1]), k, "who is inside moved");
+            var a = AtApproach(); Away(a, 0); var am = a.Mechs[0]; long ka = ExtractHud.Key(a, am); string sa = ExtractHud.Strip(a, am);
+            a.DevTeleport(am, am.X + 0.01f, am.Z);
+            if (ExtractHud.WholeMetres(a, am) == int.Parse(sa.Split(' ')[2])) { Assert.AreEqual(ka, ExtractHud.Key(a, am)); Assert.AreEqual(sa, ExtractHud.Strip(a, am)); }
+            a.DevTeleport(am, a.ExtractX + 20f, a.ExtractZ); Assert.AreNotEqual(ka, ExtractHud.Key(a, am), "20 m from the point");
+        }
+
+        [Test]
         public void InTheWaves_TheStripSaysNothing()
         {
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
@@ -58,7 +73,7 @@ namespace Hardlight.Tests
         public void InTheApproach_TheStripGivesTheDistance()
         {
             var r = AtApproach(); Away(r, 0);
-            Assert.AreEqual($"EXTRACTION · {ExtractHud.Metres(r, r.Mechs[0]):0} m", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual($"EXTRACTION · {Mathf.FloorToInt(ExtractHud.Metres(r, r.Mechs[0]) + 0.5f)} m", ExtractHud.Strip(r, r.Mechs[0]));
         }
 
         [Test]
@@ -235,8 +250,9 @@ namespace Hardlight.Tests
         [Test]
         public void TheReport_SaysWhatWasLeftOnTheFloor()
         {
-            Assert.AreEqual("Left on the floor: 12", HlGame.CubesLostLine(12));
-            Assert.IsNull(HlGame.CubesLostLine(0));
+            var tot = new WaveStats();
+            StringAssert.EndsWith("\nLeft on the floor: 12", Hardlight.Runtime.Ui.ReportScreen.Highlights(tot, 0, false, 12));
+            StringAssert.DoesNotContain("Left on the floor", Hardlight.Runtime.Ui.ReportScreen.Highlights(tot, 0, false, 0));
         }
 
         [Test]
