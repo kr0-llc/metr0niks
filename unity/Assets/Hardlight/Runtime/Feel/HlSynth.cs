@@ -196,6 +196,15 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.ChargeDrone: d = DroneLoop(2f); break;
                 case Sfx.ChargeStutter: d = Mix(Blip(0f, 330f), Blip(0.09f, 277f), Blip(0.18f, 220f)); break;
                 case Sfx.ChargeChord: d = Mix(Chord(1.6f, new[] { 262f, 392f, 523f, 659f, 784f }, 0.32f), Sweep(0.5f, 400f, 1600f, 0.2f, false), Thump(0.4f, 50f, 0.8f, 0.4f, 1200f)); break;
+                // co-op (workstream G). Tandem: the partner's Perfect note (TandemCues.NoteA, the root of the Perfect chord) answered a fifth up
+                // (NoteB) TandemCues.NoteGap later, a bright struck note each over a deep thump, with a brass edge on the answer so it cuts through
+                // the fight like a warning does. Revive: a stand-up thud, three rising blips (a machine booting) and a major chord.
+                // Short wallet: two quiet falling blips.
+                case Sfx.Tandem: d = Mix(Thump(0.6f, 44f, 1f, 1f, 2000f), NoiseBurst(0.3f, 0.55f, 4500f, 12f), Note(0f, TandemCues.NoteA, 0.5f, 0.5f),
+                                         Note(TandemCues.NoteGap, TandemCues.NoteB, 0.8f, 0.6f), Horn(0.4f, TandemCues.NoteB * 0.5f, TandemCues.NoteGap)); break;
+                case Sfx.ReviveUp: d = Mix(Thump(0.4f, 52f, 0.9f, 0.5f, 1500f), Sweep(0.35f, 220f, 880f, 0.25f, true), Blip(0f, 523f), Blip(0.07f, 659f), Blip(0.14f, 784f),
+                                           Late(Chord(0.9f, new[] { 523f, 659f, 784f, 1046f }, 0.34f), 0.2f)); break;
+                case Sfx.ReviveShort: d = Mix(Blip(0f, 440f), Blip(0.11f, 330f)); break;
                 default: d = new float[64]; break;
             }
             Normalise(d, 0.92f);
@@ -465,6 +474,27 @@ namespace Hardlight.Runtime.Feel
                 float pad = (Mathf.Sin(2 * Mathf.PI * 110f * t) + 0.7f * Mathf.Sin(2 * Mathf.PI * 165f * t)) * (0.5f + 0.5f * Mathf.Cos(2 * Mathf.PI * k)) * 0.16f;
                 d[i] = thump * 0.9f + pad;
             }
+            return d;
+        }
+
+        // a struck bright note from start: fundamental with a second and third partial, a fast attack and a decay over len
+        static float[] Note(float start, float f, float len, float amp)
+        {
+            var d = Buf(start + len);
+            for (int i = (int)(start * Rate); i < d.Length; i++)
+            {
+                float u = i / (float)Rate - start;
+                float v = Mathf.Sin(2 * Mathf.PI * f * u) + 0.45f * Mathf.Sin(4 * Mathf.PI * f * u) + 0.2f * Mathf.Sin(6 * Mathf.PI * f * u);
+                d[i] = amp * v * Mathf.Exp(-u * 4f / len) * Mathf.Clamp01(u * 1200f);
+            }
+            return d;
+        }
+
+        // the same buffer starting start seconds later
+        static float[] Late(float[] src, float start)
+        {
+            int o = (int)(start * Rate); var d = new float[src.Length + o];
+            Array.Copy(src, 0, d, o, src.Length);
             return d;
         }
 

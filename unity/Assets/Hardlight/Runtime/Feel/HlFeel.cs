@@ -29,6 +29,7 @@ namespace Hardlight.Runtime.Feel
         public RosterFx Roster { get; private set; }
         public GroundTells Tells { get; private set; }
         public CreakFx Creak { get; private set; }
+        public TandemFx Tandem { get; private set; }
         public HlDressing Dressing { get; private set; }
         readonly RateGate gate = new RateGate();
         readonly TellVoices tellVoices = new TellVoices();
@@ -66,6 +67,7 @@ namespace Hardlight.Runtime.Feel
             Roster = gameObject.AddComponent<RosterFx>(); Roster.Init(runner, this);
             Tells = gameObject.AddComponent<GroundTells>(); Tells.Init(runner);
             Creak = gameObject.AddComponent<CreakFx>(); Creak.Init(runner, this);
+            Tandem = gameObject.AddComponent<TandemFx>(); Tandem.Init(runner);
             Dressing = new GameObject("dressing").AddComponent<HlDressing>();
             Dressing.transform.SetParent(transform, false);
             drone = new GameObject("charge drone").AddComponent<AudioSource>();
@@ -83,11 +85,14 @@ namespace Hardlight.Runtime.Feel
         {
             int local = Local;
             knocks.Note(e);
+            Tandem.Note(e);
             int knocker = e.Type == HlEv.KnockImpact ? knocks.Knocker(e.A) : -1;
             var cue = CueFor(e, local, runner.Raid, knocker, tellVoices);
+            bool chained = TandemCues.Chained(runner.TickEvents, e);               // the Perfect half of a Tandem: the Tandem plays in its place
+            if (chained) cue = TandemCues.Absorb(cue);
             bool partner = FeelCues.Partners(e, local, runner.Raid, knocker);
             Hud.Partner = partner;                                                // no stamp, impact frame, edge or toast for it, from any feel piece below
-            try { Play(e, cue, partner); }
+            try { Play(e, cue, partner, chained); }
             finally { Hud.Partner = false; }
         }
 
@@ -98,7 +103,7 @@ namespace Hardlight.Runtime.Feel
         // The mech this machine drives (0 solo and host).
         int Local => runner != null && runner.Raid != null ? Mathf.Clamp(runner.LocalIdx, 0, Mathf.Max(0, runner.Raid.Mechs.Count - 1)) : 0;
 
-        void Play(in HlEvent e, Cue cue, bool partner)
+        void Play(in HlEvent e, Cue cue, bool partner, bool chained = false)
         {
             var raid = runner.Raid;
             Power.OnSim(e);
@@ -137,6 +142,7 @@ namespace Hardlight.Runtime.Feel
                     Bursts.Emit(cue.Burst, at, cue.Count, Aim(raid, e.A), 1.2f);
                     if (partner) break;                                              // a partner's heavy is a thing in the street, not a grade on my screen
                     Audio.StopHum();
+                    if (chained) break;                                              // the Tandem that follows in this tick is the grade, not PERFECT
                     Hud.Stamp(e.G);
                     if (e.G == Grade.Perfect) Hud.Impact();
                     if (e.G != Grade.Miss)
@@ -157,6 +163,12 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.EnemyKilled:
                     Bursts.Floor(at.y - 4f);
                     Bursts.Emit(Burst.Kill, at, cue.Count, Vector3.zero, RosterCues.Big(e.B) ? 1.6f : 1f);
+                    break;
+                case HlEv.Tandem:                                                    // GDD-D98: the full hold on the chained enemy, the impact frame, the stamp and tether
+                    HitStop(cue.HitStop, e.A);
+                    Hud.Impact();
+                    Bursts.Emit(cue.Burst, at, cue.Count, Vector3.zero, 2.2f);
+                    Tandem.Play(e);
                     break;
                 case HlEv.MechHit: Hud.Hurt(cue.Flash); break;
                 case HlEv.DroneTell: Bursts.Emit(Burst.RedCharge, new Vector3(e.X, e.Y, e.Z), 1, Vector3.zero, Mathf.Max(0.15f, e.V)); break;
@@ -250,6 +262,7 @@ namespace Hardlight.Runtime.Feel
                 // a mech's own events play on that mech (A is its index), never on P1 (co-op: P2-P4 deaths burst on P1)
                 case HlEv.MechDead: case HlEv.Dash: case HlEv.Jet: case HlEv.Overheat: case HlEv.Repaired: return new Vector3(e.X, e.Y, e.Z);
                 case HlEv.ExtractOpen: case HlEv.Activated: case HlEv.ChargeStart: return new Vector3(e.X, e.Y, e.Z);      // the extraction point
+                case HlEv.Tandem: case HlEv.Revived: return new Vector3(e.X, e.Y, e.Z);   // the chained enemy's centre; where the revived mech stands up
                 case HlEv.MechHit: case HlEv.RingStart: case HlEv.HeavyDenied: case HlEv.Combo: case HlEv.Cooled: case HlEv.Landed: return MechAt(raid, e.A, local);
                 default:
                     {
@@ -301,7 +314,7 @@ namespace Hardlight.Runtime.Feel
             if (runner.Raid != seenRaid)
             {
                 seenRaid = runner.Raid;
-                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); knocks.Clear(); Audio.StopHum(); tellVoices.Clear(); Audio.StopAll(Sfx.SniperLaser); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); Creak.Clear(); chargeVoice.Clear(); if (drone.isPlaying) drone.Stop(); holdT = 0; easeT = 0; RestoreMech();
+                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); knocks.Clear(); Audio.StopHum(); tellVoices.Clear(); Audio.StopAll(Sfx.SniperLaser); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); Creak.Clear(); Tandem.Clear(); chargeVoice.Clear(); if (drone.isPlaying) drone.Stop(); holdT = 0; easeT = 0; RestoreMech();
                 Dressing.Build(runner.Raid.District, runner.Seed);
                 if (runner.Chase != null) runner.Chase.Pitch = HlLook.StartPitch;
             }

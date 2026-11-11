@@ -32,6 +32,8 @@ namespace Hardlight.Runtime.Feel
         // the extraction point (workstream D, GDD-D101): the beacon lighting, the hold ticks and a let-go, the activation thud into the boss sting,
         // the charge starting, the charge drone (a loop; HlFeel drives its pitch), the stutter when nobody holds the zone, the 100% chord; appended so the earlier indices never move
         BeaconUp, HoldTick, HoldLost, ActivateThud, ChargeUp, ChargeDrone, ChargeStutter, ChargeChord,
+        // co-op revive and Tandem (workstream G, GDD-D98): the two-pilot chord, the reboot of a revived mech, the short-wallet blip; appended so the earlier indices never move
+        Tandem, ReviveUp, ReviveShort,
     }
 
     public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet, RedCharge }
@@ -142,6 +144,8 @@ namespace Hardlight.Runtime.Feel
                                     : new Cue { Sound = Sfx.HoldLost, Volume = 0.3f, Pitch = 1f, Gap = 0.2f };
                 case HlEv.Activated: return new Cue { Sound = Sfx.ActivateThud, Volume = 1f, Pitch = 1f, Burst = Burst.DustRing, Count = 40, Trauma = 0.45f, Punch = -4f, Flash = 0.3f };
                 case HlEv.ChargeStart: return new Cue { Sound = Sfx.ChargeUp, Volume = 0.7f, Pitch = 1f, Punch = -2f };
+                // a Tandem (GDD-D98): the loudest grade in the game, its own two-note chord, the full five-frame hold and the deepest lens punch (TandemFx)
+                case HlEv.Tandem: return TandemCues.For(e);
                 case HlEv.ChargeDone: return new Cue { Sound = Sfx.ChargeChord, Volume = 0.95f, Pitch = 1f, Burst = Burst.Sparks, Count = 30, Trauma = 0.2f, Punch = -5f, Flash = 0.4f };
                 default: return ItemCues.For(e);     // EnemySpawn, Stagger: the drop-in and the tilt read on their own; Pack A's events are in ItemCues
             }
