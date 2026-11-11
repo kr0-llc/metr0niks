@@ -33,7 +33,7 @@ namespace Hardlight.Runtime
         public const float HudBottom = 240f, HudTopLeftW = 540f, HudTopLeftH = 260f;   // px at 1080 p: the strip the hand covers, and the P1 panel's corner (pod arrows keep out of both)
         Image bw;
         RectTransform bossRoot; Image bossFill, bossTrack, bossResist; Text bossResistLabel; Text bossWeak; readonly Image[] bossPip = new Image[3]; float bossShown = -1; int bossPhaseShown = -1;   // the boss bar (QA UX-2)
-        RectTransform tipRoot, abilRoot, pingRoot; bool tipDismissed, tipForce; Image pingCard, netPip; Image abilFill, pingFill; Text abilName, abilState, pingState;
+        RectTransform abilRoot, pingRoot; Image pingCard, netPip; Image abilFill, pingFill; Text abilName, abilState, pingState;
         RectTransform crosshair, comboRoot, titleRoot, endRoot, combatRoot, arrowsRoot;
         RectTransform p1Root, scrapRoot, hintRoot;      // the street HUD pieces the Netsight map hides (QA UX-2)
         Loadout shownLoadout;                           // the footer is built from this loadout (ControlsLine)
@@ -122,9 +122,12 @@ namespace Hardlight.Runtime
             grade = Label(crosshair, "PERFECT!", shout, 72, PInk.Pink, new Vector2(0, -120), 4f);
             grade.rectTransform.localRotation = Quaternion.Euler(0, 0, -6);
 
-            var tip = Img(combatRoot, "Tip", panel, paper, new Vector2(-40, 0), new Vector2(560, 250), new Vector2(1, 0.5f)); tipRoot = tip.rectTransform;
-            { var t = Label(tipRoot, FirstRaidTip.Text, letter, 30, PInk.Ink0, Vector2.zero, 0f); t.rectTransform.sizeDelta = new Vector2(520, 230); t.alignment = TextAnchor.MiddleCenter; t.horizontalOverflow = HorizontalWrapMode.Wrap; }
-            tipRoot.gameObject.SetActive(false);
+            { // the tip card (workstream C1): centred like the crosshair, placed under it by TipCard.Place
+                var tip = Img(combatRoot, "Tip", panel, paper, Vector2.zero, new Vector2(Ui.TipCard.Width, Ui.TipCard.Height), new Vector2(0.5f, 0.5f));
+                var cg = tip.gameObject.AddComponent<CanvasGroup>(); cg.interactable = false; cg.blocksRaycasts = false;
+                var t = Label(tip.rectTransform, "", letter, 30, PInk.Ink0, Vector2.zero, 0f); t.rectTransform.sizeDelta = new Vector2(Ui.TipCard.Width - 40f, Ui.TipCard.Height - 10f); t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                tipCard = new Ui.TipCard(tip.rectTransform, t, cg); tip.gameObject.SetActive(false);
+            }
             // the shoulder active's chip, right of the hand: key, name, cooldown fill and state (only when a part is fitted in the Shoulder slot)
             var ac = Img(combatRoot, "Ability", panel, CardIdle, new Vector2(270, HandY), new Vector2(276, 118), new Vector2(0.5f, 0)); abilRoot = ac.rectTransform; abilRoot.localScale = Vector3.one * HandScale;
             { var kb = Img(abilRoot, "Key", Hardlight.Runtime.Ui.NetsightArt.Disc(), PInk.Ink0, new Vector2(8, -8), new Vector2(34, 34), new Vector2(0, 1)); Label(kb.rectTransform, "Q", shout, 26, Color.white, Vector2.zero, 0f); }
@@ -232,6 +235,7 @@ namespace Hardlight.Runtime
         {
             // a partner's own feedback (their heavy grade, refusals, overheat, combo, casts) never prints on my HUD (kr0, 2026-11-07)
             if (PilotScope.IsOther(e, localIdx) || (e.Type == HlEv.TickBoom && PilotScope.IsOtherB(e, localIdx))) return;
+            if (tips != null) tips.Feed(e); else if (tipBacklog.Count < 64) tipBacklog.Add(e);   // before the first Tick of a raid: replayed when the sequence exists
             switch (e.Type)
             {
                 case HlEv.Heavy:
@@ -243,12 +247,12 @@ namespace Hardlight.Runtime
                 case HlEv.JetDenied: Toast(e.B == 2 ? "Overheated: no jets" : e.B == 1 ? $"Jets cooling: {e.V:0.0} s" : "Jets spent: land first"); refuseFlash = 1f; break;
                 case HlEv.TickBoom: if (!Hardlight.Runtime.Feel.FeelSettings.Reduced) refuseFlash = 1f; break;       // the blast flashes the heat bar
                 case HlEv.BeamOff: if (e.B == 1) Toast("Beam dry: recharging"); break;
-                case HlEv.Extracted: FirstRaidTip.MarkDone(); tipRoot.gameObject.SetActive(false); break;
+                case HlEv.Extracted: FirstRaidTip.MarkDone(); break;
                 case HlEv.Combo: comboPop = 1f; break;
                 case HlEv.SniperLock:                                    // a lock on a point within the hit radius of my mech: an edge mark toward the sniper's eye
                     { float dx = e.X2 - mechAt.x, dy = e.Y2 - mechAt.y, dz = e.Z2 - mechAt.z; if (dx * dx + dy * dy + dz * dz < 9f * HlRoster.SniperHitR * HlRoster.SniperHitR) { lockAt = new Vector3(e.X, e.Y, e.Z); lockT = LockMarkTime; } }
                     break;
-                case HlEv.WaveStart: if (e.A == 1) { tipDismissed = false; tipForce = false; } Toast(e.A == RulesProfile.Default.Waves.Length ? "Final wave" : $"Wave {e.A}"); break;
+                case HlEv.WaveStart: Toast(e.A == RulesProfile.Default.Waves.Length ? "Final wave" : $"Wave {e.A}"); break;
                 case HlEv.WaveCleared: Toast(e.A > RulesProfile.Default.Waves.Length ? "Overtime cleared: extracting" : e.A == RulesProfile.Default.Waves.Length ? "Wave 5 cleared" : $"Wave {e.A} cleared"); break;
                 case HlEv.Overheat: Toast("Overheated: guns locked"); break;
                 case HlEv.EnemySpawn: if (e.V > 0) Toast("Elite walker inbound"); break;
@@ -439,11 +443,8 @@ namespace Hardlight.Runtime
                     bwNext.text = $"{NetsightView.Name((Power)hand[nextI])} in <b>{pts}</b> more  ·  {Mathf.CeilToInt(nextNeed / HlTune.BwDrone)} drones or {Mathf.CeilToInt(nextNeed / HlTune.BwPerfect)} Perfect";
                 }
             }
-            int tipKills = 0; foreach (var mm in r.Mechs) tipKills += mm.Kills;
-            { var kb = Keyboard.current; if (kb != null && kb.hKey.wasPressedThisFrame) { if (tipRoot.gameObject.activeSelf) { tipDismissed = true; tipForce = false; } else { tipDismissed = false; tipForce = true; } } }   // H toggles
+            TickTips(r, m, idx, cam, TipDt >= 0 ? TipDt : dt);
             float bwv0 = m.Bw.Value;
-            bool showTip = r.State == RaidState.Playing && !m.InMap && (tipForce || FirstRaidTip.ShouldShow(tipDismissed, r.Clock, tipKills > 0));
-            if (tipRoot.gameObject.activeSelf != showTip) tipRoot.gameObject.SetActive(showTip);
             { // the R chip: Ping, ready when the meter covers it and the cooldown is over
                 float cost = Bandwidth.Cost(Power.Ping, m.Loadout.NetMkOf((int)Power.Ping), m.Stats.Uplink); bool okBw = bwv0 + 1e-4f >= cost, okCd = m.PingCd <= 0, ready = okBw && okCd;
                 pingState.text = !okCd ? $"cooling {m.PingCd:0.0} s" : okBw ? "READY  " + cost.ToString("0") : $"need {Mathf.CeilToInt(cost - bwv0)} more";
@@ -470,6 +471,61 @@ namespace Hardlight.Runtime
             help.gameObject.SetActive(!open); wave.gameObject.SetActive(!open);          // the map's frame carries the wave and the hint strip
             crosshair.gameObject.SetActive(!open);
             if (Partner != null) Partner.Tick(r, idx, cam);
+        }
+
+        // ---- first-raid tips (workstream C1): TipSequence decides, TipCard draws under the crosshair, hidden while the map is open
+        TipSequence tips; Raid tipRaid; Ui.TipCard tipCard; Vector3 tipLast; bool tipLastSet, tipMapWas; readonly List<HlEvent> tipBacklog = new List<HlEvent>(); readonly List<Vector2> tipEnemies = new List<Vector2>();
+        public string TipNow => tips?.Current;                     // tests: what the sequence says now
+        public bool TipDrawn => tipCard != null && tipCard.Visible;
+        public string TipShown => tipCard?.Shown;
+        public TipSequence Tips => tips;
+        public float TipDt = -1;                                     // tests: a fixed frame time for the tip clock (EditMode has no deltaTime)
+        public void TipsRestart_ForTest() { tipRaid = null; }   // tests: build the sequence again with the settings as they are now
+
+        void TickTips(Raid r, Mech m, int idx, Camera cam, float dt)
+        {
+            if (!ReferenceEquals(r, tipRaid)) { tipRaid = r; tips = new TipSequence(m.Loadout, idx, TipSettings.Show, FirstRaidTip.Done, TipSettings.SeenSet(), TipSettings.MarkSeen); tipLastSet = false; tipMapWas = false; foreach (var ev in tipBacklog) tips.Feed(ev); tipBacklog.Clear(); }
+            tips.Enabled = TipSettings.Show;
+            bool playing = r.State == RaidState.Playing;
+            { var kb = Keyboard.current; if (kb != null && kb.hKey.wasPressedThisFrame) tips.Hide(); }   // H hides the tips for the rest of the raid
+            if (playing)
+            {
+                var now = new Vector3(m.X, 0, m.Z);
+                if (tipLastSet) tips.Moved((now - tipLast).magnitude);
+                tipLast = now; tipLastSet = true;
+                if (m.InMap && !tipMapWas) tips.NetsightOpened();
+                if (KeysLive) tips.Tick(dt);
+                if (!m.InMap && tips.Enabled && !tips.Hidden && !tips.CurrentIsCard && EliteInView(r, cam)) tips.EliteSeen();
+            }
+            tipMapWas = m.InMap;
+            tipEnemies.Clear();
+            string cur = tips.Enabled && playing && !m.InMap ? tips.Current : null;
+            if (cur != null) CollectEnemyPoints(r, cam);
+            var cross = crosshair.anchoredPosition;
+            float floorY = -((RectTransform)transform).rect.height * 0.5f + HudBottom * 0.5f + Ui.TipCard.Height * 0.5f;
+            if (tipCard.Tick(cur, !tips.Enabled || tips.Hidden || m.InMap || !playing, dt, cross, tipEnemies, floorY)) Feel.UiSfx.Play(Feel.Sfx.TipChime);
+        }
+
+        static bool EliteInView(Raid r, Camera cam)
+        {
+            foreach (var en in r.Enemies)
+            {
+                if (!en.Alive || !en.Elite || en.Dropping) continue;
+                var v = cam.WorldToViewportPoint(new Vector3(en.X, en.Y, en.Z));
+                if (v.z > 0 && v.x > 0.05f && v.x < 0.95f && v.y > 0.05f && v.y < 0.95f) return true;
+            }
+            return false;
+        }
+
+        void CollectEnemyPoints(Raid r, Camera cam)
+        {
+            var rt = (RectTransform)transform;
+            foreach (var en in r.Enemies)
+            {
+                if (!en.Alive) continue;
+                var sp = cam.WorldToScreenPoint(new Vector3(en.X, en.Y + en.H * 0.5f, en.Z));
+                if (sp.z > 0 && RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, sp, null, out var lp)) tipEnemies.Add(lp);
+            }
         }
 
         // The sniper-lock edge mark: a red ring pinned to the screen edge toward the sniper, pulsing for LockMarkTime after the lock.

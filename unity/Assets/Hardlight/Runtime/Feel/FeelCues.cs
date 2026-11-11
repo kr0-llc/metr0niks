@@ -27,6 +27,8 @@ namespace Hardlight.Runtime.Feel
         OffDown, FallWhine, Reboot, BossResist,
         // Readable threats (workstream B): the walker's ram wind-up, the Bulwark's bash wind-up, the sniper's laser going dark; appended so the earlier indices never move
         RamWindup, BashWind, SniperDrop,
+        // first-raid tips (workstream C1): the soft chime when a tip card appears; appended so the earlier indices never move
+        TipChime,
     }
 
     public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet, RedCharge }

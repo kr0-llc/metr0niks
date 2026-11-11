@@ -123,6 +123,7 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.NetIn: d = Mix(NoiseBurst(0.35f, 0.6f, 900f, 3f, true), Sweep(0.35f, 150f, 700f, 0.3f, false)); break;
                 case Sfx.NetOut: d = Mix(NoiseBurst(0.3f, 0.6f, 1800f, 5f), Sweep(0.3f, 700f, 160f, 0.3f, true)); break;
                 case Sfx.UiClick: d = Mix(Tone(0.05f, 1200f, 0.4f, 70f), Thump(0.06f, 200f, 0.5f, 0.3f, 3000f)); break;
+                case Sfx.TipChime: d = Mix(Tone(0.28f, 880f, 0.22f, 9f), Tone(0.34f, 1319f, 0.16f, 8f)); break;
                 case Sfx.UiConfirm: d = Chord(0.22f, new[] { 784f, 1175f }, 0.4f); break;
                 case Sfx.UiHover: d = Tone(0.03f, 1800f, 0.2f, 120f); break;
                 case Sfx.PodTake: d = Mix(Chord(0.4f, new[] { 659f, 880f, 1319f }, 0.35f), Thump(0.12f, 120f, 0.5f, 0.2f, 2500f)); break;
