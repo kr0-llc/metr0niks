@@ -62,6 +62,12 @@ namespace Hardlight.Runtime.Feel
                     return new Cue { Sound = Sfx.BossRoar, Volume = 0.7f, Pitch = 1.3f, Burst = Burst.DustRing, Count = 16, Trauma = 0.2f, World = true };
                 case HlEv.BossDown:
                     return new Cue { Sound = Sfx.BossDown, Volume = 1f, Pitch = 1f, Burst = Burst.Kill, Count = 120, Trauma = 0.9f, HitStop = 0.08f, Punch = -8f, Flash = 0.8f, World = true };
+                // co-op revive (workstream G): the down mech reboots beside its payer, a moment on both screens (a rising reboot into a
+                // chord, a column of sparks, a small shake); a short wallet is one quiet falling blip, a note, never an alarm
+                case HlEv.Revived:
+                    return new Cue { Sound = Sfx.ReviveUp, Volume = 0.95f, Pitch = 1f, Burst = Burst.Sparks, Count = 36, Trauma = 0.15f, World = true };
+                case HlEv.ReviveShort:
+                    return new Cue { Sound = Sfx.ReviveShort, Volume = 0.45f, Pitch = 1f, Gap = 0.5f };
                 default: return default;
             }
         }

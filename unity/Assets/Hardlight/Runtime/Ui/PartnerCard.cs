@@ -9,6 +9,8 @@ namespace Hardlight.Runtime.Ui
     // The partner on the HUD in a networked raid: a small card (frame cyan for the guest, orange for the host; the local
     // pilot is "you") with armour, heat and ATB, the ping, an edge arrow with the distance when they are off screen, and a
     // cyan tag over their mech while they hold Netsight. View only: it reads the Raid and never changes it.
+    // Co-op revive (G): while the partner is down the card swaps its bars for the price and my wallet; while I am down a banner over
+    // the screen says whom I watch and what brings me back ("DOWN · WATCHING kr0 · REVIVE AT WAVE END: 44 SCRAP (HAS 31)").
     public sealed class PartnerCard : MonoBehaviour
     {
         public static readonly Color Guest = PInk.Cyan, Host = PInk.Orange;
@@ -16,7 +18,10 @@ namespace Hardlight.Runtime.Ui
 
         // set by the game from the feed
         public string[] Names = new string[0]; public int[] Pings = new int[0];
-        Image frame, armor, heat, atb, arrow; Text title, state, dist, tag; RectTransform root, canvas;
+        Image frame, armor, heat, atb, arrow; Text title, state, dist, tag, revive, banner; RectTransform root, canvas, bars;
+        long shownKey = long.MinValue, bannerKey = long.MinValue;
+        public string BannerText => banner != null && banner.gameObject.activeSelf ? banner.text : "";   // tests read what the screen says
+        public string CardLine => revive != null && revive.gameObject.activeSelf ? revive.text : "";
 
         public static PartnerCard Create(Transform parent)
         {
@@ -33,13 +38,42 @@ namespace Hardlight.Runtime.Ui
             frame = HlUi.Img(card.rectTransform, "Frame", HlUi.Border, Guest, Vector2.zero, Vector2.zero, new Vector2(0, 0));
             frame.rectTransform.anchorMin = Vector2.zero; frame.rectTransform.anchorMax = Vector2.one; frame.rectTransform.sizeDelta = new Vector2(8, 8);
             title = HlUi.Label(card.rectTransform, "", 30, HlUi.Ink0, new Vector2(0, 56), new Vector2(440, 40), TextAnchor.MiddleLeft);
-            armor = Mini(card.rectTransform, "ARM", PInk.Pink, 18); heat = Mini(card.rectTransform, "HEAT", PInk.Pink, -14); atb = Mini(card.rectTransform, "HVY", PInk.Cyan, -46);
+            bars = HlUi.Node(card.rectTransform, "Bars");
+            armor = Mini(bars, "ARM", PInk.Pink, 18); heat = Mini(bars, "HEAT", PInk.Pink, -14); atb = Mini(bars, "HVY", PInk.Cyan, -46);
+            revive = HlUi.Label(card.rectTransform, "", 26, HlUi.Ink0, new Vector2(0, -14), new Vector2(440, 80), TextAnchor.MiddleLeft);
+            revive.gameObject.SetActive(false);
+            banner = HlUi.Label(root, "", 38, PInk.Pink, new Vector2(0, 440), new Vector2(1700, 56), TextAnchor.MiddleCenter, true, 3f);
+            banner.gameObject.SetActive(false);
             state = HlUi.Label(card.rectTransform, "", 24, PInk.Pink, new Vector2(150, 56), new Vector2(160, 40), TextAnchor.MiddleRight);
             arrow = HlUi.Img(root, "EdgeArrow", HlUi.Ring, Guest, Vector2.zero, new Vector2(46, 46), new Vector2(0.5f, 0.5f));
             dist = HlUi.Label(arrow.rectTransform, "", 26, Guest, new Vector2(0, -38), new Vector2(120, 34), TextAnchor.MiddleCenter, true, 2f);
             tag = HlUi.Label(root, "NETSIGHT", 34, PInk.Cyan, Vector2.zero, new Vector2(260, 44), TextAnchor.MiddleCenter, true, 3f);
             arrow.gameObject.SetActive(false); tag.gameObject.SetActive(false); card.gameObject.SetActive(false);
             card.name = "PartnerCardPanel";
+        }
+
+        // The down partner's price on the card, and my own down banner. The strings are rebuilt only when a number in them changes.
+        void TickRevive(Raid r, int local, int p, bool partnerDown, string partnerName)
+        {
+            var when = ReviveText.When(r);
+            int price = Revive.Price(r.Rules, r.LevelNo);
+            var me = r.Mechs[local];
+            if (bars.gameObject.activeSelf == partnerDown) bars.gameObject.SetActive(!partnerDown);
+            if (revive.gameObject.activeSelf != partnerDown) revive.gameObject.SetActive(partnerDown);
+            if (partnerDown)
+            {
+                long key = ((long)when * 100000 + price) * 1000000 + me.Scrap;
+                if (key != shownKey) { shownKey = key; revive.text = ReviveText.Card(when, price, me.Scrap); }
+            }
+            int watch = Spectate.Target(r, local);
+            bool down = watch != local;
+            if (banner.gameObject.activeSelf != down) banner.gameObject.SetActive(down);
+            if (down)
+            {
+                int has = r.Mechs[watch].Scrap;
+                long key = (((long)when * 8 + watch) * 100000 + price) * 1000000 + has;
+                if (key != bannerKey) { bannerKey = key; banner.text = ReviveText.Banner(watch == p ? partnerName : "Pilot " + (watch + 1), when, price, has); }
+            }
         }
 
         Image Mini(RectTransform parent, string label, Color c, float y)
@@ -57,7 +91,7 @@ namespace Hardlight.Runtime.Ui
             int p = -1;
             for (int i = 0; i < r.Mechs.Count; i++) if (i != local) { p = i; break; }
             var cardGo = transform.Find("Card"); if (cardGo != null) cardGo.gameObject.SetActive(p >= 0);
-            if (p < 0) { arrow.gameObject.SetActive(false); tag.gameObject.SetActive(false); return; }
+            if (p < 0) { arrow.gameObject.SetActive(false); tag.gameObject.SetActive(false); banner.gameObject.SetActive(false); return; }
             var m = r.Mechs[p]; var col = SlotColour(p);
             frame.color = col;
             string name = p < Names.Length && !string.IsNullOrEmpty(Names[p]) ? Names[p] : "Pilot " + (p + 1);
@@ -66,6 +100,7 @@ namespace Hardlight.Runtime.Ui
             armor.fillAmount = m.MaxArmor > 0 ? m.Armor / m.MaxArmor : 0; heat.fillAmount = m.Heat / 100f; atb.fillAmount = m.Atb / RulesProfile.Default.AtbFill;
             heat.color = m.Over > 0 ? PInk.Orange : PInk.Pink;
             state.text = m.Dead ? "DOWN" : m.Over > 0 ? "OVERHEAT" : "";
+            TickRevive(r, local, p, m.Dead, name);
             // off screen: an edge arrow with the distance; on screen: nothing (the mech is there)
             var me = r.Mechs[local];
             var vp = cam.WorldToViewportPoint(new Vector3(m.X, m.Y + 4f, m.Z));

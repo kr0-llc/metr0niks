@@ -73,8 +73,26 @@ namespace Hardlight.Runtime
             title.Show(false); briefing.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
             run.CameraFree = false; run.Paused = false;
             run.Hud.Partner.Names = Names(feed);
+            run.SimEvent -= CoopEvent; run.SimEvent += CoopEvent;   // the revive lines (G)
             if (feed.IsHost) Link.Session.LockRoom();      // the room is locked and unlisted once the raid starts
             if (!Application.isBatchMode) Cursor.lockState = CursorLockMode.Locked;
+        }
+
+        // Co-op revive (G): a line for every pilot when a down mech is revived or the wallet is short, as a toast in the net overlay.
+        void CoopEvent(Hardlight.Sim.HlEvent e)
+        {
+            if (Link == null || !run.NetLive || (e.Type != Hardlight.Sim.HlEv.Revived && e.Type != Hardlight.Sim.HlEv.ReviveShort)) return;
+            int me = run.LocalIdx;
+            string line = e.Type == Hardlight.Sim.HlEv.Revived
+                ? ReviveText.Revived(e, me, PilotLabel(e.A), PilotLabel(e.B))
+                : ReviveText.Short(e, me, PilotLabel(e.A), ReviveText.When(run.Raid));
+            Link.Toasts.Push(line, NetLink.Now, e.Type == Hardlight.Sim.HlEv.ReviveShort);
+        }
+
+        string PilotLabel(int slot)
+        {
+            var n = run.Hud.Partner.Names;
+            return slot >= 0 && slot < n.Length && !string.IsNullOrEmpty(n[slot]) ? n[slot] : "Pilot " + (slot + 1);
         }
 
         static string[] Names(INetFeed feed) { var n = new string[feed.Pilots.Count]; for (int i = 0; i < n.Length; i++) n[i] = feed.Pilots[i].Name; return n; }

@@ -47,6 +47,13 @@ namespace Hardlight.Runtime.Feel
         public static bool HoldsFrame(HlEv t) => t == HlEv.ShieldBreak || t == HlEv.BossSlam || t == HlEv.BossDown;
     }
 
+    // The revive's numbers (workstream G): a column of sparks and, on the revived pilot's screen, a small punch in.
+    public static class ReviveLook
+    {
+        public const int Sparks = 30;
+        public const float Punch = -3f;
+    }
+
     // Draws the extras: red clamp pulses, spark arcs, a speed-line trail along the sniper's leap, pillar dust for the boss's slam.
     public sealed class RosterFx : MonoBehaviour
     {
@@ -88,6 +95,14 @@ namespace Hardlight.Runtime.Feel
                     break;
                 case HlEv.BossDown:
                     feel.Bursts.Emit(Burst.Kill, at + Vector3.up * 6f, 60, Vector3.zero, 2.6f);
+                    break;
+                case HlEv.Revived:
+                    // the reboot: a column of sparks in the revived pilot's colour and a dust ring at its feet, on both screens; the
+                    // revived pilot's own screen also gets the impact frame and a small lens punch (it is their moment)
+                    feel.Bursts.Floor(at.y - 0.5f);
+                    feel.Bursts.Emit(Burst.Sparks, at + Vector3.up * 2f, ReviveLook.Sparks, Vector3.up, 2f, Hardlight.Runtime.Ui.PartnerCard.SlotColour(e.A));
+                    feel.Bursts.Emit(Burst.DustRing, at, 16, Vector3.zero, 3f);
+                    if (e.A == runner.LocalIdx) { feel.Hud.Impact(); feel.CameraFx.Punch(ReviveLook.Punch); }
                     break;
             }
         }
