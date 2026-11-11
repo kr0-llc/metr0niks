@@ -19,6 +19,7 @@ namespace Hardlight.Tests
                 Assert.AreNotEqual(Sfx.None, FeelCues.For(Ev(t, 1)).Sound, t.ToString());
             Assert.AreNotEqual(Sfx.None, FeelCues.For(Ev(HlEv.SniperTell, 0)).Sound, "the laser coming on is heard");
             Assert.AreEqual(Sfx.SniperLaser, FeelCues.For(Ev(HlEv.SniperTell, 1)).Stop, "a cancelled laser cuts its tone");
+            Assert.AreEqual(Sfx.SniperDrop, FeelCues.For(Ev(HlEv.SniperTell, 1)).Sound, "and plays one short falling blip");
             Assert.AreEqual(Sfx.None, FeelCues.For(Ev(HlEv.BossPhase, 1)).Sound, "phase 1 is just the landing; the new phases are heard");
             Assert.AreNotEqual(Sfx.None, FeelCues.For(Ev(HlEv.BossPhase, 2)).Sound);
         }

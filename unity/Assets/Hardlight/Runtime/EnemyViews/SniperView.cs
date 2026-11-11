@@ -42,7 +42,7 @@ namespace Hardlight.Runtime
 
         EnemyView host; Transform root, hips, head, gun, lamp; float baseScale, landT, drop, aimW, slump; bool wasAir;
         readonly Transform[] thigh = new Transform[2], shin = new Transform[2], foot = new Transform[2], upper = new Transform[2], fore = new Transform[2];
-        LineRenderer beam, ring;
+        LineRenderer beam, ring; Material ringMat;
 
         public static SniperView Attach(EnemyView host, Enemy e)
         {
@@ -143,7 +143,7 @@ namespace Hardlight.Runtime
             beam = RosterLook.Line(transform, "laser", 0.1f);
             ring = RosterLook.Line(transform, "lock ring", 0.2f, 28, true);
             var over = HlShaderRefs.Find("Hardlight/NetMark");                                         // flat red drawn over the district, so a deck above the mech does not hide the ring
-            if (over != null) ring.sharedMaterial = new Material(over) { name = "sniper ring over", color = RosterLook.Laser };
+            if (over != null) ring.sharedMaterial = ringMat = new Material(over) { name = "sniper ring over", color = RosterLook.Laser };
         }
 
         // Crouch, leap, land: the hips sink before the leap (the tell), the feet tuck in the air, the landing sinks and recovers.
@@ -162,12 +162,22 @@ namespace Hardlight.Runtime
             root.localScale = new Vector3(baseScale / Mathf.Sqrt(stretch), baseScale * stretch, baseScale / Mathf.Sqrt(stretch));
         }
 
-        void LateUpdate()
+        void LateUpdate() => Pose();
+
+        // The ring is on the ground through the whole wind-up (tracking and locked), not only once locked (QA-3).
+        public static bool Winding(Enemy e) => e.Wind > 0 && !e.Dropping && e.State != EState.Jump && e.Off <= 0f;
+        public bool RingShown => ring != null && ring.gameObject.activeSelf;
+        public bool BeamShown => beam != null && beam.gameObject.activeSelf;
+
+        void OnDestroy() { if (ringMat != null) { if (Application.isPlaying) Destroy(ringMat); else DestroyImmediate(ringMat); } }
+
+        // One frame of the pose from the sim's last state (LateUpdate; the tests call it directly).
+        public void Pose()
         {
             var e = host.Last; if (e == null) return;
             lamp.localScale = Vector3.one * (0.08f + 0.03f * Mathf.Sin(Time.time * 3f + e.Id));
             Leap(e, out bool air);
-            bool winding = e.Wind > 0 && !e.Dropping && e.State != EState.Jump && e.Off <= 0f;
+            bool winding = Winding(e);
             bool locked = winding && e.Wind <= HlRoster.SniperLockAt;
             slump = Mathf.MoveTowards(slump, e.Off > 0f ? 1f : 0f, Time.deltaTime * 3f);
             aimW = Mathf.MoveTowards(aimW, winding ? 1f : 0f, Time.deltaTime * 5f);

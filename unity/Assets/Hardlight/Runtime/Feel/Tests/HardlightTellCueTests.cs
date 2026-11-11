@@ -136,6 +136,67 @@ namespace Hardlight.Tests
             Assert.AreEqual(Sfx.None, v.Filter(off, FeelCues.For(off)).Stop, "already cut");
         }
 
+        // ---- review round 1: a tell interrupted by a Blackout (Raid.reboot ends it with no strike event)
+
+        [TestCase(HlEv.WalkerTell)]
+        [TestCase(HlEv.BulwarkTell)]
+        [TestCase(HlEv.SniperTell)]
+        public void ATellInterruptedByAReboot_IsVoicedAgainOnTheNextTell(HlEv kind)
+        {
+            var v = new TellVoices(); var tell = Ev(kind);
+            Assert.AreNotEqual(Sfx.None, v.Filter(tell, FeelCues.For(tell)).Sound);
+            var on = Ev(HlEv.EnemyOn); v.Filter(on, FeelCues.For(on));
+            Assert.AreNotEqual(Sfx.None, v.Filter(tell, FeelCues.For(tell)).Sound, "the reboot closed the tell");
+        }
+
+        [Test]
+        public void AKilledEnemysTellIsClosedToo()
+        {
+            var v = new TellVoices(); var tell = Ev(HlEv.WalkerTell);
+            v.Filter(tell, FeelCues.For(tell));
+            var dead = Ev(HlEv.EnemyKilled); v.Filter(dead, FeelCues.For(dead));
+            Assert.IsFalse(v.Active(HlEv.WalkerTell, 7));
+        }
+
+        [Test]
+        public void ASniperShutOffWithItsLaserRunning_CutsTheTone()
+        {
+            var v = new TellVoices(); var tell = Ev(HlEv.SniperTell, 7, 0);
+            v.Filter(tell, FeelCues.For(tell));
+            var off = Ev(HlEv.EnemyOff);
+            Assert.AreEqual(Sfx.SniperLaser, v.Filter(off, FeelCues.For(off)).Stop);
+            Assert.AreEqual(Sfx.None, v.Filter(off, FeelCues.For(off)).Stop, "nothing left to cut");
+        }
+
+        [Test]
+        public void ACancelWithNoLaserRunningPlaysNoDropBlip()
+        {
+            var v = new TellVoices(); var on = Ev(HlEv.SniperTell, 7, 0); var off = Ev(HlEv.SniperTell, 7, 1);
+            v.Filter(on, FeelCues.For(on));
+            Assert.AreEqual(Sfx.SniperDrop, v.Filter(off, FeelCues.For(off)).Sound, "the laser goes dark");
+            Assert.AreEqual(Sfx.None, v.Filter(off, FeelCues.For(off)).Sound, "no tone was running");
+        }
+
+        [Test]
+        public void TheBossWalkerTellAddsNoShake()
+        {
+            var raid = new Raid(HlTune.Seed, 1, waves: false);
+            raid.Enemies.Add(new Enemy { Id = 900, Kind = EnemyKind.Boss, Alive = true });
+            Assert.AreEqual(0f, FeelCues.For(Ev(HlEv.WalkerTell, 900), 0, raid).Trauma, "the boss shakes on its own BossTell");
+        }
+
+        [Test]
+        public void HlFeelRoutesTellCuesThroughTheLedger()
+        {
+            var v = new TellVoices(); var raid = new Raid(HlTune.Seed, 1, waves: false);
+            raid.Enemies.Add(new Enemy { Id = 7, Kind = EnemyKind.Walker, Alive = true });
+            var tell = Ev(HlEv.WalkerTell);
+            Assert.AreEqual(Sfx.RamWindup, HlFeel.CueFor(tell, 0, raid, -1, v).Sound);
+            Assert.AreEqual(Sfx.None, HlFeel.CueFor(tell, 0, raid, -1, v).Sound, "the repeat is silent");
+            HlFeel.CueFor(Ev(HlEv.EnemyOn), 0, raid, -1, v);
+            Assert.AreEqual(Sfx.RamWindup, HlFeel.CueFor(tell, 0, raid, -1, v).Sound, "voiced again after the reboot");
+        }
+
         [Test]
         public void TheAudioCutClearsOnlyTheNamedSound()
         {

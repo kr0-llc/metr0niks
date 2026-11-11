@@ -23,11 +23,11 @@ namespace Hardlight.Runtime.Feel
         {
             public GameObject Go; public LineRenderer Line; public MeshRenderer Shade; public Material Mat;
             public float Age, Life; public Color Colour; public float Fill; public bool Creak;
-            public Enemy Who; public Mode How; public Vector2 Facing; public Mesh Sector;
+            public Enemy Who; public Mode How; public Vector2 Facing; public Mesh Sector; public Vector3[] Verts; public float Len;
         }
         public enum Mode { Ring, Lane, Arc }
         static readonly Vector3[] laneBuf = new Vector3[4];
-        static readonly Vector3[] arcBuf = new Vector3[ArcSegments + 2];
+        static int[] fanTris;
         public const int ArcSegments = 16;
         public const float LaneLift = 0.2f;
         HlRunner runner; Shader sprite;
@@ -37,6 +37,7 @@ namespace Hardlight.Runtime.Feel
         public int Active => live.Count;
         public int Lanes => Count(Mode.Lane);
         public int Arcs => Count(Mode.Arc);
+        public int Rings => Count(Mode.Ring);
         int Count(Mode m) { int n = 0; foreach (var t in live) if (t.How == m) n++; return n; }
         // The unit direction (x, z) an enemy's live arc is drawn facing, for the tests.
         public bool TryFacing(Enemy who, out Vector2 facing)
@@ -44,11 +45,25 @@ namespace Hardlight.Runtime.Feel
             foreach (var t in live) if (t.Who == who && t.How == Mode.Arc) { facing = t.Facing; return true; }
             facing = default; return false;
         }
+        // The length of an enemy's live ram lane, for the tests.
+        public bool TryLength(Enemy who, out float len)
+        {
+            foreach (var t in live) if (t.Who == who && t.How == Mode.Lane) { len = t.Len; return true; }
+            len = 0f; return false;
+        }
         public bool Tracks(Enemy who, Mode how) { foreach (var t in live) if (t.Who == who && t.How == how) return true; return false; }
 
         // ---- the shapes (pure; tested)
-        // The ram's length: how far a walker runs in one charge.
-        public static float RamLength => HlTune.WalkerChargeSpeed * HlTune.WalkerCharge;
+        // The ram's length: how far a walker runs in one charge (the default tune; the live lane uses RamLengthAt(raid.Move.WalkerChargeSpeed)).
+        public static float RamLength => RamLengthAt(HlTune.WalkerChargeSpeed);
+        public static float RamLengthAt(float chargeSpeed) => chargeSpeed * HlTune.WalkerCharge;
+        // The ram stops at a wall (the sim ends the run when the body is blocked): the lane is cut where a ray at the sim's ram height meets one.
+        public static float ClipToWall(District d, float x, float y, float z, float cx, float cz, float len)
+        {
+            if (d == null) return len;
+            float l = Mathf.Sqrt(cx * cx + cz * cz); if (l < 1e-5f) return len;
+            return d.Ray(x, y + 2f, z, cx / l, 0f, cz / l, len, out _, out _, out _, out float hit) ? Mathf.Min(len, hit) : len;
+        }
         // The four corners of a lane from o along (cx, cz), len long and 2 * halfW wide.
         public static void LaneCorners(Vector3 o, float cx, float cz, float halfW, float len, Vector3[] c)
         {
@@ -97,9 +112,16 @@ namespace Hardlight.Runtime.Feel
 
         static Enemy Find(Raid raid, int id) { foreach (var b in raid.Enemies) if (b.Id == id && b.Alive) return b; return null; }
 
+        // A boss slam ring (a ring that is not a creak shade) is never the one pushed out: the oldest other tell goes first.
+        static bool Keep(Tell t) => t.How == Mode.Ring && !t.Creak;
+
         Tell Take()
         {
-            if (live.Count >= MaxTells) { Release(live[0]); live.RemoveAt(0); }
+            if (live.Count >= MaxTells)
+            {
+                int k = 0; for (int i = 0; i < live.Count; i++) if (!Keep(live[i])) { k = i; break; }
+                Release(live[k]); live.RemoveAt(k);
+            }
             Tell t;
             if (free.Count > 0) t = free.Pop();
             else
@@ -153,6 +175,7 @@ namespace Hardlight.Runtime.Feel
         // The ram lane: a red strip along the charge line, the walker's hit width, from the walker to the end of the run.
         void AddLane(Raid raid, Enemy w)
         {
+            if (Tracks(w, Mode.Lane)) return;                                    // a tell delivered twice (a resim, a replayed frame) draws one lane
             var t = Take(); t.Who = w; t.How = Mode.Lane; t.Life = HlTune.WalkerTell + HlTune.WalkerCharge + 0.2f; t.Colour = SlamRed; t.Fill = 0.5f; t.Creak = false;
             t.Facing = new Vector2(w.Cx, w.Cz);
             t.Shade.gameObject.SetActive(true); t.Line.enabled = true; t.Line.positionCount = 4; t.Line.widthMultiplier = 0.4f;
@@ -164,8 +187,9 @@ namespace Hardlight.Runtime.Feel
             var w = t.Who; float halfW = w.R + raid.Move.MechRadius + 0.3f;
             float done = w.State == EState.Charge ? Mathf.Clamp01((HlTune.WalkerCharge - w.T) / HlTune.WalkerCharge) : 0f;   // the strip is the run still to come
             var o = new Vector3(w.X, w.Y + LaneLift, w.Z) ;
-            float len = RamLength * (1f - done);
+            float len = ClipToWall(raid.District, w.X, w.Y, w.Z, t.Facing.x, t.Facing.y, RamLengthAt(raid.Move.WalkerChargeSpeed) * (1f - done));
             // anchored on where the walker stood at the tell, so it shortens behind the walker as it runs: start at the walker, end where the run ends
+            t.Len = len;
             LaneCorners(o, t.Facing.x, t.Facing.y, halfW, Mathf.Max(0.5f, len), laneBuf);
             for (int i = 0; i < 4; i++) t.Line.SetPosition(i, laneBuf[i]);
             var mid = (laneBuf[0] + laneBuf[2]) * 0.5f; var f = new Vector3(t.Facing.x, 0, t.Facing.y);
@@ -176,8 +200,9 @@ namespace Hardlight.Runtime.Feel
         // The bash fan: the shield's arc out to the blow's reach, redrawn each frame on the Bulwark's heading.
         void AddArc(Enemy b)
         {
+            if (Tracks(b, Mode.Arc)) return;
             var t = Take(); t.Who = b; t.How = Mode.Arc; t.Life = HlRoster.BashTell + 0.2f; t.Colour = SlamRed; t.Fill = 0.45f; t.Creak = false;
-            if (t.Sector == null) { t.Sector = new Mesh { name = "ground tell fan" }; t.Sector.MarkDynamic(); }
+            if (t.Sector == null) { t.Sector = new Mesh { name = "ground tell fan" }; t.Sector.MarkDynamic(); t.Verts = new Vector3[ArcSegments + 2]; }
             t.Shade.GetComponent<MeshFilter>().sharedMesh = t.Sector;
             t.Shade.gameObject.SetActive(true); t.Line.enabled = true; t.Line.positionCount = ArcSegments + 2; t.Line.widthMultiplier = 0.4f;
             t.Shade.transform.position = Vector3.zero; t.Shade.transform.rotation = Quaternion.identity; t.Shade.transform.localScale = Vector3.one;
@@ -187,18 +212,21 @@ namespace Hardlight.Runtime.Feel
         void PlaceArc(Tell t)
         {
             var b = t.Who; var o = new Vector3(b.X, b.Y + LaneLift, b.Z);
-            ArcPoints(o, b.Head, HlRoster.BashHitR, HlRoster.ShieldHalfAngle, arcBuf);
+            var v = t.Verts;                                                     // the tell's own buffer, reused every frame (no per-frame garbage)
+            ArcPoints(o, b.Head, HlRoster.BashHitR, HlRoster.ShieldHalfAngle, v);
             t.Facing = new Vector2(Mathf.Sin(b.Head), Mathf.Cos(b.Head));
-            for (int i = 0; i < arcBuf.Length; i++) t.Line.SetPosition(i, arcBuf[i]);
+            t.Line.SetPositions(v);
             var m = t.Sector;
-            if (m.vertexCount != arcBuf.Length)
+            if (m.vertexCount != v.Length)
             {
-                m.Clear(); m.vertices = (Vector3[])arcBuf.Clone();
-                var tr = new int[ArcSegments * 3 * 2];
-                for (int i = 0; i < ArcSegments; i++) { tr[i * 6] = 0; tr[i * 6 + 1] = i + 1; tr[i * 6 + 2] = i + 2; tr[i * 6 + 3] = 0; tr[i * 6 + 4] = i + 2; tr[i * 6 + 5] = i + 1; }
-                m.triangles = tr;
+                if (fanTris == null)
+                {
+                    fanTris = new int[ArcSegments * 3 * 2];
+                    for (int i = 0; i < ArcSegments; i++) { fanTris[i * 6] = 0; fanTris[i * 6 + 1] = i + 1; fanTris[i * 6 + 2] = i + 2; fanTris[i * 6 + 3] = 0; fanTris[i * 6 + 4] = i + 2; fanTris[i * 6 + 5] = i + 1; }
+                }
+                m.Clear(); m.SetVertices(v); m.triangles = fanTris;
             }
-            else m.vertices = (Vector3[])arcBuf.Clone();
+            else m.SetVertices(v);
             m.RecalculateBounds();
         }
 
@@ -212,6 +240,23 @@ namespace Hardlight.Runtime.Feel
         }
 
         void Release(Tell t) { t.Go.SetActive(false); free.Push(t); }
+
+        // The pool owns its materials and meshes: destroy them with the component (views are rebuilt per raid).
+        void OnDestroy()
+        {
+            foreach (var t in live) Drop(t);
+            foreach (var t in free) Drop(t);
+            live.Clear(); free.Clear();
+            if (quad != null) Kill(quad);
+            quad = null;
+        }
+        static void Drop(Tell t)
+        {
+            if (t.Mat != null) Kill(t.Mat);
+            if (t.Line != null && t.Line.sharedMaterial != null) Kill(t.Line.sharedMaterial);
+            if (t.Sector != null) Kill(t.Sector);
+        }
+        static void Kill(Object o) { if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o); }
 
         void Update() { Tick(Time.deltaTime, runner != null ? runner.Raid : null); }
 

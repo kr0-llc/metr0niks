@@ -77,13 +77,16 @@ namespace Hardlight.Runtime.Feel
             int local = Local;
             knocks.Note(e);
             int knocker = e.Type == HlEv.KnockImpact ? knocks.Knocker(e.A) : -1;
-            var cue = FeelCues.For(e, local, runner.Raid, knocker);               // a partner's own event: world burst and world sound only
-            cue = tellVoices.Filter(e, cue);                                       // one tone per tell; a cancelled sniper tell keeps its Stop
+            var cue = CueFor(e, local, runner.Raid, knocker, tellVoices);
             bool partner = FeelCues.Partners(e, local, runner.Raid, knocker);
             Hud.Partner = partner;                                                // no stamp, impact frame, edge or toast for it, from any feel piece below
             try { Play(e, cue, partner); }
             finally { Hud.Partner = false; }
         }
+
+        // The cue the feel layer plays for e: the event-to-cue map (a partner's own event: world burst and world sound only), then the
+        // tell ledger (one tone per tell; a cancelled or interrupted sniper tell cuts its laser). OnSim plays exactly this.
+        public static Cue CueFor(in HlEvent e, int local, Raid raid, int knocker, TellVoices voices) => voices.Filter(e, FeelCues.For(e, local, raid, knocker));
 
         // The mech this machine drives (0 solo and host).
         int Local => runner != null && runner.Raid != null ? Mathf.Clamp(runner.LocalIdx, 0, Mathf.Max(0, runner.Raid.Mechs.Count - 1)) : 0;

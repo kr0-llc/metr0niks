@@ -146,8 +146,8 @@ namespace Hardlight.Runtime.Feel
         public static Cue For(in HlEvent e, int localIdx, Raid raid = null, int knocker = -1)
         {
             var c = For(e);
-            // a boss charge emits WalkerTell next to its own BossTell; the boss has its own wind-up sound, so the walker's stays for walkers
-            if (e.Type == HlEv.WalkerTell && raid != null) foreach (var en in raid.Enemies) if (en.Id == e.A) { if (en.Kind != EnemyKind.Walker) c.Sound = Sfx.None; break; }
+            // a boss charge emits WalkerTell next to its own BossTell; the boss has its own wind-up sound and shake, so the walker's stay for walkers
+            if (e.Type == HlEv.WalkerTell && raid != null) foreach (var en in raid.Enemies) if (en.Id == e.A) { if (en.Kind != EnemyKind.Walker) { c.Sound = Sfx.None; c.Trauma = 0f; } break; }
             switch (Of(e, localIdx, raid, knocker))
             {
                 case Whose.PartnerOwn:
@@ -222,8 +222,9 @@ namespace Hardlight.Runtime.Feel
         public const float Ram = 0.95f, Lock = 1f, Bash = 0.85f;
     }
 
-    // One tone per tell. A tell begins once and ends on its strike or its cancel; a second Begin for the same enemy and kind while
-    // it runs is refused (the cue never fires twice), and Cancel answers whether a running tone has to be cut. Pure.
+    // One tone per tell. A tell begins once and ends on its strike, its cancel, or the enemy leaving the fight for a while: shut off,
+    // rebooted (Raid.reboot ends a Tell with no strike event) or killed. A second Begin for the same enemy and kind while it runs is
+    // refused (the cue never fires twice), and a cancel answers whether a running tone has to be cut. Pure.
     public sealed class TellVoices
     {
         readonly System.Collections.Generic.HashSet<long> on = new System.Collections.Generic.HashSet<long>();
@@ -235,17 +236,24 @@ namespace Hardlight.Runtime.Feel
         public void Clear() => on.Clear();
 
         // The cue for e after the ledger: a repeat of a running tell loses its sound; a cancel keeps its Stop only when a tone is running.
+        // A cancel with no tone running is silent (no 'laser goes dark' blip for a laser that was not on); an enemy leaving the fight
+        // with its laser tone running cuts it.
         public Cue Filter(in HlEvent e, Cue c)
         {
-            if (!IsTell(e.Type) && e.Type != HlEv.WalkerCharge && e.Type != HlEv.BulwarkBash && e.Type != HlEv.SniperShot) return c;
+            if (!IsTell(e.Type) && !Closes(e.Type)) return c;
             bool first = Note(e, out bool stop);
-            if (IsTell(e.Type) && !(e.Type == HlEv.SniperTell && e.B != 0) && !first) c.Sound = Sfx.None;
-            if (e.Type == HlEv.SniperTell && e.B != 0 && !stop) c.Stop = Sfx.None;
+            bool cancel = e.Type == HlEv.SniperTell && e.B != 0;
+            if (IsTell(e.Type) && !cancel && !first) c.Sound = Sfx.None;
+            if (cancel && !stop) { c.Stop = Sfx.None; c.Sound = Sfx.None; }
+            if (Leaves(e.Type) && stop && c.Stop == Sfx.None) c.Stop = Sfx.SniperLaser;
             return c;
         }
 
+        static bool Closes(HlEv t) => t == HlEv.WalkerCharge || t == HlEv.BulwarkBash || t == HlEv.SniperShot || Leaves(t);
+        static bool Leaves(HlEv t) => t == HlEv.EnemyOff || t == HlEv.EnemyOn || t == HlEv.EnemyKilled;
+
         // Feed every sim event. True when this event is a tell that should be voiced now (first time); false for a repeat.
-        // StopTone is set when the event cancels a running sniper tone (SniperTell B 1) and the laser must be cut.
+        // StopTone is set when the event cancels a running sniper tone (SniperTell B 1, or the sniper shut off, rebooted or killed) and the laser must be cut.
         public bool Note(in HlEvent e, out bool stopTone)
         {
             stopTone = false;
@@ -259,6 +267,8 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.WalkerCharge: End(HlEv.WalkerTell, e.A); return false;
                 case HlEv.BulwarkBash: End(HlEv.BulwarkTell, e.A); return false;
                 case HlEv.SniperShot: End(HlEv.SniperTell, e.A); return false;
+                case HlEv.EnemyOff: case HlEv.EnemyOn: case HlEv.EnemyKilled:
+                    End(HlEv.WalkerTell, e.A); End(HlEv.BulwarkTell, e.A); stopTone = End(HlEv.SniperTell, e.A); return false;
                 default: return false;
             }
         }

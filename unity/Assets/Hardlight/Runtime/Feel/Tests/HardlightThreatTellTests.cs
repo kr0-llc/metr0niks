@@ -171,5 +171,77 @@ namespace Hardlight.Tests
             Assert.Less(SniperView.RingRadius(1.0f), SniperView.RingRadius(1.4f));
             Assert.AreEqual(HlRoster.SniperHitR, SniperView.RingRadius(0.1f), 1e-3f, "it stays on the hit radius after the lock");
         }
+    
+        // ---- review round 1
+
+        [Test]
+        public void TheSniperDangerRingIsOnTheGroundWhileItTracks_NotOnlyOnceLocked()
+        {
+            var parent = new GameObject("p").transform;
+            try
+            {
+                var e = new Enemy { Id = 1, Kind = EnemyKind.Sniper, Alive = true, R = 1f, H = 7.2f, State = EState.Hunt, X = 0, Y = 0, Z = 0, Ax = 0, Ay = 2, Az = 20 };
+                var host = EnemyView.Make(parent, e); host.Last = e;
+                var view = host.GetComponent<SniperView>();
+                Assert.IsNotNull(view);
+                e.Wind = HlRoster.SniperWind - 0.1f;
+                Assert.Greater(e.Wind, HlRoster.SniperLockAt, "this frame is the tracking phase");
+                view.Pose();
+                Assert.IsTrue(view.BeamShown);
+                Assert.IsTrue(view.RingShown, "the ring is drawn from the first tracking frame");
+                e.Wind = 0f; view.Pose();
+                Assert.IsFalse(view.RingShown, "and goes with the wind-up");
+            }
+            finally { Object.DestroyImmediate(parent.gameObject); }
+        }
+
+        [Test]
+        public void ATellDeliveredTwiceDrawsOneLaneAndOneFan()
+        {
+            var w = Add(EnemyKind.Walker, EState.Tell, HlTune.WalkerTell);
+            var b = Add(EnemyKind.Bulwark, EState.Tell, HlRoster.BashTell);
+            tells.OnSim(Ev(HlEv.WalkerTell, w), raid); tells.OnSim(Ev(HlEv.WalkerTell, w), raid);
+            tells.OnSim(Ev(HlEv.BulwarkTell, b), raid); tells.OnSim(Ev(HlEv.BulwarkTell, b), raid);
+            Assert.AreEqual(1, tells.Lanes); Assert.AreEqual(1, tells.Arcs);
+        }
+
+        [Test]
+        public void LanesAndFansNeverPushOutARunningSlamRing()
+        {
+            tells.OnSim(new HlEvent { Type = HlEv.BossTell, B = 2, X = 10, Y = 0, Z = 10, X2 = 14, Y2 = 0, Z2 = 10, V = 1.3f }, raid);
+            Assert.AreEqual(2, tells.Rings, "the slam ring and the pillar ring");
+            for (int i = 0; i < GroundTells.MaxTells + 4; i++)
+            {
+                var w = Add(EnemyKind.Walker, EState.Tell, HlTune.WalkerTell);
+                tells.OnSim(Ev(HlEv.WalkerTell, w), raid);
+            }
+            Assert.AreEqual(GroundTells.MaxTells, tells.Active);
+            Assert.AreEqual(2, tells.Rings, "the oldest lanes went, not the slam");
+        }
+
+        [Test]
+        public void TheLaneIsAsLongAsTheLiveTunesRam()
+        {
+            raid.Move.WalkerChargeSpeed = HlTune.WalkerChargeSpeed * 0.5f;
+            var w = Add(EnemyKind.Walker, EState.Tell, HlTune.WalkerTell);
+            w.Y = 400f;                                                           // above every building: nothing to stop it
+            tells.OnSim(Ev(HlEv.WalkerTell, w), raid);
+            Assert.IsTrue(tells.TryLength(w, out float len));
+            Assert.AreEqual(GroundTells.RamLengthAt(raid.Move.WalkerChargeSpeed), len, 1e-3f);
+            Assert.Less(len, GroundTells.RamLength);
+        }
+
+        [Test]
+        public void TheLaneStopsAtAWall()
+        {
+            Chunk c = null;
+            foreach (var k in raid.District.Chunks) if (k.Kind == ChunkKind.Block && k.MaxY - k.MinY > 4) { c = k; break; }
+            Assert.IsNotNull(c, "the district has a building");
+            float x = c.MinX - 5f, z = c.CentreZ, y = c.MinY;
+            float clipped = GroundTells.ClipToWall(raid.District, x, y, z, 1f, 0f, GroundTells.RamLength);
+            Assert.Less(clipped, GroundTells.RamLength);
+            Assert.LessOrEqual(clipped, 5.01f, "it ends at the wall the ram runs into, or sooner");
+            Assert.AreEqual(GroundTells.RamLength, GroundTells.ClipToWall(raid.District, x, 400f, z, 1f, 0f, GroundTells.RamLength), 1e-4f, "open air: the full run");
+        }
     }
 }
