@@ -29,6 +29,9 @@ namespace Hardlight.Runtime.Feel
         RamWindup, BashWind, SniperDrop,
         // first-raid tips (workstream C1): the soft chime when a tip card appears; appended so the earlier indices never move
         TipChime,
+        // the extraction point (workstream D, GDD-D101): the beacon lighting, the hold ticks and a let-go, the activation thud into the boss sting,
+        // the charge starting, the charge drone (a loop; HlFeel drives its pitch), the stutter when nobody holds the zone, the 100% chord; appended so the earlier indices never move
+        BeaconUp, HoldTick, HoldLost, ActivateThud, ChargeUp, ChargeDrone, ChargeStutter, ChargeChord,
     }
 
     public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet, RedCharge }
@@ -131,6 +134,15 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.PodGone: return new Cue { Sound = Sfx.PodLost, Volume = 0.4f, Pitch = 1f, Gap = 0.12f };
                 case HlEv.ContractDone: return new Cue { Sound = Sfx.WaveClear, Volume = 0.5f, Pitch = 1.2f };
                 case HlEv.RaidLost: return new Cue { Sound = Sfx.Lost, Volume = 0.8f, Pitch = 1f };
+                // the extraction point (GDD-D101): proportional. The beacon lighting is a team call, not a hit (no shake); a hold tick is tiny and
+                // climbs with the hold; the activation is the second loudest thing in the raid after a dead mech; the 100% chord lands like the extract
+                case HlEv.ExtractOpen: return new Cue { Sound = Sfx.BeaconUp, Volume = 0.75f, Pitch = 1f, Punch = -1.5f };
+                case HlEv.ActivateHold:
+                    return e.B == 1 ? new Cue { Sound = Sfx.HoldTick, Volume = 0.3f, Pitch = ExtractFeel.HoldPitch(e.V) }
+                                    : new Cue { Sound = Sfx.HoldLost, Volume = 0.3f, Pitch = 1f, Gap = 0.2f };
+                case HlEv.Activated: return new Cue { Sound = Sfx.ActivateThud, Volume = 1f, Pitch = 1f, Burst = Burst.DustRing, Count = 40, Trauma = 0.45f, Punch = -4f, Flash = 0.3f };
+                case HlEv.ChargeStart: return new Cue { Sound = Sfx.ChargeUp, Volume = 0.7f, Pitch = 1f, Punch = -2f };
+                case HlEv.ChargeDone: return new Cue { Sound = Sfx.ChargeChord, Volume = 0.95f, Pitch = 1f, Burst = Burst.Sparks, Count = 30, Trauma = 0.2f, Punch = -5f, Flash = 0.4f };
                 default: return ItemCues.For(e);     // EnemySpawn, Stagger: the drop-in and the tilt read on their own; Pack A's events are in ItemCues
             }
         }
@@ -150,6 +162,7 @@ namespace Hardlight.Runtime.Feel
             var c = For(e);
             // a boss charge emits WalkerTell next to its own BossTell; the boss has its own wind-up sound and shake, so the walker's stay for walkers
             if (e.Type == HlEv.WalkerTell && raid != null) foreach (var en in raid.Enemies) if (en.Id == e.A) { if (en.Kind != EnemyKind.Walker) { c.Sound = Sfx.None; c.Trauma = 0f; } break; }
+            if (e.Type == HlEv.ActivateHold && e.A != localIdx) c.Sound = Sfx.None;   // the hold ticks are the holder's own (PilotScope does not list ActivateHold)
             switch (Of(e, localIdx, raid, knocker))
             {
                 case Whose.PartnerOwn:
@@ -216,6 +229,52 @@ namespace Hardlight.Runtime.Feel
 
         // World trauma falls off with distance from the camera's focus: full within 12 m, half at about 50 m.
         public static float Falloff(float metres) => metres <= 12f ? 1f : 1f / (1f + (metres - 12f) / 38f);
+    }
+
+    // The extraction point's sound and look numbers (GDD-D101). Pure, so the tests read them.
+    public static class ExtractFeel
+    {
+        public const float DroneLo = 0.7f, DroneHi = 1.5f;     // the drone's pitch at 0% and 100%: rises an octave and a fifth over the charge
+        public const float DroneVolume = 0.32f, StutterHz = 6f, StutterDuty = 0.45f, StutterLow = 0.08f;
+        public const float HoldLo = 0.9f, HoldHi = 1.6f;
+
+        /// The drone's pitch for a charge percent (0 to 100): rises with it, never falls (the charge never drains).
+        public static float DronePitch(float percent) => DroneLo + (DroneHi - DroneLo) * Clamp01(percent / 100f);
+
+        /// The drone's gain at time t: full while someone holds the zone; paused, it stutters (on for StutterDuty of each 1/StutterHz) at a low floor.
+        public static float DroneGain(float t, bool paused)
+        {
+            if (!paused) return 1f;
+            float f = t * StutterHz; f -= (float)System.Math.Floor(f);
+            return f < StutterDuty ? 0.55f : StutterLow;
+        }
+
+        /// A hold tick's pitch from the hold share (0 to 1): each quarter second climbs.
+        public static float HoldPitch(float share) => HoldLo + (HoldHi - HoldLo) * Clamp01(share);
+
+        /// The drone runs only during the charge of a raid still playing.
+        public static bool DroneOn(Raid r) => r != null && r.State == RaidState.Playing && r.Phase == ExtractPhase.Charge;
+
+        static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
+    }
+
+    // The charge's stutter onset: one ChargeStutter when the zone empties (ChargeTick B 0 after a tick with someone inside), never twice for
+    // one pause, again after someone steps back in. Feed every sim event; true means play it now.
+    public sealed class ChargeVoice
+    {
+        int inside = -1;
+        public bool Paused => inside == 0;
+        public bool Note(in HlEvent e)
+        {
+            switch (e.Type)
+            {
+                case HlEv.ChargeStart: inside = -1; return false;
+                case HlEv.ChargeTick: { bool now = e.B == 0, was = inside == 0; inside = e.B; return now && !was; }
+                case HlEv.ChargeDone: case HlEv.Extracted: case HlEv.RaidLost: inside = -1; return false;
+                default: return false;
+            }
+        }
+        public void Clear() => inside = -1;
     }
 
     // Loudness of the three attacks that kill a moving player (QA-2, QA-3): a tell is as loud as the strike it warns of.

@@ -33,6 +33,9 @@ namespace Hardlight.Runtime.Feel
         readonly RateGate gate = new RateGate();
         readonly TellVoices tellVoices = new TellVoices();
         readonly KnockLedger knocks = new KnockLedger();             // who knocked each enemy: its wall impact holds only that pilot's frame
+        readonly ChargeVoice chargeVoice = new ChargeVoice();         // the extraction charge: one stutter when the zone empties
+        AudioSource drone;                                            // the charge drone (GDD-D101): a loop pitched by the percent, stuttering while paused
+        public AudioSource Drone => drone;
         Raid seenRaid;
 
         // hit-stop hold
@@ -65,6 +68,10 @@ namespace Hardlight.Runtime.Feel
             Creak = gameObject.AddComponent<CreakFx>(); Creak.Init(runner, this);
             Dressing = new GameObject("dressing").AddComponent<HlDressing>();
             Dressing.transform.SetParent(transform, false);
+            drone = new GameObject("charge drone").AddComponent<AudioSource>();
+            drone.transform.SetParent(transform, false);
+            drone.playOnAwake = false; drone.loop = true; drone.spatialBlend = 0f; drone.dopplerLevel = 0;
+            drone.clip = HlSynth.Build(Sfx.ChargeDrone);
             Dressing.Trampled += p => { Bursts.Emit(Burst.Dust, p, 6, Vector3.zero, 1f); Bursts.Emit(Burst.Chips, p + Vector3.up * 0.5f, 5, Vector3.down); };
         }
 
@@ -102,6 +109,7 @@ namespace Hardlight.Runtime.Feel
             Roster.OnSim(e);
             Tells.OnSim(e);
             Creak.OnSim(e);
+            if (chargeVoice.Note(e)) Audio.Play(Sfx.ChargeStutter, 0.55f, 1f, null);   // the zone just emptied: the drone skips
             if (RosterExtras.HoldsFrame(e.Type)) HitStop(cue.HitStop, e.A);          // the shield plate shattering, the boss's slam and fall: a held beat (capped like the rest)
             Vector3 at = Where(e, raid, Local);
             Vector3 focus = runner.Chase != null ? runner.Chase.Pivot : at;
@@ -241,6 +249,7 @@ namespace Hardlight.Runtime.Feel
                     return Feet(raid, local);
                 // a mech's own events play on that mech (A is its index), never on P1 (co-op: P2-P4 deaths burst on P1)
                 case HlEv.MechDead: case HlEv.Dash: case HlEv.Jet: case HlEv.Overheat: case HlEv.Repaired: return new Vector3(e.X, e.Y, e.Z);
+                case HlEv.ExtractOpen: case HlEv.Activated: case HlEv.ChargeStart: return new Vector3(e.X, e.Y, e.Z);      // the extraction point
                 case HlEv.MechHit: case HlEv.RingStart: case HlEv.HeavyDenied: case HlEv.Combo: case HlEv.Cooled: case HlEv.Landed: return MechAt(raid, e.A, local);
                 default:
                     {
@@ -292,7 +301,7 @@ namespace Hardlight.Runtime.Feel
             if (runner.Raid != seenRaid)
             {
                 seenRaid = runner.Raid;
-                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); knocks.Clear(); Audio.StopHum(); tellVoices.Clear(); Audio.StopAll(Sfx.SniperLaser); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); Creak.Clear(); holdT = 0; easeT = 0; RestoreMech();
+                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); knocks.Clear(); Audio.StopHum(); tellVoices.Clear(); Audio.StopAll(Sfx.SniperLaser); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); Creak.Clear(); chargeVoice.Clear(); if (drone.isPlaying) drone.Stop(); holdT = 0; easeT = 0; RestoreMech();
                 Dressing.Build(runner.Raid.District, runner.Seed);
                 if (runner.Chase != null) runner.Chase.Pitch = HlLook.StartPitch;
             }
@@ -322,7 +331,25 @@ namespace Hardlight.Runtime.Feel
             }
             if (runner.Actors.Mechs.Count > Local) { var mv = runner.Actors.Mechs[Local]; Dressing.Tick(Vector3.Lerp(mv.Prev, mv.Cur, runner.Alpha)); }
             Dressing.Follow(runner.Alpha);
+            TickExtract();
             Hud.Tick(TorsoScreen(), runner.Raid.State == RaidState.Playing && !runner.Paused && !runner.Raid.Mechs[Local].Dead);
+        }
+
+        // The extraction point's running pieces, from sim state each frame: the charge drone (on through the charge, pitch from the percent,
+        // a stutter while nobody is inside, silent while the game is paused) and the district's beacon and floor ring.
+        void TickExtract()
+        {
+            var raid = runner.Raid;
+            bool on = ExtractFeel.DroneOn(raid) && !runner.Paused;
+            if (on)
+            {
+                bool paused = raid.InsideCount() == 0;
+                drone.pitch = ExtractFeel.DronePitch(raid.Charge * 100f) * PowerFx.BreathPitch(Audio.Breath);
+                drone.volume = ExtractFeel.DroneVolume * ExtractFeel.DroneGain(Time.unscaledTime, paused) * Audio.Master;
+                if (!drone.isPlaying) drone.Play();
+            }
+            else if (drone.isPlaying) drone.Stop();
+            if (runner.DistrictView != null) runner.DistrictView.TickExtract(raid, runner.Cam, Time.unscaledTime);
         }
 
         void RestoreMech()

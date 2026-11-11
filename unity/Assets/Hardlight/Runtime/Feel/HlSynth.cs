@@ -183,6 +183,19 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.FallWhine: d = Sweep(1.4f, 1900f, 220f, 0.4f, false); break;
                 case Sfx.Reboot: d = Mix(Tone(0.06f, 1200f, 0.4f, 40f), Tone(0.1f, 1800f, 0.4f, 30f), NoiseBurst(0.05f, 0.25f, 6000f, 20f)); break;
                 case Sfx.BossResist: d = Mix(Tone(0.8f, 82f, 0.7f, 2.2f, true), Tone(0.8f, 87f, 0.5f, 2.2f, true), Thump(0.35f, 60f, 0.8f, 0.4f, 900f)); break;
+                // the extraction point (GDD-D101). Beacon: a rising swell into an open fifth with a high glint, a call across the district.
+                // Hold tick: a small click-blip (HoldPitch climbs it). Let go: a short falling note. Activation: a deep thud and a dust hiss that
+                // run into the boss sting, a brass stab a semitone apart (alarm, not reward) 0.18 s after the hit. Charge up: a rising sweep.
+                // Drone: a seamless 2 s loop (110 Hz with a 0.5 Hz beat, a fifth above, a 2 Hz throb) that HlFeel pitches with the percent.
+                // Stutter: three hollow blips falling, a record skipping. 100%: a wide major chord over a lift and a soft thump.
+                case Sfx.BeaconUp: d = Mix(Sweep(0.9f, 180f, 360f, 0.35f, false), Chord(1.3f, new[] { 392f, 587f, 784f }, 0.3f), Tone(0.5f, 1568f, 0.15f, 5f)); break;
+                case Sfx.HoldTick: d = Mix(Tone(0.06f, 880f, 0.4f, 45f), Thump(0.05f, 200f, 0.3f, 0.2f, 3000f)); break;
+                case Sfx.HoldLost: d = Sweep(0.18f, 660f, 330f, 0.35f, true); break;
+                case Sfx.ActivateThud: d = Mix(Thump(1.0f, 34f, 1f, 0.9f, 900f), NoiseBurst(0.6f, 0.6f, 1200f, 4f), Horn(0.9f, 233f, 0.18f), Horn(0.9f, 247f, 0.18f), Horn(0.9f, 349f, 0.18f)); break;
+                case Sfx.ChargeUp: d = Mix(Sweep(0.7f, 110f, 330f, 0.45f, false), NoiseBurst(0.5f, 0.35f, 2500f, 4f, true)); break;
+                case Sfx.ChargeDrone: d = DroneLoop(2f); break;
+                case Sfx.ChargeStutter: d = Mix(Blip(0f, 330f), Blip(0.09f, 277f), Blip(0.18f, 220f)); break;
+                case Sfx.ChargeChord: d = Mix(Chord(1.6f, new[] { 262f, 392f, 523f, 659f, 784f }, 0.32f), Sweep(0.5f, 400f, 1600f, 0.2f, false), Thump(0.4f, 50f, 0.8f, 0.4f, 1200f)); break;
                 default: d = new float[64]; break;
             }
             Normalise(d, 0.92f);
@@ -340,6 +353,20 @@ namespace Hardlight.Runtime.Feel
                 float v = 0.5f * Mathf.Sin(w * 60f) + 0.4f * Mathf.Sin(w * 62f) + 0.18f * Mathf.Sin(w * 120f + 1f)
                         + 0.12f * Mathf.Sin(w * 240f) * (0.5f + 0.5f * Mathf.Sin(w * 3f));
                 d[i] = v;
+            }
+            return d;
+        }
+
+        // The charge drone: a seamless loop (every partial completes whole cycles over len). 110 Hz and 110.5 Hz beating, the fifth above,
+        // a soft octave, all under a 2 Hz throb, so it reads as a machine working, not a held note.
+        static float[] DroneLoop(float len)
+        {
+            var d = Buf(len); int n = d.Length; float c = len;   // cycles per clip = Hz x len
+            for (int i = 0; i < n; i++)
+            {
+                float k = i / (float)n, w = 2 * Mathf.PI * k;
+                float throb = 0.7f + 0.3f * Mathf.Sin(w * 2f * c);
+                d[i] = throb * (0.5f * Mathf.Sin(w * 110f * c) + 0.35f * Mathf.Sin(w * 110.5f * c) + 0.25f * Mathf.Sin(w * 165f * c) + 0.12f * Mathf.Sin(w * 220f * c + 1f));
             }
             return d;
         }
