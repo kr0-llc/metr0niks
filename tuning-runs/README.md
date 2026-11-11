@@ -35,3 +35,10 @@ Overtime at levels 1 and 2 (too safe), the spawn ring (26 to 41% idle at levels 
 | --- | --- | --- |
 | 2026-10-29 | Tuning pass 1 (table above) | GDD-D57 |
 | 2026-11-06 | Nav sizing measured: `NavClear` 8 adds 0.13 % nodes, so 11 stays; QA baseline of 60 runs recorded ([nav-sizing](2026-11-06-nav-sizing.md)) | TDD-D28 |
+
+### 2026-11-11 D extract rate (autopilot, level 1 solo, seeds 1-20; [record](2026-11-11-d-extract-rate.jsonl))
+
+- HEAD of main: 0/20 extracted; all Lost: 6 in the boss phase at 0% charge, 12 in the charge (best 93, 92, 90, 83%), 2 in waves 3-4 (seeds 13, 17).
+- Without the approach side-step: 0/20, identical seed by seed, so the side-step changes nothing here.
+- Before the D review fixes (09c0acfd): 4/20 (seeds 2, 4, 7, 16); the sim commit (no Unstuck drop-in for the trickle, half pay rounded once) turned those into deaths at 93, 83, 92, 64%.
+- Read: the zone holds up to 93% for an autopilot that never dodges the boss or uses pods; the loss is autopilot survival, a watch item for the sweep and game-feel, not a rule change.
