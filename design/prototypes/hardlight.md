@@ -31,7 +31,7 @@ The GDD's numbers are design units; Hardlight scales them in one file, `Hardligh
 - The district is generated from the climb's seed by the Raid generator in `Hardlight/Gen/`, meshed at 1 m voxels, with a nav layer baked for enemy flow fields.
 - Five bands from the Undercity up to the podium plaza; wave N lands in band N, 60 to 100 m from the mechs along the nav path. Wave 1 lands in sight of the insertion.
 - Checks every district passes: a walk from insertion to podium, at least 75% of the street in a clear square for two mechs, a clear arena at the top.
-- The extraction point (GDD-D101) is the Route's end on the podium's far corner (`RaidLevel.Extract`), in the 36 m reserve that used to hold the helipad: a 12 m ring painted on its clear floor and four short cyan posts just outside the ring (plain look; the beacon column is the view's). It is at least 0.7 of the longer side (400 m) from the insertion, and at least 0.5 from the Deeper insertion, for seeds 1 to 50 (tests).
+- The extraction point (GDD-D101) is the Route's end on the podium's far corner (`RaidLevel.Extract`), in the 36 m reserve that used to hold the helipad: a 16 m ring painted on its clear floor (12 m until kr0's 2026-11-11 play) and four short cyan posts just outside the ring (plain look; the beacon column is the view's). It is at least 0.7 of the longer side (400 m) from the insertion, and at least 0.5 from the Deeper insertion, for seeds 1 to 50 (tests).
 - After wave 4: the approach trickle drops a drone 40 to 80 m ahead along the Route every 8 s (at most 3 alive, one more a drop per 30 s waited) and a trail of 3 to 5 scrap cubes lies on each Route point ahead. Wave 5's boss or Elite lands on the point's node, the rest 40 to 80 m around it; the charge trickle lands 30 to 60 m from the point every 6 s (at most 6 alive, one more a drop per 20 s, a walker joins from 30 s). Overtime lands around the point too. The Wave5Elsewhere twist (saved id kept) now moves wave 4 to the deck.
 
 ## Controls (default keyboard and mouse)
@@ -45,12 +45,12 @@ The GDD's numbers are design units; Hardlight scales them in one file, `Hardligh
 | Q | Shoulder active |
 | Shift | Dash (ground or air) |
 | Space | Jump-jet (one per airtime) |
-| Tab | Toggle the Netsight map (0.12 s in, 0.08 s out, real time); the map cursor starts on your mech; keys 1 and 2 cast the hand abilities at the map cursor |
+| Tab | Toggle the Netsight map (0.06 s in, 0.04 s out, real time; the camera cuts to the overview, no fly-over); the map cursor starts on your mech; keys 1 and 2 cast the hand abilities at the map cursor |
 | R | Trace (reveal and mark; was Ping before GDD-D100) |
 | Middle mouse | Ping (GDD-D91 Proposed, named Ping by GDD-D100; not the R Trace): marks what the crosshair is on, or with the map open what the map cursor is on (an enemy, a pod or the salvage crate within 4 m), else the spot. The Ping follows its target, lasts 8 s, at most 3 per pilot (the oldest goes), and middle-clicking within 3 m of your own Ping takes it off. Shows at once on your screen; the partner sees it on the same tick. No sim effect Verified 2026-11-08 in solo play and by loopback tests; no two-build run yet, the chirp is not yet heard by kr0, and the desync report JSON does not list the flag bytes. |
 | 1, 2 (outside the map) | Call in a supply |
 | Esc | Pause (single-player; co-op shows it and keeps running) or close the map. The pause shows the shared contract (name, what to do, progress, pay, done), level, condition, twist, seed and the fitted parts' keys |
-| E (hold) | At the extraction point after wave 4: hold 2 s inside the 12 m zone to drop wave 5 and its boss there (GDD-D101); a let-go or a step outside starts it over |
+| E (hold) | At the extraction point after wave 4: hold 2 s inside the 16 m zone (in the air over it counts) to drop wave 5 and its boss there (GDD-D101); a let-go or a step outside starts it over |
 | Enter / R | Main button of an overlay; at 100% charge, extract |
 | F | At 100% charge, call Overtime (every living pilot votes in co-op) |
 
@@ -78,7 +78,7 @@ Performance budgets and the preflight check are in section 11 of the same file.
 
 ## Next
 
-Accepted by kr0 on 2026-11-10, in the GDD (master plan `design/plans/2026-11-08-hardlight-plan.md`). **Built (2026-11-11, workstream D):** GDD-D101 activate the boss, then hold the extraction zone (E hold to start wave 5, 12 m zone, 60 s charge); GDD-D97 the combo drains in 8 s while the mech stands still, with no Bandwidth penalty. **Built (2026-11-11, workstream E):** GDD-D99's Bandwidth gains x1.5 (no cast meter), GDD-D100 the R ability is Trace and the middle-click marker is Ping. D's sim, HUD and feel are built: the extraction point, E to start the boss, the charge and both trickles, floor cubes lost at extract (the report says "Left on the floor: N"), GDD-D97's standing-still combo drain, the extraction strip, hold ring, edge arrow and combo drain bar, the beacon column, zone ring and floor arc, the Netsight point, and the beacon, hold, charge and boss sounds.
+Accepted by kr0 on 2026-11-10, in the GDD (master plan `design/plans/2026-11-08-hardlight-plan.md`). **Built (2026-11-11, workstream D):** GDD-D101 activate the boss, then hold the extraction zone (E hold to start wave 5, 16 m zone since kr0's 2026-11-11 play (was 12), 60 s charge); GDD-D97 the combo drains in 8 s while the mech stands still, with no Bandwidth penalty. **Built (2026-11-11, workstream E):** GDD-D99's Bandwidth gains x1.5 (no cast meter), GDD-D100 the R ability is Trace and the middle-click marker is Ping. D's sim, HUD and feel are built: the extraction point, E to start the boss, the charge and both trickles, floor cubes lost at extract (the report says "Left on the floor: N"), GDD-D97's standing-still combo drain, the extraction strip, hold ring, edge arrow and combo drain bar, the beacon column, zone ring and floor arc, the Netsight point, and the beacon, hold, charge and boss sounds.
 
 ## Known gaps against the GDD
 

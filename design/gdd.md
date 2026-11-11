@@ -55,7 +55,7 @@ A raid is five waves in one generated district. It ends when the team extracts (
   Every part is for sale from level 1; the table only says which part answers which enemy.
 
 - **Twists:** each level draws one twist from the climb's seed: the insertion is one band further on, wave 4 lands in another band, or an Elite joins wave 4. (Wave 5 always lands at the extraction point, so no twist moves it.) The garage shows it on the next-level card.
-- **Extraction point:** every district has one extraction point on the podium, on the far side from the insertion: at least 70% of the district's longer side from the insertion as the crow flies (the Deeper insertion twist may shorten it, never under 50%), on a clear floor. Its **zone** is the ring of 12 m radius around it. The point is not the next level's drop-in: each level is a new district.
+- **Extraction point:** every district has one extraction point on the podium, on the far side from the insertion: at least 70% of the district's longer side from the insertion as the crow flies (the Deeper insertion twist may shorten it, never under 50%), on a clear floor. Its **zone** is the ring of 16 m radius around it; a mech counts as inside while standing in it or in the air above it (a jump or jet keeps it in). The point is not the next level's drop-in: each level is a new district.
 - **Extraction:** after wave 4 the raid ends in three steps: approach the point, activate it to start wave 5, then hold the zone while it charges.
   - **Approach:** when wave 4 clears (after its revive check), no timer starts wave 5. The point lights a beacon seen from anywhere, the HUD gives its distance with an edge arrow, Netsight shows it and the route, and a trail of scrap cubes (3 to 5 per route waypoint) runs from where wave 4 cleared to the point. Until the point is activated an approach trickle keeps the road busy: one drone every 8 s, dropped 40 to 80 m ahead of the team along the route (never behind), at most 3 alive, and one more per drop for every 30 s spent waiting.
   - **Activate:** any living mech inside the zone holds the activate key (E) for 2 s (letting go or leaving the zone restarts the hold). Wave 5 drops at once: its boss, or the Elite that holds the boss slot, lands at the point and the rest of the wave 40 to 80 m around it. The approach trickle stops.
@@ -513,7 +513,7 @@ Each climb generates its own district from the seed: a city block set between th
 - **Bands:** the district is read in five bands from the Undercity up to the podium plaza. Wave N lands in band N, so the raid climbs; the finale at level 5 is the open arena at the top, where the Warden fights.
 - **Routes:** every district is connected: a mech can walk from the insertion up to the podium by a ramp or a grand stair, and a broken chunk opens a route or reroutes the flow of enemies around the rubble.
 - **Drop-in:** player 1 lands at the insertion and player 2 lands beside them.
-- **Extraction point:** one per district, on the podium on the far side from the insertion, with its 12 m zone on a clear floor (see Raid rules, Extraction point).
+- **Extraction point:** one per district, on the podium on the far side from the insertion, with its 16 m zone on a clear floor (see Raid rules, Extraction point).
 - **Generation guarantees:** every district passes the same checks: the walk from insertion to podium to the extraction point, the point's distance from the insertion (at least 70% of the longer side, 50% with the Deeper insertion twist) and a clear floor under its zone, at least 75% of the street inside a clear square wide enough for two mechs side by side, and the finale arena a clear floor.
 
 ## Content counts
@@ -658,7 +658,7 @@ Direction: synthwave and retrowave. Music uses analog-style synth bass, gated re
 | Drop pod | A one-use boost that lands during a wave |
 | Elite | A gold-trimmed enemy with double health, in waves 3 and 5 from level 1 |
 | Extract | Ending a raid once the extraction zone is charged (or Overtime is cleared); every living mech goes and banks its raid scrap; cubes left on the floor are lost |
-| Extraction point | The far point on the podium where wave 5 is started and the team extracts; its zone is the 12 m ring around it || Kill credit | Which mech a kill counts for |
+| Extraction point | The far point on the podium where wave 5 is started and the team extracts; its zone is the 16 m ring around it || Kill credit | Which mech a kill counts for |
 | Level | The climb step a raid plays at; sets enemy counts, health, damage, scrap and the new enemy |
 | Lockout | The 3 s after heat reaches 100 |
 | Mk I, II, III | A weapon's upgrade level |

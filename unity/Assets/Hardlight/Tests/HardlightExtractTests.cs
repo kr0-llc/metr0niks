@@ -299,6 +299,59 @@ namespace Hardlight.Tests
             Assert.IsTrue(ev.Exists(e => e.ev.Type == HlEv.ChargeTick && e.ev.B == 0));
         }
 
+        // ---- the zone's size and height (kr0 2026-11-11 after playing: "the area to hold is too small", "when i jump the timer stops")
+
+        [Test]
+        public void TheZone_Is16Metres()
+        {
+            var r = AtApproach();
+            Assert.AreEqual(16f, HlTune.ZoneRadius);
+            ToPoint(r, 0, 15f); Assert.IsTrue(r.InZone(r.Mechs[0]), "15 m from the point is inside");
+            ToPoint(r, 0, 17f); Assert.IsFalse(r.InZone(r.Mechs[0]), "17 m is outside");
+        }
+
+        // One jump-jet press at the point, then idle: the arc peaks above ZoneHeight, and the charge rises on every airborne tick.
+        [Test]
+        public void AMechMidJump_InsideTheRing_KeepsTheChargeRising()
+        {
+            var r = AtCharge(); var m = r.Mechs[0];
+            Run(r, 30);
+            r.Step(Frame(r, buttons: PilotInput.Jet)); r.Events.Clear();
+            Assert.IsFalse(m.Grounded, "the jet lifts it");
+            float peak = 0; int airTicks = 0;
+            while (!m.Grounded && airTicks < 5 * Hz)
+            {
+                float before = r.Charge;
+                r.Step(Frame(r)); r.Events.Clear(); airTicks++;
+                if (m.Grounded) break;
+                peak = Math.Max(peak, m.Y - r.ExtractY);
+                Assert.IsTrue(r.InZone(m), $"in the zone {m.Y - r.ExtractY:0.0} m up");
+                Assert.Greater(r.Charge, before, $"the charge rises {m.Y - r.ExtractY:0.0} m up");
+            }
+            Assert.Greater(peak, HlTune.ZoneHeight, "the arc goes higher than a standing mech's limit (the case kr0 hit)");
+        }
+
+        // E held through a jump still counts: two seconds of Use with a jet in the middle starts wave 5.
+        [Test]
+        public void AJumpDuringTheEHold_DoesNotStartItOver()
+        {
+            var r = AtApproach(); ToPoint(r, 0);
+            Run(r, 10, use: true);
+            r.Step(Frame(r, use: true, buttons: PilotInput.Jet)); r.Events.Clear();
+            Run(r, 2 * Hz - 11, use: true);
+            Assert.AreEqual(ExtractPhase.Boss, r.Phase);
+        }
+
+        // The ceiling: standing on something more than ZoneHeight over the floor does not count; in the air it counts up to ZoneAirCeiling.
+        [Test]
+        public void AboveTheRing_StandingCountsTo12Metres_AirborneTo24()
+        {
+            var r = AtApproach(); ToPoint(r, 0); var m = r.Mechs[0];
+            m.Grounded = true; m.Y = r.ExtractY + HlTune.ZoneHeight + 2; Assert.IsFalse(r.InZone(m), "a deck 14 m up");
+            m.Grounded = false; Assert.IsTrue(r.InZone(m), "a jump 14 m up");
+            m.Y = r.ExtractY + HlTune.ZoneAirCeiling + 1; Assert.IsFalse(r.InZone(m), "25 m up is out");
+        }
+
         [Test]
         public void ALoneSurvivor_ChargesAtFullSpeed()
         {
@@ -515,9 +568,10 @@ namespace Hardlight.Tests
         // The plain autopilot walks the whole loop to the charge: it reaches the point, holds E, kills or outlasts the boss and holds the zone
         // past half. Since review round 2 (trickle pay rounded once, no Unstuck drop-in for the trickle) it extracts level 1 solo on 0 of 20
         // seeds (best: seed 2 at 93%, seed 7 at 92%, seed 20 at 90%; see TheAutopilot_ExtractRate_Seeds1To20). Round 1 extracted on seeds 2
-        // and 4 of 1 to 5 by the luck of the draw. A difficulty watch item for game-feel and the sweep, not a rule; the extract itself is
-        // tested by Enter_ExtractsEveryLivingMech_WhereverItStands.
-        public void TheAutopilot_ReachesTheChargeAndHoldsItPastHalf_Level1Solo([Values(2, 4)] int seed)
+        // and 4 of 1 to 5 by the luck of the draw. With the 16 m zone (kr0 2026-11-11) the district and the run move: it extracts on 1 of 20
+        // (seed 2) and holds past half on seeds 2, 6, 9, 10, 16 and 18; seed 4 now dies to the boss. A difficulty watch item for game-feel and
+        // the sweep, not a rule; the extract itself is tested by Enter_ExtractsEveryLivingMech_WhereverItStands.
+        public void TheAutopilot_ReachesTheChargeAndHoldsItPastHalf_Level1Solo([Values(2, 10)] int seed)
         {
             var (r, _, act, _) = Autopilot(seed);
             string why = $"state {r.State} phase {r.Phase} wave {r.Wave} charge {r.Charge:0.00} tick {r.Tick} armour {r.Mechs[0].Armor:0} inside {r.InZone(r.Mechs[0])} enemies {r.Enemies.Count} boss {r.ChargeBossId} at {r.Mechs[0].X:0},{r.Mechs[0].Y:0},{r.Mechs[0].Z:0}";

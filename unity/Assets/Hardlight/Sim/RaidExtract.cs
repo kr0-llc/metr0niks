@@ -28,8 +28,14 @@ namespace Hardlight.Sim
         public float ExtractY => Level.Extract[1];
         public float ExtractZ => Level.Extract[2];
 
-        /// <summary>True when the mech stands in the extraction zone (within ZoneRadius of the point, ZoneHeight of its floor).</summary>
-        public bool InZone(Mech q) => !q.Dead && Dist2(q.X, q.Z, ExtractX, ExtractZ) <= HlTune.ZoneRadius * HlTune.ZoneRadius && Math.Abs(q.Y - ExtractY) <= HlTune.ZoneHeight;
+        /// <summary>True when the mech is in the extraction zone: within ZoneRadius of the point, and standing within ZoneHeight of its floor or
+        /// in the air over the ring up to ZoneAirCeiling (a jump, jet or air dash keeps the charge and the E hold going; a deck far above does not count).</summary>
+        public bool InZone(Mech q)
+        {
+            if (q.Dead || Dist2(q.X, q.Z, ExtractX, ExtractZ) > HlTune.ZoneRadius * HlTune.ZoneRadius) return false;
+            float up = q.Y - ExtractY;
+            return up >= -HlTune.ZoneHeight && up <= (q.Grounded ? HlTune.ZoneHeight : HlTune.ZoneAirCeiling);
+        }
 
         /// <summary>Living mechs in the zone now (the HUD's "2/2 IN ZONE").</summary>
         public int InsideCount() { int n = 0; foreach (var q in Mechs) if (InZone(q)) n++; return n; }

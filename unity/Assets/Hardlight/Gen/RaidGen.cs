@@ -49,7 +49,7 @@ namespace Hardlight.Gen
         // the numbers stay because the nav (HlTune.NavClear, NavFoot) is sized for the 5 x 5, 7 to 8 cell walker and Bulwark (NavRules), and Clear is also a
         // generation input (glass at PodY + Clear), so changing it moves every district hash.
         public const int Clear = 11, Foot = 2, MaxDrop = 6;
-        public const int ExtractR = 12;              // the extraction zone: a ring of 12 m painted around the point (GDD-D101)
+        public const int ExtractR = 16;              // the extraction zone: a ring of 16 m painted around the point (GDD-D101; kr0 2026-11-11, was 12)
 
         public static RaidLevel Generate(int seed, int v = 1)
         {
@@ -280,7 +280,7 @@ namespace Hardlight.Gen
                 AddMark(MarkKind.Vault, vx - 1, PodY, pc);
                 reserved.Add(new[] { vx, vz, vS, vS });
 
-                // The extraction point (GDD-D101): the 36 m reserve keeps its floor clear; a 12 m ring is painted around its centre and four short
+                // The extraction point (GDD-D101): the 36 m reserve keeps its floor clear; a 16 m ring is painted around its centre and four short
                 // posts in the Krew's cyan stand just outside the ring at the compass points (plain look; the beacon column is drawn by the view).
                 int pS = 36, padZ = insertSt == streets[0] ? D - pS - 6 : 6, padX = L - pS - 4;
                 int ecx = padX + pS / 2, ecz = padZ + pS / 2, rIn = (2 * ExtractR - 1) * (2 * ExtractR - 1), rOut = (2 * ExtractR + 1) * (2 * ExtractR + 1);

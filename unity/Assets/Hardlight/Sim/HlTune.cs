@@ -162,8 +162,9 @@ namespace Hardlight.Sim
         public const float NaniteDelay = 3f, NaniteRate = 2f, NaniteCue = 1f;   // NaniteCue: seconds of repair per NaniteRepair event
 
         // ---- the extraction point (GDD-D101): distances; the rule values (times, caps) are in RulesProfile
-        public const float ZoneRadius = 12f;       // the zone: a ring of 12 m around the point (RaidLevel.ExtractR)
-        public const float ZoneHeight = 12f;       // a mech counts as inside up to this far above or below the point's floor (a jet hop stays in)
+        public const float ZoneRadius = 16f;       // the zone: a ring of 16 m around the point (RaidLevel.ExtractR; kr0 2026-11-11: was 12, "the area to hold is too small")
+        public const float ZoneHeight = 12f;       // a standing mech counts as inside up to this far above or below the point's floor
+        public const float ZoneAirCeiling = 24f;   // an airborne mech over the ring counts up to this far above its floor: a full jump-jet arc peaks about 15.5 m up (kr0 2026-11-11: "when i jump the timer stops")
         public const float ApproachLo = 40f, ApproachHi = 80f, ApproachLateral = 24f;   // the approach trickle lands 40 to 80 m ahead along the Route, within 24 m of it
         public const float TrickleLo = 30f, TrickleHi = 60f;   // the charge trickle lands 30 to 60 m from the point
         public const float AroundLo = 40f, AroundHi = 80f;     // the rest of wave 5 (and Overtime) lands 40 to 80 m around the point
