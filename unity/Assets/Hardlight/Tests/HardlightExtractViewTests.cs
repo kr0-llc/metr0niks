@@ -223,6 +223,50 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(dv.gameObject); }
         }
 
+        // ---- the zone wall (kr0 2026-11-11: "make the extraction bubble be more obvious")
+
+        [Test]
+        public void TheZoneWall_StandsAtTheSimsRadius_WhenThePointLights()
+        {
+            var r = AtApproach();
+            var dv = new GameObject("district").AddComponent<DistrictView>(); dv.LocalIdx = 0;
+            try
+            {
+                dv.TickExtract(r, null, 0f);
+                Assert.IsTrue(dv.WallShown);
+                Assert.AreEqual(HlTune.ZoneRadius, dv.WallRadiusShown, 1e-4f);
+            }
+            finally { Object.DestroyImmediate(dv.gameObject); }
+        }
+
+        [Test]
+        public void TheFloorEdgeAndFill_SitInsideTheSimsRadius()
+        {
+            Assert.LessOrEqual(DistrictView.FillOuter, HlTune.ZoneRadius);
+            Assert.That(DistrictView.EdgeInner, Is.InRange(HlTune.ZoneRadius - 0.5f, HlTune.ZoneRadius), "the edge line marks the radius itself");
+            Assert.Less(DistrictView.FillOuter, DistrictView.EdgeInner, "the fill arc runs inside the edge line");
+        }
+
+        [Test]
+        public void TheZoneWall_IsBrighter_WhileIAmOutsideDuringTheCharge()
+        {
+            var r = Charging(1, 0.3f); var m = r.Mechs[0];
+            r.DevTeleport(m, r.ExtractX, r.ExtractZ); Assert.AreEqual(DistrictView.WallInside, DistrictView.WallStrength(r, m));
+            r.DevTeleport(m, r.ExtractX + HlTune.ZoneRadius + 4, r.ExtractZ); Assert.AreEqual(DistrictView.WallOutside, DistrictView.WallStrength(r, m));
+            Assert.Greater(DistrictView.WallOutside, DistrictView.WallInside);
+        }
+
+        [Test]
+        public void TheZoneWall_PulsesSlowlyWhilePaused_AndHoldsStillWithReducedEffects()
+        {
+            var r = Charging(1, 0.3f); var m = r.Mechs[0];
+            r.DevTeleport(m, r.ExtractX + HlTune.ZoneRadius + 4, r.ExtractZ);
+            Assert.IsTrue(DistrictView.ChargePaused(r));
+            Assert.LessOrEqual(DistrictView.PausedHz, 1f, "a slow breath, never a strobe");
+            Assert.Greater(Mathf.Abs(DistrictView.WallPulse(r, 0f, false) - DistrictView.WallPulse(r, 0.7f, false)), 0.2f, "it pulses while paused");
+            Assert.AreEqual(DistrictView.WallPulse(r, 0f, true), DistrictView.WallPulse(r, 0.7f, true), "reduced effects: still");
+        }
+
         [Test]
         public void TheFloorRing_IsEmptyBeforeTheCharge_AndFullAtThePrompt()
         {

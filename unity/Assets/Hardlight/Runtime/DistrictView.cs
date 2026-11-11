@@ -10,8 +10,8 @@ namespace Hardlight.Runtime
 {
     // Draws the district: one greedy mesh per 16 m grid column with a submesh per ink colour (Hardlight/Kit/InkLit), remeshed
     // when the sim marks a column dirty; falling pieces as their own meshes; ink cracks on damaged chunks.
-    // Reads the sim only.
-    public sealed class DistrictView : MonoBehaviour
+    // Reads the sim only. The extraction point's beacon, zone wall and floor rings are in DistrictView.Extract.cs.
+    public sealed partial class DistrictView : MonoBehaviour
     {
         District district;
         Material[] inkMats; Material crackMat;
@@ -210,117 +210,6 @@ namespace Hardlight.Runtime
         void DropCracks(int id)
         {
             if (cracks.TryGetValue(id, out var cr)) { if (cr.root) Destroy(cr.root.gameObject); cracks.Remove(id); }
-        }
-
-        // ---- the extraction point (GDD-D101): a beacon column seen from anywhere once ExtractOpen fires, the zone ring lit on the floor, and a
-        // fill arc that runs round the ring with Raid.Charge. Plain look (Hardlight/PodBeacon, the pods' inked column, plus an emissive InkLit arc);
-        // the point's own model is H's. HlFeel calls TickExtract each frame; it reads the raid only.
-
-        public const float BeaconHeight = 260f, BeaconWidth = 3.2f, BeaconWiden = 0.014f;   // metres; widened with distance so it reads across the district
-        public const float FillInner = 10.6f, FillOuter = 11.8f; public const int FillSegments = 192;
-        Transform beacon, zoneRing; MeshRenderer fillArc; Mesh fillMesh; Material beaconMat, beaconGhost, ringMat, ringGhost, fillMat; Material[] beaconMats;
-        int fillShown = -1; Raid extractRaid;
-        readonly List<Vector3> fv = new List<Vector3>(), fn = new List<Vector3>(); readonly List<Color32> fc = new List<Color32>(); readonly List<int> ft = new List<int>();
-        public bool BeaconShown => beacon != null && beacon.gameObject.activeSelf;
-        public float FillShown => fillShown < 0 ? 0f : fillShown / (float)FillSegments;
-
-        /// The beacon stands from the point lighting (ExtractOpen, phase Approach) to the end of the raid.
-        public static bool BeaconOn(Raid r) => r != null && r.State == RaidState.Playing && r.Phase != ExtractPhase.Waves;
-
-        /// The floor ring's fill: the charge while it runs, full at the prompt and in Overtime, empty before.
-        public static float RingFill(Raid r) => r == null ? 0f : r.Phase == ExtractPhase.Charge ? Mathf.Clamp01(r.Charge) : r.Phase >= ExtractPhase.Choose ? 1f : 0f;
-
-        /// The beacon's width at a distance from the camera: thicker far away so it stays a few pixels wide.
-        public static float WidthAt(float metres) => BeaconWidth + Mathf.Max(0f, metres) * BeaconWiden;
-
-        /// Crew colours only (never State red): cyan while it waits and charges, white-hot cyan once it is ready.
-        public static readonly Color ReadyColour = Color.Lerp(Hardlight.InkKit.Ink.Cyan, Color.white, 0.55f);
-        public static Color BeaconColour(Raid r) => r != null && r.Phase >= ExtractPhase.Choose ? ReadyColour : Hardlight.InkKit.Ink.Cyan;
-
-        public void TickExtract(Raid r, Camera cam, float t)
-        {
-            bool on = BeaconOn(r);
-            if (!on) { if (beacon != null && beacon.gameObject.activeSelf) { beacon.gameObject.SetActive(false); zoneRing.gameObject.SetActive(false); fillArc.gameObject.SetActive(false); } fillShown = -1; extractRaid = r; return; }
-            if (beacon == null) BuildExtract();
-            if (!ReferenceEquals(r, extractRaid)) { extractRaid = r; fillShown = -1; }
-            if (!beacon.gameObject.activeSelf) { beacon.gameObject.SetActive(true); zoneRing.gameObject.SetActive(true); fillArc.gameObject.SetActive(true); }
-            var p = new Vector3(r.ExtractX, r.ExtractY, r.ExtractZ);
-            float dist = cam != null ? Vector3.Distance(cam.transform.position, p) : 0f;
-            float w = WidthAt(dist);
-            beaconMat.SetFloat("_Base", p.y); beaconGhost.SetFloat("_Base", p.y);
-            beacon.position = p + Vector3.up * (BeaconHeight * 0.5f); beacon.localScale = new Vector3(w, BeaconHeight * 0.5f, w);
-            zoneRing.position = p + Vector3.up * 0.12f; zoneRing.localScale = Vector3.one * (2f * HlTune.ZoneRadius / 0.99f);
-            fillArc.transform.position = p + Vector3.up * 0.08f;
-            bool calm = Feel.FeelSettings.Reduced;
-            bool paused = r.Phase == ExtractPhase.Charge && r.InsideCount() == 0;
-            // a slow breath (0.6 Hz, never a strobe); still in reduced effects; dim while the charge is paused
-            float pulse = calm ? 0.8f : 0.65f + 0.35f * Mathf.Sin(t * 2f * Mathf.PI * 0.6f);
-            if (paused) pulse *= 0.5f;
-            var col = BeaconColour(r);
-            foreach (var m in beaconMats) { m.SetColor("_Colour", col); m.SetFloat("_Pulse", pulse); }
-            fillMat.SetColor("_BaseColor", paused ? Color.Lerp(col, Color.grey, 0.6f) : col);
-            fillMat.SetColor("_EmissionColor", (paused ? Color.grey : col) * (paused ? 0.6f : 2.2f));
-            int want = Mathf.RoundToInt(RingFill(r) * FillSegments);
-            if (want != fillShown) { fillShown = want; BuildFill(want); }
-        }
-
-        void BuildExtract()
-        {
-            var sh = Feel.HlPalette.PodBeacon;
-            beaconMat = BeaconMat(sh, "extract column", false, false); beaconGhost = BeaconMat(sh, "extract column ghost", false, true);
-            ringMat = BeaconMat(sh, "extract ring", true, false); ringGhost = BeaconMat(sh, "extract ring ghost", true, true);
-            beaconMats = new[] { beaconMat, beaconGhost, ringMat, ringGhost };
-            beaconMat.SetFloat("_Height", BeaconHeight); beaconGhost.SetFloat("_Height", BeaconHeight);
-            var c = GameObject.CreatePrimitive(PrimitiveType.Cylinder); var cyl = c.GetComponent<MeshFilter>().sharedMesh; Gone(c);
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad); var quad = q.GetComponent<MeshFilter>().sharedMesh; Gone(q);
-            beacon = Part("extract beacon", cyl, beaconMat, beaconGhost); zoneRing = Part("extract ring", quad, ringMat, ringGhost);
-            zoneRing.rotation = Quaternion.Euler(90, 0, 0);
-            fillMat = new Material(Feel.HlPalette.Lit) { name = "extract fill" }; fillMat.SetFloat("_Grime", 0f); fillMat.EnableKeyword("_EMISSION");
-            fillMesh = new Mesh { name = "extract fill" };
-            var go = new GameObject("extract fill", typeof(MeshFilter), typeof(MeshRenderer)); go.transform.SetParent(transform, false);
-            go.GetComponent<MeshFilter>().sharedMesh = fillMesh;
-            fillArc = go.GetComponent<MeshRenderer>(); fillArc.sharedMaterial = fillMat; fillArc.shadowCastingMode = ShadowCastingMode.Off; fillArc.receiveShadows = false;
-        }
-
-        static void Gone(Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }   // EditMode tests build the beacon too
-
-        // the pods' recipe (HlPodFx): an opaque cutout column that writes depth, a blended floor ring, and a ghost of each (ZTest Greater) seen through buildings
-        static Material BeaconMat(Shader sh, string name, bool ring, bool ghost)
-        {
-            var m = new Material(sh) { name = name };
-            m.SetFloat("_Ring", ring ? 1f : 0f); m.SetFloat("_Ghost", ghost ? 1f : 0f);
-            bool opaque = !ring && !ghost;
-            m.SetFloat("_Cutout", opaque ? 1f : 0f); m.SetFloat("_ZTest", ghost ? 5f : 4f); m.SetFloat("_ZWrite", opaque ? 1f : 0f);
-            m.SetFloat("_Src", opaque ? 1f : 5f); m.SetFloat("_Dst", opaque ? 0f : 10f);
-            m.renderQueue = opaque ? 2460 : ghost ? 3051 : 3050;
-            return m;
-        }
-
-        Transform Part(string name, Mesh mesh, Material near, Material ghost)
-        {
-            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
-            go.transform.SetParent(transform, false);
-            go.GetComponent<MeshFilter>().sharedMesh = mesh;
-            var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterials = new[] { near, ghost };
-            mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
-            return go.transform;
-        }
-
-        // The arc from north, clockwise, over `segs` of FillSegments; rebuilt only when the shown step changes (reused lists, no garbage).
-        void BuildFill(int segs)
-        {
-            fillMesh.Clear(); fv.Clear(); fn.Clear(); fc.Clear(); ft.Clear();
-            if (segs <= 0) return;
-            for (int i = 0; i <= segs; i++)
-            {
-                float a = i / (float)FillSegments * 2f * Mathf.PI, sx = Mathf.Sin(a), cz = Mathf.Cos(a);
-                fv.Add(new Vector3(sx * FillInner, 0, cz * FillInner)); fv.Add(new Vector3(sx * FillOuter, 0, cz * FillOuter));
-                fn.Add(Vector3.up); fn.Add(Vector3.up); fc.Add(new Color32(255, 255, 255, 255)); fc.Add(new Color32(255, 255, 255, 255));
-                if (i == 0) continue;
-                int b = (i - 1) * 2;
-                ft.Add(b); ft.Add(b + 1); ft.Add(b + 2); ft.Add(b + 1); ft.Add(b + 3); ft.Add(b + 2);
-            }
-            fillMesh.SetVertices(fv); fillMesh.SetNormals(fn); fillMesh.SetColors(fc); fillMesh.SetTriangles(ft, 0); fillMesh.RecalculateBounds();
         }
 
         // Falling pieces follow the sim's drop, smoothed between ticks.

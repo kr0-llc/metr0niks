@@ -7,6 +7,9 @@
 //   ghost (_Ghost 1): alpha blended, ZTest Greater, so it only shows where a building hides the pod, as a dim checker
 //         pattern: a pod can be found through the district.
 // _Ring = 1 turns the same shader into the flat ring (the pickup radius, dashed like a printed stencil).
+// _Wall = 1 turns it into the extraction zone's wall (DistrictView.Extract): an open cylinder, uv.y 0 at the floor, a soft rim that
+// shows at the silhouette and stays thin face-on, a bright foot line, faint scan lines drifting up (_Drift 0 holds them), and _Fill 0..1
+// filling it from the floor up in full colour. Low alpha by design: an enemy behind it always reads. _Fade is its strength.
 // _Pulse 0..1 is the breathing or warning flash (HlPodFx, never faster than 3 Hz); _Flash 0..1 whitens it (the fizzle).
 Shader "Hardlight/PodBeacon"
 {
@@ -20,6 +23,9 @@ Shader "Hardlight/PodBeacon"
         _Base ("Base world y", Float) = 0
         _Height ("Column height", Float) = 70
         _Ring ("Ring (0 column, 1 ring)", Float) = 0
+        _Wall ("Zone wall (1 wall)", Float) = 0
+        _Fill ("Wall fill 0..1", Range(0,1)) = 0
+        _Drift ("Wall scan-line drift (0 still)", Float) = 1
         _Cutout ("Opaque cutout (column)", Float) = 0
         _Ghost ("Occluded ghost", Float) = 0
         _GhostAmount ("Occluded amount", Range(0,1)) = 0.55
@@ -45,6 +51,9 @@ Shader "Hardlight/PodBeacon"
             float _Base;
             float _Height;
             float _Ring;
+            float _Wall;
+            float _Fill;
+            float _Drift;
             float _Cutout;
             float _Ghost;
             float _GhostAmount;
@@ -83,6 +92,21 @@ Shader "Hardlight/PodBeacon"
                 float rim = band * (1.0 - smoothstep(0.80, 0.83, r)) + band * smoothstep(0.95, 0.97, r);
                 col = lerp(col, _Ink.rgb, saturate(rim) * 0.85);
                 a *= _Fade;
+            }
+            else if (_Wall > 0.5)
+            {
+                float h = saturate(i.uv.y);
+                float3 v = normalize(GetWorldSpaceViewDir(i.positionWS));
+                float ndv = abs(dot(normalize(i.normalWS), v));
+                float rim = (1.0 - ndv) * (1.0 - ndv);                              // soft fresnel: strong at the silhouette, thin face-on
+                float top = 1.0 - smoothstep(0.3, 1.0, h);                          // fades out toward the top: a bubble, not a box
+                float foot = 1.0 - smoothstep(0.0, 0.05, h);                        // a bright line where it meets the floor
+                float scan = step(0.86, frac(h * 5.0 - _Time.y * 0.12 * _Drift));   // faint lines drifting slowly up
+                float filled = 1.0 - smoothstep(_Fill - 0.02, _Fill, h);            // the charge, from the floor up
+                filled *= step(0.001, _Fill);
+                col = lerp(lerp(_Colour.rgb, _Ink.rgb, 0.35), _Colour.rgb * 1.3, filled);
+                a = (0.04 + rim * 0.26 + scan * 0.06 + filled * 0.08) * top + foot * 0.45;
+                a = min(a, 0.5) * _Fade;
             }
             else
             {
