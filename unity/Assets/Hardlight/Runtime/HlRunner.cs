@@ -67,6 +67,10 @@ namespace Hardlight.Runtime
         float acc;
         readonly PilotInput[] inputs = new PilotInput[1];
         readonly List<HlEvent> drained = new List<HlEvent>();
+        /// The events of the tick being handed out (the feel layer looks ahead in it: a Tandem replaces the Perfect cue of its own hit).
+        public IReadOnlyList<HlEvent> TickEvents => drained;
+        /// The mech the camera follows: mine, or my living partner while my mech is down (Spectate); back to mine once it is revived.
+        public int CameraTarget => Raid != null ? Spectate.Target(Raid, LocalIdx) : LocalIdx;
 
         void Awake()
         {
@@ -276,9 +280,12 @@ namespace Hardlight.Runtime
                 while (acc >= FixedClock.Dt && Raid.State == RaidState.Playing) { StepOnce(); acc -= FixedClock.Dt; }
             }
             Alpha = Mathf.Clamp01(acc / FixedClock.Dt);
-            var mv = Actors.Mechs[LocalIdx];
+            // spectate (G): while my mech is down the camera follows my living partner and swings round behind their aim, as the
+            // autopilot path does; the frame I am revived it follows me again
+            int follow = CameraTarget;
+            var mv = Actors.Mechs[follow];
             // the autopilot has no mouse: the camera swings round behind the torso's aim, as a player's would
-            if (Autopilot && !Paused) Chase.Yaw = Mathf.MoveTowardsAngle(Chase.Yaw, Raid.Mechs[LocalIdx].Aim * Mathf.Rad2Deg, 120f * Time.deltaTime);
+            if ((Autopilot || follow != LocalIdx) && !Paused) Chase.Yaw = Mathf.MoveTowardsAngle(Chase.Yaw, Raid.Mechs[follow].Aim * Mathf.Rad2Deg, 120f * Time.deltaTime);
             if (!CameraFree) Chase.Follow(Vector3.Lerp(mv.Prev, mv.Cur, Alpha), Raid.District, Time.deltaTime);
             DistrictView.Render(Alpha);
             Actors.Render(Alpha);
@@ -322,6 +329,13 @@ namespace Hardlight.Runtime
             Raid.Step(inputs);
             Flags.Feed(Raid.Tick, inputs, Raid);
             Actors.Capture();
+            Dispatch();
+        }
+
+        // Hands this tick's events to the views, then to SimEvent (the feel layer). The Perfect heavy that chains into a Tandem this tick
+        // does not reach the HUD's grade line: TANDEM (TandemFx) is its grade, never PERFECT.
+        void Dispatch()
+        {
             drained.Clear(); drained.AddRange(Raid.Events); Raid.Events.Clear();
             Hud.TipsFor(Raid, LocalIdx);
             foreach (var e in drained)
@@ -329,7 +343,7 @@ namespace Hardlight.Runtime
                 DistrictView.OnEvent(e);
                 Actors.OnEvent(e);
                 Net.OnEvent(e);
-                Hud.OnEvent(e);
+                if (e.Type != HlEv.Heavy || !Feel.TandemCues.Chained(drained, e)) Hud.OnEvent(e);
                 SimEvent?.Invoke(e);
             }
         }
@@ -424,16 +438,7 @@ namespace Hardlight.Runtime
             if (f.Length > 0 && (f[0].DevFlags & DevOps.Set) != 0) { var note = HlHud.HostDevNote(devBefore, f[0]); if (note != null) Hud.HostDev(note); }   // co-op dev: every machine is told
             AfterNetStep?.Invoke(Raid.Tick);
             Actors.Capture();
-            drained.Clear(); drained.AddRange(Raid.Events); Raid.Events.Clear();
-            Hud.TipsFor(Raid, LocalIdx);
-            foreach (var e in drained)
-            {
-                DistrictView.OnEvent(e);
-                Actors.OnEvent(e);
-                Net.OnEvent(e);
-                Hud.OnEvent(e);
-                SimEvent?.Invoke(e);
-            }
+            Dispatch();
             Feed.AfterStep(Raid.Tick, Raid.StateHash);
         }
 
