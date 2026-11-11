@@ -54,6 +54,7 @@ The GDD's numbers are design units; Hardlight scales them in one file, `Hardligh
 ## Camera and settings
 
 - **Camera:** chase camera. Settings picks the view: Chase (default), Far chase, Shoulder or Top-down, saved as `hl.camera`. Walls between the lens and the mech fade to a stipple; damage never moves or zooms the camera.
+- **Tips:** `TipSettings` keeps `hl.tips` (Show tips, default on; the pause has a "Show tips" switch and "Reset tips") and `hl.tips.seen` (moment-tip ids shown on this device). `TipSequence` (in `FirstRaidTip.cs`) runs the six first-raid cards one at a time until the first extract (`hl.firstExtractDone`), then once-per-device moment tips. Texts that depend on the extraction zone sit in `TipText` behind `ExtractionZone` (TODO: flip with workstream D).
 - **Settings:** camera view, music volume, effects volume, `hl.music`, saved on this device. There is no reduced-effects setting and no remapping in this build.
 
 ## Garage and pause screens
