@@ -8,7 +8,7 @@ namespace Hardlight.Sim
     public sealed class HlAutopilot
     {
         public readonly int Idx;
-        int routeAt = 1; float stuckT, lastX, lastZ, progressT, progX, progZ; int strafeSign = 1; float strafeT;
+        int routeAt = 1; float stuckT, lastX, lastZ, progressT, progX, progZ; int strafeSign = 1; float strafeT; float escapeT; int escapeSign = 1;
         readonly Nav.Field walk = new Nav.Field(); readonly int[] goal1 = new int[1]; int walkGoal = -1, walkTick = -1000;
 
         public bool ExtractOnChoose = true;               // what the autopilot answers at the Extract or Overtime prompt
@@ -181,9 +181,15 @@ namespace Hardlight.Sim
             // no progress for 4 s (rocking between two nodes): skip to the next route point
             if ((progressT += dt) > 4f)
             {
-                if ((p.X - progX) * (p.X - progX) + (p.Z - progZ) * (p.Z - progZ) < 9f && tgt == null) { routeAt = Math.Min(routeAt + 1, r.Level.Route.Length - 1); b |= PilotInput.Jet; }
+                if ((p.X - progX) * (p.X - progX) + (p.Z - progZ) * (p.Z - progZ) < 9f && tgt == null)
+                {
+                    routeAt = Math.Min(routeAt + 1, r.Level.Route.Length - 1); b |= PilotInput.Jet;
+                    // after wave 4 the goal is the point, not the Route, so skipping a route point changes nothing: side-step out of the snag instead
+                    if (r.Phase == ExtractPhase.Approach && !r.InZone(p)) { escapeT = 1.5f; escapeSign = -escapeSign; }
+                }
                 progressT = 0; progX = p.X; progZ = p.Z;
             }
+            if (escapeT > 0) { escapeT -= dt; float ex = -mz * escapeSign, ez = mx * escapeSign; mx = ex; mz = ez; }
             // GDD-D101: in the charge, and at the point before the activation, stay in the zone: a move that leaves its inner part turns back to the point
             bool zone = r.Phase == ExtractPhase.Charge || r.Phase == ExtractPhase.Approach && r.InZone(p);
             if (zone)

@@ -111,6 +111,15 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual((int)Math.Round(10 * mul * (1 + pct)), ScrapPayout.Cubes(P, k));
         }
 
+        [Test]
+        public void Scrap_ATrickleKillPaysHalf_RoundedOnce()
+        {
+            var k = Plain(); k.Trickle = true;   // 10 rolled x 0.5 normal x 0.5 trickle = 2.5, rounded once (rounding the half pay again would give 3)
+            Assert.AreEqual((int)Math.Round(10 * P.NormalKillScrap * P.TrickleScrap), ScrapPayout.Cubes(P, k));
+            var perfect = Plain(); perfect.Rolled = 5; perfect.PerfectHeavy = true; perfect.Trickle = true;
+            Assert.AreEqual((int)Math.Round(5 * P.PerfectKillScrap * P.TrickleScrap), ScrapPayout.Cubes(P, perfect));
+        }
+
         // ---- waves
 
         [Test]

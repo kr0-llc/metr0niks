@@ -243,8 +243,8 @@ namespace Hardlight.Sim
                 Level = LevelNo, ScrapStorm = Has(Condition.ScrapStorm), Overtime = Overtime,
                 Combo = pl != null ? pl.Combo : 1,
                 CollapseKill = b.LastKind == HitKind.Collapse,   // T: the demolition bonus is for collapse and hazard kills only
+                Trickle = b.Trickle,                             // GDD-D101: a trickle kill pays half, rounded once with the rest
             });
-            if (b.Trickle) count = TrickleCubes(Rules, count);   // GDD-D101: a trickle kill pays half
             if (pl != null)
             {
                 pl.Kills++; pl.Bw.Add(KillBandwidth(b.Kind));
@@ -262,9 +262,6 @@ namespace Hardlight.Sim
             Emit(HlEv.ScrapDropped, count, 0, b.X, sy, b.Z);
             if (b.Id == ChargeBossId && Phase == ExtractPhase.Boss) startCharge();   // GDD-D101: wave 5's boss (or Elite) is down
         }
-
-        /// <summary>GDD-D101: the cubes a trickle kill drops: TrickleScrap of the normal count, rounded half up.</summary>
-        public static int TrickleCubes(RulesProfile rules, int count) => (int)Math.Floor(count * rules.TrickleScrap + 0.5f);
 
         // ---- GDD-D97: standing still. Every StillSample the mech's position goes into a ring that spans the StillWindow; it is still while every
         // sample lies under StillDist from where it stands now. Still runs the combo timer at StillComboRate (updatePlayer); Bandwidth is untouched.

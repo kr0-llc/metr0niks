@@ -40,6 +40,7 @@ namespace Hardlight.Sim
         // dropped in again near the mechs, so a wave can always be finished.
         void unstick(Enemy b, float dt)
         {
+            if (b.Trickle) { b.StuckT = 0; return; }   // GDD-D101: trickle enemies never get the Unstuck drop-in near the mechs
             if (b.State != EState.Hunt || !b.Alive) { b.StuckT = 0; b.StuckX = b.X; b.StuckZ = b.Z; return; }
             if (Dist2(b.X, b.Z, b.StuckX, b.StuckZ) > 4f) { b.StuckT = 0; b.StuckX = b.X; b.StuckZ = b.Z; return; }
             var p = nearestPlayer(b.X, b.Z);

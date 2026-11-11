@@ -8,6 +8,7 @@ using NUnit.Framework;
 namespace Hardlight.Tests
 {
     // Workstream D: activate the boss, then hold the extraction zone (GDD-D101), and standing still drains the combo (GDD-D97). One rule per test.
+    // The plan's "no revive after wave 5" is not tested here: revive does not exist yet; workstream G builds it and tests that rule.
     public class HardlightExtractTests
     {
         const int Hz = 60;
@@ -192,6 +193,18 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void AStepOutsideTheZone_StartsTheHoldOver()
+        {
+            var r = AtApproach(); ToPoint(r, 0);
+            Run(r, 90, use: true);
+            r.DevTeleport(r.Mechs[0], r.ExtractX + HlTune.ZoneRadius + 2, r.ExtractZ); Run(r, 1, use: true);
+            ToPoint(r, 0); Run(r, 90, use: true);
+            Assert.AreEqual(ExtractPhase.Approach, r.Phase, "1.5 s + 1.5 s with a tick outside between is not 2 s");
+            Run(r, 30, use: true);
+            Assert.AreEqual(ExtractPhase.Boss, r.Phase);
+        }
+
+        [Test]
         public void ALetGo_StartsTheHoldOver()
         {
             var r = AtApproach(); ToPoint(r, 0);
@@ -329,6 +342,22 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheTrickle_NeverGetsTheUnstuckDropIn([Values(false, true)] bool trickle)
+        {
+            // GDD Raid rules: trickle enemies are never recalled as stragglers (no Unstuck drop-in near the mechs). The plain walker is the control.
+            var r = AtCharge(); Away(r, 0);
+            var e = r.SpawnAt(EnemyKind.Walker, false, r.ExtractX, r.ExtractZ);
+            e.Dropping = false; e.Trickle = trickle; e.State = EState.Hunt; e.StuckX = e.X; e.StuckZ = e.Z; e.StuckT = 0;
+            var m = r.Mechs[0]; Assert.Greater((m.X - e.X) * (m.X - e.X) + (m.Z - e.Z) * (m.Z - e.Z), 30f * 30f, "out of the 30 m hold");
+            float x = e.X, z = e.Z; r.Events.Clear();
+            var unstick = typeof(Raid).GetMethod("unstick", BindingFlags.NonPublic | BindingFlags.Instance);
+            for (int t = 0; t < 7 * Hz; t++) unstick.Invoke(r, new object[] { e, 1f / Hz });
+            bool redeployed = r.Events.Exists(v => v.Type == HlEv.EnemySpawn && v.A == e.Id);
+            Assert.AreEqual(!trickle, redeployed);
+            if (trickle) { Assert.AreEqual(x, e.X); Assert.AreEqual(z, e.Z); Assert.AreEqual(0, r.RedeployUnstuck); }
+        }
+
+        [Test]
         public void TheTrickle_IsNeverMarked()
         {
             var r = AtApproach();
@@ -341,18 +370,19 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ATrickleKill_PaysHalf()
+        public void ATrickleKill_PaysHalf_RoundedOnceWithTheOtherMultipliers()
         {
-            int Cubes(bool trickle)
-            {
-                var r = AtCharge(); var e = r.SpawnAt(EnemyKind.Walker, true, r.ExtractX + 20, r.ExtractZ);
-                e.Trickle = trickle; e.LastBy = 0; Kill(r, e);
-                return r.Events.FindLast(v => v.Type == HlEv.EnemyKilled).B == (int)EnemyKind.Walker ? (int)r.Events.FindLast(v => v.Type == HlEv.EnemyKilled).V : -1;
-            }
-            int normal = Cubes(false), half = Cubes(true);
-            Assert.Greater(normal, 1);
-            Assert.AreEqual(Raid.TrickleCubes(RulesProfile.Default, normal), half);
-            Assert.AreEqual(1, Raid.TrickleCubes(RulesProfile.Default, 1)); Assert.AreEqual(2, Raid.TrickleCubes(RulesProfile.Default, 4)); Assert.AreEqual(3, Raid.TrickleCubes(RulesProfile.Default, 5));
+            // GDD Economy, "How kill bonuses combine": every multiplier multiplies, rounded once at the end. A walker (8 to 10 cubes) killed
+            // normally pays rolled x 0.5 (normal) x 0.5 (trickle) x the level scale; the old double rounding paid 3 for a rolled 10.
+            var P = RulesProfile.Default;
+            var r = AtCharge(); r.Mechs[0].Combo = 1;
+            var e = r.SpawnAt(EnemyKind.Walker, false, r.ExtractX + 20, r.ExtractZ);
+            e.Trickle = true; e.LastBy = 0; e.LastKind = HitKind.Light; e.LastGrade = Grade.Good;
+            var rng = r.Rng; int rolled = HlTune.WalkerScrapMin + rng.Range(0, HlTune.WalkerScrapMax - HlTune.WalkerScrapMin + 1);
+            Kill(r, e);
+            var ev = r.Events.FindLast(v => v.Type == HlEv.EnemyKilled);
+            int expected = (int)Math.Round(rolled * P.NormalKillScrap * P.TrickleScrap * LevelScale.Scrap(P, r.LevelNo));
+            Assert.AreEqual(expected, (int)ev.V);
         }
 
         // ---- the end
@@ -482,15 +512,33 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        // Seeds 2 and 4: of seeds 1 to 5 the plain autopilot extracts on these two and dies in wave 5 or the charge on the other three
-        // (2026-11-11; a difficulty watch item for game-feel, not a rule).
-        public void TheAutopilot_ExtractsLevel1Solo([Values(2, 4)] int seed)
+        // The plain autopilot walks the whole loop to the charge: it reaches the point, holds E, kills or outlasts the boss and holds the zone
+        // past half. Since review round 2 (trickle pay rounded once, no Unstuck drop-in for the trickle) it extracts level 1 solo on 0 of 20
+        // seeds (best: seed 2 at 93%, seed 7 at 92%, seed 20 at 90%; see TheAutopilot_ExtractRate_Seeds1To20). Round 1 extracted on seeds 2
+        // and 4 of 1 to 5 by the luck of the draw. A difficulty watch item for game-feel and the sweep, not a rule; the extract itself is
+        // tested by Enter_ExtractsEveryLivingMech_WhereverItStands.
+        public void TheAutopilot_ReachesTheChargeAndHoldsItPastHalf_Level1Solo([Values(2, 4)] int seed)
         {
-            var (r, _, act, chg) = Autopilot(seed);
+            var (r, _, act, _) = Autopilot(seed);
             string why = $"state {r.State} phase {r.Phase} wave {r.Wave} charge {r.Charge:0.00} tick {r.Tick} armour {r.Mechs[0].Armor:0} inside {r.InZone(r.Mechs[0])} enemies {r.Enemies.Count} boss {r.ChargeBossId} at {r.Mechs[0].X:0},{r.Mechs[0].Y:0},{r.Mechs[0].Z:0}";
             foreach (var e in r.Enemies) why += $" [{e.Kind} {(e.Trickle ? "T" : "")} {e.X:0},{e.Y:0},{e.Z:0} hp {e.Hp:0}]";
-            Assert.IsTrue(act, "it held E at the point " + why); Assert.IsTrue(chg, "it held the zone " + why);
-            Assert.AreEqual(RaidState.Extracted, r.State);
+            Assert.IsTrue(act, "it held E at the point " + why);
+            Assert.IsTrue(r.Phase >= ExtractPhase.Charge, "the charge started " + why);
+            Assert.Greater(r.Charge, 0.5f, "it held the zone past half " + why);
+        }
+
+        [Test, Explicit("a sweep report, not a rule: run by name")]
+        // The plain autopilot's level 1 solo extract rate over seeds 1 to 20, for the sweep (reviewer round 1, open item 4). Always passes; read the message.
+        public void TheAutopilot_ExtractRate_Seeds1To20()
+        {
+            var sb = new System.Text.StringBuilder(); int ok = 0;
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                var (r, _, act, chg) = Autopilot(seed);
+                if (r.State == RaidState.Extracted) ok++;
+                sb.Append($"seed {seed}: {r.State} phase {r.Phase} wave {r.Wave} activated {act} charged {chg} charge {r.Charge:0.00} {r.Tick / Hz} s\n");
+            }
+            Assert.Pass($"extracted {ok}/20\n" + sb);
         }
 
         [Test]

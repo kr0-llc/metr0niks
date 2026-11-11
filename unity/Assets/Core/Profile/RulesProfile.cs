@@ -59,7 +59,7 @@ namespace Metr0niks.Core
         public float ChargeTime = 60f;                          // seconds to 100% with every living mech inside (the inside share otherwise)
         public float TrickleEvery = 6f, TrickleStepEvery = 20f, TrickleWalkerAt = 30f;   // charge trickle: a drop every 6 s, one more a drop every 20 s, a walker joins from 30 s
         public int TrickleCap = 6;                              // living charge-trickle enemies at most
-        public float TrickleScrap = 0.5f;                       // a trickle kill pays half (rounded half up)
+        public float TrickleScrap = 0.5f;                       // a trickle kill pays half (a ScrapPayout multiplier, rounded once)
         // ---- standing still drains the combo (GDD-D97 as changed): the combo timer runs x2 while the mech moved under StillDist in StillWindow
         public float StillWindow = 3f, StillDist = 6f, StillComboRate = 2f;
 
