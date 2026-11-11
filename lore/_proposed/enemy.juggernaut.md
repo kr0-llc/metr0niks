@@ -4,7 +4,7 @@ type: enemy
 name: Juggernaut
 aliases: [the Juggernaut]
 status: proposed
-summary: "The State's boss walker for a raid in full swing: twice the crew's frames in size, red on dark gunmetal, with a slam fist and a glowing red core in its chest; it lands in the street, walks straight at the crew and plows buildings when it charges."
+summary: "The State's boss walker, twice the crew's frames in size, with a slam fist and a glowing red core in its chest; it lands in the street, walks at the crew and plows buildings when it charges."
 relations:
   - { rel: serves, id: faction.government }
   - { rel: related_to, id: enemy.police-walker }
