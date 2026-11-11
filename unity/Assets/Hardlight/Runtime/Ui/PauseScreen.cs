@@ -21,6 +21,8 @@ namespace Hardlight.Runtime.Ui
         public const float ShadeSolo = 0.55f, ShadeNet = 0.22f;   // co-op keeps running under the menu: a lighter dim
         public HlUi.Bar Progress;
         Button resume, settings, abandon, confirm, keep;
+        public Button TipsToggle { get; private set; }
+        public Button TipsReset { get; private set; }
         public GameObject Default => resume.gameObject;
         public bool Confirming { get; private set; }
 
@@ -61,11 +63,23 @@ namespace Hardlight.Runtime.Ui
             LevelLine = HlUi.Label(lv, "", 28, HlUi.Ink0, Vector2.zero, new Vector2(930, 140), TextAnchor.MiddleLeft);
             var keys = HlUi.Img(Root, "Keys", HlUi.Panel, HlUi.Paper, new Vector2(330, -330), new Vector2(980, 100), new Vector2(0.5f, 0.5f)).rectTransform;
             Controls = HlUi.Label(keys, "", 24, HlUi.Ink0, Vector2.zero, new Vector2(930, 90), TextAnchor.MiddleLeft);
+            // Teaching (GDD-D90): "Show tips" switches the first-raid cards and the moment tips; "Reset tips" lets the seen ones show again
+            TipsToggle = HlUi.Button(menu, "", new Vector2(-112, -190), new Vector2(210, 66), HlUi.Dark, () => { TipSettings.Show = !TipSettings.Show; RefreshTips(); }, 24);
+            TipsReset = HlUi.Button(menu, "RESET TIPS", new Vector2(112, -190), new Vector2(210, 66), HlUi.Dark, () => { TipSettings.ResetSeen(); RefreshTips(true); }, 24);
             SetConfirm(false);
+        }
+
+        public static string TipsLabel(bool on) => on ? "SHOW TIPS: ON" : "SHOW TIPS: OFF";
+
+        void RefreshTips(bool reset = false)
+        {
+            HlUi.SetText(TipsToggle, TipsLabel(TipSettings.Show));
+            HlUi.SetText(TipsReset, reset ? "TIPS RESET" : "RESET TIPS");
         }
 
         public void Show(bool on)
         {
+            if (on) RefreshTips();
             if (on && !gameObject.activeSelf) SetConfirm(false);
             gameObject.SetActive(on);
         }
@@ -74,6 +88,7 @@ namespace Hardlight.Runtime.Ui
         {
             Confirming = on;
             abandon.gameObject.SetActive(!on); settings.gameObject.SetActive(!on);
+            TipsToggle.gameObject.SetActive(!on); TipsReset.gameObject.SetActive(!on);
             Warning.gameObject.SetActive(on); confirm.gameObject.SetActive(on); keep.gameObject.SetActive(on);
             var es = UnityEngine.EventSystems.EventSystem.current;
             if (es != null) es.SetSelectedGameObject(on ? keep.gameObject : resume.gameObject);

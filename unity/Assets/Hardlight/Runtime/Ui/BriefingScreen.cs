@@ -53,7 +53,7 @@ namespace Hardlight.Runtime.Ui
             var l = c.ToLoadout();
             for (int i = 0; i < Parts.SlotCount; i++) { var def = Parts.Get(l.Fitted[i]); sb.Append(((Slot)i).ToString()).Append(": ").Append(def != null ? def.Name : "empty").Append('\n'); }
             loadout.text = sb.ToString();
-            rules.text = $"{RulesProfile.Default.Waves.Length} waves, bosses on 3 and 5. After wave {RulesProfile.Default.Waves.Length}: extract with your scrap, or push into Overtime for more.\nDying drops the climb back to level 1; the garage and the bank stay.";
+            rules.text = $"{TipText.BriefingLine}\nDying drops the climb back to level 1; the garage and the bank stay.";
             seed.text = $"<b>REPLAY {SeedCode.Code(s, lvl)}</b>";
         }
     }

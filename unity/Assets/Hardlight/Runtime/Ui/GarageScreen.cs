@@ -23,7 +23,7 @@ namespace Hardlight.Runtime.Ui
         HlGame game;
         Slot slot = Slot.ArmR; string selected;
         readonly List<Button> tabs = new List<Button>(); readonly List<Button> rows = new List<Button>();
-        HlUi.Bar[] bars; Text[] signs; Text bank, hint, msg, line, noteName, noteLine, noteGoal, notePay, noteLevel, seedLabel, codeText, handHint;
+        HlUi.Bar[] bars; Text[] signs; Text bank, hint, msg, line, noteName, noteLine, bwLine, noteGoal, notePay, noteLevel, seedLabel, codeText, handHint;
         Button action, upgrade, repair, drop;
         static readonly int[] NetCards = { NetsightRules.Blackout, NetsightRules.Decoy, NetsightRules.Supply, NetsightRules.Ping };
         readonly Button[] powerCards = new Button[NetCards.Length], slotButtons = new Button[Loadout.HandSize]; int handSlot, netSel = NetsightRules.Blackout; Button netUpgrade;
@@ -133,7 +133,8 @@ namespace Hardlight.Runtime.Ui
             codeText = HlUi.Label(seedPanel, "", 16, HlUi.Ink0, new Vector2(0, -72), new Vector2(480, 24), TextAnchor.MiddleCenter);
 
             handPanel = HlUi.Img(root, "HandFold", HlUi.Panel, HlUi.Paper, new Vector2(-560, 250), new Vector2(720, 290), new Vector2(0.5f, 0.5f)).rectTransform;
-            handHint = HlUi.Label(handPanel, "", 17, HlUi.Ink0, new Vector2(0, 116), new Vector2(680, 40), TextAnchor.MiddleLeft, false, 0f);
+            handHint = HlUi.Label(handPanel, "", 17, HlUi.Ink0, new Vector2(0, 124), new Vector2(680, 26), TextAnchor.MiddleLeft, false, 0f);
+            bwLine = HlUi.Label(handPanel, BandwidthLine, 15, PInk.Hex("6a5a8a"), new Vector2(0, 96), new Vector2(680, 24), TextAnchor.MiddleLeft, false, 0f);
             for (int i = 0; i < Loadout.HandSize; i++)
             {
                 int sl = i;
@@ -224,6 +225,17 @@ namespace Hardlight.Runtime.Ui
             if (first && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(drop.gameObject);
         }
 
+        public const string BandwidthLine = "Bandwidth fills as you hit enemies and a cast spends it. A higher Mk costs less.";
+
+        /// The range chip on an arm-R card: "30 m", and weak = true (shown red, "weak vs drones") when the gun reaches less than a drone's firing range. Null for other slots.
+        public static (string text, bool weak)? RangeChip(PartDef p)
+        {
+            if (p == null || p.Slot != Slot.ArmR) return null;
+            float m = p.Gun == GunKind.Shotgun ? HlTune.ShotgunRange : p.Gun == GunKind.Rail ? HlTune.RailRange : HlTune.GunRange;
+            bool weak = m < HlTune.DroneRange;
+            return ($"{m:0} m" + (weak ? " · weak vs drones" : ""), weak);
+        }
+
         // The slot's parts in list order: Empty first for a slot with no starter, then the parts.
         public static List<PartDef> SlotParts(Slot s)
         {
@@ -277,7 +289,7 @@ namespace Hardlight.Runtime.Ui
             var lobby = Lobby();
             if (lobby.HasValue) { level = Math.Max(1, lobby.Value.level); pl = LevelPlan.For(lobby.Value.seed, level); }   // the room's raid, not this pilot's save
             noteName.text = LevelPlan.Name(pl.Contract);
-            noteLine.text = LevelPlan.Desc(rules, pl.Contract) + " Both pilots' work counts.";
+            noteLine.text = LevelPlan.Desc(rules, pl.Contract) + (game.InCoop || lobby.HasValue ? " Both pilots' work counts." : "");
             noteGoal.text = $"0/{LevelPlan.Goal(rules, pl.Contract)}";
             notePay.text = $"+{LevelPlan.Pay(rules, level)} scrap each";
             noteLevel.text = $"LEVEL {level} · {LevelPlan.Name(pl.Condition).ToUpperInvariant()}";
@@ -304,7 +316,7 @@ namespace Hardlight.Runtime.Ui
 
         void UpgradeNet() { Done(game.Campaign.UpgradeNet(netSel), false); }
 
-        static string CostText(Power p, int mk, bool uplink) => mk >= 3 ? $"{Bandwidth.Cost(p, mk, uplink):0} Bandwidth" : $"{Bandwidth.Cost(p, mk, uplink):0} > {Bandwidth.Cost(p, mk + 1, uplink):0} Bandwidth";   // the fitted Uplink antenna cuts every cost
+        static string CostText(Power p, int mk, bool uplink) => mk >= 3 ? $"{Bandwidth.Cost(p, mk, uplink):0} Bandwidth" : $"Mk {Roman(mk + 1)}: {Bandwidth.Cost(p, mk, uplink):0} > {Bandwidth.Cost(p, mk + 1, uplink):0} Bandwidth";   // the fitted Uplink antenna cuts every cost
 
         void ShowHand()
         {
@@ -364,6 +376,13 @@ namespace Hardlight.Runtime.Ui
             t.rectTransform.anchoredPosition = new Vector2(46, 0); t.rectTransform.sizeDelta = new Vector2(PW - 210, RowH - 10);
             string state = fitted ? "fitted" : owned && p != null && SalvageRules.IsNew(c.Save, p.Id) ? "<color=#ff4f9a><b>NEW</b></color>" : owned ? "owned" : s.Bank >= Parts.Price(p, c.Rules) ? $"<color=#ff4f9a><b>{Parts.Price(p, c.Rules)}</b></color>" : $"{Parts.Price(p, c.Rules)}";
             HlUi.Label(b.transform, state, 22, HlUi.Dark, new Vector2((PW - 64) / 2 - 86, 0), new Vector2(110, RowH - 10), TextAnchor.MiddleRight);
+            var chip = RangeChip(p);
+            if (chip.HasValue)
+            {
+                var cl = HlUi.Label(b.transform, chip.Value.text, 15, chip.Value.weak ? PInk.Pink : HlUi.Dark, Vector2.zero, new Vector2(PW - 210, 20), TextAnchor.MiddleLeft, chip.Value.weak);
+                cl.name = "Range"; cl.rectTransform.anchoredPosition = new Vector2(46, -19);
+                t.rectTransform.anchoredPosition = new Vector2(46, 9);
+            }
             if (fitted && !sel) b.GetComponent<Image>().color = PInk.Hex("f6dfe8");
             return b;
         }
