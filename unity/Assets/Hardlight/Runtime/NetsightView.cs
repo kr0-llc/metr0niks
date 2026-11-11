@@ -185,6 +185,7 @@ namespace Hardlight.Runtime
             Map.Begin(cam, TitleFor());
             DrawHandFootprints(phase);
             DrawLivePowers(phase, t);
+            DrawExtract(cam, phase);
             // the range line from the casting mech to the cursor
             if (runner != null && runner.LocalIdx < raid.Mechs.Count && !raid.Mechs[runner.LocalIdx].Dead)
             {
@@ -205,11 +206,14 @@ namespace Hardlight.Runtime
         string TitleFor()
         {
             int alive = 0; foreach (var e in raid.Enemies) if (e.Alive) alive++;
-            int left = alive + raid.Queue.Count, key = raid.Wave * 1000 + left;
+            int left = alive + raid.Queue.Count, key = raid.Wave * 1000 + left + (int)raid.Phase * 1000000;
             if (key != titleKey)
             {
                 titleKey = key;
-                title = raid.Wave == 0 ? "NETSIGHT  ·  GET READY" : $"NETSIGHT  ·  WAVE {raid.Wave}/{RulesProfile.Default.Waves.Length}  ·  {left} LEFT";
+                title = raid.Wave == 0 ? "NETSIGHT  ·  GET READY"
+                    : raid.Phase == ExtractPhase.Approach ? "NETSIGHT  ·  GET TO THE EXTRACTION POINT"
+                    : raid.Phase == ExtractPhase.Charge ? "NETSIGHT  ·  HOLD THE ZONE"
+                    : $"NETSIGHT  ·  WAVE {raid.Wave}/{RulesProfile.Default.Waves.Length}  ·  {left} LEFT";
             }
             return title;
         }
@@ -252,6 +256,61 @@ namespace Hardlight.Runtime
                 float y = raid.FloorAt(f.X, f.Z, 1, 40) + 0.9f; var c = new Vector3(f.X, y, f.Z);
                 Dash(SupplyColour).Square(c, 3f, DashWidth, 1.5f, 1f, phase);
                 Map.Label(c + new Vector3(0, 0, 3f), "SUPPLY DROP", SupplyColour);
+            }
+        }
+
+        // ---- the extraction point on the map (GDD-D101): its zone as a cyan dashed ring, the Route from my mech to it as a dashed line,
+        // the beacon pictogram standing over it and a label with the distance (or the charge). From the point lighting to the end.
+        public static readonly Color ExtractColour = new Color(0.27f, 0.88f, 1f);
+        public const float PictoHeight = 18f, PictoSize = 12f;
+        SpriteRenderer picto; int extractKey = int.MinValue; string extractLabel = "";
+        public bool ExtractDrawn { get; private set; }
+
+        /// The map's label over the point: the distance while it waits, the charge while it runs, READY at the prompt.
+        public static string ExtractLabel(Raid r, Mech m)
+        {
+            if (r.Phase == ExtractPhase.Charge) return $"EXTRACTION  ·  {ExtractHud.Percent(r.Charge)}%";
+            if (r.Phase >= ExtractPhase.Choose) return "EXTRACTION  ·  READY";
+            return $"EXTRACTION  ·  {ExtractHud.Metres(r, m):0} m";
+        }
+
+        void DrawExtract(Camera cam, float phase)
+        {
+            ExtractDrawn = raid.Phase != ExtractPhase.Waves;
+            if (picto != null && picto.gameObject.activeSelf != ExtractDrawn) picto.gameObject.SetActive(ExtractDrawn);
+            if (!ExtractDrawn) return;
+            var p = new Vector3(raid.ExtractX, raid.ExtractY + 0.9f, raid.ExtractZ);
+            Dash(ExtractColour).Ring(p, HlTune.ZoneRadius, DashWidth * 1.4f, DashLen, DashGap, phase);
+            var m = LocalMech;
+            if (!m.Dead && !raid.InZone(m)) DrawRoute(m, phase);
+            if (picto == null)
+            {
+                picto = new GameObject("extract pictogram").AddComponent<SpriteRenderer>();
+                picto.transform.SetParent(root, false); picto.sprite = NetsightArt.Beacon(); picto.color = ExtractColour;
+            }
+            var at = p + Vector3.up * PictoHeight;
+            picto.transform.position = at; picto.transform.rotation = cam.transform.rotation;
+            picto.transform.localScale = Vector3.one * (PictoSize / Mathf.Max(0.01f, picto.sprite.bounds.size.x));
+            int key = raid.Phase == ExtractPhase.Charge ? 100000 + ExtractHud.Percent(raid.Charge) : raid.Phase >= ExtractPhase.Choose ? 200000 : Mathf.RoundToInt(ExtractHud.Metres(raid, m));
+            if (key != extractKey) { extractKey = key; extractLabel = ExtractLabel(raid, m); }
+            Map.Label(at + Vector3.up * (PictoSize * 0.6f), extractLabel, ExtractColour);
+        }
+
+        // The Route from where my mech projects on it to its end (the point), one dashed line per leg.
+        void DrawRoute(Mech m, float phase)
+        {
+            var route = raid.Level.Route;
+            if (route == null || route.Length < 2) return;
+            raid.routeProject(m.X, m.Z, out float sm, out _, out _);
+            var from = new Vector3(m.X, raid.FloorAt(m.X, m.Z, 1, 40) + 0.9f, m.Z);
+            float arc = 0;
+            for (int i = 1; i < route.Length; i++)
+            {
+                arc += Mathf.Sqrt((route[i][0] - route[i - 1][0]) * (route[i][0] - route[i - 1][0]) + (route[i][2] - route[i - 1][2]) * (route[i][2] - route[i - 1][2]));
+                if (arc <= sm) continue;
+                var to = new Vector3(route[i][0], route[i][1] + 0.9f, route[i][2]);
+                Dash(ExtractColour).Line(from, to, 0.45f, 2.5f, 1.8f, -phase * 2f);
+                from = to;
             }
         }
 

@@ -146,6 +146,16 @@ namespace Hardlight.Runtime.Ui
             return Un(d, Circle(x, y, 0, 0, 0.05f));
         }, null, 0.045f);
 
+        // the extraction point (GDD-D101): a mast on a base with two arcs of signal either side, the Krew's beacon
+        public static Sprite Beacon() => Draw("beacon", 96, (x, y) =>
+        {
+            float d = Un(Box(x, y, 0, -0.2f, 0.08f, 0.55f), Box(x, y, 0, -0.8f, 0.4f, 0.09f));
+            d = Un(d, Circle(x, y, 0, 0.42f, 0.14f));
+            float r1 = Mathf.Abs(Circle(x, y, 0, 0.42f, 0.4f)) - 0.05f, r2 = Mathf.Abs(Circle(x, y, 0, 0.42f, 0.66f)) - 0.05f;
+            float side = Mathf.Abs(x) < Mathf.Abs(y - 0.42f) * 0.9f ? 1f : 0f;     // keep only the left and right arcs
+            return Un(d, Mathf.Max(Un(r1, r2), side));
+        }, null, 0.07f);
+
         public static Sprite Disc() => Draw("disc", 32, (x, y) => Circle(x, y, 0, 0, 0.8f), null, 0.12f);
 
         public static Sprite Compass() => Draw("compass", 128, (x, y) =>
