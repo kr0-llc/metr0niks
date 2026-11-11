@@ -11,7 +11,9 @@ namespace Hardlight.Tests
     {
         public const int Seed = 4, Level = 3;
         // Recorded 2026-11-11 in the Editor (headless): the first golden that runs through a Tandem and a revive.
-        const ulong TandemRevivePair = 931423305006614396UL;   // ends at tick 10414
+        // Re-recorded 2026-11-11 as an Editor value (the Editor in -batchmode, Mono): the 16 m extraction ring (kr0 after playing D) moves the
+        // district grid the run plays on. Same end tick; no other rule moved it.
+        const ulong TandemRevivePair = 6910529762404697788UL;   // ends at tick 10414
 
         static Raid Scripted(InputLog log, out int tandem, out int revive)
         {
