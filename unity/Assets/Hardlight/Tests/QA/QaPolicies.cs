@@ -68,7 +68,9 @@ namespace Hardlight.Tests.QA
             // Tab taps with no power cast (braced for a moment)
             if (tabHold > 0) { tabHold -= dt; b |= PilotInput.Netsight; }
             else if ((tabIn -= dt) <= 0) { tabHold = 0.8f + (float)rng.NextDouble(); tabIn = 15f + (float)rng.NextDouble() * 25f; }
-            return PilotInput.Make(i.MoveXf * 0.7f, i.MoveZf * 0.7f, sx, sy, sz, b);
+            var o = PilotInput.Make(i.MoveXf * 0.7f, i.MoveZf * 0.7f, sx, sy, sz, b);
+            o.Ext = i.Ext;   // E at the extraction point (GDD-D101): the autopilot's hold
+            return o;
         }
     }
 
@@ -98,7 +100,7 @@ namespace Hardlight.Tests.QA
             }
             byte b = i.Buttons;
             if (p.Ring < 0 && p.Over <= 0 && p.Retract <= 0 && p.Atb >= RulesProfile.Default.AtbFill && NearEnemy(r, p)) b |= PilotInput.Heavy;
-            var o2 = PilotInput.Make(i.MoveXf, i.MoveZf, i.AimXf, i.AimYf, i.AimZf, b);
+            var o2 = PilotInput.Make(i.MoveXf, i.MoveZf, i.AimXf, i.AimYf, i.AimZf, b); o2.Ext = i.Ext;
             if (powers && r.Tick % 30 == idx && (CastGate == null || CastGate(r, p)) && PlanCast(r, p)) { castStep = 0; }
             return o2;
         }

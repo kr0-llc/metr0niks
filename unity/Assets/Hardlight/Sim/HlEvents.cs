@@ -107,8 +107,8 @@ namespace Hardlight.Sim
         SniperCrouch,    // A enemy; X..Z; V seconds of crouch before the leap; X2..Z2 where the leap lands
         SniperLand,      // A enemy, B 1 final landing on the perch / 0 a landing between leaps; X..Z
         // ---- refusals (QA fix round 1): a press that did nothing says so
-        DashDenied,      // A mech, B why: 1 cooldown, 2 overheated, 3 no air dash left; V seconds of cooldown left
-        JetDenied,       // A mech, B why: 1 cooldown, 2 overheated, 3 jets spent until landing; V seconds of cooldown left
+        DashDenied,      // A mech, B why: 1 cooldown, 2 overheated, 3 no air dash left, 4 the legs cannot dash (siege treads); V seconds of cooldown left
+        JetDenied,       // A mech, B why: 1 cooldown, 2 overheated, 3 jets spent until landing, 4 the legs cannot jet (siege treads); V seconds of cooldown left
         // ---- Blackout shut-off (GDD-D76); appended at the end, never renumber
         EnemyOff,        // A enemy, B kind; X..Z where it stands; V seconds it will stay shut off
         EnemyOn,         // A enemy, B kind; X..Z (it rebooted)
@@ -116,6 +116,15 @@ namespace Hardlight.Sim
         // ---- the salvage crate item (GDD-D88); appended at the end, never renumber
         CrateOpened,     // A mech, B item code (1..N a part, 100 Supply, 101 third slot: SalvageRules); X..Z
         CrateLost,       // A crate id; X..Z (the raid ended with it unopened)
+        // ---- the extraction point (GDD-D101); appended at the end, never renumber
+        ExtractOpen,     // wave 4 is clear: the point lights. X..Z the point; V the zone radius
+        ActivateHold,    // A mech, B 1 holding / 0 let go or left the zone; V the hold share 0 to 1 (on the first tick, every 0.25 s, and on a let-go)
+        Activated,       // A mech: the hold is complete, wave 5 drops on the point; X..Z the point
+        ChargeStart,     // wave 5's boss (or Elite) is down: the zone starts charging; X..Z the point
+        ChargeTick,      // V percent 0 to 100, B mechs inside, A living mechs; once a second and when B changes
+        ChargeDone,      // 100%: the Extract or Overtime prompt opens
+        TrickleStep,     // A 0 approach / 1 charge trickle, B the step (one more enemy a drop)
+        Still,           // A mech, B 1 standing still now / 0 moving again (GDD-D97: the combo timer runs x2 while still)
     }
 
     public struct HlEvent

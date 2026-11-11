@@ -109,6 +109,7 @@ namespace Hardlight.Sim
             n = Math.Max(1, n);
             Enemies.Clear(); Orbs.Clear(); Queue.Clear(); Shells.Clear();
             Choosing = false; Done = false; Overtime = n > Rules.Waves.Length;
+            resetExtract(n);
             clearPods();
             beginWave(n);
         }

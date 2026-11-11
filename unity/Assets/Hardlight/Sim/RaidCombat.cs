@@ -244,6 +244,7 @@ namespace Hardlight.Sim
                 Combo = pl != null ? pl.Combo : 1,
                 CollapseKill = b.LastKind == HitKind.Collapse,   // T: the demolition bonus is for collapse and hazard kills only
             });
+            if (b.Trickle) count = TrickleCubes(Rules, count);   // GDD-D101: a trickle kill pays half
             if (pl != null)
             {
                 pl.Kills++; pl.Bw.Add(KillBandwidth(b.Kind));
@@ -259,6 +260,21 @@ namespace Hardlight.Sim
             Emit(HlEv.EnemyKilled, b.Id, (int)b.Kind, b.X, b.CentreY, b.Z, count, b.LastGrade);
             dropCrate(b);
             Emit(HlEv.ScrapDropped, count, 0, b.X, sy, b.Z);
+            if (b.Id == ChargeBossId && Phase == ExtractPhase.Boss) startCharge();   // GDD-D101: wave 5's boss (or Elite) is down
+        }
+
+        /// <summary>GDD-D101: the cubes a trickle kill drops: TrickleScrap of the normal count, rounded half up.</summary>
+        public static int TrickleCubes(RulesProfile rules, int count) => (int)Math.Floor(count * rules.TrickleScrap + 0.5f);
+
+        // ---- GDD-D97: standing still. Every StillSample the mech's position goes into a ring that spans the StillWindow; it is still while every
+        // sample lies under StillDist from where it stands now. Still runs the combo timer at StillComboRate (updatePlayer); Bandwidth is untouched.
+        void updateStill(Mech p)
+        {
+            int every = Math.Max(1, (int)Math.Round(HlTune.StillSample * FixedClock.Hz));
+            if (Tick % every == 0) { p.HistAt = (p.HistAt + 1) % p.HistX.Length; p.HistX[p.HistAt] = p.X; p.HistZ[p.HistAt] = p.Z; }
+            float lim = Rules.StillDist * Rules.StillDist; bool still = true;
+            for (int k = 0; k < p.HistX.Length && still; k++) if (Dist2(p.HistX[k], p.HistZ[k], p.X, p.Z) >= lim) still = false;
+            if (still != p.Still) { p.Still = still; Emit(HlEv.Still, p.Idx, still ? 1 : 0, p.X, p.Y, p.Z); }
         }
 
         // ---- knockback: along the torso aim, bent a little toward a standing pillar within reach; a body that hits a

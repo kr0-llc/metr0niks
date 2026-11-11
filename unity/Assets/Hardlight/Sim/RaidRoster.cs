@@ -78,6 +78,7 @@ namespace Hardlight.Sim
         // An Elite's drop-in: a node it fits with a route to a mech over nodes it fits (up to 12 picks, then the first). A pick that already fits draws nothing extra.
         int pickEliteSpawn(int band)
         {
+            if (band > 0 && atPoint()) { int pn = pointNode(); if (pn >= 0) return pn; }   // GDD-D101: wave 5's Elite lands on the extraction point
             int first = -1;
             for (int tries = 0; tries < 12; tries++)
             {
@@ -104,6 +105,7 @@ namespace Hardlight.Sim
 
         int pickBossSpawn()
         {
+            if (atPoint()) { int pn = pointNode(); if (pn >= 0) return pn; }   // GDD-D101: wave 5's boss lands on the extraction point
             int first = -1;
             for (int tries = 0; tries < 12; tries++)
             {

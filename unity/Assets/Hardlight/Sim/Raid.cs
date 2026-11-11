@@ -40,6 +40,9 @@ namespace Hardlight.Sim
         public int CrateItem;                             // the salvage crate's item this pilot picked up (a SalvageRules item code, 0 none); saved at extract, lost with a death (GDD-D88)
         public float LandCd;                              // seconds left in which a further landing does not hurt (the largest hit of a pair counts)
         public float Taken, Overclock;                    // damage taken this raid (wear); Overclock pod time left
+        public float ActivateT;                           // GDD-D101: seconds Use has been held without a break inside the extraction zone (Approach only)
+        public bool Still;                                // GDD-D97: moved under StillDist in the last StillWindow (the combo timer runs x2); hashed, the HUD reads it
+        public float[] HistX, HistZ; public int HistAt;   // GDD-D97: positions sampled every StillSample over the StillWindow (a ring; HistAt the newest)
         public float Speed => (float)Math.Sqrt(Vx * Vx + Vz * Vz);
     }
 
@@ -60,6 +63,7 @@ namespace Hardlight.Sim
         public bool OffFall;                              // a shut-off drone still falling to the floor
         public float SlowT;                               // Pack A: Cryo flash-vent slow, seconds left (enemy time runs at VentSlow)
         public float DmgMul = 1;                          // level scaling and Elite
+        public bool Trickle;                              // GDD-D101: dropped by the approach or charge trickle: never marked (so no straggler recall), pays TrickleScrap
         public bool Overclocked;                          // took an Overclock pod: fires twice as often
         public int PodId = -1;                            // the pod a drone is going for
         public int LastBy = -1; public HitKind LastKind; public Grade LastGrade;
@@ -149,6 +153,7 @@ namespace Hardlight.Sim
             Stats = new RaidStats(Math.Max(1, players));
             var ins = Level.Route[Has(Twist.DeeperInsertion) ? 1 : 0];
             float ix = Has(Twist.DeeperInsertion) ? ins[0] : ins[0] + 6;
+            int hist = Math.Max(1, (int)Math.Round(Rules.StillWindow / HlTune.StillSample));
             for (int i = 0; i < Math.Max(1, players); i++)
             {
                 var m = new Mech { Idx = i, X = ix, Z = ins[2] + i * 7 - (players - 1) * 3.5f, Leg = (float)Math.PI / 2, Aim = (float)Math.PI / 2 };
@@ -156,6 +161,8 @@ namespace Hardlight.Sim
                 m.Stats = m.Loadout.Derive(Rules); m.Armor = m.MaxArmor = m.Stats.MaxArmor; m.Bw.Gain = m.Stats.Uplink ? NetsightRules.UplinkGain : 1f;
                 m.Y = FloorAt(m.X, m.Z, Move.MechRadius, 40);
                 m.AimX = m.X + 40; m.AimY = m.Y + Move.EyeHeight; m.AimZ = m.Z;
+                m.HistX = new float[hist]; m.HistZ = new float[hist];
+                for (int k = 0; k < hist; k++) { m.HistX[k] = m.X; m.HistZ[k] = m.Z; }
                 Mechs.Add(m);
             }
             District.OnBreak = c => { if (c.LastBy >= 0) { var bs = Stats.At(c.LastBy, Wave); bs.Chunks++; if (c.LastBy < Mechs.Count) Mechs[c.LastBy].Bw.Add(HlTune.BwChunk); } };
@@ -178,6 +185,7 @@ namespace Hardlight.Sim
             ApplyLandings();
             if (District.NavDirty.Count > 0 || Tick % (int)(HlTune.FlowEvery * FixedClock.Hz) == 0) RefreshFlow();
             if (WavesOn) updateWave(dt);
+            if (WavesOn) updateExtract(dt, inputs);   // GDD-D101: the approach, the activation and the charge (RaidExtract)
             if (Choosing) updateChoose(dt, inputs);
             updateBlackouts(dt); updateDecoys(dt);
             updatePods(dt);
@@ -206,7 +214,8 @@ namespace Hardlight.Sim
             byte pressed = (byte)(inp.Buttons & ~p.Prev);
             p.Prev = inp.Buttons;
             if (p.Overclock > 0) p.Overclock = Math.Max(0, p.Overclock - dt);
-            if (p.Combo > 1 && Combo.Expired(Rules, p.ComboT += dt)) setCombo(p, 1);
+            updateStill(p);   // GDD-D97: standing still runs the combo timer at StillComboRate
+            if (p.Combo > 1 && Combo.Expired(Rules, p.ComboT += dt * (p.Still ? Rules.StillComboRate : 1f))) setCombo(p, 1);
             // M3: Tab held opens the map; the mech braces, solo or co-op (no slowdown)
             p.InMap = inp.Has(PilotInput.Netsight);
             p.Braced = p.InMap;
@@ -277,6 +286,7 @@ namespace Hardlight.Sim
                 p.DashCue = 0.5f;
                 Emit(HlEv.DashDenied, p.Idx, p.Over > 0 ? 2 : p.DashCd > 0 ? 1 : 3, p.X, p.Y, p.Z, p.DashCd);
             }
+            else if ((pressed & PilotInput.Dash) != 0 && p.Stats.NoDash && p.DashCue <= 0) { p.DashCue = 0.5f; Emit(HlEv.DashDenied, p.Idx, 4, p.X, p.Y, p.Z); }   // siege treads: no dash at all (says so)
             p.DashCue -= dt;
             p.JetCd = Math.Max(0, p.JetCd - dt);
             if (p.Grounded) p.JetReady = true;
@@ -293,6 +303,7 @@ namespace Hardlight.Sim
                 p.JetCue = 0.5f;
                 Emit(HlEv.JetDenied, p.Idx, p.Over > 0 ? 2 : p.JetCd > 0 ? 1 : 3, p.X, p.Y, p.Z, p.JetCd);
             }
+            else if ((pressed & PilotInput.Jet) != 0 && p.Stats.NoDash && p.JetCue <= 0) { p.JetCue = 0.5f; Emit(HlEv.JetDenied, p.Idx, 4, p.X, p.Y, p.Z); }   // siege treads: no jets
             p.JetCue -= dt;
             if (p.JetT > 0) p.JetT -= dt;
             bool wasAir = !p.Grounded; float vyWas = p.Vy;
@@ -537,7 +548,7 @@ namespace Hardlight.Sim
         // The wave's drop queue at this level: see WaveTable.Counts (M2 GF-2).
         void beginWave(int n)
         {
-            Wave = n; Breather = 0; SpawnT = 0; WaveT = 0; TailT = 0; Queue.Clear();
+            Wave = n; Breather = 0; SpawnT = 0; WaveT = 0; TailT = 0; Queue.Clear(); FinalClear = false;
             WaveTable.Counts(Rules, n, LevelNo, Plan, out int drones, out int walkers, out int elites);
             WaveTable.Roster(Rules, n, LevelNo, out int snipers, out int ticks, out int bulwarks);
             bool boss = WaveTable.HasBoss(Rules, n, LevelNo);   // a boss takes the place of one Elite (GDD-D71)
@@ -554,16 +565,17 @@ namespace Hardlight.Sim
             Emit(HlEv.WaveStart, n);
         }
 
-        // The band a wave lands in: wave N in band N; Overtime on the podium; the Wave5Elsewhere twist puts wave 5 on the deck.
-        public int BandOf(int wave) => wave > Rules.Waves.Length ? 5 : wave == 5 && Has(Twist.Wave5Elsewhere) ? 3 : Math.Min(5, Math.Max(1, wave));
+        // The band a wave lands in: wave N in band N; Overtime on the podium. The Wave5Elsewhere twist (the saved id stays) now puts wave 4 on the deck:
+        // wave 5 always lands at the extraction point (GDD-D101).
+        public int BandOf(int wave) => wave > Rules.Waves.Length ? 5 : wave == 4 && Has(Twist.Wave5Elsewhere) ? 3 : Math.Min(5, Math.Max(1, wave));
 
         void updateWave(float dt)
         {
             if (Done) { if ((ExitT -= dt) <= 0) extract(); return; }
             if (Breather > 0) { if ((Breather -= dt) <= 0) beginWave(Wave + 1); return; }
-            if (Choosing) return;
+            if (Choosing || Phase == ExtractPhase.Approach) return;   // GDD-D101: wave 5 waits for the activation
             WaveT += dt; Stats.At(0, Wave).Time += dt;
-            int alive = 0; foreach (var e in Enemies) if (e.Alive) alive++;
+            int alive = 0; foreach (var e in Enemies) if (e.Alive && !e.Trickle) alive++;   // the trickle is not the wave
             if (Queue.Count > 0)
             {
                 if ((SpawnT -= dt) <= 0)
@@ -574,13 +586,16 @@ namespace Hardlight.Sim
             }
             else if (alive == 0)
             {
+                if (FinalClear) return;                                                          // wave 5 is clear and the zone is charging: nothing more to drop
                 Emit(HlEv.WaveCleared, Wave);
                 if (Wave > Rules.Waves.Length) { Done = true; ExitT = Rules.ExtractDelay; }       // Overtime cleared
-                else if (Wave == Rules.Waves.Length) beginChoose();
+                else if (Wave == Rules.Waves.Length && Phase == ExtractPhase.Waves) beginChoose();   // a raid with no wave before its last (one-wave rules): no point to reach
+                else if (Wave == Rules.Waves.Length) { FinalClear = true; if (Phase == ExtractPhase.Boss) startCharge(); }   // GDD-D101: no boss or Elite fell this wave: the charge starts on the clear
+                else if (Wave == Rules.Waves.Length - 1) openExtract();                           // GDD-D101: wave 4 is clear, the point lights
                 else Breather = Rules.WaveBreather;
             }
             else if (alive <= HlTune.MarkLast || (TailT += dt) >= HlTune.CloseInAfter)   // the last few, or any straggler once the wave has dragged on: mark them so they close in
-                foreach (var e in Enemies) if (e.Alive && !e.Marked) { e.Marked = true; Emit(HlEv.Marked, e.Id, 0, e.X, e.Y, e.Z); }
+                foreach (var e in Enemies) if (e.Alive && !e.Marked && !e.Trickle) { e.Marked = true; Emit(HlEv.Marked, e.Id, 0, e.X, e.Y, e.Z); }
         }
 
         // ---- Extract or Overtime (GDD-D37, M2 GF-6): 6 s to choose; Enter extracts, F starts Overtime, the timer extracts.
@@ -588,6 +603,7 @@ namespace Hardlight.Sim
         void beginChoose()
         {
             Choosing = true; ChooseT = Rules.ChooseTime; foreach (var q in Mechs) q.Vote = false;
+            if (Phase != ExtractPhase.Waves) Phase = ExtractPhase.Choose;
             clearPods();                                  // pods on the floor despawn when the prompt opens (EX-6 default)
             Emit(HlEv.ChooseStart, 0, 0, 0, 0, 0, Rules.ChooseTime);
         }
@@ -606,20 +622,21 @@ namespace Hardlight.Sim
                 if (q.Vote) votes++;
                 if (inp.Has(PilotInput.Extract)) extractNow = true;
             }
-            if (living > 0 && votes == living) { Choosing = false; Overtime = true; Emit(HlEv.ChooseEnd, 2); Emit(HlEv.OvertimeStart, 0); beginWave(Rules.Waves.Length + 1); return; }
+            if (living > 0 && votes == living) { Choosing = false; Overtime = true; if (Phase != ExtractPhase.Waves) Phase = ExtractPhase.Overtime; Emit(HlEv.ChooseEnd, 2); Emit(HlEv.OvertimeStart, 0); beginWave(Rules.Waves.Length + 1); return; }
             if (extractNow || (ChooseT -= dt) <= 0) { Choosing = false; Emit(HlEv.ChooseEnd, 1); extract(); }
         }
 
+        // Every living mech goes with what it carries; scrap still on the floor is lost (GDD-D101: no sweep).
         void extract()
         {
-            foreach (var s in Scraps) { var q = nearestPlayer(s.X, s.Z) ?? Mechs[0]; q.Scrap += s.Worth; }
+            CubesLost = 0; foreach (var s in Scraps) CubesLost += s.Worth;
             Scraps.Clear();
             Banked = 0; foreach (var q in Mechs) Banked += q.Scrap;
             CratesLeft = Crates.Count;
             foreach (var c in Crates) Emit(HlEv.CrateLost, c.Id, 0, c.X, c.Y, c.Z);   // a crate nobody opened is left behind
             Crates.Clear();
             State = RaidState.Extracted;
-            Emit(HlEv.Extracted, Banked);
+            Emit(HlEv.Extracted, Banked, CubesLost);   // B: the floor cubes left behind (the report's "floor cubes lost")
         }
 
         void lossCheck()
@@ -651,6 +668,7 @@ namespace Hardlight.Sim
 
         public int pickSpawn(int band, bool walks)
         {
+            if (band > 0 && Phase >= ExtractPhase.Boss) { int a = pickAround(HlTune.AroundLo, HlTune.AroundHi, walks); if (a >= 0) return a; }   // GDD-D101: wave 5 and Overtime land around the point
             // first choice: a drop a mech can see (review M1, pacing). Wave 1 lands 40 to 90 m out in sight of the
             // insertion; later waves 60 to 100 m out (and along the path) inside their band, when the band is in sight.
             if (band >= 0)   // band 0: a redeploy, anywhere in sight
@@ -721,7 +739,8 @@ namespace Hardlight.Sim
             var kind = k == 0 ? EnemyKind.Drone : k == 5 ? EnemyKind.Bulwark : k == 6 ? EnemyKind.Boss : EnemyKind.Walker;
             int n = kind == EnemyKind.Boss ? pickBossSpawn() : k == 2 ? pickEliteSpawn(BandOf(Wave)) : pickSpawn(BandOf(Wave), kind != EnemyKind.Drone);
             if (n < 0) return;
-            dropIn(kind, k == 2, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
+            var e = dropIn(kind, k == 2, Nav.NX[n], Nav.NZ[n], Nav.NY[n]);
+            if ((k == 6 || k == 2) && atPoint() && ChargeBossId == 0) ChargeBossId = e.Id;   // GDD-D101: its death starts the charge
         }
 
         // The size of a body, in the sim's metres.
@@ -890,6 +909,7 @@ namespace Hardlight.Sim
             h.U((ulong)EnemyIds); h.F(MechSpeed); h.U((ulong)LevelNo); h.B(Choosing); h.B(Overtime); h.F(ChooseT); h.U((ulong)ContractProgress); h.U((ulong)ContractGoal); h.B(ContractDone);
             if (Plan != null) { h.U((ulong)Plan.Contract); h.U((ulong)Plan.Condition); h.U((ulong)Plan.Twist); }
             HashPods(ref h);
+            HashExtract(ref h);
             h.U((ulong)Queue.Count); foreach (var k in Queue) h.U(k);
             foreach (var p in Mechs)
             {
@@ -903,6 +923,8 @@ namespace Hardlight.Sim
                 if (p.Stats.Nanite) { h.F(p.UnhitT); h.F(p.NaniteAcc); }
                 if (p.Stats.Heavy == HeavyKind.Plasma) { h.U(0xBEA); h.F(p.BeamE); h.F(p.BeamCool); h.B(p.BeamLock); h.B(p.Beaming); }
                 if (p.CrateItem != 0) h.U((ulong)p.CrateItem);
+                h.B(p.Still); h.U((ulong)p.HistAt); for (int k = 0; k < p.HistX.Length; k++) { h.F(p.HistX[k]); h.F(p.HistZ[k]); }
+                if (p.ActivateT > 0) { h.U(0xAC7); h.F(p.ActivateT); }
             }
             foreach (var e in Enemies)
             {
@@ -912,6 +934,7 @@ namespace Hardlight.Sim
                 h.F(e.KnockT); h.F(e.KVx); h.F(e.KVz); h.F(e.KStruct); h.U((ulong)(e.KnockBy + 1)); h.F(e.Cx); h.F(e.Cz); h.B(e.HitDone);
                 h.F(e.StuckT); h.F(e.StuckX); h.F(e.StuckZ); h.F(e.Wind); h.F(e.DmgMul); h.U((ulong)(e.PodId + 1)); h.B(e.Overclocked); h.U((ulong)(e.LastBy + 1)); h.U((ulong)e.LastKind); h.U((ulong)e.LastGrade);   // killBot reads LastGrade (a Perfect kill doubles scrap)
                 if (e.SlowT > 0) h.F(e.SlowT);
+                if (e.Trickle) h.U(0x7C1);
                 if (e.Off > 0 || e.OffFall) { h.U(0x0FF); h.F(e.Off); h.B(e.OffFall); }
                 if (e.Roster) { h.U(0x4A5); h.U((ulong)(e.Perch + 1)); h.F(e.Ax); h.F(e.Ay); h.F(e.Az); h.F(e.JumpIn); h.F(e.FallFrom); h.F(e.Aux); h.F(e.Retry); h.U((ulong)(e.Latch + 1)); h.F(e.Shield); h.U((ulong)e.Phase); h.U((ulong)e.Owner); h.F(e.Weak); h.F(e.Swarm); h.F(e.Crouch); h.F(e.FinX); h.F(e.FinY); h.F(e.FinZ); }
             }

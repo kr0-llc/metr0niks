@@ -172,9 +172,9 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ProtocolIsSix()
+        public void ProtocolIsSeven()
         {
-            Assert.AreEqual(6, HlBuild.Protocol);   // 3: the tune in Setup; 4: the co-op dev bytes in each input; 5: the crate pool in the loadout; 6: the crew Flag in each input
+            Assert.AreEqual(7, HlBuild.Protocol);   // 3: the tune in Setup; 4: the co-op dev bytes in each input; 5: the crate pool in the loadout; 6: the crew Flag in each input; 7: the Ext byte (Use, GDD-D101)
         }
 
         [Test]

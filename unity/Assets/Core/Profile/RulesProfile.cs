@@ -52,6 +52,17 @@ namespace Metr0niks.Core
         public float LvWalkerCount = 0.35f, LvWalkerHp = 0.2f, LvDroneCount = 0.15f, LvDroneHp = 0.1f, LvDmg = 0.08f;   // per level above 1; LvDmg tuned down from the plan's 0.15 (BOARD.md sweep)
         public float LvScrap = 0.2f;               // EX-2 default (the GDD says +10%)
 
+        // ---- the extraction point (GDD-D101): the approach after wave 4, the activation (E held in the zone), the charge and its trickle
+        public float ApproachEvery = 8f, ApproachStep = 30f;   // an approach trickle drop every 8 s; one more drone a drop for every 30 s waited
+        public int ApproachCap = 3;                             // living approach-trickle enemies at most
+        public float ActivateHold = 2f;                         // seconds of Use held inside the zone to start wave 5
+        public float ChargeTime = 60f;                          // seconds to 100% with every living mech inside (the inside share otherwise)
+        public float TrickleEvery = 6f, TrickleStepEvery = 20f, TrickleWalkerAt = 30f;   // charge trickle: a drop every 6 s, one more a drop every 20 s, a walker joins from 30 s
+        public int TrickleCap = 6;                              // living charge-trickle enemies at most
+        public float TrickleScrap = 0.5f;                       // a trickle kill pays half (rounded half up)
+        // ---- standing still drains the combo (GDD-D97 as changed): the combo timer runs x2 while the mech moved under StillDist in StillWindow
+        public float StillWindow = 3f, StillDist = 6f, StillComboRate = 2f;
+
         // ---- pods
         public float PodExtra = 0.4f, PodWindowLo = 1.5f, PodWindowHi = 6f, PodRepairOdds = 0.7f, PodHeal = 0.4f;   // Field repair heals 40% of max armour (QA, plan A)
         public int PodTwoFrom = 1;                // plan: 3; tuned to 1 so level 1 is survivable (BOARD.md)

@@ -1,0 +1,239 @@
+using System;
+using Metr0niks.Core;
+
+namespace Hardlight.Sim
+{
+    // Where a raid stands on its way out (GDD-D101). Waves: waves 1 to 4. Approach: wave 4 is clear, the point is lit, the approach trickle
+    // drops ahead and wave 5 waits for a pilot to hold Use in the zone. Boss: wave 5 is down on the point. Charge: its boss (or Elite) is dead
+    // and the zone fills while living mechs stand in it. Choose: 100%, the Extract or Overtime prompt. Overtime: wave 6 around the point.
+    public enum ExtractPhase : byte { Waves, Approach, Boss, Charge, Choose, Overtime }
+
+    // GDD-D101: activate the boss, then hold the extraction zone. The point is the Route's end (RaidLevel.Extract); its zone is a ring of
+    // HlTune.ZoneRadius. Every random draw here comes from the raid Rng, in tick order.
+    public sealed partial class Raid
+    {
+        public ExtractPhase Phase;
+        public float Charge;                              // 0..1: the zone's charge
+        public int ChargeBossId;                          // the wave-5 boss or Elite whose death starts the charge (0 none yet)
+        public bool FinalClear;                           // wave 5 is clear (the charge may still be running)
+        public int CubesLost;                             // floor cubes left behind at the extract (the report; not hashed, set at the end)
+        public int PhaseTick;                             // the tick the current phase began (the timers count whole ticks from the next one)
+        public float ApproachT => Phase == ExtractPhase.Approach ? (Tick - PhaseTick) * FixedClock.Dt : 0;   // seconds since the point lit
+        public float ChargeT => Phase == ExtractPhase.Charge ? (Tick - PhaseTick) * FixedClock.Dt : 0;       // seconds since the charge started
+        float chargeTickT;
+        static int Ticks(float s) => Math.Max(1, (int)Math.Round(s * FixedClock.Hz));
+        int approachStep, trickleStep, lastInside = -1;
+
+        public float ExtractX => Level.Extract[0];
+        public float ExtractY => Level.Extract[1];
+        public float ExtractZ => Level.Extract[2];
+
+        /// <summary>True when the mech stands in the extraction zone (within ZoneRadius of the point, ZoneHeight of its floor).</summary>
+        public bool InZone(Mech q) => !q.Dead && Dist2(q.X, q.Z, ExtractX, ExtractZ) <= HlTune.ZoneRadius * HlTune.ZoneRadius && Math.Abs(q.Y - ExtractY) <= HlTune.ZoneHeight;
+
+        /// <summary>Living mechs in the zone now (the HUD's "2/2 IN ZONE").</summary>
+        public int InsideCount() { int n = 0; foreach (var q in Mechs) if (InZone(q)) n++; return n; }
+
+        // Wave 5's boss and Elite drop on the point itself.
+        bool atPoint() => Phase == ExtractPhase.Boss && Wave == Rules.Waves.Length && !Overtime;
+
+        internal int pointNode()
+        {
+            int n = Nav.NodeAt(ExtractX, ExtractY, ExtractZ);
+            if (n < 0 || !Nav.Alive[n]) n = nearestNode(ExtractX, ExtractZ);
+            return n;
+        }
+
+        // ---- the phases
+
+        void updateExtract(float dt, PilotInput[] inputs)
+        {
+            if (Phase == ExtractPhase.Approach)
+            {
+                if (Tick == PhaseTick) return;   // it opened this tick: the timers start on the next
+                updateActivation(dt, inputs);
+                if (Phase == ExtractPhase.Approach) approachTrickle(dt);
+            }
+            else if (Phase == ExtractPhase.Charge && Tick > PhaseTick) updateCharge(dt);
+        }
+
+        // Wave 4 is clear: the point lights, a trail of scrap runs from the mech nearest it along the Route, and the approach trickle starts.
+        // (G's revive check runs here, before the point lights.)
+        void openExtract()
+        {
+            Phase = ExtractPhase.Approach; PhaseTick = Tick; approachStep = 0;
+            foreach (var q in Mechs) q.ActivateT = 0;
+            Emit(HlEv.ExtractOpen, 0, 0, ExtractX, ExtractY, ExtractZ, HlTune.ZoneRadius);
+            scrapTrail();
+        }
+
+        // TrailLo to TrailHi cubes at each Route waypoint ahead of the mech nearest the point (not on the point itself).
+        void scrapTrail()
+        {
+            var m = nearestPlayer(ExtractX, ExtractZ);
+            if (m == null) return;
+            var route = Level.Route;
+            routeProject(m.X, m.Z, out float sm, out _, out _);
+            float arc = 0;
+            for (int i = 0; i < route.Length - 1; i++)
+            {
+                if (i > 0) arc += (float)Math.Sqrt(Dist2(route[i - 1][0], route[i - 1][2], route[i][0], route[i][2]));
+                if (arc < sm) continue;
+                int n = HlTune.TrailLo + Rng.Range(0, HlTune.TrailHi - HlTune.TrailLo + 1);
+                for (int k = 0; k < n; k++)
+                {
+                    float x = route[i][0] + (Rng.Float() - 0.5f) * 6f, z = route[i][2] + (Rng.Float() - 0.5f) * 6f;
+                    Scraps.Add(new ScrapCube { X = x, Y = route[i][1] + 1.5f, Z = z, Worth = 1, Source = RaidStats.SrcKill });
+                }
+                Emit(HlEv.ScrapDropped, n, 1, route[i][0], route[i][1] + 1.5f, route[i][2]);
+            }
+        }
+
+        // A living mech in the zone holding Use for ActivateHold without a break starts wave 5; a let-go or a step outside starts the count over.
+        void updateActivation(float dt, PilotInput[] inputs)
+        {
+            for (int i = 0; i < Mechs.Count; i++)
+            {
+                var q = Mechs[i];
+                bool use = !q.Dead && inputs != null && i < inputs.Length && inputs[i].Using && InZone(q);
+                if (use)
+                {
+                    bool first = q.ActivateT <= 0;
+                    q.ActivateT += dt;
+                    if (q.ActivateT >= Rules.ActivateHold - 1e-4f) { activate(q); return; }
+                    if (first || (int)Math.Round(q.ActivateT * FixedClock.Hz) % 15 == 0) Emit(HlEv.ActivateHold, q.Idx, 1, q.X, q.Y, q.Z, q.ActivateT / Rules.ActivateHold);
+                }
+                else if (q.ActivateT > 0) { Emit(HlEv.ActivateHold, q.Idx, 0, q.X, q.Y, q.Z, q.ActivateT / Rules.ActivateHold); q.ActivateT = 0; }
+            }
+        }
+
+        void activate(Mech q)
+        {
+            Phase = ExtractPhase.Boss; ChargeBossId = 0;
+            foreach (var m in Mechs) m.ActivateT = 0;
+            Emit(HlEv.Activated, q.Idx, 0, ExtractX, ExtractY, ExtractZ);
+            beginWave(Rules.Waves.Length);
+        }
+
+        // The approach trickle: every ApproachEvery a drop of 1 + (seconds waited / ApproachStep) drones ahead along the Route, at most ApproachCap alive.
+        void approachTrickle(float dt)
+        {
+            int el = Tick - PhaseTick;
+            if (el % Ticks(Rules.ApproachEvery) != 0) return;
+            int step = el / Ticks(Rules.ApproachStep);
+            if (step > approachStep) { approachStep = step; Emit(HlEv.TrickleStep, 0, step); }
+            dropTrickle(false, 1 + step, Rules.ApproachCap, false);
+        }
+
+        // Wave 5's boss (or Elite) is down: the zone starts charging and the charge trickle comes.
+        internal void startCharge()
+        {
+            Phase = ExtractPhase.Charge; Charge = 0; PhaseTick = Tick; trickleStep = 0; lastInside = -1; chargeTickT = 0;
+            Emit(HlEv.ChargeStart, 0, 0, ExtractX, ExtractY, ExtractZ);
+        }
+
+        // Charge += dt / ChargeTime x inside / living (living mechs only): nobody inside pauses it, it never drains. At 100% the prompt opens.
+        void updateCharge(float dt)
+        {
+            int living = 0, inside = 0;
+            foreach (var q in Mechs) { if (q.Dead) continue; living++; if (InZone(q)) inside++; }
+            if (living > 0 && inside > 0) Charge = Math.Min(1f, Charge + dt / Rules.ChargeTime * inside / living);
+            if (Charge >= 1f - 1e-5f) Charge = 1f;
+            if (inside != lastInside || (chargeTickT -= dt) <= 0 || Charge >= 1f)
+            {
+                lastInside = inside; chargeTickT = HlTune.ChargeTickEvery;
+                Emit(HlEv.ChargeTick, living, inside, ExtractX, ExtractY, ExtractZ, Charge * 100f);
+            }
+            if (Charge >= 1f) { Emit(HlEv.ChargeDone, 0); beginChoose(); return; }
+            int el = Tick - PhaseTick;
+            if (el % Ticks(Rules.TrickleEvery) != 0) return;
+            int step = el / Ticks(Rules.TrickleStepEvery);
+            if (step > trickleStep) { trickleStep = step; Emit(HlEv.TrickleStep, 1, step); }
+            bool walker = el >= Ticks(Rules.TrickleWalkerAt);
+            dropTrickle(true, 1 + step + (walker ? 1 : 0), Rules.TrickleCap, walker);
+        }
+
+        // Up to n enemies (the first a walker when asked), never past cap living trickle enemies. Approach: ahead along the Route; charge: TrickleLo to TrickleHi from the point.
+        void dropTrickle(bool charge, int n, int cap, bool walker)
+        {
+            int living = 0;
+            foreach (var e in Enemies) if (e.Alive && e.Trickle) living++;
+            for (int k = 0; k < n && living < cap; k++)
+            {
+                bool w = walker && k == 0;
+                int node = charge ? pickAround(HlTune.TrickleLo, HlTune.TrickleHi, w) : pickTrickle();
+                if (node < 0) break;
+                var e = dropIn(w ? EnemyKind.Walker : EnemyKind.Drone, false, Nav.NX[node], Nav.NZ[node], Nav.NY[node]);
+                e.Trickle = true; living++;
+            }
+        }
+
+        // ---- where the trickle and wave 5 land
+
+        // A node lo to hi metres from the point, near its floor height (and with a walk to a mech for a walker), or -1.
+        internal int pickAround(float lo, float hi, bool walks)
+        {
+            cands.Clear();
+            float lo2 = lo * lo, hi2 = hi * hi;
+            for (int n = 0; n < Nav.Count; n++)
+            {
+                if (!Nav.Alive[n] || Math.Abs(Nav.NY[n] - ExtractY) > HlTune.AroundFloor) continue;
+                float d2 = Dist2(Nav.NX[n], Nav.NZ[n], ExtractX, ExtractZ);
+                if (d2 < lo2 || d2 > hi2) continue;
+                if (walks && Nav.PathMetres(Flow, n) == float.MaxValue) continue;
+                cands.Add(n);
+            }
+            return cands.Count > 0 ? cands[Rng.Range(0, cands.Count)] : -1;
+        }
+
+        // The approach trickle: ApproachLo to ApproachHi metres along the Route ahead of the mech nearest the point, within ApproachLateral of the
+        // Route and near its floor; with nothing ahead (the mech is at the point) it lands around the point.
+        internal int pickTrickle()
+        {
+            var m = nearestPlayer(ExtractX, ExtractZ);
+            if (m == null) return -1;
+            routeProject(m.X, m.Z, out float sm, out _, out _);
+            cands.Clear();
+            for (int n = 0; n < Nav.Count; n++)
+            {
+                if (!Nav.Alive[n]) continue;
+                routeProject(Nav.NX[n], Nav.NZ[n], out float s, out float lat, out float ry);
+                float ahead = s - sm;
+                if (ahead < HlTune.ApproachLo || ahead > HlTune.ApproachHi || lat > HlTune.ApproachLateral || Math.Abs(Nav.NY[n] - ry) > HlTune.AroundFloor) continue;
+                cands.Add(n);
+            }
+            if (cands.Count > 0) return cands[Rng.Range(0, cands.Count)];
+            return pickAround(HlTune.ApproachLo, HlTune.ApproachHi, false);
+        }
+
+        /// <summary>Projects (x, z) on the Route: arc metres from the insertion, distance off the Route, and the Route's floor height there.</summary>
+        public void routeProject(float x, float z, out float s, out float lat, out float y)
+        {
+            var r = Level.Route; float acc = 0, best = float.MaxValue; s = 0; y = r[0][1];
+            for (int i = 0; i < r.Length - 1; i++)
+            {
+                float ax = r[i][0], az = r[i][2], bx = r[i + 1][0], bz = r[i + 1][2], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, l = (float)Math.Sqrt(l2);
+                float t = l2 > 0 ? Math.Max(0, Math.Min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;
+                float d2 = Dist2(ax + dx * t, az + dz * t, x, z);
+                if (d2 < best) { best = d2; s = acc + t * l; y = r[i][1] + (r[i + 1][1] - r[i][1]) * t; }
+                acc += l;
+            }
+            lat = (float)Math.Sqrt(best);
+        }
+
+        // Dev: a jump to wave n puts the raid in that wave's phase (wave 5 lands on the point; past it is Overtime).
+        void resetExtract(int n)
+        {
+            Phase = n == Rules.Waves.Length ? ExtractPhase.Boss : n > Rules.Waves.Length ? ExtractPhase.Overtime : ExtractPhase.Waves;
+            ChargeBossId = 0; FinalClear = false; Charge = 0; PhaseTick = Tick;
+            foreach (var q in Mechs) q.ActivateT = 0;
+        }
+
+        void HashExtract(ref StateHasher h)
+        {
+            if (Phase == ExtractPhase.Waves && ChargeBossId == 0 && !FinalClear) return;   // waves 1 to 4 hash as before the point existed
+            h.U(0xE47); h.U((ulong)Phase); h.F(Charge); h.U((ulong)ChargeBossId); h.B(FinalClear); h.U((ulong)PhaseTick);
+            h.F(chargeTickT); h.U((ulong)approachStep); h.U((ulong)trickleStep); h.U((ulong)(lastInside + 1));
+        }
+    }
+}

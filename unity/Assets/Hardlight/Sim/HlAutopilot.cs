@@ -78,9 +78,12 @@ namespace Hardlight.Sim
                 }
                 var goal = route[Math.Min(routeAt, route.Length - 1)];
                 float gx = goal[0], gy = goal[1] + 1, gz = goal[2], sd = 70 * 70;
+                bool holding = r.Phase == ExtractPhase.Charge;   // GDD-D101: in the charge the zone comes first; only scrap and pods inside it
+                if (r.Phase >= ExtractPhase.Approach && r.Phase <= ExtractPhase.Charge) { gx = r.ExtractX; gy = r.ExtractY + 1; gz = r.ExtractZ; }   // after wave 4: the point
                 foreach (var s in r.Scraps)   // pick up scrap within reach first
                 {
                     float d2 = (s.X - p.X) * (s.X - p.X) + (s.Z - p.Z) * (s.Z - p.Z);
+                    if (holding && (s.X - r.ExtractX) * (s.X - r.ExtractX) + (s.Z - r.ExtractZ) * (s.Z - r.ExtractZ) > HlTune.ZoneRadius * HlTune.ZoneRadius * 0.5f) continue;
                     if (s.Settled && d2 < sd && Math.Abs(s.Y - p.Y) < 4) { sd = d2; gx = s.X; gy = s.Y; gz = s.Z; }
                 }
                 foreach (var c in r.Crates)   // and the Elite's salvage crate, before anything else (only a pilot that lacks an item can take it)
@@ -110,6 +113,7 @@ namespace Hardlight.Sim
             foreach (var o in r.Pods)
             {
                 if (o.Type == PodType.Repair && p.Armor > p.MaxArmor * 0.85f) continue;
+                if (r.Phase == ExtractPhase.Charge && (o.X - r.ExtractX) * (o.X - r.ExtractX) + (o.Z - r.ExtractZ) * (o.Z - r.ExtractZ) > HlTune.ZoneRadius * HlTune.ZoneRadius) continue;
                 float d2 = (o.X - p.X) * (o.X - p.X) + (o.Z - p.Z) * (o.Z - p.Z);
                 if (d2 < pd && Math.Abs(o.Y - p.Y) < 6) { pd = d2; podGo = o; }
             }
@@ -180,7 +184,21 @@ namespace Hardlight.Sim
                 if ((p.X - progX) * (p.X - progX) + (p.Z - progZ) * (p.Z - progZ) < 9f && tgt == null) { routeAt = Math.Min(routeAt + 1, r.Level.Route.Length - 1); b |= PilotInput.Jet; }
                 progressT = 0; progX = p.X; progZ = p.Z;
             }
-            return PilotInput.Make(mx, mz, ax, ay, az, b);
+            // GDD-D101: in the charge, and at the point before the activation, stay in the zone: a move that leaves its inner part turns back to the point
+            bool zone = r.Phase == ExtractPhase.Charge || r.Phase == ExtractPhase.Approach && r.InZone(p);
+            if (zone)
+            {
+                float cx = r.ExtractX - p.X, cz = r.ExtractZ - p.Z, cd = (float)Math.Sqrt(cx * cx + cz * cz);
+                if (cd > HlTune.ZoneRadius * 0.85f || (cd > HlTune.ZoneRadius * 0.5f && mx * cx + mz * cz < 0))
+                {
+                    Steer(r, p, r.ExtractX, r.ExtractY + 1, r.ExtractZ, out mx, out mz);
+                    if (mx == 0 && mz == 0 && cd > 0.1f) { mx = cx / cd; mz = cz / cd; }
+                    if (cd > HlTune.ZoneRadius * 0.85f) b &= unchecked((byte)~PilotInput.Dash);   // a dash near the edge would leave the zone
+                }
+            }
+            var inp = PilotInput.Make(mx, mz, ax, ay, az, b);
+            if (r.Phase == ExtractPhase.Approach && r.InZone(p)) inp.Ext |= PilotInput.Use;   // hold E at the point: start the boss
+            return inp;
         }
 
         // Down a flow field to a point (refreshed once a second): the direction to walk.

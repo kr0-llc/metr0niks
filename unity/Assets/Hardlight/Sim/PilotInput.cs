@@ -10,6 +10,9 @@ namespace Hardlight.Sim
         public const byte Fire = 1, Heavy = 2, Dash = 4, Jet = 8, Extract = 16, Overtime = 32,   // Extract (Enter) and Overtime (F): the M2 prompt
             Netsight = 64,                   // the overlay is open (the view toggles it with Tab; the sim reads the state and braces the mech)
             Ability = 128;                    // Q: the shoulder active (siege mortar, flash-vent); read on the press
+        public const byte Use = 1;            // Ext bit 0: E held (GDD-D101: hold 2 s in the extraction zone to start the boss); a hold, read every tick
+        public byte Ext;                      // the second button byte (Buttons is full); protocol 7
+        public bool Using => (Ext & Use) != 0;
         public short MoveX, MoveZ;            // -256..256
         public int AimX, AimY, AimZ;          // 1/16 m
         public byte Buttons;
@@ -41,6 +44,7 @@ namespace Hardlight.Sim
         public float Pxf => Px / 16f; public float Pyf => Py / 16f; public float Pzf => Pz / 16f;
         public PilotInput WithSlot(int slot, float x, float y, float z) { var o = this; o.Power = (byte)slot; o.Px = (int)Math.Round(x * 16f); o.Py = (int)Math.Round(y * 16f); o.Pz = (int)Math.Round(z * 16f); return o; }
         public PilotInput WithDev(byte flags, byte op, short arg) { var o = this; o.DevFlags = flags; o.DevOp = op; o.DevArg = arg; return o; }
+        public PilotInput WithUse(bool on) { var o = this; o.Ext = (byte)(on ? o.Ext | Use : o.Ext & ~Use); return o; }
         public PilotInput WithFlag(byte flag, short id) { var o = this; o.Flag = flag; o.FlagId = id; return o; }
         public PilotInput WithPower(Power p, float x, float y, float z) { var o = this; o.Power = (byte)p; o.Px = (int)Math.Round(x * 16f); o.Py = (int)Math.Round(y * 16f); o.Pz = (int)Math.Round(z * 16f); return o; }
 
@@ -57,9 +61,9 @@ namespace Hardlight.Sim
         }
 
         public bool Equals(PilotInput o) => MoveX == o.MoveX && MoveZ == o.MoveZ && AimX == o.AimX && AimY == o.AimY && AimZ == o.AimZ && Buttons == o.Buttons && Power == o.Power && Px == o.Px && Py == o.Py && Pz == o.Pz
-            && DevFlags == o.DevFlags && DevOp == o.DevOp && DevArg == o.DevArg && Flag == o.Flag && FlagId == o.FlagId;
+            && DevFlags == o.DevFlags && DevOp == o.DevOp && DevArg == o.DevArg && Flag == o.Flag && FlagId == o.FlagId && Ext == o.Ext;
         public override bool Equals(object o) => o is PilotInput p && Equals(p);
-        public override int GetHashCode() => (MoveX * 31 + MoveZ) * 31 + AimX ^ AimZ * 17 ^ Buttons ^ (Power << 8) ^ Px * 7 ^ Pz * 13 ^ (DevFlags << 16) ^ (DevOp << 24) ^ DevArg * 29 ^ (Flag << 4) ^ FlagId * 37;
+        public override int GetHashCode() => (MoveX * 31 + MoveZ) * 31 + AimX ^ AimZ * 17 ^ Buttons ^ (Power << 8) ^ Px * 7 ^ Pz * 13 ^ (DevFlags << 16) ^ (DevOp << 24) ^ DevArg * 29 ^ (Flag << 4) ^ FlagId * 37 ^ (Ext << 12);
     }
 
     public static class HlControls

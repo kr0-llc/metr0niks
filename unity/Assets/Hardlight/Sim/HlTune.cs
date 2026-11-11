@@ -155,5 +155,16 @@ namespace Hardlight.Sim
         public const float MortarCd = 7f, MortarMin = 4f * Len, MortarMax = 14f * Len, MortarSplash = 1.7f * Len, MortarCentre = 30f, MortarEdge = 15f, MortarFlight = 0.8f, MortarGap = 0.3f, MortarHeat = 18f, MortarStruct = 80f;
         public const float VentCd = 10f, VentRadius = 4f * Len, VentSlow = 0.4f, VentTime = 3f, VentDmg = 8f;
         public const float NaniteDelay = 3f, NaniteRate = 2f, NaniteCue = 1f;   // NaniteCue: seconds of repair per NaniteRepair event
+
+        // ---- the extraction point (GDD-D101): distances; the rule values (times, caps) are in RulesProfile
+        public const float ZoneRadius = 12f;       // the zone: a ring of 12 m around the point (RaidLevel.ExtractR)
+        public const float ZoneHeight = 12f;       // a mech counts as inside up to this far above or below the point's floor (a jet hop stays in)
+        public const float ApproachLo = 40f, ApproachHi = 80f, ApproachLateral = 24f;   // the approach trickle lands 40 to 80 m ahead along the Route, within 24 m of it
+        public const float TrickleLo = 30f, TrickleHi = 60f;   // the charge trickle lands 30 to 60 m from the point
+        public const float AroundLo = 40f, AroundHi = 80f;     // the rest of wave 5 (and Overtime) lands 40 to 80 m around the point
+        public const float AroundFloor = 8f;                   // ... on nodes within 8 m of the point's floor height (the podium, not a roof)
+        public const int TrailLo = 3, TrailHi = 5;             // scrap cubes per Route waypoint on the trail to the point
+        public const float StillSample = 0.25f;                // GDD-D97: a mech's position is sampled every 0.25 s over the StillWindow
+        public const float ChargeTickEvery = 1f;               // ChargeTick: once a second, and when the count inside changes
     }
 }

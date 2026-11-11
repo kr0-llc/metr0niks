@@ -45,7 +45,8 @@ namespace Hardlight.Netplay
             b.Write(p.MoveX); b.Write(p.MoveZ); b.Write(p.AimX); b.Write(p.AimY); b.Write(p.AimZ); b.Write(p.Buttons); b.Write(p.Power);
             b.Write(p.Px); b.Write(p.Py); b.Write(p.Pz);
             b.Write(p.DevFlags); b.Write(p.DevOp); b.Write(p.DevArg);      // protocol 4: the host's dev bytes (zero for every guest)
-            b.Write(p.Flag); b.Write(p.FlagId); return this;                 // protocol 6: the crew Flag (view only, GDD-D91)
+            b.Write(p.Flag); b.Write(p.FlagId);                              // protocol 6: the crew Flag (view only, GDD-D91)
+            b.Write(p.Ext); return this;                                     // protocol 7: the Ext byte (Use: E held, GDD-D101)
         }
         public W Loadout(Loadout l)
         {
@@ -90,6 +91,7 @@ namespace Hardlight.Netplay
             Buttons = b.ReadByte(), Power = b.ReadByte(), Px = b.ReadInt32(), Py = b.ReadInt32(), Pz = b.ReadInt32(),
             DevFlags = b.ReadByte(), DevOp = b.ReadByte(), DevArg = b.ReadInt16(),
             Flag = b.ReadByte(), FlagId = b.ReadInt16(),
+            Ext = b.ReadByte(),
         };
         public Loadout Loadout()
         {

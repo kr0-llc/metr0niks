@@ -77,7 +77,7 @@ namespace Metr0niks.Core
         public static string Desc(Condition c) => c == Condition.Reinforced ? "Chunks hold longer; collapse scrap doubles"
             : c == Condition.HeatWave ? "Heat drains 30% slower; the ATB fills 15% faster" : "Scrap +30%; one more drone a wave";
         public static string Desc(Twist t) => t == Twist.DeeperInsertion ? "You drop in one band further on"
-            : t == Twist.Wave5Elsewhere ? "Wave 5 lands on the deck" : "An Elite walker joins wave 4";
+            : t == Twist.Wave5Elsewhere ? "Wave 4 lands in another band" : "An Elite walker joins wave 4";
     }
 
     // Level scaling by role (M2 plan GF-2): every knob in RulesProfile.

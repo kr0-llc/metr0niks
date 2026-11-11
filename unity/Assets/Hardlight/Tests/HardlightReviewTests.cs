@@ -103,14 +103,14 @@ namespace Hardlight.Tests
         // ---- T1: the end states
 
         [Test]
-        public void Extract_BanksTheScrapOfTheMechsAndTheFloor()
+        public void Extract_BanksTheMechsScrap_AndLosesTheFloor()   // GDD-D101: floor cubes are lost at the extract (was: swept to the nearest mech)
         {
             var r = new Raid(HlTune.Seed, 1); var m = r.Mechs[0];
             m.Scrap = 12; r.Scraps.Add(new ScrapCube { X = m.X + 50, Y = 1, Z = m.Z, Settled = true, Worth = 1 });
             r.Breather = 0; r.Wave = RulesProfile.Default.Waves.Length; r.Queue.Clear();
             Run(r, (int)(RulesProfile.Default.ChooseTime * FixedClock.Hz) + 5, q => Idle(q));   // M2: wave 5 opens the prompt; its timer extracts
             Assert.AreEqual(RaidState.Extracted, r.State);
-            Assert.AreEqual(13, r.Banked);
+            Assert.AreEqual(12, r.Banked); Assert.AreEqual(1, r.CubesLost);
         }
 
         [Test]

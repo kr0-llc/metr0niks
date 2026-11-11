@@ -161,6 +161,7 @@ namespace Hardlight.Runtime
             if (NetsightOpen) b |= PilotInput.Netsight;
             AimPoint = Aim(raid, raid.Mechs[idx]);
             var inp = PilotInput.Make(mx, mz, AimPoint.x, AimPoint.y, AimPoint.z, b);
+            if (k != null && k.eKey.isPressed) inp.Ext |= PilotInput.Use;   // E held: start the boss at the extraction point (GDD-D101; a hold, read every tick)
             if (slot != 0 && Net != null) { inp = inp.WithSlot(slot, Net.Cursor.x, Net.Cursor.y, Net.Cursor.z); }
             slot = 0; lastIdx = idx;
             if (flag.Flag != 0)

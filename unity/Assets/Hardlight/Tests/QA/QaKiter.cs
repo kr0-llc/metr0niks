@@ -208,14 +208,19 @@ namespace Hardlight.Tests.QA
     // The kiter: never fires, only moves, jumps and dashes. If it lives, the game does not punish a mover.
     public sealed class KiterPolicy : IQaPolicy, IQaReport
     {
-        readonly QaMover mv; readonly int idx;
-        public KiterPolicy(int idx, int seed) { this.idx = idx; mv = new QaMover(idx, seed); }
+        readonly QaMover mv; readonly int idx; readonly HlAutopilot way;
+        public KiterPolicy(int idx, int seed) { this.idx = idx; mv = new QaMover(idx, seed); way = new HlAutopilot(idx); }
         public PilotInput Next(Raid r)
         {
             var p = r.Mechs[idx];
             if (p.Dead) return default;
             if (r.Choosing) return PilotInput.Make(0, 0, p.AimX, p.AimY, p.AimZ, PilotInput.Extract);
             var o = mv.Next(r);
+            if (r.Phase == ExtractPhase.Approach || r.Phase == ExtractPhase.Charge)
+            {   // GDD-D101: walk to the point, hold E there, stand in the zone (still never fires)
+                var w = way.Next(r); var k = PilotInput.Make(w.MoveXf, w.MoveZf, o.Ax, o.Ay, o.Az, (byte)(o.Buttons & ~PilotInput.Dash)); k.Ext = w.Ext;
+                return k;
+            }
             return PilotInput.Make(o.Mx, o.Mz, o.Ax, o.Ay, o.Az, o.Buttons);
         }
         public JObj Report() => mv.Report();
@@ -226,11 +231,11 @@ namespace Hardlight.Tests.QA
     // Netsight casts (Blackout, Decoy, Supply) only when nothing is within reach; pods when nothing is close.
     public sealed class AcePolicy : IQaPolicy, IQaReport
     {
-        readonly QaMover mv; readonly OptimizerPolicy opt; readonly int idx; int pingAt = -9999;
+        readonly QaMover mv; readonly OptimizerPolicy opt; readonly int idx; int pingAt = -9999; readonly HlAutopilot way;
         public int Pings, QPresses;
         public AcePolicy(int idx, int seed)
         {
-            this.idx = idx; mv = new QaMover(idx, seed) { PodHunt = true, Engage = 16f };
+            this.idx = idx; mv = new QaMover(idx, seed) { PodHunt = true, Engage = 16f }; way = new HlAutopilot(idx);
             opt = new OptimizerPolicy(idx, true) { CastGate = SafeToBrace };
         }
         static bool SafeToBrace(Raid r, Mech p)
@@ -253,6 +258,10 @@ namespace Hardlight.Tests.QA
             var m = mv.Next(r);
             byte b = (byte)(oi.Buttons & ~(PilotInput.Dash | PilotInput.Jet)); b |= m.Buttons;
             var o = PilotInput.Make(m.Mx, m.Mz, oi.AimXf, oi.AimYf, oi.AimZf, b);
+            if (r.Phase == ExtractPhase.Approach || r.Phase == ExtractPhase.Charge)
+            {   // GDD-D101: the point first: the autopilot's feet and its E hold, the optimizer's hands
+                var w = way.Next(r); o = PilotInput.Make(w.MoveXf, w.MoveZf, oi.AimXf, oi.AimYf, oi.AimZf, (byte)(b & ~PilotInput.Dash)); o.Ext = w.Ext;
+            }
             if (p.PingCd <= 0 && p.Bw.Value >= HlTune.PingCost + 15f && r.Tick - pingAt > 60 * 6)
             {
                 int n = 0; bool sn = false; foreach (var e in r.Enemies) if (e.Alive && !e.Dropping && !e.Marked) { n++; if (e.Kind == EnemyKind.Sniper) sn = true; }
