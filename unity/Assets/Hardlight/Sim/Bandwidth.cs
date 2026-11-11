@@ -5,7 +5,7 @@ using Metr0niks.Core;
 namespace Hardlight.Sim
 {
     // The sim's names; the ids are what the saved hand holds (Loadout.Hand), so never renumber.
-    public enum Power : byte { None, Blackout, Retired2 /* the Structural mark, removed (GDD-D74): never cast, the id is kept so saved hands do not renumber */, Ping /* on the R key, not in the hand */, Decoy, Supply }
+    public enum Power : byte { None, Blackout, Retired2 /* the Structural mark, removed (GDD-D74): never cast, the id is kept so saved hands do not renumber */, Trace /* on the R key, not in the hand; was Ping before GDD-D100, same id 3 */, Decoy, Supply }
 
     // A pilot's own Netsight meter (Mech.Bw), 0 to 100 (GDD-D79): fills on that pilot's credited kills, Perfects and chunk breaks,
     // and only that pilot spends it, at the cost of the ability's level in their loadout. Hashed per mech.
@@ -22,7 +22,7 @@ namespace Hardlight.Sim
             switch (p)
             {
                 case Power.Blackout: return NetsightRules.Cost((int)HlTune.BlackoutCost, mk, uplink);
-                case Power.Ping: return NetsightRules.Cost((int)HlTune.PingCost, mk, uplink);
+                case Power.Trace: return NetsightRules.Cost((int)HlTune.PingCost, mk, uplink);
                 case Power.Decoy: return NetsightRules.Cost((int)HlTune.DecoyCost, mk, uplink);
                 case Power.Supply: return NetsightRules.Cost((int)HlTune.SupplyCost, mk, uplink);
                 default: return 0f;

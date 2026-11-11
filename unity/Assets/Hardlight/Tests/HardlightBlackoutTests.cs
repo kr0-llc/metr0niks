@@ -405,7 +405,7 @@ namespace Hardlight.Tests
             var w = r2.SpawnAt(EnemyKind.Walker, false, m2.X + fx * 4f, m2.Z + fz * 4f);
             w.Dropping = false; w.Y = m2.Y; w.Hp = w.MaxHp = 9999;
             r2.firePile(m2, Grade.Perfect);
-            Assert.AreEqual(HlTune.BwPerfect, r2.Mechs[0].Bw.Value, 1e-4f, "one that hits an enemy pays the +10");
+            Assert.AreEqual(HlTune.BwPerfect, r2.Mechs[0].Bw.Value, 1e-4f, "one that hits an enemy pays the +15");
         }
 
         // ---- the sight rule is gone

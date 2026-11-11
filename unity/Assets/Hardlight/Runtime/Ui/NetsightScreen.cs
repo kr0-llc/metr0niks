@@ -131,7 +131,7 @@ namespace Hardlight.Runtime.Ui
             Box(tab.transform, "dot l", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(26, 0), new Vector2(14, 14), PInk.Pink, NetsightArt.Disc());
             Box(tab.transform, "dot r", new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-26, 0), new Vector2(14, 14), PInk.Pink, NetsightArt.Disc());
             // the hint strip: fixed, in the bottom border, never over the map
-            hintText = Words(flapBottom, "<b>MOUSE</b> cursor      <b>WASD</b> pan      <b>WHEEL</b> zoom      <b>1  2  3</b> cast      <b>R</b> ping      <b>MIDDLE</b> flag      <b>TAB</b> closes", letter, 26, Ink,
+            hintText = Words(flapBottom, "<b>MOUSE</b> cursor      <b>WASD</b> pan      <b>WHEEL</b> zoom      <b>1  2  3</b> cast      <b>R</b> trace      <b>MIDDLE</b> ping      <b>TAB</b> closes", letter, 26, Ink,
                 new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(1500, 34), TextAnchor.MiddleCenter, false);
             // compass and legend on the right edge, under the combo readout
             Box(flapTop, "compass disc", new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(540, -84), new Vector2(112, 112), Paper, NetsightArt.Disc());
@@ -168,7 +168,7 @@ namespace Hardlight.Runtime.Ui
                 (NetsightArt.Mech(), CrewPink, "CREW  ·  P1, P2"), (NetsightArt.Drone(), EnemyRed, "DRONE"), (NetsightArt.Walker(), EnemyRed, "WALKER"),
                 (NetsightArt.Crown(), MarkAmber, "ELITE  (crown)"), (NetsightArt.Crate(), PodCyan, "POD  ·  landing or ready"),
                 (NetsightArt.MechHolo(), CrewPink, "DECOY  ·  hologram"),
-                (Hardlight.Runtime.Feel.FlagView.DiamondSprite(), Hardlight.Runtime.Feel.FlagView.Colour(0), "FLAG  ·  middle click"),
+                (Hardlight.Runtime.Feel.FlagView.DiamondSprite(), Hardlight.Runtime.Feel.FlagView.Colour(0), "PING  ·  middle click"),
             };
             float h = 56 + rows.Length * 36 + 40;
             var card = Box(host, "legend", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -390), new Vector2(300, h), Paper, panel);
@@ -179,7 +179,7 @@ namespace Hardlight.Runtime.Ui
                 Box(card.transform, "icon", new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(34, y), new Vector2(30, 30), rows[i].c, rows[i].s);
                 Words(card.transform, rows[i].text, letter, 22, Ink, new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(62, y), new Vector2(230, 30), TextAnchor.MiddleLeft, false);
             }
-            Words(card.transform, "<color=#1aa6c9><b>- - -</b></color>  dashes: Blackout, Ping, Decoy", letter, 20, Ink, new Vector2(0, 0), new Vector2(0, 0.5f), new Vector2(20, 22), new Vector2(270, 28), TextAnchor.MiddleLeft, false);
+            Words(card.transform, "<color=#1aa6c9><b>- - -</b></color>  dashes: Blackout, Trace, Decoy", letter, 20, Ink, new Vector2(0, 0), new Vector2(0, 0.5f), new Vector2(20, 22), new Vector2(270, 28), TextAnchor.MiddleLeft, false);
         }
 
         // ---- open and close
@@ -370,7 +370,7 @@ namespace Hardlight.Runtime.Ui
                 if (e.Elite || e.Ping > 0 || roster)
                 {
                     mk.Label.gameObject.SetActive(true); mk.Label.color = tint;
-                    mk.Label.text = (roster ? KindName(kind) + "  " : e.Elite ? "ELITE  " : "") + (e.Ping > 0 ? "PINGED " + Mathf.CeilToInt(e.Ping) + "s" : "");
+                    mk.Label.text = (roster ? KindName(kind) + "  " : e.Elite ? "ELITE  " : "") + (e.Ping > 0 ? "TRACED " + Mathf.CeilToInt(e.Ping) + "s" : "");
                 }
             }
             Trim(foes, k);

@@ -125,7 +125,7 @@ namespace Hardlight.Runtime.Ui
 
         static bool ContractFailed(Raid r) => false;   // commit 3b adds the failed state
 
-        // "LMB Minigun · RMB Pile-bunker (on the ATB ring) · Q Siege mortar · Shift dash · Space jets · Tab Netsight, 1 and 2 cast, R Ping"
+        // "LMB Minigun · RMB Pile-bunker (on the ATB ring) · Q Siege mortar · Shift dash · Space jets · Tab Netsight, 1 and 2 cast, R Trace"
         public static string ControlsLine(Loadout l)
         {
             var sb = new StringBuilder();
@@ -136,7 +136,7 @@ namespace Hardlight.Runtime.Ui
             if (sh != null && sh.Active != ActiveKind.None) sb.Append("  ·  <b>Q</b> ").Append(sh.Name);
             if (legs != null && legs.NoDash) sb.Append("  ·  no dash or jets (").Append(legs.Name).Append(')');
             else sb.Append("  ·  <b>Shift</b> dash  ·  <b>Space</b> jets");
-            sb.Append("\n<b>Tab</b> Netsight  ·  <b>1</b>, <b>2</b> cast  ·  <b>R</b> Ping  ·  <b>Esc</b> resume");
+            sb.Append("\n<b>Tab</b> Netsight  ·  <b>1</b>, <b>2</b> cast  ·  <b>R</b> Trace  ·  <b>Esc</b> resume");
             return sb.ToString();
         }
     }

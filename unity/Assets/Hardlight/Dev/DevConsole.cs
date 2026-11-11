@@ -423,10 +423,10 @@ namespace Hardlight.Dev
             switch (s.ToLowerInvariant())
             {
                 case "blackout": case "1": return 1;
-                case "ping": case "3": return 3;
+                case "trace": case "ping": case "3": return 3;
                 case "decoy": case "4": return 4;
                 case "supply": case "5": return 5;
-                default: throw new Exception("no power '" + s + "' (blackout ping decoy supply)");
+                default: throw new Exception("no power '" + s + "' (blackout trace decoy supply)");
             }
         }
 

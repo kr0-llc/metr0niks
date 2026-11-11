@@ -119,7 +119,7 @@ namespace Hardlight.Tests.QA
 
         int SlotOf(Mech p, Power w)
         {
-            if (w == Power.Ping) return p.PingCd <= 0 ? HlTune.PingSlot : 0;   // R, not in the hand
+            if (w == Power.Trace) return p.PingCd <= 0 ? HlTune.PingSlot : 0;   // R, not in the hand
             var h = p.Loadout.Hand; if (!Loadout.HandValid(h)) h = Loadout.DefaultHand();
             for (int k = 0; k < h.Length; k++) if (h[k] == (byte)w) return k + 1;
             return 0;
@@ -141,7 +141,7 @@ namespace Hardlight.Tests.QA
             // a cluster of three or more within 28 m: centre the circle on it
             if (bw >= HlTune.BlackoutCost && n >= 3 && Pick(p, Power.Blackout, sx / n, p.Y, sz / n)) return true;
             float arm = p.Armor / Math.Max(1f, p.MaxArmor);
-            if (bw >= HlTune.PingCost + 20f && (sniper || n >= 4) && Pick(p, Power.Ping, n > 0 ? sx / n : p.X, p.Y, n > 0 ? sz / n : p.Z)) return true;
+            if (bw >= HlTune.PingCost + 20f && (sniper || n >= 4) && Pick(p, Power.Trace, n > 0 ? sx / n : p.X, p.Y, n > 0 ? sz / n : p.Z)) return true;
             if (bw >= HlTune.DecoyCost + 20f && arm < 0.5f && n >= 2 && Pick(p, Power.Decoy, p.X + (sx / n - p.X) * 0.6f, p.Y, p.Z + (sz / n - p.Z) * 0.6f)) return true;
             if (bw >= HlTune.SupplyCost + 30f && arm < 0.6f && Pick(p, Power.Supply, p.X, p.Y, p.Z)) return true;
             return false;

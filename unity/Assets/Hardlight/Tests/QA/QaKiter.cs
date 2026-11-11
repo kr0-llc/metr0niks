@@ -284,7 +284,7 @@ namespace Hardlight.Tests.QA
     public sealed class AcePersona : QaPersona
     {
         public override string Name => "ace";
-        public override string Plays => "The kiter's movement plus aimed fire, a heavy on every near enemy (Perfect-timed), Q ability, R Ping on snipers or packs, Netsight casts when safe, pods when nothing is close. Optimizer garage by seed.";
+        public override string Plays => "The kiter's movement plus aimed fire, a heavy on every near enemy (Perfect-timed), Q ability, R Trace on snipers or packs, Netsight casts when safe, pods when nothing is close. Optimizer garage by seed.";
         public override void Garage(Campaign c, int mech, int seed) { new OptimizerPersona().Garage(c, mech, seed); }
         public override IQaPolicy Pilot(int mech, int seed) => new AcePolicy(mech, seed);
     }

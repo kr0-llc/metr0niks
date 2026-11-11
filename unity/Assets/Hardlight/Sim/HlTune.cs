@@ -122,7 +122,9 @@ namespace Hardlight.Sim
 
         // ==== M3, Netsight (BOARD.md "Hardlight M3, Netsight: plan") ====
         // Bandwidth pacing (netsight redesign, GDD-D63 reworked): no passive fill; a raid earns about 130 to 190 in all, so 2 to 4 casts.
-        public const float BandwidthMax = 100f, BwPerfect = 10f, BwWalker = 5f, BwDrone = 2f, BwChunk = 2f;
+        public const float BandwidthMax = 100f;
+        // Bandwidth gains x1.5 (GDD-D99): the Bw constants of every source live here. Tandem +5 (D98) is not built yet.
+        public const float BwPerfect = 15f, BwWalker = 8f, BwDrone = 3f, BwChunk = 3f, BwSniper = 9f, BwBulwark = 9f, BwTick = 2f, BwBoss = 40f;
         public const float BlackoutCost = 40f, BlackoutRadius = 24f, BlackoutTime = 10f;
         // GDD-D76/D77: a shut-off enemy cannot act. Bosses shut off for a fraction of the circle, once per circle; a late entrant for the circle's remaining time (at least BlackoutMinOff); an enemy that lands inside for at most BlackoutLandCap; all reboot with BlackoutGrace before they may fire.
         public const float BossBlackoutFrac = 0.3f, BlackoutMinOff = 0.5f, BlackoutLandCap = 3f, BlackoutGrace = 0.6f;

@@ -322,7 +322,7 @@ namespace Hardlight.Runtime.Ui
         {
             var c = game.Campaign; var save = c.Save;
             var hand = save.Hand; if (!Loadout.HandValid(hand)) { save.Hand = Loadout.MigrateHand(hand); hand = save.Hand; }
-            handHint.text = "<b>NETSIGHT HAND</b>: click a slot, then an ability. Tab opens the map; 1 and 2 cast. Ping is always on R.";
+            handHint.text = "<b>NETSIGHT HAND</b>: click a slot, then an ability. Tab opens the map; 1 and 2 cast. Trace is always on R. Middle click drops a Ping.";
             for (int i = 0; i < Loadout.HandSize; i++)
             {
                 bool open = i < save.HandOpen;

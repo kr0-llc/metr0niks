@@ -522,7 +522,7 @@ namespace Hardlight.Tests
             var r = QuietLevel(3); var b = BossAt(r, out _); r.CarrierId = b.Id; r.Mechs[0].Loadout.CratePool = SalvageRules.Pool(CampaignSave.NewCampaign(7)); float bw = r.Mechs[0].Bw.Value;
             r.hitEnemy(b, 99999f, 0, HitKind.Heavy, Grade.Perfect);
             Assert.AreEqual(1, r.Crates.Count); Assert.AreEqual(1, Count(r, HlEv.CrateDropped)); Assert.AreEqual(1, Count(r, HlEv.BossDown));
-            Assert.GreaterOrEqual(r.Mechs[0].Bw.Value - bw, HlRoster.BwBoss - 0.01f);
+            Assert.GreaterOrEqual(r.Mechs[0].Bw.Value - bw, HlTune.BwBoss - 0.01f);
         }
 
         [Test]

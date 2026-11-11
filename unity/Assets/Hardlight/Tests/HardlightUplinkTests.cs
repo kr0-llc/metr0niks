@@ -16,17 +16,17 @@ namespace Hardlight.Tests
         public void TheGain_IsOnePointFiveOnEverySource_TwoFiveAndTen()
         {
             var m = Solo(Antenna()).Mechs[0];
-            Assert.AreEqual(3f, m.Bw.Add(HlTune.BwDrone), 1e-4f);
-            Assert.AreEqual(7.5f, m.Bw.Add(HlTune.BwWalker), 1e-4f);
-            Assert.AreEqual(15f, m.Bw.Add(HlTune.BwPerfect), 1e-4f);
-            Assert.AreEqual(3f, m.Bw.Add(HlTune.BwChunk), 1e-4f);
+            Assert.AreEqual(4.5f, m.Bw.Add(HlTune.BwDrone), 1e-4f);
+            Assert.AreEqual(12f, m.Bw.Add(HlTune.BwWalker), 1e-4f);
+            Assert.AreEqual(22.5f, m.Bw.Add(HlTune.BwPerfect), 1e-4f);
+            Assert.AreEqual(4.5f, m.Bw.Add(HlTune.BwChunk), 1e-4f);
         }
 
         [Test]
         public void TheGain_WithoutTheAntenna_IsOne()
         {
             var m = Solo(Loadout.Starter()).Mechs[0];
-            Assert.AreEqual(10f, m.Bw.Add(HlTune.BwPerfect), 1e-4f); Assert.AreEqual(1f, m.Bw.Gain);
+            Assert.AreEqual(15f, m.Bw.Add(HlTune.BwPerfect), 1e-4f); Assert.AreEqual(1f, m.Bw.Gain);
         }
 
         [Test]
@@ -34,7 +34,7 @@ namespace Hardlight.Tests
         {
             var m = Solo(Antenna()).Mechs[0]; m.Bw.Value = 95f;
             Assert.AreEqual(5f, m.Bw.Add(HlTune.BwPerfect), 1e-4f); Assert.AreEqual(HlTune.BandwidthMax, m.Bw.Value, 1e-4f);
-            Assert.AreEqual(15f, m.Bw.Offered, 1e-4f, "Offered counts the boosted amount");
+            Assert.AreEqual(22.5f, m.Bw.Offered, 1e-4f, "Offered counts the boosted amount");
         }
 
         [Test]

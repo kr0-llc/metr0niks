@@ -114,7 +114,7 @@ namespace Hardlight.Runtime.Ui
 
         public static Sprite Blackout() => Draw("blackout", 96, (x, y) => Circle(x, y, 0, 0, 0.82f), (x, y) => Circle(x, y, 0, 0, 0.5f), 0.1f);
 
-        public static Sprite Ping() => Draw("ping", 96, (x, y) =>
+        public static Sprite Trace() => Draw("trace", 96, (x, y) =>
         {
             float r = Mathf.Sqrt(x * x + y * y);
             float d = Un(Circle(x, y, 0, 0, 0.14f), Ring(x, y, 0, 0, 0.45f, 0.07f));
@@ -220,7 +220,7 @@ namespace Hardlight.Runtime.Ui
         }
 
         public static Sprite Of(Hardlight.Sim.Power p) =>
-            p == Hardlight.Sim.Power.Blackout ? Blackout() : p == Hardlight.Sim.Power.Ping ? Ping()
+            p == Hardlight.Sim.Power.Blackout ? Blackout() : p == Hardlight.Sim.Power.Trace ? Trace()
             : p == Hardlight.Sim.Power.Decoy ? MechHolo() : p == Hardlight.Sim.Power.Supply ? Supply() : Disc();
     }
 }

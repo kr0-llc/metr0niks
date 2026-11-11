@@ -30,10 +30,10 @@ namespace Hardlight.Sim
             switch (kind)
             {
                 case EnemyKind.Drone: return HlTune.BwDrone;
-                case EnemyKind.Sniper: return HlRoster.BwSniper;
-                case EnemyKind.Tick: return HlRoster.BwTick;
-                case EnemyKind.Bulwark: return HlRoster.BwBulwark;
-                case EnemyKind.Boss: return HlRoster.BwBoss;
+                case EnemyKind.Sniper: return HlTune.BwSniper;
+                case EnemyKind.Tick: return HlTune.BwTick;
+                case EnemyKind.Bulwark: return HlTune.BwBulwark;
+                case EnemyKind.Boss: return HlTune.BwBoss;
                 default: return HlTune.BwWalker;
             }
         }

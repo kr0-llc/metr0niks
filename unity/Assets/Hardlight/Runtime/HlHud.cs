@@ -157,7 +157,7 @@ namespace Hardlight.Runtime
             // Ping on R, left of the hand: always there (it is not in the Netsight hand any more)
             var pc = Img(combatRoot, "PingChip", panel, CardIdle, new Vector2(-270, HandY), new Vector2(276, 118), new Vector2(0.5f, 0)); pingCard = pc; pingRoot = pc.rectTransform; pingRoot.localScale = Vector3.one * HandScale;
             { var kb = Img(pingRoot, "Key", Hardlight.Runtime.Ui.NetsightArt.Disc(), PInk.Ink0, new Vector2(8, -8), new Vector2(34, 34), new Vector2(0, 1)); Label(kb.rectTransform, "R", shout, 26, Color.white, Vector2.zero, 0f); }
-            { var n = Label(pingRoot, "PING", letter, 25, PInk.Ink0, Vector2.zero, 0f); SideText(n, new Vector2(0, 1), new Vector2(210, 30), new Vector2(54, -12), TextAnchor.MiddleLeft); }
+            { var n = Label(pingRoot, "TRACE", letter, 25, PInk.Ink0, Vector2.zero, 0f); SideText(n, new Vector2(0, 1), new Vector2(210, 30), new Vector2(54, -12), TextAnchor.MiddleLeft); }
             { var v = Label(pingRoot, "reveal and mark all", letter, 20, PInk.Hex("5b564e"), Vector2.zero, 0f); SideText(v, new Vector2(0, 1), new Vector2(210, 26), new Vector2(54, -40), TextAnchor.MiddleLeft); }
             pingState = Label(pingRoot, "", letter, 24, PInk.Pink, Vector2.zero, 0f); SideText(pingState, new Vector2(0, 1), new Vector2(210, 28), new Vector2(54, -70), TextAnchor.MiddleLeft);
             { var tr = Img(pingRoot, "FillTrack", null, new Color(0.08f, 0.07f, 0.12f, 0.28f), new Vector2(0, 12), new Vector2(250, 10), new Vector2(0.5f, 0));
@@ -298,7 +298,7 @@ namespace Hardlight.Runtime
                     { PlayerPrefs.SetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 1); PlayerPrefs.Save(); Toast(Hardlight.Runtime.Feel.OffLook.HintText); }
                     break;
                 case HlEv.CrateOpened: Toast($"Salvage crate: {ItemInfo.ItemName(e.B)}. Extract to keep it"); break;
-                case HlEv.PowerDenied: if (e.A != localIdx) break; Toast(e.V >= 2 ? "Ping cooling down" : "You need more bandwidth"); chipShake = 0.3f; break;
+                case HlEv.PowerDenied: if (e.A != localIdx) break; Toast(e.V >= 2 ? "Trace cooling down" : "You need more bandwidth"); chipShake = 0.3f; break;
                 case HlEv.PowerCast: { var pw = (Power)e.B; var nm = NetsightView.Name(pw); Toast(nm.Substring(0, 1) + nm.Substring(1).ToLowerInvariant()); break; }
             }
         }
@@ -560,8 +560,8 @@ namespace Hardlight.Runtime
             }
             TickTips(r, m, idx, cam, TipDt >= 0 ? TipDt : dt);
             float bwv0 = m.Bw.Value;
-            { // the R chip: Ping, ready when the meter covers it and the cooldown is over
-                float cost = Bandwidth.Cost(Power.Ping, m.Loadout.NetMkOf((int)Power.Ping), m.Stats.Uplink); bool okBw = bwv0 + 1e-4f >= cost, okCd = m.PingCd <= 0, ready = okBw && okCd;
+            { // the R chip: Trace, ready when the meter covers it and the cooldown is over
+                float cost = Bandwidth.Cost(Power.Trace, m.Loadout.NetMkOf((int)Power.Trace), m.Stats.Uplink); bool okBw = bwv0 + 1e-4f >= cost, okCd = m.PingCd <= 0, ready = okBw && okCd;
                 pingState.text = !okCd ? $"cooling {m.PingCd:0.0} s" : okBw ? "READY  " + cost.ToString("0") : $"need {Mathf.CeilToInt(cost - bwv0)} more";
                 pingState.color = ready ? PInk.Pink : PInk.Hex("5b564e"); pingCard.color = ready ? CardReady : CardIdle;
                 pingFill.fillAmount = !okCd ? 1f - Mathf.Clamp01(m.PingCd / HlTune.PingCooldown) : Mathf.Clamp01(bwv0 / cost); pingFill.color = ready ? PInk.Pink : PInk.Cyan;
@@ -693,7 +693,7 @@ namespace Hardlight.Runtime
 
         // the card pictogram's tint on cream paper: a darker take on the power's map colour so it reads on the card
         public static Color CardTint(Power p) =>
-            p == Power.Blackout ? new Color(0.1f, 0.7f, 0.85f) : p == Power.Ping ? new Color(0.5f, 0.55f, 0.65f)
+            p == Power.Blackout ? new Color(0.1f, 0.7f, 0.85f) : p == Power.Trace ? new Color(0.5f, 0.55f, 0.65f)
             : p == Power.Decoy ? new Color(1f, 0.31f, 0.6f) : new Color(0.25f, 0.75f, 0.35f);
 
         public static string ChipText(int key, string name, float cost, bool ready) =>

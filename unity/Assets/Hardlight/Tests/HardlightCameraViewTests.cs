@@ -58,8 +58,8 @@ namespace Hardlight.Tests
         [Test]
         public void TheHandCard_ShowsKeyNameCostAndReady()
         {
-            var ready = HlHud.HandText(2, Power.Ping, true); var short_ = HlHud.HandText(2, Power.Ping, false);
-            StringAssert.Contains("2", ready); StringAssert.Contains("PING", ready); StringAssert.Contains("20", ready); StringAssert.Contains("READY", ready);
+            var ready = HlHud.HandText(2, Power.Trace, true); var short_ = HlHud.HandText(2, Power.Trace, false);
+            StringAssert.Contains("2", ready); StringAssert.Contains("TRACE", ready); StringAssert.Contains("20", ready); StringAssert.Contains("READY", ready);
             StringAssert.DoesNotContain("READY", short_);
         }
     

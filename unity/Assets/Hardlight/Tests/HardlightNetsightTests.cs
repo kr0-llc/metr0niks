@@ -47,7 +47,7 @@ namespace Hardlight.Tests
             var d = Drone(1, 30, 9, 140, hp: 1); r.Enemies.Add(d);
             r.hitEnemy(d, 4, 0, HitKind.Light, Grade.None);
             Assert.AreEqual(HlTune.BwDrone, r.Mechs[0].Bw.Value, 1e-4f, "a credited drone kill");
-            Assert.AreEqual(2f, HlTune.BwDrone); Assert.AreEqual(5f, HlTune.BwWalker); Assert.AreEqual(10f, HlTune.BwPerfect); Assert.AreEqual(2f, HlTune.BwChunk);
+            Assert.AreEqual(3f, HlTune.BwDrone); Assert.AreEqual(8f, HlTune.BwWalker); Assert.AreEqual(15f, HlTune.BwPerfect); Assert.AreEqual(3f, HlTune.BwChunk);
             var w = new Enemy { Id = 2, Kind = EnemyKind.Walker, X = 40, Y = 1, Z = 140, Hp = 1, MaxHp = 1, R = HlTune.WalkerRadius, H = HlTune.WalkerHeight };
             r.Enemies.Add(w); float before = r.Mechs[0].Bw.Value;
             r.hitEnemy(w, 40, 0, HitKind.Light, Grade.None);
@@ -193,7 +193,7 @@ namespace Hardlight.Tests
         public void EachPower_HasItsCost()
         {
             Assert.AreEqual(40f, Bandwidth.Cost(Power.Blackout, 1)); Assert.AreEqual(0f, Bandwidth.Cost(Power.Retired2, 1), "the Structural mark was removed: id 2 is never cast");
-            Assert.AreEqual(20f, Bandwidth.Cost(Power.Ping, 1)); Assert.AreEqual(25f, Bandwidth.Cost(Power.Decoy, 1)); Assert.AreEqual(50f, Bandwidth.Cost(Power.Supply, 1));
+            Assert.AreEqual(20f, Bandwidth.Cost(Power.Trace, 1)); Assert.AreEqual(25f, Bandwidth.Cost(Power.Decoy, 1)); Assert.AreEqual(50f, Bandwidth.Cost(Power.Supply, 1));
         }
 
         // R (slot 4) casts Ping with no map open
@@ -223,7 +223,7 @@ namespace Hardlight.Tests
         {
             var r = Quiet(); var m = r.Mechs[0]; r.Mechs[0].Bw.Value = 100;
             r.Enemies.Add(Drone(1, m.X + 20, m.Y + HlTune.DroneHover, m.Z));
-            PressPing(r, true); Assert.AreEqual(1, Count(r, HlEv.PowerCast, e => e.B == (int)Power.Ping), "cast with the map open");
+            PressPing(r, true); Assert.AreEqual(1, Count(r, HlEv.PowerCast, e => e.B == (int)Power.Trace), "cast with the map open");
             r.Events.Clear(); PressPing(r);
             Assert.AreEqual(1, Count(r, HlEv.PowerDenied, e => e.V >= 2), "the cooldown holds a second press");
             Assert.AreEqual(100f - HlTune.PingCost, r.Mechs[0].Bw.Value, 1e-4f, "and costs nothing");
@@ -271,14 +271,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheFillTable_GivesAboutOneThirtyToOneNinetyOverTheFiveWaves_ForAGoodRun()
+        public void TheFillTable_GivesAboutTwoHundredToTwoEightyOverTheFiveWaves_ForAGoodRun()
         {
             // the wave table: 22 drones, 4 walkers and 2 elite walkers; a good run lands 7 Perfects and breaks 12 chunks
             int drones = 0, walkers = 0;
             foreach (var w in RulesProfile.Default.Waves) { drones += w[0]; walkers += w[1] + w[2]; }
             float good = drones * HlTune.BwDrone + walkers * HlTune.BwWalker + 7 * HlTune.BwPerfect + 12 * HlTune.BwChunk;
-            Assert.That(good, Is.InRange(130f, 190f), "2 to 4 casts a raid");
-            Assert.Less(drones * HlTune.BwDrone + walkers * HlTune.BwWalker, 100f, "kills alone never fill the meter");
+            Assert.That(good, Is.InRange(200f, 280f), "4 to 6 casts a raid (GDD-D99)");
+            Assert.Greater(7 * HlTune.BwPerfect + 12 * HlTune.BwChunk, 100f, "Perfects and chunk breaks alone fill the meter once");
         }
 
         [Test]
@@ -287,7 +287,7 @@ namespace Hardlight.Tests
             var r = new Raid(HlTune.Seed, 1); var ap = new HlAutopilot(0); var inp = new PilotInput[1];
             for (int t = 0; t < 14400 && !r.Done; t++) { inp[0] = ap.Next(r); r.Step(inp); r.Events.Clear(); }
             UnityEngine.Debug.Log($"[bandwidth] offered {r.Mechs[0].Bw.Offered} state {r.State} wave {r.Wave} tick {r.Tick}");
-            Assert.That(r.Mechs[0].Bw.Offered, Is.InRange(60f, 190f));
+            Assert.That(r.Mechs[0].Bw.Offered, Is.InRange(90f, 285f));
         }
 
         [Test]

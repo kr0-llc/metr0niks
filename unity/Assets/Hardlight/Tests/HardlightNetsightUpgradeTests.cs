@@ -74,7 +74,7 @@ namespace Hardlight.Tests
         {
             var r = Solo(); var m = r.Mechs[0]; m.Bw.Value = 19; r.Events.Clear();
             r.Step(new[] { Idle(m).WithSlot(HlTune.PingSlot, m.X, m.Y, m.Z) });
-            int n = 0; foreach (var e in r.Events) if (e.Type == HlEv.PowerDenied && e.B == (int)Power.Ping && e.V == 0) n++;
+            int n = 0; foreach (var e in r.Events) if (e.Type == HlEv.PowerDenied && e.B == (int)Power.Trace && e.V == 0) n++;
             Assert.AreEqual(1, n); Assert.AreEqual(19f, m.Bw.Value, 1e-4f);
         }
         [Test] public void ALevelLetsAShorterMeterCast()

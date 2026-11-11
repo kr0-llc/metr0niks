@@ -25,7 +25,6 @@ namespace Hardlight.Sim
         public const float SniperMarkedGiveUp = 4f, SniperMarkedHi = 60f;   // a marked sniper (one of the last, or a dragged-out wave) comes down after 4 s without sight and only perches within 40 m
         public const float SniperGiveUp = 12f, SniperStreetLo = 36f, SniperStreetHi = 90f;   // no sight and no roof for this long: it comes down to the street, in sight of a mech
         public const int SniperScrapMin = 6, SniperScrapMax = 8;
-        public const float BwSniper = 6f;
 
         // ---- tick drone: a fast swarm that latches onto the mech and adds heat until shaken off
         public const float TickHp = 18f, TickRadius = 1.0f, TickHeight = 1.3f;
@@ -38,7 +37,6 @@ namespace Hardlight.Sim
         public const float TickPackSpread = 2.4f, TickPackGap = 0.1f;   // metres between the ticks of a landing pack; seconds between their drops
         public const float TickDropHeight = 14f;
         public const int TickScrapMin = 2, TickScrapMax = 3;
-        public const float BwTick = 1f;
 
         // ---- Bulwark: a slow walker behind a frontal shield, with a shoving bash
         public const float BulwarkHp = 220f, BulwarkRadius = 2.7f, BulwarkHeight = 7.2f;
@@ -48,7 +46,6 @@ namespace Hardlight.Sim
         public const float ShieldBreak = 5f;                   // seconds the shield stays down after a Perfect or a collapse
         public const float BashRange = 6.5f, BashTell = 0.55f, BashHitR = 7.0f, BashDmg = 15f, BashShove = 9f, BashRecover = 0.5f, BashCooldown = 0.9f, BashStruct = 100f;
         public const int BulwarkScrapMin = 10, BulwarkScrapMax = 12;
-        public const float BwBulwark = 6f;
         public const float BulwarkCrackEvery = 8f;            // QA-1: a marked Bulwark (one of the last) cracks its own shield for ShieldBreak seconds every 8 s, so a kiter cannot stall the wave behind it
 
         // ---- the boss (Juggernaut-style, 2.5 mech heights): charge, pillar-grab slam, enraged tick swarm
@@ -64,6 +61,6 @@ namespace Hardlight.Sim
         public const int BossSwarmSize = 5, BossSwarmMax = 8;
         public const float BossEnrageSpeed = 1.25f, BossEnrageCooldown = 0.6f;   // multipliers in phase 3
         public const int BossScrapMin = 18, BossScrapMax = 22;
-        public const float BossScrapMul = 2f, BwBoss = 40f;
+        public const float BossScrapMul = 2f;
     }
 }

@@ -26,7 +26,7 @@ Controls
 WASD: walk. Mouse: aim the torso. Left mouse: light gun (hold).
 Right mouse: heavy weapon. Hold to charge, release on the timing ring.
 Shift: dash. Space: jump-jet. Q: shoulder part, if one is fitted.
-R: Ping. Tab: Netsight map; keys 1 and 2 cast there, at the map cursor.
+R: Trace. Middle mouse: Ping (a marker for your partner). Tab: Netsight map; keys 1 and 2 cast there, at the map cursor.
 
 If something goes wrong
 -----------------------

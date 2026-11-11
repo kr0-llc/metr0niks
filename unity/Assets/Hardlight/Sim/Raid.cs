@@ -384,11 +384,11 @@ namespace Hardlight.Sim
         void castPing(Mech p)
         {
             if (p.Dead) return;
-            if (p.PingCd > 0) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Ping, p.X, p.Y, p.Z, 2); return; }
-            float pingCost = Bandwidth.Cost(Power.Ping, p.Loadout.NetMkOf((int)Power.Ping), p.Stats.Uplink);
-            if (!p.Bw.Spend(pingCost)) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Ping, p.X, p.Y, p.Z, 0); return; }
+            if (p.PingCd > 0) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Trace, p.X, p.Y, p.Z, 2); return; }
+            float pingCost = Bandwidth.Cost(Power.Trace, p.Loadout.NetMkOf((int)Power.Trace), p.Stats.Uplink);
+            if (!p.Bw.Spend(pingCost)) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Trace, p.X, p.Y, p.Z, 0); return; }
             p.PingCd = HlTune.PingCooldown;
-            Emit(HlEv.PowerCast, p.Idx, (int)Power.Ping, p.X, p.Y, p.Z, pingCost);
+            Emit(HlEv.PowerCast, p.Idx, (int)Power.Trace, p.X, p.Y, p.Z, pingCost);
             int n = 0;
             foreach (var e in Enemies)
                 if (e.Alive && Dist2(e.X, e.Z, p.X, p.Z) <= HlTune.PingRange * HlTune.PingRange) { e.Ping = HlTune.PingTime; n++; Emit(HlEv.Pinged, e.Id, p.Idx, e.X, e.CentreY, e.Z, HlTune.PingTime); }
