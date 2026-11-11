@@ -1,0 +1,205 @@
+# Workstream I (Hardlight master plan, approved 2026-11-10), generate 5 keep 3 per slot.
+# Slots: extraction-point (lore entry, GDD-D101), juggernaut (lore entry), dz33-activate, dz33-charge.
+# The two lore_entry slots hold the body (Summary + Facts) of a proposed entry; the lead candidate of each
+# is already written to lore/_proposed/ so the relations check; the critic's pick replaces it if it differs.
+# No uplink hack (GDD-D95 rejected), no lift (GDD-D94 rejected), no Ping, Flag or Trace (GDD-D100).
+
+- id: lore_entry.extraction-point.1
+  slot: extraction-point
+  kind: lore_entry
+  speaker: "lore-writer"
+  context: "Proposed lore entry place.extraction-point (GDD-D101)"
+  text: "Summary: the one place on the podium where the State's seal on a district can be cut from outside. Facts: the State seals a district when the crew drops in. The Krew carries a cutting charge to the far point and lets it work while they hold a 12 m ring around it, 60 s for a full crew. Starting it is the Krew's call: the cut wakes the heaviest unit the State has on the block, and security answers with everything it has. When the cut is through, the whole crew leaves together."
+  grounded_in: [place.the-city, faction.crew, faction.government, enemy.warden]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: lore_entry.extraction-point.2
+  slot: extraction-point
+  kind: lore_entry
+  speaker: "lore-writer"
+  context: "Proposed lore entry place.extraction-point (GDD-D101)"
+  text: "Summary: the far end of every raided district, where the Krew stops sneaking and makes the State come to them. Facts: the crew walks the length of the block to reach it, past the State's lamps. Nothing there moves until a pilot decides it should. Once started, the State's biggest walker drops on the spot, and the crew must stand in the ring, a 12 m circle, until the way out is ready. Then everyone goes, living mechs only, and whatever scrap is still on the floor stays behind."
+  grounded_in: [place.the-city, faction.crew, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: lore_entry.extraction-point.3
+  slot: extraction-point
+  kind: lore_entry
+  speaker: "lore-writer"
+  context: "Proposed lore entry place.extraction-point (GDD-D101)"
+  text: "Summary: a patch of clear podium floor the Krew marks and the State cannot ignore. Facts: the Krew's rule is that nobody leaves a raid by luck. The way out is an old service route the crew cuts open, and cutting it is loud: the district's heaviest unit is called to the spot at once. That is why the Krew starts it only when ready, never before. While the ring is held, security keeps dropping in. When the route is open the crew goes down it together."
+  grounded_in: [place.the-city, faction.crew, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: lore_entry.extraction-point.4
+  slot: extraction-point
+  kind: lore_entry
+  speaker: "lore-writer"
+  context: "Proposed lore entry place.extraction-point (GDD-D101)"
+  text: "Summary: where a raid turns from theft into a standoff; the Krew's way out of a sealed district. Facts: the State seals each block so nobody walks out. At the far point the Krew breaks the seal by force and holds the ring around it. The State cannot let that stand, so the break itself calls its heaviest walker, and the crew chooses that fight over staying hidden. When the seal gives, every living mech leaves at once, and the Krew may stay and push the fight for more scrap."
+  grounded_in: [place.the-city, faction.crew, faction.government, enemy.warden]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: lore_entry.extraction-point.5
+  slot: extraction-point
+  kind: lore_entry
+  speaker: "lore-writer"
+  context: "Proposed lore entry place.extraction-point (GDD-D101)"
+  text: "Summary: the Krew's marked exit, chosen on the far side of the district so the State must watch the whole raid cross it. Facts: the crew picks the spot before the drop; Dz33 counts the walk. Reaching it changes nothing. Waking it is a decision, made by whoever holds the ring first, because it brings the biggest machine in the block down on the crew. After that the ring must be kept, living mechs inside, until the Krew's own way out is ready. Nobody is left behind alive."
+  grounded_in: [place.the-city, faction.crew, faction.government, char.dz33]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: lore_entry.juggernaut.1
+  slot: juggernaut
+  kind: lore_entry
+  speaker: "lore-writer"
+  context: "Proposed lore entry enemy.juggernaut"
+  text: "Summary: a State boss walker about 16 m tall, twice the crew's frames, with a slam fist and a glowing red core in its chest. Facts: armoured like the Police walker, 450 health, slow at 1.8 m/s. Its fist comes down on mechs and cover alike. It charges for up to 2 s and plows through buildings and pillars, so it can bring a span down. The core in its chest is the part a pilot aims at. A Perfect stagger stops a charge."
+  grounded_in: [faction.government, enemy.police-walker, enemy.warden]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: lore_entry.juggernaut.2
+  slot: juggernaut
+  kind: lore_entry
+  speaker: "lore-writer"
+  context: "Proposed lore entry enemy.juggernaut"
+  text: "Summary: the State's answer to a raid that has gone too far: a 16 m walker built to flatten a block. Facts: one huge slam fist, one red core burning in the chest, plate like a Police walker's. It crosses a street at 1.8 m/s and then does not need the street, because its charge runs up to 2 s through buildings and pillars. Where it has walked, the district is rubble. Staggered at the right moment it stops dead."
+  grounded_in: [faction.government, enemy.police-walker]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: lore_entry.juggernaut.3
+  slot: juggernaut
+  kind: lore_entry
+  speaker: "lore-writer"
+  context: "Proposed lore entry enemy.juggernaut"
+  text: "Summary: the biggest walker the State fields before the Warden, about 16 m of red plate with a slam fist. Facts: its chest holds a bright core, the only thing on it that looks fragile. 450 health, armoured like a walker, 1.8 m/s. It is a wave boss: it lands, walks at the crew, slams, and charges when the street is short. A charge plows barriers, buildings and pillars. A Perfect stagger breaks it."
+  grounded_in: [faction.government, enemy.warden, enemy.police-walker]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: lore_entry.juggernaut.4
+  slot: juggernaut
+  kind: lore_entry
+  speaker: "lore-writer"
+  context: "Proposed lore entry enemy.juggernaut"
+  text: "Summary: a two-storey State walker, about 16 m, that fights with one slam fist and wears its power core in its chest. Facts: the State calls security in when a boss is needed; this is the first one it sends. Two mechs stacked would not reach its shoulder. 450 health, walker plate, 1.8 m/s. The fist drops straight down. The charge runs for 2 s and takes buildings with it, so the crew uses the buildings against it."
+  grounded_in: [faction.government, enemy.police-walker]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: lore_entry.juggernaut.5
+  slot: juggernaut
+  kind: lore_entry
+  speaker: "lore-writer"
+  context: "Proposed lore entry enemy.juggernaut"
+  text: "Summary: a walking wall: a State boss about 16 m tall whose slam fist and chest core make it look like a machine built around one big idea. Facts: red lights on dark gunmetal, like all State units. The core glows in its chest. It is armoured as a walker is, 450 health, 1.8 m/s, and when it charges for up to 2 s it plows buildings and pillar chunks as well as barriers. A Perfect stagger stops the charge."
+  grounded_in: [faction.government, enemy.police-walker, enemy.bulwark]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: bark.dz33-activate.1
+  slot: dz33-activate
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid radio: a pilot holds the activate key at the extraction point; wave 5 is about to drop"
+  text: "Two seconds. Hold it. They'll notice."
+  grounded_in: [char.dz33, faction.government, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: bark.dz33-activate.2
+  slot: dz33-activate
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid radio: the point is activated and the boss lands"
+  text: "Point is live. Boss is landing. Smile."
+  grounded_in: [char.dz33, faction.government, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: bark.dz33-activate.3
+  slot: dz33-activate
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid radio: the point is activated and security answers"
+  text: "Seal's cutting. Security is on the way."
+  grounded_in: [char.dz33, faction.government, place.the-city]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: bark.dz33-activate.4
+  slot: dz33-activate
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid radio: wave 5 drops after the hold"
+  text: "You knocked. The State answers. Heavily."
+  grounded_in: [char.dz33, faction.government]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: bark.dz33-activate.5
+  slot: dz33-activate
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid radio: the activation completes"
+  text: "Activated. Everything big just got a heading."
+  grounded_in: [char.dz33, faction.government, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: bark.dz33-charge.1
+  slot: dz33-charge
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid radio: the boss is dead and the zone starts charging"
+  text: "Sixty seconds. Stand in the circle."
+  grounded_in: [char.dz33, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: bark.dz33-charge.2
+  slot: dz33-charge
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid radio: the boss just died, the charge begins"
+  text: "Boss down. Circle's charging. Don't leave."
+  grounded_in: [char.dz33, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: bark.dz33-charge.3
+  slot: dz33-charge
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid radio: only some of the crew stand in the zone"
+  text: "Everyone inside, or it crawls. Do the math."
+  grounded_in: [char.dz33, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: bark.dz33-charge.4
+  slot: dz33-charge
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid radio: one pilot of two is in the zone and the charge runs at half speed"
+  text: "Half the circle, half the speed. Fix that."
+  grounded_in: [char.dz33, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+- id: bark.dz33-charge.5
+  slot: dz33-charge
+  kind: bark
+  speaker: "Dz33"
+  context: "Raid radio: the charge trickle drops drones while the zone fills"
+  text: "Charging. Drones keep dropping. Stay put."
+  grounded_in: [char.dz33, faction.government, faction.crew]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"

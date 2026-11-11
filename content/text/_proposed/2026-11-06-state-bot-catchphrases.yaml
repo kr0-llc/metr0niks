@@ -7,18 +7,16 @@
   grounded_in: [enemy.riot-drone, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 1"
 
 - id: "bark.state-bot-catchphrases.riot-drone.2"
   slot: "riot-drone"
   kind: "bark"
   speaker: "Riot drone"
   context: "strafing and firing, or searching after losing sight"
-  text: "Compliance is appreciated. Target acquired."
+  text: "Cooperation is mandatory. You will comply."
   grounded_in: [enemy.riot-drone, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 0.975"
 
 - id: "bark.state-bot-catchphrases.riot-drone.3"
   slot: "riot-drone"
@@ -29,7 +27,6 @@
   grounded_in: [enemy.riot-drone, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 0.95"
 
 - id: "bark.state-bot-catchphrases.police-walker.1"
   slot: "police-walker"
@@ -40,18 +37,6 @@
   grounded_in: [enemy.police-walker, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 0.975"
-
-- id: "bark.state-bot-catchphrases.police-walker.2"
-  slot: "police-walker"
-  kind: "bark"
-  speaker: "Police walker"
-  context: "tell before a charge, or recovering after it"
-  text: "Halt. Barrier will be removed."
-  grounded_in: [enemy.police-walker, faction.government]
-  status: "proposed"
-  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 0.95"
 
 - id: "bark.state-bot-catchphrases.police-walker.3"
   slot: "police-walker"
@@ -62,18 +47,16 @@
   grounded_in: [enemy.police-walker, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 1"
 
 - id: "bark.state-bot-catchphrases.rooftop-sniper.1"
   slot: "rooftop-sniper"
   kind: "bark"
   speaker: "Rooftop sniper"
   context: "red tell beam on the pilot, before a shot"
-  text: "Marked. Hold position, pilot."
+  text: "Target marked."
   grounded_in: [enemy.rooftop-sniper, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 0.975"
 
 - id: "bark.state-bot-catchphrases.rooftop-sniper.2"
   slot: "rooftop-sniper"
@@ -84,51 +67,16 @@
   grounded_in: [enemy.rooftop-sniper, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 0.975"
 
 - id: "bark.state-bot-catchphrases.rooftop-sniper.4"
   slot: "rooftop-sniper"
   kind: "bark"
   speaker: "Rooftop sniper"
   context: "red tell beam on the pilot, before a shot"
-  text: "Shot cleared by command."
+  text: "Use of lethal force has been authorized."
   grounded_in: [enemy.rooftop-sniper, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 1"
-
-- id: "bark.state-bot-catchphrases.tick-drone.2"
-  slot: "tick-drone"
-  kind: "bark"
-  speaker: "Tick drone"
-  context: "pack of four skittering toward a mech, before the flash"
-  text: "Four. Three. Two. One."
-  grounded_in: [enemy.tick-drone, faction.government]
-  status: "proposed"
-  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 0.975"
-
-- id: "bark.state-bot-catchphrases.tick-drone.3"
-  slot: "tick-drone"
-  kind: "bark"
-  speaker: "Tick drone"
-  context: "pack of four skittering toward a mech, before the flash"
-  text: "Bzzt. Tick. Tick. Tick."
-  grounded_in: [enemy.tick-drone, faction.government]
-  status: "proposed"
-  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 0.925"
-
-- id: "bark.state-bot-catchphrases.tick-drone.4"
-  slot: "tick-drone"
-  kind: "bark"
-  speaker: "Tick drone"
-  context: "pack of four skittering toward a mech, before the flash"
-  text: "Chk-chk. Proximity. Proximity."
-  grounded_in: [enemy.tick-drone, faction.government]
-  status: "proposed"
-  source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 0.95"
 
 - id: "bark.state-bot-catchphrases.bulwark.1"
   slot: "bulwark"
@@ -139,7 +87,6 @@
   grounded_in: [enemy.bulwark, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 0.975"
 
 - id: "bark.state-bot-catchphrases.bulwark.2"
   slot: "bulwark"
@@ -150,7 +97,6 @@
   grounded_in: [enemy.bulwark, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 0.95"
 
 - id: "bark.state-bot-catchphrases.bulwark.3"
   slot: "bulwark"
@@ -161,7 +107,6 @@
   grounded_in: [enemy.bulwark, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 0.95"
 
 - id: "bark.state-bot-catchphrases.enforcer.1"
   slot: "enforcer"
@@ -172,7 +117,6 @@
   grounded_in: [enemy.enforcer, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 0.975"
 
 - id: "bark.state-bot-catchphrases.enforcer.2"
   slot: "enforcer"
@@ -183,7 +127,6 @@
   grounded_in: [enemy.enforcer, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 0.95"
 
 - id: "bark.state-bot-catchphrases.enforcer.3"
   slot: "enforcer"
@@ -194,7 +137,6 @@
   grounded_in: [enemy.enforcer, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 0.95"
 
 - id: "bark.state-bot-catchphrases.warden.1"
   slot: "warden"
@@ -205,7 +147,6 @@
   grounded_in: [enemy.warden, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 0.975"
 
 - id: "bark.state-bot-catchphrases.warden.2"
   slot: "warden"
@@ -216,7 +157,6 @@
   grounded_in: [enemy.warden, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 0.925"
 
 - id: "bark.state-bot-catchphrases.warden.3"
   slot: "warden"
@@ -227,4 +167,3 @@
   grounded_in: [enemy.warden, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-06, 2026-11-06-state-bot-catchphrases"
-  critic: "pass 0.95"

@@ -4,8 +4,10 @@
   context: "Selling a salvaged corporate targeting sensor."
   text: "Still has glossy cyan paint in the grooves. I filed off the serials. Don't look too closely at the lens, you'll see who they were tracking last."
   grounded_in: [char.dao-mandela, faction.megacorps]
-  status: proposed
+  status: canon
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-bazaar-stall-items"
+  accepted: "kr0, 2026-11-06, Review Desk mark accept"
+
 - id: item.bazaar-stall-items.2
   kind: item
   speaker: "Dao Mandela"
@@ -14,14 +16,18 @@
   grounded_in: [char.dao-mandela, faction.government, term.scrap]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-bazaar-stall-items"
+  accepted: "kr0, 2026-11-06, Review Desk mark accept; stays proposed until its grounding entries are canon"
+
 - id: item.bazaar-stall-items.3
   kind: item
   speaker: "Dao Mandela"
   context: "Selling an improvised coolant line."
   text: "Coolant hose patched with a glossy Nutrient+ ration sticker. It won't burst if you keep the pressure low. I don't ask where you're taking it."
   grounded_in: [char.dao-mandela, term.nutrient-plus]
-  status: proposed
+  status: canon
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-bazaar-stall-items"
+  accepted: "kr0, 2026-11-06, Review Desk mark accept"
+
 - id: item.bazaar-stall-items.4
   kind: item
   speaker: "Dao Mandela"
@@ -30,6 +36,8 @@
   grounded_in: [char.dao-mandela, place.night-bazaar, term.scrap]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-bazaar-stall-items"
+  accepted: "kr0, 2026-11-06, Review Desk mark accept; stays proposed until its grounding entries are canon"
+
 - id: item.bazaar-stall-items.5
   kind: item
   speaker: "Dao Mandela"
@@ -38,14 +46,18 @@
   grounded_in: [char.dao-mandela, faction.government]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-bazaar-stall-items"
+  accepted: "kr0, 2026-11-06, Review Desk mark accept; stays proposed until its grounding entries are canon"
+
 - id: item.bazaar-stall-items.6
   kind: item
   speaker: "Dao Mandela"
   context: "Selling a smuggled leg servo."
-  text: "High-torque servo plastered in Chinglish warning labels. Found it under the El. It whines when it spins, but it beats walking. Cough up the scrap."
+  text: "High-torque servo plastered in warning labels. Found it under the El. It whines when it spins, but it beats walking. Cough up the scrap."
   grounded_in: [char.dao-mandela, place.night-bazaar, term.scrap]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-bazaar-stall-items"
+  accepted: "kr0, 2026-11-06, Review Desk mark accept; stays proposed until its grounding entries are canon"
+
 - id: item.bazaar-stall-items.7
   kind: item
   speaker: "Dao Mandela"
@@ -54,11 +66,14 @@
   grounded_in: [char.dao-mandela, faction.megacorps, faction.government]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-bazaar-stall-items"
+  accepted: "kr0, 2026-11-06, Review Desk mark accept; stays proposed until its grounding entries are canon"
+
 - id: item.bazaar-stall-items.8
   kind: item
   speaker: "Dao Mandela"
   context: "Selling an emergency repair kit."
   text: "Basic patch kit. Solder, wire, and a smudged thumbprint on the tin. Better than bleeding out in the dark. Buy it or leave it on the counter."
   grounded_in: [char.dao-mandela]
-  status: proposed
+  status: canon
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-bazaar-stall-items"
+  accepted: "kr0, 2026-11-06, Review Desk mark accept"

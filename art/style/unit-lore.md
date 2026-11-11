@@ -56,6 +56,8 @@ Government: rooftop sniper. Sheet art/drafts/ASSET-007/turn-r2/ASSET-007-turn-r2
 
 Government: Tick drone. Sheet art/drafts/ASSET-008/turn-r2/ASSET-008-turn-r2.jpg. About 2.7 m.
 
+Tick drones make sounds, not words (kr0, 2026-11-06, Review Desk): clicks, skitters and a rising tick before the flash, never a spoken line. No tick drone catchphrases.
+
 ## Government: Bulwark
 
 *Government: Bulwark. Sheet art/drafts/ASSET-009/turn-r2/ASSET-009-turn-r2.jpg. About 7 m.* Lore: enemy.bulwark, faction.government.

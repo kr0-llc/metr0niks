@@ -73,7 +73,7 @@
   kind: bark
   speaker: "Dz33"
   context: "Raid radio bark: catchphrase"
-  text: "Stop admiring the view. Trace is moving."
+  text: "Stop admiring the view. Patrol is moving."
   grounded_in: [char.dz33, faction.crew, faction.government]
   status: proposed
   source: "lore-writer, 2026-11-06, 2026-11-06-krew-catchphrases"
