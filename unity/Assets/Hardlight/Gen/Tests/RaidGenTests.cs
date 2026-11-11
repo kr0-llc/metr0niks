@@ -187,6 +187,63 @@ namespace Hardlight.Gen.Tests
                 Assert.AreEqual(0, bad, $"seed {seed}: narrow slots, last at {where}");
             }
         }
+        // GDD-D101: the extraction point is at least 70% of the district's longer side from the insertion as the crow flies.
+        [Test]
+        public void TheExtractionPointIsFarFromTheInsertion()
+        {
+            for (int seed = 1; seed <= 50; seed++)
+            {
+                var lv = RaidGen.Generate(seed); int[] p = lv.Extract, i = lv.Route[0];
+                double d = System.Math.Sqrt((p[0] - i[0]) * (p[0] - i[0]) + (p[2] - i[2]) * (p[2] - i[2]));
+                Assert.GreaterOrEqual(d, 0.7 * System.Math.Max(RaidGen.L, RaidGen.D), $"seed {seed}");
+            }
+        }
+
+        // GDD-D101: the Deeper insertion twist (the Route's second point) never brings it under 50%.
+        [Test]
+        public void TheExtractionPointIsHalfTheDistrictFromTheDeeperInsertion()
+        {
+            for (int seed = 1; seed <= 50; seed++)
+            {
+                var lv = RaidGen.Generate(seed); int[] p = lv.Extract, i = lv.Route[1];
+                double d = System.Math.Sqrt((p[0] - i[0]) * (p[0] - i[0]) + (p[2] - i[2]) * (p[2] - i[2]));
+                Assert.GreaterOrEqual(d, 0.5 * System.Math.Max(RaidGen.L, RaidGen.D), $"seed {seed}");
+            }
+        }
+
+        // The point is the Route's end, has the Extract mark, and its zone is 12 m.
+        [Test]
+        public void TheExtractionPointIsTheRoutesEnd()
+        {
+            foreach (int seed in Seeds)
+            {
+                var lv = RaidGen.Generate(seed); var end = lv.Route[lv.Route.Length - 1];
+                CollectionAssert.AreEqual(end, lv.Extract, $"seed {seed}");
+                Assert.AreEqual(12, lv.ExtractR);
+                Assert.IsTrue(lv.Marks.Exists(m => m.Kind == MarkKind.Extract && m.X == end[0] && m.Z == end[2]), $"seed {seed}");
+            }
+        }
+
+        // The zone's floor is clear: nothing stands on the podium floor inside the ring (10 m of air above it), and the ring is painted.
+        [Test]
+        public void TheExtractionZoneHasAClearFloorAndAPaintedRing()
+        {
+            foreach (int seed in Seeds)
+            {
+                var lv = RaidGen.Generate(seed); var g = lv.Grid; int cx = lv.Extract[0], cy = lv.Extract[1], cz = lv.Extract[2], r = lv.ExtractR, painted = 0;
+                for (int z = cz - r; z < cz + r; z++)
+                    for (int x = cx - r; x < cx + r; x++)
+                    {
+                        int dx = 2 * x + 1 - 2 * cx, dz = 2 * z + 1 - 2 * cz, dd = dx * dx + dz * dz;
+                        if (dd >= (2 * r + 1) * (2 * r + 1)) continue;
+                        Assert.AreNotEqual(0, g.Get(x, cy, z), $"seed {seed}: floor at {x},{z}");   // grid y is metre y + 1 (RaidGen.Box): the floor's top cell is cy
+                        for (int y = cy + 1; y < cy + 11; y++) Assert.AreEqual(0, g.Get(x, y, z), $"seed {seed}: clear at {x},{y},{z}");
+                        if (g.Get(x, cy, z) == Ink.PadPaint) painted++;
+                    }
+                Assert.Greater(painted, 60, $"seed {seed}: the ring is painted");   // about 2 pi x 12 cells
+            }
+        }
+
         [Test]
         public void GlowCellsMeshWithAlphaZero()
         {

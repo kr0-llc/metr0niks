@@ -26,6 +26,8 @@ namespace Hardlight.Gen
         public int AvA, DeckX, DeckW, AvB, PodX;       // band edges along x
         public int[] Streets;                          // z where each east-west street starts (St wide), west to east it runs the whole length
         public int PlazaSt, InsertSt, RampX, RampZ;    // the plaza street, the insertion street, the on-ramp foot
+        public int[] Extract;                          // the extraction point (GDD-D101): the centre of its zone in metres (x, floor y, z), the Route's end
+        public int ExtractR = RaidGen.ExtractR;        // the zone's radius in metres
     }
 
     // Ink Raid generator: one Hardlight Raid district from a seed. The raid climbs the district from west to east:
@@ -47,6 +49,7 @@ namespace Hardlight.Gen
         // the numbers stay because the nav (HlTune.NavClear, NavFoot) is sized for the 5 x 5, 7 to 8 cell walker and Bulwark (NavRules), and Clear is also a
         // generation input (glass at PodY + Clear), so changing it moves every district hash.
         public const int Clear = 11, Foot = 2, MaxDrop = 6;
+        public const int ExtractR = 12;              // the extraction zone: a ring of 12 m painted around the point (GDD-D101)
 
         public static RaidLevel Generate(int seed, int v = 1)
         {
@@ -277,16 +280,18 @@ namespace Hardlight.Gen
                 AddMark(MarkKind.Vault, vx - 1, PodY, pc);
                 reserved.Add(new[] { vx, vz, vS, vS });
 
-                int pS = 36, padZ = insertSt == streets[0] ? D - pS - 6 : 6, padX = L - pS - 4, po = (pS - 24) / 2;
+                // The extraction point (GDD-D101): the 36 m reserve keeps its floor clear; a 12 m ring is painted around its centre and four short
+                // posts in the Krew's cyan stand just outside the ring at the compass points (plain look; the beacon column is drawn by the view).
+                int pS = 36, padZ = insertSt == streets[0] ? D - pS - 6 : 6, padX = L - pS - 4;
+                int ecx = padX + pS / 2, ecz = padZ + pS / 2, rIn = (2 * ExtractR - 1) * (2 * ExtractR - 1), rOut = (2 * ExtractR + 1) * (2 * ExtractR + 1);
                 for (int x = padX; x < padX + pS; x++)
                     for (int z = padZ; z < padZ + pS; z++)
                     {
-                        int lx = x - padX - po, lz = z - padZ - po;       // the 24 m pad paint, centred on the bigger pad
-                        bool e = (lx == 1 || lx == 22 || lz == 1 || lz == 22) && lx > 0 && lx < 23 && lz > 0 && lz < 23;
-                        bool hh = (lx == 8 || lx == 15) && lz >= 6 && lz < 18 || (lz == 11 || lz == 12) && lx > 8 && lx < 15;
-                        if (e || hh) Box(x, PodY - 1, z, 1, 1, 1, Ink.PadPaint);
+                        int ddx = 2 * x + 1 - 2 * ecx, ddz = 2 * z + 1 - 2 * ecz, dd = ddx * ddx + ddz * ddz;   // twice the distance from the centre to the cell's middle, squared
+                        if (dd >= rIn && dd < rOut) Box(x, PodY - 1, z, 1, 1, 1, Ink.PadPaint);
                     }
-                foreach (var c in new[] { new[] { 0, 0 }, new[] { pS - 1, 0 }, new[] { 0, pS - 1 }, new[] { pS - 1, pS - 1 } }) Box(padX + c[0], PodY, padZ + c[1], 1, 3, 1, Ink.NeonPink);
+                foreach (var c in new[] { new[] { ExtractR + 2, 0 }, new[] { -ExtractR - 3, 0 }, new[] { 0, ExtractR + 2 }, new[] { 0, -ExtractR - 3 } }) Box(ecx + c[0], PodY, ecz + c[1], 1, 3, 1, Ink.NeonCyan);
+                Lv.Extract = new[] { ecx, PodY, ecz };
                 AddMark(MarkKind.Extract, padX + pS / 2, PodY, padZ + pS / 2);
                 reserved.Add(new[] { padX - 2, padZ - 2, pS + 4, pS + 4 });
                 // A walkway from the plaza, past the vault's west face, along to the pad, kept clear of towers.
