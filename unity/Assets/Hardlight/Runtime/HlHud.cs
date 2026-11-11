@@ -35,6 +35,12 @@ namespace Hardlight.Runtime
         RectTransform bossRoot; Image bossFill, bossTrack, bossResist; Text bossResistLabel; Text bossWeak; readonly Image[] bossPip = new Image[3]; float bossShown = -1; int bossPhaseShown = -1;   // the boss bar (QA UX-2)
         RectTransform tipRoot, abilRoot, pingRoot; bool tipDismissed, tipForce; Image pingCard, netPip; Image abilFill, pingFill; Text abilName, abilState, pingState;
         RectTransform crosshair, comboRoot, titleRoot, endRoot, combatRoot, arrowsRoot;
+        RectTransform p1Root, scrapRoot, hintRoot;      // the street HUD pieces the Netsight map hides (QA UX-2)
+        Loadout shownLoadout;                           // the footer is built from this loadout (ControlsLine)
+        public bool StreetShown { get; private set; } = true;
+        public string FooterText => help.text;
+        /// The street HUD (armour, heat, scrap, cards, boss bar, pods strip) is drawn while the Netsight map is closed; the map carries its own frame.
+        public static bool StreetVisible(Mech m) => !m.InMap;
         readonly List<Image> arrows = new List<Image>();
         float gradeT, toastT, comboPop;
         float bwPulse, prevBw = -1, chipShake, refuseFlash;
@@ -70,6 +76,7 @@ namespace Hardlight.Runtime
 
             combatRoot = Node(transform, "Combat");
             var p1 = Img(combatRoot, "P1", panel, paper, new Vector2(40, -36), new Vector2(470, 210), new Vector2(0, 1));
+            p1Root = p1.rectTransform;
             armor = Bar(p1.rectTransform, "P1 ARMOR", PInk.Pink, -20);
             heat = Bar(p1.rectTransform, "P1 HEAT", PInk.Pink, -80); heatLabel = heat.transform.parent.GetComponentInChildren<Text>();
             atb = Bar(p1.rectTransform, "HEAVY", PInk.Cyan, -140); atbLabel = atb.transform.parent.GetComponentInChildren<Text>();
@@ -142,6 +149,7 @@ namespace Hardlight.Runtime
             np.gameObject.SetActive(false);
             for (int i = 0; i < Loadout.HandSize; i++) handCard[i].gameObject.SetActive(false);
             var hint = Img(combatRoot, "NetHint", panel, paper, new Vector2(0, HandY), new Vector2(250, 52), new Vector2(0.5f, 0));
+            hintRoot = hint.rectTransform;
             netPip = Img(hint.rectTransform, "Pip", Hardlight.Runtime.Ui.NetsightArt.Disc(), PInk.Hex("a39d93"), new Vector2(26, 0), new Vector2(22, 22), new Vector2(0, 0.5f));
             { var t = Label(hint.rectTransform, "TAB NETSIGHT", letter, 26, PInk.Ink0, Vector2.zero, 0f); t.rectTransform.sizeDelta = new Vector2(200, 44); t.rectTransform.anchoredPosition = new Vector2(20, 0); }
             wave = Label(combatRoot, "", shout, 52, paper, Vector2.zero, 3f);
@@ -169,10 +177,11 @@ namespace Hardlight.Runtime
                 bossRoot.gameObject.SetActive(false); bossWeak.gameObject.SetActive(false);
             }
             toast = Label(combatRoot, "", letter, 46, paper, Vector2.zero, 3f);
-            Anchor(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -130));
+            Anchor(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -196));   // under the contract strip (QA UX-3)
             var sp = Img(combatRoot, "Scrap", panel, paper, new Vector2(-40, 165), new Vector2(300, 80), new Vector2(1, 0));   // above the Q card (QA 2026-11-03)
+            scrapRoot = sp.rectTransform;
             scrap = Label(sp.rectTransform, "SCRAP 0", shout, 50, PInk.Ink0, Vector2.zero, 0f);
-            help = Label(combatRoot, "WASD WALK  ·  MOUSE AIM  ·  LMB MINIGUN  ·  RMB HOLD, RELEASE ON THE RING: HEAVY  ·  SHIFT DASH  ·  SPACE JETS  ·  F9 AUTOPILOT  ·  ESC PAUSE",
+            help = Label(combatRoot, ControlsLine.For(Loadout.Starter()),   // rebuilt from the real loadout on the first Tick
                 letter, 24, paper, Vector2.zero, 2f);
             Anchor(help.rectTransform, new Vector2(0, 0), new Vector2(44, 24)); help.alignment = TextAnchor.LowerLeft;
             help.rectTransform.pivot = new Vector2(0, 0);
@@ -247,11 +256,11 @@ namespace Hardlight.Runtime
 
         // The boss bar: shown only while a boss is alive. The fill is its health share; the notches mark the phase changes; the pips show the phase; a WEAK POINT flash
         // (and a white-hot fill) runs while the weak-point window is open, so the player sees when hits count double.
-        void TickBossBar(Raid r)
+        void TickBossBar(Raid r, bool show)
         {
             Enemy boss = null;
             foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) { boss = e; break; }
-            bool on = boss != null;
+            bool on = boss != null && show;
             if (bossRoot.gameObject.activeSelf != on) bossRoot.gameObject.SetActive(on);
             if (!on) { bossShown = -1; bossPhaseShown = -1; bossWeak.gameObject.SetActive(false); return; }
             float share = Mathf.Clamp01(boss.Hp / Mathf.Max(1f, boss.MaxHp));
@@ -269,6 +278,14 @@ namespace Hardlight.Runtime
         }
 
         void Toast(string s) { toast.text = s; toastT = 2.2f; }
+
+        /// Shift or Space pressed on legs that cannot dash: says why, once per press (the sim emits no DashDenied for siege treads). Returns whether it flashed.
+        public bool KeyRefused(Loadout l, bool shiftPressed, bool spacePressed)
+        {
+            var why = ControlsLine.Refusal(l);
+            if (why == null || !(shiftPressed || spacePressed)) return false;
+            Toast(why); refuseFlash = 1f; return true;
+        }
 
         // The collapse warning's line (CreakFx): shown as the creak starts under or over the local mech, inside the escape window.
         public void CollapseWarning(string s) => Toast(s);
@@ -333,7 +350,7 @@ namespace Hardlight.Runtime
             gradeT -= dt; grade.gameObject.SetActive(gradeT > 0);
             grade.rectTransform.localScale = Vector3.one * (1f + Mathf.Max(0, gradeT - 0.5f));
             comboPop = Mathf.MoveTowards(comboPop, 0, 3 * dt);
-            comboRoot.gameObject.SetActive(m.Combo >= 2);
+            comboRoot.gameObject.SetActive(m.Combo >= 2 && StreetVisible(m));
             comboRoot.localScale = Vector3.one * (1f + comboPop * 0.35f);
             int alive = 0; foreach (var e in r.Enemies) if (e.Alive) alive++;
             // strings only when a value changes (reviewer G2)
@@ -342,8 +359,9 @@ namespace Hardlight.Runtime
             if (waveKey != shownWave) { shownWave = waveKey; wave.text = r.Wave == 0 ? "GET READY" : r.Done ? "EXTRACTING" : $"WAVE {r.Wave}/{RulesProfile.Default.Waves.Length}   ·   {left} LEFT"; }
             if (m.Scrap != shownScrap) { shownScrap = m.Scrap; scrap.text = "SCRAP " + m.Scrap; }
             toastT -= dt; toast.gameObject.SetActive(toastT > 0);
-            TickBossBar(r);
-            if (autopilot != shownAuto) { shownAuto = autopilot; help.text = autopilot ?"AUTOPILOT (F9 to take over)" : "WASD WALK  ·  MOUSE AIM  ·  LMB MINIGUN  ·  RMB HOLD, RELEASE ON THE RING: HEAVY  ·  SHIFT DASH  ·  SPACE JETS  ·  F9 AUTOPILOT  ·  ESC PAUSE"; }
+            TickBossBar(r, StreetVisible(m));
+            if (autopilot != shownAuto || !ReferenceEquals(m.Loadout, shownLoadout)) { shownAuto = autopilot; shownLoadout = m.Loadout; help.text = ControlsLine.For(m.Loadout, autopilot); }   // from the loadout, never a fixed line (QA-1)
+            { var kb = Keyboard.current; if (kb != null && r.State == RaidState.Playing && !m.InMap && !autopilot) KeyRefused(m.Loadout, kb.leftShiftKey.wasPressedThisFrame, kb.spaceKey.wasPressedThisFrame); }
             // the crosshair sits where the torso aims
             var sp = cam.WorldToScreenPoint(new Vector3(m.AimX, m.AimY, m.AimZ));
             var canvasRt = (RectTransform)transform;
@@ -424,7 +442,7 @@ namespace Hardlight.Runtime
                 pingRoot.GetComponent<Image>().color = ready ? CardReady : CardIdle;
             }
             { // the Q chip: shown for a part in the Shoulder slot (mortar, flash-vent)
-                var ak = m.Stats.Active; bool has = ak != ActiveKind.None;
+                var ak = m.Stats.Active; bool has = ak != ActiveKind.None && StreetVisible(m);
                 if (abilRoot.gameObject.activeSelf != has) abilRoot.gameObject.SetActive(has);
                 if (has)
                 {
@@ -437,10 +455,14 @@ namespace Hardlight.Runtime
                 }
             }
             bool open = m.InMap;
+            StreetShown = !open;
+            SetShown(p1Root, !open); SetShown(scrapRoot, !open); SetShown(hintRoot, !open); SetShown(pingRoot, !open); SetShown(arrowsRoot, !open);
             help.gameObject.SetActive(!open); wave.gameObject.SetActive(!open);          // the map's frame carries the wave and the hint strip
             crosshair.gameObject.SetActive(!open);
             if (Partner != null) Partner.Tick(r, idx, cam);
         }
+
+        static void SetShown(RectTransform rt, bool on) { if (rt.gameObject.activeSelf != on) rt.gameObject.SetActive(on); }
 
         // a text laid out inside a card: anchored to a corner, its top edge `pos.y` from the card's top, aligned to the side it hangs from
         static void SideText(Text t, Vector2 anchor, Vector2 size, Vector2 pos, TextAnchor align)

@@ -44,10 +44,10 @@ namespace Hardlight.Runtime.Feel
             back.transform.SetParent(transform, false);
             lineBack = back.GetComponent<Image>(); lineBack.raycastTarget = false; lineBack.color = new Color(0.10f, 0.09f, 0.16f, 0.62f);
             var br = lineBack.rectTransform; br.anchorMin = br.anchorMax = br.pivot = new Vector2(1, 1);
-            br.anchoredPosition = new Vector2(-30, -262); br.sizeDelta = new Vector2(820, 50);
-            line = Label("PodLine", 34, new Vector2(-44, -267), TextAnchor.MiddleRight);
-            lostShadow = Label("PodLostShadow", 44, new Vector2(-42, -330), TextAnchor.MiddleRight);
-            lost = Label("PodLost", 44, new Vector2(-44, -328), TextAnchor.MiddleRight);
+            br.anchoredPosition = new Vector2(-30, -332); br.sizeDelta = new Vector2(820, 50);   // under the boss bar (top centre, to y -296), not over it (QA UX-3)
+            line = Label("PodLine", 34, new Vector2(-44, -337), TextAnchor.MiddleRight);
+            lostShadow = Label("PodLostShadow", 44, new Vector2(-42, -400), TextAnchor.MiddleRight);
+            lost = Label("PodLost", 44, new Vector2(-44, -398), TextAnchor.MiddleRight);
             lostShadow.color = PInk.Ink0; lost.color = PInk.Pink;
             line.text = lost.text = lostShadow.text = "";
             lineBack.enabled = false;

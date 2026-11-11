@@ -122,7 +122,9 @@ namespace Hardlight.Runtime.Feel
             var raid = runner.Raid;
             if (raid == null) return;
             if (raid != seen) { seen = raid; Clear(); }
-            bool shown = !runner.CameraFree && !runner.Hud.TitleShown && raid.State == RaidState.Playing && !runner.Paused;
+            var mech = raid.Mechs[Mathf.Clamp(runner.LocalIdx, 0, raid.Mechs.Count - 1)];   // arrows point from my mech
+            // the Netsight map carries its own pod labels: the street pod line and arrows stay off while it is open (QA UX-2)
+            bool shown = !runner.CameraFree && !runner.Hud.TitleShown && raid.State == RaidState.Playing && !runner.Paused && HlHud.StreetVisible(mech);
             float dt = Time.unscaledDeltaTime;
             bool reduced = FeelSettings.Reduced;
 
@@ -143,7 +145,7 @@ namespace Hardlight.Runtime.Feel
 
             Sync(raid);
 
-            var cam = runner.Cam; var mech = raid.Mechs[Mathf.Clamp(runner.LocalIdx, 0, raid.Mechs.Count - 1)];   // arrows point from my mech
+            var cam = runner.Cam;
             var from = new Vector3(mech.X, mech.Y, mech.Z);
             int arrows = 0;
             for (int i = live.Count - 1; i >= 0; i--)

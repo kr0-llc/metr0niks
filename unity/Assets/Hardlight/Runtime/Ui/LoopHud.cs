@@ -39,7 +39,7 @@ namespace Hardlight.Runtime.Ui
             chip = HlUi.Label(Chip.transform, "", 24, HlUi.Dark, Vector2.zero, new Vector2(236, 40), TextAnchor.MiddleCenter);
             chip.horizontalOverflow = HorizontalWrapMode.Overflow;
             // the contract strip: top centre, only when the contract moves
-            stripBack = HlUi.Img(root, "ContractStrip", HlUi.Panel, HlUi.Paper, new Vector2(0, -40), new Vector2(900, 64), new Vector2(0.5f, 1));
+            stripBack = HlUi.Img(root, "ContractStrip", HlUi.Panel, HlUi.Paper, new Vector2(0, -100), new Vector2(900, 64), new Vector2(0.5f, 1));   // under the WAVE counter (top centre, to y -91), not over it (QA UX-3)
             ContractStrip = HlUi.Label(stripBack.transform, "", 32, HlUi.Ink0, Vector2.zero, new Vector2(860, 60), TextAnchor.MiddleCenter);
             stripBack.gameObject.SetActive(false);
             strip = HlUi.Label(root, "", 36, HlUi.Paper, new Vector2(0, 360), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);
@@ -111,7 +111,8 @@ namespace Hardlight.Runtime.Ui
                 timer.text = $"{Mathf.CeilToInt(r.ChooseT)}  (the timer extracts)";
             }
 
-            // pods
+            // pods (the Netsight map carries its own labels, so the street tags go while it is open: one label per pod, QA UX-2)
+            markers.gameObject.SetActive(HlHud.StreetVisible(m));
             int k = 0; var cam = run.Cam; var size = ((RectTransform)transform).rect.size; placedTags.Clear();
             // look 6: only the nearest two pods are tagged, and a tag fades out near the mech (under 6 m) or over the middle of the screen
             int n1 = -1, n2 = -1; float d1 = float.MaxValue, d2 = float.MaxValue;

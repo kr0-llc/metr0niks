@@ -9,7 +9,7 @@ namespace Hardlight.Runtime.Ui
     // why and offers a reset; it is never silently swapped.
     public sealed class TitleScreen : MonoBehaviour
     {
-        HlGame game; Button cont, coop; Text bank, error, toast; Button reset; GameObject settingsPanel;
+        HlGame game; Button cont, coop; Text bank, error, toast, controls; Button reset; GameObject settingsPanel;
         bool settings; Button newGame;
         string resumeText = "", resumeError = "";
         public GameObject Default => cont != null && cont.gameObject.activeInHierarchy ? cont.gameObject : newGame.gameObject;
@@ -36,6 +36,7 @@ namespace Hardlight.Runtime.Ui
             error = HlUi.Label(card, "", 30, PInk.Pink, new Vector2(0, -335), new Vector2(860, 60));
             reset = HlUi.Button(root, "RESET THE SAVE", new Vector2(0, -420), new Vector2(460, 80), PInk.Pink, () => game.ResetBrokenSave(), 36);
             toast = HlUi.Label(root, "", 32, HlUi.Paper, new Vector2(0, 470), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);
+            controls = HlUi.Label(root, "", 26, HlUi.Paper, new Vector2(0, -500), new Vector2(1800, 40), TextAnchor.MiddleCenter, false, 2f);   // the keys for the fitted parts (QA UX-3), from ControlsLine
         }
 
         public void Show(bool on)
@@ -49,6 +50,7 @@ namespace Hardlight.Runtime.Ui
             error.text = game.LoadError != null ? "The save can't be loaded: " + game.LoadError : "";
             reset.gameObject.SetActive(game.LoadError != null);
             toast.text = game.Toast ?? "";
+            controls.text = ControlsLine.For(s != null ? game.Campaign.ToLoadout() : Loadout.Starter());
         }
 
         void OnGUI()

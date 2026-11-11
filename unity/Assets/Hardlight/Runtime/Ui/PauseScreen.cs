@@ -54,7 +54,9 @@ namespace Hardlight.Runtime.Ui
             ContractName = HlUi.Label(Card, "", 64, HlUi.Ink0, new Vector2(0, 106), new Vector2(920, 80), TextAnchor.MiddleLeft, true);
             ContractDesc = HlUi.Label(Card, "", 34, HlUi.Ink0, new Vector2(0, 20), new Vector2(920, 90), TextAnchor.UpperLeft);
             Progress = HlUi.MakeBar(Card, "PROGRESS", new Vector2(0, -76), 920);
-            Reward = HlUi.Label(Card, "", 30, HlUi.Ink0, new Vector2(0, -150), new Vector2(920, 50), TextAnchor.MiddleLeft);
+            // the progress text sat inside the 46 px bar, behind its fill and clipped (QA UX-3): it hangs under the bar now, full width
+            { var v = Progress.Value; v.rectTransform.SetParent(Card, false); v.rectTransform.anchoredPosition = new Vector2(0, -112); v.rectTransform.sizeDelta = new Vector2(920, 34); v.alignment = TextAnchor.MiddleLeft; }
+            Reward = HlUi.Label(Card, "", 30, HlUi.Ink0, new Vector2(0, -164), new Vector2(920, 50), TextAnchor.MiddleLeft);
             var lv = HlUi.Img(Root, "Level", HlUi.Panel, HlUi.Paper, new Vector2(330, -180), new Vector2(980, 160), new Vector2(0.5f, 0.5f)).rectTransform;
             LevelLine = HlUi.Label(lv, "", 28, HlUi.Ink0, Vector2.zero, new Vector2(930, 140), TextAnchor.MiddleLeft);
             var keys = HlUi.Img(Root, "Keys", HlUi.Panel, HlUi.Paper, new Vector2(330, -330), new Vector2(980, 100), new Vector2(0.5f, 0.5f)).rectTransform;
