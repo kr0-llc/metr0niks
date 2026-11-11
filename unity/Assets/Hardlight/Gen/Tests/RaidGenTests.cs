@@ -8,10 +8,11 @@ namespace Hardlight.Gen.Tests
     {
         static readonly int[] Seeds = { 1, 2, 3, 4, 5, 6, 7, 8, 42, 1234 };
 
-        [TestCase(1, 1, "7abf139c2162afa1")]
-        [TestCase(4, 1, "08018ec4c642bf27")]
-        [TestCase(42, 1, "16cc556b52a09c88")]
-        [TestCase(1, 2, "e2fb5448dba7579c")]
+        // Re-recorded 2026-11-11: the extraction ring is painted at 16 m (was 12) and its posts move out with it (kr0 after playing D).
+        [TestCase(1, 1, "7e40f8357494ce99")]
+        [TestCase(4, 1, "2fbee8593e682baf")]
+        [TestCase(42, 1, "f39efd4476cebd18")]
+        [TestCase(1, 2, "2efdc2fd8d8ffebc")]
         public void MatchesTheRecordedHash(int seed, int v, string hash) =>
             Assert.AreEqual(hash, RaidGen.Generate(seed, v).Grid.Hash().ToString("x16"));
 
@@ -211,7 +212,7 @@ namespace Hardlight.Gen.Tests
             }
         }
 
-        // The point is the Route's end, has the Extract mark, and its zone is 12 m.
+        // The point is the Route's end, has the Extract mark, and its zone is 16 m (kr0 2026-11-11, was 12).
         [Test]
         public void TheExtractionPointIsTheRoutesEnd()
         {
@@ -219,7 +220,7 @@ namespace Hardlight.Gen.Tests
             {
                 var lv = RaidGen.Generate(seed); var end = lv.Route[lv.Route.Length - 1];
                 CollectionAssert.AreEqual(end, lv.Extract, $"seed {seed}");
-                Assert.AreEqual(12, lv.ExtractR);
+                Assert.AreEqual(16, lv.ExtractR);
                 Assert.IsTrue(lv.Marks.Exists(m => m.Kind == MarkKind.Extract && m.X == end[0] && m.Z == end[2]), $"seed {seed}");
             }
         }
@@ -240,7 +241,7 @@ namespace Hardlight.Gen.Tests
                         for (int y = cy + 1; y < cy + 11; y++) Assert.AreEqual(0, g.Get(x, y, z), $"seed {seed}: clear at {x},{y},{z}");
                         if (g.Get(x, cy, z) == Ink.PadPaint) painted++;
                     }
-                Assert.Greater(painted, 60, $"seed {seed}: the ring is painted");   // about 2 pi x 12 cells
+                Assert.Greater(painted, 80, $"seed {seed}: the ring is painted");   // about 2 pi x 16 cells
             }
         }
 

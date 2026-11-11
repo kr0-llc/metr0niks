@@ -28,9 +28,11 @@ namespace Hardlight.Tests
         // Level3Pair re-recorded 2026-11-11 in the Editor (workstream A): PodHeal 0.5 to 0.4 and the sniper shot spacing (SpacedCd) move the pair run. Level1Solo and the Elite run did not move.
         // All three re-recorded 2026-11-11 in the Editor (workstream D): GDD-D97 hashes each mech's Still flag and its 3 s position ring from tick 0,
         // and Raid.Step now runs updateExtract (idle before wave 4's clear). The 30 s runs never reach the extraction point; no other rule moved them.
-        const ulong Level1SoloWithElite = 10983715618975276767UL;
+        // All three re-recorded 2026-11-11 headless (kr0's play of D: the extraction zone 12 m to 16 m): RaidGen paints the larger ring and moves
+        // its posts, so every district grid and its hash move. The 30 s runs never reach the point; the airborne InZone rule does not touch them.
+        const ulong Level1SoloWithElite = 7308116855251944095UL;
         // Re-recorded 2026-11-11 (workstream E): Bandwidth gains x1.5 move the per-mech Bw term. No other rule moved.
-        const ulong Level1Solo = 16068186572639242991UL, Level3Pair = 18242655141705004565UL;
+        const ulong Level1Solo = 7784596303114928943UL, Level3Pair = 4688920283650970837UL;
 
         static ulong Play(Raid r, int ticks)
         {
