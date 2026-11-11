@@ -35,3 +35,23 @@ The playtester ace re-run (ram share of damage under 40%, seeds 4-9) and the `ar
 
 ## Verdict
 **Changes requested (round 1).** No rule, determinism or net problem; Sim is untouched and the Sfx append is safe. Fix must-fix 1 (silenced retell after a Blackout reboot) and add the wiring tests in must-fix 2; take items 3-5 in the same pass. The rest can ride with the capture review.
+
+## Round 2 (commit 9adaab25, diff against 9ee863c3)
+
+`git diff 9ee863c3 9adaab25 -- unity/Assets/Hardlight/Sim` is empty. Still views only. The commit also touches BOARD.md and this file (the builder appended to it).
+
+- **Must-fix 1 (ledger leak): fixed.** FeelCues.cs `TellVoices.Note` closes all three tell kinds for the enemy on `EnemyOff`, `EnemyOn` and `EnemyKilled`. A running laser tone is cut on those events. Tests cover a reboot for each of the three kinds, a kill, and a shut-off with the laser running.
+- **Must-fix 2 (wiring untested): fixed.** `HlFeel.CueFor` is now the one routine `OnSim` plays through, and a test drives it (tell, silent repeat, voiced again after a reboot). `SniperView.Pose()` and `Winding()` are public, with `RingShown` and `BeamShown`. A test checks the ring is on during tracking, before the lock, and off afterwards. Reverting the SniperView change now fails a test.
+- **Should-fix 3 (arc allocation): fixed.** The per-`Tell` `Verts` buffer, a static `fanTris`, `SetPositions` and `SetVertices` remove the per-frame `Clone()`.
+- **4 (lane length): fixed.** The lane uses `raid.Move.WalkerChargeSpeed` and is clipped by `ClipToWall` (a district ray at y+2). Tests cover the live tune and a wall.
+- **5 (dedupe): fixed.** `AddLane` and `AddArc` check `Tracks`, with a test.
+- **6 (pool eviction): fixed.** `Take()` skips slam rings (non-creak rings), with a test that lanes and fans do not evict them.
+- **7 (leaks): fixed.** `SniperView.OnDestroy` destroys the ring material. `GroundTells.OnDestroy` destroys the materials, the fan meshes and the quad.
+- **8 and 9: fixed.** A cancel with no tone running is silent, and the boss `WalkerTell` has no shake. Both have tests.
+- **10: fixed.** The roster test now also pins `Sfx.SniperDrop` on the cancel.
+
+Left for the verifier (look risks, not code): sniper ring clutter with several snipers, the walker Tell-to-Charge pose snap, Bulwark plate clipping, the lane floating off ledges, cue loudness stacking. The playtester re-run and tell captures are still owed.
+
+Minor notes, no action needed: `ClipToWall` casts at a fixed y+2 and does not check ram-height floors; an `EnemyOff` that ends the ledger entry does not hide a tell that is still being drawn by `GroundTells` (the enemy keeps its Tell state while off, and the lane expires on its Life or the state change).
+
+**Verdict: pass.** No must-fix items remain.
