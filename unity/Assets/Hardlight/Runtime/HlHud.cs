@@ -330,7 +330,7 @@ namespace Hardlight.Runtime
         {
             localIdx = idx;
             var m = r.Mechs[idx];
-            mechAt = new Vector3(m.X, m.Y + Move.ChestY, m.Z);
+            mechAt = new Vector3(m.X, m.Y + HlTune.ChestY, m.Z);
             float dt = Time.deltaTime;
             armor.fillAmount = m.Armor / m.MaxArmor;
             heat.fillAmount = m.Heat / 100f;
