@@ -20,17 +20,19 @@ namespace Hardlight.Runtime
     // Every tip string that depends on workstream D (the extraction zone, GDD-D101) lives here, so switching is one line.
     public static class TipText
     {
-        /// TODO(D): set true when workstream D (extraction zone) lands on main; every D-dependent text below follows.
-        public const bool ExtractionZone = false;
+        /// Workstream D (the extraction zone, GDD-D101) has landed: every D-dependent text below follows this.
+        public const bool ExtractionZone = true;
 
         public const string ExtractCardOld = "ENTER extracts";
         public const string ExtractCardZone = "GET TO THE EXTRACTION POINT";
         public const string ZoneHoldCard = "HOLD E · START THE BOSS";
-        public const string ZoneChargeTip = "Stand in the ring to charge it";
+        public const string ZoneChargeTip = "Stay in the ring to charge it";
         public const string BriefingOld = "Clear five waves, then extract.";
         public const string BriefingZone = "Clear four waves, start the boss at the far point, hold the zone to extract.";
 
         public static string ExtractCard => ExtractionZone ? ExtractCardZone : ExtractCardOld;
+        /// The extract card at the point: what E does there.
+        public static string ExtractCardAt(bool atPoint) => ExtractionZone && atPoint ? ZoneHoldCard : ExtractCard;
         public static string BriefingLine => ExtractionZone ? BriefingZone : BriefingOld;
     }
 
@@ -52,7 +54,7 @@ namespace Hardlight.Runtime
         readonly HashSet<string> seen; readonly System.Action<string> markSeen;
         readonly HashSet<TipId> triggered = new HashSet<TipId>(), done = new HashSet<TipId>();
         readonly Queue<TipId> cards = new Queue<TipId>(), moments = new Queue<TipId>();
-        float moved, left; int drones; bool dashed, confirmed;
+        float moved, left; int drones; bool dashed, confirmed, atPoint;
         TipId? current;
 
         public bool Enabled = true, FirstRaidDone, Hidden;
@@ -86,7 +88,7 @@ namespace Hardlight.Runtime
                 case TipId.Heavy: return heavyText;
                 case TipId.Netsight: return "TAB: Netsight  ·  1 to 3 cast your hand";
                 case TipId.Pod: return "A pod: get it before they do";
-                case TipId.Extract: return TipText.ExtractCard;
+                case TipId.Extract: return TipText.ExtractCardAt(atPoint);
                 case TipId.Overheat: return "Heat 100: locked 3 s. Ease off the trigger";
                 case TipId.Elite: return "Gold trim: an Elite. It may carry a crate";
                 case TipId.Crate: return "The Elite dropped a crate: walk into it";
@@ -104,7 +106,9 @@ namespace Hardlight.Runtime
         public void NetsightOpened() => Finish(TipId.Netsight);
         /// Moment tips the sim has no event for: an Elite in view; the zone charge (D).
         public void EliteSeen() => Trigger(TipId.Elite);
-        public void ZoneChargeStarted() => Trigger(TipId.ZoneCharge);     // TODO(D): the HUD calls this from ChargeStart when D lands
+        public void ZoneChargeStarted() => Trigger(TipId.ZoneCharge);     // the HUD calls this from ChargeStart
+        /// The local mech stands in the extraction zone before the boss: the extract card then says what E does.
+        public void AtPoint(bool at) => atPoint = at;
 
         public void Feed(in HlEvent e)
         {
@@ -118,7 +122,9 @@ namespace Hardlight.Runtime
                     if (e.B == (int)EnemyKind.Boss) Trigger(TipId.Boss);
                     break;
                 case HlEv.Heavy: case HlEv.RingStart: if (e.A == me) Finish(TipId.Heavy); break;
-                case HlEv.WaveCleared: if (e.A == 1) Trigger(TipId.Netsight); if (e.A >= ExtractWave) Trigger(TipId.Extract); break;
+                case HlEv.WaveCleared: if (e.A == 1) Trigger(TipId.Netsight); if (!TipText.ExtractionZone && e.A >= ExtractWave) Trigger(TipId.Extract); break;
+                case HlEv.ExtractOpen: if (TipText.ExtractionZone) Trigger(TipId.Extract); break;      // the point lights at the wave-4 clear
+                case HlEv.Activated: Finish(TipId.Extract); break;                                       // E held: the card has done its job
                 case HlEv.PodMarker: Trigger(TipId.Pod); break;
                 case HlEv.PodTaken: Finish(TipId.Pod); break;
                 case HlEv.ChooseStart: Finish(TipId.Extract); Trigger(TipId.Overtime); break;

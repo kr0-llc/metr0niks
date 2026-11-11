@@ -77,13 +77,33 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheExtractCard_ComesAtTheWaveFiveClear_AndReadsEnterExtracts_UntilD()
+        public void TheExtractCard_ComesWhenThePointLights_AndReadsGetToTheExtractionPoint()
         {
             var s = Seq(); Walk(s);
-            Feed(s, HlEv.WaveCleared, 4); Assert.IsNull(s.CurrentId);
-            Feed(s, HlEv.WaveCleared, 5); Assert.AreEqual("ENTER extracts", s.Current);
-            Assert.IsFalse(TipText.ExtractionZone, "TODO(D): flip with the extraction zone; then the card reads GET TO THE EXTRACTION POINT");
-            Feed(s, HlEv.Extracted); Assert.IsNull(s.CurrentId);
+            Feed(s, HlEv.WaveCleared, 4); Assert.IsNull(s.CurrentId, "the wave-4 clear alone says nothing; the point lighting does");
+            Feed(s, HlEv.ExtractOpen); Assert.AreEqual("GET TO THE EXTRACTION POINT", s.Current);
+        }
+
+        [Test]
+        public void TheExtractCard_AtThePoint_ReadsHoldEStartTheBoss()
+        {
+            var s = Seq(); Walk(s); Feed(s, HlEv.ExtractOpen);
+            s.AtPoint(true); Assert.AreEqual("HOLD E · START THE BOSS", s.Current);
+            s.AtPoint(false); Assert.AreEqual("GET TO THE EXTRACTION POINT", s.Current);
+        }
+
+        [Test]
+        public void TheExtractCard_GoesWhenTheBossIsStarted()
+        {
+            var s = Seq(); Walk(s); Feed(s, HlEv.ExtractOpen);
+            Feed(s, HlEv.Activated); Assert.IsNull(s.CurrentId);
+        }
+
+        [Test]
+        public void TheTipsFollowTheExtractionZone()
+        {
+            Assert.IsTrue(TipText.ExtractionZone, "workstream D has landed");
+            Assert.AreEqual(TipText.ExtractCardZone, TipText.ExtractCard);
         }
 
         [Test]
@@ -155,7 +175,7 @@ namespace Hardlight.Tests
             Feed(s, HlEv.CrateDropped); StringAssert.Contains("crate", s.Current); s.Tick(7f);
             Feed(s, HlEv.EnemySpawn, 9, (int)EnemyKind.Boss); StringAssert.Contains("boss", s.Current.ToLowerInvariant()); s.Tick(7f);
             Feed(s, HlEv.ChooseStart); StringAssert.Contains("Overtime", s.Current); s.Tick(7f);
-            s.ZoneChargeStarted(); Assert.AreEqual(TipText.ZoneChargeTip, s.Current);
+            s.ZoneChargeStarted(); Assert.AreEqual("Stay in the ring to charge it", s.Current);
         }
 
         [Test]
@@ -340,15 +360,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheBriefing_SaysClearFiveWavesThenExtract_UntilD()
+        public void TheBriefing_SaysClearFourWavesStartTheBossHoldTheZone()
         {
             var g = new GameObject("game").AddComponent<HlGame>();
             try
             {
                 g.Campaign = new Campaign(CampaignSave.NewCampaign(7));
                 var b = BriefingScreen.Create(g); b.Show(true);
-                Assert.IsTrue(b.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("Clear five waves, then extract.")));
-                Assert.AreEqual("Clear five waves, then extract.", TipText.BriefingOld);
+                Assert.IsTrue(b.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("Clear four waves, start the boss at the far point, hold the zone to extract.")));
             }
             finally { Object.DestroyImmediate(g.gameObject); }
         }
