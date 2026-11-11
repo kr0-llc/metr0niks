@@ -269,6 +269,32 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, rig.Desyncs);
         }
 
+        // G: a Tandem and a revive on the same ticks on both machines (the same change applied to each raid as it steps, as the PlayMode
+        // extract test does): the two raids keep equal hashes through both, and both see the same result.
+        [Test]
+        public void Frames_ATandemAndAReviveKeepTheHashesEqual()
+        {
+            var rig = new Rig(); var c = rig.Add(); rig.StartRaid();
+            int t0 = Math.Max(rig.Raids[rig.Host].Tick + 20, 80);   // wave 1 is on (it begins at tick 60)
+            rig.Probe = r =>
+            {
+                if (r.Tick == t0) { var w = r.SpawnAt(EnemyKind.Walker, false, r.Mechs[0].X + 25, r.Mechs[0].Z); w.Dropping = false; w.Hp = w.MaxHp = 5000; r.hitEnemy(w, r.Move.PileDmg, 0, HitKind.Heavy, Grade.Perfect); }
+                if (r.Tick == t0 + 30) foreach (var e in r.Enemies) if (e.PerfBy == 0) r.hitEnemy(e, r.Move.PileDmg, 1, HitKind.Heavy, Grade.Perfect);
+                if (r.Tick == t0 + 60) { r.Mechs[1].Dead = true; r.Mechs[1].Armor = 0; r.Mechs[0].Scrap = 100; r.Scraps.Clear(); r.Queue.Clear(); r.ClearEnemies(); }
+                return r.Mechs[1].Dead ? 1 : 0;
+            };
+            Assert.IsTrue(rig.RunUntil(() => rig.Raids[rig.Host].Tick > t0 + 120 && rig.Raids[c].Tick > t0 + 120, 8), "both raids ran past the revive");
+            foreach (var r in new[] { rig.Raids[rig.Host], rig.Raids[c] })
+            {
+                Assert.AreEqual(1, r.Stats.Total(1).Tandems, "the guest's Perfect chained on the host's");
+                Assert.IsFalse(r.Mechs[1].Dead, "the guest is back after the clear"); Assert.AreEqual(1, r.Stats.Total(0).Revives);
+                Assert.AreEqual(Revive.Price(r.Rules, r.LevelNo), r.Stats.Total(0).ReviveSpent, "the host paid");
+            }
+            Assert.AreEqual(1, rig.Probes[rig.Host][t0 + 60]); Assert.AreEqual(0, rig.Probes[rig.Host][t0 + 61], "revived on the next tick's clear");
+            AssertSameHashesFrom(rig, rig.Host, c, t0);
+            Assert.AreEqual(0, rig.Desyncs);
+        }
+
         [Test]
         public void Frames_StaySyncedWithDelayJitterAndLoss()
         {
