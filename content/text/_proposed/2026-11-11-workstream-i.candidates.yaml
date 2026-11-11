@@ -203,3 +203,56 @@
   grounded_in: [char.dz33, faction.government, faction.crew]
   status: proposed
   source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i"
+
+# Round 2 (critic avoid list): juggernaut only. Scale as "twice the crew's frames", no figure in metres,
+# no storey count, no weak point, no comparison to the Warden, no builder or nickname.
+
+- id: lore_entry.juggernaut.6
+  slot: juggernaut
+  kind: lore_entry
+  speaker: "lore-writer"
+  context: "Proposed lore entry enemy.juggernaut"
+  text: "Summary: a State boss walker twice the size of the crew's frames, with a slam fist and a glowing core in its chest. Facts: red lights on dark gunmetal, plated like a Police walker. 450 health, 1.8 m/s. The fist comes down on mechs and cover alike. It charges for up to 2 s and plows through buildings and pillar chunks, so a span can fall on the crew or on itself. A Perfect stagger stops the charge."
+  grounded_in: [faction.government, enemy.police-walker]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i round 2"
+
+- id: lore_entry.juggernaut.7
+  slot: juggernaut
+  kind: lore_entry
+  speaker: "lore-writer"
+  context: "Proposed lore entry enemy.juggernaut"
+  text: "Summary: security sends it when a raid has gone too far: a walker twice the crew's frames in size, built around one slam fist. Facts: a red core burns in its chest, on dark gunmetal plate. It walks at 1.8 m/s and has 450 health, armoured as a walker is. Its charge runs up to 2 s and takes barriers, buildings and pillars with it. A Perfect stagger stops the charge dead."
+  grounded_in: [faction.government, enemy.police-walker]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i round 2"
+
+- id: lore_entry.juggernaut.8
+  slot: juggernaut
+  kind: lore_entry
+  speaker: "lore-writer"
+  context: "Proposed lore entry enemy.juggernaut"
+  text: "Summary: next to it a crew frame looks like half a machine. Facts: the Juggernaut is a State boss walker twice the crew's frames in size, dark gunmetal with red lights, a slam fist on one arm and a glowing core in its chest. 450 health, walker armour, 1.8 m/s. When it charges, up to 2 s, nothing in the street is cover. Stagger it with a Perfect and the charge ends."
+  grounded_in: [faction.government, enemy.police-walker]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i round 2"
+
+- id: lore_entry.juggernaut.9
+  slot: juggernaut
+  kind: lore_entry
+  speaker: "lore-writer"
+  context: "Proposed lore entry enemy.juggernaut"
+  text: "Summary: the State's boss walker for a raid in full swing; it lands in the street and walks straight at the crew. Facts: twice the crew's frames in size, red on dark gunmetal, with a slam fist and a chest core that glows red. 450 health and the plate of a Police walker, 1.8 m/s. A charge of up to 2 s plows buildings and pillar chunks as well as barriers. A Perfect stagger stops it."
+  grounded_in: [faction.government, enemy.police-walker]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i round 2"
+
+- id: lore_entry.juggernaut.10
+  slot: juggernaut
+  kind: lore_entry
+  speaker: "lore-writer"
+  context: "Proposed lore entry enemy.juggernaut"
+  text: "Summary: a slow State walker that fights by weight: twice the crew's frames in size, one slam fist, a lit core in the chest. Facts: dark gunmetal plate, red lights, red core. Its health is 450, its speed 1.8 m/s, its armour a walker's. The fist falls on whatever is under it. The charge runs up to 2 s and brings buildings down; a Perfect stagger cuts it short."
+  grounded_in: [faction.government, enemy.police-walker]
+  status: proposed
+  source: "lore-writer, 2026-11-11, 2026-11-11-workstream-i round 2"

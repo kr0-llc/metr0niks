@@ -16,7 +16,7 @@ updated: 2026-11-11
 ## Facts
 
 - A boss walker of the State: 450 health, armored like a walker, 1.8 m/s (GDD Enemies and AI).
-- About 16 m tall, twice the crew's 8 m frames (workstream I of the Hardlight plan, as built).
+- About 16 m tall, twice the crew's 8 m frames. The 16 m figure comes from the master plan (workstream I, as built), not from canon or any art spec; candidate text says "twice the crew's frames" instead.
 - Fights with a slam fist, and a red core glows in its chest, in the State's red lights on dark gunmetal (LORE-D1).
 - Its charge runs up to 2 s and plows through buildings and pillar chunks as well as barriers; a Perfect stagger stops a charge (GDD Enemies and AI).
 - Wave boss: it lands like a walker (GDD Boss placement). The wave-5 boss, or the Elite that holds the slot, lands at the extraction point when it is activated (GDD-D101).
