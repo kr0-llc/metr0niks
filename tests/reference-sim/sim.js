@@ -173,7 +173,7 @@ var T={
   skids:{dashes:2,recharge:1.6,dashHeat:8,grip:.5,slag:.5,shove:1.5},   /* Grav-skids: dash charges, s per charge, heat per dash, friction share (wider slides), slag damage and heat share (hazards read p.skids), loader shove multiplier */
   cache:{cubes:8,burst:2},   /* Scrap cache pod: cubes x the level's scrap scale, within burst m of the taker */
   strike:{delay:1.5,enemyDelay:2,at:[3,6,9,12],dmg:40,radius:2,voxDmg:40,mechDmg:20},   /* Strike beacon pod: shells land at `at` m along the line; dmg x the level's hp scale to enemies; mechDmg when an enemy took it */
-  callin:{range:14,slots:2,price:{repair:40,overclock:30,strike:50}},   /* GDD-D54: called at the aim point up to range m; garage price x (1 + T.level.scrap x (level - 1)), rounded */
+  callin:{range:14,slots:2,price:{repair:40,overclock:30,strike:50}},   /* GDD-D54: called at the aim point up to range m; garage price x (1 + T.level.pay x (level - 1)), rounded */
   scrapMagnet:3,
   debrisCap:300,
   structural:.5,      /* share of bullet damage that goes into voxels (minigun: low structural damage) */
@@ -2689,7 +2689,7 @@ var POD_TYPES=["repair","overclock","cache","strike"];   /* also the snapshot's 
 var POD_NAME={repair:"Field repair",overclock:"Overclock",cache:"Scrap cache",strike:"Strike beacon"};
 /* the highest extracted level a save needs before the garage lists this part: 1 for the garage's own parts */
 function unlockLevel(id){var p=PART[id];return p&&p.zone?p.zone+1:1}
-/* garage price of a call-in for the level about to be played: base x (1 + T.level.scrap x (level - 1)), rounded; null if not sold */
+/* garage price of a call-in for the level about to be played: base x (1 + T.level.pay x (level - 1)), rounded; null if not sold */
 function callinPrice(type,level,TT){TT=TT||T;var b=TT.callin.price[type];return b===undefined?null:Math.round(b*(1+TT.level.pay*((level||1)-1)))}
 
 root.MetroSim={create:create,mergeTune:mergeTune,tuneHash:tuneHash,Campaign:Campaign,T:T,SHOT_KIND:SHOT_KIND,MAT:MAT,WINDOW:WINDOW,MAP:MAP,PARTS:PARTS,PART:PART,SLOTS:SLOTS,STARTER:STARTER,BASE:BASE,W:W,D:D,H:H,hash:hash,

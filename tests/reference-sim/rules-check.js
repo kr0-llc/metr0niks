@@ -63,6 +63,15 @@ ok(ring(120)==="Miss","holding past 1.31 s fires a Miss");
     steps(s,1200,function(){idle(s);s.bots.forEach(function(b){if(!b.boss&&!b.loader&&hp===null)hp=b.maxHp})});return hp}
   ok(botHp(1)===60,"a level-1 patrol bot has 60 health");
   ok(botHp(3)===Math.round(60*1.2),"each level above 1 adds 10% drone health, GDD-D93 (was 15%) (level 3: "+botHp(3)+")");
+  /* GDD-D93 literals, not read from T.level: walker health +20%, walker count +35%, enemy damage +8% per level above 1 */
+  function loaderHp(level){var s=M.create({seed:4,level:level,tune:calm});return s.spawnLoader(s.players[0].x+6,s.players[0].y).maxHp}
+  ok(loaderHp(1)===160&&loaderHp(3)===224,"GDD-D93: walker health +20% a level (160 at level 1, 224 at level 3: "+loaderHp(3)+")");
+  function loaderCount(level,wave){var s=M.create({seed:9,level:level});s.run.wave=0;return count(waveQueue(s,wave),"loader")+count(waveQueue(s,wave),"bulwark")}   /* a Bulwark takes a walker slot one for one */
+  ok(loaderCount(1,4)===2&&loaderCount(3,4)===3&&loaderCount(5,4)===5,"GDD-D93: walker count +35% a level, rounded (wave 4: 2 at level 1, 2 x 1.7 = 3 at level 3, 2 x 2.4 = 5 at level 5)");
+  function shotDmg(level){var s=M.create({seed:4,level:level,tune:{bot:{shotDmg:100},loader:{dmg:100}}}),got=null;
+    for(var t=0;t<3000&&got===null;t++){var p=s.players[0];s.setInput(0,{k:0,ax:p.x+1,ay:p.y+1,az:.6,l:false,r:false,rp:false});s.step();p.hp=p.maxHp=1e6;
+      s.shots.forEach(function(h){if(h.team===1&&got===null)got=h.dmg})}return got}
+  ok(Math.abs(shotDmg(1)-100)<1e-9&&Math.abs(shotDmg(3)-116)<1e-6,"GDD-D93: enemy damage +8% a level (a 100-damage shot is 116 at level 3: "+shotDmg(3)+")");
 })();
 
 /* ----- match end ----- */
@@ -365,8 +374,8 @@ function freeAt(s,x,y){for(var r=0;r<6;r++)for(var dy=-r;dy<=r;dy++)for(var dx=-
   var cx=Math.floor(x)+dx,cy=Math.floor(y)+dy;if(!s.world.blockedCell(cx,cy))return [cx+.5,cy+.5]}return [x,y]}
 function unit(s,kind,x,y,o){var c=freeAt(s,x,y),b=s.spawnUnit(kind,c[0],c[1],o);if(b&&!Array.isArray(b))b.state=b.kind==="charge"?b.state:"idle";return b}
 /* a wave's queue as beginWave builds it, through the zone threats */
-function waveQueue(s,n){var w=s.T.waves[n-1],c=1+s.T.level.count*(s.level-1),q=[],k;
-  for(k=0;k<(w.boss||0);k++)q.push("boss");for(k=0;k<Math.round((w.loaders||0)*c);k++)q.push("loader");for(k=0;k<Math.round(w.bots*c);k++)q.push("bot");
+function waveQueue(s,n){var w=s.T.waves[n-1],c=1+s.T.level.count*(s.level-1),cw=1+s.T.level.wcount*(s.level-1),q=[],k;
+  for(k=0;k<(w.boss||0);k++)q.push("boss");for(k=0;k<Math.round((w.loaders||0)*cw);k++)q.push("loader");for(k=0;k<Math.round(w.bots*c);k++)q.push("bot");
   return s.zoneSlots(q,n)}
 function count(q,k){return q.filter(function(x){return x===k}).length}
 (function(){
@@ -658,7 +667,7 @@ function toEnd(s,each){var out=null,ev=[];s.T.wave.breather=.02;if(s.run.breathe
   return {o:out,ev:ev}}
 function done(s){return s.contract&&s.contract.state===1}
 function failed(s){return s.contract&&s.contract.state===-1}
-function REW(level){return Math.round(T.contract.scrap*(1+T.level.pay*(level-1)))}   /* GDD-D93: contract pay keeps its own 10% step */
+function REW(level){return Math.round(T.contract.scrap*(1+.1*(level-1)))}   /* GDD-D93: contract pay keeps its own 10% step */
 /* destroy whole pillars (pxs: their x) as mech `by` (-1: nobody) */
 function dropSpan(s,pxs,by){s.asMech(by,function(){pxs.forEach(function(px){for(var z=0;z<5;z++)for(var y=23;y<25;y++)for(var x=px;x<px+2;x++)if(s.world.get(x,y,z))s.setVox(x,y,z,0)})})}
 function crushed(n,by){
@@ -856,7 +865,7 @@ function toChoose(s){var ev=[];for(var t=0;t<60*60&&s.state!=="choose";t++){idle
 
 /* revive (GDD-D24) in a two-mech match */
 (function(){
-  var price=Math.round(T.revive.price*(1+T.level.pay*2)),t;
+  var price=Math.round(T.revive.price*1.2),t;
   var s=mk({base:FAST,level:3,builds:[M.STARTER,M.STARTER],tune:{waves:[{bots:1},{bots:0},{bots:0},{bots:0},{bots:0}]}}),a=s.players[0],b=s.players[1],ev=[];
   for(t=0;t<400&&!(s.bots.length&&!s.bots[0].dropping);t++){idle(s);s.step()}
   s.damage(b,1e9,b.x,b.y,1);a.scrap=price+5;s.scrap=price+5;
