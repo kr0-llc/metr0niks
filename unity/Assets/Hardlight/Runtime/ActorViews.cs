@@ -18,6 +18,12 @@ namespace Hardlight.Runtime
         public static float ScaleFor(HlMoveTune t) => t.MechHeight / BreakerHeight;   // a raid's mech follows its tune's MechHeight (TDD-D28)
         float mechScale = ScaleFor(HlMoveTune.Default);
 
+        // The drone orb is government red (QA UX-1): at HDR x3 bloom washed the emission to pastel pink (#fec5d3, the crew colour). Now a dark red core
+        // under an emission of only x1.3, so the bloom keeps it red; the net colour stays the red too.
+        public const float OrbHdr = 1.3f;
+        public static readonly Color OrbCore = Feel.HlPalette.GovRedDeep, OrbEmission = Feel.HlPalette.GovGlow * OrbHdr;
+        public static Material OrbMaterial() => InkVolumeFactory.Lit(OrbCore, OrbEmission, Feel.HlPalette.GovGlow);
+
         Raid raid;
         public readonly List<MechView> Mechs = new List<MechView>();
         readonly Dictionary<int, EnemyView> enemies = new Dictionary<int, EnemyView>();
@@ -38,7 +44,7 @@ namespace Hardlight.Runtime
             if (orbMat == null)
             {
                 TripoKit.Prewarm();
-                orbMat = PInk.Glow(Feel.HlPalette.GovGlow, 3f, Feel.HlPalette.GovGlow);   // juicer hook: government shots are red
+                orbMat = OrbMaterial();   // government shots are red, never pink
                 scrapMat = PInk.Glow(PInk.Hex("7ff0ff"), 1.6f, PInk.Cyan);
                 podRepairMat = PInk.Glow(PInk.Cyan, 1.4f, PInk.Cyan); podClockMat = PInk.Glow(PInk.Pink, 1.4f, PInk.Pink);
                 podBeamMat = InkVolumeFactory.Blob(PInk.Cyan * 2f, 0f, 0f);
