@@ -84,12 +84,12 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheCardState_FadesInAndOut_AndChimesOncePerTip()
+        public void TheCardState_WipesInCutsOut_AndChimesOncePerTip()
         {
             var s = new TipCardState();
             s.Step("A", false, 0.05f); Assert.IsTrue(s.Chime); Assert.Less(s.Alpha, 1f); Assert.Greater(s.Alpha, 0f);
             s.Step("A", false, 1f); Assert.AreEqual(1f, s.Alpha); Assert.IsFalse(s.Chime, "once");
-            s.Step(null, false, 0.1f); Assert.Less(s.Alpha, 1f); Assert.IsTrue(s.Visible, "fading out, not cut");
+            s.Step(null, false, 0.01f); Assert.IsFalse(s.Visible, "a clean cut-out, no fade");
             s.Step(null, false, 1f); Assert.IsFalse(s.Visible);
             s.Step("B", false, 0.05f); Assert.IsTrue(s.Chime, "the next tip chimes");
         }
@@ -226,6 +226,121 @@ namespace Hardlight.Tests
             Assert.IsTrue(q.y + TipCard.Height * 0.5f < cross.y - 100f || q.y - TipCard.Height * 0.5f > cross.y + 100f, "still clear of the crosshair");
             var low = TipCard.Place(cross, null, cross.y - 100f);
             Assert.Greater(low.y, cross.y, "no room below the hand's strip: above the ring");
+        }
+
+        [Test]
+        public void TheReveal_FinishesInAFixedTime_AndTheTypingCompletes()
+        {
+            var s = new TipCardState(); const string T = "Move with WASD and look around.";
+            float t = 0f;
+            while (!s.Done && t < 5f) { s.Step(T, false, 0.01f); t += 0.01f; }
+            Assert.IsTrue(s.Done); Assert.AreEqual(T.Length, s.Typed);
+            Assert.AreEqual(TipCardState.Duration(T.Length, false), t, 0.03f, "wipe plus chars at a fixed rate");
+            Assert.Less(t, 1.2f, "a short card is up in about a second");
+        }
+
+        [Test]
+        public void TheTyping_AdvancesWithTheClock_NotTheFrameRate()
+        {
+            var a = new TipCardState(); var b = new TipCardState(); const string T = "Hold E at the point.";
+            for (int i = 0; i < 32; i++) a.Step(T, false, 0.01f);
+            for (int i = 0; i < 4; i++) b.Step(T, false, 0.08f);
+            Assert.AreEqual(a.Typed, b.Typed, 2, "within a frame of the wipe edge");
+        }
+
+        [Test]
+        public void ReducedEffects_ShowTheFullTextAtOnce_WithNoJitter()
+        {
+            var s = new TipCardState(); const string T = "Press 1 to use a card.";
+            s.Step(T, false, 0.001f, true);
+            Assert.AreEqual(T.Length, s.Typed); Assert.AreEqual(1f, s.Alpha); Assert.AreEqual(0f, s.JitterOffset());
+            Assert.IsTrue(s.CursorOn); s.Step(T, false, 0.2f, true); Assert.IsTrue(s.CursorOn, "steady, no blink");
+        }
+
+        [Test]
+        public void TheJitter_DecaysToNothing_AndStaysUnderTheCap()
+        {
+            var s = new TipCardState(); s.Step("Tip", false, 0.001f);
+            float max = 0f;
+            for (int i = 0; i < 40; i++) { max = Mathf.Max(max, Mathf.Abs(s.JitterOffset())); s.Step("Tip", false, 0.01f); }
+            Assert.LessOrEqual(max, TipCardState.JitterAmp); Assert.AreEqual(0f, s.JitterOffset());
+        }
+
+        [Test]
+        public void TheWipe_IsAThinLineThatWidensThenOpens()
+        {
+            Assert.Less(TipCardState.WipeScale(0.3f).y, 0.1f); Assert.Less(TipCardState.WipeScale(0.3f).x, 1f);
+            Assert.AreEqual(1f, TipCardState.WipeScale(TipCardState.WipeLine).x, 1e-4f);
+            Assert.AreEqual(Vector2.one, TipCardState.WipeScale(1f));
+        }
+
+        [Test]
+        public void TheCard_TypesOnInTheHud_AndShowsAllUnderReducedEffects()
+        {
+            using (var rig = new Rig())
+            {
+                try
+                {
+                    FeelSettings.Reduced = false;
+                    rig.Tick(0.1f);
+                    Assert.IsTrue(rig.Hud.TipDrawn);
+                    rig.Settle();
+                    Assert.AreEqual(rig.Hud.TipShown, rig.Hud.TipText, "typing finished");
+                }
+                finally { FeelSettings.Reduced = false; }
+            }
+        }
+
+        [Test]
+        public void ThePodChip_SitsOutsideTheCentralView_At16x9AndAt720p()
+        {
+            foreach (var wh in new[] { new Vector2(1920, 1080), new Vector2(1280, 720), new Vector2(2560, 1440) })
+            {
+                var chip = HlPodHud.ChipRect(wh.x, wh.y); var safe = HlPodHud.SafeRect(wh.x, wh.y);
+                Assert.IsFalse(chip.Overlaps(safe), wh + " chip clear of the central view");
+                Assert.LessOrEqual(chip.xMax, wh.x); Assert.GreaterOrEqual(chip.yMin, 0f);
+            }
+        }
+
+        [Test]
+        public void ThePodChip_KeepsTheSameLine_InTheBottomRightCorner()
+        {
+            var go = new GameObject("pod chip test");
+            try
+            {
+                var hud = HlPodHud.Create(go.transform);
+                hud.SetLine("PODS 2 - test", 0f, false);
+                Assert.AreEqual("PODS 2 - test", hud.LineText);
+                var rt = (RectTransform)go.transform.Find("HlPodHud/LineBack");
+                Assert.AreEqual(new Vector2(1, 0), rt.anchorMin, "anchored bottom right");
+                Assert.Less(rt.sizeDelta.y, 60f, "one thin line, not a panel");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void ReducedEffects_DrawTheWholeCardOnTheFirstFrame()
+        {
+            using (var rig = new Rig())
+            {
+                try
+                {
+                    FeelSettings.Reduced = true;
+                    rig.Tick(0.05f);
+                    Assert.IsTrue(rig.Hud.TipDrawn);
+                    Assert.AreEqual(rig.Hud.TipShown, rig.Hud.TipText, "full text at once");
+                }
+                finally { FeelSettings.Reduced = false; }
+            }
+        }
+
+        [Test]
+        public void TheCardState_AllocatesNothingPerFrame()
+        {
+            var s = new TipCardState(); s.Step("Move with WASD and look around.", false, 0.01f);
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 300; i++) { s.Step("Move with WASD and look around.", false, 0.01f); s.JitterOffset(); var c = s.CursorOn; TipCardState.WipeScale(0.4f); }
+            Assert.AreEqual(before, System.GC.GetAllocatedBytesForCurrentThread());
         }
     }
 }

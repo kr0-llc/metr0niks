@@ -145,10 +145,15 @@ namespace Hardlight.Runtime
             grade.rectTransform.localRotation = Quaternion.Euler(0, 0, -6);
 
             { // the tip card (workstream C1): centred like the crosshair, placed under it by TipCard.Place
+                var ghostA = Img(combatRoot, "TipGhostA", panel, new Color(PInk.Pink.r, PInk.Pink.g, PInk.Pink.b, 0.55f), Vector2.zero, new Vector2(Ui.TipCard.Width, Ui.TipCard.Height), new Vector2(0.5f, 0.5f));
+                var ghostB = Img(combatRoot, "TipGhostB", panel, new Color(PInk.Cyan.r, PInk.Cyan.g, PInk.Cyan.b, 0.55f), Vector2.zero, new Vector2(Ui.TipCard.Width, Ui.TipCard.Height), new Vector2(0.5f, 0.5f));
+                ghostA.gameObject.SetActive(false); ghostB.gameObject.SetActive(false);
                 var tip = Img(combatRoot, "Tip", panel, paper, Vector2.zero, new Vector2(Ui.TipCard.Width, Ui.TipCard.Height), new Vector2(0.5f, 0.5f));
                 var cg = tip.gameObject.AddComponent<CanvasGroup>(); cg.interactable = false; cg.blocksRaycasts = false;
                 var t = Label(tip.rectTransform, "", letter, 30, PInk.Ink0, Vector2.zero, 0f); t.rectTransform.sizeDelta = new Vector2(Ui.TipCard.Width - 40f, Ui.TipCard.Height - 10f); t.horizontalOverflow = HorizontalWrapMode.Wrap;
-                tipCard = new Ui.TipCard(tip.rectTransform, t, cg); tip.gameObject.SetActive(false);
+                var cur = Img(tip.rectTransform, "Cursor", null, PInk.Pink, new Vector2(-24, 18), new Vector2(16, 24), new Vector2(1, 0));   // the block cursor, bottom right of the box
+                cur.gameObject.SetActive(false);
+                tipCard = new Ui.TipCard(tip.rectTransform, t, cg); tipCard.Dress(tip, cur, ghostA, ghostB, paper); tip.gameObject.SetActive(false);
             }
             // the shoulder active's chip, right of the hand: key, name, cooldown fill and state (only when a part is fitted in the Shoulder slot)
             var ac = Img(combatRoot, "Ability", panel, CardIdle, new Vector2(270, HandY), new Vector2(276, 118), new Vector2(0.5f, 0)); abilRoot = ac.rectTransform; abilRoot.localScale = Vector3.one * HandScale;
@@ -602,6 +607,7 @@ namespace Hardlight.Runtime
         public string TipNow => tips?.Current;                     // tests: what the sequence says now
         public bool TipDrawn => tipCard != null && tipCard.Visible;
         public string TipShown => tipCard?.Shown;
+        public string TipText => tipCard?.TextShown;        // what the card draws right now (a typed prefix while the text types on)
         public TipSequence Tips => tips;
         public float TipDt = -1;                                     // tests: a fixed frame time for the tip clock (EditMode has no deltaTime)
         public void TipsRestart_ForTest() { tipRaid = null; }   // tests: build the sequence again with the settings as they are now
@@ -639,7 +645,7 @@ namespace Hardlight.Runtime
             else if (cur == null && tipEnemies.Count > 0) tipEnemies.Clear();
             var cross = crosshair.anchoredPosition;
             float floorY = -((RectTransform)transform).rect.height * 0.5f + HudBottom * 0.5f + Ui.TipCard.Height * 0.5f;
-            if (tipCard.Tick(cur, !tips.Enabled || tips.Hidden || m.InMap || !playing, dt, cross, tipEnemies, floorY)) Feel.UiSfx.Play(Feel.Sfx.TipChime);
+            if (tipCard.Tick(cur, !tips.Enabled || tips.Hidden || m.InMap || !playing, dt, cross, tipEnemies, floorY, Feel.FeelSettings.Reduced)) Feel.UiSfx.Play(Feel.Sfx.TipChime);
             // the clock and the once-per-device mark run only while the card is on screen (not behind the map, a pause or an enemy)
             bool drawn = tipCard.Visible;
             if (drawn) tips.ConfirmShown();

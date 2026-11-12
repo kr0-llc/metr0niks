@@ -12,6 +12,17 @@ namespace Hardlight.Runtime.Feel
     public sealed class HlPodHud : MonoBehaviour
     {
         const int MaxArrows = 8;
+        // the pod chip, in 1080 p canvas units: 600 x 40 in the bottom-right corner (the hand and bandwidth meter are centred; the scrap panel sits above)
+        public const float ChipW = 600f, ChipH = 40f, ChipRight = 30f, ChipBottom = 24f;
+        /// The central view that must stay clear (a fraction of the screen, centred).
+        public const float SafeW = 0.6f, SafeH = 0.6f;
+        /// The chip's rectangle for a canvas of this pixel size (origin bottom left, y up).
+        public static Rect ChipRect(float w, float h)
+        {
+            float k = h / 1080f;
+            return new Rect(w - (ChipRight + ChipW) * k, ChipBottom * k, ChipW * k, ChipH * k);
+        }
+        public static Rect SafeRect(float w, float h) => new Rect(w * (1 - SafeW) * 0.5f, h * (1 - SafeH) * 0.5f, w * SafeW, h * SafeH);
         Text line, lost, lostShadow;
         Image lineBack;
         RectTransform root;
@@ -43,9 +54,12 @@ namespace Hardlight.Runtime.Feel
             var back = new GameObject("LineBack", typeof(RectTransform), typeof(Image));
             back.transform.SetParent(transform, false);
             lineBack = back.GetComponent<Image>(); lineBack.raycastTarget = false; lineBack.color = new Color(0.10f, 0.09f, 0.16f, 0.62f);
-            var br = lineBack.rectTransform; br.anchorMin = br.anchorMax = br.pivot = new Vector2(1, 1);
-            br.anchoredPosition = new Vector2(-30, -332); br.sizeDelta = new Vector2(820, 50);   // under the boss bar (top centre, to y -296), not over it (QA UX-3)
-            line = Label("PodLine", 34, new Vector2(-44, -337), TextAnchor.MiddleRight);
+            // a chip in the bottom-right corner, right of the hand and under the scrap panel: never in the central view
+            var br = lineBack.rectTransform; br.anchorMin = br.anchorMax = br.pivot = new Vector2(1, 0);
+            br.anchoredPosition = new Vector2(-ChipRight, ChipBottom); br.sizeDelta = new Vector2(ChipW, ChipH);
+            line = Label("PodLine", 26, new Vector2(-ChipRight - 14, ChipBottom), TextAnchor.MiddleRight);
+            line.rectTransform.anchorMin = line.rectTransform.anchorMax = line.rectTransform.pivot = new Vector2(1, 0);
+            line.rectTransform.sizeDelta = new Vector2(ChipW - 28, ChipH);
             lostShadow = Label("PodLostShadow", 44, new Vector2(-42, -400), TextAnchor.MiddleRight);
             lost = Label("PodLost", 44, new Vector2(-44, -398), TextAnchor.MiddleRight);
             lostShadow.color = PInk.Ink0; lost.color = PInk.Pink;
