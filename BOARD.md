@@ -1,5 +1,6 @@
 # Metr0niks board
 
+> **2026-11-12, GDD-D102 (kr0):** Overtime removed; charge trickle at most 4, one every 8 s; a Perfect pays +15 Bandwidth only on an enemy. Autopilot extract rate 3/20 (was 1/20). Lore: bots keep fighting when the node flips; the uplink node is not an Uplink Crown. Kept as is by kr0: farming before E, Decoy, death in the charge. Owed: preflight `hash3600`; `tests/reference-sim` still has Overtime.
 > **2026-11-12:** kr0's playtest fixes on main: zone 16 m, airborne mechs count in the zone (to 24 m), translucent zone wall, Netsight cuts in 0.06 s (the jerk was a 230 m camera flight plus an FOV leak). Netsight is still a camera switch; a see-through overlay over the street needs a second camera (kr0's call). Review: `feedback/synthetic/2026-11-11-zone-netsight-fixes-review.md`.
 
 Read first, update last. One page. Every plan, implementer, juicer and verifier note up to 2026-11-08 is verbatim in [archive/board-2026-11-08.md](archive/board-2026-11-08.md) (before that: [archive/board-2026-11-03.md](archive/board-2026-11-03.md)).
