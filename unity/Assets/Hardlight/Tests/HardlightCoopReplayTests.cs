@@ -13,7 +13,8 @@ namespace Hardlight.Tests
         // Recorded 2026-11-11 in the Editor (headless): the first golden that runs through a Tandem and a revive.
         // Re-recorded 2026-11-11 as an Editor value (the Editor in -batchmode, Mono): the 16 m extraction ring (kr0 after playing D) moves the
         // district grid the run plays on. Same end tick; no other rule moved it.
-        const ulong TandemRevivePair = 6910529762404697788UL;   // ends at tick 10414
+        // Re-recorded 2026-11-12 in the Editor (GDD-D102): no Overtime flag or Vote in the hash, the charge trickle at 8 s and cap 4, a Perfect pays Bandwidth only on an enemy.
+        const ulong TandemRevivePair = 12216094937175595742UL;   // ends at tick 10414
 
         static Raid Scripted(InputLog log, out int tandem, out int revive)
         {

@@ -30,9 +30,11 @@ namespace Hardlight.Tests
         // and Raid.Step now runs updateExtract (idle before wave 4's clear). The 30 s runs never reach the extraction point; no other rule moved them.
         // All three re-recorded 2026-11-11 as Editor values (the Editor in -batchmode, Mono; kr0's play of D: the extraction zone 12 m to 16 m): RaidGen paints the larger ring and moves
         // its posts, so every district grid and its hash move. The 30 s runs never reach the point; the airborne InZone rule does not touch them.
-        const ulong Level1SoloWithElite = 7308116855251944095UL;
+        // All three re-recorded 2026-11-12 in the Editor (-batchmode, Mono) for GDD-D102: the raid hash drops the Overtime flag and each mech's Vote,
+        // and a Perfect on a wall chunk no longer pays +15 Bandwidth (the per-mech Bw term). The trickle change does not reach these 30 s runs.
+        const ulong Level1SoloWithElite = 5627454531270604603UL;
         // Re-recorded 2026-11-11 (workstream E): Bandwidth gains x1.5 move the per-mech Bw term. No other rule moved.
-        const ulong Level1Solo = 7784596303114928943UL, Level3Pair = 4688920283650970837UL;
+        const ulong Level1Solo = 6699032488146231645UL, Level3Pair = 3243632366063759713UL;
 
         static ulong Play(Raid r, int ticks)
         {
