@@ -1,0 +1,11 @@
+# kr0's marks from the Review Desk, 2026-11-12
+
+Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
+
+| Item | Title | Mark | Kept images | kr0's words | At |
+| --- | --- | --- | --- | --- | --- |
+| lore-enemy-juggernaut | Juggernaut | change |  | This is one of the Bosses. The juggernaut. He should feel much bigger than the krew Mechs. Think 1 punch man. He has weak points on the chest. In block mode juggutnauts super arm blocks bullets. Juggernaut can activate block mode every every so often . While in block mode juggutnaut can activate special ability that gives juggernauts block a ricochet effect so bullets bounce back and do damage minus a reduction. Juggernaut's gate is inspired by gorilla movement where his forearm is very heavy like one punch man. We need concept art for this character. Turn around sheets, animation sheets. All of it and 3D model for the game that we can animate. Add that work to board. We haven't implemented destruction yet so we can postpone any plowing of buildings.  | 2026-11-12T01:53:04.414Z |
+| lore-place-extraction-point | Extraction point | accept |  | this is largely correct but let's not call it podium. the krew activates an 'uplink' node in the district in order to 'hack' it. this triggers a response (the boss). once the krew defeats the boss and secures the area after some time, the uplink goes under krew control. that means that government bots stop working because they can not receive signals from the State.  | 2026-11-12T11:27:18.731Z |
+| text-2026-11-06-dao-shop-dialogue | 2026-11-06-dao-shop-dialogue | change |  | Reject Keep under the awnings. The neon signs block the glare of security drones. What do you need?  Change 'Stripped chassis, fried nodes. The Krew runs these mechs into the dirt. I've seen worse.' to 'Stripped chassis, fried nodes. For the Krew that's an good day.'  | 2026-11-12T01:56:34.838Z |
+| text-2026-11-06-spooky-j | 2026-11-06-spooky-j | accept |  | This is good keep as is just add that he wears a dusty lab coat and accept. | 2026-11-12T01:57:37.953Z |
+| text-2026-11-06-state-bot-catchphrases | 2026-11-06-state-bot-catchphrases | change |  | Keep everything but remove the bulwark and enforcer barks. We'll add lore there later. | 2026-11-12T01:59:32.898Z |
