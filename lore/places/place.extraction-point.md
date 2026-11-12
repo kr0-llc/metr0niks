@@ -23,7 +23,7 @@ updated: 2026-11-12
 - The hack triggers the State's response: its boss (kr0, 2026-11-12). The wave's boss, or an Elite, lands at the node and the sweep thickens (GDD-D101).
 - Once the Krew defeats the boss and secures the area for some time, the uplink goes under Krew control (kr0, 2026-11-12).
 - A Krew-held uplink means the State's government bots stop working: they can no longer receive signals from the State (kr0, 2026-11-12).
-- Starting the hack is the Krew's call. The zone is a ring of 12 m; with a full crew inside the hold takes 60 s, longer with fewer, and it waits with nobody inside (GDD-D101).
+- Starting the hack is the Krew's call. The zone is a ring of 16 m (kr0 2026-11-12, was 12); with a full crew inside the hold takes 60 s, longer with fewer, and it waits with nobody inside (GDD-D101).
 - When the hold is done, every living mech leaves together. Scrap still on the floor is lost (GDD-D101).
 - Proposed: the drones that drop from the wave-4 clear onward are the State's sweep, already running before the node is activated; the activation brings the boss and thickens the sweep.
 - No proper noun for the node itself: kr0 has not named it.
