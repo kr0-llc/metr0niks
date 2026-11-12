@@ -42,3 +42,9 @@ Overtime at levels 1 and 2 (too safe), the spawn ring (26 to 41% idle at levels 
 - Without the approach side-step: 0/20, identical seed by seed, so the side-step changes nothing here.
 - Before the D review fixes (09c0acfd): 4/20 (seeds 2, 4, 7, 16); the sim commit (no Unstuck drop-in for the trickle, half pay rounded once) turned those into deaths at 93, 83, 92, 64%.
 - Read: the zone holds up to 93% for an autopilot that never dodges the boss or uses pods; the loss is autopilot survival, a watch item for the sweep and game-feel, not a rule change.
+
+### 2026-11-12 G loopback co-op (two autopilots, coop persona builds, seeds 4-7 at levels 1 and 3; [record](2026-11-12-g-loopback.jsonl))
+
+- 8 raids: 5 extracted, 3 Lost (all level 3); 12 deaths, 2 revives (L3 seeds 5 and 7), 0 ReviveShort, 1 Tandem (L1 seed 7).
+- Only L3 seed 5 has a death, a revive and an extract in one raid; no raid has death, revive and Tandem together (the scripted `TandemRevivePair` replay test covers that).
+- Read: the autopilots never pair their Perfects, so Tandems are rare (1 in 8 raids, not 3 in 2); the 3-Tandem criterion needs human or paired-autopilot play. Measure: `HardlightCoopLoopMeasure` (explicit; run by reflection through `unity command script eval`).

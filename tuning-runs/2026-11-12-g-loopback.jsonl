@@ -1,0 +1,8 @@
+{"run":"g-loopback","seed":4,"level":1,"seconds":252,"deaths":0,"revives":0,"reviveShort":0,"tandems":0,"tandemsStats":0,"outcome":"Extracted"}
+{"run":"g-loopback","seed":5,"level":1,"seconds":285,"deaths":0,"revives":0,"reviveShort":0,"tandems":0,"tandemsStats":0,"outcome":"Extracted"}
+{"run":"g-loopback","seed":6,"level":1,"seconds":304,"deaths":1,"revives":0,"reviveShort":0,"tandems":0,"tandemsStats":0,"outcome":"Extracted"}
+{"run":"g-loopback","seed":7,"level":1,"seconds":351,"deaths":0,"revives":0,"reviveShort":0,"tandems":1,"tandemsStats":1,"outcome":"Extracted"}
+{"run":"g-loopback","seed":4,"level":3,"seconds":745,"deaths":2,"revives":0,"reviveShort":0,"tandems":0,"tandemsStats":0,"outcome":"Lost"}
+{"run":"g-loopback","seed":5,"level":3,"seconds":480,"deaths":2,"revives":1,"reviveShort":0,"tandems":0,"tandemsStats":0,"outcome":"Extracted"}
+{"run":"g-loopback","seed":6,"level":3,"seconds":314,"deaths":2,"revives":0,"reviveShort":0,"tandems":0,"tandemsStats":0,"outcome":"Lost"}
+{"run":"g-loopback","seed":7,"level":3,"seconds":433,"deaths":3,"revives":1,"reviveShort":0,"tandems":0,"tandemsStats":0,"outcome":"Lost"}
