@@ -11,7 +11,7 @@ relations:
   - { rel: related_to, id: faction.government }
   - { rel: related_to, id: place.uplink-crowns }
   - { rel: related_to, id: enemy.juggernaut }
-rules: [GDD-D101]
+rules: [GDD-D101, GDD-D102]
 source: "kr0, 2026-11-12, Review Desk lore-place-extraction-point (accept with change: no podium, uplink node, hack, boss response, Krew control); lore-writer, 2026-11-12, rewrite of the 2026-11-11 proposal (2026-11-11-workstream-i)"
 updated: 2026-11-12
 ---
@@ -26,11 +26,11 @@ updated: 2026-11-12
 - Starting the hack is the Krew's call. The zone is a ring of 16 m (kr0 2026-11-12, was 12); with a full crew inside the hold takes 60 s, longer with fewer, and it waits with nobody inside (GDD-D101).
 - When the hold is done, every living mech leaves together. Scrap still on the floor is lost (GDD-D101).
 - Proposed: the drones that drop from the wave-4 clear onward are the State's sweep, already running before the node is activated; the activation brings the boss and thickens the sweep.
+- When the node flips, the State's bots already on the field keep fighting (kr0, 2026-11-12: "the bots continue"). Only the signal for new orders is cut; nothing on the field drops dead.
+- The uplink node is not an Uplink Crown (`place.uplink-crowns`): a Crown is a giant city mast, the node is a district relay on the same State network (kr0, 2026-11-12).
 - No proper noun for the node itself: kr0 has not named it.
 
 ## Open questions
 
-- Whether the node is a kind of Uplink Crown (`place.uplink-crowns`) or a smaller relay on the same State network. Crowns are masts the Krew hacks for a pirate broadcast; this node is hacked to cut the State's signal to its bots.
-- Do bots already on the field drop dead when the node flips, or only new ones stop arriving? The rules (GDD-D101) do not say yet.
 - "Secures the area after some time": whether this is the same 60 s hold as GDD-D101 or a longer one.
 - Whether the Warden's "District sealed. Nobody leaves." (proposed bark) still fits; the seal idea is gone.
