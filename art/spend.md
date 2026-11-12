@@ -12,3 +12,4 @@ Weeks run Monday to Sunday (UTC). To go over the cap, kr0 says so in the thread 
 | 2026-11-01 | ink proof of concept | backfill | Gemini 3.1 + Tripo P2 | 560 | from the Scenario usage report |
 | 2026-11-02 | hardlight lead, art, bake-off, soundtrack | backfill | all | 5862 | usage report total for the day (105 CU refunded) |
 | 2026-11-03 | props v3, garage sheets, items | backfill | Gemini 3.1 + Tripo P2 | 1104 | usage report total for the day |
+| 2026-11-12 | Create Juggernaut concept art and model | ASSET-045 | Gemini 3.1 | 84 | concept round 1, four directions (21 CU each) |
