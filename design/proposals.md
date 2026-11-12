@@ -62,6 +62,7 @@ The GDD keeps it TBD (GDD-D27); kr0 said on Oct 28 to leave it for now. The draf
 - **Wave density on the larger map:** the same enemy counts cover a larger floor on a bigger district. Options: raise the level-1 counts, add a co-op multiplier, or let the sweep decide. kr0: later.
 - **Art styles in Settings:** kr0: later, and the GDD stays clean of style: "i want the core GDD to be general to the prototype and art but detailed in mechanics and lore and gdd-design. currently we are trying out different prototypes to explore new mechanics, art styles, and lore."
 - **Hosting co-op on GCP:** a dedicated server or our own relay on Google Cloud instead of Unity Relay (kr0, q-relay-project: "eventually we should explore hosting this in GCP"). Relay stays on the "Kr0" Unity Cloud project for now (TDD-D30).
+- **Overtime (removed 2026-11-12, kr0, GDD-D102):** the optional sixth wave around the extraction point at 100% charge, called with F, every drop x1.5 and an automatic extract on its clear. kr0: "Let's get rid of overtime completely." Parked here in case a later push-your-luck choice is wanted; scaling difficulty comes first.
 - **The climb and a story mode:** for Hardlight the climb keeps resetting (an action arcade game, Hardlight rules). Later, single player gets a story where players progress to new zones or even explore the whole city (kr0, q-climb-reset).
 
 ## 3. Open calls

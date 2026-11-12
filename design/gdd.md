@@ -30,14 +30,14 @@ Metr0niks is the name of the game and of its world: a sprawling city that covers
 
 ## Core loop
 
-- **Raid:** garage, drop in, four waves, then start the boss at the far extraction point (wave 5), kill it and hold the extraction zone while it charges, then extract or push into Overtime for more. Waves 3 and 5 each hold an Elite or a boss. Extracting banks the raid's scrap and opens the next level. Dying loses the raid's scrap and sends the climb back to level 1. Each level carries an optional contract for bonus scrap. After every wave and at the end of the raid you see how you did.
+- **Raid:** garage, drop in, four waves, then start the boss at the far extraction point (wave 5), kill it and hold the extraction zone while it charges, then extract. Waves 3 and 5 each hold an Elite or a boss. Extracting banks the raid's scrap and opens the next level. Dying loses the raid's scrap and sends the climb back to level 1. Each level carries an optional contract for bonus scrap. After every wave and at the end of the raid you see how you did.
 - **Climb:** level 1 to level 5. Each level adds one new enemy. Every level has its own sector condition, contract and twist, drawn fresh for each climb. Level 5 ends with the Warden, a big boss carrying snipers. Extracting level 5 wins the climb. Between raids, spend banked scrap on parts, weapon upgrades, Netsight abilities and repairs.
 
 ## Raid rules
 
-A raid is five waves in one generated district. It ends when the team extracts (after holding the extraction zone, or by clearing Overtime) or every mech is destroyed.
+A raid is five waves in one generated district. It ends when the team extracts (after holding the extraction zone) or every mech is destroyed. There is no Overtime (removed by GDD-D102).
 
-- **Waves:** each raid is 5 waves: 3 drones; 3 drones and 1 walker; 3 drones and 1 Elite; 4 drones and 1 walker; 4 drones, 1 walker and 1 Elite. A boss takes the Elite's slot on wave 3 from level 3 and on wave 5 from level 5; which boss comes is drawn per level (see Bosses). Snipers, tick drone packs and Bulwarks join the waves as Level threats says. Overtime is wave 4 of the level plus one walker, with no boss. Sector conditions change some waves. **Elites:** waves 3 and 5 each hold one Elite, from level 1 (the waves where the music changes). Where a boss comes, the boss takes the Elite's slot. The "Elite joins wave 4" twist adds one more, and Overtime has none. This list, Level threats and Sector conditions together are the only places the wave structure is defined.
+- **Waves:** each raid is 5 waves: 3 drones; 3 drones and 1 walker; 3 drones and 1 Elite; 4 drones and 1 walker; 4 drones, 1 walker and 1 Elite. A boss takes the Elite's slot on wave 3 from level 3 and on wave 5 from level 5; which boss comes is drawn per level (see Bosses). Snipers, tick drone packs and Bulwarks join the waves as Level threats says. Sector conditions change some waves. **Elites:** waves 3 and 5 each hold one Elite, from level 1 (the waves where the music changes). Where a boss comes, the boss takes the Elite's slot. The "Elite joins wave 4" twist adds one more. This list, Level threats and Sector conditions together are the only places the wave structure is defined.
 - **First raid opener:** at level 1, wave 1 is 2 riot drones instead of 3, dropped 6 s apart, the first in sight within 40 m in front of the insertion, and the breather after wave 1 is 6 s instead of 3. From level 2 on, wave 1 is as the list above says.
 - **Wave pacing:** enemies drop in one every 0.8 s, the boss first, then walkers and Bulwarks, then Wreckers, then drones, then tick drone packs (a pack lands together). Each lands on an open street cell more than 10 m from every living mech when one can be found; the boss lands as Boss placement says. A wave is clear when its queue is empty and no enemy is left; the next wave starts after a 3 s breather, except wave 5, which waits for the extraction point to be activated (see Extraction).
 - **Bands:** the district climbs from the Undercity up to the podium in five bands. Wave N lands in band N, 60 to 100 m from the mechs along the nav path, so the raid climbs; wave 5 lands around the extraction point on the podium (see Extraction). Wave 1 lands in sight of the insertion. The last two enemies of a wave are marked on the HUD and hunt the mechs.
@@ -59,10 +59,9 @@ A raid is five waves in one generated district. It ends when the team extracts (
 - **Extraction:** after wave 4 the raid ends in three steps: approach the point, activate it to start wave 5, then hold the zone while it charges.
   - **Approach:** when wave 4 clears (after its revive check), no timer starts wave 5. The point lights a beacon seen from anywhere, the HUD gives its distance with an edge arrow, Netsight shows it and the route, and a trail of scrap cubes (3 to 5 per route waypoint) runs from where wave 4 cleared to the point. Until the point is activated an approach trickle keeps the road busy: one drone every 8 s, dropped 40 to 80 m ahead of the team along the route (never behind), at most 3 alive, and one more per drop for every 30 s spent waiting.
   - **Activate:** any living mech inside the zone holds the activate key (E) for 2 s (letting go or leaving the zone restarts the hold). Wave 5 drops at once: its boss, or the Elite that holds the boss slot, lands at the point and the rest of the wave 40 to 80 m around it. The approach trickle stops.
-  - **Charge:** when wave 5's boss (or Elite) dies, the zone charges from 0 to 100%. With every living mech inside it fills in 60 s; with only some inside it fills at that share (one of two pilots inside: 120 s); with nobody inside it pauses and never drains. The charge counts living mechs only, so a lone survivor fills it at full speed. The rest of wave 5 fights on, and a charge trickle comes to the zone: one drone every 6 s landing 30 to 60 m from the point, at most 6 alive, one more per drop every 20 s, and a walker with each drop from 30 s into the charge.
+  - **Charge:** when wave 5's boss (or Elite) dies, the zone charges from 0 to 100%. With every living mech inside it fills in 60 s; with only some inside it fills at that share (one of two pilots inside: 120 s); with nobody inside it pauses and never drains. The charge counts living mechs only, so a lone survivor fills it at full speed. The rest of wave 5 fights on, and a charge trickle comes to the zone: one drone every 8 s landing 30 to 60 m from the point, at most 4 alive, one more per drop every 20 s, and a walker with each drop from 30 s into the charge.
   - **Trickle enemies** (approach and charge) are never marked as a wave's last enemies, are never recalled as stragglers (no Unstuck drop-in near the mechs), and pay half their scrap, so waiting is deadlier, never richer.
-- **Extract:** when the zone reaches 100%, a prompt gives you 6 s to choose Extract (Enter or R) or Overtime (F). If nobody chooses, you extract. Every living mech extracts with the team, inside the zone or not. On extract, scrap cubes still on the floor are lost (grab them or hold the zone), the scrap the mechs picked up is banked and the next level opens. There is no cash-out earlier: scrap is all-or-nothing until you extract. Leaving early, including closing the game mid-raid, counts as a death.
-- **Overtime:** a sixth wave that drops around the extraction point when it is called; the charge trickle stops. Cubes still on the floor when you call it stay where they are. While it runs, every scrap drop counts 1.5 times (rounded). Clearing it extracts you automatically; there is no other bonus. Dying in Overtime is a normal death. One Overtime per raid. In co-op the host chooses and the guest sees the prompt; calling Overtime runs the partner revive check at the end of wave 5.
+- **Extract:** when the zone reaches 100%, a prompt gives you 6 s: press Extract (Enter) to go now; if nobody presses, you extract when it runs out. Every living mech extracts with the team, inside the zone or not. On extract, scrap cubes still on the floor are lost (grab them or hold the zone), the scrap the mechs picked up is banked and the next level opens. There is no cash-out earlier: scrap is all-or-nothing until you extract. Leaving early, including closing the game mid-raid, counts as a death.
 - **Contracts:** every level draws one contract from the climb's seed; no two levels of a climb share one. The garage shows it before you drop in and the HUD tracks it. Completing it adds 15 scrap × (1 + 0.10 × (level − 1)), rounded, to the completing mech's raid scrap at once, so a death still loses it; in co-op each living mech gets the full amount. A contract that can't be done on that level (Clean sweep under Cold front, Eviction or Crush when that level has no sniper or no span) is not drawn. Failing one costs nothing.
 
   | Contract | Do this in one raid |
@@ -109,7 +108,7 @@ A raid is five waves in one generated district. It ends when the team extracts (
 
 - When a wave (1 to 4) clears and the survivor's raid wallet holds the revive price, the survivor pays it and the destroyed mech returns beside the survivor with 30% of its max armor. If the wallet is short, the partner stays down and the check repeats at the end of the next wave.
 - The revive price is 40 scrap at level 1, scaled with the level like scrap drops: 40 × (1 + 0.10 × (level − 1)), rounded.
-- No revive happens after wave 5; the raid extracts instead. A mech destroyed in wave 5 or during the charge stays down. If the host calls Overtime, the check runs at the end of wave 5 too, and never after Overtime.
+- No revive happens after wave 5; the raid extracts instead. A mech destroyed after the wave-4 clear (the approach, wave 5 or the charge) stays down; only the living count toward the zone (kr0, 2026-11-12).
 - A mech that is down when the team extracts still banks the scrap it picked up. Revived or not, its fitted parts take wear on extract like any mech's.
 
 **Leaving a co-op room:** if a partner leaves or loses connection, their mech is destroyed and the other player fights on alone. The room closes when the raid ends. In the garage, a player whose partner left can drop in alone.
@@ -150,7 +149,6 @@ A third-person twin-stick: the legs and the torso are controlled separately, so 
 | E (hold) | Activate: hold 2 s inside the extraction zone to start wave 5 (see Extraction) |
 | Esc | Pause (single-player only; the window losing focus also pauses) |
 | Enter or R | Press the main button of an open overlay; when the zone is charged, extract now |
-| F | When the zone is charged, call Overtime (the host only, in co-op) |
 | 1, 2 | Outside the map, call in the supply in that slot at the cursor |
 
 - **Camera:** a third-person camera behind the mech; how many views it offers is a prototype choice. Walls between the lens and the mech fade out of the way so the mech is never lost. Taking damage never moves or zooms the camera. Screen shake comes from your own heavy shots, rail shots and mortar launches, blasts, a walker's charge hitting you, chunks breaking, collapses and pod landings.
@@ -261,7 +259,7 @@ Netsight is the mech's hack of the city grid: a holographic overview map of the 
 - **Abilities:** there are four Netsight abilities: Blackout, Decoy, Supply and Trace. Trace is every pilot's default ability (the Krew traces the State bots' signal): it is always on R and never sits in the hand. The other three go in the hand, which has three slots, picked in the garage. Every pilot starts with Blackout and Decoy in the hand; Supply and the third slot are locked until a salvage crate gives them: they are two of the items a crate can hold (see Garage and drop pods, Salvage crate). The hand is part of the loadout and the save. It shows as cards at the bottom of the HUD with a cost, a glow when affordable and a pulse on every Bandwidth gain.
 - **Casting:** a hand ability is cast from the map with key 1, 2 or 3, in hand order, at the map cursor. The map stays up for 0.4 s to show the result, then the cast ends. Every cast is instant. Trace is cast with R at any time, without opening the map.
 - **Upgrades:** each ability can be upgraded twice, from Mk I to Mk III, in the garage, like a weapon. Upgrades mix a cheaper cast with a stronger one: each level cuts the ability's Bandwidth cost by 15% (Mk II 85%, Mk III 70% of the base, rounded), and Mk III also strengthens the effect: Blackout's circle grows to 30 m, Decoy holds for 12 s, Supply's pod lands 1.5 s after the cast instead of 3 s, and Trace lasts 12 s. An upgrade costs 35 scrap for Mk II and 70 for Mk III, the same for every ability, so all four to Mk III cost 420. The level belongs to the ability and is never lost, not on a death either.
-- **Bandwidth:** the casting meter, 0 to 100, one meter per pilot, filled by that pilot's own Perfects, credited kills and chunk breaks. There is no passive fill, and gains never depend on whether the mech is moving. Gains: Perfect +15 (only when the heavy hits an enemy or a chunk), walker kill +8, rooftop sniper and Bulwark kill +9, drone kill +3, tick drone kill +2, chunk break +3, boss kill +40, a Tandem chain +5 to each pilot. Overflow is wasted. A raid earns about 200 to 280, so 4 to 6 casts: abilities are meant to be used often.
+- **Bandwidth:** the casting meter, 0 to 100, one meter per pilot, filled by that pilot's own Perfects, credited kills and chunk breaks. There is no passive fill, and gains never depend on whether the mech is moving. Gains: Perfect +15 (only when the heavy hits an enemy; a wall chunk pays only its chunk break, GDD-D102), walker kill +8, rooftop sniper and Bulwark kill +9, drone kill +3, tick drone kill +2, chunk break +3, boss kill +40, a Tandem chain +5 to each pilot. Overflow is wasted. A raid earns about 200 to 280, so 4 to 6 casts: abilities are meant to be used often.
 
 | Ability | Cost at Mk I | Effect |
 | --- | --- | --- |
@@ -381,7 +379,7 @@ The garage is the only place your build changes. Drop pods are one-use boosts in
 **Drop pods (in the district)**
 
 - Each wave drops one pod, and a second with a 40% chance, at a random time 1.5 to 6 s into the wave, on an open cell at least 4 m from every living mech. Each pod is Field repair (50%), Overclock (20%), Scrap cache (15%) or Strike beacon (15%), so heals don't get rarer as fights get harder. A marker and a 3 s countdown show where it lands, then the crate falls. A pod whose time comes after its wave is already clear never drops.
-- Touching a pod (within 0.7 m) applies its effect once and the pod disappears. Pods expire: a pod still on the floor despawns when the Extract or Overtime prompt opens. Expiry is visible: a long-lived marker, a countdown ring on the pod and a flash before it goes.
+- Touching a pod (within 0.7 m) applies its effect once and the pod disappears. Pods expire: a pod still on the floor despawns when the Extract prompt opens. Expiry is visible: a long-lived marker, a countdown ring on the pod and a flash before it goes.
 - Any living mech can take a pod, the nearest first. Failing that, a drone or a walker that walks over one takes it. The boss can't.
 - Drones go for a pod when it is closer to them than to the nearest mech, or when their health is below 50%. Walkers take a pod only by walking over it.
 - Enemies that take a pod show a toast, so every pod is a race.
@@ -417,7 +415,6 @@ Scrap is the only currency. One scrap cube is one scrap. Cubes must be picked up
 | Elite | 1.5 times that enemy's cubes | Yes |
 | Contract | 15, into raid scrap | Yes |
 | Scrap cache pod | 8 | Yes |
-| Overtime | Every drop ×1.5 during Overtime | Yes |
 | Combo kill | +10%, +20% or +30% at ×2, ×3, ×4 | Yes |
 | Collapse or hazard kill | +15% | Yes |
 
@@ -425,7 +422,7 @@ Sources that scale are multiplied by 1 + 0.10 × (level − 1) and rounded.
 
 **Kill payout:** a normal kill pays half the cubes above; a kill by a Perfect heavy pays the full amount, so a Perfect kill is worth four normal kills. An enemy killed while shut off by Blackout always pays the half.
 
-**How kill bonuses combine:** an enemy's cubes = base cubes × the level scale × 2 for a Perfect pile-bunker kill × 1.5 in Overtime × 1.5 for an Elite × (1 + the combo and the collapse or hazard percentages added together) × the kill payout, rounded once at the end. The multipliers multiply; the percentages add. Kills credited to nobody get the collapse or hazard bonus but no combo bonus.
+**How kill bonuses combine:** an enemy's cubes = base cubes × the level scale × 2 for a Perfect pile-bunker kill × 1.5 for an Elite × (1 + the combo and the collapse or hazard percentages added together) × the kill payout, rounded once at the end. The multipliers multiply; the percentages add. Kills credited to nobody get the collapse or hazard bonus but no combo bonus.
 
 | Scrap sink | Cost | Repeatable |
 | --- | --- | --- |
@@ -538,22 +535,22 @@ Each climb generates its own district from the seed: a city block set between th
 
 ## Player journey and menus
 
-Title → briefing → garage → drop in → four waves → start the boss at the extraction point → hold the zone → extract, or Overtime then extract (garage, next level) or death (garage, level 1) → … → level 5 extract (victory).
+Title → briefing → garage → drop in → four waves → start the boss at the extraction point → hold the zone → extract (garage, next level) or death (garage, level 1) → … → level 5 extract (victory).
 
 - **Title:** the game's name, the controls for your build, your banked scrap, and these buttons:
   - **Continue climb · Level N**, shown when the climb is past level 1. It opens the garage at that level.
   - **Drop in**, which opens the garage for a climb at level 1. Past level 1 it reads **New climb** and resets the level to 1, keeping parts, upgrades and banked scrap.
   - **Settings**.
   - **Play with a friend:** host a room or join one with a room code.
-  - **Records:** the highest level you have ever reached, best combo, spans dropped, contracts completed and Overtimes cleared, across every climb.
+  - **Records:** the highest level you have ever reached, best combo, spans dropped, and contracts completed, across every climb.
 - **Garage:** see Garage and drop pods. Drop in starts the level.
-- **In raid:** the HUD shows armor, heat (or "locked" with seconds), dash, the arm weapon's charge state, the shoulder active's cooldown, overclock time, level, wave, enemies left (or the countdown to the next wave), the raid's scrap (the team's total in co-op), enemies downed and a boss bar. A cursor ring shows heat and ATB charge, and the timing ring shows during a press. It also shows the combo beside the heat bar (and on the cursor ring at ×2 or more), a one-line contract strip only when the contract's progress changes, is done or fails (it fades after a few seconds; the contract itself lives in Pause), the sector condition's icon, the Redline glow on the heat bar, the two call-in slots, the Netsight hand and Bandwidth meter, the wave report in each breather, and the extraction: after wave 4 the point's distance with an edge arrow, at the point the activate hold with its fill, during the charge the zone's percent and how many living mechs are inside (and when it is slowed or paused), then a 6 s Extract or Overtime prompt at 100%. Pings show with their label, distance and an edge arrow. Marks show the last enemies of a wave and edge marks show shooters off screen. Toasts announce waves, pods, collapses and partner events.
+- **In raid:** the HUD shows armor, heat (or "locked" with seconds), dash, the arm weapon's charge state, the shoulder active's cooldown, overclock time, level, wave, enemies left (or the countdown to the next wave), the raid's scrap (the team's total in co-op), enemies downed and a boss bar. A cursor ring shows heat and ATB charge, and the timing ring shows during a press. It also shows the combo beside the heat bar (and on the cursor ring at ×2 or more), a one-line contract strip only when the contract's progress changes, is done or fails (it fades after a few seconds; the contract itself lives in Pause), the sector condition's icon, the Redline glow on the heat bar, the two call-in slots, the Netsight hand and Bandwidth meter, the wave report in each breather, and the extraction: after wave 4 the point's distance with an edge arrow, at the point the activate hold with its fill, during the charge the zone's percent and how many living mechs are inside (and when it is slowed or paused), then a 6 s Extract prompt at 100%. Pings show with their label, distance and an edge arrow. Marks show the last enemies of a wave and edge marks show shooters off screen. Toasts announce waves, pods, collapses and partner events.
 - **Pause (single-player only):** Esc, opening Settings or the window losing focus pauses the raid; the overlay's button resumes. Pause shows the contract in full: its name, what to do in one plain sentence, progress, reward, done or failed, with the sector condition and the seed. In co-op Esc shows the same overlay without pausing.
 - **Extracted:** the raid report (see Match stats) and a Garage button that opens the next level.
-- **Overtime prompt:** when the extraction zone reaches 100%, two buttons, Extract (Enter or R) and Overtime (F), with a 6 s countdown that extracts when it runs out.
+- **Extract prompt:** when the extraction zone reaches 100%, one button, Extract (Enter), with a 6 s countdown that extracts when it runs out.
 - **Climb over:** the raid report with the raid scrap shown as lost, the level you reached, and a New climb button that opens the garage at level 1 on a new seed.
 - **Victory:** after extracting level 5: the climb is won, with a button that starts a new climb (see Raid rules).
-- **Teaching:** the game teaches through the level and the HUD, never a tutorial screen. Tips show one at a time at the moments that need them, each gone once done or after 8 s. The first raid: move and dash; fire when the first drone tells; the heavy ring on the second drone; Netsight after the first clear; the pod when the first marker lands; the extraction when it opens; none of these after the player's first extract. After that, a tip shows the first time each important moment happens (the first overheat, the first Elite and its crate, the first boss, the first Overtime prompt), once each. The HUD's control line is built from the fitted parts (it never names a part or a dash the mech lacks), and a weapon card shows its range. **Tips can be turned off in Settings** (Show tips, on by default).
+- **Teaching:** the game teaches through the level and the HUD, never a tutorial screen. Tips show one at a time at the moments that need them, each gone once done or after 8 s. The first raid: move and dash; fire when the first drone tells; the heavy ring on the second drone; Netsight after the first clear; the pod when the first marker lands; the extraction when it opens; none of these after the player's first extract. After that, a tip shows the first time each important moment happens (the first overheat, the first Elite and its crate, the first boss, the first charge of the zone), once each. The HUD's control line is built from the fitted parts (it never names a part or a dash the mech lacks), and a weapon card shows its range. **Tips can be turned off in Settings** (Show tips, on by default).
 - **Settings:** music volume, effects volume and Show tips at least, plus any options a prototype offers (camera views, for example), saved on this device.
 
 ### Match stats
@@ -570,13 +567,13 @@ The simulation counts what each player does, wave by wave. The same numbers go i
 | Multi-kills | Doubles, triples, quadruples and DEVASTATINGs |
 | Pods | Taken, stolen by enemies, and stolen back (Repo man) |
 | Netsight | Bandwidth earned and spent, casts by ability |
-| Scrap | Picked up, by source: kills, collapses, pods, contract, Overtime; scrap spent on call-ins |
+| Scrap | Picked up, by source: kills, collapses, pods, contract; scrap spent on call-ins |
 | Heat | Overheats and seconds in Redline |
 | Time | Seconds to clear the wave |
 
 - **Wave report:** during each 3 s breather, a strip under the wave-clear toast shows that wave's kills, damage dealt and taken, Perfects and scrap. The game never pauses for it.
 - **Raid report** (on Extracted and Climb over):
-  - **Scrap count-up:** this raid's scrap counts up line by line (kills, collapses, pods, contract, Overtime), then is added to your banked total, which counts up from what you had before the raid to the new total. On a death, the raid scrap counts down to zero and is marked lost.
+  - **Scrap count-up:** this raid's scrap counts up line by line (kills, collapses, pods, contract), then is added to your banked total, which counts up from what you had before the raid to the new total. On a death, the raid scrap counts down to zero and is marked lost.
   - **Contract:** done or failed, with its progress (for example "Bring it down: 1 of 2 spans").
   - **Sector condition:** the one this level had.
   - **Chart:** one bar pair per wave (damage dealt and damage taken) with a line for scrap picked up; in co-op each player has their own colour.
@@ -614,7 +611,6 @@ Direction: synthwave and retrowave. Music uses analog-style synth bass, gated re
 | Boss layer | Waves 3 and 5 while the boss is alive | Combat loop plus a lead and harder drums |
 | Warden theme | Level 5, wave 5 | Its own track: the main theme slowed and heavy, rising a step each time a leg breaks |
 | Breather | The 3 s between waves | Drums drop out, pads swell |
-| Overtime layer | The Overtime wave | Combat loop doubled in tempo with a siren lead; ends in the extract sting |
 | Extract sting | Extraction | Short rising major-key sting |
 | Climb over sting | Every mech destroyed | Short falling minor-key sting into silence |
 | Victory theme | Victory screen | Full anthem version of the main theme |
@@ -632,10 +628,10 @@ Direction: synthwave and retrowave. Music uses analog-style synth bass, gated re
 | World | Block hit and break; chunk break; collapse creak and impact; pillar down; container topple |
 | Pods | Pod countdown and landing; Field repair, Overclock; enemy took a pod; Scrap cache burst; Strike beacon whistle |
 | Scrap | Scrap pickup |
-| Match | Wave start, boss wave, wave clear; extract, climb over, victory; contract complete; Overtime called; report count-up ticks; multi-kill stings (four rising stings, DEVASTATING the biggest) |
+| Match | Wave start, boss wave, wave clear; extract, climb over, victory; contract complete; report count-up ticks; multi-kill stings (four rising stings, DEVASTATING the biggest) |
 | Interface | Button, buy part, upgrade weapon, repair, can't afford |
 
-**Cockpit voice:** a short, dry synthesized voice, mixed like a warning. Ten lines: "Heat critical" (80 heat), "Redline", "Armor critical" (35%), "Pod inbound", "Pod lost" (an enemy took one), "Sniper on the roof" (boss lands), "Span unstable" (a pillar holding a span has lost a chunk), "Charge planted" (Wrecker), "Contract complete" and "Overtime". It never speaks more than once every 3 s, and warnings win.
+**Cockpit voice:** a short, dry synthesized voice, mixed like a warning. Nine lines: "Heat critical" (80 heat), "Redline", "Armor critical" (35%), "Pod inbound", "Pod lost" (an enemy took one), "Sniper on the roof" (boss lands), "Span unstable" (a pillar holding a span has lost a chunk), "Charge planted" (Wrecker) and "Contract complete". It never speaks more than once every 3 s, and warnings win.
 
 ## Glossary
 
@@ -657,7 +653,7 @@ Direction: synthwave and retrowave. Music uses analog-style synth bass, gated re
 | Contract | A level's optional goal for bonus scrap |
 | Drop pod | A one-use boost that lands during a wave |
 | Elite | A gold-trimmed enemy with double health, in waves 3 and 5 from level 1 |
-| Extract | Ending a raid once the extraction zone is charged (or Overtime is cleared); every living mech goes and banks its raid scrap; cubes left on the floor are lost |
+| Extract | Ending a raid once the extraction zone is charged; every living mech goes and banks its raid scrap; cubes left on the floor are lost |
 | Extraction point | The far point on the podium where wave 5 is started and the team extracts; its zone is the 16 m ring around it || Kill credit | Which mech a kill counts for |
 | Level | The climb step a raid plays at; sets enemy counts, health, damage, scrap and the new enemy |
 | Lockout | The 3 s after heat reaches 100 |
@@ -665,7 +661,6 @@ Direction: synthwave and retrowave. Music uses analog-style synth bass, gated re
 | Multi-kill | Two or more kills credited to one mech within 1.5 s |
 | Netsight | The overlay map where the mech casts its abilities at the cursor |
 | Netsight ability | One of Blackout, Decoy, Supply or Trace; picked into the hand and upgraded in the garage (Trace is always on R) |
-| Overtime | The optional sixth wave, called when the extraction zone is charged |
 | Perch | A roof edge the sniper stands on |
 | Ping | The crew marker: a labelled mark any pilot drops with the middle mouse button; changes nothing in play |
 | Raid | One run through a district: five waves at one level |

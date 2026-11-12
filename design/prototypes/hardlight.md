@@ -32,7 +32,7 @@ The GDD's numbers are design units; Hardlight scales them in one file, `Hardligh
 - Five bands from the Undercity up to the podium plaza; wave N lands in band N, 60 to 100 m from the mechs along the nav path. Wave 1 lands in sight of the insertion.
 - Checks every district passes: a walk from insertion to podium, at least 75% of the street in a clear square for two mechs, a clear arena at the top.
 - The extraction point (GDD-D101) is the Route's end on the podium's far corner (`RaidLevel.Extract`), in the 36 m reserve that used to hold the helipad: a 16 m ring painted on its clear floor (12 m until kr0's 2026-11-11 play) and four short cyan posts just outside the ring (plain look; the beacon column is the view's). It is at least 0.7 of the longer side (400 m) from the insertion, and at least 0.5 from the Deeper insertion, for seeds 1 to 50 (tests).
-- After wave 4: the approach trickle drops a drone 40 to 80 m ahead along the Route every 8 s (at most 3 alive, one more a drop per 30 s waited) and a trail of 3 to 5 scrap cubes lies on each Route point ahead. Wave 5's boss or Elite lands on the point's node, the rest 40 to 80 m around it; the charge trickle lands 30 to 60 m from the point every 6 s (at most 6 alive, one more a drop per 20 s, a walker joins from 30 s). Overtime lands around the point too. The Wave5Elsewhere twist (saved id kept) now moves wave 4 to the deck.
+- After wave 4: the approach trickle drops a drone 40 to 80 m ahead along the Route every 8 s (at most 3 alive, one more a drop per 30 s waited) and a trail of 3 to 5 scrap cubes lies on each Route point ahead. Wave 5's boss or Elite lands on the point's node, the rest 40 to 80 m around it; the charge trickle lands 30 to 60 m from the point every 8 s (at most 4 alive, one more a drop per 20 s, a walker joins from 30 s; GDD-D102, was 6 s and 6). The Wave5Elsewhere twist (saved id kept) now moves wave 4 to the deck.
 
 ## Controls (default keyboard and mouse)
 
@@ -52,7 +52,6 @@ The GDD's numbers are design units; Hardlight scales them in one file, `Hardligh
 | Esc | Pause (single-player; co-op shows it and keeps running) or close the map. The pause shows the shared contract (name, what to do, progress, pay, done), level, condition, twist, seed and the fitted parts' keys |
 | E (hold) | At the extraction point after wave 4: hold 2 s inside the 16 m zone (standing within 12 m of its floor, or in the air over it up to 24 m) to drop wave 5 and its boss there (GDD-D101); a let-go or a step outside starts it over |
 | Enter / R | Main button of an overlay; at 100% charge, extract |
-| F | At 100% charge, call Overtime (every living pilot votes in co-op) |
 
 ## Camera and settings
 
