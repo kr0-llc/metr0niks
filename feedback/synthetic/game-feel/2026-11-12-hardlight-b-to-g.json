@@ -1,0 +1,208 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-12-hardlight-b-to-g",
+  "date": "2026-11-12",
+  "mode": "build",
+  "brief": {
+    "change_ref": "design/plans/2026-11-08-hardlight-plan.md#b-to-g",
+    "budget": { "max_findings": 8 }
+  },
+  "inputs_read": [
+    { "path": "design/plans/2026-11-08-hardlight-plan.md" },
+    { "path": "feedback/synthetic/qa/2026-11-11-hardlight-b-to-f.md" },
+    { "path": "tuning-runs/2026-11-11-d-extract-rate.jsonl" },
+    { "path": "unity/Assets/Core/Profile/RulesProfile.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/HlTune.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/HlHud.cs" },
+    { "path": "tools/schemas/README.md" }
+  ],
+  "verdict": "concerns",
+  "summary": "Concerns, no block, and every verdict rests on code and bot numbers: no capture, no human play since kr0's four fixes. B concerns (ram 43 to 51%, target 40). C1 concerns (tips repeat until a first extract). D concerns (bots extract 0 of 24; fixes unmeasured; take the trickle 6 to 4 and 6 to 8 s, then re-sweep). D97 is not a punishment at 16 m. E concerns (mean 218 in range, casts 6.7 to 8.2 vs 4 to 6). G concerns (Tandem hold equals Perfect; the tell is stamp and sound, unverified).",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "D: extraction is unproven for any player, and the latest bot sweep predates the 16 m zone",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/2026-11-11-hardlight-b-to-f.md", "line": 7, "quote": "0 of 24 aces extract (6 plain ace, 18 zone ace), best charge 73%. Whether a human does better is the open question for kr0." },
+        { "path": "tuning-runs/2026-11-11-d-extract-rate.jsonl", "line": 1, "quote": "\"commit\":\"36e885b3\",\"test\":\"TheAutopilot_ExtractRate_Seeds1To20\",\"extracted\":0,\"of\":20" }
+      ],
+      "recommendation": "Not a block: the failures are bots, and kr0's four notes are fixed in code. But the 16 m zone, airborne counting and the trickle are in no sweep. Order: (1) apply TrickleCap 4 and TrickleEvery 8 (the playtester's deaths are orbs landing on a stand with no cover); (2) re-run zace seeds 4 to 21 and autopilot seeds 1 to 20 on current main; (3) target 30 to 50% for the ace, then kr0 plays one extraction by hand. Keep ChargeTime 60 s until step 2. The log: 4 of 20 before the review fixes, 0 of 20 at head, so that round made it harder.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "raid",
+        "beat": "wave 5 boss dead, charge 0 to 100% at the point",
+        "dimension": "fairness",
+        "risk": { "type": "frustration", "player_moment": "I won four waves and the boss, then died on the podium holding the ring with nothing in the bank." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "run": "autopilot before D review fixes", "extracted": "4 of 20" },
+          { "run": "autopilot head 36e885b3", "extracted": "0 of 20" },
+          { "run": "zone ace 18 seeds", "extracted": "0 of 18, best charge 73%" },
+          { "run": "target", "extracted": "30 to 50%" }
+        ],
+        "knobs": [
+          { "param": "RulesProfile.TrickleCap", "file": "unity/Assets/Core/Profile/RulesProfile.cs", "now": "6", "try": "4" },
+          { "param": "RulesProfile.TrickleEvery", "file": "unity/Assets/Core/Profile/RulesProfile.cs", "now": "6 s", "try": "8 s" },
+          { "param": "RulesProfile.ChargeTime", "file": "unity/Assets/Core/Profile/RulesProfile.cs", "now": "60 s", "try": "keep; 45 s only if the re-sweep stays under 30%" }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "D97 watch item: STILL drain during the charge prompts movement rather than punishing, if the ring is big enough to move in",
+      "evidence": [
+        { "path": "design/plans/2026-11-08-hardlight-plan.md", "line": 49, "quote": "Holding the zone counts as standing still, so the combo drains faster during the charge: a tuning watch item for game-feel and the sweep, not an exemption." },
+        { "path": "unity/Assets/Hardlight/Runtime/HlHud.cs", "line": 812, "quote": "StillText = \"STILL · DRAINS x2\"" }
+      ],
+      "recommendation": "Ruling: no exemption. Still needs under 6 m in 3 s; a 16 m radius lets a mover circle the ring and keep the combo, which the stand wants anyway (dodging orbs). Trickle kills pay half scrap, so the loss is small. The risk is the orange label nagging during the 2 s E hold, where standing still is the job: hide STILL while E is held in the zone. Re-judge from a capture of the charge.",
+      "routes_to": "implementer",
+      "proposed": true,
+      "details": {
+        "loop_level": "minute",
+        "beat": "charge phase, a partner at the edge, combo at x4",
+        "dimension": "agency",
+        "risk": { "type": "frustration", "player_moment": "I held the ring like the game asked and it told me I was being slow." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": [
+          { "measure": "combo timer", "moving": "16 s", "still": "8 s" },
+          { "measure": "still test", "value": "under 6 m in 3 s" },
+          { "measure": "ring radius", "was": "12 m", "now": "16 m" }
+        ],
+        "knobs": [
+          { "param": "STILL label during ActivateHold", "file": "unity/Assets/Hardlight/Runtime/HlHud.cs", "now": "orange whenever Still", "try": "hidden while E is held in the zone" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "G: Tandem hold equals a Perfect's hold, so the tell is the stamp and sound, unverified",
+      "evidence": [
+        { "path": "design/plans/2026-11-08-hardlight-plan.md", "line": 66, "quote": "the longest hit-stop the Feel caps allow (five frames) plus a lens punch" },
+        { "path": "unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs", "line": 147, "quote": "the loudest grade in the game, its own two-note chord, the full five-frame hold and the deepest lens punch (TandemFx)" }
+      ],
+      "recommendation": "Five frames at 60 fps is 83 ms; a Perfect is about the same, so the hold alone will not separate them. Fine only if the two-colour stamp, the chord and the tether carry it. The plan's criterion is a muted capture. If it fails, add hold frames or a 0.15 s slow-down on the Tandem, not a longer Perfect.",
+      "routes_to": "juicer",
+      "proposed": true,
+      "details": {
+        "loop_level": "second",
+        "beat": "partner Perfect then mine within 1.5 s on the same walker",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "I could not tell the Tandem from a good Perfect, so I stopped trying to chain." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "cue": "Tandem hit-stop", "frames": 5 },
+          { "cue": "Perfect hit-stop", "frames": "about 5" },
+          { "cue": "Tandem window", "value": "1.5 s" }
+        ],
+        "knobs": [
+          { "param": "Tandem hold", "file": "unity/Assets/Hardlight/Runtime/Feel/TandemFx.cs", "now": "5 frames", "try": "7 frames or a 0.15 s slow-down, only if a muted capture fails" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "B: walker ram is still 43 to 51% of damage; telegraphed but it costs dashes",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/2026-11-11-hardlight-b-to-f.md", "line": 24, "quote": "walker-ram share: 51% on the plain ace, seeds 4 to 9 (350.5 of 692.5); 47% whole raid and 43% for waves 1 to 4 only" }
+      ],
+      "recommendation": "Readable (dodgeable share about 1.0) but the cost is dash cooldown, so it reads as attrition, not a skill test. Try WalkerTell 0.5 to 0.6 before cutting damage; target 35 to 40%. No capture of the tells exists.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "minute",
+        "beat": "waves 1 to 4, walker closes",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I see the ram coming, dash, and the next one is already there." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "HlTune.WalkerTell", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "0.5", "try": "0.6" },
+          { "param": "HlTune.WalkerDmg", "file": "unity/Assets/Hardlight/Sim/HlTune.cs", "now": "22", "try": "18 if share stays over 40%" }
+        ],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "C1: tips repeat every raid until a first extract that the player may never reach",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/2026-11-11-hardlight-b-to-f.md", "line": 25, "quote": "a player who never extracts sees the Move and Fire cards in every raid." },
+        { "path": "design/plans/2026-11-08-hardlight-plan.md", "line": 43, "quote": "I never read the same tip twice" }
+      ],
+      "recommendation": "Breaks the Player moment for anyone stuck on extraction. Cap the six cards by raids shown (three), not by the first extract. The rookie gate (6 of 6 reach wave 2) is met on paper. Cards off the crosshair is by construction, not seen.",
+      "routes_to": "implementer",
+      "proposed": true,
+      "details": {
+        "loop_level": "campaign",
+        "beat": "raids 2 to 5 of a player who has not extracted",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "It told me how to move again. I know how to move." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "first-raid cards end condition", "file": "unity/Assets/Hardlight/Runtime/FirstRaidTip.cs", "now": "first extract (hl.firstExtractDone)", "try": "after 3 raids shown, or first extract, whichever first" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "low",
+      "title": "E: Bandwidth total in range, casts a little high",
+      "evidence": [
+        { "path": "feedback/synthetic/qa/2026-11-11-hardlight-b-to-f.md", "line": 27, "quote": "plain ace earns 172 to 281, mean 218 (target 200 to 280: 2 of 6 inside, 3 under, 1 over by 1); zone ace mean 183" }
+      ],
+      "recommendation": "Mean 218 is fine; 3 of 6 under 200 is the bot dying early. Casts 6.7 to 8.2 are Ping-heavy, so Ping inflates a count meant for powers. Count Trace casts alone before touching gains; no change now.",
+      "routes_to": "verifier",
+      "proposed": true,
+      "details": {
+        "loop_level": "raid",
+        "beat": "whole raid hand cadence",
+        "dimension": "reward_cadence",
+        "risk": { "type": "disengagement", "player_moment": "I cast Ping all the time and Trace never, the hand feels like a cooldown." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "curve": [
+          { "measure": "Bandwidth per raid, plain ace", "value": "172 to 281, mean 218" },
+          { "measure": "casts per raid", "value": "6.7 to 8.2, target 4 to 6" }
+        ],
+        "knobs": [],
+        "basis": "sweep"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "D: kr0's four fixes read as right in code, none is seen or felt",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Sim/HlTune.cs", "line": 165, "quote": "public const float ZoneRadius = 16f;       // the zone: a ring of 16 m around the point" },
+        { "path": "unity/Assets/Hardlight/Runtime/DistrictView.Extract.cs", "line": 87, "quote": "wall.position = p; wall.localScale = new Vector3(HlTune.ZoneRadius, WallHeight, HlTune.ZoneRadius);" }
+      ],
+      "recommendation": "Sim and view share one radius constant, the edge line sits 0.3 m inside the sim edge so it is honest, and a wall answers 'make the bubble more obvious'. Whether it is obvious, and whether the 0.06 s Netsight cut removes the jerkiness, needs a capture or a kr0 play. Ask kr0 for a yes/no on both after the next build.",
+      "routes_to": "verifier",
+      "proposed": true,
+      "details": {
+        "loop_level": "minute",
+        "beat": "arrive at the point, hold E, charge, tab Netsight",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I could not see where the ring ended and the timer stopped when I stepped out." },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "Any capture or hands-on play of B tells, C1 cards, the zone wall, Netsight cut, Tandem stamp, spectate camera or revive cues: none exists.",
+    "Revive pricing and spectate feel (G) beyond the plan text.",
+    "Levels 3 and 5 (the playtester ran level 1 only).",
+    "The crate item lost on death (F and D clash) is the playtester's rule question for kr0, not ruled here.",
+    "npm run rag:context and node tests/crew/report-check.mjs were not run: this agent has no Bash."
+  ]
+}
