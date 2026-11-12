@@ -371,5 +371,45 @@ namespace Hardlight.Tests
             }
             finally { Object.DestroyImmediate(g.gameObject); }
         }
+
+        // ---- the cards stop after three raids on the device
+
+        [Test]
+        public void TheCards_ShowInRaidsOneToThree_NotInRaidFour()
+        {
+            for (int n = 1; n <= 3; n++)
+            {
+                var s = Seq(done: !FirstRaidTip.RaidStarted());
+                Assert.AreEqual(TipId.Move, s.CurrentId, "raid " + n + " shows the cards");
+            }
+            var four = Seq(done: !FirstRaidTip.RaidStarted());
+            Assert.IsNull(four.CurrentId, "raid 4 shows no card"); Assert.AreEqual(4, FirstRaidTip.Raids);
+        }
+
+        [Test]
+        public void ResetTips_BringsTheCardsBack_AfterTheThirdRaid()
+        {
+            for (int n = 0; n < 4; n++) FirstRaidTip.RaidStarted();
+            TipSettings.ResetSeen();
+            Assert.AreEqual(0, FirstRaidTip.Raids);
+            Assert.IsTrue(FirstRaidTip.RaidStarted(), "raid 1 again shows the cards");
+        }
+
+        [Test]
+        public void AfterTheFirstExtract_TheCardsStayOff_EvenInRaidOne()
+        {
+            FirstRaidTip.MarkDone();
+            Assert.IsFalse(FirstRaidTip.RaidStarted());
+        }
+
+        [Test]
+        public void TheStillLabel_HidesWhileHoldingE_ButTheDrainStaysFast()
+        {
+            var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1, null);
+            var m = r.Mechs[0]; m.Combo = 3; m.Still = true; m.ActivateT = 0f;
+            Assert.IsTrue(ExtractHud.StillLabel(m), "standing still with a combo: label");
+            m.ActivateT = 0.5f;
+            Assert.IsTrue(ExtractHud.ComboDrainFast(m), "the bar still drains fast"); Assert.IsFalse(ExtractHud.StillLabel(m), "no label while holding E");
+        }
     }
 }

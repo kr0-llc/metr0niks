@@ -33,12 +33,12 @@ namespace Hardlight.Runtime
         }
 
         /// "Reset tips" in the pause: every moment tip can show once more. Leaves the Show switch alone.
-        public static void ResetSeen() { PlayerPrefs.DeleteKey(SeenKey); PlayerPrefs.Save(); ResetCount++; }
+        public static void ResetSeen() { PlayerPrefs.DeleteKey(SeenKey); FirstRaidTip.ResetRaids(); PlayerPrefs.Save(); ResetCount++; }
 
         /// Bumped by every ResetSeen: a running raid's HUD compares it and clears its own copy of the seen set.
         public static int ResetCount { get; private set; }
 
         /// For tests: back to the defaults (tips on, nothing seen).
-        public static void ResetAll() { PlayerPrefs.DeleteKey(ShowKey); PlayerPrefs.DeleteKey(SeenKey); }
+        public static void ResetAll() { PlayerPrefs.DeleteKey(ShowKey); PlayerPrefs.DeleteKey(SeenKey); FirstRaidTip.ResetRaids(); }
     }
 }

@@ -14,7 +14,14 @@ namespace Hardlight.Runtime
         public const string Key = "hl.firstExtractDone";
         public static bool Done => PlayerPrefs.GetInt(Key, 0) == 1;
         public static void MarkDone() { PlayerPrefs.SetInt(Key, 1); PlayerPrefs.Save(); }
-        public static void Reset() { PlayerPrefs.DeleteKey(Key); }
+        public static void Reset() { PlayerPrefs.DeleteKey(Key); ResetRaids(); }
+
+        /// The six first-raid cards show in the first CardRaids raids started on this device, or until the first extract. hl.tips.raids counts the raids started.
+        public const string RaidsKey = "hl.tips.raids"; public const int CardRaids = 3;
+        public static int Raids => PlayerPrefs.GetInt(RaidsKey, 0);
+        /// Counts a raid as started; returns true while the cards still show for it (raid 1 to CardRaids, first extract not done).
+        public static bool RaidStarted() { int n = Raids + 1; PlayerPrefs.SetInt(RaidsKey, n); PlayerPrefs.Save(); return !Done && n <= CardRaids; }
+        public static void ResetRaids() { PlayerPrefs.DeleteKey(RaidsKey); }
     }
 
     // Every tip string that depends on workstream D (the extraction zone, GDD-D101) lives here, so switching is one line.

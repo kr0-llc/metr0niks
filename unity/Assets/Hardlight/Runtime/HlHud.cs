@@ -341,8 +341,9 @@ namespace Hardlight.Runtime
             comboDrain.fillAmount = ExtractHud.ComboFill(m, r.Rules, alpha * FixedClock.Dt);
             bool fast = ExtractHud.ComboDrainFast(m);
             comboDrain.color = ExtractHud.DrainColour(fast);
-            if (comboStill.gameObject.activeSelf != fast) comboStill.gameObject.SetActive(fast);
-            if (fast) comboStill.rectTransform.localScale = Vector3.one * (Hardlight.Runtime.Feel.FeelSettings.Reduced ? 1f : 1f + 0.06f * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI * 1.5f));
+            bool label = ExtractHud.StillLabel(m);       // hidden while holding E: standing still is the job then
+            if (comboStill.gameObject.activeSelf != label) comboStill.gameObject.SetActive(label);
+            if (label) comboStill.rectTransform.localScale = Vector3.one * (Hardlight.Runtime.Feel.FeelSettings.Reduced ? 1f : 1f + 0.06f * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI * 1.5f));
         }
 
         // The extraction strip, its sub line, the edge arrow toward the point and the hold ring. The strings are built only when the int key
@@ -609,7 +610,7 @@ namespace Hardlight.Runtime
         public void TipsFor(Raid r, int idx)
         {
             if (ReferenceEquals(r, tipRaid) || r == null || r.Mechs.Count == 0) return;
-            tipRaid = r; tips = new TipSequence(r.Mechs[Mathf.Clamp(idx, 0, r.Mechs.Count - 1)].Loadout, idx, TipSettings.Show, FirstRaidTip.Done, TipSettings.SeenSet(), TipSettings.MarkSeen);
+            tipRaid = r; tips = new TipSequence(r.Mechs[Mathf.Clamp(idx, 0, r.Mechs.Count - 1)].Loadout, idx, TipSettings.Show, !FirstRaidTip.RaidStarted(), TipSettings.SeenSet(), TipSettings.MarkSeen);
             tipLastSet = false; tipMapWas = false; tipResets = TipSettings.ResetCount;
         }
 
@@ -882,6 +883,8 @@ namespace Hardlight.Runtime
         }
 
         public static bool ComboDrainFast(Mech m) => m.Still && m.Combo > 1;
+        /// The orange STILL label shows when the drain is fast, except while the mech holds E to activate the boss (ActivateT > 0).
+        public static bool StillLabel(Mech m) => ComboDrainFast(m) && m.ActivateT <= 0;
         public static Color DrainColour(bool fast) => fast ? PInk.Orange : Color.white;
     }
 }
