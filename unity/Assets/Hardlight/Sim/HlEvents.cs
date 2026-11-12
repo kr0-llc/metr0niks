@@ -117,9 +117,9 @@ namespace Hardlight.Sim
         CrateOpened,     // A mech, B item code (1..N a part, 100 Supply, 101 third slot: SalvageRules); X..Z
         CrateLost,       // A crate id; X..Z (the raid ended with it unopened)
         // ---- the extraction point (GDD-D101); appended at the end, never renumber
-        ExtractOpen,     // wave 4 is clear: the point lights. X..Z the point; V the zone radius
-        ActivateHold,    // A mech, B 1 holding / 0 let go or left the zone; V the hold share 0 to 1 (on the first tick, every 0.25 s, and on a let-go)
-        Activated,       // A mech: the hold is complete, wave 5 drops on the point; X..Z the point
+        ExtractOpen,     // wave 4 is clear: the uplink terminal lights (no zone yet, GDD-D103). X..Z the point; V the zone's full radius
+        ActivateHold,    // A mech, B 1 holding / 0 let go or left the terminal's reach; V the hold share 0 to 1 (on the first tick, every 0.25 s, and on a let-go)
+        Activated,       // A mech: the hold is complete, wave 5 drops on the point and the zone starts to grow; X..Z the point; V the growth seconds
         ChargeStart,     // wave 5's boss (or Elite) is down: the zone starts charging; X..Z the point
         ChargeTick,      // V percent 0 to 100, B mechs inside, A living mechs; once a second and when B changes
         ChargeDone,      // 100%: the Extract prompt opens
@@ -129,6 +129,8 @@ namespace Hardlight.Sim
         Revived,         // A the revived mech, B the payer; X..Z where it stands up; V the price paid (at the clear of waves 1 to 4)
         ReviveShort,     // A the down mech, B the living mech with the most scrap (-1 none); V the price; X the scrap that mech holds (the partner stays down)
         Tandem,          // A enemy, B the chaining mech; X..Z the enemy's centre; V the chained hit's damage; X2 the anchoring mech (the partner whose Perfect came first)
+        // ---- the uplink terminal and the growing zone (GDD-D103); appended at the end, never renumber
+        ZoneGrown,       // the zone has grown out of the terminal to its full radius (ZoneGrowTime after Activated); X..Z the point; V the radius
     }
 
     public struct HlEvent

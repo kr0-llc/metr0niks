@@ -3,13 +3,15 @@ using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
-    // Where a raid stands on its way out (GDD-D101). Waves: waves 1 to 4. Approach: wave 4 is clear, the point is lit, the approach trickle
-    // drops ahead and wave 5 waits for a pilot to hold Use in the zone. Boss: wave 5 is down on the point. Charge: its boss (or Elite) is dead
-    // and the zone fills while living mechs stand in it. Choose: 100%, the Extract prompt (GDD-D102: Overtime is gone).
+    // Where a raid stands on its way out (GDD-D101, D103). Waves: waves 1 to 4. Approach: wave 4 is clear, the uplink terminal is lit, the approach
+    // trickle drops ahead and wave 5 waits for a pilot to hold Use at the terminal. Boss: wave 5 is down on the point and the zone grows out of
+    // the terminal. Charge: its boss (or Elite) is dead and the zone fills while living mechs stand in it. Choose: 100%, the Extract prompt
+    // (GDD-D102: Overtime is gone).
     public enum ExtractPhase : byte { Waves, Approach, Boss, Charge, Choose }
 
-    // GDD-D101: activate the boss, then hold the extraction zone. The point is the Route's end (RaidLevel.Extract); its zone is a ring of
-    // HlTune.ZoneRadius. Every random draw here comes from the raid Rng, in tick order.
+    // GDD-D101: activate the boss, then hold the extraction zone. The point is the Route's end (RaidLevel.Extract), where the uplink terminal
+    // stands (GDD-D103): no zone exists until a mech activates the terminal; then the zone grows from 0 to HlTune.ZoneRadius over ZoneGrowTime.
+    // Every random draw here comes from the raid Rng, in tick order.
     public sealed partial class Raid
     {
         public ExtractPhase Phase;
@@ -28,13 +30,42 @@ namespace Hardlight.Sim
         public float ExtractY => Level.Extract[1];
         public float ExtractZ => Level.Extract[2];
 
-        /// <summary>True when the mech is in the extraction zone: within ZoneRadius of the point, and standing within ZoneHeight of its floor or
-        /// in the air over the ring up to ZoneAirCeiling (a jump, jet or air dash keeps the charge and the E hold going; a deck far above does not count).</summary>
+        /// <summary>The zone's radius now (GDD-D103): 0 before the activation, growing from 0 to ZoneRadius over ZoneGrowTime from the
+        /// activation tick, the full ZoneRadius from the charge on (it is always full by the time the charge starts).</summary>
+        public float ZoneR
+        {
+            get
+            {
+                switch (Phase)
+                {
+                    case ExtractPhase.Waves: case ExtractPhase.Approach: return 0f;
+                    case ExtractPhase.Boss: return HlTune.ZoneRadius * ZoneGrowth;
+                    default: return HlTune.ZoneRadius;
+                }
+            }
+        }
+
+        /// <summary>How far the zone has grown, 0 to 1: the activation tick is 0, ZoneGrowTime after it is 1.</summary>
+        public float ZoneGrowth => Phase < ExtractPhase.Boss ? 0f : Phase > ExtractPhase.Boss ? 1f : Math.Min(1f, (Tick - PhaseTick) * FixedClock.Dt / HlTune.ZoneGrowTime);
+
+        /// <summary>True when the mech is in the extraction zone: within the zone's radius now (ZoneR) of the point, and standing within ZoneHeight of
+        /// its floor or in the air over the ring up to ZoneAirCeiling (a jump, jet or air dash keeps the charge going; a deck far above does not count).</summary>
         public bool InZone(Mech q)
         {
-            if (q.Dead || Dist2(q.X, q.Z, ExtractX, ExtractZ) > HlTune.ZoneRadius * HlTune.ZoneRadius) return false;
+            float zr = ZoneR;
+            if (q.Dead || zr <= 0f || Dist2(q.X, q.Z, ExtractX, ExtractZ) > zr * zr) return false;
             float up = q.Y - ExtractY;
             return up >= -HlTune.ZoneHeight && up <= (q.Grounded ? HlTune.ZoneHeight : HlTune.ZoneAirCeiling);
+        }
+
+        /// <summary>True when the living mech can reach the uplink terminal (GDD-D103): within TerminalReach of it on the floor plan, and standing
+        /// within TerminalReachUp of its floor or in the air over it up to ZoneAirCeiling (a jump or jet keeps the E hold going, as in the zone).
+        /// Only a mech in reach can hold E to activate it.</summary>
+        public bool InReach(Mech q)
+        {
+            if (q.Dead || Dist2(q.X, q.Z, ExtractX, ExtractZ) > HlTune.TerminalReach * HlTune.TerminalReach) return false;
+            float up = q.Y - ExtractY;
+            return up >= -HlTune.TerminalReachUp && up <= (q.Grounded ? HlTune.TerminalReachUp : HlTune.ZoneAirCeiling);
         }
 
         /// <summary>Living mechs in the zone now (the HUD's "2/2 IN ZONE").</summary>
@@ -60,10 +91,11 @@ namespace Hardlight.Sim
                 updateActivation(dt, inputs);
                 if (Phase == ExtractPhase.Approach) approachTrickle(dt);
             }
+            else if (Phase == ExtractPhase.Boss && Tick - PhaseTick == Ticks(HlTune.ZoneGrowTime)) Emit(HlEv.ZoneGrown, 0, 0, ExtractX, ExtractY, ExtractZ, HlTune.ZoneRadius);
             else if (Phase == ExtractPhase.Charge && Tick > PhaseTick) updateCharge(dt);
         }
 
-        // Wave 4 is clear: the point lights, a trail of scrap runs from the mech nearest it along the Route, and the approach trickle starts.
+        // Wave 4 is clear: the terminal lights (no zone yet), a trail of scrap runs from the mech nearest it along the Route, and the approach trickle starts.
         // The revive check (G) runs here, before the point lights: the wave-4 clear is the last one that revives.
         void openExtract()
         {
@@ -96,13 +128,14 @@ namespace Hardlight.Sim
             }
         }
 
-        // A living mech in the zone holding Use for ActivateHold without a break starts wave 5; a let-go or a step outside starts the count over.
+        // A living mech in reach of the terminal holding Use for ActivateHold without a break starts wave 5 (GDD-D103); a let-go or a step out of
+        // reach starts the count over.
         void updateActivation(float dt, PilotInput[] inputs)
         {
             for (int i = 0; i < Mechs.Count; i++)
             {
                 var q = Mechs[i];
-                bool use = !q.Dead && inputs != null && i < inputs.Length && inputs[i].Using && InZone(q);
+                bool use = !q.Dead && inputs != null && i < inputs.Length && inputs[i].Using && InReach(q);
                 if (use)
                 {
                     bool first = q.ActivateT <= 0;
@@ -116,9 +149,9 @@ namespace Hardlight.Sim
 
         void activate(Mech q)
         {
-            Phase = ExtractPhase.Boss; ChargeBossId = 0;
+            Phase = ExtractPhase.Boss; ChargeBossId = 0; PhaseTick = Tick;   // the zone grows from this tick (ZoneGrowth)
             foreach (var m in Mechs) m.ActivateT = 0;
-            Emit(HlEv.Activated, q.Idx, 0, ExtractX, ExtractY, ExtractZ);
+            Emit(HlEv.Activated, q.Idx, 0, ExtractX, ExtractY, ExtractZ, HlTune.ZoneGrowTime);
             beginWave(Rules.Waves.Length);
         }
 
@@ -160,7 +193,8 @@ namespace Hardlight.Sim
             dropTrickle(true, 1 + step + (walker ? 1 : 0), Rules.TrickleCap, walker);
         }
 
-        // Up to n enemies (the first a walker when asked), never past cap living trickle enemies. Approach: ahead along the Route; charge: TrickleLo to TrickleHi from the point.
+        // Up to n enemies (the first a walker when asked), never past cap living trickle enemies. Approach: ahead along the Route; charge: TrickleLo to
+        // TrickleHi from the terminal, outside the full zone (GDD-D103).
         void dropTrickle(bool charge, int n, int cap, bool walker)
         {
             int living = 0;
@@ -168,7 +202,7 @@ namespace Hardlight.Sim
             for (int k = 0; k < n && living < cap; k++)
             {
                 bool w = walker && k == 0;
-                int node = charge ? pickAround(HlTune.TrickleLo, HlTune.TrickleHi, w) : pickTrickle();
+                int node = charge ? pickOutside(HlTune.TrickleLo, HlTune.TrickleHi, w) : pickTrickle();
                 if (node < 0) break;
                 var e = dropIn(w ? EnemyKind.Walker : EnemyKind.Drone, false, Nav.NX[node], Nav.NZ[node], Nav.NY[node]);
                 e.Trickle = true; living++;
@@ -191,6 +225,14 @@ namespace Hardlight.Sim
                 cands.Add(n);
             }
             return cands.Count > 0 ? cands[Rng.Range(0, cands.Count)] : -1;
+        }
+
+        // A node lo to hi metres from the point (pickAround); with none, lo to hi x OutsideWiden: the near edge never moves, so a drop with lo past
+        // the zone's full radius never lands inside it (GDD-D103: the charge trickle and wave 5).
+        internal int pickOutside(float lo, float hi, bool walks)
+        {
+            int n = pickAround(lo, hi, walks);
+            return n >= 0 ? n : pickAround(lo, hi * HlTune.OutsideWiden, walks);
         }
 
         // The approach trickle: ApproachLo to ApproachHi metres along the Route ahead of the mech nearest the point, within ApproachLateral of the

@@ -211,7 +211,7 @@ namespace Hardlight.Runtime
             {
                 titleKey = key;
                 title = raid.Wave == 0 ? "NETSIGHT  ·  GET READY"
-                    : raid.Phase == ExtractPhase.Approach ? "NETSIGHT  ·  GET TO THE EXTRACTION POINT"
+                    : raid.Phase == ExtractPhase.Approach ? "NETSIGHT  ·  GET TO THE UPLINK NODE"
                     : raid.Phase == ExtractPhase.Charge ? "NETSIGHT  ·  HOLD THE ZONE"
                     : $"NETSIGHT  ·  WAVE {raid.Wave}/{RulesProfile.Default.Waves.Length}  ·  {left} LEFT";
             }
@@ -259,19 +259,23 @@ namespace Hardlight.Runtime
             }
         }
 
-        // ---- the extraction point on the map (GDD-D101): its zone as a cyan dashed ring, the Route from my mech to it as a dashed line,
-        // the beacon pictogram standing over it and a label with the distance (or the charge). From the point lighting to the end.
+        // ---- the extraction point on the map (GDD-D101, D103): the uplink terminal as a small dashed square (its reach) while it waits, then the
+        // zone as a cyan dashed ring growing with Raid.ZoneR; the Route from my mech to it as a dashed line, the beacon pictogram standing over
+        // it and a label with the distance (or the charge). From the point lighting to the end.
         public static readonly Color ExtractColour = new Color(0.27f, 0.88f, 1f);
         public const float PictoHeight = 18f, PictoSize = 12f;
         SpriteRenderer picto; int extractKey = int.MinValue; string extractLabel = "";
         public bool ExtractDrawn { get; private set; }
+        /// The zone ring's radius as last drawn (0: the terminal's square, no zone yet).
+        public float ZoneRingDrawn { get; private set; }
 
         /// The map's label over the point: the distance while it waits, the charge while it runs, READY at the prompt.
         public static string ExtractLabel(Raid r, Mech m)
         {
             if (r.Phase == ExtractPhase.Charge) return $"EXTRACTION  ·  {ExtractHud.Percent(r.Charge)}%";
             if (r.Phase >= ExtractPhase.Choose) return "EXTRACTION  ·  READY";
-            return $"EXTRACTION  ·  {ExtractHud.Metres(r, m):0} m";
+            if (r.Phase == ExtractPhase.Boss) return "UPLINK  ·  HACKED";
+            return $"UPLINK  ·  {ExtractHud.Metres(r, m):0} m";
         }
 
         void DrawExtract(Camera cam, float phase)
@@ -280,9 +284,11 @@ namespace Hardlight.Runtime
             if (picto != null && picto.gameObject.activeSelf != ExtractDrawn) picto.gameObject.SetActive(ExtractDrawn);
             if (!ExtractDrawn) return;
             var p = new Vector3(raid.ExtractX, raid.ExtractY + 0.9f, raid.ExtractZ);
-            Dash(ExtractColour).Ring(p, HlTune.ZoneRadius, DashWidth * 1.4f, DashLen, DashGap, phase);
+            ZoneRingDrawn = raid.ZoneR;
+            if (ZoneRingDrawn > 0.01f) Dash(ExtractColour).Ring(p, ZoneRingDrawn, DashWidth * 1.4f, DashLen, DashGap, phase);
+            else Dash(ExtractColour).Square(p, HlTune.TerminalReach, DashWidth * 1.4f, 1.5f, 1f, phase);   // the terminal: its reach, no zone yet
             var m = LocalMech;
-            if (!m.Dead && !raid.InZone(m)) DrawRoute(m, phase);
+            if (!m.Dead && (raid.Phase == ExtractPhase.Approach ? !raid.InReach(m) : !raid.InZone(m))) DrawRoute(m, phase);
             if (picto == null)
             {
                 picto = new GameObject("extract pictogram").AddComponent<SpriteRenderer>();
@@ -291,7 +297,7 @@ namespace Hardlight.Runtime
             var at = p + Vector3.up * PictoHeight;
             picto.transform.position = at; picto.transform.rotation = cam.transform.rotation;
             picto.transform.localScale = Vector3.one * (PictoSize / Mathf.Max(0.01f, picto.sprite.bounds.size.x));
-            int key = raid.Phase == ExtractPhase.Charge ? 100000 + ExtractHud.Percent(raid.Charge) : raid.Phase >= ExtractPhase.Choose ? 200000 : Mathf.RoundToInt(ExtractHud.Metres(raid, m));
+            int key = raid.Phase == ExtractPhase.Charge ? 100000 + ExtractHud.Percent(raid.Charge) : raid.Phase >= ExtractPhase.Choose ? 200000 : raid.Phase == ExtractPhase.Boss ? 300000 : Mathf.RoundToInt(ExtractHud.Metres(raid, m));
             if (key != extractKey) { extractKey = key; extractLabel = ExtractLabel(raid, m); }
             Map.Label(at + Vector3.up * (PictoSize * 0.6f), extractLabel, ExtractColour);
         }

@@ -49,7 +49,8 @@ namespace Hardlight.Gen
         // the numbers stay because the nav (HlTune.NavClear, NavFoot) is sized for the 5 x 5, 7 to 8 cell walker and Bulwark (NavRules), and Clear is also a
         // generation input (glass at PodY + Clear), so changing it moves every district hash.
         public const int Clear = 11, Foot = 2, MaxDrop = 6;
-        public const int ExtractR = 16;              // the extraction zone: a ring of 16 m painted around the point (GDD-D101; kr0 2026-11-11, was 12)
+        public const int ExtractR = 30;              // the extraction zone's full radius: 30 m of clear floor around the point (GDD-D103, kr0 2026-11-12; was 16, 12 until 2026-11-11)
+        public const int TerminalPadR = 5;           // GDD-D103: the zone grows out of the uplink terminal, so no ring is painted; a 5 m ring marks the terminal's pad
 
         public static RaidLevel Generate(int seed, int v = 1)
         {
@@ -280,17 +281,16 @@ namespace Hardlight.Gen
                 AddMark(MarkKind.Vault, vx - 1, PodY, pc);
                 reserved.Add(new[] { vx, vz, vS, vS });
 
-                // The extraction point (GDD-D101): the 36 m reserve keeps its floor clear; a 16 m ring is painted around its centre and four short
-                // posts in the Krew's cyan stand just outside the ring at the compass points (plain look; the beacon column is drawn by the view).
-                int pS = 36, padZ = insertSt == streets[0] ? D - pS - 6 : 6, padX = L - pS - 4;
-                int ecx = padX + pS / 2, ecz = padZ + pS / 2, rIn = (2 * ExtractR - 1) * (2 * ExtractR - 1), rOut = (2 * ExtractR + 1) * (2 * ExtractR + 1);
+                // The extraction point (GDD-D101, D103): a 2 x ExtractR + 4 m reserve (64 m; was the 36 m helipad) keeps the whole zone's floor clear;
+                // the uplink terminal stands on its centre (drawn by the view, no voxels), with a TerminalPadR ring painted round its foot (plain look).
+                int pS = 2 * ExtractR + 4, padZ = insertSt == streets[0] ? D - pS - 6 : 6, padX = L - pS - 4;
+                int ecx = padX + pS / 2, ecz = padZ + pS / 2, rIn = (2 * TerminalPadR - 1) * (2 * TerminalPadR - 1), rOut = (2 * TerminalPadR + 1) * (2 * TerminalPadR + 1);
                 for (int x = padX; x < padX + pS; x++)
                     for (int z = padZ; z < padZ + pS; z++)
                     {
                         int ddx = 2 * x + 1 - 2 * ecx, ddz = 2 * z + 1 - 2 * ecz, dd = ddx * ddx + ddz * ddz;   // twice the distance from the centre to the cell's middle, squared
                         if (dd >= rIn && dd < rOut) Box(x, PodY - 1, z, 1, 1, 1, Ink.PadPaint);
                     }
-                foreach (var c in new[] { new[] { ExtractR + 2, 0 }, new[] { -ExtractR - 3, 0 }, new[] { 0, ExtractR + 2 }, new[] { 0, -ExtractR - 3 } }) Box(ecx + c[0], PodY, ecz + c[1], 1, 3, 1, Ink.NeonCyan);
                 Lv.Extract = new[] { ecx, PodY, ecz };
                 AddMark(MarkKind.Extract, padX + pS / 2, PodY, padZ + pS / 2);
                 reserved.Add(new[] { padX - 2, padZ - 2, pS + 4, pS + 4 });

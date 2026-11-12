@@ -9,7 +9,8 @@ using UnityEngine.TestTools;
 
 namespace Hardlight.Tests
 {
-    // GDD-D101 through real device input: E held for 2 s inside the extraction zone starts wave 5 (the Player moment hangs on that hold).
+    // GDD-D101, D103 through real device input: E held for 2 s at the uplink terminal starts wave 5 and grows the zone out of it (the Player
+    // moment hangs on that hold); E held in the zone's footprint away from the terminal does nothing.
     public class ExtractPlayTests : InputTestFixture
     {
         Keyboard kb; HlGame game; HlRunner run;
@@ -41,16 +42,20 @@ namespace Hardlight.Tests
         }
 
         [UnityTest]
-        public IEnumerator HoldingE_InTheZone_StartsWave5()
+        public IEnumerator HoldingE_AtTheTerminal_StartsWave5_AndGrowsTheZone()
         {
             yield return Load();
             var raid = run.Raid; raid.Dev.God = true; raid.Dev.Freeze = true;
             raid.DevJumpWave(4); raid.Queue.Clear(); raid.ClearEnemies();
             yield return Ticks(raid, 2);
             Assert.AreEqual(ExtractPhase.Approach, raid.Phase, "wave 4 is clear");
-            raid.DevTeleport(raid.Mechs[0], raid.ExtractX, raid.ExtractZ);
+            raid.DevTeleport(raid.Mechs[0], raid.ExtractX + 1.5f, raid.ExtractZ);
             yield return Ticks(raid, 2);
-            Assert.IsTrue(raid.InZone(raid.Mechs[0]));
+            yield return null;   // the view ticks in LateUpdate
+            Assert.IsTrue(raid.InReach(raid.Mechs[0]), "at the terminal");
+            Assert.IsFalse(raid.InZone(raid.Mechs[0]), "no zone yet");
+            Assert.IsTrue(run.DistrictView.TerminalShown, "the terminal stands on the point");
+            Assert.IsFalse(run.DistrictView.ZoneShown, "no ring before the activation");
             Press(kb.eKey);
             yield return Ticks(raid, 60);
             Assert.AreEqual(ExtractPhase.Approach, raid.Phase, "one second is not enough");
@@ -59,6 +64,30 @@ namespace Hardlight.Tests
             Release(kb.eKey);
             Assert.AreEqual(ExtractPhase.Boss, raid.Phase, "two seconds of E started the boss");
             Assert.AreEqual(5, raid.Wave);
+            yield return Ticks(raid, 3 * 60);
+            yield return null;   // the view ticks in LateUpdate
+            Assert.That(raid.ZoneR, Is.InRange(HlTune.ZoneRadius * 0.4f, HlTune.ZoneRadius * 0.7f), "about half grown at 3 s");
+            Assert.AreEqual(raid.ZoneR, run.DistrictView.WallRadiusShown, 1f, "the wall follows the sim's growing radius");
+            yield return Ticks(raid, 4 * 60);
+            Assert.AreEqual(HlTune.ZoneRadius, raid.ZoneR, "grown");
+            HlGame.SaveDirOverride = null;
+        }
+
+        [UnityTest]
+        public IEnumerator HoldingE_InTheFootprint_AwayFromTheTerminal_DoesNothing()
+        {
+            yield return Load();
+            var raid = run.Raid; raid.Dev.God = true; raid.Dev.Freeze = true;
+            raid.DevJumpWave(4); raid.Queue.Clear(); raid.ClearEnemies();
+            yield return Ticks(raid, 2);
+            raid.DevTeleport(raid.Mechs[0], raid.ExtractX + 12f, raid.ExtractZ);
+            yield return Ticks(raid, 2);
+            Assert.IsFalse(raid.InReach(raid.Mechs[0]));
+            Press(kb.eKey);
+            yield return Ticks(raid, 150);
+            Release(kb.eKey);
+            Assert.AreEqual(ExtractPhase.Approach, raid.Phase, "E 12 m from the terminal does nothing");
+            Assert.AreEqual(0f, raid.Mechs[0].ActivateT);
             HlGame.SaveDirOverride = null;
         }
     }

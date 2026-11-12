@@ -77,19 +77,19 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheExtractCard_ComesWhenThePointLights_AndReadsGetToTheExtractionPoint()
+        public void TheExtractCard_ComesWhenThePointLights_AndReadsGetToTheUplinkNode()
         {
             var s = Seq(); Walk(s);
             Feed(s, HlEv.WaveCleared, 4); Assert.IsNull(s.CurrentId, "the wave-4 clear alone says nothing; the point lighting does");
-            Feed(s, HlEv.ExtractOpen); Assert.AreEqual("GET TO THE EXTRACTION POINT", s.Current);
+            Feed(s, HlEv.ExtractOpen); Assert.AreEqual("GET TO THE UPLINK NODE", s.Current);
         }
 
         [Test]
-        public void TheExtractCard_AtThePoint_ReadsHoldEStartTheBoss()
+        public void TheExtractCard_AtTheTerminal_ReadsHoldEAtTheTerminal()
         {
             var s = Seq(); Walk(s); Feed(s, HlEv.ExtractOpen);
-            s.AtPoint(true); Assert.AreEqual("HOLD E · START THE BOSS", s.Current);
-            s.AtPoint(false); Assert.AreEqual("GET TO THE EXTRACTION POINT", s.Current);
+            s.AtPoint(true); Assert.AreEqual("HOLD E AT THE TERMINAL", s.Current);
+            s.AtPoint(false); Assert.AreEqual("GET TO THE UPLINK NODE", s.Current);
         }
 
         [Test]
@@ -360,14 +360,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheBriefing_SaysClearFourWavesStartTheBossHoldTheZone()
+        public void TheBriefing_SaysClearFourWavesActivateTheUplinkHoldTheZone()
         {
             var g = new GameObject("game").AddComponent<HlGame>();
             try
             {
                 g.Campaign = new Campaign(CampaignSave.NewCampaign(7));
                 var b = BriefingScreen.Create(g); b.Show(true);
-                Assert.IsTrue(b.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("Clear four waves, start the boss at the far point, hold the zone to extract.")));
+                Assert.IsTrue(b.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("Clear four waves, activate the uplink at the far point, hold the zone to extract.")));
             }
             finally { Object.DestroyImmediate(g.gameObject); }
         }

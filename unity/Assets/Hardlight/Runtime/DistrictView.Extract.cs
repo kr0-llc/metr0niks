@@ -9,8 +9,9 @@ namespace Hardlight.Runtime
     // ring and a solid edge line on the floor, a fill arc that runs round the ring with Raid.Charge, and a low translucent wall at the edge
     // (kr0 2026-11-11: "make the extraction bubble be more obvious"). The wall is the pods' shader (Hardlight/PodBeacon) in its wall mode:
     // a soft rim, low alpha so it never hides an enemy, brighter while the local pilot is outside it, a slow breath while the charge is paused,
-    // and the charge filling it from the floor up. No strobes; reduced effects hold it still. HlFeel calls TickExtract each frame; it reads
-    // the raid only.
+    // and the charge filling it from the floor up. No strobes; reduced effects hold it still. GDD-D103: no zone before the activation (the
+    // terminal and the beacon only); then the ring, edge, fill arc and wall grow out of the terminal with the sim's Raid.ZoneR. HlFeel calls
+    // TickExtract each frame; it reads the raid only.
     public sealed partial class DistrictView
     {
         public const float BeaconHeight = 260f, BeaconWidth = 3.2f, BeaconWiden = 0.014f;   // metres; widened with distance so it reads across the district
@@ -30,7 +31,10 @@ namespace Hardlight.Runtime
         public bool WallShown => wall != null && wall.gameObject.activeSelf;
         public float FillShown => fillShown < 0 ? 0f : fillShown / (float)FillSegments;
         public float WallStrengthShown { get; private set; }
-        public float WallRadiusShown => wall == null ? 0f : wall.localScale.x;
+        public float WallRadiusShown => wall == null || !wall.gameObject.activeSelf ? 0f : wall.localScale.x;
+        public bool ZoneShown => zoneRing != null && zoneRing.gameObject.activeSelf;
+        /// The edge line's radius as drawn now (EdgeOuter scaled with the growing zone).
+        public float EdgeRadiusShown => edgeLine == null || !edgeLine.gameObject.activeSelf ? 0f : EdgeOuter * edgeLine.transform.localScale.x;
         /// Tests set the local pilot; in a raid it is the runner's LocalIdx (-1: ask the runner).
         public int LocalIdx = -1;
 
@@ -67,24 +71,30 @@ namespace Hardlight.Runtime
 
         public void TickExtract(Raid r, Camera cam, float t)
         {
+            TickTerminal(r);
             bool on = BeaconOn(r);
             if (!on)
             {
                 if (beacon != null && beacon.gameObject.activeSelf) ShowExtract(false);
+                if (zoneRing != null && zoneRing.gameObject.activeSelf) ShowZone(false);
                 fillShown = -1; extractRaid = r; return;
             }
             if (beacon == null) BuildExtract();
             if (!ReferenceEquals(r, extractRaid)) { extractRaid = r; fillShown = -1; }
             if (!beacon.gameObject.activeSelf) ShowExtract(true);
+            // the zone: none before the activation, then grown out of the terminal to the sim's radius now (GDD-D103)
+            float zr = r.ZoneR, k = zr / HlTune.ZoneRadius;
+            bool zoneOn = zr > 0.01f;
+            if (zoneRing.gameObject.activeSelf != zoneOn) ShowZone(zoneOn);
             var p = new Vector3(r.ExtractX, r.ExtractY, r.ExtractZ);
             float dist = cam != null ? Vector3.Distance(cam.transform.position, p) : 0f;
             float w = WidthAt(dist);
             beaconMat.SetFloat("_Base", p.y); beaconGhost.SetFloat("_Base", p.y);
             beacon.position = p + Vector3.up * (BeaconHeight * 0.5f); beacon.localScale = new Vector3(w, BeaconHeight * 0.5f, w);
-            zoneRing.position = p + Vector3.up * 0.12f; zoneRing.localScale = Vector3.one * (2f * HlTune.ZoneRadius / 0.99f);
-            fillArc.transform.position = p + Vector3.up * 0.08f;
-            edgeLine.transform.position = p + Vector3.up * 0.1f;
-            wall.position = p; wall.localScale = new Vector3(HlTune.ZoneRadius, WallHeight, HlTune.ZoneRadius);
+            zoneRing.position = p + Vector3.up * 0.12f; zoneRing.localScale = Vector3.one * (2f * Mathf.Max(0.01f, zr) / 0.99f);
+            fillArc.transform.position = p + Vector3.up * 0.08f; fillArc.transform.localScale = Vector3.one * Mathf.Max(0.001f, k);
+            edgeLine.transform.position = p + Vector3.up * 0.1f; edgeLine.transform.localScale = Vector3.one * Mathf.Max(0.001f, k);
+            wall.position = p; wall.localScale = new Vector3(Mathf.Max(0.01f, zr), WallHeight, Mathf.Max(0.01f, zr));
             bool calm = Feel.FeelSettings.Reduced;
             bool paused = ChargePaused(r);
             // the beacon: a slow breath (0.6 Hz, never a strobe); still in reduced effects; dim while the charge is paused
@@ -119,10 +129,11 @@ namespace Hardlight.Runtime
             return i >= 0 && i < r.Mechs.Count ? r.Mechs[i] : null;
         }
 
-        void ShowExtract(bool on)
+        void ShowExtract(bool on) => beacon.gameObject.SetActive(on);
+
+        void ShowZone(bool on)
         {
-            beacon.gameObject.SetActive(on); zoneRing.gameObject.SetActive(on); fillArc.gameObject.SetActive(on);
-            edgeLine.gameObject.SetActive(on); wall.gameObject.SetActive(on);
+            zoneRing.gameObject.SetActive(on); fillArc.gameObject.SetActive(on); edgeLine.gameObject.SetActive(on); wall.gameObject.SetActive(on);
         }
 
         void BuildExtract()

@@ -816,7 +816,7 @@ namespace Hardlight.Runtime
     // What the HUD says about the extraction point (GDD-D101) and the still combo (GDD-D97). Pure: reads the raid, the tests call it directly.
     public static class ExtractHud
     {
-        public const string HoldText = "HOLD E · START THE BOSS", PausedText = "PAUSED · NOBODY IN THE ZONE", StillText = "STILL · DRAINS x2";
+        public const string HoldText = "E · ACTIVATE UPLINK", PausedText = "PAUSED · NOBODY IN THE ZONE", StillText = "STILL · DRAINS x2";
 
         public static int Living(Raid r) { int n = 0; foreach (var q in r.Mechs) if (!q.Dead) n++; return n; }
 
@@ -834,6 +834,7 @@ namespace Hardlight.Runtime
             long k = (long)r.Phase;
             k = k * 2 + (m.Dead ? 1 : 0);
             k = k * 2 + (r.InZone(m) ? 1 : 0);
+            k = k * 2 + (r.InReach(m) ? 1 : 0);
             k = k * 16 + (charge ? Mathf.Min(15, r.InsideCount()) : 0);
             k = k * 16 + (charge ? Mathf.Min(15, Living(r)) : 0);
             k = k * 101 + (charge ? Percent(r.Charge) : 0);
@@ -846,12 +847,13 @@ namespace Hardlight.Runtime
 
         public static bool Paused(Raid r) => r.Phase == ExtractPhase.Charge && r.InsideCount() == 0;
 
-        /// The strip: the distance while the point waits, HOLD E inside it, the charge while it runs; null when it has nothing to say.
+        /// The strip: the distance to the uplink terminal while it waits, E · ACTIVATE UPLINK in its reach (GDD-D103), the charge while it runs;
+        /// null when it has nothing to say.
         public static string Strip(Raid r, Mech m)
         {
             switch (r.Phase)
             {
-                case ExtractPhase.Approach: return !m.Dead && r.InZone(m) ? HoldText : $"EXTRACTION · {WholeMetres(r, m)} m";
+                case ExtractPhase.Approach: return !m.Dead && r.InReach(m) ? HoldText : $"UPLINK · {WholeMetres(r, m)} m";
                 case ExtractPhase.Charge:
                     {
                         int inside = r.InsideCount();
@@ -872,14 +874,15 @@ namespace Hardlight.Runtime
             return (living - inside == 1 ? "PARTNER OUTSIDE · " : $"{living - inside} OUTSIDE · ") + speed;
         }
 
-        public static bool HoldShown(Raid r, Mech m) => r.Phase == ExtractPhase.Approach && !m.Dead && r.InZone(m);
+        /// The hold ring and the prompt: before the activation, while the local mech is in the terminal's reach (GDD-D103).
+        public static bool HoldShown(Raid r, Mech m) => r.Phase == ExtractPhase.Approach && !m.Dead && r.InReach(m);
 
         /// The hold ring's fill: the mech's own ActivateT over the hold, carried on by the render time while it is held.
         public static float HoldFill(Mech m, RulesProfile rules, float renderSeconds) =>
             m.ActivateT <= 0 ? 0f : Mathf.Clamp01((m.ActivateT + renderSeconds) / Mathf.Max(0.01f, rules.ActivateHold));
 
-        /// The edge arrow points at the point while it waits, and back to it during the charge for a mech outside.
-        public static bool ArrowShown(Raid r, Mech m) => !m.Dead && (r.Phase == ExtractPhase.Approach || r.Phase == ExtractPhase.Charge) && !r.InZone(m);
+        /// The edge arrow points at the terminal while it waits (until the mech is in its reach), and back to the zone during the charge for a mech outside.
+        public static bool ArrowShown(Raid r, Mech m) => !m.Dead && (r.Phase == ExtractPhase.Approach ? !r.InReach(m) : r.Phase == ExtractPhase.Charge && !r.InZone(m));
 
         /// What is left of the combo timer, 1 full to 0 gone; between ticks the render time runs at the still rate when the mech stands still.
         public static float ComboFill(Mech m, RulesProfile rules, float renderSeconds)

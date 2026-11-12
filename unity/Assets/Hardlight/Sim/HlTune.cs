@@ -160,12 +160,16 @@ namespace Hardlight.Sim
         public const float NaniteDelay = 3f, NaniteRate = 2f, NaniteCue = 1f;   // NaniteCue: seconds of repair per NaniteRepair event
 
         // ---- the extraction point (GDD-D101): distances; the rule values (times, caps) are in RulesProfile
-        public const float ZoneRadius = 16f;       // the zone: a ring of 16 m around the point (RaidLevel.ExtractR; kr0 2026-11-11: was 12, "the area to hold is too small")
+        public const float ZoneRadius = 30f;       // the zone at full size: a ring of 30 m around the terminal (RaidLevel.ExtractR; GDD-D103, kr0 2026-11-12: "much wider", was 16, 12 until 2026-11-11)
+        public const float ZoneGrowTime = 6f;      // GDD-D103: the zone grows out of the terminal from 0 to ZoneRadius over 6 s after the activation, while wave 5 drops
         public const float ZoneHeight = 12f;       // a standing mech counts as inside up to this far above or below the point's floor
         public const float ZoneAirCeiling = 24f;   // an airborne mech over the ring counts up to this far above its floor: a full jump-jet arc peaks about 15.5 m up (kr0 2026-11-11: "when i jump the timer stops")
+        public const float TerminalReach = 4f;     // GDD-D103: the uplink terminal stands on the point; a mech within 4 m of it on the floor can hold E to activate it
+        public const float TerminalReachUp = 8f;   // ... standing within 8 m above or below the terminal's floor, or in the air over it up to ZoneAirCeiling (a jump keeps the hold going)
         public const float ApproachLo = 40f, ApproachHi = 80f, ApproachLateral = 24f;   // the approach trickle lands 40 to 80 m ahead along the Route, within 24 m of it
-        public const float TrickleLo = 30f, TrickleHi = 60f;   // the charge trickle lands 30 to 60 m from the point
-        public const float AroundLo = 40f, AroundHi = 80f;     // the rest of wave 5 lands 40 to 80 m around the point
+        public const float TrickleLo = 70f, TrickleHi = 110f;  // the charge trickle lands 70 to 110 m from the terminal, well outside the zone (GDD-D103; was 30 to 60)
+        public const float AroundLo = ZoneRadius + 15f, AroundHi = 90f;   // the rest of wave 5 lands 45 to 90 m around the terminal, 15 m past the full zone (GDD-D103; was 40 to 80)
+        public const float OutsideWiden = 2f;      // no node in a band: the band's far edge widens x2 once (never its near edge, so a drop never lands in the zone)
         public const float AroundFloor = 8f;                   // ... on nodes within 8 m of the point's floor height (the podium, not a roof)
         public const int TrailLo = 3, TrailHi = 5;             // scrap cubes per Route waypoint on the trail to the point
         public const float StillSample = 0.25f;                // GDD-D97: a mech's position is sampled every 0.25 s over the StillWindow

@@ -8,6 +8,7 @@ namespace Hardlight.Sim
     public sealed class HlAutopilot
     {
         public readonly int Idx;
+        public const float ApproachPull = 25f;   // GDD-D103: this close to the terminal after wave 4, walk to it whatever is shooting
         int routeAt = 1; float stuckT, lastX, lastZ, progressT, progX, progZ; int strafeSign = 1; float strafeT; float escapeT; int escapeSign = 1;
         readonly Nav.Field walk = new Nav.Field(); readonly int[] goal1 = new int[1]; int walkGoal = -1, walkTick = -1000;
 
@@ -184,13 +185,25 @@ namespace Hardlight.Sim
                 {
                     routeAt = Math.Min(routeAt + 1, r.Level.Route.Length - 1); b |= PilotInput.Jet;
                     // after wave 4 the goal is the point, not the Route, so skipping a route point changes nothing: side-step out of the snag instead
-                    if (r.Phase == ExtractPhase.Approach && !r.InZone(p)) { escapeT = 1.5f; escapeSign = -escapeSign; }
+                    if (r.Phase == ExtractPhase.Approach && !r.InReach(p)) { escapeT = 1.5f; escapeSign = -escapeSign; }
                 }
                 progressT = 0; progX = p.X; progZ = p.Z;
             }
             if (escapeT > 0) { escapeT -= dt; float ex = -mz * escapeSign, ez = mx * escapeSign; mx = ex; mz = ez; }
-            // GDD-D101: in the charge, and at the point before the activation, stay in the zone: a move that leaves its inner part turns back to the point
-            bool zone = r.Phase == ExtractPhase.Charge || r.Phase == ExtractPhase.Approach && r.InZone(p);
+            // GDD-D101: in the charge, stay in the zone: a move that leaves its inner part turns back to the point. GDD-D103: before the activation,
+            // within ApproachPull of the terminal walk to it (still shooting) and stay in its reach while holding E.
+            bool zone = r.Phase == ExtractPhase.Charge;
+            if (r.Phase == ExtractPhase.Approach)
+            {
+                float cx = r.ExtractX - p.X, cz = r.ExtractZ - p.Z, cd = (float)Math.Sqrt(cx * cx + cz * cz);
+                if (r.InReach(p) ? cd > HlTune.TerminalReach * 0.5f : cd < ApproachPull)
+                {
+                    Steer(r, p, r.ExtractX, r.ExtractY + 1, r.ExtractZ, out mx, out mz);
+                    if ((mx == 0 && mz == 0 || cd < 12f) && cd > 0.1f) { mx = cx / cd; mz = cz / cd; }
+                    if (cd < 12f) b &= unchecked((byte)~PilotInput.Dash);   // a dash would overshoot the terminal
+                }
+                else if (r.InReach(p)) { mx = 0; mz = 0; }
+            }
             if (zone)
             {
                 float cx = r.ExtractX - p.X, cz = r.ExtractZ - p.Z, cd = (float)Math.Sqrt(cx * cx + cz * cz);
@@ -202,7 +215,7 @@ namespace Hardlight.Sim
                 }
             }
             var inp = PilotInput.Make(mx, mz, ax, ay, az, b);
-            if (r.Phase == ExtractPhase.Approach && r.InZone(p)) inp.Ext |= PilotInput.Use;   // hold E at the point: start the boss
+            if (r.Phase == ExtractPhase.Approach && r.InReach(p)) inp.Ext |= PilotInput.Use;   // hold E at the terminal: start the boss (GDD-D103)
             return inp;
         }
 

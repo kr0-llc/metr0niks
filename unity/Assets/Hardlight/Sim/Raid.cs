@@ -663,7 +663,7 @@ namespace Hardlight.Sim
 
         public int pickSpawn(int band, bool walks)
         {
-            if (band > 0 && Phase >= ExtractPhase.Boss) { int a = pickAround(HlTune.AroundLo, HlTune.AroundHi, walks); if (a >= 0) return a; }   // GDD-D101: wave 5 lands around the point
+            if (band > 0 && Phase >= ExtractPhase.Boss) { int a = pickOutside(HlTune.AroundLo, HlTune.AroundHi, walks); if (a >= 0) return a; }   // GDD-D101, D103: wave 5 lands around the point, past the full zone
             // first choice: a drop a mech can see (review M1, pacing). Wave 1 lands 40 to 90 m out in sight of the
             // insertion; later waves 60 to 100 m out (and along the path) inside their band, when the band is in sight.
             if (band >= 0)   // band 0: a redeploy, anywhere in sight

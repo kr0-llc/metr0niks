@@ -212,7 +212,7 @@ namespace Hardlight.Gen.Tests
             }
         }
 
-        // The point is the Route's end, has the Extract mark, and its zone is 16 m (kr0 2026-11-11, was 12).
+        // The point is the Route's end, has the Extract mark, and its zone is 30 m (GDD-D103, kr0 2026-11-12; was 16, 12 until 2026-11-11).
         [Test]
         public void TheExtractionPointIsTheRoutesEnd()
         {
@@ -220,14 +220,15 @@ namespace Hardlight.Gen.Tests
             {
                 var lv = RaidGen.Generate(seed); var end = lv.Route[lv.Route.Length - 1];
                 CollectionAssert.AreEqual(end, lv.Extract, $"seed {seed}");
-                Assert.AreEqual(16, lv.ExtractR);
+                Assert.AreEqual(30, lv.ExtractR);
                 Assert.IsTrue(lv.Marks.Exists(m => m.Kind == MarkKind.Extract && m.X == end[0] && m.Z == end[2]), $"seed {seed}");
             }
         }
 
-        // The zone's floor is clear: nothing stands on the podium floor inside the ring (10 m of air above it), and the ring is painted.
+        // The full zone's floor is clear: nothing stands on the podium floor inside the 30 m ring (10 m of air above it), and only the terminal's
+        // small pad is painted (GDD-D103: the zone grows out of the terminal, no fixed ring).
         [Test]
-        public void TheExtractionZoneHasAClearFloorAndAPaintedRing()
+        public void TheExtractionZoneHasAClearFloorAndAPaintedTerminalPad()
         {
             foreach (int seed in Seeds)
             {
@@ -239,9 +240,9 @@ namespace Hardlight.Gen.Tests
                         if (dd >= (2 * r + 1) * (2 * r + 1)) continue;
                         Assert.AreNotEqual(0, g.Get(x, cy, z), $"seed {seed}: floor at {x},{z}");   // grid y is metre y + 1 (RaidGen.Box): the floor's top cell is cy
                         for (int y = cy + 1; y < cy + 11; y++) Assert.AreEqual(0, g.Get(x, y, z), $"seed {seed}: clear at {x},{y},{z}");
-                        if (g.Get(x, cy, z) == Ink.PadPaint) painted++;
+                        if (g.Get(x, cy, z) == Ink.PadPaint) { painted++; Assert.LessOrEqual(dx * dx + dz * dz, (2 * RaidGen.TerminalPadR + 1) * (2 * RaidGen.TerminalPadR + 1), $"seed {seed}: paint only at the pad"); }
                     }
-                Assert.Greater(painted, 80, $"seed {seed}: the ring is painted");   // about 2 pi x 16 cells
+                Assert.Greater(painted, 20, $"seed {seed}: the terminal's pad is painted");   // about 2 pi x 5 cells
             }
         }
 

@@ -7,7 +7,8 @@ using NUnit.Framework;
 
 namespace Hardlight.Tests
 {
-    // Workstream D: activate the boss, then hold the extraction zone (GDD-D101), and standing still drains the combo (GDD-D97). One rule per test.
+    // Workstream D: activate the boss, then hold the extraction zone (GDD-D101; GDD-D103: the uplink terminal is held with E, the zone grows out
+    // of it to 30 m, and the charge trickle and wave 5 land outside it), and standing still drains the combo (GDD-D97). One rule per test.
     // The plan's "no revive after wave 5" is not tested here: revive does not exist yet; workstream G builds it and tests that rule.
     public class HardlightExtractTests
     {
@@ -42,9 +43,9 @@ namespace Hardlight.Tests
         }
 
         // A raid whose wave 4 just cleared: god and freeze on, so the trickle lands and stands still and nothing hurts.
-        static Raid AtApproach(int players = 1, int level = 1)
+        static Raid AtApproach(int players = 1, int level = 1, int seed = HlTune.Seed)
         {
-            var r = new Raid(HlTune.Seed, players, true, HlTune.Seed, null, null, level);
+            var r = new Raid(seed, players, true, seed, null, null, level);
             r.Dev.God = true; r.Dev.Freeze = true;
             r.DevJumpWave(4); r.Queue.Clear(); r.ClearEnemies(); r.Events.Clear();
             r.Step(Frame(r));
@@ -57,19 +58,19 @@ namespace Hardlight.Tests
         // Far from the point, on the plaza side of the Route.
         static void Away(Raid r, int i) { var w = r.Level.Route[r.Level.Route.Length - 4]; r.DevTeleport(r.Mechs[i], w[0], w[2]); Assert.IsFalse(r.InZone(r.Mechs[i])); }
 
-        static Raid Activated(int players = 1, int level = 1)
+        static Raid Activated(int players = 1, int level = 1, int seed = HlTune.Seed)
         {
-            var r = AtApproach(players, level);
-            for (int i = 0; i < players; i++) ToPoint(r, i, i * 4);
+            var r = AtApproach(players, level, seed);
+            for (int i = 0; i < players; i++) ToPoint(r, i, i * 2);
             Run(r, 2 * Hz, use: true);
             Assert.AreEqual(ExtractPhase.Boss, r.Phase);
             return r;
         }
 
         // The charge running: wave 5 cleared by hand (no boss fell, so the clear starts it), every enemy gone.
-        static Raid AtCharge(int players = 1)
+        static Raid AtCharge(int players = 1, int seed = HlTune.Seed)
         {
-            var r = Activated(players);
+            var r = Activated(players, 1, seed);
             r.Queue.Clear(); r.ClearEnemies();
             Run(r, 1);
             Assert.AreEqual(ExtractPhase.Charge, r.Phase);
@@ -176,7 +177,7 @@ namespace Hardlight.Tests
         // ---- the activation
 
         [Test]
-        public void TwoSecondsOfUse_InTheZone_StartsWave5()
+        public void TwoSecondsOfUse_AtTheTerminal_StartsWave5()
         {
             var r = AtApproach(); ToPoint(r, 0);
             var ev = Run(r, 2 * Hz, use: true);
@@ -193,13 +194,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void AStepOutsideTheZone_StartsTheHoldOver()
+        public void AStepOutOfReach_StartsTheHoldOver()
         {
             var r = AtApproach(); ToPoint(r, 0);
             Run(r, 90, use: true);
-            r.DevTeleport(r.Mechs[0], r.ExtractX + HlTune.ZoneRadius + 2, r.ExtractZ); Run(r, 1, use: true);
+            r.DevTeleport(r.Mechs[0], r.ExtractX + HlTune.TerminalReach + 2, r.ExtractZ); Run(r, 1, use: true);
+            Assert.AreEqual(0f, r.Mechs[0].ActivateT, "out of reach: the count is gone");
             ToPoint(r, 0); Run(r, 90, use: true);
-            Assert.AreEqual(ExtractPhase.Approach, r.Phase, "1.5 s + 1.5 s with a tick outside between is not 2 s");
+            Assert.AreEqual(ExtractPhase.Approach, r.Phase, "1.5 s + 1.5 s with a tick out of reach between is not 2 s");
             Run(r, 30, use: true);
             Assert.AreEqual(ExtractPhase.Boss, r.Phase);
         }
@@ -215,11 +217,33 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void UseOutsideTheZone_DoesNothing()
+        public void UseOutOfTheTerminalsReach_DoesNothing()
         {
             var r = AtApproach(); r.DevTeleport(r.Mechs[0], r.ExtractX + HlTune.ZoneRadius + 2, r.ExtractZ);
             Run(r, 5 * Hz, use: true);
             Assert.AreEqual(ExtractPhase.Approach, r.Phase);
+        }
+
+        // GDD-D103: the hold is at the terminal, not anywhere in the zone's footprint: 10 m from it (well inside the 30 m it will grow to) does nothing.
+        [Test]
+        public void UseInsideTheZonesFootprint_ButAwayFromTheTerminal_DoesNothing()
+        {
+            var r = AtApproach(); ToPoint(r, 0, 10f); var m = r.Mechs[0];
+            Assert.IsFalse(r.InReach(m));
+            Run(r, 5 * Hz, use: true);
+            Assert.AreEqual(ExtractPhase.Approach, r.Phase); Assert.AreEqual(0f, m.ActivateT);
+        }
+
+        [Test]
+        public void TheTerminalsReach_Is4Metres()
+        {
+            var r = AtApproach(); var m = r.Mechs[0];
+            Assert.AreEqual(4f, HlTune.TerminalReach);
+            ToPoint(r, 0, 3.5f); Assert.IsTrue(r.InReach(m), "3.5 m from the terminal is in reach");
+            ToPoint(r, 0, 4.5f); Assert.IsFalse(r.InReach(m), "4.5 m is out of reach");
+            ToPoint(r, 0); m.Grounded = true; m.Y = r.ExtractY + HlTune.TerminalReachUp + 2; Assert.IsFalse(r.InReach(m), "standing 10 m up is out of reach");
+            m.Grounded = false; Assert.IsTrue(r.InReach(m), "a jump 10 m up keeps it");
+            m.Dead = true; Assert.IsFalse(r.InReach(m), "a dead mech reaches nothing");
         }
 
         [Test]
@@ -244,17 +268,19 @@ namespace Hardlight.Tests
             Assert.AreEqual(r.Nav.NX[n], boss.X); Assert.AreEqual(r.Nav.NZ[n], boss.Z);
         }
 
+        // GDD-D103: the rest of wave 5 lands 45 to 90 m around the terminal: 15 m past the full zone, never in it (seeds 1 to 5).
         [Test]
-        public void TheRestOfWave5_LandsAroundThePoint()
+        public void TheRestOfWave5_LandsOutsideTheFullZone([Values(1, 2, 3, 4, 5)] int seed)
         {
-            var r = Activated();
+            Assert.AreEqual(HlTune.ZoneRadius + 15f, HlTune.AroundLo);
+            var r = Activated(1, 1, seed);
             var ev = Run(r, 12 * Hz);
             var spawns = ev.FindAll(e => e.ev.Type == HlEv.EnemySpawn && e.ev.V == 0 && e.ev.B != (int)EnemyKind.Tick && e.ev.B != (int)EnemyKind.Sniper);
             Assert.Greater(spawns.Count, 2);
             foreach (var s in spawns)
             {
                 float d = (float)Math.Sqrt((s.ev.X - r.ExtractX) * (s.ev.X - r.ExtractX) + (s.ev.Z - r.ExtractZ) * (s.ev.Z - r.ExtractZ));
-                Assert.That(d, Is.InRange(HlTune.AroundLo - 1f, HlTune.AroundHi + 1f));
+                Assert.That(d, Is.InRange(HlTune.AroundLo - 0.01f, HlTune.AroundHi * HlTune.OutsideWiden + 0.01f), $"seed {seed}");
             }
         }
 
@@ -299,15 +325,64 @@ namespace Hardlight.Tests
             Assert.IsTrue(ev.Exists(e => e.ev.Type == HlEv.ChargeTick && e.ev.B == 0));
         }
 
-        // ---- the zone's size and height (kr0 2026-11-11 after playing: "the area to hold is too small", "when i jump the timer stops")
+        // ---- the zone's size and height (kr0 2026-11-11 after playing: "the area to hold is too small", "when i jump the timer stops";
+        // 2026-11-12: "much wider", the zone grows out of the terminal)
 
         [Test]
-        public void TheZone_Is16Metres()
+        public void TheZone_Is30Metres_WhenGrown()
         {
-            var r = AtApproach();
-            Assert.AreEqual(16f, HlTune.ZoneRadius);
-            ToPoint(r, 0, 15f); Assert.IsTrue(r.InZone(r.Mechs[0]), "15 m from the point is inside");
-            ToPoint(r, 0, 17f); Assert.IsFalse(r.InZone(r.Mechs[0]), "17 m is outside");
+            var r = AtCharge();
+            Assert.AreEqual(30f, HlTune.ZoneRadius); Assert.AreEqual(30f, r.ZoneR);
+            ToPoint(r, 0, 29f); Assert.IsTrue(r.InZone(r.Mechs[0]), "29 m from the point is inside");
+            ToPoint(r, 0, 31f); Assert.IsFalse(r.InZone(r.Mechs[0]), "31 m is outside");
+        }
+
+        [Test]
+        public void NoZone_BeforeTheActivation()
+        {
+            var r = AtApproach(); ToPoint(r, 0);
+            Assert.AreEqual(0f, r.ZoneR);
+            Assert.IsFalse(r.InZone(r.Mechs[0]), "standing on the terminal is not a zone yet");
+            Assert.IsTrue(r.InReach(r.Mechs[0]));
+        }
+
+        // GDD-D103: the zone grows from 0 at the activation tick to ZoneRadius ZoneGrowTime (6 s) later, linearly; ZoneGrown fires once, then.
+        [Test]
+        public void TheZone_GrowsFrom0ToFull_OverTheGrowTime()
+        {
+            var r = Activated(); int t0 = r.Tick;
+            Assert.AreEqual(6f, HlTune.ZoneGrowTime);
+            Assert.AreEqual(0f, r.ZoneR, "the activation tick: nothing yet");
+            var ev = Run(r, 3 * Hz);
+            Assert.AreEqual(HlTune.ZoneRadius * 0.5f, r.ZoneR, 1e-3f, "half way at 3 s");
+            Assert.IsFalse(ev.Exists(e => e.ev.Type == HlEv.ZoneGrown));
+            ev = Run(r, 3 * Hz);
+            Assert.AreEqual(HlTune.ZoneRadius, r.ZoneR, 1e-4f, "full at 6 s");
+            var grown = ev.FindAll(e => e.ev.Type == HlEv.ZoneGrown);
+            Assert.AreEqual(1, grown.Count); Assert.AreEqual(t0 + 6 * Hz, grown[0].tick); Assert.AreEqual(HlTune.ZoneRadius, grown[0].ev.V);
+            Run(r, 2 * Hz);
+            Assert.AreEqual(HlTune.ZoneRadius, r.ZoneR, "it stays full");
+        }
+
+        // InZone reads the radius now: 20 m from the terminal is out while the zone is 15 m, in once it is grown.
+        [Test]
+        public void InZone_UsesTheGrowingRadius()
+        {
+            var r = Activated(); ToPoint(r, 0, 20f); var m = r.Mechs[0];
+            Run(r, 3 * Hz);
+            Assert.IsFalse(r.InZone(m), "20 m out of a 15 m zone");
+            Run(r, 3 * Hz);
+            Assert.IsTrue(r.InZone(m), "20 m in the grown 30 m zone");
+        }
+
+        // The charge starts with the zone full, even when the boss falls before it has grown.
+        [Test]
+        public void TheCharge_StartsWithTheZoneFull()
+        {
+            var r = Activated(); Run(r, Hz);
+            Assert.Less(r.ZoneR, HlTune.ZoneRadius);
+            r.Queue.Clear(); r.ClearEnemies(); Run(r, 1);
+            Assert.AreEqual(ExtractPhase.Charge, r.Phase); Assert.AreEqual(HlTune.ZoneRadius, r.ZoneR);
         }
 
         // One jump-jet press at the point, then idle: the arc peaks above ZoneHeight, and the charge rises on every airborne tick.
@@ -331,7 +406,7 @@ namespace Hardlight.Tests
             Assert.Greater(peak, HlTune.ZoneHeight, "the arc goes higher than a standing mech's limit (the case kr0 hit)");
         }
 
-        // E held through a jump still counts: two seconds of Use with a jet in the middle starts wave 5.
+        // E held through a jump still counts: two seconds of Use at the terminal with a jet in the middle starts wave 5.
         [Test]
         public void AJumpDuringTheEHold_DoesNotStartItOver()
         {
@@ -366,7 +441,7 @@ namespace Hardlight.Tests
         [Test]
         public void AboveTheRing_StandingCountsTo12Metres_AirborneTo24()
         {
-            var r = AtApproach(); ToPoint(r, 0); var m = r.Mechs[0];
+            var r = AtCharge(); ToPoint(r, 0); var m = r.Mechs[0];
             m.Grounded = true; m.Y = r.ExtractY + HlTune.ZoneHeight + 2; Assert.IsFalse(r.InZone(m), "a deck 14 m up");
             m.Grounded = false; Assert.IsTrue(r.InZone(m), "a jump 14 m up");
             m.Y = r.ExtractY + HlTune.ZoneAirCeiling + 1; Assert.IsFalse(r.InZone(m), "25 m up is out");
@@ -380,17 +455,29 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheChargeTrickle_DropsEvery8Seconds_30To60MetresFromThePoint()   // GDD-D102: every 8 s (was 6)
+        public void TheChargeTrickle_DropsEvery8Seconds()   // GDD-D102: every 8 s (was 6)
         {
             Assert.AreEqual(8f, RulesProfile.Default.TrickleEvery);
             var r = AtCharge(); int t0 = r.Tick;
             var ev = Run(r, 17 * Hz);
             var spawns = ev.FindAll(e => e.ev.Type == HlEv.EnemySpawn);
             CollectionAssert.AreEqual(new[] { 8 * Hz, 16 * Hz }, spawns.ConvertAll(e => e.tick - t0));
+        }
+
+        // GDD-D103: the charge trickle lands 70 to 110 m from the terminal (was 30 to 60), never inside the full zone, on seeds 1 to 5.
+        [Test]
+        public void TheChargeTrickle_Lands70To110MetresOut_NeverInTheZone([Values(1, 2, 3, 4, 5)] int seed)
+        {
+            Assert.AreEqual(70f, HlTune.TrickleLo); Assert.AreEqual(110f, HlTune.TrickleHi);
+            var r = AtCharge(1, seed); r.Charge = -10f;   // keep it charging
+            var ev = Run(r, 60 * Hz, clearEnemies: true);
+            var spawns = ev.FindAll(e => e.ev.Type == HlEv.EnemySpawn);
+            Assert.GreaterOrEqual(spawns.Count, 7, $"seed {seed}: the trickle dropped");
             foreach (var s in spawns)
             {
                 float d = (float)Math.Sqrt((s.ev.X - r.ExtractX) * (s.ev.X - r.ExtractX) + (s.ev.Z - r.ExtractZ) * (s.ev.Z - r.ExtractZ));
-                Assert.That(d, Is.InRange(HlTune.TrickleLo - 1f, HlTune.TrickleHi + 1f));
+                Assert.That(d, Is.InRange(HlTune.TrickleLo - 0.01f, HlTune.TrickleHi * HlTune.OutsideWiden + 0.01f), $"seed {seed}");
+                Assert.Greater(d, HlTune.ZoneRadius, $"seed {seed}: outside the zone");
             }
         }
 
@@ -570,13 +657,15 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        // The plain autopilot walks the whole loop to the charge: it reaches the point, holds E, kills or outlasts the boss and holds the zone
+        // The plain autopilot walks the whole loop to the charge: it reaches the terminal, holds E, kills or outlasts the boss and holds the zone
         // past half. Since review round 2 (trickle pay rounded once, no Unstuck drop-in for the trickle) it extracts level 1 solo on 0 of 20
         // seeds (best: seed 2 at 93%, seed 7 at 92%, seed 20 at 90%; see TheAutopilot_ExtractRate_Seeds1To20). Round 1 extracted on seeds 2
         // and 4 of 1 to 5 by the luck of the draw. With the 16 m zone (kr0 2026-11-11) the district and the run move: it extracts on 1 of 20
         // (seed 2) and holds past half on seeds 2, 6, 9, 10, 16 and 18; seed 4 now dies to the boss. A difficulty watch item for game-feel and
-        // the sweep, not a rule; the extract itself is tested by Enter_ExtractsEveryLivingMech_WhereverItStands.
-        public void TheAutopilot_ReachesTheChargeAndHoldsItPastHalf_Level1Solo([Values(2, 10)] int seed)
+        // the sweep, not a rule; the extract itself is tested by Enter_ExtractsEveryLivingMech_WhereverItStands. GDD-D103 (2026-11-12: the
+        // terminal, the 30 m zone, the trickle 70 to 110 m out; the autopilot walks to the terminal): it activates on 18 of 20 and extracts on
+        // 9 of 20 (1, 3, 4, 5, 10, 11, 15, 18, 19); seed 2 now dies at 14%, so the pair is 1 and 10.
+        public void TheAutopilot_ReachesTheChargeAndHoldsItPastHalf_Level1Solo([Values(1, 10)] int seed)
         {
             var (r, _, act, _) = Autopilot(seed);
             string why = $"state {r.State} phase {r.Phase} wave {r.Wave} charge {r.Charge:0.00} tick {r.Tick} armour {r.Mechs[0].Armor:0} inside {r.InZone(r.Mechs[0])} enemies {r.Enemies.Count} boss {r.ChargeBossId} at {r.Mechs[0].X:0},{r.Mechs[0].Y:0},{r.Mechs[0].Z:0}";

@@ -6,7 +6,8 @@ using UnityEngine;
 
 namespace Hardlight.Tests
 {
-    // Workstream D, juicer part (GDD-D101, D97): what the HUD, the district and the map show about the extraction point and the still combo.
+    // Workstream D, juicer part (GDD-D101, D97; GDD-D103: the uplink terminal and the growing zone): what the HUD, the district and the map show
+    // about the extraction point and the still combo.
     // View state only; the rules are in HardlightExtractTests. One rule per test.
     public class HardlightExtractViewTests
     {
@@ -28,9 +29,20 @@ namespace Hardlight.Tests
             return r;
         }
 
-        static void ToPoint(Raid r, int i, float dx = 0) { r.DevTeleport(r.Mechs[i], r.ExtractX + dx, r.ExtractZ); Assert.IsTrue(r.InZone(r.Mechs[i])); }
+        // To the terminal (in its reach before the activation, in the zone after it).
+        static void ToPoint(Raid r, int i, float dx = 0) { r.DevTeleport(r.Mechs[i], r.ExtractX + dx, r.ExtractZ); Assert.IsTrue(r.Phase == ExtractPhase.Approach ? r.InReach(r.Mechs[i]) : r.InZone(r.Mechs[i])); }
         static void Away(Raid r, int i) { var w = r.Level.Route[r.Level.Route.Length - 4]; r.DevTeleport(r.Mechs[i], w[0], w[2]); Assert.IsFalse(r.InZone(r.Mechs[i])); }
         static Raid Charging(int players, float charge) { var r = AtApproach(players); r.Phase = ExtractPhase.Charge; r.Charge = charge; return r; }
+
+        // E held 2 s at the terminal, then `after` more ticks: the zone is growing (GDD-D103).
+        static Raid Growing(int after)
+        {
+            var r = AtApproach(); ToPoint(r, 0);
+            for (int t = 0; t < 120 && r.Phase == ExtractPhase.Approach; t++) { var f = Idle(r); f[0] = f[0].WithUse(true); r.Step(f); r.Events.Clear(); }
+            Assert.AreEqual(ExtractPhase.Boss, r.Phase);
+            for (int t = 0; t < after; t++) { r.Step(Idle(r)); r.Events.Clear(); }
+            return r;
+        }
 
         sealed class Rig : System.IDisposable
         {
@@ -73,14 +85,15 @@ namespace Hardlight.Tests
         public void InTheApproach_TheStripGivesTheDistance()
         {
             var r = AtApproach(); Away(r, 0);
-            Assert.AreEqual($"EXTRACTION · {Mathf.FloorToInt(ExtractHud.Metres(r, r.Mechs[0]) + 0.5f)} m", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual($"UPLINK · {Mathf.FloorToInt(ExtractHud.Metres(r, r.Mechs[0]) + 0.5f)} m", ExtractHud.Strip(r, r.Mechs[0]));
         }
 
         [Test]
-        public void AtThePoint_TheStripSaysHoldE()
+        public void AtTheTerminal_TheStripSaysActivateUplink()
         {
             var r = AtApproach(); ToPoint(r, 0);
-            Assert.AreEqual("HOLD E · START THE BOSS", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual("E · ACTIVATE UPLINK", ExtractHud.Strip(r, r.Mechs[0]));
+            r.DevTeleport(r.Mechs[0], r.ExtractX + 10f, r.ExtractZ); StringAssert.StartsWith("UPLINK · ", ExtractHud.Strip(r, r.Mechs[0]), "10 m from the terminal: still the distance");
         }
 
         [Test]
@@ -126,7 +139,7 @@ namespace Hardlight.Tests
             var r = AtApproach(); Away(r, 0);
             using (var rig = new Rig(r))
             {
-                rig.Tick(); StringAssert.StartsWith("EXTRACTION · ", rig.Hud.StripText);
+                rig.Tick(); StringAssert.StartsWith("UPLINK · ", rig.Hud.StripText);
                 r.Mechs[0].InMap = true; rig.Tick(); Assert.IsNull(rig.Hud.StripText);
             }
         }
@@ -144,22 +157,24 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheHud_ShowsTheHoldRing_OnlyInTheZone()
+        public void TheHud_ShowsTheHoldRing_OnlyInTheTerminalsReach()
         {
             var r = AtApproach(); Away(r, 0);
             using (var rig = new Rig(r))
             {
                 rig.Tick(); Assert.IsFalse(rig.Hud.HoldRingShown);
+                r.DevTeleport(r.Mechs[0], r.ExtractX + 10f, r.ExtractZ); rig.Tick(); Assert.IsFalse(rig.Hud.HoldRingShown, "10 m from the terminal");
                 ToPoint(r, 0); r.Mechs[0].ActivateT = r.Rules.ActivateHold * 0.25f; rig.Tick();
                 Assert.IsTrue(rig.Hud.HoldRingShown); Assert.AreEqual(0.25f, rig.Hud.HoldRingFill, 0.01f);
             }
         }
 
         [Test]
-        public void TheEdgeArrow_PointsAtThePoint_UntilIAmInIt()
+        public void TheEdgeArrow_PointsAtTheTerminal_UntilIAmInItsReach()
         {
             var r = AtApproach(); Away(r, 0);
             Assert.IsTrue(ExtractHud.ArrowShown(r, r.Mechs[0]));
+            r.DevTeleport(r.Mechs[0], r.ExtractX + 10f, r.ExtractZ); Assert.IsTrue(ExtractHud.ArrowShown(r, r.Mechs[0]), "10 m out: still pointing");
             ToPoint(r, 0); Assert.IsFalse(ExtractHud.ArrowShown(r, r.Mechs[0]));
         }
 
@@ -225,18 +240,74 @@ namespace Hardlight.Tests
 
         // ---- the zone wall (kr0 2026-11-11: "make the extraction bubble be more obvious")
 
+        // GDD-D103: no zone while the terminal waits (the beacon only), then the wall, the ring and the edge grow with the sim's radius.
         [Test]
-        public void TheZoneWall_StandsAtTheSimsRadius_WhenThePointLights()
+        public void NoZoneWall_WhileTheTerminalWaits()
         {
             var r = AtApproach();
             var dv = new GameObject("district").AddComponent<DistrictView>(); dv.LocalIdx = 0;
             try
             {
                 dv.TickExtract(r, null, 0f);
-                Assert.IsTrue(dv.WallShown);
-                Assert.AreEqual(HlTune.ZoneRadius, dv.WallRadiusShown, 1e-4f);
+                Assert.IsTrue(dv.BeaconShown); Assert.IsFalse(dv.WallShown); Assert.IsFalse(dv.ZoneShown);
             }
             finally { Object.DestroyImmediate(dv.gameObject); }
+        }
+
+        [Test]
+        public void TheZoneWallAndEdge_GrowWithTheSimsRadius()
+        {
+            var r = Growing(3 * 60);
+            var dv = new GameObject("district").AddComponent<DistrictView>(); dv.LocalIdx = 0;
+            try
+            {
+                dv.TickExtract(r, null, 0f);
+                Assert.AreEqual(HlTune.ZoneRadius * 0.5f, r.ZoneR, 1e-3f);
+                Assert.IsTrue(dv.WallShown); Assert.AreEqual(r.ZoneR, dv.WallRadiusShown, 1e-3f);
+                Assert.AreEqual(DistrictView.EdgeOuter * 0.5f, dv.EdgeRadiusShown, 1e-3f);
+                for (int t = 0; t < 3 * 60; t++) { r.Step(Idle(r)); r.Events.Clear(); }
+                dv.TickExtract(r, null, 0f);
+                Assert.AreEqual(HlTune.ZoneRadius, dv.WallRadiusShown, 1e-3f);
+                Assert.AreEqual(DistrictView.EdgeOuter, dv.EdgeRadiusShown, 1e-3f);
+            }
+            finally { Object.DestroyImmediate(dv.gameObject); }
+        }
+
+        [Test]
+        public void TheZoneWall_StandsAtTheFullRadius_InTheCharge()
+        {
+            var r = Charging(1, 0.2f);
+            var dv = new GameObject("district").AddComponent<DistrictView>(); dv.LocalIdx = 0;
+            try { dv.TickExtract(r, null, 0f); Assert.AreEqual(HlTune.ZoneRadius, dv.WallRadiusShown, 1e-4f); }
+            finally { Object.DestroyImmediate(dv.gameObject); }
+        }
+
+        // ---- the uplink terminal (GDD-D103)
+
+        [Test]
+        public void TheTerminal_StandsOnThePoint_FromTheFirstWave()
+        {
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
+            var dv = new GameObject("district").AddComponent<DistrictView>(); dv.LocalIdx = 0;
+            try
+            {
+                dv.TickExtract(r, null, 0f);
+                Assert.IsTrue(dv.TerminalShown); Assert.IsFalse(dv.BeaconShown);
+                Assert.AreEqual(new Vector3(r.ExtractX, r.ExtractY, r.ExtractZ), dv.TerminalAt);
+                Assert.AreEqual(DistrictView.TerminalScreenDim, dv.ScreenGlowShown, "dark until the point lights");
+                Assert.AreEqual(0, dv.GetComponentsInChildren<Collider>().Length, "a view: no colliders");
+            }
+            finally { Object.DestroyImmediate(dv.gameObject); }
+        }
+
+        [Test]
+        public void TheTerminalsScreen_LightsAtTheApproach_AndRisesWithTheHold()
+        {
+            var r = AtApproach();
+            Assert.AreEqual(DistrictView.TerminalScreenLit, DistrictView.ScreenGlow(r, 0f));
+            Assert.Greater(DistrictView.ScreenGlow(r, 0.5f), DistrictView.ScreenGlow(r, 0f));
+            Assert.AreEqual(DistrictView.TerminalScreenHeld, DistrictView.ScreenGlow(r, 1f));
+            Assert.Greater(DistrictView.TerminalScreenLit, DistrictView.TerminalScreenDim);
         }
 
         [Test]
@@ -286,7 +357,7 @@ namespace Hardlight.Tests
         public void TheMapLabel_GivesTheDistance_ThenTheCharge()
         {
             var r = AtApproach(); Away(r, 0);
-            StringAssert.EndsWith(" m", NetsightView.ExtractLabel(r, r.Mechs[0]));
+            StringAssert.StartsWith("UPLINK  ·  ", NetsightView.ExtractLabel(r, r.Mechs[0])); StringAssert.EndsWith(" m", NetsightView.ExtractLabel(r, r.Mechs[0]));
             r.Phase = ExtractPhase.Charge; r.Charge = 0.5f;
             Assert.AreEqual("EXTRACTION  ·  50%", NetsightView.ExtractLabel(r, r.Mechs[0]));
         }
