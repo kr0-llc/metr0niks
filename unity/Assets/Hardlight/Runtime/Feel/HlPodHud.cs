@@ -12,8 +12,8 @@ namespace Hardlight.Runtime.Feel
     public sealed class HlPodHud : MonoBehaviour
     {
         const int MaxArrows = 8;
-        // the pod chip, in 1080 p canvas units: 600 x 40 in the bottom-right corner (the hand and bandwidth meter are centred; the scrap panel sits above)
-        public const float ChipW = 600f, ChipH = 40f, ChipRight = 30f, ChipBottom = 24f;
+        // the pod chip, in 1080 p canvas units: 540 x 44 in the bottom-right corner, right of the Shoulder chip (which ends at x 1329 at 1080 p); the scrap panel sits above
+        public const float ChipW = 540f, ChipH = 44f, ChipRight = 30f, ChipBottom = 14f;
         /// The central view that must stay clear (a fraction of the screen, centred).
         public const float SafeW = 0.6f, SafeH = 0.6f;
         /// The chip's rectangle for a canvas of this pixel size (origin bottom left, y up).
@@ -57,9 +57,10 @@ namespace Hardlight.Runtime.Feel
             // a chip in the bottom-right corner, right of the hand and under the scrap panel: never in the central view
             var br = lineBack.rectTransform; br.anchorMin = br.anchorMax = br.pivot = new Vector2(1, 0);
             br.anchoredPosition = new Vector2(-ChipRight, ChipBottom); br.sizeDelta = new Vector2(ChipW, ChipH);
-            line = Label("PodLine", 26, new Vector2(-ChipRight - 14, ChipBottom), TextAnchor.MiddleRight);
+            line = Label("PodLine", 28, new Vector2(-ChipRight - 14, ChipBottom), TextAnchor.MiddleRight);
             line.rectTransform.anchorMin = line.rectTransform.anchorMax = line.rectTransform.pivot = new Vector2(1, 0);
             line.rectTransform.sizeDelta = new Vector2(ChipW - 28, ChipH);
+            line.resizeTextForBestFit = true; line.resizeTextMinSize = 20; line.resizeTextMaxSize = 28; line.horizontalOverflow = HorizontalWrapMode.Wrap;  // 28 pt when it fits, shrinks for the long expiry line
             lostShadow = Label("PodLostShadow", 44, new Vector2(-42, -400), TextAnchor.MiddleRight);
             lost = Label("PodLost", 44, new Vector2(-44, -398), TextAnchor.MiddleRight);
             lostShadow.color = PInk.Ink0; lost.color = PInk.Pink;
