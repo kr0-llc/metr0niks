@@ -30,7 +30,7 @@ namespace Hardlight.Runtime
             PInk.Box(root, Vector3.zero, new Vector3(s, s * 0.8f, s * 0.8f), dark);
             foreach (var x in new[] { -0.3f, 0.3f }) PInk.Box(root, new Vector3(x * s, 0, 0), new Vector3(s * 0.12f, s * 0.86f, s * 0.86f), gold);   // gold bands
             PInk.Box(root, new Vector3(0, s * 0.42f, 0), new Vector3(s * 0.7f, s * 0.05f, s * 0.2f), gold);                                      // the lit seam
-            foreach (var rr in root.GetComponentsInChildren<MeshRenderer>(true)) rr.renderingLayerMask |= Feel.HlLook.ActorLayer;
+            foreach (var rr in root.GetComponentsInChildren<MeshRenderer>(true)) rr.renderingLayerMask |= Feel.HlLook.ActorLayer | Feel.HlLook.EnemyLayer;
             root.gameObject.SetActive(false);
         }
     }

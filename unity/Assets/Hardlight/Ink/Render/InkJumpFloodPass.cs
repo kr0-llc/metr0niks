@@ -14,9 +14,9 @@ namespace Hardlight.InkKit
     /// Material: Hardlight/InkJfa (pass 0 ActorMask, 1 JfaInit, 2 JfaStep).
     public static class InkJumpFlood
     {
-        public const int MaskPass = 0, InitPass = 1, StepPass = 2;
+        public const int MaskPass = 0, InitPass = 1, StepPass = 2, EnemyMaskPass = 3;
 
-        class MaskData { public RendererListHandle list; }
+        class MaskData { public RendererListHandle list, enemies; public bool hasEnemies; }
         class StepData { public TextureHandle source; public Material material; public int pass; public float step; public Vector4 size; }
 
         static readonly List<ShaderTagId> tags = new List<ShaderTagId>
@@ -35,7 +35,7 @@ namespace Hardlight.InkKit
         /// Records the mask and the flood; returns the field (RG32F, pixel position of the nearest actor pixel, -1 where none)
         /// or an invalid handle when it cannot run (no depth texture, a scaled target). firstStep is a power of two (HlLook.JfaFirstStep).
         public static TextureHandle Record(RenderGraph renderGraph, ContextContainer frameData, TextureDesc colorDesc, Material material,
-            uint actorLayer, int firstStep, out Vector4 size)
+            uint actorLayer, int firstStep, out Vector4 size, uint enemyLayer = 0u)
         {
             size = Vector4.zero;
             var resources = frameData.Get<UniversalResourceData>();
@@ -75,6 +75,16 @@ namespace Hardlight.InkKit
                 var filter = new FilteringSettings(RenderQueueRange.opaque, -1, actorLayer);
                 data.list = renderGraph.CreateRendererList(new RendererListParams(rendering.cullResults, draw, filter));
                 builder.UseRendererList(data.list);
+                // enemies: a second list over their own layer, drawn after with 0.6 in the mask (a thinner line, InkOutline reads it)
+                data.hasEnemies = enemyLayer != 0u;
+                if (data.hasEnemies)
+                {
+                    var edraw = RenderingUtils.CreateDrawingSettings(tags, rendering, camera, lights, SortingCriteria.CommonOpaque);
+                    edraw.overrideMaterial = material;
+                    edraw.overrideMaterialPassIndex = EnemyMaskPass;
+                    data.enemies = renderGraph.CreateRendererList(new RendererListParams(rendering.cullResults, edraw, new FilteringSettings(RenderQueueRange.opaque, -1, enemyLayer)));
+                    builder.UseRendererList(data.enemies);
+                }
                 builder.UseTexture(resources.cameraDepthTexture);
                 builder.SetRenderAttachment(mask, 0);
                 builder.AllowPassCulling(false);
@@ -82,6 +92,7 @@ namespace Hardlight.InkKit
                 {
                     ctx.cmd.ClearRenderTarget(false, true, Color.clear);
                     ctx.cmd.DrawRendererList(d.list);
+                    if (d.hasEnemies) ctx.cmd.DrawRendererList(d.enemies);
                 });
             }
 

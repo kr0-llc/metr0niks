@@ -38,7 +38,7 @@ namespace Hardlight.Runtime
             if (a == null) return;
             var mat = TripoKit.MakeMaterial(a, PInk.Orange);
             TripoKit.GradeGov(mat);
-            if (Elite) mat.SetColor("_BaseColor", new Color(1f, 0.93f, 0.84f));    // an Elite walker is a shade warmer (never the crew's tan), on top of its 1.3 size
+            if (Elite) EliteSkin.ApplyGrade(mat);    // an Elite walker: darker State-red plates (never the crew's tan), on top of its 1.3 size
             mats.Add(mat);
             tripoRoot = new GameObject("tripo").transform;
             tripoRoot.SetParent(transform, false);
@@ -57,7 +57,7 @@ namespace Hardlight.Runtime
                     var mb = TripoKit.MakeMaterial(wb, PInk.Orange); var ml = TripoKit.MakeMaterial(wl, PInk.Orange);
                     TripoKit.GradeGov(mb); TripoKit.GradeGov(ml);
                     mb.SetFloat("_GradeKeep", 0.08f); ml.SetFloat("_GradeKeep", 0.05f);      // off-white and slate with only a little red kept (the boards' police robots)
-                    if (Elite) { mb.SetColor("_BaseColor", new Color(1f, 0.93f, 0.84f)); ml.SetColor("_BaseColor", new Color(1f, 0.93f, 0.84f)); }
+                    if (Elite) { EliteSkin.ApplyGrade(mb); EliteSkin.ApplyGrade(ml); }
                     mats.Add(mb); mats.Add(ml);
                     float yb = TripoKit.Yaw[(int)TripoPart.WalkerBody], yl = TripoKit.Yaw[(int)TripoPart.WalkerLeg];
                     float sB = tH * WalkerBodyScale, sL = tH * WalkerLegScale;
@@ -72,12 +72,14 @@ namespace Hardlight.Runtime
                         tLegs[i] = piv; tLegAt[i] = at;
                     }
                     walkerSplit = true;
+                    if (Elite) BuildEliteParts(tBody, EliteHullBounds(tBody));
                 }
                 else
                 {
                     // v1: one rigid mesh; pivot a little above the middle, so a lean tips the nose, not the whole walker about its feet
                     tBody = PInk.Pivot(tripoRoot, "Body", new Vector3(0, tH * 0.4f, 0));
-                    TripoKit.Mount(tBody, a, yaw, tH * WalkerLength, new Vector3(0.5f, 0f, 0.5f), new Vector3(0, -tH * 0.4f, 0), mat, "tripo walker");
+                    var one = TripoKit.Mount(tBody, a, yaw, tH * WalkerLength, new Vector3(0.5f, 0f, 0.5f), new Vector3(0, -tH * 0.4f, 0), mat, "tripo walker");
+                    if (Elite) BuildEliteParts(tBody, EliteHullBounds(tBody));
                 }
                 tTell = PInk.Pivot(tBody, "tell", new Vector3(0, tH * (walkerSplit ? 0.35f : 0.62f), 0));
                 PInk.Ball(tTell, Vector3.zero, Vector3.one * tH * 0.16f, M(Feel.HlPalette.GovGlow, true));

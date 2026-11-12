@@ -39,7 +39,7 @@ Shader "Hardlight/InkOutline"
             // ink look v2 (_HlInkV2 in HlInk.hlsl): the actor jump-flood field and the paper grain. _HlActor* come from the pass's
             // property block (InkOutlinePass with InkJumpFlood); _HlPaperTex is set on the material by HlLook.
             TEXTURE2D(_HlActorJfa);   // rg: pixel position of the nearest actor-mask pixel, -1 where none
-            float4 _HlActor;          // x on, y actor line px, z boil 0..1
+            float4 _HlActor;          // x on, y actor line px, z boil 0..1, w enemy line px (0 = same as actors)
             float4 _HlActorSize;      // the field's size: w, h, 1/w, 1/h
             TEXTURE2D(_HlPaperTex); SAMPLER(sampler_HlPaperTex);   // tileable paper grain, 0.5 mean
 
@@ -153,6 +153,8 @@ Shader "Hardlight/InkOutline"
                         float seedEye = EyeDepth(seed * _HlActorSize.zw);
                         actorIn = step(dpx, 0.5);
                         float wPx = _HlActor.y * lerp(1.0, 0.5, saturate((seedEye - 60.0) / 200.0));   // far actors keep a thinner line
+                        // enemy seeds carry frac(x) .75 (mechs .5, see HlInkJfa): a thinner line that thins from 20 m (HlLook.EnemyLinePx)
+                        if (_HlActor.w > 0.0 && frac(seed.x) > 0.625) wPx = _HlActor.w * lerp(1.0, 0.55, saturate((seedEye - 20.0) / 120.0));
                         wPx *= lerp(1.0, 0.85 + 0.3 * InkNoise2(seed / 40.0 + t * 13.17), _HlActor.z);  // boil along the contour
                         actorLine = step(0.5, dpx) * (1.0 - smoothstep(wPx - 0.75, wPx + 0.75, dpx));
                         actorLine *= step(seedEye - (0.5 + 0.02 * seedEye), cd0);   // a wall in front of the actor cuts the line

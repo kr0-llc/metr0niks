@@ -26,7 +26,7 @@ namespace Hardlight.Tests
         {
             var s = HlShaderRefs.Find("Hardlight/InkJfa");
             Assert.That(s, Is.Not.Null);
-            Assert.That(s.passCount, Is.EqualTo(3));   // InkJumpFlood.MaskPass 0, InitPass 1, StepPass 2
+            Assert.That(s.passCount, Is.EqualTo(4));   // InkJumpFlood.MaskPass 0, InitPass 1, StepPass 2, EnemyMaskPass 3
         }
 
         [Test]

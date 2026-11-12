@@ -19,6 +19,10 @@ namespace Hardlight.InkKit
         public bool ActorLines;
         public Material JfaMaterial;
         public uint ActorLayer;
+        /// Enemies' own rendering layer (0 = none: one width for every actor) and their line in pixels, which the composite
+        /// reads from _HlActor.w; enemies thin out with distance from 20 m (HlLook.EnemyLinePx mirrors the shader).
+        public uint EnemyLayer;
+        public float EnemyLinePx;
         public float ActorLinePx = 6f;
         public int JfaFirstStep = 4;
         public float ActorBoil;
@@ -58,7 +62,7 @@ namespace Hardlight.InkKit
             TextureHandle field = TextureHandle.nullHandle;
             Vector4 size = Vector4.zero;
             if (ActorLines && JfaMaterial != null)
-                field = InkJumpFlood.Record(renderGraph, frameData, desc, JfaMaterial, ActorLayer, JfaFirstStep, out size);
+                field = InkJumpFlood.Record(renderGraph, frameData, desc, JfaMaterial, ActorLayer, JfaFirstStep, out size, EnemyLayer);
 
             desc.name = "_InkOutlineColor";
             desc.clearBuffer = false;
@@ -71,7 +75,7 @@ namespace Hardlight.InkKit
                 data.material = material;
                 data.field = field;
                 data.actorOn = field.IsValid();
-                data.actor = new Vector4(1f, ActorLinePx, ActorBoil, 0f);
+                data.actor = new Vector4(1f, ActorLinePx, ActorBoil, EnemyLayer != 0u ? EnemyLinePx : 0f);
                 data.size = size;
                 builder.UseTexture(source);
                 if (resources.cameraDepthTexture.IsValid()) builder.UseTexture(resources.cameraDepthTexture);

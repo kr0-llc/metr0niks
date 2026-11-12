@@ -287,7 +287,7 @@ namespace Hardlight.Runtime
         {
             foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
                 if (!Under(r.transform, mark) && !Under(r.transform, tell) && !Under(r.transform, tTell))
-                    r.renderingLayerMask |= Feel.HlLook.ActorLayer;
+                    r.renderingLayerMask |= Feel.HlLook.ActorLayer | Feel.HlLook.EnemyLayer;   // EnemyLayer: the thinner enemy line
         }
 
         static bool Under(Transform t, Transform root) => root != null && t.IsChildOf(root);
@@ -296,8 +296,8 @@ namespace Hardlight.Runtime
         {
             // juicer hook: government units are red (kr0, 2026-11-02); an Elite keeps an amber trim.
             // Ink pass: a rounded shell with chamfered plates, rounded shoulders, hydraulic pistons, twin eye lamps, antennae.
-            var white = M(Feel.HlPalette.GovRed); var blue = M(Elite ? Feel.HlPalette.EliteTrim : Feel.HlPalette.GovRedDeep); var dark = M(Feel.HlPalette.GovDark);
-            var pale = M(Feel.HlPalette.GovPale); var visor = M(Feel.HlPalette.GovGlow, true);
+            var white = M(Elite ? EliteSkin.Plate : Feel.HlPalette.GovRed); var blue = M(Elite ? Feel.HlPalette.EliteTrim : Feel.HlPalette.GovRedDeep); var dark = M(Feel.HlPalette.GovDark);
+            var pale = M(Elite ? EliteSkin.PlateEdge : Feel.HlPalette.GovPale); var visor = M(Elite ? EliteSkin.Core : Feel.HlPalette.GovGlow, true);   // Elite: State-red plates, gold edges, a white-gold visor
             var root = PInk.Pivot(transform, "scale", Vector3.zero); primRoot = root;
             root.localScale = Vector3.one * (h / 3.2f);
             body = PInk.Pivot(root, "Body", new Vector3(0, 1.9f, 0));
@@ -330,6 +330,7 @@ namespace Hardlight.Runtime
                 PInk.Ball(body, new Vector3(s * 1.25f, -1.3f, 0.45f), Vector3.one * 0.36f, blue);             // fist
             }
             legL = Leg(root, -1, white, blue, dark); legR = Leg(root, 1, white, blue, dark);
+            if (Elite) BuildEliteParts(body, new Bounds(new Vector3(0, 0.1f, 0), new Vector3(2.8f, 1.8f, 1.7f)));
             tell = PInk.Pivot(body, "tell", new Vector3(0, 1.6f, 0));
             PInk.Ball(tell, Vector3.zero, Vector3.one * 0.5f, M(Feel.HlPalette.GovGlow, true));
             tell.gameObject.SetActive(false);

@@ -20,11 +20,16 @@ namespace Hardlight.Runtime.Feel
         /// The rendering layer bit that marks actor renderers (mechs, enemies) for the jump-flood mask. Bit 8: bits 0 to 7 are
         /// the light layers in TagManager. Set by TripoKit.Mount and, on enemy primitives, EnemyView.MarkActorParts.
         public const uint ActorLayer = 1u << 8;
+        /// Enemy parts carry this bit as well as ActorLayer: the actor mask marks them, so their silhouette line is thinner than the mechs'.
+        public const uint EnemyLayer = 1u << 9;
 
         [Header("Lines (px at 1080p)")]
         public float Silhouette = 3f, Interior = 0.9f, InteriorDarkness = 0.7f, ThinFrom = 30f;
         [Tooltip("Ink v2: the actor silhouette, px at 1080p (the Jet Set Radio line)")]
         public float ActorLine = 6f;
+        /// The enemies' silhouette line in px at 1080p (mechs keep ActorLine). Kr0 2026-11-12: "still sort of thick on the enemies".
+        public float EnemyLine = DefaultEnemyLine;
+        public const float DefaultEnemyLine = 3.2f, EnemyThinFrom = 20f, EnemyThinSpan = 120f, EnemyFarMul = 0.55f;
         [Tooltip("Ink v2 A/B (mirrors HlLook.InkV2; F11 flips it in Play)")]
         public bool InkV2On = true;
         [Header("See-through")]
@@ -65,7 +70,7 @@ namespace Hardlight.Runtime.Feel
             if (jfaShader != null) jfaMat = CoreUtils.CreateEngineMaterial(jfaShader);
             paperTex = MakePaper(512);
             if (outlineMat != null) outlineMat.SetTexture(PaperTexId, paperTex);
-            pass = new InkOutlinePass(outlineMat) { JfaMaterial = jfaMat, ActorLayer = ActorLayer };
+            pass = new InkOutlinePass(outlineMat) { JfaMaterial = jfaMat, ActorLayer = ActorLayer, EnemyLayer = EnemyLayer, EnemyLinePx = ActorLinePx(DefaultEnemyLine, 1080) };
             InkV2On = InkV2;
             appliedV2 = InkV2;
             Shader.SetGlobalFloat(InkV2Id, InkV2 ? 1f : 0f);
@@ -120,6 +125,11 @@ namespace Hardlight.Runtime.Feel
         /// The actor line in pixels at this screen height (ActorLine is px at 1080p), clamped to what the flood covers well.
         public static float ActorLinePx(float at1080, int screenHeight)
             => Mathf.Clamp(at1080 * Mathf.Max(0.6f, screenHeight / 1080f), 1.5f, 24f);
+
+        /// An enemy's line in pixels at a screen height and an eye distance in metres: the 1080p width scaled like ActorLinePx,
+        /// thinning from EnemyThinFrom to EnemyFarMul of it over EnemyThinSpan m. Mirrors Hardlight/InkOutline.
+        public static float EnemyLinePx(float at1080, int screenHeight, float eyeDepth)
+            => ActorLinePx(at1080, screenHeight) * Mathf.Lerp(1f, EnemyFarMul, Mathf.Clamp01((eyeDepth - EnemyThinFrom) / EnemyThinSpan));
 
         /// The first jump-flood step for a reach of maxPx: a power of two, and the steps N, N/2 ... 1 add up to at least maxPx.
         public static int JfaFirstStep(float maxPx)
@@ -183,6 +193,7 @@ namespace Hardlight.Runtime.Feel
                 float px = ActorLinePx(ActorLine, Screen.height);
                 pass.NarrowGlobals = InkV2;
                 pass.ActorLinePx = px;
+                pass.EnemyLinePx = Mathf.Min(ActorLinePx(EnemyLine, Screen.height), px);   // never wider than a mech
                 pass.JfaFirstStep = JfaFirstStep(px + 2f);
                 pass.ActorBoil = ink != null ? ink.lineBoil : 0.5f;
             }
