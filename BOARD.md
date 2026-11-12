@@ -1,6 +1,6 @@
 # Metr0niks board
 
-> **Paused by kr0 2026-11-11 16:00 (save GPU).** kr0's playtest fixes (zone 16 m, airborne counts in the zone, zone wall, faster Netsight cut without the jerk) are built, reviewed (`feedback/synthetic/2026-11-11-zone-netsight-fixes-review.md`), rebased on G and NOT on main: branch `wip/zone-netsight-fixes` (last commit WIP, untested). To resume: re-run full EditMode and `NetsightPlayTests|ExtractPlayTests|NetPlayTests` on that branch, then push. Next after: game-feel verdicts, loopback co-op raid for G, preflight `hash3600`, H art, K.
+> **2026-11-12:** kr0's playtest fixes on main: zone 16 m, airborne mechs count in the zone (to 24 m), translucent zone wall, Netsight cuts in 0.06 s (the jerk was a 230 m camera flight plus an FOV leak). Netsight is still a camera switch; a see-through overlay over the street needs a second camera (kr0's call). Review: `feedback/synthetic/2026-11-11-zone-netsight-fixes-review.md`.
 
 Read first, update last. One page. Every plan, implementer, juicer and verifier note up to 2026-11-08 is verbatim in [archive/board-2026-11-08.md](archive/board-2026-11-08.md) (before that: [archive/board-2026-11-03.md](archive/board-2026-11-03.md)).
 
