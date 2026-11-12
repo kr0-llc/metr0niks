@@ -148,7 +148,7 @@ A third-person twin-stick: the legs and the torso are controlled separately, so 
 | Middle mouse button | Ping: a crew marker where the crosshair points, or at the Netsight map cursor (see Co-op) |
 | E (hold) | Activate: hold 2 s inside the extraction zone to start wave 5 (see Extraction) |
 | Esc | Pause (single-player only; the window losing focus also pauses) |
-| Enter or R | Press the main button of an open overlay; when the zone is charged, extract now |
+| Enter | Press the main button of an open overlay; when the zone is charged, extract now |
 | 1, 2 | Outside the map, call in the supply in that slot at the cursor |
 
 - **Camera:** a third-person camera behind the mech; how many views it offers is a prototype choice. Walls between the lens and the mech fade out of the way so the mech is never lost. Taking damage never moves or zooms the camera. Screen shake comes from your own heavy shots, rail shots and mortar launches, blasts, a walker's charge hitting you, chunks breaking, collapses and pod landings.
