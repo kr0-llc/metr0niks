@@ -6,7 +6,7 @@ namespace Hardlight.Runtime.Feel
 {
     // The pure numbers and words behind the drop-pod markers (kr0, 2026-11-02), so the EditMode tests read them.
     // Reads sim state only (TDD-D16). The rule it reports (Sim/RaidPods.cs): pods on the floor despawn when the
-    // Extract-or-Overtime prompt opens, which is when wave 5's last enemy dies; after waves 1 to 4 they stay for
+    // Extract prompt opens, which is when wave 5's last enemy dies; after waves 1 to 4 they stay for
     // the next wave. A pod due after the wave clears never drops.
     public static class PodWatch
     {
@@ -24,9 +24,9 @@ namespace Hardlight.Runtime.Feel
             return n;
         }
 
-        // True while clearing the wave would despawn the pods on the floor (the final wave, before Overtime).
+        // True while clearing the wave would despawn the pods on the floor (the final wave).
         public static bool Expiring(Raid r) =>
-            r.State == RaidState.Playing && r.Wave == RulesProfile.Default.Waves.Length && !r.Overtime && !r.Choosing && !r.Done && r.Breather <= 0;
+            r.State == RaidState.Playing && r.Wave == RulesProfile.Default.Waves.Length && !r.Choosing && !r.Done && r.Breather <= 0;
 
         // The last HlTune.MarkLast enemies: the same count the sim marks them at.
         public static bool Warning(bool expiring, int pods, int enemiesLeft) =>

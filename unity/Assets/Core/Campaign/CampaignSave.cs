@@ -7,6 +7,7 @@ namespace Metr0niks.Core
     public sealed class OwnedPart { public string Id; public float Wear; public int Mk = 1; }
 
     [Serializable]
+    // Overtimes: retired by GDD-D102 (no Overtime); never counted or shown, kept so old saves and the share code still read.
     public sealed class SaveRecords { public int Extracts, Deaths, BestCombo, Overtimes, ClimbsComplete; public int MostBanked; }
 
     // One player's campaign file (versioned JSON data; the Runtime's HlSaveStore writes it with a temp file and a rename).

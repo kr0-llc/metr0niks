@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Hardlight.Runtime.Feel
 {
-    public enum MusicCue { None, Menu, Garage, Briefing, RaidEarly, RaidMid, Boss, FinalLevel, Overtime, Extract, Victory, Defeat }
+    public enum MusicCue { None, Menu, Garage, Briefing, RaidEarly, RaidMid, Boss, FinalLevel, Overtime, Extract, Victory, Defeat }   // Overtime: unused since GDD-D102, kept so the cues after it do not renumber
 
     // Which track plays where, as pure functions so the tests can read them. Views only: nothing here touches the sim or StateHash.
     public static class MusicPlan
@@ -22,10 +22,9 @@ namespace Hardlight.Runtime.Feel
         public static bool Loops(MusicCue c) => c != MusicCue.Extract && c != MusicCue.Victory && c != MusicCue.Defeat;
 
         // Levels 1-2 the early raid track, 3-4 the mid one, level 5 (Terminus Yard, the Warden) its own. Bosses on waves 3 and 5 of the lower
-        // levels. The Overtime wave beats all of them.
-        public static MusicCue ForRaid(int level, int wave, bool overtime)
+        // levels. (GDD-D102: no Overtime layer.)
+        public static MusicCue ForRaid(int level, int wave)
         {
-            if (overtime) return MusicCue.Overtime;
             if (level >= 5) return MusicCue.FinalLevel;
             if (wave == 3 || wave == 5) return MusicCue.Boss;
             return level <= 2 ? MusicCue.RaidEarly : MusicCue.RaidMid;
@@ -33,7 +32,7 @@ namespace Hardlight.Runtime.Feel
 
         public static MusicCue ForEnd(bool died, bool climbComplete) => died ? MusicCue.Defeat : climbComplete ? MusicCue.Victory : MusicCue.Extract;
 
-        public static MusicCue For(Phase phase, int level, int wave, bool overtime, bool ended, bool died, bool climbComplete)
+        public static MusicCue For(Phase phase, int level, int wave, bool ended, bool died, bool climbComplete)
         {
             switch (phase)
             {
@@ -41,7 +40,7 @@ namespace Hardlight.Runtime.Feel
                 case Phase.Garage: return MusicCue.Garage;
                 case Phase.Briefing: return MusicCue.Briefing;
                 case Phase.Report: return ForEnd(died, climbComplete);
-                default: return ended ? ForEnd(died, climbComplete) : ForRaid(level, wave, overtime);
+                default: return ended ? ForEnd(died, climbComplete) : ForRaid(level, wave);
             }
         }
 
@@ -96,7 +95,7 @@ namespace Hardlight.Runtime.Feel
         MusicCue Wanted()
         {
             var r = run != null ? run.Raid : null;
-            var cue = MusicPlan.For(game.Phase, r != null ? r.LevelNo : 1, r != null ? r.Wave : 0, r != null && r.Overtime, game.RaidEnded, game.LastWasDeath, game.LastClimbComplete);
+            var cue = MusicPlan.For(game.Phase, r != null ? r.LevelNo : 1, r != null ? r.Wave : 0, game.RaidEnded, game.LastWasDeath, game.LastClimbComplete);
             if (MusicPlan.Loops(cue)) { sting = MusicCue.None; stingDone = false; }
             else
             {

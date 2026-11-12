@@ -28,7 +28,7 @@ namespace Hardlight.Tests.QA
         int killsDrone, killsWalker, deaths;
         readonly Dictionary<string, int> killsByWeapon = new Dictionary<string, int>(), killsByGrade = new Dictionary<string, int>();
         // scrap, pods, bandwidth, powers
-        int scrapDropped, scrapCollected, podMarkers, podsTaken, podsStolen, podsGone, heatLockouts, heavyDenied, overtimeWaves;
+        int scrapDropped, scrapCollected, podMarkers, podsTaken, podsStolen, podsGone, heatLockouts, heavyDenied;
         float scrapFromKills, bwBefore, bwEarned, bwSpent; int ticksAtCap, wasteEvents;
         readonly int[] powerCast = new int[3], powerDeniedNoBw = new int[3], powerDeniedNoPillar = new int[3];
         int peakCombo = 1, chooseByTimer = -1, extractPressed;
@@ -107,7 +107,6 @@ namespace Hardlight.Tests.QA
                         waves.Add(new JObj().Put("wave", e.A).Put("startSec", waveStartTick * Dt).Put("durationSec", (tick - waveStartTick) * Dt).Put("cleared", true));
                         waveStartTick = -1; break;
                     case HlEv.ChooseEnd: if (e.A == 1) chooseByTimer = extractPressed == 0 ? 1 : 0; break;
-                    case HlEv.OvertimeStart: overtimeWaves++; break;
                 }
             }
             if (capBefore && credit) wasteEvents++;
@@ -182,8 +181,8 @@ namespace Hardlight.Tests.QA
                     .Put("mean", answered[k] > 0 ? (double)delaySum[k] / answered[k] : 0.0).Put("max", delayMax[k]));
             var deathSecs = new List<float>(); foreach (var t in deathTicks) deathSecs.Add(t * Dt);
             return new JObj()
-                .Put("outcome", r.State == RaidState.Extracted ? (r.Overtime ? "extracted-overtime" : "extracted") : r.State == RaidState.Lost ? "dead" : "timeout")
-                .Put("endWave", r.Wave).Put("overtime", r.Overtime)
+                .Put("outcome", r.State == RaidState.Extracted ? "extracted" : r.State == RaidState.Lost ? "dead" : "timeout")
+                .Put("endWave", r.Wave)
                 .Put("durationSec", secs).Put("wallMs", wallMs).Put("ticks", r.Tick)
                 .Put("timeToFirstContactSec", firstContactTick < 0 ? (object)null : firstContactTick * Dt)
                 .Put("longestQuietGapSec", longestQuiet * Dt)
@@ -208,7 +207,7 @@ namespace Hardlight.Tests.QA
                     .Put("blackoutDeniedNoBandwidth", powerDeniedNoBw[1]).Put("markDeniedNoBandwidth", powerDeniedNoBw[2]).Put("markDeniedNoPillar", powerDeniedNoPillar[2]))
                 .Put("heatLockouts", heatLockouts).Put("chunksBroken", total.Chunks).Put("spansDropped", total.Spans)
                 .Put("waves", waves)
-                .Put("extractPrompt", new JObj().Put("pressedExtract", extractPressed > 0).Put("endedByTimerWithoutPress", chooseByTimer == 1).Put("overtimeWavesStarted", overtimeWaves))
+                .Put("extractPrompt", new JObj().Put("pressedExtract", extractPressed > 0).Put("endedByTimerWithoutPress", chooseByTimer == 1))
                 .Put("events", new JObj().Put("total", totalEvents).Put("perMinute", totalEvents / mins).Put("perMinuteWithoutShots", (totalEvents - shotsFired) / mins)
                     .Put("maxInOneTick", maxEventsInTick).Put("ticksWith8OrMore", ticksWith8Plus).Put("byType", evByType))
                 .Put("feelTiming", new JObj().Put("tickMs", 1000f * Dt).Put("pressToCue", resp).Put("fireHeldWhileHeatLockedTicks", fireHeldLocked))

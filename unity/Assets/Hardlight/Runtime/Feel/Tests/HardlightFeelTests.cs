@@ -358,8 +358,6 @@ namespace Hardlight.Tests
             Assert.IsFalse(PodWatch.Expiring(r), "pods stay through the breather after waves 1 to 4");
             Assert.IsFalse(PodWatch.Warning(r));
             StringAssert.DoesNotContain("expire", PodWatch.Line(r));
-            r.Wave = RulesProfile.Default.Waves.Length; r.Overtime = true;
-            Assert.IsFalse(PodWatch.Expiring(r), "the Overtime wave ends the raid, it despawns nothing");
         }
 
         [Test]

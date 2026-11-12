@@ -58,10 +58,10 @@ namespace Hardlight.Tests.Dev
             Assert.AreEqual(3, r.Wave); Assert.AreEqual(0, r.Enemies.Count); Assert.Greater(r.Queue.Count, 0, "wave 3's queue is loaded");
             Step(r, 5); Assert.Greater(r.Enemies.Count, 0, "and it starts dropping in");
         }
-        [Test] public void Wave_PastTheLastIsOvertime()
+        [Test] public void Wave_PastTheLastStopsAtTheLast()   // GDD-D102: no Overtime wave
         {
             var r = NewRaid(); Console(r).Run("wave 6");
-            Assert.IsTrue(r.Overtime); Assert.AreEqual(6, r.Wave);
+            Assert.AreEqual(r.Rules.Waves.Length, r.Wave);
         }
         [Test] public void Wave_OutOfAPromptStopsTheChoosePrompt()
         {

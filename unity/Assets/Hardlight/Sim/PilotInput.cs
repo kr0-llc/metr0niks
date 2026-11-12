@@ -7,7 +7,7 @@ namespace Hardlight.Sim
     // point is world metres quantized to 1/16 m, so a replay rebuilds the exact same floats.
     public struct PilotInput : IEquatable<PilotInput>
     {
-        public const byte Fire = 1, Heavy = 2, Dash = 4, Jet = 8, Extract = 16, Overtime = 32,   // Extract (Enter) and Overtime (F): the M2 prompt
+        public const byte Fire = 1, Heavy = 2, Dash = 4, Jet = 8, Extract = 16,                    // Extract (Enter): the prompt at 100%; bit 32 was Overtime (F), retired by GDD-D102 and never read (protocol 7 unchanged)
             Netsight = 64,                   // the overlay is open (the view toggles it with Tab; the sim reads the state and braces the mech)
             Ability = 128;                    // Q: the shoulder active (siege mortar, flash-vent); read on the press
         public const byte Use = 1;            // Ext bit 0: E held (GDD-D101: hold 2 s in the extraction zone to start the boss); a hold, read every tick

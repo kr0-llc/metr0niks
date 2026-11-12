@@ -20,7 +20,7 @@ namespace Hardlight.Sim
             foreach (var w in raid.Stats.Players[Math.Min(idx, raid.Stats.Players.Length - 1)]) bestCombo = Math.Max(bestCombo, w.BestCombo);
             campaign.Advance(new RaidResult
             {
-                Scrap = m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, Overtime = raid.Overtime, BestCombo = bestCombo,
+                Scrap = m.Scrap, Taken = m.Taken, MaxArmor = m.MaxArmor, BestCombo = bestCombo,
                 CrateItem = m.CrateItem,   // the Elite's salvage crate this pilot carried out (a SalvageRules item code)
             });
         }

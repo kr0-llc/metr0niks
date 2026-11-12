@@ -5,7 +5,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Tests
 {
-    // Step 1 of the multiplayer plan: the sim already takes N pilots; these pin what two mechs do with extract, Overtime,
+    // Step 1 of the multiplayer plan: the sim already takes N pilots; these pin what two mechs do with extract,
     // pods, scrap, Bandwidth and Netsight, and measure what a fast-forward costs. Co-op prompt rules are kr0-pending
     // (plan section 8c).
     public class HardlightCoopTests
@@ -24,7 +24,7 @@ namespace Hardlight.Tests
         static Raid AtPrompt()
         {
             var r = Two(true); r.Enemies.Clear(); r.Queue.Clear(); r.Wave = RulesProfile.Default.Waves.Length; r.Breather = 0;
-            Step(r); Assert.IsTrue(r.Choosing, "the Extract or Overtime prompt is open");
+            Step(r); Assert.IsTrue(r.Choosing, "the Extract prompt is open");
             return r;
         }
 
@@ -37,30 +37,12 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Prompt_OvertimeNeedsEveryLivingPilot()
-        {
-            var r = AtPrompt();
-            Step(r, PilotInput.Overtime, 0); Step(r);
-            Assert.IsTrue(r.Choosing, "one vote is not enough"); Assert.IsFalse(r.Overtime);
-            Step(r, 0, PilotInput.Overtime);
-            Assert.IsTrue(r.Overtime, "the second vote starts it"); Assert.IsFalse(r.Choosing);
-        }
-
-        [Test]
-        public void Prompt_ADeadPilotDoesNotBlockOvertime()
+        public void Prompt_ADeadPilotsPressDoesNotExtract()
         {
             var r = AtPrompt();
             r.Mechs[1].Dead = true; r.Mechs[1].Armor = 0;
-            Step(r, PilotInput.Overtime, 0);
-            Assert.IsTrue(r.Overtime, "the living pilot alone decides");
-        }
-
-        [Test]
-        public void Prompt_SoloIsUnchanged()
-        {
-            var r = new Raid(HlTune.Seed, 1, true); r.Enemies.Clear(); r.Queue.Clear(); r.Wave = RulesProfile.Default.Waves.Length; r.Breather = 0;
-            r.Step(new[] { Idle(r.Mechs[0]) }); Assert.IsTrue(r.Choosing);
-            r.Step(new[] { Idle(r.Mechs[0], PilotInput.Overtime) }); Assert.IsTrue(r.Overtime);
+            Step(r, 0, PilotInput.Extract);
+            Assert.IsTrue(r.Choosing, "only a living pilot's press extracts");
         }
 
         [Test]

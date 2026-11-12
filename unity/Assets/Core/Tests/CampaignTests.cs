@@ -79,11 +79,11 @@ namespace Metr0niks.Core.Tests
         {
             var c = Fresh(300); c.Buy("shotgun");
             int bank = c.Save.Bank;
-            c.Advance(new RaidResult { Scrap = 40, Taken = 50f, MaxArmor = 100f, Overtime = true, BestCombo = 3 });
+            c.Advance(new RaidResult { Scrap = 40, Taken = 50f, MaxArmor = 100f, BestCombo = 3 });
             Assert.AreEqual(bank + 40, c.Save.Bank);
             Assert.AreEqual(P.WearShare * 50f / 100f, c.Owned("shotgun").Wear, 1e-5f);
             Assert.AreEqual(0f, c.Owned("pile").Wear, "a starter part never wears");
-            Assert.AreEqual(2, c.Save.Level); Assert.AreEqual(1, c.Save.Records.Overtimes); Assert.AreEqual(3, c.Save.Records.BestCombo);
+            Assert.AreEqual(2, c.Save.Level); Assert.AreEqual(3, c.Save.Records.BestCombo);
         }
 
         [Test]

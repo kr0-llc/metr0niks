@@ -64,7 +64,7 @@ namespace Hardlight.Lab
                 }
             // Rules: scrap and the rest of the economy
             F(l, "Rules", "NormalKillScrap", 0f, 4f); F(l, "Rules", "PerfectKillScrap", 0f, 6f); F(l, "Rules", "CollapseKillBonus", 0f, 1f);
-            F(l, "Rules", "ScrapMagnet", 0f, 40f); F(l, "Rules", "OvertimeScrap", 0f, 4f); F(l, "Rules", "ScrapStormMul", 1f, 3f);
+            F(l, "Rules", "ScrapMagnet", 0f, 40f); F(l, "Rules", "ScrapStormMul", 1f, 3f);
             F(l, "Rules", "LvScrap", 0f, 1f); F(l, "Rules", "PodHeal", 0f, 1f); F(l, "Rules", "OverclockTime", 0f, 40f);
             Moves(l);
             return l;

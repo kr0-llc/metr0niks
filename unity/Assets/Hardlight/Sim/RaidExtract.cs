@@ -5,8 +5,8 @@ namespace Hardlight.Sim
 {
     // Where a raid stands on its way out (GDD-D101). Waves: waves 1 to 4. Approach: wave 4 is clear, the point is lit, the approach trickle
     // drops ahead and wave 5 waits for a pilot to hold Use in the zone. Boss: wave 5 is down on the point. Charge: its boss (or Elite) is dead
-    // and the zone fills while living mechs stand in it. Choose: 100%, the Extract or Overtime prompt. Overtime: wave 6 around the point.
-    public enum ExtractPhase : byte { Waves, Approach, Boss, Charge, Choose, Overtime }
+    // and the zone fills while living mechs stand in it. Choose: 100%, the Extract prompt (GDD-D102: Overtime is gone).
+    public enum ExtractPhase : byte { Waves, Approach, Boss, Charge, Choose }
 
     // GDD-D101: activate the boss, then hold the extraction zone. The point is the Route's end (RaidLevel.Extract); its zone is a ring of
     // HlTune.ZoneRadius. Every random draw here comes from the raid Rng, in tick order.
@@ -41,7 +41,7 @@ namespace Hardlight.Sim
         public int InsideCount() { int n = 0; foreach (var q in Mechs) if (InZone(q)) n++; return n; }
 
         // Wave 5's boss and Elite drop on the point itself.
-        bool atPoint() => Phase == ExtractPhase.Boss && Wave == Rules.Waves.Length && !Overtime;
+        bool atPoint() => Phase == ExtractPhase.Boss && Wave == Rules.Waves.Length;
 
         internal int pointNode()
         {
@@ -228,10 +228,10 @@ namespace Hardlight.Sim
             lat = (float)Math.Sqrt(best);
         }
 
-        // Dev: a jump to wave n puts the raid in that wave's phase (wave 5 lands on the point; past it is Overtime).
+        // Dev: a jump to wave n puts the raid in that wave's phase (wave 5 lands on the point).
         void resetExtract(int n)
         {
-            Phase = n == Rules.Waves.Length ? ExtractPhase.Boss : n > Rules.Waves.Length ? ExtractPhase.Overtime : ExtractPhase.Waves;
+            Phase = n == Rules.Waves.Length ? ExtractPhase.Boss : ExtractPhase.Waves;
             ChargeBossId = 0; FinalClear = false; Charge = 0; PhaseTick = Tick;
             foreach (var q in Mechs) q.ActivateT = 0;
         }

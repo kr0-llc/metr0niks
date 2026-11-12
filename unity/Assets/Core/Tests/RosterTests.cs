@@ -63,14 +63,6 @@ namespace Metr0niks.Core.Tests
         }
 
         [Test]
-        public void Roster_OvertimeIsWaveFoursRow()
-        {
-            WaveTable.Roster(P, P.Waves.Length + 1, 1, out int s, out int t, out int b);
-            WaveTable.Roster(P, 4, 1, out int s4, out int t4, out int b4);
-            Assert.AreEqual(s4, s); Assert.AreEqual(t4, t); Assert.AreEqual(b4, b);
-        }
-
-        [Test]
         public void Boss_TakesAnEliteSlot_OnlyOnItsWaveAndFromItsLevel()
         {
             Assert.Greater(P.Bosses.Length, 0, "every profile has at least one boss row");
@@ -80,7 +72,6 @@ namespace Metr0niks.Core.Tests
                 Assert.IsFalse(WaveTable.HasBoss(P, wave, from - 1), "the level before keeps the Elite");
                 Assert.IsTrue(WaveTable.HasBoss(P, wave, from));
                 Assert.IsTrue(WaveTable.HasBoss(P, wave, P.MaxLevel));
-                Assert.IsFalse(WaveTable.HasBoss(P, P.Waves.Length + 1, P.MaxLevel), "none in Overtime");
             }
             Assert.IsFalse(WaveTable.HasBoss(P, 1, P.MaxLevel), "wave 1 never holds one");
         }

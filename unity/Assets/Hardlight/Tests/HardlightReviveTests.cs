@@ -153,29 +153,6 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void CallingOvertime_RevivesBeforeWave6()
-        {
-            var r = Pair(); r.Enemies.Clear(); r.Queue.Clear(); r.Wave = r.Rules.Waves.Length; r.Breather = 0;
-            Step(r); Assert.IsTrue(r.Choosing, "the prompt is open");
-            Down(r.Mechs[1]); r.Mechs[0].Scrap = 100;
-            var evs = Step(r, PilotInput.Overtime);
-            Assert.IsTrue(r.Overtime); Assert.AreEqual(r.Rules.Waves.Length + 1, r.Wave);
-            Assert.IsFalse(r.Mechs[1].Dead, "the Overtime call runs the check");
-            int revived = evs.FindIndex(e => e.Type == HlEv.Revived), start = evs.FindIndex(e => e.Type == HlEv.WaveStart);
-            Assert.GreaterOrEqual(revived, 0); Assert.Less(revived, start, "before wave 6 begins");
-        }
-
-        [Test]
-        public void OvertimeClear_NeverRevives()
-        {
-            var r = Pair(); EmptyWave(r, r.Rules.Waves.Length + 1);
-            Down(r.Mechs[1]); r.Mechs[0].Scrap = 100;
-            var evs = Step(r);
-            Assert.IsNotNull(Find(evs, HlEv.WaveCleared));
-            Assert.IsTrue(r.Mechs[1].Dead); Assert.IsNull(Find(evs, HlEv.Revived)); Assert.AreEqual(100, r.Mechs[0].Scrap);
-        }
-
-        [Test]
         public void DownMech_BanksItsScrapAtTheExtract_AndKeepsItsDamageForWear()
         {
             var r = Pair(); r.Enemies.Clear(); r.Queue.Clear(); r.Wave = r.Rules.Waves.Length; r.Breather = 0;

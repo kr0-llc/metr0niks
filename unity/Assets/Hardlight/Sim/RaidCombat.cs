@@ -144,8 +144,7 @@ namespace Hardlight.Sim
                     int cx = hx + BlastOffsets[k], cy = hy + BlastOffsets[k + 1], cz = hz + BlastOffsets[k + 2];
                     var c = District.ChunkAtCell(cx, cy, cz);
                     if (c == null || !done.Add(c.Id)) continue;
-                    connected = true;
-                    District.Damage(cx, cy, cz, st, p.Idx);
+                    District.Damage(cx, cy, cz, st, p.Idx);   // a chunk is not a hit for Bandwidth (GDD-D102)
                 }
             }
             if (!p.Stats.Immune) { p.ShoveT = 0.3f; p.ShoveX = -fx * HlTune.BusterRecoil / 0.3f; p.ShoveZ = -fz * HlTune.BusterRecoil / 0.3f; }
@@ -187,14 +186,14 @@ namespace Hardlight.Sim
                 if (!District.Ray(p.X + ca * Move.MechRadius * .5f, p.Y + h, p.Z + sa * Move.MechRadius * .5f, ca, 0, sa, reach + Move.MechRadius, out int hx, out int hy, out int hz, out _)) continue;
                 var c = District.ChunkAtCell(hx, hy, hz);
                 if (c == null || c.Id == done) continue;
-                done = c.Id; connected = true;
+                done = c.Id;                                  // a chunk is not a hit for Bandwidth (GDD-D102)
                 District.Damage(hx, hy, hz, st, p.Idx);
             }
             perfectPays(p, perfect, connected);
         }
 
-        // A Perfect heavy pays its Bandwidth only when it hit an enemy or a chunk (GDD-D77).
-        internal void perfectPays(Mech p, bool perfect, bool connected) { if (perfect && connected) p.Bw.Add(HlTune.BwPerfect); }
+        // A Perfect heavy pays its Bandwidth only when it hit an enemy (GDD-D77; GDD-D102: a wall chunk no longer counts, EX-1).
+        internal void perfectPays(Mech p, bool perfect, bool hitEnemy) { if (perfect && hitEnemy) p.Bw.Add(HlTune.BwPerfect); }
 
         // ---- the hit path (GDD-D48): base x grade (heavy) x 1.5 if staggered x armour resist, rounded once; a Perfect staggers
 
@@ -267,7 +266,7 @@ namespace Hardlight.Sim
                 Rolled = lo + Rng.Range(0, hi - lo + 1),
                 PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect && b.Off <= 0,   // GDD-D76: a shut-off enemy pays the normal half even on a Perfect
                 EliteMul = b.Elite ? HlTune.EliteScrap : b.Kind == EnemyKind.Boss ? HlRoster.BossScrapMul : 1f,
-                Level = LevelNo, ScrapStorm = Has(Condition.ScrapStorm), Overtime = Overtime,
+                Level = LevelNo, ScrapStorm = Has(Condition.ScrapStorm),
                 Combo = pl != null ? pl.Combo : 1,
                 CollapseKill = b.LastKind == HitKind.Collapse,   // T: the demolition bonus is for collapse and hazard kills only
                 Trickle = b.Trickle,                             // GDD-D101: a trickle kill pays half, rounded once with the rest

@@ -37,7 +37,7 @@ namespace Hardlight.Runtime
         /// The beacon stands from the point lighting (ExtractOpen, phase Approach) to the end of the raid.
         public static bool BeaconOn(Raid r) => r != null && r.State == RaidState.Playing && r.Phase != ExtractPhase.Waves;
 
-        /// The floor ring's fill: the charge while it runs, full at the prompt and in Overtime, empty before.
+        /// The floor ring's fill: the charge while it runs, full at the prompt, empty before.
         public static float RingFill(Raid r) => r == null ? 0f : r.Phase == ExtractPhase.Charge ? Mathf.Clamp01(r.Charge) : r.Phase >= ExtractPhase.Choose ? 1f : 0f;
 
         /// The beacon's width at a distance from the camera: thicker far away so it stays a few pixels wide.

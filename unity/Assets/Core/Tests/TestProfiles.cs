@@ -12,7 +12,7 @@ namespace Metr0niks.Core.Tests
             p.Features = Features.None;
             p.AtbFill = 4f; p.RingTarget = 0.8f; p.RingPerfect = 0.05f; p.RingGood = 0.15f;
             p.HeatDrain = 30f; p.HeatLockout = 2f; p.ComboMax = 3; p.ComboDecay = 10f; p.ComboStep = 0.2f; p.ComboAtbAt4 = 0.5f;
-            p.NormalKillScrap = 1f; p.PerfectKillScrap = 1.5f; p.CollapseKillBonus = 0.3f; p.OvertimeScrap = 2f;
+            p.NormalKillScrap = 1f; p.PerfectKillScrap = 1.5f; p.CollapseKillBonus = 0.3f;
             p.Waves = new[] { new[] { 2, 0, 0 }, new[] { 3, 1, 0 }, new[] { 4, 0, 1 }, new[] { 5, 2, 0 } };
             p.Roster = new[] { new[] { 0, 0, 0 }, new[] { 1, 2, 0 }, new[] { 0, 3, 0 }, new[] { 2, 3, 1 } }; p.Bosses = new[] { new[] { 3, 2 } }; p.TickCap = 4;
             p.DroneCap = 4; p.MaxLevel = 3; p.DeathResetLevel = 2; p.LvDroneCount = 0.5f; p.LvWalkerCount = 0.5f; p.LvScrap = 0.5f;

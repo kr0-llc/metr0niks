@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Hardlight.Sim
 {
-    // One player's record for one wave (M2 plan, the report). Wave 6 is Overtime.
+    // One player's record for one wave (M2 plan, the report).
     public sealed class WaveStats
     {
         public int KillsDrone, KillsWalker, KillsLight, KillsHeavy, KillsCollapse, KillsKnock;

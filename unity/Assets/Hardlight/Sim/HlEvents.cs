@@ -45,9 +45,9 @@ namespace Hardlight.Sim
         Repaired,        // A mech, V armour restored (a Field repair pod)
         DroneTell,       // A enemy; X..Z where; V wind-up seconds before its orb leaves
         // ---- M2
-        ChooseStart,     // V seconds to choose (Extract or Overtime)
-        ChooseEnd,       // A 1 extract, 2 Overtime
-        OvertimeStart,   // the Overtime wave begins
+        ChooseStart,     // V seconds before the timer extracts
+        ChooseEnd,       // A 1 extract (2 was Overtime, retired by GDD-D102)
+        OvertimeStart,   // unused since GDD-D102 (Overtime removed); kept so the ids after it do not renumber
         PodMarker,       // A pod id, B type (0 repair, 1 overclock); X..Z where it will land; V seconds to landing
         PodLanded,       // A pod id, B type; X..Z
         PodTaken,        // A pod id, B type; V taker (mech index, or -1 - enemy id); X..Z
@@ -122,11 +122,11 @@ namespace Hardlight.Sim
         Activated,       // A mech: the hold is complete, wave 5 drops on the point; X..Z the point
         ChargeStart,     // wave 5's boss (or Elite) is down: the zone starts charging; X..Z the point
         ChargeTick,      // V percent 0 to 100, B mechs inside, A living mechs; once a second and when B changes
-        ChargeDone,      // 100%: the Extract or Overtime prompt opens
+        ChargeDone,      // 100%: the Extract prompt opens
         TrickleStep,     // A 0 approach / 1 charge trickle, B the step (one more enemy a drop)
         Still,           // A mech, B 1 standing still now / 0 moving again (GDD-D97: the combo timer runs x2 while still)
         // ---- co-op revive and Tandem (G: GDD Co-op "Partner down and revive", GDD-D98); appended at the end, never renumber
-        Revived,         // A the revived mech, B the payer; X..Z where it stands up; V the price paid (at a wave's end, or when Overtime is called)
+        Revived,         // A the revived mech, B the payer; X..Z where it stands up; V the price paid (at the clear of waves 1 to 4)
         ReviveShort,     // A the down mech, B the living mech with the most scrap (-1 none); V the price; X the scrap that mech holds (the partner stays down)
         Tandem,          // A enemy, B the chaining mech; X..Z the enemy's centre; V the chained hit's damage; X2 the anchoring mech (the partner whose Perfect came first)
     }

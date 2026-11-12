@@ -118,8 +118,6 @@ namespace Hardlight.Sim
         public const float ReinforcedHp = 1.5f, ReinforcedPillar = 1.15f, ReinforcedCollapseScrap = 2f;
         public const int CollapseScrapVoxels = 150, CollapseScrapMin = 2, CollapseScrapMax = 4;
 
-        // ---- Extract or Overtime
-
         // ==== M3, Netsight (BOARD.md "Hardlight M3, Netsight: plan") ====
         // Bandwidth pacing (netsight redesign, GDD-D63 reworked): no passive fill; a raid earns about 200 to 280 in all after the x1.5 gains (GDD-D99), so 4 to 6 casts.
         public const float BandwidthMax = 100f;
@@ -167,7 +165,7 @@ namespace Hardlight.Sim
         public const float ZoneAirCeiling = 24f;   // an airborne mech over the ring counts up to this far above its floor: a full jump-jet arc peaks about 15.5 m up (kr0 2026-11-11: "when i jump the timer stops")
         public const float ApproachLo = 40f, ApproachHi = 80f, ApproachLateral = 24f;   // the approach trickle lands 40 to 80 m ahead along the Route, within 24 m of it
         public const float TrickleLo = 30f, TrickleHi = 60f;   // the charge trickle lands 30 to 60 m from the point
-        public const float AroundLo = 40f, AroundHi = 80f;     // the rest of wave 5 (and Overtime) lands 40 to 80 m around the point
+        public const float AroundLo = 40f, AroundHi = 80f;     // the rest of wave 5 lands 40 to 80 m around the point
         public const float AroundFloor = 8f;                   // ... on nodes within 8 m of the point's floor height (the podium, not a roof)
         public const int TrailLo = 3, TrailHi = 5;             // scrap cubes per Route waypoint on the trail to the point
         public const float StillSample = 0.25f;                // GDD-D97: a mech's position is sampled every 0.25 s over the StillWindow

@@ -103,10 +103,10 @@ namespace Metr0niks.Core.Tests
         }
 
         [Test]
-        public void Scrap_ElitesLevelsStormOvertimeComboAndCollapseAllAddUp()
+        public void Scrap_ElitesLevelsStormComboAndCollapseAllAddUp()
         {
-            var k = Plain(2); k.EliteMul = 1.5f; k.ScrapStorm = true; k.Overtime = true; k.Combo = P.ComboMax; k.CollapseKill = true;
-            float mul = P.NormalKillScrap * 1.5f * LevelScale.Scrap(P, 2) * P.ScrapStormMul * P.OvertimeScrap;
+            var k = Plain(2); k.EliteMul = 1.5f; k.ScrapStorm = true; k.Combo = P.ComboMax; k.CollapseKill = true;
+            float mul = P.NormalKillScrap * 1.5f * LevelScale.Scrap(P, 2) * P.ScrapStormMul;
             float pct = P.ComboStep * (P.ComboMax - 1) + P.CollapseKillBonus;
             Assert.AreEqual((int)Math.Round(10 * mul * (1 + pct)), ScrapPayout.Cubes(P, k));
         }
@@ -131,17 +131,6 @@ namespace Metr0niks.Core.Tests
             WaveTable.Counts(P, last, 3, null, out d, out w, out _);
             Assert.AreEqual((int)Math.Round(P.Waves[last - 1][1] * LevelScale.WalkerCount(P, 3)), w);
             Assert.LessOrEqual(d, P.DroneCap, "drones are capped");
-        }
-
-        [Test]
-        public void Waves_OvertimeIsWaveFourPlusOneWalkerAndNoElite()
-        {
-            Assert.IsFalse(WaveTable.IsOvertime(P, P.Waves.Length));
-            Assert.IsTrue(WaveTable.IsOvertime(P, P.Waves.Length + 1));
-            WaveTable.Counts(P, P.Waves.Length + 1, 1, null, out int d, out int w, out int e);
-            Assert.AreEqual(Math.Min(P.DroneCap, P.Waves[3][0]), d);
-            Assert.AreEqual(P.Waves[3][1] + 1, w);
-            Assert.AreEqual(0, e);
         }
 
         [Test]

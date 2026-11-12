@@ -11,14 +11,13 @@ namespace Hardlight.Sim
         int routeAt = 1; float stuckT, lastX, lastZ, progressT, progX, progZ; int strafeSign = 1; float strafeT; float escapeT; int escapeSign = 1;
         readonly Nav.Field walk = new Nav.Field(); readonly int[] goal1 = new int[1]; int walkGoal = -1, walkTick = -1000;
 
-        public bool ExtractOnChoose = true;               // what the autopilot answers at the Extract or Overtime prompt
         public HlAutopilot(int idx) { Idx = idx; }
 
         public PilotInput Next(Raid r)
         {
             var p = r.Mechs[Idx];
             if (p.Dead) return default;
-            if (r.Choosing) return PilotInput.Make(0, 0, p.AimX, p.AimY, p.AimZ, ExtractOnChoose ? PilotInput.Extract : PilotInput.Overtime);
+            if (r.Choosing) return PilotInput.Make(0, 0, p.AimX, p.AimY, p.AimZ, PilotInput.Extract);
             float dt = FixedClock.Dt;
             Enemy tgt = null; float td = float.MaxValue;
             foreach (var e in r.Enemies)

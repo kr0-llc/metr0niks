@@ -9,12 +9,12 @@ namespace Hardlight.Runtime.Ui
 {
     // The M2 additions to the raid HUD: a condition chip, a contract strip that shows for 3 s at each step (GDD-D86: the full contract
     // card lives in the pause; level and seed moved there too), pod markers with their countdown
-    // (pinned to the screen edge when a pod is off screen), the breather strip naming the next wave, and the Extract or
-    // Overtime prompt with the stake on each side.
+    // (pinned to the screen edge when a pod is off screen), the breather strip naming the next wave, and the Extract
+    // prompt at 100% (GDD-D102: no Overtime).
     public sealed class LoopHud : MonoBehaviour
     {
         HlGame game; HlRunner run;
-        Text chip, strip, choose, keep, risk, timer;
+        Text chip, strip, choose, keep, timer;
         public Text ContractStrip { get; private set; }          // top centre, shown for StripTime after a contract step (the juicer pops it)
         public Image Chip { get; private set; }
         public float StripLeft { get; private set; }
@@ -45,9 +45,8 @@ namespace Hardlight.Runtime.Ui
             strip = HlUi.Label(root, "", 36, HlUi.Paper, new Vector2(0, 360), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);
             markers = HlUi.Node(root, "Pods");
             chooseRoot = HlUi.Img(root, "Choose", HlUi.Panel, HlUi.Paper, new Vector2(0, -60), new Vector2(1180, 380), new Vector2(0.5f, 0.5f)).rectTransform;
-            choose = HlUi.Label(chooseRoot, "EXTRACT OR OVERTIME?", 64, HlUi.Ink0, new Vector2(0, 130), new Vector2(1100, 80), TextAnchor.MiddleCenter, true);
-            keep = HlUi.Label(chooseRoot, "", 34, HlUi.Ink0, new Vector2(-280, 0), new Vector2(520, 170), TextAnchor.MiddleCenter);
-            risk = HlUi.Label(chooseRoot, "", 34, PInk.Pink, new Vector2(280, 0), new Vector2(520, 170), TextAnchor.MiddleCenter);
+            choose = HlUi.Label(chooseRoot, "ZONE CHARGED", 64, HlUi.Ink0, new Vector2(0, 130), new Vector2(1100, 80), TextAnchor.MiddleCenter, true);
+            keep = HlUi.Label(chooseRoot, "", 34, HlUi.Ink0, new Vector2(0, 0), new Vector2(1100, 170), TextAnchor.MiddleCenter);
             timer = HlUi.Label(chooseRoot, "", 40, HlUi.Ink0, new Vector2(0, -140), new Vector2(1100, 60), TextAnchor.MiddleCenter, true);
         }
 
@@ -97,17 +96,14 @@ namespace Hardlight.Runtime.Ui
                 WaveTable.Counts(RulesProfile.Default, r.Wave + 1, r.LevelNo, r.Plan, out int d, out int w, out int e);
                 strip.text = $"WAVE {r.Wave + 1} IN {r.Breather:0}: {d} drone{(d == 1 ? "" : "s")}, {w + e} walker{(w + e == 1 ? "" : "s")}{(e > 0 ? " (an Elite)" : "")}";
             }
-            else strip.text = r.Overtime && r.Wave > RulesProfile.Default.Waves.Length ? "OVERTIME: drops x1.5, clear it to extract" : "";
+            else strip.text = "";
 
             // the prompt
             chooseRoot.gameObject.SetActive(r.Choosing);
             if (r.Choosing)
             {
                 int lv = r.LevelNo, next = lv >= RulesProfile.Default.MaxLevel ? 1 : lv + 1;
-                WaveTable.Counts(RulesProfile.Default, RulesProfile.Default.Waves.Length + 1, lv, r.Plan, out int d, out int w, out _);
-                int gain = (int)(m.Scrap * (RulesProfile.Default.OvertimeScrap - 1f)) + 20;   // about: Overtime's x1.5 on a wave of drops
                 keep.text = $"<b>ENTER: EXTRACT</b>\nKeep {m.Scrap} · level {lv} to {next}\nArmour {m.Armor:0}/{m.MaxArmor:0}";
-                risk.text = $"<b>F: OVERTIME</b>\nRisk: about +{gain} · lose {m.Scrap} and drop to level {RulesProfile.Default.DeathResetLevel}\n{d} drones, {w} walkers";
                 timer.text = $"{Mathf.CeilToInt(r.ChooseT)}  (the timer extracts)";
             }
 

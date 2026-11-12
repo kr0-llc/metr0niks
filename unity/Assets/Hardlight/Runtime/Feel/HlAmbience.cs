@@ -14,7 +14,7 @@ namespace Hardlight.Runtime.Feel
         // The bed's gain: ducked by combat (0..1) and by the Netsight breath (0..1).
         public static float Duck(float combat, float breath) => (1f - CombatDuck * Mathf.Clamp01(combat)) * (1f - NetsightDuck * Mathf.Clamp01(breath));
 
-        // How tense the fight is, 0..1, from the wave number and the enemies alive. Wave 1 is a murmur, wave 5 and Overtime a drive.
+        // How tense the fight is, 0..1, from the wave number and the enemies alive. Wave 1 is a murmur, wave 5 a drive.
         public static float Intensity(int wave, int alive)
         {
             if (wave <= 0) return 0f;

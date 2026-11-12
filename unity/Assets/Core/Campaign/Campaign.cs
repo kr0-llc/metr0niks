@@ -166,7 +166,6 @@ namespace Metr0niks.Core
             }
             Save.InRaid = false;
             var r = Save.Records; r.Extracts++; r.MostBanked = Math.Max(r.MostBanked, res.Scrap);
-            if (res.Overtime) r.Overtimes++;
             r.BestCombo = Math.Max(r.BestCombo, res.BestCombo);
             if (Save.Level >= Rules.MaxLevel) { r.ClimbsComplete++; Save.Level = 1; Save.CrateTaken = false; }   // a new climb may carry a crate again
             else { Save.Level++; Save.Highest = Math.Max(Save.Highest, Save.Level); }
@@ -197,7 +196,6 @@ namespace Metr0niks.Core
     {
         public int Scrap, BestCombo;
         public float Taken, MaxArmor;
-        public bool Overtime;
         public int CrateItem;                         // the salvage crate item this player carried out (SalvageRules item code, 0: none)
     }
 }

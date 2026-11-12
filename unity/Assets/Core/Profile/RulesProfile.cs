@@ -35,7 +35,7 @@ namespace Metr0niks.Core
         // ---- scrap (kr0 2026-11-02: a normal kill pays half; a Perfect heavy kill pays what a Perfect kill paid before)
         public float NormalKillScrap = 0.5f, PerfectKillScrap = 2f, CollapseKillBonus = 0.15f;
         public float ScrapMagnet = 18.75f, MagnetPartRange = 44f;
-        public float OvertimeScrap = 1.5f, ScrapStormMul = 1.3f;
+        public float ScrapStormMul = 1.3f;   // (OvertimeScrap retired by GDD-D102)
 
         // ---- waves and levels (GDD T.waves; drones, walkers, elites per wave)
         public int[][] Waves = { new[] { 3, 0, 0 }, new[] { 3, 1, 0 }, new[] { 3, 0, 1 }, new[] { 4, 1, 0 }, new[] { 4, 1, 1 } };   // GDD-D71: one drone fewer a wave from 2 on, so the roster below fits level 1
@@ -57,8 +57,8 @@ namespace Metr0niks.Core
         public int ApproachCap = 3;                             // living approach-trickle enemies at most
         public float ActivateHold = 2f;                         // seconds of Use held inside the zone to start wave 5
         public float ChargeTime = 60f;                          // seconds to 100% with every living mech inside (the inside share otherwise)
-        public float TrickleEvery = 6f, TrickleStepEvery = 20f, TrickleWalkerAt = 30f;   // charge trickle: a drop every 6 s, one more a drop every 20 s, a walker joins from 30 s
-        public int TrickleCap = 6;                              // living charge-trickle enemies at most
+        public float TrickleEvery = 8f, TrickleStepEvery = 20f, TrickleWalkerAt = 30f;   // charge trickle: a drop every 8 s (6 until GDD-D102), one more a drop every 20 s, a walker joins from 30 s
+        public int TrickleCap = 4;                              // living charge-trickle enemies at most (6 until GDD-D102)
         public float TrickleScrap = 0.5f;                       // a trickle kill pays half (a ScrapPayout multiplier, rounded once)
         // ---- standing still drains the combo (GDD-D97 as changed): the combo timer runs x2 while the mech moved under StillDist in StillWindow
         public float StillWindow = 3f, StillDist = 6f, StillComboRate = 2f;

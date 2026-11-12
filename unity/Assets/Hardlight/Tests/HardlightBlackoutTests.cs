@@ -390,10 +390,10 @@ namespace Hardlight.Tests
             Assert.AreNotEqual(a.StateHash(), b.StateHash());
         }
 
-        // ---- GDD-D77: a Perfect heavy pays its Bandwidth only when it connects
+        // ---- GDD-D77, GDD-D102: a Perfect heavy pays its Bandwidth only when it hits an enemy
 
         [Test]
-        public void APerfectHeavy_PaysItsBandwidthOnlyWhenItHitsAnEnemyOrAChunk()
+        public void APerfectHeavy_PaysItsBandwidthOnlyWhenItHitsAnEnemy()
         {
             var r = Quiet(); var m = r.Mechs[0];
             m.Y += 150f;                                          // up in empty air: nothing in reach

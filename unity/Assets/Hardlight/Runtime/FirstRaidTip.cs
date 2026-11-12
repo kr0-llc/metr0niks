@@ -43,7 +43,7 @@ namespace Hardlight.Runtime
         public static string BriefingLine => ExtractionZone ? BriefingZone : BriefingOld;
     }
 
-    public enum TipId { Move, Fire, Heavy, Netsight, Pod, Extract, Overheat, Elite, Crate, Boss, ZoneCharge, Overtime }
+    public enum TipId { Move, Fire, Heavy, Netsight, Pod, Extract, Overheat, Elite, Crate, Boss, ZoneCharge }
 
     // Six first-raid cards, one at a time, each gone when done or after CardSeconds; none once the first extract is done. Then moment
     // tips, each shown once per device the first time its event fires, never while a card is up, never two at once. With tips off
@@ -101,7 +101,6 @@ namespace Hardlight.Runtime
                 case TipId.Crate: return "The Elite dropped a crate: walk into it";
                 case TipId.Boss: return "A boss. Aim for the glowing weak points";
                 case TipId.ZoneCharge: return TipText.ZoneChargeTip;
-                case TipId.Overtime: return "Overtime: one more wave for more scrap. ENTER extracts instead";
             }
             return "";
         }
@@ -134,7 +133,7 @@ namespace Hardlight.Runtime
                 case HlEv.Activated: Finish(TipId.Extract); break;                                       // E held: the card has done its job
                 case HlEv.PodMarker: Trigger(TipId.Pod); break;
                 case HlEv.PodTaken: Finish(TipId.Pod); break;
-                case HlEv.ChooseStart: Finish(TipId.Extract); Trigger(TipId.Overtime); break;
+                case HlEv.ChooseStart: Finish(TipId.Extract); break;
                 case HlEv.ChooseEnd: case HlEv.Extracted: Finish(TipId.Extract); break;
                 case HlEv.Overheat: if (e.A == me) Trigger(TipId.Overheat); break;
                 case HlEv.CrateDropped: Trigger(TipId.Crate); break;

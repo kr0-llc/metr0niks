@@ -55,7 +55,7 @@ namespace Hardlight.Runtime.Ui
             title.color = died ? PInk.Pink : PInk.Cyan;
             sub.text = died ? $"{(g.LevelBefore == g.LevelAfter ? $"Back at level {g.LevelAfter}." : $"Climb lost: {g.LevelBefore} to {g.LevelAfter}.")} The raid's scrap is gone; parts, upgrades and the bank stay."
                 : g.LastClimbComplete ? "Level 5 cleared: the climb starts again at level 1, keeping everything."
-                : $"Level {g.LevelBefore} cleared{(r.Overtime ? " with Overtime" : "")}. Next: level {g.LevelAfter}.";
+                : $"Level {g.LevelBefore} cleared. Next: level {g.LevelAfter}.";
             from = g.BankBefore; to = s.Bank; t = 0; counting = !died && to != from; ShownBank = counting ? from : to;
             bank.text = $"BANK {ShownBank}";
             codeText.text = HlGame.ShortCode(game.ResumeCode());

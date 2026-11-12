@@ -28,7 +28,6 @@ namespace Hardlight.Sim
         public bool Firing;
         public bool InMap, Braced;                        // M3: Tab held; braced = in the map, solo or co-op (no move, no fire, half damage)
         public byte PrevPower;
-        public bool Vote;                                 // co-op (kr0-pending, plan 8c): this pilot has asked for Overtime at the open prompt
         public bool JetReady = true;                      // one jet per airtime: spent by a jet, back on landing
         public bool AirDashReady = true;                  // one air dash per airtime: spent by a dash in the air, back on landing
         public byte Prev;                                 // last tick's buttons, for presses
@@ -128,7 +127,7 @@ namespace Hardlight.Sim
         public readonly float MechSpeed;                  // per raid (a 6 / 8 / 10 m/s sweep passes its own), hashed
         public readonly int LevelNo;                      // 1..5 (M2)
         public readonly LevelPlan Plan;                   // contract, condition, twist; null in M1-style raids
-        public bool Choosing, Overtime;                   // the Extract or Overtime prompt after wave 5; the Overtime wave
+        public bool Choosing;                             // the Extract prompt at 100% (GDD-D102: no Overtime)
         public float ChooseT;
         public int ContractProgress, ContractGoal; public bool ContractDone;
         public readonly RaidStats Stats;
@@ -568,9 +567,9 @@ namespace Hardlight.Sim
             Emit(HlEv.WaveStart, n);
         }
 
-        // The band a wave lands in: wave N in band N; Overtime on the podium. The Wave5Elsewhere twist (the saved id stays) now puts wave 4 on the deck:
+        // The band a wave lands in: wave N in band N. The Wave5Elsewhere twist (the saved id stays) now puts wave 4 on the deck:
         // wave 5 always lands at the extraction point (GDD-D101).
-        public int BandOf(int wave) => wave > Rules.Waves.Length ? 5 : wave == 4 && Has(Twist.Wave5Elsewhere) ? 3 : Math.Min(5, Math.Max(1, wave));
+        public int BandOf(int wave) => wave == 4 && Has(Twist.Wave5Elsewhere) ? 3 : Math.Min(5, Math.Max(1, wave));
 
         void updateWave(float dt)
         {
@@ -591,8 +590,7 @@ namespace Hardlight.Sim
             {
                 if (FinalClear) return;                                                          // wave 5 is clear and the zone is charging: nothing more to drop
                 Emit(HlEv.WaveCleared, Wave);
-                if (Wave > Rules.Waves.Length) { Done = true; ExitT = Rules.ExtractDelay; }       // Overtime cleared
-                else if (Wave == Rules.Waves.Length && Phase == ExtractPhase.Waves) beginChoose();   // a raid with no wave before its last (one-wave rules): no point to reach
+                if (Wave == Rules.Waves.Length && Phase == ExtractPhase.Waves) beginChoose();   // a raid with no wave before its last (one-wave rules): no point to reach
                 else if (Wave == Rules.Waves.Length) { FinalClear = true; if (Phase == ExtractPhase.Boss) startCharge(); }   // GDD-D101: no boss or Elite fell this wave: the charge starts on the clear
                 else if (Wave == Rules.Waves.Length - 1) openExtract();                           // GDD-D101: wave 4 is clear, the point lights (the revive check runs first)
                 else { reviveCheck(); Breather = Rules.WaveBreather; }                             // G: a down partner comes back at the clear of waves 1 to 3
@@ -601,11 +599,11 @@ namespace Hardlight.Sim
                 foreach (var e in Enemies) if (e.Alive && !e.Marked && !e.Trickle) { e.Marked = true; Emit(HlEv.Marked, e.Id, 0, e.X, e.Y, e.Z); }
         }
 
-        // ---- Extract or Overtime (GDD-D37, M2 GF-6): 6 s to choose; Enter extracts, F starts Overtime, the timer extracts.
+        // ---- Extract (GDD-D37, GDD-D102): at 100% the prompt opens for 6 s; Enter extracts, the timer extracts. No Overtime.
 
         void beginChoose()
         {
-            Choosing = true; ChooseT = Rules.ChooseTime; foreach (var q in Mechs) q.Vote = false;
+            Choosing = true; ChooseT = Rules.ChooseTime;
             if (Phase != ExtractPhase.Waves) Phase = ExtractPhase.Choose;
             clearPods();                                  // pods on the floor despawn when the prompt opens (EX-6 default)
             Emit(HlEv.ChooseStart, 0, 0, 0, 0, 0, Rules.ChooseTime);
@@ -613,19 +611,13 @@ namespace Hardlight.Sim
 
         void updateChoose(float dt, PilotInput[] inputs)
         {
-            // Co-op (kr0-pending, plan 8c): Extract takes any living pilot's press; Overtime needs every living pilot's vote.
-            // Solo is as before: the one pilot's press decides (Overtime wins a tie).
-            bool extractNow = false; int living = 0, votes = 0;
+            // Any living pilot's press extracts everyone (GDD-D102: Overtime is gone, so there is nothing to vote on).
+            bool extractNow = false;
             for (int i = 0; i < Mechs.Count; i++)
             {
-                var q = Mechs[i]; if (q.Dead) continue;
                 var inp = inputs != null && i < inputs.Length ? inputs[i] : default;
-                living++;
-                if (inp.Has(PilotInput.Overtime)) q.Vote = true;
-                if (q.Vote) votes++;
-                if (inp.Has(PilotInput.Extract)) extractNow = true;
+                if (!Mechs[i].Dead && inp.Has(PilotInput.Extract)) extractNow = true;
             }
-            if (living > 0 && votes == living) { Choosing = false; Overtime = true; if (Phase != ExtractPhase.Waves) Phase = ExtractPhase.Overtime; Emit(HlEv.ChooseEnd, 2); Emit(HlEv.OvertimeStart, 0); reviveCheck(); beginWave(Rules.Waves.Length + 1); return; }   // G: calling Overtime runs the revive check
             if (extractNow || (ChooseT -= dt) <= 0) { Choosing = false; Emit(HlEv.ChooseEnd, 1); extract(); }
         }
 
@@ -671,7 +663,7 @@ namespace Hardlight.Sim
 
         public int pickSpawn(int band, bool walks)
         {
-            if (band > 0 && Phase >= ExtractPhase.Boss) { int a = pickAround(HlTune.AroundLo, HlTune.AroundHi, walks); if (a >= 0) return a; }   // GDD-D101: wave 5 and Overtime land around the point
+            if (band > 0 && Phase >= ExtractPhase.Boss) { int a = pickAround(HlTune.AroundLo, HlTune.AroundHi, walks); if (a >= 0) return a; }   // GDD-D101: wave 5 lands around the point
             // first choice: a drop a mech can see (review M1, pacing). Wave 1 lands 40 to 90 m out in sight of the
             // insertion; later waves 60 to 100 m out (and along the path) inside their band, when the band is in sight.
             if (band >= 0)   // band 0: a redeploy, anywhere in sight
@@ -909,7 +901,7 @@ namespace Hardlight.Sim
             h.U((ulong)Tick); h.U(Rng.S); h.U((ulong)State); h.U((ulong)Wave); h.F(SpawnT); h.F(Breather); h.F(WaveT); h.F(ExitT); if (TailT > 0) { h.U(0x7A1); h.F(TailT); } h.B(Done); h.B(WavesOn);
             if (supplyCasts > 0) { h.U(0x5C1); h.U((ulong)supplyCasts); } h.U((ulong)Blackouts.Count); foreach (var bo in Blackouts) { h.U((ulong)bo.Id); h.F(bo.X); h.F(bo.Z); h.F(bo.T); h.U((ulong)bo.Hit.Count); foreach (var id in bo.Hit) h.U((ulong)id); }
             if (Decoys.Count > 0) { h.U(0xDEC0); h.U((ulong)Decoys.Count); foreach (var d in Decoys) { h.F(d.X); h.F(d.Y); h.F(d.Z); h.F(d.T); } }
-            h.U((ulong)EnemyIds); h.F(MechSpeed); h.U((ulong)LevelNo); h.B(Choosing); h.B(Overtime); h.F(ChooseT); h.U((ulong)ContractProgress); h.U((ulong)ContractGoal); h.B(ContractDone);
+            h.U((ulong)EnemyIds); h.F(MechSpeed); h.U((ulong)LevelNo); h.B(Choosing); h.F(ChooseT); h.U((ulong)ContractProgress); h.U((ulong)ContractGoal); h.B(ContractDone);
             if (Plan != null) { h.U((ulong)Plan.Contract); h.U((ulong)Plan.Condition); h.U((ulong)Plan.Twist); }
             HashPods(ref h);
             HashExtract(ref h);
@@ -920,7 +912,7 @@ namespace Hardlight.Sim
                 h.F(p.AimX); h.F(p.AimY); h.F(p.AimZ); h.F(p.Armor); h.F(p.MaxArmor); h.F(p.Heat); h.F(p.Over); h.F(p.Cool);
                 h.F(p.DashT); h.F(p.DashCd); h.F(p.JetT); h.F(p.JetCd); h.B(p.JetReady); h.B(p.AirDashReady); h.F(p.ShoveT); h.F(p.ShoveX); h.F(p.ShoveZ);
                 h.F(p.Atb); h.F(p.Ring); h.F(p.Retract); h.F(p.PileT); h.U((ulong)p.Combo); h.F(p.ComboT); h.U((ulong)p.Scrap); h.U(p.Prev);
-                h.F(p.Bw.Value); h.F(p.Taken); h.F(p.Overclock); h.U(p.Loadout.Hash()); h.B(p.InMap); h.B(p.Braced); h.U(p.PrevPower); h.B(p.Vote);
+                h.F(p.Bw.Value); h.F(p.Taken); h.F(p.Overclock); h.U(p.Loadout.Hash()); h.B(p.InMap); h.B(p.Braced); h.U(p.PrevPower);
                 if (p.Stats.Active != ActiveKind.None) h.F(p.AbilCd);
                 if (p.PingCd > 0) { h.U(0x91C); h.F(p.PingCd); } if (p.LandCd > 0) { h.U(0x1A4D); h.F(p.LandCd); }
                 if (p.Stats.Nanite) { h.F(p.UnhitT); h.F(p.NaniteAcc); }

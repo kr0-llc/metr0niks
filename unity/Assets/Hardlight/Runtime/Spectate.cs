@@ -17,28 +17,26 @@ namespace Hardlight.Runtime
         public static bool Watching(Raid raid, int local) => Target(raid, local) != local;
     }
 
-    // When the next revive check can bring a down mech back: at the end of a wave (the clears of waves 1 to 4), if the crew calls Overtime
-    // (wave 5, the approach, the boss and the charge), or never (after Overtime is called).
-    public enum ReviveWhen : byte { WaveEnd, IfOvertime, Never }
+    // When the next revive check can bring a down mech back: at the end of a wave (the clears of waves 1 to 4), or never (from the
+    // wave-4 clear on: the approach, wave 5, the charge and the prompt; GDD-D102 removed the Overtime check).
+    public enum ReviveWhen : byte { WaveEnd, Never }
 
     // The revive lines (plain words, the next step; GDD Co-op "Partner down and revive"): the down banner, the short-wallet line and the
     // revived line, for whichever pilot reads them. Pure, so the EditMode tests read them.
     public static class ReviveText
     {
-        public static ReviveWhen When(int wave, int waves, ExtractPhase phase, bool overtime)
+        public static ReviveWhen When(int wave, int waves, ExtractPhase phase)
         {
-            if (overtime || wave > waves) return ReviveWhen.Never;
             if (wave < waves - 1 || (wave == waves - 1 && phase == ExtractPhase.Waves)) return ReviveWhen.WaveEnd;
-            return ReviveWhen.IfOvertime;
+            return ReviveWhen.Never;
         }
 
-        public static ReviveWhen When(Raid r) => When(r.Wave, r.Rules.Waves.Length, r.Phase, r.Overtime);
+        public static ReviveWhen When(Raid r) => When(r.Wave, r.Rules.Waves.Length, r.Phase);
 
         /// "REVIVE AT WAVE END: 44 SCRAP (HAS 31)": what brings the down mech back and how far the payer's wallet is from it.
         public static string Next(ReviveWhen when, int price, int has) => when switch
         {
             ReviveWhen.WaveEnd => $"REVIVE AT WAVE END: {price} SCRAP (HAS {has})",
-            ReviveWhen.IfOvertime => $"REVIVE IF OVERTIME IS CALLED: {price} SCRAP (HAS {has})",
             _ => "NO REVIVE NOW: YOUR SCRAP STILL BANKS",
         };
 
@@ -49,7 +47,6 @@ namespace Hardlight.Runtime
         public static string Card(ReviveWhen when, int price, int mine) => when switch
         {
             ReviveWhen.WaveEnd => $"REVIVE AT WAVE END: {price} (YOU HAVE {mine})",
-            ReviveWhen.IfOvertime => $"REVIVE IF OVERTIME: {price} (YOU HAVE {mine})",
             _ => "NO REVIVE NOW",
         };
 

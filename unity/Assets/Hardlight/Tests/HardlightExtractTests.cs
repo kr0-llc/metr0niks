@@ -380,12 +380,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheChargeTrickle_DropsEvery6Seconds_30To60MetresFromThePoint()
+        public void TheChargeTrickle_DropsEvery8Seconds_30To60MetresFromThePoint()   // GDD-D102: every 8 s (was 6)
         {
+            Assert.AreEqual(8f, RulesProfile.Default.TrickleEvery);
             var r = AtCharge(); int t0 = r.Tick;
-            var ev = Run(r, 19 * Hz);
+            var ev = Run(r, 17 * Hz);
             var spawns = ev.FindAll(e => e.ev.Type == HlEv.EnemySpawn);
-            CollectionAssert.AreEqual(new[] { 6 * Hz, 12 * Hz, 18 * Hz }, spawns.ConvertAll(e => e.tick - t0));
+            CollectionAssert.AreEqual(new[] { 8 * Hz, 16 * Hz }, spawns.ConvertAll(e => e.tick - t0));
             foreach (var s in spawns)
             {
                 float d = (float)Math.Sqrt((s.ev.X - r.ExtractX) * (s.ev.X - r.ExtractX) + (s.ev.Z - r.ExtractZ) * (s.ev.Z - r.ExtractZ));
@@ -394,8 +395,9 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheChargeTrickle_KeepsAtMostSixAlive()
+        public void TheChargeTrickle_KeepsAtMostFourAlive()   // GDD-D102: cap 4 (was 6)
         {
+            Assert.AreEqual(4, RulesProfile.Default.TrickleCap);
             var r = AtCharge(); r.Charge = -10f;   // keep it charging long enough
             Run(r, 50 * Hz);
             int trickle = 0; foreach (var e in r.Enemies) if (e.Alive && e.Trickle) trickle++;
@@ -406,11 +408,11 @@ namespace Hardlight.Tests
         public void TheChargeTrickle_GrowsAt20Seconds_AndAWalkerJoinsAt30()
         {
             var r = AtCharge(); int t0 = r.Tick;
-            var ev = Run(r, 31 * Hz, clearEnemies: true);
+            var ev = Run(r, 33 * Hz, clearEnemies: true);
             List<int> At(int s) => ev.FindAll(e => e.ev.Type == HlEv.EnemySpawn && e.tick - t0 == s * Hz).ConvertAll(e => e.ev.B);
-            CollectionAssert.AreEqual(new[] { (int)EnemyKind.Drone }, At(18));
+            CollectionAssert.AreEqual(new[] { (int)EnemyKind.Drone }, At(16));
             CollectionAssert.AreEqual(new[] { (int)EnemyKind.Drone, (int)EnemyKind.Drone }, At(24));
-            CollectionAssert.AreEqual(new[] { (int)EnemyKind.Walker, (int)EnemyKind.Drone, (int)EnemyKind.Drone }, At(30));
+            CollectionAssert.AreEqual(new[] { (int)EnemyKind.Walker, (int)EnemyKind.Drone, (int)EnemyKind.Drone }, At(32));
             Assert.IsTrue(ev.Exists(e => e.ev.Type == HlEv.TrickleStep && e.ev.A == 1 && e.ev.B == 1));
         }
 
@@ -479,23 +481,6 @@ namespace Hardlight.Tests
             r.Step(f);
             Assert.AreEqual(RaidState.Extracted, r.State);
             Assert.AreEqual(18, r.Banked);
-        }
-
-        [Test]
-        public void F_RunsWave6AtThePoint_WithNoTrickle_AndExtractsOnItsClear()
-        {
-            var r = AtCharge(); r.Charge = 0.9999f; Run(r, 1);
-            r.Step(new[] { Idle(r.Mechs[0], PilotInput.Overtime) }); r.Events.Clear();
-            Assert.AreEqual(ExtractPhase.Overtime, r.Phase); Assert.AreEqual(6, r.Wave);
-            var ev = Run(r, 15 * Hz);
-            var spawns = ev.FindAll(e => e.ev.Type == HlEv.EnemySpawn && e.ev.B != (int)EnemyKind.Tick && e.ev.B != (int)EnemyKind.Sniper && e.ev.B != (int)EnemyKind.Boss && e.ev.V == 0);
-            Assert.Greater(spawns.Count, 0);
-            foreach (var s in spawns)
-                Assert.That((float)Math.Sqrt((s.ev.X - r.ExtractX) * (s.ev.X - r.ExtractX) + (s.ev.Z - r.ExtractZ) * (s.ev.Z - r.ExtractZ)), Is.LessThanOrEqualTo(HlTune.AroundHi + 1f));
-            Assert.IsFalse(r.Enemies.Exists(e => e.Trickle));
-            r.Queue.Clear(); r.ClearEnemies();
-            Run(r, 3 * Hz);
-            Assert.AreEqual(RaidState.Extracted, r.State);
         }
 
         [Test]

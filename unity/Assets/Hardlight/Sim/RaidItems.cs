@@ -160,7 +160,6 @@ namespace Hardlight.Sim
                 var c = District.ChunkAtCell(hx, hy, hz);
                 if (c != null && c.Kind != ChunkKind.Ground)
                 {
-                    connected = true;
                     if (perfect && c.Kind == ChunkKind.Pillar) { District.Damage(hx, hy, hz, c.Hp + 1f, p.Idx); what = 4; }
                     else { District.Damage(hx, hy, hz, perfect ? HlTune.WinchStructPerfect : HlTune.WinchStruct, p.Idx); }
                 }
@@ -168,7 +167,7 @@ namespace Hardlight.Sim
             }
             Emit(HlEv.WinchHook, p.Idx, what, tx + ux * best, ty + uy * best, tz + uz * best, best, grade);
             addHeat(p, HlTune.PileHeat);
-            return connected;
+            return connected;                             // true only when an enemy was hooked: what a Perfect's Bandwidth reads (GDD-D102)
         }
 
         // The mech slides toward (dx, dz) for WinchTime, stopping `stop` metres short of it, at most WinchReelMax.

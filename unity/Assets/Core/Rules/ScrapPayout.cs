@@ -12,7 +12,7 @@ namespace Metr0niks.Core
             public bool PerfectHeavy;        // killed by a Perfect heavy
             public float EliteMul;           // 1 for a normal enemy
             public int Level;
-            public bool ScrapStorm, Overtime, CollapseKill;
+            public bool ScrapStorm, CollapseKill;
             public bool Trickle;             // GDD-D101: dropped by the approach or charge trickle
             public int Combo;                // the credited player's combo
         }
@@ -24,7 +24,6 @@ namespace Metr0niks.Core
             mul *= k.EliteMul;
             mul *= LevelScale.Scrap(rules, k.Level);
             if (k.ScrapStorm) mul *= rules.ScrapStormMul;
-            if (k.Overtime) mul *= rules.OvertimeScrap;
             if (k.Trickle) mul *= rules.TrickleScrap;
             float pct = Combo.ScrapBonus(rules, k.Combo);
             if (k.CollapseKill) pct += rules.CollapseKillBonus;

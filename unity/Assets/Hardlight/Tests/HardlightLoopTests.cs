@@ -291,7 +291,7 @@ namespace Hardlight.Tests
             Assert.That(cubes, Is.GreaterThanOrEqualTo(HlTune.CollapseScrapMin));
         }
 
-        // ---- Extract or Overtime
+        // ---- Extract (GDD-D102: no Overtime)
 
         static Raid AtPrompt(int scrap = 0)
         {
@@ -316,38 +316,25 @@ namespace Hardlight.Tests
             Assert.AreEqual(RaidState.Extracted, r.State);
         }
 
+        const byte OldOvertimeBit = 32;   // F's bit until GDD-D102; protocol 7 keeps it, the sim never reads it
+
         [Test]
-        public void F_StartsOvertime_Wave4PlusAWalker_NoElite()
+        public void F_DoesNothingAtThePrompt_TheTimerStillExtracts()   // GDD-D102: Overtime is gone
         {
-            var r = AtPrompt(); r.Step(new[] { Idle(r.Mechs[0], PilotInput.Overtime) });
-            Assert.IsTrue(r.Overtime); Assert.AreEqual(RulesProfile.Default.Waves.Length + 1, r.Wave);
-            int dr = 0, wa = 0, el = 0; foreach (var q in r.Queue) { if (q == 0) dr++; else if (q == 1) wa++; else if (q == 2 || q == 6) el++; }   // the roster (snipers, ticks, Bulwarks: 3 to 5) is counted in RosterTests
-            Assert.AreEqual(RulesProfile.Default.Waves[3][0], dr + 0, "drones"); Assert.AreEqual(RulesProfile.Default.Waves[3][1] + 1, wa); Assert.AreEqual(0, el);
+            var r = AtPrompt(); int wave = r.Wave;
+            r.Step(new[] { Idle(r.Mechs[0], OldOvertimeBit) });
+            Assert.IsTrue(r.Choosing, "the prompt stays open"); Assert.AreEqual(wave, r.Wave, "no wave 6");
+            Run(r, (int)(RulesProfile.Default.ChooseTime * FixedClock.Hz) + 2);
+            Assert.AreEqual(RaidState.Extracted, r.State); Assert.AreEqual(wave, r.Wave);
         }
 
         [Test]
-        public void OvertimeScrap_x1point5_OnlyOnCubesDroppedInOvertime()
+        public void NoOvertimePath_ExistsInTheSim()   // GDD-D102
         {
-            int Drop(bool ot)
-            {
-                var r = Quiet(); r.Overtime = ot;
-                var d = new Enemy { Id = 1, Kind = EnemyKind.Drone, X = 30, Y = 9, Z = 140, Hp = 1, MaxHp = 60, R = 1.6f, H = 2, Cd = 99 };
-                r.Enemies.Add(d); r.Rng = new SplitMix(99);
-                r.hitEnemy(d, 4, 0, HitKind.Heavy, Grade.Perfect);   // a Perfect heavy kill pays in full, so the x1.5 shows through the half-scrap rounding
-                return r.Scraps.Count;
-            }
-            int a = Drop(false), b = Drop(true);
-            Assert.AreEqual((int)Math.Round(a * RulesProfile.Default.OvertimeScrap), b, 1);
-            Assert.That(b, Is.GreaterThan(a));
-        }
-
-        [Test]
-        public void ClearingOvertime_Extracts()
-        {
-            var r = AtPrompt(); r.Step(new[] { Idle(r.Mechs[0], PilotInput.Overtime) });
-            r.Queue.Clear(); r.Enemies.Clear();
-            Run(r, (int)(RulesProfile.Default.ExtractDelay * FixedClock.Hz) + 5);
-            Assert.AreEqual(RaidState.Extracted, r.State);
+            Assert.IsNull(typeof(Raid).GetField("Overtime"), "no Raid.Overtime");
+            Assert.IsFalse(Enum.IsDefined(typeof(ExtractPhase), "Overtime"), "no Overtime phase");
+            Assert.IsNull(typeof(PilotInput).GetField("Overtime"), "no Overtime button");
+            Assert.IsNull(typeof(RulesProfile).GetField("OvertimeScrap"), "no Overtime scrap multiplier");
         }
 
         // ---- death

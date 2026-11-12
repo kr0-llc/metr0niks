@@ -174,7 +174,7 @@ namespace Hardlight.Tests
             s.EliteSeen(); StringAssert.Contains("Elite", s.Current); s.Tick(7f);
             Feed(s, HlEv.CrateDropped); StringAssert.Contains("crate", s.Current); s.Tick(7f);
             Feed(s, HlEv.EnemySpawn, 9, (int)EnemyKind.Boss); StringAssert.Contains("boss", s.Current.ToLowerInvariant()); s.Tick(7f);
-            Feed(s, HlEv.ChooseStart); StringAssert.Contains("Overtime", s.Current); s.Tick(7f);
+            Feed(s, HlEv.ChooseStart); Assert.IsNull(s.CurrentId, "GDD-D102: the prompt has no Overtime tip");
             s.ZoneChargeStarted(); Assert.AreEqual("Stay in the ring to charge it", s.Current);
         }
 

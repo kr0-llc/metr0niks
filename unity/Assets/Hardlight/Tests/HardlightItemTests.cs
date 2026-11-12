@@ -488,6 +488,32 @@ namespace Hardlight.Tests
             Assert.AreEqual(ChunkState.Gone, c2.State); Assert.AreEqual(4, First(perfect, HlEv.WinchHook).B);
         }
 
+        // ---- GDD-D102 (EX-1): a Perfect pays its 15 Bandwidth only on an enemy, never on a wall chunk
+
+        [Test]
+        public void APerfectOnAWallChunk_PaysNoPerfectBandwidth()
+        {
+            var r = Quiet("winch"); var c = StreetPillar(r); var m = r.Mechs[0];
+            Assert.IsTrue(Stand(r, c, HlTune.WinchRange - 6f, out _, out _, out _));
+            m.Bw.Value = 0;
+            r.firePile(m, Grade.Perfect);
+            Assert.AreEqual(ChunkState.Gone, c.State, "the Perfect hooked the pillar");
+            Assert.AreEqual(r.Stats.Total(0).Chunks * HlTune.BwChunk, m.Bw.Value, 1e-4f, "only the chunk-break gain, no +15");
+        }
+
+        [Test]
+        public void APerfectOnAnEnemy_Pays15Bandwidth()
+        {
+            var r = Quiet("winch"); var m = r.Mechs[0]; float yaw = ClearYaw(r, m, 60f);
+            Along(m, yaw, HlTune.WinchRange - 8f, out float x, out float y, out float z);
+            var w = Walker(r, x, y - HlTune.WalkerHeight / 2, z); w.Hp = w.MaxHp = 9999; Aim(m, x, y, z);
+            m.Bw.Value = 0;
+            r.firePile(m, Grade.Perfect);
+            Assert.AreEqual(3, First(r, HlEv.WinchHook).B, "the walker was hooked");
+            Assert.AreEqual(HlTune.BwPerfect, m.Bw.Value, 1e-4f);
+            Assert.AreEqual(15f, HlTune.BwPerfect);
+        }
+
         [Test]
         public void Winch_AMissRetractsLikeThePile()
         {

@@ -132,7 +132,7 @@ namespace Hardlight.Dev
         {
             Add("help", "", "list the commands", NetPolicy.Any, a => Help(), false);
             Add("level", "N", "set the climb level 1..5 (in a raid: and restart it)", NetPolicy.Lobby, a => SetLevel(Int(a, 1), Ctx.Game != null && Ctx.Game.Phase == Phase.Raid));
-            Add("wave", "N", "jump the raid to wave N (6 = Overtime), clearing the current wave", NetPolicy.HostRaid, a => Wave(Int(a, 1)), true, a => NetWave(Int(a, 1)));
+            Add("wave", "N", "jump the raid to wave N (1 to 5), clearing the current wave", NetPolicy.HostRaid, a => Wave(Int(a, 1)), true, a => NetWave(Int(a, 1)));
             Add("seed", "S", "set the raid seed (a number, a word, or a code like 1234-L2); takes effect on restart", NetPolicy.Off, a => SetSeed(Rest(a, 1)));
             Add("restart", "", "drop in again on the current seed and level", NetPolicy.Off, a => Restart());
             Add("scrap", "N", "set the banked scrap (the garage wallet)", NetPolicy.Lobby, a => SetBank(Int(a, 1)));
@@ -248,9 +248,9 @@ namespace Hardlight.Dev
         {
             var r = NeedRaid();
             if (r.State != RaidState.Playing) throw new Exception("the raid is over; restart first");
-            n = Math.Max(1, Math.Min(r.Rules.Waves.Length + 1, n));
+            n = Math.Max(1, Math.Min(r.Rules.Waves.Length, n));
             r.DevJumpWave(n);
-            return "wave " + n + (n > r.Rules.Waves.Length ? " (Overtime)" : "");
+            return "wave " + n;
         }
 
         public string SetSeed(string text)
@@ -496,8 +496,8 @@ namespace Hardlight.Dev
         {
             var r = NeedRaid();
             if (r.State != RaidState.Playing) throw new Exception("the raid is over");
-            n = Math.Max(1, Math.Min(r.Rules.Waves.Length + 1, n));
-            return NetOp(DevOps.Wave, (short)n, "wave " + n + (n > r.Rules.Waves.Length ? " (Overtime)" : ""));
+            n = Math.Max(1, Math.Min(r.Rules.Waves.Length, n));
+            return NetOp(DevOps.Wave, (short)n, "wave " + n);
         }
 
         string NetFlag(string name, bool on)
@@ -669,7 +669,7 @@ namespace Hardlight.Dev
             sb.Append("\"tick\":").Append(r.Tick).Append(",\"clock\":").Append(F(r.Clock))
               .Append(",\"state\":\"").Append(r.State).Append("\",\"phase\":\"").Append(g != null ? g.Phase.ToString() : "none")
               .Append("\",\"level\":").Append(r.LevelNo).Append(",\"seed\":").Append(r.Seed).Append(",\"wave\":").Append(r.Wave)
-              .Append(",\"choosing\":").Append(B(r.Choosing)).Append(",\"overtime\":").Append(B(r.Overtime))
+              .Append(",\"choosing\":").Append(B(r.Choosing))
               .Append(",\"queue\":").Append(r.Queue.Count);
             int alive = 0; var kinds = (EnemyKind[])Enum.GetValues(typeof(EnemyKind)); var by = new int[kinds.Length];
             int off = 0; foreach (var e in r.Enemies) if (e.Alive && e.Off > 0) off++;

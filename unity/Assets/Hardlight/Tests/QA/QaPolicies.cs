@@ -36,7 +36,7 @@ namespace Hardlight.Tests.QA
         readonly HlAutopilot ap; readonly int idx; readonly Random rng;
         float sx, sy, sz; bool aimInit; float holdHeavy, fireBurst = 1.5f, fireRest, tabIn, tabHold, chooseWait = -1;
         public const int StandStillTicks = 600;
-        public RookiePolicy(int idx, int seed) { this.idx = idx; ap = new HlAutopilot(idx) { ExtractOnChoose = true }; rng = new Random(seed * 31 + idx); tabIn = 15f + (float)rng.NextDouble() * 20f; }
+        public RookiePolicy(int idx, int seed) { this.idx = idx; ap = new HlAutopilot(idx); rng = new Random(seed * 31 + idx); tabIn = 15f + (float)rng.NextDouble() * 20f; }
 
         public PilotInput Next(Raid r)
         {

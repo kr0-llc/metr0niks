@@ -22,7 +22,7 @@ namespace Hardlight.Runtime
         /// Button presses and the hand slot waiting for the next Read (tests).
         public byte Pending => latched; public byte PendingSlot => slot;
         /// Drops every press waiting for the next tick, the armed hand slot and the open map: the dev console closing in a co-op raid
-        /// (keys typed into it must not fire as Extract, Overtime, Ping or a jet on the first input after).
+        /// (keys typed into it must not fire as Extract, Ping or a jet on the first input after).
         public void ClearLatched() { latched = 0; slot = 0; NetsightOpen = false; flag = default; echoReady = false; }
         // The crew Flag (GDD-D91, middle mouse; not Ping): resolved on the press (Poll) so it can show at once, sent with the next Read.
         PilotInput flag; bool echoReady; int lastIdx, pressCount;
@@ -105,9 +105,8 @@ namespace Hardlight.Runtime
                 if (k.spaceKey.wasPressedThisFrame) latched |= PilotInput.Jet;
                 if (k.rKey.wasPressedThisFrame) slot = HlTune.PingSlot;   // R: Ping, in the map or out of it
                 if (k.qKey.wasPressedThisFrame) latched |= PilotInput.Ability;   // the shoulder active (siege mortar, Cryo flash-vent): nothing read Q before QA fix round 1
-                // the Extract or Overtime prompt (M2): Enter extracts, F takes Overtime (not R: M1 players learned R as Restart)
+                // the Extract prompt at 100%: Enter extracts (GDD-D102: F no longer does anything here; Overtime is gone)
                 if (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) latched |= PilotInput.Extract;
-                if (k.fKey.wasPressedThisFrame) latched |= PilotInput.Overtime;
                 // the hand: with the overlay open, keys 1 to 3 cast the power in that slot at the map cursor
                 if (NetsightOpen)
                 {

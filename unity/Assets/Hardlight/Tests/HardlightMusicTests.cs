@@ -9,14 +9,14 @@ namespace Hardlight.Tests
     // Which music plays where (kr0 2026-11-02). Pure rules; the player itself is a view and never reaches the sim.
     public class HardlightMusicTests
     {
-        static MusicCue Raid(int level, int wave, bool ot = false) => MusicPlan.For(Phase.Raid, level, wave, ot, false, false, false);
+        static MusicCue Raid(int level, int wave) => MusicPlan.For(Phase.Raid, level, wave, false, false, false);
 
         [Test] public void MenusGetMenuMusic_GarageAndBriefingTheirOwn()
         {
-            Assert.AreEqual(MusicCue.Menu, MusicPlan.For(Phase.Title, 1, 0, false, false, false, false));
-            Assert.AreEqual(MusicCue.Menu, MusicPlan.For(Phase.Lobby, 1, 0, false, false, false, false));
-            Assert.AreEqual(MusicCue.Garage, MusicPlan.For(Phase.Garage, 3, 0, false, false, false, false));
-            Assert.AreEqual(MusicCue.Briefing, MusicPlan.For(Phase.Briefing, 3, 0, false, false, false, false));
+            Assert.AreEqual(MusicCue.Menu, MusicPlan.For(Phase.Title, 1, 0, false, false, false));
+            Assert.AreEqual(MusicCue.Menu, MusicPlan.For(Phase.Lobby, 1, 0, false, false, false));
+            Assert.AreEqual(MusicCue.Garage, MusicPlan.For(Phase.Garage, 3, 0, false, false, false));
+            Assert.AreEqual(MusicCue.Briefing, MusicPlan.For(Phase.Briefing, 3, 0, false, false, false));
         }
 
         [Test] public void RaidTrackFollowsTheLevel()
@@ -32,14 +32,12 @@ namespace Hardlight.Tests
             Assert.AreEqual(MusicCue.RaidEarly, Raid(1, 4));
         }
 
-        [Test] public void OvertimeBeatsEverything() { Assert.AreEqual(MusicCue.Overtime, Raid(5, 6, true)); Assert.AreEqual(MusicCue.Overtime, Raid(1, 3, true)); }
-
         [Test] public void TheEndOfARaidIsASting_AndDeathBeatsClimbComplete()
         {
-            Assert.AreEqual(MusicCue.Defeat, MusicPlan.For(Phase.Raid, 2, 3, false, true, true, false));
-            Assert.AreEqual(MusicCue.Extract, MusicPlan.For(Phase.Raid, 2, 5, false, true, false, false));
-            Assert.AreEqual(MusicCue.Victory, MusicPlan.For(Phase.Report, 5, 5, false, false, false, true));
-            Assert.AreEqual(MusicCue.Defeat, MusicPlan.For(Phase.Report, 1, 0, false, false, true, true));
+            Assert.AreEqual(MusicCue.Defeat, MusicPlan.For(Phase.Raid, 2, 3, true, true, false));
+            Assert.AreEqual(MusicCue.Extract, MusicPlan.For(Phase.Raid, 2, 5, true, false, false));
+            Assert.AreEqual(MusicCue.Victory, MusicPlan.For(Phase.Report, 5, 5, false, false, true));
+            Assert.AreEqual(MusicCue.Defeat, MusicPlan.For(Phase.Report, 1, 0, false, true, true));
         }
 
         [Test] public void OnlyTheStingsDoNotLoop()

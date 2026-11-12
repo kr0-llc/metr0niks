@@ -106,9 +106,9 @@ namespace Hardlight.Sim
         // Jump to wave n: the living wave is cleared with no credit, the queue and pods reset, and wave n begins now.
         public void DevJumpWave(int n)
         {
-            n = Math.Max(1, n);
+            n = Math.Max(1, Math.Min(Rules.Waves.Length, n));   // GDD-D102: no wave past the last
             Enemies.Clear(); Orbs.Clear(); Queue.Clear(); Shells.Clear();
-            Choosing = false; Done = false; Overtime = n > Rules.Waves.Length;
+            Choosing = false; Done = false;
             resetExtract(n);
             clearPods();
             beginWave(n);

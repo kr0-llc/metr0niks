@@ -126,14 +126,14 @@ namespace Hardlight.Tests
             Assert.AreEqual("dz IS BACK UP · YOU PAID 40 SCRAP", ReviveText.Revived(e, 0, "dz", "kr0"));
         }
 
-        [TestCase(1, ExtractPhase.Waves, false, ReviveWhen.WaveEnd)]
-        [TestCase(4, ExtractPhase.Waves, false, ReviveWhen.WaveEnd)]
-        [TestCase(4, ExtractPhase.Approach, false, ReviveWhen.IfOvertime)]
-        [TestCase(5, ExtractPhase.Charge, false, ReviveWhen.IfOvertime)]
-        [TestCase(6, ExtractPhase.Overtime, true, ReviveWhen.Never)]
-        public void TheNextCheck_FollowsTheRaid(int wave, ExtractPhase phase, bool overtime, ReviveWhen want)
+        [TestCase(1, ExtractPhase.Waves, ReviveWhen.WaveEnd)]
+        [TestCase(4, ExtractPhase.Waves, ReviveWhen.WaveEnd)]
+        [TestCase(4, ExtractPhase.Approach, ReviveWhen.Never)]
+        [TestCase(5, ExtractPhase.Charge, ReviveWhen.Never)]
+        [TestCase(5, ExtractPhase.Choose, ReviveWhen.Never)]
+        public void TheNextCheck_FollowsTheRaid(int wave, ExtractPhase phase, ReviveWhen want)
         {
-            Assert.AreEqual(want, ReviveText.When(wave, 5, phase, overtime));
+            Assert.AreEqual(want, ReviveText.When(wave, 5, phase));
         }
     }
 }

@@ -4,8 +4,8 @@ using Metr0niks.Core;
 namespace Hardlight.Sim
 {
     // Co-op revive (GDD Co-op "Partner down and revive"; sim.js revive()). At the clear of waves 1 to 4 (the wave-4 clear runs it as the
-    // extraction point lights) and when Overtime is called, each down mech comes back beside the living mech with the most raid scrap that
-    // holds Revive.Price; that mech pays it. Never on the wave-5 clear or the charge's end, never after Overtime, never solo.
+    // extraction point lights), each down mech comes back beside the living mech with the most raid scrap that
+    // holds Revive.Price; that mech pays it. Never on the wave-5 clear or the charge's end, never solo (GDD-D102: no Overtime check).
     public sealed partial class Raid
     {
         // Open question 2 of the G plan: a mech whose pilot left the room is revived like any down mech (the sim cannot see a connection).

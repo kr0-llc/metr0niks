@@ -130,7 +130,7 @@ namespace Hardlight.Tests.Dev
             Assert.IsFalse(host.IsOpen); Assert.IsFalse(run.DevMuted);
             run.ScriptedInput = null;
             var sample = (PilotInput)typeof(HlRunner).GetMethod("SampleLocal", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(run, null);
-            Assert.AreEqual(0, sample.Buttons & (PilotInput.Extract | PilotInput.Overtime | PilotInput.Jet | PilotInput.Ability | PilotInput.Netsight), "the first sample after closing");
+            Assert.AreEqual(0, sample.Buttons & (PilotInput.Extract | PilotInput.Jet | PilotInput.Ability | PilotInput.Netsight), "the first sample after closing");
             Assert.AreEqual(0, sample.Power, "no armed hand slot");
         }
 
