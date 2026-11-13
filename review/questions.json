@@ -331,6 +331,17 @@
       "added": "2026-11-10",
       "status": "answered",
       "answer": "kr0, 2026-11-10: \"don't include a debuff for bandwidth accumulation. keep that normal.\" GDD-D97 Accepted as changed: the combo drains faster when standing still; Bandwidth gains are unchanged."
+    },
+    {
+      "id": "q-state-red-skin",
+      "kind": "question",
+      "title": "State red skin for walker, drone, Bulwark and boss?",
+      "ask": "The lead reads the bible as State red for every State-issued body. The walker, drone, Bulwark and boss are grey today because the old grey matched the boards' police robots; sniper and tick are already red. Make all four State red, with rubble staying grey?",
+      "options": ["Yes, all four red", "Keep some grey (note which)", "Other (note)"],
+      "links": ["BOARD.md", "art/bible.md", "art/specs/ASSET-050-street-kit-meshes.md"],
+      "from": "art-director",
+      "added": "2026-11-13",
+      "status": "open"
     }
   ]
 }
