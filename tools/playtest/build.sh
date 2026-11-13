@@ -29,60 +29,14 @@ case "$only" in win|linux|all) ;; *) echo "--only must be win, linux or all" >&2
 [ -x "$UNITY" ] || { echo "Unity not found at $UNITY (set UNITY=)" >&2; exit 1; }
 cls=Hardlight.Runtime.HardlightBuild
 sha="$(git -C "$repo" rev-parse --short HEAD)"
-stamp="$(date +%Y%m%d-%H%M)"
-mkdir -p "$builds"
-dirName=Hardlight; zipName=Metr0niks-Hardlight
-if [ "$dev" = 1 ]; then dirName=Hardlight-Dev; zipName=Metr0niks-Hardlight-DEV; fi
-
-# unity_build METHOD OUTDIR [dev]
-unity_build() {
-  local method="$1" out="$2" isdev="$3" log="$builds/build-$1-$stamp.log"
-  echo "Building $method -> $out (log: $log)"
-  local args=(-batchmode -quit -projectPath "$project" -logFile "$log" -executeMethod "$cls.$method" -buildOutput "$out" -hlBuildId "$(date +%Y-%m-%d).$sha")
-  [ "$isdev" = 1 ] && args+=(-hlDevBuild)
-  local rc=0; "$UNITY" "${args[@]}" || rc=$?
-  if [ "$rc" != 0 ]; then
-    echo "Unity build $method FAILED (exit $rc); see $log" >&2; tail -n 30 "$log" >&2 || true; exit 1
-  fi
-  grep -E '(NETPOC|HLBUILD)' "$log" || true
-}
-
-winDir="$builds/$dirName-Win64"; linDir="$builds/$dirName-Linux64"
-need_linux=0
-{ [ "$only" = linux ] || [ "$only" = all ] || [ "$preflight" = 1 ] || [ -n "$push" ] || [ "$smoke" = 1 ]; } && need_linux=1
-
-if [ "$only" = win ] || [ "$only" = all ]; then
-  rm -rf "$winDir"
-  unity_build Windows "$winDir" "$dev"
-  find "$winDir" -maxdepth 1 -type d -name '*DontShip*' -exec rm -rf {} +
-  cp "$here/TESTERS-HARDLIGHT.md" "$winDir/READ ME FIRST.txt"
-  zip="$builds/$zipName-win64.zip"; rm -f "$zip"
-  (cd "$winDir" && zip -r -q "$zip" .)   # zip stores forward-slash paths
-  echo "Windows zip: $zip ($(du -m "$zip" | cut -f1) MB)"
-fi
-
-if [ "$need_linux" = 1 ]; then
-  # The preflight and smoke run this Linux build of the same commit; the dev flag only follows an explicit --only linux --dev.
-  ldev=0; [ "$only" = linux ] && ldev="$dev"
-  [ "$ldev" = 1 ] && linDir="$builds/Hardlight-Dev-Linux64"
-  rm -rf "$linDir"
-  unity_build Linux "$linDir" "$ldev"
-fi
-linExe="$linDir/Metr0niks-Hardlight.x86_64"
-
-[ "$smoke" = 1 ] && bash "$here/smoke.sh" --lan --exe "$linExe"
-
-# The pre-itch preflight: always before a push, or on its own with --preflight.
-if [ "$preflight" = 1 ] || [ -n "$push" ]; then
-  bash "$here/preflight.sh" --exe "$linExe" || { echo "Preflight NO-GO; nothing pushed. See unity/Builds/preflight/report.md" >&2; exit 1; }
-fi
-
-# Opt-in upload to itch.io. Push to a restricted page; making it public is kr0's call. butler reads BUTLER_API_KEY or a prior login.
+buildId="$(date +%Y-%m-%d).$sha"   # computed once: both builds and the preflight must carry the same id
+# --push preconditions, checked before any Unity build so a bad call fails in seconds
 if [ -n "$push" ]; then
-  butler="${BUTLER:-$(command -v butler || true)}"
-  [ -x "$butler" ] || { echo "butler not found (set BUTLER= or put it on PATH)" >&2; exit 1; }
+  [ "$dev" = 0 ] || { echo "--push with --dev would ship the development build (dev console); refused" >&2; exit 2; }
+  case "$only" in win|all) ;; *) echo "--push needs the Windows build (--only win or all)" >&2; exit 2;; esac
+  case "$push" in */*) ;; *) echo "--push wants USER/GAME[:CHANNEL]" >&2; exit 2;; esac
+  case "$push" in *:) echo "--push has an empty channel" >&2; exit 2;; esac
   target="$push"; case "$push" in *:*) ;; *) target="$push:windows";; esac
-  [ "$only" = win ] || [ "$only" = all ] || { echo "--push needs the Windows build (--only win or all)" >&2; exit 1; }
-  "$butler" push "$winDir" "$target" --userversion "$stamp-$sha"
+  "$butler" push "$winDir" "$target" --userversion "$stamp-$sha" || { echo "butler push FAILED (exit $?); nothing is marked pushed" >&2; exit 1; }
   echo "Pushed $stamp-$sha to $target."
 fi

@@ -94,13 +94,13 @@ if (-not (Test-Path $json)) {
     if ($r.hashAtTick3600 -eq '') { $fail = $true; $notes.Add('hash: the raid never reached tick 3600') }
     elseif ($r.hashTick -ne 3600) { $notes.Add("hash: read at tick $($r.hashTick), not 3600 (a slow frame stepped past it); not compared") }
     elseif ($RecordHash -and $Seed -eq $pin.seed) {
-        $pin.value = "$($r.hashAtTick3600)"
+        $pin.windows = "$($r.hashAtTick3600)"
         $budget | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $PSScriptRoot 'preflight-budgets.json') -Encoding utf8
         $notes.Add("hash: recorded $($r.hashAtTick3600) for seed $Seed; commit preflight-budgets.json and say which rule changed")
     }
     elseif ($Seed -eq $pin.seed) {
-        $same = "$($r.hashAtTick3600)" -eq "$($pin.value)"
-        if (-not $same) { $notes.Add("hash: $($r.hashAtTick3600), pinned $($pin.value). If sim rules changed on purpose, re-record with -RecordHash") }
+        $same = "$($r.hashAtTick3600)" -eq "$($pin.windows)"
+        if (-not $same) { $notes.Add("hash: $($r.hashAtTick3600), pinned $($pin.windows). If sim rules changed on purpose, re-record with -RecordHash") }
         Add-Row 'State hash at tick 3600 matches pin' $(if ($same) { 0 } else { 1 }) 0 ' diff'
     }
     $r.firstErrors | ForEach-Object { $notes.Add("log: $_") }

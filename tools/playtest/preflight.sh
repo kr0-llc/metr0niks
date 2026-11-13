@@ -22,11 +22,12 @@ while [ $# -gt 0 ]; do
 done
 mkdir -p "$out"; budgets="$here/preflight-budgets.json"
 fail=0; rows=(); notes=()
+plat=linux   # the hash pin follows the player build; this script runs the Linux player (the Windows pin is for preflight.ps1)
 # jq-free JSON: bj KEY.SUB reads the budgets file, pj KEY the player report.
 bj() { node -e 'const b=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));let v=b;for(const k of process.argv[2].split("."))v=v[k];console.log(v)' "$budgets" "$1"; }
 pj() { node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));let v=r[process.argv[2]];if(Array.isArray(v))v=v.length;console.log(v===undefined||v===null?"":v)' "$out/player.json" "$1"; }
 pjlist() { node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));for(const l of r[process.argv[2]]||[])console.log(l)' "$out/player.json" "$1"; }
-round() { node -e 'console.log(String(+(+process.argv[1]).toFixed(+process.argv[2])))' "$1" "$2"; }
+round() { [ -n "$1" ] || return 0; node -e 'console.log(String(+(+process.argv[1]).toFixed(+process.argv[2])))' "$1" "$2"; }   # empty in, empty out, so add_row fails a missing metric
 # add_row CHECK VALUE MAX [UNIT]
 add_row() {
   local ok=FAIL
@@ -85,17 +86,19 @@ else
   add_row 'Errors in log' "$(pj errors)" "$(bj errors.max)"
   add_row 'Exceptions in log' "$(pj exceptions)" "$(bj exceptions.max)"
   add_row 'Broken shaders in play' "$(pj badShaders)" "$(bj badShaders.max)"
-  # Determinism: read the 19-digit hash from the raw text (JSON numbers would lose precision).
+  # Determinism: read the 19-digit hash from the raw text (JSON numbers would lose precision). The pin is per platform.
   hash=$(grep -o '"hashAtTick3600" *: *"\?[0-9]*' "$out/player.json" | grep -o '[0-9]*$' | head -1)
-  hashTick="$(pj hashTick)"; pinSeed="$(bj hash3600.seed)"; pinVal="$(bj hash3600.value)"
-  if [ -z "$hash" ]; then fail=1; notes+=('hash: the raid never reached tick 3600')
-  elif [ "$hashTick" != 3600 ]; then notes+=("hash: read at tick $hashTick, not 3600 (a slow frame stepped past it); not compared")
+  hashTick="$(pj hashTick)"; pinSeed="$(bj hash3600.seed)"; pinVal="$(bj "hash3600.$plat")"
+  if [ -z "$hash" ]; then fail=1; notes+=('hash: the raid never reached tick 3600'); add_row 'State hash read at tick 3600' 1 0 ' missing'
+  elif [ "$hashTick" != 3600 ]; then notes+=("hash: read at tick $hashTick, not 3600 (a slow frame stepped past it)"); add_row 'State hash read at tick 3600' 1 0 ' off-tick'
   elif [ "$record" = 1 ] && [ "$seed" = "$pinSeed" ]; then
-    node -e 'const fs=require("fs");const p=process.argv[1];let t=fs.readFileSync(p,"utf8");t=t.replace(/("hash3600"[^}]*?"value": *")\d+/,"$1"+process.argv[2]);fs.writeFileSync(p,t)' "$budgets" "$hash"
-    notes+=("hash: recorded $hash for seed $seed; commit preflight-budgets.json and say which rule changed")
+    node -e 'const fs=require("fs");const p=process.argv[1];let t=fs.readFileSync(p,"utf8");const k=process.argv[3];const re=new RegExp("(\"hash3600\"[^}]*?\""+k+"\": *\")\\d*");if(!re.test(t))throw new Error("no "+k+" pin");t=t.replace(re,(m,a)=>a+process.argv[2]);fs.writeFileSync(p,t)' "$budgets" "$hash" "$plat"
+    notes+=("hash: recorded $hash as the $plat pin for seed $seed; commit preflight-budgets.json and say which rule changed")
   elif [ "$seed" = "$pinSeed" ]; then
-    if [ "$hash" = "$pinVal" ]; then d=0; else d=1; notes+=("hash: $hash, pinned $pinVal. If sim rules changed on purpose, re-record with --record-hash"); fi
-    add_row 'State hash at tick 3600 matches pin' "$d" 0 ' diff'
+    if [ -z "$pinVal" ]; then d=1; notes+=("hash: no $plat pin yet ($hash); run once with --record-hash after confirming the run is clean")
+    elif [ "$hash" = "$pinVal" ]; then d=0
+    else d=1; notes+=("hash: $hash, $plat pin $pinVal. If sim rules changed on purpose, re-record with --record-hash"); fi
+    add_row "State hash at tick 3600 matches $plat pin" "$d" 0 ' diff'
   fi
   while IFS= read -r l; do [ -n "$l" ] && notes+=("log: $l"); done < <(pjlist firstErrors)
   while IFS= read -r l; do [ -n "$l" ] && notes+=("shader: $l"); done < <(pjlist badShaders)
@@ -103,7 +106,10 @@ else
 fi
 
 verdict=GO; [ "$fail" = 1 ] && verdict=NO-GO
-sha="$(git -C "$repo" rev-parse --short HEAD)"
+head="$(git -C "$repo" rev-parse --short HEAD)"
+sha="$(pj build 2>/dev/null | sed -E 's/.*\.//')"; [ -n "$sha" ] || sha="no player"
+if [ "$sha" != "$head" ]; then fail=1; verdict=NO-GO; notes+=("player: build $sha is not HEAD $head (stale --exe?)"); fi
+if [ -n "${HL_EXPECT_BUILD:-}" ] && [ "$(pj build)" != "$HL_EXPECT_BUILD" ]; then fail=1; verdict=NO-GO; notes+=("player: build $(pj build) is not the expected $HL_EXPECT_BUILD"); fi
 {
   echo "# Preflight $verdict ($sha, $(date '+%Y-%m-%d %H:%M'))"; echo
   echo '| Check | Value | Max | Result |'; echo '| --- | --- | --- | --- |'

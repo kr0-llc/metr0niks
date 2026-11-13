@@ -17,7 +17,17 @@ namespace Hardlight.Runtime.Feel
         /// METR0NIKS_AUDIO=1 or -audio on this process; read once.
         public static bool OptIn => optIn ??= OptInFrom(Environment.GetEnvironmentVariable(EnvVar), Environment.GetCommandLineArgs());
 
-        public static bool Muted => Decide(Application.isBatchMode, TestRun, OptIn);
+        static bool? automated;
+        /// -hlpreflight or -autopilot on this process (the preflight and smoke players run non-batch); read once.
+        public static bool Automated => automated ??= AutomatedFrom(Environment.GetCommandLineArgs());
+
+        public static bool Muted => Decide(Application.isBatchMode, TestRun || Automated, OptIn);
+
+        public static bool AutomatedFrom(string[] args)
+        {
+            if (args != null) foreach (var a in args) if (string.Equals(a, "-hlpreflight", StringComparison.OrdinalIgnoreCase) || string.Equals(a, "-autopilot", StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
 
         /// The rule: an automated run (batchmode or the test runner) is muted unless it opted in.
         public static bool Decide(bool batchMode, bool testRun, bool optIn) => (batchMode || testRun) && !optIn;

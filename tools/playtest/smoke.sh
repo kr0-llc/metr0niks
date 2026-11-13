@@ -22,6 +22,7 @@ done
 [ -f "$exe" ] || { echo "player not found: $exe (bash tools/playtest/build.sh --only linux)" >&2; exit 1; }
 exe="$(cd "$(dirname "$exe")" && pwd)/$(basename "$exe")"; chmod +x "$exe"
 mkdir -p "$out"; out="$(cd "$out" && pwd)"
+[ "$secs" -gt 0 ] && [ "$secs" -lt 70 ] && { echo "note: --seconds raised to 70 so -quitafter stays positive"; secs=70; }
 [ "$secs" -le 0 ] && { if [ "$chaos" = 1 ]; then secs=170; else secs=120; fi; }
 tag=hl-relay; [ "$lan" = 1 ] && tag=hl-lan
 shots="$repo/art/net-hl"; mkdir -p "$shots"

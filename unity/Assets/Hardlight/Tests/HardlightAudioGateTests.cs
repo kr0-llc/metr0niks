@@ -22,6 +22,15 @@ namespace Hardlight.Tests
             Assert.IsFalse(AudioGate.OptInFrom("", null));
         }
 
+        [Test] public void PreflightAndAutopilotPlayers_AreMuted_UnlessTheyPassAudio()
+        {
+            Assert.IsTrue(AudioGate.AutomatedFrom(new[] { "x", "-hlpreflight", "p.json" }));
+            Assert.IsTrue(AudioGate.AutomatedFrom(new[] { "x", "-autopilot" }));
+            Assert.IsFalse(AudioGate.AutomatedFrom(new[] { "x", "-hlhostlan" }));
+            Assert.IsTrue(AudioGate.Decide(false, testRun: true, optIn: false));   // Muted passes Automated as testRun
+            Assert.IsFalse(AudioGate.Decide(false, testRun: true, optIn: AudioGate.OptInFrom(null, new[] { "-autopilot", "-audio" })));
+        }
+
         [Test] public void APlayerSession_IsNeverMuted() => Assert.IsFalse(AudioGate.Decide(false, false, false));
 
         [Test] public void ThisTestRun_IsMuted_UnlessItOptedIn()
