@@ -2465,7 +2465,8 @@
       "submission": "sub-20261113081912-743",
       "rev": "1f4d7914",
       "at": "2026-11-13T08:18:45.334Z",
-      "done": false
+      "done": true,
+      "done_note": "v2: five parts redrawn to a ball-and-socket rule (pads on the arms), remeshed, balls seated in cups from measured geometry; critic reviewed refs and assembled joints. v1 in _retired/v1. New previews and rig data in art/hardlight/meshes/juggernaut/."
     },
     "art-asset-049": {
       "mark": "keep",

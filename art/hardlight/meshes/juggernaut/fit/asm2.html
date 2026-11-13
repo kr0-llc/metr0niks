@@ -1,0 +1,62 @@
+<!doctype html><html><body style="margin:0;background:#fff">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const W=1600,H=800;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.setClearColor(0xffffff);document.body.appendChild(r.domElement);r.outputColorSpace=THREE.SRGBColorSpace;
+const J=await (await fetch('joints.json')).json();
+const P=window.PARAMS||JSON.parse(decodeURIComponent(location.hash.slice(1)||'%7B%7D'));
+const L=new GLTFLoader();const V=a=>new THREE.Vector3(...a);
+const sc=new THREE.Scene();sc.add(new THREE.AmbientLight(0xffffff,2.6));const dl=new THREE.DirectionalLight(0xffffff,0.8);dl.position.set(1,2,3);sc.add(dl);
+async function load(n){const g=await L.loadAsync(`jv2-${n}.glb`);g.scene.traverse(o=>{if(o.isMesh){o.material.metalness=0;o.material.roughness=1;}});return g.scene;}
+const torso=await load('torso');torso.name='torso';sc.add(torso);
+const out={};
+// mount child: ball B -> seated in cup (S, axis out); end E aligned to dir; roll so centroid offset points to 'face'
+async function mount(n,S,ax,dir,o){o=o||{};const m=o.mirror?-1:1;const p=J[n];const mir=a=>V([a[0]*m,a[1],a[2]]);
+ const obj=await load(n);const inner=new THREE.Group();inner.add(obj);inner.scale.set(m,1,1);
+ const B=mir(p.ball.center);const E=o.end?mir(o.end):null;const a=E.clone().sub(B);
+ const k=(o.len*1.0)/a.length()*(o.kmul||1);
+ const q=new THREE.Quaternion().setFromUnitVectors(a.clone().normalize(),dir.clone().normalize());
+ // roll
+ const box=new THREE.Box3().setFromObject(obj);const cen=box.getCenter(new THREE.Vector3());cen.x*=m;
+ let off=cen.clone().sub(B).applyQuaternion(q);const d=dir.clone().normalize();off.sub(d.clone().multiplyScalar(off.dot(d)));
+ let roll=0;if(o.face&&off.length()>1e-4){const f=o.face.clone().sub(d.clone().multiplyScalar(o.face.dot(d))).normalize();off.normalize();roll=Math.atan2(d.dot(off.clone().cross(f)),off.dot(f));}
+ roll+=(o.roll||0)*Math.PI/180;
+ const qr=new THREE.Quaternion().setFromAxisAngle(d,roll).multiply(q);
+ const holder=new THREE.Group();holder.add(inner);inner.position.copy(B.clone().multiplyScalar(-1).setX(-B.x*m*0+(-B.x)));
+ inner.position.set(-B.x*m*m*1,-B.y,-B.z); // inner coords: mirrored geometry => ball at B (mirrored)
+ inner.position.set(0,0,0);const pivot=new THREE.Group();pivot.add(inner);inner.position.copy(B).multiplyScalar(-1);
+ holder.add(pivot);holder.remove(inner);
+ holder.quaternion.copy(qr);holder.scale.setScalar(k);
+ const seat=(o.seat??0)*p.ball.r*k;holder.position.copy(S.clone().sub(ax.clone().normalize().multiplyScalar(seat)));
+ sc.add(holder);holder.name=n+(o.mirror?'_m':'');holder.updateMatrixWorld(true);
+ const W=(pt)=>pivot.localToWorld(pt.clone().sub(B));
+ out[n+(o.mirror?'_m':'')]={k,ballR:p.ball.r*k,roll:roll*180/Math.PI,ball_world:holder.position.toArray(),quat:qr.toArray(),mirror_x:!!o.mirror,len:o.len*(o.kmul||1)};
+ return {holder,pivot,W,k,B,m,qr};}
+const T=J.torso;
+const shR=T.shoulder_r_cup, shL=T.shoulder_l_cup;
+const UA=J['super-upper-arm'];
+const ua=await mount('super-upper-arm',V(shR.seat),V(shR.axis),new THREE.Vector3(-0.12,-1,0.05),{end:UA.cup.center,len:0.42,face:new THREE.Vector3(-1,0,0),...(P.ua||{})});
+const mirA=a=>V([a[0]*ua.m,a[1],a[2]]);
+const elbowS=ua.W(mirA(UA.cup.seat));const elbowAx=mirA(UA.cup.axis).applyQuaternion(ua.qr);
+out.elbowCupR=UA.cup.r*ua.k;out.jp={shR:shR.center,shL:shL.center,elbow:elbowS.toArray()};
+await mount('super-forearm',elbowS,elbowAx,new THREE.Vector3(-0.05,-1,0.12),{end:J['super-forearm'].tip,len:0.75,face:new THREE.Vector3(0,0,1),...(P.fa||{})});
+await mount('small-arm',V(shL.seat),V(shL.axis),new THREE.Vector3(0.12,-1,0),{end:J['small-arm'].tip,len:0.85,face:new THREE.Vector3(1,0,0),...(P.sa||{})});
+const TH=J.thigh, SH=J.shin;
+for(const [hip,mir] of [[T.hip_r_cup,false],[T.hip_l_cup,true]]){
+ const t=await mount('thigh',V(hip.seat),V(hip.axis),new THREE.Vector3(0,-1,0),{end:TH.cup.center,len:0.30,face:new THREE.Vector3(0,0,1),mirror:mir,...(P.th||{})});
+ const mm=a=>V([a[0]*t.m,a[1],a[2]]);
+ const kS=t.W(mm(TH.cup.seat));out.jp['knee'+(mir?'L':'R')]=kS.toArray();out.jp['hip'+(mir?'L':'R')]=hip.center;const kAx=mm(TH.cup.axis).applyQuaternion(t.qr);out['kneeCup'+(mir?'_m':'')]=TH.cup.r*t.k;
+ await mount('shin',kS,kAx,new THREE.Vector3(0,-1,0),{end:[SH.ball.center[0],SH.sole_y,SH.ball.center[2]],len:0.45,face:new THREE.Vector3(0,0,1),mirror:mir,...(P.sh||{})});
+}
+out.cups={shR:shR.r,shL:shL.r,hipR:T.hip_r_cup.r,hipL:T.hip_l_cup.r};
+window.OUT=out;
+// views: front, side, 3/4 + close-ups set by window.VIEWS
+const box=new THREE.Box3().setFromObject(sc);const c=box.getCenter(new THREE.Vector3());const s=box.getSize(new THREE.Vector3());
+window.view=(cx,cy,cz,R,ang,el)=>{const cam=new THREE.OrthographicCamera(-R*2,R*2,R,-R,0.01,100);cam.position.set(cx+Math.sin(ang)*8*Math.cos(el),cy+Math.sin(el)*8,cz+Math.cos(ang)*8*Math.cos(el));cam.lookAt(cx,cy,cz);r.render(sc,cam);};
+window.overview=()=>{r.setScissorTest(true);const R=Math.max(s.x,s.y)*0.55;[[0,0],[Math.PI/2,1],[Math.PI/4,2],[Math.PI,3]].forEach(([a,i])=>{const cam=new THREE.OrthographicCamera(-R,R,R*2,-R*2,0.01,100);cam.position.set(c.x+Math.sin(a)*8,c.y,c.z+Math.cos(a)*8);cam.lookAt(c);r.setViewport(i*400,0,400,800);r.setScissor(i*400,0,400,800);r.render(sc,cam);});r.setScissorTest(false);};
+window.close4=(pts,R)=>{r.setScissorTest(true);pts.forEach((p,i)=>{[[0,0],[Math.PI/2,1]].forEach(([a,j])=>{const cam=new THREE.OrthographicCamera(-R,R,R,-R,0.01,100);cam.position.set(p[0]+Math.sin(a)*8,p[1],p[2]+Math.cos(a)*8);cam.lookAt(p[0],p[1],p[2]);const x=(i%4)*400,y=(1-j)*400;r.setViewport(x,y,400,400);r.setScissor(x,y,400,400);r.render(sc,cam);});});r.setScissorTest(false);};
+window.pair=(names,p,R,cells)=>{sc.children.forEach(ch=>{if(ch.isLight)return;ch.visible=names.includes(ch.name);});r.setScissorTest(true);cells.forEach(([x,y,ang,el])=>{const cam=new THREE.OrthographicCamera(-R,R,R,-R,0.01,100);cam.position.set(p[0]+Math.sin(ang)*8*Math.cos(el),p[1]+Math.sin(el)*8,p[2]+Math.cos(ang)*8*Math.cos(el));cam.lookAt(p[0],p[1],p[2]);r.setViewport(x,y,400,400);r.setScissor(x,y,400,400);r.render(sc,cam);});r.setScissorTest(false);sc.children.forEach(ch=>ch.visible=true);};
+window.done=true;
+</script></body></html>

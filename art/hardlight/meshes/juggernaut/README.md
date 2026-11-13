@@ -1,29 +1,39 @@
-# Juggernaut part meshes (ASSET-048)
+# Juggernaut part meshes (ASSET-048, v2 joints)
 
-Six Tripo P2 parts for the Juggernaut boss, made 2026-11-13 by the Unit mesh playbook from kr0's canon turnaround (`art/characters/juggernaut/canon/turnaround-v1.jpg`; crops from turn-r6 in `crops/`). Drafts until kr0 marks them on the Review Desk. Spec: `art/specs/ASSET-048-juggernaut-meshes.md`.
+Six Tripo P2 parts for the Juggernaut boss. v1 (2026-11-13 morning) is in `_retired/v1/`: kr0 marked it fix ("the parts don't really line up. the shoulder sockets should be attached to upper arm. think pivot and socket joints"). v2 redraws five parts to one joint rule and seats them from measured geometry. Drafts until kr0 marks them on the Review Desk. Spec: `art/specs/ASSET-048-juggernaut-meshes.md`.
 
-| File | Part | Tris | Ref asset | Mesh asset | CU |
+## Joint rule
+
+Every joint is a ball and socket. The part nearer the body has an OPEN cup; the part further out has a solid gunmetal ball (on a short stem where it must clear armour). The shoulder pads belong to the arms and move with them. Chain: torso shoulder cups -> super upper arm ball (right) and small arm ball (left); super upper arm elbow cup -> super forearm ball; torso hip cups -> thigh ball; thigh knee cup -> shin ball.
+
+| File | Part | Joints | Tris | Ref asset | Mesh asset |
 | --- | --- | --- | --- | --- | --- |
-| `juggernaut-torso.glb` | Torso, head, shoulder pads; bare shoulder and hip balls | 14,063 | asset_oEH19SPVT9VRHVU7kcJ38cSi | asset_B5tPuEvo7PdAyJghqvtScNGk | 253 |
-| `juggernaut-super-upper-arm.glb` | Super-arm (right) shoulder ball to elbow socket | 5,844 | asset_4SGh695rKLoqXiFGbZDuH8ZJ | asset_eiYa9S94dU6D4Ku9eXVCi3jT | 267 |
-| `juggernaut-super-forearm.glb` | Super forearm and fist | 7,994 | asset_e7ESCB8LyXWGYeRFD3tJoF9d | asset_GYuoJ5qRwbzAscMz5emio9rk | 253 |
-| `juggernaut-small-arm.glb` | Small left arm, one piece | 4,950 | asset_U9VJAT5uLiHMTJTvBDq6gmaq | asset_83F9kzoaS3HWe8AGLw3K4Emd | 253 |
-| `juggernaut-thigh.glb` | Thigh (mirror for the left) | 4,805 | asset_APA2xLDw6BBAuF5YgQ9Jw4Kh | asset_Y8eHSeUSqZEWcUMurxr8K2ig | 253 |
-| `juggernaut-shin.glb` | Shin and foot (mirror for the left) | 6,004 | asset_qfWBE8HRrNfJHWYWeKWtDVbF | asset_AkE7vmym3ee1ACuRroXCDkrG | 266 |
+| `juggernaut-torso.glb` | Torso and head, no pads | 2 shoulder cups, 2 hip cups | 15,250 | asset_BeyRL3KhFjoiC3SZcccJLyYL (r4) | asset_BgHN6z6wDjoJnHGK3gDERc3J |
+| `juggernaut-super-upper-arm.glb` | Super-arm upper arm with its pad | shoulder ball on a stem, elbow cup | 7,756 | asset_5i6eKD39X2zpcZoZEGfKbPjB (r5) | asset_fwpa9YCrxPnj3bNGzaD93KhZ |
+| `juggernaut-super-forearm.glb` | Forearm and fist | elbow ball on a stem | 7,002 | asset_Xev7EondjGhKGSiJJuZ3AMxf (r6) | asset_5nD1FfoWdgygDNZQ7U4fk1SF |
+| `juggernaut-small-arm.glb` | Small left arm with its pad, one piece | shoulder ball | 6,012 | asset_9n73azvToqzGqwD6VS8RPwvv (r3) | asset_aquQHBhASSSvFwxFQFaADYPn |
+| `juggernaut-thigh.glb` | Thigh (mirror for the left) | hip ball, knee cup | 5,686 | asset_WPYSiivphVKeJDfuyYVw7wdD (r6) | asset_1TWtt9gPYcHhH7noi3ZLR8EA |
+| `juggernaut-shin.glb` | Shin and foot (mirror for the left), kept from v1 | knee ball | 6,004 | asset_qfWBE8HRrNfJHWYWeKWtDVbF | asset_AkE7vmym3ee1ACuRroXCDkrG |
 
-Each file has `-ref.jpg` (the image Tripo saw) and `-thumb.jpg` (front, side, three-quarter render, three.js, flat light). Retired refs are in `_retired/` with the reason in the name.
+Each file has `-ref.jpg` (the image Tripo saw) and `-thumb.jpg` (front, side, three-quarter, three.js, flat light).
 
 ## Rig data
 
-`juggernaut.rig.json` holds, per part, the bounds and pivots as u (across), v (up), w (forward) fractions of the bounds **in the scene frame** (after Tripo's -90 degree Y scene node: raw (x, y, z) becomes (-z, y, x); front faces +Z, as for the other Tripo units). Pivots are read off the vertices (end clusters along the part's main axis; for the torso, the lowest 10% split left and right for the hips, the outer side clusters for the shoulders), so treat them as ±0.07 and check in the showroom. Limbs also carry `axis_up`, the unit vector from the bottom joint to the top joint: Tripo laid the super upper arm and forearm diagonally (align image keeps the three-quarter view), so the rig must turn each part to align that axis before mounting.
+`juggernaut.rig.json` (read its `_how`): per part the measured joints in the glb's scene frame (ball: sphere fit; cup: hollow-cylinder fit with `seat` where the ball centre goes, `mouth`, outward `axis`, radius), then `assembly`, the A-pose used for the previews in torso units: scale, ball position, rotation about the ball and the mirror flag for the left leg. Pivot every limb at its ball centre. Ball and cup radii match within 20% at every joint, hips and knees within 6% (`fit_torso_units`). Limb lengths follow the canon front view, nudged so balls fit cups: super upper arm 0.42, super forearm with fist 0.75, small arm 0.68, thigh 0.30, shin with foot 0.36 of torso height (short gorilla legs). The Juggernaut stands about 2.5 mech heights (RaidBoss.cs uses 2.5 x the 8 m mech).
 
-Auto size is on, but like the other units every part comes out about 1.0 long; scale in the rig. Lengths along the axis, as a share of the torso's height, read off the canon front view: super upper arm 0.42, super forearm with fist 0.75, small arm 0.85, thigh 0.30, shin with foot 0.45. The Juggernaut stands about 2.5 mech heights (GDD; RaidBoss.cs uses 2.5 x the 8 m mech).
+`fit/` holds the scripts that measured and assembled them (`joints.py`, `measure.py`: Python with trimesh; `asm2.html`, `asm2.js`: three.js and Playwright, run from a folder with the glbs named `jv2-<part>.glb`). Use them for the next unit: the Unit mesh playbook step "check the joints" is now: fit, seat, render each joint with only its two parts, critic.
 
-The super-arm is the character's right (viewer's left in the front view), on `shoulder_r`.
+## Previews
 
-## Preview
+`juggernaut-assembled-preview.jpg`: the whole body seated by the rig data (front, side, three-quarter, back). `juggernaut-joints-preview.jpg`: each joint with only its two parts (front, outer side, back, three-quarter from below).
 
-`juggernaut-assembled-preview.jpg` hangs the parts on the torso pivots with those lengths in a straight A-pose. It is a check that the parts fit, not a rig: the super forearm's roll and the elbow need the tech-artist's pass (playbook step 9), and the joint gaps show where the pivots are approximate.
+## Open points (critic, `feedback/synthetic/critic/2026-11-13-asset-048-joints.md`)
+
+- Elbow: the tightest fit; the forearm cuff is wider than the upper arm, so keep the elbow's bend range small or the plates collide.
+- Knees: a back bend hits the thigh's rear plate; keep the range small.
+- Thigh: a small open tube (the frame's back rail) still stands beside the hip ball; harmless, reads as a rail end.
+- The back of the forearm hazard band textured as a dark orange smear.
+- The super fist hangs at knee height close to the right thigh; the lope animation swings it forward anyway.
 
 ## Not done (needs kr0's PC or the lead thread's claimed files)
 

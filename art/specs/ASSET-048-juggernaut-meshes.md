@@ -25,7 +25,8 @@ BOARD H2 and the Unit mesh playbook (steps 3 to 6): the Juggernaut boss needs an
 
 ## Look
 
-- Six rigid Tripo parts, cut at every joint the lope and the slam need: torso with head and shoulder pads (bare arm and hip balls), super upper arm, super forearm and fist, small arm (one piece, it stays tucked), thigh and shin with foot (both reused for the left leg, mirrored).
+- Six rigid Tripo parts, cut at every joint the lope and the slam need: torso with head (no pads), super upper arm with its shoulder pad, super forearm and fist, small arm with its pad (one piece, it stays tucked), thigh and shin with foot (both reused for the left leg, mirrored).
+- Joint rule (v2, from kr0's fix mark): every joint is a ball and socket; the part nearer the body has an open cup, the part further out has the ball. Pads move with their arms.
 - Red armour on dark gunmetal, black and yellow hazard bands, red chest core, round bald deadpan head; no pink or cyan.
 - Ink shading painted into the texture (delight off); Unity supplies the lines.
 - Natural posture: each part straight, no limb across another (kr0, 2026-11-13).
@@ -47,6 +48,22 @@ Part prompt template from the playbook, one file per part: `art/prompts/ASSET-04
 
 Total 1,545 CU (105 images, 1,440 meshes), over this spec's nominal 100 on kr0's top-up go. Critic: `feedback/synthetic/critic/2026-11-13-asset-048-part-refs.md` (5 pass, shin fail then redrawn). Rig data: `art/hardlight/meshes/juggernaut/README.md` and `juggernaut.rig.json`. Assembled preview (rough, not a rig): `art/hardlight/meshes/juggernaut/juggernaut-assembled-preview.jpg`.
 
+## v2: joints (kr0's fix, 2026-11-13)
+
+kr0 marked v1 fix: "the parts and style are looking good. however, the parts don't really line up. the shoulder sockets should be attached to upper arm. think pivot and socket joints. assembled the juggernaut parts don't quite fit into each other. use critic to review the joints between the parts." v1 had balls on both sides of the shoulders and hips, the pads on the torso, no elbow ball and a knee roller against a knee ball. v1 is in `art/hardlight/meshes/juggernaut/_retired/v1/`.
+
+| Run | Date | Tool / model | Asset ids (ref, mesh) | Credits | Result |
+| --- | --- | --- | --- | --- | --- |
+| r3 refs (5) | 2026-11-13 | Gemini 3.1 1K | torso asset_XX3ZnoPHiPs4HTpot5tJX3to, upper arm asset_ihfBmo7oJHrck7MjF6GkzR69, forearm asset_hT6oMK9Wa4818T9qaBjgYDBR, small arm asset_9n73azvToqzGqwD6VS8RPwvv, thigh asset_gwde9NPuHDvHzFsgUBRU3XPS | 65 | Small arm kept; torso kept its pads, thigh kept its roller |
+| r4 refs (2) | 2026-11-13 | Gemini 3.1 1K | torso asset_BeyRL3KhFjoiC3SZcccJLyYL, thigh asset_hf5KohRmJNxjKMeQL6pmGoF4 | 26 | Torso kept (no pads, four open cups). Critic: upper arm ball half its cup, forearm ball twice, thigh tube and stripes |
+| r5 refs (3) | 2026-11-13 | Gemini 3.1 1K | upper arm asset_5i6eKD39X2zpcZoZEGfKbPjB, forearm asset_DiC5hy1WDfHNWBzpSwhcp7HU, thigh asset_gyPBhTsE3yYAjTZURSCXQxgx | 39 | Upper arm kept (ball on a stem clear of the pad) |
+| r6 refs (2) | 2026-11-13 | Gemini 3.1 1K | forearm asset_Xev7EondjGhKGSiJJuZ3AMxf, thigh asset_WPYSiivphVKeJDfuyYVw7wdD | 26 | Both kept (forearm ball halved; thigh tube remains) |
+| v2 meshes (5) | 2026-11-13 | Tripo P2 | torso asset_BgHN6z6wDjoJnHGK3gDERc3J, upper arm asset_fwpa9YCrxPnj3bNGzaD93KhZ, forearm asset_5nD1FfoWdgygDNZQ7U4fk1SF, small arm asset_aquQHBhASSSvFwxFQFaADYPn, thigh asset_1TWtt9gPYcHhH7noi3ZLR8EA | 1,200 | Shin kept from v1. Balls and cups measured from the geometry, each ball seated in its cup (`juggernaut.rig.json`, `fit/`) |
+
+v2 total 1,356 CU. Critic: `feedback/synthetic/critic/2026-11-13-asset-048-joints.md` (refs, two redraw rounds, then the assembled joints: none fail; hips and the left shoulder fixed by scale and seat; elbow and knee ranges must stay small). Previews: `juggernaut-assembled-preview.jpg` (whole body) and `juggernaut-joints-preview.jpg` (each joint with only its two parts).
+
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-13 | v1 meshes | fix | the parts and style are looking good. however, the parts don't really line up. the shoulder sockets should be attached to upper arm. think pivot and socket joints. assembled the juggernaut parts don't quite fit into each other. use critic to review the joints between the parts. |
