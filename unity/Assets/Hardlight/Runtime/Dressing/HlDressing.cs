@@ -561,9 +561,10 @@ namespace Hardlight.Runtime.Dressing
                         break;
                     case Kind.Pipe: lit.Box(it.Pos, rot, it.Size, it.Colour); break;
                     case Kind.Trim:
-                        lit.Box(it.Pos, rot, it.Size, it.Colour);
+                        var tc = it.State ? it.Colour.linear : it.Colour;      // State red must read red: vertex colours reach the shader raw (Linear project), so convert it as the walls' material colour is
+                        lit.Box(it.Pos, rot, it.Size, tc);
                         // a State plate or banner: a darker inset block, the stencilled field (the wording is set in engine later)
-                        if (it.State && it.Glyph >= 40) lit.Box(it.Pos + n * 0.05f, rot, new Vector3(it.Size.x * 0.72f, it.Size.y * 0.56f, it.Size.z), Color.Lerp(it.Colour, Color.black, 0.45f));
+                        if (it.State && it.Glyph >= 40) lit.Box(it.Pos + n * 0.05f, rot, new Vector3(it.Size.x * 0.72f, it.Size.y * 0.56f, it.Size.z), Color.Lerp(tc, Color.black, 0.45f));
                         break;
                     case Kind.Crate: break;     // its own object (BuildCrates), so the mech can trample it
                     case Kind.Cable: break;
