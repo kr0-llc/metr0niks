@@ -181,6 +181,27 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ALensInsideTheJuggernaut_HidesThePartsAroundIt_AndOnlyThose()
+        {
+            var root = new GameObject("ship check b2 hide").transform;
+            try
+            {
+                var e = new Enemy { Id = 7, Kind = EnemyKind.Boss, Alive = true, R = HlRoster.BossRadius, H = HlRoster.BossHeight, Phase = 1, Hp = 900, MaxHp = 900 };
+                var v = EnemyView.Make(root, e); v.Capture(e); v.Render(0f);
+                var bv = v.GetComponent<BossView>(); bv.Animate(0.02f, 0f); bv.MeasureReach();
+                var inside = bv.transform.position + Vector3.up * e.H * 0.6f;   // in the torso
+                bv.HideAroundLens(inside);
+                Assert.Greater(bv.HiddenAroundLens, 0, "the torso round the lens is not drawn");
+                int shown = 0; foreach (var r in bv.GetComponentsInChildren<Renderer>(false)) if (r.enabled && !r.forceRenderingOff) shown++;
+                Assert.Greater(shown, 0, "the rest still draws");
+                bv.HideAroundLens(bv.transform.position + new Vector3(0f, 8f, -40f));   // the lens backs off
+                Assert.AreEqual(0, bv.HiddenAroundLens);
+                foreach (var r in bv.GetComponentsInChildren<Renderer>(true)) Assert.IsFalse(r.forceRenderingOff, r.name + " drawn again");
+            }
+            finally { Object.DestroyImmediate(root.gameObject); }
+        }
+
+        [Test]
         public void TheJuggernautsBlocker_WidensToItsMeasuredBody_ArmsIncluded()
         {
             var root = new GameObject("ship check b2 reach").transform;
