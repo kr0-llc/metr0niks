@@ -32,7 +32,7 @@ kr0, 2026-11-13: "fix and continue to next stage." BOARD H2 asks for animation s
 
 ## Prompt
 
-`art/prompts/ASSET-047-anim-r1-move.txt`, `art/prompts/ASSET-047-anim-r1-fight.txt`, `-anim-r2-move.txt`, `-anim-r2-fight.txt`. References: ASSET-046 turn-r5-b (design), ink enemies board (look).
+`art/prompts/ASSET-047-anim-r1-move.txt`, `art/prompts/ASSET-047-anim-r1-fight.txt`, `-anim-r2-move.txt`, `-anim-r2-fight.txt`, `-anim-r3-lope.txt`. References: ASSET-046 turn-r5-b (design), ink enemies board (look).
 
 ## Runs
 
@@ -43,6 +43,9 @@ kr0, 2026-11-13: "fix and continue to next stage." BOARD H2 asks for animation s
 | r1-fight | 2026-11-13 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_b3upnKzEELYgrWkA1Hom72LL | 20 | art/drafts/ASSET-047/r1/ASSET-047-anim-r1-fight.jpg. Wind-up, slam with debris, block, deflect with pink and cyan sparks, off balance with the core glowing, landing in dust. A skull emblem on the shield; the giant arm swaps sides between poses 1 to 4 and 5 to 6. |
 | r2-move | 2026-11-13 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_cgUEzN9ZGyNxQrjc5PwBky6U | 20 | art/drafts/ASSET-047/r2/ASSET-047-anim-r2-move.jpg. From the critic's notes: hunched gorilla torso, a vault pose, an idle; the near-side fist still hangs in front of the shins in poses 1, 5 and 6. |
 | r2-fight | 2026-11-13 | Scenario model_google-gemini-3-1-flash (2K, 21:9) | asset_5uHrqTYjdRid3oiuRq9GEKW2 | 20 | art/drafts/ASSET-047/r2/ASSET-047-anim-r2-fight.jpg. No emblem. Idle, wind-up, slam, block, off balance (arm swung wide), landing on one knee. No deflect sparks; the giant arm swaps to the other side in the off-balance pose. |
+| r3-lope | 2026-11-13 | Scenario model_google-gemini-3-1-flash (2K, 21:9; refs turn-r6, ink enemies board) | asset_kPeDQ2RheyUnBiKb56SmaKYq | 20 | art/drafts/ASSET-047/r3/ASSET-047-anim-r3-lope.jpg. kr0's pick, three-point lope: hunched in every pose, a vault over the fist with both feet off the ground, fist swinging and planting, small arm tucked. In the side view the near fist still overlaps the shins when planted beside the feet. |
+
+Gait (kr0, 2026-11-13, decision card): three-point lope on both legs and the giant fist; the small arm stays tucked. Spend 120 CU against a 100 budget (kr0: "fix and continue to next stage").
 
 Critic on r1: `feedback/synthetic/critic/2026-11-13-asset-046-047-r5.md` (both fail: arm across the legs, emblem, side swaps). r2 is not critic-checked yet.
 
