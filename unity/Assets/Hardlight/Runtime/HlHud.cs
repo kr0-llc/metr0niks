@@ -548,7 +548,7 @@ namespace Hardlight.Runtime
             toastT -= dt; toast.gameObject.SetActive(toastT > 0);
             TickBossBar(r, Street(m));
             TickCombo(r, m, alpha);
-            TickExtract(r, m, cam, alpha, dt);
+            TickExtract(r, m, cam, alpha, TipDt >= 0 ? TipDt : dt);
             if (autopilot != shownAuto || !ReferenceEquals(m.Loadout, shownLoadout)) { shownAuto = autopilot; shownLoadout = m.Loadout; help.text = ControlsLine.For(m.Loadout, autopilot); }   // from the loadout, never a fixed line (QA-1)
             { var kb = Keyboard.current; if (kb != null && KeysLive && r.State == RaidState.Playing && !m.InMap && !autopilot) KeyRefused(m.Loadout, kb.leftShiftKey.wasPressedThisFrame, kb.spaceKey.wasPressedThisFrame); }
             // the crosshair sits where the torso aims

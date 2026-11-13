@@ -13,20 +13,21 @@ namespace Hardlight.Runtime.Ui
     public static class EffectChips
     {
         public const int Capacity = 2;                                       // chips that fit above the comms card; raise it only with CommsCard.At
-        public const float X = 40f, Top = -250f, Width = 470f, Height = 58f, Gap = 4f;   // canvas units, top-left anchor, under the pilot panel (to -246)
+        public const float X = 40f, Top = -250f, Width = 470f, Height = 52f, Gap = 2f;   // canvas units, top-left anchor, under the pilot panel (to -246)
 
         /// The chip's rectangle in canvas units (origin top left, y up, so Top is negative).
         public static Rect RectOf(int slot) => new Rect(X, Top - slot * (Height + Gap) - Height, Width, Height);
 
-        public static string Label(MechEffect k) { switch (k) { default: return "OVERCLOCK"; } }
-        public static Color Colour(MechEffect k) { switch (k) { default: return PInk.Pink; } }
+        public static string Label(MechEffect k) { switch (k) { case MechEffect.Overclock: return "OVERCLOCK"; default: return k.ToString().ToUpperInvariant(); } }
+        public static Color Colour(MechEffect k) { switch (k) { case MechEffect.Overclock: return PInk.Pink; default: return PInk.Cyan; } }
 
         /// What the effect does, in one tiny line, from the rules in force (so a tuned value stays true).
         public static string Line(MechEffect k, RulesProfile r)
         {
             switch (k)
             {
-                default: return "+" + Mathf.RoundToInt((r.OverclockMul - 1f) * 100f) + "% FIRE, +" + Mathf.RoundToInt((r.OverclockDmg - 1f) * 100f) + "% DMG, HEAT x" + r.OverclockHeat.ToString("0.0#");
+                case MechEffect.Overclock: return "+" + Mathf.RoundToInt((r.OverclockMul - 1f) * 100f) + "% FIRE, +" + Mathf.RoundToInt((r.OverclockDmg - 1f) * 100f) + "% DMG, HEAT x" + r.OverclockHeat.ToString("0.0#");
+                default: return "";
             }
         }
 
@@ -78,13 +79,13 @@ namespace Hardlight.Runtime.Ui
             c.Time = HlUi.Label(c.Root, "", 26, PInk.Ink0, Vector2.zero, new Vector2(150, 28), TextAnchor.MiddleRight);
             c.Time.rectTransform.anchorMin = c.Time.rectTransform.anchorMax = new Vector2(1, 1); c.Time.rectTransform.pivot = new Vector2(1, 1);
             c.Time.rectTransform.anchoredPosition = new Vector2(-14, -3);
-            var track = HlUi.Img(c.Root, "Track", null, new Color(0.08f, 0.07f, 0.12f, 0.28f), new Vector2(14, -31), new Vector2(r.width - 28f, 9), new Vector2(0, 1));
+            var track = HlUi.Img(c.Root, "Track", null, new Color(0.08f, 0.07f, 0.12f, 0.28f), new Vector2(14, -27), new Vector2(r.width - 28f, 8), new Vector2(0, 1));
             c.Bar = HlUi.Img(track.rectTransform, "Fill", HlUi.Fill, PInk.Pink, Vector2.zero, Vector2.zero, Vector2.zero);
             var f = c.Bar.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = f.offsetMax = Vector2.zero;
             c.Bar.type = Image.Type.Filled; c.Bar.fillMethod = Image.FillMethod.Horizontal;
-            c.Line = HlUi.Label(c.Root, "", 19, HlUi.Dark, Vector2.zero, new Vector2(r.width - 28f, 20), TextAnchor.MiddleLeft);
+            c.Line = HlUi.Label(c.Root, "", 17, HlUi.Dark, Vector2.zero, new Vector2(r.width - 28f, 20), TextAnchor.MiddleLeft);
             c.Line.rectTransform.anchorMin = c.Line.rectTransform.anchorMax = new Vector2(0, 1); c.Line.rectTransform.pivot = new Vector2(0, 1);
-            c.Line.rectTransform.anchoredPosition = new Vector2(14, -38);
+            c.Line.rectTransform.anchoredPosition = new Vector2(14, -34);
             c.Line.horizontalOverflow = HorizontalWrapMode.Overflow;
             c.Root.gameObject.SetActive(false);
             return c;
