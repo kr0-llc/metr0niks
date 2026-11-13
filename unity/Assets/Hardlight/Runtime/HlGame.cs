@@ -179,7 +179,7 @@ namespace Hardlight.Runtime
 
         public void DropIn()
         {
-            garageRoot.gameObject.SetActive(false); var save = Campaign.Save;
+            garageRoot.gameObject.SetActive(false); var save = Campaign.Save; LastReport = null;
             int seed = ChosenSeed; RaidSeed = seed;
             BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = Campaign.PlanFor(seed);
             Campaign.BeginRaid(seed);
@@ -226,6 +226,7 @@ namespace Hardlight.Runtime
 
         void OnExtracted()
         {
+            SnapReport();
             if (EndDevRaid()) return;
             {
                 // Co-op (kr0-pending, plan 8): a pilot who is down when the team extracts counts the raid as a death; a raid below
@@ -246,6 +247,7 @@ namespace Hardlight.Runtime
 
         void EndByDeath()
         {
+            SnapReport();
             if (EndDevRaid()) return;
             ended = true; LastWasDeath = true; LastClimbComplete = false; LastCrateItem = 0; LastCrateLeft = false; LastCubesLost = 0;   // a death loses the crate item with the scrap
             Campaign.Lose();
@@ -271,7 +273,7 @@ namespace Hardlight.Runtime
                 else if (run.NetLive) { run.Paused = false; run.InputMuted = IsPaused; }      // net play: the sim cannot stop for a menu
                 else run.Paused = IsPaused;
                 ShowPause(IsPaused && !ended && !settingsOpen);
-                bool modal = Ui.SettingsModal.HideHud(true, IsPaused, settingsOpen, ended);
+                bool modal = Ui.SettingsModal.HideHud(true, IsPaused, settingsOpen, ended, run.NetLive);
                 run.Hud.SetModal(modal); loopHud.SetModal(modal);
             }
             else { ShowPause(false); run.Hud.SetModal(false); loopHud.SetModal(false); CameraFor(Phase); MenuInput(k); }
@@ -363,6 +365,10 @@ namespace Hardlight.Runtime
 
         public PauseScreen Pause => pause;
         public int LocalSlot => run != null ? run.LocalIdx : 0;   // the report reads this pilot's waves (U1)
+        /// The report's numbers, taken the moment the raid ends (round 2, review item 7): a teardown or a disconnect after it (LocalIdx back to
+        /// 0) cannot swap in another pilot's waves.
+        public Ui.ReportScreen.Snap LastReport { get; private set; }
+        void SnapReport() { if (run != null && run.Raid != null) LastReport = Ui.ReportScreen.Snapshot(run.Raid.Stats, run.LocalIdx); }
 
         void ShowPause(bool on)
         {
@@ -375,7 +381,7 @@ namespace Hardlight.Runtime
         {
             if (Phase != Phase.Raid || !IsPaused || !settingsOpen) return;
             // a modal (U2): a dimmed screen, the drawer centred, the HUD hidden (Update), never over the vitals
-            var was = GUI.color; GUI.color = Ui.SettingsModal.Dim; GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = was;
+            var was = GUI.color; GUI.color = Ui.SettingsModal.DimFor(run != null && run.NetLive); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = was;
             float scale = Mathf.Max(1, Screen.height / 900f);
             GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
             GUILayout.BeginArea(Ui.SettingsModal.Area(Screen.width, Screen.height, scale), GUI.skin.box);

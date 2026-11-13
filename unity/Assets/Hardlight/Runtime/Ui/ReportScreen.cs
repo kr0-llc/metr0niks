@@ -67,14 +67,14 @@ namespace Hardlight.Runtime.Ui
                 contract.text = $"<b>Contract</b> {(r.ContractDone ? "<color=#1aa89c>DONE</color>" : "<color=#ff4f9a>FAILED</color>")}: {LevelPlan.Progress(pl.Contract, r.ContractProgress, r.ContractGoal > 0 ? r.ContractGoal : goal)}\n" +
                                 $"<b>Condition:</b> {LevelPlan.Name(pl.Condition)}\n{LevelPlan.Desc(pl.Twist)}";
             }
-            int me = Mathf.Clamp(g.LocalSlot, 0, r.Stats.Players.Length - 1);   // my waves in co-op, not always P1's (U1)
-            var tot = r.Stats.Total(me);
+            var snap = g.LastReport ?? Snapshot(r.Stats, g.LocalSlot);   // taken when the raid ended (round 2): my waves in co-op, never P1's after a teardown
+            var tot = snap.Total;
             highlights.text = Highlights(tot, died ? 0 : g.LastCrateItem, !died && g.LastCrateLeft, died ? 0 : g.LastCubesLost);
             // the per-wave table, one column per stat so the numbers line up in a proportional font
             string[] head = { "WAVE", "KILLS", "DEALT", "TAKEN", "PERFECT", "SCRAP", "TIME" };
             var sbs = new StringBuilder[cols.Length];
             for (int c = 0; c < cols.Length; c++) sbs[c] = new StringBuilder("<b>" + head[c] + "</b>\n");
-            foreach (var w in WaveRows(r.Stats, me))
+            foreach (var w in snap.Rows)
             {
                 sbs[0].Append(w.Wave > RulesProfile.Default.Waves.Length ? "OT" : w.Wave.ToString()).Append('\n');
                 sbs[1].Append(w.Kills).Append('\n'); sbs[2].Append(w.Dealt.ToString("0")).Append('\n'); sbs[3].Append(w.Taken.ToString("0")).Append('\n');
@@ -87,6 +87,14 @@ namespace Hardlight.Runtime.Ui
         }
 
         public struct WaveRow { public int Wave, Kills, Perfect, Scrap; public float Dealt, Taken, Time; }
+
+        /// The report's numbers for one pilot, copied out of the raid (Total is a fresh record, Rows a fresh list).
+        public sealed class Snap { public int Slot; public WaveStats Total; public System.Collections.Generic.List<WaveRow> Rows; }
+        public static Snap Snapshot(RaidStats stats, int slot)
+        {
+            int me = stats == null || stats.Players.Length == 0 ? 0 : Mathf.Clamp(slot, 0, stats.Players.Length - 1);
+            return new Snap { Slot = me, Total = stats != null && stats.Players.Length > 0 ? stats.Total(me) : new WaveStats(), Rows = WaveRows(stats, me) };
+        }
 
         /// The report's wave rows for one pilot (U1). The sim keeps the wave clock on player 0 only (Raid.updateWave), so every pilot's TIME
         /// comes from there; kills, damage, Perfect and scrap are the pilot's own. A wave that never ran (a dev jump or a scenario that starts

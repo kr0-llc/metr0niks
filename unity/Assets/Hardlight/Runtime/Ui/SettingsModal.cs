@@ -8,6 +8,9 @@ namespace Hardlight.Runtime.Ui
     {
         public const float W = 380f, H = 440f;   // GUI units, before HlGame's Screen.height / 900 scale
         public static readonly Color Dim = new Color(0.04f, 0.03f, 0.1f, 0.7f);
+        /// Co-op: the sim keeps running under the drawer, so the dim is light enough to see the raid through (round 2, must-fix 1).
+        public static readonly Color DimCoop = new Color(0.04f, 0.03f, 0.1f, 0.3f);
+        public static Color DimFor(bool netLive) => netLive ? DimCoop : Dim;
 
         /// The drawer's rect in the scaled GUI space (top-left origin), centred on the screen.
         public static Rect Area(float screenW, float screenH, float scale)
@@ -16,7 +19,8 @@ namespace Hardlight.Runtime.Ui
             return new Rect((screenW / scale - W) * 0.5f, (screenH / scale - H) * 0.5f, W, H);
         }
 
-        /// The raid HUD hides while the drawer is open in a paused, running raid.
-        public static bool HideHud(bool inRaid, bool paused, bool settingsOpen, bool ended) => inRaid && paused && settingsOpen && !ended;
+        /// The raid HUD hides while the drawer is open in a paused solo raid. Never in co-op: the raid keeps running and the pilot can still be
+        /// shot, so the vitals stay up (the drawer is centred, off them).
+        public static bool HideHud(bool inRaid, bool paused, bool settingsOpen, bool ended, bool netLive) => inRaid && paused && settingsOpen && !ended && !netLive;
     }
 }
