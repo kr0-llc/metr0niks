@@ -1,0 +1,368 @@
+{
+ "name": "pt-boss2",
+ "level": 3,
+ "seed": "4242",
+ "loadout": "tank",
+ "camera": "chase",
+ "flags": {
+  "god": true
+ },
+ "commands": [
+  "clear queue",
+  "boss"
+ ],
+ "script": [
+  {
+   "t": 0.5,
+   "cmd": "screenshot jug-000"
+  },
+  {
+   "t": 1.0,
+   "cmd": "screenshot jug-001"
+  },
+  {
+   "t": 1.5,
+   "cmd": "screenshot jug-002"
+  },
+  {
+   "t": 2.0,
+   "cmd": "screenshot jug-003"
+  },
+  {
+   "t": 2.5,
+   "cmd": "screenshot jug-004"
+  },
+  {
+   "t": 3.0,
+   "cmd": "screenshot jug-005"
+  },
+  {
+   "t": 3.5,
+   "cmd": "screenshot jug-006"
+  },
+  {
+   "t": 4.0,
+   "cmd": "screenshot jug-007"
+  },
+  {
+   "t": 4.5,
+   "cmd": "screenshot jug-008"
+  },
+  {
+   "t": 5.0,
+   "cmd": "screenshot jug-009"
+  },
+  {
+   "t": 5.5,
+   "cmd": "screenshot jug-010"
+  },
+  {
+   "t": 6.0,
+   "cmd": "screenshot jug-011"
+  },
+  {
+   "t": 6.5,
+   "cmd": "screenshot jug-012"
+  },
+  {
+   "t": 7.0,
+   "cmd": "screenshot jug-013"
+  },
+  {
+   "t": 7.5,
+   "cmd": "screenshot jug-014"
+  },
+  {
+   "t": 8.0,
+   "cmd": "screenshot jug-015"
+  },
+  {
+   "t": 8.5,
+   "cmd": "screenshot jug-016"
+  },
+  {
+   "t": 9.0,
+   "cmd": "screenshot jug-017"
+  },
+  {
+   "t": 9.5,
+   "cmd": "screenshot jug-018"
+  },
+  {
+   "t": 10.0,
+   "cmd": "screenshot jug-019"
+  },
+  {
+   "t": 10.5,
+   "cmd": "screenshot jug-020"
+  },
+  {
+   "t": 11.0,
+   "cmd": "screenshot jug-021"
+  },
+  {
+   "t": 11.5,
+   "cmd": "screenshot jug-022"
+  },
+  {
+   "t": 12.0,
+   "cmd": "screenshot jug-023"
+  },
+  {
+   "t": 12.5,
+   "cmd": "screenshot jug-024"
+  },
+  {
+   "t": 13.0,
+   "cmd": "screenshot jug-025"
+  },
+  {
+   "t": 13.5,
+   "cmd": "screenshot jug-026"
+  },
+  {
+   "t": 14.0,
+   "cmd": "screenshot jug-027"
+  },
+  {
+   "t": 14.5,
+   "cmd": "screenshot jug-028"
+  },
+  {
+   "t": 15.0,
+   "cmd": "screenshot jug-029"
+  },
+  {
+   "t": 15.5,
+   "cmd": "screenshot jug-030"
+  },
+  {
+   "t": 16.0,
+   "cmd": "screenshot jug-031"
+  },
+  {
+   "t": 16.5,
+   "cmd": "screenshot jug-032"
+  },
+  {
+   "t": 17.0,
+   "cmd": "screenshot jug-033"
+  },
+  {
+   "t": 17.5,
+   "cmd": "screenshot jug-034"
+  },
+  {
+   "t": 18.0,
+   "cmd": "screenshot jug-035"
+  },
+  {
+   "t": 18.5,
+   "cmd": "screenshot jug-036"
+  },
+  {
+   "t": 19.0,
+   "cmd": "screenshot jug-037"
+  },
+  {
+   "t": 19.5,
+   "cmd": "screenshot jug-038"
+  },
+  {
+   "t": 20.0,
+   "cmd": "screenshot jug-039"
+  },
+  {
+   "t": 20.5,
+   "cmd": "screenshot jug-040"
+  },
+  {
+   "t": 21.0,
+   "cmd": "screenshot jug-041"
+  },
+  {
+   "t": 21.5,
+   "cmd": "screenshot jug-042"
+  },
+  {
+   "t": 22.0,
+   "cmd": "screenshot jug-043"
+  },
+  {
+   "t": 22.5,
+   "cmd": "screenshot jug-044"
+  },
+  {
+   "t": 23.0,
+   "cmd": "screenshot jug-045"
+  },
+  {
+   "t": 23.5,
+   "cmd": "screenshot jug-046"
+  },
+  {
+   "t": 24.0,
+   "cmd": "screenshot jug-047"
+  },
+  {
+   "t": 24.5,
+   "cmd": "screenshot jug-048"
+  },
+  {
+   "t": 25.0,
+   "cmd": "screenshot jug-049"
+  },
+  {
+   "t": 25.5,
+   "cmd": "screenshot jug-050"
+  },
+  {
+   "t": 26.0,
+   "cmd": "screenshot jug-051"
+  },
+  {
+   "t": 26.5,
+   "cmd": "screenshot jug-052"
+  },
+  {
+   "t": 27.0,
+   "cmd": "screenshot jug-053"
+  },
+  {
+   "t": 27.5,
+   "cmd": "screenshot jug-054"
+  },
+  {
+   "t": 28.0,
+   "cmd": "screenshot jug-055"
+  },
+  {
+   "t": 28.5,
+   "cmd": "screenshot jug-056"
+  },
+  {
+   "t": 29.0,
+   "cmd": "screenshot jug-057"
+  },
+  {
+   "t": 29.5,
+   "cmd": "screenshot jug-058"
+  },
+  {
+   "t": 30.0,
+   "cmd": "screenshot jug-059"
+  },
+  {
+   "t": 30.5,
+   "cmd": "screenshot jug-060"
+  },
+  {
+   "t": 31.0,
+   "cmd": "screenshot jug-061"
+  },
+  {
+   "t": 31.5,
+   "cmd": "screenshot jug-062"
+  },
+  {
+   "t": 32.0,
+   "cmd": "screenshot jug-063"
+  },
+  {
+   "t": 32.5,
+   "cmd": "screenshot jug-064"
+  },
+  {
+   "t": 33.0,
+   "cmd": "screenshot jug-065"
+  },
+  {
+   "t": 33.5,
+   "cmd": "screenshot jug-066"
+  },
+  {
+   "t": 34.0,
+   "cmd": "screenshot jug-067"
+  },
+  {
+   "t": 34.5,
+   "cmd": "screenshot jug-068"
+  },
+  {
+   "t": 35.0,
+   "cmd": "screenshot jug-069"
+  },
+  {
+   "t": 35.5,
+   "cmd": "screenshot jug-070"
+  },
+  {
+   "t": 36.0,
+   "cmd": "screenshot jug-071"
+  },
+  {
+   "t": 36.5,
+   "cmd": "screenshot jug-072"
+  },
+  {
+   "t": 37.0,
+   "cmd": "screenshot jug-073"
+  },
+  {
+   "t": 37.5,
+   "cmd": "screenshot jug-074"
+  },
+  {
+   "t": 38.0,
+   "cmd": "screenshot jug-075"
+  },
+  {
+   "t": 38.5,
+   "cmd": "screenshot jug-076"
+  },
+  {
+   "t": 39.0,
+   "cmd": "screenshot jug-077"
+  },
+  {
+   "t": 39.5,
+   "cmd": "screenshot jug-078"
+  },
+  {
+   "t": 40.0,
+   "cmd": "screenshot jug-079"
+  },
+  {
+   "t": 1,
+   "cmd": "log state"
+  },
+  {
+   "t": 6,
+   "cmd": "log state"
+  },
+  {
+   "t": 11,
+   "cmd": "log state"
+  },
+  {
+   "t": 16,
+   "cmd": "log state"
+  },
+  {
+   "t": 21,
+   "cmd": "log state"
+  },
+  {
+   "t": 26,
+   "cmd": "log state"
+  },
+  {
+   "t": 31,
+   "cmd": "log state"
+  },
+  {
+   "t": 36,
+   "cmd": "log state"
+  }
+ ]
+}

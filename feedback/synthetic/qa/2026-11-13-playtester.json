@@ -1,0 +1,306 @@
+{
+ "persona": "playtester",
+ "request_id": "2026-11-13-playtester",
+ "date": "2026-11-13",
+ "runs_read": [
+  "art/hardlight/playtest/2026-11-13-ship-check/runs/kiter-4-L1.json",
+  "art/hardlight/playtest/2026-11-13-ship-check/runs/kiter-4-L3.json",
+  "art/hardlight/playtest/2026-11-13-ship-check/runs/kiter-5-L1.json",
+  "art/hardlight/playtest/2026-11-13-ship-check/runs/kiter-5-L3.json",
+  "art/hardlight/playtest/2026-11-13-ship-check/runs/kiter-6-L1.json",
+  "art/hardlight/playtest/2026-11-13-ship-check/runs/kiter-6-L3.json",
+  "art/hardlight/playtest/2026-11-13-ship-check/runs/ace-4-L1.json",
+  "art/hardlight/playtest/2026-11-13-ship-check/runs/ace-4-L3.json",
+  "art/hardlight/playtest/2026-11-13-ship-check/runs/ace-5-L1.json",
+  "art/hardlight/playtest/2026-11-13-ship-check/runs/ace-5-L3.json",
+  "art/hardlight/playtest/2026-11-13-ship-check/runs/ace-6-L1.json",
+  "art/hardlight/playtest/2026-11-13-ship-check/runs/ace-6-L3.json",
+  "art/hardlight/playtest/2026-11-13-ship-check/perf/perf-base.json",
+  "art/hardlight/playtest/2026-11-13-ship-check/perf/perf-base2.json",
+  "art/hardlight/playtest/2026-11-13-ship-check/perf/perf-50late.json",
+  "art/hardlight/playtest/2026-11-13-ship-check/perf/night.json",
+  "art/hardlight/playtest/2026-11-13-ship-check/perf/boss3.json",
+  "art/hardlight/playtest/2026-11-13-ship-check/perf/night-l1-state.jsonl",
+  "art/hardlight/playtest/2026-11-13-ship-check/01-boss-plain-block-dark.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/02-boss-core-window-mid.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/03-boss-ricochet-block-red.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/04-boss-plain-block-night.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/05-boss-close-head-under-bar.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/06-boss-core-behind-boss-bar.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/07-boss-perfect-on-shield.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/08-boss-pink-runner-loadout.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/09-camera-inside-boss.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/10-camera-inside-wall-boss.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/11-tick-pack-in-dust.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/12-camera-inside-wall-ticks.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/13-netsight-night.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/14-elite-pink-night.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/15-uplink-banner-wave4.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/16-zone-fight-ram-lane.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/17-zone-paused.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/18-get-to-uplink-walk.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/s1-boss-block-cycle-sheet.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/s2-boss-autopilot-sheet.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/s3-neon-on-off-ab.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/s4-tank-loadout-boss-red.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/s5-ticks-sheet.jpg",
+  "art/hardlight/playtest/2026-11-13-ship-check/s6-l1-raid-extract-sheet.jpg"
+ ],
+ "other_inputs_read": [
+  "design/prototypes/hardlight.md",
+  "decisions/gdd-decisions.md",
+  "unity/Assets/Hardlight/Sim/HlRoster.cs",
+  "unity/Assets/Hardlight/Sim/HlTune.cs",
+  "unity/Assets/Hardlight/Runtime/EnemyViews/BossView.cs",
+  "unity/Assets/Hardlight/Runtime/TripoKit.cs",
+  "feedback/synthetic/qa/2026-11-08-playtester.md"
+ ],
+ "verdict": {
+  "fun": 3,
+  "clarity": 3,
+  "overall": "block",
+  "basis": "numbers_and_captures"
+ },
+ "summary": "Moving does not avoid everything: kiter dies in wave 1 in 5 of 6, ace extracts 0 of 6 (L1 and L3). Night map, extraction loop, perf (48 enemies: p99 8.2 ms) and logs (0 errors) are ship-ready. NO-GO for itch on three view-only Juggernaut blockers: boss bar hides the core window, chase camera ends inside the boss and walls, boss renders crew pink with the runner loadout.",
+ "bugs": [
+  {
+   "id": "QA-1",
+   "severity": "high",
+   "title": "Boss bar and WEAK POINT banner cover the Juggernaut's chest core and head at chase distance",
+   "repro": [
+    "scenario wave3-boss or boss2 hold scenario, cam chase, boss within 15 m",
+    "wait for a block to drop (core window)"
+   ],
+   "expected": "The open core visible to aim at (GDD-D105 item 3)",
+   "actual": "The core sits behind the BOSS bar; the banner sits on top",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-13-ship-check/06-boss-core-behind-boss-bar.jpg",
+     "quote": "orange core disc drawn behind the BOSS bar, WEAK POINT banner below it"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-13-ship-check/05-boss-close-head-under-bar.jpg",
+     "quote": "boss head and shield top hidden under the boss bar"
+    }
+   ],
+   "routes_to": "juicer"
+  },
+  {
+   "id": "QA-2",
+   "severity": "high",
+   "title": "Chase camera ends inside the Juggernaut's mesh and inside buildings in close fights",
+   "repro": [
+    "scenario boss3 (level 3, seed 4242, boss, autopilot) with loadout tank or runner",
+    "ticks scenario (tick-swarm plus autopilot)"
+   ],
+   "expected": "Camera pushes out or fades occluders",
+   "actual": "3 of 9 tank frames inside the boss; about 4 of 49 tick frames inside walls",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-13-ship-check/09-camera-inside-boss.jpg",
+     "quote": "whole screen is the boss's red interior, HUD only"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-13-ship-check/12-camera-inside-wall-ticks.jpg",
+     "quote": "screen is a purple wall face during a tick fight"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-13-ship-check/s4-tank-loadout-boss-red.jpg",
+     "quote": "frames tank-018, -022, -026 inside the boss"
+    }
+   ],
+   "routes_to": "juicer"
+  },
+  {
+   "id": "QA-3",
+   "severity": "high",
+   "title": "Juggernaut (and an Elite) render crew pink with the runner loadout; red with tank; neon off changes nothing",
+   "repro": [
+    "boss3 scenario, loadout runner vs tank, same seed 4242 and script",
+    "look neon off at t=0.5"
+   ],
+   "expected": "State red on government units (hardlight-ink.md)",
+   "actual": "Pink-magenta boss with runner; red with tank",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-13-ship-check/08-boss-pink-runner-loadout.jpg",
+     "quote": "Juggernaut drawn pink-magenta"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-13-ship-check/s3-neon-on-off-ab.jpg",
+     "quote": "neon on (left) and off (right) both pink"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-13-ship-check/14-elite-pink-night.jpg",
+     "quote": "Elite walker flat pink, starter loadout"
+    }
+   ],
+   "routes_to": "juicer"
+  },
+  {
+   "id": "QA-4",
+   "severity": "medium",
+   "title": "Walker ram is 73 % of ace damage at L1; WalkerTell 0.5 s",
+   "repro": [
+    "ace seeds 4, 5, 6 at L1"
+   ],
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-13-ship-check/runs/ace-4-L1.json",
+     "quote": "\"armourLostBy\": {\"orb\": 35, \"walker-ram\": 100.5, \"bulwark-bash\": 7}"
+    },
+    {
+     "path": "unity/Assets/Hardlight/Sim/HlTune.cs",
+     "quote": "WalkerTell = 0.5f"
+    }
+   ],
+   "routes_to": "architect"
+  },
+  {
+   "id": "QA-5",
+   "severity": "medium",
+   "title": "Get-to-Uplink walk leaves a 50-145 s quiet gap before wave 5",
+   "repro": [
+    "ace seed 4 L1: wave 4 ends at 226 s, wave 5 starts at 370 s"
+   ],
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-13-ship-check/runs/ace-4-L1.json",
+     "quote": "{\"wave\": 5, \"startSec\": 370.15"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-13-ship-check/15-uplink-banner-wave4.jpg",
+     "quote": "UPLINK · 203 M after WAVE 4 CLEARED"
+    }
+   ],
+   "routes_to": "architect"
+  },
+  {
+   "id": "QA-6",
+   "severity": "medium",
+   "title": "Early deaths: ace L1 seed 6 dead at 52 s in wave 2; kiter L3 seed 5 at 34 s",
+   "repro": [
+    "ace seed 6 L1 (condition Reinforced)",
+    "kiter seed 5 L3"
+   ],
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-13-ship-check/runs/ace-6-L1.json",
+     "quote": "outcome = dead, durationSec = 52"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-13-ship-check/runs/kiter-5-L3.json",
+     "quote": "outcome = dead, durationSec = 34"
+    }
+   ],
+   "routes_to": "architect"
+  }
+ ],
+ "ux_confusions": [
+  {
+   "id": "UX-1",
+   "where": "Juggernaut plain block at night",
+   "what": "Dark maroon shield with no rim loses its outline against dark facades past about 30 m; the ricochet block reads clearly brighter",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-13-ship-check/04-boss-plain-block-night.jpg",
+     "quote": "dark maroon slab over a dark street"
+    },
+    {
+     "path": "art/hardlight/playtest/2026-11-13-ship-check/03-boss-ricochet-block-red.jpg",
+     "quote": "ricochet shield bright red"
+    }
+   ]
+  },
+  {
+   "id": "UX-2",
+   "where": "Tick pack around the mech",
+   "what": "Pale dust puffs fill the lower third and hide tick legs",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-13-ship-check/11-tick-pack-in-dust.jpg",
+     "quote": "red tick domes inside pale lilac puffs"
+    }
+   ]
+  },
+  {
+   "id": "UX-3",
+   "where": "Netsight",
+   "what": "Pod labels stack and the legend's last line is clipped",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-13-ship-check/13-netsight-night.jpg",
+     "quote": "REPAIR over REPAIR · READY; legend ends 'Blackout, Trace, Deco'"
+    }
+   ]
+  },
+  {
+   "id": "UX-4",
+   "where": "Zone fight",
+   "what": "Drone orbs still salmon pink; pod labels drawn over enemies; zone ring edge faint on the pale plaza",
+   "evidence": [
+    {
+     "path": "art/hardlight/playtest/2026-11-13-ship-check/17-zone-paused.jpg",
+     "quote": "REPAIR label over a red walker; PAUSED · NOBODY IN THE ZONE"
+    }
+   ]
+  }
+ ],
+ "best_moment": {
+  "what": "Wave 5 on the uplink plaza at night: red walkers, lit ram lane, cyan dome and the charge banner in one glance",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-13-ship-check/16-zone-fight-ram-lane.jpg",
+    "quote": "red walkers, red ram lane on the floor, cyan dome"
+   }
+  ]
+ },
+ "worst_moment": {
+  "what": "The core opens with WEAK POINT, but it sits behind the boss bar; a second later the camera is inside the boss",
+  "evidence": [
+   {
+    "path": "art/hardlight/playtest/2026-11-13-ship-check/06-boss-core-behind-boss-bar.jpg",
+    "quote": "core behind the BOSS bar"
+   },
+   {
+    "path": "art/hardlight/playtest/2026-11-13-ship-check/09-camera-inside-boss.jpg",
+    "quote": "red interior fills the screen"
+   }
+  ]
+ },
+ "top_fixes": [
+  {
+   "fix": "Move or shrink the boss bar while the boss is close, and put WEAK POINT next to the core",
+   "why": "The core window is the boss's main damage route and it is under the UI",
+   "routes_to": "juicer",
+   "refs": [
+    "QA-1"
+   ]
+  },
+  {
+   "fix": "Chase camera collision with chunks and a push-out or near dither for the boss body",
+   "why": "Every boss fight reaches melee; the screen goes red or black while the threat acts",
+   "routes_to": "juicer",
+   "refs": [
+    "QA-2"
+   ]
+  },
+  {
+   "fix": "Find the material or grade the runner loadout leaks onto government units and keep State red",
+   "why": "A pink boss reads as a crew frame (canon colour rule)",
+   "routes_to": "juicer",
+   "refs": [
+    "QA-3"
+   ]
+  }
+ ],
+ "not_checked": [
+  "Garage, briefing, title and report screens",
+  "Slam wind-up and charge tell in a still",
+  "Ticks climbing walls in a clear frame",
+  "Kiter and ace at L5",
+  "Sound, motion, flicker",
+  "Co-op",
+  "Hands-on input: no xdotool or Xvfb, autopilot and dev scripts only"
+ ]
+}

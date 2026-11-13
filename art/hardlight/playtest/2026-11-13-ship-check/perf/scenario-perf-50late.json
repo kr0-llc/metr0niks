@@ -1,0 +1,38 @@
+{
+ "name": "perf-50late",
+ "level": 3,
+ "seed": "4242",
+ "flags": {
+  "god": true
+ },
+ "script": [
+  {
+   "t": 10,
+   "cmd": "spawn walker 15 ahead 25"
+  },
+  {
+   "t": 10,
+   "cmd": "spawn drone 15 ahead 30"
+  },
+  {
+   "t": 10,
+   "cmd": "spawn tick 10 ahead 35"
+  },
+  {
+   "t": 10,
+   "cmd": "spawn sniper 5 ahead 45"
+  },
+  {
+   "t": 10,
+   "cmd": "spawn bulwark 3 ahead 50"
+  },
+  {
+   "t": 20,
+   "cmd": "boss"
+  },
+  {
+   "t": 30,
+   "cmd": "log state"
+  }
+ ]
+}

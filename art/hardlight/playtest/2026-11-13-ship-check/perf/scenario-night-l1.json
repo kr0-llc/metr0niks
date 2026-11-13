@@ -1,0 +1,478 @@
+{
+ "name": "night",
+ "level": 1,
+ "seed": "4",
+ "loadout": "starter",
+ "camera": "chase",
+ "hand": [
+  1,
+  4,
+  5
+ ],
+ "script": [
+  {
+   "t": 5,
+   "cmd": "screenshot night-000"
+  },
+  {
+   "t": 11,
+   "cmd": "screenshot night-001"
+  },
+  {
+   "t": 17,
+   "cmd": "screenshot night-002"
+  },
+  {
+   "t": 23,
+   "cmd": "screenshot night-003"
+  },
+  {
+   "t": 29,
+   "cmd": "screenshot night-004"
+  },
+  {
+   "t": 35,
+   "cmd": "screenshot night-005"
+  },
+  {
+   "t": 41,
+   "cmd": "screenshot night-006"
+  },
+  {
+   "t": 47,
+   "cmd": "screenshot night-007"
+  },
+  {
+   "t": 53,
+   "cmd": "screenshot night-008"
+  },
+  {
+   "t": 59,
+   "cmd": "screenshot night-009"
+  },
+  {
+   "t": 65,
+   "cmd": "screenshot night-010"
+  },
+  {
+   "t": 71,
+   "cmd": "screenshot night-011"
+  },
+  {
+   "t": 77,
+   "cmd": "screenshot night-012"
+  },
+  {
+   "t": 83,
+   "cmd": "screenshot night-013"
+  },
+  {
+   "t": 89,
+   "cmd": "screenshot night-014"
+  },
+  {
+   "t": 95,
+   "cmd": "screenshot night-015"
+  },
+  {
+   "t": 101,
+   "cmd": "screenshot night-016"
+  },
+  {
+   "t": 107,
+   "cmd": "screenshot night-017"
+  },
+  {
+   "t": 113,
+   "cmd": "screenshot night-018"
+  },
+  {
+   "t": 119,
+   "cmd": "screenshot night-019"
+  },
+  {
+   "t": 125,
+   "cmd": "screenshot night-020"
+  },
+  {
+   "t": 131,
+   "cmd": "screenshot night-021"
+  },
+  {
+   "t": 137,
+   "cmd": "screenshot night-022"
+  },
+  {
+   "t": 143,
+   "cmd": "screenshot night-023"
+  },
+  {
+   "t": 149,
+   "cmd": "screenshot night-024"
+  },
+  {
+   "t": 155,
+   "cmd": "screenshot night-025"
+  },
+  {
+   "t": 161,
+   "cmd": "screenshot night-026"
+  },
+  {
+   "t": 167,
+   "cmd": "screenshot night-027"
+  },
+  {
+   "t": 173,
+   "cmd": "screenshot night-028"
+  },
+  {
+   "t": 179,
+   "cmd": "screenshot night-029"
+  },
+  {
+   "t": 185,
+   "cmd": "screenshot night-030"
+  },
+  {
+   "t": 191,
+   "cmd": "screenshot night-031"
+  },
+  {
+   "t": 197,
+   "cmd": "screenshot night-032"
+  },
+  {
+   "t": 203,
+   "cmd": "screenshot night-033"
+  },
+  {
+   "t": 209,
+   "cmd": "screenshot night-034"
+  },
+  {
+   "t": 215,
+   "cmd": "screenshot night-035"
+  },
+  {
+   "t": 221,
+   "cmd": "screenshot night-036"
+  },
+  {
+   "t": 227,
+   "cmd": "screenshot night-037"
+  },
+  {
+   "t": 233,
+   "cmd": "screenshot night-038"
+  },
+  {
+   "t": 239,
+   "cmd": "screenshot night-039"
+  },
+  {
+   "t": 245,
+   "cmd": "screenshot night-040"
+  },
+  {
+   "t": 251,
+   "cmd": "screenshot night-041"
+  },
+  {
+   "t": 257,
+   "cmd": "screenshot night-042"
+  },
+  {
+   "t": 263,
+   "cmd": "screenshot night-043"
+  },
+  {
+   "t": 269,
+   "cmd": "screenshot night-044"
+  },
+  {
+   "t": 275,
+   "cmd": "screenshot night-045"
+  },
+  {
+   "t": 281,
+   "cmd": "screenshot night-046"
+  },
+  {
+   "t": 287,
+   "cmd": "screenshot night-047"
+  },
+  {
+   "t": 293,
+   "cmd": "screenshot night-048"
+  },
+  {
+   "t": 299,
+   "cmd": "screenshot night-049"
+  },
+  {
+   "t": 305,
+   "cmd": "screenshot night-050"
+  },
+  {
+   "t": 311,
+   "cmd": "screenshot night-051"
+  },
+  {
+   "t": 317,
+   "cmd": "screenshot night-052"
+  },
+  {
+   "t": 323,
+   "cmd": "screenshot night-053"
+  },
+  {
+   "t": 329,
+   "cmd": "screenshot night-054"
+  },
+  {
+   "t": 335,
+   "cmd": "screenshot night-055"
+  },
+  {
+   "t": 341,
+   "cmd": "screenshot night-056"
+  },
+  {
+   "t": 347,
+   "cmd": "screenshot night-057"
+  },
+  {
+   "t": 353,
+   "cmd": "screenshot night-058"
+  },
+  {
+   "t": 359,
+   "cmd": "screenshot night-059"
+  },
+  {
+   "t": 365,
+   "cmd": "screenshot night-060"
+  },
+  {
+   "t": 371,
+   "cmd": "screenshot night-061"
+  },
+  {
+   "t": 377,
+   "cmd": "screenshot night-062"
+  },
+  {
+   "t": 383,
+   "cmd": "screenshot night-063"
+  },
+  {
+   "t": 389,
+   "cmd": "screenshot night-064"
+  },
+  {
+   "t": 395,
+   "cmd": "screenshot night-065"
+  },
+  {
+   "t": 401,
+   "cmd": "screenshot night-066"
+  },
+  {
+   "t": 407,
+   "cmd": "screenshot night-067"
+  },
+  {
+   "t": 413,
+   "cmd": "screenshot night-068"
+  },
+  {
+   "t": 419,
+   "cmd": "screenshot night-069"
+  },
+  {
+   "t": 61,
+   "cmd": "netsight open"
+  },
+  {
+   "t": 61.5,
+   "cmd": "screenshot ns-open"
+  },
+  {
+   "t": 62.5,
+   "cmd": "screenshot ns-open2"
+  },
+  {
+   "t": 63,
+   "cmd": "netsight close"
+  },
+  {
+   "t": 10,
+   "cmd": "log state"
+  },
+  {
+   "t": 20,
+   "cmd": "log state"
+  },
+  {
+   "t": 30,
+   "cmd": "log state"
+  },
+  {
+   "t": 40,
+   "cmd": "log state"
+  },
+  {
+   "t": 50,
+   "cmd": "log state"
+  },
+  {
+   "t": 60,
+   "cmd": "log state"
+  },
+  {
+   "t": 70,
+   "cmd": "log state"
+  },
+  {
+   "t": 80,
+   "cmd": "log state"
+  },
+  {
+   "t": 90,
+   "cmd": "log state"
+  },
+  {
+   "t": 100,
+   "cmd": "log state"
+  },
+  {
+   "t": 110,
+   "cmd": "log state"
+  },
+  {
+   "t": 120,
+   "cmd": "log state"
+  },
+  {
+   "t": 130,
+   "cmd": "log state"
+  },
+  {
+   "t": 140,
+   "cmd": "log state"
+  },
+  {
+   "t": 150,
+   "cmd": "log state"
+  },
+  {
+   "t": 160,
+   "cmd": "log state"
+  },
+  {
+   "t": 170,
+   "cmd": "log state"
+  },
+  {
+   "t": 180,
+   "cmd": "log state"
+  },
+  {
+   "t": 190,
+   "cmd": "log state"
+  },
+  {
+   "t": 200,
+   "cmd": "log state"
+  },
+  {
+   "t": 210,
+   "cmd": "log state"
+  },
+  {
+   "t": 220,
+   "cmd": "log state"
+  },
+  {
+   "t": 230,
+   "cmd": "log state"
+  },
+  {
+   "t": 240,
+   "cmd": "log state"
+  },
+  {
+   "t": 250,
+   "cmd": "log state"
+  },
+  {
+   "t": 260,
+   "cmd": "log state"
+  },
+  {
+   "t": 270,
+   "cmd": "log state"
+  },
+  {
+   "t": 280,
+   "cmd": "log state"
+  },
+  {
+   "t": 290,
+   "cmd": "log state"
+  },
+  {
+   "t": 300,
+   "cmd": "log state"
+  },
+  {
+   "t": 310,
+   "cmd": "log state"
+  },
+  {
+   "t": 320,
+   "cmd": "log state"
+  },
+  {
+   "t": 330,
+   "cmd": "log state"
+  },
+  {
+   "t": 340,
+   "cmd": "log state"
+  },
+  {
+   "t": 350,
+   "cmd": "log state"
+  },
+  {
+   "t": 360,
+   "cmd": "log state"
+  },
+  {
+   "t": 370,
+   "cmd": "log state"
+  },
+  {
+   "t": 380,
+   "cmd": "log state"
+  },
+  {
+   "t": 390,
+   "cmd": "log state"
+  },
+  {
+   "t": 400,
+   "cmd": "log state"
+  },
+  {
+   "t": 410,
+   "cmd": "log state"
+  },
+  {
+   "t": 420,
+   "cmd": "log state"
+  }
+ ]
+}
