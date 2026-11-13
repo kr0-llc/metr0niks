@@ -31,3 +31,36 @@ GDD-D105 hooks `Blocking`, `BlockTelling`, `CoreOpen`, `Ricochet` and D104 `Clim
 
 ## Verdict
 **Changes requested** (round 1 of 3). Items 1 to 4 first: 1 to 3 are co-op determinism (pose must be state+tick only), 4 loses a telegraph. The poses are otherwise within ranges, the reds are government red, no Sim edits, no per-frame allocation, and the block tell, slam line and core read in the captures at 40 m.
+
+# Round 2 (commits 9a5f8c1b, ef008a85; main now has ambience 05e73d09 and mob performance e5e2bcbe)
+
+`npm test` passes. Sim/Core diff still empty. Read of the code, tests and `r2-compare-40m.png`; no Unity.
+
+## Round-1 items
+1 pure pose: **fixed.** `Memory`/`Step` are gone; `Compute(e, tick, dims, ricochetAge)` reads only `Enemy` fields, the tick and the sim's orb list (`Raid.Orbs`, `Red`, `From`, `Life`). Tests: late-built view, any-sampling-order, pooled reuse. No `Time.*` in the pose path (the `rootShake` sin is the old view shake).
+2 smoothing: **fixed** (no filter left). 3 raid/reuse: **fixed** (`raid` re-read each frame, cleared in `OnDisable`). 4 charge tell: **fixed** (crouch, 24 degree lean, arm back; `ChargeTell_IsADrawnPose_FarFromIdle`). 5 LOD: **fixed** (27 out / 23 back, camera read once a frame, seat test). 6 impact snap: **fixed** (eases out inside the 120-tick Recover; the old 60-tick figure was my misread: a slam Recover is 2 x BossRecover). 7 lens: **fixed** (0.24, glow 0.6 to 0.9, vents 0.09; slam-100 frame reads from 40 m). 8 ricochet: **fixed** (0.35 pulsing to 0.8 on a red orb's first ticks, still government red). 9 tests: **fixed** (constant-echo tests became rules). 10 TDD: **fixed** (section 9).
+
+## New findings
+**Should-fix**
+- **The gait phase is `tick x nominal cadence`, and `Walk` scales only the amplitude** (`Phase`, `Walk` in `JuggernautRig.cs`). Pure and identical on both machines, good. But when the sim speed is below nominal (a wall, a knockback, a Blackout `Off`, a stagger recovery, a Tandem slow) the legs keep their full cadence on a shorter step, so the feet skate. Cap it with a test: at 50 % speed, sole slide stays under 0.5 m, or scale the cadence by the same `Walk`. The skate tests only run at the three nominal speeds.
+- **Phase jumps at state changes.** Hunt uses `tick * hunt`, Charge uses `(tick - c) * hunt + c * charge`: when the charge ends the phase jumps back to `tick * hunt`. `Walk` fades the lope to 0 outside Hunt, so it hides most of it, but the first Hunt frame after Recover can start with a foot mid-swing. Cheap check: a test that the pose is continuous across Charge to Recover to Hunt (largest per-tick hip/knee delta under N degrees).
+
+**Brittle sim inference (a kr0 / Hardlight lead question, not a block)**
+`ClocksOf` rebuilds timers the sim does not expose:
+- *Landing* = `BlockCd` and `Aux` agree to half a tick (`BlockFirst - BlockCd` vs `BossSlamEvery/2 - Aux`). It breaks if tuning gives the two clocks different starts or rates, if a stagger, Blackout or the enrage phase touches either, or if a clamp at 0 lands first. It silently shows no crouch rather than a wrong one, which is the safe failure.
+- *Slam Recover vs charge Recover* = `(Weak - T)` equals `BossWeakTime - 2 x BossRecover` within 2 ticks. Any change to `BossWeakTime`, `BossRecover` or the doubling (`RaidBoss.cs` line 191) flips every slam impact to a charge rise, with no test failing unless the constants are named in the test (they are, so the test follows the constants, not the sim's real behaviour).
+- *Block drop* = `Weak <= CoreTime` plus the `BlockCd` "since" window; a Perfect or a Blackout that sets Weak the same way would be read as a block drop.
+What the sim could expose instead (one field each, in the golden hash if kr0 wants): `Enemy.StateTick` (the tick the state began), `Enemy.LandTick`, and `Enemy.RecoverKind` (Slam or Charge), or simply an `Enemy.CoreCause`. Ask the lead whether those fields are acceptable under the Sim-owned rule; until then, add a sim-side test that asserts the three identities (`landRoster` sets both clocks together; doSlam sets Weak and T together) so a tuning change fails in the sim suite, not as a missing animation.
+
+**Nits**
+- In the "after" strips the lope and slam frames show pale cream patches on the chest and a much darker body than before; it reads as heavier, which was the intent, but check the cream patch is the baked plate and not the vent boxes catching bloom.
+- `ApplyLayers`/`KeepLine` is now redundant (main's `MarkActorParts` gives `Kind == Boss` ActorLayer only); keep it only if the test stays.
+
+## Merge notes (against current origin/main)
+- **`TripoKit.Mount`**: main has `(…, bool enemy = false, ShadowCastingMode shadows = On)` with enemy = EnemyLayer only. Take main's; this branch's `enemy:` call in `TickView` is already compatible. The boss calls it without `enemy`, so it gets ActorLayer, and main's `MarkActorParts` exemption (`Kind == Boss`) agrees with `ApplyLayers`.
+- **`TripoKit.Set`**: main already prunes destroyed views from both `views` and `viewSet`; drop this branch's `Set` hunk, keep main's (and its `LooksChanged`/`EnsurePrimitive`).
+- **`ResetGrade` / `RegisterShared` / pool**: no collision found. The boss's per-view materials are not in `govMats`/`eliteMats`/`legMats`, are not shared (`ShareTripoMaterials` covers Walker and Tick kinds only), and the boss and ticks are not `Poolable`, so `ResetGrade` in `ActorViews.Init` cannot erase the boss grade. Keep it that way: do not call `RegisterShared` for the boss, and keep `TripoKit.Apply`'s `_GradeAmount` write off the shared tick materials (this branch does not touch them).
+- **Conflicts to resolve by hand**: `TripoKit.cs` (above), `EnemyViewRoster.cs` (main changed the `RM`/`Track` comments; keep `TellPivot`, `RosterLook` public and `LineGlow`), `HardlightJuggernautViewTests.cs` (main flipped the layer assertion to ActorLayer, same as this branch: take the superset). Rebuild `HlMeshRefs.asset` in the Editor after merge; rerun the tick and boss tests on the merged tree, since main's shared-material swap runs after `TickView` builds its materials.
+
+## Verdict (final)
+**Pass with fixes.** All round-1 must-fix and should-fix items are closed and the poses are pure functions of sim state and tick. Before Done: the sub-nominal-speed skate and the phase-continuity check (two tests), the sim-side identity tests for the inferred clocks, and the merge above. The sim-exposed timer fields are a question for kr0 and the lead, not a block.
