@@ -52,3 +52,7 @@ Overtime at levels 1 and 2 (too safe), the spawn ring (26 to 41% idle at levels 
 ### 2026-11-13 many mobs (views only; [table](2026-11-13-mob-perf/README.md))
 
 - 200 mobs at 1080p: 10.7 to 7.3-7.5 ms average, materials 1734 to 176, renderers 11407 to 4335, reserved 817 to 551 MB; the 200-mob spawn hitch 232.7 to 48-78 ms. Not reached: worst frame under 50 ms in every run, renderers under 3000 (ticks), sniper slope (noisy; the machine was shared).
+
+## 2026-11-13 neon lighting GPU gate
+
+Neon on vs off, 1080p, 3 alternating pairs, mobperf-100: avg 4.10 vs 4.06 ms (+0.04 ms, noise). Under the 1.5 ms gate. See `tuning-runs/2026-11-13-neon-gpu/README.md`.

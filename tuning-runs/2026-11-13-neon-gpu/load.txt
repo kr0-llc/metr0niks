@@ -1,0 +1,6 @@
+off1 load average: 8.11, 6.69, 8.55
+on1 load average: 6.53, 6.47, 8.36
+on2 load average: 6.12, 6.37, 8.22
+off2 load average: 5.44, 6.12, 8.03
+off3 load average: 4.95, 5.85, 7.83
+on3 load average: 10.30, 7.06, 8.12
