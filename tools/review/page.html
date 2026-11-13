@@ -197,6 +197,8 @@ const marks = {};           // id -> {mark, note, keep, tags, rev, at, submissio
 const drafts = {};          // id -> same shape, staged
 let subs = [];
 const sticky = new Set();   // marked in this visit: stays on screen until you change view
+const pending = new Map();  // id -> flush() for a note still inside its typing delay
+let submitting = false;
 let db = null, col = null, dcol = null, scol = null, view = 'home', onlyOpen = true, onlyFlagged = false, q = '';
 
 // Navigation: one edit here changes the sidebar, the drawer, the hash and the Home links.
@@ -371,7 +373,8 @@ function card(it) {
   let t = null;
   const ta = el('textarea', { id: 'n-' + it.id, placeholder: it.kind === 'question' ? 'Your answer…' : 'Note for the crew (saved as you type)', 'aria-label': 'Note for ' + it.title });
   ta.value = m.note || '';
-  ta.addEventListener('input', () => { clearTimeout(t); setStatus('Typing…'); t = setTimeout(() => save(it, { note: ta.value }).then(() => { saved.textContent = stateText(it); tabs(); }), 700); });
+  const flush = () => { clearTimeout(t); pending.delete(it.id); return save(it, { note: ta.value }).then(() => { saved.textContent = stateText(it); tabs(); }); };
+  ta.addEventListener('input', () => { clearTimeout(t); setStatus('Typing…'); pending.set(it.id, flush); t = setTimeout(flush, 700); });
   c.append(ta);
   return c;
 }
@@ -401,7 +404,8 @@ function partRow(p) {
   if (!showNote) row.append(el('button', { type: 'button', class: 'btn small', onclick: e => { e.currentTarget.remove(); ta.hidden = false; ta.focus(); } }, '+ note'));
   ta.hidden = !showNote;
   let t = null;
-  ta.addEventListener('input', () => { clearTimeout(t); setStatus('Typing…'); t = setTimeout(() => save(p, { note: ta.value }).then(() => tabs()), 700); });
+  const flush = () => { clearTimeout(t); pending.delete(p.id); return save(p, { note: ta.value }).then(() => tabs()); };
+  ta.addEventListener('input', () => { clearTimeout(t); setStatus('Typing…'); pending.set(p.id, flush); t = setTimeout(flush, 700); });
   row.append(el('span', { class: 'saved' }, stateText(p)));
   li.append(row, ta);
   return li;
@@ -436,6 +440,7 @@ function allTags() {
 
 // 3D preview: <model-viewer> loads on the first click; the .glb is published next to the page at the same path.
 let mvLoad = null;
+const openModels = new Set();   // models opened this visit stay open when the page redraws
 const loadMV = () => mvLoad ||= new Promise((res, rej) => {
   if (customElements.get('model-viewer')) return res();
   const s = document.createElement('script'); s.type = 'module'; s.src = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js';
@@ -446,17 +451,18 @@ function modelBox(p, mb) {
   const box = el('div', { class: 'm3d-wrap' });
   const cap = el('div', { class: 'src' }, p + (mb ? ` · ${mb} MB` : ''), ' · drag to turn, scroll or pinch to zoom');
   const btn = el('button', { type: 'button', class: 'btn primary', onclick: async () => {
-    btn.disabled = true; btn.textContent = 'Loading 3D viewer…';
+    btn.disabled = true; btn.textContent = 'Loading 3D viewer…'; openModels.add(p);
     try {
       await loadMV();
       const mv = document.createElement('model-viewer');
       for (const [k, v] of Object.entries({ src: p, alt: '3D model ' + p.split('/').pop(), 'camera-controls': '', 'auto-rotate': '', 'shadow-intensity': '1', exposure: '1.1', 'interaction-prompt': 'none' })) mv.setAttribute(k, v);
       mv.className = 'm3d';
-      mv.addEventListener('error', () => cap.replaceChildren(p + ': the file is not published with this version of the desk yet.'));
+      mv.addEventListener('error', () => cap.replaceChildren(p + ': could not load (not published with this version of the desk, or not a valid model).'));
       box.replaceChildren(mv, cap);
     } catch (e) { btn.disabled = false; btn.textContent = 'Viewer could not load. Try again'; }
   } }, '▶ View 3D');
   box.append(el('div', { class: 'marks' }, btn), cap);
+  if (openModels.has(p)) setTimeout(() => btn.click(), 0);
   return box;
 }
 
@@ -484,7 +490,7 @@ function trayRender() {
       (d.tags || []).length ? el('span', {}, d.tags.map(t => '#' + t).join(' ')) : null,
       !it ? el('span', {}, 'This item is no longer on the desk.') : it.rev !== d.rev ? el('span', {}, 'The item changed since you marked it.') : null);
   })));
-  const sb = el('button', { type: 'button', class: 'btn primary', disabled: !ids.length || !col, onclick: () => submit(sb) }, ids.length ? `Submit ${ids.length} to Claude` : 'Submit');
+  const sb = el('button', { type: 'button', class: 'btn primary', disabled: submitting || !ids.length || !col, onclick: () => submit(sb) }, submitting ? 'Submitting…' : ids.length ? `Submit ${ids.length} to Claude` : 'Submit');
   box.append(el('div', { class: 'row2' }, sb, !col ? el('span', { class: 'how' }, 'Open signed in to claude.ai to submit.') : null));
   const recent = subs.slice(0, 6);
   if (recent.length) {
@@ -507,14 +513,21 @@ async function notify(sid) {
   }
 }
 async function submit(btn) {
-  const ids = Object.keys(drafts); if (!ids.length || !col) return;
-  btn.disabled = true; btn.textContent = 'Submitting…';
+  if (submitting || !col) return;
+  submitting = true; btn.disabled = true; btn.textContent = 'Submitting…';
+  await Promise.all([...pending.values()].map(f => f()));   // notes still inside their typing delay go in too
+  const snap = Object.fromEntries(Object.entries(drafts).map(([id, d]) => [id, d]));
+  const ids = Object.keys(snap);
+  if (!ids.length) { submitting = false; trayRender(); return; }
   const at = new Date().toISOString(), sid = 'sub-' + at.replace(/[-:TZ]/g, '').replace('.', '-');
   try {
-    for (const id of ids) await col.doc(id).set(Object.assign({}, drafts[id], { submission: sid, submitted_at: at }));
-    await scol.doc(sid).set({ at, status: 'new', count: ids.length, ids, items: ids.map(id => ({ id, title: drafts[id].title || id, mark: drafts[id].mark || '', note: (drafts[id].note || '').slice(0, 300), tags: drafts[id].tags || [] })) });
-    for (const id of ids) { await dcol.doc(id).delete(); delete drafts[id]; }
-  } catch (e) { setStatus('Submit failed: ' + (e?.code || e?.message || 'error') + '. Nothing was lost; try again.'); trayRender(); return; }
+    // The submission doc first: a mark in `marks` always has its submission listed.
+    await scol.doc(sid).set({ at, status: 'new', count: ids.length, ids, items: ids.map(id => ({ id, title: snap[id].title || id, mark: snap[id].mark || '', note: (snap[id].note || '').slice(0, 300), tags: snap[id].tags || [] })) });
+    for (const id of ids) await col.doc(id).set(Object.assign({}, snap[id], { submission: sid, submitted_at: at }));
+    // Delete a draft only if it was not edited while sending; an edited one stays staged for the next Submit.
+    for (const id of ids) if (drafts[id] && drafts[id].at === snap[id].at) { await dcol.doc(id).delete(); delete drafts[id]; }
+  } catch (e) { submitting = false; setStatus('Submit failed: ' + (e?.code || e?.message || 'error') + '. Your staged marks are still here; try again.'); trayRender(); return; }
+  submitting = false;
   setStatus('Submitted · pinging Claude…'); trayButton(); render(true);
   const n = await notify(sid);
   scol.doc(sid).update({ notified: n }).catch(() => {});
@@ -611,6 +624,7 @@ hh(); render(); trayButton(); hh();
   const typing = () => document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || (document.activeElement.tagName === 'INPUT' && document.activeElement.type === 'text'));
   const redraw = () => { trayButton(); if (!typing()) render(true); };
   col.onSnapshot(snap => {
+    for (const k of Object.keys(marks)) delete marks[k];
     for (const d of snap.docs) marks[d.id] = d.data();
     setStatus('Sent marks: ' + Object.values(marks).filter(m => m.mark || m.note).length);
     redraw();

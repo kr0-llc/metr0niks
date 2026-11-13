@@ -30,7 +30,7 @@ import { ROOT, loadLore, loadContent, loadArt, splitFrontMatter } from '../rag/l
 
 const rd = p => fs.readFileSync(path.join(ROOT, p), 'utf8').split(String.fromCharCode(13)).join('');
 const exists = p => fs.existsSync(path.join(ROOT, p));
-const hash = s => crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, 8);
+const hash = s => crypto.createHash('sha1').update(Buffer.isBuffer(s) ? s : String(s)).digest('hex').slice(0, 8);
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
 const clip = (s, n = 420) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const IMG = /\.(png|jpe?g|webp)$/i;
@@ -307,7 +307,8 @@ function modelsUnder(rel) {
 }
 
 function meshItems() {
-  return modelsUnder('art').map(p => {
+  // models in art/drafts/ASSET-NNN/ show on that spec's card, not again as their own card
+  return modelsUnder('art').filter(p => !/^art\/drafts\/ASSET-\d+\//.test(p)).map(p => {
     const st = fs.statSync(path.join(ROOT, p));
     const dir = path.posix.dirname(p);
     return {

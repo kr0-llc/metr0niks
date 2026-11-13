@@ -42,8 +42,8 @@ const NEXT = {
 
 const fresh = [];
 for (const [id, m] of Object.entries(incoming)) {
-  if (!m || (!m.mark && !m.note && !(m.keep || []).length && !(m.tags || []).length)) continue;
   const old = store.marks[id];
+  if (!m || (!old && !m.mark && !m.note && !(m.keep || []).length && !(m.tags || []).length)) continue;
   if (old && old.at === m.at && old.mark === m.mark && old.note === m.note && (old.tags || []).join() === (m.tags || []).join()) continue;
   const tags = (m.tags || []).map(t => String(t).toLowerCase().replace(/[^a-z0-9-]/g, '')).filter(Boolean);
   store.marks[id] = { mark: m.mark || '', note: m.note || '', keep: m.keep || [], ...(tags.length ? { tags } : {}), ...(m.source ? { source: m.source } : {}), ...(m.parent ? { parent: m.parent } : {}), ...(m.submission ? { submission: m.submission } : {}), rev: m.rev || '', at: m.at || new Date().toISOString(), done: false };
