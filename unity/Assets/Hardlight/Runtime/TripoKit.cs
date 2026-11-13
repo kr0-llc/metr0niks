@@ -24,7 +24,7 @@ namespace Hardlight.Runtime
         public const int TextureSize = 2048;
 
         static readonly string[] files = { "breaker-torso", "breaker-arm-minigun", "breaker-arm-bunker", "breaker-leg", "police-walker", "riot-drone",
-            "breaker-thigh", "breaker-shin", "breaker-minigun-housing", "breaker-barrels", "walker-body", "walker-leg", "rubble-pile", "ac-unit", "skybridge", "dumpster-crates",
+            "breaker-thigh", "breaker-shin", "breaker-minigun-housing", "breaker-barrels", "walker-body", WalkerLegPart, "rubble-pile", "ac-unit", "skybridge", "dumpster-crates",
             "juggernaut-torso", "juggernaut-super-upper-arm", "juggernaut-super-forearm", "juggernaut-small-arm", "juggernaut-thigh", "juggernaut-shin", "tick-hull", "tick-leg",
             "tick-leg-lod1" };
         // Total yaw about Y that turns each mesh to face +Z in Unity: 90 degrees is the GLB's scene node (Tripo's -90 about Y in
@@ -130,6 +130,7 @@ namespace Hardlight.Runtime
             m.SetFloat("_SeeThrough", 0f);          // actors are what the stipple keeps in view, never what it fades
             m.enableInstancing = true;
             Apply(m, look);
+            if (a.Name == WalkerLegPart) MarkLeg(m);
             return m;
         }
 
@@ -194,16 +195,85 @@ namespace Hardlight.Runtime
             return CrewPalettes[0];
         }
 
-        // The government units: off-white and grey shells (the boards' police robots), the red kept to small accents.
-        public static readonly Color[] GovGrade = { new Color(0.42f, 0.44f, 0.54f), new Color(0.8f, 0.82f, 0.88f), new Color(0.97f, 0.97f, 0.99f) };
+        // The government units in State red (art/bible.md Identity: issued, identical, red; ASSET-024 security-base-v1, BOARD.md District
+        // ambience item 4): a deep red ramp on the hull block, slate on the legs, through the crew's two-block split (HlInkLit _GradeSplitAt:
+        // the bake's bluish panels take the accent block). The ramp colours are ours; _GradeKeep (how much baked hue survives) is the
+        // caller's and is left alone, so EnemyView.Tripo's 0.08/0.05 carry through (CR-2 raises them). LookProfile.StateSkin off draws
+        // the old off-white and grey shells (GovGradeOld) in one block; RegradeGov re-applies the ramp on every graded material live.
+        public static readonly Color[] GovGrade = { Feel.HlPalette.Hex("3a0f1c"), Feel.HlPalette.Hex("b8283c"), Feel.HlPalette.Hex("c84a56") };   // round 2: light end c84a56 (was e8808a, read salmon under the cream key)
+        public static readonly Color[] GovGradeOld = { new Color(0.42f, 0.44f, 0.54f), new Color(0.8f, 0.82f, 0.88f), new Color(0.97f, 0.97f, 0.99f) };
+        /// The legs' slate block (dark, light) and the hazard stripe colour for the accent block (not drawn yet: HlInkLit has two blocks; see BOARD).
+        public static readonly Color GovLegDark = Feel.HlPalette.Hex("2a2236"), GovLegLight = Feel.HlPalette.Hex("4a4256"), GovHazard = Feel.HlPalette.Hex("ffc21a");
+        // Every material a view graded (one per enemy view): a set, pruned of destroyed ones when it grows and emptied by ResetGrade at each raid
+        // start, so a long session of raids and the tests never carry the last raid's materials.
+        static readonly HashSet<Material> govMats = new HashSet<Material>();
+        static readonly HashSet<Material> eliteMats = new HashSet<Material>();
+        static readonly HashSet<Material> legMats = new HashSet<Material>();
+        const int PruneAt = 128;
+        public static int GradedCount => govMats.Count;
+
+        /// Forgets every graded, Elite and leg material (a raid started; the old views and their materials are gone).
+        public static void ResetGrade() { govMats.Clear(); eliteMats.Clear(); legMats.Clear(); }
+
+        static void Prune()
+        {
+            govMats.RemoveWhere(m => m == null); eliteMats.RemoveWhere(m => m == null); legMats.RemoveWhere(m => m == null);
+        }
+
         public static void GradeGov(Material m)
         {
             m.SetFloat("_MapSaturation", 1f); m.SetFloat("_MapGamma", 1f);
             m.SetFloat("_GradeAmount", 0.9f); m.SetFloat("_GradeKeep", 0.22f); m.SetFloat("_GradeKeepLo", 0.78f); m.SetFloat("_GradeKeepHi", 1.0f);
             m.SetFloat("_GradeGamma", 0.7f); m.SetFloat("_GradeGain", 1.25f);
             m.SetColor("_BaseColor", Color.white);
+            SetGovRamp(m);
+            if (govMats.Count >= PruneAt) Prune();
+            govMats.Add(m);
+        }
+
+        /// The part name of the walker's legs: MakeMaterial flags its materials, so a rename of the material cannot turn the legs red-hulled.
+        public const string WalkerLegPart = "walker-leg";
+        /// A walker leg material (flagged by MakeMaterial or MarkLeg): slate body block, the red on its accent.
+        public static bool IsLegMaterial(Material m) => m != null && legMats.Contains(m);
+        public static void MarkLeg(Material m) { if (m != null) legMats.Add(m); }
+
+        static void SetGovRamp(Material m)
+        {
+            if (!Dressing.LookProfile.StateSkin)
+            {
+                m.SetColor("_GradeDark", GovGradeOld[0]); m.SetColor("_GradeMid", GovGradeOld[1]); m.SetColor("_GradeLight", GovGradeOld[2]);
+                m.SetVector("_GradeSplitAt", new Vector4(0.04f, 0.14f, 0f, 0f));   // one block: shells stay grey, the kept red is the accent
+                return;
+            }
+            bool leg = IsLegMaterial(m);
             m.SetColor("_GradeDark", GovGrade[0]); m.SetColor("_GradeMid", GovGrade[1]); m.SetColor("_GradeLight", GovGrade[2]);
-            m.SetVector("_GradeSplitAt", new Vector4(0.04f, 0.14f, 0f, 0f));   // one block: shells stay grey, the kept red is the accent
+            m.SetVector("_GradeSplitAt", new Vector4(0.04f, 0.14f, 1f, 0f));
+            // hull: red body, slate panels; legs: slate body, red panels (the hazard stripe waits on a third block)
+            m.SetColor("_GradeBodyDark", leg ? GovLegDark : GovGrade[0]); m.SetColor("_GradeBodyLight", leg ? GovLegLight : GovGrade[2]);
+            m.SetColor("_GradeAccDark", leg ? GovGrade[0] : GovLegDark); m.SetColor("_GradeAccLight", leg ? GovGrade[1] : GovLegLight);
+        }
+
+        /// EliteSkin.ApplyGrade marks its materials so a regrade keeps them Elite.
+        public static void MarkElite(Material m) { if (m != null) eliteMats.Add(m); }
+
+        /// Re-applies the ramp (StateSkin on or off) on every material GradeGov touched that still exists; keep values untouched.
+        public static int RegradeGov()
+        {
+            Prune();
+            foreach (var m in govMats) { SetGovRamp(m); if (eliteMats.Contains(m)) EliteSkin.ApplyGrade(m); }
+            return govMats.Count;
+        }
+
+        /// Rubble keeps the grey it always had (the old government ramp, one block), whatever StateSkin says: rubble is not an issued body.
+        public static readonly Color[] RubbleGrade = GovGradeOld;
+        public static void GradeRubble(Material m)
+        {
+            m.SetFloat("_MapSaturation", 1f); m.SetFloat("_MapGamma", 1f);
+            m.SetFloat("_GradeAmount", 0.8f); m.SetFloat("_GradeKeep", 0.22f); m.SetFloat("_GradeKeepLo", 0.78f); m.SetFloat("_GradeKeepHi", 1.0f);
+            m.SetFloat("_GradeGamma", 0.7f); m.SetFloat("_GradeGain", 1.25f);
+            m.SetColor("_BaseColor", Color.white);
+            m.SetColor("_GradeDark", RubbleGrade[0]); m.SetColor("_GradeMid", RubbleGrade[1]); m.SetColor("_GradeLight", RubbleGrade[2]);
+            m.SetVector("_GradeSplitAt", new Vector4(0.04f, 0.14f, 0f, 0f));
         }
 
         /// Actor parts (mechs and enemies) get the actor rendering layer, so the ink pass draws the jump-flood silhouette round
@@ -229,8 +299,9 @@ namespace Hardlight.Runtime
         public static Vector3 Frac(Bounds b, Vector3 uvw) => b.min + Vector3.Scale(b.size, uvw);
 
         // A mesh child of parent whose point uvw (fractions of its bounds, facing +Z) sits at target (parent space) at the given scale.
-        /// enemy: the part also carries HlLook.EnemyLayer, the thinner 3.2 px enemy line (ticks); a mech or the boss takes the 6 px actor line.
-        public static GameObject Mount(Transform parent, TripoAsset a, float yaw, float scale, Vector3 uvw, Vector3 target, Material m, string name, bool enemy = false)
+        // enemy: the part joins the actor mask as an enemy (EnemyLayer only, the thinner line), never ActorLayer; shadows: On unless a view says otherwise.
+        public static GameObject Mount(Transform parent, TripoAsset a, float yaw, float scale, Vector3 uvw, Vector3 target, Material m, string name,
+            bool enemy = false, ShadowCastingMode shadows = ShadowCastingMode.On)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -239,8 +310,9 @@ namespace Hardlight.Runtime
             go.transform.localPosition = target - scale * Frac(Oriented(a, yaw), uvw);
             go.AddComponent<MeshFilter>().sharedMesh = a.Mesh;
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = m; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;
-            if (IsActor(a)) mr.renderingLayerMask |= Feel.HlLook.ActorLayer | (enemy ? Feel.HlLook.EnemyLayer : 0u);   // ink v2 actor silhouette (harmless with InkV2 off)
+            mr.sharedMaterial = m; mr.shadowCastingMode = shadows; mr.receiveShadows = true;
+            if (enemy) mr.renderingLayerMask = (mr.renderingLayerMask & ~Feel.HlLook.ActorLayer) | Feel.HlLook.EnemyLayer;
+            else if (IsActor(a)) mr.renderingLayerMask |= Feel.HlLook.ActorLayer;   // ink v2 actor silhouette (harmless with InkV2 off)
             return go;
         }
 
@@ -253,20 +325,37 @@ namespace Hardlight.Runtime
 
         // ---- the F1 switch
 
-        public static void Register(ITripoView v) { if (!views.Contains(v)) views.Add(v); }
-        public static void Unregister(ITripoView v) { views.Remove(v); }
+        static readonly HashSet<ITripoView> viewSet = new HashSet<ITripoView>();   // beside the list: Register was a List.Contains, a scan per spawn
+        /// The one hook for a Tripo material that many views share (EnemyView.ShareTripoMaterials calls it for each canon material): puts it in the grade
+        /// sets it belongs to, so RegradeGov reaches it (and keeps an Elite one Elite, a leg one a leg) however it got here. Government walker and drone parts
+        /// only; the tick, the boss and the rest are never graded. Safe to call twice.
+        public static void RegisterShared(Material m, bool elite = false)
+        {
+            if (m == null || !m.name.StartsWith("tripo ")) return;
+            string part = m.name.Substring(6);
+            bool leg = part == WalkerLegPart;
+            if (!(leg || part == "walker-body" || part == "police-walker" || part == "riot-drone")) return;
+            govMats.Add(m);
+            if (leg) legMats.Add(m);
+            if (elite) eliteMats.Add(m);
+            SetGovRamp(m); if (elite) EliteSkin.ApplyGrade(m);   // the canon may have been made under another StateSkin setting
+        }
+
+        public static void Register(ITripoView v) { if (viewSet.Add(v)) views.Add(v); }
+        public static void Unregister(ITripoView v) { if (viewSet.Remove(v)) views.Remove(v); }
         public static int ViewCount => views.Count;
 
         public static void Set(bool on)
         {
             Enabled = on;
-            for (int i = views.Count - 1; i >= 0; i--)
-            {
+            // an enemy view builds its primitive twin on first use inside ApplyTripo(false); then every look is told it changed
+            for (int i = views.Count - 1; i >= 0; i--) {
                 if (i >= views.Count) continue;
-                // a view whose object is gone (OnDestroy never ran: an EditMode test's DestroyImmediate) drops out instead of throwing
-                if (views[i] is Object o && o == null) { views.RemoveAt(i); continue; }
+                // a view whose object Unity has destroyed (EditMode tests leave them registered; OnDestroy does not run there) is dropped, not called
+                if (views[i] is Object o && !o) { viewSet.Remove(views[i]); views.RemoveAt(i); continue; }
                 views[i].ApplyTripo(on);
             }
+            EnemyView.LooksChanged();
         }
 
         public static void Toggle() => Set(!Enabled);

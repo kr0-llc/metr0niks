@@ -30,7 +30,7 @@ namespace Hardlight.Tests.Dev
             var c = Console(NewRaid());
             var help = c.Run("help");
             foreach (var name in c.CommandNames()) StringAssert.Contains("\n  " + name, "\n" + help.Replace("Hardlight dev commands (a; b runs both):", ""));
-            foreach (var must in new[] { "level", "wave", "seed", "restart", "scrap", "rscrap", "bandwidth", "heat", "armor", "atb", "give", "fit", "loadout", "hand", "god", "noclip", "infinite", "freeze", "timescale", "spawn", "clear", "killall", "boss", "tp", "cam", "netsight", "hud", "screenshot", "log", "scenario" })
+            foreach (var must in new[] { "level", "wave", "seed", "restart", "scrap", "rscrap", "bandwidth", "heat", "armor", "atb", "give", "fit", "loadout", "hand", "god", "noclip", "infinite", "freeze", "timescale", "spawn", "clear", "killall", "boss", "tp", "cam", "look", "netsight", "hud", "screenshot", "log", "scenario" })
                 CollectionAssert.Contains(new List<string>(c.CommandNames()), must);
         }
 
@@ -320,7 +320,7 @@ namespace Hardlight.Tests.Dev
 
         static readonly Dictionary<string, DevConsole.NetPolicy> CoopTable = new Dictionary<string, DevConsole.NetPolicy>
         {
-            { "help", DevConsole.NetPolicy.Any }, { "cam", DevConsole.NetPolicy.Any }, { "netsight", DevConsole.NetPolicy.Any }, { "hud", DevConsole.NetPolicy.Any },
+            { "help", DevConsole.NetPolicy.Any }, { "cam", DevConsole.NetPolicy.Any }, { "look", DevConsole.NetPolicy.Any }, { "netsight", DevConsole.NetPolicy.Any }, { "hud", DevConsole.NetPolicy.Any },
             { "screenshot", DevConsole.NetPolicy.Any }, { "log", DevConsole.NetPolicy.Any }, { "code", DevConsole.NetPolicy.Any },
             { "level", DevConsole.NetPolicy.Lobby }, { "scrap", DevConsole.NetPolicy.Lobby }, { "give", DevConsole.NetPolicy.Lobby }, { "fit", DevConsole.NetPolicy.Lobby },
             { "loadout", DevConsole.NetPolicy.Lobby }, { "hand", DevConsole.NetPolicy.Lobby }, { "unlock", DevConsole.NetPolicy.Lobby }, { "resume", DevConsole.NetPolicy.Lobby },
@@ -331,6 +331,41 @@ namespace Hardlight.Tests.Dev
             { "heat", DevConsole.NetPolicy.Off }, { "armor", DevConsole.NetPolicy.Off }, { "atb", DevConsole.NetPolicy.Off }, { "cast", DevConsole.NetPolicy.Off },
             { "noclip", DevConsole.NetPolicy.Off }, { "timescale", DevConsole.NetPolicy.Off }, { "tp", DevConsole.NetPolicy.Off }, { "scenario", DevConsole.NetPolicy.Off },
         };
+
+        // ---- look (the district look A/B; view only, anyone any time)
+
+        [Test] public void Look_OldAndNewFlipAllFiveSwitches()
+        {
+            var c = Console(NewRaid());
+            try
+            {
+                c.Run("look old");
+                Assert.IsFalse(Hardlight.Runtime.Dressing.LookProfile.Night || Hardlight.Runtime.Dressing.LookProfile.Decals || Hardlight.Runtime.Dressing.LookProfile.SignRule
+                    || Hardlight.Runtime.Dressing.LookProfile.StateSkin || Hardlight.Runtime.Dressing.LookProfile.Kinds);
+                c.Run("look new");
+                Assert.IsTrue(Hardlight.Runtime.Dressing.LookProfile.Night && Hardlight.Runtime.Dressing.LookProfile.Decals && Hardlight.Runtime.Dressing.LookProfile.SignRule
+                    && Hardlight.Runtime.Dressing.LookProfile.StateSkin && Hardlight.Runtime.Dressing.LookProfile.Kinds);
+            }
+            finally { Hardlight.Runtime.Dressing.LookProfile.SetAll(true); }
+        }
+        [Test] public void Look_OneSwitchFlipsAloneAndSaysSo()
+        {
+            var c = Console(NewRaid());
+            try
+            {
+                var res = c.Run("look decals off");
+                Assert.IsFalse(Hardlight.Runtime.Dressing.LookProfile.Decals); Assert.IsTrue(Hardlight.Runtime.Dressing.LookProfile.SignRule);
+                StringAssert.Contains("decals off", res); StringAssert.Contains("signrule on", res);
+                c.Run("look decals on"); Assert.IsTrue(Hardlight.Runtime.Dressing.LookProfile.Decals);
+            }
+            finally { Hardlight.Runtime.Dressing.LookProfile.SetAll(true); }
+        }
+        [Test] public void Look_UnknownSwitchIsAnErrorAndChangesNothing()
+        {
+            var c = Console(NewRaid());
+            StringAssert.StartsWith("error", c.Run("look frobnicate on"));
+            Assert.IsTrue(Hardlight.Runtime.Dressing.LookProfile.Kinds);
+        }
 
         [Test] public void Coop_EveryCommandHasItsPolicy()
         {

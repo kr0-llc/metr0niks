@@ -159,6 +159,7 @@ namespace Hardlight.Dev
             Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }));
             Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", NetPolicy.Off, a => Tp(a));
             Add("cam", "chase|far|shoulder|topdown", "switch the camera view", NetPolicy.Any, a => Cam(Arg(a, 1)));
+            Add("look", "old|new|<switch> on|off", "A/B the district look: old or new flips all five switches (night decals signrule stateskin kinds), or flip one; no args shows them", NetPolicy.Any, a => Look(a), false);
             Add("netsight", "open|close", "open or close the Netsight map", NetPolicy.Any, a => Netsight(Arg(a, 1)));
             Add("hud", "on|off", "show or hide the HUD", NetPolicy.Any, a => Hud(OnOff(a, 1)));
             Add("screenshot", "[name]", "save a PNG to the -hlshots folder (default Temp/shots)", NetPolicy.Any, a => Shot(a.Length > 1 ? a[1] : null), false);
@@ -621,6 +622,23 @@ namespace Hardlight.Dev
             else if (Ctx.Run != null) Ctx.Run.Chase.View = (CameraView)i;
             else throw new Exception("needs the running game");
             return "camera " + CameraNames[i];
+        }
+
+        // look old|new, look <switch> on|off. The dressing rebuilds at once, so the same camera shows old against new (chunks that already fell stay bare).
+        string Look(string[] a)
+        {
+            if (a.Length < 2) return Hardlight.Runtime.Dressing.LookProfile.Describe();
+            string w = a[1].ToLowerInvariant();
+            try
+            {
+                if (w == "old") Hardlight.Runtime.Dressing.LookProfile.SetAll(false);
+                else if (w == "new") Hardlight.Runtime.Dressing.LookProfile.SetAll(true);
+                else Hardlight.Runtime.Dressing.LookProfile.Set(w, OnOff(a, 2));
+            }
+            catch (ArgumentException) { throw new Exception("look old|new|" + string.Join("|", Hardlight.Runtime.Dressing.LookProfile.Names) + " on|off"); }
+            // the dressing reads decals, signrule and kinds at build; night and stateskin are HlLook's and TripoKit's (they re-apply on Changed)
+            var wn = w.Replace("-", "").Replace("_", ""); if (w == "old" || w == "new" || wn == "decals" || wn == "signrule" || wn == "kinds") Ctx.Run?.FeelLayer?.Dressing?.Rebuild();
+            return Hardlight.Runtime.Dressing.LookProfile.Describe();
         }
 
         string Netsight(string what)

@@ -57,6 +57,7 @@ namespace Hardlight.Runtime.Dressing
                 AcCount = n;
             }
             BuildBridges(d, seed);
+            BuildRoofs(d, seed);
         }
 
         // Spans: at some level above the street, a wall on each side of an open gap 8 to 30 m wide with nothing standable
@@ -142,6 +143,159 @@ namespace Hardlight.Runtime.Dressing
                 if (!p.go || (p.chunk != chunk && p.chunk2 != chunk)) continue;
                 bool rides = fallInto != null && p.chunk == chunk && (p.chunk2 == 0 || p.chunk2 == chunk);
                 if (rides) p.go.transform.SetParent(fallInto, true); else p.go.SetActive(false);
+            }
+        }
+
+
+        // ---- roof props (look 5, item 5): one per building roof, by kind. Placed on the flat top of a building (the connected cells whose
+        // topmost solid sits at the same height) where Gen left room: the voxels Gen already put on a roof stay.
+
+        public struct Roof { public BuildingKind Kind; public RoofKind Prop; public Vector3 Pos; public float Yaw; public int Chunk, Area; }
+        public readonly List<Roof> Roofs = new List<Roof>();
+        public const int MinRoofArea = 60;
+
+        // Half the footprint (x, z) of each roof prop, metres.
+        public static Vector2 RoofHalf(RoofKind k)
+        {
+            switch (k)
+            {
+                case RoofKind.TankPair: return new Vector2(3.0f, 1.7f);
+                case RoofKind.AcBank: return new Vector2(4.2f, 1.4f);
+                case RoofKind.Dish: return new Vector2(2.0f, 2.0f);
+                case RoofKind.Mast: return new Vector2(1.6f, 1.6f);
+                case RoofKind.Garden: return new Vector2(3.4f, 3.4f);
+                default: return Vector2.zero;
+            }
+        }
+
+        public static void PlaceRoofs(District d, int seed, List<Roof> roofs)
+        {
+            roofs.Clear();
+            if (!LookProfile.Kinds) return;
+            var g = d.Grid; var lv = d.Level; int W = g.W, D = g.D;
+            var top = new short[W * D];
+            for (int z = 0; z < D; z++)
+                for (int x = 0; x < W; x++)
+                {
+                    int y = g.H - 1; while (y >= 0 && g.Get(x, y, z) == 0) y--;
+                    top[z * W + x] = (short)y;
+                }
+            var lab = new int[W * D]; var stack = new Stack<int>(); int next = 0;
+            for (int i = 0; i < lab.Length; i++)
+            {
+                int ty = top[i];
+                if (lab[i] != 0 || ty < 6) continue;
+                lab[i] = ++next; stack.Push(i);
+                int area = 0, minX = W, maxX = 0, minZ = D, maxZ = 0;
+                var cells = new List<int>();
+                while (stack.Count > 0)
+                {
+                    int c = stack.Pop(), cx = c % W, cz = c / W;
+                    area++; cells.Add(c);
+                    if (cx < minX) minX = cx; if (cx > maxX) maxX = cx; if (cz < minZ) minZ = cz; if (cz > maxZ) maxZ = cz;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int px = cx + DX[k], pz = cz + DZ[k];
+                        if (px < 0 || pz < 0 || px >= W || pz >= D) continue;
+                        int n = pz * W + px;
+                        if (lab[n] == 0 && top[n] == ty) { lab[n] = next; stack.Push(n); }
+                    }
+                }
+                if (area < MinRoofArea || maxX - minX > 90 || maxZ - minZ > 90) continue;     // a plaza or a deck, not a roof
+                int mx = (minX + maxX) / 2, mz = (minZ + maxZ) / 2;
+                byte topByte = g.Get(i % W, ty, i / W);
+                if (topByte == Hardlight.Gen.Ink.Garden || topByte == Hardlight.Gen.Ink.Deck || topByte == Hardlight.Gen.Ink.Podium || topByte == Hardlight.Gen.Ink.Pave
+                    || topByte == Hardlight.Gen.Ink.Street || topByte == Hardlight.Gen.Ink.Lane || topByte == Hardlight.Gen.Ink.Pillar || topByte == Hardlight.Gen.Ink.Rail) continue;
+                var band = BuildingKinds.BandOf(lv, mx);
+                if (band == Band.Podium && BuildingKinds.IsVault(lv, mx, mz)) continue;
+                var kind = BuildingKinds.Of(band, g.Get(mx, ty - 1, mz) != 0 ? g.Get(mx, ty - 1, mz) : g.Get(i % W, ty - 1, i / W));
+                var prop = BuildingKinds.RoofOf(kind);
+                if (prop == RoofKind.None) continue;
+                uint h = Hash(minX, ty, minZ, 700, seed);
+                bool turn = (h & 1) == 1;
+                var half = RoofHalf(prop); if (turn) half = new Vector2(half.y, half.x);
+                for (int t = 0; t < 10; t++)
+                {
+                    int px = t == 0 ? mx : minX + 2 + (int)((h >> (t * 3)) % (uint)Mathf.Max(1, maxX - minX - 3));
+                    int pz = t == 0 ? mz : minZ + 2 + (int)((h >> ((t * 3 + 11) & 31)) % (uint)Mathf.Max(1, maxZ - minZ - 3));
+                    int ix = Mathf.CeilToInt(half.x), iz = Mathf.CeilToInt(half.y);
+                    bool fits = true;
+                    for (int dz = -iz; dz <= iz && fits; dz++)
+                        for (int dx = -ix; dx <= ix && fits; dx++)
+                        {
+                            int qx = px + dx, qz = pz + dz;
+                            fits = qx >= 0 && qz >= 0 && qx < W && qz < D && lab[qz * W + qx] == next;
+                        }
+                    if (!fits) continue;
+                    roofs.Add(new Roof { Kind = kind, Prop = prop, Pos = new Vector3(px + 0.5f, ty + 1f, pz + 0.5f), Yaw = turn ? 90f : 0f, Chunk = Chunk(d, px, ty, pz), Area = area });
+                    break;
+                }
+            }
+        }
+
+        void BuildRoofs(District d, int seed)
+        {
+            PlaceRoofs(d, seed, Roofs);
+            var b = new MeshB();
+            foreach (var r in Roofs)
+            {
+                b.Clear(); RoofMesh(b, r.Prop);
+                var go = new GameObject("roof " + r.Prop);
+                go.transform.SetParent(propsRoot, false);
+                go.transform.SetPositionAndRotation(r.Pos, Quaternion.Euler(0, r.Yaw, 0));
+                Emit(go, "lit", b, litMat, true);
+                props.Add((go, r.Chunk, 0));
+            }
+        }
+
+        static void RoofMesh(MeshB b, RoofKind k)
+        {
+            Color C(string hex) => HlPalette.Hex(hex);
+            var id = Quaternion.identity; var dark = C("2a2a40"); var metal = C("8d90a8");
+            switch (k)
+            {
+                case RoofKind.TankPair:
+                    foreach (float sx in new[] { -1.6f, 1.6f })
+                    {
+                        b.Box(new Vector3(sx, 4.2f, 0), id, new Vector3(2.4f, 2.8f, 2.4f), C("8a6a58"));
+                        b.Box(new Vector3(sx, 5.7f, 0), id, new Vector3(2.0f, 0.3f, 2.0f), C("5a463e"));
+                        foreach (float lx in new[] { -0.9f, 0.9f }) foreach (float lz in new[] { -0.9f, 0.9f }) b.Box(new Vector3(sx + lx, 0.8f, lz), id, new Vector3(0.25f, 1.6f, 0.25f), dark);
+                    }
+                    b.Box(new Vector3(0, 3.4f, 0), id, new Vector3(1.6f, 0.2f, 0.2f), dark);
+                    break;
+                case RoofKind.AcBank:
+                    b.Box(new Vector3(0, 0.15f, 0), id, new Vector3(8.2f, 0.3f, 2.2f), dark);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float cx = -3.1f + i * 2.07f;
+                        b.Box(new Vector3(cx, 1.2f, 0), id, new Vector3(1.8f, 1.8f, 1.8f), metal);
+                        b.Box(new Vector3(cx, 2.12f, 0), id, new Vector3(1.3f, 0.1f, 1.3f), dark);
+                        b.Box(new Vector3(cx, 1.2f, 0.92f), id, new Vector3(1.3f, 1.2f, 0.06f), dark);
+                    }
+                    break;
+                case RoofKind.Dish:
+                    b.Box(new Vector3(0, 0.5f, 0), id, new Vector3(1.4f, 1.0f, 1.4f), dark);
+                    b.Box(new Vector3(0, 1.8f, 0), id, new Vector3(0.28f, 2.2f, 0.28f), dark);
+                    b.Box(new Vector3(0, 3.5f, 0.3f), Quaternion.Euler(-40f, 0, 0), new Vector3(3.6f, 0.2f, 3.6f), C("cfc4ad"));
+                    b.Box(new Vector3(0, 4.1f, 1.2f), Quaternion.Euler(-40f, 0, 0), new Vector3(0.14f, 0.14f, 1.8f), dark);
+                    break;
+                case RoofKind.Mast:
+                    b.Box(new Vector3(0, 0.2f, 0), id, new Vector3(2.4f, 0.4f, 2.4f), dark);
+                    b.Box(new Vector3(0, 5.0f, 0), id, new Vector3(0.36f, 9.2f, 0.36f), dark);
+                    b.Box(new Vector3(0.6f, 7.2f, 0), id, new Vector3(2.4f, 0.22f, 0.22f), dark);
+                    b.Box(new Vector3(1.7f, 6.85f, 0), id, new Vector3(0.9f, 0.6f, 1.5f), C("1d1b2c"));
+                    b.Box(new Vector3(1.7f, 6.85f, 0.78f), id, new Vector3(0.5f, 0.4f, 0.08f), C("6f7da0"));
+                    b.Box(new Vector3(0, 9.8f, 0), id, new Vector3(0.3f, 0.3f, 0.3f), BuildingKinds.StateRed);
+                    break;
+                case RoofKind.Garden:
+                    b.Box(new Vector3(0, 0.3f, 0), id, new Vector3(6.4f, 0.6f, 6.4f), C("3d6258"));
+                    b.Box(new Vector3(0, 0.65f, 0), id, new Vector3(6.0f, 0.12f, 6.0f), C("5f8c76"));
+                    foreach (var tp in new[] { new Vector2(-1.6f, -1.2f), new Vector2(1.4f, 1.5f) })
+                    {
+                        b.Box(new Vector3(tp.x, 1.7f, tp.y), id, new Vector3(0.4f, 2.0f, 0.4f), C("5a4a3a"));
+                        b.Box(new Vector3(tp.x, 3.6f, tp.y), Quaternion.Euler(0, 45f, 0), new Vector3(2.4f, 2.4f, 2.4f), C("4f6a4a"));
+                    }
+                    break;
             }
         }
 

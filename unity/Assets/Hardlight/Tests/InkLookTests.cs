@@ -22,6 +22,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void LookProfile_AllFiveSwitchesDefaultToTheNewLook()
+        {
+            Assert.That(Hardlight.Runtime.Dressing.LookProfile.Names.Length, Is.EqualTo(5));
+            foreach (var n in Hardlight.Runtime.Dressing.LookProfile.Names) Assert.That(Hardlight.Runtime.Dressing.LookProfile.Get(n), Is.True, n);
+        }
+
+        [Test]
         public void JfaShader_HasMaskInitAndStepPasses()
         {
             var s = HlShaderRefs.Find("Hardlight/InkJfa");
@@ -142,8 +149,10 @@ namespace Hardlight.Tests
 
         // ---- enemy primitives: real views through EnemyView.Make
 
-        static bool OnActorLayer(Renderer r) => (r.renderingLayerMask & HlLook.ActorLayer) != 0u;
+        // in the mask: enemy parts carry EnemyLayer alone now (the mask pass drew a part on both layers twice), mech parts ActorLayer
+        static bool OnActorLayer(Renderer r) => (r.renderingLayerMask & (HlLook.ActorLayer | HlLook.EnemyLayer)) != 0u;
         static bool Glows(Renderer r) => r.sharedMaterial.GetColor("_EmissionColor").maxColorComponent > 0f;
+        static bool GlowsAny(Renderer r) { foreach (var m in r.sharedMaterials) if (m.GetColor("_EmissionColor").maxColorComponent > 0f) return true; return false; }
         static EnemyView Make(Transform parent, EnemyKind kind) =>
             EnemyView.Make(parent, new Enemy { Id = 1, Kind = kind, R = 2.7f, H = 7.2f });
 
@@ -188,7 +197,8 @@ namespace Hardlight.Tests
                 int solid = 0, glow = 0;
                 foreach (var r in Make(parent, kind).GetComponentsInChildren<Renderer>(true))
                 {
-                    if (!(r is MeshRenderer)) Assert.That(OnActorLayer(r), Is.False, "line " + r.name);
+                    if (r is SkinnedMeshRenderer) { solid++; if (GlowsAny(r)) glow++; Assert.That(OnActorLayer(r), Is.True, "skinned " + r.name); }   // the baked sniper: one renderer, a submesh per material
+                    else if (!(r is MeshRenderer)) Assert.That(OnActorLayer(r), Is.False, "line " + r.name);
                     else if (r.transform.parent.name == "tell") Assert.That(OnActorLayer(r), Is.False, "tell " + r.name);
                     else if (Glows(r)) { glow++; Assert.That(OnActorLayer(r), Is.True, "glow " + r.name); }
                     else { solid++; Assert.That(OnActorLayer(r), Is.True, "solid " + r.name); }
@@ -198,10 +208,10 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(parent.gameObject); }
         }
 
-        // With Tripo on, the primitive build is inactive at Make; F1 must find it already marked.
+        // With Tripo on, the primitive twin is not built at Make (mob performance): the first F1 builds it, marked and hidden/shown with the rest.
         [TestCase(EnemyKind.Walker)]
         [TestCase(EnemyKind.Drone)]
-        public void PrimitiveFallback_IsMarkedWhileInactive(EnemyKind kind)
+        public void PrimitiveFallback_IsBuiltAndMarkedOnTheFirstF1(EnemyKind kind)
         {
             bool before = TripoKit.Enabled;
             TripoKit.Set(true);
@@ -210,7 +220,11 @@ namespace Hardlight.Tests
             try
             {
                 v = Make(parent, kind);
+                Assert.That(v.transform.Find("scale"), Is.Null, "no twin while Tripo shows");
+                TripoKit.Set(false);                                  // F1: the primitives are built now, marked and shown
                 var prim = v.transform.Find("scale");
+                Assert.That(prim.gameObject.activeSelf, Is.True, "the primitives show");
+                TripoKit.Set(true);
                 Assert.That(prim.gameObject.activeSelf, Is.False, "Tripo hides the primitives");
                 int marked = 0;
                 foreach (var r in prim.GetComponentsInChildren<MeshRenderer>(true))

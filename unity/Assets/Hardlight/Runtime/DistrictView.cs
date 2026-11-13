@@ -14,7 +14,8 @@ namespace Hardlight.Runtime
     public sealed partial class DistrictView : MonoBehaviour
     {
         District district;
-        Material[] inkMats; Material crackMat;
+        Material[][] inkMats; Material crackMat;      // one material set per band (undercity, avenue, civic, podium): the building kinds' colour blocks
+        const int Bands = 4;
         readonly Dictionary<uint, int> colourIndex = new Dictionary<uint, int>();
         readonly Dictionary<int, (GameObject go, Mesh mesh)> columns = new Dictionary<int, (GameObject, Mesh)>();
         readonly Dictionary<int, Transform> pieces = new Dictionary<int, Transform>();
@@ -51,22 +52,44 @@ namespace Hardlight.Runtime
         {
             // juicer hook: the Hardlight ink shader (see-through stipple, grime) and the board palette (Runtime/Feel)
             var inkLit = Feel.HlPalette.Lit;
-            inkMats = new Material[RInk.Rgb.Length];
-            for (byte i = 1; i < RInk.Rgb.Length; i++)
+            inkMats = new Material[Bands][];
+            for (int b = 0; b < Bands; b++)
             {
-                uint k = RInk.Rgb[i];
-                var col = Dressing.BoardPalette.District(i, new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f));
-                var m = new Material(inkLit) { name = "hardlight ink " + i, enableInstancing = true };
-                m.SetColor("_BaseColor", col);
-                m.SetFloat("_Grime", 7f);
-                if (RInk.Glows(i)) m.SetColor("_EmissionColor", col * Dressing.BoardPalette.Glow(i));
-                m.SetColor("_NetColor", new Color(0.27f, 0.88f, 1f, 0f));
-                inkMats[i] = m;
-                colourIndex[(k << 8) | (RInk.Glows(i) ? 0u : 0xffu)] = i;
+                inkMats[b] = new Material[RInk.Rgb.Length];
+                for (byte i = 1; i < RInk.Rgb.Length; i++)
+                {
+                    uint k = RInk.Rgb[i];
+                    var col = Dressing.BoardPalette.District(i, Raw(k), (Dressing.Band)b);
+                    var m = new Material(inkLit) { name = "hardlight ink " + i + " " + (Dressing.Band)b, enableInstancing = true };
+                    m.SetColor("_BaseColor", col);
+                    m.SetFloat("_Grime", 7f);
+                    if (RInk.Glows(i)) m.SetColor("_EmissionColor", col * Dressing.BoardPalette.Glow(i));
+                    m.SetColor("_NetColor", new Color(0.27f, 0.88f, 1f, 0f));
+                    inkMats[b][i] = m;
+                    if (b == 0) colourIndex[(k << 8) | (RInk.Glows(i) ? 0u : 0xffu)] = i;
+                }
             }
             crackMat = new Material(inkLit) { name = "hardlight crack" };
             crackMat.SetColor("_BaseColor", new Color(0.09f, 0.08f, 0.14f));
         }
+
+        static Color Raw(uint k) => new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f);
+
+        /// Re-reads every material's colour from BoardPalette (a `look kinds` flip); no remesh, the submeshes keep their materials.
+        public void Recolour()
+        {
+            if (inkMats == null) return;
+            for (int b = 0; b < Bands; b++)
+                for (byte i = 1; i < RInk.Rgb.Length; i++)
+                {
+                    var col = Dressing.BoardPalette.District(i, Raw(RInk.Rgb[i]), (Dressing.Band)b);
+                    inkMats[b][i].SetColor("_BaseColor", col);
+                    if (RInk.Glows(i)) inkMats[b][i].SetColor("_EmissionColor", col * Dressing.BoardPalette.Glow(i));
+                }
+        }
+
+        // The band of a world x (a column's centre or a piece's origin); the avenue set when there is no level to ask.
+        Dressing.Band BandAt(int x) => district != null && district.Level != null ? Dressing.BuildingKinds.BandOf(district.Level, x) : Dressing.Band.Avenue;
 
         void Update()
         {
@@ -95,7 +118,7 @@ namespace Hardlight.Runtime
                 col = (go, mesh); columns[key] = col;
             }
             Triangles -= col.mesh.vertexCount / 2;
-            col.go.GetComponent<MeshRenderer>().sharedMaterials = Upload(col.mesh, buffers);
+            col.go.GetComponent<MeshRenderer>().sharedMaterials = Upload(col.mesh, buffers, BandAt(cx * VoxelGrid.Chunk + VoxelGrid.Chunk / 2));
             if (Override != null) { var mats = col.go.GetComponent<MeshRenderer>().sharedMaterials; for (int i = 0; i < mats.Length; i++) mats[i] = Override; col.go.GetComponent<MeshRenderer>().sharedMaterials = mats; }
             Triangles += col.mesh.vertexCount / 2;
         }
@@ -105,8 +128,9 @@ namespace Hardlight.Runtime
         static readonly List<Vector2> uv = new List<Vector2>();
         readonly SortedDictionary<int, List<int>> groups = new SortedDictionary<int, List<int>>();
 
-        Material[] Upload(Mesh m, MeshBuffers b)
+        Material[] Upload(Mesh m, MeshBuffers b, Dressing.Band band)
         {
+            var set = inkMats[(int)band];
             m.Clear();
             v.Clear(); n.Clear(); c.Clear(); uv.Clear();
             for (int i = 0; i < b.Vertices; i++)
@@ -132,9 +156,9 @@ namespace Hardlight.Runtime
             {
                 if (gk.Value.Count == 0) continue;
                 m.SetTriangles(gk.Value, sm, false);
-                mats[sm++] = inkMats[Mathf.Clamp(gk.Key, 1, inkMats.Length - 1)];
+                mats[sm++] = set[Mathf.Clamp(gk.Key, 1, set.Length - 1)];
             }
-            if (used == 0) mats[0] = inkMats[1];
+            if (used == 0) mats[0] = set[1];
             m.RecalculateBounds();
             return mats;
         }
@@ -172,7 +196,7 @@ namespace Hardlight.Runtime
                     var mesh = new Mesh { indexFormat = IndexFormat.UInt32 };
                     go.AddComponent<MeshFilter>().sharedMesh = mesh;
                     var mr = go.AddComponent<MeshRenderer>();
-                    mr.sharedMaterials = Upload(mesh, buffers);
+                    mr.sharedMaterials = Upload(mesh, buffers, BandAt(x0 + cx * VoxelGrid.Chunk + VoxelGrid.Chunk / 2));
                 }
             pieces[id] = root;
             DropCracks(id);

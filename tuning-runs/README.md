@@ -48,3 +48,7 @@ Overtime at levels 1 and 2 (too safe), the spawn ring (26 to 41% idle at levels 
 - 8 raids: 5 extracted, 3 Lost (all level 3); 12 deaths, 2 revives (L3 seeds 5 and 7), 0 ReviveShort, 1 Tandem (L1 seed 7).
 - Only L3 seed 5 has a death, a revive and an extract in one raid; no raid has death, revive and Tandem together (the scripted `TandemRevivePair` replay test covers that).
 - Read: the autopilots never pair their Perfects, so Tandems are rare (1 in 8 raids, not 3 in 2); the 3-Tandem criterion needs human or paired-autopilot play. Measure: `HardlightCoopLoopMeasure` (explicit; run by reflection through `unity command script eval`).
+
+### 2026-11-13 many mobs (views only; [table](2026-11-13-mob-perf/README.md))
+
+- 200 mobs at 1080p: 10.7 to 7.3-7.5 ms average, materials 1734 to 176, renderers 11407 to 4335, reserved 817 to 551 MB; the 200-mob spawn hitch 232.7 to 48-78 ms. Not reached: worst frame under 50 ms in every run, renderers under 3000 (ticks), sniper slope (noisy; the machine was shared).

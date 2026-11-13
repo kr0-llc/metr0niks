@@ -145,7 +145,7 @@ namespace Hardlight.Runtime
                 ref var m = ref mats[(int)s.Mesh];
                 if (m == null) m = material(a);
                 mr.sharedMaterial = m;
-                mr.renderingLayerMask |= Feel.HlLook.ActorLayer | Feel.HlLook.EnemyLayer;
+                mr.renderingLayerMask |= Feel.HlLook.ActorLayer;   // the boss takes the mechs' 6 px line (plan item 7; EnemyView.MarkActorParts agrees)
                 b.Renderers[i] = mr;
             }
             // stand it on its soles and scale it to the sim's height
@@ -221,10 +221,13 @@ namespace Hardlight.Runtime
         // the charge on top of the lope lean, the recovery after it, stagger and roar (item 4)
         public static float ChargeLean = 10f, StagLean = 25f, RoarLean = 18f, RoarOut = 35f, RoarFlex = 40f;
         public const int ChargeIn = 6, StagSnap = 6, StagOut = 20, RecoverRise = 60, RoarIn = 8;
+        // the stride fades out over StrideOut ticks as a charge stops (on the charge's own phase) and in over StrideIn ticks when Hunt resumes,
+        // so the gait phase only changes formula while no stride shows (round 3: no jump across Charge, Recover, Hunt)
+        public const int StrideOut = 12, StrideIn = 12, OffFade = 12;
         // the core window (item 5, GF-3): vents slide apart over 12 ticks, the lens pulses at 2 Hz from the sim's Weak timer
         public const int CoreSlide = 12; public const float CorePulseHz = 2f;
         // the ricochet pulse (GF-2): ticks at full glow after a red bolt leaves the shield, then the fade
-        public const int RicochetHold = 4, RicochetFade = 4;
+        public const int RicochetHold = 6, RicochetFade = 4;   // 6 ticks (100 ms): 4 (67 ms) was at the edge of what reads (game-feel round 2)
 
         public struct Dims { public float ThighLen, ShinLen, Reach, MetresPerUnit; }
         public static Dims DimsFor(float metresPerUnit) => new Dims { ThighLen = JuggernautBody.ThighLen, ShinLen = JuggernautBody.ShinLen, Reach = JuggernautBody.RestReach, MetresPerUnit = metresPerUnit };
@@ -241,7 +244,7 @@ namespace Hardlight.Runtime
         // Ticks since each beat started, read from the sim's timers (Never when that beat is not running).
         public struct Clocks
         {
-            public int Land, BlockTell, Guard, Drop, Slam, Impact, Tell, Charge, Rise, Stag, Roar, Open;
+            public int Land, BlockTell, Guard, Drop, Slam, Impact, Tell, Charge, Rise, Stag, Roar, Open, HuntIn;
             public bool SlamRecover;
         }
 
@@ -259,7 +262,7 @@ namespace Hardlight.Runtime
         /// Ticks since each beat began, from the sim's own timers.
         public static Clocks ClocksOf(Enemy e)
         {
-            var c = new Clocks { Land = Never, BlockTell = Never, Guard = Never, Drop = Never, Slam = Never, Impact = Never, Tell = Never, Charge = Never, Rise = Never, Stag = Never, Roar = Never, Open = Never };
+            var c = new Clocks { Land = Never, BlockTell = Never, Guard = Never, Drop = Never, Slam = Never, Impact = Never, Tell = Never, Charge = Never, Rise = Never, Stag = Never, Roar = Never, Open = Never, HuntIn = Never };
             // landRoster sets BlockCd = BlockFirst and Aux = BossSlamEvery / 2 on every landing and bossAI counts both down each tick: while
             // they still agree, the time since the landing is what both have counted
             float sinceBlockCd = HlRoster.BlockFirst - e.BlockCd, sinceAux = HlRoster.BossSlamEvery * 0.5f - e.Aux;
@@ -289,32 +292,51 @@ namespace Hardlight.Runtime
             }
             if (e.Stag > 0f) c.Stag = e.Stag <= HlTune.StaggerTime ? Ticks(HlTune.StaggerTime - e.Stag) : StagSnap;   // a Tandem's longer stagger is in at once
             if (e.CoreOpen) c.Open = c.SlamRecover ? c.Impact : c.Drop != Never ? c.Drop : CoreSlide;   // a window opened any other way is simply open
+            if (e.State == EState.Hunt)
+            {
+                // back in Hunt after a charge: bossCharge set Cd = BossCooldown (x BossEnrageCooldown in phase 3) as Recover began, counting down
+                int afterCharge = Ticks(BossCooldownAt(e) - e.Cd) - Ticks(HlRoster.BossRecover);
+                // back in Hunt after a slam: doSlam set Weak = BossWeakTime as its 2 x BossRecover Recover began
+                int afterSlam = e.Weak > HlRoster.CoreTime ? Ticks(HlRoster.BossWeakTime - e.Weak) - Ticks(2f * HlRoster.BossRecover) : Never;
+                if (afterCharge >= 0 && afterCharge < StrideIn) c.HuntIn = afterCharge;
+                else if (afterSlam >= 0 && afterSlam < StrideIn) c.HuntIn = afterSlam;
+            }
             return c;
         }
 
-        /// The gait phase in [0, 1) at this tick: the sim tick at the nominal cadence; a charge runs at its own from the tick it started.
+        /// The cooldown bossCharge sets as a charge ends.
+        public static float BossCooldownAt(Enemy e) => HlRoster.BossCooldown * (e.Phase >= 3 ? HlRoster.BossEnrageCooldown : 1f);
+
+        /// True while the gait runs at the charge's cadence: the charge, and the Recover that ends it (a slam's Recover is not one).
+        static bool ChargeGait(Enemy e, in Clocks c) => e.State == EState.Charge || c.Rise != Never;
+
+        /// The gait phase in [0, 1) at this tick: the sim tick at the cadence of the gait that shows (Hunt's, or the charge's through the charge
+        /// and its Recover). One formula per cadence, so the phase never jumps while a stride shows; it changes cadence only at zero stride.
         public static float Phase(Enemy e, int tick)
         {
-            double stride = StrideFor(e.H), hunt = NominalSpeed(e, false) / (Hz * stride), u;
-            if (e.State == EState.Charge)
-            {
-                int c = Mathf.Max(0, Ticks(HlRoster.BossCharge - e.T));
-                u = (double)(tick - c) * hunt + c * (NominalSpeed(e, true) / (Hz * stride));
-            }
-            else u = (double)tick * hunt;
+            var c = ClocksOf(e);
+            double rate = NominalSpeed(e, ChargeGait(e, c)) / (Hz * (double)StrideFor(e.H)), u = tick * rate;
             return (float)(u - Math.Floor(u));
         }
 
         /// Ticks a full stride takes at this state's cadence.
-        public static float CycleTicks(Enemy e) => StrideFor(e.H) * Hz / NominalSpeed(e, e.State == EState.Charge);
+        public static float CycleTicks(Enemy e) => StrideFor(e.H) * Hz / NominalSpeed(e, ChargeGait(e, ClocksOf(e)));
 
-        /// How much of the lope shows: the sim's speed over the nominal in Hunt, the charge's (eased in over ChargeIn ticks), else none.
+        /// How much of the lope shows. Hunt: the sim's speed over the nominal (the cadence is fixed and the sweep scales with it, so a slow boss
+        /// takes short planted steps), eased in over StrideIn ticks after a charge or slam, and faded while staggered or shut off. Charge: eased
+        /// in over ChargeIn ticks; its Recover: eased out over StrideOut. Anything else: none.
         public static float Walk(Enemy e)
         {
             if (e.Dropping) return 0f;
-            if (e.State == EState.Charge) return Ramp(Ticks(HlRoster.BossCharge - e.T), ChargeIn);
+            var c = ClocksOf(e);
+            if (e.State == EState.Charge) return Ramp(c.Charge, ChargeIn);
+            if (c.Rise != Never) return 1f - Ramp(c.Rise, StrideOut);
             if (e.State != EState.Hunt) return 0f;
-            return Mathf.Clamp01(new Vector2(e.Vx, e.Vz).magnitude / NominalSpeed(e, false));
+            float w = Mathf.Clamp01(new Vector2(e.Vx, e.Vz).magnitude / NominalSpeed(e, false));
+            if (c.HuntIn != Never) w *= Ramp(c.HuntIn, StrideIn);
+            if (e.Stag > 0f) w *= 1f - Ramp(Ticks(e.Stag), StagOut);   // the sim stands still while staggered (its velocity is stale)
+            if (e.Off > 0f) w *= 1f - Ramp(Ticks(e.Off), OffFade);     // and while shut off
+            return w;
         }
 
         /// The hip flex (deg, forward positive) that puts the sole targetZ torso units ahead of the hip with the knee bent kneeDeg.
@@ -465,8 +487,10 @@ namespace Hardlight.Runtime
                 drop = Mathf.Max(drop, Lift(TellHip * tell, TellKnee * tell, d));
             }
             p.Tell = tell;
-            if (c.Charge != Never) { float w = Smooth(Ramp(c.Charge, ChargeIn)); p.Lean += ChargeLean * w; p.Shoulder.x += 20f * w; p.Elbow.x += 10f * w; p.SmallArm.x -= 15f * w; }
-            if (c.Rise != Never) p.Lean += (Lean + ChargeLean) * (1f - Smooth(Ramp(c.Rise, RecoverRise)));   // it comes up from the charge's lean
+            // the charge's extras ease in with it and out over StrideOut of its Recover; the Recover's lean then comes up from the charge's
+            float chargeW = c.Charge != Never ? Smooth(Ramp(c.Charge, ChargeIn)) : c.Rise != Never ? 1f - Smooth(Ramp(c.Rise, StrideOut)) : 0f;
+            if (chargeW > 0f) { p.Lean += ChargeLean * chargeW; p.Shoulder.x += 20f * chargeW; p.Elbow.x += 10f * chargeW; p.SmallArm.x -= 15f * chargeW; }
+            if (c.Rise != Never) p.Lean += (Lean + ChargeLean) * (1f - Smooth(Ramp(c.Rise, RecoverRise))) - (Lean * walk + ChargeLean * chargeW);
             if (c.Roar != Never)
             {
                 float w = Mathf.Min(Ramp(c.Roar, RoarIn), Ramp(Ticks(e.T), RoarIn));

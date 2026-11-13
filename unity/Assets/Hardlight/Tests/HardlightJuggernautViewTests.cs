@@ -80,13 +80,7 @@ namespace Hardlight.Tests
             Assert.That(j[Part.ThighR].parent, Is.EqualTo(j.Root)); Assert.That(j[Part.ThighL].parent, Is.EqualTo(j.Root));
             Assert.That(j[Part.ShinR].parent, Is.EqualTo(j[Part.ThighR]), "right knee");
             Assert.That(j[Part.ShinL].parent, Is.EqualTo(j[Part.ThighL]), "left knee");
-            // the boss takes the mech's 6 px line (plan item 7): ApplyLayers (the first LateUpdate) takes the thinner enemy layer off
-            b.ApplyLayers();
-            foreach (var r in j.Renderers)
-            {
-                Assert.That(r.renderingLayerMask & Hardlight.Runtime.Feel.HlLook.ActorLayer, Is.Not.Zero, "actor outline layer");
-                Assert.That(r.renderingLayerMask & Hardlight.Runtime.Feel.HlLook.EnemyLayer, Is.Zero, "not the enemy line");
-            }
+            foreach (var r in j.Renderers) { Assert.That(r.renderingLayerMask & Hardlight.Runtime.Feel.HlLook.ActorLayer, Is.Not.Zero, "the boss takes the mechs' 6 px actor line (mob perf plan H3, item 7)"); Assert.That(r.renderingLayerMask & Hardlight.Runtime.Feel.HlLook.EnemyLayer, Is.Zero, "and not the thin enemy line"); }
         }
 
         // Each ball centre (a pivot) sits on its parent's measured cup seat, both legs (the left mirrored).
@@ -230,13 +224,19 @@ namespace Hardlight.Tests
             if (r < 120) { e.State = EState.Recover; e.T = 2f * HlRoster.BossRecover - r * Dt; } else { e.State = EState.Hunt; e.T = 0f; }
         }
 
-        // The charge: its tell (T = BossTell), the run (T = BossCharge), Recover (T = BossRecover), then Hunt.
+        // The charge: its tell (T = BossTell), the run (T = BossCharge), Recover (T = BossRecover; bossCharge sets Cd = BossCooldown as it
+        // ends, and bossAI counts Cd down every tick), then Hunt at BossSpeed.
         static void ChargeAt(Enemy e, int k)
         {
-            if (k < 54) { e.State = EState.Tell; e.T = HlRoster.BossTell - k * Dt; }
-            else if (k < 54 + 108) { e.State = EState.Charge; e.T = HlRoster.BossCharge - (k - 54) * Dt; }
-            else if (k < 54 + 108 + 60) { e.State = EState.Recover; e.T = HlRoster.BossRecover - (k - 162) * Dt; }
-            else { e.State = EState.Hunt; e.T = 0f; }
+            e.Vx = 0f; e.Vz = 0f;
+            if (k < 54) { e.State = EState.Tell; e.T = HlRoster.BossTell - k * Dt; e.Cd = 0f; }
+            else if (k < 54 + 108) { e.State = EState.Charge; e.T = HlRoster.BossCharge - (k - 54) * Dt; e.Cd = 0f; }
+            else
+            {
+                e.Cd = JuggernautPose.BossCooldownAt(e) - (k - 162) * Dt;
+                if (k < 54 + 108 + 60) { e.State = EState.Recover; e.T = HlRoster.BossRecover - (k - 162) * Dt; }
+                else { e.State = EState.Hunt; e.T = 0f; e.Vz = HlRoster.BossSpeed; }
+            }
         }
 
         // A landing at k = 0 (landRoster: BlockCd = BlockFirst, Aux = BossSlamEvery / 2, both counting down after).
@@ -437,6 +437,39 @@ namespace Hardlight.Tests
             Assert.That(p.Tell, Is.EqualTo(1f).Within(1e-4f), "in after TellIn ticks and held");
         }
 
+        // Round 3: across a charge, its Recover and the return to Hunt the pose never jumps (no tick changes a joint more than the running
+        // charge itself does from one tick to the next), and wherever a stride shows on two ticks in a row the gait phase moves on by one
+        // tick's worth (the phase only changes cadence while no stride shows).
+        [Test]
+        public void ChargeToRecoverToHunt_IsContinuous_AndThePhaseNeverJumpsWhileAStrideShows()
+        {
+            var e = Fresh(); var b = MakeBoss(e); JuggernautPose.Pose last = default; bool have = false;
+            float steady = 0f;   // the largest leg change per tick inside the steady charge (its own stride at 10.9 m/s)
+            static float Legs(JuggernautPose.Pose p, JuggernautPose.Pose q) => Mathf.Max(Mathf.Max(Mathf.Abs(p.HipL - q.HipL), Mathf.Abs(p.HipR - q.HipR)), Mathf.Max(Mathf.Abs(p.KneeL - q.KneeL), Mathf.Abs(p.KneeR - q.KneeR)));
+            for (int k = 54 + 30; k < 54 + 108 + 60 + 60; k++)
+            {
+                ChargeAt(e, k); b.Pose(e, 3000 + k); var p = b.LastPose;
+                if (have)
+                {
+                    string at = $"k {k} {e.State}";
+                    float legs = Legs(p, last);
+                    if (e.State == EState.Charge) steady = Mathf.Max(steady, legs);
+                    else Assert.That(legs, Is.LessThanOrEqualTo(steady + 0.5f), at + ": a leg moved more in one tick than the running charge ever does");
+                    Assert.That(Mathf.Abs(p.Lean - last.Lean), Is.LessThan(6f), at + " lean");
+                    Assert.That((p.Shoulder - last.Shoulder).magnitude, Is.LessThan(15f), at + " shoulder");
+                    if (p.Walk > 0f && last.Walk > 0f)
+                    {
+                        float du = p.Phase - last.Phase; du -= Mathf.Floor(du);
+                        Assert.That(du, Is.LessThan(0.1f), at + " the phase jumped while a stride showed");
+                    }
+                }
+                last = p; have = true;
+            }
+            Assert.That(steady, Is.GreaterThan(1f), "the charge does run");
+            Assert.That(e.State, Is.EqualTo(EState.Hunt));
+            Assert.That(last.Walk, Is.EqualTo(1f).Within(1e-4f), "and it lopes again");
+        }
+
         // GF-2: a bolt off the ricochet shield pulses the plates for RicochetHold ticks; the glow stays government red, never pink.
         [Test]
         public void Ricochet_PulsesTheShield_AndStaysGovernmentRed()
@@ -462,19 +495,6 @@ namespace Hardlight.Tests
             e.Weak = 0.5625f; b.Pose(e, 80); Assert.That(b.LastPose.CorePulse, Is.EqualTo(p0).Within(1e-3f), "a 0.5 s period");
             e.Weak = 1.3125f; b.Pose(e, 65); Assert.That(Mathf.Abs(b.LastPose.CorePulse - p0), Is.GreaterThan(0.5f), "out of phase half a period on");
             Assert.That(BossView.CorePulseGlow, Is.LessThanOrEqualTo(0.9f), "amber, not cream");
-        }
-
-        // The boss keeps the mech's 6 px line even if a rebuild (EnemyView.MarkActorParts) puts the enemy layer back.
-        [Test]
-        public void BossLine_IsStrippedAgain_IfARebuildPutsTheEnemyLayerBack()
-        {
-            var b = MakeBoss(Fresh());
-            b.ApplyLayers(); Assert.That(b.EnemyLineBack, Is.False);
-            foreach (var r in b.Body.Renderers) r.renderingLayerMask |= Hardlight.Runtime.Feel.HlLook.EnemyLayer;
-            Assert.That(b.EnemyLineBack, Is.True);
-            b.KeepLine();   // what LateUpdate runs each frame
-            Assert.That(b.EnemyLineBack, Is.False);
-            foreach (var r in b.Body.Renderers) Assert.That(r.renderingLayerMask & Hardlight.Runtime.Feel.HlLook.ActorLayer, Is.Not.Zero);
         }
 
         [Test]
@@ -529,7 +549,9 @@ namespace Hardlight.Tests
         }
 
         // Speeds the sim reaches: a slow turn, BossSpeed, and BossSpeed x BossEnrageSpeed in phase 3 (bossAI never moves it faster in Hunt).
-        static readonly object[] Speeds = { new object[] { 1.0f, 1 }, new object[] { HlRoster.BossSpeed, 1 }, new object[] { HlRoster.BossSpeed * HlRoster.BossEnrageSpeed, 3 } };
+        // Round 3: also well below nominal (a turn, a crowd, a Cryo slow): 0.3 and 0.5 x BossSpeed take short steps that stay planted.
+        static readonly object[] Speeds = { new object[] { 0.3f * HlRoster.BossSpeed, 1 }, new object[] { 0.5f * HlRoster.BossSpeed, 1 }, new object[] { 1.0f, 1 },
+            new object[] { HlRoster.BossSpeed, 1 }, new object[] { HlRoster.BossSpeed * HlRoster.BossEnrageSpeed, 3 } };
 
         [TestCaseSource(nameof(Speeds))]
         public void Lope_KnuckleSlidesUnder105PercentOfTheStrideDuringAPlant(float speed, int phase)

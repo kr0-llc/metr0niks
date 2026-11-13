@@ -1,0 +1,22 @@
+{
+ "name": "mobperf-30-shot",
+ "note": "Mob perf capture: 30 mixed enemies (walkers, drones, snipers, ticks, 1 bulwark) ahead of a godded mech, level 3, seed 4242; one screenshot at t=8 s.",
+ "level": 3,
+ "seed": "4242",
+ "flags": {
+  "god": true
+ },
+ "commands": [
+  "spawn walker 10 ahead 24",
+  "spawn drone 8 ahead 32",
+  "spawn tick 6 ahead 40",
+  "spawn sniper 4 ahead 48",
+  "spawn bulwark ahead 56"
+ ],
+ "script": [
+  {
+   "t": 8,
+   "cmd": "screenshot after"
+  }
+ ]
+}

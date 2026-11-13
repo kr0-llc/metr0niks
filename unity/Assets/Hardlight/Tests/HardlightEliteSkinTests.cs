@@ -12,6 +12,13 @@ namespace Hardlight.Tests
         static EnemyView Make(Transform parent, bool elite) =>
             EnemyView.Make(parent, new Enemy { Id = 1, Kind = EnemyKind.Walker, Elite = elite, R = 2.7f, H = 7.2f });
 
+        // The skin hangs on whichever look is built: the primitive twin is built only on the first F1 (mob performance), so look it up by name.
+        static Transform SkinOf(EnemyView v)
+        {
+            foreach (var t in v.GetComponentsInChildren<Transform>(true)) if (t.name == "elite skin") return t;
+            return null;
+        }
+
         static bool HasColor(EnemyView v, Color c)
         {
             foreach (var m in v.OwnedMaterials)
@@ -30,8 +37,8 @@ namespace Hardlight.Tests
                 Assert.IsTrue(HasColor(elite, EliteSkin.Plate), "dark State-red plates");
                 Assert.IsTrue(HasColor(elite, EliteSkin.Core), "white-gold visor and core");
                 Assert.IsFalse(HasColor(plain, EliteSkin.Plate)); Assert.IsFalse(HasColor(plain, EliteSkin.Core));
-                Assert.IsNotNull(elite.transform.Find("scale/Body/elite skin"), "crest, shoulder slabs and edge lines");
-                Assert.IsNull(plain.transform.Find("scale/Body/elite skin"));
+                Assert.IsNotNull(SkinOf(elite), "crest, shoulder slabs and edge lines");
+                Assert.IsNull(SkinOf(plain));
             }
             finally { Object.DestroyImmediate(root.gameObject); }
         }
@@ -43,9 +50,10 @@ namespace Hardlight.Tests
             try
             {
                 var elite = Make(root, true);
+                // in the mask as enemies: EnemyLayer alone (the mask pass drew a part on both layers twice; the thinner line is the same)
                 uint both = HlLook.ActorLayer | HlLook.EnemyLayer;
-                foreach (var r in elite.transform.Find("scale/Body/elite skin").GetComponentsInChildren<MeshRenderer>())
-                    Assert.AreEqual(both, r.renderingLayerMask & both);
+                foreach (var r in SkinOf(elite).GetComponentsInChildren<MeshRenderer>(true))
+                    Assert.AreEqual(HlLook.EnemyLayer, r.renderingLayerMask & both);
             }
             finally { Object.DestroyImmediate(root.gameObject); }
         }

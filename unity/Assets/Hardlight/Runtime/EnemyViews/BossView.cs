@@ -22,7 +22,7 @@ namespace Hardlight.Runtime
         // the Tripo body
         JuggernautBody jug; Transform jugCore, jugShieldMount; readonly GameObject[] jugVents = new GameObject[3];
         readonly Transform[] jugVentBoxes = new Transform[18]; readonly Vector3[] jugVentRest = new Vector3[18];
-        Vector3 jugCoreAt; bool tripoOn, layersDone;
+        Vector3 jugCoreAt; bool tripoOn;
         JuggernautPose.Dims dims; JuggernautPose.Pose pose; float tickAcc; Raid raid; Material coreMat, hotMat; float shownHot = -1f, shownCore = -1f;
         readonly System.Collections.Generic.List<Material> jugMats = new System.Collections.Generic.List<Material>(6);
         public JuggernautBody Body => jug;
@@ -159,28 +159,13 @@ namespace Hardlight.Runtime
         /// Re-grades the body's materials from TripoKit.BossLook (the A/B).
         public void ApplyLook() { var look = Look; foreach (var m in jugMats) TripoKit.Apply(m, look); }
 
-        /// The boss takes the mech's 6 px line (plan item 7): EnemyView.MarkActorParts ORs the thinner EnemyLayer onto every mesh renderer
-        /// after Build, so it is taken off here, once, on the first frame (the lens keeps ActorLayer so the outline inks it).
-        public void ApplyLayers()
-        {
-            layersDone = true;
-            foreach (var r in rootShake.GetComponentsInChildren<MeshRenderer>(true)) r.renderingLayerMask &= ~Feel.HlLook.EnemyLayer;
-        }
-
-        /// True when something (EnemyView.MarkActorParts on a rebuild) put the thinner enemy line back on the body.
-        public bool EnemyLineBack => jug != null && (jug.Renderers[0].renderingLayerMask & Feel.HlLook.EnemyLayer) != 0;
-
         void OnDestroy() { TripoKit.Unregister(this); }
         // A pooled or re-enabled view starts clean. The pose keeps no history (JuggernautPose is a function of the snapshot and the tick),
         // so the only state to drop is the Raid it read the tick from and the test-only tick counter.
         void OnDisable() { if (host != null) host.ExtraFlash = 0f; offAge = -1f; prevOff = 0f; raid = null; tickAcc = 0f; shownHot = shownCore = -1f; }
 
-        /// Keeps the 6 px line: strips the enemy layer on the first frame and again whenever a rebuild has put it back.
-        public void KeepLine() { if (!layersDone || EnemyLineBack) ApplyLayers(); }
-
         void LateUpdate()
         {
-            KeepLine();
             raid = HlRunner.Instance != null ? HlRunner.Instance.Raid : null;   // a restart or a net join builds a new Raid: never keep the old one
             Animate(Time.deltaTime, Time.time);
         }
