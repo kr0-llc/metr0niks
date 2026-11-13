@@ -5,11 +5,11 @@ using NUnit.Framework;
 namespace Hardlight.Tests
 {
     // G review 4 and 8: a scripted co-op raid reaches a Tandem and a revive through inputs alone, so an InputLog replay must land on the same
-    // hash, and the hash is pinned. Level 3, seed 6 (seed 4 until GDD-D105): two autopilots fight until the first Tandem (tick 7700); then the guest stands
-    // still and is killed, and the host, holding the price, revives it at a clear (tick 11473).
+    // hash, and the hash is pinned. Level 3, seed 7 (seed 4 until GDD-D105): two autopilots fight until the first Tandem (tick 6340); then the guest stands
+    // still and is killed, and the host, holding the price, revives it at a clear (tick 9658).
     public class HardlightCoopReplayTests
     {
-        public const int Seed = 6, Level = 3;
+        public const int Seed = 7, Level = 3;
         // Recorded 2026-11-11 in the Editor (headless): the first golden that runs through a Tandem and a revive.
         // Re-recorded 2026-11-11 as an Editor value (the Editor in -batchmode, Mono): the 16 m extraction ring (kr0 after playing D) moves the
         // district grid the run plays on. Same end tick; no other rule moved it.
@@ -18,7 +18,9 @@ namespace Hardlight.Tests
         // Re-recorded 2026-11-13 in the Editor (GDD-D105): the wave-3 Juggernaut now blocks and ricochets, and the autopilots (which flank a
         // block) no longer reach a Tandem on seed 4 (levels 3, seeds 1 to 12 scanned: 6 and 11 give a Tandem then a revive); seed 6, Tandem at
         // tick 7700, revive at 11473.
-        const ulong TandemRevivePair = 5707194651279643326UL;   // ends at tick 11533
+        // Re-recorded 2026-11-13 (GDD-D105 review round 1: a stagger or Blackout breaks a block, the core and hold run in real time): seed 6 no
+        // longer revives; seeds 1 to 14 scanned, only 7 gives a Tandem (tick 6340) then a revive (tick 9658).
+        const ulong TandemRevivePair = 11644826910513263701UL;   // ends at tick 9718
 
         static Raid Scripted(InputLog log, out int tandem, out int revive)
         {
