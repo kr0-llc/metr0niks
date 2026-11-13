@@ -55,7 +55,7 @@ namespace Hardlight.Runtime
             for (byte i = 1; i < RInk.Rgb.Length; i++)
             {
                 uint k = RInk.Rgb[i];
-                var col = Dressing.BoardPalette.District(i, new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f));
+                var col = Dressing.BoardPalette.District(i, new Color(((k >> 16) & 255) / 255f, ((k >> 8) & 255) / 255f, (k & 255) / 255f), Dressing.Band.Avenue);   // one material per byte for now; the band-keyed set is the tech-artist's
                 var m = new Material(inkLit) { name = "hardlight ink " + i, enableInstancing = true };
                 m.SetColor("_BaseColor", col);
                 m.SetFloat("_Grime", 7f);

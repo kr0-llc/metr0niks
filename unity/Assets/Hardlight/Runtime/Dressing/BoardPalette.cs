@@ -8,7 +8,9 @@ namespace Hardlight.Runtime.Dressing
     // Look only. The sim's colour indices are untouched; DistrictView remaps them here (the Feel palette stays for actors).
     public static class BoardPalette
     {
-        public static Color District(byte i, Color raw)
+        // band: the column's band (undercity, avenue, civic, podium); the colour block of a building kind is keyed on (byte, band) once the tech-artist
+        // colours it. For now every band gets today's colours.
+        public static Color District(byte i, Color raw, Band band)
         {
             switch (i)
             {

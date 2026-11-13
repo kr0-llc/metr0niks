@@ -15,7 +15,8 @@ namespace Hardlight.Runtime.Dressing
     // its dressing with it at once.
     public sealed partial class HlDressing
     {
-        public struct Decal { public Vector3 Pos; public float Yaw, W, D; public Color Colour; public int Chunk; }
+        public enum DecalKind : byte { Grime, Patch, Puddle, Crack, Paint, Kerb, Litter }
+        public struct Decal { public Vector3 Pos; public float Yaw, W, D; public Color Colour; public int Chunk; public DecalKind Kind; }
         public struct Pile { public Vector3 Pos; public float Width, Yaw; public int Chunk; }
 
         public readonly List<Decal> Decals = new List<Decal>();
@@ -38,10 +39,24 @@ namespace Hardlight.Runtime.Dressing
 
         // ---- placement (pure: the same district and seed always give the same decals and piles; EditMode tests read them)
 
+        // Grime pools in coarse 12 m cells (look 5, item 1): a patch or puddle may lie only where the cell's noise passes this.
+        public const int PoolCell = 12; public const float PoolPass = 0.6f;
+        public static float PoolNoise(int x, int z, int seed) => (Hash(x / PoolCell, z / PoolCell, 0, 55, seed) & 0xffff) / 65536f;
+
+        // The surface colour moved a few value steps (1 step = 0.01 of HSV value): patches and puddles stay close to the road they lie on.
+        public static Color Shift(Color c, float dv)
+        {
+            Color.RGBToHSV(c, out float hh, out float ss, out float vv);
+            return Color.HSVToRGB(hh, ss, Mathf.Clamp01(vv + dv));
+        }
+        public const float PatchSteps = 0.05f, PuddleSteps = 0.058f;
+
         public static void PlaceGround(District d, int seed, List<Decal> decals, List<Pile> rubble)
         {
             decals.Clear(); rubble.Clear();
             var g = d.Grid;
+            bool nu = LookProfile.Decals;
+            var litterCells = new HashSet<long>();
             var grime = HlPalette.Hex("3d4866"); var patch = HlPalette.Hex("5a6e90"); var puddle = HlPalette.Hex("7f9fc2"); var crack = HlPalette.Hex("141425"); var kerb = HlPalette.Hex("1c1d33");
             var paint = HlPalette.Hex("e2d8bc");
             var rubbleCells = new HashSet<int>();
@@ -56,16 +71,28 @@ namespace Hardlight.Runtime.Dressing
                         bool open = true; for (int k = 1; k < 12 && open; k++) if (g.Get(x, y + 1 + k, z) != 0) open = false;
                         if (!open) continue;
                         int chunk = FloorChunk(d, x, y, z);
-                        void Flat(Vector3 at, float yaw, float w, float dd, Color col) => decals.Add(new Decal { Pos = at, Yaw = yaw, W = w, D = dd, Colour = col, Chunk = chunk });
+                        void Flat(Vector3 at, float yaw, float w, float dd, Color col, DecalKind kind = DecalKind.Grime) => decals.Add(new Decal { Pos = at, Yaw = yaw, W = w, D = dd, Colour = col, Chunk = chunk, Kind = kind });
                         uint h = Hash(x, y, z, 77, seed);
                         var pos = new Vector3(x + 0.5f, y + 1f + 0.03f, z + 0.5f);
                         int r = (int)(h % 1000);
                         float jx = ((h >> 10) & 255) / 255f - 0.5f, jz = ((h >> 18) & 255) / 255f - 0.5f;
                         if (c == InkStreet || c == InkDeck)
                         {
-                            if (r < 28) Flat(pos + new Vector3(jx, 0, jz), (h >> 4) % 180, 2.2f + (h >> 6) % 4, 1.6f + (h >> 8) % 3, grime);
-                            else if (r < 40) Flat(pos + new Vector3(jx, 0.005f, jz), ((h >> 4) & 1) * 90f, 3f, 2f, patch);
-                            else if (r < 47) Flat(pos + new Vector3(jx, 0.01f, jz), (h >> 4) % 90, 2.6f, 1.5f, puddle);
+                            if (r < 28) Flat(pos + new Vector3(jx, 0, jz), (h >> 4) % 180, 2.2f + (h >> 6) % 4, 1.6f + (h >> 8) % 3, grime, DecalKind.Grime);
+                            else if (r < 40)
+                            {
+                                // new: a patch only in a grime pool and near a wall, lane-aligned, within 5 value steps of the road
+                                if (!nu) Flat(pos + new Vector3(jx, 0.005f, jz), ((h >> 4) & 1) * 90f, 3f, 2f, patch, DecalKind.Patch);
+                                else if (PoolNoise(x, z, seed) > PoolPass && NearWall(g, x, y, z, 8))
+                                    Flat(pos + new Vector3(jx, 0.005f, jz), ((h >> 4) & 1) * 90f, 3f, 2f, Shift(BoardPalette.District(c, patch, Band.Avenue), PatchSteps), DecalKind.Patch);
+                            }
+                            else if (r < 47)
+                            {
+                                // new: a puddle only in a pool and within 1.5 m of a wall foot, lane-aligned
+                                if (!nu) Flat(pos + new Vector3(jx, 0.01f, jz), (h >> 4) % 90, 2.6f, 1.5f, puddle, DecalKind.Puddle);
+                                else if (PoolNoise(x, z, seed) > PoolPass && NearWall(g, x, y, z, 1))
+                                    Flat(pos + new Vector3(jx, 0.01f, jz), ((h >> 4) & 1) * 90f, 2.6f, 1.5f, Shift(BoardPalette.District(c, puddle, Band.Avenue), PuddleSteps), DecalKind.Puddle);
+                            }
                             else if (r < 70)
                             {
                                 // a crack: three or four strokes zigzagging across the road
@@ -73,19 +100,31 @@ namespace Hardlight.Runtime.Dressing
                                 for (int s = 0; s < n; s++)
                                 {
                                     float len = 1.1f + ((h >> (11 + s)) & 3) * 0.4f;
-                                    Flat(p + new Vector3(0, 0.012f, 0), yaw, 0.11f, len, crack);
+                                    Flat(p + new Vector3(0, 0.012f, 0), yaw, 0.11f, len, crack, DecalKind.Crack);
                                     p += Quaternion.Euler(0, yaw, 0) * Vector3.forward * len * 0.9f;
                                     yaw += (((h >> (3 + s * 2)) & 3) - 1.5f) * 40f;
                                 }
                             }
-                            else if (r < 78 && c == InkStreet) Flat(pos + new Vector3(jx, 0.015f, jz), 90f, 0.35f, 2.4f, paint);   // a worn lane dash
+                            else if (r < 78 && c == InkStreet) Flat(pos + new Vector3(jx, 0.015f, jz), 90f, 0.35f, 2.4f, paint, DecalKind.Paint);   // a worn lane dash
+                            else if (nu && r < 84 && NearWall(g, x, y, z, 3) && litterCells.Add(((long)(x / PoolCell) * 1000 + z / PoolCell) * 100 + y))
+                            {
+                                // drawn litter: one group a 12 m cell, 1 to 3 pieces, the surface's hue, at most 6 value steps off it
+                                int pieces = 1 + (int)((h >> 6) % 3);
+                                float x0 = x / PoolCell * PoolCell, z0 = z / PoolCell * PoolCell;
+                                for (int k = 0; k < pieces; k++)
+                                {
+                                    var at = pos + new Vector3(jx * 0.2f + (k - 1) * 0.3f, 0.014f, jz * 0.2f + (((h >> (3 + k)) & 1) - 0.5f) * 0.3f);   // inside the cell it was drawn for
+                                    at.x = Mathf.Clamp(at.x, x0 + 0.3f, x0 + PoolCell - 0.3f); at.z = Mathf.Clamp(at.z, z0 + 0.3f, z0 + PoolCell - 0.3f);
+                                    Flat(at, (h >> (8 + k)) % 180, 0.5f, 0.35f, Shift(BoardPalette.District(c, patch, Band.Avenue), ((h >> (12 + k)) & 1) == 0 ? -0.05f : 0.05f), DecalKind.Litter);
+                                }
+                            }
                         }
                         // kerb and wall-foot ink: a dark line along the edge where the ground meets a wall or a step
                         for (int dr = 0; dr < 4; dr++)
                         {
                             if (g.Get(x + GX[dr], y + 1, z + GZ[dr]) == 0) continue;
                             var at = pos + new Vector3(GX[dr], 0, GZ[dr]) * 0.36f; at.y += 0.02f;
-                            if (GX[dr] != 0) Flat(at, 0f, 0.3f, 1f, kerb); else Flat(at, 0f, 1f, 0.3f, kerb);
+                            if (GX[dr] != 0) Flat(at, 0f, 0.3f, 1f, kerb, DecalKind.Kerb); else Flat(at, 0f, 1f, 0.3f, kerb, DecalKind.Kerb);
                         }
                         // a rubble pile at the kerb (never mid-street), every pile in its own 40 m cell, at most MaxStartRubble
                         if (r > 996 && rubble.Count < MaxStartRubble && c == InkStreet && NearWall(g, x, y, z, 3) && rubbleCells.Add((x / 40) * 1000 + z / 40))

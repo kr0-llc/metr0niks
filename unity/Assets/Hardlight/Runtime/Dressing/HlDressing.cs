@@ -3,6 +3,7 @@ using Hardlight.Runtime.Feel;
 using Hardlight.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
+using RInk = Hardlight.Gen.Ink;
 using CityLabGrid = Hardlight.Gen.VoxelGrid;
 using Metr0niks.Core;
 
@@ -21,6 +22,9 @@ namespace Hardlight.Runtime.Dressing
         public struct Item
         {
             public Kind Kind; public int Chunk, Chunk2; public Vector3 Pos; public Vector3 Size; public int Dir; public Color Colour; public int Glyph; public float Sag;
+            public int Cx, Cy, Cz;                  // the wall cell it stands on (x, floor y, z)
+            public BuildingKind Bld; public long Bkey;   // the kind of its building and which building it is (sign rule)
+            public bool State, Ad;                  // State red dressing (stripe, stencil, banner, plates); a megacorp ad face
         }
 
         public readonly List<Item> Items = new List<Item>();
@@ -88,11 +92,89 @@ namespace Hardlight.Runtime.Dressing
             return false;
         }
 
+        // The context one Place run carries: building labels (one flood fill per floor slice), the one neon colour of each building,
+        // the lit signs already on each wall run (spacing), the shutters that fascias may hang over, the ad faces so far.
+        sealed class PlaceCtx
+        {
+            public Hardlight.Gen.RaidLevel Lv; public bool Rule, Kinds;
+            readonly Dictionary<int, int[]> labels = new Dictionary<int, int[]>();
+            public readonly Dictionary<long, Color> Neon = new Dictionary<long, Color>();
+            public readonly Dictionary<long, List<float>> Lit = new Dictionary<long, List<float>>();
+            public readonly List<ShutterAt> Shutters = new List<ShutterAt>();
+            public int Ads; public Vector3 LastAd = new Vector3(-9999f, 0f, -9999f);
+
+            public struct ShutterAt { public Item It; public int Wall; public Band Band; public BuildingKind Bk; public long Bkey; public uint H; }
+
+            // The connected solid area of the floor slice yy that holds (x, z): one building (two that touch are one, but bands stay apart).
+            public long BuildingKey(CityLabGrid g, Band band, int yy, int x, int z)
+            {
+                if (!labels.TryGetValue(yy, out var lab))
+                {
+                    lab = new int[g.W * g.D]; int next = 0; var stack = new Stack<int>();
+                    for (int i = 0; i < lab.Length; i++)
+                    {
+                        if (lab[i] != 0 || g.Get(i % g.W, yy, i / g.W) == 0) continue;
+                        lab[i] = ++next; stack.Push(i);
+                        while (stack.Count > 0)
+                        {
+                            int c = stack.Pop(), cx = c % g.W, cz = c / g.W;
+                            for (int d = 0; d < 4; d++)
+                            {
+                                int px = cx + DX[d], pz = cz + DZ[d];
+                                if (px < 0 || pz < 0 || px >= g.W || pz >= g.D) continue;
+                                int n = pz * g.W + px;
+                                if (lab[n] == 0 && g.Get(px, yy, pz) != 0) { lab[n] = next; stack.Push(n); }
+                            }
+                        }
+                    }
+                    labels[yy] = lab;
+                }
+                return ((long)band << 56) | ((long)yy << 40) | (long)lab[z * g.W + x];
+            }
+
+            public Color NeonOf(long bkey, Color pick) { if (!Neon.TryGetValue(bkey, out var c)) Neon[bkey] = c = pick; return c; }
+        }
+
+        // Steps along the wall from (x, y, z) facing dir to where the wall face ends (a building corner), the nearer side; 1 means the
+        // cell is the last of the run. A blade or vertical sign hangs within 2 steps (1.5 m of the corner).
+        public static int CornerSteps(CityLabGrid g, int x, int y, int z, int dir)
+        {
+            int ax = DX[dir] != 0 ? 0 : 1, az = DX[dir] != 0 ? 1 : 0, best = 99;
+            for (int s = -1; s <= 1; s += 2)
+                for (int k = 1; k <= 6; k++)
+                {
+                    int px = x + ax * s * k, pz = z + az * s * k;
+                    bool face = g.Get(px, y + 2, pz) != 0 && g.Get(px + DX[dir], y + 2, pz + DZ[dir]) == 0;
+                    if (!face) { best = Mathf.Min(best, k); break; }
+                }
+            return best;
+        }
+
+        static long RunKey(int dir, int x, int z, int y) => ((long)dir << 56) | ((long)(dir < 2 ? x : z) << 32) | (uint)y;
+        static float Along(int dir, int x, int z) => (dir < 2 ? z : x) + 0.5f;
+        static bool Spaced(Dictionary<long, List<float>> lit, long run, float along, float gap)
+        {
+            if (!lit.TryGetValue(run, out var l)) return true;
+            foreach (var a in l) if (Mathf.Abs(a - along) < gap) return false;
+            return true;
+        }
+        static void AddLit(Dictionary<long, List<float>> lit, long run, float along)
+        {
+            if (!lit.TryGetValue(run, out var l)) lit[run] = l = new List<float>();
+            l.Add(along);
+        }
+
+        // Glyph sets (the atlas is 64 cells): shop signs 0..39, State plates 40..47, megacorp ads 48..63.
+        public static int ShopGlyph(uint h) => (int)(h % 40u);
+        public static int StateGlyph(uint h) => 40 + (int)(h % 8u);
+        public static int AdGlyph(uint h) => 48 + (int)(h % 16u);
+
         public static List<Item> Place(District d, int seed)
         {
             var list = new List<Item>(); crateCount = 0;
             var g = d.Grid;
             var taken = new HashSet<long>();
+            var ctx = new PlaceCtx { Lv = d.Level, Rule = LookProfile.SignRule, Kinds = LookProfile.Kinds };
             for (int z = 2; z < g.D - 2; z += 2)
                 for (int x = 2; x < g.W - 2; x += 2)
                     for (int dir = 0; dir < 4; dir++)
@@ -107,13 +189,17 @@ namespace Hardlight.Runtime.Dressing
                             if (!clear) continue;
                             int wall = 0; while (y + wall < g.H && g.Get(x, y + wall, z) != 0) wall++;
                             if (wall < 5) continue;
-                            Consider(d, seed, x, y, z, dir, wall, list, taken);
+                            Consider(d, seed, x, y, z, dir, wall, list, taken, ctx);
                         }
                     }
+            if (ctx.Rule) Fascias(d, ctx, list);
             return list;
         }
 
-        static void Consider(District d, int seed, int x, int y, int z, int dir, int wall, List<Item> list, HashSet<long> taken)
+        // One chunk id for a piece at height py on the wall column (x, z) of a wall standing wall metres from floor y.
+        static int ChunkAt(District d, int x, int y, int z, int wall, float py) => Chunk(d, x, Mathf.Min(Mathf.FloorToInt(py), y + wall - 1), z);
+
+        static void Consider(District d, int seed, int x, int y, int z, int dir, int wall, List<Item> list, HashSet<long> taken, PlaceCtx ctx)
         {
             var g = d.Grid;
             uint h = Hash(x, y, z, dir, seed);
@@ -122,44 +208,114 @@ namespace Hardlight.Runtime.Dressing
             var face = new Vector3(x + 0.5f, y, z + 0.5f) + n * 0.5f;
             int anchor = Chunk(d, x, y + 1, z);
             // the wall chunk at an item's own height (clamped into the wall), so a piece breaking off higher up takes its signs with it
-            int At(float py) => Chunk(d, x, Mathf.Min(Mathf.FloorToInt(py), y + wall - 1), z);
+            int At(float py) => ChunkAt(d, x, y, z, wall, py);
             bool Slot(int kind, int cell) { long key = ((long)kind << 48) ^ ((long)(x / cell) << 32) ^ ((long)(z / cell) << 16) ^ ((long)dir << 8) ^ (y / 4); return taken.Add(key); }
+
+            var band = BuildingKinds.BandOf(ctx.Lv, x);
+            byte wb = BuildingKinds.WallByte(g, x, y, z, wall);
+            bool vault = band == Band.Podium && BuildingKinds.IsVault(ctx.Lv, x, z);
+            var bk = vault ? BuildingKind.None : BuildingKinds.Of(band, wb);
+            bool pillar = wb == RInk.Pillar;
+            bool rule = ctx.Rule;
+            long bkey = rule ? ctx.BuildingKey(g, band, y + 2, x, z) : 0;
+            Item Mk(Item it) { it.Cx = x; it.Cy = y; it.Cz = z; it.Bld = bk; it.Bkey = bkey; return it; }
+            Color Trim1(uint hh) => ctx.Kinds ? BuildingKinds.TrimOf(bk) : TrimTone(hh);
 
             // look 5: cornice above the mech's headroom, and a trim band over the shutters (the boards' walls are never plain boxes)
             if (wall >= 12 && ((h >> 5) & 255) < 200 && Slot(8, 2))
-                list.Add(new Item { Kind = Kind.Trim, Chunk = At(y + wall - 1), Pos = face + n * 0.3f + Vector3.up * (wall - 0.35f), Size = new Vector3(2.2f, 0.7f, 0.8f), Dir = dir, Colour = TrimTone(h) });
+                list.Add(Mk(new Item { Kind = Kind.Trim, Chunk = At(y + wall - 1), Pos = face + n * 0.3f + Vector3.up * (wall - 0.35f), Size = new Vector3(2.2f, 0.7f, 0.8f), Dir = dir, Colour = Trim1(h) }));
             if (wall >= 7 && ((h >> 7) & 255) < 150 && Slot(9, 2))
-                list.Add(new Item { Kind = Kind.Trim, Chunk = At(y + 5.5f + ((h >> 20) & 1) * 4f), Pos = face + n * 0.08f + Vector3.up * (5.5f + ((h >> 20) & 1) * 4f), Size = new Vector3(2.1f, 0.3f, 0.3f), Dir = dir, Colour = TrimTone(h >> 3) * 0.8f });
-            if ((h & 255) < 105 && Slot(0, 8))
-                list.Add(new Item { Kind = Kind.Shutter, Chunk = anchor, Pos = face + n * 0.18f + Vector3.up * 2.4f, Size = new Vector3(5.6f, 4.8f, 0.35f), Dir = dir, Colour = HlPalette.Hex(((h >> 8) & 3) == 0 ? "5f6688" : ((h >> 8) & 3) == 1 ? "7a7f9c" : "4b4e6c") });
-            if ((h & 255) < 105 && ((h >> 10) & 1) == 0 && Slot(7, 8))
-                list.Add(new Item { Kind = Kind.Graffiti, Chunk = anchor, Pos = face + n * 0.38f + Vector3.up * (1.6f + ((h >> 12) & 3) * 0.5f), Size = new Vector3(3.6f, 1.8f, 0), Dir = dir, Colour = ((h >> 14) & 1) == 0 ? NeonPink : NeonCyan, Glyph = (int)(h >> 16) & 63 });
-            if (wall >= 16 && ((h >> 3) & 255) < 120 && Slot(1, 7))
+                list.Add(Mk(new Item { Kind = Kind.Trim, Chunk = At(y + 5.5f + ((h >> 20) & 1) * 4f), Pos = face + n * 0.08f + Vector3.up * (5.5f + ((h >> 20) & 1) * 4f), Size = new Vector3(2.1f, 0.3f, 0.3f), Dir = dir, Colour = Trim1(h >> 3) * 0.8f }));
+            // the State annex: a red stripe two floors up and a cream stencil block now and then (government red lives here and nowhere else)
+            if (ctx.Kinds && bk == BuildingKind.StateAnnex && wall >= 12)
             {
-                float tall = 5f + ((h >> 20) & 3) * 1.5f;
-                var pos = face + n * 1.7f + Vector3.up * (Headroom + 1.2f + tall * 0.5f + ((h >> 22) & 3));
-                if (ClearBelow(g, pos, n, pos.y - tall * 0.5f))
-                    list.Add(new Item { Kind = Kind.BladeSign, Chunk = At(pos.y), Pos = pos, Size = new Vector3(0.7f, tall, 2.8f), Dir = dir, Colour = Pick(h >> 24), Glyph = (int)(h >> 5) & 63 });
+                if (Slot(10, 2))
+                    list.Add(Mk(new Item { Kind = Kind.Trim, State = true, Chunk = At(y + 8.5f), Pos = face + n * 0.1f + Vector3.up * 8.5f, Size = new Vector3(2.2f, 0.55f, 0.3f), Dir = dir, Colour = BuildingKinds.StateRed }));
+                if (((h >> 12) & 255) < 60 && Slot(11, 16))
+                    list.Add(Mk(new Item { Kind = Kind.Trim, State = true, Chunk = At(y + 11.5f), Pos = face + n * 0.1f + Vector3.up * 11.5f, Size = new Vector3(2.2f, 1.3f, 0.26f), Dir = dir, Colour = BuildingKinds.StateCream }));
             }
-            if (wall >= 9 && ((h >> 2) & 255) < 95 && Slot(8, 6))
+            // State plates (sign rule): a red banner every 24 m two floors up on civic walls; slogan plates on the podium and the vault;
+            // lane-number plates on the deck pillars. Flat boxes, never lit.
+            if (rule)
             {
-                float tall = 6f + ((h >> 21) & 3) * 1.4f;
-                float vy = 3.2f + tall * 0.5f + ((h >> 23) & 3) * 0.6f;
-                list.Add(new Item { Kind = Kind.VerticalSign, Chunk = At(y + vy), Pos = face + n * 0.35f + Vector3.up * vy, Size = new Vector3(1.7f, tall, 0.4f), Dir = dir, Colour = Pick(h >> 25), Glyph = (int)(h >> 4) & 63 });
+                if (band == Band.Civic && bk != BuildingKind.None && wall >= 12 && ((h >> 14) & 255) < 150 && Slot(12, 24))
+                    list.Add(Mk(new Item { Kind = Kind.Trim, State = true, Chunk = At(y + 9f), Pos = face + n * 0.12f + Vector3.up * 9f, Size = new Vector3(1.5f, 4.2f, 0.26f), Dir = dir, Colour = BuildingKinds.StateRed, Glyph = StateGlyph(h >> 5) }));
+                else if (band == Band.Podium && (wb == RInk.Podium || vault) && wall >= 8 && ((h >> 14) & 255) < 130 && Slot(13, 12))
+                    list.Add(Mk(new Item { Kind = Kind.Trim, State = true, Chunk = At(y + 6.5f), Pos = face + n * 0.12f + Vector3.up * 6.5f, Size = new Vector3(3.6f, 1.1f, 0.26f), Dir = dir, Colour = ((h >> 9) & 1) == 0 ? BuildingKinds.StateRed : BuildingKinds.StateCream, Glyph = StateGlyph(h >> 5) }));
+                else if (pillar && ((h >> 14) & 255) < 200 && Slot(14, 4))
+                    list.Add(Mk(new Item { Kind = Kind.Trim, State = true, Chunk = At(y + 3.6f), Pos = face + n * 0.1f + Vector3.up * 3.6f, Size = new Vector3(1.1f, 0.7f, 0.2f), Dir = dir, Colour = BuildingKinds.StateCream, Glyph = StateGlyph(h >> 5) }));
             }
-            if (wall >= 10 && ((h >> 6) & 255) < 100 && Slot(2, 8))
-                list.Add(new Item { Kind = Kind.FasciaSign, Chunk = At(y + 6.4f + ((h >> 18) & 1) * 1.2f), Pos = face + n * 0.32f + Vector3.up * (6.4f + ((h >> 18) & 1) * 1.2f), Size = new Vector3(7f + ((h >> 19) & 3), 1.9f, 0.5f), Dir = dir, Colour = Pick(h >> 27), Glyph = (int)(h >> 9) & 63 });
+            if (!(rule && pillar))
+            {
+                if ((h & 255) < 105 && Slot(0, 8))
+                {
+                    var sh = Mk(new Item { Kind = Kind.Shutter, Chunk = anchor, Pos = face + n * 0.18f + Vector3.up * 2.4f, Size = new Vector3(5.6f, 4.8f, 0.35f), Dir = dir, Colour = HlPalette.Hex(((h >> 8) & 3) == 0 ? "5f6688" : ((h >> 8) & 3) == 1 ? "7a7f9c" : "4b4e6c") });
+                    list.Add(sh);
+                    if (rule) ctx.Shutters.Add(new PlaceCtx.ShutterAt { It = sh, Wall = wall, Band = band, Bk = bk, Bkey = bkey, H = h });
+                }
+                if ((h & 255) < 105 && ((h >> 10) & 1) == 0 && Slot(7, 8))
+                    list.Add(Mk(new Item { Kind = Kind.Graffiti, Chunk = anchor, Pos = face + n * 0.38f + Vector3.up * (1.6f + ((h >> 12) & 3) * 0.5f), Size = new Vector3(3.6f, 1.8f, 0), Dir = dir, Colour = ((h >> 14) & 1) == 0 ? NeonPink : NeonCyan, Glyph = (int)(h >> 16) & 63 }));
+            }
+            long run = RunKey(dir, x, z, y); float along = Along(dir, x, z);
+            bool neonOk = BuildingKinds.NeonAllowed(band, bk) && !pillar;
+            if (!rule)
+            {
+                if (wall >= 16 && ((h >> 3) & 255) < 120 && Slot(1, 7))
+                {
+                    float tall = 5f + ((h >> 20) & 3) * 1.5f;
+                    var pos = face + n * 1.7f + Vector3.up * (Headroom + 1.2f + tall * 0.5f + ((h >> 22) & 3));
+                    if (ClearBelow(g, pos, n, pos.y - tall * 0.5f))
+                        list.Add(Mk(new Item { Kind = Kind.BladeSign, Chunk = At(pos.y), Pos = pos, Size = new Vector3(0.7f, tall, 2.8f), Dir = dir, Colour = Pick(h >> 24), Glyph = (int)(h >> 5) & 63 }));
+                }
+                if (wall >= 9 && ((h >> 2) & 255) < 95 && Slot(8, 6))
+                {
+                    float tall = 6f + ((h >> 21) & 3) * 1.4f;
+                    float vy = 3.2f + tall * 0.5f + ((h >> 23) & 3) * 0.6f;
+                    list.Add(Mk(new Item { Kind = Kind.VerticalSign, Chunk = At(y + vy), Pos = face + n * 0.35f + Vector3.up * vy, Size = new Vector3(1.7f, tall, 0.4f), Dir = dir, Colour = Pick(h >> 25), Glyph = (int)(h >> 4) & 63 }));
+                }
+                if (wall >= 10 && ((h >> 6) & 255) < 100 && Slot(2, 8))
+                    list.Add(Mk(new Item { Kind = Kind.FasciaSign, Chunk = At(y + 6.4f + ((h >> 18) & 1) * 1.2f), Pos = face + n * 0.32f + Vector3.up * (6.4f + ((h >> 18) & 1) * 1.2f), Size = new Vector3(7f + ((h >> 19) & 3), 1.9f, 0.5f), Dir = dir, Colour = Pick(h >> 27), Glyph = (int)(h >> 9) & 63 }));
+            }
+            else
+            {
+                // a blade or a vertical only within 1.5 m of a building corner, 14 m from the last on this wall, one neon colour per building
+                if (neonOk && wall >= 16 && ((h >> 3) & 255) < 110 && CornerSteps(g, x, y, z, dir) <= 2 && Spaced(ctx.Lit, run, along, 14f) && Slot(1, 7))
+                {
+                    float tall = 5f + ((h >> 20) & 3) * 1.5f;
+                    var pos = face + n * 1.7f + Vector3.up * (Headroom + 1.2f + tall * 0.5f + ((h >> 22) & 3));
+                    if (ClearBelow(g, pos, n, pos.y - tall * 0.5f))
+                    {
+                        list.Add(Mk(new Item { Kind = Kind.BladeSign, Chunk = At(pos.y), Pos = pos, Size = new Vector3(0.7f, tall, 2.8f), Dir = dir, Colour = ctx.NeonOf(bkey, Pick(h >> 24)), Glyph = ShopGlyph(h >> 5) }));
+                        AddLit(ctx.Lit, run, along);
+                    }
+                }
+                if (neonOk && wall >= 9 && ((h >> 2) & 255) < 110 && CornerSteps(g, x, y, z, dir) <= 2 && Spaced(ctx.Lit, run, along, 14f) && Slot(8, 6))
+                {
+                    float tall = 6f + ((h >> 21) & 3) * 1.4f;
+                    float vy = 3.2f + tall * 0.5f + ((h >> 23) & 3) * 0.6f;
+                    list.Add(Mk(new Item { Kind = Kind.VerticalSign, Chunk = At(y + vy), Pos = face + n * 0.35f + Vector3.up * vy, Size = new Vector3(1.7f, tall, 0.4f), Dir = dir, Colour = ctx.NeonOf(bkey, Pick(h >> 25)), Glyph = ShopGlyph(h >> 4) }));
+                    AddLit(ctx.Lit, run, along);
+                }
+                // a megacorp ad face: at most two a map, high on a tower face that looks down the avenue (west), far apart
+                if (ctx.Ads < 2 && bk == BuildingKind.Megacorp && band == Band.Podium && dir == 1 && wall >= 26 && ((h >> 15) & 255) < 24 && Slot(15, 20)
+                    && (new Vector3(x, 0, z) - ctx.LastAd).sqrMagnitude > 80f * 80f)
+                {
+                    float tall = 12f, vy = 14f + ((h >> 21) & 3);
+                    list.Add(Mk(new Item { Kind = Kind.VerticalSign, Ad = true, Chunk = At(y + vy), Pos = face + n * 0.4f + Vector3.up * vy, Size = new Vector3(6.5f, tall, 0.5f), Dir = dir, Colour = Pick(h >> 25), Glyph = AdGlyph(h >> 4) }));
+                    ctx.Ads++; ctx.LastAd = new Vector3(x, 0, z);
+                }
+            }
             if (wall >= 13 && ((h >> 11) & 255) < 140 && Slot(3, 5))
-                list.Add(new Item { Kind = Kind.AcUnit, Chunk = At(y + Headroom + 1f + ((h >> 15) & 7) * 1.1f), Pos = face + n * 0.6f + Vector3.up * (Headroom + 1f + ((h >> 15) & 7) * 1.1f), Size = new Vector3(1.8f, 1.3f, 1.2f), Dir = dir, Colour = HlPalette.Hex("8d90a8") });
+                list.Add(Mk(new Item { Kind = Kind.AcUnit, Chunk = At(y + Headroom + 1f + ((h >> 15) & 7) * 1.1f), Pos = face + n * 0.6f + Vector3.up * (Headroom + 1f + ((h >> 15) & 7) * 1.1f), Size = new Vector3(1.8f, 1.3f, 1.2f), Dir = dir, Colour = HlPalette.Hex("8d90a8") }));
             if (wall >= 12 && ((h >> 13) & 255) < 80 && Slot(4, 7))
-                list.Add(new Item { Kind = Kind.Pipe, Chunk = anchor, Chunk2 = At(y + wall - 1), Pos = face + n * 0.3f + Vector3.up * (wall * 0.5f), Size = new Vector3(0.45f, wall, 0.45f), Dir = dir, Colour = HlPalette.Hex("3a3c58") });
+                list.Add(Mk(new Item { Kind = Kind.Pipe, Chunk = anchor, Chunk2 = At(y + wall - 1), Pos = face + n * 0.3f + Vector3.up * (wall * 0.5f), Size = new Vector3(0.45f, wall, 0.45f), Dir = dir, Colour = HlPalette.Hex("3a3c58") }));
             if (((h >> 17) & 255) < CrateChance && crateCount < MaxCrates && FreeRun(g, x, y, z, dir) >= LaneWidth + 2 && Slot(5, 6))
             {
                 crateCount++;
                 bool bin = ((h >> 25) & 1) == 0;
                 var s = bin ? new Vector3(1.4f, 1.5f, 1.1f) : new Vector3(1.3f, 1.3f, 1.3f);
                 // it stands on the floor in front of the wall, so it goes with that floor (a deck, a plaza), not the wall
-                list.Add(new Item { Kind = Kind.Crate, Chunk = FloorChunk(d, x + DX[dir], y - 1, z + DZ[dir]), Pos = face + n * (s.z * 0.5f + 0.05f) + Vector3.up * (s.y * 0.5f), Size = s, Dir = dir, Colour = HlPalette.Hex(bin ? "3f6a6a" : "8a7a92") });
+                list.Add(Mk(new Item { Kind = Kind.Crate, Chunk = FloorChunk(d, x + DX[dir], y - 1, z + DZ[dir]), Pos = face + n * (s.z * 0.5f + 0.05f) + Vector3.up * (s.y * 0.5f), Size = s, Dir = dir, Colour = HlPalette.Hex(bin ? "3f6a6a" : "8a7a92") }));
             }
             // cables: across the street at 15 to 22 m to the facing wall
             if (wall >= 18 && ((h >> 19) & 255) < 110 && Slot(6, 8))
@@ -176,9 +332,31 @@ namespace Hardlight.Runtime.Dressing
                     var side = new Vector3(-n.z, 0, n.x);
                     int strands = 1 + (int)((h >> 28) & 1);
                     for (int k = 0; k < strands; k++)
-                        list.Add(new Item { Kind = Kind.Cable, Chunk = Chunk(d, x, cy, z), Chunk2 = Chunk(d, ox, cy, oz), Pos = a + side * k * 0.8f, Size = b + side * k * 0.8f + Vector3.up * k * 0.4f, Sag = 1.2f + s * 0.07f + k * 0.6f, Colour = HlPalette.Hex("15121e") });
+                        list.Add(Mk(new Item { Kind = Kind.Cable, Chunk = Chunk(d, x, cy, z), Chunk2 = Chunk(d, ox, cy, oz), Pos = a + side * k * 0.8f, Size = b + side * k * 0.8f + Vector3.up * k * 0.4f, Sag = 1.2f + s * 0.07f + k * 0.6f, Colour = HlPalette.Hex("15121e") }));
                     break;
                 }
+            }
+        }
+
+        // Fascias hang only over a shutter (the shutter's own cell, so within 2 m of it), one per shutter, 4 m clear of any other lit sign on
+        // the wall, in the building's neon colour. Resolved after the whole map so every shutter and corner sign is known.
+        static void Fascias(District d, PlaceCtx ctx, List<Item> list)
+        {
+            foreach (var s in ctx.Shutters)
+            {
+                uint h = s.H; var sh = s.It; int dir = sh.Dir;
+                if (!BuildingKinds.NeonAllowed(s.Band, s.Bk) || s.Wall < 10 || ((h >> 6) & 255) >= 85) continue;
+                long run = RunKey(dir, sh.Cx, sh.Cz, sh.Cy); float along = Along(dir, sh.Cx, sh.Cz);
+                if (!Spaced(ctx.Lit, run, along, 4f)) continue;
+                var n = new Vector3(DX[dir], 0, DZ[dir]);
+                var face = new Vector3(sh.Cx + 0.5f, sh.Cy, sh.Cz + 0.5f) + n * 0.5f;
+                float fy = 6.4f + ((h >> 18) & 1) * 0.5f;
+                list.Add(new Item
+                {
+                    Kind = Kind.FasciaSign, Chunk = ChunkAt(d, sh.Cx, sh.Cy, sh.Cz, s.Wall, sh.Cy + fy), Pos = face + n * 0.32f + Vector3.up * fy, Size = new Vector3(7f + ((h >> 19) & 3), 1.9f, 0.5f), Dir = dir,
+                    Colour = ctx.NeonOf(s.Bkey, Pick(h >> 27)), Glyph = ShopGlyph(h >> 9), Cx = sh.Cx, Cy = sh.Cy, Cz = sh.Cz, Bld = s.Bk, Bkey = s.Bkey
+                });
+                AddLit(ctx.Lit, run, along);
             }
         }
 
@@ -212,9 +390,13 @@ namespace Hardlight.Runtime.Dressing
 
         // ---- views
 
+        int builtSeed;
+        // Build again on the same district and seed (the look A/B flips a switch Place and the views read).
+        public void Rebuild() { if (district != null) Build(district, builtSeed); }
+
         public void Build(District d, int seed)
         {
-            district = d;
+            district = d; builtSeed = seed;
             if (litMat == null) Materials();
             foreach (var r in regions.Values) if (r) Kill(r);
             regions.Clear(); gone.Clear(); dirtyRegions.Clear();
@@ -378,7 +560,11 @@ namespace Hardlight.Runtime.Dressing
                         lit.Box(it.Pos + n * (it.Size.z * 0.5f + 0.02f), rot, new Vector3(it.Size.x * 0.7f, it.Size.y * 0.7f, 0.05f), HlPalette.Hex("2a2a40"));
                         break;
                     case Kind.Pipe: lit.Box(it.Pos, rot, it.Size, it.Colour); break;
-                    case Kind.Trim: lit.Box(it.Pos, rot, it.Size, it.Colour); break;
+                    case Kind.Trim:
+                        lit.Box(it.Pos, rot, it.Size, it.Colour);
+                        // a State plate or banner: a darker inset block, the stencilled field (the wording is set in engine later)
+                        if (it.State && it.Glyph >= 40) lit.Box(it.Pos + n * 0.05f, rot, new Vector3(it.Size.x * 0.72f, it.Size.y * 0.56f, it.Size.z), Color.Lerp(it.Colour, Color.black, 0.45f));
+                        break;
                     case Kind.Crate: break;     // its own object (BuildCrates), so the mech can trample it
                     case Kind.Cable: break;
                 }

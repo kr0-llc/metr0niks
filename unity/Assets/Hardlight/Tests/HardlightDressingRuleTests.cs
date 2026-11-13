@@ -1,0 +1,423 @@
+using System.Collections.Generic;
+using Hardlight.Runtime.Dressing;
+using Hardlight.Runtime.Feel;
+using Hardlight.Sim;
+using NUnit.Framework;
+using UnityEngine;
+using RInk = Hardlight.Gen.Ink;
+
+namespace Hardlight.Tests
+{
+    // The dressing rules of the District ambience slice (BOARD.md): quiet ground decals, signs only where a building has a door or a
+    // corner, five building kinds with one trim tone and one roof prop each. View rules only; the sim and the generator are untouched.
+    // One rule per test. Districts and placements are cached per seed (a District takes about a second to build).
+    public class HardlightDressingRuleTests
+    {
+        static readonly int[] Seeds8 = { 1, 2, 3, 4, 5, 6, 7, 8 };
+        static readonly Dictionary<int, District> districts = new Dictionary<int, District>();
+        static readonly Dictionary<int, List<HlDressing.Item>> items = new Dictionary<int, List<HlDressing.Item>>();
+        static readonly Dictionary<int, List<HlDressing.Decal>> decals = new Dictionary<int, List<HlDressing.Decal>>();
+        static readonly Dictionary<int, int> oldPatchPuddle = new Dictionary<int, int>();
+
+        [SetUp] public void On() => LookProfile.SetAll(true);
+        [TearDown] public void Off() => LookProfile.SetAll(true);
+
+        static District D(int seed)
+        {
+            if (!districts.TryGetValue(seed, out var d)) districts[seed] = d = new District(seed, new List<HlEvent>());
+            return d;
+        }
+        static List<HlDressing.Item> Items(int seed)
+        {
+            LookProfile.SetAll(true);
+            if (!items.TryGetValue(seed, out var l)) items[seed] = l = HlDressing.Place(D(seed), seed);
+            return l;
+        }
+        static List<HlDressing.Decal> Decals(int seed)
+        {
+            LookProfile.SetAll(true);
+            if (!decals.TryGetValue(seed, out var l)) { l = new List<HlDressing.Decal>(); HlDressing.PlaceGround(D(seed), seed, l, new List<HlDressing.Pile>()); decals[seed] = l; }
+            return l;
+        }
+        static float ValueOf(Color c) { Color.RGBToHSV(c, out _, out _, out float v); return v; }
+        static float StreetValue() => ValueOf(BoardPalette.District(RInk.Street, Color.magenta, Band.Avenue));
+        static bool IsLit(in HlDressing.Item it) => !it.Ad && (it.Kind == HlDressing.Kind.BladeSign || it.Kind == HlDressing.Kind.FasciaSign || it.Kind == HlDressing.Kind.VerticalSign);
+
+        // ---- ground decals
+
+        [Test]
+        public void Decals_PatchesAndPuddlesStayWithinSixValueStepsOfTheStreet()
+        {
+            float street = StreetValue(); int n = 0;
+            foreach (var seed in new[] { 1, 2, 3, 4 })
+                foreach (var dc in Decals(seed))
+                {
+                    if (dc.Kind != HlDressing.DecalKind.Patch && dc.Kind != HlDressing.DecalKind.Puddle) continue;
+                    n++; Assert.LessOrEqual(Mathf.Abs(ValueOf(dc.Colour) - street), 0.0601f, $"seed {seed} {dc.Kind} at {dc.Pos}");
+                }
+            Assert.Greater(n, 0, "the new rule still draws some");
+        }
+
+        [Test]
+        public void Decals_PatchesAndPuddlesAreLaneAligned()
+        {
+            foreach (var seed in new[] { 1, 2, 3, 4 })
+                foreach (var dc in Decals(seed))
+                    if (dc.Kind == HlDressing.DecalKind.Patch || dc.Kind == HlDressing.DecalKind.Puddle)
+                        Assert.IsTrue(dc.Yaw == 0f || dc.Yaw == 90f, $"seed {seed} yaw {dc.Yaw}");
+        }
+
+        [Test]
+        public void Decals_AtMostOneLitterGroupPer12mCellOfOneToThreePieces()
+        {
+            int pieces = 0;
+            foreach (var seed in new[] { 1, 2, 3, 4 })
+            {
+                var perCell = new Dictionary<long, int>();
+                foreach (var dc in Decals(seed))
+                {
+                    if (dc.Kind != HlDressing.DecalKind.Litter) continue;
+                    pieces++;
+                    long key = ((long)Mathf.FloorToInt(dc.Pos.x / 12f) * 1000 + Mathf.FloorToInt(dc.Pos.z / 12f)) * 100 + Mathf.FloorToInt(dc.Pos.y);
+                    perCell[key] = perCell.TryGetValue(key, out int c) ? c + 1 : 1;
+                }
+                foreach (var kv in perCell) Assert.LessOrEqual(kv.Value, 3, $"seed {seed} cell {kv.Key}");
+            }
+            Assert.Greater(pieces, 0);
+        }
+
+        [Test]
+        public void Decals_LitterHasTheSurfacesHueAndWithinSixValueSteps()
+        {
+            var g = D(4).Grid;
+            foreach (var dc in Decals(4))
+            {
+                if (dc.Kind != HlDressing.DecalKind.Litter) continue;
+                byte b = g.Get(Mathf.FloorToInt(dc.Pos.x), Mathf.FloorToInt(dc.Pos.y) - 1, Mathf.FloorToInt(dc.Pos.z));
+                var surf = BoardPalette.District(b, Color.magenta, Band.Avenue);
+                Color.RGBToHSV(surf, out float sh, out _, out float sv); Color.RGBToHSV(dc.Colour, out float dh, out _, out float dv);
+                Assert.LessOrEqual(Mathf.Abs(dh - sh), 0.01f, "hue " + dc.Pos); Assert.LessOrEqual(Mathf.Abs(dv - sv), 0.0601f, "value " + dc.Pos);
+            }
+        }
+
+        [Test]
+        public void Decals_PatchesAndPuddlesAreUnderAThirdOfToday()
+        {
+            int nu = 0, old = 0;
+            foreach (var seed in new[] { 1, 2, 3, 4 })
+            {
+                foreach (var dc in Decals(seed)) if (dc.Kind == HlDressing.DecalKind.Patch || dc.Kind == HlDressing.DecalKind.Puddle) nu++;
+                LookProfile.Decals = false;
+                var l = new List<HlDressing.Decal>(); HlDressing.PlaceGround(D(seed), seed, l, new List<HlDressing.Pile>());
+                foreach (var dc in l) if (dc.Kind == HlDressing.DecalKind.Patch || dc.Kind == HlDressing.DecalKind.Puddle) old++;
+                LookProfile.Decals = true;
+            }
+            Assert.Greater(old, 0); Assert.Less(nu * 3, old, $"new {nu} against old {old}");
+        }
+
+        [Test]
+        public void Decals_PuddlesLieWithin1p5mOfAWallFoot()
+        {
+            int n = 0;
+            foreach (var seed in new[] { 1, 2, 3, 4 })
+            {
+                var g = D(seed).Grid;
+                foreach (var dc in Decals(seed))
+                {
+                    if (dc.Kind != HlDressing.DecalKind.Puddle) continue;
+                    n++; int fy = Mathf.FloorToInt(dc.Pos.y) - 1 + 1; float best = 99f;
+                    for (int dz = -3; dz <= 3; dz++)
+                        for (int dx = -3; dx <= 3; dx++)
+                        {
+                            int cx = Mathf.FloorToInt(dc.Pos.x) + dx, cz = Mathf.FloorToInt(dc.Pos.z) + dz;
+                            if (g.Get(cx, fy, cz) == 0 && g.Get(cx, fy + 1, cz) == 0) continue;
+                            float ex = Mathf.Max(cx - dc.Pos.x, 0f, dc.Pos.x - (cx + 1)), ez = Mathf.Max(cz - dc.Pos.z, 0f, dc.Pos.z - (cz + 1));
+                            best = Mathf.Min(best, Mathf.Sqrt(ex * ex + ez * ez));
+                        }
+                    Assert.LessOrEqual(best, 1.5f, $"seed {seed} puddle at {dc.Pos}");
+                }
+            }
+            Assert.Greater(n, 0);
+        }
+
+        [Test]
+        public void Decals_CracksAndLanePaintAreUnchangedByTheRule()
+        {
+            foreach (var seed in new[] { 1, 2 })
+            {
+                var a = new List<HlDressing.Decal>(); var b = new List<HlDressing.Decal>();
+                LookProfile.Decals = true; HlDressing.PlaceGround(D(seed), seed, a, new List<HlDressing.Pile>());
+                LookProfile.Decals = false; HlDressing.PlaceGround(D(seed), seed, b, new List<HlDressing.Pile>());
+                int Count(List<HlDressing.Decal> l, HlDressing.DecalKind k) { int n = 0; foreach (var dc in l) if (dc.Kind == k) n++; return n; }
+                Assert.AreEqual(Count(b, HlDressing.DecalKind.Crack), Count(a, HlDressing.DecalKind.Crack));
+                Assert.AreEqual(Count(b, HlDressing.DecalKind.Paint), Count(a, HlDressing.DecalKind.Paint));
+                Assert.AreEqual(Count(b, HlDressing.DecalKind.Kerb), Count(a, HlDressing.DecalKind.Kerb));
+            }
+        }
+
+        // ---- signs
+
+        static (int dir, int plane, float along) RunOf(in HlDressing.Item it) => (it.Dir, it.Dir < 2 ? it.Cx : it.Cz, it.Dir < 2 ? it.Cz + 0.5f : it.Cx + 0.5f);
+
+        [Test]
+        public void Signs_EveryFasciaHangsOverAShutterWithin2m()
+        {
+            int n = 0;
+            foreach (var seed in Seeds8)
+            {
+                var all = Items(seed);
+                foreach (var f in all)
+                {
+                    if (f.Kind != HlDressing.Kind.FasciaSign || f.Ad) continue;
+                    n++; bool found = false; var rf = RunOf(f);
+                    foreach (var s in all)
+                    {
+                        if (s.Kind != HlDressing.Kind.Shutter || s.Dir != f.Dir || s.Cy != f.Cy) continue;
+                        var rs = RunOf(s);
+                        if (rs.plane == rf.plane && Mathf.Abs(rs.along - rf.along) <= 2f) { found = true; break; }
+                    }
+                    Assert.IsTrue(found, $"seed {seed} fascia at {f.Pos}");
+                    Assert.GreaterOrEqual(f.Pos.y - f.Cy, 5.5f); Assert.LessOrEqual(f.Pos.y - f.Cy, 7f);
+                }
+            }
+            Assert.Greater(n, 0);
+        }
+
+        [Test]
+        public void Signs_EveryBladeAndVerticalIsWithin1p5mOfABuildingCorner()
+        {
+            int n = 0;
+            foreach (var seed in Seeds8)
+            {
+                var g = D(seed).Grid;
+                foreach (var it in Items(seed))
+                {
+                    if (!IsLit(it) || it.Kind == HlDressing.Kind.FasciaSign) continue;
+                    n++; Assert.LessOrEqual(HlDressing.CornerSteps(g, it.Cx, it.Cy, it.Cz, it.Dir), 2, $"seed {seed} {it.Kind} at {it.Pos}");
+                }
+            }
+            Assert.Greater(n, 0);
+        }
+
+        [Test]
+        public void Signs_BladesAndVerticalsAre14mApartOnAWall()
+        {
+            foreach (var seed in Seeds8)
+            {
+                var runs = new Dictionary<(int, int, int), List<float>>();
+                foreach (var it in Items(seed))
+                {
+                    if (!IsLit(it) || it.Kind == HlDressing.Kind.FasciaSign) continue;
+                    var r = RunOf(it); var key = (r.dir, r.plane, it.Cy);
+                    if (!runs.TryGetValue(key, out var l)) runs[key] = l = new List<float>();
+                    foreach (var a in l) Assert.GreaterOrEqual(Mathf.Abs(a - r.along), 14f, $"seed {seed} wall {key}");
+                    l.Add(r.along);
+                }
+            }
+        }
+
+        [Test]
+        public void Signs_NoWallShowsTwoLitSignsStackedOnOneColumn()
+        {
+            foreach (var seed in Seeds8)
+            {
+                var runs = new Dictionary<(int, int, int), List<float>>();
+                foreach (var it in Items(seed))
+                {
+                    if (!IsLit(it)) continue;
+                    var r = RunOf(it); var key = (r.dir, r.plane, it.Cy);
+                    if (!runs.TryGetValue(key, out var l)) runs[key] = l = new List<float>();
+                    foreach (var a in l) Assert.GreaterOrEqual(Mathf.Abs(a - r.along), 3f, $"seed {seed} wall {key} {it.Kind}");
+                    l.Add(r.along);
+                }
+            }
+        }
+
+        [Test]
+        public void Signs_OneNeonColourPerBuilding()
+        {
+            foreach (var seed in Seeds8)
+            {
+                var colour = new Dictionary<long, Color>();
+                foreach (var it in Items(seed))
+                {
+                    if (!IsLit(it)) continue;
+                    if (colour.TryGetValue(it.Bkey, out var c)) Assert.AreEqual(c, it.Colour, $"seed {seed} building {it.Bkey}");
+                    else colour[it.Bkey] = it.Colour;
+                }
+            }
+        }
+
+        [Test]
+        public void Signs_NoNeonOnCivicPodiumVaultOrPillarWalls()
+        {
+            foreach (var seed in Seeds8)
+            {
+                var d = D(seed); var g = d.Grid;
+                foreach (var it in Items(seed))
+                {
+                    if (!IsLit(it)) continue;
+                    Assert.AreEqual(Band.Undercity, BuildingKinds.BandOf(d.Level, it.Cx), $"seed {seed} {it.Kind} at {it.Pos}");
+                    int wall = 0; while (it.Cy + wall < g.H && g.Get(it.Cx, it.Cy + wall, it.Cz) != 0) wall++;
+                    Assert.AreNotEqual(RInk.Pillar, BuildingKinds.WallByte(g, it.Cx, it.Cy, it.Cz, wall));
+                }
+            }
+        }
+
+        [Test]
+        public void Signs_AtMostTwoMegacorpAdFacesAMapAndTheyAreHighOnTowers()
+        {
+            foreach (var seed in Seeds8)
+            {
+                int ads = 0;
+                foreach (var it in Items(seed))
+                {
+                    if (!it.Ad) continue;
+                    ads++; Assert.AreEqual(BuildingKind.Megacorp, it.Bld); Assert.AreEqual(1, it.Dir, "faces the avenue (west)"); Assert.Greater(it.Pos.y, 20f);
+                }
+                Assert.LessOrEqual(ads, 2, "seed " + seed);
+            }
+        }
+
+        [Test]
+        public void Signs_UnderSixtyLitSignsAMap()
+        {
+            foreach (var seed in Seeds8)
+            {
+                int lit = 0; foreach (var it in Items(seed)) if (IsLit(it)) lit++;
+                Assert.Less(lit, 60, "seed " + seed);
+            }
+        }
+
+        [Test]
+        public void Signs_RuleOffKeepsTheOldPlacement()
+        {
+            LookProfile.SignRule = false;
+            var old = HlDressing.Place(D(4), 4);
+            int lit = 0, civic = 0; foreach (var it in old) if (it.Kind == HlDressing.Kind.BladeSign || it.Kind == HlDressing.Kind.FasciaSign || it.Kind == HlDressing.Kind.VerticalSign) { lit++; if (BuildingKinds.BandOf(D(4).Level, it.Cx) != Band.Undercity) civic++; }
+            int nu = 0; foreach (var it in Items(4)) if (IsLit(it)) nu++;
+            Assert.Greater(lit, nu * 2, "the old look has many more lit signs");
+            Assert.Greater(civic, 0, "and puts some on civic and podium walls");
+        }
+
+        [Test]
+        public void Place_IsDeterministicSameSeedSameList()
+        {
+            var d = D(3);
+            var a = HlDressing.Place(d, 3); var b = HlDressing.Place(d, 3);
+            Assert.AreEqual(a.Count, b.Count);
+            for (int i = 0; i < a.Count; i++) { Assert.AreEqual(a[i].Kind, b[i].Kind); Assert.AreEqual(a[i].Pos, b[i].Pos); Assert.AreEqual(a[i].Colour, b[i].Colour); Assert.AreEqual(a[i].Bkey, b[i].Bkey); }
+        }
+
+        [Test]
+        public void LogDressingStats()
+        {
+            foreach (var seed in Seeds8)
+            {
+                int lit = 0, ads = 0, shutters = 0, plates = 0, stripes = 0, trims = 0; var roofs = new List<HlDressing.Roof>(); HlDressing.PlaceRoofs(D(seed), seed, roofs);
+                foreach (var it in Items(seed))
+                {
+                    if (IsLit(it)) lit++; if (it.Ad) ads++; if (it.Kind == HlDressing.Kind.Shutter) shutters++; if (it.Kind == HlDressing.Kind.Trim) { trims++; if (it.State) plates++; if (it.Colour == BuildingKinds.StateRed && it.Size.y < 0.6f) stripes++; }
+                }
+                var kinds = new Dictionary<BuildingKind, int>(); foreach (var r in roofs) kinds[r.Kind] = kinds.TryGetValue(r.Kind, out int c) ? c + 1 : 1;
+                var sk = ""; foreach (var kv in kinds) sk += kv.Key + "=" + kv.Value + " ";
+                int pp = 0, lit2 = 0; foreach (var dc in Decals(seed)) if (dc.Kind == HlDressing.DecalKind.Patch || dc.Kind == HlDressing.DecalKind.Puddle) pp++; else if (dc.Kind == HlDressing.DecalKind.Litter) lit2++;
+                LookProfile.SignRule = false; int oldLit = 0; foreach (var it in HlDressing.Place(D(seed), seed)) if (IsLit(it)) oldLit++; LookProfile.SignRule = true;
+                Debug.Log($"HLDRESS seed {seed}: lit {lit} (old {oldLit}) ads {ads} shutters {shutters} trims {trims} state {plates} stripes {stripes} roofs [{sk}] patch+puddle {pp} litter {lit2}");
+            }
+        }
+
+        // ---- building kinds
+
+        [Test]
+        public void Kinds_OfCoversEveryBandAndByteAndOnlyCivicIndigoIsState()
+        {
+            for (int band = 0; band < 4; band++)
+                for (int b = 0; b < RInk.Rgb.Length; b++)
+                {
+                    var k = BuildingKinds.Of((Band)band, (byte)b);
+                    if (k == BuildingKind.StateAnnex) { Assert.AreEqual(Band.Civic, (Band)band); Assert.AreEqual(RInk.Indigo, (byte)b); }
+                    if (k == BuildingKind.Megacorp) Assert.AreEqual(Band.Podium, (Band)band);
+                    if ((Band)band == Band.Avenue) Assert.AreEqual(BuildingKind.None, k, "the avenue is pillars, deck and ramp");
+                }
+            Assert.AreEqual(BuildingKind.StateAnnex, BuildingKinds.Of(Band.Civic, RInk.Indigo));
+            Assert.AreEqual(BuildingKind.Noodle, BuildingKinds.Of(Band.Undercity, RInk.Rust));
+            Assert.AreEqual(BuildingKind.Noodle, BuildingKinds.Of(Band.Undercity, RInk.Ochre));
+            Assert.AreEqual(BuildingKind.Clinic, BuildingKinds.Of(Band.Undercity, RInk.Cream));
+            Assert.AreEqual(BuildingKind.Transit, BuildingKinds.Of(Band.Undercity, RInk.Slate));
+            Assert.AreEqual(BuildingKind.Megacorp, BuildingKinds.Of(Band.Podium, RInk.Glass));
+            Assert.AreEqual(BuildingKind.None, BuildingKinds.Of(Band.Undercity, RInk.Indigo), "no State annex in the undercity");
+        }
+
+        [Test]
+        public void Kinds_NoKindsTrimToneIsGovernmentRedAndTheyAllDiffer()
+        {
+            var seen = new HashSet<Color>();
+            foreach (BuildingKind k in System.Enum.GetValues(typeof(BuildingKind)))
+            {
+                if (k == BuildingKind.None) continue;
+                Assert.IsFalse(HlPalette.IsGovernmentRed(BuildingKinds.TrimOf(k)), k.ToString());
+                Assert.IsTrue(seen.Add(BuildingKinds.TrimOf(k)), k + " has its own tone");
+            }
+            Assert.IsTrue(HlPalette.IsGovernmentRed(BuildingKinds.StateRed));
+        }
+
+        [Test]
+        public void Kinds_EveryTrimIsItsBuildingsOneToneAndRedOnlyOnTheStateAnnexOrStateDressing()
+        {
+            foreach (var seed in Seeds8)
+                foreach (var it in Items(seed))
+                {
+                    if (it.Kind != HlDressing.Kind.Trim) continue;
+                    if (it.State) { Assert.AreNotEqual(Band.Undercity, BuildingKinds.BandOf(D(seed).Level, it.Cx), "State dressing is on civic, podium, vault and pillar walls"); continue; }
+                    Assert.IsFalse(HlPalette.IsGovernmentRed(it.Colour), $"seed {seed} {it.Bld} trim at {it.Pos}");
+                    var t = BuildingKinds.TrimOf(it.Bld);
+                    bool same = Approx(it.Colour, t) || Approx(it.Colour, new Color(t.r * 0.8f, t.g * 0.8f, t.b * 0.8f, t.a * 0.8f));
+                    Assert.IsTrue(same, $"seed {seed} {it.Bld} trim {it.Colour} at {it.Pos}");
+                }
+        }
+        static bool Approx(Color a, Color b) => Mathf.Abs(a.r - b.r) < 0.01f && Mathf.Abs(a.g - b.g) < 0.01f && Mathf.Abs(a.b - b.b) < 0.01f;
+
+        [Test]
+        public void Kinds_TheStateAnnexAloneCarriesTheRedStripe()
+        {
+            int stripes = 0;
+            foreach (var seed in Seeds8)
+                foreach (var it in Items(seed))
+                    if (it.Kind == HlDressing.Kind.Trim && it.Colour == BuildingKinds.StateRed && it.Size.y < 0.6f)
+                    {
+                        stripes++; Assert.AreEqual(BuildingKind.StateAnnex, it.Bld);
+                        Assert.AreEqual(Band.Civic, BuildingKinds.BandOf(D(seed).Level, it.Cx));
+                    }
+            Assert.Greater(stripes, 0, "some annex has its stripe");
+        }
+
+        [Test]
+        public void Kinds_EachRoofPropMatchesItsKindAndStandsOnARoof()
+        {
+            var kinds = new HashSet<BuildingKind>();
+            foreach (var seed in Seeds8)
+            {
+                var d = D(seed); var g = d.Grid; var roofs = new List<HlDressing.Roof>();
+                HlDressing.PlaceRoofs(d, seed, roofs);
+                foreach (var r in roofs)
+                {
+                    kinds.Add(r.Kind);
+                    Assert.AreEqual(BuildingKinds.RoofOf(r.Kind), r.Prop);
+                    int x = Mathf.FloorToInt(r.Pos.x), y = Mathf.RoundToInt(r.Pos.y) - 1, z = Mathf.FloorToInt(r.Pos.z);
+                    Assert.AreNotEqual(0, g.Get(x, y, z), "solid roof under it"); Assert.AreEqual(0, g.Get(x, y + 1, z), "nothing of Gen's above it");
+                }
+            }
+            Assert.GreaterOrEqual(kinds.Count, 3, "roofs of at least three kinds over eight districts");
+        }
+
+        [Test]
+        public void Kinds_OffPlacesNoRoofPropsNoStripeAndTheOldTrim()
+        {
+            LookProfile.Kinds = false;
+            var roofs = new List<HlDressing.Roof>(); HlDressing.PlaceRoofs(D(4), 4, roofs);
+            Assert.AreEqual(0, roofs.Count);
+            foreach (var it in HlDressing.Place(D(4), 4)) Assert.IsFalse(it.Kind == HlDressing.Kind.Trim && it.Colour == BuildingKinds.StateRed && it.Size.y < 0.6f);
+        }
+    }
+}
