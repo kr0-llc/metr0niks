@@ -1,0 +1,5 @@
+ASSET-048 r9 (polish pass, 2026-11-13). Gemini 3.1 edits of the r8 / v1 refs with canon crops.
+super-forearm: refs r8 forearm asset_bqfw556SjT76jhF79h5WegTo, canon front asset_PQRYY96rNgWxtoLd4uBS6NLW, canon side asset_JCXTai129txPbmUencWLk8JB. Asks: longer sleeve, much bigger fist, bright yellow (#f2c218) and black hazard band all round, matte, flat even light, keep the elbow ball on a stem.
+super-upper-arm: refs r8 upper arm asset_koWCBezfSB5bE7a5bB62Hk8i, canon front crop. Asks: same shape; matte bright red pad lit flat, no dark side or gloss; yellow and black hazard band.
+shin: refs v1 shin asset_qfWBE8HRrNfJHWYWeKWtDVbF, canon legs crop asset_u2KcLzvVxHXVMijxvVa1ahfi. Asks: gunmetal frame, ankle and boot; red knee cap and red front guard only; keep the knee ball.
+Each prompt ends with the joint rule sentence, the colours, "matte, lit flat and evenly", the ink look line and the white-background, one-object, no-text line (see ASSET-048-super-forearm-r7.txt).

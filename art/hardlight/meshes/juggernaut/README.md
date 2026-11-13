@@ -9,13 +9,13 @@ Every joint is a ball and socket. The part nearer the body has an OPEN cup; the 
 | File | Part | Joints | Tris | Ref asset | Mesh asset |
 | --- | --- | --- | --- | --- | --- |
 | `juggernaut-torso.glb` | Torso and head, no pads | 2 shoulder cups, 2 hip cups | 15,250 | asset_BeyRL3KhFjoiC3SZcccJLyYL (r4) | asset_BgHN6z6wDjoJnHGK3gDERc3J |
-| `juggernaut-super-upper-arm.glb` | Super-arm upper arm with its big dome pad (r8) | shoulder ball on a side stem, elbow cup | 7,799 | asset_koWCBezfSB5bE7a5bB62Hk8i (r8) | asset_5jgjaLghh589ae4Jp9BySAsT |
-| `juggernaut-super-forearm.glb` | Forearm sleeve, hazard band and fist (r8) | elbow ball on a stem | 7,137 | asset_bqfw556SjT76jhF79h5WegTo (r8) | asset_wiZR5qi39Enn4tGjPXRMMTRz |
+| `juggernaut-super-upper-arm.glb` | Super-arm upper arm with its big dome pad (r9: matte red, yellow band) | shoulder ball on a side stem, elbow cup | 7,858 | asset_hTtK92Q25kqAHobfNYpJLG5V (r9) | asset_1SrKkk2vqLXFBQ3BCwnWtPVf |
+| `juggernaut-super-forearm.glb` | Forearm sleeve, yellow hazard band and big fist (r9) | elbow ball on a stem | 7,982 | asset_7cpga48whYQM5T22qUzHWyku (r9) | asset_AxcH6bULkEEn4nCWUx6kt81Y |
 | `juggernaut-small-arm.glb` | Small left arm with its pad, one piece | shoulder ball | 6,012 | asset_9n73azvToqzGqwD6VS8RPwvv (r3) | asset_aquQHBhASSSvFwxFQFaADYPn |
 | `juggernaut-thigh.glb` | Thigh (mirror for the left) | hip ball, knee cup | 5,686 | asset_WPYSiivphVKeJDfuyYVw7wdD (r6) | asset_1TWtt9gPYcHhH7noi3ZLR8EA |
-| `juggernaut-shin.glb` | Shin and foot (mirror for the left), kept from v1 | knee ball | 6,004 | asset_qfWBE8HRrNfJHWYWeKWtDVbF | asset_AkE7vmym3ee1ACuRroXCDkrG |
+| `juggernaut-shin.glb` | Shin and foot (mirror for the left), r9: gunmetal frame, red knee cap and guard | knee ball | 6,197 | asset_eocevXek7WWd46kECtDWSNWz (r9) | asset_E2TWZP36QqB4kNWUsH9YF2mY |
 
-The super arm was redrawn and remeshed as r8 after the canon comparison (bigger pad over the shoulder, canon-like forearm); the v2 super arm is in `_retired/v2/`. Each file has `-ref.jpg` (the image Tripo saw) and `-thumb.jpg` (front, side, three-quarter, three.js, flat light).
+The super arm was redrawn and remeshed as r8 after the canon comparison (bigger pad over the shoulder, canon-like forearm); the v2 super arm is in `_retired/v2/`. The polish pass (r9, after the tech-artist's in-game review) remeshed the super upper arm, super forearm and shin; the versions they replaced are in `_retired/pre-r9/`. Each file has `-ref.jpg` (the image Tripo saw) and `-thumb.jpg` (front, side, three-quarter, three.js, flat light).
 
 ## Rig data
 
