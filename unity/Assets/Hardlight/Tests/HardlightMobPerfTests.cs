@@ -55,15 +55,15 @@ namespace Hardlight.Tests
         {
             var v = Make(EnemyKind.Walker); var e = v.Last;
             v.Render(0f);                                   // the first frame writes the (empty) state once
-            int n0 = EnemyView.BlockApplies;
+            int n0 = EnemyView.BlockAppliesForTests;
             e.Flash = 0.12f; v.Render(0f);
-            Assert.AreEqual(1, EnemyView.BlockApplies - n0, "one apply for the hit");
+            Assert.AreEqual(1, EnemyView.BlockAppliesForTests - n0, "one apply for the hit");
             int shown = 0;
             foreach (var r in v.GetComponentsInChildren<Renderer>())
                 if ((r is MeshRenderer) && r.gameObject.activeInHierarchy) { shown++; Assert.IsTrue(HasBlock(r), r.name); var b = new MaterialPropertyBlock(); r.GetPropertyBlock(b); Assert.AreEqual(0.8f, b.GetFloat("_Flash"), 1e-4f); }
             Assert.Greater(shown, 0);
             e.Flash = 0f; v.Render(0f);
-            Assert.AreEqual(2, EnemyView.BlockApplies - n0, "one more to clear it");
+            Assert.AreEqual(2, EnemyView.BlockAppliesForTests - n0, "one more to clear it");
             foreach (var r in v.GetComponentsInChildren<MeshRenderer>()) Assert.IsFalse(HasBlock(r), "cleared to null at rest so the SRP Batcher batches it: " + r.name);
         }
 
@@ -72,9 +72,9 @@ namespace Hardlight.Tests
         {
             var v = Make(EnemyKind.Drone);
             v.Render(0f);
-            int n0 = EnemyView.BlockApplies;
+            int n0 = EnemyView.BlockAppliesForTests;
             v.Render(0f); v.Render(0.5f);
-            Assert.AreEqual(0, EnemyView.BlockApplies - n0);
+            Assert.AreEqual(0, EnemyView.BlockAppliesForTests - n0);
         }
 
         [Test]
@@ -82,9 +82,9 @@ namespace Hardlight.Tests
         {
             var v = Make(EnemyKind.Walker); var e = v.Last;
             e.Flash = 0.06f; v.Render(0f);
-            int n0 = EnemyView.BlockApplies;
+            int n0 = EnemyView.BlockAppliesForTests;
             v.Render(0f); v.Render(0f);
-            Assert.AreEqual(0, EnemyView.BlockApplies - n0);
+            Assert.AreEqual(0, EnemyView.BlockAppliesForTests - n0);
         }
 
         [Test]
@@ -141,7 +141,13 @@ namespace Hardlight.Tests
             foreach (var r in v.GetComponentsInChildren<Renderer>(true))
             {
                 if (r is LineRenderer || r.transform.parent.name == "tell") { Assert.AreEqual(0u, r.renderingLayerMask & (HlLook.ActorLayer | HlLook.EnemyLayer), "tell and mark lines carry neither: " + r.name); continue; }
-                n++; AssertEnemyMask(r, kind + " " + r.name);
+                n++;
+                if (kind == EnemyKind.Boss)   // the Juggernaut boss takes the mechs' 6 px line: ActorLayer, no EnemyLayer
+                {
+                    Assert.AreEqual(HlLook.ActorLayer, r.renderingLayerMask & HlLook.ActorLayer, "boss ActorLayer " + r.name);
+                    Assert.AreEqual(0u, r.renderingLayerMask & HlLook.EnemyLayer, "boss no EnemyLayer " + r.name);
+                }
+                else AssertEnemyMask(r, kind + " " + r.name);
             }
             Assert.Greater(n, 0);
         }
@@ -252,10 +258,10 @@ namespace Hardlight.Tests
                 int views = 0, captures = 0;
                 while (views < raid.Enemies.Count && captures < 200)
                 {
-                    int before = ActorViews.CaptureScans;
+                    int before = ActorViews.CaptureScansForTests;
                     actors.Capture(); captures++;
                     views = 0; foreach (var _ in actors.EnemyViews) views++;
-                    Assert.AreEqual(views, ActorViews.CaptureScans - before, "one check per view, not one pass over the enemies per view");
+                    Assert.AreEqual(views, ActorViews.CaptureScansForTests - before, "one check per view, not one pass over the enemies per view");
                 }
                 Assert.AreEqual(raid.Enemies.Count, views, "every enemy got its view");
                 Assert.Greater(captures, 1, "views built from scratch are spread over several ticks (at most " + ActorViews.BuildsPerCapture + " each)");
@@ -335,9 +341,9 @@ namespace Hardlight.Tests
         public void TheBakeIsBuiltOnceAndSharedBySnipers()
         {
             var a = Make(EnemyKind.Sniper);
-            int bakes = SniperBake.Bakes; int meshes = Count<Mesh>();
+            int bakes = SniperBake.BakesForTests; int meshes = Count<Mesh>();
             var b = Make(EnemyKind.Sniper);
-            Assert.AreEqual(bakes, SniperBake.Bakes); Assert.AreEqual(meshes, Count<Mesh>(), "no new Mesh for the second sniper");
+            Assert.AreEqual(bakes, SniperBake.BakesForTests); Assert.AreEqual(meshes, Count<Mesh>(), "no new Mesh for the second sniper");
             Assert.AreSame(a.GetComponentInChildren<MeshFilter>(true).sharedMesh, b.GetComponentInChildren<MeshFilter>(true).sharedMesh);
         }
 
@@ -363,6 +369,132 @@ namespace Hardlight.Tests
             v.Last.State = EState.Jump; v.Last.Crouch = 0.4f;
             for (int i = 0; i < 10; i++) sv.Pose();
             Assert.LessOrEqual(hips.localPosition.y, SniperView.HipY, "the crouch sinks the hips, as before the bake");
+        }
+
+        // ---- round 2
+
+        [Test]
+        public void ALandedEnemyPastTheBuildCapStillGetsItsViewThisTick()
+        {
+            var raid = new Raid(4242, 1, true, 4242, null, null, 3);
+            var go = new GameObject("actors"); go.transform.SetParent(parent, false);
+            var actors = go.AddComponent<ActorViews>();
+            try
+            {
+                actors.Init(raid);
+                var m = raid.Mechs[0];
+                for (int i = 0; i < 10; i++) raid.SpawnAt(EnemyKind.Tick, false, m.X + 30f + i * 3f, m.Z + 30f);
+                var sniper = raid.SpawnAt(EnemyKind.Sniper, false, m.X + 40f, m.Z + 60f);
+                foreach (var e in raid.Enemies) e.Dropping = false;      // all landed
+                for (int i = 0; i < 4; i++) raid.SpawnAt(EnemyKind.Sniper, false, m.X + 50f + i * 3f, m.Z + 60f);   // more snipers than the pool holds
+                foreach (var e in raid.Enemies) e.Dropping = false;
+                actors.Capture();
+                int views = 0; EnemyView sv = null; foreach (var v in actors.EnemyViews) { views++; if (v.Id == sniper.Id) sv = v; }
+                Assert.AreEqual(raid.Enemies.Count, views, "every landed enemy has a view after one Capture, cap or not");
+                Assert.IsNotNull(sv); sv.Capture(sniper); sniper.Wind = HlRoster.SniperWind; sniper.Ax = m.X; sniper.Az = m.Z; sniper.Ay = m.Y;
+                var sniperView = sv.GetComponent<SniperView>(); sniperView.Pose();
+                Assert.IsTrue(sniperView.BeamShown && sniperView.RingShown, "its beam and ring exist");
+            }
+            finally { foreach (var v in go.GetComponentsInChildren<EnemyView>(true)) TripoKit.Unregister(v); }
+        }
+
+        [Test]
+        public void AnEnemyStillDroppingPastTheCapWaitsForALaterTick()
+        {
+            var raid = new Raid(4242, 1, true, 4242, null, null, 3);
+            var go = new GameObject("actors"); go.transform.SetParent(parent, false);
+            var actors = go.AddComponent<ActorViews>();
+            try
+            {
+                actors.Init(raid);
+                for (int i = 0; i < 20; i++) raid.SpawnAt(EnemyKind.Tick, false, raid.Mechs[0].X + 30f + i * 3f, raid.Mechs[0].Z + 30f);   // dropping, never pooled
+                actors.Capture();
+                int views = 0; foreach (var _ in actors.EnemyViews) views++;
+                Assert.AreEqual(ActorViews.BuildsPerCapture, views);
+            }
+            finally { foreach (var v in go.GetComponentsInChildren<EnemyView>(true)) TripoKit.Unregister(v); }
+        }
+
+        [Test]
+        public void AfterTheSharedMaterialsAreResetANewViewMakesItsOwnCanon()
+        {
+            Assume.That(TripoKit.Available(TripoPart.Walker));
+            var a = Make(EnemyKind.Walker);
+            Material Tripo(EnemyView v) { foreach (var m in v.OwnedMaterials) if (m.name.StartsWith("tripo ")) return m; return null; }
+            var before = Tripo(a); Assert.IsNotNull(before);
+            EnemyView.ResetShared();
+            var b = Make(EnemyKind.Walker);
+            Assert.AreNotSame(before, Tripo(b), "a new raid regrades its own materials; the old canon is not reused");
+            TripoKit.RegisterShared(Tripo(b));   // the single hook; safe to call with no grade sets
+        }
+
+        [Test]
+        public void ApplyTripoFalseBuildsTheTwinItselfSoNothingIsLeftInvisible()
+        {
+            Assume.That(TripoKit.Available(TripoPart.Walker));
+            var v = Make(EnemyKind.Walker);
+            Assert.IsNull(v.transform.Find("scale"));
+            v.ApplyTripo(false);
+            var twin = v.transform.Find("scale");
+            Assert.IsNotNull(twin); Assert.IsTrue(twin.gameObject.activeSelf); Assert.IsFalse(v.transform.Find("tripo").gameObject.activeSelf);
+            foreach (var r in twin.GetComponentsInChildren<MeshRenderer>(true)) if (r.transform.parent.name != "tell") AssertEnemyMask(r, "twin " + r.name);
+        }
+
+        [Test]
+        public void AParkedWalkerComesBackUprightUnmarkedAndWithoutItsCrate()
+        {
+            var pool = new EnemyViewPool();
+            var e1 = Of(EnemyKind.Walker, 5);
+            var v = pool.Take(parent, e1); v.Capture(e1);
+            e1.Stag = 1f; e1.Marked = true; e1.Off = 1f; e1.State = EState.Tell;
+            v.SetCarrier(e1, true); v.Render(0f);
+            Assert.IsNotNull(v.transform.Find("mark")); Assert.IsTrue(v.transform.Find("mark").gameObject.activeSelf);
+            Assert.IsTrue(pool.Park(v));
+            var e2 = Of(EnemyKind.Walker, 6);
+            var w = pool.Take(parent, e2);
+            Assert.IsFalse(w.transform.Find("mark").gameObject.activeSelf, "no mark");
+            var crate = w.transform.Find("carried crate"); Assert.IsTrue(crate == null || !crate.gameObject.activeSelf, "no crate");
+            w.Capture(e2); w.Render(0f);
+            var body = w.transform.Find("tripo/Body");
+            if (body != null) Assert.Less(Quaternion.Angle(body.localRotation, Quaternion.identity), 1f, "no stagger tilt left over");
+            Assert.IsFalse(w.transform.Find("mark").gameObject.activeSelf);
+        }
+
+        [Test]
+        public void AParkedSniperThatWasWindingUpComesBackWithNoBeamOrRing()
+        {
+            var pool = new EnemyViewPool();
+            var e1 = Of(EnemyKind.Sniper, 5);
+            var v = pool.Take(parent, e1); v.Capture(e1);
+            e1.Wind = HlRoster.SniperWind; e1.Ax = 10f; e1.Az = 30f;
+            var sv = v.GetComponent<SniperView>(); sv.Pose();
+            Assert.IsTrue(sv.BeamShown && sv.RingShown);
+            Assert.IsTrue(pool.Park(v));
+            var w = pool.Take(parent, Of(EnemyKind.Sniper, 6));
+            var sw = w.GetComponent<SniperView>();
+            Assert.IsFalse(sw.BeamShown); Assert.IsFalse(sw.RingShown);
+        }
+
+        [Test]
+        public void ThePoolHoldsAtMostMaxBinsKinds()
+        {
+            var pool = new EnemyViewPool();
+            for (int i = 0; i < EnemyViewPool.MaxBins + 3; i++)
+            {
+                var e = Of(EnemyKind.Walker, 100 + i); e.H += i * 0.01f;
+                var v = EnemyView.Make(parent, e); v.Capture(e);
+                if (i < EnemyViewPool.MaxBins) Assert.IsTrue(pool.Park(v), "bin " + i); else Assert.IsFalse(pool.Park(v), "past the cap " + i);
+            }
+        }
+
+        [Test]
+        public void AWalkersLegsKeepTheirShadowsAtTheirRealScale()
+        {
+            Assume.That(TripoKit.Available(TripoPart.WalkerLeg));
+            var v = Make(EnemyKind.Walker); int legs = 0;
+            foreach (var r in v.GetComponentsInChildren<MeshRenderer>(true))
+                if (r.name == "tripo walker leg") { legs++; Assert.AreEqual(ShadowCastingMode.On, r.shadowCastingMode, "a leg keeps the contact shadow"); }
+            Assert.AreEqual(4, legs);
         }
 
         // ---- 6. pacing

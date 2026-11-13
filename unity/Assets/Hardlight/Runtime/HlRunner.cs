@@ -309,19 +309,19 @@ namespace Hardlight.Runtime
 
         public const int PacingRays = 8;     // line-of-sight casts per frame; a round-robin cursor walks the rest on the next frames
         int pacingCursor;
-        public static int LastPacingRays;    // casts made by the last Pacing frame (a test reads it)
+        public static int LastPacingRaysForTests;    // casts made by the last Pacing frame (a test reads it)
 
         void Pacing()
         {
             bool any = PacingScan(Raid, Cam, ref pacingCursor, PacingRays, out int rays);
-            LastPacingRays = rays;
+            LastPacingRaysForTests = rays;
             float t = Raid.Clock;
             if (any) { if (FirstContact < 0) FirstContact = t; lastSeen = t; }
             LongestGap = Mathf.Max(LongestGap, t - (FirstContact < 0 ? 0 : lastSeen));
         }
 
         /// One frame of the pacing scan: the cheap viewport test runs for every enemy, the line-of-sight cast for at most maxRays of those in view,
-        /// resuming at the cursor, so with n enemies in view every one is cast within ceil(n / maxRays) frames (it was n casts every frame). True if one is seen.
+        /// resuming at the cursor (a frame can read 'not seen' for an enemy past the window, so LongestGap, a log-only figure, can read up to ceil(n / maxRays) frames long), so with n enemies in view every one is cast within ceil(n / maxRays) frames (it was n casts every frame). True if one is seen.
         public static bool PacingScan(Raid raid, Camera cam, ref int cursor, int maxRays, out int rays)
         {
             var o = cam.transform.position; var list = raid.Enemies; int n = list.Count; rays = 0;

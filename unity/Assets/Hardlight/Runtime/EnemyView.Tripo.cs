@@ -91,6 +91,7 @@ namespace Hardlight.Runtime
         public void ApplyTripo(bool show)
         {
             tripoOn = show && tripoBuilt;
+            if (!tripoOn) EnsurePrimitive();   // the primitive twin is built on first use, so hiding the Tripo look never leaves nothing showing
             if (primRoot != null) primRoot.gameObject.SetActive(!tripoOn);
             if (tripoRoot != null) tripoRoot.gameObject.SetActive(tripoOn);
         }

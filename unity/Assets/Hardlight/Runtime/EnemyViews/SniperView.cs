@@ -269,12 +269,13 @@ namespace Hardlight.Runtime
     // forearms, hips, head, gun, lamp), a submesh per material, each in its pivot's own space and shown by one MeshRenderer on a child of that
     // pivot, so Pose, Legs, Arms and the lamp's pulse move them exactly as they moved the primitives. The meshes are the same for every sniper
     // whatever its height (the figure's own units), so they are built once and shared. A sniper then draws as 14 mesh renderers (plus the beam,
-    // ring and mark lines) in place of 99. (A single skinned mesh was tried first: it cost more per sniper on this player, CPU skinning of
+    // ring and mark lines) in place of 99. The bake is static for the run and keeps the cached materials the primitives used (never copies), so a
+    // regrade that changes those materials in place reaches every sniper; a material Unity destroys makes Ready false and the next sniper re-bakes. (A single skinned mesh was tried first: it cost more per sniper on this player, CPU skinning of
     // ~12k vertices a sniper; see tuning-runs/2026-11-13-mob-perf/README.md.)
     public static class SniperBake
     {
         public const int BoneCount = 14;
-        public static int Bakes;                    // bake runs this run (a test reads it)
+        public static int BakesForTests;                    // bake runs this run (a test reads it)
         static Mesh[] meshes; static Material[][] mats;
         public static Mesh MeshOf(int bone) => meshes?[bone];
         public static bool Ready
@@ -343,7 +344,7 @@ namespace Hardlight.Runtime
             }
             // the primitives are gone: the pivots stay
             foreach (var mf in filters) { if (Application.isPlaying) Object.Destroy(mf.gameObject); else Object.DestroyImmediate(mf.gameObject); }
-            meshes = nm2; mats = nmat; Bakes++;
+            meshes = nm2; mats = nmat; BakesForTests++;
         }
     }
 

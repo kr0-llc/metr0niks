@@ -284,6 +284,10 @@ namespace Hardlight.Runtime
         // ---- the F1 switch
 
         static readonly HashSet<ITripoView> viewSet = new HashSet<ITripoView>();   // beside the list: Register was a List.Contains, a scan per spawn
+        /// The one hook for a Tripo material that many views share (EnemyView.ShareTripoMaterials calls it for each canon material). The grade sets
+        /// (government, Elite, leg) belong to the ambience branch, which adds its sets here; until then it does nothing.
+        public static void RegisterShared(Material m) { }
+
         public static void Register(ITripoView v) { if (viewSet.Add(v)) views.Add(v); }
         public static void Unregister(ITripoView v) { if (viewSet.Remove(v)) views.Remove(v); }
         public static int ViewCount => views.Count;
@@ -291,8 +295,13 @@ namespace Hardlight.Runtime
         public static void Set(bool on)
         {
             Enabled = on;
-            // the primitive twin of an enemy is built on first use: ask for it before the flip (EnemyView.EnsurePrimitive), then tell every look it changed
-            for (int i = views.Count - 1; i >= 0; i--) { if (i < views.Count) { if (!on && views[i] is EnemyView ev && ev) ev.EnsurePrimitive(); views[i].ApplyTripo(on); } }
+            // an enemy view builds its primitive twin on first use inside ApplyTripo(false); then every look is told it changed
+            for (int i = views.Count - 1; i >= 0; i--) {
+                if (i >= views.Count) continue;
+                // a view whose object Unity has destroyed (EditMode tests leave them registered; OnDestroy does not run there) is dropped, not called
+                if (views[i] is Object o && !o) { viewSet.Remove(views[i]); views.RemoveAt(i); continue; }
+                views[i].ApplyTripo(on);
+            }
             EnemyView.LooksChanged();
         }
 

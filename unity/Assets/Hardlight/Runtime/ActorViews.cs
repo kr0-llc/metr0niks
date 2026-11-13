@@ -31,7 +31,7 @@ namespace Hardlight.Runtime
         readonly HashSet<int> liveIds = new HashSet<int>(); readonly List<int> goneIds = new List<int>();
         public EnemyViewPool Pool => pool;
         public const int BuildsPerCapture = 6;   // views built from scratch per sim tick: 200 landing at once spread over ~0.5 s instead of one hitch
-        public static int CaptureScans;     // views checked against the live-id set by Capture (a test reads it: one per view, never one per enemy)
+        public static int CaptureScansForTests;     // views checked against the live-id set by Capture (a test reads it: one per view, never one per enemy)
         readonly List<Transform> orbs = new List<Transform>(), scraps = new List<Transform>(), podCrates = new List<Transform>(), podBeams = new List<Transform>();
         Material podRepairMat, podClockMat, podBeamMat; Mesh cyl;
         readonly List<(LineRenderer lr, float t)> tracers = new List<(LineRenderer, float)>();
@@ -61,8 +61,9 @@ namespace Hardlight.Runtime
             }
             foreach (var m in Mechs) if (m.Breaker) Kill(m.Breaker.gameObject);
             Mechs.Clear();
-            foreach (var e in enemies.Values) if (e && !pool.Park(e)) Kill(e.gameObject);
-            enemies.Clear();
+            foreach (var e in enemies.Values) if (e) Kill(e.gameObject);
+            enemies.Clear(); pool.Clear();   // a raid start drops every view, parked ones too: their Tripo materials belong to the old grade
+            EnemyView.ResetShared();   // a new raid: the shared Tripo materials are re-made (and re-graded by whoever grades them)
             pool.Prewarm(transform);   // walkers, drones and snipers are built hidden here, inside the raid-build budget, so a wave landing builds nothing
             foreach (var m in r.Mechs)
             {
@@ -131,8 +132,9 @@ namespace Hardlight.Runtime
                 liveIds.Add(e.Id);
                 if (!enemies.TryGetValue(e.Id, out var ev) || !ev)
                 {
-                    // a view that has to be built from scratch counts against the frame's budget; the rest wait for the next tick (they are still dropping in)
-                    if (!pool.Has(e) && built >= BuildsPerCapture) continue;
+                    // a view built from scratch counts against the tick's budget; an enemy still dropping in waits for the next tick, but one that is
+                    // alive and landed always gets its view now (it can be shot at, and a sniper's beam and ring live on it)
+                    if (!pool.Has(e) && e.Dropping && built >= BuildsPerCapture) continue;
                     if (!pool.Has(e)) built++;
                     ev = pool.Take(transform, e); enemies[e.Id] = ev;
                 }
@@ -140,7 +142,7 @@ namespace Hardlight.Runtime
             }
             // views of enemies the sim has removed: one pass over the views against the set of live ids (it was one pass over the enemies per view)
             goneIds.Clear();
-            foreach (var kv in enemies) { CaptureScans++; if (!liveIds.Contains(kv.Key)) goneIds.Add(kv.Key); }
+            foreach (var kv in enemies) { CaptureScansForTests++; if (!liveIds.Contains(kv.Key)) goneIds.Add(kv.Key); }
             foreach (int id in goneIds) { var v = enemies[id]; enemies.Remove(id); if (v && !pool.Park(v)) Kill(v.gameObject); }
         }
 
@@ -286,13 +288,15 @@ namespace Hardlight.Runtime
     // the common kinds, hidden, during the raid build. Ticks, Bulwarks and the boss are built and destroyed as before.
     public sealed class EnemyViewPool
     {
-        public const int WarmWalkers = 12, WarmDrones = 10, WarmSnipers = 4, MaxParked = 64;
+        public const int WarmWalkers = 12, WarmDrones = 10, WarmSnipers = 4, MaxParked = 64, MaxBins = 12;   // bins keyed by (kind, elite, H, R); a new key past MaxBins is not parked
         readonly Dictionary<(EnemyKind, bool, float, float), Stack<EnemyView>> free = new Dictionary<(EnemyKind, bool, float, float), Stack<EnemyView>>();
         public int Parked { get { int n = 0; foreach (var s in free.Values) n += s.Count; return n; } }
         public int ParkedOf(EnemyKind kind, bool elite, float h, float r) => free.TryGetValue((kind, elite, h, r), out var s) ? s.Count : 0;
 
         public static bool Poolable(EnemyKind k) => k == EnemyKind.Walker || k == EnemyKind.Drone || k == EnemyKind.Sniper;
         static (EnemyKind, bool, float, float) Key(Enemy e) => (e.Kind, e.Elite, e.H, e.R);
+
+        public void Clear() { foreach (var s in free.Values) foreach (var v in s) if (v) { if (Application.isPlaying) Object.Destroy(v.gameObject); else Object.DestroyImmediate(v.gameObject); } free.Clear(); }
 
         public bool Has(Enemy e) => Poolable(e.Kind) && free.TryGetValue(Key(e), out var s) && s.Count > 0;
 
@@ -314,7 +318,7 @@ namespace Hardlight.Runtime
         {
             if (!v || !Poolable(v.Kind) || v.Last == null) return false;
             var key = (v.Kind, v.Elite, v.Last.H, v.Last.R);
-            if (!free.TryGetValue(key, out var s)) free[key] = s = new Stack<EnemyView>();
+            if (!free.TryGetValue(key, out var s)) { if (free.Count >= MaxBins) return false; free[key] = s = new Stack<EnemyView>(); }
             if (s.Count >= MaxParked) return false;
             v.gameObject.SetActive(false);
             s.Push(v);
@@ -358,8 +362,10 @@ namespace Hardlight.Runtime
         // Flash and lights-out ride on one MaterialPropertyBlock per view, applied to the renderers of the visible look only when the
         // quantised value changes (cleared to null at rest, so the SRP Batcher keeps batching idle enemies).
         readonly List<Renderer> rends = new List<Renderer>();
+        // Contract: any renderer added to a view after its first Render (a lazy part, the carrier crate, the F1 twin) must set rendsDirty, or flash
+        // and lights-out skip it. ApplyBlock rebuilds the list and rewrites the block when it is set.
         bool rendsDirty = true; MaterialPropertyBlock block; int appliedKey = int.MinValue;
-        public static int BlockApplies;                        // batches of SetPropertyBlock calls made (a test reads it)
+        public static int BlockAppliesForTests;                        // batches of SetPropertyBlock calls made (a test reads it)
         public const int FlashSteps = 64;
         static int lookEpoch;                                   // bumped when F1 flips the looks: the visible renderers change, so the block is applied again
         public static void LooksChanged() => lookEpoch++;
@@ -398,6 +404,7 @@ namespace Hardlight.Runtime
         // and a view never changes them (flash is in the block). The first view's become the shared ones, the later views' are swapped for them and freed.
         // (EnemyView.Tripo.cs and TickView make the materials; this runs after them.)
         static readonly Dictionary<(string, bool), Material> sharedTripo = new Dictionary<(string, bool), Material>();
+        public static void ResetShared() => sharedTripo.Clear();   // views already built keep their material; the next raid's first view makes the canon again
         void ShareTripoMaterials()
         {
             for (int i = mats.Count - 1; i >= 0; i--)
@@ -405,7 +412,7 @@ namespace Hardlight.Runtime
                 var m = mats[i];
                 if (!m || !m.name.StartsWith("tripo ")) continue;
                 var key = (m.name, Elite);
-                if (!sharedTripo.TryGetValue(key, out var canon) || !canon) { sharedTripo[key] = m; continue; }
+                if (!sharedTripo.TryGetValue(key, out var canon) || !canon) { sharedTripo[key] = m; TripoKit.RegisterShared(m); continue; }
                 if (canon == m) continue;
                 foreach (var r in GetComponentsInChildren<Renderer>(true)) if (r.sharedMaterial == m) r.sharedMaterial = canon;
                 mats[i] = canon;
@@ -418,7 +425,7 @@ namespace Hardlight.Runtime
         /// F1 to the primitives: builds the twin the first time (its parts are marked and trimmed like the rest). TripoKit.Set calls it before ApplyTripo(false).
         public void EnsurePrimitive()
         {
-            if (primRoot != null || Kind > EnemyKind.Walker) return;
+            if (!this || primRoot != null || Kind > EnemyKind.Walker) return;   // !this: a view Unity already destroyed (EditMode tests leave them registered)
             BuildPrimitive();
             MarkActorParts(); TrimShadows(); rendsDirty = true;
         }
@@ -432,7 +439,9 @@ namespace Hardlight.Runtime
         {
             foreach (var r in GetComponentsInChildren<Renderer>(true))
                 if ((r is MeshRenderer || r is SkinnedMeshRenderer) && !Under(r.transform, mark) && !Under(r.transform, tell) && !Under(r.transform, tTell))
-                    r.renderingLayerMask = (r.renderingLayerMask & ~Feel.HlLook.ActorLayer) | Feel.HlLook.EnemyLayer;
+                    r.renderingLayerMask = Kind == EnemyKind.Boss
+                        ? (r.renderingLayerMask & ~Feel.HlLook.EnemyLayer) | Feel.HlLook.ActorLayer   // the Juggernaut boss takes the mechs' 6 px line (plan H3, item 7)
+                        : (r.renderingLayerMask & ~Feel.HlLook.ActorLayer) | Feel.HlLook.EnemyLayer;
             rendsDirty = true;
         }
 
@@ -586,7 +595,7 @@ namespace Hardlight.Runtime
                 b.SetFloat("_Flash", q * (0.8f / FlashSteps));
                 if (off) { b.SetColor("_EmissionColor", Color.black); b.SetFloat("_MapSaturation", 0.1f); }
             }
-            BlockApplies++;
+            BlockAppliesForTests++;
             foreach (var r in rends) if (r && r.gameObject.activeInHierarchy) r.SetPropertyBlock(b);
         }
 

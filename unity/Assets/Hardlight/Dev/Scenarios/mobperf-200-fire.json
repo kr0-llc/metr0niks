@@ -1,0 +1,23 @@
+{
+ "name": "mobperf-200-fire",
+ "note": "Mob perf: the 200 mob mix standing still (freeze on) with heat never rising (infinite heat), so the autopilot fires the minigun the whole probe: hit flashes (property blocks) all run long.",
+ "level": 3,
+ "seed": "4242",
+ "flags": {
+  "god": true,
+  "freeze": true,
+  "infinite": [
+   "heat"
+  ]
+ },
+ "commands": [
+  "spawn walker 40 ahead 20",
+  "spawn walker 40 ahead 28",
+  "spawn drone 40 ahead 36",
+  "spawn drone 20 ahead 44",
+  "spawn tick 40 ahead 52",
+  "spawn sniper 20 ahead 60",
+  "spawn bulwark ahead 68",
+  "spawn bulwark ahead 76"
+ ]
+}
