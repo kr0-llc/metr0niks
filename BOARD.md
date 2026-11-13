@@ -127,7 +127,7 @@ Canon (binding): `art/bible.md` Identity ("whose street is this?"; government ma
 - **(3) Tests:** `NightOff_RestoresTheDayShadowTintPaperTintAndGrade` (the InkGrade stand-in writes the day values, night on writes the night ones, night off leaves the day ones) and `Rain_ThinsToNothingNearTheLens`. `HlLook` now finds the InkLook lazily when a profile is applied before `Init`.
 - **(4) Tools:** `art/hardlight/playtest/2026-11-13-ambience/tools/values.py` with a README that holds the 07, 11, 20 and civic camera definitions and the capture method (`capture game_view`, unpause right before each shot).
 - **Verify:** Sim hashes `da39a3ee...` before and after; recompile zero errors; **EditMode `--filter Hardlight`: 1572 total, 1557 passed, 0 failed, 15 skipped (ignored)**. One Editor, opened with 2 running and closed at the end; ProjectSettings and the QA run files restored.
-- **Still open (unchanged):** the 1 ms GPU measurement (verifier), CR-1 and CR-2 (Hardlight lead), the hazard stripe (a third `HlInkLit` grade block). For kr0: the rain weight, how much neon the street carries, and the red State plate on the 07 wall (a civic-band plate).
+- **Still open (unchanged):** the 1 ms GPU measurement (verifier), CR-1 and CR-2 (Hardlight lead), the hazard stripe (a third `HlInkLit` grade block). For kr0: the rain weight, how much neon the street carries, and the red State plate on the 07 wall (not checked whether that wall is in the civic band; the implementer's sign rule owns it).
 
 ## In flight
 
