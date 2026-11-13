@@ -37,3 +37,4 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | text-2026-11-11-workstream-i--lore-entry-juggernaut-8 | 2026-11-11-workstream-i · lore_entry.juggernaut.8 | accept |  |  | 2026-11-13T03:00:36.235Z |
 | text-2026-11-11-workstream-i--lore-entry-juggernaut-9 | 2026-11-11-workstream-i · lore_entry.juggernaut.9 | accept |  |  | 2026-11-13T03:00:52.453Z |
 | text-2026-11-11-workstream-i | 2026-11-11-workstream-i | change |  |  | 2026-11-13T03:03:16.106Z |
+| dec-gdd-d105 | GDD-D105 (2026-11-13) | accept #hardlight #boss |  |  | 2026-11-13T04:49:47.312Z |
