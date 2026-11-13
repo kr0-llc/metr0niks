@@ -35,10 +35,18 @@ namespace Hardlight.Tests
             for (int i = 0; i < 3; i++) yield return null;
         }
 
+        // Waits n sim ticks. This test drives the real keyboard (no ScriptedInput), so HlGame pauses a solo raid when the Editor window loses
+        // focus (another Editor or app in front during a run): the sim then stops while frames go on, and the guard ran out with too few ticks
+        // (a 3 s wait measured 2.1 s of zone growth). Keep the raid unpaused while waiting, and fail loudly if the ticks still do not come.
         static IEnumerator Ticks(Raid raid, int n)
         {
             int t0 = raid.Tick, guard = 0;
-            while (raid.Tick < t0 + n && guard++ < 4000) yield return null;
+            while (raid.Tick < t0 + n && guard++ < 4000)
+            {
+                if (HlGame.Instance != null && HlGame.Instance.IsPaused) HlGame.Instance.SetPaused(false);
+                yield return null;
+            }
+            Assert.That(raid.Tick, Is.GreaterThanOrEqualTo(t0 + n), "the sim ran the ticks asked for");
         }
 
         [UnityTest]
