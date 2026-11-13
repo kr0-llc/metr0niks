@@ -1,5 +1,5 @@
 {
- "_how": "ASSET-048 v2 (2026-11-13). Every joint is ball and socket: the part nearer the body has an open cup, the part further out has the ball. All points are in each glb's scene frame (glTF scene root, units as exported; +Y up, front +Z). joints: measured from the mesh (ball = sphere fit; cup = hollow-cylinder fit: 'seat' = where the ball centre goes, 'mouth' = opening centre, 'axis' = outward). assembly: the A-pose used for the previews, in torso units (torso height 1.0): 'scale' multiplies the part, 'ball_at' is the ball centre's position on the torso frame, 'rotation' a quaternion xyzw applied about the ball centre, 'mirror_x' for the left leg. Pivot each limb at its ball centre. Super arm r8 (2026-11-13 afternoon): the shoulder ball sits 4.5 ball radii deep along the torso cup axis (seat_depth_ball_radii), so its stem is hidden in the torso and the pad sits over the shoulder like canon.",
+ "_how": "ASSET-048 v2 (2026-11-13). Every joint is ball and socket: the part nearer the body has an open cup, the part further out has the ball. All points are in each glb's scene frame (glTF scene root, units as exported; +Y up, front +Z). joints: measured from the mesh (ball = sphere fit; cup = hollow-cylinder fit: 'seat' = where the ball centre goes, 'mouth' = opening centre, 'axis' = outward). assembly: the A-pose used for the previews, in torso units (torso height 1.0): 'scale' multiplies the part, 'ball_at' is the ball centre's position on the torso frame, 'rotation' a quaternion xyzw applied about the ball centre, 'mirror_x' for the left leg. Pivot each limb at its ball centre. r9 polish pass (2026-11-13): super upper arm, super forearm and shin remeshed; the super shoulder ball sits 4.5 ball radii deep (seat_depth_ball_radii; slide it out along torso.shoulder_r_cup.axis when the arm lifts), and the forearm is rolled 180 degrees about its axis so the band and fist face front (already in its rotation).",
  "torso": {
   "joints": {
    "shoulder_l_cup": {
@@ -80,34 +80,34 @@
   "joints": {
    "ball": {
     "center": [
-     0.0824,
-     0.1048,
-     0.0494
+     0.0745,
+     0.0961,
+     0.0621
     ],
-    "r": 0.0265
+    "r": 0.0272
    },
    "cup": {
     "seat": [
-     0.0042,
-     -0.0812,
-     0.0769
+     0.0045,
+     -0.1177,
+     0.094
     ],
     "mouth": [
-     0.0087,
-     -0.0856,
-     0.0845
+     0.0046,
+     -0.1241,
+     0.0984
     ],
     "axis": [
-     0.455,
-     -0.444,
-     0.772
+     0.012,
+     -0.823,
+     0.568
     ],
-    "r": 0.0219
+    "r": 0.0322
    },
    "long_axis": [
-    -0.1035,
-    -0.8115,
-    0.5752
+    -0.0914,
+    -0.889,
+    0.4486
    ]
   }
  },
@@ -115,16 +115,16 @@
   "joints": {
    "ball": {
     "center": [
-     0.0351,
-     0.117,
-     -0.1877
+     -0.0053,
+     0.1278,
+     -0.0936
     ],
-    "r": 0.0338
+    "r": 0.021
    },
    "tip": [
-    -0.0312,
-    -0.1187,
-    0.1855
+    0.0067,
+    -0.1407,
+    0.1197
    ]
   }
  },
@@ -179,30 +179,31 @@
   "joints": {
    "ball": {
     "center": [
-     0.0436,
-     0.1375,
-     -0.0894
+     0.0736,
+     0.2476,
+     -0.1663
     ],
-    "r": 0.0691
-   }
+    "r": 0.0532
+   },
+   "sole_y": -0.2999999940075213
   }
  },
  "assembly": {
   "super-upper-arm": {
    "part": "super-upper-arm",
    "socket": "torso.shoulder_r_cup",
-   "scale": 1.8247,
+   "scale": 1.6163,
    "length_torso_units": 0.378,
    "ball_at": [
-    -0.1268,
-    0.1043,
-    -0.0966
+    -0.1449,
+    0.1061,
+    -0.0889
    ],
    "rotation": [
-    0.2978,
-    0.4167,
-    -0.1516,
-    0.8454
+    0.2313,
+    0.4414,
+    -0.1295,
+    0.8572
    ],
    "mirror_x": false,
    "seat_depth_ball_radii": 4.5
@@ -210,20 +211,21 @@
   "super-forearm": {
    "part": "super-forearm",
    "socket": "super-upper-arm.cup",
-   "scale": 1.3442,
-   "length_torso_units": 0.6,
+   "scale": 2.0765,
+   "length_torso_units": 0.712,
    "ball_at": [
-    -0.3538,
-    -0.1897,
-    -0.0873
+    -0.3215,
+    -0.2152,
+    -0.0681
    ],
    "rotation": [
-    0.4217,
-    0.4135,
-    -0.2091,
-    0.7794
+    0.2721,
+    -0.0313,
+    -0.0327,
+    0.9612
    ],
-   "mirror_x": false
+   "mirror_x": false,
+   "roll_deg": 180
   },
   "small-arm": {
    "part": "small-arm",
@@ -282,8 +284,8 @@
   "shin": {
    "part": "shin",
    "socket": "thigh.cup",
-   "scale": 0.929,
-   "length_torso_units": 0.36,
+   "scale": 0.945,
+   "length_torso_units": 0.517,
    "ball_at": [
     -0.1359,
     -0.7044,
@@ -291,17 +293,17 @@
    ],
    "rotation": [
     0,
-    0.2249,
+    0.2068,
     0,
-    0.9744
+    0.9784
    ],
    "mirror_x": false
   },
   "shin_m": {
    "part": "shin",
    "socket": "thigh_m.cup",
-   "scale": 0.929,
-   "length_torso_units": 0.36,
+   "scale": 0.945,
+   "length_torso_units": 0.517,
    "ball_at": [
     0.141,
     -0.7049,
@@ -309,9 +311,9 @@
    ],
    "rotation": [
     0,
-    -0.2249,
+    -0.2068,
     0,
-    0.9744
+    0.9784
    ],
    "mirror_x": true
   },
@@ -320,11 +322,11 @@
  "fit_torso_units": {
   "shoulder_r": {
    "cup_r": 0.044,
-   "ball_r": 0.048
+   "ball_r": 0.044
   },
   "elbow_r": {
-   "cup_r": 0.04,
-   "ball_r": 0.045
+   "cup_r": 0.052,
+   "ball_r": 0.044
   },
   "shoulder_l": {
    "cup_r": 0.041,
@@ -336,7 +338,7 @@
   },
   "knees": {
    "cup_r": 0.061,
-   "ball_r": 0.064
+   "ball_r": 0.05
   }
  }
 }

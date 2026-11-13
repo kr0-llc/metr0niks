@@ -57,3 +57,11 @@ The forearm never enters the torso in any of these poses.
 - Or shorten the upper arm's stem. This helps less: the pad overlaps the torso at rest, so it still sweeps through it on 5 to 16% of its surface.
 
 The elbow at 40° (forearm lid against the upper arm) is not measured yet.
+
+## r9 polish pass (2026-11-13)
+
+`juggernaut-super-upper-arm.glb`, `juggernaut-super-forearm.glb` and `juggernaut-shin.glb` are new meshes. Re-read their `joints` and `assembly` entries in `juggernaut.rig.json`. Their pivots and scales changed:
+- Shin: about 0.52 torso heights long, up from 0.36, so the legs and the whole boss are taller. Re-fit the 2.5-mech height.
+- Super forearm: rolled 180 degrees so the band and fist face front; the roll is already in its `rotation`.
+- Radius ratios: shoulder 1.00, elbow 0.84, knee 0.83.
+- Still dark on the back: the pad's back and side, and the forearm's back. Shader or texture notes are in the critic report.
