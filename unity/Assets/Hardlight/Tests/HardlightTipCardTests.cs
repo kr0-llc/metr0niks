@@ -17,27 +17,72 @@ namespace Hardlight.Tests
         sealed class Rig : System.IDisposable
         {
             public HlHud Hud; public Camera Cam; public Raid Raid;
-            public Rig()
+            /// nudges: false marks every training nudge seen, so a test of the card or a moment tip is not interrupted by one.
+            public Rig(bool nudges = false)
             {
-                TipSettings.ResetAll(); FirstRaidTip.Reset();
+                TipSettings.ResetAll();
+                if (!nudges) for (var id = TipId.Move; id <= TipId.NetsightCast; id++) TipSettings.MarkSeen(TipNudges.IdName(id));
                 Raid = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1, null);
                 Hud = HlHud.Create(); Hud.TipDt = 0.05f;
+                Hud.TipsFor(Raid, 0);   // as HlRunner does before it hands the first events over
                 var go = new GameObject("tip test cam"); Cam = go.AddComponent<Camera>();
                 var m = Raid.Mechs[0]; go.transform.position = new Vector3(m.X, m.Y + 12f, m.Z - 20f); go.transform.LookAt(new Vector3(m.X, m.Y, m.Z));
             }
             public void Tick(float dt = 0.1f) { for (int i = 0; i < Mathf.Max(1, Mathf.RoundToInt(dt / 0.05f)); i++) Hud.Tick(Raid, 0, Cam, Vector3.zero, false); }
             public void Settle() { for (int i = 0; i < 60; i++) Hud.Tick(Raid, 0, Cam, Vector3.zero, false); }
-            public void Dispose() { Object.DestroyImmediate(Hud.gameObject); Object.DestroyImmediate(Cam.gameObject); TipSettings.ResetAll(); FirstRaidTip.Reset(); }
+            public void Dispose() { Object.DestroyImmediate(Hud.gameObject); Object.DestroyImmediate(Cam.gameObject); TipSettings.ResetAll(); }
         }
 
         [Test]
-        public void TheFirstCard_DrawsAtDropIn_WithTipsOn()
+        public void NoCardAtDropIn_TheMoveNudgeDrawsAfterStandingStill()
         {
-            using (var rig = new Rig())
+            using (var rig = new Rig(nudges: true))
             {
                 rig.Settle();
-                Assert.IsTrue(rig.Hud.TipDrawn);
-                StringAssert.Contains("WASD", rig.Hud.TipShown);
+                Assert.IsFalse(rig.Hud.TipDrawn, "no staged first-raid card");
+                rig.Tick(TipNudges.IdleMove - 2f);   // the settle was 3 s: 9 s still in all, the nudge came at 8 s
+                Assert.IsTrue(rig.Hud.TipDrawn, "now=" + rig.Hud.TipNow + " state=" + rig.Raid.State + " enemies=" + rig.Raid.Enemies.Count); StringAssert.Contains("WASD", rig.Hud.TipShown);
+            }
+        }
+
+        [Test]
+        public void TheTraceChip_WigglesWithItsNudge_AndRestsAfter()
+        {
+            using (var rig = new Rig(nudges: true))
+            {
+                var m = rig.Raid.Mechs[0]; m.Bw.Value = 100f; m.PingCd = 0f;
+                foreach (var en in rig.Raid.Enemies) en.Alive = false;
+                TipSettings.MarkSeen(TipNudges.IdName(TipId.Netsight));   // the castable hand would bring the Netsight nudge first
+                for (int i = 0; i < 400 && rig.Hud.Wiggling != TipId.Trace; i++) { m.X += 0.2f; rig.Tick(0.05f); }
+                Assert.AreEqual(TipId.Trace, rig.Hud.Wiggling, "now=" + rig.Hud.TipNow);
+                bool moved = false;
+                for (int i = 0; i < 12; i++) { rig.Tick(0.05f); if (Mathf.Abs(rig.Hud.TraceChip.localEulerAngles.z) > 0.5f && Mathf.Abs(rig.Hud.TraceChip.localEulerAngles.z) < 359.5f) moved = true; }
+                Assert.IsTrue(moved, "a shake");
+                rig.Hud.OnEvent(new HlEvent { Type = HlEv.PowerCast, A = 0, B = (int)Power.Trace }); rig.Tick(0.05f);
+                Assert.IsNull(rig.Hud.Wiggling); Assert.AreEqual(Vector3.one * HlHud.HandScale, rig.Hud.TraceChip.localScale);
+            }
+        }
+
+        [Test]
+        public void ReducedEffects_TheNetsightHintHoldsAHighlight_WithNoMotion()
+        {
+            using (var rig = new Rig(nudges: true))
+            {
+                try
+                {
+                    FeelSettings.Reduced = true;
+                    var m = rig.Raid.Mechs[0]; m.Bw.Value = 100f; m.PingCd = 99f;
+                    foreach (var en in rig.Raid.Enemies) en.Alive = false;
+                    for (int i = 0; i < 400 && rig.Hud.Wiggling != TipId.Netsight; i++) { m.X += 0.2f; rig.Tick(0.05f); }
+                    Assert.AreEqual(TipId.Netsight, rig.Hud.Wiggling, "now=" + rig.Hud.TipNow);
+                    for (int i = 0; i < 12; i++)
+                    {
+                        rig.Tick(0.05f);
+                        Assert.AreEqual(Vector3.one, rig.Hud.NetsightHint.localScale); Assert.AreEqual(Quaternion.identity, rig.Hud.NetsightHint.localRotation);
+                    }
+                    Assert.AreEqual(TipWiggle.Highlight, rig.Hud.NetsightHint.GetComponent<UnityEngine.UI.Image>().color);
+                }
+                finally { FeelSettings.Reduced = false; }
             }
         }
 
@@ -46,10 +91,10 @@ namespace Hardlight.Tests
         {
             using (var rig = new Rig())
             {
-                TipSettings.Show = false;
-                rig.Settle(); rig.Hud.OnEvent(Ev(HlEv.WaveCleared, 1)); rig.Settle();
+                TipSettings.Show = false; int before = TipSettings.SeenSet().Count;
+                rig.Settle(); rig.Hud.OnEvent(Ev(HlEv.Overheat)); rig.Tick(TipNudges.IdleMove + 1f); rig.Settle();
                 Assert.IsFalse(rig.Hud.TipDrawn);
-                Assert.AreEqual(0, TipSettings.SeenSet().Count);
+                Assert.AreEqual(before, TipSettings.SeenSet().Count);
             }
         }
 
@@ -58,8 +103,7 @@ namespace Hardlight.Tests
         {
             using (var rig = new Rig())
             {
-                FirstRaidTip.MarkDone(); rig.Hud.TipsRestart_ForTest();      // past the cards: moment tips only
-                rig.Settle(); Assert.IsFalse(rig.Hud.TipDrawn, "no card, no moment yet");
+                rig.Settle(); Assert.IsFalse(rig.Hud.TipDrawn, "no moment yet");
                 rig.Hud.OnEvent(Ev(HlEv.Overheat)); rig.Settle();
                 Assert.IsTrue(rig.Hud.TipDrawn, "drawn; now=" + rig.Hud.TipNow); StringAssert.Contains("Heat 100", rig.Hud.TipShown);
                 for (int i = 0; i < 400; i++) rig.Tick(0.05f);   // runs out
@@ -75,7 +119,7 @@ namespace Hardlight.Tests
         {
             using (var rig = new Rig())
             {
-                rig.Settle(); Assert.IsTrue(rig.Hud.TipDrawn);
+                rig.Hud.OnEvent(Ev(HlEv.Overheat)); rig.Settle(); Assert.IsTrue(rig.Hud.TipDrawn);
                 rig.Raid.Mechs[0].InMap = true; rig.Tick();
                 Assert.IsFalse(rig.Hud.TipDrawn, "the Netsight map owns the screen");
                 rig.Raid.Mechs[0].InMap = false; rig.Settle();
@@ -131,7 +175,6 @@ namespace Hardlight.Tests
         {
             using (var rig = new Rig())
             {
-                FirstRaidTip.MarkDone(); rig.Hud.TipsRestart_ForTest();
                 rig.Tick(0.1f);
                 rig.Hud.OnEvent(Ev(HlEv.Overheat)); rig.Tick(0.2f);
                 Assert.IsTrue(rig.Hud.TipDrawn);
@@ -144,7 +187,6 @@ namespace Hardlight.Tests
         {
             using (var rig = new Rig())
             {
-                FirstRaidTip.MarkDone(); rig.Hud.TipsRestart_ForTest();
                 rig.Tick(0.1f); rig.Hud.OnEvent(Ev(HlEv.Overheat)); rig.Tick(0.2f);
                 Assert.IsTrue(rig.Hud.TipDrawn);
                 rig.Raid.Mechs[0].InMap = true; rig.Tick(10f);
@@ -158,7 +200,6 @@ namespace Hardlight.Tests
         {
             using (var rig = new Rig())
             {
-                FirstRaidTip.MarkDone(); rig.Hud.TipsRestart_ForTest();
                 rig.Tick(0.1f);
                 rig.Raid.Mechs[0].InMap = true; rig.Tick(0.1f);
                 rig.Hud.OnEvent(Ev(HlEv.Overheat)); rig.Tick(10f);
@@ -170,31 +211,30 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void AFirstRaidCard_HoldsItsClockWhileTheHudIsPaused()
+        public void ATip_HoldsItsClockWhileTheHudIsPaused()
         {
             using (var rig = new Rig())
             {
-                rig.Tick(0.2f); Assert.IsTrue(rig.Hud.TipDrawn);
+                rig.Hud.OnEvent(Ev(HlEv.Overheat)); rig.Tick(0.2f); Assert.IsTrue(rig.Hud.TipDrawn);
                 rig.Hud.KeysLive = false; rig.Tick(30f);
                 Assert.IsTrue(rig.Hud.TipDrawn, "paused with the card up: still there");
-                Assert.AreEqual(TipId.Move, rig.Hud.Tips.CurrentId);
-                rig.Hud.KeysLive = true; rig.Tick(9f);
-                Assert.IsNull(rig.Hud.Tips.CurrentId, "its 8 s run once the HUD is live");
+                Assert.AreEqual(TipId.Overheat, rig.Hud.Tips.CurrentId);
+                rig.Hud.KeysLive = true; rig.Tick(TipNudges.MomentSeconds + 0.5f);
+                Assert.IsNull(rig.Hud.Tips.CurrentId, "its seconds run once the HUD is live");
             }
         }
 
         [Test]
-        public void ANewRaid_GetsItsOwnSequence_BeforeItsFirstEvent()
+        public void ANewRaid_GetsItsOwnNudges_BeforeItsFirstEvent()
         {
             using (var rig = new Rig())
             {
-                FirstRaidTip.MarkDone(); rig.Hud.TipsRestart_ForTest();
                 rig.Tick(0.1f); var old = rig.Hud.Tips;
                 var next = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1, null);
                 rig.Hud.TipsFor(next, 0);
                 Assert.AreNotSame(old, rig.Hud.Tips);
                 rig.Hud.OnEvent(Ev(HlEv.Overheat));
-                StringAssert.Contains("Heat 100", rig.Hud.TipNow, "the event reached the new raid's sequence at once");
+                StringAssert.Contains("Heat 100", rig.Hud.TipNow, "the event reached the new raid's nudges at once");
             }
         }
 
@@ -203,9 +243,9 @@ namespace Hardlight.Tests
         {
             using (var rig = new Rig())
             {
-                FirstRaidTip.MarkDone(); rig.Hud.TipsRestart_ForTest();
                 rig.Tick(0.1f); rig.Hud.OnEvent(Ev(HlEv.Overheat)); rig.Tick(0.2f);
-                rig.Tick(8f); Assert.IsNull(rig.Hud.Tips.CurrentId);
+                rig.Tick(8f + TipNudges.Gap); Assert.IsNull(rig.Hud.Tips.CurrentId);
+                rig.Raid.Mechs[0].X += 5f; rig.Tick(0.1f);   // the pilot walks: the reset brings back the nudges, but never one for a feature used
                 TipSettings.ResetSeen(); rig.Tick(0.1f);
                 rig.Hud.OnEvent(Ev(HlEv.Overheat)); rig.Tick(0.2f);
                 Assert.IsNull(rig.Hud.Tips.CurrentId, "this raid's trigger is spent");
@@ -282,7 +322,7 @@ namespace Hardlight.Tests
                 try
                 {
                     FeelSettings.Reduced = false;
-                    rig.Tick(0.1f);
+                    rig.Hud.OnEvent(Ev(HlEv.Overheat)); rig.Tick(0.1f);
                     Assert.IsTrue(rig.Hud.TipDrawn);
                     rig.Settle();
                     Assert.AreEqual(rig.Hud.TipShown, rig.Hud.TipText, "typing finished");
@@ -343,7 +383,7 @@ namespace Hardlight.Tests
                 try
                 {
                     FeelSettings.Reduced = true;
-                    rig.Tick(0.05f);
+                    rig.Hud.OnEvent(Ev(HlEv.Overheat)); rig.Tick(0.05f);
                     Assert.IsTrue(rig.Hud.TipDrawn);
                     Assert.AreEqual(rig.Hud.TipShown, rig.Hud.TipText, "full text at once");
                 }

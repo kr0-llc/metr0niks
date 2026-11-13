@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace Hardlight.Runtime.Ui
 {
-    // Workstream C1: the card that draws TipSequence.Current. The timing (TipCardState) and the placement (TipCard.Place) are plain and tested;
+    // Workstream C1: the card that draws TipNudges.Current. The timing (TipCardState) and the placement (TipCard.Place) are plain and tested;
     // the HUD builds the rect, the text and a CanvasGroup and hands them in. View only: reads the tip, never the sim.
     //
     // Feel: a late-90s console text box in the Hardlight palette. A cyan scanline draws across, the box opens, the text types on with a

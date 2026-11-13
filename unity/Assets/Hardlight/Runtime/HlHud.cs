@@ -190,7 +190,7 @@ namespace Hardlight.Runtime
             np.gameObject.SetActive(false);
             for (int i = 0; i < Loadout.HandSize; i++) handCard[i].gameObject.SetActive(false);
             var hint = Img(combatRoot, "NetHint", panel, paper, new Vector2(0, HandY), new Vector2(250, 52), new Vector2(0.5f, 0));
-            hintRoot = hint.rectTransform;
+            hintRoot = hint.rectTransform; hintImg = hint; paperTint = paper;
             netPip = Img(hint.rectTransform, "Pip", Hardlight.Runtime.Ui.NetsightArt.Disc(), PInk.Hex("a39d93"), new Vector2(26, 0), new Vector2(22, 22), new Vector2(0, 0.5f));
             { var t = Label(hint.rectTransform, "TAB NETSIGHT", letter, 26, PInk.Ink0, Vector2.zero, 0f); t.rectTransform.sizeDelta = new Vector2(200, 44); t.rectTransform.anchoredPosition = new Vector2(20, 0); }
             wave = Label(combatRoot, "", shout, 52, paper, Vector2.zero, 3f);
@@ -294,7 +294,7 @@ namespace Hardlight.Runtime
                 case HlEv.JetDenied: if (e.B == 4) break; Toast(e.B == 2 ? "Overheated: no jets" : e.B == 1 ? $"Jets cooling: {e.V:0.0} s" : "Jets spent: land first"); refuseFlash = 1f; break;
                 case HlEv.TickBoom: if (!Hardlight.Runtime.Feel.FeelSettings.Reduced) refuseFlash = 1f; break;       // the blast flashes the heat bar
                 case HlEv.BeamOff: if (e.B == 1) Toast("Beam dry: recharging"); break;
-                case HlEv.Extracted: FirstRaidTip.MarkDone(); if (e.B > 0) Toast(HlGame.CubesLostLine(e.B)); break;
+                case HlEv.Extracted: if (e.B > 0) Toast(HlGame.CubesLostLine(e.B)); break;
                 case HlEv.Activated: holdFlash = 1f; break;                       // the ring flashes white as the boss comes
                 case HlEv.ChargeStart: tips?.ZoneChargeStarted(); stripPop = 1f; break;
                 case HlEv.ExtractOpen: stripPop = 1f; break;
@@ -559,7 +559,7 @@ namespace Hardlight.Runtime
                 rt.anchoredPosition = new Vector2((i - 1) * HandStep + sh, HandY);
                 rt.localScale = Vector3.one * HandScale * (1f + 0.12f * handPop[i] + 0.03f * bwPulse);
             }
-            { bool any = false; for (int i = 0; i < Loadout.HandSize; i++) if (hand[i] != 0 && bwv + 1e-4f >= Bandwidth.Cost((Power)hand[i], m.Loadout.NetMkOf(hand[i]), m.Stats.Uplink)) any = true; netPip.color = any ? PInk.Pink : PInk.Hex("a39d93"); netPip.rectTransform.localScale = Vector3.one * (any ? 1f + 0.15f * Mathf.Sin(Time.unscaledTime * 6f) : 1f); }
+            { bool any = false; for (int i = 0; i < Loadout.HandSize; i++) if (hand[i] != 0 && bwv + 1e-4f >= Bandwidth.Cost((Power)hand[i], m.Loadout.NetMkOf(hand[i]), m.Stats.Uplink)) any = true; tipCanCast = any; netPip.color = any ? PInk.Pink : PInk.Hex("a39d93"); netPip.rectTransform.localScale = Vector3.one * (any ? 1f + 0.15f * Mathf.Sin(Time.unscaledTime * 6f) : 1f); }
             // "next cast in": the cheapest card still short, how many points it needs and what that is in kills (a drone gives BwDrone, a walker BwWalker, a Perfect BwPerfect)
             int nextKey = nextI < 0 ? -1 : nextI * 1000 + Mathf.CeilToInt(nextNeed);
             if (nextKey != shownNext)
@@ -594,6 +594,7 @@ namespace Hardlight.Runtime
                     abilRoot.GetComponent<Image>().color = ready ? CardReady : CardIdle;
                 }
             }
+            TickWiggle(TipDt >= 0 ? TipDt : dt);
             bool open = !Street(m);
             StreetShown = !open;
             SetShown(p1Root, !open); SetShown(scrapRoot, !open); SetShown(hintRoot, !open); SetShown(pingRoot, !open); SetShown(arrowsRoot, !open);
@@ -602,25 +603,32 @@ namespace Hardlight.Runtime
             if (Partner != null) Partner.Tick(r, idx, cam);
         }
 
-        // ---- first-raid tips (workstream C1): TipSequence decides, TipCard draws under the crosshair, hidden while the map is open
-        TipSequence tips; Raid tipRaid; Ui.TipCard tipCard; Vector3 tipLast; bool tipLastSet, tipMapWas; readonly List<Vector3> tipEnemies = new List<Vector3>(); int tipFrame, tipResets; bool tipEliteNow;
-        public string TipNow => tips?.Current;                     // tests: what the sequence says now
+        // ---- training nudges and moment tips (GDD-D106): TipNudges decides, TipCard draws under the crosshair, hidden while the map is open
+        // (except the Netsight-cast nudge, which is about the map); the Trace chip or the Netsight hint wiggles while its nudge is drawn
+        TipNudges tips; Raid tipRaid; Ui.TipCard tipCard; Vector3 tipLast; bool tipLastSet; readonly List<Vector3> tipEnemies = new List<Vector3>(); int tipFrame, tipResets;
+        bool tipCanCast, tipEnemyInView; Image hintImg; Color paperTint; float wiggleT; TipId? wiggleWas;
+        public string TipNow => tips?.Current;                     // tests: what the nudges say now
         public bool TipDrawn => tipCard != null && tipCard.Visible;
         public string TipShown => tipCard?.Shown;
         public string TipText => tipCard?.TextShown;        // what the card draws right now (a typed prefix while the text types on)
-        public TipSequence Tips => tips;
+        public TipNudges Tips => tips;
         public float TipDt = -1;                                     // tests: a fixed frame time for the tip clock (EditMode has no deltaTime)
-        public void TipsRestart_ForTest() { tipRaid = null; }   // tests: build the sequence again with the settings as they are now
+        public void TipsRestart_ForTest() { tipRaid = null; }   // tests: build the nudges again with the settings as they are now
+        /// Tests: the HUD element wiggling now (null none) and its current scale and tilt.
+        public TipId? Wiggling => wiggleWas;
+        public RectTransform TraceChip => pingRoot;
+        public RectTransform NetsightHint => hintRoot;
 
-        /// The runner calls this before it hands a Step's events to OnEvent: a new Raid gets its own sequence before its first event.
+        /// The runner calls this before it hands a Step's events to OnEvent: a new Raid gets its own nudges before its first event.
         public void TipsFor(Raid r, int idx)
         {
             if (ReferenceEquals(r, tipRaid) || r == null || r.Mechs.Count == 0) return;
-            tipRaid = r; tips = new TipSequence(r.Mechs[Mathf.Clamp(idx, 0, r.Mechs.Count - 1)].Loadout, idx, TipSettings.Show, !FirstRaidTip.RaidStarted(), TipSettings.SeenSet(), TipSettings.MarkSeen);
-            tipLastSet = false; tipMapWas = false; tipResets = TipSettings.ResetCount;
+            tipRaid = r; tips = new TipNudges(r.Mechs[Mathf.Clamp(idx, 0, r.Mechs.Count - 1)].Loadout, idx, TipSettings.Show, TipSettings.SeenSet(), TipSettings.MarkSeen);
+            tipLastSet = false; tipResets = TipSettings.ResetCount;
         }
 
-        const int TipEnemyEvery = 4, TipEliteEvery = 10;      // frames between the projections (a card or an unseen Elite tip is all they serve)
+        const int TipEnemyEvery = 4, TipEliteEvery = 10, TipViewEvery = 10;      // frames between the projections
+        const float TipViewRange = 140f;                                         // an enemy further than this is not "seen"
 
         void TickTips(Raid r, Mech m, int idx, Camera cam, float dt)
         {
@@ -630,26 +638,62 @@ namespace Hardlight.Runtime
             bool playing = r.State == RaidState.Playing;
             { var kb = Keyboard.current; if (kb != null && kb.hKey.wasPressedThisFrame) tips.Hide(); }   // H hides the tips for the rest of the raid
             tipFrame++;
-            if (playing)
+            var now = new Vector3(m.X, 0, m.Z);
+            float moved = tipLastSet && playing ? (now - tipLast).magnitude : 0f;
+            tipLast = now; tipLastSet = true;
+            if (playing && tipFrame % TipViewEvery == 0) tipEnemyInView = EnemyInView(r, m, cam);
+            float traceCost = Bandwidth.Cost(Power.Trace, m.Loadout.NetMkOf((int)Power.Trace), m.Stats.Uplink);
+            var view = new NudgeView
             {
-                var now = new Vector3(m.X, 0, m.Z);
-                if (tipLastSet) tips.Moved((now - tipLast).magnitude);
-                tipLast = now; tipLastSet = true;
-                if (m.InMap && !tipMapWas) tips.NetsightOpened();
-                tips.AtPoint(ExtractHud.HoldShown(r, m));
-                if (!m.InMap && !tips.CurrentIsCard && tips.NeedsElite && tipFrame % TipEliteEvery == 0 && EliteInView(r, cam)) tips.EliteSeen();
-            }
-            tipMapWas = m.InMap;
-            string cur = tips.Enabled && playing && !m.InMap ? tips.Current : null;
+                Playing = playing && KeysLive, InMap = m.InMap, Moved = moved, EnemyInView = tipEnemyInView,
+                TraceReady = m.PingCd <= 0 && m.Bw.Value + 1e-4f >= traceCost, CanCast = tipCanCast, Beaming = m.Beaming,
+            };
+            tips.Observe(view, KeysLive ? dt : 0f);
+            if (playing && !m.InMap && tips.CurrentId == null && tips.NeedsElite && tipFrame % TipEliteEvery == 0 && EliteInView(r, cam)) tips.EliteSeen();
+            bool inMapOk = !m.InMap || tips.ShowsInMap;
+            string cur = tips.Enabled && playing && inMapOk ? tips.Current : null;
             if (cur != null && tipFrame % TipEnemyEvery == 0) CollectEnemyPoints(r, cam);
             else if (cur == null && tipEnemies.Count > 0) tipEnemies.Clear();
             var cross = crosshair.anchoredPosition;
             float floorY = -((RectTransform)transform).rect.height * 0.5f + HudBottom * 0.5f + Ui.TipCard.Height * 0.5f;
-            if (tipCard.Tick(cur, !tips.Enabled || tips.Hidden || m.InMap || !playing, dt, cross, tipEnemies, floorY, Feel.FeelSettings.Reduced)) Feel.UiSfx.Play(Feel.Sfx.TipChime);
+            if (tipCard.Tick(cur, !tips.Enabled || tips.Hidden || !inMapOk || !playing, dt, cross, tipEnemies, floorY, Feel.FeelSettings.Reduced)) Feel.UiSfx.Play(Feel.Sfx.TipChime);
             // the clock and the once-per-device mark run only while the card is on screen (not behind the map, a pause or an enemy)
             bool drawn = tipCard.Visible;
             if (drawn) tips.ConfirmShown();
             tips.Tick(drawn && KeysLive ? dt : 0f);
+        }
+
+        // The Trace chip or the Netsight hint wiggles while its nudge is drawn: a short shake and pulse every Ui.TipWiggle.Period; with reduced
+        // effects it holds a steady pink highlight instead. Runs after the chip blocks have set their colours this frame.
+        void TickWiggle(float dt)
+        {
+            TipId? want = TipDrawn && tips != null ? tips.Wiggle : null;
+            if (want != wiggleWas)
+            {
+                if (wiggleWas == TipId.Trace) { pingRoot.localScale = Vector3.one * HandScale; pingRoot.localRotation = Quaternion.identity; }
+                if (wiggleWas == TipId.Netsight) { hintRoot.localScale = Vector3.one; hintRoot.localRotation = Quaternion.identity; hintImg.color = paperTint; }
+                wiggleWas = want; wiggleT = 0f;
+            }
+            if (!want.HasValue) return;
+            wiggleT += dt;
+            bool reduced = Feel.FeelSettings.Reduced;
+            var rt = want == TipId.Trace ? pingRoot : hintRoot; float baseScale = want == TipId.Trace ? HandScale : 1f;
+            rt.localScale = Vector3.one * baseScale * Ui.TipWiggle.Scale(wiggleT, reduced);
+            rt.localRotation = Quaternion.Euler(0f, 0f, Ui.TipWiggle.Angle(wiggleT, reduced));
+            if (reduced) { var img = want == TipId.Trace ? pingCard : hintImg; img.color = Ui.TipWiggle.Highlight; }
+        }
+
+        // A live enemy on screen and in range of the local mech (the "seen an enemy" of the Trace and fire nudges).
+        static bool EnemyInView(Raid r, Mech m, Camera cam)
+        {
+            foreach (var en in r.Enemies)
+            {
+                if (!en.Alive || en.Dropping) continue;
+                float dx = en.X - m.X, dz = en.Z - m.Z; if (dx * dx + dz * dz > TipViewRange * TipViewRange) continue;
+                var v = cam.WorldToViewportPoint(new Vector3(en.X, en.Y + en.H * 0.5f, en.Z));
+                if (v.z > 0 && v.x > 0f && v.x < 1f && v.y > 0f && v.y < 1f) return true;
+            }
+            return false;
         }
 
         static bool EliteInView(Raid r, Camera cam)

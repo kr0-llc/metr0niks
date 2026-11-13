@@ -58,7 +58,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(5f, b.Add(HlTune.BwPerfect), 1e-4f); Assert.AreEqual(HlTune.BandwidthMax, b.Value);
         }
 
-        static readonly string[] Scanned = { "Runtime/Ui", "Runtime/Garage", "Runtime/Feel", "Runtime/HlHud.cs", "Runtime/NetsightView.cs", "Runtime/Flags", "Runtime/FirstRaidTip.cs", "Dev/DevConsole.cs" };
+        static readonly string[] Scanned = { "Runtime/Ui", "Runtime/Garage", "Runtime/Feel", "Runtime/HlHud.cs", "Runtime/NetsightView.cs", "Runtime/Flags", "Runtime/FirstRaidTip.cs", "Runtime/TipNudges.cs", "Dev/DevConsole.cs" };
         // The only places "Ping" may appear in player text: the middle-click marker, by exact phrase.
         static readonly string[] MarkerPhrases = { "<b>MIDDLE</b> ping", "PING  ·  middle click", "Middle click drops a Ping" };
 

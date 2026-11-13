@@ -1,0 +1,201 @@
+using System.Collections.Generic;
+using Hardlight.Sim;
+using Metr0niks.Core;
+
+namespace Hardlight.Runtime
+{
+    public enum TipId { Move, JumpDash, Fire, Heavy, Trace, Netsight, NetsightCast, Overheat, Elite, Crate, Boss, ZoneCharge }
+
+    /// What the HUD reads from the sim for the nudges each frame (view side; nothing here writes the sim).
+    public struct NudgeView
+    {
+        public bool Playing;      // the raid is running and the keys are live (not paused, not held)
+        public bool InMap;        // the local pilot has Netsight open
+        public float Moved;       // metres the local mech moved this frame
+        public bool EnemyInView;  // a live enemy is on screen
+        public bool TraceReady;   // Trace (R) is off cooldown and the meter covers it
+        public bool CanCast;      // the meter covers at least one power in the hand
+        public bool Beaming;      // the plasma cutter is burning (its heavy has no Heavy event)
+    }
+
+    // Training nudges (GDD-D106, kr0 2026-11-13: "let the user explore features and if they haven't used them or there is a specific
+    // scenario then we can gently nudge them"). No staged first-raid cards: each nudge waits for the player to leave a feature unused
+    // for a while in the moment it would help, shows once per device, one at a time, never while the pilot is taking damage, and is
+    // dropped for good once the feature is used. The moment tips (first overheat, Elite, crate, boss, zone charge) share the one slot.
+    // Engine-free: the HUD owns the clock, the persistence (TipSettings) and the drawing (Ui.TipCard), and wiggles the Trace chip and the
+    // Netsight hint while their nudge is up.
+    public sealed class TipNudges
+    {
+        // start values (named so tuning is one line)
+        public const float IdleMove = 8f;            // standing still this long at the start: the move nudge
+        public const float MoveMetres = 3f;          // walked this far: the player can move
+        public const float JumpDashAfter = 25f;      // seconds of play without a jet or a dash
+        public const float FireAfter = 8f;           // seconds with an enemy in view and no shot
+        public const float HeavyAfter = 12f;         // seconds with an enemy in view and no heavy
+        public const float TraceAfter = 10f;         // seconds with no enemy in view, Trace ready and never cast
+        public const float NetsightAfter = 8f;       // seconds with a castable hand power and Netsight never opened
+        public const float NetsightCastAfter = 6f;   // seconds inside Netsight with a castable power and no cast
+        public const float HurtQuiet = 3f;           // no new tip this long after the pilot is hit
+        public const float Gap = 4f;                 // between two tips
+        public const float NudgeSeconds = 5f, MomentSeconds = 6f;
+
+        static readonly string[] Names = { "move", "jumpdash", "fire", "heavy", "trace", "netsight", "netsightcast", "overheat", "elite", "crate", "boss", "zonecharge" };
+        public static string IdName(TipId id) => Names[(int)id];
+        public static bool IsNudge(TipId id) => id <= TipId.NetsightCast;
+        const int Count = 12;
+
+        readonly int me; readonly bool canDash, hasHeavy; readonly string moveText, fireText, heavyText, jetDashText, jetText, dashText;
+        readonly HashSet<string> seen; readonly System.Action<string> markSeen;
+        readonly bool[] used = new bool[Count], triggered = new bool[Count];
+        readonly Queue<TipId> moments = new Queue<TipId>(8);
+        float idle, played, enemyT, quietT, bwT, mapT, hurtT, gapT, left, moved;
+        bool jetted, dashed, wasInMap, confirmed;
+        TipId? current;
+
+        public bool Enabled = true, Hidden;
+        public TipId? CurrentId => Hidden || !Enabled ? null : current;
+        public string Current => CurrentId.HasValue ? TextOf(current.Value) : null;
+        /// True while the Elite moment tip can still happen: the HUD looks for an Elite in view only then.
+        public bool NeedsElite => Enabled && !Hidden && !triggered[(int)TipId.Elite] && !seen.Contains(IdName(TipId.Elite));
+        /// The Netsight-cast nudge is the one tip drawn over the map.
+        public bool ShowsInMap => CurrentId == TipId.NetsightCast;
+        /// The HUD element to wiggle while the current tip is drawn: Trace's R chip or the Netsight hint.
+        public TipId? Wiggle => CurrentId == TipId.Trace || CurrentId == TipId.Netsight ? CurrentId : null;
+
+        public TipNudges(Loadout loadout, int localMech = 0, bool enabled = true, ICollection<string> seen = null, System.Action<string> markSeen = null)
+        {
+            me = localMech; Enabled = enabled;
+            this.seen = seen != null ? new HashSet<string>(seen) : new HashSet<string>(); this.markSeen = markSeen;
+            var legs = loadout == null ? null : Parts.Get(loadout.Fitted[(int)Slot.Legs]);
+            var gun = loadout == null ? null : Parts.Get(loadout.Fitted[(int)Slot.ArmR]);
+            var heavy = loadout == null ? null : Parts.Get(loadout.Fitted[(int)Slot.ArmL]);
+            canDash = ControlsLine.Dashes(legs); hasHeavy = loadout == null || heavy != null;
+            moveText = "WASD: walk  ·  mouse: aim";
+            jetDashText = "SPACE: jets  ·  SHIFT: dash"; jetText = "SPACE: jump jets"; dashText = "SHIFT: dash";
+            fireText = "LMB: fire" + (gun != null ? " (" + gun.Name + ")" : "");
+            heavyText = heavy == null ? "" : heavy.Heavy == HeavyKind.Plasma ? "RMB: hold to cut (" + heavy.Name + ")" : "RMB: hold, let go on the ring (" + heavy.Name + ")";
+        }
+
+        public string TextOf(TipId id)
+        {
+            switch (id)
+            {
+                case TipId.Move: return moveText;
+                case TipId.JumpDash: return !jetted && !dashed ? jetDashText : !jetted ? jetText : dashText;
+                case TipId.Fire: return fireText;
+                case TipId.Heavy: return heavyText;
+                case TipId.Trace: return "R: Trace shows every enemy near you";
+                case TipId.Netsight: return "Bandwidth ready. TAB opens Netsight";
+                case TipId.NetsightCast: return "1 to 3 cast a power from your hand";
+                case TipId.Overheat: return "Heat 100: locked 3 s. Ease off the trigger";
+                case TipId.Elite: return "Gold trim: an Elite. It may carry a crate";
+                case TipId.Crate: return "The Elite dropped a crate: walk into it";
+                case TipId.Boss: return "A boss. Aim for the glowing weak points";
+                case TipId.ZoneCharge: return TipText.ZoneChargeTip;
+            }
+            return "";
+        }
+
+        // ---- feeds: the HUD calls these
+
+        public void EliteSeen() => Moment(TipId.Elite);
+        public void ZoneChargeStarted() => Moment(TipId.ZoneCharge);
+
+        public void Feed(in HlEvent e)
+        {
+            switch (e.Type)
+            {
+                case HlEv.Dash: if (e.A == me) { dashed = true; JumpDashCheck(); } break;
+                case HlEv.Jet: if (e.A == me) { jetted = true; JumpDashCheck(); } break;
+                case HlEv.Shot: if (e.A == me) Use(TipId.Fire); break;
+                case HlEv.Heavy: case HlEv.RingStart: if (e.A == me) Use(TipId.Heavy); break;
+                case HlEv.PowerCast: if (e.A == me) Use(e.B == (int)Power.Trace ? TipId.Trace : TipId.NetsightCast); break;
+                case HlEv.MechHit: if (e.A == me) hurtT = HurtQuiet; break;
+                case HlEv.EnemySpawn: if (e.B == (int)EnemyKind.Boss) Moment(TipId.Boss); break;
+                case HlEv.Overheat: if (e.A == me) Moment(TipId.Overheat); break;
+                case HlEv.CrateDropped: Moment(TipId.Crate); break;
+            }
+        }
+
+        /// The nudge clocks: dt of play, with what the HUD sees this frame. No allocation.
+        public void Observe(in NudgeView v, float dt)
+        {
+            if (hurtT > 0) hurtT -= dt;
+            if (!current.HasValue && gapT > 0) gapT -= dt;
+            if (v.InMap && !wasInMap) Use(TipId.Netsight);
+            wasInMap = v.InMap;
+            if (v.Beaming) Use(TipId.Heavy);
+            moved += v.Moved; if (moved >= MoveMetres) Use(TipId.Move);
+            if (!v.Playing) return;
+            played += dt;
+            idle = v.Moved > 0.01f ? 0f : idle + dt;
+            enemyT = v.EnemyInView ? enemyT + dt : 0f;
+            quietT = v.EnemyInView || !v.TraceReady ? 0f : quietT + dt;
+            bwT = v.CanCast && !v.InMap ? bwT + dt : 0f;
+            mapT = v.CanCast && v.InMap ? mapT + dt : 0f;
+            // a nudge on screen whose moment has passed goes (the map closed under the cast nudge)
+            if (current == TipId.NetsightCast && !v.InMap) End();
+            if (current.HasValue || !Enabled || Hidden || hurtT > 0 || gapT > 0) return;
+            if (moments.Count > 0) { Show(moments.Dequeue(), MomentSeconds); return; }
+            if (v.InMap) { if (mapT >= NetsightCastAfter) Offer(TipId.NetsightCast); return; }
+            if (idle >= IdleMove) Offer(TipId.Move);
+            else if (enemyT >= FireAfter && Offer(TipId.Fire)) { }
+            else if (hasHeavy && enemyT >= HeavyAfter && Offer(TipId.Heavy)) { }
+            else if (canDash && played >= JumpDashAfter && Offer(TipId.JumpDash)) { }
+            else if (quietT >= TraceAfter && Offer(TipId.Trace)) { }
+            else if (bwT >= NetsightAfter) Offer(TipId.Netsight);
+        }
+
+        /// The display clock: runs only while the card is on screen.
+        public void Tick(float dt)
+        {
+            if (current.HasValue && Enabled && !Hidden) { left -= dt; if (left <= 0) End(); }
+        }
+
+        /// The HUD calls this once it has drawn the current tip: it is marked seen only now, never while it sat behind the map.
+        public void ConfirmShown()
+        {
+            if (!current.HasValue || confirmed || Hidden || !Enabled) return;
+            confirmed = true; Mark(current.Value);
+        }
+
+        /// "Reset tips" in the pause: the tips seen so far can show again, in the raid that is running too (a moment already spent this raid stays spent).
+        public void ResetSeen() => seen.Clear();
+
+        /// H hides the tips for the rest of the raid.
+        public void Hide() { Hidden = true; current = null; moments.Clear(); }
+
+        // ---- internals
+
+        bool Offer(TipId id)
+        {
+            if (used[(int)id] || seen.Contains(IdName(id))) return false;
+            Show(id, NudgeSeconds); return true;
+        }
+
+        void Show(TipId id, float seconds) { current = id; left = seconds; confirmed = false; }
+
+        void Moment(TipId id)
+        {
+            if (!Enabled || Hidden || triggered[(int)id]) return;
+            triggered[(int)id] = true;
+            if (seen.Contains(IdName(id))) return;
+            if (!current.HasValue && hurtT <= 0 && gapT <= 0) Show(id, MomentSeconds); else moments.Enqueue(id);
+        }
+
+        // The player used the feature: its nudge never comes (on this device), and goes now if it is up.
+        void Use(TipId id)
+        {
+            if (used[(int)id]) return;
+            used[(int)id] = true;
+            if (Enabled) Mark(id);
+            if (current == id) End();
+        }
+
+        void JumpDashCheck() { if (jetted && (dashed || !canDash)) Use(TipId.JumpDash); }
+
+        void Mark(TipId id) { var n = IdName(id); if (seen.Add(n)) markSeen?.Invoke(n); }
+
+        void End() { current = null; gapT = Gap; }
+    }
+}

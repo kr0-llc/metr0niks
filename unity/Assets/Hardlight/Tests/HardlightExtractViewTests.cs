@@ -373,7 +373,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheHud_ShowsTheZoneTip_WhenTheChargeStarts()
         {
-            TipSettings.ResetAll(); FirstRaidTip.MarkDone();
+            TipSettings.ResetAll();
             try
             {
                 var r = Charging(1, 0f); ToPoint(r, 0);
@@ -384,7 +384,7 @@ namespace Hardlight.Tests
                     Assert.AreEqual("Stay in the ring to charge it", rig.Hud.TipNow);
                 }
             }
-            finally { FirstRaidTip.Reset(); TipSettings.ResetAll(); }
+            finally { TipSettings.ResetAll(); }
         }
     }
 }
