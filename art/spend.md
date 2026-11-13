@@ -26,3 +26,5 @@ Weeks run Monday to Sunday (UTC). To go over the cap, kr0 says so in the thread 
 | 2026-11-13 | Create Juggernaut concept art and model | ASSET-049 | Tripo P2 | 720 | kr0-ok: same top-up go. Tick hull (twice, first retired) and leg |
 | 2026-11-13 | Create Juggernaut concept art and model | ASSET-048 | Gemini 3.1 | 156 | kr0-ok: desk fix mark 2026-11-13 "think pivot and socket joints ... use critic to review the joints" on the top-up go. Joint redraws r3 to r6 (12 images) |
 | 2026-11-13 | Create Juggernaut concept art and model | ASSET-048 | Tripo P2 | 1200 | kr0-ok: same fix mark. Five v2 part meshes at 240 each |
+| 2026-11-13 | Create Juggernaut concept art and model | ASSET-048 | Gemini 3.1 | 54 | kr0-ok: thread 2026-11-13 "i've bought more credits. continue with your work." Super arm r7 and r8 refs (4 images) |
+| 2026-11-13 | Create Juggernaut concept art and model | ASSET-048 | Tripo P2 | 480 | kr0-ok: same. Super arm r8 meshes (2) |

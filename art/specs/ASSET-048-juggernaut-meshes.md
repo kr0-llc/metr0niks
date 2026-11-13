@@ -59,8 +59,11 @@ kr0 marked v1 fix: "the parts and style are looking good. however, the parts don
 | r5 refs (3) | 2026-11-13 | Gemini 3.1 1K | upper arm asset_5i6eKD39X2zpcZoZEGfKbPjB, forearm asset_DiC5hy1WDfHNWBzpSwhcp7HU, thigh asset_gyPBhTsE3yYAjTZURSCXQxgx | 39 | Upper arm kept (ball on a stem clear of the pad) |
 | r6 refs (2) | 2026-11-13 | Gemini 3.1 1K | forearm asset_Xev7EondjGhKGSiJJuZ3AMxf, thigh asset_WPYSiivphVKeJDfuyYVw7wdD | 26 | Both kept (forearm ball halved; thigh tube remains) |
 | v2 meshes (5) | 2026-11-13 | Tripo P2 | torso asset_BgHN6z6wDjoJnHGK3gDERc3J, upper arm asset_fwpa9YCrxPnj3bNGzaD93KhZ, forearm asset_5nD1FfoWdgygDNZQ7U4fk1SF, small arm asset_aquQHBhASSSvFwxFQFaADYPn, thigh asset_1TWtt9gPYcHhH7noi3ZLR8EA | 1,200 | Shin kept from v1. Balls and cups measured from the geometry, each ball seated in its cup (`juggernaut.rig.json`, `fit/`) |
+| r7 refs (2) | 2026-11-13 | Gemini 3.1 1K, canon crops as reference (front asset_PQRYY96rNgWxtoLd4uBS6NLW, side asset_JCXTai129txPbmUencWLk8JB) | upper arm asset_KSw4n6RtXLFzjHqFVXWUcmmb, forearm asset_fZu28RZir9ABayXjLU6WAR9s | 28 | Canon gap from `juggernaut-vs-canon.jpg`. Upper arm pad too small; forearm had a cup on top (breaks the joint rule) |
+| r8 refs (2) | 2026-11-13 | Gemini 3.1 1K, edits of r7 | upper arm asset_koWCBezfSB5bE7a5bB62Hk8i, forearm asset_bqfw556SjT76jhF79h5WegTo | 26 | Both passed the critic on look and joints |
+| r8 meshes (2) | 2026-11-13 | Tripo P2 | upper arm asset_5jgjaLghh589ae4Jp9BySAsT, forearm asset_wiZR5qi39Enn4tGjPXRMMTRz | 480 | Kept over v2 (critic: closer to canon, pad over the shoulder, arm attached). Shoulder ball seated 4.5 radii deep. v2 super arm in `_retired/v2/` |
 
-v2 total 1,356 CU. Critic: `feedback/synthetic/critic/2026-11-13-asset-048-joints.md` (refs, two redraw rounds, then the assembled joints: none fail; hips and the left shoulder fixed by scale and seat; elbow and knee ranges must stay small). Previews: `juggernaut-assembled-preview.jpg` (whole body) and `juggernaut-joints-preview.jpg` (each joint with only its two parts).
+v2 total 1,356 CU; the r8 super arm 534 CU more. Critic: `feedback/synthetic/critic/2026-11-13-asset-048-joints.md` (refs, two redraw rounds, then the assembled joints: none fail; hips and the left shoulder fixed by scale and seat; elbow and knee ranges must stay small). Previews: `juggernaut-assembled-preview.jpg` (whole body) and `juggernaut-joints-preview.jpg` (each joint with only its two parts).
 
 ## kr0's marks
 
