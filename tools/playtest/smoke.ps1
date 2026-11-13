@@ -1,3 +1,4 @@
+# Ubuntu equivalent: tools/playtest/smoke.sh (Hardlight only; runs the Linux build).
 # Runs two copies of the Windows net test on this PC, a host and a guest on autopilot, and checks they connect.
 #   powershell -File tools/playtest/smoke.ps1                   # online: Relay join code (needs internet)
 #   powershell -File tools/playtest/smoke.ps1 -Lan              # LAN: direct to 127.0.0.1, no cloud needed

@@ -1,3 +1,4 @@
+# Ubuntu equivalent: tools/playtest/build.sh (same flags as --only/--dev/--preflight/--smoke/--push).
 # Builds the Metr0niks two-player net test for people without the Unity Editor.
 #   powershell -File tools/playtest/build.ps1              # Windows zip and WebGL folder
 #   powershell -File tools/playtest/build.ps1 -Only win    # just Windows

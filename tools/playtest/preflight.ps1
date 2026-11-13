@@ -1,3 +1,4 @@
+# Ubuntu equivalent: tools/playtest/preflight.sh (runs the Linux build; same budgets and report).
 # Pre-itch preflight: deterministic go/no-go checks on a built Hardlight Raid, run before every itch.io push or on demand.
 #   powershell -File tools/playtest/preflight.ps1                       # the default Windows build in unity/Builds/Hardlight-Win64
 #   powershell -File tools/playtest/preflight.ps1 -Exe PATH\Metr0niks-Hardlight.exe

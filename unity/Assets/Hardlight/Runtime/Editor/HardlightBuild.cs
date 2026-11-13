@@ -28,6 +28,7 @@ namespace Hardlight.Runtime
         }
 
         public static void Windows() => Build(BuildTarget.StandaloneWindows64, "Builds/Hardlight-Win64", "Metr0niks-Hardlight.exe");
+        public static void Linux() => Build(BuildTarget.StandaloneLinux64, "Builds/Hardlight-Linux64", "Metr0niks-Hardlight.x86_64");   // what preflight.sh and smoke.sh run on Ubuntu
         public static void WebGL() => Build(BuildTarget.WebGL, "Builds/Hardlight-WebGL", "");
 
         static void Build(BuildTarget target, string defaultDir, string exe)

@@ -42,3 +42,17 @@ Tell us
 - Did your partner's mech move smoothly? Did you feel the delay on the heavy ring?
 - Any "drifted apart" warning (the games disagreed)? There is a desync-*.json next to the log.
 - The log: %USERPROFILE%\AppData\LocalLow\kr0\Metr0niks Hardlight Raid\Player.log
+
+## Ubuntu (for kr0 and the crew, not testers)
+
+The `.ps1` scripts are Windows-only; the bash equivalents live beside them. The preflight and smoke run a **Linux** build of the same commit; the **Windows** zip is what gets pushed.
+
+```
+bash tools/playtest/build.sh --only linux            # Linux player: unity/Builds/Hardlight-Linux64
+bash tools/playtest/preflight.sh [--seconds 60]      # go/no-go report: unity/Builds/preflight/report.md
+bash tools/playtest/smoke.sh --lan                   # host + guest copies, equal StateHash (add --chaos for rejoin / host-left)
+bash tools/playtest/build.sh                         # Windows build + zip: unity/Builds/Metr0niks-Hardlight-win64.zip
+bash tools/playtest/build.sh --push USER/GAME[:CHANNEL]   # builds Linux, runs the preflight, refuses on NO-GO, then butler push
+```
+
+Unity is `/home/kr0/Unity/Hub/Editor/6000.6.5f1/Editor/Unity` (override with `UNITY=`); butler from `BUTLER=` or PATH, key from `BUTLER_API_KEY` or a prior `butler login`. The player needs a display: the scripts use `xvfb-run -a` when `DISPLAY` is unset. Runs are muted by pointing PulseAudio at nothing (they never set `METR0NIKS_AUDIO`). Close the Editor on the worktree first.
