@@ -17,6 +17,9 @@ namespace Hardlight.Runtime
         internal void Track(Material m) => mats.Add(m);
         // The walker primitives under a kit view (the boss's body): the view hides them while its Tripo mesh shows.
         internal Transform PrimRoot => primRoot;
+        // The walker's tell ball (Render shows it in Tell and Charge): the boss hides it while its Tripo body shows (plan item 8, until
+        // the ActorViews.cs change request lands).
+        internal Transform TellPivot => tell;
 
         void BuildRoster(Enemy e)
         {

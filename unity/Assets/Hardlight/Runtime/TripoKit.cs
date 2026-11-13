@@ -5,7 +5,8 @@ using UnityEngine.Rendering;
 namespace Hardlight.Runtime
 {
     public enum TripoPart { Torso, Minigun, Bunker, Leg, Walker, Drone, Thigh, Shin, Housing, Barrels, WalkerBody, WalkerLeg, Rubble, AcUnit, Skybridge, Dumpster,
-        JugTorso, JugUpperArm, JugForearm, JugSmallArm, JugThigh, JugShin, TickHull, TickLeg }   // ASSET-048 Juggernaut parts, ASSET-049 tick drone
+        JugTorso, JugUpperArm, JugForearm, JugSmallArm, JugThigh, JugShin, TickHull, TickLeg,   // ASSET-048 Juggernaut parts, ASSET-049 tick drone
+        TickLegLod1 }   // the tick leg decimated to 600 tris for the far LOD (art/hardlight/meshes/tick-drone/leg-lod1.glb); shares TickLeg's texture
 
     // A view that has a Tripo-mesh look and a primitive look; F1 flips them all (ActorViews.Update).
     public interface ITripoView { void ApplyTripo(bool on); }
@@ -24,13 +25,16 @@ namespace Hardlight.Runtime
 
         static readonly string[] files = { "breaker-torso", "breaker-arm-minigun", "breaker-arm-bunker", "breaker-leg", "police-walker", "riot-drone",
             "breaker-thigh", "breaker-shin", "breaker-minigun-housing", "breaker-barrels", "walker-body", "walker-leg", "rubble-pile", "ac-unit", "skybridge", "dumpster-crates",
-            "juggernaut-torso", "juggernaut-super-upper-arm", "juggernaut-super-forearm", "juggernaut-small-arm", "juggernaut-thigh", "juggernaut-shin", "tick-hull", "tick-leg" };
+            "juggernaut-torso", "juggernaut-super-upper-arm", "juggernaut-super-forearm", "juggernaut-small-arm", "juggernaut-thigh", "juggernaut-shin", "tick-hull", "tick-leg",
+            "tick-leg-lod1" };
         // Total yaw about Y that turns each mesh to face +Z in Unity: 90 degrees is the GLB's scene node (Tripo's -90 about Y in
         // glTF), then each mesh's own forward axis (README table; glTF yaw reads with the opposite sign after glTFast's handedness flip).
         public static readonly float[] Yaw = { 90f, 90f, 180f, 90f, 0f, 90f, 90f, 90f, 0f, 180f, 0f, 0f, 0f, 0f, 0f, 0f,   // v2 parts (ASSET-033): code yaw = 90 - README yaw (the v1 rule), tuned on import
             // ASSET-048/049: exactly the GLB's two scene nodes (Tripo's -90 about Y, then the mesh node's own small yaw), so the mesh sits in
             // the scene frame the rig files measure in (JuggernautRig.NodeYaw; HardlightJuggernautViewTests checks them against the import)
-            88.78f, 92.30f, 46.36f, 92.66f, 115.08f, 113.14f, 113.22f, 61.38f };
+            // r9 (2026-11-13): the super upper arm, super forearm and shin GLBs were remade; their mesh nodes' yaw and scale changed (JuggernautBody.NodeScale)
+            88.78f, 86.70f, 88.96f, 92.66f, 115.08f, 115.98f, 113.22f, 61.38f,
+            61.38f };   // tick-leg-lod1: decimated in place, the same nodes as tick-leg
         static readonly TripoAsset[] cache = new TripoAsset[files.Length];
         static readonly bool[] tried = new bool[files.Length];
         static readonly List<ITripoView> views = new List<ITripoView>();
@@ -64,6 +68,7 @@ namespace Hardlight.Runtime
                         if (src.HasProperty(prop) && src.GetTexture(prop) != null) { tex = src.GetTexture(prop); break; }
             }
             mesh.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+            if (tex == null && p == TripoPart.TickLegLod1) { var full = Get(TripoPart.TickLeg); if (full != null) { cache[i] = new TripoAsset { Name = files[i], Mesh = mesh, Tex = full.Tex, HadTexture = full.HadTexture }; return cache[i]; } }
             var shrunk = Shrink(tex, TextureSize);
             if (shrunk != null) shrunk.hideFlags |= HideFlags.DontUnloadUnusedAsset;
             cache[i] = new TripoAsset { Name = files[i], Mesh = mesh, Tex = shrunk, HadTexture = shrunk != null };
@@ -92,18 +97,55 @@ namespace Hardlight.Runtime
 
         public static float Saturation = 1.35f, Gamma = 1.45f, Hatch = 0.9f, Brightness = 1.2f;   // the baked ink is pale; the night grade wants it deeper
 
-        public static Material MakeMaterial(TripoAsset a, Color net)
+        // How a Tripo bake is shown: the map's saturation, gamma and brightness, and an optional ramp (HlInkLit _Grade*) that maps the
+        // bake's luma onto stops while keeping its saturated red (the keep reads red-minus-green). Walker is today's defaults (the pale
+        // walker bake wants deepening). Boss (H3 plan item 6, finding 6): the Juggernaut's bake is already saturated, so a lighter touch,
+        // and a ramp from gunmetal #3b4048 up to the pale head with the government red kept as painted; no new shader variant.
+        public struct LookProfile
+        {
+            public string Name; public float Saturation, Gamma, Brightness, Hatch;
+            public float GradeAmount, GradeKeep, GradeKeepLo, GradeKeepHi, GradeGamma, GradeGain;
+            public Color GradeDark, GradeMid, GradeLight;
+
+            public static LookProfile Walker => new LookProfile { Name = "walker", Saturation = TripoKit.Saturation, Gamma = TripoKit.Gamma, Brightness = TripoKit.Brightness, Hatch = TripoKit.Hatch };
+            public static readonly LookProfile Boss = new LookProfile
+            {
+                Name = "boss", Saturation = 1.05f, Gamma = 1.15f, Brightness = 1.0f, Hatch = 0.9f,
+                GradeAmount = 0.8f, GradeKeep = 1f, GradeKeepLo = 0.12f, GradeKeepHi = 0.30f, GradeGamma = 0.7f, GradeGain = 1.25f,
+                GradeDark = Feel.HlPalette.Hex("23262c"), GradeMid = Feel.HlPalette.Hex("3b4048"), GradeLight = Feel.HlPalette.Hex("e6dfd3"),
+            };
+        }
+        /// The government red the boss's plates and ricochet glow use (hardlight-ink.md: #e0283c).
+        public static readonly Color BossRed = Feel.HlPalette.Hex("e0283c");
+        /// A/B (eval in Play: TripoKit.BossLook = false; BossView.ApplyLook re-grades): the Boss profile on the Juggernaut, else the walker defaults.
+        public static bool BossLook = true;
+
+        public static Material MakeMaterial(TripoAsset a, Color net) => MakeMaterial(a, net, LookProfile.Walker);
+
+        public static Material MakeMaterial(TripoAsset a, Color net, in LookProfile look)
         {
             var m = new Material(Feel.HlPalette.Lit) { name = "tripo " + a.Name };
             m.SetTexture("_BaseMap", a.Tex);
-            m.SetColor("_BaseColor", new Color(Brightness, Brightness, Brightness, 1f));
             m.SetColor("_NetColor", net);
-            m.SetFloat("_HatchDensity", Hatch);
-            m.SetFloat("_MapSaturation", Saturation);
-            m.SetFloat("_MapGamma", Gamma);
             m.SetFloat("_SeeThrough", 0f);          // actors are what the stipple keeps in view, never what it fades
             m.enableInstancing = true;
+            Apply(m, look);
             return m;
+        }
+
+        /// Writes a look profile onto a Tripo material (live: the A/B flips call it again).
+        public static void Apply(Material m, in LookProfile look)
+        {
+            m.SetColor("_BaseColor", new Color(look.Brightness, look.Brightness, look.Brightness, 1f));
+            m.SetFloat("_HatchDensity", look.Hatch);
+            m.SetFloat("_MapSaturation", look.Saturation);
+            m.SetFloat("_MapGamma", look.Gamma);
+            m.SetFloat("_GradeAmount", look.GradeAmount);
+            if (look.GradeAmount <= 0f) return;
+            m.SetFloat("_GradeKeep", look.GradeKeep); m.SetFloat("_GradeKeepLo", look.GradeKeepLo); m.SetFloat("_GradeKeepHi", look.GradeKeepHi);
+            m.SetFloat("_GradeGamma", look.GradeGamma); m.SetFloat("_GradeGain", look.GradeGain);
+            m.SetColor("_GradeDark", look.GradeDark); m.SetColor("_GradeMid", look.GradeMid); m.SetColor("_GradeLight", look.GradeLight);
+            m.SetVector("_GradeSplitAt", new Vector4(0.04f, 0.14f, 0f, 0f));   // one ramp, no body/accent split
         }
 
         // The crew's mech in the boards' colours: warm tan and rust through a gradient map, pink lights kept (HlInkLit _Grade*).
@@ -187,7 +229,8 @@ namespace Hardlight.Runtime
         public static Vector3 Frac(Bounds b, Vector3 uvw) => b.min + Vector3.Scale(b.size, uvw);
 
         // A mesh child of parent whose point uvw (fractions of its bounds, facing +Z) sits at target (parent space) at the given scale.
-        public static GameObject Mount(Transform parent, TripoAsset a, float yaw, float scale, Vector3 uvw, Vector3 target, Material m, string name)
+        /// enemy: the part also carries HlLook.EnemyLayer, the thinner 3.2 px enemy line (ticks); a mech or the boss takes the 6 px actor line.
+        public static GameObject Mount(Transform parent, TripoAsset a, float yaw, float scale, Vector3 uvw, Vector3 target, Material m, string name, bool enemy = false)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -197,7 +240,7 @@ namespace Hardlight.Runtime
             go.AddComponent<MeshFilter>().sharedMesh = a.Mesh;
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = m; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;
-            if (IsActor(a)) mr.renderingLayerMask |= Feel.HlLook.ActorLayer;   // ink v2 actor silhouette (harmless with InkV2 off)
+            if (IsActor(a)) mr.renderingLayerMask |= Feel.HlLook.ActorLayer | (enemy ? Feel.HlLook.EnemyLayer : 0u);   // ink v2 actor silhouette (harmless with InkV2 off)
             return go;
         }
 
@@ -217,7 +260,13 @@ namespace Hardlight.Runtime
         public static void Set(bool on)
         {
             Enabled = on;
-            for (int i = views.Count - 1; i >= 0; i--) { if (i < views.Count) views[i].ApplyTripo(on); }
+            for (int i = views.Count - 1; i >= 0; i--)
+            {
+                if (i >= views.Count) continue;
+                // a view whose object is gone (OnDestroy never ran: an EditMode test's DestroyImmediate) drops out instead of throwing
+                if (views[i] is Object o && o == null) { views.RemoveAt(i); continue; }
+                views[i].ApplyTripo(on);
+            }
         }
 
         public static void Toggle() => Set(!Enabled);
