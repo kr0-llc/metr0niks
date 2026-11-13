@@ -14,7 +14,7 @@ namespace Hardlight.Runtime
         public static readonly Color PlateEdge = PInk.Hex("ffb02e");   // gold edge lines (the Elite trim)
         public static readonly Color Core = PInk.Hex("fff0b0");        // visor and core: white-gold, neither government red nor crew pink/cyan
         public static readonly Color[] Grade =                         // the Tripo hull's gradient map: dark, mid, light (red, the light end gilt)
-            { new Color(0.12f, 0.03f, 0.06f), new Color(0.42f, 0.06f, 0.12f), new Color(0.92f, 0.55f, 0.30f) };
+            { new Color(0.12f, 0.03f, 0.06f), new Color(0.44f, 0.06f, 0.11f), new Color(0.92f, 0.55f, 0.30f) };
 
         /// The Elite hull on a Tripo material that GradeGov already set up.
         public static void ApplyGrade(Material m)

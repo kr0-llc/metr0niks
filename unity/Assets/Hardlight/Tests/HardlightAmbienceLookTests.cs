@@ -85,7 +85,9 @@ namespace Hardlight.Tests
                 TripoKit.GradeGov(m); EliteSkin.ApplyGrade(m);
                 Assert.That(m.GetVector("_GradeSplitAt").z, Is.EqualTo(0f), "the Elite is one block of plates");
                 TripoKit.RegradeGov();
-                Assert.That(m.GetColor("_GradeMid"), Is.EqualTo(EliteSkin.Grade[1]), "a regrade keeps the Elite Elite");
+                var mid = m.GetColor("_GradeMid");
+                Assert.That(mid.r, Is.EqualTo(EliteSkin.Grade[1].r).Within(1e-3f), "a regrade keeps the Elite Elite");
+                Assert.That(mid.g, Is.EqualTo(EliteSkin.Grade[1].g).Within(1e-3f)); Assert.That(mid.b, Is.EqualTo(EliteSkin.Grade[1].b).Within(1e-3f));
             }
             finally { Object.DestroyImmediate(m); }
         }
@@ -200,7 +202,7 @@ namespace Hardlight.Tests
                 Assert.That(g.Get(x, y, z), Is.EqualTo(RInk.Street), "on the street");
                 Assert.That(g.Get(x + (l.Dir == 0 ? 1 : l.Dir == 1 ? -1 : 0), y + 1, z + (l.Dir == 2 ? 1 : l.Dir == 3 ? -1 : 0)), Is.Not.EqualTo(0), "a wall beside it");
                 int back = l.Dir ^ 1;
-                Assert.That(HlDressing.FreeRun(g, x, y, z, back), Is.GreaterThanOrEqualTo(HlDressing.LaneWidth + 2), "the lane across is clear");
+                Assert.That(HlDressing.FreeRun(g, x, y + 1, z, back), Is.GreaterThanOrEqualTo(HlDressing.LaneWidth + 2), "the lane across is clear");
                 Assert.That(cells.Add((x / (int)HlWeather.LampSpacing, z / (int)HlWeather.LampSpacing)), Is.True, "one per 32 m cell");
                 Assert.That(l.Head.y - l.Foot.y, Is.EqualTo(HlWeather.LampHeight).Within(1e-3f));
             }

@@ -189,7 +189,7 @@ namespace Hardlight.Runtime.Feel
                             bool wall = g.Get(wx, y + 1, wz) != 0 && g.Get(wx, y + 2, wz) != 0 && g.Get(wx, y + 3, wz) != 0;
                             if (!wall) continue;
                             int back = dr ^ 1;
-                            if (HlDressing.FreeRun(g, x, y, z, back) < HlDressing.LaneWidth + 2) continue;
+                            if (HlDressing.FreeRun(g, x, y + 1, z, back) < HlDressing.LaneWidth + 2) continue;   // FreeRun reads from the height above the floor
                             var foot = new Vector3(x + 0.5f, y + 1f, z + 0.5f);
                             var head = foot + Vector3.up * LampHeight + new Vector3(DX[back], 0, DZ[back]) * LampArm;
                             lamps.Add(new Lamp { Foot = foot, Head = head, Dir = dr });
@@ -219,7 +219,7 @@ namespace Hardlight.Runtime.Feel
                     // a kerb: a wall within 2 m along z, and the street open along x for the lane
                     int side = g.Get(x0, y + 1, z + 2) != 0 || g.Get(x0, y + 1, z + 1) != 0 ? 1 : g.Get(x0, y + 1, z - 2) != 0 || g.Get(x0, y + 1, z - 1) != 0 ? -1 : 0;
                     if (side == 0) break;
-                    if (HlDressing.FreeRun(g, x0, y, z, side > 0 ? 3 : 2) < HlDressing.LaneWidth) break;
+                    if (HlDressing.FreeRun(g, x0, y + 1, z, side > 0 ? 3 : 2) < HlDressing.LaneWidth) break;
                     list.Add(new Barricade { Pos = new Vector3(x0 + 0.5f, y + 1f, z + 0.5f), Yaw = 90f });
                     lastZ = z;
                     break;
