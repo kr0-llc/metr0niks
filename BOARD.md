@@ -129,6 +129,12 @@ Canon (binding): `art/bible.md` Identity ("whose street is this?"; government ma
 - **Verify:** Sim hashes `da39a3ee...` before and after; recompile zero errors; **EditMode `--filter Hardlight`: 1572 total, 1557 passed, 0 failed, 15 skipped (ignored)**. One Editor, opened with 2 running and closed at the end; ProjectSettings and the QA run files restored.
 - **Still open (unchanged):** the 1 ms GPU measurement (verifier), CR-1 and CR-2 (Hardlight lead), the hazard stripe (a third `HlInkLit` grade block). For kr0: the rain weight, how much neon the street carries, and the red State plate on the 07 wall (not checked whether that wall is in the civic band; the implementer's sign rule owns it).
 
+**Verifier note (2026-11-13; head `952c7398` rebased on origin/main, nothing to rebase).**
+- **Tests:** `npm test` passes. `unity recompile` zero errors. EditMode `--filter Hardlight`: **1577 total, 1562 passed, 0 failed, 15 skipped (ignored)** (the CLI run timed out at 600 s, so run headless with `-runTests`, 975 s, XML read). Sim and Core diff against origin/main hashes `da39a3ee...` (empty).
+- **GPU budget (1 ms):** Linux dev player, 1920x1080, seed 4242, `mobperf-100.json`, 45 s probes, RTX 3090 on OpenGLCore, `-hldev "look night off"` vs default. Frame average ms: off 9.15 and 11.75, on 8.59 and 12.70 (mean off 10.45, on 10.65, delta +0.2 ms). P95 off 16.7 and 16.5, on 15.2 and 16.6. **Noise-dominated:** two identical off runs differ by 2.6 ms, the order of the pairs flips, load average 6 to 6.5 with three Editors sharing the 8-core CPU, and the on runs carry one-off frame spikes (3.3 s and 1.2 s, the first-use shader compile). The data show no night cost above a millisecond but cannot prove it below one; a quiet-machine A/B or a GPU timer (not available on OpenGLCore) is the real answer. Reports: `tuning-runs/2026-11-13-ambience-gpu/{off1,on1,off2,on2}.json` and `run.sh`.
+- **Captures:** `art/hardlight/playtest/2026-11-13-ambience/` (old/new pairs, round 3 retakes of r2-s4-20 and r2-s42-07). Not retaken by the verifier; the tech-artist's captures stand.
+- **Open:** CR-1 (HlRunner drops its day block and calls `ApplyProfile`), CR-2 (`EnemyView.Tripo.cs` keep 0.6 on the red band), the hazard stripe (third `HlInkLit` grade block), and the kr0 questions: rain weight, how much neon the street carries, the State plate on the 07 wall.
+
 ## In flight
 
 | Thread | Owns files | Status |
