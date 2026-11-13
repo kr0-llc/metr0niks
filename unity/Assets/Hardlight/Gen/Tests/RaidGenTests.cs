@@ -9,10 +9,11 @@ namespace Hardlight.Gen.Tests
         static readonly int[] Seeds = { 1, 2, 3, 4, 5, 6, 7, 8, 42, 1234 };
 
         // Re-recorded 2026-11-11: the extraction ring is painted at 16 m (was 12) and its posts move out with it (kr0 after playing D).
-        [TestCase(1, 1, "7e40f8357494ce99")]
-        [TestCase(4, 1, "2fbee8593e682baf")]
-        [TestCase(42, 1, "f39efd4476cebd18")]
-        [TestCase(1, 2, "2efdc2fd8d8ffebc")]
+        // Re-recorded 2026-11-12 (GDD-D103): a 64 m reserve keeps the 30 m zone clear, only the terminal's 5 m pad is painted, the posts are gone.
+        [TestCase(1, 1, "60b3636c723e5f1d")]
+        [TestCase(4, 1, "aa84a77b78da5a9f")]
+        [TestCase(42, 1, "777ddf7c738064e1")]
+        [TestCase(1, 2, "b9e9d6a639b20c64")]
         public void MatchesTheRecordedHash(int seed, int v, string hash) =>
             Assert.AreEqual(hash, RaidGen.Generate(seed, v).Grid.Hash().ToString("x16"));
 

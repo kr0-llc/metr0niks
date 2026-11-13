@@ -14,7 +14,8 @@ namespace Hardlight.Tests
         // Re-recorded 2026-11-11 as an Editor value (the Editor in -batchmode, Mono): the 16 m extraction ring (kr0 after playing D) moves the
         // district grid the run plays on. Same end tick; no other rule moved it.
         // Re-recorded 2026-11-12 in the Editor (GDD-D102): no Overtime flag or Vote in the hash, the charge trickle at 8 s and cap 4, a Perfect pays Bandwidth only on an enemy.
-        const ulong TandemRevivePair = 12216094937175595742UL;   // ends at tick 10414
+        // Re-recorded 2026-11-12 in the Editor (GDD-D103): the 64 m zone reserve and the terminal's pad move the district grid. Same end tick.
+        const ulong TandemRevivePair = 14069663165394812278UL;   // ends at tick 10414
 
         static Raid Scripted(InputLog log, out int tandem, out int revive)
         {

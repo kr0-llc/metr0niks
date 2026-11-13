@@ -32,9 +32,11 @@ namespace Hardlight.Tests
         // its posts, so every district grid and its hash move. The 30 s runs never reach the point; the airborne InZone rule does not touch them.
         // All three re-recorded 2026-11-12 in the Editor (-batchmode, Mono) for GDD-D102: the raid hash drops the Overtime flag and each mech's Vote,
         // and a Perfect on a wall chunk no longer pays +15 Bandwidth (the per-mech Bw term). The trickle change does not reach these 30 s runs.
-        const ulong Level1SoloWithElite = 5627454531270604603UL;
+        // All three re-recorded 2026-11-12 in the Editor for GDD-D103: RaidGen reserves 64 m for the 30 m zone and paints only the terminal's 5 m pad
+        // (no ring, no posts), so every district grid and its hash move. The 30 s runs never reach the terminal.
+        const ulong Level1SoloWithElite = 13114907832527554115UL;
         // Re-recorded 2026-11-11 (workstream E): Bandwidth gains x1.5 move the per-mech Bw term. No other rule moved.
-        const ulong Level1Solo = 6699032488146231645UL, Level3Pair = 3243632366063759713UL;
+        const ulong Level1Solo = 16423781075073100181UL, Level3Pair = 2727009530982063337UL;
 
         static ulong Play(Raid r, int ticks)
         {
