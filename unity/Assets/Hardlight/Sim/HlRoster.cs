@@ -39,8 +39,10 @@ namespace Hardlight.Sim
         // GDD-D104 (kr0, 2026-11-12): ticks climb walls, slower than they run. Starting values.
         public const float TickClimbMul = 0.5f, TickClimbSpeed = TickSpeed * TickClimbMul;   // m/s up or down a face: half the ground speed
         public const float TickClimbDrop = 3f;                 // an edge higher than this is climbed down; a lower one it just drops off
-        public const float TickChaseNear = 30f;                // within this (horizontal) it runs straight at the mech and climbs what is in the way; farther, the flow field
+        public const float TickChaseNear = 30f;                // as before GDD-D104: straight at a mech it sees within this, the flow field otherwise (climbing only when that way is blocked)
         public const float TickClimbInto = 0.5f;               // it grabs a wall only when its goal lies at least this cosine into it (not when it grazes a corner)
+        public const float TickClimbFlip = 0.25f;              // on a face it turns between up and down only when the goal lies at least this cosine the other way
+        public const float TickClimbStuck = 2f;                // unstick: a climber that has not gained or lost this much height in 6 s is stuck (held under an overhang, or dithering)
         public const int TickScrapMin = 2, TickScrapMax = 3;
 
         // ---- Bulwark: a slow walker behind a frontal shield, with a shoving bash

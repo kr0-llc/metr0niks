@@ -42,7 +42,7 @@ namespace Hardlight.Sim
         void unstick(Enemy b, float dt)
         {
             if (b.Trickle) { b.StuckT = 0; return; }   // GDD-D101: trickle enemies never get the Unstuck drop-in near the mechs
-            if (b.Climbing && b.Vy != 0) { b.StuckT = 0; b.StuckX = b.X; b.StuckZ = b.Z; return; }   // GDD-D104: a tick going up or down a face is moving; one held under an overhang is not
+            if (b.Climbing && Math.Abs(b.Y - b.StuckY) > HlRoster.TickClimbStuck) { b.StuckT = 0; b.StuckX = b.X; b.StuckZ = b.Z; b.StuckY = b.Y; return; }   // GDD-D104: real progress up or down a face counts as moving; a hold or a dither does not
             if (b.State != EState.Hunt || !b.Alive) { b.StuckT = 0; b.StuckX = b.X; b.StuckZ = b.Z; return; }
             if (Dist2(b.X, b.Z, b.StuckX, b.StuckZ) > 4f) { b.StuckT = 0; b.StuckX = b.X; b.StuckZ = b.Z; return; }
             var p = nearestPlayer(b.X, b.Z);

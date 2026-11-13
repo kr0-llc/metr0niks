@@ -44,10 +44,14 @@ namespace Hardlight.Sim
             bool lured = DecoyFor(b.X, b.Z, out var dec);       // a Decoy beats the hunt, as for drones and walkers
             float gx = p.X, gz = p.Z;
             if (lured) { gx = dec.X; gz = dec.Z; }
-            else if (dist >= HlRoster.TickChaseNear)            // GDD-D104: within TickChaseNear it runs straight at the mech and climbs what is in the way
+            else
             {
-                int n = Nav.NodeAt(b.X, b.Y, b.Z), nx = Nav.Downhill(Flow, n);
-                if (nx >= 0) { gx = Nav.NX[nx]; gz = Nav.NZ[nx]; }
+                bool sees = dist < HlRoster.TickSight && Math.Abs(p.Y - b.Y) < 6 && Los(b.X, b.Y + b.H * 0.5f, b.Z, p.X, p.Y + Move.ChestY, p.Z);
+                if (!sees || dist > HlRoster.TickChaseNear)
+                {   // the flow field; where it has no route (a mech on a roof or a deck no street reaches) the goal stays the mech, and the walls in the way are climbed (GDD-D104)
+                    int n = Nav.NodeAt(b.X, b.Y, b.Z), nx = Nav.Downhill(Flow, n);
+                    if (nx >= 0) { gx = Nav.NX[nx]; gz = Nav.NZ[nx]; }
+                }
             }
             if (!lured && dist < HlRoster.TickLatchRange && Math.Abs(p.Y + Move.ChestY - b.Y) < 6) { latch(b, p); return; }
             float mx = gx - b.X, mz = gz - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);
@@ -81,7 +85,7 @@ namespace Hardlight.Sim
             int wx = (int)Math.Floor(b.X) - nx, wz = (int)Math.Floor(b.Z) - nz;
             var gr = District.Grid;
             if (wx < 0 || wz < 0 || wx >= gr.W || wz >= gr.D) return;          // the map edge is not a wall to climb
-            b.Climbing = true; b.Nx = nx; b.Nz = nz; b.Vx = b.Vz = 0; b.Vy = 0;
+            b.Climbing = true; b.ClimbUp = true; b.Nx = nx; b.Nz = nz; b.Vx = b.Vz = 0; b.Vy = 0; b.StuckY = b.Y;
             Emit(HlEv.TickClimb, b.Id, 1, b.X, b.Y, b.Z, 0, Grade.None, nx, 0, nz);
         }
 
@@ -94,24 +98,27 @@ namespace Hardlight.Sim
             int wx = (int)Math.Floor(b.X) - nx, wz = (int)Math.Floor(b.Z) - nz, wy = (int)Math.Floor(oy) - 1;
             if (!District.Solid(wx, wy, wz)) return;            // no face under the lip: it just drops
             b.Y = oy; b.Vy = 0; b.Vx = b.Vz = 0;
-            b.Climbing = true; b.Nx = nx; b.Nz = nz;
+            b.Climbing = true; b.ClimbUp = false; b.Nx = nx; b.Nz = nz; b.StuckY = b.Y;   // it holds the height it left the lip at
             Emit(HlEv.TickClimb, b.Id, 2, b.X, b.Y, b.Z, 0, Grade.None, nx, 0, nz);
         }
 
         // One step on a face: up toward a goal over the wall (stepping onto the top when the wall ends), down toward a goal out from it.
+        // It keeps its way (ClimbUp) until the goal lies clearly the other way (TickClimbFlip), so a goal straight along the face or a juking
+        // mech does not turn it every tick.
         void climbStep(Enemy b, float mx, float mz, float dt)
         {
             float v = HlRoster.TickClimbSpeed * dt;
             b.Vx = b.Vz = 0; b.Vy = 0;
             b.Head = (float)Math.Atan2(-b.Nx, -b.Nz);           // it faces the wall
-            if (mx * b.Nx + mz * b.Nz < 0)
+            float dot = mx * b.Nx + mz * b.Nz, ml = (float)Math.Sqrt(mx * mx + mz * mz);
+            if (dot < -HlRoster.TickClimbFlip * ml) b.ClimbUp = true; else if (dot > HlRoster.TickClimbFlip * ml) b.ClimbUp = false;
+            if (b.ClimbUp)
             {
                 float wx = (float)Math.Floor(b.X) - b.Nx + 0.5f, wz = (float)Math.Floor(b.Z) - b.Nz + 0.5f;
-                if (!Blocked(wx, wz, b.Y, b.R, b.H))            // the wall ends at its feet: the top, or a hole in the face
+                if (!Blocked(wx, wz, b.Y, b.R, b.H))            // the wall ends at its feet: the top, or a hole in the face (a window, a breach)
                 {
-                    float top = FloorAt(wx, wz, b.R, b.Y);
-                    if (b.Y - top > HlTune.StepUp) { letGo(b); return; }   // its face was broken away: it falls
-                    b.X = wx; b.Z = wz; b.Y = top;
+                    b.X = wx; b.Z = wz;                          // it goes in either way: onto the top, or into the hole, dropping to whatever floor is behind
+                    if (b.Y - FloorAt(wx, wz, b.R, b.Y) <= HlTune.StepUp) b.Y = FloorAt(wx, wz, b.R, b.Y);
                     letGo(b); return;
                 }
                 if (b.Y + b.H + v >= District.Grid.H || Blocked(b.X, b.Z, b.Y + v, b.R, b.H)) return;   // an overhang: it holds (unstick moves it after a while)

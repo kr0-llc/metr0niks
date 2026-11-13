@@ -76,6 +76,7 @@ namespace Hardlight.Sim
         public int Hops; public float Idle, Away; public bool Street;   // sniper: leaps since its last shot, seconds as one of the last enemies since its last shot, committed to the street (QA-1)
         public int Latch = -1;                            // tick: the mech it rides (-1 free); its T counts the seconds latched toward the fuse
         public bool Climbing; public int Nx, Nz;          // tick (GDD-D104): on a wall face; Nx, Nz the face's outward normal (a grid axis). Hashed only while climbing
+        public bool ClimbUp; public float StuckY;         // tick (GDD-D104): going up the face (else down); the height unstick measures a climber from. Hashed only while climbing
         public float Crouch, FinX, FinY, FinZ;            // sniper: seconds left in the crouch before a leap; where the whole relocation ends (a long one is several leaps)
         public float Shield;                              // Bulwark: seconds the shield stays broken (0 = up)
         public int Phase, Owner;                          // boss: 1..3; tick: the boss that called it (0 none)
@@ -933,7 +934,7 @@ namespace Hardlight.Sim
                 h.F(e.StuckT); h.F(e.StuckX); h.F(e.StuckZ); h.F(e.Wind); h.F(e.DmgMul); h.U((ulong)(e.PodId + 1)); h.B(e.Overclocked); h.U((ulong)(e.LastBy + 1)); h.U((ulong)e.LastKind); h.U((ulong)e.LastGrade);   // killBot reads LastGrade (a Perfect kill doubles scrap)
                 if (e.SlowT > 0) h.F(e.SlowT);
                 if (e.Trickle) h.U(0x7C1);
-                if (e.Climbing) { h.U(0xC11B); h.U((ulong)(e.Nx + 1)); h.U((ulong)(e.Nz + 1)); }
+                if (e.Climbing) { h.U(0xC11B); h.U((ulong)(e.Nx + 1)); h.U((ulong)(e.Nz + 1)); h.B(e.ClimbUp); h.F(e.StuckY); }
                 if (e.PerfBy >= 0) { h.U(0x7A4D); h.U((ulong)e.PerfBy); h.U((ulong)e.PerfTick); h.B(e.Chained); }
                 if (e.Off > 0 || e.OffFall) { h.U(0x0FF); h.F(e.Off); h.B(e.OffFall); }
                 if (e.Roster) { h.U(0x4A5); h.U((ulong)(e.Perch + 1)); h.F(e.Ax); h.F(e.Ay); h.F(e.Az); h.F(e.JumpIn); h.F(e.FallFrom); h.F(e.Aux); h.F(e.Retry); h.U((ulong)(e.Latch + 1)); h.F(e.Shield); h.U((ulong)e.Phase); h.U((ulong)e.Owner); h.F(e.Weak); h.F(e.Swarm); h.F(e.Crouch); h.F(e.FinX); h.F(e.FinY); h.F(e.FinZ); }
