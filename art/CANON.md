@@ -72,6 +72,16 @@ Not canon yet. Do not use as reference.
 | ASSET-048 | [Juggernaut (boss) Tripo part meshes](specs/ASSET-048-juggernaut-meshes.md) | review | `faction.government` `enemy.juggernaut` |
 | ASSET-050 | [Street kit meshes (lamp post, bollard, police barricade, vending machine) and State sign wording](specs/ASSET-050-street-kit-meshes.md) | spec | `faction.government` `faction.megacorps` `place.the-city` |
 | ASSET-051 | [Breaker thigh and shin, canon pink-slate, ball and socket](specs/ASSET-051-breaker-legs.md) | review | `frame.breaker` |
+| ASSET-052 | [Title diorama: the Krew garage at night as a cutaway stage set](specs/ASSET-052-title-diorama.md) | review | `place.chop-shop` `faction.crew` `char.dao-mandela` `char.spooky-j` `char.dz33` `frame.breaker` |
+| ASSET-053 | [Drop splash panels: one comic splash per district, the Breaker landing](specs/ASSET-053-drop-splash-panels.md) | review | `place.overpass-sector-4` `frame.breaker` `faction.crew` `faction.government` |
+| ASSET-054 | [Hardlight title screen and resume code: mockups](specs/ASSET-054-ui-title-mockups.md) | review | `faction.crew` |
+| ASSET-055 | [Hardlight drop splash (replaces the briefing): mockups](specs/ASSET-055-ui-drop-splash-mockups.md) | review | `faction.crew` |
+| ASSET-056 | [Hardlight garage, crew stations and Netsight hand: mockups](specs/ASSET-056-ui-garage-mockups.md) | review | `faction.crew` |
+| ASSET-057 | [Hardlight in-raid HUD: mockups](specs/ASSET-057-ui-hud-mockups.md) | review | `faction.crew` |
+| ASSET-058 | [Hardlight uplink, extract and boss moments: mockups](specs/ASSET-058-ui-uplink-extract-mockups.md) | review | `faction.crew` |
+| ASSET-059 | [Hardlight Netsight map in ink: mockups](specs/ASSET-059-ui-netsight-mockups.md) | review | `faction.crew` |
+| ASSET-060 | [Hardlight pause and settings: mockups](specs/ASSET-060-ui-pause-settings-mockups.md) | review | `faction.crew` |
+| ASSET-061 | [Hardlight raid report: mockups](specs/ASSET-061-ui-report-mockups.md) | review | `faction.crew` |
 
 ## Retired
 
