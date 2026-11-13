@@ -579,6 +579,28 @@ namespace Hardlight.Runtime
         // The block for this frame's flash (in 1/FlashSteps) and lights-out (no emission and a desaturated map while the sim says the enemy
         // is shut off, EnemyOff to EnemyOn): applied only when it changes, and only to renderers that are showing (the hidden F1 twin gets none;
         // F1 bumps lookEpoch, which applies it again to whichever look is now visible). Line renderers (mark, tell line) keep their own look.
+        // The chase lens inside an enemy's mesh (a drone or a walker at the lens, ship check QA-2): the parts whose box holds the lens skip
+        // drawing (shadows kept), so the screen shows out, never the mesh's inside. The runner sets LensAt after the camera moves.
+        public static Vector3 LensAt = new Vector3(0f, -1e6f, 0f);
+        public const float LensHidePad = 0.4f;
+        bool lensHid;
+        public bool LensHidden => lensHid;
+        void HideAroundLens()
+        {
+            float reach = primH + primR + 8f;
+            bool near = (transform.position - LensAt).sqrMagnitude < reach * reach;
+            if (!near && !lensHid) return;
+            lensHid = false;
+            foreach (var r in rends)
+            {
+                if (!r) continue;
+                var b = r.bounds; b.Expand(LensHidePad);
+                bool hide = near && r.enabled && r.gameObject.activeInHierarchy && b.Contains(LensAt);
+                if (r.forceRenderingOff != hide) r.forceRenderingOff = hide;
+                if (hide) lensHid = true;
+            }
+        }
+
         void ApplyBlock(int q, bool off)
         {
             if (rendsDirty)
@@ -653,6 +675,7 @@ namespace Hardlight.Runtime
             else if (Kind == EnemyKind.Drone) { spinRate = 720f; spin = 0f; }
             shownOff = e.Off > 0;   // Blackout (GDD-D74): a shut-off enemy reads as lights out
             ApplyBlock(flashQ, shownOff);
+            HideAroundLens();
             mark.gameObject.SetActive(e.Marked);
             if (e.Marked) mark.localRotation = Quaternion.Euler(0, Time.time * 120f, 0);
         }

@@ -289,6 +289,7 @@ namespace Hardlight.Runtime
             if ((Autopilot || follow != LocalIdx) && !Paused) Chase.Yaw = Mathf.MoveTowardsAngle(Chase.Yaw, Raid.Mechs[follow].Aim * Mathf.Rad2Deg, 120f * Time.deltaTime);
             if (!CameraFree) { ChaseCamera.FillBlockers(Raid, Chase.Blockers); { var bv = BossView.Live; Chase.Boxes.Clear(); if (bv != null && bv.Reach > 0f) { ChaseCamera.WidenBoss(Chase.Blockers, bv.transform.position, bv.Reach, bv.Top); Chase.Boxes.AddRange(bv.Parts); } } Chase.Follow(Vector3.Lerp(mv.Prev, mv.Cur, Alpha), Raid.District, Time.deltaTime); }   // the boss and big enemies block the lens (QA-2)
             DistrictView.Render(Alpha);
+            if (Chase != null && Chase.Cam != null) EnemyView.LensAt = Chase.Cam.transform.position;   // enemy parts round the lens skip drawing (QA-2)
             Actors.Render(Alpha);
             Net.Render();
             Hud.MapView = open;   // the street HUD hides with the map on screen, not a tick later with the sim's InMap

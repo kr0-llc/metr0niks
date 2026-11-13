@@ -202,6 +202,26 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ALensInsideADrone_HidesTheDronesPartsAroundIt()
+        {
+            var root = new GameObject("ship check b2 drone").transform;
+            var was = EnemyView.LensAt;
+            try
+            {
+                var e = new Enemy { Id = 9, Kind = EnemyKind.Drone, Alive = true, R = HlTune.DroneRadius, H = 2f, X = 50f, Y = 8f, Z = 50f };
+                var v = EnemyView.Make(root, e); v.Capture(e); v.Capture(e);
+                EnemyView.LensAt = new Vector3(50f, 8f, 50f) + Vector3.up * 0.3f;   // the lens in the drone's body
+                v.Render(1f);
+                Assert.IsTrue(v.LensHidden, "the drone round the lens is not drawn");
+                EnemyView.LensAt = new Vector3(50f, 12f, 20f);                      // the lens moves off
+                v.Render(1f);
+                Assert.IsFalse(v.LensHidden);
+                foreach (var r in v.GetComponentsInChildren<Renderer>(true)) Assert.IsFalse(r.forceRenderingOff, r.name + " drawn again");
+            }
+            finally { EnemyView.LensAt = was; Object.DestroyImmediate(root.gameObject); }
+        }
+
+        [Test]
         public void TheJuggernautsBlocker_WidensToItsMeasuredBody_ArmsIncluded()
         {
             var root = new GameObject("ship check b2 reach").transform;
