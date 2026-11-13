@@ -82,3 +82,15 @@ What round 1 asked for and what shipped: the garage moved to one panel, three ba
 | ASSET-059 | Netsight in ink | see spec |
 | ASSET-060 | Pause and settings | see spec |
 | ASSET-061 | Report | see spec |
+
+## Confirmed on the fresh captures (2026-11-13)
+
+The capture set [art/hardlight/playtest/2026-11-13-ui/](../../art/hardlight/playtest/2026-11-13-ui/README.md) (31 screens, Linux dev build of 695a1f1e, music off) backs the critique above and adds these:
+
+- **Settings in a raid draws over the vitals** (`23-pause-settings.jpg`): the grey IMGUI panel sits on top of the armour, heat and heavy bars, with the text unreadable on both. Strongest case for ASSET-060 a/b.
+- **Report table puts everything in wave 5** (`18-report-extracted.jpg`): waves 1 to 4 show 0 kills, 0 dealt and 0 s, wave 5 has all 24 kills and 205 s. Either per-wave stats are lost or the table is wrong; a bug for the build thread, and a reason to drop the wave table (ASSET-061 a).
+- **Report highlights run over the table headers** (same shot): "Salvage crate left behind" and "Left on the floor" overlap TAKEN and PERFECT.
+- **The lobby prints every local IP address on one line** (`27-coop-lobby-lan.jpg`, blurred in the capture): show one address with a copy button.
+- **Footer hint line is 8 to 10 items long** (`08-raid-combat-hud.jpg`): the strongest case for ASSET-057 a (two zones) or c (gutter).
+- **Dev build:** typing in the IMGUI text fields (resume code, seed) threw ArgumentOutOfRangeException in TextEditor.DeleteSelection.
+- Not reached: online co-op, the in-raid death moment (the report replaces it within 2 s, which is itself the "no death moment" issue), F8 reduced effects.
