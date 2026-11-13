@@ -195,7 +195,7 @@ namespace Hardlight.Sim
         // A Perfect heavy pays its Bandwidth only when it hit an enemy (GDD-D77; GDD-D102: a wall chunk no longer counts, EX-1).
         internal void perfectPays(Mech p, bool perfect, bool hitEnemy) { if (perfect && hitEnemy) p.Bw.Add(HlTune.BwPerfect); }
 
-        // ---- the hit path (GDD-D48): base x grade (heavy) x 1.5 if staggered x armour resist, rounded once; a Perfect staggers
+        // ---- the hit path (GDD-D48): base x power x upgrade x Overclock (GDD-D107) x grade (heavy) x 1.5 if staggered x armour resist, rounded once; a Perfect staggers
 
         public float hitEnemy(Enemy e, float base_, int by, HitKind kind, Grade grade, bool ignoreArmor = false)
         {
@@ -205,11 +205,12 @@ namespace Hardlight.Sim
             var by_ = by >= 0 && by < Mechs.Count ? Mechs[by] : null;
             if (by_ != null && (kind == HitKind.Light || kind == HitKind.Heavy))
                 d *= by_.Stats.DmgMul * (kind == HitKind.Light ? by_.Stats.GunUp : by_.Stats.HeavyUp);   // T: x power, x upgrade
+            if (by_ != null && by_.Overclock > 0 && kind != HitKind.Collapse) d *= Rules.OverclockDmg;   // GDD-D107: an Overclocked pilot's own hits (guns, heavies, vents, mortar)
             if (kind == HitKind.Heavy) d *= Move.PileMult(grade);
             bool perfectHeavy = grade == Grade.Perfect && kind == HitKind.Heavy;
             int anchor = e.PerfBy;
             bool tandem = perfectHeavy && tandemChains(e, by);
-            if (tandem) d *= Rules.TandemDamage;                                                     // GDD-D98, damage order step 5: right after the timing grade
+            if (tandem) d *= Rules.TandemDamage;                                                     // GDD-D98, damage order step 6: right after the timing grade
             if (e.Kind == EnemyKind.Bulwark && hitFromBehind(e, by)) d *= HlRoster.BulwarkBackMul;   // the back is the weak side
             if (e.Stag > 0) d *= 1 + HlTune.StaggerTaken;
             if (e.Ping > 0) d *= HlTune.PingDmg;   // a pinged enemy is marked: it takes more from every hit

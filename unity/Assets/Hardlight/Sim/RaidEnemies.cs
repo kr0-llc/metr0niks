@@ -183,7 +183,7 @@ namespace Hardlight.Sim
                 }
                 float ta = (float)Math.Atan2(dx, dz);
                 b.Head = AngTo(b.Head, ta, 4f, dt);
-                b.Cd -= dt * (b.Overclocked ? 2f : 1f);
+                b.Cd -= dt * (b.Overclocked ? Rules.EnemyOverclockMul : 1f);
                 float off = Math.Abs((float)Math.Atan2(Math.Sin(ta - b.Head), Math.Cos(ta - b.Head)));
                 // a wind-up tell (DroneTell), then the orb goes where the mech is at the end of it
                 if (b.Wind <= 0 && sees && b.Cd <= 0 && off < .2f && dist < Move.DroneRange * 1.2f)

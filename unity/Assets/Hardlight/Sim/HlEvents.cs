@@ -54,7 +54,7 @@ namespace Hardlight.Sim
         PodGone,         // A pod id (despawned at the prompt)
         ContractStep,    // A progress, B goal
         ContractDone,    // A scrap paid to each living mech
-        Overclock,       // A mech, V seconds (an Overclock pod)
+        Overclock,       // A mech, V seconds (an Overclock pod: attack speed, damage and heat up, GDD-D107; OverclockEnd when it runs out)
         BusterBlast,     // A mech, G grade; X..Z the shell's hit point; V blast radius
         PodsCleared,     // the floor's pods despawned
         // ---- M3
@@ -123,7 +123,7 @@ namespace Hardlight.Sim
         ChargeStart,     // wave 5's boss (or Elite) is down: the zone starts charging; X..Z the point
         ChargeTick,      // V percent 0 to 100, B mechs inside, A living mechs; once a second and when B changes
         ChargeDone,      // 100%: the Extract prompt opens
-        TrickleStep,     // A 0 approach / 1 charge trickle, B the step (one more enemy a drop)
+        TrickleStep,     // A 1 charge trickle, B the step (one more enemy a drop); A 0 (approach) no longer fires: the approach trickle never grows (GDD-D107)
         Still,           // A mech, B 1 standing still now / 0 moving again (GDD-D97: the combo timer runs x2 while still)
         // ---- co-op revive and Tandem (G: GDD Co-op "Partner down and revive", GDD-D98); appended at the end, never renumber
         Revived,         // A the revived mech, B the payer; X..Z where it stands up; V the price paid (at the clear of waves 1 to 4)
@@ -133,6 +133,8 @@ namespace Hardlight.Sim
         ZoneGrown,       // the zone has grown out of the terminal to its full radius (ZoneGrowTime after Activated); X..Z the point; V the radius
         // ---- tick drones climb walls (GDD-D104); appended at the end, never renumber
         TickClimb,       // A enemy, B 1 grabbed a wall to climb up / 2 went over an edge to climb down / 0 off the face (topped out, landed, let go); X..Z; X2, Z2 the face's outward normal
+        // ---- the Overclock rework (GDD-D107); appended at the end, never renumber
+        OverclockEnd,    // A mech: its Overclock ran out (attack speed, damage and heat back to normal); X..Z where it stands
     }
 
     public struct HlEvent

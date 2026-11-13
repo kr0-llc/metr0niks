@@ -38,7 +38,7 @@ namespace Hardlight.Sim
         public float AbilCd, UnhitT, NaniteAcc;           // Pack A: shoulder active cooldown; seconds since damage and the repair not yet reported (Nanite core)
         public int CrateItem;                             // the salvage crate's item this pilot picked up (a SalvageRules item code, 0 none); saved at extract, lost with a death (GDD-D88)
         public float LandCd;                              // seconds left in which a further landing does not hurt (the largest hit of a pair counts)
-        public float Taken, Overclock;                    // damage taken this raid (wear); Overclock pod time left
+        public float Taken, Overclock;                    // damage taken this raid (wear); Overclock pod time left (GDD-D107: faster attacks, more damage, more heat)
         public float ActivateT;                           // GDD-D101: seconds Use has been held without a break inside the extraction zone (Approach only)
         public bool Still;                                // GDD-D97: moved under StillDist in the last StillWindow (the combo timer runs x2); hashed, the HUD reads it
         public float[] HistX, HistZ; public int HistAt;   // GDD-D97: positions sampled every StillSample over the StillWindow (a ring; HistAt the newest)
@@ -63,7 +63,7 @@ namespace Hardlight.Sim
         public float SlowT;                               // Pack A: Cryo flash-vent slow, seconds left (enemy time runs at VentSlow)
         public float DmgMul = 1;                          // level scaling and Elite
         public bool Trickle;                              // GDD-D101: dropped by the approach or charge trickle: never marked (so no straggler recall), pays TrickleScrap
-        public bool Overclocked;                          // took an Overclock pod: fires twice as often
+        public bool Overclocked;                          // took an Overclock pod: a drone fires EnemyOverclockMul as often (a walker gains nothing)
         public int PodId = -1;                            // the pod a drone is going for
         public int LastBy = -1; public HitKind LastKind; public Grade LastGrade;
         // Tandem (GDD-D98, co-op only): the mech whose Perfect heavy last anchored a chain here (-1 none), the tick it landed on, and
@@ -217,7 +217,7 @@ namespace Hardlight.Sim
             if (p.Dead) return;
             byte pressed = (byte)(inp.Buttons & ~p.Prev);
             p.Prev = inp.Buttons;
-            if (p.Overclock > 0) p.Overclock = Math.Max(0, p.Overclock - dt);
+            if (p.Overclock > 0 && (p.Overclock = Math.Max(0, p.Overclock - dt)) <= 0) Emit(HlEv.OverclockEnd, p.Idx, 0, p.X, p.Y, p.Z);
             updateStill(p);   // GDD-D97: standing still runs the combo timer at StillComboRate
             if (p.Combo > 1 && Combo.Expired(Rules, p.ComboT += dt * (p.Still ? Rules.StillComboRate : 1f))) setCombo(p, 1);
             // M3: Tab held opens the map; the mech braces, solo or co-op (no slowdown)
@@ -246,9 +246,10 @@ namespace Hardlight.Sim
             p.Firing = inp.Has(PilotInput.Fire) && p.Over <= 0;
             if (p.Firing && p.Cool <= 0)
             {
-                if (p.Stats.Gun == GunKind.Shotgun) { fireShotgun(p); p.Cool = Math.Max(p.Cool, -dt) + HlTune.ShotgunEvery; }
-                else if (p.Stats.Gun == GunKind.Rail) { fireRail(p); p.Cool = Math.Max(p.Cool, -dt) + HlTune.RailEvery; }
-                else { fireMinigun(p); p.Cool = Math.Max(p.Cool, -dt) + 1f / Move.GunRate; }
+                float rate = p.Overclock > 0 ? Rules.OverclockMul : 1f;   // GDD-D107: an Overclock fires the light gun faster
+                if (p.Stats.Gun == GunKind.Shotgun) { fireShotgun(p); p.Cool = Math.Max(p.Cool, -dt) + HlTune.ShotgunEvery / rate; }
+                else if (p.Stats.Gun == GunKind.Rail) { fireRail(p); p.Cool = Math.Max(p.Cool, -dt) + HlTune.RailEvery / rate; }
+                else { fireMinigun(p); p.Cool = Math.Max(p.Cool, -dt) + 1f / (Move.GunRate * rate); }
             }
             if (p.Stats.Heavy == HeavyKind.Plasma) updateBeam(p, dt, (pressed & PilotInput.Heavy) != 0, inp.Has(PilotInput.Heavy));   // the cutter has no ATB ring
             else updatePile(p, dt, (pressed & PilotInput.Heavy) != 0, inp.Has(PilotInput.Heavy));
@@ -323,7 +324,7 @@ namespace Hardlight.Sim
 
         void addHeat(Mech p, float h)
         {
-            p.Heat = Math.Min(100, p.Heat + h * p.Stats.HeatMul);
+            p.Heat = Math.Min(100, p.Heat + h * p.Stats.HeatMul * (p.Overclock > 0 ? Rules.OverclockHeat : 1f));   // GDD-D107: an Overclock builds heat faster
             if (p.Heat >= 100 && p.Over <= 0) { p.Over = Rules.HeatLockout; Stats.At(p.Idx, Wave).Overheats++; Emit(HlEv.Overheat, p.Idx, 0, p.X, p.Y, p.Z); }
         }
 

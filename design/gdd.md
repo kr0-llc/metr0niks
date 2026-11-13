@@ -57,7 +57,7 @@ A raid is five waves in one generated district. It ends when the team extracts (
 - **Twists:** each level draws one twist from the climb's seed: the insertion is one band further on, wave 4 lands in another band, or an Elite joins wave 4. (Wave 5 always lands at the extraction point, so no twist moves it.) The garage shows it on the next-level card.
 - **Extraction point:** every district has one extraction point on the podium, on the far side from the insertion: at least 70% of the district's longer side from the insertion as the crow flies (the Deeper insertion twist may shorten it, never under 50%), on a clear floor with room for the full zone. The point is a physical **uplink terminal** (the State's uplink node). There is no zone until the terminal is activated; then its **zone** grows out of the terminal to a ring of 30 m radius (GDD-D103; was 16). A mech counts as inside while it is within the zone's radius at that moment, standing within 12 m above or below its floor or in the air above it up to 24 m over its floor (a jump or jet keeps it in). The point is not the next level's drop-in: each level is a new district.
 - **Extraction:** after wave 4 the raid ends in three steps: approach the uplink terminal, activate it to start wave 5, then hold the zone that grows out of it while it charges.
-  - **Approach:** when wave 4 clears (after its revive check), no timer starts wave 5. The terminal lights a beacon seen from anywhere (no zone yet), the HUD gives its distance with an edge arrow, Netsight shows it and the route, and a trail of scrap cubes (3 to 5 per route waypoint) runs from where wave 4 cleared to the point. Until the point is activated an approach trickle keeps the road busy: one drone every 8 s, dropped 40 to 80 m ahead of the team along the route (never behind), at most 3 alive, and one more per drop for every 30 s spent waiting.
+  - **Approach ("Get to Uplink"):** wave 4 ends like every other wave: its clear gives the wave-cleared sting and report, and then the raid is in the approach, not a wave (GDD-D107). When wave 4 clears (after its revive check), no timer starts wave 5, and a wave-4 pod not yet dropped never drops. The terminal lights a beacon seen from anywhere (no zone yet), the HUD gives its distance with an edge arrow, Netsight shows it and the route, and a trail of scrap cubes (3 to 5 per route waypoint) runs from where wave 4 cleared to the point. Until the point is activated a light approach trickle comes, a few enemies and never a wave: nothing for the first 10 s after the clear, then one drone every 12 s, dropped 40 to 80 m ahead of the team along the route (never behind), at most 2 alive, and it never grows however long the team waits (so farming before E stays possible but slow).
   - **Activate:** any living mech within 4 m of the terminal (standing within 8 m of its floor, or in the air over it up to 24 m) holds the activate key (E) for 2 s; letting go or stepping out of reach restarts the hold, and holding E anywhere else does nothing. Wave 5 drops at once: its boss, or the Elite that holds the boss slot, lands at the terminal and the rest of the wave 45 to 90 m around it, at least 15 m past the full zone. As it drops, the zone grows out of the terminal from nothing to its full 30 m over 6 s. The approach trickle stops.
   - **Charge:** when wave 5's boss (or Elite) dies, the zone (fully grown by then) charges from 0 to 100%. With every living mech inside it fills in 60 s; with only some inside it fills at that share (one of two pilots inside: 120 s); with nobody inside it pauses and never drains. The charge counts living mechs only, so a lone survivor fills it at full speed. The rest of wave 5 fights on, and a charge trickle comes to the zone: one drone every 8 s landing 70 to 110 m from the terminal, never inside the zone, at most 4 alive, one more per drop every 20 s, and a walker with each drop from 30 s into the charge.
   - **Trickle enemies** (approach and charge) are never marked as a wave's last enemies, are never recalled as stragglers (no Unstuck drop-in near the mechs), and pay half their scrap, so waiting is deadlier, never richer.
@@ -196,12 +196,13 @@ Every hit on an enemy is worked out in this order, then rounded once at the end:
 2. **Base damage** of the weapon, shell, blast or collapse.
 3. **× power ÷ 100**, for player weapons and shoulder actives only. Collapses, hazards and pod strikes ignore power.
 4. **× upgrade level:** 1.0, 1.1 or 1.2 for Mk I, II or III.
-5. **× timing grade:** 2, 1 or 0.5 for a heavy weapon's Perfect, Good or Miss; 1 for everything else. A Tandem Perfect is a further × 1.5.
-6. **× 1.5 if the enemy is staggered.**
-7. **× 1.25 if the enemy is traced.**
-8. **× armor resistance:** 0.5 for the minigun and shotgun against walkers and a Bulwark's body, and for the Arc caster against walkers; 1 otherwise.
+5. **× 1.25 under Overclock**, for the Overclocked pilot's own weapons, heavies and shoulder actives (GDD-D107); collapses and hazards ignore it.
+6. **× timing grade:** 2, 1 or 0.5 for a heavy weapon's Perfect, Good or Miss; 1 for everything else. A Tandem Perfect is a further × 1.5.
+7. **× 1.5 if the enemy is staggered.**
+8. **× 1.25 if the enemy is traced.**
+9. **× armor resistance:** 0.5 for the minigun and shotgun against walkers and a Bulwark's body, and for the Arc caster against walkers; 1 otherwise.
 
-Collapse, hazard and pod-strike damage to enemies scales with the level instead (see Destruction). Damage to mechs is the enemy's base damage × (1 + 0.08 × (level − 1)) × 1.25 for an Elite, then rounded; power, upgrades and grades don't apply. Speed multipliers stack the same way: an ATB bar fills in 6 s ÷ (power ÷ 100) ÷ 2 under Overclock ÷ 1.25 at a ×4 combo.
+Collapse, hazard and pod-strike damage to enemies scales with the level instead (see Destruction). Damage to mechs is the enemy's base damage × (1 + 0.08 × (level − 1)) × 1.25 for an Elite, then rounded; power, upgrades and grades don't apply. Speed multipliers stack the same way: an ATB bar fills in 6 s ÷ (power ÷ 100) ÷ 1.5 under Overclock ÷ 1.25 at a ×4 combo, and a light gun fires 1.5 times as often under Overclock.
 
 **Shoulder actives (real time, Q)**
 
@@ -210,6 +211,7 @@ Collapse, hazard and pod-strike damage to enemies scales with the level instead 
 **Heat**
 
 - Heat runs 0 to 100. Light shots, the heavy weapon, the mortar and dashes add heat; heat drains at 20 per second at the base heat stat.
+- Under Overclock every heat gain is × 1.5 (GDD-D107), after the heat stat below.
 - A heat stat below 100 multiplies every heat gain by 1 + (heat stat − 100) ÷ 200. A heat stat above 100 multiplies it by 1 + (heat stat − 100) ÷ 100. Drain is 20 × (1 + (100 − heat stat) × 0.015), never below 40% of 20.
 - At 100 the mech overheats for 3 s: light guns, dashes and the mortar lock, the heavy weapon can't start a ring, a running ring is cancelled, and heat falls to 0 over the lockout. The Cryo flash-vent ends a lockout at once.
 - **Redline:** with the Redline vent fitted, press Q to go into Redline for 5 s. Nothing locks during Redline: guns, dashes and rings all work, and heat can climb past 100 up to 130. Every point of heat above 100, net of drain, costs 0.5 armor; that counts as damage taken for wear and for Untouchable, but not for the Nanite core's "3 s without damage". Q also works during a lockout: it ends the lockout and starts Redline, the clutch use. When Redline ends with heat above 100, the mech locks out for 3 s plus 1 s for every 10 heat above 100; at 100 or below nothing happens. The vent then recharges for 14 s. The heat bar glows white-hot and the cockpit voice calls it. Because it uses the shoulder slot, it never combines with the flash-vent or the mortar.
@@ -237,6 +239,8 @@ Collapse, hazard and pod-strike damage to enemies scales with the level instead 
 | Combo | ×1 to ×4; drops after 16 s without a heavy shot (8 s while the mech has moved less than 6 m in the last 3 s); scrap +10% per step above ×1; ATB +25% at ×4 |
 | Stagger | 1.0 s; +50% damage taken |
 | Tandem | within 1.5 s, same enemy; ×1.5 damage, +1 s stagger, +5 Bandwidth each; one per stagger |
+| Overclock | 15 s; attack speed × 1.5, damage × 1.25, heat gain × 1.5 |
+| Approach trickle | 10 s grace after the wave-4 clear; then 1 drone every 12 s; at most 2 alive; no growth |
 | Redline vent | 5 s; cap 130 heat; 0.5 armor per heat above 100, net of drain; lockout 3 s + 1 s per 10 heat above 100 if it ends above 100; 14 s recharge |
 
 **Edge cases**
@@ -387,7 +391,7 @@ The garage is the only place your build changes. Drop pods are one-use boosts in
 | Pod | Effect |
 | --- | --- |
 | Field repair | Restore 40% of the taker's max armor |
-| Overclock | ATB bars fill twice as fast for 15 s; a drone that takes it fires twice as fast; a walker that takes it gains nothing |
+| Overclock | For 15 s the taker attacks 1.5 times as fast (light gun fire rate and ATB fill), deals 1.25 times the damage and builds heat 1.5 times as fast; the HUD shows it with the vitals as an active effect with its time left. A drone that takes it fires twice as fast; a walker that takes it gains nothing (GDD-D107) |
 | Scrap cache | 8 scrap cubes, scaled with the level, burst out within 2 m of the mech that takes it. An enemy that takes it glows gold and carries the cache: it drops those cubes as well as its own when it dies |
 | Strike beacon | 1.5 s after a mech takes it, four shells land in a line from that mech toward its cursor, at 3, 6, 9 and 12 m: each deals 40 damage within 2 m (scaled with the level like collapse damage) and blasts a 3×3×3 hole, and they never hurt mechs. If an enemy takes it, the line is aimed from that enemy at the nearest mech, lands after a 2 s warning drawn on the ground, and hits mechs for 20 and enemies for 40 |
 
@@ -396,7 +400,7 @@ The garage is the only place your build changes. Drop pods are one-use boosts in
 **Edge cases**
 
 - **Player and enemy touch a pod in the same frame:** the player gets it.
-- **Overclock during a running ring:** the running ring is unaffected; every ATB fill during the 15 s is doubled.
+- **Overclock during a running ring:** the running ring is unaffected; every ATB fill during the 15 s is × 1.5.
 
 ## Economy
 

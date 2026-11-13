@@ -3,7 +3,7 @@ using System;
 namespace Metr0niks.Core
 {
     // The ATB charge behind the heavy weapon (GDD T.atb): fills to AtbFill at the mech's rate, faster under an Overclock
-    // pod, a Heat wave and a full combo.
+    // pod (x OverclockMul, GDD-D107), a Heat wave and a full combo.
     public static class Atb
     {
         public static float Fill(RulesProfile rules, float atb, float dt, float rate, bool overclock, bool heatWave, int combo) =>

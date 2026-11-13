@@ -127,7 +127,7 @@ namespace Hardlight.Sim
             float cy = p.Y + Move.ChestY;
             bool sees = dist < HlRoster.SniperSight && Los(ex, ey, ez, p.X, cy, p.Z);
             b.Head = AngTo(b.Head, (float)Math.Atan2(dx, dz), 6f, dt);
-            b.Cd -= dt * (b.Overclocked ? 2f : 1f); b.JumpIn -= dt;
+            b.Cd -= dt * (b.Overclocked ? Rules.EnemyOverclockMul : 1f); b.JumpIn -= dt;
             if (sees) b.T = 0; else b.T += dt;                                   // T: seconds without sight of a mech
             bool winding = b.Wind > 0, near = dist < HlRoster.SniperNearHop;
             b.Retry -= dt;

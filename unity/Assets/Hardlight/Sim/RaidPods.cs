@@ -13,7 +13,8 @@ namespace Hardlight.Sim
 
     // Drop pods (sim.js randomPod / updatePods, M2 plan): one a wave plus a second at 40% (always from level 3), landing
     // 1.5 to 6 s into the wave after a 3 s marker, 25 to 55 m along the path from a mech in the wave's band (in sight when
-    // it can be), only where a mech on foot can walk. 70% Field repair (40% of max armour), 30% Overclock (ATB x2 for 15 s).
+    // it can be), only where a mech on foot can walk. 70% Field repair (40% of max armour), 30% Overclock (GDD-D107: 15 s of attack speed x1.5, damage x1.25,
+    // heat x1.5).
     // A mech takes one within 4.4 m and wins a tie; a drone below half health, or nearer to it than any mech, goes for it.
     // Also the contract and the collapse scrap.
     public sealed partial class Raid
@@ -118,7 +119,8 @@ namespace Hardlight.Sim
             Emit(HlEv.PodTaken, o.Id, (int)o.Type, o.X, o.Y, o.Z, q.Idx);
         }
 
-        // An enemy that takes a pod: a repair heals it 40%, an Overclock makes it fire twice as often for the rest of its life.
+        // An enemy that takes a pod: a repair heals it 40%, an Overclock makes a drone fire EnemyOverclockMul as often for the rest of its
+        // life (a walker gains nothing).
         void applyPodEnemy(Pod o, Enemy e)
         {
             if (o.Type == PodType.Repair) e.Hp = Math.Min(e.MaxHp, e.Hp + e.MaxHp * Rules.PodHeal);

@@ -108,13 +108,38 @@ namespace Hardlight.Tests
             Assert.IsFalse(ev.Exists(e => e.ev.Type == HlEv.WaveStart));
         }
 
+        // GDD-D107: wave 4 ends unmistakably: the wave-4 clear fires the normal WaveCleared (the sting and the report), then the point lights.
         [Test]
-        public void TheApproachTrickle_DropsEvery8Seconds()
+        public void TheWave4Clear_FiresWaveClearedThenOpensTheApproach()
+        {
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
+            r.Dev.God = true; r.Dev.Freeze = true;
+            r.DevJumpWave(4); r.Queue.Clear(); r.ClearEnemies(); r.Events.Clear();
+            r.Step(Frame(r));
+            int clear = r.Events.FindIndex(e => e.Type == HlEv.WaveCleared && e.A == 4), open = r.Events.FindIndex(e => e.Type == HlEv.ExtractOpen);
+            Assert.That(clear, Is.GreaterThanOrEqualTo(0), "WaveCleared 4");
+            Assert.That(open, Is.GreaterThan(clear), "ExtractOpen after it, the same tick");
+            Assert.AreEqual(ExtractPhase.Approach, r.Phase);
+        }
+
+        [Test]
+        public void TheApproach_DropsNothingDuringTheGrace()
         {
             var r = AtApproach(); int t0 = r.Tick;
-            var ev = Run(r, 17 * Hz, clearEnemies: true);
+            Assert.AreEqual(RulesProfile.Default.ApproachGrace, r.ApproachGraceLeft, 0.02f);
+            var ev = Run(r, (int)(RulesProfile.Default.ApproachGrace * Hz) - 1);
+            Assert.IsFalse(ev.Exists(e => e.ev.Type == HlEv.EnemySpawn), "no trickle in the grace");
+            foreach (var e in r.Enemies) Assert.IsFalse(e.Alive, "no enemy left over from wave 4");
+            Assert.That(r.ApproachGraceLeft, Is.GreaterThan(0f));
+        }
+
+        [Test]
+        public void TheApproachTrickle_DropsOneEvery12SecondsAfterTheGrace()
+        {
+            var r = AtApproach(); int t0 = r.Tick;
+            var ev = Run(r, 35 * Hz, clearEnemies: true);
             var at = ev.FindAll(e => e.ev.Type == HlEv.EnemySpawn).ConvertAll(e => e.tick - t0);
-            CollectionAssert.AreEqual(new[] { 8 * Hz, 16 * Hz }, at);
+            CollectionAssert.AreEqual(new[] { 10 * Hz, 22 * Hz, 34 * Hz }, at);
         }
 
         [Test]
@@ -122,7 +147,7 @@ namespace Hardlight.Tests
         {
             var r = AtApproach(); var m = r.Mechs[0];
             r.routeProject(m.X, m.Z, out float sm, out _, out _);
-            var ev = Run(r, 25 * Hz, clearEnemies: true);
+            var ev = Run(r, 35 * Hz, clearEnemies: true);
             var spawns = ev.FindAll(e => e.ev.Type == HlEv.EnemySpawn);
             Assert.AreEqual(3, spawns.Count);
             foreach (var s in spawns)
@@ -134,22 +159,24 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheApproachTrickle_KeepsAtMostThreeAlive()
+        public void TheApproachTrickle_KeepsAtMostTwoAlive()
         {
             var r = AtApproach();
             Run(r, 120 * Hz);
             int trickle = 0; foreach (var e in r.Enemies) if (e.Alive && e.Trickle) trickle++;
+            Assert.AreEqual(2, RulesProfile.Default.ApproachCap);
             Assert.AreEqual(RulesProfile.Default.ApproachCap, trickle);
         }
 
         [Test]
-        public void TheApproachTrickle_DropsOneMoreFor30SecondsWaited()
+        public void TheApproachTrickle_NeverGrowsWithTheWait()
         {
             var r = AtApproach(); int t0 = r.Tick;
-            var ev = Run(r, 33 * Hz, clearEnemies: true);
-            int At(int s) => ev.FindAll(e => e.ev.Type == HlEv.EnemySpawn && e.tick - t0 == s * Hz).Count;
-            Assert.AreEqual(1, At(24)); Assert.AreEqual(2, At(32));
-            Assert.IsTrue(ev.Exists(e => e.ev.Type == HlEv.TrickleStep && e.ev.A == 0 && e.ev.B == 1));
+            var ev = Run(r, 130 * Hz, clearEnemies: true);
+            var spawns = ev.FindAll(e => e.ev.Type == HlEv.EnemySpawn);
+            Assert.AreEqual(11, spawns.Count, "one drop at 10 s, then every 12 s to 130 s");
+            foreach (var s in spawns) Assert.AreEqual(0, (s.tick - t0 - 10 * Hz) % (12 * Hz), "one drone a drop, on the 12 s beat");
+            Assert.IsFalse(ev.Exists(e => e.ev.Type == HlEv.TrickleStep && e.ev.A == 0), "no approach step");
         }
 
         [Test]
@@ -621,7 +648,7 @@ namespace Hardlight.Tests
         public void TheTrickle_IsNeverMarked()
         {
             var r = AtApproach();
-            Run(r, 9 * Hz);   // one approach drop stands on the road
+            Run(r, 11 * Hz);   // one approach drop (at the 10 s grace, GDD-D107) stands on the road
             Assert.IsTrue(r.Enemies.Exists(e => e.Trickle));
             ToPoint(r, 0); Run(r, 2 * Hz, use: true);
             Run(r, 40 * Hz);   // wave 5 drags past CloseInAfter: its enemies are marked
@@ -762,8 +789,10 @@ namespace Hardlight.Tests
         // (seed 2) and holds past half on seeds 2, 6, 9, 10, 16 and 18; seed 4 now dies to the boss. A difficulty watch item for game-feel and
         // the sweep, not a rule; the extract itself is tested by Enter_ExtractsEveryLivingMech_WhereverItStands. GDD-D103 (2026-11-12: the
         // terminal, the 30 m zone, every drop and redeploy 45 m or more from the terminal after the activation, no landing hit from the boss's
-        // drop on it): it activates on 18 of 20 and extracts on 6 (3, 9, 15, 16, 19, 20); past half also on 2, 4, 5 and 10, so the pair is 3 and 10.
-        public void TheAutopilot_ReachesTheChargeAndHoldsItPastHalf_Level1Solo([Values(3, 10)] int seed)
+        // drop on it): it activates on 18 of 20 and extracts on 6 (3, 9, 15, 16, 19, 20); past half also on 2, 4, 5 and 10. GDD-D107 (2026-11-13:
+        // the light approach trickle, the Overclock rework): it activates on 20 of 20 and extracts on 12 (1, 2, 5, 7, 8, 10, 13, 14, 15, 16, 19, 20);
+        // seed 3 now dies in the charge at 39%, so the pair is 5 and 10.
+        public void TheAutopilot_ReachesTheChargeAndHoldsItPastHalf_Level1Solo([Values(5, 10)] int seed)
         {
             var (r, _, act, _) = Autopilot(seed);
             string why = $"state {r.State} phase {r.Phase} wave {r.Wave} charge {r.Charge:0.00} tick {r.Tick} armour {r.Mechs[0].Armor:0} inside {r.InZone(r.Mechs[0])} enemies {r.Enemies.Count} boss {r.ChargeBossId} at {r.Mechs[0].X:0},{r.Mechs[0].Y:0},{r.Mechs[0].Z:0}";

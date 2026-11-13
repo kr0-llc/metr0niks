@@ -206,12 +206,12 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Overclock_DoublesTheAtbFill()
+        public void Overclock_FillsTheAtbOneAndAHalfTimesAsFast()
         {
             var r = Quiet(); var m = r.Mechs[0];
             LandPod(r, PodType.Overclock, 1f);
             Run(r, 60);
-            Assert.AreEqual(2f, m.Atb, 0.05f);
+            Assert.AreEqual(1.5f, m.Atb, 0.05f);
         }
 
         [Test]

@@ -24,7 +24,10 @@ namespace Hardlight.Sim
         public float ChargeT => Phase == ExtractPhase.Charge ? (Tick - PhaseTick) * FixedClock.Dt : 0;       // seconds since the charge started
         float chargeTickT;
         static int Ticks(float s) => Math.Max(1, (int)Math.Round(s * FixedClock.Hz));
-        int approachStep, trickleStep, lastInside = -1;
+        int trickleStep, lastInside = -1;
+
+        /// <summary>GDD-D107: seconds left of the approach's grace (no trickle drop yet after the wave-4 clear); 0 outside the approach.</summary>
+        public float ApproachGraceLeft => Phase == ExtractPhase.Approach ? Math.Max(0f, (Ticks(Rules.ApproachGrace) - (Tick - PhaseTick)) * FixedClock.Dt) : 0f;
 
         public float ExtractX => Level.Extract[0];
         public float ExtractY => Level.Extract[1];
@@ -95,12 +98,14 @@ namespace Hardlight.Sim
             else if (Phase == ExtractPhase.Charge && Tick > PhaseTick) updateCharge(dt);
         }
 
-        // Wave 4 is clear: the terminal lights (no zone yet), a trail of scrap runs from the mech nearest it along the Route, and the approach trickle starts.
-        // The revive check (G) runs here, before the point lights: the wave-4 clear is the last one that revives.
+        // Wave 4 is clear (WaveCleared has fired): the terminal lights (no zone yet), a trail of scrap runs from the mech nearest it along the Route,
+        // and after ApproachGrace the light approach trickle starts (GDD-D107). The revive check (G) runs here, before the point lights: the wave-4
+        // clear is the last one that revives. A wave-4 pod not yet due never drops (its wave is clear), as after any other clear.
         void openExtract()
         {
             reviveCheck();
-            Phase = ExtractPhase.Approach; PhaseTick = Tick; approachStep = 0;
+            podAt.Clear();
+            Phase = ExtractPhase.Approach; PhaseTick = Tick;
             foreach (var q in Mechs) q.ActivateT = 0;
             Emit(HlEv.ExtractOpen, 0, 0, ExtractX, ExtractY, ExtractZ, HlTune.ZoneRadius);
             scrapTrail();
@@ -155,14 +160,13 @@ namespace Hardlight.Sim
             beginWave(Rules.Waves.Length);
         }
 
-        // The approach trickle: every ApproachEvery a drop of 1 + (seconds waited / ApproachStep) drones ahead along the Route, at most ApproachCap alive.
+        // The approach trickle (GDD-D107): nothing for ApproachGrace, then one drone every ApproachEvery ahead along the Route, at most ApproachCap
+        // alive; it never grows, however long the team waits (so farming before E stays possible but light).
         void approachTrickle(float dt)
         {
-            int el = Tick - PhaseTick;
-            if (el % Ticks(Rules.ApproachEvery) != 0) return;
-            int step = el / Ticks(Rules.ApproachStep);
-            if (step > approachStep) { approachStep = step; Emit(HlEv.TrickleStep, 0, step); }
-            dropTrickle(false, 1 + step, Rules.ApproachCap, false);
+            int el = Tick - PhaseTick - Ticks(Rules.ApproachGrace);
+            if (el < 0 || el % Ticks(Rules.ApproachEvery) != 0) return;
+            dropTrickle(false, 1, Rules.ApproachCap, false);
         }
 
         // Wave 5's boss (or Elite) is down: the zone starts charging and the charge trickle comes.
@@ -288,7 +292,7 @@ namespace Hardlight.Sim
         {
             if (Phase == ExtractPhase.Waves && ChargeBossId == 0 && !FinalClear) return;   // waves 1 to 4 hash as before the point existed
             h.U(0xE47); h.U((ulong)Phase); h.F(Charge); h.U((ulong)ChargeBossId); h.B(FinalClear); h.U((ulong)PhaseTick);
-            h.F(chargeTickT); h.U((ulong)approachStep); h.U((ulong)trickleStep); h.U((ulong)(lastInside + 1));
+            h.F(chargeTickT); h.U((ulong)trickleStep); h.U((ulong)(lastInside + 1));
         }
     }
 }
