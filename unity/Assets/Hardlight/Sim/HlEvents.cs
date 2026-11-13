@@ -131,6 +131,8 @@ namespace Hardlight.Sim
         Tandem,          // A enemy, B the chaining mech; X..Z the enemy's centre; V the chained hit's damage; X2 the anchoring mech (the partner whose Perfect came first)
         // ---- the uplink terminal and the growing zone (GDD-D103); appended at the end, never renumber
         ZoneGrown,       // the zone has grown out of the terminal to its full radius (ZoneGrowTime after Activated); X..Z the point; V the radius
+        // ---- tick drones climb walls (GDD-D104); appended at the end, never renumber
+        TickClimb,       // A enemy, B 1 grabbed a wall to climb up / 2 went over an edge to climb down / 0 off the face (topped out, landed, let go); X..Z; X2, Z2 the face's outward normal
     }
 
     public struct HlEvent

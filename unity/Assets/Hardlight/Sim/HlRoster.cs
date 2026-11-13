@@ -36,6 +36,11 @@ namespace Hardlight.Sim
         public const float TickImpactMul = 3f;                 // Cryo vent and mortar splash (Impact hits) hurt it three times over
         public const float TickPackSpread = 2.4f, TickPackGap = 0.1f;   // metres between the ticks of a landing pack; seconds between their drops
         public const float TickDropHeight = 14f;
+        // GDD-D104 (kr0, 2026-11-12): ticks climb walls, slower than they run. Starting values.
+        public const float TickClimbMul = 0.5f, TickClimbSpeed = TickSpeed * TickClimbMul;   // m/s up or down a face: half the ground speed
+        public const float TickClimbDrop = 3f;                 // an edge higher than this is climbed down; a lower one it just drops off
+        public const float TickChaseNear = 30f;                // within this (horizontal) it runs straight at the mech and climbs what is in the way; farther, the flow field
+        public const float TickClimbInto = 0.5f;               // it grabs a wall only when its goal lies at least this cosine into it (not when it grazes a corner)
         public const int TickScrapMin = 2, TickScrapMax = 3;
 
         // ---- Bulwark: a slow walker behind a frontal shield, with a shoving bash

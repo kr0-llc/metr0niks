@@ -14,6 +14,7 @@ namespace Hardlight.Sim
             if (b.SlowT > 0) { b.SlowT = Math.Max(0, b.SlowT - dt); dt *= HlTune.VentSlow; }   // Cryo flash-vent: its whole clock runs slow
             if (b.Dropping) { stepDrop(b, dt); return; }
             if (b.Off > 0 && (b.Off -= realDt) <= 0) reboot(b);   // the circle is over: wake with the grace and the charge reset
+            if (b.Climbing && (b.KnockT > 0 || b.Off > 0 || b.Stag > 0)) letGo(b);   // GDD-D104: knocked, shut off or stunned on a wall, it falls
             if (b.KnockT > 0) { stepKnock(b, dt); return; }
             if (b.Off > 0) { stepOff(b, dt); return; }          // shut off: no AI, no orbs, no charge, no pod; only gravity and a stagger timer
             if (b.Stag > 0)
@@ -41,6 +42,7 @@ namespace Hardlight.Sim
         void unstick(Enemy b, float dt)
         {
             if (b.Trickle) { b.StuckT = 0; return; }   // GDD-D101: trickle enemies never get the Unstuck drop-in near the mechs
+            if (b.Climbing && b.Vy != 0) { b.StuckT = 0; b.StuckX = b.X; b.StuckZ = b.Z; return; }   // GDD-D104: a tick going up or down a face is moving; one held under an overhang is not
             if (b.State != EState.Hunt || !b.Alive) { b.StuckT = 0; b.StuckX = b.X; b.StuckZ = b.Z; return; }
             if (Dist2(b.X, b.Z, b.StuckX, b.StuckZ) > 4f) { b.StuckT = 0; b.StuckX = b.X; b.StuckZ = b.Z; return; }
             var p = nearestPlayer(b.X, b.Z);
@@ -53,6 +55,7 @@ namespace Hardlight.Sim
         void redeploy(Enemy b, int n)
         {
             if (n < 0) return;
+            if (b.Climbing) letGo(b);
             b.X = b.StuckX = Nav.NX[n]; b.Z = b.StuckZ = Nav.NZ[n]; b.StuckT = 0; b.Strag = 0; b.Away = 0; b.Vy = 0; b.Dropping = true;
             b.Y = Nav.NY[n] + (b.Kind == EnemyKind.Drone ? HlTune.DroneHover : 0) + HlTune.DropHeight * 0.6f;
             Emit(HlEv.EnemySpawn, b.Id, (int)b.Kind, b.X, Nav.NY[n], b.Z, b.Elite ? 1 : 0);

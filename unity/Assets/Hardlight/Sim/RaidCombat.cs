@@ -259,6 +259,7 @@ namespace Hardlight.Sim
         void killBot(Enemy b)
         {
             b.Alive = false; b.Hp = 0;
+            if (b.Climbing) { letGo(b); b.Y = FloorAt(b.X, b.Z, b.R, b.Y); }   // GDD-D104: shot off a wall, it falls and goes down where it lands
             var pl = b.LastBy >= 0 && b.LastBy < Mechs.Count ? Mechs[b.LastBy] : null;
             ScrapRange(b.Kind, out int lo, out int hi);
             int count = ScrapPayout.Cubes(Rules, new ScrapPayout.Kill

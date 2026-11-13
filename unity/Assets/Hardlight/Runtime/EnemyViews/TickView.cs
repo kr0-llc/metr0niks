@@ -8,9 +8,13 @@ namespace Hardlight.Runtime
     // The tick drone after art/characters/scuttler: a round red armoured tick on six short legs with one black and yellow hazard band,
     // exactly one eye (a red lamp in a hooded socket at the front) and a closed vented hatch on the back. No gun, no laser. Its legs
     // scurry with its speed; the eye is orange on the hunt and a fast red strobe while it rides a mech. Read from the sim's Enemy.
+    // GDD-D104: on a wall it lies flat on the face (its back along the face's normal, head up or down the way it climbs) and skitters
+    // at the climb's slower rate. Climbing and SurfaceNormal are the hooks a new tick mesh reads (the art thread's spider meshes).
     public sealed class TickView : MonoBehaviour
     {
-        EnemyView host; Transform body; readonly Transform[] legs = new Transform[6]; Renderer eye; Material eyeHunt, eyeLatched; float gait;
+        public bool Climbing { get; private set; }
+        public Vector3 SurfaceNormal { get; private set; } = Vector3.up;   // world space: up on a floor, the face's outward normal on a wall
+        EnemyView host; Transform root, body; float climbT; readonly Transform[] legs = new Transform[6]; Renderer eye; Material eyeHunt, eyeLatched; float gait;
 
         public static TickView Attach(EnemyView host, Enemy e)
         {
@@ -22,7 +26,7 @@ namespace Hardlight.Runtime
         {
             var red = host.RM(Pal.GovRed); var deep = host.RM(Pal.GovRedDeep); var dark = host.RM(Pal.GovDark); var haz = host.RM(RosterLook.Hazard);
             eyeHunt = host.RM(PInk.Orange, true); eyeLatched = host.RM(Pal.GovGlow, true);
-            var root = PInk.Pivot(transform, "scale", Vector3.zero); root.localScale = Vector3.one * e.R;
+            root = PInk.Pivot(transform, "scale", Vector3.zero); root.localScale = Vector3.one * e.R;
             body = PInk.Pivot(root, "Body", new Vector3(0, 0.55f, 0));
             PInk.Ball(body, Vector3.zero, new Vector3(1.5f, 0.95f, 1.7f), red);                                      // the round shell
             PInk.Cyl(body, new Vector3(0, 0.05f, 0), 1.55f, 0.16f, haz);                                              // the hazard band
@@ -45,7 +49,15 @@ namespace Hardlight.Runtime
         {
             var e = host.Last; if (e == null) return;
             bool latched = e.Latch >= 0;
-            float speed = new Vector2(e.Vx, e.Vz).magnitude + (e.KnockT > 0 ? 6f : 0f);
+            Climbing = e.Climbing;
+            SurfaceNormal = e.Climbing ? new Vector3(e.Nx, 0, e.Nz) : Vector3.up;
+            // on a face: the host faces the wall (Head), so pitching the root -90 puts its back along the normal and its head up the wall;
+            // going down it turns head-first. Eased so grabbing and topping out read as a roll, not a pop.
+            climbT = Mathf.MoveTowards(climbT, e.Climbing ? 1f : 0f, Time.deltaTime * 8f);
+            var onFace = Quaternion.Euler(-90f, 0, 0) * (e.Vy < 0 ? Quaternion.Euler(0, 180f, 0) : Quaternion.identity);
+            root.localRotation = Quaternion.Slerp(Quaternion.identity, onFace, climbT);
+            root.localPosition = new Vector3(0, climbT * 0.7f, climbT * 0.2f);
+            float speed = e.Climbing ? Mathf.Abs(e.Vy) : new Vector2(e.Vx, e.Vz).magnitude + (e.KnockT > 0 ? 6f : 0f);   // the climb's own, slower skitter
             gait += (speed * 1.6f + 3f) * Time.deltaTime;
             for (int i = 0; i < 6; i++) legs[i].localRotation = Quaternion.Euler(Mathf.Sin(gait * 2f + (i % 3) * 2.1f + (i % 2) * Mathf.PI) * 22f * Mathf.Clamp01(speed / 2f + 0.2f), 0, 0);
             body.localPosition = new Vector3(0, 0.55f + Mathf.Abs(Mathf.Sin(gait * 2f)) * 0.06f * Mathf.Clamp01(speed / 3f), 0);

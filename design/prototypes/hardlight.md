@@ -25,6 +25,7 @@ The GDD's numbers are design units; Hardlight scales them in one file, `Hardligh
 | District | 400 × 336 × 96 m (`RaidGen`), 20 m streets |
 | Block | one 1 m voxel; the GDD's blocks, chunks and holes are counted in them |
 | Chunks | street level 12 m so a breach fits the mech, upper walls 8 m (`StreetChunk`, `UpperChunk`) |
+| Tick climbing (GDD-D104) | up or down a wall face at `TickClimbSpeed` 5.46 m/s (`TickClimbMul` 0.5 of the 10.9 m/s run); straight at the mech within `TickChaseNear` 30 m (4.8 design m), the flow field farther; climbs down an edge over `TickClimbDrop` 3 m, drops off a lower one (`HlRoster`). The tick view lies flat on the face and skitters at the climb's rate; `TickView.Climbing` and `SurfaceNormal` are the hooks for the new spider meshes |
 
 ## Generated district
 

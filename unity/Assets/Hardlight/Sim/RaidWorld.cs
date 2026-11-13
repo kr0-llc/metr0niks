@@ -91,7 +91,7 @@ namespace Hardlight.Sim
                 {
                     var b = Enemies[j];
                     if (!b.Alive || b.Dropping || !(a.Kind == b.Kind || (a.Armored && b.Armored))) continue;
-                    if (a.Kind == EnemyKind.Sniper || a.Latch >= 0 || b.Latch >= 0) continue;   // perched snipers hold still; latched ticks ride a mech
+                    if (a.Kind == EnemyKind.Sniper || a.Latch >= 0 || b.Latch >= 0 || a.Climbing || b.Climbing) continue;   // GDD-D104: a climbing tick is not pushed into its wall   // perched snipers hold still; latched ticks ride a mech
                     Push(ref a.X, ref a.Z, ref b.X, ref b.Z, a.R + b.R, 0.5f, a, b);
                 }
                 if (!a.Armored) continue;
