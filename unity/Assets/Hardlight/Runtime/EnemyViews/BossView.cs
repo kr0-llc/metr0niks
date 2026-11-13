@@ -36,7 +36,10 @@ namespace Hardlight.Runtime
         // A/B switches (eval in Play): PopOut slides the super shoulder pivot out of its deep seat for a block, a slam or a knuckle plant
         // (plan item 1; off = the rig's rest seat, the pad sweeps into the torso). The pose numbers themselves are JuggernautPose statics.
         public static bool PopOut = true;
-        public const float RicochetGlow = 0.35f, RicochetPulseGlow = 0.8f, CoreGlowStrength = 0.6f, CorePulseGlow = 0.9f;
+        // Emission strengths (statics, so they can be tuned live). The ricochet plates glow in GlowRed, a saturated government red: emitting
+        // the albedo red (#e0283c) washed out to salmon under the night look at 0.8 (round 3 captures, saturation 0.59).
+        public static float RicochetGlow = 0.35f, RicochetPulseGlow = 0.8f, CoreGlowStrength = 0.6f, CorePulseGlow = 0.9f;
+        public static Color GlowRed = new Color(1f, 0.02f, 0.06f);
         public const float LensShut = 0.06f, LensOpen = 0.24f, LensPulse = 0.05f;   // the lens in torso units (GF-3: 0.16 read as a dot at 40 m)   // emission strengths of the ricochet plates and the core lens: the plan said 1.2, but the post stack tonemaps any red past about 1.0 to pink-white (captures at 1.2 and 1.3 read pink and cream)
 
         public static BossView Attach(EnemyView host, Enemy e)
@@ -269,7 +272,7 @@ namespace Hardlight.Runtime
         void Glows()
         {
             float h = HotGlow, c = LensGlow;
-            if (hotMat != null && h != shownHot) { shownHot = h; hotMat.SetColor(EmissionId, TripoKit.BossRed * h); }
+            if (hotMat != null && h != shownHot) { shownHot = h; hotMat.SetColor(EmissionId, GlowRed * h); }
             if (coreMat != null && c != shownCore) { shownCore = c; coreMat.SetColor(EmissionId, CoreColour * c); }
         }
         public static readonly Color CoreColour = PInk.Hex("ff6a3a");

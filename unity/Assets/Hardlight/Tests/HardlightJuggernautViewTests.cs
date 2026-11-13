@@ -480,7 +480,10 @@ namespace Hardlight.Tests
             for (int age = 0; age < JuggernautPose.RicochetHold; age++) { b.Pose(e, 700, age); Assert.That(b.HotGlow, Is.EqualTo(BossView.RicochetPulseGlow).Within(1e-4f), "age " + age); }
             b.Pose(e, 700, JuggernautPose.RicochetHold + JuggernautPose.RicochetFade); Assert.That(b.HotGlow, Is.EqualTo(BossView.RicochetGlow).Within(1e-4f), "faded");
             Assert.That(BossView.RicochetPulseGlow, Is.LessThanOrEqualTo(0.9f), "the post stack pinks red past about 1.0");
-            Assert.That(Hardlight.Runtime.Feel.HlPalette.IsGovernmentRed(TripoKit.BossRed * BossView.RicochetPulseGlow), Is.True);
+            Assert.That(Hardlight.Runtime.Feel.HlPalette.IsGovernmentRed(BossView.GlowRed * BossView.RicochetPulseGlow), Is.True, "the emitted colour");
+            Color.RGBToHSV(BossView.GlowRed, out float gh, out float gs, out _);
+            Assert.That(gs, Is.GreaterThan(0.9f), "a saturated red: emitting the albedo red washed out to salmon under the night look");
+            Assert.That(Mathf.Min(Mathf.Abs(gh * 360f - 360f), gh * 360f), Is.LessThan(8f), "hue on red");
             e.Ricochet = false; b.Pose(e, 700, 0); Assert.That(b.HotGlow, Is.EqualTo(BossView.RicochetGlow).Within(1e-4f), "a plain block never pulses");
         }
 
