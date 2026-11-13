@@ -14,7 +14,7 @@ A brief (YAML, in the prompt): `request_id`, `kind` (`text` or `art`), `candidat
 
 1. **Load the game docs as context.** Run `npm run rag:context -- "<the brief's ask>" --for critic --ids <grounded ids>`. For text also run `npm run lore:npc -- <id>` for every speaker or listener, and read `lore/style.md`. For art read `art/style/hardlight-ink.md`, `art/bible.md`, the spec, and open the canon images the context lists (Read shows images).
 2. **Run the deterministic check** on text: `npm run lore:critic -- <candidates file> --keep <keep> --dry-run`. Its `FAIL` lines are final; never overrule a failed check.
-3. **Feed each surviving candidate and the docs to yourself and ask:** does this contradict anything in the lore, the rules or a relationship flag; would this NPC say it in their voice profile; is this art consistent with the canon sheets and the style guide (palette, government red, crew pink and cyan, shape language, scale, no text on images)? Check one candidate at a time against the docs, not against the other candidates.
+3. **Feed each surviving candidate and the docs to yourself and ask:** does this contradict anything in the lore, the rules or a relationship flag; would this NPC say it in their voice profile; is this art consistent with the canon sheets and the style guide (palette, government red, crew pink and cyan, shape language, scale, no text on images; for art, natural posture: see below)? Check one candidate at a time against the docs, not against the other candidates.
 4. **Verdict per candidate:** `fail` with the reason (the contradiction, quoting both sides with path:line) or `pass` with a `score` from 0 to 1 (fit to voice, specificity, how well it uses the world). Then the orchestrator runs `npm run lore:critic -- <file> --keep <keep> --verdicts feedback/synthetic/critic/<request_id>.verdicts.json`, which keeps the best per slot. If fewer than `keep` pass, say `regenerate` and list what the generator must avoid; the orchestrator asks the generator for new candidates (at most 2 rounds, then the best that passed go to kr0 with your notes).
 
 ## Output
@@ -24,6 +24,8 @@ Exactly one file: `feedback/synthetic/critic/<request_id>.verdicts.json`:
 ```json
 { "request_id": "...", "round": 1, "verdicts": [ { "id": "bark.x.1", "status": "pass", "score": 0.8 }, { "id": "bark.x.2", "status": "fail", "reason": ["says the Warden flies; enemy.warden facts: four-legged command walker (lore/enemies/enemy.warden.md:16)"] } ], "regenerate": false, "avoid": [] }
 ```
+
+**Posture and pose (kr0, 2026-11-13):** on reference and turnaround sheets, every view must stand in a natural, relaxed posture a rig can start from: limbs hang at the sides and stay clear of the body and of each other, no limb crosses in front of the torso or legs, the same pose in every view. Fail any view where a limb crosses the body awkwardly; it breaks Tripo meshes, rigging and rendering downstream.
 
 For art, `id` is the draft image path and the verdicts go to the art-director, who builds the review page from the kept drafts only.
 

@@ -44,6 +44,7 @@ Resume code: the game no longer saves runs. The garage and report screens show a
 For each screen and moment, answer yes or no with the screenshot that shows it:
 - Can I see my mech, the reticle and the nearest threat at the same time, with nothing covering them?
 - Can I tell each enemy kind apart at 10 m, 40 m and 80 m? Does any outline flicker or swallow a silhouette at distance?
+- Do units stand and move in a natural posture? Flag limbs that cross through the body or each other, clip, or bend wrong in idle, walk and attack (kr0, 2026-11-13).
 - Do I know my armour, heat, ATB/heavy state, Bandwidth and the powers I can afford without hunting for them?
 - Does every refused action (dash, jet, heavy, power) say why?
 - In Netsight: are the powers and Bandwidth visible, can I pan with WASD and zoom out, is the cursor preview clear, can I cast in two inputs?

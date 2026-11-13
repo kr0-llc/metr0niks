@@ -67,6 +67,7 @@ Not canon yet. Do not use as reference.
 | ASSET-043 | [Hardlight part cards, the rest of the rack: fourteen item cards](specs/ASSET-043-hardlight-part-cards.md) | spec | `faction.crew` `frame.breaker` |
 | ASSET-044 | [Hardlight garage screen concept: one bay, one panel, three stats, shared contract](specs/ASSET-044-hardlight-garage-ui-concept.md) | review | `faction.crew` `frame.breaker` |
 | ASSET-046 | [Juggernaut 360 turnaround (from concept C)](specs/ASSET-046-juggernaut-turnaround.md) | review | `faction.government` `enemy.juggernaut` |
+| ASSET-047 | [Juggernaut animation key-pose sheets](specs/ASSET-047-juggernaut-animation-sheets.md) | review | `faction.government` `enemy.juggernaut` |
 
 ## Retired
 

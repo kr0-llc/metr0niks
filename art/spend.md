@@ -15,3 +15,7 @@ Weeks run Monday to Sunday (UTC). To go over the cap, kr0 says so in the thread 
 | 2026-11-12 | Create Juggernaut concept art and model | ASSET-045 | Gemini 3.1 | 84 | concept round 1, four directions (21 CU each) |
 | 2026-11-13 | Create Juggernaut concept art and model | ASSET-046 | Gemini 3.1 | 42 | turnaround r1 and concept refresh from kr0's keep of C |
 | 2026-11-13 | Create Juggernaut concept art and model | ASSET-046 | Gemini 3.1 | 20 | turnaround r2 from the critic's notes |
+| 2026-11-13 | Create Juggernaut concept art and model | ASSET-046 | Gemini 3.1 | 120 | turnaround r3, r4, r5 (posture fix, 2 images each) |
+| 2026-11-13 | Create Juggernaut concept art and model | ASSET-047 | Gemini 3.1 | 60 | animation sheets: locomotion, action (one blocked by the safety filter, 20 CU) |
+| 2026-11-13 | Create Juggernaut concept art and model | ASSET-046 | Gemini 3.1 | 20 | turnaround r6 (emblem removed) |
+| 2026-11-13 | Create Juggernaut concept art and model | ASSET-047 | Gemini 3.1 | 40 | animation sheets r2 |

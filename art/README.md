@@ -44,7 +44,7 @@ Each run gets a page kr0 can open on a phone:
 - Characters: `art/characters/<name>/reviews/<run>/` (frame player for animation, per CLAUDE.md).
 - Everything else: `art/reviews/<asset-id>-r<n>.html`, a contact sheet with the spec's Look bullets as a checklist and a findings list.
 
-The art director self-checks the run against the bible before asking kr0: palette roles, silhouette at game zoom, scale cues, no stray text, no government orange on the crew. Publish it as an Artifact so kr0 can mark it from anywhere.
+The art director self-checks the run against the bible before asking kr0: palette roles, silhouette at game zoom, scale cues, no stray text, no government orange on the crew, natural posture (on reference and turnaround sheets no limb crosses in front of the body; kr0, 2026-11-13). Publish it as an Artifact so kr0 can mark it from anywhere.
 
 ## 4. kr0's marks
 
