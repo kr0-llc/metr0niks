@@ -29,11 +29,11 @@ Start with [bible.md](bible.md) (premise, tone, the city, the sides) and [style.
 | Id | Name | Status | Summary |
 | --- | --- | --- | --- |
 | [`place.chop-shop`](places/place.chop-shop.md) | The Chop Shop | canon | A Krew garage under a viaduct, run by mechanics and fixers, where stolen mechs are stripped and rebuilt. |
-| [`place.extraction-point`](places/place.extraction-point.md) | Extraction point | canon | The State's uplink node in a raided district: the Krew hacks it, the State sends its boss, and once the boss is down and the area held, the node goes Krew and State bots lose their signal. |
+| [`place.extraction-point`](places/place.extraction-point.md) | Uplink node | canon | The lit comms tower (an Uplink Crown) at the heart of a raided district. The Krew activates the terminal at its foot; once the boss falls and the area is held, the node goes Krew. |
 | [`place.night-bazaar`](places/place.night-bazaar.md) | The Night Bazaar | canon | The black market under the El: stalls, stolen parts and shady shops, lit by signs in English and Chinese. |
 | [`place.overpass-sector-4`](places/place.overpass-sector-4.md) | Overpass Sector 4 | proposed | The GDD's one map: five districts from the Underpass to the Terminus Yard, 216 x 48 x 8 m. |
 | [`place.the-city`](places/place.the-city.md) | Metr0niks | proposed | Metr0niks, the sprawling city that covers the whole world; very little wilderness is left. Split into districts. |
-| [`place.uplink-crowns`](places/place.uplink-crowns.md) | Uplink Crowns | canon | Giant communications masts with satellite dishes. Each is owned by the State or a megacorp; the Krew hacks them for a metro-wide pirate broadcast. |
+| [`place.uplink-crowns`](places/place.uplink-crowns.md) | Uplink Crowns | canon | The tall comms towers with satellite dishes and lights, owned by the State or a megacorp. In a raid, the district's Crown is the uplink node (`place.extraction-point`). |
 
 ## Frames
 

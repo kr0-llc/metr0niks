@@ -1,10 +1,10 @@
 ---
 id: place.extraction-point
 type: place
-name: Extraction point
-aliases: [the extraction point, the uplink node, the far point]
+name: Uplink node
+aliases: [the uplink node, the uplink crown, the Crown, the extraction point, the far point]
 status: canon
-summary: "The State's uplink node in a raided district: the Krew hacks it, the State sends its boss, and once the boss is down and the area held, the node goes Krew and State bots lose their signal."
+summary: "The lit comms tower (an Uplink Crown) at the heart of a raided district. The Krew activates the terminal at its foot; once the boss falls and the area is held, the node goes Krew."
 relations:
   - { rel: part_of, id: place.the-city }
   - { rel: related_to, id: faction.crew }
@@ -12,12 +12,15 @@ relations:
   - { rel: related_to, id: place.uplink-crowns }
   - { rel: related_to, id: enemy.juggernaut }
 rules: [GDD-D101, GDD-D102]
-source: "kr0, 2026-11-12, Review Desk lore-place-extraction-point (accept with change: no podium, uplink node, hack, boss response, Krew control); lore-writer, 2026-11-12, rewrite of the 2026-11-11 proposal (2026-11-11-workstream-i)"
-updated: 2026-11-12
+source: "kr0, 2026-11-12, Review Desk lore-place-extraction-point (accept with change: no podium, uplink node, hack, boss response, Krew control); lore-writer, 2026-11-12, rewrite of the 2026-11-11 proposal (2026-11-11-workstream-i); kr0, 2026-11-13 (the uplink node is the uplink crown; call it uplink node)"
+updated: 2026-11-13
 ---
 
 ## Facts
 
+- The uplink node is an Uplink Crown (`place.uplink-crowns`): a tall tower with satellite dishes and lights. The name players see is "uplink node"; the fiction is the Crown's (kr0, 2026-11-13).
+- The Crown is a State (or megacorp) mast used for censorship; the Krew's hack turns it into a pirate broadcast across the metro (kr0, 2026-11-02; place.uplink-crowns).
+- The terminal sits at the foot of the tower (kr0, 2026-11-13, art note). The Krew activates it there; the lit tower above is what the district sees.
 - Canon by kr0, 2026-11-12 (Review Desk: "largely correct", with the change below). Id kept; the earlier "podium", "seal" and "cutter" wording is dropped.
 - Every raided district has one uplink node. The Krew activates it in order to hack it (kr0, 2026-11-12).
 - The hack triggers the State's response: its boss (kr0, 2026-11-12). The wave's boss, or an Elite, lands at the node and the sweep thickens (GDD-D101).
@@ -27,10 +30,10 @@ updated: 2026-11-12
 - When the hold is done, every living mech leaves together. Scrap still on the floor is lost (GDD-D101).
 - Proposed: the drones that drop from the wave-4 clear onward are the State's sweep, already running before the node is activated; the activation brings the boss and thickens the sweep.
 - When the node flips, the State's bots already on the field keep fighting (kr0, 2026-11-12: "the bots continue"). Only the signal for new orders is cut; nothing on the field drops dead.
-- The uplink node is not an Uplink Crown (`place.uplink-crowns`): a Crown is a giant city mast, the node is a district relay on the same State network (kr0, 2026-11-12).
-- No proper noun for the node itself: kr0 has not named it.
 
 ## Open questions
 
+- Do raided districts only hold State Crowns, with megacorp Crowns elsewhere in the city?
+- Does a Krew-held node also start the pirate broadcast, or only cut State orders?
 - "Secures the area after some time": whether this is the same 60 s hold as GDD-D101 or a longer one.
 - Whether the Warden's "District sealed. Nobody leaves." (proposed bark) still fits; the seal idea is gone.
