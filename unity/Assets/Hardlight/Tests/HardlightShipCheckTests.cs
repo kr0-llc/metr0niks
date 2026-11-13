@@ -159,6 +159,28 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ABossArmBetweenThePivotAndTheLens_PullsTheLensInFrontOfIt()
+        {
+            var go = new GameObject("cam rig"); var camGo = new GameObject("cam");
+            try
+            {
+                var cc = go.AddComponent<ChaseCamera>(); cc.Cam = camGo.AddComponent<Camera>();
+                cc.Distance = 19f; cc.Height = 7.5f; cc.Shoulder = 7f; cc.MinDistance = 13f; cc.Fov = 60f; cc.Yaw = 0f; cc.Pitch = 12f;
+                var feet = new Vector3(100f, 0f, 100f);
+                for (int i = 0; i < 3; i++) cc.Follow(feet, null, 1f);
+                var free = cc.Cam.transform.position;
+                var arm = new Bounds(Vector3.Lerp(cc.Pivot, free, 0.6f), new Vector3(4f, 4f, 3f));   // a limb swung over the mech, between pivot and lens
+                cc.Boxes.Add(arm);
+                for (int i = 0; i < 4; i++) cc.Follow(feet, null, 1f);
+                var lens = cc.Cam.transform.position;
+                var g = arm; g.Expand(0.6f);
+                Assert.IsFalse(g.Contains(lens), $"lens {lens} inside the arm {arm}");
+                Assert.Less((lens - cc.Pivot).magnitude, (arm.center - cc.Pivot).magnitude, "in front of the arm");
+            }
+            finally { Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
+        }
+
+        [Test]
         public void TheJuggernautsBlocker_WidensToItsMeasuredBody_ArmsIncluded()
         {
             var root = new GameObject("ship check b2 reach").transform;

@@ -287,7 +287,7 @@ namespace Hardlight.Runtime
             var mv = Actors.Mechs[follow];
             // the autopilot has no mouse: the camera swings round behind the torso's aim, as a player's would
             if ((Autopilot || follow != LocalIdx) && !Paused) Chase.Yaw = Mathf.MoveTowardsAngle(Chase.Yaw, Raid.Mechs[follow].Aim * Mathf.Rad2Deg, 120f * Time.deltaTime);
-            if (!CameraFree) { ChaseCamera.FillBlockers(Raid, Chase.Blockers); { var bv = BossView.Live; if (bv != null && bv.Reach > 0f) ChaseCamera.WidenBoss(Chase.Blockers, bv.transform.position, bv.Reach, bv.Top); } Chase.Follow(Vector3.Lerp(mv.Prev, mv.Cur, Alpha), Raid.District, Time.deltaTime); }   // the boss and big enemies block the lens (QA-2)
+            if (!CameraFree) { ChaseCamera.FillBlockers(Raid, Chase.Blockers); { var bv = BossView.Live; Chase.Boxes.Clear(); if (bv != null && bv.Reach > 0f) { ChaseCamera.WidenBoss(Chase.Blockers, bv.transform.position, bv.Reach, bv.Top); Chase.Boxes.AddRange(bv.Parts); } } Chase.Follow(Vector3.Lerp(mv.Prev, mv.Cur, Alpha), Raid.District, Time.deltaTime); }   // the boss and big enemies block the lens (QA-2)
             DistrictView.Render(Alpha);
             Actors.Render(Alpha);
             Net.Render();

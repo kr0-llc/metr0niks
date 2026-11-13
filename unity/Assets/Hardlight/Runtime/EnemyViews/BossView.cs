@@ -189,14 +189,18 @@ namespace Hardlight.Runtime
         public float Reach { get; private set; }
         public float Top { get; private set; }
         Renderer[] reachRends;
+        /// The shown body parts' world boxes (limbs, torso, plates), refreshed with Reach: the chase lens keeps out of each (QA-2).
+        public readonly System.Collections.Generic.List<Bounds> Parts = new System.Collections.Generic.List<Bounds>(16);
         public void MeasureReach()
         {
             if (reachRends == null || reachRends.Length == 0) reachRends = GetComponentsInChildren<Renderer>(true);
             var o = transform.position; float r = 0f, top = 0f;
+            Parts.Clear();
             foreach (var rd in reachRends)
             {
                 if (rd == null || !rd.enabled || !rd.gameObject.activeInHierarchy || !(rd is MeshRenderer || rd is SkinnedMeshRenderer)) continue;
                 var b = rd.bounds;
+                if (b.size.x + b.size.y + b.size.z > 3f) Parts.Add(b);   // the limbs and plates as boxes; vents and lamps are too small to hide the lens in
                 float dx = Mathf.Max(Mathf.Abs(b.min.x - o.x), Mathf.Abs(b.max.x - o.x)), dz = Mathf.Max(Mathf.Abs(b.min.z - o.z), Mathf.Abs(b.max.z - o.z));
                 r = Mathf.Max(r, Mathf.Sqrt(dx * dx + dz * dz)); top = Mathf.Max(top, b.max.y - o.y);
             }

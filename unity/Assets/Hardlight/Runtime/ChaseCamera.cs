@@ -72,6 +72,8 @@ namespace Hardlight.Runtime
         // Large enemies the lens keeps out of (the Juggernaut, Elites, Bulwarks): the runner fills these each frame (FillBlockers) from the sim.
         // The lens pulls in in front of them, as it does for a wall, and never sits inside one (ship check QA-2: the camera inside the boss).
         public readonly System.Collections.Generic.List<CamBlocker> Blockers = new System.Collections.Generic.List<CamBlocker>(8);
+        // The boss's limbs as world boxes (BossView.Parts): a melee boss's arm can swing over the mech, round the pivot's cylinder, into the lens.
+        public readonly System.Collections.Generic.List<Bounds> Boxes = new System.Collections.Generic.List<Bounds>(16);
         public const float BigR = 2.7f;          // an enemy at least this wide blocks the lens (a plain walker, 2.6, does not: it is short and many)
         public const float BossMeshK = 1.35f;    // the Juggernaut's arms and shoulder plates stand out past its sim radius
         public const float LensMin = 0.6f;       // the closest the lens comes to the pivot (3 m over the mech's head) when a wall or a boss is right behind
@@ -138,7 +140,8 @@ namespace Hardlight.Runtime
         public bool LensBlocked(Vector3 p, District d)
         {
             if (d != null && d.Solid(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y), Mathf.FloorToInt(p.z))) return true;
-            foreach (var b in Blockers) if (InBlocker(p, b) && !InBlocker(Pivot, b)) return true;   // a body round the pivot itself cannot be escaped by pulling in
+            foreach (var b in Blockers) if (InBlocker(p, b) && !InBlocker(Pivot, b)) return true;
+            foreach (var x in Boxes) { var g = x; g.Expand(0.6f); if (g.Contains(p) && !g.Contains(Pivot)) return true; }   // a body round the pivot itself cannot be escaped by pulling in
             return false;
         }
 
@@ -220,6 +223,15 @@ namespace Hardlight.Runtime
                     float lim = Mathf.Max(LensMin, bt - LensPad);
                     target = Mathf.Min(target, lim); hard = Mathf.Min(hard, lim);
                 }
+            foreach (var x in Boxes)
+            {
+                var g = x; g.Expand(0.6f);
+                if (!g.Contains(Pivot) && g.IntersectRay(new Ray(Pivot, dir), out float xt) && xt < len)
+                {
+                    float lim = Mathf.Max(LensMin, xt - LensPad);
+                    target = Mathf.Min(target, lim); hard = Mathf.Min(hard, lim);
+                }
+            }
             // out: eased; in: eased too, but never past the hard limit (so it cannot pop through a wall, and cannot sit inside one)
             dist = dist <= 0 ? target : target < dist ? Mathf.MoveTowards(dist, target, 70f * dt) : Mathf.MoveTowards(dist, target, 25f * dt);
             dist = Mathf.Min(dist, hard);
