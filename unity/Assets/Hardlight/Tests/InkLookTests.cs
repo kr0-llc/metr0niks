@@ -22,9 +22,9 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void LookProfile_AllFiveSwitchesDefaultToTheNewLook()
+        public void LookProfile_EverySwitchDefaultsToTheNewLook()
         {
-            Assert.That(Hardlight.Runtime.Dressing.LookProfile.Names.Length, Is.EqualTo(5));
+            Assert.That(Hardlight.Runtime.Dressing.LookProfile.Names.Length, Is.EqualTo(6));   // night decals signrule stateskin kinds neon
             foreach (var n in Hardlight.Runtime.Dressing.LookProfile.Names) Assert.That(Hardlight.Runtime.Dressing.LookProfile.Get(n), Is.True, n);
         }
 

@@ -334,17 +334,17 @@ namespace Hardlight.Tests.Dev
 
         // ---- look (the district look A/B; view only, anyone any time)
 
-        [Test] public void Look_OldAndNewFlipAllFiveSwitches()
+        [Test] public void Look_OldAndNewFlipEverySwitch()
         {
             var c = Console(NewRaid());
             try
             {
                 c.Run("look old");
                 Assert.IsFalse(Hardlight.Runtime.Dressing.LookProfile.Night || Hardlight.Runtime.Dressing.LookProfile.Decals || Hardlight.Runtime.Dressing.LookProfile.SignRule
-                    || Hardlight.Runtime.Dressing.LookProfile.StateSkin || Hardlight.Runtime.Dressing.LookProfile.Kinds);
+                    || Hardlight.Runtime.Dressing.LookProfile.StateSkin || Hardlight.Runtime.Dressing.LookProfile.Kinds || Hardlight.Runtime.Dressing.LookProfile.Neon);
                 c.Run("look new");
                 Assert.IsTrue(Hardlight.Runtime.Dressing.LookProfile.Night && Hardlight.Runtime.Dressing.LookProfile.Decals && Hardlight.Runtime.Dressing.LookProfile.SignRule
-                    && Hardlight.Runtime.Dressing.LookProfile.StateSkin && Hardlight.Runtime.Dressing.LookProfile.Kinds);
+                    && Hardlight.Runtime.Dressing.LookProfile.StateSkin && Hardlight.Runtime.Dressing.LookProfile.Kinds && Hardlight.Runtime.Dressing.LookProfile.Neon);
             }
             finally { Hardlight.Runtime.Dressing.LookProfile.SetAll(true); }
         }
@@ -360,6 +360,21 @@ namespace Hardlight.Tests.Dev
             }
             finally { Hardlight.Runtime.Dressing.LookProfile.SetAll(true); }
         }
+        // Cyberpunk lighting round 1: `look neon on|off` flips the neon switch alone and says so
+        [Test] public void Look_NeonFlipsAloneAndSaysSo()
+        {
+            var c = Console(NewRaid());
+            try
+            {
+                var res = c.Run("look neon off");
+                Assert.IsFalse(Hardlight.Runtime.Dressing.LookProfile.Neon); Assert.IsTrue(Hardlight.Runtime.Dressing.LookProfile.Night && Hardlight.Runtime.Dressing.LookProfile.Decals && Hardlight.Runtime.Dressing.LookProfile.Kinds, "the others stay on");
+                StringAssert.Contains("neon off", res);
+                res = c.Run("look neon on");
+                Assert.IsTrue(Hardlight.Runtime.Dressing.LookProfile.Neon); StringAssert.Contains("neon on", res);
+            }
+            finally { Hardlight.Runtime.Dressing.LookProfile.SetAll(true); }
+        }
+
         [Test] public void Look_UnknownSwitchIsAnErrorAndChangesNothing()
         {
             var c = Console(NewRaid());

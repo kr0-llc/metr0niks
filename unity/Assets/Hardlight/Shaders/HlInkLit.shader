@@ -93,7 +93,7 @@ Shader "Hardlight/InkLit"
             float4 _InkHatchColor;
             float _InkNetsight;
             float4 _HlNeon;         // Cyberpunk lighting round 1 (HlLook, LookProfile.Neon under Night): x on (0 = today's look exactly)
-            float _HlWinSeed;       // the raid's window seed, 24 bits (HlNeonMath.WinSeed of District.Hash(), the same on both co-op machines)
+            float _HlWinSeed;       // the raid's window seed, 24 bits (HlNeonMath.WinSeedOf Raid.Seed and level, the same on both co-op machines)
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float4 color : COLOR; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float fog : TEXCOORD2; float2 uv : TEXCOORD3; float4 color : COLOR; };

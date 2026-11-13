@@ -7,7 +7,7 @@ namespace Hardlight.Runtime.Feel
     // numbers the shaders use. No engine calls (Color and Vector3 are plain structs here). The shader constants match these: a source-scan
     // test reads Hardlight/InkOutline and Hardlight/InkLit and checks them against the constants below.
     //  - NeonGrade: the ink pass's base desaturation (was the Volume's -18) on everything but light; a pixel with a channel over 1 keeps its chroma.
-    //  - Window*: lit window runs on facades, from a seed both co-op machines share (District.Hash() at raid start), never from time.
+    //  - Window*: lit window runs on facades, from a seed both co-op machines share (Raid.Seed and the level, WinSeedOf), never from time.
     //  - HazeWeight: neon haze on far geometry by linear depth and height.
     //  - LutGrade / LutMap: the night LUT (teal shadows, magenta mids, sodium highlights) with canon hues held by a hue-protect term.
     public static class HlNeonMath
@@ -46,8 +46,12 @@ namespace Hardlight.Runtime.Feel
         public static readonly Vector3 WinTungsten = new Vector3(1.0000f, 0.6308f, 0.2542f), WinSodium = new Vector3(1.0000f, 0.4508f, 0.0630f),
             WinPink = new Vector3(1.0000f, 0.0782f, 0.3231f), WinCyan = new Vector3(0.0395f, 0.7529f, 1.0000f);
 
-        /// The per-raid seed from District.Hash(), folded to 24 bits so a float global carries it exactly (_HlWinSeed).
-        public static uint WinSeed(ulong districtHash) => (uint)((districtHash ^ (districtHash >> 32)) & 0xFFFFFFu);
+        /// A 64-bit hash folded to 24 bits, so a float global carries it exactly (_HlWinSeed).
+        public static uint WinSeed(ulong hash) => (uint)((hash ^ (hash >> 32)) & 0xFFFFFFu);
+
+        /// The raid's window seed from what both co-op machines get when the Raid is built (Raid.Seed and the level), never from the
+        /// district's live state (District.Hash() folds in chunk HP, so it differs once anything took damage) or from time.
+        public static uint WinSeedOf(int raidSeed, int level) { unchecked { return WinSeed(((ulong)(uint)raidSeed * 0x9E3779B97F4A7C15UL) ^ ((ulong)(uint)level << 40) ^ 0xD1B54A32D192ED03UL); } }
 
         /// PCG hash (one round), the same in HlInkLit.
         public static uint Pcg(uint v)

@@ -164,6 +164,58 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void Spill_SmallSignsThrowAWiderBrighterPool()
+        {
+            var small = Sign(HlDressing.Kind.FasciaSign, Vector3.zero, Color.cyan); small.Size = new Vector3(2f, 1.2f, 0.5f);       // 2.4 m2, a shutter plate
+            var big = Sign(HlDressing.Kind.FasciaSign, Vector3.zero, Color.cyan); big.Size = new Vector3(9f, 1.9f, 0.5f);           // 17 m2
+            Assert.That(HlNeonSpill.RangeFor(small), Is.EqualTo(10f)); Assert.That(HlNeonSpill.IntensityFor(small), Is.EqualTo(3f));
+            Assert.That(HlNeonSpill.RangeFor(big), Is.EqualTo(8f)); Assert.That(HlNeonSpill.IntensityFor(big), Is.EqualTo(2f));
+            var mid = big; mid.Size = new Vector3(5f, 2f, 0.5f);
+            Assert.That(HlNeonSpill.RangeFor(mid), Is.InRange(8f, 10f)); Assert.That(HlNeonSpill.IntensityFor(mid), Is.InRange(2f, 3f));
+
+            var go = new GameObject("spill"); var s = go.AddComponent<HlNeonSpill>();
+            try
+            {
+                s.Init(() => null, () => null); s.SetOn(true);
+                var items = new List<HlDressing.Item> { small, big };
+                items[1] = new HlDressing.Item { Kind = big.Kind, Pos = new Vector3(3f, 0f, 0f), Size = big.Size, Colour = big.Colour, Chunk = 2 };
+                s.Pick(items, null, Vector3.zero);
+                Assert.That(s.Lights[0].range, Is.EqualTo(10f)); Assert.That(s.Lights[0].intensity, Is.EqualTo(3f));
+                Assert.That(s.Lights[1].range, Is.EqualTo(8f)); Assert.That(s.Lights[1].intensity, Is.EqualTo(2f));
+                foreach (var l in s.Lights) Assert.That(l.range, Is.InRange(HlNeonSpill.RangeMin, HlNeonSpill.RangeMax));
+                Assert.That(s.Lights.Count, Is.EqualTo(16), "the 16-light cap holds");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        // Co-op: the windows come from what the Raid was built with, so two machines whose views first see the raid on different frames
+        // (one after chunks took damage) light the same rooms.
+        [Test]
+        public void Windows_SameRaidSameWindowsWhicheverFrameTheViewIsBuiltOn()
+        {
+            var raid = new Raid(4242, 2, false);
+            var a = new GameObject("look a").AddComponent<HlLook>();
+            var b = new GameObject("look b").AddComponent<HlLook>();
+            try
+            {
+                a.SeedWindows(raid);
+                ulong before = raid.District.Hash();
+                foreach (var c in raid.District.Chunks) if (c.Id > 0) { c.Hp -= 5f; break; }   // a later frame: something took damage
+                for (int i = 0; i < 30; i++) raid.Step(new PilotInput[2]);
+                Assert.That(raid.District.Hash(), Is.Not.EqualTo(before), "the district hash moved on, so it cannot be the seed");
+                b.SeedWindows(raid);
+                Assert.That(b.WinSeed, Is.EqualTo(a.WinSeed));
+                Assert.That(a.WinSeed, Is.EqualTo(HlLook.WinSeedFor(new Raid(4242, 2, false))), "a second machine building the same raid");
+                for (int row = 0; row < 12; row++)
+                    for (int x = -20; x < 20; x++)
+                        Assert.That(HlNeonMath.WindowGlow(b.WinSeed, row, x), Is.EqualTo(HlNeonMath.WindowGlow(a.WinSeed, row, x)));
+                Assert.That(HlLook.WinSeedFor(new Raid(4243, 2, false)), Is.Not.EqualTo(a.WinSeed), "another raid seed, other windows");
+                Assert.That(a.WinSeed, Is.LessThan(1u << 24));
+            }
+            finally { Object.DestroyImmediate(a.gameObject); Object.DestroyImmediate(b.gameObject); }
+        }
+
+        [Test]
         public void InkLit_ChecksLightLayers()
         {
             var src = File.ReadAllText("Assets/Hardlight/Shaders/HlInkLit.shader");

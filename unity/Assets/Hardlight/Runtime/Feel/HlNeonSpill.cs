@@ -18,6 +18,15 @@ namespace Hardlight.Runtime.Feel
     {
         public const int MaxLights = 16;
         public const float Range = 8f, RangeMin = 6f, RangeMax = 10f, Intensity = 2f, OutFromFace = 1f, PickEvery = 0.5f, Behind = 6f;
+        /// Round 1 retune (the cyan signs under the deck showed no pool): a small sign throws a wider, brighter pool than a big one, whose
+        /// own halo already reads. Face area SmallArea m2 or less: SmallRange / SmallIntensity; BigArea or more: Range / Intensity; between, a smoothstep.
+        public const float SmallArea = 4f, BigArea = 16f, SmallRange = 10f, SmallIntensity = 3f;
+
+        /// The lit face of a sign in m2 (a blade shows its long side).
+        public static float FaceArea(in HlDressing.Item it) => it.Size.y * (it.Kind == HlDressing.Kind.BladeSign ? it.Size.z : it.Size.x);
+        static float Small(in HlDressing.Item it) => 1f - HlNeonMath.SmoothStep(SmallArea, BigArea, FaceArea(it));
+        public static float RangeFor(in HlDressing.Item it) => ClampRange(Mathf.Lerp(Range, SmallRange, Small(it)));
+        public static float IntensityFor(in HlDressing.Item it) => Mathf.Lerp(Intensity, SmallIntensity, Small(it));
 
         public static float ClampRange(float r) => Mathf.Clamp(r, RangeMin, RangeMax);
         /// The rendering layers a light lights (URP reads UniversalAdditionalLightData.renderingLayers, not Light.renderingLayerMask).
@@ -97,6 +106,7 @@ namespace Hardlight.Runtime.Feel
                 var it = items[picked[i]];
                 l.transform.position = SpillPos(it);
                 l.color = it.Colour;
+                l.range = RangeFor(it); l.intensity = IntensityFor(it);
                 l.enabled = on;
             }
             return n;

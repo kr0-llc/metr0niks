@@ -154,13 +154,14 @@ namespace Hardlight.Runtime.Feel
             neonPost.Apply(vol != null ? vol.sharedProfile : null, neon);
             if (spill != null) spill.SetOn(neon);
         }
-        // The window seed: District.Hash() once per raid, at the first frame that raid is seen (the district is as generated then, the same
-        // on both co-op machines). Never time or an unseeded random.
-        void SeedWindows()
+        // The window seed: from what the Raid was built with (Raid.Seed and LevelNo, the same on every co-op machine at Setup), so it does
+        // not matter on which frame a machine first sees the raid. Never District.Hash() (it folds in chunk HP), time or an unseeded random.
+        public static uint WinSeedFor(Hardlight.Sim.Raid raid) => raid == null ? 0u : HlNeonMath.WinSeedOf(raid.Seed, raid.LevelNo);
+        void SeedWindows() => SeedWindows(runner != null ? runner.Raid : null);
+        public void SeedWindows(Hardlight.Sim.Raid raid)
         {
-            var raid = runner != null ? runner.Raid : null;
             if (raid == null || raid == seedRaid) return;
-            seedRaid = raid; winSeed = HlNeonMath.WinSeed(raid.District.Hash());
+            seedRaid = raid; winSeed = WinSeedFor(raid);
             Shader.SetGlobalFloat(WinSeedId, winSeed);
         }
 
