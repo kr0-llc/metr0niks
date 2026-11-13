@@ -132,6 +132,7 @@ namespace Hardlight.Runtime
             var cd = camGo.AddComponent<UniversalAdditionalCameraData>();
             cd.renderPostProcessing = true; cd.antialiasing = AntialiasingMode.None;
             camGo.AddComponent<AudioListener>();
+            if (Feel.AudioGate.Muted) AudioListener.volume = 0f;   // automated runs are silent (HlGame keeps it so when it runs)
             var look = new GameObject("InkLook").AddComponent<InkLook>();
             look.transform.SetParent(transform, false);
             look.injectPass = true;

@@ -69,6 +69,8 @@ Composite recipes:
 - **Play check** (verifier): build check, open the plan's scene, start, autopilot or scripted input for 60 s, console errors, one capture per Player moment, stop.
 - **Visual change** (juicer): capture before and after from the same camera; both go in the Feedback map.
 
+Automated runs (batchmode, the Test Runner) are muted; opt in with `METR0NIKS_AUDIO=1` (or `-audio`) for audio and juice checks.
+
 The full CLI is in the `unity:unity-cli` skill.
 
 ## 5. Which official skill to load

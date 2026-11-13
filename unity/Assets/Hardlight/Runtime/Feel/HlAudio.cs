@@ -50,7 +50,8 @@ namespace Hardlight.Runtime.Feel
         public void Play(Sfx sfx, float volume, float pitch, Vector3? at)
         {
             if (sfx == Sfx.None || clips == null) return;
-            if (sfx == Sfx.RingHum) { hum.clip = ClipFor(sfx); hum.volume = volume * Master; hum.pitch = 1; hum.spatialBlend = 0; hum.Play(); return; }
+            float gate = AudioGate.Muted ? 0f : 1f;   // automated runs: the voice plays silent (the clip routing stays testable)
+            if (sfx == Sfx.RingHum) { hum.clip = ClipFor(sfx); hum.volume = volume * Master * gate; hum.pitch = 1; hum.spatialBlend = 0; hum.Play(); return; }
             bool fixedPitch = sfx == Sfx.Perfect || sfx == Sfx.Good || sfx == Sfx.Miss || sfx == Sfx.Combo;
             int pick = 0; float oldest = float.MaxValue;
             for (int i = 0; i < Voices; i++)
@@ -60,7 +61,7 @@ namespace Hardlight.Runtime.Feel
             }
             var s = pool[pick]; started[pick] = Time.unscaledTime;
             s.clip = ClipFor(sfx); playing[pick] = sfx;
-            s.volume = Mathf.Clamp01(volume) * Master;
+            s.volume = Mathf.Clamp01(volume) * Master * gate;
             basePitch[pick] = pitch * (fixedPitch ? 1f : 1f + Jitter() * 0.06f);
             s.pitch = basePitch[pick] * PowerFx.BreathPitch(breath);
             if (at.HasValue) { s.transform.position = at.Value; s.spatialBlend = 0.55f; }
@@ -91,7 +92,7 @@ namespace Hardlight.Runtime.Feel
         public void SetMarkHum(Vector3? at, float volume)
         {
             if (markHum == null) return;
-            if (!at.HasValue || volume <= 0.001f) { if (markHum.isPlaying) markHum.Stop(); return; }
+            if (!at.HasValue || volume <= 0.001f || AudioGate.Muted) { if (markHum.isPlaying) markHum.Stop(); return; }
             markHum.transform.position = at.Value; markHum.spatialBlend = 0.6f; markHum.volume = Mathf.Clamp01(volume) * Master;
             if (!markHum.isPlaying) markHum.Play();
         }

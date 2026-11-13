@@ -12,7 +12,7 @@ namespace Hardlight.Runtime.Feel
 
         public static void Play(Sfx s)
         {
-            if (!Application.isPlaying) return;
+            if (!Application.isPlaying || AudioGate.Muted) return;
             if (s == Sfx.UiHover) { if (Time.unscaledTime - lastHover < 0.06f) return; lastHover = Time.unscaledTime; }
             if (src == null)
             {

@@ -274,7 +274,7 @@ namespace Hardlight.Runtime
             }
             else { ShowPause(false); CameraFor(Phase); MenuInput(k); }
             NetTick();
-            AudioListener.volume = Volume;
+            AudioListener.volume = Feel.AudioGate.Listener(Volume);   // automated runs are silent unless METR0NIKS_AUDIO=1
             run.Chase.Sensitivity = MouseSensitivity; run.Chase.InvertY = InvertY; run.Chase.View = (CameraView)CameraIndex;
         }
 

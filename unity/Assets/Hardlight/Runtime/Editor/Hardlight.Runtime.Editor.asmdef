@@ -3,7 +3,9 @@
     "rootNamespace": "Hardlight.Runtime",
     "references": [
         "Hardlight.Runtime",
-        "Hardlight.Sim"
+        "Hardlight.Sim",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
     ],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],

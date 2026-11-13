@@ -110,7 +110,7 @@ namespace Hardlight.Runtime.Feel
             var want = Wanted();
             if (want != Current) Switch(want);
             var main = aIsMain ? a : b; var other = aIsMain ? b : a;
-            float vol = Mathf.Clamp01(game.Music);
+            float vol = AudioGate.Muted ? 0f : Mathf.Clamp01(game.Music);   // automated runs: no music
             float breath = run != null && run.FeelLayer != null && run.FeelLayer.Audio != null ? run.FeelLayer.Audio.Breath : 0f;
             float dt = Time.unscaledDeltaTime;
             float step = dt / (MusicPlan.Loops(Current) ? MusicPlan.Fade : MusicPlan.StingFade);
