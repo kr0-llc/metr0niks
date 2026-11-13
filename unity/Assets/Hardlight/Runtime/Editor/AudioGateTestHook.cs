@@ -15,25 +15,29 @@ namespace Hardlight.Runtime
 
         static AudioGateTestHook()
         {
-            bool on = SessionState.GetBool(Key, false);
-            if (on && !RunActive()) { on = false; SessionState.EraseBool(Key); }
-            AudioGate.TestRun = on;
+            bool on = false;
+            try { on = SessionState.GetBool(Key, false) && RunActive(); }
+            finally { if (!on) SessionState.EraseBool(Key); AudioGate.TestRun = on; }   // anything doubtful: never leave the Editor muted
             Api().RegisterCallbacks(new Callbacks());
         }
 
         static TestRunnerApi Api() => UnityEngine.ScriptableObject.CreateInstance<TestRunnerApi>();
 
-        // TestRunnerApi.IsRunActive is internal; when it cannot be read, trust the flag.
+        // TestRunnerApi.IsRunActive is internal; when it cannot be read, assume no run (unmuted) rather than a stuck mute.
         static bool RunActive()
         {
-            var m = typeof(TestRunnerApi).GetMethod("IsRunActive", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
-            try { return m == null || (bool)m.Invoke(null, null); } catch (Exception) { return true; }
+            try
+            {
+                var m = typeof(TestRunnerApi).GetMethod("IsRunActive", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+                return m != null && (bool)m.Invoke(null, null);
+            }
+            catch (Exception) { return false; }
         }
 
         sealed class Callbacks : ICallbacks
         {
             public void RunStarted(ITestAdaptor testsToRun) { SessionState.SetBool(Key, true); AudioGate.TestRun = true; }
-            public void RunFinished(ITestResultAdaptor result) { SessionState.EraseBool(Key); AudioGate.TestRun = false; }
+            public void RunFinished(ITestResultAdaptor result) { try { SessionState.EraseBool(Key); } finally { AudioGate.TestRun = false; } }
             public void TestStarted(ITestAdaptor test) { }
             public void TestFinished(ITestResultAdaptor result) { }
         }

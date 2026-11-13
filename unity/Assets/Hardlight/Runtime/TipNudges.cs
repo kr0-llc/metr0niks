@@ -138,12 +138,13 @@ namespace Hardlight.Runtime
             if (current.HasValue || !Enabled || Hidden || hurtT > 0 || gapT > 0) return;
             if (moments.Count > 0) { Show(moments.Dequeue(), MomentSeconds); return; }
             if (v.InMap) { if (mapT >= NetsightCastAfter) Offer(TipId.NetsightCast); return; }
-            if (idle >= IdleMove) Offer(TipId.Move);
+            // each branch falls through when its nudge is refused (seen or used), so a spent one never blocks the rest
+            if (idle >= IdleMove && Offer(TipId.Move)) { }
             else if (enemyT >= FireAfter && Offer(TipId.Fire)) { }
             else if (hasHeavy && enemyT >= HeavyAfter && Offer(TipId.Heavy)) { }
             else if (canDash && played >= JumpDashAfter && Offer(TipId.JumpDash)) { }
             else if (quietT >= TraceAfter && Offer(TipId.Trace)) { }
-            else if (bwT >= NetsightAfter) Offer(TipId.Netsight);
+            else if (bwT >= NetsightAfter && Offer(TipId.Netsight)) { }
         }
 
         /// The display clock: runs only while the card is on screen.

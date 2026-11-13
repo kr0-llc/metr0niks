@@ -149,6 +149,40 @@ namespace Hardlight.Tests
             Run(s, V(), Dt); Assert.IsNull(s.CurrentId);
         }
 
+        // ---- a spent move nudge never blocks the rest (review round 1): the pilot stands still, Move already seen
+
+        static TipNudges Still() => New(seen: new[] { "move" });
+
+        [Test] public void StandingStill_AfterTheMoveNudge_FireStillComes()
+        {
+            var s = Still(); Run(s, V(moving: false, enemy: true), TipNudges.FireAfter + 0.2f);
+            Assert.AreEqual(TipId.Fire, s.CurrentId);
+        }
+
+        [Test] public void StandingStill_AfterTheMoveNudge_HeavyStillComes()
+        {
+            var s = Still(); Feed(s, HlEv.Shot); Run(s, V(moving: false, enemy: true), TipNudges.HeavyAfter + 0.2f);
+            Assert.AreEqual(TipId.Heavy, s.CurrentId);
+        }
+
+        [Test] public void StandingStill_AfterTheMoveNudge_JumpDashStillComes()
+        {
+            var s = Still(); Run(s, V(moving: false), TipNudges.JumpDashAfter + 0.2f);
+            Assert.AreEqual(TipId.JumpDash, s.CurrentId);
+        }
+
+        [Test] public void StandingStill_AfterTheMoveNudge_TraceStillComes()
+        {
+            var s = Still(); Run(s, V(moving: false, trace: true), TipNudges.TraceAfter + 0.2f);
+            Assert.AreEqual(TipId.Trace, s.CurrentId);
+        }
+
+        [Test] public void StandingStill_AfterTheMoveNudge_NetsightStillComes()
+        {
+            var s = Still(); Run(s, V(moving: false, cast: true), TipNudges.NetsightAfter + 0.2f);
+            Assert.AreEqual(TipId.Netsight, s.CurrentId);
+        }
+
         // ---- shared rules
 
         [Test] public void UsingTheFeature_WhileItsNudgeIsUp_EndsIt()
