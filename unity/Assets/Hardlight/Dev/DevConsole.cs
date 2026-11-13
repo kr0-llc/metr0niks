@@ -159,7 +159,7 @@ namespace Hardlight.Dev
             Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }));
             Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", NetPolicy.Off, a => Tp(a));
             Add("cam", "chase|far|shoulder|topdown", "switch the camera view", NetPolicy.Any, a => Cam(Arg(a, 1)));
-            Add("look", "old|new|<switch> on|off", "A/B the district look: old or new flips all five switches (night decals signrule stateskin kinds), or flip one; no args shows them", NetPolicy.Any, a => Look(a), false);
+            Add("look", "old|new|<switch> on|off", "A/B the district look: old or new flips all six switches (night decals signrule stateskin kinds neon), or flip one; no args shows them", NetPolicy.Any, a => Look(a), false);
             Add("netsight", "open|close", "open or close the Netsight map", NetPolicy.Any, a => Netsight(Arg(a, 1)));
             Add("hud", "on|off", "show or hide the HUD", NetPolicy.Any, a => Hud(OnOff(a, 1)));
             Add("screenshot", "[name]", "save a PNG to the -hlshots folder (default Temp/shots)", NetPolicy.Any, a => Shot(a.Length > 1 ? a[1] : null), false);

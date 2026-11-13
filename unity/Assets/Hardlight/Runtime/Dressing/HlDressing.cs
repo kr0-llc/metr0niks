@@ -395,6 +395,9 @@ namespace Hardlight.Runtime.Dressing
 
         int builtSeed;
         public bool IsGone(int chunk) => gone.Contains(chunk);
+        // Read-only views for the neon spill (Cyberpunk lighting round 1, HlNeonSpill): a sign's outward normal and the neon-pool lights.
+        public static Vector3 Outward(int dir) => new Vector3(DX[dir], 0, DZ[dir]);
+        public IReadOnlyList<Light> PoolLights => lights;
         // Build again on the same district and seed (the look A/B flips a switch Place and the views read).
         // The chunks that already broke or landed stay bare: the dressing of a fallen chunk is not brought back.
         public void Rebuild()
@@ -438,6 +441,9 @@ namespace Hardlight.Runtime.Dressing
                 var l = go.AddComponent<Light>(); l.type = LightType.Point; l.color = it.Colour; l.range = 20f; l.intensity = 2.4f; l.shadows = LightShadows.None;
                 lights.Add(l); lightChunks.Add(it.Chunk);
             }
+            // the neon spill lights (SpillLayer only) colour every dressing piece, the Tripo props (AC units, dumpsters) and bridges too;
+            // Emit adds the bit to region rebuilds; rubble piles that land later keep Default only
+            foreach (var r in GetComponentsInChildren<MeshRenderer>(true)) r.renderingLayerMask |= Feel.HlLook.SpillLayer;
         }
 
 
@@ -487,7 +493,7 @@ namespace Hardlight.Runtime.Dressing
                 if (TryDumpster(go, it, n, out var big)) { crates.Add((go.transform, big)); continue; }
                 go.transform.SetPositionAndRotation(it.Pos, Quaternion.Euler(0, Quaternion.LookRotation(n, Vector3.up).eulerAngles.y + (it.Glyph % 9 - 4) * 3f, 0));
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                go.AddComponent<MeshRenderer>().sharedMaterial = litMat;
+                var cr = go.AddComponent<MeshRenderer>(); cr.sharedMaterial = litMat; cr.renderingLayerMask |= Feel.HlLook.SpillLayer;   // neon spill lights it
                 crates.Add((go.transform, it));
             }
             regions[-1] = root.gameObject;
@@ -612,6 +618,7 @@ namespace Hardlight.Runtime.Dressing
             mesh.RecalculateBounds(); ownMeshes.Add(mesh);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            r.renderingLayerMask |= Feel.HlLook.SpillLayer;   // the neon spill lights (SpillLayer only) colour the dressing; enemies and mechs never carry it
             return go;
         }
 

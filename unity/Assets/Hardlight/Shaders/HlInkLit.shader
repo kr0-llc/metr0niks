@@ -80,6 +80,8 @@ Shader "Hardlight/InkLit"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _LIGHT_LAYERS
+            #pragma target 3.5
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/AmbientOcclusion.hlsl"
 
@@ -90,6 +92,8 @@ Shader "Hardlight/InkLit"
             float4 _InkShadowTint;
             float4 _InkHatchColor;
             float _InkNetsight;
+            float4 _HlNeon;         // Cyberpunk lighting round 1 (HlLook, LookProfile.Neon under Night): x on (0 = today's look exactly)
+            float _HlWinSeed;       // the raid's window seed, 24 bits (HlNeonMath.WinSeed of District.Hash(), the same on both co-op machines)
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float4 color : COLOR; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float fog : TEXCOORD2; float2 uv : TEXCOORD3; float4 color : COLOR; };
@@ -113,6 +117,32 @@ Shader "Hardlight/InkLit"
                 float d = abs(frac(u) - 0.5) * 2;
                 float stroke = 1 - smoothstep(width, width + w * 1.5, d);
                 return stroke * saturate(1.3 - w * 5.0);
+            }
+
+            // ---- neon windows: the twin of HlNeonMath.WindowGlow (the constants are pinned by a source-scan test). A floor is cut into
+            // blocks of 11 cells; each lights one run of 2 to 4 near its middle, paired blocks add to 6 lit cells. Hash only: no _Time, so
+            // both co-op machines draw the same windows.
+            uint HlPcg(uint v) { uint s = v * 747796405u + 2891336453u; uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return (w >> 22u) ^ w; }
+            uint HlHash3(uint seed, int a, int b) { return HlPcg(HlPcg(HlPcg(seed) ^ (uint)a) ^ (uint)b); }
+            int HlFloorDiv(int x, int d) { return x >= 0 ? x / d : -((-x + d - 1) / d); }
+            float3 HlWindow(uint seed, int row, int cell)
+            {
+                int sh = (int)(HlHash3(seed ^ 0x68E31DA4u, row, 0) % 11u);
+                int x = cell + sh;
+                int blk = HlFloorDiv(x, 11);
+                int pos = x - blk * 11;
+                int pair = HlFloorDiv(blk, 2);
+                uint hp = HlHash3(seed ^ 0xA511E9B3u, row, pair);
+                int l0 = 2 + (int)(hp % 3u);
+                int len = (blk - pair * 2) == 0 ? l0 : 6 - l0;
+                uint h = HlHash3(seed, row, blk);
+                int st = (11 - len) / 2 + (int)((h >> 4u) % 5u) - 2;
+                if (pos < st || pos >= st + len) return 0;
+                float3 tungsten = float3(1.0000, 0.6308, 0.2542), sodium = float3(1.0000, 0.4508, 0.0630);
+                float3 pink = float3(1.0000, 0.0782, 0.3231), cyan = float3(0.0395, 0.7529, 1.0000);
+                float3 col = (h >> 12u) % 12u == 0u ? (((h >> 20u) & 1u) == 0u ? pink : cyan) : (((h >> 16u) & 3u) == 0u ? sodium : tungsten);
+                uint hr = HlPcg(h ^ ((uint)pos * 0x9E3779B9u));
+                return col * (1.6 + 0.6 * (float)(hr & 255u) / 255.0);
             }
 
             half4 frag (Varyings i) : SV_Target
@@ -207,7 +237,10 @@ Shader "Hardlight/InkLit"
                     albedo *= 1 - 0.34 * streak * above * fade;
                     albedo = lerp(albedo, albedo * float3(0.72, 0.74, 0.86), saturate(inVent + inAc) * above * fade);
                     float k7 = frac(cr * 7.3);
-                    winGlow = inWin * above * fade * step(0.84, k7) * (k7 > 0.95 ? float3(1.0, 0.31, 0.6) : (k7 > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * 1.0;
+                    if (_HlNeon.x > 0.5)
+                        winGlow = inWin * above * saturate((160.0 - distC) / 80.0) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x);   // runs that bloom, own fade to 160 m
+                    else
+                        winGlow = inWin * above * fade * step(0.84, k7) * (k7 > 0.95 ? float3(1.0, 0.31, 0.6) : (k7 > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * 1.0;
                     float lines = floorLine * 0.75 + pilaster * 0.45 + frame * 0.65 + mull * 0.5 + sill * 0.55 + brick * 0.22 + slats * 0.55 + inAc * 0.3;
                     albedo = lerp(albedo, ink, saturate(lines * above * fade));
                 }
@@ -293,11 +326,19 @@ Shader "Hardlight/InkLit"
                     inputData.normalWS = n;
                     inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
                     uint count = GetAdditionalLightsCount();
+                    #if defined(_LIGHT_LAYERS)
+                        uint meshLayers = GetMeshRenderingLayer();   // neon spill lights carry only HlLook.SpillLayer: walls and dressing, never an enemy or a mech
+                    #endif
                     LIGHT_LOOP_BEGIN(count)
                         Light l = GetAdditionalLight(lightIndex, ws, half4(1, 1, 1, 1));
-                        float a = l.distanceAttenuation * saturate(dot(n, l.direction) * 0.7 + 0.3);
-                        float pool = smoothstep(0.04, 0.07, a) * 0.55 + smoothstep(0.25, 0.3, a) * 0.45;
-                        c += (albedo * 0.7 + 0.08) * l.color * pool;
+                    #if defined(_LIGHT_LAYERS)
+                        if (IsMatchingLightLayer(l.layerMask, meshLayers))
+                    #endif
+                        {
+                            float a = l.distanceAttenuation * saturate(dot(n, l.direction) * 0.7 + 0.3);
+                            float pool = smoothstep(0.04, 0.07, a) * 0.55 + smoothstep(0.25, 0.3, a) * 0.45;
+                            c += (albedo * 0.7 + 0.08) * l.color * pool;
+                        }
                     LIGHT_LOOP_END
                 }
                 #endif

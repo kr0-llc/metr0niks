@@ -38,6 +38,7 @@ Shader "Hardlight/InkOutline"
             float4 _HlSky;          // rgb neon haze over the horizon, a its strength
             float4 _HlSkyNeon;      // x lobes on (0 = the one haze of today), y the camera's azimuth (radians); _HlSkyPink/_HlSkyCyan the lobe colours (HlLook.Night)
             float4 _HlSkyPink, _HlSkyCyan;
+            float4 _HlNeon;         // Cyberpunk lighting round 1 (HlLook, LookProfile.Neon under Night): x on, y facade saturation (HlNeonMath.NeonBaseSat)
 
             // Night (BOARD District ambience item 3): two neon lobes in the low cloud, pink about 50 degrees left and cyan 50 degrees
             // right of where the camera looks, so the city's two sides bounce their own colour. Zero when the lobes are off.
@@ -50,6 +51,12 @@ Shader "Hardlight/InkOutline"
                 float a = (rel + 0.9) / 0.7, b = (rel - 0.9) / 0.7;   // squared by hand: pow() of a negative base is undefined on GPUs
                 float pinkL = exp(-a * a), cyanL = exp(-b * b);
                 return (_HlSkyPink.rgb * pinkL + _HlSkyCyan.rgb * cyanL) * _HlSkyNeon.x;
+            }
+            // Neon haze (HlNeonMath.HazeWeight; constants pinned by a source-scan test): far geometry takes the lobes by linear depth,
+            // 0 to 60 m, up to 0.35 at 220 m; tower tops keep 0.35 of it (from 20 to 140 m up), so the sky line stays navy.
+            float HlNeonHaze(float depth, float y)
+            {
+                return 0.35 * smoothstep(60.0, 220.0, depth) * lerp(1.0, 0.35, smoothstep(20.0, 140.0, y));
             }
             // ink look v2 (_HlInkV2 in HlInk.hlsl): the actor jump-flood field and the paper grain. _HlActor* come from the pass's
             // property block (InkOutlinePass with InkJumpFlood); _HlPaperTex is set on the material by HlLook.
@@ -202,6 +209,14 @@ Shader "Hardlight/InkOutline"
                     pc = lerp(pc, pc * float3(0.9, 0.94, 1.06), smoothstep(0.4, 0.0, plum) * 0.45 * (1.0 - actorIn));   // darks lean slate-blue (v2: not on actors, finding 7)
                     pc = lerp(pc, pc * float3(1.06, 1.02, 0.94), smoothstep(0.55, 0.95, plum) * 0.5); // lights lean cream
                     pc = pc * _HlGrade.z + _HlGrade.w;                                     // gain, lift
+                    if (_HlNeon.x > 0.5)
+                    {
+                        // neon grade (HlNeonMath.NeonDesat): the base desaturation the Volume did (-18) now lives here, so light keeps its
+                        // chroma: a pixel with a channel over 1.1 (signs, lasers, windows, lamp heads) is not desaturated; the knee starts at 0.9
+                        float emit = smoothstep(0.9, 1.1, max(col.r, max(col.g, col.b)));
+                        float nl = dot(pc, float3(0.299, 0.587, 0.114));
+                        pc = lerp(nl.xxx, pc, lerp(_HlNeon.y, 1.0, emit));
+                    }
                     pc *= 1.0 - 0.22 * smoothstep(0.6, 1.0, pc);                           // the boards have no pure white: a soft shoulder
                     // hatching in the deepest shadows only: pen strokes in screen space
                     float dark = smoothstep(_HlHatch.x, _HlHatch.y, plum) * (1.0 - _InkNetsight) * (v2 ? 0.0 : 1.0);   // v2: no screen-space hatch; InkLit hatches from SSAO (finding 5)
@@ -212,6 +227,13 @@ Shader "Hardlight/InkOutline"
                     float hh = max(stroke, cross * step(plum, _HlHatch.y + 0.04));
                     pc = lerp(pc, pow(_InkLineColor.rgb, 0.4545) * 1.4, hh * dark * _HlHatch.z * saturate(1.6 - cd / 140.0));
                     col = pow(max(pc, 0.0), 2.2);
+                    if (_HlNeon.x > 0.5)
+                    {
+                        // neon haze in depth: towers past 60 m sit in the pink and cyan lobes; actors keep their own colour (government red reads)
+                        float3 wsH = ComputeWorldSpacePosition(uv, raw, UNITY_MATRIX_I_VP);
+                        float hz = HlNeonHaze(cd0, wsH.y) * (1.0 - actorNear) * (1.0 - _InkNetsight);
+                        col = lerp(col, _InkSkyBottom.rgb + HlNeonLobes(uv) * 0.45, hz);
+                    }
                 }
                 else
                 {

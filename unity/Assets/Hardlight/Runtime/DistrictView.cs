@@ -114,7 +114,8 @@ namespace Hardlight.Runtime
                 go.transform.SetParent(transform, false);
                 var mesh = new Mesh { name = go.name, indexFormat = IndexFormat.UInt32 };
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                go.AddComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
+                var cmr = go.AddComponent<MeshRenderer>(); cmr.shadowCastingMode = ShadowCastingMode.On;
+                cmr.renderingLayerMask |= Feel.HlLook.SpillLayer;   // neon spill lights colour the walls (Cyberpunk lighting round 1)
                 col = (go, mesh); columns[key] = col;
             }
             Triangles -= col.mesh.vertexCount / 2;
@@ -196,6 +197,7 @@ namespace Hardlight.Runtime
                     var mesh = new Mesh { indexFormat = IndexFormat.UInt32 };
                     go.AddComponent<MeshFilter>().sharedMesh = mesh;
                     var mr = go.AddComponent<MeshRenderer>();
+                    mr.renderingLayerMask |= Feel.HlLook.SpillLayer;
                     mr.sharedMaterials = Upload(mesh, buffers, BandAt(x0 + cx * VoxelGrid.Chunk + VoxelGrid.Chunk / 2));
                 }
             pieces[id] = root;

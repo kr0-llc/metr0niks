@@ -23,6 +23,11 @@ namespace Hardlight.Runtime.Feel
         public const uint ActorLayer = 1u << 8;
         /// Enemy parts carry this bit as well as ActorLayer: the actor mask marks them, so their silhouette line is thinner than the mechs'.
         public const uint EnemyLayer = 1u << 9;
+        /// Cyberpunk lighting round 1: the neon spill lights carry only this rendering layer ("Light Layer 1" in TagManager, unused before),
+        /// and only district and dressing renderers carry it, so a sign never lights an enemy or a mech. HlInkLit checks it (_LIGHT_LAYERS).
+        public const uint SpillLayer = 1u << 1;
+        /// The neon look runs only when both switches are on (LookProfile.Neon off is the ambience look exactly).
+        public static bool NeonOn => LookProfile.Night && LookProfile.Neon;
 
         [Header("Lines (px at 1080p)")]
         public float Silhouette = 3f, Interior = 0.9f, InteriorDarkness = 0.7f, ThinFrom = 30f;
@@ -117,9 +122,10 @@ namespace Hardlight.Runtime.Feel
                 if (vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out ColorAdjustments grade))
                 {
                     if (!satSaved) { satSaved = true; satOrig = grade.saturation.value; }     // restored on destroy: the shared Volume asset is not left dirty
-                    grade.saturation.Override(v.Saturation);
+                    grade.saturation.Override(NeonOn ? 0f : v.Saturation);   // neon: the base desaturation moves into the ink pass (emissive exempt)
                 }
             }
+            ApplyNeon();
             Shader.SetGlobalVector(SkyPinkId, v.LobePink); Shader.SetGlobalVector(SkyCyanId, v.LobeCyan);
             lobes = v.Lobes;
             Shader.SetGlobalVector(SkyId, SkyHaze);
@@ -129,6 +135,34 @@ namespace Hardlight.Runtime.Feel
             Applied = night ? 1 : 0;
         }
         float lobes; bool satSaved; float satOrig;
+
+        // ---- Cyberpunk lighting round 1 (BOARD.md plan, tech-artist): the ink-pass grade and haze (_HlNeon), window runs (_HlWinSeed),
+        // sign spill (HlNeonSpill), bloom and LUT (HlNeonPost). All off when NeonOn is false.
+        static readonly int NeonId = Shader.PropertyToID("_HlNeon"), WinSeedId = Shader.PropertyToID("_HlWinSeed");
+        HlNeonPost neonPost; HlNeonSpill spill;
+        Hardlight.Sim.Raid seedRaid; uint winSeed;
+        public HlNeonSpill Spill => spill;
+        public HlNeonPost NeonPost => neonPost;
+        public uint WinSeed => winSeed;
+        void ApplyNeon()
+        {
+            bool neon = NeonOn;
+            Shader.SetGlobalVector(NeonId, new Vector4(neon ? 1f : 0f, HlNeonMath.NeonBaseSat, 0f, 0f));
+            Shader.SetGlobalFloat(WinSeedId, winSeed);
+            if (neonPost == null) neonPost = new HlNeonPost();
+            var vol = FindAnyObjectByType<Volume>();
+            neonPost.Apply(vol != null ? vol.sharedProfile : null, neon);
+            if (spill != null) spill.SetOn(neon);
+        }
+        // The window seed: District.Hash() once per raid, at the first frame that raid is seen (the district is as generated then, the same
+        // on both co-op machines). Never time or an unseeded random.
+        void SeedWindows()
+        {
+            var raid = runner != null ? runner.Raid : null;
+            if (raid == null || raid == seedRaid) return;
+            seedRaid = raid; winSeed = HlNeonMath.WinSeed(raid.District.Hash());
+            Shader.SetGlobalFloat(WinSeedId, winSeed);
+        }
 
         // A look switch flipped (the `look` dev command): the day block is InkGrade's until CR-1, so re-run it, then the profile.
         // InkGradeHook stands in for runner.InkGrade (tests set it to prove ApplyProfile runs after it and wins).
@@ -198,6 +232,10 @@ namespace Hardlight.Runtime.Feel
             c.Distance = 22f; c.Height = 11.5f; c.Shoulder = 7.5f; c.MinDistance = 15f; c.WallGap = 1.2f; c.Fov = 56f; c.FovUnderDeck = 66f;
 
             Weather = gameObject.AddComponent<HlWeather>(); Weather.Init(r);
+            spill = gameObject.AddComponent<HlNeonSpill>();
+            var feel = GetComponent<HlFeel>();
+            spill.Init(() => feel != null ? feel.Dressing : null, () => runner != null ? runner.Cam : null);
+            SeedWindows();
             Subscribe();
             ApplyProfile();   // and again on the first LateUpdate: HlRunner.InkGrade runs once after this Init (HlRunner.cs:102) and writes the day block
         }
@@ -209,6 +247,8 @@ namespace Hardlight.Runtime.Feel
         {
             LookProfile.Changed -= OnLookChanged;
             if (satSaved) { var vol = FindAnyObjectByType<Volume>(); if (vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out ColorAdjustments g0)) g0.saturation.Override(satOrig); }
+            if (neonPost != null) { var vol = FindAnyObjectByType<Volume>(); neonPost.Release(vol != null ? vol.sharedProfile : null); }   // bloom back, no ColorLookup, LUT freed
+            Shader.SetGlobalVector(NeonId, Vector4.zero);
             RenderPipelineManager.beginCameraRendering -= Enqueue;
             Shader.SetGlobalVector(FadeId, Vector4.zero);
             if (outlineMat != null) CoreUtils.Destroy(outlineMat);
@@ -287,6 +327,7 @@ namespace Hardlight.Runtime.Feel
         bool profileOnFrame;
         void LateUpdate()
         {
+            SeedWindows();
             if (!profileOnFrame) { profileOnFrame = true; ApplyProfile(); }   // after HlRunner's start-up InkGrade (no HlRunner edit; CR-1 makes this redundant)
             // A/B: F11 in Play, or tick InkV2On on the HlFeel object; the static follows the Inspector mirror
             var kb = Keyboard.current;

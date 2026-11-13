@@ -1,0 +1,174 @@
+using System;
+using UnityEngine;
+
+namespace Hardlight.Runtime.Feel
+{
+    // Cyberpunk lighting round 1 (BOARD.md plan, tech-artist): the pure twins of what the neon look draws, so EditMode tests can pin the
+    // numbers the shaders use. No engine calls (Color and Vector3 are plain structs here). The shader constants match these: a source-scan
+    // test reads Hardlight/InkOutline and Hardlight/InkLit and checks them against the constants below.
+    //  - NeonGrade: the ink pass's base desaturation (was the Volume's -18) on everything but light; a pixel with a channel over 1 keeps its chroma.
+    //  - Window*: lit window runs on facades, from a seed both co-op machines share (District.Hash() at raid start), never from time.
+    //  - HazeWeight: neon haze on far geometry by linear depth and height.
+    //  - LutGrade / LutMap: the night LUT (teal shadows, magenta mids, sodium highlights) with canon hues held by a hue-protect term.
+    public static class HlNeonMath
+    {
+        // ---- grade (HlInkOutline.shader, the _HlNeon block after _HlGrade)
+        public const float NeonBaseSat = 0.82f;              // 1 + HlLook.Night.Saturation / 100: the Volume's -18, moved into the ink pass
+        public const float EmitKneeLo = 0.9f, EmitKneeHi = 1.1f;   // max linear channel: below the knee a pixel is a surface, above it light
+
+        /// The shader step: pc is the perceptual colour after _HlGrade, maxLinear the frame's max channel before the grade.
+        public static Vector3 NeonDesat(Vector3 pc, float maxLinear)
+        {
+            float k = Lerp(NeonBaseSat, 1f, SmoothStep(EmitKneeLo, EmitKneeHi, maxLinear));
+            float l = pc.x * 0.299f + pc.y * 0.587f + pc.z * 0.114f;
+            return new Vector3(l + (pc.x - l) * k, l + (pc.y - l) * k, l + (pc.z - l) * k);
+        }
+
+        /// A linear HDR colour through the neon desaturation (perceptual space, as the ink pass grades).
+        public static Color NeonGrade(Color c)
+        {
+            float m = Math.Max(c.r, Math.Max(c.g, c.b));
+            var pc = new Vector3(Pow(c.r, 0.4545f), Pow(c.g, 0.4545f), Pow(c.b, 0.4545f));
+            var o = NeonDesat(pc, m);
+            return new Color(Pow(o.x, 2.2f), Pow(o.y, 2.2f), Pow(o.z, 2.2f), c.a);
+        }
+
+        // ---- windows (HlInkLit.shader, HlWindow): a facade cell is 4.2 m wide, a floor 3.6 m (the existing window grid)
+        /// A floor is cut into blocks of WinBlock cells (about four runs of 2 to 4). Each block lights one run of 2 to 4 cells near its middle
+        /// (hashed jitter up to WinJitter cells); blocks pair up so the two lit runs add to WinPairLit cells. So 27% of cells are lit and every
+        /// floor of 48 cells stays between 20% and 34%, with no dark floors.
+        public const int WinBlock = 11, WinJitter = 2, WinPairLit = 6, WinRunMin = 2, WinRunMax = 4;
+        public const uint WinAccentOneIn = 12;                          // 1 lit run in 12 is pink or cyan, the rest tungsten or sodium
+        public const float WinEmitMin = 1.6f, WinEmitMax = 2.2f;        // per room, over the bloom threshold (1.1)
+        public const float WinFadeEnd = 160f, WinFadeSpan = 80f;        // the glow fades out from 80 m to 160 m (ink detail keeps its 80 m fade)
+        public const uint SaltShift = 0x68E31DA4u, SaltPair = 0xA511E9B3u;
+        // linear colours (sRGB ffd08a tungsten, ffb347 sodium, ff4f9a crew pink, 38e1ff crew cyan)
+        public static readonly Vector3 WinTungsten = new Vector3(1.0000f, 0.6308f, 0.2542f), WinSodium = new Vector3(1.0000f, 0.4508f, 0.0630f),
+            WinPink = new Vector3(1.0000f, 0.0782f, 0.3231f), WinCyan = new Vector3(0.0395f, 0.7529f, 1.0000f);
+
+        /// The per-raid seed from District.Hash(), folded to 24 bits so a float global carries it exactly (_HlWinSeed).
+        public static uint WinSeed(ulong districtHash) => (uint)((districtHash ^ (districtHash >> 32)) & 0xFFFFFFu);
+
+        /// PCG hash (one round), the same in HlInkLit.
+        public static uint Pcg(uint v)
+        {
+            unchecked
+            {
+                uint s = v * 747796405u + 2891336453u;
+                uint w = ((s >> (int)((s >> 28) + 4u)) ^ s) * 277803737u;
+                return (w >> 22) ^ w;
+            }
+        }
+
+        public static uint Hash3(uint seed, int a, int b) { unchecked { return Pcg(Pcg(Pcg(seed) ^ (uint)a) ^ (uint)b); } }
+
+        static int FloorDiv(int x, int d) => x >= 0 ? x / d : -((-x + d - 1) / d);
+
+        /// The lit run's hash for a cell (0 when the cell is dark); pos is the cell's index in its block.
+        static bool Run(uint seed, int row, int cell, out uint h, out int pos)
+        {
+            unchecked
+            {
+                int sh = (int)(Hash3(seed ^ SaltShift, row, 0) % (uint)WinBlock);
+                int x = cell + sh;
+                int blk = FloorDiv(x, WinBlock);
+                pos = x - blk * WinBlock;
+                int pair = FloorDiv(blk, 2);
+                int parity = blk - pair * 2;
+                uint hp = Hash3(seed ^ SaltPair, row, pair);
+                int l0 = WinRunMin + (int)(hp % 3u);
+                int len = parity == 0 ? l0 : WinPairLit - l0;
+                h = Hash3(seed, row, blk);
+                int st = (WinBlock - len) / 2 + (int)((h >> 4) % (uint)(2 * WinJitter + 1)) - WinJitter;
+                return pos >= st && pos < st + len;
+            }
+        }
+
+        public static bool WindowLit(uint seed, int row, int cell) => Run(seed, row, cell, out _, out _);
+
+        /// True when the lit run that holds this cell is a pink or cyan one (false for a dark cell).
+        public static bool WindowAccent(uint seed, int row, int cell) => Run(seed, row, cell, out uint h, out _) && (h >> 12) % WinAccentOneIn == 0u;
+
+        /// The room's emission scale in [WinEmitMin, WinEmitMax] (0 for a dark cell).
+        public static float WindowEmission(uint seed, int row, int cell)
+        {
+            if (!Run(seed, row, cell, out uint h, out int pos)) return 0f;
+            uint hr; unchecked { hr = Pcg(h ^ ((uint)pos * 0x9E3779B9u)); }
+            return WinEmitMin + (WinEmitMax - WinEmitMin) * (hr & 255u) / 255f;
+        }
+
+        /// The linear HDR glow of the room at (floor row, cell): colour per run, emission per room; black when dark.
+        public static Color WindowGlow(uint seed, int row, int cell)
+        {
+            if (!Run(seed, row, cell, out uint h, out _)) return Color.black;
+            Vector3 c = (h >> 12) % WinAccentOneIn == 0u ? (((h >> 20) & 1u) == 0u ? WinPink : WinCyan) : (((h >> 16) & 3u) == 0u ? WinSodium : WinTungsten);
+            float e = WindowEmission(seed, row, cell);
+            return new Color(c.x * e, c.y * e, c.z * e, 1f);
+        }
+
+        public static float WindowFade(float distance) => Clamp01((WinFadeEnd - distance) / WinFadeSpan);
+
+        // ---- haze (HlInkOutline.shader, HlNeonHaze): far geometry takes the neon lobes, nothing within HazeNear metres
+        public const float HazeNear = 60f, HazeFar = 220f, HazeMax = 0.35f, HazeLowY = 20f, HazeHighY = 140f, HazeTopKeep = 0.35f;
+
+        /// Weight of the haze at a linear eye depth (m) and a world height (m): 0 to HazeNear, up to HazeMax at HazeFar; tower tops keep
+        /// HazeTopKeep of it, so the sky line stays navy.
+        public static float HazeWeight(float depth, float y)
+            => HazeMax * SmoothStep(HazeNear, HazeFar, depth) * Lerp(1f, HazeTopKeep, SmoothStep(HazeLowY, HazeHighY, y));
+
+        // ---- LUT (HlLut, a 1024 x 32 strip on a URP ColorLookup; LDR grading looks it up in sRGB)
+        public const float LutContribution = 0.5f;
+        public static readonly Vector3 LutTeal = new Vector3(-0.05f, 0.03f, 0.06f), LutMagenta = new Vector3(0.06f, -0.03f, 0.05f), LutSodium = new Vector3(0.06f, 0.02f, -0.06f);
+        /// Canon hues held by the hue-protect term (degrees): crew pink ff4f9a, crew cyan 38e1ff, government red e0283c.
+        public static readonly float[] ProtectHues = { 334.4f, 189.0f, 353.5f };
+        public const float ProtectInner = 12f, ProtectOuter = 28f;
+
+        /// The full-strength LUT entry for an sRGB colour in [0,1]: the split tone by luma, pulled back to identity near the canon hues.
+        public static Color LutGrade(Color s)
+        {
+            float l = 0.2126f * s.r + 0.7152f * s.g + 0.0722f * s.b;
+            float ws = (1f - SmoothStep(0f, 0.45f, l)) * SmoothStep(0f, 0.1f, l);   // ink black stays black
+            float wh = SmoothStep(0.55f, 1f, l);
+            float wm = Math.Max(0f, 1f - (1f - SmoothStep(0f, 0.45f, l)) - wh);
+            Vector3 off = LutTeal * ws + LutMagenta * wm + LutSodium * wh;
+            var g = new Color(Clamp01(s.r + off.x), Clamp01(s.g + off.y), Clamp01(s.b + off.z), s.a);
+            float p = Protect(s);
+            return new Color(Lerp(g.r, s.r, p), Lerp(g.g, s.g, p), Lerp(g.b, s.b, p), s.a);
+        }
+
+        /// What URP draws: lerp(c, LUT(c), contribution) in sRGB.
+        public static Color LutMap(Color s, float contribution = LutContribution)
+        {
+            var g = LutGrade(s);
+            return new Color(Lerp(s.r, g.r, contribution), Lerp(s.g, g.g, contribution), Lerp(s.b, g.b, contribution), s.a);
+        }
+
+        /// 1 on saturated colours near a canon hue, 0 on the slate facades.
+        public static float Protect(Color s)
+        {
+            Hsv(s, out float h, out float sat, out float v);
+            float near = 0f;
+            foreach (var ph in ProtectHues) near = Math.Max(near, 1f - SmoothStep(ProtectInner, ProtectOuter, HueGap(h, ph)));
+            return near * SmoothStep(0.35f, 0.6f, sat) * SmoothStep(0.15f, 0.3f, v);
+        }
+
+        // ---- helpers (HLSL semantics)
+        public static float SmoothStep(float a, float b, float x) { float t = Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
+        public static float Lerp(float a, float b, float t) => a + (b - a) * t;
+        public static float Clamp01(float x) => x < 0f ? 0f : (x > 1f ? 1f : x);
+        static float Pow(float x, float e) => (float)Math.Pow(Math.Max(x, 0f), e);
+        public static float HueGap(float a, float b) { float d = Math.Abs(a - b) % 360f; return d > 180f ? 360f - d : d; }
+
+        /// Hue in degrees, saturation and value (HSV), without the engine.
+        public static void Hsv(Color c, out float h, out float s, out float v)
+        {
+            float mx = Math.Max(c.r, Math.Max(c.g, c.b)), mn = Math.Min(c.r, Math.Min(c.g, c.b)), d = mx - mn;
+            v = mx; s = mx > 0f ? d / mx : 0f;
+            if (d <= 0f) { h = 0f; return; }
+            if (mx == c.r) h = 60f * (((c.g - c.b) / d) % 6f);
+            else if (mx == c.g) h = 60f * ((c.b - c.r) / d + 2f);
+            else h = 60f * ((c.r - c.g) / d + 4f);
+            if (h < 0f) h += 360f;
+        }
+    }
+}
