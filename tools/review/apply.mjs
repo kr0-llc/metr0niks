@@ -1,5 +1,7 @@
 // npm run review:apply -- <marks.json | out_dir>
 // Transcribes kr0's marks from the Review Desk into the repo.
+// Only submitted marks are in `marks`: kr0 stages marks in the page (collection `drafts`) and Submit moves them
+// to `marks` (with `submission`, the id of a doc in `submissions`). Never read `drafts`: kr0 has not sent them.
 // Input: the docs of the page's db collection `marks`, as read with ArtifactData (action list, collection marks)
 // and saved to a file: an array of {id, data} (or {id, ...fields}) or an object keyed by id.
 // Writes review/marks.json (new or changed marks only) and appends kr0's words verbatim to
@@ -32,15 +34,19 @@ const NEXT = {
   board: { 'Keep as canon': 'art-director: add to canon per art/README.md section 5', Fix: 'art-director: read the note', Drop: 'art-director: keep as legacy unless the note says delete; ask kr0 before deleting' },
   sound: { keep: 'nothing', fix: 'juicer: change the HlSynth recipe per the note', drop: 'juicer: remove the cue' },
   gallery: { ok: 'nothing', fix: 'art-director: read the note', retire: 'art-director: ask kr0, then move to _retired/' },
+  'lore-fact': { accept: 'architect: keep this fact when the entry goes canon (LORE-D row)', change: 'lore-writer: revise this fact with the note', reject: 'lore-writer: remove this fact from the entry' },
+  'text-line': { accept: 'lore-writer: move this line out of content/text/_proposed/', change: 'lore-writer: revise this line with the note', reject: 'lore-writer: drop this line' },
+  mesh: { ok: 'nothing', fix: 'art-director: new mesh run with the note (art/README.md: Meshy first, Tripo after a Keep)', retire: 'art-director: ask kr0, then move to _retired/' },
   canon: { ok: 'nothing', fix: 'art-director: new run from the canon sheet with the note', retire: 'art-director: ask kr0 before moving canon to _retired/' },
 };
 
 const fresh = [];
 for (const [id, m] of Object.entries(incoming)) {
-  if (!m || (!m.mark && !m.note && !(m.keep || []).length)) continue;
+  if (!m || (!m.mark && !m.note && !(m.keep || []).length && !(m.tags || []).length)) continue;
   const old = store.marks[id];
-  if (old && old.at === m.at && old.mark === m.mark && old.note === m.note) continue;
-  store.marks[id] = { mark: m.mark || '', note: m.note || '', keep: m.keep || [], ...(m.source ? { source: m.source } : {}), rev: m.rev || '', at: m.at || new Date().toISOString(), done: false };
+  if (old && old.at === m.at && old.mark === m.mark && old.note === m.note && (old.tags || []).join() === (m.tags || []).join()) continue;
+  const tags = (m.tags || []).map(t => String(t).toLowerCase().replace(/[^a-z0-9-]/g, '')).filter(Boolean);
+  store.marks[id] = { mark: m.mark || '', note: m.note || '', keep: m.keep || [], ...(tags.length ? { tags } : {}), ...(m.source ? { source: m.source } : {}), ...(m.parent ? { parent: m.parent } : {}), ...(m.submission ? { submission: m.submission } : {}), rev: m.rev || '', at: m.at || new Date().toISOString(), done: false };
   fresh.push(id);
 }
 fs.writeFileSync(file, JSON.stringify(store, null, 2) + '\n');
@@ -52,7 +58,7 @@ if (fresh.length) {
   for (const id of fresh) {
     const m = store.marks[id], it = items.get(id);
     const c = s => String(s || '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
-    out += `| ${id} | ${c(it?.title || '(item gone)')} | ${c(m.mark)} | ${c((m.keep || []).map(k => path.basename(k)).join(', '))} | ${c(m.note)} | ${m.at} |\n`;
+    out += `| ${id} | ${c(it?.title || '(item gone)')} | ${c([m.mark, ...(m.tags || []).map(t => '#' + t)].filter(Boolean).join(' '))} | ${c((m.keep || []).map(k => path.basename(k)).join(', '))} | ${c(m.note)} | ${m.at} |\n`;
   }
   fs.writeFileSync(fb, out);
   console.log(`${fresh.length} new marks -> review/marks.json, ${path.relative(ROOT, fb)}`);
@@ -61,6 +67,6 @@ for (const id of fresh) {
   const m = store.marks[id], it = items.get(id);
   const stale = it && m.rev && m.rev !== it.rev ? ' (STALE: item changed since kr0 saw it)' : '';
   const next = it ? (NEXT[it.kind][m.mark] || NEXT[it.kind]['*'] || 'read the note') : 'item no longer in the queue';
-  console.log(`- ${id}: ${m.mark || 'note'}${m.note ? ` "${m.note}"` : ''}${stale}\n    next: ${next}`);
+  console.log(`- ${id}: ${m.mark || (m.note ? 'note' : 'tags')}${m.note ? ` "${m.note}"` : ''}${(m.tags || []).length ? ' ' + m.tags.map(t => '#' + t).join(' ') : ''}${m.submission ? ` (${m.submission})` : ''}${stale}\n    next: ${m.mark || m.note ? next : 'nothing (tags only)'}`);
 }
 if (!fresh.length) console.log('No new marks.');

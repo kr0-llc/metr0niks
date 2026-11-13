@@ -14,6 +14,10 @@
 //   canon   art specs with status canon (view and flag only)
 //   sheet, board, sound, question (from review/reference.json: the folded-in Hardlight Reference Sheets page)
 //   gallery one card per folder under art/ (browse, flag fix or retire)
+//   mesh    every .glb/.gltf under art/ (browse, 3D preview in the page; the files are published next to the page)
+// Lore entries and text files are also split into parts (kind lore-fact / text-line, field `parent`): one per
+// bullet of a lore entry and one per text line, so kr0 can accept some and reject others. Every top-level item
+// carries `tags_suggested` (hashtags kr0 can add with one click).
 // An item leaves the queue when its source changes state (spec -> canon, lore out of _proposed, row Accepted,
 // question answered). kr0's marks live in the page (db collection `marks`, doc id = item id) and are
 // transcribed into review/marks.json by tools/review/apply.mjs. See review/README.md.
@@ -30,6 +34,7 @@ const hash = s => crypto.createHash('sha1').update(String(s)).digest('hex').slic
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
 const clip = (s, n = 420) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const IMG = /\.(png|jpe?g|webp)$/i;
+const MODEL = /\.(glb|gltf)$/i;
 
 export const KINDS = {
   art:      { label: 'Concept art', options: ['keep', 'fix', 'drop'] },
@@ -42,6 +47,9 @@ export const KINDS = {
   board:    { label: 'Ink and originals', options: ['Keep as canon', 'Fix', 'Drop'] },
   sound:    { label: 'Sounds',      options: ['keep', 'fix', 'drop'] },
   gallery:  { label: 'All art',     options: ['ok', 'fix', 'retire'] },
+  mesh:     { label: '3D model',    options: ['ok', 'fix', 'retire'] },
+  'lore-fact': { label: 'Lore fact', options: ['accept', 'change', 'reject'] },
+  'text-line': { label: 'Text line', options: ['accept', 'change', 'reject'] },
 };
 
 function roundsOf(id) {
@@ -129,22 +137,48 @@ function artItems(art) {
     }
     const rounds = roundsOf(a.asset_id);
     const images = rounds.flatMap(r => r.files).slice(0, 10);
+    const models = modelsUnder(`art/drafts/${a.asset_id}`);
     out.push({
       id: `art-${slug(a.asset_id)}`, kind: 'art', title: `${a.asset_id} ${a.name}`, status: a.art_status,
       ask: images.length ? `Keep makes it canon (star the images to keep). Fix starts a new run with your note.` : `No drafts yet (status ${a.art_status}). Mark drop to retire the spec, or note what you want.`,
       detail: clip(a.look || a.why, 420), last: lastMark(a.marks), source: a.path, lore_ids: a.lore_ids,
-      images, rounds: rounds.map(r => ({ round: r.round, n: r.files.length })), rev: hash(images.join() + a.art_status), ui: isUiAsset(a),
+      images, models, rounds: rounds.map(r => ({ round: r.round, n: r.files.length })), rev: hash(images.join() + models.join() + a.art_status), ui: isUiAsset(a),
     });
   }
   return out;
 }
 
+// The bullets of a lore entry body, by section: [{section, text}]. Continuation lines join their bullet.
+export function loreFacts(body) {
+  const out = [];
+  let section = '';
+  for (const line of String(body || '').split('\n')) {
+    const h = line.match(/^#{2,4}\s+(.*)/);
+    if (h) { section = h[1].trim(); continue; }
+    const b = line.match(/^\s*[-*]\s+(.*)/);
+    if (b) out.push({ section, text: b[1].trim() });
+    else if (line.trim() && out.length && /^\s+/.test(line)) out.at(-1).text += ' ' + line.trim();
+  }
+  return out;
+}
+
 function loreItems() {
-  return loadLore().filter(e => e.path.startsWith('lore/_proposed/') && e.fm?.id).map(e => ({
-    id: `lore-${slug(e.fm.id)}`, kind: 'lore', title: `${e.fm.name || e.fm.id}`, status: e.fm.status || 'proposed',
-    ask: `Accept makes \`${e.fm.id}\` canon (moves it out of _proposed).`, detail: clip(e.fm.summary, 300),
-    body: clip(e.body, 900), source: e.path, lore_ids: [e.fm.id], from: clip(e.fm.source, 120), rev: hash(e.body + JSON.stringify(e.fm)),
-  }));
+  const out = [];
+  for (const e of loadLore().filter(e => e.path.startsWith('lore/_proposed/') && e.fm?.id)) {
+    const id = `lore-${slug(e.fm.id)}`;
+    const facts = loreFacts(e.body);
+    const parts = facts.map(f => ({
+      id: `${id}--${hash(f.section + f.text).slice(0, 6)}`, kind: 'lore-fact', parent: id, title: `${e.fm.name || e.fm.id} · ${f.section || 'fact'}: ${clip(f.text, 70)}`,
+      section: f.section, text: f.text, source: e.path, lore_ids: [e.fm.id], rev: hash(f.section + f.text),
+    }));
+    out.push({
+      id, kind: 'lore', title: `${e.fm.name || e.fm.id}`, status: e.fm.status || 'proposed',
+      ask: parts.length ? `Mark each fact below on its own, or mark the whole entry here (Accept makes \`${e.fm.id}\` canon).` : `Accept makes \`${e.fm.id}\` canon (moves it out of _proposed).`,
+      detail: clip(e.fm.summary, 300), body: parts.length ? '' : clip(e.body, 900), parts: parts.map(p => p.id),
+      source: e.path, lore_ids: [e.fm.id], from: clip(e.fm.source, 120), rev: hash(e.body + JSON.stringify(e.fm)),
+    }, ...parts);
+  }
+  return out;
 }
 
 function textItems() {
@@ -154,12 +188,19 @@ function textItems() {
     if (!by.has(c.path)) by.set(c.path, []);
     by.get(c.path).push(c);
   }
-  return [...by].map(([p, lines]) => ({
-    id: `text-${slug(path.basename(p, '.yaml'))}`, kind: 'text', title: path.basename(p, '.yaml'), status: 'proposed',
-    ask: 'Accept moves these lines out of _proposed. Change: say which line and how.',
-    lines: lines.slice(0, 12).map(l => ({ id: l.id, who: l.speaker || l.kind || '', context: clip(l.context, 140), text: clip(l.text, 600) })),
-    source: p, lore_ids: [...new Set(lines.flatMap(l => l.grounded_in || []))], rev: hash(rd(p)),
-  }));
+  return [...by].flatMap(([p, lines]) => {
+    const id = `text-${slug(path.basename(p, '.yaml'))}`;
+    const parts = lines.map((l, i) => ({
+      id: `${id}--${slug(l.id || 'line-' + (i + 1))}`, kind: 'text-line', parent: id, title: `${path.basename(p, '.yaml')} · ${l.id || 'line ' + (i + 1)}`,
+      who: l.speaker || l.kind || '', context: clip(l.context, 140), text: clip(l.text, 900), line_id: l.id || '',
+      source: p, lore_ids: l.grounded_in || [], rev: hash(JSON.stringify(l)),
+    }));
+    return [{
+      id, kind: 'text', title: path.basename(p, '.yaml'), status: 'proposed',
+      ask: 'Mark each line below on its own, or the whole file here (Accept moves these lines out of _proposed).',
+      parts: parts.map(x => x.id), source: p, lore_ids: [...new Set(lines.flatMap(l => l.grounded_in || []))], rev: hash(rd(p)),
+    }, ...parts];
+  });
 }
 
 function decisionItems() {
@@ -250,8 +291,51 @@ function galleryItems() {
   });
 }
 
+// .glb/.gltf files under a folder of art/ (skips _retired and dot folders)
+function modelsUnder(rel) {
+  if (!exists(rel)) return [];
+  const out = [];
+  const walk = r => {
+    for (const e of fs.readdirSync(path.join(ROOT, r), { withFileTypes: true })) {
+      if (e.name.startsWith('_') || e.name.startsWith('.')) continue;
+      const p = `${r}/${e.name}`;
+      if (e.isDirectory()) walk(p); else if (MODEL.test(e.name)) out.push(p);
+    }
+  };
+  walk(rel);
+  return out.sort();
+}
+
+function meshItems() {
+  return modelsUnder('art').map(p => {
+    const st = fs.statSync(path.join(ROOT, p));
+    const dir = path.posix.dirname(p);
+    return {
+      id: `mesh-${slug(p.slice(4).replace(MODEL, ''))}`, kind: 'mesh', title: path.posix.basename(p), status: dir.replace(/^art\//, ''),
+      ask: '', models: [p], size_mb: +(st.size / 1e6).toFixed(1), source: p, group: galleryGroup(dir), rev: hash(p + st.size),
+    };
+  });
+}
+
+// Hashtags the page offers on each top-level item; kr0 adds or removes them (saved with the mark as `tags`).
+const STOP = new Set('the and for with from that this not are was its into out has but you all one new old any per via of to in on at by an a is it be as or v1 v2 v3 r1 r2 r3 asset md glb png jpg'.split(' '));
+export function suggestTags(it) {
+  const t = new Set();
+  const add = s => { s = slug(String(s)).replace(/-+/g, '-'); if (s && s.length > 1 && s.length < 24 && !STOP.has(s) && !/^\d+$/.test(s)) t.add(s); };
+  add({ art: 'concept-art', canon: 'canon', lore: 'lore', text: 'text', decision: 'decision', question: 'question', sheet: 'reference', board: 'ink', sound: 'sound', gallery: 'capture', mesh: '3d' }[it.kind]);
+  if (it.group && it.group !== 'other') add(it.group);
+  if (it.ui) add('ui');
+  for (const id of it.lore_ids || []) { const [type, name] = String(id).split('.'); if (name) add(name); add(type); }
+  const m = String(it.title).match(/\b(ASSET-\d+)\b/); if (m) add(m[1]);
+  const d = String(it.title).match(/^(GDD|TDD|LORE)-D\d+/); if (d) add(d[1]);
+  if (!['gallery', 'text', 'decision'].includes(it.kind)) for (const w of String(it.title).replace(/ASSET-\d+/, '').split(/[^A-Za-z0-9]+/)) if (w.length > 3) add(w);
+  if (/boss|juggernaut|warden/i.test(it.title + ' ' + (it.ask || ''))) add('boss');
+  return [...t].slice(0, 6);
+}
+
 export function collect() {
-  const items = [...artItems(loadArt()), ...loreItems(), ...textItems(), ...decisionItems(), ...questionItems(), ...referenceItems(), ...galleryItems()];
+  const items = [...artItems(loadArt()), ...loreItems(), ...textItems(), ...decisionItems(), ...questionItems(), ...referenceItems(), ...galleryItems(), ...meshItems()];
+  for (const it of items) if (!it.parent) it.tags_suggested = suggestTags(it);
   const marks = readMarks();
   for (const it of items) {
     const m = marks[it.id];
@@ -295,19 +379,23 @@ function build() {
   const gimgs = thumbs([...new Set(items.filter(i => i.kind === 'gallery').flatMap(i => i.images))], gw, gq);
   const library = JSON.parse(rd('review/library.json')).links;
   for (const it of items) if (it.kind === 'gallery' && it.group === 'ui') it.ui = true;
-  const data = { built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', board: boardRows(), kinds: KINDS, items, imgs, gimgs, library };
+  const desk = exists('review/desk.json') ? JSON.parse(rd('review/desk.json')) : {};
+  const models = [...new Set(items.flatMap(i => i.models || []))];
+  fs.writeFileSync(path.join(outDir, 'models.json'), JSON.stringify(models.map(p => ({ path: p, bytes: fs.statSync(path.join(ROOT, p)).size, sha: hash(fs.readFileSync(path.join(ROOT, p))) })), null, 1));
+  const data = { built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', board: boardRows(), kinds: KINDS, items, imgs, gimgs, library, notify: desk.notify || null };
   const tpl = rd('tools/review/page.html');
   const html = tpl.replace('/*__SYNTH__*/', () => rd('tools/review/synth.js')).replace('/*__DATA__*/null', () => JSON.stringify(data).replace(/</g, '\\u003c'));
   fs.writeFileSync(path.join(outDir, 'dashboard.html'), html);
   const mb = (Buffer.byteLength(html) / 1e6).toFixed(1);
   console.log(`review: ${items.length} items (${Object.keys(KINDS).map(k => `${k} ${items.filter(i => i.kind === k).length}`).join(', ')}), page ${mb} MB -> .cache/review/dashboard.html`);
+  console.log(`review: ${models.length} 3D models (${(models.reduce((s, p) => s + fs.statSync(path.join(ROOT, p)).size, 0) / 1e6).toFixed(1)} MB) listed in .cache/review/models.json; publish new or changed ones as files at the same path`);
 }
 
 function list() {
   const items = collect();
   for (const k of Object.keys(KINDS)) {
-    const list = items.filter(i => i.kind === k);
-    if (!list.length || k === 'canon' || k === 'gallery') continue;
+    const list = items.filter(i => i.kind === k && (!i.parent || i.transcribed));
+    if (!list.length || k === 'canon' || k === 'gallery' || k === 'mesh') continue;
     console.log(`\n## ${KINDS[k].label} (${list.length})`);
     for (const i of list) console.log(`- ${i.id}  ${i.title}${i.transcribed ? `  [kr0: ${i.transcribed.mark || ''} ${i.transcribed.note ? '"' + clip(i.transcribed.note, 80) + '"' : ''}]` : ''}  (${i.source})`);
   }
@@ -325,7 +413,11 @@ function check() {
     if (i.status === 'answered' && !i.answer) errs.push(`questions.json ${i.id}: answered needs answer`);
     if (i.options && (!Array.isArray(i.options) || i.options.length > 4)) errs.push(`questions.json ${i.id}: options is a list of at most 4`);
   }
-  for (const [id, m] of Object.entries(readMarks())) if (!m.rev || !m.at) errs.push(`marks.json ${id}: needs rev and at`);
+  for (const [id, m] of Object.entries(readMarks())) {
+    if (!m.rev || !m.at) errs.push(`marks.json ${id}: needs rev and at`);
+    if (m.tags && (!Array.isArray(m.tags) || m.tags.some(t => !/^[a-z0-9-]{1,32}$/.test(t)))) errs.push(`marks.json ${id}: tags are lowercase words (a-z, 0-9, -)`);
+  }
+  if (exists('review/desk.json')) { const d = JSON.parse(rd('review/desk.json')); if (d.notify && !/^trig_/.test(d.notify.trigger_id || '')) errs.push('desk.json: notify.trigger_id must be a trig_ id'); }
   JSON.parse(rd('review/library.json'));
   const seen = new Set();
   for (const i of collect()) { if (seen.has(i.id)) errs.push(`duplicate item id ${i.id}`); seen.add(i.id); }
