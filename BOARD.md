@@ -284,6 +284,13 @@ Measurement protocol (verifier, before and after every step, same machine and bu
 
 **Tech-artist polish after review round 2 (approved with notes, 44507093).** (1) Spill pools no longer paint a flat magenta slab: a spill light has its own bands (`HlNeonMath.SpillBand`, the same in `HlInkLit`): the outer band keeps its hard edge at attenuation 0.04-0.07 and grows from 0.25 to 0.45 towards the light, plus a small core of 0.2 from 0.35, at most 0.65 (a lamp pool is 1.0); test `SpillBand_IsAnInkPoolThatFallsOff`; the red-wall test still passes with the lower bands. (2) Far windows thin out by count from 80 to 160 m (a room shows while its hash byte is under the fade, `WindowVisibleAt`) and keep their full emission; the glow is pre-divided by the fog intensity (`MixFog(1) - MixFog(0)`, floored at 0.5, 1 with fog off), so every shown room stays over the grade knee (`FarWindows_ThinOutByCountAndStayAboveTheKnee`). Retaken `s4-03-{off,on}` and `s42-03-{off,on}`: the chase camera is aimed by script at the nearest crew-pink vertical sign (real mouse input turns it otherwise); pink pools on white and brick walls are round and fall off, no slab, no red. EditMode: `--filter HlNeonMathTests` 16/16, `--filter HardlightNeonLookTests` 10/10. Sim hash `da39a3ee5e6b4b0d3255bfef95601890afd80709` unchanged. Editor closed, noise restored.
 
+## Release candidate 2026-11-13 (verifier; no upload, butler not installed)
+
+- Build id `2026-11-13.82692ec8` (HEAD 82692ec8, Linux pin recorded on top of a6af883d; no sim rule change). Windows zip `unity/Builds/Metr0niks-Hardlight-win64.zip`, 148 MB (folder 226 MB of the 600 MB budget).
+- Preflight on the Linux player: GO, all 13 rows pass (boot 5.7 s, first tick 1.43 s, raid build 933 ms, frame avg 2.06 ms, p99 4.03 ms, worst 67.9 ms, 1 hitch over 50 ms, 543 MB reserved, 0 errors, 0 exceptions, 0 bad shaders). Linux tick-3600 pin 7575992374064061633 recorded and matched on 2 further runs.
+- Co-op smoke (`smoke.sh --lan`, two Linux copies, 120 s, autopilot): both reached the raid as slots 0 and 1 with 2 mechs each, equal StateHash at every 600-tick mark through tick 6000, 0 exceptions and 0 errors in both logs. It does not cover Relay, `--chaos` (rejoin, host-left) or the Windows build.
+- Open for kr0: install butler and say yes to the push (`bash tools/playtest/build.sh --only all --push kr0nies/metr0niks:windows-hardlight`); tuning suggestions in `feedback/synthetic/qa/2026-11-13-playtester.md`; tick run speed 10.9 m/s (see Open for kr0).
+
 ## In flight
 
 | Thread | Owns files | Status |
