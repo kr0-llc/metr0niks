@@ -43,6 +43,10 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-13 | hand (HTML, Playwright) | none | 0 | 4 mockups in `art/drafts/ASSET-056/r1/` |
 
+## Critic (2026-11-13)
+
+[critic](../../feedback/synthetic/critic/2026-11-13-hardlight-ui-r2.md): d listed Ping as a hand ability; fixed to Trace (R), Ping is the middle-click marker ([GDD-D100](../../decisions/gdd-decisions.md)). Pick: b with a's always-visible hand. Part ranges on cards are display placeholders, not GDD numbers.
+
 ## kr0's marks
 
 None yet.
