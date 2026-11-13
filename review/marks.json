@@ -2455,7 +2455,8 @@
       "submission": "sub-20261113044953-924",
       "rev": "9e45aae2",
       "at": "2026-11-13T04:49:47.312Z",
-      "done": false
+      "done": true,
+      "done_note": "Accepted row; folded into design/gdd.md (Juggernaut row, Boss placement); lore entry updated. Build handed to the lead thread."
     }
   }
 }
