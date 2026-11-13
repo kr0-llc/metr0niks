@@ -69,6 +69,7 @@ Not canon yet. Do not use as reference.
 | ASSET-043 | [Hardlight part cards, the rest of the rack: fourteen item cards](specs/ASSET-043-hardlight-part-cards.md) | spec | `faction.crew` `frame.breaker` |
 | ASSET-044 | [Hardlight garage screen concept: one bay, one panel, three stats, shared contract](specs/ASSET-044-hardlight-garage-ui-concept.md) | review | `faction.crew` `frame.breaker` |
 | ASSET-048 | [Juggernaut (boss) Tripo part meshes](specs/ASSET-048-juggernaut-meshes.md) | review | `faction.government` `enemy.juggernaut` |
+| ASSET-049 | [Tick drone (spider bot) Tripo meshes](specs/ASSET-049-tick-drone-meshes.md) | review | `faction.government` `enemy.tick-drone` |
 
 ## Retired
 
