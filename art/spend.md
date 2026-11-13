@@ -20,3 +20,5 @@ Weeks run Monday to Sunday (UTC). To go over the cap, kr0 says so in the thread 
 | 2026-11-13 | Create Juggernaut concept art and model | ASSET-046 | Gemini 3.1 | 20 | turnaround r6 (emblem removed) |
 | 2026-11-13 | Create Juggernaut concept art and model | ASSET-047 | Gemini 3.1 | 40 | animation sheets r2 |
 | 2026-11-13 | Create Juggernaut concept art and model | ASSET-047 | Gemini 3.1 | 20 | three-point lope walk sheet (kr0's gait pick) |
+| 2026-11-13 | Create Juggernaut concept art and model | ASSET-048 | Gemini 3.1 | 105 | kr0-ok: thread 2026-11-13 "continue with the meshes i have bought top-up. there is 4122 CU now in scenario." Part refs: 6 first tries, upper arm and shin redraws |
+| 2026-11-13 | Create Juggernaut concept art and model | ASSET-048 | Tripo P2 | 1440 | kr0-ok: same top-up go. Six part meshes at 240 each |
