@@ -136,6 +136,70 @@ namespace Hardlight.Runtime
             return dx * dx + dz * dz <= b.R * b.R && p.y >= b.Base.y && p.y <= b.Base.y + b.H;
         }
 
+        // Round 2 (review items 4 and 5): enemies move, so their limits are eased, not snapped: in at EnemyIn m/s, out at EnemyOut. A box or
+        // blocker the lens is held in front of grows by HoldGrow until it lets go (hysteresis: an arm edge near the ray does not flicker). A body
+        // round the pivot (the boss in melee) pushes the lens out behind it along the back vector, up to MaxPushK of the view's distance and
+        // never into a wall; the parts round the lens then skip drawing (EnemyView).
+        public const float EnemyIn = 40f, EnemyOut = 12f, HoldGrow = 0.5f, MaxPushK = 1.6f;
+        float enemyNow = -1f, pushNow; bool enemyHeld;
+        public float ShownDistance { get; private set; }
+        public void ResetLensState() { enemyNow = -1f; pushNow = 0f; enemyHeld = false; Blockers.Clear(); Boxes.Clear(); }
+
+        static bool InSolid(Vector3 p, District d) => d != null && d.Solid(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y), Mathf.FloorToInt(p.z));
+
+        static float ExitCylinder(Vector3 o, Vector3 dir, in CamBlocker b)
+        {
+            float ox = o.x - b.Base.x, oz = o.z - b.Base.z, a = dir.x * dir.x + dir.z * dir.z, t = float.MaxValue;
+            if (a > 1e-6f)
+            {
+                float bq = 2f * (ox * dir.x + oz * dir.z), c = ox * ox + oz * oz - b.R * b.R, disc = bq * bq - 4f * a * c;
+                if (disc >= 0f) t = (-bq + Mathf.Sqrt(disc)) / (2f * a);
+            }
+            if (dir.y > 1e-6f) t = Mathf.Min(t, (b.Base.y + b.H - o.y) / dir.y);
+            else if (dir.y < -1e-6f) t = Mathf.Min(t, (b.Base.y - o.y) / dir.y);
+            return Mathf.Max(0f, t);
+        }
+
+        static float ExitBox(Vector3 o, Vector3 dir, in Bounds g)
+        {
+            float t = float.MaxValue;
+            for (int k = 0; k < 3; k++)
+            {
+                if (Mathf.Abs(dir[k]) < 1e-6f) continue;
+                float edge = dir[k] > 0f ? g.max[k] : g.min[k];
+                t = Mathf.Min(t, (edge - o[k]) / dir[k]);
+            }
+            return Mathf.Max(0f, t);
+        }
+
+        float EnemyLimits(Vector3 dir, float len, float pushCap, float wallDist, float dt)
+        {
+            float lim = float.MaxValue, push = 0f; bool held = false;
+            float grow = enemyHeld ? HoldGrow : 0f;
+            foreach (var b0 in Blockers)
+            {
+                var b = b0; b.R += grow;
+                if (InBlocker(Pivot, b)) { push = Mathf.Max(push, ExitCylinder(Pivot, dir, b) + LensPad); continue; }
+                if (RayBlocker(Pivot, dir, len, b, out float bt)) { lim = Mathf.Min(lim, Mathf.Max(LensMin, bt - LensPad)); held = true; }
+            }
+            foreach (var x in Boxes)
+            {
+                var g = x; g.Expand(2f * (LensPad + grow));
+                if (g.Contains(Pivot)) { push = Mathf.Max(push, ExitBox(Pivot, dir, g) + LensPad); continue; }
+                if (g.IntersectRay(new Ray(Pivot, dir), out float xt) && xt < len) { lim = Mathf.Max(LensMin, Mathf.Min(lim, xt - LensPad)); held = true; }
+            }
+            enemyHeld = held;
+            float want = Mathf.Min(wallDist, lim);
+            if (enemyNow < 0f) enemyNow = want;
+            enemyNow = want < enemyNow ? Mathf.MoveTowards(enemyNow, want, EnemyIn * dt) : Mathf.MoveTowards(enemyNow, want, EnemyOut * dt);
+            enemyNow = Mathf.Min(enemyNow, wallDist);                       // a wall still wins at once
+            float pushWant = push > enemyNow ? Mathf.Min(push, pushCap) : 0f;
+            pushNow = pushWant > pushNow ? Mathf.MoveTowards(pushNow, pushWant, EnemyIn * dt) : Mathf.MoveTowards(pushNow, pushWant, EnemyOut * dt);
+            float shown = Mathf.Max(enemyNow, Mathf.Min(pushNow, pushCap));
+            ShownDistance = shown;
+            return shown;
+        }
+
         /// The lens may not sit here: inside a district cell or inside a blocker.
         public bool LensBlocked(Vector3 p, District d)
         {
@@ -214,31 +278,16 @@ namespace Hardlight.Runtime
                     hard = Mathf.Min(hard, Mathf.Max(floor, hit - 0.5f));
                 }
             }
-            // a large enemy behind the mech: pull in in front of it, as for a wall (never inside the boss)
-            // a body round the pivot (the boss in melee, its arms over the mech) is skipped: pulling in cannot get out of it, and the lens
-            // at its full distance is behind it (the first fixed build pulled the lens to the pivot and filled the screen with the boss)
-            foreach (var b in Blockers)
-                if (!InBlocker(Pivot, b) && RayBlocker(Pivot, dir, len, b, out float bt))
-                {
-                    float lim = Mathf.Max(LensMin, bt - LensPad);
-                    target = Mathf.Min(target, lim); hard = Mathf.Min(hard, lim);
-                }
-            foreach (var x in Boxes)
-            {
-                var g = x; g.Expand(0.6f);
-                if (!g.Contains(Pivot) && g.IntersectRay(new Ray(Pivot, dir), out float xt) && xt < len)
-                {
-                    float lim = Mathf.Max(LensMin, xt - LensPad);
-                    target = Mathf.Min(target, lim); hard = Mathf.Min(hard, lim);
-                }
-            }
             // out: eased; in: eased too, but never past the hard limit (so it cannot pop through a wall, and cannot sit inside one)
             dist = dist <= 0 ? target : target < dist ? Mathf.MoveTowards(dist, target, 70f * dt) : Mathf.MoveTowards(dist, target, 25f * dt);
             dist = Mathf.Min(dist, hard);
-            // the last word: a lens point inside a cell or a blocker (a grazing ray slipped past a corner) steps in until it is clear
-            for (int i = 0; i < 40 && dist > LensMin && LensBlocked(Pivot + dir * dist, d); i++) dist = Mathf.Max(LensMin, dist - 0.5f);
+            // the last word on walls: a lens point inside a cell (a grazing ray slipped past a corner) steps in until it is clear. Walls do not
+            // move, so this only fires when the view turns into a corner.
+            for (int i = 0; i < 40 && dist > LensMin && InSolid(Pivot + dir * dist, d); i++) dist = Mathf.Max(LensMin, dist - 0.5f);
+            float shown = EnemyLimits(dir, len, hard < len - 0.01f ? hard : len * MaxPushK, dist, dt);
+            for (int i = 0; i < 40 && shown > dist && InSolid(Pivot + dir * shown, d); i++) shown = Mathf.Max(dist, shown - 0.5f);   // a push-out past the view's distance stops at a wall
             fov = fov <= 0 ? vp.Fov : Mathf.MoveTowards(fov, under ? Mathf.Max(FovUnderDeck, vp.Fov) : vp.Fov, 20f * dt);
-            var pos = Pivot + dir * dist;
+            var pos = Pivot + dir * shown;
             float shownFov = fov;
             bool closing = Netsight < netWas; netWas = Netsight;
             if (OverviewShown(Netsight, closing))

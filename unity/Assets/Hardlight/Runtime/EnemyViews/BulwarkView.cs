@@ -25,7 +25,7 @@ namespace Hardlight.Runtime
 
         public static BulwarkView Attach(EnemyView host, Enemy e)
         {
-            var v = host.gameObject.AddComponent<BulwarkView>(); v.host = host; v.Build(e);
+            var v = host.gameObject.AddComponent<BulwarkView>(); v.host = host; v.Build(e); host.KeepDrawn(v.plate); host.KeepDrawn(v.core);
             return v;
         }
 

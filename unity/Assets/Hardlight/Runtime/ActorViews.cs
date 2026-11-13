@@ -579,12 +579,25 @@ namespace Hardlight.Runtime
         // The block for this frame's flash (in 1/FlashSteps) and lights-out (no emission and a desaturated map while the sim says the enemy
         // is shut off, EnemyOff to EnemyOn): applied only when it changes, and only to renderers that are showing (the hidden F1 twin gets none;
         // F1 bumps lookEpoch, which applies it again to whichever look is now visible). Line renderers (mark, tell line) keep their own look.
-        // The chase lens inside an enemy's mesh (a drone or a walker at the lens, ship check QA-2): the parts whose box holds the lens skip
-        // drawing (shadows kept), so the screen shows out, never the mesh's inside. The runner sets LensAt after the camera moves.
+        // The chase lens inside an enemy's mesh (a drone or a walker at the lens, ship check QA-2): the body parts whose box holds the lens skip
+        // drawing (shadows kept), so the screen shows out, never the mesh's inside. One owner for every enemy, the boss included (round 2).
+        // Never hidden: tells (the walker's tell, the mark), and anything a roster view keeps drawn (the boss's chest core and shield, the
+        // Bulwark's shield), and parts too small to wrap a lens. Mesh and skinned renderers only (the block's filter). The runner sets LensAt.
         public static Vector3 LensAt = new Vector3(0f, -1e6f, 0f);
-        public const float LensHidePad = 0.4f;
+        public static void ResetLens() => LensAt = new Vector3(0f, -1e6f, 0f);
+        public const float LensHidePad = 0.4f, LensHideMinSize = 3f;
         bool lensHid;
         public bool LensHidden => lensHid;
+        readonly List<Transform> keepDrawn = new List<Transform>(4);
+        /// A roster view's tell, shield or core: never hidden round the lens.
+        public void KeepDrawn(Transform t) { if (t != null && !keepDrawn.Contains(t)) keepDrawn.Add(t); }
+        bool Kept(Renderer r)
+        {
+            var t = r.transform;
+            if ((tell != null && t.IsChildOf(tell)) || (tTell != null && t.IsChildOf(tTell)) || (mark != null && t.IsChildOf(mark))) return true;
+            foreach (var k in keepDrawn) if (k != null && t.IsChildOf(k)) return true;
+            return false;
+        }
         void HideAroundLens()
         {
             float reach = primH + primR + 8f;
@@ -594,8 +607,9 @@ namespace Hardlight.Runtime
             foreach (var r in rends)
             {
                 if (!r) continue;
-                var b = r.bounds; b.Expand(LensHidePad);
-                bool hide = near && r.enabled && r.gameObject.activeInHierarchy && b.Contains(LensAt);
+                var b = r.bounds;
+                bool hide = near && r.enabled && r.gameObject.activeInHierarchy && b.size.x + b.size.y + b.size.z > LensHideMinSize;
+                if (hide) { b.Expand(LensHidePad); hide = b.Contains(LensAt) && !Kept(r); }
                 if (r.forceRenderingOff != hide) r.forceRenderingOff = hide;
                 if (hide) lensHid = true;
             }

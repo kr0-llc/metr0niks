@@ -105,6 +105,8 @@ namespace Hardlight.Runtime
             BuildTripo(e, coreMat, ventMats);
             TripoKit.Register(this);
             ApplyTripo(TripoKit.Enabled);
+            // the chest core (GDD-D105's damage route) and the shield are never hidden round the lens (EnemyView.HideAroundLens)
+            host.KeepDrawn(core); host.KeepDrawn(jugCore); host.KeepDrawn(shield);
         }
 
         // The ASSET-048 body at the sim's height; the core, the phase vents and the shield mount ride its torso (torso units).
@@ -182,8 +184,6 @@ namespace Hardlight.Runtime
             raid = HlRunner.Instance != null ? HlRunner.Instance.Raid : null;   // a restart or a net join builds a new Raid: never keep the old one
             Animate(Time.deltaTime, Time.time);
             MeasureReach();
-            var run = HlRunner.Instance;
-            if (run != null && run.Chase != null && run.Chase.Cam != null) HideAroundLens(run.Chase.Cam.transform.position);
         }
 
         // How far the body reaches out from its feet across the ground, and how high, from the shown renderers' world bounds (the arms in a slam
@@ -193,25 +193,6 @@ namespace Hardlight.Runtime
         Renderer[] reachRends;
         /// The shown body parts' world boxes (limbs, torso, plates), refreshed with Reach: the chase lens keeps out of each (QA-2).
         public readonly System.Collections.Generic.List<Bounds> Parts = new System.Collections.Generic.List<Bounds>(16);
-        /// The last word on the lens inside the boss (QA-2): when the boss's body is wrapped round the mech so the lens cannot pull out of it,
-        /// any part whose box holds the lens is not drawn this frame (its shadow stays), so the player sees out instead of the mesh's inside.
-        public const float LensHidePad = 0.4f;
-        public int HiddenAroundLens { get; private set; }
-        public void HideAroundLens(Vector3 lens)
-        {
-            if (reachRends == null) return;
-            int n = 0;
-            foreach (var rd in reachRends)
-            {
-                if (rd == null) continue;
-                var b = rd.bounds; b.Expand(LensHidePad);
-                bool hide = rd.enabled && rd.gameObject.activeInHierarchy && b.Contains(lens);
-                if (rd.forceRenderingOff != hide) rd.forceRenderingOff = hide;
-                if (hide) n++;
-            }
-            HiddenAroundLens = n;
-        }
-
         public void MeasureReach()
         {
             if (reachRends == null || reachRends.Length == 0) reachRends = GetComponentsInChildren<Renderer>(true);

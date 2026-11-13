@@ -222,7 +222,7 @@ namespace Hardlight.Runtime
             Flags.Clear(); Flags.Silent = false;
             pilot = new HlAutopilot(0);
             DistrictView.Init(Raid.District);
-            Actors.Init(Raid);
+            Actors.Init(Raid); EnemyView.ResetLens(); Chase?.ResetLensState();   // no lens point or eased limit carried over from the last raid
             Net.Init(Raid, DistrictView);
             Net.Cursor = new Vector3(Raid.Mechs[0].X + 20, Raid.Mechs[0].Y, Raid.Mechs[0].Z);
             BuildMs = sw.Elapsed.TotalMilliseconds;
@@ -392,7 +392,7 @@ namespace Hardlight.Runtime
 
         void RebuildViews()
         {
-            DistrictView.Init(Raid.District); Actors.Init(Raid); Net.Init(Raid, DistrictView); needsViewRebuild = false;
+            DistrictView.Init(Raid.District); Actors.Init(Raid); EnemyView.ResetLens(); Chase?.ResetLensState(); Net.Init(Raid, DistrictView); needsViewRebuild = false;
         }
 
         // The local pilot's input for the tick the host will close D ticks from now. A muted pilot (menu open) stands still.
