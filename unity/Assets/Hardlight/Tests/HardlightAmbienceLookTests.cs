@@ -31,6 +31,10 @@ namespace Hardlight.Tests
             Assert.That(HlPalette.IsGovernmentRed(TripoKit.GovGrade[1]), Is.True, "mid");
             Assert.That(HlPalette.IsGovernmentRed(TripoKit.GovGrade[2]), Is.True, "light");
             Assert.That(TripoKit.GovGrade[0].grayscale, Is.LessThan(TripoKit.GovGrade[1].grayscale));
+            Assert.That(TripoKit.GovGrade[1].grayscale, Is.LessThan(TripoKit.GovGrade[2].grayscale), "a ramp: the light end is lighter");
+            Color.RGBToHSV(TripoKit.GovGrade[2], out _, out float sat, out float val);
+            Assert.That(sat, Is.GreaterThanOrEqualTo(0.55f), "the light end is a deep red, not a pastel salmon (round 2: c84a56, was e8808a at 0.45)");
+            Assert.That(val, Is.LessThanOrEqualTo(0.85f), "and not near white");
             foreach (var c in TripoKit.GovGradeOld) Assert.That(HlPalette.IsGovernmentRed(c), Is.False, "the day shells were grey");
         }
 
@@ -108,7 +112,12 @@ namespace Hardlight.Tests
             var n = HlLook.Night; var d = HlLook.Day;
             Assert.That(n.SkyTop.grayscale, Is.LessThan(d.SkyTop.grayscale));
             Assert.That(n.FogColor.grayscale, Is.LessThan(d.FogColor.grayscale));
-            Assert.That(n.Lobes, Is.EqualTo(1f)); Assert.That(d.Lobes, Is.EqualTo(0f), "day: the one haze of today");
+            Assert.That(n.Lobes, Is.GreaterThan(1f)); Assert.That(d.Lobes, Is.EqualTo(0f), "day: the one haze of today");
+            // round 2: night darkens the facades through the knobs HlInkLit reads (shadow tint, key, grade gain); day writes none of them
+            Assert.That(n.Facade, Is.True); Assert.That(d.Facade, Is.False);
+            Assert.That(n.ShadowTint.grayscale, Is.LessThan(new Color(0.78f, 0.82f, 0.92f).grayscale), "a darker shadow band than InkGrade's");
+            Assert.That(n.Grade.z, Is.LessThan(0.95f), "a lower gain than InkGrade's");
+            Assert.That(n.Key.grayscale * n.KeyIntensity, Is.LessThan(d.Key.grayscale * d.KeyIntensity));
             Assert.That(n.Saturation, Is.EqualTo(-18f)); Assert.That(d.Saturation, Is.EqualTo(0f));
             Assert.That(n.Haze.a, Is.EqualTo(0.35f).Within(1e-4f));
             Assert.That(d.FogColor, Is.EqualTo(new Color(0.43f, 0.47f, 0.63f)), "InkGrade's fog");
@@ -171,18 +180,34 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void BoardPalette_BlocksAreLessSaturatedThanTheBaseAndKindsOffIsTheBase()
+        public void BoardPalette_BlocksStayUnderTheNeonAndKindsOffIsTheBase()
         {
+            Color.RGBToHSV(HlPalette.Hex("ff4f9a"), out _, out float neonS, out _);
             foreach (var (band, wall) in KindWalls)
             {
-                var block = BoardPalette.District(wall, Color.magenta, band); var baseC = BoardPalette.Base(wall, Color.magenta);
-                Color.RGBToHSV(block, out _, out float sb, out _); Color.RGBToHSV(baseC, out _, out float sc, out _);
-                Assert.That(sb, Is.LessThanOrEqualTo(sc + 0.02f), band + " " + wall + " no more saturated than the base");
+                Color.RGBToHSV(BoardPalette.District(wall, Color.magenta, band), out _, out float sb, out _);
+                Assert.That(sb, Is.LessThan(0.55f), band + " " + wall + " under 0.55 saturation");
+                Assert.That(sb, Is.LessThan(neonS), band + " " + wall + " less saturated than the crew neon");
             }
             Assert.That(BoardPalette.District(RInk.Rust, Color.magenta, Band.Avenue), Is.EqualTo(BoardPalette.Base(RInk.Rust, Color.magenta)), "the avenue keeps the base");
             LookProfile.Set("kinds", false);
             foreach (var (band, wall) in KindWalls)
                 Assert.That(BoardPalette.District(wall, Color.magenta, band), Is.EqualTo(BoardPalette.Base(wall, Color.magenta)), "kinds off");
+        }
+
+        // A viewer names three kinds in one frame: the five main blocks sit 25 degrees of hue or 0.15 of value apart, pairwise.
+        [Test]
+        public void BoardPalette_TheFiveKindsAreApartInHueOrValue()
+        {
+            var main = new[] { (BuildingKind.Noodle, RInk.Rust), (BuildingKind.Clinic, RInk.Cream), (BuildingKind.Transit, RInk.Slate), (BuildingKind.StateAnnex, RInk.Indigo), (BuildingKind.Megacorp, RInk.Glass) };
+            for (int a = 0; a < main.Length; a++)
+                for (int b = a + 1; b < main.Length; b++)
+                {
+                    BoardPalette.Block(main[a].Item1, main[a].Item2, out var ca); BoardPalette.Block(main[b].Item1, main[b].Item2, out var cb);
+                    Color.RGBToHSV(ca, out float ha, out _, out float va); Color.RGBToHSV(cb, out float hb, out _, out float vb);
+                    float dh = Mathf.Abs(ha - hb) * 360f; dh = Mathf.Min(dh, 360f - dh);
+                    Assert.That(dh >= 25f || Mathf.Abs(va - vb) >= 0.15f, Is.True, main[a].Item1 + " vs " + main[b].Item1 + ": dh " + dh + ", dv " + Mathf.Abs(va - vb));
+                }
         }
 
         // ---- item 3: lamps and barricades off the walk lane

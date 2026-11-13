@@ -52,17 +52,25 @@ namespace Hardlight.Runtime.Feel
             public Color Haze;                   // _HlSky: rgb the bounce colour, a its weight
             public Color LobePink, LobeCyan; public float Lobes;   // the two neon lobes in the cloud and the skyline haze (0 = the one haze of today)
             public float Saturation;             // ColorAdjustments
+            // Round 2 (cold review): HlInkLit's lit band is albedo x lerp(1, key, 0.35) and its shadow band albedo x the InkLook shadow
+            // tint, so ambient never reaches a facade and the key's intensity counts for a third. Night darkens facades through the three
+            // knobs that do reach them: the shadow tint, the key, and the outline pass's grade (gain, lift). Day leaves InkGrade's values.
+            public bool Facade;                  // write the three below (night only)
+            public Color ShadowTint;             // sRGB; InkLook takes it linear
+            public float PaperTint;              // cream show-through (InkGrade v2: 0.2); lower at night so the paper does not lift the darks
+            public Vector4 Grade;                // _HlGrade: x S-curve, y saturation, z gain, w lift (perceptual)
         }
 
         public static readonly LookValues Night = new LookValues
         {
             FogColor = new Color(0.16f, 0.16f, 0.30f), FogStart = 120f, FogEnd = 600f,
             Ambient = new Color(0.26f, 0.27f, 0.42f), Background = new Color(0.06f, 0.06f, 0.17f),
-            Key = new Color(0.7f, 0.78f, 1.0f), KeyIntensity = 0.9f,
+            Key = new Color(0.7f, 0.78f, 1.0f), KeyIntensity = 0.55f,
             SkyTop = new Color(0.05f, 0.06f, 0.16f), SkyBottom = new Color(0.22f, 0.17f, 0.36f),
             Haze = new Color(0.62f, 0.42f, 0.82f, 0.35f),
-            LobePink = HlPalette.Hex("ff4f9a"), LobeCyan = HlPalette.Hex("38e1ff"), Lobes = 1f,
+            LobePink = HlPalette.Hex("ff4f9a"), LobeCyan = HlPalette.Hex("38e1ff"), Lobes = 1.6f,
             Saturation = -18f,
+            Facade = true, ShadowTint = new Color(0.56f, 0.58f, 0.76f), PaperTint = 0.08f, Grade = new Vector4(0.36f, 1.34f, 0.9f, 0.035f),
         };
 
         public static readonly LookValues Day = new LookValues
@@ -81,7 +89,7 @@ namespace Hardlight.Runtime.Feel
         /// The profile last applied (tests and the dev console read it); -1 before the first ApplyProfile.
         public int Applied { get; private set; } = -1;
         public HlWeather Weather { get; private set; }
-        static readonly int SkyNeonId = Shader.PropertyToID("_HlSkyNeon"), SkyPinkId = Shader.PropertyToID("_HlSkyPink"), SkyCyanId = Shader.PropertyToID("_HlSkyCyan");
+        static readonly int SkyNeonId = Shader.PropertyToID("_HlSkyNeon"), SkyPinkId = Shader.PropertyToID("_HlSkyPink"), SkyCyanId = Shader.PropertyToID("_HlSkyCyan"), GradeId = Shader.PropertyToID("_HlGrade");
 
         /// Writes the look profile (night or day) over whatever InkGrade and Init left: sky, fog, ambient, background, key light,
         /// _HlSky and its lobes, the grade's saturation, the weather. Day under ink v1 keeps InkGrade's v1 values (only the lobes and weather are set).
@@ -96,7 +104,13 @@ namespace Hardlight.Runtime.Feel
                 if (runner != null && runner.Cam != null) runner.Cam.backgroundColor = v.Background;
                 foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Exclude))
                     if (l.type == LightType.Directional) { l.color = v.Key; l.intensity = v.KeyIntensity; }
-                if (ink != null) { ink.skyTop = v.SkyTop.linear; ink.skyBottom = v.SkyBottom.linear; ink.Apply(); }
+                if (ink != null)
+                {
+                    ink.skyTop = v.SkyTop.linear; ink.skyBottom = v.SkyBottom.linear;
+                    if (v.Facade) { ink.shadowTint = v.ShadowTint.linear; ink.paperTint = v.PaperTint; }
+                    ink.Apply();
+                }
+                if (v.Facade) Shader.SetGlobalVector(GradeId, v.Grade);
                 SkyHaze = v.Haze;
                 var vol = FindAnyObjectByType<Volume>();
                 if (vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out ColorAdjustments grade))

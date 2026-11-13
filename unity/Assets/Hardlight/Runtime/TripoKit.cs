@@ -158,7 +158,7 @@ namespace Hardlight.Runtime
         // the bake's bluish panels take the accent block). The ramp colours are ours; _GradeKeep (how much baked hue survives) is the
         // caller's and is left alone, so EnemyView.Tripo's 0.08/0.05 carry through (CR-2 raises them). LookProfile.StateSkin off draws
         // the old off-white and grey shells (GovGradeOld) in one block; RegradeGov re-applies the ramp on every graded material live.
-        public static readonly Color[] GovGrade = { Feel.HlPalette.Hex("3a0f1c"), Feel.HlPalette.Hex("b8283c"), Feel.HlPalette.Hex("e8808a") };
+        public static readonly Color[] GovGrade = { Feel.HlPalette.Hex("3a0f1c"), Feel.HlPalette.Hex("b8283c"), Feel.HlPalette.Hex("c84a56") };   // round 2: light end c84a56 (was e8808a, read salmon under the cream key)
         public static readonly Color[] GovGradeOld = { new Color(0.42f, 0.44f, 0.54f), new Color(0.8f, 0.82f, 0.88f), new Color(0.97f, 0.97f, 0.99f) };
         /// The legs' slate block (dark, light) and the hazard stripe colour for the accent block (not drawn yet: HlInkLit has two blocks; see BOARD).
         public static readonly Color GovLegDark = Feel.HlPalette.Hex("2a2236"), GovLegLight = Feel.HlPalette.Hex("4a4256"), GovHazard = Feel.HlPalette.Hex("ffc21a");

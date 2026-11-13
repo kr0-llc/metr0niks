@@ -9,8 +9,8 @@ namespace Hardlight.Runtime.Dressing
     //
     // District ambience (BOARD.md item 5, tech-artist): under LookProfile.Kinds each building kind gets one colour block, keyed on
     // (wall byte, band), the same map BuildingKinds.Of uses, so a Rust wall in the undercity is the noodle shack's brick while the
-    // same byte elsewhere keeps the base colour. Saturation sits about 15 percent under the base so neon stays the only saturated
-    // light (art/style/hardlight-ink.md). Government red lives on the State annex's stripe (BuildingKinds.StateRed), never on a block.
+    // same byte elsewhere keeps the base colour. Every block stays under 0.55 saturation, below the neon (crew pink is 0.69), so neon
+    // stays the only saturated light (art/style/hardlight-ink.md); the five kinds sit 25 degrees of hue or 0.15 of value apart. Government red lives on the State annex's stripe (BuildingKinds.StateRed), never on a block.
     public static class BoardPalette
     {
         public static Color District(byte i, Color raw, Band band)
@@ -25,12 +25,14 @@ namespace Hardlight.Runtime.Dressing
             c = default;
             switch (kind)
             {
-                case BuildingKind.Noodle:     c = wall == RInk.Ochre ? Hex("9c8c7a") : Hex("8f6866"); return true;   // brick and plaster, dusty
-                case BuildingKind.Clinic:     c = wall == RInk.Stone ? Hex("a7adbb") : Hex("d2c9b6"); return true;   // plaster (undercity) or pale stone (civic)
-                case BuildingKind.Transit:    c = Hex("5c7294"); return true;                                        // slate, a step greyer than the base
-                case BuildingKind.StateAnnex: c = Hex("7b7e99"); return true;                                        // grey-violet (F4), the red is the stripe
+                // round 2 (cold review: "barely differ from the old colours"): five blocks pushed apart in hue and value, each under the
+                // neon's saturation, none government red: warm brick, cream plaster, teal slate, dark violet, pale glass
+                case BuildingKind.Noodle:     c = wall == RInk.Ochre ? Hex("a8874e") : Hex("985a48"); return true;   // terracotta brick, mustard ochre
+                case BuildingKind.Clinic:     c = wall == RInk.Stone ? Hex("c2c6bd") : Hex("e2d6bc"); return true;   // cream plaster (undercity), pale stone (civic)
+                case BuildingKind.Transit:    c = Hex("3f6a76"); return true;                                        // teal slate, dark
+                case BuildingKind.StateAnnex: c = Hex("5a5272"); return true;                                        // dark grey-violet; the red is its stripe
                 case BuildingKind.Megacorp:
-                    c = wall == RInk.Glass ? Hex("8ab4cf") : wall == RInk.Indigo ? Hex("56678f") : wall == RInk.Cream ? Hex("cfc8bb") : Hex("8e9ab0");
+                    c = wall == RInk.Glass ? Hex("a4d4e6") : wall == RInk.Indigo ? Hex("3d4a78") : wall == RInk.Cream ? Hex("d4d6e0") : Hex("a9b5c9");
                     return true;
                 default: return false;
             }

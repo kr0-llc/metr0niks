@@ -18,6 +18,8 @@ namespace Hardlight.Runtime.Feel
         public const int MaxLights = 4, RainCount = 500, MaxBarricades = 24;
         public const float RainLife = 1.6f, RainSpeed = 18f, RainBox = 64f, RainAbove = 26f, PickEvery = 0.5f;
         public static readonly Color Sodium = HlPalette.Hex("ffb347"), Ink = new Color(0.10f, 0.09f, 0.16f), Post = HlPalette.Hex("1d1b2c");
+        /// Rain stroke colour (round 2: pale ink rain in lamp light, a value above the facades, not black hairlines).
+        public static readonly Color RainPale = HlPalette.Hex("c9d2ea");
         public static readonly Color BarricadeRed = HlPalette.Hex("b8283c"), BarricadeCream = HlPalette.Hex("e8e2d4");
 
         public struct Lamp { public Vector3 Head; public Vector3 Foot; public int Dir; }    // Dir: the wall side (DX/DZ), the arm reaches the other way
@@ -48,7 +50,7 @@ namespace Hardlight.Runtime.Feel
             headMat = new Material(HlPalette.Lit) { name = "hl lamp head" };
             headMat.SetColor("_BaseColor", Sodium); headMat.SetColor("_EmissionColor", Sodium * 2.4f); headMat.SetFloat("_SeeThrough", 0f);   // over the bloom threshold (1.0): a sodium halo
             rainMat = new Material(HlPalette.Shard) { name = "hl rain" };     // opaque ink strokes: no blending, no soft particles, the ink pass lines them
-            rainMat.SetColor("_Shadow", new Color(0.6f, 0.6f, 0.75f));
+            rainMat.SetColor("_Shadow", Color.white); rainMat.SetFloat("_Glow", 0.15f);   // one flat pale value whichever way a stroke faces the moon
             rainMat.SetShaderPassEnabled("DepthOnly", false); rainMat.SetShaderPassEnabled("DepthNormals", false);   // strokes are ink themselves: no outline round them
             for (int i = 0; i < MaxLights; i++)
             {
@@ -163,17 +165,18 @@ namespace Hardlight.Runtime.Feel
             rain = rainRoot.gameObject.AddComponent<ParticleSystem>();
             var main = rain.main;
             main.simulationSpace = ParticleSystemSimulationSpace.World; main.maxParticles = RainCount; main.playOnAwake = true; main.loop = true;
-            rain.useAutoRandomSeed = false; rain.randomSeed = 4242u; main.startLifetime = RainLife; main.startSpeed = RainSpeed; main.startSize = 0.04f; main.startColor = Ink; main.gravityModifier = 0.35f;
+            rain.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); rain.useAutoRandomSeed = false; rain.randomSeed = 4242u;   // seeding needs a stopped system (it plays on AddComponent) main.startLifetime = RainLife; main.startSpeed = RainSpeed; main.startSize = 0.045f;   // round 2: about 2 px at 1080p and 20 m, pale, so it reads as rain in lamp light main.startColor = RainPale; main.gravityModifier = 0.35f;
             main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate; main.scalingMode = ParticleSystemScalingMode.Local;
             var em = rain.emission; em.enabled = true; em.rateOverTime = RainCount / RainLife;
             var sh = rain.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(RainBox, RainBox, 1f); sh.rotation = new Vector3(90f, 0, 0);   // turned 90 about x: local x, y span the ground plane, local z (the emit direction) points down
             // no velocity-over-lifetime module (its curve modes must all match): straight strokes from the box, a little speed spread
             main.startSpeed = new ParticleSystem.MinMaxCurve(RainSpeed * 0.9f, RainSpeed * 1.1f);
             rainR = rainRoot.GetComponent<ParticleSystemRenderer>();
-            rainR.renderMode = ParticleSystemRenderMode.Stretch; rainR.lengthScale = 0f; rainR.velocityScale = 0.05f;   // 18 m/s: a 0.9 m stroke
+            rainR.renderMode = ParticleSystemRenderMode.Stretch; rainR.lengthScale = 0f; rainR.velocityScale = 0.06f;   // 18 m/s: a 1.1 m stroke
             rainR.maxParticleSize = 0.004f;   // a stroke at the lens stays a hairline
             rainR.sharedMaterial = rainMat; rainR.shadowCastingMode = ShadowCastingMode.Off; rainR.receiveShadows = false; rainR.allowRoll = false;
             rainR.renderingLayerMask = 1u;   // never an actor
+            rain.Play();   // stopped above for the seed
             rainRoot.gameObject.SetActive(on);
         }
 
