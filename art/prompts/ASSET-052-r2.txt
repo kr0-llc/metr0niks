@@ -1,0 +1,13 @@
+# ASSET-052 r2: one layered version for parallax and animation. One Gemini conversation: turn 1 draws the full scene, turns 2 to 4 ask the model to split that same image into plates.
+# Refs (turn 1 only), in order: crew-garage-v1.jpg, breaker turnaround-v1.jpg, dao-mandela sheet-v1.jpg, spooky-j sheet-v1.jpg, dz33 sheet-v1.jpg (all canon).
+# Model: gemini-3.1-flash-image, 16:9, 2K.
+# Fix note from the r1 self-check: r1-a and r1-b drew a fifth person (a second Dao at the counter), r1-b gave the Breaker two cannons.
+
+TURN 1 (full scene): the ASSET-052-r1 base prompt with variant B (straight-on dollhouse cutaway), plus:
+"Build the scene in three clear depth layers so it can later be split for parallax: back (walls, half-open shutter, street outside), middle (the gantry, the Breaker mech, Spooky J on the catwalk, the holo-table with Dz33), front (the parts counter with Dao Mandela, foreground crates and cables). Leave a clear gap of floor between the layers. Dao Mandela stands alone behind the counter: no customer, no second person in an olive jacket. Exactly four people in total. The Breaker's right arm is the long spike, its left arm the rotary cannon, as in reference 2."
+
+TURN 2 (background plate): "Now redraw exactly the same image, same camera and same style, as the background plate only: the back walls, ceiling beams, the half-open shutter and the neon street outside, and the empty floor. Remove the mech, the gantry, the holo-table, the counter, all crates and all four people, and paint in what was behind them. No text."
+
+TURN 3 (midground plate): "Now from the same image draw only the middle layer: the gantry with the Breaker mech, Spooky J on the catwalk, and the holo-table with Dz33, in exactly the same position, size and style, on a flat solid pure green (#00ff00) background with nothing else, no floor, no shadows outside the objects. No text."
+
+TURN 4 (foreground plate): "Now from the same image draw only the front layer: the parts counter with Dao Mandela, the foreground crates and cables, in exactly the same position, size and style, on a flat solid pure green (#00ff00) background with nothing else. No text."

@@ -6,6 +6,16 @@
   },
   "threads": [
     {
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLJZTR2LYjZRDz8iHR5DPB9",
+      "title": "Redesign Hardlight UI and garage UX",
+      "match": [
+        "^(art|canon)-asset-0(5[2-9]|6[01])$",
+        "^gal-drafts-asset-0(5[2-9]|6[01])",
+        "^gal-hardlight-playtest-2026-11-13-ui",
+        "^q-ui-r2-"
+      ]
+    },
+    {
       "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqQYdHWuQhcNeo9CX3LagrEw",
       "title": "Create Juggernaut concept art and model",
       "match": [

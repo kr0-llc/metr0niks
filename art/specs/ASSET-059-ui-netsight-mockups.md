@@ -1,0 +1,47 @@
+---
+id: ASSET-059
+name: "Hardlight Netsight map in ink: mockups"
+category: ui
+status: review
+owner: art-director
+lore_ids: [faction.crew]
+target: ui
+size: 1920x1080
+format: jpg
+tool: hand
+model: ""
+credit_budget: 0
+reference_images: []
+canon: []
+tags: [hardlight, ui, mockup, netsight, redesign-r2]
+canon_tags: []
+updated: 2026-11-13
+---
+
+## Why
+
+kr0, 2026-11-13: "i want a thorough review of existing UI screens, then many suggestions for improvements, mockups etc. i like the splash screen with art idea it had." Full critique: `research/2026-11-13-hardlight-ui-review/README.md`.
+
+## Look
+
+Today: the paper frame and legend are a step up; the legend lists 8 things all the time, the hint strip is a sentence, Esc closes the map and pauses in the same press. Star the options to build; Fix with a note to mix them. kr0 2026-11-03: 'I like the cyan hologram look because it looks cyber punky but I wonder if we can convert that to the ink aesthetic'; Tab toggles, Esc only pauses.
+
+Options (1920x1080 layout mockups; backgrounds are canon art or ASSET-052/053 drafts, not in-game frames):
+
+- `a-paper-cyan`: Netsight A: the city map on paper with the hologram drawn in cyan ink; red government pictograms
+- `b-blueprint`: Netsight B: cyan ink on indigo wash, like a blueprint; the street HUD fades to the hand only
+- `c-inset`: Netsight C: a round inset map over the live street; hold Tab to grow it
+
+## Prompt
+
+Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick Hand SC) and palette, rendered to JPG with Playwright. No image model. Source: `research/2026-11-13-hardlight-ui-review/mockups.html`.
+
+## Runs
+
+| Run | Date | Tool / model | Asset ids | Credits | Result |
+| --- | --- | --- | --- | --- | --- |
+| r1 | 2026-11-13 | hand (HTML, Playwright) | none | 0 | 3 mockups in `art/drafts/ASSET-059/r1/` |
+
+## kr0's marks
+
+None yet.

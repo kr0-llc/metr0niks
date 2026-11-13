@@ -21,15 +21,26 @@ namespace Hardlight.Runtime
 
         // the Tripo body
         JuggernautBody jug; Transform jugCore, jugShieldMount; readonly GameObject[] jugVents = new GameObject[3];
-        Vector3 jugCoreAt; float gait; bool tripoOn;
+        readonly Transform[] jugVentBoxes = new Transform[18]; readonly Vector3[] jugVentRest = new Vector3[18];
+        Vector3 jugCoreAt; bool tripoOn;
+        JuggernautPose.Dims dims; JuggernautPose.Pose pose; float tickAcc; Raid raid; Material coreMat, hotMat; float shownHot = -1f, shownCore = -1f;
+        readonly System.Collections.Generic.List<Material> jugMats = new System.Collections.Generic.List<Material>(6);
         public JuggernautBody Body => jug;
         public bool TripoShowing => tripoOn;
         public float CoreGlow => open;       // 0 shut, 1 blazing (CoreOpen)
         public float BlockSpread => spread;  // 0 down, 1 the super-arm folded across the chest (BlockTelling, Blocking)
         public float SlamRaise => raise;     // 0 down, 1 the fist up (the slam's tell)
+        public JuggernautPose.Pose LastPose => pose;
+        public JuggernautPose.Dims Dims => dims;
 
-        // lope tuning (degrees, torso units); the critic's limits: the super shoulder, the elbow and the knees bend only a few degrees
-        public static float HipSwing = 16f, KneeBend = 6f, ShoulderSwing = 4f, ElbowSwing = 3f, SmallArmSwing = 12f, Lean = 10f, Bob = 0.025f;
+        // A/B switches (eval in Play): PopOut slides the super shoulder pivot out of its deep seat for a block, a slam or a knuckle plant
+        // (plan item 1; off = the rig's rest seat, the pad sweeps into the torso). The pose numbers themselves are JuggernautPose statics.
+        public static bool PopOut = true;
+        // Emission strengths (statics, so they can be tuned live). The ricochet plates glow in GlowRed, a saturated government red: emitting
+        // the albedo red (#e0283c) washed out to salmon under the night look at 0.8 (round 3 captures, saturation 0.59).
+        public static float RicochetGlow = 0.35f, RicochetPulseGlow = 0.8f, CoreGlowStrength = 0.6f, CorePulseGlow = 0.9f;
+        public static Color GlowRed = new Color(1f, 0.02f, 0.06f);
+        public const float LensShut = 0.06f, LensOpen = 0.24f, LensPulse = 0.05f;   // the lens in torso units (GF-3: 0.16 read as a dot at 40 m)   // emission strengths of the ricochet plates and the core lens: the plan said 1.2, but the post stack tonemaps any red past about 1.0 to pink-white (captures at 1.2 and 1.3 read pink and cream)
 
         public static BossView Attach(EnemyView host, Enemy e)
         {
@@ -65,7 +76,8 @@ namespace Hardlight.Runtime
                 g.SetActive(i == 0);
             }
             // the weak point: a chest core behind two sliding doors
-            var coreMat = host.RM(PInk.Hex("fff0c8"), true);
+            // the core lens: amber-red (plan item 5) at a low glow, so it blooms red, not the cream-white disk the 2.2 glow made
+            coreMat = new Material(PInk.Glow(PInk.Hex("ff6a3a"), CoreGlowStrength, PInk.Orange)); host.Track(coreMat);
             core = PInk.Ball(prim, new Vector3(0, h * 0.6f, r * 0.9f), Vector3.one * 0.5f, coreMat).transform;
             doorL = PInk.Box(prim, new Vector3(-r * 0.3f, h * 0.6f, r * 1.02f), new Vector3(r * 0.62f, h * 0.17f, 0.3f), deep).transform;
             doorR = PInk.Box(prim, new Vector3(r * 0.3f, h * 0.6f, r * 1.02f), new Vector3(r * 0.62f, h * 0.17f, 0.3f), deep).transform;
@@ -79,7 +91,8 @@ namespace Hardlight.Runtime
             shield = PInk.Pivot(rootShake, "block shield", new Vector3(r * 0.35f, h * 0.58f, r * 1.3f));
             platesPlain = new GameObject("plates plain"); platesPlain.transform.SetParent(shield, false);
             platesHot = new GameObject("plates ricochet"); platesHot.transform.SetParent(shield, false);
-            var hot = host.RM(RosterLook.Laser, true);
+            // the ricochet plates glow government red at a low strength (plan item 4): RosterLook.Laser at 2.2 bloomed to pink-white
+            var hot = hotMat = new Material(PInk.Glow(TripoKit.BossRed, RicochetGlow, PInk.Orange)); host.Track(hot);
             for (int k = -1; k <= 1; k++)
             {
                 var pos = new Vector3(k * r * 0.62f, 0, -Mathf.Abs(k) * 0.5f); var size = new Vector3(r * 0.7f, h * 0.42f, 0.45f); var rot = new Vector3(0, -k * 20f, 0);
@@ -99,23 +112,28 @@ namespace Hardlight.Runtime
         {
             jug = JuggernautBody.Build(rootShake, e.H, a =>
             {
-                var m = TripoKit.MakeMaterial(a, PInk.Orange);   // no GradeGov: canon is State red on gunmetal, baked in the ink
-                host.Track(m);
+                var m = TripoKit.MakeMaterial(a, PInk.Orange, Look);   // the boss profile: a light grade, red kept (plan item 6); not GradeGov
+                host.Track(m); jugMats.Add(m);
                 return m;
             });
             if (jug == null) return;
+            dims = JuggernautPose.DimsFor(jug.MetresPerUnit);
             var torso = jug[JuggernautBody.Part.Torso];
             var ta = TripoKit.Get(TripoPart.JugTorso);
             var tb = TripoKit.Oriented(ta, TripoKit.Yaw[(int)TripoPart.JugTorso]);
             float k = JuggernautBody.NodeScale(TripoPart.JugTorso);
             jugCoreAt = k * TripoKit.Frac(tb, new Vector3(0.5f, 0.6f, 0.93f));
             jugCore = PInk.Ball(torso, jugCoreAt, Vector3.one * 0.06f, coreMat).transform;
+            int vb = 0;
             for (int i = 0; i < 3; i++)
             {
                 var g = new GameObject("vents" + (i + 1)); g.transform.SetParent(torso, false); jugVents[i] = g;
                 foreach (var s in new[] { -1, 1 })
                     for (int n = 0; n < 3; n++)
-                        PInk.Box(g.transform, k * TripoKit.Frac(tb, new Vector3(0.5f + s * 0.18f, 0.55f + n * 0.06f, 0.04f)), new Vector3(0.12f, 0.02f, 0.03f), ventMats[i]);
+                    {
+                        var box = PInk.Box(g.transform, k * TripoKit.Frac(tb, new Vector3(0.5f + s * 0.18f, 0.55f + n * 0.06f, 0.04f)), new Vector3(0.12f, 0.02f, 0.03f), ventMats[i]).transform;
+                        jugVentBoxes[vb] = box; jugVentRest[vb] = box.localPosition; vb++;
+                    }
                 g.SetActive(i == 0);
             }
             // the shield plates are sized in metres: a mount at the chest that undoes the body's scale
@@ -140,15 +158,43 @@ namespace Hardlight.Runtime
             }
         }
 
+        static TripoKit.LookProfile Look => TripoKit.BossLook ? TripoKit.LookProfile.Boss : TripoKit.LookProfile.Walker;
+        /// Re-grades the body's materials from TripoKit.BossLook (the A/B).
+        public void ApplyLook() { var look = Look; foreach (var m in jugMats) TripoKit.Apply(m, look); }
+
         void OnDestroy() { TripoKit.Unregister(this); }
-        void OnDisable() { if (host != null) host.ExtraFlash = 0f; offAge = -1f; prevOff = 0f; }     // a pooled view starts clean
+        // A pooled or re-enabled view starts clean. The pose keeps no history (JuggernautPose is a function of the snapshot and the tick),
+        // so the only state to drop is the Raid it read the tick from and the test-only tick counter.
+        void OnDisable() { if (host != null) host.ExtraFlash = 0f; offAge = -1f; prevOff = 0f; raid = null; tickAcc = 0f; shownHot = shownCore = -1f; }
 
-        void LateUpdate() => Animate(Time.deltaTime, Time.time);
+        void LateUpdate()
+        {
+            raid = HlRunner.Instance != null ? HlRunner.Instance.Raid : null;   // a restart or a net join builds a new Raid: never keep the old one
+            Animate(Time.deltaTime, Time.time);
+        }
 
-        /// One frame of the pose from the sim's Enemy (LateUpdate; tests call it with a fixed step).
+        /// Ticks since this boss's newest red ricochet bolt left the shield, from the sim's orbs (Life counts down from RicochetLife), or Never.
+        public static int RicochetAge(Raid r, int id)
+        {
+            if (r == null) return JuggernautPose.Never;
+            int best = JuggernautPose.Never;
+            for (int i = 0; i < r.Orbs.Count; i++)
+            {
+                var o = r.Orbs[i];
+                if (!o.Red || o.From != id) continue;
+                int age = Mathf.RoundToInt((HlRoster.RicochetLife - o.Life) * JuggernautPose.Hz);
+                if (best == JuggernautPose.Never || age < best) best = age;
+            }
+            return best;
+        }
+
+        /// One frame of the pose from the sim's Enemy (LateUpdate; tests call it with a fixed step). The pose itself is a function of the
+        /// sim tick (the runner's Raid.Tick; without a runner, dt accumulated at 60 Hz): see Pose.
         public void Animate(float dt, float t)
         {
             var e = host.Last; if (e == null) return;
+            int tick;
+            if (raid != null) tick = raid.Tick; else { tickAcc += dt * JuggernautPose.Hz; tick = (int)tickAcc; }
             if (e.Phase != lastPhase)
             {
                 lastPhase = e.Phase;
@@ -175,9 +221,10 @@ namespace Hardlight.Runtime
             }
             host.ExtraFlash = offAge >= 0f && offAge < 0.3f ? Hardlight.Runtime.Feel.FeelSettings.Flash(0.6f * (1f - offAge / 0.3f)) : 0f;
             rootShake.localPosition = new Vector3(Mathf.Sin(t * 53f) * shake + sh, 0, Mathf.Cos(t * 47f) * shake);
-            // the block (GDD-D105): the plates spread over the tell and stay up for the hold; the arm folds forward behind them
-            float want = e.BlockTelling || e.Blocking ? 1f : 0f;
-            spread = Mathf.MoveTowards(spread, want, dt * (want > 0f ? 1f / HlRoster.BlockTell : 6f));
+            // the pose (GDD-D105 hooks BlockTelling, Blocking, Ricochet, CoreOpen; the slam from State and T): pure in JuggernautPose
+            pose = JuggernautPose.Compute(e, tick, in dims, RicochetAge(raid, e.Id));
+            spread = pose.Spread; open = pose.Core; raise = pose.Raise;
+            Glows();
             bool showShield = spread > 0.01f;
             if (shield.gameObject.activeSelf != showShield) shield.gameObject.SetActive(showShield);
             if (showShield)
@@ -185,13 +232,8 @@ namespace Hardlight.Runtime
                 shield.localScale = new Vector3(spread, 0.3f + 0.7f * spread, 1f);
                 platesHot.SetActive(e.Ricochet); platesPlain.SetActive(!e.Ricochet);
             }
-            // weak point: the chest core (GDD-D105 hook CoreOpen: after a slam, and for CoreTime after a block drops)
-            bool weak = e.CoreOpen;
-            open = Mathf.MoveTowards(open, weak ? 1f : 0f, dt * 5f);
-            bool slam = e.State == EState.Slam;
-            raise = Mathf.MoveTowards(raise, slam ? 1f : 0f, dt * (slam ? 2f : 5f));
-            float pulse = Mathf.Sin(t * 14f);
-            if (tripoOn) PoseTripo(e, dt, pulse);
+            bool slam = e.State == EState.Slam; float pulse = Mathf.Sin(t * 14f);
+            if (tripoOn) { ApplyPose(e); if (host.TellPivot != null && host.TellPivot.gameObject.activeSelf) host.TellPivot.gameObject.SetActive(false); }   // item 8: no walker tell ball through the chest
             else PosePrim(e, pulse);
             // the slam: the fist goes up on the tell, a red line runs to the pillar and a ring marks its base
             if (slamLine.gameObject.activeSelf != slam) { slamLine.gameObject.SetActive(slam); slamRing.gameObject.SetActive(slam); }
@@ -213,30 +255,51 @@ namespace Hardlight.Runtime
             arm.localRotation = Quaternion.Euler(-165f * raise - 70f * spread, -35f * spread, 0);
         }
 
-        // The three-point lope: short gorilla legs swing from the hips, the super-arm plants with the opposite leg (a few degrees: the
-        // pads collide past that), the torso bobs, rolls onto the arm and leans into the walk. On top: the block folds the super-arm across
-        // the chest, the slam's tell lifts it overhead, a charge leans in hard, a roar rears back, a stagger rocks it.
-        void PoseTripo(Enemy e, float dt, float pulse)
+        /// Poses the body for this tick from the sim's Enemy; tests drive it directly (no engine time).
+        public void Pose(Enemy e, int tick, int ricochetAge = JuggernautPose.Never)
         {
-            float speed = new Vector2(e.Vx, e.Vz).magnitude;
-            if (e.State == EState.Charge) speed = HlRoster.BossChargeSpeed;
-            gait += speed * dt * 0.55f;
-            float walk = Mathf.Clamp01(speed / 2f) * (1f - spread) * (1f - raise);
-            float s = Mathf.Sin(gait), c = Mathf.Cos(gait);
-            float stag = e.Stag > 0 ? 1f : 0f, roar = e.State == EState.Roar ? 1f : 0f;
-            float charge = e.State == EState.Charge ? 1f : e.State == EState.Tell ? 0.4f : 0f;
-            float lean = Lean * walk + 14f * charge - 12f * roar - 10f * stag + 6f * spread;
-            jug.Body.localPosition = JuggernautBody.HipCentre + Vector3.up * (Mathf.Abs(s) * Bob * walk);
-            jug.Body.localRotation = Quaternion.Euler(lean, 0, s * 3f * walk);
-            jug.Turn(JuggernautBody.Part.ThighR, new Vector3(-s * HipSwing * walk - lean * 0.5f, 0, 0));
-            jug.Turn(JuggernautBody.Part.ThighL, new Vector3(s * HipSwing * walk - lean * 0.5f, 0, 0));
-            jug.Turn(JuggernautBody.Part.ShinR, new Vector3(Mathf.Max(0f, c) * KneeBend * walk, 0, 0));
-            jug.Turn(JuggernautBody.Part.ShinL, new Vector3(Mathf.Max(0f, -c) * KneeBend * walk, 0, 0));
-            // super-arm: plants with the left leg; folds across the chest to block; goes overhead for the slam
-            jug.Turn(JuggernautBody.Part.SuperUpperArm, new Vector3(s * ShoulderSwing * walk - 55f * spread - 150f * raise - 8f * charge, -30f * spread, 15f * roar));
-            jug.Turn(JuggernautBody.Part.SuperForearm, new Vector3(-c * ElbowSwing * walk - 40f * spread - 20f * raise, 0, 0));
-            jug.Turn(JuggernautBody.Part.SmallArm, new Vector3(-s * SmallArmSwing * walk + 10f * charge, 0, -20f * roar));
-            jugCore.localScale = Vector3.one * Mathf.Lerp(0.06f, 0.16f + 0.02f * pulse, open);
+            pose = JuggernautPose.Compute(e, tick, in dims, ricochetAge);
+            spread = pose.Spread; open = pose.Core; raise = pose.Raise;
+            Glows();
+            if (jug != null) ApplyPose(e);
+        }
+
+        /// The ricochet plates' glow: RicochetGlow, up to RicochetPulseGlow for a bolt (GF-2, still government red); the lens brightens
+        /// with its 2 Hz pulse while the core is open (GF-3).
+        public float HotGlow => Mathf.Lerp(RicochetGlow, RicochetPulseGlow, pose.RicochetPulse);
+        public float LensGlow => Mathf.Lerp(CoreGlowStrength, CorePulseGlow, pose.CorePulse * pose.Core);
+        static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
+        void Glows()
+        {
+            float h = HotGlow, c = LensGlow;
+            if (hotMat != null && h != shownHot) { shownHot = h; hotMat.SetColor(EmissionId, GlowRed * h); }
+            if (coreMat != null && c != shownCore) { shownCore = c; coreMat.SetColor(EmissionId, CoreColour * c); }
+        }
+        public static readonly Color CoreColour = PInk.Hex("ff6a3a");
+
+        // Writes the computed pose onto the rig: the body (torso and arms) leans, rolls and bobs about the hip centre; the legs hang from
+        // the root, which drops so bent legs keep their soles down; the super shoulder pops out of its seat; the vents slide and the lens pulses.
+        void ApplyPose(Enemy e)
+        {
+            var p = pose; float k = dims.MetresPerUnit;
+            jug.RootDrop(p.RootDropU);
+            jug.Body.localPosition = JuggernautBody.HipCentre + Vector3.up * (p.BodyLiftM / k);
+            jug.Body.localRotation = Quaternion.Euler(p.Lean, 0, p.Roll);
+            jug.Turn(JuggernautBody.Part.ThighR, new Vector3(-p.HipR, 0, 0));
+            jug.Turn(JuggernautBody.Part.ThighL, new Vector3(-p.HipL, 0, 0));
+            jug.Turn(JuggernautBody.Part.ShinR, new Vector3(p.KneeR, 0, 0));
+            jug.Turn(JuggernautBody.Part.ShinL, new Vector3(p.KneeL, 0, 0));
+            jug.Turn(JuggernautBody.Part.SuperUpperArm, p.Shoulder);
+            jug.Turn(JuggernautBody.Part.SuperForearm, p.Elbow);
+            jug.Turn(JuggernautBody.Part.SmallArm, p.SmallArm);
+            jug.ShoulderPop(PopOut ? JuggernautPose.PopOutU * p.Pop : 0f);
+            jugCore.localScale = Vector3.one * Mathf.Lerp(LensShut, LensOpen + LensPulse * p.CorePulse, p.Core);
+            for (int i = 0; i < 18; i++)
+            {
+                if (jugVentBoxes[i] == null) break;
+                int n = i % 3; float side = (i / 3) % 2 == 0 ? -1f : 1f;
+                jugVentBoxes[i].localPosition = jugVentRest[i] + new Vector3(side * 0.09f, (n - 1) * 0.045f, 0f) * p.Core;   // wide enough to read at 40 m
+            }
         }
     }
 }

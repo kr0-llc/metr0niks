@@ -44,16 +44,16 @@ MonoBehaviour:
     mesh: {fileID: -4559653857912482781, guid: a0efe627574d0764baa22584b846acfd, type: 3}
     texture: {fileID: 2800000, guid: ad65e161744c17342b9ddc9957faa156, type: 3}
   - name: juggernaut-shin
-    mesh: {fileID: 6215790303223484225, guid: 2c2c3cd8835356302bc076188acf691a, type: 3}
+    mesh: {fileID: 2999249635115894773, guid: 2c2c3cd8835356302bc076188acf691a, type: 3}
     texture: {fileID: 2800000, guid: dee1850e2f99b8a81a57ffc2154fcd82, type: 3}
   - name: juggernaut-small-arm
     mesh: {fileID: -6812396234090982718, guid: a8fe0d23d10d63815bd4d81a01698e7b, type: 3}
     texture: {fileID: 2800000, guid: b94bad7422df2192a923849604c870c2, type: 3}
   - name: juggernaut-super-forearm
-    mesh: {fileID: -5907573495622079046, guid: 8d391f203ad19ecaea906c7601b4d649, type: 3}
+    mesh: {fileID: 4606896384939571514, guid: 8d391f203ad19ecaea906c7601b4d649, type: 3}
     texture: {fileID: 2800000, guid: cb26bec807b4ad819b1324a0ad7012cb, type: 3}
   - name: juggernaut-super-upper-arm
-    mesh: {fileID: -4224742719775863498, guid: 6156c8a11e76c6efbb882b9a65369775, type: 3}
+    mesh: {fileID: -6843273901415705485, guid: 6156c8a11e76c6efbb882b9a65369775, type: 3}
     texture: {fileID: 2800000, guid: c7e5261fc3d5a81698e4984c110c1dbb, type: 3}
   - name: juggernaut-thigh
     mesh: {fileID: -341724095567681326, guid: a7814ae20212a63b6a090ae87f13f521, type: 3}
@@ -79,6 +79,9 @@ MonoBehaviour:
   - name: tick-leg
     mesh: {fileID: 2427679427327107631, guid: 09d6db89b8be138dcabb32b89bb4ee35, type: 3}
     texture: {fileID: 2800000, guid: 2094ba73c71cdab7d86d0afc5b57ccfe, type: 3}
+  - name: tick-leg-lod1
+    mesh: {fileID: 2427679427327107631, guid: 5ab3c5ea72d57372cb96153e758e30b4, type: 3}
+    texture: {fileID: 0}
   - name: walker-body
     mesh: {fileID: -4505346478424756092, guid: 89fa4b74c986f0747907d36d4571272b, type: 3}
     texture: {fileID: 2800000, guid: 4f8cc07b5525f624cb7001bd6c651912, type: 3}

@@ -30,3 +30,5 @@ Weeks run Monday to Sunday (UTC). To go over the cap, kr0 says so in the thread 
 | 2026-11-13 | Create Juggernaut concept art and model | ASSET-048 | Tripo P2 | 480 | kr0-ok: same. Super arm r8 meshes (2) |
 | 2026-11-13 | Create Juggernaut concept art and model | ASSET-048 | Gemini 3.1 | 40 | kr0-ok: kr0's 3,000 CU cap for the polish pass (relayed by the coordinator), requests from "Polish Hardlight visuals and ship to itch". r9 refs: super forearm, super upper arm, shin |
 | 2026-11-13 | Create Juggernaut concept art and model | ASSET-048 | Tripo P2 | 720 | kr0-ok: same polish cap. r9 meshes (3) |
+| 2026-11-13 | Create Juggernaut concept art and model | ASSET-051 | Gemini 3.1 | 52 | kr0-ok: kr0's 3,000 CU polish cap (relayed by the coordinator), request from "Polish Hardlight visuals and ship to itch". Breaker thigh and shin refs, 2 rounds |
+| 2026-11-13 | Create Juggernaut concept art and model | ASSET-051 | Tripo P2 | 480 | kr0-ok: same polish cap. Breaker thigh and shin meshes |

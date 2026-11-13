@@ -1,0 +1,194 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-13-h3-juggernaut-tick-look-build",
+  "date": "2026-11-13",
+  "mode": "build",
+  "brief": {
+    "question": "Does the Juggernaut read heavy, are block tell, ricochet, slam wind-up and core window readable at the 40 m chase camera, does the lope read as three-point, do ticks read as a spider pack, and is the fight any less fair or clear?",
+    "scope": ["BOARD.md#juggernaut-and-tick-animation-and-look-plan", "art/hardlight/playtest/2026-11-13-boss-look/", "art/hardlight/playtest/2026-11-13-boss-look-after/"],
+    "evidence": ["art/hardlight/playtest/2026-11-13-boss-look-after/"]
+  },
+  "inputs_read": [
+    { "path": "BOARD.md" },
+    { "path": "tools/schemas/README.md" },
+    { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/block-tell-40m.png" },
+    { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/block-held-40m.png" },
+    { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/block-ricochet-40m.png" },
+    { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/slam-windup-40m.png" },
+    { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/slam-contact-40m.png" },
+    { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/core-open-40m.png" },
+    { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/lope-40m-3.png" },
+    { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/lope-shoulder-1.png" },
+    { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/tick-street-after.png" },
+    { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/tick-wall-after.png" },
+    { "path": "art/hardlight/playtest/2026-11-13-boss-look/block-tell-40m.png" }
+  ],
+  "verdict": "concerns",
+  "summary": "Block tell and block hold read at 40 m as a tall red shield; the slam hold and core window are weaker. Stills only: lope weight, plants and ticks' step are unverified. No 0 on readable, responsive or fair, so no block.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "medium",
+      "title": "Slam wind-up hold is not a readable body pose at 40 m; the slam line carries the tell",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/slam-windup-40m.png", "quote": "Boss upright, near-frontal; a thin red pole (slam line) fills the left of the body; no visible crouch or overhead fist" },
+        { "path": "BOARD.md", "line": 88, "quote": "block tell, slam wind-up hold and core window each read as a drawn held pose in a single 40 m frame" }
+      ],
+      "recommendation": "Fun criterion not met in this frame: the pole, not the pose, says slam. Retake slam-windup-40m at hold tick ~40 from a three-quarter angle (the fist raised 18 ticks in, flat to tick 74) so the pose can be judged alone. If the fist hides behind the line, thicken the arm silhouette at the top or tilt the torso further back.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "slam tell, hold at top (about 56 ticks, 0.93 s)",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I died to a slam; the boss looked the same as when walking and the pole was just scenery" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "slam_tell_ticks": 78, "raise_done_tick": 18, "flat_until_tick": 74, "drop_ticks": 4, "drop_ms": 67, "hold_ms": 933 },
+        "knobs": [
+          { "param": "JuggernautPose slam torso anticipation (torso down 10)", "file": "unity/Assets/Hardlight/Runtime/EnemyViews/JuggernautRig.cs", "now": "10 deg", "try": "16 to 20 deg, so the crouch shows against the 6 px line at 40 m" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "Block reads at 40 m (a good tell), but the ricochet frame shows no ricochet",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/block-ricochet-40m.png", "quote": "Red box shield over the head and chest, identical in shape and colour to block-tell-40m; no spark or flash visible on the plates" },
+        { "path": "BOARD.md", "line": 95, "quote": "Ricochet plate glow 0.35 and lens glow 0.6, not 1.2 and 1.3: at 1.2/1.3 the post stack tonemaps the red to pink-white" }
+      ],
+      "recommendation": "Tell (30 ticks, spread full at tick 21) and hold read as a drawn red slab: early enough to react. But the ricochet feedback has been toned down to 0.35 to stay red and may be invisible in play. Capture the flash on the frame it fires, and if a hit does not visibly change the plate, add a short bright red-white pulse (3 to 6 ticks) rather than raising steady glow.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "shots hitting the raised block",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "I am firing into it and nothing tells me it is deflecting, so I keep shooting" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "block_tell_ticks": 30, "spread_full_tick": 21, "popout_ticks": 6, "plate_glow_now": 0.35, "plate_glow_planned": 1.2 },
+        "knobs": [
+          { "param": "ricochet plate glow (pulse on hit)", "file": "unity/Assets/Hardlight/Runtime/EnemyViews/BossView.cs", "now": "0.35 steady", "try": "0.35 base with a 4-tick pulse to 0.8 on Ricochet (the laser line reads red at 0.8)" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "Core-open window shows at 40 m only as a small orange dot",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/core-open-40m.png", "quote": "Orange lens about 20 px wide on the chest at 59 m; no pulse or vent gap visible in the still" },
+        { "path": "BOARD.md", "line": 88, "quote": "for one held second the chest vents stand open with the lens burning" }
+      ],
+      "recommendation": "The lens is visible and in the right colour, but it is the only cue for the best damage window. Judge the 2 Hz pulse and the sliding vents in a capture sequence. If the dot is all there is at 40 m, add a rim of light or a larger lens. The after lens is much clearer than the before frame, where it was cream and near invisible.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "core window after the slam (about 60 ticks)",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I did not notice the core was open until it closed" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "window_ticks_approx": 60, "vent_slide_ticks": 12, "pulse_hz": 2, "lens_glow_now": 0.6 },
+        "knobs": [
+          { "param": "lens glow / lens size", "file": "unity/Assets/Hardlight/Runtime/EnemyViews/BossView.cs", "now": "lens glow 0.6", "try": "0.8 and about 1.3x scale; check it stays amber, not cream" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "Three-point lope and plant beats cannot be judged from stills; numbers pass, motion unverified",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/lope-shoulder-1.png", "quote": "Close: forward lean, super arm hanging low and forward, core open; reads as a gorilla lean in one frame" },
+        { "path": "BOARD.md", "line": 97, "quote": "foot skate 0.49 m (7 % of the stride) both feet, knuckle skate 0.69 m horizontal (9.9 %) with a 1.2 m vertical arc (the arm is too short to touch the ground" }
+      ],
+      "recommendation": "The pose is right in the still, and skate under 10 % passes on paper. But the knuckle does not touch the ground (a 1.2 m arc), which is the main thing that makes a knuckle lope read as weight. kr0 should watch it in motion, or the verifier should supply a 12-frame strip of one stride at 40 m. If the hover reads as floaty (against the hardlight-ink rule 'never floaty'), lower the arm seat or lengthen the arm.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "second",
+        "beat": "lope at 40 m, every stride",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "It slides toward me like a statue; I do not feel any weight" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "stride_m": 7.0, "cycle_s_at_2.18": 3.2, "stance_share": 0.719, "knuckle_skate_pct": 9.7, "knuckle_arc_m": 1.2, "foot_slide_m": 0.058 },
+        "knobs": [
+          { "param": "JuggernautPose.PlantFlex / arm reach", "file": "unity/Assets/Hardlight/Runtime/EnemyViews/JuggernautRig.cs", "now": "knuckle 1.2 m above ground at the plant", "try": "close the gap to under 0.3 m by a lower torso lean on the plant (lean 25 to 30)" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "Ticks at range read as black blobs, not spiders; on the wall they read as floating balls",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/tick-street-after.png", "quote": "Four dark domes with red eyes at the kerb, short legs barely visible; the sixth is cut off" },
+        { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/tick-wall-after.png", "quote": "Six dark round bodies strung diagonally against the sky and signs; legs not visible, no wall in the frame" }
+      ],
+      "recommendation": "Six bodies do read as six; the step is not visible at this range, and the wall frame does not show a wall (they look airborne). Retake the wall shot facing the wall with a side view of the legs. For the 40 m read, the legs need a lighter value against the dark ground, or a higher leg-to-hull ratio. Note the 10.9 m/s run speed makes any step unreadable (open for kr0); a gait cap only hides it.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "tick pack closing in, and on walls",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "Those are just black drones; nothing says spider or wall climber" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "curve": { "hull_size": 1.9, "leg_length": 1.35, "step_cap_per_s": 8, "tick_speed_ms": 10.9, "plant_share": 0.4 },
+        "knobs": [
+          { "param": "HlRoster.TickSpeed", "file": "unity/Assets/Hardlight/Sim/HlRoster.cs", "now": "10.9 m/s", "try": "kr0 decides; a rule change, not a view one" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "low",
+      "title": "Capture set is not a like-for-like pair; slam-contact-40m shows no impact",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/slam-contact-40m.png", "quote": "Boss upright with core open at 2 mech lengths on a raised road; no fist in the ground, no impact pose" },
+        { "path": "art/hardlight/playtest/2026-11-13-boss-look/block-tell-40m.png", "quote": "Before: boss on a straight street at 79 m, different camera and scene from the after set" }
+      ],
+      "recommendation": "Before and after differ in map position and mech distance, so the heavier-than-walkers and outline weight claims rest on separate scenes. The impact pose (fist in the ground, held 24 ticks) was not caught in the 40 m set. Ask the verifier for a paired retake at one fixed place.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "minute",
+        "beat": "slam impact (24 ticks held, 45 ticks recover)",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "The slam lands and I get no beat of weight" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "impact_hold_ticks": 24, "recover_ticks": 45, "drop_ticks": 4 },
+        "knobs": [],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "low",
+      "title": "Block is a flat red box that hides the head and silhouette; on target for fairness, thin on character",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/block-held-40m.png", "quote": "Red slab with three vertical grooves covering head and chest; arms and legs still visible" },
+        { "path": "BOARD.md", "line": 102, "quote": "The block plates are the placeholder box at every distance until the shield part." }
+      ],
+      "recommendation": "Fairness is fine: the slab is bigger and clearer than before, and the 30-tick tell plus the 6-tick pop-out is a drawn beat. Not a block. Recheck once the shield part lands; the slab should not read as a billboard.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "block hold",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "The boss turned into a red sign" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [],
+        "basis": "capture"
+      }
+    }
+  ],
+  "not_checked": [
+    "Motion quality (anticipation, smear, plant timing): no strip, video or play log; stills only.",
+    "Land crouch (land-01..08), roar, charge and stagger frames not graded individually; stagger noted by the plan as weak from the front.",
+    "Outline weight against walkers (finding 7): not compared on a shared frame.",
+    "Whether the slam line and laser read red at glow 0.8 in play (one capture only).",
+    "Reaction budget under real input: no played session, so frame counts are from the plan's timings at 60 Hz only.",
+    "tests/crew/report-check.mjs and git commit not run: this agent has no Bash."
+  ]
+}

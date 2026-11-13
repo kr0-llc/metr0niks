@@ -1,0 +1,25 @@
+# ASSET-053 r2: Terminus Yard only (r1 held the first four districts). Same base prompt and DISTRICT line as r1; see below.
+# Refs, in order: 1 art/characters/breaker/canon/turnaround-v1.jpg (the mech), 2 a canon megacity concept for the district's ink look:
+#   Underpass art/levels/megacity/canon/undercity-valley-v1.jpg; Freight Yard art/levels/megacity/canon/avenue-canyon-v4.jpg;
+#   Smelter Row art/levels/megacity/canon/cyber-factory-v1.jpg; Glass Quarter art/levels/megacity/canon/tech-hq-v1.jpg;
+#   Terminus Yard art/levels/megacity/canon/junction-station-v1.jpg.
+# Model: gemini-3.1-flash-image, 16:9, 2K.
+
+A single wide 16:9 splash panel from an inked comic book: bold black ink line with a slight wobble, thick outer silhouettes, flat watercolour washes with soft blooms, cream paper grain, halftone-free. Night, rain streaks, layered blue haze for depth. Dynamic, punchy, one strong moment: the drop.
+
+The moment: the Breaker mech from reference 1 (about 8 m tall, rounded pink and slate armour, single glowing pink lens, rotary cannon on one arm, hand-painted crew tags as abstract shapes) dropping in from the sky and landing hard, one knee and one fist bending toward the ground, a ring of dust, splashing water and debris bursting out, small thrust flames from its back. Slight low camera angle, the mech in the middle band of the image, a little right of centre, reading clearly as a silhouette with one colour block. Use reference 2 only for the ink look and the scale of the city.
+
+Scale: a door is 2 m, a street lamp 6 m, the mech 8 m; the district towers far above it.
+
+Composition rule: keep the top third of the image calm: mostly dark sky, haze and distant silhouettes, no bright detail (a huge district name goes there later). Keep a horizontal band across the bottom fifth calmer too: plain wet ground and shadow (two stickers go there later). All the action lives in the middle band.
+
+Colour rules: the mech is crew pink #ff4f9a and slate with a pink lens, never red. Government red #e0283c appears only on State things (lamps, barriers, a distant patrol drone's eyes), never on the mech. Sodium orange #ff9a2e is street light only.
+
+No people. No text of any kind: no letters, numbers, signs, labels, captions, logos, speech bubbles, sound-effect words or panel borders. Signs and billboards are blank shapes of colour.
+
+DISTRICTS (one per image):
+Underpass: the shanty market under a massive concrete elevated deck on huge pillars; brick and slate shacks, canvas awnings, a steel water tower; sodium orange lamp pools on wet concrete, a few cyan windows; damp and close.
+Freight Yard: a container yard at night: a huge gantry crane overhead with a container hanging from its hook, stacks of bright rust, teal and ochre shipping containers, a long warehouse with sodium-yellow windows, a pale concrete pad, long open sightlines.
+Smelter Row: furnace canyons: iron halls and tall soot-black chimneys, an iron gallery with slag vats overhead, furnace-orange glow pouring from windows and vats, sparks and embers in the rain, scorched ground; the mech lit orange from below.
+Glass Quarter: the financial district: tall blue glass towers and white stone, a big blank neon billboard frame on steel legs over a plaza, planters; cold cyan reflections in the glass and in the wet ground, pink neon windows.
+Terminus Yard: the rail terminal at the end of the line: open sky, a wide yard of rail tracks and buffer stops, a huge terminal shed roof and a signal gantry behind, four tall pylons with red lamps, low bunkers, short container stacks at the rim, a painted ring on the ground; State things in government red: red signal lamps, red barrier stripes, a row of red-eyed security lamps on the terminal; hazard ochre and scrap grey.

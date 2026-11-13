@@ -1,0 +1,91 @@
+{
+ "_how": "ASSET-051 (2026-11-13). Breaker thigh and shin, canon pink-slate, ball and socket: the thigh has the hip ball on top and the knee cup at the bottom, the shin has the knee ball on top. joints are measured from each glb (trimesh scene frame: load with to_geometry so the glb node transform applies; +Y up). The parts' front (pink panel, toes) faces -X in that frame: yaw both by +90 degrees about Y to face +Z (already in assembly.rotation). assembly: the straight leg in torso units (Breaker torso mesh height = 1, as in the v2 README estimate): scale multiplies the part, ball_at is the ball centre with the hip ball at the origin, rotation is a quaternion xyzw about the ball centre. Mirror on X for the left leg. Pivot each part at its ball centre. The torso has no hip cup (flat pelvis plate): put the hip ball centre where the old thigh's hip pivot was.",
+ "breaker-thigh": {
+  "joints": {
+   "ball": {
+    "center": [
+     0.0038,
+     0.097,
+     -0.0049
+    ],
+    "r": 0.0283
+   },
+   "cup": {
+    "seat": [
+     -0.0052,
+     -0.0941,
+     -0.0158
+    ],
+    "mouth": [
+     -0.0087,
+     -0.0957,
+     -0.0197
+    ],
+    "axis": [
+     -0.646,
+     -0.299,
+     -0.702
+    ],
+    "r": 0.0164
+   }
+  }
+ },
+ "breaker-shin": {
+  "joints": {
+   "ball": {
+    "center": [
+     0.0109,
+     0.2089,
+     -0.0173
+    ],
+    "r": 0.0484
+   },
+   "sole_y": -0.24999999997089617
+  }
+ },
+ "assembly": {
+  "breaker-thigh": {
+   "socket": "torso hip (no cup)",
+   "scale": 2.3484,
+   "length_torso_units": 0.45,
+   "ball_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    -0.0035,
+    0.7066,
+    0.0367,
+    0.7066
+   ],
+   "mirror_x_for_left": true
+  },
+  "breaker-shin": {
+   "socket": "breaker-thigh.cup",
+   "scale": 0.9806,
+   "length_torso_units": 0.45,
+   "ball_at": [
+    0.0,
+    -0.45,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.7071,
+    0.0,
+    0.7071
+   ],
+   "mirror_x_for_left": true
+  }
+ },
+ "fit_torso_units": {
+  "knee": {
+   "cup_r": 0.0385,
+   "ball_r": 0.0475,
+   "ratio": 1.23
+  },
+  "hip_ball_r": 0.0665
+ },
+ "limits": "Critic: knee watch (ball 23% wider than the cup and slightly off centre; the cup opens to the outer side). Test a 0-90 degree knee bend for collisions; keep the bend inside what clears."
+}

@@ -17,14 +17,16 @@ namespace Hardlight.Runtime
         public bool Climbing { get; private set; }
         public Vector3 SurfaceNormal { get; private set; } = Vector3.up;   // world space: up on a floor, the face's outward normal on a wall
         EnemyView host; Transform root, body, prim, tripo, hull; float climbT; readonly Transform[] legs = new Transform[6]; readonly Transform[] tLegs = new Transform[6];
-        Renderer eye; Material eyeHunt, eyeLatched; float gait; bool tripoOn;
+        Renderer eye; Material eyeHunt, eyeLatched; float gait; bool tripoOn, farLod; readonly MeshFilter[] legMesh = new MeshFilter[6];
         public const int LegCount = 6;
         public Transform Hull => hull;
         public Transform Leg(int i) => tLegs[i];
         public bool TripoShowing => tripoOn;
+        public float StepPhase => gait;       // steps taken so far, from the sim's speed (one step = both tripods have planted once)
+        public bool FarLod => farLod;
 
         // Tripo tuning, in body units (the root is scaled to the sim's radius)
-        public static float HullSize = 1.55f, LegLength = 1.15f, LegSplay = 42f, Swing = 22f;
+        public static float HullSize = 1.9f, LegLength = 1.35f, LegSplay = 42f, Swing = 22f;
         static readonly Vector3 HullCentre = new Vector3(0.5f, 0.5f, 0.5f), LegHip = new Vector3(0.5f, 0.97f, 0.48f);
 
         public static TickView Attach(EnemyView host, Enemy e)
@@ -74,12 +76,12 @@ namespace Hardlight.Runtime
             float rad = HullSize * 0.5f;
             float lift = 0.15f * rad + LegLength * Mathf.Cos(LegSplay * Mathf.Deg2Rad) - 0.55f;   // the body pivot is 0.55 over the floor
             tripo = PInk.Pivot(body, "tripo", new Vector3(0, lift, 0));
-            hull = TripoKit.Mount(tripo, ha, yh, hullScale, HullCentre, Vector3.zero, mh, "tripo tick hull").transform;
+            hull = TripoKit.Mount(tripo, ha, yh, hullScale, HullCentre, Vector3.zero, mh, "tripo tick hull", enemy: true).transform;   // the 3.2 px enemy line
             for (int i = 0; i < LegCount; i++)
             {
                 float side = i % 2 == 0 ? -1 : 1, z = (i / 2 - 1) * 0.55f * rad;
                 var hip = PInk.Pivot(tripo, "tick leg" + i, new Vector3(side * 0.55f * rad, -0.15f * rad, z));
-                TripoKit.Mount(hip, la, yl, legScale, LegHip, Vector3.zero, ml, "tripo tick leg");
+                legMesh[i] = TripoKit.Mount(hip, la, yl, legScale, LegHip, Vector3.zero, ml, "tripo tick leg", enemy: true).GetComponent<MeshFilter>();
                 tLegs[i] = hip;
             }
             eyeAt = TripoKit.Point(ha, yh, hullScale, HullCentre, new Vector3(0, lift, 0), new Vector3(0.5f, 0.56f, 0.99f));
@@ -94,7 +96,31 @@ namespace Hardlight.Runtime
             eye.transform.localPosition = tripoOn ? eyeAt : new Vector3(0, 0.08f, 0.82f);
         }
 
+        /// The far leg (TickLegLod1, the 998-tri decimated mesh: same texture, same seat) past FarLodOut from the camera, back inside FarLodBack.
+        public void SetFarLod(bool far)
+        {
+            if (far == farLod) return;
+            var a = TripoKit.Get(far ? TripoPart.TickLegLod1 : TripoPart.TickLeg);
+            if (a == null) return;
+            farLod = far;
+            for (int i = 0; i < 6; i++) if (legMesh[i] != null) legMesh[i].sharedMesh = a.Mesh;
+        }
+
         void OnDestroy() { TripoKit.Unregister(this); }
+
+        // The camera's position, looked up once a frame for every tick (Camera.main searches the scene). Tests set Eye instead.
+        public static Vector3? Eye;
+        static int camFrame = -1; static Vector3 camPos; static bool camOk;
+        static bool CameraPos(out Vector3 pos)
+        {
+            if (Eye.HasValue) { pos = Eye.Value; return true; }
+            if (camFrame != Time.frameCount)
+            {
+                camFrame = Time.frameCount; var c = Camera.main;
+                camOk = c != null; camPos = camOk ? c.transform.position : Vector3.zero;
+            }
+            pos = camPos; return camOk;
+        }
 
         void LateUpdate() => Animate(Time.deltaTime, Time.time);
 
@@ -112,23 +138,23 @@ namespace Hardlight.Runtime
             root.localRotation = Quaternion.Slerp(Quaternion.identity, onFace, climbT);
             root.localPosition = new Vector3(0, climbT * 0.7f, climbT * 0.2f);
             float speed = e.Climbing ? Mathf.Abs(e.Vy) : new Vector2(e.Vx, e.Vz).magnitude + (e.KnockT > 0 ? 6f : 0f);   // the climb's own, slower skitter
-            gait += (speed * 1.6f + 3f) * dt;
-            float amp = Mathf.Clamp01(speed / 2f + 0.2f);
+            gait = TickGait.Advance(gait, speed * dt, dt);               // distance travelled over the stride, capped at 8 steps a second
+            float amp = Mathf.Clamp01(speed / 2f + 0.2f), run = Mathf.Clamp01(speed / 3f);
             for (int i = 0; i < 6; i++)
             {
-                // alternating tripods: legs 0, 3, 4 against 1, 2, 5
-                float ph = gait * 2f + (i % 3) * 2.1f + (i % 2) * Mathf.PI;
-                float sw = Mathf.Sin(ph) * Swing * amp;
+                float u = TickGait.LegPhase(gait, i);
+                float sw = TickGait.Swing(u) * Swing * amp;
                 legs[i].localRotation = Quaternion.Euler(sw, 0, 0);
                 if (tLegs[i] != null)
                 {
                     float side = i % 2 == 0 ? -1 : 1;
-                    float lift = Mathf.Max(0f, Mathf.Cos(ph)) * 10f * amp;           // a foot lifts (splays wider) on its forward swing
+                    float lift = TickGait.Lift(u) * 10f * amp;                        // a foot lifts (splays wider) in its swing
                     tLegs[i].localRotation = Quaternion.Euler(0, 0, side * (LegSplay + lift)) * Quaternion.Euler(sw, 0, 0);
                 }
             }
-            body.localPosition = new Vector3(0, 0.55f + Mathf.Abs(Mathf.Sin(gait * 2f)) * 0.06f * Mathf.Clamp01(speed / 3f), 0);
-            body.localRotation = Quaternion.Euler(e.Stag > 0 ? 70f : 0f, 0, Mathf.Sin(gait * 2f) * 3f);          // shaken off: it lies on its back for a moment
+            body.localPosition = new Vector3(0, 0.55f + TickGait.BobAt(gait) * run, 0);
+            body.localRotation = Quaternion.Euler(e.Stag > 0 ? 70f : TickGait.PitchDeg * run, 0, 0);          // shaken off: it lies on its back for a moment; else it leans into the run
+            if (CameraPos(out var cam)) SetFarLod(TickGait.FarLodAt((cam - transform.position).magnitude, farLod));
             // orange on the hunt, a fast red strobe while it rides a mech (this is the cue to dash or smash it off)
             // and for the last TickBeepFrom seconds before it goes off, a hard blink that speeds up and swells with the beeps (the tell: dash, jet or smash it off)
             float fuse = latched ? Mathf.Clamp01((e.T - (HlRoster.TickFuse - HlRoster.TickBeepFrom)) / HlRoster.TickBeepFrom) : 0f;
@@ -138,5 +164,35 @@ namespace Hardlight.Runtime
             float swell = 1f + 0.22f * fuse * (0.5f + 0.5f * Mathf.Sin(now * (30f + 60f * fuse)));
             body.localScale = Vector3.one * swell;
         }
+    }
+}
+
+namespace Hardlight.Runtime
+{
+    /// The tick's gait as pure functions of distance travelled (the sim's speed), never Time.time, so every co-op view poses alike.
+    /// One step is both tripods planting once; a tripod plants for PlantHold of its step, then swings.
+    public static class TickGait
+    {
+        public const float StepRateCap = 8f, PlantHold = 0.4f, BobM = 0.12f, PitchDeg = 4f;
+        public const float FarLodOut = 27f, FarLodBack = 23f;   // hysteresis: the far leg past 27 m, the full leg again inside 23 m (no swap flicker at 25)
+        public const float StrideM = 0.6f;                 // body units a step covers; past 8 steps/s the legs fall behind the ground instead
+
+        public static float Advance(float phase, float dist, float dt) => phase + Mathf.Min(dist / StrideM, StepRateCap * dt);
+        /// Whether the far leg shows at this distance, given whether it shows now.
+        public static bool FarLodAt(float distToCamera, bool far) => far ? distToCamera > FarLodBack : distToCamera > FarLodOut;
+
+        /// Tripod A (legs 0, 3, 4) against tripod B (1, 2, 5), half a step apart.
+        public static float LegPhase(float gait, int leg) { float u = gait + ((leg % 2) == ((leg / 2) % 2) ? 0f : 0.5f); return u - Mathf.Floor(u); }
+        public static bool Planted(float u) => u < PlantHold;
+
+        /// -1 (foot forward) to +1 (foot back): a straight slide through the plant (the foot is still), then an eased swing home.
+        public static float Swing(float u)
+        {
+            if (u < PlantHold) return Mathf.Lerp(-1f, 1f, u / PlantHold);
+            float k = (u - PlantHold) / (1f - PlantHold); k = k * k * (3f - 2f * k);
+            return Mathf.Lerp(1f, -1f, k);
+        }
+        public static float Lift(float u) => u < PlantHold ? 0f : Mathf.Sin(Mathf.PI * (u - PlantHold) / (1f - PlantHold));
+        public static float BobAt(float gait) => BobM * Mathf.Abs(Mathf.Sin(gait * Mathf.PI * 2f));
     }
 }

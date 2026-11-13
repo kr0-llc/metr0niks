@@ -1,0 +1,27 @@
+# ASSET-052 r1: title diorama, 3 variations. Base prompt; one VARIANT line is appended per image (listed at the end).
+# Refs, in order: 1 art/levels/megacity/canon/crew-garage-v1.jpg (the Krew garage, scene and look), 2 art/characters/breaker/canon/turnaround-v1.jpg, 3 art/characters/dao-mandela/canon/sheet-v1.jpg, 4 art/characters/spooky-j/canon/sheet-v1.jpg, 5 art/characters/dz33/canon/sheet-v1.jpg.
+# Model: gemini-3.1-flash-image, 16:9, 2K.
+
+A wide 16:9 illustration in a hand-inked comic style: black ink line with a slight wobble, thicker on outer silhouettes, flat watercolour washes with soft blooms, cream paper grain showing through, muted indigo and slate night washes, layered blue haze for depth. Neon is the only saturated light. Never glossy 3D, never photo detail.
+
+The scene: the inside of the renegade crew's mech garage at night (the garage in reference 1, seen from inside), drawn like a diorama or a cutaway stage set: a slightly high three-quarter view looking into one big repair bay, the ceiling and the near wall cut away so the whole bay reads at once, like a dollhouse. Calm, lived-in, busy with quiet work, a home at night.
+
+In the bay, each drawn exactly like its reference:
+- Centre-right: the Breaker mech from reference 2 (about 8 m tall, rounded pink and slate armour, single pink lens, a rotary cannon on one arm), standing in a steel repair gantry with catwalks and hanging chains and cables. It is the biggest thing in the room and fills about half the image height.
+- Up on the gantry catwalk beside the mech's shoulder: Spooky J from reference 4 (older man, grey-streaked afro, goggles, canvas apron) welding a panel on the mech, a small bright spray of cyan-white sparks.
+- Right foreground: a scrap-built parts counter with bins of salvaged parts; Dao Mandela from reference 3 (cornrows, head lamp, olive jacket, satchel) behind it sorting parts.
+- Centre, a little behind: a round holo-table glowing cyan, with an abstract wireframe map floating over it; Dz33 from reference 5 (short blonde girl, green hoodie, headset, cyan wrist rig) leaning over it.
+- On the back wall, left of centre: a big roll-up shutter half open, the wet neon street outside showing through the gap: pink and cyan neon glow, rain streaks, puddle reflections.
+- Small human figures are about a quarter of the mech's height: a door is 2 m, the mech is 8 m.
+
+Lighting and palette: pink #ff4f9a and cyan #38e1ff crew neon, warm work lamps, deep ink blue-black #0e1118 shadows, muted indigo #5a5f8a, slate grey; the mech keeps its pink and slate. No government red anywhere in the garage, no sodium orange inside.
+
+Composition rule: keep the lower-left third of the image calm and dark: open shadowed floor, a few cables and a crate at most, no people, no bright light and no busy detail there (a logo and a menu sit there later). Keep the four people clearly separate from each other and from the mech, each a clean readable silhouette with space around them (they will be cut out and animated).
+
+Exactly four people: Dao Mandela, Spooky J, Dz33, and nobody else. No other mechs.
+No text of any kind: no letters, numbers, signs, labels, captions, logos, brand marks, graffiti words or panel borders. Wall tags are abstract pink and cyan shapes only. The laptop and screens show no logos.
+
+VARIANTS (one per image):
+A: Camera high three-quarter from the front-left corner of the room, looking right and down into the bay; the shutter in the back-left wall.
+B: Straight-on dollhouse cutaway, camera a little high and centred, the bay framed like a theatre stage with the side walls receding; the shutter in the back wall left of centre.
+C: Camera high three-quarter from the front-right, a bit closer in; more of the street visible through the half-open shutter, rain and neon spilling a long pink and cyan shape across the floor toward the centre (not into the lower-left).
