@@ -1,8 +1,43 @@
+---
+id: ASSET-051
+name: "Breaker thigh and shin, canon pink-slate, ball and socket"
+category: mech
+status: review
+owner: art-director
+lore_ids: [frame.breaker]
+target: mesh
+size: 1024x1024
+format: glb
+tool: scenario
+model: model_tripo-p2-image-to-3d
+credit_budget: 100
+reference_images: [art/characters/breaker/canon/turnaround-v1.jpg]
+reference_approved_by: kr0
+canon: []
+tags: [ink, breaker, krew, legs, thigh, shin, mesh, tripo, hardlight, pink, slate]
+canon_tags: []
+updated: 2026-11-13
+---
+
 # ASSET-051: Breaker thigh and shin in canon pink-slate
 
-- status: draft (kr0 marks on the Review Desk)
-- requested: 2026-11-13 by "Polish Hardlight visuals and ship to itch" (tech-artist Breaker model review), relayed by the coordinator
-- budget: about 532 CU of kr0's 3,000 CU polish cap
+## Why
+
+Requested 2026-11-13 by "Polish Hardlight visuals and ship to itch" (tech-artist Breaker model review), relayed by the coordinator
+
+## Look
+
+- Two Breaker leg parts like the canon sheet: slate grey armour plates, hot pink panels, pink and mint spray-paint smudges, a pink knee cap, a slate boot with a pink toe cap.
+- Ball and socket: the thigh has a gunmetal hip ball on top and an open knee cup at the bottom; the shin has a gunmetal knee ball on top.
+- Matte, lit flat, ink linework, one object on white, no letters.
+
+## Prompt
+
+See `art/prompts/ASSET-051-breaker-legs.txt` (r1 from words with the canon sheet and a legs crop; r2 edits that cut away the extra rings).
+
+## Notes
+
+- budget: 532 CU, above the spec's 100 because it comes out of kr0's 3,000 CU polish cap (kr0's go in the polish thread, 2026-11-13)
 - canon: `art/characters/breaker/canon/turnaround-v1.jpg` (Scenario asset_xGJjzhoDGEzKdz8TtJCrm8Jn), legs crop asset_3QveJSD6iEgsCLwm1m2FTzeS
 - rules: `art/hardlight/meshes/MESH-RUNBOOK.md` (ball and socket, critic before meshes)
 - output: `art/hardlight/meshes/breaker/`

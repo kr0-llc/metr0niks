@@ -71,6 +71,7 @@ Not canon yet. Do not use as reference.
 | ASSET-044 | [Hardlight garage screen concept: one bay, one panel, three stats, shared contract](specs/ASSET-044-hardlight-garage-ui-concept.md) | review | `faction.crew` `frame.breaker` |
 | ASSET-048 | [Juggernaut (boss) Tripo part meshes](specs/ASSET-048-juggernaut-meshes.md) | review | `faction.government` `enemy.juggernaut` |
 | ASSET-050 | [Street kit meshes (lamp post, bollard, police barricade, vending machine) and State sign wording](specs/ASSET-050-street-kit-meshes.md) | spec | `faction.government` `faction.megacorps` `place.the-city` |
+| ASSET-051 | [Breaker thigh and shin, canon pink-slate, ball and socket](specs/ASSET-051-breaker-legs.md) | review | `frame.breaker` |
 
 ## Retired
 
