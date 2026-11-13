@@ -40,3 +40,25 @@ Reviewer, cold read. Diff `origin/main..HEAD` minus art and tuning-runs; plan on
 ## Verdict
 
 **Changes requested (round 1 of 3).** Items 1 to 3 first. The performance work itself is sound: sim hash untouched, mask on one layer, MPB cleared at rest, pools and the bake are tested. Do not claim "renderers under 3000" or "0 frames over 50 ms"; the note already admits both. Needs a quiet-machine rerun of `run.sh` before the numbers go into the TDD as final.
+
+## Round 2 (diff 27d55865..HEAD; `npm test` passes; Unity not run)
+
+Round-1 items:
+- **1 cap hides threats: fixed.** The cap now holds back only `e.Dropping` enemies (`ActorViews.Capture`); a landed enemy always gets its view. A dropping enemy cannot be hit (`RaidCombat` skips `Dropping`), so nothing hostile goes unseen. A sniper mid-jump (`Dropping` true, `Wind` 0) has no tell to show either.
+- **2 stale shared materials: fixed on this branch, NOT safe against `ambience` as it stands (new must-fix, below).** `ResetShared()` and `pool.Clear()` run in `Actors.Init`. The pool no longer carries views across raids, which costs a 26-view prewarm per raid inside the build budget. `TripoKit.RegisterShared` is an empty hook until ambience adds its sets.
+- **3 F1 twin: fixed.** `ApplyTripo(false)` calls `EnsurePrimitive`; `TripoKit.Set` drops destroyed views. Fine.
+- **Boss line: fixed.** `MarkActorParts` gives `Kind == Boss` ActorLayer only (6 px), the rest EnemyLayer only.
+- **4 MPB cost:** `mobperf-200-fire` scenario and a run were added (numbers in `round2/README.md`; the file was not in `git ls-files` when I looked, so check it is committed). Accepted as evidence, not re-run by me.
+- **5 `rendsDirty` contract:** commented. **6 rebind tests:** extended (156 test lines added). **7 bins:** `MaxBins = 12`. **8 bake:** documented. **9 shadows, 10 nits:** counters renamed `...ForTests`; pacing comment added. The walker-leg shadow assert is not in the diff I read; keep it as an open nit.
+
+### New must-fix (merge order with `ambience`)
+`ambience` calls `TripoKit.ResetGrade()` from `HlFeel.Update` when `runner.Raid != seenRaid`, i.e. a frame AFTER `HlRunner` has run `Actors.Init`. So the order is: `ResetShared`, prewarm builds and grades 26 views (canon materials enter `govMats`/`eliteMats`/`legMats`), then `ResetGrade` empties those sets. Prewarmed walkers are taken from the pool for the whole raid and never rebuilt, so their materials are never regraded: a live StateSkin toggle (`RegradeGov`) misses walkers, and an Elite pooled view loses its Elite mark on regrade. `RegisterShared` as written cannot help, because it is called at build time, before the clear. Do (whoever merges second): either make ambience's `ResetGrade` not clear the sets for materials that `ResetShared` re-registered, or call `ResetGrade` from `Actors.Init` before `ResetShared`/`Prewarm` and drop the `HlFeel` call. Add a test in the merged tree: after `Init` plus the `HlFeel` raid-change step, `GradedCount` covers a pooled walker's material and `RegradeGov` changes it.
+
+Other merge notes against `bosslook`: Mount `enemy` semantics (keep this branch's, rewrite their comment) and the boss line are now consistent with this branch. `origin/main` does not yet have ambience's grade code in `Runtime` (grep empty at my fetch), so the merge is still ahead.
+
+### Unmet targets: do they block a push?
+- **200 mobs landing at once, worst frame 72 ms** (target under 50), and **4335 renderers at 200** (target under 3000). Neither blocks. Waves are 3 to 6 units plus packs, so the 200-at-once spawn is a stress probe, not a shipped case. Before this slice the same probe was 232.7 ms. The cap now only delays dropping enemies, so the spike is bounded by landed non-pooled builds (Ticks, Bulwarks, Boss), a handful at a time. Renderers at normal wave sizes sit far below the 200-mob figure; the Tick twin cost belongs to the Juggernaut slice. Record both on BOARD as known limits (keep the "under 3000" line open), not as Done.
+- A quiet-machine rerun of `run.sh` is still owed before the numbers are written as final. That is a verifier task, not a code gate.
+
+### Final verdict
+**Approve with one condition.** This branch is good to push. The condition is on whichever of the two branches merges second: fix the `ResetGrade` ordering above, with a test, before `ambience` and this slice are both on main. If ambience lands first (it is being pushed now), add the fix to this branch's merge; if not, put it on ambience's. Open questions for kr0 on BOARD: none from me, apart from the two unmet targets recorded above.
