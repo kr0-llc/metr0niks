@@ -2,7 +2,7 @@
 id: ASSET-049
 name: "Tick drone (spider bot) Tripo meshes"
 category: enemy
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.government, enemy.tick-drone]
 target: mesh
@@ -13,7 +13,7 @@ model: model_tripo-p2-image-to-3d
 credit_budget: 100
 reference_images: [art/characters/tick-drone/canon/turnaround-v1.jpg, art/boards-hardlight/ink-enemies.jpg]
 reference_approved_by: kr0
-canon: []
+canon: [art/hardlight/meshes/tick-drone/tick-hull.glb, art/hardlight/meshes/tick-drone/tick-hull-ref.jpg, art/hardlight/meshes/tick-drone/tick-leg.glb, art/hardlight/meshes/tick-drone/tick-leg-ref.jpg]
 tags: [ink, enemies, tick-drone, spider-bot, scuttler, mesh, tripo, hardlight]
 canon_tags: []
 updated: 2026-11-13
@@ -47,6 +47,10 @@ Part template; files `art/prompts/ASSET-049-hull-r1.txt`, `-hull-r2.txt`, `-leg-
 
 Total 772 CU. Critic: `feedback/synthetic/critic/2026-11-13-asset-049-part-refs.md`. Rig data: `art/hardlight/meshes/tick-drone/README.md` and `tick.rig.json`. Preview: `tick-assembled-preview.jpg` (six legs hung by eye, not a rig).
 
+Canon: kr0 marked keep on the Review Desk on 2026-11-13 (`feedback/human/2026-11-13-review-desk-marks.md`). The files stay where they were made: `art/hardlight/meshes/tick-drone/tick-hull.glb`, `art/hardlight/meshes/tick-drone/tick-hull-ref.jpg`, `art/hardlight/meshes/tick-drone/tick-leg.glb`, `art/hardlight/meshes/tick-drone/tick-leg-ref.jpg`.
+
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-13 | hull mesh b, leg mesh | keep | (no note) |

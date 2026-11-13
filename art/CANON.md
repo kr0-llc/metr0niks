@@ -59,6 +59,7 @@ Approved by kr0. Use these as the reference input for any new art, and the 360 s
 | ASSET-045 | [Juggernaut (boss) concept, turnaround, animation sheets and mesh](specs/ASSET-045-juggernaut.md) | enemy | `faction.government` `enemy.juggernaut` `enemy.police-walker` | ink enemies boss juggernaut concept | [concept-v1.jpg](characters/juggernaut/canon/concept-v1.jpg)<br>page: [reference.html](characters/juggernaut/reference.html) |
 | ASSET-046 | [Juggernaut 360 turnaround (from concept C)](specs/ASSET-046-juggernaut-turnaround.md) | enemy | `faction.government` `enemy.juggernaut` | ink enemies boss juggernaut turnaround | [turnaround-v1.jpg](characters/juggernaut/canon/turnaround-v1.jpg)<br>page: [reference.html](characters/juggernaut/reference.html) |
 | ASSET-047 | [Juggernaut animation key-pose sheets](specs/ASSET-047-juggernaut-animation-sheets.md) | enemy | `faction.government` `enemy.juggernaut` | ink enemies boss juggernaut animation enemy concept-art government hardlight | [anim-lope-v1.jpg](characters/juggernaut/canon/anim-lope-v1.jpg)<br>[anim-fight-v1.jpg](characters/juggernaut/canon/anim-fight-v1.jpg)<br>[anim-fight-v0.jpg](characters/juggernaut/canon/anim-fight-v0.jpg)<br>page: [reference.html](characters/juggernaut/reference.html) |
+| ASSET-049 | [Tick drone (spider bot) Tripo meshes](specs/ASSET-049-tick-drone-meshes.md) | enemy | `faction.government` `enemy.tick-drone` | ink enemies tick-drone spider-bot scuttler mesh tripo hardlight | [tick-hull.glb](hardlight/meshes/tick-drone/tick-hull.glb)<br>[tick-hull-ref.jpg](hardlight/meshes/tick-drone/tick-hull-ref.jpg)<br>[tick-leg.glb](hardlight/meshes/tick-drone/tick-leg.glb)<br>[tick-leg-ref.jpg](hardlight/meshes/tick-drone/tick-leg-ref.jpg) |
 
 ## In progress
 
@@ -69,7 +70,6 @@ Not canon yet. Do not use as reference.
 | ASSET-043 | [Hardlight part cards, the rest of the rack: fourteen item cards](specs/ASSET-043-hardlight-part-cards.md) | spec | `faction.crew` `frame.breaker` |
 | ASSET-044 | [Hardlight garage screen concept: one bay, one panel, three stats, shared contract](specs/ASSET-044-hardlight-garage-ui-concept.md) | review | `faction.crew` `frame.breaker` |
 | ASSET-048 | [Juggernaut (boss) Tripo part meshes](specs/ASSET-048-juggernaut-meshes.md) | review | `faction.government` `enemy.juggernaut` |
-| ASSET-049 | [Tick drone (spider bot) Tripo meshes](specs/ASSET-049-tick-drone-meshes.md) | review | `faction.government` `enemy.tick-drone` |
 
 ## Retired
 

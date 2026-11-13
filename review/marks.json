@@ -2474,7 +2474,8 @@
       "submission": "sub-20261113081912-743",
       "rev": "55497591",
       "at": "2026-11-13T08:19:04.291Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: spec ASSET-049 status canon; tick-hull.glb and tick-leg.glb with refs stay in art/hardlight/meshes/tick-drone/."
     }
   }
 }
