@@ -121,6 +121,18 @@ namespace Hardlight.Runtime.Feel
 
         public static float WindowFade(float distance) => Clamp01((WinFadeEnd - distance) / WinFadeSpan);
 
+        /// Polish (review round 2 note): far rooms thin out by count, not by emission: a lit room shows at this distance when its room hash
+        /// falls under WindowFade, and keeps its full emission, so it stays above the grade knee (HlInkLit pre-divides it by the fog too).
+        public static bool WindowVisibleAt(uint seed, int row, int cell, float distance)
+        {
+            if (!Run(seed, row, cell, out uint h, out int pos)) return false;
+            uint hr; unchecked { hr = Pcg(h ^ ((uint)pos * 0x9E3779B9u)); }
+            return ((hr >> 8) & 255u) / 256f < WindowFade(distance);
+        }
+
+        /// The shader's fog offset for the windows: 1 / max(fog intensity, 0.5).
+        public static float FogKeep(float fogIntensity) => 1f / Math.Max(fogIntensity, 0.5f);
+
         // ---- spill on a wall (HlInkLit.shader, the additional-light loop; HlNeonSpill.SpillColour)
         /// Round 2 (review must-fix 2: pink spill on warm brick read government red): a spill light (layer exactly SpillLayer) shades with the
         /// albedo's chroma cut to SpillChroma, so the pool takes the sign's hue, not the brick's; and a crew-pink sign's spill is tinted magenta.
@@ -134,6 +146,10 @@ namespace Hardlight.Runtime.Feel
             Hsv(sign, out float h, out float s, out _);
             return s > 0.35f && HueGap(h, SpillPinkHue) < SpillPinkReach ? SpillMagenta : sign;
         }
+
+        /// The ink bands of a spill light's pool at attenuation a: the outer band keeps a hard edge at 0.04-0.07 and grows from 0.25 to 0.45 as
+        /// the wall gets closer (it falls off with distance), a small inner core adds 0.2 from 0.35. At most 0.65 (other lights: 0.55 + 0.45).
+        public static float SpillBand(float a) => SmoothStep(0.04f, 0.07f, a) * (0.25f + 0.2f * Clamp01(a / 0.3f)) + SmoothStep(0.35f, 0.4f, a) * 0.2f;
 
         /// One additional light's pool term on a surface, as HlInkLit adds it (linear): (albedo' x 0.7 + 0.08) x light x pool, where albedo' keeps
         /// SpillChroma of its chroma for a spill light and all of it for any other light.

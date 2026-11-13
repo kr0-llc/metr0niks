@@ -211,7 +211,9 @@ namespace Hardlight.Tests
             StringAssert.Contains("(" + HlNeonMath.WinBlock + " - len) / 2 + (int)((h >> 4u) % " + (2 * HlNeonMath.WinJitter + 1) + "u) - " + HlNeonMath.WinJitter, lit);
             StringAssert.Contains("% " + HlNeonMath.WinAccentOneIn + "u == 0u", lit);
             StringAssert.Contains(F(HlNeonMath.WinEmitMin, "0.0") + " + " + F(HlNeonMath.WinEmitMax - HlNeonMath.WinEmitMin, "0.0") + " * (float)(hr & 255u) / 255.0", lit);
-            StringAssert.Contains("saturate((" + F(HlNeonMath.WinFadeEnd, "0.0") + " - distC) / " + F(HlNeonMath.WinFadeSpan, "0.0") + ")", lit);
+            StringAssert.Contains("if ((float)((hr >> 8u) & 255u) / 256.0 >= saturate((" + F(HlNeonMath.WinFadeEnd, "0.0") + " - dist) / " + F(HlNeonMath.WinFadeSpan, "0.0") + ")) return 0;", lit);
+            StringAssert.Contains("1.0 / max(MixFog(float3(1, 1, 1), i.fog).r - MixFog(float3(0, 0, 0), i.fog).r, 0.5)", lit);
+            StringAssert.Contains("pool = smoothstep(0.04, 0.07, a) * (0.25 + 0.2 * saturate(a / 0.3)) + smoothstep(0.35, 0.4, a) * 0.2;", lit);
             StringAssert.Contains("tungsten = " + V3(HlNeonMath.WinTungsten), lit); StringAssert.Contains("sodium = " + V3(HlNeonMath.WinSodium), lit);
             StringAssert.Contains("violet = " + V3(HlNeonMath.WinViolet), lit); StringAssert.Contains("cyan = " + V3(HlNeonMath.WinCyan), lit);
             // the selects and the room hash (review round 1, item 9)
@@ -221,7 +223,8 @@ namespace Hardlight.Tests
             // round 2 (review must-fix 3): lit rooms on walls only, never on an actor (TripoKit materials set _SeeThrough 0)
             StringAssert.Contains("step(0.5, _SeeThrough) * HlWindow(", lit);
             // the spill pool (HlNeonMath.PoolTerm): layer exactly SpillLayer, chroma cut
-            StringAssert.Contains("if (l.layerMask == " + HlLook.SpillLayer + "u) alb = lerp(dot(albedo, float3(0.2126, 0.7152, 0.0722)).xxx, albedo, " + F(HlNeonMath.SpillChroma, "0.0#") + ");", lit);
+            StringAssert.Contains("if (l.layerMask == " + HlLook.SpillLayer + "u)", lit);
+            StringAssert.Contains("alb = lerp(dot(albedo, float3(0.2126, 0.7152, 0.0722)).xxx, albedo, " + F(HlNeonMath.SpillChroma, "0.0#") + ");", lit);
             // the window colours are the canon hexes, linear
             foreach (var (v, hex) in new[] { (HlNeonMath.WinTungsten, "ffd08a"), (HlNeonMath.WinSodium, "ffb347"), (HlNeonMath.WinViolet, "c84dff"), (HlNeonMath.WinCyan, "38e1ff") })
             {
@@ -297,5 +300,56 @@ namespace Hardlight.Tests
             Assert.That(HlNeonMath.WinEmitMin * HlNeonMath.WinTungsten.x, Is.GreaterThanOrEqualTo(HlNeonMath.EmitKneeHi), "the dimmest window keeps its chroma");
             Assert.That(HlNeonMath.WinEmitMin * HlNeonMath.WinCyan.z, Is.GreaterThanOrEqualTo(HlNeonMath.EmitKneeHi));
         }
+
+        // ---- polish (review round 2 note)
+
+        [Test]
+        public void SpillBand_IsAnInkPoolThatFallsOff()
+        {
+            Assert.That(HlNeonMath.SpillBand(0.03f), Is.EqualTo(0f), "dark outside the pool");
+            Assert.That(HlNeonMath.SpillBand(0.07f) - HlNeonMath.SpillBand(0.04f), Is.GreaterThanOrEqualTo(0.2f), "a hard outer band edge");
+            Assert.That(HlNeonMath.SpillBand(0.1f), Is.LessThan(HlNeonMath.SpillBand(0.3f) - 0.1f), "the band brightens towards the light, it is not one flat slab");
+            float prev = 0f;
+            for (float a = 0f; a <= 2f; a += 0.005f)
+            {
+                float b = HlNeonMath.SpillBand(a);
+                Assert.That(b, Is.GreaterThanOrEqualTo(prev - 1e-6f)); Assert.That(b, Is.LessThanOrEqualTo(0.65f + 1e-6f), "the core is lower than a lamp pool's 1.0");
+                prev = b;
+            }
+            Assert.That(HlNeonMath.SpillBand(1f), Is.LessThan(1f));
+        }
+
+        [Test]
+        public void FarWindows_ThinOutByCountAndStayAboveTheKnee()
+        {
+            var night = HlLook.Night; var fog = night.FogColor.linear;
+            float prevShare = 2f;
+            foreach (float d in new[] { 40f, 80f, 100f, 120f, 140f, 155f, 160f })
+            {
+                int lit = 0, shown = 0;
+                foreach (var dh in DistrictHashes)
+                    for (int row = 0; row < 20; row++)
+                        for (int x = -24; x < 24; x++)
+                        {
+                            uint seed = Seed(5, dh);
+                            if (!HlNeonMath.WindowLit(seed, row, x)) { Assert.That(HlNeonMath.WindowVisibleAt(seed, row, x, d), Is.False); continue; }
+                            lit++;
+                            if (!HlNeonMath.WindowVisibleAt(seed, row, x, d)) continue;
+                            shown++;
+                            // what reaches the ink pass: the room's glow, pre-divided by the fog, then fogged (linear fog by distance, night values)
+                            float f = Mathf.Clamp01((night.FogEnd - d) / (night.FogEnd - night.FogStart));
+                            var g = HlNeonMath.WindowGlow(seed, row, x);
+                            float m = Mathf.Max(g.r, Mathf.Max(g.g, g.b)) * HlNeonMath.FogKeep(f) * f + Mathf.Max(fog.r, Mathf.Max(fog.g, fog.b)) * (1f - f);
+                            Assert.That(m, Is.GreaterThanOrEqualTo(HlNeonMath.EmitKneeHi), "a shown room keeps its chroma at " + d + " m");
+                        }
+                float share = shown / (float)lit;
+                if (d <= 80f) Assert.That(share, Is.EqualTo(1f), "every lit room within 80 m");
+                Assert.That(share, Is.LessThanOrEqualTo(prevShare + 1e-6f), "fewer rooms further out");
+                prevShare = share;
+                if (d >= 160f) Assert.That(shown, Is.EqualTo(0));
+            }
+            Assert.That(HlNeonMath.FogKeep(1f), Is.EqualTo(1f)); Assert.That(HlNeonMath.FogKeep(0f), Is.EqualTo(2f));
+        }
     }
 }
+

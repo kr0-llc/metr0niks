@@ -125,7 +125,7 @@ Shader "Hardlight/InkLit"
             uint HlPcg(uint v) { uint s = v * 747796405u + 2891336453u; uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return (w >> 22u) ^ w; }
             uint HlHash3(uint seed, int a, int b) { return HlPcg(HlPcg(HlPcg(seed) ^ (uint)a) ^ (uint)b); }
             int HlFloorDiv(int x, int d) { return x >= 0 ? x / d : -((-x + d - 1) / d); }
-            float3 HlWindow(uint seed, int row, int cell)
+            float3 HlWindow(uint seed, int row, int cell, float dist)
             {
                 int sh = (int)(HlHash3(seed ^ 0x68E31DA4u, row, 0) % 11u);
                 int x = cell + sh;
@@ -143,6 +143,8 @@ Shader "Hardlight/InkLit"
                 bool acc = (h >> 12u) % 12u == 0u && pos - st < 2;   // an accent run colours its first 2 rooms only
                 float3 col = acc ? (((h >> 20u) & 1u) == 0u ? violet : cyan) : (((h >> 16u) & 3u) == 0u ? sodium : tungsten);
                 uint hr = HlPcg(h ^ ((uint)pos * 0x9E3779B9u));
+                // far rooms thin out by count, each keeps its full emission (above the grade knee), none past 160 m
+                if ((float)((hr >> 8u) & 255u) / 256.0 >= saturate((160.0 - dist) / 80.0)) return 0;
                 return col * (1.6 + 0.6 * (float)(hr & 255u) / 255.0);
             }
 
@@ -240,7 +242,7 @@ Shader "Hardlight/InkLit"
                     float k7 = frac(cr * 7.3);
                     if (_HlNeon.x > 0.5)
                         // runs that bloom, own fade to 160 m; walls only (_SeeThrough 1): an actor (mech, enemy, _SeeThrough 0) never gets lit rooms
-                        winGlow = inWin * above * saturate((160.0 - distC) / 80.0) * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x);
+                        winGlow = inWin * above * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x, distC);
                     else
                         winGlow = inWin * above * fade * step(0.84, k7) * (k7 > 0.95 ? float3(1.0, 0.31, 0.6) : (k7 > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * 1.0;
                     float lines = floorLine * 0.75 + pilaster * 0.45 + frame * 0.65 + mull * 0.5 + sill * 0.55 + brick * 0.22 + slats * 0.55 + inAc * 0.3;
@@ -343,7 +345,12 @@ Shader "Hardlight/InkLit"
                         #if defined(_LIGHT_LAYERS)
                             // a neon spill light (layer exactly HlLook.SpillLayer): the pool takes the sign's hue, the wall keeps 0.3 of its chroma
                             // (HlNeonMath.PoolTerm), so pink on warm brick never reads government red
-                            if (l.layerMask == 2u) alb = lerp(dot(albedo, float3(0.2126, 0.7152, 0.0722)).xxx, albedo, 0.3);
+                            if (l.layerMask == 2u)
+                            {
+                                alb = lerp(dot(albedo, float3(0.2126, 0.7152, 0.0722)).xxx, albedo, 0.3);
+                                // a pool that falls off: the outer band keeps its hard edge but fades with distance, a small inner core (HlNeonMath.SpillBand)
+                                pool = smoothstep(0.04, 0.07, a) * (0.25 + 0.2 * saturate(a / 0.3)) + smoothstep(0.35, 0.4, a) * 0.2;
+                            }
                         #endif
                             c += (alb * 0.7 + 0.08) * l.color * pool;
                         }
@@ -351,7 +358,9 @@ Shader "Hardlight/InkLit"
                 }
                 #endif
 
-                c += _EmissionColor.rgb + winGlow + _SkinTag.rgb * (tagM * _SkinGlow.x) + _SkinLight.rgb * (lampM * _SkinGlow.y);
+                // neon: the windows are pre-divided by the fog they will get, so a far room stays light after MixFog (1 when fog is off)
+                float fogKeep = _HlNeon.x > 0.5 ? 1.0 / max(MixFog(float3(1, 1, 1), i.fog).r - MixFog(float3(0, 0, 0), i.fog).r, 0.5) : 1.0;
+                c += _EmissionColor.rgb + winGlow * fogKeep + _SkinTag.rgb * (tagM * _SkinGlow.x) + _SkinLight.rgb * (lampM * _SkinGlow.y);
                 if (_SkinRim > 0.001)
                 {
                     // mech skin: a hard-edged rim in the pilot's colour (a drawn neon edge, two steps, not a soft glow)
