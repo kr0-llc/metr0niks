@@ -42,6 +42,10 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-13 | hand (HTML, Playwright) | none | 0 | 3 mockups in `art/drafts/ASSET-058/r1/` |
 
+## Critic (2026-11-13)
+
+[critic](../../feedback/synthetic/critic/2026-11-13-hardlight-ui-r2.md): c's three phase bars invent a rule (banner relabelled Warden). Pick: a plus b.
+
 ## kr0's marks
 
 None yet.

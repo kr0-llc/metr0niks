@@ -44,6 +44,10 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-13 | hand (HTML, Playwright) | none | 0 | 5 mockups in `art/drafts/ASSET-057/r1/` |
 
+## Critic (2026-11-13)
+
+[critic](../../feedback/synthetic/critic/2026-11-13-hardlight-ui-r2.md): a to c said WAVE 2/4 (fixed to 2/5); d showed uplink charge while the boss lives, an 8 s Overclock and a mislabelled boss (fixed: charge waits for the boss, 15 s x1.5, Warden). Still open: e moves the sector condition off the HUD, which [GDD-D86](../../decisions/gdd-decisions.md) keeps. Pick: a or b.
+
 ## kr0's marks
 
 None yet.

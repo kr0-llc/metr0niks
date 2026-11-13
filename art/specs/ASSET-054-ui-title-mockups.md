@@ -43,6 +43,10 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-13 | hand (HTML, Playwright) | none | 0 | 4 mockups in `art/drafts/ASSET-054/r1/` |
 
+## Critic (2026-11-13)
+
+All pass ([critic](../../feedback/synthetic/critic/2026-11-13-hardlight-ui-r2.md)). Pick: a, plus d's Start over warning.
+
 ## kr0's marks
 
 None yet.

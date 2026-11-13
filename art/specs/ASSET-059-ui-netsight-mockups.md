@@ -42,6 +42,10 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-13 | hand (HTML, Playwright) | none | 0 | 3 mockups in `art/drafts/ASSET-059/r1/` |
 
+## Critic (2026-11-13)
+
+[critic](../../feedback/synthetic/critic/2026-11-13-hardlight-ui-r2.md): c's live inset fights Tab as the overview toggle ([GDD-D72](../../decisions/gdd-decisions.md)); the 'hold Tab to grow' line is removed but the idea needs a rule. Pick: a.
+
 ## kr0's marks
 
 None yet.

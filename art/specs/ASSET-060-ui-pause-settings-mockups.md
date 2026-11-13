@@ -43,6 +43,10 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-13 | hand (HTML, Playwright) | none | 0 | 4 mockups in `art/drafts/ASSET-060/r1/` |
 
+## Critic (2026-11-13)
+
+[critic](../../feedback/synthetic/critic/2026-11-13-hardlight-ui-r2.md): c's text size and reduced effects read as accessibility, which [GDD-D80](../../decisions/gdd-decisions.md) drops, while the F8 reduced-effects toggle still exists; kr0 to settle. Pick: a, plus b and d.
+
 ## kr0's marks
 
 None yet.
