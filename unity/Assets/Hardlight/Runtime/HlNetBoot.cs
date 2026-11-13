@@ -11,7 +11,8 @@ namespace Hardlight.Runtime
     // is present, so a player who just starts the game sees the title screen as ever.
     //   -hlhost            host online and wait             -hlhostlan         host on the LAN (port 7777)
     //   -hljoin CODE       join online (a whole invite works)   -hlip 192.168.1.5   join on the LAN
-    //   -autopilot         the local mech flies itself      -hlplayers N       the host starts when N pilots are ready (default 2)
+    //   -autopilot         the local mech flies itself     -hlplayers N       the host starts when N pilots are ready (default 2)
+    //   -autopilot and -hlpreflight runs are muted unless -audio is also passed (AudioGate)
     //   -hlsavedir DIR     keep the save in DIR (never kr0's file)   -name NAME  pilot name   -profile NAME  service profile
     //   -hlcodefile PATH   the host writes its room code here    -shot PATH -shotafter S   one screenshot    -quitafter S
     // It logs "HLNET ..." lines the smoke script reads: state of the raid at ticks 600, 1800, 3600 and why a session ended.
