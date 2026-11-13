@@ -140,6 +140,25 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ABossBodyRoundThePivot_DoesNotPullTheLensIn()
+        {
+            var go = new GameObject("cam rig"); var camGo = new GameObject("cam");
+            try
+            {
+                var cc = go.AddComponent<ChaseCamera>(); cc.Cam = camGo.AddComponent<Camera>();
+                cc.Distance = 19f; cc.Height = 7.5f; cc.Shoulder = 7f; cc.MinDistance = 13f; cc.Fov = 60f; cc.Yaw = 0f; cc.Pitch = 12f;
+                var feet = new Vector3(100f, 0f, 100f);
+                for (int i = 0; i < 3; i++) cc.Follow(feet, null, 1f);
+                var free = cc.Cam.transform.position;
+                // the boss in melee: its measured reach (arms over the mech) takes in the pivot, 7.5 m over the mech's feet
+                cc.Blockers.Add(new CamBlocker { Base = feet + new Vector3(0f, 0f, 5f), R = 8f, H = HlRoster.BossHeight });
+                for (int i = 0; i < 4; i++) cc.Follow(feet, null, 1f);
+                Assert.AreEqual(0f, (cc.Cam.transform.position - free).magnitude, 0.05f, "the lens stays back, not at the pivot inside the boss");
+            }
+            finally { Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
+        }
+
+        [Test]
         public void TheJuggernautsBlocker_WidensToItsMeasuredBody_ArmsIncluded()
         {
             var root = new GameObject("ship check b2 reach").transform;

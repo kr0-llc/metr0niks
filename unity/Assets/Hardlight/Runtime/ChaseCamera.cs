@@ -138,7 +138,7 @@ namespace Hardlight.Runtime
         public bool LensBlocked(Vector3 p, District d)
         {
             if (d != null && d.Solid(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y), Mathf.FloorToInt(p.z))) return true;
-            foreach (var b in Blockers) if (InBlocker(p, b)) return true;
+            foreach (var b in Blockers) if (InBlocker(p, b) && !InBlocker(Pivot, b)) return true;   // a body round the pivot itself cannot be escaped by pulling in
             return false;
         }
 
@@ -212,8 +212,10 @@ namespace Hardlight.Runtime
                 }
             }
             // a large enemy behind the mech: pull in in front of it, as for a wall (never inside the boss)
+            // a body round the pivot (the boss in melee, its arms over the mech) is skipped: pulling in cannot get out of it, and the lens
+            // at its full distance is behind it (the first fixed build pulled the lens to the pivot and filled the screen with the boss)
             foreach (var b in Blockers)
-                if (RayBlocker(Pivot, dir, len, b, out float bt))
+                if (!InBlocker(Pivot, b) && RayBlocker(Pivot, dir, len, b, out float bt))
                 {
                     float lim = Mathf.Max(LensMin, bt - LensPad);
                     target = Mathf.Min(target, lim); hard = Mathf.Min(hard, lim);
