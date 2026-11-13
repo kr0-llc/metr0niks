@@ -120,6 +120,15 @@ Canon (binding): `art/bible.md` Identity ("whose street is this?"; government ma
   - **Legibility:** HUD markers stay legible on the dark sky.
 - **Still open:** the GPU 1 ms budget is unmeasured (verifier). CR-1 and CR-2 are open (Hardlight lead). The hazard stripe waits on a third `HlInkLit` grade block. The dev console `seed N` throws an NRE on the first call of a Play session (pre-existing). A focus loss pauses the solo raid during scripted captures; the capture script unpauses before each shot.
 
+**Tech-artist round 3 (reviewer round 2 fixes; 2026-11-13; commits `2a19f795` code, tests and docs, `82077f5f` retakes and tools).**
+- **Correction to round 2:** the round-2 rain was not what the note said. My round-2 edit put the seed statement and its `//` comment in front of the rain's size, colour, lifetime and speed settings on one line, so those were commented out and the rain ran on Unity's defaults (white, 1 m clamped to 0.4% of the screen, 5 s life). Those were the chunky bars the reviewer saw. The line is split back out, and the live system was checked in Play: 0.035 m, `c9d2ea`, 1.6 s.
+- **(1) Rain near the lens:** the shader is opaque, so near strokes fade by width. `HlWeather.FadeRain` sets each particle's size every frame from `RainWidthAt(distance)`: 0 within 6 m, smoothstep to full at 15 m, using one preallocated buffer. Retaken: `r2-s4-20-{new,old}` and `r2-s42-07-{new,old}`. The rain now reads as thin pale lines; nothing crosses the mech, the HUD arrows or the walkers. The three values are unchanged (20: sky 13 / facades 42 / skyline 91; 07: 13 / 55 / 111).
+- **(2) Spec:** `hardlight.md` District look now says the walker, the drone and the Elite wear State red; the boss and Bulwark bodies follow when the Juggernaut slice and CR-2 land.
+- **(3) Tests:** `NightOff_RestoresTheDayShadowTintPaperTintAndGrade` (the InkGrade stand-in writes the day values, night on writes the night ones, night off leaves the day ones) and `Rain_ThinsToNothingNearTheLens`. `HlLook` now finds the InkLook lazily when a profile is applied before `Init`.
+- **(4) Tools:** `art/hardlight/playtest/2026-11-13-ambience/tools/values.py` with a README that holds the 07, 11, 20 and civic camera definitions and the capture method (`capture game_view`, unpause right before each shot).
+- **Verify:** Sim hashes `da39a3ee...` before and after; recompile zero errors; **EditMode `--filter Hardlight`: 1572 total, 1557 passed, 0 failed, 15 skipped (ignored)**. One Editor, opened with 2 running and closed at the end; ProjectSettings and the QA run files restored.
+- **Still open (unchanged):** the 1 ms GPU measurement (verifier), CR-1 and CR-2 (Hardlight lead), the hazard stripe (a third `HlInkLit` grade block). For kr0: the rain weight, how much neon the street carries, and the red State plate on the 07 wall (a civic-band plate).
+
 ## In flight
 
 | Thread | Owns files | Status |
