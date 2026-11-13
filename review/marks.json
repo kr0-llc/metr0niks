@@ -2153,17 +2153,281 @@
       "done": false
     },
     "art-asset-047": {
-      "mark": "",
+      "mark": "keep",
       "note": "",
-      "keep": [],
+      "keep": [
+        "art/drafts/ASSET-047/r3/ASSET-047-anim-r3-lope.jpg",
+        "art/drafts/ASSET-047/r2/ASSET-047-anim-r2-fight.jpg",
+        "art/drafts/ASSET-047/r1/ASSET-047-anim-r1-fight.jpg"
+      ],
       "tags": [
         "enemy",
         "concept-art",
-        "government"
+        "government",
+        "hardlight"
       ],
-      "submission": "sub-20261113021647-751",
-      "rev": "6d329e37",
-      "at": "2026-11-13T02:05:26.189Z",
+      "submission": "sub-20261113030445-581",
+      "rev": "4876ae92",
+      "at": "2026-11-13T03:03:31.073Z",
+      "done": false
+    },
+    "lore-enemy-juggernaut--13ea4b": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-enemy-juggernaut",
+      "submission": "sub-20261113030445-581",
+      "rev": "13ea4bd4",
+      "at": "2026-11-13T02:32:01.562Z",
+      "done": false
+    },
+    "lore-enemy-juggernaut--1ad0df": {
+      "mark": "change",
+      "note": "pick some reasonable numbers. we can sweep later.",
+      "keep": [],
+      "parent": "lore-enemy-juggernaut",
+      "submission": "sub-20261113030445-581",
+      "rev": "1ad0df47",
+      "at": "2026-11-13T02:34:05.714Z",
+      "done": false
+    },
+    "lore-enemy-juggernaut--2ef272": {
+      "mark": "change",
+      "note": "it shouldn't land directly on top of the uplink. pick a reasonable space within the extraction zone. maybe a little bit away from the player. pick something.",
+      "keep": [],
+      "parent": "lore-enemy-juggernaut",
+      "submission": "sub-20261113030445-581",
+      "rev": "2ef27211",
+      "at": "2026-11-13T02:33:27.330Z",
+      "done": false
+    },
+    "lore-enemy-juggernaut--32b56d": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-enemy-juggernaut",
+      "submission": "sub-20261113030445-581",
+      "rev": "32b56db2",
+      "at": "2026-11-13T02:30:30.409Z",
+      "done": false
+    },
+    "lore-enemy-juggernaut--354f3e": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-enemy-juggernaut",
+      "submission": "sub-20261113030445-581",
+      "rev": "354f3e73",
+      "at": "2026-11-13T02:34:57.298Z",
+      "done": false
+    },
+    "lore-enemy-juggernaut--54aeae": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-enemy-juggernaut",
+      "submission": "sub-20261113030445-581",
+      "rev": "54aeae10",
+      "at": "2026-11-13T02:30:40.325Z",
+      "done": false
+    },
+    "lore-enemy-juggernaut--5624f1": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-enemy-juggernaut",
+      "submission": "sub-20261113030445-581",
+      "rev": "5624f14d",
+      "at": "2026-11-13T02:33:47.576Z",
+      "done": false
+    },
+    "lore-enemy-juggernaut--6d3455": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-enemy-juggernaut",
+      "submission": "sub-20261113030445-581",
+      "rev": "6d34551d",
+      "at": "2026-11-13T02:31:24.967Z",
+      "done": false
+    },
+    "lore-enemy-juggernaut--6f878a": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-enemy-juggernaut",
+      "submission": "sub-20261113030445-581",
+      "rev": "6f878ae4",
+      "at": "2026-11-13T02:35:07.453Z",
+      "done": false
+    },
+    "lore-enemy-juggernaut--7a7747": {
+      "mark": "",
+      "note": "The state builds juggernauts in their factories. ",
+      "keep": [],
+      "parent": "lore-enemy-juggernaut",
+      "submission": "sub-20261113030445-581",
+      "rev": "7a77471c",
+      "at": "2026-11-13T02:35:40.958Z",
+      "done": false
+    },
+    "lore-enemy-juggernaut--869cfc": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-enemy-juggernaut",
+      "submission": "sub-20261113030445-581",
+      "rev": "869cfce4",
+      "at": "2026-11-13T02:30:27.882Z",
+      "done": false
+    },
+    "lore-enemy-juggernaut--9edc4a": {
+      "mark": "accept",
+      "note": "just pick something for reduction. it's tunable. the arm changes to a shield to block.",
+      "keep": [],
+      "parent": "lore-enemy-juggernaut",
+      "submission": "sub-20261113030445-581",
+      "rev": "9edc4a8a",
+      "at": "2026-11-13T02:31:17.599Z",
+      "done": false
+    },
+    "lore-enemy-juggernaut--a2b33b": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "lore-enemy-juggernaut",
+      "submission": "sub-20261113030445-581",
+      "rev": "a2b33bb2",
+      "at": "2026-11-13T02:30:13.623Z",
+      "done": false
+    },
+    "text-2026-11-11-workstream-i--bark-dz33-activate-1": {
+      "mark": "reject",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-11-workstream-i",
+      "submission": "sub-20261113030445-581",
+      "rev": "e390250f",
+      "at": "2026-11-13T02:58:31.062Z",
+      "done": false
+    },
+    "text-2026-11-11-workstream-i--bark-dz33-activate-2": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-11-workstream-i",
+      "submission": "sub-20261113030445-581",
+      "rev": "16f5bc26",
+      "at": "2026-11-13T02:58:40.301Z",
+      "done": false
+    },
+    "text-2026-11-11-workstream-i--bark-dz33-activate-5": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-11-workstream-i",
+      "submission": "sub-20261113030445-581",
+      "rev": "4ac05987",
+      "at": "2026-11-13T02:58:47.465Z",
+      "done": false
+    },
+    "text-2026-11-11-workstream-i--bark-dz33-charge-1": {
+      "mark": "reject",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-11-workstream-i",
+      "submission": "sub-20261113030445-581",
+      "rev": "e996c736",
+      "at": "2026-11-13T02:58:53.665Z",
+      "done": false
+    },
+    "text-2026-11-11-workstream-i--bark-dz33-charge-2": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-11-workstream-i",
+      "submission": "sub-20261113030445-581",
+      "rev": "4328a5e1",
+      "at": "2026-11-13T02:59:51.770Z",
+      "done": false
+    },
+    "text-2026-11-11-workstream-i--bark-dz33-charge-3": {
+      "mark": "reject",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-11-workstream-i",
+      "submission": "sub-20261113030445-581",
+      "rev": "f41310e7",
+      "at": "2026-11-13T02:59:58.854Z",
+      "done": false
+    },
+    "text-2026-11-11-workstream-i--lore-entry-extraction-point-1": {
+      "mark": "reject",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-11-workstream-i",
+      "submission": "sub-20261113030445-581",
+      "rev": "8495cef3",
+      "at": "2026-11-13T03:02:20.620Z",
+      "done": false
+    },
+    "text-2026-11-11-workstream-i--lore-entry-extraction-point-3": {
+      "mark": "reject",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-11-workstream-i",
+      "submission": "sub-20261113030445-581",
+      "rev": "3367269f",
+      "at": "2026-11-13T03:01:32.002Z",
+      "done": false
+    },
+    "text-2026-11-11-workstream-i--lore-entry-extraction-point-4": {
+      "mark": "reject",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-11-workstream-i",
+      "submission": "sub-20261113030445-581",
+      "rev": "fb09c0b3",
+      "at": "2026-11-13T03:02:59.684Z",
+      "done": false
+    },
+    "text-2026-11-11-workstream-i--lore-entry-juggernaut-6": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-11-workstream-i",
+      "submission": "sub-20261113030445-581",
+      "rev": "5111037d",
+      "at": "2026-11-13T03:00:18.730Z",
+      "done": false
+    },
+    "text-2026-11-11-workstream-i--lore-entry-juggernaut-8": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-11-workstream-i",
+      "submission": "sub-20261113030445-581",
+      "rev": "b818ee2b",
+      "at": "2026-11-13T03:00:36.235Z",
+      "done": false
+    },
+    "text-2026-11-11-workstream-i--lore-entry-juggernaut-9": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-11-workstream-i",
+      "submission": "sub-20261113030445-581",
+      "rev": "b7575b79",
+      "at": "2026-11-13T03:00:52.453Z",
+      "done": false
+    },
+    "text-2026-11-11-workstream-i": {
+      "mark": "change",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261113030445-581",
+      "rev": "546da2d0",
+      "at": "2026-11-13T03:03:16.106Z",
       "done": false
     }
   }
