@@ -16,7 +16,7 @@ Written 2026-11-13 from the Juggernaut boss run (ASSET-045 to 048). It is meant 
 | --- | --- | --- |
 | Draw concept, turnaround, part images | Gemini 3.1 Flash image via Scenario, about 13 credits an image, with reference images | An image model with image references or edits: e.g. Flux or SDXL in ComfyUI with IP-Adapter or an image-edit model |
 | Image to 3D mesh | Tripo P2 via Scenario, 240 credits a part (texture on, delight off, align to image) | Any image-to-3D model that outputs a textured GLB: e.g. Hunyuan3D-2, TRELLIS, TripoSR (untextured) |
-| Critic | A separate Claude subagent | A local vision-language model, e.g. Qwen2.5-VL or Llama 3.2 Vision, called with images and the checklist |
+| Critic | A separate Claude subagent | A local vision-language model, e.g. Qwen2.5-VL or Llama 3.2 Vision, or Gemini (a Flash model through the API, `npm run art:gemini` key setup), called with images and the checklist. Keep the critic a different call from the one that drew the image |
 | Measure joints, assemble, render | Python + trimesh + numpy; three.js + Playwright (headless Chromium) | Same; or Blender's Python API |
 
 Scripts used: `art/hardlight/meshes/juggernaut/fit/` (`joints.py`, `measure.py`, `asm2.html`, `asm2.js`, `turn.js`, `cmp.py`).
