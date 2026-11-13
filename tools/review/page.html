@@ -455,7 +455,7 @@ function modelBox(p, mb) {
     try {
       await loadMV();
       const mv = document.createElement('model-viewer');
-      for (const [k, v] of Object.entries({ src: p, alt: '3D model ' + p.split('/').pop(), 'camera-controls': '', 'auto-rotate': '', 'shadow-intensity': '1', exposure: '1.1', 'interaction-prompt': 'none' })) mv.setAttribute(k, v);
+      for (const [k, v] of Object.entries({ src: (D.served || {})[p] || p, alt: '3D model ' + p.split('/').pop(), 'camera-controls': '', 'auto-rotate': '', 'shadow-intensity': '1', exposure: '1.1', 'interaction-prompt': 'none' })) mv.setAttribute(k, v);
       mv.className = 'm3d';
       mv.addEventListener('error', () => cap.replaceChildren(p + ': could not load (not published with this version of the desk, or not a valid model).'));
       box.replaceChildren(mv, cap);

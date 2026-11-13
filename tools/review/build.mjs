@@ -306,6 +306,20 @@ function modelsUnder(rel) {
   return out.sort();
 }
 
+export const servedModel = p => p.replace(/\.(glb|gltf)$/i, '.gltf.json');
+// A .glb is a JSON chunk plus one binary chunk; the same asset as plain glTF JSON carries the binary as a data: URI.
+export function glbToGltfJson(buf) {
+  if (buf.readUInt32LE(0) !== 0x46546c67) throw new Error('not a glb');
+  let off = 12, json = null, bin = null;
+  while (off < buf.length) {
+    const len = buf.readUInt32LE(off), type = buf.readUInt32LE(off + 4), chunk = buf.subarray(off + 8, off + 8 + len);
+    if (type === 0x4e4f534a) json = JSON.parse(chunk.toString('utf8')); else if (type === 0x004e4942) bin = chunk;
+    off += 8 + len;
+  }
+  if (bin && json.buffers && json.buffers[0]) json.buffers[0].uri = 'data:application/octet-stream;base64,' + bin.toString('base64');
+  return JSON.stringify(json);
+}
+
 function meshItems() {
   // models in art/drafts/ASSET-NNN/ show on that spec's card, not again as their own card
   return modelsUnder('art').filter(p => !/^art\/drafts\/ASSET-\d+\//.test(p)).map(p => {
@@ -382,14 +396,23 @@ function build() {
   for (const it of items) if (it.kind === 'gallery' && it.group === 'ui') it.ui = true;
   const desk = exists('review/desk.json') ? JSON.parse(rd('review/desk.json')) : {};
   const models = [...new Set(items.flatMap(i => i.models || []))];
-  fs.writeFileSync(path.join(outDir, 'models.json'), JSON.stringify(models.map(p => ({ path: p, bytes: fs.statSync(path.join(ROOT, p)).size, sha: hash(fs.readFileSync(path.join(ROOT, p))) })), null, 1));
-  const data = { built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', board: boardRows(), kinds: KINDS, items, imgs, gimgs, library, notify: desk.notify || null };
+  // Artifacts do not serve .glb, so each model is published as the same glTF in its JSON form (buffers embedded)
+  // at <path>.gltf.json (see servedModel); the page's viewer loads that.
+  const manifest = models.map(p => {
+    const out = path.join(outDir, 'files', servedModel(p));
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    const src = fs.readFileSync(path.join(ROOT, p));
+    fs.writeFileSync(out, /\.glb$/i.test(p) ? glbToGltfJson(src) : src);
+    return { path: p, served: servedModel(p), source: path.relative(ROOT, out).split(path.sep).join('/'), bytes: fs.statSync(out).size, sha: hash(src) };
+  });
+  fs.writeFileSync(path.join(outDir, 'models.json'), JSON.stringify(manifest, null, 1));
+  const data = { built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', board: boardRows(), kinds: KINDS, items, imgs, gimgs, library, notify: desk.notify || null, served: Object.fromEntries(manifest.map(m => [m.path, m.served])) };
   const tpl = rd('tools/review/page.html');
   const html = tpl.replace('/*__SYNTH__*/', () => rd('tools/review/synth.js')).replace('/*__DATA__*/null', () => JSON.stringify(data).replace(/</g, '\\u003c'));
   fs.writeFileSync(path.join(outDir, 'dashboard.html'), html);
   const mb = (Buffer.byteLength(html) / 1e6).toFixed(1);
   console.log(`review: ${items.length} items (${Object.keys(KINDS).map(k => `${k} ${items.filter(i => i.kind === k).length}`).join(', ')}), page ${mb} MB -> .cache/review/dashboard.html`);
-  console.log(`review: ${models.length} 3D models (${(models.reduce((s, p) => s + fs.statSync(path.join(ROOT, p)).size, 0) / 1e6).toFixed(1)} MB) listed in .cache/review/models.json; publish new or changed ones as files at the same path`);
+  console.log(`review: ${models.length} 3D models (${(manifest.reduce((s, m) => s + m.bytes, 0) / 1e6).toFixed(1)} MB as glTF JSON) in .cache/review/models.json; publish new or changed ones in files as {served: source}`);
 }
 
 function list() {
