@@ -80,7 +80,13 @@ namespace Hardlight.Tests
             Assert.That(j[Part.ThighR].parent, Is.EqualTo(j.Root)); Assert.That(j[Part.ThighL].parent, Is.EqualTo(j.Root));
             Assert.That(j[Part.ShinR].parent, Is.EqualTo(j[Part.ThighR]), "right knee");
             Assert.That(j[Part.ShinL].parent, Is.EqualTo(j[Part.ThighL]), "left knee");
-            foreach (var r in j.Renderers) Assert.That(r.renderingLayerMask & Hardlight.Runtime.Feel.HlLook.EnemyLayer, Is.Not.Zero, "enemy outline layer");
+            // the boss takes the mech's 6 px line (plan item 7): ApplyLayers (the first LateUpdate) takes the thinner enemy layer off
+            b.ApplyLayers();
+            foreach (var r in j.Renderers)
+            {
+                Assert.That(r.renderingLayerMask & Hardlight.Runtime.Feel.HlLook.ActorLayer, Is.Not.Zero, "actor outline layer");
+                Assert.That(r.renderingLayerMask & Hardlight.Runtime.Feel.HlLook.EnemyLayer, Is.Zero, "not the enemy line");
+            }
         }
 
         // Each ball centre (a pivot) sits on its parent's measured cup seat, both legs (the left mirrored).
@@ -197,6 +203,232 @@ namespace Hardlight.Tests
             e.Climbing = false;
             for (int i = 0; i < 20; i++) t.Animate(0.02f, 0f);
             Assert.That(Vector3.Dot(t.Hull.up, Vector3.up), Is.GreaterThan(0.95f), "back on the floor");
+        }
+
+        // ---- H3 pure poses (plan items 1 to 4, 11): everything below is a function of the sim tick and the Enemy snapshot
+
+        static Enemy Fresh() { var e = Boss(); e.State = EState.Hunt; return e; }
+        float PopMag(BossView b) => (b.Body[Part.SuperUpperArm].localPosition - b.Body.RestPos[(int)Part.SuperUpperArm]).magnitude;
+
+        // A block from tick 0: the tell for 30 ticks, then the guard up; State leaves Block at endTick.
+        static void BlockAt(Enemy e, int tick, int endTick)
+        {
+            e.State = tick < endTick ? EState.Block : EState.Hunt;
+            e.Guard = tick >= 30 && tick < endTick;
+            e.T = tick < 30 ? HlRoster.BlockTell - tick / 60f : 1f;
+        }
+
+        [Test]
+        public void PopOut_ReachesTwentyHundredthsByTick6()
+        {
+            var e = Fresh(); var b = MakeBoss(e);
+            for (int t = 0; t <= 6; t++) { BlockAt(e, t, 1000); b.Pose(e, t); }
+            Assert.That(PopMag(b), Is.EqualTo(0.20f).Within(0.005f));
+        }
+
+        [Test]
+        public void PopOut_IsFlatThroughTheHold()
+        {
+            var e = Fresh(); var b = MakeBoss(e);
+            for (int t = 0; t <= 100; t++)
+            {
+                BlockAt(e, t, 1000); b.Pose(e, t);
+                if (t >= 6) Assert.That(PopMag(b), Is.EqualTo(0.20f).Within(0.002f), "held, not slid, at tick " + t);
+            }
+            Assert.That(e.Guard, Is.True);
+        }
+
+        [Test]
+        public void PopOut_IsBackUnderSixHundredthsTwentyTicksAfterTheBlock()
+        {
+            var e = Fresh(); var b = MakeBoss(e);
+            for (int t = 0; t <= 100; t++) { BlockAt(e, t, 80); b.Pose(e, t); }
+            Assert.That(e.State, Is.EqualTo(EState.Hunt));
+            Assert.That(PopMag(b), Is.LessThan(0.06f));
+        }
+
+        [Test]
+        public void Hold_IsOneInTheHoldAndZeroAfterTheSettle()
+        {
+            for (int t = 0; t < 15; t++) Assert.That(JuggernautPose.Hold(t, 15, 30), Is.EqualTo(1f), "tick " + t);
+            Assert.That(JuggernautPose.Hold(45, 15, 30), Is.EqualTo(0f).Within(1e-5f));
+            Assert.That(JuggernautPose.Hold(-1, 15, 30), Is.EqualTo(0f));
+            Assert.That(JuggernautPose.Hold(30, 15, 30), Is.EqualTo(0.5f).Within(1e-4f), "halfway down at the middle of the settle");
+        }
+
+        [Test]
+        public void Landing_StartsTheCrouchWhenDroppingEnds()
+        {
+            var e = Fresh(); e.Dropping = true; var b = MakeBoss(e);
+            for (int t = 0; t < 10; t++) b.Pose(e, t);
+            Assert.That(b.PoseMemory.LandTick, Is.EqualTo(JuggernautPose.Never));
+            e.Dropping = false; b.Pose(e, 10);
+            Assert.That(b.PoseMemory.LandTick, Is.EqualTo(10));
+            b.Pose(e, 11);
+            Assert.That(b.LastPose.KneeL, Is.GreaterThan(JuggernautPose.LandKnee * 0.9f), "knees bent on touchdown");
+        }
+
+        const int Base = 100;   // the slam starts at a later tick than the view's first frame, so the state change is seen
+
+        [Test]
+        public void Slam_RaiseIsOneAtTick18AndFlatToTheDrop()
+        {
+            var e = Fresh(); var b = MakeBoss(e); e.State = EState.Slam; e.Ax = 10; e.Az = 10;
+            for (int t = 0; t <= 74; t++)
+            {
+                e.T = 1.3f - t / 60f; b.Pose(e, Base + t);
+                if (t >= 18) Assert.That(b.LastPose.Raise, Is.EqualTo(1f).Within(1e-4f), "tick " + t);
+                else if (t == 9) Assert.That(b.LastPose.Raise, Is.EqualTo(0.5f).Within(0.02f));
+                Assert.That(b.LastPose.Impact, Is.EqualTo(0f).Within(1e-4f), "no impact before the last 4 ticks, tick " + t);
+            }
+        }
+
+        [Test]
+        public void Slam_ImpactRisesOverTheLastFourTicksOfTheTell()
+        {
+            var e = Fresh(); var b = MakeBoss(e); e.State = EState.Slam;
+            for (int t = 0; t <= 77; t++)
+            {
+                e.T = 1.3f - t / 60f; b.Pose(e, Base + t);
+                if (t == 76) Assert.That(b.LastPose.Impact, Is.EqualTo(1f - 2f / 4f).Within(0.02f));
+                if (t == 77) Assert.That(b.LastPose.Impact, Is.EqualTo(1f - 1f / 4f).Within(0.02f));
+            }
+        }
+
+        [Test]
+        public void Slam_ImpactPoseHoldsTwentyFourTicksThenIsGoneBy69()
+        {
+            var e = Fresh(); var b = MakeBoss(e); e.State = EState.Slam;
+            for (int t = 0; t <= 77; t++) { e.T = 1.3f - t / 60f; b.Pose(e, Base + t); }
+            e.State = EState.Recover; e.T = 1f;
+            for (int k = 0; k <= 69; k++)
+            {
+                b.Pose(e, Base + 78 + k);
+                if (k < 24) Assert.That(b.LastPose.Impact, Is.EqualTo(1f).Within(1e-4f), "hold, k " + k);
+            }
+            Assert.That(b.LastPose.Impact, Is.EqualTo(0f).Within(1e-4f));
+        }
+
+        [Test]
+        public void BossReds_AreGovernmentRed_NeverPink()
+        {
+            Assert.That(Hardlight.Runtime.Feel.HlPalette.IsGovernmentRed(TripoKit.BossRed), Is.True, "ricochet set");
+            Assert.That(Hardlight.Runtime.Feel.HlPalette.IsGovernmentRed(Hardlight.Runtime.Feel.HlPalette.GovRedDeep), Is.True, "plates");
+            Color.RGBToHSV(TripoKit.BossRed, out float h, out _, out _);
+            Color.RGBToHSV(Hardlight.Runtime.Feel.HlPalette.Hex("e0283c"), out float h0, out _, out _);
+            Assert.That(Mathf.Abs(h - h0) * 360f, Is.LessThan(8f), "hue within 8 degrees of #e0283c");
+        }
+
+        [Test]
+        public void BossGrade_DarkAndMidStopsAreGunmetal_AndKeepsTheBakedRed()
+        {
+            var lp = TripoKit.LookProfile.Boss;
+            foreach (var c in new[] { lp.GradeDark, lp.GradeMid }) Assert.That(c.r, Is.LessThan(c.g + 0.1f), "gunmetal, not red: " + c);
+            Assert.That(lp.GradeKeep, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void SlamLineAndSniperLaser_StayGovernmentRed_AtALowGlow()
+        {
+            Assert.That(Hardlight.Runtime.Feel.HlPalette.IsGovernmentRed(RosterLook.LineColour), Is.True);
+            Assert.That(Hardlight.Runtime.Feel.HlPalette.IsGovernmentRed(RosterLook.Laser), Is.True);
+            Assert.That(RosterLook.LineGlow, Is.LessThanOrEqualTo(0.9f), "2.2 tonemapped to pink in the captures");
+            var lr = RosterLook.Line(parent, "t", 0.5f);
+            Assert.That(lr.sharedMaterial, Is.Not.Null);
+        }
+
+        [Test]
+        public void Boss_HasNoWalkerTellBall_WhileTheTripoBodyShows()
+        {
+            var e = Fresh(); var b = MakeBoss(e);
+            var tell = b.GetComponent<EnemyView>().TellPivot;
+            tell.gameObject.SetActive(true);
+            e.State = EState.Tell; b.Animate(0.02f, 0f);
+            Assert.That(tell.gameObject.activeSelf, Is.False);
+        }
+
+        [Test]
+        public void TwoRigs_FedTheSameSnapshotsPoseIdentically()
+        {
+            var e = Fresh(); var a = MakeBoss(e); var c = MakeBoss(e);
+            for (int t = 0; t < 400; t++)
+            {
+                e.Z += 2.18f / 60f; e.State = t < 150 ? EState.Hunt : t < 200 ? EState.Slam : EState.Recover; e.T = 1.3f - (t - 150) / 60f;
+                a.Pose(e, t); c.Pose(e, t);
+            }
+            var pa = a.LastPose; var pc = c.LastPose;
+            Assert.That(pa.Lean, Is.EqualTo(pc.Lean)); Assert.That(pa.Shoulder, Is.EqualTo(pc.Shoulder)); Assert.That(pa.HipL, Is.EqualTo(pc.HipL));
+            Assert.That(pa.Pop, Is.EqualTo(pc.Pop)); Assert.That(pa.Impact, Is.EqualTo(pc.Impact));
+            foreach (Part p in System.Enum.GetValues(typeof(Part)))
+                Assert.That(a.Body[p].localRotation, Is.EqualTo(c.Body[p].localRotation), p.ToString());
+        }
+
+        // Walks the boss at a speed for 900 ticks and calls back each tick after 240 with the world positions (the body is posed in place, so
+        // the ground it covers is added along its travel axis Z).
+        delegate void Sample(int tick, JuggernautBody j, Enemy e, float u);
+        void Walk(float speed, Sample each)
+        {
+            var e = Fresh(); var b = MakeBoss(e); var j = b.Body;
+            for (int t = 0; t < 900; t++)
+            {
+                e.Z += speed / 60f; b.Pose(e, t);
+                if (t >= 240) each(t, j, e, JuggernautPose.Phase(e, b.PoseMemory));
+            }
+        }
+
+        [TestCase(1.0f), TestCase(2.18f), TestCase(3.0f)]
+        public void Lope_KnuckleSlidesUnder105PercentOfTheStrideDuringAPlant(float speed)
+        {
+            float worst = 0f, startZ = 0f; bool inPlant = false;
+            Walk(speed, (t, j, e, u) =>
+            {
+                float z = j.Fist().z + e.Z;
+                if (u < 1f / 3f) { if (!inPlant) { inPlant = true; startZ = z; } worst = Mathf.Max(worst, Mathf.Abs(z - startZ)); } else inPlant = false;
+            });
+            Assert.That(worst, Is.LessThan(0.105f * JuggernautPose.StrideFor(HlRoster.BossHeight)), $"{worst:0.00} m at {speed} m/s");
+        }
+
+        [TestCase(1.0f), TestCase(2.18f), TestCase(3.0f)]
+        public void Lope_EachSoleSlidesUnderHalfAMetreDuringItsStance(float speed)
+        {
+            var sole = new Vector3(-0.0736f, -0.3f, -0.1663f);
+            float worstL = 0f, worstR = 0f, startL = 0f, startR = 0f; bool inL = false, inR = false;
+            Walk(speed, (t, j, e, u) =>
+            {
+                float ur = u + 0.5f; if (ur >= 1f) ur -= 1f;
+                float zl = j[Part.ShinL].Find("seat").TransformPoint(sole).z + e.Z, zr = j[Part.ShinR].Find("seat").TransformPoint(sole).z + e.Z;
+                if (u < 0.79f) { if (!inL) { inL = true; startL = zl; } worstL = Mathf.Max(worstL, Mathf.Abs(zl - startL)); } else inL = false;
+                if (ur < 0.79f) { if (!inR) { inR = true; startR = zr; } worstR = Mathf.Max(worstR, Mathf.Abs(zr - startR)); } else inR = false;
+            });
+            Assert.That(worstL, Is.LessThan(0.5f), $"left {worstL:0.00} m at {speed} m/s"); Assert.That(worstR, Is.LessThan(0.5f), $"right {worstR:0.00} m at {speed} m/s");
+        }
+
+        // Every state poses within the rig's bend ranges (UNITY-HANDOFF "Super arm bend range"; juggernaut.rig.json).
+        // hipMin: the rig note says -15. The running lope swings the rear hip back to about -25 at 2.18 m/s (tech-artist's pose, flagged on BOARD), so
+        // the running states are held to -30 until that is retuned; every other state is held to the note.
+        static void InRange(JuggernautPose.Pose p, string what, float hipMin)
+        {
+            Assert.That(p.Shoulder.x, Is.InRange(-200f, 40f), what + " shoulder");
+            Assert.That(p.Elbow.x, Is.InRange(-20f, 60f), what + " elbow");
+            Assert.That(p.KneeL, Is.InRange(0f, 45f), what + " knee L"); Assert.That(p.KneeR, Is.InRange(0f, 45f), what + " knee R");
+            Assert.That(p.HipL, Is.InRange(hipMin, 50f), what + " hip L"); Assert.That(p.HipR, Is.InRange(hipMin, 50f), what + " hip R");
+        }
+
+        [TestCase("idle"), TestCase("lope"), TestCase("land"), TestCase("blockTell"), TestCase("blockHold"), TestCase("ricochet"), TestCase("slamTell"),
+         TestCase("slamImpact"), TestCase("coreOpen"), TestCase("stagger"), TestCase("charge"), TestCase("roar"), TestCase("recover")]
+        public void EveryState_PosesWithinTheRigsBendRanges(string state)
+        {
+            var e = Fresh(); var b = MakeBoss(e);
+            for (int t = 0; t < 300; t++)
+            {
+                e.Dropping = state == "land" && t < 20;
+                e.Z += (state == "lope" || state == "charge" ? 2.18f : 0f) / 60f;
+                e.State = state switch { "blockTell" or "blockHold" or "ricochet" => EState.Block, "slamTell" or "slamImpact" => EState.Slam, "charge" => EState.Charge, "roar" => EState.Roar, "recover" => EState.Recover, _ => EState.Hunt };
+                e.Guard = state == "blockHold" || state == "ricochet"; e.Ricochet = state == "ricochet";
+                e.Weak = state == "coreOpen" ? 2f : 0f; e.Stag = state == "stagger" ? 1f : 0f;
+                e.T = state == "slamTell" ? 1.3f - t / 60f : state == "slamImpact" ? 1.3f - t / 60f : 1f;
+                b.Pose(e, t); InRange(b.LastPose, state + " tick " + t, state == "lope" || state == "charge" ? -30f : -15f);
+            }
         }
 
         [Test]

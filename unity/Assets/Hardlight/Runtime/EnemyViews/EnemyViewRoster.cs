@@ -19,7 +19,7 @@ namespace Hardlight.Runtime
         internal Transform PrimRoot => primRoot;
         // The walker's tell ball (Render shows it in Tell and Charge): the boss hides it while its Tripo body shows (plan item 8, until
         // the ActorViews.cs change request lands).
-        internal Transform TellPivot => tell;
+        public Transform TellPivot => tell;
 
         void BuildRoster(Enemy e)
         {
@@ -40,11 +40,13 @@ namespace Hardlight.Runtime
     }
 
     // Colours shared by the roster bodies: government red, the hazard band, the red laser.
-    static class RosterLook
+    public static class RosterLook
     {
         public static readonly Color Hazard = PInk.Hex("ffc21a");
         public static readonly Color Gunmetal = PInk.Hex("3a3d4d");
         public static readonly Color Laser = new Color(1f, 0.16f, 0.2f);
+        public const float LineGlow = 0.8f;        // 2.2 tonemapped to pink in captures; 0.8 stays government red
+        public static readonly Color LineColour = new Color(1f, 0.1f, 0.14f);
 
         // A world-space line that glows red; used for the sniper's laser and the boss's slam line.
         public static LineRenderer Line(Transform parent, string name, float width, int points = 2, bool loop = false)
@@ -52,7 +54,7 @@ namespace Hardlight.Runtime
             var lr = new GameObject(name).AddComponent<LineRenderer>();
             lr.transform.SetParent(parent, false);
             lr.useWorldSpace = true; lr.loop = loop; lr.positionCount = points; lr.widthMultiplier = width;
-            lr.sharedMaterial = PInk.Glow(new Color(1f, 0.1f, 0.14f), 2.2f, Feel.HlPalette.GovGlow);   // a deep red, not a white-hot pink
+            lr.sharedMaterial = PInk.Glow(new Color(1f, 0.1f, 0.14f), LineGlow, Feel.HlPalette.GovGlow);   // a deep red, not a white-hot pink
             lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             lr.gameObject.SetActive(false);
             return lr;

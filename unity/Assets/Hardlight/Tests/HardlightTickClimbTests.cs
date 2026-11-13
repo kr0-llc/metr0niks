@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using Hardlight.Sim;
 using Metr0niks.Core;
+using Hardlight.Runtime;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Hardlight.Tests
 {
@@ -14,6 +16,21 @@ namespace Hardlight.Tests
     {
         const int Hz = 60;
         const int Half = 45;   // the arena is 2 x Half + 1 cells across
+
+        // View half (H3 plan items 9 and 10): the tick's views are built under a scratch parent, TripoKit on.
+        bool tripoBefore; Transform viewParent;
+        [SetUp] public void ViewBefore() { tripoBefore = TripoKit.Enabled; TripoKit.Set(true); viewParent = new GameObject("tick views").transform; }
+        [TearDown]
+        public void ViewAfter()
+        {
+            foreach (var t in viewParent.GetComponentsInChildren<TickView>(true)) TripoKit.Unregister(t);
+            foreach (var v in viewParent.GetComponentsInChildren<EnemyView>(true)) TripoKit.Unregister(v);
+            UnityEngine.Object.DestroyImmediate(viewParent.gameObject);
+            TripoKit.Set(tripoBefore);
+        }
+
+        TickView ViewOf(Enemy e) { var v = EnemyView.Make(viewParent, e); v.Capture(e); var tv = v.GetComponent<TickView>(); tv.Animate(0.02f, 0f); return tv; }
+        static Enemy Loose() => new Enemy { Id = 8, Kind = EnemyKind.Tick, R = HlRoster.TickRadius, H = HlRoster.TickHeight };
 
         static Raid Quiet() => new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1);
         static PilotInput Stand(Mech m) { Raid.Forward(m.Aim, out float fx, out float fz); return PilotInput.Make(0, 0, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, 0); }
@@ -245,6 +262,87 @@ namespace Hardlight.Tests
                 Assert.AreEqual(ra.StateHash(), rb.StateHash(), $"tick {i}");
             }
             Assert.IsTrue(climbed);
+        }
+
+        [Test]
+        public void TickHullAndLegs_CarryTheEnemyLayer_ForTheThinLine()
+        {
+            var t = ViewOf(Loose());
+            Assert.That(t.Hull.GetComponent<Renderer>().renderingLayerMask & Hardlight.Runtime.Feel.HlLook.EnemyLayer, Is.Not.Zero, "hull");
+            for (int i = 0; i < TickView.LegCount; i++)
+                Assert.That(t.Leg(i).GetComponentInChildren<Renderer>().renderingLayerMask & Hardlight.Runtime.Feel.HlLook.EnemyLayer, Is.Not.Zero, "leg " + i);
+        }
+
+        [Test]
+        public void TickStanding_IsAboutTwoPointTwoMetresTall()
+        {
+            var t = ViewOf(Loose());
+            var bb = t.Hull.GetComponent<Renderer>().bounds;
+            foreach (var r in t.GetComponentsInChildren<MeshRenderer>(false)) bb.Encapsulate(r.bounds);
+            Assert.That(bb.size.y, Is.EqualTo(2.2f).Within(0.1f), $"{bb.size.y:0.00} m, min y {bb.min.y:0.00}");
+        }
+
+        [Test]
+        public void TickStepRate_NeverPassesEightAStep_AtTheRunSpeed()
+        {
+            var e = Loose(); var t = ViewOf(e); e.Vx = HlRoster.TickSpeed;
+            float prev = t.StepPhase, worst = 0f;
+            for (int i = 0; i < 120; i++) { t.Animate(1f / 60f, i / 60f); worst = Mathf.Max(worst, (t.StepPhase - prev) * 60f); prev = t.StepPhase; }
+            Assert.That(worst, Is.LessThanOrEqualTo(TickGait.StepRateCap + 1e-3f));
+            Assert.That(worst, Is.GreaterThan(TickGait.StepRateCap - 0.1f), "and it does run at the cap");
+        }
+
+        [Test]
+        public void TickStepRate_FollowsTheDistanceBelowTheCap()
+        {
+            var e = Loose(); var t = ViewOf(e); e.Vx = 2f;
+            for (int i = 0; i < 60; i++) t.Animate(1f / 60f, i / 60f);
+            Assert.That(t.StepPhase, Is.EqualTo(2f / TickGait.StrideM).Within(0.05f), "steps in a second at 2 m/s");
+        }
+
+        [Test]
+        public void TickLeg_IsPlantedFortyPercentOfTheStep_EachTripodHalfAStepApart()
+        {
+            int n = 1000, planted = 0, both = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float g = i / (float)n;
+                if (TickGait.Planted(TickGait.LegPhase(g, 0))) planted++;
+                if (TickGait.Planted(TickGait.LegPhase(g, 0)) && TickGait.Planted(TickGait.LegPhase(g, 1))) both++;
+                Assert.That(TickGait.LegPhase(g, 3), Is.EqualTo(TickGait.LegPhase(g, 0)), "tripod A: 0, 3, 4");
+                Assert.That(TickGait.LegPhase(g, 2), Is.EqualTo(TickGait.LegPhase(g, 1)), "tripod B: 1, 2, 5");
+            }
+            Assert.That(planted / (float)n, Is.EqualTo(0.4f).Within(0.01f));
+            Assert.That(both, Is.EqualTo(0), "the tripods plant in turn, never together, so one is always down");
+        }
+
+        [Test]
+        public void TickBobAndPitch_AreTheTunedNumbers()
+        {
+            Assert.That(TickGait.BobM, Is.EqualTo(0.12f)); Assert.That(TickGait.PitchDeg, Is.EqualTo(4f));
+            Assert.That(TickGait.BobAt(0.25f), Is.EqualTo(0.12f).Within(1e-4f), "peak of the bob");
+        }
+
+        [Test]
+        public void TickLegs_SwapToTheLodMeshPast25Metres()
+        {
+            Assert.That(TickGait.FarLodAt(24.9f), Is.False); Assert.That(TickGait.FarLodAt(25.1f), Is.True);
+            var t = ViewOf(Loose()); t.SetFarLod(true);
+            Assert.That(t.FarLod, Is.True);
+            Assert.That(t.Leg(0).GetComponentInChildren<MeshFilter>().sharedMesh, Is.EqualTo(TripoKit.Get(TripoPart.TickLegLod1).Mesh));
+            t.SetFarLod(false);
+            Assert.That(t.Leg(0).GetComponentInChildren<MeshFilter>().sharedMesh, Is.EqualTo(TripoKit.Get(TripoPart.TickLeg).Mesh));
+        }
+
+        [Test]
+        public void TickView_StillReportsClimbingAndTheFaceNormal_OnAWall()
+        {
+            var t = Climbing(out var r, out _);
+            var tv = ViewOf(t);
+            tv.Animate(0.02f, 0f);
+            Assert.That(tv.Climbing, Is.True);
+            Assert.That(tv.SurfaceNormal, Is.EqualTo(new Vector3(t.Nx, 0, t.Nz)));
+            Assert.That(t.Nx, Is.EqualTo(1));
         }
     }
 }
