@@ -132,7 +132,7 @@ namespace Hardlight.Runtime
             Cyl(head, new Vector3(0, 0.13f, 0.2f), 0.17f, 0.04f, black, new Vector3(90, 0, 0));              // eye socket
             Ball(head, new Vector3(0, 0.13f, 0.23f), Vector3.one * 0.13f, lens);                               // three big red eyes
             foreach (var s in new[] { -1, 1 }) Ball(head, new Vector3(s * 0.24f, 0.12f, 0.17f), Vector3.one * 0.11f, lens);
-            lamp = PInk.Pivot(head, "lamp", new Vector3(0, 0.43f, -0.42f));                                         // a slow red pulse on the crest so it can be found (a bone: Pose scales it)
+            lamp = PInk.Pivot(head, "lamp", new Vector3(0, 0.43f, -0.42f));                                         // a slow red pulse on the crest so it can be found (a pivot: Pose scales it)
             Ball(lamp, Vector3.zero, Vector3.one * LampSize, eye);
 
             // the rifle: grip at the pivot, +Z forward; stock, receiver with its red light, scope, twin barrels, muzzle
@@ -265,26 +265,45 @@ namespace Hardlight.Runtime
         }
     }
 
-    // The sniper's ~54 primitives, combined once per run into one skinned mesh: a submesh per material, one bone per rigid pivot (14: two
-    // thighs, shins, feet, upper arms and forearms, hips, head, gun, lamp), every vertex weighted 1.0 to its nearest pivot. The mesh is in the
-    // figure's own (root) space, so it is the same for every sniper whatever its height; the bone poses (SniperPose, Pose) are unchanged.
-    // A sniper then draws as 1 skinned renderer (plus the beam and ring lines) in place of 99 mesh renderers.
+    // The sniper's ~54 primitives, combined once per run into one static mesh per rigid pivot (14: two thighs, shins, feet, upper arms and
+    // forearms, hips, head, gun, lamp), a submesh per material, each in its pivot's own space and shown by one MeshRenderer on a child of that
+    // pivot, so Pose, Legs, Arms and the lamp's pulse move them exactly as they moved the primitives. The meshes are the same for every sniper
+    // whatever its height (the figure's own units), so they are built once and shared. A sniper then draws as 14 mesh renderers (plus the beam,
+    // ring and mark lines) in place of 99. (A single skinned mesh was tried first: it cost more per sniper on this player, CPU skinning of
+    // ~12k vertices a sniper; see tuning-runs/2026-11-13-mob-perf/README.md.)
     public static class SniperBake
     {
         public const int BoneCount = 14;
-        public static int Bakes;                    // meshes built this run (a test reads it)
-        static Mesh mesh; static Material[] mats;
-        public static Mesh Mesh => mesh;
-        public static bool Ready => mesh != null && mats != null && System.Array.TrueForAll(mats, m => m != null);
+        public static int Bakes;                    // bake runs this run (a test reads it)
+        static Mesh[] meshes; static Material[][] mats;
+        public static Mesh MeshOf(int bone) => meshes?[bone];
+        public static bool Ready
+        {
+            get
+            {
+                if (meshes == null) return false;
+                for (int i = 0; i < meshes.Length; i++)
+                {
+                    if (meshes[i] == null && mats[i] != null) return false;
+                    if (mats[i] != null) foreach (var m in mats[i]) if (m == null) return false;
+                }
+                return true;
+            }
+        }
 
-        public static SkinnedMeshRenderer Skin(Transform root, Transform[] bones)
+        /// Mounts each pivot's mesh on a child of the pivot (bones in the order of BoneCount); bakes first if no sniper has yet.
+        public static void Skin(Transform root, Transform[] bones)
         {
             if (!Ready) Bake(root, bones);
-            var smr = root.gameObject.AddComponent<SkinnedMeshRenderer>();
-            smr.sharedMesh = mesh; smr.sharedMaterials = mats; smr.bones = bones; smr.rootBone = root;
-            smr.localBounds = new Bounds(new Vector3(0f, 1.8f, 0.3f), new Vector3(5.2f, 5.2f, 6.4f));   // the rig's reach with the rifle up and a leap's stretch
-            smr.updateWhenOffscreen = false; smr.shadowCastingMode = ShadowCastingMode.On; smr.receiveShadows = true;
-            return smr;
+            for (int i = 0; i < bones.Length; i++)
+            {
+                if (meshes[i] == null) continue;
+                var go = new GameObject("baked");
+                go.transform.SetParent(bones[i], false);
+                go.AddComponent<MeshFilter>().sharedMesh = meshes[i];
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterials = mats[i]; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;
+            }
         }
 
         static void Bake(Transform root, Transform[] bones)
@@ -293,41 +312,38 @@ namespace Hardlight.Runtime
             if (filters.Length == 0) throw new System.InvalidOperationException("SniperBake: no primitives to bake");
             var index = new Dictionary<Transform, int>();
             for (int i = 0; i < bones.Length; i++) index[bones[i]] = i;
-            var order = new List<Material>(); var tris = new List<List<int>>();
-            var pos = new List<Vector3>(); var nrm = new List<Vector3>(); var uv = new List<Vector2>(); var bw = new List<BoneWeight>();
-            var toRoot = root.worldToLocalMatrix;
+            var order = new List<Material>[bones.Length]; var tris = new List<List<int>>[bones.Length];
+            var pos = new List<Vector3>[bones.Length]; var nrm = new List<Vector3>[bones.Length]; var uv = new List<Vector2>[bones.Length];
+            for (int i = 0; i < bones.Length; i++) { order[i] = new List<Material>(); tris[i] = new List<List<int>>(); pos[i] = new List<Vector3>(); nrm[i] = new List<Vector3>(); uv[i] = new List<Vector2>(); }
             foreach (var mf in filters)
             {
                 var mr = mf.GetComponent<MeshRenderer>(); var src = mf.sharedMesh;
                 if (mr == null || src == null) continue;
-                int bone = -1;
-                for (var t = mf.transform.parent; t != null && bone < 0; t = t.parent) if (index.TryGetValue(t, out int bi)) bone = bi;
-                if (bone < 0) bone = 10;                                   // hips: anything left on the root
-                var m = toRoot * mf.transform.localToWorldMatrix; var nm = m.inverse.transpose;
-                int sub = order.IndexOf(mr.sharedMaterial);
-                if (sub < 0) { order.Add(mr.sharedMaterial); tris.Add(new List<int>()); sub = order.Count - 1; }
-                int at = pos.Count;
+                int b = -1;
+                for (var t = mf.transform.parent; t != null && b < 0; t = t.parent) if (index.TryGetValue(t, out int bi)) b = bi;
+                if (b < 0) b = 10;                                         // hips: anything left on the root
+                var m = bones[b].worldToLocalMatrix * mf.transform.localToWorldMatrix; var nm = m.inverse.transpose;
+                int sub = order[b].IndexOf(mr.sharedMaterial);
+                if (sub < 0) { order[b].Add(mr.sharedMaterial); tris[b].Add(new List<int>()); sub = order[b].Count - 1; }
+                int at = pos[b].Count;
                 var sv = src.vertices; var sn = src.normals; var su = src.uv;
-                for (int v = 0; v < sv.Length; v++)
-                {
-                    pos.Add(m.MultiplyPoint3x4(sv[v])); nrm.Add(nm.MultiplyVector(sn[v]).normalized); uv.Add(su.Length > v ? su[v] : Vector2.zero);
-                    bw.Add(new BoneWeight { boneIndex0 = bone, weight0 = 1f });
-                }
-                foreach (int t in src.triangles) tris[sub].Add(at + t);
+                for (int v = 0; v < sv.Length; v++) { pos[b].Add(m.MultiplyPoint3x4(sv[v])); nrm[b].Add(nm.MultiplyVector(sn[v]).normalized); uv[b].Add(su.Length > v ? su[v] : Vector2.zero); }
+                foreach (int t in src.triangles) tris[b][sub].Add(at + t);
             }
-            var bind = new Matrix4x4[bones.Length];
-            for (int i = 0; i < bones.Length; i++) bind[i] = bones[i].worldToLocalMatrix * root.localToWorldMatrix;
-            var nmesh = new Mesh { name = "sniper bake" };
-            if (pos.Count > 65000) nmesh.indexFormat = IndexFormat.UInt32;
-            nmesh.SetVertices(pos); nmesh.SetNormals(nrm); nmesh.SetUVs(0, uv);
-            nmesh.subMeshCount = order.Count;
-            for (int i = 0; i < order.Count; i++) nmesh.SetTriangles(tris[i], i);
-            nmesh.boneWeights = bw.ToArray(); nmesh.bindposes = bind;
-            nmesh.RecalculateBounds();
-            nmesh.hideFlags |= HideFlags.DontUnloadUnusedAsset;
-            // the primitives are gone: the pivots stay, so Pose, Legs, Arms and the lamp's pulse are untouched
+            var nm2 = new Mesh[bones.Length]; var nmat = new Material[bones.Length][];
+            for (int b = 0; b < bones.Length; b++)
+            {
+                if (pos[b].Count == 0) continue;
+                var mesh = new Mesh { name = "sniper bake " + bones[b].name };
+                mesh.SetVertices(pos[b]); mesh.SetNormals(nrm[b]); mesh.SetUVs(0, uv[b]);
+                mesh.subMeshCount = order[b].Count;
+                for (int i = 0; i < order[b].Count; i++) mesh.SetTriangles(tris[b][i], i);
+                mesh.RecalculateBounds(); mesh.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+                nm2[b] = mesh; nmat[b] = order[b].ToArray();
+            }
+            // the primitives are gone: the pivots stay
             foreach (var mf in filters) { if (Application.isPlaying) Object.Destroy(mf.gameObject); else Object.DestroyImmediate(mf.gameObject); }
-            mesh = nmesh; mats = order.ToArray(); Bakes++;
+            meshes = nm2; mats = nmat; Bakes++;
         }
     }
 

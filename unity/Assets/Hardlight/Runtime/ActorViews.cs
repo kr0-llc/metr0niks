@@ -30,6 +30,7 @@ namespace Hardlight.Runtime
         readonly EnemyViewPool pool = new EnemyViewPool();
         readonly HashSet<int> liveIds = new HashSet<int>(); readonly List<int> goneIds = new List<int>();
         public EnemyViewPool Pool => pool;
+        public const int BuildsPerCapture = 6;   // views built from scratch per sim tick: 200 landing at once spread over ~0.5 s instead of one hitch
         public static int CaptureScans;     // views checked against the live-id set by Capture (a test reads it: one per view, never one per enemy)
         readonly List<Transform> orbs = new List<Transform>(), scraps = new List<Transform>(), podCrates = new List<Transform>(), podBeams = new List<Transform>();
         Material podRepairMat, podClockMat, podBeamMat; Mesh cyl;
@@ -124,11 +125,17 @@ namespace Hardlight.Runtime
                 var m = raid.Mechs[i]; var v = Mechs[i];
                 v.Prev = v.Cur; v.Cur = new Vector3(m.X, m.Y, m.Z); v.PrevAim = v.CurAim; v.CurAim = m.Aim;
             }
-            liveIds.Clear();
+            liveIds.Clear(); int built = 0;
             foreach (var e in raid.Enemies)
             {
                 liveIds.Add(e.Id);
-                if (!enemies.TryGetValue(e.Id, out var ev) || !ev) { ev = pool.Take(transform, e); enemies[e.Id] = ev; }
+                if (!enemies.TryGetValue(e.Id, out var ev) || !ev)
+                {
+                    // a view that has to be built from scratch counts against the frame's budget; the rest wait for the next tick (they are still dropping in)
+                    if (!pool.Has(e) && built >= BuildsPerCapture) continue;
+                    if (!pool.Has(e)) built++;
+                    ev = pool.Take(transform, e); enemies[e.Id] = ev;
+                }
                 ev.Capture(e); ev.SetCarrier(e, raid.CarrierId > 0 && e.Id == raid.CarrierId && e.Alive);
             }
             // views of enemies the sim has removed: one pass over the views against the set of live ids (it was one pass over the enemies per view)
@@ -286,6 +293,8 @@ namespace Hardlight.Runtime
 
         public static bool Poolable(EnemyKind k) => k == EnemyKind.Walker || k == EnemyKind.Drone || k == EnemyKind.Sniper;
         static (EnemyKind, bool, float, float) Key(Enemy e) => (e.Kind, e.Elite, e.H, e.R);
+
+        public bool Has(Enemy e) => Poolable(e.Kind) && free.TryGetValue(Key(e), out var s) && s.Count > 0;
 
         public EnemyView Take(Transform parent, Enemy e)
         {

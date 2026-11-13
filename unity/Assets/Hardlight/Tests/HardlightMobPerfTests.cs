@@ -240,7 +240,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void CaptureWith300EnemiesChecksEachViewOnceAndPoolsTheOnesThatLeave()
+        public void CaptureWith300EnemiesChecksEachViewOnceSpreadsTheBuildsAndPoolsTheOnesThatLeave()
         {
             var raid = new Raid(4242, 1, true, 4242, null, null, 3);
             var go = new GameObject("actors"); go.transform.SetParent(parent, false);
@@ -249,11 +249,16 @@ namespace Hardlight.Tests
             {
                 actors.Init(raid);
                 for (int i = 0; i < 300; i++) raid.SpawnAt(i % 3 == 0 ? EnemyKind.Drone : EnemyKind.Walker, false, raid.Mechs[0].X + 30f + (i % 30) * 4f, raid.Mechs[0].Z + 30f + (i / 30) * 4f);
-                int before = ActorViews.CaptureScans;
-                actors.Capture();
-                Assert.AreEqual(raid.Enemies.Count, ActorViews.CaptureScans - before, "one check per view, not one pass over the enemies per view");
-                int views = 0; foreach (var _ in actors.EnemyViews) views++;
-                Assert.AreEqual(raid.Enemies.Count, views);
+                int views = 0, captures = 0;
+                while (views < raid.Enemies.Count && captures < 200)
+                {
+                    int before = ActorViews.CaptureScans;
+                    actors.Capture(); captures++;
+                    views = 0; foreach (var _ in actors.EnemyViews) views++;
+                    Assert.AreEqual(views, ActorViews.CaptureScans - before, "one check per view, not one pass over the enemies per view");
+                }
+                Assert.AreEqual(raid.Enemies.Count, views, "every enemy got its view");
+                Assert.Greater(captures, 1, "views built from scratch are spread over several ticks (at most " + ActorViews.BuildsPerCapture + " each)");
                 raid.ClearEnemies();
                 actors.Capture();
                 views = 0; foreach (var _ in actors.EnemyViews) views++;
@@ -311,28 +316,29 @@ namespace Hardlight.Tests
         // ---- 5. the sniper bake
 
         [Test]
-        public void ASniperIsOneSkinnedMeshWithFourteenBonesAndASubmeshPerMaterial()
+        public void ASniperIsFourteenBakedMeshesOnItsPivotsNotFiftyFourPrimitives()
         {
             var v = Make(EnemyKind.Sniper);
-            var skins = v.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-            Assert.AreEqual(1, skins.Length);
-            Assert.AreEqual(0, v.GetComponentsInChildren<MeshRenderer>(true).Length, "no primitive is left");
-            var smr = skins[0];
-            Assert.AreEqual(SniperBake.BoneCount, smr.bones.Length);
-            Assert.AreEqual(smr.sharedMaterials.Length, smr.sharedMesh.subMeshCount, "a submesh per material");
-            Assert.AreEqual(8, smr.sharedMaterials.Length);
-            int renderers = 0; foreach (var r in v.GetComponentsInChildren<Renderer>(true)) if (r.name != "mark") renderers++;
-            Assert.LessOrEqual(renderers, 3, "skin, beam and ring (the mark line aside)");
+            Assert.AreEqual(0, v.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length);
+            var meshes = v.GetComponentsInChildren<MeshRenderer>(true);
+            Assert.AreEqual(SniperBake.BoneCount, meshes.Length, "one per rigid pivot");
+            foreach (var r in meshes)
+            {
+                Assert.AreEqual("baked", r.name);
+                Assert.AreEqual(r.sharedMaterials.Length, r.GetComponent<MeshFilter>().sharedMesh.subMeshCount, "a submesh per material on " + r.transform.parent.name);
+            }
+            int lines = 0; foreach (var r in v.GetComponentsInChildren<LineRenderer>(true)) if (r.name != "mark") lines++;
+            Assert.AreEqual(2, lines, "the beam and the ring");
         }
 
         [Test]
         public void TheBakeIsBuiltOnceAndSharedBySnipers()
         {
-            Make(EnemyKind.Sniper);
+            var a = Make(EnemyKind.Sniper);
             int bakes = SniperBake.Bakes; int meshes = Count<Mesh>();
             var b = Make(EnemyKind.Sniper);
-            Assert.AreEqual(bakes, SniperBake.Bakes); Assert.AreEqual(meshes, Count<Mesh>());
-            Assert.AreSame(SniperBake.Mesh, b.GetComponentInChildren<SkinnedMeshRenderer>(true).sharedMesh);
+            Assert.AreEqual(bakes, SniperBake.Bakes); Assert.AreEqual(meshes, Count<Mesh>(), "no new Mesh for the second sniper");
+            Assert.AreSame(a.GetComponentInChildren<MeshFilter>(true).sharedMesh, b.GetComponentInChildren<MeshFilter>(true).sharedMesh);
         }
 
         [Test]
@@ -347,16 +353,16 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ThePosedBonesStillMoveTheBakedSniper()
+        public void ThePosedPivotsStillMoveTheBakedSniper()
         {
             var v = Make(EnemyKind.Sniper); var sv = v.GetComponent<SniperView>();
-            var smr = v.GetComponentInChildren<SkinnedMeshRenderer>(true);
             sv.Pose();
-            var hips = System.Array.Find(smr.bones, b => b.name == "hips");
+            Transform hips = null; foreach (var t in v.GetComponentsInChildren<Transform>(true)) if (t.name == "hips") hips = t;
             Assert.IsNotNull(hips); Assert.AreEqual(SniperView.HipY, hips.localPosition.y, 0.01f);
+            Assert.Greater(hips.GetComponentsInChildren<MeshRenderer>(true).Length, 1, "the upper body hangs from the hips pivot");
             v.Last.State = EState.Jump; v.Last.Crouch = 0.4f;
-            for (int i = 0; i < 10; i++) { Time.timeScale = 1f; sv.Pose(); }
-            Assert.LessOrEqual(hips.localPosition.y, SniperView.HipY, "the crouch sinks the hips (a bone), as before the bake");
+            for (int i = 0; i < 10; i++) sv.Pose();
+            Assert.LessOrEqual(hips.localPosition.y, SniperView.HipY, "the crouch sinks the hips, as before the bake");
         }
 
         // ---- 6. pacing
