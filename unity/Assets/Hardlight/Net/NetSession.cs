@@ -128,7 +128,7 @@ namespace Hardlight.Netplay
                 if (!m.StartHost()) throw new Exception("could not open port " + port);
                 Transport = new NgoTransport(m); Online = false; hostedLan = true;
                 // one address to share (the most likely LAN one); the rest stay behind the lobby's "more" (UI review 2026-11-13, U3)
-                var addrs = LanAddresses(); var best = BestLan(addrs);
+                var addrs = LanAddresses(); var best = addrs[0];   // ranked: the gateway interface first (round 2)
                 Code = best + ":" + port; OtherLan = addrs.Where(a => a != best).Select(a => a + ":" + port).ToArray();
                 op = Task.CompletedTask; after = null; cancelled = false;
             }
@@ -217,24 +217,58 @@ namespace Hardlight.Netplay
         /// The host's other LAN addresses (with the port), most likely first: shown behind "more" in the lobby, never as the code.
         public string[] OtherLan { get; private set; } = new string[0];
 
-        /// How likely a friend on the same network reaches this IPv4 address (lower is likelier): a home LAN 192.168/16, then 10/8, then
-        /// 172.16/12 with Docker's default 172.17 bridge after the rest of it, then anything else, then link-local 169.254/16.
+        /// One local IPv4 address and the interface it sits on (round 2, review item 6).
+        public struct LanIf { public string Name, Addr; public bool Up, Loopback, Gateway; }
+
+        static readonly string[] VirtualPrefixes = { "docker", "br-", "virbr", "veth", "tailscale", "zt", "tun", "wg", "vmnet", "vboxnet", "lo" };
+        /// A bridge, VPN or container interface: never the address a friend on the same network types.
+        public static bool IsVirtual(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            var n = name.ToLowerInvariant();
+            foreach (var p in VirtualPrefixes) if (n.StartsWith(p)) return true;
+            return false;
+        }
+
+        /// How likely a friend on the same network reaches this IPv4 address by its range alone (lower is likelier): a home LAN 192.168/16
+        /// (but not libvirt's 192.168.122/24), then 10/8, then 172.16/12 (Docker's 172.17 to 172.19 after the rest), then libvirt, Tailscale's
+        /// 100.64/10, link-local and loopback last.
         public static int LanRank(string a)
         {
             if (string.IsNullOrEmpty(a)) return 9;
+            if (a.StartsWith("192.168.122.")) return 5;
             if (a.StartsWith("192.168.")) return 0;
             if (a.StartsWith("10.")) return 1;
-            if (a.StartsWith("172."))
-            {
-                var parts = a.Split('.');
-                if (parts.Length > 1 && int.TryParse(parts[1], out int b) && b >= 16 && b <= 31) return b == 17 ? 3 : 2;
-            }
-            if (a.StartsWith("169.254.")) return 5;
-            if (a.StartsWith("127.")) return 6;
-            return 4;
+            var parts = a.Split('.');
+            int b = parts.Length > 1 && int.TryParse(parts[1], out int v) ? v : -1;
+            if (a.StartsWith("172.") && b >= 16 && b <= 31) return b >= 17 && b <= 19 ? 4 : 2;
+            if (a.StartsWith("100.") && b >= 64 && b <= 127) return 6;
+            if (a.StartsWith("169.254.")) return 7;
+            if (a.StartsWith("127.")) return 8;
+            return 3;
         }
 
-        /// The one address the lobby shows and copies: the best LanRank, the first listed on a tie.
+        /// The interfaces' addresses, likeliest first: up, not loopback, not a virtual name; the one with a default gateway first; then LanRank;
+        /// then the order given. Interfaces that fail the filter come after the rest (a machine with only a VPN still lists something).
+        public static List<string> RankLan(IReadOnlyList<LanIf> ifs)
+        {
+            var order = new List<(int key, int i, string a)>();
+            if (ifs != null)
+                for (int i = 0; i < ifs.Count; i++)
+                {
+                    var f = ifs[i];
+                    if (string.IsNullOrEmpty(f.Addr) || f.Loopback || f.Addr.StartsWith("127.")) continue;
+                    bool good = f.Up && !IsVirtual(f.Name);
+                    int key = (good ? 0 : 100) + (f.Gateway ? 0 : 10) + LanRank(f.Addr);
+                    order.Add((key, i, f.Addr));
+                }
+            order.Sort((x, y) => x.key != y.key ? x.key.CompareTo(y.key) : x.i.CompareTo(y.i));
+            var list = new List<string>();
+            foreach (var o in order) if (!list.Contains(o.a)) list.Add(o.a);
+            return list;
+        }
+
+        /// The one address the lobby shows and copies: the head of the ranked list.
         public static string BestLan(IReadOnlyList<string> addrs)
         {
             string best = null; int rank = int.MaxValue;
@@ -242,15 +276,39 @@ namespace Hardlight.Netplay
             return best ?? "127.0.0.1";
         }
 
-        public static List<string> LanAddresses()
+        /// This machine's interfaces as LanIf rows (System.Net.NetworkInformation); empty when the platform refuses.
+        public static List<LanIf> LocalInterfaces()
         {
-            var list = new List<string>();
+            var rows = new List<LanIf>();
             try
             {
-                foreach (var a in Dns.GetHostAddresses(Dns.GetHostName()))
-                    if (a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a)) list.Add(a.ToString());
+                foreach (var ni in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    var props = ni.GetIPProperties(); bool gw = false;
+                    foreach (var g in props.GatewayAddresses) if (g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any)) gw = true;
+                    foreach (var u in props.UnicastAddresses)
+                        if (u.Address.AddressFamily == AddressFamily.InterNetwork)
+                            rows.Add(new LanIf { Name = ni.Name, Addr = u.Address.ToString(), Up = ni.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up,
+                                Loopback = ni.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Loopback, Gateway = gw });
+                }
             }
             catch (Exception) { }
+            return rows;
+        }
+
+        public static List<string> LanAddresses()
+        {
+            var list = RankLan(LocalInterfaces());
+            if (list.Count == 0)
+            {
+                try
+                {
+                    foreach (var a in Dns.GetHostAddresses(Dns.GetHostName()))
+                        if (a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a)) list.Add(a.ToString());
+                }
+                catch (Exception) { }
+                list.Sort((x, y) => LanRank(x).CompareTo(LanRank(y)));
+            }
             if (list.Count == 0) list.Add("127.0.0.1");
             return list;
         }
