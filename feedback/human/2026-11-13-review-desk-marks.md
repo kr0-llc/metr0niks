@@ -38,3 +38,5 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | text-2026-11-11-workstream-i--lore-entry-juggernaut-9 | 2026-11-11-workstream-i · lore_entry.juggernaut.9 | accept |  |  | 2026-11-13T03:00:52.453Z |
 | text-2026-11-11-workstream-i | 2026-11-11-workstream-i | change |  |  | 2026-11-13T03:03:16.106Z |
 | dec-gdd-d105 | GDD-D105 (2026-11-13) | accept #hardlight #boss |  |  | 2026-11-13T04:49:47.312Z |
+| art-asset-048 | ASSET-048 Juggernaut (boss) Tripo part meshes | fix |  | the parts and style are looking good. however, the parts don't really line up. the shoulder sockets should be attached to upper arm. think pivot and socket joints. assembled the juggernaut parts don't quite fit into each other. use critic to review the joints between the parts. | 2026-11-13T08:18:45.334Z |
+| art-asset-049 | ASSET-049 Tick drone (spider bot) Tripo meshes | keep |  |  | 2026-11-13T08:19:04.291Z |

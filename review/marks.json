@@ -2457,6 +2457,24 @@
       "at": "2026-11-13T04:49:47.312Z",
       "done": true,
       "done_note": "Accepted row; folded into design/gdd.md (Juggernaut row, Boss placement); lore entry updated. Build handed to the lead thread."
+    },
+    "art-asset-048": {
+      "mark": "fix",
+      "note": "the parts and style are looking good. however, the parts don't really line up. the shoulder sockets should be attached to upper arm. think pivot and socket joints. assembled the juggernaut parts don't quite fit into each other. use critic to review the joints between the parts.",
+      "keep": [],
+      "submission": "sub-20261113081912-743",
+      "rev": "1f4d7914",
+      "at": "2026-11-13T08:18:45.334Z",
+      "done": false
+    },
+    "art-asset-049": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261113081912-743",
+      "rev": "55497591",
+      "at": "2026-11-13T08:19:04.291Z",
+      "done": false
     }
   }
 }
