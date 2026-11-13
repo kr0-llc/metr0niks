@@ -497,6 +497,65 @@ namespace Hardlight.Tests
             Assert.AreEqual(4, legs);
         }
 
+        // ---- ambience merge: the shared and pooled Tripo materials stay on the grade sets
+
+        static Material TripoMat(EnemyView v, string part) { foreach (var m in v.OwnedMaterials) if (m != null && m.name == "tripo " + part) return m; return null; }
+        static bool Near(Color a, Color b) => Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) < 0.01f;
+
+        [Test]
+        public void APrewarmedPooledWalkerIsRegradedByAStateSkinToggle()
+        {
+            Assume.That(TripoKit.Available(TripoPart.WalkerBody));
+            Hardlight.Runtime.Dressing.LookProfile.SetAll(true);
+            try
+            {
+                TripoKit.ResetGrade(); EnemyView.ResetShared();      // what ActorViews.Init does at a raid start
+                var pool = new EnemyViewPool(); var t = Of(EnemyKind.Walker, 0);
+                pool.Warm(parent, t, 2);
+                var v = pool.Take(parent, Of(EnemyKind.Walker, 9));
+                var hull = TripoMat(v, "walker-body"); Assert.IsNotNull(hull);
+                Assert.Greater(TripoKit.GradedCount, 0, "the shared hull material is on the graded set after a reset");
+                Assert.IsTrue(Near(hull.GetColor("_GradeDark"), TripoKit.GovGrade[0]), "State skin ramp");
+                Hardlight.Runtime.Dressing.LookProfile.SetAll(false); TripoKit.RegradeGov();
+                Assert.IsTrue(Near(hull.GetColor("_GradeDark"), TripoKit.GovGradeOld[0]), "the old ramp after the toggle reached the pooled walker's shared material");
+                Hardlight.Runtime.Dressing.LookProfile.SetAll(true); TripoKit.RegradeGov();
+                Assert.IsTrue(Near(hull.GetColor("_GradeDark"), TripoKit.GovGrade[0]));
+            }
+            finally { Hardlight.Runtime.Dressing.LookProfile.SetAll(true); TripoKit.ResetGrade(); EnemyView.ResetShared(); }
+        }
+
+        [Test]
+        public void APooledEliteKeepsItsEliteGradeAfterARegrade()
+        {
+            Assume.That(TripoKit.Available(TripoPart.WalkerBody));
+            Hardlight.Runtime.Dressing.LookProfile.SetAll(true);
+            try
+            {
+                TripoKit.ResetGrade(); EnemyView.ResetShared();
+                var pool = new EnemyViewPool(); var t = Of(EnemyKind.Walker, 0, true);
+                pool.Warm(parent, t, 1);
+                var v = pool.Take(parent, Of(EnemyKind.Walker, 9, true));
+                var hull = TripoMat(v, "walker-body"); Assert.IsNotNull(hull);
+                Assert.IsTrue(Near(hull.GetColor("_GradeDark"), EliteSkin.Grade[0]), "Elite grade");
+                Hardlight.Runtime.Dressing.LookProfile.SetAll(false); TripoKit.RegradeGov();
+                Assert.IsTrue(Near(hull.GetColor("_GradeDark"), EliteSkin.Grade[0]), "still Elite after the regrade");
+                var plain = Make(EnemyKind.Walker);
+                Assert.IsFalse(Near(TripoMat(plain, "walker-body").GetColor("_GradeDark"), EliteSkin.Grade[0]), "a plain walker is not Elite");
+            }
+            finally { Hardlight.Runtime.Dressing.LookProfile.SetAll(true); TripoKit.ResetGrade(); EnemyView.ResetShared(); }
+        }
+
+        [Test]
+        public void ASharedMaterialAdoptedAfterAGradeResetIsOnTheGradedSetAgain()
+        {
+            Assume.That(TripoKit.Available(TripoPart.WalkerBody));
+            var a = Make(EnemyKind.Walker);
+            TripoKit.ResetGrade();                                // the sets forget, the canon survives (a reset without ResetShared)
+            Assert.AreEqual(0, TripoKit.GradedCount);
+            var b = Make(EnemyKind.Walker);
+            Assert.Greater(TripoKit.GradedCount, 0, "adopting the canon registers it again");
+        }
+
         // ---- 6. pacing
 
         [Test]

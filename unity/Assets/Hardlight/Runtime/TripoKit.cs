@@ -284,9 +284,20 @@ namespace Hardlight.Runtime
         // ---- the F1 switch
 
         static readonly HashSet<ITripoView> viewSet = new HashSet<ITripoView>();   // beside the list: Register was a List.Contains, a scan per spawn
-        /// The one hook for a Tripo material that many views share (EnemyView.ShareTripoMaterials calls it for each canon material). The grade sets
-        /// (government, Elite, leg) belong to the ambience branch, which adds its sets here; until then it does nothing.
-        public static void RegisterShared(Material m) { }
+        /// The one hook for a Tripo material that many views share (EnemyView.ShareTripoMaterials calls it for each canon material): puts it in the grade
+        /// sets it belongs to, so RegradeGov reaches it (and keeps an Elite one Elite, a leg one a leg) however it got here. Government walker and drone parts
+        /// only; the tick, the boss and the rest are never graded. Safe to call twice.
+        public static void RegisterShared(Material m, bool elite = false)
+        {
+            if (m == null || !m.name.StartsWith("tripo ")) return;
+            string part = m.name.Substring(6);
+            bool leg = part == WalkerLegPart;
+            if (!(leg || part == "walker-body" || part == "police-walker" || part == "riot-drone")) return;
+            govMats.Add(m);
+            if (leg) legMats.Add(m);
+            if (elite) eliteMats.Add(m);
+            SetGovRamp(m); if (elite) EliteSkin.ApplyGrade(m);   // the canon may have been made under another StateSkin setting
+        }
 
         public static void Register(ITripoView v) { if (viewSet.Add(v)) views.Add(v); }
         public static void Unregister(ITripoView v) { if (viewSet.Remove(v)) views.Remove(v); }

@@ -63,6 +63,7 @@ namespace Hardlight.Runtime
             Mechs.Clear();
             foreach (var e in enemies.Values) if (e) Kill(e.gameObject);
             enemies.Clear(); pool.Clear();   // a raid start drops every view, parked ones too: their Tripo materials belong to the old grade
+            TripoKit.ResetGrade();     // the old raid's graded materials are gone; the shared enemy materials below are made again and re-registered
             EnemyView.ResetShared();   // a new raid: the shared Tripo materials are re-made (and re-graded by whoever grades them)
             pool.Prewarm(transform);   // walkers, drones and snipers are built hidden here, inside the raid-build budget, so a wave landing builds nothing
             foreach (var m in r.Mechs)
@@ -412,7 +413,8 @@ namespace Hardlight.Runtime
                 var m = mats[i];
                 if (!m || !m.name.StartsWith("tripo ")) continue;
                 var key = (m.name, Elite);
-                if (!sharedTripo.TryGetValue(key, out var canon) || !canon) { sharedTripo[key] = m; TripoKit.RegisterShared(m); continue; }
+                if (!sharedTripo.TryGetValue(key, out var canon) || !canon) { sharedTripo[key] = m; TripoKit.RegisterShared(m, Elite); continue; }
+                if (canon != m) TripoKit.RegisterShared(canon, Elite);   // the canon is in the grade sets again after a reset, and current
                 if (canon == m) continue;
                 foreach (var r in GetComponentsInChildren<Renderer>(true)) if (r.sharedMaterial == m) r.sharedMaterial = canon;
                 mats[i] = canon;
