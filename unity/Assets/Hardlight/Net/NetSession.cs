@@ -127,7 +127,9 @@ namespace Hardlight.Netplay
                 utp.SetConnectionData(true, "0.0.0.0", port, "0.0.0.0");
                 if (!m.StartHost()) throw new Exception("could not open port " + port);
                 Transport = new NgoTransport(m); Online = false; hostedLan = true;
-                Code = string.Join("  or  ", LanAddresses().Select(a => a + ":" + port));
+                // one address to share (the most likely LAN one); the rest stay behind the lobby's "more" (UI review 2026-11-13, U3)
+                var addrs = LanAddresses(); var best = BestLan(addrs);
+                Code = best + ":" + port; OtherLan = addrs.Where(a => a != best).Select(a => a + ":" + port).ToArray();
                 op = Task.CompletedTask; after = null; cancelled = false;
             }
             catch (Exception e) { op = Task.FromException(e); cancelled = false; }
@@ -211,6 +213,34 @@ namespace Hardlight.Netplay
         }
 
         void OnDestroy() { if (nm != null) { if (nm.IsListening) nm.Shutdown(); Destroy(nm.gameObject); } }
+
+        /// The host's other LAN addresses (with the port), most likely first: shown behind "more" in the lobby, never as the code.
+        public string[] OtherLan { get; private set; } = new string[0];
+
+        /// How likely a friend on the same network reaches this IPv4 address (lower is likelier): a home LAN 192.168/16, then 10/8, then
+        /// 172.16/12 with Docker's default 172.17 bridge after the rest of it, then anything else, then link-local 169.254/16.
+        public static int LanRank(string a)
+        {
+            if (string.IsNullOrEmpty(a)) return 9;
+            if (a.StartsWith("192.168.")) return 0;
+            if (a.StartsWith("10.")) return 1;
+            if (a.StartsWith("172."))
+            {
+                var parts = a.Split('.');
+                if (parts.Length > 1 && int.TryParse(parts[1], out int b) && b >= 16 && b <= 31) return b == 17 ? 3 : 2;
+            }
+            if (a.StartsWith("169.254.")) return 5;
+            if (a.StartsWith("127.")) return 6;
+            return 4;
+        }
+
+        /// The one address the lobby shows and copies: the best LanRank, the first listed on a tie.
+        public static string BestLan(IReadOnlyList<string> addrs)
+        {
+            string best = null; int rank = int.MaxValue;
+            if (addrs != null) foreach (var a in addrs) { int k = LanRank(a); if (k < rank) { rank = k; best = a; } }
+            return best ?? "127.0.0.1";
+        }
 
         public static List<string> LanAddresses()
         {

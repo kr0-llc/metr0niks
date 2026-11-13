@@ -109,6 +109,14 @@ namespace Hardlight.Runtime.Ui
             }
         }
 
+        /// The line under a LAN host's address: same network only, then at most one other address and "+n more".
+        public static string LanLine(System.Collections.Generic.IReadOnlyList<string> others)
+        {
+            const string head = "Your friend joins this address on the same network.";
+            if (others == null || others.Count == 0) return head;
+            return head + "  Not reaching? Try " + others[0] + (others.Count > 1 ? $" (+{others.Count - 1} more)" : "");
+        }
+
         void CopyCode() { var c = link.Session.Code; if (!string.IsNullOrEmpty(c)) { GUIUtility.systemCopyBuffer = c; link.Toasts.Push("Code copied.", NetLink.Now, false); } }
         void CopyInvite()
         {
@@ -175,8 +183,10 @@ namespace Hardlight.Runtime.Ui
         {
             var feed = link.Feed; var host = link.Host; var cl = link.Client;
             bool lan = link.Lan; string code = link.Session.Code;
-            codeText.text = lan ? "LAN" : NetCode.Spaced(code);
-            addrText.text = lan ? (host != null ? "Your friend joins one of: " + code : "Joined " + code) : (host != null ? "Share the code or the invite. Build " + HlBuild.Id : "Joined. Build " + HlBuild.Id);
+            // LAN host: the one likely address big (U3: every address on one line read as noise), the others behind "more"
+            codeText.text = lan ? (host != null ? code : "LAN") : NetCode.Spaced(code);
+            codeText.resizeTextForBestFit = lan; codeText.resizeTextMinSize = 48; codeText.resizeTextMaxSize = 120;
+            addrText.text = lan ? (host != null ? LanLine(link.Session.OtherLan) : "Joined " + code) : (host != null ? "Share the code or the invite. Build " + HlBuild.Id : "Joined. Build " + HlBuild.Id);
             copyCode.interactable = !string.IsNullOrEmpty(code); copyInvite.interactable = !string.IsNullOrEmpty(code);
             copyCode.gameObject.SetActive(host != null); copyInvite.gameObject.SetActive(host != null);
             for (int i = 0; i < 2; i++)

@@ -67,24 +67,47 @@ namespace Hardlight.Runtime.Ui
                 contract.text = $"<b>Contract</b> {(r.ContractDone ? "<color=#1aa89c>DONE</color>" : "<color=#ff4f9a>FAILED</color>")}: {LevelPlan.Progress(pl.Contract, r.ContractProgress, r.ContractGoal > 0 ? r.ContractGoal : goal)}\n" +
                                 $"<b>Condition:</b> {LevelPlan.Name(pl.Condition)}\n{LevelPlan.Desc(pl.Twist)}";
             }
-            var tot = r.Stats.Total(0);
+            int me = Mathf.Clamp(g.LocalSlot, 0, r.Stats.Players.Length - 1);   // my waves in co-op, not always P1's (U1)
+            var tot = r.Stats.Total(me);
             highlights.text = Highlights(tot, died ? 0 : g.LastCrateItem, !died && g.LastCrateLeft, died ? 0 : g.LastCubesLost);
             // the per-wave table, one column per stat so the numbers line up in a proportional font
             string[] head = { "WAVE", "KILLS", "DEALT", "TAKEN", "PERFECT", "SCRAP", "TIME" };
             var sbs = new StringBuilder[cols.Length];
             for (int c = 0; c < cols.Length; c++) sbs[c] = new StringBuilder("<b>" + head[c] + "</b>\n");
-            var waves = r.Stats.Players[0];
-            for (int i = 0; i < waves.Count; i++)
+            foreach (var w in WaveRows(r.Stats, me))
             {
-                var w = waves[i];
-                sbs[0].Append(i >= RulesProfile.Default.Waves.Length ? "OT" : (i + 1).ToString()).Append('\n');
+                sbs[0].Append(w.Wave > RulesProfile.Default.Waves.Length ? "OT" : w.Wave.ToString()).Append('\n');
                 sbs[1].Append(w.Kills).Append('\n'); sbs[2].Append(w.Dealt.ToString("0")).Append('\n'); sbs[3].Append(w.Taken.ToString("0")).Append('\n');
-                sbs[4].Append(w.Perfect).Append('\n'); sbs[5].Append(w.ScrapKills + w.ScrapCollapse + w.ScrapContract).Append('\n'); sbs[6].Append(w.Time.ToString("0")).Append(" s\n");
+                sbs[4].Append(w.Perfect).Append('\n'); sbs[5].Append(w.Scrap).Append('\n'); sbs[6].Append(w.Time.ToString("0")).Append(" s\n");
             }
             for (int c = 0; c < cols.Length; c++) cols[c].text = sbs[c].ToString();
             var names = new System.Collections.Generic.List<string>();
             foreach (var p in Parts.All) if (!g.Campaign.Owns(p.Id) && Parts.Price(p, g.Campaign.Rules) is var price && price > 0 && price <= s.Bank) names.Add(p.Name);
             afford.text = AffordLine(names);
+        }
+
+        public struct WaveRow { public int Wave, Kills, Perfect, Scrap; public float Dealt, Taken, Time; }
+
+        /// The report's wave rows for one pilot (U1). The sim keeps the wave clock on player 0 only (Raid.updateWave), so every pilot's TIME
+        /// comes from there; kills, damage, Perfect and scrap are the pilot's own. A wave that never ran (a dev jump or a scenario that starts
+        /// at wave 5 back-fills empty records: the "0 for waves 1 to 4" capture) has no row: no time and nothing done in it.
+        public static System.Collections.Generic.List<WaveRow> WaveRows(RaidStats stats, int slot)
+        {
+            var rows = new System.Collections.Generic.List<WaveRow>();
+            if (stats == null || stats.Players.Length == 0) return rows;
+            slot = Mathf.Clamp(slot, 0, stats.Players.Length - 1);
+            var mine = stats.Players[slot]; var clock = stats.Players[0];
+            int n = Mathf.Max(mine.Count, clock.Count);
+            for (int i = 0; i < n; i++)
+            {
+                var w = i < mine.Count ? mine[i] : null;
+                float time = i < clock.Count ? clock[i].Time : 0f;
+                var row = new WaveRow { Wave = i + 1, Time = time };
+                if (w != null) { row.Kills = w.Kills; row.Dealt = w.Dealt; row.Taken = w.Taken; row.Perfect = w.Perfect; row.Scrap = w.ScrapKills + w.ScrapCollapse + w.ScrapContract; }
+                bool ran = time > 0f || row.Kills > 0 || row.Dealt > 0f || row.Taken > 0f || row.Scrap > 0;
+                if (ran) rows.Add(row);
+            }
+            return rows;
         }
 
         // The salvage crate in the report (GDD-D88): the item carried out (kept in the garage, marked New) and a crate left on the street.

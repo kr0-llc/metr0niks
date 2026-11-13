@@ -271,8 +271,10 @@ namespace Hardlight.Runtime
                 else if (run.NetLive) { run.Paused = false; run.InputMuted = IsPaused; }      // net play: the sim cannot stop for a menu
                 else run.Paused = IsPaused;
                 ShowPause(IsPaused && !ended && !settingsOpen);
+                bool modal = Ui.SettingsModal.HideHud(true, IsPaused, settingsOpen, ended);
+                run.Hud.SetModal(modal); loopHud.SetModal(modal);
             }
-            else { ShowPause(false); CameraFor(Phase); MenuInput(k); }
+            else { ShowPause(false); run.Hud.SetModal(false); loopHud.SetModal(false); CameraFor(Phase); MenuInput(k); }
             NetTick();
             AudioListener.volume = Feel.AudioGate.Listener(Volume);   // automated runs are silent unless METR0NIKS_AUDIO=1
             run.Chase.Sensitivity = MouseSensitivity; run.Chase.InvertY = InvertY; run.Chase.View = (CameraView)CameraIndex;
@@ -360,6 +362,7 @@ namespace Hardlight.Runtime
         // ---- pause (ink PauseScreen, with the contract) and its settings drawer (plain IMGUI until the Settings B slice)
 
         public PauseScreen Pause => pause;
+        public int LocalSlot => run != null ? run.LocalIdx : 0;   // the report reads this pilot's waves (U1)
 
         void ShowPause(bool on)
         {
@@ -371,8 +374,11 @@ namespace Hardlight.Runtime
         void OnGUI()
         {
             if (Phase != Phase.Raid || !IsPaused || !settingsOpen) return;
-            GUI.matrix = Matrix4x4.Scale(Vector3.one * Mathf.Max(1, Screen.height / 900f));
-            GUILayout.BeginArea(new Rect(40, 40, 360, 420), GUI.skin.box);
+            // a modal (U2): a dimmed screen, the drawer centred, the HUD hidden (Update), never over the vitals
+            var was = GUI.color; GUI.color = Ui.SettingsModal.Dim; GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = was;
+            float scale = Mathf.Max(1, Screen.height / 900f);
+            GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
+            GUILayout.BeginArea(Ui.SettingsModal.Area(Screen.width, Screen.height, scale), GUI.skin.box);
             GUILayout.Label("PAUSED · SETTINGS");
             SettingsGui();
             GUILayout.EndArea();

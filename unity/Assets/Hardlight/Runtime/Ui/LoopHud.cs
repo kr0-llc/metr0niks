@@ -29,6 +29,9 @@ namespace Hardlight.Runtime.Ui
             var s = c.gameObject.AddComponent<LoopHud>(); s.game = g; s.run = r; s.Build(); if (s.isActiveAndEnabled) s.Listen(true); return s;   // OnEnable ran before run was set
         }
 
+        /// The in-raid Settings modal is open: this canvas (the chip, the strip, the pod tags) hides with the HUD (U2).
+        public void SetModal(bool on) { var c = GetComponent<Canvas>(); if (c.enabled == on) c.enabled = !on; }
+
         readonly System.Collections.Generic.List<Vector2> placedTags = new System.Collections.Generic.List<Vector2>();
 
         void Build()
