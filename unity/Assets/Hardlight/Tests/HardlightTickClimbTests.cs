@@ -317,21 +317,79 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TickBobAndPitch_AreTheTunedNumbers()
+        public void TickBob_NeverExceedsBobM_AndIsZeroWithEachPlant()
         {
-            Assert.That(TickGait.BobM, Is.EqualTo(0.12f)); Assert.That(TickGait.PitchDeg, Is.EqualTo(4f));
-            Assert.That(TickGait.BobAt(0.25f), Is.EqualTo(0.12f).Within(1e-4f), "peak of the bob");
+            float top = 0f;
+            for (int i = 0; i <= 1000; i++) top = Mathf.Max(top, TickGait.BobAt(i / 1000f));
+            Assert.That(top, Is.LessThanOrEqualTo(TickGait.BobM + 1e-5f), "the bob is capped");
+            Assert.That(top, Is.GreaterThan(0.5f * TickGait.BobM), "and it does bob");
+            Assert.That(TickGait.BobAt(0f), Is.EqualTo(0f).Within(1e-5f), "down as a tripod plants");
+            Assert.That(TickGait.BobAt(0.5f), Is.EqualTo(0f).Within(1e-5f), "and as the other plants");
         }
 
         [Test]
-        public void TickLegs_SwapToTheLodMeshPast25Metres()
+        public void TickAtRest_StandsLevel_AndPitchesIntoTheRunOnlyWhenMoving()
         {
-            Assert.That(TickGait.FarLodAt(24.9f), Is.False); Assert.That(TickGait.FarLodAt(25.1f), Is.True);
-            var t = ViewOf(Loose()); t.SetFarLod(true);
-            Assert.That(t.FarLod, Is.True);
-            Assert.That(t.Leg(0).GetComponentInChildren<MeshFilter>().sharedMesh, Is.EqualTo(TripoKit.Get(TripoPart.TickLegLod1).Mesh));
+            var e = Loose(); var t = ViewOf(e);
+            e.Vx = 0; e.Vz = 0; t.Animate(0.02f, 0f);
+            var body = t.Hull.parent.parent;   // tripo -> Body
+            Assert.That(Quaternion.Angle(body.localRotation, Quaternion.identity), Is.LessThan(0.01f), "level at rest");
+            e.Vz = 10.9f; t.Animate(0.02f, 0f);
+            float a = Quaternion.Angle(body.localRotation, Quaternion.identity);
+            Assert.That(a, Is.GreaterThan(0.5f)); Assert.That(a, Is.LessThanOrEqualTo(TickGait.PitchDeg + 0.01f), "never more than PitchDeg into the run");
+        }
+
+        [Test]
+        public void TickLegs_SwapToTheLodMeshWithHysteresis_NoFlickerNearTheLine()
+        {
+            Assert.That(TickGait.FarLodOut, Is.GreaterThan(TickGait.FarLodBack), "a gap, so a tick on the line does not flicker");
+            // a tick pacing between 24 and 26 m never swaps, from either side
+            foreach (bool start in new[] { false, true })
+            {
+                bool far = start; int swaps = 0;
+                for (int i = 0; i < 200; i++) { bool f = TickGait.FarLodAt(25f + Mathf.Sin(i * 0.3f), far); if (f != far) swaps++; far = f; }
+                Assert.That(swaps, Is.EqualTo(0), "start far " + start);
+            }
+            // walking out and back swaps once each way
+            bool w = false; int outs = 0, backs = 0;
+            for (float d = 10f; d <= 40f; d += 0.25f) { bool f = TickGait.FarLodAt(d, w); if (f && !w) outs++; w = f; }
+            for (float d = 40f; d >= 10f; d -= 0.25f) { bool f = TickGait.FarLodAt(d, w); if (!f && w) backs++; w = f; }
+            Assert.That(outs, Is.EqualTo(1)); Assert.That(backs, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TickLodLeg_FillsTheSameSeat_SoTheSwapDoesNotPop()
+        {
+            var t = ViewOf(Loose());
+            var mf = t.Leg(0).GetComponentInChildren<MeshFilter>();
+            var tr = mf.transform; var pos = tr.localPosition; var rot = tr.localRotation; var sc = tr.localScale;
+            Bounds full = TripoKit.Get(TripoPart.TickLeg).Mesh.bounds, far = TripoKit.Get(TripoPart.TickLegLod1).Mesh.bounds;
+            t.SetFarLod(true);
+            Assert.That(mf.sharedMesh, Is.EqualTo(TripoKit.Get(TripoPart.TickLegLod1).Mesh));
+            Assert.That(tr.localPosition, Is.EqualTo(pos)); Assert.That(tr.localRotation, Is.EqualTo(rot)); Assert.That(tr.localScale, Is.EqualTo(sc));
+            float size = full.size.magnitude;
+            Assert.That((far.center - full.center).magnitude, Is.LessThan(0.03f * size), "the same place");
+            Assert.That((far.size - full.size).magnitude, Is.LessThan(0.05f * size), "the same silhouette size");
             t.SetFarLod(false);
-            Assert.That(t.Leg(0).GetComponentInChildren<MeshFilter>().sharedMesh, Is.EqualTo(TripoKit.Get(TripoPart.TickLeg).Mesh));
+            Assert.That(mf.sharedMesh, Is.EqualTo(TripoKit.Get(TripoPart.TickLeg).Mesh));
+        }
+
+        [Test]
+        public void TickView_ReadsTheCameraThroughTheHysteresis()
+        {
+            var e = Loose(); var t = ViewOf(e);
+            try
+            {
+                TickView.Eye = t.transform.position + Vector3.forward * 26f; t.Animate(0.02f, 0f);
+                Assert.That(t.FarLod, Is.False, "26 m: not yet");
+                TickView.Eye = t.transform.position + Vector3.forward * 28f; t.Animate(0.02f, 0f);
+                Assert.That(t.FarLod, Is.True, "past 27 m");
+                TickView.Eye = t.transform.position + Vector3.forward * 24f; t.Animate(0.02f, 0f);
+                Assert.That(t.FarLod, Is.True, "24 m: still far");
+                TickView.Eye = t.transform.position + Vector3.forward * 22f; t.Animate(0.02f, 0f);
+                Assert.That(t.FarLod, Is.False, "inside 23 m");
+            }
+            finally { TickView.Eye = null; }
         }
 
         [Test]

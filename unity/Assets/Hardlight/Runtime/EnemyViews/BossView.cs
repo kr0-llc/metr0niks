@@ -23,7 +23,7 @@ namespace Hardlight.Runtime
         JuggernautBody jug; Transform jugCore, jugShieldMount; readonly GameObject[] jugVents = new GameObject[3];
         readonly Transform[] jugVentBoxes = new Transform[18]; readonly Vector3[] jugVentRest = new Vector3[18];
         Vector3 jugCoreAt; bool tripoOn, layersDone;
-        JuggernautPose.Memory mem; JuggernautPose.Dims dims; JuggernautPose.Pose pose; float tickAcc; Raid raid;
+        JuggernautPose.Dims dims; JuggernautPose.Pose pose; float tickAcc; Raid raid; Material coreMat, hotMat; float shownHot = -1f, shownCore = -1f;
         readonly System.Collections.Generic.List<Material> jugMats = new System.Collections.Generic.List<Material>(6);
         public JuggernautBody Body => jug;
         public bool TripoShowing => tripoOn;
@@ -31,13 +31,13 @@ namespace Hardlight.Runtime
         public float BlockSpread => spread;  // 0 down, 1 the super-arm folded across the chest (BlockTelling, Blocking)
         public float SlamRaise => raise;     // 0 down, 1 the fist up (the slam's tell)
         public JuggernautPose.Pose LastPose => pose;
-        public JuggernautPose.Memory PoseMemory => mem;
         public JuggernautPose.Dims Dims => dims;
 
         // A/B switches (eval in Play): PopOut slides the super shoulder pivot out of its deep seat for a block, a slam or a knuckle plant
         // (plan item 1; off = the rig's rest seat, the pad sweeps into the torso). The pose numbers themselves are JuggernautPose statics.
         public static bool PopOut = true;
-        public const float RicochetGlow = 0.35f, CoreGlowStrength = 0.6f;   // emission strengths of the ricochet plates and the core lens: the plan said 1.2, but the post stack tonemaps any red past about 1.0 to pink-white (captures at 1.2 and 1.3 read pink and cream)
+        public const float RicochetGlow = 0.35f, RicochetPulseGlow = 0.8f, CoreGlowStrength = 0.6f, CorePulseGlow = 0.9f;
+        public const float LensShut = 0.06f, LensOpen = 0.24f, LensPulse = 0.05f;   // the lens in torso units (GF-3: 0.16 read as a dot at 40 m)   // emission strengths of the ricochet plates and the core lens: the plan said 1.2, but the post stack tonemaps any red past about 1.0 to pink-white (captures at 1.2 and 1.3 read pink and cream)
 
         public static BossView Attach(EnemyView host, Enemy e)
         {
@@ -74,7 +74,7 @@ namespace Hardlight.Runtime
             }
             // the weak point: a chest core behind two sliding doors
             // the core lens: amber-red (plan item 5) at a low glow, so it blooms red, not the cream-white disk the 2.2 glow made
-            var coreMat = new Material(PInk.Glow(PInk.Hex("ff6a3a"), CoreGlowStrength, PInk.Orange)); host.Track(coreMat);
+            coreMat = new Material(PInk.Glow(PInk.Hex("ff6a3a"), CoreGlowStrength, PInk.Orange)); host.Track(coreMat);
             core = PInk.Ball(prim, new Vector3(0, h * 0.6f, r * 0.9f), Vector3.one * 0.5f, coreMat).transform;
             doorL = PInk.Box(prim, new Vector3(-r * 0.3f, h * 0.6f, r * 1.02f), new Vector3(r * 0.62f, h * 0.17f, 0.3f), deep).transform;
             doorR = PInk.Box(prim, new Vector3(r * 0.3f, h * 0.6f, r * 1.02f), new Vector3(r * 0.62f, h * 0.17f, 0.3f), deep).transform;
@@ -89,7 +89,7 @@ namespace Hardlight.Runtime
             platesPlain = new GameObject("plates plain"); platesPlain.transform.SetParent(shield, false);
             platesHot = new GameObject("plates ricochet"); platesHot.transform.SetParent(shield, false);
             // the ricochet plates glow government red at a low strength (plan item 4): RosterLook.Laser at 2.2 bloomed to pink-white
-            var hot = new Material(PInk.Glow(TripoKit.BossRed, RicochetGlow, PInk.Orange)); host.Track(hot);
+            var hot = hotMat = new Material(PInk.Glow(TripoKit.BossRed, RicochetGlow, PInk.Orange)); host.Track(hot);
             for (int k = -1; k <= 1; k++)
             {
                 var pos = new Vector3(k * r * 0.62f, 0, -Mathf.Abs(k) * 0.5f); var size = new Vector3(r * 0.7f, h * 0.42f, 0.45f); var rot = new Vector3(0, -k * 20f, 0);
@@ -167,14 +167,37 @@ namespace Hardlight.Runtime
             foreach (var r in rootShake.GetComponentsInChildren<MeshRenderer>(true)) r.renderingLayerMask &= ~Feel.HlLook.EnemyLayer;
         }
 
+        /// True when something (EnemyView.MarkActorParts on a rebuild) put the thinner enemy line back on the body.
+        public bool EnemyLineBack => jug != null && (jug.Renderers[0].renderingLayerMask & Feel.HlLook.EnemyLayer) != 0;
+
         void OnDestroy() { TripoKit.Unregister(this); }
-        void OnDisable() { if (host != null) host.ExtraFlash = 0f; offAge = -1f; prevOff = 0f; }     // a pooled view starts clean
+        // A pooled or re-enabled view starts clean. The pose keeps no history (JuggernautPose is a function of the snapshot and the tick),
+        // so the only state to drop is the Raid it read the tick from and the test-only tick counter.
+        void OnDisable() { if (host != null) host.ExtraFlash = 0f; offAge = -1f; prevOff = 0f; raid = null; tickAcc = 0f; shownHot = shownCore = -1f; }
+
+        /// Keeps the 6 px line: strips the enemy layer on the first frame and again whenever a rebuild has put it back.
+        public void KeepLine() { if (!layersDone || EnemyLineBack) ApplyLayers(); }
 
         void LateUpdate()
         {
-            if (!layersDone) ApplyLayers();
-            if (raid == null && HlRunner.Instance != null) raid = HlRunner.Instance.Raid;
+            KeepLine();
+            raid = HlRunner.Instance != null ? HlRunner.Instance.Raid : null;   // a restart or a net join builds a new Raid: never keep the old one
             Animate(Time.deltaTime, Time.time);
+        }
+
+        /// Ticks since this boss's newest red ricochet bolt left the shield, from the sim's orbs (Life counts down from RicochetLife), or Never.
+        public static int RicochetAge(Raid r, int id)
+        {
+            if (r == null) return JuggernautPose.Never;
+            int best = JuggernautPose.Never;
+            for (int i = 0; i < r.Orbs.Count; i++)
+            {
+                var o = r.Orbs[i];
+                if (!o.Red || o.From != id) continue;
+                int age = Mathf.RoundToInt((HlRoster.RicochetLife - o.Life) * JuggernautPose.Hz);
+                if (best == JuggernautPose.Never || age < best) best = age;
+            }
+            return best;
         }
 
         /// One frame of the pose from the sim's Enemy (LateUpdate; tests call it with a fixed step). The pose itself is a function of the
@@ -211,9 +234,9 @@ namespace Hardlight.Runtime
             host.ExtraFlash = offAge >= 0f && offAge < 0.3f ? Hardlight.Runtime.Feel.FeelSettings.Flash(0.6f * (1f - offAge / 0.3f)) : 0f;
             rootShake.localPosition = new Vector3(Mathf.Sin(t * 53f) * shake + sh, 0, Mathf.Cos(t * 47f) * shake);
             // the pose (GDD-D105 hooks BlockTelling, Blocking, Ricochet, CoreOpen; the slam from State and T): pure in JuggernautPose
-            JuggernautPose.Step(e, tick, ref mem);
-            pose = JuggernautPose.Compute(e, tick, in mem, in dims);
+            pose = JuggernautPose.Compute(e, tick, in dims, RicochetAge(raid, e.Id));
             spread = pose.Spread; open = pose.Core; raise = pose.Raise;
+            Glows();
             bool showShield = spread > 0.01f;
             if (shield.gameObject.activeSelf != showShield) shield.gameObject.SetActive(showShield);
             if (showShield)
@@ -245,13 +268,26 @@ namespace Hardlight.Runtime
         }
 
         /// Poses the body for this tick from the sim's Enemy; tests drive it directly (no engine time).
-        public void Pose(Enemy e, int tick)
+        public void Pose(Enemy e, int tick, int ricochetAge = JuggernautPose.Never)
         {
-            JuggernautPose.Step(e, tick, ref mem);
-            pose = JuggernautPose.Compute(e, tick, in mem, in dims);
+            pose = JuggernautPose.Compute(e, tick, in dims, ricochetAge);
             spread = pose.Spread; open = pose.Core; raise = pose.Raise;
-            ApplyPose(e);
+            Glows();
+            if (jug != null) ApplyPose(e);
         }
+
+        /// The ricochet plates' glow: RicochetGlow, up to RicochetPulseGlow for a bolt (GF-2, still government red); the lens brightens
+        /// with its 2 Hz pulse while the core is open (GF-3).
+        public float HotGlow => Mathf.Lerp(RicochetGlow, RicochetPulseGlow, pose.RicochetPulse);
+        public float LensGlow => Mathf.Lerp(CoreGlowStrength, CorePulseGlow, pose.CorePulse * pose.Core);
+        static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
+        void Glows()
+        {
+            float h = HotGlow, c = LensGlow;
+            if (hotMat != null && h != shownHot) { shownHot = h; hotMat.SetColor(EmissionId, TripoKit.BossRed * h); }
+            if (coreMat != null && c != shownCore) { shownCore = c; coreMat.SetColor(EmissionId, CoreColour * c); }
+        }
+        public static readonly Color CoreColour = PInk.Hex("ff6a3a");
 
         // Writes the computed pose onto the rig: the body (torso and arms) leans, rolls and bobs about the hip centre; the legs hang from
         // the root, which drops so bent legs keep their soles down; the super shoulder pops out of its seat; the vents slide and the lens pulses.
@@ -269,12 +305,12 @@ namespace Hardlight.Runtime
             jug.Turn(JuggernautBody.Part.SuperForearm, p.Elbow);
             jug.Turn(JuggernautBody.Part.SmallArm, p.SmallArm);
             jug.ShoulderPop(PopOut ? JuggernautPose.PopOutU * p.Pop : 0f);
-            jugCore.localScale = Vector3.one * Mathf.Lerp(0.06f, 0.16f + 0.04f * p.CorePulse, p.Core);
+            jugCore.localScale = Vector3.one * Mathf.Lerp(LensShut, LensOpen + LensPulse * p.CorePulse, p.Core);
             for (int i = 0; i < 18; i++)
             {
                 if (jugVentBoxes[i] == null) break;
                 int n = i % 3; float side = (i / 3) % 2 == 0 ? -1f : 1f;
-                jugVentBoxes[i].localPosition = jugVentRest[i] + new Vector3(side * 0.05f, (n - 1) * 0.035f, 0f) * p.Core;
+                jugVentBoxes[i].localPosition = jugVentRest[i] + new Vector3(side * 0.09f, (n - 1) * 0.045f, 0f) * p.Core;   // wide enough to read at 40 m
             }
         }
     }

@@ -6,7 +6,7 @@ namespace Hardlight.Runtime
 {
     public enum TripoPart { Torso, Minigun, Bunker, Leg, Walker, Drone, Thigh, Shin, Housing, Barrels, WalkerBody, WalkerLeg, Rubble, AcUnit, Skybridge, Dumpster,
         JugTorso, JugUpperArm, JugForearm, JugSmallArm, JugThigh, JugShin, TickHull, TickLeg,   // ASSET-048 Juggernaut parts, ASSET-049 tick drone
-        TickLegLod1 }   // the tick leg decimated to 600 tris for the far LOD (art/hardlight/meshes/tick-drone/leg-lod1.glb); shares TickLeg's texture
+        TickLegLod1 }   // the tick leg decimated to 998 tris (1,044 verts) for the far LOD (art/hardlight/meshes/tick-drone/leg-lod1.glb); shares TickLeg's texture
 
     // A view that has a Tripo-mesh look and a primitive look; F1 flips them all (ActorViews.Update).
     public interface ITripoView { void ApplyTripo(bool on); }

@@ -205,108 +205,276 @@ namespace Hardlight.Tests
             Assert.That(Vector3.Dot(t.Hull.up, Vector3.up), Is.GreaterThan(0.95f), "back on the floor");
         }
 
-        // ---- H3 pure poses (plan items 1 to 4, 11): everything below is a function of the sim tick and the Enemy snapshot
+        // ---- H3 pure poses: every pose is a function of the Enemy snapshot and the sim tick (review round 1, must-fixes 1 to 3). The
+        // scenarios below set the sim's own timers exactly as RaidBoss runs them, so the view reads what a real raid would hand it.
 
-        static Enemy Fresh() { var e = Boss(); e.State = EState.Hunt; return e; }
+        static Enemy Fresh() { var e = Boss(); e.State = EState.Hunt; e.BlockCd = 30f; e.Aux = 30f; return e; }   // landed long ago
         float PopMag(BossView b) => (b.Body[Part.SuperUpperArm].localPosition - b.Body.RestPos[(int)Part.SuperUpperArm]).magnitude;
+        const float Dt = 1f / 60f;
 
-        // A block from tick 0: the tell for 30 ticks, then the guard up; State leaves Block at endTick.
-        static void BlockAt(Enemy e, int tick, int endTick)
+        // A block from k = 0 (startBlock: T = BlockTell, BlockCd = BlockEvery), the guard after the tell (T = BlockHold, counting down),
+        // then dropBlock (Hunt, Weak = CoreTime counting down).
+        static void BlockAt(Enemy e, int k, int hold = 180)
         {
-            e.State = tick < endTick ? EState.Block : EState.Hunt;
-            e.Guard = tick >= 30 && tick < endTick;
-            e.T = tick < 30 ? HlRoster.BlockTell - tick / 60f : 1f;
+            e.BlockCd = HlRoster.BlockEvery - k * Dt;
+            if (k < 30) { e.State = EState.Block; e.Guard = false; e.T = HlRoster.BlockTell - k * Dt; }
+            else if (k < 30 + hold) { e.State = EState.Block; e.Guard = true; e.T = HlRoster.BlockHold - (k - 30) * Dt; }
+            else { e.State = EState.Hunt; e.Guard = false; e.T = 0f; e.Weak = Mathf.Max(0f, HlRoster.CoreTime - (k - 30 - hold) * Dt); }
+        }
+
+        // A slam from k = 0 (T = BossSlamTell), doSlam at k = 78 (Recover, T = 2 x BossRecover, Weak = BossWeakTime), Hunt after Recover.
+        static void SlamAt(Enemy e, int k)
+        {
+            if (k < 78) { e.State = EState.Slam; e.T = HlRoster.BossSlamTell - k * Dt; e.Weak = 0f; return; }
+            int r = k - 78; e.Weak = Mathf.Max(0f, HlRoster.BossWeakTime - r * Dt);
+            if (r < 120) { e.State = EState.Recover; e.T = 2f * HlRoster.BossRecover - r * Dt; } else { e.State = EState.Hunt; e.T = 0f; }
+        }
+
+        // The charge: its tell (T = BossTell), the run (T = BossCharge), Recover (T = BossRecover), then Hunt.
+        static void ChargeAt(Enemy e, int k)
+        {
+            if (k < 54) { e.State = EState.Tell; e.T = HlRoster.BossTell - k * Dt; }
+            else if (k < 54 + 108) { e.State = EState.Charge; e.T = HlRoster.BossCharge - (k - 54) * Dt; }
+            else if (k < 54 + 108 + 60) { e.State = EState.Recover; e.T = HlRoster.BossRecover - (k - 162) * Dt; }
+            else { e.State = EState.Hunt; e.T = 0f; }
+        }
+
+        // A landing at k = 0 (landRoster: BlockCd = BlockFirst, Aux = BossSlamEvery / 2, both counting down after).
+        static void LandAt(Enemy e, int k)
+        {
+            e.Dropping = k < 0; e.State = EState.Hunt;
+            if (k >= 0) { e.BlockCd = HlRoster.BlockFirst - k * Dt; e.Aux = HlRoster.BossSlamEvery * 0.5f - k * Dt; }
+        }
+
+        // One raid's worth of states by tick: a landing, a lope, a block, a slam (phase 2), a charge, a stagger, a roar.
+        static void Script(Enemy e, int t)
+        {
+            e.Vx = 0f; e.Vz = 0f; e.Stag = 0f; e.Guard = false; e.Ricochet = false; e.Phase = 2;
+            if (t < 20) { LandAt(e, t - 10); return; }
+            if (t < 120) { LandAt(e, t - 10); e.Vz = HlRoster.BossSpeed; e.Z += e.Vz * Dt; return; }
+            if (t < 330) { BlockAt(e, t - 120); e.Ricochet = true; return; }
+            if (t < 400) { e.State = EState.Hunt; e.Weak = Mathf.Max(0f, HlRoster.CoreTime - (t - 330) * Dt); e.Vz = HlRoster.BossSpeed * 0.6f; e.Z += e.Vz * Dt; return; }
+            if (t < 640) { SlamAt(e, t - 400); return; }
+            if (t < 900) { ChargeAt(e, t - 640); return; }
+            if (t < 970) { e.State = EState.Hunt; e.Stag = Mathf.Max(0f, HlTune.StaggerTime - (t - 900) * Dt); return; }
+            e.State = EState.Roar; e.T = HlRoster.BossRoar - (t - 970) * Dt;
+        }
+        const int ScriptEnd = 1030;
+
+        static void SamePose(BossView a, BossView c, string what)
+        {
+            var pa = a.LastPose; var pc = c.LastPose;
+            Assert.That(pa.Lean, Is.EqualTo(pc.Lean), what); Assert.That(pa.HipL, Is.EqualTo(pc.HipL), what); Assert.That(pa.KneeR, Is.EqualTo(pc.KneeR), what);
+            Assert.That(pa.Shoulder, Is.EqualTo(pc.Shoulder), what); Assert.That(pa.Pop, Is.EqualTo(pc.Pop), what); Assert.That(pa.Core, Is.EqualTo(pc.Core), what);
+            foreach (Part p in System.Enum.GetValues(typeof(Part)))
+                Assert.That(Quaternion.Angle(a.Body[p].localRotation, c.Body[p].localRotation), Is.LessThan(1e-3f), what + " " + p);
+        }
+
+        // The late-join case: a view built 300 ticks into the raid poses every later tick exactly as the view that saw it all.
+        [Test]
+        public void Pose_IsTheSameForAViewBuiltLater_TheLateJoin()
+        {
+            var e = Fresh(); var a = MakeBoss(e); BossView c = null;
+            for (int t = 0; t < ScriptEnd; t++)
+            {
+                Script(e, t); a.Pose(e, t);
+                if (t == 300) c = MakeBoss(e);
+                if (c != null) { c.Pose(e, t); SamePose(a, c, "tick " + t); }
+            }
+        }
+
+        // Any frame rate: a view that only samples every third tick shows, at those ticks, exactly what the every-tick view shows.
+        [Test]
+        public void Pose_IsTheSameWhicheverTicksAViewSamples()
+        {
+            var e = Fresh(); var a = MakeBoss(e); var c = MakeBoss(e);
+            for (int t = 0; t < ScriptEnd; t++)
+            {
+                Script(e, t); a.Pose(e, t);
+                if (t % 3 == 0) { c.Pose(e, t); SamePose(a, c, "tick " + t); }
+            }
+        }
+
+        // A pooled or rebuilt view keeps nothing from its last raid: disabled, re-enabled and fed a new raid's snapshot, it poses as a new view.
+        [Test]
+        public void PooledView_PosesLikeANewViewAfterReuse()
+        {
+            var e = Fresh(); var a = MakeBoss(e);
+            for (int t = 0; t < 600; t++) { Script(e, t); a.Pose(e, t); }
+            a.enabled = false; a.enabled = true;
+            var f = Fresh(); var c = MakeBoss(f);
+            for (int t = 0; t < 60; t++) { Script(f, t); a.Pose(f, t); c.Pose(f, t); SamePose(a, c, "tick " + t); }
         }
 
         [Test]
         public void PopOut_ReachesTwentyHundredthsByTick6()
         {
             var e = Fresh(); var b = MakeBoss(e);
-            for (int t = 0; t <= 6; t++) { BlockAt(e, t, 1000); b.Pose(e, t); }
-            Assert.That(PopMag(b), Is.EqualTo(0.20f).Within(0.005f));
+            for (int k = 0; k <= 6; k++) { BlockAt(e, k); b.Pose(e, 500 + k); }
+            Assert.That(PopMag(b), Is.EqualTo(JuggernautPose.PopOutU).Within(0.005f));
         }
 
         [Test]
         public void PopOut_IsFlatThroughTheHold()
         {
             var e = Fresh(); var b = MakeBoss(e);
-            for (int t = 0; t <= 100; t++)
-            {
-                BlockAt(e, t, 1000); b.Pose(e, t);
-                if (t >= 6) Assert.That(PopMag(b), Is.EqualTo(0.20f).Within(0.002f), "held, not slid, at tick " + t);
-            }
-            Assert.That(e.Guard, Is.True);
+            for (int k = 6; k < 210; k++) { BlockAt(e, k); b.Pose(e, 500 + k); Assert.That(PopMag(b), Is.EqualTo(JuggernautPose.PopOutU).Within(0.002f), "held, not slid, k " + k); }
         }
 
         [Test]
-        public void PopOut_IsBackUnderSixHundredthsTwentyTicksAfterTheBlock()
+        public void PopOut_EasesBackAfterTheDrop_NeverJumping()
+        {
+            var e = Fresh(); var b = MakeBoss(e); float last = -1f;
+            for (int k = 200; k <= 240; k++)
+            {
+                BlockAt(e, k); b.Pose(e, 500 + k); float m = PopMag(b);
+                if (last >= 0f) Assert.That(Mathf.Abs(m - last), Is.LessThan(0.035f), "k " + k);
+                last = m;
+            }
+            Assert.That(e.State, Is.EqualTo(EState.Hunt)); Assert.That(last, Is.LessThan(0.01f), "back in its deep seat");
+        }
+
+        [Test]
+        public void Hold_IsOneThenEasesDownToZero_NeverRising()
+        {
+            Assert.That(JuggernautPose.Hold(-1, 15, 30), Is.EqualTo(0f), "nothing before it starts");
+            float prev = 1f;
+            for (int t = 0; t <= 60; t++)
+            {
+                float h = JuggernautPose.Hold(t, 15, 30);
+                Assert.That(h, Is.LessThanOrEqualTo(prev + 1e-6f), "never rises, t " + t); prev = h;
+                if (t < 15) Assert.That(h, Is.EqualTo(1f));
+                if (t >= 45) Assert.That(h, Is.EqualTo(0f).Within(1e-5f));
+            }
+        }
+
+        [Test]
+        public void Landing_CrouchesFromTheSimsLandingTimers_AndNotAfterABlock()
         {
             var e = Fresh(); var b = MakeBoss(e);
-            for (int t = 0; t <= 100; t++) { BlockAt(e, t, 80); b.Pose(e, t); }
-            Assert.That(e.State, Is.EqualTo(EState.Hunt));
-            Assert.That(PopMag(b), Is.LessThan(0.06f));
-        }
-
-        [Test]
-        public void Hold_IsOneInTheHoldAndZeroAfterTheSettle()
-        {
-            for (int t = 0; t < 15; t++) Assert.That(JuggernautPose.Hold(t, 15, 30), Is.EqualTo(1f), "tick " + t);
-            Assert.That(JuggernautPose.Hold(45, 15, 30), Is.EqualTo(0f).Within(1e-5f));
-            Assert.That(JuggernautPose.Hold(-1, 15, 30), Is.EqualTo(0f));
-            Assert.That(JuggernautPose.Hold(30, 15, 30), Is.EqualTo(0.5f).Within(1e-4f), "halfway down at the middle of the settle");
-        }
-
-        [Test]
-        public void Landing_StartsTheCrouchWhenDroppingEnds()
-        {
-            var e = Fresh(); e.Dropping = true; var b = MakeBoss(e);
-            for (int t = 0; t < 10; t++) b.Pose(e, t);
-            Assert.That(b.PoseMemory.LandTick, Is.EqualTo(JuggernautPose.Never));
-            e.Dropping = false; b.Pose(e, 10);
-            Assert.That(b.PoseMemory.LandTick, Is.EqualTo(10));
-            b.Pose(e, 11);
+            LandAt(e, -1); b.Pose(e, 100);
+            Assert.That(JuggernautPose.ClocksOf(e).Land, Is.EqualTo(JuggernautPose.Never), "still in the air");
+            LandAt(e, 1); b.Pose(e, 102);
+            Assert.That(JuggernautPose.ClocksOf(e).Land, Is.EqualTo(1));
             Assert.That(b.LastPose.KneeL, Is.GreaterThan(JuggernautPose.LandKnee * 0.9f), "knees bent on touchdown");
+            LandAt(e, 400); BlockAt(e, 0); e.BlockCd = HlRoster.BlockFirst;   // a block whose BlockCd passes BlockFirst: Aux disagrees
+            e.State = EState.Hunt; e.Weak = 0f;
+            Assert.That(JuggernautPose.ClocksOf(e).Land, Is.EqualTo(JuggernautPose.Never), "a block's cooldown is not a landing");
         }
-
-        const int Base = 100;   // the slam starts at a later tick than the view's first frame, so the state change is seen
 
         [Test]
         public void Slam_RaiseIsOneAtTick18AndFlatToTheDrop()
         {
-            var e = Fresh(); var b = MakeBoss(e); e.State = EState.Slam; e.Ax = 10; e.Az = 10;
-            for (int t = 0; t <= 74; t++)
+            var e = Fresh(); var b = MakeBoss(e); e.Ax = 10; e.Az = 10;
+            for (int k = 0; k <= 74; k++)
             {
-                e.T = 1.3f - t / 60f; b.Pose(e, Base + t);
-                if (t >= 18) Assert.That(b.LastPose.Raise, Is.EqualTo(1f).Within(1e-4f), "tick " + t);
-                else if (t == 9) Assert.That(b.LastPose.Raise, Is.EqualTo(0.5f).Within(0.02f));
-                Assert.That(b.LastPose.Impact, Is.EqualTo(0f).Within(1e-4f), "no impact before the last 4 ticks, tick " + t);
+                SlamAt(e, k); b.Pose(e, 1000 + k);
+                if (k >= 18) Assert.That(b.LastPose.Raise, Is.EqualTo(1f).Within(1e-4f), "k " + k);
+                else if (k == 9) Assert.That(b.LastPose.Raise, Is.EqualTo(0.5f).Within(0.02f));
+                Assert.That(b.LastPose.Impact, Is.EqualTo(0f).Within(1e-4f), "no impact before the last 4 ticks, k " + k);
             }
+        }
+
+        // GF-1: the wind-up is a drawn pose at 40 m: the fist overhead, a crouch, the torso rearing back 16 to 20 degrees.
+        [Test]
+        public void Slam_WindUp_FistOverhead_Crouched_TorsoRearedBack()
+        {
+            var e = Fresh(); var b = MakeBoss(e);
+            float idleFist = b.Body.Fist().y;
+            SlamAt(e, 40); b.Pose(e, 1040);
+            var p = b.LastPose;
+            Assert.That(-p.Lean, Is.InRange(16f, 20f), "reared back");
+            Assert.That(Mathf.Min(p.KneeL, p.KneeR), Is.GreaterThan(20f), "crouched");
+            Assert.That(b.Body.Fist().y, Is.GreaterThan(0.85f * e.H), "the fist over the head");
+            Assert.That(b.Body.Fist().y - idleFist, Is.GreaterThan(0.5f * e.H));
         }
 
         [Test]
         public void Slam_ImpactRisesOverTheLastFourTicksOfTheTell()
         {
-            var e = Fresh(); var b = MakeBoss(e); e.State = EState.Slam;
-            for (int t = 0; t <= 77; t++)
+            var e = Fresh(); var b = MakeBoss(e);
+            for (int k = 0; k <= 77; k++)
             {
-                e.T = 1.3f - t / 60f; b.Pose(e, Base + t);
-                if (t == 76) Assert.That(b.LastPose.Impact, Is.EqualTo(1f - 2f / 4f).Within(0.02f));
-                if (t == 77) Assert.That(b.LastPose.Impact, Is.EqualTo(1f - 1f / 4f).Within(0.02f));
+                SlamAt(e, k); b.Pose(e, 1000 + k);
+                if (k == 76) Assert.That(b.LastPose.Impact, Is.EqualTo(1f - 2f / 4f).Within(0.02f));
+                if (k == 77) Assert.That(b.LastPose.Impact, Is.EqualTo(1f - 1f / 4f).Within(0.02f));
             }
         }
 
+        // Should-fix 6: the impact holds, then eases out inside the 120-tick Recover, so nothing snaps when the boss goes back to Hunt.
         [Test]
-        public void Slam_ImpactPoseHoldsTwentyFourTicksThenIsGoneBy69()
+        public void Slam_ImpactHoldsThenEasesOutInsideRecover_NoSnapAtTheExit()
         {
-            var e = Fresh(); var b = MakeBoss(e); e.State = EState.Slam;
-            for (int t = 0; t <= 77; t++) { e.T = 1.3f - t / 60f; b.Pose(e, Base + t); }
-            e.State = EState.Recover; e.T = 1f;
-            for (int k = 0; k <= 69; k++)
+            var e = Fresh(); var b = MakeBoss(e);
+            JuggernautPose.Pose last = default;
+            for (int k = 78; k <= 78 + 125; k++)
             {
-                b.Pose(e, Base + 78 + k);
-                if (k < 24) Assert.That(b.LastPose.Impact, Is.EqualTo(1f).Within(1e-4f), "hold, k " + k);
+                SlamAt(e, k); b.Pose(e, 1000 + k); var p = b.LastPose; int r = k - 78;
+                if (r < 24) Assert.That(p.Impact, Is.EqualTo(1f).Within(1e-4f), "held, r " + r);
+                if (r >= 69) Assert.That(p.Impact, Is.EqualTo(0f).Within(1e-4f), "gone by 69, r " + r);
+                if (r > 0)
+                {
+                    Assert.That(Mathf.Abs(p.Lean - last.Lean), Is.LessThan(2f), "lean continuous, r " + r);
+                    Assert.That(Mathf.Abs(p.KneeL - last.KneeL), Is.LessThan(2f), "knee continuous, r " + r);
+                    Assert.That(Mathf.Abs(p.Shoulder.x - last.Shoulder.x), Is.LessThan(5f), "arm continuous, r " + r);
+                }
+                last = p;
             }
-            Assert.That(b.LastPose.Impact, Is.EqualTo(0f).Within(1e-4f));
+            Assert.That(e.State, Is.EqualTo(EState.Hunt));
+        }
+
+        // Must-fix 4: the charge tell reads at 40 m as a drawn pose (crouch, lean, the super arm drawn back), not a 10 degree lean.
+        [Test]
+        public void ChargeTell_IsADrawnPose_FarFromIdle()
+        {
+            var e = Fresh(); var b = MakeBoss(e);
+            b.Pose(e, 2000); var idle = b.LastPose; var idleFist = b.Body.Fist();
+            ChargeAt(e, 20); b.Pose(e, 2020); var p = b.LastPose;
+            Assert.That(p.Lean - idle.Lean, Is.GreaterThanOrEqualTo(20f), "leans 20 or more");
+            Assert.That(Mathf.Min(p.KneeL, p.KneeR) - Mathf.Min(idle.KneeL, idle.KneeR), Is.GreaterThan(20f), "crouches");
+            Assert.That(p.Shoulder.x - idle.Shoulder.x, Is.GreaterThan(30f), "the super arm drawn back");
+            Assert.That((b.Body.Fist() - idleFist).magnitude, Is.GreaterThan(0.12f * e.H), "the fist moves a long way: it reads at range");
+            Assert.That(p.Tell, Is.EqualTo(1f).Within(1e-4f), "in after TellIn ticks and held");
+        }
+
+        // GF-2: a bolt off the ricochet shield pulses the plates for RicochetHold ticks; the glow stays government red, never pink.
+        [Test]
+        public void Ricochet_PulsesTheShield_AndStaysGovernmentRed()
+        {
+            var e = Fresh(); var b = MakeBoss(e);
+            BlockAt(e, 100); e.Ricochet = true;
+            b.Pose(e, 700); Assert.That(b.HotGlow, Is.EqualTo(BossView.RicochetGlow).Within(1e-4f), "no bolt, no pulse");
+            for (int age = 0; age < JuggernautPose.RicochetHold; age++) { b.Pose(e, 700, age); Assert.That(b.HotGlow, Is.EqualTo(BossView.RicochetPulseGlow).Within(1e-4f), "age " + age); }
+            b.Pose(e, 700, JuggernautPose.RicochetHold + JuggernautPose.RicochetFade); Assert.That(b.HotGlow, Is.EqualTo(BossView.RicochetGlow).Within(1e-4f), "faded");
+            Assert.That(BossView.RicochetPulseGlow, Is.LessThanOrEqualTo(0.9f), "the post stack pinks red past about 1.0");
+            Assert.That(Hardlight.Runtime.Feel.HlPalette.IsGovernmentRed(TripoKit.BossRed * BossView.RicochetPulseGlow), Is.True);
+            e.Ricochet = false; b.Pose(e, 700, 0); Assert.That(b.HotGlow, Is.EqualTo(BossView.RicochetGlow).Within(1e-4f), "a plain block never pulses");
+        }
+
+        // GF-3: the open lens is a couple of metres across and pulses at 2 Hz from the sim's Weak timer.
+        [Test]
+        public void CoreWindow_LensIsBigEnoughToRead_AndPulsesAt2Hz()
+        {
+            var e = Fresh(); var b = MakeBoss(e);
+            Assert.That(BossView.LensOpen * b.Body.MetresPerUnit, Is.GreaterThan(2f), "metres across when open");
+            Assert.That(BossView.LensOpen, Is.GreaterThan(3f * BossView.LensShut));
+            e.Weak = 1.0625f; b.Pose(e, 50); float p0 = b.LastPose.CorePulse;
+            e.Weak = 0.5625f; b.Pose(e, 80); Assert.That(b.LastPose.CorePulse, Is.EqualTo(p0).Within(1e-3f), "a 0.5 s period");
+            e.Weak = 1.3125f; b.Pose(e, 65); Assert.That(Mathf.Abs(b.LastPose.CorePulse - p0), Is.GreaterThan(0.5f), "out of phase half a period on");
+            Assert.That(BossView.CorePulseGlow, Is.LessThanOrEqualTo(0.9f), "amber, not cream");
+        }
+
+        // The boss keeps the mech's 6 px line even if a rebuild (EnemyView.MarkActorParts) puts the enemy layer back.
+        [Test]
+        public void BossLine_IsStrippedAgain_IfARebuildPutsTheEnemyLayerBack()
+        {
+            var b = MakeBoss(Fresh());
+            b.ApplyLayers(); Assert.That(b.EnemyLineBack, Is.False);
+            foreach (var r in b.Body.Renderers) r.renderingLayerMask |= Hardlight.Runtime.Feel.HlLook.EnemyLayer;
+            Assert.That(b.EnemyLineBack, Is.True);
+            b.KeepLine();   // what LateUpdate runs each frame
+            Assert.That(b.EnemyLineBack, Is.False);
+            foreach (var r in b.Body.Renderers) Assert.That(r.renderingLayerMask & Hardlight.Runtime.Feel.HlLook.ActorLayer, Is.Not.Zero);
         }
 
         [Test]
@@ -347,40 +515,27 @@ namespace Hardlight.Tests
             Assert.That(tell.gameObject.activeSelf, Is.False);
         }
 
-        [Test]
-        public void TwoRigs_FedTheSameSnapshotsPoseIdentically()
-        {
-            var e = Fresh(); var a = MakeBoss(e); var c = MakeBoss(e);
-            for (int t = 0; t < 400; t++)
-            {
-                e.Z += 2.18f / 60f; e.State = t < 150 ? EState.Hunt : t < 200 ? EState.Slam : EState.Recover; e.T = 1.3f - (t - 150) / 60f;
-                a.Pose(e, t); c.Pose(e, t);
-            }
-            var pa = a.LastPose; var pc = c.LastPose;
-            Assert.That(pa.Lean, Is.EqualTo(pc.Lean)); Assert.That(pa.Shoulder, Is.EqualTo(pc.Shoulder)); Assert.That(pa.HipL, Is.EqualTo(pc.HipL));
-            Assert.That(pa.Pop, Is.EqualTo(pc.Pop)); Assert.That(pa.Impact, Is.EqualTo(pc.Impact));
-            foreach (Part p in System.Enum.GetValues(typeof(Part)))
-                Assert.That(a.Body[p].localRotation, Is.EqualTo(c.Body[p].localRotation), p.ToString());
-        }
-
-        // Walks the boss at a speed for 900 ticks and calls back each tick after 240 with the world positions (the body is posed in place, so
-        // the ground it covers is added along its travel axis Z).
+        // Walks the boss at a speed for 900 ticks (the sim's velocity and position, as bossAI moves it) and calls back each tick after 60
+        // with the world positions (the body is posed in place, so the ground it covers is added along its travel axis Z).
         delegate void Sample(int tick, JuggernautBody j, Enemy e, float u);
-        void Walk(float speed, Sample each)
+        void Walk(float speed, int phase, Sample each)
         {
-            var e = Fresh(); var b = MakeBoss(e); var j = b.Body;
+            var e = Fresh(); e.Phase = phase; e.Vz = speed; var b = MakeBoss(e); var j = b.Body;
             for (int t = 0; t < 900; t++)
             {
                 e.Z += speed / 60f; b.Pose(e, t);
-                if (t >= 240) each(t, j, e, JuggernautPose.Phase(e, b.PoseMemory));
+                if (t >= 60) each(t, j, e, JuggernautPose.Phase(e, t));
             }
         }
 
-        [TestCase(1.0f), TestCase(2.18f), TestCase(3.0f)]
-        public void Lope_KnuckleSlidesUnder105PercentOfTheStrideDuringAPlant(float speed)
+        // Speeds the sim reaches: a slow turn, BossSpeed, and BossSpeed x BossEnrageSpeed in phase 3 (bossAI never moves it faster in Hunt).
+        static readonly object[] Speeds = { new object[] { 1.0f, 1 }, new object[] { HlRoster.BossSpeed, 1 }, new object[] { HlRoster.BossSpeed * HlRoster.BossEnrageSpeed, 3 } };
+
+        [TestCaseSource(nameof(Speeds))]
+        public void Lope_KnuckleSlidesUnder105PercentOfTheStrideDuringAPlant(float speed, int phase)
         {
             float worst = 0f, startZ = 0f; bool inPlant = false;
-            Walk(speed, (t, j, e, u) =>
+            Walk(speed, phase, (t, j, e, u) =>
             {
                 float z = j.Fist().z + e.Z;
                 if (u < 1f / 3f) { if (!inPlant) { inPlant = true; startZ = z; } worst = Mathf.Max(worst, Mathf.Abs(z - startZ)); } else inPlant = false;
@@ -388,12 +543,12 @@ namespace Hardlight.Tests
             Assert.That(worst, Is.LessThan(0.105f * JuggernautPose.StrideFor(HlRoster.BossHeight)), $"{worst:0.00} m at {speed} m/s");
         }
 
-        [TestCase(1.0f), TestCase(2.18f), TestCase(3.0f)]
-        public void Lope_EachSoleSlidesUnderHalfAMetreDuringItsStance(float speed)
+        [TestCaseSource(nameof(Speeds))]
+        public void Lope_EachSoleSlidesUnderHalfAMetreDuringItsStance(float speed, int phase)
         {
             var sole = new Vector3(-0.0736f, -0.3f, -0.1663f);
             float worstL = 0f, worstR = 0f, startL = 0f, startR = 0f; bool inL = false, inR = false; float fs = -1f;
-            Walk(speed, (t, j, e, u) =>
+            Walk(speed, phase, (t, j, e, u) =>
             {
                 if (fs < 0f) fs = JuggernautPose.StanceShare(e.H, JuggernautPose.DimsFor(j.MetresPerUnit));   // the share each foot stays planted
                 float ur = u + 0.5f; if (ur >= 1f) ur -= 1f;
@@ -404,47 +559,39 @@ namespace Hardlight.Tests
             Assert.That(worstL, Is.LessThan(0.5f), $"left {worstL:0.00} m at {speed} m/s"); Assert.That(worstR, Is.LessThan(0.5f), $"right {worstR:0.00} m at {speed} m/s");
         }
 
-        // Every state poses within the rig's bend ranges (UNITY-HANDOFF "Super arm bend range"; juggernaut.rig.json).
-        // The rear hip is held to the rig note's -15 in every state (the lope and charge swing forward to HipFront, back only to HipBack 14).
+        // Every state poses within the rig's bend ranges (UNITY-HANDOFF "Super arm bend range"; juggernaut.rig.json); the rear hip to -15.
         const float HipMin = -15f;
-        static void InRange(JuggernautPose.Pose p, string what, float hipMin = HipMin)
+        static void InRange(JuggernautPose.Pose p, string what)
         {
             Assert.That(p.Shoulder.x, Is.InRange(-200f, 40f), what + " shoulder");
             Assert.That(p.Elbow.x, Is.InRange(-20f, 60f), what + " elbow");
             Assert.That(p.KneeL, Is.InRange(0f, 45f), what + " knee L"); Assert.That(p.KneeR, Is.InRange(0f, 45f), what + " knee R");
-            Assert.That(p.HipL, Is.InRange(hipMin, 50f), what + " hip L"); Assert.That(p.HipR, Is.InRange(hipMin, 50f), what + " hip R");
+            Assert.That(p.HipL, Is.InRange(HipMin, 50f), what + " hip L"); Assert.That(p.HipR, Is.InRange(HipMin, 50f), what + " hip R");
         }
 
-        [TestCase("idle"), TestCase("lope"), TestCase("land"), TestCase("blockTell"), TestCase("blockHold"), TestCase("ricochet"), TestCase("slamTell"),
-         TestCase("slamImpact"), TestCase("coreOpen"), TestCase("stagger"), TestCase("charge"), TestCase("roar"), TestCase("recover")]
-        public void EveryState_PosesWithinTheRigsBendRanges(string state)
+        [Test]
+        public void EveryTickOfARaid_PosesWithinTheRigsBendRanges()
         {
             var e = Fresh(); var b = MakeBoss(e);
-            for (int t = 0; t < 300; t++)
-            {
-                e.Dropping = state == "land" && t < 20;
-                e.Z += (state == "lope" || state == "charge" ? 2.18f : 0f) / 60f;
-                e.State = state switch { "blockTell" or "blockHold" or "ricochet" => EState.Block, "slamTell" or "slamImpact" => EState.Slam, "charge" => EState.Charge, "roar" => EState.Roar, "recover" => EState.Recover, _ => EState.Hunt };
-                e.Guard = state == "blockHold" || state == "ricochet"; e.Ricochet = state == "ricochet";
-                e.Weak = state == "coreOpen" ? 2f : 0f; e.Stag = state == "stagger" ? 1f : 0f;
-                e.T = state == "slamTell" ? 1.3f - t / 60f : state == "slamImpact" ? 1.3f - t / 60f : 1f;
-                b.Pose(e, t); InRange(b.LastPose, state + " tick " + t);
-            }
+            for (int t = 0; t < ScriptEnd; t++) { Script(e, t); b.Pose(e, t); InRange(b.LastPose, $"tick {t} {e.State}"); }
         }
 
-        // The rear hip stays inside -15 at every lope speed the plan names, in the lope and the charge (the gait runs on distance, so the
-        // range is the same at any speed; this pins it).
-        [TestCase("lope", 1.0f), TestCase("lope", 2.18f), TestCase("lope", 3.0f), TestCase("charge", 1.0f), TestCase("charge", 2.18f), TestCase("charge", 3.0f)]
-        public void RunningHips_StayWithinMinus15(string state, float speed)
+        [TestCase(1.0f), TestCase(2.18f), TestCase(3.0f)]
+        public void RunningHips_StayWithinMinus15(float speed)
         {
-            var e = Fresh(); var b = MakeBoss(e); float lo = 0f;
-            for (int t = 0; t < 900; t++)
+            foreach (bool charge in new[] { false, true })
             {
-                e.Z += speed / 60f; e.State = state == "charge" ? EState.Charge : EState.Hunt;
-                b.Pose(e, t); InRange(b.LastPose, $"{state} {speed} m/s tick {t}");
-                lo = Mathf.Min(lo, Mathf.Min(b.LastPose.HipL, b.LastPose.HipR));
+                var e = Fresh(); var b = MakeBoss(e); float lo = 0f;
+                for (int t = 0; t < 900; t++)
+                {
+                    e.Vz = speed; e.Z += speed / 60f;
+                    if (charge) { e.State = EState.Charge; e.T = HlRoster.BossCharge - (t % 108) * Dt; } else e.State = EState.Hunt;
+                    b.Pose(e, t); InRange(b.LastPose, $"{(charge ? "charge" : "lope")} {speed} m/s tick {t}");
+                    lo = Mathf.Min(lo, Mathf.Min(b.LastPose.HipL, b.LastPose.HipR));
+                }
+                float share = charge ? 1f : Mathf.Min(1f, speed / HlRoster.BossSpeed);   // a slower boss takes a shorter step
+                Assert.That(lo, Is.LessThan(-0.6f * JuggernautPose.HipBack * share), "the rear hip still swings back (a lope, not a shuffle)");
             }
-            Assert.That(lo, Is.LessThan(-10f), "the rear hip still swings back (a lope, not a shuffle)");
         }
 
         [Test]

@@ -96,7 +96,7 @@ namespace Hardlight.Runtime
             eye.transform.localPosition = tripoOn ? eyeAt : new Vector3(0, 0.08f, 0.82f);
         }
 
-        /// The leg mesh past FarLodM from the camera is the 998-tri decimated one (same texture, same seat).
+        /// The far leg (TickLegLod1, the 998-tri decimated mesh: same texture, same seat) past FarLodOut from the camera, back inside FarLodBack.
         public void SetFarLod(bool far)
         {
             if (far == farLod) return;
@@ -107,6 +107,20 @@ namespace Hardlight.Runtime
         }
 
         void OnDestroy() { TripoKit.Unregister(this); }
+
+        // The camera's position, looked up once a frame for every tick (Camera.main searches the scene). Tests set Eye instead.
+        public static Vector3? Eye;
+        static int camFrame = -1; static Vector3 camPos; static bool camOk;
+        static bool CameraPos(out Vector3 pos)
+        {
+            if (Eye.HasValue) { pos = Eye.Value; return true; }
+            if (camFrame != Time.frameCount)
+            {
+                camFrame = Time.frameCount; var c = Camera.main;
+                camOk = c != null; camPos = camOk ? c.transform.position : Vector3.zero;
+            }
+            pos = camPos; return camOk;
+        }
 
         void LateUpdate() => Animate(Time.deltaTime, Time.time);
 
@@ -140,7 +154,7 @@ namespace Hardlight.Runtime
             }
             body.localPosition = new Vector3(0, 0.55f + TickGait.BobAt(gait) * run, 0);
             body.localRotation = Quaternion.Euler(e.Stag > 0 ? 70f : TickGait.PitchDeg * run, 0, 0);          // shaken off: it lies on its back for a moment; else it leans into the run
-            SetFarLod(TickGait.FarLodAt(Camera.main != null ? (Camera.main.transform.position - transform.position).magnitude : 0f));
+            if (CameraPos(out var cam)) SetFarLod(TickGait.FarLodAt((cam - transform.position).magnitude, farLod));
             // orange on the hunt, a fast red strobe while it rides a mech (this is the cue to dash or smash it off)
             // and for the last TickBeepFrom seconds before it goes off, a hard blink that speeds up and swells with the beeps (the tell: dash, jet or smash it off)
             float fuse = latched ? Mathf.Clamp01((e.T - (HlRoster.TickFuse - HlRoster.TickBeepFrom)) / HlRoster.TickBeepFrom) : 0f;
@@ -159,11 +173,13 @@ namespace Hardlight.Runtime
     /// One step is both tripods planting once; a tripod plants for PlantHold of its step, then swings.
     public static class TickGait
     {
-        public const float StepRateCap = 8f, PlantHold = 0.4f, BobM = 0.12f, PitchDeg = 4f, FarLodM = 25f;
+        public const float StepRateCap = 8f, PlantHold = 0.4f, BobM = 0.12f, PitchDeg = 4f;
+        public const float FarLodOut = 27f, FarLodBack = 23f;   // hysteresis: the far leg past 27 m, the full leg again inside 23 m (no swap flicker at 25)
         public const float StrideM = 0.6f;                 // body units a step covers; past 8 steps/s the legs fall behind the ground instead
 
         public static float Advance(float phase, float dist, float dt) => phase + Mathf.Min(dist / StrideM, StepRateCap * dt);
-        public static bool FarLodAt(float distToCamera) => distToCamera > FarLodM;
+        /// Whether the far leg shows at this distance, given whether it shows now.
+        public static bool FarLodAt(float distToCamera, bool far) => far ? distToCamera > FarLodBack : distToCamera > FarLodOut;
 
         /// Tripod A (legs 0, 3, 4) against tripod B (1, 2, 5), half a step apart.
         public static float LegPhase(float gait, int leg) { float u = gait + ((leg % 2) == ((leg / 2) % 2) ? 0f : 0.5f); return u - Mathf.Floor(u); }
