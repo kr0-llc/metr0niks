@@ -4,7 +4,8 @@ using UnityEngine.Rendering;
 
 namespace Hardlight.Runtime
 {
-    public enum TripoPart { Torso, Minigun, Bunker, Leg, Walker, Drone, Thigh, Shin, Housing, Barrels, WalkerBody, WalkerLeg, Rubble, AcUnit, Skybridge, Dumpster }
+    public enum TripoPart { Torso, Minigun, Bunker, Leg, Walker, Drone, Thigh, Shin, Housing, Barrels, WalkerBody, WalkerLeg, Rubble, AcUnit, Skybridge, Dumpster,
+        JugTorso, JugUpperArm, JugForearm, JugSmallArm, JugThigh, JugShin, TickHull, TickLeg }   // ASSET-048 Juggernaut parts, ASSET-049 tick drone
 
     // A view that has a Tripo-mesh look and a primitive look; F1 flips them all (ActorViews.Update).
     public interface ITripoView { void ApplyTripo(bool on); }
@@ -22,12 +23,16 @@ namespace Hardlight.Runtime
         public const int TextureSize = 2048;
 
         static readonly string[] files = { "breaker-torso", "breaker-arm-minigun", "breaker-arm-bunker", "breaker-leg", "police-walker", "riot-drone",
-            "breaker-thigh", "breaker-shin", "breaker-minigun-housing", "breaker-barrels", "walker-body", "walker-leg", "rubble-pile", "ac-unit", "skybridge", "dumpster-crates" };
+            "breaker-thigh", "breaker-shin", "breaker-minigun-housing", "breaker-barrels", "walker-body", "walker-leg", "rubble-pile", "ac-unit", "skybridge", "dumpster-crates",
+            "juggernaut-torso", "juggernaut-super-upper-arm", "juggernaut-super-forearm", "juggernaut-small-arm", "juggernaut-thigh", "juggernaut-shin", "tick-hull", "tick-leg" };
         // Total yaw about Y that turns each mesh to face +Z in Unity: 90 degrees is the GLB's scene node (Tripo's -90 about Y in
         // glTF), then each mesh's own forward axis (README table; glTF yaw reads with the opposite sign after glTFast's handedness flip).
-        public static readonly float[] Yaw = { 90f, 90f, 180f, 90f, 0f, 90f, 90f, 90f, 0f, 180f, 0f, 0f, 0f, 0f, 0f, 0f };   // v2 parts (ASSET-033): code yaw = 90 - README yaw (the v1 rule), tuned on import
-        static readonly TripoAsset[] cache = new TripoAsset[16];
-        static readonly bool[] tried = new bool[16];
+        public static readonly float[] Yaw = { 90f, 90f, 180f, 90f, 0f, 90f, 90f, 90f, 0f, 180f, 0f, 0f, 0f, 0f, 0f, 0f,   // v2 parts (ASSET-033): code yaw = 90 - README yaw (the v1 rule), tuned on import
+            // ASSET-048/049: exactly the GLB's two scene nodes (Tripo's -90 about Y, then the mesh node's own small yaw), so the mesh sits in
+            // the scene frame the rig files measure in (JuggernautRig.NodeYaw; HardlightJuggernautViewTests checks them against the import)
+            88.78f, 92.30f, 46.36f, 92.66f, 115.08f, 113.14f, 113.22f, 61.38f };
+        static readonly TripoAsset[] cache = new TripoAsset[files.Length];
+        static readonly bool[] tried = new bool[files.Length];
         static readonly List<ITripoView> views = new List<ITripoView>();
 
         public static bool Available(TripoPart p) => Get(p) != null;
@@ -165,7 +170,7 @@ namespace Hardlight.Runtime
         {
             if (a == null) return false;
             int i = System.Array.IndexOf(files, a.Name);
-            return i >= 0 && i < (int)TripoPart.Rubble;
+            return i >= 0 && (i < (int)TripoPart.Rubble || i > (int)TripoPart.Dumpster);
         }
 
         // The mesh's bounds after turning it by yaw (unscaled). A fraction (u across, v up, w along +Z) reads off this box.

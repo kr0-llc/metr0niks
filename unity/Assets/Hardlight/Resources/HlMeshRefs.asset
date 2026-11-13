@@ -43,6 +43,24 @@ MonoBehaviour:
   - name: dumpster-crates
     mesh: {fileID: -4559653857912482781, guid: a0efe627574d0764baa22584b846acfd, type: 3}
     texture: {fileID: 2800000, guid: ad65e161744c17342b9ddc9957faa156, type: 3}
+  - name: juggernaut-shin
+    mesh: {fileID: 6215790303223484225, guid: 2c2c3cd8835356302bc076188acf691a, type: 3}
+    texture: {fileID: 2800000, guid: dee1850e2f99b8a81a57ffc2154fcd82, type: 3}
+  - name: juggernaut-small-arm
+    mesh: {fileID: -6812396234090982718, guid: a8fe0d23d10d63815bd4d81a01698e7b, type: 3}
+    texture: {fileID: 2800000, guid: b94bad7422df2192a923849604c870c2, type: 3}
+  - name: juggernaut-super-forearm
+    mesh: {fileID: -5907573495622079046, guid: 8d391f203ad19ecaea906c7601b4d649, type: 3}
+    texture: {fileID: 2800000, guid: cb26bec807b4ad819b1324a0ad7012cb, type: 3}
+  - name: juggernaut-super-upper-arm
+    mesh: {fileID: -4224742719775863498, guid: 6156c8a11e76c6efbb882b9a65369775, type: 3}
+    texture: {fileID: 2800000, guid: c7e5261fc3d5a81698e4984c110c1dbb, type: 3}
+  - name: juggernaut-thigh
+    mesh: {fileID: -341724095567681326, guid: a7814ae20212a63b6a090ae87f13f521, type: 3}
+    texture: {fileID: 2800000, guid: f032d5c6951e7eaa7ad4190dc263bf57, type: 3}
+  - name: juggernaut-torso
+    mesh: {fileID: 1562772375201634531, guid: e0c963c198dd7bef997481474a0132f9, type: 3}
+    texture: {fileID: 2800000, guid: c058e2c065de0f585aa3ca5fe621d620, type: 3}
   - name: police-walker
     mesh: {fileID: 3950374478700280670, guid: 5afc2971b93924d48989abe8ea0b1119, type: 3}
     texture: {fileID: 2800000, guid: 545d17df8002c6542998c07850625b67, type: 3}
@@ -55,6 +73,12 @@ MonoBehaviour:
   - name: skybridge
     mesh: {fileID: 361466045991183332, guid: ed75e87e3db7223449d4518c4331a71e, type: 3}
     texture: {fileID: 2800000, guid: 8b72ce30067e71948acd689d70ab69c2, type: 3}
+  - name: tick-hull
+    mesh: {fileID: 3892097963247563362, guid: 2a93d573551f6477ba252d1c5ccd3f64, type: 3}
+    texture: {fileID: 2800000, guid: 5e7704fb237760d989727a921b01e498, type: 3}
+  - name: tick-leg
+    mesh: {fileID: 2427679427327107631, guid: 09d6db89b8be138dcabb32b89bb4ee35, type: 3}
+    texture: {fileID: 2800000, guid: 2094ba73c71cdab7d86d0afc5b57ccfe, type: 3}
   - name: walker-body
     mesh: {fileID: -4505346478424756092, guid: 89fa4b74c986f0747907d36d4571272b, type: 3}
     texture: {fileID: 2800000, guid: 4f8cc07b5525f624cb7001bd6c651912, type: 3}
