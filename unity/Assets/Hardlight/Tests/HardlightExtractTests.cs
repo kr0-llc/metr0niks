@@ -816,8 +816,10 @@ namespace Hardlight.Tests
         // terminal, the 30 m zone, every drop and redeploy 45 m or more from the terminal after the activation, no landing hit from the boss's
         // drop on it): it activates on 18 of 20 and extracts on 6 (3, 9, 15, 16, 19, 20); past half also on 2, 4, 5 and 10. GDD-D107 (2026-11-13:
         // the light approach trickle, the Overclock rework): it activates on 20 of 20 and extracts on 12 (1, 2, 5, 7, 8, 10, 13, 14, 15, 16, 19, 20);
-        // seed 3 now dies in the charge at 39%, so the pair is 5 and 10.
-        public void TheAutopilot_ReachesTheChargeAndHoldsItPastHalf_Level1Solo([Values(5, 10)] int seed)
+        // seed 3 now dies in the charge at 39%, so the pair is 5 and 10. GDD-D105 (2026-11-13: wave 5's Elite lands 18 m from the terminal, away
+        // from the activator, not on it): it activates on 20 of 20 and extracts on 7 (1, 2, 5, 7, 12, 13, 14); 10 dies to the Elite, so the pair is
+        // 5 and 7. The drop is a difficulty watch item for the sweep: the Elite now walks in on the pilot holding the terminal.
+        public void TheAutopilot_ReachesTheChargeAndHoldsItPastHalf_Level1Solo([Values(5, 7)] int seed)
         {
             var (r, _, act, _) = Autopilot(seed);
             string why = $"state {r.State} phase {r.Phase} wave {r.Wave} charge {r.Charge:0.00} tick {r.Tick} armour {r.Mechs[0].Armor:0} inside {r.InZone(r.Mechs[0])} enemies {r.Enemies.Count} boss {r.ChargeBossId} at {r.Mechs[0].X:0},{r.Mechs[0].Y:0},{r.Mechs[0].Z:0}";
