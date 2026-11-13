@@ -62,6 +62,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/bible.md](art/bible.md) | Metr0niks art bible: Grime Micro style, palette, shapes, scale |
 | [art/hardlight/meshes/MESH-RUNBOOK.md](art/hardlight/meshes/MESH-RUNBOOK.md) | Runbook: concept art to a jointed 3D mesh with pivots (ball and socket rule, critic gates, joint measuring, canon comparison loop); written for smaller or local models |
 | [art/hardlight/meshes/juggernaut/UNITY-HANDOFF.md](art/hardlight/meshes/juggernaut/UNITY-HANDOFF.md) | Juggernaut meshes: what the Unity import needs (parts, rig file, pivots, height, bend limits) |
+| [art/hardlight/meshes/breaker/README.md](art/hardlight/meshes/breaker/README.md) | Breaker thigh and shin in canon pink-slate (ASSET-051): meshes, rig file, joint fit, open points |
 | [art/specs/_template.md](art/specs/_template.md) | Art spec template; specs are `art/specs/ASSET-NNN-*.md` |
 | [art/specs/ASSET-002-megapolis-parade-axis.md](art/specs/ASSET-002-megapolis-parade-axis.md) | Art spec: megapolis battlefield, the avenue canyon (Hardlight Raid, ink) |
 | [art/specs/ASSET-003-megapolis-deck-canyon.md](art/specs/ASSET-003-megapolis-deck-canyon.md) | Art spec: megapolis battlefield, the stacked interchange (Hardlight Raid, ink) |
