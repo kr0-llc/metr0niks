@@ -38,3 +38,38 @@ Diff `origin/main...ambience` minus playtest captures; commits 0a378482 787f7b4d
 
 ## Rules (no port from `tests/reference-sim`)
 No rule or number is ported; no Sim, Gen, ProjectSettings or hash pin changed. Tests assert rules (one rule per test) rather than echo code, apart from items 2 and the 3 m proxy above.
+
+# Round 2
+
+Read `git diff 99e4e32e..ambience` (slice files only; the rest is main), the implementer and tech-artist round 2 notes, and the r2-* captures (s4 and s42 at 07, 11, 20, civic). `npm test` passes. Unity tests not run by me (notes claim EditMode 1570 / 1555 passed, 0 failed). Sim/Core diff still empty; placement still hash-seeded, no clock or unseeded Random; rain seed now fixed.
+
+**Verdict: pass with fixes** (no must-fix left; two should-fix, one of them a spec-claim wording, one a rain value).
+
+## Round 1 must-fix, rechecked
+1. Unrelated playtest slice: gone (rebased on main; none of `tools/playtest` or `AudioGate` in `origin/main...ambience`). Closed.
+2. Colour-space fix untested: closed. `Colours_EveryDressingMeshIsEmittedLinearWhateverTheSwitchesAre` and `Colours_ADecalOnTheRoadReadsWithinSixValueStepsAfterTheConversion` assert on the emitted mesh, so a revert fails them.
+3. Inconsistent `.linear`: closed. `MeshB.Lin` converts rgb on every box, quad and glow (alpha kept as the hum phase), cables convert `LineRenderer` colours, no switch picks the colour space. Check in 06-linear-new: neon still reads.
+4. Static leaks: closed. `govMats/eliteMats/legMats` are sets, pruned at 128, emptied by `TripoKit.ResetGrade()` from `HlFeel` on a raid change; `HlWeather` frees its meshes on rebuild and destroy, with tests. One note: `ResetGrade` must run before the new raid's first enemy view grades a material, else a leg flag is lost; the HlFeel hook is on raid change, which precedes spawns, fine.
+5. Spec claims the boss and Bulwark wear State red: **not fixed**, left "as the target" by the implementer. `BossView` still skips `GradeGov`. The 11 captures show a red boss, but that is its baked ink, not the grade. Downgraded to should-fix below.
+6. `Rebuild` resurrects fallen dressing: closed. It keeps `gone` and re-hides those chunks (test `Rebuild_KeepsFallenChunksBare`); `look night` and `look stateskin` no longer rebuild.
+
+## Round 1 should-fix, rechecked
+Closed: Volume saturation restored on destroy; `Place` pinned for seeds 4 and 42 (count plus position and colour sum, tolerance 0.5); `Changed` only on a change; leg flag instead of a name suffix; width-aware sign spacing (`Spaced(..., half, gap)` with half-width sums, test asserts the sum); `ApplyProfile` after `InkGrade` proven through `InkGradeHook`; roof shift masked. Nit: the pin sum tolerance 0.5 on a float sum is loose enough to hide a one-sign shift at small scale; fine for count.
+
+## New findings
+- **Should-fix: rain value.** r2-s42-07-new and r2-s4-20-new show the pale rain as chunky white bars up to about 4% of the frame height, many crossing the mech and the HUD arrows, opaque and hard-edged. It reads as paper strips, not hairline ink, and covers the walkers in 20. Cut width or length near the lens (`maxParticleSize`), or fade by distance; 500 strokes is also a lot for the 07 frame. kr0 to look; this is a view-only dial.
+- **Should-fix: spec claim.** `hardlight.md` District look still names boss body (and Bulwark body) as State red. Reword to walker, drone and the Elite now; boss and Bulwark "when the Juggernaut slice and CR-2 land". A spec that says the build does something it does not is the review's standing rule.
+- Nit: day-block writes (shadow tint, paper tint, `_HlGrade` gain, key x0.55) are now night-only inside `HlLook`; the tech-artist did not add a test that `look night off` restores them. Add one assertion on the InkLook shadow tint after a night-off flip.
+- Nit: the 07, 11 and 20 cameras are defined in the note, not in `art/hardlight/playtest/2026-11-08/`; keep that definition in the playtester script so the next pass uses the same frames.
+
+## Fun criteria, re-graded on r2 captures
+- **Name 3 building kinds in 07, exactly one red building: pass (20 and civic), weak (07).** r2-s4-20 shows terracotta noodle row, teal-slate transit block on the right, cream clinic left, plus the State banner; civic shows the annex wall as dark grey-violet with a red banner and stripe. The two avenue-deck 07 frames show mostly one blue wall; the kinds are named in 20 and civic, not in 07 (it is a deck view). Roof props are still plain boxes. Red: annex stripe, banner and a red lane strip on the left wall in 07: still one red building, but the strip in 07 (red band on the blue wall) is a State plate on a non-annex wall; check it is the civic band.
+- **No pale rectangles on the open lane in 07 and 11: pass.** Lane and deck show dark grime quads only, no pale sheets, at both seeds.
+- **Every lit sign has a door, corner or pillar; no stacked sizes: pass.** s4-20 shows fascia over shutter and a blade at a corner; none stacked. Fun risk from round 1 stands: the avenue and civic frames show almost no neon (07 has one small teal sign), so the "neon city" identity is carried by the sky lobes and a few undercity signs. Not a defect against the plan; kr0 to confirm on the next play.
+- **Three readable values (sky, fog, facade): pass.** The note measures sky 13, facades 42 to 61, skyline 91 to 125 (every old frame 1 to 9 apart). The captures agree: navy sky, lilac skyline, blue facades a clear step apart. Region medians are the right test (k-means is not); the histogram check is closed by that measure, not by a script, so a future look change can regress it unnoticed: put `values.py` under `tests/tools` or keep it with the captures.
+- **Walker, drone, Bulwark, boss red-dominant, rubble grey: pass for walker, Elite, drone, Bulwark shield; boss unverified as graded.** r2-s4-20: walkers and the Elite read deep State red on slate legs, no salmon; r2-s4-11: the boss is red (baked). Rubble not in frame, covered by test.
+- **Frame cost under 1 ms: still unmeasured** (draw calls +9, triangles +1.3% from round 1). Verifier owns it; the 4 point lights go first if over.
+- **Outline and HUD legible on the dark sky: pass,** with the rain exception above where bars cross arrows and the "POD" HUD.
+- **Captures at 07, 11, 20, seeds 4 and 42, old and new: delivered.**
+
+Open for kr0 (not blockers): rain weight, how much neon the street should carry now that lit signs are about 40 a map, and whether the red band on the 07 wall is intended.
