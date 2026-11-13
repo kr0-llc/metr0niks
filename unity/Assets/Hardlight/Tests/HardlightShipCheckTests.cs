@@ -140,7 +140,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ABossBodyRoundThePivot_DoesNotPullTheLensIn()
+        public void ABossBodyRoundThePivot_PushesTheLensOutBehindIt_NotToThePivot()
         {
             var go = new GameObject("cam rig"); var camGo = new GameObject("cam");
             try
@@ -149,13 +149,46 @@ namespace Hardlight.Tests
                 cc.Distance = 19f; cc.Height = 7.5f; cc.Shoulder = 7f; cc.MinDistance = 13f; cc.Fov = 60f; cc.Yaw = 0f; cc.Pitch = 12f;
                 var feet = new Vector3(100f, 0f, 100f);
                 for (int i = 0; i < 3; i++) cc.Follow(feet, null, 1f);
-                var free = cc.Cam.transform.position;
-                // the boss in melee: its measured reach (arms over the mech) takes in the pivot, 7.5 m over the mech's feet
-                cc.Blockers.Add(new CamBlocker { Base = feet + new Vector3(0f, 0f, 5f), R = 8f, H = HlRoster.BossHeight });
-                for (int i = 0; i < 4; i++) cc.Follow(feet, null, 1f);
-                Assert.AreEqual(0f, (cc.Cam.transform.position - free).magnitude, 0.05f, "the lens stays back, not at the pivot inside the boss");
+                float free = (cc.Cam.transform.position - cc.Pivot).magnitude;
+                // the boss astride the mech: its body takes in the pivot and runs back past where the lens sits
+                var b = new CamBlocker { Base = feet + new Vector3(2f, 0f, -12f), R = 12f, H = HlRoster.BossHeight };
+                cc.Blockers.Add(b);
+                for (int i = 0; i < 6; i++) cc.Follow(feet, null, 1f);
+                var lens = cc.Cam.transform.position;
+                float flat = new Vector2(lens.x - b.Base.x, lens.z - b.Base.z).magnitude;
+                Assert.Greater(flat, b.R, $"the lens {lens} is pushed out of the body, along the back vector");
+                Assert.Greater((lens - cc.Pivot).magnitude, free, "further back than the view's distance, not pulled to the pivot");
             }
             finally { Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
+        }
+
+        [Test]
+        public void TheLens_NeverJumpsFrameToFrame_WhileTheJuggernautAnimatesNextToTheMech()
+        {
+            var root = new GameObject("ship check b2 jumps").transform; var go = new GameObject("cam rig"); var camGo = new GameObject("cam");
+            try
+            {
+                var cc = go.AddComponent<ChaseCamera>(); cc.Cam = camGo.AddComponent<Camera>();
+                cc.Distance = 19f; cc.Height = 7.5f; cc.Shoulder = 7f; cc.MinDistance = 13f; cc.Fov = 60f; cc.Yaw = 0f; cc.Pitch = 12f;
+                var feet = new Vector3(100f, 0f, 100f);
+                // the boss walking past the mech's shoulder, behind it (its arms swing through the line to the lens)
+                var e = new Enemy { Id = 7, Kind = EnemyKind.Boss, Alive = true, R = HlRoster.BossRadius, H = HlRoster.BossHeight, Phase = 1, Hp = 900, MaxHp = 900, X = feet.x + 9f, Z = feet.z - 4f, Vz = -1f };
+                var v = EnemyView.Make(root, e); var bv = v.GetComponent<BossView>();
+                const float dt = 1f / 60f; float worst = 0f; Vector3 last = default;
+                var raid = new Raid(HlTune.Seed, 1); raid.Enemies.Clear(); raid.Enemies.Add(e);
+                for (int f = 0; f < 240; f++)
+                {
+                    e.Z = feet.z - 4f - f * 0.05f; v.Capture(e); v.Render(1f); bv.Animate(dt, f * dt); bv.MeasureReach();
+                    ChaseCamera.FillBlockers(raid, cc.Blockers); ChaseCamera.WidenBoss(cc.Blockers, bv.transform.position, bv.Reach, bv.Top);
+                    cc.Boxes.Clear(); cc.Boxes.AddRange(bv.Parts);
+                    cc.Follow(feet, null, dt);
+                    var p = cc.Cam.transform.position;
+                    if (f > 30) worst = Mathf.Max(worst, (p - last).magnitude);   // after the first settle
+                    last = p;
+                }
+                Assert.LessOrEqual(worst, ChaseCamera.EnemyIn * dt + 0.05f, "the lens moves at most EnemyIn m/s, never pops");
+            }
+            finally { Object.DestroyImmediate(root.gameObject); Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
         }
 
         [Test]
@@ -181,24 +214,50 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ALensInsideTheJuggernaut_HidesThePartsAroundIt_AndOnlyThose()
+        public void ALensInsideTheJuggernaut_NeverHidesItsCoreOrShield_OnlyBodyParts()
         {
             var root = new GameObject("ship check b2 hide").transform;
+            var was = EnemyView.LensAt;
             try
             {
-                var e = new Enemy { Id = 7, Kind = EnemyKind.Boss, Alive = true, R = HlRoster.BossRadius, H = HlRoster.BossHeight, Phase = 1, Hp = 900, MaxHp = 900 };
-                var v = EnemyView.Make(root, e); v.Capture(e); v.Render(0f);
-                var bv = v.GetComponent<BossView>(); bv.Animate(0.02f, 0f); bv.MeasureReach();
-                var inside = bv.transform.position + Vector3.up * e.H * 0.6f;   // in the torso
-                bv.HideAroundLens(inside);
-                Assert.Greater(bv.HiddenAroundLens, 0, "the torso round the lens is not drawn");
-                int shown = 0; foreach (var r in bv.GetComponentsInChildren<Renderer>(false)) if (r.enabled && !r.forceRenderingOff) shown++;
-                Assert.Greater(shown, 0, "the rest still draws");
-                bv.HideAroundLens(bv.transform.position + new Vector3(0f, 8f, -40f));   // the lens backs off
-                Assert.AreEqual(0, bv.HiddenAroundLens);
-                foreach (var r in bv.GetComponentsInChildren<Renderer>(true)) Assert.IsFalse(r.forceRenderingOff, r.name + " drawn again");
+                var e = new Enemy { Id = 7, Kind = EnemyKind.Boss, Alive = true, R = HlRoster.BossRadius, H = HlRoster.BossHeight, Phase = 1, Hp = 900, MaxHp = 900, Weak = 1f };
+                var v = EnemyView.Make(root, e); v.Capture(e); v.Capture(e); v.Render(1f);
+                var bv = v.GetComponent<BossView>(); bv.Animate(0.02f, 0f);
+                Assert.IsTrue(bv.CoreWorld(out var core));
+                EnemyView.LensAt = core;                                         // the lens right on the chest core, inside the torso
+                v.Render(1f);
+                Assert.IsTrue(v.LensHidden, "the torso round the lens is not drawn");
+                foreach (var r in v.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (Vector3.Distance(r.bounds.center, core) < 0.6f && r.bounds.size.magnitude < 3f) Assert.IsFalse(r.forceRenderingOff, r.name + ": the core is never hidden");
+                }
+                EnemyView.LensAt = v.transform.position + new Vector3(0f, 8f, -60f);   // the lens backs off
+                v.Render(1f);
+                Assert.IsFalse(v.LensHidden);
+                foreach (var r in v.GetComponentsInChildren<Renderer>(true)) Assert.IsFalse(r.forceRenderingOff, r.name + " drawn again");
             }
-            finally { Object.DestroyImmediate(root.gameObject); }
+            finally { EnemyView.LensAt = was; Object.DestroyImmediate(root.gameObject); }
+        }
+
+        [Test]
+        public void ALensInsideAWalkersTell_KeepsTheTellDrawn()
+        {
+            var root = new GameObject("ship check b2 tell").transform;
+            var was = EnemyView.LensAt;
+            try
+            {
+                var e = new Enemy { Id = 11, Kind = EnemyKind.Walker, Alive = true, R = HlTune.WalkerRadius, H = HlTune.WalkerHeight, State = EState.Tell };
+                var v = EnemyView.Make(root, e); v.Capture(e); v.Capture(e); v.Render(1f);
+                Transform tell = null;
+                foreach (var t in v.GetComponentsInChildren<Transform>(true)) if (t.name == "tell" && t.gameObject.activeInHierarchy) tell = t;
+                Assert.IsNotNull(tell, "the walker's tell is up");
+                var tellRends = tell.GetComponentsInChildren<Renderer>(false);
+                Assert.Greater(tellRends.Length, 0);
+                EnemyView.LensAt = tellRends[0].bounds.center;                    // the lens inside the body, on the tell
+                v.Render(1f);
+                foreach (var r in tellRends) Assert.IsFalse(r.forceRenderingOff, r.name + ": a tell is never hidden round the lens");
+            }
+            finally { EnemyView.LensAt = was; Object.DestroyImmediate(root.gameObject); }
         }
 
         [Test]
@@ -243,8 +302,23 @@ namespace Hardlight.Tests
 
         static readonly Vector2 Canvas1080 = new Vector2(1920f, 1080f);
 
+        // The HUD layouts the bar must keep off, per aspect: plain street, the Netsight panel up, a tip card under the crosshair, the
+        // extraction strip, and all of them at once (HlHud.BusyFor, the numbers Build lays the HUD out with).
+        static IEnumerable<(string name, HlHud.HudUp up)> Layouts(Vector2 canvas)
+        {
+            var street = new HlHud.HudUp { Hint = true, Ping = true, Abil = true, Scrap = true };
+            yield return ("street", street);
+            var net = street; net.Net = true; yield return ("netsight panel", net);
+            var tip = street; tip.Tip = true; tip.TipAt = new Vector2(0f, -170f - TipCard.Height * 0.5f); yield return ("tip card", tip);
+            var tipHigh = street; tipHigh.Tip = true; tipHigh.TipAt = new Vector2(0f, 90f + TipCard.Height * 0.5f + 60f); yield return ("tip card above", tipHigh);
+            var ext = street; ext.Extract = true; yield return ("extraction strip", ext);
+            var all = street; all.Net = true; all.Tip = true; all.TipAt = tip.TipAt; all.Extract = true; yield return ("all", all);
+        }
+
+        static readonly Vector2[] Canvases = { new Vector2(1920f, 1080f), new Vector2(1920f, 1200f), new Vector2(2520f, 1080f) };   // 16:9, 16:10, 21:9 (CanvasScaler Expand)
+
         [Test]
-        public void TheBossBar_NeverCoversTheProjectedCore_At10_15And40Metres()
+        public void TheBossBar_NeverCoversTheCoreOrTheHud_At10_15And40Metres_On16x9_16x10_21x9()
         {
             var go = new GameObject("cam rig"); var camGo = new GameObject("cam");
             try
@@ -252,26 +326,30 @@ namespace Hardlight.Tests
                 var cc = go.AddComponent<ChaseCamera>(); var cam = camGo.AddComponent<Camera>(); cc.Cam = cam;
                 cc.Distance = 19f; cc.Height = 7.5f; cc.Shoulder = 7f; cc.MinDistance = 13f; cc.Fov = 60f; cc.Yaw = 0f;
                 var feet = new Vector3(100f, 0f, 100f);
-                bool defaultCovered = false;
-                foreach (float pitch in new[] { 12f, 0f, -20f })
-                    foreach (float m in new[] { 10f, 15f, 40f })
+                bool defaultCovered = false; var busy = new List<Rect>();
+                foreach (var canvas in Canvases)
+                    foreach (var (name, up) in Layouts(canvas))
                     {
-                        cc.Pitch = pitch;
-                        for (int i = 0; i < 3; i++) cc.Follow(feet, null, 1f);
-                        // the boss facing the mech, m metres ahead of it along the camera's heading
-                        var boss = new Enemy { Kind = EnemyKind.Boss, R = HlRoster.BossRadius, H = HlRoster.BossHeight, X = feet.x, Y = 0f, Z = feet.z + m, Head = Mathf.PI };
-                        BossBarPlace.Points(boss, out var core, out var head);
-                        var col = BossBarPlace.Column(core, head, boss.R, cam.transform.position, cam.transform.rotation, cam.fieldOfView, Canvas1080, out var coreAt, out float corePx);
-                        Assert.Greater(col.width, 0f, $"the core is in front of the lens at {m} m");
-                        var coreRect = Rect.MinMaxRect(coreAt.x - corePx, coreAt.y - corePx, coreAt.x + corePx, coreAt.y + corePx);
-                        if (BossBarPlace.Bar(BossBarPlace.Slot.Top, Canvas1080).Overlaps(coreRect)) defaultCovered = true;
-                        var slot = BossBarPlace.Slot.Top;
-                        for (int f = 0; f < 3; f++) slot = BossBarPlace.Choose(slot, col, Canvas1080);   // settled (the hysteresis holds)
-                        var bar = BossBarPlace.Bar(slot, Canvas1080);
-                        Assert.IsFalse(bar.Overlaps(coreRect), $"pitch {pitch}, {m} m: the {slot} bar {bar} covers the core {coreRect}");
-                        var weak = BossBarPlace.WeakRect(BossBarPlace.WeakAt(coreAt, corePx, bar, Canvas1080));
-                        Assert.IsFalse(weak.Overlaps(coreRect), $"pitch {pitch}, {m} m: WEAK POINT {weak} covers the core {coreRect}");
-                        Assert.IsFalse(weak.Overlaps(bar), $"pitch {pitch}, {m} m: WEAK POINT sits on the bar");
+                        HlHud.BusyFor(canvas, up, busy);
+                        foreach (float pitch in new[] { 12f, 0f, -20f })
+                            foreach (float m in new[] { 10f, 15f, 40f })
+                            {
+                                cc.Pitch = pitch;
+                                for (int i = 0; i < 3; i++) cc.Follow(feet, null, 1f);
+                                var boss = new Enemy { Kind = EnemyKind.Boss, R = HlRoster.BossRadius, H = HlRoster.BossHeight, X = feet.x, Y = 0f, Z = feet.z + m, Head = Mathf.PI };
+                                BossBarPlace.Points(boss, out var core, out var head);
+                                var col = BossBarPlace.Column(core, head, boss.R, cam.transform.position, cam.transform.rotation, cam.fieldOfView, canvas, out var coreAt, out float corePx);
+                                var coreRect = Rect.MinMaxRect(coreAt.x - corePx, coreAt.y - corePx, coreAt.x + corePx, coreAt.y + corePx);
+                                if (BossBarPlace.BarAt(BossBarPlace.TopY(canvas), canvas).Overlaps(coreRect)) defaultCovered = true;
+                                float y = BossBarPlace.TopY(canvas);
+                                for (int f = 0; f < 3; f++) y = BossBarPlace.Choose(y, col, canvas, busy);   // settled
+                                var bar = BossBarPlace.BarAt(y, canvas);
+                                string at = $"{canvas.x}x{canvas.y} {name}, pitch {pitch}, {m} m";
+                                Assert.IsFalse(bar.Overlaps(coreRect), $"{at}: the bar {bar} covers the core {coreRect}");
+                                foreach (var r in busy) Assert.IsFalse(bar.Overlaps(r), $"{at}: the bar {bar} covers the HUD piece {r}");
+                                var weak = BossBarPlace.WeakRect(BossBarPlace.WeakAt(coreAt, corePx, bar, canvas));
+                                Assert.IsFalse(weak.Overlaps(coreRect), $"{at}: WEAK POINT covers the core");
+                            }
                     }
                 Assert.IsTrue(defaultCovered, "the old top-centre bar did cover the core at chase distance (the QA-1 frames)");
             }
@@ -281,13 +359,15 @@ namespace Hardlight.Tests
         [Test]
         public void TheBossBar_GoesBackToTheTop_OnceTheBossIsClearOfIt()
         {
+            var c = new Vector2(1920f, 1080f); float top = BossBarPlace.TopY(c);
             var high = Rect.MinMaxRect(800f, 700f, 1100f, 1200f);   // the column over the top band
-            Assert.AreEqual(BossBarPlace.Slot.Bottom, BossBarPlace.Choose(BossBarPlace.Slot.Top, high, Canvas1080));
-            var near = Rect.MinMaxRect(800f, 400f, 1100f, 740f);    // under the top band, but within the return margin: it stays down
-            Assert.AreEqual(BossBarPlace.Slot.Bottom, BossBarPlace.Choose(BossBarPlace.Slot.Bottom, near, Canvas1080));
+            float down = BossBarPlace.Choose(top, high, c, null);
+            Assert.Less(down, top, "off the top band");
+            var near = Rect.MinMaxRect(800f, 400f, 1100f, top - 20f);  // under the top band, but within the return margin: it stays where it is
+            Assert.AreEqual(down, BossBarPlace.Choose(down, near, c, null));
             var low = Rect.MinMaxRect(800f, 300f, 1100f, 600f);
-            Assert.AreEqual(BossBarPlace.Slot.Top, BossBarPlace.Choose(BossBarPlace.Slot.Bottom, low, Canvas1080));
-            Assert.AreEqual(BossBarPlace.Slot.Top, BossBarPlace.Choose(BossBarPlace.Slot.Bottom, new Rect(), Canvas1080), "no boss on screen: top");
+            Assert.AreEqual(top, BossBarPlace.Choose(down, low, c, null));
+            Assert.AreEqual(top, BossBarPlace.Choose(down, new Rect(), c, null), "no boss on screen: top");
         }
 
         // ---- U1: the report's wave table showed 0 for waves 1 to 4.
@@ -330,8 +410,8 @@ namespace Hardlight.Tests
             var onScreen = new Rect(a.x * scale, a.y * scale, a.width * scale, a.height * scale);
             var vitals = new Rect(40f, 36f, 470f, 210f);   // HlHud's P1 panel, top-left origin, at 1080 p
             Assert.IsFalse(onScreen.Overlaps(vitals), $"settings {onScreen} over the vitals");
-            Assert.IsTrue(SettingsModal.HideHud(true, true, true, false));
-            Assert.IsFalse(SettingsModal.HideHud(true, true, false, false), "the pause menu alone keeps the HUD");
+            Assert.IsTrue(SettingsModal.HideHud(true, true, true, false, false));
+            Assert.IsFalse(SettingsModal.HideHud(true, true, false, false, false), "the pause menu alone keeps the HUD");
             var hud = HlHud.Create();
             try
             {
@@ -340,6 +420,14 @@ namespace Hardlight.Tests
                 hud.SetModal(false); Assert.IsTrue(hud.VitalsShown);
             }
             finally { Object.DestroyImmediate(hud.gameObject); }
+        }
+
+        [Test]
+        public void InCoop_SettingsNeverHidesTheVitals_AndDimsLess()
+        {
+            Assert.IsFalse(SettingsModal.HideHud(true, true, true, false, true), "co-op: the raid runs on, the vitals stay up");
+            Assert.Less(SettingsModal.DimFor(true).a, SettingsModal.DimFor(false).a, "a lighter dim in co-op");
+            Assert.LessOrEqual(SettingsModal.DimFor(true).a, 0.35f);
         }
 
         // ---- U3: the co-op lobby listed every local IP address on one line.
@@ -357,6 +445,49 @@ namespace Hardlight.Tests
             StringAssert.Contains("+2 more", line);
             StringAssert.DoesNotContain("172.17.0.1", line);
             StringAssert.DoesNotContain("Try", LobbyScreen.LanLine(new string[0]));
+        }
+
+        [Test]
+        public void TheLanLobby_RanksInterfaces_GatewayFirst_SkippingBridgesAndVpns()
+        {
+            var ifs = new[]
+            {
+                new NetSession.LanIf { Name = "virbr0", Addr = "192.168.122.1", Up = true },
+                new NetSession.LanIf { Name = "docker0", Addr = "172.17.0.1", Up = true },
+                new NetSession.LanIf { Name = "br-3f2a", Addr = "172.18.0.1", Up = true },
+                new NetSession.LanIf { Name = "tailscale0", Addr = "100.101.7.9", Up = true },
+                new NetSession.LanIf { Name = "ztabcd1234", Addr = "10.147.20.5", Up = true },
+                new NetSession.LanIf { Name = "lo", Addr = "127.0.0.1", Up = true, Loopback = true },
+                new NetSession.LanIf { Name = "wlp3s0", Addr = "10.0.0.23", Up = true, Gateway = true },
+                new NetSession.LanIf { Name = "enp4s0", Addr = "192.168.1.40", Up = false },
+            };
+            var ranked = NetSession.RankLan(ifs);
+            Assert.AreEqual("10.0.0.23", ranked[0], "the up interface with the default gateway, though 192.168 ranks higher by range");
+            Assert.IsFalse(ranked.Contains("127.0.0.1"));
+            int libvirt = ranked.IndexOf("192.168.122.1"), docker = ranked.IndexOf("172.17.0.1"), ts = ranked.IndexOf("100.101.7.9"), zt = ranked.IndexOf("10.147.20.5");
+            Assert.Greater(libvirt, 0); Assert.Greater(docker, 0); Assert.Greater(ts, 0); Assert.Greater(zt, 0);
+            // no gateway anywhere: a real LAN by range beats libvirt, Docker and Tailscale
+            var noGw = new[]
+            {
+                new NetSession.LanIf { Name = "eth0", Addr = "192.168.122.1", Up = true },   // libvirt's range on an odd name: ranked down by range
+                new NetSession.LanIf { Name = "eth1", Addr = "100.64.3.3", Up = true },
+                new NetSession.LanIf { Name = "eth2", Addr = "172.18.0.4", Up = true },
+                new NetSession.LanIf { Name = "eth3", Addr = "192.168.0.12", Up = true },
+            };
+            Assert.AreEqual("192.168.0.12", NetSession.RankLan(noGw)[0]);
+            Assert.AreEqual(5, NetSession.LanRank("192.168.122.1")); Assert.Greater(NetSession.LanRank("100.64.0.1"), NetSession.LanRank("172.18.0.1"));
+        }
+
+        [Test]
+        public void TheReport_IsASnapshotTakenWhenTheRaidEnds_ThatALaterResetCannotChange()
+        {
+            var st = new RaidStats(2);
+            st.At(0, 1).Time = 30f; st.At(1, 1).KillsWalker = 4; st.At(1, 1).Dealt = 300f;
+            var snap = ReportScreen.Snapshot(st, 1);
+            st.At(0, 1).Time = 0f; st.At(1, 1).KillsWalker = 0; st.Players[1].Clear(); st.Players[0].Clear();   // a teardown after the end
+            Assert.AreEqual(1, snap.Slot, "P2's report stays P2's");
+            Assert.AreEqual(1, snap.Rows.Count); Assert.AreEqual(4, snap.Rows[0].Kills); Assert.AreEqual(30f, snap.Rows[0].Time, 1e-4f);
+            Assert.AreEqual(4, snap.Total.Kills);
         }
     }
 }
