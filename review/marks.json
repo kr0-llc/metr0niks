@@ -2169,7 +2169,8 @@
       "submission": "sub-20261113030445-581",
       "rev": "4876ae92",
       "at": "2026-11-13T03:03:31.073Z",
-      "done": false
+      "done": true,
+      "done_note": "Kept r3-lope, r2-fight, r1-fight moved to art/characters/juggernaut/canon/ (anim-lope-v1, anim-fight-v1, anim-fight-v0); spec canon; art/CANON.md rebuilt."
     },
     "lore-enemy-juggernaut--13ea4b": {
       "mark": "accept",
@@ -2179,7 +2180,8 @@
       "submission": "sub-20261113030445-581",
       "rev": "13ea4bd4",
       "at": "2026-11-13T02:32:01.562Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied to lore/enemies/enemy.juggernaut.md (canon); gameplay numbers proposed as GDD-D105 in decisions/gdd-decisions.md."
     },
     "lore-enemy-juggernaut--1ad0df": {
       "mark": "change",
@@ -2189,7 +2191,8 @@
       "submission": "sub-20261113030445-581",
       "rev": "1ad0df47",
       "at": "2026-11-13T02:34:05.714Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied to lore/enemies/enemy.juggernaut.md (canon); gameplay numbers proposed as GDD-D105 in decisions/gdd-decisions.md."
     },
     "lore-enemy-juggernaut--2ef272": {
       "mark": "change",
@@ -2199,7 +2202,8 @@
       "submission": "sub-20261113030445-581",
       "rev": "2ef27211",
       "at": "2026-11-13T02:33:27.330Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied to lore/enemies/enemy.juggernaut.md (canon); gameplay numbers proposed as GDD-D105 in decisions/gdd-decisions.md."
     },
     "lore-enemy-juggernaut--32b56d": {
       "mark": "accept",
@@ -2209,7 +2213,8 @@
       "submission": "sub-20261113030445-581",
       "rev": "32b56db2",
       "at": "2026-11-13T02:30:30.409Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied to lore/enemies/enemy.juggernaut.md (canon); gameplay numbers proposed as GDD-D105 in decisions/gdd-decisions.md."
     },
     "lore-enemy-juggernaut--354f3e": {
       "mark": "accept",
@@ -2219,7 +2224,8 @@
       "submission": "sub-20261113030445-581",
       "rev": "354f3e73",
       "at": "2026-11-13T02:34:57.298Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied to lore/enemies/enemy.juggernaut.md (canon); gameplay numbers proposed as GDD-D105 in decisions/gdd-decisions.md."
     },
     "lore-enemy-juggernaut--54aeae": {
       "mark": "accept",
@@ -2229,7 +2235,8 @@
       "submission": "sub-20261113030445-581",
       "rev": "54aeae10",
       "at": "2026-11-13T02:30:40.325Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied to lore/enemies/enemy.juggernaut.md (canon); gameplay numbers proposed as GDD-D105 in decisions/gdd-decisions.md."
     },
     "lore-enemy-juggernaut--5624f1": {
       "mark": "accept",
@@ -2239,7 +2246,8 @@
       "submission": "sub-20261113030445-581",
       "rev": "5624f14d",
       "at": "2026-11-13T02:33:47.576Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied to lore/enemies/enemy.juggernaut.md (canon); gameplay numbers proposed as GDD-D105 in decisions/gdd-decisions.md."
     },
     "lore-enemy-juggernaut--6d3455": {
       "mark": "accept",
@@ -2249,7 +2257,8 @@
       "submission": "sub-20261113030445-581",
       "rev": "6d34551d",
       "at": "2026-11-13T02:31:24.967Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied to lore/enemies/enemy.juggernaut.md (canon); gameplay numbers proposed as GDD-D105 in decisions/gdd-decisions.md."
     },
     "lore-enemy-juggernaut--6f878a": {
       "mark": "accept",
@@ -2259,7 +2268,8 @@
       "submission": "sub-20261113030445-581",
       "rev": "6f878ae4",
       "at": "2026-11-13T02:35:07.453Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied to lore/enemies/enemy.juggernaut.md (canon); gameplay numbers proposed as GDD-D105 in decisions/gdd-decisions.md."
     },
     "lore-enemy-juggernaut--7a7747": {
       "mark": "",
@@ -2269,7 +2279,8 @@
       "submission": "sub-20261113030445-581",
       "rev": "7a77471c",
       "at": "2026-11-13T02:35:40.958Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied to lore/enemies/enemy.juggernaut.md (canon); gameplay numbers proposed as GDD-D105 in decisions/gdd-decisions.md."
     },
     "lore-enemy-juggernaut--869cfc": {
       "mark": "accept",
@@ -2279,7 +2290,8 @@
       "submission": "sub-20261113030445-581",
       "rev": "869cfce4",
       "at": "2026-11-13T02:30:27.882Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied to lore/enemies/enemy.juggernaut.md (canon); gameplay numbers proposed as GDD-D105 in decisions/gdd-decisions.md."
     },
     "lore-enemy-juggernaut--9edc4a": {
       "mark": "accept",
@@ -2289,7 +2301,8 @@
       "submission": "sub-20261113030445-581",
       "rev": "9edc4a8a",
       "at": "2026-11-13T02:31:17.599Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied to lore/enemies/enemy.juggernaut.md (canon); gameplay numbers proposed as GDD-D105 in decisions/gdd-decisions.md."
     },
     "lore-enemy-juggernaut--a2b33b": {
       "mark": "accept",
@@ -2299,7 +2312,8 @@
       "submission": "sub-20261113030445-581",
       "rev": "a2b33bb2",
       "at": "2026-11-13T02:30:13.623Z",
-      "done": false
+      "done": true,
+      "done_note": "Applied to lore/enemies/enemy.juggernaut.md (canon); gameplay numbers proposed as GDD-D105 in decisions/gdd-decisions.md."
     },
     "text-2026-11-11-workstream-i--bark-dz33-activate-1": {
       "mark": "reject",
