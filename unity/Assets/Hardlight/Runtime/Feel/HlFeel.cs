@@ -326,6 +326,7 @@ namespace Hardlight.Runtime.Feel
             {
                 seenRaid = runner.Raid;
                 Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); knocks.Clear(); Audio.StopHum(); tellVoices.Clear(); Audio.StopAll(Sfx.SniperLaser); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); Creak.Clear(); Tandem.Clear(); chargeVoice.Clear(); uplink.Clear(); if (drone.isPlaying) drone.Stop(); if (holdTone.isPlaying) holdTone.Stop(); holdT = 0; easeT = 0; RestoreMech();
+                TripoKit.ResetGrade();      // the last raid's enemy views and their graded materials are gone
                 Dressing.Build(runner.Raid.District, runner.Seed);
                 if (runner.Chase != null) runner.Chase.Pitch = HlLook.StartPitch;
             }

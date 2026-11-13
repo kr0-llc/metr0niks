@@ -31,6 +31,8 @@ namespace Hardlight.Runtime.Feel
         readonly Light[] lights = new Light[MaxLights];
         readonly int[] picked = new int[MaxLights];
         float nextPick; bool on;
+        readonly List<Mesh> meshes = new List<Mesh>();      // the lamp post and head meshes of the current build (destroyed on rebuild and on destroy)
+        public int MeshCount => meshes.Count;
 
         public bool On => on;
         public int LampCount => lamps.Count;
@@ -59,8 +61,13 @@ namespace Hardlight.Runtime.Feel
             Apply(LookProfile.Night);
         }
 
+        static void Kill(Object o) { if (o == null) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
+        /// OnDestroy calls it (EditMode tests do too: OnDestroy does not run there).
+        public void FreeMeshes() { foreach (var m in meshes) Kill(m); meshes.Clear(); }
+
         void OnDestroy()
         {
+            FreeMeshes();
             if (litMat != null) Destroy(litMat); if (headMat != null) Destroy(headMat); if (rainMat != null) Destroy(rainMat);
         }
 
@@ -114,14 +121,19 @@ namespace Hardlight.Runtime.Feel
 
         // ---- build
 
-        void Build()
+        void Build() { if (runner.Raid == null) { BuildFor(null); return; } BuildFor(runner.Raid.District); }
+
+        /// Builds the posts, heads and barricades for a district (the raid's own on a raid change; a test passes one). The previous
+        /// build's root and meshes are destroyed first, so a long session of restarts leaks none.
+        public void BuildFor(District d)
         {
-            if (root != null) Destroy(root.gameObject);
+            if (root != null) Kill(root.gameObject);
+            FreeMeshes();
             lamps.Clear(); barricades.Clear();
             foreach (var l in lights) if (l != null) l.enabled = false;
-            if (runner.Raid == null) return;
-            PlaceLamps(runner.Raid.District, lamps);
-            PlaceBarricades(runner.Raid.District, barricades);
+            if (d == null) return;
+            PlaceLamps(d, lamps);
+            PlaceBarricades(d, barricades);
             root = new GameObject("weather").transform; root.SetParent(transform, false);
             var posts = new Mini(); var heads = new Mini();
             foreach (var lp in lamps)
@@ -139,8 +151,8 @@ namespace Hardlight.Runtime.Feel
                 for (int k = 0; k < 3; k++) posts.Box(b.Pos + Vector3.up * 0.75f + rot * new Vector3(-0.8f + 0.8f * k, 0, 0.01f), rot, new Vector3(0.3f, 0.5f, 0.14f), BarricadeCream);
                 foreach (float sx in new[] { -1f, 1f }) posts.Box(b.Pos + Vector3.up * 0.5f + rot * new Vector3(sx * 1.0f, 0, 0), rot, new Vector3(0.12f, 1.0f, 0.7f), Post);
             }
-            posts.Emit(root, "lamp posts and barricades", litMat, true);
-            heads.Emit(root, "lamp heads", headMat, false);
+            posts.Emit(root, "lamp posts and barricades", litMat, true, meshes);
+            heads.Emit(root, "lamp heads", headMat, false, meshes);
             root.gameObject.SetActive(on);
             nextPick = 0f;
         }
@@ -151,7 +163,7 @@ namespace Hardlight.Runtime.Feel
             rain = rainRoot.gameObject.AddComponent<ParticleSystem>();
             var main = rain.main;
             main.simulationSpace = ParticleSystemSimulationSpace.World; main.maxParticles = RainCount; main.playOnAwake = true; main.loop = true;
-            main.startLifetime = RainLife; main.startSpeed = RainSpeed; main.startSize = 0.04f; main.startColor = Ink; main.gravityModifier = 0.35f;
+            rain.useAutoRandomSeed = false; rain.randomSeed = 4242u; main.startLifetime = RainLife; main.startSpeed = RainSpeed; main.startSize = 0.04f; main.startColor = Ink; main.gravityModifier = 0.35f;
             main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate; main.scalingMode = ParticleSystemScalingMode.Local;
             var em = rain.emission; em.enabled = true; em.rateOverTime = RainCount / RainLife;
             var sh = rain.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(RainBox, RainBox, 1f); sh.rotation = new Vector3(90f, 0, 0);   // turned 90 about x: local x, y span the ground plane, local z (the emit direction) points down
@@ -252,12 +264,12 @@ namespace Hardlight.Runtime.Feel
                 var wn = rot * nn; for (int i = 0; i < 4; i++) { n.Add(wn); c.Add(col); }
                 t.Add(b); t.Add(b + 1); t.Add(b + 2); t.Add(b); t.Add(b + 2); t.Add(b + 3);
             }
-            public void Emit(Transform root, string name, Material m, bool shadows)
+            public void Emit(Transform root, string name, Material m, bool shadows, List<Mesh> own)
             {
                 if (v.Count == 0) return;
                 var go = new GameObject(name); go.transform.SetParent(root, false);
                 var mesh = new Mesh { name = "hl " + name, indexFormat = IndexFormat.UInt32 };
-                mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetColors(c); mesh.SetTriangles(t, 0); mesh.RecalculateBounds();
+                mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetColors(c); mesh.SetTriangles(t, 0); mesh.RecalculateBounds(); own.Add(mesh);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = m; mr.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             }

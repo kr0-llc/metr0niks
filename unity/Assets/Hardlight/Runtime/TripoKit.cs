@@ -23,7 +23,7 @@ namespace Hardlight.Runtime
         public const int TextureSize = 2048;
 
         static readonly string[] files = { "breaker-torso", "breaker-arm-minigun", "breaker-arm-bunker", "breaker-leg", "police-walker", "riot-drone",
-            "breaker-thigh", "breaker-shin", "breaker-minigun-housing", "breaker-barrels", "walker-body", "walker-leg", "rubble-pile", "ac-unit", "skybridge", "dumpster-crates",
+            "breaker-thigh", "breaker-shin", "breaker-minigun-housing", "breaker-barrels", "walker-body", WalkerLegPart, "rubble-pile", "ac-unit", "skybridge", "dumpster-crates",
             "juggernaut-torso", "juggernaut-super-upper-arm", "juggernaut-super-forearm", "juggernaut-small-arm", "juggernaut-thigh", "juggernaut-shin", "tick-hull", "tick-leg" };
         // Total yaw about Y that turns each mesh to face +Z in Unity: 90 degrees is the GLB's scene node (Tripo's -90 about Y in
         // glTF), then each mesh's own forward axis (README table; glTF yaw reads with the opposite sign after glTFast's handedness flip).
@@ -103,6 +103,7 @@ namespace Hardlight.Runtime
             m.SetFloat("_MapGamma", Gamma);
             m.SetFloat("_SeeThrough", 0f);          // actors are what the stipple keeps in view, never what it fades
             m.enableInstancing = true;
+            if (a.Name == WalkerLegPart) MarkLeg(m);
             return m;
         }
 
@@ -161,8 +162,21 @@ namespace Hardlight.Runtime
         public static readonly Color[] GovGradeOld = { new Color(0.42f, 0.44f, 0.54f), new Color(0.8f, 0.82f, 0.88f), new Color(0.97f, 0.97f, 0.99f) };
         /// The legs' slate block (dark, light) and the hazard stripe colour for the accent block (not drawn yet: HlInkLit has two blocks; see BOARD).
         public static readonly Color GovLegDark = Feel.HlPalette.Hex("2a2236"), GovLegLight = Feel.HlPalette.Hex("4a4256"), GovHazard = Feel.HlPalette.Hex("ffc21a");
-        static readonly List<Material> govMats = new List<Material>();
+        // Every material a view graded (one per enemy view): a set, pruned of destroyed ones when it grows and emptied by ResetGrade at each raid
+        // start, so a long session of raids and the tests never carry the last raid's materials.
+        static readonly HashSet<Material> govMats = new HashSet<Material>();
         static readonly HashSet<Material> eliteMats = new HashSet<Material>();
+        static readonly HashSet<Material> legMats = new HashSet<Material>();
+        const int PruneAt = 128;
+        public static int GradedCount => govMats.Count;
+
+        /// Forgets every graded, Elite and leg material (a raid started; the old views and their materials are gone).
+        public static void ResetGrade() { govMats.Clear(); eliteMats.Clear(); legMats.Clear(); }
+
+        static void Prune()
+        {
+            govMats.RemoveWhere(m => m == null); eliteMats.RemoveWhere(m => m == null); legMats.RemoveWhere(m => m == null);
+        }
 
         public static void GradeGov(Material m)
         {
@@ -171,11 +185,15 @@ namespace Hardlight.Runtime
             m.SetFloat("_GradeGamma", 0.7f); m.SetFloat("_GradeGain", 1.25f);
             m.SetColor("_BaseColor", Color.white);
             SetGovRamp(m);
-            if (!govMats.Contains(m)) govMats.Add(m);
+            if (govMats.Count >= PruneAt) Prune();
+            govMats.Add(m);
         }
 
-        /// A walker leg material (TripoKit.MakeMaterial names it after the part): slate body block, the red on its accent.
-        public static bool IsLegMaterial(Material m) => m != null && m.name.EndsWith("walker-leg");
+        /// The part name of the walker's legs: MakeMaterial flags its materials, so a rename of the material cannot turn the legs red-hulled.
+        public const string WalkerLegPart = "walker-leg";
+        /// A walker leg material (flagged by MakeMaterial or MarkLeg): slate body block, the red on its accent.
+        public static bool IsLegMaterial(Material m) => m != null && legMats.Contains(m);
+        public static void MarkLeg(Material m) { if (m != null) legMats.Add(m); }
 
         static void SetGovRamp(Material m)
         {
@@ -199,7 +217,7 @@ namespace Hardlight.Runtime
         /// Re-applies the ramp (StateSkin on or off) on every material GradeGov touched that still exists; keep values untouched.
         public static int RegradeGov()
         {
-            govMats.RemoveAll(m => m == null);
+            Prune();
             foreach (var m in govMats) { SetGovRamp(m); if (eliteMats.Contains(m)) EliteSkin.ApplyGrade(m); }
             return govMats.Count;
         }

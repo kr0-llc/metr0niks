@@ -217,7 +217,7 @@ namespace Hardlight.Runtime.Dressing
                 for (int t = 0; t < 10; t++)
                 {
                     int px = t == 0 ? mx : minX + 2 + (int)((h >> (t * 3)) % (uint)Mathf.Max(1, maxX - minX - 3));
-                    int pz = t == 0 ? mz : minZ + 2 + (int)((h >> (t * 3 + 11)) % (uint)Mathf.Max(1, maxZ - minZ - 3));
+                    int pz = t == 0 ? mz : minZ + 2 + (int)((h >> ((t * 3 + 11) & 31)) % (uint)Mathf.Max(1, maxZ - minZ - 3));
                     int ix = Mathf.CeilToInt(half.x), iz = Mathf.CeilToInt(half.y);
                     bool fits = true;
                     for (int dz = -iz; dz <= iz && fits; dz++)
@@ -236,7 +236,7 @@ namespace Hardlight.Runtime.Dressing
         void BuildRoofs(District d, int seed)
         {
             PlaceRoofs(d, seed, Roofs);
-            var b = new MeshB { Linear = LookProfile.Kinds };   // roof props read as their hex, like the walls
+            var b = new MeshB();
             foreach (var r in Roofs)
             {
                 b.Clear(); RoofMesh(b, r.Prop);

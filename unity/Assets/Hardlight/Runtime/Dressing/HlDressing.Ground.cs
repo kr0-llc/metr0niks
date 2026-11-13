@@ -153,7 +153,7 @@ namespace Hardlight.Runtime.Dressing
                 if (!groups.TryGetValue(k, out var b)) groups[k] = b = new MeshB();
                 // vertex colours reach the shader raw while the road's material colour is converted to linear (project colour space is Linear): a decal
                 // drawn in the road's sRGB value came out far paler than the road (the pale sheets). The new look converts, so a patch reads 5 steps off.
-                b.Flat(dc.Pos, dc.Yaw, dc.W, dc.D, LookProfile.Decals ? dc.Colour.linear : dc.Colour);
+                b.Flat(dc.Pos, dc.Yaw, dc.W, dc.D, dc.Colour);
             }
             foreach (var kv in groups)
             {

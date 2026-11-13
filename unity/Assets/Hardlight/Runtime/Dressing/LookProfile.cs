@@ -31,8 +31,10 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
+        // Raises Changed only when the switch actually changes (a repeated `look decals on` rebuilds nothing).
         public static void Set(string name, bool on)
         {
+            if (Get(name) == on) return;
             switch (Norm(name))
             {
                 case "night": Night = on; break;
@@ -40,7 +42,6 @@ namespace Hardlight.Runtime.Dressing
                 case "signrule": SignRule = on; break;
                 case "stateskin": StateSkin = on; break;
                 case "kinds": Kinds = on; break;
-                default: throw new ArgumentException("no look switch " + name + " (" + string.Join(" ", Names) + ")");
             }
             Changed?.Invoke();
         }
@@ -48,8 +49,9 @@ namespace Hardlight.Runtime.Dressing
         // look old: all five off; look new: all five on
         public static void SetAll(bool on)
         {
+            bool any = Night != on || Decals != on || SignRule != on || StateSkin != on || Kinds != on;
             Night = Decals = SignRule = StateSkin = Kinds = on;
-            Changed?.Invoke();
+            if (any) Changed?.Invoke();
         }
 
         static string Norm(string s) => (s ?? "").ToLowerInvariant().Replace("-", "").Replace("_", "");

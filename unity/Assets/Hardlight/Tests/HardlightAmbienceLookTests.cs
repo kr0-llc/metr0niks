@@ -14,7 +14,7 @@ namespace Hardlight.Tests
     // re-apply on a flip, the building kinds' colour blocks (none government red), lamp posts off the walk lane. No rule is read.
     public class HardlightAmbienceLookTests
     {
-        [SetUp] public void On() => LookProfile.SetAll(true);
+        [SetUp] public void On() { LookProfile.SetAll(true); TripoKit.ResetGrade(); }
         [TearDown] public void Off() => LookProfile.SetAll(true);
 
         static Material Mat(string name)
@@ -37,7 +37,7 @@ namespace Hardlight.Tests
         [Test]
         public void GradeGov_WritesTheRedBlocksOnlyWhenStateSkinIsOn()
         {
-            var hull = Mat("tripo walker-body"); var leg = Mat("tripo walker-leg");
+            var hull = Mat("tripo walker-body"); var leg = Mat("tripo walker-leg"); TripoKit.MarkLeg(leg);
             try
             {
                 TripoKit.GradeGov(hull); TripoKit.GradeGov(leg);
@@ -211,6 +211,63 @@ namespace Hardlight.Tests
             Assert.That(bars.Count, Is.InRange(1, HlWeather.MaxBarricades));
             foreach (var b in bars) Assert.That(b.Pos.x, Is.EqualTo(d.Level.AvB + 2.5f).Within(1e-3f), "at the civic end");
             Assert.That(HlWeather.MaxLights, Is.LessThanOrEqualTo(4));
+        }
+
+        // ---- state that must not leak
+
+        [Test]
+        public void GradedMaterials_AreASetPrunedOfDestroyedOnesAndResetAtRaidStart()
+        {
+            var a = Mat("a"); var b = Mat("b"); var c = Mat("c");
+            TripoKit.GradeGov(a); TripoKit.GradeGov(b); TripoKit.GradeGov(c); TripoKit.GradeGov(a);
+            Assert.That(TripoKit.GradedCount, Is.EqualTo(3), "a set: a graded twice counts once");
+            Object.DestroyImmediate(b);
+            Assert.That(TripoKit.RegradeGov(), Is.EqualTo(2), "the destroyed one is pruned");
+            TripoKit.ResetGrade();
+            Assert.That(TripoKit.GradedCount, Is.EqualTo(0));
+            Object.DestroyImmediate(a); Object.DestroyImmediate(c);
+        }
+
+        [Test]
+        public void LegMaterials_AreFlaggedNotMatchedByName()
+        {
+            var named = Mat("tripo walker-leg"); var flagged = Mat("whatever");
+            TripoKit.MarkLeg(flagged);
+            try { Assert.That(TripoKit.IsLegMaterial(named), Is.False); Assert.That(TripoKit.IsLegMaterial(flagged), Is.True); Assert.That(TripoKit.WalkerLegPart, Is.EqualTo("walker-leg")); }
+            finally { Object.DestroyImmediate(named); Object.DestroyImmediate(flagged); }
+        }
+
+        [Test]
+        public void Weather_RebuildAndDestroyFreeItsMeshes()
+        {
+            int Count() { int n = 0; foreach (var m in Resources.FindObjectsOfTypeAll<Mesh>()) if (m.name.StartsWith("hl lamp")) n++; return n; }
+            int before = Count();
+            var d = new District(4, new List<HlEvent>());
+            var go = new GameObject("weather"); var w = go.AddComponent<HlWeather>();
+            w.Init(null);
+            w.BuildFor(d); int first = w.MeshCount; Assert.That(first, Is.EqualTo(2));
+            w.BuildFor(d); Assert.That(w.MeshCount, Is.EqualTo(first), "a rebuild frees the last build's meshes");
+            Assert.That(Count(), Is.EqualTo(before + first));
+            w.FreeMeshes();   // what OnDestroy runs (OnDestroy itself does not run in EditMode)
+            Assert.That(Count(), Is.EqualTo(before), "destroy frees them"); Assert.That(w.MeshCount, Is.EqualTo(0));
+            Object.DestroyImmediate(go);
+        }
+
+        [Test]
+        public void ApplyProfile_RunsAfterInkGradeAndWinsOverIt()
+        {
+            var fogC = RenderSettings.fogColor; var fogS = RenderSettings.fogStartDistance;
+            var go = new GameObject("look"); var look = go.AddComponent<HlLook>();
+            try
+            {
+                look.ApplyProfile();
+                look.InkGradeHook = () => { RenderSettings.fogColor = Color.red; RenderSettings.fogStartDistance = 1f; };   // what InkGrade's day block would write
+                look.Subscribe();
+                LookProfile.Set("night", false); LookProfile.Set("night", true);
+                Assert.That(RenderSettings.fogColor, Is.EqualTo(HlLook.Night.FogColor), "the profile re-applied after the hook clobbered it");
+                Assert.That(RenderSettings.fogStartDistance, Is.EqualTo(HlLook.Night.FogStart));
+            }
+            finally { look.Unsubscribe(); Object.DestroyImmediate(go); RenderSettings.fogColor = fogC; RenderSettings.fogStartDistance = fogS; }
         }
     }
 }

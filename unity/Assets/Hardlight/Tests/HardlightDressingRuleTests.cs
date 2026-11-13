@@ -13,6 +13,7 @@ namespace Hardlight.Tests
     // One rule per test. Districts and placements are cached per seed (a District takes about a second to build).
     public class HardlightDressingRuleTests
     {
+        const int PIN4C = 2151, PIN42C = 2528; const double PIN4S = 3128989.9, PIN42S = 4598304.9;
         static readonly int[] Seeds8 = { 1, 2, 3, 4, 5, 6, 7, 8 };
         static readonly Dictionary<int, District> districts = new Dictionary<int, District>();
         static readonly Dictionary<int, List<HlDressing.Item>> items = new Dictionary<int, List<HlDressing.Item>>();
@@ -217,18 +218,18 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Signs_NoWallShowsTwoLitSignsStackedOnOneColumn()
+        public void Signs_NoTwoLitSignsOverlapInPlanOnAWall()
         {
             foreach (var seed in Seeds8)
             {
-                var runs = new Dictionary<(int, int, int), List<float>>();
+                var runs = new Dictionary<(int, int, int), List<(float along, float half)>>();
                 foreach (var it in Items(seed))
                 {
-                    if (!IsLit(it)) continue;
-                    var r = RunOf(it); var key = (r.dir, r.plane, it.Cy);
-                    if (!runs.TryGetValue(key, out var l)) runs[key] = l = new List<float>();
-                    foreach (var a in l) Assert.GreaterOrEqual(Mathf.Abs(a - r.along), 3f, $"seed {seed} wall {key} {it.Kind}");
-                    l.Add(r.along);
+                    if (!IsLit(it) || it.Ad) continue;
+                    var r = RunOf(it); var key = (r.dir, r.plane, it.Cy); float half = it.Size.x * 0.5f;
+                    if (!runs.TryGetValue(key, out var l)) runs[key] = l = new List<(float, float)>();
+                    foreach (var a in l) Assert.GreaterOrEqual(Mathf.Abs(a.along - r.along), a.half + half - 0.01f, $"seed {seed} wall {key} {it.Kind} width {it.Size.x}");
+                    l.Add((r.along, half));
                 }
             }
         }
@@ -299,6 +300,18 @@ namespace Hardlight.Tests
             Assert.Greater(lit, nu * 2, "the old look has many more lit signs");
             Assert.Greater(civic, 0, "and puts some on civic and podium walls");
         }
+
+        // pinned on a platform float: the count and the sum of positions and colour channels of the placement for seeds 4 and 42 (re-record only on a deliberate dressing change)
+        static (int count, double sum) Signature(int seed)
+        {
+            LookProfile.SetAll(true);
+            var list = HlDressing.Place(D(seed), seed); double sum = 0;
+            foreach (var it in list) sum += it.Pos.x + 3.0 * it.Pos.y + 7.0 * it.Pos.z + 11.0 * (it.Colour.r + it.Colour.g + it.Colour.b);
+            return (list.Count, System.Math.Round(sum, 1));
+        }
+        [Test] public void Place_Seed4MatchesThePinnedCountAndSum() { var s = Signature(4); Assert.AreEqual(PIN4C, s.count); Assert.AreEqual(PIN4S, s.sum, 0.5); }
+        [Test] public void Place_Seed42MatchesThePinnedCountAndSum() { var s = Signature(42); Assert.AreEqual(PIN42C, s.count); Assert.AreEqual(PIN42S, s.sum, 0.5); }
+        [Test] public void LogPlacementSignatures() { Debug.Log("HLSIG 4 " + Signature(4) + " 42 " + Signature(42)); }
 
         [Test]
         public void Place_IsDeterministicSameSeedSameList()
@@ -418,6 +431,118 @@ namespace Hardlight.Tests
             var roofs = new List<HlDressing.Roof>(); HlDressing.PlaceRoofs(D(4), 4, roofs);
             Assert.AreEqual(0, roofs.Count);
             foreach (var it in HlDressing.Place(D(4), 4)) Assert.IsFalse(it.Kind == HlDressing.Kind.Trim && it.Colour == BuildingKinds.StateRed && it.Size.y < 0.6f);
+        }
+
+        // ---- one colour-space rule
+
+        static bool Same(Color a, Color b, float tol = 1e-3f) => Mathf.Abs(a.r - b.r) < tol && Mathf.Abs(a.g - b.g) < tol && Mathf.Abs(a.b - b.b) < tol;
+        static List<Color> ColoursOf(Transform root, string meshContains)
+        {
+            var list = new List<Color>();
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+                if (mf.sharedMesh != null && mf.sharedMesh.name.Contains(meshContains)) list.AddRange(mf.sharedMesh.colors);
+            return list;
+        }
+        static bool AllIn(List<Color> got, ICollection<Color> allowed, float tol = 1e-3f)
+        {
+            foreach (var c in got) { bool ok = false; foreach (var a in allowed) if (Same(c, a, tol)) { ok = true; break; } if (!ok) return false; }
+            return true;
+        }
+
+        static void CheckBuiltColours(HlDressing dr, string label)
+        {
+            var decal = new HashSet<Color>(); foreach (var dc in dr.Decals) decal.Add(dc.Colour.linear);
+            var got = ColoursOf(dr.transform, " decals");
+            Assert.Greater(got.Count, 0, label + " decals built"); Assert.IsTrue(AllIn(got, decal), label + ": decal vertex colours are the palette colour .linear");
+            var shut = new HashSet<Color>(); foreach (var it in dr.Items) if (it.Kind == HlDressing.Kind.Shutter) shut.Add(it.Colour.linear);
+            Assert.IsTrue(AllIn(ColoursOf(dr.transform, " shutters"), shut), label + ": shutter colours are .linear");
+            // State red and cream trims, crates and cables
+            var stripes = 0; foreach (var it in dr.Items) if (it.State && it.Colour == BuildingKinds.StateRed) stripes++;
+            if (stripes > 0) Assert.IsTrue(ColoursOf(dr.transform, " lit").Exists(c => Same(c, BuildingKinds.StateRed.linear)), label + ": State red is emitted .linear");
+            var crate = new HashSet<Color>(); foreach (var it in dr.Items) if (it.Kind == HlDressing.Kind.Crate) crate.Add(it.Colour.linear);
+            foreach (var mf in dr.transform.GetComponentsInChildren<MeshFilter>(true))
+                if (mf.sharedMesh != null && mf.sharedMesh.name == "hl crate") Assert.IsTrue(AllIn(new List<Color>(mf.sharedMesh.colors), crate), label + ": crate colours are .linear");
+            var cable = new HashSet<Color>(); foreach (var it in dr.Items) if (it.Kind == HlDressing.Kind.Cable) cable.Add(it.Colour.linear);
+            foreach (var lr in dr.transform.GetComponentsInChildren<LineRenderer>(true)) Assert.IsTrue(AllIn(new List<Color> { lr.startColor }, cable, 0.005f), label + ": cable colours are .linear");
+        }
+
+        [Test]
+        public void Colours_EveryDressingMeshIsEmittedLinearWhateverTheSwitchesAre()
+        {
+            var go = new GameObject("dressing"); var dr = go.AddComponent<HlDressing>();
+            try
+            {
+                var combos = new (string label, System.Action set)[]
+                {
+                    ("all on", () => LookProfile.SetAll(true)), ("all off", () => LookProfile.SetAll(false)),
+                    ("decals off", () => { LookProfile.SetAll(true); LookProfile.Set("decals", false); }),
+                    ("kinds off", () => { LookProfile.SetAll(true); LookProfile.Set("kinds", false); }),
+                    ("signrule off", () => { LookProfile.SetAll(true); LookProfile.Set("signrule", false); }),
+                };
+                foreach (var (label, set) in combos) { set(); dr.Build(D(4), 4); CheckBuiltColours(dr, label); }
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void Colours_ADecalOnTheRoadReadsWithinSixStepsAfterTheConversion()
+        {
+            var go = new GameObject("dressing"); var dr = go.AddComponent<HlDressing>();
+            try
+            {
+                dr.Build(D(4), 4);
+                float street = ValueOf(BoardPalette.District(RInk.Street, Color.magenta, Band.Avenue).linear.gamma);   // what the road shows on screen
+                int n = 0;
+                foreach (var mf in dr.transform.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf.sharedMesh == null || !mf.sharedMesh.name.Contains(" decals")) continue;
+                    foreach (var dc in dr.Decals)
+                    {
+                        if (dc.Kind != HlDressing.DecalKind.Patch) continue;
+                        n++; Assert.LessOrEqual(Mathf.Abs(ValueOf(dc.Colour.linear.gamma) - street), 0.0601f);
+                    }
+                    break;
+                }
+                Assert.Greater(n, 0);
+                // and the emitted colours are not the raw palette colours (a revert of the conversion fails here)
+                foreach (var dc in dr.Decals) if (dc.Kind == HlDressing.DecalKind.Patch) { Assert.IsFalse(ColoursOf(dr.transform, " decals").Exists(c => Same(c, dc.Colour)), "unconverted patch colour found"); break; }
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        // ---- the look flip
+
+        [Test]
+        public void Look_SetRaisesChangedOnlyOnAChange()
+        {
+            int n = 0; System.Action h = () => n++;
+            LookProfile.Changed += h;
+            try
+            {
+                LookProfile.Set("decals", true); Assert.AreEqual(0, n, "already on");
+                LookProfile.Set("decals", false); Assert.AreEqual(1, n);
+                LookProfile.Set("decals", false); Assert.AreEqual(1, n, "repeated");
+                LookProfile.SetAll(false); Assert.AreEqual(2, n);
+                LookProfile.SetAll(false); Assert.AreEqual(2, n, "nothing changed");
+            }
+            finally { LookProfile.Changed -= h; }
+        }
+
+        [Test]
+        public void Rebuild_KeepsFallenChunksBare()
+        {
+            var d = new District(4, new List<HlEvent>());
+            var go = new GameObject("dressing"); var dr = go.AddComponent<HlDressing>();
+            try
+            {
+                dr.Build(d, 4);
+                int chunk = 0; foreach (var it in dr.Items) if (it.Chunk > District.GroundId && it.Kind == HlDressing.Kind.Shutter) { chunk = it.Chunk; break; }
+                Assert.Greater(chunk, 0);
+                dr.OnChunkGone(chunk);
+                dr.Rebuild();
+                Assert.IsTrue(dr.IsGone(chunk), "still gone after a rebuild");
+            }
+            finally { Object.DestroyImmediate(go); }
         }
     }
 }

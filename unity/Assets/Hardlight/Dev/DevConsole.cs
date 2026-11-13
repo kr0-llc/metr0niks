@@ -624,8 +624,7 @@ namespace Hardlight.Dev
             return "camera " + CameraNames[i];
         }
 
-        // look old|new, look <switch> on|off. The dressing rebuilds at once, so the same camera shows old against new (a rebuild brings back
-        // dressing on chunks that already fell, so compare near the start of a raid).
+        // look old|new, look <switch> on|off. The dressing rebuilds at once, so the same camera shows old against new (chunks that already fell stay bare).
         string Look(string[] a)
         {
             if (a.Length < 2) return Hardlight.Runtime.Dressing.LookProfile.Describe();
@@ -637,7 +636,8 @@ namespace Hardlight.Dev
                 else Hardlight.Runtime.Dressing.LookProfile.Set(w, OnOff(a, 2));
             }
             catch (ArgumentException) { throw new Exception("look old|new|" + string.Join("|", Hardlight.Runtime.Dressing.LookProfile.Names) + " on|off"); }
-            Ctx.Run?.FeelLayer?.Dressing?.Rebuild();
+            // the dressing reads decals, signrule and kinds at build; night and stateskin are HlLook's and TripoKit's (they re-apply on Changed)
+            var wn = w.Replace("-", "").Replace("_", ""); if (w == "old" || w == "new" || wn == "decals" || wn == "signrule" || wn == "kinds") Ctx.Run?.FeelLayer?.Dressing?.Rebuild();
             return Hardlight.Runtime.Dressing.LookProfile.Describe();
         }
 

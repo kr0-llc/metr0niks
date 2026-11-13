@@ -99,7 +99,7 @@ namespace Hardlight.Runtime.Dressing
             public Hardlight.Gen.RaidLevel Lv; public bool Rule, Kinds;
             readonly Dictionary<int, int[]> labels = new Dictionary<int, int[]>();
             public readonly Dictionary<long, Color> Neon = new Dictionary<long, Color>();
-            public readonly Dictionary<long, List<float>> Lit = new Dictionary<long, List<float>>();
+            public readonly Dictionary<long, List<Vector2>> Lit = new Dictionary<long, List<Vector2>>();   // per wall run: (along, half width) of each lit sign
             public readonly List<ShutterAt> Shutters = new List<ShutterAt>();
             public int Ads; public Vector3 LastAd = new Vector3(-9999f, 0f, -9999f);
 
@@ -152,16 +152,18 @@ namespace Hardlight.Runtime.Dressing
 
         static long RunKey(int dir, int x, int z, int y) => ((long)dir << 56) | ((long)(dir < 2 ? x : z) << 32) | (uint)y;
         static float Along(int dir, int x, int z) => (dir < 2 ? z : x) + 0.5f;
-        static bool Spaced(Dictionary<long, List<float>> lit, long run, float along, float gap)
+        // Clear of every lit sign already on the run: at least gap metres between centres and never closer than the two half widths plus half a metre
+        // (a fascia is 7 to 10 m wide, so a blade or another fascia cannot overlap it in plan).
+        static bool Spaced(Dictionary<long, List<Vector2>> lit, long run, float along, float half, float gap)
         {
             if (!lit.TryGetValue(run, out var l)) return true;
-            foreach (var a in l) if (Mathf.Abs(a - along) < gap) return false;
+            foreach (var a in l) if (Mathf.Abs(a.x - along) < Mathf.Max(gap, a.y + half + 0.5f)) return false;
             return true;
         }
-        static void AddLit(Dictionary<long, List<float>> lit, long run, float along)
+        static void AddLit(Dictionary<long, List<Vector2>> lit, long run, float along, float half)
         {
-            if (!lit.TryGetValue(run, out var l)) lit[run] = l = new List<float>();
-            l.Add(along);
+            if (!lit.TryGetValue(run, out var l)) lit[run] = l = new List<Vector2>();
+            l.Add(new Vector2(along, half));
         }
 
         // Glyph sets (the atlas is 64 cells): shop signs 0..39, State plates 40..47, megacorp ads 48..63.
@@ -279,22 +281,22 @@ namespace Hardlight.Runtime.Dressing
             else
             {
                 // a blade or a vertical only within 1.5 m of a building corner, 14 m from the last on this wall, one neon colour per building
-                if (neonOk && wall >= 16 && ((h >> 3) & 255) < 110 && CornerSteps(g, x, y, z, dir) <= 2 && Spaced(ctx.Lit, run, along, 14f) && Slot(1, 7))
+                if (neonOk && wall >= 16 && ((h >> 3) & 255) < 110 && CornerSteps(g, x, y, z, dir) <= 2 && Spaced(ctx.Lit, run, along, 0.35f, 14f) && Slot(1, 7))
                 {
                     float tall = 5f + ((h >> 20) & 3) * 1.5f;
                     var pos = face + n * 1.7f + Vector3.up * (Headroom + 1.2f + tall * 0.5f + ((h >> 22) & 3));
                     if (ClearBelow(g, pos, n, pos.y - tall * 0.5f))
                     {
                         list.Add(Mk(new Item { Kind = Kind.BladeSign, Chunk = At(pos.y), Pos = pos, Size = new Vector3(0.7f, tall, 2.8f), Dir = dir, Colour = ctx.NeonOf(bkey, Pick(h >> 24)), Glyph = ShopGlyph(h >> 5) }));
-                        AddLit(ctx.Lit, run, along);
+                        AddLit(ctx.Lit, run, along, 0.35f);
                     }
                 }
-                if (neonOk && wall >= 9 && ((h >> 2) & 255) < 110 && CornerSteps(g, x, y, z, dir) <= 2 && Spaced(ctx.Lit, run, along, 14f) && Slot(8, 6))
+                if (neonOk && wall >= 9 && ((h >> 2) & 255) < 110 && CornerSteps(g, x, y, z, dir) <= 2 && Spaced(ctx.Lit, run, along, 0.85f, 14f) && Slot(8, 6))
                 {
                     float tall = 6f + ((h >> 21) & 3) * 1.4f;
                     float vy = 3.2f + tall * 0.5f + ((h >> 23) & 3) * 0.6f;
                     list.Add(Mk(new Item { Kind = Kind.VerticalSign, Chunk = At(y + vy), Pos = face + n * 0.35f + Vector3.up * vy, Size = new Vector3(1.7f, tall, 0.4f), Dir = dir, Colour = ctx.NeonOf(bkey, Pick(h >> 25)), Glyph = ShopGlyph(h >> 4) }));
-                    AddLit(ctx.Lit, run, along);
+                    AddLit(ctx.Lit, run, along, 0.85f);
                 }
                 // a megacorp ad face: at most two a map, high on a tower face that looks down the avenue (west), far apart
                 if (ctx.Ads < 2 && bk == BuildingKind.Megacorp && band == Band.Podium && dir == 1 && wall >= 26 && ((h >> 15) & 255) < 24 && Slot(15, 20)
@@ -347,16 +349,17 @@ namespace Hardlight.Runtime.Dressing
                 uint h = s.H; var sh = s.It; int dir = sh.Dir;
                 if (!BuildingKinds.NeonAllowed(s.Band, s.Bk) || s.Wall < 10 || ((h >> 6) & 255) >= 85) continue;
                 long run = RunKey(dir, sh.Cx, sh.Cz, sh.Cy); float along = Along(dir, sh.Cx, sh.Cz);
-                if (!Spaced(ctx.Lit, run, along, 4f)) continue;
+                float width = 7f + ((h >> 19) & 3);
+                if (!Spaced(ctx.Lit, run, along, width * 0.5f, 0f)) continue;
                 var n = new Vector3(DX[dir], 0, DZ[dir]);
                 var face = new Vector3(sh.Cx + 0.5f, sh.Cy, sh.Cz + 0.5f) + n * 0.5f;
                 float fy = 6.4f + ((h >> 18) & 1) * 0.5f;
                 list.Add(new Item
                 {
-                    Kind = Kind.FasciaSign, Chunk = ChunkAt(d, sh.Cx, sh.Cy, sh.Cz, s.Wall, sh.Cy + fy), Pos = face + n * 0.32f + Vector3.up * fy, Size = new Vector3(7f + ((h >> 19) & 3), 1.9f, 0.5f), Dir = dir,
+                    Kind = Kind.FasciaSign, Chunk = ChunkAt(d, sh.Cx, sh.Cy, sh.Cz, s.Wall, sh.Cy + fy), Pos = face + n * 0.32f + Vector3.up * fy, Size = new Vector3(width, 1.9f, 0.5f), Dir = dir,
                     Colour = ctx.NeonOf(s.Bkey, Pick(h >> 27)), Glyph = ShopGlyph(h >> 9), Cx = sh.Cx, Cy = sh.Cy, Cz = sh.Cz, Bld = s.Bk, Bkey = s.Bkey
                 });
-                AddLit(ctx.Lit, run, along);
+                AddLit(ctx.Lit, run, along, width * 0.5f);
             }
         }
 
@@ -391,8 +394,16 @@ namespace Hardlight.Runtime.Dressing
         // ---- views
 
         int builtSeed;
+        public bool IsGone(int chunk) => gone.Contains(chunk);
         // Build again on the same district and seed (the look A/B flips a switch Place and the views read).
-        public void Rebuild() { if (district != null) Build(district, builtSeed); }
+        // The chunks that already broke or landed stay bare: the dressing of a fallen chunk is not brought back.
+        public void Rebuild()
+        {
+            if (district == null) return;
+            var keep = new List<int>(gone);
+            Build(district, builtSeed);
+            foreach (var c in keep) { gone.Remove(c); Take(c, null); }
+        }
 
         public void Build(District d, int seed)
         {
@@ -514,7 +525,6 @@ namespace Hardlight.Runtime.Dressing
         void BuildItems(GameObject root, int key, int chunk)
         {
             lit.Clear(); shut.Clear(); neon.Clear(); halo.Clear();
-            lit.Linear = shut.Linear = LookProfile.Kinds;   // tech-artist: the lit dressing reads as its hex under the new look (regions and fallen chunks alike)
             foreach (var it in Items)
             {
                 if (!Draws(it, key, chunk)) continue;
@@ -562,7 +572,7 @@ namespace Hardlight.Runtime.Dressing
                         break;
                     case Kind.Pipe: lit.Box(it.Pos, rot, it.Size, it.Colour); break;
                     case Kind.Trim:
-                        var tc = it.State && !lit.Linear ? it.Colour.linear : it.Colour;      // State red must read red: vertex colours reach the shader raw (Linear project), so convert it as the walls' material colour is (the whole lit mesh under look kinds on)
+                        var tc = it.Colour;      // State red must read red: vertex colours reach the shader raw (Linear project), so convert it as the walls' material colour is (the whole lit mesh under look kinds on)
                         lit.Box(it.Pos, rot, it.Size, tc);
                         // a State plate or banner: a darker inset block, the stencilled field (the wording is set in engine later)
                         if (it.State && it.Glyph >= 40) lit.Box(it.Pos + n * 0.05f, rot, new Vector3(it.Size.x * 0.72f, it.Size.y * 0.56f, it.Size.z), Color.Lerp(tc, Color.black, 0.45f));
@@ -582,7 +592,7 @@ namespace Hardlight.Runtime.Dressing
                 lr.transform.SetParent(root.transform, false);
                 lr.sharedMaterial = cableMat; lr.useWorldSpace = true; lr.generateLightingData = true;
                 lr.shadowCastingMode = ShadowCastingMode.Off; lr.widthMultiplier = 0.16f;
-                lr.startColor = lr.endColor = it.Colour;
+                lr.startColor = lr.endColor = it.Colour.linear;
                 const int seg = 12; lr.positionCount = seg + 1;
                 for (int s = 0; s <= seg; s++)
                 {
@@ -730,10 +740,11 @@ namespace Hardlight.Runtime.Dressing
             public readonly List<Vector2> U = new List<Vector2>();
             public readonly List<Vector3> U1 = new List<Vector3>();
             public readonly List<int> T = new List<int>();
-            // Vertex colours reach HlInkLit raw while _BaseColor is converted (Linear project): with Linear on, every colour given in sRGB
-            // hex is converted on the way in, so trim, shutters, sign backs and roof props read as their hex, like the walls (BOARD, item 5).
-            public bool Linear;
+            // One colour-space rule for all dressing: vertex colours reach HlInkLit and the neon shaders raw while _BaseColor is converted (Linear
+            // project), so every colour given as sRGB hex is converted here on the way in (rgb only; alpha is data), whatever look switches are
+            // on. The switches choose the palette, never the colour space.
             public void Clear() { V.Clear(); N.Clear(); C.Clear(); U.Clear(); U1.Clear(); T.Clear(); }
+            static Color Lin(Color c) { float a = c.a; c = c.linear; c.a = a; return c; }
             void Pad() { while (U1.Count < V.Count) U1.Add(Vector3.zero); }
 
             public void Box(Vector3 centre, Quaternion rot, Vector3 size, Color c)
@@ -752,7 +763,7 @@ namespace Hardlight.Runtime.Dressing
                 var o = Vector3.Scale(n, h); var du = Vector3.Scale(u, h); var dv = Vector3.Scale(v, h);
                 int b = V.Count;
                 V.Add(centre + rot * (o - du - dv)); V.Add(centre + rot * (o + du - dv)); V.Add(centre + rot * (o + du + dv)); V.Add(centre + rot * (o - du + dv));
-                var wn = rot * n; if (Linear) c = c.linear; for (int i = 0; i < 4; i++) { N.Add(wn); C.Add(c); }
+                var wn = rot * n; c = Lin(c); for (int i = 0; i < 4; i++) { N.Add(wn); C.Add(c); }
                 U.Add(new Vector2(0, 0)); U.Add(new Vector2(uLen, 0)); U.Add(new Vector2(uLen, vLen)); U.Add(new Vector2(0, vLen));
                 T.Add(b); T.Add(b + 1); T.Add(b + 2); T.Add(b); T.Add(b + 2); T.Add(b + 3);
             }
@@ -764,7 +775,7 @@ namespace Hardlight.Runtime.Dressing
                 var du = rot * Vector3.right * w * 0.5f; var dv = rot * Vector3.forward * d * 0.5f;
                 int b = V.Count;
                 V.Add(centre - du - dv); V.Add(centre - du + dv); V.Add(centre + du + dv); V.Add(centre + du - dv);
-                if (Linear) c = c.linear;
+                c = Lin(c);
                 for (int i = 0; i < 4; i++) { N.Add(Vector3.up); C.Add(c); }
                 U.Add(new Vector2(0, 0)); U.Add(new Vector2(0, d)); U.Add(new Vector2(w, d)); U.Add(new Vector2(w, 0));
                 T.Add(b); T.Add(b + 1); T.Add(b + 2); T.Add(b); T.Add(b + 2); T.Add(b + 3);
@@ -777,7 +788,7 @@ namespace Hardlight.Runtime.Dressing
                 var du = rot * Vector3.right * size.x * 0.5f; var dv = rot * Vector3.up * size.y * 0.5f;
                 int b = V.Count;
                 V.Add(centre - du - dv); V.Add(centre + du - dv); V.Add(centre + du + dv); V.Add(centre - du + dv);
-                var n = rot * Vector3.forward; c.a = phase;
+                var n = rot * Vector3.forward; { float a0 = phase; c = Lin(c); c.a = a0; }
                 for (int i = 0; i < 4; i++) { N.Add(n); C.Add(c); }
                 // vertical runs read top to bottom
                 if (panel)

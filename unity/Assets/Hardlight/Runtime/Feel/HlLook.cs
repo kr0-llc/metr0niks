@@ -99,7 +99,11 @@ namespace Hardlight.Runtime.Feel
                 if (ink != null) { ink.skyTop = v.SkyTop.linear; ink.skyBottom = v.SkyBottom.linear; ink.Apply(); }
                 SkyHaze = v.Haze;
                 var vol = FindAnyObjectByType<Volume>();
-                if (vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out ColorAdjustments grade)) grade.saturation.Override(v.Saturation);
+                if (vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out ColorAdjustments grade))
+                {
+                    if (!satSaved) { satSaved = true; satOrig = grade.saturation.value; }     // restored on destroy: the shared Volume asset is not left dirty
+                    grade.saturation.Override(v.Saturation);
+                }
             }
             Shader.SetGlobalVector(SkyPinkId, v.LobePink); Shader.SetGlobalVector(SkyCyanId, v.LobeCyan);
             lobes = v.Lobes;
@@ -109,10 +113,12 @@ namespace Hardlight.Runtime.Feel
             TripoKit.RegradeGov();
             Applied = night ? 1 : 0;
         }
-        float lobes;
+        float lobes; bool satSaved; float satOrig;
 
         // A look switch flipped (the `look` dev command): the day block is InkGrade's until CR-1, so re-run it, then the profile.
-        void OnLookChanged() { if (runner != null) runner.InkGrade(); ApplyProfile(); }
+        // InkGradeHook stands in for runner.InkGrade (tests set it to prove ApplyProfile runs after it and wins).
+        public System.Action InkGradeHook;
+        void OnLookChanged() { if (InkGradeHook != null) InkGradeHook(); else if (runner != null) runner.InkGrade(); ApplyProfile(); }
         public void Subscribe() { LookProfile.Changed -= OnLookChanged; LookProfile.Changed += OnLookChanged; }
         public void Unsubscribe() { LookProfile.Changed -= OnLookChanged; }
 
@@ -187,6 +193,7 @@ namespace Hardlight.Runtime.Feel
         void OnDestroy()
         {
             LookProfile.Changed -= OnLookChanged;
+            if (satSaved) { var vol = FindAnyObjectByType<Volume>(); if (vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out ColorAdjustments g0)) g0.saturation.Override(satOrig); }
             RenderPipelineManager.beginCameraRendering -= Enqueue;
             Shader.SetGlobalVector(FadeId, Vector4.zero);
             if (outlineMat != null) CoreUtils.Destroy(outlineMat);
