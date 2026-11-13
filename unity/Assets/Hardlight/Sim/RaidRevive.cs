@@ -74,6 +74,7 @@ namespace Hardlight.Sim
             d.Vx = d.Vz = d.Vy = 0; d.Grounded = true; d.JetReady = true; d.AirDashReady = true;
             d.Heat = 0; d.Over = 0; d.Ring = -1; d.Atb = 0; d.Retract = 0; d.PileT = 0;
             d.DashT = 0; d.DashCd = 0; d.JetT = 0; d.JetCd = 0; d.ShoveT = 0; d.ShoveX = d.ShoveZ = 0; d.LandCd = 0; d.PingCd = 0;
+            if (d.Overclock > 0) Emit(HlEv.OverclockEnd, d.Idx, 0, d.X, d.Y, d.Z);   // GDD-D107: a death's leftover Overclock ends here, so a view waiting on the event clears it
             d.Overclock = 0; d.Beaming = false; d.ActivateT = 0; d.Still = false; d.UnhitT = 0; d.NaniteAcc = 0;
             setCombo(d, 1); d.ComboT = 0;
             foreach (var e in Enemies) if (e.Alive && e.Kind == EnemyKind.Tick && e.Latch == d.Idx) { e.Latch = -1; e.T = 0; }   // nothing still rides it

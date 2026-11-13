@@ -217,7 +217,11 @@ namespace Hardlight.Sim
             if (p.Dead) return;
             byte pressed = (byte)(inp.Buttons & ~p.Prev);
             p.Prev = inp.Buttons;
-            if (p.Overclock > 0 && (p.Overclock = Math.Max(0, p.Overclock - dt)) <= 0) Emit(HlEv.OverclockEnd, p.Idx, 0, p.X, p.Y, p.Z);
+            if (p.Overclock > 0)
+            {
+                p.Overclock = Math.Max(0, p.Overclock - dt);
+                if (p.Overclock <= 0) Emit(HlEv.OverclockEnd, p.Idx, 0, p.X, p.Y, p.Z);   // GDD-D107: back to normal speed, damage and heat
+            }
             updateStill(p);   // GDD-D97: standing still runs the combo timer at StillComboRate
             if (p.Combo > 1 && Combo.Expired(Rules, p.ComboT += dt * (p.Still ? Rules.StillComboRate : 1f))) setCombo(p, 1);
             // M3: Tab held opens the map; the mech braces, solo or co-op (no slowdown)
@@ -410,7 +414,7 @@ namespace Hardlight.Sim
             return n;
         }
 
-        void supplyDrop(int n)
+        internal void supplyDrop(int n)
         {
             supplyCasts++;
             var rs = new SplitMix(Seed * 7919 + 13 + supplyCasts * 104729);

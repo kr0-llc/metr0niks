@@ -134,7 +134,7 @@ namespace Hardlight.Sim
         // ---- tick drones climb walls (GDD-D104); appended at the end, never renumber
         TickClimb,       // A enemy, B 1 grabbed a wall to climb up / 2 went over an edge to climb down / 0 off the face (topped out, landed, let go); X..Z; X2, Z2 the face's outward normal
         // ---- the Overclock rework (GDD-D107); appended at the end, never renumber
-        OverclockEnd,    // A mech: its Overclock ran out (attack speed, damage and heat back to normal); X..Z where it stands
+        OverclockEnd,    // A mech: its Overclock ran out, or a revive cleared what was left at the death (attack speed, damage and heat back to normal); X..Z
     }
 
     public struct HlEvent
