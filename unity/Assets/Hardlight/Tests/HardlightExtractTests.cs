@@ -359,6 +359,29 @@ namespace Hardlight.Tests
             Assert.AreEqual(armour, m.Armor, "no landing hit");
         }
 
+        // Only the first drop on the terminal is spared: a later redeploy of the same boss lands with its usual hit (review round 2).
+        [Test]
+        public void ALaterRedeployOfThatBoss_StillHits()
+        {
+            var r = Activated(1, 5); var m = r.Mechs[0];
+            for (int t = 0; t < 5 * Hz && r.Enemies.Find(e => e.Id == r.ChargeBossId)?.Dropping != false; t++) { r.Step(Frame(r)); r.Events.Clear(); }
+            var b = r.Enemies.Find(e => e.Id == r.ChargeBossId);
+            Assert.IsFalse(b.Dropping, "the first drop landed");
+            int n = r.pickSpawn(0, true);
+            Assert.GreaterOrEqual(FromTerminal(r, n), HlTune.AroundLo - 0.01f);
+            r.DevTeleport(m, r.Nav.NX[n], r.Nav.NZ[n]);
+            r.Dev.God = false; float armour = m.Armor; bool landed = false;
+            typeof(Raid).GetMethod("redeploy", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(r, new object[] { b, n });
+            for (int t = 0; t < 5 * Hz && !landed; t++)
+            {
+                r.Step(Frame(r));
+                foreach (var e in r.Events) if (e.Type == HlEv.EnemyLanded && e.A == b.Id) landed = true;
+                r.Events.Clear();
+            }
+            Assert.IsTrue(landed, "the redeploy landed");
+            Assert.Less(m.Armor, armour, "the redeploy's landing hit lands");
+        }
+
         // ---- the charge
 
         [Test]
@@ -738,10 +761,8 @@ namespace Hardlight.Tests
         // and 4 of 1 to 5 by the luck of the draw. With the 16 m zone (kr0 2026-11-11) the district and the run move: it extracts on 1 of 20
         // (seed 2) and holds past half on seeds 2, 6, 9, 10, 16 and 18; seed 4 now dies to the boss. A difficulty watch item for game-feel and
         // the sweep, not a rule; the extract itself is tested by Enter_ExtractsEveryLivingMech_WhereverItStands. GDD-D103 (2026-11-12: the
-        // terminal, the 30 m zone, the trickle 70 to 110 m out; the autopilot walks to the terminal): it activates on 18 of 20 and extracts on
-        // 9 of 20 (1, 3, 4, 5, 10, 11, 15, 18, 19). Review round 1 (every redeploy and the approach trickle kept AroundLo from the terminal,
-        // no landing hit from the wave-5 boss): it activates on 18 of 20 and extracts on 6 (3, 9, 15, 16, 19, 20); past half also on 2, 4, 5
-        // and 10. Seed 1 now dies at 26%, so the pair is 3 and 10.
+        // terminal, the 30 m zone, every drop and redeploy 45 m or more from the terminal after the activation, no landing hit from the boss's
+        // drop on it): it activates on 18 of 20 and extracts on 6 (3, 9, 15, 16, 19, 20); past half also on 2, 4, 5 and 10, so the pair is 3 and 10.
         public void TheAutopilot_ReachesTheChargeAndHoldsItPastHalf_Level1Solo([Values(3, 10)] int seed)
         {
             var (r, _, act, _) = Autopilot(seed);
