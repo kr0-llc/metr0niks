@@ -13,6 +13,10 @@ namespace Hardlight.Runtime
 
         // A material of the enemy's own that flashes with it when hit.
         internal Material RM(Color c, bool glow = false) => M(c, glow);
+        // A Tripo material a kit view made: it flashes with the enemy too.
+        internal void Track(Material m) => mats.Add(m);
+        // The walker primitives under a kit view (the boss's body): the view hides them while its Tripo mesh shows.
+        internal Transform PrimRoot => primRoot;
 
         void BuildRoster(Enemy e)
         {
