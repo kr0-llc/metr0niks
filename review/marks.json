@@ -2309,7 +2309,7 @@
       "submission": "sub-20261113030445-581",
       "rev": "e390250f",
       "at": "2026-11-13T02:58:31.062Z",
-      "done": false
+      "done": true
     },
     "text-2026-11-11-workstream-i--bark-dz33-activate-2": {
       "mark": "accept",
@@ -2319,7 +2319,7 @@
       "submission": "sub-20261113030445-581",
       "rev": "16f5bc26",
       "at": "2026-11-13T02:58:40.301Z",
-      "done": false
+      "done": true
     },
     "text-2026-11-11-workstream-i--bark-dz33-activate-5": {
       "mark": "accept",
@@ -2329,7 +2329,7 @@
       "submission": "sub-20261113030445-581",
       "rev": "4ac05987",
       "at": "2026-11-13T02:58:47.465Z",
-      "done": false
+      "done": true
     },
     "text-2026-11-11-workstream-i--bark-dz33-charge-1": {
       "mark": "reject",
@@ -2339,7 +2339,7 @@
       "submission": "sub-20261113030445-581",
       "rev": "e996c736",
       "at": "2026-11-13T02:58:53.665Z",
-      "done": false
+      "done": true
     },
     "text-2026-11-11-workstream-i--bark-dz33-charge-2": {
       "mark": "accept",
@@ -2349,7 +2349,7 @@
       "submission": "sub-20261113030445-581",
       "rev": "4328a5e1",
       "at": "2026-11-13T02:59:51.770Z",
-      "done": false
+      "done": true
     },
     "text-2026-11-11-workstream-i--bark-dz33-charge-3": {
       "mark": "reject",
@@ -2359,7 +2359,7 @@
       "submission": "sub-20261113030445-581",
       "rev": "f41310e7",
       "at": "2026-11-13T02:59:58.854Z",
-      "done": false
+      "done": true
     },
     "text-2026-11-11-workstream-i--lore-entry-extraction-point-1": {
       "mark": "reject",
@@ -2369,7 +2369,7 @@
       "submission": "sub-20261113030445-581",
       "rev": "8495cef3",
       "at": "2026-11-13T03:02:20.620Z",
-      "done": false
+      "done": true
     },
     "text-2026-11-11-workstream-i--lore-entry-extraction-point-3": {
       "mark": "reject",
@@ -2379,7 +2379,7 @@
       "submission": "sub-20261113030445-581",
       "rev": "3367269f",
       "at": "2026-11-13T03:01:32.002Z",
-      "done": false
+      "done": true
     },
     "text-2026-11-11-workstream-i--lore-entry-extraction-point-4": {
       "mark": "reject",
@@ -2389,7 +2389,7 @@
       "submission": "sub-20261113030445-581",
       "rev": "fb09c0b3",
       "at": "2026-11-13T03:02:59.684Z",
-      "done": false
+      "done": true
     },
     "text-2026-11-11-workstream-i--lore-entry-juggernaut-6": {
       "mark": "accept",
@@ -2399,7 +2399,7 @@
       "submission": "sub-20261113030445-581",
       "rev": "5111037d",
       "at": "2026-11-13T03:00:18.730Z",
-      "done": false
+      "done": true
     },
     "text-2026-11-11-workstream-i--lore-entry-juggernaut-8": {
       "mark": "accept",
@@ -2409,7 +2409,7 @@
       "submission": "sub-20261113030445-581",
       "rev": "b818ee2b",
       "at": "2026-11-13T03:00:36.235Z",
-      "done": false
+      "done": true
     },
     "text-2026-11-11-workstream-i--lore-entry-juggernaut-9": {
       "mark": "accept",
@@ -2419,7 +2419,7 @@
       "submission": "sub-20261113030445-581",
       "rev": "b7575b79",
       "at": "2026-11-13T03:00:52.453Z",
-      "done": false
+      "done": true
     },
     "text-2026-11-11-workstream-i": {
       "mark": "change",
@@ -2428,7 +2428,7 @@
       "submission": "sub-20261113030445-581",
       "rev": "546da2d0",
       "at": "2026-11-13T03:03:16.106Z",
-      "done": false
+      "done": true
     }
   }
 }
