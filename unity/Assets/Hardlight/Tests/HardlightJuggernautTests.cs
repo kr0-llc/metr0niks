@@ -192,12 +192,12 @@ namespace Hardlight.Tests
         {
             Assert.AreEqual(0.5f, HlRoster.RicochetCut);
             var r = Quiet(); var b = Blocking(r, out var m, true); Around(b, m, 0f, 20f);
-            float shot = 21f * m.Stats.DmgMul * m.Stats.GunUp;
-            r.hitEnemy(b, 21f, 0, HitKind.Light, Grade.None);
+            float shot = 22f * m.Stats.DmgMul * m.Stats.GunUp;
+            r.hitEnemy(b, 22f, 0, HitKind.Light, Grade.None);
             Assert.AreEqual(1, r.Orbs.Count, "one bolt");
             var o = r.Orbs[0];
             Assert.IsTrue(o.Red);
-            Assert.AreEqual((float)Math.Round(shot * 0.5f), o.Dmg);
+            Assert.AreEqual((float)Math.Round(shot * 0.5f, MidpointRounding.AwayFromZero), o.Dmg);
             var ev = r.Events.Find(e => e.Type == HlEv.Ricochet);
             Assert.AreEqual(0, ev.B, "it flies back at the shooter"); Assert.AreEqual(o.Dmg, ev.V);
         }
@@ -266,6 +266,68 @@ namespace Hardlight.Tests
             Step(r); Around(b, m, 0f);
             Assert.IsTrue(b.CoreOpen);
             Assert.AreEqual(8f * HlRoster.BossWeakMul * m.Stats.DmgMul * m.Stats.GunUp, r.hitEnemy(b, 8f, 0, HitKind.Light, Grade.None), 0.5f);
+        }
+
+        [Test]
+        public void ABoltOnAHalf_RoundsUp()
+        {
+            var r = Quiet(); var b = Blocking(r, out var m, true); Around(b, m, 0f, 20f);
+            float baseDmg = 5f / (m.Stats.DmgMul * m.Stats.GunUp);   // a shot worth 5: the bolt is 2.5, rounded once, half up
+            r.hitEnemy(b, baseDmg, 0, HitKind.Light, Grade.None);
+            Assert.AreEqual(3f, r.Orbs[0].Dmg);
+        }
+
+        [Test]
+        public void APerfectIntoTheShield_OpensTheCoreForExactlyTwoSeconds_ThroughTheStagger()
+        {
+            var r = Quiet(); var b = Blocking(r, out var m); Around(b, m, 0f, 8f);
+            r.hitEnemy(b, 20f, 0, HitKind.Heavy, Grade.Perfect);
+            Assert.Greater(b.Stag, 0f); Assert.IsTrue(b.CoreOpen);
+            int ticks = 0; while (b.CoreOpen && ticks < 5 * Hz) { Step(r); ticks++; }
+            Assert.AreEqual(HlRoster.CoreTime * Hz, ticks, 1, "the stagger does not stretch the window");
+        }
+
+        [Test]
+        public void ASidePerfectDuringTheHold_BreaksTheBlock_WithoutOpeningTheCore()
+        {
+            var r = Quiet(); var b = Blocking(r, out var m); b.T = HlRoster.BlockHold; Around(b, m, 120f, 8f);
+            r.hitEnemy(b, 20f, 0, HitKind.Heavy, Grade.Perfect);
+            Assert.Greater(b.Stag, 0f);
+            Assert.IsFalse(b.Blocking, "a staggered boss stops nothing");
+            Step(r);
+            Assert.AreNotEqual(EState.Block, b.State, "the block is broken");
+            Assert.IsTrue(r.Events.Exists(e => e.Type == HlEv.BossBlockDrop && e.A == b.Id && e.B == -2));
+            Assert.IsFalse(b.CoreOpen, "no core window");
+        }
+
+        [Test]
+        public void ABlackoutOnABlockingBoss_BreaksTheBlock_WithoutOpeningTheCore()
+        {
+            var r = Quiet(); var b = Blocking(r, out var m); Around(b, m, 0f, 20f);
+            b.Off = 3f;
+            Assert.IsFalse(b.Blocking, "shut off, it stops nothing");
+            Step(r);
+            Assert.AreNotEqual(EState.Block, b.State);
+            Assert.IsTrue(r.Events.Exists(e => e.Type == HlEv.BossBlockDrop && e.A == b.Id && e.B == -2));
+            Assert.IsFalse(b.CoreOpen);
+            Assert.Greater(r.hitEnemy(b, 20f, 0, HitKind.Light, Grade.None), 0f, "front hits land on a shut-off boss");
+        }
+
+        [Test]
+        public void AHold_LastsExactlyThreeSeconds_UnderACryoSlow()
+        {
+            var r = Quiet(); var b = Boss(r, out _); b.State = EState.Block; b.Guard = true; b.T = HlRoster.BlockHold; b.SlowT = 999f;
+            int ticks = 0; while (b.State == EState.Block && ticks < 10 * Hz) { Step(r); ticks++; }
+            Assert.AreEqual(HlRoster.BlockHold * Hz, ticks, 1, "the hold runs in real time");
+        }
+
+        [Test]
+        public void APerfectDuringTheTell_CancelsIt()
+        {
+            var r = Quiet(); var b = Boss(r, out var m); b.State = EState.Block; b.Guard = false; b.T = 0.4f; Around(b, m, 0f, 8f);
+            r.hitEnemy(b, 20f, 0, HitKind.Heavy, Grade.Perfect);
+            Assert.AreEqual(EState.Recover, b.State);
+            Assert.IsFalse(b.CoreOpen, "the shield never went up: no core window");
         }
 
         // ---- determinism

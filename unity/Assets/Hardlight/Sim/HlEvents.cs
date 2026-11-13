@@ -138,7 +138,7 @@ namespace Hardlight.Sim
         // ---- the Juggernaut's shield block, ricochet and chest core (GDD-D105); appended at the end, never renumber
         BossBlockTell,   // A enemy, B 1 a ricochet block (red plates) / 0 a plain block; X..Z; V the tell seconds (the arm folds, the plates spread)
         BossBlockUp,     // A enemy, B 1 ricochet / 0 plain; X..Z; V the hold seconds (front hits are stopped from now)
-        BossBlockDrop,   // A enemy, B the mech whose Perfect knocked it down (-1 it ran out); X..Z its centre; V the core window seconds
+        BossBlockDrop,   // A enemy, B the mech whose Perfect knocked it down (-1 it ran out, -2 a stagger or Blackout broke it: no core); X..Z its centre; V the core window seconds (0 when broken)
         Ricochet,        // A enemy, B the shooter it flies back at; X..Z the bolt's start on the shield; X2..Z2 the shooter's chest; V the bolt's damage
     }
 

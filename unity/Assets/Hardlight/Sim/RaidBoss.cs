@@ -27,7 +27,6 @@ namespace Hardlight.Sim
         void bossAI(Enemy b, float dt)
         {
             if (b.Phase == 0) { b.Phase = 1; }
-            if (b.Weak > 0) b.Weak = Math.Max(0, b.Weak - dt);
             float hp = b.Hp / b.MaxHp;
             if (b.Phase < 3 && hp <= HlRoster.BossPhase3) enterPhase(b, 3, hp);
             else if (b.Phase < 2 && hp <= HlRoster.BossPhase2) enterPhase(b, 2, hp);
@@ -212,14 +211,27 @@ namespace Hardlight.Sim
             var p = nearestPlayer(b.X, b.Z);
             if (p != null) b.Head = AngTo(b.Head, (float)Math.Atan2(p.X - b.X, p.Z - b.Z), HlRoster.BlockTurn, dt);
             b.Vx = 0; b.Vz = 0; Fall(b, dt);
-            if ((b.T -= dt) > 0) return;
-            if (!b.Guard)
-            {
-                b.Guard = true; b.T = HlRoster.BlockHold;
-                Emit(HlEv.BossBlockUp, b.Id, b.Ricochet ? 1 : 0, b.X, b.Y, b.Z, HlRoster.BlockHold);
-                return;
-            }
-            dropBlock(b, -1);
+            if (b.Guard || (b.T -= dt) > 0) return;      // the hold itself counts down in bossClock, in real time
+            b.Guard = true; b.T = HlRoster.BlockHold;
+            Emit(HlEv.BossBlockUp, b.Id, b.Ricochet ? 1 : 0, b.X, b.Y, b.Z, HlRoster.BlockHold);
+        }
+
+        // Every tick, before the stagger and Blackout early returns (review round 1): the core window (Weak) and the block's hold count down in
+        // real time, so the core is open exactly CoreTime and a hold lasts exactly BlockHold. A stagger or a Blackout breaks a block (the tell or
+        // the hold) without opening the core (architect's call, 2026-11-13); only the hold running out or a Perfect into the shield opens it.
+        void bossClock(Enemy b, float dt)
+        {
+            if (b.Weak > 0) b.Weak = Math.Max(0, b.Weak - dt);
+            if (b.State != EState.Block) return;
+            if (b.Stag > 0 || b.Off > 0) { breakBlock(b); return; }
+            if (b.Guard && (b.T -= dt) <= 0) dropBlock(b, -1);
+        }
+
+        // A stagger or a Blackout knocks the block down: no core window. BossBlockDrop with B -2 and V 0.
+        void breakBlock(Enemy b)
+        {
+            b.State = EState.Hunt; b.Guard = false; b.T = 0;
+            Emit(HlEv.BossBlockDrop, b.Id, -2, b.X, b.CentreY, b.Z, 0f);
         }
 
         // The block drops (it ran out, or a Perfect heavy into the shield by mech `by`): the vents over the chest core open for CoreTime.
@@ -252,7 +264,7 @@ namespace Hardlight.Sim
         // are never hit by it. It flies RicochetSpeed in a straight line, so a dash or a strafe dodges it.
         void ricochet(Enemy e, Mech to, float shot)
         {
-            float dmg = (float)Math.Round(shot * (1f - HlRoster.RicochetCut));
+            float dmg = (float)Math.Round(shot * (1f - HlRoster.RicochetCut), MidpointRounding.AwayFromZero);   // rounded once, half up (as the TDD's other money and damage halves)
             if (dmg <= 0) return;
             float fx = (float)Math.Sin(e.Head), fz = (float)Math.Cos(e.Head), out_ = e.R + HlRoster.RicochetOut;
             float ox = e.X + fx * out_, oy = e.CentreY, oz = e.Z + fz * out_;

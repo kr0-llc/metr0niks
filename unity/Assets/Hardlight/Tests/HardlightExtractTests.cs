@@ -392,7 +392,7 @@ namespace Hardlight.Tests
             int at = r.pickTrickle(); Assert.GreaterOrEqual(FromTerminal(r, at), HlTune.AroundLo - 0.01f, "a mech on the terminal: around it, outside the zone");
         }
 
-        // Wave 5's boss (or Elite) lands by the terminal (GDD-D105; on it before): its first drop deals no landing hit (review round 1, item 4).
+        // Wave 5's boss (or Elite) lands by the terminal (GDD-D105; on it before), clear of the activator: no landing hit (review round 1, item 4).
         [Test]
         public void Wave5sBossDrop_DoesNotHitTheActivator([Values(1, 5)] int level)
         {
@@ -408,6 +408,28 @@ namespace Hardlight.Tests
             var b = r.Enemies.Find(e => e.Id == r.ChargeBossId);
             Assert.IsTrue(b.Armored);
             Assert.GreaterOrEqual(Math.Sqrt((m.X - b.X) * (m.X - b.X) + (m.Z - b.Z) * (m.Z - b.Z)), HlRoster.LandMechClear - 0.01f, "GDD-D105: it came down clear of the pilot");
+            Assert.AreEqual(armour, m.Armor, "no landing hit");
+        }
+
+        // The exemption itself (review round 1 of the GDD-D105 build): a pilot who walks under the boss slot's first drop is not hit by it,
+        // though it comes down on them. The clearance above makes this rare; this pins the stepDrop rule.
+        [Test]
+        public void Wave5sBossFirstDrop_OnAPilotUnderIt_IsNoLandingHit([Values(1, 5)] int level)
+        {
+            var r = Activated(1, level); var m = r.Mechs[0];
+            Enemy b = null;
+            for (int t = 0; t < 5 * Hz && b == null; t++) { r.Step(Frame(r)); r.Events.Clear(); b = r.Enemies.Find(e => e.Id == r.ChargeBossId && e.Dropping); }
+            Assert.IsNotNull(b, "the boss slot is dropping");
+            r.DevTeleport(m, b.X, b.Z);
+            r.Dev.God = false; float armour = m.Armor; bool landed = false;
+            for (int t = 0; t < 5 * Hz && !landed; t++)
+            {
+                r.Step(Frame(r));
+                foreach (var e in r.Events) if (e.Type == HlEv.EnemyLanded && e.A == b.Id) landed = true;
+                r.Events.Clear();
+            }
+            Assert.IsTrue(landed);
+            Assert.Less(Math.Sqrt((m.X - b.X) * (m.X - b.X) + (m.Z - b.Z) * (m.Z - b.Z)), b.R + r.Move.MechRadius, "it came down on the pilot");
             Assert.AreEqual(armour, m.Armor, "no landing hit");
         }
 

@@ -267,7 +267,7 @@ namespace Hardlight.Sim
         }
 
         /// <summary>GDD-D103: from the activation on, a node closer than AroundLo (the full zone + 15 m) to the terminal takes no drop or
-        /// redeploy (wave 5's boss and Elite land on the terminal by pointNode, not through here).</summary>
+        /// redeploy (wave 5's boss and Elite land 18 m from the terminal by pickPointLanding, not through here; GDD-D105).</summary>
         internal bool nearZone(int n) => Phase >= ExtractPhase.Boss && Dist2(Nav.NX[n], Nav.NZ[n], ExtractX, ExtractZ) < HlTune.AroundLo * HlTune.AroundLo;
 
         // A node lo to hi metres from the point (pickAround); with none, lo to hi x OutsideWiden: the near edge never moves, so a drop with lo past

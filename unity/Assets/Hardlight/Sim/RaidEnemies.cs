@@ -13,6 +13,7 @@ namespace Hardlight.Sim
             if (b.Ping > 0) b.Ping = Math.Max(0, b.Ping - dt);
             if (b.SlowT > 0) { b.SlowT = Math.Max(0, b.SlowT - dt); dt *= HlTune.VentSlow; }   // Cryo flash-vent: its whole clock runs slow
             if (b.Dropping) { stepDrop(b, dt); return; }
+            if (b.Kind == EnemyKind.Boss) bossClock(b, realDt);   // GDD-D105: the core window and the block's hold run in real time, staggered or shut off
             if (b.Off > 0 && (b.Off -= realDt) <= 0) reboot(b);   // the circle is over: wake with the grace and the charge reset
             if (b.Climbing && (b.KnockT > 0 || b.Off > 0 || b.Stag > 0)) letGo(b);   // GDD-D104: knocked, shut off or stunned on a wall, it falls
             if (b.KnockT > 0) { stepKnock(b, dt); return; }

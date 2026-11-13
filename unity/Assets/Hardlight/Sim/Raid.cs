@@ -85,7 +85,7 @@ namespace Hardlight.Sim
         // Hashed only for the boss, so other roster hashes do not move. State Block with T the tell or hold seconds left.
         public float BlockCd; public int Blocks; public bool Guard, Ricochet;
         /// <summary>GDD-D105 view hook: the Juggernaut holds its shield up (past the tell): front hits are stopped.</summary>
-        public bool Blocking => Kind == EnemyKind.Boss && State == EState.Block && Guard;
+        public bool Blocking => Kind == EnemyKind.Boss && State == EState.Block && Guard && Off <= 0 && Stag <= 0;   // shut off or staggered, nothing is stopped
         /// <summary>GDD-D105 view hook: the plates are spreading (the block's tell).</summary>
         public bool BlockTelling => Kind == EnemyKind.Boss && State == EState.Block && !Guard;
         /// <summary>GDD-D105 view hook: the chest core is open (after a block drops, or after a slam): hits count double, armour ignored.</summary>
@@ -538,7 +538,7 @@ namespace Hardlight.Sim
         {
             b.Off = 0; b.OffFall = false;
             b.Wind = 0; b.Cd = Math.Max(b.Cd, HlTune.BlackoutGrace);
-            if (b.State == EState.Tell || b.State == EState.Charge || b.State == EState.Slam || b.State == EState.Roar) { b.State = EState.Hunt; b.T = 0; b.HitDone = false; }
+            if (b.State == EState.Tell || b.State == EState.Charge || b.State == EState.Slam || b.State == EState.Roar || b.State == EState.Block) { b.State = EState.Hunt; b.T = 0; b.HitDone = false; b.Guard = false; }   // Block: GDD-D105 (bossClock breaks it first)
             Emit(HlEv.EnemyOn, b.Id, (int)b.Kind, b.X, b.CentreY, b.Z);
         }
 
