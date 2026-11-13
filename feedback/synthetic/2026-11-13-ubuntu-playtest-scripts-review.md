@@ -26,3 +26,20 @@ Scope: build.sh, preflight.sh, smoke.sh, HardlightBuild.Linux(), playtest-script
 
 ## Verdict: FAIL for the itch push as written
 Fix items 1, 2 and 3 and make item 4 fail closed. Items 1 and 5 decide whether the lead's `--only win` then preflight then push is trustworthy. Fine to run build and preflight for information meanwhile; do not `--push` yet. Round 1 of 3.
+
+# Round 2 (b950241c) - 2026-11-13
+`bash -n` and `npm test` pass, but that check only parses, so it did not catch the first item. Nothing built or run.
+
+## New blocker
+**N1. build.sh was gutted by the fix.** `git show b950241c -- tools/playtest/build.sh` deletes lines 32-90: `stamp`, `mkdir`, `unity_build`, the Windows build and zip, the Linux build, smoke, the preflight call and the butler lookup. The file is now 42 lines and ends in the push block, which uses `$butler`, `$winDir` and `$stamp`, none of them defined. Under `set -u` any `--push` that passes the guards dies on an unbound variable; any run without `--push` builds nothing and exits 0. `buildId` is computed and never used. The preflight-before-push gate is gone from the file, so it cannot be relied on. Restore the deleted block from 73e5a5c9, keep the new guard block (before the builds), and move only the `butler` push to the end, after the preflight. Add a test that greps build.sh for `unity_build`, `preflight.sh` and `-hlBuildId "$buildId"`, so a truncation fails `npm test`.
+
+## Round 1 items
+1. Same build as pushed: **FAIL**. The id is computed once but never passed. `HL_EXPECT_BUILD` is read by preflight.sh and exported by nothing. The stale-player check (build sha equals HEAD) is good, but there is still no clean-tree check at all: the coordinator's "clean tree that excludes unity/Builds" is not in the commit. Add `git status --porcelain -- . ':!unity/Builds'` (and decide whether `unity/.vscode` and Library-side noise count; today BOARD.md and several ProjectSettings assets are modified in this worktree, so a strict check would refuse every push until committed, which is correct). Also set `export HL_EXPECT_BUILD="Application.version buildId"` only if the format matches `pj build` (`<version> <id>`); safer to compare the id suffix.
+2. `--push --dev`: **PASS** (exit 2 before any build). `--only` and USER/GAME and empty-channel guards: **PASS**, and early.
+3. Mute: **PASS in principle, one note.** `Muted = Decide(batch, TestRun || Automated, OptIn)`. A normal launch, a tester's co-op build and `-hlhostlan`/`-hljoin` pass neither `-hlpreflight` nor `-autopilot`, so they are never muted; HlPreflightProbe documents that the preflight never passes `-autopilot` and relies on `-hlpreflight`. Opt-in (`-audio`, `METR0NIKS_AUDIO=1`) still wins. Risk: anyone who plays with `-autopilot` by hand for a juice check now hears nothing without `-audio`; say so in HlNetBoot's flag doc and TESTERS-HARDLIGHT.md. The new test uses `Decide(testRun:true)` as a stand-in for `Automated`; it does not touch the static, which is acceptable.
+4. Missing metric: **PASS** (`round` passes empty through; `add_row` fails empty).
+5. Hash: **PASS.** Per-platform pin (`windows`, `linux` empty = FAIL until `--record-hash`), off-tick and missing hash are rows that FAIL, the record regex only writes the linux key, and preflight.ps1 reads `windows`. Note the first Linux preflight is a guaranteed NO-GO, so the first push needs a clean `--record-hash` run committed first; say that in the commit or BOARD.
+6. Should-fix: stale `--exe` (build sha vs HEAD) **PASS**; smoke `--seconds` raised to 70 **PASS**; early push checks **PASS**; butler `|| exit` **PASS** in text but unusable until N1 is fixed (also `$?` inside the `||` brace is butler's code, fine). llvmpipe perf rows: **not addressed**, still open. TDD section 11 and the TESTERS note about the Linux stand-in: **not addressed**.
+
+## Verdict: FAIL (round 2 of 3)
+Fix N1 first (it makes the script do nothing), then the clean-tree check and `HL_EXPECT_BUILD` export. Mute, hash pin and fail-closed metrics are accepted. Do not push to itch until a full `build.sh --only win --push ...` has been read through once more.
