@@ -25,7 +25,7 @@ Each file has `-ref.jpg` (the image Tripo saw) and `-thumb.jpg` (front, side, th
 
 ## Previews
 
-`juggernaut-assembled-preview.jpg`: the whole body seated by the rig data (front, side, three-quarter, back). `juggernaut-joints-preview.jpg`: each joint with only its two parts (front, outer side, back, three-quarter from below).
+`juggernaut-assembled-preview.jpg`: the whole body seated by the rig data (front, side, three-quarter, back). `juggernaut-vs-canon.jpg`: the assembled mesh in the canon turnaround's five views, under the canon sheet (`fit/turn.js` then `fit/cmp.py`). `juggernaut-joints-preview.jpg`: each joint with only its two parts (front, outer side, back, three-quarter from below).
 
 ## Open points (critic, `feedback/synthetic/critic/2026-11-13-asset-048-joints.md`)
 

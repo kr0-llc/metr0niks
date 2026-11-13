@@ -1,10 +1,10 @@
-<!doctype html><html><body style="margin:0;background:#fff">
+<!doctype html><html><body style="margin:0;background:transparent">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const W=1600,H=800;
-const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.setClearColor(0xffffff);document.body.appendChild(r.domElement);r.outputColorSpace=THREE.SRGBColorSpace;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true});r.setSize(W,H);r.setClearColor(0xffffff);document.body.appendChild(r.domElement);r.outputColorSpace=THREE.SRGBColorSpace;
 const J=await (await fetch('joints.json')).json();
 const P=window.PARAMS||JSON.parse(decodeURIComponent(location.hash.slice(1)||'%7B%7D'));
 const L=new GLTFLoader();const V=a=>new THREE.Vector3(...a);
@@ -58,5 +58,7 @@ window.view=(cx,cy,cz,R,ang,el)=>{const cam=new THREE.OrthographicCamera(-R*2,R*
 window.overview=()=>{r.setScissorTest(true);const R=Math.max(s.x,s.y)*0.55;[[0,0],[Math.PI/2,1],[Math.PI/4,2],[Math.PI,3]].forEach(([a,i])=>{const cam=new THREE.OrthographicCamera(-R,R,R*2,-R*2,0.01,100);cam.position.set(c.x+Math.sin(a)*8,c.y,c.z+Math.cos(a)*8);cam.lookAt(c);r.setViewport(i*400,0,400,800);r.setScissor(i*400,0,400,800);r.render(sc,cam);});r.setScissorTest(false);};
 window.close4=(pts,R)=>{r.setScissorTest(true);pts.forEach((p,i)=>{[[0,0],[Math.PI/2,1]].forEach(([a,j])=>{const cam=new THREE.OrthographicCamera(-R,R,R,-R,0.01,100);cam.position.set(p[0]+Math.sin(a)*8,p[1],p[2]+Math.cos(a)*8);cam.lookAt(p[0],p[1],p[2]);const x=(i%4)*400,y=(1-j)*400;r.setViewport(x,y,400,400);r.setScissor(x,y,400,400);r.render(sc,cam);});});r.setScissorTest(false);};
 window.pair=(names,p,R,cells)=>{sc.children.forEach(ch=>{if(ch.isLight)return;ch.visible=names.includes(ch.name);});r.setScissorTest(true);cells.forEach(([x,y,ang,el])=>{const cam=new THREE.OrthographicCamera(-R,R,R,-R,0.01,100);cam.position.set(p[0]+Math.sin(ang)*8*Math.cos(el),p[1]+Math.sin(el)*8,p[2]+Math.cos(ang)*8*Math.cos(el));cam.lookAt(p[0],p[1],p[2]);r.setViewport(x,y,400,400);r.setScissor(x,y,400,400);r.render(sc,cam);});r.setScissorTest(false);sc.children.forEach(ch=>ch.visible=true);};
+window.turn=(angs,el)=>{r.setSize(2000,860);r.setClearColor(0xf4eee2);const b=new THREE.Box3().setFromObject(sc);const c=b.getCenter(new THREE.Vector3());const h=b.getSize(new THREE.Vector3()).y;const R=h*0.62;r.setScissorTest(true);angs.forEach((a,i)=>{const w=400,H=860;const cam=new THREE.OrthographicCamera(-R*w/H,R*w/H,R,-R,0.01,100);a=a*Math.PI/180;cam.position.set(c.x+Math.sin(a)*8*Math.cos(el),c.y+Math.sin(el)*8,c.z+Math.cos(a)*8*Math.cos(el));cam.lookAt(c);r.setViewport(i*400,0,400,860);r.setScissor(i*400,0,400,860);r.render(sc,cam);});r.setScissorTest(false);};
+window.one=(a,el,R)=>{r.setSize(860,860);r.setClearColor(0x000000,0);const b=new THREE.Box3().setFromObject(sc);const c=b.getCenter(new THREE.Vector3());const h=b.getSize(new THREE.Vector3()).y;R=h*R;const cam=new THREE.OrthographicCamera(-R,R,R,-R,0.01,100);a=a*Math.PI/180;cam.position.set(c.x+Math.sin(a)*8*Math.cos(el),c.y+Math.sin(el)*8,c.z+Math.cos(a)*8*Math.cos(el));cam.lookAt(c);r.setViewport(0,0,860,860);r.render(sc,cam);};
 window.done=true;
 </script></body></html>

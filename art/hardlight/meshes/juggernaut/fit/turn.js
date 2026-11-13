@@ -1,0 +1,4 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:860,height:860}});
+await p.goto('http://localhost:8765/asm2.html#'+encodeURIComponent(process.argv[2]));await p.waitForFunction('window.done',null,{timeout:90000});
+const angs=JSON.parse(process.argv[3]);for(let i=0;i<angs.length;i++){await p.evaluate(`one(${angs[i]},0.08,0.8)`);await p.screenshot({path:`/tmp/claude-0/r/v2/turn-${i}.png`,clip:{x:0,y:0,width:860,height:860},omitBackground:true});}
+await b.close();})();
