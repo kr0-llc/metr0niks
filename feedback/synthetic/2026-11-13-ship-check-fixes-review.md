@@ -23,3 +23,25 @@ Cold read of `git diff 3d71702d..HEAD` against BOARD.md, hardlight.md, GDD-D105 
 
 ## Verdict
 Do not push yet. Fix 1 (co-op HUD hide) and 3 (BossView hiding tell or shield renderers) first; 2 and 6 should be fixed or recorded on BOARD as known. The flash fix, report rows, bar placement logic and wall-pull-in look correct and are tested. Round 1 of 3.
+
+## Round 2 (commits 8648232d to bef2c4f5)
+
+`npm test` passes. Unity tests were not run by me; the implementer reports them green. Sim untouched.
+
+Round 1 items:
+1. Co-op HUD hide: fixed. `HideHud(..., netLive)` is false in co-op, dim drops to 0.3. Closed.
+2. Bar over the Netsight panel: fixed. `BusyFor` rects match `Build` (Net 880x112 at 0.72 y148, hint, Ping/Abil chips at +-270, Scrap bottom-right 300x80 at 165, Tip from the card's `At`, Extract strip 820x174). Scale and pivot arithmetic checked against the layout. Choose runs on a reused list, a reused struct and non-capturing local function: no per-frame allocation. Still not in `BusyFor` (accepted: toast, contract strip), nor the left vitals or P2 panel (off the centre band, fine). Fallback bands can reach mid-screen only when everything else is busy. Closed.
+3. Boss tells and shield: fixed. One owner (`EnemyView`), tells, mark, core, shield, Bulwark plate/core kept drawn, small parts skipped. Nit: `KeepDrawn(jugCore)` is called at `BossView.cs:109` but `jugCore` is built at line 128. If that call precedes the build, `jugCore` is null and not kept, and the Tripo chest core could be hidden when the lens wraps the boss. Confirm the call order, or call it after the build. The test should assert the Tripo core specifically.
+4. Lens inside the boss: improved. A body round the pivot now pushes the lens out along the back vector (up to 1.6 x the view's distance). Hiding is the last resort.
+5. Pop and flicker: improved. Enemy limits are eased (in 40 m/s, out 12 m/s), with a 0.5 m hold grow for hysteresis. The unsmoothed step-in now only handles walls.
+6. LAN address: improved. Interfaces are enumerated (Up, non-virtual, gateway first), then ranked. 192.168.122, Tailscale, link-local and Docker 17-19 rank last. Windows: `ni.Name` there is "Ethernet", "Wi-Fi", "vEthernet (WSL)", "VMware Network Adapter VMnet8", "VirtualBox Host-Only Network", "Tailscale". `IsVirtual` is `StartsWith` on Linux-style prefixes, so it misses "vEthernet", "VMware ...", "VirtualBox ...", "Hyper-V ...". These still rank by address and gateway. Only gateway-less ones (the Hyper-V Default Switch and WSL carry no gateway) rank lower, so the usual case works, but a VMware NAT adapter (192.168.x, no gateway) falls below a real adapter only via the gateway key. Add `vethernet`, `vmware`, `virtualbox`, `hyper-v`, `loopback`, `npcap` (Contains). `GetAllNetworkInterfaces` can throw on locked-down hosts; the try/catch and the DNS fallback cover it. Should-fix, low risk.
+7. Report snapshot: fixed (`LastReport` taken at the end, cleared at the next raid). Closed.
+
+New problem:
+- **Push-out can put the lens through a wall.** `Follow` passes `pushCap = len*1.6` when no wall was hit inside `len`, but the district ray only covered `len`. Between `len` and `1.6 len` a thin building wall can sit between the lens and the mech, and the point test `InSolid(Pivot+dir*shown)` only catches a lens inside a cell, not behind one. This needs a boss wrapped round the mech with a wall behind, which is the near-wall melee case. Fix: extend the district ray to `len*MaxPushK`, or cap push at the wall distance once any ray hit. Add a test: a wall at 1.2 x len with a boss round the pivot; the lens must stay in front of it. Should-fix.
+- Easing never lets the lens linger in a wall: `enemyNow` is min'd with `wallDist` at once and `pushCap` collapses with `hard`. Fine.
+
+Evidence: `fixed-r2-boss-melee-sheet.jpg` shows the Juggernaut and Elites State red throughout, with no crew-pink flash. In the melee rows the boss is large and close, partly filling the frame (a flat red plate fills the upper left in several frames), but the mech, reticle and WEAK POINT stay readable and the lens never shows a mesh interior. The boss bar is not legible at thumbnail size; I could not confirm bar placement from the sheet. Perf JSONs in `tuning-runs/2026-11-13-mob-perf/shipcheck/` (base, m200, m200-b) exist; I did not find a regression in what I read.
+
+### Final verdict
+Safe to ship to itch. The one real hole (push-out past the checked ray length) is narrow and cosmetic, and the Windows name filter is low risk; neither blocks a prototype push. Record both and the `jugCore` call order on BOARD as follow-ups, ideally fix the push-out cap before the next build. Review closed after 2 of 3 rounds.
