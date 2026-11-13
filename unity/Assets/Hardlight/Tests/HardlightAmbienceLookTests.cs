@@ -294,5 +294,49 @@ namespace Hardlight.Tests
             }
             finally { look.Unsubscribe(); Object.DestroyImmediate(go); RenderSettings.fogColor = fogC; RenderSettings.fogStartDistance = fogS; }
         }
+
+        // Round 3 nit: the night facade knobs (shadow tint, paper tint, _HlGrade) are night-only in HlLook; a `look night off` flip
+        // re-runs InkGrade (here its stand-in hook) and ApplyProfile must then leave InkGrade's day values in place.
+        [Test]
+        public void NightOff_RestoresTheDayShadowTintPaperTintAndGrade()
+        {
+            var gradeId = Shader.PropertyToID("_HlGrade");
+            var oldGrade = Shader.GetGlobalVector(gradeId);
+            var inkGo = new GameObject("ink"); var ink = inkGo.AddComponent<Hardlight.InkKit.InkLook>();
+            var go = new GameObject("look"); var look = go.AddComponent<HlLook>();
+            var dayTint = new Color(0.78f, 0.82f, 0.92f).linear; const float dayPaper = 0.2f; var dayGrade = new Vector4(0.36f, 1.34f, 0.95f, 0.075f);   // InkGrade's v2 values
+            try
+            {
+                look.InkGradeHook = () => { ink.shadowTint = dayTint; ink.paperTint = dayPaper; Shader.SetGlobalVector(gradeId, dayGrade); };
+                look.Subscribe();
+                LookProfile.Set("night", false); LookProfile.Set("night", true);
+                Assert.That(ink.shadowTint, Is.EqualTo(HlLook.Night.ShadowTint.linear), "night writes its shadow tint");
+                Assert.That(ink.paperTint, Is.EqualTo(HlLook.Night.PaperTint));
+                Assert.That((Vector4)Shader.GetGlobalVector(gradeId), Is.EqualTo(HlLook.Night.Grade));
+
+                LookProfile.Set("night", false);
+                Assert.That(ink.shadowTint, Is.EqualTo(dayTint), "night off: the day shadow tint is back");
+                Assert.That(ink.paperTint, Is.EqualTo(dayPaper), "and the day paper tint");
+                Assert.That((Vector4)Shader.GetGlobalVector(gradeId), Is.EqualTo(dayGrade), "and the day grade");
+            }
+            finally
+            {
+                look.Unsubscribe(); Object.DestroyImmediate(go); Object.DestroyImmediate(inkGo);
+                Shader.SetGlobalVector(gradeId, oldGrade); LookProfile.SetAll(true);
+            }
+        }
+
+        // Round 3: near the lens the rain thins to nothing (no bars across the mech and the HUD), full width from 15 m.
+        [Test]
+        public void Rain_ThinsToNothingNearTheLens()
+        {
+            Assert.That(HlWeather.RainWidthAt(0f), Is.EqualTo(0f));
+            Assert.That(HlWeather.RainWidthAt(HlWeather.RainNear), Is.EqualTo(0f), "none within 6 m");
+            Assert.That(HlWeather.RainWidthAt(HlWeather.RainFull), Is.EqualTo(HlWeather.RainWidth).Within(1e-6f), "full by 15 m");
+            Assert.That(HlWeather.RainWidthAt(60f), Is.EqualTo(HlWeather.RainWidth).Within(1e-6f));
+            float prev = 0f;
+            for (float d = 0f; d <= 20f; d += 0.5f) { float w = HlWeather.RainWidthAt(d); Assert.That(w, Is.GreaterThanOrEqualTo(prev)); prev = w; }
+            Assert.That(HlWeather.RainNear, Is.GreaterThanOrEqualTo(6f)); Assert.That(HlWeather.RainFull, Is.LessThanOrEqualTo(15f));
+        }
     }
 }

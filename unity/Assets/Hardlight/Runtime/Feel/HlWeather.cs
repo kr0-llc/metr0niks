@@ -17,6 +17,11 @@ namespace Hardlight.Runtime.Feel
         public const float LampSpacing = 32f, LampHeight = 7f, LampArm = 1.8f, LightRange = 22f, LightIntensity = 2.6f;
         public const int MaxLights = 4, RainCount = 500, MaxBarricades = 24;
         public const float RainLife = 1.6f, RainSpeed = 18f, RainBox = 64f, RainAbove = 26f, PickEvery = 0.5f;
+        /// Stroke width at full (m; about 2 px at 1080p and 20 m) and the camera-distance fade: no stroke within RainNear, full width
+        /// from RainFull (round 3: near the lens the strokes read as chunky bars across the mech and the HUD). The shader is opaque, so
+        /// the fade is in the width: a stretched billboard's width is its size, so a near stroke thins to nothing instead of fading.
+        public const float RainWidth = 0.035f, RainNear = 6f, RainFull = 15f;
+        public static float RainWidthAt(float distance) { float t = Mathf.Clamp01((distance - RainNear) / (RainFull - RainNear)); return RainWidth * t * t * (3f - 2f * t); }
         public static readonly Color Sodium = HlPalette.Hex("ffb347"), Ink = new Color(0.10f, 0.09f, 0.16f), Post = HlPalette.Hex("1d1b2c");
         /// Rain stroke colour (round 2: pale ink rain in lamp light, a value above the facades, not black hairlines).
         public static readonly Color RainPale = HlPalette.Hex("c9d2ea");
@@ -90,9 +95,20 @@ namespace Hardlight.Runtime.Feel
             if (!on || runner.Cam == null) return;
             var cam = runner.Cam.transform;
             if (rainRoot != null) rainRoot.position = cam.position + Vector3.up * RainAbove + cam.forward * (RainBox * 0.3f);
+            FadeRain(cam.position);
             if (Time.unscaledTime < nextPick) return;
             nextPick = Time.unscaledTime + PickEvery;
             PickLights(cam.position + cam.forward * 20f);
+        }
+
+        // Each stroke's width from its distance to the lens (RainWidthAt); one preallocated buffer, no garbage.
+        readonly ParticleSystem.Particle[] drops = new ParticleSystem.Particle[RainCount];
+        void FadeRain(Vector3 eye)
+        {
+            if (rain == null || !rain.gameObject.activeInHierarchy) return;
+            int n = rain.GetParticles(drops);
+            for (int i = 0; i < n; i++) drops[i].startSize = RainWidthAt(Vector3.Distance(drops[i].position, eye));
+            rain.SetParticles(drops, n);
         }
 
         // The MaxLights heads nearest the point ahead of the camera get a light; the rest stay as emissive quads.
@@ -165,7 +181,8 @@ namespace Hardlight.Runtime.Feel
             rain = rainRoot.gameObject.AddComponent<ParticleSystem>();
             var main = rain.main;
             main.simulationSpace = ParticleSystemSimulationSpace.World; main.maxParticles = RainCount; main.playOnAwake = true; main.loop = true;
-            rain.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); rain.useAutoRandomSeed = false; rain.randomSeed = 4242u;   // seeding needs a stopped system (it plays on AddComponent) main.startLifetime = RainLife; main.startSpeed = RainSpeed; main.startSize = 0.045f;   // round 2: about 2 px at 1080p and 20 m, pale, so it reads as rain in lamp light main.startColor = RainPale; main.gravityModifier = 0.35f;
+            rain.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); rain.useAutoRandomSeed = false; rain.randomSeed = 4242u;   // seeding needs a stopped system (it plays on AddComponent)
+            main.startLifetime = RainLife; main.startSpeed = RainSpeed; main.startSize = RainWidth; main.startColor = RainPale; main.gravityModifier = 0.35f;
             main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate; main.scalingMode = ParticleSystemScalingMode.Local;
             var em = rain.emission; em.enabled = true; em.rateOverTime = RainCount / RainLife;
             var sh = rain.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(RainBox, RainBox, 1f); sh.rotation = new Vector3(90f, 0, 0);   // turned 90 about x: local x, y span the ground plane, local z (the emit direction) points down

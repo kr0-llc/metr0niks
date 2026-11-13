@@ -97,6 +97,7 @@ namespace Hardlight.Runtime.Feel
         {
             bool night = LookProfile.Night;
             var v = Values(night);
+            if (ink == null) ink = FindAnyObjectByType<InkLook>();   // Init finds it; a profile applied before Init (or in a test) looks it up here
             if (night || InkV2)
             {
                 RenderSettings.fogColor = v.FogColor; RenderSettings.fogStartDistance = v.FogStart; RenderSettings.fogEndDistance = v.FogEnd;
