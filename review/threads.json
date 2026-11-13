@@ -1,0 +1,8 @@
+{
+  "_how": "Which project thread gets kr0's submitted marks on an item. First rule whose `match` (regex on the item id; lore facts and text lines use their parent's id) wins; no match goes to `fallback`. A thread that puts items on the desk adds or edits its row (thread = its root message id, cmsg_...). The submit run messages each owner thread with its marks.",
+  "fallback": { "thread": "coordinator", "title": "Project coordinator (routes it)" },
+  "threads": [
+    { "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqQYdHWuQhcNeo9CX3LagrEw", "title": "Create Juggernaut concept art and model", "match": ["^(art|canon)-asset-04[567]$", "^lore-enemy-juggernaut$", "^gal-(drafts-asset-04[567]|characters-juggernaut)", "juggernaut"] },
+    { "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqCfvH8Wb9dkbn916wQftL1A", "title": "Build Hardlight master plan workstreams", "match": ["^dec-", "^text-2026-11-11-workstream-i$", "^(art|canon)-asset-04[34]$", "^gal-hardlight-playtest", "^s-", "^q-(lore-contradictions|netsight-values|boss-blackout|phones)$", "^call-"] }
+  ]
+}

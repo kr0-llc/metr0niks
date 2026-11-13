@@ -94,6 +94,13 @@ export function canonGroup(a) {
   return { enemy: 'enemies', mech: 'krew', character: 'krew', item: 'meshes' }[a.category] || 'places';
 }
 const isUiAsset = a => inList(num(a.asset_id), 34, 43, 44);
+// UI sub-view: items (item and part cards), concepts (screen concepts), game (captures of the game's screens as built)
+const uiGroupOfAsset = a => inList(num(a.asset_id), 34, 43) ? 'items' : 'concepts';
+export function uiGroupOfDir(dir) {
+  if (/(^|[\/-])items([\/-]|$)/i.test(dir)) return 'items';
+  if (/^art\/hardlight\//.test(dir)) return 'game';   // captures of the build
+  return 'concepts';
+}
 // Captures and prototypes sub-view of a gallery folder: ui | playtest | hardlight | prototypes | characters | drafts | other
 export function galleryGroup(dir) {
   const rel = dir.replace(/^art\//, '');
@@ -131,7 +138,7 @@ function artItems(art) {
       if (a.art_status === 'canon') out.push({
         id: `canon-${slug(a.asset_id)}`, kind: 'canon', title: `${a.asset_id} ${a.name}`, ask: clip(a.look, 300),
         source: a.path, images: a.canon.filter(IMG.test.bind(IMG)), rounds: [], lore_ids: a.lore_ids,
-        page: a.reference || '', rev: hash(a.canon.join()), group: canonGroup(a), ui: isUiAsset(a),
+        page: a.reference || '', rev: hash(a.canon.join()), group: canonGroup(a), ui: isUiAsset(a) && uiGroupOfAsset(a),
       });
       continue;
     }
@@ -142,7 +149,7 @@ function artItems(art) {
       id: `art-${slug(a.asset_id)}`, kind: 'art', title: `${a.asset_id} ${a.name}`, status: a.art_status,
       ask: images.length ? `Keep makes it canon (star the images to keep). Fix starts a new run with your note.` : `No drafts yet (status ${a.art_status}). Mark drop to retire the spec, or note what you want.`,
       detail: clip(a.look || a.why, 420), last: lastMark(a.marks), source: a.path, lore_ids: a.lore_ids,
-      images, models, rounds: rounds.map(r => ({ round: r.round, n: r.files.length })), rev: hash(images.join() + models.join() + a.art_status), ui: isUiAsset(a),
+      images, models, rounds: rounds.map(r => ({ round: r.round, n: r.files.length })), rev: hash(images.join() + models.join() + a.art_status), ui: isUiAsset(a) && uiGroupOfAsset(a),
     });
   }
   return out;
@@ -280,13 +287,18 @@ function galleryItems() {
     }
   };
   walk('art');
+  // A playtest folder whose images are numbered screens (01-title, 02-garage, ...) is a walk through the game's UI.
+  const screenSets = [...dirs].filter(([d, f]) => /hardlight\/playtest\/\d{4}-\d\d-\d\d/.test(d) && f.filter(x => /\/\d\d-[a-z]/.test(x)).length >= 5 && f.some(x => /title|garage|briefing/.test(x))).map(([d]) => d).sort();
+  const newest = screenSets.at(-1);
   return [...dirs].sort((a, b) => a[0].localeCompare(b[0])).map(([dir, files]) => {
     files.sort();
-    const cap = dir.includes('/sprites/') ? 1 : 24;
+    const cap = dir.includes('/sprites/') ? 1 : dir === newest ? 40 : 24;
     const images = files.slice(0, cap);
+    const g = galleryGroup(dir);
     return {
-      id: `gal-${slug(dir.slice(4))}`, kind: 'gallery', title: dir, ask: '', images, more: files.length - images.length,
-      source: dir, rev: hash(dir + images.join() + files.length), group: galleryGroup(dir),
+      id: `gal-${slug(dir.slice(4))}`, kind: 'gallery', title: dir === newest ? `Game UI now (captured ${dir.match(/\d{4}-\d\d-\d\d/)[0]})` : dir, ask: dir === newest ? 'The newest playtest walk through every screen of the build. Flag a screen with Fix and a note.' : '', images, more: files.length - images.length,
+      source: dir, rev: hash(dir + images.join() + files.length), group: g,
+      ui: dir === newest ? 'game' : g === 'ui' && !screenSets.includes(dir) && uiGroupOfDir(dir) !== 'game' ? uiGroupOfDir(dir) : false, current: dir === newest || undefined, screens: screenSets.includes(dir) || undefined,
     };
   });
 }
@@ -337,6 +349,8 @@ const STOP = new Set('the and for with from that this not are was its into out h
 export function suggestTags(it) {
   const t = new Set();
   const add = s => { s = slug(String(s)).replace(/-+/g, '-'); if (s && s.length > 1 && s.length < 24 && !STOP.has(s) && !/^\d+$/.test(s)) t.add(s); };
+  const hay = [it.title, it.source, it.ask, it.detail, it.status, it.group, ...(it.images || []).slice(0, 3), ...(it.models || [])].join(' ');
+  if (['sound', 'sheet', 'board'].includes(it.kind) || /hardlight|\bHl[A-Z]|netsight|blackout|bandwidth|uplink|extraction/i.test(hay)) add('hardlight');
   add({ art: 'concept-art', canon: 'canon', lore: 'lore', text: 'text', decision: 'decision', question: 'question', sheet: 'reference', board: 'ink', sound: 'sound', gallery: 'capture', mesh: '3d' }[it.kind]);
   if (it.group && it.group !== 'other') add(it.group);
   if (it.ui) add('ui');
@@ -348,9 +362,24 @@ export function suggestTags(it) {
   return [...t].slice(0, 6);
 }
 
+// Which thread gets kr0's marks on an item: review/threads.json, first rule whose pattern matches the item id
+// (or its parent's). No match: the coordinator routes it.
+export function owners() {
+  if (!exists('review/threads.json')) return { threads: [], fallback: null };
+  const t = JSON.parse(rd('review/threads.json'));
+  return { threads: (t.threads || []).map(x => ({ ...x, re: x.match.map(m => new RegExp(m)) })), fallback: t.fallback || null };
+}
+export function ownerOf(id, o = owners()) {
+  const hit = o.threads.find(t => t.re.some(r => r.test(id)));
+  return hit ? { thread: hit.thread, title: hit.title } : o.fallback;
+}
+
 export function collect() {
+  const o = owners();
   const items = [...artItems(loadArt()), ...loreItems(), ...textItems(), ...decisionItems(), ...questionItems(), ...referenceItems(), ...galleryItems(), ...meshItems()];
-  for (const it of items) if (!it.parent) it.tags_suggested = suggestTags(it);
+  for (const it of items) if (!it.parent) { it.tags_suggested = suggestTags(it); it.owner = ownerOf(it.id, o); }
+  const byId = new Map(items.map(i => [i.id, i]));
+  for (const it of items) if (it.parent) it.owner = byId.get(it.parent)?.owner || null;
   const marks = readMarks();
   for (const it of items) {
     const m = marks[it.id];
@@ -364,7 +393,7 @@ export function readMarks() {
 }
 
 // ---------- thumbnails (Pillow; cached in .cache/review/thumbs) ----------
-function thumbs(files, width = 560, quality = 70) {
+function thumbs(files, width = 560, quality = 70, asFiles = false) {
   const cache = path.join(ROOT, '.cache/review/thumbs');
   fs.mkdirSync(cache, { recursive: true });
   const jobs = [], out = {};
@@ -378,11 +407,12 @@ function thumbs(files, width = 560, quality = 70) {
     const py = `import sys,json\nfrom PIL import Image\nfor s,d in json.load(sys.stdin):\n  im=Image.open(s).convert('RGB'); im.thumbnail((${width},${width}*2)); im.save(d,'JPEG',quality=${quality},optimize=True)`;
     execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['-I', '-c', py], { input: JSON.stringify(jobs) });
   }
+  if (asFiles) return out;
   for (const f of files) out[f] = 'data:image/jpeg;base64,' + fs.readFileSync(out[f]).toString('base64');
   return out;
 }
 
-function build() {
+async function build() {
   const items = collect();
   const outDir = path.join(ROOT, '.cache/review');
   fs.mkdirSync(outDir, { recursive: true });
@@ -392,8 +422,16 @@ function build() {
   const imgs = thumbs([...new Set(big)]);
   // gallery images only in the small map (a few also appear in the big one, as the lightbox needs)
   const gimgs = thumbs([...new Set(items.filter(i => i.kind === 'gallery').flatMap(i => i.images))], gw, gq);
+  // Game UI now: the newest screen set at full size, published as image files next to the page (not inlined).
+  const fullSrc = thumbs([...new Set(items.filter(i => i.current).flatMap(i => i.images))], 1600, 82, true);
+  const full = {};
+  for (const [f, cached] of Object.entries(fullSrc)) {
+    const served = 'shots/' + f.replace(/^art\//, '').replace(/\.(png|jpe?g|webp)$/i, '.jpg');
+    fs.mkdirSync(path.dirname(path.join(outDir, 'files', served)), { recursive: true });
+    fs.copyFileSync(cached, path.join(outDir, 'files', served));
+    full[f] = served;
+  }
   const library = JSON.parse(rd('review/library.json')).links;
-  for (const it of items) if (it.kind === 'gallery' && it.group === 'ui') it.ui = true;
   const desk = exists('review/desk.json') ? JSON.parse(rd('review/desk.json')) : {};
   const models = [...new Set(items.flatMap(i => i.models || []))];
   // Artifacts do not serve .glb, so each model is published as the same glTF in its JSON form (buffers embedded)
@@ -406,7 +444,17 @@ function build() {
     return { path: p, served: servedModel(p), source: path.relative(ROOT, out).split(path.sep).join('/'), bytes: fs.statSync(out).size, sha: hash(src) };
   });
   fs.writeFileSync(path.join(outDir, 'models.json'), JSON.stringify(manifest, null, 1));
-  const data = { built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', board: boardRows(), kinds: KINDS, items, imgs, gimgs, library, notify: desk.notify || null, served: Object.fromEntries(manifest.map(m => [m.path, m.served])) };
+  // The project view: BOARD.md sections, verbatim markdown (the page renders tables, bullets, bold and code).
+  const board = exists('BOARD.md') ? rd('BOARD.md') : '';
+  const project = board.split(/^## /m).slice(1).map(sec => ({ title: sec.split('\n')[0].trim(), md: sec.split('\n').slice(1).join('\n').trim() }))
+    .filter(x => /^(Goal|In flight|Open for kr0|Last 5 decisions)/.test(x.title));
+  // The lore agent's corpus: the same chunks the RAG searches (tools/rag), published next to the page as rag/chunks.json.
+  const rag = await import('../rag/lib.mjs');
+  const chunks = rag.buildChunks().map(c => ({ i: c.chunk_id, h: c.heading || '', t: String(c.text).slice(0, 1800), p: c.path, k: c.kind, s: c.status || '', id: c.lore_id || '' }));
+  const syn = exists('tools/rag/synonyms.json') ? JSON.parse(rd('tools/rag/synonyms.json')).groups || [] : [];
+  fs.mkdirSync(path.join(outDir, 'files/rag'), { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'files/rag/chunks.json'), JSON.stringify({ built: new Date().toISOString(), chunks, synonyms: syn }));
+  const data = { project, threads: JSON.parse(exists('review/threads.json') ? rd('review/threads.json') : '{}'), built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', board: boardRows(), kinds: KINDS, items, imgs, gimgs, library, notify: desk.notify || null, full, served: Object.fromEntries(manifest.map(m => [m.path, m.served])) };
   const tpl = rd('tools/review/page.html');
   const html = tpl.replace('/*__SYNTH__*/', () => rd('tools/review/synth.js')).replace('/*__DATA__*/null', () => JSON.stringify(data).replace(/</g, '\\u003c'));
   fs.writeFileSync(path.join(outDir, 'dashboard.html'), html);
@@ -441,6 +489,7 @@ function check() {
     if (!m.rev || !m.at) errs.push(`marks.json ${id}: needs rev and at`);
     if (m.tags && (!Array.isArray(m.tags) || m.tags.some(t => !/^[a-z0-9-]{1,32}$/.test(t)))) errs.push(`marks.json ${id}: tags are lowercase words (a-z, 0-9, -)`);
   }
+  if (exists('review/threads.json')) { const t = JSON.parse(rd('review/threads.json')); for (const x of t.threads || []) { if (!/^cmsg_/.test(x.thread || '')) errs.push(`threads.json: ${x.title}: thread must be a cmsg_ id`); for (const m of x.match || []) try { new RegExp(m); } catch (e) { errs.push(`threads.json: bad pattern ${m}`); } } }
   if (exists('review/desk.json')) { const d = JSON.parse(rd('review/desk.json')); if (d.notify && !/^trig_/.test(d.notify.trigger_id || '')) errs.push('desk.json: notify.trigger_id must be a trig_ id'); }
   JSON.parse(rd('review/library.json'));
   const seen = new Set();
@@ -453,5 +502,5 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const cmd = process.argv[2] || 'list';
   const fn = { build, list, check }[cmd];
   if (!fn) { console.error('usage: build.mjs build|list|check'); process.exit(2); }
-  fn();
+  await fn();
 }

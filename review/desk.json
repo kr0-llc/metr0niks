@@ -1,5 +1,5 @@
 {
   "_how": "Settings the Review Desk page reads at build. notify: the scheduled task the page fires on Submit (through kr0's Claude Code Remote connector); each run starts a new thread in the Metr0niks project that transcribes the submission. See review/README.md, Submitting and reading marks.",
   "url": "https://claude.ai/artifact/6S6MyiRjLNSRHEcPCYNx9i",
-  "notify": { "server": "Claude Code Remote", "tool": "fire_trigger", "trigger_id": "trig_01WkwtKQwiQG5ZYzNcALbvzY", "name": "Metr0niks Review Desk submit" }
+  "notify": { "server": "Claude Code Remote", "tool": "fire_trigger", "trigger_id": "trig_01FCr2gEoY3B1sKQRT5rurnS", "name": "Metr0niks Review Desk submit" }
 }
