@@ -19,7 +19,7 @@ namespace Hardlight.Tests
         [Test]
         public void NeonGrade_LeavesLightAloneAndDesaturatesFacades()
         {
-            foreach (var c in new[] { new Color(3f, 0.24f, 0.97f), new Color(1.1f, 0.6f, 0.2f), new Color(0.12f, 2.2f, 3f) })
+            foreach (var c in new[] { new Color(3f, 0.24f, 0.97f), new Color(1.6f, 1.01f, 0.41f), new Color(0.12f, 2.2f, 3f) })
             {
                 var o = HlNeonMath.NeonGrade(c);
                 Assert.That(o.r, Is.EqualTo(c.r).Within(1e-3f)); Assert.That(o.g, Is.EqualTo(c.g).Within(1e-3f)); Assert.That(o.b, Is.EqualTo(c.b).Within(1e-3f));
@@ -34,8 +34,8 @@ namespace Hardlight.Tests
         public void NeonGrade_KneeIsContinuous()
         {
             var pc = new Vector3(0.9f, 0.3f, 0.5f);
-            float prev = Chroma(HlNeonMath.NeonDesat(pc, 0.8f));
-            for (float m = 0.8f; m <= 1.2f; m += 0.002f)
+            float prev = Chroma(HlNeonMath.NeonDesat(pc, 1.1f));
+            for (float m = 1.1f; m <= 1.7f; m += 0.002f)
             {
                 float c = Chroma(HlNeonMath.NeonDesat(pc, m));
                 Assert.That(Mathf.Abs(c - prev), Is.LessThan(0.004f), "at " + m);
@@ -100,18 +100,21 @@ namespace Hardlight.Tests
         [Test]
         public void Windows_AQuarterLitInRunsAndNoDarkFloor()
         {
-            int lit = 0, n = 0, accent = 0;
+            int lit = 0, n = 0, accentRuns = 0, runs = 0;
             foreach (var dh in DistrictHashes)
                 for (int s = 1; s <= 8; s++)
                 {
                     uint seed = Seed(s, dh);
                     for (int row = -3; row < 30; row++)
                     {
-                        int floorLit = 0;
+                        int floorLit = 0, accentRow = 0;
                         for (int x = -24; x < 24; x++)
                         {
                             bool on = HlNeonMath.WindowLit(seed, row, x);
-                            if (on) { floorLit++; if (HlNeonMath.WindowAccent(seed, row, x)) accent++; }
+                            if (on && !HlNeonMath.WindowLit(seed, row, x - 1)) { runs++; if (HlNeonMath.WindowAccentRun(seed, row, x)) accentRuns++; }
+                            if (on) floorLit++;
+                            accentRow = HlNeonMath.WindowAccent(seed, row, x) ? accentRow + 1 : 0;
+                            Assert.That(accentRow, Is.LessThanOrEqualTo(HlNeonMath.WinAccentRooms), "never a block of accent rooms");
                             float e = HlNeonMath.WindowEmission(seed, row, x);
                             if (on) Assert.That(e, Is.InRange(HlNeonMath.WinEmitMin, HlNeonMath.WinEmitMax));
                             else Assert.That(e, Is.EqualTo(0f));
@@ -121,7 +124,7 @@ namespace Hardlight.Tests
                     }
                 }
             Assert.That(lit / (float)n, Is.InRange(0.25f, 0.30f), "aggregate lit share");
-            Assert.That(accent / (float)lit, Is.InRange(1f / 12f - 0.03f, 1f / 12f + 0.03f), "pink or cyan: 1 in 12");
+            Assert.That(accentRuns / (float)runs, Is.InRange(1f / 12f - 0.03f, 1f / 12f + 0.03f), "violet or cyan: 1 run in 12");
         }
 
         [Test]
@@ -195,7 +198,7 @@ namespace Hardlight.Tests
         public void Shaders_PinTheNeonConstants()
         {
             var outline = Src("HlInkOutline.shader");
-            StringAssert.Contains("smoothstep(" + F(HlNeonMath.EmitKneeLo, "0.0") + ", " + F(HlNeonMath.EmitKneeHi, "0.0") + ", max(col.r, max(col.g, col.b)))", outline);
+            StringAssert.Contains("smoothstep(" + F(HlNeonMath.EmitKneeLo, "0.0#") + ", " + F(HlNeonMath.EmitKneeHi, "0.0#") + ", max(col.r, max(col.g, col.b)))", outline);
             StringAssert.Contains("return " + F(HlNeonMath.HazeMax, "0.00") + " * smoothstep(" + F(HlNeonMath.HazeNear, "0.0") + ", " + F(HlNeonMath.HazeFar, "0.0") + ", depth) * lerp(1.0, "
                 + F(HlNeonMath.HazeTopKeep, "0.00") + ", smoothstep(" + F(HlNeonMath.HazeLowY, "0.0") + ", " + F(HlNeonMath.HazeHighY, "0.0") + ", y));", outline);
             var lit = Src("HlInkLit.shader");
@@ -210,13 +213,89 @@ namespace Hardlight.Tests
             StringAssert.Contains(F(HlNeonMath.WinEmitMin, "0.0") + " + " + F(HlNeonMath.WinEmitMax - HlNeonMath.WinEmitMin, "0.0") + " * (float)(hr & 255u) / 255.0", lit);
             StringAssert.Contains("saturate((" + F(HlNeonMath.WinFadeEnd, "0.0") + " - distC) / " + F(HlNeonMath.WinFadeSpan, "0.0") + ")", lit);
             StringAssert.Contains("tungsten = " + V3(HlNeonMath.WinTungsten), lit); StringAssert.Contains("sodium = " + V3(HlNeonMath.WinSodium), lit);
-            StringAssert.Contains("pink = " + V3(HlNeonMath.WinPink), lit); StringAssert.Contains("cyan = " + V3(HlNeonMath.WinCyan), lit);
+            StringAssert.Contains("violet = " + V3(HlNeonMath.WinViolet), lit); StringAssert.Contains("cyan = " + V3(HlNeonMath.WinCyan), lit);
+            // the selects and the room hash (review round 1, item 9)
+            StringAssert.Contains("bool acc = (h >> 12u) % " + HlNeonMath.WinAccentOneIn + "u == 0u && pos - st < " + HlNeonMath.WinAccentRooms + ";", lit);
+            StringAssert.Contains("acc ? (((h >> 20u) & 1u) == 0u ? violet : cyan) : (((h >> 16u) & 3u) == 0u ? sodium : tungsten)", lit);
+            StringAssert.Contains("HlPcg(h ^ ((uint)pos * 0x9E3779B9u))", lit);
+            // round 2 (review must-fix 3): lit rooms on walls only, never on an actor (TripoKit materials set _SeeThrough 0)
+            StringAssert.Contains("step(0.5, _SeeThrough) * HlWindow(", lit);
+            // the spill pool (HlNeonMath.PoolTerm): layer exactly SpillLayer, chroma cut
+            StringAssert.Contains("if (l.layerMask == " + HlLook.SpillLayer + "u) alb = lerp(dot(albedo, float3(0.2126, 0.7152, 0.0722)).xxx, albedo, " + F(HlNeonMath.SpillChroma, "0.0#") + ");", lit);
             // the window colours are the canon hexes, linear
-            foreach (var (v, hex) in new[] { (HlNeonMath.WinTungsten, "ffd08a"), (HlNeonMath.WinSodium, "ffb347"), (HlNeonMath.WinPink, "ff4f9a"), (HlNeonMath.WinCyan, "38e1ff") })
+            foreach (var (v, hex) in new[] { (HlNeonMath.WinTungsten, "ffd08a"), (HlNeonMath.WinSodium, "ffb347"), (HlNeonMath.WinViolet, "c84dff"), (HlNeonMath.WinCyan, "38e1ff") })
             {
                 var c = HlPalette.Hex(hex).linear;
                 Assert.That(v.x, Is.EqualTo(c.r).Within(1e-3f), hex); Assert.That(v.y, Is.EqualTo(c.g).Within(1e-3f), hex); Assert.That(v.z, Is.EqualTo(c.b).Within(1e-3f), hex);
             }
+        }
+
+        // ---- round 2
+
+        static readonly Vector4 NightGrade = HlLook.Night.Grade;
+        static Vector3 Lin(string hex) { var c = HlPalette.Hex(hex).linear; return new Vector3(c.r, c.g, c.b); }
+
+        [Test]
+        public void SpillOnWarmBrick_NeverReadsGovernmentRed()
+        {
+            var pinkSpill = HlNeonMath.SpillColour(HlPalette.Hex("ff4f9a")).linear;
+            Assert.That(HlPalette.IsGovernmentRed(HlNeonMath.SpillColour(HlPalette.Hex("ff4f9a"))), Is.False, "the spill colour itself");
+            Assert.That(HlNeonMath.SpillColour(HlPalette.Hex("44e0ff")), Is.EqualTo(HlPalette.Hex("44e0ff")), "cyan stays cyan");
+            var light = new Vector3(pinkSpill.r, pinkSpill.g, pinkSpill.b);
+            bool rawWouldBeRed = false;
+            // the building-kind wall blocks (hardlight.md Look) and the old rust and ochre walls
+            foreach (var brick in new[] { "985a48", "a8874e", "e2d6bc", "c2c6bd", "3f6a76", "5a5272", "a4d4e6", "3d4a78", "8a5a44", "a07040" })
+                foreach (float band in new[] { 0.9f, 0.25f })            // the lit band (albedo x key) and the shadow band
+                    foreach (float inten in new[] { HlNeonSpill.Intensity, HlNeonSpill.SmallIntensity })
+                        foreach (float pool in new[] { 0.55f, 1f })        // the outer and inner ink band
+                        {
+                            var alb = Lin(brick);
+                            Assert.That(HlPalette.IsGovernmentRed(HlNeonMath.InkGrade(new Color(alb.x * band, alb.y * band, alb.z * band), NightGrade, true)), Is.False, brick + " bare");
+                            var p = HlNeonMath.PoolTerm(alb, light * inten, pool, spill: true);
+                            var shaded = new Color(alb.x * band + p.x, alb.y * band + p.y, alb.z * band + p.z);
+                            var graded = HlNeonMath.InkGrade(shaded, NightGrade, neon: true);
+                            Assert.That(HlPalette.IsGovernmentRed(graded), Is.False, brick + " band " + band + " x" + inten + " pool " + pool + " " + graded);
+                            Assert.That(HlPalette.IsGovernmentRed(HlNeonMath.LutMap(graded)), Is.False, "and through the LUT");
+                            var pinkLin = HlPalette.Hex("ff4f9a").linear;
+                            var raw = HlNeonMath.PoolTerm(alb, new Vector3(pinkLin.r, pinkLin.g, pinkLin.b) * inten, pool, spill: false);
+                            if (HlPalette.IsGovernmentRed(HlNeonMath.InkGrade(new Color(alb.x * band + raw.x, alb.y * band + raw.y, alb.z * band + raw.z), NightGrade, true))) rawWouldBeRed = true;
+                        }
+            Assert.That(rawWouldBeRed, Is.True, "the test bites: round 1's raw pink pool did read red on some brick");
+        }
+
+        [Test]
+        public void Lut_KeepsTheShadedGovernmentRedRampRed()
+        {
+            int red = 0;
+            foreach (var hex in new[] { "e0263f", "e0283c", "b8283c", "c84a56" })
+                for (float v = 0.2f; v <= 1.001f; v += 0.05f)
+                {
+                    var c = HlPalette.Hex(hex).linear;
+                    var graded = HlNeonMath.InkGrade(new Color(c.r * v, c.g * v, c.b * v), NightGrade, neon: true);   // shaded, then the 0.82 desaturation
+                    if (!HlPalette.IsGovernmentRed(graded)) continue;
+                    red++;
+                    foreach (float k in new[] { HlNeonMath.LutContribution, 1f })
+                        Assert.That(HlPalette.IsGovernmentRed(HlNeonMath.LutMap(graded, k)), Is.True, hex + " at " + v + " contribution " + k + " " + graded);
+                }
+            Assert.That(red, Is.GreaterThan(30), "most of the ramp is red after the grade");
+        }
+
+        [Test]
+        public void GradeKnee_DesaturatesLitFacadesAndPoolsKeepsLight()
+        {
+            var key = new Color(0.7f, 0.78f, 1.0f).linear;
+            float white = Mathf.Max(Mathf.Lerp(1f, key.r, 0.35f), Mathf.Max(Mathf.Lerp(1f, key.g, 0.35f), Mathf.Lerp(1f, key.b, 0.35f)));   // albedo 1 in the lit band
+            Assert.That(white, Is.LessThan(HlNeonMath.EmitKneeLo), "a key-lit white facade is a surface");
+            var slate = Lin("5a5272");
+            foreach (var hex in new[] { "ff4f9a", "44e0ff", "fff0d0" })
+            {
+                var lc = HlNeonMath.SpillColour(HlPalette.Hex(hex)).linear;
+                var p = HlNeonMath.PoolTerm(slate, new Vector3(lc.r, lc.g, lc.b) * HlNeonSpill.Intensity, 1f, true);
+                float m = Mathf.Max(slate.x * 0.9f + p.x, Mathf.Max(slate.y * 0.9f + p.y, slate.z * 0.9f + p.z));
+                Assert.That(m, Is.LessThan(HlNeonMath.EmitKneeLo), hex + " pool on a slate facade is desaturated");
+            }
+            Assert.That(HlNeonMath.WinEmitMin * HlNeonMath.WinTungsten.x, Is.GreaterThanOrEqualTo(HlNeonMath.EmitKneeHi), "the dimmest window keeps its chroma");
+            Assert.That(HlNeonMath.WinEmitMin * HlNeonMath.WinCyan.z, Is.GreaterThanOrEqualTo(HlNeonMath.EmitKneeHi));
         }
     }
 }

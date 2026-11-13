@@ -14,7 +14,9 @@ namespace Hardlight.Runtime.Feel
     {
         // ---- grade (HlInkOutline.shader, the _HlNeon block after _HlGrade)
         public const float NeonBaseSat = 0.82f;              // 1 + HlLook.Night.Saturation / 100: the Volume's -18, moved into the ink pass
-        public const float EmitKneeLo = 0.9f, EmitKneeHi = 1.1f;   // max linear channel: below the knee a pixel is a surface, above it light
+        /// Max linear channel: below the knee a pixel is a surface, above it light. Round 2: 1.25 to 1.55, so a key-lit white facade (about 1)
+        /// and an ordinary spill pool stay under it and are desaturated, while windows (1.6 and up), signs (x3), lasers and lamp heads keep chroma.
+        public const float EmitKneeLo = 1.25f, EmitKneeHi = 1.55f;
 
         /// The shader step: pc is the perceptual colour after _HlGrade, maxLinear the frame's max channel before the grade.
         public static Vector3 NeonDesat(Vector3 pc, float maxLinear)
@@ -38,13 +40,14 @@ namespace Hardlight.Runtime.Feel
         /// (hashed jitter up to WinJitter cells); blocks pair up so the two lit runs add to WinPairLit cells. So 27% of cells are lit and every
         /// floor of 48 cells stays between 20% and 34%, with no dark floors.
         public const int WinBlock = 11, WinJitter = 2, WinPairLit = 6, WinRunMin = 2, WinRunMax = 4;
-        public const uint WinAccentOneIn = 12;                          // 1 lit run in 12 is pink or cyan, the rest tungsten or sodium
+        public const uint WinAccentOneIn = 12;                          // 1 lit run in 12 is violet or cyan, the rest tungsten or sodium
+        public const int WinAccentRooms = 2;                            // round 2: an accent run colours its first 2 rooms only, the rest tungsten
         public const float WinEmitMin = 1.6f, WinEmitMax = 2.2f;        // per room, over the bloom threshold (1.1)
         public const float WinFadeEnd = 160f, WinFadeSpan = 80f;        // the glow fades out from 80 m to 160 m (ink detail keeps its 80 m fade)
         public const uint SaltShift = 0x68E31DA4u, SaltPair = 0xA511E9B3u;
         // linear colours (sRGB ffd08a tungsten, ffb347 sodium, ff4f9a crew pink, 38e1ff crew cyan)
         public static readonly Vector3 WinTungsten = new Vector3(1.0000f, 0.6308f, 0.2542f), WinSodium = new Vector3(1.0000f, 0.4508f, 0.0630f),
-            WinPink = new Vector3(1.0000f, 0.0782f, 0.3231f), WinCyan = new Vector3(0.0395f, 0.7529f, 1.0000f);
+            WinViolet = new Vector3(0.5776f, 0.0742f, 1.0000f), WinCyan = new Vector3(0.0395f, 0.7529f, 1.0000f);   // violet c84dff: never crew pink ff4f9a
 
         /// A 64-bit hash folded to 24 bits, so a float global carries it exactly (_HlWinSeed).
         public static uint WinSeed(ulong hash) => (uint)((hash ^ (hash >> 32)) & 0xFFFFFFu);
@@ -69,7 +72,8 @@ namespace Hardlight.Runtime.Feel
         static int FloorDiv(int x, int d) => x >= 0 ? x / d : -((-x + d - 1) / d);
 
         /// The lit run's hash for a cell (0 when the cell is dark); pos is the cell's index in its block.
-        static bool Run(uint seed, int row, int cell, out uint h, out int pos)
+        static bool Run(uint seed, int row, int cell, out uint h, out int pos) => Run(seed, row, cell, out h, out pos, out _);
+        static bool Run(uint seed, int row, int cell, out uint h, out int pos, out int start)
         {
             unchecked
             {
@@ -84,14 +88,18 @@ namespace Hardlight.Runtime.Feel
                 int len = parity == 0 ? l0 : WinPairLit - l0;
                 h = Hash3(seed, row, blk);
                 int st = (WinBlock - len) / 2 + (int)((h >> 4) % (uint)(2 * WinJitter + 1)) - WinJitter;
+                start = st;
                 return pos >= st && pos < st + len;
             }
         }
 
         public static bool WindowLit(uint seed, int row, int cell) => Run(seed, row, cell, out _, out _);
 
-        /// True when the lit run that holds this cell is a pink or cyan one (false for a dark cell).
-        public static bool WindowAccent(uint seed, int row, int cell) => Run(seed, row, cell, out uint h, out _) && (h >> 12) % WinAccentOneIn == 0u;
+        /// True when the lit run that holds this cell is a violet or cyan one (false for a dark cell), whatever room of the run it is.
+        public static bool WindowAccentRun(uint seed, int row, int cell) => Run(seed, row, cell, out uint h, out _) && (h >> 12) % WinAccentOneIn == 0u;
+
+        /// True when this room glows violet or cyan: an accent run's first WinAccentRooms rooms.
+        public static bool WindowAccent(uint seed, int row, int cell) => Run(seed, row, cell, out uint h, out int pos, out int st) && (h >> 12) % WinAccentOneIn == 0u && pos - st < WinAccentRooms;
 
         /// The room's emission scale in [WinEmitMin, WinEmitMax] (0 for a dark cell).
         public static float WindowEmission(uint seed, int row, int cell)
@@ -104,13 +112,53 @@ namespace Hardlight.Runtime.Feel
         /// The linear HDR glow of the room at (floor row, cell): colour per run, emission per room; black when dark.
         public static Color WindowGlow(uint seed, int row, int cell)
         {
-            if (!Run(seed, row, cell, out uint h, out _)) return Color.black;
-            Vector3 c = (h >> 12) % WinAccentOneIn == 0u ? (((h >> 20) & 1u) == 0u ? WinPink : WinCyan) : (((h >> 16) & 3u) == 0u ? WinSodium : WinTungsten);
+            if (!Run(seed, row, cell, out uint h, out int pos, out int st)) return Color.black;
+            bool acc = (h >> 12) % WinAccentOneIn == 0u && pos - st < WinAccentRooms;
+            Vector3 c = acc ? (((h >> 20) & 1u) == 0u ? WinViolet : WinCyan) : (((h >> 16) & 3u) == 0u ? WinSodium : WinTungsten);
             float e = WindowEmission(seed, row, cell);
             return new Color(c.x * e, c.y * e, c.z * e, 1f);
         }
 
         public static float WindowFade(float distance) => Clamp01((WinFadeEnd - distance) / WinFadeSpan);
+
+        // ---- spill on a wall (HlInkLit.shader, the additional-light loop; HlNeonSpill.SpillColour)
+        /// Round 2 (review must-fix 2: pink spill on warm brick read government red): a spill light (layer exactly SpillLayer) shades with the
+        /// albedo's chroma cut to SpillChroma, so the pool takes the sign's hue, not the brick's; and a crew-pink sign's spill is tinted magenta.
+        public const float SpillChroma = 0.3f;
+        public static readonly Color SpillMagenta = new Color(1f, 0.31f, 0.847f);   // sRGB ff4fd8: blue within 0.3 of red, never IsGovernmentRed
+        public const float SpillPinkHue = 334.4f, SpillPinkReach = 25f;
+
+        /// The colour a sign's spill light takes (sRGB in, sRGB out): pinks within SpillPinkReach degrees of crew pink go magenta, others stay.
+        public static Color SpillColour(Color sign)
+        {
+            Hsv(sign, out float h, out float s, out _);
+            return s > 0.35f && HueGap(h, SpillPinkHue) < SpillPinkReach ? SpillMagenta : sign;
+        }
+
+        /// One additional light's pool term on a surface, as HlInkLit adds it (linear): (albedo' x 0.7 + 0.08) x light x pool, where albedo' keeps
+        /// SpillChroma of its chroma for a spill light and all of it for any other light.
+        public static Vector3 PoolTerm(Vector3 albedo, Vector3 light, float pool, bool spill)
+        {
+            if (spill) { float l = albedo.x * 0.2126f + albedo.y * 0.7152f + albedo.z * 0.0722f; albedo = new Vector3(Lerp(l, albedo.x, SpillChroma), Lerp(l, albedo.y, SpillChroma), Lerp(l, albedo.z, SpillChroma)); }
+            return new Vector3((albedo.x * 0.7f + 0.08f) * light.x * pool, (albedo.y * 0.7f + 0.08f) * light.y * pool, (albedo.z * 0.7f + 0.08f) * light.z * pool);
+        }
+
+        /// The ink pass's non-sky grade (HlInkOutline.shader, perceptual space), for tests on shaded colours: S-curve, saturation, slate darks,
+        /// cream lights, gain and lift (grade = _HlGrade), the neon desaturation when neon, the soft shoulder. Linear HDR in, perceptual out.
+        public static Color InkGrade(Color linear, Vector4 grade, bool neon)
+        {
+            var pc = new Vector3(Pow(linear.r, 0.4545f), Pow(linear.g, 0.4545f), Pow(linear.b, 0.4545f));
+            float pl = Dot(pc);
+            pc = new Vector3(Lerp(pc.x, SmoothStep(0f, 1f, pc.x), grade.x), Lerp(pc.y, SmoothStep(0f, 1f, pc.y), grade.x), Lerp(pc.z, SmoothStep(0f, 1f, pc.z), grade.x));
+            pc = new Vector3(Lerp(pl, pc.x, grade.y), Lerp(pl, pc.y, grade.y), Lerp(pl, pc.z, grade.y));
+            float k = SmoothStep(0.4f, 0f, pl) * 0.45f; pc = new Vector3(Lerp(pc.x, pc.x * 0.9f, k), Lerp(pc.y, pc.y * 0.94f, k), Lerp(pc.z, pc.z * 1.06f, k));
+            k = SmoothStep(0.55f, 0.95f, pl) * 0.5f; pc = new Vector3(Lerp(pc.x, pc.x * 1.06f, k), Lerp(pc.y, pc.y * 1.02f, k), Lerp(pc.z, pc.z * 0.94f, k));
+            pc = pc * grade.z + new Vector3(grade.w, grade.w, grade.w);
+            if (neon) pc = NeonDesat(pc, Math.Max(linear.r, Math.Max(linear.g, linear.b)));
+            pc = new Vector3(pc.x * (1f - 0.22f * SmoothStep(0.6f, 1f, pc.x)), pc.y * (1f - 0.22f * SmoothStep(0.6f, 1f, pc.y)), pc.z * (1f - 0.22f * SmoothStep(0.6f, 1f, pc.z)));
+            return new Color(pc.x, pc.y, pc.z, linear.a);
+        }
+        static float Dot(Vector3 p) => p.x * 0.299f + p.y * 0.587f + p.z * 0.114f;
 
         // ---- haze (HlInkOutline.shader, HlNeonHaze): far geometry takes the neon lobes, nothing within HazeNear metres
         public const float HazeNear = 60f, HazeFar = 220f, HazeMax = 0.35f, HazeLowY = 20f, HazeHighY = 140f, HazeTopKeep = 0.35f;

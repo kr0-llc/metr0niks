@@ -11,8 +11,9 @@ namespace Hardlight.Runtime.Feel
     // A pool of MaxLights unshadowed point lights made once; every PickEvery seconds they move to the signs nearest the camera, skipping
     // those more than Behind metres behind it (blade, fascia and vertical signs of HlDressing.Items, skipping chunks that fell). HlInkLit's two-band pool draws them
     // as ink bands. Each light carries only HlLook.SpillLayer, so it lights district and dressing renderers (which carry that bit) and never
-    // an enemy or a mech (they keep Default only). Under neon the dressing's own 18 neon-pool lights (range 20) move to SpillLayer too, so
-    // no sign tints a government unit pink; neon off puts them back on Default. Owned by HlLook; on only under LookProfile.Night and Neon.
+    // an enemy or a mech (they keep Default only). The dressing's own 18 neon-pool lights stay on Default and untouched (plan item 6), so
+    // neon on is a pure add. A crew-pink sign's spill is tinted magenta (HlNeonMath.SpillColour) and HlInkLit shades a spill pool with the
+    // wall's chroma cut to 0.3, so pink on warm brick never reads government red. Owned by HlLook; on only under LookProfile.Night and Neon.
     // Camera-local: which signs get a light depends on this machine's camera only, never on anything the sim or the other machine reads.
     public sealed class HlNeonSpill : MonoBehaviour
     {
@@ -64,7 +65,6 @@ namespace Hardlight.Runtime.Feel
         {
             on = neon;
             if (!neon) foreach (var l in lights) if (l != null) l.enabled = false;
-            Relayer(dressingSource?.Invoke());
             nextPick = 0f;
         }
 
@@ -76,22 +76,8 @@ namespace Hardlight.Runtime.Feel
             var cam = camSource();
             var d = dressingSource?.Invoke();
             if (cam == null || d == null) return;
-            Relayer(d);   // a dressing rebuild (look decals, signrule, kinds) makes new pool lights: keep them on the right layer
             if (goneOf != d) { goneOf = d; goneFn = d.IsGone; }
             Pick(d.Items, goneFn, cam.transform.position, cam.transform.forward);
-        }
-
-        /// The dressing's neon-pool lights: SpillLayer under neon, Default otherwise (today's look). Only writes when it differs.
-        void Relayer(HlDressing d)
-        {
-            if (d == null) return;
-            uint want = on ? HlLook.SpillLayer : RenderingLayerMask.defaultRenderingLayerMask;
-            foreach (var l in d.PoolLights)
-            {
-                if (l == null) continue;
-                var ad = l.GetUniversalAdditionalLightData();
-                if ((uint)ad.renderingLayers != want) ad.renderingLayers = want;
-            }
         }
 
         /// Moves the lights to the MaxLights signs nearest `near` (fallen chunks skipped); the rest switch off. No allocation.
@@ -105,7 +91,7 @@ namespace Hardlight.Runtime.Feel
                 if (i >= n) { l.enabled = false; continue; }
                 var it = items[picked[i]];
                 l.transform.position = SpillPos(it);
-                l.color = it.Colour;
+                l.color = HlNeonMath.SpillColour(it.Colour);
                 l.range = RangeFor(it); l.intensity = IntensityFor(it);
                 l.enabled = on;
             }

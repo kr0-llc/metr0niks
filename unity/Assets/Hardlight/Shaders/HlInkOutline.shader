@@ -212,8 +212,9 @@ Shader "Hardlight/InkOutline"
                     if (_HlNeon.x > 0.5)
                     {
                         // neon grade (HlNeonMath.NeonDesat): the base desaturation the Volume did (-18) now lives here, so light keeps its
-                        // chroma: a pixel with a channel over 1.1 (signs, lasers, windows, lamp heads) is not desaturated; the knee starts at 0.9
-                        float emit = smoothstep(0.9, 1.1, max(col.r, max(col.g, col.b)));
+                        // chroma: a pixel with a channel over 1.55 (signs, lasers, windows, lamp heads) is not desaturated; the knee starts at 1.25,
+                        // above a key-lit white facade and an ordinary spill pool
+                        float emit = smoothstep(1.25, 1.55, max(col.r, max(col.g, col.b)));
                         float nl = dot(pc, float3(0.299, 0.587, 0.114));
                         pc = lerp(nl.xxx, pc, lerp(_HlNeon.y, 1.0, emit));
                     }

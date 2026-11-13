@@ -62,7 +62,7 @@ namespace Hardlight.Tests
                 for (int k = 0; k < 16; k++)
                 {
                     var it = items[want[k] * 2];
-                    Assert.That(s.Lights[k].color, Is.EqualTo(it.Colour), "sign colour");
+                    Assert.That(s.Lights[k].color, Is.EqualTo(HlNeonMath.SpillColour(it.Colour)), "sign colour (crew pink tinted magenta)");
                     Assert.That(Vector3.Distance(s.Lights[k].transform.position, HlNeonSpill.SpillPos(it)), Is.LessThan(1e-3f));
                 }
                 Assert.That(Vector3.Distance(HlNeonSpill.SpillPos(items[2]), items[2].Pos), Is.EqualTo(HlNeonSpill.OutFromFace + 0.2f).Within(1e-3f), "1 m out from the face");
@@ -117,8 +117,9 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(go); Object.DestroyImmediate(dvGo); }
         }
 
+        // Plan item 6: the dressing's own neon-pool lights stay on Default and untouched, so neon on is a pure add (review round 1, must-fix 1).
         [Test]
-        public void Spill_MovesTheDressingPoolsToTheSpillLayerAndBack()
+        public void Spill_LeavesTheDressingPoolsExactlyAsTheyAre()
         {
             var d = new District(4, new List<HlEvent>());
             var go = new GameObject("dressing"); var dr = go.AddComponent<HlDressing>();
@@ -126,11 +127,20 @@ namespace Hardlight.Tests
             try
             {
                 dr.Build(d, 4);
+                string Snap()
+                {
+                    var sb = new System.Text.StringBuilder();
+                    foreach (var l in dr.PoolLights) sb.Append(HlNeonSpill.LayersOf(l)).Append(l.color).Append(l.range).Append(l.intensity).Append(l.enabled).Append(l.transform.position).Append('|');
+                    return sb.ToString();
+                }
+                Assert.That(dr.PoolLights.Count, Is.GreaterThan(0));
+                string before = Snap();
+                foreach (var l in dr.PoolLights) Assert.That(HlNeonSpill.LayersOf(l), Is.EqualTo(1u), "Default");
                 s.Init(() => dr, () => null);
-                s.SetOn(true);
-                foreach (var l in dr.PoolLights) Assert.That(HlNeonSpill.LayersOf(l), Is.EqualTo(HlLook.SpillLayer), "neon: pools light walls, not enemies");
-                s.SetOn(false);
-                foreach (var l in dr.PoolLights) Assert.That(HlNeonSpill.LayersOf(l), Is.EqualTo(1u), "neon off: today's Default");
+                s.SetOn(true); s.Pick(dr.Items, dr.IsGone, Vector3.zero);
+                Assert.That(Snap(), Is.EqualTo(before), "neon on");
+                s.SetOn(false); s.Pick(dr.Items, dr.IsGone, Vector3.zero);
+                Assert.That(Snap(), Is.EqualTo(before), "neon off");
             }
             finally { Object.DestroyImmediate(go); Object.DestroyImmediate(sgo); }
         }

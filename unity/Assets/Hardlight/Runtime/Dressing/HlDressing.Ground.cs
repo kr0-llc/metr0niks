@@ -178,6 +178,7 @@ namespace Hardlight.Runtime.Dressing
             }
             var go = TripoKit.Mount(rubbleRoot, a, yaw, width, new Vector3(0.5f, 0f, 0.5f), at, rubbleMat, "rubble pile");
             if (go == null) return;
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) r.renderingLayerMask |= Feel.HlLook.SpillLayer;   // neon spill lights it like the rest of the dressing
             piles.Add((go.transform, chunk));
             rubbleCount++;
         }

@@ -139,8 +139,9 @@ Shader "Hardlight/InkLit"
                 int st = (11 - len) / 2 + (int)((h >> 4u) % 5u) - 2;
                 if (pos < st || pos >= st + len) return 0;
                 float3 tungsten = float3(1.0000, 0.6308, 0.2542), sodium = float3(1.0000, 0.4508, 0.0630);
-                float3 pink = float3(1.0000, 0.0782, 0.3231), cyan = float3(0.0395, 0.7529, 1.0000);
-                float3 col = (h >> 12u) % 12u == 0u ? (((h >> 20u) & 1u) == 0u ? pink : cyan) : (((h >> 16u) & 3u) == 0u ? sodium : tungsten);
+                float3 violet = float3(0.5776, 0.0742, 1.0000), cyan = float3(0.0395, 0.7529, 1.0000);
+                bool acc = (h >> 12u) % 12u == 0u && pos - st < 2;   // an accent run colours its first 2 rooms only
+                float3 col = acc ? (((h >> 20u) & 1u) == 0u ? violet : cyan) : (((h >> 16u) & 3u) == 0u ? sodium : tungsten);
                 uint hr = HlPcg(h ^ ((uint)pos * 0x9E3779B9u));
                 return col * (1.6 + 0.6 * (float)(hr & 255u) / 255.0);
             }
@@ -238,7 +239,8 @@ Shader "Hardlight/InkLit"
                     albedo = lerp(albedo, albedo * float3(0.72, 0.74, 0.86), saturate(inVent + inAc) * above * fade);
                     float k7 = frac(cr * 7.3);
                     if (_HlNeon.x > 0.5)
-                        winGlow = inWin * above * saturate((160.0 - distC) / 80.0) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x);   // runs that bloom, own fade to 160 m
+                        // runs that bloom, own fade to 160 m; walls only (_SeeThrough 1): an actor (mech, enemy, _SeeThrough 0) never gets lit rooms
+                        winGlow = inWin * above * saturate((160.0 - distC) / 80.0) * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x);
                     else
                         winGlow = inWin * above * fade * step(0.84, k7) * (k7 > 0.95 ? float3(1.0, 0.31, 0.6) : (k7 > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * 1.0;
                     float lines = floorLine * 0.75 + pilaster * 0.45 + frame * 0.65 + mull * 0.5 + sill * 0.55 + brick * 0.22 + slats * 0.55 + inAc * 0.3;
@@ -337,7 +339,13 @@ Shader "Hardlight/InkLit"
                         {
                             float a = l.distanceAttenuation * saturate(dot(n, l.direction) * 0.7 + 0.3);
                             float pool = smoothstep(0.04, 0.07, a) * 0.55 + smoothstep(0.25, 0.3, a) * 0.45;
-                            c += (albedo * 0.7 + 0.08) * l.color * pool;
+                            float3 alb = albedo;
+                        #if defined(_LIGHT_LAYERS)
+                            // a neon spill light (layer exactly HlLook.SpillLayer): the pool takes the sign's hue, the wall keeps 0.3 of its chroma
+                            // (HlNeonMath.PoolTerm), so pink on warm brick never reads government red
+                            if (l.layerMask == 2u) alb = lerp(dot(albedo, float3(0.2126, 0.7152, 0.0722)).xxx, albedo, 0.3);
+                        #endif
+                            c += (alb * 0.7 + 0.08) * l.color * pool;
                         }
                     LIGHT_LOOP_END
                 }
