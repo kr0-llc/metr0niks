@@ -31,6 +31,10 @@ namespace Hardlight.Runtime
         /// The emerge glow, 1 at the activation to 0 once the zone has grown (the field is white-hot while it comes out of the node).
         public static float FieldGlow(Raid r) => r != null && r.Phase == ExtractPhase.Boss ? 1f - Mathf.Clamp01(r.ZoneGrowth) : 0f;
 
+        /// The shader's _Grow: the emerge glow, halved under reduced effects ("calm"). _Drift: the scan and shimmer scroll, 0 under reduced effects.
+        public static float FieldGrow(float glow, bool calm) => calm ? glow * 0.5f : glow;
+        public static float FieldDrift(bool calm) => calm ? 0f : 1f;
+
         void BuildField()
         {
             fieldMat = new Material(Feel.HlPalette.ZoneField) { name = "extract field" };
@@ -47,8 +51,8 @@ namespace Hardlight.Runtime
             fieldMat.SetColor(ColourId, col);
             fieldMat.SetFloat(FadeId, strength);
             fieldMat.SetFloat(FillId, RingFill(r));
-            fieldMat.SetFloat(GrowId, calm ? glow * 0.5f : glow);     // reduced effects: a softer emerge, no scroll
-            fieldMat.SetFloat(DriftId, calm ? 0f : 1f);
+            fieldMat.SetFloat(GrowId, FieldGrow(glow, calm));     // reduced effects: a softer emerge, no scroll
+            fieldMat.SetFloat(DriftId, FieldDrift(calm));
             fieldMat.SetFloat(PulseId, pulse);
             fieldMat.SetFloat(RadiusId, r.ZoneR);
             fieldPass.Matrix = wall.localToWorldMatrix;

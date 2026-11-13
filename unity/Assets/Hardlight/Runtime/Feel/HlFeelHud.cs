@@ -14,7 +14,8 @@ namespace Hardlight.Runtime.Feel
     public sealed class HlFeelHud : MonoBehaviour
     {
         Image stamp, shock, impact, edge, torso, tether;
-        Text toast;
+        Text toast, banner; Outline bannerOutline;
+        float bannerT = -1, bannerLen = 0.8f, tintA; Color bannerCol, tintCol;
         float stampT = -1, shockT = -1, impactT = -1, lastImpact = -99, edgeA, toastT, repairA;
         float stampRot; Color stampCol;
         uint rng = 777u;
@@ -50,6 +51,14 @@ namespace Hardlight.Runtime.Feel
             toast.color = new Color(0.98f, 0.96f, 0.92f); toast.raycastTarget = false;
             toast.rectTransform.anchorMin = toast.rectTransform.anchorMax = new Vector2(0.5f, 0); toast.rectTransform.anchoredPosition = new Vector2(0, 90);
             toast.rectTransform.sizeDelta = new Vector2(900, 60);
+            banner = new GameObject("PowerBanner", typeof(RectTransform), typeof(Text), typeof(Outline)).GetComponent<Text>();
+            banner.transform.SetParent(transform, false);
+            banner.font = Resources.Load<Font>("Fonts/Bangers-Regular"); banner.fontSize = 120; banner.alignment = TextAnchor.MiddleCenter; banner.raycastTarget = false;
+            banner.horizontalOverflow = HorizontalWrapMode.Overflow; banner.verticalOverflow = VerticalWrapMode.Overflow;
+            var bo = bannerOutline = banner.GetComponent<Outline>(); bo.effectColor = new Color(0.08f, 0.06f, 0.12f, 1); bo.effectDistance = new Vector2(5, -5);
+            banner.rectTransform.anchorMin = banner.rectTransform.anchorMax = new Vector2(0.5f, 0.5f); banner.rectTransform.anchoredPosition = new Vector2(0, -210);
+            banner.rectTransform.sizeDelta = new Vector2(1200, 160);
+            banner.enabled = false;
             foreach (var i in new[] { impact, edge, shock, stamp }) i.enabled = false;
             toast.enabled = false;
         }
@@ -96,14 +105,31 @@ namespace Hardlight.Runtime.Feel
             Toast(amount > 0 ? $"Armour repaired +{amount}" : "Armour repaired");
         }
 
+        // A big word under the crosshair for about a second (the Overclock pickup): slams in from large, holds, fades. Reduced effects: no slam, a plain fade.
+        public void Banner(string word, Color col, float seconds)
+        {
+            if (Partner) return;
+            banner.text = word; bannerCol = col; bannerT = 0; bannerLen = Mathf.Max(0.1f, seconds);
+        }
+
+        // A one-shot tint round the screen edge in colour c (the same ragged edge as damage and repair), fading in about 0.5 s.
+        public void Tint(Color c, float a)
+        {
+            if (Partner) return;
+            tintCol = c; tintA = Mathf.Max(tintA, FeelSettings.Flash(a));
+        }
+
         public void Toast(string s) { if (Partner) return; toast.text = s; toastT = 1.6f; }
 
         // read by the tests: what is on screen now
         public bool Stamping => stampT >= 0;
         public bool ImpactShowing => impactT >= 0;
         public float EdgeAlpha => edgeA;
+        public bool BannerShowing => bannerT >= 0;
+        public string BannerText => banner.text;
+        public float TintAlpha => tintA;
 
-        public void Clear() { stampT = shockT = impactT = -1; edgeA = 0; repairA = 0; }
+        public void Clear() { stampT = shockT = impactT = -1; edgeA = 0; repairA = 0; tintA = 0; bannerT = -1; if (banner != null) banner.enabled = false; }
 
         // Torso reticle: where the torso points (screen), and where the crosshair is (screen centre).
         public void Tick(Vector3? torsoScreen, bool show)
@@ -142,8 +168,25 @@ namespace Hardlight.Runtime.Feel
             edgeA = Mathf.MoveTowards(edgeA, 0, dt / 0.35f);
             repairA = Mathf.MoveTowards(repairA, 0, dt / 0.6f);
             // the same ragged edge sprite: red for damage, tinted cyan for a repair (damage wins if both)
-            edge.enabled = edgeA > 0.01f || repairA > 0.01f;
-            edge.color = edgeA > 0.01f ? new Color(1, 1, 1, edgeA) : new Color(0.2f, 1.2f, 1.15f, repairA);
+            tintA = Mathf.MoveTowards(tintA, 0, dt / 0.5f);
+            edge.enabled = edgeA > 0.01f || repairA > 0.01f || tintA > 0.01f;
+            edge.color = edgeA > 0.01f ? new Color(1, 1, 1, edgeA) : repairA > 0.01f ? new Color(0.2f, 1.2f, 1.15f, repairA) : new Color(tintCol.r * 1.2f, tintCol.g * 1.2f, tintCol.b * 1.2f, tintA);
+            if (bannerT >= 0)
+            {
+                bannerT += dt;
+                if (bannerT >= bannerLen) { bannerT = -1; banner.enabled = false; }
+                else
+                {
+                    banner.enabled = true;
+                    float slam = 0.09f, fade = 0.2f;
+                    float s = FeelSettings.Reduced || bannerT >= slam ? 1f : Mathf.Lerp(1.7f, 1f, (bannerT / slam) * (bannerT / slam));
+                    banner.rectTransform.localScale = Vector3.one * s;
+                    banner.rectTransform.localRotation = Quaternion.Euler(0, 0, FeelSettings.Reduced ? 0f : -3f);
+                    var c = bannerCol; c.a = 1f - Mathf.Clamp01((bannerT - (bannerLen - fade)) / fade);
+                    banner.color = c;
+                    var ec = bannerOutline.effectColor; ec.a = c.a; bannerOutline.effectColor = ec;
+                }
+            }
             toastT -= dt; toast.enabled = toastT > 0;
 
             bool on = show && torsoScreen.HasValue && torsoScreen.Value.z > 0;

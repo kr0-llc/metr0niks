@@ -20,6 +20,7 @@ namespace Hardlight.Runtime.Feel
         public HlLook Look { get; private set; }
         public HlPowerFx Power { get; private set; }
         public HlPodFx Pods { get; private set; }
+        public HlOverclockFx Overclock { get; private set; }
         public HlBlackoutFx Blackout { get; private set; }
         public HlOffFx Off { get; private set; }
         public HlDashFx Dash { get; private set; }
@@ -61,6 +62,7 @@ namespace Hardlight.Runtime.Feel
             Look = gameObject.AddComponent<HlLook>(); Look.Init(runner);
             Power = gameObject.AddComponent<HlPowerFx>(); Power.Init(runner, this);
             Pods = gameObject.AddComponent<HlPodFx>(); Pods.Init(runner, this);
+            Overclock = gameObject.AddComponent<HlOverclockFx>(); Overclock.Init(runner, this);
             Blackout = gameObject.AddComponent<HlBlackoutFx>(); Blackout.Init(runner, this);
             Off = gameObject.AddComponent<HlOffFx>(); Off.Init(runner, this);
             Dash = gameObject.AddComponent<HlDashFx>(); Dash.Init(runner, this);
@@ -115,6 +117,7 @@ namespace Hardlight.Runtime.Feel
             var raid = runner.Raid;
             Power.OnSim(e);
             Pods.OnSim(e);
+            Overclock.OnSim(e);
             Items.OnSim(e, cue);
             Polish.OnSim(e);
             Off.OnSim(e);
@@ -268,7 +271,7 @@ namespace Hardlight.Runtime.Feel
                     if (e.A >= 0 && e.A < raid.District.Chunks.Count) { var c = raid.District.Chunks[e.A]; return new Vector3(c.CentreX, c.CentreY - c.Drop, c.CentreZ); }
                     return Feet(raid, local);
                 // a mech's own events play on that mech (A is its index), never on P1 (co-op: P2-P4 deaths burst on P1)
-                case HlEv.MechDead: case HlEv.Dash: case HlEv.Jet: case HlEv.Overheat: case HlEv.Repaired: return new Vector3(e.X, e.Y, e.Z);
+                case HlEv.MechDead: case HlEv.Dash: case HlEv.Jet: case HlEv.Overheat: case HlEv.Repaired: case HlEv.Overclock: case HlEv.OverclockEnd: return new Vector3(e.X, e.Y, e.Z);
                 case HlEv.ExtractOpen: case HlEv.Activated: case HlEv.ChargeStart: return new Vector3(e.X, e.Y, e.Z);      // the extraction point
                 case HlEv.Tandem: case HlEv.Revived: return new Vector3(e.X, e.Y, e.Z);   // the chained enemy's centre; where the revived mech stands up
                 case HlEv.MechHit: case HlEv.RingStart: case HlEv.HeavyDenied: case HlEv.Combo: case HlEv.Cooled: case HlEv.Landed: return MechAt(raid, e.A, local);

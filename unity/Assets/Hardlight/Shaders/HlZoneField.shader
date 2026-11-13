@@ -84,9 +84,12 @@ Shader "Hardlight/ZoneField"
                 float2 suv = GetNormalizedScreenSpaceUV(i.positionCS);
                 float sceneEye = LinearEyeDepth(SampleSceneDepth(suv), _ZBufferParams);
                 clip(sceneEye - i.eye + 0.05);
-                float cut = 1.0 - saturate((sceneEye - i.eye) / 1.6);           // where it meets the floor, a wall, a mech: a bright seam
+                // where it meets the floor, a wall, a mech: a thin seam (0.5 m band), kept only near the floor so it never washes over an enemy or a
+                // mech standing at the dome's edge (review 2026-11-13 should-fix 1); the floor line below carries the foot
+                float cut = 1.0 - saturate((sceneEye - i.eye) / 0.5);
 
                 float h = saturate(i.unit.y);
+                cut *= 1.0 - smoothstep(0.0, 0.08, h);                           // gone above about 2.4 m on a 30 m dome
                 float3 v = normalize(GetWorldSpaceViewDir(i.positionWS));
                 float ndv = abs(dot(normalize(i.normalWS), v));
                 float rim = (1.0 - ndv); rim *= rim;                              // soft fresnel: the silhouette glows, face-on stays thin
@@ -108,12 +111,12 @@ Shader "Hardlight/ZoneField"
 
                 float3 col = lerp(_Colour.rgb, _Ink.rgb, 0.25);
                 col = lerp(col, _Colour.rgb * 1.35, filled);
-                col += _Colour.rgb * (cut * 1.4 + foot * 0.8);                    // HDR seams for the bloom
+                col += _Colour.rgb * (cut * 0.7 + foot * 0.8);                    // HDR seams for the bloom
                 col = lerp(col, float3(1, 1, 1) * 1.6, _Grow * 0.45);              // white-hot while it emerges
                 float a = 0.025 + rim * 0.24 + hex * (0.05 + 0.18 * rim) * shimmer + scan * 0.045 + filled * 0.07;
-                a = a * (0.6 + 0.4 * _Pulse) + cut * 0.5 + foot * 0.35;
-                a *= 1.0 + 1.6 * _Grow;
-                a = min(a, 0.6) * _Fade;
+                a = a * (0.6 + 0.4 * _Pulse) + cut * 0.12 + foot * 0.35;
+                a *= 1.0 + 1.0 * _Grow;
+                a = min(a, 0.4) * _Fade;                                          // the emerge no longer hits a high cap round the whole rim
                 return half4(col, a);
             }
             ENDHLSL

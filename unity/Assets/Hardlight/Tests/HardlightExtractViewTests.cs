@@ -339,6 +339,26 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheZoneField_UnderReducedEffects_DoesNotScroll_AndEmergesHalfAsBright()
+        {
+            Assert.AreEqual(0f, DistrictView.FieldDrift(true), "reduced effects: the scan and shimmer hold still");
+            Assert.AreEqual(1f, DistrictView.FieldDrift(false));
+            Assert.AreEqual(0.4f, DistrictView.FieldGrow(0.8f, true), 1e-5f, "reduced effects: _Grow is halved");
+            Assert.AreEqual(0.8f, DistrictView.FieldGrow(0.8f, false), 1e-5f);
+        }
+
+        [Test]
+        public void TheZoneFieldShader_KeepsTheEdgeSeamThinAndLow()
+        {
+            // the dome edge fix (review 2026-11-13 should-fix 1): a narrow cut band, a low alpha for it, a lower cap, the seam faded off the floor
+            var src = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlZoneField.shader");
+            StringAssert.Contains("/ 0.5);", src, "the cut band is 0.5 m, not 1.6 m");
+            StringAssert.Contains("cut * 0.12", src, "the cut adds at most 0.12 alpha");
+            StringAssert.Contains("min(a, 0.4)", src, "the cap is 0.4, not 0.6");
+            StringAssert.Contains("cut *= 1.0 - smoothstep(0.0, 0.08, h)", src, "the seam fades away from the floor");
+        }
+
+        [Test]
         public void TheFloorRing_IsEmptyBeforeTheCharge_AndFullAtThePrompt()
         {
             var r = AtApproach(); Assert.AreEqual(0f, DistrictView.RingFill(r));

@@ -50,6 +50,8 @@ namespace Hardlight.Runtime
         // the hold's prompt in the ring (kr0 2026-11-13: "it should be hold E"), the let-go drop and the crew comms (Ui.Comms)
         Text holdLabel; readonly Feel.UplinkVoice holdVoice = new Feel.UplinkVoice(); float dropFrom, dropT = -1f, dropShake;
         Ui.CommsCard comms;
+        Ui.EffectsRow effects; Image heatGlow; string heatTagFor, heatTxt, heatOcTxt;
+        public Ui.EffectsRow Effects => effects;
         public string HoldLabelText => holdLabel.gameObject.activeSelf ? holdLabel.text : null;
         public bool HoldDropping => dropT >= 0f;
         public Ui.CommsCard Comms => comms;
@@ -181,6 +183,8 @@ namespace Hardlight.Runtime
             { var tr = Img(pingRoot, "FillTrack", null, new Color(0.08f, 0.07f, 0.12f, 0.28f), new Vector2(0, 12), new Vector2(250, 10), new Vector2(0.5f, 0));
               pingFill = Img(tr.rectTransform, "Fill", fill, PInk.Cyan, Vector2.zero, Vector2.zero, new Vector2(0, 0));
               var f = pingFill.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = f.offsetMax = Vector2.zero; pingFill.type = Image.Type.Filled; pingFill.fillMethod = Image.FillMethod.Horizontal; }
+            effects = Ui.EffectsRow.Create(combatRoot);          // active effects under the vitals (GDD-D107)
+            { var ht = (RectTransform)heat.rectTransform.parent; heatGlow = Img(ht, "OverclockGlow", border, PInk.Pink, Vector2.zero, Vector2.zero, new Vector2(0, 0)); var g = heatGlow.rectTransform; g.anchorMin = Vector2.zero; g.anchorMax = Vector2.one; g.offsetMin = new Vector2(-9, -9); g.offsetMax = new Vector2(9, 9); heatGlow.enabled = false; }
             Partner = Ui.PartnerCard.Create(combatRoot);
             { // crew comms (Ui.Comms): top left under the pilot panel, never over the crosshair
                 var cc = Img(combatRoot, "Comms", panel, paper, Ui.CommsCard.At, new Vector2(Ui.CommsCard.Width, Ui.CommsCard.Height), new Vector2(0, 1));
@@ -504,7 +508,13 @@ namespace Hardlight.Runtime
             heat.fillAmount = m.Heat / 100f;
             refuseFlash = Mathf.MoveTowards(refuseFlash, 0, 3f * dt);
             heat.color = Color.Lerp(m.Over > 0 ? PInk.Orange : PInk.Pink, Color.white, refuseFlash);   // a refused dash or jet flashes the heat bar
-            heatLabel.text = m.Over > 0 ? "OVERHEAT!" : slotTag + " HEAT";
+            bool oc = m.Overclock > 0 && !m.Dead;
+            float glow = Feel.OverclockFeel.HeatGlow(oc, Time.unscaledTime, Feel.FeelSettings.Reduced);
+            heatGlow.enabled = glow > 0f; if (oc) heatGlow.color = new Color(PInk.Pink.r, PInk.Pink.g, PInk.Pink.b, glow);
+            if (oc && m.Over <= 0) heat.color = Color.Lerp(heat.color, Color.white, glow * 0.35f);   // the bar burns brighter: heat builds x1.5
+            if (heatTagFor != slotTag) { heatTagFor = slotTag; heatTxt = slotTag + " HEAT"; heatOcTxt = slotTag + " HEAT x1.5"; }   // cached: no string building per frame
+            heatLabel.text = m.Over > 0 ? "OVERHEAT!" : oc ? heatOcTxt : heatTxt;
+            effects.Tick(r, m, Time.unscaledTime, Feel.FeelSettings.Reduced);
             bool beam = m.Stats.Heavy == HeavyKind.Plasma;   // the plasma cutter: the heavy bar is its energy
             atb.fillAmount = beam ? Raid.BeamFrac(m) : m.Atb / RulesProfile.Default.AtbFill;
             atb.color = beam ? (m.BeamLock ? new Color(1f, 0.25f, 0.2f) : Raid.BeamFrac(m) < 0.25f ? PInk.Orange : PInk.Cyan) : PInk.Cyan;

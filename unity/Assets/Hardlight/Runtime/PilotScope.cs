@@ -29,6 +29,7 @@ namespace Hardlight.Runtime
                 case HlEv.ScrapCollected:
                 case HlEv.Repaired:
                 case HlEv.Overclock:
+                case HlEv.OverclockEnd:
                 case HlEv.BusterBlast:
                 case HlEv.PowerCast:
                 case HlEv.PowerDenied:

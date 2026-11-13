@@ -123,7 +123,7 @@ namespace Hardlight.Runtime.Ui
     public sealed class CommsCard
     {
         public const float Width = 640f, Height = 84f;
-        public static readonly Vector2 At = new Vector2(40f, -268f);      // top left, under the pilot panel (to -246), over the partner card (from -448)
+        public static readonly Vector2 At = new Vector2(40f, -374f);      // top left, under the pilot panel (to -246) and the active-effects chips (EffectChips, to -370), over the partner card (from -460)
         readonly RectTransform root; readonly Text text; readonly Image cursor;
         readonly TipCardState state = new TipCardState();
         public readonly CommsQueue Queue = new CommsQueue();

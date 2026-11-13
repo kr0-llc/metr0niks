@@ -210,6 +210,9 @@ namespace Hardlight.Runtime.Feel
                 // (crisp, not the thud: FeelCues' ActivateThud carries the weight). Comms click: a radio key-up, a squelch and a short blip.
                 case Sfx.HoldTone: d = HoldLoop(1f); break;
                 case Sfx.UplinkLock: d = Mix(Thump(0.12f, 140f, 0.5f, 1f, 6000f), NoiseBurst(0.08f, 0.5f, 7000f, 40f), Note(0f, 1175f, 0.35f, 0.55f), Note(0.06f, 1568f, 0.5f, 0.6f)); break;
+                // Overclock (GDD-D107): a punchy rising power-up (a sweep up through a bright stacked fifth and a thump); the power-down is the same sweep falling, soft
+                case Sfx.PowerUp: d = Mix(Sweep(0.42f, 180f, 1500f, 0.5f, false), Chord(0.5f, new[] { 523f, 784f, 1568f }, 0.3f), Thump(0.14f, 110f, 0.55f, 0.25f, 2500f), NoiseBurst(0.2f, 0.2f, 7000f, 8f)); break;
+                case Sfx.PowerDown: d = Mix(Sweep(0.3f, 900f, 160f, 0.35f, true), Tone(0.16f, 330f, 0.2f, 14f)); break;
                 case Sfx.CommsClick: d = Mix(Squelch(0f, 0.05f), Blip(0.03f, 1320f)); break;
                 default: d = new float[64]; break;
             }

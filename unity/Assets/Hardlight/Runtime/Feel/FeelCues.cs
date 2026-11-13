@@ -36,6 +36,8 @@ namespace Hardlight.Runtime.Feel
         Tandem, ReviveUp, ReviveShort,
         // the uplink hold juice (kr0 2026-11-13): the rising hold tone (a loop HlFeel pitches with the fill), the lock-in click and chime, the comms radio click; appended so the earlier indices never move
         HoldTone, UplinkLock, CommsClick,
+        // the Overclock pod (GDD-D107, kr0 2026-11-13): a rising power-up at the pickup, a soft power-down when it ends; appended so the earlier indices never move
+        PowerUp, PowerDown,
     }
 
     public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet, RedCharge }
@@ -119,6 +121,9 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.Marked: return new Cue { Sound = Sfx.Mark, Volume = 0.35f, Pitch = 1f, Gap = 0.25f };
                 case HlEv.Extracted: return new Cue { Sound = Sfx.Extract, Volume = 0.8f, Pitch = 1f, Burst = Burst.Sparks, Count = 40, Trauma = 0.2f, Punch = -5f, Flash = 0.4f };
                 case HlEv.DroneTell: return new Cue { Sound = Sfx.DroneCharge, Volume = 0.55f, Pitch = 1f, Burst = Burst.RedCharge, Count = 1, World = true, Gap = 0.08f };
+                // Overclock (GDD-D107): the loud pickup is the taker's (the word, the tint and the punch are HlOverclockFx's); the end is a soft blip
+                case HlEv.Overclock: return new Cue { Sound = Sfx.PowerUp, Volume = OverclockFeel.PickupVolume, Pitch = 1f, Trauma = OverclockFeel.Trauma, World = true };
+                case HlEv.OverclockEnd: return new Cue { Sound = Sfx.PowerDown, Volume = OverclockFeel.EndVolume, Pitch = 1f, World = true };
                 case HlEv.Repaired: return new Cue { Sound = Sfx.Repair, Volume = 0.6f, Pitch = 1f, Flash = 0.5f };
                 // M3: a cast is a deliberate act, so it gets a sting, a nudge and a small punch; a denial is a short buzz
                 case HlEv.PowerCast: return new Cue { Sound = e.B == 1 ? Sfx.BrownoutCast : e.B == 3 ? Sfx.PingCast : e.B == 4 ? Sfx.DecoyCast : e.B == 5 ? Sfx.SupplyCast : Sfx.MarkCast, Volume = 0.9f, Pitch = 1f, Trauma = 0.12f, Punch = -2.5f };
@@ -173,6 +178,7 @@ namespace Hardlight.Runtime.Feel
             {
                 case Whose.PartnerOwn:
                     c.Trauma = 0f; c.HitStop = 0f; c.Punch = 0f; c.Flash = 0f;
+                    if (e.Type == HlEv.Overclock || e.Type == HlEv.OverclockEnd) c.Volume *= OverclockFeel.PartnerVolume;   // a partner's power-up is a smaller sound at their mech
                     if (PartnerHears(e.Type, c)) c.World = true; else c.Sound = Sfx.None;
                     break;
                 case Whose.PartnerSide:
