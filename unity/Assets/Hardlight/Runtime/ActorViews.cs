@@ -27,6 +27,10 @@ namespace Hardlight.Runtime
         Raid raid;
         public readonly List<MechView> Mechs = new List<MechView>();
         readonly Dictionary<int, EnemyView> enemies = new Dictionary<int, EnemyView>();
+        readonly EnemyViewPool pool = new EnemyViewPool();
+        readonly HashSet<int> liveIds = new HashSet<int>(); readonly List<int> goneIds = new List<int>();
+        public EnemyViewPool Pool => pool;
+        public static int CaptureScans;     // views checked against the live-id set by Capture (a test reads it: one per view, never one per enemy)
         readonly List<Transform> orbs = new List<Transform>(), scraps = new List<Transform>(), podCrates = new List<Transform>(), podBeams = new List<Transform>();
         Material podRepairMat, podClockMat, podBeamMat; Mesh cyl;
         readonly List<(LineRenderer lr, float t)> tracers = new List<(LineRenderer, float)>();
@@ -48,16 +52,17 @@ namespace Hardlight.Runtime
                 scrapMat = PInk.Glow(PInk.Hex("7ff0ff"), 1.6f, PInk.Cyan);
                 podRepairMat = PInk.Glow(PInk.Cyan, 1.4f, PInk.Cyan); podClockMat = PInk.Glow(PInk.Pink, 1.4f, PInk.Pink);
                 podBeamMat = InkVolumeFactory.Blob(PInk.Cyan * 2f, 0f, 0f);
-                var tc = GameObject.CreatePrimitive(PrimitiveType.Cylinder); cyl = tc.GetComponent<MeshFilter>().sharedMesh; Destroy(tc);
+                var tc = GameObject.CreatePrimitive(PrimitiveType.Cylinder); cyl = tc.GetComponent<MeshFilter>().sharedMesh; Kill(tc);
                 tracerMat = InkVolumeFactory.Blob(PInk.Hex("ffd9a8") * 2f, 1f, 0f);
                 markMat = PInk.Glow(PInk.Orange, 2.5f, PInk.Orange);
-                var tmp = GameObject.CreatePrimitive(PrimitiveType.Cube); cube = tmp.GetComponent<MeshFilter>().sharedMesh; Destroy(tmp);
-                tmp = GameObject.CreatePrimitive(PrimitiveType.Sphere); sphere = tmp.GetComponent<MeshFilter>().sharedMesh; Destroy(tmp);
+                var tmp = GameObject.CreatePrimitive(PrimitiveType.Cube); cube = tmp.GetComponent<MeshFilter>().sharedMesh; Kill(tmp);
+                tmp = GameObject.CreatePrimitive(PrimitiveType.Sphere); sphere = tmp.GetComponent<MeshFilter>().sharedMesh; Kill(tmp);
             }
-            foreach (var m in Mechs) if (m.Breaker) Destroy(m.Breaker.gameObject);
+            foreach (var m in Mechs) if (m.Breaker) Kill(m.Breaker.gameObject);
             Mechs.Clear();
-            foreach (var e in enemies.Values) if (e) Destroy(e.gameObject);
+            foreach (var e in enemies.Values) if (e && !pool.Park(e)) Kill(e.gameObject);
             enemies.Clear();
+            pool.Prewarm(transform);   // walkers, drones and snipers are built hidden here, inside the raid-build budget, so a wave landing builds nothing
             foreach (var m in r.Mechs)
             {
                 var b = Hardlight.InkKit.Breaker.Build(transform);
@@ -119,16 +124,20 @@ namespace Hardlight.Runtime
                 var m = raid.Mechs[i]; var v = Mechs[i];
                 v.Prev = v.Cur; v.Cur = new Vector3(m.X, m.Y, m.Z); v.PrevAim = v.CurAim; v.CurAim = m.Aim;
             }
+            liveIds.Clear();
             foreach (var e in raid.Enemies)
             {
-                if (!enemies.TryGetValue(e.Id, out var ev)) { ev = EnemyView.Make(transform, e); enemies[e.Id] = ev; }
+                liveIds.Add(e.Id);
+                if (!enemies.TryGetValue(e.Id, out var ev) || !ev) { ev = pool.Take(transform, e); enemies[e.Id] = ev; }
                 ev.Capture(e); ev.SetCarrier(e, raid.CarrierId > 0 && e.Id == raid.CarrierId && e.Alive);
             }
-            // views of enemies the sim has removed
-            List<int> gone = null;
-            foreach (var kv in enemies) { bool alive = false; foreach (var e in raid.Enemies) if (e.Id == kv.Key) { alive = true; break; } if (!alive) (gone ??= new List<int>()).Add(kv.Key); }
-            if (gone != null) foreach (int id in gone) { if (enemies[id]) Destroy(enemies[id].gameObject); enemies.Remove(id); }
+            // views of enemies the sim has removed: one pass over the views against the set of live ids (it was one pass over the enemies per view)
+            goneIds.Clear();
+            foreach (var kv in enemies) { CaptureScans++; if (!liveIds.Contains(kv.Key)) goneIds.Add(kv.Key); }
+            foreach (int id in goneIds) { var v = enemies[id]; enemies.Remove(id); if (v && !pool.Park(v)) Kill(v.gameObject); }
         }
+
+        static void Kill(GameObject go) { if (Application.isPlaying) Destroy(go); else DestroyImmediate(go); }   // EditMode tests run Capture too
 
         void Update()
         {
@@ -265,6 +274,66 @@ namespace Hardlight.Runtime
         public Material MarkMat => markMat;
     }
 
+    // Parked enemy views, keyed by (kind, elite, H, R): a removed walker, drone or sniper goes back here instead of being destroyed, and the
+    // next spawn of that kind takes one (Rebind resets every per-life field), so a wave landing builds and allocates nothing. Init pre-warms
+    // the common kinds, hidden, during the raid build. Ticks, Bulwarks and the boss are built and destroyed as before.
+    public sealed class EnemyViewPool
+    {
+        public const int WarmWalkers = 12, WarmDrones = 10, WarmSnipers = 4, MaxParked = 64;
+        readonly Dictionary<(EnemyKind, bool, float, float), Stack<EnemyView>> free = new Dictionary<(EnemyKind, bool, float, float), Stack<EnemyView>>();
+        public int Parked { get { int n = 0; foreach (var s in free.Values) n += s.Count; return n; } }
+        public int ParkedOf(EnemyKind kind, bool elite, float h, float r) => free.TryGetValue((kind, elite, h, r), out var s) ? s.Count : 0;
+
+        public static bool Poolable(EnemyKind k) => k == EnemyKind.Walker || k == EnemyKind.Drone || k == EnemyKind.Sniper;
+        static (EnemyKind, bool, float, float) Key(Enemy e) => (e.Kind, e.Elite, e.H, e.R);
+
+        public EnemyView Take(Transform parent, Enemy e)
+        {
+            if (Poolable(e.Kind) && free.TryGetValue(Key(e), out var s))
+                while (s.Count > 0)
+                {
+                    var v = s.Pop();
+                    if (!v) continue;
+                    v.Rebind(e); v.gameObject.SetActive(true);
+                    return v;
+                }
+            return EnemyView.Make(parent, e);
+        }
+
+        /// False when the view is not poolable or its bin is full: the caller destroys it.
+        public bool Park(EnemyView v)
+        {
+            if (!v || !Poolable(v.Kind) || v.Last == null) return false;
+            var key = (v.Kind, v.Elite, v.Last.H, v.Last.R);
+            if (!free.TryGetValue(key, out var s)) free[key] = s = new Stack<EnemyView>();
+            if (s.Count >= MaxParked) return false;
+            v.gameObject.SetActive(false);
+            s.Push(v);
+            return true;
+        }
+
+        // Builds views until the bin of a kind holds n (hidden).
+        public void Warm(Transform parent, Enemy template, int n)
+        {
+            var key = Key(template);
+            if (!free.TryGetValue(key, out var s)) free[key] = s = new Stack<EnemyView>();
+            while (s.Count < n)
+            {
+                var v = EnemyView.Make(parent, template);
+                v.Capture(template);       // Park keys on the enemy the view last saw
+                v.gameObject.SetActive(false);
+                s.Push(v);
+            }
+        }
+
+        public void Prewarm(Transform parent)
+        {
+            Warm(parent, new Enemy { Kind = EnemyKind.Walker, R = HlTune.WalkerRadius, H = HlTune.WalkerHeight }, WarmWalkers);
+            Warm(parent, new Enemy { Kind = EnemyKind.Drone, R = HlTune.DroneRadius, H = 2f }, WarmDrones);
+            Warm(parent, new Enemy { Kind = EnemyKind.Sniper, R = HlRoster.SniperRadius, H = HlRoster.SniperHeight }, WarmSnipers);
+        }
+    }
+
     // An inked enemy: the police walker (white and blue, cyan visor) or the riot drone (white disc, orange lamp),
     // after the PoC's dummies, sized to the sim. Flashes on hits, tilts in a stagger, a mark ring when it is one of the last.
     public sealed partial class EnemyView : MonoBehaviour, ITripoView
@@ -273,13 +342,26 @@ namespace Hardlight.Runtime
         Vector3 prev, cur; float prevHead, curHead;
         public Enemy Last;
         Transform body, head, legL, legR, mark, tell, primRoot;
-        readonly List<Material> mats = new List<Material>();
+        readonly List<Material> mats = new List<Material>();   // the materials this view uses (shared, cached by colour); a test reads them
         float phase;
+        float primH, primR;                                    // the sim's size, kept so the primitive twin can be built on first use
 
+        // Flash and lights-out ride on one MaterialPropertyBlock per view, applied to the renderers of the visible look only when the
+        // quantised value changes (cleared to null at rest, so the SRP Batcher keeps batching idle enemies).
+        readonly List<Renderer> rends = new List<Renderer>();
+        bool rendsDirty = true; MaterialPropertyBlock block; int appliedKey = int.MinValue;
+        public static int BlockApplies;                        // batches of SetPropertyBlock calls made (a test reads it)
+        public const int FlashSteps = 64;
+        static int lookEpoch;                                   // bumped when F1 flips the looks: the visible renderers change, so the block is applied again
+        public static void LooksChanged() => lookEpoch++;
+        public const float ShadowMinSize = 0.6f;               // an enemy part whose largest world extent is under this casts no shadow
+
+        // The enemy's materials are the cached InkLit ones (one per colour set), not a copy each: flash is in the block, not on the material.
         Material M(Color c, bool glow = false)
         {
-            var src = glow ? PInk.Glow(c, 2.2f, PInk.Orange) : PInk.Mat(c, PInk.Orange);
-            var m = new Material(src); mats.Add(m); return m;
+            var m = glow ? PInk.Glow(c, 2.2f, PInk.Orange) : PInk.Mat(c, PInk.Orange);
+            if (!mats.Contains(m)) mats.Add(m);
+            return m;
         }
 
         public static EnemyView Make(Transform parent, Enemy e)
@@ -287,22 +369,77 @@ namespace Hardlight.Runtime
             var go = new GameObject(e.Kind == EnemyKind.Drone ? "drone" : e.Elite ? "elite walker" : "walker");
             go.transform.SetParent(parent, false);
             var v = go.AddComponent<EnemyView>();
-            v.Id = e.Id; v.Kind = e.Kind; v.Elite = e.Elite;
-            if (e.Kind == EnemyKind.Drone) v.BuildDrone(e.R); else if (e.Kind == EnemyKind.Walker) v.BuildWalker(e.H); else v.BuildRoster(e);   // the rest of the roster: Runtime/EnemyViews
-            if (e.Kind <= EnemyKind.Walker) v.TripoInit(e);
+            v.Id = e.Id; v.Kind = e.Kind; v.Elite = e.Elite; v.primH = e.H; v.primR = e.R;
+            if (e.Kind <= EnemyKind.Walker)
+            {
+                // the primitive body is the F1 twin: built now only when it is what shows (Tripo off, or its mesh missing); otherwise on the first F1
+                bool twinNow = !TripoKit.Enabled || !TripoKit.Available(e.Kind == EnemyKind.Drone ? TripoPart.Drone : TripoPart.Walker);
+                if (twinNow) v.BuildPrimitive(); else v.Mark(e.Kind == EnemyKind.Drone ? e.R * 2.2f : e.H + 2f);
+                v.TripoInit(e);
+            }
+            else v.BuildRoster(e);   // the rest of the roster: Runtime/EnemyViews
+            if (e.Kind <= EnemyKind.Walker || e.Kind == EnemyKind.Tick) v.ShareTripoMaterials();
             v.MarkActorParts();
+            v.TrimShadows();
             v.cur = v.prev = new Vector3(e.X, e.Y, e.Z); v.curHead = v.prevHead = e.Head;
             return v;
         }
 
-        // Ink look v2: the primitive body joins the actor silhouette (HlLook.ActorLayer), hidden parts too, so the primitives under a
-        // Tripo enemy have it when F1 shows them. Lamps and cores join too: the line inks any unmarked pixel next to the mask, so a glow
-        // left out gets inked over. Mesh renderers only (no mark or laser lines), and nothing under the mark or tell.
+        // Every view of a kind used to make its own Tripo materials (3 for a walker, 2 for a tick); they only differ by mesh and the Elite grade,
+        // and a view never changes them (flash is in the block). The first view's become the shared ones, the later views' are swapped for them and freed.
+        // (EnemyView.Tripo.cs and TickView make the materials; this runs after them.)
+        static readonly Dictionary<(string, bool), Material> sharedTripo = new Dictionary<(string, bool), Material>();
+        void ShareTripoMaterials()
+        {
+            for (int i = mats.Count - 1; i >= 0; i--)
+            {
+                var m = mats[i];
+                if (!m || !m.name.StartsWith("tripo ")) continue;
+                var key = (m.name, Elite);
+                if (!sharedTripo.TryGetValue(key, out var canon) || !canon) { sharedTripo[key] = m; continue; }
+                if (canon == m) continue;
+                foreach (var r in GetComponentsInChildren<Renderer>(true)) if (r.sharedMaterial == m) r.sharedMaterial = canon;
+                mats[i] = canon;
+                if (Application.isPlaying) Destroy(m); else DestroyImmediate(m);
+            }
+        }
+
+        void BuildPrimitive() { if (primRoot != null) return; if (Kind == EnemyKind.Drone) BuildDrone(primR); else BuildWalker(primH); }
+
+        /// F1 to the primitives: builds the twin the first time (its parts are marked and trimmed like the rest). TripoKit.Set calls it before ApplyTripo(false).
+        public void EnsurePrimitive()
+        {
+            if (primRoot != null || Kind > EnemyKind.Walker) return;
+            BuildPrimitive();
+            MarkActorParts(); TrimShadows(); rendsDirty = true;
+        }
+
+        // Ink look v2: every enemy mesh joins the actor mask as an enemy: EnemyLayer only, never ActorLayer. The mask pass draws the ActorLayer
+        // list and then the EnemyLayer list over it, so a part on both was drawn twice and only the second showed (the thinner enemy line,
+        // 0.6 in the mask); on EnemyLayer alone it is drawn once and the line is the same. Hidden parts too (the primitives under a Tripo
+        // enemy have it when F1 shows them), and lamps and cores: the line inks any unmarked pixel next to the mask. Mesh and skinned renderers
+        // only (no mark or laser lines), and nothing under the mark or tell. Runs last in Make, so it also corrects the Tripo mounts.
         void MarkActorParts()
         {
-            foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
-                if (!Under(r.transform, mark) && !Under(r.transform, tell) && !Under(r.transform, tTell))
-                    r.renderingLayerMask |= Feel.HlLook.ActorLayer | Feel.HlLook.EnemyLayer;   // EnemyLayer: the thinner enemy line
+            foreach (var r in GetComponentsInChildren<Renderer>(true))
+                if ((r is MeshRenderer || r is SkinnedMeshRenderer) && !Under(r.transform, mark) && !Under(r.transform, tell) && !Under(r.transform, tTell))
+                    r.renderingLayerMask = (r.renderingLayerMask & ~Feel.HlLook.ActorLayer) | Feel.HlLook.EnemyLayer;
+            rendsDirty = true;
+        }
+
+        // Shadows (view data): a drone or tick casts none, and no part smaller than ShadowMinSize does; the walker body, legs and sniper keep theirs.
+        // The size is the mesh's largest local extent times the part's world scale, so a hidden part (Renderer.bounds is empty when inactive) is judged too.
+        void TrimShadows()
+        {
+            bool none = Kind == EnemyKind.Drone || Kind == EnemyKind.Tick;
+            foreach (var mf in GetComponentsInChildren<MeshFilter>(true))
+            {
+                var r = mf.GetComponent<MeshRenderer>();
+                if (r == null || mf.sharedMesh == null) continue;
+                var ext = Vector3.Scale(mf.sharedMesh.bounds.size, mf.transform.lossyScale);
+                if (none || Mathf.Max(Mathf.Abs(ext.x), Mathf.Max(Mathf.Abs(ext.y), Mathf.Abs(ext.z))) < ShadowMinSize) r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+            if (none) foreach (var r in GetComponentsInChildren<SkinnedMeshRenderer>(true)) r.shadowCastingMode = ShadowCastingMode.Off;
         }
 
         static bool Under(Transform t, Transform root) => root != null && t.IsChildOf(root);
@@ -396,6 +533,7 @@ namespace Hardlight.Runtime
 
         void Mark(float y)
         {
+            if (mark != null) return;
             mark = new GameObject("mark").transform;
             mark.SetParent(transform, false);
             mark.localPosition = new Vector3(0, y, 0);
@@ -414,24 +552,48 @@ namespace Hardlight.Runtime
         }
 
         public float ExtraFlash;     // a one-shot flash a kit view asks for (the boss's Blackout resist); 0 when none
-        bool shownOff; MaterialPropertyBlock offBlock;
+        bool shownOff;
         float rebootT, spin, spinRate = 720f;     // Blackout: a flash when it comes back on; a shut-off drone's rotors spin down (a slow turn of the whole body)
 
-        // Lights out: no emission and a desaturated map while the sim says the enemy is shut off (EnemyOff to EnemyOn).
-        void ShowOff(bool off)
+        // The block for this frame's flash (in 1/FlashSteps) and lights-out (no emission and a desaturated map while the sim says the enemy
+        // is shut off, EnemyOff to EnemyOn): applied only when it changes, and only to renderers that are showing (the hidden F1 twin gets none;
+        // F1 bumps lookEpoch, which applies it again to whichever look is now visible). Line renderers (mark, tell line) keep their own look.
+        void ApplyBlock(int q, bool off)
         {
-            if (off == shownOff) return;
-            shownOff = off;
-            if (off && offBlock == null)
+            if (rendsDirty)
             {
-                offBlock = new MaterialPropertyBlock();
-                offBlock.SetColor("_EmissionColor", Color.black); offBlock.SetFloat("_MapSaturation", 0.1f);
+                rends.Clear();
+                foreach (var r in GetComponentsInChildren<Renderer>(true)) if (r is MeshRenderer || r is SkinnedMeshRenderer) rends.Add(r);
+                rendsDirty = false; appliedKey = int.MinValue;
             }
-            foreach (var r in GetComponentsInChildren<Renderer>(true))
+            int key = q | (off ? 1 << 8 : 0) | (lookEpoch << 9);
+            if (key == appliedKey) return;
+            appliedKey = key;
+            MaterialPropertyBlock b = null;
+            if (q > 0 || off)
             {
-                if (r is LineRenderer) continue;   // the mark and tell lines keep their own look
-                r.SetPropertyBlock(off ? offBlock : null);
+                b = block ??= new MaterialPropertyBlock();
+                b.Clear();
+                b.SetFloat("_Flash", q * (0.8f / FlashSteps));
+                if (off) { b.SetColor("_EmissionColor", Color.black); b.SetFloat("_MapSaturation", 0.1f); }
             }
+            BlockApplies++;
+            foreach (var r in rends) if (r && r.gameObject.activeInHierarchy) r.SetPropertyBlock(b);
+        }
+
+        /// A parked view goes back into play for enemy e: every per-life field starts clean (the pool keys on kind, elite, H and R, so the build is right).
+        public void Rebind(Enemy e)
+        {
+            Id = e.Id; Last = null; Kind = e.Kind; Elite = e.Elite;
+            cur = prev = new Vector3(e.X, e.Y, e.Z); curHead = prevHead = e.Head;
+            ExtraFlash = 0f; rebootT = 0f; spin = 0f; spinRate = 720f; phase = 0f; shownOff = false;
+            nextTick = 0f; heldPhase = 0f; heldPos = Vector3.zero; heldRot = Quaternion.identity;
+            appliedKey = int.MinValue;                               // the next Render writes the block (or clears it) from scratch
+            if (mark != null) mark.gameObject.SetActive(false);
+            if (tell != null) tell.gameObject.SetActive(false);
+            if (tTell != null) tTell.gameObject.SetActive(false);
+            if (crateOnBack != null) crateOnBack.gameObject.SetActive(false);
+            if (rosterView is SniperView sv) sv.ResetState();
         }
 
         public void Render(float alpha)
@@ -443,7 +605,7 @@ namespace Hardlight.Runtime
             float flash = Mathf.Clamp01(e.Flash / 0.12f);
             if (rebootT > 0f) { rebootT -= Time.deltaTime; flash = Mathf.Max(flash, Mathf.Clamp01(rebootT / 0.3f)); }
             flash = Mathf.Max(flash, ExtraFlash);
-            foreach (var m in mats) m.SetFloat("_Flash", flash * 0.8f);
+            int flashQ = Mathf.RoundToInt(Mathf.Clamp01(flash) * FlashSteps);
             float t = Time.time + Id;
             float stag = e.Stag > 0 ? 1 : 0;
             if (tripoOn) RenderTripo(e, t, stag);
@@ -467,7 +629,8 @@ namespace Hardlight.Runtime
                 transform.rotation = transform.rotation * Quaternion.Euler(Mathf.Min(1f, e.Off) * 16f, spin, 0f);
             }
             else if (Kind == EnemyKind.Drone) { spinRate = 720f; spin = 0f; }
-            ShowOff(e.Off > 0);   // Blackout (GDD-D74): a shut-off enemy reads as lights out
+            shownOff = e.Off > 0;   // Blackout (GDD-D74): a shut-off enemy reads as lights out
+            ApplyBlock(flashQ, shownOff);
             mark.gameObject.SetActive(e.Marked);
             if (e.Marked) mark.localRotation = Quaternion.Euler(0, Time.time * 120f, 0);
         }

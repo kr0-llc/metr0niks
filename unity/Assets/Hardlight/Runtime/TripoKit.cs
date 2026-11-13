@@ -257,7 +257,9 @@ namespace Hardlight.Runtime
         public static Vector3 Frac(Bounds b, Vector3 uvw) => b.min + Vector3.Scale(b.size, uvw);
 
         // A mesh child of parent whose point uvw (fractions of its bounds, facing +Z) sits at target (parent space) at the given scale.
-        public static GameObject Mount(Transform parent, TripoAsset a, float yaw, float scale, Vector3 uvw, Vector3 target, Material m, string name)
+        // enemy: the part joins the actor mask as an enemy (EnemyLayer only, the thinner line), never ActorLayer; shadows: On unless a view says otherwise.
+        public static GameObject Mount(Transform parent, TripoAsset a, float yaw, float scale, Vector3 uvw, Vector3 target, Material m, string name,
+            bool enemy = false, ShadowCastingMode shadows = ShadowCastingMode.On)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -266,8 +268,9 @@ namespace Hardlight.Runtime
             go.transform.localPosition = target - scale * Frac(Oriented(a, yaw), uvw);
             go.AddComponent<MeshFilter>().sharedMesh = a.Mesh;
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = m; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;
-            if (IsActor(a)) mr.renderingLayerMask |= Feel.HlLook.ActorLayer;   // ink v2 actor silhouette (harmless with InkV2 off)
+            mr.sharedMaterial = m; mr.shadowCastingMode = shadows; mr.receiveShadows = true;
+            if (enemy) mr.renderingLayerMask = (mr.renderingLayerMask & ~Feel.HlLook.ActorLayer) | Feel.HlLook.EnemyLayer;
+            else if (IsActor(a)) mr.renderingLayerMask |= Feel.HlLook.ActorLayer;   // ink v2 actor silhouette (harmless with InkV2 off)
             return go;
         }
 
@@ -280,14 +283,17 @@ namespace Hardlight.Runtime
 
         // ---- the F1 switch
 
-        public static void Register(ITripoView v) { if (!views.Contains(v)) views.Add(v); }
-        public static void Unregister(ITripoView v) { views.Remove(v); }
+        static readonly HashSet<ITripoView> viewSet = new HashSet<ITripoView>();   // beside the list: Register was a List.Contains, a scan per spawn
+        public static void Register(ITripoView v) { if (viewSet.Add(v)) views.Add(v); }
+        public static void Unregister(ITripoView v) { if (viewSet.Remove(v)) views.Remove(v); }
         public static int ViewCount => views.Count;
 
         public static void Set(bool on)
         {
             Enabled = on;
-            for (int i = views.Count - 1; i >= 0; i--) { if (i < views.Count) views[i].ApplyTripo(on); }
+            // the primitive twin of an enemy is built on first use: ask for it before the flip (EnemyView.EnsurePrimitive), then tell every look it changed
+            for (int i = views.Count - 1; i >= 0; i--) { if (i < views.Count) { if (!on && views[i] is EnemyView ev && ev) ev.EnsurePrimitive(); views[i].ApplyTripo(on); } }
+            EnemyView.LooksChanged();
         }
 
         public static void Toggle() => Set(!Enabled);

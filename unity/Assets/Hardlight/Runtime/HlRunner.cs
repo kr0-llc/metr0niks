@@ -307,19 +307,37 @@ namespace Hardlight.Runtime
         public float LongestGap { get; private set; }
         float lastSeen; bool pacingLogged;
 
+        public const int PacingRays = 8;     // line-of-sight casts per frame; a round-robin cursor walks the rest on the next frames
+        int pacingCursor;
+        public static int LastPacingRays;    // casts made by the last Pacing frame (a test reads it)
+
         void Pacing()
         {
-            var o = Cam.transform.position; bool any = false;
-            foreach (var e in Raid.Enemies)
-            {
-                if (!e.Alive || e.Dropping) continue;
-                var vp = Cam.WorldToViewportPoint(new Vector3(e.X, e.CentreY, e.Z));
-                if (vp.z <= 0 || vp.z > 220 || vp.x < 0 || vp.x > 1 || vp.y < 0 || vp.y > 1) continue;
-                if (Raid.Los(o.x, o.y, o.z, e.X, e.CentreY, e.Z)) { any = true; break; }
-            }
+            bool any = PacingScan(Raid, Cam, ref pacingCursor, PacingRays, out int rays);
+            LastPacingRays = rays;
             float t = Raid.Clock;
             if (any) { if (FirstContact < 0) FirstContact = t; lastSeen = t; }
             LongestGap = Mathf.Max(LongestGap, t - (FirstContact < 0 ? 0 : lastSeen));
+        }
+
+        /// One frame of the pacing scan: the cheap viewport test runs for every enemy, the line-of-sight cast for at most maxRays of those in view,
+        /// resuming at the cursor, so with n enemies in view every one is cast within ceil(n / maxRays) frames (it was n casts every frame). True if one is seen.
+        public static bool PacingScan(Raid raid, Camera cam, ref int cursor, int maxRays, out int rays)
+        {
+            var o = cam.transform.position; var list = raid.Enemies; int n = list.Count; rays = 0;
+            if (n == 0) { cursor = 0; return false; }
+            if (cursor >= n) cursor = 0;
+            for (int k = 0; k < n && rays < maxRays; k++)
+            {
+                int i = (cursor + k) % n; var e = list[i];
+                if (!e.Alive || e.Dropping) continue;
+                var vp = cam.WorldToViewportPoint(new Vector3(e.X, e.CentreY, e.Z));
+                if (vp.z <= 0 || vp.z > 220 || vp.x < 0 || vp.x > 1 || vp.y < 0 || vp.y > 1) continue;
+                rays++;
+                cursor = (i + 1) % n;
+                if (raid.Los(o.x, o.y, o.z, e.X, e.CentreY, e.Z)) return true;
+            }
+            return false;
         }
 
         // One sim tick: the input (scripted, autopilot or devices), the step, the views' capture, the events.
