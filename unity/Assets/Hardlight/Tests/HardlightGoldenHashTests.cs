@@ -36,7 +36,9 @@ namespace Hardlight.Tests
         // (no ring, no posts), so every district grid and its hash move. The 30 s runs never reach the terminal.
         const ulong Level1SoloWithElite = 13114907832527554115UL;
         // Re-recorded 2026-11-11 (workstream E): Bandwidth gains x1.5 move the per-mech Bw term. No other rule moved.
-        const ulong Level1Solo = 16423781075073100181UL, Level3Pair = 2727009530982063337UL;
+        // Both re-recorded 2026-11-13 in the Editor for GDD-D107: an Overclock pod taken in the 30 s now speeds the gun x1.5 (not the ATB x2),
+        // adds x1.25 damage and x1.5 heat. The Elite run takes no Overclock and did not move; the approach change does not reach these runs.
+        const ulong Level1Solo = 9697581922467544637UL, Level3Pair = 13607624903889992413UL;
 
         static ulong Play(Raid r, int ticks)
         {
