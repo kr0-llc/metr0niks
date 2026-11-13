@@ -93,6 +93,8 @@ namespace Hardlight.Runtime.Ui
             this.frame = frame; this.cursor = cursor; this.ghostA = ghostA; this.ghostB = ghostB; framePaper = paper;
             ghostARt = ghostA.rectTransform; ghostBRt = ghostB.rectTransform;
         }
+        /// The card's centre from the canvas centre (its anchor), for the HUD's busy rects.
+        public Vector2 At => root.anchoredPosition;
         public bool CursorShown => cursor != null && cursor.gameObject.activeSelf;
         public bool GhostsShown => ghostA != null && ghostA.gameObject.activeSelf;
         public int TypedChars => State.Typed;

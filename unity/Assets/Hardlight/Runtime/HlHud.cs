@@ -110,7 +110,7 @@ namespace Hardlight.Runtime
             heat = Bar(p1.rectTransform, "P1 HEAT", PInk.Pink, -80); heatLabel = heat.transform.parent.GetComponentInChildren<Text>();
             atb = Bar(p1.rectTransform, "HEAVY", PInk.Cyan, -140); atbLabel = atb.transform.parent.GetComponentInChildren<Text>();
             // M3: the shared Netsight meter above the hand, and the hand's three cards (pictogram, key, cost, verb, state, fill)
-            var np = Img(combatRoot, "Net", panel, paper, new Vector2(0, NetY), new Vector2(880, 112), new Vector2(0.5f, 0)); np.rectTransform.localScale = Vector3.one * HandScale;
+            var np = Img(combatRoot, "Net", panel, paper, new Vector2(0, NetY), new Vector2(880, 112), new Vector2(0.5f, 0)); np.rectTransform.localScale = Vector3.one * HandScale; netPanel = np.rectTransform;
             bw = Bar(np.rectTransform, "BANDWIDTH", PInk.Cyan, -40); bwLabel = bw.transform.parent.GetComponentInChildren<Text>();
             var bwTrack = (RectTransform)bw.rectTransform.parent; bwTrack.sizeDelta = new Vector2(840, 54);
             bwNext = Label(bwTrack, "", letter, 28, PInk.Ink0, Vector2.zero, 0f);
@@ -352,12 +352,40 @@ namespace Hardlight.Runtime
 
         // The boss bar: shown only while a boss is alive. The fill is its health share; the notches mark the phase changes; the pips show the phase; a WEAK POINT flash
         // (and a white-hot fill) runs while the weak-point window is open, so the player sees when hits count double.
-        // Ship check QA-1: the bar docks top or bottom, whichever keeps it off the boss's head-to-core column, and WEAK POINT sits beside the core.
-        Ui.BossBarPlace.Slot bossSlot = Ui.BossBarPlace.Slot.Top;
-        public Ui.BossBarPlace.Slot BossSlot => bossSlot;
-        public Rect BossBarRect => Ui.BossBarPlace.Bar(bossSlot, ((RectTransform)transform).rect.size);
+        // Ship check QA-1, round 2: the bar takes a free band (Ui.BossBarPlace.Choose) clear of the boss's head-to-core column and of the
+        // HUD pieces that are up (BusyFor), and WEAK POINT sits beside the core.
+        RectTransform netPanel;
+        float bossY = -1f;
+        readonly List<Rect> busy = new List<Rect>(12);
+        public Rect BossBarRect => Ui.BossBarPlace.BarAt(bossY, ((RectTransform)transform).rect.size);
         public Vector2 BossWeakAt => bossWeak.rectTransform.anchoredPosition;
         public bool BossWeakShown => bossWeak.gameObject.activeSelf;
+
+        /// Which HUD pieces are up, for BusyFor.
+        public struct HudUp { public bool Net, Ping, Abil, Hint, Scrap, Tip, Extract; public Vector2 TipAt; }
+
+        /// The canvas rects (bottom-left origin) of the HUD pieces that are up, from the same numbers Build lays them out with. The toast and
+        /// the contract strip are left out: they come and go in seconds and the bar must not dance round them.
+        public static void BusyFor(Vector2 canvas, in HudUp up, List<Rect> into)
+        {
+            into.Clear();
+            float cx = canvas.x * 0.5f, cy = canvas.y * 0.5f;
+            Rect Bottom(float x, float y, float w, float h) => new Rect(x - w * 0.5f, y, w, h);
+            if (up.Net) into.Add(Bottom(cx, NetY, 880f * HandScale, 112f * HandScale));
+            if (up.Hint) into.Add(Bottom(cx, HandY, 250f, 52f));
+            if (up.Ping) into.Add(Bottom(cx - 270f, HandY, 276f * HandScale, 118f * HandScale));
+            if (up.Abil) into.Add(Bottom(cx + 270f, HandY, 276f * HandScale, 118f * HandScale));
+            if (up.Scrap) into.Add(new Rect(canvas.x - 40f - 300f, 165f, 300f, 80f));
+            if (up.Tip) into.Add(new Rect(cx + up.TipAt.x - Ui.TipCard.Width * 0.5f, cy + up.TipAt.y - Ui.TipCard.Height * 0.5f, Ui.TipCard.Width, Ui.TipCard.Height));
+            if (up.Extract) into.Add(new Rect(cx - 410f, canvas.y - 222f - 74f - 100f, 820f, 174f));   // the strip and its sub line under it
+        }
+
+        HudUp LiveUp() => new HudUp
+        {
+            Net = netPanel != null && netPanel.gameObject.activeInHierarchy, Hint = hintRoot.gameObject.activeInHierarchy,
+            Ping = pingRoot.gameObject.activeInHierarchy, Abil = abilRoot.gameObject.activeInHierarchy, Scrap = scrapRoot.gameObject.activeInHierarchy,
+            Tip = tipCard != null && tipCard.Visible, TipAt = tipCard != null ? tipCard.At : Vector2.zero, Extract = extractRoot.gameObject.activeInHierarchy,
+        };
 
         void PlaceBossBar(Enemy boss, Camera cam)
         {
@@ -367,15 +395,15 @@ namespace Hardlight.Runtime
             if (live != null && live.EnemyId == boss.Id && live.CoreWorld(out var real)) core = real;
             Rect col = new Rect(); Vector2 coreAt = default; float corePx = 0f;
             if (cam != null) col = Ui.BossBarPlace.Column(core, head, boss.R, cam.transform.position, cam.transform.rotation, cam.fieldOfView, canvas, out coreAt, out corePx);
-            var slot = Ui.BossBarPlace.Choose(bossSlot, col, canvas);
-            if (slot != bossSlot || bossRoot.anchorMin.y != (slot == Ui.BossBarPlace.Slot.Top ? 1f : 0f))
+            BusyFor(canvas, LiveUp(), busy);
+            float y = Ui.BossBarPlace.Choose(bossY < 0f ? Ui.BossBarPlace.TopY(canvas) : bossY, col, canvas, busy);
+            if (!Mathf.Approximately(y, bossY))
             {
-                bossSlot = slot;
-                bool top = slot == Ui.BossBarPlace.Slot.Top;
-                bossRoot.anchorMin = bossRoot.anchorMax = new Vector2(0.5f, top ? 1f : 0f); bossRoot.pivot = new Vector2(0.5f, top ? 1f : 0f);
-                bossRoot.anchoredPosition = new Vector2(0f, top ? -Ui.BossBarPlace.TopFromTop : Ui.BossBarPlace.BottomY);
+                bossY = y;
+                bossRoot.anchorMin = bossRoot.anchorMax = new Vector2(0.5f, 0f); bossRoot.pivot = new Vector2(0.5f, 0f);
+                bossRoot.anchoredPosition = new Vector2(0f, y);
             }
-            var bar = Ui.BossBarPlace.Bar(bossSlot, canvas);
+            var bar = Ui.BossBarPlace.BarAt(bossY, canvas);
             bool onCanvas = col.width > 0f && coreAt.x > 0f && coreAt.x < canvas.x && coreAt.y > 0f && coreAt.y < canvas.y;
             bossWeak.rectTransform.anchoredPosition = onCanvas ? Ui.BossBarPlace.WeakAt(coreAt, corePx, bar, canvas) : Ui.BossBarPlace.WeakBesideBar(bar, canvas);
         }

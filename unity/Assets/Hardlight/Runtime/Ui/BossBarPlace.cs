@@ -5,22 +5,29 @@ namespace Hardlight.Runtime.Ui
 {
     // Where the boss bar and the WEAK POINT banner sit (ship check QA-1, GDD-D105: the chest core window is the main damage route, so the
     // core must never be under the UI). Canvas pixels with the origin bottom left (1920 x 1080 at 16:9, HlHud's CanvasScaler). The bar
-    // docks top centre under the wave line; while the Juggernaut's head-to-core column projects onto that band it moves to the bottom band
-    // (above the TAB NETSIGHT hint), and comes back once the column is clear of the top band by ReturnMargin. WEAK POINT floats beside the
+    // docks top centre under the wave line; while the Juggernaut's head-to-core column projects onto that band it moves to a free band
+    // (Choose: clear of the live HUD rects), and comes back once the column is clear of the top band by ReturnMargin. WEAK POINT floats beside the
     // core, never on it. Pure: HlHud feeds it the camera and the core; a test feeds it a chase camera.
     public static class BossBarPlace
     {
-        public enum Slot : byte { Top, Bottom }
-        public const float BarW = 820f, BarH = 74f, TopFromTop = 222f, BottomY = 152f;   // the bottom band clears the R and Q chips (HandY 58 + 118 x 0.72)
+        public const float BarW = 820f, BarH = 74f, TopFromTop = 222f;
+        public const float LowFloor = 120f;                      // the lowest the bar goes (the footer line and the hint sit under it)
+        public const float Step = 8f;                            // the band search step, px
         public const float ReturnMargin = 80f;                   // px the column must clear the top band by before the bar goes back up
         public const float WeakW = 340f, WeakH = 72f, WeakGap = 36f;
         public const float CoreFrac = 0.77f, CoreAhead = 0.67f;  // the chest core: 0.77 of the boss's height, 0.67 radii ahead (BossView's Tripo core, measured)
         public const float CoreRadiusM = 2.6f;                   // the core window plus its vents, in metres, as the player aims at it
 
-        public static Rect Bar(Slot s, Vector2 canvas) => s == Slot.Top
-            ? new Rect(canvas.x * 0.5f - BarW * 0.5f, canvas.y - TopFromTop - BarH, BarW, BarH)
-            : new Rect(canvas.x * 0.5f - BarW * 0.5f, BottomY, BarW, BarH);
+        /// The bar's rect with its foot at y (canvas, bottom-left origin), centred across.
+        public static Rect BarAt(float y, Vector2 canvas) => new Rect(canvas.x * 0.5f - BarW * 0.5f, y, BarW, BarH);
+        /// The home band: top centre under the wave line.
+        public static float TopY(Vector2 canvas) => canvas.y - TopFromTop - BarH;
 
+        static bool Busy(Rect r, System.Collections.Generic.IReadOnlyList<Rect> busy)
+        {
+            if (busy != null) for (int i = 0; i < busy.Count; i++) if (Overlap(r, busy[i]) > 0f) return true;
+            return false;
+        }
         /// A world point on the canvas, given the camera; front is false behind the lens.
         public static Vector2 Project(Vector3 world, Vector3 camPos, Quaternion camRot, float vfovDeg, Vector2 canvas, out bool front, out float depth)
         {
@@ -60,16 +67,27 @@ namespace Hardlight.Runtime.Ui
 
         static Rect Grow(Rect r, float m) => Rect.MinMaxRect(r.xMin - m, r.yMin - m, r.xMax + m, r.yMax + m);
 
-        /// The slot for the bar this frame, from the slot it is in and the column to keep clear of.
-        public static Slot Choose(Slot now, Rect column, Vector2 canvas)
+        /// The bar's foot this frame (round 2: a free band from the live HUD rects, not two fixed slots). Order: stay where it is while that band
+        /// is free of the HUD and the boss's column; go home (top) once home is free and the column clears it by ReturnMargin; else the lowest
+        /// free band from LowFloor up to the middle; else the highest free band from home down to the middle; else the free band (or any band)
+        /// with the least cover of the column.
+        public static float Choose(float nowY, Rect column, Vector2 canvas, System.Collections.Generic.IReadOnlyList<Rect> busy)
         {
-            if (column.width <= 0f || column.height <= 0f) return Slot.Top;
-            float top = Overlap(Bar(Slot.Top, canvas), column), bottom = Overlap(Bar(Slot.Bottom, canvas), column);
-            if (now == Slot.Bottom && Overlap(Grow(Bar(Slot.Top, canvas), ReturnMargin), column) <= 0f) return Slot.Top;
-            if (now == Slot.Top && top <= 0f) return Slot.Top;
-            if (bottom <= 0f) return Slot.Bottom;
-            if (top <= 0f) return Slot.Top;
-            return top <= bottom ? Slot.Top : Slot.Bottom;   // the boss fills the screen: the smaller cover
+            float top = TopY(canvas);
+            bool none = column.width <= 0f || column.height <= 0f;
+            bool homeFree = !Busy(BarAt(top, canvas), busy);
+            if (homeFree && (none || Overlap(Grow(BarAt(top, canvas), Mathf.Approximately(nowY, top) ? 0f : ReturnMargin), column) <= 0f)) return top;
+            if (nowY >= LowFloor && nowY <= top && !Busy(BarAt(nowY, canvas), busy) && (none || Overlap(BarAt(nowY, canvas), column) <= 0f)) return nowY;
+            float mid = canvas.y * 0.5f - BarH * 0.5f;
+            for (float y = LowFloor; y <= mid; y += Step) { var r = BarAt(y, canvas); if (!Busy(r, busy) && (none || Overlap(r, column) <= 0f)) return y; }
+            for (float y = top; y >= mid; y -= Step) { var r = BarAt(y, canvas); if (!Busy(r, busy) && (none || Overlap(r, column) <= 0f)) return y; }
+            float best = top, cover = float.MaxValue; bool bestFree = false;
+            for (float y = LowFloor; y <= top; y += Step)
+            {
+                var r = BarAt(y, canvas); bool free = !Busy(r, busy); float c = none ? 0f : Overlap(r, column);
+                if ((free && !bestFree) || (free == bestFree && c < cover)) { best = y; cover = c; bestFree = free; }
+            }
+            return best;
         }
 
         /// WEAK POINT's centre: right of the core (left when that runs off the canvas), level with it, kept on the canvas and off the bar.
