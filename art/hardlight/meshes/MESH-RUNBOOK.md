@@ -17,7 +17,7 @@ Written 2026-11-13 from the Juggernaut boss run (ASSET-045 to 048). It is meant 
 | Draw concept, turnaround, part images | Gemini 3.1 Flash image via Scenario, about 13 credits an image, with reference images | An image model with image references or edits: e.g. Flux or SDXL in ComfyUI with IP-Adapter or an image-edit model |
 | Image to 3D mesh | Tripo P2 via Scenario, 240 credits a part (texture on, delight off, align to image) | Any image-to-3D model that outputs a textured GLB: e.g. Hunyuan3D-2, TRELLIS, TripoSR (untextured) |
 | Critic | A separate Claude subagent | A local vision-language model, e.g. Qwen2.5-VL or Llama 3.2 Vision, or Gemini (a Flash model through the API, `npm run art:gemini` key setup), called with images and the checklist. Keep the critic a different call from the one that drew the image |
-| Measure joints, assemble, render | Python + trimesh + numpy; three.js + Playwright (headless Chromium) | Same; or Blender's Python API |
+| Measure joints, assemble, render | Python + trimesh + numpy; three.js + Playwright (headless Chromium). Worked example: `juggernaut/fit/example_seat.py` (see Examples below) | Same; or Blender's Python API |
 
 Scripts used: `art/hardlight/meshes/juggernaut/fit/` (`joints.py`, `measure.py`, `asm2.html`, `asm2.js`, `turn.js`, `cmp.py`).
 
@@ -97,6 +97,52 @@ This is the check that catches "it fits, but it does not look like the character
 ### 12. Engine
 
 Import the parts, set each pivot at its ball centre from the rig file, parent them in the joint chain, and add the animation. Limit bend ranges where the critic found plates that collide (Juggernaut: elbow and knees).
+
+## Examples
+
+Tested on the Juggernaut v2 meshes. Copy and change the masks, lengths and limb directions for a new unit.
+
+**Steps 8 and 9 in one script** (`juggernaut/fit/example_seat.py`): fits the torso's right shoulder cup and the upper arm's ball, scales the arm to the plan, points it down the A-pose, seats the ball and saves both parts as one GLB.
+
+```
+pip install trimesh numpy scipy
+cd art/hardlight/meshes/juggernaut/fit
+python3 example_seat.py ../juggernaut-torso.glb ../juggernaut-super-upper-arm.glb out.glb
+```
+
+It prints, for the Juggernaut:
+
+```
+{"cup_seat": [-0.3356, 0.1293, -0.0034], "cup_r": 0.0444, "ball_r_scaled": 0.045, "ratio": 1.01, "scale": 1.1161}
+```
+
+The core of the ball fit: two surface points and their normals meet at the centre.
+
+```python
+d = N[j] - N[i]                      # normals (times sign: +1 ball, -1 cup)
+r = (P[j] - P[i]) @ d / (d @ d)      # from  c = a - r*na = b - r*nb
+c = P[i] - r * N[i]
+inliers = (abs(|P - c| - r) < 0.1 r) and (normals point away from c)
+keep the c with the most inliers spread around the sphere
+```
+
+The cup axis is the eigenvector with the smallest eigenvalue of the inliers' normal covariance (`np.linalg.eigh(np.cov(normals.T))[1][:, 0]`).
+
+The seat transform in step 9 is one 4x4 matrix: `R` turns the part's axis (ball to far end) onto the limb direction, `k` = plan length / axis length, and the translation puts the ball on the seat: `t = seat - k * R @ ball`.
+
+**The full body and the canon comparison** (scripts in `juggernaut/fit/`, three.js loaded from the repo's `node_modules`):
+
+```
+python3 measure.py                          # every part's ball, cup and tip -> joints.json
+python3 -m http.server 8765 &               # serves asm2.html (put asm2.html, joints.json and the glbs in one folder)
+node asm2.js '{"ua":{"seat":0.5},"th":{"kmul":1.0}}'   # assemble with per-part tweaks, writes the rig numbers, renders previews
+node turn.js '<same params>' '[0,-90,180,-35,145]'     # the five canon views, transparent PNGs
+python3 cmp.py                              # canon sheet on top, mesh row below -> juggernaut-vs-canon.jpg
+```
+
+The per-part tweaks are `kmul` (scale multiplier, step 9's nudge), `seat` (move the ball along the cup axis, in ball radii) and `roll` (degrees about the limb axis). The paths inside these scripts point at our scratch folder; change them to yours.
+
+In Blender instead: `bpy.ops.import_scene.gltf`, the same numpy fits on `obj.data.vertices` and their normals, then set `obj.matrix_world` from the 4x4 above and add an Empty at each ball centre as the pivot.
 
 ## Budget lessons (Juggernaut)
 
