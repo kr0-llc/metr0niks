@@ -6,27 +6,24 @@ using UnityEngine.Rendering;
 namespace Hardlight.Runtime
 {
     // ---- the extraction point (GDD-D101): a beacon column seen from anywhere once ExtractOpen fires, and the zone itself: a dashed stencil
-    // ring and a solid edge line on the floor, a fill arc that runs round the ring with Raid.Charge, and a low translucent wall at the edge
-    // (kr0 2026-11-11: "make the extraction bubble be more obvious"). The wall is the pods' shader (Hardlight/PodBeacon) in its wall mode:
-    // a soft rim, low alpha so it never hides an enemy, brighter while the local pilot is outside it, a slow breath while the charge is paused,
-    // and the charge filling it from the floor up. No strobes; reduced effects hold it still. GDD-D103: no zone before the activation (the
-    // terminal and the beacon only); then the ring, edge, fill arc and wall grow out of the terminal with the sim's Raid.ZoneR. HlFeel calls
+    // ring and a solid edge line on the floor, a fill arc that runs round the ring with Raid.Charge, and the field over it: a translucent dome
+    // (DistrictView.Field, kr0 2026-11-13: "3 dimensional ... a translucent field. like in risk of rain 2"; it was a 5 m wall): a soft rim,
+    // low alpha so it never hides an enemy, brighter while the local pilot is outside it, a slow breath while the charge is paused, and the
+    // charge filling it from the floor up. No strobes; reduced effects hold it still. GDD-D103: no zone before the activation (the
+    // terminal and the beacon only); then the ring, edge, fill arc and field grow out of the terminal with the sim's Raid.ZoneR. HlFeel calls
     // TickExtract each frame; it reads the raid only.
     public sealed partial class DistrictView
     {
         public const float BeaconHeight = 260f, BeaconWidth = 3.2f, BeaconWiden = 0.014f;   // metres; widened with distance so it reads across the district
         public const float FillInner = HlTune.ZoneRadius - 1.6f, FillOuter = HlTune.ZoneRadius - 0.5f; public const int FillSegments = 192;
         public const float EdgeInner = HlTune.ZoneRadius - 0.3f, EdgeOuter = HlTune.ZoneRadius + 0.15f;   // the solid edge line, just inside the sim's radius
-        public const float WallHeight = 5f;                               // metres: a bit under the mech's 6.5, so it reads as a bubble, not a building
         public const float WallOutside = 1f, WallInside = 0.45f;          // the wall's strength while the local pilot is outside or inside the zone
         public const float PausedHz = 0.35f, BreathHz = 0.6f;             // the paused wall's slow pulse and the beacon's breath; both far under 3 Hz
-        const int WallSegments = 96;
 
-        Transform beacon, zoneRing, wall; MeshRenderer fillArc, edgeLine; Mesh fillMesh, edgeMesh, wallMesh;
-        Material beaconMat, beaconGhost, ringMat, ringGhost, fillMat, edgeMat, wallMat; Material[] beaconMats;
+        Transform beacon, zoneRing; MeshRenderer fillArc, edgeLine; Mesh fillMesh, edgeMesh;
+        Material beaconMat, beaconGhost, ringMat, ringGhost, fillMat, edgeMat; Material[] beaconMats;
         int fillShown = -1; Raid extractRaid; HlRunner runner; bool runnerLooked;
         readonly List<Vector3> fv = new List<Vector3>(), fn = new List<Vector3>(); readonly List<Color32> fc = new List<Color32>(); readonly List<int> ft = new List<int>();
-        readonly List<Vector2> fu = new List<Vector2>();
         public bool BeaconShown => beacon != null && beacon.gameObject.activeSelf;
         public bool WallShown => wall != null && wall.gameObject.activeSelf;
         public float FillShown => fillShown < 0 ? 0f : fillShown / (float)FillSegments;
@@ -94,7 +91,7 @@ namespace Hardlight.Runtime
             zoneRing.position = p + Vector3.up * 0.12f; zoneRing.localScale = Vector3.one * (2f * Mathf.Max(0.01f, zr) / 0.99f);
             fillArc.transform.position = p + Vector3.up * 0.08f; fillArc.transform.localScale = Vector3.one * Mathf.Max(0.001f, k);
             edgeLine.transform.position = p + Vector3.up * 0.1f; edgeLine.transform.localScale = Vector3.one * Mathf.Max(0.001f, k);
-            wall.position = p; wall.localScale = new Vector3(Mathf.Max(0.01f, zr), WallHeight, Mathf.Max(0.01f, zr));
+            wall.position = p; wall.localScale = FieldScale(zr);
             bool calm = Feel.FeelSettings.Reduced;
             bool paused = ChargePaused(r);
             // the beacon: a slow breath (0.6 Hz, never a strobe); still in reduced effects; dim while the charge is paused
@@ -109,11 +106,7 @@ namespace Hardlight.Runtime
             WallStrengthShown = strength;
             edgeMat.SetColor("_BaseColor", col);
             edgeMat.SetColor("_EmissionColor", col * Mathf.Lerp(1.2f, 3f, (strength - WallInside) / (WallOutside - WallInside)));
-            wallMat.SetColor("_Colour", col);
-            wallMat.SetFloat("_Pulse", WallPulse(r, t, calm));
-            wallMat.SetFloat("_Fade", strength);
-            wallMat.SetFloat("_Fill", RingFill(r));
-            wallMat.SetFloat("_Drift", calm ? 0f : 1f);
+            TickField(r, col, strength, WallPulse(r, t, calm), calm);
             int want = Mathf.RoundToInt(RingFill(r) * FillSegments);
             if (want != fillShown) { fillShown = want; BuildArc(fillMesh, want, FillInner, FillOuter); }
         }
@@ -150,16 +143,7 @@ namespace Hardlight.Runtime
             fillMat = ArcMat("extract fill"); fillMesh = new Mesh { name = "extract fill" }; fillArc = Arc("extract fill", fillMesh, fillMat);
             edgeMat = ArcMat("extract edge"); edgeMesh = new Mesh { name = "extract edge" }; edgeLine = Arc("extract edge", edgeMesh, edgeMat);
             BuildArc(edgeMesh, FillSegments, EdgeInner, EdgeOuter);
-            // the wall: blended, no depth write (it never hides what is behind it), drawn after the floor ring
-            wallMat = new Material(sh) { name = "extract wall" };
-            wallMat.SetFloat("_Wall", 1f); wallMat.SetFloat("_Ring", 0f); wallMat.SetFloat("_Ghost", 0f); wallMat.SetFloat("_Cutout", 0f);
-            wallMat.SetFloat("_ZTest", 4f); wallMat.SetFloat("_ZWrite", 0f); wallMat.SetFloat("_Src", 5f); wallMat.SetFloat("_Dst", 10f);
-            wallMat.renderQueue = 3052;
-            wallMesh = WallMesh();
-            var wgo = new GameObject("extract wall", typeof(MeshFilter), typeof(MeshRenderer)); wgo.transform.SetParent(transform, false);
-            wgo.GetComponent<MeshFilter>().sharedMesh = wallMesh;
-            var wr = wgo.GetComponent<MeshRenderer>(); wr.sharedMaterial = wallMat; wr.shadowCastingMode = ShadowCastingMode.Off; wr.receiveShadows = false;
-            wall = wgo.transform;
+            BuildField();
         }
 
         static Material ArcMat(string name)
@@ -215,25 +199,6 @@ namespace Hardlight.Runtime
                 ft.Add(b); ft.Add(b + 1); ft.Add(b + 2); ft.Add(b + 1); ft.Add(b + 3); ft.Add(b + 2);
             }
             mesh.SetVertices(fv); mesh.SetNormals(fn); mesh.SetColors(fc); mesh.SetTriangles(ft, 0); mesh.RecalculateBounds();
-        }
-
-        // An open unit cylinder (radius 1, height 1, no caps), normals outward, uv.y 0 at the floor and 1 at the top; scaled to the zone.
-        Mesh WallMesh()
-        {
-            var mesh = new Mesh { name = "extract wall" };
-            fv.Clear(); fn.Clear(); fu.Clear(); ft.Clear();
-            for (int i = 0; i <= WallSegments; i++)
-            {
-                float a = i / (float)WallSegments * 2f * Mathf.PI, sx = Mathf.Sin(a), cz = Mathf.Cos(a), u = i / (float)WallSegments;
-                fv.Add(new Vector3(sx, 0, cz)); fv.Add(new Vector3(sx, 1, cz));
-                fn.Add(new Vector3(sx, 0, cz)); fn.Add(new Vector3(sx, 0, cz));
-                fu.Add(new Vector2(u, 0)); fu.Add(new Vector2(u, 1));
-                if (i == 0) continue;
-                int b = (i - 1) * 2;
-                ft.Add(b); ft.Add(b + 1); ft.Add(b + 2); ft.Add(b + 1); ft.Add(b + 3); ft.Add(b + 2);
-            }
-            mesh.SetVertices(fv); mesh.SetNormals(fn); mesh.SetUVs(0, fu); mesh.SetTriangles(ft, 0); mesh.RecalculateBounds();
-            return mesh;
         }
     }
 }

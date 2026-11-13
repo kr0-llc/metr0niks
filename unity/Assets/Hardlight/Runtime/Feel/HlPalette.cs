@@ -15,13 +15,14 @@ namespace Hardlight.Runtime.Feel
         public static readonly Color GovPale = Hex("f0d6da");       // the light face of a shell
         public static readonly Color EliteTrim = Hex("ffb02e");     // an Elite walker's trim (still a government unit)
 
-        static Shader lit, neon, shard, outline, podBeacon;
+        static Shader lit, neon, shard, outline, podBeacon, zoneField;
         public static Shader Lit => lit != null ? lit : lit = HlShaderRefs.Find("Hardlight/InkLit");
         public static Shader Neon => neon != null ? neon : neon = HlShaderRefs.Find("Hardlight/Neon");
         public static Shader Shard => shard != null ? shard : shard = HlShaderRefs.Find("Hardlight/Shard");
         public static Shader Outline => outline != null ? outline : outline = HlShaderRefs.Find("Hardlight/InkOutline");
 
         public static Shader PodBeacon => podBeacon != null ? podBeacon : podBeacon = HlShaderRefs.Find("Hardlight/PodBeacon");
+        public static Shader ZoneField => zoneField != null ? zoneField : zoneField = HlShaderRefs.Find("Hardlight/ZoneField");
 
         // Raid Lab ink index -> the Hardlight board colour. Neon and windows keep their hue.
         public static Color District(byte i, Color raw)
