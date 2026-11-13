@@ -42,11 +42,12 @@ namespace Hardlight.Runtime.Feel
         {
             runner = r;
             litMat = new Material(HlPalette.Lit) { name = "hl weather lit" };
-            litMat.SetColor("_BaseColor", Color.white); litMat.SetFloat("_UseVertexColor", 1f); litMat.SetFloat("_SeeThrough", 0f);
+            litMat.SetColor("_BaseColor", Color.white); litMat.SetFloat("_UseVertexColor", 1f);   // posts stipple out between the lens and the mech, like walls
             headMat = new Material(HlPalette.Lit) { name = "hl lamp head" };
             headMat.SetColor("_BaseColor", Sodium); headMat.SetColor("_EmissionColor", Sodium * 2.4f); headMat.SetFloat("_SeeThrough", 0f);   // over the bloom threshold (1.0): a sodium halo
             rainMat = new Material(HlPalette.Shard) { name = "hl rain" };     // opaque ink strokes: no blending, no soft particles, the ink pass lines them
             rainMat.SetColor("_Shadow", new Color(0.6f, 0.6f, 0.75f));
+            rainMat.SetShaderPassEnabled("DepthOnly", false); rainMat.SetShaderPassEnabled("DepthNormals", false);   // strokes are ink themselves: no outline round them
             for (int i = 0; i < MaxLights; i++)
             {
                 var go = new GameObject("sodium " + i); go.transform.SetParent(transform, false);
@@ -150,14 +151,15 @@ namespace Hardlight.Runtime.Feel
             rain = rainRoot.gameObject.AddComponent<ParticleSystem>();
             var main = rain.main;
             main.simulationSpace = ParticleSystemSimulationSpace.World; main.maxParticles = RainCount; main.playOnAwake = true; main.loop = true;
-            main.startLifetime = RainLife; main.startSpeed = RainSpeed; main.startSize = 0.06f; main.startColor = Ink; main.gravityModifier = 0.35f;
+            main.startLifetime = RainLife; main.startSpeed = RainSpeed; main.startSize = 0.04f; main.startColor = Ink; main.gravityModifier = 0.35f;
             main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate; main.scalingMode = ParticleSystemScalingMode.Local;
             var em = rain.emission; em.enabled = true; em.rateOverTime = RainCount / RainLife;
-            var sh = rain.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(RainBox, 1f, RainBox); sh.rotation = new Vector3(90f, 0, 0);   // emits down (-y)
-            var vel = rain.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
-            vel.x = new ParticleSystem.MinMaxCurve(-1.2f, 1.2f); vel.y = new ParticleSystem.MinMaxCurve(0f); vel.z = new ParticleSystem.MinMaxCurve(-0.6f, 0.6f);
+            var sh = rain.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(RainBox, RainBox, 1f); sh.rotation = new Vector3(90f, 0, 0);   // turned 90 about x: local x, y span the ground plane, local z (the emit direction) points down
+            // no velocity-over-lifetime module (its curve modes must all match): straight strokes from the box, a little speed spread
+            main.startSpeed = new ParticleSystem.MinMaxCurve(RainSpeed * 0.9f, RainSpeed * 1.1f);
             rainR = rainRoot.GetComponent<ParticleSystemRenderer>();
-            rainR.renderMode = ParticleSystemRenderMode.Stretch; rainR.lengthScale = 0f; rainR.velocityScale = 0.07f;   // 18 m/s: a 1.3 m stroke
+            rainR.renderMode = ParticleSystemRenderMode.Stretch; rainR.lengthScale = 0f; rainR.velocityScale = 0.05f;   // 18 m/s: a 0.9 m stroke
+            rainR.maxParticleSize = 0.004f;   // a stroke at the lens stays a hairline
             rainR.sharedMaterial = rainMat; rainR.shadowCastingMode = ShadowCastingMode.Off; rainR.receiveShadows = false; rainR.allowRoll = false;
             rainR.renderingLayerMask = 1u;   // never an actor
             rainRoot.gameObject.SetActive(on);
