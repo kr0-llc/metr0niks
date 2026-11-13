@@ -196,9 +196,12 @@ namespace Hardlight.Runtime
     {
         public const int Hz = 60;
         // the lope (plan item 2): lean, hip and knee ranges, the knuckle plant, the stride and the bob
-        public static float Lean = 25f, HipSwing = 22f, KneeBend = 18f, SwingKnee = 14f, SmallArmSwing = 12f, PlantFlex = 55f, PlantElbow = 20f, SwingElbow = 15f, PlantRoll = 4f;   // roll 4, not the plan's 6: at 6 the shoulder shifts 0.5 m sideways and the knuckle skate reads 11 % of the stride
+        public static float Lean = 25f, HipFront = 26f, HipBack = 14f, HeelLift = 8f, KneeBend = 18f, SwingKnee = 14f, SmallArmSwing = 12f, PlantFlex = 55f, PlantElbow = 20f, SwingElbow = 15f, PlantRoll = 4f;   // roll 4, not the plan's 6: at 6 the shoulder shifts 0.5 m sideways and the knuckle skate reads 11 % of the stride
         public static float BobM = 0.10f, StrideM = 7f, WalkFull = 1.0f;          // stride at BossHeight (scales with e.H); full lope above this speed (m/s)
         public const float PlantShare = 1f / 3f;                                  // the knuckle plant holds a third of the cycle
+        // The hips swing asymmetrically (2026-11-13 retune): forward to HipFront, never back past HipBack, so the rear hip stays inside
+        // the rig note's -15 degrees in every state; the long front reach is the canon lope's. The swing's anticipation is a heel lift
+        // (HeelLift on the knee), not a dip of the hip behind HipBack.
         // the shoulder pop-out (item 1): 0.20 torso units out along the cup axis, out over 6 ticks, back over 12
         public static float PopOutU = 0.20f; public const int PopUp = 6, PopDown = 12; public const float PopLead = 0.9f;   // the pop starts at this gait phase, ahead of the plant
         // landing (item 3): crouch on touchdown, hold 15 ticks, settle over 30
@@ -314,25 +317,32 @@ namespace Hardlight.Runtime
             return d.ThighLen + d.ShinLen - (d.ThighLen * Mathf.Cos(h) + d.ShinLen * Mathf.Cos(h - k));
         }
 
-        // One leg over the gait cycle (u in [0, 1): 0 is this foot's plant). Stance holds the sole still in the world (the hip flex runs
-        // in sine space while the body travels), the swing anticipates, snaps forward and holds: a drawn step, not a sine.
-        static void Leg(float u, float strideU, float walk, in Dims d, out float hip, out float knee, out float lift)
+        /// The share of the gait cycle a foot stays planted: the travel the hip covers from HipFront to -HipBack over the stride.
+        public static float StanceShare(float height, in Dims d)
         {
-            float lg = d.ThighLen + d.ShinLen, sinA = Mathf.Sin(HipSwing * Mathf.Deg2Rad);
-            float fs = Mathf.Clamp(2f * lg * sinA / strideU, 0.3f, 0.9f);   // stance share: the sole stays put for exactly this much travel
+            float lg = d.ThighLen + d.ShinLen, strideU = StrideFor(height) / d.MetresPerUnit;
+            return Mathf.Clamp(lg * (Mathf.Sin(HipFront * Mathf.Deg2Rad) + Mathf.Sin(HipBack * Mathf.Deg2Rad)) / strideU, 0.3f, 0.9f);
+        }
+
+        // One leg over the gait cycle (u in [0, 1): 0 is this foot's plant). Stance holds the sole still in the world (the hip flex runs
+        // in sine space while the body travels, from HipFront to -HipBack), then the swing lifts the heel (anticipation), snaps the leg
+        // forward and holds it before the plant: a drawn step, not a sine.
+        static void Leg(float u, float fs, float walk, in Dims d, out float hip, out float knee, out float lift)
+        {
+            float lg = d.ThighLen + d.ShinLen, sf = Mathf.Sin(HipFront * Mathf.Deg2Rad), sb = Mathf.Sin(HipBack * Mathf.Deg2Rad);
             if (u < fs)
             {
                 float p = u / fs;
                 knee = KneeBend * Mathf.Sin(Mathf.PI * p) * walk;
-                hip = SolveHip(lg * sinA * (1f - 2f * p), knee, d) * walk;
+                hip = SolveHip(lg * (sf - (sf + sb) * p), knee, d) * walk;
                 lift = Lift(hip, knee, d);
             }
             else
             {
                 float q = (u - fs) / (1f - fs);
-                float ant = q < 0.3f ? Mathf.Sin(Mathf.PI * q / 0.3f) * 5f : 0f;
-                float h = q < 0.3f ? -HipSwing - ant : Mathf.Lerp(-HipSwing, HipSwing, Smooth((q - 0.3f) / 0.55f));
-                hip = h * walk; knee = SwingKnee * Mathf.Sin(Mathf.PI * q) * walk; lift = 0f;
+                float heel = q < 0.3f ? Mathf.Sin(Mathf.PI * q / 0.3f) * HeelLift : 0f;
+                float h = q < 0.3f ? -HipBack : Mathf.Lerp(-HipBack, HipFront, Smooth((q - 0.3f) / 0.55f));
+                hip = h * walk; knee = (SwingKnee * Mathf.Sin(Mathf.PI * q) + heel) * walk; lift = 0f;
             }
         }
 
@@ -341,11 +351,11 @@ namespace Hardlight.Runtime
         {
             var p = new Pose();
             float walk = Walk(m), u = Phase(e, m);
-            float strideU = StrideFor(e.H) / d.MetresPerUnit;
+            float strideU = StrideFor(e.H) / d.MetresPerUnit, fs = StanceShare(e.H, d);
             // ---- the lope: two feet and a knuckle
-            Leg(u, strideU, walk, d, out float hipL, out float kneeL, out float liftL);          // the left foot plants with the knuckle
+            Leg(u, fs, walk, d, out float hipL, out float kneeL, out float liftL);          // the left foot plants with the knuckle
             float ur = u + 0.5f; if (ur >= 1f) ur -= 1f;
-            Leg(ur, strideU, walk, d, out float hipR, out float kneeR, out float liftR);
+            Leg(ur, fs, walk, d, out float hipR, out float kneeR, out float liftR);
             p.HipL = hipL; p.KneeL = kneeL; p.HipR = hipR; p.KneeR = kneeR;
             float drop = Mathf.Max(liftL, liftR);
             float flex, elbow, plantW = 0f;

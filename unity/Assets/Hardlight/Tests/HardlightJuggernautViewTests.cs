@@ -392,21 +392,22 @@ namespace Hardlight.Tests
         public void Lope_EachSoleSlidesUnderHalfAMetreDuringItsStance(float speed)
         {
             var sole = new Vector3(-0.0736f, -0.3f, -0.1663f);
-            float worstL = 0f, worstR = 0f, startL = 0f, startR = 0f; bool inL = false, inR = false;
+            float worstL = 0f, worstR = 0f, startL = 0f, startR = 0f; bool inL = false, inR = false; float fs = -1f;
             Walk(speed, (t, j, e, u) =>
             {
+                if (fs < 0f) fs = JuggernautPose.StanceShare(e.H, JuggernautPose.DimsFor(j.MetresPerUnit));   // the share each foot stays planted
                 float ur = u + 0.5f; if (ur >= 1f) ur -= 1f;
                 float zl = j[Part.ShinL].Find("seat").TransformPoint(sole).z + e.Z, zr = j[Part.ShinR].Find("seat").TransformPoint(sole).z + e.Z;
-                if (u < 0.79f) { if (!inL) { inL = true; startL = zl; } worstL = Mathf.Max(worstL, Mathf.Abs(zl - startL)); } else inL = false;
-                if (ur < 0.79f) { if (!inR) { inR = true; startR = zr; } worstR = Mathf.Max(worstR, Mathf.Abs(zr - startR)); } else inR = false;
+                if (u < fs) { if (!inL) { inL = true; startL = zl; } worstL = Mathf.Max(worstL, Mathf.Abs(zl - startL)); } else inL = false;
+                if (ur < fs) { if (!inR) { inR = true; startR = zr; } worstR = Mathf.Max(worstR, Mathf.Abs(zr - startR)); } else inR = false;
             });
             Assert.That(worstL, Is.LessThan(0.5f), $"left {worstL:0.00} m at {speed} m/s"); Assert.That(worstR, Is.LessThan(0.5f), $"right {worstR:0.00} m at {speed} m/s");
         }
 
         // Every state poses within the rig's bend ranges (UNITY-HANDOFF "Super arm bend range"; juggernaut.rig.json).
-        // hipMin: the rig note says -15. The running lope swings the rear hip back to about -25 at 2.18 m/s (tech-artist's pose, flagged on BOARD), so
-        // the running states are held to -30 until that is retuned; every other state is held to the note.
-        static void InRange(JuggernautPose.Pose p, string what, float hipMin)
+        // The rear hip is held to the rig note's -15 in every state (the lope and charge swing forward to HipFront, back only to HipBack 14).
+        const float HipMin = -15f;
+        static void InRange(JuggernautPose.Pose p, string what, float hipMin = HipMin)
         {
             Assert.That(p.Shoulder.x, Is.InRange(-200f, 40f), what + " shoulder");
             Assert.That(p.Elbow.x, Is.InRange(-20f, 60f), what + " elbow");
@@ -427,8 +428,23 @@ namespace Hardlight.Tests
                 e.Guard = state == "blockHold" || state == "ricochet"; e.Ricochet = state == "ricochet";
                 e.Weak = state == "coreOpen" ? 2f : 0f; e.Stag = state == "stagger" ? 1f : 0f;
                 e.T = state == "slamTell" ? 1.3f - t / 60f : state == "slamImpact" ? 1.3f - t / 60f : 1f;
-                b.Pose(e, t); InRange(b.LastPose, state + " tick " + t, state == "lope" || state == "charge" ? -30f : -15f);
+                b.Pose(e, t); InRange(b.LastPose, state + " tick " + t);
             }
+        }
+
+        // The rear hip stays inside -15 at every lope speed the plan names, in the lope and the charge (the gait runs on distance, so the
+        // range is the same at any speed; this pins it).
+        [TestCase("lope", 1.0f), TestCase("lope", 2.18f), TestCase("lope", 3.0f), TestCase("charge", 1.0f), TestCase("charge", 2.18f), TestCase("charge", 3.0f)]
+        public void RunningHips_StayWithinMinus15(string state, float speed)
+        {
+            var e = Fresh(); var b = MakeBoss(e); float lo = 0f;
+            for (int t = 0; t < 900; t++)
+            {
+                e.Z += speed / 60f; e.State = state == "charge" ? EState.Charge : EState.Hunt;
+                b.Pose(e, t); InRange(b.LastPose, $"{state} {speed} m/s tick {t}");
+                lo = Mathf.Min(lo, Mathf.Min(b.LastPose.HipL, b.LastPose.HipR));
+            }
+            Assert.That(lo, Is.LessThan(-10f), "the rear hip still swings back (a lope, not a shuffle)");
         }
 
         [Test]
