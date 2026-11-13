@@ -368,6 +368,7 @@ namespace Hardlight.Runtime
         bool rendsDirty = true; MaterialPropertyBlock block; int appliedKey = int.MinValue;
         public static int BlockAppliesForTests;                        // batches of SetPropertyBlock calls made (a test reads it)
         public const int FlashSteps = 64;
+        static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
         static int lookEpoch;                                   // bumped when F1 flips the looks: the visible renderers change, so the block is applied again
         public static void LooksChanged() => lookEpoch++;
         public const float ShadowMinSize = 0.6f;               // an enemy part whose largest world extent is under this casts no shadow
@@ -595,6 +596,7 @@ namespace Hardlight.Runtime
                 b = block ??= new MaterialPropertyBlock();
                 b.Clear();
                 b.SetFloat("_Flash", q * (0.8f / FlashSteps));
+                b.SetColor(FlashColorId, Feel.HlPalette.GovFlash);   // never the shader's default crew pink (ship check QA-3)
                 if (off) { b.SetColor("_EmissionColor", Color.black); b.SetFloat("_MapSaturation", 0.1f); }
             }
             BlockAppliesForTests++;

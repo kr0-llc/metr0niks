@@ -14,6 +14,9 @@ namespace Hardlight.Runtime.Feel
         public static readonly Color GovGlow = Hex("ff2a3c");       // lamps, visors, tells, orbs (HDR x)
         public static readonly Color GovPale = Hex("f0d6da");       // the light face of a shell
         public static readonly Color EliteTrim = Hex("ffb02e");     // an Elite walker's trim (still a government unit)
+        // A government unit's hit flash (EnemyView's block sets HlInkLit _FlashColor): a hot State red. The shader's default flash colour is the
+        // crew pink, and a minigun keeps an enemy flashing, so the Juggernaut and the Elites read crew pink under fire (ship check QA-3).
+        public static readonly Color GovFlash = Hex("ff3c1e");
 
         static Shader lit, neon, shard, outline, podBeacon, zoneField;
         public static Shader Lit => lit != null ? lit : lit = HlShaderRefs.Find("Hardlight/InkLit");
