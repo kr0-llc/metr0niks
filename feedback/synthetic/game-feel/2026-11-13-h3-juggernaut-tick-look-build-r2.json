@@ -1,0 +1,149 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-13-h3-juggernaut-tick-look-build-r2",
+  "date": "2026-11-13",
+  "mode": "build",
+  "brief": {
+    "question": "Round 2 re-grade of H3: are GF-1, GF-2, GF-3 and GF-6 answered, and is the lope and charge tell now readable at one fixed 40 m camera?",
+    "scope": ["BOARD.md#round-2", "art/hardlight/playtest/2026-11-13-boss-look-after/r2-compare-40m.png"],
+    "evidence": ["art/hardlight/playtest/2026-11-13-boss-look-after/r2-compare-40m.png"]
+  },
+  "inputs_read": [
+    { "path": "BOARD.md" },
+    { "path": "feedback/synthetic/game-feel/2026-11-13-h3-juggernaut-tick-look-build.json" },
+    { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/r2-compare-40m.png" },
+    { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/r2-after-slam-040.png" },
+    { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/r2-after-slam-078.png" },
+    { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/r2-after-charge-tell.png" }
+  ],
+  "verdict": "concerns",
+  "summary": "Slam hold, impact, core lens and lope now read in like-for-like strips (GF-1, GF-3, GF-6 resolved). Ricochet pulse, tick legs and walls were not recaptured; charge tell is subtle. Still stills, so motion timing is on paper. No block.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "low",
+      "title": "Resolved: slam hold now a readable pose at 40 m; impact is a distinct drop",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/r2-compare-40m.png", "quote": "after slam 18, 40, 74: fist and forearm overhead above the head with the line; after slam 78 impact: torso hunched, fist low and forward" },
+        { "path": "BOARD.md", "line": 107, "quote": "GF-1 slam wind-up: the torso rears back 18 with a crouch, the fist overhead." }
+      ],
+      "recommendation": "Fix accepted: before, the fist stayed at shoulder height; now the overhead fist is held across ticks 18 to 74 (56 ticks, 0.93 s) and the 78 frame is a clear different shape after a 4-tick drop. The fist is overhead but the crouch still reads mostly as a lower body head-on (the tech-artist says the same). Optional side-camera frame for kr0. Impact fist hangs at knee height rather than in the ground: fine at 40 m.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "minute",
+        "beat": "slam tell, hold, impact",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I could not tell the slam was about to land" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "curve": { "raise_done_tick": 18, "hold_until_tick": 74, "drop_ticks": 4, "impact_hold_ticks": 24 },
+        "knobs": [],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "Ricochet pulse still unseen: no capture of the 4-tick red flash",
+      "evidence": [
+        { "path": "BOARD.md", "line": 107, "quote": "GF-2 ricochet plates: 0.35 pulsing to 0.8 for 4 ticks, from the sim's red orb age." }
+      ],
+      "recommendation": "The change is plausible and tested, but no r2 frame shows the pulse, and a 4-tick (67 ms) flash is short for a 60 Hz view. Ask the verifier for one frame at ricochet age 0 to 2 at the fixed camera, red not pink. Until then, on paper.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "shot hits the raised block",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "I keep shooting a block and nothing flashes" },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "glow_base": 0.35, "glow_pulse": 0.8, "pulse_ticks": 4, "pulse_ms": 67 },
+        "knobs": [
+          { "param": "ricochet pulse length", "file": "unity/Assets/Hardlight/Runtime/EnemyViews/JuggernautRig.cs", "now": "4 ticks", "try": "6 to 8 ticks if the frame is hard to catch in play" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "low",
+      "title": "Resolved: core lens is large and unmistakable at 40 m",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/r2-compare-40m.png", "quote": "after slam 100: large amber lens on the chest, several times the size of the before lens" }
+      ],
+      "recommendation": "Accepted. The window at 79 m in one fixed frame reads as a glowing target. The 2 Hz pulse and the vent slide cannot be seen in a still; keep as a note.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "minute",
+        "beat": "core window after the slam",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I missed the window" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "curve": { "lens_torso_units": 0.24, "lens_m": 2.3, "pulse_hz": 2, "glow_range": "0.6 to 0.9" },
+        "knobs": [],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "low",
+      "title": "Lope now reads as a lope: arm swings low past the leg, body bobs; still not a ground plant",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/r2-compare-40m.png", "quote": "after lope 0/6 to 5/6: forward lean, super arm swinging from knee height to behind the hip; before lope: upright march, arm still" }
+      ],
+      "recommendation": "Big gain over the before strip (an upright walk). The hanging forearm reads as a heavy swing, and the weight shift is visible across the six frames. Whether the knuckle touches down is not visible head-on, so the floaty risk stays small, and kr0 should watch it in motion once.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "second",
+        "beat": "lope stride at 40 m",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "It walks at me like a toy" },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "Tick pack and wall read not recaptured; the round-1 concern stands",
+      "evidence": [
+        { "path": "BOARD.md", "line": 108, "quote": "Tick far leg out at 27 m and back at 23 m, camera read once a frame" }
+      ],
+      "recommendation": "Round 2 changed only the LOD hysteresis for ticks. No new tick frame, so black domes at range and airborne-looking wall ticks (round 1) are untested against the criterion. A street shot and a wall shot facing the wall are needed. The 10.9 m/s speed is still kr0's call.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "tick pack and walls",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "Black drones, not spiders" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "low",
+      "title": "Resolved: the capture set is now like for like; charge tell is subtle",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-11-13-boss-look-after/r2-after-charge-tell.png", "quote": "Boss hunched with the arm back, slightly lower than in r2-after-charge-hunt; the yellow direction wedge carries most of the tell" }
+      ],
+      "recommendation": "Strips share one 40 m camera, seed and frozen sim, so the before and after comparison is valid. Charge tell: the body change is small head-on; the yellow wedge does the work. Fair enough for now. Consider a stronger lean or a short rear-up (Roar-like) only if the charge hits players unexpectedly in play.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "minute",
+        "beat": "charge tell",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "It charged and I only saw the arrow" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [],
+        "basis": "capture"
+      }
+    }
+  ],
+  "not_checked": [
+    "Motion timing: still frames only; no video or played session.",
+    "Ricochet flash frame, tick street and wall frames, stagger, land and roar not in the round-2 set.",
+    "Whether the knuckle plants in motion (head-on view hides it).",
+    "report-check and commit left to the caller; this agent has no Bash."
+  ]
+}
