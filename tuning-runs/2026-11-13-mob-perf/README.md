@@ -33,3 +33,16 @@ gc0 stayed 120 to 127 in every run (baseline band 119 to 126; no steady growth).
 
 - The sniper as one skinned mesh made k-sniper slower (8.2 to 11.0 ms): about 12k vertices per sniper skinned on the CPU on this player. The plan's own fallback replaced it: one static mesh per rigid pivot (14 renderers, submesh per material, shared by all snipers).
 - Views built from scratch per sim tick are capped at 6 (`ActorViews.BuildsPerCapture`); a pooled view costs nothing against the cap.
+
+## Round 2 (reviewer must-fixes; build 1d5be318, set `round2/`, base 2.5 ms = clean)
+
+| run | avg / p95 / p99 / max ms | >50 ms | renderers | materials | gc0 |
+| --- | --- | --- | --- | --- | --- |
+| base | 2.5 / 3.6 / 5.8 / 11.8 | 0 | 2194 | 148 | 128 |
+| m200 | 6.1 / 8.5 / 10.8 / 31.4 | 0 | 4335 | 176 | 125 |
+| m200-fire (200 frozen mobs, infinite heat, the autopilot fires the minigun all 45 s: hit flashes run the whole time) | 5.5 / 8.3 / 11.6 / 41.9 | 0 | 4334 | 175 | 123 |
+| m200-late (200 spawned at t = 10 s) | 4.3 / 7.5 / 10.0 / **72.3** | 2 | 2194 | 148 | 122 |
+
+- The property block costs nothing measurable under fire: m200-fire reads at or under m200 (the autopilot hits one or two mobs at a time; a run where every enemy flashes at once is not available from the dev console).
+- m200-late is still over the gate: 72.3 ms with 2 frames over 50 (from 232.7). Landed enemies are no longer capped (reviewer item 1), so the spawn's from-scratch builds (40 ticks, 2 Bulwarks, walkers and drones past the pool) land in the frame they appear when they are not dropping; the cap helps only dropping ones. A bigger prewarm or pooling the ticks (after the Juggernaut slice) is the next step.
+- Renderers under 3000 is still not met (4335): the ticks. Left open on BOARD.
