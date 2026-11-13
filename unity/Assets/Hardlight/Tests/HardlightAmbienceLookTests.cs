@@ -1,0 +1,214 @@
+using System.Collections.Generic;
+using Hardlight.Runtime;
+using Hardlight.Runtime.Dressing;
+using Hardlight.Runtime.Feel;
+using Hardlight.Sim;
+using NUnit.Framework;
+using UnityEngine;
+using RInk = Hardlight.Gen.Ink;
+
+namespace Hardlight.Tests
+{
+    // District ambience and State skins (BOARD.md plan, tech-artist items 3, 4 and the colour half of 5). View logic only: the State
+    // red ramp behind LookProfile.StateSkin, grey rubble, the Elite apart from the walker, the night and day profiles and their
+    // re-apply on a flip, the building kinds' colour blocks (none government red), lamp posts off the walk lane. No rule is read.
+    public class HardlightAmbienceLookTests
+    {
+        [SetUp] public void On() => LookProfile.SetAll(true);
+        [TearDown] public void Off() => LookProfile.SetAll(true);
+
+        static Material Mat(string name)
+        {
+            var sh = HlPalette.Lit != null ? HlPalette.Lit : Shader.Find("Hidden/InternalErrorShader");
+            return new Material(sh) { name = name };
+        }
+
+        // ---- item 4: the State grade
+
+        [Test]
+        public void GovernmentRamp_IsRedDominantAndTheOldRampIsNot()
+        {
+            Assert.That(HlPalette.IsGovernmentRed(TripoKit.GovGrade[1]), Is.True, "mid");
+            Assert.That(HlPalette.IsGovernmentRed(TripoKit.GovGrade[2]), Is.True, "light");
+            Assert.That(TripoKit.GovGrade[0].grayscale, Is.LessThan(TripoKit.GovGrade[1].grayscale));
+            foreach (var c in TripoKit.GovGradeOld) Assert.That(HlPalette.IsGovernmentRed(c), Is.False, "the day shells were grey");
+        }
+
+        [Test]
+        public void GradeGov_WritesTheRedBlocksOnlyWhenStateSkinIsOn()
+        {
+            var hull = Mat("tripo walker-body"); var leg = Mat("tripo walker-leg");
+            try
+            {
+                TripoKit.GradeGov(hull); TripoKit.GradeGov(leg);
+                Assert.That(hull.GetVector("_GradeSplitAt").z, Is.EqualTo(1f), "two blocks");
+                Assert.That(HlPalette.IsGovernmentRed(hull.GetColor("_GradeBodyLight")), Is.True, "hull body red");
+                Assert.That(HlPalette.IsGovernmentRed(hull.GetColor("_GradeAccLight")), Is.False, "hull accent slate");
+                Assert.That(HlPalette.IsGovernmentRed(leg.GetColor("_GradeBodyLight")), Is.False, "legs slate");
+                Assert.That(HlPalette.IsGovernmentRed(leg.GetColor("_GradeAccLight")), Is.True, "legs' panels red");
+                Assert.That(hull.GetFloat("_GradeKeep"), Is.EqualTo(0.22f).Within(1e-4f), "keep is the caller's (EnemyView.Tripo sets it after)");
+
+                LookProfile.Set("stateskin", false);
+                TripoKit.RegradeGov();
+                Assert.That(hull.GetVector("_GradeSplitAt").z, Is.EqualTo(0f), "one block under the old look");
+                Assert.That(HlPalette.IsGovernmentRed(hull.GetColor("_GradeMid")), Is.False, "grey shells under the old look");
+                LookProfile.Set("stateskin", true);
+                TripoKit.RegradeGov();
+                Assert.That(HlPalette.IsGovernmentRed(hull.GetColor("_GradeMid")), Is.True, "and red again");
+            }
+            finally { Object.DestroyImmediate(hull); Object.DestroyImmediate(leg); }
+        }
+
+        [Test]
+        public void GradeRubble_StaysGreyUnderTheStateSkin()
+        {
+            var m = Mat("tripo rubble-pile");
+            try
+            {
+                TripoKit.GradeRubble(m);
+                foreach (var p in new[] { "_GradeDark", "_GradeMid", "_GradeLight" }) Assert.That(HlPalette.IsGovernmentRed(m.GetColor(p)), Is.False, p);
+                Assert.That(m.GetVector("_GradeSplitAt").z, Is.EqualTo(0f));
+                foreach (var c in TripoKit.RubbleGrade) Assert.That(HlPalette.IsGovernmentRed(c), Is.False);
+            }
+            finally { Object.DestroyImmediate(m); }
+        }
+
+        [Test]
+        public void ElitePlateAndRamp_AreDarkerThanTheWalkerHull()
+        {
+            Assert.That(EliteSkin.Plate.grayscale, Is.LessThan(TripoKit.GovGrade[1].grayscale), "plate under the hull mid");
+            Assert.That(EliteSkin.Grade[1].grayscale, Is.LessThan(TripoKit.GovGrade[1].grayscale), "ramp mid under the hull mid");
+            Assert.That(HlPalette.IsGovernmentRed(EliteSkin.Plate), Is.True);
+            var m = Mat("tripo walker-body");
+            try
+            {
+                TripoKit.GradeGov(m); EliteSkin.ApplyGrade(m);
+                Assert.That(m.GetVector("_GradeSplitAt").z, Is.EqualTo(0f), "the Elite is one block of plates");
+                TripoKit.RegradeGov();
+                Assert.That(m.GetColor("_GradeMid"), Is.EqualTo(EliteSkin.Grade[1]), "a regrade keeps the Elite Elite");
+            }
+            finally { Object.DestroyImmediate(m); }
+        }
+
+        [Test]
+        public void CrewPalettes_StillHaveNoGovernmentRed()
+        {
+            foreach (var p in TripoKit.CrewPalettes)
+                foreach (var c in new[] { p.BodyDark, p.BodyLight, p.AccentDark, p.AccentLight })
+                    Assert.That(HlPalette.IsGovernmentRed(c), Is.False, p.Frame);
+        }
+
+        // ---- item 3: the profiles
+
+        [Test]
+        public void NightProfile_IsDarkerWithLobesAndDayIsTodaysValues()
+        {
+            var n = HlLook.Night; var d = HlLook.Day;
+            Assert.That(n.SkyTop.grayscale, Is.LessThan(d.SkyTop.grayscale));
+            Assert.That(n.FogColor.grayscale, Is.LessThan(d.FogColor.grayscale));
+            Assert.That(n.Lobes, Is.EqualTo(1f)); Assert.That(d.Lobes, Is.EqualTo(0f), "day: the one haze of today");
+            Assert.That(n.Saturation, Is.EqualTo(-18f)); Assert.That(d.Saturation, Is.EqualTo(0f));
+            Assert.That(n.Haze.a, Is.EqualTo(0.35f).Within(1e-4f));
+            Assert.That(d.FogColor, Is.EqualTo(new Color(0.43f, 0.47f, 0.63f)), "InkGrade's fog");
+            Assert.That(d.FogStart, Is.EqualTo(160f)); Assert.That(d.FogEnd, Is.EqualTo(680f));
+            Assert.That(d.Key, Is.EqualTo(HlPalette.Hex("f4ecdc")));
+            Assert.That(HlLook.Values(true).Lobes, Is.EqualTo(n.Lobes)); Assert.That(HlLook.Values(false).Lobes, Is.EqualTo(d.Lobes));
+            // neon is the only saturated light: the key, fog and ambient are not neon-saturated
+            foreach (var c in new[] { n.Key, n.FogColor, n.Ambient })
+            {
+                Color.RGBToHSV(c, out _, out float s, out _);
+                Assert.That(s, Is.LessThan(0.5f), ColorUtility.ToHtmlStringRGB(c));
+            }
+        }
+
+        [Test]
+        public void ApplyProfile_FollowsTheNightSwitchLive()
+        {
+            var go = new GameObject("look");
+            var look = go.AddComponent<HlLook>();
+            try
+            {
+                Assert.That(look.Applied, Is.EqualTo(-1));
+                look.ApplyProfile();
+                Assert.That(look.Applied, Is.EqualTo(1), "night by default");
+                look.Subscribe();
+                LookProfile.Set("night", false);
+                Assert.That(look.Applied, Is.EqualTo(0), "the Changed event re-applies the day profile");
+                LookProfile.SetAll(true);
+                Assert.That(look.Applied, Is.EqualTo(1));
+            }
+            finally { look.Unsubscribe(); Object.DestroyImmediate(go); }
+        }
+
+        // ---- item 5: the colour blocks
+
+        static readonly (Band band, byte wall)[] KindWalls =
+        {
+            (Band.Undercity, RInk.Rust), (Band.Undercity, RInk.Ochre), (Band.Undercity, RInk.Cream), (Band.Undercity, RInk.Slate),
+            (Band.Civic, RInk.Indigo), (Band.Civic, RInk.Slate), (Band.Civic, RInk.Stone),
+            (Band.Podium, RInk.Glass), (Band.Podium, RInk.Stone), (Band.Podium, RInk.Indigo), (Band.Podium, RInk.Cream),
+        };
+
+        [Test]
+        public void BoardPalette_GivesEveryKindOneBlockAndNoneIsGovernmentRed()
+        {
+            var seen = new Dictionary<BuildingKind, int>();
+            foreach (var (band, wall) in KindWalls)
+            {
+                var kind = BuildingKinds.Of(band, wall);
+                Assert.That(kind, Is.Not.EqualTo(BuildingKind.None), band + " " + wall);
+                Assert.That(BoardPalette.Block(kind, wall, out var block), Is.True);
+                Assert.That(BoardPalette.District(wall, Color.magenta, band), Is.EqualTo(block), "District reads the kind's block");
+                Assert.That(HlPalette.IsGovernmentRed(block), Is.False, kind + " block is not State red");
+                Assert.That(HlPalette.IsGovernmentRed(BuildingKinds.TrimOf(kind)), Is.False, kind + " trim");
+                seen[kind] = seen.TryGetValue(kind, out var k) ? k + 1 : 1;
+            }
+            Assert.That(seen.Count, Is.EqualTo(5), "all five kinds have a block");
+            Assert.That(HlPalette.IsGovernmentRed(BuildingKinds.StateRed), Is.True, "the annex's stripe is the only State red");
+            Assert.That(BoardPalette.Block(BuildingKind.None, RInk.Pillar, out _), Is.False);
+        }
+
+        [Test]
+        public void BoardPalette_BlocksAreLessSaturatedThanTheBaseAndKindsOffIsTheBase()
+        {
+            foreach (var (band, wall) in KindWalls)
+            {
+                var block = BoardPalette.District(wall, Color.magenta, band); var baseC = BoardPalette.Base(wall, Color.magenta);
+                Color.RGBToHSV(block, out _, out float sb, out _); Color.RGBToHSV(baseC, out _, out float sc, out _);
+                Assert.That(sb, Is.LessThanOrEqualTo(sc + 0.02f), band + " " + wall + " no more saturated than the base");
+            }
+            Assert.That(BoardPalette.District(RInk.Rust, Color.magenta, Band.Avenue), Is.EqualTo(BoardPalette.Base(RInk.Rust, Color.magenta)), "the avenue keeps the base");
+            LookProfile.Set("kinds", false);
+            foreach (var (band, wall) in KindWalls)
+                Assert.That(BoardPalette.District(wall, Color.magenta, band), Is.EqualTo(BoardPalette.Base(wall, Color.magenta)), "kinds off");
+        }
+
+        // ---- item 3: lamps and barricades off the walk lane
+
+        [Test]
+        public void Lamps_StandAtKerbsOffTheWalkLaneOnePerCell()
+        {
+            var d = new District(4, new List<HlEvent>());
+            var lamps = new List<HlWeather.Lamp>();
+            HlWeather.PlaceLamps(d, lamps);
+            Assert.That(lamps.Count, Is.GreaterThan(10), "a district has lamp posts");
+            var cells = new HashSet<(int, int)>();
+            var g = d.Grid;
+            foreach (var l in lamps)
+            {
+                int x = Mathf.FloorToInt(l.Foot.x), y = Mathf.FloorToInt(l.Foot.y) - 1, z = Mathf.FloorToInt(l.Foot.z);
+                Assert.That(g.Get(x, y, z), Is.EqualTo(RInk.Street), "on the street");
+                Assert.That(g.Get(x + (l.Dir == 0 ? 1 : l.Dir == 1 ? -1 : 0), y + 1, z + (l.Dir == 2 ? 1 : l.Dir == 3 ? -1 : 0)), Is.Not.EqualTo(0), "a wall beside it");
+                int back = l.Dir ^ 1;
+                Assert.That(HlDressing.FreeRun(g, x, y, z, back), Is.GreaterThanOrEqualTo(HlDressing.LaneWidth + 2), "the lane across is clear");
+                Assert.That(cells.Add((x / (int)HlWeather.LampSpacing, z / (int)HlWeather.LampSpacing)), Is.True, "one per 32 m cell");
+                Assert.That(l.Head.y - l.Foot.y, Is.EqualTo(HlWeather.LampHeight).Within(1e-3f));
+            }
+            var bars = new List<HlWeather.Barricade>();
+            HlWeather.PlaceBarricades(d, bars);
+            Assert.That(bars.Count, Is.InRange(1, HlWeather.MaxBarricades));
+            foreach (var b in bars) Assert.That(b.Pos.x, Is.EqualTo(d.Level.AvB + 2.5f).Within(1e-3f), "at the civic end");
+            Assert.That(HlWeather.MaxLights, Is.LessThanOrEqualTo(4));
+        }
+    }
+}

@@ -174,8 +174,7 @@ namespace Hardlight.Runtime.Dressing
             if (rubbleMat == null)
             {
                 rubbleMat = TripoKit.MakeMaterial(a, Hardlight.InkKit.Ink.Orange);
-                TripoKit.GradeGov(rubbleMat);
-                rubbleMat.SetFloat("_GradeAmount", 0.8f);
+                TripoKit.GradeRubble(rubbleMat);     // grey whatever the State skin says (BOARD, District ambience item 4)
             }
             var go = TripoKit.Mount(rubbleRoot, a, yaw, width, new Vector3(0.5f, 0f, 0.5f), at, rubbleMat, "rubble pile");
             if (go == null) return;

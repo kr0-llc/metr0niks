@@ -1,0 +1,264 @@
+using System.Collections.Generic;
+using Hardlight.Runtime.Dressing;
+using Hardlight.Sim;
+using UnityEngine;
+using UnityEngine.Rendering;
+using RInk = Hardlight.Gen.Ink;
+
+namespace Hardlight.Runtime.Feel
+{
+    // The district's night weather (BOARD.md, District ambience item 3, tech-artist): ink-stroke rain on the chase camera, sodium lamp
+    // heads on procedural lamp posts every LampSpacing metres on the kerbs (off the walk lane: FreeRun >= LaneWidth), at most MaxLights
+    // unshadowed point lights at the heads nearest the camera, and red police barricades at the civic end of the avenue (ASSET-032;
+    // until the ASSET-050 meshes land, item 6). Owned by HlLook: on under LookProfile.Night, off otherwise. Look only, nothing here is read
+    // by the sim. Placement is pure (PlaceLamps, PlaceBarricades), so the EditMode tests read it on a District.
+    public sealed class HlWeather : MonoBehaviour
+    {
+        public const float LampSpacing = 32f, LampHeight = 7f, LampArm = 1.8f, LightRange = 22f, LightIntensity = 2.6f;
+        public const int MaxLights = 4, RainCount = 500, MaxBarricades = 24;
+        public const float RainLife = 1.6f, RainSpeed = 18f, RainBox = 64f, RainAbove = 26f, PickEvery = 0.5f;
+        public static readonly Color Sodium = HlPalette.Hex("ffb347"), Ink = new Color(0.10f, 0.09f, 0.16f), Post = HlPalette.Hex("1d1b2c");
+        public static readonly Color BarricadeRed = HlPalette.Hex("b8283c"), BarricadeCream = HlPalette.Hex("e8e2d4");
+
+        public struct Lamp { public Vector3 Head; public Vector3 Foot; public int Dir; }    // Dir: the wall side (DX/DZ), the arm reaches the other way
+        public struct Barricade { public Vector3 Pos; public float Yaw; }
+
+        HlRunner runner; Raid seenRaid;
+        Transform root, rainRoot; ParticleSystem rain; ParticleSystemRenderer rainR;
+        Material litMat, headMat, rainMat;
+        readonly List<Lamp> lamps = new List<Lamp>();
+        readonly List<Barricade> barricades = new List<Barricade>();
+        readonly Light[] lights = new Light[MaxLights];
+        readonly int[] picked = new int[MaxLights];
+        float nextPick; bool on;
+
+        public bool On => on;
+        public int LampCount => lamps.Count;
+        public int BarricadeCount => barricades.Count;
+        public IReadOnlyList<Lamp> Lamps => lamps;
+        public int LightsLit { get { int n = 0; foreach (var l in lights) if (l != null && l.enabled) n++; return n; } }
+
+        public void Init(HlRunner r)
+        {
+            runner = r;
+            litMat = new Material(HlPalette.Lit) { name = "hl weather lit" };
+            litMat.SetColor("_BaseColor", Color.white); litMat.SetFloat("_UseVertexColor", 1f); litMat.SetFloat("_SeeThrough", 0f);
+            headMat = new Material(HlPalette.Lit) { name = "hl lamp head" };
+            headMat.SetColor("_BaseColor", Sodium); headMat.SetColor("_EmissionColor", Sodium * 2.4f); headMat.SetFloat("_SeeThrough", 0f);   // over the bloom threshold (1.0): a sodium halo
+            rainMat = new Material(HlPalette.Shard) { name = "hl rain" };     // opaque ink strokes: no blending, no soft particles, the ink pass lines them
+            rainMat.SetColor("_Shadow", new Color(0.6f, 0.6f, 0.75f));
+            for (int i = 0; i < MaxLights; i++)
+            {
+                var go = new GameObject("sodium " + i); go.transform.SetParent(transform, false);
+                var l = go.AddComponent<Light>();
+                l.type = LightType.Point; l.color = Sodium; l.intensity = LightIntensity; l.range = LightRange; l.shadows = LightShadows.None;
+                l.enabled = false; lights[i] = l; picked[i] = -1;
+            }
+            BuildRain();
+            Apply(LookProfile.Night);
+        }
+
+        void OnDestroy()
+        {
+            if (litMat != null) Destroy(litMat); if (headMat != null) Destroy(headMat); if (rainMat != null) Destroy(rainMat);
+        }
+
+        /// Night on: rain, lamps and lights show; off: everything hides (the day look is exactly today's).
+        public void Apply(bool night)
+        {
+            on = night;
+            if (root != null) root.gameObject.SetActive(night);
+            if (rainRoot != null) rainRoot.gameObject.SetActive(night);
+            if (!night) foreach (var l in lights) if (l != null) l.enabled = false;
+            nextPick = 0f;
+        }
+
+        void LateUpdate()
+        {
+            if (runner == null) return;
+            if (runner.Raid != seenRaid) { seenRaid = runner.Raid; Build(); }
+            if (!on || runner.Cam == null) return;
+            var cam = runner.Cam.transform;
+            if (rainRoot != null) rainRoot.position = cam.position + Vector3.up * RainAbove + cam.forward * (RainBox * 0.3f);
+            if (Time.unscaledTime < nextPick) return;
+            nextPick = Time.unscaledTime + PickEvery;
+            PickLights(cam.position + cam.forward * 20f);
+        }
+
+        // The MaxLights heads nearest the point ahead of the camera get a light; the rest stay as emissive quads.
+        void PickLights(Vector3 near)
+        {
+            for (int i = 0; i < MaxLights; i++) picked[i] = -1;
+            for (int k = 0; k < lamps.Count; k++)
+            {
+                float d = (lamps[k].Head - near).sqrMagnitude;
+                int slot = -1; float worst = -1f;
+                for (int i = 0; i < MaxLights; i++)
+                {
+                    if (picked[i] < 0) { slot = i; break; }
+                    float pd = (lamps[picked[i]].Head - near).sqrMagnitude;
+                    if (pd > worst) { worst = pd; slot = i; }
+                }
+                if (picked[slot] >= 0 && worst <= d) continue;
+                picked[slot] = k;
+            }
+            for (int i = 0; i < MaxLights; i++)
+            {
+                var l = lights[i]; if (l == null) continue;
+                if (picked[i] < 0 || (lamps[picked[i]].Head - near).sqrMagnitude > 120f * 120f) { l.enabled = false; continue; }
+                l.transform.position = lamps[picked[i]].Head + Vector3.down * 0.6f;
+                l.enabled = true;
+            }
+        }
+
+        // ---- build
+
+        void Build()
+        {
+            if (root != null) Destroy(root.gameObject);
+            lamps.Clear(); barricades.Clear();
+            foreach (var l in lights) if (l != null) l.enabled = false;
+            if (runner.Raid == null) return;
+            PlaceLamps(runner.Raid.District, lamps);
+            PlaceBarricades(runner.Raid.District, barricades);
+            root = new GameObject("weather").transform; root.SetParent(transform, false);
+            var posts = new Mini(); var heads = new Mini();
+            foreach (var lp in lamps)
+            {
+                var toStreet = new Vector3(-DX[lp.Dir], 0, -DZ[lp.Dir]);
+                posts.Box(lp.Foot + Vector3.up * LampHeight * 0.5f, new Vector3(0.28f, LampHeight, 0.28f), Post);
+                posts.Box(lp.Foot + Vector3.up * (LampHeight - 0.12f) + toStreet * LampArm * 0.5f, new Vector3(0.18f + Mathf.Abs(toStreet.x) * (LampArm - 0.18f), 0.2f, 0.18f + Mathf.Abs(toStreet.z) * (LampArm - 0.18f)), Post);
+                posts.Box(lp.Head + Vector3.up * 0.22f, new Vector3(1.0f, 0.22f, 0.6f), Post);   // the hood
+                heads.Box(lp.Head, new Vector3(0.8f, 0.24f, 0.44f), Sodium);
+            }
+            foreach (var b in barricades)
+            {
+                var rot = Quaternion.Euler(0, b.Yaw, 0);
+                posts.Box(b.Pos + Vector3.up * 0.75f, rot, new Vector3(2.4f, 0.5f, 0.12f), BarricadeRed);
+                for (int k = 0; k < 3; k++) posts.Box(b.Pos + Vector3.up * 0.75f + rot * new Vector3(-0.8f + 0.8f * k, 0, 0.01f), rot, new Vector3(0.3f, 0.5f, 0.14f), BarricadeCream);
+                foreach (float sx in new[] { -1f, 1f }) posts.Box(b.Pos + Vector3.up * 0.5f + rot * new Vector3(sx * 1.0f, 0, 0), rot, new Vector3(0.12f, 1.0f, 0.7f), Post);
+            }
+            posts.Emit(root, "lamp posts and barricades", litMat, true);
+            heads.Emit(root, "lamp heads", headMat, false);
+            root.gameObject.SetActive(on);
+            nextPick = 0f;
+        }
+
+        void BuildRain()
+        {
+            rainRoot = new GameObject("rain").transform; rainRoot.SetParent(transform, false);
+            rain = rainRoot.gameObject.AddComponent<ParticleSystem>();
+            var main = rain.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.World; main.maxParticles = RainCount; main.playOnAwake = true; main.loop = true;
+            main.startLifetime = RainLife; main.startSpeed = RainSpeed; main.startSize = 0.06f; main.startColor = Ink; main.gravityModifier = 0.35f;
+            main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate; main.scalingMode = ParticleSystemScalingMode.Local;
+            var em = rain.emission; em.enabled = true; em.rateOverTime = RainCount / RainLife;
+            var sh = rain.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(RainBox, 1f, RainBox); sh.rotation = new Vector3(90f, 0, 0);   // emits down (-y)
+            var vel = rain.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
+            vel.x = new ParticleSystem.MinMaxCurve(-1.2f, 1.2f); vel.y = new ParticleSystem.MinMaxCurve(0f); vel.z = new ParticleSystem.MinMaxCurve(-0.6f, 0.6f);
+            rainR = rainRoot.GetComponent<ParticleSystemRenderer>();
+            rainR.renderMode = ParticleSystemRenderMode.Stretch; rainR.lengthScale = 0f; rainR.velocityScale = 0.07f;   // 18 m/s: a 1.3 m stroke
+            rainR.sharedMaterial = rainMat; rainR.shadowCastingMode = ShadowCastingMode.Off; rainR.receiveShadows = false; rainR.allowRoll = false;
+            rainR.renderingLayerMask = 1u;   // never an actor
+            rainRoot.gameObject.SetActive(on);
+        }
+
+        // ---- placement (pure)
+
+        static readonly int[] DX = { 1, -1, 0, 0 }, DZ = { 0, 0, 1, -1 };
+
+        /// One lamp per LampSpacing cell of street: the first street cell of the cell with a wall foot one metre to its side and the lane
+        /// across from it clear for LaneWidth metres (so the post never stands on the walk lane). The head hangs LampHeight up, LampArm out.
+        public static void PlaceLamps(District d, List<Lamp> lamps)
+        {
+            lamps.Clear();
+            var g = d.Grid; int cell = (int)LampSpacing;
+            var taken = new HashSet<int>();
+            int maxY = Mathf.Min(g.H - 12, 60);
+            for (int z = 2; z < g.D - 2; z++)
+                for (int x = 2; x < g.W - 2; x++)
+                {
+                    int key = (x / cell) * 4096 + z / cell;
+                    if (taken.Contains(key)) continue;
+                    for (int y = 0; y < maxY; y++)
+                    {
+                        if (g.Get(x, y, z) != RInk.Street || g.Get(x, y + 1, z) != 0 || g.Get(x, y + 2, z) != 0) continue;
+                        for (int dr = 0; dr < 4; dr++)
+                        {
+                            int wx = x + DX[dr], wz = z + DZ[dr];
+                            bool wall = g.Get(wx, y + 1, wz) != 0 && g.Get(wx, y + 2, wz) != 0 && g.Get(wx, y + 3, wz) != 0;
+                            if (!wall) continue;
+                            int back = dr ^ 1;
+                            if (HlDressing.FreeRun(g, x, y, z, back) < HlDressing.LaneWidth + 2) continue;
+                            var foot = new Vector3(x + 0.5f, y + 1f, z + 0.5f);
+                            var head = foot + Vector3.up * LampHeight + new Vector3(DX[back], 0, DZ[back]) * LampArm;
+                            lamps.Add(new Lamp { Foot = foot, Head = head, Dir = dr });
+                            taken.Add(key);
+                            break;
+                        }
+                        if (taken.Contains(key)) break;
+                    }
+                }
+        }
+
+        /// Red police barricades where the avenue meets the civic strip (x = AvB), at the kerbs only (a wall within 2 m, the lane clear),
+        /// one per 6 m of z, at most MaxBarricades. The civic end is the State's side of the street (ASSET-024, ASSET-032).
+        public static void PlaceBarricades(District d, List<Barricade> list)
+        {
+            list.Clear();
+            var g = d.Grid; var lv = d.Level; if (lv == null) return;
+            int x0 = Mathf.Clamp(lv.AvB + 2, 2, g.W - 3);
+            int maxY = Mathf.Min(g.H - 12, 60);
+            int lastZ = -100;
+            for (int z = 2; z < g.D - 2 && list.Count < MaxBarricades; z++)
+            {
+                if (z - lastZ < 6) continue;
+                for (int y = 0; y < maxY; y++)
+                {
+                    if (g.Get(x0, y, z) != RInk.Street || g.Get(x0, y + 1, z) != 0 || g.Get(x0, y + 2, z) != 0) continue;
+                    // a kerb: a wall within 2 m along z, and the street open along x for the lane
+                    int side = g.Get(x0, y + 1, z + 2) != 0 || g.Get(x0, y + 1, z + 1) != 0 ? 1 : g.Get(x0, y + 1, z - 2) != 0 || g.Get(x0, y + 1, z - 1) != 0 ? -1 : 0;
+                    if (side == 0) break;
+                    if (HlDressing.FreeRun(g, x0, y, z, side > 0 ? 3 : 2) < HlDressing.LaneWidth) break;
+                    list.Add(new Barricade { Pos = new Vector3(x0 + 0.5f, y + 1f, z + 0.5f), Yaw = 90f });
+                    lastZ = z;
+                    break;
+                }
+            }
+        }
+
+        // A small box mesh builder (vertex colours in linear, as the walls' material colour is).
+        sealed class Mini
+        {
+            readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>(); readonly List<Color> c = new List<Color>(); readonly List<int> t = new List<int>();
+            public void Box(Vector3 centre, Vector3 size, Color col) => Box(centre, Quaternion.identity, size, col);
+            public void Box(Vector3 centre, Quaternion rot, Vector3 size, Color col)
+            {
+                var h = size * 0.5f; col = col.linear;
+                Face(centre, rot, Vector3.forward, Vector3.right, Vector3.up, h, col);
+                Face(centre, rot, Vector3.back, Vector3.left, Vector3.up, h, col);
+                Face(centre, rot, Vector3.right, Vector3.back, Vector3.up, h, col);
+                Face(centre, rot, Vector3.left, Vector3.forward, Vector3.up, h, col);
+                Face(centre, rot, Vector3.up, Vector3.right, Vector3.back, h, col);
+                Face(centre, rot, Vector3.down, Vector3.right, Vector3.forward, h, col);
+            }
+            void Face(Vector3 centre, Quaternion rot, Vector3 nn, Vector3 u, Vector3 w, Vector3 h, Color col)
+            {
+                var o = Vector3.Scale(nn, h); var du = Vector3.Scale(u, h); var dv = Vector3.Scale(w, h);
+                int b = v.Count;
+                v.Add(centre + rot * (o - du - dv)); v.Add(centre + rot * (o + du - dv)); v.Add(centre + rot * (o + du + dv)); v.Add(centre + rot * (o - du + dv));
+                var wn = rot * nn; for (int i = 0; i < 4; i++) { n.Add(wn); c.Add(col); }
+                t.Add(b); t.Add(b + 1); t.Add(b + 2); t.Add(b); t.Add(b + 2); t.Add(b + 3);
+            }
+            public void Emit(Transform root, string name, Material m, bool shadows)
+            {
+                if (v.Count == 0) return;
+                var go = new GameObject(name); go.transform.SetParent(root, false);
+                var mesh = new Mesh { name = "hl " + name, indexFormat = IndexFormat.UInt32 };
+                mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetColors(c); mesh.SetTriangles(t, 0); mesh.RecalculateBounds();
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = m; mr.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            }
+        }
+    }
+}

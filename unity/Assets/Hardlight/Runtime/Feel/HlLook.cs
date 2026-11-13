@@ -1,4 +1,5 @@
 using Hardlight.InkKit;
+using Hardlight.Runtime.Dressing;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -37,6 +38,83 @@ namespace Hardlight.Runtime.Feel
         public float SeeRadius = 6.5f, SeeKeep = 0.18f, SeeStop = 4.5f;
         [Header("Sky haze")]
         public Color SkyHaze = new Color(0.95f, 0.3f, 0.62f, 0.32f);
+
+        // ---- the look profile (BOARD.md, District ambience item 3): HlLook owns sky, fog, ambient, background, key light and _HlSky.
+        // ApplyProfile runs after Init and after every runner.InkGrade() this component triggers, so it wins over InkGrade's day
+        // block until CR-1 moves that block here. Night (LookProfile.Night, default on) is the district's base look: indigo cloud with
+        // a pink lobe left and a cyan lobe right of the camera, cool moon key, facades 18 points desaturated so neon is the only
+        // saturated light, rain and sodium lamps (HlWeather). Day is today's values (the ink v2 numbers InkGrade writes).
+        public struct LookValues
+        {
+            public Color FogColor; public float FogStart, FogEnd;
+            public Color Ambient, Background, Key; public float KeyIntensity;
+            public Color SkyTop, SkyBottom;      // sRGB; InkLook takes them linear
+            public Color Haze;                   // _HlSky: rgb the bounce colour, a its weight
+            public Color LobePink, LobeCyan; public float Lobes;   // the two neon lobes in the cloud and the skyline haze (0 = the one haze of today)
+            public float Saturation;             // ColorAdjustments
+        }
+
+        public static readonly LookValues Night = new LookValues
+        {
+            FogColor = new Color(0.16f, 0.16f, 0.30f), FogStart = 120f, FogEnd = 600f,
+            Ambient = new Color(0.26f, 0.27f, 0.42f), Background = new Color(0.06f, 0.06f, 0.17f),
+            Key = new Color(0.7f, 0.78f, 1.0f), KeyIntensity = 0.9f,
+            SkyTop = new Color(0.05f, 0.06f, 0.16f), SkyBottom = new Color(0.22f, 0.17f, 0.36f),
+            Haze = new Color(0.62f, 0.42f, 0.82f, 0.35f),
+            LobePink = HlPalette.Hex("ff4f9a"), LobeCyan = HlPalette.Hex("38e1ff"), Lobes = 1f,
+            Saturation = -18f,
+        };
+
+        public static readonly LookValues Day = new LookValues
+        {
+            FogColor = new Color(0.43f, 0.47f, 0.63f), FogStart = 160f, FogEnd = 680f,
+            Ambient = new Color(0.34f, 0.37f, 0.5f), Background = new Color(0.5f, 0.52f, 0.68f),
+            Key = HlPalette.Hex("f4ecdc"), KeyIntensity = 1.2f,
+            SkyTop = new Color(0.4f, 0.46f, 0.62f), SkyBottom = new Color(0.64f, 0.67f, 0.79f),
+            Haze = new Color(1f, 0.5f, 0.78f, 0.12f),
+            LobePink = HlPalette.Hex("ff4f9a"), LobeCyan = HlPalette.Hex("38e1ff"), Lobes = 0f,
+            Saturation = 0f,
+        };
+
+        public static LookValues Values(bool night) => night ? Night : Day;
+
+        /// The profile last applied (tests and the dev console read it); -1 before the first ApplyProfile.
+        public int Applied { get; private set; } = -1;
+        public HlWeather Weather { get; private set; }
+        static readonly int SkyNeonId = Shader.PropertyToID("_HlSkyNeon"), SkyPinkId = Shader.PropertyToID("_HlSkyPink"), SkyCyanId = Shader.PropertyToID("_HlSkyCyan");
+
+        /// Writes the look profile (night or day) over whatever InkGrade and Init left: sky, fog, ambient, background, key light,
+        /// _HlSky and its lobes, the grade's saturation, the weather. Day under ink v1 keeps InkGrade's v1 values (only the lobes and weather are set).
+        public void ApplyProfile()
+        {
+            bool night = LookProfile.Night;
+            var v = Values(night);
+            if (night || InkV2)
+            {
+                RenderSettings.fogColor = v.FogColor; RenderSettings.fogStartDistance = v.FogStart; RenderSettings.fogEndDistance = v.FogEnd;
+                RenderSettings.ambientLight = v.Ambient;
+                if (runner != null && runner.Cam != null) runner.Cam.backgroundColor = v.Background;
+                foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Exclude))
+                    if (l.type == LightType.Directional) { l.color = v.Key; l.intensity = v.KeyIntensity; }
+                if (ink != null) { ink.skyTop = v.SkyTop.linear; ink.skyBottom = v.SkyBottom.linear; ink.Apply(); }
+                SkyHaze = v.Haze;
+                var vol = FindAnyObjectByType<Volume>();
+                if (vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out ColorAdjustments grade)) grade.saturation.Override(v.Saturation);
+            }
+            Shader.SetGlobalVector(SkyPinkId, v.LobePink); Shader.SetGlobalVector(SkyCyanId, v.LobeCyan);
+            lobes = v.Lobes;
+            Shader.SetGlobalVector(SkyId, SkyHaze);
+            if (Weather != null) Weather.Apply(night);
+            if (runner != null && runner.DistrictView != null) runner.DistrictView.Recolour();
+            TripoKit.RegradeGov();
+            Applied = night ? 1 : 0;
+        }
+        float lobes;
+
+        // A look switch flipped (the `look` dev command): the day block is InkGrade's until CR-1, so re-run it, then the profile.
+        void OnLookChanged() { if (runner != null) runner.InkGrade(); ApplyProfile(); }
+        public void Subscribe() { LookProfile.Changed -= OnLookChanged; LookProfile.Changed += OnLookChanged; }
+        public void Unsubscribe() { LookProfile.Changed -= OnLookChanged; }
 
         HlRunner runner;
         Material outlineMat, jfaMat;
@@ -97,6 +175,10 @@ namespace Hardlight.Runtime.Feel
             // blockers between the lens and the mech stipple out, so the camera only pulls in for a wall right behind it
             var c = r.Chase;
             c.Distance = 22f; c.Height = 11.5f; c.Shoulder = 7.5f; c.MinDistance = 15f; c.WallGap = 1.2f; c.Fov = 56f; c.FovUnderDeck = 66f;
+
+            Weather = gameObject.AddComponent<HlWeather>(); Weather.Init(r);
+            Subscribe();
+            ApplyProfile();   // and again on the first LateUpdate: HlRunner.InkGrade runs once after this Init (HlRunner.cs:102) and writes the day block
         }
 
         // a near-level look down the street at the start of a raid (the boards' eye line); the mouse takes it from there
@@ -104,6 +186,7 @@ namespace Hardlight.Runtime.Feel
 
         void OnDestroy()
         {
+            LookProfile.Changed -= OnLookChanged;
             RenderPipelineManager.beginCameraRendering -= Enqueue;
             Shader.SetGlobalVector(FadeId, Vector4.zero);
             if (outlineMat != null) CoreUtils.Destroy(outlineMat);
@@ -179,8 +262,10 @@ namespace Hardlight.Runtime.Feel
             return (h & 0xffffff) / 16777215f;
         }
 
+        bool profileOnFrame;
         void LateUpdate()
         {
+            if (!profileOnFrame) { profileOnFrame = true; ApplyProfile(); }   // after HlRunner's start-up InkGrade (no HlRunner edit; CR-1 makes this redundant)
             // A/B: F11 in Play, or tick InkV2On on the HlFeel object; the static follows the Inspector mirror
             var kb = Keyboard.current;
             if (kb != null && kb.f11Key.wasPressedThisFrame) InkV2On = !InkV2On;
@@ -197,8 +282,10 @@ namespace Hardlight.Runtime.Feel
                 pass.JfaFirstStep = JfaFirstStep(px + 2f);
                 pass.ActorBoil = ink != null ? ink.lineBoil : 0.5f;
             }
-            if (appliedV2 != InkV2) { appliedV2 = InkV2; if (runner != null) runner.InkGrade(); }   // A/B in Play: the grade values follow the toggle
+            if (appliedV2 != InkV2) { appliedV2 = InkV2; if (runner != null) runner.InkGrade(); ApplyProfile(); }   // A/B in Play: the grade values follow the toggle, the profile over them
             Shader.SetGlobalVector(SkyId, SkyHaze);
+            float camAz = runner != null && runner.Cam != null ? Mathf.Atan2(runner.Cam.transform.forward.x, runner.Cam.transform.forward.z) : 0f;
+            Shader.SetGlobalVector(SkyNeonId, new Vector4(lobes, camAz, 0f, 0f));
             if (runner == null || runner.Actors == null || runner.Actors.Mechs.Count == 0) return;
             var mv = runner.Actors.Mechs[Mathf.Clamp(runner.LocalIdx, 0, runner.Actors.Mechs.Count - 1)];   // the see-through follows my mech, not the host's
             var feet = Vector3.Lerp(mv.Prev, mv.Cur, runner.Alpha);

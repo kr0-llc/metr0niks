@@ -514,6 +514,7 @@ namespace Hardlight.Runtime.Dressing
         void BuildItems(GameObject root, int key, int chunk)
         {
             lit.Clear(); shut.Clear(); neon.Clear(); halo.Clear();
+            lit.Linear = shut.Linear = LookProfile.Kinds;   // tech-artist: the lit dressing reads as its hex under the new look (regions and fallen chunks alike)
             foreach (var it in Items)
             {
                 if (!Draws(it, key, chunk)) continue;
@@ -561,7 +562,7 @@ namespace Hardlight.Runtime.Dressing
                         break;
                     case Kind.Pipe: lit.Box(it.Pos, rot, it.Size, it.Colour); break;
                     case Kind.Trim:
-                        var tc = it.State ? it.Colour.linear : it.Colour;      // State red must read red: vertex colours reach the shader raw (Linear project), so convert it as the walls' material colour is
+                        var tc = it.State && !lit.Linear ? it.Colour.linear : it.Colour;      // State red must read red: vertex colours reach the shader raw (Linear project), so convert it as the walls' material colour is (the whole lit mesh under look kinds on)
                         lit.Box(it.Pos, rot, it.Size, tc);
                         // a State plate or banner: a darker inset block, the stencilled field (the wording is set in engine later)
                         if (it.State && it.Glyph >= 40) lit.Box(it.Pos + n * 0.05f, rot, new Vector3(it.Size.x * 0.72f, it.Size.y * 0.56f, it.Size.z), Color.Lerp(tc, Color.black, 0.45f));
@@ -729,6 +730,9 @@ namespace Hardlight.Runtime.Dressing
             public readonly List<Vector2> U = new List<Vector2>();
             public readonly List<Vector3> U1 = new List<Vector3>();
             public readonly List<int> T = new List<int>();
+            // Vertex colours reach HlInkLit raw while _BaseColor is converted (Linear project): with Linear on, every colour given in sRGB
+            // hex is converted on the way in, so trim, shutters, sign backs and roof props read as their hex, like the walls (BOARD, item 5).
+            public bool Linear;
             public void Clear() { V.Clear(); N.Clear(); C.Clear(); U.Clear(); U1.Clear(); T.Clear(); }
             void Pad() { while (U1.Count < V.Count) U1.Add(Vector3.zero); }
 
@@ -748,7 +752,7 @@ namespace Hardlight.Runtime.Dressing
                 var o = Vector3.Scale(n, h); var du = Vector3.Scale(u, h); var dv = Vector3.Scale(v, h);
                 int b = V.Count;
                 V.Add(centre + rot * (o - du - dv)); V.Add(centre + rot * (o + du - dv)); V.Add(centre + rot * (o + du + dv)); V.Add(centre + rot * (o - du + dv));
-                var wn = rot * n; for (int i = 0; i < 4; i++) { N.Add(wn); C.Add(c); }
+                var wn = rot * n; if (Linear) c = c.linear; for (int i = 0; i < 4; i++) { N.Add(wn); C.Add(c); }
                 U.Add(new Vector2(0, 0)); U.Add(new Vector2(uLen, 0)); U.Add(new Vector2(uLen, vLen)); U.Add(new Vector2(0, vLen));
                 T.Add(b); T.Add(b + 1); T.Add(b + 2); T.Add(b); T.Add(b + 2); T.Add(b + 3);
             }
@@ -760,6 +764,7 @@ namespace Hardlight.Runtime.Dressing
                 var du = rot * Vector3.right * w * 0.5f; var dv = rot * Vector3.forward * d * 0.5f;
                 int b = V.Count;
                 V.Add(centre - du - dv); V.Add(centre - du + dv); V.Add(centre + du + dv); V.Add(centre + du - dv);
+                if (Linear) c = c.linear;
                 for (int i = 0; i < 4; i++) { N.Add(Vector3.up); C.Add(c); }
                 U.Add(new Vector2(0, 0)); U.Add(new Vector2(0, d)); U.Add(new Vector2(w, d)); U.Add(new Vector2(w, 0));
                 T.Add(b); T.Add(b + 1); T.Add(b + 2); T.Add(b); T.Add(b + 2); T.Add(b + 3);

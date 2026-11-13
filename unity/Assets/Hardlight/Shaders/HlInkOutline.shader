@@ -36,6 +36,21 @@ Shader "Hardlight/InkOutline"
             float4 _HlGrade;        // x S-curve, y saturation, z gain, w lift (perceptual space)
             float4 _HlHatch;        // x hatch starts below this perceptual luma, y fully dark below, z strength
             float4 _HlSky;          // rgb neon haze over the horizon, a its strength
+            float4 _HlSkyNeon;      // x lobes on (0 = the one haze of today), y the camera's azimuth (radians); _HlSkyPink/_HlSkyCyan the lobe colours (HlLook.Night)
+            float4 _HlSkyPink, _HlSkyCyan;
+
+            // Night (BOARD District ambience item 3): two neon lobes in the low cloud, pink about 50 degrees left and cyan 50 degrees
+            // right of where the camera looks, so the city's two sides bounce their own colour. Zero when the lobes are off.
+            float3 HlNeonLobes(float2 uv)
+            {
+                if (_HlSkyNeon.x <= 0.0) return 0.0;
+                float3 wp = ComputeWorldSpacePosition(uv, UNITY_NEAR_CLIP_VALUE, UNITY_MATRIX_I_VP);
+                float3 d = normalize(wp - _WorldSpaceCameraPos);
+                float rel = atan2(d.x, d.z) - _HlSkyNeon.y; rel = atan2(sin(rel), cos(rel));
+                float a = (rel + 0.9) / 0.7, b = (rel - 0.9) / 0.7;   // squared by hand: pow() of a negative base is undefined on GPUs
+                float pinkL = exp(-a * a), cyanL = exp(-b * b);
+                return (_HlSkyPink.rgb * pinkL + _HlSkyCyan.rgb * cyanL) * _HlSkyNeon.x;
+            }
             // ink look v2 (_HlInkV2 in HlInk.hlsl): the actor jump-flood field and the paper grain. _HlActor* come from the pass's
             // property block (InkOutlinePass with InkJumpFlood); _HlPaperTex is set on the material by HlLook.
             TEXTURE2D(_HlActorJfa);   // rg: pixel position of the nearest actor-mask pixel, -1 where none
@@ -168,8 +183,9 @@ Shader "Hardlight/InkOutline"
                     float w = InkFbm2(uv * float2(3.0, 1.6) + float2(0.0, 0.1));
                     float h = saturate(uv.y * 1.25 - 0.1 + (w - 0.5) * 0.45);
                     float3 skyCol = lerp(_InkSkyBottom.rgb, _InkSkyTop.rgb, h);
-                    // the city's neon bleeding into low cloud
-                    skyCol += _HlSky.rgb * _HlSky.a * pow(saturate(1.0 - h * 1.6), 2.0) * (0.7 + 0.6 * w);
+                    // the city's neon bleeding into low cloud; at night (HlLook.Night, _HlSkyNeon.x > 0) two lobes, pink left and cyan right of the camera
+                    float low = pow(saturate(1.0 - h * 1.6), 2.0) * (0.7 + 0.6 * w);
+                    skyCol += (_HlSky.rgb + HlNeonLobes(uv)) * _HlSky.a * low;
                     float bloomRim = frac(w * 3.0);
                     skyCol *= 1 - 0.14 * smoothstep(0.8, 0.95, bloomRim);
                     col = lerp(skyCol, float3(0, 0, 0), _InkNetsight);
@@ -204,7 +220,7 @@ Shader "Hardlight/InkOutline"
                     float3 dir = normalize(wpos - _WorldSpaceCameraPos);
                     float az = atan2(dir.x, dir.z);
                     float el = dir.y;
-                    float3 hazeCol = lerp(_InkSkyBottom.rgb, _HlSky.rgb, 0.35);
+                    float3 hazeCol = lerp(_InkSkyBottom.rgb, _HlSky.rgb + HlNeonLobes(uv) * 0.8, 0.35);   // night: the skyline haze takes the lobe under it
                     float colF = floor(az * 22.0), colN = floor(az * 41.0 + 7.0);
                     float hF = 0.07 + 0.16 * InkNoise2(float2(colF, 3.0)) + 0.10 * step(0.82, InkNoise2(float2(colF, 9.0)));
                     float hN = 0.025 + 0.12 * InkNoise2(float2(colN, 5.0)) + 0.07 * step(0.8, InkNoise2(float2(colN, 1.0)));

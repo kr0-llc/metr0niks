@@ -4,22 +4,25 @@ using PInk = Hardlight.InkKit.Ink;
 namespace Hardlight.Runtime
 {
     /// The Elite walker's skin (kr0 playtest 2026-11-12: "the elite walkers need to have a different skin"). Look only, no rule.
-    /// A darker State-red hull (the plain walker is a pale grey-white shell), gold edge lines, a white-gold visor and core (the plain
+    /// A darker State-red hull (the plain walker is State red on slate legs since the District ambience slice; it was a pale grey-white
+    /// shell), gold edge lines, a white-gold visor and core (the plain
     /// walker's lamps are red), and a heavier silhouette: a crest fin and two shoulder slabs on top of its 1.3 size.
     /// The crate on its back (EnemyView.Carrier) is untouched, gold bands on dark, so it still reads against the red hull.
     public static class EliteSkin
     {
-        public static readonly Color Plate = PInk.Hex("7a1226");       // armour plates, State red but darker than GovRed
+        public static readonly Color Plate = PInk.Hex("620a12");       // armour plates: deeper than the walker's hull red (b8283c); the plan's 5a0e1e sits 2/255 under HlPalette.IsGovernmentRed
         public static readonly Color PlateEdge = PInk.Hex("ffb02e");   // gold edge lines (the Elite trim)
         public static readonly Color Core = PInk.Hex("fff0b0");        // visor and core: white-gold, neither government red nor crew pink/cyan
-        public static readonly Color[] Grade =                         // the Tripo hull's gradient map: dark, mid, light (all government red)
-            { new Color(0.16f, 0.04f, 0.08f), new Color(0.55f, 0.09f, 0.15f), new Color(0.86f, 0.24f, 0.26f) };
+        public static readonly Color[] Grade =                         // the Tripo hull's gradient map: dark, mid, light (red, the light end gilt)
+            { new Color(0.12f, 0.03f, 0.06f), new Color(0.42f, 0.06f, 0.12f), new Color(0.92f, 0.55f, 0.30f) };
 
         /// The Elite hull on a Tripo material that GradeGov already set up.
         public static void ApplyGrade(Material m)
         {
             m.SetColor("_GradeDark", Grade[0]); m.SetColor("_GradeMid", Grade[1]); m.SetColor("_GradeLight", Grade[2]);
+            m.SetVector("_GradeSplitAt", new Vector4(0.04f, 0.14f, 0f, 0f));   // one block: the Elite is plates and gilt all over, no slate legs
             m.SetFloat("_GradeKeep", 0.1f); m.SetFloat("_GradeGain", 1.05f);
+            TripoKit.MarkElite(m);
         }
     }
 
@@ -59,19 +62,19 @@ namespace Hardlight.Runtime
             var t = eliteParts;
             // crest: a fin along the spine, tipped with a gold line
             PInk.Box(t, new Vector3(c.x, c.y + e.y + 0.12f * s.y, c.z - 0.12f * e.z), new Vector3(0.08f * s.x, 0.30f * s.y, 0.62f * s.z), plate, new Vector3(-10, 0, 0));
-            PInk.Box(t, new Vector3(c.x, c.y + e.y + 0.28f * s.y, c.z - 0.12f * e.z), new Vector3(0.10f * s.x, 0.025f * s.y, 0.66f * s.z), gold, new Vector3(-10, 0, 0));
+            PInk.Box(t, new Vector3(c.x, c.y + e.y + 0.28f * s.y, c.z - 0.12f * e.z), new Vector3(0.12f * s.x, 0.045f * s.y, 0.70f * s.z), gold, new Vector3(-10, 0, 0));
             foreach (var sx in new[] { -1f, 1f })
             {
                 // shoulder slab, edged in gold on its top, and a gold edge line down the hull's flank
                 var at = new Vector3(c.x + sx * e.x * 0.96f, c.y + 0.28f * e.y, c.z);
                 PInk.Box(t, at, new Vector3(0.14f * s.x, 0.40f * s.y, 0.58f * s.z), plate, new Vector3(0, 0, -sx * 12f));
-                PInk.Box(t, at + new Vector3(sx * 0.075f * s.x, 0.2f * s.y, 0), new Vector3(0.03f * s.x, 0.03f * s.y, 0.6f * s.z), gold, new Vector3(0, 0, -sx * 12f));
-                PInk.Box(t, new Vector3(c.x + sx * e.x * 0.99f, c.y - 0.12f * e.y, c.z), new Vector3(0.025f * s.x, 0.035f * s.y, 0.8f * s.z), gold);
+                PInk.Box(t, at + new Vector3(sx * 0.075f * s.x, 0.2f * s.y, 0), new Vector3(0.045f * s.x, 0.05f * s.y, 0.62f * s.z), gold, new Vector3(0, 0, -sx * 12f));
+                PInk.Box(t, new Vector3(c.x + sx * e.x * 0.99f, c.y - 0.12f * e.y, c.z), new Vector3(0.035f * s.x, 0.06f * s.y, 0.82f * s.z), gold);
             }
             // visor: a white-gold slit across the front; core: a lit ball under it; a gold brow line above
             PInk.Box(t, new Vector3(c.x, c.y + 0.30f * e.y, c.z + e.z * 0.98f), new Vector3(0.46f * s.x, 0.06f * s.y, 0.05f * s.z), core);
             PInk.Ball(t, new Vector3(c.x, c.y - 0.05f * e.y, c.z + e.z * 0.98f), Vector3.one * 0.13f * s.y, core);
-            PInk.Box(t, new Vector3(c.x, c.y + 0.42f * e.y, c.z + e.z * 0.98f), new Vector3(0.7f * s.x, 0.03f * s.y, 0.04f * s.z), gold);
+            PInk.Box(t, new Vector3(c.x, c.y + 0.42f * e.y, c.z + e.z * 0.98f), new Vector3(0.74f * s.x, 0.05f * s.y, 0.05f * s.z), gold);
         }
     }
 }

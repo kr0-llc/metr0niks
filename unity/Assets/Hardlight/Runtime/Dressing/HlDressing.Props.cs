@@ -236,7 +236,7 @@ namespace Hardlight.Runtime.Dressing
         void BuildRoofs(District d, int seed)
         {
             PlaceRoofs(d, seed, Roofs);
-            var b = new MeshB();
+            var b = new MeshB { Linear = LookProfile.Kinds };   // roof props read as their hex, like the walls
             foreach (var r in Roofs)
             {
                 b.Clear(); RoofMesh(b, r.Prop);
