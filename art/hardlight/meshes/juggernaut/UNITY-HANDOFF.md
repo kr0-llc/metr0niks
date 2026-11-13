@@ -37,3 +37,23 @@ Three-point lope and the slam: canon `art/characters/juggernaut/canon/anim-lope-
 Tick drone meshes (canon) are in `art/hardlight/meshes/tick-drone/` with their own README.
 
 Joint problems in Unity go back to the "Create Juggernaut concept art and model" thread, which can re-measure or re-seat a part.
+
+## Super arm bend range (measured 2026-11-13, `fit/rom.py`)
+
+In game, the block bends the super shoulder about 55° and the elbow about 40°, and the slam bends the shoulder about 150°, so the pad clips. `rom.py` measures how much of the arm enters the torso per pose. It works in torso units (torso height = 1) and counts only arm vertices that are outside the torso at rest.
+
+| Pose | As built (ball 4.5 radii, about 0.22, deep) | Pivot at the cup mouth (0.20 outward) |
+| --- | --- | --- |
+| Lope ±10° | 4% of the pad, deepest 0.11 | 0.1%, deepest 0.01 |
+| Block: flex 55, yaw ±30, elbow 40 | 13 to 17%, deepest 0.13 | 1 to 2%, deepest 0.04 |
+| Slam: flex 150, elbow 20 | 11%, deepest 0.09 | 2%, deepest 0.03 |
+
+The forearm never enters the torso in any of these poses.
+
+**Suggested fix, no credits.** Keep the deep seat at rest so it still looks like canon. As the arm lifts, slide the super shoulder pivot outward along the shoulder cup axis, for example `offset = 0.20 * max(spread, raise)` in torso units. The shoulder pops out the way a mech's would. The axis is `torso.shoulder_r_cup.axis`, which is [-0.918, 0.089, 0.387] in glTF; flip x for Unity. At the cup mouth the pad stands a little off the torso, but only during the block and the slam.
+
+**If that is not enough, fix the art:**
+- Redraw the torso with a lower or recessed shoulder top under the pad (about 13 + 240 CU).
+- Or shorten the upper arm's stem. This helps less: the pad overlaps the torso at rest, so it still sweeps through it on 5 to 16% of its surface.
+
+The elbow at 40° (forearm lid against the upper arm) is not measured yet.
