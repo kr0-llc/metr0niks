@@ -663,7 +663,8 @@ namespace Hardlight.Sim
 
         public int pickSpawn(int band, bool walks)
         {
-            if (band > 0 && Phase >= ExtractPhase.Boss) { int a = pickOutside(HlTune.AroundLo, HlTune.AroundHi, walks); if (a >= 0) return a; }   // GDD-D101, D103: wave 5 lands around the point, past the full zone
+            // GDD-D101, D103: from the activation on, every band drop and redeploy (band 0 too) lands around the terminal, past the full zone
+            if (Phase >= ExtractPhase.Boss) { int a = pickOutside(HlTune.AroundLo, HlTune.AroundHi, walks); if (a >= 0) return a; }
             // first choice: a drop a mech can see (review M1, pacing). Wave 1 lands 40 to 90 m out in sight of the
             // insertion; later waves 60 to 100 m out (and along the path) inside their band, when the band is in sight.
             if (band >= 0)   // band 0: a redeploy, anywhere in sight
@@ -673,7 +674,7 @@ namespace Hardlight.Sim
                 cands.Clear();
                 for (int n = 0; n < Nav.Count; n++)
                 {
-                    if (!Nav.Alive[n] || !InBand(band, n)) continue;
+                    if (!Nav.Alive[n] || !InBand(band, n) || nearZone(n)) continue;
                     if (!first && Nav.PathMetres(Flow, n) > HlTune.SpawnMaxPath) continue;
                     if (walks && Nav.PathMetres(Flow, n) == float.MaxValue) continue;   // a walker must be able to reach a mech (N6)
                     bool near = false, seen = false;
@@ -694,7 +695,7 @@ namespace Hardlight.Sim
                 cands.Clear();
                 for (int n = 0; n < Nav.Count; n++)
                 {
-                    if (!Nav.Alive[n]) continue;
+                    if (!Nav.Alive[n] || nearZone(n)) continue;
                     if (pass < 3 && !InBand(band, n)) continue;
                     float near = float.MaxValue;
                     foreach (var q in Mechs) if (!q.Dead) near = Math.Min(near, Dist2(Nav.NX[n], Nav.NZ[n], q.X, q.Z));
@@ -707,6 +708,7 @@ namespace Hardlight.Sim
                 }
                 if (cands.Count > 0) return pass >= 2 ? nearestShare(cands) : cands[Rng.Range(0, cands.Count)];
             }
+            if (Phase >= ExtractPhase.Boss) { int a = pickOutside(HlTune.AroundLo, 1000f, walks); if (a >= 0) return a; }
             return Nav.NodeAt(Mechs[0].X + 40, 1, Mechs[0].Z);
         }
 

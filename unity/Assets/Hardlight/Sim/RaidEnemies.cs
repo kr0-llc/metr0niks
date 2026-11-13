@@ -83,7 +83,7 @@ namespace Hardlight.Sim
             cands.Clear();
             for (int n = 0; n < Nav.Count; n++)
             {
-                if (!Nav.Alive[n] || (walks && Nav.PathMetres(Flow, n) == float.MaxValue)) continue;
+                if (!Nav.Alive[n] || nearZone(n) || (walks && Nav.PathMetres(Flow, n) == float.MaxValue)) continue;   // GDD-D103: never in or by the zone
                 foreach (var q in Mechs)
                 {
                     if (q.Dead) continue;
@@ -106,7 +106,8 @@ namespace Hardlight.Sim
             b.Y = land; b.Vy = 0; b.Dropping = false;
             if (Wave == 1 && b.Kind == EnemyKind.Drone) b.Cd = Math.Max(b.Cd, HlTune.OpeningGrace);   // opening grace: its first orb waits (Cd counts down while it hunts)
             Emit(HlEv.EnemyLanded, b.Id, (int)b.Kind, b.X, b.Y, b.Z);
-            if (b.Armored)
+            // GDD-D103: wave 5's boss (or Elite) lands on the terminal, where the activating pilot stands: its drop is not a landing hit
+            if (b.Armored && b.Id != ChargeBossId)
                 foreach (var q in Mechs)
                     if (!q.Dead && Math.Abs(q.Y - b.Y) < 4 && Dist2(q.X, q.Z, b.X, b.Z) < (b.R + Move.MechRadius) * (b.R + Move.MechRadius))
                         hitMech(q, 10 * b.DmgMul, 3, q.X, q.Y, q.Z);   // T: 10 x emul(b), x the level's damage

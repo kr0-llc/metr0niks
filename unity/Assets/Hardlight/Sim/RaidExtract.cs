@@ -227,6 +227,10 @@ namespace Hardlight.Sim
             return cands.Count > 0 ? cands[Rng.Range(0, cands.Count)] : -1;
         }
 
+        /// <summary>GDD-D103: from the activation on, a node closer than AroundLo (the full zone + 15 m) to the terminal takes no drop or
+        /// redeploy (wave 5's boss and Elite land on the terminal by pointNode, not through here).</summary>
+        internal bool nearZone(int n) => Phase >= ExtractPhase.Boss && Dist2(Nav.NX[n], Nav.NZ[n], ExtractX, ExtractZ) < HlTune.AroundLo * HlTune.AroundLo;
+
         // A node lo to hi metres from the point (pickAround); with none, lo to hi x OutsideWiden: the near edge never moves, so a drop with lo past
         // the zone's full radius never lands inside it (GDD-D103: the charge trickle and wave 5).
         internal int pickOutside(float lo, float hi, bool walks)
@@ -236,7 +240,8 @@ namespace Hardlight.Sim
         }
 
         // The approach trickle: ApproachLo to ApproachHi metres along the Route ahead of the mech nearest the point, within ApproachLateral of the
-        // Route and near its floor; with nothing ahead (the mech is at the point) it lands around the point.
+        // Route and near its floor, never within AroundLo of the terminal (GDD-D103: no drone waits where the zone will grow); with nothing ahead
+        // it lands AroundLo to AroundHi around the terminal.
         internal int pickTrickle()
         {
             var m = nearestPlayer(ExtractX, ExtractZ);
@@ -249,10 +254,11 @@ namespace Hardlight.Sim
                 routeProject(Nav.NX[n], Nav.NZ[n], out float s, out float lat, out float ry);
                 float ahead = s - sm;
                 if (ahead < HlTune.ApproachLo || ahead > HlTune.ApproachHi || lat > HlTune.ApproachLateral || Math.Abs(Nav.NY[n] - ry) > HlTune.AroundFloor) continue;
+                if (Dist2(Nav.NX[n], Nav.NZ[n], ExtractX, ExtractZ) < HlTune.AroundLo * HlTune.AroundLo) continue;
                 cands.Add(n);
             }
             if (cands.Count > 0) return cands[Rng.Range(0, cands.Count)];
-            return pickAround(HlTune.ApproachLo, HlTune.ApproachHi, false);
+            return pickOutside(HlTune.AroundLo, HlTune.AroundHi, false);
         }
 
         /// <summary>Projects (x, z) on the Route: arc metres from the insertion, distance off the Route, and the Route's floor height there.</summary>

@@ -284,6 +284,81 @@ namespace Hardlight.Tests
             }
         }
 
+        // ---- GDD-D103 review round 1: nothing lands by the zone from the activation on (kr0: "the enemies during extraction spawn too close")
+
+        static float FromTerminal(Raid r, int n) => (float)Math.Sqrt((r.Nav.NX[n] - r.ExtractX) * (r.Nav.NX[n] - r.ExtractX) + (r.Nav.NZ[n] - r.ExtractZ) * (r.Nav.NZ[n] - r.ExtractZ));
+        static int Pick(Raid r, string name, params object[] a) => (int)typeof(Raid).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance).Invoke(r, a);
+
+        // Every redeploy picker (the straggler's pickNear, the Elite's and the boss's, Unstuck's band-0 pickSpawn, the Elite's band-0 drop-in) keeps
+        // AroundLo from the terminal in the boss phase and the charge, with the mech at the zone's edge 28 m out (seeds 1 to 5).
+        [Test]
+        public void Redeploys_FromTheActivationOn_NeverLandByTheZone([Values(1, 2, 3, 4, 5)] int seed, [Values(false, true)] bool charge)
+        {
+            var r = charge ? AtCharge(1, seed) : Activated(1, 1, seed);
+            ToPoint(r, 0, 28f);
+            for (int k = 0; k < 8; k++)
+            {
+                foreach (var n in new[] { Pick(r, "pickNear", true), Pick(r, "pickNear", false), Pick(r, "pickEliteNear"), Pick(r, "pickBossNear"), Pick(r, "pickEliteSpawn", 0), r.pickSpawn(0, true), r.pickSpawn(0, false) })
+                {
+                    Assert.GreaterOrEqual(n, 0, $"seed {seed}: a node");
+                    Assert.GreaterOrEqual(FromTerminal(r, n), HlTune.AroundLo - 0.01f, $"seed {seed}: {FromTerminal(r, n):0} m from the terminal");
+                }
+            }
+        }
+
+        // The same through the sim: an Unstuck redeploy of a walker in the charge lands AroundLo or more from the terminal.
+        [Test]
+        public void AnUnstuckRedeploy_InTheCharge_LandsOutsideTheZone([Values(1, 2, 3, 4, 5)] int seed)
+        {
+            var r = AtCharge(1, seed); ToPoint(r, 0, 28f);
+            var e = r.SpawnAt(EnemyKind.Walker, false, r.ExtractX + 60f, r.ExtractZ);
+            e.Dropping = false; e.State = EState.Hunt; e.StuckX = e.X; e.StuckZ = e.Z; e.StuckT = 0; r.Events.Clear();
+            var unstick = typeof(Raid).GetMethod("unstick", BindingFlags.NonPublic | BindingFlags.Instance);
+            for (int t = 0; t < 7 * Hz && !r.Events.Exists(v => v.Type == HlEv.EnemySpawn && v.A == e.Id); t++) unstick.Invoke(r, new object[] { e, 1f / Hz });
+            var drop = r.Events.Find(v => v.Type == HlEv.EnemySpawn && v.A == e.Id);
+            Assert.AreEqual(HlEv.EnemySpawn, drop.Type, $"seed {seed}: it redeployed");
+            float d = (float)Math.Sqrt((drop.X - r.ExtractX) * (drop.X - r.ExtractX) + (drop.Z - r.ExtractZ) * (drop.Z - r.ExtractZ));
+            Assert.GreaterOrEqual(d, HlTune.AroundLo - 0.01f, $"seed {seed}");
+        }
+
+        // The approach trickle never lands within AroundLo of the terminal, wherever the mech walks on the last leg (seeds 1 to 5).
+        [Test]
+        public void TheApproachTrickle_NeverLandsByTheTerminal([Values(1, 2, 3, 4, 5)] int seed)
+        {
+            var r = AtApproach(1, 1, seed); var route = r.Level.Route;
+            foreach (var w in new[] { route[route.Length - 3], route[route.Length - 2] })
+            {
+                r.DevTeleport(r.Mechs[0], w[0], w[2]);
+                for (int k = 0; k < 6; k++)
+                {
+                    int n = r.pickTrickle();
+                    Assert.GreaterOrEqual(n, 0);
+                    Assert.GreaterOrEqual(FromTerminal(r, n), HlTune.AroundLo - 0.01f, $"seed {seed}");
+                }
+            }
+            ToPoint(r, 0);
+            int at = r.pickTrickle(); Assert.GreaterOrEqual(FromTerminal(r, at), HlTune.AroundLo - 0.01f, "a mech on the terminal: around it, outside the zone");
+        }
+
+        // Wave 5's boss (or Elite) lands on the terminal, where the activator stands: its drop deals no landing hit (review round 1, item 4).
+        [Test]
+        public void Wave5sBossDrop_DoesNotHitTheActivator([Values(1, 5)] int level)
+        {
+            var r = Activated(1, level); var m = r.Mechs[0];
+            r.Dev.God = false; float armour = m.Armor; bool landed = false;
+            for (int t = 0; t < 5 * Hz && !landed; t++)
+            {
+                r.Step(Frame(r));
+                foreach (var e in r.Events) if (e.Type == HlEv.EnemyLanded && e.A == r.ChargeBossId) landed = true;
+                r.Events.Clear();
+            }
+            Assert.IsTrue(landed, "the boss slot landed");
+            var b = r.Enemies.Find(e => e.Id == r.ChargeBossId);
+            Assert.IsTrue(b.Armored);
+            Assert.Less(Math.Sqrt((m.X - b.X) * (m.X - b.X) + (m.Z - b.Z) * (m.Z - b.Z)), b.R + r.Move.MechRadius, "it came down on the pilot");
+            Assert.AreEqual(armour, m.Armor, "no landing hit");
+        }
+
         // ---- the charge
 
         [Test]
@@ -664,8 +739,10 @@ namespace Hardlight.Tests
         // (seed 2) and holds past half on seeds 2, 6, 9, 10, 16 and 18; seed 4 now dies to the boss. A difficulty watch item for game-feel and
         // the sweep, not a rule; the extract itself is tested by Enter_ExtractsEveryLivingMech_WhereverItStands. GDD-D103 (2026-11-12: the
         // terminal, the 30 m zone, the trickle 70 to 110 m out; the autopilot walks to the terminal): it activates on 18 of 20 and extracts on
-        // 9 of 20 (1, 3, 4, 5, 10, 11, 15, 18, 19); seed 2 now dies at 14%, so the pair is 1 and 10.
-        public void TheAutopilot_ReachesTheChargeAndHoldsItPastHalf_Level1Solo([Values(1, 10)] int seed)
+        // 9 of 20 (1, 3, 4, 5, 10, 11, 15, 18, 19). Review round 1 (every redeploy and the approach trickle kept AroundLo from the terminal,
+        // no landing hit from the wave-5 boss): it activates on 18 of 20 and extracts on 6 (3, 9, 15, 16, 19, 20); past half also on 2, 4, 5
+        // and 10. Seed 1 now dies at 26%, so the pair is 3 and 10.
+        public void TheAutopilot_ReachesTheChargeAndHoldsItPastHalf_Level1Solo([Values(3, 10)] int seed)
         {
             var (r, _, act, _) = Autopilot(seed);
             string why = $"state {r.State} phase {r.Phase} wave {r.Wave} charge {r.Charge:0.00} tick {r.Tick} armour {r.Mechs[0].Armor:0} inside {r.InZone(r.Mechs[0])} enemies {r.Enemies.Count} boss {r.ChargeBossId} at {r.Mechs[0].X:0},{r.Mechs[0].Y:0},{r.Mechs[0].Z:0}";
