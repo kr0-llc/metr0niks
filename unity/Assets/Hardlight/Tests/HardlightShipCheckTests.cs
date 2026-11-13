@@ -163,6 +163,41 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ThePushOut_NeverPutsTheLensBehindAWall_BetweenTheViewDistanceAndItsCap()
+        {
+            var r = new Raid(HlTune.Seed, 1);
+            var go = new GameObject("cam rig"); var camGo = new GameObject("cam");
+            try
+            {
+                var cc = go.AddComponent<ChaseCamera>(); cc.Cam = camGo.AddComponent<Camera>();
+                cc.Distance = 19f; cc.Height = 7.5f; cc.Shoulder = 7f; cc.MinDistance = 13f; cc.Fov = 60f;
+                var d = r.District; int found = 0;
+                // a street spot whose line to the lens is clear to the view's distance and meets a wall at about 1.3 of it
+                for (int x = 30; x < d.Grid.W - 30 && found < 3; x += 5)
+                    for (int z = 30; z < d.Grid.D - 30 && found < 3; z += 5)
+                        for (int k = 0; k < 4 && found < 3; k++)
+                        {
+                            float f = r.FloorAt(x + 0.5f, z + 0.5f, 1f, 3f);
+                            if (f > 3f || r.Blocked(x + 0.5f, z + 0.5f, f, HlTune.MechRadius, HlTune.MechHeight)) continue;
+                            var feet = new Vector3(x + 0.5f, f, z + 0.5f);
+                            cc.Blockers.Clear(); cc.Yaw = k * 90f; cc.Pitch = 0f; cc.ResetLensState();
+                            for (int i = 0; i < 3; i++) cc.Follow(feet, d, 1f);
+                            var free = cc.Cam.transform.position; var dir = (free - cc.Pivot); float len = dir.magnitude; dir /= len;
+                            if (len < 15f || d.Ray(cc.Pivot.x, cc.Pivot.y, cc.Pivot.z, dir.x, dir.y, dir.z, len + 1f, out _, out _, out _, out _)) continue;
+                            if (!d.Ray(cc.Pivot.x, cc.Pivot.y, cc.Pivot.z, dir.x, dir.y, dir.z, len * ChaseCamera.MaxPushK, out _, out _, out _, out float wall) || wall > len * 1.45f) continue;
+                            found++;
+                            // the boss wrapped round the mech, its body running back past the wall
+                            cc.Blockers.Add(new CamBlocker { Base = cc.Pivot + dir * (len * 0.8f) - Vector3.up * cc.Pivot.y + Vector3.up * f, R = len * 1.0f, H = HlRoster.BossHeight });
+                            for (int i = 0; i < 8; i++) cc.Follow(feet, d, 1f);
+                            float at = (cc.Cam.transform.position - cc.Pivot).magnitude;
+                            Assert.Less(at, wall, $"the lens at {at:0.0} m stays in front of the wall at {wall:0.0} m (view {len:0.0} m)");
+                        }
+                Assert.Greater(found, 0, "a spot with a wall between the view's distance and the push cap");
+            }
+            finally { Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
+        }
+
+        [Test]
         public void TheLens_NeverJumpsFrameToFrame_WhileTheJuggernautAnimatesNextToTheMech()
         {
             var root = new GameObject("ship check b2 jumps").transform; var go = new GameObject("cam rig"); var camGo = new GameObject("cam");
@@ -231,6 +266,9 @@ namespace Hardlight.Tests
                 {
                     if (Vector3.Distance(r.bounds.center, core) < 0.6f && r.bounds.size.magnitude < 3f) Assert.IsFalse(r.forceRenderingOff, r.name + ": the core is never hidden");
                 }
+                var tripoCore = bv.TripoCore;
+                Assert.IsNotNull(tripoCore, "the Tripo body is built");
+                foreach (var r in tripoCore.GetComponentsInChildren<Renderer>(true)) Assert.IsFalse(r.forceRenderingOff, "the Tripo chest core is never hidden");
                 EnemyView.LensAt = v.transform.position + new Vector3(0f, 8f, -60f);   // the lens backs off
                 v.Render(1f);
                 Assert.IsFalse(v.LensHidden);
@@ -475,6 +513,9 @@ namespace Hardlight.Tests
                 new NetSession.LanIf { Name = "eth3", Addr = "192.168.0.12", Up = true },
             };
             Assert.AreEqual("192.168.0.12", NetSession.RankLan(noGw)[0]);
+            foreach (var n in new[] { "vEthernet (WSL)", "VMware Network Adapter VMnet8", "VirtualBox Host-Only Network", "Hyper-V Virtual Ethernet Adapter", "Npcap Loopback Adapter" })
+                Assert.IsTrue(NetSession.IsVirtual(n), n);
+            Assert.IsFalse(NetSession.IsVirtual("Ethernet")); Assert.IsFalse(NetSession.IsVirtual("Wi-Fi")); Assert.IsFalse(NetSession.IsVirtual("wlp3s0"));
             Assert.AreEqual(5, NetSession.LanRank("192.168.122.1")); Assert.Greater(NetSession.LanRank("100.64.0.1"), NetSession.LanRank("172.18.0.1"));
         }
 

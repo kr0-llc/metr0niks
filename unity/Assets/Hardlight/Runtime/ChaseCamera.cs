@@ -284,7 +284,10 @@ namespace Hardlight.Runtime
             // the last word on walls: a lens point inside a cell (a grazing ray slipped past a corner) steps in until it is clear. Walls do not
             // move, so this only fires when the view turns into a corner.
             for (int i = 0; i < 40 && dist > LensMin && InSolid(Pivot + dir * dist, d); i++) dist = Mathf.Max(LensMin, dist - 0.5f);
-            float shown = EnemyLimits(dir, len, hard < len - 0.01f ? hard : len * MaxPushK, dist, dt);
+            // the push-out may go past the view's distance: cast the district ray that far too, so the lens never lands behind a thin wall
+            float pushCap = hard < len - 0.01f ? hard : len * MaxPushK;
+            if (pushCap > len && d != null && d.Ray(Pivot.x, Pivot.y, Pivot.z, dir.x, dir.y, dir.z, pushCap, out _, out _, out _, out float far)) pushCap = Mathf.Max(dist, Mathf.Min(pushCap, far - 0.5f));
+            float shown = EnemyLimits(dir, len, pushCap, dist, dt);
             for (int i = 0; i < 40 && shown > dist && InSolid(Pivot + dir * shown, d); i++) shown = Mathf.Max(dist, shown - 0.5f);   // a push-out past the view's distance stops at a wall
             fov = fov <= 0 ? vp.Fov : Mathf.MoveTowards(fov, under ? Mathf.Max(FovUnderDeck, vp.Fov) : vp.Fov, 20f * dt);
             var pos = Pivot + dir * shown;

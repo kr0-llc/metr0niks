@@ -220,6 +220,7 @@ namespace Hardlight.Netplay
         /// One local IPv4 address and the interface it sits on (round 2, review item 6).
         public struct LanIf { public string Name, Addr; public bool Up, Loopback, Gateway; }
 
+        static readonly string[] VirtualWords = { "vethernet", "vmware", "virtualbox", "hyper-v", "npcap" };
         static readonly string[] VirtualPrefixes = { "docker", "br-", "virbr", "veth", "tailscale", "zt", "tun", "wg", "vmnet", "vboxnet", "lo" };
         /// A bridge, VPN or container interface: never the address a friend on the same network types.
         public static bool IsVirtual(string name)
@@ -227,6 +228,7 @@ namespace Hardlight.Netplay
             if (string.IsNullOrEmpty(name)) return false;
             var n = name.ToLowerInvariant();
             foreach (var p in VirtualPrefixes) if (n.StartsWith(p)) return true;
+            foreach (var w in VirtualWords) if (n.Contains(w)) return true;   // Windows adapter names
             return false;
         }
 

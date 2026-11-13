@@ -26,6 +26,7 @@ namespace Hardlight.Runtime
         JuggernautPose.Dims dims; JuggernautPose.Pose pose; float tickAcc; Raid raid; Material coreMat, hotMat; float shownHot = -1f, shownCore = -1f;
         readonly System.Collections.Generic.List<Material> jugMats = new System.Collections.Generic.List<Material>(6);
         public JuggernautBody Body => jug;
+        public Transform TripoCore => jugCore;
         public bool TripoShowing => tripoOn;
         public float CoreGlow => open;       // 0 shut, 1 blazing (CoreOpen)
         public float BlockSpread => spread;  // 0 down, 1 the super-arm folded across the chest (BlockTelling, Blocking)
@@ -106,7 +107,7 @@ namespace Hardlight.Runtime
             TripoKit.Register(this);
             ApplyTripo(TripoKit.Enabled);
             // the chest core (GDD-D105's damage route) and the shield are never hidden round the lens (EnemyView.HideAroundLens)
-            host.KeepDrawn(core); host.KeepDrawn(jugCore); host.KeepDrawn(shield);
+            host.KeepDrawn(core); host.KeepDrawn(shield);   // the primitive core and the shield (the Tripo core registers in BuildTripo)
         }
 
         // The ASSET-048 body at the sim's height; the core, the phase vents and the shield mount ride its torso (torso units).
@@ -126,6 +127,7 @@ namespace Hardlight.Runtime
             float k = JuggernautBody.NodeScale(TripoPart.JugTorso);
             jugCoreAt = k * TripoKit.Frac(tb, new Vector3(0.5f, 0.6f, 0.93f));
             jugCore = PInk.Ball(torso, jugCoreAt, Vector3.one * 0.06f, coreMat).transform;
+            host.KeepDrawn(jugCore);   // the Tripo chest core, registered the moment it exists (never hidden round the lens)
             int vb = 0;
             for (int i = 0; i < 3; i++)
             {
