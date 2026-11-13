@@ -165,7 +165,17 @@ namespace Hardlight.Runtime
         void OnDestroy() { TripoKit.Unregister(this); }
         // A pooled or re-enabled view starts clean. The pose keeps no history (JuggernautPose is a function of the snapshot and the tick),
         // so the only state to drop is the Raid it read the tick from and the test-only tick counter.
-        void OnDisable() { if (host != null) host.ExtraFlash = 0f; offAge = -1f; prevOff = 0f; raid = null; tickAcc = 0f; shownHot = shownCore = -1f; }
+        // The HUD keeps the boss bar and WEAK POINT off the real chest core (Ui.BossBarPlace, ship check QA-1).
+        public static BossView Live { get; private set; }
+        public int EnemyId => host != null ? host.Id : -1;
+        public bool CoreWorld(out Vector3 p)
+        {
+            var t = tripoOn ? jugCore : core;
+            if (t != null && t.gameObject.activeInHierarchy) { p = t.position; return true; }
+            p = default; return false;
+        }
+        void OnEnable() { Live = this; }
+        void OnDisable() { if (Live == this) Live = null; if (host != null) host.ExtraFlash = 0f; offAge = -1f; prevOff = 0f; raid = null; tickAcc = 0f; shownHot = shownCore = -1f; }
 
         void LateUpdate()
         {

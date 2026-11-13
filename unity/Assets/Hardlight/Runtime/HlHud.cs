@@ -231,8 +231,9 @@ namespace Hardlight.Runtime
                     n.rectTransform.anchorMin = n.rectTransform.anchorMax = new Vector2(0, 0.5f); n.rectTransform.anchoredPosition = new Vector2(660f * share, 0);
                 }
                 for (int i = 0; i < 3; i++) bossPip[i] = Img(bossRoot, "Phase" + (i + 1), Hardlight.Runtime.Ui.NetsightArt.Disc(), PInk.Hex("a39d93"), new Vector2(-352 + 32 + i * 28, -26), new Vector2(18, 18), new Vector2(0.5f, 0.5f));
-                bossWeak = Label(bossRoot, "WEAK POINT", shout, 54, PInk.Pink, new Vector2(0, -78), 4f); bossWeak.rectTransform.anchorMin = bossWeak.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                bossWeak.rectTransform.anchoredPosition = new Vector2(40, -62);
+                // WEAK POINT floats beside the chest core (Ui.BossBarPlace.WeakAt), so it lives on the combat root in canvas pixels from the bottom left
+                bossWeak = Label(combatRoot, "WEAK POINT", shout, 54, PInk.Pink, Vector2.zero, 4f);
+                { var w = bossWeak.rectTransform; w.anchorMin = w.anchorMax = Vector2.zero; w.pivot = new Vector2(0.5f, 0.5f); w.sizeDelta = new Vector2(Ui.BossBarPlace.WeakW, Ui.BossBarPlace.WeakH); }
                 // the Blackout resist: a cyan strip along the track's foot and a RESISTED label that drains over the boss's 3 s shut-off, so the shrug reads as resistance (GF-2)
                 bossResist = Img(bossRoot, "Resist", null, PInk.Cyan, new Vector2(40, -11), new Vector2(660, 8), new Vector2(0.5f, 0.5f));
                 { var rr = bossResist.rectTransform; rr.pivot = new Vector2(0f, 0.5f); rr.anchoredPosition = new Vector2(40 - 330, -11); }   // drains from the right, so it is sized, not filled
@@ -280,6 +281,10 @@ namespace Hardlight.Runtime
             Button(ep.rectTransform, "RESTART", new Vector2(0, -140), () => OnRestart?.Invoke());
             endRoot.gameObject.SetActive(false);
         }
+
+        /// A modal (the in-raid Settings drawer) is over the raid: the whole HUD canvas hides, vitals included (U2).
+        public void SetModal(bool on) { var c = GetComponent<Canvas>(); if (c.enabled == on) c.enabled = !on; }
+        public bool VitalsShown => GetComponent<Canvas>().enabled && p1Root.gameObject.activeInHierarchy;
 
         public void ShowTitle(bool on) { titleRoot.gameObject.SetActive(on); combatRoot.gameObject.SetActive(!on); }
 
@@ -347,13 +352,42 @@ namespace Hardlight.Runtime
 
         // The boss bar: shown only while a boss is alive. The fill is its health share; the notches mark the phase changes; the pips show the phase; a WEAK POINT flash
         // (and a white-hot fill) runs while the weak-point window is open, so the player sees when hits count double.
-        void TickBossBar(Raid r, bool show)
+        // Ship check QA-1: the bar docks top or bottom, whichever keeps it off the boss's head-to-core column, and WEAK POINT sits beside the core.
+        Ui.BossBarPlace.Slot bossSlot = Ui.BossBarPlace.Slot.Top;
+        public Ui.BossBarPlace.Slot BossSlot => bossSlot;
+        public Rect BossBarRect => Ui.BossBarPlace.Bar(bossSlot, ((RectTransform)transform).rect.size);
+        public Vector2 BossWeakAt => bossWeak.rectTransform.anchoredPosition;
+        public bool BossWeakShown => bossWeak.gameObject.activeSelf;
+
+        void PlaceBossBar(Enemy boss, Camera cam)
+        {
+            var canvas = ((RectTransform)transform).rect.size;
+            Ui.BossBarPlace.Points(boss, out var core, out var head);
+            var live = BossView.Live;
+            if (live != null && live.EnemyId == boss.Id && live.CoreWorld(out var real)) core = real;
+            Rect col = new Rect(); Vector2 coreAt = default; float corePx = 0f;
+            if (cam != null) col = Ui.BossBarPlace.Column(core, head, boss.R, cam.transform.position, cam.transform.rotation, cam.fieldOfView, canvas, out coreAt, out corePx);
+            var slot = Ui.BossBarPlace.Choose(bossSlot, col, canvas);
+            if (slot != bossSlot || bossRoot.anchorMin.y != (slot == Ui.BossBarPlace.Slot.Top ? 1f : 0f))
+            {
+                bossSlot = slot;
+                bool top = slot == Ui.BossBarPlace.Slot.Top;
+                bossRoot.anchorMin = bossRoot.anchorMax = new Vector2(0.5f, top ? 1f : 0f); bossRoot.pivot = new Vector2(0.5f, top ? 1f : 0f);
+                bossRoot.anchoredPosition = new Vector2(0f, top ? -Ui.BossBarPlace.TopFromTop : Ui.BossBarPlace.BottomY);
+            }
+            var bar = Ui.BossBarPlace.Bar(bossSlot, canvas);
+            bool onCanvas = col.width > 0f && coreAt.x > 0f && coreAt.x < canvas.x && coreAt.y > 0f && coreAt.y < canvas.y;
+            bossWeak.rectTransform.anchoredPosition = onCanvas ? Ui.BossBarPlace.WeakAt(coreAt, corePx, bar, canvas) : Ui.BossBarPlace.WeakBesideBar(bar, canvas);
+        }
+
+        void TickBossBar(Raid r, bool show, Camera cam = null)
         {
             Enemy boss = null;
             foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) { boss = e; break; }
             bool on = boss != null && show;
             if (bossRoot.gameObject.activeSelf != on) bossRoot.gameObject.SetActive(on);
             if (!on) { bossShown = -1; bossPhaseShown = -1; bossWeak.gameObject.SetActive(false); return; }
+            PlaceBossBar(boss, cam);
             float share = Mathf.Clamp01(boss.Hp / Mathf.Max(1f, boss.MaxHp));
             bossFill.fillAmount = share;
             bool resist = boss.Off > 0f;
@@ -546,7 +580,7 @@ namespace Hardlight.Runtime
             if (waveKey != shownWave) { shownWave = waveKey; wave.text = r.Wave == 0 ? "GET READY" : r.Done ? "EXTRACTING" : $"WAVE {r.Wave}/{RulesProfile.Default.Waves.Length}   ·   {left} LEFT"; }
             if (m.Scrap != shownScrap) { shownScrap = m.Scrap; scrap.text = "SCRAP " + m.Scrap; }
             toastT -= dt; toast.gameObject.SetActive(toastT > 0);
-            TickBossBar(r, Street(m));
+            TickBossBar(r, Street(m), cam);
             TickCombo(r, m, alpha);
             TickExtract(r, m, cam, alpha, TipDt >= 0 ? TipDt : dt);
             if (autopilot != shownAuto || !ReferenceEquals(m.Loadout, shownLoadout)) { shownAuto = autopilot; shownLoadout = m.Loadout; help.text = ControlsLine.For(m.Loadout, autopilot); }   // from the loadout, never a fixed line (QA-1)
