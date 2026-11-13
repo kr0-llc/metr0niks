@@ -89,6 +89,18 @@ namespace Hardlight.Runtime
             }
         }
 
+        /// The boss view's measured body (its arms in a slam reach well past the sim radius): widens the boss's blocker to it.
+        public static void WidenBoss(System.Collections.Generic.List<CamBlocker> list, Vector3 feet, float reach, float top)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                var b = list[i];
+                float dx = b.Base.x - feet.x, dz = b.Base.z - feet.z;
+                if (dx * dx + dz * dz > 9f) continue;
+                b.R = Mathf.Max(b.R, reach); b.H = Mathf.Max(b.H, top); list[i] = b; return;
+            }
+        }
+
         /// The first hit of a ray (unit dir) with a blocker's cylinder within len: 0 when the origin is already inside it.
         public static bool RayBlocker(Vector3 o, Vector3 dir, float len, in CamBlocker b, out float t)
         {

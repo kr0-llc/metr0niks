@@ -181,6 +181,26 @@ namespace Hardlight.Runtime
         {
             raid = HlRunner.Instance != null ? HlRunner.Instance.Raid : null;   // a restart or a net join builds a new Raid: never keep the old one
             Animate(Time.deltaTime, Time.time);
+            MeasureReach();
+        }
+
+        // How far the body reaches out from its feet across the ground, and how high, from the shown renderers' world bounds (the arms in a slam
+        // or a knuckle plant stand well past the sim radius): the chase lens keeps out of this (ChaseCamera.WidenBoss, ship check QA-2).
+        public float Reach { get; private set; }
+        public float Top { get; private set; }
+        Renderer[] reachRends;
+        public void MeasureReach()
+        {
+            if (reachRends == null || reachRends.Length == 0) reachRends = GetComponentsInChildren<Renderer>(true);
+            var o = transform.position; float r = 0f, top = 0f;
+            foreach (var rd in reachRends)
+            {
+                if (rd == null || !rd.enabled || !rd.gameObject.activeInHierarchy || !(rd is MeshRenderer || rd is SkinnedMeshRenderer)) continue;
+                var b = rd.bounds;
+                float dx = Mathf.Max(Mathf.Abs(b.min.x - o.x), Mathf.Abs(b.max.x - o.x)), dz = Mathf.Max(Mathf.Abs(b.min.z - o.z), Mathf.Abs(b.max.z - o.z));
+                r = Mathf.Max(r, Mathf.Sqrt(dx * dx + dz * dz)); top = Mathf.Max(top, b.max.y - o.y);
+            }
+            Reach = r; Top = top;
         }
 
         /// Ticks since this boss's newest red ricochet bolt left the shield, from the sim's orbs (Life counts down from RicochetLife), or Never.

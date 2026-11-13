@@ -11,7 +11,7 @@ namespace Hardlight.Runtime.Ui
     public static class BossBarPlace
     {
         public enum Slot : byte { Top, Bottom }
-        public const float BarW = 820f, BarH = 74f, TopFromTop = 222f, BottomY = 128f;
+        public const float BarW = 820f, BarH = 74f, TopFromTop = 222f, BottomY = 152f;   // the bottom band clears the R and Q chips (HandY 58 + 118 x 0.72)
         public const float ReturnMargin = 80f;                   // px the column must clear the top band by before the bar goes back up
         public const float WeakW = 340f, WeakH = 72f, WeakGap = 36f;
         public const float CoreFrac = 0.77f, CoreAhead = 0.67f;  // the chest core: 0.77 of the boss's height, 0.67 radii ahead (BossView's Tripo core, measured)

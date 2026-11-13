@@ -139,6 +139,24 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
         }
 
+        [Test]
+        public void TheJuggernautsBlocker_WidensToItsMeasuredBody_ArmsIncluded()
+        {
+            var root = new GameObject("ship check b2 reach").transform;
+            try
+            {
+                var e = new Enemy { Id = 7, Kind = EnemyKind.Boss, Alive = true, R = HlRoster.BossRadius, H = HlRoster.BossHeight, Phase = 1, Hp = 900, MaxHp = 900 };
+                var v = EnemyView.Make(root, e); v.Capture(e); v.Render(0f);
+                var bv = v.GetComponent<BossView>(); bv.Animate(0.02f, 0f); bv.MeasureReach();
+                Assert.Greater(bv.Reach, HlRoster.BossRadius * ChaseCamera.BossMeshK, "the arms reach past the sim radius x1.35");
+                var raid = new Raid(HlTune.Seed, 1); raid.Enemies.Clear(); raid.Enemies.Add(e);
+                var list = new List<CamBlocker>(); ChaseCamera.FillBlockers(raid, list);
+                ChaseCamera.WidenBoss(list, bv.transform.position, bv.Reach, bv.Top);
+                Assert.AreEqual(bv.Reach, list[0].R, 1e-4f);
+            }
+            finally { Object.DestroyImmediate(root.gameObject); }
+        }
+
         // ---- B1 (QA-1): the boss bar and WEAK POINT covered the Juggernaut's chest core at chase distance.
 
         static readonly Vector2 Canvas1080 = new Vector2(1920f, 1080f);
