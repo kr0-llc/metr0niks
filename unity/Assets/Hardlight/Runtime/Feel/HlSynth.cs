@@ -205,6 +205,12 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.ReviveUp: d = Mix(Thump(0.4f, 52f, 0.9f, 0.5f, 1500f), Sweep(0.35f, 220f, 880f, 0.25f, true), Blip(0f, 523f), Blip(0.07f, 659f), Blip(0.14f, 784f),
                                            Late(Chord(0.9f, new[] { 523f, 659f, 784f, 1046f }, 0.34f), 0.2f)); break;
                 case Sfx.ReviveShort: d = Mix(Blip(0f, 440f), Blip(0.11f, 330f)); break;
+                // the uplink hold (kr0 2026-11-13). Hold tone: a seamless 1 s loop, a soft square-ish hum at 220 Hz with a fifth and a quick 8 Hz
+                // shimmer, that HlFeel pitches with the fill. Lock-in: a hard click, a short noise snap and two bright struck notes a fourth apart
+                // (crisp, not the thud: FeelCues' ActivateThud carries the weight). Comms click: a radio key-up, a squelch and a short blip.
+                case Sfx.HoldTone: d = HoldLoop(1f); break;
+                case Sfx.UplinkLock: d = Mix(Thump(0.12f, 140f, 0.5f, 1f, 6000f), NoiseBurst(0.08f, 0.5f, 7000f, 40f), Note(0f, 1175f, 0.35f, 0.55f), Note(0.06f, 1568f, 0.5f, 0.6f)); break;
+                case Sfx.CommsClick: d = Mix(Squelch(0f, 0.05f), Blip(0.03f, 1320f)); break;
                 default: d = new float[64]; break;
             }
             Normalise(d, 0.92f);
@@ -376,6 +382,19 @@ namespace Hardlight.Runtime.Feel
                 float k = i / (float)n, w = 2 * Mathf.PI * k;
                 float throb = 0.7f + 0.3f * Mathf.Sin(w * 2f * c);
                 d[i] = throb * (0.5f * Mathf.Sin(w * 110f * c) + 0.35f * Mathf.Sin(w * 110.5f * c) + 0.25f * Mathf.Sin(w * 165f * c) + 0.12f * Mathf.Sin(w * 220f * c + 1f));
+            }
+            return d;
+        }
+
+        // The uplink hold tone: a seamless loop (whole cycles over len). 220 Hz with soft odd harmonics, a fifth above, an 8 Hz shimmer.
+        static float[] HoldLoop(float len)
+        {
+            var d = Buf(len); int n = d.Length; float c = len;
+            for (int i = 0; i < n; i++)
+            {
+                float k = i / (float)n, w = 2 * Mathf.PI * k;
+                float shimmer = 0.8f + 0.2f * Mathf.Sin(w * 8f * c);
+                d[i] = shimmer * (0.5f * Mathf.Sin(w * 220f * c) + 0.16f * Mathf.Sin(w * 660f * c) + 0.08f * Mathf.Sin(w * 1100f * c) + 0.28f * Mathf.Sin(w * 330f * c));
             }
             return d;
         }

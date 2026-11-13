@@ -92,7 +92,7 @@ namespace Hardlight.Tests
         public void AtTheTerminal_TheStripSaysActivateUplink()
         {
             var r = AtApproach(); ToPoint(r, 0);
-            Assert.AreEqual("E · ACTIVATE UPLINK", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual("HOLD E · ACTIVATE UPLINK", ExtractHud.Strip(r, r.Mechs[0]));
             r.DevTeleport(r.Mechs[0], r.ExtractX + 10f, r.ExtractZ); StringAssert.StartsWith("UPLINK · ", ExtractHud.Strip(r, r.Mechs[0]), "10 m from the terminal: still the distance");
         }
 

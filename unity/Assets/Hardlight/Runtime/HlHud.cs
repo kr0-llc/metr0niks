@@ -47,6 +47,12 @@ namespace Hardlight.Runtime
         public string SubText => extractSub.gameObject.activeSelf ? extractSub.text : null;
         public bool HoldRingShown => holdRing.gameObject.activeSelf;
         public float HoldRingFill => holdRing.fillAmount;
+        // the hold's prompt in the ring (kr0 2026-11-13: "it should be hold E"), the let-go drop and the crew comms (Ui.Comms)
+        Text holdLabel; readonly Feel.UplinkVoice holdVoice = new Feel.UplinkVoice(); float dropFrom, dropT = -1f, dropShake;
+        Ui.CommsCard comms;
+        public string HoldLabelText => holdLabel.gameObject.activeSelf ? holdLabel.text : null;
+        public bool HoldDropping => dropT >= 0f;
+        public Ui.CommsCard Comms => comms;
         public bool ExtractArrowShown => extractArrow.gameObject.activeSelf;
         public float ComboDrainFill => comboDrain.fillAmount;
         public bool ComboStillShown => comboStill.gameObject.activeSelf;
@@ -140,6 +146,8 @@ namespace Hardlight.Runtime
             holdRing = Img(crosshair, "Hold", ringPlain, PInk.Cyan, Vector2.zero, new Vector2(190, 190), new Vector2(0.5f, 0.5f));
             holdRing.type = Image.Type.Filled; holdRing.fillMethod = Image.FillMethod.Radial360; holdRing.fillOrigin = (int)Image.Origin360.Top; holdRing.fillClockwise = true;
             holdRing.gameObject.SetActive(false); holdTrack.gameObject.SetActive(false);
+            holdLabel = Label(crosshair, ExtractHud.HoldPrompt, shout, 40, PInk.Cyan, new Vector2(0, 128), 3f); holdLabel.rectTransform.sizeDelta = new Vector2(320, 56);
+            holdLabel.gameObject.SetActive(false);
             timing = Img(crosshair, "Timing", ringPlain, PInk.Pink, Vector2.zero, new Vector2(120, 120), new Vector2(0.5f, 0.5f));
             grade = Label(crosshair, "PERFECT!", shout, 72, PInk.Pink, new Vector2(0, -120), 4f);
             grade.rectTransform.localRotation = Quaternion.Euler(0, 0, -6);
@@ -174,6 +182,17 @@ namespace Hardlight.Runtime
               pingFill = Img(tr.rectTransform, "Fill", fill, PInk.Cyan, Vector2.zero, Vector2.zero, new Vector2(0, 0));
               var f = pingFill.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = f.offsetMax = Vector2.zero; pingFill.type = Image.Type.Filled; pingFill.fillMethod = Image.FillMethod.Horizontal; }
             Partner = Ui.PartnerCard.Create(combatRoot);
+            { // crew comms (Ui.Comms): top left under the pilot panel, never over the crosshair
+                var cc = Img(combatRoot, "Comms", panel, paper, Ui.CommsCard.At, new Vector2(Ui.CommsCard.Width, Ui.CommsCard.Height), new Vector2(0, 1));
+                var tag = Img(cc.rectTransform, "Tag", null, PInk.Pink, new Vector2(14, 0), new Vector2(118, 40), new Vector2(0, 0.5f));
+                Label(tag.rectTransform, Ui.CommsLines.Tag, shout, 28, Color.white, Vector2.zero, 0f).rectTransform.sizeDelta = new Vector2(118, 40);
+                var ct = Label(cc.rectTransform, "", letter, 32, PInk.Ink0, new Vector2(70, 0), 0f);
+                ct.rectTransform.sizeDelta = new Vector2(Ui.CommsCard.Width - 170f, Ui.CommsCard.Height - 8f); ct.alignment = TextAnchor.MiddleLeft;
+                ct.horizontalOverflow = HorizontalWrapMode.Wrap; ct.supportRichText = true;
+                var cur = Img(cc.rectTransform, "Cursor", null, PInk.Pink, new Vector2(-20, 16), new Vector2(14, 22), new Vector2(1, 0));
+                cur.gameObject.SetActive(false);
+                comms = new Ui.CommsCard(cc.rectTransform, ct, cur);
+            }
             comboRoot = Node(combatRoot, "Combo");
             comboRoot.anchorMin = comboRoot.anchorMax = new Vector2(1, 1); comboRoot.anchoredPosition = new Vector2(-150, -90);
             Label(comboRoot, "COMBO", shout, 60, Color.white, new Vector2(0, 30), 4f);
@@ -280,6 +299,12 @@ namespace Hardlight.Runtime
         public void OnEvent(in HlEvent e, bool noGrade = false)
         {
             // a partner's own feedback (their heavy grade, refusals, overheat, combo, casts) never prints on my HUD (kr0, 2026-11-07)
+            comms?.Feed(e, Feel.FeelSettings.Reduced);                     // the crew's comms: before the partner filter
+            switch (holdVoice.Note(e, localIdx))
+            {
+                case Feel.UplinkBeat.Drop: dropFrom = Mathf.Max(dropFrom, holdVoice.DropFrom); dropT = 0f; dropShake = 1f; break;   // the let-go: the fill drains, the ring shakes
+                case Feel.UplinkBeat.Lock: dropT = -1f; break;
+            }
             if (PilotScope.IsOther(e, localIdx) || (e.Type == HlEv.TickBoom && PilotScope.IsOtherB(e, localIdx))) return;
             tips?.Feed(e);
             switch (e.Type)
@@ -387,13 +412,25 @@ namespace Hardlight.Runtime
             }
             // the hold ring: round the crosshair while the local mech is in the zone before the boss; fills with its own ActivateT; a white flash as the boss comes
             holdFlash = Mathf.MoveTowards(holdFlash, 0, 3f * dt);
-            bool hold = street && (ExtractHud.HoldShown(r, m) || holdFlash > 0f);
-            if (holdRing.gameObject.activeSelf != hold) { holdRing.gameObject.SetActive(hold); holdTrack.gameObject.SetActive(hold); }
+            // the let-go: the fill drains from where it was over UplinkFeel.DropTime in pink, the ring shakes a little (still with reduced effects)
+            if (dropT >= 0f) { dropT += dt; if (dropT >= Feel.UplinkFeel.DropTime) { dropT = -1f; dropFrom = 0f; } }
+            if (m.ActivateT > 0f) { dropT = -1f; dropFrom = 0f; }                  // held again: the live fill takes over
+            dropShake = Mathf.MoveTowards(dropShake, 0f, 4f * dt);
+            bool hold = street && (ExtractHud.HoldShown(r, m) || holdFlash > 0f || dropT >= 0f);
+            if (holdRing.gameObject.activeSelf != hold) { holdRing.gameObject.SetActive(hold); holdTrack.gameObject.SetActive(hold); holdLabel.gameObject.SetActive(hold); }
             if (hold)
             {
-                holdRing.fillAmount = holdFlash > 0f ? 1f : ExtractHud.HoldFill(m, r.Rules, alpha * FixedClock.Dt);
-                holdRing.color = Color.Lerp(m.ActivateT > 0 ? PInk.Cyan : PInk.Hex("a39d93"), Color.white, holdFlash);
-                holdRing.rectTransform.localScale = Vector3.one * (1f + (calm ? 0f : 0.15f) * holdFlash);
+                float live = ExtractHud.HoldFill(m, r.Rules, alpha * FixedClock.Dt);
+                bool dropping = dropT >= 0f && live <= 0f;
+                holdRing.fillAmount = holdFlash > 0f ? 1f : dropping ? Feel.UplinkFeel.DropFill(dropFrom, dropT) : live;
+                holdRing.color = Color.Lerp(dropping ? PInk.Pink : m.ActivateT > 0 ? PInk.Cyan : PInk.Hex("a39d93"), Color.white, holdFlash);
+                // anticipation: the ring swells a little as the hold fills, then pops on the lock-in
+                holdRing.rectTransform.localScale = Vector3.one * (1f + (calm ? 0f : 0.06f * live + 0.15f * holdFlash));
+                string lbl = ExtractHud.HoldLabel(holdFlash > 0f);
+                if (!ReferenceEquals(holdLabel.text, lbl)) holdLabel.text = lbl;
+                holdLabel.color = holdFlash > 0f ? Color.white : dropping ? PInk.Pink : PInk.Cyan;
+                float shake = calm ? 0f : 10f * dropShake * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI * 9f);   // a short side-to-side no, 9 Hz for under 0.25 s
+                holdLabel.rectTransform.anchoredPosition = new Vector2(shake, 128f);
             }
             // the edge arrow: toward the point while it waits or charges and I am outside it; pinned to the screen edge off screen, over it on screen
             bool arrow = street && ExtractHud.ArrowShown(r, m);
@@ -573,6 +610,7 @@ namespace Hardlight.Runtime
                 }
             }
             TickTips(r, m, idx, cam, TipDt >= 0 ? TipDt : dt);
+            if (comms.Tick(r, m, TipDt >= 0 ? TipDt : dt, Feel.FeelSettings.Reduced)) Feel.UiSfx.Play(Feel.Sfx.CommsClick);
             float bwv0 = m.Bw.Value;
             { // the R chip: Trace, ready when the meter covers it and the cooldown is over
                 float cost = Bandwidth.Cost(Power.Trace, m.Loadout.NetMkOf((int)Power.Trace), m.Stats.Uplink); bool okBw = bwv0 + 1e-4f >= cost, okCd = m.PingCd <= 0, ready = okBw && okCd;
@@ -860,7 +898,7 @@ namespace Hardlight.Runtime
     // What the HUD says about the extraction point (GDD-D101) and the still combo (GDD-D97). Pure: reads the raid, the tests call it directly.
     public static class ExtractHud
     {
-        public const string HoldText = "E · ACTIVATE UPLINK", PausedText = "PAUSED · NOBODY IN THE ZONE", StillText = "STILL · DRAINS x2";
+        public const string HoldText = "HOLD E · ACTIVATE UPLINK", HoldPrompt = "HOLD E", LockedPrompt = "LOCKED IN", PausedText = "PAUSED · NOBODY IN THE ZONE", StillText = "STILL · DRAINS x2";
 
         public static int Living(Raid r) { int n = 0; foreach (var q in r.Mechs) if (!q.Dead) n++; return n; }
 
@@ -891,7 +929,7 @@ namespace Hardlight.Runtime
 
         public static bool Paused(Raid r) => r.Phase == ExtractPhase.Charge && r.InsideCount() == 0;
 
-        /// The strip: the distance to the uplink terminal while it waits, E · ACTIVATE UPLINK in its reach (GDD-D103), the charge while it runs;
+        /// The strip: the distance to the uplink terminal while it waits, HOLD E · ACTIVATE UPLINK in its reach (GDD-D103), the charge while it runs;
         /// null when it has nothing to say.
         public static string Strip(Raid r, Mech m)
         {
@@ -920,6 +958,9 @@ namespace Hardlight.Runtime
 
         /// The hold ring and the prompt: before the activation, while the local mech is in the terminal's reach (GDD-D103).
         public static bool HoldShown(Raid r, Mech m) => r.Phase == ExtractPhase.Approach && !m.Dead && r.InReach(m);
+
+        /// The prompt over the hold ring: HOLD E (never PRESS: the terminal wants a 2 s hold), LOCKED IN for the lock-in flash.
+        public static string HoldLabel(bool locked) => locked ? LockedPrompt : HoldPrompt;
 
         /// The hold ring's fill: the mech's own ActivateT over the hold, carried on by the render time while it is held.
         public static float HoldFill(Mech m, RulesProfile rules, float renderSeconds) =>

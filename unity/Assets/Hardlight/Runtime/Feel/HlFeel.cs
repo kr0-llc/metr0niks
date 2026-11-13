@@ -37,6 +37,9 @@ namespace Hardlight.Runtime.Feel
         readonly ChargeVoice chargeVoice = new ChargeVoice();         // the extraction charge: one stutter when the zone empties
         AudioSource drone;                                            // the charge drone (GDD-D101): a loop pitched by the percent, stuttering while paused
         public AudioSource Drone => drone;
+        readonly UplinkVoice uplink = new UplinkVoice();              // the uplink hold: one lock-in per activation (UplinkFeel)
+        AudioSource holdTone;                                         // the hold tone: a loop while the local pilot holds E, pitched with the fill
+        public AudioSource HoldTone => holdTone;
         Raid seenRaid;
 
         // hit-stop hold
@@ -74,6 +77,10 @@ namespace Hardlight.Runtime.Feel
             drone.transform.SetParent(transform, false);
             drone.playOnAwake = false; drone.loop = true; drone.spatialBlend = 0f; drone.dopplerLevel = 0;
             drone.clip = HlSynth.Build(Sfx.ChargeDrone);
+            holdTone = new GameObject("hold tone").AddComponent<AudioSource>();
+            holdTone.transform.SetParent(transform, false);
+            holdTone.playOnAwake = false; holdTone.loop = true; holdTone.spatialBlend = 0f; holdTone.dopplerLevel = 0;
+            holdTone.clip = HlSynth.Build(Sfx.HoldTone);
             Dressing.Trampled += p => { Bursts.Emit(Burst.Dust, p, 6, Vector3.zero, 1f); Bursts.Emit(Burst.Chips, p + Vector3.up * 0.5f, 5, Vector3.down); };
         }
 
@@ -115,6 +122,7 @@ namespace Hardlight.Runtime.Feel
             Tells.OnSim(e);
             Creak.OnSim(e);
             if (chargeVoice.Note(e)) Audio.Play(Sfx.ChargeStutter, 0.55f, 1f, null);   // the zone just emptied: the drone skips
+            if (uplink.Note(e, Local) == UplinkBeat.Lock) { Audio.Play(Sfx.UplinkLock, UplinkFeel.LockVolume, 1f, null); if (holdTone.isPlaying) holdTone.Stop(); }   // the crisp lock-in over the thud
             if (RosterExtras.HoldsFrame(e.Type)) HitStop(cue.HitStop, e.A);          // the shield plate shattering, the boss's slam and fall: a held beat (capped like the rest)
             Vector3 at = Where(e, raid, Local);
             Vector3 focus = runner.Chase != null ? runner.Chase.Pivot : at;
@@ -314,7 +322,7 @@ namespace Hardlight.Runtime.Feel
             if (runner.Raid != seenRaid)
             {
                 seenRaid = runner.Raid;
-                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); knocks.Clear(); Audio.StopHum(); tellVoices.Clear(); Audio.StopAll(Sfx.SniperLaser); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); Creak.Clear(); Tandem.Clear(); chargeVoice.Clear(); if (drone.isPlaying) drone.Stop(); holdT = 0; easeT = 0; RestoreMech();
+                Bursts.Clear(); CameraFx.Clear(); Hud.Clear(); knocks.Clear(); Audio.StopHum(); tellVoices.Clear(); Audio.StopAll(Sfx.SniperLaser); Power.Clear(); Blackout.Clear(); Off.Clear(); Dash.Clear(); Creak.Clear(); Tandem.Clear(); chargeVoice.Clear(); uplink.Clear(); if (drone.isPlaying) drone.Stop(); if (holdTone.isPlaying) holdTone.Stop(); holdT = 0; easeT = 0; RestoreMech();
                 Dressing.Build(runner.Raid.District, runner.Seed);
                 if (runner.Chase != null) runner.Chase.Pitch = HlLook.StartPitch;
             }
@@ -362,6 +370,16 @@ namespace Hardlight.Runtime.Feel
                 if (!drone.isPlaying) drone.Play();
             }
             else if (drone.isPlaying) drone.Stop();
+            // the hold tone: while my E hold counts, climbing with the fill; a let-go cuts it (HoldLost's down-blip plays from the cue map)
+            var me = raid.Mechs.Count > Local ? raid.Mechs[Local] : null;
+            bool tone = UplinkFeel.ToneOn(raid, me) && !runner.Paused && !AudioGate.Muted;
+            if (tone)
+            {
+                holdTone.pitch = UplinkFeel.TonePitch(ExtractHud.HoldFill(me, raid.Rules, runner.Alpha * FixedClock.Dt)) * PowerFx.BreathPitch(Audio.Breath);
+                holdTone.volume = UplinkFeel.ToneVolume * Audio.Master;
+                if (!holdTone.isPlaying) holdTone.Play();
+            }
+            else if (holdTone.isPlaying) holdTone.Stop();
             if (runner.DistrictView != null) runner.DistrictView.TickExtract(raid, runner.Cam, Time.unscaledTime);
         }
 

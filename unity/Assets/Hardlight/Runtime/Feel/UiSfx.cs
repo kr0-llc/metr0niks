@@ -6,7 +6,7 @@ namespace Hardlight.Runtime.Feel
     // so the menus sound without the raid's HlAudio. 2D, quiet, and a hover never plays twice inside 60 ms.
     public static class UiSfx
     {
-        static AudioSource src; static AudioClip click, confirm, hover, tip;
+        static AudioSource src; static AudioClip click, confirm, hover, tip, comms;
         static float lastHover = -9;
         public static float Volume = 0.5f;
 
@@ -20,8 +20,8 @@ namespace Hardlight.Runtime.Feel
                 Object.DontDestroyOnLoad(go);
                 src = go.AddComponent<AudioSource>(); src.playOnAwake = false; src.spatialBlend = 0f;
             }
-            AudioClip c = s == Sfx.TipChime ? (tip ??= HlSynth.Build(s)) : s == Sfx.UiConfirm ? (confirm ??= HlSynth.Build(s)) : s == Sfx.UiHover ? (hover ??= HlSynth.Build(s)) : (click ??= HlSynth.Build(Sfx.UiClick));
-            src.PlayOneShot(c, s == Sfx.UiHover ? Volume * 0.4f : s == Sfx.TipChime ? Volume * 0.55f : Volume);
+            AudioClip c = s == Sfx.CommsClick ? (comms ??= HlSynth.Build(s)) : s == Sfx.TipChime ? (tip ??= HlSynth.Build(s)) : s == Sfx.UiConfirm ? (confirm ??= HlSynth.Build(s)) : s == Sfx.UiHover ? (hover ??= HlSynth.Build(s)) : (click ??= HlSynth.Build(Sfx.UiClick));
+            src.PlayOneShot(c, s == Sfx.UiHover ? Volume * 0.4f : s == Sfx.TipChime || s == Sfx.CommsClick ? Volume * 0.55f : Volume);
         }
     }
 }

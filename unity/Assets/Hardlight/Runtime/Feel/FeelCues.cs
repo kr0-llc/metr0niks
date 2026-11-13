@@ -34,6 +34,8 @@ namespace Hardlight.Runtime.Feel
         BeaconUp, HoldTick, HoldLost, ActivateThud, ChargeUp, ChargeDrone, ChargeStutter, ChargeChord,
         // co-op revive and Tandem (workstream G, GDD-D98): the two-pilot chord, the reboot of a revived mech, the short-wallet blip; appended so the earlier indices never move
         Tandem, ReviveUp, ReviveShort,
+        // the uplink hold juice (kr0 2026-11-13): the rising hold tone (a loop HlFeel pitches with the fill), the lock-in click and chime, the comms radio click; appended so the earlier indices never move
+        HoldTone, UplinkLock, CommsClick,
     }
 
     public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet, RedCharge }
