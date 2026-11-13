@@ -64,8 +64,72 @@ namespace Hardlight.Runtime
     // relative to its heading. If the district blocks the view it pulls in, never closer than MinDistance, and it
     // widens the lens under the transit deck. (Fading blockers instead of pulling in needs a dither in the ink
     // shader: the juicer's Shaders folder; see BOARD.md.)
+    /// A large enemy's body as the chase lens sees it: a vertical cylinder from Base up H metres, radius R (ship check QA-2).
+    public struct CamBlocker { public Vector3 Base; public float R, H; }
+
     public sealed class ChaseCamera : MonoBehaviour
     {
+        // Large enemies the lens keeps out of (the Juggernaut, Elites, Bulwarks): the runner fills these each frame (FillBlockers) from the sim.
+        // The lens pulls in in front of them, as it does for a wall, and never sits inside one (ship check QA-2: the camera inside the boss).
+        public readonly System.Collections.Generic.List<CamBlocker> Blockers = new System.Collections.Generic.List<CamBlocker>(8);
+        public const float BigR = 2.7f;          // an enemy at least this wide blocks the lens (a plain walker, 2.6, does not: it is short and many)
+        public const float BossMeshK = 1.35f;    // the Juggernaut's arms and shoulder plates stand out past its sim radius
+        public const float LensMin = 0.6f;       // the closest the lens comes to the pivot (3 m over the mech's head) when a wall or a boss is right behind
+        public const float LensPad = 0.6f;       // the gap the lens keeps in front of what it pulled in for
+
+        public static void FillBlockers(Raid r, System.Collections.Generic.List<CamBlocker> into)
+        {
+            into.Clear();
+            if (r == null) return;
+            foreach (var e in r.Enemies)
+            {
+                if (!e.Alive || e.R < BigR) continue;
+                float k = e.Kind == EnemyKind.Boss ? BossMeshK : 1.1f;
+                into.Add(new CamBlocker { Base = new Vector3(e.X, e.Y, e.Z), R = e.R * k, H = e.H });
+            }
+        }
+
+        /// The first hit of a ray (unit dir) with a blocker's cylinder within len: 0 when the origin is already inside it.
+        public static bool RayBlocker(Vector3 o, Vector3 dir, float len, in CamBlocker b, out float t)
+        {
+            t = float.MaxValue;
+            float y0 = b.Base.y, y1 = b.Base.y + b.H, ox = o.x - b.Base.x, oz = o.z - b.Base.z, rr = b.R * b.R;
+            bool inXZ = ox * ox + oz * oz <= rr;
+            if (inXZ && o.y >= y0 && o.y <= y1) { t = 0f; return true; }
+            float a = dir.x * dir.x + dir.z * dir.z;
+            if (!inXZ && a > 1e-6f)
+            {
+                float bq = 2f * (ox * dir.x + oz * dir.z), c = ox * ox + oz * oz - rr, disc = bq * bq - 4f * a * c;
+                if (disc >= 0f)
+                {
+                    float t0 = (-bq - Mathf.Sqrt(disc)) / (2f * a), y = o.y + dir.y * t0;
+                    if (t0 >= 0f && t0 <= len && y >= y0 && y <= y1) t = t0;
+                }
+            }
+            // the caps: a lens coming down onto the boss's head, or up under it
+            float cap = dir.y < -1e-6f && o.y > y1 ? (y1 - o.y) / dir.y : dir.y > 1e-6f && o.y < y0 ? (y0 - o.y) / dir.y : -1f;
+            if (cap >= 0f && cap <= len && cap < t)
+            {
+                float cx = ox + dir.x * cap, cz = oz + dir.z * cap;
+                if (cx * cx + cz * cz <= rr) t = cap;
+            }
+            return t <= len;
+        }
+
+        static bool InBlocker(Vector3 p, in CamBlocker b)
+        {
+            float dx = p.x - b.Base.x, dz = p.z - b.Base.z;
+            return dx * dx + dz * dz <= b.R * b.R && p.y >= b.Base.y && p.y <= b.Base.y + b.H;
+        }
+
+        /// The lens may not sit here: inside a district cell or inside a blocker.
+        public bool LensBlocked(Vector3 p, District d)
+        {
+            if (d != null && d.Solid(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y), Mathf.FloorToInt(p.z))) return true;
+            foreach (var b in Blockers) if (InBlocker(p, b)) return true;
+            return false;
+        }
+
         public Camera Cam;
         public float Yaw = 90f, Pitch = 12f;
         public float Distance = 21f, MinDistance = 10f, Height = 9.5f, Shoulder = 4.2f;
@@ -123,18 +187,30 @@ namespace Hardlight.Runtime
             // a fat ray: the centre and four rays 1.4 m around it, so the lens never sits in a wall face. The floor is HardMin (not the
             // view's MinDistance: a 15 m floor put the lens inside walls, QA 2026-11-03); blockers the lens clears still stipple out.
             var up = rot * Vector3.up;
+            // The side rays keep the HardMin floor (a corner beside the lens), but the centre ray does not: a wall within HardMin behind the
+            // pivot put the lens inside the wall (ship check QA-2), so the centre ray pulls the lens to LensMin if it has to.
             for (int k = 0; k < 5 && d != null; k++)
             {
                 var o = Pivot + (k == 1 ? right : k == 2 ? -right : k == 3 ? up : k == 4 ? -up : Vector3.zero) * 1.4f;
                 if (d.Ray(o.x, o.y, o.z, dir.x, dir.y, dir.z, len, out _, out _, out _, out float hit))
                 {
-                    target = Mathf.Min(target, Mathf.Max(HardMin, hit - 1.2f));
-                    hard = Mathf.Min(hard, Mathf.Max(HardMin, hit - 0.5f));
+                    float floor = k == 0 ? LensMin : HardMin;
+                    target = Mathf.Min(target, Mathf.Max(floor, hit - 1.2f));
+                    hard = Mathf.Min(hard, Mathf.Max(floor, hit - 0.5f));
                 }
             }
+            // a large enemy behind the mech: pull in in front of it, as for a wall (never inside the boss)
+            foreach (var b in Blockers)
+                if (RayBlocker(Pivot, dir, len, b, out float bt))
+                {
+                    float lim = Mathf.Max(LensMin, bt - LensPad);
+                    target = Mathf.Min(target, lim); hard = Mathf.Min(hard, lim);
+                }
             // out: eased; in: eased too, but never past the hard limit (so it cannot pop through a wall, and cannot sit inside one)
             dist = dist <= 0 ? target : target < dist ? Mathf.MoveTowards(dist, target, 70f * dt) : Mathf.MoveTowards(dist, target, 25f * dt);
             dist = Mathf.Min(dist, hard);
+            // the last word: a lens point inside a cell or a blocker (a grazing ray slipped past a corner) steps in until it is clear
+            for (int i = 0; i < 40 && dist > LensMin && LensBlocked(Pivot + dir * dist, d); i++) dist = Mathf.Max(LensMin, dist - 0.5f);
             fov = fov <= 0 ? vp.Fov : Mathf.MoveTowards(fov, under ? Mathf.Max(FovUnderDeck, vp.Fov) : vp.Fov, 20f * dt);
             var pos = Pivot + dir * dist;
             float shownFov = fov;
