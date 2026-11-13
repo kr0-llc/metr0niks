@@ -109,7 +109,8 @@ verdict=GO; [ "$fail" = 1 ] && verdict=NO-GO
 head="$(git -C "$repo" rev-parse --short HEAD)"
 sha="$(pj build 2>/dev/null | sed -E 's/.*\.//')"; [ -n "$sha" ] || sha="no player"
 if [ "$sha" != "$head" ]; then fail=1; verdict=NO-GO; notes+=("player: build $sha is not HEAD $head (stale --exe?)"); fi
-if [ -n "${HL_EXPECT_BUILD:-}" ] && [ "$(pj build)" != "$HL_EXPECT_BUILD" ]; then fail=1; verdict=NO-GO; notes+=("player: build $(pj build) is not the expected $HL_EXPECT_BUILD"); fi
+build_id() { local b="$1"; echo "${b##* }"; }   # the player writes "<version> <id>"; compare the id
+if [ -n "${HL_EXPECT_BUILD:-}" ] && [ "$(build_id "$(pj build)")" != "$HL_EXPECT_BUILD" ]; then fail=1; verdict=NO-GO; notes+=("player: build $(pj build) is not the expected $HL_EXPECT_BUILD"); fi
 {
   echo "# Preflight $verdict ($sha, $(date '+%Y-%m-%d %H:%M'))"; echo
   echo '| Check | Value | Max | Result |'; echo '| --- | --- | --- | --- |'

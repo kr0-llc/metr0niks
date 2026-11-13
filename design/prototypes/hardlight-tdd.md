@@ -210,6 +210,8 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 
 ## 11. Performance and build
 
+**Ubuntu.** The `.ps1` scripts have bash equivalents (`tools/playtest/build.sh`, `preflight.sh`, `smoke.sh`). The preflight runs the Linux player (`HardlightBuild.Linux`, Mono) of the same commit and build id as the Windows zip that gets pushed; `build.sh --push` refuses a dirty tree, passes one `-hlBuildId` to both builds and fails if the player reports another. The tick-3600 hash pin is per platform in `preflight-budgets.json` (`hash3600.windows`, `hash3600.linux`); the Linux pin starts empty and must be recorded once with `preflight.sh --record-hash` after a clean run. Automated players (`-autopilot`, `-hlpreflight`) are muted unless `-audio`.
+
 | Budget | Value | Source |
 | --- | --- | --- |
 | Frame average / p99 / worst | 16.7 ms / 33.4 ms / 250 ms after a 3 s warm-up | `tools/playtest/preflight-budgets.json` |
