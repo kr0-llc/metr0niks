@@ -2,7 +2,7 @@
 id: ASSET-046
 name: "Juggernaut 360 turnaround (from concept C)"
 category: enemy
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.government, enemy.juggernaut]
 target: reference
@@ -12,7 +12,7 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 100
 reference_images: [art/characters/tim-o/canon/turnaround-ink-v1.jpg, art/boards-hardlight/ink-enemies.jpg, art/characters/juggernaut/canon/concept-v1.jpg]
-canon: []
+canon: [art/characters/juggernaut/canon/turnaround-v1.jpg]
 tags: [ink, enemies, boss, juggernaut, turnaround]
 canon_tags: []
 updated: 2026-11-13
@@ -55,3 +55,6 @@ Critic on turn-r5: `feedback/synthetic/critic/2026-11-13-asset-046-047-r5.md` (r
 | Date | Run | Mark | kr0's words |
 | --- | --- | --- | --- |
 | 2026-11-13 | turn-r2 | fix | good job. i like the cartoonish deadpan face of r1/ASSET-046-turn-r2.jpg. The other image r1/ASSET-046-concept-r2's face is too serious and not round/cartoony enough. the biggest issue is the three quarter view is weird. the large arm is crossing in front the character awkwardly. this will cause problems with rendering down stream. make sure the QA/art critic agents know to check for natural posture and issues like this. |
+| 2026-11-13 | turn-r5-b | keep | (no note; Review Desk submission sub-20261113021647-751) |
+
+Canon: `art/characters/juggernaut/canon/turnaround-v1.jpg` (turn-r5-b). turn-r6 is the same sheet with the back emblem removed; mesh part references take the back from turn-r6.

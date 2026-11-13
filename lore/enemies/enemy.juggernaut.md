@@ -3,7 +3,7 @@ id: enemy.juggernaut
 type: enemy
 name: Juggernaut
 aliases: [the Juggernaut]
-status: proposed
+status: canon
 summary: "A State boss walker far bigger than Krew mechs, with chest weak points and a huge super-arm that blocks bullets and, in block mode, can ricochet them; it lands at the uplink node."
 relations:
   - { rel: serves, id: faction.government }

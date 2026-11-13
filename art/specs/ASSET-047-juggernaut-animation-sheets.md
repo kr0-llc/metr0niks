@@ -11,7 +11,7 @@ format: jpg
 tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 100
-reference_images: [art/drafts/ASSET-046/r5/ASSET-046-turn-r5-b.jpg, art/boards-hardlight/ink-enemies.jpg]
+reference_images: [art/characters/juggernaut/canon/turnaround-v1.jpg, art/boards-hardlight/ink-enemies.jpg]
 canon: []
 tags: [ink, enemies, boss, juggernaut, animation]
 canon_tags: []
