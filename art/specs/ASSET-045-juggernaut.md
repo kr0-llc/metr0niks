@@ -2,7 +2,7 @@
 id: ASSET-045
 name: "Juggernaut (boss) concept, turnaround, animation sheets and mesh"
 category: enemy
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.government, enemy.juggernaut, enemy.police-walker]
 target: concept
@@ -12,7 +12,7 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 100
 reference_images: [art/boards-hardlight/ink-enemies.jpg, art/characters/police-walker/canon/turnaround-v2.jpg, art/characters/tim-o/canon/turnaround-ink-v1.jpg]
-canon: []
+canon: [art/characters/juggernaut/canon/concept-v1.jpg]
 tags: [ink, enemies, boss, juggernaut, concept]
 canon_tags: []
 updated: 2026-11-12
@@ -42,11 +42,15 @@ Shared brief plus one design-details paragraph per direction: `art/prompts/ASSET
 | --- | --- | --- | --- | --- | --- |
 | r1-a | 2026-11-12 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_B6zJHRh1QZ3y6YdgPRYPMRmD | 21 | Brute. art/drafts/ASSET-045/r1/ASSET-045-r1-a.jpg. Critic fail: two equal huge arms; block view shows a loose slab, no arm; scale 2.2x. |
 | r1-b | 2026-11-12 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_qKkztzc7ExVQHSTARzeEbR8o | 21 | Siege fist. art/drafts/ASSET-045/r1/ASSET-045-r1-b.jpg. Critic pass, best: gorilla head, true knuckle-walk, clearest block; scale view only 1.4x; twin back stacks echo Tim-o's pack. |
-| r1-c | 2026-11-12 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_LTREmi2AiwvCNAGBKhwAKFny | 21 | Deadpan. art/drafts/ASSET-045/r1/ASSET-045-r1-c.jpg. Critic fail: drew a scale caption (text), skin-tone bald head, equal arms, scale 1.6x. |
+| r1-c | 2026-11-12 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_LTREmi2AiwvCNAGBKhwAKFny | 21 | Deadpan. art/characters/juggernaut/canon/concept-v1.jpg. Critic fail: drew a scale caption (text), skin-tone bald head, equal arms, scale 1.6x. |
 | r1-d | 2026-11-12 | Scenario model_google-gemini-3-1-flash (2K, 16:9) | asset_2upZz8hh8iwCFK6MDsp9qz9T | 21 | Demolition. art/drafts/ASSET-045/r1/ASSET-045-r1-d.jpg. Critic pass: best scale (2.8x); chest is bars not one core; arms near-equal; crane hints at demolition (postponed). |
 
 Critic: `feedback/synthetic/critic/2026-11-12-asset-045-r1.md` (rank B, D, A; drop C).
 
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-13 | r1-c | keep | i like the idea of the juggernaut showing off the cyborg human underneath. i still think the super arm could be bigger. |
+
+Next: turnaround and concept refresh in `art/specs/ASSET-046-juggernaut-turnaround.md`.
