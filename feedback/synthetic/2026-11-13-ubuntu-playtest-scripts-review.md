@@ -43,3 +43,21 @@ Fix items 1, 2 and 3 and make item 4 fail closed. Items 1 and 5 decide whether t
 
 ## Verdict: FAIL (round 2 of 3)
 Fix N1 first (it makes the script do nothing), then the clean-tree check and `HL_EXPECT_BUILD` export. Mute, hash pin and fail-closed metrics are accepted. Do not push to itch until a full `build.sh --only win --push ...` has been read through once more.
+
+# Round 3 (6e169a9e) - 2026-11-13 (last round)
+Ran the dry-run and the refusal cases myself (no Unity, no build); `npm test` passes (includes the new truncation test).
+
+## Results
+- **N1 (build.sh gutted): PASS.** Unity builds, DontShip strip, READ ME, zip, smoke, preflight and butler are all back. The order is right: guards, builds, preflight, push last. `-hlBuildId` carries the single `buildId` to both builds.
+- **Refusals: PASS.** `--dev --push` exit 2; `--only linux --push` exit 2; empty channel `a/b:` exit 2; `ab` (no USER/GAME) exit 2. All fire before any Unity command.
+- **Dry-run of the lead's command: PASS as a plan.** Windows build, Linux build, `HL_EXPECT_BUILD=2026-11-13.6e169a9e` preflight, then `butler push .../Hardlight-Win64 kr0nies/metr0niks:windows-hardlight --userversion <stamp>-<sha>`. Channel parsing is correct (`:windows-hardlight` kept). The dry run shows the dirty-tree refusal, which a real run would hit now (ProjectSettings and three Settings assets modified, `unity/.vscode` untracked). Commit or discard them before pushing for real.
+- Clean-tree check (excluding `unity/Builds`): PASS, with the caveat above.
+- Mute, hash pin, fail-closed metrics, stale-exe check: unchanged from Round 2, accepted. `-autopilot` doc note added in HlNetBoot/TESTERS.
+
+## One must-fix left (fails closed, but blocks every push)
+**R3-1. `HL_EXPECT_BUILD` can never match.** preflight.sh line 112 compares `$(pj build)` with `$HL_EXPECT_BUILD` by equality. The player writes `rep.build = Application.version + " " + HlBuild id` (HlPreflightProbe.cs:130), and `bundleVersion` is `0.1.0`, so `pj build` is `0.1.0 2026-11-13.<sha>` while the script passes `2026-11-13.<sha>`. Every real `--push` would end in "Preflight NO-GO". Fix: compare the id part only: `[ "${b##* }" != "$HL_EXPECT_BUILD" ]` with `b="$(pj build)"`. If the id is missing (Resources has no HlBuild, so it reads "editor"), that also fails, which is right. A tiny node/bash test with a fake player.json would pin this; npm test does not cover it.
+
+Should-fix still open (not blocking): llvmpipe frame rows under xvfb (run with the real DISPLAY or the first Linux preflight may NO-GO on frame time); TDD section 11 note on the Linux stand-in; first preflight is NO-GO until `--record-hash` writes the linux pin (a deliberate FAIL). Do the pin run before the first push.
+
+## Final verdict: FAIL, one line from PASS
+Fix R3-1 and the script is safe to run for real once butler is installed, the tree is clean and the linux pin is recorded. Review rounds are used up; if R3-1 is fixed by the implementer without a further review, list it under Open questions on BOARD.md for kr0.
