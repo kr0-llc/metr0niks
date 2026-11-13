@@ -8,7 +8,7 @@ namespace Hardlight.Sim
     public enum RaidState : byte { Playing, Extracted, Lost }
     // Drone and Walker are the riot drone and the police walker; the rest of the roster (GDD-D66) is appended so the earlier numbers never move.
     public enum EnemyKind : byte { Drone, Walker, Sniper, Tick, Bulwark, Boss }
-    public enum EState : byte { Hunt, Tell, Charge, Recover, Jump, Slam, Roar }
+    public enum EState : byte { Hunt, Tell, Charge, Recover, Jump, Slam, Roar, Block }   // Block appended (GDD-D105): never renumber
     public enum HitKind : byte { Light, Heavy, Collapse, Impact }
 
     public sealed class Mech
@@ -81,6 +81,15 @@ namespace Hardlight.Sim
         public float Shield;                              // Bulwark: seconds the shield stays broken (0 = up)
         public int Phase, Owner;                          // boss: 1..3; tick: the boss that called it (0 none)
         public float Weak, Swarm;                         // boss: seconds its weak points stay open; seconds to the next tick swarm
+        // boss (GDD-D105): seconds to its next shield block; blocks started; the shield is up (past the tell); this block reflects shots.
+        // Hashed only for the boss, so other roster hashes do not move. State Block with T the tell or hold seconds left.
+        public float BlockCd; public int Blocks; public bool Guard, Ricochet;
+        /// <summary>GDD-D105 view hook: the Juggernaut holds its shield up (past the tell): front hits are stopped.</summary>
+        public bool Blocking => Kind == EnemyKind.Boss && State == EState.Block && Guard;
+        /// <summary>GDD-D105 view hook: the plates are spreading (the block's tell).</summary>
+        public bool BlockTelling => Kind == EnemyKind.Boss && State == EState.Block && !Guard;
+        /// <summary>GDD-D105 view hook: the chest core is open (after a block drops, or after a slam): hits count double, armour ignored.</summary>
+        public bool CoreOpen => Kind == EnemyKind.Boss && Weak > 0;
         public bool Armored => Kind == EnemyKind.Walker || Kind == EnemyKind.Bulwark || Kind == EnemyKind.Boss;
         public float CentreY => Kind == EnemyKind.Drone ? Y : Y + H * 0.5f;
         public bool Roster => Kind >= EnemyKind.Sniper;
@@ -91,7 +100,7 @@ namespace Hardlight.Sim
     // The Elite's salvage crate: sits where it fell until a mech that lacks an item takes it; the item is picked then, for the taker (RaidItems.updateCrates).
     public sealed class Crate { public int Id; public float X, Y, Z; }
 
-    public struct Orb { public float X, Y, Z, Vx, Vy, Vz, Life, Dmg; public int From; }
+    public struct Orb { public float X, Y, Z, Vx, Vy, Vz, Life, Dmg; public int From; public bool Red; }   // Red: a Juggernaut ricochet bolt (GDD-D105), else a drone orb
     // A scrap cube. Worth: what it banks. Source: a RaidStats.Src.
     public struct ScrapCube { public float X, Y, Z, Vx, Vy, Vz; public bool Settled; public int Worth; public byte Source; }
 
@@ -943,9 +952,10 @@ namespace Hardlight.Sim
                 if (e.PerfBy >= 0) { h.U(0x7A4D); h.U((ulong)e.PerfBy); h.U((ulong)e.PerfTick); h.B(e.Chained); }
                 if (e.Off > 0 || e.OffFall) { h.U(0x0FF); h.F(e.Off); h.B(e.OffFall); }
                 if (e.Roster) { h.U(0x4A5); h.U((ulong)(e.Perch + 1)); h.F(e.Ax); h.F(e.Ay); h.F(e.Az); h.F(e.JumpIn); h.F(e.FallFrom); h.F(e.Aux); h.F(e.Retry); h.U((ulong)(e.Latch + 1)); h.F(e.Shield); h.U((ulong)e.Phase); h.U((ulong)e.Owner); h.F(e.Weak); h.F(e.Swarm); h.F(e.Crouch); h.F(e.FinX); h.F(e.FinY); h.F(e.FinZ); }
+                if (e.Kind == EnemyKind.Boss) { h.U(0xB10C); h.F(e.BlockCd); h.U((ulong)e.Blocks); h.B(e.Guard); h.B(e.Ricochet); }
             }
             if (packLeft > 0) { h.U(0x7AC); h.U((ulong)packLeft); h.F(packX); h.F(packZ); }
-            foreach (var o in Orbs) { h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.Vx); h.F(o.Vy); h.F(o.Vz); h.F(o.Life); h.F(o.Dmg); }
+            foreach (var o in Orbs) { h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.Vx); h.F(o.Vy); h.F(o.Vz); h.F(o.Life); h.F(o.Dmg); if (o.Red) h.U(0x8ED); }
             foreach (var s in Scraps) { h.F(s.X); h.F(s.Y); h.F(s.Z); h.F(s.Vx); h.F(s.Vy); h.F(s.Vz); h.B(s.Settled); h.U((ulong)s.Worth); h.U((ulong)s.Source); }
             if (Shells.Count > 0) { h.U((ulong)Shells.Count); foreach (var sh in Shells) { h.F(sh.X); h.F(sh.Y); h.F(sh.Z); h.F(sh.T); h.U((ulong)sh.By); h.U((ulong)sh.Idx); } }
             if (Crates.Count > 0) { h.U((ulong)Crates.Count); foreach (var cr in Crates) { h.U((ulong)cr.Id); h.F(cr.X); h.F(cr.Y); h.F(cr.Z); } }

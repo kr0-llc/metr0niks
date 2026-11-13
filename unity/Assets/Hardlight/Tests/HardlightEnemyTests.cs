@@ -439,7 +439,7 @@ namespace Hardlight.Tests
         static Enemy BossAt(Raid r, out Mech m, float dist = 30f)
         {
             m = Plaza(r); Raid.Forward(m.Aim, out float fx, out float fz);
-            var b = Put(r, EnemyKind.Boss, m.X + fx * dist, m.Z + fz * dist); b.Phase = 1; b.Aux = 999; b.Swarm = 999;
+            var b = Put(r, EnemyKind.Boss, m.X + fx * dist, m.Z + fz * dist); b.Phase = 1; b.Aux = 999; b.Swarm = 999; b.BlockCd = 999;   // no shield block (GDD-D105) unless a test asks
             return b;
         }
 
@@ -478,7 +478,7 @@ namespace Hardlight.Tests
             Chunk cap = null; foreach (var c in r.District.Chunks) if (c.Kind == ChunkKind.Cap) { cap = c; break; }
             var pil = r.District.Chunks[cap.Holds[0]];
             m.X = pil.CentreX - 14f; m.Z = pil.CentreZ; m.Y = r.FloorAt(m.X, m.Z, HlTune.MechRadius, 40);
-            var b = Put(r, EnemyKind.Boss, pil.CentreX - 22f, pil.CentreZ); b.Phase = 2; b.Aux = 0; b.Swarm = 999; b.Hp = b.MaxHp * 0.6f;
+            var b = Put(r, EnemyKind.Boss, pil.CentreX - 22f, pil.CentreZ); b.Phase = 2; b.Aux = 0; b.Swarm = 999; b.BlockCd = 999; b.Hp = b.MaxHp * 0.6f;
             bool tell = false, slam = false, creaked = false, fell = false;
             for (int i = 0; i < 360 && !slam; i++)
             {

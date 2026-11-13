@@ -273,26 +273,51 @@ namespace Hardlight.Tests
             m.Dead = true; Assert.IsFalse(r.InReach(m), "a dead mech reaches nothing");
         }
 
-        [Test]
-        public void Wave5sElite_LandsOnThePoint()
+        // GDD-D105: wave 5's boss slot (the boss, or the Elite below level 5) never lands on the terminal: LandFromNode out on the side away from
+        // the activating mech, inside the full zone, LandMechClear from every living mech (seeds 1 to 5, the activator 3 m off the terminal).
+        static void AssertPointLanding(Raid r, HlEvent drop, float ax, float az, int seed)
         {
-            var r = AtApproach(); ToPoint(r, 0);
-            var ev = Run(r, 2 * Hz + 30, use: true);
-            var elite = ev.Find(e => e.ev.Type == HlEv.EnemySpawn && e.ev.V == 1).ev;
-            int n = r.pointNode();
-            Assert.AreEqual(HlEv.EnemySpawn, elite.Type, "an Elite dropped");
-            Assert.AreEqual(r.Nav.NX[n], elite.X); Assert.AreEqual(r.Nav.NZ[n], elite.Z);
+            float dx = drop.X - r.ExtractX, dz = drop.Z - r.ExtractZ, d = (float)Math.Sqrt(dx * dx + dz * dz);
+            Assert.That(d, Is.InRange(HlRoster.LandNodeClear, HlTune.ZoneRadius), $"seed {seed}: {d:0.0} m from the terminal, inside the zone, never on it");
+            Assert.AreEqual(HlRoster.LandFromNode, d, 6f, $"seed {seed}: about LandFromNode out (the nearest clear floor to that spot)");
+            Assert.Greater(dx * (r.ExtractX - ax) + dz * (r.ExtractZ - az), 0f, $"seed {seed}: on the side away from the activator");
+            foreach (var q in r.Mechs)
+                if (!q.Dead) Assert.GreaterOrEqual(Math.Sqrt((q.X - drop.X) * (q.X - drop.X) + (q.Z - drop.Z) * (q.Z - drop.Z)), HlRoster.LandMechClear - 0.01f, $"seed {seed}: clear of every mech");
         }
 
         [Test]
-        public void Wave5sBoss_LandsOnThePoint()
+        public void Wave5sElite_LandsByTheTerminal_AwayFromTheActivator([Values(1, 2, 3, 4, 5)] int seed)
         {
-            var r = AtApproach(1, 5); ToPoint(r, 0);
+            var r = AtApproach(1, 1, seed); ToPoint(r, 0, -3f);
+            float ax = r.Mechs[0].X, az = r.Mechs[0].Z;
+            var ev = Run(r, 2 * Hz + 30, use: true);
+            var elite = ev.Find(e => e.ev.Type == HlEv.EnemySpawn && e.ev.V == 1).ev;
+            Assert.AreEqual(HlEv.EnemySpawn, elite.Type, "an Elite dropped");
+            AssertPointLanding(r, elite, ax, az, seed);
+        }
+
+        [Test]
+        public void Wave5sBoss_LandsByTheTerminal_AwayFromTheActivator([Values(1, 2, 3, 4, 5)] int seed)
+        {
+            var r = AtApproach(1, 5, seed); ToPoint(r, 0, -3f);
+            float ax = r.Mechs[0].X, az = r.Mechs[0].Z;
             var ev = Run(r, 2 * Hz + 30, use: true);
             var boss = ev.Find(e => e.ev.Type == HlEv.EnemySpawn && e.ev.B == (int)EnemyKind.Boss).ev;
-            int n = r.pointNode();
             Assert.AreEqual(HlEv.EnemySpawn, boss.Type, "the boss dropped");
-            Assert.AreEqual(r.Nav.NX[n], boss.X); Assert.AreEqual(r.Nav.NZ[n], boss.Z);
+            AssertPointLanding(r, boss, ax, az, seed);
+        }
+
+        // Co-op: the landing keeps LandMechClear from the partner too, even one standing where the boss would land.
+        [Test]
+        public void Wave5sBoss_LandsClearOfThePartnerToo()
+        {
+            var r = AtApproach(2, 5); ToPoint(r, 0, -3f);
+            r.DevTeleport(r.Mechs[1], r.ExtractX + HlRoster.LandFromNode, r.ExtractZ);   // where the boss would land
+            var ev = Run(r, 2 * Hz + 30, use: true);
+            var boss = ev.Find(e => e.ev.Type == HlEv.EnemySpawn && e.ev.B == (int)EnemyKind.Boss).ev;
+            Assert.AreEqual(HlEv.EnemySpawn, boss.Type, "the boss dropped");
+            foreach (var q in r.Mechs)
+                Assert.GreaterOrEqual(Math.Sqrt((q.X - boss.X) * (q.X - boss.X) + (q.Z - boss.Z) * (q.Z - boss.Z)), HlRoster.LandMechClear - 0.01f);
         }
 
         // GDD-D103: the rest of wave 5 lands 45 to 90 m around the terminal: 15 m past the full zone, never in it (seeds 1 to 5).
@@ -367,7 +392,7 @@ namespace Hardlight.Tests
             int at = r.pickTrickle(); Assert.GreaterOrEqual(FromTerminal(r, at), HlTune.AroundLo - 0.01f, "a mech on the terminal: around it, outside the zone");
         }
 
-        // Wave 5's boss (or Elite) lands on the terminal, where the activator stands: its drop deals no landing hit (review round 1, item 4).
+        // Wave 5's boss (or Elite) lands by the terminal (GDD-D105; on it before): its first drop deals no landing hit (review round 1, item 4).
         [Test]
         public void Wave5sBossDrop_DoesNotHitTheActivator([Values(1, 5)] int level)
         {
@@ -382,7 +407,7 @@ namespace Hardlight.Tests
             Assert.IsTrue(landed, "the boss slot landed");
             var b = r.Enemies.Find(e => e.Id == r.ChargeBossId);
             Assert.IsTrue(b.Armored);
-            Assert.Less(Math.Sqrt((m.X - b.X) * (m.X - b.X) + (m.Z - b.Z) * (m.Z - b.Z)), b.R + r.Move.MechRadius, "it came down on the pilot");
+            Assert.GreaterOrEqual(Math.Sqrt((m.X - b.X) * (m.X - b.X) + (m.Z - b.Z) * (m.Z - b.Z)), HlRoster.LandMechClear - 0.01f, "GDD-D105: it came down clear of the pilot");
             Assert.AreEqual(armour, m.Armor, "no landing hit");
         }
 

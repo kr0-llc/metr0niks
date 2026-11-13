@@ -9,11 +9,12 @@ namespace Hardlight.Runtime
     // hazard bands and a slam fist, all in government red. Its three phases read from the vents on its flanks: dim red in phase 1,
     // amber in phase 2 (it can slam), white-hot and shaking in phase 3 (it calls ticks). The weak point is a chest core behind two hatch
     // doors: shut until a slam, then the doors slide apart and the core blazes amber-white for as long as the sim's Weak lasts, and a
-    // hit anywhere counts double. During the slam's tell the fist rises and a red line runs to the pillar it will tear out. Read from the sim's Enemy.
+    // hit anywhere counts double. GDD-D105: the block's shield plates (placeholder) spread in front of the core; the core also opens when a block drops. During the slam's tell the fist rises and a red line runs to the pillar it will tear out. Read from the sim's Enemy.
     public sealed class BossView : MonoBehaviour
     {
-        EnemyView host; Transform core, doorL, doorR, arm, rootShake; GameObject[] vents = new GameObject[3]; LineRenderer slamLine, slamRing;
-        float open, raise; int lastPhase;
+        EnemyView host; Transform core, doorL, doorR, arm, rootShake, shield; GameObject[] vents = new GameObject[3]; LineRenderer slamLine, slamRing;
+        GameObject platesPlain, platesHot;   // GDD-D105 placeholder: the super-arm's shield plates, dark for a plain block, glowing red for a ricochet block
+        float open, raise, spread; int lastPhase;
         float prevOff, offAge = -1f;         // Blackout: a boss shuts off for 3 s and shrugs it: a quick shudder and a flash at the start (GF-2)
 
         public static BossView Attach(EnemyView host, Enemy e)
@@ -57,6 +58,19 @@ namespace Hardlight.Runtime
             PInk.Cyl(arm, new Vector3(0, -h * 0.17f, 0), 1.3f, h * 0.34f, deep);
             PInk.Ball(arm, new Vector3(0, -h * 0.36f, 0), Vector3.one * 2.3f, red);
             PInk.Box(arm, new Vector3(0, -h * 0.4f, 0.4f), new Vector3(1.6f, 0.3f, 1.6f), haz);
+            // GDD-D105 placeholder (the art thread makes the real model): three plates in front of the chest that spread on the block's tell
+            // and cover the core while the block holds; the ricochet set glows red. Read from Enemy.BlockTelling, Blocking and Ricochet.
+            shield = PInk.Pivot(rootShake, "block shield", new Vector3(r * 0.35f, h * 0.58f, r * 1.3f));
+            platesPlain = new GameObject("plates plain"); platesPlain.transform.SetParent(shield, false);
+            platesHot = new GameObject("plates ricochet"); platesHot.transform.SetParent(shield, false);
+            var hot = host.RM(RosterLook.Laser, true);
+            for (int k = -1; k <= 1; k++)
+            {
+                var pos = new Vector3(k * r * 0.62f, 0, -Mathf.Abs(k) * 0.5f); var size = new Vector3(r * 0.7f, h * 0.42f, 0.45f); var rot = new Vector3(0, -k * 20f, 0);
+                PInk.Box(platesPlain.transform, pos, size, deep, rot);
+                PInk.Box(platesHot.transform, pos, size, hot, rot);
+            }
+            shield.gameObject.SetActive(false);
             slamLine = RosterLook.Line(transform, "slam line", 0.7f);
             slamRing = RosterLook.Line(transform, "slam ring", 0.5f, 32, true);
         }
@@ -88,8 +102,18 @@ namespace Hardlight.Runtime
             }
             host.ExtraFlash = offAge >= 0f && offAge < 0.3f ? Hardlight.Runtime.Feel.FeelSettings.Flash(0.6f * (1f - offAge / 0.3f)) : 0f;
             rootShake.localPosition = new Vector3(Mathf.Sin(t * 53f) * shake + sh, 0, Mathf.Cos(t * 47f) * shake);
-            // weak point
-            bool weak = e.Weak > 0;
+            // the block (GDD-D105): the plates spread over the tell and stay up for the hold; the arm folds forward behind them
+            float want = e.BlockTelling || e.Blocking ? 1f : 0f;
+            spread = Mathf.MoveTowards(spread, want, Time.deltaTime * (want > 0f ? 1f / HlRoster.BlockTell : 6f));
+            bool showShield = spread > 0.01f;
+            if (shield.gameObject.activeSelf != showShield) shield.gameObject.SetActive(showShield);
+            if (showShield)
+            {
+                shield.localScale = new Vector3(spread, 0.3f + 0.7f * spread, 1f);
+                platesHot.SetActive(e.Ricochet); platesPlain.SetActive(!e.Ricochet);
+            }
+            // weak point: the chest core (GDD-D105 hook CoreOpen: after a slam, and for CoreTime after a block drops)
+            bool weak = e.CoreOpen;
             open = Mathf.MoveTowards(open, weak ? 1f : 0f, Time.deltaTime * 5f);
             float r = e.R, h = e.H;
             doorL.localPosition = new Vector3(-r * (0.3f + open * 0.45f), h * 0.6f, r * 1.02f);
@@ -98,7 +122,7 @@ namespace Hardlight.Runtime
             // the slam: the fist goes up on the tell, a red line runs to the pillar and a ring marks its base
             bool slam = e.State == EState.Slam;
             raise = Mathf.MoveTowards(raise, slam ? 1f : 0f, Time.deltaTime * (slam ? 2f : 5f));
-            arm.localRotation = Quaternion.Euler(-165f * raise, 0, 0);
+            arm.localRotation = Quaternion.Euler(-165f * raise - 70f * spread, -35f * spread, 0);
             slamLine.gameObject.SetActive(slam); slamRing.gameObject.SetActive(slam);
             if (slam)
             {

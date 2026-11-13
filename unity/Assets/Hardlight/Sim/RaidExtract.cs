@@ -16,6 +16,7 @@ namespace Hardlight.Sim
     {
         public ExtractPhase Phase;
         public float Charge;                              // 0..1: the zone's charge
+        public int Activator = -1;                        // GDD-D105: the mech whose E hold activated the terminal (-1 none: a dev jump); wave 5's boss lands away from it
         public int ChargeBossId;                          // the wave-5 boss or Elite whose death starts the charge (0 none yet)
         public bool FinalClear;                           // wave 5 is clear (the charge may still be running)
         public int CubesLost;                             // floor cubes left behind at the extract (the report; not hashed, set at the end)
@@ -76,6 +77,40 @@ namespace Hardlight.Sim
 
         // Wave 5's boss and Elite drop on the point itself.
         bool atPoint() => Phase == ExtractPhase.Boss && Wave == Rules.Waves.Length;
+
+        // GDD-D105: where wave 5's boss (or the Elite in its slot) lands: never on the terminal. LandFromNode out from it on the side away from
+        // the activating mech (no activator, as after a dev jump: the living mech nearest the terminal; standing on the terminal: away from its
+        // facing), on the alive node nearest that spot whose floor fits a body of radius r and height h, inside the full zone, within AroundFloor
+        // of the terminal's floor, at least LandNodeClear from the terminal and LandMechClear from every living mech. With no such node the
+        // mech rule is dropped; with none at all, the terminal's node. No RNG: a replay lands it in the same place.
+        internal int pickPointLanding(float r, float h)
+        {
+            Mech a = Activator >= 0 && Activator < Mechs.Count && !Mechs[Activator].Dead ? Mechs[Activator] : nearestPlayer(ExtractX, ExtractZ);
+            float ux = 1f, uz = 0f;
+            if (a != null)
+            {
+                float ax = ExtractX - a.X, az = ExtractZ - a.Z, al = (float)Math.Sqrt(ax * ax + az * az);
+                if (al > 0.5f) { ux = ax / al; uz = az / al; }
+                else { Forward(a.Aim, out float fx, out float fz); ux = -fx; uz = -fz; }
+            }
+            float ix = ExtractX + ux * HlRoster.LandFromNode, iz = ExtractZ + uz * HlRoster.LandFromNode;
+            float zin = HlTune.ZoneRadius - r, zin2 = zin * zin, near2 = HlRoster.LandNodeClear * HlRoster.LandNodeClear, clear2 = HlRoster.LandMechClear * HlRoster.LandMechClear;
+            int best = -1, loose = -1; float bd = float.MaxValue, ld = float.MaxValue;
+            for (int n = 0; n < Nav.Count; n++)
+            {
+                if (!Nav.Alive[n]) continue;
+                float d2 = Dist2(Nav.NX[n], Nav.NZ[n], ExtractX, ExtractZ);
+                if (d2 > zin2 || d2 < near2 || Math.Abs(Nav.NY[n] - ExtractY) > HlTune.AroundFloor) continue;
+                float k = Dist2(Nav.NX[n], Nav.NZ[n], ix, iz);
+                if (k >= ld && k >= bd) continue;
+                if (Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], r, h)) continue;
+                if (k < ld) { ld = k; loose = n; }
+                bool clear = true;
+                foreach (var q in Mechs) if (!q.Dead && Dist2(q.X, q.Z, Nav.NX[n], Nav.NZ[n]) < clear2) { clear = false; break; }
+                if (clear && k < bd) { bd = k; best = n; }
+            }
+            return best >= 0 ? best : loose >= 0 ? loose : pointNode();
+        }
 
         internal int pointNode()
         {
@@ -154,7 +189,7 @@ namespace Hardlight.Sim
 
         void activate(Mech q)
         {
-            Phase = ExtractPhase.Boss; ChargeBossId = 0; PhaseTick = Tick;   // the zone grows from this tick (ZoneGrowth)
+            Phase = ExtractPhase.Boss; ChargeBossId = 0; PhaseTick = Tick; Activator = q.Idx;   // the zone grows from this tick (ZoneGrowth)
             foreach (var m in Mechs) m.ActivateT = 0;
             Emit(HlEv.Activated, q.Idx, 0, ExtractX, ExtractY, ExtractZ, HlTune.ZoneGrowTime);
             beginWave(Rules.Waves.Length);
@@ -284,7 +319,7 @@ namespace Hardlight.Sim
         void resetExtract(int n)
         {
             Phase = n == Rules.Waves.Length ? ExtractPhase.Boss : ExtractPhase.Waves;
-            ChargeBossId = 0; FinalClear = false; Charge = 0; PhaseTick = Tick;
+            ChargeBossId = 0; FinalClear = false; Charge = 0; PhaseTick = Tick; Activator = -1;
             foreach (var q in Mechs) q.ActivateT = 0;
         }
 
@@ -293,6 +328,7 @@ namespace Hardlight.Sim
             if (Phase == ExtractPhase.Waves && ChargeBossId == 0 && !FinalClear) return;   // waves 1 to 4 hash as before the point existed
             h.U(0xE47); h.U((ulong)Phase); h.F(Charge); h.U((ulong)ChargeBossId); h.B(FinalClear); h.U((ulong)PhaseTick);
             h.F(chargeTickT); h.U((ulong)trickleStep); h.U((ulong)(lastInside + 1));
+            if (Activator >= 0) { h.U(0xAC1); h.U((ulong)Activator); }
         }
     }
 }

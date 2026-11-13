@@ -109,8 +109,8 @@ namespace Hardlight.Sim
             b.Y = land; b.Vy = 0; b.Dropping = false;
             if (Wave == 1 && b.Kind == EnemyKind.Drone) b.Cd = Math.Max(b.Cd, HlTune.OpeningGrace);   // opening grace: its first orb waits (Cd counts down while it hunts)
             Emit(HlEv.EnemyLanded, b.Id, (int)b.Kind, b.X, b.Y, b.Z);
-            // GDD-D103: wave 5's boss (or Elite) lands on the terminal, where the activating pilot stands: that first drop is not a landing hit.
-            // Only that one: every later redeploy lands AroundLo or more from the terminal (nearZone), so it hits as usual.
+            // GDD-D103, GDD-D105: wave 5's boss (or Elite) lands by the terminal (LandFromNode out, LandMechClear from every mech): that first
+            // drop is never a landing hit. Only that one: every later redeploy lands AroundLo or more from the terminal (nearZone), so it hits as usual.
             if (b.Armored && !(b.Id == ChargeBossId && Dist2(b.X, b.Z, ExtractX, ExtractZ) < HlTune.AroundLo * HlTune.AroundLo))
                 foreach (var q in Mechs)
                     if (!q.Dead && Math.Abs(q.Y - b.Y) < 4 && Dist2(q.X, q.Z, b.X, b.Z) < (b.R + Move.MechRadius) * (b.R + Move.MechRadius))
@@ -321,7 +321,7 @@ namespace Hardlight.Sim
                     {
                         if (q.Dead) continue;
                         float dx = o.X - q.X, dz = o.Z - q.Z, dy = o.Y - (q.Y + Move.ChestY);
-                        if (dx * dx + dz * dz < Move.OrbHitR * Move.OrbHitR && Math.Abs(dy) < Move.OrbHitHalfH) { hitMech(q, o.Dmg, 0, o.X, o.Y, o.Z); dead = true; break; }
+                        if (dx * dx + dz * dz < Move.OrbHitR * Move.OrbHitR && Math.Abs(dy) < Move.OrbHitHalfH) { hitMech(q, o.Dmg, 0, o.X, o.Y, o.Z); dead = true; break; }   // a drone orb or a ricochet bolt (GDD-D105): mechs only
                     }
                 if (dead) Orbs.RemoveAt(i); else Orbs[i] = o;
             }

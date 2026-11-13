@@ -34,7 +34,8 @@ namespace Hardlight.Sim
                 ax = tgt.X; ay = tgt.CentreY; az = tgt.Z;
                 float dx = tgt.X - p.X, dz = tgt.Z - p.Z, d = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz));
                 var gun = p.Stats.Gun;
-                bool wall = tgt.Kind == EnemyKind.Bulwark && tgt.Shield <= 0 && Raid.InFront(tgt, p.X, p.Z);   // its shield faces us: the guns are wasted
+                bool wall = (tgt.Kind == EnemyKind.Bulwark && tgt.Shield <= 0 && Raid.InFront(tgt, p.X, p.Z))   // its shield faces us: the guns are wasted
+                    || (tgt.Blocking && Raid.InArc(tgt, p.X, p.Z, HlRoster.BlockHalfAngle));                     // GDD-D105: the Juggernaut's block too (and a ricochet would come back)
                 bool weakOpen = tgt.Kind == EnemyKind.Boss && tgt.Weak > 0;   // hits count double and ignore armour: empty the gun into it
                 if ((p.Heat < (weakOpen ? 96 : 85) || p.Over > 0) && !wall) b |= PilotInput.Fire;
                 // strafe across the line of fire (orbs are aimed where the mech is, not where it will be); turn back at a wall

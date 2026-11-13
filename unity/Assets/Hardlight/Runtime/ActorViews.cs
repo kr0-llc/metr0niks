@@ -144,6 +144,11 @@ namespace Hardlight.Runtime
         public void OnEvent(in HlEvent e)
         {
             if (e.Type == HlEv.Shot) Tracer(new Vector3(e.X, e.Y, e.Z), new Vector3(e.X2, e.Y2, e.Z2));
+            else if (e.Type == HlEv.Ricochet)
+            {   // GDD-D105 placeholder: a red spark off the shield toward the shooter (the bolt itself is the stretched red orb below)
+                var a = new Vector3(e.X, e.Y, e.Z); var dir = (new Vector3(e.X2, e.Y2, e.Z2) - a).normalized;
+                Tracer(a, a + dir * RicochetSpark, orbMat);
+            }
             else if (e.Type == HlEv.MechHit && e.A < Mechs.Count && Mechs[e.A].Breaker && (e.V >= 6f || e.B != 0)) Mechs[e.A].Breaker.GetComponent<TripoRig>()?.Flinch();
             else if (e.Type == HlEv.MechDead && e.A < Mechs.Count && Mechs[e.A].Breaker)
             {
@@ -187,7 +192,13 @@ namespace Hardlight.Runtime
             }
             foreach (var ev in enemies.Values) ev.Render(alpha);
             Sync(orbs, raid.Orbs.Count, orbMat, sphere, 1.1f);
-            for (int i = 0; i < raid.Orbs.Count; i++) { var o = raid.Orbs[i]; orbs[i].position = new Vector3(o.X + o.Vx * FixedClock.Dt * alpha, o.Y + o.Vy * FixedClock.Dt * alpha, o.Z + o.Vz * FixedClock.Dt * alpha); }
+            for (int i = 0; i < raid.Orbs.Count; i++)
+            {
+                var o = raid.Orbs[i]; var tr = orbs[i];
+                tr.position = new Vector3(o.X + o.Vx * FixedClock.Dt * alpha, o.Y + o.Vy * FixedClock.Dt * alpha, o.Z + o.Vz * FixedClock.Dt * alpha);
+                if (o.Red) { tr.rotation = Quaternion.LookRotation(new Vector3(o.Vx, o.Vy, o.Vz)); tr.localScale = BoltScale; }   // GDD-D105: a ricochet bolt is a streak
+                else { tr.rotation = Quaternion.identity; tr.localScale = Vector3.one * 1.1f; }
+            }
             // drop pods (M2): a beam marks where one lands, then the crate falls in over the 3 s marker
             Sync(podCrates, raid.Pods.Count, podRepairMat, cube, 2.6f);
             Sync(podBeams, raid.Pods.Count, podBeamMat, cyl, 1f);
@@ -232,7 +243,10 @@ namespace Hardlight.Runtime
 
         readonly Stack<LineRenderer> free = new Stack<LineRenderer>();
 
-        void Tracer(Vector3 a, Vector3 b)
+        const float RicochetSpark = 4f;                                     // metres of red spark off the Juggernaut's shield on a ricochet
+        static readonly Vector3 BoltScale = new Vector3(0.6f, 0.6f, 2.8f);   // a ricochet bolt: a red streak along its flight
+
+        void Tracer(Vector3 a, Vector3 b, Material m = null)
         {
             var lr = free.Count > 0 ? free.Pop() : null;
             if (lr == null)
@@ -241,6 +255,7 @@ namespace Hardlight.Runtime
                 lr.transform.SetParent(transform, false);
                 lr.sharedMaterial = tracerMat; lr.positionCount = 2; lr.shadowCastingMode = ShadowCastingMode.Off;
             }
+            lr.sharedMaterial = m != null ? m : tracerMat;
             lr.gameObject.SetActive(true);
             lr.SetPosition(0, a); lr.SetPosition(1, b);
             tracers.Add((lr, 0.07f));

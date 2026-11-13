@@ -69,5 +69,22 @@ namespace Hardlight.Sim
         public const float BossEnrageSpeed = 1.25f, BossEnrageCooldown = 0.6f;   // multipliers in phase 3
         public const int BossScrapMin = 18, BossScrapMax = 22;
         public const float BossScrapMul = 2f;
+
+        // ---- the Juggernaut's shield block, ricochet and chest core window, and where it lands on wave 5 (GDD-D105, kr0 2026-11-13).
+        // Every number is a starting value for the sweep ("pick some reasonable numbers. we can sweep later.").
+        public const float BlockTell = 0.5f;                   // the super-arm folds into a shield, plates spreading: nothing is stopped yet
+        public const float BlockHold = 3f;                     // then it holds the shield up this long
+        public const float BlockFirst = 6f;                    // the first block comes this long after it lands
+        public const float BlockEvery = 12f, BlockEveryEnraged = 9f;   // then one every 12 s (9 s in the enraged phase), counted from each block's start
+        public const float BlockHalfAngle = 60f;               // degrees either side of its heading: the shield covers its front 120 degrees
+        public const float BlockTurn = 0.6f;                   // rad/s it turns toward the nearest mech behind the shield: slow, so a flank works
+        public const int RicochetEvery = 2;                    // every second block is a ricochet block
+        public const float RicochetCut = 0.5f;                 // a ricochet bolt deals the stopped shot's damage minus 50%
+        public const float RicochetSpeed = 24f, RicochetLife = 4f;   // m/s and seconds: a red bolt you can dodge (a drone orb flies 10 m/s)
+        public const float RicochetOut = 1.5f;                 // the bolt leaves the shield this far in front of the body
+        public const float CoreTime = 2f;                      // when the block drops the vents open: core hits count double (BossWeakMul), armour ignored
+        public const float LandFromNode = 18f;                 // wave 5: it lands this far from the uplink terminal, on the side away from the activating mech
+        public const float LandMechClear = 12f;                // ... at least this far from every living mech
+        public const float LandNodeClear = 8f;                 // ... and never on the terminal: no closer than this to it
     }
 }

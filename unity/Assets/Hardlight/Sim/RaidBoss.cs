@@ -10,6 +10,8 @@ namespace Hardlight.Sim
     //      drops the span they hold through the usual collapse rules. Weak points open after each slam: hits count double, armour ignored.
     //   3  (one third health) enraged: faster, shorter cooldowns, and it calls a tick swarm now and every BossSwarmEvery seconds.
     // It never takes pods, ignores a Decoy, is not knocked back, and a Perfect heavy staggers it as usual (which cancels a charge or a slam).
+    // GDD-D105: in every phase it folds its super-arm into a shield (a tell, then a hold) BlockFirst after it lands and every BlockEvery after;
+    // every second block reflects shots as red bolts, and when the block drops its chest core opens for CoreTime (the slam's weak-point window).
     public sealed partial class Raid
     {
         int[] capOf;   // pillar chunk id -> the cap beam that stands on it (0 none); built on first use, never changes
@@ -32,6 +34,8 @@ namespace Hardlight.Sim
             bool rage = b.Phase >= 3;
             float sm = rage ? HlRoster.BossEnrageSpeed : 1f;
             b.Cd -= dt; b.Aux -= dt; b.Swarm -= dt;
+            b.BlockCd -= dt;                                           // GDD-D105: counted from each block's start, the block itself included
+            if (b.State == EState.Block) { bossBlock(b, dt); return; }
             if (b.State == EState.Tell)
             {
                 b.Head = AngTo(b.Head, (float)Math.Atan2(b.Cx, b.Cz), 12, dt);
@@ -64,6 +68,7 @@ namespace Hardlight.Sim
                 Emit(HlEv.BossTell, b.Id, 3, b.X, b.Y, b.Z, HlRoster.BossRoar);
                 return;
             }
+            if (b.BlockCd <= 0 && b.Weak <= 0) { startBlock(b, rage); return; }   // GDD-D105: never during a charge or a slam, nor while the core is already open
             if (b.Phase >= 2 && b.Aux <= 0)
             {
                 var pillar = slamTarget(b, p);
@@ -187,6 +192,75 @@ namespace Hardlight.Sim
             b.State = EState.Recover; b.T = HlRoster.BossRecover * 2f; b.Cd = Math.Max(b.Cd, HlRoster.BossCooldown * 0.5f);
             Emit(HlEv.BossSlam, b.Id, broken, b.Ax, b.Ay, b.Az);
             Emit(HlEv.BossWeak, b.Id, 0, b.X, b.CentreY, b.Z, HlRoster.BossWeakTime);
+        }
+
+        // ---- GDD-D105: the shield block. The super-arm folds into a shield over BlockTell (nothing stopped yet), then holds BlockHold: hits
+        // from its front BlockHalfAngle are stopped (bossBlocks), from the sides and back they land as usual. It stands and turns slowly to the
+        // nearest mech. Every RicochetEvery-th block reflects. When the block drops the chest core opens for CoreTime.
+
+        void startBlock(Enemy b, bool rage)
+        {
+            b.State = EState.Block; b.T = HlRoster.BlockTell; b.Guard = false; b.Blocks++;
+            b.Ricochet = b.Blocks % HlRoster.RicochetEvery == 0;
+            b.BlockCd = rage ? HlRoster.BlockEveryEnraged : HlRoster.BlockEvery;
+            b.Vx = 0; b.Vz = 0;
+            Emit(HlEv.BossBlockTell, b.Id, b.Ricochet ? 1 : 0, b.X, b.Y, b.Z, HlRoster.BlockTell);
+        }
+
+        void bossBlock(Enemy b, float dt)
+        {
+            var p = nearestPlayer(b.X, b.Z);
+            if (p != null) b.Head = AngTo(b.Head, (float)Math.Atan2(p.X - b.X, p.Z - b.Z), HlRoster.BlockTurn, dt);
+            b.Vx = 0; b.Vz = 0; Fall(b, dt);
+            if ((b.T -= dt) > 0) return;
+            if (!b.Guard)
+            {
+                b.Guard = true; b.T = HlRoster.BlockHold;
+                Emit(HlEv.BossBlockUp, b.Id, b.Ricochet ? 1 : 0, b.X, b.Y, b.Z, HlRoster.BlockHold);
+                return;
+            }
+            dropBlock(b, -1);
+        }
+
+        // The block drops (it ran out, or a Perfect heavy into the shield by mech `by`): the vents over the chest core open for CoreTime.
+        void dropBlock(Enemy b, int by)
+        {
+            b.State = EState.Hunt; b.Guard = false; b.T = 0;
+            b.Weak = Math.Max(b.Weak, HlRoster.CoreTime);
+            Emit(HlEv.BossBlockDrop, b.Id, by, b.X, b.CentreY, b.Z, HlRoster.CoreTime);
+            Emit(HlEv.BossWeak, b.Id, 1, b.X, b.CentreY, b.Z, HlRoster.CoreTime);
+        }
+
+        // True when the raised shield stops this hit (no damage, no stagger). shot: the hit's damage after the shooter's side of the damage
+        // order (power, upgrade, Overclock, grade). A collapse is never stopped. A Perfect heavy into the shield is not stopped either: its
+        // damage goes through, it staggers as usual, and dropAfter asks the caller to drop the block once the hit has landed.
+        // On a ricochet block a stopped gun shot from a mech flies back at that mech (ricochet).
+        bool bossBlocks(Enemy e, int by, HitKind kind, Grade grade, float shot, out bool dropAfter)
+        {
+            dropAfter = false;
+            if (!e.Blocking || kind == HitKind.Collapse) return false;
+            if (!hitSource(by, out float sx, out float sz)) return false;            // no known direction: not blocked
+            if (!InArc(e, sx, sz, HlRoster.BlockHalfAngle)) return false;            // the sides and the back land as usual
+            if (kind == HitKind.Heavy && grade == Grade.Perfect) { dropAfter = true; return false; }
+            Emit(HlEv.ShieldBlock, e.Id, by, e.X, e.CentreY, e.Z);
+            if (e.Ricochet && kind == HitKind.Light && by >= 0 && by < Mechs.Count && !Mechs[by].Dead) ricochet(e, Mechs[by], shot);
+            return true;
+        }
+
+        // A stopped shot flies back from the shield at the shooter's chest as a red bolt (an Orb with Red): it deals the shot's damage minus
+        // RicochetCut, rounded once, to the first living mech it reaches (the shooter, or a partner in its way), and dies on a wall. Enemies
+        // are never hit by it. It flies RicochetSpeed in a straight line, so a dash or a strafe dodges it.
+        void ricochet(Enemy e, Mech to, float shot)
+        {
+            float dmg = (float)Math.Round(shot * (1f - HlRoster.RicochetCut));
+            if (dmg <= 0) return;
+            float fx = (float)Math.Sin(e.Head), fz = (float)Math.Cos(e.Head), out_ = e.R + HlRoster.RicochetOut;
+            float ox = e.X + fx * out_, oy = e.CentreY, oz = e.Z + fz * out_;
+            float tx = to.X - ox, ty = to.Y + Move.ChestY - oy, tz = to.Z - oz, td = (float)Math.Sqrt(tx * tx + ty * ty + tz * tz);
+            if (td < 1e-3f) return;
+            float s = HlRoster.RicochetSpeed;
+            Orbs.Add(new Orb { X = ox, Y = oy, Z = oz, Vx = tx / td * s, Vy = ty / td * s, Vz = tz / td * s, Life = HlRoster.RicochetLife, Dmg = dmg, From = e.Id, Red = true });
+            Emit(HlEv.Ricochet, e.Id, to.Idx, ox, oy, oz, dmg, Grade.None, to.X, to.Y + Move.ChestY, to.Z);
         }
 
         int swarmAlive(Enemy b)

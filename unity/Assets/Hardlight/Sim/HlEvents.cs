@@ -135,6 +135,11 @@ namespace Hardlight.Sim
         TickClimb,       // A enemy, B 1 grabbed a wall to climb up / 2 went over an edge to climb down / 0 off the face (topped out, landed, let go); X..Z; X2, Z2 the face's outward normal
         // ---- the Overclock rework (GDD-D107); appended at the end, never renumber
         OverclockEnd,    // A mech: its Overclock ran out, or a revive cleared what was left at the death (attack speed, damage and heat back to normal); X..Z
+        // ---- the Juggernaut's shield block, ricochet and chest core (GDD-D105); appended at the end, never renumber
+        BossBlockTell,   // A enemy, B 1 a ricochet block (red plates) / 0 a plain block; X..Z; V the tell seconds (the arm folds, the plates spread)
+        BossBlockUp,     // A enemy, B 1 ricochet / 0 plain; X..Z; V the hold seconds (front hits are stopped from now)
+        BossBlockDrop,   // A enemy, B the mech whose Perfect knocked it down (-1 it ran out); X..Z its centre; V the core window seconds
+        Ricochet,        // A enemy, B the shooter it flies back at; X..Z the bolt's start on the shield; X2..Z2 the shooter's chest; V the bolt's damage
     }
 
     public struct HlEvent

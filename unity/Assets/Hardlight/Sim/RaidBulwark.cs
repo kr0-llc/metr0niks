@@ -19,10 +19,7 @@ namespace Hardlight.Sim
             if (e.Shield > 0) return false;                                   // already broken
             bool perfect = kind == HitKind.Heavy && grade == Grade.Perfect;
             if (kind == HitKind.Collapse) { breakShield(e); return false; }   // debris landing on it breaks it; the damage goes through
-            float sx, sz;
-            if (hasSrc) { sx = srcX; sz = srcZ; }
-            else if (by >= 0 && by < Mechs.Count) { sx = Mechs[by].X; sz = Mechs[by].Z; }
-            else return false;                                                 // no known direction (a slag pool, a stray): not blocked
+            if (!hitSource(by, out float sx, out float sz)) return false;      // no known direction (a slag pool, a stray): not blocked
             if (perfect) { breakShield(e); return false; }
             if (!InFront(e, sx, sz)) return false;
             Emit(HlEv.ShieldBlock, e.Id, by, e.X, e.CentreY, e.Z);
@@ -32,10 +29,7 @@ namespace Hardlight.Sim
         // True when the hit came from behind the Bulwark: outside its front half-plane. Where it came from is read as shieldStops reads it.
         bool hitFromBehind(Enemy e, int by)
         {
-            float sx, sz;
-            if (hasSrc) { sx = srcX; sz = srcZ; }
-            else if (by >= 0 && by < Mechs.Count) { sx = Mechs[by].X; sz = Mechs[by].Z; }
-            else return false;
+            if (!hitSource(by, out float sx, out float sz)) return false;
             float dx = sx - e.X, dz = sz - e.Z;
             return dx * (float)Math.Sin(e.Head) + dz * (float)Math.Cos(e.Head) < 0f;
         }
@@ -47,12 +41,23 @@ namespace Hardlight.Sim
             Emit(HlEv.ShieldBreak, e.Id, 0, e.X, e.CentreY, e.Z, HlRoster.ShieldBreak);
         }
 
+        // Where a hit came from: the blast's source while a splash is resolved, else the shooting mech. False when unknown.
+        bool hitSource(int by, out float sx, out float sz)
+        {
+            if (hasSrc) { sx = srcX; sz = srcZ; return true; }
+            if (by >= 0 && by < Mechs.Count) { sx = Mechs[by].X; sz = Mechs[by].Z; return true; }
+            sx = sz = 0; return false;
+        }
+
         // True when (x, z) lies inside the shield's arc in front of the enemy's heading.
-        public static bool InFront(Enemy e, float x, float z)
+        public static bool InFront(Enemy e, float x, float z) => InArc(e, x, z, HlRoster.ShieldHalfAngle);
+
+        // True when (x, z) lies within halfDeg degrees either side of the enemy's heading (the Bulwark's shield, the Juggernaut's block).
+        public static bool InArc(Enemy e, float x, float z, float halfDeg)
         {
             float dx = x - e.X, dz = z - e.Z, l = (float)Math.Sqrt(dx * dx + dz * dz);
             if (l < 1e-3f) return true;
-            return (dx * (float)Math.Sin(e.Head) + dz * (float)Math.Cos(e.Head)) / l >= (float)Math.Cos(HlRoster.ShieldHalfAngle * Math.PI / 180);
+            return (dx * (float)Math.Sin(e.Head) + dz * (float)Math.Cos(e.Head)) / l >= (float)Math.Cos(halfDeg * Math.PI / 180);
         }
 
         void bulwarkAI(Enemy b, float dt)

@@ -1,0 +1,293 @@
+using System;
+using Hardlight.Sim;
+using Metr0niks.Core;
+using NUnit.Framework;
+
+namespace Hardlight.Tests
+{
+    // GDD-D105 (kr0, 2026-11-13): the Juggernaut's shield block, the ricochet and the chest core window. One rule per test. Where it lands on
+    // wave 5 is tested with the extraction (HardlightExtractTests).
+    public class HardlightJuggernautTests
+    {
+        const int Hz = 60;
+
+        static Raid Quiet() => new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 3);
+        static PilotInput Stand(Mech m, byte b = 0) { Raid.Forward(m.Aim, out float fx, out float fz); return PilotInput.Make(0, 0, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, b); }
+        static void Step(Raid r) => r.Step(new[] { Stand(r.Mechs[0]) });
+
+        // A boss standing on the floor `dist` metres ahead of the mech, facing it, with nothing else to do: no charge, slam or swarm.
+        // blockCd: seconds to its first block.
+        static Enemy Boss(Raid r, out Mech m, float dist = 30f, float blockCd = 999f)
+        {
+            m = r.Mechs[0]; Raid.Forward(m.Aim, out float fx, out float fz);
+            r.Queue.Clear(); r.ClearEnemies(); r.Orbs.Clear();   // the boss alone
+            var b = r.SpawnAt(EnemyKind.Boss, false, m.X + fx * dist, m.Z + fz * dist);
+            b.Dropping = false; b.Y = r.FloorAt(b.X, b.Z, b.R, m.Y + 1.5f); b.Vy = 0;
+            b.Phase = 1; b.Cd = 999; b.Aux = 999; b.Swarm = 999; b.BlockCd = blockCd; b.Hp = b.MaxHp = 100000f;
+            Face(b, m);
+            r.Events.Clear();
+            return b;
+        }
+
+        static void Face(Enemy b, Mech m) => b.Head = (float)Math.Atan2(m.X - b.X, m.Z - b.Z);
+
+        // The shield up and held for a long time, facing the mech.
+        static Enemy Blocking(Raid r, out Mech m, bool ricochet = false)
+        {
+            var b = Boss(r, out m);
+            b.State = EState.Block; b.Guard = true; b.T = 999f; b.Ricochet = ricochet;
+            return b;
+        }
+
+        static int TickOf(Raid r, HlEv t, int max, Enemy b = null)
+        {
+            for (int i = 1; i <= max; i++)
+            {
+                Step(r);
+                foreach (var e in r.Events) if (e.Type == t && (b == null || e.A == b.Id)) { r.Events.Clear(); return i; }
+                r.Events.Clear();
+            }
+            return -1;
+        }
+
+        // Puts the mech `deg` degrees off the boss's heading, `dist` metres out, on the same floor.
+        static void Around(Enemy b, Mech m, float deg, float dist = 20f)
+        {
+            float a = b.Head + deg * (float)Math.PI / 180f;
+            m.X = b.X + (float)Math.Sin(a) * dist; m.Z = b.Z + (float)Math.Cos(a) * dist;
+        }
+
+        // ---- the block
+
+        [Test]
+        public void TheBlock_TellsForHalfASecond_ThenHoldsForThreeSeconds()
+        {
+            Assert.AreEqual(0.5f, HlRoster.BlockTell); Assert.AreEqual(3f, HlRoster.BlockHold);
+            var r = Quiet(); var b = Boss(r, out _, 30f, 0f);
+            int tell = TickOf(r, HlEv.BossBlockTell, 5, b);
+            Assert.AreEqual(1, tell, "it starts at once when due");
+            int up = TickOf(r, HlEv.BossBlockUp, 2 * Hz, b);
+            Assert.AreEqual(HlRoster.BlockTell * Hz, up, 1, "the shield is up after the tell");
+            int drop = TickOf(r, HlEv.BossBlockDrop, 5 * Hz, b);
+            Assert.AreEqual(HlRoster.BlockHold * Hz, drop, 1, "it holds three seconds");
+        }
+
+        [Test]
+        public void TheFirstBlock_ComesSixSecondsAfterItLands()
+        {
+            Assert.AreEqual(6f, HlRoster.BlockFirst);
+            var r = Quiet(); var m = r.Mechs[0]; Raid.Forward(m.Aim, out float fx, out float fz);
+            r.Queue.Clear(); r.ClearEnemies();
+            var b = r.SpawnAt(EnemyKind.Boss, false, m.X + fx * 30f, m.Z + fz * 30f);
+            int landed = TickOf(r, HlEv.EnemyLanded, 10 * Hz, b);
+            Assert.Greater(landed, 0, "it landed");
+            Assert.AreEqual(HlRoster.BlockFirst, b.BlockCd, 1e-4f, "the first block is due BlockFirst after the landing");
+        }
+
+        [Test]
+        public void TheNextBlock_ComesTwelveSecondsAfterTheLastOneStarted()
+        {
+            Assert.AreEqual(12f, HlRoster.BlockEvery);
+            var r = Quiet(); var b = Boss(r, out _, 30f, 0f);
+            int first = TickOf(r, HlEv.BossBlockTell, 5, b);
+            int second = first + TickOf(r, HlEv.BossBlockTell, 20 * Hz, b);
+            Assert.AreEqual(HlRoster.BlockEvery * Hz, second - first, 2);
+        }
+
+        [Test]
+        public void Enraged_ItBlocksEveryNineSeconds()
+        {
+            Assert.AreEqual(9f, HlRoster.BlockEveryEnraged);
+            var r = Quiet(); var b = Boss(r, out _, 30f, 0f); b.Hp = b.MaxHp * 0.3f; b.Phase = 3;
+            Assert.AreEqual(1, TickOf(r, HlEv.BossBlockTell, 5, b));
+            Assert.AreEqual(HlRoster.BlockEveryEnraged, b.BlockCd, 1e-4f);
+        }
+
+        [Test]
+        public void ItNeverBlocks_DuringAChargeOrASlam([Values(EState.Charge, EState.Slam)] EState state)
+        {
+            var r = Quiet(); var b = Boss(r, out _, 60f, 0f);
+            b.State = state; b.T = 2f; b.Cx = 1; b.Cz = 0; b.Perch = -1; b.Ax = b.X; b.Ay = b.Y; b.Az = b.Z;
+            for (int i = 0; i < Hz && (b.State == state); i++)
+            {
+                Step(r);
+                if (b.State == state) Assert.IsFalse(r.Events.Exists(e => e.Type == HlEv.BossBlockTell), $"no block during the {state}");
+                r.Events.Clear();
+            }
+        }
+
+        [Test]
+        public void ItNeverBlocks_WhileItsCoreIsOpen()
+        {
+            var r = Quiet(); var b = Boss(r, out _, 30f, 0f); b.Weak = 1f;
+            int tell = TickOf(r, HlEv.BossBlockTell, 3 * Hz, b);
+            Assert.AreEqual(Hz, tell, 1, "it waits for the core to close: the shield then covers it");
+        }
+
+        [Test]
+        public void WhileItHolds_FrontHitsDoNothing()
+        {
+            var r = Quiet(); var b = Blocking(r, out var m);
+            Around(b, m, 50f);
+            Assert.AreEqual(0f, r.hitEnemy(b, 20f, 0, HitKind.Light, Grade.None), "a gun shot");
+            Assert.AreEqual(0f, r.hitEnemy(b, 20f, 0, HitKind.Heavy, Grade.Good), "a heavy that is not Perfect");
+            Assert.AreEqual(b.MaxHp, b.Hp);
+            Assert.IsTrue(r.Events.Exists(e => e.Type == HlEv.ShieldBlock && e.A == b.Id));
+        }
+
+        [Test]
+        public void WhileItHolds_SideAndBackHitsLandAsUsual([Values(70f, 120f, 180f, -90f)] float deg)
+        {
+            var r = Quiet(); var b = Blocking(r, out var m);
+            Around(b, m, deg);
+            Assert.Greater(r.hitEnemy(b, 20f, 0, HitKind.Light, Grade.None), 0f);
+            Assert.Less(b.Hp, b.MaxHp);
+        }
+
+        [Test]
+        public void TheTell_StopsNothing()
+        {
+            var r = Quiet(); var b = Boss(r, out var m); b.State = EState.Block; b.Guard = false; b.T = 0.4f;
+            Around(b, m, 0f);
+            Assert.Greater(r.hitEnemy(b, 20f, 0, HitKind.Light, Grade.None), 0f);
+        }
+
+        [Test]
+        public void ACollapse_IsNeverStopped()
+        {
+            var r = Quiet(); var b = Blocking(r, out var m); Around(b, m, 0f);
+            Assert.Greater(r.hitEnemy(b, 50f, -1, HitKind.Collapse, Grade.None), 0f);
+        }
+
+        [Test]
+        public void APerfectIntoTheShield_StaggersItAndDropsTheBlock()
+        {
+            var r = Quiet(); var b = Blocking(r, out var m); Around(b, m, 0f, 8f);
+            Assert.Greater(r.hitEnemy(b, 20f, 0, HitKind.Heavy, Grade.Perfect), 0f, "its damage goes through");
+            Assert.Greater(b.Stag, 0f, "staggered");
+            Assert.IsFalse(b.Blocking, "the block is down");
+            Assert.IsTrue(r.Events.Exists(e => e.Type == HlEv.BossBlockDrop && e.A == b.Id && e.B == 0), "dropped by mech 0");
+        }
+
+        // ---- the ricochet
+
+        [Test]
+        public void EverySecondBlock_IsARicochetBlock()
+        {
+            Assert.AreEqual(2, HlRoster.RicochetEvery);
+            var r = Quiet(); var b = Boss(r, out _, 30f, 0f);
+            var kinds = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < 40 * Hz && kinds.Count < 4; i++)
+            {
+                Step(r);
+                foreach (var e in r.Events) if (e.Type == HlEv.BossBlockTell && e.A == b.Id) kinds.Add(e.B);
+                r.Events.Clear();
+                b.Weak = 0;   // the core window does not delay the next block here
+            }
+            CollectionAssert.AreEqual(new[] { 0, 1, 0, 1 }, kinds);
+        }
+
+        [Test]
+        public void ARicochetBolt_DealsTheShotsDamageMinusHalf()
+        {
+            Assert.AreEqual(0.5f, HlRoster.RicochetCut);
+            var r = Quiet(); var b = Blocking(r, out var m, true); Around(b, m, 0f, 20f);
+            float shot = 21f * m.Stats.DmgMul * m.Stats.GunUp;
+            r.hitEnemy(b, 21f, 0, HitKind.Light, Grade.None);
+            Assert.AreEqual(1, r.Orbs.Count, "one bolt");
+            var o = r.Orbs[0];
+            Assert.IsTrue(o.Red);
+            Assert.AreEqual((float)Math.Round(shot * 0.5f), o.Dmg);
+            var ev = r.Events.Find(e => e.Type == HlEv.Ricochet);
+            Assert.AreEqual(0, ev.B, "it flies back at the shooter"); Assert.AreEqual(o.Dmg, ev.V);
+        }
+
+        [Test]
+        public void ARicochetBolt_HitsTheShooter_WhoStandsStill()
+        {
+            var r = Quiet(); var b = Blocking(r, out var m, true); Around(b, m, 0f, 20f); Face(b, m);
+            r.hitEnemy(b, 20f, 0, HitKind.Light, Grade.None);
+            float dmg = r.Orbs[0].Dmg, armour = m.Armor;
+            for (int i = 0; i < 2 * Hz && r.Orbs.Count > 0; i++) Step(r);
+            Assert.AreEqual(armour - dmg, m.Armor, 0.01f);
+        }
+
+        [Test]
+        public void ARicochetBolt_CanBeDodged()
+        {
+            var r = Quiet(); var b = Blocking(r, out var m, true); Around(b, m, 0f, 20f); Face(b, m);
+            r.hitEnemy(b, 20f, 0, HitKind.Light, Grade.None);
+            float armour = m.Armor;
+            Around(b, m, 25f, 20f);   // a sidestep of about 9 m right after the shot
+            for (int i = 0; i < 2 * Hz && r.Orbs.Count > 0; i++) Step(r);
+            Assert.AreEqual(armour, m.Armor, "missed");
+        }
+
+        [Test]
+        public void APlainBlock_SendsNothingBack_AndOnlyGunShotsRicochet()
+        {
+            var r = Quiet(); var b = Blocking(r, out var m, false); Around(b, m, 0f);
+            r.hitEnemy(b, 20f, 0, HitKind.Light, Grade.None);
+            Assert.AreEqual(0, r.Orbs.Count, "a plain block");
+            b.Ricochet = true;
+            r.hitEnemy(b, 20f, 0, HitKind.Heavy, Grade.Good);
+            Assert.AreEqual(0, r.Orbs.Count, "a heavy is stopped, not sent back");
+        }
+
+        [Test]
+        public void ARicochetBolt_NeverHitsAnEnemy()
+        {
+            var r = Quiet(); var b = Blocking(r, out var m, true); Around(b, m, 0f, 24f); Face(b, m);
+            var w = r.SpawnAt(EnemyKind.Walker, false, (b.X + m.X) * 0.5f, (b.Z + m.Z) * 0.5f);
+            w.Dropping = false; w.Y = r.FloorAt(w.X, w.Z, w.R, m.Y + 1.5f); w.Cd = 999; float hp = w.Hp;
+            r.hitEnemy(b, 20f, 0, HitKind.Light, Grade.None);
+            for (int i = 0; i < 2 * Hz && r.Orbs.Count > 0; i++) Step(r);
+            Assert.AreEqual(hp, w.Hp, "the walker in its path is not hurt");
+        }
+
+        // ---- the chest core window
+
+        [Test]
+        public void WhenTheBlockDrops_TheCoreOpensForTwoSeconds()
+        {
+            Assert.AreEqual(2f, HlRoster.CoreTime);
+            var r = Quiet(); var b = Boss(r, out _); b.State = EState.Block; b.Guard = true; b.T = 1f / Hz;
+            Step(r);
+            Assert.IsTrue(r.Events.Exists(e => e.Type == HlEv.BossBlockDrop && e.A == b.Id && e.B == -1), "it ran out");
+            Assert.IsTrue(b.CoreOpen); Assert.AreEqual(HlRoster.CoreTime, b.Weak, 1e-4f);
+            int ticks = 0; while (b.CoreOpen && ticks < 5 * Hz) { Step(r); ticks++; }
+            Assert.AreEqual(HlRoster.CoreTime * Hz, ticks, 1);
+        }
+
+        [Test]
+        public void InTheCoreWindow_HitsCountDouble_ArmourIgnored()
+        {
+            var r = Quiet(); var b = Boss(r, out var m); b.State = EState.Block; b.Guard = true; b.T = 1f / Hz;
+            Step(r); Around(b, m, 0f);
+            Assert.IsTrue(b.CoreOpen);
+            Assert.AreEqual(8f * HlRoster.BossWeakMul * m.Stats.DmgMul * m.Stats.GunUp, r.hitEnemy(b, 8f, 0, HitKind.Light, Grade.None), 0.5f);
+        }
+
+        // ---- determinism
+
+        [Test]
+        public void TwoRunsWithBlocksAndRicochets_HashTheSame()
+        {
+            ulong Run(out int ricochets)
+            {
+                var r = Quiet(); var b = Boss(r, out var m, 22f, 0f); ricochets = 0;
+                for (int i = 0; i < 20 * Hz; i++)
+                {
+                    b.Cd = 999;
+                    r.Step(new[] { PilotInput.Make(0, 0, b.X, b.CentreY, b.Z, PilotInput.Fire) });
+                    foreach (var e in r.Events) if (e.Type == HlEv.Ricochet) ricochets++;
+                    r.Events.Clear();
+                }
+                return r.StateHash();
+            }
+            ulong a = Run(out int na), c = Run(out _);
+            Assert.Greater(na, 0, "the run saw a ricochet");
+            Assert.AreEqual(a, c);
+        }
+    }
+}

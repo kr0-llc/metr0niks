@@ -207,6 +207,8 @@ namespace Hardlight.Sim
                 d *= by_.Stats.DmgMul * (kind == HitKind.Light ? by_.Stats.GunUp : by_.Stats.HeavyUp);   // T: x power, x upgrade
             if (by_ != null && by_.Overclock > 0 && kind != HitKind.Collapse) d *= Rules.OverclockDmg;   // GDD-D107: an Overclocked pilot's own hits (guns, heavies, vents, mortar)
             if (kind == HitKind.Heavy) d *= Move.PileMult(grade);
+            bool dropAfter = false;   // GDD-D105, damage order step 1: the Juggernaut's raised shield stops a front hit (a ricochet block sends it back)
+            if (e.Kind == EnemyKind.Boss && bossBlocks(e, by, kind, grade, d, out dropAfter)) return 0;
             bool perfectHeavy = grade == Grade.Perfect && kind == HitKind.Heavy;
             int anchor = e.PerfBy;
             bool tandem = perfectHeavy && tandemChains(e, by);
@@ -226,10 +228,11 @@ namespace Hardlight.Sim
             Emit(HlEv.EnemyHit, e.Id, by, e.X, e.CentreY, e.Z, d, grade);
             if (perfectHeavy) tandemMark(e, by, tandem, anchor, d);
             if (e.Hp <= 0) { killBot(e); return d; }
+            if (dropAfter) dropBlock(e, by);   // a Perfect into the shield drops the block (the core opens after this hit)
             if (perfectHeavy)
             {
                 e.Stag = HlTune.StaggerTime + (tandem ? Rules.TandemStagger : 0f);
-                if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; }
+                if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.BlockTelling) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; }
                 Emit(HlEv.Stagger, e.Id, by, e.X, e.CentreY, e.Z);
             }
             return d;
