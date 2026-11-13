@@ -123,11 +123,45 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
 .lib span { color: var(--muted); font-size: 13px; }
 .how { font-size: 13px; color: var(--muted); max-width: 80ch; }
 .how code { font: 12px var(--mono); }
-dialog { border: 0; padding: 0; background: transparent; max-width: 96vw; max-height: 94vh; }
+#lb { border: 0; padding: 0; background: transparent; max-width: 96vw; max-height: 94vh; }
 dialog::backdrop { background: rgba(10,10,14,.88); }
-dialog img { max-width: 96vw; max-height: 88vh; display: block; }
-dialog p { color: #eee; font: 12px var(--mono); margin: 6px 0 0; }
-dialog button { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); font: 600 14px var(--body); padding: 6px 12px; border-radius: 4px; border: 0; cursor: pointer; }
+#lb img { max-width: 96vw; max-height: 88vh; display: block; }
+#lb p { color: #eee; font: 12px var(--mono); margin: 6px 0 0; }
+#lb button { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); font: 600 14px var(--body); padding: 6px 12px; border-radius: 4px; border: 0; cursor: pointer; }
+/* Submit tray: marks are staged (db collection drafts) until Submit moves them to marks and pings Claude. */
+#trayb { font: 600 13px var(--body); color: inherit; background: none; border: 1px solid rgba(255,255,255,.4); border-radius: 4px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+#trayb.has { background: var(--pink); border-color: var(--pink); color: #16161b; }
+#tray { border: 1px solid var(--line); border-radius: 8px; padding: 0; background: var(--card); color: var(--ink); width: min(620px, 96vw); max-height: 88vh; }
+#tray .tb { padding: 16px; display: grid; gap: 12px; }
+#tray h2 { font: 800 24px/1.1 var(--display); text-transform: uppercase; margin: 0; }
+#tray .row2 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#tray ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+#tray li { border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; display: grid; gap: 2px; }
+#tray li .t { display: flex; gap: 8px; align-items: baseline; }
+#tray li .t b { flex: 1; min-width: 0; font-weight: 600; }
+#tray li span { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.btn { font: 600 13px var(--body); padding: 7px 14px; border-radius: 4px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; }
+.btn.primary { background: var(--pink); border-color: var(--pink); color: #16161b; }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.small { padding: 3px 9px; font-size: 12px; }
+.chip.staged { background: var(--pink); color: #16161b; }
+.chip.sent { color: var(--keep); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tag { display: inline-flex; align-items: center; font: 500 12px var(--mono); border-radius: 12px; background: var(--chip); color: var(--ink); border: 1px solid var(--line); }
+.tag button { font: inherit; color: inherit; background: none; border: 0; padding: 2px 4px 2px 9px; cursor: pointer; }
+.tag button.x { padding: 2px 8px 2px 2px; color: var(--muted); }
+button.tag.sug { background: none; border-style: dashed; color: var(--muted); padding: 2px 9px; cursor: pointer; }
+button.tag.sug:hover { color: var(--ink); border-color: var(--ink); }
+.tags input { font: 12px var(--mono); width: 120px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); }
+.parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; counter-reset: part; }
+.part { border-left: 3px solid var(--line); padding: 6px 0 6px 10px; display: grid; gap: 6px; min-width: 0; }
+.part[data-mark="accept"] { border-left-color: var(--keep); } .part[data-mark="change"] { border-left-color: var(--fix); } .part[data-mark="reject"] { border-left-color: var(--drop); }
+.part .sec { font: 500 11px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.part .ptxt { font-size: 14px; max-width: 80ch; }
+.part .marks button { padding: 4px 10px; font-size: 12px; }
+.part textarea { min-height: 36px; }
+.m3d-wrap { display: grid; gap: 6px; }
+model-viewer.m3d { width: 100%; height: 380px; background: var(--chip); border: 1px solid var(--line); border-radius: 4px; --poster-color: transparent; }
 @media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s; } }
 </style>
 
@@ -136,6 +170,7 @@ dialog button { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px))
   <div class="brand"><h1>Metr<span class="z">0</span>niks Desk</h1></div>
   <span id="cur"></span>
   <span class="meta" id="meta"></span><span class="status" id="status">Connecting…</span>
+  <button type="button" id="trayb" title="Your marks are staged until you submit them">Submit · 0</button>
   <input type="search" id="q" placeholder="Filter this view by title, id or lore id" aria-label="Filter this view">
 </div></header>
 <div class="shell">
@@ -143,6 +178,7 @@ dialog button { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px))
   <main><div class="wrap" id="main"></div></main>
 </div>
 <div id="scrim"></div>
+<dialog id="tray" aria-labelledby="tray-h"><div class="tb" id="traybody"></div></dialog>
 <dialog id="lb"><button type="button" id="lbx">Close</button><img id="lbimg" alt=""><p id="lbcap"></p></dialog>
 
 <script>
@@ -151,11 +187,17 @@ dialog button { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px))
 <script>
 const D = /*__DATA__*/null;
 const K = D.kinds;
-const BROWSE = ['canon', 'gallery'];   // browse, not a to-do: never in To do, "Only flagged" instead of "Only unmarked"
+const BROWSE = ['canon', 'gallery', 'mesh'];   // browse, not a to-do: never in To do, "Only flagged" instead of "Only unmarked"
 const flagged = it => current(it)?.mark && current(it).mark !== 'ok';
 const src = p => D.imgs[p] || D.gimgs[p];
-const marks = {};           // id -> {mark, note, keep, rev, at}
-let db = null, col = null, view = 'home', onlyOpen = true, onlyFlagged = false, q = '';
+const BYID = Object.fromEntries(D.items.map(it => [it.id, it]));
+// Three db collections. marks: what kr0 SUBMITTED (threads read only this). drafts: staged, not sent yet.
+// submissions: one doc per Submit {at, status new|received, ids, items, notified, received_at, commit, next}.
+const marks = {};           // id -> {mark, note, keep, tags, rev, at, submission}
+const drafts = {};          // id -> same shape, staged
+let subs = [];
+const sticky = new Set();   // marked in this visit: stays on screen until you change view
+let db = null, col = null, dcol = null, scol = null, view = 'home', onlyOpen = true, onlyFlagged = false, q = '';
 
 // Navigation: one edit here changes the sidebar, the drawer, the hash and the Home links.
 // A group with `views` shows them as sub-items (hash #group/view); a group without is a single page.
@@ -166,6 +208,7 @@ const NAV = [
   { id: 'todo', label: 'To do' },
   { id: 'art', label: 'Concept art', views: [
     { id: 'review', label: 'In review', filter: is('art') },
+    { id: 'models', label: '3D models', browse: true, filter: is('mesh') },
     { id: 'concepts', label: 'Concepts', filter: it => (it.kind === 'sheet' || it.kind === 'canon') && it.group === 'concepts' },
     { id: 'ink', label: 'Ink and originals', filter: is('board') },
   ] },
@@ -204,7 +247,7 @@ for (const g of NAV) {
 }
 const findView = id => VIEWS.find(v => v.id === id) || VIEWS.find(v => v.id.split('/')[0] === id);   // a bare group id opens its first view
 const isActionable = it => !BROWSE.includes(it.kind);
-const itemsOf = v => v.filter ? D.items.filter(v.filter) : [];
+const itemsOf = v => v.filter ? D.items.filter(it => !it.parent && v.filter(it)) : [];
 // To do: grouped under these headings, by nav group of the item's first view
 const TODO_GROUPS = [['art', 'Concept art'], ['ref', 'Reference'], ['story', 'Story'], ['decide', 'Decisions'], ['sound', 'Sound']];
 const todoGroup = it => it.kind === 'sheet' && it.group !== 'concepts' ? 'ref' : (VIEWS.find(v => v.group.id !== 'ui' && v.filter && v.filter(it)) || { group: { id: '' } }).group.id;
@@ -212,20 +255,38 @@ try { const s = JSON.parse(localStorage.getItem('rd-view') || '{}'); if (s.view)
 try { const h = decodeURIComponent(location.hash.slice(1)); if (h) view = h; } catch (e) {}
 if (!findView(view)) view = 'home';
 const el = (t, a = {}, ...kids) => { const n = document.createElement(t); for (const [k, v] of Object.entries(a)) { if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null && c !== false) n.append(c.nodeType ? c : document.createTextNode(c)); return n; };
-const current = it => { const m = marks[it.id]; return m && m.rev === it.rev ? m : null; };
-const isOpen = it => !current(it)?.mark;
+// What the page shows: your staged draft first, else what you submitted (both only for the item's current version).
+const current = it => { const d = drafts[it.id]; if (d && d.rev === it.rev) return d; const m = marks[it.id]; return m && m.rev === it.rev ? m : null; };
+const sent = it => { const m = marks[it.id]; return m && m.rev === it.rev && (m.mark || m.note) ? m : null; };
+const isStaged = it => !!drafts[it.id];
+const partsOf = it => (it.parts || []).map(id => BYID[id]).filter(Boolean);
+// Open until SUBMITTED: staging a mark never hides an item. A lore entry or text file stays open while any part is unsent.
+const isOpen = it => { if (sent(it)?.mark) return false; const ps = partsOf(it); return !ps.length || !partsOf(it).every(p => sent(p)?.mark); };
+const tagsOf = it => (drafts[it.id] || marks[it.id] || {}).tags || [];
+const sameArr = (a, b) => (a || []).join('\u0001') === (b || []).join('\u0001');
 const fmt = s => String(s || '').replace(/`([^`]+)`/g, '$1');
+const normTag = t => String(t).toLowerCase().replace(/^#+/, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '').slice(0, 32);
 
+// Every edit is staged in `drafts`; nothing reaches `marks` (or the crew) until Submit.
 function save(it, patch) {
-  const m = Object.assign({ mark: '', note: '', keep: [] }, current(it) || {}, patch, { rev: it.rev, at: new Date().toISOString(), title: it.title, kind: it.kind });
-  marks[it.id] = m;
-  if (!col) { setStatus('Not saved: open this page signed in to claude.ai'); return Promise.resolve(false); }
-  setStatus('Saving…');
-  return col.doc(it.id).set(m).then(() => { setStatus('Saved'); return true; }).catch(e => { setStatus('Not saved: ' + (e?.message || e?.code || 'error')); return false; });
+  const base = Object.assign({}, current(it) || {});
+  for (const k of ['submission', 'submitted_at', 'done', 'done_note']) delete base[k];
+  const m = Object.assign({ mark: '', note: '', keep: [], tags: tagsOf(it) }, base, patch, { rev: it.rev, at: new Date().toISOString(), title: it.title, kind: it.kind }, it.parent ? { parent: it.parent } : {});
+  sticky.add(it.id); if (it.parent) sticky.add(it.parent);
+  const s = marks[it.id];
+  const same = s && s.rev === it.rev && (s.mark || '') === m.mark && (s.note || '') === m.note && sameArr(s.keep, m.keep) && sameArr(s.tags, m.tags) && (s.source || '') === (m.source || '');
+  const empty = !s && !m.mark && !m.note && !m.keep.length && !m.tags.length;
+  const unstage = same || empty;
+  if (unstage) delete drafts[it.id]; else drafts[it.id] = m;
+  trayButton();
+  if (!dcol) { setStatus('Not saved: open this page signed in to claude.ai'); return Promise.resolve(false); }
+  setStatus('Staging…');
+  return (unstage ? dcol.doc(it.id).delete() : dcol.doc(it.id).set(m)).then(() => { setStatus(unstage ? 'Unstaged' : 'Staged · submit when ready'); return true; }).catch(e => { setStatus('Not saved: ' + (e?.message || e?.code || 'error')); return false; });
 }
 function setStatus(s) { document.getElementById('status').textContent = s; }
 
-const todoItems = () => D.items.filter(it => isActionable(it) && isOpen(it));
+const todoItems = () => D.items.filter(it => !it.parent && isActionable(it) && isOpen(it));
+const todoShown = () => D.items.filter(it => !it.parent && isActionable(it) && (isOpen(it) || sticky.has(it.id)));
 const count = v => v.id === 'home' || v.id === 'library' ? null : v.id === 'todo' ? todoItems().length : v.browse ? { dim: itemsOf(v).length } : itemsOf(v).filter(it => isActionable(it) && isOpen(it)).length;
 function tabs() {   // keeps the old name: redraws the sidebar, counts and header
   const side = document.getElementById('side'); side.replaceChildren();
@@ -240,13 +301,13 @@ function tabs() {   // keeps the old name: redraws the sidebar, counts and heade
 }
 function persist() { try { localStorage.setItem('rd-view', JSON.stringify({ view, onlyOpen, onlyFlagged })); } catch (e) {} }
 function go(id, scrollId) {
-  view = findView(id).id; q = ''; document.getElementById('q').value = '';
+  view = findView(id).id; q = ''; document.getElementById('q').value = ''; sticky.clear();
   persist(); try { if (location.hash !== '#' + view) history.replaceState(null, '', '#' + view); } catch (e) {}
   setMenu(false); render(); 
   if (scrollId) { const n = document.getElementById('i-' + scrollId); if (n) n.scrollIntoView({ block: 'start' }); } else window.scrollTo(0, 0);
 }
 // view that shows an item (for links from Home)
-const viewOf = it => (VIEWS.find(v => v.id !== 'todo' && v.id !== 'home' && v.filter && v.filter(it)) || { id: 'todo' }).id;
+const viewOf = it => it.parent ? viewOf(BYID[it.parent]) : (VIEWS.find(v => v.id !== 'todo' && v.id !== 'home' && v.filter && v.filter(it)) || { id: 'todo' }).id;
 function setMenu(open) { document.body.classList.toggle('menu-open', open); document.getElementById('menu').setAttribute('aria-expanded', String(open)); }
 document.getElementById('menu').onclick = () => setMenu(!document.body.classList.contains('menu-open'));
 document.getElementById('scrim').onclick = () => setMenu(false);
@@ -260,8 +321,8 @@ function srcLink(p) { return /^https?:/.test(p) ? el('a', { href: p, target: '_b
 function card(it) {
   const m = current(it) || {}; const opts = it.kind === 'question' ? (it.options.length ? it.options : []) : K[it.kind].options;
   const c = el('article', { class: 'card', 'data-mark': it.kind === 'question' && m.mark ? 'answered' : (m.mark || ''), id: 'i-' + it.id });
-  const saved = el('span', { class: 'saved' }, m.at ? 'Marked ' + m.at.slice(0, 16).replace('T', ' ') : '');
-  c.append(el('div', { class: 'top' }, el('span', { class: 'chip k' }, K[it.kind].label), it.status && it.status !== 'proposed' ? el('span', { class: 'chip' }, it.status) : null, el('h2', {}, it.title)));
+  const saved = el('span', { class: 'saved' }, stateText(it));
+  c.append(el('div', { class: 'top' }, el('span', { class: 'chip k' }, K[it.kind].label), it.status && it.status !== 'proposed' ? el('span', { class: 'chip' }, it.status) : null, el('h2', {}, it.title), stateChip(it)));
   if (it.ask) c.append(el('p', { class: 'ask' }, fmt(it.ask)));
   if (it.detail) c.append(el('p', { class: 'detail' }, fmt(it.detail)));
   if (it.options_considered) c.append(el('p', { class: 'detail' }, 'Options: ' + it.options_considered));
@@ -269,7 +330,12 @@ function card(it) {
   if (it.last) c.append(el('p', { class: 'last' }, el('b', {}, 'Your last mark: '), it.last));
   if (it.transcribed && it.transcribed.done) c.append(el('p', { class: 'last' }, el('b', {}, 'Crew acted: '), it.transcribed.done_note || 'done'));
   if (it.body) c.append(el('div', { class: 'body' }, it.body));
-  if (it.lines) c.append(el('ul', { class: 'lines' }, it.lines.map(l => el('li', {}, el('div', { class: 'who' }, `${l.id} · ${l.who}${l.context ? ' · ' + l.context : ''}`), l.text))));
+  if (it.parts && it.parts.length) {
+    const ps = partsOf(it), done = ps.filter(p => current(p)?.mark).length;
+    c.append(el('p', { class: 'last' }, el('b', {}, `${ps.length} ${it.kind === 'text' ? 'lines' : 'facts'}`), ` · ${done} marked. Mark each one, or the whole ${it.kind === 'text' ? 'file' : 'entry'} with the buttons at the bottom.`));
+    c.append(el('ol', { class: 'parts' }, ps.map(partRow)));
+  }
+  for (const p of it.models || []) c.append(modelBox(p, it.size_mb));
   if (it.kind === 'gallery') {
     c.append(el('div', { class: 'gal' }, it.images.map(p => el('button', { type: 'button', 'aria-label': 'Open ' + p.split('/').pop(), title: p, onclick: () => lightbox(p) }, el('img', { src: src(p), alt: p.split('/').pop(), loading: 'lazy' })))));
     if (it.more) c.append(el('p', { class: 'detail' }, `+${it.more} more in ${it.source}`));
@@ -285,13 +351,14 @@ function card(it) {
     })));
   }
   if (it.links && it.links.length) c.append(el('div', { class: 'src' }, 'See: ', it.links.flatMap((l, i) => [i ? ' · ' : '', srcLink(l)])));
+  c.append(tagRow(it));
   c.append(el('div', { class: 'src' }, it.id, ' · ', it.source, it.page ? ' · ' + it.page : '', it.lore_ids && it.lore_ids.length ? ' · ' + it.lore_ids.join(' ') : ''));
   const row = el('div', { class: 'marks' });
   for (const o of opts) row.append(el('button', { type: 'button', class: it.kind === 'question' ? 'opt' : '', 'data-v': o, 'aria-pressed': String(m.mark === o), onclick: () => {
     const v = (current(it) || {}).mark === o ? '' : o;
-    save(it, { mark: v }).then(() => { render(true); });
+    save(it, { mark: v }); render(true);
   } }, o));
-  if (it.kind === 'question' && !opts.length) row.append(el('button', { type: 'button', class: 'opt', 'data-v': 'answered', 'aria-pressed': String(m.mark === 'answered'), onclick: () => save(it, { mark: (current(it) || {}).mark === 'answered' ? '' : 'answered' }).then(() => render(true)) }, 'Answered (in note)'));
+  if (it.kind === 'question' && !opts.length) row.append(el('button', { type: 'button', class: 'opt', 'data-v': 'answered', 'aria-pressed': String(m.mark === 'answered'), onclick: () => { save(it, { mark: (current(it) || {}).mark === 'answered' ? '' : 'answered' }); render(true); } }, 'Answered (in note)'));
   if (it.kind === 'sound') {
     const sel = el('select', { 'aria-label': 'Source for ' + it.title, onchange: e => save(it, { source: e.target.value }) },
       [['synth', 'Synth in code (HlSynth)'], ['unity', 'Unity asset (later)'], ['file', 'Sound file (later)']].map(([v, t]) => el('option', { value: v }, t)));
@@ -304,20 +371,167 @@ function card(it) {
   let t = null;
   const ta = el('textarea', { id: 'n-' + it.id, placeholder: it.kind === 'question' ? 'Your answer…' : 'Note for the crew (saved as you type)', 'aria-label': 'Note for ' + it.title });
   ta.value = m.note || '';
-  ta.addEventListener('input', () => { clearTimeout(t); setStatus('Typing…'); t = setTimeout(() => save(it, { note: ta.value }).then(() => { saved.textContent = 'Saved ' + new Date().toTimeString().slice(0, 5); tabs(); }), 700); });
+  ta.addEventListener('input', () => { clearTimeout(t); setStatus('Typing…'); t = setTimeout(() => save(it, { note: ta.value }).then(() => { saved.textContent = stateText(it); tabs(); }), 700); });
   c.append(ta);
   return c;
 }
+
+function stateText(it) {
+  if (isStaged(it)) return 'Staged ' + (drafts[it.id].at || '').slice(11, 16) + ' · not sent';
+  const m = sent(it); return m ? 'Sent ' + String(m.submitted_at || m.at || '').slice(0, 16).replace('T', ' ') : '';
+}
+function stateChip(it) {
+  if (isStaged(it) || partsOf(it).some(isStaged)) return el('span', { class: 'chip staged' }, 'Staged');
+  return sent(it)?.mark ? el('span', { class: 'chip sent' }, 'Sent') : null;
+}
+
+// One fact of a lore entry or one line of a text file, with its own buttons and note.
+function partRow(p) {
+  const m = current(p) || {};
+  const li = el('li', { class: 'part', 'data-mark': m.mark || '', id: 'i-' + p.id });
+  li.append(el('div', { class: 'sec' }, p.kind === 'text-line' ? [p.line_id, p.who, p.context].filter(Boolean).join(' · ') : (p.section || 'Fact')));
+  li.append(el('div', { class: 'ptxt' }, fmt(p.text)));
+  const row = el('div', { class: 'marks' });
+  for (const o of K[p.kind].options) row.append(el('button', { type: 'button', 'data-v': o, 'aria-pressed': String(m.mark === o), 'aria-label': o + ': ' + p.title, onclick: () => {
+    save(p, { mark: (current(p) || {}).mark === o ? '' : o }); render(true);
+  } }, o));
+  const ta = el('textarea', { placeholder: 'Note on this one (optional)', 'aria-label': 'Note for ' + p.title, rows: 1 });
+  ta.value = m.note || '';
+  const showNote = !!(m.note || m.mark === 'change' || m.mark === 'reject');
+  if (!showNote) row.append(el('button', { type: 'button', class: 'btn small', onclick: e => { e.currentTarget.remove(); ta.hidden = false; ta.focus(); } }, '+ note'));
+  ta.hidden = !showNote;
+  let t = null;
+  ta.addEventListener('input', () => { clearTimeout(t); setStatus('Typing…'); t = setTimeout(() => save(p, { note: ta.value }).then(() => tabs()), 700); });
+  row.append(el('span', { class: 'saved' }, stateText(p)));
+  li.append(row, ta);
+  return li;
+}
+
+// Hashtags: yours are solid chips (click to filter, × to remove); suggestions are dashed (+ to add); type your own.
+function tagRow(it) {
+  const have = tagsOf(it), sug = (it.tags_suggested || []).filter(t => !have.includes(t));
+  const box = el('div', { class: 'tags', 'aria-label': 'Hashtags' });
+  for (const t of have) box.append(el('span', { class: 'tag' },
+    el('button', { type: 'button', title: 'Show everything tagged #' + t, onclick: () => filterTag(t) }, '#' + t),
+    el('button', { type: 'button', class: 'x', 'aria-label': 'Remove #' + t, onclick: () => { save(it, { tags: tagsOf(it).filter(x => x !== t) }); render(true); } }, '×')));
+  for (const t of sug) box.append(el('button', { type: 'button', class: 'tag sug', title: 'Add #' + t, onclick: () => { save(it, { tags: [...tagsOf(it), t] }); render(true); } }, '+#' + t));
+  const inp = el('input', { type: 'text', placeholder: '#add tag', 'aria-label': 'Add a hashtag to ' + it.title, enterkeyhint: 'done' });
+  inp.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ',') return;
+    e.preventDefault();
+    const nt = inp.value.split(/[\s,]+/).map(normTag).filter(Boolean);
+    if (!nt.length) return;
+    save(it, { tags: [...new Set([...tagsOf(it), ...nt])] }); render(true);
+    const again = document.querySelector(`#i-${CSS.escape(it.id)} .tags input`); if (again) again.focus();
+  });
+  box.append(inp);
+  return box;
+}
+function filterTag(t) { go('home'); q = '#' + t; document.getElementById('q').value = q; render(); }
+function allTags() {
+  const n = {};
+  for (const it of D.items) if (!it.parent) for (const t of tagsOf(it)) n[t] = (n[t] || 0) + 1;
+  return Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+// 3D preview: <model-viewer> loads on the first click; the .glb is published next to the page at the same path.
+let mvLoad = null;
+const loadMV = () => mvLoad ||= new Promise((res, rej) => {
+  if (customElements.get('model-viewer')) return res();
+  const s = document.createElement('script'); s.type = 'module'; s.src = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js';
+  s.onload = () => customElements.whenDefined('model-viewer').then(res); s.onerror = () => { mvLoad = null; rej(new Error('viewer did not load')); };
+  document.head.append(s);
+});
+function modelBox(p, mb) {
+  const box = el('div', { class: 'm3d-wrap' });
+  const cap = el('div', { class: 'src' }, p + (mb ? ` · ${mb} MB` : ''), ' · drag to turn, scroll or pinch to zoom');
+  const btn = el('button', { type: 'button', class: 'btn primary', onclick: async () => {
+    btn.disabled = true; btn.textContent = 'Loading 3D viewer…';
+    try {
+      await loadMV();
+      const mv = document.createElement('model-viewer');
+      for (const [k, v] of Object.entries({ src: p, alt: '3D model ' + p.split('/').pop(), 'camera-controls': '', 'auto-rotate': '', 'shadow-intensity': '1', exposure: '1.1', 'interaction-prompt': 'none' })) mv.setAttribute(k, v);
+      mv.className = 'm3d';
+      mv.addEventListener('error', () => cap.replaceChildren(p + ': the file is not published with this version of the desk yet.'));
+      box.replaceChildren(mv, cap);
+    } catch (e) { btn.disabled = false; btn.textContent = 'Viewer could not load. Try again'; }
+  } }, '▶ View 3D');
+  box.append(el('div', { class: 'marks' }, btn), cap);
+  return box;
+}
+
+// ---------- Submit tray ----------
+function trayButton() {
+  const n = Object.keys(drafts).length, b = document.getElementById('trayb');
+  b.textContent = n ? `Submit · ${n}` : 'Submit · 0'; b.classList.toggle('has', n > 0);
+  if (document.getElementById('tray').open) trayRender();
+}
+const SUBSTATE = s => s.status === 'received' ? `Claude received it ${String(s.received_at || '').slice(0, 16).replace('T', ' ')}${s.commit ? ' · commit ' + s.commit : ''}`
+  : s.notified === 'sent' ? 'Sent. Claude was pinged and is transcribing it.'
+  : s.notified ? `Sent and saved. Claude was not pinged (${s.notified}); the next thread that reads the desk picks it up.` : 'Sending…';
+function trayRender() {
+  const box = document.getElementById('traybody'); box.replaceChildren();
+  const ids = Object.keys(drafts).sort((a, b) => String(drafts[b].at).localeCompare(String(drafts[a].at)));
+  box.append(el('div', { class: 'row2' }, el('h2', { id: 'tray-h', style: 'flex:1' }, 'Staged marks'), el('button', { type: 'button', class: 'btn', onclick: () => document.getElementById('tray').close() }, 'Close')));
+  box.append(el('p', { class: 'how', style: 'margin:0' }, 'Marks, notes and tags wait here until you submit. Submit sends them to the crew and pings Claude, who transcribes them into the repo and answers in a new thread in the project.'));
+  if (!ids.length) box.append(el('div', { class: 'empty' }, 'Nothing staged.'));
+  else box.append(el('ul', {}, ids.map(id => {
+    const d = drafts[id], it = BYID[id];
+    return el('li', {}, el('div', { class: 't' }, el('b', {}, d.title || id), d.mark ? el('span', { class: 'chip' }, d.mark) : null,
+        el('button', { type: 'button', class: 'btn small', onclick: () => { document.getElementById('tray').close(); if (it) go(viewOf(it), it.parent || it.id); } }, 'Open'),
+        el('button', { type: 'button', class: 'btn small', 'aria-label': 'Unstage ' + (d.title || id), onclick: () => { delete drafts[id]; trayButton(); if (dcol) dcol.doc(id).delete().catch(() => {}); render(true); } }, 'Unstage')),
+      d.note ? el('span', {}, '“' + d.note.slice(0, 200) + '”') : null,
+      (d.tags || []).length ? el('span', {}, d.tags.map(t => '#' + t).join(' ')) : null,
+      !it ? el('span', {}, 'This item is no longer on the desk.') : it.rev !== d.rev ? el('span', {}, 'The item changed since you marked it.') : null);
+  })));
+  const sb = el('button', { type: 'button', class: 'btn primary', disabled: !ids.length || !col, onclick: () => submit(sb) }, ids.length ? `Submit ${ids.length} to Claude` : 'Submit');
+  box.append(el('div', { class: 'row2' }, sb, !col ? el('span', { class: 'how' }, 'Open signed in to claude.ai to submit.') : null));
+  const recent = subs.slice(0, 6);
+  if (recent.length) {
+    box.append(el('h3', { class: 'sh' }, 'Sent'));
+    box.append(el('ul', {}, recent.map(s => el('li', {},
+      el('div', { class: 't' }, el('b', {}, `${s.count || (s.ids || []).length} marks · ${String(s.at || '').slice(0, 16).replace('T', ' ')}`),
+        s.status !== 'received' && s.notified && s.notified !== 'sent' ? el('button', { type: 'button', class: 'btn small', onclick: async e => { e.currentTarget.disabled = true; const n = await notify(s.id); scol.doc(s.id).update({ notified: n }).catch(() => {}); } }, 'Ping Claude') : null),
+      el('span', {}, SUBSTATE(s)),
+      (s.next || []).length ? el('span', {}, s.next.map(x => `${x.id}: ${x.next}`).join(' · ')) : null))));
+  }
+}
+async function notify(sid) {
+  const N = D.notify; if (!N) return 'off';
+  let mcp = null; try { mcp = await window.claude?.use?.('mcp'); } catch (e) { mcp = null; }
+  if (!mcp) return 'connector not available here';
+  try { await mcp.callTool(N.server, N.tool, { trigger_id: N.trigger_id, text: 'Review Desk submission ' + sid }); return 'sent'; }
+  catch (e) {
+    const c = e?.code || 'error';
+    return c === 'server_not_connected' ? 'add Claude Code Remote in claude.ai Settings, Connectors' : c === 'needs_reauth' ? 'reconnect Claude Code Remote in claude.ai Settings' : c === 'not_in_manifest' || c === 'approval_required' ? 'you did not allow it for this page' : c;
+  }
+}
+async function submit(btn) {
+  const ids = Object.keys(drafts); if (!ids.length || !col) return;
+  btn.disabled = true; btn.textContent = 'Submitting…';
+  const at = new Date().toISOString(), sid = 'sub-' + at.replace(/[-:TZ]/g, '').replace('.', '-');
+  try {
+    for (const id of ids) await col.doc(id).set(Object.assign({}, drafts[id], { submission: sid, submitted_at: at }));
+    await scol.doc(sid).set({ at, status: 'new', count: ids.length, ids, items: ids.map(id => ({ id, title: drafts[id].title || id, mark: drafts[id].mark || '', note: (drafts[id].note || '').slice(0, 300), tags: drafts[id].tags || [] })) });
+    for (const id of ids) { await dcol.doc(id).delete(); delete drafts[id]; }
+  } catch (e) { setStatus('Submit failed: ' + (e?.code || e?.message || 'error') + '. Nothing was lost; try again.'); trayRender(); return; }
+  setStatus('Submitted · pinging Claude…'); trayButton(); render(true);
+  const n = await notify(sid);
+  scol.doc(sid).update({ notified: n }).catch(() => {});
+  setStatus(n === 'sent' ? 'Submitted · Claude pinged' : 'Submitted · Claude not pinged (see tray)');
+}
+document.getElementById('trayb').onclick = () => { trayRender(); document.getElementById('tray').showModal(); };
 
 function library() {
   const box = el('section', { class: 'lib' });
   const groups = [...new Set(D.library.map(l => l.group))];
   for (const g of groups) box.append(el('h3', {}, g), el('ul', {}, D.library.filter(l => l.group === g).map(l => el('li', {}, /^https?:/.test(l.url) ? el('a', { href: l.url, target: '_blank', rel: 'noopener' }, l.title) : el('b', {}, l.title + ' '), /^https?:/.test(l.url) ? null : el('code', {}, l.url), l.note ? el('span', {}, ' · ' + l.note) : null))));
-  box.append(el('p', { class: 'how' }, 'How this page works: every item comes from the repo (art specs in review, lore and text in _proposed, Proposed decision rows, review/questions.json, open calls in design/proposals.md, canon specs, review/reference.json for the folded-in Reference Sheets page, every image folder under art/). Your marks save here; Claude reads them and transcribes them word for word into feedback/human/ and review/marks.json, then the crew acts. An item leaves when its source changes (canon, accepted, answered). Rebuild: ', el('code', {}, 'npm run review:build'), '.'));
+  box.append(el('p', { class: 'how' }, 'How this page works: every item comes from the repo (art specs in review, lore and text in _proposed, Proposed decision rows, review/questions.json, open calls in design/proposals.md, canon specs, review/reference.json for the folded-in Reference Sheets page, every image folder under art/). Your marks, notes and tags are staged until you press Submit; then Claude is pinged, reads them and transcribes them word for word into feedback/human/ and review/marks.json, then the crew acts. An item leaves when its source changes (canon, accepted, answered). Rebuild: ', el('code', {}, 'npm run review:build'), '.'));
   return box;
 }
 
-const matches = (it, t) => (it.title + ' ' + it.id + ' ' + (it.lore_ids || []).join(' ') + ' ' + (it.ask || '')).toLowerCase().includes(t);
+const matches = (it, t) => t.startsWith('#') ? tagsOf(it).some(x => x.startsWith(t.slice(1)))
+  : (it.title + ' ' + it.id + ' ' + (it.lore_ids || []).join(' ') + ' ' + (it.ask || '') + ' ' + tagsOf(it).map(x => '#' + x).join(' ') + ' ' + partsOf(it).map(p => p.text).join(' ')).toLowerCase().includes(t);
 
 function home() {
   const box = el('div', { class: 'home', style: 'display:grid;gap:14px;min-width:0' });
@@ -331,6 +545,10 @@ function home() {
     tile(cnt('decision'), 'Proposed decisions', 'decide/decisions'),
     tile(cnt('art'), 'Art in review', 'art/review'),
     tile(cnt('lore') + cnt('text'), 'Lore and text proposals', cnt('lore') || !cnt('text') ? 'story/lore' : 'story/text', '', `${cnt('lore')} lore · ${cnt('text')} text`)));
+  const staged = Object.keys(drafts).length;
+  if (staged) box.append(el('button', { type: 'button', class: 'tile big', onclick: () => document.getElementById('trayb').click() }, el('b', {}, String(staged)), el('span', {}, 'Staged, not sent yet'), el('span', {}, 'Open the tray to submit them to Claude')));
+  const tg = allTags();
+  if (tg.length) box.append(el('h3', { class: 'sh' }, 'Your tags'), el('div', { class: 'tags' }, tg.map(([t, n]) => el('span', { class: 'tag' }, el('button', { type: 'button', onclick: () => filterTag(t) }, `#${t} · ${n}`)))));
   if (D.board && D.board.length) {
     box.append(el('h3', { class: 'sh' }, 'Next for the crew'), el('div', { class: 'panel' }, D.board.map(r => el('div', { class: 'row', style: 'cursor:default' }, el('b', {}, r.task), el('span', {}, 'Who: ' + r.who + (r.notes ? ' · ' + r.notes : ''))))));
   }
@@ -357,8 +575,8 @@ function render(keepScroll) {
   const t = q.toLowerCase();
   if (V.id === 'home' && !t) { main.append(home()); if (keepScroll) window.scrollTo(0, y); return; }
   let list, browse = V.browse, title = V.title;
-  if (V.id === 'home') { list = D.items.filter(it => matches(it, t)).slice(0, 40); browse = true; title = 'Search results'; }
-  else list = V.id === 'todo' ? todoItems() : itemsOf(V);
+  if (V.id === 'home') { list = D.items.filter(it => !it.parent && matches(it, t)).slice(0, t.startsWith('#') ? 200 : 40); browse = true; title = t.startsWith('#') ? 'Tagged ' + t : 'Search results'; }
+  else list = V.id === 'todo' ? todoShown() : itemsOf(V);
   const cb = el('input', { type: 'checkbox', id: 'only-open', onchange: e => { if (browse) onlyFlagged = e.target.checked; else onlyOpen = e.target.checked; persist(); render(); } }); cb.checked = browse ? onlyFlagged : onlyOpen;
   const total = list.length;
   main.append(el('h2', { class: 'vh' }, title, el('small', {}, String(total))));
@@ -366,8 +584,8 @@ function render(keepScroll) {
   else if (V.id === 'todo') main.append(el('div', { class: 'bar' }, el('label', { for: 'only-open' }, cb, 'Only unmarked')));
   if (V.id === 'todo') cb.checked = onlyOpen;
   const filterOn = V.id === 'todo' ? false : V.id === 'home' ? false : browse ? onlyFlagged : onlyOpen;
-  if (V.id === 'todo' && !onlyOpen) list = D.items.filter(it => isActionable(it));
-  else if (filterOn) list = browse ? list.filter(flagged) : list.filter(it => !isActionable(it) || isOpen(it));
+  if (V.id === 'todo' && !onlyOpen) list = D.items.filter(it => !it.parent && isActionable(it));
+  else if (filterOn) list = browse ? list.filter(it => flagged(it) || sticky.has(it.id)) : list.filter(it => !isActionable(it) || isOpen(it) || sticky.has(it.id));
   if (t && V.id !== 'home') list = list.filter(it => matches(it, t));
   if (browse && filterOn && !list.length) main.append(el('p', { class: 'how' }, 'Nothing flagged yet. Untick "Only flagged" to browse everything.'));
   if (!list.length) main.append(el('div', { class: 'empty' }, V.id === 'todo' || filterOn ? 'Nothing waiting here. Untick the filter to see what you marked.' : 'No items.'));
@@ -382,19 +600,29 @@ document.getElementById('lbx').onclick = () => document.getElementById('lb').clo
 document.getElementById('lb').addEventListener('click', e => { if (e.target.id === 'lb') e.target.close(); });
 
 document.getElementById('q').addEventListener('input', e => { q = e.target.value; clearTimeout(window._qt); window._qt = setTimeout(() => render(true), 200); });
-hh(); render(); hh();
+hh(); render(); trayButton(); hh();
 (async () => {
   const timer = setTimeout(() => { if (!db) { setStatus('Read only'); } }, 10000);
   try { db = await window.claude?.use?.('db'); } catch (e) { db = null; }
   clearTimeout(timer);
   if (!db) { setStatus('Read only'); render(true); return; }
-  col = db.collection('marks');
+  col = db.collection('marks'); dcol = db.collection('drafts'); scol = db.collection('submissions');
   setStatus('Loading marks…');
+  const typing = () => document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || (document.activeElement.tagName === 'INPUT' && document.activeElement.type === 'text'));
+  const redraw = () => { trayButton(); if (!typing()) render(true); };
   col.onSnapshot(snap => {
     for (const d of snap.docs) marks[d.id] = d.data();
-    setStatus('Saved marks: ' + Object.values(marks).filter(m => m.mark || m.note).length);
-    const typing = document.activeElement && document.activeElement.tagName === 'TEXTAREA';
-    if (!typing) render(true);
+    setStatus('Sent marks: ' + Object.values(marks).filter(m => m.mark || m.note).length);
+    redraw();
   }, err => setStatus('Marks not loading: ' + (err?.code || 'error')));
+  dcol.onSnapshot(snap => {
+    for (const k of Object.keys(drafts)) delete drafts[k];
+    for (const d of snap.docs) drafts[d.id] = d.data();
+    redraw();
+  }, () => {});
+  scol.onSnapshot(snap => {
+    subs = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    if (document.getElementById('tray').open) trayRender();
+  }, () => {});
 })();
 </script>

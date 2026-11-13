@@ -16,11 +16,12 @@ The desk opens on Home (counts, next for the crew from `BOARD.md`, open question
 | To do | Every unmarked actionable item, by group (not canon or gallery) | an item leaves when marked or when its source changes |
 | Concept art > In review | `art/specs/ASSET-NNN-*.md` with status `spec`, `drafting` or `review`; images from `art/drafts/ASSET-NNN/<round>/` (not `_retired/`) | status becomes `canon` or `retired` |
 | Concept art > Concepts | sheets with group `concepts` (`review/reference.json`) and canon specs ASSET-002..004 and 018..025 | sheets: edit `reference.json`; canon: never |
+| Concept art > 3D models | every `.glb`/`.gltf` under `art/` (not `_retired/`), ids `mesh-<path>`; View 3D loads `<model-viewer>` on click. Art specs in review also show the models in `art/drafts/ASSET-NNN/` | browse; never leaves |
 | Concept art > Ink and originals | `review/reference.json` `boards` (ids `h-...`) | remove the entry when canon or retired |
 | Reference | canon specs by group: Krew and NPCs (012..016, 036..038, 041), Enemies (005..011), Places and props (026..032, 035, 040, other environment), Meshes and items (017, 033, 034, 042); Reference sheets (crew and enemies sheets from `reference.json`). Browse, flag fix or retire | canon never leaves; `canonGroup` uses the id lists, then the spec `category` |
 | UI | ASSET-034 canon item cards, ASSET-043 and 044 drafts, gallery folders named ui, garage, hud, screen(s) or items | follows its sources |
-| Story > Lore | `lore/_proposed/*.md` | the entry moves out of `_proposed/` |
-| Story > Text | `content/text/_proposed/*.yaml` (not `*.candidates.yaml`) | the file moves out of `_proposed/` |
+| Story > Lore | `lore/_proposed/*.md`, split into one part per bullet (kind `lore-fact`, id `lore-<entry>--<hash of section and text>`, field `parent`) so kr0 accepts some facts and rejects others; the entry itself (id `lore-<entry>`) can still be marked as a whole | the entry moves out of `_proposed/` |
+| Story > Text | `content/text/_proposed/*.yaml` (not `*.candidates.yaml`), one part per line (kind `text-line`, id `text-<file>--<line id>`) plus the whole file | the file moves out of `_proposed/` |
 | Decisions > Questions | `review/questions.json` (status `open`), `reference.json` `questions`, and the bullets of `design/proposals.md` section 3 | status `answered` or `dropped`; the bullet leaves section 3 |
 | Decisions > Decisions | rows with Status `Proposed…` in `decisions/{gdd,tdd,lore}-decisions.md` | the row says Accepted or Rejected |
 | Sound | `reference.json` `sounds` (ids `s-...`); Play runs `tools/review/synth.js` (port of `HlSynth.cs`); each mark also saves a Source (synth, unity, file) | the cue is kept, fixed in `HlSynth` and `synth.js`, or removed; then update `reference.json` |
@@ -38,10 +39,19 @@ To ask kr0 something that has no other home, add an entry to `review/questions.j
 - `npm run review:apply -- <file or dir>`: transcribes kr0's marks into `review/marks.json` and, word for word, into `feedback/human/<date>-review-desk-marks.md`, and prints the next step per mark.
 - `npm run review:check`: schema check.
 
-## Publishing and reading marks (Claude, in any thread)
+## Hashtags
 
-1. After changing a source above, `npm run review:build`, then publish `.cache/review/dashboard.html` to the desk's URL with the Artifact tool (`url` set, keep the `db` capability). Same URL every time; marks survive republishes.
-2. Read kr0's marks: ArtifactData `list`, collection `marks`, with `out_dir` set; then `npm run review:apply -- <out_dir>`. Doc id = item id. Fields: `mark` (keep|fix|drop, accept|change|reject, ok|fix|retire, or the question's option), `note`, `keep` (starred image paths, art only), `rev` (item version kr0 saw), `at`.
-3. Act on each mark (the apply output names the agent), then set `done: true` and `done_note` in `review/marks.json`. A mark whose `rev` no longer matches the item is stale: kr0 saw an older version.
+Every item shows suggested hashtags (dashed, from `suggestTags` in `build.mjs`: kind, group, lore ids, asset or decision id, title words). kr0 clicks one to add it, types their own, and removes any with ×. Tags travel with the mark as `tags` (lowercase words, `a-z 0-9 -`). Clicking a tag, or searching `#tag`, lists everything tagged with it; Home shows "Your tags". Agents may filter on tags in `review/marks.json`; a tag is kr0's label, not an instruction.
+
+## Submitting and reading marks (Claude, in any thread)
+
+kr0's marks, notes, stars and tags are **staged** first (db collection `drafts`): the item stays on screen with a Staged chip, and the Submit button in the header counts them. Submit opens the tray (unstage or open each one), then moves every draft into `marks` (adding `submission` and `submitted_at`), writes a doc in `submissions` (`at`, `status: new`, `count`, `ids`, `items`), deletes the drafts and pings Claude.
+
+- **The ping.** The page calls kr0's Claude Code Remote connector (`fire_trigger`, set in `review/desk.json`) to fire the scheduled task "Metr0niks Review Desk submit". Each run starts a new thread in the Metr0niks project that transcribes the submission (steps 2 and 3 below), pushes to main, sets the submission `status: received` with `received_at`, `commit` and `next` (shown in the tray), and reports to kr0. Limits: it works only where the page is open in claude.ai with that connector allowed for the page (claude.ai asks the first time); the result goes in `submissions/<id>.notified` (`sent` or the reason). If it was not sent, the tray offers "Ping Claude", and any thread that reads the desk picks the submission up anyway. The run transcribes only; acting on marks is the crew's job.
+- **Never read `drafts`.** They are kr0's unsent thoughts. Only `marks` counts, as before, so threads that read `marks` keep working unchanged.
+
+1. After changing a source above, `npm run review:build`, then publish `.cache/review/dashboard.html` to the desk's URL with the Artifact tool (`url` set). Omit `capabilities` to keep `db` and `mcp` (Claude Code Remote, `fire_trigger`). Same URL every time; marks survive republishes. **3D models:** the page loads each `.glb` from its repo path next to the page. `.cache/review/models.json` lists them with a hash; pass new or changed ones in `files` (`{"art/…/x.glb": "art/…/x.glb"}`), at most 64 MB per publish (split across publishes). Files left out are kept.
+2. Read kr0's marks: ArtifactData `list`, collection `submissions` (status `new` are unhandled), and collection `marks` with `out_dir` set; then `npm run review:apply -- <out_dir>`. Doc id = item id. Fields: `mark` (keep|fix|drop, accept|change|reject, ok|fix|retire, or the question's option), `note`, `keep` (starred image paths, art only), `tags`, `parent` (for a lore fact or text line), `submission`, `rev` (item version kr0 saw), `at`.
+3. Set each handled submission `status: received` (ArtifactData update with `if_version`), so kr0 sees it was read. Act on each mark (the apply output names the agent), then set `done: true` and `done_note` in `review/marks.json`. A mark whose `rev` no longer matches the item is stale: kr0 saw an older version. For a lore entry, combine the fact marks: accepted facts go canon, changed or rejected ones go back to the lore-writer.
 
 Marks are kr0's words: never invent or paraphrase one, and canon still follows `art/README.md` section 5.

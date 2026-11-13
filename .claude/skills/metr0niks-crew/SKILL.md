@@ -61,7 +61,7 @@ One builder at a time; specialists may run in parallel. Each agent ends with a n
 
 ## 5. Tell kr0
 
-Anything that needs kr0's mark or answer goes on the **Review Desk** (`review/README.md`): set the art spec to `review`, put lore or text in `_proposed/`, a decision row as Proposed, or a question in `review/questions.json`; then `npm run review:build` and republish the desk to its URL. Before planning, `npm run review:list` and read new marks (ArtifactData list `marks` on the desk, then `npm run review:apply`). Never build a separate review or marks page.
+Anything that needs kr0's mark or answer goes on the **Review Desk** (`review/README.md`): set the art spec to `review`, put lore or text in `_proposed/`, a decision row as Proposed, or a question in `review/questions.json`; then `npm run review:build` and republish the desk to its URL. Before planning, `npm run review:list` and read new marks: ArtifactData list `submissions` (status `new`) and `marks` on the desk, then `npm run review:apply`, then set those submissions `received` (review/README.md, Submitting and reading marks). kr0 stages marks and presses Submit, which pings a project thread; never act on the `drafts` collection, which kr0 has not sent. Never build a separate review or marks page.
 
 Mirror the route as the thread's checklist (one line per agent) so kr0 sees which step is running. Reply when a slice is Done, blocked, or needs a decision, with the captures attached as images kr0 can open on a phone.
 
