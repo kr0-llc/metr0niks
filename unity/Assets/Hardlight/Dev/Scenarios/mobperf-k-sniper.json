@@ -1,0 +1,13 @@
+{
+ "name": "mobperf-k-sniper",
+ "note": "Mob perf by kind: 80 sniper, level 3, seed 4242, god on.",
+ "level": 3,
+ "seed": "4242",
+ "flags": {
+  "god": true
+ },
+ "commands": [
+  "spawn sniper 40 ahead 20",
+  "spawn sniper 40 ahead 28"
+ ]
+}

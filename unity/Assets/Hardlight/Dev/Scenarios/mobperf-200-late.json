@@ -1,0 +1,44 @@
+{
+ "name": "mobperf-200-late",
+ "note": "Same 200 mob mix, but spawned at raid t=10 s (after the probe's 3 s warm-up) so the probe's max frame is the spawn hitch.",
+ "level": 3,
+ "seed": "4242",
+ "flags": {
+  "god": true
+ },
+ "commands": [],
+ "script": [
+  {
+   "t": 10,
+   "cmd": "spawn walker 40 ahead 20"
+  },
+  {
+   "t": 10,
+   "cmd": "spawn walker 40 ahead 28"
+  },
+  {
+   "t": 10,
+   "cmd": "spawn drone 40 ahead 36"
+  },
+  {
+   "t": 10,
+   "cmd": "spawn drone 20 ahead 44"
+  },
+  {
+   "t": 10,
+   "cmd": "spawn tick 40 ahead 52"
+  },
+  {
+   "t": 10,
+   "cmd": "spawn sniper 20 ahead 60"
+  },
+  {
+   "t": 10,
+   "cmd": "spawn bulwark ahead 68"
+  },
+  {
+   "t": 10,
+   "cmd": "spawn bulwark ahead 76"
+  }
+ ]
+}

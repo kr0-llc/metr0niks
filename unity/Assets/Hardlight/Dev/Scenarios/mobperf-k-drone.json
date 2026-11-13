@@ -1,0 +1,13 @@
+{
+ "name": "mobperf-k-drone",
+ "note": "Mob perf by kind: 80 drone, level 3, seed 4242, god on.",
+ "level": 3,
+ "seed": "4242",
+ "flags": {
+  "god": true
+ },
+ "commands": [
+  "spawn drone 40 ahead 20",
+  "spawn drone 40 ahead 28"
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "name": "mobperf-k-walker",
+ "note": "Mob perf by kind: 80 walker, level 3, seed 4242, god on.",
+ "level": 3,
+ "seed": "4242",
+ "flags": {
+  "god": true
+ },
+ "commands": [
+  "spawn walker 40 ahead 20",
+  "spawn walker 40 ahead 28"
+ ]
+}

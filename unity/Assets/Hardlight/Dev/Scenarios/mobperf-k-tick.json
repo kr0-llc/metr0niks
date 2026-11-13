@@ -1,0 +1,13 @@
+{
+ "name": "mobperf-k-tick",
+ "note": "Mob perf by kind: 80 tick, level 3, seed 4242, god on.",
+ "level": 3,
+ "seed": "4242",
+ "flags": {
+  "god": true
+ },
+ "commands": [
+  "spawn tick 40 ahead 20",
+  "spawn tick 40 ahead 28"
+ ]
+}
