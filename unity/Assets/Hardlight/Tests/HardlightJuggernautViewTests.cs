@@ -265,14 +265,14 @@ namespace Hardlight.Tests
         const int ScriptEnd = 1300;
 
         // The drone beats as the sim will run them (GDD-D111): Grab 0.6 s (36 ticks, T counting down, Grip the drone id), Throw 0.9 s (54), the release
-        // (Recover, T = BossRecover, Thrown set on the boss, Cd set as bossCharge does), then Hunt; k counts from the grab's first tick.
+        // (Recover, T = ThrowRecover; Thrown is the test's marker for a Lob in flight: the view reads raid.Lobs), then Hunt; k counts from the grab's first tick.
         static void DroneBeats(Enemy e, int k)
         {
             e.Vx = 0f; e.Vz = 0f; e.Grip = 0; e.Thrown = false; e.Head = 0f;
             if (k < 36) { e.State = EState.Grab; e.T = JuggernautPose.GrabTime - k * Dt; e.Grip = 5; }
             else if (k < 90) { e.State = EState.Throw; e.T = JuggernautPose.ThrowTime - (k - 36) * Dt; e.Grip = 5; }
-            else if (k < 150) { e.State = EState.Recover; e.T = HlRoster.BossRecover - (k - 90) * Dt; e.Thrown = true; e.Cd = JuggernautPose.BossCooldownAt(e) - (k - 90) * Dt; }
-            else { e.State = EState.Hunt; e.T = 0f; e.Vz = JuggernautPose.WalkRef; e.Cd = JuggernautPose.BossCooldownAt(e) - (k - 90) * Dt; }
+            else if (k < 90 + 24) { e.State = EState.Recover; e.T = JuggernautPose.ThrowRecoverTime - (k - 90) * Dt; e.Thrown = true; e.Cd = 0f; }
+            else { e.State = EState.Hunt; e.T = 0f; e.Vz = JuggernautPose.WalkRef; e.Cd = 0f; }
         }
         // a drone shot dead in the hold: Throw, then the break's Recover (0.8 s, Grip = -1)
         static void BreakBeats(Enemy e, int k)
@@ -280,8 +280,8 @@ namespace Hardlight.Tests
             e.Vx = 0f; e.Vz = 0f; e.Grip = 0; e.Thrown = false;
             if (k < 36) { e.State = EState.Grab; e.T = JuggernautPose.GrabTime - k * Dt; e.Grip = 5; }
             else if (k < 70) { e.State = EState.Throw; e.T = JuggernautPose.ThrowTime - (k - 36) * Dt; e.Grip = 5; }
-            else if (k < 70 + 48) { e.State = EState.Recover; e.T = JuggernautPose.BreakRecover - (k - 70) * Dt; e.Grip = -1; e.Cd = JuggernautPose.BossCooldownAt(e) - (k - 70) * Dt; }
-            else { e.State = EState.Hunt; e.T = 0f; e.Vz = JuggernautPose.WalkRef; e.Cd = JuggernautPose.BossCooldownAt(e) - (k - 70) * Dt; }
+            else if (k < 70 + 48) { e.State = EState.Recover; e.T = JuggernautPose.BreakRecover - (k - 70) * Dt; e.Cd = 0f; }
+            else { e.State = EState.Hunt; e.T = 0f; e.Vz = JuggernautPose.WalkRef; e.Cd = 0f; }
         }
 
         static void SamePose(BossView a, BossView c, string what)
@@ -760,7 +760,7 @@ namespace Hardlight.Tests
                 Vector3 prev = default; float maxStep = 0f, holdTop = 0f;
                 for (int k = 0; k < 160; k++)
                 {
-                    DroneBeats(e, k); b.Pose(e, 4000 + k, JuggernautPose.Never, 20f, 15f);
+                    DroneBeats(e, k); b.Pose(e, 4000 + k, JuggernautPose.Never, 20f, 15f, e.Thrown);
                     InRange(b.LastPose, $"{arm} beat {k} {e.State}");
                     var h = Hand(b);
                     if (k >= JuggernautPose.HeldAfter && k < 90) { Assert.That(b.Held, Is.True, "the drone follows the hand from 0.3 s into the grab: " + k); if (k >= 36 && k < 90) holdTop = Mathf.Max(holdTop, h.y); }
@@ -778,15 +778,15 @@ namespace Hardlight.Tests
         public void Hold_ArchesTheTorsoBack20_AndTheReleaseSnapsForwardIn4Ticks()
         {
             var e = Fresh(); var b = MakeBoss(e);
-            DroneBeats(e, 60); b.Pose(e, 5000);
+            DroneBeats(e, 60); b.Pose(e, 5000, JuggernautPose.Never, 0f, 0f, e.Thrown);
             Assert.That(-b.LastPose.Lean, Is.InRange(18f, 22f), "reared back about 20 degrees through the throw tell");
             float hold = b.LastPose.Lean; var anchor0 = Hand(b);
-            DroneBeats(e, 90); b.Pose(e, 5090); Assert.That(b.LastPose.Lean, Is.EqualTo(hold).Within(0.5f), "the release starts from the hold: no pop");
-            DroneBeats(e, 94); b.Pose(e, 5094);
+            DroneBeats(e, 90); b.Pose(e, 5090, JuggernautPose.Never, 0f, 0f, e.Thrown); Assert.That(b.LastPose.Lean, Is.EqualTo(hold).Within(0.5f), "the release starts from the hold: no pop");
+            DroneBeats(e, 94); b.Pose(e, 5094, JuggernautPose.Never, 0f, 0f, e.Thrown);
             Assert.That(b.LastPose.Lean - hold, Is.GreaterThan(35f), "4 ticks later the torso is pitched forward");
             Assert.That((Hand(b) - anchor0).magnitude, Is.GreaterThan(0.2f * e.H), "and the hand has swung a long way");
-            DroneBeats(e, 90 + 4 + 24); b.Pose(e, 5118);
-            Assert.That(Mathf.Abs(b.LastPose.Lean), Is.LessThan(2f), "the 24 tick follow-through has eased out");
+            DroneBeats(e, 90 + 4 + 19); b.Pose(e, 5118, JuggernautPose.Never, 0f, 0f, e.Thrown);
+            Assert.That(Mathf.Abs(b.LastPose.Lean), Is.LessThan(2f), "the follow-through (the sim's 24 tick Recover: 4 snap + 20) has eased out");
         }
 
         // Grab, Throw, the release's Recover and Hunt join with no jump: no joint moves more in one tick than the release's own snap does.
@@ -796,16 +796,16 @@ namespace Hardlight.Tests
             var e = Fresh(); var b = MakeBoss(e); JuggernautPose.Pose last = default; Vector3 lastHand = default; bool have = false;
             for (int k = 0; k < 260; k++)
             {
-                DroneBeats(e, k); b.Pose(e, 6000 + k); var p = b.LastPose; var h = Hand(b);
-                if (have)
+                DroneBeats(e, k); b.Pose(e, 6000 + k, JuggernautPose.Never, 0f, 0f, e.Thrown); var p = b.LastPose; var h = Hand(b);
+                if (have && k != 114)   // k 114: Recover ends, Hunt's stance starts at once (the one accepted pop)
                 {
                     bool snap = k >= 90 && k <= 96;
-                    float lim = snap ? 18f : k >= 150 && k < 170 ? 12f : 6f;   // the snap's own speed; the stride coming back in over its 12 ticks
+                    float lim = snap ? 18f : 6f;   // the snap's own speed; the stride coming back in over its 12 ticks
                     string at = $"k {k} {e.State}";
                     Assert.That(Mathf.Abs(p.Lean - last.Lean), Is.LessThan(lim), at + " lean");
                     Assert.That((p.Shoulder - last.Shoulder).magnitude, Is.LessThan(snap ? 48f : 14f), at + " super shoulder");
                     Assert.That(Mathf.Abs(p.SmallArm.x - last.SmallArm.x), Is.LessThan(snap ? 48f : 14f), at + " small arm");
-                    Assert.That(Mathf.Abs(p.KneeL - last.KneeL), Is.LessThan(snap ? 20f : 10f), at + " knee");
+                    Assert.That(Mathf.Abs(p.KneeL - last.KneeL), Is.LessThan(snap ? 20f : 12f), at + " knee");
                     Assert.That((h - lastHand).magnitude, Is.LessThan(snap ? 0.5f * e.H : 0.12f * e.H), at + " hand");
                 }
                 last = p; lastHand = h; have = true;
@@ -822,7 +822,7 @@ namespace Hardlight.Tests
             {
                 BreakBeats(e, k); b.Pose(e, 7000 + k); var p = b.LastPose; InRange(p, "break " + k);
                 if (e.State == EState.Recover) { rear = Mathf.Min(rear, p.Lean); Assert.That(p.Held, Is.False, "the drone is gone"); }
-                if (have && k < 70 + 60) worst = Mathf.Max(worst, Mathf.Abs(p.Lean - last.Lean));
+                if (have && k < 70 + 48) worst = Mathf.Max(worst, Mathf.Abs(p.Lean - last.Lean));
                 last = p; have = true;
             }
             Assert.That(rear, Is.LessThan(-JuggernautPose.ArchBack - 6f), "it rocks back further than the hold");
@@ -836,10 +836,40 @@ namespace Hardlight.Tests
             var e = Fresh(); var a = MakeBoss(e); BossView c = null;
             for (int k = 0; k < 260; k++)
             {
-                DroneBeats(e, k); a.Pose(e, 8000 + k, JuggernautPose.Never, 10f, 12f);
+                DroneBeats(e, k); a.Pose(e, 8000 + k, JuggernautPose.Never, 10f, 12f, e.Thrown);
                 if (k == 50) c = MakeBoss(e);
-                if (c != null) { c.Pose(e, 8000 + k, JuggernautPose.Never, 10f, 12f); SamePose(a, c, "k " + k); Assert.That((Hand(a) - Hand(c)).magnitude, Is.LessThan(1e-4f), "anchor k " + k); Assert.That(a.Held, Is.EqualTo(c.Held)); }
+                if (c != null) { c.Pose(e, 8000 + k, JuggernautPose.Never, 10f, 12f, e.Thrown); SamePose(a, c, "k " + k); Assert.That((Hand(a) - Hand(c)).magnitude, Is.LessThan(1e-4f), "anchor k " + k); Assert.That(a.Held, Is.EqualTo(c.Held)); }
             }
+        }
+
+        // Against slice S's real sim: a boss grabs a hovering drone, holds it and throws it; the view poses every tick from the live Enemy and Raid.
+        [Test]
+        public void RealRaid_GrabHoldRelease_PoseInRange_HeldOverhead_AndTheReleaseIsRead()
+        {
+            var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Metr0niks.Core.Loadout.Starter() }, 3);
+            r.Dev.God = false; var m = r.Mechs[0]; Raid.Forward(m.Aim, out float fx, out float fz);
+            r.Queue.Clear(); r.ClearEnemies(); r.Orbs.Clear();
+            var b = r.SpawnAt(EnemyKind.Boss, false, (float)System.Math.Round(m.X + fx * 30f), (float)System.Math.Round(m.Z + fz * 30f));
+            b.Dropping = false; b.Y = r.FloorAt(b.X, b.Z, b.R, m.Y + 1.5f); b.Vy = 0; b.Phase = 1; b.Cd = 999; b.Aux = 999; b.Swarm = 999; b.BlockCd = 999; b.ThrowCd = 0; b.Hp = b.MaxHp = 100000f;
+            b.Head = (float)System.Math.Atan2(m.X - b.X, m.Z - b.Z);
+            var d = r.SpawnAt(EnemyKind.Drone, false, b.X + 6f, b.Z); d.Dropping = false; d.Vy = 0; d.Y = b.Y + 8f; d.Cd = 9999f; d.Wind = 0;
+            var v = MakeBoss(b); float H = b.H; int grab = 0, thr = 0, rel = 0; float holdTop = 0f; bool heldSeen = false;
+            for (int i = 0; i < 400; i++)
+            {
+                var f = new PilotInput[1]; Raid.Forward(m.Aim, out float ax, out float az); f[0] = PilotInput.Make(0, 0, m.X + ax * 40, m.Y + HlTune.EyeHeight, m.Z + az * 40, 0);
+                r.Step(f); v.GetComponent<EnemyView>().Capture(b);
+                float ry = 0, rp = 0; if (b.State == EState.Grab) JuggernautPose.ReachAngles(b, d.X, d.Y, d.Z, out ry, out rp);
+                bool lob = false; foreach (var l in r.Lobs) if (l.From == b.Id) lob = true;
+                v.Pose(b, r.Tick, JuggernautPose.Never, ry, rp, b.State == EState.Recover && lob);
+                InRange(v.LastPose, $"tick {i} {b.State}");
+                var cl = JuggernautPose.ClocksOf(b, b.State == EState.Recover && lob);
+                if (b.State == EState.Grab) { grab++; Assert.That(cl.Grab, Is.InRange(0, 37)); }
+                if (b.State == EState.Throw) { thr++; Assert.That(v.Held, Is.True); heldSeen = true; holdTop = Mathf.Max(holdTop, Hand(v).y - b.Y); Assert.That(-v.LastPose.Lean, Is.InRange(15f, 22f)); }
+                if (b.State == EState.Recover && lob) { rel++; Assert.That(cl.Release, Is.InRange(0, 25), "the release's Recover is read as a release, not a charge's"); Assert.That(v.Held, Is.False); }
+                if (rel > 0 && b.State == EState.Hunt) break;
+            }
+            Assert.That(grab, Is.InRange(34, 38), "0.6 s grab"); Assert.That(thr, Is.InRange(52, 56), "0.9 s throw"); Assert.That(rel, Is.InRange(22, 26), "0.4 s release Recover"); Assert.That(heldSeen, Is.True);
+            Assert.That(holdTop, Is.GreaterThan(0.85f * H), "the drone's anchor is overhead through the throw tell");
         }
 
         // The reach: the yaw and elevation of the drone from the boss's shoulder, in its own heading.

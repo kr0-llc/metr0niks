@@ -267,7 +267,7 @@ namespace Hardlight.Runtime
             rootShake.localPosition = new Vector3(Mathf.Sin(t * 53f) * shake + sh, 0, Mathf.Cos(t * 47f) * shake);
             // the pose (GDD-D105 hooks BlockTelling, Blocking, Ricochet, CoreOpen; the slam from State and T): pure in JuggernautPose
             ReachAt(e, out float ry, out float rp);
-            pose = JuggernautPose.Compute(e, tick, in dims, RicochetAge(raid, e.Id), ry, rp);
+            pose = JuggernautPose.Compute(e, tick, in dims, RicochetAge(raid, e.Id), ry, rp, LobFlying(e));
             spread = pose.Spread; open = pose.Core; raise = pose.Raise;
             Glows();
             bool showShield = spread > 0.01f;
@@ -303,6 +303,14 @@ namespace Hardlight.Runtime
             }
         }
 
+        // A drone this boss threw is still in flight (the Recover after it is the release's, not a charge's or a shot-dead drone's).
+        bool LobFlying(Enemy e)
+        {
+            if (e.State != EState.Recover || raid == null) return false;
+            for (int i = 0; i < raid.Lobs.Count; i++) if (raid.Lobs[i].From == e.Id) return true;
+            return false;
+        }
+
         void PosePrim(Enemy e, float pulse)
         {
             float r = e.R, h = e.H;
@@ -313,9 +321,9 @@ namespace Hardlight.Runtime
         }
 
         /// Poses the body for this tick from the sim's Enemy; tests drive it directly (no engine time).
-        public void Pose(Enemy e, int tick, int ricochetAge = JuggernautPose.Never, float reachYaw = 0f, float reachPitch = 0f)
+        public void Pose(Enemy e, int tick, int ricochetAge = JuggernautPose.Never, float reachYaw = 0f, float reachPitch = 0f, bool released = false)
         {
-            pose = JuggernautPose.Compute(e, tick, in dims, ricochetAge, reachYaw, reachPitch);
+            pose = JuggernautPose.Compute(e, tick, in dims, ricochetAge, reachYaw, reachPitch, released);
             spread = pose.Spread; open = pose.Core; raise = pose.Raise;
             Glows();
             if (jug != null) ApplyPose(e);

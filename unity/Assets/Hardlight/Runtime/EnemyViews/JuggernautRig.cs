@@ -217,7 +217,7 @@ namespace Hardlight.Runtime
         public const int Hz = 60;
         // GDD-D111: the grab lasts 0.6 s and the throw's tell 0.9 s (the sim's HlRoster values land with slice S; a test pins these to them then); the Recover
         // after a release is BossRecover, after a grip break 0.8 s. The sim's T counts these down.
-        public const float GrabTime = 0.6f, ThrowTime = 0.9f, BreakRecover = 0.8f;
+        public const float GrabTime = HlRoster.GrabTime, ThrowTime = HlRoster.ThrowTell, ThrowRecoverTime = HlRoster.ThrowRecover, BreakRecover = HlRoster.GripRecover;   // slice S's values
         public const int Never = int.MinValue / 2;   // a clock that is not running
         // the lope (plan item 2): lean, hip and knee ranges, the knuckle plant, the stride and the bob
         public static float HipFront = 26f, HipBack = 14f, HeelLift = 3f, KneeBend = 10f, SwingKnee = 5f, SmallArmSwing = 12f, PlantElbow = 0f, SwingElbow = 15f, PlantRoll = 4f;   // roll 4, not the plan's 6: at 6 the shoulder shifts 0.5 m sideways and the knuckle skate reads 11 % of the stride
@@ -267,7 +267,7 @@ namespace Hardlight.Runtime
         public static GrabArm Arm = GrabArm.Small;
         public static float ArchBack = 20f, HoldKnee = 14f, HoldFlexSuper = 165f, HoldElbow = 5f, HoldFlexSmall = 170f, ThrowLean = 22f, ThrowFlexSuper = 40f, ThrowFlexSmall = 50f, ThrowKnee = 24f;
         public static float ReachYawMax = 50f, BreakFlex = 30f, BreakArch = 12f;
-        public const int GrabReach = 18, SnapTicks = 4, FollowTicks = 24, BreakSnap = 3, BreakOut = 24, HeldAfter = 18;   // the drone follows the hand from 0.3 s into the grab (HeldAfter ticks)
+        public const int GrabReach = 18, SnapTicks = 4, FollowTicks = 20, BreakSnap = 3, BreakOut = 24, HeldAfter = 18;   // the drone follows the hand from 0.3 s into the grab (HeldAfter ticks)
 
         struct Beat { public float Lean, Knee, Hip; public Vector3 Shoulder, Elbow, Small; public float Lift; }
         static Beat Lerp(in Beat a, in Beat b, float t) => new Beat { Lean = Mathf.Lerp(a.Lean, b.Lean, t), Knee = Mathf.Lerp(a.Knee, b.Knee, t), Hip = Mathf.Lerp(a.Hip, b.Hip, t),
@@ -358,7 +358,7 @@ namespace Hardlight.Runtime
         public static float Cadence(Enemy e, bool charge) => NominalSpeed(e, charge) / (charge ? StrideAt(e.H, 1f) : StrideAt(e.H, 0f));
 
         /// Ticks since each beat began, from the sim's own timers.
-        public static Clocks ClocksOf(Enemy e)
+        public static Clocks ClocksOf(Enemy e, bool released = false)
         {
             var c = new Clocks { Land = Never, BlockTell = Never, Guard = Never, Drop = Never, Slam = Never, Impact = Never, Tell = Never, Charge = Never, Rise = Never, Stag = Never, Roar = Never, Open = Never, HuntIn = Never, Grab = Never, Throw = Never, Release = Never, Break = Never };
             // landRoster sets BlockCd = BlockFirst and Aux = BossSlamEvery / 2 on every landing and bossAI counts both down each tick: while
@@ -376,12 +376,13 @@ namespace Hardlight.Runtime
                 case EState.Roar: c.Roar = Ticks(HlRoster.BossRoar - e.T); break;
                 case EState.Grab: c.Grab = Ticks(GrabTime - e.T); break;
                 case EState.Throw: c.Throw = Ticks(ThrowTime - e.T); break;
-                case EState.Recover when e.Thrown: c.Release = Ticks(HlRoster.BossRecover - e.T); break;   // the Recover that follows a release (the sim sets Thrown on the boss)
-                case EState.Recover when e.Grip < 0: c.Break = Ticks(BreakRecover - e.T); break;           // and the one after a shot-dead held drone (Grip = -1)
                 case EState.Recover:
                     // doSlam sets Weak = BossWeakTime and T = 2 x BossRecover on the same tick, and both count down every tick after
                     c.SlamRecover = e.Weak > 0f && Mathf.Abs((e.Weak - e.T) - (HlRoster.BossWeakTime - 2f * HlRoster.BossRecover)) < 2f / Hz;
-                    if (c.SlamRecover) c.Impact = Ticks(2f * HlRoster.BossRecover - e.T); else c.Rise = Ticks(HlRoster.BossRecover - e.T);
+                    if (c.SlamRecover) c.Impact = Ticks(2f * HlRoster.BossRecover - e.T);
+                    else if (System.Math.Abs(Ticks(BossCooldownAt(e) - e.Cd) - Ticks(HlRoster.BossRecover - e.T)) <= 2) c.Rise = Ticks(HlRoster.BossRecover - e.T);   // a charge's: bossCharge set Cd as this Recover began
+                    else if (released) c.Release = Ticks(ThrowRecoverTime - e.T);   // after a release (a Lob of this boss is in flight; the sim sets no flag on the boss)
+                    else c.Break = Ticks(BreakRecover - e.T);                       // after a shot-dead held drone
                     break;
             }
             // a block that ran out (or met a Perfect) drops with Weak = CoreTime, which counts down from there; BlockCd says the block began
@@ -562,10 +563,10 @@ namespace Hardlight.Runtime
 
         /// The pose for this tick. Pure: the same Enemy fields and tick give the same Pose. ricochetAge: ticks since this boss's newest red
         /// bolt left the shield (the sim's Orb Life), or Never.
-        public static Pose Compute(Enemy e, int tick, in Dims d, int ricochetAge = Never, float reachYaw = 0f, float reachPitch = 0f)
+        public static Pose Compute(Enemy e, int tick, in Dims d, int ricochetAge = Never, float reachYaw = 0f, float reachPitch = 0f, bool released = false)
         {
             var p = new Pose();
-            var c = ClocksOf(e);
+            var c = ClocksOf(e, released);
             float land = Hold(c.Land, LandHold, LandSettle);
             // the block's spread first: the lope comes in as the plates go down (a dropped block does not stack on a stride)
             float spread = 0f, cover = 0f;
