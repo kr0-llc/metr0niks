@@ -24,11 +24,46 @@ namespace Hardlight.Runtime.Feel
         public const float FollowAfter = 0.3f;                     // the view follows the hand after the first 0.3 s of the grab; before it eases from the sim position
         public const int HitStopFrames = 3;
         public const float HitStopSeconds = HitStopFrames / 60f;   // under the 0.08 s cap every held frame in the feel layer keeps
-        public const float HitTrauma = 0.3f;                       // extra shake for the pilot the burst hit (ShakeBudget caps the sum)
+        public const float HitTrauma = 0.2f;                       // extra shake for the pilot the burst hit: with the cue's 0.3 the sum is at most 0.5 (MaxTrauma)
+        public const float MaxTrauma = 0.5f;
         public const float NudgeMetres = 0.5f;                     // the camera nudge at the release (PushToward caps at 2 m)
         public const int MaxLobViews = 4, ArcDots = 28;
         public const float ReticleFar = 10.5f, ReticleNear = HlRoster.LobFar + 0.4f;
         public const float StingDelay = 0.35f;                     // after the activation thud's attack, so the two never land in one frame
+
+        // Colours (round 2): the government family only. Unlocked: the palette's GovFlash orange-red, dimmer; locked: a hot red, full strength and thicker.
+        // Neither is within 25 degrees of crew pink #ff4f9a (hue 335).
+        public static readonly Color UnlockedRed = HlPalette.GovFlash, LockedRed = new Color(1f, 0.28f, 0.24f);
+        public const float PinkHue = 335f, MinHueGap = 25f;
+        public static float HueDeg(Color c) { Color.RGBToHSV(c, out float h, out _, out _); return h * 360f; }
+        public static float HueGapToPink(Color c) { float d = Mathf.Abs(HueDeg(c) - PinkHue); return d > 180f ? 360f - d : d; }
+        /// Particle counts under reduced effects: half, and the one-frame flare none at all.
+        public static int Count(int n, bool reduced) => reduced ? n / 2 : n;
+        public const int HeightSamples = 12, RingSegments = 48;
+
+        /// A ring point's height above the centre: the ground's rise or fall sampled at HeightSamples directions on the outer ring (delta[k]), scaled by radius / outer,
+        /// so a ring on a ramp or ledge follows the floor instead of cutting into it.
+        public static float RingDelta(float[] delta, int seg, int segs, float radius, float outer)
+        {
+            float f = seg * (float)delta.Length / segs; int k = (int)f; float t = f - k;
+            float d = Mathf.Lerp(delta[k % delta.Length], delta[(k + 1) % delta.Length], t);
+            return d * Mathf.Clamp01(radius / outer);
+        }
+
+        /// Samples the ground round (cx, cz) at the outer radius, relative to cy (clamped to -8..3 m: a wall is not a floor).
+        public static void SampleGround(Raid raid, float cx, float cz, float cy, float outer, float[] delta)
+        {
+            for (int k = 0; k < delta.Length; k++)
+            {
+                float a = k * Mathf.PI * 2f / delta.Length;
+                float y = raid.FloorAt(cx + Mathf.Cos(a) * outer, cz + Mathf.Sin(a) * outer, 0.5f, cy);
+                delta[k] = Mathf.Clamp(y - cy, -8f, 3f);
+            }
+        }
+
+        /// A held drone is drawn this much bigger once in the hand (view only: a 3 m drone on a 20 m boss is a speck at 30 m); eased in with the grab.
+        public const float HeldScale = 1.9f;
+        public static float HeldScaleAt(float age) => Mathf.Lerp(1f, HeldScale, HeldBlend(age));
 
         public static float Smooth(float x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3f - 2f * x); }
 
@@ -46,12 +81,11 @@ namespace Hardlight.Runtime.Feel
         /// Where the held drone view stands: its sim position before the hand takes it, the hand (exactly) after FollowAfter.
         public static Vector3 HeldAt(Vector3 sim, Vector3 hand, float age) => age >= FollowAfter ? hand : Vector3.Lerp(sim, hand, HeldBlend(age));
 
-        /// The palm in world space. One place to read it, so a change of accessor on BossView is one line.
+        /// The palm in world space (BossView.HeldWorld), false when the boss shows no hand (F1 primitives).
         public static bool HandWorld(BossView b, out Vector3 at)
         {
-            var a = b != null ? b.HeldAnchor : null;
-            if (a == null) { at = default; return false; }
-            at = a.position; return true;
+            if (b == null || b.HeldAnchor == null) { at = default; return false; }   // no anchor under the primitive (F1) view: the drone stays at its sim position
+            at = b.HeldWorld; return true;
         }
 
         /// A drone in a fist: rotors wind down (degrees per second) and the lamps flicker (a short flash, never a strobe: under 8 Hz, never above 0.35).
@@ -132,7 +166,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.BossGrab: return new Cue { Sound = Sfx.GrabServo, Volume = 0.85f, Pitch = 1f, World = true };
                 case HlEv.BossThrowTell: return new Cue { Sound = Sfx.ThrowWarn, Volume = TellLoud.Lock * 0.95f, Pitch = 1f, World = true };
                 case HlEv.BossThrow: return new Cue { Sound = Sfx.ThrowWhoosh, Volume = 0.85f, Pitch = 1f, Burst = Burst.Steam, Count = 6, Trauma = 0.08f, World = true, Stop = Sfx.ThrowWarn };
-                case HlEv.LobImpact: return new Cue { Sound = Sfx.LobBoom, Volume = 1f, Pitch = 1f, Trauma = 0.3f, World = true };
+                case HlEv.LobImpact: return new Cue { Sound = Sfx.LobBoom, Volume = 1f, Pitch = 1f, Trauma = 0.3f, World = true, Gap = 0.05f };   // only the repeated sound is gated (50 ms), never the landing's looks or the pilot's held beat
                 case HlEv.BossGripBreak: return new Cue { Sound = Sfx.GripHiss, Volume = 0.75f, Pitch = e.V >= 1f ? 0.85f : 1f, Burst = Burst.Steam, Count = 12, Trauma = 0.05f, World = true, Stop = Sfx.ThrowWarn };
                 default: return default;
             }
@@ -161,7 +195,8 @@ namespace Hardlight.Runtime.Feel
     public sealed class ThrowTellView : MonoBehaviour
     {
         const int Seg = 48;
-        static readonly Color Red = new Color(1f, 0.28f, 0.24f), Pale = new Color(1f, 0.42f, 0.24f);   // an orange-red, never pink: the unlocked reticle and 7 m band stay in the government family
+        static readonly Color Red = ThrowFeel.LockedRed, Pale = ThrowFeel.UnlockedRed;   // government red family only (hue test): unlocked is thinner and dimmer, locked thick and full
+        readonly float[] delta = new float[ThrowFeel.HeightSamples]; Vector2 sampledAt = new Vector2(float.NaN, 0f); float sampledY;
         static Vector3[] unit;
         LineRenderer reticle, r3, r7, arc; MeshRenderer fill; Material lineMat, fillMat, arcMat; Texture2D dots; Mesh disc;
         readonly Vector3[] buf = new Vector3[Seg]; readonly Vector3[] arcBuf = new Vector3[ThrowFeel.ArcDots];
@@ -176,7 +211,7 @@ namespace Hardlight.Runtime.Feel
         public System.Action<bool> LockEdge;                  // true on the frame the ring locks (the feel layer adds the flare)
         public System.Action Ended;
 
-        public void Begin(int boss) { bossId = boss; Active = true; wasLocked = false; Locked = false; EnsureBuilt(); Show(true); }
+        public void Begin(int boss) { bossId = boss; Active = true; wasLocked = false; sampledAt = new Vector2(float.NaN, 0f); Locked = false; EnsureBuilt(); Show(true); }
 
         public void End()
         {
@@ -218,7 +253,7 @@ namespace Hardlight.Runtime.Feel
 
         void Place(LineRenderer lr, Vector3 c, float radius)
         {
-            for (int i = 0; i < Seg; i++) buf[i] = c + unit[i] * radius;
+            for (int i = 0; i < Seg; i++) { buf[i] = c + unit[i] * radius; buf[i].y += ThrowFeel.RingDelta(delta, i, Seg, radius, HlRoster.LobFar); }
             lr.SetPositions(buf);
         }
 
@@ -238,11 +273,13 @@ namespace Hardlight.Runtime.Feel
             Locked = look.Locked; ReticleRadius = look.Reticle; Width3 = look.Width3 * k;
             if (Locked && !wasLocked) { LocksSeen++; LockEdge?.Invoke(true); }
             wasLocked = Locked;
+            if (float.IsNaN(sampledAt.x) || Mathf.Abs(sampledAt.x - c.x) + Mathf.Abs(sampledAt.y - c.z) > 0.5f || Mathf.Abs(sampledY - c.y) > 0.5f)
+            { ThrowFeel.SampleGround(raid, c.x, c.z, c.y, HlRoster.LobFar, delta); sampledAt = new Vector2(c.x, c.z); sampledY = c.y; }   // the rings follow slopes and ledges
             Place(reticle, c, look.Reticle); Place(r3, c, HlRoster.LobNear); Place(r7, c, HlRoster.LobFar);
             reticle.widthMultiplier = look.WidthReticle * k; r3.widthMultiplier = look.Width3 * k; r7.widthMultiplier = look.Width7 * k;
-            var col = Locked ? Red : Pale; col.a = look.Alpha; reticle.startColor = reticle.endColor = col;
+            var col = Locked ? Red : Dim(Pale); col.a = look.Alpha; reticle.startColor = reticle.endColor = col;
             var c3 = Red; c3.a = look.Alpha; r3.startColor = r3.endColor = c3;
-            var c7 = Locked ? Red : Pale; c7.a = 0.55f + 0.4f * look.Alpha * (Locked ? 1f : 0.5f); r7.startColor = r7.endColor = c7;
+            var c7 = Locked ? Red : Dim(Pale); c7.a = 0.55f + 0.4f * look.Alpha * (Locked ? 1f : 0.5f); r7.startColor = r7.endColor = c7;
             var fc = Red; fc.a = look.Fill * (reduced ? 0.8f : (0.7f + 0.3f * look.Alpha)); fillMat.color = fc;
             fill.transform.position = c; fill.transform.localScale = new Vector3(HlRoster.LobNear, 1f, HlRoster.LobNear);
             // the ghost arc: fist to aim, the sim's own flight time and gravity; a dotted line in the ring's red
@@ -253,6 +290,7 @@ namespace Hardlight.Runtime.Feel
             var ac = Red; ac.a = Locked ? 0.95f : 0.6f; arc.startColor = arc.endColor = ac;
         }
 
+        static Color Dim(Color c) { c.r *= 0.85f; c.g *= 0.85f; c.b *= 0.85f; return c; }   // same hue, less brightness
         public int LineCount => reticle == null ? 0 : 4;
         public bool ShowingAnything => reticle != null && reticle.gameObject.activeSelf;
 
@@ -267,24 +305,33 @@ namespace Hardlight.Runtime.Feel
     /// red-orange trail. A view is bound to its lob by the aim point, so one landing never moves another's drone. Pooled; gone the frame its lob is.
     public sealed class LobView : MonoBehaviour
     {
-        sealed class V { public GameObject Go; public Transform Body; public TrailRenderer Trail; public float Age, Ax, Az; public bool Used; public int Seed; }
+        sealed class V { public GameObject Go; public Transform Body; public TrailRenderer Trail; public float Age; public int From, Launch; public Vector3 Last; public bool Used; public int Seed; }
         readonly List<V> live = new List<V>(); readonly Stack<V> free = new Stack<V>();
         Material trailMat; int serial;
+        public const float MatchMetres = 12f;       // a lob moves at most 32 m/s: a view follows the nearest lob of the same boss within 12 m of where it last was
         public int Active => live.Count;
         public Vector3 PositionOf(int i) => live[i].Go.transform.position;
+        public int LaunchOf(int i) => live[i].Launch;
+        public float AgeOf(int i) => live[i].Age;
 
         void Update() { var r = HlRunner.Instance; if (r != null) Tick(Time.deltaTime, r.Raid, r.Alpha); }
 
+        /// One frame. A view is bound to its lob by a stable key: the boss that threw it (From), the tick it was first seen (Launch) and where it last was, matched to the
+        /// nearest lob of the same boss, so two lobs with the same aim point never swap views and an earlier lob landing never moves a later one's drone.
         public void Tick(float dt, Raid raid, float alpha)
         {
             for (int i = 0; i < live.Count; i++) live[i].Used = false;
             if (raid != null && raid.State == RaidState.Playing)
                 for (int i = 0; i < raid.Lobs.Count; i++)
                 {
-                    var l = raid.Lobs[i]; V v = null;
-                    for (int k = 0; k < live.Count; k++) if (!live[k].Used && live[k].Ax == l.Ax && live[k].Az == l.Az) { v = live[k]; break; }
-                    if (v == null) { if (live.Count >= ThrowFeel.MaxLobViews) continue; v = Take(); v.Ax = l.Ax; v.Az = l.Az; v.Age = 0f; Place(v, l, alpha); v.Trail.Clear(); }
-                    v.Used = true; v.Age += dt; Place(v, l, alpha);
+                    var l = raid.Lobs[i]; V v = null; float best = MatchMetres * MatchMetres; var at = new Vector3(l.X, l.Y, l.Z);
+                    for (int k = 0; k < live.Count; k++)
+                    {
+                        var c = live[k]; if (c.Used || c.From != l.From) continue;
+                        float d = (c.Last - at).sqrMagnitude; if (d < best) { best = d; v = c; }
+                    }
+                    if (v == null) { if (live.Count >= ThrowFeel.MaxLobViews) continue; v = Take(); v.From = l.From; v.Launch = raid.Tick; v.Age = 0f; Place(v, l, alpha); v.Trail.Clear(); }
+                    v.Used = true; v.Age += dt; v.Last = at; Place(v, l, alpha);
                     v.Body.localRotation = Quaternion.Euler(v.Age * 640f + v.Seed * 37f, v.Age * 380f, v.Age * 250f);       // spinning and tumbling
                 }
             for (int i = live.Count - 1; i >= 0; i--) if (!live[i].Used) { Release(live[i]); live.RemoveAt(i); }
@@ -337,19 +384,22 @@ namespace Hardlight.Runtime.Feel
         public LobView Lobs { get; private set; }
         readonly StingClock sting = new StingClock();
         readonly RateGate gate = new RateGate();
-        sealed class Wave { public LineRenderer Lr; public float Age, Life, From, To, Width; public Color Col; }
+        sealed class Wave { public LineRenderer Lr; public float Age, Life, From, To, Width; public Color Col; public readonly float[] Delta = new float[ThrowFeel.HeightSamples]; }
         readonly List<Wave> waves = new List<Wave>(); readonly Stack<Wave> freeWaves = new Stack<Wave>();
         Material waveMat; static Vector3[] unit; readonly Vector3[] buf = new Vector3[48];
         public const int MaxWaves = 6;
         public int ActiveWaves => waves.Count;
         public int Stings { get; private set; }
+        public int Landings { get; private set; }          // every LobImpact lands: visuals are never gated (tests read these)
+        public int Holds { get; private set; }
+        public float HoldTotal { get; private set; }
 
         public void Init(HlRunner r, HlFeel f)
         {
-            runner = r; feel = f;
+            runner = r; feel = f;                                  // f may be null in tests: the looks that need the feel layer are skipped
             Tell = new GameObject("throw tell").AddComponent<ThrowTellView>(); Tell.transform.SetParent(transform, false);
             Tell.Ended += () => { if (feel != null && feel.Audio != null) feel.Audio.Stop(Sfx.ThrowWarn); };   // a tell that dies unthrown (boss down, Blackout) cuts its tone
-            Tell.LockEdge += _ => { if (feel != null && Tell.AimAt != default) feel.Bursts.Emit(Burst.RedFlare, Tell.AimAt + Vector3.up * 0.5f, 2, Vector3.zero, 2.5f); };
+            Tell.LockEdge += _ => { if (feel != null && !FeelSettings.Reduced && Tell.AimAt != default) feel.Bursts.Emit(Burst.RedFlare, Tell.AimAt + Vector3.up * 0.5f, 2, Vector3.zero, 2.5f); };
             Lobs = new GameObject("lobs").AddComponent<LobView>(); Lobs.transform.SetParent(transform, false);
         }
 
@@ -362,7 +412,7 @@ namespace Hardlight.Runtime.Feel
             {
                 case HlEv.BossThrowTell:
                     Tell.Begin(e.A);
-                    if (feel.Bursts != null) feel.Bursts.Emit(Burst.Sparks, HandOf(raid, e.A), 8, Vector3.down, 1f);      // the fist closing on it
+                    if (feel.Bursts != null) if (!FeelSettings.Reduced) feel.Bursts.Emit(Burst.Sparks, HandOf(raid, e.A), 8, Vector3.down, 1f);      // the fist closing on it
                     break;
                 case HlEv.BossThrow:
                     Tell.End();
@@ -375,9 +425,9 @@ namespace Hardlight.Runtime.Feel
                     break;
                 case HlEv.BossGripBreak:
                     Tell.End();
-                    feel.Bursts.Emit(Burst.Sparks, new Vector3(e.X, e.Y, e.Z), 14, Vector3.down, 1f);
+                    feel.Bursts.Emit(Burst.Sparks, new Vector3(e.X, e.Y, e.Z), ThrowFeel.Count(14, FeelSettings.Reduced), Vector3.down, 1f);
                     break;
-                case HlEv.LobImpact: Impact(e, raid); break;
+                case HlEv.LobImpact: Land(e, raid, runner.TickEvents, runner.LocalIdx); break;
             }
         }
 
@@ -387,28 +437,31 @@ namespace Hardlight.Runtime.Feel
             return Vector3.zero;
         }
 
-        void Impact(in HlEvent e, Raid raid)
+        /// One burst. Every impact draws its flash, shards, rings and dust, and holds the frame for the pilot it hit: nothing here is rate gated (two lobs in one
+        /// tick both land). Only the repeated boom is gated, by the cue's 50 ms Gap in HlFeel. feel may be null (tests): then only the counters and rings run.
+        public void Land(in HlEvent e, Raid raid, IReadOnlyList<HlEvent> tick, int localIdx)
         {
-            if (!gate.Pass(1, Time.unscaledTime, 0.05f)) return;
-            var at = new Vector3(e.X, e.Y, e.Z);
-            feel.Bursts.Floor(at.y - 0.5f);
-            feel.Bursts.Emit(Burst.RedFlare, at + Vector3.up * 0.8f, 4, Vector3.zero, 3f);                                     // the flash
-            feel.Bursts.Emit(Burst.Kill, at + Vector3.up * 0.6f, 26, Vector3.zero, 1.2f, HlPalette.GovRedDeep);                // the wreck: red and dark shards
-            feel.Bursts.Emit(Burst.Shards, at, 22, Vector3.zero, HlRoster.LobNear);                                            // the ink burst, to 3 m
-            feel.Bursts.Emit(Burst.DustRing, at, 36, Vector3.zero, HlRoster.LobFar * 0.7f);                                    // dust, out to the pale ring
-            AddWave(at + Vector3.up * 0.25f, 0.6f, HlRoster.LobNear, 0.25f, 1.6f, new Color(0.1f, 0.08f, 0.14f, 0.95f));          // ink ring (3 m)
-            AddWave(at + Vector3.up * 0.3f, 1.0f, HlRoster.LobFar, 0.45f, 1.3f, new Color(0.96f, 0.9f, 0.88f, 1f));          // pale ring (7 m)
-            // only the pilot this burst hit feels it in the lens: a 3 frame held beat, a heavier shake, the impact frame (all dropped by reduced effects)
-            float hs = ThrowFeel.HitStopFor(runner.TickEvents, e, runner.LocalIdx);
+            var at = new Vector3(e.X, e.Y, e.Z); Landings++;
+            if (feel != null)
+            {
+                feel.Bursts.Floor(at.y - 0.5f);
+                feel.Bursts.Emit(Burst.RedFlare, at + Vector3.up * 0.8f, 4, Vector3.zero, 3f);                                     // the flash
+                feel.Bursts.Emit(Burst.Kill, at + Vector3.up * 0.6f, 26, Vector3.zero, 1.2f, HlPalette.GovRedDeep);                // the wreck: red and dark shards
+                feel.Bursts.Emit(Burst.Shards, at, 22, Vector3.zero, HlRoster.LobNear);                                            // the ink burst, to 3 m
+                feel.Bursts.Emit(Burst.DustRing, at, 36, Vector3.zero, HlRoster.LobFar * 0.7f);                                    // dust, out to the pale ring
+            }
+            AddWave(raid, at + Vector3.up * 0.3f, 0.6f, HlRoster.LobNear, 0.25f, 2.4f, new Color(0.1f, 0.08f, 0.14f, 1f));          // ink ring (3 m)
+            AddWave(raid, at + Vector3.up * 0.35f, 1.0f, HlRoster.LobFar, 0.45f, 2.2f, new Color(0.96f, 0.9f, 0.88f, 1f));          // pale ring (7 m)
+            // only the pilot this burst hit feels it in the lens: a 3 frame held beat, a heavier shake (cue 0.3 + 0.2 <= 0.5), the impact frame (reduced effects drop them)
+            float hs = ThrowFeel.HitStopFor(tick, e, localIdx);
             if (hs > 0f)
             {
-                feel.HoldFrame(hs);
-                feel.CameraFx.Shake.Add(ThrowFeel.HitTrauma);
-                feel.Hud.Impact();
+                Holds++; HoldTotal += hs;
+                if (feel != null) { feel.HoldFrame(hs); feel.CameraFx.Shake.Add(ThrowFeel.HitTrauma); feel.Hud.Impact(); }
             }
         }
 
-        void AddWave(Vector3 c, float from, float to, float life, float width, Color col)
+        void AddWave(Raid raid, Vector3 c, float from, float to, float life, float width, Color col)
         {
             if (waves.Count >= MaxWaves) return;
             if (unit == null) { unit = new Vector3[48]; for (int i = 0; i < 48; i++) { float a = i * Mathf.PI * 2f / 48; unit[i] = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); } }
@@ -416,12 +469,18 @@ namespace Hardlight.Runtime.Feel
             if (freeWaves.Count > 0) w = freeWaves.Pop();
             else
             {
-                if (waveMat == null) waveMat = new Material(HlShaderRefs.Find("Sprites/Default")) { name = "lob wave" };
+                if (waveMat == null)
+                {
+                    waveMat = new Material(HlShaderRefs.Find("Sprites/Default")) { name = "lob wave" };
+                    waveMat.renderQueue = 3500;                                                              // above the dust puffs (round 2: the rings were hidden under them)
+                    waveMat.SetInt("unity_GUIZTestMode", (int)CompareFunction.Always);                       // and not lost behind the cloud; the ring lives 0.45 s
+                }
                 var lr = new GameObject("lob wave").AddComponent<LineRenderer>(); lr.transform.SetParent(transform, false);
                 lr.sharedMaterial = waveMat; lr.useWorldSpace = true; lr.loop = true; lr.positionCount = 48; lr.shadowCastingMode = ShadowCastingMode.Off;
                 w = new Wave { Lr = lr };
             }
             w.Lr.gameObject.SetActive(true); w.Age = 0; w.Life = life; w.From = from; w.To = to; w.Width = width; w.Col = col; w.Lr.transform.position = c;
+            if (raid != null) ThrowFeel.SampleGround(raid, c.x, c.z, c.y, HlRoster.LobFar, w.Delta); else System.Array.Clear(w.Delta, 0, w.Delta.Length);   // the ring follows the ground
             waves.Add(w);
         }
 
@@ -435,12 +494,12 @@ namespace Hardlight.Runtime.Feel
                 var w = waves[i]; w.Age += dt; float p = w.Age / w.Life;
                 if (p >= 1f) { w.Lr.gameObject.SetActive(false); freeWaves.Push(w); waves.RemoveAt(i); continue; }
                 float r = Mathf.Lerp(w.From, w.To, 1f - (1f - p) * (1f - p)); var c = w.Lr.transform.position;
-                for (int k = 0; k < 48; k++) buf[k] = c + unit[k] * r;
+                for (int k = 0; k < 48; k++) { buf[k] = c + unit[k] * r; buf[k].y += ThrowFeel.RingDelta(w.Delta, k, 48, r, HlRoster.LobFar); }
                 w.Lr.SetPositions(buf); w.Lr.widthMultiplier = w.Width * (1f - p) + 0.1f;
                 var col = w.Col; col.a *= 1f - p; w.Lr.startColor = w.Lr.endColor = col;
             }
             var raid = runner != null ? runner.Raid : null;
-            if (raid != null && raid.State == RaidState.Playing && sting.Poll(raid.ActivatedAt, raid.Tick))
+            if (feel != null && raid != null && raid.State == RaidState.Playing && sting.Poll(raid.ActivatedAt, raid.Tick))
             {
                 Stings++;
                 var c = ThrowCues.Sting();
@@ -449,5 +508,14 @@ namespace Hardlight.Runtime.Feel
         }
 
         void OnDestroy() { if (waveMat != null) { if (Application.isPlaying) Destroy(waveMat); else DestroyImmediate(waveMat); } }
+    }
+
+    /// Puts the held drones in the boss's palm after BossView has moved it (BossView.LateUpdate runs at order 0). A tiny component of its own, so only this one
+    /// LateUpdate runs late and ActorViews.Update keeps its place in the frame.
+    [DefaultExecutionOrder(100)]
+    public sealed class HeldFollow : MonoBehaviour
+    {
+        public ActorViews Actors;
+        void LateUpdate() { if (Actors != null) Actors.FollowHeld(); }
     }
 }

@@ -12,13 +12,24 @@ namespace Hardlight.Runtime.Feel
         static uint seed = 0x9E3779B9u;
         static float Noise() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return (seed & 0xffffff) / 8388608f - 1f; }
 
-        public static AudioClip[] BuildAll()
+        /// Every clip. skipLazy leaves the Lazy ones null (HlAudio builds them one a frame after boot, or on first use): the boot path stays as it was.
+        public static AudioClip[] BuildAll(bool skipLazy = false)
         {
             seed = 0x9E3779B9u;
             var n = Enum.GetValues(typeof(Sfx)).Length;
             var clips = new AudioClip[n];
-            for (int i = 1; i < n; i++) clips[i] = Make((Sfx)i);
+            for (int i = 1; i < n; i++) { if (skipLazy && IsLazy((Sfx)i)) continue; clips[i] = Make((Sfx)i); }
             return clips;
+        }
+
+        /// The Juggernaut throw sounds (GDD-D111) are built after boot: six clips, about 4 s of samples, kept out of the boot-to-title time.
+        public static bool IsLazy(Sfx s) => s >= Sfx.GrabServo;
+
+        /// One lazy clip from its own seed (the order of building never changes a sound).
+        public static AudioClip BuildLazy(Sfx s)
+        {
+            uint keep = seed; seed = 0x7A5C0DE0u ^ ((uint)s * 2654435761u);
+            var c = Make(s); seed = keep; return c;
         }
 
         public static AudioClip Build(Sfx s) => Make(s);

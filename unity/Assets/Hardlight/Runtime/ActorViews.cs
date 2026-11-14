@@ -11,7 +11,6 @@ namespace Hardlight.Runtime
     // The mechs (InkPoc's Breaker, scaled to 10 m and driven by sim state), inked drones and walkers, drone orbs,
     // scrap cubes, minigun tracers and the marks over the last enemies. Positions are smoothed between ticks.
     // Plain views: the juicer adds hit-stop, shake and bursts in Runtime/Feel.
-    [DefaultExecutionOrder(100)]
     public sealed class ActorViews : MonoBehaviour
     {
         public const float BreakerHeight = 3.7f;              // the PoC Breaker's built height
@@ -46,6 +45,7 @@ namespace Hardlight.Runtime
 
         public void Init(Raid r)
         {
+            var hf = GetComponent<Feel.HeldFollow>(); if (hf == null) hf = gameObject.AddComponent<Feel.HeldFollow>(); hf.Actors = this;   // GDD-D111: the held drone follows the palm after BossView
             raid = r; mechScale = ScaleFor(r.Move);
             if (orbMat == null)
             {
@@ -154,7 +154,6 @@ namespace Hardlight.Runtime
         // and the drone never trails the hand by a frame. heldNow is filled by Render and reused (no per-frame allocation).
         readonly List<EnemyView> heldNow = new List<EnemyView>(4);
         public int HeldCount => heldNow.Count;
-        void LateUpdate() { FollowHeld(); }
         public void FollowHeld()
         {
             for (int i = 0; i < heldNow.Count; i++)
@@ -663,7 +662,7 @@ namespace Hardlight.Runtime
         {
             Id = e.Id; Last = null; Kind = e.Kind; Elite = e.Elite;
             cur = prev = new Vector3(e.X, e.Y, e.Z); curHead = prevHead = e.Head;
-            ExtraFlash = 0f; rebootT = 0f; spin = 0f; spinRate = 720f; phase = 0f; shownOff = false; HoldAnchor = null; heldFlash = false;
+            ExtraFlash = 0f; rebootT = 0f; spin = 0f; spinRate = 720f; phase = 0f; shownOff = false; HoldAnchor = null; heldFlash = false; transform.localScale = Vector3.one;
             nextTick = 0f; heldPhase = 0f; heldPos = Vector3.zero; heldRot = Quaternion.identity;
             appliedKey = int.MinValue;                               // the next Render writes the block (or clears it) from scratch
             if (mark != null) mark.gameObject.SetActive(false);
@@ -683,12 +682,14 @@ namespace Hardlight.Runtime
             if (!hand.HasValue || age < 0f) return;
             holdHand = hand.Value;
             transform.position = Feel.ThrowFeel.HeldAt(transform.position, holdHand, age);
+            transform.localScale = Vector3.one * Feel.ThrowFeel.HeldScaleAt(age);   // a readable silhouette in a 20 m fist (view only)
         }
 
         public void Render(float alpha)
         {
             if (Last == null) return;
             var e = Last;
+            if (Kind == EnemyKind.Drone && e.HeldBy == 0 && transform.localScale.x != 1f) transform.localScale = Vector3.one;   // released or dropped: its own size again
             transform.position = Vector3.Lerp(prev, cur, alpha);
             transform.rotation = Quaternion.Euler(0, Mathf.LerpAngle(prevHead, curHead, alpha) * Mathf.Rad2Deg, 0);
             float flash = Mathf.Clamp01(e.Flash / 0.12f);

@@ -151,6 +151,7 @@ namespace Hardlight.Tests
             float last = -1; for (float a = 0; a <= 0.3f; a += 0.03f) { float k = ThrowFeel.HeldBlend(a); Assert.GreaterOrEqual(k, last); last = k; }
             Assert.AreEqual(HlRoster.GrabTime, ThrowFeel.GripAge(EState.Grab, 0f) + HlRoster.GrabTime - ThrowFeel.GripAge(EState.Throw, HlRoster.ThrowTell) , 1e-5f);
             Assert.AreEqual(-1f, ThrowFeel.GripAge(EState.Hunt, 0f));
+            Assert.AreEqual(1f, ThrowFeel.HeldScaleAt(0f)); Assert.AreEqual(ThrowFeel.HeldScale, ThrowFeel.HeldScaleAt(0.3f)); Assert.Greater(ThrowFeel.HeldScale, 1.5f);
         }
 
         [Test]
@@ -174,6 +175,7 @@ namespace Hardlight.Tests
                     reached = true;
                     Assert.AreEqual(0f, Vector3.Distance(dv.transform.position, bv.BossKit.HeldAnchor.position), 1e-4f, "tick " + i + " age " + age);
                     Assert.AreEqual(1, actors.HeldCount);
+                    Assert.AreEqual(ThrowFeel.HeldScale, dv.transform.localScale.x, 1e-4f, "drawn bigger in the fist");
                     if (b.State == EState.Throw)
                     {
                         actors.FollowHeld(); actors.FollowHeld();
@@ -276,6 +278,118 @@ namespace Hardlight.Tests
             ring.Begin(b.Id); Assert.IsTrue(ring.Active); ring.End(); Assert.IsFalse(ring.Active); Assert.IsFalse(ring.ShowingAnything);
             ring.Begin(b.Id); ring.Tick(FixedClock.Dt, new Raid(1, 1, false, 1, null, null, 3), null, 0f);
             Assert.IsFalse(ring.Active, "a new raid has no such boss: the ring is gone");
+        }
+
+        // ---- round 2
+
+        [Test]
+        public void TwoImpactsInOneTickBothLand_AndThePilotsHeldBeatIsNeverGated()
+        {
+            var r = Staged(out var b, out var d, out var m);
+            var go = new GameObject("fx"); go.transform.SetParent(parent, false); var fx = go.AddComponent<ThrowFx>(); fx.Init(null, null);
+            var first = Ev(HlEv.LobImpact, 7, 0, 7f, 50f, 2f, 60f); var second = Ev(HlEv.LobImpact, 7, 0, 7f, 10f, 2f, 20f);
+            var tick = new List<HlEvent> { Ev(HlEv.MechHit, 0, 0, 26f, 10f, 2f, 20f), first, second };      // the second burst is the pilot's
+            fx.Land(first, r, tick, 0); fx.Land(second, r, tick, 0);
+            Assert.AreEqual(2, fx.Landings, "both landed"); Assert.AreEqual(4, fx.ActiveWaves, "both drew their two rings");
+            Assert.AreEqual(1, fx.Holds, "the pilot's hold survived"); Assert.AreEqual(ThrowFeel.HitStopSeconds, fx.HoldTotal, 1e-5f);
+            Assert.AreEqual(0.05f, FeelCues.For(Ev(HlEv.LobImpact)).Gap, "only the repeated sound is gated, at 50 ms");
+        }
+
+        [Test]
+        public void TheUnlockedAndLockedRingColoursAreGovernmentRed_NeverTheCrewPinkHue()
+        {
+            foreach (var c in new[] { ThrowFeel.UnlockedRed, ThrowFeel.LockedRed })
+                foreach (float k in new[] { 1f, 0.85f, 0.5f })
+                {
+                    var lit = new Color(c.r * k, c.g * k, c.b * k, 1f);
+                    Assert.GreaterOrEqual(ThrowFeel.HueGapToPink(lit), ThrowFeel.MinHueGap, "hue gap to #ff4f9a at " + k + " of " + c);
+                    Assert.IsTrue(HlPalette.IsGovernmentRed(new Color(c.r, c.g, c.b) * (k < 0.6f ? 1f : k) ) || k < 0.6f, c + " is government red");
+                }
+            Assert.IsTrue(HlPalette.IsGovernmentRed(ThrowFeel.UnlockedRed)); Assert.IsTrue(HlPalette.IsGovernmentRed(ThrowFeel.LockedRed));
+            Assert.AreEqual(0f, ThrowFeel.HueGapToPink(HlPalette.Hex("ff4f9a")), 1f, "the measure finds pink");
+            Assert.Less(ThrowFeel.UnlockedRed.r + ThrowFeel.UnlockedRed.g + ThrowFeel.UnlockedRed.b, 3f); Assert.Greater(ThrowFeel.Ring(0.3f, HlRoster.ThrowTell, 0f, false).Width3, ThrowFeel.Ring(0.6f, HlRoster.ThrowTell, 0f, false).Width3, "locked differs by thickness");
+        }
+
+        [Test]
+        public void TheCuePlusTheHitNeverExceedHalfTheShakeBudget()
+        {
+            Assert.LessOrEqual(FeelCues.For(Ev(HlEv.LobImpact)).Trauma + ThrowFeel.HitTrauma, ThrowFeel.MaxTrauma + 1e-5f);
+            Assert.LessOrEqual(ThrowFeel.MaxTrauma, 0.5f);
+        }
+
+        [Test]
+        public void HeldFollowIsItsOwnLateComponent_ActorViewsKeepsItsOrder()
+        {
+            Assert.AreEqual(0, typeof(ActorViews).GetCustomAttributes(typeof(DefaultExecutionOrder), false).Length, "ActorViews.Update stays at order 0");
+            var a = (DefaultExecutionOrder[])typeof(HeldFollow).GetCustomAttributes(typeof(DefaultExecutionOrder), false); Assert.AreEqual(1, a.Length); Assert.AreEqual(100, a[0].order);
+            var r = Staged(out _, out _, out _);
+            var go = new GameObject("actors"); go.transform.SetParent(parent, false); var actors = go.AddComponent<ActorViews>(); actors.Init(r);
+            var hf = go.GetComponent<HeldFollow>(); Assert.IsNotNull(hf); Assert.AreSame(actors, hf.Actors);
+            actors.Init(r); Assert.AreEqual(1, go.GetComponents<HeldFollow>().Length, "a second raid adds no second follower");
+        }
+
+        [Test]
+        public void TwoLobsWithOneAimKeepTheirOwnViews_WhenTheFirstLands()
+        {
+            var r = Staged(out var b, out _, out _);
+            var go = new GameObject("lobs"); go.transform.SetParent(parent, false); var lv = go.AddComponent<LobView>();
+            var a = new Lob { X = 100, Y = 20, Z = 100, Vx = 10, Vy = 0, Vz = 0, T = 1f, Ax = 120, Az = 100, From = b.Id };
+            r.Lobs.Clear(); r.Lobs.Add(a);
+            for (int i = 0; i < 5; i++) { lv.Tick(FixedClock.Dt, r, 0f); var l = r.Lobs[0]; l.X += 0.2f; r.Lobs[0] = l; }
+            var second = new Lob { X = 100, Y = 20, Z = 140, Vx = 10, Vy = 0, Vz = 0, T = 1f, Ax = 120, Az = 100, From = b.Id };    // the same aim point
+            r.Lobs.Add(second); lv.Tick(FixedClock.Dt, r, 0f);
+            Assert.AreEqual(2, lv.Active); float ageFirst = lv.AgeOf(0), ageSecond = lv.AgeOf(1);
+            Assert.Greater(ageFirst, ageSecond, "the older view stays on the older lob");
+            r.Lobs.RemoveAt(0);                                                                 // the first lands
+            var s0 = r.Lobs[0]; s0.X += 0.2f; r.Lobs[0] = s0; lv.Tick(FixedClock.Dt, r, 0f);
+            Assert.AreEqual(1, lv.Active); Assert.Less(lv.AgeOf(0), ageFirst, "the surviving view is the second lob's own (no swap, no jump of age or position)");
+            Assert.AreEqual(0f, Vector3.Distance(lv.PositionOf(0), new Vector3(s0.X, s0.Y, s0.Z)), 1e-3f);
+        }
+
+        [Test]
+        public void RingsFollowTheGround_AndReducedEffectsHalveTheSparksAndDropTheFlare()
+        {
+            var delta = new float[ThrowFeel.HeightSamples]; delta[3] = 2f;      // a ledge 2 m up on the outer ring at sample 3
+            int seg3 = 3 * ThrowFeel.RingSegments / ThrowFeel.HeightSamples;
+            Assert.AreEqual(2f, ThrowFeel.RingDelta(delta, seg3, ThrowFeel.RingSegments, HlRoster.LobFar, HlRoster.LobFar), 1e-4f, "the outer ring rides the ledge");
+            Assert.AreEqual(1f, ThrowFeel.RingDelta(delta, seg3, ThrowFeel.RingSegments, HlRoster.LobFar * 0.5f, HlRoster.LobFar), 1e-4f, "an inner ring half way");
+            Assert.AreEqual(0f, ThrowFeel.RingDelta(delta, seg3, ThrowFeel.RingSegments, 0f, HlRoster.LobFar), 1e-4f);
+            var r = Staged(out var b, out _, out _); var live = new float[ThrowFeel.HeightSamples];
+            ThrowFeel.SampleGround(r, b.X, b.Z, b.Y, HlRoster.LobFar, live); foreach (var v in live) Assert.That(v, Is.InRange(-8f, 3f));
+            Assert.AreEqual(7, ThrowFeel.Count(14, true)); Assert.AreEqual(14, ThrowFeel.Count(14, false));
+        }
+
+        [Test]
+        public void AHeldDroneWithNoHand_PrimitiveViewF1_StaysAtItsSimPosition_NoException()
+        {
+            TripoKit.Set(false);
+            var r = Staged(out var b, out var d, out var m);
+            var go = new GameObject("actors"); go.transform.SetParent(parent, false); var actors = go.AddComponent<ActorViews>(); actors.Init(r);
+            bool held = false;
+            for (int i = 0; i < 120 && !held; i++)
+            {
+                Step(r, m); actors.Capture(); actors.Render(0f);
+                if (d.HeldBy == 0) continue;
+                held = true; EnemyView bv = null, dv = null; foreach (var v in actors.EnemyViews) { if (v.Id == b.Id) bv = v; if (v.Id == d.Id) dv = v; }
+                Assert.IsNotNull(bv); Assert.IsNull(bv.BossKit.HeldAnchor, "no anchor under the primitives");
+                Assert.IsFalse(ThrowFeel.HandWorld(bv.BossKit, out _));
+                var before = dv.transform.position;
+                Assert.DoesNotThrow(() => actors.FollowHeld());
+                Assert.AreEqual(before, dv.transform.position, "the drone stays where Render put it (the sim's fist position)");
+            }
+            Assert.IsTrue(held);
+        }
+
+        [Test]
+        public void TheThrowSoundsAreLazy_BootBuildsWithoutThem_AndEachBuildsTheSameEveryTime()
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew(); var boot = HlSynth.BuildAll(true); long lazyBoot = sw.ElapsedMilliseconds;
+            sw.Restart(); var all = HlSynth.BuildAll(false); long full = sw.ElapsedMilliseconds;
+            foreach (Sfx s in System.Enum.GetValues(typeof(Sfx))) { if (s == Sfx.None) continue; if (HlSynth.IsLazy(s)) Assert.IsNull(boot[(int)s], s.ToString()); else Assert.IsNotNull(boot[(int)s], s.ToString()); Assert.IsNotNull(all[(int)s]); }
+            Assert.IsTrue(HlSynth.IsLazy(Sfx.GrabServo) && HlSynth.IsLazy(Sfx.BossSting)); Assert.IsFalse(HlSynth.IsLazy(Sfx.PowerDown));
+            var a = HlSynth.BuildLazy(Sfx.LobBoom); var c = HlSynth.BuildLazy(Sfx.LobBoom); var da = new float[a.samples]; var dc = new float[c.samples]; a.GetData(da, 0); c.GetData(dc, 0);
+            CollectionAssert.AreEqual(da, dc, "the same clip however late it is built");
+            Debug.Log("HLSYNTH boot " + lazyBoot + " ms without the six, " + full + " ms with them (EditMode, one run)");
         }
     }
 }
