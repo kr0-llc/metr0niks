@@ -1,0 +1,258 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-14-juggernaut-extraction-boss-build",
+  "date": "2026-11-14",
+  "mode": "build",
+  "brief": {
+    "question": "Fun gate for the Juggernaut extraction boss on captures and notes: gait, throw dodge window, ring readability, day to night beat, grab telegraph, kiting, pacing.",
+    "scope": ["BOARD.md#juggernaut-extraction-boss-plan", "art/hardlight/playtest/2026-11-14-gait/", "art/hardlight/playtest/2026-11-14-throw-juice/", "art/hardlight/playtest/2026-11-14-daynight/"],
+    "evidence": ["/home/kr0/Developer/Metr0niks-juice/art/hardlight/playtest/"],
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "BOARD.md" },
+    { "path": "tools/schemas/README.md" },
+    { "path": "lore/enemies/enemy.juggernaut.md" },
+    { "path": "art/characters/juggernaut/canon/anim-lope-v1.jpg" },
+    { "path": "art/characters/juggernaut/canon/anim-fight-v1.jpg" },
+    { "path": "/home/kr0/Developer/Metr0niks-juice/art/hardlight/playtest/2026-11-14-gait/" },
+    { "path": "/home/kr0/Developer/Metr0niks-juice/art/hardlight/playtest/2026-11-14-throw-juice/" },
+    { "path": "/home/kr0/Developer/Metr0niks-juice/art/hardlight/playtest/2026-11-14-daynight/" }
+  ],
+  "verdict": "concerns",
+  "summary": "Stills only, no play. The throw ring and dodge window read well and are fair on paper (1.15 s lock-to-burst, 7 m leave in 0.9 s). The sky lags the boss by 10+ s, the 40 m gait looks the same at walk, gallop and charge, and the grab is unreadable at 40 m.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "medium",
+      "title": "Walk, gallop and charge look nearly identical at 40 m; the boss reads big, not faster",
+      "evidence": [
+        { "path": "/home/kr0/Developer/Metr0niks-juice/art/hardlight/playtest/2026-11-14-gait/sheet_gallop_40m.png", "quote": "8 frames, gallop_40m u=0 to 0.875, tick 1538 to 1606: the frontal pose is the same stride as sheet_walk_40m; no lean, flight beat or bob reads" },
+        { "path": "/home/kr0/Developer/Metr0niks-juice/art/hardlight/playtest/2026-11-14-gait/sheet_charge_side.png", "quote": "side view: torso pitched forward, fist reaching ahead on frames 2 to 6; gallop_side and walk_side show an upright torso with both feet down" },
+        { "path": "BOARD.md", "line": 306, "quote": "gallop above: shorter plant, both-foot flight beat, lean 30, bob 0.14 m, stride 9 m" }
+      ],
+      "recommendation": "Charge differs in side view; walk and gallop do not, and no sheet shows the flight beat. The 40 m camera is frontal, so lean is lost. Capture the gallop from the 07 camera angle, or exaggerate bob and lean at gallop so the speed-up reads. Add a dust puff per fist plant (view only).",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "boss closes 40 m after landing",
+        "dimension": "readability",
+        "risk": { "type": "disengagement", "player_moment": "It walks at me the same speed whatever it is doing; I cannot tell it is gaining." },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "walk_m_s": 5.46, "gallop_m_s": 7.4, "charge_m_s": 12.74, "mech_m_s": 8.0, "time_40m_s_walk_only": 7.3 },
+        "knobs": [
+          { "param": "gallop lean and bob", "file": "unity/Assets/Hardlight/Runtime/EnemyViews/JuggernautRig.cs", "now": "lean 30, bob 0.14 m", "try": "lean 38, bob 0.25 m, plus a fist-plant dust puff, then re-check foot slide" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "Sky change lags the boss landing: first 10 s read as day, so arrival and dusk do not fall together",
+      "evidence": [
+        { "path": "/home/kr0/Developer/Metr0niks-juice/art/hardlight/playtest/2026-11-14-daynight/r2-07-strip.png", "quote": "0 s and 10 s are both day (blend 0.07 at 10 s), 20 s dusk, 30 s night, 45 s full night" },
+        { "path": "BOARD.md", "line": 313, "quote": "the sky begins to dim as a red giant drops 18 m from the node and gallops at me" },
+        { "path": "BOARD.md", "line": 307, "quote": "the boss lands in 2 s and the fight is about 30 to 60 s" }
+      ],
+      "recommendation": "The boss lands at 2 s and first throws at about 6 s, both in full day. Smoothstep over 45 s gives under 7% blend at 10 s, so the sky shows nothing until the grab is over. The Player moment wants the dimming to begin at the landing. Use an ease-out start (blend 0.2 by 6 s, then continue) or cut NightTime to 30 s. Tie the sting to the same tick.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "activation to boss landing (0 to 10 s)",
+        "dimension": "pacing",
+        "risk": { "type": "disengagement", "player_moment": "The giant landed and nothing in the world reacted; the dusk arrives after I have stopped caring." },
+        "rubric": { "readable": 2, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "t_s": [0, 10, 20, 30, 45], "blend": [0, 0.07, 0.30, 0.65, 1.0], "events_s": { "boss_lands": 2, "first_grab_start": 6 } },
+        "knobs": [
+          { "param": "HlTune.NightTime and the NightBlend curve", "file": "unity/Assets/Hardlight/Sim/HlTune.cs, Raid.cs (NightBlend)", "now": "smoothstep over 45 s", "try": "45 s with an ease-out start (about 0.2 at 6 s), or 30 s smoothstep" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "low",
+      "title": "Day to night stills are clean: lamps, then signs, then windows, no pop (stills only)",
+      "evidence": [
+        { "path": "/home/kr0/Developer/Metr0niks-juice/art/hardlight/playtest/2026-11-14-daynight/r2-07-strip.png", "quote": "20 s: indigo over orange-pink skyline, few lit cells; 30 s: lit rooms, amber lamp strips, magenta signs; 45 s full night" }
+      ],
+      "recommendation": "Criterion (a) holds at the held frames. The motion itself (no pop between ticks) is not seen; only the tick-step unit test covers it. kr0 judges it by eye.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "raid",
+        "beat": "20 s to 45 s dusk to night",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "The city waking up around the fight feels earned." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "Ring reads in day and night; the lock is a clear change; the ring vanishes during the lob",
+      "evidence": [
+        { "path": "/home/kr0/Developer/Metr0niks-juice/art/hardlight/playtest/2026-11-14-throw-juice/03-ring-locked-day-40m.png", "quote": "solid thick red-orange ring under the mech, dotted red arc from the held drone; unlocked frame is thin pink concentric rings" },
+        { "path": "/home/kr0/Developer/Metr0niks-juice/art/hardlight/playtest/2026-11-14-throw-juice/04-lob-in-flight.png", "quote": "drone mid-air over the road with the pink aim line; no ring on the ground at the aim point" },
+        { "path": "/home/kr0/Developer/Metr0niks-juice/art/hardlight/playtest/2026-11-14-throw-juice/03-ring-locked-night-40m.png", "quote": "ring stays orange-red on indigo street; unlocked night ring is pale pink and lower contrast" }
+      ],
+      "recommendation": "Keep the locked ring on the ground until impact (fade, shrink to the 3 m core). The player who dashes late has nothing to read during the 0.8 to 1.5 s flight. The ring looks about 3 to 4 m across; the 14 damage band reaches 7 m, so the visible ring understates the danger. Draw the 7 m band as a faint outer ring or size the ring to it.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "throw lock to burst",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I stood on the edge of the ring and still ate 14." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 1 },
+        "curve": { "ring_lock_to_release_s": 0.35, "flight_s": [0.8, 1.5], "lock_to_burst_s": [1.15, 1.85], "damage_radius_m": { "26": 3, "14": 7 } },
+        "knobs": [
+          { "param": "ring persists through flight, outer 7 m band", "file": "unity/Assets/Hardlight/Runtime/Feel/LobView.cs", "now": "ring shown only during Throw state", "try": "keep until LobImpact, add faint 7 m outer ring" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "low",
+      "title": "Dodge window is fair on paper: 1.15 s minimum from lock to burst, a mech leaves the ring in under 1 s",
+      "evidence": [
+        { "path": "BOARD.md", "line": 305, "quote": "the ring shows 1.9 s before the hit, a mech leaves 7 m in 1 s at 8 m/s, a dash is more than enough" },
+        { "path": "/home/kr0/Developer/Metr0niks-juice/art/hardlight/playtest/2026-11-14-gait/sheet_grab_small_40m.png", "quote": "Grab 0 to 35 then Throw 0 to 53: arm up by tick 27 to 35, held overhead 53 ticks (0.9 s)" }
+      ],
+      "recommendation": "Counts at 60 ticks/s: tell 54 ticks, lock after 33, release then flight 48 to 90 ticks, so lock to burst is 69 to 111 ticks against 53 ticks to leave 7 m at 8 m/s: 1 s of spare. Fair. Risk is the opposite: at 26 of 100 armour and a 1.15 s margin, a walking player dodges it, so it is a nuisance, not a threat. The ram carries the fear. Not played, so the stakes are for kr0 to judge.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "second",
+        "beat": "throw tell to burst",
+        "dimension": "fairness",
+        "risk": { "type": "disengagement", "player_moment": "I strolled out of the ring and it did nothing." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "tell_ticks": 54, "lock_tick": 33, "flight_ticks": [48, 90], "leave_7m_ticks": 53, "damage_26_leave_3m_ticks": 23 },
+        "knobs": [
+          { "param": "BossThrowFlightMin or lob damage", "file": "unity/Assets/Hardlight/Sim/RaidBoss.cs", "now": "flight 0.8 to 1.5 s, 26 and 14", "try": "only after a played test; if too soft, 0.65 s minimum flight or 32 and 18" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "Grab is not an oh no moment at 40 m: the held drone and arm are lost in the real-raid frames",
+      "evidence": [
+        { "path": "/home/kr0/Developer/Metr0niks-juice/art/hardlight/playtest/2026-11-14-gait/real_raid_grab_throw_release.png", "quote": "5 frames, boss a few pixels wide behind a window frame, raised arm barely visible, mech in the foreground; no ring, no drone clear" },
+        { "path": "/home/kr0/Developer/Metr0niks-juice/art/hardlight/playtest/2026-11-14-throw-juice/01-hold-side-40m.png", "quote": "boss holds a red drone overhead, dotted red arc to a ring under the black mech; reads at once" }
+      ],
+      "recommendation": "The hold reads from the side camera; the grab 0.6 s before it does not at the 03 distance. No frame shows the drone being plucked from the air, the pre-grab stop, or the audio (servo whine, sting). Add a single red tick on the plucked drone and a short red line from boss to target at grab start, so the oh no lands before the ring. kr0 listens for the sound by hand.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "first grab, 4 s after landing",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I looked up and a ring was already under me; I never saw it pick the drone." },
+        "rubric": { "readable": 1, "responsive": 1, "satisfying": 1, "on_theme": 2, "fair": 1 },
+        "curve": { "grab_s": 0.6, "tell_s": 0.9, "first_throw_after_landing_s": 4 },
+        "knobs": [
+          { "param": "grab start cue", "file": "unity/Assets/Hardlight/Runtime/Feel/FeelCues.cs", "now": "BossGrab cue not captured", "try": "red line boss to target and a 0.3 s sting at grab start" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "medium",
+      "title": "Pose mismatches canon: the fist hangs short of the ground and the stance stays upright",
+      "evidence": [
+        { "path": "art/characters/juggernaut/canon/anim-lope-v1.jpg", "quote": "canon lope: deep stoop, fist planted flat on the ground each stride, both legs bent, airborne frame" },
+        { "path": "/home/kr0/Developer/Metr0niks-juice/art/hardlight/playtest/2026-11-14-gait/sheet_walk_side.png", "quote": "side walk: fist hangs at knee height beside the leg in every frame; torso mostly upright; no plant on the ground" }
+      ],
+      "recommendation": "This is the known mesh limit (arm short, fist high). The gorilla read depends on the planted fist, and without it the walk looks like a tall man with long arms, which weakens heavy. Ask the art thread for the longer arm; meanwhile lower the shoulder and stoop more at walk. The grab and hold poses (arm straight up) do match the canon fight sheet.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "second",
+        "beat": "walk and gallop approach",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "It is a red guy with big arms, not a gorilla." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "torso stoop at walk", "file": "unity/Assets/Hardlight/Runtime/EnemyViews/JuggernautRig.cs", "now": "walk lean small, fist at knee", "try": "stoop 20 at walk, 35 at gallop; mesh redraw ask to art thread" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "low",
+      "title": "Burst reads as a hit, but burst against zone rim and sniper ring is unproven",
+      "evidence": [
+        { "path": "/home/kr0/Developer/Metr0niks-juice/art/hardlight/playtest/2026-11-14-throw-juice/05-impact-f0.png", "quote": "pink-red burst over the black mech, white and blue debris cubes thrown up; f3 shows a grey dust ring, f10 not read separately" },
+        { "path": "/home/kr0/Developer/Metr0niks-juice/art/hardlight/playtest/2026-11-14-daynight/r2-07-strip.png", "quote": "cyan ring segment at the lower right, a pad ring; no zone rim and no sniper ring in any frame" }
+      ],
+      "recommendation": "The lob ring is red and the pad ring is cyan, so they should not mix. Capture the throw ring beside the zone rim and a sniper ring from the same camera before calling it. The frame order f0, f3 shows a flash then debris, good shape.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "second",
+        "beat": "impact",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "Which red circle is the one that hurts?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "knobs": [],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-9",
+      "severity": "medium",
+      "title": "Three red units in frame: drone, walker and boss share one hue at 40 m",
+      "evidence": [
+        { "path": "/home/kr0/Developer/Metr0niks-juice/art/hardlight/playtest/2026-11-14-throw-juice/04-lob-in-flight.png", "quote": "red-bodied drone over the road, red walker beside it at left, black mech; all State units red" },
+        { "path": "BOARD.md", "line": 313, "quote": "(g) the walker, drone and Bulwark read as three different units at 40 m (not all red), the boss red-dominant" }
+      ],
+      "recommendation": "Criterion (g) is not met in these captures (K not in this build). In a fight the thrown drone, the held drone and the walker all look like the boss's red. Keep a silhouette cue on the drone being held (outline or glow) so the ammo stands out.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "wave 5 crowd around the boss",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "I shot the wrong red thing." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "held drone highlight", "file": "unity/Assets/Hardlight/Runtime/Feel/LobView.cs", "now": "held drone identical to a free drone", "try": "bright rim or hazard yellow ring while held" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-10",
+      "severity": "low",
+      "title": "Kiting is pointless on paper without being unfair; pacing of the opening is tight",
+      "evidence": [
+        { "path": "BOARD.md", "line": 304, "quote": "capped at BossMaxSpeed 8.4 so a mech on foot is caught only by mistakes" },
+        { "path": "BOARD.md", "line": 313, "quote": "(b) the boss closes 40 m in under 8 s of play at the walk and never outruns a sprinting mech" }
+      ],
+      "recommendation": "40 m at the walk is 7.3 s (6.8 s with the gallop over 30 m): criterion (b) passes. Gallop is capped at the nearest mech's speed (8.0), so a sprinter gains 0.6 m/s at best: in a 90 m disc, kiting only delays. Timeline: landing 2 s, first grab about 6 s, ring 6.6 to 7.5 s, burst at 8.5 to 9 s, charge after: a player has under 10 s of calm. No capture of the sequence; this is arithmetic only.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "raid",
+        "beat": "boss landing to first charge",
+        "dimension": "pacing",
+        "risk": { "type": "frustration", "player_moment": "I had no time to set up before the first throw." },
+        "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 },
+        "curve": { "zone_diameter_m": 90, "walk_m_s": 5.46, "gallop_m_s": 7.4, "cap_m_s": 8.4, "mech_m_s": 8.0, "close_40m_s": 6.8 },
+        "knobs": [],
+        "basis": "on_paper"
+      }
+    }
+  ],
+  "not_checked": [
+    "(c) scripted runs seeds 4 to 9 and rookie hit counts: no runs exist",
+    "(d) shooting the held drone cancels the throw within 0.3 s: no capture",
+    "(e) autopilot extract rates: not graded now, by kr0's choice",
+    "(f) the 45 m zone ring from the 07 camera and 80% inside-rim fight seconds: no capture",
+    "(h) look cost: BOARD slice L round 2 reports day 3.416 ms and night 3.502 ms against old 3.477 ms; not an absolute look cost",
+    "Boss-arrives sting, grab servo whine, throw whoosh, impact audio: no audio evidence",
+    "Implementer, tech-artist and juicer notes under the plan were not found in this worktree's BOARD.md (only the slice L notes)",
+    "Plucking a drone out of the air, the pre-grab stop, and the moving day to night blend: no frames"
+  ]
+}
