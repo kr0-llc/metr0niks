@@ -83,6 +83,7 @@ Not canon yet. Do not use as reference.
 | ASSET-060 | [Hardlight pause and settings: mockups](specs/ASSET-060-ui-pause-settings-mockups.md) | review | `faction.crew` |
 | ASSET-061 | [Hardlight raid report: mockups](specs/ASSET-061-ui-report-mockups.md) | review | `faction.crew` |
 | ASSET-062 | [State fleet colour study, three variants](specs/ASSET-062-state-fleet-colour-study.md) | review | `faction.government` |
+| ASSET-063 | [Megacity day views and the dusk key](specs/ASSET-063-megacity-day-views.md) | review | `place.the-city` |
 
 ## Retired
 
