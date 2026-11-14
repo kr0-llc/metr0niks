@@ -45,6 +45,7 @@ namespace Hardlight.Runtime
 
         public void Init(Raid r)
         {
+            var hf = GetComponent<Feel.HeldFollow>(); if (hf == null) hf = gameObject.AddComponent<Feel.HeldFollow>(); hf.Actors = this;   // GDD-D111: the held drone follows the palm after BossView
             raid = r; mechScale = ScaleFor(r.Move);
             if (orbMat == null)
             {
@@ -149,6 +150,21 @@ namespace Hardlight.Runtime
 
         static void Kill(GameObject go) { if (Application.isPlaying) Destroy(go); else DestroyImmediate(go); }   // EditMode tests run Capture too
 
+        // GDD-D111 (the drone grab, juicer): a held drone rides the boss's palm. The palm moves in BossView.LateUpdate, so this runs after it (execution order)
+        // and the drone never trails the hand by a frame. heldNow is filled by Render and reused (no per-frame allocation).
+        readonly List<EnemyView> heldNow = new List<EnemyView>(4);
+        public int HeldCount => heldNow.Count;
+        public void FollowHeld()
+        {
+            for (int i = 0; i < heldNow.Count; i++)
+            {
+                var d = heldNow[i]; if (!d || d.Last == null) continue;
+                if (!enemies.TryGetValue(d.Last.HeldBy, out var bv) || !bv || bv.Last == null) { d.HoldAnchor = null; continue; }
+                float age = Feel.ThrowFeel.GripAge(bv.Last.State, bv.Last.T);
+                d.HoldInHand(Feel.ThrowFeel.HandWorld(bv.BossKit, out var hand) ? (Vector3?)hand : null, age);
+            }
+        }
+
         void Update()
         {
             var k = UnityEngine.InputSystem.Keyboard.current;
@@ -209,7 +225,8 @@ namespace Hardlight.Runtime
                 b.charge = m.Ring >= 0 ? Mathf.Clamp01(m.Ring / RulesProfile.Default.RingTarget) : Mathf.MoveTowards(b.charge, 0, 6 * dt);
                 b.strike = Mathf.Clamp01(m.PileT / 0.4f);
             }
-            foreach (var ev in enemies.Values) ev.Render(alpha);
+            heldNow.Clear();
+            foreach (var ev in enemies.Values) { ev.Render(alpha); if (ev.Last != null && ev.Last.HeldBy != 0) heldNow.Add(ev); }   // GDD-D111: the drones in the Juggernaut's fist
             Sync(orbs, raid.Orbs.Count, orbMat, sphere, 1.1f);
             for (int i = 0; i < raid.Orbs.Count; i++)
             {
@@ -574,6 +591,7 @@ namespace Hardlight.Runtime
 
         public float ExtraFlash;     // a one-shot flash a kit view asks for (the boss's Blackout resist); 0 when none
         bool shownOff;
+        public Vector3? HoldAnchor; Vector3 holdHand; public BossView BossKit => rosterView as BossView;   // GDD-D111: the palm this drone rides this frame (null when free)
         float rebootT, spin, spinRate = 720f;     // Blackout: a flash when it comes back on; a shut-off drone's rotors spin down (a slow turn of the whole body)
 
         // The block for this frame's flash (in 1/FlashSteps) and lights-out (no emission and a desaturated map while the sim says the enemy
@@ -644,7 +662,7 @@ namespace Hardlight.Runtime
         {
             Id = e.Id; Last = null; Kind = e.Kind; Elite = e.Elite;
             cur = prev = new Vector3(e.X, e.Y, e.Z); curHead = prevHead = e.Head;
-            ExtraFlash = 0f; rebootT = 0f; spin = 0f; spinRate = 720f; phase = 0f; shownOff = false;
+            ExtraFlash = 0f; rebootT = 0f; spin = 0f; spinRate = 720f; phase = 0f; shownOff = false; HoldAnchor = null; heldFlash = false; transform.localScale = Vector3.one;
             nextTick = 0f; heldPhase = 0f; heldPos = Vector3.zero; heldRot = Quaternion.identity;
             appliedKey = int.MinValue;                               // the next Render writes the block (or clears it) from scratch
             if (mark != null) mark.gameObject.SetActive(false);
@@ -654,14 +672,31 @@ namespace Hardlight.Runtime
             if (rosterView is SniperView sv) sv.ResetState();
         }
 
+        bool heldFlash;
+
+        /// GDD-D111: puts this held drone in the boss's hand. hand is the palm in world space (null when the boss has no hand to show: the sim position stands).
+        /// Before the grab's first 0.3 s are over it eases from the sim position; after, the view is exactly at the hand. Never allocates.
+        public void HoldInHand(Vector3? hand, float age)
+        {
+            HoldAnchor = hand;
+            if (!hand.HasValue || age < 0f) return;
+            holdHand = hand.Value;
+            transform.position = Feel.ThrowFeel.HeldAt(transform.position, holdHand, age);
+            transform.localScale = Vector3.one * Feel.ThrowFeel.HeldScaleAt(age);   // a readable silhouette in a 20 m fist (view only)
+        }
+
         public void Render(float alpha)
         {
             if (Last == null) return;
             var e = Last;
+            if (Kind == EnemyKind.Drone && e.HeldBy == 0 && transform.localScale.x != 1f) transform.localScale = Vector3.one;   // released or dropped: its own size again
             transform.position = Vector3.Lerp(prev, cur, alpha);
             transform.rotation = Quaternion.Euler(0, Mathf.LerpAngle(prevHead, curHead, alpha) * Mathf.Rad2Deg, 0);
             float flash = Mathf.Clamp01(e.Flash / 0.12f);
             if (rebootT > 0f) { rebootT -= Time.deltaTime; flash = Mathf.Max(flash, Mathf.Clamp01(rebootT / 0.3f)); }
+            if (Kind == EnemyKind.Drone && e.HeldBy != 0) ExtraFlash = Feel.ThrowFeel.Flicker(Time.time, Id, Feel.FeelSettings.Reduced);   // GDD-D111: a drone in a fist, lamps stuttering
+            else if (Kind == EnemyKind.Drone && heldFlash) ExtraFlash = 0f;
+            heldFlash = Kind == EnemyKind.Drone && e.HeldBy != 0;
             flash = Mathf.Max(flash, ExtraFlash);
             int flashQ = Mathf.RoundToInt(Mathf.Clamp01(flash) * FlashSteps);
             float t = Time.time + Id;
@@ -685,6 +720,11 @@ namespace Hardlight.Runtime
             {
                 spinRate = Mathf.MoveTowards(spinRate, 0f, 260f * Time.deltaTime); spin += spinRate * Time.deltaTime;   // spin down, sag nose-first
                 transform.rotation = transform.rotation * Quaternion.Euler(Mathf.Min(1f, e.Off) * 16f, spin, 0f);
+            }
+            else if (Kind == EnemyKind.Drone && e.HeldBy != 0)
+            {
+                spinRate = Feel.ThrowFeel.HeldSpinRate(spinRate, Time.deltaTime); spin += spinRate * Time.deltaTime;         // rotors wind down in the fist
+                transform.rotation = transform.rotation * Quaternion.Euler(Mathf.Sin(Time.time * 9f + Id) * 7f, spin, Mathf.Cos(Time.time * 7f + Id) * 7f);
             }
             else if (Kind == EnemyKind.Drone) { spinRate = 720f; spin = 0f; }
             shownOff = e.Off > 0;   // Blackout (GDD-D74): a shut-off enemy reads as lights out

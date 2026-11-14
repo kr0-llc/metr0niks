@@ -24,11 +24,18 @@ namespace Hardlight.Runtime.Feel
 
         // A real clip bank replaces the synthesised clip for any Sfx it has; null clears it and the synth plays as before.
         public static void SetClipBank(IClipBank b) { bank = b; }
-        AudioClip ClipFor(Sfx sfx) => bank != null && bank.TryGet(sfx, out var c) && c != null ? c : clips[(int)sfx];
+        AudioClip ClipFor(Sfx sfx)
+        {
+            if (bank != null && bank.TryGet(sfx, out var c) && c != null) return c;
+            return clips[(int)sfx] != null ? clips[(int)sfx] : (clips[(int)sfx] = HlSynth.BuildLazy(sfx));   // a lazy clip needed before its turn is built now
+        }
+        int lazyNext = 1;
+        /// How many clips are still to be built (the lazy ones), for the boot test.
+        public int LazyPending { get { int n = 0; for (int i = 1; i < clips.Length; i++) if (clips[i] == null) n++; return n; } }
 
         public void Init()
         {
-            clips = HlSynth.BuildAll();
+            clips = HlSynth.BuildAll(true);
             for (int i = 0; i < Voices; i++) pool[i] = Voice("voice " + i);
             hum = Voice("ring hum");
             markHum = Voice("mark hum"); markHum.loop = true; markHum.clip = clips[(int)Sfx.MarkHum];
@@ -99,6 +106,7 @@ namespace Hardlight.Runtime.Feel
 
         void Update()
         {
+            for (; lazyNext < clips.Length; lazyNext++) if (clips[lazyNext] == null) { clips[lazyNext] = HlSynth.BuildLazy((Sfx)lazyNext); lazyNext++; break; }   // one lazy clip a frame
             breath = PowerFx.Ease(breath, breathTarget, Time.unscaledDeltaTime);
             float pk = PowerFx.BreathPitch(breath);
             for (int i = 0; i < Voices; i++) if (pool[i].isPlaying) pool[i].pitch = basePitch[i] * pk;

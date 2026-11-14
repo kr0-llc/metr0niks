@@ -12,13 +12,24 @@ namespace Hardlight.Runtime.Feel
         static uint seed = 0x9E3779B9u;
         static float Noise() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return (seed & 0xffffff) / 8388608f - 1f; }
 
-        public static AudioClip[] BuildAll()
+        /// Every clip. skipLazy leaves the Lazy ones null (HlAudio builds them one a frame after boot, or on first use): the boot path stays as it was.
+        public static AudioClip[] BuildAll(bool skipLazy = false)
         {
             seed = 0x9E3779B9u;
             var n = Enum.GetValues(typeof(Sfx)).Length;
             var clips = new AudioClip[n];
-            for (int i = 1; i < n; i++) clips[i] = Make((Sfx)i);
+            for (int i = 1; i < n; i++) { if (skipLazy && IsLazy((Sfx)i)) continue; clips[i] = Make((Sfx)i); }
             return clips;
+        }
+
+        /// The Juggernaut throw sounds (GDD-D111) are built after boot: six clips, about 4 s of samples, kept out of the boot-to-title time.
+        public static bool IsLazy(Sfx s) => s >= Sfx.GrabServo;
+
+        /// One lazy clip from its own seed (the order of building never changes a sound).
+        public static AudioClip BuildLazy(Sfx s)
+        {
+            uint keep = seed; seed = 0x7A5C0DE0u ^ ((uint)s * 2654435761u);
+            var c = Make(s); seed = keep; return c;
         }
 
         public static AudioClip Build(Sfx s) => Make(s);
@@ -214,6 +225,15 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.PowerUp: d = Mix(Sweep(0.42f, 180f, 1500f, 0.5f, false), Chord(0.5f, new[] { 523f, 784f, 1568f }, 0.3f), Thump(0.14f, 110f, 0.55f, 0.25f, 2500f), NoiseBurst(0.2f, 0.2f, 7000f, 8f)); break;
                 case Sfx.PowerDown: d = Mix(Sweep(0.3f, 900f, 160f, 0.35f, true), Tone(0.16f, 330f, 0.2f, 14f)); break;
                 case Sfx.CommsClick: d = Mix(Squelch(0f, 0.05f), Blip(0.03f, 1320f)); break;
+                // the Juggernaut's throw (GDD-D111). Grab: a servo whine climbing for 0.5 s, then the hand closing as a metal thud (the grab lasts 0.6 s).
+                // Warn: a rising tone for the 0.55 s the ring tracks, then a hard two-tone lock (the ring's lock is the last 0.35 s of the 0.9 s tell).
+                // Whoosh: a swelling air rush and a snap. Lob boom: low boom over rubble. Hiss: hydraulic pressure let go. Sting: a low two-note drop.
+                case Sfx.GrabServo: d = Mix(Sweep(0.5f, 380f, 1250f, 0.35f, false), Tone(0.5f, 95f, 0.25f, 1.5f, true), Late(Mix(Thump(0.25f, 70f, 0.9f, 0.8f, 2200f), Metal(0.2f, 420f, 0.5f)), 0.5f)); break;
+                case Sfx.ThrowWarn: d = Mix(Sweep(0.55f, 420f, 1300f, 0.45f, false), Late(Mix(Tone(0.35f, 1500f, 0.5f, 1.2f, true), Tone(0.35f, 1900f, 0.3f, 1.2f), Blip(0f, 2400f)), 0.55f)); break;
+                case Sfx.ThrowWhoosh: d = Mix(NoiseBurst(0.5f, 0.8f, 2200f, 3f, true), Sweep(0.3f, 300f, 900f, 0.25f, true), Thump(0.12f, 110f, 0.7f, 0.9f, 2500f)); break;
+                case Sfx.LobBoom: d = Mix(Thump(1.3f, 36f, 1f, 0.9f, 900f), NoiseBurst(1.0f, 0.8f, 1500f, 3f), Grains(0.9f, 0.55f), Metal(0.4f, 260f, 0.35f)); break;
+                case Sfx.GripHiss: d = Mix(NoiseBurst(0.45f, 0.7f, 7000f, 3.5f), Thump(0.1f, 90f, 0.5f, 0.6f, 1500f), Sweep(0.25f, 700f, 200f, 0.2f, true)); break;
+                case Sfx.BossSting: d = Mix(Thump(0.9f, 44f, 1f, 0.5f, 700f), Horn(0.8f, 98f, 0f), Horn(0.8f, 92f, 0.18f), NoiseBurst(0.5f, 0.25f, 900f, 3f)); break;
                 default: d = new float[64]; break;
             }
             Normalise(d, 0.92f);
