@@ -9,8 +9,11 @@ namespace Hardlight.Runtime.Feel
 {
     // The district's night weather (BOARD.md, District ambience item 3, tech-artist): ink-stroke rain on the chase camera, sodium lamp
     // heads on procedural lamp posts every LampSpacing metres on the kerbs (off the walk lane: FreeRun >= LaneWidth), at most MaxLights
-    // unshadowed point lights at the heads nearest the camera, and red police barricades at the civic end of the avenue (ASSET-032;
-    // until the ASSET-050 meshes land, item 6). Owned by HlLook: on under LookProfile.Night, off otherwise. Look only, nothing here is read
+    // unshadowed point lights at the heads nearest the camera, and grey concrete police barricades (ASSET-063: canon is grey, not State red) at the civic end of the avenue (ASSET-032;
+    // until the ASSET-050 meshes land, item 6). Owned by HlLook. Day to night (lights review 2026-11-14): the posts and barricades are always
+    // there (a day street still has its red barricades); the lamp heads and the 4 lights follow the lamp schedule (HlDayNight.Lamps, dark in
+    // day, none under blend 0.15, a light that must move fades out, moves and fades in); rain is its own switch (`look rain`, off by default)
+    // and shows only above blend 0.3. Look only, nothing here is read
     // by the sim. Placement is pure (PlaceLamps, PlaceBarricades), so the EditMode tests read it on a District.
     public sealed class HlWeather : MonoBehaviour
     {
@@ -25,7 +28,7 @@ namespace Hardlight.Runtime.Feel
         public static readonly Color Sodium = HlPalette.Hex("ffb347"), Ink = new Color(0.10f, 0.09f, 0.16f), Post = HlPalette.Hex("1d1b2c");
         /// Rain stroke colour (round 2: pale ink rain in lamp light, a value above the facades, not black hairlines).
         public static readonly Color RainPale = HlPalette.Hex("c9d2ea");
-        public static readonly Color BarricadeRed = HlPalette.Hex("b8283c"), BarricadeCream = HlPalette.Hex("e8e2d4");
+        public static readonly Color BarricadeConcrete = HlPalette.Hex("8e91a3"), BarricadeCream = HlPalette.Hex("cfcabd");
 
         public struct Lamp { public Vector3 Head; public Vector3 Foot; public int Dir; }    // Dir: the wall side (DX/DZ), the arm reaches the other way
         public struct Barricade { public Vector3 Pos; public float Yaw; }
@@ -38,6 +41,12 @@ namespace Hardlight.Runtime.Feel
         readonly Light[] lights = new Light[MaxLights];
         readonly int[] picked = new int[MaxLights];
         float nextPick; bool on;
+        readonly HlDayNight.Fade fade = new HlDayNight.Fade(MaxLights);
+        float lampLevel, blendT; bool rainOn; int lampCap;
+        public float LampLevel => lampLevel;
+        public bool PostsShown => root != null && root.gameObject.activeSelf;
+        public bool RainShown => rainRoot != null && rainRoot.gameObject.activeSelf;
+        public ParticleSystem RainSystem => rain;
         readonly List<Mesh> meshes = new List<Mesh>();      // the lamp post and head meshes of the current build (destroyed on rebuild and on destroy)
         public int MeshCount => meshes.Count;
 
@@ -65,7 +74,7 @@ namespace Hardlight.Runtime.Feel
                 l.enabled = false; lights[i] = l; picked[i] = -1;
             }
             BuildRain();
-            Apply(LookProfile.Night);
+            SetBlend(0f, false, 0);
         }
 
         static void Kill(Object o) { if (o == null) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
@@ -78,13 +87,20 @@ namespace Hardlight.Runtime.Feel
             if (litMat != null) Destroy(litMat); if (headMat != null) Destroy(headMat); if (rainMat != null) Destroy(rainMat);
         }
 
-        /// Night on: rain, lamps and lights show; off: everything hides (the day look is exactly today's).
-        public void Apply(bool night)
+        /// HlLook, every time the blend moves: lamp heads glow and the lights ramp by the lamp schedule (none under CullBelow), rain shows only when
+        /// the switch is on and the blend is past RainFrom. The posts and barricades never hide.
+        public void SetBlend(float t, bool rainShown, int lamps)
         {
-            on = night;
-            if (root != null) root.gameObject.SetActive(night);
-            if (rainRoot != null) rainRoot.gameObject.SetActive(night);
-            if (!night) foreach (var l in lights) if (l != null) l.enabled = false;
+            blendT = t; lampLevel = lamps > 0 ? HlDayNight.Lamps(t) : 0f; lampCap = lamps; rainOn = rainShown;
+            on = lampLevel > 0f;
+            if (headMat != null)
+            {
+                headMat.SetColor("_EmissionColor", Sodium * (2.4f * lampLevel));
+                headMat.SetColor("_BaseColor", Color.Lerp(Post, Sodium, lampLevel));
+            }
+            if (root != null) root.gameObject.SetActive(true);
+            if (rainRoot != null && rainRoot.gameObject.activeSelf != rainShown) rainRoot.gameObject.SetActive(rainShown);
+            if (!on) foreach (var l in lights) if (l != null) l.enabled = false;
             nextPick = 0f;
         }
 
@@ -92,13 +108,20 @@ namespace Hardlight.Runtime.Feel
         {
             if (runner == null) return;
             if (runner.Raid != seenRaid) { seenRaid = runner.Raid; Build(); }
-            if (!on || runner.Cam == null) return;
+            if (runner.Cam == null) return;
             var cam = runner.Cam.transform;
-            if (rainRoot != null) rainRoot.position = cam.position + Vector3.up * RainAbove + cam.forward * (RainBox * 0.3f);
-            FadeRain(cam.position);
-            if (Time.unscaledTime < nextPick) return;
-            nextPick = Time.unscaledTime + PickEvery;
-            PickLights(cam.position + cam.forward * 20f);
+            if (rainOn && rainRoot != null)
+            {
+                rainRoot.position = cam.position + Vector3.up * RainAbove + cam.forward * (RainBox * 0.3f);
+                FadeRain(cam.position);
+            }
+            if (!on) return;
+            if (Time.unscaledTime >= nextPick)
+            {
+                nextPick = Time.unscaledTime + PickEvery;
+                PickLights(cam.position + cam.forward * 20f);
+            }
+            StepLights(Time.unscaledDeltaTime);
         }
 
         // Each stroke's width from its distance to the lens (RainWidthAt); one preallocated buffer, no garbage.
@@ -111,13 +134,16 @@ namespace Hardlight.Runtime.Feel
             rain.SetParticles(drops, n);
         }
 
-        // The MaxLights heads nearest the point ahead of the camera get a light; the rest stay as emissive quads.
+        // The MaxLights heads nearest the point ahead of the camera get a light; the rest stay as emissive quads. The picked set only retargets the
+        // fade-swap (a light whose head stays picked keeps it); StepLights fades, moves and lights them.
+        readonly int[] want = new int[MaxLights];
         void PickLights(Vector3 near)
         {
             for (int i = 0; i < MaxLights; i++) picked[i] = -1;
             for (int k = 0; k < lamps.Count; k++)
             {
                 float d = (lamps[k].Head - near).sqrMagnitude;
+                if (d > 120f * 120f) continue;
                 int slot = -1; float worst = -1f;
                 for (int i = 0; i < MaxLights; i++)
                 {
@@ -128,12 +154,21 @@ namespace Hardlight.Runtime.Feel
                 if (picked[slot] >= 0 && worst <= d) continue;
                 picked[slot] = k;
             }
+            int n = 0;
+            for (int i = 0; i < MaxLights && n < lampCap; i++) if (picked[i] >= 0) want[n++] = picked[i];
+            fade.Retarget(want, n);
+        }
+
+        void StepLights(float dt)
+        {
+            int moved = fade.Step(dt);
             for (int i = 0; i < MaxLights; i++)
             {
                 var l = lights[i]; if (l == null) continue;
-                if (picked[i] < 0 || (lamps[picked[i]].Head - near).sqrMagnitude > 120f * 120f) { l.enabled = false; continue; }
-                l.transform.position = lamps[picked[i]].Head + Vector3.down * 0.6f;
-                l.enabled = true;
+                int c = fade.Cur[i];
+                if (((moved >> i) & 1) != 0 && c >= 0 && c < lamps.Count) l.transform.position = lamps[c].Head + Vector3.down * 0.6f;
+                float k = c >= 0 && c < lamps.Count ? fade.Level[i] * lampLevel : 0f;
+                if (k > 0.01f) { l.intensity = LightIntensity * k; l.enabled = true; } else l.enabled = false;
             }
         }
 
@@ -165,14 +200,14 @@ namespace Hardlight.Runtime.Feel
             foreach (var b in barricades)
             {
                 var rot = Quaternion.Euler(0, b.Yaw, 0);
-                posts.Box(b.Pos + Vector3.up * 0.75f, rot, new Vector3(2.4f, 0.5f, 0.12f), BarricadeRed);
+                posts.Box(b.Pos + Vector3.up * 0.75f, rot, new Vector3(2.4f, 0.5f, 0.12f), BarricadeConcrete);
                 for (int k = 0; k < 3; k++) posts.Box(b.Pos + Vector3.up * 0.75f + rot * new Vector3(-0.8f + 0.8f * k, 0, 0.01f), rot, new Vector3(0.3f, 0.5f, 0.14f), BarricadeCream);
                 foreach (float sx in new[] { -1f, 1f }) posts.Box(b.Pos + Vector3.up * 0.5f + rot * new Vector3(sx * 1.0f, 0, 0), rot, new Vector3(0.12f, 1.0f, 0.7f), Post);
             }
             posts.Emit(root, "lamp posts and barricades", litMat, true, meshes);
             heads.Emit(root, "lamp heads", headMat, false, meshes);
-            root.gameObject.SetActive(on);
             nextPick = 0f;
+            fade.Snap(want, 0);
         }
 
         void BuildRain()
@@ -194,7 +229,7 @@ namespace Hardlight.Runtime.Feel
             rainR.sharedMaterial = rainMat; rainR.shadowCastingMode = ShadowCastingMode.Off; rainR.receiveShadows = false; rainR.allowRoll = false;
             rainR.renderingLayerMask = 1u;   // never an actor
             rain.Play();   // stopped above for the seed
-            rainRoot.gameObject.SetActive(on);
+            rainRoot.gameObject.SetActive(false);
         }
 
         // ---- placement (pure)

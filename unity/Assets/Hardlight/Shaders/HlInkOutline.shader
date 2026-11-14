@@ -38,7 +38,8 @@ Shader "Hardlight/InkOutline"
             float4 _HlSky;          // rgb neon haze over the horizon, a its strength
             float4 _HlSkyNeon;      // x lobes on (0 = the one haze of today), y the camera's azimuth (radians); _HlSkyPink/_HlSkyCyan the lobe colours (HlLook.Night)
             float4 _HlSkyPink, _HlSkyCyan;
-            float4 _HlNeon;         // Cyberpunk lighting round 1 (HlLook, LookProfile.Neon under Night): x on, y facade saturation (HlNeonMath.NeonBaseSat)
+            float4 _HlDaySky;       // Day to night (HlLook): x how much day sky (cream sun, flat cumulus; 1 at t = 0, 0 once the dusk is past); yzw the sun direction (the key light's, fixed)
+            float4 _HlNeon;         // Day to night (HlLook, HlDayNight): x window schedule, y facade saturation (1 day, HlNeonMath.NeonBaseSat at night), z haze amount, all 0..1 and continuous
 
             // Night (BOARD District ambience item 3): two neon lobes in the low cloud, pink about 50 degrees left and cyan 50 degrees
             // right of where the camera looks, so the city's two sides bounce their own colour. Zero when the lobes are off.
@@ -195,6 +196,28 @@ Shader "Hardlight/InkOutline"
                     skyCol += (_HlSky.rgb + HlNeonLobes(uv)) * _HlSky.a * low;
                     float bloomRim = frac(w * 3.0);
                     skyCol *= 1 - 0.14 * smoothstep(0.8, 0.95, bloomRim);
+                    if (_HlDaySky.x > 0.001)
+                    {
+                        // day (ASSET-063 avenue-day): a cream sun disc with a pen ring, and flat cumulus with a blue underside and an ink edge. Both are fixed in
+                        // the world (world direction, not screen), so they do not slide as the camera turns; the sun keeps the key light's direction.
+                        float3 dsk = normalize(ComputeWorldSpacePosition(uv, UNITY_NEAR_CLIP_VALUE, UNITY_MATRIX_I_VP) - _WorldSpaceCameraPos);
+                        float sd = dot(dsk, _HlDaySky.yzw);
+                        float disc = smoothstep(0.99715, 0.9976, sd);
+                        float ring = smoothstep(0.9968, 0.9970, sd) * (1.0 - smoothstep(0.9971, 0.99725, sd));
+                        float2 cu = float2(atan2(dsk.x, dsk.z) * 3.2 + _Time.y * 0.01, dsk.y * 6.0);
+                        float cn = InkFbm2(cu * float2(1.0, 1.7));
+                        float cn2 = InkFbm2((cu + float2(0.0, 0.16)) * float2(1.0, 1.7));
+                        float band = smoothstep(0.02, 0.1, dsk.y) * (1.0 - smoothstep(0.45, 0.7, dsk.y));
+                        float cm = step(0.6, cn) * band, cm2 = step(0.6, cn2) * band;
+                        float cedge = saturate(step(0.6, cn) - step(0.6 + 0.022, cn)) * band;
+                        float3 dayCol = skyCol;
+                        dayCol = lerp(dayCol, float3(0.96, 0.93, 0.86), cm);
+                        dayCol = lerp(dayCol, float3(0.66, 0.72, 0.88), cm * (1.0 - cm2));      // the blue underside
+                        dayCol = lerp(dayCol, _InkLineColor.rgb * 2.2, cedge * 0.8);
+                        dayCol = lerp(dayCol, float3(0.99, 0.96, 0.86), disc);
+                        dayCol = lerp(dayCol, _InkLineColor.rgb * 2.2, ring * 0.7);
+                        skyCol = lerp(skyCol, dayCol, _HlDaySky.x);
+                    }
                     col = lerp(skyCol, float3(0, 0, 0), _InkNetsight);
                 }
 
@@ -209,7 +232,7 @@ Shader "Hardlight/InkOutline"
                     pc = lerp(pc, pc * float3(0.9, 0.94, 1.06), smoothstep(0.4, 0.0, plum) * 0.45 * (1.0 - actorIn));   // darks lean slate-blue (v2: not on actors, finding 7)
                     pc = lerp(pc, pc * float3(1.06, 1.02, 0.94), smoothstep(0.55, 0.95, plum) * 0.5); // lights lean cream
                     pc = pc * _HlGrade.z + _HlGrade.w;                                     // gain, lift
-                    if (_HlNeon.x > 0.5)
+                    if (_HlNeon.y < 0.999)
                     {
                         // neon grade (HlNeonMath.NeonDesat): the base desaturation the Volume did (-18) now lives here, so light keeps its
                         // chroma: a pixel with a channel over 1.55 (signs, lasers, windows, lamp heads) is not desaturated; the knee starts at 1.25,
@@ -228,11 +251,11 @@ Shader "Hardlight/InkOutline"
                     float hh = max(stroke, cross * step(plum, _HlHatch.y + 0.04));
                     pc = lerp(pc, pow(_InkLineColor.rgb, 0.4545) * 1.4, hh * dark * _HlHatch.z * saturate(1.6 - cd / 140.0));
                     col = pow(max(pc, 0.0), 2.2);
-                    if (_HlNeon.x > 0.5)
+                    if (_HlNeon.z > 0.001)
                     {
                         // neon haze in depth: towers past 60 m sit in the pink and cyan lobes; actors keep their own colour (government red reads)
                         float3 wsH = ComputeWorldSpacePosition(uv, raw, UNITY_MATRIX_I_VP);
-                        float hz = HlNeonHaze(cd0, wsH.y) * (1.0 - actorNear) * (1.0 - _InkNetsight);
+                        float hz = HlNeonHaze(cd0, wsH.y) * (1.0 - actorNear) * (1.0 - _InkNetsight) * _HlNeon.z;
                         col = lerp(col, _InkSkyBottom.rgb + HlNeonLobes(uv) * 0.45, hz);
                     }
                 }

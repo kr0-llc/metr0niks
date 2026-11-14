@@ -26,8 +26,8 @@ namespace Hardlight.Runtime.Feel
         /// Cyberpunk lighting round 1: the neon spill lights carry only this rendering layer ("Light Layer 1" in TagManager, unused before),
         /// and only district and dressing renderers carry it, so a sign never lights an enemy or a mech. HlInkLit checks it (_LIGHT_LAYERS).
         public const uint SpillLayer = 1u << 1;
-        /// The neon look runs only when both switches are on (LookProfile.Neon off is the ambience look exactly).
-        public static bool NeonOn => LookProfile.Night && LookProfile.Neon;
+        /// The neon look (ink-pass grade, window runs, sign spill, haze, LUT) shows as the blend brings it in; LookProfile.Neon off is the ambience look exactly.
+        public static bool NeonOn => LookProfile.Neon;
 
         [Header("Lines (px at 1080p)")]
         public float Silhouette = 3f, Interior = 0.9f, InteriorDarkness = 0.7f, ThinFrom = 30f;
@@ -64,6 +64,8 @@ namespace Hardlight.Runtime.Feel
             public Color ShadowTint;             // sRGB; InkLook takes it linear
             public float PaperTint;              // cream show-through (InkGrade v2: 0.2); lower at night so the paper does not lift the darks
             public Vector4 Grade;                // _HlGrade: x S-curve, y saturation, z gain, w lift (perceptual)
+            // Day to night (HlDayNight.Blend): the post stack's ends. Day is InkGrade's bloom, night the neon bloom with the LUT at 0.5.
+            public float BloomThreshold, BloomIntensity, BloomScatter; public Color BloomTint; public float LutWeight;
         }
 
         public static readonly LookValues Night = new LookValues
@@ -76,6 +78,7 @@ namespace Hardlight.Runtime.Feel
             LobePink = HlPalette.Hex("ff4f9a"), LobeCyan = HlPalette.Hex("38e1ff"), Lobes = 1.6f,
             Saturation = -18f,
             Facade = true, ShadowTint = new Color(0.56f, 0.58f, 0.76f), PaperTint = 0.08f, Grade = new Vector4(0.36f, 1.34f, 0.9f, 0.035f),
+            BloomThreshold = HlNeonPost.BloomThreshold, BloomIntensity = HlNeonPost.BloomIntensity, BloomScatter = HlNeonPost.BloomScatter, BloomTint = HlNeonPost.BloomTint, LutWeight = HlNeonMath.LutContribution,
         };
 
         public static readonly LookValues Day = new LookValues
@@ -83,33 +86,65 @@ namespace Hardlight.Runtime.Feel
             FogColor = new Color(0.43f, 0.47f, 0.63f), FogStart = 160f, FogEnd = 680f,
             Ambient = new Color(0.34f, 0.37f, 0.5f), Background = new Color(0.5f, 0.52f, 0.68f),
             Key = HlPalette.Hex("f4ecdc"), KeyIntensity = 1.2f,
-            SkyTop = new Color(0.4f, 0.46f, 0.62f), SkyBottom = new Color(0.64f, 0.67f, 0.79f),
+            // ASSET-063 avenue-day: a clear blue top and a pale cream-blue horizon (was a slate 0.4,0.46,0.62 / 0.64,0.67,0.79)
+            SkyTop = new Color(0.42f, 0.58f, 0.82f), SkyBottom = new Color(0.80f, 0.86f, 0.94f),
             Haze = new Color(1f, 0.5f, 0.78f, 0.12f),
             LobePink = HlPalette.Hex("ff4f9a"), LobeCyan = HlPalette.Hex("38e1ff"), Lobes = 0f,
             Saturation = 0f,
+            // InkGrade's v2 facade values (HlRunner.InkGrade): written every frame now, so the blend has no step at t = 0
+            Facade = true, ShadowTint = new Color(0.78f, 0.82f, 0.92f), PaperTint = 0.2f, Grade = new Vector4(0.36f, 1.34f, 0.95f, 0.075f),
+            BloomThreshold = HlNeonPost.DayThreshold, BloomIntensity = HlNeonPost.DayIntensity, BloomScatter = HlNeonPost.DayScatter, BloomTint = HlNeonPost.DayTint, LutWeight = 0f,
         };
 
         public static LookValues Values(bool night) => night ? Night : Day;
 
-        /// The profile last applied (tests and the dev console read it); -1 before the first ApplyProfile.
+        /// The profile last applied (tests and the dev console read it): 1 when the blend is above 0.5, else 0; -1 before the first ApplyProfile.
         public int Applied { get; private set; } = -1;
+        /// The day-to-night blend last applied (0 day, 1 night); HlDayNight.Blend(T) is what the look shows.
+        public float T { get; private set; }
         public HlWeather Weather { get; private set; }
-        static readonly int SkyNeonId = Shader.PropertyToID("_HlSkyNeon"), SkyPinkId = Shader.PropertyToID("_HlSkyPink"), SkyCyanId = Shader.PropertyToID("_HlSkyCyan"), GradeId = Shader.PropertyToID("_HlGrade");
+        static readonly int SkyNeonId = Shader.PropertyToID("_HlSkyNeon"), SkyPinkId = Shader.PropertyToID("_HlSkyPink"), SkyCyanId = Shader.PropertyToID("_HlSkyCyan"), GradeId = Shader.PropertyToID("_HlGrade"), DaySkyId = Shader.PropertyToID("_HlDaySky");
 
-        /// Writes the look profile (night or day) over whatever InkGrade and Init left: sky, fog, ambient, background, key light,
-        /// _HlSky and its lobes, the grade's saturation, the weather. Day under ink v1 keeps InkGrade's v1 values (only the lobes and weather are set).
-        public void ApplyProfile()
+        /// The blend this look should show now: the `look night` switch, else the sim's Raid.NightBlend (a pure function of the Tick, so every
+        /// co-op machine reads the same value); day on the title, garage, briefing and lobby screens and with no raid.
+        public float DriverT()
         {
-            bool night = LookProfile.Night;
-            var v = Values(night);
+            var raid = runner != null ? runner.Raid : null;
+            bool menu = raid == null;
+            var g = runner != null ? runner.Game : null;
+            if (g != null && (g.Phase == Phase.Title || g.Phase == Phase.Garage || g.Phase == Phase.Briefing || g.Phase == Phase.Lobby)) menu = true;
+            return HlDayNight.Target(LookProfile.NightSwitch, LookProfile.FixedBlend, raid != null ? raid.NightBlend : 0f, menu);
+        }
+
+        /// Writes the whole look at the driver's blend over whatever InkGrade and Init left: sky, fog, ambient, background, key light, _HlSky
+        /// and its lobes, the grade, the post, the weather and the lights. Heavy (finds the lights and the Volume again, recolours the district);
+        /// the per-frame path is ApplyAt(t, false). Day under ink v1 keeps InkGrade's v1 values (only the lobes and weather are set).
+        public void ApplyProfile() => ApplyAt(DriverT(), true);
+
+        Light[] dirLights; Volume vol;
+        float appliedT = -1f;
+        const float MinStep = 1f / 4096f;
+
+        public void ApplyAt(float t, bool full)
+        {
+            T = t; appliedT = t;
+            var v = HlDayNight.Blend(t);
+            bool neon = NeonOn, low = LookProfile.LowQuality;
             if (ink == null) ink = FindAnyObjectByType<InkLook>();   // Init finds it; a profile applied before Init (or in a test) looks it up here
-            if (night || InkV2)
+            if (full || dirLights == null)
+            {
+                var list = new System.Collections.Generic.List<Light>();
+                foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Exclude)) if (l.type == LightType.Directional) list.Add(l);
+                dirLights = list.ToArray();
+            }
+            if (full || vol == null) vol = FindAnyObjectByType<Volume>();
+            bool writeLook = t > 0f || InkV2;
+            if (writeLook)
             {
                 RenderSettings.fogColor = v.FogColor; RenderSettings.fogStartDistance = v.FogStart; RenderSettings.fogEndDistance = v.FogEnd;
                 RenderSettings.ambientLight = v.Ambient;
                 if (runner != null && runner.Cam != null) runner.Cam.backgroundColor = v.Background;
-                foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Exclude))
-                    if (l.type == LightType.Directional) { l.color = v.Key; l.intensity = v.KeyIntensity; }
+                foreach (var l in dirLights) if (l != null) { l.color = v.Key; l.intensity = v.KeyIntensity; }
                 if (ink != null)
                 {
                     ink.skyTop = v.SkyTop.linear; ink.skyBottom = v.SkyBottom.linear;
@@ -118,42 +153,56 @@ namespace Hardlight.Runtime.Feel
                 }
                 if (v.Facade) Shader.SetGlobalVector(GradeId, v.Grade);
                 SkyHaze = v.Haze;
-                var vol = FindAnyObjectByType<Volume>();
-                if (vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out ColorAdjustments grade))
-                {
-                    if (!satSaved) { satSaved = true; satOrig = grade.saturation.value; }     // restored on destroy: the shared Volume asset is not left dirty
-                    grade.saturation.Override(NeonOn ? 0f : v.Saturation);   // neon: the base desaturation moves into the ink pass (emissive exempt)
-                }
+                if (!satSaved && vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out ColorAdjustments grade)) { satSaved = true; satOrig = grade.saturation.value; }   // restored on destroy: the shared Volume asset is not left dirty
             }
-            ApplyNeon();
+            ApplyNeon(v, t, neon, low, writeLook);
+            // the day sky (cream sun and cumulus in HlInkOutline) fades out as the dusk comes in; the sun sits where the key light comes from
+            Vector3 sun = Vector3.up;
+            if (dirLights != null) foreach (var l in dirLights) if (l != null) { sun = -l.transform.forward; break; }
+            Shader.SetGlobalVector(DaySkyId, new Vector4(1f - HlDayNight.Smooth(0.05f, 0.5f, t), sun.x, sun.y, sun.z));
             Shader.SetGlobalVector(SkyPinkId, v.LobePink); Shader.SetGlobalVector(SkyCyanId, v.LobeCyan);
             lobes = v.Lobes;
             Shader.SetGlobalVector(SkyId, SkyHaze);
-            if (Weather != null) Weather.Apply(night);
-            if (runner != null && runner.DistrictView != null) runner.DistrictView.Recolour();
-            TripoKit.RegradeGov();
-            Applied = night ? 1 : 0;
+            ApplyLights(t, neon, low);
+            if (full)
+            {
+                if (runner != null && runner.DistrictView != null) runner.DistrictView.Recolour();
+                TripoKit.RegradeGov();
+            }
+            Applied = t > 0.5f ? 1 : 0;
         }
         float lobes; bool satSaved; float satOrig;
 
-        // ---- Cyberpunk lighting round 1 (BOARD.md plan, tech-artist): the ink-pass grade and haze (_HlNeon), window runs (_HlWinSeed),
-        // sign spill (HlNeonSpill), bloom and LUT (HlNeonPost). All off when NeonOn is false.
+        // ---- Day to night: the ink-pass grade and haze (_HlNeon), window runs (_HlWinSeed), sign spill and pool lights (HlNeonSpill), lamps, rain
+        // (HlWeather), bloom and LUT (HlNeonPost). Every channel is a continuous function of the blend (HlDayNight); none steps.
         static readonly int NeonId = Shader.PropertyToID("_HlNeon"), WinSeedId = Shader.PropertyToID("_HlWinSeed");
         HlNeonPost neonPost; HlNeonSpill spill;
-        Hardlight.Sim.Raid seedRaid; uint winSeed;
+        Hardlight.Sim.Raid seedRaid, lastRaid; uint winSeed;
         public HlNeonSpill Spill => spill;
         public HlNeonPost NeonPost => neonPost;
         public uint WinSeed => winSeed;
-        void ApplyNeon()
+        void ApplyNeon(in LookValues v, float t, bool neon, bool low, bool writeSat)
         {
-            bool neon = NeonOn;
-            Shader.SetGlobalVector(NeonId, new Vector4(neon ? 1f : 0f, HlNeonMath.NeonBaseSat, 0f, 0f));
+            float w = neon ? HlDayNight.Windows(t) : 0f, post = neon ? HlDayNight.Post(t) : 0f;
+            // the base desaturation (-18 at night) lives in the ink pass under neon (emissive exempt), in the Volume otherwise
+            Shader.SetGlobalVector(NeonId, new Vector4(w, neon ? 1f + v.Saturation / 100f : 1f, post, 0f));
             Shader.SetGlobalFloat(WinSeedId, winSeed);
             if (neonPost == null) neonPost = new HlNeonPost();
-            var vol = FindAnyObjectByType<Volume>();
-            neonPost.Apply(vol != null ? vol.sharedProfile : null, neon);
-            if (spill != null) spill.SetOn(neon);
+            var pv = v;
+            if (!neon) { var d = Day; pv.BloomThreshold = d.BloomThreshold; pv.BloomIntensity = d.BloomIntensity; pv.BloomScatter = d.BloomScatter; pv.BloomTint = d.BloomTint; pv.LutWeight = 0f; }
+            var profile = vol != null ? vol.sharedProfile : null;
+            float sat = neon ? 0f : v.Saturation;
+            if (!writeSat && profile != null && profile.TryGet(out ColorAdjustments ca0)) sat = ca0.saturation.value;   // ink v1 day: the Volume keeps InkGrade's value
+            neonPost.Apply(profile, pv, !low, !low, sat);
         }
+
+        void ApplyLights(float t, bool neon, bool low)
+        {
+            var b = HlDayNight.BudgetFor(t, low, LookProfile.Rain);
+            if (Weather != null) Weather.SetBlend(t, b.Rain, b.Lamps);
+            if (spill != null) spill.SetBlend(t, neon ? b.Spill : 0, b.Pool);
+        }
+
         // The window seed: from what the Raid was built with (Raid.Seed and LevelNo, the same on every co-op machine at Setup), so it does
         // not matter on which frame a machine first sees the raid. Never District.Hash() (it folds in chunk HP), time or an unseeded random.
         public static uint WinSeedFor(Hardlight.Sim.Raid raid) => raid == null ? 0u : HlNeonMath.WinSeedOf(raid.Seed, raid.LevelNo);
@@ -247,9 +296,10 @@ namespace Hardlight.Runtime.Feel
         void OnDestroy()
         {
             LookProfile.Changed -= OnLookChanged;
-            if (satSaved) { var vol = FindAnyObjectByType<Volume>(); if (vol != null && vol.sharedProfile != null && vol.sharedProfile.TryGet(out ColorAdjustments g0)) g0.saturation.Override(satOrig); }
-            if (neonPost != null) { var vol = FindAnyObjectByType<Volume>(); neonPost.Release(vol != null ? vol.sharedProfile : null); }   // bloom back, no ColorLookup, LUT freed
-            Shader.SetGlobalVector(NeonId, Vector4.zero);
+            var vol0 = FindAnyObjectByType<Volume>();
+            if (satSaved) { if (vol0 != null && vol0.sharedProfile != null && vol0.sharedProfile.TryGet(out ColorAdjustments g0)) g0.saturation.Override(satOrig); }
+            if (neonPost != null) neonPost.Release(vol0 != null ? vol0.sharedProfile : null);   // bloom back, no ColorLookup, LUT freed
+            Shader.SetGlobalVector(NeonId, Vector4.zero); Shader.SetGlobalVector(DaySkyId, Vector4.zero);
             RenderPipelineManager.beginCameraRendering -= Enqueue;
             Shader.SetGlobalVector(FadeId, Vector4.zero);
             if (outlineMat != null) CoreUtils.Destroy(outlineMat);
@@ -330,6 +380,15 @@ namespace Hardlight.Runtime.Feel
         {
             SeedWindows();
             if (!profileOnFrame) { profileOnFrame = true; ApplyProfile(); }   // after HlRunner's start-up InkGrade (no HlRunner edit; CR-1 makes this redundant)
+            else
+            {
+                // day to night: a new raid starts in day (its own NightBlend is 0, whatever the last one reached) and re-applies in full; during a blend the
+                // cheap path runs only when the blend moved by a visible step (or reached an end), so a held day or night costs nothing
+                var raid = runner != null ? runner.Raid : null;
+                float t = DriverT();
+                if (raid != lastRaid) { lastRaid = raid; ApplyAt(t, true); }
+                else if (t != appliedT && (Mathf.Abs(t - appliedT) >= MinStep || t <= 0f || t >= 1f)) ApplyAt(t, false);
+            }
             // A/B: F11 in Play, or tick InkV2On on the HlFeel object; the static follows the Inspector mirror
             var kb = Keyboard.current;
             if (kb != null && kb.f11Key.wasPressedThisFrame) InkV2On = !InkV2On;

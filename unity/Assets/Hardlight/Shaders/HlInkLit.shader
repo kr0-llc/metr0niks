@@ -92,7 +92,7 @@ Shader "Hardlight/InkLit"
             float4 _InkShadowTint;
             float4 _InkHatchColor;
             float _InkNetsight;
-            float4 _HlNeon;         // Cyberpunk lighting round 1 (HlLook, LookProfile.Neon under Night): x on (0 = today's look exactly)
+            float4 _HlNeon;         // Day to night (HlLook, HlDayNight): x the window schedule 0..1 (0 = the old day window cells only, today's day look exactly), y facade saturation, z haze
             float _HlWinSeed;       // the raid's window seed, 24 bits (HlNeonMath.WinSeedOf Raid.Seed and level, the same on both co-op machines)
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float4 color : COLOR; };
@@ -125,7 +125,7 @@ Shader "Hardlight/InkLit"
             uint HlPcg(uint v) { uint s = v * 747796405u + 2891336453u; uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return (w >> 22u) ^ w; }
             uint HlHash3(uint seed, int a, int b) { return HlPcg(HlPcg(HlPcg(seed) ^ (uint)a) ^ (uint)b); }
             int HlFloorDiv(int x, int d) { return x >= 0 ? x / d : -((-x + d - 1) / d); }
-            float3 HlWindow(uint seed, int row, int cell, float dist)
+            float3 HlWindow(uint seed, int row, int cell, float dist, float wt)
             {
                 int sh = (int)(HlHash3(seed ^ 0x68E31DA4u, row, 0) % 11u);
                 int x = cell + sh;
@@ -145,7 +145,9 @@ Shader "Hardlight/InkLit"
                 uint hr = HlPcg(h ^ ((uint)pos * 0x9E3779B9u));
                 // far rooms thin out by count, each keeps its full emission (above the grade knee), none past 160 m
                 if ((float)((hr >> 8u) & 255u) / 256.0 >= saturate((160.0 - dist) / 80.0)) return 0;
-                return col * (1.6 + 0.6 * (float)(hr & 255u) / 255.0);
+                // day to night: rooms light one by one (HlDayNight.RoomOn: room hash bits 16 to 23 spread the switch-on over the window schedule wt)
+                float rs = (float)((hr >> 16u) & 255u) / 255.0;
+                return col * (1.6 + 0.6 * (float)(hr & 255u) / 255.0) * smoothstep(rs * 0.75, rs * 0.75 + 0.25, wt);
             }
 
             half4 frag (Varyings i) : SV_Target
@@ -240,11 +242,11 @@ Shader "Hardlight/InkLit"
                     albedo *= 1 - 0.34 * streak * above * fade;
                     albedo = lerp(albedo, albedo * float3(0.72, 0.74, 0.86), saturate(inVent + inAc) * above * fade);
                     float k7 = frac(cr * 7.3);
-                    if (_HlNeon.x > 0.5)
+                    // the old day cells fade out as the lit rooms come in (HlDayNight.DayCells); both are the same pixel, so no switch pops
+                    winGlow = inWin * above * fade * step(0.84, k7) * (k7 > 0.95 ? float3(1.0, 0.31, 0.6) : (k7 > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * (1.0 - smoothstep(0.0, 0.5, _HlNeon.x));
+                    if (_HlNeon.x > 0.001)
                         // runs that bloom, own fade to 160 m; walls only (_SeeThrough 1): an actor (mech, enemy, _SeeThrough 0) never gets lit rooms
-                        winGlow = inWin * above * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x, distC);
-                    else
-                        winGlow = inWin * above * fade * step(0.84, k7) * (k7 > 0.95 ? float3(1.0, 0.31, 0.6) : (k7 > 0.91 ? float3(0.27, 0.88, 1.0) : float3(1.0, 0.78, 0.5))) * 1.0;
+                        winGlow += inWin * above * step(0.5, _SeeThrough) * HlWindow((uint)_HlWinSeed, (int)cellId.y, (int)cellId.x, distC, _HlNeon.x);
                     float lines = floorLine * 0.75 + pilaster * 0.45 + frame * 0.65 + mull * 0.5 + sill * 0.55 + brick * 0.22 + slats * 0.55 + inAc * 0.3;
                     albedo = lerp(albedo, ink, saturate(lines * above * fade));
                 }
@@ -359,7 +361,7 @@ Shader "Hardlight/InkLit"
                 #endif
 
                 // neon: the windows are pre-divided by the fog they will get, so a far room stays light after MixFog (1 when fog is off)
-                float fogKeep = _HlNeon.x > 0.5 ? 1.0 / max(MixFog(float3(1, 1, 1), i.fog).r - MixFog(float3(0, 0, 0), i.fog).r, 0.5) : 1.0;
+                float fogKeep = _HlNeon.x > 0.001 ? 1.0 / max(MixFog(float3(1, 1, 1), i.fog).r - MixFog(float3(0, 0, 0), i.fog).r, 0.5) : 1.0;
                 c += _EmissionColor.rgb + winGlow * fogKeep + _SkinTag.rgb * (tagM * _SkinGlow.x) + _SkinLight.rgb * (lampM * _SkinGlow.y);
                 if (_SkinRim > 0.001)
                 {

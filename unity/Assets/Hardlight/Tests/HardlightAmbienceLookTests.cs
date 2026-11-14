@@ -113,8 +113,10 @@ namespace Hardlight.Tests
             Assert.That(n.SkyTop.grayscale, Is.LessThan(d.SkyTop.grayscale));
             Assert.That(n.FogColor.grayscale, Is.LessThan(d.FogColor.grayscale));
             Assert.That(n.Lobes, Is.GreaterThan(1f)); Assert.That(d.Lobes, Is.EqualTo(0f), "day: the one haze of today");
-            // round 2: night darkens the facades through the knobs HlInkLit reads (shadow tint, key, grade gain); day writes none of them
-            Assert.That(n.Facade, Is.True); Assert.That(d.Facade, Is.False);
+            // round 2: night darkens the facades through the knobs HlInkLit reads (shadow tint, key, grade gain); day writes InkGrade's own values
+            // (day to night: the blend writes them every frame, so there is no step at t = 0)
+            Assert.That(n.Facade, Is.True); Assert.That(d.Facade, Is.True);
+            Assert.That(d.ShadowTint, Is.EqualTo(new Color(0.78f, 0.82f, 0.92f))); Assert.That(d.PaperTint, Is.EqualTo(0.2f)); Assert.That(d.Grade, Is.EqualTo(new Vector4(0.36f, 1.34f, 0.95f, 0.075f)));
             Assert.That(n.ShadowTint.grayscale, Is.LessThan(new Color(0.78f, 0.82f, 0.92f).grayscale), "a darker shadow band than InkGrade's");
             Assert.That(n.Grade.z, Is.LessThan(0.95f), "a lower gain than InkGrade's");
             Assert.That(n.Key.grayscale * n.KeyIntensity, Is.LessThan(d.Key.grayscale * d.KeyIntensity));
@@ -141,12 +143,14 @@ namespace Hardlight.Tests
             {
                 Assert.That(look.Applied, Is.EqualTo(-1));
                 look.ApplyProfile();
-                Assert.That(look.Applied, Is.EqualTo(1), "night by default");
+                Assert.That(look.Applied, Is.EqualTo(0), "a raid starts in day (night auto, no raid blend yet)");
                 look.Subscribe();
+                LookProfile.SetNight(NightMode.On);
+                Assert.That(look.Applied, Is.EqualTo(1), "the Changed event re-applies the night profile");
                 LookProfile.Set("night", false);
-                Assert.That(look.Applied, Is.EqualTo(0), "the Changed event re-applies the day profile");
+                Assert.That(look.Applied, Is.EqualTo(0), "and the day profile");
                 LookProfile.SetAll(true);
-                Assert.That(look.Applied, Is.EqualTo(1));
+                Assert.That(look.Applied, Is.EqualTo(0), "look new is night auto: day until the blend moves");
             }
             finally { look.Unsubscribe(); Object.DestroyImmediate(go); }
         }
@@ -285,10 +289,11 @@ namespace Hardlight.Tests
             var go = new GameObject("look"); var look = go.AddComponent<HlLook>();
             try
             {
+                LookProfile.SetNight(NightMode.On);
                 look.ApplyProfile();
                 look.InkGradeHook = () => { RenderSettings.fogColor = Color.red; RenderSettings.fogStartDistance = 1f; };   // what InkGrade's day block would write
                 look.Subscribe();
-                LookProfile.Set("night", false); LookProfile.Set("night", true);
+                LookProfile.SetNight(NightMode.Off); LookProfile.SetNight(NightMode.On);
                 Assert.That(RenderSettings.fogColor, Is.EqualTo(HlLook.Night.FogColor), "the profile re-applied after the hook clobbered it");
                 Assert.That(RenderSettings.fogStartDistance, Is.EqualTo(HlLook.Night.FogStart));
             }
@@ -309,12 +314,12 @@ namespace Hardlight.Tests
             {
                 look.InkGradeHook = () => { ink.shadowTint = dayTint; ink.paperTint = dayPaper; Shader.SetGlobalVector(gradeId, dayGrade); };
                 look.Subscribe();
-                LookProfile.Set("night", false); LookProfile.Set("night", true);
+                LookProfile.SetNight(NightMode.Off); LookProfile.SetNight(NightMode.On);
                 Assert.That(ink.shadowTint, Is.EqualTo(HlLook.Night.ShadowTint.linear), "night writes its shadow tint");
                 Assert.That(ink.paperTint, Is.EqualTo(HlLook.Night.PaperTint));
                 Assert.That((Vector4)Shader.GetGlobalVector(gradeId), Is.EqualTo(HlLook.Night.Grade));
 
-                LookProfile.Set("night", false);
+                LookProfile.SetNight(NightMode.Off);
                 Assert.That(ink.shadowTint, Is.EqualTo(dayTint), "night off: the day shadow tint is back");
                 Assert.That(ink.paperTint, Is.EqualTo(dayPaper), "and the day paper tint");
                 Assert.That((Vector4)Shader.GetGlobalVector(gradeId), Is.EqualTo(dayGrade), "and the day grade");
