@@ -14,7 +14,7 @@ namespace Hardlight.Runtime.Feel
     {
         public const float LampOn = 0.15f, LampFull = 0.45f;
         public const float SignOn = 0.25f, SignFull = 0.65f;
-        public const float WindowOn = 0.40f, WindowFull = 0.95f;
+        public const float WindowOn = 0.40f, WindowFull = 0.85f;   // with the ease-out blend: lamps on at 3.5 s and full at 12 s, signs 6 to 18 s, windows 10 to 27 s
         public const float SpillOn = 0.50f, SpillFull = 1.00f;
         public const float PostOn = 0.30f, PostFull = 1.00f;
         /// No additional light is switched on under this blend (day is the cheap case); every light schedule starts at or above it.

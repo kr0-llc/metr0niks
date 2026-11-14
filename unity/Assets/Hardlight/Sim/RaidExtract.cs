@@ -18,7 +18,7 @@ namespace Hardlight.Sim
         public float Charge;                              // 0..1: the zone's charge
         public int Activator = -1;                        // GDD-D105: the mech whose E hold activated the terminal (-1 none: a dev jump); wave 5's boss lands away from it
         public int ActivatedAt = -1;                      // GDD-D111 look: the tick the activation hold completed (-1 until then); set in activate() and by the dev jump to wave 5; hashed only once set
-        /// <summary>Day to night, 0 to 1 (GDD-D111 look): 0 before the activation, a smoothstep over HlTune.NightTime from it, 1 after (it stays 1 through Charge and Choose).
+        /// <summary>Day to night, 0 to 1 (GDD-D111 look): 0 before the activation, an ease-out 1 - (1 - t)^2 over HlTune.NightTime from it, 1 after (it stays 1 through Charge and Choose). Ease-out so the sky dims as the giant drops: 0.09 at 2 s (the landing), 0.40 at 10 s (dusk), 0.69 at 20 s, 0.95 at 35 s, 1 at 45 s. An accessor: it is not hashed, so no Sim state hash moves.
         /// A pure function of Tick, so every co-op machine reads the same value.</summary>
         public float NightBlend
         {
@@ -27,7 +27,7 @@ namespace Hardlight.Sim
                 if (ActivatedAt < 0) return 0f;
                 float t = (Tick - ActivatedAt) / (HlTune.NightTime * FixedClock.Hz);
                 if (t <= 0f) return 0f; if (t >= 1f) return 1f;
-                return t * t * (3f - 2f * t);
+                float u = 1f - t; return 1f - u * u;
             }
         }
         public int ChargeBossId;                          // the wave-5 boss or Elite whose death starts the charge (0 none yet)

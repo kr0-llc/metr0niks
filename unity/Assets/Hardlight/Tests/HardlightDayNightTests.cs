@@ -47,14 +47,17 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void NightBlendIsHalfAtHalfTheNightTimeAndOneAtTheNightTime()
+        public void NightBlendEasesOut_DuskAt10s_NightBy35s_AndOneAtTheNightTime()
         {
             var r = Activated();
             Assert.GreaterOrEqual(r.ActivatedAt, 0);
             int at = r.ActivatedAt;
             Assert.Less(r.NightBlend, 0.01f, "the activation tick is the start: a frame later is still day");
-            while (r.Tick - at < Hz * HlTune.NightTime / 2) { r.Step(Frame(r, false)); r.Events.Clear(); r.ClearEnemies(); }
-            Assert.AreEqual(0.5f, r.NightBlend, 1e-4f, "smoothstep(0.5) is 0.5 at 22.5 s");
+            foreach (var (sec, want) in new[] { (2, 0.0866f), (10, 0.3951f), (20, 0.6914f), (35, 0.9506f) })
+            {
+                while (r.Tick - at < Hz * sec) { r.Step(Frame(r, false)); r.Events.Clear(); r.ClearEnemies(); }
+                Assert.AreEqual(want, r.NightBlend, 2e-3f, "1 - (1 - t)^2 at " + sec + " s: dimming starts as the boss lands, dusk by 10 s, night by 35 s");
+            }
             while (r.Tick - at < Hz * HlTune.NightTime) { r.Step(Frame(r, false)); r.Events.Clear(); r.ClearEnemies(); }
             Assert.AreEqual(1f, r.NightBlend, 1e-6f);
             Run(r, 5 * Hz);
@@ -71,7 +74,7 @@ namespace Hardlight.Tests
                 r.Step(Frame(r, false)); r.Events.Clear(); r.ClearEnemies();
                 float b = r.NightBlend;
                 Assert.GreaterOrEqual(b, prev, "never goes back toward day");
-                Assert.LessOrEqual(b - prev, 0.0121f, "a smoothstep over 45 s moves at most 1.5 / 2700 a tick");
+                Assert.LessOrEqual(b - prev, 2.01f / 2700f, "an ease-out over 45 s moves at most 2 / 2700 a tick");
                 prev = b;
             }
         }

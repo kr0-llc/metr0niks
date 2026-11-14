@@ -187,7 +187,7 @@ namespace Hardlight.Runtime
             p = default; return false;
         }
         void OnEnable() { Live = this; }
-        void OnDisable() { if (Live == this) Live = null; if (host != null) host.ExtraFlash = 0f; offAge = -1f; prevOff = 0f; raid = null; tickAcc = 0f; shownHot = shownCore = -1f; }
+        void OnDisable() { if (Live == this) Live = null; if (host != null) host.ExtraFlash = 0f; offAge = -1f; prevOff = 0f; prevU = -1f; raid = null; tickAcc = 0f; shownHot = shownCore = -1f; }
 
         void LateUpdate()
         {
@@ -269,8 +269,9 @@ namespace Hardlight.Runtime
             rootShake.localPosition = new Vector3(Mathf.Sin(t * 53f) * shake + sh, 0, Mathf.Cos(t * 47f) * shake);
             // the pose (GDD-D105 hooks BlockTelling, Blocking, Ricochet, CoreOpen; the slam from State and T): pure in JuggernautPose
             ReachAt(e, out float ry, out float rp);
-            pose = JuggernautPose.Compute(e, tick, in dims, RicochetAge(raid, e.Id), ry, rp, LobFlying(e));
+            pose = JuggernautPose.Compute(e, tick, in dims, RicochetAge(raid, e.Id), ry, rp, LobFlying(e), JuggernautPose.ThrowCooldownFull(e, raid != null ? raid.LevelNo : 0));
             spread = pose.Spread; open = pose.Core; raise = pose.Raise;
+            if (tripoOn) PlantDust(e);
             Glows();
             bool showShield = spread > 0.01f;
             if (shield.gameObject.activeSelf != showShield) shield.gameObject.SetActive(showShield);
@@ -305,6 +306,23 @@ namespace Hardlight.Runtime
             }
         }
 
+        // Plant dust (GF-1, view only): a puff at the fist and the left foot as the gait phase passes 0 (the knuckle plants with the left foot) and at the right foot at 0.5. The phase comes from
+        // the pose (a pure function of the tick); the puffs go through the Feel layer's capped burst pool (no allocation, scaled by Reduced effects).
+        float prevU = -1f;
+        void PlantDust(Enemy e)
+        {
+            float u = pose.Phase; var fl = HlRunner.Instance != null ? HlRunner.Instance.FeelLayer : null;
+            if (fl == null || fl.Bursts == null || pose.Walk < 0.5f || e.Dropping) { prevU = u; return; }
+            bool left = prevU >= 0f && u < prevU && prevU - u > 0.5f, right = prevU >= 0f && prevU < 0.5f && u >= 0.5f && u - prevU < 0.5f;
+            prevU = u;
+            if (!left && !right) return;
+            float ground = transform.position.y; int n = e.State == EState.Charge ? 3 : pose.Gallop > 0.5f ? 2 : 1;
+            var seat = jug[left ? JuggernautBody.Part.ShinL : JuggernautBody.Part.ShinR].GetChild(0);
+            var foot = seat.TransformPoint(JuggernautBody.SoleScene); foot.y = ground;
+            fl.Bursts.Emit(Hardlight.Runtime.Feel.Burst.Dust, foot, n, Vector3.zero, 1.2f);
+            if (left) { var fist = jug.Fist(); fist.y = ground; fl.Bursts.Emit(Hardlight.Runtime.Feel.Burst.Dust, fist, n, Vector3.zero, 1.2f); }
+        }
+
         // A drone this boss threw is still in flight (the Recover after it is the release's, not a charge's or a shot-dead drone's).
         bool LobFlying(Enemy e)
         {
@@ -323,9 +341,9 @@ namespace Hardlight.Runtime
         }
 
         /// Poses the body for this tick from the sim's Enemy; tests drive it directly (no engine time).
-        public void Pose(Enemy e, int tick, int ricochetAge = JuggernautPose.Never, float reachYaw = 0f, float reachPitch = 0f, bool released = false)
+        public void Pose(Enemy e, int tick, int ricochetAge = JuggernautPose.Never, float reachYaw = 0f, float reachPitch = 0f, bool released = false, float throwCdFull = 0f)
         {
-            pose = JuggernautPose.Compute(e, tick, in dims, ricochetAge, reachYaw, reachPitch, released);
+            pose = JuggernautPose.Compute(e, tick, in dims, ricochetAge, reachYaw, reachPitch, released, throwCdFull);
             spread = pose.Spread; open = pose.Core; raise = pose.Raise;
             Glows();
             if (jug != null) ApplyPose(e);

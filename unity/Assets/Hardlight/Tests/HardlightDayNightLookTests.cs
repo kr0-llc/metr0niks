@@ -64,7 +64,19 @@ namespace Hardlight.Tests
             }
         }
 
-        // The sim's blend moves by at most 1.5 / 2700 per tick (a smoothstep over 45 s at 60 Hz); no channel may jump by more than a hair in one tick.
+        // The schedule in seconds against the sim's ease-out blend: lamps come on at 4 to 8 s, signs after them, the windows are all lit by 30 s.
+        [Test]
+        public void Schedules_FollowTheEaseOut_LampsFirst_WindowsBy30s()
+        {
+            static float At(float sec) { float u = 1f - sec / HlTune.NightTime; return 1f - u * u; }
+            Assert.That(HlDayNight.Lamps(At(2f)), Is.EqualTo(0f), "the landing is still day for the lamps");
+            Assert.That(HlDayNight.Lamps(At(4f)), Is.GreaterThan(0f)); Assert.That(HlDayNight.Lamps(At(8f)), Is.GreaterThan(0.5f)); Assert.That(HlDayNight.Lamps(At(13f)), Is.EqualTo(1f));
+            Assert.That(HlDayNight.Signs(At(4f)), Is.EqualTo(0f)); Assert.That(HlDayNight.Signs(At(8f)), Is.GreaterThan(0f)); Assert.That(HlDayNight.Signs(At(20f)), Is.EqualTo(1f));
+            Assert.That(HlDayNight.Windows(At(8f)), Is.EqualTo(0f)); Assert.That(HlDayNight.Windows(At(30f)), Is.EqualTo(1f).Within(1e-4f), "every window is lit by 30 s");
+            Assert.That(HlDayNight.Lamps(At(8f)), Is.GreaterThan(HlDayNight.Signs(At(8f))).And.GreaterThan(HlDayNight.Windows(At(8f))), "lamps, then signs, then windows");
+        }
+
+        // The sim's blend moves by at most 1.5 / 2700 per tick (an ease-out over 45 s at 60 Hz: 2 / 2700 at most); no channel may jump by more than a hair in one tick.
         [Test]
         public void Blend_HasNoJumpBetweenConsecutiveTicks()
         {
@@ -73,7 +85,7 @@ namespace Hardlight.Tests
             float worst = 0f;
             for (int tick = 1; tick <= 2700; tick++)
             {
-                float x = tick / 2700f, t = x * x * (3f - 2f * x);   // Raid.NightBlend
+                float x = tick / 2700f, t = 1f - (1f - x) * (1f - x);   // Raid.NightBlend
                 var v = HlDayNight.Blend(t);
                 float[] diffs =
                 {
@@ -103,7 +115,7 @@ namespace Hardlight.Tests
             Assert.That(FirstFull(HlDayNight.Signs), Is.LessThan(FirstFull(HlDayNight.Windows)));
             Assert.That(HlDayNight.LampOn, Is.EqualTo(0.15f)); Assert.That(HlDayNight.LampFull, Is.EqualTo(0.45f));
             Assert.That(HlDayNight.SignOn, Is.EqualTo(0.25f)); Assert.That(HlDayNight.SignFull, Is.EqualTo(0.65f));
-            Assert.That(HlDayNight.WindowOn, Is.EqualTo(0.40f)); Assert.That(HlDayNight.WindowFull, Is.EqualTo(0.95f));
+            Assert.That(HlDayNight.WindowOn, Is.EqualTo(0.40f)); Assert.That(HlDayNight.WindowFull, Is.EqualTo(0.85f));
             Assert.That(HlDayNight.SpillOn, Is.EqualTo(0.5f)); Assert.That(HlDayNight.SpillFull, Is.EqualTo(1f));
             foreach (var f in new System.Func<float, float>[] { HlDayNight.Lamps, HlDayNight.Signs, HlDayNight.Windows, HlDayNight.Spill, HlDayNight.Post })
             {
@@ -122,8 +134,8 @@ namespace Hardlight.Tests
             Assert.That(sb, Is.EqualTo(sa));
             // the same Tick on both machines, the same blend
             a.ActivatedAt = a.Tick; b.ActivatedAt = b.Tick;
-            for (int i = 0; i < 1500; i++) { a.Step(new PilotInput[2]); b.Step(new PilotInput[2]); }
-            Assert.That(a.NightBlend, Is.EqualTo(b.NightBlend)); Assert.That(a.NightBlend, Is.InRange(0.2f, 0.9f), "mid-blend");
+            for (int i = 0; i < 700; i++) { a.Step(new PilotInput[2]); b.Step(new PilotInput[2]); }   // 11.7 s: blend 0.45 on the ease-out, windows part-way
+            Assert.That(a.NightBlend, Is.EqualTo(b.NightBlend)); Assert.That(a.NightBlend, Is.InRange(0.3f, 0.7f), "mid-blend");
             float wa = HlDayNight.Windows(a.NightBlend), wb = HlDayNight.Windows(b.NightBlend);
             int lit = 0, dark = 0, total = 0;
             for (int row = 0; row < 12; row++)
