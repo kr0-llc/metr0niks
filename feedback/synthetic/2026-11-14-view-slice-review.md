@@ -31,3 +31,29 @@ Read cold: `JuggernautRig.cs`, `BossView.cs`, `HardlightJuggernautViewTests.cs`,
 
 ## Verdict
 Changes requested (round 1). Must-fix 1, 2, 3 before merge; nothing blocks the sim.
+
+---
+
+# Round 2 (view e876e635 on d6f71163, read from branch juice e1c3f25e)
+
+Read the diff `d6f71163..e876e635`, the new tests, and the captures `sheet_anchor_small_close.png`, `sheet_anchor_super_close.png`, `sheet_walk_side.png`. Unity not run; the test claims below are read, not executed. No `Sim/` change, no clock, no Unity read in `Compute`; determinism unchanged.
+
+## Round 1 items
+- **Must-fix 1 (anchor on the palm): closed.** `HeldWorld_IsOnThePalm_AtGrab18_ThrowAndRelease0` runs both arms at Grab 18, Throw 0 and Release 0, within 0.05 H of the posed hand (small: palm lerp; super: `Fist()`), plus "within 0.06 H of the fingertips" and overhead height. The two anchor sheets show a stand-in sphere on the palm at every beat, including the super fist.
+- **Must-fix 2 (forearm): closed.** `ForearmStretch` is now `const 1.10` (test asserts `IsLiteral`, mesh scale and `ForearmScale`), the comment says whole-part scale. New tests: `CupSeating_HoldsAtMaxSinkAndPopOut` (5.46, 7.4, 8.4), `Forearm_NeverCoversTheOpenCoreLens` (the lens inside the forearm's local bounds, over 300 ticks), `Forearm_StaysWhereMeasured_AgainstTheShieldPlates_InABlock`. I did not get the "which compensation is needed" A/B (1.10 with and without sink): it is a const now, so it cannot be A/B'd, acceptable.
+- **Must-fix 3 (Recover to Hunt pop): closed in view.** `intoGait` blends the last `StrideIn` (12) ticks of a release or break Recover into the walk stance (`walk = intoGait`, beat weight `1 - intoGait`); the old `afterBreak` HuntIn hack is removed. `RecoverToHunt_AfterAThrowOrABreak_JoinsWithoutAPop` bounds per-tick change (lean < 6, legs < 16, arms < 14 degrees) and ends at `Walk == 1`.
+- **4 (Recover kinds): partly.** `RecoverKinds_PinTheSimConstantsTheViewInfersFrom` pins `LobFlightMin > ThrowRecover`, `GripRecover > ThrowRecover`, and sweeps `Cd` x `T` for a false charge read. No explicit sim flag (S's file); still the right answer later, open question, not blocking.
+- **5 (gallop): closed.** Band now 5.5..7.0 (`GallopOn` 6.25, band 0.75): 5.46 gives 0, 7.4 and 8.4 give 1, asserted, plus monotonic and a 0.02 and 0.2 m/s flip test. Note for balance: phase-3 walk is 3.0 x 1.82 x 1.25 = 6.83 m/s, inside the band (weight about 0.95), so an enraged boss shows a near full gallop while walking. Probably wanted; if not, move `GallopOn` up. Pin it with an assert.
+- **6 (`HeldWorld`): closed**, asserted equal to `HeldAnchor.position` and unlike the local value.
+- **7 (super grab capture): closed** (anchor_super sheet).
+- **8 (TDD sentence on `Raid.Enemies`): closed** in `hardlight-tdd.md` (reach yaw reads the gripped drone's position; `HeldWorld` documented).
+- **Nits: closed** — finiteness sweep over speed 0..14 step 0.1, all states, both arms; cup seating at max sink; 1.25 cap commented.
+
+## New problems
+1. **Half the throw's follow-through is now a walk-in.** The release Recover is 24 ticks and the blend takes the last 12 (`intoGait`), so for 0.2 s the legs walk in place (sim velocity is 0 in Recover) while the arm is still finishing. Not a pop, but a stationary boss stepping on the spot reads as sliding. Look at it in motion; if it slides, run the blend over 8 ticks or start the stance blend only from the knees (legs) and leave the arms to the beat. The test only measures per-tick deltas, on a synthetic `DroneBeats` snapshot, not the look.
+2. **The retaken captures are partial.** Only the two anchor sheets are new. `sheet_walk_side`, `sheet_gallop_side`, `sheet_charge_side` and the 40 m sheets are from before the sink went 0.04/0.06 to 0.07/0.08 and the stretch 1.15 to 1.10 (the stat shows only two PNGs in e876e635). The walk sheet I read shows a planted long arm, but it is the old geometry; the claim that the 0.07/0.08 sink is visible or does not clip the cup is only test-backed. Retake walk_side and gallop_side before kr0 judges the gait.
+3. **Real-raid test does not reach Hunt after the release.** `RealRaid_GrabHoldRelease...` stops at the release; the join is tested only on `DroneBeats`. Extend it by 30 ticks.
+4. The blend also needs the break case in the real raid (a shot-dead drone): the same, low priority.
+
+## Verdict
+**Approved for merge (round 2 of 3).** Must-fix 1, 2, 3 are closed. New items 1 and 2 ride with the merge: retake the walk and gallop sheets and look at the join in motion; nothing blocks the sim.
