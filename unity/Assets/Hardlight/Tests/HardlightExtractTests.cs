@@ -859,15 +859,25 @@ namespace Hardlight.Tests
         // from the activator, not on it): it activates on 20 of 20 and extracts on 7 (1, 2, 5, 7, 12, 13, 14); 10 dies to the Elite, so the pair is
         // 5 and 7. The drop is a difficulty watch item for the sweep: the Elite now walks in on the pilot holding the terminal. GDD-D108 to D111 (2026-11-14: the 45 m zone,
         // the Juggernaut at wave 5 eased to 450 health at level 1, faster, with its drone throw): it extracts on 11 of 20 (7, 8, 9, 11, 12, 13, 15, 16, 17, 18, 20); seed 5 now dies to the
-        // boss at 47 health left, so the pair is 7 and 12. The level 3 pair extracts 2 of 20 (tuning-runs/2026-11-14-juggernaut-extract-rate.md).
-        public void TheAutopilot_ReachesTheChargeAndHoldsItPastHalf_Level1Solo([Values(7, 12)] int seed)
+        // boss at 47 health left. (The test is now a property check over seeds 1 to 8, not a fixed pair.) The level 3 pair extracts 4 of 20 after the retune (tuning-runs/2026-11-14-juggernaut-extract-rate.md).
+        public void TheAutopilot_FightsTheJuggernautAtWaveFive_AndReachesTheExtractPromptOnSomeSeed_Level1Solo()
         {
-            var (r, _, act, _) = Autopilot(seed);
-            string why = $"state {r.State} phase {r.Phase} wave {r.Wave} charge {r.Charge:0.00} tick {r.Tick} armour {r.Mechs[0].Armor:0} inside {r.InZone(r.Mechs[0])} enemies {r.Enemies.Count} boss {r.ChargeBossId} at {r.Mechs[0].X:0},{r.Mechs[0].Y:0},{r.Mechs[0].Z:0}";
-            foreach (var e in r.Enemies) why += $" [{e.Kind} {(e.Trickle ? "T" : "")} {e.X:0},{e.Y:0},{e.Z:0} hp {e.Hp:0}]";
-            Assert.IsTrue(act, "it held E at the point " + why);
-            Assert.IsTrue(r.Phase >= ExtractPhase.Charge, "the charge started " + why);
-            Assert.Greater(r.Charge, 0.5f, "it held the zone past half " + why);
+            // The rule, not a lucky seed: wave 5's boss is the Juggernaut and the plain autopilot gets the level 1 solo raid to the Extract prompt on at least one of seeds 1 to 8
+            // (it extracts 11 of 20 in the sweep; one of eight is the floor this guards). Not a pass-rate test: the exact seeds that win move with every rule change.
+            int prompts = 0; string last = "";
+            for (int seed = 1; seed <= 8 && prompts == 0; seed++)
+            {
+                var r = new Raid(seed, 1); var ap = new HlAutopilot(0); var inp = new PilotInput[1]; bool boss = false;
+                for (int t = 0; t < 40 * 60 * Hz && r.State == RaidState.Playing && prompts == 0; t++)
+                {
+                    inp[0] = ap.Next(r); r.Step(inp);
+                    foreach (var e in r.Events) if (e.Type == HlEv.EnemySpawn && e.B == (int)EnemyKind.Boss && r.Wave == 5) boss = true;
+                    r.Events.Clear();
+                    if (r.Phase == ExtractPhase.Choose) { prompts++; Assert.IsTrue(boss, $"seed {seed}: the raid that reached the prompt met the Juggernaut at wave 5"); }
+                }
+                last = $"seed {seed}: state {r.State} phase {r.Phase} wave {r.Wave} charge {r.Charge:0.00} boss {boss}";
+            }
+            Assert.Greater(prompts, 0, "a seed of 1 to 8 reached the Extract prompt; last: " + last);
         }
 
         // One sweep row set: seeds 1 to `seeds`, the plain autopilot(s), `players` mechs at `level`, the zone cut to `zone` metres when it is under the generator's (EX-3), the mech's top

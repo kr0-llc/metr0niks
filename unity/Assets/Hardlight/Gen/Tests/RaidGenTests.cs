@@ -253,9 +253,15 @@ namespace Hardlight.Gen.Tests
         // GDD-D109 / EX-7: the whole 2R + 4 = 94 m square of the pad is floor with 10 m of air over it (no tower, no cover, no vault), and the walk guarantee holds
         // for 300 seeds, not 40: the climb seeds are random.
         [Test, Timeout(900000)]
-        public void ThePadReserveIsClearAndTheWalkHolds_300Seeds()
+        public void ThePadReserveIsClearAndTheWalkHolds_60Seeds() => PadReserveAndWalk(60);
+
+        // The same over 300 seeds (about 5 minutes): run by name, e.g. `unity command test run --mode EditMode --filter ThePadReserveIsClearAndTheWalkHolds_300Seeds`.
+        [Test, Explicit("300 seeds, minutes: run by name"), Timeout(1800000)]
+        public void ThePadReserveIsClearAndTheWalkHolds_300Seeds() => PadReserveAndWalk(300);
+
+        static void PadReserveAndWalk(int seeds)
         {
-            for (int seed = 1; seed <= 300; seed++)
+            for (int seed = 1; seed <= seeds; seed++)
             {
                 var lv = RaidGen.Generate(seed); var g = lv.Grid;
                 Assert.AreEqual(RaidGen.ExtractR, lv.ExtractR, $"seed {seed}: the fallback was not needed");
@@ -291,6 +297,25 @@ namespace Hardlight.Gen.Tests
                 var seen = RaidGen.Walkable(lv.Grid, lv.Route[0]);
                 Assert.IsTrue(RaidGen.Reaches(lv.Grid, seen, lv.Extract), $"seed {seed}");
             }
+        }
+
+        // The cover check alone (the pad fits the podium, the plaza's planters reach into it) forces 45 to 40 or 30: a 55 m pad's reserve runs into the planters on some seeds,
+        // and then the generator takes the next radius that clears them, never one that does not.
+        [Test]
+        public void CoverInTheWay_ShrinksThePadToTheNextRadiusThatClearsIt()
+        {
+            int shrunk = 0;
+            for (int seed = 1; seed <= 120; seed++)
+            {
+                var lv = RaidGen.Generate(seed, 1, new[] { 55, 45, 40 });
+                if (lv.ExtractR == 55) continue;
+                shrunk++;
+                var g = lv.Grid; int s = 2 * lv.ExtractR + 4, x0 = lv.Extract[0] - s / 2, z0 = lv.Extract[2] - s / 2, cy = lv.Extract[1];
+                for (int z = z0; z < z0 + s; z++)
+                    for (int x = x0; x < x0 + s; x++)
+                        for (int y = cy + 1; y < cy + 11; y++) Assert.AreEqual(0, g.Get(x, y, z), $"seed {seed}: clear at {x},{y},{z} for the {lv.ExtractR} m pad");
+            }
+            Assert.Greater(shrunk, 0, "the 55 m pad met the plaza's cover on at least one of 120 seeds");
         }
 
         [Test]

@@ -62,7 +62,7 @@ namespace Hardlight.Sim
         public const float BossGallop = 1.35f, BossGallopFrom = 30f;   // x1.35 when the nearest mech is farther than 30 m: 7.4 m/s
         public const float BossMaxSpeed = 8.4f;                        // whatever the multipliers, never faster than this, and never faster than the nearest mech's own top speed (a mech on foot is caught by its mistakes)
         public const float BossPhase2 = 2f / 3f, BossPhase3 = 1f / 3f;      // health shares at which phases 2 and 3 begin
-        public const float BossTell = 0.9f, BossCharge = 1.8f, BossChargeSpeed = 7f * HlTune.SpeedK, BossRecover = 1.0f, BossCooldown = 2.2f;   // GDD-D110: charge 12.7 m/s (was 10.9), cooldown 1.8 s (was 2.5)
+        public const float BossTell = 0.9f, BossCharge = 1.8f, BossChargeSpeed = 7f * HlTune.SpeedK, BossRecover = 1.0f, BossCooldown = 2.2f;   // GDD-D110: charge 12.7 m/s (was 10.9), cooldown 2.2 s (was 2.5; the first cut was 1.8), ram 28 (the first cut 32)
         public const float BossDmg = 28f, BossShove = 9f, BossPlow = 200f;   // a ram plows chunks (a pillar holds 150)
         public const float BossTellRange = 30f;             // it starts a charge inside this range, in sight
         public const float BossSlamTell = 1.3f, BossSlamEvery = 8f, BossSlamReach = 30f, BossSlamMechRange = 28f, BossStompR = 9f, BossStompDmg = 18f;

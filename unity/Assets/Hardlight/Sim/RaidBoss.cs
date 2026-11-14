@@ -447,7 +447,7 @@ namespace Hardlight.Sim
                 {
                     if (q.Dead || Math.Abs(q.Y - l.Y) > HlTune.MechHeight) continue;
                     float d2 = Dist2(q.X, q.Z, l.X, l.Z);
-                    if (d2 <= near2) hitMech(q, l.Dmg, 0, l.X, l.Y, l.Z);
+                    if (d2 <= near2) hitMech(q, (float)Math.Round(l.Dmg), 0, l.X, l.Y, l.Z);   // both bursts round once, like every other damage number
                     else if (d2 <= far2) hitMech(q, (float)Math.Round(l.Dmg * HlRoster.LobDmgFar / HlRoster.LobDmgNear), 0, l.X, l.Y, l.Z);
                 }
                 Emit(HlEv.LobImpact, l.From, 0, l.X, l.Y, l.Z, HlRoster.LobFar);

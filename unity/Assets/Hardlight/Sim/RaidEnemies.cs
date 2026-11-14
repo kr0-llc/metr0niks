@@ -12,7 +12,7 @@ namespace Hardlight.Sim
             float realDt = dt;                                  // the circle runs in real time, whatever a Cryo slow does to the enemy's own clock
             if (b.Ping > 0) b.Ping = Math.Max(0, b.Ping - dt);
             if (b.SlowT > 0) { b.SlowT = Math.Max(0, b.SlowT - dt); dt *= HlTune.VentSlow; }   // Cryo flash-vent: its whole clock runs slow
-            if (b.HeldBy != 0) return;                          // GDD-D111: a drone in the Juggernaut's fist is carried (RaidBoss), it does nothing of its own
+            if (b.HeldBy != 0) { if (b.Off > 0 && (b.Off -= realDt) <= 0) reboot(b); return; }   // GDD-D111: a drone in the Juggernaut's fist is carried (RaidBoss), it does nothing of its own; a Blackout's timer and a Ping still run out
             if (b.Dropping) { stepDrop(b, dt); return; }
             if (b.Kind == EnemyKind.Boss) bossClock(b, realDt);   // GDD-D105: the core window and the block's hold run in real time, staggered or shut off
             if (b.Off > 0 && (b.Off -= realDt) <= 0) reboot(b);   // the circle is over: wake with the grace and the charge reset

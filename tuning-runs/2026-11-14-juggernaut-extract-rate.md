@@ -60,3 +60,5 @@ Each row is cumulative (the earlier steps stay), 20 seeds, plain autopilot, 45 m
 | 3b | the same at the floor, 0.8 | 8/20 | 4/20 | 51 s | 35 |
 
 Result: **the 5/20 stop was not reached** (best 4/20; 0.8 gave nothing over 0.85, so 0.85 is kept) and the allowed knobs are spent. Level 1 solo stays at 8/20 (floor 4). Final values: `BossCooldown` 2.2, `BossDmg` 28, `BossEase` 0.5, 0.75, 0.85, 0.85, 0.85. Level 1 solo went 11 to 8 between the first cut and step 1 on the same seeds (the cooldown change reshuffles every fight; 20 seeds are noisy by a few). The remaining pair losses are still in the boss phase. A further knob, if kr0 wants the pair at 5 or more: `BossSpeed` (5.46 down to about 4.5) or the wave-5 adds; neither was touched.
+
+Round 2 re-run (after rounding the near burst and ticking a held drone's Blackout timer): level 1 solo 8/20, level 3 pair 4/20, identical to the retune rows.

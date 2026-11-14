@@ -97,7 +97,15 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheGrab_OnlyReachesDronesThreeToFourteenMetresAboveItsFeet([Values(2f, 14.5f)] float up)
+        public void TheGrab_ReachesDronesExactlyThreeAndFourteenMetresAboveItsFeet([Values(3f, 14f)] float up)
+        {
+            var r = Quiet(); var b = Boss(r); Drone(r, b, 6f, 0f, up);
+            Step(r);
+            Assert.AreNotEqual(0, b.Grip, "the bounds are inclusive");
+        }
+
+        [Test]
+        public void TheGrab_OnlyReachesDronesThreeToFourteenMetresAboveItsFeet([Values(2.9f, 14.1f)] float up)
         {
             Assert.AreEqual(3f, HlRoster.GrabLo); Assert.AreEqual(14f, HlRoster.GrabHi);
             var r = Quiet(); var b = Boss(r); Drone(r, b, 6f, 0f, up);
@@ -168,7 +176,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheRing_TracksTheTargetThenLocksForTheLastThreeFifthsOfASecond()
+        public void TheRing_TracksTheTargetThenLocksForTheLast35Hundredths()
         {
             Assert.AreEqual(0.35f, HlRoster.LobLock);
             var r = Quiet(); var b = Boss(r); var m = r.Mechs[0]; Drone(r, b, 6f, 0f);
@@ -426,6 +434,117 @@ namespace Hardlight.Tests
                 if (threw) Assert.AreEqual(r.StateHash(), log.Replay().StateHash(), $"seed {seed}");
             }
             Assert.IsTrue(threw, "the autopilot met a throw on one of seeds 1 to 8");
+        }
+
+        [Test]
+        public void TheBurst_RoundsOnceLikeEveryOtherDamageNumber_NearAndFar()
+        {
+            var r = Quiet(3); var hits = Burst(r, 0.5f);
+            Assert.AreEqual(1, hits.Count); Assert.AreEqual(Math.Round(26f * LevelScale.Dmg(r.Rules, 3)), hits[0].V, 1e-4f, "30.16 lands as 30");
+            var r2 = Quiet(3); var far = Burst(r2, 5f);
+            Assert.AreEqual(Math.Round(Math.Round(26f * LevelScale.Dmg(r2.Rules, 3)) * 14f / 26f), far[0].V, 1.01f);
+        }
+
+        // ---- the edges of a held drone (reviewer round 1, item 3)
+
+        [Test]
+        public void TheBossDyingWhileHolding_DropsTheDrone_ItFightsOn_AndNoOneIsPaidForIt()
+        {
+            var r = Quiet(); var b = Boss(r); var m = r.Mechs[0]; var d = Drone(r, b, 6f, 0f);
+            RunTo(r, HlEv.BossThrowTell, 3 * Hz, out _);
+            float bw = m.Bw.Value; int kills = m.Kills;
+            r.hitEnemy(b, 10000000f, 0, HitKind.Light, Grade.None);
+            Assert.IsFalse(b.Alive);
+            Assert.AreEqual(0, b.Grip); Assert.AreEqual(0, d.HeldBy);
+            Assert.IsTrue(d.Alive && d.Dropping, "the drone falls");
+            Assert.AreEqual(bw + HlTune.BwBoss, m.Bw.Value, 1e-3f, "only the boss paid: nothing for the drone"); Assert.AreEqual(kills + 1, m.Kills);
+            Assert.IsFalse(Has(r, HlEv.BossGripBreak), "no grip event for a death");
+            RunTicks(r, 3 * Hz);
+            Assert.IsTrue(d.Alive && !d.Dropping, "it landed and fights on"); Assert.IsEmpty(r.Lobs, "and nothing was thrown");
+        }
+
+        // A throw in flight outlives its thrower: the burst still lands and the event still fires.
+        [Test]
+        public void ALobLandingAfterTheBossDied_StillBursts()
+        {
+            var r = Quiet(); var b = Boss(r); var m = r.Mechs[0]; Drone(r, b, 6f, 0f);
+            RunTo(r, HlEv.BossThrow, 4 * Hz, out _);
+            r.hitEnemy(b, 10000000f, 0, HitKind.Light, Grade.None);
+            r.Events.Clear();
+            int hit = RunTo(r, HlEv.LobImpact, 3 * Hz, out _);
+            Assert.Greater(hit, 0, "the burst fires");
+            Assert.IsEmpty(r.Lobs);
+        }
+
+        [Test]
+        public void ALobLandingOnADeadMech_HurtsNoOne_AndThrowsNothing()
+        {
+            var r = Quiet(3, 2); var b = Boss(r); var m = r.Mechs[0]; Drone(r, b, 6f, 0f);
+            r.Mechs[1].X = b.X - 60f; r.Mechs[1].Z = b.Z; r.Mechs[1].Y = b.Y;   // a living partner keeps the raid going, far from the burst
+            RunTo(r, HlEv.BossThrow, 4 * Hz, out _);
+            m.Dead = true; m.Armor = 0f;
+            var hits = new List<HlEvent>(); bool burst = false;
+            for (int i = 0; i < 3 * Hz && !burst; i++) { Step(r); hits.AddRange(r.Events.FindAll(e => e.Type == HlEv.MechHit)); burst |= Has(r, HlEv.LobImpact); r.Events.Clear(); }
+            Assert.IsTrue(burst); Assert.AreEqual(0, hits.Count); Assert.AreEqual(0f, m.Armor);
+        }
+
+        [Test]
+        public void ALobAfterTheRaidEnded_NeverHurtsAndNoEventFollows()
+        {
+            var r = Quiet(); var b = Boss(r); var m = r.Mechs[0]; Drone(r, b, 6f, 0f);
+            RunTo(r, HlEv.BossThrow, 4 * Hz, out _);
+            float armour = m.Armor; int lobs = r.Lobs.Count, tick = r.Tick;
+            r.State = RaidState.Lost; r.Events.Clear();
+            Assert.DoesNotThrow(() => RunTicks(r, 5 * Hz));
+            Assert.AreEqual(tick, r.Tick, "a finished raid does not step"); Assert.AreEqual(lobs, r.Lobs.Count); Assert.AreEqual(armour, m.Armor); Assert.IsEmpty(r.Events);
+        }
+
+        [Test]
+        public void ADeadMech_IsNeverTheTarget()
+        {
+            var r = Quiet(3, 2); var b = Boss(r);
+            r.Mechs[0].X = b.X + 30f; r.Mechs[0].Z = b.Z; r.Mechs[1].X = b.X; r.Mechs[1].Z = b.Z - 40f;
+            r.Mechs[0].Y = r.Mechs[1].Y = b.Y; r.Mechs[0].Dead = true; r.Mechs[0].Armor = 0f;
+            Drone(r, b, 0f, 6f);
+            Step(r);
+            RunTo(r, HlEv.BossThrowTell, 3 * Hz, out var tell);
+            Assert.AreEqual(b.Z - 40f, tell.Z, 0.5f, "the living partner is the target");
+        }
+
+        // A revive at a clear can never come while the boss is up (wave 5 never revives), but the call itself must not disturb a hold.
+        [Test]
+        public void ARevive_WhileTheBossHolds_LeavesTheHoldAndTheThrowAlone()
+        {
+            var r = Quiet(3, 2); var b = Boss(r);
+            r.Mechs[0].X = b.X + 30f; r.Mechs[0].Z = b.Z; r.Mechs[1].X = b.X + 20f; r.Mechs[1].Z = b.Z + 5f;
+            r.Mechs[0].Y = r.Mechs[1].Y = b.Y; r.Mechs[1].Dead = true; r.Mechs[1].Armor = 0f; r.Mechs[0].Scrap = 9999;
+            var d = Drone(r, b, 0f, 6f);
+            RunTo(r, HlEv.BossThrowTell, 3 * Hz, out _);
+            r.reviveCheck();
+            Assert.IsFalse(r.Mechs[1].Dead, "revived"); Assert.AreEqual(d.Id, b.Grip); Assert.AreEqual(EState.Throw, b.State);
+            Assert.GreaterOrEqual(RunTo(r, HlEv.BossThrow, 3 * Hz, out _), 1, "the throw still goes");
+        }
+
+        [Test]
+        public void ABlackoutOnlyOnTheHeldDrone_DoesNotBreakTheGrip_AndItsTimerRunsOut()
+        {
+            var r = Quiet(); var b = Boss(r); var d = Drone(r, b, 6f, 0f);
+            RunTo(r, HlEv.BossThrowTell, 3 * Hz, out _);
+            d.Off = 0.3f;
+            RunTicks(r, 3);
+            Assert.AreEqual(d.Id, b.Grip); Assert.AreEqual(b.Id, d.HeldBy);
+            RunTicks(r, 30);
+            Assert.AreEqual(0f, d.Off, "the shut-off timer ran out while held");
+            Assert.AreEqual(1, r.Lobs.Count + (b.Grip == 0 ? 0 : 1), "and the throw went on (still held or in flight)");
+        }
+
+        [Test]
+        public void APingOnTheHeldDrone_RunsOutAndDoesNotBreakTheGrip()
+        {
+            var r = Quiet(); var b = Boss(r); var d = Drone(r, b, 6f, 0f);
+            RunTo(r, HlEv.BossThrowTell, 3 * Hz, out _);
+            d.Ping = 0.2f; RunTicks(r, 20);
+            Assert.AreEqual(0f, d.Ping); Assert.AreEqual(d.Id, b.Grip);
         }
     }
 }

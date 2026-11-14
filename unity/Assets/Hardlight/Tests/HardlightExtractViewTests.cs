@@ -273,6 +273,22 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(dv.gameObject); }
         }
 
+        // EX-7 / reviewer item 6: when the generator had to shrink the pad (Level.ExtractR 40), the sim's zone follows (ZoneFull) and the ring follows ZoneR, not the 45 constant.
+        [Test]
+        public void TheZoneWall_FollowsZoneR_WhenThePadWasShrunk()
+        {
+            var r = Growing(0); r.Level.ExtractR = 40;
+            var dv = new GameObject("district").AddComponent<DistrictView>(); dv.LocalIdx = 0;
+            try
+            {
+                for (int t = 0; t < (int)(HlTune.ZoneGrowTime * 60) + 1; t++) { r.Step(Idle(r)); r.Events.Clear(); }
+                Assert.AreEqual(40f, r.ZoneR, 1e-3f);
+                dv.TickExtract(r, null, 0f);
+                Assert.AreEqual(r.ZoneR, dv.WallRadiusShown, 1e-3f, "the wall is the sim's radius");
+            }
+            finally { Object.DestroyImmediate(dv.gameObject); }
+        }
+
         [Test]
         public void TheZoneWall_StandsAtTheFullRadius_InTheCharge()
         {
