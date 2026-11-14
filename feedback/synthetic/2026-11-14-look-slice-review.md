@@ -34,3 +34,34 @@ Order is S-a, S, K, L, V. `HlInkLit.shader`: L changed `HlWindow`, the `winGlow`
 
 ## Verdict
 **Changes requested** (round 1 of 3): fix 1 and 2, get the baseline for (h), and run EditMode before merge. The rest is advisory. No kr0 question beyond items 7 and 8.
+
+# Round 2 (diff 8c8cf0cc..look, commits b1b318f3 and ebf248a2)
+
+Read only (no Unity); no Sim or Core change in the diff.
+
+## Round 1 items
+1. Must fix, fog compensation step: **closed.** `HlInkLit.shader` now has `lerp(1, keep, saturate(_HlNeon.x * 8))`, twin `HlNeonMath.FogKeepAt`; the test is a source scan plus a 0.02 step bound. The scan is brittle (it pins the text), but it does fail on the old line.
+2. Must fix, pool budget: **closed.** `UpdatePools` uses a 6-slot `Fade`; all 18 pool lights are cleared each frame and only the slot holders are enabled, so at most 6 are on. The new test sweeps the camera 600 frames with a re-pick every 0.5 s, counts set changes so it bites, and asserts pool <= 6, spill <= 12, sum <= 18. (Lamps add up to 4 more: 22 lights in the worst frame, as the budget says 12+6+4.)
+3. Must fix, claim creep: **closed** by the coordinator's acceptance, recorded in the BOARD note. The merge notes below still apply.
+4. (h) cost: **closed.** Three-look table, same load band, interleaved: old 3.477 ms, new day 3.416, night 3.502 (P99 5.31 to 5.40). The new look costs no more than the old; night +0.025 over old is inside the 0.04 run spread; day is under the 0.3 ms budget and night under 1 ms. The "old1 segfaulted and was rerun" line is honest and fine.
+5. Clouds on the clock: **closed.** `_HlSkyT` is `Raid.Tick / 60`, set each frame, and 0 with no raid. Clouds step per tick and freeze when the sim pauses; fine.
+6. Lamp re-pick cadence: **closed** (switch-on edge only).
+7. Schedule order: **closed as text** (plan item 7 now states the built schedule). Still kr0's decision, listed as open.
+8. Garage and title day, and `look old` dropping the 18 always-on pool lights: **still open for kr0**, correctly left open. 1740 total, 1725 passed, 0 failed, `InkLookTests` 19 of 19, `HardlightDayNightLookTests` 18 of 18, reported run after the fixes: I accept it as the verifier's input, not as a verifier result.
+Nits: LUT threshold 0.005 and the `MinStep` comment done.
+
+## New problems
+- Nit: `_HlSkyT` is not zeroed in `HlLook.OnDestroy` (`_HlNeon` and `_HlDaySky` are). Harmless (the next raid rewrites it on its first LateUpdate), but the title would keep the last tick's drift. One line.
+- Nit: the pool code walks all pool lights every frame to disable them (18 `enabled = false` writes, no garbage; Unity ignores a same-value write cheaply). Fine.
+- No new determinism, allocation, shader-variant or scope issue found. `Retarget`'s bitmask holds for 6 slots; `poolTaken` is 64 wide against an 18-light dressing.
+
+## Fun criteria, on `r2-07-strip.png`
+- **(a): pass on the look.** Five real-driver frames at 0, 10, 20, 30, 45 s: day, day (blend 0.07), dusk (indigo over orange-pink), night with lit rooms and lamp strips, full night. No pop or flash between frames; the signs and rooms arrive after the lamps. Not shown: continuous motion between the frames (still five stills, no video), so smoothness is shown by the tests (per-tick step bound) rather than by eye. Accepted.
+- **(h): pass** (cost table above).
+- Enemy readability on the bright day street: **partly shown.** A State-red walker is visible and still reads red at night, but it stands directly behind the mech, so only its helmet shows; the drone is hidden behind it. No sniper ring, ram lane or Bulwark fan is in any capture. This is the game-feel and playtester pass the plan already schedules, not a blocker for the look slice. HUD is off in every frame, so HUD legibility on a bright sky was seen only in round 1's t0 frame.
+
+## Merge notes (unchanged)
+`HlInkLit.shader` (K's grade block near the `fogKeep` and `c +=` lines), `DevConsole.cs` (keep L's `look` line, add K's and V's clauses beside it), `NightBlend` stays where it is, V's juice never calls `ApplyAt`. Verifier: re-run EditMode on the merged tree.
+
+## Final verdict
+**Approved.** Both must-fixes and the cost evidence are in, with tests that fail on the old code. Remaining, none blocking: the one-line `_HlSkyT` reset (nit), and for kr0 under Open questions on BOARD.md: the lamps-first schedule order (item 7) and day in the garage and title with no always-on pool lights under `look old` (item 8). Enemy tells in day need the playtester's captures with the walker clear of the mech.
