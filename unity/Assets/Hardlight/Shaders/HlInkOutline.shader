@@ -38,6 +38,7 @@ Shader "Hardlight/InkOutline"
             float4 _HlSky;          // rgb neon haze over the horizon, a its strength
             float4 _HlSkyNeon;      // x lobes on (0 = the one haze of today), y the camera's azimuth (radians); _HlSkyPink/_HlSkyCyan the lobe colours (HlLook.Night)
             float4 _HlSkyPink, _HlSkyCyan;
+            float _HlSkyT;          // the cloud drift clock: the sim Tick / 60 (0 with no raid), so both machines show the same sky at the same tick
             float4 _HlDaySky;       // Day to night (HlLook): x how much day sky (cream sun, flat cumulus; 1 at t = 0, 0 once the dusk is past); yzw the sun direction (the key light's, fixed)
             float4 _HlNeon;         // Day to night (HlLook, HlDayNight): x window schedule, y facade saturation (1 day, HlNeonMath.NeonBaseSat at night), z haze amount, all 0..1 and continuous
 
@@ -204,7 +205,7 @@ Shader "Hardlight/InkOutline"
                         float sd = dot(dsk, _HlDaySky.yzw);
                         float disc = smoothstep(0.99715, 0.9976, sd);
                         float ring = smoothstep(0.9968, 0.9970, sd) * (1.0 - smoothstep(0.9971, 0.99725, sd));
-                        float2 cu = float2(atan2(dsk.x, dsk.z) * 3.2 + _Time.y * 0.01, dsk.y * 6.0);
+                        float2 cu = float2(atan2(dsk.x, dsk.z) * 3.2 + _HlSkyT * 0.01, dsk.y * 6.0);
                         float cn = InkFbm2(cu * float2(1.0, 1.7));
                         float cn2 = InkFbm2((cu + float2(0.0, 0.16)) * float2(1.0, 1.7));
                         float band = smoothstep(0.02, 0.1, dsk.y) * (1.0 - smoothstep(0.45, 0.7, dsk.y));

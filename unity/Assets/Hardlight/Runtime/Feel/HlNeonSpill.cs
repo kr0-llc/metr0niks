@@ -46,7 +46,6 @@ namespace Hardlight.Runtime.Feel
         Func<HlDressing> dressingSource; Func<Camera> camSource;
         float nextPick; bool on;
         float level, poolLevel; int cap, poolCap; List<HlDressing.Item> fadeItems;
-        bool[] poolWant = new bool[32]; float[] poolLvl = new float[32];
         public HlDayNight.Fade Fader => fade;
         public float Level => level;
         HlDressing goneOf; Func<int, bool> goneFn;   // the dressing's IsGone as one cached delegate (no garbage per pick)
@@ -127,37 +126,43 @@ namespace Hardlight.Runtime.Feel
             }
         }
 
-        // The dressing's neon pools: the poolCap nearest the point 20 m ahead of the camera (skipping those behind the lens) are wanted, each
-        // light's level moves toward wanted or not at 1 / SwapTime per second, intensity = PoolIntensity x level x the schedule.
+        // The dressing's neon pools use the same slot-stable fade-swap as the spill and the lamps: PoolNear slots, each holding one pool light;
+        // a slot whose light stays among the poolCap nearest (to the point 20 m ahead of the camera, skipping those behind the lens) keeps it,
+        // a slot that must change fades out before it takes the new light, so at most PoolNear (6) are on at any frame, never 12 mid-swap.
+        readonly HlDayNight.Fade poolFade = new HlDayNight.Fade(HlDayNight.PoolNear);
+        readonly int[] poolPick = new int[HlDayNight.PoolNear]; readonly bool[] poolTaken = new bool[64];
+        public HlDayNight.Fade PoolFader => poolFade;
         void UpdatePools(HlDressing d, Transform cam, float dt, bool repick)
         {
-            var pl = d.PoolLights; int n = Mathf.Min(pl.Count, poolLvl.Length);
+            var pl = d.PoolLights; int n = Mathf.Min(pl.Count, poolTaken.Length);
             if (repick)
             {
                 var near = cam.position + cam.forward * 20f;
-                for (int i = 0; i < n; i++) poolWant[i] = false;
-                for (int k = 0; k < poolCap && poolLevel > 0f; k++)
+                for (int i = 0; i < n; i++) poolTaken[i] = false;
+                int want = 0;
+                for (int k = 0; k < Mathf.Min(poolCap, poolPick.Length) && poolLevel > 0f; k++)
                 {
                     int best = -1; float bd = float.MaxValue;
                     for (int i = 0; i < n; i++)
                     {
-                        var l = pl[i]; if (l == null || poolWant[i]) continue;
+                        var l = pl[i]; if (l == null || poolTaken[i]) continue;
                         if (Vector3.Dot(l.transform.position - cam.position, cam.forward) < -Behind) continue;
                         float dd = (l.transform.position - near).sqrMagnitude;
                         if (dd < bd) { bd = dd; best = i; }
                     }
                     if (best < 0) break;
-                    poolWant[best] = true;
+                    poolTaken[best] = true; poolPick[want++] = best;
                 }
+                poolFade.Retarget(poolPick, want);
             }
-            float step = dt / HlDayNight.SwapTime;
-            for (int i = 0; i < n; i++)
+            poolFade.Step(dt);
+            for (int i = 0; i < pl.Count; i++) if (pl[i] != null) pl[i].enabled = false;
+            for (int s2 = 0; s2 < poolFade.Slots; s2++)
             {
-                var l = pl[i]; if (l == null) continue;
-                float target = poolWant[i] && poolLevel > 0f ? 1f : 0f;
-                poolLvl[i] = Mathf.MoveTowards(poolLvl[i], target, step);
-                float k = poolLvl[i] * poolLevel;
-                if (k > 0.01f) { l.intensity = PoolIntensity * k; l.enabled = true; } else l.enabled = false;
+                int c = poolFade.Cur[s2];
+                if (c < 0 || c >= pl.Count || pl[c] == null) continue;
+                float k = poolFade.Level[s2] * poolLevel;
+                if (k > 0.01f) { pl[c].intensity = PoolIntensity * k; pl[c].enabled = true; }
             }
         }
 

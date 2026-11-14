@@ -373,5 +373,62 @@ namespace Hardlight.Tests
             LookProfile.SetAll(true); Assert.That(LookProfile.NightSwitch, Is.EqualTo(NightMode.Auto)); Assert.That(LookProfile.Neon, Is.True);
             LookProfile.SetQuality(true); StringAssert.Contains("quality low", LookProfile.Describe()); LookProfile.SetQuality(false);
         }
+
+        // ---- round 2 (reviewer 2026-11-14)
+
+        [Test]
+        public void FogKeep_EasesInWithTheWindowSchedule_NoJumpAtItsStart()
+        {
+            foreach (float fog in new[] { 0.3f, 0.5f, 0.8f, 1f })
+            {
+                Assert.That(HlNeonMath.FogKeepAt(fog, 0f), Is.EqualTo(1f), "day: no compensation");
+                Assert.That(HlNeonMath.FogKeepAt(fog, 1f), Is.EqualTo(HlNeonMath.FogKeep(fog)));
+                float prev = 1f, worst = 0f;
+                for (int i = 1; i <= 800; i++) { float v = HlNeonMath.FogKeepAt(fog, i / 800f); worst = Mathf.Max(worst, Mathf.Abs(v - prev)); prev = v; }
+                Assert.That(worst, Is.LessThan(0.02f), "the compensation never steps (old line: 1 to 2 in one tick)");
+            }
+            // the old step: at x = 0.001 it was already the full compensation
+            Assert.That(HlNeonMath.FogKeepAt(0.3f, 0.001f), Is.LessThan(1.02f));
+            var lit = File.ReadAllText("Assets/Hardlight/Shaders/HlInkLit.shader");
+            Assert.That(lit, Does.Not.Contain("_HlNeon.x > 0.001 ?"), "the step toggle on the fog compensation is gone");
+            StringAssert.Contains("saturate(_HlNeon.x * 8.0)", lit);
+        }
+
+        [Test]
+        public void Clouds_DriftFromTheSimTick_NotTheClock()
+        {
+            var outline = File.ReadAllText("Assets/Hardlight/Shaders/HlInkOutline.shader");
+            Assert.That(outline, Does.Not.Contain("_Time.y * 0.01"));
+            StringAssert.Contains("_HlSkyT * 0.01", outline);
+            StringAssert.Contains("_HlSkyT", File.ReadAllText("Assets/Hardlight/Runtime/Feel/HlLook.cs"));
+        }
+
+        // A moving camera re-picks the nearest lights every 0.5 s: at no frame may more than 12 spill, 6 pool lights be on, nor the sum exceed 12 + 6.
+        [Test]
+        public void Budget_MovingCameraNeverExceedsTheCapsDuringARepick()
+        {
+            var (go, dr, s, sgo) = Rig();
+            var camGo = new GameObject("cam"); var cam = camGo.transform;
+            try
+            {
+                var b = HlDayNight.BudgetFor(1f, false, false);
+                s.SetBlend(1f, b.Spill, b.Pool);
+                var lights = new List<Vector3>(); foreach (var l in dr.PoolLights) lights.Add(l.transform.position);
+                int worstPool = 0, worstSpill = 0, worstTotal = 0, swaps = 0; int[] last = null;
+                for (int frame = 0; frame < 600; frame++)
+                {
+                    // a camera sweeping along the pool lights, then back
+                    float u = Mathf.PingPong(frame / 100f, 1f) * (lights.Count - 1); int a = Mathf.FloorToInt(u), c = Mathf.Min(a + 1, lights.Count - 1);
+                    cam.position = Vector3.Lerp(lights[a], lights[c], u - a) + Vector3.up * 8f; cam.rotation = Quaternion.Euler(10f, frame * 1.5f, 0f);
+                    s.Step(dr, cam, 1f / 60f, frame % 30 == 0);   // a re-pick every 0.5 s
+                    int pool = PoolLit(dr), spill = s.LightsLit;
+                    worstPool = Mathf.Max(worstPool, pool); worstSpill = Mathf.Max(worstSpill, spill); worstTotal = Mathf.Max(worstTotal, pool + spill);
+                    var cur = (int[])s.PoolFader.Cur.Clone(); if (last != null) for (int i = 0; i < cur.Length; i++) if (cur[i] != last[i]) swaps++; last = cur;
+                }
+                Assert.That(swaps, Is.GreaterThan(0), "the sweep changed the nearest set, so the test bites");
+                Assert.That(worstPool, Is.LessThanOrEqualTo(6)); Assert.That(worstSpill, Is.LessThanOrEqualTo(12)); Assert.That(worstTotal, Is.LessThanOrEqualTo(18));
+            }
+            finally { Object.DestroyImmediate(go); Object.DestroyImmediate(sgo); Object.DestroyImmediate(camGo); }
+        }
     }
 }

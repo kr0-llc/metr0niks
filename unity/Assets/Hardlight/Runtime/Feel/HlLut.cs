@@ -42,7 +42,7 @@ namespace Hardlight.Runtime.Feel
         public const float DayThreshold = 1.0f, DayIntensity = 0.7f, DayScatter = 0.55f;
         public static readonly Color DayTint = new Color(1f, 0.82f, 0.95f);
         /// The LUT is switched on (the pass runs) only above this contribution.
-        public const float LutActiveFrom = 0.02f;
+        public const float LutActiveFrom = 0.005f;
 
         bool addedLut; Texture2D lut;
         public Texture2D Lut => lut;

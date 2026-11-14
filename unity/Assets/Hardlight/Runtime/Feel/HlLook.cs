@@ -123,7 +123,8 @@ namespace Hardlight.Runtime.Feel
 
         Light[] dirLights; Volume vol;
         float appliedT = -1f;
-        const float MinStep = 1f / 4096f;
+        const float MinStep = 1f / 4096f;   // the shown blend may lag the true one by under 2.4e-4 (not a pure function at that scale; invisible)
+        static readonly int SkyTId = Shader.PropertyToID("_HlSkyT");
 
         public void ApplyAt(float t, bool full)
         {
@@ -379,6 +380,7 @@ namespace Hardlight.Runtime.Feel
         void LateUpdate()
         {
             SeedWindows();
+            Shader.SetGlobalFloat(SkyTId, runner != null && runner.Raid != null ? runner.Raid.Tick / 60f : 0f);   // the cloud drift follows the sim Tick, never the clock
             if (!profileOnFrame) { profileOnFrame = true; ApplyProfile(); }   // after HlRunner's start-up InkGrade (no HlRunner edit; CR-1 makes this redundant)
             else
             {

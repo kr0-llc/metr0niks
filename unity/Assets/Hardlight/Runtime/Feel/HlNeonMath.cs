@@ -153,6 +153,10 @@ namespace Hardlight.Runtime.Feel
         /// The shader's fog offset for the windows: 1 / max(fog intensity, 0.5).
         public static float FogKeep(float fogIntensity) => 1f / Math.Max(fogIntensity, 0.5f);
 
+        /// The shader's fog compensation at window schedule x: FogKeep eased in over the first 1/8 of the schedule (`lerp(1, keep, saturate(x * 8))`),
+        /// so the day cells do not jump when the window schedule leaves 0.
+        public static float FogKeepAt(float fogIntensity, float x) => Lerp(1f, FogKeep(fogIntensity), Clamp01(x * 8f));
+
         // ---- spill on a wall (HlInkLit.shader, the additional-light loop; HlNeonSpill.SpillColour)
         /// Round 2 (review must-fix 2: pink spill on warm brick read government red): a spill light (layer exactly SpillLayer) shades with the
         /// albedo's chroma cut to SpillChroma, so the pool takes the sign's hue, not the brick's; and a crew-pink sign's spill is tinted magenta.

@@ -92,7 +92,7 @@ namespace Hardlight.Runtime.Feel
         public void SetBlend(float t, bool rainShown, int lamps)
         {
             blendT = t; lampLevel = lamps > 0 ? HlDayNight.Lamps(t) : 0f; lampCap = lamps; rainOn = rainShown;
-            on = lampLevel > 0f;
+            bool was = on; on = lampLevel > 0f;
             if (headMat != null)
             {
                 headMat.SetColor("_EmissionColor", Sodium * (2.4f * lampLevel));
@@ -101,7 +101,7 @@ namespace Hardlight.Runtime.Feel
             if (root != null) root.gameObject.SetActive(true);
             if (rainRoot != null && rainRoot.gameObject.activeSelf != rainShown) rainRoot.gameObject.SetActive(rainShown);
             if (!on) foreach (var l in lights) if (l != null) l.enabled = false;
-            nextPick = 0f;
+            if (on && !was) nextPick = 0f;   // re-pick at once on the switch-on edge only, not on every blend step
         }
 
         void LateUpdate()

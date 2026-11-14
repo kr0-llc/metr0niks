@@ -361,7 +361,7 @@ Shader "Hardlight/InkLit"
                 #endif
 
                 // neon: the windows are pre-divided by the fog they will get, so a far room stays light after MixFog (1 when fog is off)
-                float fogKeep = _HlNeon.x > 0.001 ? 1.0 / max(MixFog(float3(1, 1, 1), i.fog).r - MixFog(float3(0, 0, 0), i.fog).r, 0.5) : 1.0;
+                float fogKeep = lerp(1.0, 1.0 / max(MixFog(float3(1, 1, 1), i.fog).r - MixFog(float3(0, 0, 0), i.fog).r, 0.5), saturate(_HlNeon.x * 8.0));   // continuous in the window schedule: no 2x jump at its start
                 c += _EmissionColor.rgb + winGlow * fogKeep + _SkinTag.rgb * (tagM * _SkinGlow.x) + _SkinLight.rgb * (lampM * _SkinGlow.y);
                 if (_SkinRim > 0.001)
                 {
