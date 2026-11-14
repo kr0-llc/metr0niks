@@ -1,0 +1,603 @@
+{
+ "agent": "narrative-consistency",
+ "request_id": "2026-11-14-juggernaut-extraction-boss",
+ "date": "2026-11-14",
+ "mode": "plan",
+ "brief": {
+  "request_id": "2026-11-14-juggernaut-extraction-boss",
+  "mode": "plan",
+  "question": "Does the Juggernaut extraction boss plan (GDD-D108 to D112) fit the lore: boss at every uplink event, drone throw, day to night, State palette, stale facts?",
+  "scope": [
+   "BOARD.md#juggernaut-extraction-boss-plan",
+   "decisions/gdd-decisions.md#GDD-D108",
+   "lore/enemies/enemy.juggernaut.md",
+   "lore/places/place.extraction-point.md",
+   "lore/bible.md",
+   "art/bible.md"
+  ],
+  "change_ref": "BOARD.md#juggernaut-extraction-boss-plan",
+  "budget": {
+   "max_findings": 12
+  }
+ },
+ "inputs_read": [
+  {
+   "path": "lore/README.md"
+  },
+  {
+   "path": "lore/bible.md"
+  },
+  {
+   "path": "lore/style.md"
+  },
+  {
+   "path": "lore/enemies/enemy.juggernaut.md"
+  },
+  {
+   "path": "lore/enemies/enemy.riot-drone.md"
+  },
+  {
+   "path": "lore/enemies/enemy.warden.md"
+  },
+  {
+   "path": "lore/factions/faction.government.md"
+  },
+  {
+   "path": "lore/places/place.extraction-point.md"
+  },
+  {
+   "path": "lore/places/place.uplink-crowns.md"
+  },
+  {
+   "path": "lore/places/place.the-city.md"
+  },
+  {
+   "path": "lore/terms/term.netsight.md"
+  },
+  {
+   "path": "art/bible.md"
+  },
+  {
+   "path": "decisions/gdd-decisions.md"
+  },
+  {
+   "path": "BOARD.md"
+  },
+  {
+   "path": "design/gdd.md"
+  }
+ ],
+ "verdict": "concerns",
+ "summary": "No block. The Juggernaut at every uplink event fits its canon lore. Stale numbers (450 HP, 1.8 m/s, 30 m, boss or Elite) need a lore edit. Three kr0 calls: why night falls, amber lamps on units, red vs gunmetal ratio.",
+ "findings": [
+  {
+   "id": "NC-1",
+   "severity": "medium",
+   "title": "Juggernaut lore still carries 450 health and 1.8 m/s; D110 and the build say 900 base, 5.46 m/s",
+   "evidence": [
+    {
+     "path": "lore/enemies/enemy.juggernaut.md",
+     "line": 18,
+     "quote": "450 health, armored like a walker, 1.8 m/s"
+    },
+    {
+     "path": "decisions/gdd-decisions.md",
+     "line": 9,
+     "quote": "health 900 base (the GDD row's \"450\" is stale)"
+    }
+   ],
+   "recommendation": "Smallest fix: option 1, a lore_entry proposal in lore/_proposed/ that drops the two numbers and points at the GDD rule. Note 450 is coincidentally the level 1 boss health under D108's ease, so the old number looks right at level 1 only.",
+   "routes_to": "architect",
+   "details": {
+    "kind": "lore_vs_lore",
+    "a": {
+     "path": "lore/enemies/enemy.juggernaut.md",
+     "line": 18,
+     "quote": "450 health, armored like a walker, 1.8 m/s",
+     "lore_id": "enemy.juggernaut"
+    },
+    "b": {
+     "path": "decisions/gdd-decisions.md",
+     "line": 9,
+     "quote": "health 900 base (the GDD row's \"450\" is stale)",
+     "lore_id": "GDD-D110"
+    },
+    "canon_status": {
+     "a": "canon",
+     "b": "not_in_bible"
+    },
+    "options": [
+     "Lore-writer proposes the line without numbers: stats live in the GDD (Enemies and AI, GDD-D110), as line 19 already does for size (proposed)",
+     "Lore-writer proposes the new numbers (900 base, 3.0 design units) in the line (proposed); lore then needs an edit at every retune",
+     "Leave lore as is and fix only the GDD row; lore keeps a wrong number (not advised)"
+    ],
+    "blast_radius": [
+     "enemy.juggernaut (lines 18 and 19)",
+     "design/gdd.md line 492 (the Juggernaut row)",
+     "lore/INDEX.md (summary unaffected)"
+    ]
+   }
+  },
+  {
+   "id": "NC-2",
+   "severity": "low",
+   "title": "The uplink node is an Uplink Crown: BOARD notes disagree, canon says yes (kr0 2026-11-13)",
+   "evidence": [
+    {
+     "path": "lore/places/place.extraction-point.md",
+     "line": 21,
+     "quote": "The uplink node is an Uplink Crown (`place.uplink-crowns`)"
+    },
+    {
+     "path": "BOARD.md",
+     "line": 7,
+     "quote": "the uplink node is not an Uplink Crown"
+    }
+   ],
+   "recommendation": "No lore change. Do not cite D102's note in new text; use the Crown wording (the name players see stays \"uplink node\").",
+   "routes_to": "architect",
+   "details": {
+    "kind": "lore_vs_lore",
+    "a": {
+     "path": "lore/places/place.extraction-point.md",
+     "line": 21,
+     "quote": "The uplink node is an Uplink Crown (`place.uplink-crowns`)",
+     "lore_id": "place.extraction-point"
+    },
+    "b": {
+     "path": "BOARD.md",
+     "line": 7,
+     "quote": "the uplink node is not an Uplink Crown",
+     "lore_id": "GDD-D102 note"
+    },
+    "canon_status": {
+     "a": "canon",
+     "b": "not_in_bible"
+    },
+    "options": [
+     "Current is the 2026-11-13 line: place.extraction-point (canon, updated 2026-11-13) and place.uplink-crowns both say the node is a Crown; the D102 note is older and superseded. Annotate BOARD line 7 as superseded (architect)",
+     "Leave both BOARD lines; the lore entry is the source of truth and no lore edit is needed"
+    ],
+    "blast_radius": [
+     "BOARD.md line 7 only; no lore id moves"
+    ]
+   }
+  },
+  {
+   "id": "NC-3",
+   "severity": "low",
+   "title": "Lore says the zone grows to \"about 30 m\"; D109 makes it 45 m",
+   "evidence": [
+    {
+     "path": "lore/places/place.extraction-point.md",
+     "line": 29,
+     "quote": "full size, about 30 m"
+    },
+    {
+     "path": "decisions/gdd-decisions.md",
+     "line": 10,
+     "quote": "The extraction zone's full radius is 45 m"
+    }
+   ],
+   "recommendation": "Fix after kr0 accepts D109; no number in lore is the smallest fix. Same stale-number class as NC-1.",
+   "routes_to": "architect",
+   "details": {
+    "kind": "lore_vs_lore",
+    "a": {
+     "path": "lore/places/place.extraction-point.md",
+     "line": 29,
+     "quote": "full size, about 30 m",
+     "lore_id": "place.extraction-point"
+    },
+    "b": {
+     "path": "decisions/gdd-decisions.md",
+     "line": 10,
+     "quote": "The extraction zone's full radius is 45 m",
+     "lore_id": "GDD-D109"
+    },
+    "canon_status": {
+     "a": "canon",
+     "b": "not_in_bible"
+    },
+    "options": [
+     "Lore-writer proposes dropping the number (\"to its full size\", rules in GDD-D109) (proposed)",
+     "Lore-writer proposes \"about 45 m\" (proposed); another edit if D109 is retuned",
+     "Leave until kr0 accepts D109, then fix"
+    ],
+    "blast_radius": [
+     "place.extraction-point line 29",
+     "design/prototypes/hardlight.md (architect, after S)"
+    ]
+   }
+  },
+  {
+   "id": "NC-4",
+   "severity": "low",
+   "title": "Lore says the wave brings \"the boss, or an Elite\"; D108 makes it always the Juggernaut",
+   "evidence": [
+    {
+     "path": "lore/places/place.extraction-point.md",
+     "line": 26,
+     "quote": "The wave's boss, or an Elite, lands at the node"
+    },
+    {
+     "path": "decisions/gdd-decisions.md",
+     "line": 11,
+     "quote": "Wave 5 holds the Juggernaut on levels 1 to 5"
+    }
+   ],
+   "recommendation": "Fit check passes: the Juggernaut lore says it lands when the node is activated, never on it, and \"The State builds Juggernauts in its factories\" supports one per district. Only the Elite clause goes stale. Level 5 stays Juggernaut until the Warden (proposed, unbuilt) exists; no lore line says otherwise.",
+   "routes_to": "architect",
+   "details": {
+    "kind": "lore_vs_lore",
+    "a": {
+     "path": "lore/places/place.extraction-point.md",
+     "line": 26,
+     "quote": "The wave's boss, or an Elite, lands at the node",
+     "lore_id": "place.extraction-point"
+    },
+    "b": {
+     "path": "decisions/gdd-decisions.md",
+     "line": 11,
+     "quote": "Wave 5 holds the Juggernaut on levels 1 to 5",
+     "lore_id": "GDD-D108"
+    },
+    "canon_status": {
+     "a": "canon",
+     "b": "not_in_bible"
+    },
+    "options": [
+     "Lore-writer proposes \"its boss, the Juggernaut, lands at the node\" (proposed)",
+     "Keep \"or an Elite\" for dev jumps and unbuilt cases; the Juggernaut lore (line 25) already fits"
+    ],
+    "blast_radius": [
+     "place.extraction-point line 26",
+     "enemy.juggernaut (no edit)"
+    ]
+   }
+  },
+  {
+   "id": "NC-5",
+   "severity": "low",
+   "title": "Drone throw: the State spends its own drones; lore supports it, no contradiction, but the Juggernaut has no stated motive",
+   "evidence": [
+    {
+     "path": "lore/enemies/enemy.riot-drone.md",
+     "line": 25,
+     "quote": "it was built to be replaced, not to be clever"
+    },
+    {
+     "path": "decisions/gdd-decisions.md",
+     "line": 8,
+     "quote": "It is spent as ammunition (no scrap, no Bandwidth, no kill credit)"
+    }
+   ],
+   "recommendation": "No fix needed. The \"issued, identical, disciplined\" look is about appearance (art/bible line 7), not about care for units. The Juggernaut's motive is unwritten; the lore only says it serves the State. Do not invent one.",
+   "routes_to": "kr0",
+   "details": {
+    "kind": "motive_vs_action",
+    "a": {
+     "path": "lore/enemies/enemy.riot-drone.md",
+     "line": 25,
+     "quote": "it was built to be replaced, not to be clever",
+     "lore_id": "enemy.riot-drone"
+    },
+    "b": {
+     "path": "decisions/gdd-decisions.md",
+     "line": 8,
+     "quote": "It is spent as ammunition (no scrap, no Bandwidth, no kill credit)",
+     "lore_id": "GDD-D111"
+    },
+    "canon_status": {
+     "a": "canon",
+     "b": "not_in_bible"
+    },
+    "options": [
+     "Keep as is: the riot drone codex already calls it disposable and says security drops them \"sometimes on a mech\"; throwing one is the same contempt by hand. Codex line (proposed): \"Security counts drones by the crate. The Juggernaut counts them by the throw: one hand, one drone, one pilot.\"",
+     "State radio bark, at most 8 words (proposed): \"Unit expended. Ordnance authorised.\"; crew bark (proposed): \"It's throwing the drones. Move!\"",
+     "If kr0 wants discipline shown: the drone is tagged expendable and its lamp goes dark in the fist (proposed visual; no lore fact)"
+    ],
+    "blast_radius": [
+     "enemy.riot-drone codex (optional new line)",
+     "enemy.juggernaut (optional fact)",
+     "content/text/_proposed/ (barks)"
+    ]
+   }
+  },
+  {
+   "id": "NC-6",
+   "severity": "low",
+   "title": "A thrown riot drone explodes on impact; the riot-drone lore has no explosion",
+   "evidence": [
+    {
+     "path": "decisions/gdd-decisions.md",
+     "line": 8,
+     "quote": "explodes where it lands"
+    },
+    {
+     "path": "lore/enemies/enemy.riot-drone.md",
+     "line": 21,
+     "quote": "Drops into a fight from 9 m and can land on a mech"
+    }
+   ],
+   "recommendation": "Smallest fix: one proposed line saying the impact is the hull and its cell; the drone's own sheet stays untouched.",
+   "routes_to": "kr0",
+   "details": {
+    "kind": "uncited_fact",
+    "a": {
+     "path": "decisions/gdd-decisions.md",
+     "line": 8,
+     "quote": "explodes where it lands",
+     "lore_id": "GDD-D111"
+    },
+    "b": {
+     "path": "lore/enemies/enemy.riot-drone.md",
+     "line": 21,
+     "quote": "Drops into a fight from 9 m and can land on a mech",
+     "lore_id": "enemy.riot-drone"
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "canon"
+    },
+    "options": [
+     "Lore-writer proposes: a thrown drone is a hull plus a cell breach, not a bomb; no entry change (proposed)",
+     "Add a proposed fact: the Juggernaut overloads the drone's cell as it releases it (proposed)",
+     "Leave undocumented: the GDD already has tick drones that explode, and the tick shot-down mismatch is open on BOARD"
+    ],
+    "blast_radius": [
+     "enemy.riot-drone (one fact, optional)",
+     "enemy.juggernaut (optional)"
+    ]
+   }
+  },
+  {
+   "id": "NC-7",
+   "severity": "medium",
+   "title": "Daylight start departs from the premise \"Cyberpunk night\" (deliberate, kr0 2026-11-14), not a contradiction",
+   "evidence": [
+    {
+     "path": "lore/bible.md",
+     "line": 11,
+     "quote": "Cyberpunk night: wet streets, neon, the crew's graffiti and rewired machines"
+    },
+    {
+     "path": "BOARD.md",
+     "line": 298,
+     "quote": "The game should start in day time like originally."
+    }
+   ],
+   "recommendation": "Lore lines that mention night: bible.md Tone (\"Cyberpunk night\"), place.the-city (\"Wet night streets under sodium-orange government lamps\"), art/bible.md line 7 (\"at night, in the rain\"); place.night-bazaar and Night Sector only by name. Nothing says the city is always dark, so day is not forbidden. Flag to kr0 as a deliberate departure.",
+   "routes_to": "kr0",
+   "details": {
+    "kind": "tone",
+    "a": {
+     "path": "lore/bible.md",
+     "line": 11,
+     "quote": "Cyberpunk night: wet streets, neon, the crew's graffiti and rewired machines",
+     "lore_id": null
+    },
+    "b": {
+     "path": "BOARD.md",
+     "line": 298,
+     "quote": "The game should start in day time like originally.",
+     "lore_id": "kr0 2026-11-14"
+    },
+    "canon_status": {
+     "a": "proposed",
+     "b": "not_in_bible"
+    },
+    "options": [
+     "Treat day as the opening beat and night as the state of the city once the hack is on: the bible's tone line stays as the raid's end state (no lore edit; optional proposed note)",
+     "Lore-writer proposes a tone line: the city is lit by day like any State district, and goes to night under the hack (proposed)",
+     "Ask kr0 whether the bible's tone should say \"day into night\""
+    ],
+    "blast_radius": [
+     "lore/bible.md Tone (proposed file, kr0 only makes canon)",
+     "place.the-city line 19",
+     "art/bible.md line 7"
+    ]
+   }
+  },
+  {
+   "id": "NC-8",
+   "severity": "medium",
+   "title": "Nothing in lore says why night falls when the node is activated; a power cut would also contradict the neon coming on",
+   "evidence": [
+    {
+     "path": "BOARD.md",
+     "line": 298,
+     "quote": "gradually change to night time"
+    },
+    {
+     "path": "lore/terms/term.netsight.md",
+     "line": 19,
+     "quote": "Blackout cuts the network in a circle"
+    }
+   ],
+   "recommendation": "A blackout or hack-cut reading fails: Blackout in lore shuts machines off (term.netsight line 19) and here lamps and neon come on as the sky darkens, and the node's hack only cuts State signals. Options 2 or 3 fit; both are proposed facts for kr0. Lore-writer drafts in lore/_proposed/ only on kr0's pick.",
+   "routes_to": "kr0",
+   "details": {
+    "kind": "lore_vs_lore",
+    "a": {
+     "path": "BOARD.md",
+     "line": 298,
+     "quote": "gradually change to night time",
+     "lore_id": "kr0 2026-11-14"
+    },
+    "b": {
+     "path": "lore/terms/term.netsight.md",
+     "line": 19,
+     "quote": "Blackout cuts the network in a circle",
+     "lore_id": "term.netsight"
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "canon"
+    },
+    "options": [
+     "Presentation only: no in-fiction reason, the raid just runs into dusk (no lore line; cheapest)",
+     "The State runs the district's day: activation trips a lockdown protocol that dims the day-lighting and lights the sodium lamps and signs (proposed; new fact, State controls light, fits censorship and false \"OK\")",
+     "The Krew's pirate broadcast takes the Crown and the district skylights drop to the broadcast's dark mode (proposed; ties to place.uplink-crowns)"
+    ],
+    "blast_radius": [
+     "place.extraction-point (one proposed fact)",
+     "place.uplink-crowns (if option 3)",
+     "faction.government (if option 2)"
+    ]
+   }
+  },
+  {
+   "id": "NC-9",
+   "severity": "low",
+   "title": "Ambient rain removed; art/bible says the fight is \"at night, in the rain\"; streets stay wet",
+   "evidence": [
+    {
+     "path": "art/bible.md",
+     "line": 7,
+     "quote": "at night, in the rain"
+    },
+    {
+     "path": "BOARD.md",
+     "line": 298,
+     "quote": "Get rid of ambient rain for now in the level."
+    }
+   ],
+   "recommendation": "No lore conflict. \"For now\" in kr0's note and the `look rain` switch keep it a build choice, not a fiction change.",
+   "routes_to": "architect",
+   "details": {
+    "kind": "tone",
+    "a": {
+     "path": "art/bible.md",
+     "line": 7,
+     "quote": "at night, in the rain",
+     "lore_id": null
+    },
+    "b": {
+     "path": "BOARD.md",
+     "line": 298,
+     "quote": "Get rid of ambient rain for now in the level.",
+     "lore_id": "kr0 2026-11-14"
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "not_in_bible"
+    },
+    "options": [
+     "Nothing in lore/ mentions rain; only wet streets (bible, place.the-city), which the plan keeps (the wet-look stays). No lore edit",
+     "Update art/bible.md line 7 to \"rain optional\" (art-director, kr0 marks)"
+    ],
+    "blast_radius": [
+     "art/bible.md line 7",
+     "lore/bible.md Tone (wet streets unaffected)"
+    ]
+   }
+  },
+  {
+   "id": "NC-10",
+   "severity": "medium",
+   "title": "Richer palette: riot drone and walker lore say red hull, plan makes the drone slate-leaning and the walker 50/50",
+   "evidence": [
+    {
+     "path": "lore/enemies/enemy.riot-drone.md",
+     "line": 19,
+     "quote": "Red hull on a dark gunmetal frame"
+    },
+    {
+     "path": "BOARD.md",
+     "line": 309,
+     "quote": "drone slate-lean, sniper slate-dominant as canon"
+    }
+   ],
+   "recommendation": "bible.md line 16 and faction.government line 23 say units turn red \"on dark gunmetal\"; gunmetal is already allowed, so more of it is a change of ratio, not of colour. Only the drone's \"Red hull\" is literal. Per-unit random variation would break \"issued and identical\"; per-kind variation does not.",
+   "routes_to": "kr0",
+   "details": {
+    "kind": "lore_vs_lore",
+    "a": {
+     "path": "lore/enemies/enemy.riot-drone.md",
+     "line": 19,
+     "quote": "Red hull on a dark gunmetal frame",
+     "lore_id": "enemy.riot-drone"
+    },
+    "b": {
+     "path": "BOARD.md",
+     "line": 309,
+     "quote": "drone slate-lean, sniper slate-dominant as canon",
+     "lore_id": "tech-artist plan"
+    },
+    "canon_status": {
+     "a": "canon",
+     "b": "not_in_bible"
+    },
+    "options": [
+     "Keep each unit kind identical (issued) and let kinds differ in red-to-gunmetal ratio; for the drone keep the hull red and push gunmetal into the frame, rotors, bands (no lore edit)",
+     "Lore-writer proposes widening the drone and walker sheets to \"red and gunmetal in near equal parts\" (proposed; kr0 marks art first)",
+     "Ask kr0 to mark variant B art (art-director's request) before any lore edit"
+    ],
+    "blast_radius": [
+     "enemy.riot-drone line 17",
+     "enemy.police-walker line 20",
+     "faction.government line 23",
+     "art/bible.md line 30 (\"Government units and their lasers are red\", canon 2026-11-02)"
+    ]
+   }
+  },
+  {
+   "id": "NC-11",
+   "severity": "medium",
+   "title": "Amber idle lamp on units; art/bible says sodium orange is light only, not a unit colour, and lore says unit lights are red",
+   "evidence": [
+    {
+     "path": "art/bible.md",
+     "line": 25,
+     "quote": "Street lamps (light only, not a unit colour)"
+    },
+    {
+     "path": "BOARD.md",
+     "line": 309,
+     "quote": "sodium amber idle lamp `ff9a2a` swapping to `ff2a3c` on a hunt"
+    }
+   ],
+   "recommendation": "Fiction fits: the State's lamps are sodium orange and its units \"turn red\" when they act. The conflict is the art bible's rule and the riot drone's \"two small red lamps\". Crew pink and cyan, megacorp cyan and magenta: no collision; hazard yellow already in riot drone lore (black and yellow bands).",
+   "routes_to": "kr0",
+   "details": {
+    "kind": "lore_vs_lore",
+    "a": {
+     "path": "art/bible.md",
+     "line": 25,
+     "quote": "Street lamps (light only, not a unit colour)",
+     "lore_id": null
+    },
+    "b": {
+     "path": "BOARD.md",
+     "line": 309,
+     "quote": "sodium amber idle lamp `ff9a2a` swapping to `ff2a3c` on a hunt",
+     "lore_id": "tech-artist plan"
+    },
+    "canon_status": {
+     "a": "not_in_bible",
+     "b": "not_in_bible"
+    },
+    "options": [
+     "Keep the swap and move the rule: amber is the State's idle colour, red the hunting colour, so \"its units turn red\" (bible line 16) reads literally; art-director updates art/bible (kr0 marks)",
+     "Keep red lamps always and show state by brightness or blink, no amber on units",
+     "Lore-writer proposes a codex line (proposed): \"Amber means it hasn't seen you.\" (7 words)"
+    ],
+    "blast_radius": [
+     "art/bible.md line 25 and line 30",
+     "lore/bible.md The sides",
+     "faction.government line 23",
+     "enemy.riot-drone (two red lamps underneath, line 17)"
+    ]
+   }
+  }
+ ],
+ "not_checked": [
+  "Names: no new proper noun needed (grab, throw, lob, StateFleet, ASSET-062 are internal); a bark naming the throw would need a lore entry first (style.md Names).",
+  "Blackout on the boss releases the grip (D111) while term.netsight says bosses resist Blackout; D105 already gives Blackout a block-break effect on the boss, so not raised.",
+  "Warden as level 5 finale (GDD line 34) vs Juggernaut holding level 5 until built: a GDD rule matter, lore enemy.warden is proposed and unbuilt.",
+  "Level 1 and 2 ease (x0.5, x0.75): a rules matter; lore fixes no health.",
+  "Sniper lore not read for the \"slate-dominant as canon\" claim in the tech-artist plan; verify before K.",
+  "Tick drone, Bulwark and Elite skins against their lore entries; art boards."
+ ]
+}
