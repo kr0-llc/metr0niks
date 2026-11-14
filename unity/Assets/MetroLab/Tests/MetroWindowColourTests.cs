@@ -69,6 +69,8 @@ namespace Metr0niks.MetroLab.Tests
         // Renders a 2-sided window wall at the centre z of [x0, x1] x [z0, z1], 0..height m, facing -z, and counts brand pink and cyan pixels.
         static (int pink, int cyan, int lit) RenderWall(int x0, int x1, int zMid, float height, float mode, bool roles)
         {
+            // -nographics runs use the Null GfxDevice: nothing is drawn (every pixel reads back the same), so a hue count means nothing
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("needs a real graphics device (run the Editor or batchmode without -nographics)");
             var look = new GameObject("look").AddComponent<MetroInkLook>(); look.injectPass = false; look.Apply();
             var mat = new Material(Shader.Find("MetroLab/InkLit"));
             mat.SetFloat("_WindowMode", mode); mat.SetColor("_BaseColor", Color.grey);
