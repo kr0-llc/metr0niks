@@ -290,7 +290,7 @@ namespace Hardlight.Tests
             var first = Ev(HlEv.LobImpact, 7, 0, 7f, 50f, 2f, 60f); var second = Ev(HlEv.LobImpact, 7, 0, 7f, 10f, 2f, 20f);
             var tick = new List<HlEvent> { Ev(HlEv.MechHit, 0, 0, 26f, 10f, 2f, 20f), first, second };      // the second burst is the pilot's
             fx.Land(first, r, tick, 0); fx.Land(second, r, tick, 0);
-            Assert.AreEqual(2, fx.Landings, "both landed"); Assert.AreEqual(4, fx.ActiveWaves, "both drew their two rings");
+            Assert.AreEqual(2, fx.Landings, "both landed"); Assert.AreEqual(6, fx.ActiveWaves, "both drew their three rings (core, ink, pale)");
             Assert.AreEqual(1, fx.Holds, "the pilot's hold survived"); Assert.AreEqual(ThrowFeel.HitStopSeconds, fx.HoldTotal, 1e-5f);
             Assert.AreEqual(0.05f, FeelCues.For(Ev(HlEv.LobImpact)).Gap, "only the repeated sound is gated, at 50 ms");
         }
@@ -303,9 +303,8 @@ namespace Hardlight.Tests
                 {
                     var lit = new Color(c.r * k, c.g * k, c.b * k, 1f);
                     Assert.GreaterOrEqual(ThrowFeel.HueGapToPink(lit), ThrowFeel.MinHueGap, "hue gap to #ff4f9a at " + k + " of " + c);
-                    Assert.IsTrue(HlPalette.IsGovernmentRed(new Color(c.r, c.g, c.b) * (k < 0.6f ? 1f : k) ) || k < 0.6f, c + " is government red");
                 }
-            Assert.IsTrue(HlPalette.IsGovernmentRed(ThrowFeel.UnlockedRed)); Assert.IsTrue(HlPalette.IsGovernmentRed(ThrowFeel.LockedRed));
+            foreach (var c in new[] { ThrowFeel.UnlockedRed, ThrowFeel.LockedRed }) foreach (float k in new[] { 1f, 0.85f }) Assert.IsTrue(HlPalette.IsGovernmentRed(new Color(c.r * k, c.g * k, c.b * k)), c + " at " + k);
             Assert.AreEqual(0f, ThrowFeel.HueGapToPink(HlPalette.Hex("ff4f9a")), 1f, "the measure finds pink");
             Assert.Less(ThrowFeel.UnlockedRed.r + ThrowFeel.UnlockedRed.g + ThrowFeel.UnlockedRed.b, 3f); Assert.Greater(ThrowFeel.Ring(0.3f, HlRoster.ThrowTell, 0f, false).Width3, ThrowFeel.Ring(0.6f, HlRoster.ThrowTell, 0f, false).Width3, "locked differs by thickness");
         }
@@ -389,7 +388,93 @@ namespace Hardlight.Tests
             Assert.IsTrue(HlSynth.IsLazy(Sfx.GrabServo) && HlSynth.IsLazy(Sfx.BossSting)); Assert.IsFalse(HlSynth.IsLazy(Sfx.PowerDown));
             var a = HlSynth.BuildLazy(Sfx.LobBoom); var c = HlSynth.BuildLazy(Sfx.LobBoom); var da = new float[a.samples]; var dc = new float[c.samples]; a.GetData(da, 0); c.GetData(dc, 0);
             CollectionAssert.AreEqual(da, dc, "the same clip however late it is built");
+            foreach (var l in new[] { Sfx.GrabServo, Sfx.ThrowWarn, Sfx.ThrowWhoosh, Sfx.LobBoom, Sfx.GripHiss, Sfx.BossSting }) { sw.Restart(); var lc = HlSynth.BuildLazy(l); Assert.Less(sw.ElapsedMilliseconds, 1500, l + " builds in well under the boot budget"); Assert.Less(lc.length, 1.5f, l + " is a short clip"); Object.DestroyImmediate(lc); }
             Debug.Log("HLSYNTH boot " + lazyBoot + " ms without the six, " + full + " ms with them (EditMode, one run)");
+        }
+
+        // ---- round 3
+
+        [Test]
+        public void TheRingStaysThroughTheFlightAtItsTrueRadii_AndGoesWithTheBurst()
+        {
+            var r = Staged(out var b, out var d, out var m);
+            var go = new GameObject("tell"); go.transform.SetParent(parent, false); var ring = go.AddComponent<ThrowTellView>();
+            bool flew = false, burst = false; Vector3 aim = default;
+            for (int i = 0; i < 400 && !burst; i++)
+            {
+                Step(r, m);
+                foreach (var e in r.Events)
+                {
+                    if (e.Type == HlEv.BossThrowTell) ring.Begin(e.A);
+                    if (e.Type == HlEv.BossThrow) { ring.End(); aim = new Vector3(e.X2, e.Y2 + 0.2f, e.Z2); ring.BeginLanding(e.A, aim); }
+                }
+                ring.Tick(FixedClock.Dt, r, null, i * FixedClock.Dt);
+                if (r.Lobs.Count > 0) { flew = true; Assert.IsTrue(ring.Landing, "tick " + i); Assert.IsTrue(ring.ShowingAnything); Assert.AreEqual(aim, ring.AimAt);
+                    Assert.AreEqual(HlRoster.LobNear, ring.MeasuredRadius(3), 0.01f, "the 3 m band at 3 m"); Assert.AreEqual(HlRoster.LobFar, ring.MeasuredRadius(7), 0.01f, "the 7 m band at 7 m"); }
+                else if (flew) { Assert.IsFalse(ring.Landing, "gone with the burst"); Assert.IsFalse(ring.ShowingAnything); burst = true; }
+            }
+            Assert.IsTrue(flew && burst);
+            ring.BeginLanding(b.Id, aim); ring.Tick(FixedClock.Dt, new Raid(1, 1, false, 1, null, null, 3), null, 0f); Assert.IsFalse(ring.Landing, "no lob of this boss in another raid: gone");
+        }
+
+        [Test]
+        public void ReducedEffectsDropTheImpactFlareAndHalveTheShards_AFullRunKeepsThem()
+        {
+            var r = Staged(out _, out _, out _);
+            var go = new GameObject("fx"); go.transform.SetParent(parent, false); var fx = go.AddComponent<ThrowFx>(); fx.Init(null, null);
+            var seen = new List<(Burst, int)>(); fx.Emitted = (b, n) => seen.Add((b, n));
+            var imp = Ev(HlEv.LobImpact, 7, 0, 7f, 10f, 2f, 20f); bool was = FeelSettings.Reduced;
+            try
+            {
+                FeelSettings.Reduced = false; fx.Land(imp, r, new List<HlEvent>(), 0);
+                Assert.IsTrue(seen.Exists(x => x.Item1 == Burst.RedFlare)); Assert.AreEqual(26, seen.Find(x => x.Item1 == Burst.Kill).Item2);
+                seen.Clear(); FeelSettings.Reduced = true; fx.Land(imp, r, new List<HlEvent>(), 0);
+                Assert.IsFalse(seen.Exists(x => x.Item1 == Burst.RedFlare), "no flare under reduced effects"); Assert.AreEqual(13, seen.Find(x => x.Item1 == Burst.Kill).Item2); Assert.AreEqual(11, seen.Find(x => x.Item1 == Burst.Shards).Item2);
+            }
+            finally { FeelSettings.Reduced = was; }
+        }
+
+        [Test]
+        public void TheGrabDrawsARedLineHandToDroneForTheGrab_AndTheDroneFlashesAtThePluck()
+        {
+            var r = Staged(out var b, out var d, out var m);
+            var go = new GameObject("fx"); go.transform.SetParent(parent, false); var fx = go.AddComponent<ThrowFx>(); fx.Init(null, null);
+            bool sawGrab = false, offAfter = false;
+            for (int i = 0; i < 200 && !offAfter; i++)
+            {
+                Step(r, m);
+                foreach (var e in r.Events) fx.OnSim(e, r);
+                fx.Tick(FixedClock.Dt, r);
+                if (b.State == EState.Grab) { sawGrab = true; Assert.IsTrue(fx.GrabLineOn, "the line while the hand reaches"); }
+                else if (sawGrab) { Assert.IsFalse(fx.GrabLineOn, "gone when the grab ends"); offAfter = true; }
+            }
+            Assert.IsTrue(sawGrab && offAfter);
+            Assert.AreEqual(1f, ThrowFeel.Flicker(0.3f, 4, false, 0.05f), "the rotor stall: a full flash at the pluck");
+            Assert.AreEqual(0.4f, ThrowFeel.Flicker(0.3f, 4, true, 0.05f)); Assert.LessOrEqual(ThrowFeel.Flicker(0.3f, 4, false, 0.5f), ThrowFeel.FlickerMax);
+            Assert.Greater(ThrowFeel.GrabLineAlpha(0f), ThrowFeel.GrabLineAlpha(HlRoster.GrabTime));
+        }
+
+        [Test]
+        public void TheHeldDroneWearsARedRim_OnlyWhileHeld_NoAllocation()
+        {
+            var r = Staged(out var b, out var d, out var m);
+            var go = new GameObject("actors"); go.transform.SetParent(parent, false); var actors = go.AddComponent<ActorViews>(); actors.Init(r);
+            var cgo = new GameObject("cam"); cgo.transform.SetParent(parent, false); var cam = cgo.AddComponent<Camera>(); cam.transform.position = new Vector3(b.X, b.Y + 20f, b.Z - 40f); cam.transform.LookAt(new Vector3(b.X, b.Y + 20f, b.Z));
+            var hf = go.GetComponent<HeldFollow>(); bool shown = false, freed = false;
+            for (int i = 0; i < 200 && !freed; i++)
+            {
+                Step(r, m); actors.Capture(); actors.Render(0.5f); actors.FollowHeld(); hf.Rim.Draw(actors.HeldViews, cam, i * 0.016f, false, hf.transform);
+                if (d.HeldBy != 0) { shown = true; Assert.AreEqual(1, hf.Rim.Shown); }
+                else if (shown) { Assert.AreEqual(0, hf.Rim.Shown, "no rim once it is let go"); freed = true; }
+                if (shown && d.HeldBy != 0 && b.State == EState.Throw)
+                {
+                    hf.Rim.Draw(actors.HeldViews, cam, 1f, false, hf.transform); long before = System.GC.GetAllocatedBytesForCurrentThread();
+                    for (int k = 0; k < 200; k++) hf.Rim.Draw(actors.HeldViews, cam, k * 0.016f, false, hf.transform);
+                    Assert.AreEqual(0, System.GC.GetAllocatedBytesForCurrentThread() - before, "the rim allocates nothing");
+                }
+            }
+            Assert.IsTrue(shown && freed);
+            Assert.AreEqual(ThrowFeel.LockedRed.r, 1f); Assert.IsTrue(HlPalette.IsGovernmentRed(ThrowFeel.LockedRed), "the rim is government red");
         }
     }
 }

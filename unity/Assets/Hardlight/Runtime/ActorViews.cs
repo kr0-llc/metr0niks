@@ -154,6 +154,7 @@ namespace Hardlight.Runtime
         // and the drone never trails the hand by a frame. heldNow is filled by Render and reused (no per-frame allocation).
         readonly List<EnemyView> heldNow = new List<EnemyView>(4);
         public int HeldCount => heldNow.Count;
+        public IReadOnlyList<EnemyView> HeldViews => heldNow;
         public void FollowHeld()
         {
             for (int i = 0; i < heldNow.Count; i++)
@@ -591,7 +592,7 @@ namespace Hardlight.Runtime
 
         public float ExtraFlash;     // a one-shot flash a kit view asks for (the boss's Blackout resist); 0 when none
         bool shownOff;
-        public Vector3? HoldAnchor; Vector3 holdHand; public BossView BossKit => rosterView as BossView;   // GDD-D111: the palm this drone rides this frame (null when free)
+        public Vector3? HoldAnchor; Vector3 holdHand; public float HeldAge = -1f; public BossView BossKit => rosterView as BossView;   // GDD-D111: the palm this drone rides this frame (null when free)
         float rebootT, spin, spinRate = 720f;     // Blackout: a flash when it comes back on; a shut-off drone's rotors spin down (a slow turn of the whole body)
 
         // The block for this frame's flash (in 1/FlashSteps) and lights-out (no emission and a desaturated map while the sim says the enemy
@@ -662,7 +663,7 @@ namespace Hardlight.Runtime
         {
             Id = e.Id; Last = null; Kind = e.Kind; Elite = e.Elite;
             cur = prev = new Vector3(e.X, e.Y, e.Z); curHead = prevHead = e.Head;
-            ExtraFlash = 0f; rebootT = 0f; spin = 0f; spinRate = 720f; phase = 0f; shownOff = false; HoldAnchor = null; heldFlash = false; transform.localScale = Vector3.one;
+            ExtraFlash = 0f; rebootT = 0f; spin = 0f; spinRate = 720f; phase = 0f; shownOff = false; HoldAnchor = null; HeldAge = -1f; heldFlash = false; transform.localScale = Vector3.one;
             nextTick = 0f; heldPhase = 0f; heldPos = Vector3.zero; heldRot = Quaternion.identity;
             appliedKey = int.MinValue;                               // the next Render writes the block (or clears it) from scratch
             if (mark != null) mark.gameObject.SetActive(false);
@@ -678,7 +679,7 @@ namespace Hardlight.Runtime
         /// Before the grab's first 0.3 s are over it eases from the sim position; after, the view is exactly at the hand. Never allocates.
         public void HoldInHand(Vector3? hand, float age)
         {
-            HoldAnchor = hand;
+            HoldAnchor = hand; HeldAge = age;
             if (!hand.HasValue || age < 0f) return;
             holdHand = hand.Value;
             transform.position = Feel.ThrowFeel.HeldAt(transform.position, holdHand, age);
@@ -694,7 +695,7 @@ namespace Hardlight.Runtime
             transform.rotation = Quaternion.Euler(0, Mathf.LerpAngle(prevHead, curHead, alpha) * Mathf.Rad2Deg, 0);
             float flash = Mathf.Clamp01(e.Flash / 0.12f);
             if (rebootT > 0f) { rebootT -= Time.deltaTime; flash = Mathf.Max(flash, Mathf.Clamp01(rebootT / 0.3f)); }
-            if (Kind == EnemyKind.Drone && e.HeldBy != 0) ExtraFlash = Feel.ThrowFeel.Flicker(Time.time, Id, Feel.FeelSettings.Reduced);   // GDD-D111: a drone in a fist, lamps stuttering
+            if (Kind == EnemyKind.Drone && e.HeldBy != 0) ExtraFlash = Feel.ThrowFeel.Flicker(Time.time, Id, Feel.FeelSettings.Reduced, HeldAge);   // GDD-D111: a drone in a fist, lamps stuttering
             else if (Kind == EnemyKind.Drone && heldFlash) ExtraFlash = 0f;
             heldFlash = Kind == EnemyKind.Drone && e.HeldBy != 0;
             flash = Mathf.Max(flash, ExtraFlash);
