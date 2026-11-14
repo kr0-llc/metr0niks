@@ -1,0 +1,13 @@
+load 8.06
+day1 exit 139
+load 8.21
+night1 exit 0
+load 7.34
+day2 exit 0
+load 7.57
+night2 exit 0
+load 7.06
+day3 exit 0
+load 8.05
+night3 exit 0
+finished
