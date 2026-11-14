@@ -36,6 +36,8 @@ namespace Hardlight.Runtime
         /// boss releases. The anchor sits in torso units under the rig's scale, so place the view by world position and world scale, never by local scale.
         public Transform HeldAnchor => jug != null && tripoOn ? jug.HeldAnchor(JuggernautPose.Arm) : null;
         public bool Held => pose.Held;
+        /// Where the drone rides, in world space: the hand's palm (HeldAnchor.position, so the scaled rig root is already in it). Use this, never HeldAnchor.localPosition.
+        public Vector3 HeldWorld => HeldAnchor != null ? HeldAnchor.position : transform.position;
         /// The drone id the boss holds or reaches for (0 none): Enemy.Grip.
         public int GripId => host != null && host.Last != null ? host.Last.Grip : 0;
         public JuggernautPose.Dims Dims => dims;
