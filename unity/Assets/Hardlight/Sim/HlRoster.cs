@@ -62,8 +62,8 @@ namespace Hardlight.Sim
         public const float BossGallop = 1.35f, BossGallopFrom = 30f;   // x1.35 when the nearest mech is farther than 30 m: 7.4 m/s
         public const float BossMaxSpeed = 8.4f;                        // whatever the multipliers, never faster than this, and never faster than the nearest mech's own top speed (a mech on foot is caught by its mistakes)
         public const float BossPhase2 = 2f / 3f, BossPhase3 = 1f / 3f;      // health shares at which phases 2 and 3 begin
-        public const float BossTell = 0.9f, BossCharge = 1.8f, BossChargeSpeed = 7f * HlTune.SpeedK, BossRecover = 1.0f, BossCooldown = 1.8f;   // GDD-D110: charge 12.7 m/s (was 10.9), cooldown 1.8 s (was 2.5)
-        public const float BossDmg = 32f, BossShove = 9f, BossPlow = 200f;   // a ram plows chunks (a pillar holds 150)
+        public const float BossTell = 0.9f, BossCharge = 1.8f, BossChargeSpeed = 7f * HlTune.SpeedK, BossRecover = 1.0f, BossCooldown = 2.2f;   // GDD-D110: charge 12.7 m/s (was 10.9), cooldown 1.8 s (was 2.5)
+        public const float BossDmg = 28f, BossShove = 9f, BossPlow = 200f;   // a ram plows chunks (a pillar holds 150)
         public const float BossTellRange = 30f;             // it starts a charge inside this range, in sight
         public const float BossSlamTell = 1.3f, BossSlamEvery = 8f, BossSlamReach = 30f, BossSlamMechRange = 28f, BossStompR = 9f, BossStompDmg = 18f;
         public const float BossWeakTime = 4.5f, BossWeakMul = 2f, BossOutsideMul = 0.6f;   // outside the windows the boss takes x0.6: the weak points are the main route           // after a slam: weak points open, hits count double and ignore armour
@@ -73,7 +73,7 @@ namespace Hardlight.Sim
         public const int BossScrapMin = 18, BossScrapMax = 22;
         public const float BossScrapMul = 2f;
         /// <summary>GDD-D108: the Juggernaut is wave 5's boss at every level; levels 1 and 2 are eased on its health and its scrap (level 1: 900 x 0.5 = 450, the GDD's own number).</summary>
-        public static float BossEase(int level) => level <= 1 ? 0.5f : level == 2 ? 0.75f : 1f;
+        public static float BossEase(int level) => level <= 1 ? 0.5f : level == 2 ? 0.75f : 0.85f;
 
         // ---- the drone grab and throw (GDD-D111, kr0 2026-11-14: "picks up drones right from the air and throws them at players")
         public const float GrabTime = 0.6f, ThrowTell = 0.9f, LobLock = 0.35f;      // the grab, the held overhead tell with the red ring, and the last seconds of it the ring stays locked

@@ -359,11 +359,11 @@ namespace Hardlight.Tests
         [Test]
         public void TheBossesHealth_IsEasedAtLevelsOneAndTwo([Values(1, 2, 3, 4, 5)] int level)
         {
-            float[] want = { 450f, 810f, 1260f, 1440f, 1620f };
+            float[] want = { 450f, 810f, 1071f, 1224f, 1377f };   // 900 x WalkerHp x BossEase; levels 3 to 5 eased to 0.85 (2026-11-14 tuning, tuning-runs)
             var r = AtLevel(level); var m = r.Mechs[0];
             var b = r.SpawnAt(EnemyKind.Boss, false, m.X + 30f, m.Z);
             Assert.AreEqual(want[level - 1], b.MaxHp, 0.5f);
-            Assert.AreEqual(new[] { 0.5f, 0.75f, 1f, 1f, 1f }[level - 1], HlRoster.BossEase(level));
+            Assert.AreEqual(new[] { 0.5f, 0.75f, 0.85f, 0.85f, 0.85f }[level - 1], HlRoster.BossEase(level));
         }
 
         [Test]
@@ -406,11 +406,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheBossCharges12Point7_TellsFrom30_CoolsDown1Point8_AndHitsFor32()
+        public void TheBossCharges12Point7_TellsFrom30_CoolsDown2Point2_AndHitsFor28()
         {
             Assert.AreEqual(7f * HlTune.SpeedK, HlRoster.BossChargeSpeed, 1e-4f); Assert.AreEqual(12.74f, HlRoster.BossChargeSpeed, 0.01f);
-            Assert.AreEqual(30f, HlRoster.BossTellRange); Assert.AreEqual(1.8f, HlRoster.BossCooldown); Assert.AreEqual(32f, HlRoster.BossDmg);
-            Assert.AreEqual(1.08f, HlRoster.BossCooldown * HlRoster.BossEnrageCooldown, 0.001f, "enraged: 1.1 s");
+            Assert.AreEqual(30f, HlRoster.BossTellRange); Assert.AreEqual(2.2f, HlRoster.BossCooldown); Assert.AreEqual(28f, HlRoster.BossDmg);
+            Assert.AreEqual(1.32f, HlRoster.BossCooldown * HlRoster.BossEnrageCooldown, 0.001f, "enraged: x0.6");
             Assert.AreEqual(0.9f, HlRoster.BossTell, "the tell is kept: the dodge window stays");
         }
 
