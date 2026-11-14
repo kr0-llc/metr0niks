@@ -5,6 +5,7 @@
 #   bash tools/playtest/build.sh --dev                   # DEVELOPMENT build with the dev console; never for testers
 #   bash tools/playtest/build.sh --preflight             # build Windows + Linux, run preflight.sh on the Linux build
 #   bash tools/playtest/build.sh --smoke                 # also run smoke.sh (two Linux copies, LAN) on the Linux build
+#   add --preflight-seconds N to run the preflight for N seconds instead of its default
 #   add --dry-run to print the Unity, zip, smoke, preflight and butler commands instead of running them
 #   bash tools/playtest/build.sh --push USER/GAME[:CHANNEL]   # preflight first (NO-GO refuses), then butler push of the Windows folder
 # Env: UNITY (Editor binary), BUTLER (butler binary), BUTLER_API_KEY (or a prior `butler login`).
@@ -14,16 +15,17 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
 project="$repo/unity"; builds="$project/Builds"
 UNITY="${UNITY:-/home/kr0/Unity/Hub/Editor/6000.6.5f1/Editor/Unity}"
-only=win dev=0 preflight=0 smoke=0 push="" dry=0
+only=win dev=0 preflight=0 smoke=0 push="" dry=0 pfsecs=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --only) only="$2"; shift 2;;
     --dev) dev=1; shift;;
     --preflight) preflight=1; shift;;
     --smoke) smoke=1; shift;;
+    --preflight-seconds) pfsecs="$2"; shift 2;;   # run length for preflight.sh (its own default when unset)
     --push) push="$2"; shift 2;;
     --dry-run) dry=1; shift;;   # print the Unity, zip, smoke, preflight and butler commands instead of running them
-    -h|--help) sed -n 2,11p "$0"; exit 0;;
+    -h|--help) sed -n 2,12p "$0"; exit 0;;
     *) echo "unknown argument: $1" >&2; exit 2;;
   esac
 done
@@ -101,8 +103,8 @@ linExe="$linDir/Metr0niks-Hardlight.x86_64"
 # The pre-itch preflight: always before a push, or on its own with --preflight. The Linux player stands in for the Windows
 # one: same commit, same build id (preflight.sh fails if player.json's build differs from HL_EXPECT_BUILD), clean tree.
 if [ "$preflight" = 1 ] || [ -n "$push" ]; then
-  if [ "$dry" = 1 ]; then echo "DRY: HL_EXPECT_BUILD=$buildId bash $here/preflight.sh --exe $linExe"
-  else HL_EXPECT_BUILD="$buildId" bash "$here/preflight.sh" --exe "$linExe" || { echo "Preflight NO-GO; nothing pushed. See unity/Builds/preflight/report.md" >&2; exit 1; }; fi
+  if [ "$dry" = 1 ]; then echo "DRY: HL_EXPECT_BUILD=$buildId bash $here/preflight.sh --exe $linExe${pfsecs:+ --seconds $pfsecs}"
+  else HL_EXPECT_BUILD="$buildId" bash "$here/preflight.sh" --exe "$linExe" ${pfsecs:+--seconds "$pfsecs"} || { echo "Preflight NO-GO; nothing pushed. See unity/Builds/preflight/report.md" >&2; exit 1; }; fi
 fi
 
 # Opt-in upload to itch.io, only after the preflight. Push to a restricted page; making it public is kr0's call.
