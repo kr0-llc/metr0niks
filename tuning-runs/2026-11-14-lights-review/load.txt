@@ -1,0 +1,7 @@
+ 03:32:29 up 1 day,  9:42,  1 user,  load average: 0.51, 0.57, 0.56
+ 03:34:25 up 1 day,  9:43,  1 user,  load average: 5.44, 2.14, 1.11
+ 03:37:05 up 1 day,  9:46,  1 user,  load average: 5.58, 3.22, 1.68
+ 03:39:47 up 1 day,  9:49,  1 user,  load average: 4.23, 3.57, 2.05
+ 03:41:34 up 1 day,  9:51,  1 user,  load average: 4.96, 3.74, 2.27
+ 03:43:22 up 1 day,  9:52,  1 user,  load average: 3.31, 3.75, 2.44
+ 03:45:24 up 1 day,  9:54,  1 user,  load average: 10.05, 7.41, 4.03
