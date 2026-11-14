@@ -38,6 +38,9 @@ namespace Hardlight.Runtime.Feel
         HoldTone, UplinkLock, CommsClick,
         // the Overclock pod (GDD-D107, kr0 2026-11-13): a rising power-up at the pickup, a soft power-down when it ends; appended so the earlier indices never move
         PowerUp, PowerDown,
+        // the Juggernaut's drone grab and throw (GDD-D111, kr0 2026-11-14): the hand closing, the warning tone that locks with the ring, the release,
+        // the burst, the hydraulic hiss of a broken grip, the boss-arrives stinger; synthesised like the rest, appended so the earlier indices never move
+        GrabServo, ThrowWarn, ThrowWhoosh, LobBoom, GripHiss, BossSting,
     }
 
     public enum Burst : byte { None, Chips, Sparks, Kill, Shards, Dust, DustRing, Muzzle, RedFlare, Steam, Jet, RedCharge }
@@ -153,6 +156,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.ChargeStart: return new Cue { Sound = Sfx.ChargeUp, Volume = 0.7f, Pitch = 1f, Punch = -2f };
                 // a Tandem (GDD-D98): the loudest grade in the game, its own two-note chord, the full five-frame hold and the deepest lens punch (TandemFx)
                 case HlEv.Tandem: return TandemCues.For(e);
+                case HlEv.BossGrab: case HlEv.BossThrowTell: case HlEv.BossThrow: case HlEv.LobImpact: case HlEv.BossGripBreak: return ThrowCues.For(e);
                 case HlEv.ChargeDone: return new Cue { Sound = Sfx.ChargeChord, Volume = 0.95f, Pitch = 1f, Burst = Burst.Sparks, Count = 30, Trauma = 0.2f, Punch = -5f, Flash = 0.4f };
                 default: return ItemCues.For(e);     // EnemySpawn, Stagger: the drop-in and the tilt read on their own; Pack A's events are in ItemCues
             }
