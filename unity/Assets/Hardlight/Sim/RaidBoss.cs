@@ -32,7 +32,7 @@ namespace Hardlight.Sim
             else if (b.Phase < 2 && hp <= HlRoster.BossPhase2) enterPhase(b, 2, hp);
             bool rage = b.Phase >= 3;
             float sm = rage ? HlRoster.BossEnrageSpeed : 1f;
-            b.Cd -= dt; b.Aux -= dt; b.Swarm -= dt;
+            b.Cd -= dt; b.Aux -= dt; b.Swarm -= dt; b.ThrowCd -= dt;
             b.BlockCd -= dt;                                           // GDD-D105: counted from each block's start, the block itself included
             if (b.State == EState.Block) { bossBlock(b, dt); return; }
             if (b.State == EState.Tell)
@@ -49,6 +49,8 @@ namespace Hardlight.Sim
                 if ((b.T -= dt) <= 0) { callSwarm(b); b.State = EState.Hunt; }
                 return;
             }
+            if (b.State == EState.Grab) { bossGrab(b, dt); return; }
+            if (b.State == EState.Throw) { bossThrowTell(b, dt); return; }
             if (b.State == EState.Slam)
             {
                 float tx = b.Ax - b.X, tz = b.Az - b.Z;
@@ -80,6 +82,7 @@ namespace Hardlight.Sim
                 }
                 b.Aux = 0.5f;   // nothing to grab yet: look again shortly
             }
+            if (b.ThrowCd <= 0 && startGrab(b)) return;     // GDD-D111: after the roar, block and slam checks, before the charge tell
             if (sees && dist < HlRoster.BossTellRange && b.Cd <= 0)
             {
                 b.State = EState.Tell; b.T = HlRoster.BossTell; b.Cx = dx / dist; b.Cz = dz / dist;
@@ -108,11 +111,24 @@ namespace Hardlight.Sim
                 float th = (float)Math.Atan2(mx, mz);
                 b.Head = AngTo(b.Head, th, HlRoster.BossTurn, dt);
                 float fw = Math.Max(0, (float)Math.Cos(Math.Atan2(Math.Sin(th - b.Head), Math.Cos(th - b.Head))));
-                b.Vx = (float)Math.Sin(b.Head) * HlRoster.BossSpeed * sm * fw; b.Vz = (float)Math.Cos(b.Head) * HlRoster.BossSpeed * sm * fw;
+                float spd = bossSpeed(b, p, dist, rage);
+                b.Vx = (float)Math.Sin(b.Head) * spd * fw; b.Vz = (float)Math.Cos(b.Head) * spd * fw;
             }
             else { b.Vx *= .8f; b.Vz *= .8f; }
             bool g = true;
             MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref g, b.Vx * dt, b.Vz * dt, b.R, b.H, Move.Gravity, dt);
+        }
+
+        /// <summary>GDD-D110: the Juggernaut's walking speed: BossSpeed (5.46 m/s), x1.35 when the nearest mech is over BossGallopFrom (30 m) away, x1.25 enraged, never past BossMaxSpeed
+        /// and never past the nearest mech's own top speed (but never under its walk), so a mech on foot is caught by its mistakes whatever its weight.</summary>
+        internal float bossSpeed(Enemy b, Mech p, float nearest, bool rage)
+        {
+            float v = HlRoster.BossSpeed;
+            if (nearest > HlRoster.BossGallopFrom) v *= HlRoster.BossGallop;
+            if (rage) v *= HlRoster.BossEnrageSpeed;
+            v = Math.Min(v, HlRoster.BossMaxSpeed);
+            float top = MechSpeed * p.Stats.TopSpeedMul;
+            return Math.Max(HlRoster.BossSpeed, Math.Min(v, top));
         }
 
         void enterPhase(Enemy b, int phase, float hp)
@@ -222,6 +238,7 @@ namespace Hardlight.Sim
         void bossClock(Enemy b, float dt)
         {
             if (b.Weak > 0) b.Weak = Math.Max(0, b.Weak - dt);
+            if (b.Grip != 0 && (b.Stag > 0 || b.Off > 0)) breakGrip(b, b.Off > 0 ? 2 : 1);   // GDD-D111: a Perfect stagger or a Blackout lets the drone go
             if (b.State != EState.Block) return;
             if (b.Stag > 0 || b.Off > 0) { breakBlock(b); return; }
             if (b.Guard && (b.T -= dt) <= 0) dropBlock(b, -1);
@@ -273,6 +290,168 @@ namespace Hardlight.Sim
             float s = HlRoster.RicochetSpeed;
             Orbs.Add(new Orb { X = ox, Y = oy, Z = oz, Vx = tx / td * s, Vy = ty / td * s, Vz = tz / td * s, Life = HlRoster.RicochetLife, Dmg = dmg, From = e.Id, Red = true });
             Emit(HlEv.Ricochet, e.Id, to.Idx, ox, oy, oz, dmg, Grade.None, to.X, to.Y + Move.ChestY, to.Z);
+        }
+
+        // ---- GDD-D111: the drone grab and throw. The Juggernaut snatches a hovering drone with its super arm (Grab, GrabTime), holds it overhead with a red ring on the
+        // ground where it will land (Throw, ThrowTell; the aim tracks the target until the last LobLock seconds, then locks), and releases it: the drone leaves the wave
+        // as ammo (no scrap, Bandwidth or kill credit) and a Lob flies a ballistic arc. Mechs only take the burst. Shooting the held drone dead, a Perfect stagger and a
+        // Blackout break the grip.
+
+        // The throw's target: the nearest living mech ThrowMin to ThrowMax away on the floor plan, ties by the lower Idx (so co-op machines pick the same one). A mech
+        // closer than ThrowMin is not a target but does not switch the throw off for a partner (EX-5).
+        Mech throwTarget(Enemy b)
+        {
+            Mech best = null; float bd = float.MaxValue, lo2 = HlRoster.ThrowMin * HlRoster.ThrowMin, hi2 = HlRoster.ThrowMax * HlRoster.ThrowMax;
+            foreach (var q in Mechs)
+            {
+                if (q.Dead) continue;
+                float d2 = Dist2(q.X, q.Z, b.X, b.Z);
+                if (d2 < lo2 || d2 > hi2 || d2 >= bd) continue;
+                bd = d2; best = q;
+            }
+            return best;
+        }
+
+        // The drone it will grab: the nearest to the boss on the floor plan within GrabReach, GrabLo to GrabHi above its feet; alive, not dropping, not shut off, not held; ties by the lower Id.
+        Enemy grabbable(Enemy b)
+        {
+            Enemy best = null; float bd = HlRoster.GrabReach * HlRoster.GrabReach;
+            foreach (var d in Enemies)
+            {
+                if (!d.Alive || d.Kind != EnemyKind.Drone || d.Dropping || d.Off > 0 || d.OffFall || d.HeldBy != 0 || d.Thrown) continue;
+                float up = d.Y - b.Y; if (up < HlRoster.GrabLo || up > HlRoster.GrabHi) continue;
+                float d2 = Dist2(d.X, d.Z, b.X, b.Z);
+                if (d2 > bd || (best != null && d2 >= bd)) continue;   // the list runs in Id order, so a tie keeps the lower Id
+                bd = d2; best = d;
+            }
+            return best;
+        }
+
+        bool startGrab(Enemy b)
+        {
+            var t = throwTarget(b); if (t == null) return false;
+            var d = grabbable(b); if (d == null) return false;
+            b.State = EState.Grab; b.T = HlRoster.GrabTime; b.Grip = d.Id; d.HeldBy = b.Id; d.Wind = 0; b.Vx = 0; b.Vz = 0;
+            Emit(HlEv.BossGrab, b.Id, d.Id, d.X, d.Y, d.Z, HlRoster.GrabTime);
+            return true;
+        }
+
+        Enemy gripOf(Enemy b)
+        {
+            if (b.Grip == 0) return null;
+            foreach (var e in Enemies) if (e.Id == b.Grip) return e;
+            return null;
+        }
+
+        // Where the held drone sits: over the boss's head, on the side of its super arm.
+        void fistOf(Enemy b, out float x, out float y, out float z)
+        {
+            float fx = (float)Math.Sin(b.Head), fz = (float)Math.Cos(b.Head);
+            x = b.X + fx * b.R * 0.6f; z = b.Z + fz * b.R * 0.6f; y = b.Y + b.H + 1.5f;
+        }
+
+        void bossGrab(Enemy b, float dt)
+        {
+            var d = gripOf(b);
+            if (d == null || !d.Alive) { b.Grip = 0; b.State = EState.Hunt; return; }
+            b.Vx = 0; b.Vz = 0; Fall(b, dt);
+            b.Head = AngTo(b.Head, (float)Math.Atan2(d.X - b.X, d.Z - b.Z), 8f, dt);
+            float left = Math.Max(b.T, dt);                                  // the drone is drawn to the fist over what is left of the grab
+            fistOf(b, out float fx, out float fy, out float fz);
+            float k = Math.Min(1f, dt / left);
+            d.X += (fx - d.X) * k; d.Y += (fy - d.Y) * k; d.Z += (fz - d.Z) * k; d.Vx = 0; d.Vy = 0; d.Vz = 0;
+            if ((b.T -= dt) > 0) return;
+            d.X = fx; d.Y = fy; d.Z = fz;
+            b.State = EState.Throw; b.T = HlRoster.ThrowTell;
+            aimThrow(b, true);
+            Emit(HlEv.BossThrowTell, b.Id, 0, b.Ax, b.Ay, b.Az, HlRoster.ThrowTell);
+        }
+
+        // The aim: the target's position plus its velocity x LobLead x the flight time, on its floor. With no target in range the last aim stays.
+        void aimThrow(Enemy b, bool first)
+        {
+            var t = throwTarget(b);
+            if (t == null) { if (first) { b.Ax = b.X; b.Ay = b.Y; b.Az = b.Z; } return; }
+            fistOf(b, out float fx, out float fy, out float fz);
+            float range = (float)Math.Sqrt(Dist2(t.X, t.Z, fx, fz)), flight = Math.Max(HlRoster.LobFlightMin, Math.Min(HlRoster.LobFlightMax, range / HlRoster.LobSpeed));
+            b.Ax = t.X + t.Vx * HlRoster.LobLead * flight; b.Az = t.Z + t.Vz * HlRoster.LobLead * flight; b.Ay = t.Y;
+        }
+
+        void bossThrowTell(Enemy b, float dt)
+        {
+            var d = gripOf(b);
+            if (d == null || !d.Alive) { b.Grip = 0; b.State = EState.Hunt; return; }
+            b.Vx = 0; b.Vz = 0; Fall(b, dt);
+            if (b.T > HlRoster.LobLock) aimThrow(b, false);                  // the ring tracks the target until the last LobLock seconds
+            b.Head = AngTo(b.Head, (float)Math.Atan2(b.Ax - b.X, b.Az - b.Z), 6f, dt);
+            fistOf(b, out float fx, out float fy, out float fz);
+            d.X = fx; d.Y = fy; d.Z = fz; d.Vx = 0; d.Vy = 0; d.Vz = 0;
+            if ((b.T -= dt) > 0) return;
+            release(b, d);
+        }
+
+        float throwCooldown(Enemy b) => (b.Phase >= 3 ? HlRoster.ThrowEveryEnraged : HlRoster.ThrowEvery) * (LevelNo <= 1 ? HlRoster.ThrowLevel1Mul : 1f);
+
+        // The throw: the drone leaves the wave as ammo and a Lob flies at the aim point.
+        void release(Enemy b, Enemy d)
+        {
+            float x = d.X, y = d.Y, z = d.Z;
+            float dx = b.Ax - x, dz = b.Az - z, range = (float)Math.Sqrt(dx * dx + dz * dz);
+            float flight = Math.Max(HlRoster.LobFlightMin, Math.Min(HlRoster.LobFlightMax, range / HlRoster.LobSpeed));
+            float g = HlRoster.LobGravity;
+            Lobs.Add(new Lob { X = x, Y = y, Z = z, Vx = dx / flight, Vz = dz / flight, Vy = (b.Ay - y + 0.5f * g * flight * (flight + FixedClock.Dt)) / flight, T = flight, Dmg = HlRoster.LobDmgNear * b.DmgMul, From = b.Id, Ax = b.Ax, Az = b.Az });
+            d.Alive = false; d.Hp = 0; d.Thrown = true; d.HeldBy = 0;        // spent as ammo: no scrap, Bandwidth or kill credit, no EnemyKilled
+            b.Grip = 0; b.State = EState.Recover; b.T = HlRoster.ThrowRecover; b.ThrowCd = throwCooldown(b);
+            Emit(HlEv.BossThrow, b.Id, d.Id, x, y, z, flight, Grade.None, b.Ax, b.Ay, b.Az);
+        }
+
+        // The held drone was shot dead (killBot): the grip breaks, the boss recovers and its throw cooldown starts over. The drone then dies as usual (it pays its normal kill).
+        void gripShot(Enemy d)
+        {
+            Enemy b = null; foreach (var e in Enemies) if (e.Alive && e.Grip == d.Id) { b = e; break; }
+            d.HeldBy = 0;
+            if (b == null) return;
+            b.Grip = 0; b.State = EState.Recover; b.T = HlRoster.GripRecover; b.ThrowCd = throwCooldown(b);
+            Emit(HlEv.BossGripBreak, b.Id, d.Id, d.X, d.Y, d.Z, 0f);
+        }
+
+        // A Perfect stagger (1) or a Blackout (2) on the boss: the drone is let go and falls (it lands and fights on).
+        void breakGrip(Enemy b, int why)
+        {
+            var d = gripOf(b);
+            b.Grip = 0; b.ThrowCd = throwCooldown(b);
+            if (b.State == EState.Grab || b.State == EState.Throw) { b.State = EState.Hunt; b.T = 0; }
+            if (d != null) { d.HeldBy = 0; d.Dropping = true; d.Vy = 0; Emit(HlEv.BossGripBreak, b.Id, d.Id, d.X, d.Y, d.Z, why); }
+        }
+
+        // The boss died holding it: the drone falls.
+        void dropHeld(Enemy b)
+        {
+            var d = gripOf(b); b.Grip = 0;
+            if (d != null) { d.HeldBy = 0; d.Dropping = true; d.Vy = 0; }
+        }
+
+        // Thrown drones in flight: a ballistic arc to the aim point, a burst there (or on whatever solid it meets coming down). Mechs only; no map damage, no shove.
+        void updateLobs(float dt)
+        {
+            for (int i = Lobs.Count - 1; i >= 0; i--)
+            {
+                var l = Lobs[i];
+                l.Vy -= HlRoster.LobGravity * dt;
+                l.X += l.Vx * dt; l.Y += l.Vy * dt; l.Z += l.Vz * dt; l.T -= dt;
+                bool burst = l.T <= 0 || (l.Vy < 0 && District.Solid((int)Math.Floor(l.X), (int)Math.Floor(l.Y), (int)Math.Floor(l.Z)));
+                if (!burst) { Lobs[i] = l; continue; }
+                Lobs.RemoveAt(i);
+                float near2 = HlRoster.LobNear * HlRoster.LobNear, far2 = HlRoster.LobFar * HlRoster.LobFar;
+                foreach (var q in Mechs)
+                {
+                    if (q.Dead || Math.Abs(q.Y - l.Y) > HlTune.MechHeight) continue;
+                    float d2 = Dist2(q.X, q.Z, l.X, l.Z);
+                    if (d2 <= near2) hitMech(q, (float)Math.Round(l.Dmg), 0, l.X, l.Y, l.Z);   // both bursts round once, like every other damage number
+                    else if (d2 <= far2) hitMech(q, (float)Math.Round(l.Dmg * HlRoster.LobDmgFar / HlRoster.LobDmgNear), 0, l.X, l.Y, l.Z);
+                }
+                Emit(HlEv.LobImpact, l.From, 0, l.X, l.Y, l.Z, HlRoster.LobFar);
+            }
         }
 
         int swarmAlive(Enemy b)

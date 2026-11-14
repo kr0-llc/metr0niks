@@ -24,7 +24,8 @@ namespace Hardlight.Sim
             foreach (var e in r.Enemies)
             {
                 if (!e.Alive || e.Dropping || e.Latch >= 0) continue;   // a tick on our back is shaken off, not shot
-                float dx = e.X - p.X, dz = e.Z - p.Z, d = (float)Math.Sqrt(dx * dx + dz * dz) + (e.Marked ? -20 : 0) + (e.Kind == EnemyKind.Sniper ? -45 : 0) + (e.Kind == EnemyKind.Boss ? (e.Weak > 0 ? -90 : -25) : 0);   // the boss: first when its weak points are open   // a sniper first: it is the one that shoots from out of reach
+                float dx = e.X - p.X, dz = e.Z - p.Z, d = (float)Math.Sqrt(dx * dx + dz * dz) + (e.Marked ? -20 : 0) + (e.Kind == EnemyKind.Sniper ? -45 : 0) + (e.Kind == EnemyKind.Boss ? (e.Weak > 0 ? -90 : -25) : 0) + (e.HeldBy != 0 ? -120 : 0);   // GDD-D111: the drone in the Juggernaut's fist first: one burst breaks the throw
+                  // the boss: first when its weak points are open   // a sniper first: it is the one that shoots from out of reach
                 if (d < td && d < 110 && r.Los(p.X, p.Y + r.Move.EyeHeight, p.Z, e.X, e.CentreY, e.Z)) { td = d; tgt = e; }
             }
             float mx = 0, mz = 0, ax, ay, az; byte b = 0;
@@ -84,7 +85,7 @@ namespace Hardlight.Sim
                 foreach (var s in r.Scraps)   // pick up scrap within reach first
                 {
                     float d2 = (s.X - p.X) * (s.X - p.X) + (s.Z - p.Z) * (s.Z - p.Z);
-                    if (holding && (s.X - r.ExtractX) * (s.X - r.ExtractX) + (s.Z - r.ExtractZ) * (s.Z - r.ExtractZ) > HlTune.ZoneRadius * HlTune.ZoneRadius * 0.5f) continue;
+                    if (holding && (s.X - r.ExtractX) * (s.X - r.ExtractX) + (s.Z - r.ExtractZ) * (s.Z - r.ExtractZ) > r.ZoneFull * r.ZoneFull * 0.5f) continue;
                     if (s.Settled && d2 < sd && Math.Abs(s.Y - p.Y) < 4) { sd = d2; gx = s.X; gy = s.Y; gz = s.Z; }
                 }
                 foreach (var c in r.Crates)   // and the Elite's salvage crate, before anything else (only a pilot that lacks an item can take it)
@@ -114,7 +115,7 @@ namespace Hardlight.Sim
             foreach (var o in r.Pods)
             {
                 if (o.Type == PodType.Repair && p.Armor > p.MaxArmor * 0.85f) continue;
-                if (r.Phase == ExtractPhase.Charge && (o.X - r.ExtractX) * (o.X - r.ExtractX) + (o.Z - r.ExtractZ) * (o.Z - r.ExtractZ) > HlTune.ZoneRadius * HlTune.ZoneRadius) continue;
+                if (r.Phase == ExtractPhase.Charge && (o.X - r.ExtractX) * (o.X - r.ExtractX) + (o.Z - r.ExtractZ) * (o.Z - r.ExtractZ) > r.ZoneFull * r.ZoneFull) continue;
                 float d2 = (o.X - p.X) * (o.X - p.X) + (o.Z - p.Z) * (o.Z - p.Z);
                 if (d2 < pd && Math.Abs(o.Y - p.Y) < 6) { pd = d2; podGo = o; }
             }
@@ -174,6 +175,17 @@ namespace Hardlight.Sim
                 mx = -o.Vz / vl * strafeSign; mz = o.Vx / vl * strafeSign; b |= PilotInput.Dash;
                 break;
             }
+            // GDD-D111: a thrown drone about to burst within 9 m: step away from the impact point and dash if ready
+            foreach (var l in r.Lobs)
+            {
+                float dx = p.X - l.Ax, dz = p.Z - l.Az, d2 = dx * dx + dz * dz;
+                if (d2 > 9f * 9f) continue;
+                float dl = Math.Max(0.1f, (float)Math.Sqrt(d2));
+                if (d2 < 1e-4f) { dx = fx; dz = fz; dl = 1f; }
+                mx = dx / dl; mz = dz / dl;
+                if (p.DashCd <= 0 && p.Over <= 0 && (p.Prev & PilotInput.Dash) == 0) b |= PilotInput.Dash;
+                break;
+            }
             // stuck against something: jet over it
             float moved = (p.X - lastX) * (p.X - lastX) + (p.Z - lastZ) * (p.Z - lastZ);
             lastX = p.X; lastZ = p.Z;
@@ -208,11 +220,11 @@ namespace Hardlight.Sim
             if (zone)
             {
                 float cx = r.ExtractX - p.X, cz = r.ExtractZ - p.Z, cd = (float)Math.Sqrt(cx * cx + cz * cz);
-                if (cd > HlTune.ZoneRadius * 0.85f || (cd > HlTune.ZoneRadius * 0.5f && mx * cx + mz * cz < 0))
+                if (cd > r.ZoneFull * 0.85f || (cd > r.ZoneFull * 0.5f && mx * cx + mz * cz < 0))
                 {
                     Steer(r, p, r.ExtractX, r.ExtractY + 1, r.ExtractZ, out mx, out mz);
                     if (mx == 0 && mz == 0 && cd > 0.1f) { mx = cx / cd; mz = cz / cd; }
-                    if (cd > HlTune.ZoneRadius * 0.85f) b &= unchecked((byte)~PilotInput.Dash);   // a dash near the edge would leave the zone
+                    if (cd > r.ZoneFull * 0.85f) b &= unchecked((byte)~PilotInput.Dash);   // a dash near the edge would leave the zone
                 }
             }
             var inp = PilotInput.Make(mx, mz, ax, ay, az, b);

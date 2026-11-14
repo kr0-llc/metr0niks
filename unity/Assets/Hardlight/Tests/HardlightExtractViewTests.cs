@@ -257,7 +257,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheZoneWallAndEdge_GrowWithTheSimsRadius()
         {
-            var r = Growing(3 * 60);
+            var r = Growing((int)(HlTune.ZoneGrowTime * 60 / 2));   // half the grow time
             var dv = new GameObject("district").AddComponent<DistrictView>(); dv.LocalIdx = 0;
             try
             {
@@ -265,10 +265,26 @@ namespace Hardlight.Tests
                 Assert.AreEqual(HlTune.ZoneRadius * 0.5f, r.ZoneR, 1e-3f);
                 Assert.IsTrue(dv.WallShown); Assert.AreEqual(r.ZoneR, dv.WallRadiusShown, 1e-3f);
                 Assert.AreEqual(DistrictView.EdgeOuter * 0.5f, dv.EdgeRadiusShown, 1e-3f);
-                for (int t = 0; t < 3 * 60; t++) { r.Step(Idle(r)); r.Events.Clear(); }
+                for (int t = 0; t < (int)(HlTune.ZoneGrowTime * 60 / 2); t++) { r.Step(Idle(r)); r.Events.Clear(); }
                 dv.TickExtract(r, null, 0f);
                 Assert.AreEqual(HlTune.ZoneRadius, dv.WallRadiusShown, 1e-3f);
                 Assert.AreEqual(DistrictView.EdgeOuter, dv.EdgeRadiusShown, 1e-3f);
+            }
+            finally { Object.DestroyImmediate(dv.gameObject); }
+        }
+
+        // EX-7 / reviewer item 6: when the generator had to shrink the pad (Level.ExtractR 40), the sim's zone follows (ZoneFull) and the ring follows ZoneR, not the 45 constant.
+        [Test]
+        public void TheZoneWall_FollowsZoneR_WhenThePadWasShrunk()
+        {
+            var r = Growing(0); r.Level.ExtractR = 40;
+            var dv = new GameObject("district").AddComponent<DistrictView>(); dv.LocalIdx = 0;
+            try
+            {
+                for (int t = 0; t < (int)(HlTune.ZoneGrowTime * 60) + 1; t++) { r.Step(Idle(r)); r.Events.Clear(); }
+                Assert.AreEqual(40f, r.ZoneR, 1e-3f);
+                dv.TickExtract(r, null, 0f);
+                Assert.AreEqual(r.ZoneR, dv.WallRadiusShown, 1e-3f, "the wall is the sim's radius");
             }
             finally { Object.DestroyImmediate(dv.gameObject); }
         }

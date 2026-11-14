@@ -232,7 +232,7 @@ namespace Hardlight.Sim
             if (perfectHeavy)
             {
                 e.Stag = HlTune.StaggerTime + (tandem ? Rules.TandemStagger : 0f);
-                if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.BlockTelling) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; }
+                if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.BlockTelling) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; }
                 Emit(HlEv.Stagger, e.Id, by, e.X, e.CentreY, e.Z);
             }
             return d;
@@ -262,6 +262,7 @@ namespace Hardlight.Sim
 
         void killBot(Enemy b)
         {
+            if (b.HeldBy != 0) gripShot(b);   // GDD-D111: the boss was holding it
             b.Alive = false; b.Hp = 0;
             if (b.Climbing) { letGo(b); b.Y = FloorAt(b.X, b.Z, b.R, b.Y); }   // GDD-D104: shot off a wall, it falls and goes down where it lands
             var pl = b.LastBy >= 0 && b.LastBy < Mechs.Count ? Mechs[b.LastBy] : null;
@@ -270,7 +271,7 @@ namespace Hardlight.Sim
             {
                 Rolled = lo + Rng.Range(0, hi - lo + 1),
                 PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect && b.Off <= 0,   // GDD-D76: a shut-off enemy pays the normal half even on a Perfect
-                EliteMul = b.Elite ? HlTune.EliteScrap : b.Kind == EnemyKind.Boss ? HlRoster.BossScrapMul : 1f,
+                EliteMul = b.Elite ? HlTune.EliteScrap : b.Kind == EnemyKind.Boss ? HlRoster.BossScrapMul * HlRoster.BossEase(LevelNo) : 1f,
                 Level = LevelNo, ScrapStorm = Has(Condition.ScrapStorm),
                 Combo = pl != null ? pl.Combo : 1,
                 CollapseKill = b.LastKind == HitKind.Collapse,   // T: the demolition bonus is for collapse and hazard kills only

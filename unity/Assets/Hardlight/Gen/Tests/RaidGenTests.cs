@@ -10,10 +10,12 @@ namespace Hardlight.Gen.Tests
 
         // Re-recorded 2026-11-11: the extraction ring is painted at 16 m (was 12) and its posts move out with it (kr0 after playing D).
         // Re-recorded 2026-11-12 (GDD-D103): a 64 m reserve keeps the 30 m zone clear, only the terminal's 5 m pad is painted, the posts are gone.
-        [TestCase(1, 1, "60b3636c723e5f1d")]
-        [TestCase(4, 1, "aa84a77b78da5a9f")]
-        [TestCase(42, 1, "777ddf7c738064e1")]
-        [TestCase(1, 2, "b9e9d6a639b20c64")]
+        // Re-recorded 2026-11-14 (GDD-D109): the zone is 45 m, so the pad reserve is 94 m (2R + 4), placed before the vault tower (which slides along z off it); the pad and the towers
+        // around it move, and every later Range draw moves with them.
+        [TestCase(1, 1, "0e74eb910f8e62d9")]
+        [TestCase(4, 1, "3de5769e2f07cedf")]
+        [TestCase(42, 1, "c069facf625ea9dd")]
+        [TestCase(1, 2, "b46075e2c9026d40")]
         public void MatchesTheRecordedHash(int seed, int v, string hash) =>
             Assert.AreEqual(hash, RaidGen.Generate(seed, v).Grid.Hash().ToString("x16"));
 
@@ -213,7 +215,7 @@ namespace Hardlight.Gen.Tests
             }
         }
 
-        // The point is the Route's end, has the Extract mark, and its zone is 30 m (GDD-D103, kr0 2026-11-12; was 16, 12 until 2026-11-11).
+        // The point is the Route's end, has the Extract mark, and its zone is 45 m (GDD-D109, kr0 2026-11-14; was 30 from 2026-11-12, 16 and 12 before).
         [Test]
         public void TheExtractionPointIsTheRoutesEnd()
         {
@@ -221,7 +223,8 @@ namespace Hardlight.Gen.Tests
             {
                 var lv = RaidGen.Generate(seed); var end = lv.Route[lv.Route.Length - 1];
                 CollectionAssert.AreEqual(end, lv.Extract, $"seed {seed}");
-                Assert.AreEqual(30, lv.ExtractR);
+                Assert.AreEqual(RaidGen.ExtractR, lv.ExtractR);
+                Assert.AreEqual(45, lv.ExtractR, "GDD-D109: the zone is 45 m");
                 Assert.IsTrue(lv.Marks.Exists(m => m.Kind == MarkKind.Extract && m.X == end[0] && m.Z == end[2]), $"seed {seed}");
             }
         }
@@ -244,6 +247,85 @@ namespace Hardlight.Gen.Tests
                         if (g.Get(x, cy, z) == Ink.PadPaint) { painted++; Assert.LessOrEqual(dx * dx + dz * dz, (2 * RaidGen.TerminalPadR + 1) * (2 * RaidGen.TerminalPadR + 1), $"seed {seed}: paint only at the pad"); }
                     }
                 Assert.Greater(painted, 20, $"seed {seed}: the terminal's pad is painted");   // about 2 pi x 5 cells
+            }
+        }
+
+        // GDD-D109 / EX-7: the whole 2R + 4 = 94 m square of the pad is floor with 10 m of air over it (no tower, no cover, no vault), and the walk guarantee holds
+        // for 300 seeds, not 40: the climb seeds are random.
+        [Test, Timeout(900000)]
+        public void ThePadReserveIsClearAndTheWalkHolds_60Seeds() => PadReserveAndWalk(60);
+
+        // The same over 300 seeds (about 5 minutes): run by name, e.g. `unity command test run --mode EditMode --filter ThePadReserveIsClearAndTheWalkHolds_300Seeds`.
+        [Test, Explicit("300 seeds, minutes: run by name"), Timeout(1800000)]
+        public void ThePadReserveIsClearAndTheWalkHolds_300Seeds() => PadReserveAndWalk(300);
+
+        static void PadReserveAndWalk(int seeds)
+        {
+            for (int seed = 1; seed <= seeds; seed++)
+            {
+                var lv = RaidGen.Generate(seed); var g = lv.Grid;
+                Assert.AreEqual(RaidGen.ExtractR, lv.ExtractR, $"seed {seed}: the fallback was not needed");
+                int s = 2 * lv.ExtractR + 4, x0 = lv.Extract[0] - s / 2, z0 = lv.Extract[2] - s / 2, cy = lv.Extract[1];
+                for (int z = z0; z < z0 + s; z++)
+                    for (int x = x0; x < x0 + s; x++)
+                    {
+                        if (g.Get(x, cy, z) == 0) Assert.Fail($"seed {seed}: no floor at {x},{z}");
+                        for (int y = cy + 1; y < cy + 11; y++) if (g.Get(x, y, z) != 0) Assert.Fail($"seed {seed}: solid at {x},{y},{z} in the pad reserve");
+                    }
+                var seen = RaidGen.Walkable(lv.Grid, lv.Route[0]);
+                Assert.IsTrue(RaidGen.Reaches(lv.Grid, seen, lv.Extract), $"seed {seed}: the walk from the insertion reaches the point");
+                int[] p = lv.Extract, i = lv.Route[1];
+                Assert.GreaterOrEqual(System.Math.Sqrt((p[0] - i[0]) * (p[0] - i[0]) + (p[2] - i[2]) * (p[2] - i[2])), 0.5 * System.Math.Max(RaidGen.L, RaidGen.D), $"seed {seed}: the point is far from the insertion");
+            }
+        }
+
+        // EX-7: when the 45 m pad does not fit the generator shrinks it (40 m, then 30 m) instead of failing, and the smaller pad is clear too.
+        [Test]
+        public void APadThatDoesNotFitShrinksToTheNextRadius()
+        {
+            foreach (int seed in Seeds)
+            {
+                var lv = RaidGen.Generate(seed, 1, new[] { 200, 40, 30 });
+                Assert.AreEqual(40, lv.ExtractR, $"seed {seed}: a 404 m pad cannot fit, the 40 m one does");
+                var g = lv.Grid; int s = 2 * 40 + 4, x0 = lv.Extract[0] - s / 2, z0 = lv.Extract[2] - s / 2, cy = lv.Extract[1];
+                for (int z = z0; z < z0 + s; z++)
+                    for (int x = x0; x < x0 + s; x++)
+                    {
+                        Assert.AreNotEqual(0, g.Get(x, cy, z), $"seed {seed}: floor at {x},{z}");
+                        for (int y = cy + 1; y < cy + 11; y++) Assert.AreEqual(0, g.Get(x, y, z), $"seed {seed}: clear at {x},{y},{z}");
+                    }
+                var seen = RaidGen.Walkable(lv.Grid, lv.Route[0]);
+                Assert.IsTrue(RaidGen.Reaches(lv.Grid, seen, lv.Extract), $"seed {seed}");
+            }
+        }
+
+        // The cover check alone (the pad fits the podium, the plaza's planters reach into it) forces 45 to 40 or 30: a 55 m pad's reserve runs into the planters on some seeds,
+        // and then the generator takes the next radius that clears them, never one that does not.
+        [Test]
+        public void CoverInTheWay_ShrinksThePadToTheNextRadiusThatClearsIt()
+        {
+            int shrunk = 0;
+            for (int seed = 1; seed <= 120; seed++)
+            {
+                var lv = RaidGen.Generate(seed, 1, new[] { 55, 45, 40 });
+                if (lv.ExtractR == 55) continue;
+                shrunk++;
+                var g = lv.Grid; int s = 2 * lv.ExtractR + 4, x0 = lv.Extract[0] - s / 2, z0 = lv.Extract[2] - s / 2, cy = lv.Extract[1];
+                for (int z = z0; z < z0 + s; z++)
+                    for (int x = x0; x < x0 + s; x++)
+                        for (int y = cy + 1; y < cy + 11; y++) Assert.AreEqual(0, g.Get(x, y, z), $"seed {seed}: clear at {x},{y},{z} for the {lv.ExtractR} m pad");
+            }
+            Assert.Greater(shrunk, 0, "the 55 m pad met the plaza's cover on at least one of 120 seeds");
+        }
+
+        [Test]
+        public void TheVaultTowerNeverStandsOnThePad()
+        {
+            foreach (int seed in Seeds)
+            {
+                var lv = RaidGen.Generate(seed); var v = lv.Marks.Find(m => m.Kind == MarkKind.Vault);
+                int s = 2 * lv.ExtractR + 4, x0 = lv.Extract[0] - s / 2, z0 = lv.Extract[2] - s / 2;
+                Assert.IsFalse(v.X >= x0 && v.X < x0 + s && v.Z >= z0 && v.Z < z0 + s, $"seed {seed}: the vault door is off the pad");
             }
         }
 

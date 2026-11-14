@@ -48,7 +48,7 @@ namespace Hardlight.Sim
             }
             else if (b.Kind == EnemyKind.Boss)
             {
-                b.Phase = 1; b.Aux = HlRoster.BossSlamEvery * 0.5f; b.BlockCd = HlRoster.BlockFirst;   // GDD-D105: the first block BlockFirst after it lands
+                b.Phase = 1; b.Aux = HlRoster.BossSlamEvery * 0.5f; b.BlockCd = HlRoster.BlockFirst; b.ThrowCd = HlRoster.ThrowFirst;   // GDD-D105: the first block BlockFirst after it lands
                 Emit(HlEv.BossPhase, b.Id, 1, b.X, b.Y, b.Z, b.Hp / b.MaxHp);
             }
         }
@@ -65,6 +65,7 @@ namespace Hardlight.Sim
         {
             if (b.Kind == EnemyKind.Sniper) { b.Wind = 0; return; }
             if (b.Kind != EnemyKind.Boss) return;
+            if (b.Grip != 0) dropHeld(b);   // the held drone falls and fights on
             foreach (var t in Enemies)
             {
                 if (!t.Alive || t.Owner != b.Id) continue;

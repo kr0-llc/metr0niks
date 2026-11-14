@@ -544,19 +544,25 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Wave3_HoldsTheBossFromLevelThree_AndTheEliteBefore()
+        public void Wave3_HoldsAnEliteAtEveryLevel_AndNoBoss()
         {
-            Assert.IsTrue(QueueOf(1, 3).Contains(2) && !QueueOf(1, 3).Contains(6), "level 1 keeps the Elite");
-            Assert.IsTrue(QueueOf(2, 3).Contains(2) && !QueueOf(2, 3).Contains(6), "level 2 keeps the Elite");
-            var q = QueueOf(3, 3); Assert.IsTrue(q.Contains(6) && !q.Contains(2), "level 3 has the boss in the Elite's slot");
-            Assert.AreEqual(6, q[0], "and it drops first");
+            // GDD-D108: the Juggernaut is the extraction event, met at wave 5 only; the wave-3 slot is an Elite on every level.
+            for (int level = 1; level <= 5; level++)
+            {
+                var q = QueueOf(level, 3);
+                Assert.IsTrue(q.Contains(2) && !q.Contains(6), $"level {level} keeps the Elite in wave 3");
+            }
         }
 
         [Test]
-        public void Wave5_HoldsASecondBossOnlyAtLevelFive()
+        public void Wave5_HoldsTheJuggernautAtEveryLevel_InTheElitesSlot()
         {
-            Assert.IsTrue(QueueOf(4, 5).Contains(2) && !QueueOf(4, 5).Contains(6));
-            var q = QueueOf(5, 5); Assert.IsTrue(q.Contains(6) && !q.Contains(2));
+            for (int level = 1; level <= 5; level++)
+            {
+                var q = QueueOf(level, 5);
+                Assert.IsTrue(q.Contains(6) && !q.Contains(2), $"level {level}: the boss takes wave 5's Elite slot");
+                Assert.AreEqual(6, q[0], "and it drops first");
+            }
         }
 
         [Test]
@@ -582,12 +588,13 @@ namespace Hardlight.Tests
         // ================================================================== the autopilot against the roster
 
         [Test]
-        public void Autopilot_AtLevelThree_ReachesTheBoss_AndTheLogShowsAllThreePhases()
+        public void Autopilot_AtLevelThree_FightsTheWaveFiveBoss_AndTheLogShowsAllThreePhases()
         {
             var log = new System.Text.StringBuilder(); bool all = false;
             for (int seed = 1; seed <= 6 && !all; seed++)
             {
                 var r = new Raid(seed, 1, true, HlTune.Seed, null, null, 3, LevelPlan.For(seed, 3));
+                r.DevJumpWave(5);   // GDD-D108: the boss is wave 5's: jump straight to its drop on the terminal
                 var ap = new HlAutopilot(0); var inp = new PilotInput[1];
                 bool p1 = false, p2 = false, p3 = false, down = false; float p3At = 0; log.Clear();
                 for (int t = 0; t < 60 * 600 && r.State == RaidState.Playing && !down && !(p3 && r.Clock > p3At + 15f); t++)   // stop 15 s into phase 3: the Editor runs this slowly

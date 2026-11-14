@@ -27,7 +27,7 @@ namespace Hardlight.Gen
         public int[] Streets;                          // z where each east-west street starts (St wide), west to east it runs the whole length
         public int PlazaSt, InsertSt, RampX, RampZ;    // the plaza street, the insertion street, the on-ramp foot
         public int[] Extract;                          // the extraction point (GDD-D101): the centre of its zone in metres (x, floor y, z), the Route's end
-        public int ExtractR = RaidGen.ExtractR;        // the zone's radius in metres
+        public int ExtractR = RaidGen.ExtractR;        // the zone's radius in metres (RaidGen.ExtractR, or a smaller pad when the generator had to shrink it: ExtractRFallbacks)
     }
 
     // Ink Raid generator: one Hardlight Raid district from a seed. The raid climbs the district from west to east:
@@ -49,13 +49,16 @@ namespace Hardlight.Gen
         // the numbers stay because the nav (HlTune.NavClear, NavFoot) is sized for the 5 x 5, 7 to 8 cell walker and Bulwark (NavRules), and Clear is also a
         // generation input (glass at PodY + Clear), so changing it moves every district hash.
         public const int Clear = 11, Foot = 2, MaxDrop = 6;
-        public const int ExtractR = 30;              // the extraction zone's full radius: 30 m of clear floor around the point (GDD-D103, kr0 2026-11-12; was 16, 12 until 2026-11-11)
+        public const int ExtractR = 45;              // the extraction zone's full radius: 45 m of clear floor around the point (GDD-D109, kr0 2026-11-14 "even bigger diameter"; 30 from 2026-11-12, 16 and 12 before). Equals HlTune.ZoneRadius (a test)
+        public static readonly int[] ExtractRFallbacks = { 45, 40, 30 };   // EX-7: the pad takes the first of these whose 2R + 4 m square clears the plaza's cover; with none it still takes the last
+        public const int PadMargin = 2;              // the pad's reserve rectangle reaches this far past its 2R + 4 m square
         public const int TerminalPadR = 5;           // GDD-D103: the zone grows out of the uplink terminal, so no ring is painted; a 5 m ring marks the terminal's pad
 
-        public static RaidLevel Generate(int seed, int v = 1)
+        /// <param name="radii">The pad radii to try, largest first (default ExtractRFallbacks); the first whose square fits the podium and clears the plaza's cover is taken.</param>
+        public static RaidLevel Generate(int seed, int v = 1, int[] radii = null)
         {
             if (v < 1) throw new ArgumentException("voxels per metre must be 1 or more");
-            var b = new B(seed, v);
+            var b = new B(seed, v) { Radii = radii ?? ExtractRFallbacks };
             b.Build();
             b.G.MarkAllDirty();
             return b.Lv;
@@ -63,7 +66,7 @@ namespace Hardlight.Gen
 
         sealed class B
         {
-            public readonly VoxelGrid G; public readonly RaidLevel Lv = new RaidLevel();
+            public readonly VoxelGrid G; public readonly RaidLevel Lv = new RaidLevel(); public int[] Radii;
             readonly int v; Rng R;   // never readonly: Rng is a mutable struct
             readonly List<int[]> reserved = new List<int[]>();
 
@@ -259,6 +262,7 @@ namespace Hardlight.Gen
                 Box(hx - 6, PodY + 7, pc, 12, 5, 1, Ink.Holo);
                 AddMark(MarkKind.Uplink, hx, PodY + 1, pc);
                 AddMark(MarkKind.Turret, plX + 2, PodY, plZ + 2); AddMark(MarkKind.Turret, plX + plW - 3, PodY, plZ + plD - 3);
+                var cover = new List<int[]>();   // the plaza's cover boxes (x, z, w, d: with the tree crown), so the pad can keep clear of them
                 // Cover in the plaza: a few waist-high planters and barriers either side of the approach, the fight happens here.
                 // Few and apart: the boss charges across this floor.
                 for (int i = 0; i < 4; i++)
@@ -268,22 +272,35 @@ namespace Hardlight.Gen
                         int cx = plX + 10 + 17 * i + Range(0, 4), cz = pc + side * Range(16, 30); bool big = Pct(40);
                         if (Math.Abs(cx - hx) < 14 && Math.Abs(cz - pc) < 14) continue;
                         Box(cx, PodY, cz, big ? 6 : 5, big ? 5 : 3, big ? 3 : 5, big ? Ink.Stone : Ink.Garden);
+                        cover.Add(new[] { cx, cz, 6, 6 });
                         if (!big && Pct(60)) Ball(cx + 2, PodY + 6, cz + 2, 3, Ink.Tree);
                     }
 
+                // The extraction pad goes down BEFORE the vault (GDD-D109: its 94 m reserve overlaps the vault tower's x range, so the vault moves off it in z).
+                int exR = Radii[Radii.Length - 1];
+                foreach (int tryR in Radii)
+                {
+                    int tS = 2 * tryR + 4, tZ = insertSt == streets[0] ? D - tS - 6 : 6, tX = L - tS - 4; bool clear = tX - PadMargin >= podX && tZ - PadMargin >= 0 && tZ + tS + PadMargin <= D;
+                    foreach (var cv in cover) if (Overlaps(new[] { tX - PadMargin, tZ - PadMargin, tS + 2 * PadMargin, tS + 2 * PadMargin }, cv[0], cv[1], cv[2], cv[3])) { clear = false; break; }
+                    if (clear) { exR = tryR; break; }
+                }
+                Lv.ExtractR = exR;
+                int pS = 2 * exR + 4, padZ = insertSt == streets[0] ? D - pS - 6 : 6, padX = L - pS - 4;
                 int vS = 36, vx = plX + plW, vH = Range(60, 85), vz = Math.Max(0, Math.Min(D - vS, pc - vS / 2));
+                if (vx < padX + pS + PadMargin && vx + vS > padX - PadMargin && vz < padZ + pS + PadMargin && vz + vS > padZ - PadMargin)   // the tower would stand on the pad: slide it along z to the pad's edge nearer the plaza street
+                    vz = padZ < D / 2 ? padZ + pS + PadMargin : padZ - PadMargin - vS;
+                int vc = vz + vS / 2;                                           // the vault door's z
                 Box(vx, PodY, vz, vS, vH - PodY, vS, Ink.Cream);
                 for (int y = PodY + 8; y < vH - 2; y += 8) Box(vx - 1, y, vz - 1, vS + 2, 1, vS + 2, Ink.Indigo);   // ink bands
                 Box(vx + 8, vH, vz + 8, vS - 16, 3, vS - 16, Ink.Stone);
                 Box(vx + vS / 2 - 1, vH + 3, vz + vS / 2 - 1, 2, Math.Min(8, H - vH - 4), 2, Ink.Rail);          // mast
-                Box(vx, PodY, pc - 6, 1, 14, 12, Ink.Vault);
-                Box(vx - 1, PodY + 4, pc + 7, 1, 1, 1, Ink.NeonCyan);                                            // biometric scanner
-                AddMark(MarkKind.Vault, vx - 1, PodY, pc);
+                Box(vx, PodY, vc - 6, 1, 14, 12, Ink.Vault);
+                Box(vx - 1, PodY + 4, vc + 7, 1, 1, 1, Ink.NeonCyan);                                            // biometric scanner
+                AddMark(MarkKind.Vault, vx - 1, PodY, vc);
                 reserved.Add(new[] { vx, vz, vS, vS });
 
-                // The extraction point (GDD-D101, D103): a 2 x ExtractR + 4 m reserve (64 m; was the 36 m helipad) keeps the whole zone's floor clear;
+                // The extraction point (GDD-D101, D103, D109): a 2 x R + 4 m reserve (94 m for the 45 m zone; was 64 m, and the 36 m helipad) keeps the whole zone's floor clear;
                 // the uplink terminal stands on its centre (drawn by the view, no voxels), with a TerminalPadR ring painted round its foot (plain look).
-                int pS = 2 * ExtractR + 4, padZ = insertSt == streets[0] ? D - pS - 6 : 6, padX = L - pS - 4;
                 int ecx = padX + pS / 2, ecz = padZ + pS / 2, rIn = (2 * TerminalPadR - 1) * (2 * TerminalPadR - 1), rOut = (2 * TerminalPadR + 1) * (2 * TerminalPadR + 1);
                 for (int x = padX; x < padX + pS; x++)
                     for (int z = padZ; z < padZ + pS; z++)
@@ -296,7 +313,7 @@ namespace Hardlight.Gen
                 reserved.Add(new[] { padX - 2, padZ - 2, pS + 4, pS + 4 });
                 // A walkway from the plaza, past the vault's west face, along to the pad, kept clear of towers.
                 int wz0 = Math.Min(pc, padZ), wz1 = Math.Max(pc, padZ + pS);
-                reserved.Add(new[] { vx - St, wz0, St, wz1 - wz0 }); reserved.Add(new[] { vx - St, padZ, padX - vx + St, pS });
+                reserved.Add(new[] { vx - St, wz0, St, wz1 - wz0 }); reserved.Add(new[] { vx - St, padZ, Math.Max(0, padX - vx + St), pS });
 
                 // Podium towers on the rows, with 20 m walkways between them, rooftop gardens and glass skywalks.
                 byte[] towerWalls = { Ink.Stone, Ink.Cream, Ink.Indigo, Ink.Glass };

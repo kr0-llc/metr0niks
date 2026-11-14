@@ -56,11 +56,14 @@ namespace Hardlight.Sim
                 switch (Phase)
                 {
                     case ExtractPhase.Waves: case ExtractPhase.Approach: return 0f;
-                    case ExtractPhase.Boss: return HlTune.ZoneRadius * ZoneGrowth;
-                    default: return HlTune.ZoneRadius;
+                    case ExtractPhase.Boss: return ZoneFull * ZoneGrowth;
+                    default: return ZoneFull;
                 }
             }
         }
+
+        /// <summary>The zone's full radius for this district: HlTune.ZoneRadius, or the generator's smaller pad when the fallback had to shrink it (RaidGen; never on seeds checked).</summary>
+        public float ZoneFull => Math.Min(HlTune.ZoneRadius, Level.ExtractR);
 
         /// <summary>How far the zone has grown, 0 to 1: the activation tick is 0, ZoneGrowTime after it is 1.</summary>
         public float ZoneGrowth => Phase < ExtractPhase.Boss ? 0f : Phase > ExtractPhase.Boss ? 1f : Math.Min(1f, (Tick - PhaseTick) * FixedClock.Dt / HlTune.ZoneGrowTime);
@@ -107,7 +110,7 @@ namespace Hardlight.Sim
                 else { Forward(a.Aim, out float fx, out float fz); ux = -fx; uz = -fz; }
             }
             float ix = ExtractX + ux * HlRoster.LandFromNode, iz = ExtractZ + uz * HlRoster.LandFromNode;
-            float zin = HlTune.ZoneRadius - r, zin2 = zin * zin, near2 = HlRoster.LandNodeClear * HlRoster.LandNodeClear, clear2 = HlRoster.LandMechClear * HlRoster.LandMechClear;
+            float zin = ZoneFull - r, zin2 = zin * zin, near2 = HlRoster.LandNodeClear * HlRoster.LandNodeClear, clear2 = HlRoster.LandMechClear * HlRoster.LandMechClear;
             int best = -1, loose = -1; float bd = float.MaxValue, ld = float.MaxValue;
             for (int n = 0; n < Nav.Count; n++)
             {
@@ -142,7 +145,7 @@ namespace Hardlight.Sim
                 updateActivation(dt, inputs);
                 if (Phase == ExtractPhase.Approach) approachTrickle(dt);
             }
-            else if (Phase == ExtractPhase.Boss && Tick - PhaseTick == Ticks(HlTune.ZoneGrowTime)) Emit(HlEv.ZoneGrown, 0, 0, ExtractX, ExtractY, ExtractZ, HlTune.ZoneRadius);
+            else if (Phase == ExtractPhase.Boss && Tick - PhaseTick == Ticks(HlTune.ZoneGrowTime)) Emit(HlEv.ZoneGrown, 0, 0, ExtractX, ExtractY, ExtractZ, ZoneFull);
             else if (Phase == ExtractPhase.Charge && Tick > PhaseTick) updateCharge(dt);
         }
 
@@ -155,7 +158,7 @@ namespace Hardlight.Sim
             podAt.Clear();
             Phase = ExtractPhase.Approach; PhaseTick = Tick;
             foreach (var q in Mechs) q.ActivateT = 0;
-            Emit(HlEv.ExtractOpen, 0, 0, ExtractX, ExtractY, ExtractZ, HlTune.ZoneRadius);
+            Emit(HlEv.ExtractOpen, 0, 0, ExtractX, ExtractY, ExtractZ, ZoneFull);
             scrapTrail();
         }
 
