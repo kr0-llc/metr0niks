@@ -29,3 +29,33 @@ Read cold against BOARD.md plan item 5 and the juicer's Feedback map, `hardlight
 
 ## Verdict
 Changes requested (round 1 of 3). Must-fix 1 and 2, then should-fix 3, 4 and 6; the rest can ride with the merge. The hit-stop design is correct and local; no determinism risk found.
+
+---
+
+# Round 2 (juice e1c3f25e, diff `97b16ee6..juice`)
+
+Read the diff, `HardlightThrowFeelTests`, the merged view round 2 (HeldWorld), and captures `01-hold-close`, `01-hold-side-30m`, `02-ring-unlocked-day-40m`, `05-impact-f3`, `05-impact-f10` plus the gait anchor sheets. No `Sim/` or `Core/` change; views read `raid.Enemies`, `raid.Lobs`, `raid.FloorAt` (all sim state, no clock beyond the existing `Time.unscaledTime` local gate). Unity not run.
+
+## Round 1 items
+- **Must-fix 1 (landing gate): closed.** `Land` has no gate; only the cue's 50 ms `Gap` gates the repeated boom. Test: two `LobImpact` in one tick, both land (2 landings, 4 waves), the pilot's hold survives.
+- **Must-fix 2 (pink rings): closed in code, thin in the capture.** `UnlockedRed = GovFlash ff3c1e` (hue about 8), `LockedRed (1, .28, .24)` (about 3.5): gaps to 335 are 33 and 28.5 degrees, tested at 1, 0.85, 0.5 brightness plus `IsGovernmentRed`. In `02-ring-unlocked-day-40m` the rings read red-salmon, no longer the laser's pink, but thin and low saturation after blending over the grey ground; next to the hot-pink laser they are tellable, not bold. Unlocked and locked now differ by width and alpha only (hue test only for hue): fine, but the unlocked ring at 40 m should be a touch thicker or brighter.
+- **3 (trauma): closed.** `HitTrauma` 0.2, `MaxTrauma` 0.5, test sums cue plus hit.
+- **4 (execution order): closed.** `ActorViews` loses the attribute; `HeldFollow` (order 100, own component, added once by `Init`, test) calls `FollowHeld` in LateUpdate.
+- **5 (lob binding): closed.** Nearest lob of the same boss within 12 m; the test makes two lobs with one aim, lands the first, and checks the survivor kept its age and position.
+- **6 (rings): partly.** Rings now follow the ground (12 samples of `FloorAt` on the outer ring, interpolated to 48 points, scaled by radius; resampled only when the aim moves 0.5 m; no per-frame allocation, wave buffers are pooled) and the impact waves are queue 3500. `05-impact-f3` shows no ring at all (dust and flash only); `05-impact-f10` shows the pale ring ring around the dust. So the landing's size is legible only after about 10 frames. Inner rings (3 m) use the outer ring's samples scaled, an approximation on a ledge between 3 and 7 m: acceptable.
+- **7 (reduced effects): partly.** The lock flare is gated. The impact's `RedFlare` and the `Kill` shards (line about 448) still emit in full, and the test checks `Count()` arithmetic, not the emitters. Gate the impact `RedFlare` with `FeelSettings.Reduced`.
+- **8 (F1 primitive): closed** by a test (no anchor, no exception, drone stays at its sim position).
+- **9 (boot cost): handled by design.** Six clips are lazy (`IsLazy: s >= Sfx.GrabServo`, ids still at the end), built one a frame in `HlAudio.Update` after `Init`, or at once in `ClipFor` if needed earlier, each from its own seed (`0x7A5C0DE0 ^ id x golden`), so build order cannot change a sound (test builds `LobBoom` twice and compares). Risks: (a) one clip a frame is still a hitch of the clip's build time (`LobBoom` is 1.3 s of grains) in the first 6 frames after Init, which is during title or boot, not a raid, so fine if Init is at boot; confirm `bootToTitleS` anyway (the test only logs ms, asserts nothing). (b) A first use before its turn builds synchronously in the audio call: a one-off hitch if the first throw happens within 6 frames of boot, which cannot happen. (c) `BuildLazy` saves and restores the shared static `seed`; main thread only, fine. (d) Clip bank overrides still win.
+- **Nit (30 m hold capture): not closed.** `01-hold-side-30m.png` shows the player's mech in the foreground and no readable held drone from 30 m; the claim "reads from the 30 m side" has no capture. `01-hold-close` does show it, at the palm, big, beside the head, in front of the shield plate.
+
+## New problems
+1. **ZTest Always on the impact waves draws through walls and the boss.** `waveMat.SetInt("unity_GUIZTestMode", Always)` (Sprites/Default reads it): the two rings (ink and cream, 7 m) paint over a building, the boss or the pilot's own mech for 0.45 s and show a landing that is behind cover. It is view-only and local, so no determinism issue, but it violates the ink look's depth reading and fights the 6 px ActorLayer exemption. The queue 3500 already fixes the dust order if the dust does not write depth; drop `Always` (or use `LessEqual` with a small depth offset) and re-capture `05-impact-f3` to show the ring.
+2. **Held drone drawn 1.9x** (`HeldScaleAt`, eased with `HeldBlend`): identical on both machines (pure in grip age from `EState` and `T`; `EnemyView` resets scale on release and on pool reset, tested). In `01-hold-close` it reads and does not clip the head; it overlaps the shoulder and shield plate a little (rotors behind the plate), acceptable. Cost: a 5.7 m drone with a 3 m collision radius, so a shot that grazes the visible drone misses and a shot through the gap hits. Is the held drone targetable? If yes, say so in the TDD row; if not, ignore.
+3. **Aim for the juicer-side `Sim/`-free promise:** `raid.FloorAt` is called from a view (12 per resample). It is read-only today; add one line to the `hardlight-tdd.md` row that views may call it only as a pure read.
+4. `TheUnlockedAndLockedRingColours...` has one vacuous assert (`|| k < 0.6f`); the real checks are the hue ones. Tidy.
+
+## Merge notes
+HeldWorld is merged (b52a27d6); `ThrowFeel.HandWorld` should use it (not re-verified line by line). Take view's rig files unchanged.
+
+## Verdict
+**Approved to merge (round 2 of 3), with one should-fix first:** new problem 1 (ZTest Always) and the impact `RedFlare` under reduced effects; re-capture `05-impact-f3` and a 30 m hold shot on the next pass. Must-fix 1 and 2 are closed; no determinism risk found, hit-stop stays local.
