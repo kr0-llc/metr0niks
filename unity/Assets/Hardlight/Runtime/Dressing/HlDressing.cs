@@ -398,6 +398,13 @@ namespace Hardlight.Runtime.Dressing
         // Read-only views for the neon spill (Cyberpunk lighting round 1, HlNeonSpill): a sign's outward normal and the neon-pool lights.
         public static Vector3 Outward(int dir) => new Vector3(DX[dir], 0, DZ[dir]);
         public IReadOnlyList<Light> PoolLights => lights;
+        /// Day to night (HlNeonSpill.SetBlend): the signs' glow as a share of their night glow (neon intensity 2.4) and the halo's intensity
+        /// share (0.55), driven from the blend; the materials are shared, so one write dims every sign. No-op before the materials exist.
+        public void SetSignLevel(float glow, float halo)
+        {
+            if (neonMat != null) neonMat.SetFloat("_Intensity", 2.4f * Mathf.Clamp01(glow));
+            if (haloMat != null) haloMat.SetFloat("_Intensity", 0.55f * Mathf.Clamp01(halo));
+        }
         // Build again on the same district and seed (the look A/B flips a switch Place and the views read).
         // The chunks that already broke or landed stay bare: the dressing of a fallen chunk is not brought back.
         public void Rebuild()
@@ -439,6 +446,7 @@ namespace Hardlight.Runtime.Dressing
                 go.transform.SetParent(transform, false);
                 go.transform.position = it.Pos + new Vector3(DX[it.Dir], 0, DZ[it.Dir]) * 3f;
                 var l = go.AddComponent<Light>(); l.type = LightType.Point; l.color = it.Colour; l.range = 20f; l.intensity = 2.4f; l.shadows = LightShadows.None;
+                l.enabled = false;   // day to night: HlNeonSpill switches the nearest few on as the blend brings them in (none in day)
                 lights.Add(l); lightChunks.Add(it.Chunk);
             }
             // the neon spill lights (SpillLayer only) colour every dressing piece, the Tripo props (AC units, dumpsters) and bridges too;

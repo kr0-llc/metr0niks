@@ -22,13 +22,13 @@ namespace Hardlight.Tests
             => new HlDressing.Item { Kind = k, Pos = p, Colour = c, Chunk = chunk, Dir = dir, Size = new Vector3(1.7f, 6f, 0.4f) };
 
         [Test]
-        public void Spill_IsAPoolOf16OnTheSpillLayerOnly()
+        public void Spill_IsAPoolOf12OnTheSpillLayerOnly()
         {
             var go = new GameObject("spill"); var s = go.AddComponent<HlNeonSpill>();
             try
             {
                 s.Init(() => null, () => null);
-                Assert.That(s.Lights.Count, Is.EqualTo(HlNeonSpill.MaxLights)); Assert.That(HlNeonSpill.MaxLights, Is.LessThanOrEqualTo(16));
+                Assert.That(s.Lights.Count, Is.EqualTo(HlNeonSpill.MaxLights)); Assert.That(HlNeonSpill.MaxLights, Is.LessThanOrEqualTo(12));
                 foreach (var l in s.Lights)
                 {
                     Assert.That(l.range, Is.InRange(HlNeonSpill.RangeMin, HlNeonSpill.RangeMax));
@@ -57,9 +57,9 @@ namespace Hardlight.Tests
                     items.Add(new HlDressing.Item { Kind = HlDressing.Kind.Crate, Pos = new Vector3(i * 5f + 1f, 0f, 0f), Chunk = 100 + i });   // not a sign
                 }
                 int n = s.Pick(items, ch => ch == 101, Vector3.zero);   // the second sign's chunk fell
-                Assert.That(n, Is.EqualTo(16)); Assert.That(s.LightsLit, Is.EqualTo(16));
-                var want = new List<int>(); for (int i = 0; i < 40 && want.Count < 16; i++) if (i != 1) want.Add(i);   // nearest 16 standing signs
-                for (int k = 0; k < 16; k++)
+                Assert.That(n, Is.EqualTo(12)); Assert.That(s.LightsLit, Is.EqualTo(12));
+                var want = new List<int>(); for (int i = 0; i < 40 && want.Count < 12; i++) if (i != 1) want.Add(i);   // nearest 12 standing signs
+                for (int k = 0; k < 12; k++)
                 {
                     var it = items[want[k] * 2];
                     Assert.That(s.Lights[k].color, Is.EqualTo(HlNeonMath.SpillColour(it.Colour)), "sign colour (crew pink tinted magenta)");
@@ -193,7 +193,7 @@ namespace Hardlight.Tests
                 Assert.That(s.Lights[0].range, Is.EqualTo(10f)); Assert.That(s.Lights[0].intensity, Is.EqualTo(3f));
                 Assert.That(s.Lights[1].range, Is.EqualTo(8f)); Assert.That(s.Lights[1].intensity, Is.EqualTo(2f));
                 foreach (var l in s.Lights) Assert.That(l.range, Is.InRange(HlNeonSpill.RangeMin, HlNeonSpill.RangeMax));
-                Assert.That(s.Lights.Count, Is.EqualTo(16), "the 16-light cap holds");
+                Assert.That(s.Lights.Count, Is.EqualTo(12), "the 12-light cap holds");
             }
             finally { Object.DestroyImmediate(go); }
         }
@@ -243,6 +243,7 @@ namespace Hardlight.Tests
             var go = new GameObject("look"); var look = go.AddComponent<HlLook>();
             try
             {
+                LookProfile.SetNight(NightMode.On);   // t = 1
                 look.ApplyProfile();
                 var st = HlNeonPost.ReadForTests(vol);
                 Assert.That(st.Neon, Is.True, "neon bloom");
@@ -251,7 +252,8 @@ namespace Hardlight.Tests
                 Assert.That(st.Saturation, Is.EqualTo(0f), "the base desaturation is in the ink pass");
                 Assert.That(st.HasLut, Is.True); Assert.That(st.LutContribution, Is.EqualTo(0.5f));
                 Assert.That(st.LutWidth, Is.EqualTo(1024)); Assert.That(st.LutHeight, Is.EqualTo(32));
-                Assert.That(Shader.GetGlobalVector("_HlNeon").x, Is.EqualTo(1f));
+                var nv = Shader.GetGlobalVector("_HlNeon");
+                Assert.That(nv.x, Is.EqualTo(1f)); Assert.That(nv.y, Is.EqualTo(HlNeonMath.NeonBaseSat).Within(1e-6f)); Assert.That(nv.z, Is.EqualTo(1f));
 
                 look.InkGradeHook = () => { };
                 look.Subscribe();
@@ -260,15 +262,19 @@ namespace Hardlight.Tests
                 Assert.That(st.Threshold, Is.EqualTo(1.0f)); Assert.That(st.Intensity, Is.EqualTo(0.7f)); Assert.That(st.Scatter, Is.EqualTo(0.55f));
                 Assert.That(st.Tint, Is.EqualTo(inkTint), "neon off: InkGrade's bloom back");
                 Assert.That(st.Saturation, Is.EqualTo(HlLook.Night.Saturation), "the Volume's -18 back");
-                Assert.That(st.HasLut, Is.False, "no ColorLookup");
-                Assert.That(Shader.GetGlobalVector("_HlNeon").x, Is.EqualTo(0f));
+                Assert.That(st.HasLut, Is.False, "the LUT is inactive");
+                nv = Shader.GetGlobalVector("_HlNeon");
+                Assert.That(nv.x, Is.EqualTo(0f)); Assert.That(nv.y, Is.EqualTo(1f)); Assert.That(nv.z, Is.EqualTo(0f));
 
                 LookProfile.Set("neon", true);
                 Assert.That(HlNeonPost.ReadForTests(vol).HasLut, Is.True);
-                LookProfile.Set("night", false);
-                Assert.That(HlNeonPost.ReadForTests(vol).HasLut, Is.False, "neon runs only under night");
-                Assert.That(Shader.GetGlobalVector("_HlNeon").x, Is.EqualTo(0f));
-                LookProfile.Set("night", true);
+                LookProfile.SetNight(NightMode.Off);
+                st = HlNeonPost.ReadForTests(vol);
+                Assert.That(st.HasLut, Is.False, "day: no LUT");
+                Assert.That(st.Threshold, Is.EqualTo(1.0f)); Assert.That(st.Intensity, Is.EqualTo(0.7f)); Assert.That(st.Scatter, Is.EqualTo(0.55f)); Assert.That(st.Tint, Is.EqualTo(inkTint), "no bloom residue from the night");
+                Assert.That(st.Saturation, Is.EqualTo(0f), "no saturation residue");
+                Assert.That(Shader.GetGlobalVector("_HlNeon"), Is.EqualTo(new Vector4(0f, 1f, 0f, 0f)));
+                LookProfile.SetNight(NightMode.On);
 
                 // what OnDestroy does (it does not run in EditMode): the shared profile is clean
                 look.NeonPost.ReleaseForTests(vol);

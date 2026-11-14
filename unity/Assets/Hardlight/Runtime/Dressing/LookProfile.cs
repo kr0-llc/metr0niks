@@ -1,20 +1,31 @@
 using System;
+using System.Globalization;
 
 namespace Hardlight.Runtime.Dressing
 {
-    // The look A/B (BOARD.md, District ambience and State skins; Cyberpunk lighting round 1 added neon): six switches, each on by default (the new look). A dev command
-    // (`look old|new`, `look <switch> on|off`) flips them at runtime so old and new can be compared at the same camera. View only;
-    // nothing here is a rule. Dressing reads Decals, SignRule and Kinds at Build; HlLook (tech-artist) reads Night, StateSkin and Neon.
+    /// `look night`: Auto follows the sim's day-to-night blend (Raid.NightBlend; the default, so a raid starts in day), On is blend 1,
+    /// Off is blend 0, Fixed holds LookProfile.FixedBlend (`look night 0.25`, for captures).
+    public enum NightMode { Auto, On, Off, Fixed }
+
+    // The look A/B (BOARD.md, District ambience and State skins; Cyberpunk lighting round 1 added neon; Juggernaut plan item 7 made night a
+    // blend and item 8 added rain): seven switches. A dev command (`look old|new`, `look <switch> on|off`, `look night auto|on|off|<0..1>`,
+    // `look quality low|high`) flips them at runtime so old and new can be compared at the same camera. View only; nothing here is a rule.
+    // Dressing reads Decals, SignRule and Kinds at Build; HlLook (tech-artist) reads Night, StateSkin, Neon, Rain and Quality.
     public static class LookProfile
     {
-        public static readonly string[] Names = { "night", "decals", "signrule", "stateskin", "kinds", "neon" };
+        public static readonly string[] Names = { "night", "decals", "signrule", "stateskin", "kinds", "neon", "rain" };
 
-        public static bool Night = true;        // the night-rain profile (HlLook)
+        public static NightMode NightSwitch = NightMode.Auto;   // the day-to-night blend (HlLook, HlDayNight): auto = the sim's blend, a raid starts in day
+        public static float FixedBlend;                          // the blend NightMode.Fixed holds
+        /// True unless `look night off`: the night look may show (the blend decides how much).
+        public static bool Night => NightSwitch != NightMode.Off;
         public static bool Decals = true;       // the quieter ground decals (HlDressing.Ground)
         public static bool SignRule = true;     // signs only over shutters and at corners (HlDressing)
         public static bool StateSkin = true;    // the State red grade on issued bodies (TripoKit)
         public static bool Kinds = true;        // five building kinds: one colour block, trim and roof prop each (HlDressing, BoardPalette)
-        public static bool Neon = true;         // the cyberpunk lighting (HlLook, under Night only): ink-pass grade, window runs, sign spill, haze, LUT
+        public static bool Neon = true;         // the cyberpunk lighting (HlLook): ink-pass grade, window runs, sign spill, haze, LUT, as the blend brings them in
+        public static bool Rain = false;        // ambient rain at night (HlWeather); off by default (kr0 2026-11-14), `look rain on` for it
+        public static bool LowQuality = false;  // `look quality low`: no spill lights, 4 pool lights, no LUT, no bloom, no rain (a look value, not an asset)
 
         // Raised after any switch changes, so the owners can rebuild (the dressing) or re-apply (HlLook.ApplyProfile).
         public static event Action Changed;
@@ -29,31 +40,60 @@ namespace Hardlight.Runtime.Dressing
                 case "stateskin": return StateSkin;
                 case "kinds": return Kinds;
                 case "neon": return Neon;
+                case "rain": return Rain;
                 default: throw new ArgumentException("no look switch " + name + " (" + string.Join(" ", Names) + ")");
             }
         }
 
-        // Raises Changed only when the switch actually changes (a repeated `look decals on` rebuilds nothing).
+        // Raises Changed only when the switch actually changes (a repeated `look decals on` rebuilds nothing). `night on` here means auto (the default).
         public static void Set(string name, bool on)
         {
+            if (Norm(name) == "night") { SetNight(on ? NightMode.Auto : NightMode.Off); return; }
             if (Get(name) == on) return;
             switch (Norm(name))
             {
-                case "night": Night = on; break;
                 case "decals": Decals = on; break;
                 case "signrule": SignRule = on; break;
                 case "stateskin": StateSkin = on; break;
                 case "kinds": Kinds = on; break;
                 case "neon": Neon = on; break;
+                case "rain": Rain = on; break;
             }
             Changed?.Invoke();
         }
 
-        // look old: all six off; look new: all six on
+        public static void SetNight(NightMode mode, float fixedBlend = 0f)
+        {
+            if (NightSwitch == mode && (mode != NightMode.Fixed || FixedBlend == fixedBlend)) return;
+            NightSwitch = mode; FixedBlend = mode == NightMode.Fixed ? fixedBlend : 0f;
+            Changed?.Invoke();
+        }
+
+        /// Parses the `look night` word: auto, on, off or a number 0..1 (a fixed blend).
+        public static void SetNight(string word)
+        {
+            switch ((word ?? "").ToLowerInvariant())
+            {
+                case "auto": SetNight(NightMode.Auto); return;
+                case "on": case "1": case "true": SetNight(NightMode.On); return;
+                case "off": case "0": case "false": SetNight(NightMode.Off); return;
+            }
+            if (float.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out float t) && t >= 0f && t <= 1f) { SetNight(NightMode.Fixed, t); return; }
+            throw new ArgumentException("look night auto|on|off|0..1");
+        }
+
+        public static void SetQuality(bool low)
+        {
+            if (LowQuality == low) return;
+            LowQuality = low; Changed?.Invoke();
+        }
+
+        // look old: night off, the rest off; look new: the defaults (night auto, the six on, rain off: `look rain on` is its own switch)
         public static void SetAll(bool on)
         {
-            bool any = Night != on || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on;
-            Night = Decals = SignRule = StateSkin = Kinds = Neon = on;
+            var mode = on ? NightMode.Auto : NightMode.Off;
+            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Rain || LowQuality;
+            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = on; Rain = false; LowQuality = false;
             if (any) Changed?.Invoke();
         }
 
@@ -62,7 +102,13 @@ namespace Hardlight.Runtime.Dressing
         public static string Describe()
         {
             var sb = new System.Text.StringBuilder("look");
-            foreach (var n in Names) sb.Append(' ').Append(n).Append(' ').Append(Get(n) ? "on" : "off");
+            foreach (var n in Names)
+            {
+                sb.Append(' ').Append(n).Append(' ');
+                if (n == "night") sb.Append(NightSwitch == NightMode.Fixed ? FixedBlend.ToString("0.##", CultureInfo.InvariantCulture) : NightSwitch.ToString().ToLowerInvariant());
+                else sb.Append(Get(n) ? "on" : "off");
+            }
+            sb.Append(" quality ").Append(LowQuality ? "low" : "high");
             return sb.ToString();
         }
     }

@@ -28,64 +28,52 @@ namespace Hardlight.Runtime.Feel
         }
     }
 
-    // The post-stack half of LookProfile.Neon on the raid's one Volume profile (InkVolumeFactory's runtime profile; HlRunner.InkGrade and
-    // HlLook find it with FindAnyObjectByType, so a second Volume would be ambiguous). On: bloom threshold 1.1, intensity 1.25, scatter 0.68,
-    // tint d8d0ff, no high-quality filtering, and a ColorLookup with the LUT at 0.5. Off: whatever bloom was there before (InkGrade's values;
-    // a snapshot taken whenever the bloom is not already the neon one, so an InkGrade re-run between is handled) and no ColorLookup.
-    // The Volume saturation is HlLook.ApplyProfile's (0 under neon; the ink pass desaturates instead).
+    // The post-stack half of the day-to-night look on the raid's one Volume profile (InkVolumeFactory's runtime profile; HlRunner.InkGrade and
+    // HlLook find it with FindAnyObjectByType, so a second Volume would be ambiguous). Day to night (tech-artist lights review 2026-11-14, section 3c):
+    // the bloom has two FIXED endpoints, the day one (InkGrade's: threshold 1.0, intensity 0.7, scatter 0.55, tint ffd1f3) and the neon one (1.1, 1.25,
+    // 0.68, d8d0ff, no high-quality filtering), and HlDayNight.Blend owns the values between: nothing is snapshotted or matched by exact value,
+    // so a mid-blend bloom can never be taken for "the original". The ColorLookup with the night LUT is added once (contribution 0, inactive) and only
+    // its contribution and `active` follow the blend, so no post pass appears or goes mid-game. The Volume saturation is HlLook's.
     public sealed class HlNeonPost
     {
         public const float BloomThreshold = 1.1f, BloomIntensity = 1.25f, BloomScatter = 0.68f;
         public static readonly Color BloomTint = HlPalette.Hex("d8d0ff");
+        /// InkGrade's bloom (HlRunner.InkGrade): the day endpoint.
+        public const float DayThreshold = 1.0f, DayIntensity = 0.7f, DayScatter = 0.55f;
+        public static readonly Color DayTint = new Color(1f, 0.82f, 0.95f);
+        /// The LUT is switched on (the pass runs) only above this contribution.
+        public const float LutActiveFrom = 0.005f;
 
-        struct Snap { public float Threshold, Intensity, Scatter; public Color Tint; public bool Hq; public bool OT, OI, OS, OTint, OHq; }
-        Snap saved; bool hasSaved; bool addedLut;
-        Texture2D lut;
+        bool addedLut; Texture2D lut;
         public Texture2D Lut => lut;
         public bool Applied { get; private set; }
 
         public static bool IsNeon(Bloom b) => b.threshold.overrideState && b.threshold.value == BloomThreshold && b.intensity.value == BloomIntensity
             && b.scatter.value == BloomScatter && b.tint.value == BloomTint && !b.highQualityFiltering.value;
 
-        public void Apply(VolumeProfile p, bool on)
+        /// Writes the bloom, LUT weight and saturation of a look (HlDayNight.Blend) onto the profile. bloomOn false switches the bloom off (quality low);
+        /// lutOn false keeps the LUT inactive. The Volume's saturation is the caller's (HlLook): pass it in.
+        public void Apply(VolumeProfile p, in HlLook.LookValues v, bool bloomOn, bool lutOn, float saturation)
         {
-            Applied = on;
+            Applied = v.LutWeight > LutActiveFrom && lutOn;
             if (p == null) return;
             if (p.TryGet(out Bloom b))
             {
-                if (on)
-                {
-                    if (!IsNeon(b))
-                    {
-                        saved = new Snap
-                        {
-                            Threshold = b.threshold.value, Intensity = b.intensity.value, Scatter = b.scatter.value, Tint = b.tint.value, Hq = b.highQualityFiltering.value,
-                            OT = b.threshold.overrideState, OI = b.intensity.overrideState, OS = b.scatter.overrideState, OTint = b.tint.overrideState, OHq = b.highQualityFiltering.overrideState,
-                        };
-                        hasSaved = true;
-                    }
-                    b.threshold.Override(BloomThreshold); b.intensity.Override(BloomIntensity); b.scatter.Override(BloomScatter);
-                    b.tint.Override(BloomTint); b.highQualityFiltering.Override(false);
-                }
-                else if (hasSaved && IsNeon(b)) Restore(b);
+                b.active = bloomOn;
+                b.threshold.Override(v.BloomThreshold); b.intensity.Override(v.BloomIntensity); b.scatter.Override(v.BloomScatter);
+                b.tint.Override(v.BloomTint); b.highQualityFiltering.Override(false);
             }
-            if (on)
-            {
-                if (lut == null) lut = HlLut.Build();
-                if (!p.TryGet(out ColorLookup cl)) { cl = p.Add<ColorLookup>(true); addedLut = true; }
-                cl.texture.Override(lut); cl.contribution.Override(HlNeonMath.LutContribution);
-            }
-            else RemoveLut(p);
+            if (p.TryGet(out ColorAdjustments ca)) ca.saturation.Override(saturation);
+            if (!p.TryGet(out ColorLookup cl)) { cl = p.Add<ColorLookup>(true); addedLut = true; cl.contribution.Override(0f); cl.active = false; }
+            if (lut == null) lut = HlLut.Build();
+            if (cl.texture.value != lut) cl.texture.Override(lut);
+            float w = lutOn ? v.LutWeight : 0f;
+            cl.contribution.Override(w);
+            cl.active = w > LutActiveFrom;
         }
 
-        void Restore(Bloom b)
-        {
-            b.threshold.value = saved.Threshold; b.threshold.overrideState = saved.OT;
-            b.intensity.value = saved.Intensity; b.intensity.overrideState = saved.OI;
-            b.scatter.value = saved.Scatter; b.scatter.overrideState = saved.OS;
-            b.tint.value = saved.Tint; b.tint.overrideState = saved.OTint;
-            b.highQualityFiltering.value = saved.Hq; b.highQualityFiltering.overrideState = saved.OHq;
-        }
+        /// The two fixed endpoints in one call (the tests' and the old A/B's shape): on = the neon night, off = the day.
+        public void Apply(VolumeProfile p, bool on) => Apply(p, on ? HlLook.Night : HlLook.Day, true, true, p != null && p.TryGet(out ColorAdjustments ca) ? ca.saturation.value : 0f);
 
         void RemoveLut(VolumeProfile p)
         {
@@ -94,10 +82,14 @@ namespace Hardlight.Runtime.Feel
             addedLut = false;
         }
 
-        /// HlLook.OnDestroy: the profile goes back to what it was (bloom, no ColorLookup) and the LUT texture is freed.
+        /// HlLook.OnDestroy: the profile goes back to the day bloom (InkGrade's), no ColorLookup, and the LUT texture is freed.
         public void Release(VolumeProfile p)
         {
-            if (p != null) { Apply(p, false); }
+            if (p != null)
+            {
+                if (p.TryGet(out Bloom b)) { b.active = true; b.threshold.Override(DayThreshold); b.intensity.Override(DayIntensity); b.scatter.Override(DayScatter); b.tint.Override(DayTint); b.highQualityFiltering.Override(false); }
+                RemoveLut(p);
+            }
             if (lut != null) { Kill(lut); lut = null; }
             Applied = false;
         }
@@ -128,7 +120,7 @@ namespace Hardlight.Runtime.Feel
             var p = go.GetComponent<Volume>().sharedProfile;
             if (p.TryGet(out Bloom b)) { st.Threshold = b.threshold.value; st.Intensity = b.intensity.value; st.Scatter = b.scatter.value; st.Tint = b.tint.value; st.Hq = b.highQualityFiltering.value; st.Neon = IsNeon(b); }
             if (p.TryGet(out ColorAdjustments ca)) st.Saturation = ca.saturation.value;
-            if (p.TryGet(out ColorLookup cl)) { st.HasLut = true; st.LutContribution = cl.contribution.value; if (cl.texture.value != null) { st.LutWidth = cl.texture.value.width; st.LutHeight = cl.texture.value.height; } }
+            if (p.TryGet(out ColorLookup cl) && cl.active) { st.HasLut = true; st.LutContribution = cl.contribution.value; if (cl.texture.value != null) { st.LutWidth = cl.texture.value.width; st.LutHeight = cl.texture.value.height; } }
             return st;
         }
 

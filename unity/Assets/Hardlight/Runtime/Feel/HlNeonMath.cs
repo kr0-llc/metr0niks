@@ -119,6 +119,26 @@ namespace Hardlight.Runtime.Feel
             return new Color(c.x * e, c.y * e, c.z * e, 1f);
         }
 
+        /// Day to night: the room's own switch-on hash in [0, 1] (bits 16 to 23 of the room hash, which nothing else reads), or -1 for a dark cell.
+        /// Room k lights when HlDayNight.RoomOn(window schedule, this) says so; HlInkLit's HlWindow mirrors it. A function of the seed, the row and the
+        /// cell only, so every co-op machine lights the same rooms at the same blend.
+        public static float RoomStagger(uint seed, int row, int cell)
+        {
+            if (!Run(seed, row, cell, out uint h, out int pos)) return -1f;
+            uint hr; unchecked { hr = Pcg(h ^ ((uint)pos * 0x9E3779B9u)); }
+            return ((hr >> 16) & 255u) / 255f;
+        }
+
+        /// The room's glow at window schedule w (HlDayNight.Windows): WindowGlow scaled by its share lit; black while it is not its turn.
+        public static Color WindowGlowAt(uint seed, int row, int cell, float w)
+        {
+            float r = RoomStagger(seed, row, cell);
+            if (r < 0f) return Color.black;
+            float k = HlDayNight.RoomOn(w, r);
+            var g = WindowGlow(seed, row, cell);
+            return new Color(g.r * k, g.g * k, g.b * k, 1f);
+        }
+
         public static float WindowFade(float distance) => Clamp01((WinFadeEnd - distance) / WinFadeSpan);
 
         /// Polish (review round 2 note): far rooms thin out by count, not by emission: a lit room shows at this distance when its room hash
@@ -132,6 +152,10 @@ namespace Hardlight.Runtime.Feel
 
         /// The shader's fog offset for the windows: 1 / max(fog intensity, 0.5).
         public static float FogKeep(float fogIntensity) => 1f / Math.Max(fogIntensity, 0.5f);
+
+        /// The shader's fog compensation at window schedule x: FogKeep eased in over the first 1/8 of the schedule (`lerp(1, keep, saturate(x * 8))`),
+        /// so the day cells do not jump when the window schedule leaves 0.
+        public static float FogKeepAt(float fogIntensity, float x) => Lerp(1f, FogKeep(fogIntensity), Clamp01(x * 8f));
 
         // ---- spill on a wall (HlInkLit.shader, the additional-light loop; HlNeonSpill.SpillColour)
         /// Round 2 (review must-fix 2: pink spill on warm brick read government red): a spill light (layer exactly SpillLayer) shades with the

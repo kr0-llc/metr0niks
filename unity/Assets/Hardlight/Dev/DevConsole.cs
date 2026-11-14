@@ -159,7 +159,7 @@ namespace Hardlight.Dev
             Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }));
             Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", NetPolicy.Off, a => Tp(a));
             Add("cam", "chase|far|shoulder|topdown", "switch the camera view", NetPolicy.Any, a => Cam(Arg(a, 1)));
-            Add("look", "old|new|<switch> on|off", "A/B the district look: old or new flips all six switches (night decals signrule stateskin kinds neon), or flip one; no args shows them", NetPolicy.Any, a => Look(a), false);
+            Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|quality low|high", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain; night is auto (the raid's day-to-night blend, a raid starts in day), on (1), off (0) or a fixed 0..1; quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
             Add("netsight", "open|close", "open or close the Netsight map", NetPolicy.Any, a => Netsight(Arg(a, 1)));
             Add("hud", "on|off", "show or hide the HUD", NetPolicy.Any, a => Hud(OnOff(a, 1)));
             Add("screenshot", "[name]", "save a PNG to the -hlshots folder (default Temp/shots)", NetPolicy.Any, a => Shot(a.Length > 1 ? a[1] : null), false);
@@ -633,9 +633,16 @@ namespace Hardlight.Dev
             {
                 if (w == "old") Hardlight.Runtime.Dressing.LookProfile.SetAll(false);
                 else if (w == "new") Hardlight.Runtime.Dressing.LookProfile.SetAll(true);
+                else if (w == "night") Hardlight.Runtime.Dressing.LookProfile.SetNight(Arg(a, 2));
+                else if (w == "quality")
+                {
+                    string q = Arg(a, 2).ToLowerInvariant();
+                    if (q != "low" && q != "high") throw new ArgumentException("look quality low|high");
+                    Hardlight.Runtime.Dressing.LookProfile.SetQuality(q == "low");
+                }
                 else Hardlight.Runtime.Dressing.LookProfile.Set(w, OnOff(a, 2));
             }
-            catch (ArgumentException) { throw new Exception("look old|new|" + string.Join("|", Hardlight.Runtime.Dressing.LookProfile.Names) + " on|off"); }
+            catch (ArgumentException) { throw new Exception("look old|new|night auto|on|off|0..1|quality low|high|" + string.Join("|", Hardlight.Runtime.Dressing.LookProfile.Names) + " on|off"); }
             // the dressing reads decals, signrule and kinds at build; night and stateskin are HlLook's and TripoKit's (they re-apply on Changed)
             var wn = w.Replace("-", "").Replace("_", ""); if (w == "old" || w == "new" || wn == "decals" || wn == "signrule" || wn == "kinds") Ctx.Run?.FeelLayer?.Dressing?.Rebuild();
             return Hardlight.Runtime.Dressing.LookProfile.Describe();

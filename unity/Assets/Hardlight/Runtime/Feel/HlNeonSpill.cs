@@ -13,11 +13,14 @@ namespace Hardlight.Runtime.Feel
     // as ink bands. Each light carries only HlLook.SpillLayer, so it lights district and dressing renderers (which carry that bit) and never
     // an enemy or a mech (they keep Default only). The dressing's own 18 neon-pool lights stay on Default and untouched (plan item 6), so
     // neon on is a pure add. A crew-pink sign's spill is tinted magenta (HlNeonMath.SpillColour) and HlInkLit shades a spill pool with the
-    // wall's chroma cut to 0.3, so pink on warm brick never reads government red. Owned by HlLook; on only under LookProfile.Night and Neon.
+    // wall's chroma cut to 0.3, so pink on warm brick never reads government red. Owned by HlLook; its level follows the day-to-night blend
+    // (HlDayNight.Spill: none before 0.5, full at 1) and the Neon switch. Day to night (lights review 2026-11-14): the pool is 12, a light keeps its
+    // sign while that sign stays among the nearest, and a light that must move fades out, moves and fades in (no 0.5 s teleport). The dressing's
+    // own 18 neon-pool lights are driven here too: none in day, the PoolNear (6) nearest ahead of the camera at night (quality low: 4), faded the same way.
     // Camera-local: which signs get a light depends on this machine's camera only, never on anything the sim or the other machine reads.
     public sealed class HlNeonSpill : MonoBehaviour
     {
-        public const int MaxLights = 16;
+        public const int MaxLights = 12;
         public const float Range = 8f, RangeMin = 6f, RangeMax = 10f, Intensity = 2f, OutFromFace = 1f, PickEvery = 0.5f, Behind = 6f;
         /// Round 1 retune (the cyan signs under the deck showed no pool): a small sign throws a wider, brighter pool than a big one, whose
         /// own halo already reads. Face area SmallArea m2 or less: SmallRange / SmallIntensity; BigArea or more: Range / Intensity; between, a smoothstep.
@@ -34,11 +37,17 @@ namespace Hardlight.Runtime.Feel
         public static uint LayersOf(Light l) => l.GetUniversalAdditionalLightData().renderingLayers;
         public static bool IsSign(HlDressing.Kind k) => k == HlDressing.Kind.BladeSign || k == HlDressing.Kind.FasciaSign || k == HlDressing.Kind.VerticalSign;
 
+        public const float PoolIntensity = 2.4f;   // HlDressing's neon-pool light intensity (the dressing builds them at 2.4, range 20)
+
         readonly Light[] lights = new Light[MaxLights];
         readonly int[] picked = new int[MaxLights];
         readonly float[] pickedD = new float[MaxLights];
+        readonly HlDayNight.Fade fade = new HlDayNight.Fade(MaxLights);
         Func<HlDressing> dressingSource; Func<Camera> camSource;
         float nextPick; bool on;
+        float level, poolLevel; int cap, poolCap; List<HlDressing.Item> fadeItems;
+        public HlDayNight.Fade Fader => fade;
+        public float Level => level;
         HlDressing goneOf; Func<int, bool> goneFn;   // the dressing's IsGone as one cached delegate (no garbage per pick)
 
         public bool On => on;
@@ -61,29 +70,107 @@ namespace Hardlight.Runtime.Feel
             }
         }
 
-        public void SetOn(bool neon)
+        /// The A/B and the tests' shape: on = the night level with the full budget, off = nothing.
+        public void SetOn(bool neon) => SetBlend(neon ? 1f : 0f, neon ? MaxLights : 0, neon ? HlDayNight.PoolNear : 0);
+
+        /// HlLook, every time the blend moves: the spill and pool levels follow the schedule (HlDayNight.Spill), the caps are the budget (spill
+        /// MaxLights or 0, pool PoolNear, 4 or 0), and the signs' glow follows the sign schedule. Under CullBelow no light is on at all.
+        public void SetBlend(float t, int spillCap, int poolCapIn)
         {
-            on = neon;
-            if (!neon) foreach (var l in lights) if (l != null) l.enabled = false;
-            nextPick = 0f;
+            float lv = t >= HlDayNight.CullBelow ? HlDayNight.Spill(t) : 0f;
+            level = spillCap > 0 ? lv : 0f; cap = Mathf.Min(spillCap, MaxLights);
+            poolLevel = poolCapIn > 0 ? lv : 0f; poolCap = poolCapIn;
+            bool was = on; on = level > 0f && cap > 0;
+            if (!on && was) foreach (var l in lights) if (l != null) l.enabled = false;
+            if (on && !was) nextPick = 0f;
+            var d = dressingSource?.Invoke();
+            if (d != null) d.SetSignLevel(HlDayNight.SignGlow(t), HlDayNight.Signs(t));
         }
 
         void LateUpdate()
         {
-            if (!on || camSource == null) return;
-            if (Time.unscaledTime < nextPick) return;
-            nextPick = Time.unscaledTime + PickEvery;
-            var cam = camSource();
+            var cam = camSource != null ? camSource() : null;
             var d = dressingSource?.Invoke();
             if (cam == null || d == null) return;
-            if (goneOf != d) { goneOf = d; goneFn = d.IsGone; }
-            Pick(d.Items, goneFn, cam.transform.position, cam.transform.forward);
+            bool repick = Time.unscaledTime >= nextPick;
+            if (repick) nextPick = Time.unscaledTime + PickEvery;
+            Step(d, cam.transform, Time.unscaledDeltaTime, repick);
+        }
+
+        /// One frame of the fade-swap (LateUpdate calls it; the tests drive it with their own dt): the pools, then the spill lights.
+        public void Step(HlDressing d, Transform cam, float dt, bool repick)
+        {
+            UpdatePools(d, cam, dt, repick);
+            if (!on) return;
+            if (repick)
+            {
+                if (goneOf != d) { goneOf = d; goneFn = d.IsGone; }
+                int n = SelectNearest(d.Items, goneFn, cam.position, picked, pickedD, cam.forward);
+                fade.Retarget(picked, Mathf.Min(n, cap));
+                fadeItems = d.Items;
+            }
+            if (fadeItems == null) return;
+            int moved = fade.Step(dt);
+            for (int i = 0; i < MaxLights; i++)
+            {
+                var l = lights[i]; if (l == null) continue;
+                int c = fade.Cur[i];
+                if (((moved >> i) & 1) != 0 && c >= 0 && c < fadeItems.Count)
+                {
+                    var it = fadeItems[c];
+                    l.transform.position = SpillPos(it); l.color = HlNeonMath.SpillColour(it.Colour); l.range = RangeFor(it);
+                }
+                float k = c >= 0 && c < fadeItems.Count ? fade.Level[i] * level : 0f;
+                if (k > 0.01f) { l.intensity = IntensityFor(fadeItems[c]) * k; l.enabled = true; }
+                else l.enabled = false;
+            }
+        }
+
+        // The dressing's neon pools use the same slot-stable fade-swap as the spill and the lamps: PoolNear slots, each holding one pool light;
+        // a slot whose light stays among the poolCap nearest (to the point 20 m ahead of the camera, skipping those behind the lens) keeps it,
+        // a slot that must change fades out before it takes the new light, so at most PoolNear (6) are on at any frame, never 12 mid-swap.
+        readonly HlDayNight.Fade poolFade = new HlDayNight.Fade(HlDayNight.PoolNear);
+        readonly int[] poolPick = new int[HlDayNight.PoolNear]; readonly bool[] poolTaken = new bool[64];
+        public HlDayNight.Fade PoolFader => poolFade;
+        void UpdatePools(HlDressing d, Transform cam, float dt, bool repick)
+        {
+            var pl = d.PoolLights; int n = Mathf.Min(pl.Count, poolTaken.Length);
+            if (repick)
+            {
+                var near = cam.position + cam.forward * 20f;
+                for (int i = 0; i < n; i++) poolTaken[i] = false;
+                int want = 0;
+                for (int k = 0; k < Mathf.Min(poolCap, poolPick.Length) && poolLevel > 0f; k++)
+                {
+                    int best = -1; float bd = float.MaxValue;
+                    for (int i = 0; i < n; i++)
+                    {
+                        var l = pl[i]; if (l == null || poolTaken[i]) continue;
+                        if (Vector3.Dot(l.transform.position - cam.position, cam.forward) < -Behind) continue;
+                        float dd = (l.transform.position - near).sqrMagnitude;
+                        if (dd < bd) { bd = dd; best = i; }
+                    }
+                    if (best < 0) break;
+                    poolTaken[best] = true; poolPick[want++] = best;
+                }
+                poolFade.Retarget(poolPick, want);
+            }
+            poolFade.Step(dt);
+            for (int i = 0; i < pl.Count; i++) if (pl[i] != null) pl[i].enabled = false;
+            for (int s2 = 0; s2 < poolFade.Slots; s2++)
+            {
+                int c = poolFade.Cur[s2];
+                if (c < 0 || c >= pl.Count || pl[c] == null) continue;
+                float k = poolFade.Level[s2] * poolLevel;
+                if (k > 0.01f) { pl[c].intensity = PoolIntensity * k; pl[c].enabled = true; }
+            }
         }
 
         /// Moves the lights to the MaxLights signs nearest `near` (fallen chunks skipped); the rest switch off. No allocation.
         public int Pick(List<HlDressing.Item> items, Func<int, bool> gone, Vector3 near, Vector3 facing = default)
         {
-            int n = SelectNearest(items, gone, near, picked, pickedD, facing);
+            int n = Mathf.Min(SelectNearest(items, gone, near, picked, pickedD, facing), cap > 0 ? cap : MaxLights);
+            fade.Snap(picked, n); fadeItems = items;
             for (int i = 0; i < MaxLights; i++)
             {
                 var l = lights[i];
@@ -92,7 +179,7 @@ namespace Hardlight.Runtime.Feel
                 var it = items[picked[i]];
                 l.transform.position = SpillPos(it);
                 l.color = HlNeonMath.SpillColour(it.Colour);
-                l.range = RangeFor(it); l.intensity = IntensityFor(it);
+                l.range = RangeFor(it); l.intensity = IntensityFor(it) * level;
                 l.enabled = on;
             }
             return n;
