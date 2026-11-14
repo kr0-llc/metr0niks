@@ -43,9 +43,9 @@ namespace Hardlight.Tests
         }
 
         // A raid whose wave 4 just cleared: god and freeze on, so the trickle lands and stands still and nothing hurts.
-        static Raid AtApproach(int players = 1, int level = 1, int seed = HlTune.Seed)
+        static Raid AtApproach(int players = 1, int level = 1, int seed = HlTune.Seed, RulesProfile rules = null)
         {
-            var r = new Raid(seed, players, true, seed, null, null, level);
+            var r = new Raid(seed, players, true, seed, null, null, level, null, rules);
             r.Dev.God = true; r.Dev.Freeze = true;
             r.DevJumpWave(4); r.Queue.Clear(); r.ClearEnemies(); r.Events.Clear();
             r.Step(Frame(r));
@@ -288,7 +288,8 @@ namespace Hardlight.Tests
         [Test]
         public void Wave5sElite_LandsByTheTerminal_AwayFromTheActivator([Values(1, 2, 3, 4, 5)] int seed)
         {
-            var r = AtApproach(1, 1, seed); ToPoint(r, 0, -3f);
+            // GDD-D108: the profile's Bosses row puts the Juggernaut in wave 5 at every level; with that row removed the Elite keeps the slot and lands the same way (GDD-D105).
+            var r = AtApproach(1, 1, seed, RulesProfile.Default.With(p => p.Bosses = new int[0][])); ToPoint(r, 0, -3f);
             float ax = r.Mechs[0].X, az = r.Mechs[0].Z;
             var ev = Run(r, 2 * Hz + 30, use: true);
             var elite = ev.Find(e => e.ev.Type == HlEv.EnemySpawn && e.ev.V == 1).ev;
@@ -320,14 +321,14 @@ namespace Hardlight.Tests
                 Assert.GreaterOrEqual(Math.Sqrt((q.X - boss.X) * (q.X - boss.X) + (q.Z - boss.Z) * (q.Z - boss.Z)), HlRoster.LandMechClear - 0.01f);
         }
 
-        // GDD-D103: the rest of wave 5 lands 45 to 90 m around the terminal: 15 m past the full zone, never in it (seeds 1 to 5).
+        // GDD-D103, D109: the rest of wave 5 lands 60 to 105 m around the terminal: 15 m past the full 45 m zone, never in it (seeds 1 to 5).
         [Test]
         public void TheRestOfWave5_LandsOutsideTheFullZone([Values(1, 2, 3, 4, 5)] int seed)
         {
             Assert.AreEqual(HlTune.ZoneRadius + 15f, HlTune.AroundLo);
             var r = Activated(1, 1, seed);
             var ev = Run(r, 12 * Hz);
-            var spawns = ev.FindAll(e => e.ev.Type == HlEv.EnemySpawn && e.ev.V == 0 && e.ev.B != (int)EnemyKind.Tick && e.ev.B != (int)EnemyKind.Sniper);
+            var spawns = ev.FindAll(e => e.ev.Type == HlEv.EnemySpawn && e.ev.V == 0 && e.ev.B != (int)EnemyKind.Tick && e.ev.B != (int)EnemyKind.Sniper && e.ev.B != (int)EnemyKind.Boss);   // the boss lands 18 m from the terminal (D105)
             Assert.Greater(spawns.Count, 2);
             foreach (var s in spawns)
             {
@@ -441,7 +442,13 @@ namespace Hardlight.Tests
             for (int t = 0; t < 5 * Hz && r.Enemies.Find(e => e.Id == r.ChargeBossId)?.Dropping != false; t++) { r.Step(Frame(r)); r.Events.Clear(); }
             var b = r.Enemies.Find(e => e.Id == r.ChargeBossId);
             Assert.IsFalse(b.Dropping, "the first drop landed");
-            int n = r.pickSpawn(0, true);
+            int n = -1;
+            for (int tries = 0; tries < 40 && n < 0; tries++)   // a node whose floor the boss's wider body finds at the same height as the mech's (else the landing hit is rightly missed)
+            {
+                int c = r.pickSpawn(0, true);
+                if (Math.Abs(r.FloorAt(r.Nav.NX[c], r.Nav.NZ[c], b.R, r.Nav.NY[c] + 1f) - r.Nav.NY[c]) < 1f) n = c;
+            }
+            Assert.GreaterOrEqual(n, 0, "a clean node");
             Assert.GreaterOrEqual(FromTerminal(r, n), HlTune.AroundLo - 0.01f);
             r.DevTeleport(m, r.Nav.NX[n], r.Nav.NZ[n]);
             r.Dev.God = false; float armour = m.Armor; bool landed = false;
@@ -501,12 +508,22 @@ namespace Hardlight.Tests
         // 2026-11-12: "much wider", the zone grows out of the terminal)
 
         [Test]
-        public void TheZone_Is30Metres_WhenGrown()
+        public void TheZone_Is45Metres_WhenGrown()
         {
             var r = AtCharge();
-            Assert.AreEqual(30f, HlTune.ZoneRadius); Assert.AreEqual(30f, r.ZoneR);
-            ToPoint(r, 0, 29f); Assert.IsTrue(r.InZone(r.Mechs[0]), "29 m from the point is inside");
-            ToPoint(r, 0, 31f); Assert.IsFalse(r.InZone(r.Mechs[0]), "31 m is outside");
+            Assert.AreEqual(45f, HlTune.ZoneRadius); Assert.AreEqual(45f, r.ZoneR);
+            ToPoint(r, 0, 44f); Assert.IsTrue(r.InZone(r.Mechs[0]), "44 m from the point is inside");
+            ToPoint(r, 0, 46f); Assert.IsFalse(r.InZone(r.Mechs[0]), "46 m is outside");
+        }
+
+        // GDD-D109: the sim's zone equals the generator's pad radius (the one test the two constants stay equal), and the pad reserve is 2R + 4 = 94 m.
+        [Test]
+        public void TheZoneRadius_EqualsTheGeneratorsExtractRadius()
+        {
+            Assert.AreEqual((float)Hardlight.Gen.RaidGen.ExtractR, HlTune.ZoneRadius);
+            Assert.AreEqual(94, 2 * Hardlight.Gen.RaidGen.ExtractR + 4);
+            Assert.AreEqual(HlTune.ZoneRadius, new Raid(HlTune.Seed, 1).ZoneFull, "the district keeps the full pad");
+            Assert.AreEqual(60f, HlTune.AroundLo); Assert.AreEqual(105f, HlTune.AroundHi);
         }
 
         [Test]
@@ -518,20 +535,20 @@ namespace Hardlight.Tests
             Assert.IsTrue(r.InReach(r.Mechs[0]));
         }
 
-        // GDD-D103: the zone grows from 0 at the activation tick to ZoneRadius ZoneGrowTime (6 s) later, linearly; ZoneGrown fires once, then.
+        // GDD-D103, D109: the zone grows from 0 at the activation tick to ZoneRadius ZoneGrowTime (9 s) later, linearly; ZoneGrown fires once, then.
         [Test]
         public void TheZone_GrowsFrom0ToFull_OverTheGrowTime()
         {
             var r = Activated(); int t0 = r.Tick;
-            Assert.AreEqual(6f, HlTune.ZoneGrowTime);
+            Assert.AreEqual(9f, HlTune.ZoneGrowTime);
             Assert.AreEqual(0f, r.ZoneR, "the activation tick: nothing yet");
-            var ev = Run(r, 3 * Hz);
-            Assert.AreEqual(HlTune.ZoneRadius * 0.5f, r.ZoneR, 1e-3f, "half way at 3 s");
+            var ev = Run(r, (int)(4.5f * Hz));
+            Assert.AreEqual(HlTune.ZoneRadius * 0.5f, r.ZoneR, 1e-3f, "half way at 4.5 s");
             Assert.IsFalse(ev.Exists(e => e.ev.Type == HlEv.ZoneGrown));
-            ev = Run(r, 3 * Hz);
-            Assert.AreEqual(HlTune.ZoneRadius, r.ZoneR, 1e-4f, "full at 6 s");
+            ev = Run(r, (int)(4.5f * Hz));
+            Assert.AreEqual(HlTune.ZoneRadius, r.ZoneR, 1e-4f, "full at 9 s");
             var grown = ev.FindAll(e => e.ev.Type == HlEv.ZoneGrown);
-            Assert.AreEqual(1, grown.Count); Assert.AreEqual(t0 + 6 * Hz, grown[0].tick); Assert.AreEqual(HlTune.ZoneRadius, grown[0].ev.V);
+            Assert.AreEqual(1, grown.Count); Assert.AreEqual(t0 + 9 * Hz, grown[0].tick); Assert.AreEqual(HlTune.ZoneRadius, grown[0].ev.V);
             Run(r, 2 * Hz);
             Assert.AreEqual(HlTune.ZoneRadius, r.ZoneR, "it stays full");
         }
@@ -840,8 +857,10 @@ namespace Hardlight.Tests
         // the light approach trickle, the Overclock rework): it activates on 20 of 20 and extracts on 12 (1, 2, 5, 7, 8, 10, 13, 14, 15, 16, 19, 20);
         // seed 3 now dies in the charge at 39%, so the pair is 5 and 10. GDD-D105 (2026-11-13: wave 5's Elite lands 18 m from the terminal, away
         // from the activator, not on it): it activates on 20 of 20 and extracts on 7 (1, 2, 5, 7, 12, 13, 14); 10 dies to the Elite, so the pair is
-        // 5 and 7. The drop is a difficulty watch item for the sweep: the Elite now walks in on the pilot holding the terminal.
-        public void TheAutopilot_ReachesTheChargeAndHoldsItPastHalf_Level1Solo([Values(5, 7)] int seed)
+        // 5 and 7. The drop is a difficulty watch item for the sweep: the Elite now walks in on the pilot holding the terminal. GDD-D108 to D111 (2026-11-14: the 45 m zone,
+        // the Juggernaut at wave 5 eased to 450 health at level 1, faster, with its drone throw): it extracts on 11 of 20 (7, 8, 9, 11, 12, 13, 15, 16, 17, 18, 20); seed 5 now dies to the
+        // boss at 47 health left, so the pair is 7 and 12. The level 3 pair extracts 2 of 20 (tuning-runs/2026-11-14-juggernaut-extract-rate.md).
+        public void TheAutopilot_ReachesTheChargeAndHoldsItPastHalf_Level1Solo([Values(7, 12)] int seed)
         {
             var (r, _, act, _) = Autopilot(seed);
             string why = $"state {r.State} phase {r.Phase} wave {r.Wave} charge {r.Charge:0.00} tick {r.Tick} armour {r.Mechs[0].Armor:0} inside {r.InZone(r.Mechs[0])} enemies {r.Enemies.Count} boss {r.ChargeBossId} at {r.Mechs[0].X:0},{r.Mechs[0].Y:0},{r.Mechs[0].Z:0}";
@@ -851,18 +870,64 @@ namespace Hardlight.Tests
             Assert.Greater(r.Charge, 0.5f, "it held the zone past half " + why);
         }
 
+        // One sweep row set: seeds 1 to `seeds`, the plain autopilot(s), `players` mechs at `level`, the zone cut to `zone` metres when it is under the generator's (EX-3), the mech's top
+        // speed `speed` (EX-2: 8 / (1 + 0.004 x (W - 100))). Per raid: the outcome, the boss's life (activation to its death), throws (BossThrow), mech hits by the burst, rams and orbs,
+        // armour lost in the charge (EX-3: is the hold a timer?), Bandwidth gained from boss and drone kills at the end (EX-4).
+        static string Sweep(int level, int players, int seeds, float zone = 45f, float? speed = null)
+        {
+            var sb = new System.Text.StringBuilder(); int ok = 0, throws = 0, hits = 0, extracted = 0; float charge = 0, bossLife = 0; int bossN = 0, lost = 0;
+            for (int seed = 1; seed <= seeds; seed++)
+            {
+                var r = new Raid(seed, players, true, HlTune.Seed, speed, null, level);
+                if (zone < r.Level.ExtractR) r.Level.ExtractR = (int)zone;
+                var ap = new HlAutopilot[players]; for (int i = 0; i < players; i++) ap[i] = new HlAutopilot(i);
+                var inp = new PilotInput[players];
+                int th = 0, lobHit = 0, ram = 0, actTick = -1, downTick = -1; float inCharge = 0;
+                for (int t = 0; t < 40 * 60 * Hz && r.State == RaidState.Playing; t++)
+                {
+                    for (int i = 0; i < players; i++) inp[i] = ap[i].Next(r);
+                    var ph = r.Phase; r.Step(inp);
+                    bool lob = false; foreach (var e in r.Events) if (e.Type == HlEv.LobImpact) lob = true;
+                    foreach (var e in r.Events)
+                    {
+                        if (e.Type == HlEv.BossThrow) th++;
+                        if (e.Type == HlEv.Activated) actTick = r.Tick;
+                        if (e.Type == HlEv.BossDown) downTick = r.Tick;
+                        if (e.Type == HlEv.MechHit) { if (lob && e.B == 0) lobHit++; else if (e.B == 1) ram++; if (ph == ExtractPhase.Charge) inCharge += e.V; }
+                    }
+                    r.Events.Clear();
+                }
+                bool win = r.State == RaidState.Extracted; if (win) ok++; else lost++;
+                throws += th; hits += lobHit; charge += inCharge;
+                float life = actTick >= 0 && downTick >= 0 ? (downTick - actTick) / (float)Hz : -1f; if (life >= 0) { bossLife += life; bossN++; }
+                sb.Append($"seed {seed}: {r.State} phase {r.Phase} charge {r.Charge:0.00} {r.Tick / Hz} s | boss life {life:0} s throws {th} lob hits {lobHit} rams {ram} charge damage {inCharge:0} bw {r.Mechs[0].Bw.Value:0}\n");
+            }
+            return $"level {level} players {players} zone {zone} speed {(speed.HasValue ? speed.Value.ToString("0.00") : "default")}: extracted {ok}/{seeds}, boss life avg {(bossN > 0 ? bossLife / bossN : -1):0} s, throws/raid {(float)throws / seeds:0.0}, lob hits/raid {(float)hits / seeds:0.0}, charge damage/raid {charge / seeds:0}\n" + sb;
+        }
+
         [Test, Explicit("a sweep report, not a rule: run by name")]
         // The plain autopilot's level 1 solo extract rate over seeds 1 to 20, for the sweep (reviewer round 1, open item 4). Always passes; read the message.
-        public void TheAutopilot_ExtractRate_Seeds1To20()
+        public void TheAutopilot_ExtractRate_Seeds1To20() => Assert.Pass(Sweep(1, 1, 20));
+
+        [Test, Explicit("a sweep report, not a rule: run by name")]
+        // The plain autopilots' level 3 co-op extract rate over seeds 1 to 20 (two pilots, starter loadouts), the pair half of the Juggernaut plan's criterion (e).
+        public void TheAutopilot_ExtractRate_Level3Pair_Seeds1To20() => Assert.Pass(Sweep(3, 2, 20));
+
+        [Test, Explicit("a sweep report, not a rule: run by name")]
+        // EX-3: the same sweeps with the zone cut to 30 m (the generator keeps its 94 m pad).
+        public void TheAutopilot_ExtractRate_Zone30_Level1Solo_And_Level3Pair() => Assert.Pass(Sweep(1, 1, 20, 30f) + "\n" + Sweep(3, 2, 20, 30f));
+
+        [Test, Explicit("a sweep report, not a rule: run by name")]
+        // EX-3 fallback: a 40 m zone.
+        public void TheAutopilot_ExtractRate_Zone40_Level1Solo_And_Level3Pair() => Assert.Pass(Sweep(1, 1, 20, 40f) + "\n" + Sweep(3, 2, 20, 40f));
+
+        [Test, Explicit("a sweep report, not a rule: run by name")]
+        // EX-2: level 1 solo at mech weights 60, 100, 130 and 160 (top speed 8 / (1 + 0.004 x (W - 100)): 9.5, 8, 7.2, 6.45 m/s), seeds 1 to 10.
+        public void TheAutopilot_ExtractRate_ByMechWeight()
         {
-            var sb = new System.Text.StringBuilder(); int ok = 0;
-            for (int seed = 1; seed <= 20; seed++)
-            {
-                var (r, _, act, chg) = Autopilot(seed);
-                if (r.State == RaidState.Extracted) ok++;
-                sb.Append($"seed {seed}: {r.State} phase {r.Phase} wave {r.Wave} activated {act} charged {chg} charge {r.Charge:0.00} {r.Tick / Hz} s\n");
-            }
-            Assert.Pass($"extracted {ok}/20\n" + sb);
+            var sb = new System.Text.StringBuilder();
+            foreach (int w in new[] { 60, 100, 130, 160 }) sb.Append($"W {w}: " + Sweep(1, 1, 10, 45f, 8f / (1f + 0.004f * (w - 100))) + "\n");
+            Assert.Pass(sb.ToString());
         }
 
         [Test]

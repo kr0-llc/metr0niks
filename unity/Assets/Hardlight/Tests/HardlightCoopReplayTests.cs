@@ -1,3 +1,4 @@
+using System;
 using Hardlight.Sim;
 using Metr0niks.Core;
 using NUnit.Framework;
@@ -5,11 +6,11 @@ using NUnit.Framework;
 namespace Hardlight.Tests
 {
     // G review 4 and 8: a scripted co-op raid reaches a Tandem and a revive through inputs alone, so an InputLog replay must land on the same
-    // hash, and the hash is pinned. Level 3, seed 7 (seed 4 until GDD-D105): two autopilots fight until the first Tandem (tick 6340); then the guest stands
-    // still and is killed, and the host, holding the price, revives it at a clear (tick 9658).
+    // hash, and the hash is pinned. Level 3, seed 36 (7 until GDD-D108): two autopilots fight until the first Tandem (tick 2487); then the guest walks at the
+    // nearest enemy without firing and is killed, and the host, holding the price, revives it at a clear (tick 16373).
     public class HardlightCoopReplayTests
     {
-        public const int Seed = 7, Level = 3;
+        public const int Seed = 36, Level = 3, MaxTicks = 20000;
         // Recorded 2026-11-11 in the Editor (headless): the first golden that runs through a Tandem and a revive.
         // Re-recorded 2026-11-11 as an Editor value (the Editor in -batchmode, Mono): the 16 m extraction ring (kr0 after playing D) moves the
         // district grid the run plays on. Same end tick; no other rule moved it.
@@ -20,7 +21,20 @@ namespace Hardlight.Tests
         // tick 7700, revive at 11473.
         // Re-recorded 2026-11-13 (GDD-D105 review round 1: a stagger or Blackout breaks a block, the core and hold run in real time): seed 6 no
         // longer revives; seeds 1 to 14 scanned, only 7 gives a Tandem (tick 6340) then a revive (tick 9658).
-        const ulong TandemRevivePair = 11644826910513263701UL;   // ends at tick 9718
+        // Re-recorded 2026-11-14 (GDD-D108 to D111, the Juggernaut extraction boss): the wave-3 boss is an Elite now, so the old scripted raid (seed 7: Tandem at 6340, revive at 9658) no longer
+        // reaches either; seeds 1 to 44 at levels 1 to 3 scanned (ScanSeedsForATandemThenARevive), and only level 3 seed 36 gives a Tandem (tick 2487) then a revive (tick 16373) with the guest
+        // walking at the nearest enemy instead of standing still (standing still no longer gets it killed). The pad, the zone and every enemy of that raid differ from the old one.
+        const ulong TandemRevivePair = 10902954862609748195UL;   // ends at tick 16433
+
+        // After the Tandem the guest stops fighting and walks at the nearest enemy, firing nothing, until it is killed (no enemy: it stands). Inputs only, so a log replays it.
+        static PilotInput Doomed(Raid r, Mech g)
+        {
+            Enemy near = null; float nd = float.MaxValue;
+            foreach (var e in r.Enemies) { if (!e.Alive || e.Dropping) continue; float d2 = (e.X - g.X) * (e.X - g.X) + (e.Z - g.Z) * (e.Z - g.Z); if (d2 < nd) { nd = d2; near = e; } }
+            if (near == null) { Raid.Forward(g.Aim, out float fx, out float fz); return PilotInput.Make(0, 0, g.X + fx * 40, g.Y + HlTune.EyeHeight, g.Z + fz * 40, 0); }
+            float dx = near.X - g.X, dz = near.Z - g.Z, l = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz));
+            return PilotInput.Make(dx / l, dz / l, near.X, near.CentreY, near.Z, 0);
+        }
 
         static Raid Scripted(InputLog log, out int tandem, out int revive)
         {
@@ -28,12 +42,12 @@ namespace Hardlight.Tests
             var a = new HlAutopilot(0); var b = new HlAutopilot(1);
             var f = new PilotInput[2];
             tandem = -1; revive = -1;
-            for (int t = 0; t < 14000 && r.State == RaidState.Playing; t++)
+            for (int t = 0; t < MaxTicks && r.State == RaidState.Playing; t++)
             {
                 f[0] = a.Next(r);
                 var g = r.Mechs[1];
                 if (tandem < 0) f[1] = b.Next(r);
-                else { Raid.Forward(g.Aim, out float fx, out float fz); f[1] = PilotInput.Make(0, 0, g.X + fx * 40, g.Y + HlTune.EyeHeight, g.Z + fz * 40, 0); }
+                else f[1] = Doomed(r, g);
                 log.Record(f); r.Step(f);
                 foreach (var e in r.Events)
                 {
@@ -44,6 +58,30 @@ namespace Hardlight.Tests
                 if (revive > 0 && r.Tick >= revive + 60) break;
             }
             return r;
+        }
+
+        [Test, Explicit("a scan for a (level, seed) whose scripted pair reaches a Tandem and then a revive: read the message")]
+        public void ScanSeedsForATandemThenARevive()
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (int level in new[] { 1, 2, 3 })
+                for (int seed = 15; seed <= 44; seed++)
+                {
+                    var r = new Raid(seed, 2, true, HlTune.Seed, null, null, level);
+                    var a = new HlAutopilot(0); var b = new HlAutopilot(1); var f = new PilotInput[2]; int tandem = -1, revive = -1;
+                    for (int t = 0; t < 20000 && r.State == RaidState.Playing; t++)
+                    {
+                        f[0] = a.Next(r); var g = r.Mechs[1];
+                        if (tandem < 0) f[1] = b.Next(r); else f[1] = Doomed(r, g);
+                        r.Step(f);
+                        foreach (var e in r.Events) { if (e.Type == HlEv.Tandem && tandem < 0) tandem = r.Tick; if (e.Type == HlEv.Revived && revive < 0) revive = r.Tick; }
+                        r.Events.Clear();
+                        if (revive > 0 && r.Tick >= revive + 60) break;
+                        if (tandem < 0 && r.Wave >= 5) break;   // a Tandem after wave 4 cannot be followed by a revive
+                    }
+                    sb.Append($"level {level} seed {seed}: tandem {tandem} revive {revive} ends {r.Tick}\n");
+                }
+            Assert.Pass(sb.ToString());
         }
 
         [Test]

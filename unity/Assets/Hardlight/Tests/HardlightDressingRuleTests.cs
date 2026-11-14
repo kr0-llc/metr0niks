@@ -13,7 +13,8 @@ namespace Hardlight.Tests
     // One rule per test. Districts and placements are cached per seed (a District takes about a second to build).
     public class HardlightDressingRuleTests
     {
-        const int PIN4C = 2151, PIN42C = 2528; const double PIN4S = 3128989.9, PIN42S = 4598304.9;
+        // PIN42 re-recorded 2026-11-14 (GDD-D109): the 94 m pad reserve moves seed 42's towers (seed 4's did not move). Was 2528 and 4598304.9.
+        const int PIN4C = 2151, PIN42C = 1858; const double PIN4S = 3128989.9, PIN42S = 2889802.1;
         static readonly int[] Seeds8 = { 1, 2, 3, 4, 5, 6, 7, 8 };
         static readonly Dictionary<int, District> districts = new Dictionary<int, District>();
         static readonly Dictionary<int, List<HlDressing.Item>> items = new Dictionary<int, List<HlDressing.Item>>();

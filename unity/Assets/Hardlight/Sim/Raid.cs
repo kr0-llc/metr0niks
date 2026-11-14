@@ -219,7 +219,7 @@ namespace Hardlight.Sim
                 else updateBot(Enemies[i], dt);
             }
             Separate(); SeparateMechs();
-            updateOrbs(dt);
+            updateOrbs(dt); updateLobs(dt);
             updateScrap(dt);
             Enemies.RemoveAll(e => !e.Alive);
             contractTick();          // last, as sim.js: a mech killed this tick is not paid
@@ -546,7 +546,7 @@ namespace Hardlight.Sim
         {
             b.Off = 0; b.OffFall = false;
             b.Wind = 0; b.Cd = Math.Max(b.Cd, HlTune.BlackoutGrace);
-            if (b.State == EState.Tell || b.State == EState.Charge || b.State == EState.Slam || b.State == EState.Roar || b.State == EState.Block) { b.State = EState.Hunt; b.T = 0; b.HitDone = false; b.Guard = false; }   // Block: GDD-D105 (bossClock breaks it first)
+            if (b.State == EState.Tell || b.State == EState.Charge || b.State == EState.Slam || b.State == EState.Roar || b.State == EState.Block || b.State == EState.Grab || b.State == EState.Throw) { b.State = EState.Hunt; b.T = 0; b.HitDone = false; b.Guard = false; }   // Block: GDD-D105 (bossClock breaks it first)
             Emit(HlEv.EnemyOn, b.Id, (int)b.Kind, b.X, b.CentreY, b.Z);
         }
 
@@ -807,7 +807,7 @@ namespace Hardlight.Sim
                     case EnemyKind.Sniper: e.Hp = HlRoster.SniperHp * LevelScale.WalkerHp(Rules, LevelNo); e.Y = floorY + HlTune.DropHeight * 0.6f; e.Head = 0; break;
                     case EnemyKind.Tick: e.Hp = HlRoster.TickHp * LevelScale.DroneHp(Rules, LevelNo); e.Y = floorY + HlRoster.TickDropHeight; break;
                     case EnemyKind.Bulwark: e.Hp = HlRoster.BulwarkHp * LevelScale.WalkerHp(Rules, LevelNo); e.Y = floorY + HlTune.DropHeight; break;
-                    default: e.Hp = HlRoster.BossHp * LevelScale.WalkerHp(Rules, LevelNo); e.Y = floorY + HlTune.DropHeight; break;
+                    default: e.Hp = HlRoster.BossHp * LevelScale.WalkerHp(Rules, LevelNo) * HlRoster.BossEase(LevelNo); e.Y = floorY + HlTune.DropHeight; break;
                 }
                 e.Cd = 1f;
             }
