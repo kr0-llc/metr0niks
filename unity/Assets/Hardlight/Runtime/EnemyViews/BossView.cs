@@ -32,6 +32,12 @@ namespace Hardlight.Runtime
         public float BlockSpread => spread;  // 0 down, 1 the super-arm folded across the chest (BlockTelling, Blocking)
         public float SlamRaise => raise;     // 0 down, 1 the fist up (the slam's tell)
         public JuggernautPose.Pose LastPose => pose;
+        /// The hand the drone rides in (JuggernautPose.Arm picks the arm): the juicer parents the drone view here once Held (0.3 s into the grab) and leaves it when the
+        /// boss releases. The anchor sits in torso units under the rig's scale, so place the view by world position and world scale, never by local scale.
+        public Transform HeldAnchor => jug != null && tripoOn ? jug.HeldAnchor(JuggernautPose.Arm) : null;
+        public bool Held => pose.Held;
+        /// The drone id the boss holds or reaches for (0 none): Enemy.Grip.
+        public int GripId => host != null && host.Last != null ? host.Last.Grip : 0;
         public JuggernautPose.Dims Dims => dims;
 
         // A/B switches (eval in Play): PopOut slides the super shoulder pivot out of its deep seat for a block, a slam or a knuckle plant
@@ -260,7 +266,8 @@ namespace Hardlight.Runtime
             host.ExtraFlash = offAge >= 0f && offAge < 0.3f ? Hardlight.Runtime.Feel.FeelSettings.Flash(0.6f * (1f - offAge / 0.3f)) : 0f;
             rootShake.localPosition = new Vector3(Mathf.Sin(t * 53f) * shake + sh, 0, Mathf.Cos(t * 47f) * shake);
             // the pose (GDD-D105 hooks BlockTelling, Blocking, Ricochet, CoreOpen; the slam from State and T): pure in JuggernautPose
-            pose = JuggernautPose.Compute(e, tick, in dims, RicochetAge(raid, e.Id));
+            ReachAt(e, out float ry, out float rp);
+            pose = JuggernautPose.Compute(e, tick, in dims, RicochetAge(raid, e.Id), ry, rp);
             spread = pose.Spread; open = pose.Core; raise = pose.Raise;
             Glows();
             bool showShield = spread > 0.01f;
@@ -284,6 +291,18 @@ namespace Hardlight.Runtime
             }
         }
 
+        // The reach of a grab: the yaw and elevation from the boss to the drone it grips (the sim's Raid has it; none: straight ahead).
+        void ReachAt(Enemy e, out float yaw, out float pitch)
+        {
+            yaw = 0f; pitch = 0f;
+            if (e.State != EState.Grab || e.Grip <= 0 || raid == null) return;
+            for (int i = 0; i < raid.Enemies.Count; i++)
+            {
+                var d = raid.Enemies[i];
+                if (d.Id == e.Grip) { JuggernautPose.ReachAngles(e, d.X, d.Y, d.Z, out yaw, out pitch); return; }
+            }
+        }
+
         void PosePrim(Enemy e, float pulse)
         {
             float r = e.R, h = e.H;
@@ -294,9 +313,9 @@ namespace Hardlight.Runtime
         }
 
         /// Poses the body for this tick from the sim's Enemy; tests drive it directly (no engine time).
-        public void Pose(Enemy e, int tick, int ricochetAge = JuggernautPose.Never)
+        public void Pose(Enemy e, int tick, int ricochetAge = JuggernautPose.Never, float reachYaw = 0f, float reachPitch = 0f)
         {
-            pose = JuggernautPose.Compute(e, tick, in dims, ricochetAge);
+            pose = JuggernautPose.Compute(e, tick, in dims, ricochetAge, reachYaw, reachPitch);
             spread = pose.Spread; open = pose.Core; raise = pose.Raise;
             Glows();
             if (jug != null) ApplyPose(e);
@@ -330,7 +349,7 @@ namespace Hardlight.Runtime
             jug.Turn(JuggernautBody.Part.SuperUpperArm, p.Shoulder);
             jug.Turn(JuggernautBody.Part.SuperForearm, p.Elbow);
             jug.Turn(JuggernautBody.Part.SmallArm, p.SmallArm);
-            jug.ShoulderPop(PopOut ? JuggernautPose.PopOutU * p.Pop : 0f);
+            jug.ShoulderPop(PopOut ? JuggernautPose.PopOutU * p.Pop : 0f, p.Sink);
             jugCore.localScale = Vector3.one * Mathf.Lerp(LensShut, LensOpen + LensPulse * p.CorePulse, p.Core);
             for (int i = 0; i < 18; i++)
             {

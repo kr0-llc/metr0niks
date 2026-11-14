@@ -235,7 +235,7 @@ namespace Hardlight.Tests
             {
                 e.Cd = JuggernautPose.BossCooldownAt(e) - (k - 162) * Dt;
                 if (k < 54 + 108 + 60) { e.State = EState.Recover; e.T = HlRoster.BossRecover - (k - 162) * Dt; }
-                else { e.State = EState.Hunt; e.T = 0f; e.Vz = HlRoster.BossSpeed; }
+                else { e.State = EState.Hunt; e.T = 0f; e.Vz = JuggernautPose.WalkRef; }
             }
         }
 
@@ -249,17 +249,40 @@ namespace Hardlight.Tests
         // One raid's worth of states by tick: a landing, a lope, a block, a slam (phase 2), a charge, a stagger, a roar.
         static void Script(Enemy e, int t)
         {
-            e.Vx = 0f; e.Vz = 0f; e.Stag = 0f; e.Guard = false; e.Ricochet = false; e.Phase = 2;
+            e.Vx = 0f; e.Vz = 0f; e.Stag = 0f; e.Guard = false; e.Ricochet = false; e.Phase = 2; e.Grip = 0; e.Thrown = false;
             if (t < 20) { LandAt(e, t - 10); return; }
-            if (t < 120) { LandAt(e, t - 10); e.Vz = HlRoster.BossSpeed; e.Z += e.Vz * Dt; return; }
+            if (t < 120) { LandAt(e, t - 10); e.Vz = JuggernautPose.WalkRef; e.Z += e.Vz * Dt; return; }
             if (t < 330) { BlockAt(e, t - 120); e.Ricochet = true; return; }
-            if (t < 400) { e.State = EState.Hunt; e.Weak = Mathf.Max(0f, HlRoster.CoreTime - (t - 330) * Dt); e.Vz = HlRoster.BossSpeed * 0.6f; e.Z += e.Vz * Dt; return; }
+            if (t < 400) { e.State = EState.Hunt; e.Weak = Mathf.Max(0f, HlRoster.CoreTime - (t - 330) * Dt); e.Vz = JuggernautPose.WalkRef * 0.6f; e.Z += e.Vz * Dt; return; }
             if (t < 640) { SlamAt(e, t - 400); return; }
             if (t < 900) { ChargeAt(e, t - 640); return; }
             if (t < 970) { e.State = EState.Hunt; e.Stag = Mathf.Max(0f, HlTune.StaggerTime - (t - 900) * Dt); return; }
-            e.State = EState.Roar; e.T = HlRoster.BossRoar - (t - 970) * Dt;
+            if (t < 1030) { e.State = EState.Roar; e.T = HlRoster.BossRoar - (t - 970) * Dt; return; }
+            if (t < 1130) { e.State = EState.Hunt; e.Vz = JuggernautPose.GallopRef * 0.88f; e.Z += e.Vz * Dt; return; }   // a gallop (7.4 m/s)
+            if (t < 1240) { DroneBeats(e, t - 1130); return; }
+            e.State = EState.Hunt; e.Vz = JuggernautPose.WalkRef; e.Z += e.Vz * Dt;
         }
-        const int ScriptEnd = 1030;
+        const int ScriptEnd = 1300;
+
+        // The drone beats as the sim will run them (GDD-D111): Grab 0.6 s (36 ticks, T counting down, Grip the drone id), Throw 0.9 s (54), the release
+        // (Recover, T = BossRecover, Thrown set on the boss, Cd set as bossCharge does), then Hunt; k counts from the grab's first tick.
+        static void DroneBeats(Enemy e, int k)
+        {
+            e.Vx = 0f; e.Vz = 0f; e.Grip = 0; e.Thrown = false; e.Head = 0f;
+            if (k < 36) { e.State = EState.Grab; e.T = JuggernautPose.GrabTime - k * Dt; e.Grip = 5; }
+            else if (k < 90) { e.State = EState.Throw; e.T = JuggernautPose.ThrowTime - (k - 36) * Dt; e.Grip = 5; }
+            else if (k < 150) { e.State = EState.Recover; e.T = HlRoster.BossRecover - (k - 90) * Dt; e.Thrown = true; e.Cd = JuggernautPose.BossCooldownAt(e) - (k - 90) * Dt; }
+            else { e.State = EState.Hunt; e.T = 0f; e.Vz = JuggernautPose.WalkRef; e.Cd = JuggernautPose.BossCooldownAt(e) - (k - 90) * Dt; }
+        }
+        // a drone shot dead in the hold: Throw, then the break's Recover (0.8 s, Grip = -1)
+        static void BreakBeats(Enemy e, int k)
+        {
+            e.Vx = 0f; e.Vz = 0f; e.Grip = 0; e.Thrown = false;
+            if (k < 36) { e.State = EState.Grab; e.T = JuggernautPose.GrabTime - k * Dt; e.Grip = 5; }
+            else if (k < 70) { e.State = EState.Throw; e.T = JuggernautPose.ThrowTime - (k - 36) * Dt; e.Grip = 5; }
+            else if (k < 70 + 48) { e.State = EState.Recover; e.T = JuggernautPose.BreakRecover - (k - 70) * Dt; e.Grip = -1; e.Cd = JuggernautPose.BossCooldownAt(e) - (k - 70) * Dt; }
+            else { e.State = EState.Hunt; e.T = 0f; e.Vz = JuggernautPose.WalkRef; e.Cd = JuggernautPose.BossCooldownAt(e) - (k - 70) * Dt; }
+        }
 
         static void SamePose(BossView a, BossView c, string what)
         {
@@ -539,49 +562,87 @@ namespace Hardlight.Tests
         }
 
         // Walks the boss at a speed for 900 ticks (the sim's velocity and position, as bossAI moves it) and calls back each tick after 60
-        // with the world positions (the body is posed in place, so the ground it covers is added along its travel axis Z).
-        delegate void Sample(int tick, JuggernautBody j, Enemy e, float u);
-        void Walk(float speed, int phase, Sample each)
+        // with the world positions (the body is posed in place, so the ground it covers is added along its travel axis Z). charge: the charge's run
+        // (State Charge for 108 ticks, restarted when it ends, so only the later ticks of each run count).
+        delegate void Sample(int tick, JuggernautBody j, Enemy e, float u, JuggernautPose.Pose p);
+        void Walk(float speed, int phase, Sample each, bool charge = false)
         {
             var e = Fresh(); e.Phase = phase; e.Vz = speed; var b = MakeBoss(e); var j = b.Body;
             for (int t = 0; t < 900; t++)
             {
-                e.Z += speed / 60f; b.Pose(e, t);
-                if (t >= 60) each(t, j, e, JuggernautPose.Phase(e, t));
+                e.Z += speed / 60f;
+                if (charge) { e.State = EState.Charge; e.T = HlRoster.BossCharge - (JuggernautPose.ChargeIn + 2 + t % 60) * Dt; }   // one long charge: past the run's ease-in, which is not what these measure
+                b.Pose(e, t);
+                if (t >= 60) each(t, j, e, JuggernautPose.Phase(e, t), b.LastPose);
             }
         }
 
-        // Speeds the sim reaches: a slow turn, BossSpeed, and BossSpeed x BossEnrageSpeed in phase 3 (bossAI never moves it faster in Hunt).
-        // Round 3: also well below nominal (a turn, a crowd, a Cryo slow): 0.3 and 0.5 x BossSpeed take short steps that stay planted.
-        static readonly object[] Speeds = { new object[] { 0.3f * HlRoster.BossSpeed, 1 }, new object[] { 0.5f * HlRoster.BossSpeed, 1 }, new object[] { 1.0f, 1 },
-            new object[] { HlRoster.BossSpeed, 1 }, new object[] { HlRoster.BossSpeed * HlRoster.BossEnrageSpeed, 3 } };
+        // Speeds the sim reaches (GDD-D110): a slow turn, 1.0, the walk (5.46), the gallop (7.4 above 30 m), the cap (8.4), an enraged walk (x1.25) and the charge
+        // (12.7). Round 3: also well below nominal (a turn, a crowd, a Cryo slow): 0.3 and 0.5 x the walk take short steps that stay planted.
+        const float Cap = 8.4f;
+        static readonly object[] Speeds = { new object[] { 0.3f * 5.46f, 1, false }, new object[] { 0.5f * 5.46f, 1, false }, new object[] { 1.0f, 1, false }, new object[] { 5.46f, 1, false },
+            new object[] { 7.4f, 1, false }, new object[] { Cap, 3, false }, new object[] { 5.46f * 1.25f, 3, false }, new object[] { 12.74f, 1, true } };
+
+        // The stride the pose shows at this speed: its sweep (the gait's stride at the gallop weight, scaled by how much of it this speed covers)
+        static float ShownStride(Enemy e, float speed, bool charge) => JuggernautPose.StrideAt(e.H, JuggernautPose.GallopWeight(speed, charge));
 
         [TestCaseSource(nameof(Speeds))]
-        public void Lope_KnuckleSlidesUnder105PercentOfTheStrideDuringAPlant(float speed, int phase)
+        public void Lope_KnuckleSlidesUnder105PercentOfTheStrideDuringAPlant(float speed, int phase, bool charge)
         {
-            float worst = 0f, startZ = 0f; bool inPlant = false;
-            Walk(speed, phase, (t, j, e, u) =>
+            float worst = 0f, startZ = 0f, stride = 0f; bool inPlant = false;
+            Walk(speed, phase, (t, j, e, u, p) =>
             {
+                stride = ShownStride(e, speed, charge);
                 float z = j.Fist().z + e.Z;
-                if (u < 1f / 3f) { if (!inPlant) { inPlant = true; startZ = z; } worst = Mathf.Max(worst, Mathf.Abs(z - startZ)); } else inPlant = false;
-            });
-            Assert.That(worst, Is.LessThan(0.105f * JuggernautPose.StrideFor(HlRoster.BossHeight)), $"{worst:0.00} m at {speed} m/s");
+                if (p.Plant) { if (!inPlant) { inPlant = true; startZ = z; } worst = Mathf.Max(worst, Mathf.Abs(z - startZ)); } else inPlant = false;
+            }, charge);
+            Assert.That(worst, Is.LessThan(0.105f * stride), $"{worst:0.00} m at {speed} m/s");
         }
 
         [TestCaseSource(nameof(Speeds))]
-        public void Lope_EachSoleSlidesUnderHalfAMetreDuringItsStance(float speed, int phase)
+        public void Lope_EachSoleSlidesUnderHalfAMetreDuringItsStance(float speed, int phase, bool charge)
         {
             var sole = new Vector3(-0.0736f, -0.3f, -0.1663f);
             float worstL = 0f, worstR = 0f, startL = 0f, startR = 0f; bool inL = false, inR = false; float fs = -1f;
-            Walk(speed, phase, (t, j, e, u) =>
+            Walk(speed, phase, (t, j, e, u, p) =>
             {
-                if (fs < 0f) fs = JuggernautPose.StanceShare(e.H, JuggernautPose.DimsFor(j.MetresPerUnit));   // the share each foot stays planted
+                if (fs < 0f) fs = JuggernautPose.StanceShare(e.H, JuggernautPose.DimsFor(j.MetresPerUnit), JuggernautPose.GallopWeight(speed, charge));   // the share each foot stays planted
                 float ur = u + 0.5f; if (ur >= 1f) ur -= 1f;
                 float zl = j[Part.ShinL].Find("seat").TransformPoint(sole).z + e.Z, zr = j[Part.ShinR].Find("seat").TransformPoint(sole).z + e.Z;
                 if (u < fs) { if (!inL) { inL = true; startL = zl; } worstL = Mathf.Max(worstL, Mathf.Abs(zl - startL)); } else inL = false;
                 if (ur < fs) { if (!inR) { inR = true; startR = zr; } worstR = Mathf.Max(worstR, Mathf.Abs(zr - startR)); } else inR = false;
-            });
+            }, charge);
             Assert.That(worstL, Is.LessThan(0.5f), $"left {worstL:0.00} m at {speed} m/s"); Assert.That(worstR, Is.LessThan(0.5f), $"right {worstR:0.00} m at {speed} m/s");
+        }
+
+        // The soles stay on the floor through a stance: no sinking under it, no floating more than a few decimetres.
+        [TestCaseSource(nameof(Speeds))]
+        public void Lope_PlantedSolesStayOnTheFloor(float speed, int phase, bool charge)
+        {
+            var sole = new Vector3(-0.0736f, -0.3f, -0.1663f);
+            float lo = 99f, hi = -99f, fs = -1f;
+            Walk(speed, phase, (t, j, e, u, p) =>
+            {
+                if (fs < 0f) fs = JuggernautPose.StanceShare(e.H, JuggernautPose.DimsFor(j.MetresPerUnit), JuggernautPose.GallopWeight(speed, charge));
+                if (u > 0.05f * fs && u < 0.95f * fs) { float y = j[Part.ShinL].Find("seat").TransformPoint(sole).y; lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); }
+            }, charge);
+            Assert.That(lo, Is.GreaterThan(-0.15f), $"sinks {lo:0.00} m at {speed} m/s"); Assert.That(hi, Is.LessThan(0.3f), $"floats {hi:0.00} m at {speed} m/s");
+        }
+
+        // The knuckle plant of the chosen reach option (option 1 of UNITY-HANDOFF "Gorilla gait reach": lean 35, pop-out, a crouch, the super forearm stretched):
+        // through the middle of a plant the fist is on the ground, within a hand's breadth (3 % of the height) below or above it, at the walk and at the gallop.
+        [TestCase(5.46f, false), TestCase(7.4f, false), TestCase(8.4f, false)]
+        public void Knuckle_PlantsOnTheGround_AtTheChosenReachOption(float speed, bool charge)
+        {
+            float lo = 99f, hi = -99f, H = HlRoster.BossHeight; int n = 0;
+            Walk(speed, 1, (t, j, e, u, p) =>
+            {
+                float share = Mathf.Lerp(JuggernautPose.PlantW, JuggernautPose.PlantG, JuggernautPose.GallopWeight(speed, charge));
+                if (u > 0.3f * share && u < 0.7f * share) { float y = j.Fist().y / H; lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); n++; }
+            }, charge);
+            Assert.That(n, Is.GreaterThan(20));
+            Assert.That(lo, Is.GreaterThan(-0.03f), $"fist buried {lo:0.000} H at {speed} m/s");
+            Assert.That(hi, Is.LessThan(speed > 6.5f ? 0.07f : 0.03f), $"fist hangs {hi:0.000} H above the floor at {speed} m/s");
         }
 
         // Every state poses within the rig's bend ranges (UNITY-HANDOFF "Super arm bend range"; juggernaut.rig.json); the rear hip to -15.
@@ -601,22 +662,208 @@ namespace Hardlight.Tests
             for (int t = 0; t < ScriptEnd; t++) { Script(e, t); b.Pose(e, t); InRange(b.LastPose, $"tick {t} {e.State}"); }
         }
 
-        [TestCase(1.0f), TestCase(2.18f), TestCase(3.0f)]
-        public void RunningHips_StayWithinMinus15(float speed)
+        // The speeds the plan asks for (GDD-D110): 1.0, the walk 5.46, the gallop 7.4, the charge 12.7 (and the 8.4 cap). Every pose stays inside the bend ranges,
+        // the rear hip never past -15, and the stride still swings (a lope, not a shuffle).
+        [TestCase(1.0f), TestCase(5.46f), TestCase(7.4f), TestCase(8.4f), TestCase(12.74f)]
+        public void RunningHips_StayWithinMinus15_AndKneesWithinTheRange(float speed)
         {
             foreach (bool charge in new[] { false, true })
             {
-                var e = Fresh(); var b = MakeBoss(e); float lo = 0f;
+                if (charge && speed < 12f || !charge && speed > 9f) continue;
+                var e = Fresh(); var b = MakeBoss(e); float lo = 99f, hi = -99f;
                 for (int t = 0; t < 900; t++)
                 {
                     e.Vz = speed; e.Z += speed / 60f;
                     if (charge) { e.State = EState.Charge; e.T = HlRoster.BossCharge - (t % 108) * Dt; } else e.State = EState.Hunt;
                     b.Pose(e, t); InRange(b.LastPose, $"{(charge ? "charge" : "lope")} {speed} m/s tick {t}");
-                    lo = Mathf.Min(lo, Mathf.Min(b.LastPose.HipL, b.LastPose.HipR));
+                    lo = Mathf.Min(lo, Mathf.Min(b.LastPose.HipL, b.LastPose.HipR)); hi = Mathf.Max(hi, Mathf.Max(b.LastPose.HipL, b.LastPose.HipR));
                 }
-                float share = charge ? 1f : Mathf.Min(1f, speed / HlRoster.BossSpeed);   // a slower boss takes a shorter step
-                Assert.That(lo, Is.LessThan(-0.6f * JuggernautPose.HipBack * share), "the rear hip still swings back (a lope, not a shuffle)");
+                float amp = charge ? 1f : Mathf.Min(1f, speed / JuggernautPose.WalkRef);
+                Assert.That(hi - lo, Is.GreaterThan(12f * amp), $"the hips still swing at {speed} m/s");
             }
+        }
+
+        // The gallop is a smooth step of the sim's speed about 6.5 m/s: nothing flickers when the speed hovers there (a switch would flip the lean, the crouch and the stride).
+        [Test]
+        public void GallopSwitch_HasNoFlickerAt6Point5()
+        {
+            Assert.That(JuggernautPose.GallopWeight(5.46f, false), Is.EqualTo(0f)); Assert.That(JuggernautPose.GallopWeight(7.4f, false), Is.GreaterThan(0.97f)); Assert.That(JuggernautPose.GallopWeight(8.4f, false), Is.EqualTo(1f));
+            Assert.That(JuggernautPose.GallopWeight(JuggernautPose.GallopOn, false), Is.EqualTo(0.5f).Within(1e-3f), "6.5 m/s is halfway");
+            float last = 0f; for (float v = 5.5f; v <= 7.5f; v += 0.01f) { float g = JuggernautPose.GallopWeight(v, false); Assert.That(g, Is.GreaterThanOrEqualTo(last - 1e-6f), "monotonic"); Assert.That(g - last, Is.LessThan(0.05f), "no step"); last = g; }
+            var e = Fresh(); var b = MakeBoss(e); var c = MakeBoss(e);
+            // the sim's speed flips by 0.02 m/s across the line, and by 0.2 m/s: the pose changes in proportion (no switch), at the same gait phase
+            foreach (var (lo, hi, legLim, leanLim) in new[] { (6.49f, 6.51f, 8f, 0.5f), (6.4f, 6.6f, 30f, 3f) })
+            {
+                float worstLean = 0f, worstLeg = 0f;
+                for (int t = 0; t < 300; t++)
+                {
+                    e.Vz = lo; b.Pose(e, t); e.Vz = hi; c.Pose(e, t);
+                    worstLean = Mathf.Max(worstLean, Mathf.Abs(b.LastPose.Lean - c.LastPose.Lean));
+                    worstLeg = Mathf.Max(worstLeg, Mathf.Abs(b.LastPose.HipL - c.LastPose.HipL), Mathf.Abs(b.LastPose.KneeL - c.LastPose.KneeL), Mathf.Abs(b.LastPose.HipR - c.LastPose.HipR), Mathf.Abs(b.LastPose.KneeR - c.LastPose.KneeR));
+                }
+                Assert.That(worstLean, Is.LessThan(leanLim), $"lean at {lo} vs {hi}"); Assert.That(worstLeg, Is.LessThan(legLim), $"legs at {lo} vs {hi}");
+            }
+        }
+
+        // The gallop has a flight beat (both feet off the ground at once); the walk always has a foot down.
+        [Test]
+        public void Gallop_HasAFlightBeat_TheWalkNever()
+        {
+            var sole = new Vector3(-0.0736f, -0.3f, -0.1663f);
+            foreach (var speed in new[] { 5.46f, 8.4f })
+            {
+                var e = Fresh(); e.Vz = speed; var b = MakeBoss(e); var j = b.Body; int flight = 0, n = 0;
+                for (int t = 0; t < 400; t++)
+                {
+                    e.Z += speed / 60f; b.Pose(e, t); if (t < 60) continue; n++;
+                    float yl = j[Part.ShinL].Find("seat").TransformPoint(sole).y, yr = j[Part.ShinR].Find("seat").TransformPoint(sole).y;
+                    if (yl > 0.15f && yr > 0.15f) flight++;
+                }
+                if (speed > 6.5f) Assert.That(flight, Is.GreaterThan(n / 33), "both feet clear of the floor for a beat"); else Assert.That(flight, Is.EqualTo(0), "the walk keeps a foot down");
+            }
+        }
+
+        // The bob: the walk 0.10 m peak to peak by the bob term (plus the arc of the hips), the gallop 0.14 m (the plan's numbers, the torso term alone).
+        [Test]
+        public void Bob_IsTheSpecsAtTheWalkAndTheGallop()
+        {
+            foreach (var (speed, bob) in new[] { (5.46f, JuggernautPose.BobW), (8.4f, JuggernautPose.BobG) })
+            {
+                var e = Fresh(); e.Vz = speed; var b = MakeBoss(e); float lo = 99f, hi = -99f;
+                for (int t = 0; t < 300; t++) { e.Z += speed / 60f; b.Pose(e, t); lo = Mathf.Min(lo, b.LastPose.BodyLiftM); hi = Mathf.Max(hi, b.LastPose.BodyLiftM); }
+                Assert.That(hi - lo, Is.EqualTo(bob).Within(0.02f), $"{speed} m/s");
+            }
+            Assert.That(JuggernautPose.BobG, Is.EqualTo(0.14f)); Assert.That(JuggernautPose.StrideG, Is.EqualTo(9.5f).Within(0.3f), "a 9.5 m stride at 7.4 m/s: about 9");
+            Assert.That(JuggernautPose.LeanW, Is.EqualTo(35f)); Assert.That(JuggernautPose.LeanG, Is.InRange(30f, 35f));
+            Assert.That(JuggernautPose.PlantW, Is.EqualTo(0.30f), "the walk's fist plant holds 0.3 of the cycle");
+        }
+
+        // The view's speeds are the sim's once slice S lands (GDD-D110: BossSpeed 3.0 x SpeedK, BossChargeSpeed 7.0 x SpeedK).
+        [Test]
+        public void ViewSpeeds_MatchTheSim_OnceSliceSLands()
+        {
+            if (HlRoster.BossSpeed < 5f) Assert.Inconclusive($"slice S has not landed (BossSpeed {HlRoster.BossSpeed:0.00} m/s); the view uses GDD-D110's {JuggernautPose.WalkRef:0.00}");
+            Assert.That(JuggernautPose.WalkRef, Is.EqualTo(HlRoster.BossSpeed).Within(0.01f)); Assert.That(JuggernautPose.ChargeRef, Is.EqualTo(HlRoster.BossChargeSpeed).Within(0.01f));
+        }
+
+        // ---- the drone beats (GDD-D111). Poses read the sim's own timers, as the Grab and Throw states will set them.
+        const float OverheadMin = 0.85f;
+        Vector3 Hand(BossView b) => b.HeldAnchor.position;
+
+        [TestCase(GrabArm.Small), TestCase(GrabArm.Super)]
+        public void Grab_Hold_Release_StayInTheBendRanges_AndTheHeldAnchorRises(GrabArm arm)
+        {
+            var was = JuggernautPose.Arm; JuggernautPose.Arm = arm;
+            try
+            {
+                var e = Fresh(); var b = MakeBoss(e); float H = e.H;
+                Vector3 prev = default; float maxStep = 0f, holdTop = 0f;
+                for (int k = 0; k < 160; k++)
+                {
+                    DroneBeats(e, k); b.Pose(e, 4000 + k, JuggernautPose.Never, 20f, 15f);
+                    InRange(b.LastPose, $"{arm} beat {k} {e.State}");
+                    var h = Hand(b);
+                    if (k >= JuggernautPose.HeldAfter && k < 90) { Assert.That(b.Held, Is.True, "the drone follows the hand from 0.3 s into the grab: " + k); if (k >= 36 && k < 90) holdTop = Mathf.Max(holdTop, h.y); }
+                    if (k > 0 && k < 89) maxStep = Mathf.Max(maxStep, (h - prev).magnitude);
+                    if (k < JuggernautPose.HeldAfter) Assert.That(b.Held, Is.False, "not held before 0.3 s: " + k);
+                    prev = h;
+                }
+                Assert.That(maxStep, Is.LessThan(0.1f * H), "the hand moves smoothly through the grab and the hold");
+                Assert.That(holdTop, Is.GreaterThan(OverheadMin * H), $"the {arm} hand holds the drone overhead (anchor y {holdTop:0.0} of {H:0.0})");
+            }
+            finally { JuggernautPose.Arm = was; }
+        }
+
+        [Test]
+        public void Hold_ArchesTheTorsoBack20_AndTheReleaseSnapsForwardIn4Ticks()
+        {
+            var e = Fresh(); var b = MakeBoss(e);
+            DroneBeats(e, 60); b.Pose(e, 5000);
+            Assert.That(-b.LastPose.Lean, Is.InRange(18f, 22f), "reared back about 20 degrees through the throw tell");
+            float hold = b.LastPose.Lean; var anchor0 = Hand(b);
+            DroneBeats(e, 90); b.Pose(e, 5090); Assert.That(b.LastPose.Lean, Is.EqualTo(hold).Within(0.5f), "the release starts from the hold: no pop");
+            DroneBeats(e, 94); b.Pose(e, 5094);
+            Assert.That(b.LastPose.Lean - hold, Is.GreaterThan(35f), "4 ticks later the torso is pitched forward");
+            Assert.That((Hand(b) - anchor0).magnitude, Is.GreaterThan(0.2f * e.H), "and the hand has swung a long way");
+            DroneBeats(e, 90 + 4 + 24); b.Pose(e, 5118);
+            Assert.That(Mathf.Abs(b.LastPose.Lean), Is.LessThan(2f), "the 24 tick follow-through has eased out");
+        }
+
+        // Grab, Throw, the release's Recover and Hunt join with no jump: no joint moves more in one tick than the release's own snap does.
+        [Test]
+        public void GrabThrowRecoverHunt_AreContinuous()
+        {
+            var e = Fresh(); var b = MakeBoss(e); JuggernautPose.Pose last = default; Vector3 lastHand = default; bool have = false;
+            for (int k = 0; k < 260; k++)
+            {
+                DroneBeats(e, k); b.Pose(e, 6000 + k); var p = b.LastPose; var h = Hand(b);
+                if (have)
+                {
+                    bool snap = k >= 90 && k <= 96;
+                    float lim = snap ? 18f : k >= 150 && k < 170 ? 12f : 6f;   // the snap's own speed; the stride coming back in over its 12 ticks
+                    string at = $"k {k} {e.State}";
+                    Assert.That(Mathf.Abs(p.Lean - last.Lean), Is.LessThan(lim), at + " lean");
+                    Assert.That((p.Shoulder - last.Shoulder).magnitude, Is.LessThan(snap ? 48f : 14f), at + " super shoulder");
+                    Assert.That(Mathf.Abs(p.SmallArm.x - last.SmallArm.x), Is.LessThan(snap ? 48f : 14f), at + " small arm");
+                    Assert.That(Mathf.Abs(p.KneeL - last.KneeL), Is.LessThan(snap ? 20f : 10f), at + " knee");
+                    Assert.That((h - lastHand).magnitude, Is.LessThan(snap ? 0.5f * e.H : 0.12f * e.H), at + " hand");
+                }
+                last = p; lastHand = h; have = true;
+            }
+            Assert.That(e.State, Is.EqualTo(EState.Hunt));
+        }
+
+        // A shot-dead held drone (BossGripBreak): the Recover that follows (Grip = -1) recoils from the hold and eases out, no pop either side.
+        [Test]
+        public void GripBreak_RecoilsFromTheHold_AndEasesOut()
+        {
+            var e = Fresh(); var b = MakeBoss(e); JuggernautPose.Pose last = default; float worst = 0f, rear = 0f; bool have = false;
+            for (int k = 0; k < 200; k++)
+            {
+                BreakBeats(e, k); b.Pose(e, 7000 + k); var p = b.LastPose; InRange(p, "break " + k);
+                if (e.State == EState.Recover) { rear = Mathf.Min(rear, p.Lean); Assert.That(p.Held, Is.False, "the drone is gone"); }
+                if (have && k < 70 + 60) worst = Mathf.Max(worst, Mathf.Abs(p.Lean - last.Lean));
+                last = p; have = true;
+            }
+            Assert.That(rear, Is.LessThan(-JuggernautPose.ArchBack - 6f), "it rocks back further than the hold");
+            Assert.That(worst, Is.LessThan(12f), "in a few ticks, never a pop");
+        }
+
+        // Pure of the snapshot: two rigs fed the same drone beats pose identically at every tick, and a rig built mid-beat catches up (the late join).
+        [Test]
+        public void DroneBeats_ArePureOfTheSnapshot_TwoRigsAgree()
+        {
+            var e = Fresh(); var a = MakeBoss(e); BossView c = null;
+            for (int k = 0; k < 260; k++)
+            {
+                DroneBeats(e, k); a.Pose(e, 8000 + k, JuggernautPose.Never, 10f, 12f);
+                if (k == 50) c = MakeBoss(e);
+                if (c != null) { c.Pose(e, 8000 + k, JuggernautPose.Never, 10f, 12f); SamePose(a, c, "k " + k); Assert.That((Hand(a) - Hand(c)).magnitude, Is.LessThan(1e-4f), "anchor k " + k); Assert.That(a.Held, Is.EqualTo(c.Held)); }
+            }
+        }
+
+        // The reach: the yaw and elevation of the drone from the boss's shoulder, in its own heading.
+        [Test]
+        public void ReachAngles_ReadTheDroneInTheBossFrame()
+        {
+            var e = Boss(); e.X = 10; e.Z = 10; e.Y = 0; e.Head = 0f;   // facing +Z
+            JuggernautPose.ReachAngles(e, 10, e.H * 0.7f + 8f, 18, out float yaw, out float pitch);
+            Assert.That(yaw, Is.EqualTo(0f).Within(0.1f)); Assert.That(pitch, Is.EqualTo(45f).Within(0.1f), "8 m up and 8 m ahead");
+            JuggernautPose.ReachAngles(e, 18, e.H * 0.7f, 10, out yaw, out pitch);
+            Assert.That(yaw, Is.EqualTo(90f).Within(0.1f), "to its +X side"); Assert.That(pitch, Is.EqualTo(0f).Within(0.1f));
+            e.Head = Mathf.PI * 0.5f;
+            JuggernautPose.ReachAngles(e, 18, e.H * 0.7f, 10, out yaw, out _);
+            Assert.That(yaw, Is.EqualTo(0f).Within(0.1f), "facing +X, the same drone is dead ahead");
+        }
+
+        // GDD-D105 hooks stay intact at the new speeds: a block over a gallop folds the plates and holds, and the gait yields to it.
+        [Test]
+        public void BlockHooks_StillWork_OverTheGallop()
+        {
+            var e = Fresh(); var b = MakeBoss(e); e.Vz = 7.4f;
+            BlockAt(e, 40); e.Vz = 7.4f; b.Pose(e, 9000);
+            Assert.That(b.BlockSpread, Is.EqualTo(1f).Within(1e-3f)); Assert.That(b.LastPose.Walk, Is.EqualTo(0f).Within(1e-3f), "the stride yields to the block");
+            e.Weak = 1f; e.State = EState.Hunt; e.Guard = false; Assert.That(e.CoreOpen, Is.True);
         }
 
         [Test]

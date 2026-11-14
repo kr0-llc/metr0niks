@@ -11,6 +11,9 @@ namespace Hardlight.Runtime
     // scene nodes (TripoKit.Yaw and NodeScale), so the mesh lands in the frame the rig was measured in.
     // Chain (the parent nearer the body): torso -> super upper arm -> super forearm; torso -> small arm; torso -> thigh -> shin (x2, the
     // left side mirrored). View only: BossView poses the pivots from the sim's Enemy.
+    /// Which arm lifts the drone: the small arm's open hand (it can grab as built) or the super arm (a closed fist).
+    public enum GrabArm { Small, Super }
+
     public sealed class JuggernautBody
     {
         public enum Part { Torso, SuperUpperArm, SuperForearm, SmallArm, ThighR, ShinR, ThighL, ShinL }
@@ -76,14 +79,22 @@ namespace Hardlight.Runtime
             get
             {
                 var f = Seats[(int)Part.SuperForearm];
-                var tip = f.At + f.Rot * (f.Scale * (ForearmTip - f.Ball));
+                var tip = f.At + f.Rot * (ForearmScale * (ForearmTip - f.Ball));
                 return (tip - Seats[(int)Part.SuperUpperArm].At).magnitude;
             }
         }
         // the hip centre: the body pivot (lean and bob turn the torso and arms about it; the legs hang from the root)
         public static readonly Vector3 HipCentre = new Vector3(0f, -0.438f, 0f);
 
-        public Transform Root, Body;
+        /// Super forearm length multiplier on the rig's scale (gorilla gait reach, option 1 of UNITY-HANDOFF: kmul 0.95 to 1.045 is x1.10). 1 = as built.
+        public static float ForearmStretch = 1.15f;
+        public static float ForearmScale => Seats[(int)Part.SuperForearm].Scale * ForearmStretch;
+        /// The small arm's open hand: the tip of its three fingers (rig: small-arm tip, scene frame); the held drone's anchor sits a little in from it.
+        public static readonly Vector3 SmallHandTip = G(0.0319f, -0.245f, 0.0521f);
+        public const float HandInset = 0.12f;   // the anchor sits this share of the arm back from the tip, on the palm
+
+        public Transform Root, Body, SuperHand, SmallHand;   // SuperHand, SmallHand: the held-drone anchors on each arm (the juicer attaches the drone view to the one JuggernautPose.GrabArm picks)
+        public Transform HeldAnchor(GrabArm arm) => arm == GrabArm.Super ? SuperHand : SmallHand;
         public readonly Transform[] Pivots = new Transform[PartCount];
         public readonly Quaternion[] Rest = new Quaternion[PartCount];
         public readonly Vector3[] RestPos = new Vector3[PartCount];
@@ -132,7 +143,8 @@ namespace Hardlight.Runtime
                 // holder: scene frame -> pivot frame (p - ball) * scale, mirrored in X for the left leg; node: the GLB's own nodes
                 var holder = new GameObject("seat").transform;
                 holder.SetParent(pivot, false);
-                var sc = new Vector3(s.Mirror ? -s.Scale : s.Scale, s.Scale, s.Scale);
+                float scl = i == (int)Part.SuperForearm ? ForearmScale : s.Scale;
+                var sc = new Vector3(s.Mirror ? -scl : scl, scl, scl);
                 holder.localScale = sc;
                 holder.localPosition = -Vector3.Scale(sc, s.Ball);
                 var a = TripoKit.Get(s.Mesh);
@@ -148,6 +160,12 @@ namespace Hardlight.Runtime
                 mr.renderingLayerMask |= Feel.HlLook.ActorLayer;   // the boss takes the mechs' 6 px line (plan item 7; EnemyView.MarkActorParts agrees)
                 b.Renderers[i] = mr;
             }
+            // the held-drone anchors: the fist tip, and a point on the open hand's palm
+            b.SuperHand = new GameObject("held anchor super").transform; b.SuperHand.SetParent(b.Pivots[(int)Part.SuperForearm], false);
+            b.SuperHand.localPosition = ForearmScale * (ForearmTip - Seats[(int)Part.SuperForearm].Ball);
+            var sm = Seats[(int)Part.SmallArm];
+            b.SmallHand = new GameObject("held anchor small").transform; b.SmallHand.SetParent(b.Pivots[(int)Part.SmallArm], false);
+            b.SmallHand.localPosition = sm.Scale * (Vector3.Lerp(sm.Ball, SmallHandTip, 1f - HandInset) - sm.Ball);
             // stand it on its soles and scale it to the sim's height
             float lo = float.MaxValue, hi = float.MinValue;
             var toRoot = b.Root.worldToLocalMatrix;
@@ -171,7 +189,7 @@ namespace Hardlight.Runtime
         public float MetresPerUnit => Root.localScale.x;
 
         /// Slides the super shoulder pivot out of its deep seat along the cup axis (torso units; 0 = the rig's rest seat).
-        public void ShoulderPop(float units) => Pivots[(int)Part.SuperUpperArm].localPosition = RestPos[(int)Part.SuperUpperArm] + ShoulderCupAxis * units;
+        public void ShoulderPop(float units, float sink = 0f) => Pivots[(int)Part.SuperUpperArm].localPosition = RestPos[(int)Part.SuperUpperArm] + ShoulderCupAxis * units - Vector3.up * sink;
 
         /// Drops the whole rig (soles and all) by units torso units: a crouch keeps its bent legs' soles on the floor this way.
         public void RootDrop(float units) => Root.localPosition = RootRest - Vector3.up * (units * Root.localScale.x);
@@ -180,7 +198,7 @@ namespace Hardlight.Runtime
         public Vector3 Fist()
         {
             var s = Seats[(int)Part.SuperForearm];
-            return Pivots[(int)Part.SuperForearm].TransformPoint(s.Scale * (ForearmTip - s.Ball));
+            return Pivots[(int)Part.SuperForearm].TransformPoint(ForearmScale * (ForearmTip - s.Ball));
         }
 
         /// Sets a pivot to its A-pose turned by delta (degrees, about the parent's axes at the ball).
@@ -197,11 +215,24 @@ namespace Hardlight.Runtime
     public static class JuggernautPose
     {
         public const int Hz = 60;
+        // GDD-D111: the grab lasts 0.6 s and the throw's tell 0.9 s (the sim's HlRoster values land with slice S; a test pins these to them then); the Recover
+        // after a release is BossRecover, after a grip break 0.8 s. The sim's T counts these down.
+        public const float GrabTime = 0.6f, ThrowTime = 0.9f, BreakRecover = 0.8f;
         public const int Never = int.MinValue / 2;   // a clock that is not running
         // the lope (plan item 2): lean, hip and knee ranges, the knuckle plant, the stride and the bob
-        public static float Lean = 25f, HipFront = 26f, HipBack = 14f, HeelLift = 8f, KneeBend = 18f, SwingKnee = 14f, SmallArmSwing = 12f, PlantFlex = 55f, PlantElbow = 20f, SwingElbow = 15f, PlantRoll = 4f;   // roll 4, not the plan's 6: at 6 the shoulder shifts 0.5 m sideways and the knuckle skate reads 11 % of the stride
-        public static float BobM = 0.10f, StrideM = 7f;                           // stride at BossHeight (scales with e.H)
-        public const float PlantShare = 1f / 3f;                                  // the knuckle plant holds a third of the cycle
+        public static float HipFront = 26f, HipBack = 14f, HeelLift = 3f, KneeBend = 10f, SwingKnee = 5f, SmallArmSwing = 12f, PlantElbow = 0f, SwingElbow = 15f, PlantRoll = 4f;   // roll 4, not the plan's 6: at 6 the shoulder shifts 0.5 m sideways and the knuckle skate reads 11 % of the stride
+        // ---- the gorilla gait (kr0 2026-11-14, GDD-D110): the walk is a knuckle-walk (a low crouch, the fist plants every stride, 0.3 of the cycle),
+        // above GallopOn the boss gallops (a shorter plant, both feet off the ground in the flight beat, the torso bobbing up), the charge is the full gallop.
+        // Suffix W is the walk's value, G the gallop's; the blend weight G follows the sim's speed (see GallopWeight).
+        public static float LeanW = 35f, LeanG = 32f, CrouchW = 26f, CrouchG = 28f, PlantW = 0.30f, PlantG = 0.18f, BobW = 0.10f, BobG = 0.14f, StrideW = 7f, StrideG = 9.5f, GallopStance = 0.40f, GallopTuck = 11f, GallopHeel = 6f;   // stride in metres at BossHeight (it scales with e.H); StrideG: 7.4 m/s covers 9.5 m, the cadence the walk's (0.78 cycles/s); GallopStance: each foot's planted share in the gallop, so the flight beat is 1 - 2 x 0.40 = 0.2 of the cycle; the tuck and heel add to the swing knee in the gallop
+        public static float PlantFlexW = 32f, PlantFlexG = 32f, PlantSinkW = 0.04f, PlantSinkG = 0.06f;   // the shoulder sinks this much (torso units) under the planted fist: the weight comes onto the arm
+        // The view's copies of the sim speeds (GDD-D110: walk 3.0 x SpeedK = 5.46 m/s, charge 7.0 x SpeedK = 12.7 m/s; HlRoster.BossSpeed and BossChargeSpeed
+        // follow when slice S lands, and a test then pins these to them). The cadence is the walk's speed over its stride, the same for the lope and the
+        // gallop (so the phase never jumps between them); a faster boss takes a longer step (the sweep scales with |V|), up to GallopRef = BossMaxSpeed.
+        public static float WalkRef = 3.0f * HlTune.SpeedK, ChargeRef = 7.0f * HlTune.SpeedK, GallopRef = 8.4f;
+        // The gallop weight is a smooth step of the sim's speed from GallopOn - GallopBand to GallopOn + GallopBand (6.5 m/s +- 1.0: 5.5 to 7.5, between the walk's 5.46 and the gallop's 7.4): there is no
+        // switch to flicker at 6.5. (The pose keeps no history, so a latching hysteresis is not available; the band does the same job.)
+        public static float GallopOn = 6.5f, GallopBand = 1.0f, FlightRise = 0.035f;   // FlightRise: torso units the hip rises over the flight beat
         // The hips swing asymmetrically: forward to HipFront, never back past HipBack (the rig note's -15); the swing's anticipation is a heel
         // lift on the knee. The cadence is fixed per state (the nominal speed over the stride) and the amplitude follows the sim's speed, so a
         // planted sole and knuckle stay put at any speed the sim reaches (sweep = speed x stance time).
@@ -229,6 +260,63 @@ namespace Hardlight.Runtime
         // the ricochet pulse (GF-2): ticks at full glow after a red bolt leaves the shield, then the fade
         public const int RicochetHold = 6, RicochetFade = 4;   // 6 ticks (100 ms): 4 (67 ms) was at the edge of what reads (game-feel round 2)
 
+        // ---- the drone grab and throw (kr0 2026-11-14, GDD-D111). Grab 0.6 s: the arm reaches at the drone over GrabReach ticks, then lifts it overhead
+        // while the torso arches back; Throw 0.9 s: held overhead (the red ring is the juicer's); the release is a SnapTicks snap forward in the Recover
+        // that follows (the sim sets Thrown on the boss), then FollowTicks of follow-through; a shot-dead drone is a BreakSnap recoil eased out over BreakOut.
+        // Arm: the small arm's open hand by default (it can grab as built; the super fist is closed), the super arm by switch (A/B in captures).
+        public static GrabArm Arm = GrabArm.Small;
+        public static float ArchBack = 20f, HoldKnee = 14f, HoldFlexSuper = 165f, HoldElbow = 5f, HoldFlexSmall = 170f, ThrowLean = 22f, ThrowFlexSuper = 40f, ThrowFlexSmall = 50f, ThrowKnee = 24f;
+        public static float ReachYawMax = 50f, BreakFlex = 30f, BreakArch = 12f;
+        public const int GrabReach = 18, SnapTicks = 4, FollowTicks = 24, BreakSnap = 3, BreakOut = 24, HeldAfter = 18;   // the drone follows the hand from 0.3 s into the grab (HeldAfter ticks)
+
+        struct Beat { public float Lean, Knee, Hip; public Vector3 Shoulder, Elbow, Small; public float Lift; }
+        static Beat Lerp(in Beat a, in Beat b, float t) => new Beat { Lean = Mathf.Lerp(a.Lean, b.Lean, t), Knee = Mathf.Lerp(a.Knee, b.Knee, t), Hip = Mathf.Lerp(a.Hip, b.Hip, t),
+            Shoulder = Vector3.Lerp(a.Shoulder, b.Shoulder, t), Elbow = Vector3.Lerp(a.Elbow, b.Elbow, t), Small = Vector3.Lerp(a.Small, b.Small, t), Lift = Mathf.Lerp(a.Lift, b.Lift, t) };
+
+        // The grab's pose: reachW (0 to 1) the arm toward the drone, up the lift to overhead, arch the torso's lean from the walk's stance to rearing back.
+        static Beat GrabBeat(float reachW, float up, float arch, float reachFlex, float reachYaw, in Dims d)
+        {
+            var b = new Beat { Lean = Mathf.Lerp(LeanW, -ArchBack, arch), Knee = Mathf.Lerp(CrouchW, HoldKnee, arch) };
+            b.Hip = SolveHip(0f, b.Knee, d);
+            float yaw = Mathf.Clamp(reachYaw, -ReachYawMax, ReachYawMax) * reachW * (1f - up);
+            if (Arm == GrabArm.Super)
+            {
+                float flex = Mathf.Lerp(Mathf.Lerp(PlantFlexW * (1f - arch), reachFlex, reachW), HoldFlexSuper, up);   // the planted fist lets go as the torso comes up
+                b.Shoulder = new Vector3(-flex, yaw, 0f); b.Elbow = new Vector3(Mathf.Lerp(PlantElbow * (1f - arch), HoldElbow, up), 0f, 0f);
+            }
+            else
+            {
+                b.Shoulder = new Vector3(-PlantFlexW * (1f - arch), 0f, 0f); b.Elbow = new Vector3(PlantElbow * (1f - arch), 0f, 0f);   // the fist lets go; the small hand does the work
+                b.Small = new Vector3(-Mathf.Lerp(reachFlex * reachW, HoldFlexSmall, up), yaw, 0f);
+            }
+            return b;
+        }
+        // The pose the release snaps to: the torso forward, the arm swung forward and down, knees driving.
+        static Beat ThrowBeat(in Dims d)
+        {
+            var b = new Beat { Lean = ThrowLean, Knee = ThrowKnee };
+            b.Hip = SolveHip(0f, b.Knee, d);
+            if (Arm == GrabArm.Super) { b.Shoulder = new Vector3(-ThrowFlexSuper, 0f, 0f); b.Elbow = new Vector3(HoldElbow, 0f, 0f); }
+            else b.Small = new Vector3(-ThrowFlexSmall, 0f, 0f);
+            return b;
+        }
+        // The grip break: the hold thrown further back (the arm over, the torso rocked), knees dipping.
+        static Beat BreakBeat(in Beat hold, in Dims d)
+        {
+            var b = hold; b.Lean -= BreakArch; b.Knee += 10f; b.Hip = SolveHip(0f, b.Knee, d);
+            if (Arm == GrabArm.Super) b.Shoulder.x -= BreakFlex; else b.Small.x -= BreakFlex;
+            return b;
+        }
+
+        /// From the boss to a drone at (tx, ty, tz) in the sim's frame: the yaw (degrees, right of its heading positive) and the elevation above its shoulder, for the reach.
+        public static void ReachAngles(Enemy boss, float tx, float ty, float tz, out float yaw, out float pitch)
+        {
+            float dx = tx - boss.X, dz = tz - boss.Z, dy = ty - (boss.Y + boss.H * 0.7f);
+            float world = Mathf.Atan2(dx, dz) * Mathf.Rad2Deg;
+            yaw = Mathf.DeltaAngle(boss.Head * Mathf.Rad2Deg, world);
+            pitch = Mathf.Atan2(dy, Mathf.Sqrt(dx * dx + dz * dz)) * Mathf.Rad2Deg;
+        }
+
         public struct Dims { public float ThighLen, ShinLen, Reach, MetresPerUnit; }
         public static Dims DimsFor(float metresPerUnit) => new Dims { ThighLen = JuggernautBody.ThighLen, ShinLen = JuggernautBody.ShinLen, Reach = JuggernautBody.RestReach, MetresPerUnit = metresPerUnit };
 
@@ -238,13 +326,17 @@ namespace Hardlight.Runtime
             public float HipR, KneeR, HipL, KneeL;
             public Vector3 Shoulder, Elbow, SmallArm;
             public float Pop, Spread, Cover, Raise, Impact, Core, CorePulse, Tell, RicochetPulse, Walk, Phase;
+            public float Gallop;   // 0 the knuckle-walk, 1 the gallop (the blend; the charge is 1)
+            public float Grab, Arch, Release, Break;   // the drone beats: the arm's lift (0 down, 1 overhead), the torso's arch back, the throw's snap and follow-through, the grip break's recoil
+            public bool Held;      // a drone is in the hand: the juicer's drone view follows BossView.HeldAnchor (from 0.3 s into the grab, until the release)
+            public float Sink;   // torso units the super shoulder sinks while the fist takes the weight (the plant's plateau)
             public bool Plant;   // the knuckle is planted this tick (the lope)
         }
 
         // Ticks since each beat started, read from the sim's timers (Never when that beat is not running).
         public struct Clocks
         {
-            public int Land, BlockTell, Guard, Drop, Slam, Impact, Tell, Charge, Rise, Stag, Roar, Open, HuntIn;
+            public int Land, BlockTell, Guard, Drop, Slam, Impact, Tell, Charge, Rise, Stag, Roar, Open, HuntIn, Grab, Throw, Release, Break;
             public bool SlamRecover;
         }
 
@@ -254,15 +346,21 @@ namespace Hardlight.Runtime
         static float Ramp(int t, int over) => t < 0 ? 0f : Mathf.Clamp01(t / (float)over);
         static int Ticks(float seconds) => Mathf.RoundToInt(seconds * Hz);
 
-        public static float StrideFor(float height) => StrideM * height / HlRoster.BossHeight;
+        public static float StrideFor(float height) => StrideW * height / HlRoster.BossHeight;
+        public static float StrideAt(float height, float g) => Mathf.Lerp(StrideW, StrideG, g) * height / HlRoster.BossHeight;
 
-        /// The sim's speed for this state (m/s): BossSpeed, or BossChargeSpeed in a charge, x BossEnrageSpeed in phase 3.
-        public static float NominalSpeed(Enemy e, bool charge) => (charge ? HlRoster.BossChargeSpeed : HlRoster.BossSpeed) * (e.Phase >= 3 ? HlRoster.BossEnrageSpeed : 1f);
+        /// The speed the cadence is set from (m/s): the walk's (WalkRef), or the charge's, x BossEnrageSpeed in phase 3.
+        public static float NominalSpeed(Enemy e, bool charge) => (charge ? ChargeRef : WalkRef) * (e.Phase >= 3 ? HlRoster.BossEnrageSpeed : 1f);
+        public static float Speed(Enemy e) => Mathf.Sqrt(e.Vx * e.Vx + e.Vz * e.Vz);
+        /// 0 the knuckle-walk, 1 the gallop: a smooth step of the sim's speed about GallopOn; the charge is always 1.
+        public static float GallopWeight(float speed, bool charge) => charge ? 1f : Smooth((speed - (GallopOn - GallopBand)) / (2f * GallopBand));
+        /// Gait cycles per second at this state's cadence (the lope's and the gallop's are the walk's; the charge has its own).
+        public static float Cadence(Enemy e, bool charge) => NominalSpeed(e, charge) / (charge ? StrideAt(e.H, 1f) : StrideAt(e.H, 0f));
 
         /// Ticks since each beat began, from the sim's own timers.
         public static Clocks ClocksOf(Enemy e)
         {
-            var c = new Clocks { Land = Never, BlockTell = Never, Guard = Never, Drop = Never, Slam = Never, Impact = Never, Tell = Never, Charge = Never, Rise = Never, Stag = Never, Roar = Never, Open = Never, HuntIn = Never };
+            var c = new Clocks { Land = Never, BlockTell = Never, Guard = Never, Drop = Never, Slam = Never, Impact = Never, Tell = Never, Charge = Never, Rise = Never, Stag = Never, Roar = Never, Open = Never, HuntIn = Never, Grab = Never, Throw = Never, Release = Never, Break = Never };
             // landRoster sets BlockCd = BlockFirst and Aux = BossSlamEvery / 2 on every landing and bossAI counts both down each tick: while
             // they still agree, the time since the landing is what both have counted
             float sinceBlockCd = HlRoster.BlockFirst - e.BlockCd, sinceAux = HlRoster.BossSlamEvery * 0.5f - e.Aux;
@@ -276,6 +374,10 @@ namespace Hardlight.Runtime
                 case EState.Tell: c.Tell = Ticks(HlRoster.BossTell - e.T); break;
                 case EState.Charge: c.Charge = Ticks(HlRoster.BossCharge - e.T); break;
                 case EState.Roar: c.Roar = Ticks(HlRoster.BossRoar - e.T); break;
+                case EState.Grab: c.Grab = Ticks(GrabTime - e.T); break;
+                case EState.Throw: c.Throw = Ticks(ThrowTime - e.T); break;
+                case EState.Recover when e.Thrown: c.Release = Ticks(HlRoster.BossRecover - e.T); break;   // the Recover that follows a release (the sim sets Thrown on the boss)
+                case EState.Recover when e.Grip < 0: c.Break = Ticks(BreakRecover - e.T); break;           // and the one after a shot-dead held drone (Grip = -1)
                 case EState.Recover:
                     // doSlam sets Weak = BossWeakTime and T = 2 x BossRecover on the same tick, and both count down every tick after
                     c.SlamRecover = e.Weak > 0f && Mathf.Abs((e.Weak - e.T) - (HlRoster.BossWeakTime - 2f * HlRoster.BossRecover)) < 2f / Hz;
@@ -295,7 +397,8 @@ namespace Hardlight.Runtime
             if (e.State == EState.Hunt)
             {
                 // back in Hunt after a charge: bossCharge set Cd = BossCooldown (x BossEnrageCooldown in phase 3) as Recover began, counting down
-                int afterCharge = Ticks(BossCooldownAt(e) - e.Cd) - Ticks(HlRoster.BossRecover);
+                int since = Ticks(BossCooldownAt(e) - e.Cd), afterCharge = since - Ticks(HlRoster.BossRecover);
+                if (afterCharge < 0 || afterCharge >= StrideIn) { int afterBreak = since - Ticks(BreakRecover); if (afterBreak >= 0 && afterBreak < StrideIn) afterCharge = afterBreak; }   // a shot-dead drone's Recover is 0.8 s
                 // back in Hunt after a slam: doSlam set Weak = BossWeakTime as its 2 x BossRecover Recover began
                 int afterSlam = e.Weak > HlRoster.CoreTime ? Ticks(HlRoster.BossWeakTime - e.Weak) - Ticks(2f * HlRoster.BossRecover) : Never;
                 if (afterCharge >= 0 && afterCharge < StrideIn) c.HuntIn = afterCharge;
@@ -315,12 +418,12 @@ namespace Hardlight.Runtime
         public static float Phase(Enemy e, int tick)
         {
             var c = ClocksOf(e);
-            double rate = NominalSpeed(e, ChargeGait(e, c)) / (Hz * (double)StrideFor(e.H)), u = tick * rate;
+            double rate = Cadence(e, ChargeGait(e, c)) / Hz, u = tick * rate;
             return (float)(u - Math.Floor(u));
         }
 
         /// Ticks a full stride takes at this state's cadence.
-        public static float CycleTicks(Enemy e) => StrideFor(e.H) * Hz / NominalSpeed(e, ChargeGait(e, ClocksOf(e)));
+        public static float CycleTicks(Enemy e) => Hz / Cadence(e, ChargeGait(e, ClocksOf(e)));
 
         /// How much of the lope shows. Hunt: the sim's speed over the nominal (the cadence is fixed and the sweep scales with it, so a slow boss
         /// takes short planted steps), eased in over StrideIn ticks after a charge or slam, and faded while staggered or shut off. Charge: eased
@@ -332,7 +435,8 @@ namespace Hardlight.Runtime
             if (e.State == EState.Charge) return Ramp(c.Charge, ChargeIn);
             if (c.Rise != Never) return 1f - Ramp(c.Rise, StrideOut);
             if (e.State != EState.Hunt) return 0f;
-            float w = Mathf.Clamp01(new Vector2(e.Vx, e.Vz).magnitude / NominalSpeed(e, false));
+            float v = Speed(e);
+            float w = Mathf.Clamp(v / (Cadence(e, false) * StrideAt(e.H, GallopWeight(v, false))), 0f, 1.25f);   // the share of a full stride the sweep covers at this speed
             if (c.HuntIn != Never) w *= Ramp(c.HuntIn, StrideIn);
             if (e.Stag > 0f) w *= 1f - Ramp(Ticks(e.Stag), StagOut);   // the sim stands still while staggered (its velocity is stale)
             if (e.Off > 0f) w *= 1f - Ramp(Ticks(e.Off), OffFade);     // and while shut off
@@ -362,48 +466,94 @@ namespace Hardlight.Runtime
         }
 
         /// The share of the gait cycle a foot stays planted: the travel the hip covers from HipFront to -HipBack over the stride.
-        public static float StanceShare(float height, in Dims d)
+        public static float StanceShare(float height, in Dims d, float gallop = 0f)
         {
-            float lg = d.ThighLen + d.ShinLen, strideU = StrideFor(height) / d.MetresPerUnit;
-            return Mathf.Clamp(lg * (Mathf.Sin(HipFront * Mathf.Deg2Rad) + Mathf.Sin(HipBack * Mathf.Deg2Rad)) / strideU, 0.3f, 0.9f);
+            float lg = d.ThighLen + d.ShinLen, strideU = StrideAt(height, 0f) / d.MetresPerUnit;
+            float walkFs = Mathf.Clamp(lg * (Mathf.Sin(HipFront * Mathf.Deg2Rad) + Mathf.Sin(HipBack * Mathf.Deg2Rad)) / strideU, 0.2f, 0.9f);
+            return Mathf.Lerp(walkFs, GallopStance, gallop);
+        }
+        /// How much of the hips' full swing the stance sweeps: the planted share times the stride, over the swing the hip range covers. 1 at the walk; under 1 in the gallop (a shorter stance, a smaller swing).
+        public static float Sweep(float height, in Dims d, float gallop)
+        {
+            float lg = d.ThighLen + d.ShinLen, strideU = StrideAt(height, gallop) / d.MetresPerUnit;
+            return StanceShare(height, d, gallop) * strideU / (lg * (Mathf.Sin(HipFront * Mathf.Deg2Rad) + Mathf.Sin(HipBack * Mathf.Deg2Rad)));
         }
 
-        // One leg over the gait cycle (u in [0, 1): 0 is this foot's plant). Stance holds the sole still: the sole's target slides back by
-        // walk x the stride share while the body travels speed x the stance time, which is the same distance; then the swing lifts the heel,
-        // snaps the leg forward and holds it before the plant: a drawn step, not a sine.
-        static void Leg(float u, float fs, float walk, in Dims d, out float hip, out float knee, out float lift)
+        // ---- the legs (IK on a hip that rides over the planted soles). The hip travels over an arc: each planted sole sits z ahead of the hip, the leg spans
+        // r0 (the span of a knee bent by the crouch), so the hip's height over a foot is sqrt(r0^2 - z^2): low as a foot lands, highest when it is under the hip.
+        // Two planted feet share one hip height (the weighted mean of what each wants; a landing foot's weight rises in 4 % of its stance and a leaving foot's
+        // falls over its last 20 %), and each foot's knee is solved so its sole stays on the floor. In the gallop's flight beat (both feet off) the hip eases between
+        // the leaving foot's height and the landing foot's. Swing: the knee blends from where the stance ended to where the next stance starts, plus a heel lift
+        // and a swing tuck; the sole's z runs from the rear to the front. Every number is a function of the phase, so the pose is pure and continuous.
+        static float PlantWeight(float p) => Smooth(p / 0.04f) * (1f - Smooth((p - 0.8f) / 0.2f));
+        static float Span(float kneeDeg, in Dims d)
+        {
+            float k = kneeDeg * Mathf.Deg2Rad; return Mathf.Sqrt(d.ThighLen * d.ThighLen + d.ShinLen * d.ShinLen + 2f * d.ThighLen * d.ShinLen * Mathf.Cos(k));
+        }
+        static float Over(float z, float r0) => Mathf.Sqrt(Mathf.Max(0.01f, r0 * r0 - z * z));
+        // the hip height at global phase u (feet at u and u + 0.5)
+        static float HipHeight(float u, float fs, float walk, float r0, in Dims d)
+        {
+            float lg = d.ThighLen + d.ShinLen, sf = Mathf.Sin(HipFront * Mathf.Deg2Rad), sb = Mathf.Sin(HipBack * Mathf.Deg2Rad);
+            float sum = 0f, wsum = 0f;
+            for (int f = 0; f < 2; f++)
+            {
+                float ui = u + 0.5f * f; ui -= Mathf.Floor(ui);
+                if (ui >= fs) continue;
+                float p = ui / fs, w = PlantWeight(p);
+                sum += w * Over(walk * lg * (sf - (sf + sb) * p), r0); wsum += w;
+            }
+            if (wsum > 1e-3f) return sum / wsum;
+            // flight (fs < 0.5): ease from the leaving foot's height to the landing foot's
+            float m = u - Mathf.Floor(u * 2f) * 0.5f, t = Smooth((m - fs) / Mathf.Max(0.5f - fs, 1e-3f));
+            return Mathf.Lerp(Over(-walk * lg * sb, r0), Over(walk * lg * sf, r0), t) + FlightRise * Mathf.Sin(Mathf.PI * t) * Mathf.Min(1f, walk * 2f);   // and up: the body is in the air
+        }
+        static void Stance(float z, float h0, in Dims d, out float hip, out float knee)
+        {
+            float T = d.ThighLen, S = d.ShinLen, lg = T + S;
+            float r = Mathf.Min(Mathf.Sqrt(z * z + h0 * h0), 0.9995f * lg);
+            float k = Mathf.Acos(Mathf.Clamp((r * r - T * T - S * S) / (2f * T * S), -1f, 1f));
+            float hz = Mathf.Sqrt(Mathf.Max(1e-4f, r * r - z * z));
+            hip = (Mathf.Atan2(z, hz) + Mathf.Atan2(S * Mathf.Sin(k), T + S * Mathf.Cos(k))) * Mathf.Rad2Deg; knee = k * Mathf.Rad2Deg;
+        }
+
+        // One leg over the gait cycle (u in [0, 1): 0 is this foot's plant; global is the phase of the first foot, off the foot's by oi).
+        static void Leg(float u, float global, float oi, float fs, float walk, float amp, float g, float r0, in Dims d, out float hip, out float knee, out float lift)
         {
             float lg = d.ThighLen + d.ShinLen, sf = Mathf.Sin(HipFront * Mathf.Deg2Rad), sb = Mathf.Sin(HipBack * Mathf.Deg2Rad);
             if (u < fs)
             {
-                float p = u / fs;
-                knee = KneeBend * Mathf.Sin(Mathf.PI * p) * walk;
-                hip = SolveHip(walk * lg * (sf - (sf + sb) * p), knee, d);
-                lift = Lift(hip, knee, d);
+                float p = u / fs, h0 = HipHeight(global, fs, walk, r0, d);
+                Stance(walk * lg * (sf - (sf + sb) * p), h0, d, out hip, out knee);
+                lift = lg - h0;
             }
             else
             {
                 float q = (u - fs) / (1f - fs);
-                float heel = q < 0.3f ? Mathf.Sin(Mathf.PI * q / 0.3f) * HeelLift : 0f;
-                float h = q < 0.3f ? -HipBack : Mathf.Lerp(-HipBack, HipFront, Smooth((q - 0.3f) / 0.55f));
-                hip = h * walk; knee = (SwingKnee * Mathf.Sin(Mathf.PI * q) + heel) * walk; lift = 0f;
+                float uEnd = fs - oi, uStart = -oi; uEnd -= Mathf.Floor(uEnd); uStart -= Mathf.Floor(uStart);
+                Stance(-walk * lg * sb, HipHeight(uEnd, fs, walk, r0, d), d, out _, out float kS);
+                Stance(walk * lg * sf, HipHeight(uStart, fs, walk, r0, d), d, out _, out float kE);
+                float heel = q < 0.3f ? Mathf.Sin(Mathf.PI * q / 0.3f) * (HeelLift + GallopHeel * g) : 0f;
+                float z = q < 0.3f ? -sb : Mathf.Lerp(-sb, sf, Smooth((q - 0.3f) / 0.55f));
+                knee = Mathf.Lerp(kS, kE, Smooth(q)) + ((SwingKnee + GallopTuck * g) * Mathf.Sin(Mathf.PI * q) + heel) * amp;
+                hip = SolveHip(walk * lg * z, knee, d); lift = 0f;
             }
         }
 
         // The knuckle's shoulder flex: during the plant the fist's reach shrinks by exactly the ground the body covers (walk x a third of the
         // stride), so it stays put; the swing dips back, arcs forward fast and holds.
-        static float Knuckle(float u, float walk, float strideU, in Dims d, out float elbow, out float plantW)
+        static float Knuckle(float u, float walk, float strideU, float plantShare, float plantFlex, in Dims d, out float elbow, out float plantW, out float sink)
         {
-            float s0 = walk * Mathf.Sin(PlantFlex * Mathf.Deg2Rad), travel = walk * strideU * PlantShare / d.Reach;
+            float s0 = walk * Mathf.Sin(plantFlex * Mathf.Deg2Rad), travel = walk * strideU * plantShare / d.Reach;
             float a1 = Mathf.Asin(Mathf.Clamp(s0 - travel, -0.99f, 0.99f)) * Mathf.Rad2Deg, a0 = Mathf.Asin(Mathf.Clamp(s0, -0.99f, 0.99f)) * Mathf.Rad2Deg;
-            if (u < PlantShare)
+            if (u < plantShare)
             {
-                float q = u / PlantShare;
-                elbow = PlantElbow * walk; plantW = Mathf.Sin(Mathf.PI * q);
+                float q = u / plantShare;
+                elbow = PlantElbow * walk; plantW = Mathf.Sin(Mathf.PI * q); sink = walk * Smooth(Mathf.Min(q, 1f - q) / 0.25f);
                 return Mathf.Asin(Mathf.Clamp(s0 - q * travel, -0.99f, 0.99f)) * Mathf.Rad2Deg;
             }
-            float r = (u - PlantShare) / (1f - PlantShare);
-            elbow = (PlantElbow + SwingElbow * Mathf.Sin(Mathf.PI * r)) * walk; plantW = 0f;
+            float r = (u - plantShare) / (1f - plantShare);
+            elbow = (PlantElbow + SwingElbow * Mathf.Sin(Mathf.PI * r)) * walk; plantW = 0f; sink = 0f;
             return r < 0.3f ? a1 - 10f * walk * Mathf.Sin(Mathf.PI * r / 0.3f) : Mathf.Lerp(a1, a0, Smooth((r - 0.3f) / 0.5f));
         }
 
@@ -412,7 +562,7 @@ namespace Hardlight.Runtime
 
         /// The pose for this tick. Pure: the same Enemy fields and tick give the same Pose. ricochetAge: ticks since this boss's newest red
         /// bolt left the shield (the sim's Orb Life), or Never.
-        public static Pose Compute(Enemy e, int tick, in Dims d, int ricochetAge = Never)
+        public static Pose Compute(Enemy e, int tick, in Dims d, int ricochetAge = Never, float reachYaw = 0f, float reachPitch = 0f)
         {
             var p = new Pose();
             var c = ClocksOf(e);
@@ -422,21 +572,57 @@ namespace Hardlight.Runtime
             if (c.BlockTell != Never) spread = Ramp(c.BlockTell, SpreadTicks);
             else if (c.Guard != Never) { spread = 1f; cover = Ramp(c.Guard, CoverTicks); }
             else if (c.Drop != Never) { spread = 1f - Ramp(c.Drop, BlockOff); cover = spread; }
-            float walk = Walk(e) * (1f - land) * (1f - spread), u = Phase(e, tick), strideU = StrideFor(e.H) / d.MetresPerUnit, fs = StanceShare(e.H, d);   // it crouches on touchdown, then walks out of it
-            p.Walk = walk; p.Phase = u;
-            // ---- the lope: two feet and a knuckle
-            Leg(u, fs, walk, d, out float hipL, out float kneeL, out float liftL);          // the left foot plants with the knuckle
+            float walk = Walk(e) * (1f - land) * (1f - spread), u = Phase(e, tick);   // it crouches on touchdown, then walks out of it
+            bool chargeGait = ChargeGait(e, c);
+            float g = GallopWeight(Speed(e), chargeGait);
+            float lean = Mathf.Lerp(LeanW, LeanG, g), crouch = Mathf.Lerp(CrouchW, CrouchG, g), plantShare = Mathf.Lerp(PlantW, PlantG, g), bob = Mathf.Lerp(BobW, BobG, g), plantFlex = Mathf.Lerp(PlantFlexW, PlantFlexG, g);
+            float strideU = StrideAt(e.H, g) / d.MetresPerUnit, fs = StanceShare(e.H, d, g);
+            p.Walk = walk; p.Phase = u; p.Gallop = g;
+            // ---- the lope and the gallop: two feet and a knuckle
+            float amp = Mathf.Min(walk, 1f), zw = walk * Sweep(e.H, d, g);   // amp: crouch, lean, tuck (a speed over the capacity does not bend further); zw: how far the soles sweep
+            float r0 = Span(crouch * amp, d);
+            Leg(u, u, 0f, fs, zw, amp, g, r0, d, out float hipL, out float kneeL, out _);          // the left foot plants with the knuckle
             float ur = u + 0.5f; if (ur >= 1f) ur -= 1f;
-            Leg(ur, fs, walk, d, out float hipR, out float kneeR, out float liftR);
+            Leg(ur, u, 0.5f, fs, zw, amp, g, r0, d, out float hipR, out float kneeR, out _);
             p.HipL = hipL; p.KneeL = kneeL; p.HipR = hipR; p.KneeR = kneeR;
-            float drop = Mathf.Max(liftL, liftR);
-            float flex = Knuckle(u, walk, strideU, d, out float elbow, out float plantW);
-            p.Plant = walk > 0.05f && u < PlantShare;
+            float drop = d.ThighLen + d.ShinLen - HipHeight(u, fs, zw, r0, d);   // the whole rig drops to the hip's height over the planted soles
+            float flex = Knuckle(u, walk, strideU, plantShare, plantFlex, d, out float elbow, out float plantW, out float sink);
+            p.Sink = Mathf.Lerp(PlantSinkW, PlantSinkG, g) * sink;
+            p.Plant = walk > 0.05f && u < plantShare;
             p.Shoulder = new Vector3(-flex, 0f, 0f);
             p.Elbow = new Vector3(elbow, 0f, 0f);
             p.SmallArm = new Vector3(SmallArmSwing * Mathf.Sin(2f * Mathf.PI * u) * walk, 0f, 0f);
-            p.Lean = Lean * walk; p.Roll = -PlantRoll * plantW * walk;
-            p.BodyLiftM = -BobM * (0.5f - 0.5f * Mathf.Cos(4f * Mathf.PI * u)) * walk;
+            p.Lean = lean * amp; p.Roll = -PlantRoll * plantW * amp;
+            // the walk's torso dips between plants; the gallop's rises through the flight beat (both feet off, between one foot's lift and the other's plant) and sinks on each plant
+            float uc = 0.5f * (fs + 0.5f);
+            float dip = -(0.5f - 0.5f * Mathf.Cos(4f * Mathf.PI * u)), spring = 0.5f * Mathf.Cos(4f * Mathf.PI * (u - uc));
+            p.BodyLiftM = bob * Mathf.Lerp(dip, spring, g) * amp;
+            // ---- the drone beats replace the stride: grab (reach, lift, arch), throw (held overhead), the release's snap and follow-through, the grip break
+            if (c.Grab != Never || c.Throw != Never || c.Release != Never || c.Break != Never)
+            {
+                float reachFlex = Mathf.Clamp(90f + reachPitch, 70f, 150f);
+                Beat hold = GrabBeat(1f, 1f, 1f, reachFlex, 0f, d), beat;
+                if (c.Grab != Never)
+                {
+                    int total = Ticks(GrabTime);
+                    float rw = Smooth(Ramp(c.Grab, GrabReach)), up = Smooth(Ramp(c.Grab - GrabReach, total - GrabReach)), arch = Smooth(Ramp(c.Grab, total));
+                    beat = GrabBeat(rw, up, arch, reachFlex, reachYaw, d); p.Grab = up; p.Arch = arch; p.Held = c.Grab >= HeldAfter;
+                }
+                else if (c.Throw != Never) { beat = hold; p.Grab = 1f; p.Arch = 1f; p.Held = true; }
+                else if (c.Release != Never)
+                {
+                    float sn = Smooth(Ramp(c.Release, SnapTicks)), f = 1f - Smooth(Ramp(c.Release - SnapTicks, FollowTicks));
+                    beat = Lerp(default, Lerp(hold, ThrowBeat(d), sn), f); p.Release = f; p.Grab = (1f - sn) * f; p.Arch = (1f - sn) * f;
+                }
+                else
+                {
+                    float sn = Smooth(Ramp(c.Break, BreakSnap)), f = 1f - Smooth(Ramp(c.Break - BreakSnap, BreakOut));
+                    beat = Lerp(default, Lerp(hold, BreakBeat(hold, d), sn), f); p.Break = f; p.Grab = f; p.Arch = f;
+                }
+                p.Lean = beat.Lean; p.KneeL = p.KneeR = beat.Knee; p.HipL = p.HipR = beat.Hip; p.Shoulder = beat.Shoulder; p.Elbow = beat.Elbow; p.SmallArm = beat.Small;
+                p.Roll = 0f; p.BodyLiftM = 0f; p.Plant = false; p.Walk = 0f;
+                drop = Lift(beat.Hip, beat.Knee, d);
+            }
             // ---- in the air, and the landing crouch
             if (e.Dropping) { p.HipL += 15f; p.HipR += 15f; p.KneeL += 25f; p.KneeR += 25f; drop = 0f; }
             if (land > 0f)
@@ -490,7 +676,7 @@ namespace Hardlight.Runtime
             // the charge's extras ease in with it and out over StrideOut of its Recover; the Recover's lean then comes up from the charge's
             float chargeW = c.Charge != Never ? Smooth(Ramp(c.Charge, ChargeIn)) : c.Rise != Never ? 1f - Smooth(Ramp(c.Rise, StrideOut)) : 0f;
             if (chargeW > 0f) { p.Lean += ChargeLean * chargeW; p.Shoulder.x += 20f * chargeW; p.Elbow.x += 10f * chargeW; p.SmallArm.x -= 15f * chargeW; }
-            if (c.Rise != Never) p.Lean += (Lean + ChargeLean) * (1f - Smooth(Ramp(c.Rise, RecoverRise))) - (Lean * walk + ChargeLean * chargeW);
+            if (c.Rise != Never) p.Lean += (lean + ChargeLean) * (1f - Smooth(Ramp(c.Rise, RecoverRise))) - (lean * amp + ChargeLean * chargeW);
             if (c.Roar != Never)
             {
                 float w = Mathf.Min(Ramp(c.Roar, RoarIn), Ramp(Ticks(e.T), RoarIn));
@@ -510,9 +696,10 @@ namespace Hardlight.Runtime
             else if (c.Drop != Never) pop = 1f - Ramp(c.Drop, PopDown);
             if (c.Slam != Never) pop = Mathf.Max(pop, Ramp(c.Slam, PopUp));
             if (c.Impact != Never) pop = Mathf.Max(pop, 1f - Ramp(c.Impact - (ImpactHold + ImpactSettle), PopDown));
+            if (Arm == GrabArm.Super && p.Grab > 0f) pop = Mathf.Max(pop, p.Grab);   // the super arm rises out of its deep seat for the lift too
             if (walk > 0.05f)
             {
-                float cyc = CycleTicks(e), x = u - PopLead, win = (1f - PopLead + PlantShare) * cyc;
+                float cyc = CycleTicks(e), x = u - PopLead, win = (1f - PopLead + plantShare) * cyc;
                 x = (x - Mathf.Floor(x)) * cyc;
                 pop = Mathf.Max(pop, x < PopUp ? x / PopUp : x < win ? 1f : Mathf.Clamp01(1f - (x - win) / PopDown));
             }
