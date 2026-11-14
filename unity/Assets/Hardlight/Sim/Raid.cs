@@ -8,7 +8,7 @@ namespace Hardlight.Sim
     public enum RaidState : byte { Playing, Extracted, Lost }
     // Drone and Walker are the riot drone and the police walker; the rest of the roster (GDD-D66) is appended so the earlier numbers never move.
     public enum EnemyKind : byte { Drone, Walker, Sniper, Tick, Bulwark, Boss }
-    public enum EState : byte { Hunt, Tell, Charge, Recover, Jump, Slam, Roar, Block }   // Block appended (GDD-D105): never renumber
+    public enum EState : byte { Hunt, Tell, Charge, Recover, Jump, Slam, Roar, Block, Grab, Throw }   // Block appended (GDD-D105), Grab and Throw (GDD-D111, the Juggernaut lifts a drone and lobs it): never renumber
     public enum HitKind : byte { Light, Heavy, Collapse, Impact }
 
     public sealed class Mech
@@ -90,6 +90,10 @@ namespace Hardlight.Sim
         public bool BlockTelling => Kind == EnemyKind.Boss && State == EState.Block && !Guard;
         /// <summary>GDD-D105 view hook: the chest core is open (after a block drops, or after a slam): hits count double, armour ignored.</summary>
         public bool CoreOpen => Kind == EnemyKind.Boss && Weak > 0;
+        // GDD-D111 (the Juggernaut's drone grab and throw). Grip: the drone id the boss holds (0 none); HeldBy: on the drone, the boss id holding it (0 free);
+        // ThrowCd: seconds to the boss's next grab; Thrown: the drone was released as ammo (it left the wave: no scrap, Bandwidth or kill credit).
+        // Hashed only when set, so every hash before the first grab is as it was.
+        public int Grip, HeldBy; public float ThrowCd; public bool Thrown;
         public bool Armored => Kind == EnemyKind.Walker || Kind == EnemyKind.Bulwark || Kind == EnemyKind.Boss;
         public float CentreY => Kind == EnemyKind.Drone ? Y : Y + H * 0.5f;
         public bool Roster => Kind >= EnemyKind.Sniper;
@@ -99,6 +103,9 @@ namespace Hardlight.Sim
     public struct Shell { public float X, Y, Z, T; public int By, Idx; }
     // The Elite's salvage crate: sits where it fell until a mech that lacks an item takes it; the item is picked then, for the taker (RaidItems.updateCrates).
     public sealed class Crate { public int Id; public float X, Y, Z; }
+
+    // A drone the Juggernaut threw (GDD-D111): flies a ballistic arc from (X, Y, Z) with (Vx, Vy, Vz) until T runs out, then bursts at the aim point (Ax, Az).
+    public struct Lob { public float X, Y, Z, Vx, Vy, Vz, T, Dmg; public int From; public float Ax, Az; }
 
     public struct Orb { public float X, Y, Z, Vx, Vy, Vz, Life, Dmg; public int From; public bool Red; }   // Red: a Juggernaut ricochet bolt (GDD-D105), else a drone orb
     // A scrap cube. Worth: what it banks. Source: a RaidStats.Src.
@@ -117,6 +124,7 @@ namespace Hardlight.Sim
         public readonly List<Mech> Mechs = new List<Mech>();
         public readonly List<Enemy> Enemies = new List<Enemy>();
         public readonly List<Orb> Orbs = new List<Orb>();
+        public readonly List<Lob> Lobs = new List<Lob>();   // GDD-D111: thrown drones in flight
         public readonly List<Shell> Shells = new List<Shell>();
         public readonly List<Crate> Crates = new List<Crate>();
         public readonly List<ScrapCube> Scraps = new List<ScrapCube>();
@@ -953,9 +961,11 @@ namespace Hardlight.Sim
                 if (e.Off > 0 || e.OffFall) { h.U(0x0FF); h.F(e.Off); h.B(e.OffFall); }
                 if (e.Roster) { h.U(0x4A5); h.U((ulong)(e.Perch + 1)); h.F(e.Ax); h.F(e.Ay); h.F(e.Az); h.F(e.JumpIn); h.F(e.FallFrom); h.F(e.Aux); h.F(e.Retry); h.U((ulong)(e.Latch + 1)); h.F(e.Shield); h.U((ulong)e.Phase); h.U((ulong)e.Owner); h.F(e.Weak); h.F(e.Swarm); h.F(e.Crouch); h.F(e.FinX); h.F(e.FinY); h.F(e.FinZ); }
                 if (e.Kind == EnemyKind.Boss) { h.U(0xB10C); h.F(e.BlockCd); h.U((ulong)e.Blocks); h.B(e.Guard); h.B(e.Ricochet); }
+                if (e.Grip != 0 || e.HeldBy != 0 || e.ThrowCd > 0 || e.Thrown) { h.U(0x6819); h.U((ulong)e.Grip); h.U((ulong)e.HeldBy); h.F(e.ThrowCd); h.B(e.Thrown); }
             }
             if (packLeft > 0) { h.U(0x7AC); h.U((ulong)packLeft); h.F(packX); h.F(packZ); }
             foreach (var o in Orbs) { h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.Vx); h.F(o.Vy); h.F(o.Vz); h.F(o.Life); h.F(o.Dmg); if (o.Red) h.U(0x8ED); }
+            if (Lobs.Count > 0) { h.U(0x10B5); h.U((ulong)Lobs.Count); foreach (var l in Lobs) { h.F(l.X); h.F(l.Y); h.F(l.Z); h.F(l.Vx); h.F(l.Vy); h.F(l.Vz); h.F(l.T); h.F(l.Dmg); h.F(l.Ax); h.F(l.Az); } }
             foreach (var s in Scraps) { h.F(s.X); h.F(s.Y); h.F(s.Z); h.F(s.Vx); h.F(s.Vy); h.F(s.Vz); h.B(s.Settled); h.U((ulong)s.Worth); h.U((ulong)s.Source); }
             if (Shells.Count > 0) { h.U((ulong)Shells.Count); foreach (var sh in Shells) { h.F(sh.X); h.F(sh.Y); h.F(sh.Z); h.F(sh.T); h.U((ulong)sh.By); h.U((ulong)sh.Idx); } }
             if (Crates.Count > 0) { h.U((ulong)Crates.Count); foreach (var cr in Crates) { h.U((ulong)cr.Id); h.F(cr.X); h.F(cr.Y); h.F(cr.Z); } }

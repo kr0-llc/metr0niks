@@ -162,6 +162,7 @@ namespace Hardlight.Sim
         // ---- the extraction point (GDD-D101): distances; the rule values (times, caps) are in RulesProfile
         public const float ZoneRadius = 30f;       // the zone at full size: a ring of 30 m around the terminal (RaidLevel.ExtractR; GDD-D103, kr0 2026-11-12: "much wider", was 16, 12 until 2026-11-11)
         public const float ZoneGrowTime = 6f;      // GDD-D103: the zone grows out of the terminal from 0 to ZoneRadius over 6 s after the activation, while wave 5 drops
+        public const float NightTime = 45f;        // GDD-D111 look: the district dims from day to night over this many seconds from the activation (Raid.NightBlend); a view value, no rule reads it
         public const float ZoneHeight = 12f;       // a standing mech counts as inside up to this far above or below the point's floor
         public const float ZoneAirCeiling = 24f;   // an airborne mech over the ring counts up to this far above its floor: a full jump-jet arc peaks about 15.5 m up (kr0 2026-11-11: "when i jump the timer stops")
         public const float TerminalReach = 4f;     // GDD-D103: the uplink terminal stands on the point; a mech within 4 m of it on the floor can hold E to activate it

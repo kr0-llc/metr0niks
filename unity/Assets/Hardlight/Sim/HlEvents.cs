@@ -140,6 +140,12 @@ namespace Hardlight.Sim
         BossBlockUp,     // A enemy, B 1 ricochet / 0 plain; X..Z; V the hold seconds (front hits are stopped from now)
         BossBlockDrop,   // A enemy, B the mech whose Perfect knocked it down (-1 it ran out, -2 a stagger or Blackout broke it: no core); X..Z its centre; V the core window seconds (0 when broken)
         Ricochet,        // A enemy, B the shooter it flies back at; X..Z the bolt's start on the shield; X2..Z2 the shooter's chest; V the bolt's damage
+        // ---- the Juggernaut grabs a drone and throws it (GDD-D111); appended at the end, never renumber
+        BossGrab,        // A boss, B drone id; X..Z the drone; V grab seconds (the super arm reaches and the drone is drawn to the fist)
+        BossThrowTell,   // A boss; X..Z the aim point (it tracks the target until the last HlRoster.LobLock seconds, then locks); V seconds to the release
+        BossThrow,       // A boss, B drone id; X..Z release point; X2..Z2 aim point; V flight seconds
+        LobImpact,       // A boss; X..Z the burst point; V the outer damage radius
+        BossGripBreak,   // A boss, B drone id; V reason: 0 the held drone was shot dead, 1 a Perfect stagger, 2 a Blackout
     }
 
     public struct HlEvent

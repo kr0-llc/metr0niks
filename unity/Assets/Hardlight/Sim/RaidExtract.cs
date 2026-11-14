@@ -17,6 +17,19 @@ namespace Hardlight.Sim
         public ExtractPhase Phase;
         public float Charge;                              // 0..1: the zone's charge
         public int Activator = -1;                        // GDD-D105: the mech whose E hold activated the terminal (-1 none: a dev jump); wave 5's boss lands away from it
+        public int ActivatedAt = -1;                      // GDD-D111 look: the tick the activation hold completed (-1 until then); set in activate() and by the dev jump to wave 5; hashed only once set
+        /// <summary>Day to night, 0 to 1 (GDD-D111 look): 0 before the activation, a smoothstep over HlTune.NightTime from it, 1 after (it stays 1 through Charge and Choose).
+        /// A pure function of Tick, so every co-op machine reads the same value.</summary>
+        public float NightBlend
+        {
+            get
+            {
+                if (ActivatedAt < 0) return 0f;
+                float t = (Tick - ActivatedAt) / (HlTune.NightTime * FixedClock.Hz);
+                if (t <= 0f) return 0f; if (t >= 1f) return 1f;
+                return t * t * (3f - 2f * t);
+            }
+        }
         public int ChargeBossId;                          // the wave-5 boss or Elite whose death starts the charge (0 none yet)
         public bool FinalClear;                           // wave 5 is clear (the charge may still be running)
         public int CubesLost;                             // floor cubes left behind at the extract (the report; not hashed, set at the end)
@@ -189,7 +202,7 @@ namespace Hardlight.Sim
 
         void activate(Mech q)
         {
-            Phase = ExtractPhase.Boss; ChargeBossId = 0; PhaseTick = Tick; Activator = q.Idx;   // the zone grows from this tick (ZoneGrowth)
+            Phase = ExtractPhase.Boss; ChargeBossId = 0; PhaseTick = Tick; Activator = q.Idx; ActivatedAt = Tick;   // the zone grows from this tick (ZoneGrowth)
             foreach (var m in Mechs) m.ActivateT = 0;
             Emit(HlEv.Activated, q.Idx, 0, ExtractX, ExtractY, ExtractZ, HlTune.ZoneGrowTime);
             beginWave(Rules.Waves.Length);
@@ -320,6 +333,7 @@ namespace Hardlight.Sim
         {
             Phase = n == Rules.Waves.Length ? ExtractPhase.Boss : ExtractPhase.Waves;
             ChargeBossId = 0; FinalClear = false; Charge = 0; PhaseTick = Tick; Activator = -1;
+            ActivatedAt = n == Rules.Waves.Length ? Tick : -1;
             foreach (var q in Mechs) q.ActivateT = 0;
         }
 
@@ -329,6 +343,7 @@ namespace Hardlight.Sim
             h.U(0xE47); h.U((ulong)Phase); h.F(Charge); h.U((ulong)ChargeBossId); h.B(FinalClear); h.U((ulong)PhaseTick);
             h.F(chargeTickT); h.U((ulong)trickleStep); h.U((ulong)(lastInside + 1));
             if (Activator >= 0) { h.U(0xAC1); h.U((ulong)Activator); }
+            if (ActivatedAt >= 0) { h.U(0xACA); h.U((ulong)ActivatedAt); }
         }
     }
 }
