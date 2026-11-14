@@ -65,3 +65,18 @@ The elbow at 40° (forearm lid against the upper arm) is not measured yet.
 - Super forearm: rolled 180 degrees so the band and fist face front; the roll is already in its `rotation`.
 - Radius ratios: shoulder 1.00, elbow 0.84, knee 0.83.
 - Still dark on the back: the pad's back and side, and the forearm's back. Shader or texture notes are in the critic report.
+
+## Gorilla gait reach (2026-11-14, `fit/reach.py`)
+
+Shares of total height (top of torso to the lowest sole, 1.72 torso units). The super fist hangs 16.9% up at rest.
+
+| Pose | Fist gap to ground |
+| --- | --- |
+| Lean 25°, shoulder at cup mouth | 13.5% |
+| Lean 30°, shoulder at cup mouth | 12.2% |
+| Lean 35°, shoulder at cup mouth | 10.6% |
+| Lean 35°, mouth, hip/knee bend 30° | 4.3% |
+| Lean 35°, mouth, bend 30°, forearm scale ×1.10 (kmul 0.95 → 1.045) | 0.1% (touches) |
+| Lean 35°, mouth, bend 40°, forearm as built | touches (-0.5%) |
+
+Leaning about the hips barely lowers the shoulder, so the lean alone never reaches the ground. A three-point knuckle lope needs a crouch of 30 to 40 degrees at hip and knee, plus either a 10% longer super forearm in the rig or the deeper crouch. Both are rig changes, not redraws. The small arm already ends in an open hand: use it to grab drones out of the air. Its tip sits 33 to 39% up, so it is a grabbing arm, not a walking arm.
