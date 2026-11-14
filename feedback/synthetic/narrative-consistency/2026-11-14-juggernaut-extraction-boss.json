@@ -259,7 +259,7 @@
   {
    "id": "NC-5",
    "severity": "low",
-   "title": "Drone throw: the State spends its own drones; lore supports it, no contradiction, but the Juggernaut has no stated motive",
+   "title": "Drone throw fits State contempt for drones; Juggernaut motive unstated",
    "evidence": [
     {
      "path": "lore/enemies/enemy.riot-drone.md",
@@ -545,7 +545,7 @@
   {
    "id": "NC-11",
    "severity": "medium",
-   "title": "Amber idle lamp on units; art/bible says sodium orange is light only, not a unit colour, and lore says unit lights are red",
+   "title": "Amber idle unit lamp vs art bible: sodium orange is light only",
    "evidence": [
     {
      "path": "art/bible.md",
