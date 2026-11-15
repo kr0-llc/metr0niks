@@ -46,6 +46,10 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 
 [critic](../../feedback/synthetic/critic/2026-11-13-hardlight-ui-r2.md): c's three phase bars invent a rule (banner relabelled Warden). Pick: a plus b.
 
+## Since (2026-11-15)
+
+2026-11-15 GDD: the raid boss is the Juggernaut (the Warden is backlog). The canon boss banner reads WARDEN; letter it JUGGERNAUT when built.
+
 ## kr0's marks
 
 2026-11-14 (Review Desk, sub-20261114234916-167): **keep**, starred r1-c-boss-banner and r1-a-one-name; both moved to `art/ui/canon/`. The critic's note on c (three phase bars invent a rule) stands for the build: the banner look is canon, the phase bars need a rule before they are built.

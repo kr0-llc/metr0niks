@@ -47,6 +47,10 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 
 [critic](../../feedback/synthetic/critic/2026-11-13-hardlight-ui-r2.md): d listed Ping as a hand ability; fixed to Trace (R), Ping is the middle-click marker ([GDD-D100](../../decisions/gdd-decisions.md)). Pick: b with a's always-visible hand. Part ranges on cards are display placeholders, not GDD numbers.
 
+## Since (2026-11-15)
+
+kr0 2026-11-08 (older garage thread): keep it simple, one bay, no multiple workbenches, crew NPCs walk and work in the background. b-stations only as tabs on one panel; a-refined fits best.
+
 ## kr0's marks
 
 None yet.

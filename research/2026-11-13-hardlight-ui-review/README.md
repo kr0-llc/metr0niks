@@ -94,3 +94,16 @@ The capture set [art/hardlight/playtest/2026-11-13-ui/](../../art/hardlight/play
 - **Footer hint line is 8 to 10 items long** (`08-raid-combat-hud.jpg`): the strongest case for ASSET-057 a (two zones) or c (gutter).
 - **Dev build:** typing in the IMGUI text fields (resume code, seed) threw ArgumentOutOfRangeException in TextEditor.DeleteSelection.
 - Not reached: online co-op, the in-raid death moment (the report replaces it within 2 s, which is itself the "no death moment" issue), F8 reduced effects.
+
+## Carried over from "Rework Hardlight garage and contracts" (2026-11-07 to 08, merged 2026-11-15)
+
+kr0 asked to fold that older UI thread into this one. Its work is all on main (garage rework from concept ASSET-044 #1, contract off the HUD, plain contract words, GDD pay, minigun barrels hidden when another arm weapon is fitted); [GDD-D86](../../decisions/gdd-decisions.md) and [GDD-D87](../../decisions/gdd-decisions.md) are in the decision log. What carries forward:
+
+- **kr0's garage rules (2026-11-08):** "keep this simple", "don't have multiple workbenches in garage", three stats not five, one bay, the cream paper panel (ASSET-044 concept #1), crew NPCs in the background who sometimes walk around or work. Read the ASSET-056 options against these: **b-stations (three crew stations as tabs) risks the "multiple workbenches" no**; build it, if at all, as tabs on the one panel with the crew as portraits, never as separate places. a-refined is the safest fit.
+- **Contracts are shared by the lobby and progress counts both players' work** (kr0, 2026-11-08); the new GDD says the same. Every mockup shows one shared contract.
+- **Shown on the mech, before you buy:** a fitted or selected part shows on the garage mech at once; any garage redesign keeps the large mech with the part on it.
+- **Unbuilt leftovers:** the GDD's other seven contracts were parked on `backup/windows-2026-11-10/hold/contracts-3b` (WIP). The 2026-11-15 GDD keeps three contracts (Bring it down, Full combo, Wrecking crew) and moves the rest to `design/backlog.md`, so that branch stays parked.
+
+## Consistency with the 2026-11-15 GDD rewrite
+
+The GDD on main now describes the game as built: the raid boss is the **Juggernaut** (the Warden is in the backlog), three sector conditions (Reinforced, Heat wave, Scrap storm), three contracts. Fixed in the drafts: ASSET-055 c and d (Reinforced's new effect, Scrap storm instead of Night) and ASSET-057 d (boss bar says Juggernaut). **Canon ASSET-058 boss banner (`art/ui/canon/uplink-boss-banner-v1.jpg`) still says WARDEN** over a Warden-style picture; canon art is not changed without kr0, so the build should letter it JUGGERNAUT, or kr0 marks a relabelled copy.
