@@ -2,7 +2,7 @@
 id: ASSET-060
 name: "Hardlight pause and settings: mockups"
 category: ui
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.crew]
 target: ui
@@ -12,10 +12,10 @@ tool: hand
 model: ""
 credit_budget: 0
 reference_images: []
-canon: []
+canon: [art/ui/canon/pause-v1.jpg]
 tags: [hardlight, ui, mockup, pause, redesign-r2]
 canon_tags: []
-updated: 2026-11-13
+updated: 2026-11-15
 ---
 
 ## Why
@@ -49,4 +49,4 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 
 ## kr0's marks
 
-None yet.
+2026-11-14 (Review Desk, sub-20261114234916-167): **keep**, starred r1-a-pause; moved to `art/ui/canon/pause-v1.jpg`. Settings options b to d not picked; the text-size question stays open.

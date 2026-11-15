@@ -15,7 +15,7 @@ reference_images: [art/characters/breaker/canon/turnaround-v1.jpg, art/levels/me
 canon: []
 tags: [hardlight, ui, splash, drop, loading, comic, districts, underpass, freight-yard, smelter-row, glass-quarter, terminus-yard, ink, key-art]
 canon_tags: []
-updated: 2026-11-13
+updated: 2026-11-15
 ---
 
 ## Why
@@ -49,4 +49,4 @@ All five panels pass ([critic](../../feedback/synthetic/critic/2026-11-13-hardli
 
 ## kr0's marks
 
-None yet.
+2026-11-14 (Review Desk, sub-20261114234916-167): no mark; starred all five panels (r1 glass-quarter, smelter-row, underpass, freight-yard; r2 terminus-yard). Stays in review until a keep.

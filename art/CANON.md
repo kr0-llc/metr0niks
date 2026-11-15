@@ -60,6 +60,8 @@ Approved by kr0. Use these as the reference input for any new art, and the 360 s
 | ASSET-046 | [Juggernaut 360 turnaround (from concept C)](specs/ASSET-046-juggernaut-turnaround.md) | enemy | `faction.government` `enemy.juggernaut` | ink enemies boss juggernaut turnaround | [turnaround-v1.jpg](characters/juggernaut/canon/turnaround-v1.jpg)<br>page: [reference.html](characters/juggernaut/reference.html) |
 | ASSET-047 | [Juggernaut animation key-pose sheets](specs/ASSET-047-juggernaut-animation-sheets.md) | enemy | `faction.government` `enemy.juggernaut` | ink enemies boss juggernaut animation enemy concept-art government hardlight | [anim-lope-v1.jpg](characters/juggernaut/canon/anim-lope-v1.jpg)<br>[anim-fight-v1.jpg](characters/juggernaut/canon/anim-fight-v1.jpg)<br>[anim-fight-v0.jpg](characters/juggernaut/canon/anim-fight-v0.jpg)<br>page: [reference.html](characters/juggernaut/reference.html) |
 | ASSET-049 | [Tick drone (spider bot) Tripo meshes](specs/ASSET-049-tick-drone-meshes.md) | enemy | `faction.government` `enemy.tick-drone` | ink enemies tick-drone spider-bot scuttler mesh tripo hardlight | [tick-hull.glb](hardlight/meshes/tick-drone/tick-hull.glb)<br>[tick-hull-ref.jpg](hardlight/meshes/tick-drone/tick-hull-ref.jpg)<br>[tick-leg.glb](hardlight/meshes/tick-drone/tick-leg.glb)<br>[tick-leg-ref.jpg](hardlight/meshes/tick-drone/tick-leg-ref.jpg) |
+| ASSET-058 | [Hardlight uplink, extract and boss moments: mockups](specs/ASSET-058-ui-uplink-extract-mockups.md) | ui | `faction.crew` | hardlight ui mockup uplink redesign-r2 | [uplink-boss-banner-v1.jpg](ui/canon/uplink-boss-banner-v1.jpg)<br>[uplink-one-name-v1.jpg](ui/canon/uplink-one-name-v1.jpg) |
+| ASSET-060 | [Hardlight pause and settings: mockups](specs/ASSET-060-ui-pause-settings-mockups.md) | ui | `faction.crew` | hardlight ui mockup pause redesign-r2 | [pause-v1.jpg](ui/canon/pause-v1.jpg) |
 | ASSET-063 | [Megacity day views and the dusk key](specs/ASSET-063-megacity-day-views.md) | environment | `place.the-city` | ink megacity day dusk sky clouds sun lighting avenue street hardlight blend | [avenue-dusk-boss-v1.jpg](levels/megacity/canon/avenue-dusk-boss-v1.jpg) <sub>dusk sky avenue juggernaut boss landing blend neon walker</sub><br>page: [reference.html](levels/megacity/reference.html) |
 
 ## In progress
@@ -79,9 +81,7 @@ Not canon yet. Do not use as reference.
 | ASSET-055 | [Hardlight drop splash (replaces the briefing): mockups](specs/ASSET-055-ui-drop-splash-mockups.md) | review | `faction.crew` |
 | ASSET-056 | [Hardlight garage, crew stations and Netsight hand: mockups](specs/ASSET-056-ui-garage-mockups.md) | review | `faction.crew` |
 | ASSET-057 | [Hardlight in-raid HUD: mockups](specs/ASSET-057-ui-hud-mockups.md) | review | `faction.crew` |
-| ASSET-058 | [Hardlight uplink, extract and boss moments: mockups](specs/ASSET-058-ui-uplink-extract-mockups.md) | review | `faction.crew` |
 | ASSET-059 | [Hardlight Netsight map in ink: mockups](specs/ASSET-059-ui-netsight-mockups.md) | review | `faction.crew` |
-| ASSET-060 | [Hardlight pause and settings: mockups](specs/ASSET-060-ui-pause-settings-mockups.md) | review | `faction.crew` |
 | ASSET-061 | [Hardlight raid report: mockups](specs/ASSET-061-ui-report-mockups.md) | review | `faction.crew` |
 | ASSET-062 | [State fleet colour study, three variants](specs/ASSET-062-state-fleet-colour-study.md) | review | `faction.government` |
 

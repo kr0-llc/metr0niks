@@ -2,7 +2,7 @@
 id: ASSET-058
 name: "Hardlight uplink, extract and boss moments: mockups"
 category: ui
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.crew]
 target: ui
@@ -12,10 +12,10 @@ tool: hand
 model: ""
 credit_budget: 0
 reference_images: []
-canon: []
+canon: [art/ui/canon/uplink-boss-banner-v1.jpg, art/ui/canon/uplink-one-name-v1.jpg]
 tags: [hardlight, ui, mockup, uplink, redesign-r2]
 canon_tags: []
-updated: 2026-11-13
+updated: 2026-11-15
 ---
 
 ## Why
@@ -48,4 +48,4 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 
 ## kr0's marks
 
-None yet.
+2026-11-14 (Review Desk, sub-20261114234916-167): **keep**, starred r1-c-boss-banner and r1-a-one-name; both moved to `art/ui/canon/`. The critic's note on c (three phase bars invent a rule) stands for the build: the banner look is canon, the phase bars need a rule before they are built.

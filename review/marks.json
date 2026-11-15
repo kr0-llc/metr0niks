@@ -2491,7 +2491,8 @@
       "submission": "sub-20261114234916-167",
       "rev": "8c42bdc8",
       "at": "2026-11-14T23:48:08.797Z",
-      "done": false
+      "done": true,
+      "done_note": "Stars recorded in the ASSET-053 spec (kr0's marks); no keep yet, stays in review."
     },
     "art-asset-054": {
       "mark": "",
@@ -2502,7 +2503,8 @@
       "submission": "sub-20261114234916-167",
       "rev": "6bd90970",
       "at": "2026-11-14T23:47:14.239Z",
-      "done": false
+      "done": true,
+      "done_note": "Star recorded in the ASSET-054 spec; no keep yet."
     },
     "art-asset-058": {
       "mark": "keep",
@@ -2514,7 +2516,8 @@
       "submission": "sub-20261114234916-167",
       "rev": "caa71f97",
       "at": "2026-11-14T23:44:37.723Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: art/ui/canon/uplink-boss-banner-v1.jpg, uplink-one-name-v1.jpg; spec status canon."
     },
     "art-asset-060": {
       "mark": "keep",
@@ -2525,7 +2528,8 @@
       "submission": "sub-20261114234916-167",
       "rev": "0a670fe1",
       "at": "2026-11-14T23:43:49.237Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: art/ui/canon/pause-v1.jpg; spec status canon."
     },
     "art-asset-061": {
       "mark": "",
@@ -2536,7 +2540,8 @@
       "submission": "sub-20261114234916-167",
       "rev": "3100a18d",
       "at": "2026-11-14T23:43:01.452Z",
-      "done": false
+      "done": true,
+      "done_note": "Star recorded in the ASSET-061 spec; no keep yet."
     },
     "art-asset-062": {
       "mark": "fix",

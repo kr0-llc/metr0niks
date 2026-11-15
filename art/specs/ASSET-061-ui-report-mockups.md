@@ -15,7 +15,7 @@ reference_images: []
 canon: []
 tags: [hardlight, ui, mockup, report, redesign-r2]
 canon_tags: []
-updated: 2026-11-13
+updated: 2026-11-15
 ---
 
 ## Why
@@ -48,4 +48,4 @@ All pass ([critic](../../feedback/synthetic/critic/2026-11-13-hardlight-ui-r2.md
 
 ## kr0's marks
 
-None yet.
+2026-11-14 (Review Desk, sub-20261114234916-167): no mark; starred r1-a-comic-page. Stays in review until a keep.
