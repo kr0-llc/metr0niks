@@ -2,7 +2,7 @@
 id: ASSET-063
 name: "Megacity day views and the dusk key"
 category: environment
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city]
 target: concept
@@ -12,10 +12,11 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 100
 reference_images: [art/levels/megacity/canon/avenue-canyon-v4.jpg, art/levels/megacity/canon/black-market-street-v1.jpg, art/characters/police-walker/canon/turnaround-v2.jpg, art/characters/riot-drone/canon/turnaround-v3.jpg, art/characters/juggernaut/canon/concept-v1.jpg]
-canon: []
+canon: [art/levels/megacity/canon/avenue-dusk-boss-v1.jpg]
 tags: [ink, megacity, day, dusk, sky, clouds, sun, lighting, avenue, street, hardlight, blend]
-canon_tags: []
-updated: 2026-11-14
+canon_tags:
+  - "art/levels/megacity/canon/avenue-dusk-boss-v1.jpg | dusk sky avenue juggernaut boss landing blend neon walker"
+updated: 2026-11-15
 ---
 
 # ASSET-063: Megacity day views and the dusk key
@@ -50,7 +51,7 @@ Total 104 CU of the 150 CU cap.
 
 ## kr0's marks
 
-None yet.
+2026-11-14 (submission sub-20261115002520-885, `feedback/human/2026-11-15-review-desk-marks.md`): keep, no note, starred `r2/avenue-dusk-boss.jpg`. Moved to canon as `art/levels/megacity/canon/avenue-dusk-boss-v1.jpg`. The avenue day and street day drafts stay in `art/drafts/ASSET-063/` as unstarred references. No answer yet on the barricade colour.
 
 ## Critic
 

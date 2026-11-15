@@ -2558,7 +2558,8 @@
       "submission": "sub-20261115002520-885",
       "rev": "1e41d3c4",
       "at": "2026-11-14T23:42:35.935Z",
-      "done": false
+      "done": true,
+      "done_note": "Starred dusk view moved to art/levels/megacity/canon/avenue-dusk-boss-v1.jpg, spec status canon, art/CANON.md rebuilt."
     }
   }
 }
