@@ -9,7 +9,7 @@ Write kr0 and Metr0niks with a zero. Wherever the name is styled, the 0 is pink 
 ## Every session
 
 1. Read `BOARD.md`: the goal, who owns which files, what is open.
-2. Read only the sections of `design/gdd.md` (general rules, no build specifics) and `design/tdd.md` (general) your task needs, plus the spec and TDD of the prototype you work on in `design/prototypes/`.
+2. Read only the sections of `design/gdd.md` (the game as it plays: Hardlight is the game; no decision logs or tech details) and `design/tdd.md` (general) your task needs, plus the spec and TDD of the prototype you work on in `design/prototypes/`.
 3. Any change to the game runs through the crew by default: load the `metr0niks-crew` skill (in a cloud thread, Read `.claude/skills/metr0niks-crew/SKILL.md`), pick its route and orchestrate. kr0 does not need to ask for the crew.
 4. Finish by updating `BOARD.md`.
 
@@ -40,7 +40,7 @@ The three read-only specialists take a YAML brief and write a JSON report checke
 
 | Folder | What lives there | Who writes |
 | --- | --- | --- |
-| `design/` | `gdd.md` (general rules only, no build specifics), `prototypes/` (a spec and a TDD per prototype: Hardlight, Voxel2, Metro Lab), `tdd.md` (general), `proposals.md`, `level-design.md`, `gdd-template.md` | architect, with kr0 |
+| `design/` | `gdd.md` (the game's design, in game metres), `backlog.md` (designed, not built), `prototypes/` (a spec and a TDD per build: Hardlight, the game; Voxel2 and Metro Lab labs), `tdd.md` (general), `proposals.md`, `level-design.md`, `gdd-template.md` | architect, with kr0 |
 | `decisions/` | `gdd-decisions.md`, `tdd-decisions.md`, `lore-decisions.md`, and option papers | architect |
 | `lore/` | The lore bible: the one source of truth for the fiction. Canon only by kr0 | kr0, architect; lore-writer in `_proposed/` |
 | `content/text/` | Dialogue, quest, item and codex text, each line grounded in lore ids | lore-writer drafts, kr0 accepts |

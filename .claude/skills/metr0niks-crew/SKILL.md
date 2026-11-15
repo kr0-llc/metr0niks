@@ -67,7 +67,7 @@ Mirror the route as the thread's checklist (one line per agent) so kr0 sees whic
 
 ## 6. Where specs live (GDD-D82)
 
-- `design/gdd.md` is the general game: rules in design units, no art style (ink, voxel, grime), engine, scale, key bindings, camera views, generated sizes or dev tools.
+- `design/gdd.md` is the game as it plays (Hardlight is the game, 2026-11-15, GDD-D113): rules, controls, UI, art direction and lore in game metres, with no decision ids, dates, file names, code names or dev tools. Designed but unbuilt content lives in `design/backlog.md` until it is built.
 - `design/prototypes/<name>.md` holds everything specific to one build (Hardlight, Voxel2): stack, look, scale, controls, settings, dev tools, tests and known gaps. Index: `design/prototypes/README.md`. A new prototype gets a spec, a README row and an `INDEX.md` row.
 - `design/tdd.md` is the general technical design; each build's technical design is `design/prototypes/<name>-tdd.md` (TDD-D31). The old voxel browser TDD is frozen in `design/legacy/`.
 - Give every agent the spec and the TDD of the prototype it works on along with the GDD and general TDD sections it needs. The RAG context carries both (`rule` and `prototype` hits).

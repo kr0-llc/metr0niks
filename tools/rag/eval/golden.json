@@ -330,7 +330,7 @@
     {
       "q": "story premise of the game",
       "expect": [
-        "design/gdd.md#story",
+        "design/gdd.md#world-and-story",
         "lore/bible.md#premise"
       ],
       "tags": [

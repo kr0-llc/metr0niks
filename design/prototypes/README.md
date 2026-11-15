@@ -4,7 +4,7 @@ Each prototype is a build that explores or implements part of [the GDD](../gdd.m
 
 | Prototype | Spec and TDD | Where it lives | State |
 | --- | --- | --- | --- |
-| Hardlight | [hardlight.md](hardlight.md), [hardlight-tdd.md](hardlight-tdd.md) | `unity/Assets/Hardlight/`, shared rules in `unity/Assets/Core/` | The main playable build of the GDD's rules |
+| Hardlight | [hardlight.md](hardlight.md), [hardlight-tdd.md](hardlight-tdd.md) | `unity/Assets/Hardlight/`, shared rules in `unity/Assets/Core/` | **The game** (since 2026-11-15). The GDD describes it as it plays |
 | Voxel2 | [voxel2.md](voxel2.md), [voxel2-tdd.md](voxel2-tdd.md) | `unity/Assets/Voxel2/` | Exploration: voxel packs, animated robots, part kit. No game rules |
 | Metro Lab | [metrolab.md](metrolab.md), [metrolab-tdd.md](metrolab-tdd.md) | `unity/Assets/MetroLab/` | Lab: level design at Hardlight scale, procedural maps, showcase of buildings and objects. No game rules |
 | CircuitForms, FrameMech | none yet | `unity/Assets/CircuitForms/`, `unity/Assets/FrameMech/` | Pack showcase scenes by other threads; see `BOARD.md` |

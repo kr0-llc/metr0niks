@@ -1,6 +1,6 @@
-# Hardlight prototype spec
+# Hardlight build spec
 
-Updated Nov 6, 2026 · @kr0 · The main playable build of [the GDD](../gdd.md). Rules live in the GDD; this file holds what is specific to Hardlight. Why a choice was made is in the [decision history](../../decisions/gdd-decisions.md) and the [TDD](../tdd.md). What is built right now is on `BOARD.md`.
+Updated Nov 15, 2026 · @kr0 · Hardlight is the game (2026-11-15, [GDD-D113](../../decisions/gdd-decisions.md)); [the GDD](../gdd.md) describes it as it plays, in game metres. This file holds the build's technical side: stack, look values, scale, dev tools and gaps. The GDD's numbers live in `Hardlight/Sim/HlTune.cs`, `HlRoster.cs`, `Core/Profile/RulesProfile.cs` and `Core/Campaign/Parts.cs` (part prices are the base cost x `PriceScale` 1.75). The sim runs a fixed 60 Hz tick; seeds are 1 to 2^30 - 1; the climb travels as an `HL1-` resume code (`PersistCampaign` is off, no save file is written). Designed but unbuilt rules are in [backlog.md](../backlog.md). Why a choice was made is in the [decision history](../../decisions/gdd-decisions.md) and the [TDD](../tdd.md). What is built right now is on `BOARD.md`.
 
 ## Stack and layout
 
