@@ -2,12 +2,14 @@
 # Ubuntu port of build.ps1: builds Hardlight Raid for testers (Windows zip) and a Linux player for preflight/smoke.
 #   bash tools/playtest/build.sh                         # Windows build + zip (unity/Builds/Metr0niks-Hardlight-win64.zip)
 #   bash tools/playtest/build.sh --only linux            # just the Linux player (what preflight.sh and smoke.sh run)
+#   bash tools/playtest/build.sh --only mac              # macOS universal (Intel + Apple Silicon) Mono app + zip; needs the mac-mono module
 #   bash tools/playtest/build.sh --dev                   # DEVELOPMENT build with the dev console; never for testers
 #   bash tools/playtest/build.sh --preflight             # build Windows + Linux, run preflight.sh on the Linux build
 #   bash tools/playtest/build.sh --smoke                 # also run smoke.sh (two Linux copies, LAN) on the Linux build
 #   add --preflight-seconds N to run the preflight for N seconds instead of its default
 #   add --dry-run to print the Unity, zip, smoke, preflight and butler commands instead of running them
 #   bash tools/playtest/build.sh --push USER/GAME[:CHANNEL]   # preflight first (NO-GO refuses), then butler push of the Windows folder
+#   bash tools/playtest/build.sh --only mac --push USER/GAME:mac-hardlight   # same, pushing the Mac folder instead
 # Env: UNITY (Editor binary), BUTLER (butler binary), BUTLER_API_KEY (or a prior `butler login`).
 # Close the Editor on this project first (batch mode needs the project lock), or run it from a second worktree.
 set -euo pipefail
@@ -25,11 +27,11 @@ while [ $# -gt 0 ]; do
     --preflight-seconds) pfsecs="$2"; shift 2;;   # run length for preflight.sh (its own default when unset)
     --push) push="$2"; shift 2;;
     --dry-run) dry=1; shift;;   # print the Unity, zip, smoke, preflight and butler commands instead of running them
-    -h|--help) sed -n 2,12p "$0"; exit 0;;
+    -h|--help) sed -n 2,14p "$0"; exit 0;;
     *) echo "unknown argument: $1" >&2; exit 2;;
   esac
 done
-case "$only" in win|linux|all) ;; *) echo "--only must be win, linux or all" >&2; exit 2;; esac
+case "$only" in win|linux|mac|all) ;; *) echo "--only must be win, linux, mac or all" >&2; exit 2;; esac
 [ "$dry" = 1 ] || [ -x "$UNITY" ] || { echo "Unity not found at $UNITY (set UNITY=)" >&2; exit 1; }
 cls=Hardlight.Runtime.HardlightBuild
 sha="$(git -C "$repo" rev-parse --short HEAD)"
@@ -41,7 +43,7 @@ run() { if [ "$dry" = 1 ]; then printf 'DRY:'; printf ' %q' "$@"; echo; else "$@
 butler=""
 if [ -n "$push" ]; then
   [ "$dev" = 0 ] || { echo "--push with --dev would ship the development build (dev console); refused" >&2; exit 2; }
-  case "$only" in win|all) ;; *) echo "--push needs the Windows build (--only win or all)" >&2; exit 2;; esac
+  case "$only" in win|mac) ;; *) echo "--push ships one platform: --only win or --only mac" >&2; exit 2;; esac
   case "$push" in */*) ;; *) echo "--push wants USER/GAME[:CHANNEL]" >&2; exit 2;; esac
   case "$push" in *:) echo "--push has an empty channel" >&2; exit 2;; esac
   butler="${BUTLER:-$(command -v butler || true)}"
@@ -71,7 +73,7 @@ unity_build() {
   grep -E '(NETPOC|HLBUILD)' "$log" || true
 }
 
-winDir="$builds/$dirName-Win64"; linDir="$builds/$dirName-Linux64"
+winDir="$builds/$dirName-Win64"; linDir="$builds/$dirName-Linux64"; macDir="$builds/$dirName-Mac"
 need_linux=0
 { [ "$only" = linux ] || [ "$only" = all ] || [ "$preflight" = 1 ] || [ -n "$push" ] || [ "$smoke" = 1 ]; } && need_linux=1
 
@@ -86,6 +88,21 @@ if [ "$only" = win ] || [ "$only" = all ]; then
     rm -f "$zip"
     (cd "$winDir" && zip -r -q "$zip" .)   # zip stores forward-slash paths
     echo "Windows zip: $zip ($(du -m "$zip" | cut -f1) MB)"
+  fi
+fi
+
+if [ "$only" = mac ] || [ "$only" = all ]; then
+  run rm -rf "$macDir"
+  unity_build MacOS "$macDir" "$dev"
+  zip="$builds/$zipName-mac.zip"
+  if [ "$dry" = 1 ]; then echo "DRY: drop *DontShip* from $macDir, copy TESTERS-HARDLIGHT.md as READ ME FIRST.txt, (cd $macDir && zip -r -y -q $zip .)"
+  else
+    find "$macDir" -maxdepth 1 -type d -name '*DontShip*' -exec rm -rf {} +
+    chmod +x "$macDir"/*.app/Contents/MacOS/*   # the exec bit must survive into the zip and the butler push
+    cp "$here/TESTERS-HARDLIGHT.md" "$macDir/READ ME FIRST.txt"
+    rm -f "$zip"
+    (cd "$macDir" && zip -r -y -q "$zip" .)   # -y keeps any symlinks inside the .app as links
+    echo "Mac zip: $zip ($(du -m "$zip" | cut -f1) MB)"
   fi
 fi
 
@@ -110,10 +127,11 @@ fi
 # Opt-in upload to itch.io, only after the preflight. Push to a restricted page; making it public is kr0's call.
 # butler reads BUTLER_API_KEY or a prior login.
 if [ -n "$push" ]; then
-  target="$push"; case "$push" in *:*) ;; *) target="$push:windows";; esac
-  if [ "$dry" = 1 ]; then run "$butler" push "$winDir" "$target" --userversion "$stamp-$sha"; echo "DRY: would report Pushed $stamp-$sha to $target."
+  pushDir="$winDir"; [ "$only" = mac ] && pushDir="$macDir"
+  target="$push"; case "$push" in *:*) ;; *) target="$push:$([ "$only" = mac ] && echo mac || echo windows)";; esac
+  if [ "$dry" = 1 ]; then run "$butler" push "$pushDir" "$target" --userversion "$stamp-$sha"; echo "DRY: would report Pushed $stamp-$sha to $target."
   else
-    "$butler" push "$winDir" "$target" --userversion "$stamp-$sha" || { echo "butler push FAILED (exit $?); nothing is marked pushed" >&2; exit 1; }
+    "$butler" push "$pushDir" "$target" --userversion "$stamp-$sha" || { echo "butler push FAILED (exit $?); nothing is marked pushed" >&2; exit 1; }
     echo "Pushed $stamp-$sha to $target."
   fi
 fi

@@ -30,6 +30,21 @@ namespace Hardlight.Runtime
         public static void Windows() => Build(BuildTarget.StandaloneWindows64, "Builds/Hardlight-Win64", "Metr0niks-Hardlight.exe");
         public static void Linux() => Build(BuildTarget.StandaloneLinux64, "Builds/Hardlight-Linux64", "Metr0niks-Hardlight.x86_64");   // what preflight.sh and smoke.sh run on Ubuntu
         public static void WebGL() => Build(BuildTarget.WebGL, "Builds/Hardlight-WebGL", "");
+        /// macOS universal (Intel + Apple Silicon), Mono: IL2CPP for Mac can't be built off a Mac. Needs the Mac Build Support (Mono)
+        /// module. Unsigned and not notarized, so testers clear the quarantine flag once (TESTERS-HARDLIGHT.md).
+        public static void MacOS() => Build(BuildTarget.StandaloneOSX, "Builds/Hardlight-Mac", "Metr0niks Hardlight Raid.app");
+
+        // UnityEditor.OSXStandalone.UserBuildSettings.architecture lives in the Mac module's assembly, which only exists where that
+        // module is installed, so it is reached by reflection: this file must compile on Editors without the module.
+        static object MacArchitecture(object set)
+        {
+            var t = Type.GetType("UnityEditor.OSXStandalone.UserBuildSettings, UnityEditor.OSXStandalone.Extensions");
+            var p = t?.GetProperty("architecture", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+            if (p == null) { Debug.LogWarning("HLBUILD macOS architecture setting not found; building the Editor's default"); return null; }
+            var old = p.GetValue(null);
+            if (set != null) p.SetValue(null, set is string n ? Enum.Parse(p.PropertyType, n) : set);
+            return old;
+        }
 
         static void Build(BuildTarget target, string defaultDir, string exe)
         {
@@ -41,6 +56,7 @@ namespace Hardlight.Runtime
             var resizable = PlayerSettings.resizableWindow; var w = PlayerSettings.defaultScreenWidth; var h = PlayerSettings.defaultScreenHeight;
             var background = PlayerSettings.runInBackground; var compression = PlayerSettings.WebGL.compressionFormat; var fallback = PlayerSettings.WebGL.decompressionFallback;
             bool ok = false;
+            object macArch = target == BuildTarget.StandaloneOSX ? MacArchitecture("x64ARM64") : null;   // universal binary
             var buildTarget = target == BuildTarget.WebGL ? NamedBuildTarget.WebGL : NamedBuildTarget.Standalone;
             var stripping = PlayerSettings.GetManagedStrippingLevel(buildTarget);
             var missingShaders = HlShaderRefs.Missing();
@@ -75,6 +91,7 @@ namespace Hardlight.Runtime
                 PlayerSettings.resizableWindow = resizable; PlayerSettings.defaultScreenWidth = w; PlayerSettings.defaultScreenHeight = h;
                 PlayerSettings.SetManagedStrippingLevel(buildTarget, stripping);
                 PlayerSettings.runInBackground = background; PlayerSettings.WebGL.compressionFormat = compression; PlayerSettings.WebGL.decompressionFallback = fallback;
+                if (macArch != null) MacArchitecture(macArch);
                 if (File.Exists(IdPath)) { AssetDatabase.DeleteAsset(IdPath); }
                 AssetDatabase.SaveAssets();
             }
