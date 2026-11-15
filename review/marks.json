@@ -2477,6 +2477,88 @@
       "at": "2026-11-13T08:19:04.291Z",
       "done": true,
       "done_note": "Canon: spec ASSET-049 status canon; tick-hull.glb and tick-leg.glb with refs stay in art/hardlight/meshes/tick-drone/."
+    },
+    "art-asset-053": {
+      "mark": "",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-053/r1/ASSET-053-r1-glass-quarter.jpeg",
+        "art/drafts/ASSET-053/r1/ASSET-053-r1-smelter-row.jpeg",
+        "art/drafts/ASSET-053/r1/ASSET-053-r1-underpass.jpeg",
+        "art/drafts/ASSET-053/r1/ASSET-053-r1-freight-yard.jpeg",
+        "art/drafts/ASSET-053/r2/ASSET-053-r2-terminus-yard.jpeg"
+      ],
+      "submission": "sub-20261114234916-167",
+      "rev": "8c42bdc8",
+      "at": "2026-11-14T23:48:08.797Z",
+      "done": false
+    },
+    "art-asset-054": {
+      "mark": "",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-054/r1/ASSET-054-r1-a-poster-diorama.jpg"
+      ],
+      "submission": "sub-20261114234916-167",
+      "rev": "6bd90970",
+      "at": "2026-11-14T23:47:14.239Z",
+      "done": false
+    },
+    "art-asset-058": {
+      "mark": "keep",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-058/r1/ASSET-058-r1-c-boss-banner.jpg",
+        "art/drafts/ASSET-058/r1/ASSET-058-r1-a-one-name.jpg"
+      ],
+      "submission": "sub-20261114234916-167",
+      "rev": "caa71f97",
+      "at": "2026-11-14T23:44:37.723Z",
+      "done": false
+    },
+    "art-asset-060": {
+      "mark": "keep",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-060/r1/ASSET-060-r1-a-pause.jpg"
+      ],
+      "submission": "sub-20261114234916-167",
+      "rev": "0a670fe1",
+      "at": "2026-11-14T23:43:49.237Z",
+      "done": false
+    },
+    "art-asset-061": {
+      "mark": "",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-061/r1/ASSET-061-r1-a-comic-page.jpg"
+      ],
+      "submission": "sub-20261114234916-167",
+      "rev": "3100a18d",
+      "at": "2026-11-14T23:43:01.452Z",
+      "done": false
+    },
+    "art-asset-062": {
+      "mark": "fix",
+      "note": "Add a little variety too use a white in there too. It's too red all the time. Looks good though. Include the juggernaut in the art for review",
+      "keep": [
+        "art/drafts/ASSET-062/r2/A-issued.jpg"
+      ],
+      "submission": "sub-20261115002520-885",
+      "rev": "d6c554c0",
+      "at": "2026-11-14T23:42:06.491Z",
+      "done": false
+    },
+    "art-asset-063": {
+      "mark": "keep",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-063/r2/avenue-dusk-boss.jpg"
+      ],
+      "submission": "sub-20261115002520-885",
+      "rev": "1e41d3c4",
+      "at": "2026-11-14T23:42:35.935Z",
+      "done": false
     }
   }
 }
