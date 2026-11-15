@@ -332,7 +332,7 @@ Pods are one-use boosts that land during a wave, and every pod is a race.
 | Field repair | 70% | Restores 40% of the taker's max armour |
 | Overclock | 30% | For 15 s the taker attacks 1.5 times as fast (light gun and ATB), deals 25% more damage and builds heat 1.5 times as fast. A drone that takes it fires twice as fast; a walker gains nothing |
 
-**Salvage crate:** the raid's first Elite carries one on its back and drops it where it dies. A pilot who touches it gets one random thing they don't have yet: a part (free, not fitted), Supply, or the third Netsight slot, each equally likely. The item is kept only if that pilot extracts. Enemies can't take it. Only one crate item per climb: once one is extracted, the rest of that climb has no crate. A pilot who already has everything gets none.
+**Salvage crate:** the raid's first Elite carries one on its back and drops it where it dies. A pilot who touches it gets one random thing they don't have yet: a part (free, not fitted), Supply, or the third Netsight slot, each equally likely. The item is kept if the raid is extracted (a pilot who is down at extract keeps it too) and lost on a death. Enemies can't take it. Only one crate item per climb: once one is extracted, the rest of that climb has no crate. A pilot who already has everything gets none.
 
 ## Economy
 
