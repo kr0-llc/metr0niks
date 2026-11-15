@@ -41,6 +41,7 @@ namespace Hardlight.Runtime
         public sealed class MechView
         {
             public Hardlight.InkKit.Breaker Breaker; public Vector3 Prev, Cur; public float PrevAim, CurAim;
+            public Vector3 PrevVel, CurVel;   // sim velocity at the last two ticks: Render interpolates it and hands the Breaker the tick's acceleration
         }
 
         public void Init(Raid r)
@@ -127,6 +128,7 @@ namespace Hardlight.Runtime
             {
                 var m = raid.Mechs[i]; var v = Mechs[i];
                 v.Prev = v.Cur; v.Cur = new Vector3(m.X, m.Y, m.Z); v.PrevAim = v.CurAim; v.CurAim = m.Aim;
+                v.PrevVel = v.CurVel; v.CurVel = new Vector3(m.Vx, m.Vy, m.Vz);
             }
             liveIds.Clear(); int built = 0;
             foreach (var e in raid.Enemies)
@@ -204,6 +206,9 @@ namespace Hardlight.Runtime
             b.enabled = true;
         }
 
+        /// The acceleration over one sim tick (m/s^2) from the velocities at its start and end.
+        public static Vector3 TickAccel(Vector3 prevVel, Vector3 curVel) => (curVel - prevVel) / Metr0niks.Core.FixedClock.Dt;
+
         public void Render(float alpha)
         {
             if (raid == null) return;
@@ -215,7 +220,10 @@ namespace Hardlight.Runtime
                 b.transform.position = Vector3.Lerp(v.Prev, v.Cur, alpha);
                 // the Breaker animates in its own (unscaled) units: twice the local velocity with twice the stride length
                 // gives a full 30 degree swing at 8 m/s and a step of about 4 m, so the feet stay locked to the ground
-                b.velocity = new Vector3(m.Vx, m.Vy, m.Vz) / mechScale * 2f;
+                // the velocity is interpolated like the position and the lag reads the tick's acceleration, so a dash or jet impulse tilts the body
+                // the same at 30 or 144 fps instead of spiking on the one frame that stepped (Mac performance plan, S3)
+                b.velocity = Vector3.Lerp(v.PrevVel, v.CurVel, alpha) / mechScale * 2f;
+                b.ExternalAccel = TickAccel(v.PrevVel, v.CurVel) / mechScale * 2f;
                 b.StrideLength = 3f;
                 b.aimYaw = Mathf.LerpAngle(v.PrevAim, v.CurAim, alpha) * Mathf.Rad2Deg;
                 b.aimPitch = -m.AimPitch * Mathf.Rad2Deg;

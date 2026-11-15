@@ -13,6 +13,9 @@ namespace Hardlight.InkKit
         [HideInInspector] public bool firing, grounded = true, jetting;
         [HideInInspector] public float charge;                // 0..1 while the heavy arm winds up
         [HideInInspector] public float strike;                // 1 at the moment of the strike, decays to 0
+        /// The body's acceleration in Breaker units (m/s^2), when the driver knows it better than a frame difference (Hardlight: the sim tick's
+        /// (Cur - Prev) velocity over the tick). Null: the lag reads (velocity - last frame's velocity) / dt, as the Lab and the old scenes do.
+        public Vector3? ExternalAccel;
 
         public Transform Hips, TorsoYaw, TorsoPitch, ArmL, ArmR, Barrels, Lance, Muzzle, LanceTip;
         public Transform[] Nozzles;
@@ -132,6 +135,14 @@ namespace Hardlight.InkKit
             return thigh;
         }
 
+        /// The body lag that tilts the hips against acceleration (local: x right, z forward), one frame of dt. Frame-rate independent:
+        /// pitch is a SmoothDamp, roll eases by 1 - exp(-6 dt). Kept separate so a test can run it at 30, 45, 60 and 144 fps.
+        public static void LagStep(ref float lagPitch, ref float pitchVel, ref float lagRoll, Vector3 localAccel, float stride, float dt)
+        {
+            lagPitch = Mathf.SmoothDamp(lagPitch, Mathf.Clamp(-localAccel.z * 0.6f, -9f, 9f) + stride * 5f, ref pitchVel, 0.18f, Mathf.Infinity, dt);
+            lagRoll = Mathf.Lerp(lagRoll, Mathf.Clamp(localAccel.x * 0.5f, -6f, 6f), 1f - Mathf.Exp(-6f * dt));
+        }
+
         /// The walk cycle math, kept separate so it can be tested: returns thigh swing and knee bend (degrees)
         /// for a leg at the given gait phase and stride amount (0 idle, 1 full walk).
         public static Vector2 LegPose(float phase, float stride)
@@ -167,11 +178,12 @@ namespace Hardlight.InkKit
             ApplyLeg(thighR, shinR, footR, r, tuck);
 
             // body: a heavy bob twice per cycle, sway, idle breathing, and lag that tilts against acceleration
-            var accel = (velocity - lastVel) / dt;
+            // Hardlight sets ExternalAccel (the sim tick's acceleration, steady across the tick), so a dash or jet impulse is not a one-frame
+            // spike on the frame that stepped and zero on the next (Mac performance plan, S3); the Lab, garage and old scenes keep the frame difference
+            var accel = ExternalAccel ?? (velocity - lastVel) / dt;
             lastVel = velocity;
             var localAccel = Quaternion.Euler(0, -LegYaw, 0) * accel;
-            lagPitch = Mathf.SmoothDamp(lagPitch, Mathf.Clamp(-localAccel.z * 0.6f, -9f, 9f) + stride * 5f, ref bobVel, 0.18f);
-            lagRoll = Mathf.Lerp(lagRoll, Mathf.Clamp(localAccel.x * 0.5f, -6f, 6f), 6f * dt);
+            LagStep(ref lagPitch, ref bobVel, ref lagRoll, localAccel, stride, dt);
             float bob = -Mathf.Abs(Mathf.Cos(phase)) * 0.12f * stride + Mathf.Sin(Time.time * 1.6f) * 0.02f * (1 - stride);
             Hips.localPosition = new Vector3(0, 1.55f + bob - tuck * 0.15f, 0);
             Hips.localRotation = Quaternion.Euler(lagPitch + tuck * 10f, 0, Mathf.Sin(phase) * 3f * stride - lagRoll);
