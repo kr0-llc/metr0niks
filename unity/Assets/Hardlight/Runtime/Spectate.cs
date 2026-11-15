@@ -37,7 +37,7 @@ namespace Hardlight.Runtime
         public static string Next(ReviveWhen when, int price, int has) => when switch
         {
             ReviveWhen.WaveEnd => $"REVIVE AT WAVE END: {price} SCRAP (HAS {has})",
-            _ => "NO REVIVE NOW: YOUR SCRAP STILL BANKS",
+            _ => "NO REVIVE NOW: IF YOUR TEAM EXTRACTS, YOU GO WITH IT",
         };
 
         /// The banner over my screen while I am down and watching my partner.

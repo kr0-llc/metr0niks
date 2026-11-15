@@ -77,7 +77,7 @@ After wave 4 the raid ends in three steps: **get to the uplink**, **activate it*
 - **Inside the zone:** a mech counts as inside while it is within the zone's radius and within 12 m above or below the floor, or in the air up to 24 m above it.
 - **Charge:** when the Juggernaut dies (or, failing that, when wave 5 is cleared), the zone charges from 0 to 100%. With every living mech inside it fills in 60 s; with only some inside it fills at that share; with nobody inside it pauses and never drains. Only living mechs count, so a lone survivor charges at full speed. The rest of wave 5 fights on, and a charge trickle comes in: drones landing 70 to 110 m from the terminal every 8 s, one more per drop for every 20 s of charge, a walker with each drop from 30 s, at most 4 alive.
 - **Trickle enemies** (approach and charge) are never marked, never drop in again near you, and pay half scrap, so waiting is deadlier, never richer.
-- **Extract:** at 100% an Extract prompt runs for 6 s. Any living pilot can press Enter to go at once; otherwise the team goes when it runs out. Every living mech extracts; a mech that is down does not, and its pilot takes a death (see Co-op). Scrap cubes still on the floor and an untouched salvage crate are lost (the report says how many cubes were left). Leaving a raid early, including quitting the game mid-raid, counts as a death.
+- **Extract:** at 100% an Extract prompt runs for 6 s. Any living pilot can press Enter to go at once; otherwise the team goes when it runs out. If anyone on the team extracts, the raid is a success for every pilot, down or not: each banks the scrap they carried and moves to the next level. Scrap cubes still on the floor and an untouched salvage crate are lost (the report says how many cubes were left). Leaving a raid early, including quitting the game mid-raid, counts as a death.
 
 ### Levels
 
@@ -204,7 +204,7 @@ Damage to mechs is the enemy's damage × the level's damage scale (and × 1.25 f
 ### Heat
 
 - **The heat meter** runs 0 to 100 and drains 20 a second on a mech with the base heat rating.
-- **What adds heat:** minigun 3.2 a shot (11 a second), shotgun 16 a shot, rail rifle 24 a shot, plasma cutter 1 a hit, pile-bunker and mag-winch 28 a shot, mortar 18 a volley, dash and jet 10 each, and 5 a second for each latched tick drone. The bunker-buster adds none.
+- **What adds heat:** minigun 3.2 a shot (11 a second), shotgun 16 a shot, rail rifle 24 a shot, plasma cutter 1 a hit, pile-bunker and mag-winch 28 a shot, mortar 18 a volley, dash and jet 10 each, and 5 a second for each latched tick drone. The bunker-buster adds none per shot: its costs are weight, speed, recoil and a slower torso.
 - **Heat rating** is the mech stat (base 100) that parts change: a positive change runs hotter, a negative one cooler. Every heat gain is × (1 + (rating − 100) ÷ 200) below 100 and × (1 + (rating − 100) ÷ 100) above it, and the drain is 20 × (1 + (100 − rating) × 0.015) a second, never below 8. So a Cryo-vent heatsink (rating −33) heats about 16% slower and cools about 50% faster.
 - **Overheat:** at 100 the mech locks for 3 s: light guns, dash, jets and the heavy weapon stop, a running ring is cancelled as a Miss (nothing fires), and heat falls to 0. The Cryo flash-vent ends a lockout at once.
 
@@ -360,7 +360,9 @@ Scrap is the only currency. One cube is one scrap, and cubes must be picked up: 
 | Repair a worn part | price × wear × 25 to 75% | Yes |
 | Revive a co-op partner | 40 × (1 + 0.10 × (level − 1)) from raid scrap | Yes |
 
-Income is kept low so that buying a part stays earned; upgrades and repairs keep scrap useful once every part is owned. Every part together costs about 2,100 scrap; targets for scrap per raid and climbs to a full garage are still open.
+Income is kept low so that buying a part stays earned; upgrades and repairs keep scrap useful once every part is owned. Every part together costs about 2,100 scrap.
+
+**Pacing targets** (what tuning aims for): a raid lasts 6 to 9 minutes and a winning climb 30 to 45; a level-1 extract banks about 60 to 100 scrap per pilot, so the first bought part comes after one or two raids and a full garage takes about four to six climbs; solo extracts about 90% of level-1 raids falling to about 30% at level 5, co-op about 95% falling to about 50%.
 
 ## Enemies
 
@@ -423,7 +425,7 @@ Two pilots share one raid and one district, one mech each. The host runs the roo
 - **Wallets:** each pilot keeps their own raid scrap from the cubes they pick up, and banks it into their own save. The contract pays every living pilot.
 - **Partner down:** the other pilot fights on, and the downed pilot's camera follows them under a banner that says what brings them back.
 - **Revive:** at the clear of waves 1 to 3 and of wave 4, the living pilot with the most scrap who can afford it pays the revive price (40, 44, 48, 52, 56 by level) and the downed mech returns beside them with 30% armour. If nobody can pay, the check waits for the next clear. There is no revive once wave 5 starts.
-- **Down at extract:** a pilot whose mech is down when the team extracts counts that raid as a death.
+- **Down at extract:** if anyone on the team extracts, it counts as a success for every pilot, including one whose mech is down: they bank what they carried and move to the next level with the team.
 - **Results:** each pilot's own climb moves on its own: an extract advances a pilot's level (unless the room played below it), a death sends that pilot's climb back to level 1. A pilot who leaves mid-raid takes a death; if the guest leaves, the host fights on alone; if the host leaves, the raid is over for both.
 - **Pause:** co-op never pauses; Esc shows the pause screen while the raid keeps running.
 

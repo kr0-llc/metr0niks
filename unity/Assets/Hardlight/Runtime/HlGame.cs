@@ -229,9 +229,9 @@ namespace Hardlight.Runtime
             SnapReport();
             if (EndDevRaid()) return;
             {
-                // Co-op (kr0-pending, plan 8): a pilot who is down when the team extracts counts the raid as a death; a raid below
-                // the pilot's own level banks and wears but does not climb. Each machine applies its own result.
-                if (run.NetLive && run.Raid.Mechs[run.LocalIdx].Dead) { EndByDeath(); return; }
+                // Co-op (kr0 2026-11-15): if anyone on the team extracts, the raid is a success for every pilot, down or not:
+                // each banks what it carried, takes its wear and moves to the next level. A raid below the pilot's own level
+                // banks and wears but does not climb. Each machine applies its own result.
                 ended = true; LastWasDeath = false;
                 LastClimbComplete = Campaign.ClimbCompleteAfter(Campaign.Save.Level);
                 int lvl0 = Campaign.Save.Level, hi0 = Campaign.Save.Highest;
