@@ -6,7 +6,7 @@ Metr0niks is the game; Hardlight is its build, no longer a prototype. This docum
 
 ## Overview
 
-Metr0niks is a third-person co-op mech extraction brawler set in a megacity that covers the whole world. You pilot a scrap-built mech through a State district: you drive and shoot in real time, land your heavy weapon on a timing hit, hack the city's grid with Netsight, and tear the district down around the State's security forces. Then you fight your way to the district's uplink node, bring down the Juggernaut that answers the alarm, and hold the ground until the Krew can pull you out. Scrap you carry out rebuilds your mech for the next, harder district.
+Metr0niks is a third-person co-op mech extraction brawler set in a megacity that covers the whole world. You pilot a scrap-built mech through a State district: you drive and shoot in real time, land your heavy weapon on a timing hit, hack the city's grid with Netsight, and tear the district down around the State's security forces. Then you fight your way to the district's uplink node, bring down the Juggernaut that answers the alarm, then hold the ground round the node while the Krew patches in and pulls you out. Scrap you carry out rebuilds your mech for the next, harder district.
 
 **Pillars**
 
@@ -15,6 +15,7 @@ Metr0niks is a third-person co-op mech extraction brawler set in a megacity that
 - **Drive in real time, hit on the beat.** Movement and light guns never pause; the heavy weapon charges on its own and rewards a well-timed release.
 - **Scrap only counts if you get out.** A raid's scrap is banked only when you extract, and enemies race you for the pods that keep you alive.
 - **Lose the run, keep the garage.** Dying sends the climb back to level 1, but parts, upgrades and banked scrap stay, so every climb starts stronger.
+- **Better with a partner.** Every system works solo, and co-op adds to it: Tandem Perfects, revives paid from your own scrap, one pilot holding a shield while the other flanks.
 
 **Audience:** players who want a fast, arcade-like action game with good music: fans of Sonic, Jet Set Radio, Risk of Rain, the GameCube mech games and a little Mega Man.
 
@@ -40,8 +41,6 @@ The [lore bible](../lore/bible.md) is the source of truth for the fiction ([inde
 - **Climb:** levels 1 to 5, each a new district draw with more and tougher enemies, its own contract, sector condition and twist. Extracting level 5 wins the climb.
 - **Garage:** between raids, spend banked scrap on parts, weapon upgrades, Netsight upgrades and repairs, and pick your Netsight hand.
 
-Title → briefing → garage → drop in → waves 1 to 4 → get to the uplink → activate → wave 5 and the Juggernaut → hold the zone → extract (garage, next level) or death (garage, level 1) → … → level 5 extract (victory).
-
 ## The raid
 
 ### Waves
@@ -59,10 +58,10 @@ A raid is five waves in one district. It ends when the team extracts or every me
 These are level 1's counts; they grow with the level (see Levels). Wave 3 always holds an Elite. Wave 5 always holds the Juggernaut, which lands at the uplink terminal when it is activated.
 
 - **Drop-in:** enemies drop from the sky one every 0.8 s: the boss first, then Elites, Bulwarks, walkers, snipers, drones, and finally the tick drones as one pack. Each lands on open ground away from the mechs.
-- **Bands:** the district climbs in five bands from the Undercity to the podium. Wave N lands in band N, 60 to 100 m from the mechs along the way ahead, so the raid moves forward. Wave 1 lands in sight of the insertion.
+- **Bands:** the district climbs in five bands from the Undercity to the podium. Waves 1 to 4 land in the band of their number, 60 to 100 m from the mechs along the way ahead, so the raid moves forward; wave 1 lands in sight of the insertion, and two twists move the insertion or wave 4. Wave 5 always lands round the uplink.
 - **First shots:** wave 1's drones hold their fire for 6 s after they land, so a new pilot sees them before they shoot.
 - **Clearing:** a wave is clear when no enemy of it is left. Waves 1 to 3 are followed by a 3 s breather and the next wave. Wave 4's clear opens the extraction (below).
-- **The last few:** once two or fewer enemies of a wave are left, or 20 s after its last drop, the rest are marked on the HUD and hunt the mechs. A marked enemy that stays far from every mech too long, or any hunting enemy stuck for 6 s, drops in again near the mechs, out of their sight.
+- **The last few:** once two or fewer enemies of a wave are left, or 20 s after its last drop, the rest are marked on the HUD and hunt the mechs. A straggler that can't reach the fight drops in again near the mechs, out of their sight, so a wave never stalls.
 
 ### Extraction
 
@@ -78,11 +77,11 @@ After wave 4 the raid ends in three steps: **get to the uplink**, **activate it*
 - **Inside the zone:** a mech counts as inside while it is within the zone's radius and within 12 m above or below the floor, or in the air up to 24 m above it.
 - **Charge:** when the Juggernaut dies (or, failing that, when wave 5 is cleared), the zone charges from 0 to 100%. With every living mech inside it fills in 60 s; with only some inside it fills at that share; with nobody inside it pauses and never drains. Only living mechs count, so a lone survivor charges at full speed. The rest of wave 5 fights on, and a charge trickle comes in: drones landing 70 to 110 m from the terminal every 8 s, one more per drop for every 20 s of charge, a walker with each drop from 30 s, at most 4 alive.
 - **Trickle enemies** (approach and charge) are never marked, never drop in again near you, and pay half scrap, so waiting is deadlier, never richer.
-- **Extract:** at 100% an Extract prompt runs for 6 s. Any living pilot can press Enter to go at once; otherwise the team goes when it runs out. Every living mech extracts. Scrap cubes still on the floor and an untouched salvage crate are lost (the report says how many cubes were left). Leaving a raid early, including quitting the game mid-raid, counts as a death.
+- **Extract:** at 100% an Extract prompt runs for 6 s. Any living pilot can press Enter to go at once; otherwise the team goes when it runs out. Every living mech extracts; a mech that is down does not, and its pilot takes a death (see Co-op). Scrap cubes still on the floor and an untouched salvage crate are lost (the report says how many cubes were left). Leaving a raid early, including quitting the game mid-raid, counts as a death.
 
 ### Levels
 
-Each raid is one level of the climb, 1 to 5. Per level above 1:
+Each raid is one level of the climb, 1 to 5. Per level above 1, each value grows by a share of its level-1 value (it adds, it does not compound: walker health is 160, 192, 224, 256, 288):
 
 | Grows by | What |
 | --- | --- |
@@ -105,7 +104,7 @@ Each level draws one contract, one sector condition and one twist from the climb
 | Full combo | Reach a ×4 combo |
 | Wrecking crew | Destroy 400 blocks of the city |
 
-A contract is shared: completing it pays every living mech 15 scrap × (1 + 0.10 × (level − 1)), rounded (15, 17, 18, 20, 21), into raid scrap at once, so a death still loses it. Failing one costs nothing. A contract the district can't support is not drawn.
+A contract is shared: completing it pays every living mech 15 scrap × (1 + 0.10 × (level − 1)), rounded (15, 17, 18, 20, 21), into raid scrap at once, so a death still loses it. Failing one costs nothing. A contract the district can't support (Bring it down with no overpass span) is not drawn.
 
 | Sector condition | Effect for the whole raid |
 | --- | --- |
@@ -146,7 +145,7 @@ A third-person twin-stick: the legs and the torso are steered separately, so you
 | Middle mouse | Ping, the crew marker |
 | E (hold) | Activate the uplink terminal |
 | Enter | The main button of an open screen; extract now when the zone is charged |
-| Esc | Pause (solo) or close the map |
+| Esc | Close the map; otherwise the pause screen (it pauses the raid only in solo) |
 | H | Hide tips for the rest of the raid |
 
 - **Camera:** a chase camera behind the mech, with four views in Settings: Chase (default), Far chase, Shoulder and Top-down. Walls between the lens and the mech fade out of the way, and the lens never sits inside a building or a big enemy. Taking damage never moves or zooms the camera. Screen shake comes from your own heavy shots, blasts, a walker's charge hitting you, chunks breaking, collapses and pod landings, with hard caps so the screen stays readable.
@@ -172,7 +171,7 @@ Fire while held. Each shot adds heat. Damage is × power ÷ 100 and × the weapo
 | Good | 1.0 s ± 0.31 s, outside Perfect | ×1 |
 | Miss | earlier than 0.69 s, or still held at 1.31 s | ×0.5 |
 
-- The ring shrinks onto a target ring at the crosshair. The windows are times, so they hold at any framerate, and the grade stamp and sound land on the release.
+- The ring shrinks onto a target ring at the crosshair. The grade stamp and sound land on the release.
 - **Pile-bunker by grade:** block damage scales the same way, and it knocks enemies back 19 m on a Perfect, 6 m on a Good, not at all on a Miss. A Miss retracts the pile-bunker and mag-winch for 1.5 s.
 - The plasma cutter is a held beam on the heavy arm with no ring (see Parts).
 
@@ -196,7 +195,7 @@ Every hit on an enemy is worked out in this order and rounded once at the end:
 7. × 1.5 into a Bulwark's back.
 8. × 1.5 if the enemy is staggered.
 9. × 1.25 if the enemy is traced.
-10. × 0.5 for a non-piercing light gun against an armoured enemy.
+10. × 0.5 for the minigun and shotgun against an armoured enemy (the rail rifle and plasma cutter ignore armour; heavy weapons hit armour fully).
 11. The Juggernaut: × 2 with armour ignored while its chest core is open, × 0.6 otherwise.
 12. × 3 for the flash-vent and mortar against tick drones.
 
@@ -204,8 +203,9 @@ Damage to mechs is the enemy's damage × the level's damage scale (and × 1.25 f
 
 ### Heat
 
-- Heat runs 0 to 100 and drains 20 a second at the base heat stat. Light shots, heavy shots (28 for the pile-bunker and mag-winch), the mortar, dashes and jets (10 each) and latched tick drones add heat.
-- A part's heat stat scales heat gain and drain: drain is 20 × (1 + (100 − heat) × 0.015), never below 40% of 20.
+- **The heat meter** runs 0 to 100 and drains 20 a second on a mech with the base heat rating.
+- **What adds heat:** minigun 3.2 a shot (11 a second), shotgun 16 a shot, rail rifle 24 a shot, plasma cutter 1 a hit, pile-bunker and mag-winch 28 a shot, mortar 18 a volley, dash and jet 10 each, and 5 a second for each latched tick drone. The bunker-buster adds none.
+- **Heat rating** is the mech stat (base 100) that parts change: a positive change runs hotter, a negative one cooler. Every heat gain is × (1 + (rating − 100) ÷ 200) below 100 and × (1 + (rating − 100) ÷ 100) above it, and the drain is 20 × (1 + (100 − rating) × 0.015) a second, never below 8. So a Cryo-vent heatsink (rating −33) heats about 16% slower and cools about 50% faster.
 - **Overheat:** at 100 the mech locks for 3 s: light guns, dash, jets and the heavy weapon stop, a running ring is cancelled as a Miss (nothing fires), and heat falls to 0. The Cryo flash-vent ends a lockout at once.
 
 ### Damage to the city
@@ -231,7 +231,7 @@ Netsight is the Krew's hack of the district grid: a holographic overview map whe
 | Juggernaut kill | 40 |
 | Tandem chain | 5 each |
 
-- **Abilities:** four. **Trace** is every pilot's default, always on R and never in the hand. The hand has three slots for the others, picked in the garage. Every pilot starts with Blackout and Decoy and two open slots; **Supply** and the **third slot** are locked until a salvage crate gives them.
+- **Abilities:** four. **Trace** is every pilot's default, always on R and never in the hand. The others go in the hand, picked in the garage. Every pilot starts with two hand slots holding Blackout and Decoy. **Supply** and a **third slot** are separate unlocks a salvage crate can give; Supply can go in any slot once unlocked.
 - **Casting:** a hand ability is cast from the map with 1, 2 or 3 at the map cursor; the map holds for a beat to show the result. Trace is cast with R at any time, map open or not. Too little Bandwidth: nothing happens and the card flashes "You need more bandwidth".
 - **Upgrades:** each ability goes from Mk I to Mk III in the garage for 35 scrap, then 70. Each level cuts its Bandwidth cost by 15%. Levels are never lost.
 
@@ -255,7 +255,7 @@ A mech is a frame with six slots: Core, Arm-R (light gun), Arm-L (heavy weapon),
 | Armour | 100 | Max armour, the mech's health |
 | Speed | 100 | Top speed, 8 m/s at 100, before weight |
 | Weight | 60 | Slows speed and turning by 1 ÷ (1 + 0.004 × (weight − 100)); the starter parts bring it to 100 |
-| Heat | 100 | How fast you heat up and cool down |
+| Heat rating | 100 | How fast the heat meter fills and drains (see Heat) |
 
 - **Size:** the starter mech stands 6.5 m tall. It reaches top speed in about half a second.
 - **Movement:** the dash is a 22 m/s burst for 0.4 s (about 9 m), 1.3 s between dashes; it works once in the air. The jump-jet is one vertical boost per airtime. Siege treads have neither.
@@ -345,12 +345,12 @@ Scrap is the only currency. One cube is one scrap, and cubes must be picked up: 
 | Rooftop sniper | 6 to 8 |
 | Police walker | 8 to 10 |
 | Bulwark | 10 to 12 |
-| Elite | 1.5 × its walker's cubes |
+| Elite | A walker's cubes (the 1.5 is applied in the payout) |
 | Juggernaut | 18 to 22, × 2 and × its level ease |
 | Collapse landing | 2 to 4 for a big piece |
 | Contract | 15 × the level's step, to every living mech |
 
-**Kill payout:** a normal kill pays half its cubes; a kill by a Perfect heavy pays double, so a Perfect kill is worth four normal kills. The combo (+10% a step) and a collapse kill (+15%) add together, then everything multiplies: cubes × payout × Elite × level scale × condition × combo and collapse bonus × ½ for trickle enemies, rounded once.
+**Kill payout:** a normal kill pays half its cubes; a kill by a Perfect heavy pays double, so a Perfect kill is worth four normal kills. The combo (+10% a step) and a collapse kill (+15%) add together, then everything multiplies: cubes × payout × Elite (1.5) × level scale × condition × (1 + combo and collapse bonus) × ½ for trickle enemies, rounded once. Example: a level-3 walker that rolls 9 cubes, killed by a Perfect at a ×3 combo: 9 × 2 × 1.4 × 1.2 = 30 scrap. The Juggernaut's cubes are doubled and then eased like its health (×0.5 on level 1).
 
 | Sink | Cost | Repeatable |
 | --- | --- | --- |
@@ -360,7 +360,7 @@ Scrap is the only currency. One cube is one scrap, and cubes must be picked up: 
 | Repair a worn part | price × wear × 25 to 75% | Yes |
 | Revive a co-op partner | 40 × (1 + 0.10 × (level − 1)) from raid scrap | Yes |
 
-Income is kept low so that buying a part stays earned; upgrades and repairs keep scrap useful once every part is owned.
+Income is kept low so that buying a part stays earned; upgrades and repairs keep scrap useful once every part is owned. Every part together costs about 2,100 scrap; targets for scrap per raid and climbs to a full garage are still open.
 
 ## Enemies
 
@@ -370,7 +370,7 @@ Security units of the State. They drop in from the sky, wear State red on dark g
 | --- | --- | --- |
 | Riot drone | 60 | The basic flier. Hovers at 8 m, sees about 60 m and engages within about 40 m: holds still for a 0.45 s tell, then fires a 7-damage orb every 2.2 s, strafes and holds its range |
 | Police walker | 160, armoured | A hunched four-legged walker. Closes to about 14 m, tells for 0.5 s, then charges in a straight line for 1.8 s: 22 damage and a big shove, plowing through barriers and walls. 0.8 s to recover, 1.5 s before it charges again. Doesn't shoot |
-| Elite | Double its walker's | A gold-trimmed walker, bigger, with 25% more damage and 1.5 times the scrap. Wave 3 always has one; the first Elite carries the salvage crate |
+| Elite | 320 (double a walker's) | A gold-trimmed walker, bigger, with 25% more damage and 1.5 times the scrap. Wave 3 always has one; the first Elite carries the salvage crate |
 | Rooftop sniper | 110 | Perches on roof edges and hops to a new perch every 7 to 10 s. Its laser tracks you for 1.5 s and locks for the last 0.35 s, then fires for 20: a dash out of the locked spot dodges it. Knock it off its perch (fall damage and a 2 s stun) or catch it on the street |
 | Tick drone | 18 | Small crawlers in packs that run straight at a mech, climbing walls at half speed when their way is blocked. A tick latches on, adds 5 heat a second and detonates after 3 s for 6 damage. A dash flings latched ticks off; any heavy smashes them; the flash-vent and mortar hit them three times as hard |
 | Bulwark | 220, armoured | A slow walker behind a riot shield that blocks every hit within 60° of its front. Bashes at close range for 15 and a big shove. A Perfect heavy or a collapse breaks the shield for 5 s; hits into its back do 50% more. Slow to turn, so one pilot holds it while the other flanks |
@@ -403,11 +403,11 @@ Each raid is a State district drawn from the climb's seed: a city block that cli
 - **Routes:** every district is connected: a mech can walk from the insertion to the podium and the uplink, and a broken chunk can open a new route or reroute enemies round the rubble.
 - **Drop-in:** pilot 1 lands at the insertion, pilot 2 beside them.
 - **The uplink:** the terminal at the foot of the node, on the far side of the podium, with clear floor round it for the whole 45 m zone.
-- **Guarantees:** every district passes the same checks: the walk from insertion to the uplink, the uplink's distance from the insertion, clear floor under the whole zone, and streets wide enough for two mechs side by side.
+- **Fairness:** every district can be walked from the insertion to the uplink, puts the uplink well away from the insertion, keeps clear floor under the whole zone, and has streets wide enough for two mechs side by side.
 
 ### Destruction
 
-- The city is built from blocks grouped into chunks. Street chunks are 12 m, so a breach fits a mech; upper chunks are 8 m. Pillars and buildings hold up what is above them.
+- Buildings break in chunks: a breach at street level is big enough for a mech to walk through. Pillars and buildings hold up what is above them.
 - Chunks show cracks before they break. When a chunk breaks, anything no longer connected to the ground creaks for about a second, its footprint shades red, and then it falls as one piece. Break one pillar and a deck is cantilevered; break both under a span and it falls.
 - **Landing:** a collapse crushes enemies under it for 400 damage and hurts mechs for 30. The rubble blocks the street until it is shot away. A big piece scatters scrap cubes.
 - **Demolition:** an enemy killed by a collapse drops 15% more scrap, and a "CRUSHED ×N" callout counts the kills from one event.
@@ -424,7 +424,7 @@ Two pilots share one raid and one district, one mech each. The host runs the roo
 - **Partner down:** the other pilot fights on, and the downed pilot's camera follows them under a banner that says what brings them back.
 - **Revive:** at the clear of waves 1 to 3 and of wave 4, the living pilot with the most scrap who can afford it pays the revive price (40, 44, 48, 52, 56 by level) and the downed mech returns beside them with 30% armour. If nobody can pay, the check waits for the next clear. There is no revive once wave 5 starts.
 - **Down at extract:** a pilot whose mech is down when the team extracts counts that raid as a death.
-- **Results:** each pilot's own climb moves on its own: an extract advances a pilot's level (unless the room played below it), a death sends that pilot's climb back to level 1. A pilot who leaves mid-raid takes a death; the partner fights on alone.
+- **Results:** each pilot's own climb moves on its own: an extract advances a pilot's level (unless the room played below it), a death sends that pilot's climb back to level 1. A pilot who leaves mid-raid takes a death; if the guest leaves, the host fights on alone; if the host leaves, the raid is over for both.
 - **Pause:** co-op never pauses; Esc shows the pause screen while the raid keeps running.
 
 **Ping (the crew marker):** any pilot can drop a Ping with the middle mouse button where the crosshair points, or at the Netsight map cursor. It reads "Here" on the ground, "Enemy" on an enemy (and follows it), "Pod" on a pod and "Crate" on the salvage crate. Every pilot sees it in the dropper's colour with its label, distance and an edge arrow, plus a short sound. It lasts 8 s (sooner if its target dies or is taken), each pilot has at most 3, and pinging your own Ping again removes it. It changes nothing in play. It works solo too.
@@ -444,7 +444,7 @@ Two pilots share one raid and one district, one mech each. The host runs the roo
 
 ## Feel
 
-Presentation only; it never pauses the game, so co-op stays in step.
+Presentation only: none of it pauses or slows the fight.
 
 - **Hit-stop:** on a Perfect the impact and the struck enemy hold for a short beat, the lens punches in and back, and a grade stamp slams at the impact point.
 - **Grade stamps:** PERFECT, GOOD or MISS at the impact, with the combo number beside a Perfect; a Tandem stamps TANDEM in both pilots' colours.
@@ -500,6 +500,9 @@ More bosses (the Warden, the sniper bosses), enemies (the Wrecker), parts, pods,
 | ATB | The heavy weapon's charge bar |
 | Band | One of the district's five height stages; wave N lands in band N |
 | Bandwidth | Netsight's casting meter, 0 to 100 per pilot |
+| Blackout | The Netsight ability that shuts off every enemy in a circle |
+| Bulwark | The State walker behind a riot shield |
+| Decoy | The Netsight hologram that draws enemies away |
 | Banked scrap | Scrap kept between raids, spent in the garage |
 | Brace | The Netsight state: no moving or firing, half damage taken |
 | Charge | The zone filling from 0 to 100% after the Juggernaut dies |
@@ -507,19 +510,23 @@ More bosses (the Warden, the sniper bosses), enemies (the Wrecker), parts, pods,
 | Climb | One run from level 1 until a death or a victory, with its own seed |
 | Combo | The ×1 to ×4 counter raised by Perfects |
 | Contract | A level's optional shared goal for bonus scrap |
+| Field repair | The pod that restores 40% armour |
 | Elite | A gold-trimmed walker with double health; carries the salvage crate |
 | Extract | Leaving the district once the zone is charged; banks the scrap you carry |
 | Juggernaut | The State's boss walker that answers the uplink hack on wave 5 |
 | Level | The climb step a raid plays at, 1 to 5 |
 | Lockout | The 3 s after heat reaches 100 |
-| Mk I, II, III | A weapon's or ability's upgrade level |
+| Mk I, II, III | A weapon's or ability's upgrade level (not the reactors' Mk1 to Mk3, which are parts) |
+| Overclock | The pod that speeds up your attacks for 15 s |
 | Netsight | The Krew's hologram map of the district, where abilities are cast |
 | Ping | The crew marker on the middle mouse button; changes nothing in play |
 | Pod | A one-use boost that drops during a wave; a race with the enemy |
+| Revive | Bringing a downed partner back at a wave clear, paid in scrap |
 | Raid | One run through a district: five waves and the extraction |
 | Salvage crate | The Elite's crate: one random part or Netsight unlock |
 | Sector condition | A level's rule change for the whole raid |
 | Seed | The number that decides a climb's random draws |
+| Synergy lane | A part's play style: Heat, Timing, City, Swarm or Netsight |
 | Span | The stretch of overpass deck between two pillars |
 | Stagger | The second after a Perfect when an enemy can't act and takes more damage |
 | Tandem | Two pilots' Perfects chained on one enemy |
@@ -528,7 +535,7 @@ More bosses (the Warden, the sniper bosses), enemies (the Wrecker), parts, pods,
 | Trickle | Enemies that keep coming during the approach and the charge; half scrap |
 | Twist | A level's one-off change to where you drop in or who joins a wave |
 | Uplink | The State's comms node; its terminal is where wave 5 starts and the zone grows |
-| Wave | One group of enemies; the next starts 3 s after it is cleared |
+| Wave | One group of enemies; waves 2 to 4 start 3 s after the last one clears, wave 5 when the uplink is activated |
 | Wear | Durability damage on a part, cut on repair |
 | Zone | The 45 m circle round the uplink that must be held while it charges |
 
@@ -538,4 +545,4 @@ More bosses (the Warden, the sniper bosses), enemies (the Wrecker), parts, pods,
 - [Hardlight build spec](prototypes/hardlight.md) and [technical design](prototypes/hardlight-tdd.md), [general TDD](tdd.md)
 - [Level design](level-design.md), [city planning](city-planning.md), [tuning history](../tuning-runs/README.md)
 - [Lore bible](../lore/bible.md), [art bible](../art/bible.md)
-- Earlier versions: [archive/gdd-2026-11-15.md](../archive/gdd-2026-11-15.md) (the last general-rules GDD), [legacy/block-gdd.md](legacy/block-gdd.md)
+- Earlier versions: [archive/gdd-2026-11-15.md](../archive/gdd-2026-11-15.md) (the last general-rules GDD), [legacy/voxel-gdd.md](legacy/voxel-gdd.md) (the frozen voxel game)

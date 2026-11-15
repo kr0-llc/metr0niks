@@ -69,6 +69,19 @@ Most questions are now answered. The GDD reflects every decision below as of 202
 | 2026-10-27 | Oct 26 critique fixes applied to the GDD, TDD and companion files (corrections only, no new rules) |
 | 2026-10-27 | The voxel prototype (prototype 1) and the ink prototype (prototype 2) stay separate while kr0 compares directions (GDD-D32) |
 
+## Open after Hardlight became the game (2026-11-15)
+
+From the game designer's review of the merged GDD (`feedback/synthetic/2026-11-15-gdd-hardlight-merge-review.md`). The GDD states what the build does today; these are kr0's calls.
+
+- **Down at extract:** the build gives a pilot whose mech is down at extract a death (raid scrap lost, climb reset), while the spectate banner says "your scrap still banks". Which is right?
+- **No revive in wave 5:** with the rule above, a wipe of one pilot on level 5 costs the whole climb. Allow one revive at the boss kill?
+- **Bunker-buster heat:** the build adds no heat per buster shot (the old GDD's part costs heat +10 as a stat only). Bug or intended?
+- **Pacing targets:** target raid length, climb length and scrap per raid, so the economy (about 2,100 scrap for every part) can be checked.
+- **Standing-still combo drain** hits hardest while the team holds the zone in the boss fight. Keep?
+- **Onboarding:** the timing ring, combo, Netsight and the zone are taught only by nudges. Run a first-time-player test?
+- **Co-op levels:** the room plays the host's level (capped at what both reached) while each pilot keeps their own climb. Keep?
+- GDD-D108 to D111 (the Juggernaut as the uplink boss, the 45 m zone, its speed and drone throw) are in the GDD because the game plays them; they still wait for kr0's marks.
+
 ## Design questions
 
 Values that need sweeps (the wear share, the repair rates and the weapon upgrade values of GDD-D23) are in the [tuning history](../tuning-runs/README.md).
