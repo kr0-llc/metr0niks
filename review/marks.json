@@ -2552,7 +2552,8 @@
       "submission": "sub-20261115002520-885",
       "rev": "d6c554c0",
       "at": "2026-11-14T23:42:06.491Z",
-      "done": false
+      "done": true,
+      "done_note": "Round r3 (art/drafts/ASSET-062/r3/): two sheets from the starred A r2 with white for variety and the Juggernaut added; critic notes in feedback/synthetic/critic/2026-11-14-asset-062-fleet-colour.md; back on the Review Desk."
     },
     "art-asset-063": {
       "mark": "keep",

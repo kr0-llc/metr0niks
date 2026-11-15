@@ -146,3 +146,75 @@ The coordinator spent both rerolls on A and C with the r1 fixes. No rerolls are 
 | C r2 | Ship. It replaces C r1 (on-model). Its desk note must say that only the walker is slate | 0.5 |
 
 **Review Desk: A r2 (`art/drafts/ASSET-062/r2/A-issued.jpg`), B r1 (`art/drafts/ASSET-062/r1/B-role-coded.jpg`), C r2 (`art/drafts/ASSET-062/r2/C-slate-fleet.jpg`).**
+
+## r3 re-check (2026-11-15): kr0's "fix" on A r2
+
+kr0's note: "Add a little variety too use a white in there too. It's too red all the time. Looks good though. Include the juggernaut in the art for review." Both sheets are built from A r2. The Juggernaut is checked against `art/characters/juggernaut/canon/turnaround-v1.jpg` and `lore/enemies/enemy.juggernaut.md`. As before, colour shares are by eye.
+
+### Juggernaut (both sheets)
+
+- **On-model parts:** the round bald deadpan head (`enemy.juggernaut.md:24`), the red chest core with two vent grilles, red armour on gunmetal, and one giant fist with a small other arm.
+- **Wrong arm (FAIL point on both sheets).** Lore puts the giant fist on the **right** arm, with "the small left arm tucked" (`lore/enemies/enemy.juggernaut.md:24`). The canon front view agrees: the big fist is on the viewer's left. On both r3 sheets the unit faces the viewer and the giant fist is on the viewer's right, so it is the Juggernaut's **left**. The small arm is not tucked either: it reaches out with an open hand.
+- **Symmetry:** on both sheets one shoulder is white and the other red. Government machines are "issued, symmetric" (`art/style/hardlight-ink.md:10`, `:46`), and the canon sheet has matching red shoulders.
+- **Hazard bands:** the canon has hazard bands on both shoulders and on the big forearm.
+  - W1 drops **all** of them.
+  - W2 keeps them on the white shoulder and the big forearm, but not on the red shoulder.
+- Placement: on both sheets the Elite stands in front of the Juggernaut's legs, so the two silhouettes overlap.
+
+### W1: `art/drafts/ASSET-062/r3/W1-white-trim.jpg`: PASS with defects (score 0.6)
+
+| Unit | White | Other notes |
+| --- | --- | --- |
+| Walker | Hood stripe, **plow** and one foreleg panel. The plow is a "steel ram plow" in canon (`lore/enemies/enemy.police-walker.md:16`); painting it bone changes a material read, not just a trim | On-model. Red stays dominant (about 65%) |
+| Riot drone | Top deck | **Fake text:** a cream plate with a block of model-written pseudo-lettering |
+| Sniper | Head and chest | **Fake text:** a stencil like "SNIZEK" on the chest. The rifle is now one long twin-barrel rifle held upright (the r2 double-ended defect is gone), but it is still upright, not diagonal like canon. A **soft white smear** (gradient) by the hip breaks "flat washes, no gradients" (brief:11). The Bulwark's shoulder overlaps the sniper |
+| Bulwark | Helmet, and a white band on the shield in place of the canon black middle band | **Fake text:** a word-like stencil on the chest. Pistol on-model |
+| Tick | Top of the dome, about 35% | On-model. It overlaps the shield and the Elite's leg |
+| Elite | Plow | Oxblood, gold edge, on-model |
+| Juggernaut | Head (canon bone) and one shoulder | See above: wrong arm, asymmetric, no hazard |
+
+- **Against kr0's note:** it is less red all the time. White appears in the same top-light spots on every unit, which reads as an issued livery: "a little variety" that keeps the A r2 look kr0 liked. The white is warm bone with ink shadow, not the cool grey-white shells of the old look. It does not read as the old look.
+- **Text:** no hex codes now (the r2 "e8dcc4" defect is fixed). Pseudo-words on the drone, sniper and Bulwark replace them. Model-drawn lettering is banned (`art/style/hardlight-ink.md:19`, `:98`). Read them as "a plate goes here".
+- **Lamps: still all red, no amber idle lens** (third round in a row, brief:25).
+- Labels: names only; the role hexes are gone (brief:11 asked for them). All five units share one red, so nothing is lost for kr0, but the label strip no longer states the colours.
+- No pink, cyan or teal on plates. The ink holds, apart from the sniper smear.
+
+### W2: `art/drafts/ASSET-062/r3/W2-rank-white.jpg`: PASS with defects (score 0.55)
+
+| Unit | White | Other notes |
+| --- | --- | --- |
+| Walker | Hood stripes. Bone "1" number stencil: a real number, the only clean stencil across all rounds | The plow stays gunmetal (canon). On-model |
+| Riot drone | Top deck | On-model, no text |
+| Sniper | Head pale grey, rifle stock white; the body is now **gunmetal-dominant, with red only on the shoulder plates and eyes** (about 10% red) | Canon has red chest, thighs and shins. Grey body with a pale head is **the closest any unit has come to the old grey-white shells** (brief:51). The rifle is single, twin-barrel, held upright (OK) |
+| Bulwark | **The body armour is mostly white** (about 60% of the body). Red only on the shield, visor and lamps | Canon Bulwark armour is red. With the shield it still reads State, but **from behind (no shield) it would read white-grey**, which is the old look kr0 flagged. Pistol on-model |
+| Tick | Small top stripe and a lower panel | On-model |
+| Elite | **A white bristle crest** on the back | **Added prop (FAIL point):** it changes the silhouette (brief:52), and it reads as hair or plume, organic, not issued hardware (`art/style/hardlight-ink.md:46`) |
+| Juggernaut | Head (canon bone) and one white shoulder with a hazard band | See above: wrong arm, asymmetric, keeps 2 of its 3 hazard bands |
+
+- **Against kr0's note:** it is less red, and more so than W1. But it is not "a little" variety: the white takes over whole units (Bulwark, sniper). "White marks role" does make the sniper and Bulwark easier to tell apart, but it moves two units off their canon colours, and the Bulwark's body flirts with the old grey-white look.
+- **Text: clean.** Only the "1" on the walker, no pseudo-words, no hex.
+- **Lamps: still all red, no amber.**
+- Labels: names only, no hexes (as in W1).
+- No pink, cyan or teal. The ink holds.
+
+### Which better answers the note
+
+**W1.** kr0 asked for "a little variety" with white and said A r2 "looks good". W1 adds white as a trim in the same places on every unit and keeps every body's canon colour. W2 answers "less red" harder, but it repaints the Bulwark and sniper and adds a crest prop, so it goes past "a little" and near the old grey look. W2's useful idea is the clean bone number on the walker; that is a note for the tech-artist's `StatePalette`, not a reason to prefer the sheet.
+
+### Defects kr0 should know when marking r3
+
+1. **The Juggernaut's giant fist is on the wrong arm on both sheets** (its left; lore says right, left tucked, `enemy.juggernaut.md:24`). One white shoulder breaks the State symmetry, and W1 has no hazard bands on the Juggernaut.
+2. **Still no amber idle lenses**, on any sheet in any round.
+3. **W1 has model-drawn pseudo-text** on the drone, sniper and Bulwark. The hex text from r2 is gone.
+4. **W1 paints the walker's and Elite's steel plow bone.** W2 keeps it gunmetal.
+5. **W2's Elite has an added white crest prop.** W2's Bulwark body and sniper drift toward the old grey-white shells.
+6. Units crowd: the Elite overlaps the Juggernaut, and the tick overlaps the shield and the Elite (W1 also overlaps the sniper and the Bulwark).
+7. The labels dropped the hex codes.
+
+No sheet fails outright: every failure point is on one unit or a detail, so no reroll is needed for the desk. If a reroll is ever spent, it is on W1:
+- "Juggernaut: giant slam fist on its right arm, small left arm tucked; both shoulders the same colour with hazard bands on both shoulders and the big forearm."
+- "Steel plow stays gunmetal."
+- "Number plates show plain digits only."
+- "One amber lens beside the red one."
+
+**Review Desk (r3): W1 (`art/drafts/ASSET-062/r3/W1-white-trim.jpg`) first, W2 (`art/drafts/ASSET-062/r3/W2-rank-white.jpg`) beside it.**
