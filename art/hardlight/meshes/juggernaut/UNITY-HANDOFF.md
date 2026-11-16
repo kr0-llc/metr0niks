@@ -97,7 +97,7 @@ For kr0's ASSET-048 fix mark ("The super arm looks like it is dangling instead o
 
 - `juggernaut-torso-hump.glb` (13,585 tris): a headless hunched torso with a shoulder hump above the head line, a short deep chest, the core and an open neck collar on the front, and shoulder cups high on the hump. Frame: front +Z, height 1 torso unit, centred. Sockets are in `rig.json` `torso-hump.joints` (shoulder cups r 0.068 at [±0.356, 0.118, 0.07]; hip cups r 0.06 at [±0.13, -0.415, 0.01]; neck collar seat [0, 0.2, 0.17] facing up and forward).
 - Head: the M2 `juggernaut-head.glb`, scaled 1.25, with its neck pivot at the collar seat plus [0, 0.06, 0.05]. It sits low under the hump.
-- `juggernaut-super-upper-arm-r10.glb` (7,697 tris): a short massive upper arm fused under the pad, with the ball on a gunmetal stem under the pad rim. Joints are in `super-upper-arm-r10`; the long axis is the pad's dome axis.
+- `juggernaut-r10-super-upper-arm.glb` (7,697 tris): a short massive upper arm fused under the pad, with the ball on a gunmetal stem under the pad rim. Joints are in `super-upper-arm-r10`; the long axis is the pad's dome axis.
 - `assembly_r11` is the whole boss in rest pose with these parts and the M1 short shins (thigh 1.15, small arm 0.95). Preview: `art/drafts/ASSET-048/r11/juggernaut-r11-assembled-5-views.jpg` and `juggernaut-r11-assembled.glb`.
 - Critic (`feedback/synthetic/critic/2026-11-16-asset-048-r11-hump-assembly.md`): ship as a direction check. The hump is a clear gain. In rest pose the super arm still hangs straight, which the pose has to fix: lean, elbow bent, knuckles forward. Open: the super shoulder pad reads large, the hump back has no panels, and the legs are light under the mass.
 

@@ -375,7 +375,7 @@
   "counter_pitch_max_deg": 30
  },
  "super-upper-arm-r10": {
-  "_how": "r10 (2026-11-16) for kr0's fix mark on ASSET-048: 'The super arm looks like it is dangling instead of being held up by the body strong... animation like Winston from overwatch.' A short, massive armoured upper arm fused under the pad (juggernaut-super-upper-arm-r10.glb, 7,697 tris), the shoulder ball on a gunmetal stem below the pad's rim, elbow cup at the bottom. Draft beside the r9 part until kr0 marks it; to use it, swap the file and these joints/assembly for super-upper-arm and take the super-forearm ball_at from assembly_r10. Tripo output is tilted (align image): long_axis is the dome apex to the elbow cup mouth. long_axis is the pad's dome axis (mean outward normal of the red pad), so the pad sits upright.",
+  "_how": "r10 (2026-11-16) for kr0's fix mark on ASSET-048: 'The super arm looks like it is dangling instead of being held up by the body strong... animation like Winston from overwatch.' A short, massive armoured upper arm fused under the pad (juggernaut-r10-super-upper-arm.glb, 7,697 tris), the shoulder ball on a gunmetal stem below the pad's rim, elbow cup at the bottom. Draft beside the r9 part until kr0 marks it; to use it, swap the file and these joints/assembly for super-upper-arm and take the super-forearm ball_at from assembly_r10. Tripo output is tilted (align image): long_axis is the dome apex to the elbow cup mouth. long_axis is the pad's dome axis (mean outward normal of the red pad), so the pad sits upright.",
   "joints": {
    "ball": {
     "center": [
