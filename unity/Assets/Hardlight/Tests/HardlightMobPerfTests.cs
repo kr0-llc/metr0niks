@@ -352,10 +352,10 @@ namespace Hardlight.Tests
         {
             var v = Make(EnemyKind.Sniper); var e = v.Last; var sv = v.GetComponent<SniperView>();
             sv.Pose();
-            Assert.IsFalse(sv.BeamShown); Assert.IsFalse(sv.RingShown);
+            Assert.IsFalse(sv.BeamShown); Assert.IsFalse(sv.DotShown);
             e.Wind = HlRoster.SniperWind; e.Ax = 10f; e.Ay = 1f; e.Az = 30f;
             sv.Pose();
-            Assert.IsTrue(sv.BeamShown); Assert.IsTrue(sv.RingShown);
+            Assert.IsTrue(sv.BeamShown); Assert.IsTrue(sv.DotShown);
         }
 
         [Test]
@@ -393,7 +393,7 @@ namespace Hardlight.Tests
                 Assert.AreEqual(raid.Enemies.Count, views, "every landed enemy has a view after one Capture, cap or not");
                 Assert.IsNotNull(sv); sv.Capture(sniper); sniper.Wind = HlRoster.SniperWind; sniper.Ax = m.X; sniper.Az = m.Z; sniper.Ay = m.Y;
                 var sniperView = sv.GetComponent<SniperView>(); sniperView.Pose();
-                Assert.IsTrue(sniperView.BeamShown && sniperView.RingShown, "its beam and ring exist");
+                Assert.IsTrue(sniperView.BeamShown && sniperView.DotShown, "its beam and dot exist");
             }
             finally { foreach (var v in go.GetComponentsInChildren<EnemyView>(true)) TripoKit.Unregister(v); }
         }
@@ -468,11 +468,11 @@ namespace Hardlight.Tests
             var v = pool.Take(parent, e1); v.Capture(e1);
             e1.Wind = HlRoster.SniperWind; e1.Ax = 10f; e1.Az = 30f;
             var sv = v.GetComponent<SniperView>(); sv.Pose();
-            Assert.IsTrue(sv.BeamShown && sv.RingShown);
+            Assert.IsTrue(sv.BeamShown && sv.DotShown);
             Assert.IsTrue(pool.Park(v));
             var w = pool.Take(parent, Of(EnemyKind.Sniper, 6));
             var sw = w.GetComponent<SniperView>();
-            Assert.IsFalse(sw.BeamShown); Assert.IsFalse(sw.RingShown);
+            Assert.IsFalse(sw.BeamShown); Assert.IsFalse(sw.DotShown);
         }
 
         [Test]

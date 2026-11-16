@@ -175,7 +175,7 @@ namespace Hardlight.Runtime.Feel
         public static Cue Sting() => new Cue { Sound = Sfx.BossSting, Volume = StingVolume, Pitch = 1f };
     }
 
-    /// The boss-arrives stinger fires once per activation, ThrowFeel.StingDelay after Raid.ActivatedAt (a pure function of the sim tick: both machines
+    /// The boss-arrives stinger fires once per activation, ThrowFeel.StingDelay after the landing (Raid.BossLandAt, GDD-D116; the activation when the landing is not staged) (a pure function of the sim tick: both machines
     /// agree), never on a stale activation (a loaded or jumped raid), and resets with the raid.
     public sealed class StingClock
     {
@@ -499,7 +499,7 @@ namespace Hardlight.Runtime.Feel
                 var col = w.Col; col.a *= 1f - p; w.Lr.startColor = w.Lr.endColor = col;
             }
             var raid = runner != null ? runner.Raid : null;
-            if (feel != null && raid != null && raid.State == RaidState.Playing && sting.Poll(raid.ActivatedAt, raid.Tick))
+            if (feel != null && raid != null && raid.State == RaidState.Playing && sting.Poll(raid.BossLandAt >= 0 ? raid.BossLandAt : raid.ActivatedAt, raid.Tick))
             {
                 Stings++;
                 var c = ThrowCues.Sting();

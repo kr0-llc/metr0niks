@@ -163,19 +163,10 @@ namespace Hardlight.Tests
             Assert.AreEqual(SniperView.ThickWidth, SniperView.BeamWidth(0.1f, false), 1e-4f, "no flicker at the end");
         }
 
-        [Test]
-        public void TheSniperRingStartsWideAndClosesOntoTheHitRadiusAtTheLock()
-        {
-            Assert.AreEqual(HlRoster.SniperHitR * SniperView.RingOpen, SniperView.RingRadius(HlRoster.SniperWind), 1e-3f);
-            Assert.AreEqual(HlRoster.SniperHitR, SniperView.RingRadius(HlRoster.SniperLockAt), 1e-3f);
-            Assert.Less(SniperView.RingRadius(1.0f), SniperView.RingRadius(1.4f));
-            Assert.AreEqual(HlRoster.SniperHitR, SniperView.RingRadius(0.1f), 1e-3f, "it stays on the hit radius after the lock");
-        }
-    
         // ---- review round 1
 
         [Test]
-        public void TheSniperDangerRingIsOnTheGroundWhileItTracks_NotOnlyOnceLocked()
+        public void TheSniperLaserDotIsUpWhileItTracks_NotOnlyOnceLocked()
         {
             var parent = new GameObject("p").transform;
             try
@@ -188,9 +179,9 @@ namespace Hardlight.Tests
                 Assert.Greater(e.Wind, HlRoster.SniperLockAt, "this frame is the tracking phase");
                 view.Pose();
                 Assert.IsTrue(view.BeamShown);
-                Assert.IsTrue(view.RingShown, "the ring is drawn from the first tracking frame");
+                Assert.IsTrue(view.DotShown, "the laser dot is drawn from the first tracking frame");
                 e.Wind = 0f; view.Pose();
-                Assert.IsFalse(view.RingShown, "and goes with the wind-up");
+                Assert.IsFalse(view.DotShown, "and goes with the wind-up");
             }
             finally { Object.DestroyImmediate(parent.gameObject); }
         }

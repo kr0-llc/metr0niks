@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using PInk = Hardlight.InkKit.Ink;
 using Pal = Hardlight.Runtime.Feel.HlPalette;
+using SniperLaser = Hardlight.Runtime.Feel.SniperLaser;
 
 namespace Hardlight.Runtime
 {
@@ -15,7 +16,7 @@ namespace Hardlight.Runtime
     // long thin gunmetal shins and pointed feet; a twin-barrel rifle about 80% of its height with a red light on the receiver.
     // Legs and arms are two-bone chains solved each frame (SniperPose), so the crouch before a hop bends the knees, the hop tucks the
     // feet, the landing sinks into the hips, and both hands stay on the rifle while it ports across the body at rest and comes up to
-    // the shoulder to aim. The red beam from the muzzle is the tell (thin and flickering while tracking, thick with a ground ring once
+    // the shoulder to aim. The red beam from the muzzle is the tell (thin and flickering while tracking, thick and solid with a dot on the chest once
     // locked). A shut-off sniper (Blackout) slumps with its rifle down. Read from the sim's Enemy; changes no rule.
     public sealed class SniperView : MonoBehaviour
     {
@@ -28,8 +29,8 @@ namespace Hardlight.Runtime
         static readonly Vector3 GripR = new Vector3(0f, -0.1f, 0f), GripL = new Vector3(0f, -0.08f, 0.66f);
 
         // The telegraph (QA-3): the beam thickens through the whole wind-up and is full width ThickAt seconds before the shot (it was only at the lock,
-        // 0.35 s out), and the danger ring is on the ground from the first frame, closing from RingOpen x the hit radius onto it as the aim locks.
-        public const float ThickAt = 0.8f, RingOpen = 2.4f, ThinWidth = 0.1f, ThickWidth = 0.5f;
+        // 0.35 s out), and (GDD-D118) the laser lands as a dot on the target's chest; the floor ring is gone (SniperLaser).
+        public const float ThickAt = 0.8f, ThinWidth = 0.1f, ThickWidth = 0.5f;
         public static float Progress(float wind) => Mathf.Clamp01((HlRoster.SniperWind - wind) / Mathf.Max(0.01f, HlRoster.SniperWind - ThickAt));   // 0 at the tell, 1 at ThickAt
         public static float BeamWidth(float wind, bool flicker)
         {
@@ -37,15 +38,10 @@ namespace Hardlight.Runtime
             float thin = ThinWidth * (flicker ? 1f : 0.55f);
             return Mathf.Lerp(thin, ThickWidth, p);
         }
-        public static float RingRadius(float wind)
-        {
-            float k = Mathf.Clamp01((HlRoster.SniperWind - wind) / Mathf.Max(0.01f, HlRoster.SniperWind - HlRoster.SniperLockAt));   // 0 at the tell, 1 at the lock
-            return HlRoster.SniperHitR * Mathf.Lerp(RingOpen, 1f, k);
-        }
 
         EnemyView host; Transform root, hips, head, gun, lamp; float baseScale, landT, drop, aimW, slump; bool wasAir;
         readonly Transform[] thigh = new Transform[2], shin = new Transform[2], foot = new Transform[2], upper = new Transform[2], fore = new Transform[2];
-        LineRenderer beam, ring; Material ringMat;
+        LineRenderer beam, dot;
 
         public static SniperView Attach(EnemyView host, Enemy e)
         {
@@ -155,9 +151,7 @@ namespace Hardlight.Runtime
 
             SniperBake.Skin(root, new[] { thigh[0], thigh[1], shin[0], shin[1], foot[0], foot[1], upper[0], upper[1], fore[0], fore[1], hips, head, gun, lamp });
             beam = RosterLook.Line(transform, "laser", 0.1f);
-            ring = RosterLook.Line(transform, "lock ring", 0.2f, 28, true);
-            var over = HlShaderRefs.Find("Hardlight/NetMark");                                         // flat red drawn over the district, so a deck above the mech does not hide the ring
-            if (over != null) ring.sharedMaterial = ringMat = new Material(over) { name = "sniper ring over", color = RosterLook.Laser };
+            dot = RosterLook.Line(transform, "laser dot", 0.4f); dot.numCapVertices = 8;         // GDD-D118: a round dot where the laser lands on the body (no floor ring)
         }
 
         // Crouch, leap, land: the hips sink before the leap (the tell), the feet tuck in the air, the landing sinks and recovers.
@@ -186,15 +180,16 @@ namespace Hardlight.Runtime
             landT = 0f; drop = 0f; aimW = 0f; slump = 0f; wasAir = false;
             if (root != null) root.localScale = Vector3.one * baseScale;
             if (beam != null) beam.gameObject.SetActive(false);
-            if (ring != null) ring.gameObject.SetActive(false);
+            if (dot != null) dot.gameObject.SetActive(false);
         }
 
-        // The ring is on the ground through the whole wind-up (tracking and locked), not only once locked (QA-3).
+        // The laser and its dot are up through the whole wind-up (tracking and locked), not only once locked (QA-3).
         public static bool Winding(Enemy e) => e.Wind > 0 && !e.Dropping && e.State != EState.Jump && e.Off <= 0f;
-        public bool RingShown => ring != null && ring.gameObject.activeSelf;
+        public bool DotShown => dot != null && dot.gameObject.activeSelf;
+        public Vector3 DotAt { get; private set; }
+        public bool BeamBlocked { get; private set; }
+        public float BeamWidthNow => beam != null ? beam.widthMultiplier : 0f;
         public bool BeamShown => beam != null && beam.gameObject.activeSelf;
-
-        void OnDestroy() { if (ringMat != null) { if (Application.isPlaying) Destroy(ringMat); else DestroyImmediate(ringMat); } }
 
         // One frame of the pose from the sim's last state (LateUpdate; the tests call it directly).
         public void Pose()
@@ -226,15 +221,18 @@ namespace Hardlight.Runtime
             gun.localRotation = Quaternion.Slerp(restRot, aimRot, aimW);
             Arms();
 
-            beam.gameObject.SetActive(winding); ring.gameObject.SetActive(winding);
+            beam.gameObject.SetActive(winding); dot.gameObject.SetActive(winding);
             if (!winding) return;
-            var tip = gun.TransformPoint(0, 0, Tip); var aim = new Vector3(e.Ax, e.Ay, e.Az);
-            beam.SetPosition(0, tip); beam.SetPosition(1, aim);
-            // tracking: a thin beam that flickers; locked: thick and steady, with the danger ring on the ground where the shot will land
-            float far = Mathf.Clamp(Vector3.Distance(tip, aim) / 30f, 1f, 2.5f);                      // read stronger at distance
-            beam.widthMultiplier = BeamWidth(e.Wind, Mathf.Sin(Time.time * 40f) > 0) * far;
-            RosterLook.Ring(ring, aim.x, aim.y - (HlRunner.Instance?.Raid?.Move.ChestY ?? HlTune.ChestY) + 0.15f, aim.z, RingRadius(e.Wind));
-            ring.widthMultiplier = locked ? 0.45f : 0.22f + 0.1f * Progress(e.Wind);
+            var tip = gun.TransformPoint(0, 0, Tip); var aim = new Vector3(e.Ax, e.Ay, e.Az);       // the sim's aim point: the target mech's chest
+            var raid = HlRunner.Instance != null ? HlRunner.Instance.Raid : null;
+            var end = SniperLaser.EndPoint(raid, tip, aim, out bool blocked); DotAt = end; BeamBlocked = blocked;   // a wall in the line ends the beam there, like the shot
+            beam.SetPosition(0, tip); beam.SetPosition(1, end);
+            // tracking: a thin beam that flickers and a small dot; locked: a thick steady beam and a big solid dot
+            float far = Mathf.Clamp(Vector3.Distance(tip, end) / 30f, 1f, 2.5f);                      // read stronger at distance
+            beam.widthMultiplier = SniperLaser.Width(e.Wind, Mathf.Sin(Time.time * 40f) > 0) * far;
+            var back = (tip - end); back = back.sqrMagnitude > 1e-6f ? back.normalized : Vector3.up;
+            dot.SetPosition(0, end + back * 0.06f); dot.SetPosition(1, end);
+            dot.widthMultiplier = SniperLaser.DotOn(e.Wind, Time.time) ? SniperLaser.DotSize(e.Wind) * far : 0f;      // a tracking dot flickers by width, never by SetActive
         }
 
         void Legs(bool air)
