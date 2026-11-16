@@ -22,6 +22,10 @@ kr0 approved these on Oct 28 with the GDD-D55 round, so they are GDD rules now a
 
 ## 2. Ideas not adopted
 
+### World and depth pass (2026-11-16)
+
+kr0 asked for a larger world, a garage that isn't just a menu, deeper but simpler loadouts and what comes after the first level. The full proposal and critique: [plans/2026-11-16-world-and-depth.md](plans/2026-11-16-world-and-depth.md). In short: First Light prologue, a city map of districts with Uplink Crowns taken for good, ops of two to four raids with a safehouse, frames with a six-node tree and four slots, weapon mods instead of +10% upgrades. Five calls on the Review Desk (q-city-map, q-op-death, q-frames, q-simple-loadout, q-first-light).
+
 ### Six design concepts (2026-11-01)
 
 Six whole-game concepts, each with a different camera, in the cyberpunk crew theme: [design/concepts/](concepts/README.md). None is adopted; kr0 picks two to prototype.
@@ -53,6 +57,8 @@ The GDD keeps it TBD (GDD-D27); kr0 said on Oct 28 to leave it for now. The draf
 - **Metro Lab planning names (2026-11-07, city-planner, from `design/city-planning.md`):** developer terms and generic words, no lore ids, all proposed: Showcase Street (the gallery map), the wall road and State wall (the core's edge, with gates), the spine and fight street (district streets), the limb stall (shop kind, renamed from "chop shop" because that name is now `place.chop-shop`). Also proposed: a third MetroLab glow, Magenta `#e23dd0`, separate from brand pink, for corporate ads and accent light (kr0 has not answered). Shop neon is settled: kr0 kept the drawn colours (2026-11-07), so there is no tint at cut. "Megacity" and the preset names are working words, not lore.
 
 - **Power plant ownership vs lore (2026-11-07, architect, for the lore-writer):** `faction.government` says raids target government districts and systems, "power, surveillance, transit", but kr0 made the power plant megacorp-owned (Review Desk, 2026-11-07), so Showcase Street gives it Ochre beacons, not State red. Not a contradiction yet, but the lore-writer should settle it: does the State run the grid through a megacorp contractor, does a raid on power hit a megacorp asset, or does the entry's "power" mean State distribution (substations, pylons) rather than the plant? Nothing in the GDD changes.
+
+- **Street props and boards after the propaganda slice (2026-11-16, architect; outside the "Propaganda, billboards and street props" plan on `BOARD.md`):** the rest of ASSET-032 in game (drone charging post, benches, steaming manholes, trash heaps), the canon crew tag cuts (`tag-graffiti-1..7`, `tag-mural`) as real paste-over art instead of procedural glyph quads, moving video on the plaza screen and ad tower (pirate broadcast takeover in crew pink when the Krew hacks the uplink, after `b-hacked-skull`), and a Tripo lamp post. None adopted.
 
 ### Later (kr0, 2026-11-06)
 

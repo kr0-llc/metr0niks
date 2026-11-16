@@ -55,6 +55,10 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 
 [critic](../../feedback/synthetic/critic/2026-11-13-hardlight-ui-r2.md): a, c and d named conditions and a contract the GDD does not have; fixed in place to Heat wave, Reinforced, Night and Full combo with their GDD effects, and contracts pay +18 (level 3). Pick: b.
 
+## Critic (2026-11-16)
+
+r2 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3.md): fixed the twist line, the route now shows the one district's five bands (only Undercity and podium are named), all three use the Undercity panel. Pick: a.
+
 ## kr0's marks
 
 None yet.

@@ -2465,7 +2465,8 @@
       "submission": "sub-20261115232120-854",
       "rev": "74780f62",
       "at": "2026-11-15T07:43:16.740Z",
-      "done": false
+      "done": true,
+      "done_note": "Assembled views added: art/drafts/ASSET-048/r9-assembled/ (five-view sheet and juggernaut-assembled.glb for View 3D); back on the Review Desk."
     },
     "art-asset-049": {
       "mark": "keep",
@@ -2549,7 +2550,8 @@
       "submission": "sub-20261115232120-854",
       "rev": "fd5f8935",
       "at": "2026-11-15T23:17:22.544Z",
-      "done": false
+      "done": true,
+      "done_note": "Dropped: every sheet moved to art/drafts/ASSET-062/_retired/, spec status retired."
     },
     "art-asset-063": {
       "mark": "keep",
@@ -2579,7 +2581,8 @@
       "submission": "sub-20261115232120-854",
       "rev": "c8eb85a3",
       "at": "2026-11-15T23:18:26.189Z",
-      "done": false
+      "done": true,
+      "done_note": "r3: new Breaker pelvis with two hip cups (art/hardlight/meshes/breaker/breaker-pelvis.glb) and the whole Breaker assembled: art/drafts/ASSET-051/r3/breaker-assembled-4-views.jpg plus breaker-assembled.glb for View 3D; critic pass after re-render."
     },
     "art-asset-052": {
       "mark": "fix",

@@ -56,6 +56,10 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 
 All pass ([critic](../../feedback/synthetic/critic/2026-11-13-hardlight-ui-r2.md)). Pick: a, with c for a death.
 
+## Critic (2026-11-16)
+
+r2 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3.md): co-op says P2; a pilot who went down still banks what they carried (GDD Extract); the strip shows no live boss. Pick: a solo, b co-op, c death.
+
 ## kr0's marks
 
 2026-11-14 (Review Desk, sub-20261114234916-167): no mark; starred r1-a-comic-page. Stays in review until a keep.

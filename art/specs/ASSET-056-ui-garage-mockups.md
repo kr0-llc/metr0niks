@@ -61,6 +61,10 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 
 kr0 2026-11-08 (older garage thread): keep it simple, one bay, no multiple workbenches, crew NPCs walk and work in the background. b-stations only as tabs on one panel; a-refined fits best.
 
+## Critic (2026-11-16)
+
+r2 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3.md): the Plasma cutter is an Arm-L part, so the layouts now show the ARM L tab; overlaps fixed. d-powers and e-save-code pass. Pick: a (safest) or c (most different).
+
 ## kr0's marks
 
 None yet.

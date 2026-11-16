@@ -2,7 +2,7 @@
 id: ASSET-062
 name: "State fleet colour study, three variants"
 category: enemy
-status: review
+status: retired
 owner: art-director
 lore_ids: [faction.government]
 target: concept
@@ -15,7 +15,7 @@ reference_images: [art/characters/police-walker/canon/turnaround-v2.jpg, art/cha
 canon: []
 tags: [ink, state, government, enemy, palette, colour, red, gunmetal, hazard, walker, drone, sniper, bulwark, tick, elite, study]
 canon_tags: []
-updated: 2026-11-15
+updated: 2026-11-16
 ---
 
 # ASSET-062: State fleet colour study
@@ -57,6 +57,8 @@ Total 173 CU of the 300 CU cap.
 ## kr0's marks
 
 2026-11-14 (submission sub-20261114234916-167, `feedback/human/2026-11-15-review-desk-marks.md`): fix, starred `r2/A-issued.jpg`: "Add a little variety too use a white in there too. It's too red all the time. Looks good though. Include the juggernaut in the art for review". Round r3 answers it: two sheets from A r2 with a bone-white livery and the Juggernaut.
+
+2026-11-15 (submission sub-20261115232120-854, `feedback/human/2026-11-16-review-desk-marks.md`): drop, no note. All sheets moved to `art/drafts/ASSET-062/_retired/`; status retired.
 
 ## Critic
 

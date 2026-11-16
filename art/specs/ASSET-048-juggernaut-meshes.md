@@ -63,6 +63,7 @@ kr0 marked v1 fix: "the parts and style are looking good. however, the parts don
 | r8 refs (2) | 2026-11-13 | Gemini 3.1 1K, edits of r7 | upper arm asset_koWCBezfSB5bE7a5bB62Hk8i, forearm asset_bqfw556SjT76jhF79h5WegTo | 26 | Both passed the critic on look and joints |
 | r8 meshes (2) | 2026-11-13 | Tripo P2 | upper arm asset_5jgjaLghh589ae4Jp9BySAsT, forearm asset_wiZR5qi39Enn4tGjPXRMMTRz | 480 | Kept over v2 (critic: closer to canon, pad over the shoulder, arm attached). Shoulder ball seated 4.5 radii deep. v2 super arm in `_retired/v2/` |
 | r9 polish (3 refs, 3 meshes) | 2026-11-13 | Gemini 3.1 1K edits with canon crops (legs asset_u2KcLzvVxHXVMijxvVa1ahfi), Tripo P2 | forearm asset_7cpga48whYQM5T22qUzHWyku / asset_AxcH6bULkEEn4nCWUx6kt81Y, upper arm asset_hTtK92Q25kqAHobfNYpJLG5V / asset_1SrKkk2vqLXFBQ3BCwnWtPVf, shin asset_eocevXek7WWd46kECtDWSNWz / asset_E2TWZP36QqB4kNWUsH9YF2mY | 40 + 720 | Requested by the polish thread from the tech-artist's in-game review (kr0's 3,000 CU polish cap). Forearm: bigger fist, yellow band, rolled 180 degrees; pad: matte red, yellow band; shin: gunmetal with red knee cap and guard. Critic: ship (shoulder and elbow watch, knee pass). Old parts in `_retired/pre-r9/` |
+| r9 assembled | 2026-11-16 | no generation (three.js assembler, rig r9 params) | none | 0 | kr0's fix mark: "To judge this we need a picture of it assembled in 2d and if possible in 3d". `art/drafts/ASSET-048/r9-assembled/`: the five-view sheet (front, front 3/4, side, back 3/4, back) and `juggernaut-assembled.glb` (all eight parts in their rig places, one file, View 3D on the desk) |
 
 v2 total 1,356 CU; the r8 super arm 534 CU more. Critic: `feedback/synthetic/critic/2026-11-13-asset-048-joints.md` (refs, two redraw rounds, then the assembled joints: none fail; hips and the left shoulder fixed by scale and seat; elbow and knee ranges must stay small). Previews: `juggernaut-assembled-preview.jpg` (whole body) and `juggernaut-joints-preview.jpg` (each joint with only its two parts).
 
@@ -70,4 +71,5 @@ v2 total 1,356 CU; the r8 super arm 534 CU more. Critic: `feedback/synthetic/cri
 
 | Date | Run | Mark | kr0's words |
 | --- | --- | --- | --- |
+| 2026-11-15 | r9 | fix | To judge this we need a picture of it assembled in 2d and if possible in 3d |
 | 2026-11-13 | v1 meshes | fix | the parts and style are looking good. however, the parts don't really line up. the shoulder sockets should be attached to upper arm. think pivot and socket joints. assembled the juggernaut parts don't quite fit into each other. use critic to review the joints between the parts. |

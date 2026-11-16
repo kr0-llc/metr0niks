@@ -1,0 +1,59 @@
+import json,numpy as np,trimesh
+from scipy.spatial.transform import Rotation as R
+D='/home/user/metr0niks/art/hardlight/meshes/'
+def raw(f):
+    s=trimesh.load(D+f,force='scene');g=list(s.geometry.values())[0].copy()
+    g.apply_scale(1/np.ptp(g.vertices,axis=0).max());return g
+def yaw(g,deg): g.apply_transform(trimesh.transformations.rotation_matrix(np.radians(deg),[0,1,0]));return g
+def piv(g,u,v,w):
+    lo,hi=g.bounds;return lo+(hi-lo)*np.array([u,v,w])
+T=yaw(raw('breaker-torso.glb'),-90)   # raw +X forward -> +Z
+k=1/np.ptp(T.vertices[:,1]);T.apply_scale(k)   # torso height 1
+T.apply_translation(-piv(T,0.5,0,0.5))
+# shoulders: u 0.08 / 0.92 on lateral X; which is left? left = +X in glTF (+Z front, +Y up -> +X is model's left)
+shL=piv(T,0.97,0.58,0.55);shR=piv(T,0.03,0.58,0.55)
+hipL=piv(T,0.70,0.03,0.45);hipR=piv(T,0.30,0.03,0.45)
+parts=[('torso',T)]
+AP=float(__import__('os').environ.get('AP','25'))
+def place(g,p_src,p_dst,s):
+    g.apply_translation(-p_src);g.apply_scale(s)
+    g.apply_transform(trimesh.transformations.rotation_matrix(np.radians(AP),[1,0,0]))
+    g.apply_translation(p_dst);return g
+rt=k*1  # torso raw->unit
+M=yaw(raw('breaker-arm-minigun.glb'),-90); parts.append(('minigun',place(M,piv(M,0.25,0.85,0.14) if False else piv(M,0.5,0.85,0.14),shL,k*1.55/2.24)))
+B=yaw(raw('breaker-arm-bunker.glb'),180); parts.append(('bunker',place(B,piv(B,0.5,0.85,0.38),shR,k*1.7/2.24)))
+P=trimesh.load(D+'breaker/breaker-pelvis.glb',force='scene').to_geometry()
+cR=np.array([0.159,-0.045,0.077]);cL=np.array([-0.170,-0.042,-0.042])
+lat=(cR-cL);lat[1]=0;lat/=np.linalg.norm(lat);fwd=np.cross(lat,[0,1,0])
+pc=P.vertices.mean(0);pk=np.array([-0.05,0,0.135])
+if fwd@pk<0: fwd=-fwd
+Rm=np.stack([lat,[0,1,0],fwd])   # rows: new x,y,z
+PS=float(__import__('os').environ.get('PS','1.35'))
+def tp(x): return (Rm@(x-pc).T).T*PS
+P.vertices=tp(P.vertices);sR=tp(cR);sL=tp(cL)
+PW=float(__import__('os').environ.get('PW','1.2'))
+for a in (P.vertices,sR[None],sL[None]): a[:,0]*=PW
+sR=sR;sL=sL
+top=P.vertices[:,1].max();off=np.array([0,-top+0.05,0])+np.array([0,0,piv(T,0.5,0,0.45)[2]])
+P.vertices+=off;sR+=off;sL+=off
+# right cup must be on the model's right (-X)
+if sR[0]>0: P.vertices[:,0]*=-1;P.invert();sR[0]*=-1;sL[0]*=-1
+print('pelvis width',np.ptp(P.vertices[:,0]).round(3),'cups',sR.round(3),sL.round(3))
+parts.append(('pelvis',P));hipR,hipL=sR,sL
+rig=json.load(open(D+'breaker/breaker-legs.rig.json'));A=rig['assembly']
+for side,hip,mir in (('R',hipR,False),('L',hipL,True)):
+    for n in ('breaker-thigh','breaker-shin'):
+        g=trimesh.load(D+f'breaker/{n}.glb',force='scene').to_geometry()
+        a=A[n];c=np.array(rig[n]['joints']['ball']['center'])
+        LG=float(__import__('os').environ.get('LG','1.18'))
+        v=R.from_quat(a['rotation']).apply((g.vertices-c)*a['scale'])
+        v[:,0]*=LG;v[:,2]*=LG
+        v=v+np.array(a['ball_at'])*np.array([LG,1,LG])
+        if mir: v[:,0]*=-1
+        g.vertices=v+hip
+        if mir: g.invert()
+        parts.append((n+side,g))
+sc=trimesh.Scene()
+for n,g in parts: sc.add_geometry(g,node_name=n,geom_name=n)
+lo,hi=sc.bounds;print('bounds',lo.round(3),hi.round(3),'height',round(hi[1]-lo[1],3))
+sc.export('/tmp/claude-0/r/bk2/breaker-assembled.glb')
