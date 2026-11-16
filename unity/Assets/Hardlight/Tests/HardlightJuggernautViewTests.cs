@@ -508,6 +508,29 @@ namespace Hardlight.Tests
             Assert.That(last.Walk, Is.EqualTo(1f).Within(1e-4f), "and it lopes again");
         }
 
+        // V-g round 3 note: a slow Hunt after the charge's Recover (the walk at 5.46 and a 3 m/s crawl) hands over without a leg step bigger than 2 degrees
+        // beyond the steady charge's own per-tick change.
+        [TestCase(5.46f)]
+        [TestCase(3f)]
+        public void ChargeRecoverToSlowHunt_LegStepAtTheHandoverIsBounded(float huntSpeed)
+        {
+            var e = Fresh(); var b = MakeBoss(e); JuggernautPose.Pose last = default; bool have = false; float steady = 0f, worst = 0f; int worstK = -1;
+            static float Legs(JuggernautPose.Pose p, JuggernautPose.Pose q) => Mathf.Max(Mathf.Max(Mathf.Abs(p.HipL - q.HipL), Mathf.Abs(p.HipR - q.HipR)), Mathf.Max(Mathf.Abs(p.KneeL - q.KneeL), Mathf.Abs(p.KneeR - q.KneeR)));
+            for (int k = 54 + 30; k < 54 + 108 + 60 + 90; k++)
+            {
+                ChargeAt(e, k); if (e.State == EState.Hunt) e.Vz = huntSpeed;
+                b.Pose(e, 3000 + k); var p = b.LastPose;
+                if (have)
+                {
+                    float legs = Legs(p, last);
+                    if (e.State == EState.Charge) steady = Mathf.Max(steady, legs);
+                    else if (k >= 54 + 108 + 60 - 6 && legs - steady > worst) { worst = legs - steady; worstK = k; }
+                }
+                last = p; have = true;
+            }
+            Assert.That(worst, Is.LessThanOrEqualTo(2f), $"hunt {huntSpeed}: the leg step at the handover exceeds the steady charge's by {worst} degrees at k {worstK} (steady {steady})");
+        }
+
         // GF-2: a bolt off the ricochet shield pulses the plates for RicochetHold ticks; the glow stays government red, never pink.
         [Test]
         public void Ricochet_PulsesTheShield_AndStaysGovernmentRed()
