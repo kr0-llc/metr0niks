@@ -84,8 +84,8 @@ Not canon yet. Do not use as reference.
 | ASSET-051 | [Breaker thigh and shin, canon pink-slate, ball and socket](specs/ASSET-051-breaker-legs.md) | review | `frame.breaker` |
 | ASSET-055 | [Hardlight drop splash (replaces the briefing): mockups](specs/ASSET-055-ui-drop-splash-mockups.md) | review | `faction.crew` |
 | ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | review | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
-| ASSET-065 | [Campaign map and ops diagram: fixed ops, rest stops, unlock order (mockup)](specs/ASSET-065-campaign-map-diagram.md) | review | `place.garage` `char.dao-mandela` `place.extraction-point` |
-| ASSET-066 | [Uplink area concept sheets: podium station and breakables](specs/ASSET-066-uplink-area-sheets.md) | review | `place.the-city` |
+| ASSET-065 | [Uplink area concept sheets: podium station and breakables](specs/ASSET-065-uplink-area-sheets.md) | review | `place.the-city` |
+| ASSET-066 | [Campaign map and ops diagram: fixed ops, rest stops, unlock order (mockup)](specs/ASSET-066-campaign-map-diagram.md) | review | `place.garage` `char.dao-mandela` `place.extraction-point` |
 
 ## Retired
 
