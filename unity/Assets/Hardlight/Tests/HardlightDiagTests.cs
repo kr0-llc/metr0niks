@@ -251,6 +251,12 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void BugReport_RedactKeepsOtherCodes()
+        {
+            Assert.AreEqual("error code: 404, exit code=1", BugReport.Redact("error code: 404, exit code=1", "/home/pilot"));
+        }
+
+        [Test]
         public void BugReport_CopiedPlayerLogIsRedacted()
         {
             var input = ReportInput(false);

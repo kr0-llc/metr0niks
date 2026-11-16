@@ -159,9 +159,9 @@ namespace Hardlight.Runtime.Diag
         static string HomeDir() { try { return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile); } catch (Exception) { return null; } }
 
         static readonly System.Text.RegularExpressions.Regex CodeRx =
-            new System.Text.RegularExpressions.Regex(@"(code\s*[=:]\s*)[A-Za-z0-9_-]+", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            new System.Text.RegularExpressions.Regex(@"(relay code\s*[=:]\s*)[A-Za-z0-9_-]+", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
-        /// A log line safe to share: the user's home folder becomes ~ (both slash styles), co-op relay codes become ****.
+        /// A log line safe to share: the user's home folder becomes ~ (both slash styles), co-op relay codes ("relay code=", as NetSession logs them) become ****; other codes (error code: 404) stay.
         public static string Redact(string text, string home)
         {
             if (string.IsNullOrEmpty(text)) return text ?? "";
