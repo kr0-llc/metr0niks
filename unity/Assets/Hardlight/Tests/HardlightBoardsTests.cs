@@ -126,7 +126,7 @@ namespace Hardlight.Tests
             }
         }
 
-        [Test]
+        [Test, Explicit("Logs counts for each scaffold height; run by hand")]
         public void Rooftop_LogsTheCountForEachScaffoldHeight()
         {
             float keep = Billboards.ScaffoldH;

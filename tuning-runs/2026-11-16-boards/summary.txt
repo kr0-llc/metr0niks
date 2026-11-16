@@ -199,3 +199,12 @@ off3 exit 0
 on3 exit 0
 off avg [5.454, 6.417] mean 5.936 p99 [9.84, 9.94] renderers [3244, 3242] materials [184, 184] raidBuildMs [1081.3709000000001, 1234.4224000000002]
 on avg [5.415, 5.521, 6.097] mean 5.678 p99 [9.57, 10.46, 11.73] renderers [3302, 3304, 3302] materials [187, 187, 187] raidBuildMs [1109.9657, 1150.1417000000001, 1142.7704]
+
+Placement time (BOARD round 2 note; seeds 1 to 40, shared machine, load about 6; runs once at raid build, raid build 1.1 s)
+  total per district   46 to 88 ms, mean 70 ms
+  scan                 15 to 18 ms
+  keep-out              5 to 8 ms
+  roofs                 0.4 ms
+  poles                 3 ms
+  board passes         46 to 50 ms
+  Not under 60 ms and not 20 ms; no worker thread.
