@@ -12,6 +12,11 @@ namespace Hardlight.Tests.Dev
     // One rule per test. A bare Raid stands in for the game, so these run in EditMode with no scene and no save.
     public class DevConsoleTests
     {
+        // The look switches are statics and domain reload is off: start and end every test at the defaults (review #7, slice K), so a test or a
+        // play session that left `look night off` cannot fail the look tests here.
+        [SetUp] public void LookDefaults() => Hardlight.Runtime.Dressing.LookProfile.SetAll(true);
+        [TearDown] public void LookDefaultsAfter() => Hardlight.Runtime.Dressing.LookProfile.SetAll(true);
+
         static Raid NewRaid(bool waves = true, int level = 1) => new Raid(77, 1, waves, HlTune.Seed, HlTune.MechSpeed, null, level);
         static DevConsole Console(Raid r) => new DevConsole(DevContext.Of(r), new DevSession());
         static void Step(Raid r, int ticks, PilotInput? input = null)

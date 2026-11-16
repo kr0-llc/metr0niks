@@ -38,7 +38,6 @@ namespace Hardlight.Sim
         public const float MechScale = 0.65f;
         public const float MechRadius = 2.4f * MechScale, MechHeight = 10f * MechScale, StepUp = 1.01f;   // StepUp is a voxel step: not size-derived
         public const float ChestY = 5f * MechScale;   // where enemy shots and charges aim, above the mech's feet
-        public const float WaveRepair = 0.4f;      // M1 stand-in UNTIL M2 PODS: a wave clear restores 40% of max armour (T: one Field repair pod a wave, 40%)
         // rad/s. T has legTurn 7 and torsoTurn 11 for a 1.6 m mech; a big mech turns slower, and the slower torso keeps
         // legs and torso visibly apart while strafing (fun criterion) and drives the juicer's torso-lag reticle
         public const float LegTurn = 7f * 0.6f, TorsoTurn = 5f;
@@ -110,7 +109,7 @@ namespace Hardlight.Sim
         // ---- levels, by role (GF-2), per level above 1
 
         // ---- pods (replace M1's wave-clear repair)
-        public const float PodMarker = 3f, PodFall = 30f;
+        public const float PodMarker = 3f;
         public const float PodPathLo = 40f, PodPathHi = 85f, PodTake = 4.4f;   // x1.5 with the bigger district
         public const float PodSeekHp = 0.5f;       // a drone goes for a pod below half health
         public const float PodGrabNear = 0f;       // a healthy drone also grabs a pod nearer to it than to any mech within this; 0 = off (tuned: at 20 m enemies stole about 55%)

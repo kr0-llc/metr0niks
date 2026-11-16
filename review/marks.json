@@ -2459,14 +2459,16 @@
       "done_note": "Accepted row; folded into design/gdd.md (Juggernaut row, Boss placement); lore entry updated. Build handed to the lead thread."
     },
     "art-asset-048": {
-      "mark": "fix",
-      "note": "The super arm looks like it is dangling instead of being held up by the body strong. Like the shoulder and arm of super need to looks stronger for gorilla movement we are looking for animation like Winston from overwatch.",
-      "keep": [],
-      "submission": "sub-20261116014841-427",
-      "rev": "5b8d5d45",
-      "at": "2026-11-16T01:23:47.759Z",
+      "mark": "keep",
+      "note": "lets keep it r12 for now.",
+      "keep": [
+        "art/drafts/ASSET-048/r9-assembled/juggernaut-assembled-5-views.jpg"
+      ],
+      "submission": "sub-20261116061056-634",
+      "rev": "cd8cb107",
+      "at": "2026-11-16T06:10:23.920Z",
       "done": true,
-      "done_note": "r10 super upper arm (short, massive, fused under the pad) and r11 hunched gorilla torso with the head low under a shoulder hump; whole boss assembled: art/drafts/ASSET-048/r11/juggernaut-r11-assembled-5-views.jpg and .glb. Critic: a clear gain, ship as a direction check; the arm still hangs straight in rest pose, which the game's gorilla pose (lean, bent elbow, knuckles forward) has to finish."
+      "done_note": "r12 is the kept round (spec marks table, UNITY-HANDOFF). The starred r9 sheet was not made canon: it is an older render. The art half of the earlier 'run like Winston' mark is done too; the polish thread owns animation and clipping."
     },
     "art-asset-049": {
       "mark": "keep",
@@ -2541,7 +2543,8 @@
       "submission": "sub-20261116031348-610",
       "rev": "7b3f5518",
       "at": "2026-11-16T03:03:33.730Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: art/ui/canon/report-receipt-v1.jpg, art/ui/canon/report-destroyed-v1.jpg."
     },
     "art-asset-062": {
       "mark": "drop",
@@ -2585,13 +2588,19 @@
       "done_note": "Centreline fixed: the torso turned 5 degrees onto its mirror plane and each leg yawed 41 degrees so the feet point straight ahead (breaker-legs.rig.json 'centreline'); new 4-view sheet and GLB in art/drafts/ASSET-051/r3/. Critic: ship (feedback/synthetic/critic/2026-11-16-asset-051-centreline.md)."
     },
     "art-asset-052": {
-      "mark": "fix",
-      "note": "The diorama scene shouldn't zoom. Just have characters animated inside it. Otherwise it's good loop. What about the edges of seems empty. ",
-      "keep": [],
-      "submission": "sub-20261116031348-610",
-      "rev": "6cd77c86",
-      "at": "2026-11-16T02:56:24.770Z",
-      "done": false
+      "mark": "keep",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-052/r6/ASSET-052-r6-a-rooftop-loop-poster.jpg",
+        "art/drafts/ASSET-052/r6/ASSET-052-r6-b-garage-loop-poster.jpg",
+        "art/drafts/ASSET-052/r6/ASSET-052-r6-a-rooftop-plate.jpeg",
+        "art/drafts/ASSET-052/r6/ASSET-052-r6-b-garage-plate.jpeg"
+      ],
+      "submission": "sub-20261116035955-589",
+      "rev": "fd8e86ed",
+      "at": "2026-11-16T03:58:58.869Z",
+      "done": true,
+      "done_note": "Canon: both r6 loops, posters and plates in art/ui/canon/title-*-v1."
     },
     "art-asset-055": {
       "mark": "fix",
@@ -2616,7 +2625,8 @@
       "submission": "sub-20261116031348-610",
       "rev": "233794c8",
       "at": "2026-11-16T02:59:27.660Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: art/ui/canon/garage-bay-v1.jpeg, art/ui/canon/garage-shelf-v1.jpg, art/ui/canon/garage-powers-v1.jpg."
     },
     "art-asset-057": {
       "mark": "keep",
@@ -2631,7 +2641,8 @@
       "submission": "sub-20261116031348-610",
       "rev": "7fb5a54c",
       "at": "2026-11-16T03:02:43.712Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: art/ui/canon/hud-v1.jpg."
     },
     "art-asset-059": {
       "mark": "keep",
@@ -2765,7 +2776,8 @@
       "submission": "sub-20261116031348-610",
       "rev": "83e53d8d",
       "at": "2026-11-16T03:07:51.869Z",
-      "done": false
+      "done": true,
+      "done_note": "Row set Accepted (kr0, 2026-11-16)."
     },
     "dec-gdd-d126": {
       "mark": "change",
@@ -2774,6 +2786,206 @@
       "submission": "sub-20261116031348-610",
       "rev": "e065836e",
       "at": "2026-11-16T03:06:44.199Z",
+      "done": true,
+      "done_note": "Row revised and Accepted as changed: legs slot kept, Mk upgrades kept, mods on top; campaign spec sections 7-8 and ASSET-064 r2 updated."
+    },
+    "q-city-map": {
+      "mark": "Yes",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116033809-131",
+      "rev": "9d4ed3d8",
+      "at": "2026-11-16T03:36:55.059Z",
+      "done": true,
+      "done_note": "GDD-D123 Accepted; question answered."
+    },
+    "q-frames": {
+      "mark": "Yes",
+      "note": "players start with breaker. they can unlock the others. frame selection can happen in garage. like risk of rain 2. simplify the loadouts a lot.",
+      "keep": [],
+      "submission": "sub-20261116033809-131",
+      "rev": "832d1152",
+      "at": "2026-11-16T03:37:56.137Z",
+      "done": true,
+      "done_note": "Campaign spec, GDD-D125/D126 and ASSET-064 r4 revised; question answered."
+    },
+    "text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-1": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-06-dao-shop-dialogue",
+      "submission": "sub-20261116033809-131",
+      "rev": "b1f26d66",
+      "at": "2026-11-16T03:36:06.452Z",
+      "done": true,
+      "done_note": "Moved to content/text/npc/2026-11-06-dao-shop-dialogue.yaml (accepted)."
+    },
+    "text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-10": {
+      "mark": "reject",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-06-dao-shop-dialogue",
+      "submission": "sub-20261116033809-131",
+      "rev": "4a3f00ad",
+      "at": "2026-11-16T03:36:22.060Z",
+      "done": true,
+      "done_note": "Rejected: moved to content/text/_retired/2026-11-06-dao-shop-dialogue.yaml."
+    },
+    "text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-3": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-06-dao-shop-dialogue",
+      "submission": "sub-20261116033809-131",
+      "rev": "0d46d50e",
+      "at": "2026-11-16T03:36:10.677Z",
+      "done": true,
+      "done_note": "Moved to content/text/npc/2026-11-06-dao-shop-dialogue.yaml (accepted)."
+    },
+    "text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-5": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-06-dao-shop-dialogue",
+      "submission": "sub-20261116033809-131",
+      "rev": "1dec264f",
+      "at": "2026-11-16T03:36:13.377Z",
+      "done": true,
+      "done_note": "Moved to content/text/npc/2026-11-06-dao-shop-dialogue.yaml (accepted)."
+    },
+    "text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-6": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-06-dao-shop-dialogue",
+      "submission": "sub-20261116033809-131",
+      "rev": "ee1f70b3",
+      "at": "2026-11-16T03:36:18.293Z",
+      "done": true,
+      "done_note": "Moved to content/text/npc/2026-11-06-dao-shop-dialogue.yaml (accepted)."
+    },
+    "dec-gdd-d128": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116035955-589",
+      "rev": "00583ac6",
+      "at": "2026-11-16T03:59:29.287Z",
+      "done": false
+    },
+    "art-asset-065": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "5bf36441",
+      "at": "2026-11-16T04:45:31.683Z",
+      "done": true,
+      "done_note": "Canon 2026-11-16: art/levels/megacity/canon/uplink-station-v1.jpg and uplink-breakables-v1.jpg (the r2 sheets; no images starred)."
+    },
+    "art-asset-066": {
+      "mark": "keep",
+      "note": "",
+      "keep": [
+        "art/drafts/ASSET-066/r4/ASSET-066-r4-late.jpg",
+        "art/drafts/ASSET-066/r5/ASSET-066-r5-start.jpg",
+        "art/drafts/ASSET-066/r5/ASSET-066-r5-mid.jpg",
+        "art/drafts/ASSET-066/r5/ASSET-066-r5-late.jpg",
+        "art/drafts/ASSET-066/r4/ASSET-066-r4-mid.jpg",
+        "art/drafts/ASSET-066/r4/ASSET-066-r4-start.jpg"
+      ],
+      "submission": "sub-20261116061257-406",
+      "rev": "ed8f32e8",
+      "at": "2026-11-16T06:12:37.220Z",
+      "done": false
+    },
+    "dec-gdd-d120": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "04aafb4b",
+      "at": "2026-11-16T04:51:34.117Z",
+      "done": true,
+      "done_note": "Row Accepted; folded into the GDD's Planned section (in the build queue)."
+    },
+    "dec-gdd-d124": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "a2cb9eaa",
+      "at": "2026-11-16T04:51:25.101Z",
+      "done": true,
+      "done_note": "Row Accepted."
+    },
+    "dec-gdd-d127": {
+      "mark": "change",
+      "note": "let's make it so unlocked districts remain unlocked.",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "1772e0d5",
+      "at": "2026-11-16T04:51:02.155Z",
+      "done": true,
+      "done_note": "Row revised and Accepted as changed: unlocked districts stay unlocked; First Light is just op 1."
+    },
+    "dec-gdd-d129": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "c5fd50a4",
+      "at": "2026-11-16T04:50:16.088Z",
+      "done": true,
+      "done_note": "Row Accepted (refinements after kr0's view flagged on the row)."
+    },
+    "q-first-light": {
+      "mark": "No",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "0c285d66",
+      "at": "2026-11-16T04:51:57.098Z",
+      "done": true,
+      "done_note": "Answered No: no special prologue; recorded in GDD-D127 and campaign spec section 2."
+    },
+    "q-jugg-shield-eye": {
+      "mark": "Keep eye",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "a56c3ec4",
+      "at": "2026-11-16T04:52:06.180Z",
+      "done": true,
+      "done_note": "Recorded in review/questions.json and the ASSET-048 spec."
+    },
+    "q-op-death": {
+      "mark": "Yes",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "d54eeddf",
+      "at": "2026-11-16T04:51:50.442Z",
+      "done": true,
+      "done_note": "Answered Yes; GDD-D124 Accepted."
+    },
+    "art-asset-067": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116061056-634",
+      "rev": "108f79e5",
+      "at": "2026-11-16T05:00:36.149Z",
+      "done": true,
+      "done_note": "Kept: all five views moved to art/levels/foundry-belt/canon/district-map-v1-*.jpg; spec status canon; index rebuilt."
+    },
+    "q-jugg-pad-dome": {
+      "mark": "Keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116061257-406",
+      "rev": "4fb6c951",
+      "at": "2026-11-16T06:12:50.635Z",
       "done": false
     }
   }

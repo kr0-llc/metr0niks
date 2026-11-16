@@ -11,7 +11,7 @@ grounding:
   - char.dao-mandela
   - char.dz33
   - faction.crew
-  - place.chop-shop
+  - place.garage
   - faction.government
   - faction.megacorps
 context: Spooky J is a man (he/him, never she/her). He works the rack and gantry in the Krew garage under the viaduct, fixing and upgrading the pilots' mechs. He works beside Dao Mandela, the fixer, and Dz33, the hacker; both are Krew allies.

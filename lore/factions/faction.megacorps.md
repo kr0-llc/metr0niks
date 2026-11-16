@@ -20,7 +20,7 @@ updated: 2026-11-06
 - Lines of business are like insurance, healthcare, pharmaceuticals and processed food (kr0, 2026-11-02).
 - They also make technology and robots (kr0, 2026-11-02).
 - They make Nutrient+ under State sanction.
-- Some Uplink Crowns belong to megacorps, not the State.
+- Some uplink nodes belong to megacorps, not the State.
 - Their ads get a separate section from State propaganda, in glossy cyan and magenta.
 - No real company names (style.md): individual megacorps have no names yet.
 

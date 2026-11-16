@@ -5,13 +5,13 @@ using Hardlight.Sim;
 using Metr0niks.Core;
 using NUnit.Framework;
 using UnityEngine;
+using static Hardlight.Tests.RaidFixtures;
 
 namespace Hardlight.Tests
 {
     // QA fix round 1 (feedback/synthetic/qa/2026-11-03-summary.md): refusal cues, stragglers closing in, the HUD strip, the first-raid tip.
     public class HardlightQAFixTests
     {
-        static Raid Quiet() => new Raid(HlTune.Seed, 1, waves: false);
         static PilotInput In(Mech m, byte b = 0)
         {
             Raid.Forward(m.Aim, out float fx, out float fz);

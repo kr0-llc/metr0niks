@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Metr0niks.Core;
 
 namespace Hardlight.Sim
@@ -80,29 +81,93 @@ namespace Hardlight.Sim
             return true;
         }
 
-        // Bodies don't overlap: enemies push apart, and a mech and a walker push each other out.
-        void Separate()
+        // Bodies don't overlap: enemies push apart, and a mech and a walker push each other out. Two passes give the same
+        // positions to the bit (TDD-D35, Proposed): SeparateBrute, every pair i < j, is the oracle; SeparateGrid visits only the
+        // pairs a live grid says can touch, in the same order. Fewer than SeparateGridMin pushable enemies run the brute force.
+        internal void Separate()
+        {
+            if (SeparateBruteOnly || !sepGrid.Build(Enemies, SeparateGridMin)) { SeparateBrute(); return; }
+            SeparateGridPasses++;
+            SeparateGrid();
+        }
+
+        /// <summary>Tests only (TDD-D35; tests may also call Separate and SeparateBrute directly): per raid, never static: true runs the brute-force pass every tick, the oracle the grid is proven against.</summary>
+        internal bool SeparateBruteOnly;
+        /// <summary>Below this many pushable enemies the brute force runs (it is the same answer, and cheaper). Tests lower it.</summary>
+        internal int SeparateGridMin = 24;
+        /// <summary>Ticks whose Separate ran on the grid (not hashed; tests read it).</summary>
+        internal int SeparateGridPasses;
+        internal readonly SepGrid sepGrid = new SepGrid();
+
+        // The Gauss-Seidel pass over every pair, i ascending then j ascending; Push moves both bodies in place.
+        internal void SeparateBrute()
         {
             for (int i = 0; i < Enemies.Count; i++)
             {
                 var a = Enemies[i];
                 if (!a.Alive || a.Dropping) continue;
-                for (int j = i + 1; j < Enemies.Count; j++)
+                // perched snipers hold still; latched ticks ride a mech; a climbing tick is not pushed into its wall (GDD-D104).
+                // Nothing in the pair loop changes these on a, so when a holds still the loop would only skip every pair; the mech push below still runs.
+                bool aStill = a.Kind == EnemyKind.Sniper || a.Latch >= 0 || a.Climbing;
+                for (int j = i + 1; j < Enemies.Count && !aStill; j++)
                 {
                     var b = Enemies[j];
                     if (!b.Alive || b.Dropping || !(a.Kind == b.Kind || (a.Armored && b.Armored))) continue;
-                    // perched snipers hold still; latched ticks ride a mech; a climbing tick is not pushed into its wall (GDD-D104)
-                    if (a.Kind == EnemyKind.Sniper || a.Latch >= 0 || b.Latch >= 0 || a.Climbing || b.Climbing) continue;
-                    Push(ref a.X, ref a.Z, ref b.X, ref b.Z, a.R + b.R, 0.5f, a, b);
+                    if (b.Latch >= 0 || b.Climbing) continue;
+                    Push(ref a.X, ref a.Z, ref b.X, ref b.Z, a.R + b.R, a, b);
                 }
-                if (!a.Armored) continue;
-                foreach (var m in Mechs)
+                if (a.Armored) PushMechs(a);
+            }
+        }
+
+        // The same pass with the pair loop limited to the grid's candidates. Why no pair the brute force pushes is missed:
+        // - Push is an exact no-op when the pair does not overlap (it returns before writing), so skipping such a pair changes nothing.
+        // - The pair (i, j) moves only Enemies[i] and Enemies[j]. So when the loop reaches (i, j), b = Enemies[j] (j > i) has not moved
+        //   since the start of iteration i, and every earlier move of b (as the second body of some (i', j), i' < i) re-bucketed it.
+        //   The grid therefore holds b where it is now. a may have moved earlier in iteration i: whenever a's cell changes, the
+        //   candidates still to come (j greater than the last one visited) are gathered again around a's new cell.
+        // - A pair Push moves is closer than a.R + b.R <= 2 maxR < the cell size (2 maxR + 1 m), so b's cell is a's or a neighbour
+        //   (SepGrid.Axis keeps that with clamping and float rounding), and the 3 x 3 gather finds it.
+        // - The candidates are visited in ascending j with the brute force's filter, so the pushes that act run in the same order on
+        //   the same floats. The pushes of a body that has had its turn as a (index < i) are never needed again: a gather takes j > i only.
+        void SeparateGrid()
+        {
+            var g = sepGrid;
+            for (int i = 0; i < Enemies.Count; i++)
+            {
+                var a = Enemies[i];
+                if (!a.Alive || a.Dropping) continue;
+                bool aStill = a.Kind == EnemyKind.Sniper || a.Latch >= 0 || a.Climbing;   // as SeparateBrute
+                if (!aStill)
                 {
-                    if (m.Dead || Math.Abs(m.Y - a.Y) > 6) continue;
-                    float mx = m.X, mz = m.Z;
-                    Push(ref mx, ref mz, ref a.X, ref a.Z, Move.MechRadius + a.R, 0.5f, null, a);
-                    if (!Blocked(mx, mz, m.Y, Move.MechRadius, Move.MechHeight)) { m.X = mx; m.Z = mz; }
+                    int cell = g.CellOf(a.X, a.Z), n = g.Gather(cell, i), at = 0;
+                    while (at < n)
+                    {
+                        int j = g.Cand[at++];
+                        var b = Enemies[j];
+                        if (!b.Alive || b.Dropping || !(a.Kind == b.Kind || (a.Armored && b.Armored))) continue;
+                        if (b.Latch >= 0 || b.Climbing) continue;
+                        float ax = a.X, az = a.Z, bx = b.X, bz = b.Z;
+                        Push(ref a.X, ref a.Z, ref b.X, ref b.Z, a.R + b.R, a, b);
+                        if (b.X != bx || b.Z != bz) g.Move(j, b.X, b.Z);
+                        if (a.X == ax && a.Z == az) continue;
+                        int now = g.CellOf(a.X, a.Z);
+                        if (now != cell) { cell = now; n = g.Gather(cell, j); at = 0; g.Regathers++; }   // the rest of a's pairs, around where a is now
+                    }
                 }
+                if (a.Armored) PushMechs(a);
+            }
+        }
+
+        // A walker, Bulwark or boss and each living mech within 6 m of its height push each other out (the mech only where it fits).
+        void PushMechs(Enemy a)
+        {
+            foreach (var m in Mechs)
+            {
+                if (m.Dead || Math.Abs(m.Y - a.Y) > 6) continue;
+                float mx = m.X, mz = m.Z;
+                Push(ref mx, ref mz, ref a.X, ref a.Z, Move.MechRadius + a.R, null, a);
+                if (!Blocked(mx, mz, m.Y, Move.MechRadius, Move.MechHeight)) { m.X = mx; m.Z = mz; }
             }
         }
 
@@ -115,13 +180,13 @@ namespace Hardlight.Sim
                     var a = Mechs[i]; var b = Mechs[j];
                     if (a.Dead || b.Dead || Math.Abs(a.Y - b.Y) > 6) continue;
                     float ax = a.X, az = a.Z, bx = b.X, bz = b.Z;
-                    Push(ref ax, ref az, ref bx, ref bz, 2 * Move.MechRadius, 0.5f, null, null);
+                    Push(ref ax, ref az, ref bx, ref bz, 2 * Move.MechRadius, null, null);
                     if (!Blocked(ax, az, a.Y, Move.MechRadius, Move.MechHeight)) { a.X = ax; a.Z = az; }
                     if (!Blocked(bx, bz, b.Y, Move.MechRadius, Move.MechHeight)) { b.X = bx; b.Z = bz; }
                 }
         }
 
-        void Push(ref float ax, ref float az, ref float bx, ref float bz, float min, float share, Enemy ea, Enemy eb)
+        void Push(ref float ax, ref float az, ref float bx, ref float bz, float min, Enemy ea, Enemy eb)
         {
             float dx = bx - ax, dz = bz - az, d2 = dx * dx + dz * dz;
             if (d2 >= min * min) return;
@@ -206,6 +271,117 @@ namespace Hardlight.Sim
                 }
                 Scraps[i] = s;
             }
+        }
+    }
+
+    // The live uniform grid behind Raid.SeparateGrid (TDD-D35, Proposed). A cell is 2 x the largest pushable radius + 1 m square,
+    // over the box the pushable enemies stand in when the pass starts (at most MaxSide cells a side). A body outside the box counts
+    // in the edge cell: clamping keeps neighbouring cells neighbours. Each cell is a doubly linked list of enemy indices, so a body
+    // that moves is re-bucketed in O(1). The arrays grow with the enemy count and are reused: a steady tick allocates nothing.
+    // Only which pairs are looked at depends on it, never a position, so its own float maths needs no determinism.
+    sealed class SepGrid
+    {
+        const int MaxSide = 256;      // cells a side at most
+        const float Far = 16384f;     // a position this far out, or not a number, runs the brute force (the cell maths below needs it)
+        const float MaxR = 16f;       // so does a radius above this (the 1 m slack must beat the rounding; the largest body is 3.7 m)
+        int[] head = new int[64 * 64];
+        int[] next = new int[512], prev = new int[512], cellOf = new int[512];
+        /// <summary>The candidates of the last Gather, ascending, in [0, its count).</summary>
+        public int[] Cand = new int[512];
+        int cols, rows, ox, oz; float inv;
+        /// <summary>Counters for tests (never hashed): bodies moved to another cell mid-pass; gathers redone because a changed cell.</summary>
+        internal int Rebuckets, Regathers;
+
+        // What Separate can move as the second body of a pair: alive, landed, not riding a mech, not on a wall. None of these
+        // changes during the pass.
+        static bool Pushable(Enemy e) => e.Alive && !e.Dropping && e.Latch < 0 && !e.Climbing;
+
+        // Buckets every pushable enemy. False when the brute force should run instead: fewer than minCount of them, or a
+        // position or radius the cell maths cannot vouch for.
+        public bool Build(List<Enemy> es, int minCount)
+        {
+            int n = es.Count, live = 0;
+            float maxR = 0, x0 = Far, x1 = -Far, z0 = Far, z1 = -Far;
+            for (int i = 0; i < n; i++)
+            {
+                var e = es[i];
+                if (!Pushable(e)) continue;
+                if (!(Math.Abs(e.X) < Far && Math.Abs(e.Z) < Far && e.R >= 0 && e.R <= MaxR)) return false;   // NaN fails too
+                live++;
+                if (e.R > maxR) maxR = e.R;
+                if (e.X < x0) x0 = e.X;
+                if (e.X > x1) x1 = e.X;
+                if (e.Z < z0) z0 = e.Z;
+                if (e.Z > z1) z1 = e.Z;
+            }
+            if (live == 0 || live < minCount) return false;
+            inv = 1f / (2 * maxR + 1f);
+            ox = (int)Math.Floor(x0 * inv) - 1; oz = (int)Math.Floor(z0 * inv) - 1;
+            cols = Math.Max(1, Math.Min(MaxSide, (int)Math.Floor(x1 * inv) - ox + 2));
+            rows = Math.Max(1, Math.Min(MaxSide, (int)Math.Floor(z1 * inv) - oz + 2));
+            int cells = cols * rows;
+            if (head.Length < cells) head = new int[Math.Max(cells, head.Length * 2)];
+            for (int c = 0; c < cells; c++) head[c] = -1;
+            if (next.Length < n)
+            {
+                int cap = Math.Max(n, next.Length * 2);
+                next = new int[cap]; prev = new int[cap]; cellOf = new int[cap]; Cand = new int[cap];
+            }
+            for (int i = 0; i < n; i++)
+            {
+                var e = es[i];
+                if (Pushable(e)) Insert(i, CellOf(e.X, e.Z)); else cellOf[i] = -1;
+            }
+            return true;
+        }
+
+        // The cell a point is in. Two points closer than the cell size land in the same or neighbouring cells: |v| < Far keeps the
+        // rounding of v * inv under 0.001 of a cell, and the pair reach 2 maxR is at most 32/33 of the cell; clamping and the
+        // floor both keep neighbours neighbours.
+        public int CellOf(float x, float z) => Axis(x, ox, cols) + cols * Axis(z, oz, rows);
+
+        int Axis(float v, int o, int n)
+        {
+            float f = v * inv - o;
+            if (!(f >= 0)) return 0;
+            if (f >= n) return n - 1;
+            return (int)f;
+        }
+
+        // Re-buckets body i after it moved.
+        public void Move(int i, float x, float z)
+        {
+            if (cellOf[i] < 0) return;
+            int c = CellOf(x, z);
+            if (c == cellOf[i]) return;
+            Remove(i); Insert(i, c); Rebuckets++;
+        }
+
+        // Fills Cand with every body in the 3 x 3 cells around cell whose index is above after, ascending. Returns the count.
+        public int Gather(int cell, int after)
+        {
+            int cx = cell % cols, cz = cell / cols, k = 0;
+            for (int z = Math.Max(0, cz - 1); z <= Math.Min(rows - 1, cz + 1); z++)
+                for (int x = Math.Max(0, cx - 1); x <= Math.Min(cols - 1, cx + 1); x++)
+                    for (int j = head[x + cols * z]; j >= 0; j = next[j])
+                        if (j > after) Cand[k++] = j;
+            if (k > 1) Array.Sort(Cand, 0, k);
+            return k;
+        }
+
+        void Insert(int i, int c)
+        {
+            cellOf[i] = c; prev[i] = -1; next[i] = head[c];
+            if (head[c] >= 0) prev[head[c]] = i;
+            head[c] = i;
+        }
+
+        void Remove(int i)
+        {
+            int c = cellOf[i];
+            if (prev[i] >= 0) next[prev[i]] = next[i]; else head[c] = next[i];
+            if (next[i] >= 0) prev[next[i]] = prev[i];
+            cellOf[i] = -1;
         }
     }
 }

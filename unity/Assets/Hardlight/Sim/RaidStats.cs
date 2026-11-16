@@ -20,7 +20,7 @@ namespace Hardlight.Sim
     public sealed class RaidStats
     {
         public readonly List<WaveStats>[] Players;
-        public const byte SrcKill = 0, SrcCollapse = 1, SrcContract = 2;
+        public const byte SrcKill = 0, SrcCollapse = 1;
 
         public RaidStats(int players)
         {
