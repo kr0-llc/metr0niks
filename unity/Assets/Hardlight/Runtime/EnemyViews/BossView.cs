@@ -16,6 +16,11 @@ namespace Hardlight.Runtime
     {
         EnemyView host; Transform core, doorL, doorR, arm, rootShake, shield, prim; GameObject[] vents = new GameObject[3]; LineRenderer slamLine, slamRing;
         GameObject platesPlain, platesHot;   // GDD-D105 placeholder: the super-arm's shield plates, dark for a plain block, glowing red for a ricochet block
+        // the gorilla gait's deploy: three plate pivots that unfold off the forearm one after another (Pose.Plate0..2, Snap), each with a plain, a ricochet and a glow-edge part
+        Transform platesBeat; readonly Transform[] plates = new Transform[3]; readonly Vector3[] plateOpen = new Vector3[3]; readonly Quaternion[] plateRot = new Quaternion[3];
+        readonly GameObject[] platePlain = new GameObject[3], plateHot = new GameObject[3]; Material edgeMat;
+        public static float EdgeGlow = 0.6f;   // the plates' State red edge: under the post stack's 0.9 pink line
+        public Transform Plate(int i) => plates[i];
         float open, raise, spread; int lastPhase;
         float prevOff, offAge = -1f;         // Blackout: a boss shuts off for 3 s and shrugs it: a quick shudder and a flash at the start (GF-2)
 
@@ -121,6 +126,20 @@ namespace Hardlight.Runtime
                 PInk.Box(platesPlain.transform, pos, size, deep, rot);
                 PInk.Box(platesHot.transform, pos, size, hot, rot);
             }
+            // the gorilla gait's deploy (kr0's mark): the same three plates on their own pivots, so each unfolds off the forearm on its beat, with a State red glow edge
+            edgeMat = new Material(PInk.Glow(GlowRed, EdgeGlow, PInk.Orange)); host.Track(edgeMat);
+            platesBeat = new GameObject("plates beat").transform; platesBeat.SetParent(shield, false);
+            for (int k = -1; k <= 1; k++)
+            {
+                int i = k + 1;
+                var pos = new Vector3(k * r * 0.62f, 0, -Mathf.Abs(k) * 0.5f); var size = new Vector3(r * 0.7f, h * 0.42f, 0.45f);
+                var pv = new GameObject("plate " + i).transform; pv.SetParent(platesBeat, false); pv.localPosition = pos; pv.localRotation = Quaternion.Euler(0, -k * 20f, 0);
+                plateOpen[i] = pos; plateRot[i] = pv.localRotation; plates[i] = pv;
+                platePlain[i] = PInk.Box(pv, Vector3.zero, size, deep).gameObject; plateHot[i] = PInk.Box(pv, Vector3.zero, size, hot).gameObject;
+                PInk.Box(pv, new Vector3(0, size.y * 0.5f, -size.z * 0.6f), new Vector3(size.x * 1.02f, 0.18f, 0.12f), edgeMat);    // the top edge
+                PInk.Box(pv, new Vector3(k == 0 ? 0f : k * size.x * 0.5f, 0, -size.z * 0.6f), new Vector3(0.14f, size.y * (k == 0 ? 0f : 1.02f), 0.12f), edgeMat);   // the outer edge (the side plates)
+            }
+            platesBeat.gameObject.SetActive(false);
             shield.gameObject.SetActive(false);
             slamLine = RosterLook.Line(transform, "slam line", 0.7f);
             slamRing = RosterLook.Line(transform, "slam ring", 0.5f, 32, true);
@@ -309,16 +328,10 @@ namespace Hardlight.Runtime
             spread = pose.Spread; open = pose.Core; raise = pose.Raise;
             if (tripoOn) PlantDust(e);
             Glows();
-            bool showShield = spread > 0.01f;
-            if (shield.gameObject.activeSelf != showShield) shield.gameObject.SetActive(showShield);
-            if (showShield)
-            {
-                shield.localScale = new Vector3(spread, 0.3f + 0.7f * spread, 1f);
-                platesHot.SetActive(e.Ricochet); platesPlain.SetActive(!e.Ricochet);
-            }
             bool slam = e.State == EState.Slam; float pulse = Mathf.Sin(t * 14f);
             if (tripoOn) { ApplyPose(e); if (host.TellPivot != null && host.TellPivot.gameObject.activeSelf) host.TellPivot.gameObject.SetActive(false); }   // item 8: no walker tell ball through the chest
             else PosePrim(e, pulse);
+            ShieldLook(e);   // after the body is posed: the plates fold from where the forearm is this tick
             // the slam: the fist goes up on the tell, a red line runs to the pillar and a ring marks its base
             if (slamLine.gameObject.activeSelf != slam) { slamLine.gameObject.SetActive(slam); slamRing.gameObject.SetActive(slam); }
             if (slam)
@@ -390,6 +403,33 @@ namespace Hardlight.Runtime
             spread = pose.Spread; open = pose.Core; raise = pose.Raise;
             Glows();
             if (jug != null) ApplyPose(e);
+            ShieldLook(e);
+        }
+
+        // The shield: today's single spread (off), or the gorilla deploy's three plates, each unfolding off the forearm on its beat: from edge-on and small at the forearm to open,
+        // with the snap's overshoot at full spread. Pure of the pose (Plate0..2, Snap come from the sim's block timers).
+        void ShieldLook(Enemy e)
+        {
+            bool beats = JuggernautPose.Gorilla && tripoOn && jug != null;
+            float most = beats ? Mathf.Max(pose.Plate0, Mathf.Max(pose.Plate1, pose.Plate2)) : spread;
+            bool show = most > 0.01f;
+            if (shield.gameObject.activeSelf != show) shield.gameObject.SetActive(show);
+            if (!show) return;
+            if (platesBeat.gameObject.activeSelf != beats) platesBeat.gameObject.SetActive(beats);
+            platesPlain.SetActive(!beats && !e.Ricochet); platesHot.SetActive(!beats && e.Ricochet);
+            if (!beats) { shield.localScale = new Vector3(spread, 0.3f + 0.7f * spread, 1f); return; }
+            shield.localScale = Vector3.one;
+            var fore = shield.InverseTransformPoint(jug[JuggernautBody.Part.SuperForearm].position);   // where each plate folds from
+            for (int i = 0; i < 3; i++)
+            {
+                float b = i == 0 ? pose.Plate0 : i == 1 ? pose.Plate1 : pose.Plate2;
+                var pv = plates[i];
+                pv.gameObject.SetActive(b > 0.01f);
+                pv.localPosition = Vector3.LerpUnclamped(fore, plateOpen[i], b);
+                pv.localRotation = plateRot[i] * Quaternion.Euler(0f, (1f - b) * (i == 1 ? 90f : -90f * (i - 1)), 0f);   // edge-on to the camera while folded
+                pv.localScale = Vector3.one * Mathf.Lerp(0.2f, 1f, b) * (1f + pose.Snap);
+                if (platePlain[i].activeSelf == e.Ricochet) { platePlain[i].SetActive(!e.Ricochet); plateHot[i].SetActive(e.Ricochet); }
+            }
         }
 
         /// The ricochet plates' glow: RicochetGlow, up to RicochetPulseGlow for a bolt (GF-2, still government red); the lens brightens

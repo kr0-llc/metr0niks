@@ -1516,6 +1516,84 @@ namespace Hardlight.Tests
                     }
         }
 
+        // ---- kr0's mark (Review Desk ASSET-048, 2026-11-16): RUN on all fours when it moves, STAND when it idles or attacks; a cooler shield deploy
+
+        // STAND in idle, block, slam, roar, grab, throw and the core window; RUN when it moves. Run is the pose's own blend, from the sim snapshot and tick only.
+        [Test]
+        public void Modes_StandInEachStandingState_RunWhenMoving()
+        {
+            GorillaOnly();
+            var d = JuggernautPose.DimsFor(MakeBoss(Fresh()).Body.MetresPerUnit);
+            JuggernautPose.Pose P(Enemy x, int t) => JuggernautPose.Compute(x, t, d);
+            var e = Fresh(); e.Vz = 5.46f; Assert.That(P(e, 300).Run, Is.GreaterThan(0.95f), "walking: runs on all fours");
+            e.Vz = 8.4f; Assert.That(P(e, 300).Run, Is.GreaterThan(0.95f), "galloping");
+            ChargeAt(e, 54 + 40); Assert.That(P(e, 300).Run, Is.GreaterThan(0.95f), "charging");
+            e = Fresh(); e.Vz = 0f; Assert.That(P(e, 300).Run, Is.LessThan(0.05f), "idle: stands");
+            e = Fresh(); BlockAt(e, 60); Assert.That(P(e, 300).Run, Is.LessThan(0.05f), "block (guard)");
+            e = Fresh(); SlamAt(e, 40); Assert.That(P(e, 300).Run, Is.LessThan(0.05f), "slam");
+            e = Fresh(); e.State = EState.Roar; e.T = HlRoster.BossRoar - 30 * Dt; Assert.That(P(e, 300).Run, Is.LessThan(0.05f), "roar");
+            e = Fresh(); DroneBeats(e, 30); Assert.That(P(e, 300).Run, Is.LessThan(0.05f), "grab");
+            e = Fresh(); DroneBeats(e, 60); Assert.That(P(e, 300).Run, Is.LessThan(0.05f), "throw");
+            e = Fresh(); e.Vz = 5.46f; BlockAt(e, 30 + 180 + 40); e.Vz = 5.46f; Assert.That(P(e, 300).Run, Is.LessThan(0.05f), "core window: reared up, walking on");
+        }
+
+        // Rising onto the legs and dropping back to the knuckles take LeanIn (16) ticks, keyed on sim state, and never jump: walk into block, slam, roar and grab; a walk that
+        // comes to a stop (the sim eases a boss's speed by 0.8 a tick at its goal); and a block drop back into the run.
+        [Test]
+        public void Modes_TransitionsTakeAbout16Ticks_AndNeverJump()
+        {
+            GorillaOnly();
+            var d = JuggernautPose.DimsFor(MakeBoss(Fresh()).Body.MetresPerUnit);
+            foreach (var kind in new[] { "block", "slam", "roar", "grab", "stop", "drop" })
+            {
+                var e = Fresh(); e.Vz = 5.46f; float lastLean = float.NaN, lastRun = float.NaN, worstLean = 0f, worstRun = 0f; int reached = -1; Vector3 lastSh = default; float worstSh = 0f;
+                for (int k = -30; k < 80; k++)
+                {
+                    if (k < 0) { e.State = EState.Hunt; e.Vz = 5.46f; }
+                    else if (kind == "block") BlockAt(e, k);
+                    else if (kind == "slam") SlamAt(e, k);
+                    else if (kind == "roar") { e.State = EState.Roar; e.T = HlRoster.BossRoar - k * Dt; }
+                    else if (kind == "grab") DroneBeats(e, k);
+                    else if (kind == "stop") { e.State = EState.Hunt; e.Vz *= 0.8f; }
+                    else { BlockAt(e, 30 + 180 + k); e.Vz = 5.46f; e.Weak = 0f; }   // dropped, core shut: back to the run
+                    var p = JuggernautPose.Compute(e, 400 + k, d);
+                    if (!float.IsNaN(lastLean) && !(kind == "slam" && k >= 74)) { worstLean = Mathf.Max(worstLean, Mathf.Abs(p.Lean - lastLean)); worstRun = Mathf.Max(worstRun, Mathf.Abs(p.Run - lastRun)); worstSh = Mathf.Max(worstSh, (p.Shoulder - lastSh).magnitude); }
+                    bool done = kind == "drop" ? p.Run > 0.95f : p.Run < 0.05f;
+                    if (k >= 0 && reached < 0 && done) reached = k;
+                    lastLean = p.Lean; lastRun = p.Run; lastSh = p.Shoulder;
+                }
+                Debug.Log($"GORILLA mode {kind}: reached in {reached} ticks, worst lean {worstLean:0.0}, run {worstRun:0.00}, shoulder {worstSh:0.0} per tick");
+                Assert.That(reached, Is.InRange(0, 24), kind + ": the mode changes within about 16 ticks");
+                Assert.That(worstLean, Is.LessThan(kind == "slam" || kind == "block" ? 9f : 6f), kind + " lean (the slam's rear-back and the block's lean are their own beats)");
+                Assert.That(worstRun, Is.LessThan(0.15f), kind + " run blend");
+            }
+        }
+
+        // The shield deploy: three plates unfold off the forearm one after another across the 0.5 s tell, snap past full spread, hold through the guard, fold back on the drop;
+        // the plates' edges glow State red.
+        [Test]
+        public void Shield_DeploysInThreeBeats_SnapsAndHolds()
+        {
+            GorillaOnly();
+            var e = Fresh(); var b = MakeBoss(e);
+            JuggernautPose.Pose At(int k) { BlockAt(e, k); b.Pose(e, 700 + k); return b.LastPose; }
+            var p = At(4); Assert.That(p.Plate0, Is.InRange(0.05f, 0.95f)); Assert.That(p.Plate1, Is.EqualTo(0f)); Assert.That(p.Plate2, Is.EqualTo(0f));
+            p = At(11); Assert.That(p.Plate0, Is.EqualTo(1f).Within(1e-3f)); Assert.That(p.Plate1, Is.InRange(0.05f, 0.95f)); Assert.That(p.Plate2, Is.EqualTo(0f));
+            p = At(18); Assert.That(p.Plate1, Is.EqualTo(1f).Within(1e-3f)); Assert.That(p.Plate2, Is.InRange(0.05f, 0.95f));
+            p = At(25); Assert.That(p.Plate2, Is.EqualTo(1f).Within(1e-3f)); Assert.That(p.Snap, Is.GreaterThan(0.1f), "the snap past full spread");
+            p = At(29); Assert.That(p.Snap, Is.EqualTo(0f).Within(1e-3f), "settled, held"); p = At(100); Assert.That(p.Plate0 + p.Plate1 + p.Plate2, Is.EqualTo(3f).Within(1e-3f), "held through the guard");
+            // each plate comes off the forearm: folded, it sits by the forearm; open, out at its place in front of the chest
+            At(1); var fore = b.Body[Part.SuperForearm].position; float near = (b.Plate(0).position - fore).magnitude;
+            At(60); float far = (b.Plate(0).position - b.Body[Part.SuperForearm].position).magnitude;
+            Assert.That(near, Is.LessThan(far + 0.5f), "plate 0 starts at the forearm");
+            Assert.That(b.Plate(0).gameObject.activeInHierarchy, Is.True);
+            var edge = b.Plate(0).GetComponentsInChildren<MeshRenderer>()[2].sharedMaterial;
+            Assert.That(Hardlight.Runtime.Feel.HlPalette.IsGovernmentRed(BossView.GlowRed * BossView.EdgeGlow), Is.True, "the edge glows State red"); Assert.That(BossView.EdgeGlow, Is.LessThanOrEqualTo(0.9f));
+            Assert.That(edge.name, Does.Not.Contain("tripo"));
+            p = At(30 + 180 + 3); Assert.That(p.Plate2, Is.LessThan(1f), "the drop folds the last plate first"); Assert.That(p.Plate0, Is.EqualTo(1f).Within(1e-3f));
+            p = At(30 + 180 + 14); Assert.That(p.Plate0 + p.Plate1 + p.Plate2, Is.EqualTo(0f).Within(1e-3f), "folded away");
+        }
+
         [Test, Explicit("a log of the budgets at every speed, not a test")]
         public void Gorilla_BudgetReport()
         {
