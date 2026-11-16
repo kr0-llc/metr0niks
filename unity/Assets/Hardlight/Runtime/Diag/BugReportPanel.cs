@@ -16,6 +16,9 @@ namespace Hardlight.Runtime.Diag
 
         public bool Open { get; private set; }
         public string Status { get; private set; }
+        // Status is "<sentence>: <path>"; the sentence wraps as a label, the path sits in a width-clamped field
+        string StatusHead { get { int i = Status.IndexOf(": ", StringComparison.Ordinal); return i < 0 ? Status : Status.Substring(0, i + 1); } }
+        string StatusPath { get { int i = Status.IndexOf(": ", StringComparison.Ordinal); return i < 0 ? "" : Status.Substring(i + 2); } }
         string description = "";
         byte[] shot;
 
@@ -39,7 +42,7 @@ namespace Hardlight.Runtime.Diag
         {
             if (GUILayout.Button("Report a bug")) Begin();
             if (GUILayout.Button("Open logs folder")) OpenFolder(LogsFolder());
-            if (!string.IsNullOrEmpty(Status)) GUILayout.TextField(Status);   // selectable, so the path can be copied
+            if (!string.IsNullOrEmpty(Status)) { GUILayout.Label(StatusHead); GUILayout.TextField(StatusPath, GUILayout.Width(Ui.SettingsModal.W - 60f)); }   // the path is selectable (to copy) and clipped to the drawer: a long path must not widen the scroll view
         }
 
         /// The report form; drawn in place of the settings while Open. Returns true while it owns the drawer.
