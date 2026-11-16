@@ -86,8 +86,9 @@ namespace Metr0niks.Core.Tests
             Extract(c, 0, 40); c.LeaveRestStop(); Extract(c, 0, 30);   // at the second Safehouse
             Assert.IsNull(c.StartOp(2, 999)); Assert.AreEqual(3, c.Progress.Step); Assert.AreEqual(3, c.Progress.Checkpoint);
             Assert.AreEqual(seed, c.Progress.OpSeed, "quit and relaunch never rerolls the op");
-            Assert.IsNull(c.LeaveOp()); Assert.IsNull(c.StartOp(2, 5555)); Assert.AreEqual(seed, c.Progress.OpSeed, "nor does leaving and starting again");
             Assert.AreEqual(System.Math.Max(Floor, 30), c.ArmorNow(), "no free garage refill inside an op");
+            Assert.IsNull(c.LeaveOp()); Assert.IsNull(c.StartOp(2, 5555)); Assert.AreEqual(seed, c.Progress.OpSeed, "nor does leaving and starting again");
+            Assert.AreEqual(0, c.Progress.Step, "a left op starts over"); Assert.AreEqual(Full, c.ArmorNow(), "a new start is at full armour");
         }
 
         [Test] public void EachOpHasItsOwnSeed_FromTheSavesSeedBase()

@@ -111,3 +111,46 @@ Spec section 5 says a relaunch resumes "with armour as it was". The 25% start fl
 - **Verifier, after the fixes:** run the Core and Hardlight EditMode suites (`CampaignOpSaveTests` and `OpsTests` under both fixtures, `HardlightBlackoutTests`, `HardlightLoopTests` resume and interrupted tests, `CampaignCodeTests`), and confirm the JsonUtility `uint` round trip.
 - The juicer and game-feel do not apply, since this slice has no Player moment.
 - This was round 1 of at most 3.
+
+## Round 2 (diff `8b34946..HEAD`: 56d1158, d75e632, 29bdf35)
+
+**Verdict: changes needed, one line.** All round 1 findings are fixed. One test that this round edited now contradicts the code (R2-1). `npm test` passes, and nothing was compiled.
+
+### Round 1 findings: status
+
+| Item | Status |
+| --- | --- |
+| **H1** | Fixed. The hand offset is now `- 10 - OpBlockBytes`, with OpBlockBytes now 33. The comments are updated, and BOARD.md claims the file. |
+| **M1** | Fixed. `ToLoadout` and `CompleteRaid` both gate the crate on `StepKind.Uplink`. The tests now cover a crate stripped on the Convoy and on the Strike, and kept on the uplink raid. |
+| **M2** | Fixed. `OpsTests.Defaults_MatchThePlan` pins all nine Campaign-block defaults. |
+| **L1** | Fixed. `Decode` clamps the op armour to the decoded max before `Validate`. The guard on `Op` and `Step` keeps `ToLoadout`/`CurrentStep` from indexing out of range on a bad block. |
+| **L2** | Fixed. `Validate` now rejects an op marked done before the ops it needs, and a first run that sits past a raid step that never paid. Both are tested. The `Paid` bits always come from a real full-pay extract, so states the real flow produces still validate. |
+| **L3** | Fixed. `StartOp` refuses while in a raid, and this is tested. |
+| **L4** | Answered in the `RaidResult.Present` comment: in Hardlight a dead mech cannot extract. |
+| **L5** | Fixed. An op crate no longer sets `CrateTaken`, and this is tested. |
+| **L6** | Fixed. `SeedBase` is drawn once and kept for good, and `OpSeed = Ops.SeedFor(base, id)` (SplitMix, range 1..MaxSeed). `Validate` checks that `OpSeed` matches. The code block carries `SeedBase`, and OpBlockBytes went up by 4. Tested. |
+| **L7** | Moved to plan section 16, item 10. |
+| **L8** | Fixed. The field is renamed `OpState`, and no `.Ops` references remain outside the net test fake. The TDD and the code comments are updated. Garage refit and one-op-at-a-time are now plan section 16 items 11 and 12. |
+
+### R2-1. `StartOp_OnTheOpInProgress_ResumesItNeverRestarts_AndKeepsTheOpSeed` now fails (must fix)
+
+`CampaignOpSaveTests.cs:88-89`. The line added for L6, `LeaveOp(); StartOp(2, 5555)`, restarts op 2. That is correct: `StartOp` takes the not-in-op path, which sets `CarriedArmor = MaxArmorNow()`.
+
+The next, unchanged line still asserts `ArmorNow() == Max(Floor, 30)`, but the value is now `Full`: 100 on Hardlight, 80 on Variant. The test fails on both fixtures.
+
+**Fix:** move the `ArmorNow` assertion up, so it runs straight after the resume check (`StartOp(2, 999)`), before `LeaveOp`. Optionally, after the restart, assert `Step == 0` and `ArmorNow() == Full`, since a left op starts over at full armour.
+
+### Checked, no finding
+
+- **New code compiles as written.** `SplitMix` is in `Metr0niks.Core` and has an `(int)` constructor and `Range(int, int)`. `unchecked(seedBase * 31 + id)` compiles. Inside `CampaignSave`, every reference uses `OpState`.
+- **The other new and edited tests pass when traced by hand on both profiles:**
+  - `EachOpHasItsOwnSeed…`: `Clear` keeps `SeedBase`.
+  - `TheOpsCrate_IsOnItsUplinkRaidOnly…`
+  - `AnOpsCrate_LeavesTheClimbsCrateMarkAlone`
+  - the `Validate` additions: op 1 and op 4 done, which the closure check refuses; step 4 with the Convoy unpaid.
+  - the JSON and code round trips, which now put `CrateOps` in by hand.
+  - `ACodeWithABadOpBlock`: the offsets are unchanged.
+- **Older steps of the Validate test still fail for the reason they name.** The new unpaid-step check runs after the step, checkpoint and seed checks.
+- **No file has to be migrated.** No v4 file without `SeedBase` exists, because `PersistCampaign` is still off.
+
+The implementer fixes R2-1, then the verifier runs the Core and Hardlight EditMode suites. This was round 2 of at most 3.
