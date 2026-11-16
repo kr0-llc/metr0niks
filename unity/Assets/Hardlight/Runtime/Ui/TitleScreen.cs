@@ -11,7 +11,7 @@ namespace Hardlight.Runtime.Ui
     public sealed class TitleScreen : MonoBehaviour
     {
         HlGame game; Button cont, newWord, coopWord, settingsWord, quitWord, reset, copy; Text error, toast, resumeError; InputField resume;
-        RectTransform words; GameObject newDot;
+        RectTransform words; GameObject newDot; CanvasGroup main;
         public TitleBackdrop Backdrop { get; } = new TitleBackdrop();
         public HlUi.Confirm Ask { get; private set; }
         System.Action pending;
@@ -32,12 +32,15 @@ namespace Hardlight.Runtime.Ui
 
         void Build()
         {
-            var root = HlUi.Node(transform, "Title");
-            Backdrop.Attach(root);
+            var top = HlUi.Node(transform, "Title");
+            Backdrop.Attach(top);
+            // everything but the question sits under one CanvasGroup, switched off while Settings or the question is up, so Tab and the
+            // arrows never reach a button behind a modal
+            var root = HlUi.Node(top, "Main"); main = root.gameObject.AddComponent<CanvasGroup>();
             // a soft dark wash under the logo corner so the paper letters read on any backdrop
             HlUi.Img(root, "Wash", null, new Color(0.06f, 0.05f, 0.12f, 0.62f), new Vector2(0, 0), new Vector2(980, 560), Vector2.zero);
-            HlUi.Label(root, HlUi.Logo, 170, HlUi.Paper, new Vector2(-560, -110), new Vector2(900, 190), TextAnchor.MiddleLeft, true, 5f);
-            HlUi.Label(root, "HARDLIGHT RAID", 70, PInk.Pink, new Vector2(-560, -215), new Vector2(900, 90), TextAnchor.MiddleLeft, true, 3f);
+            HlUi.Label(root, HlUi.Logo, 170, HlUi.Paper, new Vector2(-500, -110), new Vector2(900, 190), TextAnchor.MiddleLeft, true, 5f);
+            HlUi.Label(root, "HARDLIGHT RAID", 70, PInk.Pink, new Vector2(-500, -215), new Vector2(900, 90), TextAnchor.MiddleLeft, true, 3f);
             cont = HlUi.Button(root, "CONTINUE", new Vector2(-640, -320), new Vector2(620, 104), PInk.Pink, Primary_, 56);
 
             // the small words, lined up by a layout so a hidden one leaves no gap
@@ -65,7 +68,7 @@ namespace Hardlight.Runtime.Ui
             reset = HlUi.Button(root, "RESET THE SAVE", new Vector2(0, 320), new Vector2(460, 80), PInk.Pink, () => game.ResetBrokenSave(), 36);
             toast = HlUi.Label(root, "", 32, HlUi.Paper, new Vector2(0, 480), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);
 
-            Ask = HlUi.MakeConfirm(root, LostLine,
+            Ask = HlUi.MakeConfirm(top, LostLine,
                 ("COPY SAVE CODE", HlUi.Dark, () => CopyCode()),
                 ("GO ON", PInk.Pink, () => Go()),
                 ("BACK", HlUi.Dark, () => CancelAsk()));
@@ -101,6 +104,10 @@ namespace Hardlight.Runtime.Ui
             if (game.Campaign == null) { go(); return; }
             pending = go; HlUi.SetText(copy, "COPY SAVE CODE"); Ask.Show(true);
         }
+
+        void Update() => SyncInteractable();
+        public void SyncInteractable() { if (main != null) main.interactable = !(game.SettingsOpen || Confirming); }
+        public bool MainInteractable => main != null && main.interactable;
 
         public void CancelAsk() { pending = null; if (Ask != null) Ask.Show(false); }
 

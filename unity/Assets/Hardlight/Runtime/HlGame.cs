@@ -86,12 +86,14 @@ namespace Hardlight.Runtime
         }
 
         public string Toast;
+        bool keepSeed;
 
         // ---- phases
 
         public void ShowTitle()
         {
             garageRoot.gameObject.SetActive(title.Backdrop.NeedsGarage); Phase = Phase.Title; run.Paused = true; run.CameraFree = true; SetHud(false);
+            if (Campaign != null && GarageMech != null) GarageMech.Show(Campaign.ToLoadout(), Slot.ArmR, false);   // the bay shows what is fitted, never a preview
             title.Show(true); splash.Show(false); garage.Show(false); report.Show(false); lobby.Show(false);
             Cursor.lockState = CursorLockMode.None;
         }
@@ -99,7 +101,8 @@ namespace Hardlight.Runtime
         public void ShowGarage()
         {
             if (Campaign == null) NewCampaign();
-            if (!SeedIsTyped) RollSeed(); else ApplySeed();     // a fresh roll for this garage visit unless the player typed one
+            if (!SeedIsTyped && !keepSeed) RollSeed(); else ApplySeed();     // a fresh roll for this garage visit unless the player typed one, or came back from the splash
+            keepSeed = false;
             coopGarage = CoopGarageNow();                      // after a co-op raid: the co-op garage while the room has a partner (HlGame.Coop)
             garageRoot.gameObject.SetActive(true); Phase = Phase.Garage; run.Paused = true; run.CameraFree = true; SetHud(false);
             title.Show(false); splash.Show(false); report.Show(false); lobby.Show(false); garage.Show(true); garage.Refresh();
@@ -315,7 +318,7 @@ namespace Hardlight.Runtime
                 else if (Phase == Phase.Title && title.Confirming) title.CancelAsk();
                 else if (Phase == Phase.Lobby) LeaveLobby();
                 else if (Phase == Phase.Garage) { if (coopGarage) ReturnToLobby(); else ShowTitle(); }
-                else if (Phase == Phase.Splash) ShowGarage();
+                else if (Phase == Phase.Splash) { keepSeed = true; ShowGarage(); }   // back from the splash: the same seed, no reroll
                 else if (Phase == Phase.Report) ShowGarage();
             }
         }
@@ -325,7 +328,7 @@ namespace Hardlight.Runtime
         static void StepFocus(UnityEngine.EventSystems.EventSystem es, int dir)
         {
             var list = new System.Collections.Generic.List<UnityEngine.UI.Selectable>();
-            foreach (var s in UnityEngine.UI.Selectable.allSelectablesArray) if (s.isActiveAndEnabled && s.interactable && s.navigation.mode != UnityEngine.UI.Navigation.Mode.None) list.Add(s);
+            foreach (var s in UnityEngine.UI.Selectable.allSelectablesArray) if (s.isActiveAndEnabled && s.IsInteractable() && s.navigation.mode != UnityEngine.UI.Navigation.Mode.None) list.Add(s);
             if (list.Count == 0) return;
             list.Sort((a, b) => { var pa = a.transform.position; var pb = b.transform.position; int y = -pa.y.CompareTo(pb.y); return Mathf.Abs(pa.y - pb.y) > 8 ? y : pa.x.CompareTo(pb.x); });
             int i = list.FindIndex(s => s.gameObject == es.currentSelectedGameObject);
