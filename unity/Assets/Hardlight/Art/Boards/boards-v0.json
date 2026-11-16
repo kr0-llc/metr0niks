@@ -1,0 +1,191 @@
+{
+ "asset": "boards-v0",
+ "source": "ASSET-042 canon cuts (art/levels/megacity/canon/kit/cuts)",
+ "status": "canon art, repacked",
+ "note": "v is Unity UV (0 at the bottom). Whole cuts, words drawn: BoardRefs.Cuts crops the lettering in engine.",
+ "atlases": {
+  "state": {
+   "file": "boards-state.jpg",
+   "width": 2048,
+   "height": 1024,
+   "scale": 0.76
+  },
+  "commerce": {
+   "file": "boards-commerce.jpg",
+   "width": 2048,
+   "height": 1024,
+   "scale": 0.88,
+   "magenta": "#f761cb"
+  }
+ },
+ "rects": [
+  {
+   "id": "a-brick-hands",
+   "family": "state",
+   "x": 1675,
+   "y": 4,
+   "w": 298,
+   "h": 312,
+   "u0": 0.817871,
+   "v0": 0.691406,
+   "u1": 0.963379,
+   "v1": 0.996094
+  },
+  {
+   "id": "a-eye-crowd",
+   "family": "state",
+   "x": 369,
+   "y": 4,
+   "w": 515,
+   "h": 630,
+   "u0": 0.180176,
+   "v0": 0.380859,
+   "u1": 0.431641,
+   "v1": 0.996094
+  },
+  {
+   "id": "a-feeds-all",
+   "family": "state",
+   "x": 892,
+   "y": 4,
+   "w": 383,
+   "h": 598,
+   "u0": 0.435547,
+   "v0": 0.412109,
+   "u1": 0.622559,
+   "v1": 0.996094
+  },
+  {
+   "id": "a-gear-heart",
+   "family": "state",
+   "x": 295,
+   "y": 692,
+   "w": 257,
+   "h": 311,
+   "u0": 0.144043,
+   "v0": 0.020508,
+   "u1": 0.269531,
+   "v1": 0.324219
+  },
+  {
+   "id": "a-labor-tower",
+   "family": "state",
+   "x": 1283,
+   "y": 4,
+   "w": 384,
+   "h": 588,
+   "u0": 0.626465,
+   "v0": 0.421875,
+   "u1": 0.813965,
+   "v1": 0.996094
+  },
+  {
+   "id": "a-many-hands",
+   "family": "state",
+   "x": 4,
+   "y": 692,
+   "w": 283,
+   "h": 312,
+   "u0": 0.001953,
+   "v0": 0.019531,
+   "u1": 0.140137,
+   "v1": 0.324219
+  },
+  {
+   "id": "a-officer-drones",
+   "family": "state",
+   "x": 4,
+   "y": 4,
+   "w": 357,
+   "h": 680,
+   "u0": 0.001953,
+   "v0": 0.332031,
+   "u1": 0.17627,
+   "v1": 0.996094
+  },
+  {
+   "id": "b-exec-smile",
+   "family": "commerce",
+   "x": 548,
+   "y": 577,
+   "w": 457,
+   "h": 361,
+   "u0": 0.267578,
+   "v0": 0.083984,
+   "u1": 0.490723,
+   "v1": 0.436523
+  },
+  {
+   "id": "b-grin",
+   "family": "commerce",
+   "x": 1176,
+   "y": 4,
+   "w": 515,
+   "h": 438,
+   "u0": 0.574219,
+   "v0": 0.568359,
+   "u1": 0.825684,
+   "v1": 0.996094
+  },
+  {
+   "id": "b-helper-bot",
+   "family": "commerce",
+   "x": 4,
+   "y": 577,
+   "w": 536,
+   "h": 427,
+   "u0": 0.001953,
+   "v0": 0.019531,
+   "u1": 0.263672,
+   "v1": 0.436523
+  },
+  {
+   "id": "b-holo-doctor",
+   "family": "commerce",
+   "x": 4,
+   "y": 4,
+   "w": 303,
+   "h": 565,
+   "u0": 0.001953,
+   "v0": 0.444336,
+   "u1": 0.149902,
+   "v1": 0.996094
+  },
+  {
+   "id": "b-pill-pack",
+   "family": "commerce",
+   "x": 766,
+   "y": 4,
+   "w": 402,
+   "h": 520,
+   "u0": 0.374023,
+   "v0": 0.488281,
+   "u1": 0.570312,
+   "v1": 0.996094
+  },
+  {
+   "id": "b-umbrella-family",
+   "family": "commerce",
+   "x": 315,
+   "y": 4,
+   "w": 443,
+   "h": 522,
+   "u0": 0.153809,
+   "v0": 0.486328,
+   "u1": 0.370117,
+   "v1": 0.996094
+  },
+  {
+   "id": "f-eye-truss",
+   "family": "state",
+   "x": 560,
+   "y": 692,
+   "w": 458,
+   "h": 293,
+   "u0": 0.273438,
+   "v0": 0.038086,
+   "u1": 0.49707,
+   "v1": 0.324219
+  }
+ ]
+}
