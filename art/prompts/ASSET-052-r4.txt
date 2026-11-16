@@ -1,0 +1,6 @@
+# ASSET-052 r4: one fix edit of r3-a (undercity cutaway), the best diorama layout of r3, whose garage mech was the grey crab robot of the garage concept instead of the Breaker.
+# Inputs, in order: 1 art/drafts/ASSET-052/r3/ASSET-052-r3-a-undercity-cutaway.jpeg (the image to edit), 2 art/characters/breaker/canon/turnaround-v1.jpg.
+# Model: gemini-3.1-flash-image, 16:9, 2K, direct over tools/gemini/client.mjs. 1 image.
+
+PLATE A-FIX:
+Edit image 1 and keep it exactly as it is, same camera, framing, style, colours and every person in place, with three changes only. First: replace the grey robot standing in the ground-floor garage with the Breaker mech from image 2, drawn exactly as on that sheet: rounded pink and slate armour, one glowing pink lens, a rotary cannon on one arm and a long spike on the other, standing upright in the same steel repair gantry at the same size, Spooky J still on the catwalk welding its shoulder with the small cyan-white sparks. Second: the two small neon signs on the first-floor wall become blank glowing pink and cyan shapes with no letters or symbols. Third: remove the tiny figure on the far walkway bridge on the left. No text, no border.

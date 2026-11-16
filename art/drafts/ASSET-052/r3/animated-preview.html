@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASSET-052 r3 animated title diorama preview (draft, not canon)</title>
+<style>
+  html, body { margin: 0; background: #0e1118; color: #f4ecdc; font: 14px/1.4 system-ui, sans-serif; }
+  #wrap { max-width: 1600px; margin: 0 auto; }
+  canvas { display: block; width: 100%; height: auto; }
+  p { margin: 8px 12px; opacity: .75; }
+  body.capture p { display: none; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="1600" height="893"></canvas></div>
+<p>Draft for kr0's review (ASSET-052 r3, scene C "uplink rooftop"). Layers: people-free back plate (r3-d), Spooky J and Dz33 cut from r3-c (layers/), and code-drawn loops: broadcast rings, State lamp blink, rain in two depths, puddle ripples, sparks, Dz33's hologram, a neon flicker, a slow camera drift. 4 s seamless loop. Not canon.</p>
+<script>
+// Everything is a pure function of t (seconds), period T, so the loop is seamless and capture is deterministic.
+const T = 4, W = 1600, H = 893, K = 1600 / 2752;           // canvas px per source px
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const L = { // source-pixel positions of the cut layers (art/drafts/ASSET-052/r3/layers/)
+  spooky: { src: 'layers/ASSET-052-r3-c-layer-spooky-j.png', x: 1186, y: 756, pivot: [230, 452] },
+  dz33:   { src: 'layers/ASSET-052-r3-c-layer-dz33.png',     x: 2184, y: 851, pivot: [200, 348] },
+};
+const RING = [1875, 222];                                   // the dish
+const LAMPS = [[1769,111],[1879,304],[1813,350],[1938,349],[1879,592],[1793,638],[1955,638],[2589,370]];
+const MECH_PORTS = [[898,783],[1053,783]];
+const NEON = [332, 402, 26, 80];                             // the cyan sign on the left tower (x, y, w/2, h/2)
+const SPARK = [1316, 1046];                                 // Spooky J's tool on the knee joint
+const HOLO = [2222, 899, 138, 142];                          // Dz33's hologram (x, y, w, h)
+const PUDDLES = [[470,1225],[640,1250],[380,1262],[1530,1120],[2440,1100]];
+const TAU = Math.PI * 2, ph = (t, p = T) => ((t % p) + p) % p / p;
+function rnd(i) { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+
+const img = {}; let ready = 0;
+function load(k, src) { return new Promise(r => { const im = new Image(); im.onload = () => { img[k] = im; r(); }; im.src = src; }); }
+
+// Rain: each drop falls a whole number of screen heights per loop, so the loop closes.
+const rain = [];
+for (let i = 0; i < 260; i++) { const near = i < 70; rain.push({ x: rnd(i) * (W + 200) - 100, y0: rnd(i + 999) * H, laps: near ? 3 : 2, len: near ? 26 : 13, w: near ? 1.6 : 0.9, a: near ? 0.35 : 0.22 }); }
+
+function glow(x, y, r, col, a) {
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+}
+
+function renderAt(t) {
+  const u = ph(t);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  g.fillStyle = '#0e1118'; g.fillRect(0, 0, W, H);
+  // slow camera drift: a 1.6% zoom that breathes once a loop
+  const z = 1.012 + 0.006 * Math.sin(TAU * u), dx = 6 * Math.sin(TAU * u), dy = 3 * Math.cos(TAU * u);
+  g.setTransform(z * K, 0, 0, z * K, (W - W * z) / 2 + dx, (H - H * z) / 2 + dy);
+  g.drawImage(img.plate, 0, 0);
+
+  // broadcast rings from the dish (pink, cyan, pink), one cycle each per loop
+  g.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 3; i++) {
+    const q = ph(t + i * T / 3), r = 80 + q * 620, a = Math.sin(Math.PI * q) * 0.55;
+    g.strokeStyle = i % 2 ? `rgba(56,225,255,${a})` : `rgba(255,79,154,${a})`;
+    g.lineWidth = 10 * (1 - q) + 3; g.shadowColor = g.strokeStyle; g.shadowBlur = 30;
+    g.beginPath(); g.arc(RING[0], RING[1], r, 0, TAU); g.stroke();
+  }
+  g.shadowBlur = 0;
+  // State lamps on the tower blink (red only on the State's mast)
+  LAMPS.forEach(([x, y], i) => { const on = ph(t + rnd(i) * T, T / 2) < 0.5; glow(x, y, on ? 26 : 10, 'rgba(224,40,60,A)', on ? 0.9 : 0.25); });
+  // the mech's rear ports breathe pink
+  MECH_PORTS.forEach(([x, y]) => glow(x, y, 34, 'rgba(255,79,154,A)', 0.25 + 0.2 * Math.sin(TAU * u * 2)));
+  // the cyan sign flickers twice a loop
+  const fl = (ph(t, T) > 0.30 && ph(t, T) < 0.33) || (ph(t, T) > 0.36 && ph(t, T) < 0.38);
+  g.globalCompositeOperation = fl ? 'multiply' : 'screen';
+  g.fillStyle = fl ? 'rgba(40,50,80,0.75)' : `rgba(56,225,255,${0.10 + 0.05 * Math.sin(TAU * u * 4)})`;
+  g.fillRect(NEON[0] - NEON[2], NEON[1] - NEON[3], NEON[2] * 2, NEON[3] * 2);
+  g.globalCompositeOperation = 'source-over';
+
+  // people: Spooky J works the joint (a slow lean), Dz33 breathes and types
+  const sp = L.spooky, lean = 0.012 * Math.sin(TAU * u * 2);
+  g.save(); g.translate(sp.x + sp.pivot[0], sp.y + sp.pivot[1]); g.rotate(lean); g.drawImage(img.spooky, -sp.pivot[0], -sp.pivot[1]); g.restore();
+  const dz = L.dz33, br = 1 + 0.008 * Math.sin(TAU * u * 2) + 0.003 * Math.sin(TAU * u * 8);
+  g.save(); g.translate(dz.x + dz.pivot[0], dz.y + dz.pivot[1]); g.scale(1, br); g.drawImage(img.dz33, -dz.pivot[0], -dz.pivot[1]); g.restore();
+
+  // sparks from the tool: two short bursts per loop
+  g.globalCompositeOperation = 'screen';
+  for (let b = 0; b < 2; b++) {
+    const q = ph(t - b * T / 2, T / 2); if (q > 0.22) continue;
+    const s = q / 0.22;
+    for (let i = 0; i < 16; i++) {
+      const ang = -Math.PI * (0.15 + 0.7 * rnd(i + b * 50)), v = 140 + 160 * rnd(i + 7 + b * 50);
+      const x = SPARK[0] + Math.cos(ang) * v * s * 0.9, y = SPARK[1] + Math.sin(ang) * v * s * 0.9 + 260 * s * s;
+      glow(x, y, 7 * (1 - s) + 2, 'rgba(200,250,255,A)', 1 - s);
+    }
+    glow(SPARK[0], SPARK[1], 40, 'rgba(160,240,255,A)', 0.6 * (1 - s));
+  }
+  // Dz33's hologram, drawn (no glyphs): a frame, a little lattice tower and moving bars
+  const [hx, hy, hw, hh] = HOLO, ha = 0.55 + 0.25 * Math.sin(TAU * u * 3) - (ph(t, T) > 0.62 && ph(t, T) < 0.64 ? 0.4 : 0);
+  g.strokeStyle = `rgba(56,225,255,${ha})`; g.fillStyle = `rgba(56,225,255,${ha * 0.18})`; g.lineWidth = 2.5;
+  g.fillRect(hx, hy, hw, hh); g.strokeRect(hx, hy, hw, hh);
+  g.beginPath(); g.moveTo(hx + 40, hy + hh - 14); g.lineTo(hx + 58, hy + 22); g.lineTo(hx + 76, hy + hh - 14);
+  for (let j = 1; j < 6; j++) { const yy = hy + 22 + j * (hh - 36) / 6, ww = 18 * j / 6; g.moveTo(hx + 58 - ww, yy); g.lineTo(hx + 58 + ww, yy); }
+  g.stroke();
+  for (let j = 0; j < 4; j++) { const ww = 22 + 20 * ph(t * 1.5 + j * 0.37, T / 2); g.fillStyle = `rgba(56,225,255,${ha * 0.8})`; g.fillRect(hx + 92, hy + 26 + j * 26, ww, 7); }
+  glow(hx + 58, hy + 22 + (hh - 36) * ph(t, T / 2), 20, 'rgba(255,79,154,A)', ha * 0.6);
+
+  // puddle ripples
+  g.globalCompositeOperation = 'screen';
+  PUDDLES.forEach(([x, y], i) => { for (let k = 0; k < 2; k++) { const q = ph(t + rnd(i * 3 + k) * T, T / 2), a = 0.35 * (1 - q);
+    g.strokeStyle = `rgba(200,215,255,${a})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x + k * 30, y + k * 8, 6 + 34 * q, 2 + 9 * q, 0, 0, TAU); g.stroke(); } });
+
+  // rain in two depths, in screen space (near drops faster and longer)
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  rain.forEach(d => { const y = ((d.y0 + u * d.laps * (H + 60)) % (H + 60)) - 30, x = d.x - (y / H) * 40;
+    g.strokeStyle = `rgba(201,210,234,${d.a})`; g.lineWidth = d.w; g.beginPath(); g.moveTo(x, y); g.lineTo(x - d.len * 0.15, y + d.len); g.stroke(); });
+  g.globalCompositeOperation = 'source-over';
+}
+window.renderAt = renderAt;
+window.ready = Promise.all([load('plate', 'ASSET-052-r3-d-uplink-rooftop-plate.jpeg'), load('spooky', L.spooky.src), load('dz33', L.dz33.src)]).then(() => {
+  if (location.hash === '#capture') { document.body.classList.add('capture'); return; }
+  const t0 = performance.now(); (function loop(now) { renderAt((now - t0) / 1000); requestAnimationFrame(loop); })(t0);
+});
+</script>
+</body>
+</html>
