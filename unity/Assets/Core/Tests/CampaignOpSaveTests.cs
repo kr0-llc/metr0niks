@@ -1,0 +1,433 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+
+namespace Metr0niks.Core.Tests
+{
+    // Ops in the campaign and the save (TDD-D40; Foundry Belt build plan slice 1): starting, progress, checkpoints, armour carry,
+    // Safehouse repair, Sweeps, unlocks that never relock, save version 4 and resume code version 5. Once per profile.
+    [TestFixtureSource(typeof(TestProfiles), nameof(TestProfiles.All))]
+    public class CampaignOpSaveTests
+    {
+        readonly RulesProfile P;
+        public CampaignOpSaveTests(RulesProfile profile) { P = profile; }
+
+        Campaign Fresh(int bank = 0) { var s = CampaignSave.NewCampaign(7); s.Bank = bank; return new Campaign(s, P); }
+        // A campaign with these ops' nodes taken (each one through the real rules: start, then extract every raid and leave every stop).
+        Campaign WithTaken(params int[] ids) { var c = Fresh(); foreach (int id in ids) Finish(c, id); return c; }
+        void Finish(Campaign c, int id)
+        {
+            Assert.IsNull(c.StartOp(id), $"start op {id}");
+            while (c.Progress.InOp)
+            {
+                if (c.AtRestStop) Assert.IsNull(c.LeaveRestStop());
+                else Assert.IsNull(Extract(c, 0, c.MaxArmorNow()));
+            }
+        }
+        // An extract of the pilot's own current step (the result a matching raid hands back).
+        static string Extract(Campaign c, int scrap, float armourEnd, int crate = 0) => c.CompleteRaid(Out(c, scrap, armourEnd, crate));
+        static RaidResult Out(Campaign c, int scrap, float armourEnd, int crate = 0)
+        {
+            var op = c.CurrentOp;
+            return new RaidResult { Scrap = scrap, MaxArmor = 100f, ArmorEnd = armourEnd, CrateItem = crate, Present = true,
+                OpId = op?.Id ?? 0, OpStep = c.Progress.Step, Kind = op != null ? op.Route[c.Progress.Step] : StepKind.Uplink };
+        }
+        int Floor => (int)System.Math.Ceiling(Full * P.MinStartArmorFrac);
+        static uint Bits(params int[] ids) { uint b = 0; foreach (int id in ids) b |= Ops.Bit(id); return b; }
+        int Full => (int)System.Math.Floor(P.MechArmor + 0.5f);
+
+        // ---- unlocks
+
+        [Test] public void ANewCampaign_HasOnlyOp1Unlocked_NothingDone_AndValidates()
+        {
+            var c = Fresh();
+            Assert.AreEqual(Bits(1), c.Progress.Unlocked); Assert.AreEqual(0u, c.Progress.Done); Assert.IsFalse(c.Progress.InOp);
+            Assert.IsNull(c.Save.Validate(P)); Assert.AreEqual(0, c.AlertNow); Assert.IsNull(c.CurrentStep);
+        }
+
+        [Test] public void Op1_TakesItsNode_AndUnlocksOps2And3_ThenOp4NeedsBoth()
+        {
+            var c = WithTaken(1);
+            Assert.AreEqual(Bits(1), c.Progress.Done); Assert.AreEqual(Bits(1, 2, 3), c.Progress.Unlocked);
+            Finish(c, 2); Assert.IsFalse(c.Progress.IsUnlocked(4), "op 4 needs op 3 too");
+            Finish(c, 3); Assert.IsTrue(c.Progress.IsUnlocked(4));
+            Finish(c, 4); Assert.IsTrue(c.Progress.IsUnlocked(5)); Assert.IsFalse(c.Progress.IsUnlocked(6));
+            Finish(c, 5); Finish(c, 6);
+            Assert.AreEqual(Ops.AllBits, c.Progress.Done); Assert.IsNull(c.Save.Validate(P));
+        }
+
+        [Test] public void Unlocks_NeverRelock_AfterADeathALeftOpOrAReplay()
+        {
+            var c = WithTaken(1);
+            Assert.IsNull(c.StartOp(2)); c.BeginRaid(); c.LoseRaid();
+            Assert.AreEqual(Bits(1, 2, 3), c.Progress.Unlocked);
+            Assert.IsNull(c.LeaveOp()); Assert.AreEqual(Bits(1, 2, 3), c.Progress.Unlocked); Assert.AreEqual(Bits(1), c.Progress.Done);
+            Assert.IsNull(c.StartOp(1)); Assert.IsTrue(c.Progress.Sweep); c.BeginRaid(); c.LoseRaid();   // a Sweep of op 1, lost
+            Assert.AreEqual(Bits(1, 2, 3), c.Progress.Unlocked); Assert.AreEqual(Bits(1), c.Progress.Done);
+            c.BeginRaid(); Assert.IsNull(Extract(c, 10, 50));   // the Sweep extracted
+            Assert.AreEqual(Bits(1, 2, 3), c.Progress.Unlocked); Assert.AreEqual(Bits(1), c.Progress.Done);
+        }
+
+        [Test] public void StartOp_RefusesALockedOrUnknownOpAndASecondOp_AndSweepFollowsTheDoneBit()
+        {
+            var c = Fresh();
+            Assert.AreEqual("locked", c.StartOp(2));
+            Assert.IsNotNull(c.StartOp(0)); Assert.IsNotNull(c.StartOp(7));
+            Assert.IsNull(c.StartOp(1)); Assert.IsFalse(c.Progress.Sweep, "a first run"); Extract(c, 0, Full);
+            Assert.IsNull(c.StartOp(1)); Assert.IsTrue(c.Progress.Sweep, "a taken op only runs as a Sweep"); Assert.IsNull(c.LeaveOp());
+            Assert.IsNull(c.StartOp(2));
+            Assert.IsNotNull(c.StartOp(3), "op 2 is in progress");
+            Assert.AreEqual(2, c.Progress.Op);
+        }
+
+        [Test] public void StartOp_OnTheOpInProgress_ResumesItNeverRestarts_AndKeepsTheOpSeed()
+        {
+            var c = WithTaken(1); Assert.IsNull(c.StartOp(2, 4321));
+            int seed = c.Progress.OpSeed; Assert.AreEqual(Ops.SeedFor(c.Progress.SeedBase, 2), seed);
+            Extract(c, 0, 40); c.LeaveRestStop(); Extract(c, 0, 30);   // at the second Safehouse
+            Assert.IsNull(c.StartOp(2, 999)); Assert.AreEqual(3, c.Progress.Step); Assert.AreEqual(3, c.Progress.Checkpoint);
+            Assert.AreEqual(seed, c.Progress.OpSeed, "quit and relaunch never rerolls the op");
+            Assert.AreEqual(System.Math.Max(Floor, 30), c.ArmorNow(), "no free garage refill inside an op");
+            Assert.IsNull(c.LeaveOp()); Assert.IsNull(c.StartOp(2, 5555)); Assert.AreEqual(seed, c.Progress.OpSeed, "nor does leaving and starting again");
+            Assert.AreEqual(0, c.Progress.Step, "a left op starts over"); Assert.AreEqual(Full, c.ArmorNow(), "a new start is at full armour");
+        }
+
+        [Test] public void EachOpHasItsOwnSeed_FromTheSavesSeedBase()
+        {
+            var c = Fresh(); Assert.IsNull(c.StartOp(1, 1234)); Assert.AreEqual(1234, c.Progress.SeedBase);
+            Assert.AreEqual(Ops.SeedFor(1234, 1), c.Progress.OpSeed); Extract(c, 0, Full);
+            Assert.AreEqual(1234, c.Progress.SeedBase, "the base outlives the op"); Assert.IsNull(c.StartOp(2, 77));
+            Assert.AreEqual(1234, c.Progress.SeedBase); Assert.AreEqual(Ops.SeedFor(1234, 2), c.Progress.OpSeed);
+            Assert.AreNotEqual(Ops.SeedFor(1234, 1), Ops.SeedFor(1234, 2));
+        }
+
+        [Test] public void LeaveOp_IsRefusedMidRaid_AndKeepsThePaidSteps()
+        {
+            var c = WithTaken(1); c.StartOp(2); c.BeginRaid();
+            Assert.IsNotNull(c.LeaveOp()); Assert.IsTrue(c.Progress.InOp); Assert.IsTrue(c.Save.InRaid);
+            Assert.AreEqual("in a raid", c.StartOp(2), "no resume mid-raid"); Assert.AreEqual(0, c.Progress.Step);
+            Extract(c, 50, Full); c.LeaveRestStop();
+            Assert.IsNull(c.LeaveOp()); Assert.IsFalse(c.Progress.InOp); Assert.IsTrue(c.Progress.StepPaid(2, 0));
+            int bank = c.Save.Bank;
+            Assert.IsNull(c.StartOp(2)); Assert.AreEqual(0, c.Progress.Step, "a left op starts over");
+            Assert.IsNull(Extract(c, 50, Full)); Assert.AreEqual(bank + (int)System.Math.Floor(50 * P.SweepPay + 0.5f), c.Save.Bank, "the Convoy already paid");
+        }
+
+        // ---- route, alert and checkpoints
+
+        [Test] public void Op2_RunsConvoySafehouseStrikeSafehouseUplink_AtAlert2()
+        {
+            var c = WithTaken(1); Assert.IsNull(c.StartOp(2));
+            int alert = System.Math.Min(2, P.MaxAlert);
+            var seen = new List<StepKind>();
+            while (c.Progress.InOp)
+            {
+                seen.Add(c.CurrentStep.Value); Assert.AreEqual(alert, c.AlertNow);
+                if (c.AtRestStop) c.LeaveRestStop(); else Extract(c, 0, Full);
+            }
+            CollectionAssert.AreEqual(Ops.Get(2).Route, seen);
+            Assert.IsTrue(c.Progress.IsDone(2));
+        }
+
+        [Test] public void ADeathInTheConvoy_ResumesAtTheOpsStart_AtFullArmour()
+        {
+            var c = WithTaken(1); c.StartOp(2); c.BeginRaid(); c.LoseRaid();
+            Assert.AreEqual(0, c.Progress.Step); Assert.AreEqual(0, c.Progress.Checkpoint); Assert.AreEqual(StepKind.Convoy, c.CurrentStep);
+            Assert.AreEqual(Full, c.ArmorNow()); Assert.IsNull(c.Save.Validate(P));
+        }
+
+        [Test] public void ADeathInTheStrike_ResumesAtTheFirstSafehouse_WithThatArmour()
+        {
+            var c = WithTaken(1); c.Save.Bank = 30; c.StartOp(2);
+            c.BeginRaid(); Assert.IsNull(Extract(c, 20, 37.2f));   // the Convoy, out with 37.2 armour
+            Assert.AreEqual(StepKind.Safehouse, c.CurrentStep); Assert.AreEqual(1, c.Progress.Checkpoint); Assert.AreEqual(38, c.ArmorNow());
+            int bank = c.Save.Bank; Assert.AreEqual(50, bank);
+            Assert.IsNull(c.LeaveRestStop()); Assert.AreEqual(StepKind.Strike, c.CurrentStep);
+            c.BeginRaid(); c.LoseRaid();
+            Assert.AreEqual(1, c.Progress.Step); Assert.AreEqual(StepKind.Safehouse, c.CurrentStep); Assert.AreEqual(38, c.ArmorNow());
+            Assert.AreEqual(bank, c.Save.Bank, "what was banked before the death stays"); Assert.IsTrue(c.Progress.InOp);
+            Assert.IsNull(c.StartOp(2), "relaunching resumes the op"); Assert.AreEqual(1, c.Progress.Step); Assert.AreEqual(38, c.ArmorNow());
+        }
+
+        [Test] public void AStepReplayedAfterAResume_PaysSweepPayAndNoCrate()
+        {
+            var c = WithTaken(1, 2, 3); c.StartOp(4);   // Strike, Convoy, Safehouse, Strike, Salvage, Uplink: two raids before the first stop
+            int bank = c.Save.Bank;
+            Assert.IsNull(Extract(c, 100, Full)); Assert.AreEqual(bank + 100, c.Save.Bank, "the Strike pays in full once");
+            c.BeginRaid(); c.LoseRaid(); Assert.AreEqual(0, c.Progress.Step, "the Convoy death resumes at the op's start");
+            Assert.IsFalse(c.StepPaysFull()); Assert.AreEqual(0UL, c.ToLoadout().CratePool);
+            Assert.IsNull(Extract(c, 100, Full, SalvageRules.PartItem("rail")));
+            Assert.AreEqual(bank + 100 + (int)System.Math.Floor(100 * P.SweepPay + 0.5f), c.Save.Bank, "the replayed Strike pays at Sweep rates");
+            Assert.IsFalse(c.Owns("rail"));
+            Assert.IsTrue(c.StepPaysFull(), "the Convoy has not paid yet"); Assert.IsNull(Extract(c, 10, Full));
+            Assert.AreEqual(bank + 110 + (int)System.Math.Floor(100 * P.SweepPay + 0.5f), c.Save.Bank);
+        }
+
+        [Test] public void ARaidLeftMidWayInAnOp_IsThatRaidLost_AndResumesAtTheCheckpoint()
+        {
+            var c = WithTaken(1); c.StartOp(2);
+            Extract(c, 0, 40); c.LeaveRestStop(); c.BeginRaid();
+            int levelBefore = c.Save.Level;
+            Assert.IsTrue(c.ResolveInterrupted());
+            Assert.IsFalse(c.Save.InRaid); Assert.AreEqual(1, c.Progress.Step); Assert.AreEqual(40, c.ArmorNow());
+            Assert.AreEqual(levelBefore, c.Save.Level, "no climb level reset inside an op");
+        }
+
+        [Test] public void QuittingAtARestStop_KeepsTheOpThere()
+        {
+            var c = WithTaken(1); c.StartOp(2); Extract(c, 0, 40);
+            Assert.IsNull(c.QuitAtRestStop()); Assert.AreEqual(1, c.Progress.Checkpoint);
+            var back = UnityEngine.JsonUtility.FromJson<CampaignSave>(UnityEngine.JsonUtility.ToJson(c.Save)); back.Migrate();
+            var d = new Campaign(back, P); Assert.IsNull(d.StartOp(2));
+            Assert.AreEqual(StepKind.Safehouse, d.CurrentStep); Assert.AreEqual(40, d.ArmorNow());
+            Assert.IsNotNull(Fresh().QuitAtRestStop(), "no op, no rest stop");
+        }
+
+        [Test] public void AfterASalvageYard_TheNextRaidRunsHigher_NeverAboveMaxAlert()
+        {
+            var c = WithTaken(1, 2, 3); c.StartOp(4);   // Strike, Convoy, Safehouse, Strike, Salvage, Uplink
+            int own = System.Math.Min(3, P.MaxAlert);
+            for (int i = 0; i < 4; i++) { Assert.AreEqual(own, c.AlertNow); if (c.AtRestStop) c.LeaveRestStop(); else Extract(c, 0, Full); }
+            Assert.AreEqual(StepKind.Salvage, c.CurrentStep); Assert.AreEqual(own, c.AlertNow);
+            c.LeaveRestStop(); Assert.AreEqual(StepKind.Uplink, c.CurrentStep);
+            Assert.AreEqual(System.Math.Min(P.MaxAlert, 3 + P.SalvageAlertUp), c.AlertNow);
+        }
+
+        [Test] public void ARestStopOrNoOp_NeverMovesTheRoute_AndOnlyBanksAtSweepPay()
+        {
+            var c = WithTaken(1); c.StartOp(2); Extract(c, 0, Full);   // at the Safehouse
+            int bank = c.Save.Bank;
+            var r = Out(c, 10, Full); r.Kind = StepKind.Strike;
+            Assert.IsNotNull(c.CompleteRaid(r)); Assert.AreEqual(1, c.Progress.Step);
+            Assert.AreEqual(bank + (int)System.Math.Floor(10 * P.SweepPay + 0.5f), c.Save.Bank);
+            var f = Fresh();
+            Assert.IsNotNull(f.CompleteRaid(Out(f, 10, Full))); Assert.IsFalse(f.Progress.InOp);
+            Assert.AreEqual((int)System.Math.Floor(10 * P.SweepPay + 0.5f), f.Save.Bank);
+            Assert.IsNotNull(f.LeaveRestStop()); Assert.IsNotNull(f.SafehouseRepair(10));
+        }
+
+        [Test] public void AGuestsRaidInSomeoneElsesOp_NeverAdvancesItsRouteOrTakesANode()
+        {
+            // a veteran on op 4's uplink step plays in a host's op 1 Sweep: the result names op 1 step 0, not op 4 step 5
+            var c = WithTaken(1, 2, 3); c.StartOp(4);
+            for (int i = 0; i < 5; i++) { if (c.AtRestStop) c.LeaveRestStop(); else Extract(c, 0, Full); }
+            Assert.AreEqual(StepKind.Uplink, c.CurrentStep);
+            int bank = c.Save.Bank;
+            var host = new RaidResult { Scrap = 100, MaxArmor = 100f, ArmorEnd = 5, Present = true, OpId = 1, OpStep = 0, Kind = StepKind.Uplink, CrateItem = SalvageRules.PartItem("rail") };
+            Assert.IsNotNull(c.CompleteRaid(host));
+            Assert.AreEqual(5, c.Progress.Step); Assert.IsFalse(c.Progress.IsDone(4)); Assert.IsFalse(c.Owns("rail"));
+            Assert.AreEqual(bank + (int)System.Math.Floor(100 * P.SweepPay + 0.5f), c.Save.Bank);
+            var gone = Out(c, 100, Full); gone.Present = false;
+            Assert.IsNotNull(c.CompleteRaid(gone)); Assert.AreEqual(5, c.Progress.Step); Assert.AreEqual(bank + (int)System.Math.Floor(100 * P.SweepPay + 0.5f), c.Save.Bank, "not there, nothing banked");
+            c.BeginRaid(); c.LoseRaid(false); Assert.AreEqual(5, c.Progress.Step, "a death in someone else's op moves nothing");
+        }
+
+        // ---- armour
+
+        [Test] public void Armour_CarriesAsAWholeNumber_ClampedToTheMax_NeverStartsUnderTheFloor_AndAnOpStartsFull()
+        {
+            var c = WithTaken(1); c.StartOp(2);
+            Assert.AreEqual(Full, c.ArmorNow());
+            Extract(c, 0, 0.3f); Assert.AreEqual(1, c.Progress.CarriedArmor, "any armour left rounds up to 1");
+            Assert.AreEqual(Floor, c.ArmorNow(), "a raid never starts under MinStartArmorFrac of max");
+            c.LeaveRestStop(); Extract(c, 0, Full + 500f); Assert.AreEqual(Full, c.ArmorNow(), "clamped to the max");
+            Assert.IsNull(c.Save.Validate(P));
+        }
+
+        [Test] public void ARefitToALowerMax_ClampsTheCarriedArmour_AndTheSaveStillValidates()
+        {
+            var c = WithTaken(1); c.Save.Bank = P.MaxBank; Assert.IsNull(c.Buy("slag"));   // +60 armour
+            Assert.IsNull(c.StartOp(2)); int big = c.MaxArmorNow(); Assert.Greater(big, Full);
+            Extract(c, 0, big);
+            Assert.IsNull(c.Fit(Slot.Core, Parts.Starter[(int)Slot.Core]));
+            Assert.AreEqual(c.MaxArmorNow(), c.Progress.CarriedArmor); Assert.IsNull(c.Save.Validate(P));
+            c.Progress.CarriedArmor = c.MaxArmorNow() + 1; Assert.IsNotNull(c.Save.Validate(P), "above the fitted mech's max");
+        }
+
+        [Test] public void SafehouseRepair_CostsTheCallsArmourOverRepairPerScrap_RoundedUp_AndCapsAtTheMax()
+        {
+            var c = WithTaken(1); c.StartOp(2); Extract(c, 0, 20);
+            c.Save.Bank = 100;
+            int r = P.RepairPerScrap;
+            Assert.AreEqual(1, c.SafehouseRepairPrice(1)); Assert.AreEqual(1, c.SafehouseRepairPrice(r)); Assert.AreEqual(2, c.SafehouseRepairPrice(r + 1));
+            Assert.IsNull(c.SafehouseRepair(2 * r)); Assert.AreEqual(98, c.Save.Bank); Assert.AreEqual(20 + 2 * r, c.ArmorNow());
+            int missing = Full - c.ArmorNow();
+            Assert.IsNull(c.SafehouseRepair(1000)); Assert.AreEqual(Full, c.ArmorNow());
+            Assert.AreEqual(98 - c.SafehouseRepairPrice(missing), c.Save.Bank, "only the missing armour is paid for");
+            Assert.IsNotNull(c.SafehouseRepair(5), "armour is full");
+            c.LeaveRestStop(); c.BeginRaid(); c.LoseRaid();
+            Assert.AreEqual(Full, c.ArmorNow(), "the checkpoint keeps the paid repair");
+        }
+
+        [Test] public void ThirtyFourOnePointRepairs_AreNotFree()
+        {
+            var c = WithTaken(1); c.StartOp(2); Extract(c, 0, Full - 34); c.Save.Bank = 100;
+            for (int i = 0; i < 34; i++) Assert.IsNull(c.SafehouseRepair(1));
+            Assert.AreEqual(Full, c.ArmorNow()); Assert.AreEqual(100 - 34, c.Save.Bank);
+        }
+
+        [Test] public void SafehouseRepair_IsRefusedWithoutScrap_OrAwayFromASafehouse()
+        {
+            var c = WithTaken(1); c.StartOp(2);
+            Assert.IsNotNull(c.SafehouseRepair(4), "the Convoy is not a Safehouse");
+            Extract(c, 0, Full / 2); c.Save.Bank = 0;
+            Assert.IsNotNull(c.SafehouseRepair(4)); Assert.AreEqual(Full / 2, c.ArmorNow());
+            var d = WithTaken(1, 2, 3); d.StartOp(4);   // Strike, Convoy, Safehouse, Strike, Salvage
+            Extract(d, 0, 10); Extract(d, 0, 10); d.LeaveRestStop(); Extract(d, 0, 10); d.Save.Bank = 100;
+            Assert.AreEqual(StepKind.Salvage, d.CurrentStep); Assert.IsNotNull(d.SafehouseRepair(4), "a Salvage yard is no Safehouse");
+        }
+
+        // ---- Sweeps and the crate
+
+        [Test] public void ASweep_PaysSweepPayOfTheScrap_AndCarriesNoCrate()
+        {
+            var c = WithTaken(1); int bank = c.Save.Bank;
+            Assert.IsNull(c.StartOp(1)); Assert.IsTrue(c.Progress.Sweep);
+            Assert.AreEqual(0UL, c.ToLoadout().CratePool, "a Sweep's raids carry no crate");
+            c.BeginRaid(); Assert.IsNull(Extract(c, 101, Full, SalvageRules.PartItem("rail")));
+            Assert.AreEqual(bank + (int)System.Math.Floor(101 * P.SweepPay + 0.5f), c.Save.Bank);
+            Assert.IsFalse(c.Owns("rail"), "a Sweep pays no crate item"); Assert.IsFalse(c.Progress.InOp);
+        }
+
+        [Test] public void TheOpsCrate_IsOnItsUplinkRaidOnly_KeptPerOp_AndApartFromTheClimbsFlag()
+        {
+            var c = WithTaken(1); c.Save.CrateTaken = true; int bank = c.Save.Bank;
+            Assert.IsNull(c.StartOp(2));
+            Assert.AreEqual(0UL, c.ToLoadout().CratePool, "the Convoy carries no crate");
+            Assert.IsNull(Extract(c, 33, Full, SalvageRules.PartItem("rail"))); Assert.AreEqual(bank + 33, c.Save.Bank);
+            Assert.IsFalse(c.Owns("rail"), "a crate item from a Convoy is stripped");
+            c.LeaveRestStop(); Assert.AreEqual(StepKind.Strike, c.CurrentStep); Assert.AreEqual(0UL, c.ToLoadout().CratePool);
+            Assert.IsNull(Extract(c, 0, Full, SalvageRules.PartItem("rail"))); Assert.IsFalse(c.Owns("rail"), "nor from a Strike");
+            c.LeaveRestStop(); Assert.AreEqual(StepKind.Uplink, c.CurrentStep);
+            Assert.AreNotEqual(0UL, c.ToLoadout().CratePool, "the uplink raid carries the op's crate; the climb's mark does not reach ops");
+            Assert.IsNull(Extract(c, 0, Full, SalvageRules.PartItem("rail")));
+            Assert.IsTrue(c.Owns("rail")); Assert.IsTrue(c.Progress.CrateBanked(2)); Assert.IsTrue(c.Progress.IsDone(2));
+        }
+
+        [Test] public void AnOpsCrate_LeavesTheClimbsCrateMarkAlone()
+        {
+            var c = WithTaken(1); Assert.IsFalse(c.Save.CrateTaken);
+            Assert.IsNull(c.StartOp(2));
+            for (int i = 0; i < 4; i++) { if (c.AtRestStop) c.LeaveRestStop(); else Extract(c, 0, Full); }
+            Assert.IsNull(Extract(c, 0, Full, SalvageRules.PartItem("rail")));
+            Assert.IsTrue(c.Owns("rail")); Assert.IsFalse(c.Save.CrateTaken);
+        }
+
+        // ---- the save and the code
+
+        [Test] public void Validate_RejectsAStepPastTheRouteAnOpNotUnlockedNegativeArmourAndBadBits()
+        {
+            var c = WithTaken(1); c.StartOp(2); Assert.IsNull(c.Save.Validate(P));
+            var q = c.Progress;
+            q.Step = Ops.Get(2).Route.Length; Assert.IsNotNull(c.Save.Validate(P), "step past the route"); q.Step = 0;
+            q.CarriedArmor = -1; Assert.IsNotNull(c.Save.Validate(P), "negative armour"); q.CarriedArmor = Full;
+            q.CheckpointArmor = OpProgress.ArmorCap(P) + 1; Assert.IsNotNull(c.Save.Validate(P), "armour above the cap"); q.CheckpointArmor = Full;
+            q.Checkpoint = 2; q.Step = 2; Assert.IsNotNull(c.Save.Validate(P), "the Strike is no rest stop"); q.Checkpoint = 0; q.Step = 0;
+            q.Checkpoint = 1; Assert.IsNotNull(c.Save.Validate(P), "checkpoint past the step"); q.Checkpoint = 0;
+            q.Op = 4; Assert.IsNotNull(c.Save.Validate(P), "op 4 not unlocked"); q.Op = 2;
+            q.Sweep = true; Assert.IsNotNull(c.Save.Validate(P), "a Sweep of an op not taken"); q.Sweep = false;
+            int seed = q.OpSeed;
+            q.OpSeed = 0; Assert.IsNotNull(c.Save.Validate(P), "an op without a seed"); q.OpSeed = seed + 1; Assert.IsNotNull(c.Save.Validate(P), "a seed that is not the op's"); q.OpSeed = seed;
+            q.SalvagePending = 9999; Assert.IsNotNull(c.Save.Validate(P), "pending salvage not an item"); q.SalvagePending = 0;
+            Assert.IsNull(c.Save.Validate(P));
+            q.Unlocked |= 1u << 6; Assert.IsNotNull(c.Save.Validate(P), "a bit past op 6"); q.Unlocked &= Ops.AllBits;
+            q.Unlocked |= Ops.Bit(4); Assert.IsNotNull(c.Save.Validate(P), "op 4 unlocked before 2 and 3 are done"); q.Unlocked &= ~Ops.Bit(4);
+            q.Unlocked &= ~Ops.Bit(3); Assert.IsNotNull(c.Save.Validate(P), "op 3 follows from op 1 done"); q.Unlocked |= Ops.Bit(3);
+            q.Done |= Ops.Bit(2); q.Unlocked = Ops.UnlockedBy(q.Done); Assert.IsNotNull(c.Save.Validate(P), "op 2 is done but runs as a first run"); q.Done &= ~Ops.Bit(2); q.Unlocked = Ops.UnlockedBy(q.Done);
+            q.Paid[0] = 0x80; Assert.IsNotNull(c.Save.Validate(P), "a paid step past op 1's route"); q.Paid[0] = 1;
+            q.Done = Ops.Bit(1) | Ops.Bit(4); q.Unlocked = Ops.UnlockedBy(q.Done); Assert.IsNotNull(c.Save.Validate(P), "op 4 done before ops 2 and 3"); q.Done = Ops.Bit(1); q.Unlocked = Ops.UnlockedBy(q.Done);
+            q.Step = 4; Assert.IsNotNull(c.Save.Validate(P), "a first run past raid steps that never paid"); q.Step = 0;
+            Assert.IsNull(c.Save.Validate(P));
+            c.LeaveOp(); q.Step = 1; Assert.IsNotNull(c.Save.Validate(P), "a step outside an op"); q.Step = 0;
+            c.Save.OpState = null; Assert.IsNotNull(c.Save.Validate(P));
+        }
+
+        [Test] public void TheSave_RoundTripsThroughJsonUtility_MidOp()
+        {
+            var c = WithTaken(1); c.StartOp(2, 777); Extract(c, 12, 41); c.Progress.CrateOps = Ops.Bit(1); c.Progress.SalvagePending = SalvageRules.SupplyItem;
+            var json = UnityEngine.JsonUtility.ToJson(c.Save);
+            StringAssert.Contains("\"Version\":4", json); StringAssert.Contains("\"OpState\":", json);
+            var back = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); back.Migrate();
+            Assert.IsNull(back.Validate(P));
+            AssertSame(c.Progress, back.OpState);
+        }
+
+        static void AssertSame(OpProgress q, OpProgress p)
+        {
+            Assert.AreEqual((q.Done, q.Unlocked, q.Op, q.Step, q.Checkpoint, q.CarriedArmor, q.CheckpointArmor, q.Sweep, q.InOp),
+                            (p.Done, p.Unlocked, p.Op, p.Step, p.Checkpoint, p.CarriedArmor, p.CheckpointArmor, p.Sweep, p.InOp));
+            Assert.AreEqual((q.CrateOps, q.OpSeed, q.SalvagePending), (p.CrateOps, p.OpSeed, p.SalvagePending));
+            CollectionAssert.AreEqual(q.Paid, p.Paid);
+        }
+
+        static string WithoutOps(string json) => System.Text.RegularExpressions.Regex.Replace(json, ",?\"OpState\":\\{[^}]*\\}", "");
+
+        [Test] public void AVersion3File_Loads_WithOp1Unlocked_AndDoneWhenThePilotHasExtracted()
+        {
+            var s = CampaignSave.NewCampaign(7);
+            var json = WithoutOps(UnityEngine.JsonUtility.ToJson(s)).Replace("\"Version\":4", "\"Version\":3");
+            StringAssert.DoesNotContain("\"OpState\"", json);
+            var old = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); Assert.AreEqual(3, old.Version); old.Migrate();
+            Assert.AreEqual(CampaignSave.CurrentVersion, old.Version); Assert.IsNull(old.Validate(P));
+            Assert.AreEqual(Bits(1), old.OpState.Unlocked); Assert.AreEqual(0u, old.OpState.Done);
+
+            s.Records.Extracts = 3; s.Level = 2; s.Highest = 2;
+            json = WithoutOps(UnityEngine.JsonUtility.ToJson(s)).Replace("\"Version\":4", "\"Version\":3");
+            old = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); old.Migrate();
+            Assert.IsNull(old.Validate(P));
+            Assert.AreEqual(Bits(1), old.OpState.Done, "a pilot with an extract is not sent back through First Light"); Assert.AreEqual(Bits(1, 2, 3), old.OpState.Unlocked);
+            Assert.IsFalse(old.OpState.InOp);
+        }
+
+        [Test] public void AVersion3FileThatStillHoldsAnOpsBlock_IsMigratedFromItsRecords()
+        {
+            var c = WithTaken(1, 2); c.Save.Records.Extracts = 0;
+            var json = UnityEngine.JsonUtility.ToJson(c.Save).Replace("\"Version\":4", "\"Version\":3");
+            var old = UnityEngine.JsonUtility.FromJson<CampaignSave>(json); old.Migrate();
+            Assert.AreEqual(Bits(1), old.OpState.Unlocked, "a version 3 file never carried ops: they come from the records");
+        }
+
+        static string Code(List<byte> body)
+        {
+            uint h = 2166136261u; foreach (var x in body) { h ^= x; h *= 16777619u; }
+            var full = new List<byte>(body); for (int i = 0; i < 4; i++) full.Add((byte)(h >> (8 * i)));
+            return "HL1-" + System.Convert.ToBase64String(full.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        }
+        static List<byte> Body(string code)
+        {
+            var t = code.Substring(4).Replace('-', '+').Replace('_', '/'); t = t.PadRight((t.Length + 3) / 4 * 4, '=');
+            var b = new List<byte>(System.Convert.FromBase64String(t)); b.RemoveRange(b.Count - 4, 4); return b;
+        }
+
+        [Test] public void AVersion5Code_RoundTripsTheOpBlock()
+        {
+            var c = WithTaken(1); c.StartOp(2, 777); Extract(c, 12, 41); c.Progress.CrateOps = Ops.Bit(1); c.LeaveRestStop(); c.Progress.SalvagePending = SalvageRules.SupplyItem;
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var b));
+            AssertSame(c.Progress, b.OpState);
+            var s = WithTaken(1); s.StartOp(1);
+            Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s.Save), P, out b)); Assert.IsTrue(b.OpState.Sweep && b.OpState.InOp);
+        }
+
+        [Test] public void AVersion4Code_StillLoads_WithOp1Unlocked_AndDoneWhenThePilotHasExtracted()
+        {
+            var s = CampaignSave.NewCampaign(7);
+            var body = Body(CampaignCode.Encode(s)); body.RemoveRange(body.Count - CampaignCode.OpBlockBytes, CampaignCode.OpBlockBytes); body[0] = 4;
+            Assert.IsNull(CampaignCode.Decode(Code(body), P, out var b));
+            Assert.AreEqual(Bits(1), b.OpState.Unlocked); Assert.AreEqual(0u, b.OpState.Done);
+            s.Records.Extracts = 2;
+            body = Body(CampaignCode.Encode(s)); body.RemoveRange(body.Count - CampaignCode.OpBlockBytes, CampaignCode.OpBlockBytes); body[0] = 4;
+            Assert.IsNull(CampaignCode.Decode(Code(body), P, out b));
+            Assert.AreEqual(Bits(1), b.OpState.Done); Assert.AreEqual(Bits(1, 2, 3), b.OpState.Unlocked);
+        }
+
+        [Test] public void ACodeWithABadOpBlock_IsRefused()
+        {
+            var c = WithTaken(1); c.StartOp(2);
+            var body = Body(CampaignCode.Encode(c.Save));
+            int at = body.Count - CampaignCode.OpBlockBytes;
+            body[at + 3] = 9;   // step 9 of a five-step route
+            StringAssert.Contains("not a valid campaign", CampaignCode.Decode(Code(body), P, out _));
+            body[at + 3] = 0; body[at + 1] = 0x7F;   // an op past op 6 unlocked
+            StringAssert.Contains("not a valid campaign", CampaignCode.Decode(Code(body), P, out _));
+        }
+    }
+}

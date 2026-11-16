@@ -9,12 +9,18 @@ namespace Metr0niks.Core
     // base64url of a compact binary: a version byte, then level, highest, bank, the raid seed, the records, the six fitted parts,
     // every owned part (index in Parts.All, wear to 1/255, Mk) and the Netsight hand, ending in an
     // FNV-1a 32-bit checksum of everything before it. Version 3 (GDD-D88) has no salvaged list (blueprints are gone); codes of versions 1 and 2 still read and drop it.
-    // An in-raid mark is never stored (a code is a garage state). Decode builds a CampaignSave and runs Validate on it.
+    // Version 5 (TDD-D40) appends the op block (OpProgress, OpBlockBytes); codes of versions 1 to 4 read with OpProgress.ForOldSave
+    // (op 1 unlocked, done when the pilot has extracted).
+    // An in-raid mark is never stored (a code is a garage state), but a version 5 code does carry a position inside an op (a rest stop or the next raid's step). Decode builds a CampaignSave and runs Validate on it.
     // Part indexes are positions in Parts.All: reordering the list means a new version.
     public static class CampaignCode
     {
         public const string Prefix = "HL1-";
-        const byte Version = 4;   // 4 appends the crate-taken flag (GDD-D92; older codes read it false); 3 drops the salvaged-parts list (GDD-D88); 2 (GDD-D79) appends the Netsight levels (ids 1, 3, 4, 5), Supply unlocked and the open hand slots; version 1 codes still read, with the defaults
+        const byte Version = 5;   // 5 appends the op block (TDD-D40; older codes read as OpProgress.ForOldSave); 4 appends the crate-taken flag (GDD-D92; older codes read it false); 3 drops the salvaged-parts list (GDD-D88); 2 (GDD-D79) appends the Netsight levels (ids 1, 3, 4, 5), Supply unlocked and the open hand slots; version 1 codes still read, with the defaults
+
+        // The op block at the end of a version 5 body: done, unlocked, op, step, checkpoint, flags (1 in an op, 2 Sweep), crate ops,
+        // the paid steps (one byte per op), then carried armour, checkpoint armour, op seed, seed base and pending salvage item (int32 each).
+        public const int OpBlockBytes = 7 + Ops.Count + 5 * 4;
 
         static readonly int[] NetIds = { NetsightRules.Blackout, NetsightRules.Ping, NetsightRules.Decoy, NetsightRules.Supply };
 
@@ -35,6 +41,12 @@ namespace Metr0niks.Core
             w.Write((byte)(s.NetUnlocked != null && s.NetUnlocked.Length == NetsightRules.IdCount && s.NetUnlocked[NetsightRules.Supply] ? 1 : 0));
             w.Write((byte)s.HandOpen);
             w.Write((byte)(s.CrateTaken ? 1 : 0));
+            var p = s.OpState ?? OpProgress.Fresh();
+            w.Write((byte)p.Done); w.Write((byte)p.Unlocked); w.Write((byte)p.Op); w.Write((byte)p.Step); w.Write((byte)p.Checkpoint);
+            w.Write((byte)((p.InOp ? 1 : 0) | (p.Sweep ? 2 : 0)));
+            w.Write((byte)p.CrateOps);
+            for (int i = 0; i < Ops.Count; i++) w.Write(p.Paid != null && i < p.Paid.Length ? p.Paid[i] : (byte)0);
+            w.Write(p.CarriedArmor); w.Write(p.CheckpointArmor); w.Write(p.OpSeed); w.Write(p.SeedBase); w.Write(p.SalvagePending);
             w.Flush();
             var body = ms.ToArray();
             var all = new byte[body.Length + 4]; Array.Copy(body, all, body.Length);
@@ -82,6 +94,23 @@ namespace Metr0niks.Core
                     s.HandOpen = r.ReadByte();
                     if (ver >= 4) s.CrateTaken = r.ReadByte() != 0;
                 }
+                if (ver >= 5)
+                {
+                    var p = new OpProgress { Done = r.ReadByte(), Unlocked = r.ReadByte(), Op = r.ReadByte(), Step = r.ReadByte(), Checkpoint = r.ReadByte() };
+                    int flags = r.ReadByte(); p.InOp = (flags & 1) != 0; p.Sweep = (flags & 2) != 0;
+                    if ((flags & ~3) != 0) return "The code is damaged; copy it again whole.";
+                    p.CrateOps = r.ReadByte();
+                    for (int i = 0; i < Ops.Count; i++) p.Paid[i] = r.ReadByte();
+                    p.CarriedArmor = r.ReadInt32(); p.CheckpointArmor = r.ReadInt32(); p.OpSeed = r.ReadInt32(); p.SeedBase = r.ReadInt32(); p.SalvagePending = r.ReadInt32();
+                    s.OpState = p;
+                    if (p.InOp && Ops.Get(p.Op) != null && p.Step >= 0 && p.Step < Ops.Get(p.Op).Route.Length)
+                    {
+                        // wear goes through the code at 1/255, so the decoded max armour can round 1 under the encoded one (review L1)
+                        int max = new Campaign(s, rules).MaxArmorNow();
+                        p.CarriedArmor = Math.Min(p.CarriedArmor, max); p.CheckpointArmor = Math.Min(p.CheckpointArmor, max);
+                    }
+                }
+                else s.OpState = OpProgress.ForOldSave(s.Records.Extracts);   // codes 1 to 4: op 1 unlocked, done if the pilot has extracted
                 if (r.BaseStream.Position != r.BaseStream.Length) return "The code has extra data; copy it again whole.";
                 if (!Loadout.HandValid(s.Hand)) s.Hand = Loadout.MigrateHand(s.Hand);   // a code from before the Structural mark left (id 2) reads as the next power in
                 var bad = s.Validate(rules);

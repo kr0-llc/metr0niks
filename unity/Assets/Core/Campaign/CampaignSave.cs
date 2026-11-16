@@ -15,7 +15,7 @@ namespace Metr0niks.Core
     [Serializable]
     public sealed class CampaignSave
     {
-        public const int CurrentVersion = 3;   // 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88)
+        public const int CurrentVersion = 4;   // 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
         public int Version = CurrentVersion;
         public int Bank;
         public List<OwnedPart> Owned = new List<OwnedPart>();
@@ -38,6 +38,8 @@ namespace Metr0niks.Core
         // a death that drops the level). A missing field reads false, so no version bump; the resume code carries it (version 4), or pasting a code would be a second crate.
         public bool CrateTaken;
         public const string NewSupply = "supply", NewSlot3 = "slot3";
+        // The campaign's ops (TDD-D40): done and unlocked ops, and the place in the op being played. The op table is code data (Ops.All).
+        public OpProgress OpState = OpProgress.Fresh();
 
         public static CampaignSave NewCampaign(int climbSeed)
         {
@@ -54,6 +56,9 @@ namespace Metr0niks.Core
         public string Validate(RulesProfile rules)
         {
             if (Version < 1 || Version > CurrentVersion) return $"unknown save version {Version}";
+            if (OpState == null) return "op progress missing";
+            var opBad = OpState.Validate(rules);
+            if (opBad != null) return opBad;
             if (Bank < 0 || Bank > rules.MaxBank) return $"scrap {Bank} is out of range";
             if (Level < 1 || Level > rules.MaxLevel) return $"level {Level} is out of range";
             if (Highest < 1 || Highest > rules.MaxLevel) return $"highest level {Highest} is out of range";
@@ -94,6 +99,11 @@ namespace Metr0niks.Core
                 if ((int)p.Slot != i) return $"{id} is in the wrong slot";
                 if (!seen.Contains(id)) return $"{id} is fitted but not owned";
             }
+            if (OpState.InOp)
+            {
+                int max = new Campaign(this, rules).MaxArmorNow();   // the fitted mech's own max (exploit-hunter EX-7)
+                if (OpState.CarriedArmor > max || OpState.CheckpointArmor > max) return "op armour above the mech's maximum";
+            }
             return null;
         }
 
@@ -102,6 +112,8 @@ namespace Metr0niks.Core
         public void Migrate()
         {
             if (Version < 2) { Hand = Loadout.DefaultHand(); HandOpen = 2; }
+            if (Version < 4 || OpState == null) OpState = OpProgress.ForOldSave(Records != null ? Records.Extracts : 0);   // TDD-D40: op 1 unlocked, done if the pilot ever extracted
+            OpState.FillMissing();
             if (Version < CurrentVersion) Version = CurrentVersion;
             if (NetMk == null) NetMk = new byte[] { 1, 1, 1, 1, 1, 1 };
             if (NetUnlocked == null) NetUnlocked = new[] { false, true, false, true, true, false };
