@@ -50,10 +50,16 @@ Hand-made HTML and CSS, rendered with headless Chrome. No image model. Source: `
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | live page and 3 captures in `art/drafts/ASSET-064/r1/` |
+| r5 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | kr0's thread note: the Core slot is back (five slots, Core with two alternatives), each frame's heavy arm plays its own way (Longshot's Scope cannon); 2 captures in `art/drafts/ASSET-064/r5/` |
+| r4 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | kr0's q-frames note: start with the Breaker, Longshot locked until the first uplink node (frame screen as in Risk of Rain 2), four slots with a starter and one alternative, one track per weapon (Mk II, Mk III with a mod); 2 captures in `art/drafts/ASSET-064/r4/` |
 | r3 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | kr0's thread notes: Breaker and Longshot only (Runner and Tender shown as Later), each frame its own items (new Marksman carbine for Longshot), tiers at 0, 1, 2 uplink nodes, no boss-specific picks, garage and uplink node names; 2 captures in `art/drafts/ASSET-064/r3/` |
 | r2 | 2026-11-16 | hand (HTML, headless Chrome) | none | 0 | kr0's GDD-D126 change: a Legs slot (five slots), frame traits, Mk I to III per weapon with mods on top; 3 captures in `art/drafts/ASSET-064/r2/` (`c-tender-4crowns` replaces r1's 3-uplink node capture) |
 
 ## kr0's marks
+
+2026-11-16 (thread): "no i liked the core items slot. i think the different frames should have different heavy arm capabilities specific to their play style. like the longshot should probably get a scope on right click with a fun skill like charging shot to optimal for a perfect combo." Applied in r5.
+
+2026-11-16 (Review Desk, q-frames Yes): "players start with breaker. they can unlock the others. frame selection can happen in garage. like risk of rain 2. simplify the loadouts a lot." Applied in r4.
 
 2026-11-16 (thread): "let's make breaker and longshot the first 2 ... different frames should have different items ... not define things in terms of 'the juggernaut' ... 'garage' everywhere ... Uplink nodes everywhere." Applied in r3.
 
