@@ -341,7 +341,8 @@
       "links": ["BOARD.md", "art/bible.md", "art/specs/ASSET-050-street-kit-meshes.md"],
       "from": "art-director",
       "added": "2026-11-13",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0, 2026-11-16: \"The state colors are red, gun metal, white, grey, sodium orange, etc.\" Recorded as the State palette in art/bible.md."
     }
   ]
 }

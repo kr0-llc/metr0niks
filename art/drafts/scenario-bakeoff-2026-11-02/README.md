@@ -17,8 +17,8 @@ One run of each model kr0 marked Try on the Scenario model study (https://claude
 | tex-nano.jpg (+ -tiled) | Nano Banana 2.1 (1K) | asset_wSL7sjYVBjHr1uVs9UbLZayf | 8 | Tiles almost seamlessly |
 | tex-wan.jpg (+ -tiled) | Wan 2.7 Image Pro | asset_N5hUQCCi3uF8CS4VkquZ5DPc | 6 | Border, does not tile |
 | pw-view.jpg | Nano Banana 2.1, police walker canon as reference | asset_BieniFfFg5d4We4oBRq3vzMP | 9 | Clean 3D input |
-| mesh-tripo.glb | model_tripo-p2-image-to-3d (faceLimit 20000) | asset_8XUWcxVXmA7Bzwrh9S6cwjgS | 220 | 21.6k tris, PBR |
-| mesh-meshy.glb | model_meshy-t2-5-smart-topology (20000) | asset_PQnztxEAif6n2LqWW6tjWk45 | 60 | 21.1k tris, colour texture |
+| _retired/mesh-tripo.glb (retired, kr0 2026-11-16) | model_tripo-p2-image-to-3d (faceLimit 20000) | asset_8XUWcxVXmA7Bzwrh9S6cwjgS | 220 | 21.6k tris, PBR |
+| _retired/mesh-meshy.glb (retired, kr0 2026-11-16) | model_meshy-t2-5-smart-topology (20000) | asset_PQnztxEAif6n2LqWW6tjWk45 | 60 | 21.1k tris, colour texture |
 | sfx-footstep.mp3 | model_mirelo-sfx-2-0-text-to-audio | asset_vbQ7yHtBgnFp2AmacnWCW9kb | 6 | kr0 to judge |
 | sfx-laser.mp3 | Mirelo SFX 2.0 | asset_UxUDK4rrs8cAgk4EeEibUJ5F | 5 | kr0 to judge |
 | music-ace.mp3 | model_ace-step-1-5-quality-text-to-music (112 BPM, Am, 40 s) | asset_NmgycbmsMryFxGsRL8t9vLaj | 10 | kr0 to judge |

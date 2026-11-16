@@ -27,7 +27,7 @@ Renegade crews build ~8 m mechs out of scrap to fight a dystopian city governmen
 | Night, shadow | ink blue-black | `#0e1118` |
 | Wet street highlight | cold grey | `#8a94a3` |
 
-Rules: pink and cyan belong to the crew. **Government units and their lasers are red** (kr0, 2026-11-02, canon; `feedback/human/2026-11-02-megapolis-battlefields.md`): red armour, red lamp eyes, red laser beams, on dark gunmetal frames. Sodium orange stays as street-lamp light, never a unit colour. Never put government red on a crew mech, and never give the government pink or cyan. Open: the lore entry `faction.government` still says clinical white, blue and sodium orange; proposed LORE-D1 waits for kr0.
+Rules: pink and cyan belong to the crew. **Government units and their lasers are red** (kr0, 2026-11-02, canon; `feedback/human/2026-11-02-megapolis-battlefields.md`): red armour, red lamp eyes, red laser beams, on dark gunmetal frames. Sodium orange stays as street-lamp light, never a unit colour. Never put government red on a crew mech, and never give the government pink or cyan. **State palette (kr0, 2026-11-16, Review Desk q-state-red-skin):** red, gunmetal, white, grey, sodium orange, etc. State-issued bodies (walker, drone, Bulwark, boss, and the rest) draw from this set, not red alone; the earlier "sodium orange is never a unit colour" line is superseded for the State. Fleet colour work (ASSET-062 and the State skins) starts from it. Open: the lore entry `faction.government` still says clinical white, blue and sodium orange; proposed LORE-D1 waits for kr0.
 
 ## Shape language
 

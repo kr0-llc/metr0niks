@@ -15,7 +15,7 @@ reference_images: []
 canon: []
 tags: [hardlight, ui, mockup, report, redesign-r2]
 canon_tags: []
-updated: 2026-11-15
+updated: 2026-11-16
 ---
 
 ## Why
@@ -24,13 +24,22 @@ kr0, 2026-11-13: "i want a thorough review of existing UI screens, then many sug
 
 ## Look
 
-Today: big title and BANK count-up are good; a 7-column wave table dominates; 'Affordable now' is a run-on line; Replay code and Resume code sit side by side; an 'OT' row is left from the removed Overtime. Star the options to build; Fix with a note to mix them. kr0 2026-11-03 picked report A (comic page).
+Round 3 (r2), for kr0's note: more versions, works in co-op, "save code" not resume code, hidden behind a button, simple.
+
+- `a-simple`: stamp, banked scrap, contract, three highlights, one button
+- `b-coop`: one result, the shared contract, each pilot side by side, ready up
+- `c-destroyed`: lost and kept, said plainly
+- `d-coop-one-down`: co-op where one pilot was destroyed
+- `e-strip`: one strip over the frozen last frame
+
+Round 1 (r1): Today: big title and BANK count-up are good; a 7-column wave table dominates; 'Affordable now' is a run-on line; Replay code and Resume code sit side by side; an 'OT' row is left from the removed Overtime. Star the options to build; Fix with a note to mix them. kr0 2026-11-03 picked report A (comic page).
 
 Options (1920x1080 layout mockups; backgrounds are canon art or ASSET-052/053 drafts, not in-game frames):
 
 - `a-comic-page`: Report A: comic page: bank, best moment, contract stamp, salvage, three parts you can buy now
 - `b-receipt`: Report B: Dao's scrap receipt, line by line, then spend it
 - `c-destroyed`: Report, MECH DESTROYED: what you lost, what you kept, one way back
+
 
 ## Prompt
 
@@ -41,11 +50,18 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-13 | hand (HTML, Playwright) | none | 0 | 3 mockups in `art/drafts/ASSET-061/r1/` |
+| r2 | 2026-11-16 | hand (HTML, Playwright) | none | 0 | 5 mockups in `art/drafts/ASSET-061/r2/`, source `research/2026-11-13-hardlight-ui-review/mockups-r2.html` |
 
 ## Critic (2026-11-13)
 
 All pass ([critic](../../feedback/synthetic/critic/2026-11-13-hardlight-ui-r2.md)). Pick: a, with c for a death.
 
+## Critic (2026-11-16)
+
+r2 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3.md): co-op says P2; a pilot who went down still banks what they carried (GDD Extract); the strip shows no live boss. Pick: a solo, b co-op, c death.
+
 ## kr0's marks
 
 2026-11-14 (Review Desk, sub-20261114234916-167): no mark; starred r1-a-comic-page. Stays in review until a keep.
+
+2026-11-15 (Review Desk, sub-20261115232120-854): **fix**, note: "give more versions of this. in multiplayer it should work too.  code should be save code. can just hide it and make it a clickable button. keep this screen simple. ". Answered by run r2.
