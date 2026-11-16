@@ -17,8 +17,8 @@ updated: 2026-11-06
 - "Hacker" is the crew's aesthetic first; hacking as a mechanic is open (kr0, 2026-11-01).
 - The Krew is one of the renegade factions of this world: a group of like-minded libertarians who oppose the State and want people to be free. It tries to build mechs to fight back against oppression (kr0, 2026-11-06, Review Desk q-story-names).
 - Its known members are Dao Mandela, Dz33 and Spooky J, plus the player; nobody else is created yet (kr0, 2026-11-06, Review Desk q-story-names).
-- Krew garages are run by mechanics and fixers (`place.chop-shop`, proposed).
-- The Krew hacks Uplink Crowns for a metro-wide pirate broadcast against State censorship (`place.uplink-crowns`, proposed).
+- Krew garages are run by mechanics and fixers (`place.garage`, proposed).
+- The Krew hacks uplink nodes for a metro-wide pirate broadcast against State censorship (`place.extraction-point`, proposed).
 - Crew colours are brand pink #ff4f9a and cyan.
 - In co-op every player pilots their own mech; nobody sits in the van (Hardlight Raid with Netsight).
 

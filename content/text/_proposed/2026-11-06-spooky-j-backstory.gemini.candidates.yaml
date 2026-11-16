@@ -3,7 +3,7 @@
   speaker: "Spooky J"
   context: "Scornful and bitter temperament, focusing on his academic exile."
   text: "The State wants you stupid. I grew up in the inner city, clawed my way up. Two advanced degrees. Mechatronics and AI. I told the board their industrial complex was a meat grinder. They tossed me out of academia. Now my afro is going grey under this viaduct. I work the rack and the gantry. I bolt scrap to your rig so you survive another day. Dao is all business, fencing parts at the counter without a single question. Dz33 sits at the holo-table, colder than ICE, but she keeps you alive out there. Bring the mech in."
-  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, faction.government, place.chop-shop]
+  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, faction.government, place.garage]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-spooky-j-backstory"
 - id: npc_backstory.spooky-j-backstory.2
@@ -11,7 +11,7 @@
   speaker: "Spooky J"
   context: "Tired and grounded temperament, focused on the exhaustion of the work."
   text: "Hand me that wrench. My afro did not get this grey from the inner city. It got grey when academia revoked my mechatronics and AI degrees. I called out their cozy setup with the industrial complex. Now I am here under a leaking viaduct, working the gantry for the Krew. We strip State mechs and build them better. Dao passes me the scrap and never asks where the blood came from. Dz33 runs the Netsight, tracking your pulse while I fix what you break. I used to write papers. Now I weld armor plates."
-  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, faction.crew, place.chop-shop, faction.government]
+  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, faction.crew, place.garage, faction.government]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-spooky-j-backstory"
 - id: npc_backstory.spooky-j-backstory.3
@@ -19,7 +19,7 @@
   speaker: "Spooky J"
   context: "Playful and irreverent temperament, amused by the irony of his situation."
   text: "Look at this rack. I have advanced degrees in mechatronics and AI. I was an inner city kid who actually beat the system. Then I opened my mouth about the industrial complex and got kicked down to the dirt. Hence the grey in my afro. Now I tune actuators under a viaduct. Life is funny. Dao runs the garage counter, turning a blind eye to where our scrap originates. Little blonde Dz33 runs the Netsight, barking numbers like a corporate audit. They are good kids. I fix the mechs. You go shoot the State."
-  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, place.chop-shop, faction.government]
+  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, place.garage, faction.government]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-spooky-j-backstory"
 - id: npc_backstory.spooky-j-backstory.4
@@ -27,7 +27,7 @@
   speaker: "Spooky J"
   context: "Haunted and cautious temperament, focused on paranoia and survival."
   text: "Keep your voice down. The State is always listening. I spoke out against their industrial complex once. Lost my AI and mechatronics degrees, got kicked out of academia. I was just an inner city kid with a brain. Now I hide under a viaduct. The grease on this gantry hides the grey in my afro. I keep your mechs walking. Dao handles the heat, moving bazaar parts through the garage with absolute silence. Dz33 watches the grid, a ghost in the Netsight who trusts machines over people. We are all hiding. But we fight."
-  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, place.chop-shop, faction.government]
+  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, place.garage, faction.government]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-spooky-j-backstory"
 - id: npc_backstory.spooky-j-backstory.5
@@ -35,6 +35,6 @@
   speaker: "Spooky J"
   context: "Dry and clinical temperament, treating the situation purely as an engineering problem."
   text: "The chassis is warped. Again. I did not earn advanced degrees in mechatronics and AI to hammer dents under a viaduct. I was an inner city prodigy. Then I criticized the industrial complex. Academia expelled me. The stress added more grey to this afro. Now I manage the rack and gantry for the Krew. It is an inefficient system, but it works. Dao supplies the parts and ignores the serial numbers. Dz33 feeds you tactical data with cold, perfect math. Step out of the cockpit. Let me salvage this mess."
-  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, faction.crew, place.chop-shop]
+  grounded_in: [char.spooky-j, char.dao-mandela, char.dz33, faction.crew, place.garage]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-spooky-j-backstory"

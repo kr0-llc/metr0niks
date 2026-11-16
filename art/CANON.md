@@ -81,9 +81,9 @@ Not canon yet. Do not use as reference.
 | ASSET-048 | [Juggernaut (boss) Tripo part meshes](specs/ASSET-048-juggernaut-meshes.md) | review | `faction.government` `enemy.juggernaut` |
 | ASSET-050 | [Street kit meshes (lamp post, bollard, police barricade, vending machine) and State sign wording](specs/ASSET-050-street-kit-meshes.md) | spec | `faction.government` `faction.megacorps` `place.the-city` |
 | ASSET-051 | [Breaker thigh and shin, canon pink-slate, ball and socket](specs/ASSET-051-breaker-legs.md) | review | `frame.breaker` |
-| ASSET-052 | [Title diorama: the Krew garage at night as a cutaway stage set](specs/ASSET-052-title-diorama.md) | review | `place.chop-shop` `faction.crew` `char.dao-mandela` `char.spooky-j` `char.dz33` `frame.breaker` |
+| ASSET-052 | [Title diorama: the Krew garage at night as a cutaway stage set](specs/ASSET-052-title-diorama.md) | review | `place.garage` `faction.crew` `char.dao-mandela` `char.spooky-j` `char.dz33` `frame.breaker` |
 | ASSET-055 | [Hardlight drop splash (replaces the briefing): mockups](specs/ASSET-055-ui-drop-splash-mockups.md) | review | `faction.crew` |
-| ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | review | `frame.breaker` `frame.runner` `frame.longshot` `frame.tender` `char.spooky-j` `place.chop-shop` |
+| ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | review | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
 
 ## Retired
 

@@ -4,7 +4,7 @@ name: "Title diorama: the Krew garage at night as a cutaway stage set"
 category: ui
 status: review
 owner: art-director
-lore_ids: [place.chop-shop, faction.crew, char.dao-mandela, char.spooky-j, char.dz33, frame.breaker]
+lore_ids: [place.garage, faction.crew, char.dao-mandela, char.spooky-j, char.dz33, frame.breaker]
 target: key-art
 size: 2752x1536
 format: jpg
@@ -25,7 +25,7 @@ Hardlight UI redesign from scratch (kr0, 2026-11-13: "i like the splash screen w
 ## Look
 
 - Ink look (`art/style/hardlight-ink.md`): wobbly black line, flat watercolour washes, cream paper grain, muted indigo night; neon the only saturated light.
-- Inside the Chop Shop (canon exterior `crew-garage-v1.jpg`) at night, as a diorama: slightly high three-quarter or straight-on cutaway, the whole bay readable like a stage set.
+- Inside the garage (canon exterior `crew-garage-v1.jpg`) at night, as a diorama: slightly high three-quarter or straight-on cutaway, the whole bay readable like a stage set.
 - Breaker (canon turnaround) on its gantry centre-right, the biggest shape; Spooky J welding on the gantry; Dao Mandela at the parts counter; Dz33 at the cyan holo-table; each as on their canon sheet.
 - A roll-up shutter half open to the wet neon street (pink and cyan, rain).
 - Lower-left third calm and dark: no people, no bright light (logo and menu go there).
