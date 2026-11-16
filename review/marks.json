@@ -2460,13 +2460,12 @@
     },
     "art-asset-048": {
       "mark": "fix",
-      "note": "the parts and style are looking good. however, the parts don't really line up. the shoulder sockets should be attached to upper arm. think pivot and socket joints. assembled the juggernaut parts don't quite fit into each other. use critic to review the joints between the parts.",
+      "note": "To judge this we need a picture of it assembled in 2d and if possible in 3d",
       "keep": [],
-      "submission": "sub-20261113081912-743",
-      "rev": "1f4d7914",
-      "at": "2026-11-13T08:18:45.334Z",
-      "done": true,
-      "done_note": "v2: five parts redrawn to a ball-and-socket rule (pads on the arms), remeshed, balls seated in cups from measured geometry; critic reviewed refs and assembled joints. v1 in _retired/v1. New previews and rig data in art/hardlight/meshes/juggernaut/."
+      "submission": "sub-20261115232120-854",
+      "rev": "74780f62",
+      "at": "2026-11-15T07:43:16.740Z",
+      "done": false
     },
     "art-asset-049": {
       "mark": "keep",
@@ -2479,8 +2478,8 @@
       "done_note": "Canon: spec ASSET-049 status canon; tick-hull.glb and tick-leg.glb with refs stay in art/hardlight/meshes/tick-drone/."
     },
     "art-asset-053": {
-      "mark": "",
-      "note": "",
+      "mark": "keep",
+      "note": "vary the pose of the breaker and keep.",
       "keep": [
         "art/drafts/ASSET-053/r1/ASSET-053-r1-glass-quarter.jpeg",
         "art/drafts/ASSET-053/r1/ASSET-053-r1-smelter-row.jpeg",
@@ -2488,23 +2487,21 @@
         "art/drafts/ASSET-053/r1/ASSET-053-r1-freight-yard.jpeg",
         "art/drafts/ASSET-053/r2/ASSET-053-r2-terminus-yard.jpeg"
       ],
-      "submission": "sub-20261114234916-167",
+      "submission": "sub-20261115232120-854",
       "rev": "8c42bdc8",
-      "at": "2026-11-14T23:48:08.797Z",
-      "done": true,
-      "done_note": "Stars recorded in the ASSET-053 spec (kr0's marks); no keep yet, stays in review."
+      "at": "2026-11-15T23:20:36.069Z",
+      "done": false
     },
     "art-asset-054": {
-      "mark": "",
+      "mark": "keep",
       "note": "",
       "keep": [
         "art/drafts/ASSET-054/r1/ASSET-054-r1-a-poster-diorama.jpg"
       ],
-      "submission": "sub-20261114234916-167",
+      "submission": "sub-20261115232120-854",
       "rev": "6bd90970",
-      "at": "2026-11-14T23:47:14.239Z",
-      "done": true,
-      "done_note": "Star recorded in the ASSET-054 spec; no keep yet."
+      "at": "2026-11-15T23:09:21.847Z",
+      "done": false
     },
     "art-asset-058": {
       "mark": "keep",
@@ -2532,28 +2529,24 @@
       "done_note": "Canon: art/ui/canon/pause-v1.jpg; spec status canon."
     },
     "art-asset-061": {
-      "mark": "",
-      "note": "",
+      "mark": "fix",
+      "note": "give more versions of this. in multiplayer it should work too.  code should be save code. can just hide it and make it a clickable button. keep this screen simple. ",
       "keep": [
         "art/drafts/ASSET-061/r1/ASSET-061-r1-a-comic-page.jpg"
       ],
-      "submission": "sub-20261114234916-167",
+      "submission": "sub-20261115232120-854",
       "rev": "3100a18d",
-      "at": "2026-11-14T23:43:01.452Z",
-      "done": true,
-      "done_note": "Star recorded in the ASSET-061 spec; no keep yet."
+      "at": "2026-11-15T23:16:42.557Z",
+      "done": false
     },
     "art-asset-062": {
-      "mark": "fix",
-      "note": "Add a little variety too use a white in there too. It's too red all the time. Looks good though. Include the juggernaut in the art for review",
-      "keep": [
-        "art/drafts/ASSET-062/r2/A-issued.jpg"
-      ],
-      "submission": "sub-20261115002520-885",
-      "rev": "d6c554c0",
-      "at": "2026-11-14T23:42:06.491Z",
-      "done": true,
-      "done_note": "Round r3 (art/drafts/ASSET-062/r3/): two sheets from the starred A r2 with white for variety and the Juggernaut added; critic notes in feedback/synthetic/critic/2026-11-14-asset-062-fleet-colour.md; back on the Review Desk."
+      "mark": "drop",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261115232120-854",
+      "rev": "fd5f8935",
+      "at": "2026-11-15T23:17:22.544Z",
+      "done": false
     },
     "art-asset-063": {
       "mark": "keep",
@@ -2566,6 +2559,123 @@
       "at": "2026-11-14T23:42:35.935Z",
       "done": true,
       "done_note": "Starred dusk view moved to art/levels/megacity/canon/avenue-dusk-boss-v1.jpg, spec status canon, art/CANON.md rebuilt."
+    },
+    "art-asset-050": {
+      "mark": "fix",
+      "note": "Look for free assets in unity if possible. I'm interested in seeing more propaganda and billboards in the game. There's already good concept art for these. Let's get more of the props from concept art",
+      "keep": [],
+      "submission": "sub-20261115232120-854",
+      "rev": "07877272",
+      "at": "2026-11-15T07:47:54.337Z",
+      "done": false
+    },
+    "art-asset-051": {
+      "mark": "fix",
+      "note": "the bottom of the model's torso is like missing. there are no hips to connect to. for these sorts of reviews it is helpful to see the whole thing assemebled.",
+      "keep": [],
+      "submission": "sub-20261115232120-854",
+      "rev": "c8eb85a3",
+      "at": "2026-11-15T23:18:26.189Z",
+      "done": false
+    },
+    "art-asset-052": {
+      "mark": "fix",
+      "note": "this looks ok for now but try to get the scene to be animated. give other diograma scene to use for the title screen. pull from concept art if required.",
+      "keep": [],
+      "submission": "sub-20261115232120-854",
+      "rev": "c9745a37",
+      "at": "2026-11-15T23:20:09.948Z",
+      "done": false
+    },
+    "art-asset-055": {
+      "mark": "fix",
+      "note": "right now we only have 1 map.",
+      "keep": [
+        "art/drafts/ASSET-055/r1/ASSET-055-r1-b-underpass-route.jpg"
+      ],
+      "submission": "sub-20261115232120-854",
+      "rev": "a49f20a7",
+      "at": "2026-11-15T23:09:56.625Z",
+      "done": false
+    },
+    "art-asset-056": {
+      "mark": "fix",
+      "note": "call them netsight powers not netsight hand. don't need compare screen. give me options for UI of garage view. what is the jobs & code screen.",
+      "keep": [
+        "art/drafts/ASSET-056/r1/ASSET-056-r1-d-netsight-table.jpg",
+        "art/drafts/ASSET-056/r1/ASSET-056-r1-a-refined.jpg"
+      ],
+      "submission": "sub-20261115232120-854",
+      "rev": "df578aac",
+      "at": "2026-11-15T23:12:33.744Z",
+      "done": false
+    },
+    "art-asset-057": {
+      "mark": "fix",
+      "note": "i like being able to see the armor and heat as bars. i like the boss health. i think the bandwidth meter can be with health and armor. i like the ticks for it. i don't like the flat card in the bottom. give more variation. use the real in game view not concept art as a backgroun.",
+      "keep": [],
+      "tags": [
+        "hardlight",
+        "concept-art"
+      ],
+      "submission": "sub-20261115232120-854",
+      "rev": "b3fdba11",
+      "at": "2026-11-15T23:14:08.830Z",
+      "done": false
+    },
+    "art-asset-059": {
+      "mark": "fix",
+      "note": "start with what we already have and improve or give new options. these are all not applicable to the current hardlight game.",
+      "keep": [],
+      "submission": "sub-20261115232120-854",
+      "rev": "a56e1058",
+      "at": "2026-11-15T23:14:58.411Z",
+      "done": false
+    },
+    "call-a-spatial-grid-for-the-sim-s-separate-pass-mob-p": {
+      "mark": "Later",
+      "note": "Now that hardlight is the main game. Do a dedicated coffee and architecture review and consolidate the codee base. We might need to improve animations too. I think they are done in choice rather than like part of the mesh. Start a new thread with this technical stuff. We'll address this and all I mentioned etc ",
+      "keep": [],
+      "submission": "sub-20261116001535-119",
+      "rev": "c312ab9b",
+      "at": "2026-11-16T00:13:57.679Z",
+      "done": false
+    },
+    "dec-gdd-d112": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116001535-119",
+      "rev": "62b76039",
+      "at": "2026-11-16T00:15:20.356Z",
+      "done": false
+    },
+    "mesh-drafts-scenario-bakeoff-2026-11-02-mesh-meshy": {
+      "mark": "retire",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116001535-119",
+      "rev": "a23013cc",
+      "at": "2026-11-15T23:20:56.684Z",
+      "done": false
+    },
+    "mesh-drafts-scenario-bakeoff-2026-11-02-mesh-tripo": {
+      "mark": "retire",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116001535-119",
+      "rev": "f4567402",
+      "at": "2026-11-15T23:21:10.870Z",
+      "done": false
+    },
+    "q-state-red-skin": {
+      "mark": "Other (note)",
+      "note": "The state colors are red, gun metal, white, grey, sodium orange, etc. ",
+      "keep": [],
+      "submission": "sub-20261116001535-119",
+      "rev": "55c3e54f",
+      "at": "2026-11-16T00:14:46.580Z",
+      "done": false
     }
   }
 }
