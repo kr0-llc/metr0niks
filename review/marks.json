@@ -2781,6 +2781,74 @@
       "at": "2026-11-16T03:06:44.199Z",
       "done": true,
       "done_note": "Row revised and Accepted as changed: legs slot kept, Mk upgrades kept, mods on top; campaign spec sections 7-8 and ASSET-064 r2 updated."
+    },
+    "q-city-map": {
+      "mark": "Yes",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116033809-131",
+      "rev": "9d4ed3d8",
+      "at": "2026-11-16T03:36:55.059Z",
+      "done": false
+    },
+    "q-frames": {
+      "mark": "Yes",
+      "note": "players start with breaker. they can unlock the others. frame selection can happen in garage. like risk of rain 2. simplify the loadouts a lot.",
+      "keep": [],
+      "submission": "sub-20261116033809-131",
+      "rev": "832d1152",
+      "at": "2026-11-16T03:37:56.137Z",
+      "done": false
+    },
+    "text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-1": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-06-dao-shop-dialogue",
+      "submission": "sub-20261116033809-131",
+      "rev": "b1f26d66",
+      "at": "2026-11-16T03:36:06.452Z",
+      "done": false
+    },
+    "text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-10": {
+      "mark": "reject",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-06-dao-shop-dialogue",
+      "submission": "sub-20261116033809-131",
+      "rev": "4a3f00ad",
+      "at": "2026-11-16T03:36:22.060Z",
+      "done": false
+    },
+    "text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-3": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-06-dao-shop-dialogue",
+      "submission": "sub-20261116033809-131",
+      "rev": "0d46d50e",
+      "at": "2026-11-16T03:36:10.677Z",
+      "done": false
+    },
+    "text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-5": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-06-dao-shop-dialogue",
+      "submission": "sub-20261116033809-131",
+      "rev": "1dec264f",
+      "at": "2026-11-16T03:36:13.377Z",
+      "done": false
+    },
+    "text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-6": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-11-06-dao-shop-dialogue",
+      "submission": "sub-20261116033809-131",
+      "rev": "ee1f70b3",
+      "at": "2026-11-16T03:36:18.293Z",
+      "done": false
     }
   }
 }
