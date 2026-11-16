@@ -10,10 +10,10 @@ namespace Hardlight.Runtime.Dressing
     // The look A/B (BOARD.md, District ambience and State skins; Cyberpunk lighting round 1 added neon; Juggernaut plan item 7 made night a
     // blend and item 8 added rain): seven switches. A dev command (`look old|new`, `look <switch> on|off`, `look night auto|on|off|<0..1>`,
     // `look quality low|high`) flips them at runtime so old and new can be compared at the same camera. View only; nothing here is a rule.
-    // Dressing reads Decals, SignRule and Kinds at Build; HlLook (tech-artist) reads Night, StateSkin, Neon, Rain and Quality.
+    // Dressing reads Decals, SignRule, Kinds, Boards, Props and BoardWords at Build; HlLook (tech-artist) reads Night, StateSkin, Neon, Rain and Quality.
     public static class LookProfile
     {
-        public static readonly string[] Names = { "night", "decals", "signrule", "stateskin", "kinds", "neon", "rain" };
+        public static readonly string[] Names = { "night", "decals", "signrule", "stateskin", "kinds", "neon", "rain", "boards", "props", "boardwords" };
 
         public static NightMode NightSwitch = NightMode.Auto;   // the day-to-night blend (HlLook, HlDayNight): auto = the sim's blend, a raid starts in day
         public static float FixedBlend;                          // the blend NightMode.Fixed holds
@@ -25,6 +25,9 @@ namespace Hardlight.Runtime.Dressing
         public static bool Kinds = true;        // five building kinds: one colour block, trim and roof prop each (HlDressing, BoardPalette)
         public static bool Neon = true;         // the cyberpunk lighting (HlLook): ink-pass grade, window runs, sign spill, haze, LUT, as the blend brings them in
         public static bool Rain = false;        // ambient rain at night (HlWeather); off by default (kr0 2026-11-14), `look rain on` for it
+        public static bool Boards = true;       // propaganda and billboards (Billboards, HlDressing): paste-ups, wall, rooftop and pole boards, the plaza screen, the ad tower
+        public static bool Props = true;        // the ASSET-032 street props (StreetProps): bollards, stencil plates, vending machines, kiosks, newspaper boxes, barrels
+        public static bool BoardWords = false;  // off: boards crop the drawn lettering (text slots hold glyph blocks); on: the ASSET-042 cuts as kr0 kept them, words drawn
         public static bool LowQuality = false;  // `look quality low`: no spill lights, 4 pool lights, no LUT, no bloom, no rain (a look value, not an asset)
 
         // Raised after any switch changes, so the owners can rebuild (the dressing) or re-apply (HlLook.ApplyProfile).
@@ -41,6 +44,9 @@ namespace Hardlight.Runtime.Dressing
                 case "kinds": return Kinds;
                 case "neon": return Neon;
                 case "rain": return Rain;
+                case "boards": return Boards;
+                case "props": return Props;
+                case "boardwords": return BoardWords;
                 default: throw new ArgumentException("no look switch " + name + " (" + string.Join(" ", Names) + ")");
             }
         }
@@ -58,6 +64,9 @@ namespace Hardlight.Runtime.Dressing
                 case "kinds": Kinds = on; break;
                 case "neon": Neon = on; break;
                 case "rain": Rain = on; break;
+                case "boards": Boards = on; break;
+                case "props": Props = on; break;
+                case "boardwords": BoardWords = on; break;
             }
             Changed?.Invoke();
         }
@@ -88,12 +97,12 @@ namespace Hardlight.Runtime.Dressing
             LowQuality = low; Changed?.Invoke();
         }
 
-        // look old: night off, the rest off; look new: the defaults (night auto, the six on, rain off: `look rain on` is its own switch)
+        // look old: night off, the rest off; look new: the defaults (night auto, the eight on, rain and boardwords off: each is its own switch)
         public static void SetAll(bool on)
         {
             var mode = on ? NightMode.Auto : NightMode.Off;
-            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Rain || LowQuality;
-            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = on; Rain = false; LowQuality = false;
+            bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Rain || BoardWords || LowQuality;
+            NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = on; Rain = false; BoardWords = false; LowQuality = false;
             if (any) Changed?.Invoke();
         }
 
