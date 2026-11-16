@@ -65,6 +65,9 @@ namespace Hardlight.Runtime
 
         HlAutopilot pilot;
         float acc;
+        /// Diagnostics (perf overlay and log): solo sim ticks stepped this frame, and the frame time the sim dropped (over FrameClock.MaxFrame).
+        public int TicksThisFrame { get; private set; }
+        public float LostSeconds { get; private set; }
         readonly PilotInput[] inputs = new PilotInput[1];
         readonly List<HlEvent> drained = new List<HlEvent>();
         /// The events of the tick being handed out (the feel layer looks ahead in it: a Tandem replaces the Perfect cue of its own hit).
@@ -274,11 +277,13 @@ namespace Hardlight.Runtime
             netWasOpen = open;
             Net.SetOpen(open);
             Chase.Netsight = NetsightBlend.Step(Chase.Netsight, open, Time.unscaledDeltaTime);
+            TicksThisFrame = 0; LostSeconds = 0f;
             if (NetLive) StepFrames();
             else if (!Paused && !Held && Raid.State == RaidState.Playing)
             {
-                acc += Mathf.Min(Time.deltaTime, 0.25f) * StepRate;
-                while (acc >= FixedClock.Dt && Raid.State == RaidState.Playing) { StepOnce(); acc -= FixedClock.Dt; }
+                int n = Diag.FrameClock.Advance(ref acc, Time.deltaTime, StepRate, out float lost);   // same stepping as before (Diag/FrameClock)
+                LostSeconds = lost;
+                for (int t = 0; t < n && Raid.State == RaidState.Playing; t++) { StepOnce(); TicksThisFrame++; }
             }
             Alpha = Mathf.Clamp01(acc / FixedClock.Dt);
             // spectate (G): while my mech is down the camera follows my living partner and swings round behind their aim, as the

@@ -39,7 +39,7 @@ namespace Hardlight.Runtime
         public static bool BeaconOn(Raid r) => r != null && r.State == RaidState.Playing && r.Phase != ExtractPhase.Waves;
 
         /// The floor ring's fill: the charge while it runs, full at the prompt, empty before.
-        public static float RingFill(Raid r) => r == null ? 0f : r.Phase == ExtractPhase.Charge ? Mathf.Clamp01(r.Charge) : r.Phase >= ExtractPhase.Choose ? 1f : 0f;
+        public static float RingFill(Raid r) => r == null ? 0f : r.Charging ? Mathf.Clamp01(r.Charge) : r.Phase >= ExtractPhase.Choose ? 1f : 0f;
 
         /// The beacon's width at a distance from the camera: thicker far away so it stays a few pixels wide.
         public static float WidthAt(float metres) => BeaconWidth + Mathf.Max(0f, metres) * BeaconWiden;
@@ -49,12 +49,12 @@ namespace Hardlight.Runtime
         public static Color BeaconColour(Raid r) => r != null && r.Phase >= ExtractPhase.Choose ? ReadyColour : Hardlight.InkKit.Ink.Cyan;
 
         /// The charge is paused: it runs and nobody living stands in the zone.
-        public static bool ChargePaused(Raid r) => r != null && r.Phase == ExtractPhase.Charge && r.InsideCount() == 0;
+        public static bool ChargePaused(Raid r) => r != null && r.Charging && !r.ChargedHold && r.InsideCount() == 0;
 
         /// The wall is brighter while the local pilot is outside it and the zone wants them in (the approach and the charge).
         public static float WallStrength(Raid r, Mech local)
         {
-            bool wants = r != null && (r.Phase == ExtractPhase.Approach || r.Phase == ExtractPhase.Charge);
+            bool wants = r != null && (r.Phase == ExtractPhase.Approach || r.Charging);
             return wants && local != null && !local.Dead && !r.InZone(local) ? WallOutside : WallInside;
         }
 
