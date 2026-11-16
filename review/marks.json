@@ -2593,7 +2593,8 @@
       "submission": "sub-20261116031348-610",
       "rev": "6cd77c86",
       "at": "2026-11-16T02:56:24.770Z",
-      "done": false
+      "done": true,
+      "done_note": "Run r6: fixed frame (no zoom), people animated by body part, edges filled and moving; garage lower-left shaded for the logo."
     },
     "art-asset-055": {
       "mark": "fix",

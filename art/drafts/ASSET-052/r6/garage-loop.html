@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASSET-052 r6 garage loop (draft, not canon)</title>
+<style>
+  html, body { margin: 0; background: #0e1118; color: #f4ecdc; font: 14px/1.4 system-ui, sans-serif; }
+  #wrap { max-width: 1920px; margin: 0 auto; }
+  canvas { display: block; width: 100%; height: auto; }
+  p { margin: 8px 12px; opacity: .75; }
+  body.capture p { display: none; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="1920" height="1080"></canvas></div>
+<p>Draft for kr0's review (ASSET-052 r6, kr0's fix on r5: "The diorama scene shouldn't zoom. Just have characters animated inside it ... What about the edges"). Fixed frame, no camera move. The r6 plate (the r5 people-free garage with the cream paper margin painted out: night street front, sky with buildings, cables and a hanging blank sign, an alley with a fire escape) and Spooky J, Dz33 and Dao Mandela puppet-warped by part. Same 24 s event timeline as r5. Not canon.</p>
+<script src="puppet.js"></script>
+<script>
+// Pure function of t (seconds), period T = 24: seamless loop, deterministic capture. Fixed frame: no zoom, no dolly.
+// Timeline (s), as r5: 0.8-3.6 weld | 4.2-4.9 weld | 2-5 car lights | 5.5 pink sign stutters | 6-9 Dao sorts parts
+//   8-13 Dz33 raises the hologram | 10.5-14.5 long weld (Dz33 glances up at it 11.2-13) | 13.2 lightning (Dao looks round at the street 13.3-14.9)
+//   15-19 Dao again | 16.5-22 heavier rain | 17 cyan strip dies | 18-21 second car | 19.6-21 weld | 22.4 sign stutter
+// New in r6 (edges): hanging pink sign swings and drops out at 3.9 s | gutter drips off the eave, fire escape drips | the alley AC fan turns
+//   a window in the block above goes dark at 7 s, another lights at 15 s | a courier drone crosses the sky strip 16-20.5 s | grate steam | rain on the pavement
+const { T, TAU, mod, clamp, sm, win, rnd, drips, steam, splashes } = Loop;
+const W = 1920, H = 1080, SW = 2752, SH = 1536, K = H / SH;
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const POS = { spooky: [1460, 345], dz33: [1615, 935], dao: [2314, 898], parts: [2279, 1087] };
+const SHUTTER = [300, 530, 910, 1090];
+const SIGNS = { pink: [310, 550, 500, 660], pinkV: [530, 540, 590, 660], cyan: [630, 590, 830, 670] };
+const STRIPS = [[1060, 380, 1290, 'p'], [2020, 384, 2200, 'c'], [2456, 370, 2630, 'c']];
+const FANS = [[1124, 470, 46], [1566, 484, 46], [2686, 676, 52]];
+const EYE = [1800, 424], SPARK = [1642, 440], TABLE = [1880, 1164, 190, 44], LAMP = [2344, 1010];
+const PUDDLES = [[420, 960], [560, 1010], [700, 975], [780, 1050], [480, 1060]];
+const STREET_PUDDLES = [[440, 1372, 90], [1520, 1468, 120], [2020, 1522, 70]];
+const HANG = { crop: [470, 96, 770, 410], pivot: [612, 128], quad: [[514, 250], [720, 244], [722, 360], [516, 364]] };
+const WINDOWS = [[1150, 62, 26, 34, 'off', 7, 15.2], [1665, 4, 22, 32, 'on', 15, 22.5], [1494, 46, 20, 30, 'flick', 0, 24]];
+const img = {}, pup = {};
+function load(k, src) { return new Promise((r, j) => { const im = new Image(); im.onload = () => { img[k] = im; r(); }; im.onerror = () => j(src); im.src = src; }); }
+function glow(x, y, r, col, a) {
+  if (a <= 0.003) return;
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+}
+const WELDS = [[0.8, 3.6], [4.2, 4.9], [10.5, 14.5], [19.6, 21.0]];
+const welding = t => Math.max(...WELDS.map(([a, b]) => win(t, a, b, 0.35, 0.3)));
+const arcOn = t => WELDS.some(([a, b]) => mod(t) > a + 0.3 && mod(t) < b - 0.1);
+const holo = t => 0.25 + 0.75 * win(t, 8, 13, 1.2, 1.5);
+const dao = t => Math.max(win(t, 6, 9, 0.6, 0.6), win(t, 15, 19, 0.6, 0.8));
+const storm = t => 0.4 + 0.6 * win(t, 16.5, 22, 1.5, 2);
+function lightning(t) { t = mod(t); const f = (c, w) => Math.exp(-((t - c) ** 2) / (2 * w * w)); return Math.min(1, f(13.2, 0.04) + 0.7 * f(13.42, 0.05) + 0.2 * f(13.7, 0.12)); }
+const flick = (t, c, w) => mod(t) > c && mod(t) < c + w;
+
+const RIG = {
+  spooky: [
+    { name: 'torso', a: [85, 150], b: [85, 210], r: 40, f: 25, pivot: [90, 262] },
+    { name: 'head',  a: [122, 66], r: 34, f: 16, pivot: [112, 100] },
+    { name: 'arms',  a: [105, 128], b: [152, 140], r: 20, f: 12, pivot: [95, 118] },   // both forearms and the torch
+    { name: 'hose',  a: [122, 178], b: [112, 300], r: 7, f: 9 },
+  ],
+  dz33: [
+    { name: 'torso',    a: [85, 140], b: [80, 185], r: 45, f: 25, pivot: [80, 262] },
+    { name: 'head',     a: [102, 58], r: 36, f: 18, pivot: [98, 98] },
+    { name: 'armFar',   a: [140, 160], b: [186, 196], r: 18, f: 10, pivot: [122, 128] },
+    { name: 'handNear', a: [100, 212], r: 15, f: 10, pivot: [75, 130] },
+  ],
+  dao: [
+    { name: 'torso', a: [130, 150], b: [130, 230], r: 55, f: 30, pivot: [130, 340] },
+    { name: 'head',  a: [113, 50], r: 38, f: 18, pivot: [112, 95] },
+    { name: 'arms',  a: [92, 140], b: [35, 190], r: 24, f: 14, pivot: [102, 122] },
+  ],
+  hang: [ { name: 'sign', a: [612, 150], b: [615, 300], r: 118, f: 22, pivot: HANG.pivot } ],
+};
+function poseSpooky(t) {
+  const wd = welding(t), trace = Math.sin(TAU * t * 0.6);
+  return {
+    torso: { sy: 1 + 0.007 * Math.sin(TAU * t / 4), rot: 0.012 * wd - 0.01 * (1 - wd) },
+    arms:  { rot: 0.035 * trace * wd + 0.11 * (1 - wd), dy: -1 * wd },                 // torch traces the seam; drops to his side between bursts
+    head:  { rot: 0.03 * wd - 0.06 * (1 - wd), dy: -2 * (1 - wd), dx: -1 * (1 - wd) },  // lifts the head and looks the joint over between bursts
+    hose:  { wx: 2.2 * (0.4 + wd), wl: 160, wp: t * 0.5 },
+  };
+}
+function poseDz(t) {
+  const hl = win(t, 8, 13, 1.2, 1.5), up = win(t, 11.2, 13.0, 0.5, 0.6), tap = Math.max(0, Math.sin(TAU * t * 2.5)) ** 4;
+  return {
+    torso:    { sy: 1 + 0.008 * Math.sin(TAU * t / 4), rot: -0.012 * hl },
+    head:     { rot: 0.025 * hl * (1 - up) - 0.075 * up, dy: -2.5 * up, dx: 1 * up },
+    armFar:   { rot: -0.09 * hl + 0.03 * hl * Math.sin(TAU * t / 1.5) },                // lifts and swipes the map up
+    handNear: { dy: -2.4 * tap * (1 - up) },
+  };
+}
+function poseDao(t) {
+  const dl = dao(t), look = win(t, 13.3, 14.9, 0.25, 0.6);
+  return {
+    torso: { rot: -0.016 * dl + 0.01 * look, sy: 1 + 0.006 * Math.sin(TAU * t / 3) },
+    arms:  { rot: 0.05 * dl * Math.sin(TAU * t * 0.8), dx: -3 * dl, dy: 1.5 * dl * Math.cos(TAU * t * 0.8) },
+    head:  { rot: -0.05 * dl + 0.07 * look, dx: 3 * look, dy: -1 * look },             // looks down at the parts; turns to the street after the lightning
+  };
+}
+const poseHang = t => ({ sign: { rot: (0.010 + 0.012 * storm(t)) * Math.sin(TAU * t / 3) + 0.004 * Math.sin(TAU * t / 1.2 + 2) } });
+
+const DRIPS = [
+  ...[400, 820, 1250, 2050, 2600].map((x, i) => ({ x, y: 140 - x * 0.012, per: [4, 6, 3, 4, 6][i], ph: rnd(i + 3), fall: 1250 - (i === 4 ? 150 : 0) })),
+  ...[2412, 2470, 2550, 2620].map((x, i) => ({ x, y: 532, per: [3, 2, 4, 3][i], ph: rnd(i + 13), fall: 180 })),
+  ...[2560, 2650, 2730].map((x, i) => ({ x, y: 1252, per: [2, 3, 4][i], ph: rnd(i + 23), fall: 200 })),
+  ...[560, 650, 700].map((x, i) => ({ x, y: 368, per: [3, 4, 6][i], ph: rnd(i + 33), fall: 950 })),
+];
+const rainOut = [];
+for (let i = 0; i < 220; i++) { const near = i % 3 === 0; rainOut.push({ x: SHUTTER[0] + rnd(i) * (SHUTTER[2] - SHUTTER[0] + 80), y0: rnd(i + 99) * 600, laps: near ? 40 : 28, len: near ? 34 : 18, w: near ? 2.2 : 1.3, a: near ? 0.5 : 0.3, k: rnd(i + 555) }); }
+const rainFront = [];   // rain in front of the shop, in screen space, lighter
+for (let i = 0; i < 340; i++) { const near = i % 4 === 0; rainFront.push({ x: rnd(i + 7000) * (W + 200) - 100, y0: rnd(i + 7999) * H, laps: near ? 60 : 40, len: near ? 28 : 14, w: near ? 1.6 : 0.9, a: near ? 0.30 : 0.18, k: rnd(i + 8888) }); }
+const motes = [];
+for (let i = 0; i < 40; i++) motes.push({ x: rnd(i + 7) * 600 - 300, y: rnd(i + 17) * 260, ph: rnd(i + 27), r: 2 + 3 * rnd(i + 37) });
+
+function drawCourier(t) {
+  const e = win(t, 16, 20.5, 0.2, 0.2); if (!e) return;
+  const q = (mod(t) - 16) / 4.5, x = 2700 - q * 1900, y = 52 + 18 * Math.sin(TAU * q * 1.5);
+  g.save(); g.translate(x, y); g.rotate(0.06); g.scale(0.8, 0.8);
+  g.fillStyle = '#4a5068'; g.strokeStyle = '#10121c'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(-40, -6); g.lineTo(40, -6); g.stroke();
+  const spin = mod(t, 0.12) < 0.06 ? 1 : 0.55;
+  [-40, 40].forEach(px => { g.beginPath(); g.ellipse(px, -10, 17 * spin, 3, 0, 0, TAU); g.fill(); g.stroke(); });
+  g.beginPath(); g.moveTo(-20, -4); g.lineTo(20, -4); g.lineTo(14, 10); g.lineTo(-14, 10); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#2c3044'; g.fillRect(-9, 10, 18, 14); g.strokeRect(-9, 10, 18, 14);
+  g.restore();
+  const blink = mod(t, 0.6) < 0.12;
+  g.globalCompositeOperation = 'screen'; glow(x - 26, y, blink ? 22 : 8, 'rgba(244,236,220,A)', blink ? 0.9 : 0.4); g.globalCompositeOperation = 'source-over';
+}
+
+function renderAt(t) {
+  t = mod(t); const u = t / T;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  g.fillStyle = '#0e1118'; g.fillRect(0, 0, W, H);
+  // fixed frame (kr0, r5 fix): plate fills the height, centred; nothing zooms or drifts
+  g.setTransform(K, 0, 0, K, (W - SW * K) / 2, 0);
+  g.drawImage(img.plate, 0, 0);
+  const lt = lightning(t), st = storm(t);
+  // the hanging pink sign swings on its wires
+  const pH = poseHang(t);
+  pup.hang.draw(g, pH, HANG.crop[0], HANG.crop[1]);
+  const hf = (x, y) => { const r = pup.hang.follow('sign', pH, x - HANG.crop[0], y - HANG.crop[1]); return [r[0] + HANG.crop[0], r[1] + HANG.crop[1]]; };
+  // windows in the block above
+  WINDOWS.forEach(([x, y, w, h, kind, a, b], i) => {
+    let on = kind === 'off' ? 1 - win(t, a, b, 0.05, 0.05) : kind === 'on' ? win(t, a, b, 0.05, 0.08) : (flick(t, 4.2, 0.12) || flick(t, 4.45, 0.08) || flick(t, 18.8, 0.3) ? 0 : 1);
+    if (kind !== 'on') { if (on < 1) { g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgba(40,42,70,${0.85 * (1 - on)})`; g.fillRect(x, y, w, h); } }
+    else if (on > 0) { g.globalCompositeOperation = 'screen'; g.fillStyle = `rgba(255,226,170,${0.35 * on})`; g.fillRect(x, y, w, h); glow(x + w / 2, y + h / 2, 40, 'rgba(255,220,170,A)', 0.12 * on); }
+  });
+  g.globalCompositeOperation = 'source-over';
+  drawCourier(t);
+
+  // the street outside the shutter (clipped): signs, car lights, lightning, rain, ripples
+  g.save(); g.beginPath(); g.rect(SHUTTER[0], SHUTTER[1], SHUTTER[2] - SHUTTER[0], SHUTTER[3] - SHUTTER[1]); g.clip();
+  g.globalCompositeOperation = 'screen';
+  const pinkOff = flick(t, 5.5, 0.07) || flick(t, 5.65, 0.05) || flick(t, 22.4, 0.2);
+  const [p0, p1, p2, p3] = SIGNS.pink, [c0, c1, c2, c3] = SIGNS.cyan, [v0, v1, v2, v3] = SIGNS.pinkV;
+  if (pinkOff) { g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(60,50,90,0.75)'; g.fillRect(p0, p1, p2 - p0, p3 - p1); g.globalCompositeOperation = 'screen'; }
+  else glow((p0 + p2) / 2, (p1 + p3) / 2, 160, 'rgba(255,79,154,A)', 0.12 + 0.05 * Math.sin(TAU * t * 1.3));
+  glow((c0 + c2) / 2, (c1 + c3) / 2, 150, 'rgba(56,225,255,A)', 0.12 + 0.04 * Math.sin(TAU * t * 0.9 + 1));
+  if (mod(t, 4) < 2) { g.fillStyle = 'rgba(255,79,154,0.18)'; g.fillRect(v0, v1 + (v3 - v1) * (mod(t, 2) < 1 ? 0 : 0.5), v2 - v0, (v3 - v1) / 2); }
+  for (const [a, b, dir, col] of [[2, 5, 1, '244,236,220'], [18, 21, -1, '255,180,210']]) {
+    const e = win(t, a, b, 0.5, 0.5); if (!e) continue;
+    const q = (mod(t) - a) / (b - a), x = dir > 0 ? SHUTTER[0] - 150 + q * 900 : SHUTTER[2] + 150 - q * 900;
+    glow(x, 980, 220, `rgba(${col},A)`, 0.35 * e); glow(x, 1060, 120, `rgba(${col},A)`, 0.3 * e);
+  }
+  if (lt > 0.01) { g.fillStyle = `rgba(215,220,255,${0.7 * lt})`; g.fillRect(SHUTTER[0], SHUTTER[1], SHUTTER[2] - SHUTTER[0], SHUTTER[3] - SHUTTER[1]); }
+  g.globalCompositeOperation = 'source-over';
+  rainOut.forEach(d => { const show = clamp((st - d.k) * 6); if (show <= 0) return;
+    const span = SHUTTER[3] - SHUTTER[1] + 80, y = SHUTTER[1] - 40 + ((d.y0 + u * d.laps * span) % span), x = d.x - (y - SHUTTER[1]) * 0.12 * (0.5 + st);
+    g.strokeStyle = `rgba(215,222,245,${d.a * show})`; g.lineWidth = d.w; g.beginPath(); g.moveTo(x, y); g.lineTo(x - d.len * 0.12, y + d.len); g.stroke(); });
+  PUDDLES.forEach(([x, y], i) => { for (let j = 0; j < 3; j++) { const per = [1.5, 2, 3][j], q = mod(t + rnd(i + j * 9) * 3, per) / per;
+    g.strokeStyle = `rgba(220,225,255,${0.4 * (1 - q) * (0.4 + st)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x + j * 26, y + j * 6, 5 + 30 * q, 2 + 8 * q, 0, 0, TAU); g.stroke(); } });
+  g.restore();
+  if (lt > 0.01) { g.globalCompositeOperation = 'screen'; glow(800, 1150, 600, 'rgba(190,200,255,A)', 0.35 * lt); glow(1300, 1460, 900, 'rgba(190,200,255,A)', 0.22 * lt); glow(1300, 40, 900, 'rgba(200,205,255,A)', 0.3 * lt); }
+
+  // the hanging sign: hum, glow on the wall and pavement; drops out at 3.9 s
+  const hangOff = flick(t, 3.9, 0.08) || flick(t, 4.05, 0.05) || flick(t, 4.15, 0.35);
+  const hq = HANG.quad.map(([x, y]) => hf(x, y)), hc = hf(618, 304);
+  if (hangOff) { g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(50,40,70,0.8)'; g.beginPath(); hq.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); }
+  else { g.globalCompositeOperation = 'screen'; glow(hc[0], hc[1], 200, 'rgba(255,79,154,A)', 0.14 + 0.05 * Math.sin(TAU * t * 2.1)); }
+
+  // neon strips, fans (two in the bay, the AC unit in the alley), the Breaker's lens
+  g.globalCompositeOperation = 'screen';
+  STRIPS.forEach(([x0, y, x1, c], i) => {
+    const dead = i === 1 && (flick(t, 17, 0.9) && mod(t, 0.16) < 0.1 || flick(t, 17.9, 0.5));
+    if (dead) { g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(50,50,80,0.8)'; g.fillRect(x0, y - 9, x1 - x0, 18); g.globalCompositeOperation = 'screen'; return; }
+    const a = 0.16 + 0.06 * Math.sin(TAU * (t * 0.7 + i * 0.3));
+    g.fillStyle = c === 'p' ? `rgba(255,79,154,${a})` : `rgba(56,225,255,${a})`; g.fillRect(x0 - 30, y - 30, x1 - x0 + 60, 60);
+  });
+  g.globalCompositeOperation = 'multiply';
+  FANS.forEach(([x, y, r], i) => { const a0 = TAU * t * [0.5, 0.75, 1][i];
+    for (let b = 0; b < 3; b++) { g.fillStyle = 'rgba(70,70,100,0.35)'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, a0 + b * TAU / 3, a0 + b * TAU / 3 + 0.6); g.closePath(); g.fill(); } });
+  g.globalCompositeOperation = 'screen';
+  glow(EYE[0], EYE[1], 60, 'rgba(255,79,154,A)', 0.35 + 0.2 * Math.sin(TAU * t / 4) + 0.2 * welding(t));
+  g.globalCompositeOperation = 'source-over';
+
+  // the crew, by part
+  const pS = poseSpooky(t), pD = poseDz(t), pA = poseDao(t);
+  pup.spooky.draw(g, pS, POS.spooky[0], POS.spooky[1]);
+  pup.dz33.draw(g, pD, POS.dz33[0], POS.dz33[1]);
+  g.drawImage(img.parts, POS.parts[0], POS.parts[1]);
+  pup.dao.draw(g, pA, POS.dao[0], POS.dao[1]);
+
+  g.globalCompositeOperation = 'screen';
+  const lampOn = !(flick(t, 9.6, 0.06) || flick(t, 9.75, 0.04));
+  glow(LAMP[0], LAMP[1], 240, 'rgba(255,214,170,A)', lampOn ? 0.22 + 0.03 * Math.sin(TAU * t * 2) : 0.05);
+  motes.forEach(m => { const q = mod(t / 12 + m.ph, 1); glow(LAMP[0] - 40 + m.x * 0.6 + 20 * Math.sin(TAU * (q + m.ph)), LAMP[1] + 260 - q * 320 + m.y * 0.2, m.r, 'rgba(255,230,200,A)', 0.5 * Math.sin(Math.PI * q) * (lampOn ? 1 : 0.2)); });
+
+  const hl = holo(t), [tx, ty, rx, ry] = TABLE;
+  glow(tx, ty, 260, 'rgba(56,225,255,A)', 0.2 + 0.25 * hl);
+  g.lineWidth = 3;
+  for (let j = 0; j < 4; j++) { const q = mod(t * 0.4 + j / 4, 1);
+    g.strokeStyle = `rgba(56,225,255,${(0.2 + 0.5 * hl) * (1 - q)})`; g.beginPath(); g.ellipse(tx, ty, rx * (0.2 + 0.8 * q), ry * (0.2 + 0.8 * q), 0, 0, TAU); g.stroke(); }
+  const rise = 12 + 30 * hl;
+  for (let j = 0; j < 14; j++) {
+    const a = rnd(j + 40) * TAU, rr = 0.25 + 0.6 * rnd(j + 60), bx = tx + Math.cos(a) * rx * rr - 10, by = ty + Math.sin(a) * ry * rr - 6;
+    const bh = (10 + 50 * rnd(j + 3)) * (0.3 + 0.7 * hl) * (1 + 0.08 * Math.sin(TAU * (t / 3 + rnd(j)))), bw = 16 + 8 * rnd(j + 9);
+    g.fillStyle = `rgba(56,225,255,${0.10 + 0.2 * hl})`; g.strokeStyle = `rgba(56,225,255,${0.25 + 0.45 * hl})`; g.lineWidth = 2;
+    g.fillRect(bx, by - bh, bw, bh); g.strokeRect(bx, by - bh, bw, bh);
+  }
+  const ping = mod(t, 3) / 3; g.strokeStyle = `rgba(255,79,154,${0.7 * (1 - ping) * hl})`; g.lineWidth = 3;
+  g.beginPath(); g.ellipse(tx + 60, ty - rise * 0.6, 10 + 60 * ping, 4 + 20 * ping, 0, 0, TAU); g.stroke();
+
+  // welding: the arc point rides on Spooky J's torch arm
+  const sp = pup.spooky.follow('arms', pS, SPARK[0] - POS.spooky[0], SPARK[1] - POS.spooky[1]), SX = POS.spooky[0] + sp[0], SY = POS.spooky[1] + sp[1];
+  if (arcOn(t)) { const fl = 0.75 + 0.25 * rnd(Math.floor(t * 30));
+    glow(SX, SY, 80, 'rgba(160,240,255,A)', 0.95 * fl); glow(SX, SY, 18, 'rgba(255,255,255,A)', fl); glow(SX + 60, SY, 260, 'rgba(120,220,255,A)', 0.18 * fl); }
+  for (let n = 0; n < 60; n++) {
+    const birth = Math.floor(t * 40) / 40 - n / 40, age = t - birth; if (age > 0.7 || !arcOn(birth)) continue;
+    const id = Math.round(birth * 40), s = age / 0.7, ang = -Math.PI * (0.05 + 0.6 * rnd(id)) + 0.3, v = 200 + 260 * rnd(id + 7);
+    glow(SX + Math.cos(ang) * v * age, SY + Math.sin(ang) * v * age + 1000 * age * age, 10 * (1 - s) + 4, 'rgba(220,252,255,A)', 1 - s * s);
+  }
+  g.globalCompositeOperation = 'source-over';
+
+  // edges: grate steam (faint, the calm corner stays dark), pavement puddles and splashes, drips
+  steam(g, 880, 1392, t, { n: 12, life: 6, drift: -50, rise: 170, size: 30, col: '120,118,160', a: 0.10 });
+  STREET_PUDDLES.forEach(([x, y, w], i) => { for (let j = 0; j < 3; j++) { const per = [1.5, 2, 3][j], q = mod(t + rnd(i * 4 + j) * 3, per) / per;
+    g.strokeStyle = `rgba(220,225,255,${0.35 * (1 - q) * (0.5 + st)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x + (j - 1) * w * 0.4, y + (j % 2) * 8, 5 + 26 * q, 2 + 6 * q, 0, 0, TAU); g.stroke(); } });
+  splashes(g, [120, 1360, 2700, 1530], t, 40, 0.45 + 0.4 * st, 0.4);
+  drips(g, DRIPS, t, 0.85);
+
+  // rain in front of the shop (screen space), lighter than the street; lightning brightens it
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  rainFront.forEach(d => { const show = clamp((st * 0.9 - d.k) * 6); if (show <= 0) return;
+    const y = ((d.y0 + u * d.laps * (H + 60)) % (H + 60)) - 30, x = d.x - (y / H) * 30;
+    g.strokeStyle = `rgba(201,210,234,${d.a * show * (1 + lt)})`; g.lineWidth = d.w; g.beginPath(); g.moveTo(x, y); g.lineTo(x - d.len * 0.15, y + d.len); g.stroke(); });
+  g.globalCompositeOperation = 'source-over';
+}
+window.renderAt = renderAt; window.LOOP = T;
+const L5 = '../r5/garage/';
+window.ready = Promise.all([load('plate', 'ASSET-052-r6-b-garage-plate.jpeg'), load('spooky', L5 + 'ASSET-052-r5-b-layer-spooky-j.png'), load('dz33', L5 + 'ASSET-052-r5-b-layer-dz33.png'),
+  load('dao', 'layers/ASSET-052-r6-b-layer-dao.png'), load('parts', 'layers/ASSET-052-r6-b-layer-counter-parts.png')]).then(() => {
+  pup.spooky = Puppet(img.spooky, RIG.spooky, { cell: 4 });
+  pup.dz33 = Puppet(img.dz33, RIG.dz33, { cell: 4 });
+  pup.dao = Puppet(img.dao, RIG.dao, { cell: 4 });
+  const c = HANG.crop;
+  pup.hang = Puppet({ img: img.plate, crop: c }, RIG.hang.map(b => ({ ...b, a: [b.a[0] - c[0], b.a[1] - c[1]], b: [b.b[0] - c[0], b.b[1] - c[1]], pivot: [b.pivot[0] - c[0], b.pivot[1] - c[1]] })), { cell: 6, edgeFade: 22 });
+  if (location.hash === '#capture') { document.body.classList.add('capture'); return; }
+  const t0 = performance.now(); (function loop(now) { renderAt((now - t0) / 1000); requestAnimationFrame(loop); })(t0);
+});
+</script>
+</body>
+</html>
