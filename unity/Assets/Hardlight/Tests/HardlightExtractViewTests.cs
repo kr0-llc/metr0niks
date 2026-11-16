@@ -108,7 +108,7 @@ namespace Hardlight.Tests
             Assert.AreEqual("DROP THE JUGGERNAUT", ExtractHud.Strip(r, r.Mechs[0]));
             Assert.AreEqual("THEN HOLD THE ZONE", ExtractHud.Sub(r, r.Mechs[0]));
             Assert.IsTrue(ExtractHud.OnTop(r), "the beat takes the top line so the boss bar keeps its home");
-            Assert.AreEqual("DROP THE JUGGERNAUT · THEN HOLD THE ZONE", HudText.TopLine(r, HudText.Left(r)));
+            Assert.AreEqual("DROP THE JUGGERNAUT", HudText.TopLine(r, HudText.Left(r)), "the beat alone on the top line (review S2 M1)");
         }
 
         [Test]

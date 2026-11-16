@@ -345,12 +345,14 @@ namespace Hardlight.Tests
         // hand, Trace, shoulder and Netsight cards are gone).
         static IEnumerable<(string name, HlHud.HudUp up)> Layouts(Vector2 canvas)
         {
-            var street = new HlHud.HudUp { Vitals = true, Scrap = true };
+            var street = new HlHud.HudUp { Vitals = true, Scrap = true };   // review S2 S1: comms, effect rows and the partner card in the layouts below
             yield return ("street", street);
             var tip = street; tip.Tip = true; tip.TipAt = new Vector2(0f, -170f - TipCard.Height * 0.5f); yield return ("tip card", tip);
             var tipHigh = street; tipHigh.Tip = true; tipHigh.TipAt = new Vector2(0f, 90f + TipCard.Height * 0.5f + 60f); yield return ("tip card above", tipHigh);
             var ext = street; ext.Extract = true; yield return ("extraction strip", ext);
-            var all = street; all.Tip = true; all.TipAt = tip.TipAt; all.Extract = true; yield return ("all", all);
+            var talk = street; talk.Comms = true; talk.Effects = EffectChips.Capacity; yield return ("comms and effects", talk);
+            var coop = street; coop.Partner = true; yield return ("co-op partner card", coop);
+            var all = street; all.Tip = true; all.Comms = true; all.Effects = EffectChips.Capacity; all.Partner = true; all.TipAt = tip.TipAt; all.Extract = true; yield return ("all", all);
         }
 
         static readonly Vector2[] Canvases = { new Vector2(1920f, 1080f), new Vector2(1920f, 1200f), new Vector2(2520f, 1080f) };   // 16:9, 16:10, 21:9 (CanvasScaler Expand)
@@ -562,9 +564,11 @@ namespace Hardlight.Tests
                 Assert.AreEqual("JUGGERNAUT", rig.Hud.BossLabel);
                 Assert.IsTrue(ReadsStateRed(rig.Hud.BossFillColour), "fill " + rig.Hud.BossFillColour);
                 b.Weak = 2f; rig.Tick();
-                Assert.IsTrue(HlPalette.IsGovernmentRed(rig.Hud.BossFillColour), "a hotter red while the window is open, never white or pink: " + rig.Hud.BossFillColour);
+                Assert.IsTrue(ReadsStateRed(rig.Hud.BossFillColour), "a hotter red while the window is open, never white or pink: " + rig.Hud.BossFillColour);
                 Assert.AreEqual("WEAK POINT!", rig.Hud.BossWeakText);
-                Assert.IsTrue(HlPalette.IsGovernmentRed(BossBanner.Fill(1f)) && HlPalette.IsGovernmentRed(BossBanner.Fill(0f)));
+                foreach (float k in new[] { 0f, 0.5f, 1f }) Assert.IsTrue(ReadsStateRed(BossBanner.Fill(k)), "fill at blink " + k + ": " + BossBanner.Fill(k));
+                Assert.IsFalse(ReadsStateRed(Ink.Pink), "self-test: the crew pink fails the State red check");
+                Assert.IsFalse(ReadsStateRed(Color.Lerp(HlPalette.GovRed, Color.white, 0.35f)), "self-test: the old white-hot blink (salmon) fails it too");
             }
         }
 
@@ -607,14 +611,23 @@ namespace Hardlight.Tests
             }
         }
 
+        // Review S2 M4: a live HUD in the boss phase puts the beat on the top line, keeps the Uplink card down, and the bar stays home.
         [Test]
         public void WithTheBossUp_TheBeatTakesTheTopLine_SoTheBarKeepsItsHome()
         {
-            var canvas = new Vector2(1920f, 1080f); var busy = new List<Rect>();
-            HlHud.BusyFor(canvas, new HlHud.HudUp { Vitals = true, Scrap = true, Extract = false }, busy);
-            Assert.AreEqual(BossBarPlace.TopY(canvas), BossBarPlace.Choose(BossBarPlace.TopY(canvas), new Rect(), canvas, busy), "home is free with the strip down");
-            HlHud.BusyFor(canvas, new HlHud.HudUp { Vitals = true, Scrap = true }, busy);
-            foreach (var r in busy) Assert.IsFalse(r.Overlaps(BossBarPlace.BarAt(BossBarPlace.TopY(canvas), canvas)), "the vitals and scrap clear the bar's home " + r);
+            using (var rig = new BossRig())
+            {
+                var m = rig.Raid.Mechs[0];
+                rig.Raid.Phase = ExtractPhase.Boss;
+                var b = rig.Boss(900); b.Z = m.Z - 80f;   // behind the lens: no head-to-core column on screen
+                rig.Tick(); rig.Tick();
+                Assert.IsTrue(rig.Hud.StripOnTop, "the beat is on the top line");
+                Assert.IsFalse(rig.Hud.transform.Find("Combat/Extract").gameObject.activeSelf, "the Uplink card stays down");
+                Assert.AreEqual("DROP THE JUGGERNAUT", rig.Hud.WaveText);
+                var canvas = ((RectTransform)rig.Hud.transform).rect.size;
+                if (canvas.x < 1900f || canvas.y < 1000f) Assert.Inconclusive("the batch screen gave the HUD canvas " + canvas + ": too small to lay out the bar");
+                Assert.AreEqual(BossBarPlace.TopY(canvas), rig.Hud.BossBarRect.y, 0.01f, "the bar is home under it");
+            }
         }
     }
 }

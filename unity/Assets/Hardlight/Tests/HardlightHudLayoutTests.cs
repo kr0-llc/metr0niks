@@ -132,20 +132,25 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ArmourAndHeat_DifferByColour_AndHeatWarmsTowardPinkNearTheLock()
+        public void ArmourAndHeat_DifferByColour_AtEveryHeat_AndHeatWarmsTowardOrangeNearTheLock()
         {
             using (var rig = new Rig())
             {
-                var m = rig.Raid.Mechs[0]; m.Heat = 10f; rig.Tick();
-                Assert.AreNotEqual(rig.Hud.ArmourColour, rig.Hud.HeatColour, "armour pink, heat ink");
+                var m = rig.Raid.Mechs[0];
+                foreach (float h in new[] { 10f, 95f }) { m.Heat = h; rig.Tick(); AssertDistinct(rig.Hud.ArmourColour, rig.Hud.HeatColour, "heat " + h); }
+                m.Heat = 100f; m.Over = 2f; rig.Tick(); AssertDistinct(rig.Hud.ArmourColour, rig.Hud.HeatColour, "locked");
             }
             var cool = HudText.HeatColour(0.1f, false); var hot = HudText.HeatColour(0.95f, false);
             Assert.AreEqual(HudText.HeatCool, cool);
-            Assert.Greater(hot.r, cool.r + 0.3f, "near the lock it is nearly pink");
-            Assert.AreEqual(Hardlight.InkKit.Ink.Pink, HudText.HeatColour(1f, true), "locked: pink");
+            Assert.Greater(hot.r, cool.r + 0.3f, "near the lock it is nearly orange");
+            Assert.AreEqual(Hardlight.InkKit.Ink.Orange, HudText.HeatColour(1f, true), "locked: orange");
             Assert.AreEqual("LOCKED 2.5 s", HudText.HeatLabel(2.5f, false)); Assert.AreEqual("HEAT x1.5", HudText.HeatLabel(0f, true)); Assert.AreEqual("HEAT", HudText.HeatLabel(0f, false));
             Assert.AreSame(HudText.HeatLabel(1.23f, false), HudText.HeatLabel(1.21f, false), "built once per tenth");
         }
+
+        // Distinct enough to read apart at a glance: the channels differ by at least 0.25 in sum (pink #ff4f9a vs orange differs in green and blue).
+        static void AssertDistinct(Color a, Color b, string what) =>
+            Assert.Greater(Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b), 0.25f, what + ": armour " + a + " vs heat " + b);
 
         // ---- the bottom cleared, the top-left stack
 
@@ -197,18 +202,48 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void InCoop_ThePartnerCard_SitsRightOfTheVitals_ClearOfTheTopLine()
+        public void InCoop_ThePartnerCard_SitsRightOfTheVitals()
         {
             Assert.GreaterOrEqual(PartnerCard.At.x, HlHud.VitalsX + HlHud.VitalsW, "right of the panel");
             Assert.AreEqual(-HlHud.VitalsTop, PartnerCard.At.y, "level with it");
-            var go = new GameObject("wave width", typeof(RectTransform), typeof(Text));
+        }
+
+        // Review S2 M1: every string the top line can carry, measured in its font, clears the vitals in solo and the partner card in co-op.
+        [Test]
+        public void EveryTopLine_ClearsTheVitalsInSolo_AndThePartnerCardInCoop()
+        {
+            var lines = new List<string> { "GET READY", "WAVE 4/4 · 99 LEFT", "WAVE 4/4 · 199 LEFT" };
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1); r.Phase = ExtractPhase.Boss;
+            lines.Add(HudText.TopLine(r, 0));                                   // no boss up yet: the Juggernaut is on its way
+            r.ChargeBossId = 77; lines.Add(HudText.TopLine(r, 0));              // the Elite alone
+            CollectionAssert.Contains(lines, ExtractHud.DropBoss); CollectionAssert.Contains(lines, ExtractHud.DropElite);
+            var go = new GameObject("top line width", typeof(RectTransform), typeof(Text));
             try
             {
-                var t = go.GetComponent<Text>(); t.font = HlUi.Shout; t.fontSize = 52; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.text = "WAVE 4/4 · 99 LEFT";
-                float left = 1920f * 0.5f + HudText.CoopWaveShift - t.preferredWidth * 0.5f - 6f;   // the top line's left edge in co-op, its outline in
-                Assert.LessOrEqual(PartnerCard.At.x + PartnerCard.Size.x, left, "clear of the top line, which steps right in co-op");
+                var t = go.GetComponent<Text>(); t.font = HlUi.Shout; t.fontSize = 52; t.horizontalOverflow = HorizontalWrapMode.Overflow;
+                foreach (var s in lines)
+                {
+                    t.text = s; float half = t.preferredWidth * 0.5f + 6f;   // its outline and shadow in
+                    Assert.Greater(1920f * 0.5f - half, HlHud.VitalsX + HlHud.VitalsW, "solo: " + s + " clears the vitals");
+                    Assert.Greater(1920f * 0.5f + HudText.CoopWaveShift - half, PartnerCard.At.x + PartnerCard.Size.x, "co-op: " + s + " clears the partner card");
+                }
             }
             finally { Object.DestroyImmediate(go); }
+        }
+
+        // Review S2 S2: a tick is a notch over the bar's top rim, never through the BANDWIDTH word.
+        [Test]
+        public void TheTicks_SitOnTheTopRim_ClearOfTheBandwidthWord()
+        {
+            using (var rig = new Rig())
+            {
+                rig.Tick();
+                Assert.IsTrue(rig.Hud.TickX(0).HasValue);
+                var tick = rig.Piece("Combat/P1/BANDWIDTH/tick1");
+                float foot = tick.anchoredPosition.y - tick.sizeDelta.y * 0.5f;
+                Assert.GreaterOrEqual(foot, HlHud.WordH * 0.5f, "the notch's foot is above the word's glyphs");
+                Assert.LessOrEqual(foot, HlHud.BarH * 0.5f, "and it still touches the bar");
+            }
         }
 
         [Test]

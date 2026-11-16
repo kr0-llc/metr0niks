@@ -343,18 +343,17 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ThePodChip_ClearsTheHand_TheAbilityChip_ThePingChip_TheNetMeter_AndTheScrapPanel()
+        // UI build S2: the hand, Trace, shoulder and Netsight cards left the bottom; the key caps are in the vitals panel, the scrap panel is raised.
+        public void ThePodChip_ClearsTheVitalsWithTheirKeyCaps_AndTheScrapPanel()
         {
             foreach (var wh in new[] { new Vector2(1920, 1080), new Vector2(1280, 720) })
             {
-                float k = wh.y / 1080f, cx = wh.x * 0.5f, hs = HlHud.HandScale;
+                float k = wh.y / 1080f;
                 var chip = HlPodHud.ChipRect(wh.x, wh.y);
                 var rects = new List<Rect>();
-                for (int i = -1; i <= 1; i++) rects.Add(new Rect(cx + (i * HlHud.HandStep - 138f * hs) * k, HlHud.HandY * k, 276f * hs * k, 118f * hs * k));
-                rects.Add(new Rect(cx + (270f - 138f * hs) * k, HlHud.HandY * k, 276f * hs * k, 118f * hs * k));    // Shoulder chip
-                rects.Add(new Rect(cx + (-270f - 138f * hs) * k, HlHud.HandY * k, 276f * hs * k, 118f * hs * k));   // Ping chip
-                rects.Add(new Rect(cx - 440f * hs * k, HlHud.NetY * k, 880f * hs * k, 112f * hs * k));              // Net meter
-                rects.Add(new Rect(wh.x - 340f * k, 165f * k, 300f * k, 80f * k));                                  // Scrap
+                var v = HlHud.VitalsRect(new Vector2(wh.x / k, 1080f));
+                rects.Add(new Rect(v.x * k, v.y * k, v.width * k, v.height * k));                                   // vitals, R, Q and TAB caps inside
+                rects.Add(new Rect(wh.x - 340f * k, HlHud.ScrapY * k, 300f * k, 80f * k));                          // Scrap
                 foreach (var r in rects) Assert.IsFalse(chip.Overlaps(r), wh + " chip " + chip + " hits " + r);
             }
         }
