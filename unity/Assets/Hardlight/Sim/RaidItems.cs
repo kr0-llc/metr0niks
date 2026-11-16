@@ -85,6 +85,9 @@ namespace Hardlight.Sim
         // ---- rail rifle: one slug along the aim, through every enemy in line and up to three voxels; full damage to walkers.
         // Each voxel puts RailStructVoxel into its chunk, one chunk taking at most RailStructCap from a slug.
 
+        readonly int[] railIds = new int[3]; readonly float[] railSums = new float[3];   // cleared at the top of each shot
+        readonly HashSet<int> blastDone = new HashSet<int>();                              // cleared before each blast; the blasts never nest
+
         void fireRail(Mech p)
         {
             Muzzle(p, out float tx, out float ty, out float tz, Move);
@@ -93,7 +96,7 @@ namespace Hardlight.Sim
             if (pointBlank(p)) shootTicks(p);
             float ux = dx / d, uy = dy / d, uz = dz / d;
             float end = Move.RailRange, travelled = 0;
-            var ids = new int[3]; var sums = new float[3];
+            var ids = railIds; var sums = railSums; Array.Clear(ids, 0, 3); Array.Clear(sums, 0, 3);
             int voxels = 0;
             while (voxels < (int)HlTune.RailVoxels)
             {
@@ -260,7 +263,7 @@ namespace Hardlight.Sim
             }
             hasSrc = false;
             int cx0 = (int)Math.Floor(s.X), cy0 = (int)Math.Floor(s.Y - 0.05f), cz0 = (int)Math.Floor(s.Z);
-            var done = new HashSet<int>();
+            var done = blastDone; done.Clear();
             for (int k = 0; k < BlastOffsets.Length; k += 3)
             {
                 int cx = cx0 + BlastOffsets[k], cy = cy0 + BlastOffsets[k + 1], cz = cz0 + BlastOffsets[k + 2];

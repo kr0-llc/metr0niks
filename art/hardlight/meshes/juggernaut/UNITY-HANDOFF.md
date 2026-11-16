@@ -90,3 +90,27 @@ Asked by the polish thread from `feedback/synthetic/tech-artist/2026-11-16-goril
 - **M1 shorter shin.** `juggernaut-shin-short.glb`: the shank between the ankle (mesh y -0.20) and the underside of the knee ball (0.19) is squashed to 0.70. The foot is unchanged and the knee ball moves down rigidly, so the knee fit (ball 0.0532 in the thigh cup) is unchanged. The shin is now 0.407 torso units from ball to sole, down from 0.517 (the old README's target was 0.36; for that, use 0.55 in `m1_m2_split.py`, or the `_retired/pre-r9` shin). The boss stands at 1.61 torso heights, down from about 1.72. Mount: same `assembly.shin` and `shin_m` scale, ball_at and rotation; use the ball centre from `rig.json` `shin-short`. Re-fit the 2.5-mech height, and re-run the foot-slide budgets (the hip is lower).
 - **M2 head split.** `juggernaut-head.glb` (2,205 tris) and `juggernaut-torso-headless.glb` (13,045 tris), both in the torso's own frame (no extra scale or rotation). The cut follows Tripo's own mesh shells, so no triangle is sliced. Both openings have a dark cap, and the collar ring hides the cut. Mount the head as a child of the torso with its pivot at `head.joints.neck.center` [-0.008, 0.31, 0.042]. To keep the gaze level, counter-pitch it about +X by about 0.6 x lean, capped at 30 degrees (past that the head leaves the collar). The small inner-collar shells (under 60 tris) stay with the torso, so the head has no flaps; spot-check the torso's neck band in the Editor. Critic: `feedback/synthetic/critic/2026-11-16-asset-048-m1-m2.md` (M1 ship; M2 ship after these two fixes, both done).
 - **M3** (the back-hump torso redraw, about 350 CU) is not requested.
+
+## r11: hunched torso and r10 super arm (2026-11-16)
+
+For kr0's ASSET-048 fix mark ("The super arm looks like it is dangling instead of being held up by the body strong ... like Winston from overwatch") and the polish thread's M3. New files beside the old ones, so either can be undone by changing a file name:
+
+- `juggernaut-torso-hump.glb` (13,585 tris): a headless hunched torso with a shoulder hump above the head line, a short deep chest, the core and an open neck collar on the front, and shoulder cups high on the hump. Frame: front +Z, height 1 torso unit, centred. Sockets are in `rig.json` `torso-hump.joints` (shoulder cups r 0.068 at [±0.356, 0.118, 0.07]; hip cups r 0.06 at [±0.13, -0.415, 0.01]; neck collar seat [0, 0.2, 0.17] facing up and forward).
+- Head: the M2 `juggernaut-head.glb`, scaled 1.25, with its neck pivot at the collar seat plus [0, 0.06, 0.05]. It sits low under the hump.
+- `juggernaut-r10-super-upper-arm.glb` (7,697 tris): a short massive upper arm fused under the pad, with the ball on a gunmetal stem under the pad rim. Joints are in `super-upper-arm-r10`; the long axis is the pad's dome axis.
+- `assembly_r11` is the whole boss in rest pose with these parts and the M1 short shins (thigh 1.15, small arm 0.95). Preview: `art/drafts/ASSET-048/r11/juggernaut-r11-assembled-5-views.jpg` and `juggernaut-r11-assembled.glb`.
+- Critic (`feedback/synthetic/critic/2026-11-16-asset-048-r11-hump-assembly.md`): ship as a direction check. The hump is a clear gain. In rest pose the super arm still hangs straight, which the pose has to fix: lean, elbow bent, knuckles forward. Open: the super shoulder pad reads large, the hump back has no panels, and the legs are light under the mass.
+
+
+## r12 follow-ups and the shield (2026-11-16, polish batch)
+
+Files sit beside r11; nothing is overwritten. Preview: `juggernaut-r12-preview.jpg` (folded front, 35 degrees, back; block check front and 35 degrees; ricochet glow on).
+
+- **r12 parts** (`fit/r12_bulk.py`, 0 CU): `juggernaut-r12-super-upper-arm.glb` (pad dome 28% smaller), `juggernaut-r12-thigh.glb` (+30% mid radius), `juggernaut-r12-shin-short.glb` (+25% calf), `juggernaut-r12-torso-hump.glb` (back seams and a hazard band, texture only). Only vertices away from balls and cups moved, so every joint holds (`rig.json` `r12_parts`).
+- **Arm alignment** (kr0: "the arm looks like it is rotated"): `assembly_r12` rolls the super upper arm 0 degrees about its axis instead of 45, so the forearm and band face straight forward. The elbow moves out, so the forearm `ball_at` changes; the forearm rotation does not.
+- **Shield** (`rig.json` `shield`; read its `_how`): five plates parented under the super forearm, using `juggernaut-shield-centre.glb` once and `juggernaut-shield-side.glb` four times (outer two at scale 0.85). Each plate's pivot is its hinge knuckle, and its hinge axis is local +Z.
+  - Folded: all plates lie along the forearm toward the elbow, with the eye plate on top.
+  - Deploy: slide each plate by `deployed_slide_forearm`, then rotate it by `deployed_angle_deg` (-74 to -106) about +Z. The plates form one overlapping wall that covers the chest core when the forearm is raised across the chest with its band forward.
+  - Glow: each plate material carries an `emissiveTexture` mask with `emissiveFactor` 0. Raise the factor toward State red on a ricochet, and the ricochet spray comes from the wall's face.
+  - The polish thread owns the deploy animation, the clipping fix and the ricochet logic.
+- **kr0, 2026-11-16:** keep the State eye stencil. **Open for kr0:** the pad still reads as a separate dome (critic). The striped side plates differ from canon's plain red slabs.

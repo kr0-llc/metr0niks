@@ -16,10 +16,16 @@ namespace Hardlight.Runtime
         public static readonly Color[] Grade =                         // the Tripo hull's gradient map: dark, mid, light (red, the light end gilt)
             { new Color(0.12f, 0.03f, 0.06f), new Color(0.44f, 0.06f, 0.11f), new Color(0.92f, 0.55f, 0.30f) };
 
+        /// The State family's Elite (StateFleet 2): the same deep reds, the gilt light end turned white-gold (never a plain gold or a second red).
+        public static readonly Color[] GradeFamily = { new Color(0.12f, 0.03f, 0.06f), new Color(0.44f, 0.06f, 0.11f), StatePalette.EliteWhiteGold };
+        /// The Elite's trim: the old gold edge, or white-gold under the family.
+        public static Color Trim => Dressing.LookProfile.Fleet >= 2 ? StatePalette.EliteWhiteGold : PlateEdge;
+
         /// The Elite hull on a Tripo material that GradeGov already set up.
         public static void ApplyGrade(Material m)
         {
-            m.SetColor("_GradeDark", Grade[0]); m.SetColor("_GradeMid", Grade[1]); m.SetColor("_GradeLight", Grade[2]);
+            var ramp = Dressing.LookProfile.Fleet >= 2 ? GradeFamily : Grade;
+            m.SetColor("_GradeDark", ramp[0]); m.SetColor("_GradeMid", ramp[1]); m.SetColor("_GradeLight", ramp[2]);
             m.SetVector("_GradeSplitAt", new Vector4(0.04f, 0.14f, 0f, 0f));   // one block: the Elite is plates and gilt all over, no slate legs
             m.SetFloat("_GradeKeep", 0.1f); m.SetFloat("_GradeGain", 1.05f);
             TripoKit.MarkElite(m);
@@ -57,7 +63,7 @@ namespace Hardlight.Runtime
         {
             if (parent.Find("elite skin") != null) return;   // one set per body (the primitive build and the Tripo build each get one)
             eliteParts = PInk.Pivot(parent, "elite skin", Vector3.zero);
-            var plate = M(EliteSkin.Plate); var gold = M(EliteSkin.PlateEdge); var core = M(EliteSkin.Core, true);
+            var plate = M(EliteSkin.Plate); var gold = M(EliteSkin.Trim); var core = M(EliteSkin.Core, true);
             Vector3 c = b.center, e = b.extents, s = b.size;
             var t = eliteParts;
             // crest: a fin along the spine, tipped with a gold line

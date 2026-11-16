@@ -8,7 +8,6 @@ namespace Hardlight.Netplay
     public static class NetCode
     {
         public const int Length = 6;
-        public const string Alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // what we would generate: no 0, O, 1, I
 
         // The first valid code in whatever was pasted, upper case; "" when there is none.
         public static string Clean(string raw)
@@ -37,8 +36,6 @@ namespace Hardlight.Netplay
             if (sb.Length > 0) list.Add(sb.ToString());
             return list;
         }
-
-        public static bool IsCode(string code) => code != null && code.Length == Length && Clean(code) == code;
 
         // Codes to try for one pasted code: as typed, then 0 and O, 1 and I swapped (a typed zero for an O).
         public static List<string> Variants(string code)

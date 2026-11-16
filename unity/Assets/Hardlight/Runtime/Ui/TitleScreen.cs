@@ -25,7 +25,7 @@ namespace Hardlight.Runtime.Ui
             var root = HlUi.Node(transform, "Title");
             HlUi.Img(root, "Shade", null, new Color(0.06f, 0.05f, 0.13f, 0.55f), Vector2.zero, new Vector2(4000, 3000), new Vector2(0.5f, 0.5f));
             var card = HlUi.Img(root, "Card", HlUi.Panel, HlUi.Paper, new Vector2(0, 30), new Vector2(900, 760), new Vector2(0.5f, 0.5f)).rectTransform;
-            HlUi.Label(card, "Metr<color=#ff4f9a>0</color>niks", 120, HlUi.Ink0, new Vector2(0, 280), new Vector2(860, 150), TextAnchor.MiddleCenter, true);
+            HlUi.Label(card, Brand.Wordmark(), 120, HlUi.Ink0, new Vector2(0, 280), new Vector2(860, 150), TextAnchor.MiddleCenter, true);
             HlUi.Label(card, "HARDLIGHT RAID", 80, PInk.Pink, new Vector2(0, 180), new Vector2(860, 100), TextAnchor.MiddleCenter, true, 3f);
             cont = HlUi.Button(card, "CONTINUE", new Vector2(0, 80), new Vector2(560, 96), PInk.Pink, () => game.ShowGarage());
             newGame = HlUi.Button(card, "NEW CAMPAIGN", new Vector2(0, -20), new Vector2(560, 90), HlUi.Dark, () => { game.NewCampaign(); game.ShowGarage(); }, 40);

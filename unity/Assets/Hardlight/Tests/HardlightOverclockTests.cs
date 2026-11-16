@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Hardlight.Sim;
 using Metr0niks.Core;
 using NUnit.Framework;
+using static Hardlight.Tests.RaidFixtures;
 
 namespace Hardlight.Tests
 {
@@ -12,12 +13,6 @@ namespace Hardlight.Tests
         static readonly RulesProfile P = RulesProfile.Default;
 
         static Raid Quiet() => new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, null, 1, null);
-
-        static PilotInput Idle(Mech m, byte b = 0)
-        {
-            Raid.Forward(m.Aim, out float fx, out float fz);
-            return PilotInput.Make(0, 0, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, b);
-        }
 
         static List<HlEvent> Run(Raid r, int ticks, byte b = 0)
         {

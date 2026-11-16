@@ -87,20 +87,22 @@ namespace Hardlight.Sim
             {
                 var a = Enemies[i];
                 if (!a.Alive || a.Dropping) continue;
-                for (int j = i + 1; j < Enemies.Count; j++)
+                // perched snipers hold still; latched ticks ride a mech; a climbing tick is not pushed into its wall (GDD-D104).
+                // Nothing in the pair loop changes these on a, so when a holds still the loop would only skip every pair; the mech push below still runs.
+                bool aStill = a.Kind == EnemyKind.Sniper || a.Latch >= 0 || a.Climbing;
+                for (int j = i + 1; j < Enemies.Count && !aStill; j++)
                 {
                     var b = Enemies[j];
                     if (!b.Alive || b.Dropping || !(a.Kind == b.Kind || (a.Armored && b.Armored))) continue;
-                    // perched snipers hold still; latched ticks ride a mech; a climbing tick is not pushed into its wall (GDD-D104)
-                    if (a.Kind == EnemyKind.Sniper || a.Latch >= 0 || b.Latch >= 0 || a.Climbing || b.Climbing) continue;
-                    Push(ref a.X, ref a.Z, ref b.X, ref b.Z, a.R + b.R, 0.5f, a, b);
+                    if (b.Latch >= 0 || b.Climbing) continue;
+                    Push(ref a.X, ref a.Z, ref b.X, ref b.Z, a.R + b.R, a, b);
                 }
                 if (!a.Armored) continue;
                 foreach (var m in Mechs)
                 {
                     if (m.Dead || Math.Abs(m.Y - a.Y) > 6) continue;
                     float mx = m.X, mz = m.Z;
-                    Push(ref mx, ref mz, ref a.X, ref a.Z, Move.MechRadius + a.R, 0.5f, null, a);
+                    Push(ref mx, ref mz, ref a.X, ref a.Z, Move.MechRadius + a.R, null, a);
                     if (!Blocked(mx, mz, m.Y, Move.MechRadius, Move.MechHeight)) { m.X = mx; m.Z = mz; }
                 }
             }
@@ -115,13 +117,13 @@ namespace Hardlight.Sim
                     var a = Mechs[i]; var b = Mechs[j];
                     if (a.Dead || b.Dead || Math.Abs(a.Y - b.Y) > 6) continue;
                     float ax = a.X, az = a.Z, bx = b.X, bz = b.Z;
-                    Push(ref ax, ref az, ref bx, ref bz, 2 * Move.MechRadius, 0.5f, null, null);
+                    Push(ref ax, ref az, ref bx, ref bz, 2 * Move.MechRadius, null, null);
                     if (!Blocked(ax, az, a.Y, Move.MechRadius, Move.MechHeight)) { a.X = ax; a.Z = az; }
                     if (!Blocked(bx, bz, b.Y, Move.MechRadius, Move.MechHeight)) { b.X = bx; b.Z = bz; }
                 }
         }
 
-        void Push(ref float ax, ref float az, ref float bx, ref float bz, float min, float share, Enemy ea, Enemy eb)
+        void Push(ref float ax, ref float az, ref float bx, ref float bz, float min, Enemy ea, Enemy eb)
         {
             float dx = bx - ax, dz = bz - az, d2 = dx * dx + dz * dz;
             if (d2 >= min * min) return;

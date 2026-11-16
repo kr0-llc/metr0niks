@@ -64,7 +64,7 @@ namespace Hardlight.Runtime.Ui
             if (pl != null)
             {
                 int goal = LevelPlan.Goal(r.Rules, pl.Contract);   // the rules the raid ran on
-                contract.text = $"<b>Contract</b> {(r.ContractDone ? "<color=#1aa89c>DONE</color>" : "<color=#ff4f9a>FAILED</color>")}: {LevelPlan.Progress(pl.Contract, r.ContractProgress, r.ContractGoal > 0 ? r.ContractGoal : goal)}\n" +
+                contract.text = $"<b>Contract</b> {(r.ContractDone ? "<color=#1aa89c>DONE</color>" : Brand.PinkTag + "FAILED</color>")}: {LevelPlan.Progress(pl.Contract, r.ContractProgress, r.ContractGoal > 0 ? r.ContractGoal : goal)}\n" +
                                 $"<b>Condition:</b> {LevelPlan.Name(pl.Condition)}\n{LevelPlan.Desc(pl.Twist)}";
             }
             var snap = g.LastReport ?? Snapshot(r.Stats, g.LocalSlot);   // taken when the raid ended (round 2): my waves in co-op, never P1's after a teardown
@@ -132,7 +132,7 @@ namespace Hardlight.Runtime.Ui
         public static string SalvageLines(int item, bool left)
         {
             string s = "";
-            if (item != 0) s += $"\n<color=#ff4f9a><b>Salvage crate: {ItemInfo.ItemName(item)}</b></color>, yours in the garage.";
+            if (item != 0) s += $"\n{Brand.PinkTag}<b>Salvage crate: {ItemInfo.ItemName(item)}</b></color>, yours in the garage.";
             if (left) s += "\n<color=#c07a10>Salvage crate left behind.</color>";
             return s;
         }

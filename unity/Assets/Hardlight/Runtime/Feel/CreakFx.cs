@@ -32,7 +32,7 @@ namespace Hardlight.Runtime.Feel
         readonly List<(int id, float metres)> dist = new List<(int, float)>();
         readonly List<int> shown = new List<int>();
         readonly Warn[] warns = new Warn[MaxWarn];
-        Material lineMat; Mesh quad; uint rng = 0x5EEDu;
+        Material lineMat; uint rng = 0x5EEDu;
         public float Rumble { get; private set; }         // the trauma floor held this frame (tests and the verifier read it)
         public int Tracked => tracks.Count;
         public int DangerCount { get; private set; }
@@ -254,19 +254,10 @@ namespace Hardlight.Runtime.Feel
             w.Line.useWorldSpace = true; w.Line.loop = true; w.Line.positionCount = 4; w.Line.numCornerVertices = 2;
             w.Line.shadowCastingMode = ShadowCastingMode.Off; w.Line.receiveShadows = false;
             var fill = new GameObject("fill"); fill.transform.SetParent(w.Go.transform, false);
-            fill.AddComponent<MeshFilter>().sharedMesh = Quad();
+            fill.AddComponent<MeshFilter>().sharedMesh = PrimitiveMeshes.GroundQuad();
             w.Mat = new Material(sprite) { name = "creak warning fill" };
             w.Fill = fill.AddComponent<MeshRenderer>(); w.Fill.sharedMaterial = w.Mat; w.Fill.shadowCastingMode = ShadowCastingMode.Off; w.Fill.receiveShadows = false;
             return w;
-        }
-
-        Mesh Quad()
-        {
-            if (quad != null) return quad;
-            quad = new Mesh { name = "creak warning quad" };
-            quad.vertices = new[] { new Vector3(-.5f, 0, -.5f), new Vector3(-.5f, 0, .5f), new Vector3(.5f, 0, .5f), new Vector3(.5f, 0, -.5f) };
-            quad.triangles = new[] { 0, 1, 2, 0, 2, 3 }; quad.RecalculateBounds();
-            return quad;
         }
 
         // Chips off the bottom rim, landing on the street below (raid.FloorAt, as GroundTells shades it), never mid-air under a deck.
@@ -282,7 +273,6 @@ namespace Hardlight.Runtime.Feel
         {
             if (lineMat != null) Destroy(lineMat);
             foreach (var w in warns) if (w != null) { if (w.Line != null && w.Line.sharedMaterial != null) Destroy(w.Line.sharedMaterial); if (w.Mat != null) Destroy(w.Mat); }
-            if (quad != null) Destroy(quad);
         }
 
         // a point on the piece's bottom rim, for the chips

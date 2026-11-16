@@ -8,6 +8,7 @@
         "Hardlight.Net",
         "Hardlight.Gen",
         "Hardlight.Ink",
+        "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

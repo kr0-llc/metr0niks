@@ -38,7 +38,7 @@ namespace Hardlight.Runtime
         void Build(Enemy e)
         {
             var red = host.RM(Pal.GovRed); var deep = host.RM(Pal.GovRedDeep); var dark = host.RM(Pal.GovDark); var haz = host.RM(RosterLook.Hazard);
-            eyeHunt = host.RM(PInk.Orange, true); eyeLatched = host.RM(Pal.GovGlow, true);
+            eyeHunt = Dressing.LookProfile.Fleet >= 2 ? EnemyView.AmberLensMat() : host.RM(PInk.Orange, true); eyeLatched = host.RM(Pal.GovGlow, true);   // the family: the State sodium-amber lens on the hunt, the red strobe when latched
             root = PInk.Pivot(transform, "scale", Vector3.zero); root.localScale = Vector3.one * e.R;
             body = PInk.Pivot(root, "Body", new Vector3(0, 0.55f, 0));
             prim = PInk.Pivot(body, "prim", Vector3.zero);
@@ -68,7 +68,9 @@ namespace Hardlight.Runtime
             var ha = TripoKit.Get(TripoPart.TickHull); var la = TripoKit.Get(TripoPart.TickLeg);
             if (ha == null || la == null) return;
             var mh = TripoKit.MakeMaterial(ha, PInk.Orange); var ml = TripoKit.MakeMaterial(la, PInk.Orange);
-            // no GradeGov: canon is a red ball with a gunmetal underside, and the baked ink already has it
+            // no GradeGov: canon is a red ball with a gunmetal underside, and the baked ink already has it; GradeTick leaves the bake straight until
+            // StateFleet 2 (K: red ball, grey legs, bone plates, hazard belt, amber lamp)
+            TripoKit.GradeTick(mh, StateRole.Tick); TripoKit.GradeTick(ml, StateRole.TickLeg);
             host.Track(mh); host.Track(ml);
             float yh = TripoKit.Yaw[(int)TripoPart.TickHull], yl = TripoKit.Yaw[(int)TripoPart.TickLeg];
             float hullScale = HullSize / TripoKit.Oriented(ha, yh).size.y, legScale = LegLength / TripoKit.Oriented(la, yl).size.y;

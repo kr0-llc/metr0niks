@@ -40,7 +40,7 @@ namespace Hardlight.Runtime.Feel
             cableMat = InkVolumeFactory.Blob(PInk.Hex("c9c6d3") * 1.8f, 1f, 0f);
             flameMat = InkVolumeFactory.Blob(Pink * 2.4f, 1f, 0f);
             coreMat = PInk.Glow(PInk.Hex("fff0d0"), 3f, PInk.Cyan);
-            var t = GameObject.CreatePrimitive(PrimitiveType.Sphere); sphere = t.GetComponent<MeshFilter>().sharedMesh; Destroy(t);
+            sphere = PrimitiveMeshes.Get(PrimitiveType.Sphere);
         }
 
         LineRenderer Line(Material m, float width, int points)

@@ -752,18 +752,26 @@ namespace Hardlight.Sim
 
         // The band is far from the mechs (the district is 400 x 336 m, QA run 3: first walker contact after ~100 s): inside it, drop on the nearest quarter of the
         // candidates to a mech, so a wave comes in at the band's near edge and not from the far corner. The band still decides where.
+        struct NearKey { public float D; public int N; }
+        sealed class NearOrder : IComparer<NearKey>
+        {
+            public int Compare(NearKey a, NearKey b) { int c = a.D.CompareTo(b.D); return c != 0 ? c : a.N.CompareTo(b.N); }   // distance, then node id: a tie never depends on the sort's internals
+        }
+        static readonly NearOrder nearOrder = new NearOrder();
+        NearKey[] nearBuf = new NearKey[64];   // reused: every slot below c.Count is written before the sort
+
         int nearestShare(List<int> c)
         {
             int keep = Math.Max(1, c.Count / 4);
-            var key = new float[c.Count]; var idx = new int[c.Count];
+            if (nearBuf.Length < c.Count) nearBuf = new NearKey[Math.Max(c.Count, nearBuf.Length * 2)];
             for (int i = 0; i < c.Count; i++)
             {
                 float d = float.MaxValue; int n = c[i];
                 foreach (var q in Mechs) if (!q.Dead) d = Math.Min(d, Dist2(Nav.NX[n], Nav.NZ[n], q.X, q.Z));
-                key[i] = d; idx[i] = n;
+                nearBuf[i] = new NearKey { D = d, N = n };
             }
-            Array.Sort(key, idx);
-            return idx[Rng.Range(0, keep)];
+            Array.Sort(nearBuf, 0, c.Count, nearOrder);
+            return nearBuf[Rng.Range(0, keep)].N;
         }
 
         // Queue codes: 0 riot drone, 1 police walker, 2 Elite walker, 3 rooftop sniper, 4 tick drone, 5 Bulwark, 6 boss.

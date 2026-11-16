@@ -39,7 +39,7 @@ namespace Metr0niks.Core
 
         // ---- waves and levels (GDD T.waves; drones, walkers, elites per wave)
         public int[][] Waves = { new[] { 3, 0, 0 }, new[] { 3, 1, 0 }, new[] { 3, 0, 1 }, new[] { 4, 1, 0 }, new[] { 4, 1, 1 } };   // GDD-D71: one drone fewer a wave from 2 on, so the roster below fits level 1
-        public float WaveStagger = 0.8f, WaveBreather = 3f, ExtractDelay = 1.4f, ChooseTime = 6f;
+        public float WaveStagger = 0.8f, WaveBreather = 3f, ChooseTime = 6f;
         public int DroneCap = 6;
         // ---- the roster beyond drones, walkers and Elites (GDD-D66 one roster, GDD-D71 build order). Per wave at level 1:
         // { rooftop snipers, tick drones (one pack), Bulwarks }. Snipers and Bulwarks follow the walker count, ticks the drone
