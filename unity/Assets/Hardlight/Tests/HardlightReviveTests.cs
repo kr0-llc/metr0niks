@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Hardlight.Sim;
 using Metr0niks.Core;
 using NUnit.Framework;
+using static Hardlight.Tests.RaidFixtures;
 
 namespace Hardlight.Tests
 {
@@ -9,12 +10,6 @@ namespace Hardlight.Tests
     // on so nothing the waves do moves the numbers; the partner is put down by hand.
     public class HardlightReviveTests
     {
-        static PilotInput Idle(Mech m, byte buttons = 0)
-        {
-            Raid.Forward(m.Aim, out float fx, out float fz);
-            return PilotInput.Make(0, 0, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, buttons);
-        }
-
         static List<HlEvent> Step(Raid r, byte b0 = 0, byte b1 = 0)
         {
             var f = new PilotInput[r.Mechs.Count];

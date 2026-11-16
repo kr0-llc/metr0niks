@@ -179,7 +179,7 @@
     {
       "q": "pirate broadcast towers",
       "expect": [
-        "place.uplink-crowns",
+        "place.extraction-point",
         "art:ASSET-027"
       ],
       "tags": [

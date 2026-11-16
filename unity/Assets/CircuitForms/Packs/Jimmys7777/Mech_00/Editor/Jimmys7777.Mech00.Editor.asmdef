@@ -1,0 +1,14 @@
+{
+    "name": "Jimmys7777.Mech00.Editor",
+    "rootNamespace": "",
+    "references": [ "Jimmys7777.Mech00" ],
+    "includePlatforms": [ "Editor" ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [ "METR0NIKS_LABS" ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -9,7 +9,6 @@ namespace Metr0niks.Core
         public const int Blackout = 1, Ping = 3, Decoy = 4, Supply = 5, IdCount = 6;
 
         public static bool Upgradable(int id) => id == Blackout || id == Ping || id == Decoy || id == Supply;
-        public static bool InHand(int id) => id == Blackout || id == Decoy || id == Supply;   // Ping is on R, never in the hand
 
         // The Uplink antenna (GDD Parts list): Bandwidth gains x1.5, ability costs x80% applied after the upgrade, half up.
         public const float UplinkGain = 1.5f;

@@ -1,0 +1,14 @@
+{
+    "name": "Jimmys7777.Mech00",
+    "rootNamespace": "",
+    "references": [ "Unity.InputSystem" ],
+    "includePlatforms": [  ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [ "METR0NIKS_LABS" ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

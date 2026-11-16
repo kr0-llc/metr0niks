@@ -14,8 +14,7 @@ namespace Metr0niks.Core
         // Ping (3) is on R and never in the hand; id 2 is retired. Keys 1 and 2 cast slots 1 and 2; slot 3 and Supply are locked
         // until the open unlock rule exists, so the default is Blackout, Decoy and an empty third slot. Which slots are open and which
         // powers are unlocked is the save's business (CampaignSave.HandOpen, NetUnlocked); here only the shape is checked.
-        public const int HandSize = 3, PowerCount = 5;
-        public static readonly byte[] HandPowers = { 1, 4, 5 };
+        public const int HandSize = 3;
         public static bool InHandSet(int id) => id == 1 || id == 4 || id == 5;
         public static byte[] DefaultHand() => new byte[] { 1, 4, 0 };
         // The guard for a hand with a bad id or a repeat: keeps the good, first-seen entries in place, drops the rest to 0, then fills slots 1 and 2 from Blackout, Decoy.

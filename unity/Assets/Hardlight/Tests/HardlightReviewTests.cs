@@ -2,20 +2,13 @@ using System;
 using Hardlight.Sim;
 using NUnit.Framework;
 using Metr0niks.Core;
+using static Hardlight.Tests.RaidFixtures;
 
 namespace Hardlight.Tests
 {
     // Rules added or covered after reviewer round 1 (feedback/synthetic/2026-11-02-hardlight-m1-review.md). One rule each.
     public class HardlightReviewTests
     {
-        static Raid Quiet() => new Raid(HlTune.Seed, 1, waves: false);
-
-        static PilotInput Idle(Mech m, byte b = 0, float mx = 0, float mz = 0)
-        {
-            Raid.Forward(m.Aim, out float fx, out float fz);
-            return PilotInput.Make(mx, mz, m.X + fx * 40, m.Y + HlTune.EyeHeight, m.Z + fz * 40, b);
-        }
-
         static void Run(Raid r, int ticks, Func<Mech, PilotInput> input)
         {
             for (int t = 0; t < ticks; t++) r.Step(new[] { input(r.Mechs[0]) });
@@ -27,9 +20,6 @@ namespace Hardlight.Tests
             foreach (var e in r.Events) if (e.Type == type) n++;
             return n;
         }
-
-        static Enemy Drone(int id, float x, float y, float z, float hp = HlTune.DroneHp) =>
-            new Enemy { Id = id, Kind = EnemyKind.Drone, X = x, Y = y, Z = z, Hp = hp, MaxHp = hp, R = HlTune.DroneRadius, H = 2, Cd = 99, Stag = 100 };
 
         // ---- H1's wave-clear stand-in is gone in M2: pods heal (HardlightLoopTests)
 

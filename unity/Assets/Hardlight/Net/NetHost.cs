@@ -175,8 +175,6 @@ namespace Hardlight.Netplay
         }
         readonly List<int> later = new List<int>();
 
-        public int DevCarried => devCarry.Count;
-
         /// What tick k's host input carries when a newer sample s replaces old there: the newer flag byte, and an op from either. When
         /// both carry an op, the older one stays and `carryNew` asks the caller to send s's op with the next sample.
         public static PilotInput KeepDev(PilotInput old, PilotInput s, out bool carryNew)
