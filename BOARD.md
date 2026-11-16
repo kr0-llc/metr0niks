@@ -460,6 +460,9 @@ Plan: [design/plans/2026-11-16-foundry-belt-build-plan.md](design/plans/2026-11-
 - **Measure** (`FoundryNavMeasure`, Explicit, .NET Debug, seeds 4/42): Foundry nav 65-66k nodes against the Undercity's 33-34k, bake 290-370 ms (165), flow 50-56 ms (17-24), 32 m refresh 17-21 ms (9), mesh 13-15 s (5-6). The verifier records the Editor run in `tuning-runs/`.
 - Sim events for the juicer: none.
 
+
+**Slice 2 verifier (2026-11-16, kr0-linux, Unity 6000.6.5f1 batchmode, music off).** 8091c1e: `npm test` passes, recompile 0 errors, EditMode 109/109 (FoundryGenTests 32, FoundryGenSweep 60 seeds 32, RaidGenTests 25 pins unchanged, CityGenTests 14, goldens 3/3 and co-op replay 3/3 unchanged); Foundry pins hold. Nav measure in the Editor: `tuning-runs/2026-11-16-foundry-nav-measure.md` (Foundry about 2x the Undercity on nodes, mesh, bake and flow, 32 m refresh 7 to 8 ms; TDD-D38's 2.2x node ratio holds, its 2 ms refresh line needs the architect's reading). Reviews: `feedback/synthetic/2026-11-16-foundry-s2-generator-review.md` (round 2 pass). New Gen files on main; the RaidGen/District hookup waits for the plaza merge (list in the hand-off above). City-planner follow-ups: second east hall outside the zones, chimney tip and pipe rack wording in section 12.
+
 ## In flight
 
 | Thread | Owns files | Status |
