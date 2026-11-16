@@ -1,0 +1,127 @@
+using System.Collections.Generic;
+using Hardlight.Runtime.Feel;
+using UnityEngine;
+using UnityEngine.UI;
+using PInk = Hardlight.InkKit.Ink;
+
+namespace Hardlight.Runtime.Ui
+{
+    // Settings in ink (ASSET-060 settings B, kr0 2026-11-03 "a and b for now"): one uGUI screen for the title and the pause, in place of
+    // the old IMGUI drawer. Rows: camera view (four chips), master, music and effects volume (0 to 100%), mouse (30% to 300% of the
+    // default), invert Y, show tips, reduced effects (the same switch as F8). Values read as percents or words. Every change writes its
+    // PlayerPrefs key at once; Esc (HlGame) and BACK close it and flush. In a raid the pause keeps SettingsModal's dim and HUD rules.
+    public sealed class SettingsScreen : MonoBehaviour
+    {
+        HlGame game;
+        public bool IsOpen => gameObject.activeSelf;
+        public Image Shade { get; private set; }
+        public Slider Master { get; private set; }
+        public Slider MusicVol { get; private set; }
+        public Slider EffectsVol { get; private set; }
+        public Slider Mouse { get; private set; }
+        public Button Invert { get; private set; }
+        public Button Tips { get; private set; }
+        public Button Reduced { get; private set; }
+        public Button Back { get; private set; }
+        public readonly Button[] Cameras = new Button[CameraViews.Names.Length];
+        Text masterV, musicV, effectsV, mouseV;
+        bool filling;
+        public System.Action Closed;          // the screen that opened it takes the focus back
+        public GameObject Default => Cameras[0].gameObject;
+
+        public const int MouseMin = 30, MouseMax = 300;   // percent of HlGame.MouseDefault
+
+        public static SettingsScreen Create(HlGame g)
+        {
+            var c = HlUi.Canvas("HlSettings", 45); if (g != null) c.transform.SetParent(g.transform, false);
+            var s = c.gameObject.AddComponent<SettingsScreen>(); s.game = g; s.Build(); s.gameObject.SetActive(false); return s;
+        }
+
+        static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
+        const float LabelX = -420f, CtrlX = -200f;
+
+        void Build()
+        {
+            var root = HlUi.Node(transform, "Settings");
+            Shade = HlUi.Img(root, "Shade", null, SettingsModal.Dim, Vector2.zero, new Vector2(4000, 3000), Mid); Shade.raycastTarget = true;
+            var card = HlUi.Img(root, "Card", HlUi.Panel, HlUi.Paper, new Vector2(0, 0), new Vector2(1300, 940), Mid).rectTransform;
+            HlUi.Label(card, "SETTINGS", 84, HlUi.Ink0, new Vector2(0, 390), new Vector2(1200, 100), TextAnchor.MiddleCenter, true);
+
+            float y = 290;
+            Row(card, "Camera view", y);
+            for (int i = 0; i < Cameras.Length; i++) { int k = i; Cameras[i] = HlUi.Button(card, CameraViews.Names[i].ToUpperInvariant(), new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 64), HlUi.Dark, () => SetCamera(k), 28); }
+            y -= 90; Row(card, "Master volume", y); Master = HlUi.Slider(card, new Vector2(140, y), 680, 0, 100, v => SetMaster((int)v)); masterV = Value(card, y);
+            y -= 80; Row(card, "Music volume", y); MusicVol = HlUi.Slider(card, new Vector2(140, y), 680, 0, 100, v => SetMusic((int)v)); musicV = Value(card, y);
+            y -= 80; Row(card, "Effects volume", y); EffectsVol = HlUi.Slider(card, new Vector2(140, y), 680, 0, 100, v => SetEffects((int)v)); effectsV = Value(card, y);
+            y -= 80; Row(card, "Mouse", y); Mouse = HlUi.Slider(card, new Vector2(140, y), 680, MouseMin, MouseMax, v => SetMouse((int)v)); mouseV = Value(card, y);
+            y -= 84; Row(card, "Invert Y", y); Invert = Chip(card, y, () => SetInvert(!game.InvertY));
+            y -= 80; Row(card, "Show tips", y); Tips = Chip(card, y, () => SetTips(!TipSettings.Show));
+            y -= 80; Row(card, "Reduced effects", y); Reduced = Chip(card, y, () => SetReduced(!FeelSettings.Reduced));
+            HlUi.Label(card, "also F8 in a raid", 26, HlUi.Ink0, new Vector2(240, y), new Vector2(400, 40), TextAnchor.MiddleLeft);
+            Back = HlUi.Button(card, "BACK", new Vector2(0, -390), new Vector2(420, 90), PInk.Pink, Close, 44);
+        }
+
+        static void Row(Transform card, string label, float y) => HlUi.Label(card, label, 38, HlUi.Ink0, new Vector2(LabelX, y), new Vector2(380, 60), TextAnchor.MiddleLeft);
+        static Text Value(Transform card, float y) => HlUi.Label(card, "", 36, HlUi.Ink0, new Vector2(560, y), new Vector2(150, 60), TextAnchor.MiddleRight, true);
+        static Button Chip(Transform card, float y, System.Action click) => HlUi.Button(card, "OFF", new Vector2(CtrlX + 95, y), new Vector2(190, 64), HlUi.Dark, click, 30);
+
+        // ---- the words on the rows
+
+        public static string Percent(int pct) => Mathf.Clamp(pct, 0, 999) + "%";
+        public static string MusicWord(int pct) => pct <= 0 ? "OFF" : Percent(pct);
+        public static string OnOff(bool on) => on ? "ON" : "OFF";
+        public static int ToPercent(float v01) => Mathf.RoundToInt(Mathf.Clamp01(v01) * 100f);
+        public static int MousePercent(float sens) => Mathf.Clamp(Mathf.RoundToInt(sens / HlGame.MouseDefault * 100f), MouseMin, MouseMax);
+
+        // ---- open and close
+
+        public void Open(bool netLive)
+        {
+            gameObject.SetActive(true);
+            Shade.color = SettingsModal.DimFor(netLive);
+            Refresh();
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            if (es != null) es.SetSelectedGameObject(Default);
+        }
+
+        public void Close()
+        {
+            if (game != null) game.SaveSettings();
+            bool was = gameObject.activeSelf;
+            gameObject.SetActive(false);
+            if (was) Closed?.Invoke();
+        }
+
+        /// Reads every value back from the game and the switches (F8 can flip reduced effects while this is open).
+        public void Refresh()
+        {
+            if (game == null) return;
+            filling = true;
+            int cam = Mathf.Clamp(game.CameraIndex, 0, Cameras.Length - 1);
+            for (int i = 0; i < Cameras.Length; i++) Cameras[i].GetComponent<Image>().color = i == cam ? PInk.Pink : HlUi.Dark;
+            Master.SetValueWithoutNotify(ToPercent(game.Volume)); masterV.text = Percent(ToPercent(game.Volume));
+            MusicVol.SetValueWithoutNotify(ToPercent(game.Music)); musicV.text = MusicWord(ToPercent(game.Music));
+            EffectsVol.SetValueWithoutNotify(ToPercent(game.Effects)); effectsV.text = Percent(ToPercent(game.Effects));
+            Mouse.SetValueWithoutNotify(MousePercent(game.MouseSensitivity)); mouseV.text = Percent(MousePercent(game.MouseSensitivity));
+            HlUi.SetText(Invert, OnOff(game.InvertY)); HlUi.SetText(Tips, OnOff(TipSettings.Show)); HlUi.SetText(Reduced, OnOff(FeelSettings.Reduced));
+            filling = false;
+        }
+
+        bool shownReduced;
+        void Update() { if (shownReduced != FeelSettings.Reduced) { shownReduced = FeelSettings.Reduced; Refresh(); } }
+
+        // ---- each row writes its key at once (flushed on close)
+
+        public void SetCamera(int i) { game.CameraIndex = Mathf.Clamp(i, 0, Cameras.Length - 1); CameraViews.Save(game.CameraIndex); Refresh(); }
+        public void SetMaster(int pct) { if (filling) return; game.Volume = Mathf.Clamp(pct, 0, 100) / 100f; PlayerPrefs.SetFloat(HlGame.VolumeKey, game.Volume); Refresh(); }
+        public void SetMusic(int pct) { if (filling) return; game.Music = Mathf.Clamp(pct, 0, 100) / 100f; PlayerPrefs.SetFloat(HlMusic.Key, game.Music); Refresh(); }
+        public void SetEffects(int pct) { if (filling) return; game.Effects = Mathf.Clamp(pct, 0, 100) / 100f; PlayerPrefs.SetFloat(HlGame.EffectsKey, game.Effects); Refresh(); }
+        public void SetMouse(int pct) { if (filling) return; game.MouseSensitivity = HlGame.MouseDefault * Mathf.Clamp(pct, MouseMin, MouseMax) / 100f; PlayerPrefs.SetFloat(HlGame.MouseKey, game.MouseSensitivity); Refresh(); }
+        public void SetInvert(bool on) { game.InvertY = on; PlayerPrefs.SetInt(HlGame.InvertKey, on ? 1 : 0); Refresh(); }
+        public void SetTips(bool on) { TipSettings.Show = on; Refresh(); }
+        public void SetReduced(bool on) { FeelSettings.Reduced = on; PlayerPrefs.SetInt(FeelSettings.Key, on ? 1 : 0); Refresh(); }
+
+        /// Every label on the screen, for the "no 0.110" check.
+        public IEnumerable<string> Labels() { foreach (var t in GetComponentsInChildren<Text>(true)) yield return t.text; }
+    }
+}

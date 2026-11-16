@@ -30,7 +30,7 @@ namespace Hardlight.Runtime
             if (Campaign == null) NewCampaign();
             if (!SeedIsTyped) RollSeed(); else ApplySeed();
             garageRoot.gameObject.SetActive(false); Phase = Phase.Lobby; coopGarage = false; run.Paused = true; run.CameraFree = true; SetHud(false);
-            title.Show(false); briefing.Show(false); report.Show(false); garage.Show(false); lobby.Show(true);
+            title.Show(false); splash.Show(false); report.Show(false); garage.Show(false); lobby.Show(true);
             Cursor.lockState = CursorLockMode.None;
         }
 
@@ -70,7 +70,7 @@ namespace Hardlight.Runtime
             Save(save);                                    // EX-1: the in-raid mark is on disk before the first tick
             run.StartNetRaid(setup, feed);
             Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false; netEndHandled = false; netAfterRaid = false; coopGarage = false;
-            title.Show(false); briefing.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
+            title.Show(false); splash.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
             run.CameraFree = false; run.Paused = false;
             run.Hud.Partner.Names = Names(feed);
             run.SimEvent -= CoopEvent; run.SimEvent += CoopEvent;   // the revive lines (G)
@@ -89,9 +89,10 @@ namespace Hardlight.Runtime
             Link.Toasts.Push(line, NetLink.Now, e.Type == Hardlight.Sim.HlEv.ReviveShort);
         }
 
-        string PilotLabel(int slot)
+        public string PilotLabel(int slot)
         {
-            var n = run.Hud.Partner.Names;
+            var n = run != null && run.Hud != null ? run.Hud.Partner.Names : null;
+            if (n == null) return "Pilot " + (slot + 1);
             return slot >= 0 && slot < n.Length && !string.IsNullOrEmpty(n[slot]) ? n[slot] : "Pilot " + (slot + 1);
         }
 

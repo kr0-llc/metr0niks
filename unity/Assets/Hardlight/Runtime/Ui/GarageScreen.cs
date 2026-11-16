@@ -116,7 +116,7 @@ namespace Hardlight.Runtime.Ui
             noteLevel = HlUi.Label(Note, "", 16, HlUi.Dark, new Vector2(0, -96), new Vector2(250, 22), TextAnchor.MiddleCenter);
 
             // DROP IN, big and pink, bottom right
-            drop = HlUi.Button(root, "DROP IN", new Vector2(770, -432), new Vector2(330, 116), PInk.Pink, () => { if (game.InCoop) game.ReturnToLobby(); else game.ShowBriefing(); }, 64);   // co-op: back to the lobby, where Ready sends the loadout
+            drop = HlUi.Button(root, "DROP IN", new Vector2(770, -432), new Vector2(330, 116), PInk.Pink, () => { if (game.InCoop) game.ReturnToLobby(); else game.ShowSplash(); }, 64);   // co-op: back to the lobby, where Ready sends the loadout
 
             // the folds: one small panel each, off by default
             seedPanel = HlUi.Img(root, "SeedFold", HlUi.Panel, HlUi.Paper, new Vector2(-660, 300), new Vector2(520, 180), new Vector2(0.5f, 0.5f)).rectTransform;

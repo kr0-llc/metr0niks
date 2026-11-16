@@ -1,18 +1,28 @@
 using UnityEngine;
 using UnityEngine.UI;
 using PInk = Hardlight.InkKit.Ink;
-using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
-    // Title: Continue · Level N, New campaign, Settings, Quit, and the banked scrap. A save that fails its check shows
-    // why and offers a reset; it is never silently swapped.
+    // The title as a poster (ASSET-054 r1-a, kr0's keep 2026-11-16): the backdrop full-bleed (TitleBackdrop), the Metr0niks logo
+    // bottom-left with its pink zero, one pink CONTINUE · LEVEL N (NEW CLIMB with no campaign), one line of small words
+    // NEW CLIMB · CO-OP · SETTINGS · QUIT, and a cream card bottom-right to load a save code. NEW CLIMB and QUIT with a campaign
+    // ask once, since the campaign lives only in memory and its save code. A save that fails its check shows why and offers a reset.
     public sealed class TitleScreen : MonoBehaviour
     {
-        HlGame game; Button cont, coop; Text bank, error, toast, controls; Button reset; GameObject settingsPanel;
-        bool settings; Button newGame;
-        string resumeText = "", resumeError = "";
-        public GameObject Default => cont != null && cont.gameObject.activeInHierarchy ? cont.gameObject : newGame.gameObject;
+        HlGame game; Button cont, newWord, coopWord, settingsWord, quitWord, reset, copy; Text error, toast, resumeError; InputField resume;
+        RectTransform words; GameObject newDot;
+        public TitleBackdrop Backdrop { get; } = new TitleBackdrop();
+        public HlUi.Confirm Ask { get; private set; }
+        System.Action pending;
+        public bool Confirming => Ask != null && Ask.Open;
+        public Button Primary => cont;
+        public Button NewClimbWord => newWord;
+        public Button QuitWord => quitWord;
+        public Button SettingsWord => settingsWord;
+        public InputField ResumeField => resume;
+        public GameObject Default => Confirming ? Ask.Buttons[Ask.Buttons.Length - 1].gameObject : cont.gameObject;
+        public const string LostLine = "Your climb is lost unless you copied its save code.";
 
         public static TitleScreen Create(HlGame g)
         {
@@ -23,66 +33,87 @@ namespace Hardlight.Runtime.Ui
         void Build()
         {
             var root = HlUi.Node(transform, "Title");
-            HlUi.Img(root, "Shade", null, new Color(0.06f, 0.05f, 0.13f, 0.55f), Vector2.zero, new Vector2(4000, 3000), new Vector2(0.5f, 0.5f));
-            var card = HlUi.Img(root, "Card", HlUi.Panel, HlUi.Paper, new Vector2(0, 30), new Vector2(900, 760), new Vector2(0.5f, 0.5f)).rectTransform;
-            HlUi.Label(card, "Metr<color=#ff4f9a>0</color>niks", 120, HlUi.Ink0, new Vector2(0, 280), new Vector2(860, 150), TextAnchor.MiddleCenter, true);
-            HlUi.Label(card, "HARDLIGHT RAID", 80, PInk.Pink, new Vector2(0, 180), new Vector2(860, 100), TextAnchor.MiddleCenter, true, 3f);
-            cont = HlUi.Button(card, "CONTINUE", new Vector2(0, 80), new Vector2(560, 96), PInk.Pink, () => game.ShowGarage());
-            newGame = HlUi.Button(card, "NEW CAMPAIGN", new Vector2(0, -20), new Vector2(560, 90), HlUi.Dark, () => { game.NewCampaign(); game.ShowGarage(); }, 40);
-            coop = HlUi.Button(card, "CO-OP · HOST OR JOIN", new Vector2(0, -120), new Vector2(560, 90), HlUi.Dark, () => game.OpenLobby(), 36);
-            HlUi.Button(card, "SETTINGS", new Vector2(-145, -220), new Vector2(270, 80), HlUi.Dark, () => settings = !settings, 36);
-            HlUi.Button(card, "QUIT", new Vector2(145, -220), new Vector2(270, 80), HlUi.Dark, Quit, 36);
-            bank = HlUi.Label(card, "", 36, HlUi.Ink0, new Vector2(0, -290), new Vector2(860, 50));
-            error = HlUi.Label(card, "", 30, PInk.Pink, new Vector2(0, -335), new Vector2(860, 60));
-            reset = HlUi.Button(root, "RESET THE SAVE", new Vector2(0, -420), new Vector2(460, 80), PInk.Pink, () => game.ResetBrokenSave(), 36);
-            toast = HlUi.Label(root, "", 32, HlUi.Paper, new Vector2(0, 470), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);
-            controls = HlUi.Label(root, "", 26, HlUi.Paper, new Vector2(0, -500), new Vector2(1800, 40), TextAnchor.MiddleCenter, false, 2f);   // the keys for the fitted parts (QA UX-3), from ControlsLine
+            Backdrop.Attach(root);
+            // a soft dark wash under the logo corner so the paper letters read on any backdrop
+            HlUi.Img(root, "Wash", null, new Color(0.06f, 0.05f, 0.12f, 0.62f), new Vector2(0, 0), new Vector2(980, 560), Vector2.zero);
+            HlUi.Label(root, HlUi.Logo, 170, HlUi.Paper, new Vector2(-560, -110), new Vector2(900, 190), TextAnchor.MiddleLeft, true, 5f);
+            HlUi.Label(root, "HARDLIGHT RAID", 70, PInk.Pink, new Vector2(-560, -215), new Vector2(900, 90), TextAnchor.MiddleLeft, true, 3f);
+            cont = HlUi.Button(root, "CONTINUE", new Vector2(-640, -320), new Vector2(620, 104), PInk.Pink, Primary_, 56);
+
+            // the small words, lined up by a layout so a hidden one leaves no gap
+            words = HlUi.Img(root, "Words", null, new Color(0, 0, 0, 0), new Vector2(-950, -420), new Vector2(900, 64), new Vector2(0.5f, 0.5f)).rectTransform;
+            words.pivot = new Vector2(0f, 0.5f);
+            var row = words.gameObject.AddComponent<HorizontalLayoutGroup>(); row.childAlignment = TextAnchor.MiddleLeft; row.spacing = 10;
+            row.childControlWidth = row.childControlHeight = true; row.childForceExpandWidth = row.childForceExpandHeight = false;
+            newWord = HlUi.Word(words, "NEW CLIMB", Vector2.zero, () => AskFirst(StartNewClimb), 44);
+            newDot = Dot(words);
+            coopWord = HlUi.Word(words, "CO-OP", Vector2.zero, () => game.OpenLobby(), 44);
+            Dot(words);
+            settingsWord = HlUi.Word(words, "SETTINGS", Vector2.zero, () => game.SettingsOpen = true, 44);
+            Dot(words);
+            quitWord = HlUi.Word(words, "QUIT", Vector2.zero, () => AskFirst(Quit), 44);
+
+            // the save code card (the only save while PersistCampaign is off)
+            var card = HlUi.Img(root, "SaveCode", HlUi.Panel, HlUi.Paper, new Vector2(600, -390), new Vector2(640, 220), new Vector2(0.5f, 0.5f)).rectTransform;
+            HlUi.Label(card, "Have a save code?", 34, HlUi.Ink0, new Vector2(-20, 66), new Vector2(560, 50), TextAnchor.MiddleLeft);
+            resume = HlUi.Field(card, "Paste it here", new Vector2(-125, -4), new Vector2(330, 70), 30);
+            HlUi.Button(card, "PASTE", new Vector2(115, -4), new Vector2(130, 66), HlUi.Dark, () => { resume.text = GUIUtility.systemCopyBuffer ?? ""; resumeError.text = ""; }, 30);
+            HlUi.Button(card, "LOAD", new Vector2(245, -4), new Vector2(110, 66), PInk.Pink, Load, 32);
+            resumeError = HlUi.Label(card, "", 24, PInk.Pink, new Vector2(0, -74), new Vector2(600, 56));
+
+            error = HlUi.Label(root, "", 30, PInk.Pink, new Vector2(0, 400), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);
+            reset = HlUi.Button(root, "RESET THE SAVE", new Vector2(0, 320), new Vector2(460, 80), PInk.Pink, () => game.ResetBrokenSave(), 36);
+            toast = HlUi.Label(root, "", 32, HlUi.Paper, new Vector2(0, 480), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);
+
+            Ask = HlUi.MakeConfirm(root, LostLine,
+                ("COPY SAVE CODE", HlUi.Dark, () => CopyCode()),
+                ("GO ON", PInk.Pink, () => Go()),
+                ("BACK", HlUi.Dark, () => CancelAsk()));
+            copy = Ask.Buttons[0];
+        }
+
+        static GameObject Dot(Transform parent)
+        {
+            var t = HlUi.Label(parent, "·", 44, HlUi.Paper, Vector2.zero, new Vector2(24, 60), TextAnchor.MiddleCenter, true, 2.5f);
+            return t.gameObject;
         }
 
         public void Show(bool on)
         {
             gameObject.SetActive(on);
-            if (!on) return;
+            if (!on) { if (Ask != null) Ask.Show(false); return; }
             var s = game.Campaign?.Save;
-            cont.gameObject.SetActive(s != null);
-            if (s != null) HlUi.SetText(cont, $"CONTINUE · LEVEL {s.Level}");
-            bank.text = s != null ? $"Banked scrap: {s.Bank}" : "No campaign yet";
+            HlUi.SetText(cont, PrimaryLabel(s != null ? s.Level : 0));
+            newWord.gameObject.SetActive(s != null); newDot.SetActive(s != null);   // with no campaign the pink button is NEW CLIMB
             error.text = game.LoadError != null ? "The save can't be loaded: " + game.LoadError : "";
             reset.gameObject.SetActive(game.LoadError != null);
             toast.text = game.Toast ?? "";
-            controls.text = ControlsLine.For(s != null ? game.Campaign.ToLoadout() : Loadout.Starter());
         }
 
-        void OnGUI()
+        /// The pink button: CONTINUE · LEVEL n with a campaign (level > 0), NEW CLIMB without.
+        public static string PrimaryLabel(int level) => level > 0 ? $"CONTINUE · LEVEL {level}" : "NEW CLIMB";
+
+        void Primary_() { if (game.Campaign != null) game.ShowGarage(); else StartNewClimb(); }
+
+        /// NEW CLIMB and QUIT drop the campaign held in memory: with one, ask once (COPY SAVE CODE / GO ON / BACK).
+        public void AskFirst(System.Action go)
         {
-            float scale = Mathf.Max(1, Screen.height / 900f);
-            GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
-            if (!settings)
-            {
-                // Resume from code (kr0 2026-11-03): paste a code from the garage or report screen, check it, load it
-                float w = Screen.width / scale, h = Screen.height / scale;
-                GUILayout.BeginArea(new Rect(w - 480, h - 190, 460, 170), GUI.skin.box);
-                GUILayout.Label("RESUME FROM CODE");
-                resumeText = GUILayout.TextField(resumeText, 600);
-                GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Paste")) { resumeText = GUIUtility.systemCopyBuffer ?? ""; resumeError = ""; }
-                if (GUILayout.Button("Load"))
-                {
-                    var err = game.ResumeFromCode(resumeText);
-                    if (err == null) { resumeError = ""; resumeText = ""; game.ShowGarage(); }
-                    else resumeError = err;
-                }
-                GUILayout.EndHorizontal();
-                if (resumeError.Length > 0) { var c = GUI.color; GUI.color = new Color(1f, 0.31f, 0.6f); GUILayout.Label(resumeError); GUI.color = c; }
-                GUILayout.EndArea();
-                return;
-            }
-            GUILayout.BeginArea(new Rect(40, 40, 360, 430), GUI.skin.box);
-            GUILayout.Label("SETTINGS");
-            game.SettingsOpen = true;
-            game.SettingsGui();
-            if (!game.SettingsOpen) settings = false;
-            GUILayout.EndArea();
+            if (game.Campaign == null) { go(); return; }
+            pending = go; HlUi.SetText(copy, "COPY SAVE CODE"); Ask.Show(true);
+        }
+
+        public void CancelAsk() { pending = null; if (Ask != null) Ask.Show(false); }
+
+        void CopyCode() { game.CopyResumeCode(); HlUi.SetText(copy, "COPIED"); }
+        void Go() { var g = pending; pending = null; Ask.Show(false); g?.Invoke(); }
+
+        void StartNewClimb() { game.NewCampaign(); game.ShowGarage(); }
+
+        void Load()
+        {
+            var err = game.ResumeFromCode(resume.text);
+            if (err == null) { resumeError.text = ""; resume.text = ""; game.ShowGarage(); }
+            else resumeError.text = err;
         }
 
         static void Quit()
