@@ -2897,7 +2897,8 @@
       "submission": "sub-20261116061257-406",
       "rev": "ed8f32e8",
       "at": "2026-11-16T06:12:37.220Z",
-      "done": false
+      "done": true,
+      "done_note": "Kept: the six starred whole-city holo map captures are canon in art/ui/canon/; spec status canon; index rebuilt."
     },
     "dec-gdd-d120": {
       "mark": "accept",
