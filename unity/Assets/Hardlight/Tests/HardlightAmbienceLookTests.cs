@@ -42,6 +42,7 @@ namespace Hardlight.Tests
         public void GradeGov_WritesTheRedBlocksOnlyWhenStateSkinIsOn()
         {
             var hull = Mat("tripo walker-body"); var leg = Mat("tripo walker-leg"); TripoKit.MarkLeg(leg);
+            LookProfile.StateFleet = 1;   // the red ramp these assertions pin (the family is HardlightStateSkinTests')
             try
             {
                 TripoKit.GradeGov(hull); TripoKit.GradeGov(leg);
@@ -84,6 +85,7 @@ namespace Hardlight.Tests
             Assert.That(EliteSkin.Grade[1].grayscale, Is.LessThan(TripoKit.GovGrade[1].grayscale), "ramp mid under the hull mid");
             Assert.That(HlPalette.IsGovernmentRed(EliteSkin.Plate), Is.True);
             var m = Mat("tripo walker-body");
+            LookProfile.StateFleet = 1;
             try
             {
                 TripoKit.GradeGov(m); EliteSkin.ApplyGrade(m);

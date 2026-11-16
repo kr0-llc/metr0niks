@@ -68,7 +68,9 @@ namespace Hardlight.Runtime
             var ha = TripoKit.Get(TripoPart.TickHull); var la = TripoKit.Get(TripoPart.TickLeg);
             if (ha == null || la == null) return;
             var mh = TripoKit.MakeMaterial(ha, PInk.Orange); var ml = TripoKit.MakeMaterial(la, PInk.Orange);
-            // no GradeGov: canon is a red ball with a gunmetal underside, and the baked ink already has it
+            // no GradeGov: canon is a red ball with a gunmetal underside, and the baked ink already has it; GradeTick leaves the bake straight until
+            // StateFleet 2 (K: red ball, grey legs, bone plates, hazard belt, amber lamp)
+            TripoKit.GradeTick(mh, StateRole.Tick); TripoKit.GradeTick(ml, StateRole.TickLeg);
             host.Track(mh); host.Track(ml);
             float yh = TripoKit.Yaw[(int)TripoPart.TickHull], yl = TripoKit.Yaw[(int)TripoPart.TickLeg];
             float hullScale = HullSize / TripoKit.Oriented(ha, yh).size.y, legScale = LegLength / TripoKit.Oriented(la, yl).size.y;

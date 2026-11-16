@@ -37,7 +37,7 @@ namespace Hardlight.Runtime
             var a = TripoKit.Get(Kind == EnemyKind.Drone ? TripoPart.Drone : TripoPart.Walker);
             if (a == null) return;
             var mat = TripoKit.MakeMaterial(a, PInk.Orange);
-            TripoKit.GradeGov(mat);
+            TripoKit.GradeGov(mat, Kind == EnemyKind.Drone ? StateRole.Drone : StateRole.Walker);
             if (Elite) EliteSkin.ApplyGrade(mat);    // an Elite walker: darker State-red plates (never the crew's tan), on top of its 1.3 size
             mats.Add(mat);
             tripoRoot = new GameObject("tripo").transform;
@@ -47,6 +47,7 @@ namespace Hardlight.Runtime
             {
                 tBody = PInk.Pivot(tripoRoot, "Body", Vector3.zero);
                 TripoKit.Mount(tBody, a, yaw, tH * DroneSpan, new Vector3(0.5f, 0.5f, 0.5f), Vector3.zero, mat, "tripo drone");
+                BuildLensBall(tBody, TripoKit.Point(a, yaw, tH * DroneSpan, new Vector3(0.5f, 0.5f, 0.5f), Vector3.zero, new Vector3(0.5f, 0.46f, 0.96f)), tH * DroneSpan * 0.07f);   // the sensor lens (K)
             }
             else
             {
@@ -55,8 +56,7 @@ namespace Hardlight.Runtime
                 {
                     // v2: hull and four legs (ASSET-033). The hull rides on its hips; each leg hangs from a socket and swings in a diagonal gait.
                     var mb = TripoKit.MakeMaterial(wb, PInk.Orange); var ml = TripoKit.MakeMaterial(wl, PInk.Orange);
-                    TripoKit.GradeGov(mb); TripoKit.GradeGov(ml);
-                    mb.SetFloat("_GradeKeep", 0.08f); ml.SetFloat("_GradeKeep", 0.05f);      // off-white and slate with only a little red kept (the boards' police robots)
+                    TripoKit.GradeGov(mb, StateRole.Walker); TripoKit.GradeGov(ml, StateRole.WalkerLeg);   // keep: 0.08 / 0.05 under the old fleets (StatePalette.LegacyKeep), the family's own at StateFleet 2
                     if (Elite) { EliteSkin.ApplyGrade(mb); EliteSkin.ApplyGrade(ml); }
                     mats.Add(mb); mats.Add(ml);
                     float yb = TripoKit.Yaw[(int)TripoPart.WalkerBody], yl = TripoKit.Yaw[(int)TripoPart.WalkerLeg];
@@ -72,6 +72,7 @@ namespace Hardlight.Runtime
                         tLegs[i] = piv; tLegAt[i] = at;
                     }
                     walkerSplit = true;
+                    BuildLensBall(tBody, TripoKit.Point(wb, yb, sB, WalkerSeat, Vector3.zero, new Vector3(0.5f, 0.6f, 0.97f)), sB * 0.055f);   // the sensor lens (K)
                     if (Elite) BuildEliteParts(tBody, EliteHullBounds(tBody));
                 }
                 else

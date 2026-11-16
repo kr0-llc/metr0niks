@@ -209,26 +209,88 @@ namespace Hardlight.Runtime
         static readonly HashSet<Material> govMats = new HashSet<Material>();
         static readonly HashSet<Material> eliteMats = new HashSet<Material>();
         static readonly HashSet<Material> legMats = new HashSet<Material>();
+        static readonly Dictionary<Material, StateRole> roleOf = new Dictionary<Material, StateRole>();   // the State unit a graded material is (the family grade's colours)
+        static readonly HashSet<Material> tickMats = new HashSet<Material>();                           // tick hull and legs: bake straight until StateFleet 2
         const int PruneAt = 128;
         public static int GradedCount => govMats.Count;
 
         /// Forgets every graded, Elite and leg material (a raid started; the old views and their materials are gone).
-        public static void ResetGrade() { govMats.Clear(); eliteMats.Clear(); legMats.Clear(); }
+        public static void ResetGrade() { govMats.Clear(); eliteMats.Clear(); legMats.Clear(); roleOf.Clear(); tickMats.Clear(); }
 
         static void Prune()
         {
-            govMats.RemoveWhere(m => m == null); eliteMats.RemoveWhere(m => m == null); legMats.RemoveWhere(m => m == null);
+            govMats.RemoveWhere(m => m == null); eliteMats.RemoveWhere(m => m == null); legMats.RemoveWhere(m => m == null); tickMats.RemoveWhere(m => m == null);
+            if (roleOf.Count > 0) { var dead = new List<Material>(); foreach (var k in roleOf.Keys) if (k == null) dead.Add(k); foreach (var k in dead) roleOf.Remove(k); }
         }
 
-        public static void GradeGov(Material m)
+        public static void GradeGov(Material m) => GradeGov(m, StateRole.Generic);
+
+        /// Grades a government walker or drone material for its role: the family colours at StateFleet 2, the old red ramp or grey below.
+        public static void GradeGov(Material m, StateRole role)
         {
             m.SetFloat("_MapSaturation", 1f); m.SetFloat("_MapGamma", 1f);
-            m.SetFloat("_GradeAmount", 0.9f); m.SetFloat("_GradeKeep", 0.22f); m.SetFloat("_GradeKeepLo", 0.78f); m.SetFloat("_GradeKeepHi", 1.0f);
+            m.SetFloat("_GradeAmount", 0.9f); m.SetFloat("_GradeKeep", StatePalette.LegacyKeep(role)); m.SetFloat("_GradeKeepLo", 0.78f); m.SetFloat("_GradeKeepHi", 1.0f);
             m.SetFloat("_GradeGamma", 0.7f); m.SetFloat("_GradeGain", 1.25f);
             m.SetColor("_BaseColor", Color.white);
+            roleOf[m] = role;
             SetGovRamp(m);
             if (govMats.Count >= PruneAt) Prune();
             govMats.Add(m);
+        }
+
+        /// The tick's hull and legs: the bake as it was (no grade) until StateFleet 2 gives them the family; RegradeGov flips them live.
+        public static void GradeTick(Material m, StateRole role)
+        {
+            roleOf[m] = role;
+            if (tickMats.Count >= PruneAt) Prune();
+            tickMats.Add(m);
+            SetTickGrade(m);
+        }
+
+        static void SetTickGrade(Material m)
+        {
+            if (FleetLevel < 2)
+            {
+                Apply(m, LookProfile.Walker);        // the bake straight, as MakeMaterial made it
+                ClearFamily(m);
+                return;
+            }
+            m.SetFloat("_MapSaturation", 1f); m.SetFloat("_MapGamma", 1f);
+            m.SetFloat("_GradeAmount", 0.9f); m.SetFloat("_GradeKeepHi", 1.0f);
+            m.SetFloat("_GradeGamma", 0.7f); m.SetFloat("_GradeGain", 1.25f);
+            m.SetColor("_BaseColor", Color.white);
+            SetFamily(m, LookRole(m));
+        }
+
+        static int FleetLevel => Dressing.LookProfile.Fleet;
+        static StateRole RoleOf(Material m) => m != null && roleOf.TryGetValue(m, out var r) ? r : StateRole.Generic;
+        // the colours a role draws in the family: a Generic material is the walker's, a flagged leg the walker's legs
+        static StateRole LookRole(Material m) { var r = RoleOf(m); return r == StateRole.Generic && IsLegMaterial(m) ? StateRole.WalkerLeg : r; }
+
+        // Writes the family: red body block, gunmetal accent block, hazard and bone trim, the sodium amber lamp repaint (K).
+        static void SetFamily(Material m, StateRole role)
+        {
+            var b = StatePalette.Of(role);
+            m.SetColor("_GradeDark", b.RedDark); m.SetColor("_GradeMid", b.RedMid); m.SetColor("_GradeLight", b.RedLight);
+            m.SetVector("_GradeSplitAt", new Vector4(0.04f, 0.14f, 1f, 1f));
+            m.SetColor("_GradeBodyDark", b.RedDark); m.SetColor("_GradeBodyLight", b.RedLight);
+            m.SetColor("_GradeAccDark", b.MetalDark); m.SetColor("_GradeAccLight", b.MetalLight);
+            m.SetFloat("_GradeKeep", b.Keep); m.SetFloat("_GradeKeepLo", b.KeepLo);
+            m.SetVector("_GradeTrimAt", new Vector4(0.22f, 0.38f, b.Hazard ? 1f : 0f, 0.45f));
+            m.SetColor("_GradeHazDark", StatePalette.HazardDark); m.SetColor("_GradeHazLight", StatePalette.HazardLight);
+            var bone = StatePalette.Bone; bone.a = b.Bone; m.SetColor("_GradeBone", bone);
+            // the bake's cyan lamps become the unit's sensor colour: sodium amber here, the view's property block turns it red on a hunt
+            m.SetColor("_SkinTag", Color.clear); m.SetColor("_SkinLight", StatePalette.SodiumAmber);
+            m.SetVector("_SkinGlow", new Vector4(0f, StatePalette.LampGlow, 0.38f, 0.55f));
+            m.SetFloat("_SkinRim", 0f);
+        }
+
+        // The old fleets: no trim, no accent-by-redness, no lamp repaint (the shader then reads exactly as before this slice).
+        static void ClearFamily(Material m)
+        {
+            m.SetVector("_GradeTrimAt", new Vector4(0.22f, 0.38f, 0f, 0.45f));
+            var bone = StatePalette.Bone; bone.a = 0f; m.SetColor("_GradeBone", bone);
+            m.SetColor("_SkinTag", Color.clear); m.SetColor("_SkinLight", Color.clear);
         }
 
         /// The part name of the walker's legs: MakeMaterial flags its materials, so a rename of the material cannot turn the legs red-hulled.
@@ -239,18 +301,25 @@ namespace Hardlight.Runtime
 
         static void SetGovRamp(Material m)
         {
-            if (!Dressing.LookProfile.StateSkin)
+            int fleet = FleetLevel;
+            var role = RoleOf(m);
+            if (fleet == 0)
             {
                 m.SetColor("_GradeDark", GovGradeOld[0]); m.SetColor("_GradeMid", GovGradeOld[1]); m.SetColor("_GradeLight", GovGradeOld[2]);
                 m.SetVector("_GradeSplitAt", new Vector4(0.04f, 0.14f, 0f, 0f));   // one block: shells stay grey, the kept red is the accent
+                m.SetFloat("_GradeKeep", StatePalette.LegacyKeep(role)); m.SetFloat("_GradeKeepLo", 0.78f);
+                ClearFamily(m);
                 return;
             }
+            if (fleet >= 2) { SetFamily(m, LookRole(m)); return; }
             bool leg = IsLegMaterial(m);
             m.SetColor("_GradeDark", GovGrade[0]); m.SetColor("_GradeMid", GovGrade[1]); m.SetColor("_GradeLight", GovGrade[2]);
             m.SetVector("_GradeSplitAt", new Vector4(0.04f, 0.14f, 1f, 0f));
             // hull: red body, slate panels; legs: slate body, red panels (the hazard stripe waits on a third block)
             m.SetColor("_GradeBodyDark", leg ? GovLegDark : GovGrade[0]); m.SetColor("_GradeBodyLight", leg ? GovLegLight : GovGrade[2]);
             m.SetColor("_GradeAccDark", leg ? GovGrade[0] : GovLegDark); m.SetColor("_GradeAccLight", leg ? GovGrade[1] : GovLegLight);
+            m.SetFloat("_GradeKeep", StatePalette.LegacyKeep(role)); m.SetFloat("_GradeKeepLo", 0.78f);
+            ClearFamily(m);
         }
 
         /// EliteSkin.ApplyGrade marks its materials so a regrade keeps them Elite.
@@ -261,6 +330,7 @@ namespace Hardlight.Runtime
         {
             Prune();
             foreach (var m in govMats) { SetGovRamp(m); if (eliteMats.Contains(m)) EliteSkin.ApplyGrade(m); }
+            foreach (var m in tickMats) SetTickGrade(m);
             return govMats.Count;
         }
 
@@ -333,10 +403,17 @@ namespace Hardlight.Runtime
         {
             if (m == null || !m.name.StartsWith("tripo ")) return;
             string part = m.name.Substring(6);
+            if (part == "tick-hull" || part == "tick-leg" || part == "tick-leg-lod1")
+            {
+                if (!roleOf.ContainsKey(m)) roleOf[m] = part == "tick-hull" ? StateRole.Tick : StateRole.TickLeg;
+                tickMats.Add(m); SetTickGrade(m);
+                return;
+            }
             bool leg = part == WalkerLegPart;
             if (!(leg || part == "walker-body" || part == "police-walker" || part == "riot-drone")) return;
             govMats.Add(m);
             if (leg) legMats.Add(m);
+            if (!roleOf.ContainsKey(m)) roleOf[m] = part == "riot-drone" ? StateRole.Drone : leg ? StateRole.WalkerLeg : StateRole.Walker;
             if (elite) eliteMats.Add(m);
             SetGovRamp(m); if (elite) EliteSkin.ApplyGrade(m);   // the canon may have been made under another StateSkin setting
         }
