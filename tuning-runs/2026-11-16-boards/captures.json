@@ -1,0 +1,189 @@
+{
+ "name": "boards-captures",
+ "note": "Boards slice captures: seed 4242, level 1, god and freeze on, HUD off; four places (drop-in, undercity street, civic face across the avenue, plaza), day and night, boards off and on. Staged with dev commands, no autopilot.",
+ "level": 1,
+ "seed": "4242",
+ "flags": {
+  "god": true,
+  "freeze": true
+ },
+ "commands": [
+  "hud off",
+  "look night off",
+  "look boards on"
+ ],
+ "script": [
+  {
+   "t": 1.0,
+   "cmd": "spawn walker 1 ahead 28"
+  },
+  {
+   "t": 3.0,
+   "cmd": "look night off; look boards on"
+  },
+  {
+   "t": 5.5,
+   "cmd": "screenshot 07-dropin-day-boards-on"
+  },
+  {
+   "t": 6.3,
+   "cmd": "look night off; look boards off"
+  },
+  {
+   "t": 8.8,
+   "cmd": "screenshot 07-dropin-day-boards-off"
+  },
+  {
+   "t": 9.600000000000001,
+   "cmd": "look night 1; look boards off"
+  },
+  {
+   "t": 12.100000000000001,
+   "cmd": "screenshot 07-dropin-night-boards-off"
+  },
+  {
+   "t": 12.900000000000002,
+   "cmd": "look night 1; look boards on"
+  },
+  {
+   "t": 15.400000000000002,
+   "cmd": "screenshot 07-dropin-night-boards-on"
+  },
+  {
+   "t": 16.200000000000003,
+   "cmd": "look night off; look boards on; clear"
+  },
+  {
+   "t": 17.200000000000003,
+   "cmd": "tp 60 283"
+  },
+  {
+   "t": 17.700000000000003,
+   "cmd": "spawn walker 1 ahead 28"
+  },
+  {
+   "t": 19.700000000000003,
+   "cmd": "look night off; look boards on"
+  },
+  {
+   "t": 22.200000000000003,
+   "cmd": "screenshot undercity-day-boards-on"
+  },
+  {
+   "t": 23.000000000000004,
+   "cmd": "look night off; look boards off"
+  },
+  {
+   "t": 25.500000000000004,
+   "cmd": "screenshot undercity-day-boards-off"
+  },
+  {
+   "t": 26.300000000000004,
+   "cmd": "look night 1; look boards off"
+  },
+  {
+   "t": 28.800000000000004,
+   "cmd": "screenshot undercity-night-boards-off"
+  },
+  {
+   "t": 29.600000000000005,
+   "cmd": "look night 1; look boards on"
+  },
+  {
+   "t": 32.10000000000001,
+   "cmd": "screenshot undercity-night-boards-on"
+  },
+  {
+   "t": 32.900000000000006,
+   "cmd": "look night off; look boards on; clear"
+  },
+  {
+   "t": 33.900000000000006,
+   "cmd": "tp 130 186"
+  },
+  {
+   "t": 34.400000000000006,
+   "cmd": "spawn walker 1 ahead 28"
+  },
+  {
+   "t": 36.400000000000006,
+   "cmd": "look night off; look boards on"
+  },
+  {
+   "t": 38.900000000000006,
+   "cmd": "screenshot civic-day-boards-on"
+  },
+  {
+   "t": 39.7,
+   "cmd": "look night off; look boards off"
+  },
+  {
+   "t": 42.2,
+   "cmd": "screenshot civic-day-boards-off"
+  },
+  {
+   "t": 43.0,
+   "cmd": "look night 1; look boards off"
+  },
+  {
+   "t": 45.5,
+   "cmd": "screenshot civic-night-boards-off"
+  },
+  {
+   "t": 46.3,
+   "cmd": "look night 1; look boards on"
+  },
+  {
+   "t": 48.8,
+   "cmd": "screenshot civic-night-boards-on"
+  },
+  {
+   "t": 49.599999999999994,
+   "cmd": "look night off; look boards on; clear"
+  },
+  {
+   "t": 50.599999999999994,
+   "cmd": "tp 252 225"
+  },
+  {
+   "t": 51.099999999999994,
+   "cmd": "spawn walker 1 ahead 28"
+  },
+  {
+   "t": 53.099999999999994,
+   "cmd": "look night off; look boards on"
+  },
+  {
+   "t": 55.599999999999994,
+   "cmd": "screenshot plaza-day-boards-on"
+  },
+  {
+   "t": 56.39999999999999,
+   "cmd": "look night off; look boards off"
+  },
+  {
+   "t": 58.89999999999999,
+   "cmd": "screenshot plaza-day-boards-off"
+  },
+  {
+   "t": 59.69999999999999,
+   "cmd": "look night 1; look boards off"
+  },
+  {
+   "t": 62.19999999999999,
+   "cmd": "screenshot plaza-night-boards-off"
+  },
+  {
+   "t": 62.999999999999986,
+   "cmd": "look night 1; look boards on"
+  },
+  {
+   "t": 65.49999999999999,
+   "cmd": "screenshot plaza-night-boards-on"
+  },
+  {
+   "t": 66.29999999999998,
+   "cmd": "look night off; look boards on; clear"
+  }
+ ]
+}
