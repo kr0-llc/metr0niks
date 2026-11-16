@@ -1,4 +1,4 @@
-// Metro Lab layering (TDD-D32, design/prototypes/metrolab-tdd.md section 10): the lab compiles by default, stands alone
+// Metro Lab layering (TDD-D32, design/prototypes/metrolab-tdd.md section 10): the lab is gated by METR0NIKS_LABS (TDD-D34; it compiled by default under D32), stands alone
 // (references only itself and Unity packages; nothing references it), keeps nothing in Resources, has no auto-start hook,
 // is not in Build Settings, and its Gen is free of UnityEngine. TDD-D33 (Slice 2): one exception, the Levels assembly (and
 // its PlayMode test assembly) may reference Hardlight and Core; Gen, Rendering and Runtime stay Hardlight-free.
@@ -29,7 +29,7 @@ for (const [f, a] of asmdefs) {
   const dc = a.defineConstraints || [];
   const isTest = /\.(Tests|PlayTests)$/.test(a.name);
   const isEditor = /\.Editor$/.test(a.name);
-  if (isTest ? dc.length !== 1 || dc[0] !== 'UNITY_INCLUDE_TESTS' : dc.length) fail(`${f} has define constraints [${dc.join(', ')}]; runtime assemblies take none and test assemblies only UNITY_INCLUDE_TESTS`);
+  if (dc.join() !== (isTest ? 'UNITY_INCLUDE_TESTS,METR0NIKS_LABS' : 'METR0NIKS_LABS')) fail(`${f} has define constraints [${dc.join(', ')}]; runtime assemblies take only METR0NIKS_LABS and test assemblies UNITY_INCLUDE_TESTS and METR0NIKS_LABS (TDD-D34)`);
   if (isEditor ? (a.includePlatforms || []).join() !== 'Editor' : !isTest && (a.includePlatforms || []).length) fail(`${f} sets includePlatforms [${(a.includePlatforms || []).join(', ')}]; a runtime assembly compiles for every platform and an Editor assembly for Editor only`);
   if (a.autoReferenced !== false) fail(`${f} must set autoReferenced false`);
   for (const r of a.references || []) {

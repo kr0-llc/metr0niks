@@ -34,7 +34,7 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 | `Hardlight.Dev` | `Hardlight/Dev/` | Sim, Core, Gen, Runtime, Net, Input System | yes (dev console, scenarios) |
 | `Hardlight.Runtime.Editor`, `Hardlight.Lab.Editor` | `Runtime/Editor/`, `Lab/Editor/` | Runtime, Sim (Lab: Lab, Runtime) | Editor only (scene setup, build, mesh refs, preflight) |
 
-- Every Hardlight asmdef may reference only `Metr0niks.Core`, `Hardlight.*` and Unity assemblies; nothing from `unity/Assets/Legacy` or `Voxel2`.
+- Every Hardlight asmdef may reference only `Metr0niks.Core`, `Hardlight.*` and Unity assemblies; nothing from `unity/Assets/Legacy` or the old labs, which are gated behind `METR0NIKS_LABS` like Legacy is behind `METR0NIKS_LEGACY` (TDD-D27, TDD-D34; `tests/legacy/labs-check.mjs`).
 - Dependency direction is `Core <- Hardlight.Sim <- Hardlight.Net <- Hardlight.Runtime <- Lab / Dev`; the runner reaches Net only through `INetFeed`.
 - Test assemblies are listed in section 10.
 

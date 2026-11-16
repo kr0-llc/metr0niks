@@ -8,7 +8,7 @@
     "overrideReferences": true,
     "precompiledReferences": [ "nunit.framework.dll" ],
     "autoReferenced": false,
-    "defineConstraints": [ "UNITY_INCLUDE_TESTS" ],
+    "defineConstraints": [ "UNITY_INCLUDE_TESTS", "METR0NIKS_LABS" ],
     "versionDefines": [],
     "noEngineReferences": false
 }
