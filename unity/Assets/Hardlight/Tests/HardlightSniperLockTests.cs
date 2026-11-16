@@ -1,0 +1,64 @@
+using Hardlight.Sim;
+using Metr0niks.Core;
+using NUnit.Framework;
+
+namespace Hardlight.Tests
+{
+    // GDD-D118 (Proposed): the rooftop sniper aims at the body and a sidestep at the lock dodges it. One rule per test. Scripted PilotInput only.
+    public class HardlightSniperLockTests
+    {
+        const int Hz = 60;
+
+        [Test]
+        public void TheShot_HitsWithin1_8m_OfTheLockedPoint() => Assert.AreEqual(1.8f, HlRoster.SniperHitR);
+
+        [Test]
+        public void TheLaser_LocksForTheLastHalfSecond() => Assert.AreEqual(0.5f, HlRoster.SniperLockAt);
+
+        // A street sniper 60 m east of the mech's start (open sight down the insertion street), tough enough to live; the mech either stands (mode 0),
+        // walks sideways from the lock (mode 1) or dashes sideways at the lock (mode 2). Returns shots and hits over 40 s.
+        static void Dodge(int mode, out int shots, out int hits)
+        {
+            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1);
+            var m = r.Mechs[0];
+            r.Queue.Clear(); r.ClearEnemies();
+            var s = r.SpawnAt(EnemyKind.Sniper, false, m.X + 60f, m.Z); s.Dropping = false; s.Y = r.FloorAt(s.X, s.Z, s.R, m.Y + 1.5f); s.Vy = 0; s.Perch = -1; s.JumpIn = 999f; s.Hops = 0; s.Street = true; s.Hp = s.MaxHp = 1e6f;
+            shots = 0; hits = 0; float dir = 1; bool locked = false, dashed = false;
+            for (int i = 0; i < 40 * Hz; i++)
+            {
+                float mz = 0; byte btn = 0;
+                if (mode >= 1 && locked) { mz = dir; if (mode == 2 && !dashed) { btn = PilotInput.Dash; dashed = true; } }
+                r.Step(new[] { PilotInput.Make(0, mz, s.X, s.CentreY, s.Z, btn) });
+                foreach (var e in r.Events)
+                {
+                    if (e.Type == HlEv.SniperLock) locked = true;
+                    if (e.Type == HlEv.SniperShot) { shots++; if (e.B == 1) hits++; locked = false; dashed = false; dir = -dir; }
+                }
+                r.Events.Clear();
+                m.Armor = m.MaxArmor; m.Heat = 0;
+            }
+        }
+
+        [Test]
+        public void StandingStill_IsHit()
+        {
+            Dodge(0, out int shots, out int hits);
+            Assert.GreaterOrEqual(shots, 7); Assert.AreEqual(shots, hits);
+        }
+
+        [Test]
+        public void AWalkingSidestepAtTheLock_Dodges()
+        {
+            Dodge(1, out int shots, out int hits);
+            Assert.GreaterOrEqual(shots, 7);
+            Assert.LessOrEqual(hits, shots / 7, $"{hits} of {shots} hit: at least 6 of 7 dodged");
+        }
+
+        [Test]
+        public void ADashAtTheLock_Dodges()
+        {
+            Dodge(2, out int shots, out int hits);
+            Assert.Greater(shots, 0); Assert.AreEqual(0, hits);
+        }
+    }
+}

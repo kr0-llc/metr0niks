@@ -48,7 +48,7 @@ namespace Hardlight.Sim
             }
             else if (b.Kind == EnemyKind.Boss)
             {
-                b.Phase = 1; b.Aux = HlRoster.BossSlamEvery * 0.5f; b.BlockCd = HlRoster.BlockFirst; b.ThrowCd = HlRoster.ThrowFirst;   // GDD-D105: the first block BlockFirst after it lands
+                b.Phase = 1; b.Aux = HlRoster.BossSlamEvery * 0.5f; b.BlockCd = HlRoster.BlockFirst; b.ThrowCd = HlRoster.ThrowFirst; b.SmashCd = HlRoster.SmashFirst;   // GDD-D119: the first smash no sooner than SmashFirst   // GDD-D105: the first block BlockFirst after it lands
                 Emit(HlEv.BossPhase, b.Id, 1, b.X, b.Y, b.Z, b.Hp / b.MaxHp);
             }
         }
@@ -79,6 +79,7 @@ namespace Hardlight.Sim
         // An Elite's drop-in: a node it fits with a route to a mech over nodes it fits (up to 12 picks, then the first). A pick that already fits draws nothing extra.
         int pickEliteSpawn(int band)
         {
+            if (band > 0 && atPoint() && ChargeBossId == 0 && BossLandNode >= 0) return BossLandNode;   // GDD-D116: an Elite in the boss slot takes the marked spot too
             if (band > 0 && atPoint()) { BodyOf(EnemyKind.Walker, true, out float er, out float eh); int pn = pickPointLanding(er, eh); if (pn >= 0) return pn; }   // GDD-D105: wave 5's Elite lands by the terminal like the boss
             int first = -1;
             for (int tries = 0; tries < 12; tries++)
@@ -106,6 +107,7 @@ namespace Hardlight.Sim
 
         int pickBossSpawn()
         {
+            if (atPoint() && ChargeBossId == 0 && BossLandNode >= 0) return BossLandNode;   // GDD-D116: the spot fixed (and marked) at the activation
             if (atPoint()) { int pn = pickPointLanding(HlRoster.BossRadius, Move.BossHeight); if (pn >= 0) return pn; }   // GDD-D105: wave 5's boss lands by the terminal, never on it
             int first = -1;
             for (int tries = 0; tries < 12; tries++)

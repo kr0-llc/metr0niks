@@ -145,7 +145,13 @@ namespace Hardlight.Sim
         BossThrowTell,   // A boss; X..Z the aim point (it tracks the target until the last HlRoster.LobLock seconds, then locks); V seconds to the release
         BossThrow,       // A boss, B drone id; X..Z release point; X2..Z2 aim point; V flight seconds
         LobImpact,       // A boss; X..Z the burst point; V the outer damage radius
-        BossGripBreak,   // A boss, B drone id; V reason: 0 the held drone was shot dead, 1 a Perfect stagger, 2 a Blackout
+        BossGripBreak,   // A boss, B drone id; V reason: 0 the held drone was shot dead, 1 a Perfect stagger, 2 a Blackout, 3 a heavy hit on the held drone (GDD-D117: it falls)
+        // ---- the Juggernaut event, round 2 (GDD-D116, D119, D120); appended at the end, never renumber
+        BossIncoming,    // GDD-D116, at the activation: A activator (-1 none), B the landing tick; X..Z the fixed landing spot (Raid.BossLandX/Y/Z); V seconds to the landing (HlTune.BossLandDelay)
+        SmashTell,       // GDD-D119: A boss, B the target mech (-1 none); X..Z the impact point (the ring; it tracks until the last SmashLock s, then the boss's state says locked); V tell seconds. Fires at the start and once at the lock with B = -2
+        Smash,           // GDD-D119: A boss, B mechs hit by the blow; X..Z the impact point; V the blow radius (SmashR)
+        Shockwave,       // GDD-D119: A boss; X..Z its centre (the impact); V the outer radius (QuakeR); X2 the ring's speed m/s; Y2 its damage (grounded mechs only)
+        TrickleRecalled, // GDD-D120, at the activation: A enemy, B kind; X..Z where it lifts off (an approach-trickle leftover leaves: no scrap, no Bandwidth)
     }
 
     public struct HlEvent

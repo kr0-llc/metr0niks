@@ -35,7 +35,7 @@ namespace Hardlight.Tests
             r.Queue.Clear(); r.ClearEnemies(); r.Orbs.Clear();
             var b = r.SpawnAt(EnemyKind.Boss, false, (float)Math.Round(m.X + fx * dist), (float)Math.Round(m.Z + fz * dist));
             b.Dropping = false; b.Y = r.FloorAt(b.X, b.Z, b.R, m.Y + 1.5f); b.Vy = 0;
-            b.Phase = 1; b.Cd = 999; b.Aux = 999; b.Swarm = 999; b.BlockCd = 999; b.ThrowCd = 0; b.Hp = b.MaxHp = 100000f;
+            b.Phase = 1; b.Cd = 999; b.Aux = 999; b.Swarm = 999; b.BlockCd = 999; b.ThrowCd = 0; b.SmashCd = 999; b.Hp = b.MaxHp = 100000f;
             b.Head = (float)Math.Atan2(m.X - b.X, m.Z - b.Z);
             r.Events.Clear();
             return b;
@@ -162,15 +162,15 @@ namespace Hardlight.Tests
         // ---- the beats
 
         [Test]
-        public void TheGrabTakesSixTenthsOfASecond_AndTheHeldTellNineTenths()
+        public void TheGrabTakesNineTenthsOfASecond_AndTheHeldTellOnePointThree()
         {
-            Assert.AreEqual(0.6f, HlRoster.GrabTime); Assert.AreEqual(0.9f, HlRoster.ThrowTell);
+            Assert.AreEqual(0.9f, HlRoster.GrabTime); Assert.AreEqual(1.3f, HlRoster.ThrowTell);   // GDD-D117: a 2.2 s window (was 0.6 + 0.9)
             var r = Quiet(); var b = Boss(r); Drone(r, b, 6f, 0f);
             int grab = RunTo(r, HlEv.BossGrab, 5, out var g);
-            Assert.AreEqual(1, grab); Assert.AreEqual(0.6f, g.V, 1e-4f);
+            Assert.AreEqual(1, grab); Assert.AreEqual(0.9f, g.V, 1e-4f);
             int tell = RunTo(r, HlEv.BossThrowTell, 2 * Hz, out var t);
             Assert.AreEqual(HlRoster.GrabTime * Hz, tell, 1, "the tell starts when the grab ends");
-            Assert.AreEqual(0.9f, t.V, 1e-4f);
+            Assert.AreEqual(1.3f, t.V, 1e-4f);
             int thr = RunTo(r, HlEv.BossThrow, 2 * Hz, out _);
             Assert.AreEqual(HlRoster.ThrowTell * Hz, thr, 1, "the release comes after the tell");
         }
@@ -184,7 +184,7 @@ namespace Hardlight.Tests
             RunTicks(r, 18); m.X += 6f;                                   // 0.3 s into the tell: still tracking
             Step(r);
             Assert.AreEqual(m.X, b.Ax, 0.5f, "the ring follows the mech");
-            RunTicks(r, 17);                                              // 0.55 s: locked
+            RunTicks(r, 42);                                              // 1.02 s of 1.3: locked (the last 0.35 s)
             float ax = b.Ax; m.X += 8f; RunTicks(r, 5);
             Assert.AreEqual(ax, b.Ax, 1e-4f, "the ring no longer moves");
         }
@@ -343,7 +343,7 @@ namespace Hardlight.Tests
             Step(r); b.BlockCd = 0; b.Cd = 0; b.Aux = 0; b.Phase = 2;
             RunTicks(r, 20);
             Assert.AreEqual(EState.Grab, b.State, "still in the grab");
-            RunTicks(r, 25);
+            RunTicks(r, 40);
             Assert.AreEqual(EState.Throw, b.State, "then the held tell");
         }
 
@@ -545,6 +545,87 @@ namespace Hardlight.Tests
             RunTo(r, HlEv.BossThrowTell, 3 * Hz, out _);
             d.Ping = 0.2f; RunTicks(r, 20);
             Assert.AreEqual(0f, d.Ping); Assert.AreEqual(d.Id, b.Grip);
+        }
+
+        // ---- GDD-D117: breaking the grip is doable
+
+        static Enemy HeldDrone(Raid r, out Enemy b)
+        {
+            b = Boss(r); var d = Drone(r, b, 6f, 0f);
+            RunTo(r, HlEv.BossThrowTell, 3 * Hz, out _); r.Events.Clear();
+            Assert.AreEqual(b.Id, d.HeldBy);
+            return d;
+        }
+
+        [Test]
+        public void AHeldDrone_TakesDoubleDamage()
+        {
+            var r = Quiet(); var d = HeldDrone(r, out _); float hp = d.Hp;
+            float dealt = r.hitEnemy(d, 3f, 0, HitKind.Light, Grade.None);
+            Assert.AreEqual(Math.Round(3f * r.Mechs[0].Stats.DmgMul * r.Mechs[0].Stats.GunUp * HlRoster.HeldDmgMul), dealt, 1e-4f);
+            Assert.AreEqual(hp - dealt, d.Hp, 1e-4f);
+            Assert.AreEqual(2f, HlRoster.HeldDmgMul);
+        }
+
+        [Test]
+        public void AFreeDrone_TakesNormalDamage()
+        {
+            var r = Quiet(); var b = Boss(r); var d = Drone(r, b, 40f, 0f); b.ThrowCd = 999;
+            float dealt = r.hitEnemy(d, 3f, 0, HitKind.Light, Grade.None);
+            Assert.AreEqual(Math.Round(3f * r.Mechs[0].Stats.DmgMul * r.Mechs[0].Stats.GunUp), dealt, 1e-4f);
+        }
+
+        [Test]
+        public void AHeldDrone_IsHitAsBigAsItIsDrawn_OnlyWhileHeld()
+        {
+            var r = Quiet(); var d = HeldDrone(r, out var b);
+            Assert.AreEqual(d.R * 1.4f * 1.9f, Raid.HitRadius(d), 1e-4f, "x1.9 while held");
+            r.hitEnemy(b, 20f, 0, HitKind.Heavy, Grade.Perfect); Step(r);
+            Assert.AreEqual(0, d.HeldBy);
+            Assert.AreEqual(d.R * 1.4f, Raid.HitRadius(d), 1e-4f, "back to normal once let go");
+        }
+
+        [Test]
+        public void AnyHeavyHitOnTheHeldDrone_BreaksTheGrip_AndTheDroneFalls()
+        {
+            var r = Quiet(); var d = HeldDrone(r, out var b);
+            r.hitEnemy(d, 1f, 0, HitKind.Heavy, Grade.Good);   // not a Perfect, not a kill
+            Assert.IsTrue(d.Alive);
+            var brk = r.Events.Find(e => e.Type == HlEv.BossGripBreak);
+            Assert.AreEqual(b.Id, brk.A); Assert.AreEqual(d.Id, brk.B); Assert.AreEqual(3f, brk.V);
+            Assert.AreEqual(0, b.Grip); Assert.AreEqual(0, d.HeldBy); Assert.IsTrue(d.Dropping, "it falls");
+            Assert.AreEqual(EState.Recover, b.State); Assert.AreEqual(HlRoster.GripRecover, b.T, 1e-4f);
+            RunTicks(r, 2 * Hz); Assert.IsFalse(Has(r, HlEv.BossThrow));
+        }
+
+        // A scripted minigun that looks up `reaction` seconds after the grab starts and holds fire on the held drone's centre (the muzzle line):
+        // true when it shoots the drone dead before the throw.
+        static bool MinigunCancels(int level, float dist, float reaction)
+        {
+            var r = Quiet(level); var m = r.Mechs[0]; r.Dev.God = true;
+            var b = Boss(r, dist); var d = Drone(r, b, 4f, 6f);
+            float since = -1;
+            for (int i = 0; i < 6 * Hz; i++)
+            {
+                if (since < 0 && (b.State == EState.Grab || b.State == EState.Throw)) since = 0;
+                bool aim = since >= reaction - 1e-4f;
+                float tx = aim ? d.X : b.X, ty = aim ? d.CentreY : b.CentreY, tz = aim ? d.Z : b.Z;
+                r.Step(new[] { PilotInput.Make(0, 0, tx, ty, tz, aim && m.Over <= 0 ? PilotInput.Fire : (byte)0) });
+                if (since >= 0) since += FixedClock.Dt;
+                foreach (var e in r.Events)
+                {
+                    if (e.Type == HlEv.BossThrow) return false;
+                    if (e.Type == HlEv.BossGripBreak && e.B == d.Id) return true;
+                }
+                r.Events.Clear();
+            }
+            return false;
+        }
+
+        [TestCase(1, 20f), TestCase(1, 30f), TestCase(1, 40f), TestCase(3, 20f), TestCase(3, 30f), TestCase(3, 40f)]
+        public void AMinigunWithA03sReaction_CancelsTheThrow(int level, float dist)
+        {
+            Assert.IsTrue(MinigunCancels(level, dist, 0.3f), $"level {level}, {dist} m");
         }
     }
 }

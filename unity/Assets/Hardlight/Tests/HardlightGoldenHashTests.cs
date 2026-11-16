@@ -38,7 +38,9 @@ namespace Hardlight.Tests
         // Re-recorded 2026-11-11 (workstream E): Bandwidth gains x1.5 move the per-mech Bw term. No other rule moved.
         // Both re-recorded 2026-11-13 in the Editor for GDD-D107: an Overclock pod taken in the 30 s now speeds the gun x1.5 (not the ATB x2),
         // adds x1.25 damage and x1.5 heat. The Elite run takes no Overclock and did not move; the approach change does not reach these runs.
-        const ulong Level1Solo = 9697581922467544637UL, Level3Pair = 13607624903889992413UL;
+        // Level3Pair re-recorded 2026-11-16 in the Editor (-batchmode, Mono) for GDD-D118 (Proposed): the rooftop sniper's hit radius 2.6 to 1.8 m and its lock 0.35 to 0.5 s
+        // change a shot the pair meets in its 30 s. Level1Solo and the Elite run did not move; GDD-D116, D117, D119, D120 and D128 do not reach these 30 s runs (no wave 5, no boss).
+        const ulong Level1Solo = 9697581922467544637UL, Level3Pair = 15470399561608446344UL;
 
         static ulong Play(Raid r, int ticks)
         {

@@ -157,6 +157,14 @@ namespace Hardlight.Sim
                 }
                 break;
             }
+            // GDD-D116, D119: off the marked landing spot before the boss lands, and out of a ground smash's ring before it locks
+            {
+                float sx = 0, sz = 0, sr = 0;
+                if (r.BossIncomingT > 0) { sx = r.BossLandX; sz = r.BossLandZ; sr = HlRoster.BossStompR + 3f; }
+                foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss && e.State == EState.Smash) { sx = e.Ax; sz = e.Az; sr = HlRoster.SmashR + 3f; break; }
+                float kx = p.X - sx, kz = p.Z - sz, al = (float)Math.Sqrt(kx * kx + kz * kz);
+                if (sr > 0 && al < sr) { al = Math.Max(0.1f, al); mx = kx / al; mz = kz / al; }
+            }
             // ticks riding on the back: a dash flings them off, a heavy smashes them
             int riding = 0;
             foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Tick && e.Latch == Idx) riding++;

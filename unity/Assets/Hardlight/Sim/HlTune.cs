@@ -175,5 +175,15 @@ namespace Hardlight.Sim
         public const int TrailLo = 3, TrailHi = 5;             // scrap cubes per Route waypoint on the trail to the point
         public const float StillSample = 0.25f;                // GDD-D97: a mech's position is sampled every 0.25 s over the StillWindow
         public const float ChargeTickEvery = 1f;               // ChargeTick: once a second, and when the count inside changes
+        // GDD-D116 (Proposed, kr0 2026-11-16: "like risk of rain 2"): the Juggernaut lands BossLandDelay after the activation on the spot fixed then (Raid.BossLandX/Z);
+        // the charge counts from the landing, the zone still grows from the activation.
+        public const float BossLandDelay = 8f;
+        // GDD-D120 (Proposed, kr0: "the minor mobs accumulate too much"): at most Wave5Cap of wave 5's minors (all but its boss and the enraged tick swarm, the charge
+        // trickle included) alive at once. Groups: the first Wave5First after the landing, the next when Wave5Refill or fewer are left or Wave5GroupGap after the last.
+        public const int Wave5Cap = 6, Wave5Refill = 2;
+        public const float Wave5GroupGap = 20f, Wave5First = 3f;
+        /// <summary>GDD-D120 and exploit note EX-1: true (the default) the charge trickle starts once wave 5's list is spent, alongside the boss, inside the same cap;
+        /// false it waits for the boss's death (GDD-D112 as accepted). A switch for kr0's A/B; tests flip it and restore it.</summary>
+        public static bool TrickleDuringCharge = true;
     }
 }

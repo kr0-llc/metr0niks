@@ -12,8 +12,8 @@ namespace Hardlight.Sim
         public const float SniperHp = 110f, SniperRadius = 1.82f, SniperHeight = 5.04f;   // 1.4x the first cut: kr0 found it too small
         public const float SniperSight = 120f;                 // 15 GDD metres, cut to the district
         public const float SniperRangeLo = 33f, SniperRangeHi = 102f;   // a perch is picked this far from the mech it hunts
-        public const float SniperWind = 1.5f, SniperLockAt = 0.35f; // the laser tracks the mech, then locks this long before the shot
-        public const float SniperEvery = 4.0f, SniperDmg = 20f, SniperHitR = 2.6f;   // a mech that has not left the locked point is hit
+        public const float SniperWind = 1.5f, SniperLockAt = 0.5f;  // the laser tracks the mech's body, then locks this long before the shot (GDD-D118: was 0.35)
+        public const float SniperEvery = 4.0f, SniperDmg = 20f, SniperHitR = 1.8f;   // a mech whose chest is still within this of the locked point is hit (GDD-D118: was 2.6, so a walking sidestep at the lock dodges)
         public const float SniperHopMin = 7f, SniperHopMax = 10f;  // seconds on a perch before it hops (the GDD: 6 to 9)
         public const float SniperBlindHop = 2f, SniperNearHop = 30f;
         public const float SniperHopTime = 1.1f, SniperHopArc = 5f;     // one leap: a quick parabola, 1.1 s in the air (0.8 s in the 192 m district; 20 m streets need longer leaps)
@@ -76,13 +76,23 @@ namespace Hardlight.Sim
         public static float BossEase(int level) => level <= 1 ? 0.5f : level == 2 ? 0.75f : 0.85f;
 
         // ---- the drone grab and throw (GDD-D111, kr0 2026-11-14: "picks up drones right from the air and throws them at players")
-        public const float GrabTime = 0.6f, ThrowTell = 0.9f, LobLock = 0.35f;      // the grab, the held overhead tell with the red ring, and the last seconds of it the ring stays locked
+        public const float GrabTime = 0.9f, ThrowTell = 1.3f, LobLock = 0.35f;      // the grab, the held overhead tell with the red ring, and the last seconds of it the ring stays locked (GDD-D117: 0.6 and 0.9 before, a 2.2 s window now)
+        public const float HeldDmgMul = 2f, HeldHitMul = 1.9f;                      // GDD-D117: a held drone takes x2 damage and is hit as big as it is drawn (its hit sphere x1.9)
         public const float GrabReach = 16f, GrabLo = 3f, GrabHi = 14f;              // a drone within 16 m on the floor plan and 3 to 14 m above the boss's feet
         public const float ThrowMin = 12f, ThrowMax = 48f;                          // the target mech: 12 to 48 m away
         public const float LobSpeed = 32f, LobFlightMin = 0.8f, LobFlightMax = 1.5f, LobGravity = 25f, LobLead = 0.6f;
         public const float LobNear = 3f, LobFar = 7f, LobDmgNear = 26f, LobDmgFar = 14f;   // burst radii and damage (x the level's DmgMul)
         public const float ThrowFirst = 4f, ThrowEvery = 7f, ThrowEveryEnraged = 5f, ThrowLevel1Mul = 1.4f;
-        public const float GripRecover = 0.8f, ThrowRecover = 0.4f;                  // after a held drone is shot dead; after the release
+        public const float GripRecover = 0.8f, ThrowRecover = 0.4f;                  // after a held drone is shot dead (or takes a heavy hit, GDD-D117); after the release
+
+        // ---- the ground fist smash (GDD-D119, Proposed, kr0 2026-11-16: "I didn't see the boss use smash fist"): from phase 1, when no pillar is in slam reach
+        public const float SmashLo = 8f, SmashHi = 22f;                              // a grounded mech this far away on the floor plan
+        public const float SmashEvery = 10f, SmashEveryP2 = 8f, SmashFirst = 6f;     // cooldown (phase 1; phase 2 on), and the first no sooner than this after it lands
+        public const float SmashTell = 1.1f, SmashLock = 0.35f, SmashAhead = 8f;     // the tell; the ring 8 m ahead toward the mech tracks it, then locks for the last 0.35 s
+        public const float SmashDmg = 24f, SmashR = 5f;                              // the blow: 24 (x the level's DmgMul) within 5 m of the impact
+        public const float QuakeR = 14f, QuakeSpeed = 30f, QuakeDmg = 12f;           // then a ground shockwave out to 14 m at 30 m/s: 12 to mechs on the ground (a jump dodges it)
+        public const float SmashBreakR = 6f, SmashStruct = 200f;                     // chunks within 6 m of the impact take 200 structure (a pillar holds 150)
+        public const float SmashCore = 2.5f;                                         // the chest core opens this long after a smash
 
         // ---- the Juggernaut's shield block, ricochet and chest core window, and where it lands on wave 5 (GDD-D105, kr0 2026-11-13).
         // Every number is a starting value for the sweep ("pick some reasonable numbers. we can sweep later.").
@@ -96,6 +106,12 @@ namespace Hardlight.Sim
         public const float RicochetCut = 0.5f;                 // a ricochet bolt deals the stopped shot's damage minus 50%
         public const float RicochetSpeed = 24f, RicochetLife = 4f;   // m/s and seconds: a red bolt you can dodge (a drone orb flies 10 m/s)
         public const float RicochetOut = 1.5f;                 // the bolt leaves the shield this far in front of the body
+        // GDD-D128 (Proposed, kr0 on the Review Desk: "the ricochet bullets look weird they should spray back"): a stopped shot returns as RicochetSpray bolts at fixed
+        // yaw offsets of RicochetSpreadDeg around the shooter direction (3: -12.5, 0, +12.5), the cut damage split into whole numbers (same total), at most RicochetMax alive per boss.
+        public static int RicochetSpray = 3;                   // 1 = the single bolt of GDD-D105; a static so tests and kr0's A/B can flip it
+        public const float RicochetSpreadDeg = 12.5f;
+        public const float RicochetSpreadCos = 0.976296007f, RicochetSpreadSin = 0.216439614f;   // cos and sin of 12.5 degrees, as constants (no trig in the rule)
+        public const int RicochetMax = 24;                     // red bolts alive per boss; a shot gets only the bolts that fit, at the cap the stopped shot is absorbed
         public const float CoreTime = 2f;                      // when the block drops the vents open: core hits count double (BossWeakMul), armour ignored
         public const float LandFromNode = 18f;                 // wave 5: it lands this far from the uplink terminal, on the side away from the activating mech
         public const float LandMechClear = 12f;                // ... at least this far from every living mech
