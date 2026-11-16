@@ -2790,7 +2790,8 @@
       "submission": "sub-20261116033809-131",
       "rev": "9d4ed3d8",
       "at": "2026-11-16T03:36:55.059Z",
-      "done": false
+      "done": true,
+      "done_note": "GDD-D123 Accepted; question answered."
     },
     "q-frames": {
       "mark": "Yes",
@@ -2799,7 +2800,8 @@
       "submission": "sub-20261116033809-131",
       "rev": "832d1152",
       "at": "2026-11-16T03:37:56.137Z",
-      "done": false
+      "done": true,
+      "done_note": "Campaign spec, GDD-D125/D126 and ASSET-064 r4 revised; question answered."
     },
     "text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-1": {
       "mark": "accept",
@@ -2809,7 +2811,8 @@
       "submission": "sub-20261116033809-131",
       "rev": "b1f26d66",
       "at": "2026-11-16T03:36:06.452Z",
-      "done": false
+      "done": true,
+      "done_note": "Moved to content/text/npc/2026-11-06-dao-shop-dialogue.yaml (accepted)."
     },
     "text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-10": {
       "mark": "reject",
@@ -2819,7 +2822,8 @@
       "submission": "sub-20261116033809-131",
       "rev": "4a3f00ad",
       "at": "2026-11-16T03:36:22.060Z",
-      "done": false
+      "done": true,
+      "done_note": "Rejected: moved to content/text/_retired/2026-11-06-dao-shop-dialogue.yaml."
     },
     "text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-3": {
       "mark": "accept",
@@ -2829,7 +2833,8 @@
       "submission": "sub-20261116033809-131",
       "rev": "0d46d50e",
       "at": "2026-11-16T03:36:10.677Z",
-      "done": false
+      "done": true,
+      "done_note": "Moved to content/text/npc/2026-11-06-dao-shop-dialogue.yaml (accepted)."
     },
     "text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-5": {
       "mark": "accept",
@@ -2839,7 +2844,8 @@
       "submission": "sub-20261116033809-131",
       "rev": "1dec264f",
       "at": "2026-11-16T03:36:13.377Z",
-      "done": false
+      "done": true,
+      "done_note": "Moved to content/text/npc/2026-11-06-dao-shop-dialogue.yaml (accepted)."
     },
     "text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-6": {
       "mark": "accept",
@@ -2849,7 +2855,8 @@
       "submission": "sub-20261116033809-131",
       "rev": "ee1f70b3",
       "at": "2026-11-16T03:36:18.293Z",
-      "done": false
+      "done": true,
+      "done_note": "Moved to content/text/npc/2026-11-06-dao-shop-dialogue.yaml (accepted)."
     }
   }
 }
