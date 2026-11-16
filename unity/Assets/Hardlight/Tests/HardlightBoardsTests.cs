@@ -105,7 +105,7 @@ namespace Hardlight.Tests
             return h ^ (ulong)list.Count;
         }
 
-        static readonly Dictionary<int, ulong> Pins = new Dictionary<int, ulong> { { 1, 548883197270342126UL }, { 4, 2843779427966180851UL }, { 42, 14521114149455454862UL } };   // re-record only on a deliberate placement change
+        static readonly Dictionary<int, ulong> Pins = new Dictionary<int, ulong> { { 1, 5547535757507686240UL }, { 4, 11783253493537882643UL }, { 42, 7289809936341495307UL } };   // re-record only on a deliberate placement change. Re-recorded 2026-11-16 (plaza merge): the 480 m district and the uplink area moved every building and the vault (GDD-D121); no placement rule changed.
 
         [Test]
         public void Place_BoardListHashIsPinnedForSeeds1_4And42()
