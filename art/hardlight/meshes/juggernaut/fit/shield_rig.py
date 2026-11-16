@@ -1,3 +1,4 @@
+# Shield rig numbers and preview composites (2026-11-16). Prints the rig.json 'shield' block; the figure renders need the preview assembler's out.json and assembled glb (A = its folder, O = an output folder).
 import json, numpy as np, trimesh
 from scipy.spatial.transform import Rotation as R
 J='/home/user/metr0niks/art/hardlight/meshes/juggernaut/'; O='/tmp/claude-0/r/plates/'; A='/tmp/claude-0/r/a12/'
@@ -20,7 +21,7 @@ def check_up():
 def plates_in_forearm(mode):
     out=[]
     for i,(n,k) in enumerate(P):
-        g=list(trimesh.load(O+'out/juggernaut-shield-%s.glb'%n).geometry.values())[0].copy()
+        g=list(trimesh.load(J+'juggernaut-shield-%s.glb'%n).geometry.values())[0].copy()
         T,_,_=plate_T(i,mode); g.apply_transform(T); out.append(g)
     return out
 def forearm_world(q,bw):
