@@ -408,8 +408,9 @@ namespace Hardlight.Sim
         // ---- where the trickle and wave 5 land
 
         // A node lo to hi metres from the point, near its floor height (and with a walk to a mech for a walker), or -1.
-        internal int pickAround(float lo, float hi, bool walks)
+        internal int pickAround(float lo, float hi, bool walks, bool pockets = false)
         {
+            bool inPockets = pockets && Level.Pockets.Count > 0;
             cands.Clear();
             float lo2 = lo * lo, hi2 = hi * hi;
             for (int n = 0; n < Nav.Count; n++)
@@ -417,6 +418,7 @@ namespace Hardlight.Sim
                 if (!Nav.Alive[n] || Math.Abs(Nav.NY[n] - ExtractY) > HlTune.AroundFloor) continue;
                 float d2 = Dist2(Nav.NX[n], Nav.NZ[n], ExtractX, ExtractZ);
                 if (d2 < lo2 || d2 > hi2) continue;
+                if (inPockets && Level.PocketAt(Nav.NX[n], Nav.NZ[n]) < 0) continue;
                 if (walks && Nav.PathMetres(Flow, n) == float.MaxValue) continue;
                 cands.Add(n);
             }
@@ -431,7 +433,10 @@ namespace Hardlight.Sim
         // the zone's full radius never lands inside it (GDD-D103: the charge trickle and wave 5).
         internal int pickOutside(float lo, float hi, bool walks)
         {
-            int n = pickAround(lo, hi, walks);
+            // GDD-D121: wave 5's rest and the charge trickle land in the spawn pockets around the plaza; with none usable, anywhere in the ring.
+            int n = pickAround(lo, hi, walks, true);
+            if (n < 0) n = pickAround(lo, hi * HlTune.OutsideWiden, walks, true);
+            if (n < 0) n = pickAround(lo, hi, walks);
             return n >= 0 ? n : pickAround(lo, hi * HlTune.OutsideWiden, walks);
         }
 
