@@ -114,3 +114,4 @@ Files sit beside r11; nothing is overwritten. Preview: `juggernaut-r12-preview.j
   - Glow: each plate material carries an `emissiveTexture` mask with `emissiveFactor` 0. Raise the factor toward State red on a ricochet, and the ricochet spray comes from the wall's face.
   - The polish thread owns the deploy animation, the clipping fix and the ricochet logic.
 - **kr0, 2026-11-16:** keep the State eye stencil. **Open for kr0:** the pad still reads as a separate dome (critic). The striped side plates differ from canon's plain red slabs.
+- **kr0, 2026-11-16: "lets keep it r12 for now."** Import `assembly_r12` and the r12 parts (not r9, r10 or r11) and the shield.
