@@ -59,31 +59,79 @@ namespace Hardlight.Tests
         {
             yield return Load();
             Assert.AreEqual(Phase.Title, game.Phase);
-            yield return Click(Find("NEW CAMPAIGN"));
+            yield return Click(Find("NEW CLIMB"));
             Assert.AreEqual(Phase.Garage, game.Phase, "the title's button took the click");
             Assert.AreEqual(CursorLockMode.None, Cursor.lockState, "the cursor stays free in a menu");
             yield return Click(Find("DROP IN"));
-            Assert.AreEqual(Phase.Briefing, game.Phase, "the garage's Drop in opens the mission briefing");
-            Assert.IsFalse(game.Campaign.Save.InRaid, "nothing is marked in-raid until DEPLOY");
-            yield return Click(Find("DEPLOY"));
-            Assert.AreEqual(Phase.Raid, game.Phase, "the briefing's Deploy took the click");
+            Assert.AreEqual(Phase.Splash, game.Phase, "the garage's Drop in opens the drop splash");
+            Assert.IsFalse(game.Campaign.Save.InRaid, "nothing is marked in-raid during the splash");
+            yield return new WaitForSecondsRealtime(Hardlight.Runtime.Ui.DropSplash.Hold + 0.4f);
+            Assert.AreEqual(Phase.Raid, game.Phase, "the splash drops in by itself: no second button");
             Assert.IsTrue(game.Campaign.Save.InRaid);
         }
 
         [UnityTest]
-        public IEnumerator Briefing_EscAndBack_ReturnToTheGarage_AndMusicSettingSaves()
+        public IEnumerator Enter_OnDropIn_ThenNoSecondConfirm_ReachesTheRaid()
         {
             yield return Load();
-            game.NewCampaign(); game.ShowGarage(); game.ShowBriefing();
-            Assert.AreEqual(Phase.Briefing, game.Phase);
+            game.NewCampaign(); game.ShowGarage();
+            for (int i = 0; i < 3; i++) yield return null;
+            UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(Find("DROP IN").gameObject);
+            yield return null;
+            PressAndRelease(keyboard.enterKey);
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.AreEqual(Phase.Splash, game.Phase, "Enter on DROP IN shows the splash");
+            float t0 = Time.realtimeSinceStartup;
+            while (game.Phase == Phase.Splash && Time.realtimeSinceStartup - t0 < 5f) yield return null;
+            Assert.AreEqual(Phase.Raid, game.Phase, "and the raid starts with no second press");
+            Assert.LessOrEqual(Time.realtimeSinceStartup - t0, Hardlight.Runtime.Ui.DropSplash.Hold + 1f);
+        }
+
+        [UnityTest]
+        public IEnumerator Splash_EscReturnsToTheGarage_WithNothingWritten_AndMusicSettingSaves()
+        {
+            yield return Load();
+            game.NewCampaign(); game.ShowGarage(); game.ShowSplash();
+            Assert.AreEqual(Phase.Splash, game.Phase);
             PressAndRelease(keyboard.escapeKey);
             for (int i = 0; i < 3; i++) yield return null;
             Assert.AreEqual(Phase.Garage, game.Phase);
-            game.ShowBriefing(); yield return Click(Find("BACK TO THE GARAGE"));
-            Assert.AreEqual(Phase.Garage, game.Phase);
+            Assert.IsFalse(game.Campaign.Save.InRaid, "Esc on the splash writes nothing");
+            float was = game.Music;
             game.Music = 0f; game.SaveSettings();
             Assert.AreEqual(0f, PlayerPrefs.GetFloat("hl.music", 1f), "music off survives a restart");
-            game.Music = Hardlight.Runtime.Feel.HlMusic.DefaultVolume; game.SaveSettings();
+            game.Music = was; game.SaveSettings();
+        }
+
+        [UnityTest]
+        public IEnumerator EscInSettings_ClosesSettings_NotThePause()
+        {
+            yield return Load();
+            game.NewCampaign(); game.ShowGarage(); game.DropIn();
+            for (int i = 0; i < 3; i++) yield return null;
+            game.SetPaused(true); game.SettingsOpen = true;
+            for (int i = 0; i < 2; i++) yield return null;
+            Assert.IsTrue(game.SettingsOpen);
+            PressAndRelease(keyboard.escapeKey);
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.IsFalse(game.SettingsOpen, "Esc closed Settings");
+            Assert.IsTrue(game.IsPaused, "and the pause is still up");
+            Assert.IsTrue(game.Pause.gameObject.activeSelf, "the pause screen shows again");
+            PressAndRelease(keyboard.escapeKey);
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.IsFalse(game.IsPaused, "a second Esc resumes");
+        }
+
+        [UnityTest]
+        public IEnumerator EscInSettings_OnTheTitle_ClosesSettings_AndStaysOnTheTitle()
+        {
+            yield return Load();
+            yield return Click(Find("SETTINGS"));
+            Assert.IsTrue(game.SettingsOpen, "the title's SETTINGS word opens the ink Settings");
+            PressAndRelease(keyboard.escapeKey);
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.IsFalse(game.SettingsOpen);
+            Assert.AreEqual(Phase.Title, game.Phase);
         }
 
         [UnityTest]

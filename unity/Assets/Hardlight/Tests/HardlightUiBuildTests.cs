@@ -1,0 +1,337 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Hardlight.Runtime;
+using Hardlight.Runtime.Feel;
+using Hardlight.Runtime.Ui;
+using Hardlight.Sim;
+using Metr0niks.Core;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace Hardlight.Tests
+{
+    // Hardlight UI build S1 (BOARD plan 2026-11-16): title poster, drop splash, pause per canon pause-v1, ink Settings, simple report.
+    // Views only; one rule per test.
+    public class HardlightUiBuildTests
+    {
+        HlGame g;
+        readonly Dictionary<string, (bool has, string s, float f, int i)> saved = new Dictionary<string, (bool, string, float, int)>();
+        static readonly string[] Keys = { HlGame.VolumeKey, HlMusic.Key, HlGame.EffectsKey, HlGame.MouseKey, HlGame.InvertKey, CameraViews.Key, TipSettings.ShowKey, FeelSettings.Key };
+        bool reducedWas;
+
+        [SetUp]
+        public void Make()
+        {
+            saved.Clear();
+            foreach (var k in Keys) saved[k] = (PlayerPrefs.HasKey(k), PlayerPrefs.GetString(k, ""), PlayerPrefs.GetFloat(k, 0f), PlayerPrefs.GetInt(k, 0));
+            reducedWas = FeelSettings.Reduced;
+            g = new GameObject("game").AddComponent<HlGame>();
+        }
+
+        [TearDown]
+        public void Drop()
+        {
+            Object.DestroyImmediate(g.gameObject);
+            FeelSettings.Reduced = reducedWas;
+            foreach (var kv in saved)
+            {
+                PlayerPrefs.DeleteKey(kv.Key);
+                if (!kv.Value.has) continue;
+                // restore by the type the game writes
+                if (kv.Key == HlGame.InvertKey || kv.Key == CameraViews.Key || kv.Key == TipSettings.ShowKey || kv.Key == FeelSettings.Key) PlayerPrefs.SetInt(kv.Key, kv.Value.i);
+                else PlayerPrefs.SetFloat(kv.Key, kv.Value.f);
+            }
+            PlayerPrefs.Save();
+        }
+
+        Campaign WithCampaign(int level = 2) { g.Campaign = new Campaign(CampaignSave.NewCampaign(7)); g.Campaign.Save.Level = level; return g.Campaign; }
+
+        static Raid MakeRaid(int players = 1, int level = 2) =>
+            new Raid(HlTune.Seed, players, false, HlTune.Seed, HlTune.MechSpeed, null, level, new LevelPlan { Level = level, Contract = Contract.BringItDown, Condition = Condition.HeatWave, Twist = Twist.Wave4Elite });
+
+        static IEnumerable<Text> Texts(Component c) => c.GetComponentsInChildren<Text>(true);
+
+        // ---- no IMGUI in the player's path
+
+        [Test]
+        public void NoRuntimeType_DeclaresOnGUI()
+        {
+            var bad = typeof(HlGame).Assembly.GetTypes()
+                .Where(t => t.Namespace == null || !t.Namespace.Contains(".Dev"))
+                .Where(t => t.GetMethod("OnGUI", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly) != null)
+                .Select(t => t.FullName).ToList();
+            CollectionAssert.IsEmpty(bad, "IMGUI in Hardlight.Runtime: " + string.Join(", ", bad));
+        }
+
+        // ---- text sizes at the 1920x1080 reference
+
+        [Test]
+        public void EveryMenuText_IsAtLeast22px()
+        {
+            WithCampaign();
+            var r = MakeRaid(); g.LastPlan = r.Plan;
+            var title = TitleScreen.Create(g); title.Show(true);
+            var splash = DropSplash.Create(g); splash.Show(true);
+            var pause = PauseScreen.Create(g); pause.Show(true); pause.Fill(r, 0);
+            var settings = SettingsScreen.Create(g); settings.Open(false);
+            var report = ReportScreen.Create(g); report.Show(true); report.Open(r);
+            foreach (var c in new Component[] { title, splash, pause, settings, report })
+                foreach (var t in Texts(c)) Assert.GreaterOrEqual(t.fontSize, 22, $"{c.name}/{t.name} '{t.text}'");
+        }
+
+        // ---- title
+
+        [Test]
+        public void TheTitle_SaysContinueLevelN_WithACampaign_AndNewClimbWithout()
+        {
+            var title = TitleScreen.Create(g); title.Show(true);
+            Assert.AreEqual("NEW CLIMB", title.Primary.GetComponentInChildren<Text>().text);
+            Assert.IsFalse(title.NewClimbWord.gameObject.activeSelf, "no second NEW CLIMB in the small words");
+            WithCampaign(2); title.Show(true);
+            Assert.AreEqual("CONTINUE · LEVEL 2", title.Primary.GetComponentInChildren<Text>().text);
+            Assert.IsTrue(title.NewClimbWord.gameObject.activeSelf);
+        }
+
+        [Test]
+        public void TheTitle_HasNoCardControlsOrBankLine_AndTheLogoZeroIsPink()
+        {
+            var title = TitleScreen.Create(g); title.Show(true);
+            foreach (var t in Texts(title)) { StringAssert.DoesNotContain("Banked scrap", t.text); StringAssert.DoesNotContain("LMB", t.text); }
+            Assert.IsTrue(Texts(title).Any(t => t.text == "Metr<color=#ff4f9a>0</color>niks"));
+        }
+
+        [Test]
+        public void NewClimb_WithACampaign_AsksFirst()
+        {
+            var c = WithCampaign(3);
+            var title = TitleScreen.Create(g); title.Show(true);
+            title.NewClimbWord.onClick.Invoke();
+            Assert.IsTrue(title.Confirming, "NEW CLIMB asks once");
+            Assert.AreSame(c, g.Campaign, "and nothing is dropped yet");
+            StringAssert.Contains("save code", title.Ask.Message.text);
+            Assert.AreEqual(new[] { "COPY SAVE CODE", "GO ON", "BACK" }, title.Ask.Buttons.Select(b => b.GetComponentInChildren<Text>().text).ToArray());
+        }
+
+        [Test]
+        public void Quit_WithACampaign_AsksFirst_AndBackCancels()
+        {
+            WithCampaign(3);
+            var title = TitleScreen.Create(g); title.Show(true);
+            title.QuitWord.onClick.Invoke();
+            Assert.IsTrue(title.Confirming, "QUIT asks once");
+            title.Ask.Buttons[2].onClick.Invoke();
+            Assert.IsFalse(title.Confirming);
+        }
+
+        [Test]
+        public void TheTitle_SaveCodeCard_IsUGui_AndLoadsACode()
+        {
+            var title = TitleScreen.Create(g); title.Show(true);
+            Assert.IsNotNull(title.ResumeField, "an InputField, not IMGUI");
+            Assert.IsTrue(Texts(title).Any(t => t.text == "Have a save code?"));
+        }
+
+        [Test]
+        public void TheBackdropSwitch_SetsTheCamera_ForEachMode()
+        {
+            var cam = new GameObject("cam").AddComponent<Camera>();
+            try
+            {
+                var garage = new Vector3(96f, 140f, -160f);
+                var b = new TitleBackdrop(); var root = new GameObject("root", typeof(RectTransform)).GetComponent<RectTransform>();
+                b.Attach(root);
+                Assert.AreEqual(TitleBackdrop.Mode.LiveGarage, b.Current, "the live bay is the default");
+                b.Place(cam, garage, 0f);
+                Assert.Less(Vector3.Distance(cam.transform.position, garage), 40f, "LiveGarage: the camera is in the bay");
+                Assert.AreEqual(TitleBackdrop.GarageFov, cam.fieldOfView, 1e-4f);
+                Assert.Greater(Vector3.Dot(cam.transform.forward, (garage + TitleBackdrop.GarageLook - cam.transform.position).normalized), 0.99f, "and looks at the mech");
+                Assert.IsTrue(b.NeedsGarage); Assert.IsFalse(b.Image.gameObject.activeSelf);
+                b.Set(TitleBackdrop.Mode.CityOrbit, null); b.Place(cam, garage, 30f);
+                Assert.AreEqual(TitleBackdrop.OrbitRadius, Vector3.Distance(cam.transform.position, TitleBackdrop.OrbitCentre), 0.01f, "CityOrbit: the orbit over the district");
+                Assert.IsFalse(b.NeedsGarage);
+                var tex = new Texture2D(16, 9);
+                b.Set(TitleBackdrop.Mode.Still, tex);
+                Assert.AreEqual(TitleBackdrop.Mode.Still, b.Current); Assert.IsTrue(b.Image.gameObject.activeSelf); Assert.AreSame(tex, b.Image.texture);
+                b.Set(TitleBackdrop.Mode.Still, null);
+                Assert.AreEqual(TitleBackdrop.Mode.LiveGarage, b.Current, "a Still with no picture falls back to the live bay");
+                Object.DestroyImmediate(tex); Object.DestroyImmediate(root.gameObject);
+            }
+            finally { Object.DestroyImmediate(cam.gameObject); }
+        }
+
+        // ---- drop splash
+
+        [Test]
+        public void TheSplash_DropsAtHold_AndAKeySkipsOnlyAfterOneSecond()
+        {
+            Assert.AreEqual(2.5f, DropSplash.Hold); Assert.AreEqual(1f, DropSplash.SkipAfter);
+            Assert.AreEqual(DropSplash.Step.Wait, DropSplash.Next(0.5f, true), "a key before 1 s does nothing");
+            Assert.AreEqual(DropSplash.Step.Drop, DropSplash.Next(1.05f, true), "a key after 1 s skips");
+            Assert.AreEqual(DropSplash.Step.Wait, DropSplash.Next(2.4f, false));
+            Assert.AreEqual(DropSplash.Step.Drop, DropSplash.Next(2.5f, false), "2.5 s drops in by itself");
+        }
+
+        [Test]
+        public void TheSplash_HasAPanelForEveryLevel()
+        {
+            for (int lvl = 1; lvl <= 5; lvl++)
+            {
+                var t = DropSplash.Panel(lvl);
+                Assert.IsNotNull(t, "level " + lvl);
+                Assert.LessOrEqual(Mathf.Max(t.width, t.height), 2048);
+            }
+        }
+
+        [Test]
+        public void TheSplash_LettersLevelDistrictContractCondition_AndHasNoButton()
+        {
+            WithCampaign(3);
+            var s = DropSplash.Create(g); s.Show(true);
+            Assert.AreEqual("LEVEL 3 OF 5", s.Level.text);
+            Assert.AreEqual(DropSplash.DistrictName(3).ToUpperInvariant(), s.District.text);
+            Assert.AreEqual(0, s.GetComponentsInChildren<Button>(true).Length, "no DEPLOY: the splash drops in by itself");
+            Assert.IsFalse(Texts(s).Any(t => t.text.Contains("REPLAY") || t.text.Contains("Twist")), "no seed and no twist");
+        }
+
+        // ---- settings
+
+        [Test]
+        public void EverySettingsRow_WritesItsKey()
+        {
+            var s = SettingsScreen.Create(g); s.Open(false);
+            foreach (var k in Keys) PlayerPrefs.DeleteKey(k);
+            s.SetCamera(2); Assert.AreEqual(2, PlayerPrefs.GetInt(CameraViews.Key, -1));
+            s.SetMaster(40); Assert.AreEqual(0.4f, PlayerPrefs.GetFloat(HlGame.VolumeKey, -1f), 1e-4f);
+            s.SetMusic(0); Assert.AreEqual(0f, PlayerPrefs.GetFloat(HlMusic.Key, -1f), 1e-4f);
+            s.SetEffects(70); Assert.AreEqual(0.7f, PlayerPrefs.GetFloat(HlGame.EffectsKey, -1f), 1e-4f);
+            s.SetMouse(200); Assert.AreEqual(HlGame.MouseDefault * 2f, PlayerPrefs.GetFloat(HlGame.MouseKey, -1f), 1e-4f);
+            s.SetInvert(true); Assert.AreEqual(1, PlayerPrefs.GetInt(HlGame.InvertKey, -1));
+            s.SetTips(false); Assert.AreEqual(0, PlayerPrefs.GetInt(TipSettings.ShowKey, -1));
+            s.SetReduced(true); Assert.AreEqual(1, PlayerPrefs.GetInt(FeelSettings.Key, -1)); Assert.IsTrue(FeelSettings.Reduced);
+        }
+
+        [Test]
+        public void TheSlider_DrivesItsRow()
+        {
+            var s = SettingsScreen.Create(g); s.Open(false);
+            s.EffectsVol.value = 30;
+            Assert.AreEqual(0.3f, g.Effects, 1e-4f);
+            Assert.AreEqual(0.3f, HlGame.EffectsVolume, 1e-4f, "the feel layer reads it");
+        }
+
+        [Test]
+        public void Closing_SavesAndHidesTheScreen()
+        {
+            var s = SettingsScreen.Create(g); s.Open(false);
+            g.Volume = 0.25f;                     // set without a row: only the close writes it
+            PlayerPrefs.DeleteKey(HlGame.VolumeKey);
+            bool closed = false; s.Closed = () => closed = true;
+            s.Close();
+            Assert.IsFalse(s.IsOpen); Assert.IsTrue(closed);
+            Assert.AreEqual(0.25f, PlayerPrefs.GetFloat(HlGame.VolumeKey, -1f), 1e-4f);
+        }
+
+        [Test]
+        public void SettingsLabels_ArePercentsOrWords_NeverDecimals()
+        {
+            g.Volume = 0.8f; g.Music = 0f; g.Effects = 1f; g.MouseSensitivity = 0.11f;
+            var s = SettingsScreen.Create(g); s.Open(false);
+            foreach (var l in s.Labels()) StringAssert.DoesNotContain(".", l, l);
+            Assert.AreEqual("80%", SettingsScreen.Percent(SettingsScreen.ToPercent(0.8f)));
+            Assert.AreEqual("OFF", SettingsScreen.MusicWord(0));
+            Assert.AreEqual(100, SettingsScreen.MousePercent(HlGame.MouseDefault));
+        }
+
+        [Test]
+        public void TheReducedEffectsRow_FollowsF8()
+        {
+            var s = SettingsScreen.Create(g); s.Open(false);
+            FeelSettings.Reduced = true; s.Refresh();
+            Assert.AreEqual("ON", s.Reduced.GetComponentInChildren<Text>().text);
+            FeelSettings.Reduced = false; s.Refresh();
+            Assert.AreEqual("OFF", s.Reduced.GetComponentInChildren<Text>().text);
+        }
+
+        // ---- pause
+
+        [Test]
+        public void ThePause_HasOneSaveCodeButton_ThatCopiesTheCode()
+        {
+            WithCampaign();
+            var p = PauseScreen.Create(g); p.Show(true); p.Fill(MakeRaid(), 0);
+            Assert.AreEqual(1, p.GetComponentsInChildren<Button>(true).Count(b => b.GetComponentInChildren<Text>() != null && b.GetComponentInChildren<Text>().text.Contains("CODE")));
+            Assert.IsFalse(Texts(p).Any(t => t.text.StartsWith("HL1-")), "the code is hidden until asked");
+            HlGame.LastCopied = null;
+            p.SaveCode.onClick.Invoke();
+            Assert.IsNotNull(g.ResumeCode()); Assert.AreEqual(g.ResumeCode(), HlGame.LastCopied);
+        }
+
+        [Test]
+        public void ThePauseKeys_FollowTheOpenCastSlots()
+        {
+            var two = PauseScreen.ControlRows(Loadout.Starter(), 2).SelectMany(r => r).Select(x => x.key).ToList();
+            var three = PauseScreen.ControlRows(Loadout.Starter(), 3).SelectMany(r => r).Select(x => x.key).ToList();
+            CollectionAssert.Contains(two, "1-2"); CollectionAssert.DoesNotContain(two, "1-3");
+            CollectionAssert.Contains(three, "1-3");
+            var treads = Loadout.Starter(); treads.Fitted[(int)Slot.Legs] = "treads";
+            CollectionAssert.DoesNotContain(PauseScreen.ControlRows(treads, 2).SelectMany(r => r).Select(x => x.key).ToList(), "SHIFT");
+        }
+
+        // ---- report
+
+        [Test]
+        public void TheReport_HasNoWaveTableNoOtAndOneCodeButton_ThatCopiesTheCode()
+        {
+            WithCampaign();
+            var r = MakeRaid(); g.LastPlan = r.Plan;
+            var rep = ReportScreen.Create(g); rep.Show(true); rep.Open(r);
+            foreach (var t in Texts(rep)) { Assert.AreNotEqual("OT", t.text.Trim()); StringAssert.DoesNotContain("<b>WAVE</b>", t.text); StringAssert.DoesNotContain("REPLAY", t.text); }
+            var codeButtons = rep.GetComponentsInChildren<Button>(true).Where(b => b.GetComponentInChildren<Text>() != null && b.GetComponentInChildren<Text>().text.Contains("CODE")).ToList();
+            Assert.AreEqual(1, codeButtons.Count);
+            HlGame.LastCopied = null;
+            rep.SaveCode.onClick.Invoke();
+            Assert.IsNotNull(g.ResumeCode()); Assert.AreEqual(g.ResumeCode(), HlGame.LastCopied);
+        }
+
+        [Test]
+        public void TheReport_StampsDoneWithThePay_OrFailed()
+        {
+            Assert.AreEqual("DONE +18", ReportScreen.StampText(true, 18));
+            Assert.AreEqual("DONE", ReportScreen.StampText(true, 0));
+            Assert.AreEqual("FAILED", ReportScreen.StampText(false, 0));
+        }
+
+        [Test]
+        public void TheReport_ShowsOneBestMoment()
+        {
+            var w = new WaveStats { BestCombo = 6, Perfect = 15, KillsWalker = 29, Spans = 2 };
+            Assert.AreEqual("BEST: COMBO x6", ReportScreen.BestMoment(w).head);
+            w.BestCombo = 1; Assert.AreEqual("BEST: 2 SPANS DROPPED", ReportScreen.BestMoment(w).head);
+        }
+
+        [Test]
+        public void TheReport_ListsAtMostThreePartsToBuy()
+        {
+            var l = ReportScreen.BuyNow(new List<(string, int)> { ("a", 10), ("b", 90), ("c", 40), ("d", 70) });
+            Assert.AreEqual(3, l.Count); Assert.AreEqual("b", l[0].name);
+        }
+
+        [Test]
+        public void TheCoopSnapshot_UsesTheGuestSlot_AndShowsThePartnerLine()
+        {
+            var r = MakeRaid(2);
+            r.Stats.At(1, 1).KillsWalker = 5; r.Mechs[0].Dead = true; r.Mechs[0].Scrap = 40;
+            var snap = ReportScreen.Snapshot(r, 1);
+            Assert.AreEqual(1, snap.Slot); Assert.AreEqual(5, snap.Total.Kills);
+            Assert.AreEqual(1, snap.Partners.Count); Assert.AreEqual(0, snap.Partners[0].Slot); Assert.IsTrue(snap.Partners[0].Down); Assert.AreEqual(40, snap.Partners[0].Scrap);
+            var line = ReportScreen.PartnerLine(snap.Partners[0], "Dz33");
+            StringAssert.Contains("Dz33", line); StringAssert.Contains("went down", line); StringAssert.Contains("40 scrap", line);
+            StringAssert.Contains(ColorUtility.ToHtmlStringRGB(PartnerCard.SlotColour(0)), line, "in the partner's colour");
+            Assert.AreEqual(0, ReportScreen.Snapshot(MakeRaid(1), 0).Partners.Count, "solo: no partner line");
+        }
+    }
+}
