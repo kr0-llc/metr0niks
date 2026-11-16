@@ -79,6 +79,7 @@ namespace Hardlight.Runtime.Ui
             float top = TopY(canvas, docked);
             bool none = column.width <= 0f || column.height <= 0f;
             bool homeFree = !Busy(BarAt(top, canvas), busy);
+            if (docked && !homeFree) { top = TopY(canvas, false); homeFree = !Busy(BarAt(top, canvas), busy); }   // review R2-M1: the co-op partner card takes the docked band; the old home clears it
             if (homeFree && (none || Overlap(Grow(BarAt(top, canvas), Mathf.Approximately(nowY, top) ? 0f : ReturnMargin), column) <= 0f)) return top;
             if (nowY >= LowFloor && nowY <= top && !Busy(BarAt(nowY, canvas), busy) && (none || Overlap(BarAt(nowY, canvas), column) <= 0f)) return nowY;
             float mid = canvas.y * 0.5f - BarH * 0.5f;

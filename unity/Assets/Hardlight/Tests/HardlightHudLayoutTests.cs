@@ -288,6 +288,34 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(go); }
         }
 
+        // Review R2-M1: in co-op the partner card takes the docked band (16:9, 16:10), so the bar goes to the old home under it, never to the bottom.
+        [Test]
+        public void Hud_CoopBossBar_StaysNearTheTop_ClearOfThePartnerCard()
+        {
+            foreach (var canvas in new[] { new Vector2(1920f, 1080f), new Vector2(1920f, 1200f) })
+            {
+                var busy = new List<Rect>();
+                HlHud.BusyFor(canvas, new HlHud.HudUp { Vitals = true, Scrap = true, Partner = true }, busy);
+                var partner = new Rect(PartnerCard.At.x, canvas.y + PartnerCard.At.y - PartnerCard.Size.y, PartnerCard.Size.x, PartnerCard.Size.y);
+                Assert.IsTrue(BossBarPlace.BarAt(BossBarPlace.TopY(canvas, true), canvas).Overlaps(partner), canvas + ": self-test, the docked band meets the card");
+                float y = BossBarPlace.Choose(BossBarPlace.TopY(canvas, true), new Rect(), canvas, busy, true);
+                var bar = BossBarPlace.BarAt(y, canvas);
+                Assert.LessOrEqual(canvas.y - bar.yMax, 230f, canvas + ": the bar's top within 230 px of the top");
+                Assert.Greater(bar.yMin, canvas.y * 0.5f, canvas + ": never below the middle");
+                Assert.IsFalse(bar.Overlaps(partner), canvas + ": clear of the partner card");
+            }
+            using (var rig = new Rig(null, 2))
+            {   // the live 2-player HUD: the partner card is one of the busy rects it hands to Choose
+                var r = rig.Raid; var m = r.Mechs[0]; r.Phase = ExtractPhase.Boss;
+                r.Enemies.Add(new Enemy { Id = 901, Kind = EnemyKind.Boss, Hp = 100, MaxHp = 100, X = m.X, Z = m.Z - 80, R = 4, H = 12 });   // behind the lens: no column
+                rig.Hud.SetLocalSlot(0); rig.Tick(); rig.Tick();
+                var size = ((RectTransform)rig.Hud.transform).rect.size;
+                if (size.x < 1900f || size.y < 1000f) return;   // the batch screen's canvas is too small to lay out: the pure check above holds
+                var partner = new Rect(PartnerCard.At.x, size.y + PartnerCard.At.y - PartnerCard.Size.y, PartnerCard.Size.x, PartnerCard.Size.y);
+                Assert.LessOrEqual(size.y - rig.Hud.BossBarRect.yMax, 230f); Assert.IsFalse(rig.Hud.BossBarRect.Overlaps(partner));
+            }
+        }
+
         [Test]
         public void Hud_ReticleUnchanged()
         {

@@ -135,7 +135,7 @@ namespace Hardlight.Runtime.Ui
             BuildHolo(root);
             BuildNote(root);
 
-            hintBack = HlUi.Img(root, "HintBack", HlUi.Panel, HlUi.Paper, new Vector2(-480, 392), new Vector2(620, 56), Mid);
+            hintBack = HlUi.Img(root, "HintBack", HlUi.Panel, HlUi.Paper, new Vector2(-480, 400), new Vector2(620, 56), Mid);   // clear of the POWERS holo's top (370)
             hint = HlUi.Label(hintBack.rectTransform, "", MinText, HlUi.Ink0, Vector2.zero, new Vector2(600, 52), TextAnchor.MiddleCenter, false, 0f);
             ApplyTab();
         }
@@ -162,12 +162,12 @@ namespace Hardlight.Runtime.Ui
             list = vp.gameObject.AddComponent<ScrollRect>(); list.content = listContent; list.viewport = vp; list.vertical = false; list.horizontal = true; list.movementType = ScrollRect.MovementType.Clamped; list.scrollSensitivity = 30f;
             // the detail column
             line = HlUi.Label(Panel, "", MinText, HlUi.Ink0, new Vector2(DX, 116), new Vector2(460, 48), TextAnchor.MiddleLeft, false, 0f);
-            Chips = HlUi.Label(Panel, "", MinText, PInk.Hex("6a5a8a"), new Vector2(DX, 77), new Vector2(460, 28), TextAnchor.MiddleLeft, true);
+            Chips = HlUi.Label(Panel, "", MinText, PInk.Hex("6a5a8a"), new Vector2(DX, 80), new Vector2(460, 24), TextAnchor.MiddleLeft, true);
             bars = new HlUi.Bar[Bars.Length]; signs = new Text[Bars.Length];
             for (int i = 0; i < Bars.Length; i++)
             {
                 float y = 50 - i * 36;
-                HlUi.Label(Panel, Bars[i].ToString().ToUpperInvariant(), 28, HlUi.Ink0, new Vector2(DX - 160, y), new Vector2(140, 34), TextAnchor.MiddleLeft, true);
+                HlUi.Label(Panel, Bars[i].ToString().ToUpperInvariant(), 28, HlUi.Ink0, new Vector2(DX - 160, y), new Vector2(140, 30), TextAnchor.MiddleLeft, true).name = "Bar " + Bars[i];
                 bars[i] = HlUi.MakeBar(Panel, "", new Vector2(DX + 20, y), 220);
                 var track = (RectTransform)bars[i].Now.transform.parent; track.sizeDelta = new Vector2(220, 28);
                 bars[i].Value.text = ""; bars[i].Value.gameObject.SetActive(false); bars[i].Label.gameObject.SetActive(false);
