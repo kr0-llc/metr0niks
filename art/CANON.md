@@ -80,11 +80,12 @@ Not canon yet. Do not use as reference.
 | ASSET-043 | [Hardlight part cards, the rest of the rack: fourteen item cards](specs/ASSET-043-hardlight-part-cards.md) | spec | `faction.crew` `frame.breaker` |
 | ASSET-044 | [Hardlight garage screen concept: one bay, one panel, three stats, shared contract](specs/ASSET-044-hardlight-garage-ui-concept.md) | review | `faction.crew` `frame.breaker` |
 | ASSET-048 | [Juggernaut (boss) Tripo part meshes](specs/ASSET-048-juggernaut-meshes.md) | review | `faction.government` `enemy.juggernaut` |
-| ASSET-050 | [Street kit meshes (lamp post, bollard, police barricade, vending machine) and State sign wording](specs/ASSET-050-street-kit-meshes.md) | spec | `faction.government` `faction.megacorps` `place.the-city` |
+| ASSET-050 | [Street kit meshes (uplink area breakables) and State sign wording](specs/ASSET-050-street-kit-meshes.md) | review | `faction.government` `faction.megacorps` `place.the-city` |
 | ASSET-051 | [Breaker thigh and shin, canon pink-slate, ball and socket](specs/ASSET-051-breaker-legs.md) | review | `frame.breaker` |
 | ASSET-055 | [Hardlight drop splash (replaces the briefing): mockups](specs/ASSET-055-ui-drop-splash-mockups.md) | review | `faction.crew` |
 | ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | review | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
 | ASSET-065 | [Campaign map and ops diagram: fixed ops, rest stops, unlock order (mockup)](specs/ASSET-065-campaign-map-diagram.md) | review | `place.garage` `char.dao-mandela` `place.extraction-point` |
+| ASSET-066 | [Uplink area concept sheets: podium station and breakables](specs/ASSET-066-uplink-area-sheets.md) | review | `place.the-city` |
 
 ## Retired
 
