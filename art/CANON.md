@@ -70,6 +70,7 @@ Approved by kr0. Use these as the reference input for any new art, and the 360 s
 | ASSET-060 | [Hardlight pause and settings: mockups](specs/ASSET-060-ui-pause-settings-mockups.md) | ui | `faction.crew` | hardlight ui mockup pause redesign-r2 | [pause-v1.jpg](ui/canon/pause-v1.jpg) |
 | ASSET-061 | [Hardlight raid report: mockups](specs/ASSET-061-ui-report-mockups.md) | ui | `faction.crew` | hardlight ui mockup report redesign-r2 | [report-receipt-v1.jpg](ui/canon/report-receipt-v1.jpg)<br>[report-destroyed-v1.jpg](ui/canon/report-destroyed-v1.jpg) |
 | ASSET-063 | [Megacity day views and the dusk key](specs/ASSET-063-megacity-day-views.md) | environment | `place.the-city` | ink megacity day dusk sky clouds sun lighting avenue street hardlight blend | [avenue-dusk-boss-v1.jpg](levels/megacity/canon/avenue-dusk-boss-v1.jpg) <sub>dusk sky avenue juggernaut boss landing blend neon walker</sub><br>page: [reference.html](levels/megacity/reference.html) |
+| ASSET-065 | [Uplink area concept sheets: podium station and breakables](specs/ASSET-065-uplink-area-sheets.md) | environment | `place.the-city` | ink megacity uplink plaza station metroliner podium deck pillars monument light-mast kiosk barricade ambulance patrol-car van planter breakables hardlight | [uplink-station-v1.jpg](levels/megacity/canon/uplink-station-v1.jpg) <sub>uplink podium station metroliner deck pillars light mast</sub><br>[uplink-breakables-v1.jpg](levels/megacity/canon/uplink-breakables-v1.jpg) <sub>breakables kiosk vending barricade ambulance patrol car street kit</sub><br>page: [reference.html](levels/megacity/reference.html) |
 
 ## In progress
 
@@ -84,7 +85,6 @@ Not canon yet. Do not use as reference.
 | ASSET-051 | [Breaker thigh and shin, canon pink-slate, ball and socket](specs/ASSET-051-breaker-legs.md) | review | `frame.breaker` |
 | ASSET-055 | [Hardlight drop splash (replaces the briefing): mockups](specs/ASSET-055-ui-drop-splash-mockups.md) | review | `faction.crew` |
 | ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | review | `frame.breaker` `frame.longshot` `char.spooky-j` `place.garage` |
-| ASSET-065 | [Uplink area concept sheets: podium station and breakables](specs/ASSET-065-uplink-area-sheets.md) | review | `place.the-city` |
 | ASSET-066 | [Campaign map and ops diagram: fixed ops, rest stops, unlock order (mockup)](specs/ASSET-066-campaign-map-diagram.md) | review | `place.garage` `char.dao-mandela` `place.extraction-point` |
 | ASSET-067 | [Foundry Belt district map: zones, hazards and the three raid routes (mockup)](specs/ASSET-067-foundry-belt-map.md) | review | `place.extraction-point` `faction.government` |
 

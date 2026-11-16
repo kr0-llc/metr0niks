@@ -2879,7 +2879,8 @@
       "submission": "sub-20261116050003-157",
       "rev": "5bf36441",
       "at": "2026-11-16T04:45:31.683Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon 2026-11-16: art/levels/megacity/canon/uplink-station-v1.jpg and uplink-breakables-v1.jpg (the r2 sheets; no images starred)."
     },
     "art-asset-066": {
       "mark": "fix",
@@ -2942,7 +2943,8 @@
       "submission": "sub-20261116050003-157",
       "rev": "a56c3ec4",
       "at": "2026-11-16T04:52:06.180Z",
-      "done": false
+      "done": true,
+      "done_note": "Recorded in review/questions.json and the ASSET-048 spec."
     },
     "q-op-death": {
       "mark": "Yes",

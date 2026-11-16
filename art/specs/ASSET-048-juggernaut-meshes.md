@@ -79,3 +79,4 @@ v2 total 1,356 CU; the r8 super arm 534 CU more. Critic: `feedback/synthetic/cri
 | 2026-11-15 | r9 | fix | To judge this we need a picture of it assembled in 2d and if possible in 3d |
 | 2026-11-13 | v1 meshes | fix | the parts and style are looking good. however, the parts don't really line up. the shoulder sockets should be attached to upper arm. think pivot and socket joints. assembled the juggernaut parts don't quite fit into each other. use critic to review the joints between the parts. |
 | 2026-11-16 | r9 assembled | fix | The super arm looks like it is dangling instead of being held up by the body strong. Like the shoulder and arm of super need to looks stronger for gorilla movement we are looking for animation like Winston from overwatch. (answered by r10 arm + r11 hunched torso) |
+| 2026-11-16 | shield | keep eye (question) | Keep eye: the State eye stays on the shield's centre plate |

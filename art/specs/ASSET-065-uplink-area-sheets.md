@@ -2,7 +2,7 @@
 id: ASSET-065
 name: "Uplink area concept sheets: podium station and breakables"
 category: environment
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city]
 target: concept
@@ -12,8 +12,11 @@ tool: scenario
 model: model_google-gemini-3-1-flash
 credit_budget: 100
 reference_images: [art/levels/megacity/canon/junction-station-v1.jpg, art/levels/megacity/canon/street-dressing-v1.jpg, art/levels/megacity/canon/state-propaganda-v1.jpg, art/characters/police-walker/canon/turnaround-v2.jpg]
-canon: []
+canon: [art/levels/megacity/canon/uplink-station-v1.jpg, art/levels/megacity/canon/uplink-breakables-v1.jpg]
 tags: [ink, megacity, uplink, plaza, station, metroliner, podium, deck, pillars, monument, light-mast, kiosk, barricade, ambulance, patrol-car, van, planter, breakables, hardlight]
+canon_tags:
+  - "art/levels/megacity/canon/uplink-station-v1.jpg | uplink podium station metroliner deck pillars light mast"
+  - "art/levels/megacity/canon/uplink-breakables-v1.jpg | breakables kiosk vending barricade ambulance patrol car street kit"
 updated: 2026-11-16
 ---
 
@@ -42,8 +45,8 @@ The polish thread's uplink area layout (`design/city-planning.md` §11, `feedbac
 | --- | --- | --- | --- | --- | --- |
 | r1 station | 2026-11-16 | Gemini 3.1 flash, 2K, 2 outputs | asset_HRQHkmmrhzG9WpErM5bKSe2n, asset_zrAwcyUgFLSXrnz7ABCREbiG | 40 | `art/drafts/ASSET-065/r1/station-a.jpg`, `station-b.jpg` |
 | r1 breakables | 2026-11-16 | Gemini 3.1 flash, 2K, 2 outputs | asset_XcAWzGBtpVoBLFPPTHvDzYVS, asset_tVySH6TSBQyHoVoXH4cauQ1S | 42 | `art/drafts/ASSET-065/r1/breakables-a.jpg`, `breakables-b.jpg` |
-| r2 station | 2026-11-16 | Gemini 3.1 flash, 2K, 1 output (critic fixes from r1) | asset_f7aY19T3e1n21eUceFsk5kVT | 20 | `art/drafts/ASSET-065/r2/station.jpg` |
-| r2 breakables | 2026-11-16 | Gemini 3.1 flash, 2K, 1 output (critic fixes from r1) | asset_hFAS98LoLzd6DNPQ6aUhFTtE | 21 | `art/drafts/ASSET-065/r2/breakables.jpg`; its crops fed the ASSET-050 street-kit meshes |
+| r2 station | 2026-11-16 | Gemini 3.1 flash, 2K, 1 output (critic fixes from r1) | asset_f7aY19T3e1n21eUceFsk5kVT | 20 | `art/levels/megacity/canon/uplink-station-v1.jpg` (canon) |
+| r2 breakables | 2026-11-16 | Gemini 3.1 flash, 2K, 1 output (critic fixes from r1) | asset_hFAS98LoLzd6DNPQ6aUhFTtE | 21 | `art/levels/megacity/canon/uplink-breakables-v1.jpg` (canon); its crops fed the ASSET-050 street-kit meshes |
 
 ## Critic
 
@@ -51,4 +54,6 @@ The polish thread's uplink area layout (`design/city-planning.md` §11, `feedbac
 
 ## kr0's marks
 
-None yet.
+| Date | Run | Mark | kr0's words |
+| --- | --- | --- | --- |
+| 2026-11-16 | r2 | keep | (no words; no images starred, so the two r2 sheets, the latest and critic-passed run, went canon; r1 stays in drafts) |
