@@ -167,7 +167,8 @@ namespace Hardlight.Runtime.Feel
                 // the laser tone ends where the lock begins: SniperWind - SniperLockAt = 1.0 s (1.15 s before GDD-D118's 0.5 s lock; the length now reads the constants) (cut early by a cancelled tell)
                 case Sfx.SniperLaser: d = Mix(Sweep(Hardlight.Sim.HlRoster.SniperWind - Hardlight.Sim.HlRoster.SniperLockAt, 700f, 2300f, 0.26f, false), Tone(Hardlight.Sim.HlRoster.SniperWind - Hardlight.Sim.HlRoster.SniperLockAt, 90f, 0.2f, 1.5f)); break;
                 // the lock: a held, flat double tone (2600 + 3300 Hz, square edge) with a hard click, 0.35 s = the lock window; nothing else in the game sustains this high and flat
-                case Sfx.SniperLock: d = Mix(Tone(0.35f, 2600f, 0.5f, 3f, true), Tone(0.35f, 3300f, 0.35f, 3f), NoiseBurst(0.03f, 0.6f, 8000f, 40f)); break;
+                // GDD-D118: the lock is a short rising tone (a chirp up the last 0.22 s, then a held top note), not two flat beeps
+                case Sfx.SniperLock: d = Mix(Sweep(0.22f, 1500f, 3400f, 0.5f, false), Late(Mix(Tone(0.2f, 3400f, 0.45f, 3f, true), Tone(0.2f, 4300f, 0.25f, 3f)), 0.22f), NoiseBurst(0.03f, 0.5f, 8000f, 40f)); break;
                 // the ram wind-up: a low growl swelling in pitch over the 0.5 s tell with a metal scrape; the Bulwark's: a slow grinding clank rising over 0.55 s; the dark laser: a short fall
                 case Sfx.RamWindup: d = Mix(Sweep(0.5f, 55f, 170f, 0.85f, false), NoiseBurst(0.5f, 0.55f, 900f, 1f, true), Metal(0.35f, 260f, 0.4f)); break;
                 case Sfx.BashWind: d = Mix(Sweep(0.55f, 90f, 220f, 0.7f, false), Metal(0.5f, 210f, 0.55f), Thump(0.12f, 70f, 0.6f, 0.7f, 1200f)); break;
@@ -234,6 +235,15 @@ namespace Hardlight.Runtime.Feel
                 case Sfx.LobBoom: d = Mix(Thump(1.3f, 36f, 1f, 0.9f, 900f), NoiseBurst(1.0f, 0.8f, 1500f, 3f), Grains(0.9f, 0.55f), Metal(0.4f, 260f, 0.35f)); break;
                 case Sfx.GripHiss: d = Mix(NoiseBurst(0.45f, 0.7f, 7000f, 3.5f), Thump(0.1f, 90f, 0.5f, 0.6f, 1500f), Sweep(0.25f, 700f, 200f, 0.2f, true)); break;
                 case Sfx.BossSting: d = Mix(Thump(0.9f, 44f, 1f, 0.5f, 700f), Horn(0.8f, 98f, 0f), Horn(0.8f, 92f, 0.18f), NoiseBurst(0.5f, 0.25f, 900f, 3f)); break;
+                // the Juggernaut event, round 2. Incoming: an 8 s drone (HlTune.BossLandDelay) that swells with the countdown, a low fifth sliding up with a rumble of
+                // lowpassed noise; its end is the loudest part, then the landing's own stomp takes over. Smash warn: a rising tone for the 0.75 s the ring tracks, then a
+                // hard two-tone lock for the last 0.35 s (SmashTell 1.1 s, SmashLock 0.35 s). Blow: a deep boom with a crack and falling rubble. Wave: a low roll that
+                // sweeps down as it runs out to 14 m. Spray: three quick zings, a falling fan.
+                case Sfx.IncomingDrone: d = Drone(Hardlight.Sim.HlTune.BossLandDelay, 38f, 74f, 0.9f); break;
+                case Sfx.SmashWarn: d = Mix(Sweep(Hardlight.Sim.HlRoster.SmashTell - Hardlight.Sim.HlRoster.SmashLock, 160f, 620f, 0.5f, false), Late(Mix(Tone(Hardlight.Sim.HlRoster.SmashLock, 900f, 0.5f, 1.2f, true), Tone(Hardlight.Sim.HlRoster.SmashLock, 1250f, 0.3f, 1.2f), Blip(0f, 1800f)), Hardlight.Sim.HlRoster.SmashTell - Hardlight.Sim.HlRoster.SmashLock)); break;
+                case Sfx.SmashBlow: d = Mix(Thump(1.1f, 40f, 1f, 1f, 1200f), NoiseBurst(0.7f, 0.7f, 2400f, 4f), Grains(0.8f, 0.5f), Metal(0.3f, 190f, 0.4f)); break;
+                case Sfx.WaveRoll: d = Mix(NoiseBurst(Hardlight.Sim.HlRoster.QuakeR / Hardlight.Sim.HlRoster.QuakeSpeed + 0.2f, 0.7f, 600f, 2f, true), Sweep(0.6f, 120f, 45f, 0.5f, true)); break;
+                case Sfx.SprayZing: d = Mix(Sweep(0.12f, 2600f, 1500f, 0.35f, true), Late(Sweep(0.12f, 2300f, 1300f, 0.3f, true), 0.05f), Late(Sweep(0.12f, 2000f, 1100f, 0.25f, true), 0.1f), NoiseBurst(0.05f, 0.35f, 7000f, 20f)); break;
                 default: d = new float[64]; break;
             }
             Normalise(d, 0.92f);
@@ -528,6 +538,22 @@ namespace Hardlight.Runtime.Feel
                 float u = i / (float)Rate - start;
                 float v = Mathf.Sin(2 * Mathf.PI * f * u) + 0.45f * Mathf.Sin(4 * Mathf.PI * f * u) + 0.2f * Mathf.Sin(6 * Mathf.PI * f * u);
                 d[i] = amp * v * Mathf.Exp(-u * 4f / len) * Mathf.Clamp01(u * 1200f);
+            }
+            return d;
+        }
+
+        // a swelling drone: a low pair of sines (a fifth apart) sliding from f0 to f1 under lowpassed noise, the whole thing rising in level to the end
+        static float[] Drone(float len, float f0, float f1, float amp)
+        {
+            var d = Buf(len); double ph = 0, ph2 = 0; float lp = 0, a = Lp(240f);
+            for (int i = 0; i < d.Length; i++)
+            {
+                float u = i / (float)d.Length, f = Mathf.Lerp(f0, f1, u * u);
+                ph += 2 * Math.PI * f / Rate; ph2 += 2 * Math.PI * f * 1.5f / Rate;
+                lp += a * (Noise() - lp);
+                float env = Mathf.Pow(u, 2.2f) * Mathf.Clamp01((1f - u) * 60f) * (0.35f + 0.65f * u) + 0.04f * u;
+                float wob = 0.75f + 0.25f * Mathf.Sin(2 * Mathf.PI * (2f + 5f * u) * i / Rate);       // a slow throb that quickens
+                d[i] = amp * env * wob * (0.7f * (float)Math.Sin(ph) + 0.3f * (float)Math.Sin(ph2) + 1.6f * lp);
             }
             return d;
         }
