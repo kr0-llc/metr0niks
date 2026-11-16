@@ -138,3 +138,45 @@ Date: 2026-11-16. Diff bcb40e86..aaccdd1d: report 85e397cf, garage 035e3f1a, HUD
 ### Round 3
 
 If R2-M1 is fixed as (a) with its co-op test, approve without another full pass. The verifier should then capture the boss phase in co-op at 1920 x 1080 and 1920 x 1200.
+
+## Round 3
+
+Date: 2026-11-16. Diff ed4f0cd2..9f7ab501: the F1 guard f90e2d56, F2 to F5 53bc9d8c, BOARD 9f7ab501. Against the verifier's note `art/hardlight/playtest/2026-11-16-ui-s4/README.md` (ed4f0cd2). Not run in Unity. Short pass, focused on the F1 submit guard (`HlGame.LateUpdate`, HlGame.cs:343-357).
+
+**Verdict: approve.** I found no path where the guard swallows a key press a player would expect to work, or leaves keyboard navigation off for good in a shipping build. There is one should-fix (G1, a cleanup gap when HlGame is disabled) and one condition on the evidence (G2: show the tests catch the bug), which the verifier's player re-run settles anyway. R2-M1 is closed: 9a134a0d (before this diff) falls back to the old home when the docked band is busy (BossBarPlace.cs:82), as option (a), and adds a co-op test at 16:9 and 16:10.
+
+### F1 guard: how it behaves
+
+- **What it blocks.** `sendNavigationEvents` only gates the EventSystem's move, submit and cancel events. It does not touch:
+  - the pointer, so mouse clicks always work;
+  - an `InputField`'s own typing and its Enter (the lobby join field, the seed field, the dev console);
+  - the keys the game polls itself: Esc in `MenuInput` and `RaidEsc`, Tab focus stepping (`StepFocus`), `LobbyScreen`'s Enter for JoinNow, `DropSplash`'s any key, and every `HlInput` raid key.
+  
+  So pause, Esc-back, Settings and the dev console are never blocked by it.
+- **When it turns on.** Only on a `Phase` change. Opening pause, Settings, the title's question or the dev console does not change the phase, so those never engage it.
+- **When it turns off.** On the first frame after the change where Enter, numpad Enter and Space are all up. A press made after that works. The PlayMode test proves this: a fresh Enter on the receipt goes to the garage.
+- **Focus loss.** The project has no InputSystem settings asset, so the default background behaviour applies (ResetAndDisableNonBackgroundDevices). Losing window focus resets the keyboard, so `isPressed` reads false and a key cannot stay "down" across an alt-tab. With no keyboard, `SubmitKeyDown` returns false and the guard lifts at once.
+- **Controller.** The UI module's default actions take gamepad South as submit. The guard ignores gamepad buttons, but the module only fires submit on a press, not while a button is held. A held A on a new screen therefore cannot submit, and the opening frame is blocked anyway. Nothing in `Runtime/` reads a gamepad for gameplay, so no gamepad press can open a screen and submit it in the same move.
+- **Co-op lobby.** Title to Lobby, Lobby to Raid (`StartNetDrop`) and back to the Lobby or Garage are all phase changes, so each gets the opening-frame block. The join field's Enter is polled by `LobbyScreen`, not by navigation, so it is never swallowed.
+- **Dev console.** `restart` and `scenario` change the phase while Enter is still down from typing the command. The guard holds until it is released. The console's own field is not navigation.
+- **A key that is swallowed, acceptably.** A pilot jet-holding Space through the extract who presses Enter on the receipt before letting go of Space gets no submit until Space is up. Nothing is lost: the next Enter works, and the mouse works throughout.
+
+### Should fix
+
+- **G1. Restore navigation in `OnDisable`.** If HlGame is disabled or destroyed while `guarding` is set, the EventSystem keeps `sendNavigationEvents = false`. That can happen through a dev scene swap, a test teardown, or the Lab showroom reusing a surviving EventSystem. Add `void OnDisable() { if (guarding) { guarding = false; var es = EventSystem.current; if (es != null) es.sendNavigationEvents = true; } }`. Also remember the `EventSystem` the guard turned off, and turn that same one back on, rather than whatever `EventSystem.current` is when the guard ends (the two only differ if HlRunner's EventSystem is ever replaced). This is cheap and has no player-facing cost today.
+- **G2. Show that the tests catch F1.** The UI module submits only on a press. In `Enter_Extracts_AndTheReceiptStaysUp` the Enter is released three frames after the press, and the report opens about 1.6 s later (`endT`). In `AHeldEnter_DoesNotSubmitTheNextScreen` the press frame is over before `ShowGarage`. On paper, neither test would fail without the guard, so they may not reproduce what the verifier saw: the garage 0.4 s after one Enter, and the same with a 2.5 s hold. The implementer should run both tests on f90e2d56^ and confirm they fail there (red, then green). If they pass on the old tree, F1's real path is something else, for example a button selected during the Extract prompt. Then find that path, and the guard stays as a safety net. Either way, the verifier's player re-run of the exact repro (one main Enter on UPLINK READY, then a 2.5 s hold) is the deciding evidence. I approve on the condition that the re-run passes.
+
+### F2 to F5 (read only)
+
+- **F3 title loop.** A slow prepare now keeps the poster but no longer stops the player. The clip crossfades in whenever it starts, unless reduced effects came on meanwhile (checked in `started`). Hitches count as at most 0.1 s, and every `Show(true)` retries a loop that is not playing. RenderTexture lifetime is unchanged: `End` still stops and destroys it on hide. `Show(true)` also runs from the dev console's `RefreshUi`, so a broken clip is re-prepared on each refresh. That happens per command, not per frame, so it is fine.
+- **F2, F4, F5:** the part-card layout, the soft title wash (`HlUi.SoftCorner`), the Settings path box moved up 12 px and the pod distance hidden past 999 m (`HlPodHud.DistText`) are all view-only and come with tests. No issues.
+
+### Close
+
+With G1 done and G2's red-then-green shown (or the verifier's player re-run passing), S4 is approved. Still open for later slices, as agreed:
+- the condition tag riding up with the cast list;
+- the crate line "ALREADY OWNED";
+- a camera-back-on test;
+- `TipNudges.cs:94` "boss".
+
+I found nothing for kr0's Open questions beyond the plan's own items 1 to 10.
