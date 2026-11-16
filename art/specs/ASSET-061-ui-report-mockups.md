@@ -24,6 +24,14 @@ kr0, 2026-11-13: "i want a thorough review of existing UI screens, then many sug
 
 ## Look
 
+Round 4 (r3), for kr0's note "I like concept of the receipt and these simple ones": receipts kept as simple as the cards.
+
+- `a-receipt`: what you carried out, five lines, one total, one button
+- `b-receipt-coop`: one receipt per pilot, the shared contract on both, ready up
+- `c-receipt-void`: death as a VOID receipt: lost and kept
+- `d-simple-card`: the starred simple card, tighter
+- `e-stub`: a receipt stub over the last frame
+
 Round 3 (r2), for kr0's note: more versions, works in co-op, "save code" not resume code, hidden behind a button, simple.
 
 - `a-simple`: stamp, banked scrap, contract, three highlights, one button
@@ -51,6 +59,7 @@ Hand-made layout mockups: HTML and CSS in the game's own fonts (Bangers, Patrick
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-13 | hand (HTML, Playwright) | none | 0 | 3 mockups in `art/drafts/ASSET-061/r1/` |
 | r2 | 2026-11-16 | hand (HTML, Playwright) | none | 0 | 5 mockups in `art/drafts/ASSET-061/r2/`, source `research/2026-11-13-hardlight-ui-review/mockups-r2.html` |
+| r3 | 2026-11-16 | hand (HTML, Playwright) | none | 0 | 5 mockups in `art/drafts/ASSET-061/r3/`, source `research/2026-11-13-hardlight-ui-review/mockups-r3.html` |
 
 ## Critic (2026-11-13)
 
@@ -65,3 +74,5 @@ r2 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3.md): co-o
 2026-11-14 (Review Desk, sub-20261114234916-167): no mark; starred r1-a-comic-page. Stays in review until a keep.
 
 2026-11-15 (Review Desk, sub-20261115232120-854): **fix**, note: "give more versions of this. in multiplayer it should work too.  code should be save code. can just hide it and make it a clickable button. keep this screen simple. ". Answered by run r2.
+
+2026-11-16 (Review Desk, sub-20261116014841-427): **fix**, note: "I like concept of the receipt and these simple ones. ". Starred: ASSET-061-r2-c-destroyed.jpg, ASSET-061-r2-a-simple.jpg. Answered by run r3.

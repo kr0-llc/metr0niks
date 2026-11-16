@@ -2,7 +2,7 @@
 id: ASSET-059
 name: "Hardlight Netsight map in ink: mockups"
 category: ui
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.crew]
 target: ui
@@ -12,7 +12,7 @@ tool: hand
 model: ""
 credit_budget: 0
 reference_images: []
-canon: []
+canon: [art/ui/canon/netsight-v1.jpg]
 tags: [hardlight, ui, mockup, netsight, redesign-r2]
 canon_tags: []
 updated: 2026-11-16
@@ -60,6 +60,6 @@ r2 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3.md): b ca
 
 ## kr0's marks
 
-None yet.
-
 2026-11-15 (Review Desk, sub-20261115232120-854): **fix**, note: "start with what we already have and improve or give new options. these are all not applicable to the current hardlight game.". Answered by run r2.
+
+2026-11-16 (Review Desk, sub-20261116014841-427): **keep**, starred r2-a-today-cleaned; moved to `art/ui/canon/netsight-v1.jpg`.

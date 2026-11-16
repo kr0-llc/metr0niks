@@ -63,6 +63,7 @@ Approved by kr0. Use these as the reference input for any new art, and the 360 s
 | ASSET-053 | [Drop splash panels: one comic splash per district, the Breaker landing](specs/ASSET-053-drop-splash-panels.md) | ui | `place.overpass-sector-4` `frame.breaker` `faction.crew` `faction.government` | hardlight ui splash drop loading comic districts underpass freight-yard smelter-row glass-quarter terminus-yard ink key-art poses undercity overpass-deck podium-plaza uplink-node | [drop-splash-glass-quarter-v1.jpeg](ui/canon/drop-splash-glass-quarter-v1.jpeg)<br>[drop-splash-smelter-row-v1.jpeg](ui/canon/drop-splash-smelter-row-v1.jpeg)<br>[drop-splash-underpass-v1.jpeg](ui/canon/drop-splash-underpass-v1.jpeg)<br>[drop-splash-freight-yard-v1.jpeg](ui/canon/drop-splash-freight-yard-v1.jpeg)<br>[drop-splash-terminus-yard-v1.jpeg](ui/canon/drop-splash-terminus-yard-v1.jpeg) |
 | ASSET-054 | [Hardlight title screen and resume code: mockups](specs/ASSET-054-ui-title-mockups.md) | ui | `faction.crew` | hardlight ui mockup title redesign-r2 | [title-poster-v1.jpg](ui/canon/title-poster-v1.jpg) |
 | ASSET-058 | [Hardlight uplink, extract and boss moments: mockups](specs/ASSET-058-ui-uplink-extract-mockups.md) | ui | `faction.crew` | hardlight ui mockup uplink redesign-r2 | [uplink-boss-banner-v1.jpg](ui/canon/uplink-boss-banner-v1.jpg)<br>[uplink-one-name-v1.jpg](ui/canon/uplink-one-name-v1.jpg) |
+| ASSET-059 | [Hardlight Netsight map in ink: mockups](specs/ASSET-059-ui-netsight-mockups.md) | ui | `faction.crew` | hardlight ui mockup netsight redesign-r2 | [netsight-v1.jpg](ui/canon/netsight-v1.jpg) |
 | ASSET-060 | [Hardlight pause and settings: mockups](specs/ASSET-060-ui-pause-settings-mockups.md) | ui | `faction.crew` | hardlight ui mockup pause redesign-r2 | [pause-v1.jpg](ui/canon/pause-v1.jpg) |
 | ASSET-063 | [Megacity day views and the dusk key](specs/ASSET-063-megacity-day-views.md) | environment | `place.the-city` | ink megacity day dusk sky clouds sun lighting avenue street hardlight blend | [avenue-dusk-boss-v1.jpg](levels/megacity/canon/avenue-dusk-boss-v1.jpg) <sub>dusk sky avenue juggernaut boss landing blend neon walker</sub><br>page: [reference.html](levels/megacity/reference.html) |
 
@@ -81,7 +82,6 @@ Not canon yet. Do not use as reference.
 | ASSET-055 | [Hardlight drop splash (replaces the briefing): mockups](specs/ASSET-055-ui-drop-splash-mockups.md) | review | `faction.crew` |
 | ASSET-056 | [Hardlight garage, crew stations and Netsight hand: mockups](specs/ASSET-056-ui-garage-mockups.md) | review | `faction.crew` |
 | ASSET-057 | [Hardlight in-raid HUD: mockups](specs/ASSET-057-ui-hud-mockups.md) | review | `faction.crew` |
-| ASSET-059 | [Hardlight Netsight map in ink: mockups](specs/ASSET-059-ui-netsight-mockups.md) | review | `faction.crew` |
 | ASSET-061 | [Hardlight raid report: mockups](specs/ASSET-061-ui-report-mockups.md) | review | `faction.crew` |
 
 ## Retired

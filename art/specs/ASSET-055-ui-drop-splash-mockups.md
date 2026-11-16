@@ -61,6 +61,4 @@ r2 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3.md): fixe
 
 ## kr0's marks
 
-None yet.
-
 2026-11-15 (Review Desk, sub-20261115232120-854): **fix**, note: "right now we only have 1 map.". Answered by run r2.

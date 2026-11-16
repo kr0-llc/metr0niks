@@ -67,6 +67,4 @@ r2 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3.md): the 
 
 ## kr0's marks
 
-None yet.
-
 2026-11-15 (Review Desk, sub-20261115232120-854): **fix**, note: "call them netsight powers not netsight hand. don't need compare screen. give me options for UI of garage view. what is the jobs & code screen.". Answered by run r2.
