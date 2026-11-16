@@ -10,7 +10,7 @@ namespace Hardlight.Tests
     // nearest enemy without firing and is killed, and the host, holding the price, revives it at a clear (tick 16373).
     public class HardlightCoopReplayTests
     {
-        public const int Seed = 36, Level = 3, MaxTicks = 20000;
+        public const int Seed = 57, Level = 3, MaxTicks = 20000;
         // Recorded 2026-11-11 in the Editor (headless): the first golden that runs through a Tandem and a revive.
         // Re-recorded 2026-11-11 as an Editor value (the Editor in -batchmode, Mono): the 16 m extraction ring (kr0 after playing D) moves the
         // district grid the run plays on. Same end tick; no other rule moved it.
@@ -24,7 +24,9 @@ namespace Hardlight.Tests
         // Re-recorded 2026-11-14 (GDD-D108 to D111, the Juggernaut extraction boss): the wave-3 boss is an Elite now, so the old scripted raid (seed 7: Tandem at 6340, revive at 9658) no longer
         // reaches either; seeds 1 to 44 at levels 1 to 3 scanned (ScanSeedsForATandemThenARevive), and only level 3 seed 36 gives a Tandem (tick 2487) then a revive (tick 16373) with the guest
         // walking at the nearest enemy instead of standing still (standing still no longer gets it killed). The pad, the zone and every enemy of that raid differ from the old one.
-        const ulong TandemRevivePair = 10902954862609748195UL;   // ends at tick 16433
+        // Re-recorded 2026-11-16 (GDD-D116 to D120 and D128 Proposed, kr0 "do what you need to"): the sniper numbers (hit 1.8 m, lock 0.5 s; GDD-D118) change who is hit in waves 2 to 4, so level 3 seed 36 no longer reaches
+        // its Tandem; ScanSeedsForATandemThenARevive (level 3, seeds 30 to 60, once, stopping at the first) found seed 57: Tandem at tick 8318, revive at 11884, ends 11944. The staged landing and the wave-5 cap do not reach it.
+        const ulong TandemRevivePair = 15416816146094782620UL;   // ends at tick 11944
 
         // After the Tandem the guest stops fighting and walks at the nearest enemy, firing nothing, until it is killed (no enemy: it stands). Inputs only, so a log replays it.
         static PilotInput Doomed(Raid r, Mech g)
@@ -64,8 +66,9 @@ namespace Hardlight.Tests
         public void ScanSeedsForATandemThenARevive()
         {
             var sb = new System.Text.StringBuilder();
-            foreach (int level in new[] { 1, 2, 3 })
-                for (int seed = 15; seed <= 44; seed++)
+            bool found = false;   // 2026-11-16 (kr0: "do what you need to"): bounded to level 3, seeds 30 to 60, stops at the first seed that reaches both events
+            foreach (int level in new[] { 3 })
+                for (int seed = 30; seed <= 60 && !found; seed++)
                 {
                     var r = new Raid(seed, 2, true, HlTune.Seed, null, null, level);
                     var a = new HlAutopilot(0); var b = new HlAutopilot(1); var f = new PilotInput[2]; int tandem = -1, revive = -1;
@@ -80,11 +83,12 @@ namespace Hardlight.Tests
                         if (tandem < 0 && r.Wave >= 5) break;   // a Tandem after wave 4 cannot be followed by a revive
                     }
                     sb.Append($"level {level} seed {seed}: tandem {tandem} revive {revive} ends {r.Tick}\n");
+                    if (tandem > 0 && revive > tandem) found = true;
                 }
             Assert.Pass(sb.ToString());
         }
 
-        [Test, Ignore("needs a new scripted scenario: pending kr0")]   // 2026-11-16: GDD-D118 (sniper hit radius 1.8 m, lock 0.5 s) moves who is hit before tick 2487, so level 3 seed 36 no longer reaches its Tandem; a new (level, seed) needs ScanSeedsForATandemThenARevive (an autopilot scan: kr0's word)
+        [Test]   // 2026-11-16: GDD-D118 (sniper hit radius 1.8 m, lock 0.5 s) moves who is hit before tick 2487, so level 3 seed 36 no longer reaches its Tandem; a new (level, seed) needs ScanSeedsForATandemThenARevive (an autopilot scan: kr0's word)
         public void ATandemAndARevive_ThroughInputsAlone_ReplayToTheSameHash()
         {
             var log = new InputLog(Seed, 2, null, Level);
@@ -96,7 +100,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(r.StateHash(), replay.StateHash(), "the replayed log rebuilds the same raid");
         }
 
-        [Test, Ignore("needs a new scripted scenario: pending kr0")]   // 2026-11-16: GDD-D118 (sniper hit radius 1.8 m, lock 0.5 s) moves who is hit before tick 2487, so level 3 seed 36 no longer reaches its Tandem; a new (level, seed) needs ScanSeedsForATandemThenARevive (an autopilot scan: kr0's word)
+        [Test]   // 2026-11-16: GDD-D118 (sniper hit radius 1.8 m, lock 0.5 s) moves who is hit before tick 2487, so level 3 seed 36 no longer reaches its Tandem; a new (level, seed) needs ScanSeedsForATandemThenARevive (an autopilot scan: kr0's word)
         public void TandemRevivePairKeepsItsStateHash()
         {
             var r = Scripted(new InputLog(Seed, 2, null, Level), out _, out _);
