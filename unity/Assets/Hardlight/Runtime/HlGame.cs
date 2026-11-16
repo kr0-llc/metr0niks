@@ -340,6 +340,22 @@ namespace Hardlight.Runtime
             es.SetSelectedGameObject(list[i].gameObject);
         }
 
+        // ---- the submit guard (verifier F1): a key press that opened a screen never also presses that screen's default button. When the phase
+        // changes, the EventSystem's navigation events (submit, move, cancel) stay off for the opening frame and until Enter, numpad Enter and
+        // Space are all up; the mouse is never blocked. One place for every menu a key opens (the report after an Enter extract, the garage, ...).
+        Phase guardPhase = (Phase)(-1); bool guarding;
+        public bool SubmitGuarded => guarding;
+        public static bool SubmitKeyDown(Keyboard k) => k != null && (k.enterKey.isPressed || k.numpadEnterKey.isPressed || k.spaceKey.isPressed);
+
+        void LateUpdate()
+        {
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            if (Phase != guardPhase) { guardPhase = Phase; guarding = true; if (es != null) es.sendNavigationEvents = false; return; }   // the opening frame
+            if (!guarding) return;
+            if (SubmitKeyDown(Keyboard.current)) return;
+            guarding = false; if (es != null) es.sendNavigationEvents = true;
+        }
+
         void OnApplicationFocus(bool focus)
         {
             // losing focus in solo pauses the raid (not in batch, tests or the autopilot)

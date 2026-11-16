@@ -84,7 +84,52 @@ namespace Hardlight.Tests
             float t0 = Time.realtimeSinceStartup;
             while (game.Phase == Phase.Splash && Time.realtimeSinceStartup - t0 < 5f) yield return null;
             Assert.AreEqual(Phase.Raid, game.Phase, "and the raid starts with no second press");
-            Assert.LessOrEqual(Time.realtimeSinceStartup - t0, Hardlight.Runtime.Ui.DropSplash.Hold + 1f);
+            // the splash holds DropSplash.Hold, then the raid is built: about 1.1 s in the Editor (the district, views and the nav), so 2.5 s of
+            // margin is honest; the old 1 s failed on the tree before the S4 merge too (verifier 2026-11-16)
+            Assert.LessOrEqual(Time.realtimeSinceStartup - t0, Hardlight.Runtime.Ui.DropSplash.Hold + 2.5f);
+        }
+
+        // Verifier F1: the main Enter key extracts on UPLINK READY, and that same press must not also press BACK TO THE GARAGE on the receipt.
+        [UnityTest]
+        public IEnumerator Enter_Extracts_AndTheReceiptStaysUp()
+        {
+            yield return Load();
+            game.NewCampaign(); game.ShowGarage(); game.DropIn();
+            float t0 = Time.realtimeSinceStartup;
+            while (game.Phase != Phase.Raid && Time.realtimeSinceStartup - t0 < 6f) yield return null;
+            Assert.AreEqual(Phase.Raid, game.Phase);
+            var run = Object.FindFirstObjectByType<HlRunner>(); var r = run.Raid;
+            r.Enemies.Clear(); r.Queue.Clear(); r.Wave = Metr0niks.Core.RulesProfile.Default.Waves.Length; r.Breather = 0;   // wave 5 cleared on a quiet field
+            t0 = Time.realtimeSinceStartup;
+            while (!r.Choosing && Time.realtimeSinceStartup - t0 < 3f) yield return null;
+            Assert.IsTrue(r.Choosing, "UPLINK READY: the Extract prompt is open");
+            Press(keyboard.enterKey); yield return null; yield return null; yield return null;
+            Release(keyboard.enterKey);
+            t0 = Time.realtimeSinceStartup;
+            while (game.Phase != Phase.Report && Time.realtimeSinceStartup - t0 < 5f) yield return null;
+            Assert.AreEqual(Phase.Report, game.Phase, "Enter extracted");
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.AreEqual(Phase.Report, game.Phase, "the receipt is still up 1 s later");
+            Assert.IsTrue(game.Report.ShowsReceipt);
+            // a press made while the screen is up still works (the guard is only for the press that opened it)
+            PressAndRelease(keyboard.enterKey);
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.AreEqual(Phase.Garage, game.Phase, "a fresh Enter presses BACK TO THE GARAGE");
+        }
+
+        // Verifier F1, held: a held Enter across the screen change never submits; the guard lifts when it comes up.
+        [UnityTest]
+        public IEnumerator AHeldEnter_DoesNotSubmitTheNextScreen()
+        {
+            yield return Load();
+            game.NewCampaign();
+            Press(keyboard.enterKey); yield return null;
+            game.ShowGarage();
+            for (int i = 0; i < 10; i++) yield return null;
+            Assert.AreEqual(Phase.Garage, game.Phase, "the held key did not press DROP IN");
+            Assert.IsTrue(game.SubmitGuarded);
+            Release(keyboard.enterKey); yield return null; yield return null;
+            Assert.IsFalse(game.SubmitGuarded, "released: menus take Enter again");
         }
 
         [UnityTest]
