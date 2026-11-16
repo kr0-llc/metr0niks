@@ -26,7 +26,7 @@ kr0, 2026-11-16, Review Desk mark on q-simple-loadout (Change): "Show me a tree 
 
 A clickable mockup of Spooky J's bench, in the game's ink comic language (paper panels, thick ink lines, Bangers and Patrick Hand SC, pink and cyan on night indigo). **Explore it live:** https://claude.ai/artifact/BVsWehHaFhTnjQB9xuMuhv (pick frames, slots, parts, mods and tree nodes; slide the Crowns to open tiers and frames).
 
-- Four frames on top: Breaker and Runner from the start, Longshot at 1 Crown, Tender at 2. Each card names its co-op role.
+- Four frames on top: Breaker and Runner from the start, Longshot at 2 Crowns, Tender at 4 (the live page since the 2026-11-16 crew review; the r1 captures show the first draft's 1 and 2). Each card names its co-op role.
 - Four slots (Light arm, Heavy arm, Shoulder, Core); legs come with the frame.
 - Parts list for the chosen slot, and two mods per weapon (one fitted at a time) instead of +10% Mk upgrades.
 - The frame's tree: its signature move, then three tiers of two nodes; one pick per tier; tiers open at 0, 1 and 3 Crowns; free respec.
