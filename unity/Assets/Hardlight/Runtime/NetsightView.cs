@@ -206,13 +206,15 @@ namespace Hardlight.Runtime
         string TitleFor()
         {
             int alive = 0; foreach (var e in raid.Enemies) if (e.Alive) alive++;
-            int left = alive + raid.Queue.Count, key = raid.Wave * 1000 + left + (int)raid.Phase * 1000000;
+            int left = alive + raid.Queue.Count, key = raid.Wave * 1000 + left + (int)raid.Phase * 1000000 + (raid.Choosing ? 10000000 : 0) + (raid.Phase == ExtractPhase.Boss && ExtractHud.BossStrip(raid) == ExtractHud.DropElite ? 20000000 : 0);
             if (key != titleKey)
             {
                 titleKey = key;
                 title = raid.Wave == 0 ? "NETSIGHT  ·  GET READY"
-                    : raid.Phase == ExtractPhase.Approach ? "NETSIGHT  ·  GET TO THE UPLINK NODE"
-                    : raid.Phase == ExtractPhase.Charge ? "NETSIGHT  ·  HOLD THE ZONE"
+                    : raid.Choosing ? "NETSIGHT  ·  " + ExtractHud.Ready
+                    : raid.Phase == ExtractPhase.Approach ? "NETSIGHT  ·  " + ExtractHud.GetTo
+                    : raid.Phase == ExtractPhase.Boss ? "NETSIGHT  ·  " + ExtractHud.BossStrip(raid)
+                    : raid.Phase == ExtractPhase.Charge ? "NETSIGHT  ·  " + ExtractHud.HoldZone
                     : $"NETSIGHT  ·  WAVE {raid.Wave}/{RulesProfile.Default.Waves.Length}  ·  {left} LEFT";
             }
             return title;
@@ -269,11 +271,12 @@ namespace Hardlight.Runtime
         /// The zone ring's radius as last drawn (0: the terminal's square, no zone yet).
         public float ZoneRingDrawn { get; private set; }
 
-        /// The map's label over the point: the distance while it waits, the charge while it runs, READY at the prompt.
+        /// The map's label over the point, in the HUD's words (one name, Uplink): the distance while it waits, HACKED under the boss, the charge
+        /// while it runs, UPLINK READY at the prompt.
         public static string ExtractLabel(Raid r, Mech m)
         {
-            if (r.Phase == ExtractPhase.Charge) return $"EXTRACTION  ·  {ExtractHud.Percent(r.Charge)}%";
-            if (r.Phase >= ExtractPhase.Choose) return "EXTRACTION  ·  READY";
+            if (r.Choosing || r.Phase >= ExtractPhase.Choose) return ExtractHud.Ready;
+            if (r.Phase == ExtractPhase.Charge) return $"{ExtractHud.HoldZone}  ·  {ExtractHud.Percent(r.Charge)}%";
             if (r.Phase == ExtractPhase.Boss) return "UPLINK  ·  HACKED";
             return $"UPLINK  ·  {ExtractHud.Metres(r, m):0} m";
         }

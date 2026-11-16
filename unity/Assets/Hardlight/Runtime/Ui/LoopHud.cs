@@ -7,20 +7,21 @@ using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
-    // The M2 additions to the raid HUD: a condition chip, a contract strip that shows for 3 s at each step (GDD-D86: the full contract
-    // card lives in the pause; level and seed moved there too), pod markers with their countdown
-    // (pinned to the screen edge when a pod is off screen), the breather strip naming the next wave, and the Extract
-    // prompt at 100% (GDD-D102: no Overtime).
+    // The M2 additions to the raid HUD: the condition as a small tag in the vitals panel's header (UI build S2), a contract strip that shows
+    // for 3 s at each step (GDD-D86: the full contract card lives in the pause; level and seed moved there too), pod markers with their
+    // countdown (pinned to the screen edge when a pod is off screen) and the breather strip naming the next wave. The Extract prompt at 100%
+    // (GDD-D102) is HlHud's UPLINK READY strip now; the ZONE CHARGED card is gone.
     public sealed class LoopHud : MonoBehaviour
     {
         HlGame game; HlRunner run;
-        Text chip, strip, choose, keep, timer;
+        Text chip, strip;
         public Text ContractStrip { get; private set; }          // top centre, shown for StripTime after a contract step (the juicer pops it)
         public Image Chip { get; private set; }
         public float StripLeft { get; private set; }
         public const float StripTime = 3f;
         Image stripBack;
-        RectTransform chooseRoot, markers;
+        RectTransform markers;
+        bool? chipCoop; string chipFor;
         readonly List<(Image img, Text t)> pods = new List<(Image, Text)>();
 
         public static LoopHud Create(HlGame g, HlRunner r)
@@ -37,9 +38,9 @@ namespace Hardlight.Runtime.Ui
         void Build()
         {
             var root = HlUi.Node(transform, "Loop");
-            // the condition as a small chip under the Netsight card (inside the old contract card's box, so PodTagLayout still clears it)
-            Chip = HlUi.Img(root, "ConditionChip", HlUi.Panel, HlUi.Paper, new Vector2(40, -448), new Vector2(260, 44), new Vector2(0, 1));
-            chip = HlUi.Label(Chip.transform, "", 24, HlUi.Dark, Vector2.zero, new Vector2(236, 40), TextAnchor.MiddleCenter);
+            // the condition as a small tag in the vitals panel's header (HlHud.RowHeader), after the co-op pilot tag
+            Chip = HlUi.Img(root, "ConditionChip", HlUi.Panel, HlUi.Note, ChipAt(false), new Vector2(200, ChipH), new Vector2(0, 1));
+            chip = HlUi.Label(Chip.transform, "", 22, HlUi.Dark, Vector2.zero, new Vector2(400, ChipH), TextAnchor.MiddleCenter);
             chip.horizontalOverflow = HorizontalWrapMode.Overflow;
             // the contract strip: top centre, only when the contract moves
             stripBack = HlUi.Img(root, "ContractStrip", HlUi.Panel, HlUi.Paper, new Vector2(0, -100), new Vector2(900, 64), new Vector2(0.5f, 1));   // under the WAVE counter (top centre, to y -91), not over it (QA UX-3)
@@ -47,11 +48,11 @@ namespace Hardlight.Runtime.Ui
             stripBack.gameObject.SetActive(false);
             strip = HlUi.Label(root, "", 36, HlUi.Paper, new Vector2(0, 360), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);
             markers = HlUi.Node(root, "Pods");
-            chooseRoot = HlUi.Img(root, "Choose", HlUi.Panel, HlUi.Paper, new Vector2(0, -60), new Vector2(1180, 380), new Vector2(0.5f, 0.5f)).rectTransform;
-            choose = HlUi.Label(chooseRoot, "ZONE CHARGED", 64, HlUi.Ink0, new Vector2(0, 130), new Vector2(1100, 80), TextAnchor.MiddleCenter, true);
-            keep = HlUi.Label(chooseRoot, "", 34, HlUi.Ink0, new Vector2(0, 0), new Vector2(1100, 170), TextAnchor.MiddleCenter);
-            timer = HlUi.Label(chooseRoot, "", 40, HlUi.Ink0, new Vector2(0, -140), new Vector2(1100, 60), TextAnchor.MiddleCenter, true);
         }
+
+        public const float ChipH = 28f;
+        /// The condition tag's top-left corner (canvas units, top-left anchor): in the vitals header, after the pilot tag in co-op.
+        public static Vector2 ChipAt(bool coop) => new Vector2(HlHud.VitalsX + HlHud.BarX + (coop ? 56f : 0f), -HlHud.VitalsTop + HlHud.RowHeader);
 
         bool listening;
         public bool Listening => listening;
@@ -88,9 +89,15 @@ namespace Hardlight.Runtime.Ui
         void Update()
         {
             var r = run.Raid; if (r == null || game.Campaign == null) return;
-            var m = r.Mechs[Mathf.Clamp(run.LocalIdx, 0, r.Mechs.Count - 1)];   // my own mech: a guest keeps their own scrap and armour on the prompt (review 2026-11-07)
-            chip.text = r.Plan != null ? LevelPlan.Name(r.Plan.Condition).ToUpperInvariant() : "";
-            Chip.gameObject.SetActive(chip.text.Length > 0);
+            var m = r.Mechs[Mathf.Clamp(run.LocalIdx, 0, r.Mechs.Count - 1)];   // my own mech (review 2026-11-07)
+            string cond = r.Plan != null ? LevelPlan.Name(r.Plan.Condition).ToUpperInvariant() : "";
+            bool coop = r.Mechs.Count > 1;
+            if (cond != chipFor || coop != chipCoop)
+            {
+                chipFor = cond; chipCoop = coop; chip.text = cond;
+                var ct = Chip.rectTransform; ct.anchoredPosition = ChipAt(coop); ct.sizeDelta = new Vector2(Mathf.Min(HlHud.BarW, chip.preferredWidth + 24f), ChipH);
+            }
+            Chip.gameObject.SetActive(cond.Length > 0 && HlHud.StreetVisible(m));
             if (StripLeft > 0 && (StripLeft -= Time.unscaledDeltaTime) <= 0) stripBack.gameObject.SetActive(false);
 
             // breather strip: what the next wave brings
@@ -100,15 +107,6 @@ namespace Hardlight.Runtime.Ui
                 strip.text = $"WAVE {r.Wave + 1} IN {r.Breather:0}: {d} drone{(d == 1 ? "" : "s")}, {w + e} walker{(w + e == 1 ? "" : "s")}{(e > 0 ? " (an Elite)" : "")}";
             }
             else strip.text = "";
-
-            // the prompt
-            chooseRoot.gameObject.SetActive(r.Choosing);
-            if (r.Choosing)
-            {
-                int lv = r.LevelNo, next = lv >= RulesProfile.Default.MaxLevel ? 1 : lv + 1;
-                keep.text = $"<b>ENTER: EXTRACT</b>\nKeep {m.Scrap} · level {lv} to {next}\nArmour {m.Armor:0}/{m.MaxArmor:0}";
-                timer.text = $"{Mathf.CeilToInt(r.ChooseT)}  (the timer extracts)";
-            }
 
             // pods (the Netsight map carries its own labels, so the street tags go while it is open: one label per pod, QA UX-2)
             markers.gameObject.SetActive(HlHud.StreetVisible(m));

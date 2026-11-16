@@ -10,7 +10,8 @@ namespace Hardlight.Runtime.Ui
     public enum CommsBeat : byte { None, GetToUplink, InReach, Activated, Grown, ChargeDone }
 
     // Every comms string in one place (content-ready: a later pass can move them to content/text with lore ids). Barks: at most 8 words each
-    // (lore/style.md), the node named as the player sees it ("uplink", place.extraction-point), its 1 glitched like the brand's 0.
+    // (lore/style.md), the objective named as the player sees it (Uplink, LORE-D7; "Upl1nk" is the allowed leet styling), its 1 always printed
+    // in the crew pink like the brand's 0 (Styled).
     public static class CommsLines
     {
         public const string Tag = "COMMS";
@@ -122,8 +123,8 @@ namespace Hardlight.Runtime.Ui
     // per line; per frame it only picks one. Reduced effects: no wipe, no typing (TipCardState).
     public sealed class CommsCard
     {
-        public const float Width = 640f, Height = 84f;
-        public static readonly Vector2 At = new Vector2(40f, -362f);      // top left, under the pilot panel (to -246) and the active-effects chips (EffectChips, to -358), over the condition chip (from -448), over the partner card (from -460)
+        public const float Width = 640f, Height = 76f;
+        public static readonly Vector2 At = new Vector2(40f, -362f);      // top left, under the vitals panel (to -236) and the active-effects chips (EffectChips, to -356); ends at -438, so the top-left stack stays above y 440 (UI build S2: the condition is a tag in the vitals, the partner card is right of them)
         readonly RectTransform root; readonly Text text; readonly Image cursor;
         readonly TipCardState state = new TipCardState();
         public readonly CommsQueue Queue = new CommsQueue();
