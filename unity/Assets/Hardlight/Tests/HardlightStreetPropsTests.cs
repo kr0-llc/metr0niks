@@ -167,6 +167,19 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void Place_LogsTheCaptureSeedProps()
+        {
+            // the probe and capture seed: where the street-kit props stand, to stage the captures with `tp` (one of each kind, then the rest)
+            var d = new District(4242, new List<HlEvent>());
+            var list = StreetProps.Place(d, 4242, HlDressing.Place(d, 4242)); var seen = new HashSet<StreetPropKind>();
+            var sb = new System.Text.StringBuilder("HLPROPPOS 4242");
+            foreach (var p in list) if (p.Kind != StreetPropKind.StencilPlate && p.Kind != StreetPropKind.Bollard && seen.Add(p.Kind)) sb.Append($" {p.Kind} {p.Pos.x:0} {p.Pos.y:0} {p.Pos.z:0} dir {p.Dir};");
+            foreach (var p in list) if (p.Kind == StreetPropKind.Vending || p.Kind == StreetPropKind.Kiosk || p.Kind == StreetPropKind.Mast) sb.Append($"\n  {p.Kind} {p.Pos.x:0} {p.Pos.y:0} {p.Pos.z:0} dir {p.Dir}");
+            Debug.Log(sb.ToString());
+            Assert.Pass();
+        }
+
+        [Test]
         public void Switch_PropsOffBuildsNone()
         {
             LookProfile.Props = false;
