@@ -235,7 +235,7 @@ namespace Hardlight.Tests
         public void TheLaneStopsAtAWall()
         {
             Chunk c = null;
-            foreach (var k in raid.District.Chunks) if (k.Kind == ChunkKind.Block && k.MaxY - k.MinY > 4) { c = k; break; }
+            foreach (var k in raid.District.Chunks) if (k.Kind == ChunkKind.Block && k.MaxY - k.MinY > 4 && k.Cells.Count >= 400) { c = k; break; }   // a building, not a sparse prop (GDD-D121 props are chunks too)
             Assert.IsNotNull(c, "the district has a building");
             float x = c.MinX - 5f, z = c.CentreZ, y = c.MinY;
             float clipped = GroundTells.ClipToWall(raid.District, x, y, z, 1f, 0f, GroundTells.RamLength);
