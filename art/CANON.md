@@ -83,6 +83,7 @@ Not canon yet. Do not use as reference.
 | ASSET-056 | [Hardlight garage, crew stations and Netsight hand: mockups](specs/ASSET-056-ui-garage-mockups.md) | review | `faction.crew` |
 | ASSET-057 | [Hardlight in-raid HUD: mockups](specs/ASSET-057-ui-hud-mockups.md) | review | `faction.crew` |
 | ASSET-061 | [Hardlight raid report: mockups](specs/ASSET-061-ui-report-mockups.md) | review | `faction.crew` |
+| ASSET-064 | [Loadout tree explorer: frames, four slots, mods and per-frame trees (mockup)](specs/ASSET-064-loadout-tree-explorer.md) | review | `frame.breaker` `frame.runner` `frame.longshot` `frame.tender` `char.spooky-j` `place.chop-shop` |
 
 ## Retired
 
