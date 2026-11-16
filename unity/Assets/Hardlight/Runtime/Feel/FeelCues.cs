@@ -269,7 +269,7 @@ namespace Hardlight.Runtime.Feel
         public static float HoldPitch(float share) => HoldLo + (HoldHi - HoldLo) * Clamp01(share);
 
         /// The drone runs only during the charge of a raid still playing.
-        public static bool DroneOn(Raid r) => r != null && r.State == RaidState.Playing && r.Phase == ExtractPhase.Charge;
+        public static bool DroneOn(Raid r) => r != null && r.State == RaidState.Playing && r.Charging;
 
         static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
     }

@@ -212,7 +212,7 @@ namespace Hardlight.Runtime
                 titleKey = key;
                 title = raid.Wave == 0 ? "NETSIGHT  ·  GET READY"
                     : raid.Phase == ExtractPhase.Approach ? "NETSIGHT  ·  GET TO THE UPLINK NODE"
-                    : raid.Phase == ExtractPhase.Charge ? "NETSIGHT  ·  HOLD THE ZONE"
+                    : raid.Charging ? "NETSIGHT  ·  HOLD THE ZONE"
                     : $"NETSIGHT  ·  WAVE {raid.Wave}/{RulesProfile.Default.Waves.Length}  ·  {left} LEFT";
             }
             return title;
@@ -272,7 +272,8 @@ namespace Hardlight.Runtime
         /// The map's label over the point: the distance while it waits, the charge while it runs, READY at the prompt.
         public static string ExtractLabel(Raid r, Mech m)
         {
-            if (r.Phase == ExtractPhase.Charge) return $"EXTRACTION  ·  {ExtractHud.Percent(r.Charge)}%";
+            if (r.ChargedHold) return "EXTRACTION  ·  CHARGED";
+            if (r.Charging) return $"EXTRACTION  ·  {ExtractHud.Percent(r.Charge)}%";
             if (r.Phase >= ExtractPhase.Choose) return "EXTRACTION  ·  READY";
             if (r.Phase == ExtractPhase.Boss) return "UPLINK  ·  HACKED";
             return $"UPLINK  ·  {ExtractHud.Metres(r, m):0} m";
@@ -297,7 +298,7 @@ namespace Hardlight.Runtime
             var at = p + Vector3.up * PictoHeight;
             picto.transform.position = at; picto.transform.rotation = cam.transform.rotation;
             picto.transform.localScale = Vector3.one * (PictoSize / Mathf.Max(0.01f, picto.sprite.bounds.size.x));
-            int key = raid.Phase == ExtractPhase.Charge ? 100000 + ExtractHud.Percent(raid.Charge) : raid.Phase >= ExtractPhase.Choose ? 200000 : raid.Phase == ExtractPhase.Boss ? 300000 : Mathf.RoundToInt(ExtractHud.Metres(raid, m));
+            int key = raid.Charging ? 100000 + ExtractHud.Percent(raid.Charge) + (raid.ChargedHold ? 1000 : 0) : raid.Phase >= ExtractPhase.Choose ? 200000 : raid.Phase == ExtractPhase.Boss ? 300000 : Mathf.RoundToInt(ExtractHud.Metres(raid, m));
             if (key != extractKey) { extractKey = key; extractLabel = ExtractLabel(raid, m); }
             Map.Label(at + Vector3.up * (PictoSize * 0.6f), extractLabel, ExtractColour);
         }
