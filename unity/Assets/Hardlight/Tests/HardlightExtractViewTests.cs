@@ -68,9 +68,9 @@ namespace Hardlight.Tests
             r.Charge = 0.309f; Assert.AreEqual(k, ExtractHud.Key(r, m), "same percent"); Assert.AreEqual(s, ExtractHud.Strip(r, m)); Assert.AreEqual(u, ExtractHud.Sub(r, m));
             r.Charge = 0.31f; Assert.AreNotEqual(k, ExtractHud.Key(r, m), "the percent moved");
             ToPoint(r, 1, 4); Assert.AreNotEqual(ExtractHud.Key(r, r.Mechs[1]), k, "who is inside moved");
-            var a = AtApproach(); Away(a, 0); var am = a.Mechs[0]; long ka = ExtractHud.Key(a, am); string sa = ExtractHud.Strip(a, am);
+            var a = AtApproach(); Away(a, 0); var am = a.Mechs[0]; long ka = ExtractHud.Key(a, am); string sa = ExtractHud.Sub(a, am);
             a.DevTeleport(am, am.X + 0.01f, am.Z);
-            if (ExtractHud.WholeMetres(a, am) == int.Parse(sa.Split(' ')[2])) { Assert.AreEqual(ka, ExtractHud.Key(a, am)); Assert.AreEqual(sa, ExtractHud.Strip(a, am)); }
+            if (ExtractHud.WholeMetres(a, am) == int.Parse(sa.Split(' ')[1])) { Assert.AreEqual(ka, ExtractHud.Key(a, am)); Assert.AreEqual(sa, ExtractHud.Sub(a, am)); }
             a.DevTeleport(am, a.ExtractX + 20f, a.ExtractZ); Assert.AreNotEqual(ka, ExtractHud.Key(a, am), "20 m from the point");
         }
 
@@ -81,34 +81,65 @@ namespace Hardlight.Tests
             Assert.IsNull(ExtractHud.Strip(r, r.Mechs[0]));
         }
 
+        // UI build S2, canon uplink-one-name-v1 (one name, Uplink: kr0 2026-11-16, LORE-D7): the four beats and the boss's, strip over sub line.
         [Test]
-        public void InTheApproach_TheStripGivesTheDistance()
+        public void InTheApproach_TheStripSaysGetToTheUplink_AndTheSubGivesTheDistance()
         {
             var r = AtApproach(); Away(r, 0);
-            Assert.AreEqual($"UPLINK · {Mathf.FloorToInt(ExtractHud.Metres(r, r.Mechs[0]) + 0.5f)} m", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual("GET TO THE UPLINK", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual($"▲ {Mathf.FloorToInt(ExtractHud.Metres(r, r.Mechs[0]) + 0.5f)} M", ExtractHud.Sub(r, r.Mechs[0]));
         }
 
         [Test]
-        public void AtTheTerminal_TheStripSaysActivateUplink()
+        public void AtTheTerminal_TheStripSaysHoldEHackIt_AndTheZoneOpens()
         {
             var r = AtApproach(); ToPoint(r, 0);
-            Assert.AreEqual("HOLD E · ACTIVATE UPLINK", ExtractHud.Strip(r, r.Mechs[0]));
-            r.DevTeleport(r.Mechs[0], r.ExtractX + 10f, r.ExtractZ); StringAssert.StartsWith("UPLINK · ", ExtractHud.Strip(r, r.Mechs[0]), "10 m from the terminal: still the distance");
+            Assert.AreEqual("HOLD E · HACK IT", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual("THE ZONE OPENS", ExtractHud.Sub(r, r.Mechs[0]));
+            r.DevTeleport(r.Mechs[0], r.ExtractX + 10f, r.ExtractZ);
+            Assert.AreEqual("GET TO THE UPLINK", ExtractHud.Strip(r, r.Mechs[0]), "10 m from the terminal: still the way there");
+            StringAssert.StartsWith("▲ ", ExtractHud.Sub(r, r.Mechs[0]));
         }
 
         [Test]
-        public void InTheCharge_TheStripGivesThePercentAndWhoIsIn()
+        public void WithTheBossUp_TheBeatSaysDropTheJuggernaut_ThenHoldTheZone_OnTheTopLine()
+        {
+            var r = Growing(10);
+            Assert.AreEqual("DROP THE JUGGERNAUT", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual("THEN HOLD THE ZONE", ExtractHud.Sub(r, r.Mechs[0]));
+            Assert.IsTrue(ExtractHud.OnTop(r), "the beat takes the top line so the boss bar keeps its home");
+            Assert.AreEqual("DROP THE JUGGERNAUT · THEN HOLD THE ZONE", HudText.TopLine(r, HudText.Left(r)));
+        }
+
+        [Test]
+        public void AtOneHundredPercent_TheStripSaysUplinkReady_ExtractEnter_WithTheRunOutFill()
+        {
+            var r = Charging(1, 1f); ToPoint(r, 0); r.Phase = ExtractPhase.Choose; r.Choosing = true; r.ChooseT = r.Rules.ChooseTime * 0.5f;
+            Assert.AreEqual("UPLINK READY", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual("EXTRACT ▸ ENTER", ExtractHud.Sub(r, r.Mechs[0]));
+            Assert.AreEqual(0.5f, ExtractHud.ChooseFill(r), 1e-4f);
+        }
+
+        [Test]
+        public void TheCardPrints_TheArrowAsADrawnMark_AndTheTriangleAsAGlyphTheFontsHave()
+        {
+            Assert.IsTrue(ExtractHud.HasAhead("▲ 340 M")); Assert.AreEqual("340 M", ExtractHud.Printable("▲ 340 M"));
+            Assert.AreEqual("EXTRACT › ENTER", ExtractHud.Printable("EXTRACT ▸ ENTER")); Assert.IsFalse(ExtractHud.HasAhead("EXTRACT ▸ ENTER"));
+        }
+
+        [Test]
+        public void InTheCharge_TheStripGivesThePercent_AndTheSubWhoIsIn()
         {
             var r = Charging(2, 0.645f); ToPoint(r, 0); ToPoint(r, 1, 4);
-            Assert.AreEqual("CHARGING 64% · 2/2 IN ZONE", ExtractHud.Strip(r, r.Mechs[0]));
-            Assert.IsNull(ExtractHud.Sub(r, r.Mechs[0]));
+            Assert.AreEqual("HOLD THE ZONE · 64%", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual("2/2 IN ZONE", ExtractHud.Sub(r, r.Mechs[0]));
         }
 
         [Test]
         public void APartnerOutside_ReadsAsHalfSpeed()
         {
             var r = Charging(2, 0.3f); ToPoint(r, 0); Away(r, 1);
-            Assert.AreEqual("CHARGING 30% · 1/2 IN ZONE", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual("HOLD THE ZONE · 30%", ExtractHud.Strip(r, r.Mechs[0]));
             Assert.AreEqual("PARTNER OUTSIDE · HALF SPEED", ExtractHud.Sub(r, r.Mechs[0]));
         }
 
@@ -139,7 +170,7 @@ namespace Hardlight.Tests
             var r = AtApproach(); Away(r, 0);
             using (var rig = new Rig(r))
             {
-                rig.Tick(); StringAssert.StartsWith("UPLINK · ", rig.Hud.StripText);
+                rig.Tick(); Assert.AreEqual("GET TO THE UPLINK", rig.Hud.StripText); Assert.IsTrue(rig.Hud.SubArrowShown, "the ahead arrow by the metres");
                 r.Mechs[0].InMap = true; rig.Tick(); Assert.IsNull(rig.Hud.StripText);
             }
         }
@@ -395,7 +426,7 @@ namespace Hardlight.Tests
             var r = AtApproach(); Away(r, 0);
             StringAssert.StartsWith("UPLINK  ·  ", NetsightView.ExtractLabel(r, r.Mechs[0])); StringAssert.EndsWith(" m", NetsightView.ExtractLabel(r, r.Mechs[0]));
             r.Phase = ExtractPhase.Charge; r.Charge = 0.5f;
-            Assert.AreEqual("EXTRACTION  ·  50%", NetsightView.ExtractLabel(r, r.Mechs[0]));
+            Assert.AreEqual("HOLD THE ZONE  ·  50%", NetsightView.ExtractLabel(r, r.Mechs[0]));
         }
 
         [Test]

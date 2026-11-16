@@ -340,17 +340,17 @@ namespace Hardlight.Tests
 
         static readonly Vector2 Canvas1080 = new Vector2(1920f, 1080f);
 
-        // The HUD layouts the bar must keep off, per aspect: plain street, the Netsight panel up, a tip card under the crosshair, the
-        // extraction strip, and all of them at once (HlHud.BusyFor, the numbers Build lays the HUD out with).
+        // The HUD layouts the bar must keep off, per aspect: plain street (the vitals panel with its key caps, the scrap), a tip card under the
+        // crosshair, the Uplink strip, and all of them at once (HlHud.BusyFor, the numbers Build lays the HUD out with; UI build S2: the bottom
+        // hand, Trace, shoulder and Netsight cards are gone).
         static IEnumerable<(string name, HlHud.HudUp up)> Layouts(Vector2 canvas)
         {
-            var street = new HlHud.HudUp { Hint = true, Ping = true, Abil = true, Scrap = true };
+            var street = new HlHud.HudUp { Vitals = true, Scrap = true };
             yield return ("street", street);
-            var net = street; net.Net = true; yield return ("netsight panel", net);
             var tip = street; tip.Tip = true; tip.TipAt = new Vector2(0f, -170f - TipCard.Height * 0.5f); yield return ("tip card", tip);
             var tipHigh = street; tipHigh.Tip = true; tipHigh.TipAt = new Vector2(0f, 90f + TipCard.Height * 0.5f + 60f); yield return ("tip card above", tipHigh);
             var ext = street; ext.Extract = true; yield return ("extraction strip", ext);
-            var all = street; all.Net = true; all.Tip = true; all.TipAt = tip.TipAt; all.Extract = true; yield return ("all", all);
+            var all = street; all.Tip = true; all.TipAt = tip.TipAt; all.Extract = true; yield return ("all", all);
         }
 
         static readonly Vector2[] Canvases = { new Vector2(1920f, 1080f), new Vector2(1920f, 1200f), new Vector2(2520f, 1080f) };   // 16:9, 16:10, 21:9 (CanvasScaler Expand)
@@ -446,7 +446,7 @@ namespace Hardlight.Tests
             float scale = 1080f / 900f;
             var a = SettingsModal.Area(1920f, 1080f, scale);
             var onScreen = new Rect(a.x * scale, a.y * scale, a.width * scale, a.height * scale);
-            var vitals = new Rect(40f, 36f, 470f, 210f);   // HlHud's P1 panel, top-left origin, at 1080 p
+            var vitals = new Rect(HlHud.VitalsX, HlHud.VitalsTop, HlHud.VitalsW, HlHud.VitalsH);   // HlHud's vitals panel, top-left origin, at 1080 p
             Assert.IsFalse(onScreen.Overlaps(vitals), $"settings {onScreen} over the vitals");
             Assert.IsTrue(SettingsModal.HideHud(true, true, true, false, false));
             Assert.IsFalse(SettingsModal.HideHud(true, true, false, false, false), "the pause menu alone keeps the HUD");
@@ -529,6 +529,92 @@ namespace Hardlight.Tests
             Assert.AreEqual(1, snap.Slot, "P2's report stays P2's");
             Assert.AreEqual(1, snap.Rows.Count); Assert.AreEqual(4, snap.Rows[0].Kills); Assert.AreEqual(30f, snap.Rows[0].Time, 1e-4f);
             Assert.AreEqual(4, snap.Total.Kills);
+        }
+
+        // ---- UI build S2: the boss bar and banner (canon uplink-boss-banner-v1, lettered JUGGERNAUT; kr0 2026-11-16, LORE-D7)
+
+        sealed class BossRig : System.IDisposable
+        {
+            public HlHud Hud; public Camera Cam; public Raid Raid;
+            public BossRig()
+            {
+                Raid = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1, null);
+                Hud = HlHud.Create(); Hud.TipDt = 0.25f;
+                var go = new GameObject("boss bar cam"); Cam = go.AddComponent<Camera>();
+                var m = Raid.Mechs[0]; go.transform.position = new Vector3(m.X, m.Y + 12f, m.Z - 20f); go.transform.LookAt(new Vector3(m.X, m.Y, m.Z));
+            }
+            public Enemy Boss(int id, bool dropping = false)
+            {
+                var m = Raid.Mechs[0];
+                var e = new Enemy { Id = id, Kind = EnemyKind.Boss, R = HlRoster.BossRadius, H = HlRoster.BossHeight, X = m.X, Y = m.Y, Z = m.Z + 40f, Hp = HlRoster.BossHp, MaxHp = HlRoster.BossHp, Dropping = dropping };
+                Raid.Enemies.Add(e); return e;
+            }
+            public void Tick() => Hud.Tick(Raid, 0, Cam, Vector3.zero, false);
+            public void Dispose() { Object.DestroyImmediate(Hud.gameObject); Object.DestroyImmediate(Cam.gameObject); }
+        }
+
+        [Test]
+        public void TheBossBar_SaysJuggernaut_InStateRed_NeverPink_EvenWithAWeakPointOpen()
+        {
+            using (var rig = new BossRig())
+            {
+                var b = rig.Boss(900); rig.Tick();
+                Assert.AreEqual("JUGGERNAUT", rig.Hud.BossLabel);
+                Assert.IsTrue(ReadsStateRed(rig.Hud.BossFillColour), "fill " + rig.Hud.BossFillColour);
+                b.Weak = 2f; rig.Tick();
+                Assert.IsTrue(HlPalette.IsGovernmentRed(rig.Hud.BossFillColour), "a hotter red while the window is open, never white or pink: " + rig.Hud.BossFillColour);
+                Assert.AreEqual("WEAK POINT!", rig.Hud.BossWeakText);
+                Assert.IsTrue(HlPalette.IsGovernmentRed(BossBanner.Fill(1f)) && HlPalette.IsGovernmentRed(BossBanner.Fill(0f)));
+            }
+        }
+
+        [Test]
+        public void TheBossBanner_ShowsOncePerBoss_AsItLands_ForOneAndAHalfSeconds()
+        {
+            using (var rig = new BossRig())
+            {
+                var b = rig.Boss(900, dropping: true); rig.Tick();
+                Assert.IsFalse(rig.Hud.BannerShown, "not while it is still dropping");
+                b.Dropping = false; rig.Tick();
+                Assert.IsTrue(rig.Hud.BannerShown); Assert.AreEqual("JUGGERNAUT", rig.Hud.BannerText); Assert.AreEqual(1, rig.Hud.BannerCount);
+                Assert.IsTrue(HlPalette.IsGovernmentRed(BossBanner.Colour), "lettered in State red");
+                int frames = 0; while (rig.Hud.BannerShown && frames < 40) { rig.Tick(); frames++; }
+                Assert.AreEqual(BossBanner.Seconds, frames * rig.Hud.TipDt, rig.Hud.TipDt + 1e-4f, "up for 1.5 s");
+                for (int i = 0; i < 12; i++) rig.Tick();
+                Assert.IsFalse(rig.Hud.BannerShown); Assert.AreEqual(1, rig.Hud.BannerCount, "once per boss");
+                b.Alive = false; rig.Boss(901); rig.Tick();
+                Assert.AreEqual(2, rig.Hud.BannerCount, "a new boss gets its own");
+            }
+        }
+
+        [Test]
+        public void ReducedEffects_TheBannerFadesInAndOut_AndNeverScales()
+        {
+            Assert.AreEqual(0f, BossBanner.Alpha(0f, true)); Assert.AreEqual(1f, BossBanner.Alpha(0.75f, true)); Assert.Less(BossBanner.Alpha(1.45f, true), 1f);
+            Assert.AreEqual(1f, BossBanner.Alpha(0f, false), "full at once: the slam is the juicer's");
+            Assert.AreEqual(0f, BossBanner.Alpha(BossBanner.Seconds, true)); Assert.AreEqual(0f, BossBanner.Alpha(BossBanner.Seconds, false), "gone at 1.5 s");
+            using (var rig = new BossRig())
+            {
+                try
+                {
+                    FeelSettings.Reduced = true;
+                    rig.Boss(900); rig.Tick(); rig.Tick();
+                    Assert.IsTrue(rig.Hud.BannerShown);
+                    Assert.AreEqual(Vector3.one, rig.Hud.BannerRoot.localScale, "no slam");
+                    for (float t = 0f; t <= BossBanner.Seconds; t += 0.05f) Assert.AreEqual(1f, BossBanner.Scale(t, true));
+                }
+                finally { FeelSettings.Reduced = false; }
+            }
+        }
+
+        [Test]
+        public void WithTheBossUp_TheBeatTakesTheTopLine_SoTheBarKeepsItsHome()
+        {
+            var canvas = new Vector2(1920f, 1080f); var busy = new List<Rect>();
+            HlHud.BusyFor(canvas, new HlHud.HudUp { Vitals = true, Scrap = true, Extract = false }, busy);
+            Assert.AreEqual(BossBarPlace.TopY(canvas), BossBarPlace.Choose(BossBarPlace.TopY(canvas), new Rect(), canvas, busy), "home is free with the strip down");
+            HlHud.BusyFor(canvas, new HlHud.HudUp { Vitals = true, Scrap = true }, busy);
+            foreach (var r in busy) Assert.IsFalse(r.Overlaps(BossBarPlace.BarAt(BossBarPlace.TopY(canvas), canvas)), "the vitals and scrap clear the bar's home " + r);
         }
     }
 }

@@ -59,7 +59,7 @@ namespace Hardlight.Tests
                 for (int i = 0; i < 12; i++) { rig.Tick(0.05f); if (Mathf.Abs(rig.Hud.TraceChip.localEulerAngles.z) > 0.5f && Mathf.Abs(rig.Hud.TraceChip.localEulerAngles.z) < 359.5f) moved = true; }
                 Assert.IsTrue(moved, "a shake");
                 rig.Hud.OnEvent(new HlEvent { Type = HlEv.PowerCast, A = 0, B = (int)Power.Trace }); rig.Tick(0.05f);
-                Assert.IsNull(rig.Hud.Wiggling); Assert.AreEqual(Vector3.one * HlHud.HandScale, rig.Hud.TraceChip.localScale);
+                Assert.IsNull(rig.Hud.Wiggling); Assert.AreEqual(Vector3.one, rig.Hud.TraceChip.localScale);   // the R cap rests at scale 1 (UI build S2)
             }
         }
 
