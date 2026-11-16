@@ -419,9 +419,19 @@ async function build() {
   fs.writeFileSync(path.join(outDir, 'items.json'), JSON.stringify({ built: new Date().toISOString(), items }, null, 1));
   const gw = +(process.env.GALLERY_WIDTH || 220), gq = +(process.env.GALLERY_QUALITY || 55);
   const big = items.filter(i => i.kind !== 'gallery').flatMap(i => i.images || []);
-  const imgs = thumbs([...new Set(big)]);
-  // gallery images only in the small map (a few also appear in the big one, as the lightbox needs)
-  const gimgs = thumbs([...new Set(items.filter(i => i.kind === 'gallery').flatMap(i => i.images))], gw, gq);
+  // Artifacts cap the page at 16 MB: step the inlined thumbnails down until both maps fit in the budget.
+  const gal = [...new Set(items.filter(i => i.kind === 'gallery').flatMap(i => i.images))];
+  const BUDGET = +(process.env.REVIEW_IMG_BUDGET || 14.2e6);
+  const STEPS = [[560, 70, gw, gq], [480, 64, gw, 50], [420, 58, 200, 46], [360, 52, 180, 42], [320, 48, 160, 38]];
+  let imgs, gimgs;
+  for (const [w, qq, w2, q2] of STEPS) {
+    imgs = thumbs([...new Set(big)], w, qq);
+    // gallery images only in the small map (a few also appear in the big one, as the lightbox needs)
+    gimgs = thumbs(gal, w2, q2);
+    const bytes = JSON.stringify(imgs).length + JSON.stringify(gimgs).length;
+    if (bytes <= BUDGET) break;
+    console.log(`review: thumbnails ${(bytes / 1e6).toFixed(1)} MB at ${w}px over the ${(BUDGET / 1e6).toFixed(1)} MB budget; trying smaller`);
+  }
   // Game UI now: the newest screen set at full size, published as image files next to the page (not inlined).
   const fullSrc = thumbs([...new Set(items.filter(i => i.current).flatMap(i => i.images))], 1600, 82, true);
   const full = {};
