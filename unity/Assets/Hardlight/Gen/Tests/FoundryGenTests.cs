@@ -58,7 +58,7 @@ namespace Hardlight.Gen.Tests
 
         // Recorded 2026-11-16 on .NET 8 in the cloud thread (no Unity there; RaidGenTests' four pins reproduce under the same build, so
         // the integer generator hashes alike). The verifier confirms them in the Editor; re-record only with a cause line.
-        // Re-recorded 2026-11-16 (review round 1): hall variety, the Pit mark, the vent offset and the pit second pass change the layout.
+        // Re-recorded 2026-11-16 (review round 1): the new optional halls (HallExtraPct) move voxels; marks, the Pit kind among them, never touch the grid.
         [TestCase(4, "7fe35bdcdd19bf7e")]
         [TestCase(42, "07540da84978f8bd")]
         public void MatchesTheRecordedHash(int seed, string hash) =>

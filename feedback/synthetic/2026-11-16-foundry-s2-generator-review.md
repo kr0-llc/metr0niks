@@ -110,3 +110,44 @@ Drawing details are acceptable as code: paint offsets, container seams, window r
 
 ## Hand-off
 Back to the implementer for findings 1 to 3 (and 6 and 9 if cheap), then round 2. The city-planner gets the section 12 edits from findings 1 and 5. The architect gets the note on jitter and anchors under TDD-D39. The verifier owns finding 4's Editor numbers once the probe lives in `Hardlight/Tests`.
+
+## Round 2 (2026-11-16, `23cb382..HEAD`: 1fe4599, dd7951d, fa3dde6, e256ee7)
+
+**Verdict: pass.** Every round 1 finding is fixed or answered. Four low items are left; none blocks the verifier.
+
+### What I ran
+- My own scaffold, `/tmp/claude-0/rev-s2/t2/`: Gen + Sim + Core (non-test) + `FoundryGenTests.cs` + `FoundryNavMeasure.cs`, .NET 8 Release, NUnit 3.14.
+  - Default fixture (ten seeds, cached): **32/32 pass in 34 s**. The 60-seed sweep is `[Explicit]` and was not run.
+  - The new pins pass: grid, `Draws` 103/101, mission digest.
+  - `FoundryNavMeasure` compiles against the real `Nav` API and runs.
+- My own probe, `/tmp/claude-0/rev-s2/p2/`, with the real `Nav` bake on seeds 4 and 42:
+  - 682 nav nodes inside site 3's walls, **562 of them reached by a flow field from the terminal**. Round 1 had none.
+  - 132 of the 308 nodes in the tunnel rectangle are reached; the rest stand on its roof slab.
+  - Hall counts over seeds 1 to 60: 7 halls on 20 seeds, 8 on 25, 9 on 15.
+- Measure, .NET Release (the BOARD's figures are Debug):
+
+  | District | Nodes | Bake | Full flow | 32 m rebake + flow |
+  | --- | --- | --- | --- | --- |
+  | Foundry | 65-66k | 43-48 ms | 17-20 ms | 6 ms |
+  | Undercity (400 m) | 33-34k | 31-84 ms | 7-27 ms | 2-9 ms |
+
+  The node ratio is 1.95x, inside TDD-D38's 2.2x. Against `plaza`'s 480 m Undercity it will be lower.
+
+### Round 1 findings
+| # | Status |
+| --- | --- |
+| 1 Tunnel under NavClear | **Fixed.** `TunnelClear` 12 with `TunnelRoofT` 2, and the walls carry the slab (`FoundryGen.cs` tunnel block). `WalkClear = RaidGen.Clear`. `Defaults_MatchThePlan` asserts `WalkClear >= RaidGen.Clear`, `TunnelClear >= WalkClear` and `TunnelClear == Headroom`. City-planning section 12 and hardlight-tdd are updated. The real nav now reaches the compound (probe above). |
+| 2 False-green site 3 reach | **Fixed.** F5 and F11 test `Interior()`, the walled inside for site 3. The tunnel test now asserts the open tunnel leads in, then that the sealed tunnel does not. Walled sites have jitter 0 (asserted). |
+| 3 Editor cost | **Fixed.** The default is RaidGenTests' ten seeds, generated once in `[OneTimeSetUp]`. `Fresh()` regenerates for the grid-mutating tests (F6 tunnel, F11). The walk buffer is reused. The 60-seed `FoundryGenSweep` is `[Explicit]` with `[Category("FoundrySweep")]`. The cache holds about 280 MB for the fixture's life and is dropped in `[OneTimeTearDown]`, which is acceptable. |
+| 4 Budget probe | **Fixed.** `Hardlight/Tests/FoundryNavMeasure.cs` measures the real bake, node count, flow and a rebake-plus-flow. Its meta guid is unique. |
+| 5 Deviations | Answered. The pipe-rack assertion now states its reason and adds the negative (no roof route to site 3 while the chimney stands). Hall variety is real. Jitter is per site, `{4,0,0}`. |
+| 6 Duplicate Support marks | **Fixed.** `MissionSites` owns them: one per gallery leg, the stack and the pump house. A test asserts that `FoundryGen` adds none. |
+| 7 Pits as Vat | **Fixed.** New `Pit` kind, appended last. F13 and the layout test count it. The BOARD hookup lists it. |
+| 8 Literals | **Fixed** for everything listed: bollards, sawtooth, tower waist, perch deck and legs, pit stride and margins, keep margin, crane, post tries and scan step, `RubbleH`, and the `Slots` const. The remaining literals are drawing detail: seams, window rows, the buffer stop, the pipe-rack legs and the chimney rings. |
+| 9 Small | **Fixed.** `Draws` and a mission digest are pinned. The alert-2 default is documented on `Place` and in the BOARD. The slice 3 `RaidLevel` audit is on the BOARD. |
+
+### Remaining (low, no new round needed)
+- **R2-1.** The re-record comment above the grid pins (`FoundryGenTests.cs`, `MatchesTheRecordedHash`) blames "the Pit mark, the vent offset and the pit second pass". Marks never touch voxels, and the vent and pit draws keep their old ranges. The grid moved because of the optional halls: the new `Pct(HallExtraPct)` draws, the 4th north-row hall and the second east hall. Correct the cause line so it states the actual cause.
+- **R2-2.** For the verifier and architect: TDD-D38's "flow refresh under 2 ms" is missed by **both** districts in this measure on .NET Release (Undercity 2-9 ms, Foundry 6 ms). So the absolute 2 ms target cannot be judged from this probe; judge the ratio, and record the Editor run in `tuning-runs/` as planned. The Foundry's ratio to the Undercity is fine.
+- **R2-3.** For the city-planner: the second east hall (520-576, 184-232) stands outside every zone in section 12's table. It lies between the quay (z <= 180) and the control spire (z >= 272). Section 12 also still describes the chimney tip "on the pump-house roof", and the pipe rack is not written into it. Both are already in the BOARD's city-planner list.
+- **R2-4.** The new ten-seed default departs from section 12's "seeds 1 to 60" for the default run. It is noted on the BOARD; the verifier should run `FoundrySweep` once before the slice is called Done.
