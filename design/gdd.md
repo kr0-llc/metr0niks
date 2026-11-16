@@ -495,6 +495,20 @@ Direction: synthwave and retrowave. Analog-style synth bass, gated reverb drums,
 
 More bosses (the Warden, the sniper bosses), enemies (the Wrecker), parts, pods, contracts, conditions and hazard props are designed and waiting in the [backlog](backlog.md).
 
+## Planned: the campaign
+
+*This section describes where the game is going. None of it is built yet; everything above this section is how the game plays today. The rules, numbers and mockups are in the [campaign spec](plans/2026-11-16-campaign-spec.md); the choices are decision rows GDD-D123 to D127 and D129 in the [decision history](../decisions/gdd-decisions.md).*
+
+Today the game is one raid played over and over. The plan turns it into a campaign across the city:
+
+- **First Light and the garage.** A new save starts with **op 1, First Light**: the raid above, in the Undercity, which ends with the uplink tower flipping to the Krew. Completing it opens the **garage** (a place with Spooky J's bench, Dz33's rig and Dao's counter, not a menu) and the **city map**.
+- **Districts and ops.** The city map shows six districts. Each has one fixed **op**: a set route of raids and rest stops that always ends in the district's uplink raid. Completing an op takes the district's **uplink node** for good and unlocks the next districts; unlocked districts stay unlocked (the Undercity unlocks the Foundry Belt and the Night Bazaar, both unlock the Stacks, then the Glass Quarter, then the Ministry Core). Each district has its own streets, enemies, signature rule and boss. A completed op can be replayed as a Sweep for scrap.
+- **Raid types.** Besides the uplink raid (waves, then the terminal and the boss), a **Strike** is a mission to plant explosive charges at several guarded sites across the district, and a **Convoy** is an Overwatch-style escort of a truck through checkpoints that only moves while a pilot is near it. Districts are bigger so each can hold every raid type.
+- **Rest stops** between raids (Safehouse, Bazaar stall, Salvage yard) let you refit and shop, and are checkpoints: a death costs that raid's scrap and resumes the op at the last rest stop. Nothing resets: no level 1.
+- **Frames and a simple kit.** Every pilot starts with the **Breaker**; the **Longshot** and others unlock with uplink nodes, and you choose your frame in the garage before each op. Each frame has five slots (Light arm, Heavy arm, Shoulder, Legs, Core) with a starter and one or two alternatives, a heavy arm that plays its own way (the Breaker's melee Strike, the Longshot's Scope cannon with a charge-to-the-sweet-spot Perfect), one upgrade track per weapon (Mk II, then Mk III with a mod) and a small three-tier tree.
+
+- **Wave 5 never piles up** (accepted, in the build queue): at most 6 of wave 5's minor enemies are alive at once; they land in groups as the field clears, and the charge trickle starts when the last group has landed or the Juggernaut dies, so a pilot who only kites the boss still meets enemies while the zone charges.
+
 ## Glossary
 
 | Term | Meaning |
