@@ -2541,7 +2541,8 @@
       "submission": "sub-20261116031348-610",
       "rev": "7b3f5518",
       "at": "2026-11-16T03:03:33.730Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: art/ui/canon/report-receipt-v1.jpg, art/ui/canon/report-destroyed-v1.jpg."
     },
     "art-asset-062": {
       "mark": "drop",
@@ -2616,7 +2617,8 @@
       "submission": "sub-20261116031348-610",
       "rev": "233794c8",
       "at": "2026-11-16T02:59:27.660Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: art/ui/canon/garage-bay-v1.jpeg, art/ui/canon/garage-shelf-v1.jpg, art/ui/canon/garage-powers-v1.jpg."
     },
     "art-asset-057": {
       "mark": "keep",
@@ -2631,7 +2633,8 @@
       "submission": "sub-20261116031348-610",
       "rev": "7fb5a54c",
       "at": "2026-11-16T03:02:43.712Z",
-      "done": false
+      "done": true,
+      "done_note": "Canon: art/ui/canon/hud-v1.jpg."
     },
     "art-asset-059": {
       "mark": "keep",

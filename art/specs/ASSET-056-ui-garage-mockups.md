@@ -2,7 +2,7 @@
 id: ASSET-056
 name: "Hardlight garage, crew stations and Netsight hand: mockups"
 category: ui
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.crew]
 target: ui
@@ -12,7 +12,7 @@ tool: hand
 model: ""
 credit_budget: 0
 reference_images: [art/characters/breaker/canon/turnaround-v1.jpg, art/characters/dao-mandela/canon/sheet-v1.jpg, art/characters/spooky-j/canon/sheet-v1.jpg, art/characters/dz33/canon/sheet-v1.jpg]
-canon: []
+canon: [art/ui/canon/garage-bay-v1.jpeg, art/ui/canon/garage-shelf-v1.jpg, art/ui/canon/garage-powers-v1.jpg]
 tags: [hardlight, ui, mockup, garage, redesign-r2]
 canon_tags: []
 updated: 2026-11-16
@@ -81,3 +81,5 @@ r2 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3.md): the 
 2026-11-15 (Review Desk, sub-20261115232120-854): **fix**, note: "call them netsight powers not netsight hand. don't need compare screen. give me options for UI of garage view. what is the jobs & code screen.". Answered by run r2.
 
 2026-11-16 (Review Desk): **fix**, note: "Make sure match with diorama from title screen or at least a view from the front of the diorama. Like we transition to it from title screen." Run r3 makes the background plates; the orchestrator draws the UI on them.
+
+2026-11-16 (Review Desk, sub-20261116031348-610): **keep**; starred r3 plate b (the bay), a-shelf and c-holo-powers, moved to `art/ui/canon/garage-bay-v1.jpeg`, `garage-shelf-v1.jpg`, `garage-powers-v1.jpg`.
