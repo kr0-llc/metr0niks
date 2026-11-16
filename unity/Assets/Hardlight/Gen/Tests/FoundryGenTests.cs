@@ -59,15 +59,19 @@ namespace Hardlight.Gen.Tests
         // Recorded 2026-11-16 on .NET 8 in the cloud thread (no Unity there; RaidGenTests' four pins reproduce under the same build, so
         // the integer generator hashes alike). The verifier confirms them in the Editor; re-record only with a cause line.
         // Re-recorded 2026-11-16 (review round 1): the new optional halls (HallExtraPct) move voxels; marks, the Pit kind among them, never touch the grid.
-        [TestCase(4, "7fe35bdcdd19bf7e")]
-        [TestCase(42, "07540da84978f8bd")]
+        // Re-recorded 2026-11-16 (GDD-D132 route, proposed): the long Convoy route's new streets (canyon street, quay apron street, dock
+        // road), the stop plazas, the scale house and plate store gantry, the pod pads and cache paint, the flank shed, branch B's sniper
+        // gantries and the moved east halls change the voxels and the layout stream (shed and gantry draws); the mission digest now
+        // covers the stops, arcs, barricade, train, crane, lift and ambush pockets.
+        [TestCase(4, "b3be50de995e61b8")]
+        [TestCase(42, "237a28a9f2db1ab5")]
         public void MatchesTheRecordedHash(int seed, string hash) =>
             Assert.AreEqual(hash, FoundryGen.Generate(seed).Level.Grid.Hash().ToString("x16"));
 
-        // The layout stream's draw count and a digest of the mission layout (site rects, guard posts, gate plazas and posts), so a
+        // The layout stream's draw count and a digest of the mission layout (site rects, guard posts, the Convoy's stops and pockets), so a
         // change to either stream shows here even when the voxels come out alike. Recorded with the grid pins above.
-        [TestCase(4, 103, "2870309115b7be72")]
-        [TestCase(42, 101, "0c851623f57c28c1")]
+        [TestCase(4, 100, "7ee27d0f0087926f")]
+        [TestCase(42, 100, "2e44593947d8e2b3")]
         public void MatchesTheRecordedDrawsAndSites(int seed, int draws, string sites)
         {
             var f = FoundryGen.Generate(seed);
@@ -82,7 +86,9 @@ namespace Hardlight.Gen.Tests
             void Pt(int[] a) { if (a == null) { Add(-1); return; } foreach (int v in a) Add(v); }
             Add(m.Tries);
             foreach (var s in m.Strike) { Add(s.X); Add(s.Z); Add(s.W); Add(s.D); Pt(s.Support); Pt(s.Perch); Pt(s.Entry); Pt(s.AltEntry); foreach (var q in s.Posts) Pt(q); }
-            foreach (var g in m.Gates) { Add(g.X); Add(g.Z); Add(g.Seg); Pt(g.Control); foreach (var q in g.Posts) Pt(q); }
+            foreach (var st in m.Stops) { Add((int)st.Kind); Add(st.X); Add(st.Z); Add(st.Arc); Add(st.ArcB); foreach (var q in st.Controls) Pt(q); foreach (var q in st.Posts) Pt(q); }
+            Add(m.ConvoyLen); Add(m.ConvoyLenB); Pt(m.Barricade); Pt(m.Train); Pt(m.CraneHook);
+            foreach (var q in m.LiftPockets) Pt(q); foreach (var q in m.Ambush) Pt(q);
             Pt(m.Depot); Pt(m.Dock); Pt(m.Pickup);
             return h;
         }
@@ -127,12 +133,18 @@ namespace Hardlight.Gen.Tests
             Assert.AreEqual((600, 480, 96), (p.L, p.D, p.H));
             Assert.AreEqual((3, 4), (p.StrikeSites, p.StrikeSitesHigh));
             Assert.AreEqual((60, 120), (p.SiteSize, p.SiteMinSpacing));
-            Assert.AreEqual((400, 500, 4, 16), (p.ConvoyLenLo, p.ConvoyLenHi, p.ConvoyGates, p.ConvoyLaneW));
+            Assert.AreEqual((1250, 1350, 120, 200), (p.ConvoyLenLo, p.ConvoyLenHi, p.BranchBExtraLo, p.BranchBExtraHi));
+            Assert.AreEqual((24, 7, 8, 16), (p.FilletR, p.Fillets, p.TruckLaneW, p.ConvoyLaneW));
+            Assert.AreEqual((40, 30, 45, 160), (p.StopMinGap, p.ControlLo, p.ControlHi, p.ControlWalkPct));
+            Assert.AreEqual((143, 30, 64, 64), (p.BarricadeAt, p.BarricadeClear, p.TrainLen, p.ShuntClear));
             Assert.AreEqual(8, p.MissionTries);
             Assert.AreEqual((55, 63), (p.ExtractR, p.ExtractR + p.DiscMargin));
             Assert.AreEqual((14, 60, 12), (p.DeckY, p.ChimneyH, p.Headroom));
             foreach (var a in p.SiteAnchors) Assert.AreEqual((p.SiteSize, p.SiteSize), (a.W, a.D));
-            Assert.AreEqual(p.ConvoyGates, p.GateAt.Length);
+            int n = p.StopKinds.Length;
+            Assert.AreEqual(10, n, "depot, eight stops, dock");
+            Assert.AreEqual((n, n, n, n), (p.StopNames.Length, p.TruckAt.Length, p.ControlAt.Length, p.StopPlaza.Length));
+            Assert.AreEqual((StopKind.Depot, StopKind.Dock), (p.StopKinds[0], p.StopKinds[n - 1]));
             // review round 1: the walk is the nav's body (RaidGen.Clear, HlTune.NavClear 11), and the tunnel clears it like a street
             Assert.GreaterOrEqual(p.WalkClear, RaidGen.Clear);
             Assert.GreaterOrEqual(p.TunnelClear, p.WalkClear);
@@ -153,13 +165,14 @@ namespace Hardlight.Gen.Tests
         public void F1_ZonesInsideTheMapAndApart()
         {
             var p = P;
-            Assert.AreEqual(7, p.Zones.Length);
+            Assert.AreEqual(8, p.Zones.Length);
             for (int i = 0; i < p.Zones.Length; i++)
             {
                 Assert.IsTrue(p.Zones[i].Area.Inside(p.L, p.D), p.Zones[i].Name);
                 for (int j = i + 1; j < p.Zones.Length; j++) Assert.IsFalse(p.Zones[i].Area.Overlaps(p.Zones[j].Area), $"{p.Zones[i].Name} / {p.Zones[j].Name}");
             }
-            // the one stated overlap: site 1 shares G2's plaza
+            // the one stated overlap: site 1 shares the furnace gate's plaza
+            Assert.AreEqual(StopKind.CraneGate, p.StopKinds[p.SharedGate]);
             Assert.IsTrue(p.SiteAnchors[p.SharedGateSite].Overlaps(FoundryGen.Plaza(p, p.SharedGate)));
         }
 
@@ -188,54 +201,131 @@ namespace Hardlight.Gen.Tests
             }
         }
 
-        // ---- F3 the Convoy route
+        // ---- F3 the Convoy route (section 12, GDD-D132 proposed: branches A and B, nine stops)
+
+        // The plan's stop arcs on branch A (section 12's table, metres from the depot), and the plate store's on B.
+        static readonly int[] TableArc = { 0, 60, 130, 254, 561, 813, 909, 1002, 1134, 1276 };
+        const int TablePlateStoreB = 953;
 
         [Test]
-        public void F3_TheConvoyRouteIsOnePolylineOfTheRightLengthWithItsGatesInOrder()
+        public void F3_BranchesAAndBAreOnePolylineEachOfTheRightLength()
         {
-            var p = P; var r = p.ConvoyRoute;
-            for (int i = 1; i < r.Length; i++) Assert.IsFalse(r[i][0] == r[i - 1][0] && r[i][1] == r[i - 1][1], $"vertex {i} repeats");
-            for (int i = 1; i < p.GateAt.Length; i++) Assert.Greater(p.GateAt[i], p.GateAt[i - 1], "gates in order");
-            Assert.AreEqual(p.ConvoyGates, p.GateAt.Length);
-            double len = FilletedLength(p, out string fillet);
-            Assert.IsNull(fillet, fillet ?? "");
-            Assert.That(len, Is.InRange((double)p.ConvoyLenLo, p.ConvoyLenHi), "filleted length");
+            var p = P; var A = p.ConvoyRoute; var B = FoundryGen.BranchB(p);
+            foreach (var r in new[] { A, B })
+                for (int i = 1; i < r.Length; i++)
+                {
+                    Assert.IsFalse(r[i][0] == r[i - 1][0] && r[i][1] == r[i - 1][1], $"vertex {i} repeats");
+                    Assert.IsTrue(r[i][0] == r[i - 1][0] || r[i][1] == r[i - 1][1], $"leg {i} runs along a street (x or z)");
+                }
+            // the fork and the rejoin: B leaves A at the fork (200,116) and meets it again at (200,305)
+            CollectionAssert.AreEqual(new[] { 200, 116 }, A[p.ForkAt]); CollectionAssert.AreEqual(new[] { 200, 305 }, A[p.RejoinAt]);
+            CollectionAssert.AreEqual(A[p.ForkAt], p.ConvoyBranchB[0]); CollectionAssert.AreEqual(A[p.RejoinAt], p.ConvoyBranchB[p.ConvoyBranchB.Length - 1]);
+            double la = FilletedLength(A, p.FilletR, out string fa, out int ca), lb = FilletedLength(B, p.FilletR, out string fb, out int cb);
+            Assert.IsNull(fa, fa ?? ""); Assert.IsNull(fb, fb ?? "");
+            Assert.AreEqual((p.Fillets, p.Fillets), (ca, cb), "fillets on A and B");
+            Assert.That(la, Is.InRange((double)p.ConvoyLenLo, p.ConvoyLenHi), "A filleted");
+            Assert.That(lb - la, Is.InRange((double)p.BranchBExtraLo, p.BranchBExtraHi), "B longer than A");
+            var m = FoundryGen.Generate(4).Mission;
+            Assert.AreEqual(Math.Round(la), m.ConvoyLen, 1, "the generator's integer A length");
+            Assert.AreEqual(Math.Round(lb), m.ConvoyLenB, 1, "the generator's integer B length");
             Assert.IsTrue(p.Zones[0].Area.Contains(p.Depot.CX, p.Depot.CZ), "the depot is in the scrap yard");
             Assert.IsTrue(p.Zones[5].Area.Contains(p.Dock.CX, p.Dock.CZ), "the dock is on the quay");
-            Assert.IsTrue(p.Depot.Grow(1).Contains(r[0][0], r[0][1]) && p.Dock.Contains(r[r.Length - 1][0], r[r.Length - 1][1]), "depot to dock");
-            var m = FoundryGen.Generate(4).Mission;
-            Assert.AreEqual(p.ConvoyGates, m.Gates.Length);
-            for (int i = 0; i < m.Gates.Length; i++)
+            Assert.IsTrue(p.Depot.Contains(A[0][0], A[0][1]) && p.Dock.Contains(A[A.Length - 1][0], A[A.Length - 1][1]), "depot to dock");
+        }
+
+        // The truck spots lie on the route in order (depot, 1 to 8, dock), each out of every fillet, >= StopMinGap of route apart; the
+        // generator's arcs match a float measure and section 12's table; the stops after the fork sit on B too.
+        [Test]
+        public void F3_TruckSpotsInRouteOrderAndApart()
+        {
+            var p = P; var A = p.ConvoyRoute; var B = FoundryGen.BranchB(p); var m = FoundryGen.Generate(4).Mission;
+            Assert.AreEqual(p.StopKinds.Length, m.Stops.Length);
+            for (int i = 0; i < m.Stops.Length; i++)
             {
-                Assert.IsTrue(m.Gates[i].Plaza.Contains(m.Gates[i].X, m.Gates[i].Z), $"gate {i} at its plaza");
-                Assert.AreEqual(i == p.TrainGate, m.Gates[i].Train, $"gate {i} train");
+                var st = m.Stops[i];
+                double arc = FloatArc(A, p.FilletR, st.X, st.Z);
+                Assert.GreaterOrEqual(arc, 0, $"stop {i} on A");
+                Assert.AreEqual(arc, st.Arc, 1.0, $"stop {i} arc");
+                Assert.AreEqual(TableArc[i], st.Arc, 1, $"stop {i} ({st.Name}) arc against section 12");
+                Assert.IsTrue(st.Plaza.Contains(st.X, st.Z), $"stop {i} truck spot in its plaza");
+                for (int k = 1; k + 1 < A.Length; k++)
+                    Assert.GreaterOrEqual(Math.Abs(st.X - A[k][0]) + Math.Abs(st.Z - A[k][1]), p.FilletR, $"stop {i} inside the fillet at {A[k][0]},{A[k][1]}");
+                if (i > 0) Assert.GreaterOrEqual(st.Arc - m.Stops[i - 1].Arc, p.StopMinGap, $"stops {i - 1} and {i}");
+                bool afterFork = i > Array.IndexOf(p.StopKinds, StopKind.Fork);
+                Assert.AreEqual(afterFork ? st.Arc + (m.ConvoyLenB - m.ConvoyLen) : st.Arc, st.ArcB, 1, $"stop {i} B arc");
+            }
+            Assert.AreEqual(TablePlateStoreB, m.Stops[Array.IndexOf(p.StopKinds, StopKind.PlateStore)].ArcB, 1, "the plate store on B");
+            Assert.AreEqual(m.ConvoyLen, m.Stops[m.Stops.Length - 1].Arc, 1, "the dock ends the route");
+        }
+
+        // The spur is crossed exactly twice: the run at the rail crossing (the train there), then the avenue (plain); B adds none.
+        [Test]
+        public void F3_TheSpurIsCrossedTwiceTheTrainAtTheRun()
+        {
+            var p = P; var m = FoundryGen.Generate(4).Mission; var band = FoundryGen.RailBand(p);
+            foreach (var r in new[] { p.ConvoyRoute, FoundryGen.BranchB(p) })
+            {
+                var cross = new List<int[]>(); bool inside = false;
+                foreach (var pt in Samples(r))
+                {
+                    bool now = band.Exists(b => b.Contains(pt[0], pt[1]));
+                    if (now && !inside) cross.Add(pt);
+                    inside = now;
+                }
+                Assert.AreEqual(2, cross.Count, "spur crossings");
+                int rail = Array.IndexOf(p.StopKinds, StopKind.RailCrossing);
+                Assert.AreEqual(p.TruckAt[rail][1], cross[0][1], "the first crossing is the run at the rail crossing");
+                Assert.AreEqual(p.ConvoyRoute[p.ForkAt][1], cross[1][1], "the second is the avenue");
+                Assert.IsTrue(m.Stops[rail].Plaza.Contains(m.Train[0], m.Train[2]), "the train stands at the rail crossing");
+                Assert.IsTrue(band.Exists(b => b.Contains(m.Train[0], m.Train[2])), "the train is on the spur");
             }
         }
 
         // The polyline's length less what the fillets cut off; each corner's tangent run (R tan(turn / 2)) must fit its two legs.
-        static double FilletedLength(DistrictProfile p, out string bad)
+        static double FilletedLength(int[][] r, int R, out string bad, out int corners)
         {
-            var r = p.ConvoyRoute; bad = null; double len = 0; int n = r.Length;
+            bad = null; double len = 0; int n = r.Length; corners = 0;
             var seg = new double[n - 1]; var tan = new double[n]; var turn = new double[n];
             for (int i = 0; i + 1 < n; i++) seg[i] = Math.Sqrt(Sq(r[i + 1][0] - r[i][0]) + Sq(r[i + 1][1] - r[i][1]));
             for (int i = 1; i + 1 < n; i++)
             {
-                double a0 = Math.Atan2(r[i][1] - r[i - 1][1], r[i][0] - r[i - 1][0]), a1 = Math.Atan2(r[i + 1][1] - r[i][1], r[i + 1][0] - r[i][0]);
-                double t = Math.Abs(a1 - a0); if (t > Math.PI) t = 2 * Math.PI - t;
-                turn[i] = t; tan[i] = p.FilletR * Math.Tan(t / 2);
+                double t = Turn(r, i);
+                turn[i] = t; tan[i] = R * Math.Tan(t / 2); if (t > 1e-9) corners++;
             }
             for (int i = 0; i + 1 < n; i++)
             {
                 len += seg[i];
-                if (tan[i] + tan[i + 1] > seg[i] + 1e-6) bad = $"segment {i} ({seg[i]:0.0} m) cannot hold its fillets of R {p.FilletR}";
+                if (tan[i] + tan[i + 1] > seg[i] + 1e-6) bad = $"segment {i} ({seg[i]:0.0} m) cannot hold its fillets of R {R}";
             }
-            for (int i = 1; i + 1 < n; i++) len -= 2 * tan[i] - p.FilletR * turn[i];
+            for (int i = 1; i + 1 < n; i++) len -= 2 * tan[i] - R * turn[i];
             return len;
+        }
+
+        static double Turn(int[][] r, int i)
+        {
+            double a0 = Math.Atan2(r[i][1] - r[i - 1][1], r[i][0] - r[i - 1][0]), a1 = Math.Atan2(r[i + 1][1] - r[i][1], r[i + 1][0] - r[i][0]);
+            double t = Math.Abs(a1 - a0); if (t > Math.PI) t = 2 * Math.PI - t;
+            return t;
+        }
+
+        // Float arc to (x, z) on the polyline: the polyline distance less the fillet cut of every corner passed; -1 off it.
+        static double FloatArc(int[][] r, int R, int x, int z)
+        {
+            double cum = 0, cut = 0;
+            for (int i = 0; i + 1 < r.Length; i++)
+            {
+                if (i > 0) { double t = Turn(r, i); cut += 2 * R * Math.Tan(t / 2) - R * t; }
+                int[] a = r[i], b = r[i + 1];
+                double sl = Math.Sqrt(Sq(b[0] - a[0]) + Sq(b[1] - a[1])), d = Math.Sqrt(Sq(x - a[0]) + Sq(z - a[1])), e = Math.Sqrt(Sq(x - b[0]) + Sq(z - b[1]));
+                if (Math.Abs(d + e - sl) < 1e-6) return cum + d - cut;
+                cum += sl;
+            }
+            return -1;
         }
 
         static double Sq(double v) => v * v;
 
-        // The lane: ConvoyLaneW (truck lane plus two mechs) clear LaneClearH up at every metre of the route, on every seed.
+        // The lane: ConvoyLaneW (truck lane plus two mechs) clear LaneClearH up at every metre of both branches, on every seed.
         [Test, Timeout(900000)]
         public void F3_TheLaneIsClearAtEverySample()
         {
@@ -252,10 +342,10 @@ namespace Hardlight.Gen.Tests
             }
         }
 
-        // Every whole metre along the Convoy polyline.
-        static List<int[]> LaneSamples(DistrictProfile p)
+        // Every whole metre along a polyline.
+        static List<int[]> Samples(int[][] r)
         {
-            var o = new List<int[]>(); var r = p.ConvoyRoute;
+            var o = new List<int[]>();
             for (int i = 0; i + 1 < r.Length; i++)
             {
                 int dx = r[i + 1][0] - r[i][0], dz = r[i + 1][1] - r[i][1], n = Math.Max(Math.Abs(dx), Math.Abs(dz));
@@ -264,29 +354,292 @@ namespace Hardlight.Gen.Tests
             return o;
         }
 
-        // ---- F4 plazas
+        // Every whole metre of branch A, then of branch B.
+        static List<int[]> LaneSamples(DistrictProfile p) { var o = Samples(p.ConvoyRoute); o.AddRange(Samples(FoundryGen.BranchB(p))); return o; }
+
+        // The barricade (GDD-D132 slice 2 point 6, the architect's x 388): a mark across A's lane BarricadeAt m after the rail
+        // crossing's truck spot, before the avenue's spur crossing, out of every fillet, BarricadeClear of route to every stop, and the
+        // lane BarricadeClear clear both sides of it (no voxel, no rail band: the one scripted blocker is the mark itself).
+        [Test]
+        public void F3_TheBarricadeStandsOnTheAvenueWithClearLaneBothSides()
+        {
+            foreach (var f in All())
+            {
+                var p = f.Profile; var m = f.Mission; var g = f.Level.Grid; int seed = f.Level.Seed; var A = p.ConvoyRoute;
+                var b = m.Barricade; var band = FoundryGen.RailBand(p);
+                Assert.AreEqual(m.Stops[p.BarricadeStop].Arc + p.BarricadeAt, m.BarricadeArc, 1, $"seed {seed}: barricade arc");
+                Assert.AreEqual(m.BarricadeArc, FloatArc(A, p.FilletR, b[0], b[2]), 1.0, $"seed {seed}: barricade on A");
+                Assert.IsTrue(p.Streets[1].Area.Contains(b[0], b[2]), $"seed {seed}: on the avenue");
+                Assert.AreEqual((388, 116), (b[0], b[2]), "the architect's spot");
+                foreach (var st in m.Stops) Assert.GreaterOrEqual(Math.Abs(st.Arc - m.BarricadeArc), p.BarricadeClear, $"seed {seed}: barricade and {st.Name}");
+                Assert.AreEqual(1, m.Marks.FindAll(k => k.Kind == FoundryMarkKind.Barricade).Count);
+                int lh = p.TruckLaneW / 2;
+                for (int dx = -p.BarricadeClear; dx <= p.BarricadeClear; dx++)
+                    for (int z = b[2] - lh; z < b[2] + lh; z++)
+                    {
+                        int x = b[0] + dx;
+                        Assert.IsFalse(band.Exists(r => r.Contains(x, z)), $"seed {seed}: the spur within {p.BarricadeClear} m of the barricade at {x}");
+                        for (int y = 1; y <= p.LaneClearH; y++) if (g.Get(x, y, z) != 0) Assert.Fail($"seed {seed}: lane blocked near the barricade at {x},{y},{z}");
+                    }
+            }
+        }
+
+        // The train's shunt: ShuntClear (64 m) of spur clear beyond the lane on one side at the rail crossing: south from the lane edge,
+        // round the bend at (350,26), west along the z 26 band (the architect's side), nothing standing over it.
+        [Test]
+        public void F3_TheRailCrossingHas64mOfSpurClearForTheShunt()
+        {
+            foreach (var f in All())
+            {
+                var p = f.Profile; var g = f.Level.Grid; int seed = f.Level.Seed, hw = p.RailW / 2;
+                int[] corner = p.Rail[1]; int tx = p.TrainAt[0], laneEdge = p.TrainAt[1] - p.TruckLaneW / 2;
+                Assert.AreEqual(tx, corner[0], "the train stands on the spur's north leg");
+                int south = laneEdge - corner[1], west = p.ShuntClear - south;
+                Assert.Greater(west, 0, "the shunt turns the bend");
+                var cells = new List<Rect2> { new Rect2(tx - hw, corner[1] - hw, tx + hw, laneEdge), new Rect2(corner[0] - west, corner[1] - hw, corner[0] + hw, corner[1] + hw) };
+                foreach (var r in cells)
+                    for (int z = r.Z0; z < r.Z1; z++)
+                        for (int x = r.X0; x < r.X1; x++)
+                            for (int y = 1; y <= p.LaneClearH; y++)
+                                if (g.Get(x, y, z) != 0) Assert.Fail($"seed {seed}: the shunt's spur blocked at {x},{y},{z}");
+            }
+        }
+
+        // ---- F4 plazas and control spots
+
+        // Fixtures a plaza may hold (section 12's table): the weigh-gate's scale house, the plate store's gantry legs and deck.
+        static List<Rect2> Fixtures(DistrictProfile p, int stop)
+        {
+            var o = new List<Rect2>();
+            var k = p.StopKinds[stop];
+            if (k == StopKind.Capture) o.Add(p.ScaleHouse);
+            if (k == StopKind.PlateStore) foreach (var l in p.GantryLegs) o.Add(new Rect2(l[0], l[1], l[0] + p.GantryLeg, l[1] + p.GantryLeg));
+            return o;
+        }
 
         [Test, Timeout(900000)]
-        public void F4_PlazasAreClearAndApart()
+        public void F4_PlazasAreClearButForTheirFixturesAndApart()
         {
-            var p = P; var pl = new Rect2[p.GateAt.Length];
-            for (int i = 0; i < pl.Length; i++) pl[i] = FoundryGen.Plaza(p, i);
-            for (int i = 0; i < pl.Length; i++)
+            var p = P; int n = p.StopPlaza.Length; var pl = p.StopPlaza;
+            for (int i = 0; i < n - 1; i++)                                   // the depot and stops 1 to 8 apart; all off the dock and Pickup
             {
-                Assert.AreEqual((p.PlazaSize[i][0], p.PlazaSize[i][1]), (pl[i].W, pl[i].D), $"plaza {i} size");
-                for (int j = i + 1; j < pl.Length; j++) Assert.GreaterOrEqual(pl[i].GapSq(pl[j]), (long)p.PlazaGap * p.PlazaGap, $"plazas {i} and {j}");
-                Assert.GreaterOrEqual(pl[i].GapSq(p.Dock), (long)p.PlazaKeyGap * p.PlazaKeyGap, $"plaza {i} and the dock");
+                for (int j = i + 1; j < n - 1; j++) Assert.GreaterOrEqual(pl[i].GapSq(pl[j]), (long)p.PlazaGap * p.PlazaGap, $"plazas {i} and {j}");
+                if (i > 0) Assert.GreaterOrEqual(pl[i].GapSq(p.Dock), (long)p.PlazaKeyGap * p.PlazaKeyGap, $"plaza {i} and the dock");
                 Assert.GreaterOrEqual(pl[i].GapSq(p.Pickup), (long)p.PlazaKeyGap * p.PlazaKeyGap, $"plaza {i} and Pickup");
             }
+            Assert.AreEqual(p.Depot, pl[0]); Assert.AreEqual(p.Dock, pl[n - 1]);
             Assert.GreaterOrEqual(p.Dock.GapSq(p.Pickup), (long)p.PlazaKeyGap * p.PlazaKeyGap, "dock and Pickup");
+            // fixtures never in the truck lane (nor on the 12 x 3.5 m truck spot)
+            int lh = p.TruckLaneW / 2;
+            for (int i = 0; i < n; i++)
+                foreach (var fx in Fixtures(p, i))
+                    foreach (var s in LaneSamples(p)) Assert.IsFalse(fx.Grow(lh).Contains(s[0], s[1]) && fx.Overlaps(new Rect2(s[0] - lh, s[1] - lh, s[0] + lh, s[1] + lh)), $"stop {i} fixture {fx} in the lane");
             foreach (var f in All())
             {
                 var g = f.Level.Grid;
-                for (int i = 0; i < pl.Length; i++)
+                for (int i = 0; i < n; i++)
+                {
+                    var fx = Fixtures(p, i);
                     for (int z = pl[i].Z0; z < pl[i].Z1; z++)
                         for (int x = pl[i].X0; x < pl[i].X1; x++)
+                        {
+                            if (fx.Exists(r => r.Contains(x, z))) continue;
                             for (int y = 1; y <= p.Headroom; y++)
-                                if (g.Get(x, y, z) != 0) Assert.Fail($"seed {f.Level.Seed}: plaza {i} blocked at {x},{y},{z}");
+                                if (g.Get(x, y, z) != 0) Assert.Fail($"seed {f.Level.Seed}: plaza {i} ({p.StopNames[i]}) blocked at {x},{y},{z}");
+                        }
+                }
+            }
+        }
+
+        // Each stop's control spots (both rings at the fork) ControlLo..ControlHi from the truck spot, on a standable cell (a mech's
+        // footprint of floor with WalkClear of air); the depot and dock have none.
+        [Test]
+        public void F4_ControlSpotsAre30To45mFromTheTruckOnStandableFloor()
+        {
+            foreach (var f in All())
+            {
+                var p = f.Profile; var m = f.Mission; var g = f.Level.Grid; int seed = f.Level.Seed;
+                foreach (var st in m.Stops)
+                {
+                    int want = st.Kind == StopKind.Depot || st.Kind == StopKind.Dock ? 0 : st.Kind == StopKind.Fork ? 2 : 1;
+                    Assert.AreEqual(want, st.Controls.Length, $"seed {seed}: {st.Name} control spots");
+                    foreach (var c in st.Controls)
+                    {
+                        double d = Math.Sqrt(Sq(c[0] - st.X) + Sq(c[2] - st.Z));
+                        Assert.That(d, Is.InRange((double)p.ControlLo, p.ControlHi), $"seed {seed}: {st.Name} control at {c[0]},{c[2]}");
+                        Assert.IsTrue(FoundryGen.FreeSquare(g, c[0], c[2], p.WalkFoot, p.WalkClear), $"seed {seed}: {st.Name} control at {c[0]},{c[2]} standable");
+                    }
+                }
+                var cap = m.Stops[Array.IndexOf(p.StopKinds, StopKind.Capture)]; var hc = m.Stops[Array.IndexOf(p.StopKinds, StopKind.RailCrossing)];
+                Assert.AreEqual((12, 8), (cap.ControlR[0], hc.ControlR[0]), "the capture ring and the signal box ring");
+            }
+        }
+
+        // ---- F15 control reach
+
+        // Each control spot reached from its truck spot by a 4-connected walk of mech width (WalkFoot, WalkClear) on the ground,
+        // no longer than ControlWalkPct of the straight distance.
+        [Test, Timeout(900000)]
+        public void F15_EveryControlIsAShortWalkFromItsTruck()
+        {
+            foreach (var f in All())
+            {
+                var p = f.Profile; var g = f.Level.Grid; int seed = f.Level.Seed, W = p.L, D = p.D, ft = p.WalkFoot;
+                // open: floor and WalkClear of air; stand: the whole footprint open (a 2D prefix sum)
+                var open = new int[(W + 1) * (D + 1)];
+                for (int z = 0; z < D; z++)
+                    for (int x = 0; x < W; x++)
+                    {
+                        bool ok = g.Get(x, 0, z) != 0;
+                        for (int y = 1; y <= p.WalkClear && ok; y++) ok = g.Get(x, y, z) == 0;
+                        open[(z + 1) * (W + 1) + x + 1] = (ok ? 1 : 0) + open[z * (W + 1) + x + 1] + open[(z + 1) * (W + 1) + x] - open[z * (W + 1) + x];
+                    }
+                bool Stand(int x, int z)
+                {
+                    int x0 = x - ft, z0 = z - ft, x1 = x + ft + 1, z1 = z + ft + 1;
+                    if (x0 < 0 || z0 < 0 || x1 > W || z1 > D) return false;
+                    int s = open[z1 * (W + 1) + x1] - open[z0 * (W + 1) + x1] - open[z1 * (W + 1) + x0] + open[z0 * (W + 1) + x0];
+                    return s == (2 * ft + 1) * (2 * ft + 1);
+                }
+                foreach (var st in f.Mission.Stops)
+                    foreach (var c in st.Controls)
+                    {
+                        double straight = Math.Sqrt(Sq(c[0] - st.X) + Sq(c[2] - st.Z));
+                        int cap = (int)(straight * p.ControlWalkPct / 100);
+                        int walk = Bfs(st.X, st.Z, c[0], c[2], cap, Stand);
+                        Assert.That(walk, Is.InRange(0, cap), $"seed {seed}: {st.Name} control {c[0]},{c[2]}: walk {walk} for {straight:0.0} m");
+                    }
+            }
+        }
+
+        // Steps of the shortest 4-connected walk over Stand cells, searched within a box round the two ends; -1 if none within cap.
+        static int Bfs(int sx, int sz, int tx, int tz, int cap, Func<int, int, bool> stand)
+        {
+            int x0 = Math.Min(sx, tx) - cap, z0 = Math.Min(sz, tz) - cap, w = Math.Abs(sx - tx) + 2 * cap + 1, d = Math.Abs(sz - tz) + 2 * cap + 1;
+            var dist = new int[w * d]; for (int i = 0; i < dist.Length; i++) dist[i] = -1;
+            var q = new Queue<int>(); int s0 = (sz - z0) * w + sx - x0; dist[s0] = 0; q.Enqueue(s0);
+            int[] dx = { 1, -1, 0, 0 }, dz = { 0, 0, 1, -1 };
+            while (q.Count > 0)
+            {
+                int c = q.Dequeue(), cx = c % w, cz = c / w;
+                if (cx + x0 == tx && cz + z0 == tz) return dist[c];
+                if (dist[c] >= cap) continue;
+                for (int k = 0; k < 4; k++)
+                {
+                    int nx = cx + dx[k], nz = cz + dz[k];
+                    if (nx < 0 || nz < 0 || nx >= w || nz >= d) continue;
+                    int n = nz * w + nx;
+                    if (dist[n] >= 0 || !stand(nx + x0, nz + z0)) continue;
+                    dist[n] = dist[c] + 1; q.Enqueue(n);
+                }
+            }
+            return -1;
+        }
+
+        // ---- spawn pockets and sniper spots (the architect's additions, 2026-11-16)
+
+        static bool RoofStand(VoxelGrid g, int x, int y, int z)
+        {
+            for (int dz = -1; dz <= 1; dz++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if (g.Get(x + dx, y, z + dz) == 0) return false;
+                    for (int k = 1; k <= 4; k++) if (g.Get(x + dx, y + k, z + dz) != 0) return false;
+                }
+            return true;
+        }
+
+        // The plate store's three lift pockets: PocketLo..PocketHi from its truck spot, out of its plaza, PocketSpreadDeg apart round
+        // it, two on the ground (pipe farm and cooling-tower sides), one on a hall roof south of the north street.
+        [Test]
+        public void ThePlateStoreHasThreeLiftPocketsOnDifferentSides()
+        {
+            foreach (var f in All())
+            {
+                var p = f.Profile; var m = f.Mission; var g = f.Level.Grid; int seed = f.Level.Seed;
+                var st = m.Stops[Array.IndexOf(p.StopKinds, StopKind.PlateStore)];
+                Assert.AreEqual(3, m.LiftPockets.Length, $"seed {seed}: lift pockets");
+                var ang = new List<double>(); int roofs = 0;
+                foreach (var q in m.LiftPockets)
+                {
+                    double d = Math.Sqrt(Sq(q[0] - st.X) + Sq(q[2] - st.Z));
+                    Assert.That(d, Is.InRange((double)p.PocketLo, p.PocketHi), $"seed {seed}: pocket {q[0]},{q[2]}");
+                    Assert.IsFalse(st.Plaza.Contains(q[0], q[2]), $"seed {seed}: pocket in the plaza");
+                    if (q[1] == 0) Assert.IsTrue(FoundryGen.FreeSquare(g, q[0], q[2], p.WalkFoot, p.WalkClear), $"seed {seed}: ground pocket {q[0]},{q[2]}");
+                    else { roofs++; Assert.IsTrue(RoofStand(g, q[0], q[1], q[2]), $"seed {seed}: roof pocket {q[0]},{q[1]},{q[2]}"); Assert.Less(q[2], p.Streets[2].Area.Z0, "south of the north street"); }
+                    ang.Add(Math.Atan2(q[2] - st.Z, q[0] - st.X) * 180 / Math.PI);
+                }
+                Assert.AreEqual(1, roofs, $"seed {seed}: one roof pocket");
+                for (int i = 0; i < ang.Count; i++)
+                    for (int j = i + 1; j < ang.Count; j++)
+                    {
+                        double a = Math.Abs(ang[i] - ang[j]); if (a > 180) a = 360 - a;
+                        Assert.GreaterOrEqual(a, p.PocketSpreadDeg, $"seed {seed}: pockets {i} and {j} on one side");
+                    }
+            }
+        }
+
+        // Every leg (stop to stop on A, and B's fork leg) has an ambush pocket on each side of the lane: free floor for a mech, off the
+        // lane band and every plaza, AmbushOffLo..AmbushOffHi from the leg's lane.
+        [Test]
+        public void EveryLegHasAmbushPocketsOnBothSides()
+        {
+            foreach (var f in All())
+            {
+                var p = f.Profile; var m = f.Mission; var g = f.Level.Grid; int seed = f.Level.Seed, legs = p.StopKinds.Length;
+                for (int leg = 0; leg < legs; leg++)
+                {
+                    var mine = Array.FindAll(m.Ambush, a => a[0] == leg);
+                    Assert.AreEqual(2, mine.Length, $"seed {seed}: leg {leg} pockets");
+                    Assert.AreNotEqual(mine[0][1], mine[1][1], $"seed {seed}: leg {leg} pockets on one side");
+                    foreach (var a in mine)
+                    {
+                        Assert.IsTrue(FoundryGen.FreeSquare(g, a[2], a[4], p.WalkFoot, p.WalkClear), $"seed {seed}: leg {leg} pocket {a[2]},{a[4]} standable");
+                        foreach (var pl in p.StopPlaza) Assert.IsFalse(pl.Contains(a[2], a[4]), $"seed {seed}: leg {leg} pocket in a plaza");
+                        double near = double.MaxValue;
+                        foreach (var s in LaneSamples(p)) near = Math.Min(near, Math.Max(Math.Abs(s[0] - a[2]), Math.Abs(s[1] - a[4])));
+                        Assert.Greater(near, p.ConvoyLaneW / 2 + p.WalkFoot, $"seed {seed}: leg {leg} pocket {a[2]},{a[4]} on the lane");
+                        Assert.LessOrEqual(near, p.AmbushOffHi + p.AmbushShift, $"seed {seed}: leg {leg} pocket far from the lane");
+                    }
+                }
+                Assert.AreEqual(2 * legs, m.Marks.FindAll(k => k.Kind == FoundryMarkKind.Ambush).Count, $"seed {seed}: Ambush marks");
+            }
+        }
+
+        // Branch B: a pod pad on the west road near (130,210), and >= 2 sniper gantries overlooking it with a clear line to its lane.
+        // Branch A: a standable roof edge within RoofEdgeR of the canyon street's lane on each side.
+        [Test]
+        public void TheBranchesHaveTheirPodPadSnipersAndRoofEdges()
+        {
+            foreach (var f in All())
+            {
+                var p = f.Profile; var m = f.Mission; var g = f.Level.Grid; int seed = f.Level.Seed;
+                var west = p.Streets[3].Area; var pad = p.PodPadB;
+                Assert.IsTrue(west.Contains(pad.X0, pad.Z0) && west.Contains(pad.X1 - 1, pad.Z1 - 1), "B's pod pad on the west road");
+                Assert.AreEqual((8, 8), (pad.W, pad.D));
+                Assert.AreEqual(2, m.Marks.FindAll(k => k.Kind == FoundryMarkKind.PodPad).Count, $"seed {seed}: pod pads");
+                Assert.GreaterOrEqual(f.BranchPerches.Count, 2, $"seed {seed}: B sniper spots");
+                int laneX = p.ConvoyBranchB[1][0];
+                foreach (var pc in f.BranchPerches)
+                {
+                    int x = pc[0], y = pc[1], z = pc[2];
+                    Assert.IsTrue(RoofStand(g, x, y, z), $"seed {seed}: B perch {x},{z} standable");
+                    double ex = x + p.PerchDeck / 2 + 0.5, ey = y + 3.5, ez = z + 0.5, gx = laneX + 0.5, gy = 2.5, gz = z + 0.5;
+                    double len = Math.Sqrt(Sq(gx - ex) + Sq(gy - ey));
+                    Assert.IsFalse(g.Raycast((float)ex, (float)ey, (float)ez, (float)(gx - ex), (float)(gy - ey), 0f, (float)(len - 1), out int hx, out int hy, out int hz),
+                        $"seed {seed}: B perch {x},{z} sight line blocked at {hx},{hy},{hz}");
+                    Assert.That(z, Is.InRange(p.ConvoyBranchB[1][1], p.ConvoyBranchB[2][1]), "beside B's west road leg");
+                }
+                var cs = p.Streets[7].Area; int lx = p.ConvoyRoute[p.ForkAt][0], lh = p.TruckLaneW / 2; bool w = false, e = false;
+                foreach (var k in f.Marks)
+                {
+                    if (k.Kind != FoundryMarkKind.RoofEdge || k.Z < cs.Z0 || k.Z >= cs.Z1) continue;
+                    int gap = Math.Abs(k.X - lx) - lh;
+                    if (gap > p.RoofEdgeR) continue;
+                    Assert.IsTrue(RoofStand(g, k.X, k.Y, k.Z), $"seed {seed}: roof edge {k.X},{k.Y},{k.Z} standable");
+                    if (k.X < lx) w = true; else e = true;
+                }
+                Assert.IsTrue(w && e, $"seed {seed}: roof edges west {w}, east {e} of the canyon street");
             }
         }
 
@@ -439,13 +792,38 @@ namespace Hardlight.Gen.Tests
                         Assert.GreaterOrEqual(a.GapSq(b), (long)p.SiteGap * p.SiteGap, $"seed {seed} sites {i + 1} and {j + 1} edge to edge");
                         Assert.GreaterOrEqual(Sq(a.CX - b.CX) + Sq(a.CZ - b.CZ), Sq(p.SiteMinSpacing), $"seed {seed} sites {i + 1} and {j + 1} centres");
                     }
-                    for (int gi = 0; gi < m.Gates.Length; gi++)
-                        if (!(i == p.SharedGateSite && gi == p.SharedGate)) Assert.IsFalse(a.Overlaps(m.Gates[gi].Plaza), $"seed {seed} site {i + 1} and gate {gi + 1}");
                     var sup = m.Strike[i].Support;
                     Assert.IsTrue(a.Contains(sup[0], sup[2]), $"seed {seed} site {i + 1} holds its support");
                 }
                 // the key spots apart from each other
                 Assert.IsFalse(p.InsertPad.Overlaps(p.Depot) || p.Depot.Overlaps(p.Dock) || p.InsertPad.Overlaps(p.Dock));
+            }
+        }
+
+        // Section 12's F7 for the Convoy: no stop plaza or lane cell touches a Strike support, the Pickup pad (but the dock's own
+        // neighbour rule, F4), the insertion pad, the 63 m disc, the ladle-pit ring or the 63-90 m band (lane edge >= BandOuter from T).
+        [Test]
+        public void F7_TheRouteAndPlazasKeepOffSupportsPadsAndTheSlagYard()
+        {
+            foreach (var f in All())
+            {
+                var p = f.Profile; var m = f.Mission; int seed = f.Level.Seed, lh = p.TruckLaneW / 2;
+                var sup = new List<Rect2>();
+                foreach (int lx in p.GalleryLegX) sup.Add(new Rect2(lx, p.GalleryLegZ, lx + p.LegSize, p.GalleryLegZ + p.LegSize));
+                sup.Add(p.Stack); sup.Add(p.PumpHouse);
+                var keys = new List<Rect2>(sup) { p.Pickup, p.InsertPad };
+                foreach (var c in f.Pits) keys.Add(new Rect2(c[0] - p.PitSize / 2, c[1] - p.PitSize / 2, c[0] + p.PitSize / 2, c[1] + p.PitSize / 2));
+                foreach (var st in m.Stops)
+                {
+                    foreach (var k in keys) Assert.IsFalse(st.Plaza.Overlaps(k), $"seed {seed}: {st.Name}'s plaza on {k}");
+                    Assert.GreaterOrEqual(RectToPoint(st.Plaza, p.T[0], p.T[1]), p.BandOuter, $"seed {seed}: {st.Name}'s plaza in the slag yard's band");
+                }
+                foreach (var s in LaneSamples(p))
+                {
+                    var cell = new Rect2(s[0] - lh, s[1] - lh, s[0] + lh, s[1] + lh);
+                    foreach (var k in keys) if (cell.Overlaps(k)) Assert.Fail($"seed {seed}: the lane at {s[0]},{s[1]} on {k}");
+                    if (Math.Sqrt(Sq(s[0] - p.T[0]) + Sq(s[1] - p.T[1])) - lh < p.BandOuter) Assert.Fail($"seed {seed}: the lane at {s[0]},{s[1]} in the band");
+                }
             }
         }
 
@@ -465,7 +843,7 @@ namespace Hardlight.Gen.Tests
                 foreach (var r in m.Reserve)
                 {
                     foreach (var s in m.Strike) Assert.IsFalse(s.Area.Overlaps(r), $"seed {seed}: a site in the reserve {r}");
-                    foreach (var gt in m.Gates) Assert.IsFalse(gt.Plaza.Overlaps(r), $"seed {seed}: a plaza in the reserve {r}");
+                    foreach (var st in m.Stops) Assert.IsFalse(st.Plaza.Overlaps(r), $"seed {seed}: {st.Name}'s plaza in the reserve {r}");
                     foreach (var pt in new[] { m.Depot, m.Dock, m.Pickup }) Assert.IsFalse(r.Contains(pt[0], pt[2]), $"seed {seed}: a spot in the reserve {r}");
                 }
             }
@@ -611,7 +989,7 @@ namespace Hardlight.Gen.Tests
             Assert.IsTrue(a[0] == 0 || a[1] == 0 || a[0] == p.L || a[1] == p.D, "the spur's west end is at the edge");
             Assert.IsTrue(p.Zones[5].Area.Contains(b[0], b[1]), "the spur ends in its buffer at the quay");
             var meet = new List<Rect2> { p.InsertPad, p.Depot, p.Dock, p.Pickup, p.YardApron };
-            for (int i = 0; i < p.GateAt.Length; i++) meet.Add(FoundryGen.Plaza(p, i));
+            meet.AddRange(p.StopPlaza);
             for (int i = 0; i < p.Streets.Length; i++)
             {
                 var s = p.Streets[i]; var r = s.Area;
@@ -629,16 +1007,32 @@ namespace Hardlight.Gen.Tests
 
         // ---- F13 nothing falls or spills into the lane
 
-        // The lane band (truck lane plus LaneMargin) holds no fall footprint (chimney, pump house, halls, perch gantries) and no spill
-        // (a vat's or pit's footprint grown by VatSize). The gallery is exempt: the Convoy draws it with immune legs (section 12).
+        // The lane band (truck lane plus LaneMargin) of both branches holds no fall footprint (chimney, pump house, halls and the shed,
+        // perch gantries) and no spill (a vat's or pit's footprint grown by VatSize). The gallery is exempt: the Convoy draws it with
+        // immune legs (section 12). The two scripted exceptions stay in their own stops: the crane's container in the furnace gate's
+        // plaza, the spill crust on the lane between the spill's truck spot and the quay gate's, SpillLen long.
         [Test]
         public void F13_NoFallOrSpillFootprintInTheLane()
         {
+            {
+                var p = P; int cg = Array.IndexOf(p.StopKinds, StopKind.CraneGate), sp = Array.IndexOf(p.StopKinds, StopKind.SlagSpill);
+                var pl = p.StopPlaza[cg]; var c = p.CraneDrop; var cr = p.SpillCrust;
+                Assert.IsTrue(pl.Contains(c.X0, c.Z0) && pl.Contains(c.X1 - 1, c.Z1 - 1), "the crane's container inside the furnace gate");
+                Assert.IsTrue(c.Contains(p.CraneHook[0], p.CraneHook[1]), "the container hangs under the hook");
+                Assert.AreEqual(p.TruckAt[sp][0], cr.CX, "the crust on the spill's lane");
+                Assert.AreEqual(p.TruckLaneW, cr.W);
+                Assert.AreEqual(24, cr.D, "SpillLen");
+                Assert.That(cr.Z1, Is.LessThanOrEqualTo(p.TruckAt[sp][1]), "ahead of the spill's truck spot");
+                Assert.That(cr.Z0, Is.GreaterThan(p.TruckAt[sp + 1][1]), "before the quay gate");
+                Assert.AreEqual(3, p.ValveAt.Length);
+                foreach (var v in p.ValveAt) Assert.That(Math.Abs(v[1] - cr.CZ), Is.LessThanOrEqualTo(20), "the valves along 40 m beside the crust");
+            }
             foreach (var f in All())
             {
                 var p = f.Profile; int seed = f.Level.Seed, half = p.TruckLaneW / 2 + p.LaneMargin;
                 var foot = new List<(string, Rect2)> { ("chimney", f.ChimneyFall), ("pump house", p.PumpHouse) };
                 foreach (var h in f.Halls) foot.Add(("hall", h));
+                foreach (var pc in f.BranchPerches) foot.Add(("B perch", new Rect2(pc[0] - p.PerchDeck / 2, pc[2] - p.PerchDeck / 2, pc[0] + p.PerchDeck / 2, pc[2] + p.PerchDeck / 2)));
                 foreach (var pc in f.Perches) foot.Add(("perch", new Rect2(pc[0] - p.PerchDeck / 2, pc[2] - p.PerchDeck / 2, pc[0] + p.PerchDeck / 2, pc[2] + p.PerchDeck / 2)));
                 foreach (var mk in f.Marks)
                     if (mk.Kind == FoundryMarkKind.Vat || mk.Kind == FoundryMarkKind.Pit) { int s = (mk.Kind == FoundryMarkKind.Pit ? p.PitSize : p.VatSize) / 2 + p.VatSize; foot.Add(("spill", new Rect2(mk.X - s, mk.Z - s, mk.X + s, mk.Z + s))); }
@@ -674,7 +1068,8 @@ namespace Hardlight.Gen.Tests
 
         // ---- buildings and mission layout
 
-        // Seven to nine foundry halls in the canyons, HallMargin off every street, the rail band and every plaza, canyons >= CanyonLo between.
+        // Seven to nine foundry halls (the flank shed counted), HallMargin off every street and the rail band, on no plaza (a hall may
+        // border one: the plate store is a loading bay), canyons >= CanyonLo between.
         [Test]
         public void TheCanyonsHoldSevenToNineHallsOffTheStreets()
         {
@@ -684,11 +1079,11 @@ namespace Hardlight.Gen.Tests
                 Assert.That(f.Halls.Count, Is.InRange(p.HallLo, p.HallHi), $"seed {seed}: halls");
                 var keep = new List<Rect2>(FoundryGen.RailBand(p));
                 foreach (var s in p.Streets) keep.Add(s.Area);
-                for (int i = 0; i < p.GateAt.Length; i++) keep.Add(FoundryGen.Plaza(p, i));
                 for (int i = 0; i < f.Halls.Count; i++)
                 {
                     var h = f.Halls[i];
                     foreach (var k in keep) Assert.IsFalse(h.Grow(p.HallMargin).Overlaps(k), $"seed {seed}: hall {h} within {p.HallMargin} m of {k}");
+                    foreach (var k in p.StopPlaza) Assert.IsFalse(h.Overlaps(k), $"seed {seed}: hall {h} on the plaza {k}");
                     for (int j = i + 1; j < f.Halls.Count; j++)
                         Assert.GreaterOrEqual(h.GapSq(f.Halls[j]), (long)p.CanyonLo * p.CanyonLo, $"seed {seed}: canyon between {h} and {f.Halls[j]}");
                 }
@@ -720,7 +1115,21 @@ namespace Hardlight.Gen.Tests
                 Assert.LessOrEqual(m.Tries, p.MissionTries * m.Strike.Length);
                 int gates = 0, sites = 0;
                 foreach (var mk in m.Marks) { if (mk.Kind == FoundryMarkKind.Gate) gates++; if (mk.Kind == FoundryMarkKind.Site) sites++; }
-                Assert.AreEqual((p.ConvoyGates, p.StrikeSites), (gates, sites), $"seed {seed} marks");
+                Assert.AreEqual((p.StopKinds.Length - 2, p.StrikeSites), (gates, sites), $"seed {seed} marks");
+                Assert.AreEqual(3, m.Marks.FindAll(mk => mk.Kind == FoundryMarkKind.Valve).Count, $"seed {seed}: valves");
+                Assert.AreEqual(2, m.Marks.FindAll(mk => mk.Kind == FoundryMarkKind.Crane).Count, $"seed {seed}: crane hook and gantry");
+                Assert.AreEqual(1, m.Marks.FindAll(mk => mk.Kind == FoundryMarkKind.Train).Count, $"seed {seed}: train");
+                Assert.AreEqual(3, m.Marks.FindAll(mk => mk.Kind == FoundryMarkKind.Pocket).Count, $"seed {seed}: lift pockets");
+                for (int i = 1; i + 1 < m.Stops.Length; i++)
+                {
+                    Assert.AreEqual(p.StopPosts, m.Stops[i].Posts.Length, $"seed {seed} {m.Stops[i].Name} posts");
+                    foreach (var q in m.Stops[i].Posts)
+                    {
+                        Assert.IsTrue(m.Stops[i].Plaza.Contains(q[0], q[2]), $"seed {seed} {m.Stops[i].Name} post inside");
+                        Assert.IsTrue(FoundryGen.FreeSquare(g, q[0], q[2], p.WalkFoot, p.PostClear), $"seed {seed} {m.Stops[i].Name} post on free floor");
+                        foreach (var s in LaneSamples(p)) Assert.Greater(Math.Max(Math.Abs(s[0] - q[0]), Math.Abs(s[1] - q[2])), p.TruckLaneW / 2 + p.LaneMargin, $"seed {seed} {m.Stops[i].Name} post in the lane");
+                    }
+                }
                 Assert.AreEqual(1, f.Marks.FindAll(mk => mk.Kind == FoundryMarkKind.Chimney).Count);
                 // one owner for Support marks (MissionSites): every gallery leg, the stack, the pump house; pits are Pit, vats only on the deck
                 Assert.AreEqual(0, f.Marks.FindAll(mk => mk.Kind == FoundryMarkKind.Support).Count, $"seed {seed}: FoundryGen adds no Support");
@@ -730,7 +1139,7 @@ namespace Hardlight.Gen.Tests
             }
         }
 
-        // The canyons change between raids: the north row's fourth hall and the second east hall come and go, so the count spans 7 to 9.
+        // The canyons change between raids: the second east hall comes and goes, so the count spans 7 to 9.
         [Test]
         public void TheHallCountVariesBetweenSeeds()
         {
