@@ -398,6 +398,7 @@ namespace Hardlight.Runtime
         public static float TellLean = 24f, TellKnee = 28f, TellHip = 30f, TellDraw = 40f, TellElbow = 35f, TellSmall = 25f; public const int TellIn = 8;
         // the charge on top of the lope lean, the recovery after it, stagger and roar (item 4)
         public static float ChargeLean = 10f, StagLean = 25f, RoarLean = 18f, RoarOut = 35f, RoarFlex = 40f;
+        public const int StagSnapG = 24, StagFadeG = 28;   // the gorilla stagger's rock back, and the stance fade while one runs
         public const int ChargeIn = 6, StagSnap = 6, StagOut = 20, RecoverRise = 60, RoarIn = 8;
         // the stride fades out over StrideOut ticks as a charge stops (on the charge's own phase) and in over StrideIn ticks when Hunt resumes,
         // so the gait phase only changes formula while no stride shows (round 3: no jump across Charge, Recover, Hunt)
@@ -430,22 +431,38 @@ namespace Hardlight.Runtime
         // speed (the sim eases a stopping boss's speed down), and each state's own clock, so rising onto the legs and dropping back to the knuckles take LeanIn ticks.
         public const int LeanIn = 16, TellArmOut = 12, RearIn = 20;
         /// The super shoulder's abduction while it runs and stands (degrees about the body's Z, positive swings the arm out): the r10 arm's elbow and pad cleared the chest and thigh.
-        public static float AbductG = 12f;
-        public const int SlideTicks = 9, SwingTicks = 9, ShieldSnapAt = 22, ShieldSnapTicks = 6; public const float ShieldSnapOver = 0.15f;
-        /// One plate of n at this pose: how far it has slid out along the forearm and swung up into the wall (0 folded, 1 deployed). The deploy's three beats across the 0.5 s tell:
-        /// the plates slide out along the forearm (ticks 0 to 9), swing up from the centre outwards (9 to 22), and snap past the wall (22 to 28; Pose.Snap); on the drop the outer
-        /// plates swing down first, then all slide home (12 ticks). Pure of the pose.
+        public static float AbductG = 12f, AbductRunG = 12f, LegRollG = -20f;   // LegRollG: the right thigh rolls inward this much in the bound (the right shin swings forward through the arm)
+        // the gorilla guard (measured 2026-11-16, a sweep against the core): the wall is about 5 m wide, so block yaw 30 plus cover yaw 52 centres it on the core, and flex 40 puts the centre plate level with it
+        public static float BlockFlexG = 10f, BlockYawG = 30f, CoverYawG = 52f;
+        public static float ShieldRoll = -110f;   // measured 2026-11-16 (a sweep of the roll at the guard): the wall stands upright (runs.up 0.99) and faces 0.67 forward; at 0 it lay flat over the head
+        public const float ShieldSnapOver = 0.15f;
+        public const int ShieldHeld = 1 << 20;   // ShieldTick once the deploy is over (held through the guard)
+        /// The deploy's beats as fractions of the sim's block tell (HlRoster.BlockTell, 30 ticks at 0.5 s): slide out 0.30, the centre-first stagger 0.13, swing 0.30, the snap at 0.73 for 0.20.
+        /// Every plate is up by the snap's start and the snap ends inside the tell, whatever the tell is retuned to.
+        public struct ShieldBeats { public int Tell, Slide, Stagger, Swing, SnapAt, SnapLen; }
+        public static ShieldBeats ShieldBeatsFor(int tellTicks)
+        {
+            int T = Mathf.Max(8, tellTicks); var b = new ShieldBeats { Tell = T, Slide = Mathf.Max(1, Mathf.RoundToInt(0.30f * T)), Stagger = Mathf.RoundToInt(0.13f * T), Swing = Mathf.Max(1, Mathf.RoundToInt(0.30f * T)), SnapLen = Mathf.Max(1, Mathf.RoundToInt(0.20f * T)) };
+            b.SnapAt = Mathf.Max(b.Slide + b.Stagger + b.Swing, Mathf.RoundToInt(0.73f * T)); b.SnapLen = Mathf.Min(b.SnapLen, Mathf.Max(1, T - b.SnapAt));
+            return b;
+        }
+        /// The beats for the sim's own tell, by reference.
+        public static ShieldBeats ShieldBeatsNow => ShieldBeatsFor(Ticks(HlRoster.BlockTell));
+        /// One plate of n at this pose: how far it has slid out along the forearm and swung up into the wall (0 folded, 1 deployed): the plates slide out along the forearm, swing up from
+        /// the centre outwards, and snap past the wall (Pose.Snap); on the drop the outer plates swing down first (half the plates' fade), then all slide home (BlockOff / 2 each). Pure of the pose.
         public static void ShieldPlate(int i, int n, in Pose p, out float slide, out float swing)
         {
             slide = swing = 0f;
             if (p.ShieldTick == Never) return;
-            float half = (n - 1) * 0.5f, st = Mathf.Abs(i - half) * (4f / Mathf.Max(half, 1f)), stMax = 4f;   // centre first, the outer plates 4 ticks later
-            slide = Smooth(Ramp(p.ShieldTick, SlideTicks));
-            swing = Smooth(Ramp(p.ShieldTick - SlideTicks - Mathf.RoundToInt(st), SwingTicks));
+            var bt = ShieldBeatsFor(p.ShieldTell);
+            float half = (n - 1) * 0.5f, st = Mathf.Abs(i - half) * (bt.Stagger / Mathf.Max(half, 1f)), stMax = bt.Stagger;   // centre first, the outer plates a stagger later
+            slide = Smooth(Ramp(p.ShieldTick, bt.Slide));
+            swing = Smooth(Ramp(p.ShieldTick - bt.Slide - Mathf.RoundToInt(st), bt.Swing));
             if (p.ShieldDrop != Never)
             {
-                swing *= 1f - Smooth(Ramp(p.ShieldDrop - Mathf.RoundToInt((stMax - st) * 0.5f), 6));
-                slide *= 1f - Smooth(Ramp(p.ShieldDrop - 6, 6));
+                int half2 = BlockOff / 2;
+                swing *= 1f - Smooth(Ramp(p.ShieldDrop - Mathf.RoundToInt((stMax - st) * 0.5f), half2));
+                slide *= 1f - Smooth(Ramp(p.ShieldDrop - half2, half2));
             }
         }
         public const float KneeMaxG = 44.5f;
@@ -541,8 +558,11 @@ namespace Hardlight.Runtime
             public float FootOff, FistAt, FistShare;   // the gait's phase offsets: the right foot's plant, the fist's plant (both after the left foot's at 0) and the fist's planted share
             public float Head;   // the head's pitch (degrees about X; negative tips it back): the gaze kept level against the lean (M2; none on today's parts)
             public float Rear;   // 0 to 1: the core-window rear-up (gorilla gait)
+            public float LegRoll;   // degrees: the right thigh's inward roll about the body's forward axis (gorilla bound)
             public float Run;    // gorilla gait: 1 runs on all fours (RUN), 0 stands upright (STAND)
             public float Plate0, Plate1, Plate2, Snap;   // gorilla shield deploy: three plates' swing (0 folded on the forearm, 1 open; ShieldPlate(i, 3)) and the full-spread snap
+            public float ForearmRoll;                   // degrees about the forearm's own axis (the guard turns the plates' fan from lying flat to standing up in front of the chest)
+            public int ShieldTell;                      // the sim's block tell in ticks (the beats are fractions of it)
             public int ShieldTick, ShieldDrop;          // ticks since the deploy began (Never: folded) and since the drop began (Never: not dropping); ShieldPlate reads them
         }
 
@@ -820,7 +840,10 @@ namespace Hardlight.Runtime
         // and the mesh agree; and a two-joint solve (shoulder flex, elbow) that puts the knuckle on a floor point in the sagittal plane.
         /// The fist tip in the Root's frame for this trunk (lean, roll, lift in torso units, the shoulder pop in torso units) and arm (shoulder.x, elbow.x, as JuggernautBody.Turn takes them).
         public static Vector3 FistRoot(float lean, float roll, float liftU, float pop, float shoulderX, float elbowX, out Vector3 shoulder) => FistRoot(lean, roll, liftU, pop, shoulderX, elbowX, AbductNow, out shoulder);
-        static float AbductNow => Gorilla ? AbductG : 0f;
+        // the abduction in use this pose: AbductG standing and walking, AbductRunG in the bound (the right shin swings forward through the arm at 12: 900 vertices inside, none at 28). Compute sets it from the gallop
+        // weight before anything reads it, per thread, so every pose is still a function of its inputs alone.
+        [System.ThreadStatic] static float abductCtx; [System.ThreadStatic] static bool abductSet;
+        static float AbductNow => !Gorilla ? 0f : abductSet ? abductCtx : AbductG;
         public static Vector3 FistRoot(float lean, float roll, float liftU, float pop, float shoulderX, float elbowX, float abduct, out Vector3 shoulder)
         {
             var seats = JuggernautBody.Seats; var su = seats[(int)JuggernautBody.Part.SuperUpperArm]; var sf = seats[(int)JuggernautBody.Part.SuperForearm];
@@ -844,7 +867,7 @@ namespace Hardlight.Runtime
         {
             get
             {
-                float k = JuggernautBody.ForearmScale + 100f * (int)JuggernautBody.Parts;
+                float k = JuggernautBody.ForearmScale + 100f * (int)JuggernautBody.Parts + (Gorilla ? 1000f + AbductNow : 0f);
                 if (minFor != k) { minFor = k; ReachRange(out reachMin, out _); }
                 return reachMin;
             }
@@ -863,7 +886,7 @@ namespace Hardlight.Runtime
             get
             {
                 float k = JuggernautBody.ForearmScale;
-                k += 100f * (int)JuggernautBody.Parts;   // keyed on the part set too
+                k += 100f * (int)JuggernautBody.Parts + (Gorilla ? 1000f + AbductNow : 0f);   // keyed on the part set and the gorilla switch (and the abduction) too
                 if (reachFor != k)
                 {
                     reachFor = k; reach2d = 0f;
@@ -958,7 +981,7 @@ namespace Hardlight.Runtime
         /// bolt left the shield (the sim's Orb Life), or Never.
         public static Pose Compute(Enemy e, int tick, in Dims d, int ricochetAge = Never, float reachYaw = 0f, float reachPitch = 0f, bool released = false, float throwCdFull = 0f)
         {
-            var p = new Pose { ShieldTick = Never, ShieldDrop = Never };
+            var p = new Pose { ShieldTick = Never, ShieldDrop = Never, ShieldTell = Ticks(HlRoster.BlockTell) };
             var c = ClocksOf(e, released, throwCdFull);
             float land = Hold(c.Land, LandHold, LandSettle);
             // the block's spread first: the lope comes in as the plates go down (a dropped block does not stack on a stride)
@@ -1006,6 +1029,7 @@ namespace Hardlight.Runtime
             }
             else
             {
+                abductCtx = Mathf.Lerp(AbductG, AbductRunG, g); abductSet = true;
                 // ---- the gorilla gait: lateral-sequence walk blending into the three-point half-bound (offsets from the left foot's plant at u = 0)
                 float off = Mathf.Lerp(FootOffW, FootOffG, g), fo = Mathf.Lerp(FistAtW, FistAtG, g), pf = Mathf.Lerp(FistShareW, FistShareG, g);
                 float crouch = Mathf.Lerp(CrouchW, CrouchG, g);
@@ -1019,10 +1043,10 @@ namespace Hardlight.Runtime
                 int fromStride = c.BlockTell != Never ? c.BlockTell : c.Slam != Never ? c.Slam : c.Roar != Never ? c.Roar : c.Grab != Never ? c.Grab : Never;
                 // a stagger takes the lean out over LeanIn from its start (the overlay's snap back is the jolt) and gives it back over its last StagOut ticks
                 float spreadLa = c.Drop != Never ? 1f - Smooth(Ramp(c.Drop, LeanIn)) : spread;   // after a block drop the stance comes back over LeanIn, not the plates' 12 ticks
-                float stagLa = c.Stag != Never ? Mathf.Max(1f - Smooth(Ramp(c.Stag, LeanIn)), 1f - Ramp(Ticks(e.Stag), StagOut)) : 1f;
+                float stagLa = c.Stag != Never ? Mathf.Max(1f - Smooth(Ramp(c.Stag, StagFadeG)), 1f - Ramp(Ticks(e.Stag), StagOut)) : 1f;
                 float la = recov || e.State == EState.Tell || e.State == EState.Charge ? 1f : c.Rise != Never ? 1f - Smooth(Ramp(c.Rise, LeanIn))
                     : e.State == EState.Hunt && !e.Dropping ? Mathf.Min(1f, Mathf.Sqrt(2f * WalkWith(e, throwCdFull, 1, false))) * (c.HuntIn != Never ? Ramp(c.HuntIn, HuntWindow(e)) : 1f) * (1f - land) * (1f - spreadLa) * stagLa   // full lean from half the stride's share (a slow boss still knuckle-walks), in over the window
-                    : fromStride != Never && !e.Dropping ? (1f - Smooth(Ramp(fromStride, LeanIn))) * (1f - land) * stagLa : 0f;   // (a landing or a stagger had no lean to fade from)
+                    : fromStride != Never && !e.Dropping ? (1f - Smooth(Ramp(fromStride, c.Stag != Never ? StagFadeG : LeanIn))) * (1f - land) * stagLa : 0f;   // (a landing or a stagger had no lean to fade from)
                 var k = new GaitCtx { G = g, Fs = fs, Off = off, Zw = zw, R0 = r0, Fo = fo, Pf = pf, LeanBase = lean, LeanAmp = la, Amp = amp, Walk = walk, Cycle = CycleTicks(e) };
                 var t = TrunkAt(u, k, d);
                 // the fist: planted (solved onto the floor, sliding back under the body exactly as far as the sim moves it), or swinging from where it left to where it lands
@@ -1031,12 +1055,16 @@ namespace Hardlight.Runtime
                 float zLand = sh0.z + 0.5f * travel, v = u - fo; v -= Mathf.Floor(v);
                 // the whole rig comes down where the planted fist could not reach (only in the bound's flight); between plants the correction runs from the leaving value to the landing one
                 Trunk te = TrunkAt(fo + pf, k, d), ts = TrunkAt(fo, k, d);
-                float exNow = Excess(u, k, d, zLand, travel);
-                te.Drop += Excess(fo + pf, k, d, zLand, travel); ts.Drop += Excess(fo, k, d, zLand, travel); t.Drop += exNow;
+                // In a charge's Recover, and in Hunt's first stride after it, the fist is not striding: the reach terms hold their running values and fade with the stride's share (left to follow the dying stride they swung from
+                // -0.019 to +0.023 in six ticks, and on a nearly straight leg 0.015 of drop is 13 degrees of knee: the foot kick at the lift-off, 2026-11-16)
+                var kx = k; float travelX = travel, zLandX = zLand, exFade = 1f;
+                if (c.Rise != Never || c.HuntIn != Never) { kx.LeanAmp = 1f; kx.Walk = 1f; travelX = strideU * pf; FistRoot(lean, 0f, 0f, PopOutU, -lean, 0f, out var shX); zLandX = shX.z + 0.5f * travelX; exFade = Smooth(walk); }
+                float exNow = exFade * Excess(u, kx, d, zLandX, travelX);
+                te.Drop += exFade * Excess(fo + pf, kx, d, zLandX, travelX); ts.Drop += exFade * Excess(fo, kx, d, zLandX, travelX); t.Drop += exNow;
                 // the legs carry the same drop: each planted knee bends for it, each swing starts and ends where its stance did
                 float ur = u - off; ur -= Mathf.Floor(ur);
-                Leg(u, u, 0f, fs, off, zw, amp, g, r0, d, out float hipL, out float kneeL, out _, exNow, Excess(fs, k, d, zLand, travel), Excess(0f, k, d, zLand, travel));
-                Leg(ur, u, off, fs, off, zw, amp, g, r0, d, out float hipR, out float kneeR, out _, exNow, Excess(fs + off, k, d, zLand, travel), Excess(off, k, d, zLand, travel));
+                Leg(u, u, 0f, fs, off, zw, amp, g, r0, d, out float hipL, out float kneeL, out _, exNow, exFade * Excess(fs, kx, d, zLandX, travelX), exFade * Excess(0f, kx, d, zLandX, travelX));
+                Leg(ur, u, off, fs, off, zw, amp, g, r0, d, out float hipR, out float kneeR, out _, exNow, exFade * Excess(fs + off, kx, d, zLandX, travelX), exFade * Excess(off, kx, d, zLandX, travelX));
                 p.HipL = hipL; p.KneeL = kneeL; p.HipR = hipR; p.KneeR = kneeR;
                 drop = t.Drop; p.Lean = t.Lean; p.Roll = t.Roll; p.BodyLiftM = t.LiftU * d.MetresPerUnit; gaitPop = t.Pop;
                 float sx, el;
@@ -1052,11 +1080,11 @@ namespace Hardlight.Runtime
                 float armW = Smooth(Mathf.Clamp01(la));   // a boss barely leaning stands with the arm hanging (the floor is out of reach); eased over the whole ramp so the arms never swing in fast
                 // the tell does not plant: the arm hangs plumb under the lean (the tell's draw pulls it back from there), and the solved arm comes back over 12 ticks of the charge
                 float ik = c.Tell != Never ? 0f : c.Charge != Never ? Smooth(Ramp(c.Charge, TellArmOut)) : 1f;
-                p.Shoulder = new Vector3(Mathf.Lerp(-t.Lean, sx, ik) * armW, 0f, AbductG); p.Elbow = new Vector3(el * ik * armW, 0f, 0f);   // abducted while running and standing alike (no pop at a mode change)
+                p.Shoulder = new Vector3(Mathf.Lerp(-t.Lean, sx, ik) * armW, 0f, abductCtx); p.Elbow = new Vector3(el * ik * armW, 0f, 0f);   // abducted while running and standing alike (no pop at a mode change)
                 p.SmallArm = Vector3.Lerp(SmallTuckW, SmallTuckG, g) * armW + new Vector3(SmallSway * Mathf.Sin(2f * Mathf.PI * u) * amp, 0f, 0f);
                 p.Sink = 0f;
                 p.Plant = walk > 0.05f && v < pf && wu > 0.5f && armW > 0.99f && ik > 0.99f;
-                p.FootOff = off; p.FistAt = fo; p.FistShare = pf; p.Run = la;
+                p.FootOff = off; p.FistAt = fo; p.FistShare = pf; p.Run = la; p.LegRoll = LegRollG * g * amp;
                 leanShown = t.Lean;
             }
             // ---- the drone beats replace the stride: grab (reach, lift, arch), throw (held overhead), the release's snap and follow-through, the grip break
@@ -1099,7 +1127,7 @@ namespace Hardlight.Runtime
             // ---- the block (GDD-D105 hooks BlockTelling, Blocking, Ricochet read by BossView)
             if (spread > 0f)
             {
-                p.Shoulder += new Vector3(-BlockFlex * spread, -BlockYaw * spread - CoverYaw * cover, CoverRoll * cover);
+                p.Shoulder += Gorilla ? new Vector3(-BlockFlexG * spread, -BlockYawG * spread - CoverYawG * cover, CoverRoll * cover) : new Vector3(-BlockFlex * spread, -BlockYaw * spread - CoverYaw * cover, CoverRoll * cover);
                 p.Elbow.x += BlockElbow * spread; p.Lean += BlockLean * spread;
             }
             p.Spread = spread; p.Cover = cover;
@@ -1154,7 +1182,8 @@ namespace Hardlight.Runtime
             // ---- the stagger: snapped back in 6 ticks, eased out over the sim's last 20 ticks of Stag
             if (c.Stag != Never)
             {
-                float w = Mathf.Min(Ramp(c.Stag, StagSnap), Ramp(Ticks(e.Stag), StagOut));
+                // gorilla: the rock back eases in over StagSnapG ticks (a stagger during a stance fade moves the lean 50 to -25: at 6 ticks that was 10 degrees a tick)
+                float w = Mathf.Min(Gorilla ? Smooth(Ramp(c.Stag, StagSnapG)) : Ramp(c.Stag, StagSnap), Ramp(Ticks(e.Stag), StagOut));
                 p.Lean -= StagLean * w; p.Shoulder.x += 15f * w; p.SmallArm.x += 15f * w;
             }
             p.RootDropU = drop;
@@ -1193,9 +1222,11 @@ namespace Hardlight.Runtime
                 }
                 p.Rear = rear; p.Run *= 1f - rear;
                 // the shield deploy (kr0's mark: "make the animation for the shield coming out cooler"): the block's clocks drive ShieldPlate's three beats (slide, swing, snap)
-                p.ShieldTick = c.BlockTell != Never ? c.BlockTell : c.Guard != Never || c.Drop != Never ? 1000 : Never;
+                var sbt = ShieldBeatsNow;
+                p.ForearmRoll = ShieldRoll * (c.BlockTell != Never ? Smooth(Ramp(c.BlockTell - sbt.Slide, sbt.Swing + sbt.Stagger)) : c.Guard != Never ? 1f : c.Drop != Never ? 1f - Smooth(Ramp(c.Drop, BlockOff)) : 0f);
+                p.ShieldTick = c.BlockTell != Never ? c.BlockTell : c.Guard != Never || c.Drop != Never ? ShieldHeld : Never;
                 p.ShieldDrop = c.Drop != Never ? c.Drop : Never;
-                if (c.BlockTell != Never) { int sn = c.BlockTell - ShieldSnapAt; p.Snap = sn >= 0 && sn < ShieldSnapTicks ? Mathf.Sin(Mathf.PI * sn / ShieldSnapTicks) * ShieldSnapOver : 0f; }
+                if (c.BlockTell != Never) { int sn = c.BlockTell - sbt.SnapAt; p.Snap = sn >= 0 && sn < sbt.SnapLen ? Mathf.Sin(Mathf.PI * sn / sbt.SnapLen) * ShieldSnapOver : 0f; }
                 ShieldPlate(0, 3, p, out _, out p.Plate0); ShieldPlate(1, 3, p, out _, out p.Plate1); ShieldPlate(2, 3, p, out _, out p.Plate2);
                 // the rig's ranges as hard limits (an overlay such as the tell's crouch on a running stride would pass them)
                 p.Elbow.x = Mathf.Clamp(p.Elbow.x, ElbowMin + 0.1f, ElbowMax - 0.1f); p.KneeL = Mathf.Clamp(p.KneeL, 0f, 44.9f); p.KneeR = Mathf.Clamp(p.KneeR, 0f, 44.9f); p.HipL = Mathf.Clamp(p.HipL, -15f, 49.9f); p.HipR = Mathf.Clamp(p.HipR, -15f, 49.9f);

@@ -19,6 +19,7 @@ namespace Hardlight.Runtime
         // the gorilla gait's deploy: three plate pivots that unfold off the forearm one after another (Pose.Plate0..2, Snap), each with a plain, a ricochet and a glow-edge part
         Transform platesBeat; readonly Transform[] plates = new Transform[3]; readonly Vector3[] plateOpen = new Vector3[3]; readonly Quaternion[] plateRot = new Quaternion[3];
         readonly GameObject[] platePlain = new GameObject[3], plateHot = new GameObject[3]; Material edgeMat;
+        public static float ShieldSize = 0.6f;   // the wall as drawn is 0.42 of the boss's height tall and covers its head (22 m capture): 0.6 keeps it under the chin; an art-thread note (a shorter plate, or a smaller wall)
         public static float EdgeGlow = 0.6f;   // the plates' State red edge: under the post stack's 0.9 pink line
         public Transform Plate(int i) => plates[i];
         // the real ASSET-048 shield (rig.json "shield"): five plates under the super forearm, folded along it until the block
@@ -206,7 +207,7 @@ namespace Hardlight.Runtime
                 var sp = JuggernautBody.ShieldPlates[i]; var a = JuggernautBody.ExtraAsset(sp.Glb); int mi = sp.Glb == JuggernautBody.ShieldCentre ? 0 : 1;
                 if (shieldMats[mi] == null) { shieldMats[mi] = TripoKit.MakeMaterial(a, PInk.Orange, Look); host.Track(shieldMats[mi]); jugMats.Add(shieldMats[mi]); }
                 var pv = new GameObject("shield plate " + i).transform; pv.SetParent(holder, false);
-                pv.localPosition = JuggernautBody.ShieldPlatePos(i, 0f); pv.localRotation = JuggernautBody.ShieldPlateRot(i, 0f); pv.localScale = Vector3.one * (JuggernautBody.ShieldScaleInForearm * sp.Scale);
+                pv.localPosition = JuggernautBody.ShieldPlatePos(i, 0f); pv.localRotation = JuggernautBody.ShieldPlateRot(i, 0f); pv.localScale = Vector3.one * (JuggernautBody.ShieldScaleInForearm * sp.Scale * ShieldSize / JuggernautBody.Stretch);   // the rig sized the plates against a forearm of its own length: the stretched forearm would grow them with it
                 var go = new GameObject("tripo " + a.Name); go.transform.SetParent(pv, false);
                 go.AddComponent<MeshFilter>().sharedMesh = a.Mesh; var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = shieldMats[mi]; mr.renderingLayerMask |= Feel.HlLook.ActorLayer;
                 // the State red edge along the plate's free end (+Y), lit while the plate stands in the wall
@@ -498,12 +499,14 @@ namespace Hardlight.Runtime
             jug.RootDrop(p.RootDropU);
             jug.Body.localPosition = JuggernautBody.HipCentre + Vector3.up * (p.BodyLiftM / k);
             jug.Body.localRotation = Quaternion.Euler(p.Lean, 0, p.Roll);
-            jug.Turn(JuggernautBody.Part.ThighR, new Vector3(-p.HipR, 0, 0));
+            jug.Turn(JuggernautBody.Part.ThighR, new Vector3(-p.HipR, 0, p.LegRoll));
             jug.Turn(JuggernautBody.Part.ThighL, new Vector3(-p.HipL, 0, 0));
             jug.Turn(JuggernautBody.Part.ShinR, new Vector3(p.KneeR, 0, 0));
             jug.Turn(JuggernautBody.Part.ShinL, new Vector3(p.KneeL, 0, 0));
             jug.Turn(JuggernautBody.Part.SuperUpperArm, p.Shoulder);
             jug.Turn(JuggernautBody.Part.SuperForearm, p.Elbow);
+            if (p.ForearmRoll != 0f && RealShield)   // the guard's twist about the forearm's own axis: the plates stand up in front of the chest
+                jug[JuggernautBody.Part.SuperForearm].localRotation *= Quaternion.AngleAxis(p.ForearmRoll, (JuggernautBody.ForearmTip - JuggernautBody.Seats[(int)JuggernautBody.Part.SuperForearm].Ball).normalized);
             jug.Turn(JuggernautBody.Part.SmallArm, p.SmallArm);
             if (jug[JuggernautBody.Part.Head] != null) jug.Turn(JuggernautBody.Part.Head, new Vector3(p.Head, 0f, 0f));   // M2: the gaze stays level against the lean
             jug.ShoulderPop(PopOut ? JuggernautPose.PopOutU * p.Pop : 0f, p.Sink);
