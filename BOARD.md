@@ -424,6 +424,10 @@ Review: `research/2026-11-16-hardlight-code-review.md` (kr0's desk mark; the `Se
 **Claims.** Implementer: `Hardlight/Sim/{HlTune,Raid,RaidWorld,RaidItems,RaidCombat,RaidExtract,RaidStats,District,Nav,HlEvents}.cs`, `Hardlight/Gen/Rng.cs`, `Hardlight/Net/{NetCode,NetHost}.cs`, `Core/{Profile/RulesProfile,Campaign/Loadout,Campaign/NetsightRules}.cs`, `Hardlight/Ink/Kit/Breaker.cs`, `Hardlight/Tests/*` (fixtures only, new `RaidFixtures.cs`). Not claimed (other threads): `HlHud.cs`, `ActorViews.cs`, `TripoRig*`, `EnemyView*`, UI and Garage files.
 **Batch 2 (views, with the UI and polish threads) and kr0's calls** are listed in the review's Plan section.
 
+**Batch 2 plan (2026-11-16, kr0: "continue").** Two branches, each its own worktree; neither touches files other threads claim (HlHud, ActorViews, EnemyView*, TripoRig*, Juggernaut*, Garage*, and the Sim files the polish thread's event2 branch claims).
+- **2a. `Separate()` spatial grid** (branch `grid`): a live uniform grid in `RaidWorld.cs` with the brute-force pass kept as an internal oracle, and a differential EditMode test `Tests/HardlightSeparateGridTests.cs` (bitwise-equal X/Z and `StateHash` every tick, 3,600 ticks, 400 mobs, seeds 1 to 20, boss, Bulwark and elites) plus the mob perf measure. A **Proposed** TDD row; it stays off main until kr0 accepts it.
+- **2b. View helpers, no visual change** (branch `helpers`): `Runtime/Brand.cs` (crew pink, `Wordmark()`), `Runtime/PrimitiveMeshes.cs` (cached primitive meshes), `HlUi` builders and `InkUiArt` sprites used from `Feel/{FlagView,HlFeelHud,HlPodHud,HlBursts,PolishFx,HlPodFx,ItemFx,HlPowerFx.Hand,HlBlackoutFx,CreakFx,GroundTells}.cs`, `Ui/{NetsightScreen,NetsightArt,PartnerCard,LoopHud,TitleScreen,ReportScreen,ItemInfo,Comms}.cs`; `PartnerCard` and `LoopHud` strings only on change; "InkPoc" comments. Claims: those files plus the two new ones.
+
 ## Open for kr0
 
 All of these are on the Review Desk or in the master plan's **Approve** block.
