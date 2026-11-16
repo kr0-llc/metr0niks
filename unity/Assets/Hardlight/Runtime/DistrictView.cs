@@ -42,6 +42,7 @@ namespace Hardlight.Runtime
             pieces.Clear();
             foreach (var c in cracks.Values) if (c.root) Destroy(c.root.gameObject);
             cracks.Clear();
+            MountPlazaKit();                       // the uplink area's street-kit meshes (DistrictView.PlazaKit.cs), before the columns are meshed
             var g = d.Grid; Triangles = 0;
             for (int cz = 0; cz < g.ChunksZ; cz++)
                 for (int cx = 0; cx < g.ChunksX; cx++) Remesh(cx, cz);
@@ -106,7 +107,8 @@ namespace Hardlight.Runtime
         void Remesh(int cx, int cz)
         {
             var g = district.Grid; int key = cz * g.ChunksX + cx;
-            GreedyMesher.MeshChunk(g, cx, cz, buffers, RInk.Rgb, RInk.Glows);
+            PlazaHide(cx, cz);
+            try { GreedyMesher.MeshChunk(g, cx, cz, buffers, RInk.Rgb, RInk.Glows); } finally { PlazaRestore(); }
             if (!columns.TryGetValue(key, out var col))
             {
                 if (buffers.Quads == 0) return;
@@ -170,9 +172,9 @@ namespace Hardlight.Runtime
         {
             switch (e.Type)
             {
-                case HlEv.ChunkFall: SpawnPiece(e.A); break;
+                case HlEv.ChunkFall: PlazaChunkGone(e.A); SpawnPiece(e.A); break;
                 case HlEv.ChunkLanded: if (pieces.TryGetValue(e.A, out var p)) { if (p) Destroy(p.gameObject); pieces.Remove(e.A); } DropCracks(e.A); break;
-                case HlEv.ChunkBroken: DropCracks(e.A); break;
+                case HlEv.ChunkBroken: PlazaChunkGone(e.A); DropCracks(e.A); break;
                 case HlEv.ChunkDamaged: Crack(e.A); break;
             }
         }
