@@ -21,6 +21,10 @@ namespace Hardlight.Runtime
         readonly GameObject[] platePlain = new GameObject[3], plateHot = new GameObject[3]; Material edgeMat;
         public static float EdgeGlow = 0.6f;   // the plates' State red edge: under the post stack's 0.9 pink line
         public Transform Plate(int i) => plates[i];
+        // the real ASSET-048 shield (rig.json "shield"): five plates under the super forearm, folded along it until the block
+        readonly Transform[] shieldPlates = new Transform[5]; readonly GameObject[] shieldEdges = new GameObject[5]; readonly Material[] shieldMats = new Material[2]; float shownShieldGlow = -1f;
+        public Transform ShieldPlate(int i) => shieldPlates[i];
+        public bool RealShield => shieldPlates[0] != null;
         float open, raise, spread; int lastPhase;
         float prevOff, offAge = -1f;         // Blackout: a boss shuts off for 3 s and shrugs it: a quick shudder and a flash at the start (GF-2)
 
@@ -165,7 +169,7 @@ namespace Hardlight.Runtime
             dims = JuggernautPose.DimsFor(jug.MetresPerUnit, jug.Lo);
             var torso = jug[JuggernautBody.Part.Torso];
             // the marks sit at fractions of the torso's bounds: today's torso (its M2 cut keeps the frame, so the old bounds), or the r11 hump (centred, its core lower on the chest)
-            bool hump = jug.BuiltParts == JuggernautBody.PartSet.R11;
+            bool hump = jug.BuiltParts >= JuggernautBody.PartSet.R11;
             Bounds tb; float k;
             if (hump) { tb = JuggernautBody.Asset(JuggernautBody.Seats[(int)JuggernautBody.Part.Torso]).Mesh.bounds; k = 1f; }
             else { tb = TripoKit.Oriented(TripoKit.Get(TripoPart.JugTorso), TripoKit.Yaw[(int)TripoPart.JugTorso]); k = JuggernautBody.NodeScale(TripoPart.JugTorso); }
@@ -185,9 +189,33 @@ namespace Hardlight.Runtime
                     }
                 g.SetActive(i == 0);
             }
+            BuildShieldPlates();
             // the shield plates are sized in metres: a mount at the chest that undoes the body's scale
             jugShieldMount = PInk.Pivot(torso, "shield mount", k * TripoKit.Frac(tb, shieldUvw));
             jugShieldMount.localScale = Vector3.one / jug.Root.localScale.x;
+        }
+
+        // The five shield plates on the super forearm's scene frame (the seat holder, so they share its scale): each pivot is the plate's hinge knuckle.
+        void BuildShieldPlates()
+        {
+            for (int i = 0; i < 5; i++) { shieldPlates[i] = null; shieldEdges[i] = null; }
+            if (!JuggernautBody.ShieldReady) return;
+            var holder = jug[JuggernautBody.Part.SuperForearm].Find("seat");
+            for (int i = 0; i < 5; i++)
+            {
+                var sp = JuggernautBody.ShieldPlates[i]; var a = JuggernautBody.ExtraAsset(sp.Glb); int mi = sp.Glb == JuggernautBody.ShieldCentre ? 0 : 1;
+                if (shieldMats[mi] == null) { shieldMats[mi] = TripoKit.MakeMaterial(a, PInk.Orange, Look); host.Track(shieldMats[mi]); jugMats.Add(shieldMats[mi]); }
+                var pv = new GameObject("shield plate " + i).transform; pv.SetParent(holder, false);
+                pv.localPosition = JuggernautBody.ShieldPlatePos(i, 0f); pv.localRotation = JuggernautBody.ShieldPlateRot(i, 0f); pv.localScale = Vector3.one * (JuggernautBody.ShieldScaleInForearm * sp.Scale);
+                var go = new GameObject("tripo " + a.Name); go.transform.SetParent(pv, false);
+                go.AddComponent<MeshFilter>().sharedMesh = a.Mesh; var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = shieldMats[mi]; mr.renderingLayerMask |= Feel.HlLook.ActorLayer;
+                // the State red edge along the plate's free end (+Y), lit while the plate stands in the wall
+                var bb = a.Mesh.bounds;
+                shieldEdges[i] = PInk.Box(pv, new Vector3(bb.center.x, bb.max.y, bb.max.z), new Vector3(bb.size.x * 0.95f, bb.size.y * 0.05f, bb.size.z * 0.4f), edgeMat).gameObject;
+                shieldEdges[i].SetActive(false);
+                shieldPlates[i] = pv;
+            }
+            host.KeepDrawn(shieldPlates[2]);   // never hidden round the lens, like the placeholder shield
         }
 
         public void ApplyTripo(bool show)
@@ -221,7 +249,7 @@ namespace Hardlight.Runtime
             var old = jug.Root.gameObject; old.SetActive(false);
             if (Application.isPlaying) Destroy(old); else DestroyImmediate(old);
             foreach (var m in jugMats) if (m != null) { if (Application.isPlaying) Destroy(m); else DestroyImmediate(m); }   // boss materials are its own (never shared); the host's list tolerates freed ones
-            jug = null; jugMats.Clear(); reachRends = null; shownHot = shownCore = -1f;
+            jug = null; jugMats.Clear(); reachRends = null; shownHot = shownCore = shownShieldGlow = -1f; shieldMats[0] = shieldMats[1] = null;
             for (int i = 0; i < jugVents.Length; i++) jugVents[i] = null;
             for (int i = 0; i < jugVentBoxes.Length; i++) jugVentBoxes[i] = null;
             var e = host != null ? host.Last : null;
@@ -410,6 +438,7 @@ namespace Hardlight.Runtime
         // with the snap's overshoot at full spread. Pure of the pose (Plate0..2, Snap come from the sim's block timers).
         void ShieldLook(Enemy e)
         {
+            if (RealShield && tripoOn) { RealShieldLook(e); if (shield.gameObject.activeSelf) shield.gameObject.SetActive(false); return; }
             bool beats = JuggernautPose.Gorilla && tripoOn && jug != null;
             float most = beats ? Mathf.Max(pose.Plate0, Mathf.Max(pose.Plate1, pose.Plate2)) : spread;
             bool show = most > 0.01f;
@@ -430,6 +459,22 @@ namespace Hardlight.Runtime
                 pv.localScale = Vector3.one * Mathf.Lerp(0.2f, 1f, b) * (1f + pose.Snap);
                 if (platePlain[i].activeSelf == e.Ricochet) { platePlain[i].SetActive(!e.Ricochet); plateHot[i].SetActive(e.Ricochet); }
             }
+        }
+
+        // The five real plates: slid and swung by JuggernautPose.ShieldPlate (the snap overshoots the swing), the State red edge lit while a plate stands up, and the whole plate
+        // glowing State red on a ricochet block (the ink shader has no emission map, so the rig's emissive mask cannot be read yet: a change request to the State skins slice).
+        void RealShieldLook(Enemy e)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                JuggernautPose.ShieldPlate(i, 5, pose, out float slide, out float swing);
+                var pv = shieldPlates[i];
+                pv.localPosition = JuggernautBody.ShieldPlatePos(i, slide);
+                pv.localRotation = JuggernautBody.ShieldPlateRot(i, swing * (1f + pose.Snap));
+                bool edge = swing > 0.3f; if (shieldEdges[i].activeSelf != edge) shieldEdges[i].SetActive(edge);
+            }
+            float g = e.Ricochet && (e.Blocking || e.BlockTelling) ? HotGlow : 0f;
+            if (g != shownShieldGlow) { shownShieldGlow = g; foreach (var m in shieldMats) if (m != null) m.SetColor(EmissionId, GlowRed * g); }
         }
 
         /// The ricochet plates' glow: RicochetGlow, up to RicochetPulseGlow for a bolt (GF-2, still government red); the lens brightens
