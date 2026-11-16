@@ -39,7 +39,7 @@ namespace Hardlight.Runtime.Diag
         {
             if (GUILayout.Button("Report a bug")) Begin();
             if (GUILayout.Button("Open logs folder")) OpenFolder(LogsFolder());
-            if (!string.IsNullOrEmpty(Status)) GUILayout.Label(Status);
+            if (!string.IsNullOrEmpty(Status)) GUILayout.TextField(Status);   // selectable, so the path can be copied
         }
 
         /// The report form; drawn in place of the settings while Open. Returns true while it owns the drawer.
@@ -50,6 +50,7 @@ namespace Hardlight.Runtime.Diag
             GUILayout.Label("What happened? What were you doing just before?");
             description = BugReport.Trim(GUILayout.TextArea(description, BugReport.MaxDescription, GUILayout.MinHeight(120)));
             GUILayout.Label($"{description.Length}/{BugReport.MaxDescription}" + (shot != null ? "   screenshot attached" : "   no screenshot"));
+            GUILayout.Label("The zip includes the game's log and this screenshot. Nothing is sent anywhere.");
             GUILayout.Label(DiagSettings.Log ? "The zip includes your performance log." : "Tip: turn on Keep performance log, play until it happens, then report.");
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Save")) Save();
@@ -68,7 +69,8 @@ namespace Hardlight.Runtime.Diag
                     PlayerLog = BugReport.PlayerLogPath, PlayerPrevLog = BugReport.PlayerPrevLogPath,
                     PerfLogOn = DiagSettings.Log, PerfLogDir = DiagLog.Dir, BuildId = Hardlight.Netplay.HlBuild.Id, Now = DateTime.Now,
                 });
-                Status = "Saved. Send this zip to kr0: " + Path.GetFileName(path);
+                bool zip = path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+                Status = (zip ? "Saved. Send this zip to kr0: " : "Saved as a folder (the zip failed). Zip it and send it to kr0: ") + path;   // the full path: findable when the folder does not open
                 Debug.Log("[Hardlight] bug report saved: " + path);
                 Open = false; shot = null;
                 OpenFolder(BugReport.Dir);

@@ -58,7 +58,8 @@ namespace Hardlight.Runtime.Diag
         }
     }
 
-    // The file side of the log, apart from the MonoBehaviour so tests can drive it. Allocation-free per row (a reused char buffer).
+    // The file side of the log, apart from the MonoBehaviour so tests can drive it. Row formatting reuses a char buffer (no allocation in the
+    // writer); DiagLog's reflection read of the camera's private `low` boxes one float per logged frame.
     public sealed class PerfLogWriter : IDisposable
     {
         public const long MaxBytes = 20L * 1024 * 1024;
@@ -75,6 +76,7 @@ namespace Hardlight.Runtime.Diag
         PerfLogWriter(string path, long max)
         {
             Path = path; this.max = max;
+            Open.Add(this);
             w = new StreamWriter(new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite), new System.Text.UTF8Encoding(false), 1 << 16);
             Raw(DiagLog.Header + "\n");
         }
@@ -142,7 +144,12 @@ namespace Hardlight.Runtime.Diag
         }
 
         public void Flush() => w.Flush();
-        public void Dispose() { try { w.Flush(); w.Dispose(); } catch (Exception) { } }
+        public void Dispose() { Open.Remove(this); try { w.Flush(); w.Dispose(); } catch (Exception) { } }
+
+        // The writers still open: the bug report flushes them first, so the rows nearest the glitch (up to 64 KB in the buffer, about 20 s)
+        // are in the zip (review M2).
+        static readonly System.Collections.Generic.List<PerfLogWriter> Open = new System.Collections.Generic.List<PerfLogWriter>();
+        public static void FlushAll() { foreach (var o in Open) { try { o.w.Flush(); } catch (Exception) { } } }
 
         /// Writes v with the given decimals (invariant, no allocation) into b at n; returns the new end.
         public static int Num(char[] b, int n, float v, int decimals)
