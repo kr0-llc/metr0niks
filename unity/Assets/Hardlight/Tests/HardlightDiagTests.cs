@@ -194,6 +194,75 @@ namespace Hardlight.Tests
             Assert.AreEqual("", BugReport.Trim(null));
         }
 
+        [Test]
+        public void BugReport_FlushesTheLivePerfLogFirst()
+        {
+            var dir = Path.Combine(tmp, "perf-live");
+            var w = PerfLogWriter.Begin(true, dir, DateTime.Now);
+            try
+            {
+                for (int i = 0; i < 50; i++) w.Row(i, 0.016f, 1, 0f, 0.5f, true, false, false, 0f);
+                w.Row(999.25f, 0.016f, 2, 0f, 0.5f, false, true, true, 0f);   // the frame of the glitch, still in the writer's buffer
+                var input = ReportInput(true); input.PerfLogDir = dir;
+                var zip = BugReport.Build(Path.Combine(tmp, "out"), input);
+                var csv = Read(zip, "perf/" + Path.GetFileName(w.Path));
+                StringAssert.Contains("999.250,", csv.TrimEnd().Split('\n').Last());
+            }
+            finally { w.Dispose(); }
+        }
+
+        [Test]
+        public void BugReport_AFailedZipLeavesNoPartialAndRetriesStored()
+        {
+            try
+            {
+                BugReport.EntryHook = (name, stored) => { if (!stored && name == "Player.log") throw new IOException("deflate failed"); };
+                var outDir = Path.Combine(tmp, "out");
+                var zip = BugReport.Build(outDir, ReportInput(false));
+                Assert.IsTrue(zip.EndsWith(".zip"));
+                Assert.AreEqual(1, Directory.GetFiles(outDir).Length);
+                StringAssert.Contains("player log", Read(zip, "Player.log"));
+            }
+            finally { BugReport.EntryHook = null; }
+        }
+
+        [Test]
+        public void BugReport_WhenNoZipWorksItSavesAPlainFolderAndNoPartialZip()
+        {
+            try
+            {
+                BugReport.EntryHook = (name, stored) => { if (name == "system.txt") throw new IOException("zip broken"); };
+                var outDir = Path.Combine(tmp, "out");
+                var path = BugReport.Build(outDir, ReportInput(false));
+                Assert.IsTrue(Directory.Exists(path));
+                Assert.AreEqual(0, Directory.GetFiles(outDir, "*.zip").Length, "the partial zip is deleted");
+                Assert.IsTrue(File.Exists(Path.Combine(path, "description.txt")));
+                Assert.IsTrue(File.Exists(Path.Combine(path, "Player.log")));
+            }
+            finally { BugReport.EntryHook = null; }
+        }
+
+        [Test]
+        public void BugReport_RedactsTheHomeFolderAndRelayCodes()
+        {
+            Assert.AreEqual("Loading ~/Library/Logs/x and ~/y", BugReport.Redact("Loading /Users/pilot/Library/Logs/x and /Users/pilot/y", "/Users/pilot"));
+            Assert.AreEqual("C ~/AppData and ~\\AppData", BugReport.Redact("C C:/Users/pilot/AppData and C:\\Users\\pilot\\AppData", "C:\\Users\\pilot"));
+            Assert.AreEqual("[Net] hosting relay code=**** on", BugReport.Redact("[Net] hosting relay code=AB12CD on", "/home/pilot"));
+        }
+
+        [Test]
+        public void BugReport_CopiedPlayerLogIsRedacted()
+        {
+            var input = ReportInput(false);
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            File.WriteAllText(input.PlayerLog, "path " + home + "/game\njoined relay code=XY99\n");
+            var zip = BugReport.Build(Path.Combine(tmp, "out"), input);
+            var log = Read(zip, "Player.log");
+            if (home.Length > 1) StringAssert.DoesNotContain(home, log);
+            StringAssert.Contains("path ~/game", log);
+            StringAssert.Contains("code=****", log);
+        }
+
         // ---- perf log
 
         [Test]
@@ -260,53 +329,83 @@ namespace Hardlight.Tests
             }
         }
 
-        // ---- Breaker body lag
+        // ---- Breaker body lag (review M1, S1)
 
-        // A dash read from the sim at 60 Hz (local velocity forward and right; ramps over 0.5 s, then holds), rendered at fps the way
-        // ActorViews hands it over: the tick's acceleration, held until the next tick. Returns the hips' peak pitch (most negative) and roll,
-        // and the number of times the pitch changes direction.
-        static (float pitch, float roll, int flips) Lag(int fps)
+        // A dash read from the sim at 60 Hz the way the game does it: the velocity jumps in ONE tick (0 to 22 m/s forward-right, as
+        // Raid.cs sets it), holds, then drops back to 8 in one tick (the dash end). Frames are rendered at fixed fps, or (fps 0) with an
+        // uneven pattern that steps 0, 1 or 2 ticks a frame; the Breaker's lag is fed through TickLag, as ActorViews does.
+        // Returns the hips' most negative and most positive pitch, the peak roll, and the number of times the pitch turns.
+        static (float minPitch, float maxPitch, float roll, int turns) Lag(int fps)
         {
-            Vector3 V(int tick) { float u = Mathf.Clamp01((tick - 10) / 30f); return new Vector3(4f * u, 0f, 5f * u); }
-            float acc = 0f, pitch = 0f, pv = 0f, roll = 0f, minP = 0f, maxR = 0f, lastD = 0f; int tick = 0, flips = 0;
-            float dt = 1f / fps;
-            for (float t = 0f; t < 1.5f; t += dt)
+            Vector3 V(int tick) => tick < 20 ? Vector3.zero : tick < 50 ? new Vector3(0.6f, 0f, 0.8f) * 22f : new Vector3(0.6f, 0f, 0.8f) * 8f;
+            var lag = new TickLag();
+            float acc = 0f, pitch = 0f, pv = 0f, roll = 0f, minP = 0f, maxP = 0f, maxR = 0f, lastD = 0f; int turns = 0;
+            float[] uneven = { 0.004f, 0.026f, 0.012f, 0.031f, 0.002f, 0.0167f, 0.009f, 0.024f };   // 0, 1 or 2 ticks a frame
+            int f = 0;
+            for (float t = 0f; t < 2f; f++)
             {
-                tick += FrameClock.Advance(ref acc, dt, 1f, out _);
-                var a = ActorViews.TickAccel(V(tick - 1), V(tick));
+                float dt = fps > 0 ? 1f / fps : uneven[f % uneven.Length];
+                t += dt;
+                int n = FrameClock.Advance(ref acc, dt, 1f, out _);
+                for (int k = 0; k < n; k++) lag.Tick(V(lag.Ticks));
+                var imp = lag.Impulse(acc / FixedClock.Dt, 0f);
+                var target = imp / dt;
                 float before = pitch;
-                Breaker.LagStep(ref pitch, ref pv, ref roll, a, 0f, dt);
+                Breaker.LagStep(ref pitch, ref pv, ref roll, new Vector2(Mathf.Clamp(target.x, -18f, 18f), Mathf.Clamp(target.y, -12f, 12f)), 0f, dt);
                 float d = pitch - before;
-                if (Mathf.Abs(d) > 1e-4f) { if (lastD != 0f && Mathf.Sign(d) != Mathf.Sign(lastD)) flips++; lastD = d; }
-                minP = Mathf.Min(minP, pitch); maxR = Mathf.Max(maxR, roll);
+                if (Mathf.Abs(d) > 1e-4f) { if (lastD != 0f && Mathf.Sign(d) != Mathf.Sign(lastD)) turns++; lastD = d; }
+                minP = Mathf.Min(minP, pitch); maxP = Mathf.Max(maxP, pitch); maxR = Mathf.Max(maxR, roll);
             }
-            return (minP, maxR, flips);
+            return (minP, maxP, maxR, turns);
         }
 
         [Test]
-        public void BreakerLag_PeaksMatchAt30_45_60_144Fps()
+        public void BreakerLag_OneTickDash_PeaksMatchAt30_45_60_144FpsAndUneven()
         {
             var r60 = Lag(60);
-            Assert.Less(r60.pitch, -1f); Assert.Greater(r60.roll, 1f);
-            foreach (var fps in new[] { 30, 45, 144 })
+            Assert.Less(r60.minPitch, -0.1f); Assert.Greater(r60.maxPitch, 0.05f); Assert.Greater(r60.roll, 0.05f);
+            foreach (var fps in new[] { 30, 45, 144, 0 })
             {
-                var r = Lag(fps);
-                Assert.AreEqual(r60.pitch, r.pitch, Mathf.Abs(r60.pitch) * 0.1f, fps + " fps pitch");
-                Assert.AreEqual(r60.roll, r.roll, Mathf.Abs(r60.roll) * 0.1f, fps + " fps roll");
+                var r = Lag(fps); string at = fps == 0 ? "uneven 0/1/2 ticks" : fps + " fps";
+                Assert.AreEqual(r60.minPitch, r.minPitch, Mathf.Abs(r60.minPitch) * 0.1f, at + " dash pitch");
+                Assert.AreEqual(r60.maxPitch, r.maxPitch, Mathf.Abs(r60.maxPitch) * 0.1f, at + " dash-end pitch");
+                Assert.AreEqual(r60.roll, r.roll, Mathf.Abs(r60.roll) * 0.1f, at + " roll");
             }
         }
 
         [Test]
         public void BreakerLag_NoFrameToFrameFlipAtAnyFps()
         {
-            foreach (var fps in new[] { 30, 45, 60, 144 }) Assert.LessOrEqual(Lag(fps).flips, 1, fps + " fps");   // one turn: into the lean, then back out
+            // into the dash lean and out, into the dash-end lean and out: three turns at most, never a frame-to-frame wobble
+            foreach (var fps in new[] { 30, 45, 60, 144, 0 }) Assert.LessOrEqual(Lag(fps).turns, 3, fps + " fps");
         }
 
         [Test]
-        public void TickAccel_IsTheVelocityChangeOverOneTick()
+        public void TickLag_ATickReachesTheLagOnceForOneTickOfTime()
         {
-            var a = ActorViews.TickAccel(Vector3.zero, new Vector3(0f, 0f, 1f));
-            Assert.AreEqual(FixedClock.Hz, a.z, 1e-3f);
+            var lag = new TickLag();
+            lag.Tick(Vector3.zero); lag.Tick(Vector3.zero); lag.Impulse(1f, 0f);
+            lag.Tick(new Vector3(0f, 0f, 1f));                       // 60 m/s^2 forward: pitch target -9 (clamped), for one tick
+            var a = lag.Impulse(0.5f, 0f); var b = lag.Impulse(1f, 0f);
+            Assert.AreEqual(-9f * FixedClock.Dt, a.x + b.x, 1e-5f);
+            Assert.AreEqual(a.x, b.x, 1e-5f);
+        }
+
+        [Test]
+        public void TickLag_NoTickNoTimeGivesNoLean()
+        {
+            var lag = new TickLag();
+            lag.Tick(Vector3.zero); lag.Tick(new Vector3(0f, 0f, 22f)); lag.Impulse(0.2f, 0f);
+            Assert.AreEqual(Vector2.zero, lag.Impulse(0.2f, 0f));   // paused, Held or the raid over: the frame's visual time did not move
+        }
+
+        [Test]
+        public void TickLag_FirstTickHasNoAcceleration()
+        {
+            var lag = new TickLag();
+            lag.Impulse(0f, 0f);
+            lag.Tick(new Vector3(0f, 0f, 22f)); lag.Tick(new Vector3(0f, 0f, 22f));   // spawned moving: no jump from zero
+            Assert.AreEqual(Vector2.zero, lag.Impulse(1f, 0f));
         }
 
         // ---- Mac build
