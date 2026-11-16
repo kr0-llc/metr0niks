@@ -379,7 +379,7 @@ namespace Hardlight.Runtime
 
         void OnGUI()
         {
-            if (Phase != Phase.Raid || !IsPaused || !settingsOpen) return;
+            if (Phase != Phase.Raid || !IsPaused || !settingsOpen || Diag.BugReportPanel.Capturing) return;   // the bug report's screenshot is taken without the drawer
             // a modal (U2): a dimmed screen, the drawer centred, the HUD hidden (Update), never over the vitals
             var was = GUI.color; GUI.color = Ui.SettingsModal.DimFor(run != null && run.NetLive); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = was;
             float scale = Mathf.Max(1, Screen.height / 900f);
@@ -390,8 +390,14 @@ namespace Hardlight.Runtime
             GUILayout.EndArea();
         }
 
+        Vector2 settingsScroll;   // the drawer scrolls: Display and Diagnostics made it taller than SettingsModal.H
+
         public void SettingsGui()
         {
+            if (Diag.BugReportPanel.Capturing) return;
+            var bug = Diag.BugReportPanel.Instance;
+            if (bug != null && bug.FormGui()) return;   // Report a bug: the description box takes the drawer until Save or Cancel
+            settingsScroll = GUILayout.BeginScrollView(settingsScroll);
             GUILayout.Label($"Master volume {Volume:0.00}"); Volume = GUILayout.HorizontalSlider(Volume, 0, 1);
             GUILayout.Label(Music <= 0.001f ? "Music off" : $"Music volume {Music:0.00}"); Music = GUILayout.HorizontalSlider(Music, 0, 1);
             GUILayout.Label($"Mouse sensitivity {MouseSensitivity:0.000}"); MouseSensitivity = GUILayout.HorizontalSlider(MouseSensitivity, 0.03f, 0.3f);
@@ -400,6 +406,18 @@ namespace Hardlight.Runtime
             CameraIndex = GUILayout.SelectionGrid(CameraIndex, CameraViews.Names, 2);
             { bool tips = GUILayout.Toggle(TipSettings.Show, "Show tips"); if (tips != TipSettings.Show) TipSettings.Show = tips; }
             GUILayout.Label("Reduced effects: F8 in the raid");
+            // Display (Mac performance plan, kr0 2026-11-15): VSync and render scale, applied at once
+            GUILayout.Label("DISPLAY");
+            { bool v = GUILayout.Toggle(Diag.DisplaySettings.VSync, "VSync"); if (v != Diag.DisplaySettings.VSync) Diag.DisplaySettings.VSync = v; }
+            GUILayout.Label("Render scale");
+            { int cur = Diag.DisplaySettings.ScaleIndex(Diag.DisplaySettings.RenderScale); int pick = GUILayout.SelectionGrid(cur, Diag.DisplaySettings.ScaleNames, 3); if (pick != cur) Diag.DisplaySettings.RenderScale = Diag.DisplaySettings.Scales[pick]; }
+            // Diagnostics: the monitor, the opt-in log with its consent line, the bug report zip
+            GUILayout.Label("DIAGNOSTICS");
+            { bool o = GUILayout.Toggle(Diag.DiagSettings.Overlay, "Show FPS monitor"); if (o != Diag.DiagSettings.Overlay) Diag.DiagSettings.Overlay = o; }
+            { bool l = GUILayout.Toggle(Diag.DiagSettings.Log, "Keep performance log"); if (l != Diag.DiagSettings.Log) Diag.DiagSettings.Log = l; }
+            { var c = GUI.color; GUI.color = new Color(1f, 1f, 1f, 0.75f); GUILayout.Label(Diag.DiagSettings.LogConsent); GUI.color = c; }
+            if (bug != null) bug.DiagnosticsRows();
+            GUILayout.EndScrollView();
             if (GUILayout.Button("Done")) { SaveSettings(); settingsOpen = false; }
         }
 
@@ -409,6 +427,7 @@ namespace Hardlight.Runtime
         {
             Volume = PlayerPrefs.GetFloat("hl.volume", 1f); Music = PlayerPrefs.GetFloat(Feel.HlMusic.Key, Feel.HlMusic.DefaultVolume); MouseSensitivity = PlayerPrefs.GetFloat("hl.mouse", 0.11f); InvertY = PlayerPrefs.GetInt("hl.invertY", 0) == 1;
             CameraIndex = CameraViews.Load();
+            Diag.DiagHost.Ensure(gameObject);   // the monitor, the perf log and the bug report live on this object; VSync and render scale go on screen
         }
 
         public void SaveSettings()

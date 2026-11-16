@@ -3,7 +3,7 @@
   speaker: "Dao Mandela"
   context: "Greeting the player in the garage menu."
   text: "Put the mech in the bay. We patch it, you pay in scrap. Simple math."
-  grounded_in: [char.dao-mandela, place.chop-shop, term.scrap]
+  grounded_in: [char.dao-mandela, place.garage, term.scrap]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
 
@@ -21,7 +21,7 @@
   speaker: "Dao Mandela"
   context: "Evaluating a heavily damaged mech for repairs."
   text: "Stripped chassis, fried nodes. For the Krew that's a good day."
-  grounded_in: [char.dao-mandela, place.chop-shop, faction.crew, term.scrap]
+  grounded_in: [char.dao-mandela, place.garage, faction.crew, term.scrap]
   status: proposed
   source: "gemini gemini-3.1-pro-preview, 2026-11-06-dao-shop-dialogue"
 

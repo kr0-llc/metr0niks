@@ -2,7 +2,7 @@
 id: ASSET-061
 name: "Hardlight raid report: mockups"
 category: ui
-status: review
+status: canon
 owner: art-director
 lore_ids: [faction.crew]
 target: ui
@@ -12,7 +12,7 @@ tool: hand
 model: ""
 credit_budget: 0
 reference_images: []
-canon: []
+canon: [art/ui/canon/report-receipt-v1.jpg, art/ui/canon/report-destroyed-v1.jpg]
 tags: [hardlight, ui, mockup, report, redesign-r2]
 canon_tags: []
 updated: 2026-11-16
@@ -69,6 +69,10 @@ All pass ([critic](../../feedback/synthetic/critic/2026-11-13-hardlight-ui-r2.md
 
 r2 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3.md): co-op says P2; a pilot who went down still banks what they carried (GDD Extract); the strip shows no live boss. Pick: a solo, b co-op, c death.
 
+## Critic (2026-11-16, r3)
+
+r3 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r4.md): all five pass; buttons moved off the captions. Pick: a solo, b co-op, c death.
+
 ## kr0's marks
 
 2026-11-14 (Review Desk, sub-20261114234916-167): no mark; starred r1-a-comic-page. Stays in review until a keep.
@@ -76,3 +80,5 @@ r2 [critic](../../feedback/synthetic/critic/2026-11-16-hardlight-ui-r3.md): co-o
 2026-11-15 (Review Desk, sub-20261115232120-854): **fix**, note: "give more versions of this. in multiplayer it should work too.  code should be save code. can just hide it and make it a clickable button. keep this screen simple. ". Answered by run r2.
 
 2026-11-16 (Review Desk, sub-20261116014841-427): **fix**, note: "I like concept of the receipt and these simple ones. ". Starred: ASSET-061-r2-c-destroyed.jpg, ASSET-061-r2-a-simple.jpg. Answered by run r3.
+
+2026-11-16 (Review Desk, sub-20261116031348-610): **keep**; starred r3 a-receipt and r2 c-destroyed, moved to `art/ui/canon/report-receipt-v1.jpg` and `report-destroyed-v1.jpg`.

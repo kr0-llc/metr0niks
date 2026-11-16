@@ -169,6 +169,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [decisions/tdd-decisions.md](decisions/tdd-decisions.md) | Metr0niks TDD decision history |
 | [design/gdd-template.md](design/gdd-template.md) | GDD template |
 | [design/gdd.md](design/gdd.md) | Metr0niks GDD: the game (Hardlight) as it plays |
+| [design/plans/2026-11-16-campaign-spec.md](design/plans/2026-11-16-campaign-spec.md) | Campaign spec (proposed): First Light, garage, city map, ops, frames, trees, mods, economy; GDD-D123 to D127 |
 | [design/plans/2026-11-16-world-and-depth.md](design/plans/2026-11-16-world-and-depth.md) | World and depth pass: critique and proposal (city map, ops, frames, simpler loadout, First Light) |
 | [design/backlog.md](design/backlog.md) | Metr0niks design backlog: designed content not yet in the game |
 | [archive/gdd-2026-11-15.md](archive/gdd-2026-11-15.md) | Metr0niks GDD, archived 2026-11-15 (the last general-rules version, design units) |

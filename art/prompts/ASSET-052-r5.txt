@@ -1,0 +1,8 @@
+# ASSET-052 r5: kr0's fix of 2026-11-16, verbatim: "Try to animate the scene in a long loop. I marked some for keeping."
+# Starred: r3-c uplink rooftop (+ layers dz33, spooky-j) and r2-full (the garage cutaway).
+# A: the rooftop loop needs no new image: the r3-d plate and r3 layers, animated in rooftop-loop.html (24 s); one new derived layer (Dz33's head, cut from the r3 layer).
+# B: the garage loop needs a people-free plate of r2-full: one Gemini edit (input r2-full only), then people cut by a difference matte against r2-full.
+# Model: gemini-3.1-flash-image, 16:9, 2K, direct over tools/gemini/client.mjs (no Grime Micro suffix). Lesson kept: no colour codes in the prompt.
+
+PLATE B (edit of r2-full, sent with that image only):
+Redraw exactly this same image: same camera, same framing, same cutaway building, same hand-inked comic style, same watercolour washes and colours, the same cream paper margin around it. Make only these changes. Remove every person (the man welding on the catwalk, the girl at the round holo-table, the man at the parts counter on the right) and paint in what was behind them: catwalk railing, floor, counter and wall, as they were. Remove the welding sparks and the glowing map hologram above the round table; keep the table itself, dark and empty. The two glowing neon signs in the street outside the open shutter carry writing: make them blank glowing panels of the same pink and cyan, with no letters, numbers or symbols. Keep the mech, the gantry, the shutter, the rain, the lamps, the crates and everything else exactly where they are, pixel for pixel. No text of any kind anywhere.

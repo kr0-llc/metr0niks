@@ -1,0 +1,106 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-16-campaign-spec",
+  "date": "2026-11-15",
+  "mode": "plan",
+  "brief": { "question": "Pacing, reward cadence, agency, onboarding and boredom/frustration points of the proposed campaign layer", "scope": ["design/plans/2026-11-16-campaign-spec.md", "design/plans/2026-11-16-world-and-depth.md", "design/gdd.md"], "budget": { "max_findings": 12 } },
+  "inputs_read": [ { "path": "design/plans/2026-11-16-campaign-spec.md" } ],
+  "verdict": "concerns",
+  "summary": "Sound shape (raid, op, campaign) on paper, but five of six Crowns reuse the Juggernaut, op choices are fake until slice 6, repair tax and 25-minute Crown retries invite frustration, and Crowns 4-6 unlock nothing. Basis on_paper only.",
+  "findings": [
+    {
+      "id": "GF-1", "severity": "high",
+      "title": "Five of six Crown bosses are the Juggernaut: 'one level over and over' returns at the campaign scale",
+      "evidence": [ { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 48, "quote": "Sniper pair (backlog); Juggernaut until built" }, { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 49, "quote": "Juggernaut, enraged from its first phase" } ],
+      "recommendation": "First Light already ends on a 450-health Juggernaut, then the Undercity Crown and the Bazaar Crown (first slice) are the same boss again. Give Undercity Crown a different fight (a 2-phase Juggernaut with a new rule, or move the Juggernaut to Foundry and make First Light's boss a trimmed tutorial version only). Do not ship slice 4 until Bazaar has its own boss or a distinct arena rule that changes the fight.",
+      "routes_to": "architect",
+      "details": { "loop_level": "campaign", "beat": "Crowns 1, 2, 3 and 6", "dimension": "escalation", "risk": { "type": "disengagement", "player_moment": "Third Juggernaut in two hours; I know this fight." }, "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 }, "curve": { "Juggernaut Crowns": "Undercity, Bazaar (until built), Foundry, Ministry Core, plus First Light" }, "knobs": [ { "param": "Crown boss per district", "file": "design/plans/2026-11-16-campaign-spec.md#4", "now": "Juggernaut x5", "try": "at most 2 Juggernaut fights outside First Light; others get a rule-changed arena" } ], "basis": "on_paper" }
+    },
+    {
+      "id": "GF-2", "severity": "high",
+      "title": "Op-map choice is fake until slice 6: two Strike nodes per column",
+      "evidence": [ { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 172, "quote": "Convoy and Demolition, the other districts, the backlog bosses and props, the endgame." }, { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 58, "quote": "Columns 1 and 2 each offer two nodes; you pick one per column" } ],
+      "recommendation": "Pull Convoy or Demolition into slice 2 (one of them), so the first op map has a real pick. Until then, column 1 offers Strike vs a safehouse-lite risk/reward node. Show each node's pay and danger on the map.",
+      "routes_to": "architect",
+      "details": { "loop_level": "minute", "beat": "op map, first ten ops", "dimension": "agency", "risk": { "type": "disengagement", "player_moment": "Both choices are the same Strike; the map is a menu." }, "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 }, "knobs": [ { "param": "slice order", "file": "design/plans/2026-11-16-campaign-spec.md#14", "now": "Convoy/Demolition in slice 6", "try": "Demolition in slice 2" } ], "basis": "on_paper" }
+    },
+    {
+      "id": "GF-3", "severity": "high",
+      "title": "Retrying a failed Crown costs a full 25 to 35 minute op",
+      "evidence": [ { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 73, "quote": "the Crown op can be tried again at once" } ],
+      "recommendation": "A death in the Crown raid should leave a 'Crown retry' op: a safehouse then the Crown raid, no strikes. Keep the death-ends-op rule for the strikes (the lower stakes), and keep banked scrap. Crown-raid scrap lost is small; the lost time is the harm.",
+      "routes_to": "architect",
+      "details": { "loop_level": "campaign", "beat": "dying to the boss after two strikes", "dimension": "fairness", "risk": { "type": "frustration", "player_moment": "I lost to the boss and must replay two strikes to try again." }, "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 }, "curve": { "retry cost": "2 strikes + stop = about 15 to 25 min before the boss, vs 6 to 9 min in the GDD's climb" }, "knobs": [ { "param": "Crown retry node", "file": "design/plans/2026-11-16-campaign-spec.md#5", "now": "full op again", "try": "safehouse + Crown raid only" } ], "basis": "on_paper" }
+    },
+    {
+      "id": "GF-4", "severity": "medium",
+      "title": "Safehouse repair at 1 scrap per 2 armour is a tax that punishes tanks and eats a Strike",
+      "evidence": [ { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 67, "quote": "repair armour for 1 scrap per 2 armour" }, { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 137, "quote": "a Strike at alert 1 banks 40 to 60 per pilot" } ],
+      "recommendation": "Full repair of Breaker (140) costs 70, more than a whole Strike pays; Runner (80) costs 40. Since the safehouse sits before the Crown raid, everyone will repair to full, so armour carrying only becomes a tax. Make the first 50% free, or a flat 15 scrap, or scale cost with alert; let kr0 decide if carrying is kept at all (it matters mainly in column 1 to 2).",
+      "routes_to": "architect",
+      "details": { "loop_level": "minute", "beat": "safehouse stop", "dimension": "reward_cadence", "risk": { "type": "frustration", "player_moment": "I spent my whole Strike's scrap patching armour." }, "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 }, "curve": { "Breaker full repair": "70 scrap", "Runner full repair": "40 scrap", "Strike income": "40 to 60", "Crown op income": "150 to 250" }, "knobs": [ { "param": "repair cost", "file": "design/plans/2026-11-16-campaign-spec.md#5", "now": "1 per 2 armour", "try": "1 per 4 armour, or first 50% free" } ], "basis": "on_paper" }
+    },
+    {
+      "id": "GF-5", "severity": "medium",
+      "title": "Crowns 4 to 6 unlock nothing: reward cadence has a three-hour back-half trough",
+      "evidence": [ { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 78, "quote": "Frames are free; they unlock with Crowns." }, { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 125, "quote": "tier 2 after 1 Crown, tier 3 after 3 Crowns" } ],
+      "recommendation": "Unlocks stop at Crown 3 (Longshot at 1, Tender at 2, tier 3 at 3). Add a Crown 4 to 6 unlock: a fourth tree tier or frame variants, a fifth mod slot per weapon or new shoulder parts gated by Crown. Alternatively space the frames (Crown 1, 3, 5) and trees tiers (1, 2, 4).",
+      "routes_to": "architect",
+      "details": { "loop_level": "campaign", "beat": "Crown 3 to Crown 6", "dimension": "reward_cadence", "risk": { "type": "disengagement", "player_moment": "I have everything but scrap; the next Crown is just harder." }, "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 }, "curve": { "Crown": "1: Longshot, tier 2 | 2: Tender | 3: tier 3 | 4: nothing | 5: nothing | 6: nothing" }, "knobs": [ { "param": "frame and tier unlock Crowns", "file": "design/plans/2026-11-16-campaign-spec.md#6", "now": "Longshot 1, Tender 2, tier 3 at 3", "try": "Longshot 1, Tender 3, tier 3 at 4 plus a Crown 5 reward" } ], "basis": "on_paper" }
+    },
+    {
+      "id": "GF-6", "severity": "medium",
+      "title": "Sweep ops are the same level again: the grind filler recreates the complaint",
+      "evidence": [ { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 41, "quote": "Sweep ops (replays for scrap and crates, same profile, no Crown)" }, { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 139, "quote": "replaying the Undercity late in the campaign is fair work" } ],
+      "recommendation": "About 2,000 scrap of sinks remain after the Crowns, which is roughly 10 to 13 Sweep ops, all Strikes of 3 waves in one district. Give each Sweep a random condition (the GDD's contracts, conditions and twists), a rotating district, and let the player pick the alert (down to 1) so a weak build can farm in comfort and a strong one can push for more.",
+      "routes_to": "architect",
+      "details": { "loop_level": "campaign", "beat": "post-Crown scrap filling", "dimension": "pacing", "risk": { "type": "disengagement", "player_moment": "A sixth Undercity strike to afford a mod." }, "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 }, "curve": { "Crown income": "1800 to 2500", "Total sinks": "about 4000", "Gap": "about 1500 to 2200 = 10 to 13 ops at 150-250" }, "knobs": [ { "param": "Sweep alert and conditions", "file": "design/plans/2026-11-16-campaign-spec.md#4,#10", "now": "fixed alert, no condition", "try": "player picks alert 1..current; one random condition for +20% scrap" } ], "basis": "on_paper" }
+    },
+    {
+      "id": "GF-7", "severity": "medium",
+      "title": "First visit piles frame, four slots, tree tier, mods, hand and the first op map on a new player",
+      "evidence": [ { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 35, "quote": "Spooky J offers two frames (Breaker or Runner); you pick one" }, { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 125, "quote": "Tier 1 is open from the start" } ],
+      "recommendation": "Staged reveal: first visit shows only the frame pick and one tier-1 node; the bench reveals slots when the first scrap buys something; the rig appears after op 1; Mods after op 2. Make the first op a scripted short op (fixed nodes, a safehouse, a free repair) that teaches armour carry, the stop and the Crown, with a hint line from Dao Mandela. First Light itself (retry softening, 'Again. Slower this time.') is well tuned; keep it.",
+      "routes_to": "architect",
+      "details": { "loop_level": "campaign", "beat": "First Light end to the first Crown op", "dimension": "readability", "risk": { "type": "frustration", "player_moment": "Armour doesn't refill, a death ended everything and I did not know either rule." }, "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 }, "knobs": [ { "param": "first-op script", "file": "design/plans/2026-11-16-campaign-spec.md#2,#3", "now": "none", "try": "short fixed op, free repair, rules introduced one per node" } ], "basis": "on_paper" }
+    },
+    {
+      "id": "GF-8", "severity": "medium",
+      "title": "The Chop Shop is three menu screens with camera cuts, not yet a place",
+      "evidence": [ { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 27, "quote": "Each station is one screen; moving between them is a camera cut." } ],
+      "recommendation": "kr0 asked for a garage that is not a menu. Add cheap proofs of place: a test dummy at the bench (shoot with the fitted loadout before leaving, ring and heat live), the mech visibly wearing frame and parts, Crowns and alert shown on the shop's walls, NPC lines that react to the last op's death or Crown. Test dummy first; it also answers 'how does this feel' before a purchase.",
+      "routes_to": "architect",
+      "details": { "loop_level": "campaign", "beat": "Chop Shop between ops", "dimension": "feedback_juice", "risk": { "type": "disengagement", "player_moment": "It is a loadout menu with three tabs." }, "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 }, "knobs": [ { "param": "bench test dummy", "file": "design/plans/2026-11-16-campaign-spec.md#3", "now": "none", "try": "10 s live fire at the bench" } ], "basis": "on_paper" }
+    },
+    {
+      "id": "GF-9", "severity": "medium",
+      "title": "Spec contradicts itself on op length and what a stop is",
+      "evidence": [ { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 13, "quote": "3 to 4 raids and stops, 25 to 35 min" }, { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 58, "quote": "column 3 is a stop you always visit" } ],
+      "recommendation": "Section 5 gives 2 Strikes plus a stop plus the Crown raid (3 raids), shorter than the 25 to 35 min in section 1 (Strikes are 3 waves, so about 4 to 5 min each). Also the stop in column 3 reads as fixed, yet Bazaar and Salvage yard are stops: say whether column 3 is a pick. Recommend column 3 offers a choice of 2 stops (safehouse vs Bazaar or Salvage), which doubles the agency of the stop. Then re-derive income: if ops last about 20 min, the 6-Crown run is about 2 to 3 h, not 4 to 6.",
+      "routes_to": "architect",
+      "details": { "loop_level": "raid", "beat": "op structure", "dimension": "pacing", "risk": { "type": "disengagement", "player_moment": "n/a, spec ambiguity" }, "rubric": { "readable": 1, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 2 }, "knobs": [ { "param": "op length target", "file": "design/plans/2026-11-16-campaign-spec.md#1,#5", "now": "25 to 35 min vs 2 strikes + stop + crown", "try": "pick one; add a third column-3 option" } ], "basis": "on_paper" }
+    },
+    {
+      "id": "GF-10", "severity": "low",
+      "title": "Alert is difficulty, so the order of Crowns and Sweeps cannot be eased by the player",
+      "evidence": [ { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 42, "quote": "alert = 1 + Crowns taken, capped at 5" } ],
+      "recommendation": "The second of Bazaar and Foundry is played at alert 3, the first at 2, and the Stacks at 4, while gear depends on scrap earned at the same alert. Fine if sweeps let the player choose a lower alert (GF-6). Also: in the endgame a lost Crown lowers alert and so eases the game; keep alert at the Crowns' high-water mark.",
+      "routes_to": "architect",
+      "details": { "loop_level": "campaign", "beat": "district order and endgame contested Crowns", "dimension": "escalation", "risk": { "type": "frustration", "player_moment": "I am under-geared for alert 4 and cannot step down." }, "rubric": { "readable": 2, "responsive": 2, "satisfying": 2, "on_theme": 2, "fair": 1 }, "knobs": [ { "param": "alert floor", "file": "design/plans/2026-11-16-campaign-spec.md#4,#12", "now": "1 + Crowns taken", "try": "Sweeps pick alert; endgame alert = high-water mark" } ], "basis": "on_paper" }
+    },
+    {
+      "id": "GF-11", "severity": "low",
+      "title": "Endgame contested Crowns are random and punish a pilot who wanted a break",
+      "evidence": [ { "path": "design/plans/2026-11-16-campaign-spec.md", "line": 150, "quote": "one in three chance, never two at once" } ],
+      "recommendation": "A random obligation with a two-op timer feels like a chore. Show the contest on the city map with its timer, make a lost Crown cheap to retake (Hold raid only, no op), and pay a Hold raid a visible bonus, so it is a sortie the player chooses.",
+      "routes_to": "kr0",
+      "details": { "loop_level": "campaign", "beat": "post-finale", "dimension": "agency", "risk": { "type": "frustration", "player_moment": "I come back to a Crown I had already won." }, "rubric": { "readable": 2, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 1 }, "knobs": [ { "param": "contest chance and timer", "file": "design/plans/2026-11-16-campaign-spec.md#12", "now": "1 in 3, two ops", "try": "visible timer, 3 ops, Hold bonus" } ], "basis": "on_paper" }
+    }
+  ],
+  "not_checked": [
+    "Frame balance numbers (Armour, Speed, Heat rating) and mod values: needs a sweep or play",
+    "Co-op flows (Crown for every pilot present, a map behind the host)",
+    "design/plans/2026-11-16-world-and-depth.md and GDD sections beyond the spec's references",
+    "Any feel claim: nothing is built, so every finding is on_paper"
+  ]
+}

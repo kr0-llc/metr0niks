@@ -30,3 +30,23 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | art-asset-061 | ASSET-061 Hardlight raid report: mockups | fix | ASSET-061-r2-c-destroyed.jpg, ASSET-061-r2-a-simple.jpg | I like concept of the receipt and these simple ones.  | 2026-11-16T01:38:55.011Z |
 | call-a-spatial-grid-for-the-sim-s-separate-pass-mob-p | A spatial grid for the sim's `Separate()` pass (mob performance, 2026-11-13; kr0 marked Later 2026-11-16, folded into `research/2026-11-16-hardlight-code-review.md`) | Later |  | Let's start a Seperate thread where we start addressing technical concerns. Now that hardlight is our main game we need to merge and consolidate the code base and do a thorough review and use best practices for game architecture. I'm marking as later but because the review desk doesn't have a see note option. | 2026-11-16T01:48:09.487Z |
 | q-simple-loadout | Simpler loadout | Change |  | Show me a tree I explore with these | 2026-11-16T01:46:33.206Z |
+| art-asset-052 | ASSET-052 Title diorama: the Krew garage at night as a cutaway stage set | fix |  | The diorama scene shouldn't zoom. Just have characters animated inside it. Otherwise it's good loop. What about the edges of seems empty.  | 2026-11-16T02:56:24.770Z |
+| art-asset-056 | ASSET-056 Hardlight garage, crew stations and Netsight hand: mockups | keep | ASSET-056-r3-a-shelf.jpg, ASSET-056-r3-c-holo-powers.jpg, ASSET-056-r3-plate-b.jpeg |  | 2026-11-16T02:59:27.660Z |
+| art-asset-057 | ASSET-057 Hardlight in-raid HUD: mockups | keep #hardlight #concept-art | ASSET-057-r3-a-reticle-arcs.jpg | Let's keep this one but keep the reticle simple for now. I like the way it works in headlight currently. | 2026-11-16T03:02:43.712Z |
+| art-asset-061 | ASSET-061 Hardlight raid report: mockups | keep | ASSET-061-r3-a-receipt.jpg, ASSET-061-r2-c-destroyed.jpg |  | 2026-11-16T03:03:33.730Z |
+| dec-gdd-d116 | GDD-D116 (2026-11-16) | accept |  |  | 2026-11-16T03:13:42.380Z |
+| dec-gdd-d117 | GDD-D117 (2026-11-16) | accept |  |  | 2026-11-16T03:13:29.559Z |
+| dec-gdd-d118 | GDD-D118 (2026-11-16) | accept |  |  | 2026-11-16T03:13:07.202Z |
+| dec-gdd-d119 | GDD-D119 (2026-11-16) | accept |  |  | 2026-11-16T03:12:25.067Z |
+| dec-gdd-d121 | GDD-D121 (2026-11-16) | accept |  |  | 2026-11-16T03:10:19.772Z |
+| dec-gdd-d122 | GDD-D122 (2026-11-16) | accept |  |  | 2026-11-16T03:09:45.254Z |
+| dec-gdd-d125 | GDD-D125 (2026-11-16) | accept |  |  | 2026-11-16T03:07:51.869Z |
+| dec-gdd-d126 | GDD-D126 (2026-11-16) | change |  | Keep legs slot. Good simplification with mods. Keep the mk upgrades for parts.  | 2026-11-16T03:06:44.199Z |
+| art-asset-048 | ASSET-048 Juggernaut (boss) Tripo part meshes | fix | juggernaut-r10-assembled-5-views.jpg | I like r10 but we can still align the arm better it looks like it is rotated. Improve the gorilla posture and animation. Right now it's in standing mode. It should be able to run like Winston from overwatch and also go into standing mode. the  game. the arm clips into it. make the animation for the shield coming out cooler. make the shield more interesting. the ricochet bullets look weird they should spray back.  | 2026-11-16T03:35:29.110Z |
+| q-city-map | City map and districts | Yes |  |  | 2026-11-16T03:36:55.059Z |
+| q-frames | Frames | Yes |  | players start with breaker. they can unlock the others. frame selection can happen in garage. like risk of rain 2. simplify the loadouts a lot. | 2026-11-16T03:37:56.137Z |
+| text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-1 | 2026-11-06-dao-shop-dialogue · dialogue.dao-shop-dialogue.1 | accept |  |  | 2026-11-16T03:36:06.452Z |
+| text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-10 | 2026-11-06-dao-shop-dialogue · dialogue.dao-shop-dialogue.10 | reject |  |  | 2026-11-16T03:36:22.060Z |
+| text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-3 | 2026-11-06-dao-shop-dialogue · dialogue.dao-shop-dialogue.3 | accept |  |  | 2026-11-16T03:36:10.677Z |
+| text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-5 | 2026-11-06-dao-shop-dialogue · dialogue.dao-shop-dialogue.5 | accept |  |  | 2026-11-16T03:36:13.377Z |
+| text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-6 | 2026-11-06-dao-shop-dialogue · dialogue.dao-shop-dialogue.6 | accept |  |  | 2026-11-16T03:36:18.293Z |

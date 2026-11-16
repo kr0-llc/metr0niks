@@ -7,8 +7,8 @@ grounding:
   - char.dao-mandela
   - char.spooky-j
   - char.dz33
-  - place.chop-shop
-  - place.uplink-crowns
+  - place.garage
+  - place.extraction-point
   - faction.government
   - faction.megacorps
   - enemy.rooftop-sniper
