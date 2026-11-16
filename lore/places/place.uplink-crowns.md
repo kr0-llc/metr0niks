@@ -13,12 +13,12 @@ relations:
   - { rel: related_to, id: place.extraction-point }
 rules: [design/proposals.md#content]
 source: "kr0, 2026-11-02, feedback/human/2026-11-02-poi-trim-concepts-r1.md (name kept, uplinks answer); lore-writer, 2026-11-02, poi-trim-lore"
-updated: 2026-11-13
+updated: 2026-11-16
 ---
 
 ## Facts
 
-- In play a Crown is called an uplink node; see `place.extraction-point` for the raid rules (kr0, 2026-11-13).
+- In play the raided district's Crown is called the **Uplink** (official name, kr0, 2026-11-16; LORE-D7; earlier "uplink node", kr0, 2026-11-13); see `place.extraction-point` for the raid rules.
 - A tall tower ringed with lights and dishes (kr0, 2026-11-02 and 2026-11-13).
 - Name kept by kr0 (2026-11-02), canon 2026-11-06 (LORE-D5). Concept ASSET-027, to redraw much taller.
 - Giant antennae and communications dishes that talk to satellites and transmit (kr0, 2026-11-02).

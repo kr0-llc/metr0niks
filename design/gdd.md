@@ -6,7 +6,7 @@ Metr0niks is the game; Hardlight is its build, no longer a prototype. This docum
 
 ## Overview
 
-Metr0niks is a third-person co-op mech extraction brawler set in a megacity that covers the whole world. You pilot a scrap-built mech through a State district: you drive and shoot in real time, land your heavy weapon on a timing hit, hack the city's grid with Netsight, and tear the district down around the State's security forces. Then you fight your way to the district's uplink node, bring down the Juggernaut that answers the alarm, then hold the ground round the node while the Krew patches in and pulls you out. Scrap you carry out rebuilds your mech for the next, harder district.
+Metr0niks is a third-person co-op mech extraction brawler set in a megacity that covers the whole world. You pilot a scrap-built mech through a State district: you drive and shoot in real time, land your heavy weapon on a timing hit, hack the city's grid with Netsight, and tear the district down around the State's security forces. Then you fight your way to the district's Uplink, bring down the Juggernaut that answers the alarm, then hold the ground round the Uplink while the Krew patches in and pulls you out. Scrap you carry out rebuilds your mech for the next, harder district.
 
 **Pillars**
 
@@ -25,12 +25,12 @@ Metr0niks is a third-person co-op mech extraction brawler set in a megacity that
 
 ## World and story
 
-Metr0niks is the name of the game and of its world: a sprawling city that covers the planet, with very little wilderness left. It is run by **The State** and its open cronies, the **megacorps**. Their security forces (riot drones, police walkers, rooftop snipers) keep the districts orderly; their uplink nodes, lit comms towers on the skyline, tie every district to the State's grid.
+Metr0niks is the name of the game and of its world: a sprawling city that covers the planet, with very little wilderness left. It is run by **The State** and its open cronies, the **megacorps**. Their security forces (riot drones, police walkers, rooftop snipers) keep the districts orderly; their Uplinks, lit comms towers on the skyline, tie every district to the State's grid.
 
 The **Krew** is one of the renegade factions that fight back: like-minded libertarians from the favelas and the underbelly who oppose the State, want people to be free, and scrap mechs together out of what the city throws away. The player pilots one of those mechs.
 
 - **Cast:** Dao Mandela, the fixer who runs the Krew's garage; Dz33, the Krew's hacker and the voice in the pilot's ear, who runs Netsight; Spooky J, the Krew's mechanic; and the player.
-- **What a raid is:** a strike on a State or megacorp district. The Krew tears the district down for scrap, then hacks its uplink node. The State answers with a Juggernaut. Once the Juggernaut falls and the Krew holds the ground round the node, the node goes Krew and the pilots are pulled out.
+- **What a raid is:** a strike on a State or megacorp district. The Krew tears the district down for scrap, then hacks its Uplink. The State answers with a Juggernaut. Once the Juggernaut falls and the Krew holds the ground round the Uplink, the Uplink goes Krew and the pilots are pulled out.
 - **Scrap** is the Krew's only wealth, the **garage** is a chop shop in the underbelly, and **Netsight** is how the Krew turns the State's grid against it.
 
 The [lore bible](../lore/bible.md) is the source of truth for the fiction ([index](../lore/INDEX.md)). This GDD names lore entries by id (`place.the-city`, `faction.government`, `faction.crew`, `faction.megacorps`, `place.extraction-point`, `enemy.juggernaut`) and never retells them.
@@ -67,7 +67,7 @@ These are level 1's counts; they grow with the level (see Levels). Wave 3 always
 
 After wave 4 the raid ends in three steps: **get to the uplink**, **activate it**, then **kill the Juggernaut and hold the zone**.
 
-- **The uplink terminal:** every district has one, on the far side of the podium from the insertion, at least 70% of the district's length away. It is the console at the foot of the district's uplink node.
+- **The uplink terminal:** every district has one, on the far side of the podium from the insertion, at least 70% of the district's length away. It is the console at the foot of the district's Uplink.
 - **Get to Uplink:** wave 4's clear gives the usual wave-cleared sting and report, then the terminal lights a beacon seen from anywhere. The HUD gives its distance with an edge arrow, Netsight shows it and the route, crew comms tell you to go, and a trail of scrap cubes runs along the route. There is no timer. A light trickle keeps the walk honest: nothing for 10 s, then one drone every 12 s, landing 40 to 80 m ahead on the route, at most 2 alive, never growing.
 - **Activate:** any living mech within 4 m of the terminal holds E for 2 s. Letting go or stepping out of reach starts the hold over. On activation wave 5 drops at once and the approach trickle stops:
   - the Juggernaut lands 18 m from the terminal, on the side away from the pilot who activated it and at least 12 m from every mech;
@@ -382,7 +382,7 @@ Security units of the State. They drop in from the sky, wear State red on dark g
 
 ### The Juggernaut, the uplink boss
 
-The State's answer when the Krew hacks an uplink node: a boss walker far bigger than any Krew mech, moving on its knuckles like a gorilla, with a super-arm that turns into a shield and a chest core that is its weak point. It lands by the terminal at the start of wave 5 on every level.
+The State's answer when the Krew hacks an Uplink: a boss walker far bigger than any Krew mech, moving on its knuckles like a gorilla, with a super-arm that turns into a shield and a chest core that is its weak point. It lands by the terminal at the start of wave 5 on every level.
 
 - **Health:** 900 × the level's growth × its ease: 450 on level 1, 810, 1,071, 1,224 and 1,377 on level 5. It takes only 60% of a hit's damage outside its weak-point windows, and light guns do half against its armour. Shoves and knockback don't move it.
 - **Phases:** it changes at two thirds and one third of its health.
@@ -474,7 +474,7 @@ Direction: synthwave and retrowave. Analog-style synth bass, gated reverb drums,
 - **Mix:** warnings (collapse creak, enemy tells, overheat, low armour) always cut through. The ring's grade sounds play on release with no delay. Rapid repeats (minigun, pickups, block hits) vary in pitch and are limited in number. In co-op the partner's sounds are slightly quieter.
 - **Music:** title and garage theme; briefing; a combat loop for the waves; a harder boss layer while the Juggernaut is alive; a breather between waves; the extract sting; the climb-over sting; the victory theme.
 - **Effects:** every mech action (steps, dash, jet, servo, hits, alarms), every weapon and its grade, every enemy's drop-in, tell, attack and death, Netsight (open, gain, cast, Blackout power-down and reboot, Trace sweep, Decoy hum), the city (block hits, chunk breaks, collapse creak and impact), pods, scrap pickups, the uplink (beacon, hold tone and lock-in, charge), and the interface.
-- **Crew comms:** Dz33's short lines on the extraction ("Get to the Upl1nk…", "Hold E. Patch us in.") and a dry cockpit voice for warnings (heat critical, armour critical, pod inbound, pod lost, contract complete), never more than one line every 3 s.
+- **Crew comms:** Dz33's short lines on the extraction ("Get to the Upl1nk…", "Hold E. Patch us in."; "Upl1nk" is the occasional leet styling of the official name Uplink, always with the 1 in crew pink, kr0 2026-11-16) and a dry cockpit voice for warnings (heat critical, armour critical, pod inbound, pod lost, contract complete), never more than one line every 3 s.
 
 ## Content
 

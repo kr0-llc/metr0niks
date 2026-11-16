@@ -12,13 +12,13 @@ relations:
   - { rel: related_to, id: place.uplink-crowns }
   - { rel: related_to, id: enemy.juggernaut }
 rules: [GDD-D101, GDD-D102]
-source: "kr0, 2026-11-12, Review Desk lore-place-extraction-point (accept with change: no podium, uplink node, hack, boss response, Krew control); lore-writer, 2026-11-12, rewrite of the 2026-11-11 proposal (2026-11-11-workstream-i); kr0, 2026-11-13 (the uplink node is the uplink crown; call it uplink node)"
-updated: 2026-11-13
+source: "kr0, 2026-11-12, Review Desk lore-place-extraction-point (accept with change: no podium, uplink node, hack, boss response, Krew control); lore-writer, 2026-11-12, rewrite of the 2026-11-11 proposal (2026-11-11-workstream-i); kr0, 2026-11-13 (the uplink node is the uplink crown; call it uplink node); kr0, 2026-11-16 (Uplink is the official name; Upl1nk as coloured-1 leet styling)"
+updated: 2026-11-16
 ---
 
 ## Facts
 
-- The uplink node is an Uplink Crown (`place.uplink-crowns`): a tall tower with satellite dishes and lights. The name players see is "uplink node"; the fiction is the Crown's (kr0, 2026-11-13).
+- The uplink node is an Uplink Crown (`place.uplink-crowns`): a tall tower with satellite dishes and lights. The official name players see is **"Uplink"** (kr0, 2026-11-16: "Uplink is the official name"; LORE-D7). Some text may style it in leet as "Upl1nk", always with the 1 coloured. The fiction is the Crown's (kr0, 2026-11-13).
 - The Crown is a State (or megacorp) mast used for censorship; the Krew's hack turns it into a pirate broadcast across the metro (kr0, 2026-11-02; place.uplink-crowns).
 - The terminal sits at the foot of the tower (kr0, 2026-11-13, art note). The Krew activates it there; the lit tower above is what the district sees.
 - Canon by kr0, 2026-11-12 (Review Desk: "largely correct", with the change below). Id kept; the earlier "podium", "seal" and "cutter" wording is dropped.
