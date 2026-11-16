@@ -82,7 +82,8 @@ namespace Hardlight.Sim
             else if (TimingRing.Closed(Rules, p.Ring)) firePile(p, Grade.Miss);   // the ring closed on the target without a release
         }
 
-        float[] LanceHeights => new[] { 2.5f * Move.MechScale, 6f * Move.MechScale };
+        readonly float[] lanceHeights = new float[2];   // refilled on every read: no garbage per heavy
+        float[] LanceHeights { get { lanceHeights[0] = 2.5f * Move.MechScale; lanceHeights[1] = 6f * Move.MechScale; return lanceHeights; } }
 
         // ---- Shotgun (Rare, M2): six pellets of 5 in a 0.42 rad cone every 0.55 s, out to about 30 m (sim.js T.shotgun)
         void fireShotgun(Mech p)
@@ -138,7 +139,7 @@ namespace Hardlight.Sim
             if (wall)
             {
                 float st = HlTune.BusterStruct(grade);
-                var done = new HashSet<int>();
+                var done = blastDone; done.Clear();
                 for (int k = 0; k < BlastOffsets.Length; k += 3)
                 {
                     int cx = hx + BlastOffsets[k], cy = hy + BlastOffsets[k + 1], cz = hz + BlastOffsets[k + 2];
