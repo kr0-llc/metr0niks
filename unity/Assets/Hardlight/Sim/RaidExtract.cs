@@ -34,8 +34,6 @@ namespace Hardlight.Sim
         public bool FinalClear;                           // wave 5 is clear (the charge may still be running)
         public int CubesLost;                             // floor cubes left behind at the extract (the report; not hashed, set at the end)
         public int PhaseTick;                             // the tick the current phase began (the timers count whole ticks from the next one)
-        public float ApproachT => Phase == ExtractPhase.Approach ? (Tick - PhaseTick) * FixedClock.Dt : 0;   // seconds since the point lit
-        public float ChargeT => Phase == ExtractPhase.Charge ? (Tick - PhaseTick) * FixedClock.Dt : 0;       // seconds since the charge started
         float chargeTickT;
         static int Ticks(float s) => Math.Max(1, (int)Math.Round(s * FixedClock.Hz));
         int trickleStep, lastInside = -1;
