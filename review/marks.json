@@ -2768,7 +2768,8 @@
       "submission": "sub-20261116031348-610",
       "rev": "83e53d8d",
       "at": "2026-11-16T03:07:51.869Z",
-      "done": false
+      "done": true,
+      "done_note": "Row set Accepted (kr0, 2026-11-16)."
     },
     "dec-gdd-d126": {
       "mark": "change",
@@ -2777,7 +2778,8 @@
       "submission": "sub-20261116031348-610",
       "rev": "e065836e",
       "at": "2026-11-16T03:06:44.199Z",
-      "done": false
+      "done": true,
+      "done_note": "Row revised and Accepted as changed: legs slot kept, Mk upgrades kept, mods on top; campaign spec sections 7-8 and ASSET-064 r2 updated."
     }
   }
 }
