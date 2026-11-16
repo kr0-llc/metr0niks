@@ -146,14 +146,23 @@ namespace Hardlight.Tests
         public void BannerHoldsStillInTheMiddle()
         {
             Assert.AreEqual(1f, HudMotion.BannerScale(0.5f, false), 1e-4f);
-            Assert.AreEqual(0f, HudMotion.BannerSlide(0.5f, BossBanner.Seconds, false));
+            Assert.AreEqual(0f, HudMotion.BannerSlide(0.5f, false));
         }
 
         [Test]
-        public void BannerIsOffTheCrosshairByItsEnd()
+        public void BannerIsOffTheCrosshairByOneSecond()
         {
-            float slide = HudMotion.BannerSlide(BossBanner.Seconds, BossBanner.Seconds, false);
-            Assert.GreaterOrEqual(slide - 2700f * 0.5f, 0f, "the 2700 px band's left edge is right of the screen centre at 1.5 s");
+            Assert.LessOrEqual(HudMotion.BannerGone, 1f);
+            float slide = HudMotion.BannerSlide(HudMotion.BannerGone, false);
+            Assert.GreaterOrEqual(slide - 2700f * 0.5f, 0f, "the 2700 px band's left edge is right of the screen centre");
+        }
+
+        [Test]
+        public void ReducedBannerFadesOutByTheSameMoment()
+        {
+            Assert.AreEqual(1f, HudMotion.BannerAlphaCap(HudMotion.BannerHold, true));
+            Assert.AreEqual(0f, HudMotion.BannerAlphaCap(HudMotion.BannerGone, true));
+            Assert.AreEqual(1f, HudMotion.BannerAlphaCap(HudMotion.BannerGone, false), "full effects slide it out instead");
         }
 
         [Test]
@@ -162,9 +171,20 @@ namespace Hardlight.Tests
             foreach (float t in Times)
             {
                 Assert.AreEqual(1f, HudMotion.BannerScale(t, true));
-                Assert.AreEqual(0f, HudMotion.BannerSlide(t, BossBanner.Seconds, true));
+                Assert.AreEqual(0f, HudMotion.BannerSlide(t, true));
                 Assert.AreEqual(1f, HudMotion.StripScale(t, true));
                 Assert.AreEqual(1f, HudMotion.TickScale(t, true));
+            }
+        }
+
+        [Test]
+        public void NoHudMotionScalesPastTheCap()
+        {
+            foreach (float t in Times)
+            {
+                Assert.LessOrEqual(HudMotion.BannerScale(t, false), UiMotion.MaxScale);
+                Assert.LessOrEqual(HudMotion.StripScale(t, false), UiMotion.MaxScale);
+                Assert.LessOrEqual(HudMotion.TickScale(t, false), UiMotion.MaxScale);
             }
         }
 
@@ -186,14 +206,21 @@ namespace Hardlight.Tests
         [Test]
         public void BeatIgnoresTheNumbers()
         {
-            Assert.AreEqual(HudMotion.BeatOf("HOLD THE ZONE · 40%"), HudMotion.BeatOf("HOLD THE ZONE · 41%"));
+            Assert.IsTrue(HudMotion.SameBeat("HOLD THE ZONE · 40%", "HOLD THE ZONE · 100%"));
         }
 
         [Test]
         public void BeatTellsTwoBeatsApart()
         {
-            Assert.AreNotEqual(HudMotion.BeatOf("HOLD THE ZONE · 99%"), HudMotion.BeatOf("UPLINK READY"));
-            Assert.IsNull(HudMotion.BeatOf(null));
+            Assert.IsFalse(HudMotion.SameBeat("HOLD THE ZONE · 99%", "UPLINK READY"));
+            Assert.IsFalse(HudMotion.SameBeat("HOLD THE ZONE", "HOLD THE ZONE · 5%"), "a longer line is another beat");
+        }
+
+        [Test]
+        public void NoStripIsItsOwnBeat()
+        {
+            Assert.IsTrue(HudMotion.SameBeat(null, null));
+            Assert.IsFalse(HudMotion.SameBeat(null, "GET TO THE UPLINK"));
         }
 
         [Test]
@@ -238,7 +265,7 @@ namespace Hardlight.Tests
         public void CountTickRisesAndIsRateLimited()
         {
             Assert.Less(UiCues.CountTick(0f).Pitch, UiCues.CountTick(1f).Pitch);
-            Assert.GreaterOrEqual(UiCues.CountTick(0.5f).Gap, 0.05f);
+            Assert.GreaterOrEqual(UiCues.CountTick(0.5f).Gap, 0.1f, "about 30 chimes over the count, not 50");
         }
 
         [Test]
@@ -291,7 +318,8 @@ namespace Hardlight.Tests
         public void HlAudioMasterIsTheBaseWithNoGame()
         {
             var go = new GameObject("audio test");
-            try { var a = go.AddComponent<HlAudio>(); a.Master = 0.6f; Assert.AreEqual(0.6f * HlGame.EffectsVolume, a.Master, 1e-5f); }
+            Assume.That(HlGame.Instance == null, "EditMode: no game, so the effects volume is 1");
+            try { var a = go.AddComponent<HlAudio>(); a.Master = 0.6f; Assert.AreEqual(0.6f, a.Master, 1e-5f); }
             finally { Object.DestroyImmediate(go); }
         }
 
@@ -300,6 +328,27 @@ namespace Hardlight.Tests
         {
             Assert.IsTrue(PodWatch.EdgeArrow(new Vector3(-400, 1500, 30), 1920, 1080, 190, out var pos, out _));
             Assert.LessOrEqual(pos.y, 1080f - 438f - 30f, "the stack ends at y 438 (Comms); the arrow keeps half its size clear");
+        }
+
+        [Test]
+        public void PodArrowOnTopEdgeSitsBelowThePartnerCard()
+        {
+            Assert.IsTrue(PodWatch.EdgeArrow(new Vector3(300, 2000, 30), 1920, 1080, 190, out var pos, out _));
+            Assert.Greater(pos.x, Hardlight.Runtime.Ui.PartnerCard.At.x, "the arrow lands under the co-op card's span");
+            float cardFoot = -Hardlight.Runtime.Ui.PartnerCard.At.y + Hardlight.Runtime.Ui.PartnerCard.Size.y;
+            Assert.LessOrEqual(pos.y, 1080f - cardFoot - 30f, "half an arrow clear of the card's foot");
+        }
+
+        [Test]
+        public void UiSoundTakesAFreeVoiceFirst()
+        {
+            Assert.AreEqual(2, UiSfx.Pick(new[] { true, true, false, true }, new[] { 1f, 2f, 3f, 0.5f }));
+        }
+
+        [Test]
+        public void UiSoundStealsTheOldestVoice()
+        {
+            Assert.AreEqual(3, UiSfx.Pick(new[] { true, true, true, true }, new[] { 1f, 2f, 3f, 0.5f }));
         }
 
         [Test]

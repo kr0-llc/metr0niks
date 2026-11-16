@@ -431,7 +431,7 @@ namespace Hardlight.Runtime.Feel
         public static Cue Sticker => new Cue { Sound = Sfx.UiClick, Volume = 0.6f, Pitch = 0.85f };          // each sticker slapped on
         public static Cue InkWipe => new Cue { Sound = Sfx.Whoosh, Volume = 0.45f, Pitch = 0.8f };           // the wipe into the street
         /// The bank count: the scrap chime rising with the count (0..1), at most one per Gap.
-        public static Cue CountTick(float progress) => new Cue { Sound = Sfx.Scrap, Volume = 0.22f, Pitch = 0.9f + 0.4f * Clamp01(progress), Gap = 0.07f };
+        public static Cue CountTick(float progress) => new Cue { Sound = Sfx.Scrap, Volume = 0.22f, Pitch = 0.9f + 0.4f * Clamp01(progress), Gap = 0.11f };   // ~30 chimes over the 3.5 s count, not 50 (review fun risk)
         public static Cue CountDone => new Cue { Sound = Sfx.Combo, Volume = 0.5f, Pitch = 1f };
         /// The contract stamp landing: a thud, then a confirm for DONE or a refusal for FAILED (After, 80 ms later).
         public static Cue Stamp(bool done) => new Cue { Sound = Sfx.Land, Volume = 0.8f, Pitch = done ? 1.05f : 0.85f };

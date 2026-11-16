@@ -96,6 +96,8 @@ namespace Hardlight.Runtime.Feel
     public sealed class UiFeel : MonoBehaviour
     {
         public static UiFeel Instance { get; private set; }
+        /// The ink wipe's canvas: over the splash (35), pause (40) and settings (45), under the co-op NetOverlay (90) (review S5).
+        public const int WipeOrder = 89;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -113,7 +115,15 @@ namespace Hardlight.Runtime.Feel
         Canvas wipeCanvas; RectTransform wipeBand; Image wipeImg; float wipeT = -1f;
         // report
         CanvasGroup stampGroup; RectTransform stampPanel; Vector2 stampPanelAt; Text bankText; float reportT = -1f, countPopT = -1f, lastCount = -9f;
-        int lastShown; bool counted, countDone;
+        int lastShown; bool counted, countDone, stampDone;
+
+        // DONE or FAILED from the snapshot the report stamps from (its own fallback too), never from its text (review S3)
+        static bool StampDone(HlGame g)
+        {
+            var snap = g.LastReport;
+            if (snap == null) { var run = HlRunner.Instance; if (run != null && run.Raid != null) snap = ReportScreen.Snapshot(run.Raid, g.LocalSlot); }
+            return snap != null && snap.ContractDone;
+        }
         // pause
         CanvasGroup pauseGroup; Vector2 pauseAt; bool pauseWas; float pauseT = -1f;
         // buttons and the effects slider
@@ -150,7 +160,7 @@ namespace Hardlight.Runtime.Feel
         void BuildWipe()
         {
             if (wipeCanvas != null) return;
-            wipeCanvas = HlUi.Canvas("HlInkWipe", 90); wipeCanvas.transform.SetParent(transform, false);
+            wipeCanvas = HlUi.Canvas("HlInkWipe", WipeOrder); wipeCanvas.transform.SetParent(transform, false);
             Destroy(wipeCanvas.GetComponent<GraphicRaycaster>());
             var go = new GameObject("Ink", typeof(RectTransform), typeof(Image));
             go.transform.SetParent(wipeCanvas.transform, false);
@@ -171,7 +181,7 @@ namespace Hardlight.Runtime.Feel
             {
                 if (ph == Phase.Splash) { splashT = 0f; UiSfx.Play(UiCues.SplashIn); }
                 if (was == Phase.Splash && ph == Phase.Raid) { wipeT = 0f; UiSfx.Play(UiCues.InkWipe); }
-                if (ph == Phase.Report) { reportT = 0f; counted = countDone = false; countPopT = -1f; lastShown = g.Report != null ? g.Report.ShownBank : 0; }
+                if (ph == Phase.Report) { stampDone = StampDone(g); reportT = 0f; counted = countDone = false; countPopT = -1f; lastShown = g.Report != null ? g.Report.ShownBank : 0; }
                 was = ph;
             }
             if (ph == Phase.Splash) TickSplash(dt, reduced);
@@ -231,7 +241,7 @@ namespace Hardlight.Runtime.Feel
                 r.StampBox.localScale = Vector3.one * (st < 0f ? 1f : UiMotion.Slam(st, UiMotion.StampFrom, UiMotion.StampSlam, reduced));
                 if (stampGroup != null) stampGroup.alpha = UiMotion.Appear(st, reduced);
                 float land = UiMotion.StampAt + (reduced ? 0f : UiMotion.StampSlam);
-                bool done = r.Stamp != null && !r.Stamp.text.StartsWith("FAILED", System.StringComparison.Ordinal);
+                bool done = stampDone;
                 if (UiMotion.Crossed(prev, t, land)) UiSfx.Play(UiCues.Stamp(done));
                 if (UiMotion.Crossed(prev, t, land + UiMotion.StampAfter)) UiSfx.Play(UiCues.StampAfter(done));
                 if (stampPanel != null) stampPanel.anchoredPosition = stampPanelAt + new Vector2(UiMotion.Shake(t - land, reduced), 0f);

@@ -8,12 +8,13 @@ namespace Hardlight.Runtime.Feel
     // Reduced effects (FeelSettings.Reduced): no slam, no slide, no pop, no pulse; the HUD's own fades and the sounds stay.
     public static class HudMotion
     {
-        // the JUGGERNAUT banner: slams down in BannerSlam, holds (the three-frame hold is the first frames at 1), slides out over the
-        // last BannerOut of BossBanner.Seconds, so it is off the crosshair by then
-        public const float BannerFrom = 1.5f, BannerSlam = 0.1f, BannerOut = 0.25f, BannerSlideX = 2400f;
+        // the JUGGERNAUT banner: slams down in BannerSlam, holds (the three-frame hold is the first frames at 1) to BannerHold, then slides
+        // out right over BannerOut, so the crosshair is clear by BannerGone (1 s, inside HlHud's 1.5 s; review round 1 fun risk)
+        public const float BannerFrom = 1.5f, BannerSlam = 0.1f, BannerHold = 0.75f, BannerOut = 0.25f, BannerSlideX = 2400f;
+        public const float BannerGone = BannerHold + BannerOut;
         // an Uplink beat change pops its strip; a Bandwidth tick lighting pulses
         public const float StripFrom = 1.08f, StripPop = 0.1f;
-        public const float TickPeak = 2.2f, TickPulse = 0.25f;
+        public const float TickPeak = 1.6f, TickPulse = 0.25f;   // under UiMotion.MaxScale (review M1)
 
         static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
 
@@ -25,13 +26,17 @@ namespace Hardlight.Runtime.Feel
             return BannerFrom + (1f - BannerFrom) * k * k;
         }
 
-        /// The banner's slide to the right (px) at t: 0 until the last BannerOut of its time, then accelerating out. Reduced: 0.
-        public static float BannerSlide(float t, float seconds, bool reduced)
+        /// The banner's slide to the right (px) at t: 0 until BannerHold, then accelerating out over BannerOut. Reduced: 0.
+        public static float BannerSlide(float t, bool reduced)
         {
             if (reduced) return 0f;
-            float k = Clamp01((t - (seconds - BannerOut)) / BannerOut);
+            float k = Clamp01((t - BannerHold) / BannerOut);
             return BannerSlideX * k * k;
         }
+
+        /// The most the banner may show at t (multiplies HlHud's alpha): 1 to BannerHold; reduced effects fade it out by BannerGone instead of
+        /// sliding, so the crosshair is clear at the same moment either way.
+        public static float BannerAlphaCap(float t, bool reduced) => !reduced ? 1f : 1f - Clamp01((t - BannerHold) / BannerOut);
 
         /// The strip's pop at t seconds after a beat change. Reduced: 1.
         public static float StripScale(float t, bool reduced)
@@ -48,13 +53,20 @@ namespace Hardlight.Runtime.Feel
             return 1f + (TickPeak - 1f) * Mathf.Sin(t / TickPulse * Mathf.PI);
         }
 
-        /// The beat a strip line says, without its numbers: "HOLD THE ZONE · 40%" and "· 41%" are one beat, so the count never ticks.
-        public static string BeatOf(string strip)
+        /// True when two strip lines say the same beat, ignoring the numbers: "HOLD THE ZONE · 40%" and "· 41%" are one beat, so the count
+        /// never ticks. Walks both strings, skipping digits; allocates nothing (review S1). Null is its own beat (no strip).
+        public static bool SameBeat(string a, string b)
         {
-            if (string.IsNullOrEmpty(strip)) return null;
-            var sb = new System.Text.StringBuilder(strip.Length);
-            foreach (char c in strip) if (!char.IsDigit(c)) sb.Append(c);
-            return sb.ToString();
+            if (a == null || b == null) return a == null && b == null;
+            int i = 0, j = 0;
+            while (true)
+            {
+                while (i < a.Length && char.IsDigit(a[i])) i++;
+                while (j < b.Length && char.IsDigit(b[j])) j++;
+                if (i == a.Length || j == b.Length) return i == a.Length && j == b.Length;
+                if (a[i] != b[j]) return false;
+                i++; j++;
+            }
         }
     }
 
@@ -74,15 +86,15 @@ namespace Hardlight.Runtime.Feel
         }
     }
 
-    // The raid HUD's feel layer: the JUGGERNAUT banner's slam, hold and slide-out (HlHud.BannerRoot, BannerCount), the Uplink strip's pop and
+    // Idle outside a Hardlight game (no HlGame: a lab scene with a bare HlRunner gets no HUD juice). The raid HUD's feel layer: the JUGGERNAUT banner's slam, hold and slide-out (HlHud.BannerRoot, BannerCount), the Uplink strip's pop and
     // soft tick on a beat change (HlHud.StripText), the Bandwidth tick's pulse and chime when it lights (HlHud.TickLit). Runs after
     // HlRunner.Update has ticked the HUD (LateUpdate), so it rides on the HUD's own values. Reads only; never writes game state.
     public sealed class HudFeel : MonoBehaviour
     {
         HlRunner run; HlHud hud; Raid raid; float findT;
-        RectTransform banner, extract; readonly RectTransform[] tick = new RectTransform[Loadout.HandSize];
+        RectTransform banner, extract; CanvasGroup bannerGroup; readonly RectTransform[] tick = new RectTransform[Loadout.HandSize];
         Vector2 bannerAt; int bannerSeen; float bannerT = -1f; bool bannerMoved;
-        string beat, stripSeen; bool beatKnown; float stripT = -1f, lastBeat = -9f, lastChime = -9f;
+        string beat; bool beatKnown; float stripT = -1f, lastBeat = -9f, lastChime = -9f;
         readonly TickWatch watch = new TickWatch(Loadout.HandSize); readonly float[] tickT = { -1f, -1f, -1f };
 
         static RectTransform Find(Transform root, string name)
@@ -95,13 +107,14 @@ namespace Hardlight.Runtime.Feel
         void Bind(HlRunner r)
         {
             run = r; hud = r.Hud; raid = null;
-            banner = hud.BannerRoot; bannerAt = banner.anchoredPosition; bannerSeen = hud.BannerCount; bannerT = -1f; bannerMoved = false;
+            banner = hud.BannerRoot; bannerGroup = banner.GetComponent<CanvasGroup>(); bannerAt = banner.anchoredPosition; bannerSeen = hud.BannerCount; bannerT = -1f; bannerMoved = false;
             extract = Find(hud.transform, "Extract");
             for (int i = 0; i < tick.Length; i++) tick[i] = Find(hud.transform, "tick" + (i + 1));
         }
 
         void LateUpdate()
         {
+            if (HlGame.Instance == null) { if (hud != null) ResetMotion(); run = null; hud = null; return; }   // review S7
             if (run == null || hud == null)
             {
                 run = null; hud = null;
@@ -110,13 +123,21 @@ namespace Hardlight.Runtime.Feel
                 var r = HlRunner.Instance; if (r == null || r.Hud == null) return;
                 Bind(r);
             }
-            if (!ReferenceEquals(run.Raid, raid)) { raid = run.Raid; watch.Reset(); beatKnown = false; stripSeen = null; stripT = -1f; for (int i = 0; i < tickT.Length; i++) tickT[i] = -1f; }
+            if (!ReferenceEquals(run.Raid, raid)) { raid = run.Raid; watch.Reset(); beatKnown = false; ResetMotion(); }
             if (raid == null) return;
             float dt = Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
             bool reduced = FeelSettings.Reduced;
             TickBanner(dt, reduced);
             TickStrip(dt, reduced);
             TickBandwidth(dt, reduced);
+        }
+
+        // a restart, a new level or the raid ending mid-pulse never leaves a notch or the banner enlarged (review M2)
+        void ResetMotion()
+        {
+            stripT = -1f;
+            for (int i = 0; i < tickT.Length; i++) { tickT[i] = -1f; if (tick[i] != null) tick[i].localScale = Vector3.one; }
+            if (bannerMoved && banner != null) { banner.anchoredPosition = bannerAt; banner.localScale = Vector3.one; bannerMoved = false; }
         }
 
         // the banner: HlHud starts it (BannerCount), shows it and sets its alpha and a scale of 1; the slam and the slide ride on that
@@ -132,7 +153,8 @@ namespace Hardlight.Runtime.Feel
             }
             bannerT += dt;
             banner.localScale = Vector3.one * HudMotion.BannerScale(bannerT, reduced);
-            banner.anchoredPosition = bannerAt + new Vector2(HudMotion.BannerSlide(bannerT, BossBanner.Seconds, reduced), 0f);
+            banner.anchoredPosition = bannerAt + new Vector2(HudMotion.BannerSlide(bannerT, reduced), 0f);
+            if (bannerGroup != null) bannerGroup.alpha *= HudMotion.BannerAlphaCap(bannerT, reduced);   // HlHud writes its alpha each frame; this only lowers it
             bannerMoved = true;
         }
 
@@ -141,7 +163,8 @@ namespace Hardlight.Runtime.Feel
         {
             if (!hud.StreetShown) return;
             string text = hud.StripText;
-            if (!ReferenceEquals(text, stripSeen)) { stripSeen = text; string now = HudMotion.BeatOf(text); if (now != beat) Beat(now); }   // the HUD builds its strings only on a change: no garbage per frame
+            if (!ReferenceEquals(text, beat) && !HudMotion.SameBeat(text, beat)) Beat(text);
+            else { beat = text; beatKnown = true; }   // same beat, new number: remember the text, no tick
             if (stripT < 0f || extract == null) return;
             stripT += dt;
             float s = HudMotion.StripScale(stripT, reduced);
@@ -151,7 +174,6 @@ namespace Hardlight.Runtime.Feel
 
         void Beat(string now)
         {
-
             bool fire = beatKnown && now != null;
             beat = now; beatKnown = true;
             if (!fire) return;
