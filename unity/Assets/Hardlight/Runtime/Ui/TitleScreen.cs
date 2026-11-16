@@ -34,6 +34,7 @@ namespace Hardlight.Runtime.Ui
         {
             var top = HlUi.Node(transform, "Title");
             Backdrop.Attach(top);
+            Backdrop.Set(TitleBackdrop.Mode.Loop, null, SavedClip);   // the garage loop by default; the rooftop one is the switch (hl.titleLoop = 1)
             // everything but the question sits under one CanvasGroup, switched off while Settings or the question is up, so Tab and the
             // arrows never reach a button behind a modal
             var root = HlUi.Node(top, "Main"); main = root.gameObject.AddComponent<CanvasGroup>();
@@ -81,10 +82,16 @@ namespace Hardlight.Runtime.Ui
             return t.gameObject;
         }
 
+        /// Which loop the title plays (UI S4, open question 7: the garage by default, the rooftop as the switch).
+        public const string LoopKey = "hl.titleLoop";
+        public static TitleBackdrop.Clip SavedClip => PlayerPrefs.GetInt(LoopKey, 0) == 1 ? TitleBackdrop.Clip.Rooftop : TitleBackdrop.Clip.Garage;
+
         public void Show(bool on)
         {
+            bool was = gameObject.activeSelf;
             gameObject.SetActive(on);
-            if (!on) { if (Ask != null) Ask.Show(false); return; }
+            if (!on) { if (Ask != null) Ask.Show(false); Backdrop.End(); return; }   // the loop stops and its RenderTexture is released
+            if (!was || (!Backdrop.Playing && !Backdrop.Preparing && Backdrop.FallbackReason == null)) Backdrop.Begin();
             var s = game.Campaign?.Save;
             HlUi.SetText(cont, PrimaryLabel(s != null ? s.Level : 0));
             newWord.gameObject.SetActive(s != null); newDot.SetActive(s != null);   // with no campaign the pink button is NEW CLIMB
@@ -105,7 +112,8 @@ namespace Hardlight.Runtime.Ui
             pending = go; HlUi.SetText(copy, "COPY SAVE CODE"); Ask.Show(true);
         }
 
-        void Update() => SyncInteractable();
+        void Update() { SyncInteractable(); Backdrop.Tick(Time.unscaledDeltaTime); }
+        void OnDestroy() => Backdrop.End();
         public void SyncInteractable() { if (main != null) main.interactable = !(game.SettingsOpen || Confirming); }
         public bool MainInteractable => main != null && main.interactable;
 

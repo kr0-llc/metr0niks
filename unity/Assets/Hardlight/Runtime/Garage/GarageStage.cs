@@ -14,6 +14,10 @@ namespace Hardlight.Runtime.Garage
         public static readonly Vector3 CamPos = new Vector3(4.9f, 6.0f, -10.4f), CamLook = new Vector3(0f, 3.7f, 0.5f);
         public const float CamYawShift = 19f;     // turns the view so the mech sits left of centre, clear of the panel
         public const float CamFov = 52f;
+        // UI S4 (kr0's 11-16 canon garage-bay-v1, "a view from the front of it, like we transition to it from the title"): the bay straight on,
+        // the mech left of centre, the floor line at the top of the PARTS shelf; the old three-quarter pose above stays for the tests and tools
+        public static readonly Vector3 FrontPos = new Vector3(3.4f, 5.5f, -17.5f), FrontLook = new Vector3(3.4f, 4.0f, 0f);
+        public const float FrontFov = 46f;
 
         Transform r;
         System.Random rng;

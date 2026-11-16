@@ -124,7 +124,11 @@ namespace Hardlight.Runtime.Ui
     public sealed class CommsCard
     {
         public const float Width = 640f, Height = 76f;
-        public static readonly Vector2 At = new Vector2(40f, -362f);      // top left, under the vitals panel (to -236) and the active-effects chips (EffectChips, to -356); ends at -438, so the top-left stack stays above y 440 (UI build S2: the condition is a tag in the vitals, the partner card is right of them)
+        /// The lowest the card goes (UI S4): top left under the cast list (to -376), the condition tag (to -414) and both active-effects chips
+        /// (EffectChips, to -526); the keep-outs (PodWatch) use it. The card rides up under what is shown (TopFor).
+        public static readonly Vector2 At = new Vector2(40f, -530f);
+        /// The card's top for the effect chips that are up (UI S4: with one effect the top-left stack ends above y 560).
+        public static float TopFor(int effects) => effects <= 0 ? -420f : effects == 1 ? -476f : At.y;
         readonly RectTransform root; readonly Text text; readonly Image cursor;
         readonly TipCardState state = new TipCardState();
         public readonly CommsQueue Queue = new CommsQueue();

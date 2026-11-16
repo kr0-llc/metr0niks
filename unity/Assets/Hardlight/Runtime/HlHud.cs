@@ -20,30 +20,40 @@ namespace Hardlight.Runtime
         Font letter, shout;
         Sprite panel, border, ring, ringPlain, cross, fill;
         Image armor, heat, atb, timing, crossRing;
-        Text armorLabel, heatLabel, atbLabel, grade, comboX, wave, scrap, toast, endTitle, endBody, bwLabel, pilotTag;
+        Text armorLabel, heatLabel, atbLabel, grade, comboX, wave, scrap, toast, endTitle, endBody, bwLabel, pilotTag, armorNum, heatNum, bwNum, bossBeat;
         public Font Letter => letter; public Font Shout => shout;      // the Netsight map layer draws with the HUD's fonts
         // the Bandwidth bar's ticks: one per open hand slot at the power's cost (Mk and Uplink antenna in), its cast key under it; lit when the meter covers it
         readonly RectTransform[] bwTick = new RectTransform[Loadout.HandSize]; readonly Image[] bwTickImg = new Image[Loadout.HandSize]; readonly Text[] bwTickLabel = new Text[Loadout.HandSize];
         readonly int[] shownPower = new int[Loadout.HandSize];   // hand id x 8 + level + 1000 of what each tick marks (0: a closed slot)
         readonly bool?[] shownLit = new bool?[Loadout.HandSize];
         public static readonly Color CardIdle = new Color(0.62f, 0.6f, 0.56f);
-        public const float HudBottom = 240f, HudTopLeftW = 540f, HudTopLeftH = 440f;   // px at 1080 p: the tip card's floor, and the top-left stack (vitals, effects, comms)
-        // The vitals panel (UI build S2): top left, at most 200 px high at 1080 p. Rows from the panel's top: the header (the pilot tag in co-op and
-        // the condition tag, LoopHud's), ARMOUR, HEAT, the slim HEAVY line, BANDWIDTH with its ticks and their keys under it. The key caps sit on the
-        // panel's right edge (CapX): R Trace by armour, Q shoulder by heat, TAB by Bandwidth.
-        public const float VitalsX = 40f, VitalsTop = 36f, VitalsW = 490f, VitalsH = 200f;
-        public const float BarX = 16f, BarW = 330f, BarH = 32f, CapX = 362f;
-        public const float RowHeader = -6f, RowArmour = -42f, RowHeat = -80f, RowHeavy = -116f, RowBw = -140f;
-        public const float ScrapY = 250f;                         // the scrap panel's foot, px from the bottom: out of the bottom 20% at 16:9 and 16:10
+        public const float HudBottom = 240f, HudTopLeftW = 540f, HudTopLeftH = 560f;   // px at 1080 p: the tip card's floor, and the top-left stack (bars, cast list, condition, effects, comms)
+        // The vitals (UI S4, kr0's 11-16 canon hud-v1): no panel. Three outlined bars top left, each with its word on the left and its number on the
+        // right: ARMOUR (pink), HEAT (orange, LOCKED n s), the slim unlabelled heavy line under heat, BANDWIDTH (cyan, ten segments) with a ▼
+        // marker over it at each open slot's cost, labelled with the slot's key; the TAB cap at the end of the Bandwidth number. Rows are top edges
+        // from the block's top. Under it the cast list (CastTop): [1] [2] [3] powers with their cost, [R] TRACE, [Q] the shoulder.
+        public const float VitalsX = 40f, VitalsTop = 30f, VitalsW = 490f, VitalsH = 150f;
+        public const float WordW = 146f, BarX = 150f, BarW = 210f, BarH = 30f, NumX = 368f, NumW = 54f, CapX = 424f;
+        public const float RowArmour = -4f, RowHeat = -42f, RowHeavy = -78f, RowBw = -112f, RowHeader = RowArmour;
+        public const int Segments = 10;
+        public const float CastTop = -196f, CastStep = 37f, CastH = 32f, CastW = 300f, ConditionTop = -386f;   // canvas units from the top: the cast list, then the condition tag (LoopHud)
+        public const float ScrapTop = 290f, ScrapW = 240f, ScrapH = 70f;   // the scrap count top right (a gear and the number), under the combo
+        public const float ScrapY = 1080f - ScrapTop - ScrapH;   // its foot from the bottom at 1080 p
         public const float ExtractTop = 222f, ExtractW = 820f, ExtractH = 104f;   // the Uplink strip (beat and sub line in one card) top centre
-        public const float BossTrackW = 540f, BossTrackX = 118f;  // the boss bar's track, right of the JUGGERNAUT label
-        public const float TickH = 10f, TickY = BarH * 0.5f + 2f;   // a Bandwidth tick: a short notch over the bar's top rim (its foot 3 px into the ink edge), never through the word
+        public const float BossTrackW = 700f, BossTrackX = 0f, BossTrackY = 4f;  // the boss bar's track under JUGGERNAUT, centred in the bar (y from its middle)
+        public const int BeatSize = 30;                          // the boss beat under the bar (UI S4), the shout font
+        public const float TickH = 12f, TickY = BarH * 0.5f + 10f;   // a Bandwidth marker: a ▼ over the bar's top rim, its point 4 px above the rim
         public const float WordH = 24f;                              // the bar word's glyph height (24 px letter) centred in the bar
         public static readonly Color Hazard = PInk.Hex("ffc229");                   // WEAK POINT! (canon uplink-boss-banner-v1)
         public static readonly Color SubCyan = PInk.Hex("1aa8c8");                  // the strip's sub line: crew cyan, dark enough for cream paper
         Image bw;
         RectTransform bossRoot; Image bossFill, bossTrack, bossResist; Text bossResistLabel; Text bossWeak; readonly Image[] bossPip = new Image[3]; float bossShown = -1; int bossPhaseShown = -1;   // the boss bar (QA UX-2)
         RectTransform abilRoot, pingRoot; Image pingCard, abilCard, tabCard; Image abilFill, pingFill; Text abilName, pingWord, tabKey;
+        // the cast list (UI S4): rows 0..2 the hand slots, 3 Trace (R), 4 the shoulder (Q); a hidden row leaves no gap
+        public const int CastRows = 5;
+        readonly RectTransform[] castRow = new RectTransform[CastRows]; readonly Text[] castKey = new Text[CastRows], castWord = new Text[CastRows];
+        readonly Image[] castCap = new Image[CastRows], castFill = new Image[CastRows]; readonly CanvasGroup[] castGroup = new CanvasGroup[CastRows];
+        readonly int[] castShown = new int[CastRows]; readonly bool[] castOn = new bool[CastRows]; int castLayout = -1;
         Vector2 tabAt;
         RectTransform crosshair, comboRoot, titleRoot, endRoot, combatRoot, arrowsRoot;
         RectTransform p1Root, scrapRoot, hintRoot;      // the street HUD pieces the Netsight map hides (QA UX-2); hintRoot is the TAB cap
@@ -93,6 +103,7 @@ namespace Hardlight.Runtime
         readonly List<Image> arrows = new List<Image>();
         float gradeT, toastT, comboPop;
         float bwPulse, prevBw = -1, chipShake, refuseFlash;
+        RectTransform commsRt; int shownEffects = -1, shownArmour = -1, shownHeat = -1;
         int shownCombo = -1, shownScrap = -1, shownBw = -1; long shownWave = long.MinValue; bool? shownCoop; string shownAbil;
         public Action OnRestart, OnStart;
         public Ui.PartnerCard Partner;                    // net play: the partner's card, arrow and brace tag
@@ -109,6 +120,20 @@ namespace Hardlight.Runtime
         public float? TickX(int i) => bwTick[i].gameObject.activeSelf ? bwTick[i].anchoredPosition.x : (float?)null;
         public bool TickLit(int i) => bwTick[i].gameObject.activeSelf && shownLit[i] == true;
         public string TickKey(int i) => bwTickLabel[i].text;
+        /// Tests: the cast list as drawn, top to bottom (the key, the words, dim under its cost).
+        public List<(string key, string words, bool dim)> CastList()
+        {
+            var l = new List<(string, string, bool)>(); var order = new List<int>();
+            for (int i = 0; i < CastRows; i++) if (castRow[i].gameObject.activeSelf) order.Add(i);
+            order.Sort((a, b) => castRow[b].anchoredPosition.y.CompareTo(castRow[a].anchoredPosition.y));
+            foreach (int i in order) l.Add((castKey[i].text, castWord[i].text, castGroup[i].alpha < 0.99f));
+            return l;
+        }
+        public RectTransform CastRow(int i) => castRow[i];
+        public string BossBeatText => bossBeat.gameObject.activeInHierarchy ? bossBeat.text : null;
+        public string ScrapText => scrap.text;
+        public RectTransform ScrapRoot => scrapRoot;
+        public string ArmourNumber => armorNum.text; public string HeatNumber => heatNum.text; public string BandwidthNumber => bwNum.text;
         public bool TabLit => tabCard.color == PInk.Pink;
         public RectTransform AbilityCap => abilRoot;
         public Color BossFillColour => bossFill.color;
@@ -138,27 +163,31 @@ namespace Hardlight.Runtime
             var paper = PInk.Hex("fbf6ea");
 
             combatRoot = Node(transform, "Combat");
-            // the vitals panel (kr0 2026-11-15, ASSET-057: armour and heat as bars, the Bandwidth meter with them, its ticks)
-            var p1 = Img(combatRoot, "P1", panel, paper, new Vector2(VitalsX, -VitalsTop), new Vector2(VitalsW, VitalsH), new Vector2(0, 1));
+            // the vitals (UI S4, canon hud-v1): no panel; three outlined bars with their words and numbers, the ▼ markers over Bandwidth
+            var p1 = Img(combatRoot, "P1", null, new Color(0, 0, 0, 0), new Vector2(VitalsX, -VitalsTop), new Vector2(VitalsW, VitalsH), new Vector2(0, 1));
             p1Root = p1.rectTransform;
-            pilotTag = Label(p1Root, "P1", shout, 26, Ui.PartnerCard.SlotColour(0), Vector2.zero, 0f);
-            SideText(pilotTag, new Vector2(0, 1), new Vector2(60, 30), new Vector2(BarX, RowHeader), TextAnchor.MiddleLeft); pilotTag.gameObject.SetActive(false);
-            armor = VBar(p1Root, "ARMOUR", PInk.Pink, RowArmour, out armorLabel);
-            heat = VBar(p1Root, "HEAT", HudText.HeatCool, RowHeat, out heatLabel);
-            { // the heavy: a slim line, its state beside it
-                var tr = Img(p1Root, "HEAVY", null, new Color(0.08f, 0.07f, 0.12f, 0.28f), new Vector2(BarX, RowHeavy - 8f), new Vector2(236f, 10f), new Vector2(0, 1));
+            pilotTag = Label(p1Root, "P1", shout, 30, Ui.PartnerCard.SlotColour(0), Vector2.zero, 2f);
+            SideText(pilotTag, new Vector2(0, 1), new Vector2(56, BarH), new Vector2(CapX, RowArmour), TextAnchor.MiddleLeft); pilotTag.gameObject.SetActive(false);
+            armor = VBar(p1Root, "ARMOUR", PInk.Pink, RowArmour, Color.white, out armorLabel, out armorNum);
+            heat = VBar(p1Root, "HEAT", HudText.HeatCool, RowHeat, Color.white, out heatLabel, out heatNum);
+            { // the heavy: a slim line under heat, unlabelled (its state word stays for the tests, hidden)
+                var tr = Img(p1Root, "HEAVY", null, new Color(0.08f, 0.07f, 0.12f, 0.45f), new Vector2(BarX + 6f, RowHeavy), new Vector2(BarW - 12f, 8f), new Vector2(0, 1));
                 atb = Img(tr.rectTransform, "Fill", fill, PInk.Cyan, Vector2.zero, Vector2.zero, Vector2.zero); Stretch(atb, 0f);
-                atbLabel = Label(p1Root, "HEAVY", letter, 22, PInk.Ink0, Vector2.zero, 0f);
-                SideText(atbLabel, new Vector2(0, 1), new Vector2(VitalsW - BarX - 256f, 26f), new Vector2(BarX + 248f, RowHeavy), TextAnchor.MiddleLeft);
+                atbLabel = Label(p1Root, "HEAVY", letter, 22, PInk.Ink0, Vector2.zero, 0f); atbLabel.gameObject.SetActive(false);
             }
-            bw = VBar(p1Root, "BANDWIDTH", PInk.Cyan, RowBw, out bwLabel);
+            bw = VBar(p1Root, "BANDWIDTH", PInk.Cyan, RowBw, PInk.Cyan, out bwLabel, out bwNum);
             var bwTrack = (RectTransform)bw.rectTransform.parent;
+            for (int i = 1; i < Segments; i++)
+            {   // ten segments: thin ink dividers across the fill
+                var d = Img(bwTrack, "Seg", null, new Color(PInk.Ink0.r, PInk.Ink0.g, PInk.Ink0.b, 0.55f), new Vector2(HudText.TickX(HlTune.BandwidthMax * i / Segments, BarW), 0f), new Vector2(2f, BarH - 10f), new Vector2(0, 0.5f));
+                d.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            }
             for (int i = 0; i < Loadout.HandSize; i++)
             {
-                var tk = Img(bwTrack, "tick" + (i + 1), null, PInk.Ink0, Vector2.zero, new Vector2(5, TickH), new Vector2(0, 0.5f));   // on the top rim, clear of the BANDWIDTH word
+                var tk = Img(bwTrack, "tick" + (i + 1), Ui.HlUi.Down, Color.white, Vector2.zero, new Vector2(14, TickH), new Vector2(0, 0.5f));   // a ▼ over the top rim at the cost
                 tk.rectTransform.pivot = new Vector2(0.5f, 0.5f); bwTick[i] = tk.rectTransform; bwTickImg[i] = tk;
-                var tl = Label(bwTrack, (i + 1).ToString(), shout, 24, PInk.Ink0, Vector2.zero, 0f);
-                var tr = tl.rectTransform; tr.anchorMin = tr.anchorMax = Vector2.zero; tr.pivot = new Vector2(0.5f, 1f); tr.sizeDelta = new Vector2(30, 26); bwTickLabel[i] = tl;
+                var tl = Label(bwTrack, (i + 1).ToString(), shout, 24, Color.white, Vector2.zero, 2f);
+                var tr = tl.rectTransform; tr.anchorMin = tr.anchorMax = new Vector2(0, 0.5f); tr.pivot = new Vector2(0f, 0.5f); tr.sizeDelta = new Vector2(24, 26); bwTickLabel[i] = tl; tl.alignment = TextAnchor.MiddleLeft;
                 tk.gameObject.SetActive(false); tl.gameObject.SetActive(false);
             }
 
@@ -189,17 +218,20 @@ namespace Hardlight.Runtime
                 cur.gameObject.SetActive(false);
                 tipCard = new Ui.TipCard(tip.rectTransform, t, cg); tipCard.Dress(tip, cur, ghostA, ghostB, paper); tip.gameObject.SetActive(false);
             }
-            // the key caps on the vitals panel's right edge (UI build S2: the Trace card, the shoulder card and the TAB NETSIGHT card left the bottom):
-            // R Trace by the armour bar, Q shoulder by the heat bar (only when a part is fitted in the Shoulder slot), TAB by the Bandwidth bar
-            pingCard = Cap("PingChip", "R", "TRACE", RowArmour, 40f, out pingFill, out _, out pingWord); pingRoot = pingCard.rectTransform;
-            abilCard = Cap("Ability", "Q", "", RowHeat, 40f, out abilFill, out _, out abilName); abilRoot = abilCard.rectTransform; abilRoot.gameObject.SetActive(false);
-            tabCard = Cap("NetHint", "TAB", "", RowBw, 64f, out var tabFill, out tabKey, out _); hintRoot = tabCard.rectTransform; tabAt = hintRoot.anchoredPosition;
+            // the cast list (UI S4): [1] BLACKOUT 40, [2] DECOY 25, [3] when open, [R] TRACE 20, [Q] the shoulder with its cooldown; a row is dim
+            // under its cost. The R and Q caps keep their wiggle and tip hooks (pingRoot, abilRoot).
+            for (int i = 0; i < CastRows; i++) BuildCastRow(i);
+            pingCard = castCap[3]; pingRoot = pingCard.rectTransform; pingFill = castFill[3]; pingWord = castWord[3];
+            abilCard = castCap[4]; abilRoot = abilCard.rectTransform; abilFill = castFill[4]; abilName = castWord[4]; castRow[4].gameObject.SetActive(false);
+            // TAB at the end of the Bandwidth number: lights pink when a power is affordable, takes the GDD-D106 wiggle
+            tabCard = Cap("NetHint", "TAB", RowBw, 64f, out var tabFill, out tabKey); hintRoot = tabCard.rectTransform; tabAt = hintRoot.anchoredPosition;
             tabFill.transform.parent.gameObject.SetActive(false); hintImg = tabCard; paperTint = CardIdle;
             effects = Ui.EffectsRow.Create(combatRoot);          // active effects under the vitals (GDD-D107)
             { var ht = (RectTransform)heat.rectTransform.parent; heatGlow = Img(ht, "OverclockGlow", border, PInk.Pink, Vector2.zero, Vector2.zero, new Vector2(0, 0)); var g = heatGlow.rectTransform; g.anchorMin = Vector2.zero; g.anchorMax = Vector2.one; g.offsetMin = new Vector2(-9, -9); g.offsetMax = new Vector2(9, 9); heatGlow.enabled = false; }
             Partner = Ui.PartnerCard.Create(combatRoot);
             { // crew comms (Ui.Comms): top left under the effects, never over the crosshair
                 var cc = Img(combatRoot, "Comms", panel, paper, Ui.CommsCard.At, new Vector2(Ui.CommsCard.Width, Ui.CommsCard.Height), new Vector2(0, 1));
+                commsRt = cc.rectTransform;
                 var tag = Img(cc.rectTransform, "Tag", null, PInk.Pink, new Vector2(14, 0), new Vector2(118, 40), new Vector2(0, 0.5f));
                 Label(tag.rectTransform, Ui.CommsLines.Tag, shout, 28, Color.white, Vector2.zero, 0f).rectTransform.sizeDelta = new Vector2(118, 40);
                 var ct = Label(cc.rectTransform, "", letter, 32, PInk.Ink0, new Vector2(70, 0), 0f);
@@ -227,25 +259,29 @@ namespace Hardlight.Runtime
             // the boss bar, top centre under the top line: JUGGERNAUT, its health in State red, a notch at each phase change, three phase pips,
             // WEAK POINT! in hazard yellow beside the core while a window is open (QA UX-2; canon uplink-boss-banner-v1 lettered JUGGERNAUT, one bar)
             {
-                var bp = Img(combatRoot, "Boss", panel, paper, new Vector2(0, -222), new Vector2(Ui.BossBarPlace.BarW, Ui.BossBarPlace.BarH), new Vector2(0.5f, 1)); bossRoot = bp.rectTransform; bossTrack = bp;
-                var lbl = Label(bossRoot, Ui.PlayerWords.Juggernaut, shout, 34, Hardlight.Runtime.Feel.HlPalette.GovRed, Vector2.zero, 0f); BossLabel = lbl.text;
-                { var r = lbl.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 0.5f); r.anchoredPosition = new Vector2(18, 8); r.sizeDelta = new Vector2(220, 46); lbl.alignment = TextAnchor.MiddleLeft; }
-                var tr = Img(bossRoot, "Track", null, new Color(0.08f, 0.07f, 0.12f, 0.35f), new Vector2(BossTrackX, 0), new Vector2(BossTrackW, 30), new Vector2(0.5f, 0.5f));
+                // UI S4 (canon hud-v1): JUGGERNAUT over the red bar, no paper; the boss beat in cyan under it (BossBeatLine)
+                var bp = Img(combatRoot, "Boss", null, new Color(0, 0, 0, 0), new Vector2(0, -222), new Vector2(Ui.BossBarPlace.BarW, Ui.BossBarPlace.BarH), new Vector2(0.5f, 1)); bossRoot = bp.rectTransform; bossTrack = bp;
+                var lbl = Label(bossRoot, Ui.PlayerWords.Juggernaut, shout, 46, Color.white, Vector2.zero, 2.5f); BossLabel = lbl.text;
+                { var r = lbl.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 1f); r.anchoredPosition = new Vector2(0, 2); r.sizeDelta = new Vector2(600, 50); lbl.alignment = TextAnchor.MiddleCenter; }
+                var tr = Img(bossRoot, "Track", panel, Color.white, new Vector2(BossTrackX, BossTrackY), new Vector2(BossTrackW, 34), new Vector2(0.5f, 0.5f));
                 bossFill = Img(tr.rectTransform, "Fill", fill, Hardlight.Runtime.Feel.HlPalette.GovRed, Vector2.zero, Vector2.zero, new Vector2(0, 0));
-                { var f = bossFill.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = f.offsetMax = Vector2.zero; bossFill.type = Image.Type.Filled; bossFill.fillMethod = Image.FillMethod.Horizontal; }
+                { var f = bossFill.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = new Vector2(4, 4); f.offsetMax = new Vector2(-4, -4); bossFill.type = Image.Type.Filled; bossFill.fillMethod = Image.FillMethod.Horizontal; }
+                bossBeat = Label(bossRoot, "", shout, BeatSize, PInk.Cyan, Vector2.zero, 2f);
+                { var r = bossBeat.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0f); r.anchoredPosition = new Vector2(0, 2); r.sizeDelta = new Vector2(Ui.BossBarPlace.BarW, 38); }
+                bossBeat.gameObject.SetActive(false);
                 foreach (float share in new[] { HlRoster.BossPhase3, HlRoster.BossPhase2 })
                 {
                     var n = Img(tr.rectTransform, "Notch", null, PInk.Ink0, new Vector2(BossTrackW * share, 0), new Vector2(5, 44), new Vector2(0, 0.5f));
                     n.rectTransform.anchorMin = n.rectTransform.anchorMax = new Vector2(0, 0.5f); n.rectTransform.anchoredPosition = new Vector2(BossTrackW * share, 0);
                 }
-                for (int i = 0; i < 3; i++) bossPip[i] = Img(bossRoot, "Phase" + (i + 1), Hardlight.Runtime.Ui.NetsightArt.Disc(), PInk.Hex("a39d93"), new Vector2(-Ui.BossBarPlace.BarW * 0.5f + 30 + i * 26, -24), new Vector2(16, 16), new Vector2(0.5f, 0.5f));
+                for (int i = 0; i < 3; i++) bossPip[i] = Img(bossRoot, "Phase" + (i + 1), Hardlight.Runtime.Ui.NetsightArt.Disc(), PInk.Hex("a39d93"), new Vector2(-BossTrackW * 0.5f - 60 + i * 20, BossTrackY), new Vector2(16, 16), new Vector2(0.5f, 0.5f));
                 // WEAK POINT! floats beside the chest core (Ui.BossBarPlace.WeakAt), so it lives on the combat root in canvas pixels from the bottom left
                 bossWeak = Label(combatRoot, "WEAK POINT!", shout, 54, Hazard, Vector2.zero, 4f);
                 { var w = bossWeak.rectTransform; w.anchorMin = w.anchorMax = Vector2.zero; w.pivot = new Vector2(0.5f, 0.5f); w.sizeDelta = new Vector2(Ui.BossBarPlace.WeakW, Ui.BossBarPlace.WeakH); }
                 // the Blackout resist: a cyan strip along the track's foot and a RESISTED label that drains over the boss's 3 s shut-off, so the shrug reads as resistance (GF-2)
-                bossResist = Img(bossRoot, "Resist", null, PInk.Cyan, new Vector2(BossTrackX, -11), new Vector2(BossTrackW, 8), new Vector2(0.5f, 0.5f));
-                { var rr = bossResist.rectTransform; rr.pivot = new Vector2(0f, 0.5f); rr.anchoredPosition = new Vector2(BossTrackX - BossTrackW * 0.5f, -11); }   // drains from the right, so it is sized, not filled
-                bossResistLabel = Label(bossRoot, "RESISTED", shout, 22, PInk.Cyan, new Vector2(BossTrackX, 2), 3f); bossResistLabel.rectTransform.sizeDelta = new Vector2(300, 30);
+                bossResist = Img(bossRoot, "Resist", null, PInk.Cyan, new Vector2(BossTrackX, BossTrackY - 19), new Vector2(BossTrackW, 8), new Vector2(0.5f, 0.5f));
+                { var rr = bossResist.rectTransform; rr.pivot = new Vector2(0f, 0.5f); rr.anchoredPosition = new Vector2(BossTrackX - BossTrackW * 0.5f, BossTrackY - 19); }   // drains from the right, so it is sized, not filled
+                bossResistLabel = Label(bossRoot, "RESISTED", shout, 22, PInk.Cyan, new Vector2(BossTrackX + BossTrackW * 0.5f + 70, BossTrackY), 3f); bossResistLabel.rectTransform.sizeDelta = new Vector2(140, 30);
                 bossResist.gameObject.SetActive(false); bossResistLabel.gameObject.SetActive(false);
                 bossRoot.gameObject.SetActive(false); bossWeak.gameObject.SetActive(false);
             }
@@ -272,9 +308,12 @@ namespace Hardlight.Runtime
             }
             toast = Label(combatRoot, "", letter, 46, paper, Vector2.zero, 3f);
             Anchor(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -192));   // between the contract strip (to -164) and the boss bar (from -222); the 46 pt line is about 56 px tall (QA UX-3)
-            var sp = Img(combatRoot, "Scrap", panel, paper, new Vector2(-40, ScrapY), new Vector2(300, 80), new Vector2(1, 0));   // bottom right, above the bottom 20% (UI build S2)
+            // the scrap count top right (UI S4, canon hud-v1): a gear (the shout font has no ⚙) and the number, outlined, no panel
+            var sp = Img(combatRoot, "Scrap", null, new Color(0, 0, 0, 0), new Vector2(-40, -ScrapTop), new Vector2(ScrapW, ScrapH), new Vector2(1, 1));
             scrapRoot = sp.rectTransform;
-            scrap = Label(sp.rectTransform, "SCRAP 0", shout, 50, PInk.Ink0, Vector2.zero, 0f); scrap.rectTransform.sizeDelta = new Vector2(280, 72);   // inside its panel
+            var gear = Img(scrapRoot, "Gear", Ui.HlUi.Gear, Color.white, new Vector2(-ScrapW * 0.5f + 34, 0), new Vector2(50, 50), new Vector2(0.5f, 0.5f));
+            gear.gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
+            scrap = Label(sp.rectTransform, "0", shout, 60, Color.white, new Vector2(30, 0), 2.5f); scrap.rectTransform.sizeDelta = new Vector2(ScrapW - 70, ScrapH); scrap.alignment = TextAnchor.MiddleRight;
 
             // title card
             titleRoot = Node(transform, "Title");
@@ -296,9 +335,9 @@ namespace Hardlight.Runtime
             endRoot.gameObject.SetActive(false);
         }
 
-        // A key cap on the vitals panel's right edge: the key in a small ink panel with a cooldown fill behind it and a word to its right.
-        // Pivot in the middle so the nudge wiggle turns it about its centre.
-        Image Cap(string name, string key, string word, float row, float w, out Image capFill, out Text keyText, out Text wordText)
+        // A key cap (TAB): the key in a small ink panel with a fill behind it, at the end of the Bandwidth number (CapX). Pivot in the middle so the
+        // nudge wiggle turns it about its centre.
+        Image Cap(string name, string key, float row, float w, out Image capFill, out Text keyText)
         {
             var c = Img(combatRoot, name, panel, CardIdle, Vector2.zero, new Vector2(w, BarH), new Vector2(0, 1));
             var rt = c.rectTransform; rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = new Vector2(VitalsX + CapX + w * 0.5f, -VitalsTop + row - BarH * 0.5f);
@@ -306,20 +345,37 @@ namespace Hardlight.Runtime
             { var t = tr.rectTransform; t.anchorMin = Vector2.zero; t.anchorMax = Vector2.one; t.offsetMin = new Vector2(4, 4); t.offsetMax = new Vector2(-4, -4); }
             capFill = Img(tr.rectTransform, "Fill", fill, PInk.Cyan, Vector2.zero, Vector2.zero, Vector2.zero); Stretch(capFill, 0f);
             keyText = Label(rt, key, shout, key.Length > 1 ? 22 : 26, PInk.Ink0, Vector2.zero, 0f); keyText.rectTransform.sizeDelta = new Vector2(w, BarH);
-            wordText = Label(rt, word, letter, 22, PInk.Ink0, Vector2.zero, 0f);
-            { var t = wordText.rectTransform; t.anchorMin = t.anchorMax = new Vector2(1f, 0.5f); t.pivot = new Vector2(0f, 0.5f); t.anchoredPosition = new Vector2(6, 1); t.sizeDelta = new Vector2(VitalsW - CapX - w - 10f, BarH); wordText.alignment = TextAnchor.MiddleLeft; }
             return c;
         }
 
-        // A vitals bar: a white ink track, the fill inside it, its word (ARMOUR, HEAT, BANDWIDTH n) on the left.
-        Image VBar(RectTransform parent, string label, Color c, float y, out Text lbl)
+        // One cast-list row (UI S4): a white key cap (with a cooldown fill for R and Q) and the words in the shout font, the cost in cyan.
+        void BuildCastRow(int i)
+        {
+            var row = Img(combatRoot, i < 3 ? "Cast" + (i + 1) : i == 3 ? "PingChip" : "Ability", null, new Color(0, 0, 0, 0), new Vector2(VitalsX, CastTop), new Vector2(CastW, CastH), new Vector2(0, 1)).rectTransform;
+            castRow[i] = row; castGroup[i] = row.gameObject.AddComponent<CanvasGroup>(); castGroup[i].interactable = false; castGroup[i].blocksRaycasts = false;
+            var cap = Img(row, "Key", panel, Color.white, new Vector2(CastH * 0.5f, -CastH * 0.5f), new Vector2(CastH, CastH), new Vector2(0, 1));
+            cap.rectTransform.pivot = new Vector2(0.5f, 0.5f); castCap[i] = cap;
+            var tr = Img(cap.rectTransform, "FillTrack", null, new Color(0f, 0f, 0f, 0f), Vector2.zero, Vector2.zero, Vector2.zero);
+            { var t = tr.rectTransform; t.anchorMin = Vector2.zero; t.anchorMax = Vector2.one; t.offsetMin = new Vector2(4, 4); t.offsetMax = new Vector2(-4, -4); }
+            castFill[i] = Img(tr.rectTransform, "Fill", fill, PInk.Cyan, Vector2.zero, Vector2.zero, Vector2.zero); Stretch(castFill[i], 0f);
+            if (i < 3) tr.gameObject.SetActive(false);   // the powers have no cooldown: the dim says it
+            castKey[i] = Label(cap.rectTransform, i < 3 ? (i + 1).ToString() : i == 3 ? "R" : "Q", shout, 24, PInk.Ink0, Vector2.zero, 0f); castKey[i].rectTransform.sizeDelta = new Vector2(CastH, CastH);
+            castWord[i] = Label(row, "", shout, 30, Color.white, Vector2.zero, 2f);
+            { var t = castWord[i].rectTransform; t.anchorMin = t.anchorMax = t.pivot = new Vector2(0, 0.5f); t.anchoredPosition = new Vector2(CastH + 10f, 0f); t.sizeDelta = new Vector2(CastW - CastH - 10f, CastH + 6f); castWord[i].alignment = TextAnchor.MiddleLeft; }
+            castShown[i] = int.MinValue;
+        }
+
+        // A vitals bar (UI S4): its word on the left (outlined, the shout font), a white ink track with the fill, its number on the right.
+        Image VBar(RectTransform parent, string label, Color c, float y, Color word, out Text lbl, out Text num)
         {
             var track = Img(parent, label, panel, Color.white, new Vector2(BarX, y), new Vector2(BarW, BarH), new Vector2(0, 1));
             var f = Img(track.rectTransform, "Fill", fill, c, Vector2.zero, Vector2.zero, Vector2.zero); Stretch(f, 4f); f.fillAmount = 1f;
             var edge = Img(track.rectTransform, "Edge", border, Color.white, Vector2.zero, Vector2.zero, new Vector2(0, 0));
             edge.rectTransform.anchorMax = Vector2.one; edge.rectTransform.sizeDelta = Vector2.zero;
-            lbl = Label(track.rectTransform, label, letter, 24, PInk.Ink0, Vector2.zero, 0f);
-            var t = lbl.rectTransform; t.anchorMin = t.anchorMax = t.pivot = new Vector2(0, 0.5f); t.anchoredPosition = new Vector2(10, 1); t.sizeDelta = new Vector2(BarW - 20f, BarH); lbl.alignment = TextAnchor.MiddleLeft;
+            lbl = Label(parent, label, shout, label.Length > 7 ? 30 : 34, word, Vector2.zero, 2f);
+            SideText(lbl, new Vector2(0, 1), new Vector2(WordW, BarH + 6f), new Vector2(0f, y + 3f), TextAnchor.MiddleLeft);
+            num = Label(parent, "", shout, 34, Color.white, Vector2.zero, 2f);
+            SideText(num, new Vector2(0, 1), new Vector2(NumW, BarH + 6f), new Vector2(NumX, y + 3f), TextAnchor.MiddleLeft);
             return f;
         }
 
@@ -392,7 +448,7 @@ namespace Hardlight.Runtime
                     { PlayerPrefs.SetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 1); PlayerPrefs.Save(); Toast(Hardlight.Runtime.Feel.OffLook.HintText); }
                     break;
                 case HlEv.CrateOpened: Toast($"Salvage crate: {ItemInfo.ItemName(e.B)}. Extract to keep it"); break;
-                case HlEv.PowerDenied: if (e.A != localIdx) break; Toast(e.V >= 2 ? "Trace cooling down" : "You need more bandwidth"); chipShake = 0.3f; break;
+                case HlEv.PowerDenied: if (e.A != localIdx) break; Toast(e.V >= 2 ? "Trace cooling down" : Ui.PlayerWords.NeedBandwidth); chipShake = 0.3f; break;
                 case HlEv.PowerCast: { var pw = (Power)e.B; var nm = NetsightView.Name(pw); Toast(nm.Substring(0, 1) + nm.Substring(1).ToLowerInvariant()); break; }
             }
         }
@@ -418,11 +474,12 @@ namespace Hardlight.Runtime
             into.Clear();
             float cx = canvas.x * 0.5f, cy = canvas.y * 0.5f;
             if (up.Vitals) into.Add(VitalsRect(canvas));                                   // the panel with its key caps (they sit inside its width)
-            if (up.Scrap) into.Add(new Rect(canvas.x - 40f - 300f, ScrapY, 300f, 80f));
+            if (up.Vitals) into.Add(new Rect(VitalsX, canvas.y + CastTop - CastRows * CastStep, CastW, CastRows * CastStep));   // the cast list under the bars
+            if (up.Scrap) into.Add(new Rect(canvas.x - 40f - ScrapW, canvas.y - ScrapTop - ScrapH, ScrapW, ScrapH));
             if (up.Tip) into.Add(new Rect(cx + up.TipAt.x - Ui.TipCard.Width * 0.5f, cy + up.TipAt.y - Ui.TipCard.Height * 0.5f, Ui.TipCard.Width, Ui.TipCard.Height));
             if (up.Extract) into.Add(new Rect(cx - ExtractW * 0.5f, canvas.y - ExtractTop - ExtractH, ExtractW, ExtractH));   // the strip, its sub line inside it
             for (int i = 0; i < up.Effects && i < Ui.EffectChips.Capacity; i++) { var e = Ui.EffectChips.RectOf(i); into.Add(new Rect(e.x, canvas.y + e.y, e.width, e.height)); }
-            if (up.Comms) into.Add(new Rect(Ui.CommsCard.At.x, canvas.y + Ui.CommsCard.At.y - Ui.CommsCard.Height, Ui.CommsCard.Width, Ui.CommsCard.Height));
+            if (up.Comms) into.Add(new Rect(Ui.CommsCard.At.x, canvas.y + Ui.CommsCard.TopFor(up.Effects) - Ui.CommsCard.Height, Ui.CommsCard.Width, Ui.CommsCard.Height));
             if (up.Partner) into.Add(new Rect(Ui.PartnerCard.At.x, canvas.y + Ui.PartnerCard.At.y - Ui.PartnerCard.Size.y, Ui.PartnerCard.Size.x, Ui.PartnerCard.Size.y));
         }
 
@@ -645,6 +702,7 @@ namespace Hardlight.Runtime
             heatGlow.enabled = glow > 0f; if (oc) heatGlow.color = new Color(PInk.Pink.r, PInk.Pink.g, PInk.Pink.b, glow);
             if (oc && m.Over <= 0) heat.color = Color.Lerp(heat.color, Color.white, glow * 0.35f);   // the bar burns brighter: heat builds x1.5
             { var hl = HudText.HeatLabel(m.Over, oc); if (!ReferenceEquals(heatLabel.text, hl)) heatLabel.text = hl; }   // cached strings: none built per frame
+            { int a = Mathf.CeilToInt(m.Armor), h = Mathf.RoundToInt(m.Heat); if (a != shownArmour) { shownArmour = a; armorNum.text = HudText.Num(a); } if (h != shownHeat) { shownHeat = h; heatNum.text = HudText.Num(h); } }
             effects.Tick(r, m, Time.unscaledTime, Feel.FeelSettings.Reduced);
             bool beam = m.Stats.Heavy == HeavyKind.Plasma;   // the plasma cutter: the heavy line is its energy
             atb.fillAmount = beam ? Raid.BeamFrac(m) : m.Atb / RulesProfile.Default.AtbFill;
@@ -674,8 +732,8 @@ namespace Hardlight.Runtime
             int left = HudText.Left(r);
             long topKey = HudText.TopKey(r, left);
             if (m.Combo != shownCombo) { shownCombo = m.Combo; comboX.text = "x" + m.Combo; }
-            if (topKey != shownWave) { shownWave = topKey; wave.text = HudText.TopLine(r, left) ?? ""; }
-            if (m.Scrap != shownScrap) { shownScrap = m.Scrap; scrap.text = "SCRAP " + m.Scrap; }
+            if (topKey != shownWave) { shownWave = topKey; wave.text = HudText.TopLine(r, left) ?? ""; beatKey = long.MinValue; }
+            if (m.Scrap != shownScrap) { shownScrap = m.Scrap; scrap.text = HudText.Num(m.Scrap); }
             toastT -= dt; toast.gameObject.SetActive(toastT > 0);
             float udt = TipDt >= 0 ? TipDt : Time.unscaledDeltaTime;
             TickBossBar(r, Street(m), cam);
@@ -697,7 +755,7 @@ namespace Hardlight.Runtime
             prevBw = bwv;
             bwPulse = Mathf.MoveTowards(bwPulse, 0, 4f * dt);
             bw.color = Color.Lerp(PInk.Cyan, Color.white, bwPulse);
-            if ((int)bwv != shownBw) { shownBw = (int)bwv; bwLabel.text = "BANDWIDTH " + shownBw; }
+            if ((int)bwv != shownBw) { shownBw = (int)bwv; bwNum.text = HudText.Num(shownBw); }
             // a tick at each open slot's cost with its cast key under it; it lights when the meter covers it, so a cast can be planned without the map
             var hand = m.Loadout.Hand; if (!Loadout.HandValid(hand)) hand = Loadout.MigrateHand(hand);
             bool any = false;
@@ -711,9 +769,17 @@ namespace Hardlight.Runtime
                 {
                     shownPower[i] = sig; shownLit[i] = null;
                     if (bwTick[i].gameObject.activeSelf != open) { bwTick[i].gameObject.SetActive(open); bwTickLabel[i].gameObject.SetActive(open); }
-                    if (open) { float x = HudText.TickX(cost, BarW); bwTick[i].anchoredPosition = new Vector2(x, TickY); bwTickLabel[i].rectTransform.anchoredPosition = new Vector2(x, -2f); }
+                    if (open) { float x = HudText.TickX(cost, BarW); bwTick[i].anchoredPosition = new Vector2(x, TickY); bwTickLabel[i].rectTransform.anchoredPosition = new Vector2(x + 8f, TickY); }
                 }
-                if (open && shownLit[i] != lit) { shownLit[i] = lit; var col = lit ? PInk.Pink : PInk.Ink0; bwTickImg[i].color = col; bwTickLabel[i].color = col; }
+                if (open && shownLit[i] != lit) { shownLit[i] = lit; var col = lit ? PInk.Pink : Color.white; bwTickImg[i].color = col; bwTickLabel[i].color = col; }
+                // the cast list row of this slot: [n] NAME cost, dim under its cost
+                if (castOn[i] != open) { castOn[i] = open; castLayout = -1; }
+                if (open)
+                {
+                    int ck = sig * 1000 + Mathf.RoundToInt(cost);
+                    if (castShown[i] != ck) { castShown[i] = ck; castWord[i].text = HudText.CastWords(NetsightView.Name(pw).ToUpperInvariant(), cost); }
+                    castGroup[i].alpha = lit ? 1f : HudText.Dim;
+                }
             }
             tipCanCast = any;
             // TAB: lights pink when a power is affordable (the map is where it is cast); a refused cast shakes it
@@ -723,14 +789,17 @@ namespace Hardlight.Runtime
             hintRoot.anchoredPosition = tabAt + new Vector2(sh, 0f);
             TickTips(r, m, idx, cam, TipDt >= 0 ? TipDt : dt);
             if (comms.Tick(r, m, TipDt >= 0 ? TipDt : dt, Feel.FeelSettings.Reduced)) Feel.UiSfx.Play(Feel.Sfx.CommsClick);
-            { // the R cap: Trace, ready when the meter covers it and the cooldown is over; the fill is the cooldown, then the meter toward its cost
+            { // [R] TRACE cost: ready when the meter covers it and the cooldown is over; the cap's fill is the cooldown, then the meter toward its cost
                 float cost = Bandwidth.Cost(Power.Trace, m.Loadout.NetMkOf((int)Power.Trace), m.Stats.Uplink); bool okBw = HudText.TickLit(bwv, cost), okCd = m.PingCd <= 0, ready = okBw && okCd;
                 pingFill.fillAmount = !okCd ? 1f - Mathf.Clamp01(m.PingCd / HlTune.PingCooldown) : Mathf.Clamp01(bwv / cost); pingFill.color = HudText.CapFill(ready);
-                pingCard.color = ready ? Color.white : CardIdle; pingWord.color = ready ? PInk.Ink0 : PInk.Hex("5b564e");
+                int ck = Mathf.RoundToInt(cost);
+                if (castShown[3] != ck) { castShown[3] = ck; pingWord.text = HudText.CastWords("TRACE", cost); }
+                castGroup[3].alpha = ready ? 1f : HudText.Dim;
+                if (!castOn[3]) { castOn[3] = true; castLayout = -1; }
             }
-            { // the Q cap: shown for a part in the Shoulder slot (mortar, flash-vent), its cooldown as the fill
-                var ak = m.Stats.Active; bool has = ak != ActiveKind.None && Street(m);
-                if (abilRoot.gameObject.activeSelf != has) abilRoot.gameObject.SetActive(has);
+            { // [Q] the shoulder (mortar, flash-vent), only when one is fitted; the cap fills with its cooldown (GDD HUD; canon shows none)
+                var ak = m.Stats.Active; bool has = ak != ActiveKind.None;
+                if (castOn[4] != has) { castOn[4] = has; castLayout = -1; }
                 if (has)
                 {
                     float cdMax = ak == ActiveKind.Mortar ? HlTune.MortarCd / Mathf.Max(0.1f, m.Stats.DmgMul) : HlTune.VentCd;
@@ -738,16 +807,41 @@ namespace Hardlight.Runtime
                     string word = ak == ActiveKind.Mortar ? "MORTAR" : "VENT";
                     if (!ReferenceEquals(shownAbil, word)) { shownAbil = word; abilName.text = word; }
                     abilFill.fillAmount = ready ? 1f : 1f - Mathf.Clamp01(m.AbilCd / cdMax); abilFill.color = HudText.CapFill(ready);
-                    abilCard.color = ready ? Color.white : CardIdle; abilName.color = ready ? PInk.Ink0 : PInk.Hex("5b564e");
+                    castGroup[4].alpha = ready ? 1f : HudText.Dim;
                 }
+            }
+            { // the comms card rides up under the effect chips that are up (UI S4)
+                int ef = effects != null ? effects.Shown : 0;
+                if (ef != shownEffects) { shownEffects = ef; commsRt.anchoredPosition = new Vector2(Ui.CommsCard.At.x, Ui.CommsCard.TopFor(ef)); }
             }
             TickWiggle(TipDt >= 0 ? TipDt : dt);
             bool mapOpen = !Street(m);
             StreetShown = !mapOpen;
-            SetShown(p1Root, !mapOpen); SetShown(scrapRoot, !mapOpen); SetShown(hintRoot, !mapOpen); SetShown(pingRoot, !mapOpen); SetShown(arrowsRoot, !mapOpen);
-            wave.gameObject.SetActive(!mapOpen && wave.text.Length > 0);          // the map's frame carries the wave and the hint strip
+            SetShown(p1Root, !mapOpen); SetShown(scrapRoot, !mapOpen); SetShown(hintRoot, !mapOpen); SetShown(arrowsRoot, !mapOpen);
+            LayoutCast(!mapOpen);
+            // the boss beat (UI S4): under the JUGGERNAUT bar while it is up, in cyan; the top line then hides. With no bar (an Elite alone) it stays on top.
+            bool underBar = bossRoot.gameObject.activeSelf && ExtractHud.OnTop(r) && r.State == RaidState.Playing;
+            if (underBar) { long bk = ExtractHud.UnderBarKey(r); if (bk != beatKey) { beatKey = bk; bossBeat.text = ExtractHud.UnderBar(r); bossBeat.color = ExtractHud.Paused(r) && !r.ChargedHold ? PInk.Pink : PInk.Cyan; } }
+            if (bossBeat.gameObject.activeSelf != underBar) bossBeat.gameObject.SetActive(underBar);
+            wave.gameObject.SetActive(!mapOpen && !underBar && wave.text.Length > 0);          // the map's frame carries the wave and the hint strip
             crosshair.gameObject.SetActive(!mapOpen);
             if (Partner != null) Partner.Tick(r, idx, cam);
+        }
+
+        long beatKey = long.MinValue;
+
+        // The cast list's rows top to bottom with no gap for a hidden one: 1, 2, 3, R, Q (UI S4). Placed only when a row comes or goes.
+        void LayoutCast(bool street)
+        {
+            int key = street ? 1 : 0; for (int i = 0; i < CastRows; i++) key = key * 2 + (castOn[i] ? 1 : 0);
+            if (key == castLayout) return;
+            castLayout = key; int k = 0;
+            for (int i = 0; i < CastRows; i++)
+            {
+                bool on = street && castOn[i];
+                if (castRow[i].gameObject.activeSelf != on) castRow[i].gameObject.SetActive(on);
+                if (on) castRow[i].anchoredPosition = new Vector2(VitalsX, CastTop - k++ * CastStep);
+            }
         }
 
         // The boss banner: once per boss, as it lands (alive, no longer dropping), for BossBanner.Seconds of unscaled time; under the map it runs on
@@ -1016,7 +1110,23 @@ namespace Hardlight.Runtime
             DropElite = "DROP THE ELITE", ThenHold = "THEN HOLD THE ZONE", HoldZone = "HOLD THE ZONE", Ready = Ui.PlayerWords.UplinkCaps + " READY",
             ExtractEnter = "EXTRACT ▸ ENTER", Ahead = "▲ ";
         /// GDD-D112 (main): the zone charges alongside the boss and holds at 100% until it dies; the beat then says so.
-        public const string ChargedText = "CHARGED · DROP IT", ChargedElite = ChargedText;   // main's "CHARGED · KILL THE BOSS" without BOSS (one boss name, GDD-D115; the JUGGERNAUT bar sits under it) and short enough for the co-op top line
+        /// NC-1 (narrative check, UI S4): the charged beat names what to drop ("IT" read as the Uplink). The GDD Charge line still says
+        /// CHARGED · KILL THE BOSS; its text waits on kr0.
+        public const string ChargedText = Ui.PlayerWords.UplinkCharged + " · " + DropBoss, ChargedElite = Ui.PlayerWords.UplinkCharged + " · " + DropElite;
+
+        /// The beat under the JUGGERNAUT bar (UI S4, canon hud-v1): UPLINK CHARGING n% · HOLD THE ZONE while the zone charges, PAUSED · NOBODY
+        /// IN THE ZONE when nobody is in it, UPLINK CHARGED · DROP THE JUGGERNAUT (or THE ELITE) at 100%; DROP THE JUGGERNAUT before the charge.
+        public static string UnderBar(Raid r)
+        {
+            bool elite = BossStrip(r) == DropElite;
+            if (r.ChargedHold) return elite ? ChargedElite : ChargedText;
+            if (Paused(r)) return PausedText;
+            if (r.Charging) return Ui.PlayerWords.UplinkCharging(Percent(r.Charge));
+            return elite ? DropElite : DropBoss;
+        }
+        /// The charged beat on the top line, short enough to clear the co-op partner card (the full line sits under the bar).
+        public const string ChargedTop = Ui.PlayerWords.UplinkCharged, ChargedEliteTop = "CHARGED · " + DropElite;   // the Juggernaut's own: its bar is up and says JUGGERNAUT
+        public static long UnderBarKey(Raid r) => BossKey(r) * 4L + (Paused(r) ? 1 : 0) + (r.Charging ? 2 : 0);
 
         /// The beat goes to the top line (the wave line's place) while the boss is up, so the boss bar keeps its home under it.
         public static bool OnTop(Raid r) => r.Phase == ExtractPhase.Boss && !r.Choosing;
@@ -1033,7 +1143,7 @@ namespace Hardlight.Runtime
         public static string BossBeat(Raid r)
         {
             bool elite = BossStrip(r) == DropElite;
-            if (r.ChargedHold) return elite ? ChargedElite : ChargedText;
+            if (r.ChargedHold) return elite ? ChargedEliteTop : ChargedTop;
             int pct = Percent(r.Charge);
             return pct > 0 ? (elite ? DropElite : DropBoss) + " · " + pct + "%" : elite ? DropElite : DropBoss;
         }
@@ -1089,7 +1199,7 @@ namespace Hardlight.Runtime
             switch (r.Phase)
             {
                 case ExtractPhase.Approach: return !m.Dead && r.InReach(m) ? HoldText : GetTo;
-                case ExtractPhase.Boss: return BossBeat(r);
+                case ExtractPhase.Boss: return r.ChargedHold ? (BossStrip(r) == DropElite ? ChargedElite : ChargedText) : BossBeat(r);   // the card and the map keep the full charged line
                 case ExtractPhase.Charge:
                     {
                         if (r.ChargedHold) return ChargedText;   // GDD-D112: full, but the boss lives
@@ -1203,6 +1313,14 @@ namespace Hardlight.Runtime
             if (over > 0f) { int t = Mathf.Clamp(Mathf.CeilToInt(over * 10f), 0, locked.Length - 1); return locked[t] ??= "LOCKED " + (t / 10) + "." + (t % 10) + " s"; }
             return overclock ? "HEAT x1.5" : "HEAT";
         }
+
+        static readonly string[] nums = new string[1000];
+        /// A whole number as text, built once and kept (the bars' numbers, the scrap): no string per frame.
+        public static string Num(int n) => n >= 0 && n < nums.Length ? nums[n] ??= n.ToString() : n.ToString();
+        /// A cast-list row's words: the name in paper, the cost in crew cyan (canon hud-v1 "BLACKOUT 40").
+        public static string CastWords(string name, float cost) => $"{name} <color=#44e0ff>{Mathf.RoundToInt(cost)}</color>";
+        /// A row under its cost reads dim.
+        public const float Dim = 0.45f;
 
         /// The pilot tag over the vitals: none in solo, P1 or P2 in co-op.
         public static string PilotTag(int slot, bool coop) => coop ? "P" + (slot + 1) : null;

@@ -17,7 +17,9 @@ namespace Hardlight.Runtime.Ui
         public static Sprite Fill => fill ??= InkUiArt.Fill();
         public static Sprite Ring => ring ??= InkUiArt.Ring(7f, 0, 4f);
         public static readonly Color Paper = PInk.Hex("fbf6ea"), Dark = PInk.Hex("2c2a3e"), Ink0 = PInk.Ink0;
-        static Sprite zigzag, dashes, dots, hatch, gear;
+        static Sprite zigzag, dashes, dots, hatch, gear, down;
+        /// A ▼ (the fonts have no triangle): the Bandwidth markers over the bar (HUD and Netsight).
+        public static Sprite Down => down ??= MakeSprite("down", 32, 24, (x, y) => y > 2f * Mathf.Abs(x - 0.5f) ? 1f : 0f, false);
         /// The receipt's torn foot (UI S4, canon report-receipt-v1): white teeth pointing down, tinted by the Image; tile it across.
         public static Sprite Zigzag => zigzag ??= MakeSprite("zigzag", 32, 16, (x, y) => y >= 1f - 2f * Mathf.Abs(x - 0.5f) ? 1f : 0f, true);
         /// A dashed rule (white, tiled): the receipt's two rules.

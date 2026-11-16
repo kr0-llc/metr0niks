@@ -41,7 +41,7 @@ namespace Hardlight.Runtime.Ui
         void Build()
         {
             var root = HlUi.Node(transform, "Loop");
-            // the condition as a small tag in the vitals panel's header (HlHud.RowHeader), after the co-op pilot tag
+            // the condition as a small tag under the HUD's cast list (UI S4)
             Chip = HlUi.Img(root, "ConditionChip", HlUi.Panel, HlUi.Note, ChipAt(false), new Vector2(200, ChipH), new Vector2(0, 1));
             chip = HlUi.Label(Chip.transform, "", 22, HlUi.Dark, Vector2.zero, new Vector2(400, ChipH), TextAnchor.MiddleCenter);
             chip.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -54,8 +54,8 @@ namespace Hardlight.Runtime.Ui
         }
 
         public const float ChipH = 28f;
-        /// The condition tag's top-left corner (canvas units, top-left anchor): in the vitals header, after the pilot tag in co-op.
-        public static Vector2 ChipAt(bool coop) => new Vector2(HlHud.VitalsX + HlHud.BarX + (coop ? 56f : 0f), -HlHud.VitalsTop + HlHud.RowHeader);
+        /// The condition tag's top-left corner (canvas units, top-left anchor): under the cast list (UI S4, the vitals panel is gone).
+        public static Vector2 ChipAt(bool coop) => new Vector2(HlHud.VitalsX, HlHud.ConditionTop);
 
         bool listening;
         public bool Listening => listening;

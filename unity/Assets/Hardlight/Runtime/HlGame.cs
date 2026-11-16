@@ -284,6 +284,7 @@ namespace Hardlight.Runtime
             if (Phase == Phase.Raid)
             {
                 // co-op: the raid left Playing here but its end event was never dispatched (a fast-forward stepped over it): end it now (review 2026-11-07)
+                if (!run.Cam.enabled) run.Cam.enabled = true;   // a raid always renders (the title loop turns the camera off)
                 if (MissedTheEnd(run.NetLive, run.Raid.State, ended)) { if (run.Raid.State == RaidState.Extracted) OnExtracted(); else EndByDeath(); }
                 if (k != null && k.escapeKey.wasPressedThisFrame && !ended) RaidEsc();
                 if (ended) { run.Paused = true; if ((endT += Time.unscaledDeltaTime) > 1.6f) ShowReport(); }
@@ -363,15 +364,17 @@ namespace Hardlight.Runtime
         {
             var cam = run.Cam;
             orbit += Time.unscaledDeltaTime * 4f;
+            bool covered = ph == Phase.Title && title.Backdrop.CoversScreen;   // UI S4: the 3D camera is off while the title loop (or its poster) fills the screen
+            if (cam.enabled == covered) cam.enabled = !covered;
             if (ph == Phase.Title) { title.Backdrop.Place(cam, GaragePos, orbit); if (GarageMech != null) GarageMech.Turntable.rotation = Quaternion.Euler(0, 160f, 0); return; }
             if (ph == Phase.Garage || ph == Phase.Splash)
             {
-                // the board's three-quarter view, slightly high, with a slow breathing drift so the bay feels alive
+                // UI S4: the front view framed like canon garage-bay-v1 (the title's diorama from the front), with a slow breathing drift
                 float t = Time.unscaledTime;
-                var pos = GaragePos + Garage.GarageStage.CamPos + new Vector3(Mathf.Sin(t * 0.21f) * 0.9f, Mathf.Sin(t * 0.17f) * 0.35f, Mathf.Sin(t * 0.13f) * 0.5f);
-                var look = GaragePos + Garage.GarageStage.CamLook + (GarageMech != null ? GarageMech.CamNudge : Vector3.zero);   // eases toward the chosen slot
-                cam.transform.SetPositionAndRotation(pos, Quaternion.AngleAxis(Garage.GarageStage.CamYawShift, Vector3.up) * Quaternion.LookRotation(look - pos, Vector3.up));
-                cam.fieldOfView = Garage.GarageStage.CamFov;
+                var pos = GaragePos + Garage.GarageStage.FrontPos + new Vector3(Mathf.Sin(t * 0.21f) * 0.5f, Mathf.Sin(t * 0.17f) * 0.25f, Mathf.Sin(t * 0.13f) * 0.3f);
+                var look = GaragePos + Garage.GarageStage.FrontLook + (GarageMech != null ? GarageMech.CamNudge * 0.5f : Vector3.zero);   // eases toward the chosen slot
+                cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos, Vector3.up));
+                cam.fieldOfView = Garage.GarageStage.FrontFov;
                 if (GarageMech != null) GarageMech.Turntable.rotation = Quaternion.Euler(0, 160f + Mathf.Sin(t * 0.35f) * 30f, 0);   // the frame sways on its turntable, front to the lens
                 return;
             }

@@ -183,6 +183,7 @@ namespace Hardlight.Runtime
             dashUsed = 0;
             float phase = calm ? 0f : t * 1.6f;
             Map.Begin(cam, TitleFor());
+            { var kb = UnityEngine.InputSystem.Keyboard.current; if (kb != null && kb[KeyMap.Current.Get(Act.Legend)].wasPressedThisFrame) Map.ToggleLegend(); }   // L folds the legend out and back (UI S4)
             Map.SetCastSlots(Ui.PlayerWords.CastSlots(LocalMech != null ? LocalMech.Loadout : null));
             DrawHandFootprints(phase);
             DrawLivePowers(phase, t);
@@ -238,8 +239,7 @@ namespace Hardlight.Runtime
                 if (rad <= 0f) continue;
                 var d = Dash(ColourOf(p));
                 if (p == Power.Supply) d.Square(c, rad, DashWidth, 1.5f, 1f, phase); else d.Ring(c, rad, DashWidth, DashLen, DashGap, phase);
-                if (p == Power.Blackout)
-                    foreach (var e in raid.Enemies) if (e.Alive) { float dx = e.X - Cursor.x, dz = e.Z - Cursor.z; if (dx * dx + dz * dz <= rad * rad) inside[i]++; }
+                inside[i] = CatchCount(raid, p, Cursor);
             }
         }
 
@@ -342,6 +342,28 @@ namespace Hardlight.Runtime
         }
 
         public static Color ColourOf(Power p) => p == Power.Blackout ? new Color(0.27f, 0.88f, 1f) : p == Power.Trace ? Color.white : p == Power.Decoy ? DecoyColour : SupplyColour;
+        /// What a power cast at `cursor` would catch now (UI S4, the card's "n INSIDE"; GDD Netsight table): Blackout every landed enemy within
+        /// its radius (24 m); Decoy the drones, walkers, Bulwarks and ticks within its lure range (60 m; snipers and the Juggernaut ignore it);
+        /// 0 for Supply and Trace. Pure.
+        public static int CatchCount(Raid raid, Power p, Vector3 cursor)
+        {
+            if (raid == null) return 0;
+            float r = p == Power.Blackout ? HlTune.BlackoutRadius : p == Power.Decoy ? HlTune.DecoyRange : 0f;
+            if (r <= 0f) return 0;
+            int n = 0;
+            foreach (var e in raid.Enemies)
+            {
+                if (!e.Alive || e.Dropping) continue;
+                if (p == Power.Decoy && !DecoyLures(e.Kind)) continue;
+                float dx = e.X - cursor.x, dz = e.Z - cursor.z;
+                if (dx * dx + dz * dz <= r * r) n++;
+            }
+            return n;
+        }
+
+        /// A Decoy pulls drones, walkers, Bulwarks and ticks; snipers and the Juggernaut ignore it (GDD Netsight).
+        public static bool DecoyLures(EnemyKind k) => k != EnemyKind.Sniper && k != EnemyKind.Boss;
+
         public static float RadiusOf(Power p) => p == Power.Blackout ? HlTune.BlackoutRadius : p == Power.Decoy ? HlTune.DecoyStop : p == Power.Supply ? 3f : 0f;
 
         public static string Name(Power p) => p == Power.Blackout ? "BLACKOUT" : p == Power.Trace ? "TRACE" : p == Power.Decoy ? "DECOY" : p == Power.Supply ? "SUPPLY" : "";

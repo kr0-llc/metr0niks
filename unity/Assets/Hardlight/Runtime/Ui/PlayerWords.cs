@@ -62,5 +62,41 @@ namespace Hardlight.Runtime.Ui
         /// NC-4: what stays is said whole: owned parts, upgrades and unlocks, the bank.
         public static string DestroyedKept(int bank) => $"<b>KEPT:</b> every part you owned, every upgrade and unlock, {bank} banked scrap";
         public static string DestroyedReached(int level, int wave) => $"YOU REACHED LEVEL {level} · WAVE {wave}";
+
+        // ---- the garage (ASSET-056 garage-shelf-v1, garage-powers-v1): the crew are the tabs (char.spooky-j fits parts, char.dz33 installs
+        // powers, char.dao-mandela hands out the contract and sells parts)
+        public const string TabParts = "PARTS · SPOOKY J", TabPowers = "POWERS · DZ33", TabNextRaid = "NEXT RAID · DAO";
+        public static string ScrapChip(int n) => $"{n} SCRAP";
+        public const string Fit = "FIT", Fitted = "FITTED", Owned = "OWNED";
+        /// NC-2: Dao sells the parts (Spooky J fits them).
+        public static string BuyFromDao(int price) => $"BUY FROM DAO · {price}";
+        public static string NeedMore(int n) => $"NEED {n} MORE";
+        /// NC-7: where a locked Supply comes from.
+        public const string SupplyLocked = "FROM A SALVAGE CRATE";
+        public static string TraceSub(int cost) => $"ALWAYS ON · {cost}";
+        public static string PowerSub(int mk, int cost) => $"Mk {Roman(mk)} · {cost}";
+        /// The holo's hint (canon "Two slots. Click a power to swap it; UPGRADE 70 on a selected one."): the slot count from the open slots
+        /// (NC-7), the upgrade price of the selected power (none at Mk III or when locked).
+        public static string PowersHoloHint(int openSlots, int upgradePrice) =>
+            $"{(openSlots >= 3 ? "Three" : "Two")} slots. Click a power to swap it" + (upgradePrice > 0 ? $"; UPGRADE {upgradePrice} on a selected one." : ".");
+        /// NC-11: the NEXT RAID card opens with the level.
+        public static string NextRaidLevel(int level) => $"LEVEL {level}";
+        public static string Roman(int n) => n <= 1 ? "I" : n == 2 ? "II" : "III";
+
+        // ---- the HUD (ASSET-057 hud-v1): the beat under the JUGGERNAUT bar
+        public const string UplinkCharged = UplinkCaps + " CHARGED";
+        public static string UplinkCharging(int pct) => $"{UplinkCaps} CHARGING {pct}% · HOLD THE ZONE";
+
+        // ---- the Netsight map (ASSET-059 r2-a netsight-v1)
+        public const string LegendCap = "L · LEGEND";
+        public const string NeedBandwidth = "You need more bandwidth";
+        /// The controls card bottom left: the cast keys follow the open slots.
+        public static string MapControls(int slots) => $"<b>MOUSE</b> aim · <b>{CastKeyRow(slots)}</b> cast · <b>WHEEL</b> zoom\n<b>R</b> trace · <b>TAB</b> back to the street";
+        /// A power card's words: the name, the cost in cyan.
+        public static string MapCardWords(string name, float cost) => $"{name} <color=#1a8fa0>{UnityEngine.Mathf.RoundToInt(cost)}</color>";
+        /// "7 INSIDE": what the power would catch at the cursor (NetsightView.CatchCount).
+        public static string Inside(int n) => $"{n} INSIDE";
+        /// The pilot marker's word: YOU in solo (never P1), P1 / P2 with (YOU) on mine in co-op.
+        public static string MapPilot(int slot, bool mine, bool coop) => !coop ? "YOU" : mine ? $"P{slot + 1}  (YOU)" : $"P{slot + 1}";
     }
 }

@@ -13,7 +13,7 @@ namespace Hardlight.Runtime.Ui
     public static class EffectChips
     {
         public const int Capacity = 2;                                       // chips that fit above the comms card; raise it only with CommsCard.At
-        public const float X = 40f, Top = -250f, Width = 470f, Height = 52f, Gap = 2f;   // canvas units, top-left anchor, under the pilot panel (to -246)
+        public const float X = 40f, Top = -420f, Width = 470f, Height = 52f, Gap = 2f;   // canvas units, top-left anchor, under the cast list and the condition tag (UI S4, to -414)
 
         /// The chip's rectangle in canvas units (origin top left, y up, so Top is negative).
         public static Rect RectOf(int slot) => new Rect(X, Top - slot * (Height + Gap) - Height, Width, Height);

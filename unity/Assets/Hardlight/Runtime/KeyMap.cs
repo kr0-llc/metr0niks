@@ -6,13 +6,13 @@ using UnityEngine.InputSystem;
 namespace Hardlight.Runtime
 {
     /// The remappable keyboard actions HlInput reads. Right Shift (Dash), Numpad Enter (Extract) and the arrows (legs) stay fixed second keys.
-    public enum Act : byte { Forward, Back, Left, Right, Dash, Jet, Ability, Ping, Use, Extract, Netsight, Slot1, Slot2, Slot3 }
+    public enum Act : byte { Forward, Back, Left, Right, Dash, Jet, Ability, Ping, Use, Extract, Netsight, Slot1, Slot2, Slot3, Legend }   // Legend: the Netsight map legend (UI S4)
 
     // One Key per action, unique across actions. Set/Parse/Serialize touch no Unity statics so EditMode tests call them directly;
     // only Current and the file IO reach persistentDataPath / JsonUtility.
     public sealed class KeyMap
     {
-        public const int Count = 14;
+        public const int Count = 15;
         readonly Key[] keys = new Key[Count];
 
         public static KeyMap Default => new KeyMap();
@@ -35,7 +35,8 @@ namespace Hardlight.Runtime
                 case Act.Netsight: return Key.Tab;
                 case Act.Slot1: return Key.Digit1;
                 case Act.Slot2: return Key.Digit2;
-                default: return Key.Digit3;
+                case Act.Slot3: return Key.Digit3;
+                default: return Key.L;   // Act.Legend
             }
         }
 
