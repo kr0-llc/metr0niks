@@ -72,5 +72,18 @@ namespace Hardlight.Tests
             var inp = new HlAutopilot(0).Next(r);
             Assert.IsTrue(inp.Using, "it holds E"); Assert.IsFalse(inp.Has(PilotInput.Dash), "and does not dash out of reach");
         }
+
+        // Review finding 1 (2026-11-16): the guard covers the whole walk to the terminal, not only its reach: within ApproachPull (25 m) of it a dash on a lock is skipped too.
+        [Test]
+        public void TheAutopilot_WithinApproachPullOfTheTerminal_DoesNotDashAtASniperLock()
+        {
+            var r = BossStage.AtApproach(1, 3, freeze: false);
+            var m = r.Mechs[0]; r.DevTeleport(m, r.ExtractX + 15f, r.ExtractZ);
+            Assert.IsFalse(r.InReach(m), "outside the reach, inside ApproachPull");
+            var s = r.SpawnAt(EnemyKind.Sniper, false, m.X + 40f, m.Z); s.Dropping = false; s.Y = r.FloorAt(s.X, s.Z, s.R, m.Y + 1.5f); s.Wind = HlRoster.SniperLockAt - 0.1f;
+            Assert.IsFalse(new HlAutopilot(0).Next(r).Has(PilotInput.Dash), "no dash on the way in");
+            r.DevTeleport(m, r.ExtractX + 60f, r.ExtractZ); s.X = m.X + 40f; s.Z = m.Z; s.Y = r.FloorAt(s.X, s.Z, s.R, m.Y + 1.5f); s.Wind = HlRoster.SniperLockAt - 0.1f;
+            Assert.IsTrue(new HlAutopilot(0).Next(r).Has(PilotInput.Dash), "far from the terminal it still dashes across the line");
+        }
     }
 }

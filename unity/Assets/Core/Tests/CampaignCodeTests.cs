@@ -34,6 +34,7 @@ namespace Metr0niks.Core.Tests
             var s = Rich(); var v3 = CampaignCode.Encode(s);
             var all = System.Convert.FromBase64String(Pad(v3.Substring(4)));
             var body = new List<byte>(all); body.RemoveRange(body.Count - 4, 4);
+            body.RemoveRange(body.Count - CampaignCode.OpBlockBytes, CampaignCode.OpBlockBytes);   // nor the op block (version 5)
             body.RemoveAt(body.Count - 1);                   // a version 2 code has no crate-taken flag
             int at = body.Count - (4 + 1 + 1);               // before the four NetMk bytes, Supply flag and HandOpen
             body.InsertRange(at, new byte[] { 1, (byte)Parts.IndexOf("nanite") });   // salvaged: one part
@@ -50,9 +51,10 @@ namespace Metr0niks.Core.Tests
             var s = Rich(); s.CrateTaken = true;
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out var b)); Assert.IsTrue(b.CrateTaken);
             s.CrateTaken = false; Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(s), RulesProfile.Default, out b)); Assert.IsFalse(b.CrateTaken);
-            // a version 3 code is the v4 body without the last byte
+            // a version 3 code is the v5 body without the op block and the crate byte
             s.CrateTaken = true; var all = System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)));
-            var body = new List<byte>(all); body.RemoveRange(body.Count - 4, 4); body.RemoveAt(body.Count - 1); body[0] = 3;
+            var body = new List<byte>(all); body.RemoveRange(body.Count - 4, 4);
+            body.RemoveRange(body.Count - CampaignCode.OpBlockBytes, CampaignCode.OpBlockBytes); body.RemoveAt(body.Count - 1); body[0] = 3;
             uint h = 2166136261u; foreach (var x in body) { h ^= x; h *= 16777619u; }
             for (int i = 0; i < 4; i++) body.Add((byte)(h >> (8 * i)));
             var v3 = "HL1-" + System.Convert.ToBase64String(body.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');

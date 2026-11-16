@@ -378,7 +378,7 @@ namespace Hardlight.Tests
         [Test]
         public void LookProfile_NightWordsAndSevenSwitches()
         {
-            Assert.That(LookProfile.Names, Is.EqualTo(new[] { "night", "decals", "signrule", "stateskin", "kinds", "neon", "rain" }));
+            Assert.That(LookProfile.Names, Is.EqualTo(new[] { "night", "decals", "signrule", "stateskin", "kinds", "neon", "rain", "boards", "props", "boardwords" }));
             LookProfile.SetNight("off"); Assert.That(LookProfile.Night, Is.False); StringAssert.Contains("night off", LookProfile.Describe());
             LookProfile.SetNight("on"); Assert.That(LookProfile.Night, Is.True); Assert.That(LookProfile.NightSwitch, Is.EqualTo(NightMode.On));
             LookProfile.SetAll(false); Assert.That(LookProfile.NightSwitch, Is.EqualTo(NightMode.Off)); Assert.That(LookProfile.Neon, Is.False);

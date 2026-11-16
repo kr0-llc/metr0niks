@@ -18,6 +18,7 @@ namespace Metr0niks.Core.Tests
             p.DroneCap = 4; p.MaxLevel = 3; p.DeathResetLevel = 2; p.LvDroneCount = 0.5f; p.LvWalkerCount = 0.5f; p.LvScrap = 0.5f;
             p.PodTwoFrom = 3; p.PodExtra = 0.5f; p.PodWindowLo = 2f; p.PodWindowHi = 4f; p.PodRepairOdds = 0.5f;
             p.PriceScale = 1f; p.WearShare = 0.2f; p.UpgradeDmg = 0.2f; p.MechArmor = 80f; p.MaxBank = 500;
+            p.RepairPerScrap = 5; p.SweepPay = 0.5f; p.MaxAlert = 4; p.SalvageAlertUp = 2;   // the campaign block (ops)
         });
 
         public static IEnumerable<TestFixtureData> All

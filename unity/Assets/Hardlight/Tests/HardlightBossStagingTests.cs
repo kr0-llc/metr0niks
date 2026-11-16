@@ -194,5 +194,58 @@ namespace Hardlight.Tests
             r.DevJumpWave(5);
             Assert.AreEqual(-1, r.BossLandAt); Assert.IsTrue(r.BossLanded);
         }
+
+        // ---- the autopilot's off-the-marker and out-of-the-smash move (HlAutopilot): one Next() call on a staged state, no run.
+        [Test]
+        public void TheAutopilot_StandingOnTheMarker_MovesAwayFromIt()
+        {
+            var r = BossStage.Activate(BossStage.AtApproach());
+            Assert.Greater(r.BossIncomingT, 0f);
+            var m = r.Mechs[0]; r.DevTeleport(m, r.BossLandX + 2f, r.BossLandZ);
+            var inp = new HlAutopilot(0).Next(r);
+            Assert.Greater(inp.MoveXf * (m.X - r.BossLandX) + inp.MoveZf * (m.Z - r.BossLandZ), 0.5f, "away from the marked spot");
+        }
+
+        [Test]
+        public void TheAutopilot_InsideASmashRing_MovesAwayFromTheImpact()
+        {
+            var r = BossStage.AtApproach(); var m = r.Mechs[0];
+            var b = r.SpawnAt(EnemyKind.Boss, false, m.X + 20f, m.Z); b.Dropping = false; b.Y = r.FloorAt(b.X, b.Z, b.R, m.Y + 1.5f);
+            b.State = EState.Smash; b.T = 0.8f; b.Ax = m.X + 3f; b.Ay = b.Y; b.Az = m.Z;
+            var inp = new HlAutopilot(0).Next(r);
+            Assert.Less(inp.MoveXf, -0.5f, "away from an impact 3 m east");
+        }
+
+        // ChargeStart fires twice now: B 1 at the staged landing (the charge's start), B 0 at the boss's death. Views that count charge starts key on B.
+        [Test]
+        public void ChargeStart_FiresAtTheLandingWithB1_AndAtTheBossesDeathWithB0()
+        {
+            var r = BossStage.Activate(BossStage.AtApproach());
+            var starts = new List<(int tick, int b)>();
+            void Run(int ticks) { for (int t = 0; t < ticks; t++) { r.Step(BossStage.Frame(r)); foreach (var e in r.Events) if (e.Type == HlEv.ChargeStart) starts.Add((r.Tick, e.B)); r.Events.Clear(); } }
+            Run(Delay + 2 * Hz);
+            Assert.AreEqual(1, starts.Count); Assert.AreEqual((r.BossLandAt, 1), starts[0]);
+            r.hitEnemy(BossStage.Boss(r), 1e7f, 0, HitKind.Light, Grade.None, true);
+            Run(2);
+            Assert.AreEqual(2, starts.Count); Assert.AreEqual(0, starts[1].b);
+        }
+
+        // One scripted run (no autopilot) from the activation: E held, then the mech stands in the zone with God on. Pins the wave-5 hash lines (landing, groups, smash, quakes).
+        // Recorded 2026-11-16 in the Editor (-batchmode, Mono) with GDD-D116 to D120.
+        const ulong ScriptedWave5 = 9395715655292060804UL;
+        [Test]
+        public void AScriptedWave5_ThroughTheLandingTheFirstSmashAndTheNextGroup_KeepsItsStateHash()
+        {
+            var r = BossStage.Activate(BossStage.AtApproach(1, 3, freeze: false)); int smashes = 0, groups = 0, q0 = -1;
+            for (int t = 0; t < 60 * Hz; t++)
+            {
+                r.Step(BossStage.Frame(r));
+                foreach (var e in r.Events) if (e.Type == HlEv.Smash) smashes++;
+                r.Events.Clear();
+                if (q0 < 0 && r.BossLanded && r.Tick >= r.BossLandAt + 4 * Hz) q0 = r.Queue.Count;
+            }
+            Assert.GreaterOrEqual(smashes, 1, "a smash happened"); Assert.Less(r.Queue.Count, q0, "a refill group landed after the first");
+            Assert.AreEqual(ScriptedWave5, r.StateHash(), "tick " + r.Tick);
+        }
     }
 }

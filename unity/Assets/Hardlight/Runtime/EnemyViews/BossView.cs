@@ -16,6 +16,16 @@ namespace Hardlight.Runtime
     {
         EnemyView host; Transform core, doorL, doorR, arm, rootShake, shield, prim; GameObject[] vents = new GameObject[3]; LineRenderer slamLine, slamRing;
         GameObject platesPlain, platesHot;   // GDD-D105 placeholder: the super-arm's shield plates, dark for a plain block, glowing red for a ricochet block
+        // the gorilla gait's deploy: three plate pivots that unfold off the forearm one after another (Pose.Plate0..2, Snap), each with a plain, a ricochet and a glow-edge part
+        Transform platesBeat; readonly Transform[] plates = new Transform[3]; readonly Vector3[] plateOpen = new Vector3[3]; readonly Quaternion[] plateRot = new Quaternion[3];
+        readonly GameObject[] platePlain = new GameObject[3], plateHot = new GameObject[3]; Material edgeMat;
+        public static float ShieldSize = 0.6f;   // the wall as drawn is 0.42 of the boss's height tall and covers its head (22 m capture): 0.6 keeps it under the chin; an art-thread note (a shorter plate, or a smaller wall)
+        public static float EdgeGlow = 0.6f;   // the plates' State red edge: under the post stack's 0.9 pink line
+        public Transform Plate(int i) => plates[i];
+        // the real ASSET-048 shield (rig.json "shield"): five plates under the super forearm, folded along it until the block
+        readonly Transform[] shieldPlates = new Transform[5]; readonly GameObject[] shieldEdges = new GameObject[5]; readonly Material[] shieldMats = new Material[2]; float shownShieldGlow = -1f;
+        public Transform ShieldPlate(int i) => shieldPlates[i];
+        public bool RealShield => shieldPlates[0] != null;
         float open, raise, spread; int lastPhase;
         float prevOff, offAge = -1f;         // Blackout: a boss shuts off for 3 s and shrugs it: a quick shudder and a flash at the start (GF-2)
 
@@ -45,11 +55,24 @@ namespace Hardlight.Runtime
         // A/B switches (eval in Play): PopOut slides the super shoulder pivot out of its deep seat for a block, a slam or a knuckle plant
         // (plan item 1; off = the rig's rest seat, the pad sweeps into the torso). The pose numbers themselves are JuggernautPose statics.
         public static bool PopOut = true;
+        /// The gorilla read (kr0 2026-11-16, round 2 plan item 2; A/B by eval in Play, `Hardlight.Runtime.BossView.GorillaGait = false`): on, the lean-50 lateral-sequence knuckle-walk,
+        /// the three-point half-bound gallop, the 11/14/18 m strides, the fist solved onto the floor, the core-window rear-up, and the M1 short shin plus the M2 head cut free
+        /// (counter-pitched against the lean); off, today's gait and parts exactly. Flipping it rebuilds every live boss body.
+        public static bool GorillaGait
+        {
+            get => JuggernautPose.Gorilla;
+            set { if (JuggernautPose.Gorilla == value) return; JuggernautPose.Gorilla = value; for (int i = all.Count - 1; i >= 0; i--) { if (all[i] == null) all.RemoveAt(i); else all[i].Rebuild(); } }
+        }
+        static readonly System.Collections.Generic.List<BossView> all = new System.Collections.Generic.List<BossView>(2);
+        Material[] ventMatsBuilt;
         // Emission strengths (statics, so they can be tuned live). The ricochet plates glow in GlowRed, a saturated government red: emitting
         // the albedo red (#e0283c) washed out to salmon under the night look at 0.8 (round 3 captures, saturation 0.59).
         public static float RicochetGlow = 0.35f, RicochetPulseGlow = 0.8f, CoreGlowStrength = 0.6f, CorePulseGlow = 0.9f;
         public static Color GlowRed = new Color(1f, 0.02f, 0.06f);
         public const float LensShut = 0.06f, LensOpen = 0.24f, LensPulse = 0.05f;   // the lens in torso units (GF-3: 0.16 read as a dot at 40 m)   // emission strengths of the ricochet plates and the core lens: the plan said 1.2, but the post stack tonemaps any red past about 1.0 to pink-white (captures at 1.2 and 1.3 read pink and cream)
+
+        /// The r11 hump's marks as fractions of its bounds (front +Z): the core low on the short chest, the phase vents on the back, the shield mount in front of the core.
+        public static Vector3 HumpCoreUvw = new Vector3(0.5f, 0.43f, 0.97f), HumpVentUvw = new Vector3(0.5f, 0.5f, 0.03f), HumpShieldUvw = new Vector3(0.5f, 0.43f, 1.2f);
 
         public static BossView Attach(EnemyView host, Enemy e)
         {
@@ -108,10 +131,26 @@ namespace Hardlight.Runtime
                 PInk.Box(platesPlain.transform, pos, size, deep, rot);
                 PInk.Box(platesHot.transform, pos, size, hot, rot);
             }
+            // the gorilla gait's deploy (kr0's mark): the same three plates on their own pivots, so each unfolds off the forearm on its beat, with a State red glow edge
+            edgeMat = new Material(PInk.Glow(GlowRed, EdgeGlow, PInk.Orange)); host.Track(edgeMat);
+            platesBeat = new GameObject("plates beat").transform; platesBeat.SetParent(shield, false);
+            for (int k = -1; k <= 1; k++)
+            {
+                int i = k + 1;
+                var pos = new Vector3(k * r * 0.62f, 0, -Mathf.Abs(k) * 0.5f); var size = new Vector3(r * 0.7f, h * 0.42f, 0.45f);
+                var pv = new GameObject("plate " + i).transform; pv.SetParent(platesBeat, false); pv.localPosition = pos; pv.localRotation = Quaternion.Euler(0, -k * 20f, 0);
+                plateOpen[i] = pos; plateRot[i] = pv.localRotation; plates[i] = pv;
+                platePlain[i] = PInk.Box(pv, Vector3.zero, size, deep).gameObject; plateHot[i] = PInk.Box(pv, Vector3.zero, size, hot).gameObject;
+                PInk.Box(pv, new Vector3(0, size.y * 0.5f, -size.z * 0.6f), new Vector3(size.x * 1.02f, 0.18f, 0.12f), edgeMat);    // the top edge
+                PInk.Box(pv, new Vector3(k == 0 ? 0f : k * size.x * 0.5f, 0, -size.z * 0.6f), new Vector3(0.14f, size.y * (k == 0 ? 0f : 1.02f), 0.12f), edgeMat);   // the outer edge (the side plates)
+            }
+            platesBeat.gameObject.SetActive(false);
             shield.gameObject.SetActive(false);
             slamLine = RosterLook.Line(transform, "slam line", 0.7f);
             slamRing = RosterLook.Line(transform, "slam ring", 0.5f, 32, true);
+            ventMatsBuilt = ventMats;
             BuildTripo(e, coreMat, ventMats);
+            all.Add(this);
             TripoKit.Register(this);
             ApplyTripo(TripoKit.Enabled);
             // the chest core (GDD-D105's damage route) and the shield are never hidden round the lens (EnemyView.HideAroundLens)
@@ -128,12 +167,15 @@ namespace Hardlight.Runtime
                 return m;
             });
             if (jug == null) return;
-            dims = JuggernautPose.DimsFor(jug.MetresPerUnit);
+            dims = JuggernautPose.DimsFor(jug.MetresPerUnit, jug.Lo);
             var torso = jug[JuggernautBody.Part.Torso];
-            var ta = TripoKit.Get(TripoPart.JugTorso);
-            var tb = TripoKit.Oriented(ta, TripoKit.Yaw[(int)TripoPart.JugTorso]);
-            float k = JuggernautBody.NodeScale(TripoPart.JugTorso);
-            jugCoreAt = k * TripoKit.Frac(tb, new Vector3(0.5f, 0.6f, 0.93f));
+            // the marks sit at fractions of the torso's bounds: today's torso (its M2 cut keeps the frame, so the old bounds), or the r11 hump (centred, its core lower on the chest)
+            bool hump = jug.BuiltParts >= JuggernautBody.PartSet.R11;
+            Bounds tb; float k;
+            if (hump) { tb = JuggernautBody.Asset(JuggernautBody.Seats[(int)JuggernautBody.Part.Torso]).Mesh.bounds; k = 1f; }
+            else { tb = TripoKit.Oriented(TripoKit.Get(TripoPart.JugTorso), TripoKit.Yaw[(int)TripoPart.JugTorso]); k = JuggernautBody.NodeScale(TripoPart.JugTorso); }
+            Vector3 coreUvw = hump ? HumpCoreUvw : new Vector3(0.5f, 0.6f, 0.93f), ventUvw = hump ? HumpVentUvw : new Vector3(0.5f, 0.55f, 0.04f), shieldUvw = hump ? HumpShieldUvw : new Vector3(0.5f, 0.55f, 1.15f);
+            jugCoreAt = k * TripoKit.Frac(tb, coreUvw);
             jugCore = PInk.Ball(torso, jugCoreAt, Vector3.one * 0.06f, coreMat).transform;
             host.KeepDrawn(jugCore);   // the Tripo chest core, registered the moment it exists (never hidden round the lens)
             int vb = 0;
@@ -143,14 +185,38 @@ namespace Hardlight.Runtime
                 foreach (var s in new[] { -1, 1 })
                     for (int n = 0; n < 3; n++)
                     {
-                        var box = PInk.Box(g.transform, k * TripoKit.Frac(tb, new Vector3(0.5f + s * 0.18f, 0.55f + n * 0.06f, 0.04f)), new Vector3(0.12f, 0.02f, 0.03f), ventMats[i]).transform;
+                        var box = PInk.Box(g.transform, k * TripoKit.Frac(tb, ventUvw + new Vector3(s * 0.18f, n * 0.06f, 0f)), new Vector3(0.12f, 0.02f, 0.03f), ventMats[i]).transform;
                         jugVentBoxes[vb] = box; jugVentRest[vb] = box.localPosition; vb++;
                     }
                 g.SetActive(i == 0);
             }
+            BuildShieldPlates();
             // the shield plates are sized in metres: a mount at the chest that undoes the body's scale
-            jugShieldMount = PInk.Pivot(torso, "shield mount", k * TripoKit.Frac(tb, new Vector3(0.5f, 0.55f, 1.15f)));
+            jugShieldMount = PInk.Pivot(torso, "shield mount", k * TripoKit.Frac(tb, shieldUvw));
             jugShieldMount.localScale = Vector3.one / jug.Root.localScale.x;
+        }
+
+        // The five shield plates on the super forearm's scene frame (the seat holder, so they share its scale): each pivot is the plate's hinge knuckle.
+        void BuildShieldPlates()
+        {
+            for (int i = 0; i < 5; i++) { shieldPlates[i] = null; shieldEdges[i] = null; }
+            if (!JuggernautBody.ShieldReady) return;
+            var holder = jug[JuggernautBody.Part.SuperForearm].Find("seat");
+            for (int i = 0; i < 5; i++)
+            {
+                var sp = JuggernautBody.ShieldPlates[i]; var a = JuggernautBody.ExtraAsset(sp.Glb); int mi = sp.Glb == JuggernautBody.ShieldCentre ? 0 : 1;
+                if (shieldMats[mi] == null) { shieldMats[mi] = TripoKit.MakeMaterial(a, PInk.Orange, Look); host.Track(shieldMats[mi]); jugMats.Add(shieldMats[mi]); }
+                var pv = new GameObject("shield plate " + i).transform; pv.SetParent(holder, false);
+                pv.localPosition = JuggernautBody.ShieldPlatePos(i, 0f); pv.localRotation = JuggernautBody.ShieldPlateRot(i, 0f); pv.localScale = Vector3.one * (JuggernautBody.ShieldScaleInForearm * sp.Scale * ShieldSize / JuggernautBody.Stretch);   // the rig sized the plates against a forearm of its own length: the stretched forearm would grow them with it
+                var go = new GameObject("tripo " + a.Name); go.transform.SetParent(pv, false);
+                go.AddComponent<MeshFilter>().sharedMesh = a.Mesh; var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = shieldMats[mi]; mr.renderingLayerMask |= Feel.HlLook.ActorLayer;
+                // the State red edge along the plate's free end (+Y), lit while the plate stands in the wall
+                var bb = a.Mesh.bounds;
+                shieldEdges[i] = PInk.Box(pv, new Vector3(bb.center.x, bb.max.y, bb.max.z), new Vector3(bb.size.x * 0.95f, bb.size.y * 0.05f, bb.size.z * 0.4f), edgeMat).gameObject;
+                shieldEdges[i].SetActive(false);
+                shieldPlates[i] = pv;
+            }
+            host.KeepDrawn(shieldPlates[2]);   // never hidden round the lens, like the placeholder shield
         }
 
         public void ApplyTripo(bool show)
@@ -174,7 +240,24 @@ namespace Hardlight.Runtime
         /// Re-grades the body's materials from TripoKit.BossLook (the A/B).
         public void ApplyLook() { var look = Look; foreach (var m in jugMats) TripoKit.Apply(m, look); }
 
-        void OnDestroy() { TripoKit.Unregister(this); }
+        void OnDestroy() { TripoKit.Unregister(this); all.Remove(this); }
+
+        /// Builds the Tripo body again from the parts GorillaGait picks (M1 and M2, or today's): the old body goes, the core, vents and shield mount come back on the new torso.
+        public void Rebuild()
+        {
+            if (jug == null || jug.BuiltParts == JuggernautBody.Parts) return;
+            if (shield != null) shield.SetParent(rootShake, false);
+            var old = jug.Root.gameObject; old.SetActive(false);
+            if (Application.isPlaying) Destroy(old); else DestroyImmediate(old);
+            foreach (var m in jugMats) if (m != null) { if (Application.isPlaying) Destroy(m); else DestroyImmediate(m); }   // boss materials are its own (never shared); the host's list tolerates freed ones
+            jug = null; jugMats.Clear(); reachRends = null; shownHot = shownCore = shownShieldGlow = -1f; shieldMats[0] = shieldMats[1] = null;
+            for (int i = 0; i < jugVents.Length; i++) jugVents[i] = null;
+            for (int i = 0; i < jugVentBoxes.Length; i++) jugVentBoxes[i] = null;
+            var e = host != null ? host.Last : null;
+            BuildTripo(e != null ? e : new Enemy { H = HlRoster.BossHeight, R = HlRoster.BossRadius, Phase = 1 }, coreMat, ventMatsBuilt);
+            lastPhase = -1;
+            ApplyTripo(TripoKit.Enabled);
+        }
         // A pooled or re-enabled view starts clean. The pose keeps no history (JuggernautPose is a function of the snapshot and the tick),
         // so the only state to drop is the Raid it read the tick from and the test-only tick counter.
         // The HUD keeps the boss bar and WEAK POINT off the real chest core (Ui.BossBarPlace, ship check QA-1).
@@ -239,6 +322,7 @@ namespace Hardlight.Runtime
         public void Animate(float dt, float t)
         {
             var e = host.Last; if (e == null) return;
+            if (jug != null && jug.BuiltParts != JuggernautBody.Parts) Rebuild();   // the switch was written directly (JuggernautPose.Gorilla): never pose a body of the other part set
             int tick;
             if (raid != null) tick = raid.Tick; else { tickAcc += dt * JuggernautPose.Hz; tick = (int)tickAcc; }
             if (e.Phase != lastPhase)
@@ -273,16 +357,10 @@ namespace Hardlight.Runtime
             spread = pose.Spread; open = pose.Core; raise = pose.Raise;
             if (tripoOn) PlantDust(e);
             Glows();
-            bool showShield = spread > 0.01f;
-            if (shield.gameObject.activeSelf != showShield) shield.gameObject.SetActive(showShield);
-            if (showShield)
-            {
-                shield.localScale = new Vector3(spread, 0.3f + 0.7f * spread, 1f);
-                platesHot.SetActive(e.Ricochet); platesPlain.SetActive(!e.Ricochet);
-            }
             bool slam = e.State == EState.Slam; float pulse = Mathf.Sin(t * 14f);
             if (tripoOn) { ApplyPose(e); if (host.TellPivot != null && host.TellPivot.gameObject.activeSelf) host.TellPivot.gameObject.SetActive(false); }   // item 8: no walker tell ball through the chest
             else PosePrim(e, pulse);
+            ShieldLook(e);   // after the body is posed: the plates fold from where the forearm is this tick
             // the slam: the fist goes up on the tell, a red line runs to the pillar and a ring marks its base
             if (slamLine.gameObject.activeSelf != slam) { slamLine.gameObject.SetActive(slam); slamRing.gameObject.SetActive(slam); }
             if (slam)
@@ -306,21 +384,27 @@ namespace Hardlight.Runtime
             }
         }
 
-        // Plant dust (GF-1, view only): a puff at the fist and the left foot as the gait phase passes 0 (the knuckle plants with the left foot) and at the right foot at 0.5. The phase comes from
-        // the pose (a pure function of the tick); the puffs go through the Feel layer's capped burst pool (no allocation, scaled by Reduced effects).
+        // Plant dust (GF-1, view only): a puff at each foot and at the fist as the gait phase passes its plant (the left foot at 0, the right at the pose's FootOff, the fist at FistAt;
+        // today's gait: the fist with the left foot, the right at 0.5). The phase comes from the pose (a pure function of the tick); the puffs go through the Feel layer's capped burst
+        // pool (no allocation, scaled by Reduced effects).
         float prevU = -1f;
+        static bool Passed(float prev, float u, float at) { float a = prev - at, b = u - at; a -= Mathf.Floor(a); b -= Mathf.Floor(b); return b < a && a - b > 0.5f; }   // the phase wrapped past at
         void PlantDust(Enemy e)
         {
             float u = pose.Phase; var fl = HlRunner.Instance != null ? HlRunner.Instance.FeelLayer : null;
             if (fl == null || fl.Bursts == null || pose.Walk < 0.5f || e.Dropping) { prevU = u; return; }
-            bool left = prevU >= 0f && u < prevU && prevU - u > 0.5f, right = prevU >= 0f && prevU < 0.5f && u >= 0.5f && u - prevU < 0.5f;
+            bool any = prevU >= 0f;
+            bool left = any && Passed(prevU, u, 0f), right = any && Passed(prevU, u, pose.FootOff), fist = any && Passed(prevU, u, pose.FistAt);
             prevU = u;
-            if (!left && !right) return;
+            if (!left && !right && !fist) return;
             float ground = transform.position.y; int n = e.State == EState.Charge ? 3 : pose.Gallop > 0.5f ? 2 : 1;
-            var seat = jug[left ? JuggernautBody.Part.ShinL : JuggernautBody.Part.ShinR].GetChild(0);
-            var foot = seat.TransformPoint(JuggernautBody.SoleScene); foot.y = ground;
-            fl.Bursts.Emit(Hardlight.Runtime.Feel.Burst.Dust, foot, n, Vector3.zero, 1.2f);
-            if (left) { var fist = jug.Fist(); fist.y = ground; fl.Bursts.Emit(Hardlight.Runtime.Feel.Burst.Dust, fist, n, Vector3.zero, 1.2f); }
+            if (left || right)
+            {
+                var seat = jug[left ? JuggernautBody.Part.ShinL : JuggernautBody.Part.ShinR].GetChild(0);
+                var foot = seat.TransformPoint(JuggernautBody.SoleScene); foot.y = ground;
+                fl.Bursts.Emit(Hardlight.Runtime.Feel.Burst.Dust, foot, n, Vector3.zero, 1.2f);
+            }
+            if (fist) { var f = jug.Fist(); f.y = ground; fl.Bursts.Emit(Hardlight.Runtime.Feel.Burst.Dust, f, n, Vector3.zero, 1.2f); }
         }
 
         // A drone this boss threw is still in flight (the Recover after it is the release's, not a charge's or a shot-dead drone's).
@@ -343,10 +427,55 @@ namespace Hardlight.Runtime
         /// Poses the body for this tick from the sim's Enemy; tests drive it directly (no engine time).
         public void Pose(Enemy e, int tick, int ricochetAge = JuggernautPose.Never, float reachYaw = 0f, float reachPitch = 0f, bool released = false, float throwCdFull = 0f)
         {
+            if (jug != null && jug.BuiltParts != JuggernautBody.Parts) Rebuild();
             pose = JuggernautPose.Compute(e, tick, in dims, ricochetAge, reachYaw, reachPitch, released, throwCdFull);
             spread = pose.Spread; open = pose.Core; raise = pose.Raise;
             Glows();
             if (jug != null) ApplyPose(e);
+            ShieldLook(e);
+        }
+
+        // The shield: today's single spread (off), or the gorilla deploy's three plates, each unfolding off the forearm on its beat: from edge-on and small at the forearm to open,
+        // with the snap's overshoot at full spread. Pure of the pose (Plate0..2, Snap come from the sim's block timers).
+        void ShieldLook(Enemy e)
+        {
+            if (RealShield && tripoOn) { RealShieldLook(e); if (shield.gameObject.activeSelf) shield.gameObject.SetActive(false); return; }
+            bool beats = JuggernautPose.Gorilla && tripoOn && jug != null;
+            float most = beats ? Mathf.Max(pose.Plate0, Mathf.Max(pose.Plate1, pose.Plate2)) : spread;
+            bool show = most > 0.01f;
+            if (shield.gameObject.activeSelf != show) shield.gameObject.SetActive(show);
+            if (!show) return;
+            if (platesBeat.gameObject.activeSelf != beats) platesBeat.gameObject.SetActive(beats);
+            platesPlain.SetActive(!beats && !e.Ricochet); platesHot.SetActive(!beats && e.Ricochet);
+            if (!beats) { shield.localScale = new Vector3(spread, 0.3f + 0.7f * spread, 1f); return; }
+            shield.localScale = Vector3.one;
+            var fore = shield.InverseTransformPoint(jug[JuggernautBody.Part.SuperForearm].position);   // where each plate folds from
+            for (int i = 0; i < 3; i++)
+            {
+                float b = i == 0 ? pose.Plate0 : i == 1 ? pose.Plate1 : pose.Plate2;
+                var pv = plates[i];
+                pv.gameObject.SetActive(b > 0.01f);
+                pv.localPosition = Vector3.LerpUnclamped(fore, plateOpen[i], b);
+                pv.localRotation = plateRot[i] * Quaternion.Euler(0f, (1f - b) * (i == 1 ? 90f : -90f * (i - 1)), 0f);   // edge-on to the camera while folded
+                pv.localScale = Vector3.one * Mathf.Lerp(0.2f, 1f, b) * (1f + pose.Snap);
+                if (platePlain[i].activeSelf == e.Ricochet) { platePlain[i].SetActive(!e.Ricochet); plateHot[i].SetActive(e.Ricochet); }
+            }
+        }
+
+        // The five real plates: slid and swung by JuggernautPose.ShieldPlate (the snap overshoots the swing), the State red edge lit while a plate stands up, and the whole plate
+        // glowing State red on a ricochet block (the ink shader has no emission map, so the rig's emissive mask cannot be read yet: a change request to the State skins slice).
+        void RealShieldLook(Enemy e)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                JuggernautPose.ShieldPlate(i, 5, pose, out float slide, out float swing);
+                var pv = shieldPlates[i];
+                pv.localPosition = JuggernautBody.ShieldPlatePos(i, slide);
+                pv.localRotation = JuggernautBody.ShieldPlateRot(i, swing * (1f + pose.Snap));
+                bool edge = swing > 0.3f; if (shieldEdges[i].activeSelf != edge) shieldEdges[i].SetActive(edge);
+            }
+            float g = e.Ricochet && (e.Blocking || e.BlockTelling) ? HotGlow : 0f;
+            if (g != shownShieldGlow) { shownShieldGlow = g; foreach (var m in shieldMats) if (m != null) m.SetColor(EmissionId, GlowRed * g); }
         }
 
         /// The ricochet plates' glow: RicochetGlow, up to RicochetPulseGlow for a bolt (GF-2, still government red); the lens brightens
@@ -370,13 +499,16 @@ namespace Hardlight.Runtime
             jug.RootDrop(p.RootDropU);
             jug.Body.localPosition = JuggernautBody.HipCentre + Vector3.up * (p.BodyLiftM / k);
             jug.Body.localRotation = Quaternion.Euler(p.Lean, 0, p.Roll);
-            jug.Turn(JuggernautBody.Part.ThighR, new Vector3(-p.HipR, 0, 0));
+            jug.Turn(JuggernautBody.Part.ThighR, new Vector3(-p.HipR, 0, p.LegRoll));
             jug.Turn(JuggernautBody.Part.ThighL, new Vector3(-p.HipL, 0, 0));
             jug.Turn(JuggernautBody.Part.ShinR, new Vector3(p.KneeR, 0, 0));
             jug.Turn(JuggernautBody.Part.ShinL, new Vector3(p.KneeL, 0, 0));
             jug.Turn(JuggernautBody.Part.SuperUpperArm, p.Shoulder);
             jug.Turn(JuggernautBody.Part.SuperForearm, p.Elbow);
+            if (p.ForearmRoll != 0f && RealShield)   // the guard's twist about the forearm's own axis: the plates stand up in front of the chest
+                jug[JuggernautBody.Part.SuperForearm].localRotation *= Quaternion.AngleAxis(p.ForearmRoll, (JuggernautBody.ForearmTip - JuggernautBody.Seats[(int)JuggernautBody.Part.SuperForearm].Ball).normalized);
             jug.Turn(JuggernautBody.Part.SmallArm, p.SmallArm);
+            if (jug[JuggernautBody.Part.Head] != null) jug.Turn(JuggernautBody.Part.Head, new Vector3(p.Head, 0f, 0f));   // M2: the gaze stays level against the lean
             jug.ShoulderPop(PopOut ? JuggernautPose.PopOutU * p.Pop : 0f, p.Sink);
             jugCore.localScale = Vector3.one * Mathf.Lerp(LensShut, LensOpen + LensPulse * p.CorePulse, p.Core);
             for (int i = 0; i < 18; i++)
