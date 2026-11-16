@@ -20,12 +20,12 @@ namespace Hardlight.Runtime
         Transform lensBall;
 
         /// True when this view's Tripo material carries the lamp repaint (the graded walker and drone): the property block may recolour it.
-        bool LensBlockKind => Kind == EnemyKind.Walker || Kind == EnemyKind.Drone;
+        bool LensBlockKind => Kind == EnemyKind.Walker || Kind == EnemyKind.Drone || Kind == EnemyKind.Tick;   // the tick's graded bake lamps too (review #5)
         /// The lens is red now (a test reads it). False under the old fleets.
         public bool LensIsRed => lensRed;
         public int LensRendererCount => lensRends.Count;
 
-        static Material AmberLensMat() => Hardlight.InkKit.InkVolumeFactory.Lit(StatePalette.LensAmberBase, StatePalette.LensAmberBase * StatePalette.LensGlowAmber, PInk.Orange);
+        internal static Material AmberLensMat() => Hardlight.InkKit.InkVolumeFactory.Lit(StatePalette.LensAmberBase, StatePalette.LensAmberBase * StatePalette.LensGlowAmber, PInk.Orange);
 
         void AddLensRenderer(Renderer r)
         {
@@ -45,14 +45,15 @@ namespace Hardlight.Runtime
 
         // The lens anchor on the mesh's front face (+Z after the yaw): the frontmost vertex in a small window round (u, v) of the oriented box,
         // nudged out by half the ball, so the lens sits on the surface, never inside the hull or floating off it. Cached per mesh and window.
-        static readonly Dictionary<(string, float, float), Vector3> frontCache = new Dictionary<(string, float, float), Vector3>();
+        static readonly Dictionary<(string, float, float, float), Vector3> frontCache = new Dictionary<(string, float, float, float), Vector3>();   // name, yaw, u, v (review #1)
         public static Vector3 FrontOf(TripoAsset a, float yaw, float u, float v)
         {
-            var key = (a.Name, u, v);
+            var key = (a.Name, yaw, u, v);
             if (frontCache.TryGetValue(key, out var hit)) return hit;
             var o = TripoKit.Oriented(a, yaw); var rot = Quaternion.Euler(0, yaw, 0);
             float cx = o.min.x + o.size.x * u, cy = o.min.y + o.size.y * v, wx = o.size.x * 0.1f, wy = o.size.y * 0.1f;
             float best = float.NegativeInfinity;
+            if (a.Mesh.isReadable)   // a mesh imported without read/write has no vertices on the CPU: the box's front face stands in (review #2)
             foreach (var p0 in a.Mesh.vertices)
             {
                 var p = rot * p0;
@@ -75,7 +76,8 @@ namespace Hardlight.Runtime
         int UpdateLens(Enemy e)
         {
             bool fam = Dressing.LookProfile.Fleet >= 2;
-            bool red = fam && StatePalette.LensIsRed(e.State);
+            // the tick has no wind-up state: riding a mech is its tell, so its lamps go red while it is latched (review #5; TickView strobes its eye)
+            bool red = fam && (StatePalette.LensIsRed(e.State) || (Kind == EnemyKind.Tick && e.Latch >= 0));
             if (fam != lensShown || red != lensRed)
             {
                 lensShown = fam; lensRed = red;

@@ -38,7 +38,7 @@ namespace Hardlight.Runtime
         void Build(Enemy e)
         {
             var red = host.RM(Pal.GovRed); var deep = host.RM(Pal.GovRedDeep); var dark = host.RM(Pal.GovDark); var haz = host.RM(RosterLook.Hazard);
-            eyeHunt = host.RM(PInk.Orange, true); eyeLatched = host.RM(Pal.GovGlow, true);
+            eyeHunt = Dressing.LookProfile.Fleet >= 2 ? EnemyView.AmberLensMat() : host.RM(PInk.Orange, true); eyeLatched = host.RM(Pal.GovGlow, true);   // the family: the State sodium-amber lens on the hunt, the red strobe when latched
             root = PInk.Pivot(transform, "scale", Vector3.zero); root.localScale = Vector3.one * e.R;
             body = PInk.Pivot(root, "Body", new Vector3(0, 0.55f, 0));
             prim = PInk.Pivot(body, "prim", Vector3.zero);

@@ -392,5 +392,101 @@ namespace Hardlight.Tests
                 Assert.That(tick, Is.GreaterThan(hull), "the tick is the red ball");
             }
         }
+
+        // ---- review fixes (2026-11-16-state-skins-review.md)
+
+        [Test]
+        public void EveryEStateIsClassifiedForTheLensExactlyOnce()
+        {
+            foreach (EState s in System.Enum.GetValues(typeof(EState)))
+            {
+                int n = System.Array.IndexOf(StatePalette.LensRedStates, s) >= 0 ? 1 : 0;
+                n += System.Array.IndexOf(StatePalette.LensAmberStates, s) >= 0 ? 1 : 0;
+                Assert.That(n, Is.EqualTo(1), s + " must be in exactly one of LensRedStates and LensAmberStates (a new state is classified on purpose)");
+                Assert.That(StatePalette.LensIsRed(s), Is.EqualTo(System.Array.IndexOf(StatePalette.LensRedStates, s) >= 0), s.ToString());
+            }
+        }
+
+        static float HueDeg(Color c) { Color.RGBToHSV(c, out float h, out _, out _); return h * 360f; }
+
+        [Test]
+        public void TheBloomedLensHuesStayAmberAndStateRed()
+        {
+            float amber = HueDeg(StatePalette.LensAmberSeen), red = HueDeg(StatePalette.LensRedSeen), hazard = HueDeg(StatePalette.HazardLight), pink = HueDeg(HlPalette.Hex("ff4f9a"));
+            Assert.That(amber, Is.InRange(30f, 38f), "amber as seen is near 35 degrees");
+            Assert.That(hazard - amber, Is.GreaterThanOrEqualTo(5f), "and below hazard yellow");
+            Assert.That(red >= 348f || red <= 8f, Is.True, "red as seen is near 353 degrees: " + red);
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(red, pink)), Is.GreaterThanOrEqualTo(15f), "and not crew pink");
+            Assert.That(IsCrewNeon(StatePalette.LensRedSeen), Is.False); Assert.That(IsCrewNeon(StatePalette.LensAmberSeen), Is.False);
+            // the committed captures, when present: the pixel at the walker's lens (1580, 1000 from the top) is still that colour
+            string dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "..", "..", "art", "hardlight", "playtest", "2026-11-16-state-skins"));
+            foreach (var (file, want) in new[] { ("lens-front-day.png", amber), ("lens-front-tell-day.png", red) })
+            {
+                string f = System.IO.Path.Combine(dir, file);
+                if (!System.IO.File.Exists(f)) continue;
+                var t = new Texture2D(2, 2);
+                try
+                {
+                    Assert.That(t.LoadImage(System.IO.File.ReadAllBytes(f)), Is.True);
+                    float seen = HueDeg(t.GetPixel(1580, t.height - 1 - 1000));
+                    Assert.That(Mathf.Abs(Mathf.DeltaAngle(seen, want)), Is.LessThan(6f), file + " hue " + seen);
+                }
+                finally { Object.DestroyImmediate(t); }
+            }
+        }
+
+        [Test]
+        public void AGenericGradeNeverFlipsAUnitsRole()
+        {
+            var m = Mat("tripo riot-drone");
+            try
+            {
+                TripoKit.RegisterShared(m);
+                Assert.That(TripoKit.RoleFor(m), Is.EqualTo(StateRole.Drone));
+                TripoKit.GradeGov(m);   // the showroom's call
+                Assert.That(TripoKit.RoleFor(m), Is.EqualTo(StateRole.Drone), "first wins over a Generic grade");
+                Assert.That(m.GetColor("_GradeAccLight"), Is_(StatePalette.Of(StateRole.Drone).MetalLight));
+            }
+            finally { Object.DestroyImmediate(m); }
+        }
+
+        [Test]
+        public void TheLensAnchorCacheKeysOnYaw()
+        {
+            Assume.That(TripoKit.Available(TripoPart.WalkerBody));
+            var a = TripoKit.Get(TripoPart.WalkerBody);
+            var p0 = EnemyView.FrontOf(a, 0f, 0.5f, 0.6f); var p90 = EnemyView.FrontOf(a, 90f, 0.5f, 0.6f);
+            Assert.That(Vector3.Distance(p0, p90), Is.GreaterThan(1e-4f), "a different yaw is a different anchor, not the first caller's");
+            Assert.That(EnemyView.FrontOf(a, 0f, 0.5f, 0.6f), Is.EqualTo(p0), "and the same yaw is cached");
+        }
+
+        [Test]
+        public void ATickTurnsItsLensRedWhileLatchedAndATickAfterAResetRegrades()
+        {
+            Assume.That(TripoKit.Available(TripoPart.TickHull));
+            var root = new GameObject("t").transform;
+            try
+            {
+                TripoKit.ResetGrade(); EnemyView.ResetShared();
+                var e = new Enemy { Id = 3, Kind = EnemyKind.Tick, R = HlRoster.TickRadius, H = HlRoster.TickHeight, State = EState.Hunt };
+                var v = EnemyView.Make(root, e); v.Capture(e);
+                v.Render(0f);
+                Assert.That(v.LensIsRed, Is.False, "amber on the hunt");
+                e.Latch = 0; v.Render(0f);
+                Assert.That(v.LensIsRed, Is.True, "red while it rides a mech: its tell");
+                e.Latch = -1; v.Render(0f);
+                Assert.That(v.LensIsRed, Is.False);
+                // a ResetGrade without a ResetShared (not the raid-start path, which resets both): the next tick re-registers the shared canon
+                Material hull = null; foreach (var m in v.OwnedMaterials) if (m != null && m.name == "tripo tick-hull") hull = m;
+                Assume.That(hull != null);
+                TripoKit.ResetGrade();
+                Assert.That(TripoKit.IsTickGraded(hull), Is.False);
+                EnemyView.Make(root, new Enemy { Id = 4, Kind = EnemyKind.Tick, R = HlRoster.TickRadius, H = HlRoster.TickHeight });
+                Assert.That(TripoKit.IsTickGraded(hull), Is.True, "the canon is back on the regrade set");
+                LookProfile.SetStateFleet(1); TripoKit.RegradeGov();
+                Assert.That(hull.GetFloat("_GradeAmount"), Is.EqualTo(0f), "and a fleet switch reaches it");
+            }
+            finally { Object.DestroyImmediate(root.gameObject); TripoKit.ResetGrade(); EnemyView.ResetShared(); LookProfile.SetAll(true); }
+        }
     }
 }

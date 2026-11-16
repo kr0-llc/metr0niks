@@ -344,7 +344,7 @@ Shader "Hardlight/InkLit"
                 }
                 hatch *= saturate(1.6 - distance(ws, _WorldSpaceCameraPos) / 26.0);
                 c = lerp(c, _InkHatchColor.rgb, saturate(hatch * _InkHatch));
-                c = max(c, litCol * (0.5 * famMetal));   // State family (K): gunmetal never sinks below half its lit colour (StatePalette.MetalFloor)
+                c = max(c, litCol * (0.5 * famMetal));   // State family (K): gunmetal never sinks below half its lit colour (StatePalette.MetalFloor). A night floor off the albedo was tried (review round): it did not lift the legs at 40 m, whose black is the line pass, so it is not kept   // State family (K): gunmetal never sinks below half its lit colour (StatePalette.MetalFloor)
 
                 #if defined(_ADDITIONAL_LIGHTS) || defined(_CLUSTER_LIGHT_LOOP)
                 {

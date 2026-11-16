@@ -232,13 +232,18 @@ namespace Hardlight.Runtime
             m.SetFloat("_GradeAmount", 0.9f); m.SetFloat("_GradeKeep", StatePalette.LegacyKeep(role)); m.SetFloat("_GradeKeepLo", 0.78f); m.SetFloat("_GradeKeepHi", 1.0f);
             m.SetFloat("_GradeGamma", 0.7f); m.SetFloat("_GradeGain", 1.25f);
             m.SetColor("_BaseColor", Color.white);
-            roleOf[m] = role;
+            if (role != StateRole.Generic || !roleOf.ContainsKey(m)) roleOf[m] = role;   // a Generic grade (the showroom) never flips a unit's role (review #3)
             SetGovRamp(m);
             if (govMats.Count >= PruneAt) Prune();
             govMats.Add(m);
         }
 
         /// The tick's hull and legs: the bake as it was (no grade) until StateFleet 2 gives them the family; RegradeGov flips them live.
+        /// True while a tick material is on the regrade set (a test reads it). Ticks are not pooled (EnemyViewPool.Poolable): every tick view is
+        /// made fresh, and EnemyView.ShareTripoMaterials re-registers the canon material on each make, so a ResetGrade is healed by the next tick.
+        public static bool IsTickGraded(Material m) => m != null && tickMats.Contains(m);
+        public static StateRole RoleFor(Material m) => RoleOf(m);
+
         public static void GradeTick(Material m, StateRole role)
         {
             roleOf[m] = role;

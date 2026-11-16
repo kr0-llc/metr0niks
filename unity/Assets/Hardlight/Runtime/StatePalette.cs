@@ -69,10 +69,25 @@ namespace Hardlight.Runtime
         }
 
         /// The sensor lens: sodium amber while the unit hunts or recovers, the tell red while it commits (Tell, Charge, Jump, Slam, Roar, Grab, Throw).
+        /// The states that turn the lens red: the unit has committed to an attack. An explicit list (review #6): a new EState stays amber until it is
+        /// classified here or in LensAmberStates, and HardlightStateSkinTests fails until every state is in exactly one of the two.
+        public static readonly Hardlight.Sim.EState[] LensRedStates =
+        {
+            Hardlight.Sim.EState.Tell, Hardlight.Sim.EState.Charge, Hardlight.Sim.EState.Jump, Hardlight.Sim.EState.Slam,
+            Hardlight.Sim.EState.Roar, Hardlight.Sim.EState.Grab, Hardlight.Sim.EState.Throw,
+        };
+        /// The states that keep it amber: hunting, recovering, holding a guard.
+        public static readonly Hardlight.Sim.EState[] LensAmberStates = { Hardlight.Sim.EState.Hunt, Hardlight.Sim.EState.Recover, Hardlight.Sim.EState.Block };
+
         public static bool LensIsRed(Hardlight.Sim.EState s)
         {
-            return s != Hardlight.Sim.EState.Hunt && s != Hardlight.Sim.EState.Recover && s != Hardlight.Sim.EState.Block;
+            for (int i = 0; i < LensRedStates.Length; i++) if (LensRedStates[i] == s) return true;
+            return false;
         }
+
+        /// The lens colours as the game camera shows them after bloom and the ink grade (measured on lens-front-day.png and lens-front-tell-day.png,
+        /// 2026-11-16, at the walker's lens): amber hue 34 to 35, red hue 353. A test pins these against crew pink and hazard yellow.
+        public static readonly Color LensAmberSeen = new Color32(254, 179, 78, 255), LensRedSeen = new Color32(254, 83, 101, 255);
         /// The shader's red-block mask (HlInkLit, family branch), on a linear bake colour: redness between lo and hi, less the hazard yellow.
         public static float RedMask(Color lin, float lo, float hi)
         {
