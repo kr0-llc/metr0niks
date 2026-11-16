@@ -33,10 +33,15 @@ function sinFixed(t) {                 // Taylor, t fixed point
 }
 
 // Round num/den (den > 0) to the nearest float32 (ties to even). `slack` > 0 asserts the value is at least that many
-// units of den/2^shift away from a tie, for inputs that are themselves approximations. Normal range only.
+// units of den/2^shift away from a tie, for inputs that are themselves approximations. Subnormals included.
 function ratToF32(num, den, slack = 0n) {
   if (num === 0n) return 0;
   const neg = num < 0n; if (neg) num = -num;
+  if (num * (1n << 126n) < den) {                             // below 2^-126: subnormal, m = round(value * 2^149)
+    const a = num << 149n; let m = a / den; const r2 = 2n * (a - m * den);
+    if (r2 > den || (r2 === den && (m & 1n) === 1n)) m++;
+    return ((neg ? 1 : 0) << 31 | Number(m)) >>> 0;
+  }
   let s = 24 - (bitlen(num) - bitlen(den));                  // m = floor(num * 2^s / den) in [2^23, 2^24)
   const at = (s) => (s >= 0 ? [num << BigInt(s), den] : [num, den << BigInt(-s)]);
   let [a, b] = at(s), m = a / b;
@@ -47,7 +52,7 @@ function ratToF32(num, den, slack = 0n) {
   if (r2 > b || (r2 === b && (m & 1n) === 1n)) m++;
   if (m === 1n << 24n) { m >>= 1n; s--; }
   const e = 23 - s;                                           // value = m * 2^(e-23)
-  if (e < -126 || e > 127) throw new Error('outside the float32 normal range');
+  if (e > 127) throw new Error('outside the float32 range');
   return ((neg ? 1 : 0) << 31 | (e + 127) << 23 | Number(m - (1n << 23n))) >>> 0;
 }
 const fixedToF32 = (v) => ratToF32(v, ONE, 1n);
@@ -122,6 +127,7 @@ else if (src.match(re)[0] !== block) fail(`${SRC}: the generated block differs f
 const f = Math.fround;
 const T = table.map(bitsToF);
 const Floor = Math.floor;                     // (float)Math.Floor(v): exact
+// Every line below is one C# statement with its (float)(...) cast; f() is that cast.
 function turn(a, offset) {
   const q = f(a * C.InvTwoPi); const n = Floor(q);
   const m1 = f(n * C.TwoPiHi); let r = f(a - m1);
@@ -153,7 +159,7 @@ function atan2(y, x) {
 }
 // The float literals the hashed sweeps use parse to the same bits exactly and through a double, so f(Number(s)) is
 // what the C# compiler makes of them.
-for (const s of ['0.0402123', '0.01', '0.3926991', '0.000244140625', '1.5']) if (decToF32(s) !== fToBits(f(Number(s)))) fail(`literal ${s}f parses differently through a double`);
+for (const s of ['0.0402123', '0.01', '0.3926991', '0.000244140625', '1.5', '1e-39', '1e-38', '0.5']) if (decToF32(s) !== fToBits(f(Number(s)))) fail(`literal ${s}f parses differently through a double`);
 // StateHasher: Value ^= v; Value *= Prime (mod 2^64); F(v) hashes the float's bits.
 const PRIME = 1099511628211n, M64 = (1n << 64n) - 1n;
 const hasher = () => { let v = 1469598103934665603n; return { U(x) { v = ((v ^ BigInt(x)) * PRIME) & M64; }, F(x) { this.U(fToBits(x)); }, get value() { return v; } }; };
@@ -182,6 +188,11 @@ function fingerprint() {                     // DetMath.Fingerprint
     const e = f(f(k) * f(0.000244140625));
     const a = f(1 + e); const c = -f(1 + f(e + e));
     const p = f(a * a); h.F(f(p + c));
+  }
+  for (let k = 1; k <= 16; k++) {
+    const tiny = f(f(k) * f(1e-39)); const s = f(tiny * f(0.01));
+    const big = f(f(k) * f(1e-38)); const half = f(big * 0.5);
+    h.F(s); h.F(half); h.F(sin(tiny)); h.F(atan2(tiny, 1));
   }
   return h.value;
 }

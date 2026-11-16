@@ -10,7 +10,7 @@ namespace Metr0niks.Core.Tests
     public class DetMathTests
     {
         const ulong GoldenBits = 0x2515E38B41ACBE89UL;
-        const ulong FingerprintBits = 0x7B482185304D0141UL;
+        const ulong FingerprintBits = 0x8836EFA01E90E6A8UL;
         const double Bound = 2e-6;
         const float Range = 64f * 3.14159265f;
 
@@ -158,10 +158,13 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(DetMath.Pi, DetMath.Atan2(0f, -1f));
             Assert.AreEqual(-DetMath.HalfPi, DetMath.Atan2(-1f, 0f));
             Assert.AreEqual(DetMath.HalfPi, DetMath.Atan2(1f, -0f));
-            Assert.AreEqual(0f, DetMath.Atan2(0f, 0f));
-            Assert.AreEqual(0f, DetMath.Atan2(-0f, -0f));
-            Assert.AreEqual(DetMath.Pi, DetMath.Atan2(-0f, -1f), "documented: +pi where Math gives -pi");
-            Assert.AreEqual(Bits(-0f), Bits(DetMath.Atan2(-0f, 1f)), "-0 like Math");
+            // The four signed-zero results that differ from Math (documented on DetMath.Atan2 and in TDD-D36).
+            Assert.AreEqual(Bits(0f), Bits(DetMath.Atan2(0f, 0f)), "(+0, +0) = +0 like Math");
+            Assert.AreEqual(Bits(0f), Bits(DetMath.Atan2(0f, -0f)), "(+0, -0) = 0, Math gives pi");
+            Assert.AreEqual(Bits(0f), Bits(DetMath.Atan2(-0f, -0f)), "(-0, -0) = 0, Math gives -pi");
+            Assert.AreEqual(Bits(0f), Bits(DetMath.Atan2(-0f, 0f)), "(-0, +0) = +0, Math gives -0");
+            Assert.AreEqual(DetMath.Pi, DetMath.Atan2(-0f, -1f), "(-0, x < 0) = +pi, Math gives -pi");
+            Assert.AreEqual(Bits(-0f), Bits(DetMath.Atan2(-0f, 1f)), "(-0, x > 0) = -0 like Math");
             Assert.AreEqual(0f, DetMath.Atan2(float.NaN, 1f));
             Assert.AreEqual(0f, DetMath.Atan2(1f, float.NaN));
             float inf = float.PositiveInfinity;
@@ -207,11 +210,11 @@ namespace Metr0niks.Core.Tests
             for (int i = 0; i < DetMath.TableLength; i++) h.U(DetMath.SinTableBits(i));
             for (int k = 0; k < 10000; k++)
             {
-                float x = (k - 5000) * 0.0402123f;
+                float x = (float)((k - 5000) * 0.0402123f);
                 h.F(DetMath.Sin(x));
                 h.F(DetMath.Cos(x));
-                float ay = (k * 7919 % 10007 - 5003) * 0.01f;
-                float ax = (k * 104729 % 10009 - 5004) * 0.01f;
+                float ay = (float)((k * 7919 % 10007 - 5003) * 0.01f);
+                float ax = (float)((k * 104729 % 10009 - 5004) * 0.01f);
                 h.F(DetMath.Atan2(ay, ax));
             }
             Assert.AreEqual(GoldenBits, h.Value, "0x" + h.Value.ToString("X16"));
@@ -229,11 +232,12 @@ namespace Metr0niks.Core.Tests
         {
             // 1 + 2^-12 squared is 1 + 2^-11 + 2^-24; single precision rounds the 2^-24 away (tie to even), a fused
             // multiply-add would keep it.
-            float e = 1 * 0.000244140625f;
-            float a = 1f + e;
-            float p = a * a;
-            float c = -(1f + (e + e));
-            Assert.AreEqual(0f, p + c);
+            float e = (float)(1 * 0.000244140625f);
+            float a = (float)(1f + e);
+            float p = (float)(a * a);
+            float e2 = (float)(e + e);
+            float c = -(float)(1f + e2);
+            Assert.AreEqual(0f, (float)(p + c));
         }
     }
 }

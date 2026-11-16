@@ -6,7 +6,8 @@ namespace Metr0niks.Core
     // differently on Windows, Mac, Linux, ARM64 and wasm. These use only float + - * /, compares and the IEEE-exact
     // Floor and Sqrt, so every machine that keeps floats in single precision and does not fuse a*b+c gets the same
     // bits. Float in, float out, no double arithmetic (Floor and Sqrt go through double, where they are exact).
-    // One operation a statement and every product stored to a local before its add, so nothing invites a fused op;
+    // One operation a statement, each wrapped in (float)(...) (conv.r4, so a runtime that keeps wider floats in locals
+    // must round), every product stored to a local before its add, so nothing invites a fused op;
     // Fingerprint() catches a machine that rounds differently anyway, so the join can refuse it.
     // NaN in gives 0 out (never a NaN, whose bits differ between x64 and ARM). Infinities give 0 from Sin and Cos.
     // The constants and the table between the generated markers come from tests/core/detmath-table.mjs, which
@@ -589,30 +590,31 @@ namespace Metr0niks.Core
         // slightly negative r or one just over 2pi wraps to the right cell. Linear interpolation between entries.
         static float Turn(float a, int offset)
         {
-            float q = a * InvTwoPi;
+            float q = (float)(a * InvTwoPi);
             float n = Floor(q);
-            float m1 = n * TwoPiHi;
-            float r = a - m1;
-            float m2 = n * TwoPiMid;
-            r = r - m2;
-            float m3 = n * TwoPiLo;
-            r = r - m3;
-            float u = r * StepsPerRad;
+            float m1 = (float)(n * TwoPiHi);
+            float r = (float)(a - m1);
+            float m2 = (float)(n * TwoPiMid);
+            r = (float)(r - m2);
+            float m3 = (float)(n * TwoPiLo);
+            r = (float)(r - m3);
+            float u = (float)(r * StepsPerRad);
             float fl = Floor(u);
-            float f = u - fl;
+            float f = (float)(u - fl);
             if (fl > IndexClamp) fl = IndexClamp;
             if (fl < -IndexClamp) fl = -IndexClamp;
             int i = ((int)fl + offset) & Mask;
             float lo = Table[i];
             float hi = Table[i + 1];
-            float d = hi - lo;
-            float p = f * d;
-            return lo + p;
+            float d = (float)(hi - lo);
+            float p = (float)(f * d);
+            return (float)(lo + p);
         }
 
-        // atan2(y, x): System.Math's argument order and [-pi, pi] range, error under 5e-7. Atan2(0, 0) = 0, and
-        // Atan2(-0, x < 0) = +pi (Math gives -pi); NaN gives 0. z = min/max of |y| and |x| in [0, 1], then exact
-        // quadrant steps: pi/2 - r, pi - r, negate.
+        // atan2(y, x): System.Math's argument order and [-pi, pi] range, error under 5e-7; NaN gives 0. z = min/max of
+        // |y| and |x| in [0, 1], then exact quadrant steps: pi/2 - r, pi - r, negate. Signed zeros differ from Math
+        // in four cases, all documented and tested: Atan2(-0, x < 0) = +pi (Math -pi); Atan2(+0, -0) = 0 (Math pi);
+        // Atan2(-0, -0) = 0 (Math -pi); Atan2(-0, +0) = +0 (Math -0). Atan2(+0, +0) = 0 like Math.
         public static float Atan2(float y, float x)
         {
             if (float.IsNaN(y) || float.IsNaN(x)) return 0f;
@@ -622,11 +624,11 @@ namespace Metr0niks.Core
             float mn = steep ? ax : ay;
             float mx = steep ? ay : ax;
             if (mx == 0f) return 0f;
-            float z = mn / mx;
+            float z = (float)(mn / mx);
             if (!(z <= 1f)) z = 1f;                          // both infinite: inf / inf
             float r = AtanUnit(z);
-            if (steep) r = HalfPi - r;
-            if (x < 0f) r = Pi - r;
+            if (steep) r = (float)(HalfPi - r);
+            if (x < 0f) r = (float)(Pi - r);
             if (y < 0f) r = -r;
             return r;
         }
@@ -634,17 +636,17 @@ namespace Metr0niks.Core
         // atan(z) for z in [0, 1]: the fixed odd polynomial z (1 + A2 z^2 + ... + A16 z^16), Horner order.
         static float AtanUnit(float z)
         {
-            float z2 = z * z;
+            float z2 = (float)(z * z);
             float p = A16;
-            float t = p * z2; p = t + A14;
-            t = p * z2; p = t + A12;
-            t = p * z2; p = t + A10;
-            t = p * z2; p = t + A8;
-            t = p * z2; p = t + A6;
-            t = p * z2; p = t + A4;
-            t = p * z2; p = t + A2;
-            t = p * z2; p = t + 1f;
-            return p * z;
+            float t = (float)(p * z2); p = (float)(t + A14);
+            t = (float)(p * z2); p = (float)(t + A12);
+            t = (float)(p * z2); p = (float)(t + A10);
+            t = (float)(p * z2); p = (float)(t + A8);
+            t = (float)(p * z2); p = (float)(t + A6);
+            t = (float)(p * z2); p = (float)(t + A4);
+            t = (float)(p * z2); p = (float)(t + A2);
+            t = (float)(p * z2); p = (float)(t + 1f);
+            return (float)(p * z);
         }
 
         // Correctly rounded square root (a double sqrt rounded to float is exact); 0 for negatives and NaN.
@@ -665,15 +667,15 @@ namespace Metr0niks.Core
 
         static float Floor(float v) => (float)Math.Floor(v);
 
-        // A hash of fixed Sin/Cos/Atan2 outputs and of a*b+c probes whose last bit a fused multiply-add or a
-        // double-precision register changes. Two machines with the same build and the same fingerprint run the
+        // A hash of fixed Sin/Cos/Atan2 outputs, of a*b+c probes whose last bit a fused multiply-add or a
+        // double-precision register changes, and of subnormal results that flush-to-zero changes. Two machines with the same build and the same fingerprint run the
         // sim's math bit for bit alike; a different fingerprint means refuse the join.
         public static ulong Fingerprint()
         {
             var h = StateHasher.Start();
             for (int k = -256; k <= 256; k++)
             {
-                float x = k * 0.3926991f;                    // eighth turns, roughly
+                float x = (float)(k * 0.3926991f);           // eighth turns, roughly
                 h.F(Sin(x));
                 h.F(Cos(x));
                 h.F(Atan2(x, 1.5f));
@@ -681,11 +683,24 @@ namespace Metr0niks.Core
             }
             for (int k = 1; k <= 64; k++)
             {
-                float e = k * 0.000244140625f;               // k 2^-12, exact
-                float a = 1f + e;
-                float c = -(1f + (e + e));
-                float p = a * a;                             // 1 + 2e + e^2: e^2's last bit rounds away for odd k
-                h.F(p + c);                                  // fused or wide, the exact e^2 shows through
+                float e = (float)(k * 0.000244140625f);      // k 2^-12, exact
+                float a = (float)(1f + e);
+                float e2 = (float)(e + e);
+                float c = -(float)(1f + e2);
+                float p = (float)(a * a);                    // 1 + 2e + e^2: e^2's last bit rounds away for odd k
+                h.F((float)(p + c));                         // fused or wide, the exact e^2 shows through
+            }
+            // Denormal probes: flush-to-zero or denormals-are-zero (a native plugin's FTZ/DAZ, ARMv7 NEON) changes these.
+            for (int k = 1; k <= 16; k++)
+            {
+                float tiny = (float)(k * 1e-39f);            // subnormal
+                float s = (float)(tiny * 0.01f);
+                float big = (float)(k * 1e-38f);
+                float half = (float)(big * 0.5f);
+                h.F(s);
+                h.F(half);
+                h.F(Sin(tiny));
+                h.F(Atan2(tiny, 1f));
             }
             return h.Value;
         }
