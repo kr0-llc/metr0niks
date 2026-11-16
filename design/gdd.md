@@ -75,9 +75,9 @@ After wave 4 the raid ends in three steps: **get to the uplink**, **activate it*
   - the **zone** grows out of the terminal from nothing to a 45 m radius over 9 s;
   - the sky turns from day to night over the next 45 s.
 - **Inside the zone:** a mech counts as inside while it is within the zone's radius and within 12 m above or below the floor, or in the air up to 24 m above it.
-- **Charge:** when the Juggernaut dies (or, failing that, when wave 5 is cleared), the zone charges from 0 to 100%. With every living mech inside it fills in 60 s; with only some inside it fills at that share; with nobody inside it pauses and never drains. Only living mechs count, so a lone survivor charges at full speed. The rest of wave 5 fights on, and a charge trickle comes in: drones landing 70 to 110 m from the terminal every 8 s, one more per drop for every 20 s of charge, a walker with each drop from 30 s, at most 4 alive.
+- **Charge:** the zone charges from the moment of activation, from 0 to 100%, alongside the boss fight ([GDD-D112](../decisions/gdd-decisions.md)). With every living mech inside it fills in 90 s; with only some inside it fills at that share; with nobody inside it pauses and never drains. Only living mechs count, so a lone survivor charges at full speed. At 100% with the Juggernaut alive the HUD says "CHARGED, KILL THE BOSS" and holds; Extract opens only when the charge is 100% and the Juggernaut is dead. The charge trickle starts at the Juggernaut's death (one pressure source at a time): drones landing 70 to 110 m from the terminal every 8 s, one more per drop for every 20 s of charge, a walker with each drop from 30 s, at most 4 alive. The rest of wave 5 fights on.
 - **Trickle enemies** (approach and charge) are never marked, never drop in again near you, and pay half scrap, so waiting is deadlier, never richer.
-- **Extract:** at 100% an Extract prompt runs for 6 s. Any living pilot can press Enter to go at once; otherwise the team goes when it runs out. If anyone on the team extracts, the raid is a success for every pilot, down or not: each banks the scrap they carried and moves to the next level. Scrap cubes still on the floor and an untouched salvage crate are lost (the report says how many cubes were left). Leaving a raid early, including quitting the game mid-raid, counts as a death.
+- **Extract:** at 100% with the Juggernaut dead an Extract prompt runs for 6 s. Any living pilot can press Enter to go at once; otherwise the team goes when it runs out. If anyone on the team extracts, the raid is a success for every pilot, down or not: each banks the scrap they carried and moves to the next level. Scrap cubes still on the floor and an untouched salvage crate are lost (the report says how many cubes were left). Leaving a raid early, including quitting the game mid-raid, counts as a death.
 
 ### Levels
 
@@ -507,7 +507,7 @@ More bosses (the Warden, the sniper bosses), enemies (the Wrecker), parts, pods,
 | Decoy | The Netsight hologram that draws enemies away |
 | Banked scrap | Scrap kept between raids, spent in the garage |
 | Brace | The Netsight state: no moving or firing, half damage taken |
-| Charge | The zone filling from 0 to 100% after the Juggernaut dies |
+| Charge | The zone filling from 0 to 100% from activation; Extract needs the Juggernaut dead too |
 | Chunk | A group of blocks that breaks as one |
 | Climb | One run from level 1 until a death or a victory, with its own seed |
 | Combo | The ×1 to ×4 counter raised by Perfects |

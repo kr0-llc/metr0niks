@@ -2650,7 +2650,8 @@
       "submission": "sub-20261116001535-119",
       "rev": "62b76039",
       "at": "2026-11-16T00:15:20.356Z",
-      "done": false
+      "done": true,
+      "done_note": "Accepted in decisions/gdd-decisions.md; design/gdd.md Charge text updated."
     },
     "mesh-drafts-scenario-bakeoff-2026-11-02-mesh-meshy": {
       "mark": "retire",
@@ -2659,7 +2660,8 @@
       "submission": "sub-20261116001535-119",
       "rev": "a23013cc",
       "at": "2026-11-15T23:20:56.684Z",
-      "done": false
+      "done": true,
+      "done_note": "Moved to art/drafts/scenario-bakeoff-2026-11-02/_retired/."
     },
     "mesh-drafts-scenario-bakeoff-2026-11-02-mesh-tripo": {
       "mark": "retire",
@@ -2668,7 +2670,8 @@
       "submission": "sub-20261116001535-119",
       "rev": "f4567402",
       "at": "2026-11-15T23:21:10.870Z",
-      "done": false
+      "done": true,
+      "done_note": "Moved to art/drafts/scenario-bakeoff-2026-11-02/_retired/."
     },
     "q-state-red-skin": {
       "mark": "Other (note)",
@@ -2677,7 +2680,8 @@
       "submission": "sub-20261116001535-119",
       "rev": "55c3e54f",
       "at": "2026-11-16T00:14:46.580Z",
-      "done": false
+      "done": true,
+      "done_note": "Recorded as the State palette in art/bible.md; question marked answered."
     }
   }
 }
