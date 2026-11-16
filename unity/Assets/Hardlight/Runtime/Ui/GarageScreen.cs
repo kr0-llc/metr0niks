@@ -31,7 +31,7 @@ namespace Hardlight.Runtime.Ui
         Slot slot = Slot.ArmR; string selected;
         readonly List<Button> tabs = new List<Button>(); readonly List<Button> rows = new List<Button>();
         HlUi.Bar[] bars; Text[] signs; Text bank, hint, msg, line, noteName, noteLine, bwLine, noteGoal, notePay, noteLevel, noteCond, seedLabel, codeText, handHint, costLine;
-        Button action, upgrade, repair, drop, back, saveCode;
+        Button action, upgrade, repair, drop, back, saveCode; Text netMsg;
         readonly Button[] crewTabs = new Button[3];
         static readonly int[] NetCards = { NetsightRules.Blackout, NetsightRules.Decoy, NetsightRules.Supply, NetsightRules.Ping };
         readonly Button[] powerCards = new Button[NetCards.Length]; int handSlot, netSel = NetsightRules.Blackout; Button netUpgrade;
@@ -54,6 +54,8 @@ namespace Hardlight.Runtime.Ui
         public bool PowersOpen => Current == Tab.Powers;
         public bool SeedOpen => Current == Tab.NextRaid;
         public Text Message => msg;                                // the error line in the detail column
+        public Text PowersMessage => netMsg;                       // the holo's error line (review S1)
+        public Button NetUpgradeButton => netUpgrade;
         public Button ActionButton => action;
         public Button UpgradeButton => upgrade;
         public Button RepairButton => repair;
@@ -80,7 +82,7 @@ namespace Hardlight.Runtime.Ui
         static readonly string[] SlotWords = { "core", "light arm", "heavy arm", "shoulder", "legs", "reactor" };
 
         /// The backdrop, kept in hl.garageBackdrop (kr0 compares the two; the default is the live bay).
-        public const string BackdropKey = "hl.garageBackdrop";
+        public const string BackdropKey = "hl.garageBackdrop", PlatePath = "Ui/Garage/plate";
         public static GarageBackdrop Backdrop
         {
             get => PlayerPrefs.GetInt(BackdropKey, 0) == 1 ? GarageBackdrop.Plate : GarageBackdrop.Live;
@@ -94,6 +96,7 @@ namespace Hardlight.Runtime.Ui
         }
 
         static readonly Color ShelfBack = PInk.Hex("f4ecdc"), NoteBack = PInk.Hex("e9f6f7"), TabDark = PInk.Hex("24223a");
+        public const float HoloH = 400f;
         public static readonly Color HoloFill = new Color(0.03f, 0.16f, 0.2f, 0.82f), HoloRim = PInk.Hex("44e0ff");
         static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
         public const float TopY = 476f;
@@ -106,11 +109,13 @@ namespace Hardlight.Runtime.Ui
             plate = new GameObject("Plate", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
             plate.transform.SetParent(root, false); var pr = plate.rectTransform; pr.anchorMin = Vector2.zero; pr.anchorMax = Vector2.one; pr.offsetMin = pr.offsetMax = Vector2.zero;
             plate.raycastTarget = false; plate.gameObject.SetActive(false);
+            plate.gameObject.AddComponent<AspectRatioFitter>().aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;   // fills 16:10 and 21:9 without stretching
 
             // the top row: scrap chip, the crew tabs, SAVE CODE; BACK top right
             var chip = HlUi.Img(root, "Bank", HlUi.Panel, HlUi.Paper, new Vector2(-800, TopY), new Vector2(280, 80), Mid);
             HlUi.Img(chip.rectTransform, "Gear", HlUi.Gear, HlUi.Ink0, new Vector2(-100, 0), new Vector2(44, 44), Mid);
             bank = HlUi.Label(chip.rectTransform, "", 44, HlUi.Ink0, new Vector2(30, 0), new Vector2(200, 72), TextAnchor.MiddleCenter, true);
+            bank.horizontalOverflow = HorizontalWrapMode.Overflow;   // a six-digit bank never wraps
             string[] tabWords = { PlayerWords.TabParts, PlayerWords.TabPowers, PlayerWords.TabNextRaid };
             for (int i = 0; i < 3; i++)
             {
@@ -157,7 +162,7 @@ namespace Hardlight.Runtime.Ui
             list = vp.gameObject.AddComponent<ScrollRect>(); list.content = listContent; list.viewport = vp; list.vertical = false; list.horizontal = true; list.movementType = ScrollRect.MovementType.Clamped; list.scrollSensitivity = 30f;
             // the detail column
             line = HlUi.Label(Panel, "", MinText, HlUi.Ink0, new Vector2(DX, 116), new Vector2(460, 48), TextAnchor.MiddleLeft, false, 0f);
-            Chips = HlUi.Label(Panel, "", MinText, PInk.Hex("6a5a8a"), new Vector2(DX, 84), new Vector2(460, 28), TextAnchor.MiddleLeft, true);
+            Chips = HlUi.Label(Panel, "", MinText, PInk.Hex("6a5a8a"), new Vector2(DX, 77), new Vector2(460, 28), TextAnchor.MiddleLeft, true);
             bars = new HlUi.Bar[Bars.Length]; signs = new Text[Bars.Length];
             for (int i = 0; i < Bars.Length; i++)
             {
@@ -168,23 +173,23 @@ namespace Hardlight.Runtime.Ui
                 bars[i].Value.text = ""; bars[i].Value.gameObject.SetActive(false); bars[i].Label.gameObject.SetActive(false);
                 signs[i] = HlUi.Label(Panel, "", MinText, HlUi.Ink0, new Vector2(DX + 180, y), new Vector2(90, 32), TextAnchor.MiddleCenter, true);
             }
-            action = HlUi.Button(Panel, PlayerWords.Fit, new Vector2(DX - 60, -78), new Vector2(340, 64), PInk.Pink, Act, 32);
-            upgrade = HlUi.Button(Panel, "UPGRADE", new Vector2(DX + 190, -62), new Vector2(150, 34), HlUi.Paper, Upgrade, MinText, false);
-            repair = HlUi.Button(Panel, "REPAIR", new Vector2(DX + 190, -98), new Vector2(150, 34), HlUi.Paper, Repair, MinText, false);
-            msg = HlUi.Label(Panel, "", MinText, PInk.Pink, new Vector2(DX, -126), new Vector2(460, 28), TextAnchor.MiddleCenter, false, 0f);
+            action = HlUi.Button(Panel, PlayerWords.Fit, new Vector2(DX - 70, -78), new Vector2(320, 64), PInk.Pink, Act, 32);
+            upgrade = HlUi.Button(Panel, "UPGRADE", new Vector2(DX + 165, -60), new Vector2(140, 34), HlUi.Paper, Upgrade, MinText, false);
+            repair = HlUi.Button(Panel, "REPAIR", new Vector2(DX + 165, -96), new Vector2(140, 34), HlUi.Paper, Repair, MinText, false);
+            msg = HlUi.Label(Panel, "", MinText, PInk.Pink, new Vector2(DX, -129), new Vector2(460, 28), TextAnchor.MiddleCenter, false, 0f);
         }
 
         void BuildHolo(RectTransform root)
         {
             // POWERS: a cyan holo over the bay (canon garage-powers-v1); Trace (R) is not a power and sits last, always on R
-            var holo = HlUi.Img(root, "PowersHolo", HlUi.Panel, HoloFill, new Vector2(0, 170), new Vector2(1000, 360), Mid);
+            var holo = HlUi.Img(root, "PowersHolo", HlUi.Panel, HoloFill, new Vector2(0, 170), new Vector2(1000, HoloH), Mid);
             handPanel = holo.rectTransform;
             var rim = HlUi.Img(handPanel, "Rim", HlUi.Border, HoloRim, Vector2.zero, Vector2.zero, Mid); rim.rectTransform.anchorMin = Vector2.zero; rim.rectTransform.anchorMax = Vector2.one; rim.rectTransform.sizeDelta = Vector2.zero;
-            HlUi.Label(handPanel, PlayerWords.PowersCaps, 56, HoloRim, new Vector2(-220, 140), new Vector2(520, 70), TextAnchor.MiddleLeft, true, 2f);
+            HlUi.Label(handPanel, PlayerWords.PowersCaps, 56, HoloRim, new Vector2(-220, 158), new Vector2(520, 70), TextAnchor.MiddleLeft, true, 2f);
             for (int i = 0; i < NetCards.Length; i++)
             {
                 int pw = NetCards[i];
-                var b = HlUi.Button(handPanel, "", new Vector2(-366 + i * 244, 30), new Vector2(224, 150), new Color(0.05f, 0.22f, 0.27f, 0.9f), () => PickPower(pw), MinText, false);
+                var b = HlUi.Button(handPanel, "", new Vector2(-366 + i * 244, 48), new Vector2(224, 150), new Color(0.05f, 0.22f, 0.27f, 0.9f), () => PickPower(pw), MinText, false);
                 b.name = pw == NetsightRules.Ping ? "Trace card" : "Power card " + i;
                 b.GetComponentInChildren<Text>().text = "";
                 cardRim[i] = HlUi.Img(b.transform, "Rim", HlUi.Border, HoloRim, Vector2.zero, new Vector2(224, 150), Mid);
@@ -195,10 +200,11 @@ namespace Hardlight.Runtime.Ui
                 cardSub[i].horizontalOverflow = HorizontalWrapMode.Overflow;
                 powerCards[i] = b;
             }
-            handHint = HlUi.Label(handPanel, "", 26, PInk.Hex("e6fbff"), new Vector2(-90, -80), new Vector2(780, 34), TextAnchor.MiddleLeft);
-            costLine = HlUi.Label(handPanel, "", MinText, PInk.Hex("9fe9f6"), new Vector2(-90, -114), new Vector2(780, 30), TextAnchor.MiddleLeft);
-            bwLine = HlUi.Label(handPanel, BandwidthLine, MinText, PInk.Hex("9fe9f6"), new Vector2(-90, -146), new Vector2(780, 30), TextAnchor.MiddleLeft);
-            netUpgrade = HlUi.Button(handPanel, "", new Vector2(380, -112), new Vector2(200, 50), PInk.Pink, UpgradeNet, 26);
+            handHint = HlUi.Label(handPanel, "", 26, PInk.Hex("e6fbff"), new Vector2(-30, -62), new Vector2(900, 34), TextAnchor.MiddleLeft);
+            costLine = HlUi.Label(handPanel, "", MinText, PInk.Hex("9fe9f6"), new Vector2(-110, -98), new Vector2(740, 30), TextAnchor.MiddleLeft);
+            bwLine = HlUi.Label(handPanel, BandwidthLine, MinText, PInk.Hex("9fe9f6"), new Vector2(-110, -130), new Vector2(740, 30), TextAnchor.MiddleLeft);
+            netMsg = HlUi.Label(handPanel, "", MinText, PInk.Pink, new Vector2(-110, -164), new Vector2(740, 30), TextAnchor.MiddleLeft, false, 0f);   // review S1: the holo's own error line (the shelf's is hidden on POWERS)
+            netUpgrade = HlUi.Button(handPanel, "", new Vector2(380, -118), new Vector2(200, 50), PInk.Pink, UpgradeNet, 26);
         }
 
         void BuildNote(RectTransform root)
@@ -240,7 +246,12 @@ namespace Hardlight.Runtime.Ui
         public void ApplyBackdrop()
         {
             bool p = Backdrop == GarageBackdrop.Plate;
-            if (p && plate.texture == null) plate.texture = Resources.Load<Texture2D>(TitleBackdrop.GaragePoster);
+            if (p && plate.texture == null)
+            {
+                var tex = Resources.Load<Texture2D>(PlatePath);   // canon garage-bay-v1 (ASSET-056), a 1920 x 1080 crop
+                plate.texture = tex;
+                if (tex != null) plate.GetComponent<AspectRatioFitter>().aspectRatio = tex.width / (float)Mathf.Max(1, tex.height);
+            }
             plate.gameObject.SetActive(p && plate.texture != null);
         }
 
@@ -250,7 +261,7 @@ namespace Hardlight.Runtime.Ui
         public void OpenTab(Tab t)
         {
             bool changed = t != Current;
-            Current = t; msg.text = "";
+            Current = t; msg.text = ""; netMsg.text = "";
             ApplyTab();
             if (t == Tab.Powers) ShowHand();
             if (t == Tab.NextRaid) ShowPlan();
@@ -424,7 +435,7 @@ namespace Hardlight.Runtime.Ui
         /// repeats). Trace is selected only (it is always on R). Then UPGRADE works on the selected one.
         void PickPower(int power)
         {
-            var c = game.Campaign; var save = c.Save; netSel = power; msg.text = "";
+            var c = game.Campaign; var save = c.Save; netSel = power; netMsg.text = "";
             if (power == NetsightRules.Supply) SeenNew(CampaignSave.NewSupply);
             if (power != NetsightRules.Ping)
             {
@@ -438,7 +449,7 @@ namespace Hardlight.Runtime.Ui
                     int to = empty >= 0 ? empty : Mathf.Clamp(handSlot, 0, save.HandOpen - 1);
                     if (to == 2) SeenNew(CampaignSave.NewSlot3);
                     string err = c.SetHand(to, power);
-                    if (err == null) { handSlot = to; game.Save(save); } else msg.text = err;
+                    if (err == null) { handSlot = to; game.Save(save); } else netMsg.text = err;
                 }
             }
             ShowHand();
@@ -568,7 +579,7 @@ namespace Hardlight.Runtime.Ui
 
         void Done(string err, bool fit)
         {
-            msg.text = err ?? "";
+            (Current == Tab.Powers ? netMsg : msg).text = err ?? "";   // the line the player can see
             if (err == null) game.Save(game.Campaign.Save);   // a purchase is written at once
             Refresh();
             if (err == null && fit) OnFit?.Invoke(slot, selected);

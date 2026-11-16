@@ -769,6 +769,36 @@ namespace Hardlight.Tests
                 }
         }
 
+        // Review S1: an error on the POWERS tab shows on the holo's own line (the shelf's line is hidden there).
+        [Test]
+        public void Garage_PowersError_ShowsOnTheHolo()
+        {
+            var s = Garage(); g.Campaign.Save.Bank = 0; s.OpenTab(GarageScreen.Tab.Powers);
+            s.NetUpgradeButton.interactable = true; s.NetUpgradeButton.onClick.Invoke();
+            Assert.IsNotEmpty(s.PowersMessage.text, "the refusal is said");
+            Assert.IsTrue(s.PowersMessage.gameObject.activeInHierarchy, "on a line the player can see");
+            Assert.IsFalse(s.Message.gameObject.activeInHierarchy, "the shelf's line is hidden on POWERS");
+            s.OpenTab(GarageScreen.Tab.Parts); s.OpenTab(GarageScreen.Tab.Powers);
+            Assert.IsEmpty(s.PowersMessage.text, "a fresh visit to the tab starts clear");
+        }
+
+        // Review nit: the shelf's own pieces do not overlap and stay inside the shelf.
+        [Test]
+        public void Garage_ShelfPieces_NoOverlap()
+        {
+            var s = Garage();
+            var bound = new Rect(-GarageScreenShelf.x / 2, -GarageScreenShelf.y / 2, GarageScreenShelf.x, GarageScreenShelf.y);
+            var set = new List<RectTransform> { s.Message.rectTransform, (RectTransform)s.ActionButton.transform, (RectTransform)s.UpgradeButton.transform, (RectTransform)s.RepairButton.transform, s.Chips.rectTransform };
+            set.Add(s.Panel.GetComponentsInChildren<Text>(true).First(t => t.rectTransform.anchoredPosition.y > 100f && t.rectTransform.parent == s.Panel).rectTransform);   // the part's one line
+            for (int i = 0; i < set.Count; i++)
+            {
+                var r = RectOf(set[i]);
+                Assert.IsTrue(bound.Contains(r.min) && bound.Contains(r.max), set[i].name + " inside the shelf at " + r);
+                for (int j = i + 1; j < set.Count; j++) Assert.IsFalse(r.Overlaps(RectOf(set[j])), set[i].name + " over " + set[j].name);
+            }
+        }
+        static readonly Vector2 GarageScreenShelf = new Vector2(1880f, 290f);
+
         [Test]
         public void Garage_Backdrop_LiveByDefault_PlateBehindASwitch()
         {
@@ -780,6 +810,10 @@ namespace Hardlight.Tests
                 Assert.AreEqual(GarageBackdrop.Live, GarageScreen.Backdrop); Assert.IsFalse(s.PlateImage.gameObject.activeSelf, "the live 3D bay");
                 GarageScreen.Backdrop = GarageBackdrop.Plate; s.ApplyBackdrop();
                 Assert.IsTrue(s.PlateImage.gameObject.activeSelf); Assert.IsNotNull(s.PlateImage.texture, "the canon plate");
+                Assert.AreEqual(Resources.Load<Texture2D>(GarageScreen.PlatePath), s.PlateImage.texture, "review S6: canon garage-bay-v1, not the loop's poster");
+                var fit = s.PlateImage.GetComponent<AspectRatioFitter>();
+                Assert.IsNotNull(fit); Assert.AreEqual(AspectRatioFitter.AspectMode.EnvelopeParent, fit.aspectMode, "fills 16:10 and 21:9 without stretching");
+                Assert.AreEqual(16f / 9f, fit.aspectRatio, 0.01f);
             }
             finally { if (had) PlayerPrefs.SetInt(GarageScreen.BackdropKey, was); else PlayerPrefs.DeleteKey(GarageScreen.BackdropKey); }
         }
