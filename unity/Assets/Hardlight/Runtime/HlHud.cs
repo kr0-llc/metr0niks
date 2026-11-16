@@ -26,9 +26,7 @@ namespace Hardlight.Runtime
         readonly RectTransform[] bwTick = new RectTransform[Loadout.HandSize]; readonly Image[] bwTickImg = new Image[Loadout.HandSize]; readonly Text[] bwTickLabel = new Text[Loadout.HandSize];
         readonly int[] shownPower = new int[Loadout.HandSize];   // hand id x 8 + level + 1000 of what each tick marks (0: a closed slot)
         readonly bool?[] shownLit = new bool?[Loadout.HandSize];
-        public static readonly Color CardReady = new Color(1f, 0.95f, 0.8f), CardIdle = new Color(0.62f, 0.6f, 0.56f);
-        // The old bottom hand's numbers: nothing is drawn there any more (UI build S2); the pod chip's clearance test still reads them.
-        public const float HandScale = 0.72f, HandStep = 212f, HandY = 58f, NetY = 148f;
+        public static readonly Color CardIdle = new Color(0.62f, 0.6f, 0.56f);
         public const float HudBottom = 240f, HudTopLeftW = 540f, HudTopLeftH = 440f;   // px at 1080 p: the tip card's floor, and the top-left stack (vitals, effects, comms)
         // The vitals panel (UI build S2): top left, at most 200 px high at 1080 p. Rows from the panel's top: the header (the pilot tag in co-op and
         // the condition tag, LoopHud's), ARMOUR, HEAT, the slim HEAVY line, BANDWIDTH with its ticks and their keys under it. The key caps sit on the
@@ -39,6 +37,8 @@ namespace Hardlight.Runtime
         public const float ScrapY = 250f;                         // the scrap panel's foot, px from the bottom: out of the bottom 20% at 16:9 and 16:10
         public const float ExtractTop = 222f, ExtractW = 820f, ExtractH = 104f;   // the Uplink strip (beat and sub line in one card) top centre
         public const float BossTrackW = 540f, BossTrackX = 118f;  // the boss bar's track, right of the JUGGERNAUT label
+        public const float TickH = 10f, TickY = BarH * 0.5f + 2f;   // a Bandwidth tick: a short notch over the bar's top rim (its foot 3 px into the ink edge), never through the word
+        public const float WordH = 24f;                              // the bar word's glyph height (24 px letter) centred in the bar
         public static readonly Color Hazard = PInk.Hex("ffc229");                   // WEAK POINT! (canon uplink-boss-banner-v1)
         public static readonly Color SubCyan = PInk.Hex("1aa8c8");                  // the strip's sub line: crew cyan, dark enough for cream paper
         Image bw;
@@ -155,7 +155,7 @@ namespace Hardlight.Runtime
             var bwTrack = (RectTransform)bw.rectTransform.parent;
             for (int i = 0; i < Loadout.HandSize; i++)
             {
-                var tk = Img(bwTrack, "tick" + (i + 1), null, PInk.Ink0, Vector2.zero, new Vector2(5, BarH + 8f), new Vector2(0, 0.5f));
+                var tk = Img(bwTrack, "tick" + (i + 1), null, PInk.Ink0, Vector2.zero, new Vector2(5, TickH), new Vector2(0, 0.5f));   // on the top rim, clear of the BANDWIDTH word
                 tk.rectTransform.pivot = new Vector2(0.5f, 0.5f); bwTick[i] = tk.rectTransform; bwTickImg[i] = tk;
                 var tl = Label(bwTrack, (i + 1).ToString(), shout, 24, PInk.Ink0, Vector2.zero, 0f);
                 var tr = tl.rectTransform; tr.anchorMin = tr.anchorMax = Vector2.zero; tr.pivot = new Vector2(0.5f, 1f); tr.sizeDelta = new Vector2(30, 26); bwTickLabel[i] = tl;
@@ -409,7 +409,7 @@ namespace Hardlight.Runtime
         public bool BossWeakShown => bossWeak.gameObject.activeSelf;
 
         /// Which HUD pieces are up, for BusyFor.
-        public struct HudUp { public bool Vitals, Scrap, Tip, Extract; public Vector2 TipAt; }
+        public struct HudUp { public bool Vitals, Scrap, Tip, Extract, Comms, Partner; public int Effects; public Vector2 TipAt; }
 
         /// The canvas rects (bottom-left origin) of the HUD pieces that are up, from the same numbers Build lays them out with. The toast and
         /// the contract strip are left out: they come and go in seconds and the bar must not dance round them.
@@ -421,6 +421,9 @@ namespace Hardlight.Runtime
             if (up.Scrap) into.Add(new Rect(canvas.x - 40f - 300f, ScrapY, 300f, 80f));
             if (up.Tip) into.Add(new Rect(cx + up.TipAt.x - Ui.TipCard.Width * 0.5f, cy + up.TipAt.y - Ui.TipCard.Height * 0.5f, Ui.TipCard.Width, Ui.TipCard.Height));
             if (up.Extract) into.Add(new Rect(cx - ExtractW * 0.5f, canvas.y - ExtractTop - ExtractH, ExtractW, ExtractH));   // the strip, its sub line inside it
+            for (int i = 0; i < up.Effects && i < Ui.EffectChips.Capacity; i++) { var e = Ui.EffectChips.RectOf(i); into.Add(new Rect(e.x, canvas.y + e.y, e.width, e.height)); }
+            if (up.Comms) into.Add(new Rect(Ui.CommsCard.At.x, canvas.y + Ui.CommsCard.At.y - Ui.CommsCard.Height, Ui.CommsCard.Width, Ui.CommsCard.Height));
+            if (up.Partner) into.Add(new Rect(Ui.PartnerCard.At.x, canvas.y + Ui.PartnerCard.At.y - Ui.PartnerCard.Size.y, Ui.PartnerCard.Size.x, Ui.PartnerCard.Size.y));
         }
 
         /// The vitals panel in canvas pixels (bottom-left origin).
@@ -430,6 +433,7 @@ namespace Hardlight.Runtime
         {
             Vitals = p1Root.gameObject.activeInHierarchy, Scrap = scrapRoot.gameObject.activeInHierarchy,
             Tip = tipCard != null && tipCard.Visible, TipAt = tipCard != null ? tipCard.At : Vector2.zero, Extract = extractRoot.gameObject.activeInHierarchy,
+            Comms = comms != null && comms.Visible, Effects = effects != null ? effects.Shown : 0, Partner = Partner != null && Partner.CardShown,
         };
 
         void PlaceBossBar(Enemy boss, Camera cam)
@@ -707,7 +711,7 @@ namespace Hardlight.Runtime
                 {
                     shownPower[i] = sig; shownLit[i] = null;
                     if (bwTick[i].gameObject.activeSelf != open) { bwTick[i].gameObject.SetActive(open); bwTickLabel[i].gameObject.SetActive(open); }
-                    if (open) { float x = HudText.TickX(cost, BarW); bwTick[i].anchoredPosition = new Vector2(x, 0f); bwTickLabel[i].rectTransform.anchoredPosition = new Vector2(x, -2f); }
+                    if (open) { float x = HudText.TickX(cost, BarW); bwTick[i].anchoredPosition = new Vector2(x, TickY); bwTickLabel[i].rectTransform.anchoredPosition = new Vector2(x, -2f); }
                 }
                 if (open && shownLit[i] != lit) { shownLit[i] = lit; var col = lit ? PInk.Pink : PInk.Ink0; bwTickImg[i].color = col; bwTickLabel[i].color = col; }
             }
@@ -1131,7 +1135,7 @@ namespace Hardlight.Runtime
     public static class HudText
     {
         public const float CoopWaveShift = 150f;                         // co-op: the top line steps right of the partner card
-        public static readonly Color HeatCool = PInk.Hex("5b564e");       // heat is ink when cool and warms toward the crew pink near the lock
+        public static readonly Color HeatCool = PInk.Hex("5b564e");       // heat is ink when cool and warms toward orange near the lock (armour is the pink)
 
         /// Enemies still to beat in this wave: alive plus queued.
         public static int Left(Raid r) { int n = r.Queue.Count; foreach (var e in r.Enemies) if (e.Alive) n++; return n; }
@@ -1150,11 +1154,12 @@ namespace Hardlight.Runtime
             return "WAVE " + r.Wave + "/" + n + " · " + left + " LEFT";
         }
 
-        /// The top line: the wave line, or the boss beat while the boss is up (DROP THE JUGGERNAUT · THEN HOLD THE ZONE).
+        /// The top line: the wave line, or the boss beat alone while the boss is up (DROP THE JUGGERNAUT: with its sub line it ran over the
+        /// vitals and the co-op partner card, review S2 M1). Every string it can return clears both (HardlightHudLayoutTests).
         public static string TopLine(Raid r, int left)
         {
             if (r.State != RaidState.Playing) return null;
-            if (ExtractHud.OnTop(r)) return ExtractHud.BossStrip(r) + " · " + ExtractHud.ThenHold;
+            if (ExtractHud.OnTop(r)) return ExtractHud.BossStrip(r);
             return WaveLine(r, left);
         }
 
@@ -1171,8 +1176,8 @@ namespace Hardlight.Runtime
         public static string WaveToast(int wave, int waves) => wave >= waves ? null : wave == waves - 1 ? "Last wave" : "Wave " + wave;
         public static string ClearedToast(int wave, int waves) => wave >= waves ? null : "Wave " + wave + " cleared";
 
-        /// Heat's colour: ink when cool, warming toward pink from 60% to the lock; pink while locked.
-        public static Color HeatColour(float heat01, bool locked) => locked ? PInk.Pink : Color.Lerp(HeatCool, PInk.Pink, Mathf.InverseLerp(0.6f, 1f, heat01));
+        /// Heat's colour: ink when cool, warming toward orange from 60% to the lock; orange while locked, so it never reads as the pink armour bar.
+        public static Color HeatColour(float heat01, bool locked) => locked ? PInk.Orange : Color.Lerp(HeatCool, PInk.Orange, Mathf.InverseLerp(0.6f, 1f, heat01));
 
         static readonly string[] locked = new string[1000];
         /// HEAT, HEAT x1.5 under Overclock, LOCKED n.n s while the guns are locked (built once per tenth, then kept).
@@ -1215,7 +1220,9 @@ namespace Hardlight.Runtime
         /// The banner's scale: 1 here; HudFeel adds the slam outside reduced effects.
         public static float Scale(float t, bool reduced) => 1f;
 
-        /// The boss bar's fill: State red, a little hotter while a weak point is open (blink 0..1), never pink.
-        public static Color Fill(float blink) => Color.Lerp(Colour, Color.white, 0.35f * Mathf.Clamp01(blink));
+        /// The weak point's hot red: brighter and warmer than the fill, still State red (blue under a third of red), never toward white or pink.
+        public static readonly Color Hot = PInk.Hex("ff3b1f");
+        /// The boss bar's fill: State red, heating toward Hot while a weak point is open (blink 0..1).
+        public static Color Fill(float blink) => Color.Lerp(Colour, Hot, Mathf.Clamp01(blink));
     }
 }

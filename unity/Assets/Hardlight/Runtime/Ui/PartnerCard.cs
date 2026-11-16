@@ -23,6 +23,8 @@ namespace Hardlight.Runtime.Ui
         Image frame, armor, heat, atb, arrow; Text title, state, dist, tag, revive, banner; RectTransform root, canvas, bars;
         long shownKey = long.MinValue, bannerKey = long.MinValue;
         public string BannerText => banner != null && banner.gameObject.activeSelf ? banner.text : "";   // tests read what the screen says
+        RectTransform cardRoot;
+        public bool CardShown => cardRoot != null && cardRoot.gameObject.activeInHierarchy;   // HlHud.BusyFor keeps the boss bar off it
         public string CardLine => revive != null && revive.gameObject.activeSelf ? revive.text : "";
 
         public static PartnerCard Create(Transform parent)
@@ -36,7 +38,7 @@ namespace Hardlight.Runtime.Ui
 
         void Build()
         {
-            var card = HlUi.Img(root, "Card", HlUi.Panel, HlUi.Paper, At, Size, new Vector2(0, 1));
+            var card = HlUi.Img(root, "Card", HlUi.Panel, HlUi.Paper, At, Size, new Vector2(0, 1)); cardRoot = card.rectTransform;
             frame = HlUi.Img(card.rectTransform, "Frame", HlUi.Border, Guest, Vector2.zero, Vector2.zero, new Vector2(0, 0));
             frame.rectTransform.anchorMin = Vector2.zero; frame.rectTransform.anchorMax = Vector2.one; frame.rectTransform.sizeDelta = new Vector2(8, 8);
             title = HlUi.Label(card.rectTransform, "", 24, HlUi.Ink0, new Vector2(0, 52), new Vector2(Size.x - 28f, 34), TextAnchor.MiddleLeft);
@@ -93,7 +95,7 @@ namespace Hardlight.Runtime.Ui
         {
             int p = -1;
             for (int i = 0; i < r.Mechs.Count; i++) if (i != local) { p = i; break; }
-            var cardGo = transform.Find("Card"); if (cardGo != null) cardGo.gameObject.SetActive(p >= 0);
+            if (cardRoot.gameObject.activeSelf != p >= 0) cardRoot.gameObject.SetActive(p >= 0);   // by reference: the panel is renamed PartnerCardPanel, so Find("Card") never found it
             if (p < 0) { arrow.gameObject.SetActive(false); tag.gameObject.SetActive(false); banner.gameObject.SetActive(false); return; }
             var m = r.Mechs[p]; var col = SlotColour(p);
             frame.color = col;

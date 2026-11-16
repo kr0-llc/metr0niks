@@ -97,7 +97,8 @@ namespace Hardlight.Runtime.Ui
                 chipFor = cond; chipCoop = coop; chip.text = cond;
                 var ct = Chip.rectTransform; ct.anchoredPosition = ChipAt(coop); ct.sizeDelta = new Vector2(Mathf.Min(HlHud.BarW, chip.preferredWidth + 24f), ChipH);
             }
-            Chip.gameObject.SetActive(cond.Length > 0 && HlHud.StreetVisible(m));
+            bool street = run.Hud != null ? run.Hud.StreetShown : HlHud.StreetVisible(m);   // the HUD's own map view, not the sim's later InMap (review S2 S4)
+            Chip.gameObject.SetActive(cond.Length > 0 && street);
             if (StripLeft > 0 && (StripLeft -= Time.unscaledDeltaTime) <= 0) stripBack.gameObject.SetActive(false);
 
             // breather strip: what the next wave brings
@@ -109,7 +110,7 @@ namespace Hardlight.Runtime.Ui
             else strip.text = "";
 
             // pods (the Netsight map carries its own labels, so the street tags go while it is open: one label per pod, QA UX-2)
-            markers.gameObject.SetActive(HlHud.StreetVisible(m));
+            markers.gameObject.SetActive(street);
             int k = 0; var cam = run.Cam; var size = ((RectTransform)transform).rect.size; placedTags.Clear();
             // look 6: only the nearest two pods are tagged, and a tag fades out near the mech (under 6 m) or over the middle of the screen
             int n1 = -1, n2 = -1; float d1 = float.MaxValue, d2 = float.MaxValue;
