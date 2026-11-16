@@ -52,3 +52,12 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | text-2026-11-06-dao-shop-dialogue--dialogue-dao-shop-dialogue-6 | 2026-11-06-dao-shop-dialogue · dialogue.dao-shop-dialogue.6 | accept |  |  | 2026-11-16T03:36:18.293Z |
 | art-asset-052 | ASSET-052 Title diorama: the Krew garage at night as a cutaway stage set | keep | ASSET-052-r6-a-rooftop-loop-poster.jpg, ASSET-052-r6-b-garage-loop-poster.jpg, ASSET-052-r6-a-rooftop-plate.jpeg, ASSET-052-r6-b-garage-plate.jpeg |  | 2026-11-16T03:58:58.869Z |
 | dec-gdd-d128 | GDD-D128 (2026-11-16) | accept |  |  | 2026-11-16T03:59:29.287Z |
+| art-asset-065 | ASSET-065 Uplink area concept sheets: podium station and breakables | keep |  |  | 2026-11-16T04:45:31.683Z |
+| art-asset-066 | ASSET-066 Campaign map and ops diagram: fixed ops, rest stops, unlock order (mockup) | fix |  | we need a better UI for this. we can rely on the map overview concept art as a place to start. give 4 different designs for this view | 2026-11-16T04:45:12.500Z |
+| dec-gdd-d120 | GDD-D120 (2026-11-16) | accept |  |  | 2026-11-16T04:51:34.117Z |
+| dec-gdd-d124 | GDD-D124 (2026-11-16) | accept |  |  | 2026-11-16T04:51:25.101Z |
+| dec-gdd-d127 | GDD-D127 (2026-11-16) | change |  | let's make it so unlocked districts remain unlocked. | 2026-11-16T04:51:02.155Z |
+| dec-gdd-d129 | GDD-D129 (2026-11-16) | accept |  |  | 2026-11-16T04:50:16.088Z |
+| q-first-light | First Light prologue | No |  |  | 2026-11-16T04:51:57.098Z |
+| q-jugg-shield-eye | Juggernaut shield stencil | Keep eye |  |  | 2026-11-16T04:52:06.180Z |
+| q-op-death | Death ends the op, not the campaign | Yes |  |  | 2026-11-16T04:51:50.442Z |

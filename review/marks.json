@@ -2871,6 +2871,87 @@
       "rev": "00583ac6",
       "at": "2026-11-16T03:59:29.287Z",
       "done": false
+    },
+    "art-asset-065": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "5bf36441",
+      "at": "2026-11-16T04:45:31.683Z",
+      "done": false
+    },
+    "art-asset-066": {
+      "mark": "fix",
+      "note": "we need a better UI for this. we can rely on the map overview concept art as a place to start. give 4 different designs for this view",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "43eef7a1",
+      "at": "2026-11-16T04:45:12.500Z",
+      "done": false
+    },
+    "dec-gdd-d120": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "04aafb4b",
+      "at": "2026-11-16T04:51:34.117Z",
+      "done": false
+    },
+    "dec-gdd-d124": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "a2cb9eaa",
+      "at": "2026-11-16T04:51:25.101Z",
+      "done": false
+    },
+    "dec-gdd-d127": {
+      "mark": "change",
+      "note": "let's make it so unlocked districts remain unlocked.",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "1772e0d5",
+      "at": "2026-11-16T04:51:02.155Z",
+      "done": false
+    },
+    "dec-gdd-d129": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "c5fd50a4",
+      "at": "2026-11-16T04:50:16.088Z",
+      "done": false
+    },
+    "q-first-light": {
+      "mark": "No",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "0c285d66",
+      "at": "2026-11-16T04:51:57.098Z",
+      "done": false
+    },
+    "q-jugg-shield-eye": {
+      "mark": "Keep eye",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "a56c3ec4",
+      "at": "2026-11-16T04:52:06.180Z",
+      "done": false
+    },
+    "q-op-death": {
+      "mark": "Yes",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261116050003-157",
+      "rev": "d54eeddf",
+      "at": "2026-11-16T04:51:50.442Z",
+      "done": false
     }
   }
 }
