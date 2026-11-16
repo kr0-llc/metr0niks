@@ -11,6 +11,7 @@ using Hardlight.Sim;
 using Metr0niks.Core;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -408,9 +409,10 @@ namespace Hardlight.Tests
 
         static Loadout Hand(params byte[] h) { var l = Loadout.Starter(); l.Hand = h; return l; }
 
-        GarageScreen Garage(int handOpen = 2)
+        GarageScreen Garage(int handOpen = 2, byte third = 0)
         {
             var c = WithCampaign(); c.Save.HandOpen = handOpen;
+            if (third != 0) { c.Save.NetUnlocked[third] = true; c.Save.Hand[2] = third; }
             var s = GarageScreen.Create(g); s.Show(true); s.Refresh(); s.RefreshHand();
             return s;
         }
@@ -427,7 +429,8 @@ namespace Hardlight.Tests
         public void CastSlots_ComeFromTheSave_OrFromTheLoadoutsThirdSlot()
         {
             var s = CampaignSave.NewCampaign(7);
-            Assert.AreEqual(2, PlayerWords.CastSlots(s)); s.HandOpen = 3; Assert.AreEqual(3, PlayerWords.CastSlots(s));
+            Assert.AreEqual(2, PlayerWords.CastSlots(s)); s.HandOpen = 3; Assert.AreEqual(2, PlayerWords.CastSlots(s), "open but empty: nothing to cast on 3");
+            s.Hand[2] = 5; Assert.AreEqual(3, PlayerWords.CastSlots(s));
             Assert.AreEqual(2, PlayerWords.CastSlots((CampaignSave)null));
             Assert.AreEqual(2, PlayerWords.CastSlots(Hand(1, 4, 0))); Assert.AreEqual(3, PlayerWords.CastSlots(Hand(1, 4, 5)));
             Assert.AreEqual("1 to 3", PlayerWords.CastKeys(Hand(1, 4, 5)));
@@ -472,11 +475,23 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void AnOpenButEmptyThirdSlot_SaysOneAndTwo_OnGaragePauseNudgeAndMap()
+        {
+            var s = Garage(3);   // HandOpen 3, Hand {1, 4, 0}: reachable (the crate gives slot 3 before Supply), S3 review M2
+            var save = g.Campaign.Save; var l = g.Campaign.ToLoadout();
+            Assert.AreEqual(3, save.HandOpen); Assert.AreEqual(0, save.Hand[2]);
+            StringAssert.Contains("1 and 2 cast", s.PowersHint.text, "garage");
+            CollectionAssert.Contains(PauseScreen.ControlRows(l, PlayerWords.CastSlots(save)).SelectMany(r => r).Select(x => x.key).ToList(), "1-2", "pause");
+            StringAssert.StartsWith("1 and 2", new TipNudges(l).TextOf(TipId.NetsightCast), "nudge");
+            Assert.AreEqual(PlayerWords.MapHint(2), PlayerWords.MapHint(PlayerWords.CastSlots(l)), "map");
+        }
+
+        [Test]
         public void ThePowersHint_SaysOneAndTwoCast_UntilTheThirdSlotOpens()
         {
             StringAssert.Contains("1 and 2 cast at the map cursor", Garage(2).PowersHint.text);
             Object.DestroyImmediate(g.gameObject); g = new GameObject("game").AddComponent<HlGame>();
-            StringAssert.Contains("1 to 3 cast at the map cursor", Garage(3).PowersHint.text);
+            StringAssert.Contains("1 to 3 cast at the map cursor", Garage(3, 5).PowersHint.text);
         }
 
         [Test]
@@ -508,6 +523,69 @@ namespace Hardlight.Tests
             s.SaveCodeButton.onClick.Invoke();
             Assert.IsNotNull(g.ResumeCode()); Assert.AreEqual(g.ResumeCode(), HlGame.LastCopied);
             Assert.AreEqual("COPIED", s.SaveCodeButton.GetComponentInChildren<Text>().text);
+        }
+
+        [Test]
+        public void SaveCode_SaysSaveCodeAgain_WhenTheCodeChanges()
+        {
+            var s = Garage();
+            s.SaveCodeButton.onClick.Invoke();
+            LogAssert.ignoreFailingMessages = true;   // Refresh rebuilds the rows with Destroy, which edit mode logs
+            try
+            {
+                s.Refresh();
+                Assert.AreEqual("COPIED", s.SaveCodeButton.GetComponentInChildren<Text>().text, "the same code: still copied");
+                g.Campaign.Save.Bank += 50; s.Refresh();   // a buy, fit or upgrade changes the code the same way
+                Assert.AreNotEqual(HlGame.LastCopied, g.ResumeCode());
+                Assert.AreEqual("SAVE CODE", s.SaveCodeButton.GetComponentInChildren<Text>().text, "copy it again");
+            }
+            finally { LogAssert.ignoreFailingMessages = false; }
+        }
+
+        [Test]
+        public void AFold_ClosesWhenATabIsPicked_OnReopen_AndBeforeEscLeaves()
+        {
+            var s = Garage();
+            LogAssert.ignoreFailingMessages = true;
+            try
+            {
+                s.PowersLink.onClick.Invoke(); Assert.IsTrue(s.PowersOpen);
+                s.GetComponentsInChildren<Button>(true).First(b => b.name == "Tab CORE").onClick.Invoke();
+                Assert.IsFalse(s.PowersOpen, "the mech in the bay shows the picked part, not paper");
+                s.PowersLink.onClick.Invoke(); s.Show(false); s.Show(true);
+                Assert.IsFalse(s.PowersOpen, "a fresh visit starts closed");
+                s.PowersLink.onClick.Invoke();
+                Assert.IsTrue(s.CloseFolds(), "Esc closes the fold first ...");
+                Assert.IsFalse(s.CloseFolds(), "... and leaves only when none is open");
+            }
+            finally { LogAssert.ignoreFailingMessages = false; }
+        }
+
+        // Separating axes for two convex quads (world corners): true when they overlap.
+        static bool Overlap(Vector3[] a, Vector3[] b)
+        {
+            foreach (var poly in new[] { a, b })
+                for (int i = 0; i < 4; i++)
+                {
+                    var e = poly[(i + 1) % 4] - poly[i]; var n = new Vector2(-e.y, e.x);
+                    float aMin = float.MaxValue, aMax = float.MinValue, bMin = float.MaxValue, bMax = float.MinValue;
+                    foreach (var p in a) { float d = Vector2.Dot(n, p); aMin = Mathf.Min(aMin, d); aMax = Mathf.Max(aMax, d); }
+                    foreach (var p in b) { float d = Vector2.Dot(n, p); bMin = Mathf.Min(bMin, d); bMax = Mathf.Max(bMax, d); }
+                    if (aMax <= bMin || bMax <= aMin) return false;
+                }
+            return true;
+        }
+
+        static Vector3[] Corners(RectTransform r) { var c = new Vector3[4]; r.GetWorldCorners(c); return c; }
+
+        [Test]
+        public void TheContractNote_NeverCoversTheErrorLineOrTheButtons()
+        {
+            var s = Garage();
+            var note = Corners(s.Note);
+            Assert.IsTrue(Overlap(note, Corners(s.Note)), "self-test: a quad overlaps itself");
+            foreach (var r in new[] { s.Message.rectTransform, (RectTransform)s.ActionButton.transform, (RectTransform)s.UpgradeButton.transform, (RectTransform)s.RepairButton.transform })
+                Assert.IsFalse(Overlap(note, Corners(r)), r.name + " under the pinned note");
         }
 
         [Test]
@@ -560,17 +638,28 @@ namespace Hardlight.Tests
             StringAssert.StartsWith("POD", map.LegendText(NetsightScreen.LegendRow.Pod));
             Assert.IsNull(map.LegendText(NetsightScreen.LegendRow.Drone));
             Assert.IsNull(map.LegendText(NetsightScreen.LegendRow.Ping));
+            map.ShowLegend(NetsightScreen.LegendRow.Ping);
+            Assert.AreEqual(PlayerWords.Ping, map.LegendText(NetsightScreen.LegendRow.Ping), "one phrasing for the crew Ping");
         }
 
         [Test]
-        public void TheMapTitle_HasNoWaveLine_SoItNeverDisagreesWithTheHud()
+        public void ThePauseControls_TeachTheCrewPing()
+        {
+            var words = PauseScreen.ControlRows(Loadout.Starter(), 2).SelectMany(r => r).Select(x => x.word).ToList();
+            CollectionAssert.Contains(words, PlayerWords.Ping);
+            Assert.LessOrEqual(PauseScreen.ControlRows(Loadout.Starter(), 2).Count, 8, "still fits the CONTROLS panel");
+        }
+
+        [Test]
+        public void TheMapTitle_CarriesTheHudsWaveLine_AndNeverSaysOutOfFive()
         {
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
             r.Wave = 3; r.Phase = ExtractPhase.Waves;
-            Assert.AreEqual("NETSIGHT", NetsightView.Title(r), "the HUD's top line has WAVE n/4 (S2 review M3: the map said n/5)");
+            Assert.AreEqual("NETSIGHT  ·  " + HudText.WaveLine(r), NetsightView.Title(r), "the HUD hides its line while the map is open (S3 review M1)");
+            StringAssert.StartsWith("NETSIGHT  ·  WAVE 3/4", NetsightView.Title(r));
             r.Wave = 0; Assert.AreEqual("NETSIGHT  ·  GET READY", NetsightView.Title(r));
             r.Wave = 5; r.Phase = ExtractPhase.Approach; StringAssert.Contains(PlayerWords.UplinkCaps, NetsightView.Title(r));
-            for (int w = 0; w <= 5; w++) { r.Wave = w; foreach (ExtractPhase ph in System.Enum.GetValues(typeof(ExtractPhase))) { r.Phase = ph; StringAssert.DoesNotContain("WAVE", NetsightView.Title(r)); } }
+            for (int w = 0; w <= 5; w++) { r.Wave = w; foreach (ExtractPhase ph in System.Enum.GetValues(typeof(ExtractPhase))) { r.Phase = ph; StringAssert.DoesNotContain("/5", NetsightView.Title(r)); } }
         }
 
         // ---- the names sweep: one scan over every player string in Hardlight/Runtime (and the dev console's help)
