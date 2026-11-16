@@ -42,20 +42,20 @@ namespace Hardlight.Runtime.Dressing
         /// The cuts, by family. Pic and Bands come from the cuts read at 10 percent steps (tools/boards, 2026-11-16).
         public static readonly BoardCut[] Cuts =
         {
-            new BoardCut { Id = "a-eye-crowd", Fac = Faction.State, W = 678, H = 829, Words = true, Pic = Top(.03f, .02f, .97f, .77f), Bands = new[] { Top(0, .78f, 1, 1) } },
+            new BoardCut { Id = "a-eye-crowd", Fac = Faction.State, W = 678, H = 829, Words = true, Pic = Top(.03f, .02f, .97f, .765f), Bands = new[] { Top(0, .775f, 1, 1) } },
             new BoardCut { Id = "a-brick-hands", Fac = Faction.State, W = 393, H = 411, Words = true, Pic = Top(.04f, .03f, .96f, .71f), Bands = new[] { Top(0, .72f, 1, 1) } },
             new BoardCut { Id = "a-many-hands", Fac = Faction.State, W = 373, H = 411, Words = true, Pic = Top(.04f, .03f, .96f, .71f), Bands = new[] { Top(0, .72f, 1, 1) } },
             new BoardCut { Id = "a-gear-heart", Fac = Faction.State, W = 339, H = 410, Words = true, Pic = Top(.04f, .03f, .96f, .72f), Bands = new[] { Top(0, .73f, 1, 1) } },
             new BoardCut { Id = "a-labor-tower", Fac = Faction.State, W = 506, H = 774, Words = true, Pic = Top(.03f, .02f, .97f, .73f), Bands = new[] { Top(0, .74f, 1, 1) } },
-            new BoardCut { Id = "a-officer-drones", Fac = Faction.State, W = 470, H = 896, Words = true, Pic = Top(.02f, .01f, .98f, .90f), Bands = new[] { Top(0, .91f, 1, 1) } },
-            new BoardCut { Id = "a-feeds-all", Fac = Faction.State, W = 504, H = 787, Words = true, Pic = Top(.04f, .255f, .96f, .79f), Bands = new[] { Top(0, 0, 1, .245f), Top(0, .80f, 1, 1) } },   // the Nutrient+ wrappers stay (canon, narrative-consistency pass)
+            new BoardCut { Id = "a-officer-drones", Fac = Faction.State, W = 470, H = 896, Words = true, Pic = Top(.03f, .01f, .97f, .835f), Bands = new[] { Top(0, .85f, 1, 1) } },   // the English line starts at 0.858 (pixel scan), the picture ends near 0.84
+            new BoardCut { Id = "a-feeds-all", Fac = Faction.State, W = 504, H = 787, Words = true, Pic = Top(.04f, .255f, .96f, .795f), Bands = new[] { Top(0, 0, 1, .245f), Top(0, .805f, 1, 1) } },   // the Nutrient+ wrappers stay (canon, narrative-consistency pass)
             new BoardCut { Id = "f-eye-truss", Fac = Faction.State, W = 603, H = 386, Words = true, Pic = Top(.10f, .10f, .90f, .58f), Bands = new[] { Top(0, .60f, 1, .82f) } },
-            new BoardCut { Id = "b-exec-smile", Fac = Faction.Commerce, W = 520, H = 411, Words = true, Pic = Top(.03f, .05f, .75f, .73f), Bands = new[] { Top(0, .74f, 1, .97f), Top(.78f, .05f, .98f, .20f) } },
-            new BoardCut { Id = "b-grin", Fac = Faction.Commerce, W = 586, H = 498, Words = true, Pic = Top(.04f, .06f, .96f, .58f), Bands = new[] { Top(0, .59f, 1, .97f) } },
-            new BoardCut { Id = "b-helper-bot", Fac = Faction.Commerce, W = 610, H = 486, Words = true, Pic = Top(.10f, .12f, .62f, .58f), Bands = new[] { Top(.65f, .10f, .92f, .28f), Top(0, .60f, 1, .90f) } },
+            new BoardCut { Id = "b-exec-smile", Fac = Faction.Commerce, W = 520, H = 411, Words = true, Pic = Top(.05f, .07f, .70f, .72f), Bands = new[] { Top(0, .78f, 1, .97f), Top(.74f, .03f, 1, .22f) } },
+            new BoardCut { Id = "b-grin", Fac = Faction.Commerce, W = 586, H = 498, Words = true, Pic = Top(.08f, .09f, .92f, .545f), Bands = new[] { Top(0, .80f, 1, .97f), Top(0, .59f, 1, .80f) } },
+            new BoardCut { Id = "b-helper-bot", Fac = Faction.Commerce, W = 610, H = 486, Words = true, Pic = Top(.13f, .16f, .59f, .56f), Bands = new[] { Top(.65f, .10f, .92f, .28f), Top(0, .70f, 1, .90f) } },
             new BoardCut { Id = "b-holo-doctor", Fac = Faction.Commerce, W = 345, H = 643, Words = false, Pic = Top(.08f, .03f, .92f, .72f), Bands = new Rect[0] },
             new BoardCut { Id = "b-pill-pack", Fac = Faction.Commerce, W = 457, H = 592, Words = false, Pic = Top(.06f, .04f, .94f, .96f), Bands = new Rect[0] },
-            new BoardCut { Id = "b-umbrella-family", Fac = Faction.Commerce, W = 504, H = 594, Words = true, Pic = Top(.08f, .04f, .92f, .80f), Bands = new[] { Top(0, .82f, 1, .97f) } },
+            new BoardCut { Id = "b-umbrella-family", Fac = Faction.Commerce, W = 504, H = 594, Words = true, Pic = Top(.10f, .05f, .90f, .78f), Bands = new[] { Top(0, .80f, 1, .97f) } },
         };
 
         /// Cuts kept off v0 and why (narrative-consistency 2026-11-16 and the plan): a test checks none is in Cuts.
@@ -87,7 +87,8 @@ namespace Hardlight.Runtime.Dressing
 
         // ---- the atlas rects (JSON from tools/boards/pack_v0.py)
 
-        [Serializable] public class RectJson { public string id, family; public int x, y, w, h; public float u0, v0, u1, v1; }
+        [Serializable] public class InkLine { public float a, b; }   // a line of lettering found in the cut's pixels by tools/boards/pack_v0.py: top and bottom, fractions of the cut from the top
+        [Serializable] public class RectJson { public string id, family; public int x, y, w, h; public float u0, v0, u1, v1; public InkLine[] ink; }
         [Serializable] public class AtlasInfo { public string file, magenta; public int width, height; }
         [Serializable] public class Atlases { public AtlasInfo state, commerce; }
         [Serializable] public class AtlasJson { public Atlases atlases; public RectJson[] rects; }

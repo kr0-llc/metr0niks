@@ -12,6 +12,7 @@ namespace Hardlight.Tests
     // caps, bands, and the vending-to-newsbox gap (narrative-consistency NC-9). View rules only. One rule per test.
     public class HardlightStreetPropsTests
     {
+        const float LaneSlack = 0.1f;   // float slack on the wall-foot distance test (a prop's centre sits Size.z / 2 + 0.1 m out, plus the test's 0.5 m)
         static readonly int[] Seeds = { 1, 2, 3, 4, 5, 6, 7, 8 };
         static readonly Dictionary<int, District> districts = new Dictionary<int, District>();
         static readonly Dictionary<int, List<StreetProp>> placed = new Dictionary<int, List<StreetProp>>();
@@ -88,7 +89,7 @@ namespace Hardlight.Tests
                     if (p.Kind == StreetPropKind.StencilPlate) continue;
                     Assert.GreaterOrEqual(HlDressing.FreeRun(D(s).Grid, p.Cx, p.Cy, p.Cz, p.Dir), HlDressing.LaneWidth + 2, "seed " + s + " " + p.Kind);
                     var face = new Vector3(p.Cx + 0.5f, p.Cy, p.Cz + 0.5f); var d = p.Pos - face; d.y = 0;
-                    Assert.LessOrEqual(Mathf.Abs(Vector3.Dot(d, Billboards.Outward(p.Dir))), Mathf.Max(2.5f, StreetPropKit.Row(p.Kind).Size.z * 0.5f + 0.7f), "at the wall foot");
+                    Assert.LessOrEqual(Mathf.Abs(Vector3.Dot(d, Billboards.Outward(p.Dir))), Mathf.Max(2.5f, StreetPropKit.Row(p.Kind).Size.z * 0.5f + 0.6f + LaneSlack), "at the wall foot");
                 }
         }
 

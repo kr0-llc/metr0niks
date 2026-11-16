@@ -204,7 +204,7 @@ namespace Hardlight.Runtime.Dressing
 
         void BuildStandaloneBoards()
         {
-            stands.Clear();
+            stands.Clear(); lensCam = null;   // a rebuild (scene reload, look switch) looks the camera up again
             var root = new GameObject("boards standalone").transform; root.SetParent(transform, false); regions[-5] = root.gameObject;
             var fr = new MeshB(); var fc = new MeshB(); var tg = new MeshB();
             foreach (var b in Boards)

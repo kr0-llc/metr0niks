@@ -21,7 +21,7 @@ namespace Hardlight.Runtime.Dressing
         {
             public District D; public CityLabGrid G; public RaidLevel Lv; public int Seed;
             public readonly List<Board> Out = new List<Board>();
-            public readonly List<Face> Faces = new List<Face>();
+            public readonly List<Face> Faces = new List<Face>(), Ads = new List<Face>();   // Ads: the dressing's own megacorp faces, in every run
             public readonly Dictionary<long, Faction> Lock = new Dictionary<long, Faction>();
             public readonly List<Cand> Cands = new List<Cand>();
             public readonly Dictionary<long, List<HlDressing.Item>> Signs = new Dictionary<long, List<HlDressing.Item>>();   // shutters, fascias, blades, verticals, ads, State plates, crates, by face plane
@@ -34,53 +34,67 @@ namespace Hardlight.Runtime.Dressing
         /// clear of its signs and shutters and give today's State banners and plates a picture, and never change it.
         public static List<Board> Place(District d, int seed, IReadOnlyList<HlDressing.Item> items)
         {
-            var c = Run(d, seed, items, false);
-            // when the megacorp drop-in face took the only room the State board had, place again with the State board first
-            if (!ConeHas(c, Faction.State) || !ConeHas(c, Faction.Commerce))
-            {
-                var again = Run(d, seed, items, true);
-                // both when the second order finds room for both; when only one fits the view under the 40 m rule, the State board wins (kr0: "more propaganda")
-                if ((ConeHas(again, Faction.State) && ConeHas(again, Faction.Commerce)) || (!ConeHas(c, Faction.State) && ConeHas(again, Faction.State))) c = again;
-            }
-            return c.Out;
-        }
-
-        static Ctx Run(District d, int seed, IReadOnlyList<HlDressing.Item> items, bool stateFirst)
-        {
+            // everything that does not depend on the boards already placed is computed once: the signs index, the keep-out points, the wall
+            // candidates, the roof and pole candidates (round 2 review: the second order no longer redoes the scan)
             var c = new Ctx { D = d, G = d.Grid, Lv = d.Level, Seed = seed ^ Salt, Keys = new HlDressing.PlaceCtx() };
             c.Insert = InsertPoint(d.Level);
             foreach (var it in items)
             {
                 switch (it.Kind)
                 {
-                    case HlDressing.Kind.Shutter: case HlDressing.Kind.FasciaSign: case HlDressing.Kind.BladeSign: case HlDressing.Kind.VerticalSign: case HlDressing.Kind.Crate: AddSign(c, it); break;
+                    case HlDressing.Kind.Shutter: case HlDressing.Kind.FasciaSign: case HlDressing.Kind.BladeSign: case HlDressing.Kind.VerticalSign: case HlDressing.Kind.Crate:
+                    case HlDressing.Kind.AcUnit: case HlDressing.Kind.Pipe: AddSign(c, it); break;
                     case HlDressing.Kind.Trim: if (it.State && it.Glyph >= 40) AddSign(c, it); break;
                 }
-                if (it.Ad) c.Faces.Add(new Face { Fac = Faction.Commerce, Pos = it.Pos, Dir = it.Dir, StreetY = it.Cy });
+                if (it.Ad) c.Ads.Add(new Face { Fac = Faction.Commerce, Pos = it.Pos, Dir = it.Dir, StreetY = it.Cy });
             }
+#if UNITY_EDITOR
             var sw = System.Diagnostics.Stopwatch.StartNew(); var prof = new System.Text.StringBuilder();
-            void Lap(string what) { prof.Append(what).Append(' ').Append(sw.Elapsed.TotalMilliseconds.ToString("0.0")).Append(' '); sw.Restart(); }
-            System.Array.Clear(why, 0, why.Length);
+            void Lap(string what) { prof.Append(what).Append(' ').Append(sw.Elapsed.TotalMilliseconds.ToString("0.0")).Append("  "); sw.Restart(); }
+#else
+            void Lap(string what) { }
+#endif
             KeepOutPoints(c); Lap("keep");
             Scan(c); Lap("scan");
+            var roofs = RoofCands(c); Lap("roofs");
+            var poles = PoleCands(c); Lap("poles");
+            var loose = PoleCands(c, false, true);   // drop-in only: poles that may stand beside a wall's AC unit or pipe when nothing else gives the view its face
+            Lap("loose");
+            Run(c, items, roofs, poles, loose, false); Lap("run1");
+            // when the megacorp drop-in face took the only room the State board had, place again with the State board first
+            if (!ConeHas(c, Faction.State) || !ConeHas(c, Faction.Commerce))
+            {
+                var first = new List<Board>(c.Out); bool s1 = ConeHas(c, Faction.State), c1 = ConeHas(c, Faction.Commerce);
+                Run(c, items, roofs, poles, loose, true);
+                bool s2 = ConeHas(c, Faction.State), c2 = ConeHas(c, Faction.Commerce);
+                // both when the second order finds room for both; when only one fits the view under the 40 m rule, the State board wins (kr0: "more propaganda")
+                if (!((s2 && c2) || (!s1 && s2))) { c.Out.Clear(); c.Out.AddRange(first); }
+            }
+            Lap("run2?");
+#if UNITY_EDITOR
+            LastProfile = prof.ToString();   // Editor only: where Place spent its time (the tests log it)
+#endif
+            return c.Out;
+        }
+
+#if UNITY_EDITOR
+        public static string LastProfile = "";
+#endif
+
+        static void Run(Ctx c, IReadOnlyList<HlDressing.Item> items, List<RoofCand> roofs, List<PoleCand> poles, List<PoleCand> loose, bool stateFirst)
+        {
+            c.Out.Clear(); c.Faces.Clear(); c.Lock.Clear(); c.Faces.AddRange(c.Ads);
             Fields(c, items);
             PlazaScreen(c);
             AdTower(c);
-            Lap("screen+tower");
-            var roofs = RoofCands(c); Lap("roofs");
-            var poles = PoleCands(c); Lap("poles");
-            if (stateFirst) { DropIn(c, Faction.State, roofs, poles, -2); DropIn(c, Faction.State, roofs, poles, -2, true); }
-            DropIn(c, Faction.Commerce, roofs, poles, -1);   // first, so the megacorp face of the drop-in view finds room before the State boards fill it
+            if (stateFirst) { DropIn(c, Faction.State, roofs, poles, loose, -2); DropIn(c, Faction.State, roofs, poles, loose, -2, true); }
+            DropIn(c, Faction.Commerce, roofs, poles, loose, -1);   // first, so the megacorp face of the drop-in view finds room before the State boards fill it
             Walls(c);
             PlaceRoofs(c, roofs);
             PlacePoles(c, poles);
             PasteUps(c);
-            DropIn(c, Faction.State, roofs, poles, -2);
-            DropIn(c, Faction.State, roofs, poles, -2, true);   // last resort: one poster 1.5 m (not 4) from a shutter or a sign, so the drop-in view always has its State board
-            Lap("rest");
-            prof.Append("why"); foreach (int w in why) prof.Append(' ').Append(w);
-            LastProfile = prof.ToString();
-            return c;
+            DropIn(c, Faction.State, roofs, poles, loose, -2);
+            DropIn(c, Faction.State, roofs, poles, loose, -2, true);   // last resort: one poster 1.5 m (not 4) from a shutter or a sign, so the drop-in view always has its State board
         }
 
         static long SignKey(int dir, float plane) => ((long)dir << 32) ^ (uint)Mathf.FloorToInt(plane / 4f);
@@ -90,10 +104,6 @@ namespace Hardlight.Runtime.Dressing
             if (!c.Signs.TryGetValue(k, out var l)) c.Signs[k] = l = new List<HlDressing.Item>();
             l.Add(it);
         }
-
-        /// Where the last Place spent its time, in ms per stage (tests log it).
-        public static string LastProfile = "";
-        static readonly int[] why = new int[16];   // why candidates failed in the last Place (logged with LastProfile)
 
         public static Vector3 InsertPoint(RaidLevel lv)
         {
@@ -147,7 +157,11 @@ namespace Hardlight.Runtime.Dressing
                 for (int z = z0; z <= z1; z++)
                 {
                     if (!c.Keep.TryGetValue(((long)x << 32) ^ (uint)z, out var l)) continue;
-                    foreach (var p in l) { KeepBox(b, p.w > 0.5f, out var lo, out var hi); if (DistToBox(p, lo, hi) < KeepOut) return true; }
+                    foreach (var p in l)
+                    {
+                        KeepBox(b, p.w > 0.5f, out var lo, out var hi);
+                        if (DistToBox(p, lo, hi) < KeepOut) return true;
+                    }
                 }
             return false;
         }
@@ -227,20 +241,21 @@ namespace Hardlight.Runtime.Dressing
         }
 
         // True when a sign, shutter, plate or crate of the dressing on this face comes within gap metres (edge to edge) of along a0..a1, y0..y1.
-        static bool NearSigns(Ctx c, int dir, float plane, float a0, float a1, float y0, float y1, float gap, bool crates)
+        static bool NearSigns(Ctx c, int dir, float plane, float a0, float a1, float y0, float y1, float gap, bool crates, bool hardware = true)
         {
             for (int pb = Mathf.FloorToInt((plane - 3.5f) / 4f); pb <= Mathf.FloorToInt((plane + 3.5f) / 4f); pb++)
             {
                 if (!c.Signs.TryGetValue(((long)dir << 32) ^ (uint)pb, out var l)) continue;
-                foreach (var it in l) if (Near(it, dir, plane, a0, a1, y0, y1, gap, crates)) return true;
+                foreach (var it in l) if (Near(it, dir, plane, a0, a1, y0, y1, gap, crates, hardware)) return true;
             }
             return false;
         }
 
-        static bool Near(in HlDressing.Item it, int dir, float plane, float a0, float a1, float y0, float y1, float gap, bool crates)
+        static bool Near(in HlDressing.Item it, int dir, float plane, float a0, float a1, float y0, float y1, float gap, bool crates, bool hardware)
         {
             {
                 if (it.Kind == HlDressing.Kind.Crate && !crates) return false;
+                if (!hardware && (it.Kind == HlDressing.Kind.AcUnit || it.Kind == HlDressing.Kind.Pipe)) return false;   // the ad tower (the landmark) may overlap the walls' hardware
                 if (it.Dir != dir || Mathf.Abs(Plane(dir, it.Pos) - plane) > 3.5f) return false;
                 float half = it.Kind == HlDressing.Kind.BladeSign ? it.Size.z * 0.5f : it.Size.x * 0.5f, al = Along(dir, it.Pos);
                 if (al + half + gap <= a0 || al - half - gap >= a1) return false;
@@ -399,7 +414,7 @@ namespace Hardlight.Runtime.Dressing
                 for (int i = 0; i < faces; i++)
                 {
                     float bottom = k.Y + TowerBottom + i * (TowerH + TowerGap);
-                    if (!WallBehind(c, k, a - TowerW * 0.5f, a + TowerW * 0.5f, bottom, bottom + TowerH) || NearSigns(c, k.Dir, Plane(k.Dir, FaceAt(k)), a - TowerW * 0.5f, a + TowerW * 0.5f, bottom, bottom + TowerH, 0.5f, false)) break;
+                    if (!WallBehind(c, k, a - TowerW * 0.5f, a + TowerW * 0.5f, bottom, bottom + TowerH) || NearSigns(c, k.Dir, Plane(k.Dir, FaceAt(k)), a - TowerW * 0.5f, a + TowerW * 0.5f, bottom, bottom + TowerH, 0.5f, false, false)) break;
                     var pos = FaceAt(k) + Outward(k.Dir) * StandOff + Vector3.up * (bottom - k.Y + TowerH * 0.5f);
                     var b = Make(BoardKind.AdTower, Faction.Commerce, PickCut(Faction.Commerce, k.H >> (i * 5)), k, pos, TowerW, TowerH, 0f, StandOff + 0.15f);
                     b.Lit = true; b.Group = i; b.Chunk = ChunkAt(c, k.X, Mathf.FloorToInt(pos.y), k.Z);
@@ -452,7 +467,7 @@ namespace Hardlight.Runtime.Dressing
         // ---- rooftop billboards: 12 to 14 m on a scaffold at the roof edge, roofs 16 to 48 m high, one per building; returns every
         // geometric candidate (any edge) for the drop-in pass
 
-        public const float ScaffoldH = 3f, RoofSetback = 0.4f;   // the scaffold stands on the roof edge (its back 1.6 m in), so roofs keep their sniper perches 6 m clear
+        public static float ScaffoldH = 9f; public const float RoofSetback = 0.4f;   // the panel hangs 9 m over the roof edge, clear of the 6 m keep-out of the roof's own sniper perches (round 2 sweep over seeds 1 to 12: 0 boards at 3 m, 29 at 6 m, 96 at 9 m and 12 m)
 
         struct RoofCand { public Cand K; public Board B; public bool Avenue; }
 
@@ -483,11 +498,11 @@ namespace Hardlight.Runtime.Dressing
             foreach (var r in all)
             {
                 var k = r.K; var b = r.B;
-                if (!r.Avenue) { why[4]++; continue; }
-                if (n >= MaxRoof || used.Contains(k.Bkey) || !FactionOf(k, out var f) || !LockOk(c, k.Bkey, f)) { why[5]++; continue; }
-                b.Fac = f; b.Cut = PickCut(f, k.H >> 7);
-                if (NearKeepOut(c, b)) { why[6]++; continue; }
-                if (ConflictsAny(c, FaceOf(b))) { why[7]++; continue; }
+                if (!r.Avenue) continue;
+                if (n >= MaxRoof || used.Contains(k.Bkey) || !FactionOf(k, out var f) || !LockOk(c, k.Bkey, f)) continue;
+                b.Fac = f; b.Cut = PickCut(f, k.H >> 7); b.Bkey = k.Bkey;
+                if (NearKeepOut(c, b)) continue;
+                if (ConflictsAny(c, FaceOf(b))) continue;
                 Commit(c, b); used.Add(k.Bkey); n++;
             }
         }
@@ -506,19 +521,20 @@ namespace Hardlight.Runtime.Dressing
                 {
                     var p = new Vector3(face.x, 0, face.z) - n * dpt + t * (leg * (w * 0.5f - 2f));
                     int px = Mathf.FloorToInt(p.x), pz = Mathf.FloorToInt(p.z);
-                    if (g.Get(px, top - 1, pz) == 0) { why[1]++; return false; }
-                    for (int yy = top; yy < top + ScaffoldH; yy++) if (g.Get(px, yy, pz) != 0) { why[2]++; return false; }
+                    if (g.Get(px, top - 1, pz) == 0) return false;
+                    for (int yy = top; yy < top + ScaffoldH; yy++) if (g.Get(px, yy, pz) != 0) return false;
                 }
             for (float s = -w * 0.5f; s <= w * 0.5f + 0.01f; s += 1f)
                 for (int dpt = 1; dpt <= 4; dpt++)
                 {
                     var p = new Vector3(face.x, 0, face.z) - n * dpt + t * s;
                     int px = Mathf.FloorToInt(p.x), pz = Mathf.FloorToInt(p.z);
-                    for (int yy = top + (int)ScaffoldH; yy < top + ScaffoldH + h + 2 && yy < g.H; yy++) if (g.Get(px, yy, pz) != 0) { why[3]++; return false; }
+                    for (int yy = top + (int)ScaffoldH; yy < top + ScaffoldH + h + 2 && yy < g.H; yy++) if (g.Get(px, yy, pz) != 0) return false;
                 }
             var pos = foot + Vector3.up * (ScaffoldH + h * 0.5f);
-            b = new Board { Kind = BoardKind.Rooftop, Pos = pos, W = w, H = h, Dir = k.Dir, StreetY = k.Y, Bkey = k.Bkey, Band = k.Band, Bld = k.Bk, Hash = k.H, Foot = foot };
+            b = new Board { Kind = BoardKind.Rooftop, Pos = pos, W = w, H = h, Dir = k.Dir, StreetY = k.Y, Bkey = 0, Band = k.Band, Bld = k.Bk, Hash = k.H, Foot = foot };   // Bkey is set when a board is committed (no flood fill for a candidate that never places)
             Bound(ref b, 0.35f);
+            b.PanelLo = b.Lo; b.PanelHi = b.Hi;
             b.Lo = Vector3.Min(b.Lo, foot - t * (w * 0.5f) - n * 1.2f); b.Hi = Vector3.Max(b.Hi, foot + t * (w * 0.5f) + Vector3.up * (ScaffoldH + h + 1.4f));
             b.Chunk = ChunkAt(c, Mathf.FloorToInt(foot.x - n.x), top - 1, Mathf.FloorToInt(foot.z - n.z));
             return true;
@@ -531,10 +547,11 @@ namespace Hardlight.Runtime.Dressing
 
         struct PoleCand { public Cand K; public Board B; }
 
-        static List<PoleCand> PoleCands(Ctx c)
+        static List<PoleCand> PoleCands(Ctx c, bool hardware = true, bool coneOnly = false)
         {
             var all = new List<PoleCand>();
-            foreach (var k in c.Cands) if (!k.Vault && PoleGeometry(c, k, out var b)) all.Add(new PoleCand { K = k, B = b });
+            foreach (var k in c.Cands)
+                if (!k.Vault && PoleGeometry(c, k, out var b, PoleBottom, hardware) && (!coneOnly || InCone(c.Insert, b.Pos, b.Dir))) all.Add(new PoleCand { K = k, B = b });
             return all;
         }
 
@@ -556,7 +573,7 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
-        static bool PoleGeometry(Ctx c, in Cand k, out Board b, float up = PoleBottom)
+        static bool PoleGeometry(Ctx c, in Cand k, out Board b, float up = PoleBottom, bool hardware = true)
         {
             b = default; var g = c.G;
             if (k.Y > RaidGen.PodY + 1) return false;   // poles stand on streets, decks and the plaza, not on tower terraces
@@ -570,7 +587,7 @@ namespace Hardlight.Runtime.Dressing
                     var p = foot + t * s; if (g.Get(Mathf.FloorToInt(p.x), yy, Mathf.FloorToInt(p.z)) != 0) return false;
                     var q = p + n; if (g.Get(Mathf.FloorToInt(q.x), yy, Mathf.FloorToInt(q.z)) != 0) return false;
                 }
-            if (NearSigns(c, k.Dir, Plane(k.Dir, FaceAt(k)), a - PoleW * 0.5f - 1f, a + PoleW * 0.5f + 1f, bottom - 1f, bottom + PoleH + 1f, 0.5f, false)) return false;
+            if (NearSigns(c, k.Dir, Plane(k.Dir, FaceAt(k)), a - PoleW * 0.5f - 1f, a + PoleW * 0.5f + 1f, bottom - 1f, bottom + PoleH + 1f, 0.5f, false, hardware)) return false;
             if (NearSigns(c, k.Dir, Plane(k.Dir, FaceAt(k)), a - 1f, a + 1f, k.Y, k.Y + 3f, 1.5f, true)) return false;   // not on a crate or a shutter
             var pos = foot + n * 0.25f + Vector3.up * (up + PoleH * 0.5f);
             b = new Board { Kind = BoardKind.Pole, Pos = pos, W = PoleW, H = PoleH, Dir = k.Dir, StreetY = k.Y, Bkey = 0, Band = k.Band, Bld = BuildingKind.None, Hash = k.H, Foot = foot };
@@ -608,7 +625,7 @@ namespace Hardlight.Runtime.Dressing
         {
             bool under = k.Band == Band.Undercity && k.Bk != BuildingKind.None;
             bool civic = k.Band == Band.Civic && (k.Bk == BuildingKind.StateAnnex || k.Bk == BuildingKind.Transit || k.Bk == BuildingKind.Clinic);
-            if ((!under && !civic) || k.Wall < 7 || !LockOk(c, k.Bkey, Faction.State)) { if (upgraded) why[8]++; return null; }
+            if ((!under && !civic) || k.Wall < 7 || !LockOk(c, k.Bkey, Faction.State)) return null;
             var made = new List<Board>(3); float total = 0f;
             for (int i = 0; i < count; i++)
             {
@@ -622,8 +639,8 @@ namespace Hardlight.Runtime.Dressing
             }
             float a = Along(k.Dir, FaceAt(k)), a0 = a - total * 0.5f, plane = Plane(k.Dir, FaceAt(k));
             float topMax = 0f; foreach (var m in made) topMax = Mathf.Max(topMax, m.Slot + m.H);
-            if (!WallBehind(c, k, a0, a0 + total, k.Y + PosterFrom, k.Y + PosterFrom + topMax)) { if (upgraded) why[9]++; return null; }
-            if (NearSigns(c, k.Dir, plane, a0, a0 + total, k.Y + PosterFrom, k.Y + PosterFrom + topMax, gap, false)) { if (upgraded) why[10]++; return null; }
+            if (!WallBehind(c, k, a0, a0 + total, k.Y + PosterFrom, k.Y + PosterFrom + topMax)) return null;
+            if (NearSigns(c, k.Dir, plane, a0, a0 + total, k.Y + PosterFrom, k.Y + PosterFrom + topMax, gap, false)) return null;
             if (OverBoards(c, k.Dir, plane, a0, a0 + total, k.Y + PosterFrom, k.Y + PosterFrom + topMax)) return null;
             var n = Outward(k.Dir); var face = FaceAt(k);
             float cur = a0;
@@ -636,7 +653,7 @@ namespace Hardlight.Runtime.Dressing
                 b.Chunk = ChunkAt(c, k.X, k.Y + 3, k.Z);
                 if (under) { uint th = HlDressing.Hash(k.Z, k.X, k.Y, 90 + i, c.Seed); b.Torn = (th & 1) == 0; b.Tagged = (th >> 8) % 10 < 6; b.Tag = ((b.Hash >> 16) & 1) == 0 ? TagPink : TagCyan; b.TagGlyph = (int)(b.Hash >> 20) & 63; }
                 Bound(ref b);
-                if (NearKeepOut(c, b) || ConflictsAny(c, FaceOf(b))) { if (upgraded) why[11]++; return null; }
+                if (NearKeepOut(c, b) || ConflictsAny(c, FaceOf(b))) return null;
                 made[i] = b;
             }
             return made;
@@ -654,14 +671,16 @@ namespace Hardlight.Runtime.Dressing
 
         static float Axis(Ctx c, Vector3 p) { var d = p - c.Insert; d.y = 0; return Vector3.Angle(Vector3.right, d) + d.magnitude * 0.02f; }
 
-        static void DropIn(Ctx c, Faction f, List<RoofCand> roofs, List<PoleCand> poles, int group, bool relaxed = false)
+        static void DropIn(Ctx c, Faction f, List<RoofCand> roofs, List<PoleCand> poles, List<PoleCand> loose, int group, bool relaxed = false)
         {
             if (ConeHas(c, f)) return;
             var picks = new List<(float score, int tier, Board b)>();
             foreach (var r in roofs)
-                if (InCone(c.Insert, r.B.Pos, r.B.Dir) && LockOk(c, r.K.Bkey, f) && (f == Faction.State) == (r.K.Bk != BuildingKind.Megacorp)) picks.Add((Axis(c, r.B.Pos), 0, r.B));
+                if (InCone(c.Insert, r.B.Pos, r.B.Dir) && LockOk(c, r.K.Bkey, f) && (f == Faction.State) == (r.K.Bk != BuildingKind.Megacorp)) { var rb = r.B; rb.Bkey = r.K.Bkey; picks.Add((Axis(c, rb.Pos), 0, rb)); }
             for (int i = 0; i < poles.Count; i++)
                 if (InCone(c.Insert, poles[i].B.Pos, poles[i].B.Dir)) { var pb = poles[i].B; pb.Group = i; picks.Add((Axis(c, pb.Pos), 1, pb)); }
+            for (int i = 0; i < loose.Count; i++)
+                { var pb = loose[i].B; pb.Group = i; picks.Add((Axis(c, pb.Pos), 4, pb)); }
             for (int i = 0; i < c.Cands.Count; i++)
             {
                 var k = c.Cands[i];
@@ -674,7 +693,6 @@ namespace Hardlight.Runtime.Dressing
             // the megacorp face goes deep in the view (far first), so the near part of the cone keeps room for the State board after it
             if (f == Faction.Commerce) for (int i = 0; i < picks.Count; i++) { var pk = picks[i]; var d = pk.b.Pos - c.Insert; d.y = 0; pk.score = Vector3.Angle(Vector3.right, d) * 0.2f - d.magnitude * 0.05f; picks[i] = pk; }
             picks.Sort((p, q) => p.tier != q.tier ? p.tier.CompareTo(q.tier) : p.score.CompareTo(q.score));
-            foreach (var pk in picks) why[12 + pk.tier]++;
             foreach (var (_, tier, cand) in picks)
             {
                 var b = cand;
@@ -691,20 +709,20 @@ namespace Hardlight.Runtime.Dressing
                     Commit(c, b); return;
                 }
                 b.Fac = f; b.Cut = PickCut(f, b.Hash >> 13); b.Upgraded = true;
-                if (tier == 1 && NearKeepOut(c, b))
+                if ((tier == 1 || tier == 4) && NearKeepOut(c, b))
                 {
                     // a taller mast lifts the panel clear of the roofs' sniper perches (the drop-in board reads over the roofs)
-                    var k = poles[b.Group].K;
+                    var k = (tier == 4 ? loose : poles)[b.Group].K;
                     for (float up = PoleBottom + 4f; up <= PoleBottom + 16f; up += 4f)
                     {
-                        if (!PoleGeometry(c, k, out var tall, up)) break;
+                        if (!PoleGeometry(c, k, out var tall, up, tier != 4)) break;
                         tall.Fac = f; tall.Cut = b.Cut; tall.Upgraded = true;
                         if (!NearKeepOut(c, tall)) { b = tall; break; }
                     }
                 }
-                if (NearKeepOut(c, b)) { why[tier == 1 ? 0 : 5]++; continue; }
+                if (NearKeepOut(c, b)) continue;
                 if (OverBoards(c, b.Dir, Plane(b.Dir, b.Pos), Along(b.Dir, b.Pos) - b.W * 0.5f, Along(b.Dir, b.Pos) + b.W * 0.5f, b.Bottom, b.Top)) continue;
-                if (ConflictsAny(c, FaceOf(b))) { why[tier == 1 ? 7 : 5]++; continue; }
+                if (ConflictsAny(c, FaceOf(b))) continue;
                 Commit(c, b, b.Kind != BoardKind.Pole); return;
             }
         }

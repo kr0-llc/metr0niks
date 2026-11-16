@@ -13,6 +13,8 @@ b-nutrient is out for now: its copy lines sit inside the picture, not in a band.
 Run from the repo root: python3 tools/boards/pack_v0.py
 """
 import colorsys, json, os, sys
+import numpy as np
+from scipy import ndimage as ndi
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -32,6 +34,32 @@ def flat(name, ground):
     bg = Image.new("RGBA", im.size, ground + (255,))
     bg.alpha_composite(im)
     return bg.convert("RGB")
+
+
+def ink_lines(im, thr=0.22):
+    """Lines of lettering in a flattened cut, found from its pixels: six or more small dark connected components (letters) of one height on
+    one baseline across at least 35 percent of the width. Returns [(top, bottom, letters)] in fractions of the cut, top down. The pictures'
+    outlines are large components and never match; Chinese lines (red, lighter than the threshold) are not found, they sit under the English."""
+    g = np.asarray(im.convert("L"), dtype=float) / 255
+    H, W = g.shape
+    lab, _ = ndi.label(g < thr)
+    comps = []
+    for s in ndi.find_objects(lab):
+        h = s[0].stop - s[0].start; w = s[1].stop - s[1].start
+        if 0.02 * H <= h <= 0.11 * H and 0.012 * W <= w <= 0.12 * W:
+            comps.append((s[0].start, s[0].stop, s[1].start))
+    comps.sort(key=lambda c: (c[0] + c[1]) / 2)
+    out, used = [], set()
+    for i, c in enumerate(comps):
+        if i in used:
+            continue
+        cy, hh = (c[0] + c[1]) / 2, c[1] - c[0]
+        grp = [j for j, d in enumerate(comps) if abs((d[0] + d[1]) / 2 - cy) <= 0.35 * hh and abs((d[1] - d[0]) - hh) <= 0.5 * hh]
+        xs = sorted(comps[j][2] for j in grp)
+        if len(grp) >= 6 and xs[-1] - xs[0] >= 0.35 * W:
+            used.update(grp)
+            out.append((round(min(comps[j][0] for j in grp) / H, 3), round(max(comps[j][1] for j in grp) / H, 3), len(grp)))
+    return out
 
 
 def pack(images, scale):
@@ -84,7 +112,7 @@ def main():
             im = images[n].resize((w, h), Image.LANCZOS)
             sheet.paste(im.resize((w + 2 * PAD, h + 2 * PAD), Image.LANCZOS), (x - PAD, y - PAD))   # bleed
             sheet.paste(im, (x, y))
-            rects.append({"id": n, "family": fam, "x": x, "y": y, "w": w, "h": h,
+            rects.append({"id": n, "family": fam, "ink": [{"a": a, "b": b} for a, b, _ in ink_lines(images[n])], "x": x, "y": y, "w": w, "h": h,
                           "u0": round(x / W, 6), "v0": round(1 - (y + h) / H, 6), "u1": round((x + w) / W, 6), "v1": round(1 - y / H, 6)})
         fn = "boards-%s.jpg" % fam
         sheet.save(os.path.join(OUT, fn), quality=88, optimize=True)

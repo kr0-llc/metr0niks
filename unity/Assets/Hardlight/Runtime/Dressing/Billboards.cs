@@ -34,7 +34,7 @@ namespace Hardlight.Runtime.Dressing
         public const int Salt = 0x0B0A2D;                 // this list's hash salt, apart from the dressing's
         public const int MaxPasteGroups = 40, MaxPosters = 90, MaxWall = 12, MaxRoof = 8, MaxPole = 6, MaxStandalone = MaxRoof + MaxPole;
         public const float FactionGap = 40f;              // no megacorp face this close to a State face on the same street side or across it
-        public const float KeepOut = 6f;                  // from a sniper perch, an enemy spawn or a landing point
+        public const float KeepOut = 6f, CornerGap = 15f;                  // from a sniper perch, an enemy spawn or a landing point
         public const float ShutterGap = 4f;               // a paste-up group from a shutter, a fascia or a corner sign
         public const float ConeHalf = 30f, ConeRange = 150f;   // the drop-in view: 60 degrees forward of the insertion, 150 m
         public const int MaxLitFaces = 10; public const float MaxEmission = 1f;
@@ -60,10 +60,12 @@ namespace Hardlight.Runtime.Dressing
             return Mathf.Sqrt(dx * dx + dy * dy + dz * dz);
         }
 
-        /// The box a keep-out point is measured to: a sniper perch (on a roof) against a pole's panel only, everything else against the whole board.
+        /// The box a keep-out point is measured to: a sniper perch (on a roof) against a pole's or a rooftop board's panel only (a pole's post and a scaffold's legs
+        /// are not measured: the perch lattice (chunk centre and eight 3 m offsets, chunks about 6 m wide) puts a perch within 0.5 to 1.6 m of every roof edge, so a board that stands on a roof
+        /// can only keep 6 m from perches by hanging its panel 6 m or more above them), everything else against the whole board.
         public static void KeepBox(in Board b, bool perch, out Vector3 lo, out Vector3 hi)
         {
-            if (perch && b.Kind == BoardKind.Pole) { lo = b.PanelLo; hi = b.PanelHi; } else { lo = b.Lo; hi = b.Hi; }
+            if (perch && (b.Kind == BoardKind.Pole || b.Kind == BoardKind.Rooftop)) { lo = b.PanelLo; hi = b.PanelHi; } else { lo = b.Lo; hi = b.Hi; }
         }
 
         /// One printed face for the faction rules: its faction, centre, facing, the floor height of the street it looks over, and whether it
@@ -84,7 +86,7 @@ namespace Hardlight.Runtime.Dressing
             if (a.Dir == b.Dir) return dp <= 10f;
             if (Opposite(a.Dir, b.Dir))
                 return Vector3.Dot(Outward(a.Dir), b.Pos - a.Pos) > 0f && Vector3.Dot(Outward(b.Dir), a.Pos - b.Pos) > 0f;
-            return false;
+            return dx * dx + dz * dz < CornerGap * CornerGap;   // faces at right angles: round a corner of two streets (round 2 review)
         }
 
         public static Face FaceOf(in Board b) => new Face { Fac = b.Fac, Pos = b.Pos, Dir = b.Dir, StreetY = b.StreetY, PodiumPlate = b.PodiumPlate };
