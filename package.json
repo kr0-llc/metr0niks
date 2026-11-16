@@ -24,6 +24,7 @@
     "review:build": "node tools/review/build.mjs build",
     "review:list": "node tools/review/build.mjs list",
     "review:check": "node tools/review/build.mjs check",
-    "review:apply": "node tools/review/apply.mjs"
+    "review:apply": "node tools/review/apply.mjs",
+    "gap": "node tools/gap/gap-agent.mjs"
   }
 }
