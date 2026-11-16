@@ -281,10 +281,53 @@ namespace Hardlight.Tests
         {
             g.Volume = 0.8f; g.Music = 0f; g.Effects = 1f; g.MouseSensitivity = 0.11f;
             var s = SettingsScreen.Create(g); s.Open(false);
-            foreach (var l in s.Labels()) StringAssert.DoesNotContain(".", l, l);
+            foreach (var l in s.Labels()) StringAssert.DoesNotMatch(@"\d\.\d", l, l);   // no 0.110 (the DISPLAY page's sentences end in a full stop)
             Assert.AreEqual("80%", SettingsScreen.Percent(SettingsScreen.ToPercent(0.8f)));
             Assert.AreEqual("OFF", SettingsScreen.MusicWord(0));
             Assert.AreEqual(100, SettingsScreen.MousePercent(HlGame.MouseDefault));
+        }
+
+        // Merge of main (f1035ff5, Mac performance plan): the IMGUI Display and Diagnostics rows live on the ink screen's DISPLAY page.
+        [Test]
+        public void TheDisplayTab_ShowsTheDisplayPage_AndGameBringsThePlayRowsBack()
+        {
+            var s = SettingsScreen.Create(g); s.Open(false);
+            Assert.AreEqual(SettingsScreen.Page.Game, s.Shown, "Settings opens on the play rows");
+            Assert.IsTrue(s.DisplayTab.gameObject.activeInHierarchy); Assert.IsFalse(s.VSync.gameObject.activeInHierarchy);
+            s.DisplayTab.onClick.Invoke();
+            Assert.AreEqual(SettingsScreen.Page.Display, s.Shown);
+            foreach (var b in new[] { s.VSync, s.FpsMonitor, s.PerfLog, s.ReportBug, s.OpenLogs, s.Back }) Assert.IsTrue(b.gameObject.activeInHierarchy, b.name);
+            Assert.IsFalse(s.Master.gameObject.activeInHierarchy, "the play rows are hidden");
+            s.GameTab.onClick.Invoke();
+            Assert.AreEqual(SettingsScreen.Page.Game, s.Shown); Assert.IsTrue(s.Master.gameObject.activeInHierarchy);
+        }
+
+        [Test]
+        public void TheDiagnosticsRows_WriteMainsKeys_AndShowOnOff()
+        {
+            bool overlay = Hardlight.Runtime.Diag.DiagSettings.Overlay, log = Hardlight.Runtime.Diag.DiagSettings.Log;
+            try
+            {
+                var s = SettingsScreen.Create(g); s.Open(false); s.ShowPage(SettingsScreen.Page.Display);
+                s.SetOverlay(true); Assert.AreEqual(1, PlayerPrefs.GetInt(Hardlight.Runtime.Diag.DiagSettings.OverlayKey, -1)); Assert.AreEqual("ON", s.FpsMonitor.GetComponentInChildren<Text>().text);
+                s.SetOverlay(false); Assert.AreEqual(0, PlayerPrefs.GetInt(Hardlight.Runtime.Diag.DiagSettings.OverlayKey, -1)); Assert.AreEqual("OFF", s.FpsMonitor.GetComponentInChildren<Text>().text);
+                s.SetLog(true); Assert.AreEqual(1, PlayerPrefs.GetInt(Hardlight.Runtime.Diag.DiagSettings.LogKey, -1)); Assert.AreEqual("ON", s.PerfLog.GetComponentInChildren<Text>().text);
+                CollectionAssert.Contains(s.Labels(), Hardlight.Runtime.Diag.DiagSettings.LogConsent, "the consent line sits under the log row");
+            }
+            finally { Hardlight.Runtime.Diag.DiagSettings.Overlay = overlay; Hardlight.Runtime.Diag.DiagSettings.Log = log; }
+        }
+
+        [Test]
+        public void TheRenderScaleChips_LightTheCurrentScale()
+        {
+            var s = SettingsScreen.Create(g); s.Open(false);
+            Assert.AreEqual(Hardlight.Runtime.Diag.DisplaySettings.Scales.Length, s.Scales.Length);
+            int cur = Hardlight.Runtime.Diag.DisplaySettings.ScaleIndex(Hardlight.Runtime.Diag.DisplaySettings.RenderScale);
+            for (int i = 0; i < s.Scales.Length; i++)
+            {
+                Assert.AreEqual(Hardlight.Runtime.Diag.DisplaySettings.ScaleNames[i], s.Scales[i].GetComponentInChildren<Text>().text);
+                Assert.AreEqual(i == cur ? Hardlight.InkKit.Ink.Pink : HlUi.Dark, s.Scales[i].GetComponent<Image>().color, "chip " + i);
+            }
         }
 
         [Test]

@@ -217,6 +217,8 @@ namespace Hardlight.Tests
             lines.Add(HudText.TopLine(r, 0));                                   // no boss up yet: the Juggernaut is on its way
             r.ChargeBossId = 77; lines.Add(HudText.TopLine(r, 0));              // the Elite alone
             CollectionAssert.Contains(lines, ExtractHud.DropBoss); CollectionAssert.Contains(lines, ExtractHud.DropElite);
+            // GDD-D112 (main): the charge rides the boss beat, and the hold at 100% says so
+            lines.Add(ExtractHud.DropBoss + " · 99%"); lines.Add(ExtractHud.DropElite + " · 99%"); lines.Add(ExtractHud.ChargedText); lines.Add(ExtractHud.ChargedElite);
             var go = new GameObject("top line width", typeof(RectTransform), typeof(Text));
             try
             {

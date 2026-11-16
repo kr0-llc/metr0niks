@@ -111,6 +111,38 @@ namespace Hardlight.Tests
             Assert.AreEqual("DROP THE JUGGERNAUT", HudText.TopLine(r, HudText.Left(r)), "the beat alone on the top line (review S2 M1)");
         }
 
+        // GDD-D112 (main): the zone charges during the boss fight; the top line carries the percent once it shows a whole one.
+        [Test]
+        public void WithTheBossUp_AndTheZoneCharging_TheTopLineCarriesThePercent()
+        {
+            var r = Growing(10); r.Charge = 0.42f;
+            Assert.AreEqual("DROP THE JUGGERNAUT · 42%", ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual("DROP THE JUGGERNAUT · 42%", HudText.TopLine(r, HudText.Left(r)));
+            Assert.AreEqual("THEN HOLD THE ZONE", ExtractHud.Sub(r, r.Mechs[0]));
+        }
+
+        // GDD-D112: at 100% with the boss alive the charge holds; the beat says so (main's CHARGED · KILL THE BOSS).
+        [Test]
+        public void AtFullChargeWithTheBossAlive_TheBeatSaysChargedKillTheBoss()
+        {
+            var r = Growing(10); r.Charge = 1f;
+            Assert.IsTrue(r.ChargedHold);
+            Assert.AreEqual(ExtractHud.ChargedText, ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.AreEqual(ExtractHud.ChargedText, HudText.TopLine(r, HudText.Left(r)));
+            Assert.IsNull(ExtractHud.Sub(r, r.Mechs[0]), "the beat alone");
+            Assert.AreEqual(ExtractHud.ChargedText, NetsightView.ExtractLabel(r, r.Mechs[0]));
+            r.ChargeBossId = 77; Assert.AreEqual(ExtractHud.ChargedElite, ExtractHud.Strip(r, r.Mechs[0]), "an Elite alone holds it");
+        }
+
+        [Test]
+        public void TheBossTopKey_ChangesWithThePercent_AndTheHold()
+        {
+            var r = Growing(10); r.Charge = 0.421f; long k = HudText.TopKey(r, 0);
+            r.Charge = 0.429f; Assert.AreEqual(k, HudText.TopKey(r, 0), "same whole percent");
+            r.Charge = 0.43f; Assert.AreNotEqual(k, HudText.TopKey(r, 0));
+            r.Charge = 0.999f; long k99 = HudText.TopKey(r, 0); r.Charge = 1f; Assert.AreNotEqual(k99, HudText.TopKey(r, 0), "the hold");
+        }
+
         [Test]
         public void AtOneHundredPercent_TheStripSaysUplinkReady_ExtractEnter_WithTheRunOutFill()
         {
