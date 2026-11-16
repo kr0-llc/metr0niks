@@ -47,7 +47,7 @@ namespace Hardlight.Runtime
             {
                 tBody = PInk.Pivot(tripoRoot, "Body", Vector3.zero);
                 TripoKit.Mount(tBody, a, yaw, tH * DroneSpan, new Vector3(0.5f, 0.5f, 0.5f), Vector3.zero, mat, "tripo drone");
-                BuildLensBall(tBody, TripoKit.Point(a, yaw, tH * DroneSpan, new Vector3(0.5f, 0.5f, 0.5f), Vector3.zero, new Vector3(0.5f, 0.46f, 0.96f)), tH * DroneSpan * 0.07f);   // the sensor lens (K)
+                { float ls = tH * DroneSpan * 0.085f; BuildLensBall(tBody, LensAnchor(a, yaw, tH * DroneSpan, new Vector3(0.5f, 0.5f, 0.5f), 0.5f, 0.5f, ls * 0.6f), ls); }   // on the face, proud of the socket (captures 2026-11-16)   // the sensor lens (K)
             }
             else
             {
@@ -72,7 +72,7 @@ namespace Hardlight.Runtime
                         tLegs[i] = piv; tLegAt[i] = at;
                     }
                     walkerSplit = true;
-                    BuildLensBall(tBody, TripoKit.Point(wb, yb, sB, WalkerSeat, Vector3.zero, new Vector3(0.5f, 0.6f, 0.97f)), sB * 0.055f);   // the sensor lens (K)
+                    BuildLensBall(tBody, LensAnchor(wb, yb, sB, WalkerSeat, 0.5f, 0.6f, sB * 0.07f * 0.6f), sB * 0.07f);   // in the eye socket, proud of it (a ball sunk in the socket hid, captures 2026-11-16)   // the sensor lens (K)
                     if (Elite) BuildEliteParts(tBody, EliteHullBounds(tBody));
                 }
                 else

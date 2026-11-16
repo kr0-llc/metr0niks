@@ -15,6 +15,7 @@ namespace Hardlight.Runtime
         public float Keep, KeepLo;        // how much of the bake's own red survives (HlInkLit _GradeKeep, _GradeKeepLo)
         public float Bone;                // how much of the bake's bright warm neutral becomes the bone stencil (0 off)
         public bool Hazard;               // the bake's yellow becomes matte hazard
+        public float RedLo, RedHi;        // the bake's redness (r - max(g, b), linear) where the red block starts and is full: lower = more red (HlInkLit _GradeSplitAt.xy in the family)
         public Color RedMid => Color.Lerp(RedDark, RedLight, 0.5f);
         public Color MetalMid => Color.Lerp(MetalDark, MetalLight, 0.5f);
     }
@@ -37,21 +38,27 @@ namespace Hardlight.Runtime
 
         /// Lens glow gain (HDR) on the bake's lamps; the idle amber and the hunting red share it.
         public const float LampGlow = 1.5f;
+        /// The lens ball's HDR gain: amber at 2.2 bloomed to pale yellow in the captures (2026-11-16), so it sits lower; the red lower still.
+        /// The hunting lens plate's base: a dark red under the laser-line red emission, so bloom keeps it State red (a bright base went salmon-pink).
+        /// The idle lens plate's base: a deep orange under the sodium emission and emission (sodium ff9a2a itself bloomed to hazard yellow, hue 40 to 45 in the captures; this lands near sodium orange).
+        public static readonly Color LensAmberBase = new Color(0.62f, 0.2f, 0.02f);
+        public static readonly Color LensRedBase = new Color(0.5f, 0.03f, 0.06f);
+        public const float LensGlowAmber = 1.6f, LensGlowRed = 0.8f;   // red at 1.5 bloomed to crew pink (capture lens-front-tell-day); 0.8 stays State red (RosterLook.LineGlow)
 
         public static StateBlock Of(StateRole role)
         {
             switch (role)
             {
                 case StateRole.WalkerLeg:   // gunmetal legs, red only on the kneecaps and panels
-                    return new StateBlock { RedDark = Pal.Hex("3a0f14"), RedLight = Pal.Hex("b83a38"), MetalDark = Pal.Hex("343848"), MetalLight = Pal.Hex("a0a7bd"), Keep = 0f, KeepLo = 0.78f, Bone = 0.5f, Hazard = true };
+                    return new StateBlock { RedDark = Pal.Hex("3a0f14"), RedLight = Pal.Hex("b83a38"), MetalDark = Pal.Hex("5a6074"), MetalLight = Pal.Hex("a4abc0"), Keep = 0f, KeepLo = 0.78f, Bone = 0.5f, Hazard = true, RedLo = 0.2f, RedHi = 0.4f };
                 case StateRole.Drone:       // slate and white, red face plate, hazard on the rotor rings
-                    return new StateBlock { RedDark = Pal.Hex("3a1016"), RedLight = Pal.Hex("d6382e"), MetalDark = Pal.Hex("384056"), MetalLight = Pal.Hex("b4bdd2"), Keep = 0f, KeepLo = 0.78f, Bone = 1f, Hazard = true };
+                    return new StateBlock { RedDark = Pal.Hex("3a1016"), RedLight = Pal.Hex("d6382e"), MetalDark = Pal.Hex("4c5468"), MetalLight = Pal.Hex("c0c8da"), Keep = 0f, KeepLo = 0.78f, Bone = 1f, Hazard = true, RedLo = 0.24f, RedHi = 0.44f };
                 case StateRole.Tick:        // the red ball, gunmetal belly, bone plates, hazard belt
-                    return new StateBlock { RedDark = Pal.Hex("4a1218"), RedLight = Pal.Hex("d84a40"), MetalDark = Pal.Hex("1c1e27"), MetalLight = Pal.Hex("3e4456"), Keep = 0.25f, KeepLo = 0.3f, Bone = 1f, Hazard = true };
+                    return new StateBlock { RedDark = Pal.Hex("4a1218"), RedLight = Pal.Hex("d84a40"), MetalDark = Pal.Hex("1c1e27"), MetalLight = Pal.Hex("3e4456"), Keep = 0.25f, KeepLo = 0.3f, Bone = 1f, Hazard = true, RedLo = 0.04f, RedHi = 0.14f };
                 case StateRole.TickLeg:     // grey legs
-                    return new StateBlock { RedDark = Pal.Hex("4a1218"), RedLight = Pal.Hex("c43c38"), MetalDark = Pal.Hex("2e323f"), MetalLight = Pal.Hex("8a90a6"), Keep = 0f, KeepLo = 0.78f, Bone = 0f, Hazard = false };
+                    return new StateBlock { RedDark = Pal.Hex("4a1218"), RedLight = Pal.Hex("c43c38"), MetalDark = Pal.Hex("3e4252"), MetalLight = Pal.Hex("9aa1b6"), Keep = 0f, KeepLo = 0.78f, Bone = 0f, Hazard = false, RedLo = 0.2f, RedHi = 0.42f };
                 default:                    // Walker and Generic: red hull plates (brick) over gunmetal, white stencil, hazard shins
-                    return new StateBlock { RedDark = Pal.Hex("3a0f14"), RedLight = Pal.Hex("c8473f"), MetalDark = Pal.Hex("3a3e50"), MetalLight = Pal.Hex("9aa1b8"), Keep = 0f, KeepLo = 0.78f, Bone = 1f, Hazard = true };
+                    return new StateBlock { RedDark = Pal.Hex("3a0f14"), RedLight = Pal.Hex("c8473f"), MetalDark = Pal.Hex("565b70"), MetalLight = Pal.Hex("aab1c6"), Keep = 0f, KeepLo = 0.78f, Bone = 1f, Hazard = true, RedLo = 0.2f, RedHi = 0.4f };
             }
         }
 
@@ -66,6 +73,29 @@ namespace Hardlight.Runtime
         {
             return s != Hardlight.Sim.EState.Hunt && s != Hardlight.Sim.EState.Recover && s != Hardlight.Sim.EState.Block;
         }
+        /// The shader's red-block mask (HlInkLit, family branch), on a linear bake colour: redness between lo and hi, less the hazard yellow.
+        public static float RedMask(Color lin, float lo, float hi)
+        {
+            float yel = Smooth(0.22f, 0.38f, Mathf.Min(lin.r, lin.g) - lin.b);
+            return Smooth(lo, hi, lin.r - Mathf.Max(lin.g, lin.b)) * (1f - yel);
+        }
+        static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3f - 2f * t); }
+
+        /// The share of a bake's non-black texels (linear) that take the red block for a role: the test proxy for "how red the unit reads".
+        public static float RedShare(Color[] linTexels, StateRole role)
+        {
+            var b = Of(role); float sum = 0f; int n = 0;
+            foreach (var c in linTexels)
+            {
+                if (c.r * 0.299f + c.g * 0.587f + c.b * 0.114f <= 0.02f) continue;
+                sum += RedMask(c, b.RedLo, b.RedHi); n++;
+            }
+            return n == 0 ? 0f : sum / n;
+        }
+
+        /// The lit floor on gunmetal (HlInkLit family branch): a metal pixel never goes darker than this share of its lit colour, so shadow and hatch keep it grey, not ink.
+        public const float MetalFloor = 0.5f;
+
         public static Color LensColour(bool red) => red ? Pal.GovGlow : SodiumAmber;
     }
 }

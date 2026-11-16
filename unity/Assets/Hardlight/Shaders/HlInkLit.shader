@@ -167,6 +167,7 @@ Shader "Hardlight/InkLit"
                 // mech skin (TripoRig MechSkins, 2026-11-07): the bake's most saturated pink (graffiti tags, the lens) and cyan (lamps)
                 // are read before the grade, then repainted after it as neon in the pilot's colours, with a glow. Alpha 0 = off.
                 float tagM = 0, lampM = 0;
+                float famMetal = 0;   // State family gunmetal share (K): the lit floor below keeps it grey under shadow and hatch
                 if (_SkinTag.a + _SkinLight.a > 0.001)
                 {
                     tagM = smoothstep(_SkinGlow.z, _SkinGlow.w, tex.r - tex.g) * _SkinTag.a;
@@ -187,9 +188,10 @@ Shader "Hardlight/InkLit"
                         {
                             // _GradeSplitAt.w on (State family, K): the bake's red panels take the body block and everything else the accent (gunmetal),
                             // so a grey or black plate is metal, not red; off, the crew's blue-minus-red split stays exactly as it was
-                            float acc = _GradeSplitAt.w > 0.5 ? 1.0 - smoothstep(0.2, 0.42, tex.r - max(tex.g, tex.b)) : smoothstep(_GradeSplitAt.x, _GradeSplitAt.y, tex.b - tex.r);
+                            float acc = _GradeSplitAt.w > 0.5 ? 1.0 - smoothstep(_GradeSplitAt.x, _GradeSplitAt.y, tex.r - max(tex.g, tex.b)) : smoothstep(_GradeSplitAt.x, _GradeSplitAt.y, tex.b - tex.r);   // family: xy are the role's redness (StatePalette.RedMask)
                             gm = lerp(lerp(_GradeBodyDark.rgb, _GradeBodyLight.rgb, gq), lerp(_GradeAccDark.rgb, _GradeAccLight.rgb, gq), acc);
                             // third block (K, about 12 ALU): the bake's yellow becomes matte hazard, its bright warm neutral becomes the bone stencil
+                            float trimY = 0, trimB = 0;
                             if (_GradeTrimAt.z > 0.5)
                             {
                                 float yel = smoothstep(_GradeTrimAt.x, _GradeTrimAt.y, min(tex.r, tex.g) - tex.b);
@@ -197,7 +199,9 @@ Shader "Hardlight/InkLit"
                                 float bone = smoothstep(_GradeTrimAt.w, _GradeTrimAt.w + 0.12, lum) * smoothstep(-0.02, 0.03, tex.r - tex.b) * (1.0 - yel) * acc * _GradeBone.a;
                                 gm = lerp(gm, lerp(_GradeHazDark.rgb, _GradeHazLight.rgb, gq), yel);
                                 gm = lerp(gm, _GradeBone.rgb * (0.62 + 0.38 * gq), bone);
+                                trimY = yel; trimB = bone;
                             }
+                            famMetal = acc * (1.0 - trimY) * (1.0 - trimB) * step(0.5, _GradeSplitAt.w);
                         }
                     }
                     else gm = gl < 0.5 ? lerp(_GradeDark.rgb, _GradeMid.rgb, gl * 2) : lerp(_GradeMid.rgb, _GradeLight.rgb, (gl - 0.5) * 2);
@@ -340,6 +344,7 @@ Shader "Hardlight/InkLit"
                 }
                 hatch *= saturate(1.6 - distance(ws, _WorldSpaceCameraPos) / 26.0);
                 c = lerp(c, _InkHatchColor.rgb, saturate(hatch * _InkHatch));
+                c = max(c, litCol * (0.5 * famMetal));   // State family (K): gunmetal never sinks below half its lit colour (StatePalette.MetalFloor)
 
                 #if defined(_ADDITIONAL_LIGHTS) || defined(_CLUSTER_LIGHT_LOOP)
                 {

@@ -195,7 +195,9 @@ namespace Hardlight.Tests
             {
                 Assert.That(LookProfile.Fleet, Is.EqualTo(2), "the default is the family");
                 TripoKit.GradeGov(hull, StateRole.Walker); TripoKit.GradeGov(drone, StateRole.Drone);
-                Assert.That(hull.GetVector("_GradeSplitAt"), Is.EqualTo(new Vector4(0.04f, 0.14f, 1f, 1f)), "accent by redness");
+                var wb = StatePalette.Of(StateRole.Walker);
+                Assert.That(hull.GetVector("_GradeSplitAt"), Is.EqualTo(new Vector4(wb.RedLo, wb.RedHi, 1f, 1f)), "accent by redness, at the walker's own threshold");
+                Assert.That(drone.GetVector("_GradeSplitAt").x, Is.EqualTo(StatePalette.Of(StateRole.Drone).RedLo).Within(1e-6f), "the drone's own threshold");
                 Assert.That(hull.GetVector("_GradeTrimAt").z, Is.EqualTo(1f), "hazard on");
                 Assert.That(hull.GetColor("_GradeBone").a, Is.GreaterThan(0f), "bone on");
                 Assert.That(hull.GetColor("_SkinLight").a, Is.EqualTo(1f), "the bake's lamps are repainted");
@@ -310,6 +312,85 @@ namespace Hardlight.Tests
                 Assert.That(v.LensIsRed, Is.False, "the old fleets never swap");
             }
             finally { Object.DestroyImmediate(root.gameObject); TripoKit.ResetGrade(); EnemyView.ResetShared(); }
+        }
+        // ---- round 2 (coordinator, 2026-11-16): per-role redness threshold, lighter gunmetal, a lit floor on metal
+
+        [Test]
+        public void EachRoleHasItsOwnRednessThreshold()
+        {
+            foreach (var r in Roles) { var b = StatePalette.Of(r); Assert.That(b.RedHi, Is.GreaterThan(b.RedLo), r.ToString()); Assert.That(b.RedLo, Is.GreaterThan(0f)); }
+            var w = StatePalette.Of(StateRole.Walker); var d = StatePalette.Of(StateRole.Drone); var t = StatePalette.Of(StateRole.Tick);
+            Assert.That(d.RedLo, Is.GreaterThan(w.RedLo), "the drone is slate-lean: it needs a redder bake pixel to go red");
+            Assert.That(t.RedLo, Is.LessThanOrEqualTo(w.RedLo), "the tick is the red ball");
+        }
+
+        [Test]
+        public void RedMaskMatchesTheShadersBlocks()
+        {
+            var w = StatePalette.Of(StateRole.Walker);
+            Assert.That(StatePalette.RedMask(new Color(0.69f, 0.07f, 0.07f), w.RedLo, w.RedHi), Is.EqualTo(1f).Within(1e-4f), "a baked red panel");
+            Assert.That(StatePalette.RedMask(new Color(0.2f, 0.22f, 0.3f), w.RedLo, w.RedHi), Is.EqualTo(0f).Within(1e-4f), "baked gunmetal");
+            Assert.That(StatePalette.RedMask(new Color(0.79f, 0.45f, 0.01f), w.RedLo, w.RedHi), Is.LessThan(0.05f), "baked hazard yellow is not red");
+            var src = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlInkLit.shader");
+            StringAssert.Contains("1.0 - smoothstep(_GradeSplitAt.x, _GradeSplitAt.y, tex.r - max(tex.g, tex.b))", src, "the shader reads the role's threshold");
+            StringAssert.Contains("smoothstep(_GradeTrimAt.x, _GradeTrimAt.y, min(tex.r, tex.g) - tex.b)", src);
+            StringAssert.Contains("c = max(c, litCol * (0.5 * famMetal));", src, "the lit floor on gunmetal");
+            Assert.That(StatePalette.MetalFloor, Is.EqualTo(0.5f));
+        }
+
+        [Test]
+        public void GunmetalIsTheLighterBlockOnTheWalkerAndDrone()
+        {
+            foreach (var r in new[] { StateRole.Walker, StateRole.WalkerLeg, StateRole.Drone })
+            {
+                var b = StatePalette.Of(r);
+                Assert.That(b.MetalMid.grayscale, Is.GreaterThan(b.RedMid.grayscale + 0.15f), r + ": grey metal reads apart from the red, never ink-black");
+                Assert.That(b.MetalDark.grayscale, Is.GreaterThan(0.06f), r + ": the dark step is still grey");
+            }
+        }
+
+        // The texture-level proxy for "how red the unit reads": the share of a bake's non-black texels the red block takes (the shader's mask on
+        // the linear bake, read back through a blit). Calibrated against staged renders (art/hardlight/playtest/2026-11-16-state-skins/measure-*,
+        // walker alone vs the same frame without it, ink pixels excluded): thresholds giving a hull share of 0.20 here (0.25 by a
+        // PIL resample) put red at 37 to 62 percent of the walker's lit red-plus-gunmetal pixels (behind and front, day and night); a share of 0.39
+        // put it at 60 to 71 percent. So the hull share sits in 0.15 to 0.30.
+        static Color[] Texels(TripoPart p)
+        {
+            var a = TripoKit.Get(p); if (a == null || a.Tex == null) return null;
+            var rt = RenderTexture.GetTemporary(160, 160, 0, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear);
+            var prev = RenderTexture.active;
+            try
+            {
+                Graphics.Blit(a.Tex, rt); RenderTexture.active = rt;
+                var t = new Texture2D(160, 160, TextureFormat.RGBAFloat, false, true);
+                t.ReadPixels(new Rect(0, 0, 160, 160), 0, 0); t.Apply();
+                var px = t.GetPixels(); Object.DestroyImmediate(t);
+                return px;
+            }
+            finally { RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt); }
+        }
+
+        [Test]
+        public void TheWalkerReadsAsMixedRedAndGunmetal()
+        {
+            Assume.That(TripoKit.Available(TripoPart.WalkerBody) && TripoKit.Available(TripoPart.WalkerLeg));
+            float hull = StatePalette.RedShare(Texels(TripoPart.WalkerBody), StateRole.Walker);
+            float legs = StatePalette.RedShare(Texels(TripoPart.WalkerLeg), StateRole.WalkerLeg);
+            TestContext.WriteLine($"walker hull red share {hull:0.000}, legs {legs:0.000}");
+            Assert.That(hull, Is.InRange(0.15f, 0.30f), "the hull is mixed red and gunmetal (about 35 to 60 percent of its lit pixels on screen)");
+            Assert.That(legs, Is.LessThan(hull), "the legs lean gunmetal");
+            if (TripoKit.Available(TripoPart.Drone))
+            {
+                float drone = StatePalette.RedShare(Texels(TripoPart.Drone), StateRole.Drone);
+                TestContext.WriteLine($"drone red share {drone:0.000}");
+                Assert.That(drone, Is.LessThan(hull), "the drone is slate-lean");
+            }
+            if (TripoKit.Available(TripoPart.TickHull))
+            {
+                float tick = StatePalette.RedShare(Texels(TripoPart.TickHull), StateRole.Tick);
+                TestContext.WriteLine($"tick red share {tick:0.000}");
+                Assert.That(tick, Is.GreaterThan(hull), "the tick is the red ball");
+            }
         }
     }
 }

@@ -25,19 +25,50 @@ namespace Hardlight.Runtime
         public bool LensIsRed => lensRed;
         public int LensRendererCount => lensRends.Count;
 
+        static Material AmberLensMat() => Hardlight.InkKit.InkVolumeFactory.Lit(StatePalette.LensAmberBase, StatePalette.LensAmberBase * StatePalette.LensGlowAmber, PInk.Orange);
+
         void AddLensRenderer(Renderer r)
         {
             if (r == null) return;
-            lensAmberMat ??= M(StatePalette.SodiumAmber, true); lensRedMat ??= M(Pal.GovGlow, true);
+            lensAmberMat ??= AmberLensMat(); lensRedMat ??= Hardlight.InkKit.InkVolumeFactory.Lit(StatePalette.LensRedBase, RosterLook.LineColour * StatePalette.LensGlowRed, PInk.Orange);   // cached by colour; a lower gain than the trim lights, so amber stays amber under bloom
             lensRends.Add(r); rendsDirty = true;
         }
 
         // The Tripo walker's and drone's lens: a small glow ball at the front of the hull, in the body's space.
         void BuildLensBall(Transform body, Vector3 at, float size)
         {
-            lensBall = PInk.Ball(body, at, Vector3.one * size, M(StatePalette.SodiumAmber, true)).transform;
+            // a flat lens plate, not a ball: the ink pass reads a small sphere's normals as edges and drew it solid black (captures 2026-11-16)
+            lensBall = PInk.Box(body, at, new Vector3(size * 1.6f, size, size * 0.25f), AmberLensMat()).transform;
             AddLensRenderer(lensBall.GetComponent<Renderer>());
             lensBall.gameObject.SetActive(false);
+        }
+
+        // The lens anchor on the mesh's front face (+Z after the yaw): the frontmost vertex in a small window round (u, v) of the oriented box,
+        // nudged out by half the ball, so the lens sits on the surface, never inside the hull or floating off it. Cached per mesh and window.
+        static readonly Dictionary<(string, float, float), Vector3> frontCache = new Dictionary<(string, float, float), Vector3>();
+        public static Vector3 FrontOf(TripoAsset a, float yaw, float u, float v)
+        {
+            var key = (a.Name, u, v);
+            if (frontCache.TryGetValue(key, out var hit)) return hit;
+            var o = TripoKit.Oriented(a, yaw); var rot = Quaternion.Euler(0, yaw, 0);
+            float cx = o.min.x + o.size.x * u, cy = o.min.y + o.size.y * v, wx = o.size.x * 0.1f, wy = o.size.y * 0.1f;
+            float best = float.NegativeInfinity;
+            foreach (var p0 in a.Mesh.vertices)
+            {
+                var p = rot * p0;
+                if (Mathf.Abs(p.x - cx) <= wx && Mathf.Abs(p.y - cy) <= wy && p.z > best) best = p.z;
+            }
+            if (float.IsNegativeInfinity(best)) best = o.max.z;
+            hit = new Vector3(cx, cy, best);
+            frontCache[key] = hit;
+            return hit;
+        }
+
+        /// The lens's local position under body (TripoKit.Mount's seat and scale), on the front face at (u, v), pushed out by `out` metres.
+        public static Vector3 LensAnchor(TripoAsset a, float yaw, float scale, Vector3 seat, float u, float v, float outBy)
+        {
+            var o = TripoKit.Oriented(a, yaw);
+            return scale * (FrontOf(a, yaw, u, v) - TripoKit.Frac(o, seat)) + Vector3.forward * outBy;
         }
 
         /// Called once a frame from Render before ApplyBlock: returns the lens bits of the block key (0 off, 1 amber, 2 red).

@@ -272,7 +272,7 @@ namespace Hardlight.Runtime
         {
             var b = StatePalette.Of(role);
             m.SetColor("_GradeDark", b.RedDark); m.SetColor("_GradeMid", b.RedMid); m.SetColor("_GradeLight", b.RedLight);
-            m.SetVector("_GradeSplitAt", new Vector4(0.04f, 0.14f, 1f, 1f));
+            m.SetVector("_GradeSplitAt", new Vector4(b.RedLo, b.RedHi, 1f, 1f));   // family: xy are the role's redness threshold
             m.SetColor("_GradeBodyDark", b.RedDark); m.SetColor("_GradeBodyLight", b.RedLight);
             m.SetColor("_GradeAccDark", b.MetalDark); m.SetColor("_GradeAccLight", b.MetalLight);
             m.SetFloat("_GradeKeep", b.Keep); m.SetFloat("_GradeKeepLo", b.KeepLo);
